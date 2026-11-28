@@ -3154,7 +3154,6 @@ void *flamethrower_buildFlameLineQuad(SceneParticle *beam, s16 view) {
     f32 t;
     f32 lengthSquared;
     u8 fresh;
-    f32 scale;
 
     particle_getViewBuffer(beam->head.vtxBuffers, view, 0x40, &vertices, &fresh);
     result = vertices;
@@ -3185,11 +3184,11 @@ void *flamethrower_buildFlameLineQuad(SceneParticle *beam, s16 view) {
     nz = dir.x * dy - dx * dir.y;
     lengthSquared = nx * nx + ny * ny + nz * nz;
     if (lengthSquared != 0.0f) {
-        scale = beam->head.def.width / sqrtf(lengthSquared);
+        f32 scale = beam->head.def.width / sqrtf(lengthSquared);
+
         nx *= scale;
         ny *= scale;
         nz *= scale;
-    lbl: ; // matching: an unused label ends the block where IDO needs it
     } else {
         nx = 0.0f;
         ny = 0.0f;
