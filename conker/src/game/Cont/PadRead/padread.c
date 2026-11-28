@@ -268,14 +268,14 @@ void cont_stopAllRumble(void) {
 /* Runs the pending EEPROM request. Without a 16K EEPROM (probe result gEepromProbeResult != 2), load
    requests fall back to defaults and the others are dropped. */
 void cont_runEepromRequest(void) {
-    s32 i;
-
     save_pollEepromWrite(0);
     if (gEepromRequest != 0) {
         if (gEepromProbeResult != 2) {
             gEepromProbeResult = osEepromProbe(&gSiMesgQueue);
         }
         if (gEepromProbeResult != 2) {
+            s32 i;
+
             // matching: empty switch emits the original's 7-entry jump table
             switch (gEepromRequest) {
                 case 1:
@@ -300,8 +300,6 @@ void cont_runEepromRequest(void) {
                 save_resetModeSettings();
             }
             gEepromRequest = 0;
-        // matching: an unused label ends the block, so as1 keeps the store out of the branch delay slot
-        end:;
         } else {
             switch (gEepromRequest) {
                 case 1:
