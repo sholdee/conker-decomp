@@ -1,0 +1,4 @@
+# The hooks of the focus mode (dyntrace.sh --focus), added to census.tsv's. A tag of - inserts a statement.
+# actor_drawPass leaves out the hidden actor; camera_buildViewMatrix takes the focus camera's eye and target.
+actor_drawPass	after:state = actor->type;	-	if (dyn_hidden(i)) continue
+camera_buildViewMatrix	before:math_dirTowards(&eye, &at, &dir);	-	dyn_focusCamera(camera, &eye, &at)
