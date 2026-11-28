@@ -158,10 +158,10 @@ GameCommand *func_150344A0(GameCommand *cmd, s32 index) {
 void bone_updateChainByType(s32 index) {
     switch (movement_obj[index].character_type) {
     case MODEL_CONKER:
-    case MODEL_CONKER_VARIANT_1:
-    case MODEL_CONKER_VARIANT_2:
-    case MODEL_CONKER_VARIANT_3:
-    case MODEL_CONKER_VARIANT_4:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
     case MODEL_SHC_SOLDIER_VARIANT:
     case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT:
         bone_updateChain(index);
@@ -181,7 +181,7 @@ void bone_updateObject(s32 index) {
         }
 
         switch (movement_obj[index].character_type) {
-        case MODEL_CONKER_VARIANT_4:
+        case MODEL_CONKER_LOD4:
             if (gIsMultiplayer == 0) {
                 bone_lookAtCamera(0, index, 9, 0);
                 bone_lookAtCamera(0, index, 4, 0);

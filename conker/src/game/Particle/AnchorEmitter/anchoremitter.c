@@ -380,10 +380,10 @@ s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
         }
         return 1;
     case MODEL_CONKER:
-    case MODEL_CONKER_VARIANT_1:
-    case MODEL_CONKER_VARIANT_2:
-    case MODEL_CONKER_VARIANT_3:
-    case MODEL_CONKER_VARIANT_4:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
         *kind = 0;
         if (variant > 0) {
             return 0;
@@ -425,7 +425,7 @@ s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
         return 1;
     case MODEL_WEASEL_GUARD_TALL_VARIANT:
     case MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT:
-    case MODEL_WISE_GUY:
+    case MODEL_WEASEL_PATTERNED_SHIRT:
     case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
     case 0x99:
         *kind = 6;
@@ -440,7 +440,7 @@ s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
         }
         return 1;
     case MODEL_UGA_BUGA:
-    case MODEL_SURF_PUNK_SUNGLASSES:
+    case MODEL_UGA_BUGA_SUNGLASSES:
         *kind = 8;
         if (variant > 0) {
             return 0;
@@ -507,10 +507,10 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
         *found = 1;
         break;
     case MODEL_CONKER:
-    case MODEL_CONKER_VARIANT_1:
-    case MODEL_CONKER_VARIANT_2:
-    case MODEL_CONKER_VARIANT_3:
-    case MODEL_CONKER_VARIANT_4:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
         data = D_800A7AC8;
         *found = 1;
         break;
@@ -536,7 +536,7 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
         break;
     case MODEL_WEASEL_GUARD_TALL_VARIANT:
     case MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT:
-    case MODEL_WISE_GUY:
+    case MODEL_WEASEL_PATTERNED_SHIRT:
     case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
     case 0x99:
         data = D_800A7AE0;
@@ -547,7 +547,7 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
         *found = 1;
         break;
     case MODEL_UGA_BUGA:
-    case MODEL_SURF_PUNK_SUNGLASSES:
+    case MODEL_UGA_BUGA_SUNGLASSES:
         data = D_800A7AE8;
         *found = 1;
         break;

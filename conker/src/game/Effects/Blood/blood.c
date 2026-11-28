@@ -92,7 +92,7 @@ s32 blood_getProfile(Actor *actor) {
         return 10;
     case MODEL_WEASEL_GUARD_TALL_VARIANT:
     case MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT:
-    case MODEL_WISE_GUY:
+    case MODEL_WEASEL_PATTERNED_SHIRT:
         return 1;
     case MODEL_TEDIZ:
     case MODEL_TEDIZ_AMMUNITION_BELT:
@@ -106,7 +106,7 @@ s32 blood_getProfile(Actor *actor) {
         return 3;
     case MODEL_UGA_BUGA_BLUE_HEADGEAR:
     case MODEL_UGA_BUGA:
-    case MODEL_SURF_PUNK_SUNGLASSES:
+    case MODEL_UGA_BUGA_SUNGLASSES:
         return 4;
     case MODEL_VILLAGER_BROWN_HAT:
         return 5;
@@ -121,10 +121,10 @@ s32 blood_getProfile(Actor *actor) {
     case MODEL_UNKNOWN_154:
         return 19;
     case MODEL_CONKER:
-    case MODEL_CONKER_VARIANT_1:
-    case MODEL_CONKER_VARIANT_2:
-    case MODEL_CONKER_VARIANT_3:
-    case MODEL_CONKER_VARIANT_4:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
         return 0;
     default:
         return BLOOD_PROFILE_NONE;

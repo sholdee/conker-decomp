@@ -124,10 +124,10 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         found = 4;
         break;
     case MODEL_CONKER:
-    case MODEL_CONKER_VARIANT_1:
-    case MODEL_CONKER_VARIANT_2:
-    case MODEL_CONKER_VARIANT_3:
-    case MODEL_CONKER_VARIANT_4:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
     case MODEL_CONKER_BLACK_OUTFIT:
         *idSlot = 0;
         found = 4;

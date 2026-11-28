@@ -1566,10 +1566,10 @@ s32 func_15065A5C(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height,
                             if ((actor->animseq.uh != 0x7C) && (actor->animseq.uh != 0x20D) && (actor->animseq.uh != 0x238)) {
                                 particle_detachObjEmitters(actor);
                                 sound_addDynamicSound(0x2CF, actor->xpos, actor->ypos, actor->zpos, 0x7FFF, 0x3E8, 0x1F4, sound_followOwnerAnimsCallback, actor, (s32)D_800996C0, 0, 0); // matching: the (s32) casts on these tables steer IDO; a plain pointer reschedules
-                                if (((actor->character_type == MODEL_WISE_GUY) || (actor->character_type == MODEL_SHC_SOLDIER_VARIANT)) && !(math_random() & 3)) {
+                                if (((actor->character_type == MODEL_WEASEL_PATTERNED_SHIRT) || (actor->character_type == MODEL_SHC_SOLDIER_VARIANT)) && !(math_random() & 3)) {
                                     s32 sound;
 
-                                    if (actor->character_type == MODEL_WISE_GUY) {
+                                    if (actor->character_type == MODEL_WEASEL_PATTERNED_SHIRT) {
                                         sound = sound_pickVariant(0x543, 4);
                                     } else {
                                         sound = sound_pickVariant(0x57C, 6);
@@ -1648,10 +1648,10 @@ s32 func_15065A5C(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height,
                         if ((actor->animseq.uh != 0x1E0) && (actor->animseq.uh != 0x253) && (actor->animseq.uh != 0x254)) {
                             particle_detachObjEmitters(actor);
                             sound_addDynamicSound(0x2CF, actor->xpos, actor->ypos, actor->zpos, 0x7FFF, 0x3E8, 0x1F4, sound_followOwnerAnimsCallback, actor, (s32)D_800996C8, 0, 0);
-                            if (((actor->character_type == MODEL_WISE_GUY) || (actor->character_type == MODEL_SHC_SOLDIER_VARIANT)) && !(math_random() & 3)) {
+                            if (((actor->character_type == MODEL_WEASEL_PATTERNED_SHIRT) || (actor->character_type == MODEL_SHC_SOLDIER_VARIANT)) && !(math_random() & 3)) {
                                 s32 sound;
 
-                                if (actor->character_type == MODEL_WISE_GUY) {
+                                if (actor->character_type == MODEL_WEASEL_PATTERNED_SHIRT) {
                                     sound = sound_pickVariant(0x543, 4);
                                 } else {
                                     sound = sound_pickVariant(0x57C, 6);

@@ -964,20 +964,28 @@ typedef struct VtxMorphState {
  * Actor.character_type: the model id, also in baseCharacterType and modelIds. It is the index of gModelDefs and of
  * the other per-model tables (187 models); 0xFF is no model. Only some ids have a name; the others stay numbers.
  * Hex, as the code tests them. MODEL_UNKNOWN_154 and MODEL_UNKNOWN_171 give their id in decimal (0x9A, 0xAB).
+ * The names were checked with tools/dyntrace --focus (census of 2026-11-28); the rerun commands are in the PR.
+ * MODEL_CONKER_LOD1-4: Conker's sub-model list D_8009CDD0 (game/Collision/PartSets/partsets.c) is 0x00-0x04, 0x82,
+ * 0x96, so 0x01-0x04 are Conker's LOD models 1-4.
+ * Names that the census did not fully confirm:
+ * - MODEL_RODENT (0x5B): the picture shows an SHC soldier with goggles. This is consistent with the name, not proof.
+ * - MODEL_TEDIZ_VARIANT_2 (0x75): a plain teddy bear with no uniform.
+ * - MODEL_TEDIZ_VARIANT_1 (0x74) and MODEL_TEDIZ_VARIANT_3 (0x7A): not photographed. The game swaps 0x74 to 0x5A
+ *   within frames, and 0x7A draws only a shadow. Their names come from the Tediz group (gCharacterTypeGroups row 1).
  */
 enum CharacterType {
     MODEL_CONKER = 0x00,
-    MODEL_CONKER_VARIANT_1 = 0x01,
-    MODEL_CONKER_VARIANT_2 = 0x02,
-    MODEL_CONKER_VARIANT_3 = 0x03,
-    MODEL_CONKER_VARIANT_4 = 0x04,
+    MODEL_CONKER_LOD1 = 0x01,
+    MODEL_CONKER_LOD2 = 0x02,
+    MODEL_CONKER_LOD3 = 0x03,
+    MODEL_CONKER_LOD4 = 0x04,
     MODEL_ROCKMAN = 0x10,
     MODEL_WEASEL_GUARD_TALL_VARIANT = 0x11,
     MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT = 0x14,
     MODEL_UGA_BUGA_BLUE_HEADGEAR = 0x16,
     MODEL_TNT_IMP = 0x34,
     MODEL_ROCKMAN_BOW_TIE = 0x38,
-    MODEL_WISE_GUY = 0x3B,
+    MODEL_WEASEL_PATTERNED_SHIRT = 0x3B,
     MODEL_ROBO_SPIDER = 0x47,
     MODEL_SHC_SOLDIER = 0x58,
     MODEL_TEDIZ = 0x5A,
@@ -990,7 +998,7 @@ enum CharacterType {
     MODEL_SHC_SOLDIER_VARIANT = 0x80,
     MODEL_SHC_SOLDIER_DECORATED_UNIFORM = 0x87,
     MODEL_UGA_BUGA = 0x88,
-    MODEL_SURF_PUNK_SUNGLASSES = 0x90,
+    MODEL_UGA_BUGA_SUNGLASSES = 0x90,
     MODEL_ROCKWOMAN = 0x91,
     MODEL_CONKER_BLACK_OUTFIT = 0x96,
     MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM = 0x98,

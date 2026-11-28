@@ -1686,7 +1686,7 @@ Gfx *actor_setTextureScroll(Gfx *gdl, s32 index) {
         texIndex = 7;
     } else if (id == 0x28) {
         texIndex = 4;
-    } else if (id == MODEL_CONKER_VARIANT_1 || id == MODEL_CONKER_VARIANT_2 || id == MODEL_CONKER_VARIANT_3 || id == MODEL_CONKER_VARIANT_4) {
+    } else if (id == MODEL_CONKER_LOD1 || id == MODEL_CONKER_LOD2 || id == MODEL_CONKER_LOD3 || id == MODEL_CONKER_LOD4) {
         texIndex = 5;
     } else {
         texIndex = 0;

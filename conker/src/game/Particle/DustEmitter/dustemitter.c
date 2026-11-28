@@ -265,10 +265,10 @@ DustEmitter *particle_startObjDustEmitter(Actor *obj, s16 duration, u8 owner, s3
     effect = NULL;
     switch (obj->character_type) {
     case MODEL_CONKER:
-    case MODEL_CONKER_VARIANT_1:
-    case MODEL_CONKER_VARIANT_2:
-    case MODEL_CONKER_VARIANT_3:
-    case MODEL_CONKER_VARIANT_4:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
         kind = 0;
         break;
     case MODEL_ROCKMAN:

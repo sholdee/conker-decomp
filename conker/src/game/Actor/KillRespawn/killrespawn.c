@@ -475,7 +475,7 @@ s32 actor_runDeathEffect(Actor *actor) {
             return 2;
         }
         break;
-    case MODEL_SURF_PUNK_SUNGLASSES:
+    case MODEL_UGA_BUGA_SUNGLASSES:
         if (gIsMultiplayer != 0 && level == LEVEL_WMP_VOLCANO_RACE) {
             actor_kill(actor, 8);
             return 2;

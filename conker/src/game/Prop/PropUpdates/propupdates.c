@@ -1254,7 +1254,7 @@ void prop_playImpactSound(WorldObject *obj, Actor *character) {
     s32 isChar80;
 
     volume = 26000;
-    isChar3B = character->character_type == MODEL_WISE_GUY;
+    isChar3B = character->character_type == MODEL_WEASEL_PATTERNED_SHIRT;
     isChar80 = character->character_type == MODEL_SHC_SOLDIER_VARIANT;
     sound = 0;
     switch (obj->modelId) {

@@ -171,11 +171,11 @@ void func_15036CE8(void) {
         return;
     }
     switch (obj->character_type) {
-        case MODEL_WISE_GUY:
+        case MODEL_WEASEL_PATTERNED_SHIRT:
         case MODEL_TEDIZ_VARIANT_2:
         case MODEL_SHC_SOLDIER_VARIANT:
         case MODEL_UGA_BUGA:
-        case MODEL_SURF_PUNK_SUNGLASSES:
+        case MODEL_UGA_BUGA_SUNGLASSES:
         case MODEL_CONKER_BLACK_OUTFIT:
         case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
         case MODEL_VILLAGER_BROWN_HAT:
@@ -1818,10 +1818,10 @@ void aim_turnHead(Actor *obj) {
         }
         break;
     case MODEL_CONKER:
-    case MODEL_CONKER_VARIANT_1:
-    case MODEL_CONKER_VARIANT_2:
-    case MODEL_CONKER_VARIANT_3:
-    case MODEL_CONKER_VARIANT_4:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
     case 130:
     case MODEL_CONKER_BLACK_OUTFIT:
         bone = 12;

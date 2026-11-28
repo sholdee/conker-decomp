@@ -1070,7 +1070,7 @@ void actor_updatePlayer(Actor *actor) {
             actor_fadeFogPulse(actor);
         }
         if (((level == LEVEL_WMP_MAIN_WAR) || (level == LEVEL_WMP_BEACH_WAR) || (level == LEVEL_WMP_TUNNELS) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) && (gActorPressedButtons & 4) && !(gActorPressedButtons & 0xC000) && ((s32) actor->shad == 0) && (actor->yspd < 0.0f) && (actor->norun == 0) && (actor->lifting == 0) && (actor->mv->GrenadeThrowState == 0) && (actor->mv->rt_context_b == 0) && ((actor->mv->context_b & ~0x80) != 3) && (actor->mv->numGrenades != 0)) {
-            if ((actor->character_type == MODEL_WISE_GUY) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) {
+            if ((actor->character_type == MODEL_WEASEL_PATTERNED_SHIRT) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) {
                 actor->mv->GrenadeThrowState = 5;
             } else {
                 actor->mv->GrenadeThrowState = 1;
@@ -1193,7 +1193,7 @@ void actor_updatePlayer(Actor *actor) {
                 }
                 scratch *= 0.91022223f;
                 lean = scratch;
-                if ((gIsMultiplayer != 0) && ((actor->character_type == MODEL_WISE_GUY) || (actor->character_type == MODEL_SHC_SOLDIER_VARIANT)) && ((mode == 0x18) || (mode == 0x41) || (mode == 0x23) || (mode == 0x24)) && (gCurrentPad->button & 0x2000) && ((actor->mv->rayHit.hitType == 3) || (actor->mv->rayHit.hitType == 2))) {
+                if ((gIsMultiplayer != 0) && ((actor->character_type == MODEL_WEASEL_PATTERNED_SHIRT) || (actor->character_type == MODEL_SHC_SOLDIER_VARIANT)) && ((mode == 0x18) || (mode == 0x41) || (mode == 0x23) || (mode == 0x24)) && (gCurrentPad->button & 0x2000) && ((actor->mv->rayHit.hitType == 3) || (actor->mv->rayHit.hitType == 2))) {
                     chance = 0;
                     if (actor->mv->aimTargetTimer < 0x3C) {
                         chance = 0x30;

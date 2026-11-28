@@ -374,7 +374,7 @@ s32 trail_tracePissTrail(PissTrail *trail) {
                         } else if (target->character_type == MODEL_ROCKWOMAN) {
                             target->intelwalk = 3;
                             target->scriptCmd = NULL;
-                        } else if (target->character_type == MODEL_SURF_PUNK_SUNGLASSES) {
+                        } else if (target->character_type == MODEL_UGA_BUGA_SUNGLASSES) {
                             target->intelwalk = 44;
                             target->scriptCmd = NULL;
                         } else {

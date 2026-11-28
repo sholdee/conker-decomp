@@ -3675,7 +3675,7 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                     }
                     sound_playActorSound1Delayed(sound, attacker, 0x7D00, 0x258, 0x7D0, delay);
                 }
-            } else if (attacker->character_type == MODEL_WISE_GUY) {
+            } else if (attacker->character_type == MODEL_WEASEL_PATTERNED_SHIRT) {
                 sourceState2 = -1;
                 if ((source != attacker) && (source->type == 4)) {
                     sourceState2 = source->headEffectState;

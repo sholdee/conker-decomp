@@ -51,7 +51,7 @@ void effect_spawnHitSplash(Actor *obj, u8 small, u8 owner, s32 list) {
     }
     if (obj->character_type == 5 || obj->character_type == 5 || obj->character_type == 7 || obj->character_type == 0x13 || obj->character_type == 0x20 || obj->character_type == 0x23 || obj->character_type == 0x44 || obj->character_type == MODEL_TEDIZ || obj->character_type == 0x5C || obj->character_type == 0x5E || obj->character_type == MODEL_TEDIZ_AMMUNITION_BELT || obj->character_type == 0x6D || obj->character_type == MODEL_TEDIZ_VARIANT_1 || obj->character_type == MODEL_TEDIZ_VARIANT_2 || obj->character_type == 0x78 || obj->character_type == MODEL_TEDIZ_VARIANT_3 || obj->character_type == 0x8A || obj->character_type == 0x8D || obj->character_type == 0xAD || obj->character_type == 0xAE || obj->character_type == 0xAF || obj->character_type == MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT) { // matching: repeated first test, as above
         type = 1;
-    } else if (obj->character_type == MODEL_CONKER || obj->character_type == MODEL_CONKER_VARIANT_1 || obj->character_type == MODEL_CONKER_VARIANT_2 || obj->character_type == MODEL_CONKER_VARIANT_3 || obj->character_type == MODEL_CONKER_VARIANT_4 || obj->character_type == MODEL_CONKER_BLACK_OUTFIT || obj->character_type == 8 || obj->character_type == 0xA || obj->character_type == MODEL_WEASEL_GUARD_TALL_VARIANT || obj->character_type == MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT || obj->character_type == MODEL_UGA_BUGA_BLUE_HEADGEAR || obj->character_type == 0x1A || obj->character_type == 0x21 || obj->character_type == 0x22 || obj->character_type == 0x26 || obj->character_type == 0x27 || obj->character_type == 0x31 || obj->character_type == 0x36 || obj->character_type == MODEL_WISE_GUY || obj->character_type == 0x3E || obj->character_type == 0x50 || obj->character_type == 0x53 || obj->character_type == 0x54 || obj->character_type == MODEL_SHC_SOLDIER || obj->character_type == MODEL_RODENT || obj->character_type == 0x64 || obj->character_type == 0x69 || obj->character_type == 0x71 || obj->character_type == 0x6B || obj->character_type == 0x72 || obj->character_type == 0x76 || obj->character_type == 0x79 || obj->character_type == MODEL_SHC_SOLDIER_VARIANT || obj->character_type == 0x86 || obj->character_type == MODEL_SHC_SOLDIER_DECORATED_UNIFORM || obj->character_type == MODEL_UGA_BUGA || obj->character_type == MODEL_SURF_PUNK_SUNGLASSES || obj->character_type == 0x97 || obj->character_type == MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM || obj->character_type == MODEL_UNKNOWN_154 || obj->character_type == 0x9B || obj->character_type == MODEL_VILLAGER_BROWN_HAT || obj->character_type == MODEL_VILLAGER_STRIPED_BONNET || obj->character_type == MODEL_ZOMBIE_DARK_SUIT || obj->character_type == MODEL_ZOMBIE_PURPLE_DRESS || obj->character_type == 0xA2 || obj->character_type == 0xA4 || obj->character_type == 0xA5 || obj->character_type == 0xA7 || obj->character_type == MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT || obj->character_type == 0xB3 || obj->character_type == 0xB5 || obj->character_type == 0xB6) {
+    } else if (obj->character_type == MODEL_CONKER || obj->character_type == MODEL_CONKER_LOD1 || obj->character_type == MODEL_CONKER_LOD2 || obj->character_type == MODEL_CONKER_LOD3 || obj->character_type == MODEL_CONKER_LOD4 || obj->character_type == MODEL_CONKER_BLACK_OUTFIT || obj->character_type == 8 || obj->character_type == 0xA || obj->character_type == MODEL_WEASEL_GUARD_TALL_VARIANT || obj->character_type == MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT || obj->character_type == MODEL_UGA_BUGA_BLUE_HEADGEAR || obj->character_type == 0x1A || obj->character_type == 0x21 || obj->character_type == 0x22 || obj->character_type == 0x26 || obj->character_type == 0x27 || obj->character_type == 0x31 || obj->character_type == 0x36 || obj->character_type == MODEL_WEASEL_PATTERNED_SHIRT || obj->character_type == 0x3E || obj->character_type == 0x50 || obj->character_type == 0x53 || obj->character_type == 0x54 || obj->character_type == MODEL_SHC_SOLDIER || obj->character_type == MODEL_RODENT || obj->character_type == 0x64 || obj->character_type == 0x69 || obj->character_type == 0x71 || obj->character_type == 0x6B || obj->character_type == 0x72 || obj->character_type == 0x76 || obj->character_type == 0x79 || obj->character_type == MODEL_SHC_SOLDIER_VARIANT || obj->character_type == 0x86 || obj->character_type == MODEL_SHC_SOLDIER_DECORATED_UNIFORM || obj->character_type == MODEL_UGA_BUGA || obj->character_type == MODEL_UGA_BUGA_SUNGLASSES || obj->character_type == 0x97 || obj->character_type == MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM || obj->character_type == MODEL_UNKNOWN_154 || obj->character_type == 0x9B || obj->character_type == MODEL_VILLAGER_BROWN_HAT || obj->character_type == MODEL_VILLAGER_STRIPED_BONNET || obj->character_type == MODEL_ZOMBIE_DARK_SUIT || obj->character_type == MODEL_ZOMBIE_PURPLE_DRESS || obj->character_type == 0xA2 || obj->character_type == 0xA4 || obj->character_type == 0xA5 || obj->character_type == 0xA7 || obj->character_type == MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT || obj->character_type == 0xB3 || obj->character_type == 0xB5 || obj->character_type == 0xB6) {
         type = 0;
     } else if (obj->character_type == 0x25 || obj->character_type == 0x25 || obj->character_type == 0x92 || obj->character_type == 0x95) {
         type = 2;
@@ -84,10 +84,10 @@ void effect_hitReactSmallSplash(self, other, result)
 void effect_hitReactLavaBoulder(Actor *self, Actor *other, u8 *result) {
     switch (other->character_type) {
     case MODEL_CONKER:
-    case MODEL_CONKER_VARIANT_1:
-    case MODEL_CONKER_VARIANT_2:
-    case MODEL_CONKER_VARIANT_3:
-    case MODEL_CONKER_VARIANT_4:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
         particle_startActorEmitter(other, 10, 0, 1, 0xFF, 1, "effects_impact_lavaboulder");
         break;
     }
@@ -96,10 +96,10 @@ void effect_hitReactLavaBoulder(Actor *self, Actor *other, u8 *result) {
 void effect_hitReactFireImp(Actor *self, Actor *other, u8 *result) {
     switch (other->character_type) {
     case MODEL_CONKER:
-    case MODEL_CONKER_VARIANT_1:
-    case MODEL_CONKER_VARIANT_2:
-    case MODEL_CONKER_VARIANT_3:
-    case MODEL_CONKER_VARIANT_4:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
         particle_startActorEmitter(other, 12, 0, 1, 0xFF, 1, "effects_impact_fireimp");
         break;
     }
@@ -113,10 +113,10 @@ void effect_spawnSprayAndDrip(Actor *self, Actor *other) {
 
     switch (other->character_type) {
     case MODEL_CONKER:
-    case MODEL_CONKER_VARIANT_1:
-    case MODEL_CONKER_VARIANT_2:
-    case MODEL_CONKER_VARIANT_3:
-    case MODEL_CONKER_VARIANT_4:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
         break;
     default:
         return;
@@ -218,10 +218,10 @@ void effect_hitReactJointImpactAndDrip(Actor *self, Actor *other, u8 *result) {
     effect_startJointEmitterTask(self, other, 1000, 0xFF, 0);
     switch (other->character_type) {
     case MODEL_CONKER:
-    case MODEL_CONKER_VARIANT_1:
-    case MODEL_CONKER_VARIANT_2:
-    case MODEL_CONKER_VARIANT_3:
-    case MODEL_CONKER_VARIANT_4:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
         func_151AF270(other, 0xFF, 1);
         break;
     }
@@ -233,10 +233,10 @@ void effect_hitReactSprayAndRumble(Actor *self, Actor *other, u8 *result) {
 
     switch (other->character_type) {
     case MODEL_CONKER:
-    case MODEL_CONKER_VARIANT_1:
-    case MODEL_CONKER_VARIANT_2:
-    case MODEL_CONKER_VARIANT_3:
-    case MODEL_CONKER_VARIANT_4:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
     case 0x53:
         pos.x = other->xpos;
         pos.y = other->ypos + 95.0f;
@@ -355,13 +355,13 @@ void effect_hitReactKill(Actor *self, Actor *other, u8 *result) {
         }
         break;
     case MODEL_CONKER:
-    case MODEL_CONKER_VARIANT_1:
-    case MODEL_CONKER_VARIANT_2:
-    case MODEL_CONKER_VARIANT_3:
-    case MODEL_CONKER_VARIANT_4:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
     case MODEL_WEASEL_GUARD_TALL_VARIANT:
     case MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT:
-    case MODEL_WISE_GUY:
+    case MODEL_WEASEL_PATTERNED_SHIRT:
     case MODEL_SHC_SOLDIER:
     case MODEL_TEDIZ:
     case MODEL_RODENT:
@@ -372,7 +372,7 @@ void effect_hitReactKill(Actor *self, Actor *other, u8 *result) {
     case MODEL_SHC_SOLDIER_VARIANT:
     case MODEL_SHC_SOLDIER_DECORATED_UNIFORM:
     case MODEL_UGA_BUGA:
-    case MODEL_SURF_PUNK_SUNGLASSES:
+    case MODEL_UGA_BUGA_SUNGLASSES:
     case MODEL_CONKER_BLACK_OUTFIT:
     case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
     case MODEL_VILLAGER_BROWN_HAT:
@@ -456,9 +456,9 @@ u8 damaging;
 
     particle_sendActorGoneToEmitters(other);
     switch (other->character_type) {
-    case MODEL_CONKER: case MODEL_CONKER_VARIANT_1: case MODEL_CONKER_VARIANT_2: case MODEL_CONKER_VARIANT_3: case MODEL_CONKER_VARIANT_4: case MODEL_WEASEL_GUARD_TALL_VARIANT: case MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT: case MODEL_UGA_BUGA_BLUE_HEADGEAR:
-    case MODEL_WISE_GUY: case 0x50: case 0x53: case MODEL_SHC_SOLDIER: case MODEL_TEDIZ: case MODEL_TEDIZ_AMMUNITION_BELT: case MODEL_GREGG_THE_GRIM_REAPER_SCYTHE: case MODEL_TEDIZ_VARIANT_1:
-    case MODEL_TEDIZ_VARIANT_2: case MODEL_TEDIZ_VARIANT_3: case MODEL_SHC_SOLDIER_VARIANT: case MODEL_SHC_SOLDIER_DECORATED_UNIFORM: case MODEL_UGA_BUGA: case MODEL_SURF_PUNK_SUNGLASSES: case MODEL_CONKER_BLACK_OUTFIT: case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
+    case MODEL_CONKER: case MODEL_CONKER_LOD1: case MODEL_CONKER_LOD2: case MODEL_CONKER_LOD3: case MODEL_CONKER_LOD4: case MODEL_WEASEL_GUARD_TALL_VARIANT: case MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT: case MODEL_UGA_BUGA_BLUE_HEADGEAR:
+    case MODEL_WEASEL_PATTERNED_SHIRT: case 0x50: case 0x53: case MODEL_SHC_SOLDIER: case MODEL_TEDIZ: case MODEL_TEDIZ_AMMUNITION_BELT: case MODEL_GREGG_THE_GRIM_REAPER_SCYTHE: case MODEL_TEDIZ_VARIANT_1:
+    case MODEL_TEDIZ_VARIANT_2: case MODEL_TEDIZ_VARIANT_3: case MODEL_SHC_SOLDIER_VARIANT: case MODEL_SHC_SOLDIER_DECORATED_UNIFORM: case MODEL_UGA_BUGA: case MODEL_UGA_BUGA_SUNGLASSES: case MODEL_CONKER_BLACK_OUTFIT: case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
     case 0x99: case MODEL_VILLAGER_BROWN_HAT: case MODEL_VILLAGER_STRIPED_BONNET: case MODEL_ZOMBIE_DARK_SUIT: case MODEL_ZOMBIE_PURPLE_DRESS: case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT: case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT: case MODEL_GREGG_THE_GRIM_REAPER_HOODED:
     case MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE:
         if (gIsMultiplayer != 0) {
