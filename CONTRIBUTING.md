@@ -64,6 +64,38 @@ If the images do not exist, the script builds them: the toolchain image (`conker
 and the emulator image (`tools/shifttest/Containerfile`). The output contains game data, so never
 commit it.
 
+These runs reach only the attract mode. Much of the game runs only in a level. To test a level too,
+add `--levels`:
+
+```sh
+tools/shifttest/shift_test.sh --levels              # levels 4 and 28
+tools/shifttest/shift_test.sh --levels "L0 L19"     # other levels (enum LevelId in game.h)
+```
+
+For the level runs, the script builds a second ROM of each variant, and of base too, from the same
+copy with two more changes. `tools/dyntrace/levelpatch.py` makes them, the same as for dyntrace:
+- A level warp. On the first menu frame, the game starts in the level that the emulator front end
+  (`tools/dyntrace/m64run.py`) wrote into memory.
+- The seven anti-tamper checks are switched off (see "Anti-tamper checks" below). Six of them sum a
+  range of code, and the sum changes when what that code calls or reads moves, so every level crashes.
+  The checks are off only to test the rest of the moved code.
+
+These ROMs do not match the original. The base ROM of the attract runs is still the matching build.
+Each level run saves screenshots at frames 1200, 1800 and 2400 (the level starts at about frame
+1000). A level run passes if all three of these are true:
+- it has all its screenshots,
+- at the end, the game is in the requested level,
+- the game did not stop. If a run renders no frame for 30 seconds, for example after a crash, the
+  table marks it `STALLED`.
+
+The base row shows whether the warp itself works. Thus a failure of a moved variant is not mistaken
+for a warp problem. The table has a second part for the level runs, and the screenshots are in
+`build/shifttest/montage-levels.png`.
+
+Without `--levels`, the script takes about 6 minutes on a fast host. Most of it is the 6 attract
+runs, about 1 minute 45 seconds each, two at a time. The default levels add about 1.5 minutes. The
+level runs are short (10 to 20 seconds each), because the emulator runs them at full speed.
+
 ## Anti-tamper checks
 
 The game has seven anti-tamper checks. Six of them combine the words of a range of code, and one reads a
@@ -84,13 +116,14 @@ quietly breaks something, and the game crashes or misbehaves later. The matching
 check has a comment that starts with "Anti-tamper check:" and gives the range, the constant and the
 effect (`grep -rn "Anti-tamper check" conker/src`).
 
-A sum changes when anything that its code range calls or reads moves, so in a build with moved code
-the six code checks fail, and a level crashes in its first frames. The attract mode does
-not run the checks, so the shift test does not see them. A modified build in which code moves must
-switch off the six code checks (`tools/dyntrace` switches off all seven). `tools/dyntrace` does this in its copy of the tree: `instrument.py` finds each
-comparison by its constant (`TAMPER_SUMS`) and changes `if (sum != C)` to `if (0 && sum != C)`. It
-also switches off the ROM check in `func_150C3D5C`, although the boot code that it reads does not move.
-Do not change these comparisons or constants, or `instrument.py` cannot find them.
+A sum changes when anything that its code range calls or reads moves. So in a build with moved code,
+the six code checks fail, and a level crashes in its first frames. The attract mode does not run the
+checks. A modified build in which code moves must switch off the six code checks.
+`tools/dyntrace/levelpatch.py` does this in a copy of the tree, for dyntrace and for the shift test's
+level runs (`--levels`). It finds each comparison by its constant (`TAMPER_SUMS`) and changes
+`if (sum != C)` to `if (0 && sum != C)`. It also switches off the ROM check in `func_150C3D5C`,
+although the boot code that it reads does not move.
+Do not change these comparisons or constants, or `levelpatch.py` cannot find them.
 
 Three more checks read a word of the ROM's boot code: in `collision_allocQuadTree`,
 `collision_loadMapSettings` and `zone_updateActor`. The boot code does not move, so they pass in any

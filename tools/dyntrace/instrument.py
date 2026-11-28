@@ -4,11 +4,12 @@
   instrument.py TREE --funcs FUNCS.txt [--probes PROBES.tsv] [--stub FUNC ...] --map OUT.tsv
 
 Edits, all made with plain text changes to the C sources of TREE/conker/src:
-  - the runtime: runtime.c is appended to the last C file of the game segment and runtime.s to the
-    last asm file, so no file is added to the link;
-  - the warp: when the emulator front end wrote a level into the warp mailbox (m64run.py --poke),
-    the game's front end starts a one-player game there on its first menu frame, the way its menu
-    starts a saved game; without a level in the mailbox the game boots as usual;
+  - the runtime: runtime.c and warp.c are appended to the last C file of the game segment and runtime.s
+    to the last asm file, so no file is added to the link;
+  - the warp and the anti-tamper checks off (levelpatch.py, which tools/shifttest uses too): when the
+    emulator front end wrote a level into the warp mailbox (m64run.py --poke), the game's front end
+    starts a one-player game there on its first menu frame; without a level in the mailbox the game
+    boots as usual;
   - an entry hook in each function of FUNCS.txt (one name per line, '#' comments):
     `int dyn_t_ = dyn_hit(ID, ARG, FLAGS);` as the first declaration of the body. ARG is the first
     parameter when it is an integer or a pointer, else 0. FLAGS bit 0: the first parameter is an Actor *.
@@ -17,8 +18,7 @@ Edits, all made with plain text changes to the C sources of TREE/conker/src:
     of the function ("entry"), or before ("before:TEXT") or after ("after:TEXT") the first line of the
     function that contains TEXT. Expressions may use dyn_peek8(p, off) and dyn_peek32(p, off).
     An entry probe runs before the entry hook (dyn_hit), so it sees the state at the call;
-  - stubs (--stub): the function returns at once when the stub switch is on (ablation; void functions);
-  - the seven anti-tamper checks are switched off: they checksum code, and moved code fails them.
+  - stubs (--stub): the function returns at once when the stub switch is on (ablation; void functions).
 OUT.tsv maps each id to its function and file (report.py reads it).
 """
 import argparse
@@ -26,13 +26,12 @@ import re
 import sys
 from pathlib import Path
 
+import levelpatch
+
 HERE = Path(__file__).resolve().parent
 INT_TYPES = {"s8", "u8", "s16", "u16", "s32", "u32", "int", "char", "short", "long", "unsigned", "signed",
              "uint", "u_int", "bool", "enum", "Actor"}
 FLOAT_TYPES = {"f32", "f64", "float", "double"}
-# the expected sums of the anti-tamper checks (save_checkCodeTamper and six more in effect and particle code)
-TAMPER_SUMS = ["0xBFC924E3", "0xB4E42D60", "0xA3C35D52", "0x79844C6B", "0x3843095E", "0x80D2D760", "0x0330C820"]
-TAMPER = re.compile(r"(\bif \()([\w.]+ != (?:%s))(?=\))" % "|".join(TAMPER_SUMS))
 
 
 def die(msg):
@@ -82,15 +81,6 @@ def first_param(params, knr):
     if any(t in INT_TYPES for t in tokens) or tokens:
         return "(int)%s" % name, 0
     return "0", 0
-
-
-def last_files(tree):
-    """The last C file and the last asm file of the game segment (paths under conker/src)."""
-    yaml = (tree / "conker/conker.us.yaml").read_text()
-    seg = yaml[yaml.index("  - name:  game\n"):yaml.index("  - name:  game_data")]
-    c = re.findall(r"- \[0x[0-9A-Fa-f]+, c, ([\w/]+)\]", seg)
-    s = re.findall(r"- \[0x[0-9A-Fa-f]+, hasm, ([\w/]+)\]", seg)
-    return c[-1] + ".c", s[-1] + ".s"
 
 
 def main():
@@ -194,34 +184,15 @@ def main():
         text = "int dyn_hit();\nint dyn_log();\nint dyn_peek8();\nint dyn_peek32();\n" + text
         path.write_text(text)
 
-    # the warp: entry 3 of gFrontEndStateHandlers (the menu pages) becomes dyn_menuPagesHook (runtime.c).
-    # Only a data word changes, so no code moves for it. On the front end's first menu frame, the hook
-    # starts a one-player game the way the menu does for a saved game: a fade (gFrontEndState 7), then
-    # save_startSavedGame.
-    fe = srcdir / "game/Save/FrontEnd/frontend.c"
-    text = fe.read_text()
-    old = "    save_updatePauseMenu, func_151DE81C, func_151DE8E8, save_updateMenuPages,"
-    if text.count(old) != 1:
-        die("the warp: gFrontEndStateHandlers was not found in " + str(fe))
-    text = text.replace(old, old.replace("save_updateMenuPages", "dyn_menuPagesHook"))
-    fe.write_text("void dyn_menuPagesHook(void);\n" + text)
-
-    # the anti-tamper checks: seven places checksum code (or read the ROM) and break the game when the sum
-    # differs. Moved code changes the sums (jal targets), so the copy switches every check off.
-    n = 0
-    for path in sorted(srcdir.rglob("*.c")):
-        text = path.read_text(errors="replace")
-        new, k = TAMPER.subn(r"\1(0 && \2)", text)
-        if k:
-            path.write_text(new)
-            n += k
-    if n != len(TAMPER_SUMS):
-        die("the anti-tamper checks: %d of %d found" % (n, len(TAMPER_SUMS)))
+    # the warp (entry 3 of gFrontEndStateHandlers -> dyn_menuPagesHook) and the anti-tamper checks off
+    _, menu_pages = levelpatch.apply_warp(srcdir)
+    levelpatch.disable_tamper(srcdir)
 
     # the runtime
-    cfile, sfile = last_files(a.tree)
+    cfile, sfile = levelpatch.last_files(a.tree)
     with open(srcdir / cfile, "a") as f:
         f.write((HERE / "runtime.c").read_text())
+        f.write(levelpatch.warp_source(menu_pages))
     with open(srcdir / sfile, "a") as f:
         f.write((HERE / "runtime.s").read_text())
 

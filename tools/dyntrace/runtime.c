@@ -5,7 +5,7 @@
  * and mupen64plus emulates 8 MB, so nothing else writes there. tools/dyntrace/report.py reads the layout.
  *   0x80400000  'DYNT', layout version, slot count, ring size
  *   0x80400010  the warp mailbox ('DYNW', s16 level, s16 spawn point), written by the emulator front end
- *   0x80400018  set to 1 by dyn_menuPagesHook once the warp ran
+ *   0x80400018  set to 1 by dyn_menuPagesHook (warp.c) once the warp ran
  *   0x80400020  ring write index, entries dropped (ring full), entries dropped (tag cap)
  *   0x80400030  the stub switch: u16 'ST' (0x5354), then a u16 mask with one bit per --stub function,
  *               written by the emulator front end in the +stub scenarios
@@ -122,29 +122,4 @@ s32 dyn_peek32(void *p, s32 off) {
         return 0xDEAD0000;
     }
     return *(s32 *)((u8 *)p + off);
-}
-
-/* The warp (instrument.py points gFrontEndStateHandlers[3] here). The mailbox: 'DYNW' at 0x80400010,
- * the level (s16) at 0x80400014, the spawn point (s16) at 0x80400016; 0x80400018 is set once it ran. */
-extern s8 gCheckpointLevel;
-extern u8 gCheckpointSpawn;
-extern s8 gCurrentSaveSlot;
-extern u8 gFrontEndState;
-extern u8 gFrontEndFadeStep;
-extern void (*gPendingTransition)(void);
-void save_startSavedGame(void);
-void save_updateMenuPages(void);
-
-void dyn_menuPagesHook(void) {
-    if (DYN_WORD(0x80400010) == 0x44594E57 && DYN_WORD(0x80400018) == 0 && level == 29 /* LEVEL_FRONTEND */) {
-        DYN_WORD(0x80400018) = 1;
-        gCheckpointLevel = *(volatile s16 *)0x80400014;
-        gCheckpointSpawn = *(volatile s16 *)0x80400016;
-        gCurrentSaveSlot = -1;
-        gFrontEndState = 7;
-        gPendingTransition = save_startSavedGame;
-        gFrontEndFadeStep = 3;
-        return;
-    }
-    save_updateMenuPages();
 }
