@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """animtables.py: which models use each anim-state proc (gAnimStateProcs), read from the ROM's anim tables.
 
-  animtables.py [--rom baserom.us.z64] [--entries FILE] > animstates.tsv
+  animtables.py [--rom baserom.us.z64] [--entries FILE] > OUT.tsv
+  example: tools/dyntrace/animtables.py --entries build/animentries.tsv > build/animstates.tsv
 
 No emulator run is needed. Each model's anim table is a ROM asset (rom_loadPath(&size, 2, 15, leader) in
 model_loadAnimTable): a 16-byte AnimHeader, then 8-byte entries (u16 anim asset, u16 anim-state index, s32 offset
@@ -90,6 +91,10 @@ def main():
     ap.add_argument("--rom", default=str(REPO / "baserom.us.z64"))
     ap.add_argument("--entries", help="also write every anim entry to this file")
     a = ap.parse_args()
+    if a.entries:  # like dyntrace.sh --out: inside the repository only under build/ (gitignored)
+        e = Path(a.entries).resolve()
+        if REPO in e.parents and (REPO / "build") not in e.parents:
+            sys.exit("animtables: --entries inside the repository must be under build/ (git ignores only that)")
     root = None
     for line in (REPO / "conker/symbol_addrs.us.txt").read_text().splitlines():
         m = re.match(r"\s*assets_offsets_table_ROM_START\s*=\s*(0x[0-9A-Fa-f]+)", line)

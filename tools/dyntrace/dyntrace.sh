@@ -3,8 +3,9 @@
 #
 # The script copies the tracked files of this working tree to OUT/base, extracts your ROM there and
 # applies the dyntrace edits to a copy of it, OUT/tree (instrument.py: entry hooks, probes, stubs, the
-# level warp, the anti-tamper checks and the trace runtime). It builds one NON_MATCHING ROM, boots it once for each scenario in mupen64plus
-# (m64run.py, emulator mode 2) and reads the trace buffer from the emulated RAM when the run stops.
+# level warp, the anti-tamper checks and the trace runtime). It builds one NON_MATCHING ROM, boots it once
+# for each scenario in mupen64plus (m64run.py, emulator mode 2) and reads the trace buffer from the emulated
+# RAM when the run stops.
 # report.py then writes a table: for each function, the scenarios where it ran, how often, from where.
 #
 # Usage: tools/dyntrace/dyntrace.sh [options] SCENARIO...
@@ -12,7 +13,8 @@
 #              L<n>        boot straight into level n (enum LevelId in conker/include/conker/game.h)
 #              L<n>s<m>    the same, at spawn point m
 #              a suffix +stub runs the scenario with the --stub functions switched off (ablation)
-#   --funcs FILE     functions to hook at entry, one name per line (default: tools/dyntrace/candidates.txt)
+#   --funcs FILE     functions to hook at entry, one name per line (default: tools/dyntrace/candidates.txt;
+#                    none with --census/--focus)
 #   --probes FILE    targeted probes (see instrument.py; example: tools/dyntrace/probes.tsv)
 #   --stub FUNC      a void function to switch off in the +stub scenarios (repeat; up to 16)
 #   --frames N       rendered frames per run (default 3000)
@@ -61,7 +63,8 @@ SHOTS=""
 RAW=""
 INPUT=""
 SHOTTAG=-1
-WALK="1300-2300:UP,1900-2050:LEFT,2350-2360:B,2450-2460:B,2550-2560:A,2600-3400:UP,2900-3050:RIGHT,3450-3460:B,3500-4400:DOWN,3800-3950:LEFT,4450-4460:A"
+WALK="1300-2300:UP,1900-2050:LEFT,2350-2360:B,2450-2460:B,2550-2560:A,2600-3400:UP,2900-3050:RIGHT"
+WALK+=",3450-3460:B,3500-4400:DOWN,3800-3950:LEFT,4450-4460:A"
 JOBS=4
 CENSUS=0
 FUNCS_SET=0
@@ -105,10 +108,14 @@ for s in "${SCEN[@]}"; do [[ "$s" =~ ^(attract|L[0-9]+(s[0-9]+)?)(\+stub)?$ ]] |
 [ ${#STUBS[@]} -le 16 ] || die "at most 16 --stub functions"
 FOCUSTYPES=()
 if [ -n "$FOCUS" ]; then
-  for t in ${FOCUS//,/ }; do [[ "$t" =~ ^(0x[0-9A-Fa-f]+|[0-9]+)$ ]] || die "bad --focus type: $t"; FOCUSTYPES+=("$((t))"); done
+  for t in ${FOCUS//,/ }; do
+    [[ "$t" =~ ^(0x[0-9A-Fa-f]+|[0-9]+)$ ]] && [ "$((t))" -le 255 ] || die "bad --focus type: $t (0 to 0xFF)"
+    FOCUSTYPES+=("$((t))")
+  done
   [ ${#FOCUSTYPES[@]} -le 16 ] || die "at most 16 --focus types"
 fi
-[[ "$FOCUSWAIT" =~ ^[0-9]+$ && "$FOCUSSTART" =~ ^[0-9]+$ ]] || die "--focus-wait and --focus-start must be numbers"
+[[ "$FOCUSWAIT" =~ ^[0-9]+$ && "$FOCUSSTART" =~ ^[0-9]+$ ]] && [ "$FOCUSWAIT" -lt 65536 ] \
+  && [ "$FOCUSSTART" -lt 65536 ] || die "--focus-wait and --focus-start must be numbers below 65536"
 [ -f "$FUNCS" ] || die "$FUNCS is missing"
 case "$OUT/" in  # the output holds game data: inside the repository it must be under build/ (gitignored)
   "$REPO/build/"*) ;;
@@ -208,7 +215,8 @@ run() {  # run SCENARIO
   timeout $((EMU_TIMEOUT + 120)) "$ENGINE" run --rm --network none "${USERARGS[@]}" -v "$dir:/out" \
     -v "$OUT/dyntrace.z64:/rom/rom.z64:ro" -v "$HERE:/dyntrace:ro" -w /opt/m64p "$EMU_IMAGE" bash -c \
     "timeout $EMU_TIMEOUT xvfb-run -a -s '-screen 0 640x480x24' python3 /dyntrace/m64run.py /rom/rom.z64 \
-       --frames $FRAMES --shots '$SHOTS' --raw '$RAW' --shot-on-tag $SHOTTAG --shot-word 0x80400040 --out /out ${pokes[*]} \
+       --frames $FRAMES --shots '$SHOTS' --raw '$RAW' --shot-on-tag $SHOTTAG --shot-word 0x80400040 \
+       --out /out ${pokes[*]} \
        --dump 0x80400000:0x400000:/out/trace.bin --dump 0x80000000:0x400000:/out/ram.bin" \
     >"$dir/emu.log" 2>&1 || { echo "dyntrace: the $s run failed, see $dir/emu.log" >&2; touch "$dir/FAILED"; }
   tail -1 "$dir/emu.log"

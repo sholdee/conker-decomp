@@ -2,9 +2,9 @@
 """census.py OUT SCENARIO...: the actor census of a dyntrace --census or --focus run (runtime.c, dyn_frame).
 
 Writes OUT/census/ (all files hold game data: never commit them):
-  seen.tsv         per run, each distinct (level, Actor.type, character_type) that was live in any frame: frames
-                   seen, first and last frame, and the unique_id, slot, baseCharacterType, drawtype and position
-                   when it was first seen
+  seen.tsv         per run, each distinct (level, Actor.type, character_type) that was live in any frame: the
+                   frames it was seen in (a frame counts once, however many slots hold it), first and last frame,
+                   and the unique_id, slot, baseCharacterType, drawtype and position when it was first seen
   transitions.tsv  each change of a slot's Actor.type or character_type (probe tag 252), with the frame
   live.tsv         the live actors when the run stopped (movement_obj in the RAM dump)
   spawns.tsv       the spawn records (gSpawnRecords) of the level the run ended in: model id, Actor.type at the
@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from report import level_name  # noqa: E402
 
 ACTOR_SIZE = 0x32C
+TAG_CAP = 3000  # DYN_TAG_CAP in runtime.c: events per probe tag
 SYMS = ("movement_obj", "level", "gSpawnRecords", "gSpawnRecordCount", "gSpawnPoints", "gSpawnPointCount",
         "gPlayerCount")
 EVENTS = {1: "found", 2: "moved player to spawn record", 3: "not found", 4: "shot", 5: "shot hidden",
@@ -138,6 +139,10 @@ def main():
                 (e[4] >> 16) & 0xFF, e[4] >> 24, f32(e[5]), f32(e[6]), f32(e[7])))
         if dropped:
             seen.write("# %s: %d census entries dropped (table full)\n" % (s, dropped))
+        if tr.get("I", 0x80400400 + 252 * 4)[0] >= TAG_CAP:
+            msg = "# %s: the slot changes reached the cap of %d events; later changes are missing\n" % (s, TAG_CAP)
+            trans.write(msg)
+            sys.stderr.write("census: warning: " + msg[2:])
         for p in events.get(s, []):
             if p[5] == "252":
                 old, new = int(p[7]) & 0xFFFFFFFF, int(p[8]) & 0xFFFFFFFF

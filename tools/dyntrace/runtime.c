@@ -133,7 +133,8 @@ s32 dyn_peek32(void *p, s32 off) {
  *   0x80400080  focus state: type index, phase, target slot, hidden slot
  *   0x80400090  census entry count, entries dropped (table full)
  *   0x80422000  the census table: one 32-byte entry per distinct (level, Actor.type, character_type)
- * The census entry: key (level << 24 | type << 8 | character_type), frames seen, first frame, last frame,
+ * The census entry: key (level << 24 | type << 8 | character_type), frames seen (each frame counts once, however
+ * many slots hold the key), first frame, last frame,
  * unique_id | slot << 8 | baseCharacterType << 16 | drawtype << 24, and x, y, z (f32) when first seen.
  */
 #define DYN_CENSUS 0x80422000
@@ -154,6 +155,8 @@ static s32 dyn_focusStart;  /* frame the current phase began */
 static s32 dyn_focusView;   /* view 0..3: front, left, back, right */
 static s32 dyn_focusMoved;  /* the player was moved to a spawn record of the type */
 static s32 dyn_focusOn;     /* the camera follows the target */
+static s32 dyn_focusStage;  /* the step of the current view: 0 shot shown, 1 hide, 2 shot hidden, 3 next view */
+static s32 dyn_focusFroze;  /* the focus code set the player's task_attrib bit 0x200 (it was clear) */
 static Vec3f dyn_focusEye;
 static Vec3f dyn_focusAt;
 
@@ -168,7 +171,9 @@ static void dyn_censusAdd(Actor *obj, s32 slot) {
     for (i = 0; i < n; i++) {
         e = (volatile u32 *)(DYN_CENSUS + i * 32);
         if (e[0] == key) {
-            e[1] = e[1] + 1;
+            if (e[3] != DYN_FRAME_NOW) { /* frames, not actor-frames: two slots of one key count once */
+                e[1] = e[1] + 1;
+            }
             e[3] = DYN_FRAME_NOW;
             return;
         }
@@ -187,6 +192,18 @@ static void dyn_censusAdd(Actor *obj, s32 slot) {
     e[6] = *(u32 *)&obj->ypos;
     e[7] = *(u32 *)&obj->zpos;
     DYN_WORD(0x80400090) = n + 1;
+}
+
+/* Stops (on) or releases the player: actor_updateAll skips an actor with task_attrib bit 0x200. The bit is
+ * cleared only if this code set it. */
+static void dyn_freezePlayer(s32 on) {
+    if (on && !(movement_obj[0].task_attrib & 0x200)) {
+        movement_obj[0].task_attrib |= 0x200;
+        dyn_focusFroze = 1;
+    } else if (!on && dyn_focusFroze) {
+        movement_obj[0].task_attrib &= ~0x200;
+        dyn_focusFroze = 0;
+    }
 }
 
 static void dyn_shot(s32 type, s32 hidden) {
@@ -218,18 +235,14 @@ static void dyn_focusStep(void) {
         dyn_focusPhase = 2;
         dyn_focusOn = 0;
         dyn_focusHide = 0;
-        movement_obj[0].task_attrib &= ~0x200;
+        dyn_freezePlayer(0);
         return;
     }
     type = *(volatile u16 *)(0x80400058 + dyn_focusIndex * 2);
     if (dyn_focusStart == 0) {
         dyn_focusStart = frame;
     }
-    if (dyn_focusOn || dyn_focusMoved) {
-        movement_obj[0].task_attrib |= 0x200; /* the player stands still (actor_updateAll skips its update) */
-    } else {
-        movement_obj[0].task_attrib &= ~0x200;
-    }
+    dyn_freezePlayer(dyn_focusOn || dyn_focusMoved); /* the player stands still while it is moved or hidden */
     DYN_WORD(0x80400080) = dyn_focusIndex;
     DYN_WORD(0x80400084) = dyn_focusPhase;
     DYN_WORD(0x80400088) = dyn_focusSlot;
@@ -242,6 +255,7 @@ static void dyn_focusStep(void) {
                 dyn_focusOn = 0;
                 dyn_focusStart = frame;
                 dyn_focusView = 0;
+                dyn_focusStage = 0;
                 dyn_log(251, type, 1, i | (movement_obj[i].unique_id << 8), movement_obj[i].type);
                 return;
             }
@@ -255,6 +269,9 @@ static void dyn_focusStep(void) {
                 }
             }
             if (i == gSpawnRecordCount && (*(volatile u16 *)0x8040007C & 1)) {
+                /* from record 5 on: the first records are the players' (a record below gPlayerCount spawns into a
+                   player slot, collision_spawnObject), and collision_trySpawnRecord applies its distance rules
+                   only from record 5 on */
                 for (i = 5; i < gSpawnRecordCount; i++) {
                     if (gSpawnRecords[i].interaction_state == 2 && gSpawnRecords[i].removed == 1 &&
                         gSpawnRecords[i].x != 0x7FFF) {
@@ -307,6 +324,7 @@ static void dyn_focusStep(void) {
         dyn_focusHide = 0;
         dyn_focusOn = 0;
         dyn_focusStart = frame;
+        dyn_focusStage = 0;
         return;
     }
     size = t->bodyHeight;
@@ -328,16 +346,21 @@ static void dyn_focusStep(void) {
     dyn_focusEye.y = t->ypos + size * 0.8f + dist * 0.3f;
     dyn_focusEye.z = t->zpos + cosf(a) * dist;
     dyn_focusOn = 1;
+    /* the steps of one view; >= so that a frame the game skips cannot lose a step */
     i = frame - dyn_focusStart;
-    if (i == 25) {
+    if (dyn_focusStage == 0 && i >= 25) {
         dyn_shot(type, 0);
-    } else if (i == 30) {
+        dyn_focusStage = 1;
+    } else if (dyn_focusStage == 1 && i >= 30) {
         dyn_focusHide = dyn_focusSlot;
-    } else if (i == 36) {
+        dyn_focusStage = 2;
+    } else if (dyn_focusStage == 2 && i >= 36) {
         dyn_shot(type, 1);
-    } else if (i >= 42) {
+        dyn_focusStage = 3;
+    } else if (dyn_focusStage == 3 && i >= 42) {
         dyn_focusHide = 0;
         dyn_focusStart = frame;
+        dyn_focusStage = 0;
         if (++dyn_focusView == 4) {
             dyn_focusIndex++;
             dyn_focusPhase = 0;
@@ -348,7 +371,7 @@ static void dyn_focusStep(void) {
     }
 }
 
-/* Once per frame, at the start of actor_updateAll (census.tsv): the census of the live actors, a
+/* Once per frame, in actor_updateAll after collision_trySpawnRecords and the parity flip (census.tsv): the census of the live actors, a
  * transition event (tag 252) when a slot's type or character_type changes, and the focus sequence. */
 s32 dyn_frame(void) {
     Actor *obj;
