@@ -435,7 +435,8 @@ void zone_updateActor(Actor *actor) {
                 case ZONE_TYPE_WARP: {
                     u32 raw;
 
-                    /* Cartridge check: the ROM word at 0xB0000454 must be 0x1090827. */
+                    /* Cartridge check: the ROM word at 0xB0000454 (boot code) must be 0x0109082B
+                       (zone_addCheckOffset adds 0x400 to both); if not, the warp does not start. */
                     __osPiGetAccess();
                     osPiRawReadIo(zone_addCheckOffset(0xB0000054), &raw);
                     __osPiRelAccess();

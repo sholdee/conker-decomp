@@ -10,8 +10,8 @@
 /*
  * Called when the actor has moved from (prevX, prevZ): casts a ray from 80 units above it back towards
  * the previous position and, on a hit, spawns a burst of particles off the hit triangle (plus a
- * sprite when math_isObjectHidden accepts the hit object). First runs an anti-tamper checksum over the code
- * from save_checkCodeTamper to save_spawnMenuCharacter (a mismatch breaks player 1's controller mapping). Nothing is spawned while zone_isInNeutralZone(2 or 1, position) reports anything.
+ * sprite when math_isObjectHidden accepts the hit object). Nothing is spawned while zone_isInNeutralZone(2 or 1,
+ * position) reports anything. Called by actor_updateFloorAndWalls. It first runs an anti-tamper check (below).
  */
 void particle_spawnMoveHitBurst(Actor *actor, f32 prevX, f32 prevZ, u8 owner, s32 list) {
     s32 pad[3]; // matching: unused locals of the original; the frame is 16 bytes larger than the named ones need
@@ -22,6 +22,10 @@ void particle_spawnMoveHitBurst(Actor *actor, f32 prevX, f32 prevZ, u8 owner, s3
     if (actor == NULL) {
         return;
     }
+    /* Anti-tamper check: sums the inverted words of save_checkCodeTamper, up to save_spawnMenuCharacter,
+       expects 0x3843095E; on a mismatch it sets gPlayerChannels[0] to 0xFF, so player 1 has no controller.
+       Any build where this code moves fails it (tools/dyntrace switches it off).
+       The range is the anti-tamper check save_checkCodeTamper. */
     sum = 0;
     end = (u32)save_spawnMenuCharacter;
     for (addr = (u32)save_checkCodeTamper; addr < end; addr += sizeof(s32)) {

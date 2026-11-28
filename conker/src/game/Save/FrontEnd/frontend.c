@@ -4272,7 +4272,15 @@ void save_applySoundMode(void) {
     }
 }
 
-/* Anti-tamper: checksums the code from save_updatePauseMenu to func_151DE7D4 and breaks osSpTaskLoad if it was modified. */
+/*
+ * Applies the sound mode, then runs an anti-tamper check.
+ * Anti-tamper check: sums the code from save_updatePauseMenu up to func_151DE7D4 (save_updatePauseMenu,
+ * func_151DE6CC and save_updateStartupScene), expects 0xBFC924E3; on a mismatch it writes 0 over the first
+ * instruction of osSpTaskLoad (its stack-frame setup), which breaks every RSP task start.
+ * Any build where this code moves fails it (tools/dyntrace switches it off).
+ * Called by save_readSettings, save_setupMatch, save_startListSelection and save_startSavedGame.
+ * particle_spawnMoveHitBurst checksums this function.
+ */
 void save_checkCodeTamper(void) {
     s32 *word;
     s32 *end;

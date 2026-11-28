@@ -16,12 +16,12 @@
 #include "conker/sound.h"
 #include "conker/trail.h"
 
-// matching: one struct pins the stack layout of these locals (checksum at sp+0xFC)
+// matching: one struct pins the stack layout of these locals (romWord at sp+0xFC)
 typedef struct {
     Vec3i pos;
     LightEffectHeader header;
     u8 pad12[0xA];
-    s32 checksum;
+    s32 romWord; // the ROM address for the anti-tamper check, then the word read from it
 } Struct150C3D5CLocals;
 
 /* actor_setTextureScroll for character types 0x89 and 0xBA: sets tile 4's uls to 500 x (1 - r) + 2, where
@@ -272,6 +272,8 @@ s32 particle_decodeTamperAddress(s32 value) {
     return value + 0xEDCBA988;
 }
 
+/* Spawns a falling emitter, scattered models, a style burst, a sprite emitter and a light at obj. Called by
+ * func_150C3994 and func_151711C4. It also runs an anti-tamper check (below). */
 void func_150C3D5C(Actor *obj) {
     Struct150C3D5CLocals locals;
 
@@ -279,11 +281,14 @@ void func_150C3D5C(Actor *obj) {
                   obj->zpos, 0x578, 0x500, 0x320, 0x4B0, 0x200, 0x200,
                   0x1E, 1, 0, 0xFF, 0);
 
-    locals.checksum = 0xC23459B8;
+    /* Anti-tamper check: reads the ROM word at 0xB0000340 (ROM offset 0x340, in the boot code;
+       particle_decodeTamperAddress(0xC23459B8) gives the address), expects 0x0330C820; on a mismatch it
+       turns heap_free into an empty function ("jr $ra; nop"), so memory is never freed. It reads the ROM,
+       not code, so moved code does not fail it; tools/dyntrace switches it off too. */
+    locals.romWord = 0xC23459B8;
     // matching: calling through a function-pointer cast makes IDO emit jalr
-    ((void (*)(s32, s32 *))osPiReadIo)(particle_decodeTamperAddress(locals.checksum), &locals.checksum);
-    if (locals.checksum != 0x0330C820) {
-        // tamper check failed: overwrite heap_free with "jr $ra; nop"
+    ((void (*)(s32, s32 *))osPiReadIo)(particle_decodeTamperAddress(locals.romWord), &locals.romWord);
+    if (locals.romWord != 0x0330C820) {
         ((s32 *)&heap_free)[0] = 0x03E00008;
         ((s32 *)&heap_free)[1] = 0;
     }
