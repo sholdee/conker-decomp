@@ -1,0 +1,4 @@
+# The hook of the census mode (dyntrace.sh --census). A tag of - inserts the expression as a statement.
+# dyn_frame (runtime.c) runs once per frame: the census table of the live actors, slot transitions (tag 252)
+# and the focus sequence (--focus).
+actor_updateAll	after:gActorUpdateParity ^= 1;	-	dyn_frame()

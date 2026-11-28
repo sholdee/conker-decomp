@@ -147,6 +147,10 @@ def main():
                     help="RDRAM address where the frame number is written every frame (0: none)")
     ap.add_argument("--shot-on-tag", type=int, default=-1,
                     help="take raw frames and a screenshot 2 and 8 frames after the first 3 events of this probe tag")
+    ap.add_argument("--shot-word", type=lambda x: int(x, 0), default=0,
+                    help="RDRAM address of a shot request counter (runtime.c, focus mode): when it changes, take a "
+                         "screenshot and a raw frame 2 frames later and log them with the label word after it "
+                         "in OUT/shots.tsv (0: none)")
     ap.add_argument("--probe", action="store_true")
     a = ap.parse_args()
 
@@ -277,8 +281,22 @@ def main():
                 shots.update((n + 2, n + 8))
                 raws.update((n + 2, n + 8))
             state["tagcount"] = cnt
+        if a.shot_word:
+            words = core.rdram()
+            req = words[(a.shot_word & 0x1FFFFFFF) >> 2] if words is not None else 0
+            if req != state.get("req", 0):
+                state["req"] = req
+                label = words[((a.shot_word & 0x1FFFFFFF) >> 2) + 1]
+                shots.add(n + 2)
+                raws.add(n + 2)
+                state.setdefault("labels", {})[n + 2] = label
         if n + 1 in shots:
             core.cmd(CMD_TAKE_NEXT_SCREENSHOT)
+            state["png"] = state.get("png", -1) + 1
+            if n + 1 in state.get("labels", {}):
+                with open(os.path.join(a.out, "shots.tsv"), "a") as f:
+                    f.write("%d\t0x%08X\tconker_bfd-%03d.png\traw%06d.ppm\n" % (
+                        n + 1, state["labels"][n + 1], state["png"], n + 1))
         if n in raws:
             read_screen(n)
         if a.dump_every and n and n % a.dump_every == 0:
