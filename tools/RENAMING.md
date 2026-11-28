@@ -35,11 +35,17 @@ Other sources of facts:
 
 ## Character and model names
 Model ids (`Actor.character_type`) get their names in `enum CharacterType` in `include/structs.h`.
+The names in it now are older than this rule, and a census is checking them.
 - Original names win: Rare's debugger and `docs/original-names/`.
 - If there is no original name and a model is clearly one character, the model can get the commonly
-  known name of that character. The committed trace tool (`tools/dyntrace`) must show which character the value is: a
-  screenshot or a model check that a reviewer can run again. The code must agree.
+  known name of that character. The committed trace tool (`tools/dyntrace`) must show which character
+  the value is: a screenshot or a model check that a reviewer can run again. The code must agree.
+- Put the evidence that a reviewer can run again in the commit message or the pull request: the
+  `tools/dyntrace` command and the frame. Never commit screenshots.
 - A model that is not a clearly identifiable character (a prop, a variant) gets a descriptive name.
+  A variant of a known character can have the character name and a descriptive suffix, for example
+  `MODEL_TEDIZ_AMMUNITION_BELT`.
+- A function or global name that uses a character name needs the same evidence.
 - Never copy a name from the ROM's own text or name tables. Do not commit lists of names from the game.
 - Keep the existing style: `MODEL_` and upper-case words, for example `MODEL_TEDIZ`. A value without a
   name stays a number.
