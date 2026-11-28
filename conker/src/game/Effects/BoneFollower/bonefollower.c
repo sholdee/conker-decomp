@@ -238,7 +238,6 @@ void effect_updateFollowerGroup(ActorFollowerGroup *group) {
 void effect_destroyGroupFollowers(ActorFollowerGroup *group) {
     void (*onDestroy)(ActorFollowerGroup *);
     BoneFollower *follower;
-    BoneFollower *next;
 
     onDestroy = gFollowerGroupDestroyFuncs[group->kind];
     if (onDestroy != NULL) {
@@ -247,16 +246,15 @@ void effect_destroyGroupFollowers(ActorFollowerGroup *group) {
     follower = group->head;
     if (follower != NULL) {
         do {
-            next = follower->next;
+            BoneFollower *next = follower->next;
+
             if (follower->expireFn != -1) {
                 gBoneFollowerExpireFuncs[follower->expireFn](follower, &follower->position);
             }
             follower->attached = 0;
             effect_destroyObject(&follower->header);
             follower = next;
-        latch: // matching: the label ends the block so as1 fills the branch delay slot from the loop top
-            ;
-        } while (next != NULL);
+        } while (follower != NULL);
     }
     effect_detachHandle(group, group->actor);
 }

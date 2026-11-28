@@ -46,18 +46,20 @@ s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
             s32 pad; // matching: unused stack slot keeps `result` at the original sp offset
             s32 id;
             s32 result;
-            Actor *obj;
             s32 ret = 0;
 
             id = cmd->a[0].w & 0xFFFF0FFF;
             switch (cmd->a[0].w & 0xF000) {
             case 0x2000:
-                obj = actor_findOnPath(id);
-                if (obj == NULL) {
-                    return 0;
+                {
+                    Actor *obj;
+
+                    obj = actor_findOnPath(id);
+                    if (obj == NULL) {
+                        return 0;
+                    }
+                    result = zone_isActorOutsideId(obj - movement_obj, zone);
                 }
-                result = zone_isActorOutsideId(obj - movement_obj, zone);
-            lbl1: // matching: block boundary stops IDO moving the store into the branch delay slot
                 break;
             case 0x9000:
                 result = zone_isCameraOutsideId(id, zone);

@@ -266,9 +266,8 @@ void camera_checkOcclusion(Camera *camera) {
         math_springTo(&camera->eye.x, pos.x, &camera->HitVelX, rate1, rate2, camera->SpringTime);
         math_springTo(&camera->eye.y, pos.y, &camera->HitVelY, rate1, rate2, camera->SpringTime);
         math_springTo(&camera->eye.z, pos.z, &camera->HitVelZ, rate1, rate2, camera->SpringTime);
-        }
         camera->SideHitsClear = 0;
-    lbl:; // matching: the label keeps as1 from filling the branch delay slot below
+        }
     } else {
         camera->SideHitsClear = 1;
     }

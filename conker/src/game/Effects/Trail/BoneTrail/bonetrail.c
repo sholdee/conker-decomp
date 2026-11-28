@@ -249,7 +249,7 @@ Gfx *trail_drawBoneTrail(BoneTrailEffect *effect, Gfx *gfx, s16 view) {
     f32 camX, camY, camZ, segX, segY, segZ;
     f32 sideX, sideY, sideZ, lenSq, scale;
     u8 pad; // matching: unused local keeps the frame layout
-    s32 idx;
+    f32 *camPos;
     Vec3f next;
     Vec3f cur;
     s32 nextIdx;
@@ -259,7 +259,6 @@ Gfx *trail_drawBoneTrail(BoneTrailEffect *effect, Gfx *gfx, s16 view) {
     u8 nextAlpha;
     u8 curAlpha;
     u8 stateFlag;
-    f32 *camPos;
     BoneTrailPoint *points;
     BoneTrailState *state;
 
@@ -270,43 +269,46 @@ Gfx *trail_drawBoneTrail(BoneTrailEffect *effect, Gfx *gfx, s16 view) {
             camPos = &camera_global_Cameras[view].eye.x;
             points = effect->points;
             stateFlag = 1;
-        fence:; // matching: a label here is a uopt barrier before the fade loops
-            if (state->flags & TRAIL_FADE_TAIL) {
-                u8 fade;
-                s16 remaining;
+            {
+                s32 idx;
 
-                fade = 0;
-                remaining = state->params.tailFadeCount;
-                idx = effect->head.start;
-                do {
-                    points[idx].alpha = fade;
-                    idx++;
-                    fade += state->params.tailFadeStep;
-                    if (idx == effect->head.tmpl.itemCount) {
-                        idx = 0;
-                    }
-                    remaining--;
-                } while (remaining != 0 && idx != effect->head.end);
-            }
-            if (state->flags & TRAIL_FADE_HEAD) {
-                u8 fade;
-                s16 remaining;
+                if (state->flags & TRAIL_FADE_TAIL) {
+                    u8 fade;
+                    s16 remaining;
 
-                fade = 0;
-                remaining = state->params.headFadeCount;
-                idx = effect->head.end - 1;
-                if (idx < 0) {
-                    idx = effect->head.tmpl.itemCount - 1;
+                    fade = 0;
+                    remaining = state->params.tailFadeCount;
+                    idx = effect->head.start;
+                    do {
+                        points[idx].alpha = fade;
+                        idx++;
+                        fade += state->params.tailFadeStep;
+                        if (idx == effect->head.tmpl.itemCount) {
+                            idx = 0;
+                        }
+                        remaining--;
+                    } while (remaining != 0 && idx != effect->head.end);
                 }
-                do {
-                    points[idx].alpha = (points[idx].alpha * fade) >> 8;
-                    idx--;
-                    fade += state->params.headFadeStep;
-                    remaining--;
+                if (state->flags & TRAIL_FADE_HEAD) {
+                    u8 fade;
+                    s16 remaining;
+
+                    fade = 0;
+                    remaining = state->params.headFadeCount;
+                    idx = effect->head.end - 1;
                     if (idx < 0) {
                         idx = effect->head.tmpl.itemCount - 1;
                     }
-                } while (remaining != 0 && idx != effect->head.end);
+                    do {
+                        points[idx].alpha = (points[idx].alpha * fade) >> 8;
+                        idx--;
+                        fade += state->params.headFadeStep;
+                        remaining--;
+                        if (idx < 0) {
+                            idx = effect->head.tmpl.itemCount - 1;
+                        }
+                    } while (remaining != 0 && idx != effect->head.end);
+                }
             }
             gfx = math_gfxLoadTextureFrame(gfx, &gEffectTextures[31], 0, 0, 0, 0, 0x1F, 0, 0, &stateFlag, 3);
             gfx = math_gfxUpdateGeometryMode(gfx, 1, 0x160600);

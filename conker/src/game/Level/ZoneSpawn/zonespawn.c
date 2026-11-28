@@ -69,18 +69,18 @@ void level_resetScreenCopy(void) {
 
 /** Runs the spawn handler of every level object, chosen by the object's type. */
 void level_spawnZones(void) {
-    u32 i;
-
     gDustRegions = NULL;
     gDustRegionsArea = 0.0f;
-    // matching: the label ends the block, so IDO cannot hoist the gZoneCount load above the stores
-start:
-    for (i = 0; i < gZoneCount; i++) {
-        u8 type = ZONE_TYPE(&zones[i]);
-        s32 (*handler)(TriggerZone *) = gZoneSpawnHandlers[type];
+    {
+        u32 i;
 
-        if (handler != NULL) {
-            handler(&zones[i]);
+        for (i = 0; i < gZoneCount; i++) {
+            u8 type = ZONE_TYPE(&zones[i]);
+            s32 (*handler)(TriggerZone *) = gZoneSpawnHandlers[type];
+
+            if (handler != NULL) {
+                handler(&zones[i]);
+            }
         }
     }
 }

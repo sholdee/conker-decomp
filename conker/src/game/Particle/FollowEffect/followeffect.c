@@ -600,7 +600,7 @@ void particle_onFollowDriftMsg(FollowParticle *particle, ActorMsg *msg, u8 type)
                 data->owner = msg->swap.actorA;
                 data->ownerId = msg->swap.idA;
             }
-        trailing_150D6E60: // matching: a label here keeps IDO from merging this path's exit branch
+        trailing_150D6E60: // matching: a label here keeps IDO from merging this path's exit branch. Tried: a local declared in the swap branch, and the other branch's locals moved into it; each changes the code.
             ;
         }
     } else if (type == 0) {
@@ -653,7 +653,7 @@ void particle_onFollowGrowMsg(FollowParticle *particle, ActorMsg *msg, u8 type) 
                 data->owner = msg->swap.actorA;
                 data->ownerId = msg->swap.idA;
             }
-        trailing_150D7068: // matching: a label here keeps IDO from merging this path's exit branch
+        trailing_150D7068: // matching: a label here keeps IDO from merging this path's exit branch. Tried: a local declared in the swap branch, and the other branch's locals moved into it; each changes the code.
             ;
         }
     } else if (type == 0) {

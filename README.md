@@ -43,7 +43,7 @@ struct fields and data symbols.
 - Naming is the main open work. Some functions, struct fields and data keep names made from their
   address or offset (`func_XXXXXXXX`, `D_XXXXXXXX`, `unk1C`), because no evidence shows yet what they do.
   [tools/RENAMING.md](tools/RENAMING.md) gives the rules. Other open work is the five data-only C files that
-  still have address names (`conker/src/*.c`), a few known fake matches, and the assembly pieces that rest only on
+  still have address names (`conker/src/*.c`), code that exists only to match (see the `matching:` rule in CONTRIBUTING.md), and the assembly pieces that rest only on
   search evidence. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
 - Only the US version is decompiled. The EU, debug and ECTS versions have splat configurations (they
   split a ROM into code and data), but their builds are not verified.

@@ -227,7 +227,6 @@ Gfx *trail_drawScatterTrail(ScatterTrail *trail, Gfx *gfx, s16 camIdx) {
     u8 update;
     u8 fade;
     s16 count;
-    s32 k;
     f32 scale;
     f32 nextScale;
 
@@ -238,37 +237,39 @@ Gfx *trail_drawScatterTrail(ScatterTrail *trail, Gfx *gfx, s16 camIdx) {
             state = trail->state;
             points = trail->points;
             update = 1;
-// matching: the label starts a new basic block, keeping the state loads below it
-lbl1:
-            if (state->flags & TRAIL_FADE_TAIL) {
-                u8 fade1;
-                s16 count1;
+            {
+                s32 k;
 
-                fade1 = 0;
-                count1 = state->fadeTailCount;
-                k = trail->head.start;
-                do {
-                    points[k].alpha = fade1;
-                    fade1 += state->fadeTailStep;
-                    if (++k == trail->head.tmpl.itemCount) k = 0;
-                } while (--count1 != 0 && k != trail->head.end);
-            }
-            if (state->flags & TRAIL_FADE_HEAD) {
-                fade = 0;
-                count = state->fadeHeadCount;
-                k = trail->head.end - 1;
-                if (k < 0) {
-                    k = trail->head.tmpl.itemCount - 1;
+                if (state->flags & TRAIL_FADE_TAIL) {
+                    u8 fade1;
+                    s16 count1;
+
+                    fade1 = 0;
+                    count1 = state->fadeTailCount;
+                    k = trail->head.start;
+                    do {
+                        points[k].alpha = fade1;
+                        fade1 += state->fadeTailStep;
+                        if (++k == trail->head.tmpl.itemCount) k = 0;
+                    } while (--count1 != 0 && k != trail->head.end);
                 }
-                do {
-                    points[k].alpha = fade;
-                    fade += state->fadeHeadStep;
-                    count--;
-                    k--;
+                if (state->flags & TRAIL_FADE_HEAD) {
+                    fade = 0;
+                    count = state->fadeHeadCount;
+                    k = trail->head.end - 1;
                     if (k < 0) {
                         k = trail->head.tmpl.itemCount - 1;
                     }
-                } while (count != 0 && k != trail->head.end);
+                    do {
+                        points[k].alpha = fade;
+                        fade += state->fadeHeadStep;
+                        count--;
+                        k--;
+                        if (k < 0) {
+                            k = trail->head.tmpl.itemCount - 1;
+                        }
+                    } while (count != 0 && k != trail->head.end);
+                }
             }
             gfx = math_gfxLoadTextureFrame(gfx, &gEffectTextures[146], 0, 0, 0, 0, 0x92, 0, 0, &update, 3);
             gfx = math_gfxUpdateGeometryMode(gfx, 1, 0x160600);

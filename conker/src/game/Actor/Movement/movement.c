@@ -3052,7 +3052,6 @@ void actor_seatRider(Actor *mount, f32 height, s32 baseMtx, s32 attachFlags, s32
     s32 removeMount;
     ModelAttachment *info;
     u16 pad; // matching: unused stack slot
-    s32 state;
 
     removeMount = FALSE;
     anim = -1;
@@ -3073,6 +3072,8 @@ void actor_seatRider(Actor *mount, f32 height, s32 baseMtx, s32 attachFlags, s32
         rider->angle = mount->langle;
         rider->mv->gpoint = 0;
         if (mount->type == 0x20) {
+            s32 state;
+
             rider->yspd = 0.0f;
             state = 2;
             mount->yspd = 0.0f;
@@ -3100,8 +3101,6 @@ void actor_seatRider(Actor *mount, f32 height, s32 baseMtx, s32 attachFlags, s32
             rider->mv->transport = state;
             rider->count5 = 0;
             rider->norun = 0;
-        // matching: an empty label here makes IDO fill the branch delay slot as the original
-        end_hold:;
         } else {
             rider->attach_char = dc_glbl_CharNum + 1;
             rider->basemtx = baseMtx;
@@ -3808,13 +3807,6 @@ void actor_updateWeaponProp(Actor *obj) {
 }
 
 void actor_updateCharacterSpecials(Actor *obj) {
-    s16 angle;
-    f32 offsetX;
-    f32 offsetY;
-    f32 offsetZ;
-    s16 x;
-    s16 z;
-
     if (obj->character_type == 12) {
         if ((dc_glbl_CharNum + 1) != movement_obj[obj->owner].attach_char) {
             if (obj->intelwalk == 18) {
@@ -3827,6 +3819,13 @@ void actor_updateCharacterSpecials(Actor *obj) {
             }
         }
     } else if (obj->character_type == 0x4B) {
+        s16 angle;
+        f32 offsetX;
+        f32 offsetY;
+        f32 offsetZ;
+        s16 x;
+        s16 z;
+
         actor_splitVelocity(obj->langle ^ 0x8000, 500.0f, 0.0f, &offsetX, &offsetZ, &offsetY);
         x = (s16)obj->xpos + offsetX;
         z = (s16)obj->zpos + offsetZ;
@@ -3842,9 +3841,6 @@ void actor_updateCharacterSpecials(Actor *obj) {
         obj->scale_xz = 2.0f;
         obj->scale_y = 2.0f;
         obj->theta = 90.0f;
-    // matching: an empty labelled statement ends the block so as1 keeps the last store out of the branch delay slot
-    label:
-        ;
     } else if (((obj->character_type == 0x1B) || (obj->character_type == 0x7E)) && (obj->taskint[0] != 0)) {
         if (gIsMultiplayer != 0) {
             mp_addZone(obj->xpos, obj->ypos, obj->zpos, 900.0f);

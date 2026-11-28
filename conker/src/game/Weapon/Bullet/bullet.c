@@ -269,7 +269,6 @@ void weapon_fireBullet(Actor *shooter, Actor *aimer, IgnoreList *ignore, u8 impa
         camera = shooter->CameraPtr;
         if (camera != NULL) {
             if (shooter->attach_char != 0) {
-lbl1: // matching: an unused label splits IDO's basic block here (register choice)
                 pos.x = src->x;
                 pos.y = src->y + -13.0f;
                 pos.z = src->z;

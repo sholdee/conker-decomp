@@ -597,10 +597,10 @@ s32 zone_isOutside(Actor *actor, TriggerZone *zone, s32 withMargin) {
 
 /* Type-2 zone occupied: starts its looping positional sound (sound_addDynamicSound) if it is not playing yet. */
 void zone_startSound(TriggerZone *zone) {
-    s32 flags;
-    s32 farFlag;
-
     if (zone->data3 == 0) {
+        s32 flags;
+        s32 farFlag;
+
         farFlag = 0;
         flags = 8;
         if (ZONE_AREA_TYPE(zone) == ZONE_AREA_CYLINDER) {
@@ -613,7 +613,6 @@ void zone_startSound(TriggerZone *zone) {
                       zone->data1 | farFlag, zone->data2 & 0xFFFF,
                       NULL, NULL, NULL, flags, 0);
         zone->data3 = 1;
-    fence:; // matching: keeps as1 from moving the store above into the branch delay slot
     } else {
         zone->data3 = 1;
     }

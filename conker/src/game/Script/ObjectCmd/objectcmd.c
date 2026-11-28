@@ -25,11 +25,6 @@ typedef union {
 /* Script "set" handler for the object with id `objId`: applies operation `opcode` with operands cmd[2..]. */
 s32 script_worldObjectCommand(s32 objId, s32 opcode, s32 *cmd) {
     WorldObject *obj;
-    f32 x;
-    f32 y;
-    f32 z;
-    s32 index;
-    s32 pad[2]; // matching: unused stack slots (target frame is 0x40)
 
     obj = gfx_findObjectById(objId);
     if (obj == NULL) {
@@ -56,7 +51,13 @@ s32 script_worldObjectCommand(s32 objId, s32 opcode, s32 *cmd) {
             obj->z = cmd[4];
         }
         return 1;
-    case 12:
+    case 12: {
+        f32 x;
+        f32 y;
+        f32 z;
+        s32 index;
+        s32 pad[2]; // matching: unused stack slots (target frame is 0x40)
+
         index = mp_findNodeById(cmd[2]);
         if (index != -1) {
             mp_getNodePos(index, &x, &y, &z);
@@ -65,10 +66,10 @@ s32 script_worldObjectCommand(s32 objId, s32 opcode, s32 *cmd) {
             obj->z = z;
         }
         return 1;
+    }
     case 3:
         /* 16.16 fixed-point operands; 0x78000000 means "unchanged" */
         if (cmd[2] != 2013265920.0f) {
-        unused_label: // matching: a label ends the block, so as1 won't pull the 65536.0f load into a bc1tl slot
             WORK(obj)[0].f = cmd[2] / 65536.0f;
         }
         if (cmd[3] != 2013265920.0f) {

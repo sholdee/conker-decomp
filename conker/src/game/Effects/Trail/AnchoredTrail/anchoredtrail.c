@@ -267,22 +267,22 @@ void trail_spawnAnchoredTrail(AnchoredTrailEmitter *emitter) {
 /* Detached trail update: the points keep falling and the tail position follows the oldest point. */
 s32 trail_fallAnchoredTrail(AnchoredTrail *trail) {
     AnchoredTrailPoint *points;
-    s32 i;
 
     points = trail->points;
     if ((trail->head.count < 2) && (trail->head.tmpl.flags & 8)) {
         return 0;
     }
-    i = trail->head.end;
-    while (i != trail->head.start) {
-        i--;
-        if (i < 0) {
-            i = trail->head.tmpl.itemCount - 1;
+    {
+        s32 i = trail->head.end;
+
+        while (i != trail->head.start) {
+            i--;
+            if (i < 0) {
+                i = trail->head.tmpl.itemCount - 1;
+            }
+            trail_fallPoint(&points[i].pos, &points[i].velY, gFrameDelta);
         }
-        trail_fallPoint(&points[i].pos, &points[i].velY, gFrameDelta);
     }
-// matching: an (unused) label here makes IDO start a new block for the tail update
-tail:
     if (trail->head.count > 0) {
         trail->head.modelPos = points[trail->head.start].pos;
     } else {

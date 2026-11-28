@@ -148,7 +148,6 @@ void actor_kill(Actor *actor, s32 cause) {
     ActorRef msg;
     Actor *saved;
     s32 again;
-    s32 flag;
 
     if (actor->mv == NULL) {
         return;
@@ -178,117 +177,120 @@ void actor_kill(Actor *actor, s32 cause) {
     msg.uniqueId = actor->unique_id;
     effect_broadcastEvent((s32)&msg, 3);
     gLastDeathKind = 0;
-lbl2: // matching: unused label splits the basic block; as1 then hoists the reload of cause above this store
-    sound = -1;
-    flag = 0;
-    mode = 0;
-    if (actor->mv->on_fire) {
-        gLastDeathKind = 2;
-    }
-    switch (cause) {
-    case 11:
-        sound = 0x2D4;
-        break;
-    case 12:
-        sound = 0x2D6;
-        break;
-    case 0:
-        sound = 0x58;
-        break;
-    case 1:
-        sound = 0x13;
-        flag = 1;
-        break;
-    case 2:
-        sound = 7;
-        flag = 1;
-        break;
-    case 3:
-        sound = 0x28;
-        gLastDeathKind = 1;
-        break;
-    case 4:
-        sound = 0x24;
-        mode = 1;
-        gLastDeathKind = 1;
-        break;
-    case 5:
-        sound = 0x24;
-        mode = 1;
-        gLastDeathKind = 3;
-        break;
-    case 6:
-        if (actor->type == 1 || actor->type == 0x15 || actor->drawtype == 3 ||
-            actor->attach_char != 0) {
-            sound = 0x170;
+    {
+        s32 flag;
+
+        sound = -1;
+        flag = 0;
+        mode = 0;
+        if (actor->mv->on_fire) {
+            gLastDeathKind = 2;
         }
-        mode = 1;
-        break;
-    case 7:
-        sound = 0x16F;
-        break;
-    case 8:
-        sound = 0x170;
-        mode = 1;
-        gLastDeathKind = 3;
-        break;
-    case 15:
-        sound = 0x170;
-        mode = 3;
-        gLastDeathKind = 3;
-        break;
-    case 9:
-        mode = 2;
-        break;
-    case 10:
-        sound = 0x2F;
-        gLastDeathKind = 3;
-        break;
-    case 14:
-        sound = 0x1E;
-        mode = 1;
-        break;
-    case 13:
-        sound = 0x2D8;
-        mode = 1;
-        break;
-    case 16:
-        sound = 0xF6;
-        mode = 1;
-        break;
-    }
-    if (sound != -1) {
-        actor_playAnim(actor, sound, 1.0f, 3.0f, 0.0f, 0.0f, flag);
-    }
-    actor->energy = 0;
-    actor->imune = 0xFF;
-    actor->stunned = 0xFF;
-    actor->norun = 0xFF;
-    actor->noshove |= 0x200;
-    actor->bodyRadius = 0;
-    actor->bodyHeight = 0;
-    actor->speed = 0.0f;
-    actor->mv->bitten = 0;
-    if (actor->lifting != 0) {
-        saved = gCurrentActor;
-        gCurrentActor = actor;
-        actor_dropLiftedObject(actor);
-        gCurrentActor = saved;
-    }
-    if (mode == 0 || mode == 3) {
-        actor->mv->death_State = 1;
-    } else {
-        actor_startDeathCountdown(actor, 0);
-    }
-    if (mode == 2) {
-        actor->mv->death_State = 11;
-    } else if (mode == 3) {
-        actor_finishDeath(slot);
-    }
-    if (slot == 0 && level == LEVEL_W2_OUTSIDE_MOLEHOLE) {
-        r = math_random();
-        f = math_randomFloat();
-        particle_startScreenBurst(r % 3 + 4, f * 0.1f + 0.3f, 0xFF, 0);
+        switch (cause) {
+        case 11:
+            sound = 0x2D4;
+            break;
+        case 12:
+            sound = 0x2D6;
+            break;
+        case 0:
+            sound = 0x58;
+            break;
+        case 1:
+            sound = 0x13;
+            flag = 1;
+            break;
+        case 2:
+            sound = 7;
+            flag = 1;
+            break;
+        case 3:
+            sound = 0x28;
+            gLastDeathKind = 1;
+            break;
+        case 4:
+            sound = 0x24;
+            mode = 1;
+            gLastDeathKind = 1;
+            break;
+        case 5:
+            sound = 0x24;
+            mode = 1;
+            gLastDeathKind = 3;
+            break;
+        case 6:
+            if (actor->type == 1 || actor->type == 0x15 || actor->drawtype == 3 ||
+                actor->attach_char != 0) {
+                sound = 0x170;
+            }
+            mode = 1;
+            break;
+        case 7:
+            sound = 0x16F;
+            break;
+        case 8:
+            sound = 0x170;
+            mode = 1;
+            gLastDeathKind = 3;
+            break;
+        case 15:
+            sound = 0x170;
+            mode = 3;
+            gLastDeathKind = 3;
+            break;
+        case 9:
+            mode = 2;
+            break;
+        case 10:
+            sound = 0x2F;
+            gLastDeathKind = 3;
+            break;
+        case 14:
+            sound = 0x1E;
+            mode = 1;
+            break;
+        case 13:
+            sound = 0x2D8;
+            mode = 1;
+            break;
+        case 16:
+            sound = 0xF6;
+            mode = 1;
+            break;
+        }
+        if (sound != -1) {
+            actor_playAnim(actor, sound, 1.0f, 3.0f, 0.0f, 0.0f, flag);
+        }
+        actor->energy = 0;
+        actor->imune = 0xFF;
+        actor->stunned = 0xFF;
+        actor->norun = 0xFF;
+        actor->noshove |= 0x200;
+        actor->bodyRadius = 0;
+        actor->bodyHeight = 0;
+        actor->speed = 0.0f;
+        actor->mv->bitten = 0;
+        if (actor->lifting != 0) {
+            saved = gCurrentActor;
+            gCurrentActor = actor;
+            actor_dropLiftedObject(actor);
+            gCurrentActor = saved;
+        }
+        if (mode == 0 || mode == 3) {
+            actor->mv->death_State = 1;
+        } else {
+            actor_startDeathCountdown(actor, 0);
+        }
+        if (mode == 2) {
+            actor->mv->death_State = 11;
+        } else if (mode == 3) {
+            actor_finishDeath(slot);
+        }
+        if (slot == 0 && level == LEVEL_W2_OUTSIDE_MOLEHOLE) {
+            r = math_random();
+            f = math_randomFloat();
+            particle_startScreenBurst(r % 3 + 4, f * 0.1f + 0.3f, 0xFF, 0);
+        }
     }
 }
 

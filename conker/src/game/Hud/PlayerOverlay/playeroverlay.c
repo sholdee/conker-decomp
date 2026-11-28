@@ -245,10 +245,7 @@ void hud_updateBubbles(void) {
     s32 spawn;
     s32 dt;
     s32 duration;
-    s32 size;
     s32 air;
-    s32 j;
-    s32 y;
 
     air = gHudBubbleCooldown;
     if (air != 0) {
@@ -316,34 +313,38 @@ void hud_updateBubbles(void) {
             p->size = v;
             break;
         case 2:
-            dt = gFrameTicks;
-            j = 0;
-            v = p->accel;
-            if (v < 32) {
-                v = v + dt;
-                if (v > 32) {
-                    v = 32;
+            {
+                s32 size;
+                s32 j;
+                s32 y;
+
+                dt = gFrameTicks;
+                j = 0;
+                v = p->accel;
+                if (v < 32) {
+                    v = v + dt;
+                    if (v > 32) {
+                        v = 32;
+                    }
+                    p->accel = v;
                 }
-                p->accel = v;
+                y = p->y;
+                y -= (dt * p->accel) >> 4;
+                // matching: volatile keeps the size load after the y store
+                *(volatile s16 *)&p->y = y;
+                size = *(volatile s16 *)&p->size;
+                if (dt > 0) {
+                    do {
+                        j++;
+                        size = (size * 0x104) >> 8;
+                    } while (j < dt);
+                }
+                p->size = size;
+                p->angle += dt * 5;
+                p->radius += dt * 30;
+                p->x = ((s32)(math_sinBinAngle(p->angle) * p->radius) >> 8) + p->originX;
+                p->phase += gFrameTicks * 10;
             }
-            y = p->y;
-            y -= (dt * p->accel) >> 4;
-            // matching: volatile keeps the size load after the y store
-            *(volatile s16 *)&p->y = y;
-            size = *(volatile s16 *)&p->size;
-            if (dt > 0) {
-                do {
-                    j++;
-                    size = (size * 0x104) >> 8;
-                } while (j < dt);
-            }
-            p->size = size;
-            p->angle += dt * 5;
-            p->radius += dt * 30;
-            p->x = ((s32)(math_sinBinAngle(p->angle) * p->radius) >> 8) + p->originX;
-            p->phase += gFrameTicks * 10;
-        // matching: label steers block layout of case 2's exit
-        lbl:
             break;
         case 3:
             if (p->timer == 0) {

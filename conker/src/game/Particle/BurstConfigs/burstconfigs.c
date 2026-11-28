@@ -653,10 +653,6 @@ void particle_spawnSurfaceDebrisBurst(SurfaceDebrisBurst *config, const s32 *var
     Vec3f normal;
     f32 normalLength;
     f32 normalInverse;
-    f32 second;
-    f32 first;
-    f32 speed;
-    f32 pad[2]; // matching: unused stack slots in the original frame
 
     if (math_getTriEdges(&config->source.triangle, &axis0, &axis1, &normal) != 0) {
         math_vec3Normalize(&axis0, &axis0, &length0, &inverse0);
@@ -696,20 +692,26 @@ void particle_spawnSurfaceDebrisBurst(SurfaceDebrisBurst *config, const s32 *var
         spawn.fadeStart = 12;
         spawn.fadeRate = 21;
         while (count != 0) {
-            speed = (math_randomFloat() * config->speedRange) + config->speedBase;
-            math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * config->source.spread, &first, &second);
-            spawn.vel.x = ((axis0.x * first) + (axis1.x * second) + normal.x) * speed;
-            spawn.vel.y = ((axis0.y * first) + (axis1.y * second) + normal.y) * speed;
-            spawn.vel.z = ((axis0.z * first) + (axis1.z * second) + normal.z) * speed;
-            spawn.rot.x = math_randomFloat() * 360.0f;
-            spawn.rot.y = math_randomFloat() * 360.0f;
-            spawn.rot.z = math_randomFloat() * 360.0f;
-        // matching: the labels end basic blocks, which keeps as1 from filling the calls' delay slots
-        pickVariant:
+            {
+                f32 second;
+                f32 first;
+                f32 speed;
+                f32 pad[2]; // matching: unused stack slots in the original frame
+
+                speed = (math_randomFloat() * config->speedRange) + config->speedBase;
+                math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * config->source.spread, &first, &second);
+                spawn.vel.x = ((axis0.x * first) + (axis1.x * second) + normal.x) * speed;
+                spawn.vel.y = ((axis0.y * first) + (axis1.y * second) + normal.y) * speed;
+                spawn.vel.z = ((axis0.z * first) + (axis1.z * second) + normal.z) * speed;
+                spawn.rot.x = math_randomFloat() * 360.0f;
+                spawn.rot.y = math_randomFloat() * 360.0f;
+                spawn.rot.z = math_randomFloat() * 360.0f;
+            }
             variant = math_random() % variantCount;
             spawn.model = variantIds[variant];
             spawn.sizeY = (config->scaleBase + (math_randomFloat() * config->scaleRange)) * variantScales[variant];
             spawn.sizeXZ = spawn.sizeY;
+        // matching: the label ends a basic block, which keeps as1 from filling a call's delay slot
         randomizeSpin:
             spawn.rotVel.x = (math_randomFloat() * (config->spin + config->spin)) - config->spin;
             spawn.rotVel.z = (math_randomFloat() * (config->spin + config->spin)) - config->spin;
@@ -727,8 +729,6 @@ void particle_spawnDebrisBurst(DebrisBurst *config, const s32 *variantIds, const
     s32 count;
     s32 variant;
     ParticleSpawn78 spawn;
-    s16 yaw;
-    s16 pitch;
 
     spawn.radius = 1.0f;
     spawn.elasticity = 1.0f;
@@ -755,22 +755,25 @@ void particle_spawnDebrisBurst(DebrisBurst *config, const s32 *variantIds, const
     spawn.fadeRate = 21;
     count = (math_random() % (config->countRange + 1)) + config->countBase;
     while (count != 0) {
-        yaw = (math_random() % (config->angles.yawRange + 1)) + config->angles.yawBase;
-        pitch = (math_random() % (config->angles.pitchRange + 1)) + config->angles.pitchBase;
-        spawn.rot.x = math_randomFloat() * 360.0f;
-        spawn.rot.y = math_randomFloat() * 360.0f;
-        spawn.rot.z = math_randomFloat() * 360.0f;
-        math_dirFromBinAngles(yaw, pitch, (math_randomFloat() * config->speedRange) + config->speedBase, &spawn.vel);
-        spawn.rotVel.x = (math_randomFloat() * (config->spin + config->spin)) - config->spin;
-        spawn.rotVel.z = (math_randomFloat() * (config->spin + config->spin)) - config->spin;
-        spawn.gravity = (math_randomFloat() * config->gravityRange) + config->gravityBase;
-        spawn.lifetime = (math_random() % (config->lifeRange + 1)) + config->lifeBase;
-        math_dirFromBinAngles(yaw, pitch, radius, &spawn.pos);
-        spawn.pos.x += config->pos.x;
-        spawn.pos.y += config->pos.y;
-        spawn.pos.z += config->pos.z;
-    // matching: the label ends a basic block, which keeps as1 from filling a call's delay slot
-    pickVariant:
+        {
+            s16 yaw;
+            s16 pitch;
+
+            yaw = (math_random() % (config->angles.yawRange + 1)) + config->angles.yawBase;
+            pitch = (math_random() % (config->angles.pitchRange + 1)) + config->angles.pitchBase;
+            spawn.rot.x = math_randomFloat() * 360.0f;
+            spawn.rot.y = math_randomFloat() * 360.0f;
+            spawn.rot.z = math_randomFloat() * 360.0f;
+            math_dirFromBinAngles(yaw, pitch, (math_randomFloat() * config->speedRange) + config->speedBase, &spawn.vel);
+            spawn.rotVel.x = (math_randomFloat() * (config->spin + config->spin)) - config->spin;
+            spawn.rotVel.z = (math_randomFloat() * (config->spin + config->spin)) - config->spin;
+            spawn.gravity = (math_randomFloat() * config->gravityRange) + config->gravityBase;
+            spawn.lifetime = (math_random() % (config->lifeRange + 1)) + config->lifeBase;
+            math_dirFromBinAngles(yaw, pitch, radius, &spawn.pos);
+            spawn.pos.x += config->pos.x;
+            spawn.pos.y += config->pos.y;
+            spawn.pos.z += config->pos.z;
+        }
         variant = math_random() % variantCount;
         spawn.model = variantIds[variant];
         spawn.sizeY = (config->scaleBase + (math_randomFloat() * config->scaleRange)) * variantScales[variant];

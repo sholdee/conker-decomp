@@ -81,16 +81,8 @@ s32 effect_projectOwnerModelTexCoords(DynModel *effect, s16 viewport) {
     Actor *owner;
     MtxF *model;
     MtxF modelMtx;
-    Actor *player;
-    MtxF viewMtx;
     s32 i;
-    f32 originS;
-    f32 origin[3];
-    Vec3f originWorld;
-    f32 originT;
-    f32 x;
-    f32 y;
-    f32 z;
+    MtxF viewMtx;
 
     ref = DYNMODEL_USERDATA(effect);
     owner = ref->actor;
@@ -110,18 +102,16 @@ s32 effect_projectOwnerModelTexCoords(DynModel *effect, s16 viewport) {
             return 0;
         }
     } else {
-        player = &movement_obj[0];
+        Actor *player = &movement_obj[0];
+
         if (player->CameraPtr != NULL && player->mv != NULL &&
             player->mv->SniperState != 0 && viewport == player->CameraPtr->CNumber) {
             return 0;
         }
     }
-    // matching: the two unused labels stop IDO from hoisting the shared call arguments out of the branches
     if (gBoneMatricesFlushed != 0) {
-    lbl2:
         guMtxL2F(modelMtx, (Mtx *)&model[1]);
     } else {
-    lbl0:
         memcpy(modelMtx, &model[1], sizeof(modelMtx));
     }
     modelMtx[0][3] = 0.0f;
@@ -134,30 +124,39 @@ s32 effect_projectOwnerModelTexCoords(DynModel *effect, s16 viewport) {
     viewMtx[1][3] = 0.0f;
     viewMtx[2][3] = 0.0f;
     viewMtx[3][3] = 1.0f;
-label: // matching: unused label keeps the viewMtx stores ahead of the argument setup
-    math_transformPoint(modelMtx, 0.0f, 67.0f, 159.0f, &originWorld.x, &originWorld.y, &originWorld.z);
-    math_transformPoint(viewMtx, originWorld.x, originWorld.y, originWorld.z, &origin[0], &origin[1], &origin[2]);
-    origin[0] *= 2.002f;
-    origin[1] *= 2.002f;
-    /* keep texture coordinates near zero by removing whole 1024-unit tiles */
-    originS = (s32)(origin[0] / 1024.0f) * 1024.0f;
-    originT = (s32)(origin[1] / 1024.0f) * 1024.0f;
     {
-        Vec3f world;
-        Vec3f proj;
+        f32 originS;
+        f32 origin[3];
+        Vec3f originWorld;
+        f32 originT;
 
-        for (i = 0; i < 20; i++) {
-            Vtx_t *vtx = &effect->vertices[gDrawBufferIndex][viewport][i].v;
+        math_transformPoint(modelMtx, 0.0f, 67.0f, 159.0f, &originWorld.x, &originWorld.y, &originWorld.z);
+        math_transformPoint(viewMtx, originWorld.x, originWorld.y, originWorld.z, &origin[0], &origin[1], &origin[2]);
+        origin[0] *= 2.002f;
+        origin[1] *= 2.002f;
+        /* keep texture coordinates near zero by removing whole 1024-unit tiles */
+        originS = (s32)(origin[0] / 1024.0f) * 1024.0f;
+        originT = (s32)(origin[1] / 1024.0f) * 1024.0f;
+        {
+            f32 x;
+            f32 y;
+            f32 z;
+            Vec3f world;
+            Vec3f proj;
 
-            x = vtx->ob[0];
-            y = vtx->ob[1];
-            z = vtx->ob[2];
-            math_transformPoint(modelMtx, x, y, z, &world.x, &world.y, &world.z);
-            math_transformPoint(viewMtx, world.x, world.y, world.z, &proj.x, &proj.y, &proj.z);
-            proj.x *= 2.002f;
-            proj.y *= 2.002f;
-            vtx->tc[0] = proj.x - originS;
-            vtx->tc[1] = proj.y - originT;
+            for (i = 0; i < 20; i++) {
+                Vtx_t *vtx = &effect->vertices[gDrawBufferIndex][viewport][i].v;
+
+                x = vtx->ob[0];
+                y = vtx->ob[1];
+                z = vtx->ob[2];
+                math_transformPoint(modelMtx, x, y, z, &world.x, &world.y, &world.z);
+                math_transformPoint(viewMtx, world.x, world.y, world.z, &proj.x, &proj.y, &proj.z);
+                proj.x *= 2.002f;
+                proj.y *= 2.002f;
+                vtx->tc[0] = proj.x - originS;
+                vtx->tc[1] = proj.y - originT;
+            }
         }
     }
     return 1;

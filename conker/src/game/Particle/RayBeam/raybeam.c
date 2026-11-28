@@ -609,7 +609,7 @@ s8 particle_updateRayBeam(RayBeam *beam) {
             BeamStartFx *startFx;
             BeamLine *line;
 
-        lbl2:;
+        lbl2:; // matching: splits the basic block, so the ~1 mask is not hoisted into the branch delay slot
             data->flags &= ~1;
             if (data->hitFx != NULL) {
                 hitFx = data->hitFx;
@@ -643,27 +643,28 @@ s8 particle_updateRayBeam(RayBeam *beam) {
  */
 Vtx *particle_buildRayBeamQuad(RayBeam *beam, s16 viewport) {
     RayBeamData *data = &beam->data;
-    Vtx *vtx;
-    Vtx *result;
-    Vec3f *eye;
-    Vec3f dir;
-    Vec3f closest;
-    f32 dx, dy, dz;
-    f32 sideZ, sideY, sideX;
-    f32 sideLenSq;
-    f32 scale;
-    f32 scrollSpeed;
-    Vec3f start;
-    Vec3f end;
-    f32 drawLen;
-    u8 isNew;
-    s32 texStart, texEnd, texSpan;
-    f32 maxLen;
 
     if (viewport == data->ownerCamera && (data->owner == NULL || data->owner->mv->SniperState != 0)) {
         return NULL;
     }
     if (data->flags & 1) {
+        Vtx *vtx;
+        Vtx *result;
+        Vec3f *eye;
+        Vec3f dir;
+        Vec3f closest;
+        f32 dx, dy, dz;
+        f32 sideZ, sideY, sideX;
+        f32 sideLenSq;
+        f32 scale;
+        f32 scrollSpeed;
+        Vec3f start;
+        Vec3f end;
+        f32 drawLen;
+        u8 isNew;
+        s32 texStart, texEnd, texSpan;
+        f32 maxLen;
+
         particle_getViewBuffer(beam->head.vtxBuffers, viewport, sizeof(beam->head.vtxTemplate), &vtx, &isNew);
         result = vtx;
         if (vtx != NULL) {
@@ -761,7 +762,6 @@ Vtx *particle_buildRayBeamQuad(RayBeam *beam, s16 viewport) {
         vtx->v.flag = 0;
         return result;
     }
-end: // matching: an unused label here keeps IDO's block layout
     return NULL;
 }
 

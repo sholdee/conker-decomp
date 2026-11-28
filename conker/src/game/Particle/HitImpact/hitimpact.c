@@ -363,52 +363,52 @@ struct BoneMatrixTemps {
 void particle_spawnBoneDirParticle(Vec3f *pos, Vec3f *dir, void *mtx, Actor *owner, f32 scale, u8 fxOwner, s32 fxList) {
     ParticleSpawn p;
     struct BoneMatrixTemps unused;
-    f32 speed;
 
     model_decomposeBoneMatrix(mtx, &unused.x, &unused.y, &unused.z, &p.rot.x, &p.rot.y, &p.rot.z,
                   &unused.scaleX, &unused.scaleY, &unused.scaleZ);
     p.rot.x += 180.0f;
-block_151D4408: // matching: an unused label ends the basic block, keeping the store above out of the jal delay slot
-    speed = math_randomFloat();
+    {
+        f32 speed = math_randomFloat();
 
-    p.radius = 1.0f;
-    p.elasticity = 1.0f;
-    p.sizeY = 0.04200000316f * scale;
-    p.sizeXZ = p.sizeY;
-    p.scale.x = 1.0f;
-    p.scale.y = 1.0f;
-    p.scale.z = 1.0f;
-    p.pos = *pos;
+        p.radius = 1.0f;
+        p.elasticity = 1.0f;
+        p.sizeY = 0.04200000316f * scale;
+        p.sizeXZ = p.sizeY;
+        p.scale.x = 1.0f;
+        p.scale.y = 1.0f;
+        p.scale.z = 1.0f;
+        p.pos = *pos;
 
-    speed = (speed * 105.0f + 199.0f) * 0.001000000047f;
-    p.vel.x = dir->x * speed;
-    p.vel.y = dir->y * speed;
-    p.vel.z = dir->z * speed;
+        speed = (speed * 105.0f + 199.0f) * 0.001000000047f;
+        p.vel.x = dir->x * speed;
+        p.vel.y = dir->y * speed;
+        p.vel.z = dir->z * speed;
 
-    p.rotVel.x = (math_randomFloat() * 6378.0f + -3189.0f) * 0.001000000047f;
-    p.rotVel.y = 0.0f;
-    p.rotVel.z = (math_randomFloat() * 6378.0f + -3189.0f) * 0.001000000047f;
-    p.gravity = (math_randomFloat() * 320.0f + -707.0f) * 0.001000000047f;
-    p.flags = 0x29E8;
-    p.lifetime = (math_random() & 7) + 28;
-    p.model = 37;
-    p.variant = 0;
-    p.zone = 0;
-    p.alpha = 255;
-    p.updateFn = 8;
-    p.update2Fn = 0;
-    p.floorHitFn = 0;
-    p.floorType3Fn = 0;
-    p.wallHitFn = 0;
-    p.destroyFn = 0;
-    p.squashFn = 0;
-    p.matrixFn = 2;
-    p.lightMode = 1;
-    p.owner = owner;
-    p.ownerId = owner->unique_id;
-    p.fadeStart = 6;
-    p.fadeRate = 42;
-    particle_newModelParticle(&p, 3, 255, 0, fxOwner, fxList);
+        p.rotVel.x = (math_randomFloat() * 6378.0f + -3189.0f) * 0.001000000047f;
+        p.rotVel.y = 0.0f;
+        p.rotVel.z = (math_randomFloat() * 6378.0f + -3189.0f) * 0.001000000047f;
+        p.gravity = (math_randomFloat() * 320.0f + -707.0f) * 0.001000000047f;
+        p.flags = 0x29E8;
+        p.lifetime = (math_random() & 7) + 28;
+        p.model = 37;
+        p.variant = 0;
+        p.zone = 0;
+        p.alpha = 255;
+        p.updateFn = 8;
+        p.update2Fn = 0;
+        p.floorHitFn = 0;
+        p.floorType3Fn = 0;
+        p.wallHitFn = 0;
+        p.destroyFn = 0;
+        p.squashFn = 0;
+        p.matrixFn = 2;
+        p.lightMode = 1;
+        p.owner = owner;
+        p.ownerId = owner->unique_id;
+        p.fadeStart = 6;
+        p.fadeRate = 42;
+        particle_newModelParticle(&p, 3, 255, 0, fxOwner, fxList);
+    }
 }
 
 /* Sends message 0x3C (handled by particle_onPointEmitterMsg) for obj's attached effects. */
@@ -688,7 +688,7 @@ void particle_intersectAimPlane(Actor *obj, Vec3f *position, Vec3f *direction, V
             dirBuf->z = obj->mv->aimDir.z;
             *outPoint = pointBuf;
             *outDir = dirBuf;
-        end: // matching: the unused label changes IDO's block layout and register allocation
+        end: // matching: the unused label keeps the *outDir store out of the delay slot of the branch to the epilogue
             return;
         }
     }

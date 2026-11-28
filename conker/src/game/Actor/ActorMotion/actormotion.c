@@ -1317,7 +1317,6 @@ void actor_easePushVelocity(Actor *actor, u16 angle, f32 speed, f32 rate) {
 /* Applies the current map's (level) water current to a swimming actor. */
 void actor_applyWaterCurrent(Actor *actor) {
     s32 pathIdx;
-    s32 id;
 
     pathIdx = -1;
 
@@ -1329,28 +1328,35 @@ void actor_applyWaterCurrent(Actor *actor) {
             pathIdx = collision_findSpawnById(28);
             break;
         case LEVEL_W1_TRAINING:
-            if (zone_isActorOutsideId(dc_glbl_CharNum, 0x4028) == 0) {
-                id = 12;
-            } else if (zone_isActorOutsideId(dc_glbl_CharNum, 0x400E) == 0) {
-                id = 10;
-            } else if (zone_isActorOutsideId(dc_glbl_CharNum, 0x400D) == 0) {
-                id = 9;
-            } else {
-                id = 6;
+            {
+                s32 id;
+
+                if (zone_isActorOutsideId(dc_glbl_CharNum, 0x4028) == 0) {
+                    id = 12;
+                } else if (zone_isActorOutsideId(dc_glbl_CharNum, 0x400E) == 0) {
+                    id = 10;
+                } else if (zone_isActorOutsideId(dc_glbl_CharNum, 0x400D) == 0) {
+                    id = 9;
+                } else {
+                    id = 6;
+                }
+                pathIdx = collision_findSpawnById(id);
             }
-            pathIdx = collision_findSpawnById(id);
-        split: // matching: label steers IDO register allocation for id
             break;
         case LEVEL_WMP_BEACH:
             pathIdx = collision_findSpawnById(18);
             break;
         case LEVEL_W3_HORROR_INTRO:
-            if (zone_isActorOutsideId(dc_glbl_CharNum, 0x401F) == 0) {
-                id = 27;
-            } else {
-                id = 26;
+            {
+                s32 id;
+
+                if (zone_isActorOutsideId(dc_glbl_CharNum, 0x401F) == 0) {
+                    id = 27;
+                } else {
+                    id = 26;
+                }
+                pathIdx = collision_findSpawnById(id);
             }
-            pathIdx = collision_findSpawnById(id);
             break;
     }
 
@@ -3141,7 +3147,7 @@ u8 actor_findTargetInCone(Actor *actor, u16 *outAngle, u8 pitch, u8 skipIdx, u8 
                     *outAngle = angle;
                 }
             }
-        split: // matching: label splits the basic block like the original
+        split: // matching: the label ends the if body's basic block; block locals here give the code but not the stack slots
             ;
         }
     }

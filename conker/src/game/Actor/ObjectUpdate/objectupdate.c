@@ -249,11 +249,8 @@ void actor_updateBlobShadows(void) {
     Actor *actor;
     s32 visible;
     s32 i;
-    s32 variant;
-    s32 variantFlag;
     s32 id;
     s32 state;
-    EffectHeader *effect;
     s32 j;
 
     for (j = 0; j < 25; j++) {
@@ -274,6 +271,9 @@ void actor_updateBlobShadows(void) {
             }
             if (visible) {
                 if (actor->blobShadow == NULL) {
+                    s32 variant;
+                    s32 variantFlag;
+
                     variant = 0;
                     if (actor->character_type == 0x4D) {
                         variant = 2;
@@ -282,10 +282,10 @@ void actor_updateBlobShadows(void) {
                         variantFlag = 0;
                     }
                     actor->blobShadow = (EffectHeader *)shadow_createBlob(0, actor, variant, 0, variantFlag);
-                    // matching: the label ends the block so as1 can't move the store into the branch delay slot
-                created:;
                 }
             } else {
+                EffectHeader *effect;
+
                 effect = actor->blobShadow;
                 if (effect != NULL) {
                     effect_destroyObject(effect);
@@ -863,12 +863,13 @@ void actor_computeBones(MtxF mtx, s32 index) {
     s32 moved;
     u8 frameBuf[0x320];
     u8 remapBuf[0x44];
-    SpawnRecord *spawn;
 
     actor = &movement_obj[index];
     id = actor->character_type;
     remap = NULL;
     if (gModelData[id] == NULL) {
+        SpawnRecord *spawn;
+
         spawn = actor->listpos_ptr;
         if (model_load(id, 0, spawn, 1, actor->modelLoadFlags) != 0) {
             actor->ob_matrix_ptr = NULL;
@@ -882,8 +883,6 @@ void actor_computeBones(MtxF mtx, s32 index) {
     if (actor->anim != NULL) {
         goto animated;
     }
-    // matching: the unused label splits the block so as1 keeps the call's argument setup after the test
-load:
     if (collision_allocAnimState(actor, 0, 0, 1.0f) == 0) {
     animated:
         if (gModelBoneCounts[id] < 2 || actor->anim != NULL) {

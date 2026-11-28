@@ -58,7 +58,6 @@ void level_loadSpawnTable(s32 levelId) {
     u32 size;
     Actor *obj;
     s32 count;
-    s32 i;
 
     actor_clearModelTables();
     switch (levelId) {
@@ -92,140 +91,143 @@ void level_loadSpawnTable(s32 levelId) {
     bzero(gSpawnInUse, count);
     bzero(gSpawnDelays, size);
     gActorFrameCount = 0;
-players: // matching: unused label splits the basic block; IDO schedules the loop setup differently without it
-    for (i = 0; i < gPlayerCount; i++) {
-        if ((1 << i) & gMatchState.playerMask) {
-            s32 type = player_getStat(i, 1);
+    {
+        s32 i;
 
-            gSpawnRecords[i].removed = 0;
-            switch (type) {
-            case 0:
-                if (level == LEVEL_W5_BANK || level == LEVEL_W5_BANK_END || level == LEVEL_W5_END_ARENA) {
+        for (i = 0; i < gPlayerCount; i++) {
+            if ((1 << i) & gMatchState.playerMask) {
+                s32 type = player_getStat(i, 1);
+
+                gSpawnRecords[i].removed = 0;
+                switch (type) {
+                case 0:
+                    if (level == LEVEL_W5_BANK || level == LEVEL_W5_BANK_END || level == LEVEL_W5_END_ARENA) {
+                        gSpawnRecords[i].type = 0x96;
+                    } else {
+                        gSpawnRecords[i].type = 0;
+                    }
+                    break;
+                case 16:
                     gSpawnRecords[i].type = 0x96;
-                } else {
-                    gSpawnRecords[i].type = 0;
-                }
-                break;
-            case 16:
-                gSpawnRecords[i].type = 0x96;
-                break;
-            case 1:
-                gSpawnRecords[i].type = 0x3B;
-                break;
-            case 2:
-                gSpawnRecords[i].type = 0x98;
-                break;
-            case 3:
-                gSpawnRecords[i].type = 0x75;
-                break;
-            case 4:
-                gSpawnRecords[i].type = 0x80;
-                break;
-            case 37:
-                gSpawnRecords[i].type = 0xB0;
-                gSpawnRecords[i].xz_scale = gSpawnRecords[i].y_scale = 0.6000000238f;
-                break;
-            case 38:
-                gSpawnRecords[i].type = 0xB1;
-                gSpawnRecords[i].xz_scale = gSpawnRecords[i].y_scale = 0.6000000238f;
-                break;
-            case 39:
-                gSpawnRecords[i].type = 0xB2;
-                break;
-            case 40:
-                gSpawnRecords[i].type = 0xB4;
-                break;
-            case 33:
-                gSpawnRecords[i].type = 0x9F;
-                break;
-            case 34:
-                gSpawnRecords[i].type = 0xA0;
-                break;
-            case 11:
-                gSpawnRecords[i].type = 0x88;
-                break;
-            case 35:
-                gSpawnRecords[i].type = 0x9B;
-                gSpawnRecords[i].interaction_state = 0x15;
-                break;
-            case 36:
-                gSpawnRecords[i].type = 0x9A;
-                gSpawnRecords[i].interaction_state = 0x15;
-                break;
-            case 17:
-            case 18:
-            case 19:
-            case 20:
-            case 21:
-            case 22:
-            case 23:
-            case 24:
-            case 25:
-            case 26:
-            case 27:
-            case 28:
-                gSpawnRecords[i].type = 0x9C;
-                break;
-            case 29:
-            case 30:
-            case 31:
-            case 32:
-                gSpawnRecords[i].type = 0x9D;
-                break;
-            case 12:
-            case 13:
-            case 14:
-            case 15:
-                gSpawnRecords[i].type = 0x90;
-                if (i < gHumanCount) {
-                    gSpawnRecords[i].interaction_state = 1;
-                } else {
-                    gSpawnRecords[i].interaction_state = 0xC;
-                }
-                gSpawnRecords[i].objFlags |= 4;
-                gSpawnRecords[i].intelwalk = 0xD;
-                break;
-            case 8:
-                gSpawnRecords[i].type = 0x77;
-                gSpawnRecords[i].interaction_state = 0x1E;
-                gSpawnRecords[i].unk10 = 0xAA;
-                if (i >= gHumanCount) {
+                    break;
+                case 1:
+                    gSpawnRecords[i].type = 0x3B;
+                    break;
+                case 2:
+                    gSpawnRecords[i].type = 0x98;
+                    break;
+                case 3:
+                    gSpawnRecords[i].type = 0x75;
+                    break;
+                case 4:
+                    gSpawnRecords[i].type = 0x80;
+                    break;
+                case 37:
+                    gSpawnRecords[i].type = 0xB0;
+                    gSpawnRecords[i].xz_scale = gSpawnRecords[i].y_scale = 0.6000000238f;
+                    break;
+                case 38:
+                    gSpawnRecords[i].type = 0xB1;
+                    gSpawnRecords[i].xz_scale = gSpawnRecords[i].y_scale = 0.6000000238f;
+                    break;
+                case 39:
+                    gSpawnRecords[i].type = 0xB2;
+                    break;
+                case 40:
+                    gSpawnRecords[i].type = 0xB4;
+                    break;
+                case 33:
+                    gSpawnRecords[i].type = 0x9F;
+                    break;
+                case 34:
+                    gSpawnRecords[i].type = 0xA0;
+                    break;
+                case 11:
+                    gSpawnRecords[i].type = 0x88;
+                    break;
+                case 35:
+                    gSpawnRecords[i].type = 0x9B;
+                    gSpawnRecords[i].interaction_state = 0x15;
+                    break;
+                case 36:
+                    gSpawnRecords[i].type = 0x9A;
+                    gSpawnRecords[i].interaction_state = 0x15;
+                    break;
+                case 17:
+                case 18:
+                case 19:
+                case 20:
+                case 21:
+                case 22:
+                case 23:
+                case 24:
+                case 25:
+                case 26:
+                case 27:
+                case 28:
+                    gSpawnRecords[i].type = 0x9C;
+                    break;
+                case 29:
+                case 30:
+                case 31:
+                case 32:
+                    gSpawnRecords[i].type = 0x9D;
+                    break;
+                case 12:
+                case 13:
+                case 14:
+                case 15:
+                    gSpawnRecords[i].type = 0x90;
+                    if (i < gHumanCount) {
+                        gSpawnRecords[i].interaction_state = 1;
+                    } else {
+                        gSpawnRecords[i].interaction_state = 0xC;
+                    }
+                    gSpawnRecords[i].objFlags |= 4;
+                    gSpawnRecords[i].intelwalk = 0xD;
+                    break;
+                case 8:
+                    gSpawnRecords[i].type = 0x77;
+                    gSpawnRecords[i].interaction_state = 0x1E;
+                    gSpawnRecords[i].unk10 = 0xAA;
+                    if (i >= gHumanCount) {
+                        gSpawnRecords[i].intelwalk = 3;
+                    } else {
+                        gSpawnRecords[i].intelwalk = 1;
+                    }
+                    gSpawnRecords[i].objFlags |= 0x180000;
+                    gSpawnRecords[i].unkE |= 0x80;
+                    break;
+                case 10:
+                    gSpawnRecords[i].type = 0x77;
+                    gSpawnRecords[i].interaction_state = 0x25;
+                    gSpawnRecords[i].unk10 = 0xA8;
                     gSpawnRecords[i].intelwalk = 3;
-                } else {
-                    gSpawnRecords[i].intelwalk = 1;
+                    gSpawnRecords[i].objFlags |= 0x100000;
+                    break;
+                case 9:
+                    gSpawnRecords[i].type = 0x53;
+                    gSpawnRecords[i].interaction_state = 0x1F;
+                    gSpawnRecords[i].unk10 = 0xA8;
+                    gSpawnRecords[i].intelwalk = 2;
+                    gSpawnRecords[i].xz_scale = 0.6999999881f;
+                    gSpawnRecords[i].y_scale = 0.6999999881f;
+                    gSpawnRecords[i].objFlags |= 1;
+                    break;
                 }
-                gSpawnRecords[i].objFlags |= 0x180000;
-                gSpawnRecords[i].unkE |= 0x80;
-                break;
-            case 10:
-                gSpawnRecords[i].type = 0x77;
-                gSpawnRecords[i].interaction_state = 0x25;
-                gSpawnRecords[i].unk10 = 0xA8;
-                gSpawnRecords[i].intelwalk = 3;
-                gSpawnRecords[i].objFlags |= 0x100000;
-                break;
-            case 9:
-                gSpawnRecords[i].type = 0x53;
-                gSpawnRecords[i].interaction_state = 0x1F;
-                gSpawnRecords[i].unk10 = 0xA8;
-                gSpawnRecords[i].intelwalk = 2;
-                gSpawnRecords[i].xz_scale = 0.6999999881f;
-                gSpawnRecords[i].y_scale = 0.6999999881f;
-                gSpawnRecords[i].objFlags |= 1;
-                break;
+                if (level == LEVEL_WMP_VOLCANO_RACE || level == LEVEL_W1_VOLCANO_RACE) {
+                    gSpawnRecords[i].objFlags |= 0x4000000;
+                }
+                obj = movement_obj;
+                obj += i | 0; // matching: `| 0` keeps IDO from strength-reducing &movement_obj[i] into a loop pointer
+                gSpawnRecords[i].x = obj->xpos;
+                gSpawnRecords[i].y = obj->ypos;
+                gSpawnRecords[i].z = obj->zpos;
+                gSpawnRecords[i].angle = obj->angle >> 8;
+                continue;
             }
-            if (level == LEVEL_WMP_VOLCANO_RACE || level == LEVEL_W1_VOLCANO_RACE) {
-                gSpawnRecords[i].objFlags |= 0x4000000;
-            }
-            obj = movement_obj;
-            obj += i | 0; // matching: `| 0` keeps IDO from strength-reducing &movement_obj[i] into a loop pointer
-            gSpawnRecords[i].x = obj->xpos;
-            gSpawnRecords[i].y = obj->ypos;
-            gSpawnRecords[i].z = obj->zpos;
-            gSpawnRecords[i].angle = obj->angle >> 8;
-            continue;
+            gSpawnRecords[i].removed = 1;
         }
-        gSpawnRecords[i].removed = 1;
     }
     level_collectSpawnModelTypes();
     for (j = 0; j < gSpawnRecordCount; j++) {

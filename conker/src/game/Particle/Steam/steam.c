@@ -521,42 +521,44 @@ s32 particle_updateSteamEffect(SteamEffect *effect) {
     f32 radius;
     f32 dist;
     f32 c;
-    f32 avgScale;
-    s16 angle;
 
     steam = &effect->steam;
     steam->phaseX = steam->phaseX + steam->stepX * gFrameTicks;
     steam->phaseY = steam->phaseY + steam->stepY * gFrameTicks;
     effect->head.def.width = math_cosBinAngleMasked(steam->phaseX - 0x40) * steam->amplitudeX + steam->size;
     effect->head.def.height = math_cosBinAngleMasked(steam->phaseY - 0x40) * steam->amplitudeY + steam->size;
-lbl: // matching: ends the basic block so the scaleY store is not moved into the next call's delay slot
-    steam->spawnCredit += (0.15f + math_randomFloat() * 0.1f) * gFrameDelta;
-    avgScale = (effect->head.def.width + effect->head.def.height) * 0.5f;
-    if (steam->spawnCredit > 1.0f) {
-        radius = avgScale * 500.0f;
-        do {
-            angle = math_random() & 0xFF;
-            dist = math_randomFloat() * radius;
-            c = math_cosBinAngleMasked(angle - 0x40);
-            // matching: indexing the position as an array orders the add's operands like the target
-            pos[0] = math_cosBinAngleMasked(angle) * dist + ((f32 *)&effect->head.def.pos)[0];
-            pos[1] = ((f32 *)&effect->head.def.pos)[1] + -3.5f;
-            pos[2] = ((f32 *)&effect->head.def.pos)[2] + c * dist;
-            {
-                s16 life;
+    {
+        f32 avgScale;
+        s16 angle;
 
-                vel[0] = 0.0f;
-                vel[1] = 0.0f;
-                vel[2] = 0.0f;
-                life = (math_random() % 51U) + 150;
-                dist = math_randomFloat();
-                particle_spawnKindSprite(steam->kind, pos, vel, avgScale * 471.0f, (dist * 154.0f + 10106.0f) * 0.0001f, 1.0f,
-                              (math_randomFloat() * 25.0f + -50.0f) * 0.001f, life, 0x9B, life, 0xFF / life, 1,
-                              effect->head.header.owner, effect->head.header.kind);
-            }
-            steam->spawnCredit -= 1.0f;
-        } while
+        steam->spawnCredit += (0.15f + math_randomFloat() * 0.1f) * gFrameDelta;
+        avgScale = (effect->head.def.width + effect->head.def.height) * 0.5f;
+        if (steam->spawnCredit > 1.0f) {
+            radius = avgScale * 500.0f;
+            do {
+                angle = math_random() & 0xFF;
+                dist = math_randomFloat() * radius;
+                c = math_cosBinAngleMasked(angle - 0x40);
+                // matching: indexing the position as an array orders the add's operands like the target
+                pos[0] = math_cosBinAngleMasked(angle) * dist + ((f32 *)&effect->head.def.pos)[0];
+                pos[1] = ((f32 *)&effect->head.def.pos)[1] + -3.5f;
+                pos[2] = ((f32 *)&effect->head.def.pos)[2] + c * dist;
+                {
+                    s16 life;
+
+                    vel[0] = 0.0f;
+                    vel[1] = 0.0f;
+                    vel[2] = 0.0f;
+                    life = (math_random() % 51U) + 150;
+                    dist = math_randomFloat();
+                    particle_spawnKindSprite(steam->kind, pos, vel, avgScale * 471.0f, (dist * 154.0f + 10106.0f) * 0.0001f, 1.0f,
+                                  (math_randomFloat() * 25.0f + -50.0f) * 0.001f, life, 0x9B, life, 0xFF / life, 1,
+                                  effect->head.header.owner, effect->head.header.kind);
+                }
+                steam->spawnCredit -= 1.0f;
+            } while
  (steam->spawnCredit > 1.0f);
+        }
     }
     return 1;
 }

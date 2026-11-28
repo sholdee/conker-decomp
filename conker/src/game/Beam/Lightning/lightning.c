@@ -396,12 +396,6 @@ Bolt *beam_spawnBoneLightning(Actor *owner, Vec3f *boneOffset, u8 bone, s16 life
 s32 beam_followBoneLightning(Bolt *bolt) {
     BoltLink *link;
     Actor *owner;
-    Vec3f dir;
-    s32 hit;
-    f32 dx;
-    f32 dy;
-    f32 dz;
-    Vec3f unused;
 
     link = bolt->link;
     owner = link->owner;
@@ -409,8 +403,15 @@ s32 beam_followBoneLightning(Bolt *bolt) {
         return 0;
     }
     if (owner->ob_matrix_ptr != NULL) {
+        Vec3f dir;
+
         math_transformOffset(&link->boneOffset, &bolt->def.start, &owner->ob_matrix_ptr[link->bone]);
         if (!(link->linkFlags & 1)) {
+            s32 hit;
+            f32 dx;
+            f32 dy;
+            f32 dz;
+
             dx = bolt->def.start.x - (owner->xpos + link->targetOffset.x);
             dy = bolt->def.start.y - (owner->ypos + link->targetOffset.y);
             dz = bolt->def.start.z - (owner->zpos + link->targetOffset.z);
@@ -431,9 +432,10 @@ s32 beam_followBoneLightning(Bolt *bolt) {
         dir.y = bolt->def.end.y - bolt->def.start.y;
         dir.z = bolt->def.end.z - bolt->def.start.z;
         bolt->def.length = math_vec3Length(&dir);
-        // matching: the unused labels split IDO's basic blocks (length is reloaded; removing any one mismatches)
+        // matching: the unused labels before the last three returns split IDO's basic blocks (removing any one mismatches)
         if (bolt->def.length != 0.0f) {
-        lbl0:
+            Vec3f unused;
+
             bolt->def.invLength = 1.0f / bolt->def.length;
             math_buildPerpendicularBasis(&dir, &unused, &bolt->def.up);
             bolt->def.flags |= BOLT_ACTIVE;
