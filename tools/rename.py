@@ -55,15 +55,18 @@ def address_of(name, table):
     return table.get(name)
 
 
+# files under tools/ that name symbols: the hand-written asm proofs (tools/accounting.py fails if they go
+# stale), the dyntrace inputs and the C code it adds to test builds (a stale name stops
+# tools/dyntrace/instrument.py and the level runs of tools/shifttest)
+TOOL_FILES = ["tools/hasm_proofs.tsv"] + ["tools/dyntrace/" + n for n in ("candidates.txt", "probes.tsv", "runtime.c", "warp.c")]
+
+
 def files():
     out = []
     for g in TEXT_GLOBS:
         out += [p for p in M.glob(g) if p.is_file()]
     # the hand-written asm proofs are keyed by function name: tools/accounting.py fails if they go stale
-    out.append(REPO / "tools" / "hasm_proofs.tsv")
-    # the dyntrace inputs and the C code it adds to test builds name symbols too: a stale name stops
-    # tools/dyntrace/instrument.py, and the build of the level scenarios of tools/shifttest
-    out += [REPO / "tools" / "dyntrace" / n for n in ("candidates.txt", "probes.tsv", "runtime.c", "warp.c")]
+    out += [REPO / f for f in TOOL_FILES]
     return sorted(set(p for p in out if p.is_file()))
 
 
@@ -149,7 +152,8 @@ def main():
         if a.dry_run:
             print(f"ok: {len(pairs)} renames validate")
             return
-        dirty = mw.git("status", "--porcelain", "--", "conker/src", "conker/include", "conker/symbol_addrs.us.txt").strip()
+        dirty = mw.git("status", "--porcelain", "--", "conker/src", "conker/include", "conker/symbol_addrs.us.txt",
+                       *TOOL_FILES).strip()
         if dirty:
             sys.exit(f"main has uncommitted edits: {dirty}")
         tmp, orig = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
@@ -169,7 +173,7 @@ def main():
         if not ok:
             errs = [l for l in r.stdout.splitlines() if "rror" in l or "undefined reference" in l][:20]
             mw.git("checkout", "--", "conker/src", "conker/include", "conker/symbol_addrs.us.txt",
-                   "conker/undefined_syms.us.txt", "conker/undefined_funcs.us.txt")
+                   "conker/undefined_syms.us.txt", "conker/undefined_funcs.us.txt", *TOOL_FILES)
             for f in AUTO:  # untracked: put the pre-rename copies back
                 shutil.copy(orig / f, M / f)
             mw.run("python3 ../tools/n64splat/split.py conker.us.yaml >/dev/null 2>&1", M, timeout=3600)

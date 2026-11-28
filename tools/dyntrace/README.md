@@ -92,7 +92,8 @@ emulator has 8 MB. `runtime.c` describes the layout.
 - **Anti-tamper checks.** Seven places in the game add up a range of code (or read the ROM). When the
   sum is wrong, they damage the game. Two examples are `save_checkCodeTamper` and the check in `effect_spawnAttachedBursts`. When code moves,
   the `jal` targets in that range change, so the sums are wrong. Then the game crashes on the first frame
-  of a level. The attract mode does not run these checks; the shift test sees them only in its level runs (`--levels`), which switch them off the same way.
+  of a level. The attract mode does not run these checks. The shift test's level runs (`--levels`)
+  switch them off, the same as dyntrace.
   `levelpatch.py` switches them off in the copy. The level scenarios of the shift test use the same edit.
 - The warp waits for the front end, so a level starts at about frame 1000. Before frame 1300 the
   player cannot move.

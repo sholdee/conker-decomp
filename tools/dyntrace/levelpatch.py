@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 # the expected sums of the anti-tamper checks (save_checkCodeTamper and six more in effect and particle code)
 TAMPER_SUMS = ["0xBFC924E3", "0xB4E42D60", "0xA3C35D52", "0x79844C6B", "0x3843095E", "0x80D2D760", "0x0330C820"]
 TAMPER = re.compile(r"(\bif \()([\w.]+ != (?:%s))(?=\))" % "|".join(TAMPER_SUMS))
-HANDLERS = re.compile(r"\bgFrontEndStateHandlers\s*\[[^\]]*\]\s*\)\s*\(void\)\s*=\s*\{")
+HANDLERS = re.compile(r"\bgFrontEndStateHandlers\s*\[[^\]]*\]\s*\)\s*\([^)]*\)\s*=\s*\{")
 
 
 def die(msg):

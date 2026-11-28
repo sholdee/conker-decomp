@@ -13,9 +13,9 @@
 #
 # Level scenarios (--levels) also start the game in a level. For them the script builds a second ROM of
 # each variant, and of base too, from a patched copy (tools/dyntrace/levelpatch.py, the same edits as
-# dyntrace): a level warp, and the seven anti-tamper checks switched off. These checks add up a range of
-# code and damage the game when the sum is wrong. Moved code always gives a wrong sum, so with the checks
-# on, every level of a variant with moved code crashes. The patched ROMs never match the original, and the
+# dyntrace): a level warp, and the seven anti-tamper checks switched off. Six of them add up a range of
+# code and damage the game when the sum is wrong. Moved code changes what that code calls, so with the
+# checks on, every level of a variant with moved code crashes. The patched ROMs never match the original, and the
 # base ROM above is still the matching build. Each level run (tools/dyntrace/m64run.py) writes the level
 # into the warp mailbox, takes screenshots at --level-frames (the level starts at about frame 1000) and
 # passes when it has all its screenshots, the game is in that level at the end, and the run did not stall
@@ -205,6 +205,7 @@ levelemu() {  # levelemu VARIANT LEVEL MODE: boot roms/level-VARIANT.z64 into LE
   local dir="$OUT/levelshots/$1-$2-m$3" addr rc
   mkdir -p "$dir"
   [[ "$2" =~ ^L([0-9]+)(s([0-9]+))?$ ]]
+  # the game's current-level global, by name (tools/rename.py does not update this script: keep it in step)
   addr=$(awk '$3 == "level" && $2 ~ /^[BbDdSsGg]$/ { print $1 }' "$OUT/logs/build-level-$1.log")
   # the warp mailbox (warp.c) and, at the end, the warp flag and the current level
   timeout $((EMU_TIMEOUT + 120)) "$ENGINE" run --rm --network none "${USERARGS[@]}" -v "$dir:/out" \
