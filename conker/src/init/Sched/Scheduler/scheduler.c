@@ -197,7 +197,7 @@ void sched_finishGfxTask(void) {
     gSchedGfxState = 0;
     framebuffer = gSchedGfxTask->framebuffer;
     if ((gSchedGfxTask->flags & OS_SC_SWAPBUFFER) && (gResetPending == 0)) {
-        colourfb_drawScreenEffects((s32)framebuffer);
+        colourfb_drawScreenEffects(framebuffer);
         osViSwapBuffer(framebuffer);
     }
     osSendMesg(gSchedGfxTask->msgQ, gSchedGfxTask->msg, OS_MESG_BLOCK);
