@@ -106,7 +106,7 @@ void weapon_findShotStart(u8 *valid, Vec3f *points, Vec3f *position, Vec3f *hit,
                    Vec3f *direction, Vec3f *axis0, Vec3f *axis1, Vec3f *output0, Vec3f *output1,
                    Vec3f **value0, Vec3f **value1, Vec3f *endpoint, Actor *obj, ModelAttachment *gun);
 void weapon_spawnMuzzleFlashes(Vec3f *position, Vec3f *points, u8 fxOwner, s32 fxList);
-s32 weapon_filterNonBlackWeasel(Actor *obj, s32 self, s32 filterArg);
+s32 func_150FF6B4(Actor *obj, s32 self, s32 filterArg);
 u8 weapon_getGunMuzzlePoints(Vec3f *points, Vec3f *position, Vec3f *hit, Vec3f *normal, Vec3f *endpoint,
                  Actor *obj, ModelAttachment *gun);
 extern const Vec3f gAttachedGunMuzzle;
@@ -121,7 +121,7 @@ void weapon_spawnAttackAt(Vec3f *position, Vec3f *origin, Actor *obj, s32 type);
 void weapon_getGunMuzzlePos(Actor *obj, s16 unused, Vec3f *out);
 void weapon_rumbleGun(Actor *obj);
 void weapon_getShotFrame(Actor *obj, Vec3f *position, Vec3f *direction, Vec3f *axis0, Vec3f *axis1);
-void weapon_hitReactZombiePart4(Actor *obj, Actor *other, s32 unused);
+void func_150FFD2C(Actor *obj, Actor *other, s32 unused);
 void weapon_spawnFannedParticles(Vec3f *position, Vec3f *direction, u8 fxOwner, s32 fxList);
 extern u8 gGunMuzzleBone;
 extern const Vec3f gGunMuzzleStart;
@@ -212,7 +212,7 @@ void weapon_emitBloodStripParticle(Vec3f *pointA, Vec3f *pointB, Vec3f *velocity
 SpriteParticle *weapon_spawnDragSprite(Vec3f *pos, Vec3f *vel, f32 gravity, f32 drag, u8 alpha, s16 timer, f32 size,
                         u8 altUpdate, CollisionHit *ground, u8 fxOwner, s32 fxList);
 void weapon_spawnTedizSplash(Vec3f *pos, CollisionHit *ground, u8 fxOwner, s32 fxList);
-s32 weapon_filterNonTediz(Actor *obj, Actor *self, s32 filterArg);
+s32 func_151C6290(Actor *obj, Actor *self, s32 filterArg);
 extern const Vec3f gSegmentShotStart; /* bone-attachment offset */
 extern const Vec3f gSegmentShotBeamEnd;
 extern const Vec3f gSegmentShotEnd;

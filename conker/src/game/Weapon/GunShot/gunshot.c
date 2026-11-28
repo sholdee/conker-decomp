@@ -127,7 +127,7 @@ void weapon_getShotFrame(Actor *obj, Vec3f *position, Vec3f *direction, Vec3f *a
 /* Hit reaction (gHitReactionProcs[31]): when the victim `other` is a zombie (MODEL_ZOMBIE_DARK_SUIT or
  * MODEL_ZOMBIE_PURPLE_DRESS) that still shows part 4 (hiddenParts bit 0x80 clear), it applies a shot hit to that part,
  * collision_applyShotPartHit(other, 4, 0), which hides it. */
-void weapon_hitReactZombiePart4(Actor *obj, Actor *other, s32 unused) {
+void func_150FFD2C(Actor *obj, Actor *other, s32 unused) {
     if (other->character_type == MODEL_ZOMBIE_DARK_SUIT || other->character_type == MODEL_ZOMBIE_PURPLE_DRESS) {
         if (!(other->hiddenParts & 0x80)) {
             collision_applyShotPartHit(other, 4, 0);

@@ -506,7 +506,7 @@ glabel anim_buildBoneMatrices
 /* D_80088580: game/Anim/BoneMatrices/bonematrices.s reads it and game/Anim/BoneMtxEval/bonemtxeval.s writes it; a table of handlers follows */
 glabel D_80088580
     /* 22D040 80088580 00000000 */ .word 0x00000000
-    /* 22D044 80088584 15036CE8 */ .word aim_updateConkerSkeleton
+    /* 22D044 80088584 15036CE8 */ .word func_15036CE8
     /* 22D048 80088588 00000001 */ .word 0x00000001
     /* 22D04C 8008858C 15036F34 */ .word aim_updateByType
     /* 22D050 80088590 00000001 */ .word 0x00000001

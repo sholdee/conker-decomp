@@ -21,7 +21,7 @@ func_1514DE94  # game/Effects/ActorAttachments/actorattachments.c
 func_1514E824  # game/Effects/ActorAttachments/actorattachments.c
 func_1514F110  # game/Effects/ActorAttachments/actorattachments.c
 func_15194B94  # game/Effects/ContactEffects/contacteffects.c
-effect_hitReactKillPlayerAndRoboSpider  # game/Effects/ContactEffects/contacteffects.c
+func_15195698  # game/Effects/ContactEffects/contacteffects.c
 func_151AE7B0  # game/Effects/BloodDrip/blooddrip.c
 func_151AE890  # game/Effects/BloodDrip/blooddrip.c
 func_151AE984  # game/Effects/BloodDrip/blooddrip.c

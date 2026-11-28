@@ -1139,7 +1139,7 @@ bone_lookAtCamera	0x15036310	608	game	c		build/src/game/Bone/BoneLookAt/bonelook
 model_placeActorQuadAnchor	0x15036570	852	game	c		build/src/game/Model/ActorQuad/actorquad.c.o
 model_drawActorQuad	0x150368C4	940	game	c		build/src/game/Model/ActorQuad/actorquad.c.o
 aim_initState	0x15036C70	120	game	c		build/src/game/Aim/AimUpdate/aimupdate.c.o
-aim_updateConkerSkeleton	0x15036CE8	588	game	c		build/src/game/Aim/AimUpdate/aimupdate.c.o
+func_15036CE8	0x15036CE8	588	game	c		build/src/game/Aim/AimUpdate/aimupdate.c.o
 aim_updateByType	0x15036F34	1892	game	c		build/src/game/Aim/AimUpdate/aimupdate.c.o
 aim_isPointInCone	0x15037698	488	game	c		build/src/game/Aim/AimUpdate/aimupdate.c.o
 aim_getFixedTarget	0x15037880	348	game	c		build/src/game/Aim/AimUpdate/aimupdate.c.o
@@ -3462,14 +3462,14 @@ weapon_getGunAttachment	0x150FF288	36	game	c		build/src/game/Weapon/AttachedGun/
 weapon_getShotAxes	0x150FF2AC	40	game	c		build/src/game/Weapon/AttachedGun/attachedgun.c.o
 weapon_findShotStart	0x150FF2D4	416	game	c		build/src/game/Weapon/AttachedGun/attachedgun.c.o
 weapon_spawnMuzzleFlashes	0x150FF474	576	game	c		build/src/game/Weapon/AttachedGun/attachedgun.c.o
-weapon_filterNonBlackWeasel	0x150FF6B4	44	game	c		build/src/game/Weapon/AttachedGun/attachedgun.c.o
+func_150FF6B4	0x150FF6B4	44	game	c		build/src/game/Weapon/AttachedGun/attachedgun.c.o
 weapon_getGunMuzzlePoints	0x150FF6E0	352	game	c		build/src/game/Weapon/AttachedGun/attachedgun.c.o
 weapon_spawnShotEffects	0x150FF840	812	game	c		build/src/game/Weapon/GunShot/gunshot.c.o
 weapon_spawnAttackAt	0x150FFB6C	112	game	c		build/src/game/Weapon/GunShot/gunshot.c.o
 weapon_getGunMuzzlePos	0x150FFBDC	96	game	c		build/src/game/Weapon/GunShot/gunshot.c.o
 weapon_rumbleGun	0x150FFC3C	140	game	c		build/src/game/Weapon/GunShot/gunshot.c.o
 weapon_getShotFrame	0x150FFCC8	100	game	c		build/src/game/Weapon/GunShot/gunshot.c.o
-weapon_hitReactZombiePart4	0x150FFD2C	88	game	c		build/src/game/Weapon/GunShot/gunshot.c.o
+func_150FFD2C	0x150FFD2C	88	game	c		build/src/game/Weapon/GunShot/gunshot.c.o
 weapon_spawnFannedParticles	0x150FFD84	1020	game	c		build/src/game/Weapon/GunShot/gunshot.c.o
 effect_sendOwnerGone	0x15100180	52	game	c		build/src/game/Effects/OwnerEffect/ownereffect.c.o
 effect_spawnOwnerEffect	0x151001B4	124	game	c		build/src/game/Effects/OwnerEffect/ownereffect.c.o
@@ -5068,7 +5068,7 @@ effect_setOnFire	0x15194FF4	492	game	c		build/src/game/Effects/ContactEffects/co
 effect_killAndSplitActor	0x151951E0	840	game	c		build/src/game/Effects/ContactEffects/contacteffects.c.o
 effect_hitReactActorImpact	0x15195528	296	game	c		build/src/game/Effects/ContactEffects/contacteffects.c.o
 effect_hitReactJointImpact	0x15195650	72	game	c		build/src/game/Effects/ContactEffects/contacteffects.c.o
-effect_hitReactKillPlayerAndRoboSpider	0x15195698	160	game	c		build/src/game/Effects/ContactEffects/contacteffects.c.o
+func_15195698	0x15195698	160	game	c		build/src/game/Effects/ContactEffects/contacteffects.c.o
 effect_hitReactRumble	0x15195738	120	game	c		build/src/game/Effects/ContactEffects/contacteffects.c.o
 flamethrower_appendListNode	0x151957B0	116	game	c		build/src/game/Effects/CharacterFlameThrower/characterflamethrower.c.o
 trailing_151957B0	0x15195824	8	game	c		build/src/game/Effects/CharacterFlameThrower/characterflamethrower.c.o
@@ -5569,7 +5569,7 @@ weapon_spawnHitBurst	0x151C577C	1784	game	c		build/src/game/Weapon/SegmentShot/s
 weapon_emitBloodStripParticle	0x151C5E74	208	game	c		build/src/game/Weapon/SegmentShot/segmentshot.c.o
 weapon_spawnDragSprite	0x151C5F44	604	game	c		build/src/game/Weapon/SegmentShot/segmentshot.c.o
 weapon_spawnTedizSplash	0x151C61A0	240	game	c		build/src/game/Weapon/SegmentShot/segmentshot.c.o
-weapon_filterNonTediz	0x151C6290	64	game	c		build/src/game/Weapon/SegmentShot/segmentshot.c.o
+func_151C6290	0x151C6290	64	game	c		build/src/game/Weapon/SegmentShot/segmentshot.c.o
 weapon_fireJointShot	0x151C62D0	1700	game	c		build/src/game/Weapon/JointShot/jointshot.c.o
 weapon_getSide0JointPos	0x151C6974	44	game	c		build/src/game/Weapon/JointShot/jointshot.c.o
 weapon_getSide1JointPos	0x151C69A0	44	game	c		build/src/game/Weapon/JointShot/jointshot.c.o

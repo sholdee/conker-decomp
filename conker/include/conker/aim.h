@@ -20,7 +20,7 @@ s32 aim_loadPoints(s32 assetId);
 
 /* game/Aim/AimUpdate/aimupdate.c */
 void aim_initState(Actor *obj);
-void aim_updateConkerSkeleton(void);
+void func_15036CE8(void);
 void aim_updateByType(void);
 s32 aim_isPointInCone(s32 objIndex, s32 refBone, s32 bone, f32 x, f32 y, f32 z, f32 *out, f32 range, s32 noCheck,
                   s32 axisMode);
