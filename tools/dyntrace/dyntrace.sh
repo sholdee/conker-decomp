@@ -64,6 +64,7 @@ SHOTTAG=-1
 WALK="1300-2300:UP,1900-2050:LEFT,2350-2360:B,2450-2460:B,2550-2560:A,2600-3400:UP,2900-3050:RIGHT,3450-3460:B,3500-4400:DOWN,3800-3950:LEFT,4450-4460:A"
 JOBS=4
 CENSUS=0
+FUNCS_SET=0
 FOCUS=""
 FOCUSWAIT=200
 FOCUSSTART=1400
@@ -76,7 +77,7 @@ die() { echo "dyntrace: $*" >&2; exit 2; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --funcs) FUNCS="$(realpath "$2")"; shift 2 ;;
+    --funcs) FUNCS="$(realpath "$2")"; FUNCS_SET=1; shift 2 ;;
     --probes) PROBES="$(realpath "$2")"; shift 2 ;;
     --stub) STUBS+=("$2"); shift 2 ;;
     --frames) FRAMES="$2"; shift 2 ;;
@@ -160,7 +161,13 @@ fi
 echo "== applying the edits to a copy: $OUT/tree"
 rm -rf "$OUT/tree"
 cp -a --reflink=auto "$OUT/base" "$OUT/tree"
-cp "$FUNCS" "$OUT/funcs.txt"
+if [ "$CENSUS" = 1 ] && [ "$FUNCS_SET" = 0 ]; then
+  # --census and --focus hook no functions by default: with the 174 entry hooks too, the game code grows
+  # past the 0x1FC000 bytes that the page-fault handler pages in, and the link fails
+  : >"$OUT/funcs.txt"
+else
+  cp "$FUNCS" "$OUT/funcs.txt"
+fi
 IARGS=(/conker --funcs /out/funcs.txt --map /out/map.tsv)
 if [ -n "$PROBES" ]; then cp "$PROBES" "$OUT/probes.tsv"; IARGS+=(--probes /out/probes.tsv); fi
 if [ "$CENSUS" = 1 ]; then IARGS+=(--probes /dyntrace/census.tsv); fi

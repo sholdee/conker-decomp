@@ -62,7 +62,9 @@ tools/dyntrace/dyntrace.sh --census --input walk --frames 4600 L4 L4s1 L4s2
 tools/dyntrace/dyntrace.sh --focus 0x5A,0x58 --frames 3000 L4
 ```
 
-`--census` adds one hook at the start of `actor_updateAll` (`census.tsv`). Once per frame, `dyn_frame`
+`--census` (and `--focus`) hook no candidate functions unless `--funcs` is given: with all 174 entry
+hooks as well, the game code is larger than the 0x1FC000 bytes that the page-fault handler pages in, and
+the link fails. `--census` adds one hook at the start of `actor_updateAll` (`census.tsv`). Once per frame, `dyn_frame`
 (`runtime.c`) looks at the 26 actor slots. It keeps a table of each distinct (level, `Actor.type`,
 `character_type`) that it sees, and it logs a tag 252 event when the type or the character_type of a slot
 changes. After the runs, `census.py` writes `OUT/census/`:
