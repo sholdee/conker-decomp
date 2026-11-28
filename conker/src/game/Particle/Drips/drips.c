@@ -483,6 +483,7 @@ void particle_onDripRetryMsg(DripRetryTask *task, ActorRef *ref, u8 msg) {
     } else if (msg == 0x4E) {
         effect_destroyObject(&task->base.header);
     } else if (msg == 0xD) {
+        // matching: separate ifs, as in particle_onDripEmitterMsg
         if (ref->actor == link->actor) {
             goto hit2;
         }
