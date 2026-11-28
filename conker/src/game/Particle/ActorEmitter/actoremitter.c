@@ -595,7 +595,7 @@ void particle_setActorEmitterTable(ActorEmitterProcess *emitter, u8 table) {
 ActorEmitterProcess *particle_newActorEmitter(ActorEmitterParams *params, u8 owner) {
     ActorEmitterProcess *emitter;
 
-    if (params->owner->character_type == 150) {
+    if (params->owner->character_type == MODEL_CONKER_BLACK_OUTFIT) {
         return NULL;
     }
     emitter = effect_newObject(0x21, 1, 0x9EC, 1, owner, 1);

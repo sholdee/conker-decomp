@@ -79,7 +79,7 @@ void weapon_fireAttachedGun(Actor *obj, s32 fxOwner, s32 fxList) {
             kind = 0x1A;
         }
 
-        if (obj->character_type == 0x98) {
+        if (obj->character_type == MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM) {
             filter = 1;
         } else {
             filter = -1;
@@ -261,9 +261,10 @@ void weapon_spawnMuzzleFlashes(Vec3f *position, Vec3f *points, u8 fxOwner, s32 f
     }
 }
 
-/* Returns FALSE for object id 0x98, TRUE otherwise. */
+/* gObjectFilters object filter 1: rejects MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM objects. weapon_fireAttachedGun
+ * uses it for the shots of that model, so that they do not hit others of its kind. */
 s32 func_150FF6B4(Actor *obj, s32 self, s32 filterArg) {
-    if (obj->character_type == 0x98) {
+    if (obj->character_type == MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM) {
         return FALSE;
     }
     return TRUE;

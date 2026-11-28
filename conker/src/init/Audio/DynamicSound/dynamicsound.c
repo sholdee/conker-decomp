@@ -693,7 +693,7 @@ s32 sound_playActorSound2(u16 sound, Actor *obj, u32 volume, s16 nearDistance, u
         handle = sound_startVoice(obj->soundHandle2, sound, volume, 64, 0, ((mixFlags >> 3) & 0x30) * 2,
                                D_80041FD9);
     } else {
-        if (obj->character_type == 0x16) {
+        if (obj->character_type == MODEL_UGA_BUGA_BLUE_HEADGEAR) {
             nearDistance *= 2;
             if (farDistance < nearDistance) {
                 nearDistance = farDistance - 200;
@@ -738,7 +738,7 @@ s32 sound_playActorSound1(u16 sound, void *owner, u32 volume, s16 nearDistance, 
         }
         flags = sound_startVoice(obj->soundHandle1, sound, volume, 64, 0, mix, bus);
     } else {
-        if (obj->character_type == 0x16) {
+        if (obj->character_type == MODEL_UGA_BUGA_BLUE_HEADGEAR) {
             nearDistance *= 2;
             if (farDistance < nearDistance) {
                 nearDistance = farDistance - 200;

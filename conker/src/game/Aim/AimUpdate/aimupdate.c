@@ -153,7 +153,8 @@ void aim_initState(Actor *obj) {
 
 /*
  * Aim update for the current object (dc_glbl_CharNum): the first pass (gAimPass == 0) turns bone 7, later passes
- * bone 12. The listed object types, and every type while gCutsceneStates == 1, skip the first pass.
+ * bone 12. The 15 listed models skip the first pass, as every model does while gCutsceneStates == 1. They are row 0
+ * of gCharacterTypeGroups (game/Player/SpawnPoint/spawnpoint.c) without 0-4 and 0x82.
  */
 void func_15036CE8(void) {
     Actor *obj;
@@ -170,21 +171,21 @@ void func_15036CE8(void) {
         return;
     }
     switch (obj->character_type) {
-        case 59:
-        case 117:
-        case 128:
-        case 136:
-        case 144:
-        case 150:
-        case 152:
-        case 156:
-        case 157:
-        case 159:
-        case 160:
-        case 176:
-        case 177:
-        case 178:
-        case 180:
+        case MODEL_WEASEL_PATTERNED_SHIRT:
+        case MODEL_TEDIZ_VARIANT_2:
+        case MODEL_SHC_SOLDIER_VARIANT:
+        case MODEL_UGA_BUGA:
+        case MODEL_UGA_BUGA_SUNGLASSES:
+        case MODEL_CONKER_BLACK_OUTFIT:
+        case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
+        case MODEL_VILLAGER_BROWN_HAT:
+        case MODEL_VILLAGER_STRIPED_BONNET:
+        case MODEL_ZOMBIE_DARK_SUIT:
+        case MODEL_ZOMBIE_PURPLE_DRESS:
+        case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT:
+        case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT:
+        case MODEL_GREGG_THE_GRIM_REAPER_HOODED:
+        case MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE:
             if (gAimPass == 0) {
                 gAimPass = 1;
                 return;
@@ -290,7 +291,7 @@ void aim_updateByType(void) {
         bone = 33;
         refBone = 32;
         break;
-    case 135:
+    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM:
     case 181:
         bone = 4;
         refBone = 3;
@@ -315,7 +316,7 @@ void aim_updateByType(void) {
             refBone = 4;
         }
         break;
-    case 17:
+    case MODEL_WEASEL_GUARD_TALL_VARIANT:
         refBone = 3;
         bone = 5;
         if (gAimPass == 0) {
@@ -325,7 +326,7 @@ void aim_updateByType(void) {
             refBone = 4;
         }
         break;
-    case 20:
+    case MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT:
         refBone = 3;
         bone = 5;
         if (gAimPass == 0) {
@@ -388,7 +389,7 @@ void aim_updateByType(void) {
         bone = 17;
         refBone = 16;
         break;
-    case 52:
+    case MODEL_TNT_IMP:
         bone = 4;
         refBone = 3;
         break;
@@ -413,19 +414,19 @@ void aim_updateByType(void) {
         axes = 2;
         limitIdx = 12;
         break;
-    case 90:
-    case 95:
-    case 116:
-    case 122:
+    case MODEL_TEDIZ:
+    case MODEL_TEDIZ_AMMUNITION_BELT:
+    case MODEL_TEDIZ_VARIANT_1:
+    case MODEL_TEDIZ_VARIANT_3:
     case 141:
         bone = 3;
         refBone = 2;
         break;
-    case 88:
+    case MODEL_SHC_SOLDIER:
         bone = 4;
         refBone = 3;
         break;
-    case 91:
+    case MODEL_RODENT:
         bone = 4;
         refBone = 3;
         break;
@@ -454,7 +455,7 @@ void aim_updateByType(void) {
         anyRange = 1;
         break;
     case 80:
-    case 154:
+    case MODEL_UNKNOWN_154:
     case 155:
         bone = 13;
         refBone = 2;
@@ -465,7 +466,7 @@ void aim_updateByType(void) {
         axes = 1;
         noCone = 1;
         break;
-    case 71:
+    case MODEL_ROBO_SPIDER:
         bone = 1;
         refBone = 0;
         axes = 1;
@@ -524,7 +525,7 @@ void aim_updateByType(void) {
         skipUnk127 = 1;
         break;
     case 12:
-    case 22:
+    case MODEL_UGA_BUGA_BLUE_HEADGEAR:
     case 34:
     case 179:
         bone = 4;
@@ -1791,7 +1792,7 @@ void aim_turnHead(Actor *obj) {
     aim = 1;
     noHolderTarget = 1;
     switch (id) {
-    case 154:
+    case MODEL_UNKNOWN_154:
         bone = 13;
         break;
     case 146:
@@ -1816,13 +1817,13 @@ void aim_turnHead(Actor *obj) {
             preferId = 34;
         }
         break;
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
+    case MODEL_CONKER:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
     case 130:
-    case 150:
+    case MODEL_CONKER_BLACK_OUTFIT:
         bone = 12;
         search = 0;
         break;

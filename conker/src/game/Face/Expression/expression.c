@@ -168,7 +168,7 @@ s32 face_canBlink(Actor *actor) {
     }
     model = collision_getModelId(actor);
     expression = actor->expression;
-    if (model == 0) {
+    if (model == MODEL_CONKER) {
         if (expression == 0x15) {
             return TRUE;
         }
@@ -257,7 +257,7 @@ s32 face_getExpressionCount(Actor *actor) {
     s32 id;
 
     id = actor->character_type;
-    model = (id != 0x96) ? collision_getModelId(actor) : id;
+    model = (id != MODEL_CONKER_BLACK_OUTFIT) ? collision_getModelId(actor) : id;
     if (model == 0xFF) {
         return 0;
     }
@@ -275,7 +275,7 @@ void func_1507E9E8(Actor *actor, s32 index) {
 
 /* Returns the table of expression action ids (only model 0 has one) and its length. */
 const u8 *face_getActionTable(Actor *actor, s32 *count) {
-    if (collision_getModelId(actor) == 0) {
+    if (collision_getModelId(actor) == MODEL_CONKER) {
         if (count != NULL) {
             *count = 5;
         }

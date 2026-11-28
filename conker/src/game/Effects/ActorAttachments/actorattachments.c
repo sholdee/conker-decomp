@@ -56,11 +56,11 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 25;
         found = 4;
         break;
-    case 154:
+    case MODEL_UNKNOWN_154:
         *idSlot = 24;
         found = 4;
         break;
-    case 16:
+    case MODEL_ROCKMAN:
     case 46:
         *idSlot = 23;
         found = 4;
@@ -90,7 +90,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 19;
         found = 4;
         break;
-    case 95:
+    case MODEL_TEDIZ_AMMUNITION_BELT:
         *idSlot = 27;
         found = 4;
         break;
@@ -110,8 +110,8 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 15;
         found = 4;
         break;
-    case 159:
-    case 160:
+    case MODEL_ZOMBIE_DARK_SUIT:
+    case MODEL_ZOMBIE_PURPLE_DRESS:
         *idSlot = 13;
         found = 4;
         break;
@@ -123,12 +123,12 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 11;
         found = 4;
         break;
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 150:
+    case MODEL_CONKER:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
+    case MODEL_CONKER_BLACK_OUTFIT:
         *idSlot = 0;
         found = 4;
         break;
@@ -153,7 +153,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 6;
         found = 4;
         break;
-    case 71:
+    case MODEL_ROBO_SPIDER:
         *idSlot = 7;
         found = 4;
         break;
@@ -175,7 +175,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
     case LEVEL_WMP_BEACH:
         *globalSlot = 21;
         found |= 2;
-        if (obj->character_type == 156 || obj->character_type == 157) {
+        if (obj->character_type == MODEL_VILLAGER_BROWN_HAT || obj->character_type == MODEL_VILLAGER_STRIPED_BONNET) {
             *uniqueSlot = 0;
             found |= 1;
         }

@@ -10,7 +10,7 @@
 /* The models whose vertices morph between keyframes: model kind, keyframe count and the vertex count
  * of each part. */
 const VtxMorphGroup gVtxMorphGroups[2] = {
-    { 0x00, 16, { 337, 12, 12 } },
+    { MODEL_CONKER, 16, { 337, 12, 12 } },
     { 0x3A, 7, { 109, 25, 24 } },
 };
 

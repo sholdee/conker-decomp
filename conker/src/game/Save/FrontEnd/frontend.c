@@ -3605,7 +3605,7 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                 if ((victimKind == 0x21) || (victimKind == 0x22)) {
                     sound_playActorUntracked(0x510, victim, 0x61A8, 0x12C, 0x190);
                 }
-            } else if ((attacker->character_type == 0x75) && (victim->energy <= 0)) {
+            } else if ((attacker->character_type == MODEL_TEDIZ_VARIANT_2) && (victim->energy <= 0)) {
                 if (attacker->character_type == victim->character_type) {
                     if ((victimIdx < gHumanCount) && (gMenuState->stats[victimIdx].teamKills >= 4)) {
                         sound = 0x665;
@@ -3625,7 +3625,7 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                     }
                     sound_playActorSound1Delayed(sound, attacker, 0x6D60, 0x320, 0xBB8, delay);
                 }
-            } else if (attacker->character_type == 0x80) {
+            } else if (attacker->character_type == MODEL_SHC_SOLDIER_VARIANT) {
                 sourceState = -1;
                 if ((source != attacker) && (source->type == 4)) {
                     sourceState = source->headEffectState;
@@ -3675,7 +3675,7 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                     }
                     sound_playActorSound1Delayed(sound, attacker, 0x7D00, 0x258, 0x7D0, delay);
                 }
-            } else if (attacker->character_type == 0x3B) {
+            } else if (attacker->character_type == MODEL_WEASEL_PATTERNED_SHIRT) {
                 sourceState2 = -1;
                 if ((source != attacker) && (source->type == 4)) {
                     sourceState2 = source->headEffectState;
@@ -3725,7 +3725,7 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                     }
                     sound_playActorSound1Delayed(sound, attacker, 0x7D00, 0x258, 0x7D0, delay);
                 }
-            } else if ((attacker->character_type == 0x88) && (victim->energy <= 0)) {
+            } else if ((attacker->character_type == MODEL_UGA_BUGA) && (victim->energy <= 0)) {
                 if (cause == 0x34) {
                     if ((math_random() & 3) == 3) {
                         sound = 0x52A;
@@ -4350,7 +4350,7 @@ void save_spawnMenuCharacter(s32 slotIdx, s32 charIdx) {
         obj->drawtype = 7;
         obj->unk2F8 |= 3;
         obj->scale_xz = obj->scale_y = gMenuCharacterTypes[charIdx].scale;
-        if (obj->character_type == 0 || obj->character_type == 0x80) {
+        if (obj->character_type == MODEL_CONKER || obj->character_type == MODEL_SHC_SOLDIER_VARIANT) {
             obj->mv = allocate_memory(0x1C0, 1, 0, 0);
             bzero(obj->mv, 0x1C0);
         }

@@ -792,7 +792,7 @@ void actor_updateWalkAnim(Actor *obj, s32 pushAnim, f32 moveSpeed) {
                     speed = vel * 0.125f + 0.3000000119f;
                 } else if (vel > 1.0f) {
                     blend = 15.0f;
-                    anim = (obj->character_type == 0x80) ? 1 : 0;
+                    anim = (obj->character_type == MODEL_SHC_SOLDIER_VARIANT) ? 1 : 0;
                     speed = vel * 0.125f + 0.1000000015f;
                 } else {
                     anim = actor_updateIdleAnim();
@@ -1070,7 +1070,7 @@ void actor_updatePlayer(Actor *actor) {
             actor_fadeFogPulse(actor);
         }
         if (((level == LEVEL_WMP_MAIN_WAR) || (level == LEVEL_WMP_BEACH_WAR) || (level == LEVEL_WMP_TUNNELS) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) && (gActorPressedButtons & 4) && !(gActorPressedButtons & 0xC000) && ((s32) actor->shad == 0) && (actor->yspd < 0.0f) && (actor->norun == 0) && (actor->lifting == 0) && (actor->mv->GrenadeThrowState == 0) && (actor->mv->rt_context_b == 0) && ((actor->mv->context_b & ~0x80) != 3) && (actor->mv->numGrenades != 0)) {
-            if ((actor->character_type == 0x3B) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) {
+            if ((actor->character_type == MODEL_WEASEL_PATTERNED_SHIRT) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) {
                 actor->mv->GrenadeThrowState = 5;
             } else {
                 actor->mv->GrenadeThrowState = 1;
@@ -1193,14 +1193,14 @@ void actor_updatePlayer(Actor *actor) {
                 }
                 scratch *= 0.91022223f;
                 lean = scratch;
-                if ((gIsMultiplayer != 0) && ((actor->character_type == 0x3B) || (actor->character_type == 0x80)) && ((mode == 0x18) || (mode == 0x41) || (mode == 0x23) || (mode == 0x24)) && (gCurrentPad->button & 0x2000) && ((actor->mv->rayHit.hitType == 3) || (actor->mv->rayHit.hitType == 2))) {
+                if ((gIsMultiplayer != 0) && ((actor->character_type == MODEL_WEASEL_PATTERNED_SHIRT) || (actor->character_type == MODEL_SHC_SOLDIER_VARIANT)) && ((mode == 0x18) || (mode == 0x41) || (mode == 0x23) || (mode == 0x24)) && (gCurrentPad->button & 0x2000) && ((actor->mv->rayHit.hitType == 3) || (actor->mv->rayHit.hitType == 2))) {
                     chance = 0;
                     if (actor->mv->aimTargetTimer < 0x3C) {
                         chance = 0x30;
                     }
                     if (sound_isActorSound1Playing(actor) == 0) {
                             if (chance >= (math_randomU8() & 0x5F)) {
-                            if (actor->character_type == 0x80) {
+                            if (actor->character_type == MODEL_SHC_SOLDIER_VARIANT) {
                                 if ((mode == 0x23) && !(math_randomU8() & 7)) {
                                     actor_playSound(0x586, actor);
                                 } else {
@@ -1893,7 +1893,7 @@ void actor_updatePlayer(Actor *actor) {
                         nudgeZ = movement_obj[gPushedActorIndex].stickspeed;
                     }
                     actor->mv->turn = ((32.0f - nudgeZ) * 0.125f);
-                    if (movement_obj[gPushedActorIndex].character_type == 0x34) {
+                    if (movement_obj[gPushedActorIndex].character_type == MODEL_TNT_IMP) {
                         if (movement_obj[gPushedActorIndex].unk251 != 1) {
                             carry = 0;
                         }
@@ -1929,7 +1929,7 @@ void actor_updatePlayer(Actor *actor) {
                         pushAccel = 1.0f;
                         actor->mv->turn += 3;
                     }
-                    if (movement_obj[gPushedActorIndex].character_type != 0x34) {
+                    if (movement_obj[gPushedActorIndex].character_type != MODEL_TNT_IMP) {
                         if (movement_obj[gPushedActorIndex].speed < nudgeX) {
                             movement_obj[gPushedActorIndex].speed += (pushAccel * gFrameDelta);
                         }

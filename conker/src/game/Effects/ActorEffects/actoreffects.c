@@ -134,15 +134,15 @@ s32 effect_getActorEffectSelector(Actor *actor) {
         return 9;
     case 123:
         return 8;
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 150:
+    case MODEL_CONKER:
+    case MODEL_CONKER_LOD1:
+    case MODEL_CONKER_LOD2:
+    case MODEL_CONKER_LOD3:
+    case MODEL_CONKER_LOD4:
+    case MODEL_CONKER_BLACK_OUTFIT:
         return 0;
-    case 16:
-    case 145:
+    case MODEL_ROCKMAN:
+    case MODEL_ROCKWOMAN:
         return 1;
     case 43:
         return 2;
@@ -152,7 +152,7 @@ s32 effect_getActorEffectSelector(Actor *actor) {
     case 83:
     case 165:
         return 6;
-    case 88:
+    case MODEL_SHC_SOLDIER:
         return 7;
     case 69:
         return 3;

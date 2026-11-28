@@ -1392,7 +1392,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                             case 0x71:
                                 link.kind = 1;
                                 break;
-                            case 0x96:
+                            case MODEL_CONKER_BLACK_OUTFIT:
                                 link.kind = 3;
                                 break;
                             default:
@@ -1565,7 +1565,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
 
             if (event->u.cmd.unk4 == 0) {
                 duration = cutscene_findEvent(event, event->type, track, &found, 1, event->value, 0, 0, 0, 0, scene) - eventTime;
-                if (obj->character_type == 0x49 || obj->character_type == 0x58) {
+                if (obj->character_type == 0x49 || obj->character_type == MODEL_SHC_SOLDIER) {
                     list = particle_getObjEmitterData(obj, &count);
                     if (list != NULL && event->u.cmd.unk6 < count) {
                         particle_startAnchorEmitter(obj, list[event->u.cmd.unk6], duration, -1, -1, -1, 0, 0, sceneTag, 1);
@@ -1724,10 +1724,10 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
 
                     if (obj != NULL) {
                         switch (obj->character_type) {
-                            case 0x5A:
-                            case 0x74:
-                            case 0x75:
-                            case 0x7A:
+                            case MODEL_TEDIZ:
+                            case MODEL_TEDIZ_VARIANT_1:
+                            case MODEL_TEDIZ_VARIANT_2:
+                            case MODEL_TEDIZ_VARIANT_3:
                                 attachment = attach_find(obj, 0x46, 0);
                                 if (attachment != NULL) {
                                     const Vec3f *p1;
@@ -1750,7 +1750,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                             case 0x97:
                                 effect_spawnCutsceneBoneBeam(obj, sceneTag, 1);
                                 break;
-                            case 0x98:
+                            case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
                                 effect_spawnGunMuzzleEffects(obj, sceneTag, 1);
                                 break;
                         }

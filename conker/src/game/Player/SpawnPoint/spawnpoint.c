@@ -20,12 +20,20 @@ SpawnPoint *gSpawnPoints;  // the level's spawn point table
 #include "conker/screen.h"
 
 /* The 7 model-id rows of gCharacterTypeGroups (a pointer table in .data); the first id of a row stands for the row. */
-const u8 D_8009D920[] = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x3B, 0x75, 0x80, 0x82, 0x88, 0x90,
-                          0x96, 0x98, 0x9C, 0x9D, 0x9F, 0xA0, 0xB0, 0xB1, 0xB2, 0xB4 };
-const u8 D_8009D938[] = { 0x5A, 0x5F, 0x74, 0x7A, 0x8D };
+const u8 D_8009D920[] = {
+    MODEL_CONKER, MODEL_CONKER_LOD1, MODEL_CONKER_LOD2, MODEL_CONKER_LOD3, MODEL_CONKER_LOD4,
+    MODEL_WEASEL_PATTERNED_SHIRT, MODEL_TEDIZ_VARIANT_2, MODEL_SHC_SOLDIER_VARIANT, 0x82, MODEL_UGA_BUGA,
+    MODEL_UGA_BUGA_SUNGLASSES, MODEL_CONKER_BLACK_OUTFIT, MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM,
+    MODEL_VILLAGER_BROWN_HAT, MODEL_VILLAGER_STRIPED_BONNET, MODEL_ZOMBIE_DARK_SUIT, MODEL_ZOMBIE_PURPLE_DRESS,
+    MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT, MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT,
+    MODEL_GREGG_THE_GRIM_REAPER_HOODED, MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE,
+};
+const u8 D_8009D938[] = {
+    MODEL_TEDIZ, MODEL_TEDIZ_AMMUNITION_BELT, MODEL_TEDIZ_VARIANT_1, MODEL_TEDIZ_VARIANT_3, 0x8D,
+};
 const u8 D_8009D940[] = { 0x3A, 0x3D };
-const u8 D_8009D944[] = { 0x50, 0x9A, 0x9B };
-const u8 D_8009D948[] = { 0x10, 0x38 };
+const u8 D_8009D944[] = { 0x50, MODEL_UNKNOWN_154, 0x9B };
+const u8 D_8009D948[] = { MODEL_ROCKMAN, MODEL_ROCKMAN_BOW_TIE };
 const u8 D_8009D94C[] = { 0x53, 0xA5 };
 const u8 D_8009D950[] = { 0x05, 0xAD, 0xAE, 0xAF };
 /* Row lengths (12 bytes in the ROM: the unit's literals start at the next 16-byte line). */

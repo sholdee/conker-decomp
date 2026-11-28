@@ -27,7 +27,7 @@ GameCommand *bone_addLevelCommands(GameCommand *cmd, Actor *actor, s32 channel, 
     s8 step;
     s16 sum;
 
-    if (actor->character_type == 0x70) {
+    if (actor->character_type == MODEL_GREGG_THE_GRIM_REAPER_SCYTHE) {
         skipChannel = TRUE;
     } else {
         skipChannel = FALSE;
@@ -42,7 +42,7 @@ GameCommand *bone_addLevelCommands(GameCommand *cmd, Actor *actor, s32 channel, 
     switch (actor->character_type) {
     case 0x69:
     case 0x7C:
-    case 0x87:
+    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM:
         jitter = 0;
         break;
     default:

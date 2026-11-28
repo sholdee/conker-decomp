@@ -1528,14 +1528,14 @@ void math_getActorAim(Actor *actor, Vec3f *target, Vec3f *dir, Vec3f *offsetDir,
     f32 yawRad[1];
     f32 pitchRad[1];
 
-    if ((actor->character_type == 150) && (actor->mv->matrix_physics != 0)) {
+    if ((actor->character_type == MODEL_CONKER_BLACK_OUTFIT) && (actor->mv->matrix_physics != 0)) {
         yaw = actor->langle + actor->mv->unk80;
     } else if (actor->mv != NULL) {
         yaw = actor->langle - actor->mv->pssd_waist_tilt;
     } else {
         yaw = actor->langle;
     }
-    if ((actor->character_type == 150) && (actor->mv->matrix_physics != 0)) {
+    if ((actor->character_type == MODEL_CONKER_BLACK_OUTFIT) && (actor->mv->matrix_physics != 0)) {
         pitch = actor->mv->unk82 + 1024;
     } else {
         pitch = actor->aimPitch * 200;

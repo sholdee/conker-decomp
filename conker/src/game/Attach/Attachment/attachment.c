@@ -1079,7 +1079,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
     state = owner->animseq.uh;
     syncAll = TRUE;
     switch (owner->character_type) {
-    case 0x58:
+    case MODEL_SHC_SOLDIER:
         if (att->model == 0x9B) {
             att->bone = 0x12;
         }
@@ -1104,12 +1104,12 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             break;
         }
         break;
-    case 0x5B:
+    case MODEL_RODENT:
         animId = 0;
         break;
-    case 0x5A:
-    case 0x74:
-    case 0x7A:
+    case MODEL_TEDIZ:
+    case MODEL_TEDIZ_VARIANT_1:
+    case MODEL_TEDIZ_VARIANT_3:
         if (owner->taskint[1] != 0) {
             att->seg6Id = D_800902D4;
         } else {
@@ -1291,7 +1291,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             break;
         case 0x9A:
             switch (owner->character_type) {
-            case 0x87:
+            case MODEL_SHC_SOLDIER_DECORATED_UNIFORM:
                 att->bone = 0x12;
                 switch (state) {
                 case 1:
