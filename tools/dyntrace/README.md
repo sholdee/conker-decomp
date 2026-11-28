@@ -1,0 +1,114 @@
+# dyntrace: see what code runs
+
+Static reading does not always show what a function does. dyntrace builds a test ROM with trace code in
+it, boots it in an emulator and records which functions run, how often, and from where. A probe can
+also log values (for example a field of an object) every time a function runs.
+
+It never changes your working tree, and it never writes the ROM, RAM dumps or screenshots to the
+repository. All of them contain game data. They stay in the output directory (`build/dyntrace` by default,
+which git ignores).
+
+## What it needs
+
+- Your US ROM at `baserom.us.z64` and the submodules (README.md, Building).
+- Podman or Docker. The script uses the toolchain image (`conker`, or set `TOOLCHAIN_IMAGE`) and builds
+  the emulator image `conker-emu-dyntrace` from `Containerfile` (mupen64plus 2.6.0 and python3).
+  If the build fails because `/opt/ido` is missing, your toolchain image is old: add `--rebuild`.
+- python3 on the host: `report.py` reads the results there.
+
+## How to run it
+
+```sh
+tools/dyntrace/dyntrace.sh attract L4 L28              # the intro, then two levels
+tools/dyntrace/dyntrace.sh --input walk L0             # walk around in level 0
+tools/dyntrace/dyntrace.sh --funcs my.txt --probes my.tsv --input walk L4
+tools/dyntrace/dyntrace.sh --stub func_X --raw 3000 L4 L4+stub   # ablation
+```
+
+A scenario is `attract` (the normal boot) or `L<n>` (start in level n, see `enum LevelId` in
+`conker/include/conker/game.h`). `--help` lists the options. One run of 3000 frames takes about
+15 seconds, and the build takes about 10 seconds.
+
+## Rerun a probe
+
+```sh
+tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk L4
+```
+
+A probe file has one probe per line. The fields are separated by tabs:
+
+```
+function    where    tag    expressions
+```
+
+- `where` is `entry` (the start of the function), `before:TEXT` or `after:TEXT`. TEXT is in the first
+  line of the function's body that contains it.
+- `tag` is a number from 0 to 255. It marks the probe's rows in the output.
+- `expressions` are up to 4 C expressions, separated by `;`. They can use the function's parameters,
+  globals, and `dyn_peek8(p, off)` and `dyn_peek32(p, off)` for pointers that can be bad.
+- Lines that start with `#` are comments. In `probes.tsv`, the `# run:` comment above each probe
+  gives the exact command of each pilot observation.
+
+The values go to `OUT/events.tsv`, one row per call, with the probe's tag in the `tag` column. Each
+row also has the game tick, the frame and the level. `--shot-on-tag T` saves screenshots just after
+the first events of tag T.
+
+## What it writes (in the output directory)
+
+- `report.tsv`: one row per hooked function. It gives the scenarios where the function ran, the hits,
+  the first game tick and the levels. It also gives the callers (function+offset of the call) and up to
+  8 distinct first arguments. The last column is the `character_type` of an actor. When the first
+  argument is an `Actor *`, it is that actor. In other cases it is `gCurrentActor`, marked c.
+- `events.tsv`: the values that the probes logged, with the game tick and the level.
+- `scenarios.tsv`: the level and the game tick at the end of each run.
+- `runs/<scenario>/`: the RAM dumps, screenshots and the emulator log.
+
+## How it works
+
+1. `dyntrace.sh` copies the tracked files to `OUT/base` and extracts your ROM there.
+2. `instrument.py` edits a copy of that tree (`OUT/tree`):
+   - It adds `int dyn_t_ = dyn_hit(ID, ARG, FLAGS);` as the first declaration of each hooked function.
+   - It adds the probes (`dyn_log`) and the stub switches.
+   - It points entry 3 of `gFrontEndStateHandlers` at `dyn_menuPagesHook`. This hook starts a game in
+     the requested level, the same way the menu starts a saved game.
+   - It switches off the seven anti-tamper checks (see below).
+   - It appends `runtime.c` to the last C file and `runtime.s` to the last asm file of the game segment.
+3. The ROM is built with `NON_MATCHING=1`, because the added code moves the game code.
+4. `m64run.py` runs the ROM in mupen64plus. It writes the level number into the RAM, sends the button
+   presses and, at the end, copies the RAM to a file.
+5. `report.py` reads the trace from the RAM copy.
+
+The trace buffer is in the upper 4 MB of RAM (0x80400000). The game uses only the lower 4 MB, and the
+emulator has 8 MB. `runtime.c` describes the layout.
+
+## Things to know
+
+- The mupen64plus 2.6.0 release core has no debugger: breakpoints and memory-read calls return
+  "unsupported". Only the RAM pointer works. This is why the trace code is built into the ROM.
+- **Anti-tamper checks.** Seven places in the game add up a range of code (or read the ROM). When the
+  sum is wrong, they damage the game. Two examples are `save_checkCodeTamper` and `func_150C3D5C`. When code moves,
+  the `jal` targets in that range change, so the sums are wrong. Then the game crashes on the first frame
+  of a level. The attract mode does not run these checks, so the shift test does not see them.
+  `instrument.py` switches them off in the copy.
+- The warp waits for the front end, so a level starts at about frame 1000. Before frame 1300 the
+  player cannot move.
+- A first argument that is a float is not recorded (0).
+- With `--stub F`, F's body gets a new name and a wrapper keeps the name F. The entry hook is in the
+  wrapper, so the hits and the callers of F stay correct in the `+stub` runs.
+- The script exits with 1 when a run fails or stalls. The traces of the other runs are still in the
+  report.
+- An emulator run that renders no frame for 30 seconds is stopped. Its log says `STALLED`.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `dyntrace.sh` | the driver: copy, edit, build, run, report |
+| `instrument.py` | the edits to the copy of the tree |
+| `runtime.c`, `runtime.s` | the trace code that goes into the test ROM |
+| `m64run.py` | a small mupen64plus front end (Python ctypes) |
+| `report.py` | reads the trace from the RAM dumps |
+| `compare.py` | compares raw frames numerically (for ablation) |
+| `candidates.txt` | the functions that static review left unnamed |
+| `probes.tsv` | the probes of the pilot |
+| `Containerfile` | the emulator image |
