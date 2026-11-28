@@ -46,7 +46,7 @@ Gfx *particle_setProgressTextureScroll(Gfx *gdl, Actor *obj) {
     return gdl;
 }
 
-void func_150C3230(Actor *obj) {
+void particle_updateBomb(Actor *obj) {
     s32 index;
     s32 type;
 
@@ -132,7 +132,7 @@ void func_150C3230(Actor *obj) {
     }
 }
 
-void func_150C3574(Actor *obj) {
+void particle_updateRolling(Actor *obj) {
     f32 accel;
     f32 dist;
     s32 vol;

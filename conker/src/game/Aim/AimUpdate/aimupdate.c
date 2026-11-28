@@ -1671,13 +1671,13 @@ void func_1503A60C(void) {
     mtx[3][2] = movement_obj[dc_glbl_CharNum].unk178;
 }
 
-static u8 gAimPassScaleBones[] = { 1, 4, 14, 18, 22 }; /* per aim pass: the bone func_1503A678 scales */
+static u8 gAimPassScaleBones[] = { 1, 4, 14, 18, 22 }; /* per aim pass: the bone aim_widenMouse scales */
 
 /*
  * For object type 0x22: scales bone gAimPassScaleBones[gAimPass] by 1 + unk20A / 64 in x and z (the inverse for
  * every pass after the first), keeping its translation.
  */
-void func_1503A678(void) {
+void aim_widenMouse(void) {
     Actor *obj;
     f32 (*bone)[4];
     f32 scale[3];
@@ -1721,14 +1721,14 @@ void func_1503A678(void) {
     }
 }
 
-/* Runs aim_updateByType as the first pass (gAimPass = 0), then func_1503A678 with the real pass number. */
+/* Runs aim_updateByType as the first pass (gAimPass = 0), then aim_widenMouse with the real pass number. */
 void func_1503A7F0(void) {
     s32 pass = gAimPass;
 
     gAimPass = 0;
     aim_updateByType();
     gAimPass = pass;
-    func_1503A678();
+    aim_widenMouse();
 }
 
 

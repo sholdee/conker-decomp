@@ -330,7 +330,7 @@ void effect_bleedAndCollapseBones1To15(Actor *obj) {
     effect_collapseBones1To15(obj);
 }
 
-void func_15194B94(Actor *self, Actor *other, u8 *result) {
+void effect_hitReactCollapseUnlessRaptor(Actor *self, Actor *other, u8 *result) {
     if (other->character_type == MODEL_RAPTOR) {
         effect_hitReactSplash(self, other, result);
         return;
@@ -570,7 +570,7 @@ void effect_hitReactJointImpact(Actor *self, Actor *other, u8 *result) {
 /* Hit reaction (gHitReactionProcs[34]): kills the victim `other` when it is a player with no energy left (the gore
  * and kill of effect_hitReactKill). When the attacker `self` is MODEL_ROBO_SPIDER, it also sets the attacker's
  * energy to 0, and changes nothing else of the attacker. */
-void func_15195698(Actor *self, Actor *other, u8 *result) {
+void effect_hitReactKillPlayerAndRoboSpider(Actor *self, Actor *other, u8 *result) {
     if (other->energy == 0 && other->playernumber != 0xFF) {
         blood_spawnHitEffects(other, 1, 1, 1, 1, 0, 0xFF, 1);
         func_15145A50(other);

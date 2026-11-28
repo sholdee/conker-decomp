@@ -520,9 +520,9 @@ s32 actor_runDeathEffect(Actor *actor) {
         break;
     case MODEL_CHEESE:
         if (actor->yspd < -20.0f) {
-            func_150BC488(actor);
+            effect_spawnCheeseFallBreakUp(actor);
         } else {
-            func_150BBB5C(actor);
+            effect_spawnCheeseBreakUp(actor);
         }
         break;
     case MODEL_MISSILE_WITH_FACE:

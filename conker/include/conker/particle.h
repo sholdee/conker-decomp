@@ -395,8 +395,8 @@ s32 particle_expireRingParticleOffBearing(ChannelParticle *particle);
 
 /* game/Particle/SprayObjects/sprayobjects.c */
 Gfx *particle_setProgressTextureScroll(Gfx *gdl, Actor *obj);
-void func_150C3230(Actor *obj);
-void func_150C3574(Actor *obj);
+void particle_updateBomb(Actor *obj);
+void particle_updateRolling(Actor *obj);
 void func_150C3994(Actor *obj);
 s32 particle_decodeTamperAddress(s32 value);
 void func_150C3D5C(Actor *obj);

@@ -19,10 +19,10 @@ static void (*gAttachSpawnFuncs[])(Actor *) = {
     NULL,           effect_attachBone6GlowAndBone5Trail, effect_attachNarrowBone6GlowAndBone5Trail, effect_attachBone12GlowAndLight, effect_attachCharacterEffectMinus1, effect_attachCharacterEffect1,
     effect_attachCharacterEffect0,  effect_attachCharacterEffect2, effect_attachCharacterEffect3, func_1514E824, effect_attachWatcherAndRopeRider, func_1514D96C,
     effect_attachRedBoneGlowsAndLight,  func_1514DB58, func_1514DE50, effect_linkToObjectId9, effect_attachFixedPointStripToBone6, func_1514DA38,
-    effect_hidePart1AndAttachEmitterWatcher,  effect_attachCharacterWatcher, effect_spawnRopeTieInDinoArena, func_1514DE88, func_1514DB98,
+    effect_hidePart1AndAttachEmitterWatcher,  effect_attachCharacterWatcher, effect_spawnRopeTieInDinoArena, func_1514DE88, effect_attachEffectsToLargeTank,
     /* 23: runs for every object first */
     effect_attachActorTracker, func_1514DD2C, func_1514DD4C, func_1514DD6C, func_1514DD8C, effect_attachBone1RedLightAndGlow,
-    func_1514F110, beam_attachActorLights, func_1514DDAC, func_1514DDCC, func_1514DDEC, func_1514DE38,
+    effect_attachEffectsToTank, beam_attachActorLights, func_1514DDAC, func_1514DDCC, func_1514DDEC, func_1514DE38,
     func_1514DE44, effect_attachBone5LightBeam, func_1514DE0C, effect_hidePart1, effect_spawnActorEmitter, func_1514DE2C,
     effect_hideParts4And8To10, effect_attachObjBurst, effect_attachBone2Light, effect_attachFrontendFireImpEffect, level_spawnBoltEmitter, effect_attachTrailToBone1,
     effect_attachTrailToBone2, effect_attachTrailToBone3, effect_attachPulseEffect, effect_attachModelBeamAndFlashBurst, effect_attachPerimeterEmitter, effect_spawnActorPoolEmitter,
@@ -752,7 +752,7 @@ void effect_spawnRopeTieInDinoArena(Actor *obj) {
     }
 }
 
-void func_1514DB98(Actor *obj) {
+void effect_attachEffectsToLargeTank(Actor *obj) {
     effect_attachTankEffects(obj);
 }
 
@@ -1454,7 +1454,7 @@ void effect_attachBone1RedLightAndGlow(Actor *obj) {
     }
 }
 
-void func_1514F110(Actor *obj) {
+void effect_attachEffectsToTank(Actor *obj) {
     effect_attachTankEffects(obj);
 }
 

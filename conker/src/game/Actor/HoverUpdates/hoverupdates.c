@@ -9,7 +9,7 @@
 
 
 /* Remembers the object's x/z, and drags a swimming player who comes within range down and sideways around it. */
-void func_150B10F0(Actor *actor) {
+void actor_updateWhirlpool(Actor *actor) {
     f32 dist;
     f32 pushX;
     f32 pushZ;
@@ -88,7 +88,7 @@ void func_150B12FC(Actor *actor) {
  * straight at its target object movement_obj[targetIndex]. A nonzero unk224 overrides the height: 10000 means its
  * current path waypoint, anything else is unk224 * 8 (plus unk180 for most ids). Stunned objects only recover.
  */
-void func_150B1484(Actor *actor) {
+void actor_updateFlyer(Actor *actor) {
     s16 prevAngle;
 
     prevAngle = actor->angle;

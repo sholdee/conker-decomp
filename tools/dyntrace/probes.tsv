@@ -12,7 +12,7 @@ func_150EA944	entry	3	prop->modelId; prop->unique_id; prop->task_flag; prop->alp
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk --frames 6000 --jobs 8 attract L4 L60 L14 L0 L12 L41 L10 L23 L15 L28 L1   (L60: the camera never reached z < -2100)
 func_150F33F8	entry	4	player; camera_global_Cameras[player].eye.y; camera_global_Cameras[player].eye.z; dyn_peek32(D_800D9A40, 0)
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk --frames 6000 --jobs 8 attract L4 L60 L14 L0 L12 L41 L10 L23 L15 L28 L1   (L14)
-func_1514F110	entry	5	obj->character_type; obj->unique_id; obj->xpos; obj->zpos
+effect_attachEffectsToTank	entry	5	obj->character_type; obj->unique_id; obj->xpos; obj->zpos
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk --frames 3000 --shot-on-tag 6 L4   (screenshots after the event)
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L4)
 particle_spawnRandomScreenBulletHit	before:sound_play(0x360	6	playerIndex; owner; list; 0

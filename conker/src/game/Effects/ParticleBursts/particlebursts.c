@@ -8,7 +8,7 @@
 
 
 /* Actor id 0x20 with a ob_matrix_ptr model: spawns one 0x29E9 particle near it with the actor as owner. */
-s32 func_150BB760(Actor *actor) {
+s32 effect_spawnCheeseParticle(Actor *actor) {
     ParticleSpawn particle;
     f32 width;
     f32 height;
@@ -103,7 +103,7 @@ s32 func_150BB760(Actor *actor) {
 
 /* Actor id 0x20: effect_initQuadFxTemplate/effect_spawnQuadFx request, then bursts of 0x29E9 particles,
  * particle_spawnSplash effects and two 0x39E8 particles, then sound_playAt. */
-s32 func_150BBB5C(Actor *actor) {
+s32 effect_spawnCheeseBreakUp(Actor *actor) {
     ParticleSpawn particle;
     s8 i;
     QuadFxData request;
@@ -307,8 +307,8 @@ s32 func_150BBB5C(Actor *actor) {
     }
 }
 
-/* Actor id 0x20: like func_150BBB5C but smaller, with no request; stops early if spawning fails. */
-s32 func_150BC488(Actor *actor) {
+/* Actor id 0x20: like effect_spawnCheeseBreakUp but smaller, with no request; stops early if spawning fails. */
+s32 effect_spawnCheeseFallBreakUp(Actor *actor) {
     f32 width;
     s32 count;
     s32 ok;

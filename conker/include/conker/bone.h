@@ -31,10 +31,10 @@ extern const u8 *gBoneRemapLists[]; // per remap set (1-based): (bone, value) pa
 /* game/Bone/BoneCommands/bonecommands.c */
 void bone_buildCommands(GameCommand *commands, s32 index);
 GameCommand *func_150341BC(GameCommand *cmd, s32 index);
-GameCommand *func_15034340(GameCommand *cmd, s32 index);
+GameCommand *bone_buildBlackHelmetWeaselCommands(GameCommand *cmd, s32 index);
 GameCommand *func_150343B0(GameCommand *cmd, s32 index);
-GameCommand *func_15034420(GameCommand *cmd, s32 index);
-GameCommand *func_150344A0(GameCommand *cmd, s32 index);
+GameCommand *bone_buildMachineGunTurretCommands(GameCommand *cmd, s32 index);
+GameCommand *bone_buildTankCommands(GameCommand *cmd, s32 index);
 void bone_updateChainByType(s32 index);
 void bone_updateObject(s32 index);
 void bone_collapseMaskedBones(Actor *obj);

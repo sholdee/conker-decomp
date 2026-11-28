@@ -146,20 +146,20 @@ void actor_startRiderJump(Actor *mount, f32 yVelocity, f32 gravity, s32 mountWal
 s32 actor_handleDeath(Actor *obj);
 s32 actor_checkDeath(Actor *obj);
 void actor_fadeOutAndRemove(Actor *obj);
-void func_150536D0(Actor *obj);
-void func_150536E8(Actor *obj);
-void func_1505371C(Actor *obj);
+void actor_keepForDeathEffect(Actor *obj);
+void actor_updateDeathEffect(Actor *obj);
+void actor_updateFadingOut(Actor *obj);
 void actor_stepScale(Actor *obj);
 void func_15053894(Actor *obj);
-void func_150538CC(Actor *obj);
-void func_150548D8(Actor *obj);
+void actor_updateProjectile(Actor *obj);
+void actor_updateInert(Actor *obj);
 void func_150548E4(Actor *obj);
 void actor_removeAtAnimEnd(Actor *obj);
 void actor_removeWeaponProp(Actor *obj, Actor *other);
 void actor_updateWeaponProp(Actor *obj);
 void actor_updateCharacterSpecials(Actor *obj);
 void actor_stickToTarget(Actor *obj, Actor *target, s32 hitIndex);
-void func_1505528C(Actor *obj);
+void actor_updateAnimProjectile(Actor *obj);
 void actor_playImpactSound(s32 arg0, f32 x, f32 y, f32 z, s32 arg4);
 void actor_freezeUntilRemoval(Actor *obj, s32 duration);
 void actor_updateFrozenRemoval(Actor *obj);
@@ -380,9 +380,9 @@ extern u8 gRespawnPending;
 extern u8 gLastDeathKind;
 
 /* game/Actor/HoverUpdates/hoverupdates.c */
-void func_150B10F0(Actor *actor);
+void actor_updateWhirlpool(Actor *actor);
 void func_150B12FC(Actor *actor);
-void func_150B1484(Actor *actor);
+void actor_updateFlyer(Actor *actor);
 void func_150B17DC(Actor *actor);
 void func_150B19E0(Actor *actor);
 

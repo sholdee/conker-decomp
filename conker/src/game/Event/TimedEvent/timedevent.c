@@ -130,7 +130,7 @@ typedef void EventHandler(void);
 
 /* Animation-command handlers, indexed by the command (see event_runAnimCommand). */
 void (*gAnimCommandProcs[])(s32) = {
-    func_1506EFC8, func_1506F004, NULL, event_attachOwnerEmitter,
+    event_spawnCheeseParticle, func_1506F004, NULL, event_attachOwnerEmitter,
     event_startDustEmitter50, NULL, event_spawnFoot0Dust, event_spawnFoot1Dust,
     event_sprayTrails, event_spawnBone12Flame, event_stopFlamethrowerJets, event_callEmptyActorEventHook,
     event_spawnBone13Flame, event_stopFlames, NULL, func_1506F8F0,
@@ -214,7 +214,7 @@ static EventHandler *gTimedEventProcs[] = {
     event_startCameraEnvelope, func_150730A4, event_fireVolley, func_150730D0,
     event_releaseHeldObject, event_setWaitTimer, event_waitForTimer, event_setStickSpeed,
     func_15073A50, event_setAfterimageHiddenParts, event_setRopeSwing, func_15073C50,
-    event_attachTargetToBone, event_playSound1Range3000, func_15073CB8, event_playSound1Range4000,
+    event_attachTargetToBone, event_playSound1Range3000, event_clearRaptorScriptTimer, event_playSound1Range4000,
     event_playSound2Range4000, event_playSound2Range1300, event_playSound1Range1300, event_setBodyRadius,
     event_detachObjectById, func_15073DA4, func_1506B82C, event_setBouncePercent,
     event_clearNoShove, func_15073F78, event_startMp3TrackRange1800, event_spawnThrownItem,
@@ -231,10 +231,10 @@ void (*gHitReactionProcs[])() = {
     effect_hitReactStripsSprayAndDrip, func_15074E80, effect_hitReactBloodSpray, effect_hitReactSprayAndRumble,
     func_15074EE8, func_15074F30, func_15074F48, func_15074FD4,
     effect_hitReactNone, event_hitReactHop, effect_hitReactKill, effect_hitReactSetOnFireDamaging,
-    effect_hitReactHeadShot, effect_hitReactImpactDebris, func_15194B94, effect_hitReactFlashAndKill,
+    effect_hitReactHeadShot, effect_hitReactImpactDebris, effect_hitReactCollapseUnlessRaptor, effect_hitReactFlashAndKill,
     effect_hitReactBulletHitAndKill, effect_hitReactLightBurst, effect_hitReactSetOnFire, effect_hitReactActorImpact,
-    effect_hitReactSplash, event_hitReactSetYGravity, func_150750C4, func_150FFD2C,
-    effect_hitReactJointImpact, effect_hitReactSmallSplash, func_15195698, effect_hitReactLava,
+    effect_hitReactSplash, event_hitReactSetYGravity, event_hitReactImpactAndKillNonRaptor, weapon_hitReactZombiePartHit,
+    effect_hitReactJointImpact, effect_hitReactSmallSplash, effect_hitReactKillPlayerAndRoboSpider, effect_hitReactLava,
     effect_hitReactRumble,
 };
 
@@ -1937,9 +1937,9 @@ void event_stopHeadEffect(void) {
     gCurrentActor->headEffectTimer = 0;
 }
 
-void func_1506EFC8(s32 cmd) {
+void event_spawnCheeseParticle(s32 cmd) {
     if (gCurrentActor->character_type != 0x8C) {
-        func_150BB760(gCurrentActor);
+        effect_spawnCheeseParticle(gCurrentActor);
     }
 }
 
@@ -3663,7 +3663,7 @@ void func_15073C50(void) {
     gCurrentActor->unk224 = movement_obj[gCurrentActor->targetIndex].ypos + gEventParam;
 }
 
-void func_15073CB8(void) {
+void event_clearRaptorScriptTimer(void) {
     Actor *obj = actor_findByType(MODEL_RAPTOR);
 
     if (obj != NULL && (u16)obj->intel_animseq == 0x1F) {
@@ -4190,7 +4190,7 @@ void event_hitReactSetYGravity(Actor *self, Actor *other, u8 *result) {
     self->ygrav = 5.0f;
 }
 
-void func_150750C4(Actor *self, Actor *other, u8 *result) {
+void event_hitReactImpactAndKillNonRaptor(Actor *self, Actor *other, u8 *result) {
     if (other->character_type == MODEL_UGA_BUGA && self->ivehitit < 55) {
         self->speccnt += 3;
     }

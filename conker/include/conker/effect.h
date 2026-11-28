@@ -285,9 +285,9 @@ s32 effect_spawnJointPiece(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 origin
                   s32 arg11, s32 arg12, void *data, u8 owner);
 
 /* game/Effects/ParticleBursts/particlebursts.c */
-s32 func_150BB760(Actor *actor);
-s32 func_150BBB5C(Actor *actor);
-s32 func_150BC488(Actor *actor);
+s32 effect_spawnCheeseParticle(Actor *actor);
+s32 effect_spawnCheeseBreakUp(Actor *actor);
+s32 effect_spawnCheeseFallBreakUp(Actor *actor);
 s32 func_150BCBBC(Actor *actor);
 s32 effect_bounceOnGround(ModelParticle *obj, f32 x, f32 y, f32 z, f32 floorY);
 void func_150BD070(u8 owner, s32 list);
@@ -310,7 +310,7 @@ s32 effect_updateFallingScreenSprite(BeeCavernSprite *sprite);
 /* game/Effects/DebrisSplash/debrissplash.c */
 void effect_turnWhilePushed(WorldObject *obj);
 void effect_updatePathMover(WorldObject *mover);
-GameCommand *func_150BE438(GameCommand *cmd, s32 id);
+GameCommand *effect_buildBullCommands(GameCommand *cmd, s32 id);
 void effect_spawnDeathDebrisSplash(Actor *obj, u8 owner, s32 list);
 extern const s32 D_800A0010[10];
 extern const f32 D_800A0038[10];
@@ -557,7 +557,7 @@ s32 effect_isMaterialZoneActive(s32 index);
 void effect_levelUpdateMaterialScroll(s32 arg0);
 Gfx *effect_bindMaterialTextures(Gfx *gdl);
 void effect_updateSwingObject(SwingObject *obj);
-void func_150DFDA4(Actor *actor);
+void effect_pinHangingCrateBone1(Actor *actor);
 s32 func_150DFDD0(ModelAttachment *att, Actor *owner);
 void effect_updateBoltEmitter(BoltEmitter *emitter);
 void effect_boltEmitterMessage(BoltEmitter *emitter, s32 arg1, u8 arg2);
@@ -1023,7 +1023,7 @@ void effect_hidePart1AndAttachEmitterWatcher(Actor *obj);
 void effect_attachCharacterWatcher(Actor *obj);
 void func_1514DB58(Actor *obj);
 void effect_spawnRopeTieInDinoArena(Actor *obj);
-void func_1514DB98(Actor *obj);
+void effect_attachEffectsToLargeTank(Actor *obj);
 void effect_attachBone2Light(Actor *obj);
 void effect_attachObjBurst(Actor *obj);
 void effect_spawnFloorPointTracker(Actor *obj);
@@ -1074,7 +1074,7 @@ void *effect_removeAttachment(Attachment *node, Actor *owner);
 void effect_detachHandle(void *handle, Actor *owner);
 void effect_attachActorTracker(Actor *obj);
 void effect_attachBone1RedLightAndGlow(Actor *obj);
-void func_1514F110(Actor *obj);
+void effect_attachEffectsToTank(Actor *obj);
 s32 effect_handleLightMessage(LightEffect *target, s32 msg, s32 arg);
 void effect_attachTankEffects(Actor *obj);
 void effect_attachBone5LightBeam(Actor *obj);
@@ -1490,7 +1490,7 @@ void effect_spawnHitScreenFade(s32 mode, Actor *self, Actor *other);
 void effect_hitReactHeadShot(Actor *self, Actor *other, u8 *result);
 void effect_collapseBones1To15(Actor *obj);
 void effect_bleedAndCollapseBones1To15(Actor *obj);
-void func_15194B94(Actor *self, Actor *other, u8 *result);
+void effect_hitReactCollapseUnlessRaptor(Actor *self, Actor *other, u8 *result);
 void effect_hitReactKill(Actor *self, Actor *other, u8 *result);
 void effect_hitReactSetOnFire(Actor *self, Actor *other, u8 *result);
 void effect_hitReactSetOnFireDamaging(Actor *self, Actor *other, u8 *result);
@@ -1502,7 +1502,7 @@ void effect_setOnFire(); /* (Actor *self, Actor *other, u8 damaging); K&R defini
 void effect_killAndSplitActor(Actor *obj);
 void effect_hitReactActorImpact(Actor *self, Actor *other, u8 *result);
 void effect_hitReactJointImpact(Actor *self, Actor *other, u8 *result);
-void func_15195698(Actor *self, Actor *other, u8 *result);
+void effect_hitReactKillPlayerAndRoboSpider(Actor *self, Actor *other, u8 *result);
 void effect_hitReactRumble(Actor *self, Actor *other, u8 *result);
 
 /* game/Effects/ActorEventStub/actoreventstub.c */

@@ -211,7 +211,7 @@ void effect_updateSwingObject(SwingObject *obj) {
 }
 
 /* Moves bone 1 of the actor to its x/z position at a fixed height of 2706. */
-void func_150DFDA4(Actor *actor) {
+void effect_pinHangingCrateBone1(Actor *actor) {
     f32 (*bone)[4] = actor->ob_matrix_ptr[1];
 
     bone[3][0] = actor->xpos;

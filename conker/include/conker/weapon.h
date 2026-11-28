@@ -67,7 +67,7 @@ typedef struct {
 
 /* game/Weapon/TwinMuzzle/twinmuzzle.c */
 WeaponProjectile *weapon_fireTwinMuzzleShot(Actor *actor, u8 slot, u8 fxOwner, s32 fxList);
-s32 func_150EC3D4(Actor *actor, Actor *self);
+s32 weapon_isOtherConkerOrTank(Actor *actor, Actor *self);
 void weapon_spawnHitEffectsNoFlash(void *particle);
 
 /* game/Weapon/Tank/tank.c */
@@ -106,7 +106,7 @@ void weapon_findShotStart(u8 *valid, Vec3f *points, Vec3f *position, Vec3f *hit,
                    Vec3f *direction, Vec3f *axis0, Vec3f *axis1, Vec3f *output0, Vec3f *output1,
                    Vec3f **value0, Vec3f **value1, Vec3f *endpoint, Actor *obj, ModelAttachment *gun);
 void weapon_spawnMuzzleFlashes(Vec3f *position, Vec3f *points, u8 fxOwner, s32 fxList);
-s32 func_150FF6B4(Actor *obj, s32 self, s32 filterArg);
+s32 weapon_filterNotBlackHelmetWeasel(Actor *obj, s32 self, s32 filterArg);
 u8 weapon_getGunMuzzlePoints(Vec3f *points, Vec3f *position, Vec3f *hit, Vec3f *normal, Vec3f *endpoint,
                  Actor *obj, ModelAttachment *gun);
 extern const Vec3f gAttachedGunMuzzle;
@@ -121,7 +121,7 @@ void weapon_spawnAttackAt(Vec3f *position, Vec3f *origin, Actor *obj, s32 type);
 void weapon_getGunMuzzlePos(Actor *obj, s16 unused, Vec3f *out);
 void weapon_rumbleGun(Actor *obj);
 void weapon_getShotFrame(Actor *obj, Vec3f *position, Vec3f *direction, Vec3f *axis0, Vec3f *axis1);
-void func_150FFD2C(Actor *obj, Actor *other, s32 unused);
+void weapon_hitReactZombiePartHit(Actor *obj, Actor *other, s32 unused);
 void weapon_spawnFannedParticles(Vec3f *position, Vec3f *direction, u8 fxOwner, s32 fxList);
 extern u8 gGunMuzzleBone;
 extern const Vec3f gGunMuzzleStart;

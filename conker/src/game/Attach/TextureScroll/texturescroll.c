@@ -99,7 +99,7 @@ s32 attach_hookScrollTexV(ModelAttachment *att, Actor *actor) {
 }
 
 /* Writes the two-halfword command { 0x42, 0 } and returns the position after it. */
-GameCommand *func_150D8590(GameCommand *cmd, s32 index) {
+GameCommand *attach_buildStoveCommands(GameCommand *cmd, s32 index) {
     cmd->opcode = 0x42;
     cmd->value = 0;
     return cmd + 1;

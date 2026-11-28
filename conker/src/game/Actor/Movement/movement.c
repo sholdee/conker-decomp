@@ -101,15 +101,15 @@ static void (*gLevelPostUpdateFuncs[])(Actor *) = { NULL, effect_postUpdateDeact
 /* Per-type update handlers, indexed by the object's type (enum ActorType; also run by game/Cutscene/Sequence/sequence.c). */
 void (*gActorUpdateHandlers[])(Actor *) = {
     NULL, actor_updatePlayer, actor_updateCommon, func_15053894,
-    func_150538CC, func_150548D8, func_15052458, func_150B12FC,
-    func_1505371C, func_150B1484, func_150B19E0, func_150B17DC,
-    actor_updatePathFollower, func_150536E8, NULL, func_15052EF0,
-    func_150B10F0, actor_updateCommon, func_150548E4, func_150C3994,
+    actor_updateProjectile, actor_updateInert, func_15052458, func_150B12FC,
+    actor_updateFadingOut, actor_updateFlyer, func_150B19E0, func_150B17DC,
+    actor_updatePathFollower, actor_updateDeathEffect, NULL, func_15052EF0,
+    actor_updateWhirlpool, actor_updateCommon, func_150548E4, func_150C3994,
     func_150C3994, player_updateFlying, NULL, NULL,
-    func_150C3574, actor_removeIfDead, func_150E0BE0, actor_removeAtAnimEnd,
+    particle_updateRolling, actor_removeIfDead, func_150E0BE0, actor_removeAtAnimEnd,
     actor_updateWeaponProp, NULL, weapon_updateTank, actor_updateMount,
-    func_150D7928, func_1505528C, NULL, weapon_updateHidden,
-    actor_updateFollower, weapon_releaseTankCamera, func_150C3230, actor_updateFrozenRemoval,
+    func_150D7928, actor_updateAnimProjectile, NULL, weapon_updateHidden,
+    actor_updateFollower, weapon_releaseTankCamera, particle_updateBomb, actor_updateFrozenRemoval,
     actor_updateSpinDown, actor_updateOverEdge, actor_updateSinkAway,
 };
 
@@ -3194,7 +3194,7 @@ s32 actor_handleDeath(Actor *obj) {
             gSpawnDelays[obj->listpos] = 1250;
             actor_remove(obj, 1);
         } else if (result == 1) {
-            func_150536D0(obj);
+            actor_keepForDeathEffect(obj);
         } else if (result == 0) {
             actor_remove(obj, 1);
         }
@@ -3233,17 +3233,17 @@ void actor_fadeOutAndRemove(Actor *obj) {
     actor_fadeCommand(obj, 6, 0, 0, 0);
 }
 
-void func_150536D0(Actor *obj) {
+void actor_keepForDeathEffect(Actor *obj) {
     obj->type = ACTOR_TYPE_DEATH_EFFECT;
     obj->bodyRadius = 0;
     obj->bodyHeight = 0;
 }
 
-void func_150536E8(Actor *obj) {
+void actor_updateDeathEffect(Actor *obj) {
     obj->theta = (s16)(obj->langle + 0x4000) * 0.005493164f;
 }
 
-void func_1505371C(Actor *obj) {
+void actor_updateFadingOut(Actor *obj) {
     obj->theta = (s16)(obj->langle + 0x4000) * 0.005493164f;
 }
 
@@ -3280,7 +3280,7 @@ void func_15053894(Actor *obj) {
     }
 }
 
-void func_150538CC(Actor *obj) {
+void actor_updateProjectile(Actor *obj) {
     s8 done;
     s32 left;
     f32 prevY;
@@ -3641,7 +3641,7 @@ void func_150538CC(Actor *obj) {
     obj->unk103 = 1;
 }
 
-void func_150548D8(Actor *obj) {
+void actor_updateInert(Actor *obj) {
 }
 
 void func_150548E4(Actor *obj) {
@@ -3861,7 +3861,7 @@ void actor_stickToTarget(Actor *obj, Actor *target, s32 hitIndex) {
     attach_attachInPlace(obj, target, 0x4D, hitIndex, 0, 0);
 }
 
-void func_1505528C(Actor *obj) {
+void actor_updateAnimProjectile(Actor *obj) {
     f32 prevX;
     f32 prevY;
     f32 prevZ;

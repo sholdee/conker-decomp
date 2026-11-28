@@ -269,7 +269,7 @@ s32 beam_updateAimed(AimedBeam *beam) {
 }
 
 /* Whether `actor` has id 0x28. */
-s32 func_150EF784(Actor *actor, s32 self, s32 filterArg) {
+s32 beam_filterTankOnly(Actor *actor, s32 self, s32 filterArg) {
     if (actor->character_type == MODEL_TANK) {
         return TRUE;
     }

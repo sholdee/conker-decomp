@@ -112,7 +112,7 @@ WeaponProjectile *weapon_fireTwinMuzzleShot(Actor *actor, u8 slot, u8 fxOwner, s
 
 /* Returns whether `actor` is not `self`, is active (nonzero type) and has one of the ids 0-4, 40
  * or 119. */
-s32 func_150EC3D4(Actor *actor, Actor *self) {
+s32 weapon_isOtherConkerOrTank(Actor *actor, Actor *self) {
     s32 id;
 
     if (actor == self) {
