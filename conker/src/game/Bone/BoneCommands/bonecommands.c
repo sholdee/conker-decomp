@@ -41,12 +41,12 @@ void bone_buildCommands(GameCommand *commands, s32 index) {
         case 0x21:
             cursor = func_150BE438(commands, index);
             break;
-        case 0x98:
+        case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
             cursor = func_15034340(commands, index);
             break;
-        case 0x5A:
-        case 0x74:
-        case 0x7A:
+        case MODEL_TEDIZ:
+        case MODEL_TEDIZ_VARIANT_1:
+        case MODEL_TEDIZ_VARIANT_3:
         case 0x8D:
             cursor = func_150343B0(commands, index);
             break;
@@ -157,13 +157,13 @@ GameCommand *func_150344A0(GameCommand *cmd, s32 index) {
 /* Calls bone_updateChain for objects with id 0-4, 0x80 or 0xB0. */
 void bone_updateChainByType(s32 index) {
     switch (movement_obj[index].character_type) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 0x80:
-    case 0xB0:
+    case MODEL_CONKER:
+    case MODEL_CONKER_VARIANT_1:
+    case MODEL_CONKER_VARIANT_2:
+    case MODEL_CONKER_VARIANT_3:
+    case MODEL_CONKER_VARIANT_4:
+    case MODEL_SHC_SOLDIER_VARIANT:
+    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT:
         bone_updateChain(index);
         break;
     }
@@ -181,13 +181,13 @@ void bone_updateObject(s32 index) {
         }
 
         switch (movement_obj[index].character_type) {
-        case 4:
+        case MODEL_CONKER_VARIANT_4:
             if (gIsMultiplayer == 0) {
                 bone_lookAtCamera(0, index, 9, 0);
                 bone_lookAtCamera(0, index, 4, 0);
             }
             break;
-        case 0x70:
+        case MODEL_GREGG_THE_GRIM_REAPER_SCYTHE:
             bone_lowerBones(&movement_obj[index], 10, 11);
             break;
         case 0x7B:

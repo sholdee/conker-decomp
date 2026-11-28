@@ -13,12 +13,15 @@ typedef struct {
 
 /* The models that have hit spheres. */
 static const ModelHitEntry gModelHitTables[23] = {
-    { 0x53, 0, 0 }, { 0x00, 1, 0 }, { 0x01, 1, 0 }, { 0x02, 1, 0 },
-    { 0x03, 1, 0 }, { 0x04, 1, 0 }, { 0x3B, 2, 0 }, { 0x5A, 3, 0 },
-    { 0x74, 3, 0 }, { 0x7A, 3, 0 }, { 0x75, 4, 0 }, { 0x80, 5, 0 },
-    { 0x88, 6, 0 }, { 0x90, 7, 0 }, { 0x96, 8, 0 }, { 0x9F, 10, 0 },
-    { 0xA0, 10, 0 }, { 0x9C, 11, 0 }, { 0x9D, 11, 0 }, { 0xB2, 11, 0 },
-    { 0xB4, 11, 0 }, { 0xB0, 11, 0 }, { 0xB1, 11, 0 },
+    { 0x53, 0, 0 }, { MODEL_CONKER, 1, 0 }, { MODEL_CONKER_VARIANT_1, 1, 0 }, { MODEL_CONKER_VARIANT_2, 1, 0 },
+    { MODEL_CONKER_VARIANT_3, 1, 0 }, { MODEL_CONKER_VARIANT_4, 1, 0 }, { MODEL_WISE_GUY, 2, 0 },
+    { MODEL_TEDIZ, 3, 0 }, { MODEL_TEDIZ_VARIANT_1, 3, 0 }, { MODEL_TEDIZ_VARIANT_3, 3, 0 },
+    { MODEL_TEDIZ_VARIANT_2, 4, 0 }, { MODEL_SHC_SOLDIER_VARIANT, 5, 0 }, { MODEL_UGA_BUGA, 6, 0 },
+    { MODEL_SURF_PUNK_SUNGLASSES, 7, 0 }, { MODEL_CONKER_BLACK_OUTFIT, 8, 0 }, { MODEL_ZOMBIE_DARK_SUIT, 10, 0 },
+    { MODEL_ZOMBIE_PURPLE_DRESS, 10, 0 }, { MODEL_VILLAGER_BROWN_HAT, 11, 0 },
+    { MODEL_VILLAGER_STRIPED_BONNET, 11, 0 }, { MODEL_GREGG_THE_GRIM_REAPER_HOODED, 11, 0 },
+    { MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE, 11, 0 }, { MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT, 11, 0 },
+    { MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT, 11, 0 },
 };
 
 /* One hit sphere bound to a bone of a model. */

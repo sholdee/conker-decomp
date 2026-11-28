@@ -152,7 +152,7 @@ void func_150C3574(Actor *obj) {
     }
     actor_accelerate(0.0f, obj, 2.0f, accel, 0);
     obj->ygrav = 3.0f;
-    if (obj->character_type == 0x10) {
+    if (obj->character_type == MODEL_ROCKMAN) {
         scale = 0.375f;
     }
     if (obj->character_type == 0xAC) {

@@ -227,11 +227,18 @@ void model_relocateAnimTable(ActorAnim *anim, s32 id) {
 
 /* Groups of model ids that share one animation table: gModelAnimGroupSizes[i] ids in row gModelAnimGroups[i]. */
 static const u8 gModelAnimGroup0[] = {
-    0x00, 0x01, 0x02, 0x03, 0x04, 0x3B, 0x82, 0x88, 0x90, 0x96, 0x98, 0x9C, 0x9D, 0x9F, 0xA0, 0xB0, 0xB1, 0xB2, 0x75, 0xB4,
+    MODEL_CONKER, MODEL_CONKER_VARIANT_1, MODEL_CONKER_VARIANT_2, MODEL_CONKER_VARIANT_3, MODEL_CONKER_VARIANT_4,
+    MODEL_WISE_GUY, 0x82, MODEL_UGA_BUGA, MODEL_SURF_PUNK_SUNGLASSES, MODEL_CONKER_BLACK_OUTFIT,
+    MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM, MODEL_VILLAGER_BROWN_HAT, MODEL_VILLAGER_STRIPED_BONNET,
+    MODEL_ZOMBIE_DARK_SUIT, MODEL_ZOMBIE_PURPLE_DRESS, MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT,
+    MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT, MODEL_GREGG_THE_GRIM_REAPER_HOODED, MODEL_TEDIZ_VARIANT_2,
+    MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE,
 };
 static const u8 gModelAnimGroup1[] = { 0x15, 0x18, 0x1E };
 static const u8 gModelAnimGroup2[] = { 0x3A, 0x3D };
-static const u8 gModelAnimGroup3[] = { 0x5A, 0x74, 0x74, 0x5F, 0x8D };
+static const u8 gModelAnimGroup3[] = {
+    MODEL_TEDIZ, MODEL_TEDIZ_VARIANT_1, MODEL_TEDIZ_VARIANT_1, MODEL_TEDIZ_AMMUNITION_BELT, 0x8D,
+};
 static const u8 gModelAnimGroup4[] = { 0x05, 0xAD, 0xAE, 0xAF };
 static const u8 gModelAnimGroupSizes[] = { 20, 3, 2, 5, 4 };
 static const u8 *gModelAnimGroups[] = { gModelAnimGroup0, gModelAnimGroup1, gModelAnimGroup2, gModelAnimGroup3, gModelAnimGroup4 };

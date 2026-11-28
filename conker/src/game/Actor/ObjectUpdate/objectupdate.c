@@ -1680,13 +1680,13 @@ Gfx *actor_setTextureScroll(Gfx *gdl, s32 index) {
     if (id == 0x89 || id == 0xBA) {
         return particle_setProgressTextureScroll(gdl, &movement_obj[index]);
     }
-    if (id == 0) {
+    if (id == MODEL_CONKER) {
         texIndex = 14;
-    } else if (id == 0x96) {
+    } else if (id == MODEL_CONKER_BLACK_OUTFIT) {
         texIndex = 7;
     } else if (id == 0x28) {
         texIndex = 4;
-    } else if (id == 1 || id == 2 || id == 3 || id == 4) {
+    } else if (id == MODEL_CONKER_VARIANT_1 || id == MODEL_CONKER_VARIANT_2 || id == MODEL_CONKER_VARIANT_3 || id == MODEL_CONKER_VARIANT_4) {
         texIndex = 5;
     } else {
         texIndex = 0;

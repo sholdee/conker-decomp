@@ -311,7 +311,7 @@ s32 collision_applyRayHit(Actor *self, RayHit *hit, s32 kind) {
         }
     } else if (hit->hitType == 3) {
         if (gIsMultiplayer == 0) {
-            if (obj->character_type == 0x9F || obj->character_type == 0xA0) {
+            if (obj->character_type == MODEL_ZOMBIE_DARK_SUIT || obj->character_type == MODEL_ZOMBIE_PURPLE_DRESS) {
                 if (1000.0f < hit->dist) {
                     longShot = 1;
                 }
@@ -324,12 +324,12 @@ s32 collision_applyRayHit(Actor *self, RayHit *hit, s32 kind) {
                 if (obj->mv != NULL) {
                     obj->mv->headShot = 1;
                 }
-                if (obj->character_type == 0x80 && hit->index == 0 && hit->pos.y - 5.5f > hit->centre.y) {
+                if (obj->character_type == MODEL_SHC_SOLDIER_VARIANT && hit->index == 0 && hit->pos.y - 5.5f > hit->centre.y) {
                     actor_playUntrackedSound((math_random() & 7) + 0x2E3, obj);
                 }
                 blood_spawnFatalHit(obj, 0xFF, 1);
                 sound = 0x20;
-                if (obj->character_type == 0x9F || obj->character_type == 0xA0) {
+                if (obj->character_type == MODEL_ZOMBIE_DARK_SUIT || obj->character_type == MODEL_ZOMBIE_PURPLE_DRESS) {
                     if (obj->taskint[2] != 0) {
                         sound = 0x3D;
                     }
@@ -341,7 +341,7 @@ s32 collision_applyRayHit(Actor *self, RayHit *hit, s32 kind) {
             if (kind != 11 && kind != 12 && obj->energy != 0) {
                 obj->energy = 1;
             }
-        } else if (obj->character_type == 0x9F || obj->character_type == 0xA0) {
+        } else if (obj->character_type == MODEL_ZOMBIE_DARK_SUIT || obj->character_type == MODEL_ZOMBIE_PURPLE_DRESS) {
             collision_applyShotPartHit(obj, hit->part, longShot);
         }
         switch (kind) {

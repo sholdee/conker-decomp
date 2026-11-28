@@ -70,10 +70,10 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
         width = depth = obj->bodyRadius;
     } else {
         switch (obj->character_type) {
-        case 0: case 1: case 2: case 3: case 4:
-        case 59:
-        case 117: case 128: case 130: case 136: case 144: case 150: case 152:
-        case 156: case 157: case 159: case 160: case 176: case 177: case 178: case 180:
+        case MODEL_CONKER: case MODEL_CONKER_VARIANT_1: case MODEL_CONKER_VARIANT_2: case MODEL_CONKER_VARIANT_3: case MODEL_CONKER_VARIANT_4:
+        case MODEL_WISE_GUY:
+        case MODEL_TEDIZ_VARIANT_2: case MODEL_SHC_SOLDIER_VARIANT: case 130: case MODEL_UGA_BUGA: case MODEL_SURF_PUNK_SUNGLASSES: case MODEL_CONKER_BLACK_OUTFIT: case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
+        case MODEL_VILLAGER_BROWN_HAT: case MODEL_VILLAGER_STRIPED_BONNET: case MODEL_ZOMBIE_DARK_SUIT: case MODEL_ZOMBIE_PURPLE_DRESS: case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT: case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT: case MODEL_GREGG_THE_GRIM_REAPER_HOODED: case MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE:
             ext = obj->mv;
             if (ext != NULL && ext->duck_tilt != 0) {
                 width = depth = 60.0f;
@@ -110,7 +110,7 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
             height = 257.0f;
             width = 90.0; depth = 90.0f; // matching: double literal un-CSEs the constant
             break;
-        case 154:
+        case MODEL_UNKNOWN_154:
             height = 60.0f;
             width = depth = 45.0f;
             applyScale = 0;

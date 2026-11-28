@@ -3146,7 +3146,7 @@ void event_respawnObject(void) {
             gCurrentActor->targetIndex = obj - movement_obj;
         }
     }
-    if (level == LEVEL_WMP_RAPTOR && obj->character_type == 0x16) {
+    if (level == LEVEL_WMP_RAPTOR && obj->character_type == MODEL_UGA_BUGA_BLUE_HEADGEAR) {
         obj->hiddenParts |= 2;
     }
 }
@@ -3758,11 +3758,11 @@ void event_spawnThrownItem(void) {
             if (player->ob_matrix_ptr != NULL) {
                 useDefault = 0;
                 switch (player->character_type) {
-                case 0x75:
-                case 0x80:
+                case MODEL_TEDIZ_VARIANT_2:
+                case MODEL_SHC_SOLDIER_VARIANT:
                     bone = 4;
                     break;
-                case 0x5A:
+                case MODEL_TEDIZ:
                     bone = 19;
                     break;
                 case 0x7B:
@@ -3813,7 +3813,7 @@ void event_spawnThrownItem(void) {
                 } else {
                     obj->yspd = 50.0f;
                 }
-                if (player->character_type == 0x75) {
+                if (player->character_type == MODEL_TEDIZ_VARIANT_2) {
                     spawnIdx = (s32)attach_find(player, 0x64, 0); // matching: spawnIdx is reused for the attachment
                 } else {
                     spawnIdx = (s32)attach_find(player, 0x2C, 0);
@@ -3856,7 +3856,7 @@ void event_spawnThrownItem(void) {
                     obj->ypos = 1040.0f;
                     obj->speed = 0.0f;
                 }
-            } else if (player->character_type == 0x9A) {
+            } else if (player->character_type == MODEL_UNKNOWN_154) {
                 yawJitter = (math_random() & 0xFFF) - 0x800;
                 speed = (s16)(math_random() % 800U) * 0.01f;
                 state = 7;
@@ -4182,7 +4182,7 @@ void event_hitReactSetYGravity(Actor *self, Actor *other, u8 *result) {
 }
 
 void func_150750C4(Actor *self, Actor *other, u8 *result) {
-    if (other->character_type == 0x88 && self->ivehitit < 55) {
+    if (other->character_type == MODEL_UGA_BUGA && self->ivehitit < 55) {
         self->speccnt += 3;
     }
     effect_hitReactJointImpactAndDrip(self, other, result);

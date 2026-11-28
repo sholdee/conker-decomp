@@ -1264,12 +1264,12 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                     cellH = 14;
                     texS = 0x200;
                     v = 0x1E0;
-                } else if (movement_obj[i].character_type == 0x75 || movement_obj[i].character_type == 0xB1) {
+                } else if (movement_obj[i].character_type == MODEL_TEDIZ_VARIANT_2 || movement_obj[i].character_type == MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT) {
                     cellW = 5;
                     cellH = 20;
                     texS = 0xC0;
                     v = 0x100;
-                } else if (movement_obj[i].character_type == 0x3B) {
+                } else if (movement_obj[i].character_type == MODEL_WISE_GUY) {
                     cellW = 11;
                     cellH = 14;
                     texS = 0x200;

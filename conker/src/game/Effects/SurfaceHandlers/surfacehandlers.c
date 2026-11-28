@@ -48,11 +48,11 @@ s32 effect_getSurfaceHandlerGroup(Actor *obj, s32 *group) {
     s32 found;
 
     switch (obj->character_type) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
+    case MODEL_CONKER:
+    case MODEL_CONKER_VARIANT_1:
+    case MODEL_CONKER_VARIANT_2:
+    case MODEL_CONKER_VARIANT_3:
+    case MODEL_CONKER_VARIANT_4:
         found = TRUE;
         *group = 0;
         break;

@@ -317,7 +317,7 @@ void func_150D7928(Actor *obj) {
     obj->imune = 0xFF;
     obj->shad = obj->ypos - obj->floorY;
     if (id == 0x48) {
-        if (linkType == 0x7A) {
+        if (linkType == MODEL_TEDIZ_VARIANT_3) {
             f32 height = obj->floorY + 180.0f;
 
             obj->noshove |= 0x10000;

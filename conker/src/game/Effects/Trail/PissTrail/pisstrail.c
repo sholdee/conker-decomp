@@ -350,7 +350,7 @@ s32 trail_tracePissTrail(PissTrail *trail) {
                         if (target->character_type == 0x3A) {
                             target->intelwalk = 10;
                             target->scriptCmd = NULL;
-                        } else if (target->character_type == 0x10 && target->unk251 == 1) {
+                        } else if (target->character_type == MODEL_ROCKMAN && target->unk251 == 1) {
                             actor_stepVector2D(target->xpos - hit.pos.x, target->zpos - hit.pos.z,
                                           ((1.0f - (totalLen - 50.0f) * 0.001052631531f) * 0.4550000131f) + 0.2010000050f,
                                           &target->ob_slopex, &target->ob_slopey);
@@ -358,7 +358,7 @@ s32 trail_tracePissTrail(PissTrail *trail) {
                                 s32 pad; // matching: -g3 block scope
                                 target->scriptCmd = NULL;
                             }
-                        } else if (target->character_type == 0x10) {
+                        } else if (target->character_type == MODEL_ROCKMAN) {
                             dx = cur->pos.x - owner->xpos;
                             dz = cur->pos.z - owner->zpos;
                             if (target->intelwalk == 16) {
@@ -371,10 +371,10 @@ s32 trail_tracePissTrail(PissTrail *trail) {
                                 target->intelwalk = 15;
                                 target->scriptCmd = NULL;
                             }
-                        } else if (target->character_type == 0x91) {
+                        } else if (target->character_type == MODEL_ROCKWOMAN) {
                             target->intelwalk = 3;
                             target->scriptCmd = NULL;
-                        } else if (target->character_type == 0x90) {
+                        } else if (target->character_type == MODEL_SURF_PUNK_SUNGLASSES) {
                             target->intelwalk = 44;
                             target->scriptCmd = NULL;
                         } else {

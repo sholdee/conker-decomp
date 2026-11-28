@@ -905,17 +905,17 @@ RayBeam *particle_startObjRayBeam(Actor *obj, s16 lifetime, u8 kind, u8 aimed, u
         return NULL;
     }
     switch (obj->character_type) {
-        case 0x58:
-        case 0x5B:
-        case 0x80:
+        case MODEL_SHC_SOLDIER:
+        case MODEL_RODENT:
+        case MODEL_SHC_SOLDIER_VARIANT:
             r = 0x32;
             g = 0xFF;
             break;
-        case 0x5A:
-        case 0x5F:
-        case 0x74:
-        case 0x75:
-        case 0x7A:
+        case MODEL_TEDIZ:
+        case MODEL_TEDIZ_AMMUNITION_BELT:
+        case MODEL_TEDIZ_VARIANT_1:
+        case MODEL_TEDIZ_VARIANT_2:
+        case MODEL_TEDIZ_VARIANT_3:
             r = 0xFF;
             g = 0;
             break;

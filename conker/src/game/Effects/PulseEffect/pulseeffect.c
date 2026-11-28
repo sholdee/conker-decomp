@@ -51,7 +51,7 @@ void effect_spawnPulseEffect(Actor *owner, s16 duration, u8 fxOwner, s32 fxList)
     data.attachSetId = -1;
     data.flags = 0;
     data.sound = 0;
-    if (owner->character_type == 0x34) {
+    if (owner->character_type == MODEL_TNT_IMP) {
         data.attachSetId = 0x54;
         data.flags = 1;
     }

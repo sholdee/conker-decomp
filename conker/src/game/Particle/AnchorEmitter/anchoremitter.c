@@ -341,27 +341,27 @@ void particle_launchAnchorParticle(EmitterParticle *particle, Vec3f *dest) {
 /* Maps an object id to its emitter kind; only variant 0 exists. Returns 0 for unknown ids. */
 s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
     switch (obj->character_type) {
-    case 0x87:
-    case 0xB0:
+    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM:
+    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT:
         *kind = 13;
         if (variant > 0) {
             return 0;
         }
         return 1;
-    case 0xB1:
+    case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT:
         *kind = 14;
         if (variant > 0) {
             return 0;
         }
         return 1;
-    case 0xB4:
+    case MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE:
         *kind = 15;
         if (variant > 0) {
             return 0;
         }
         return 1;
-    case 0x70:
-    case 0xB2:
+    case MODEL_GREGG_THE_GRIM_REAPER_SCYTHE:
+    case MODEL_GREGG_THE_GRIM_REAPER_HOODED:
         *kind = 16;
         if (variant > 0) {
             return 0;
@@ -373,17 +373,17 @@ s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
             return 0;
         }
         return 1;
-    case 0x96:
+    case MODEL_CONKER_BLACK_OUTFIT:
         *kind = 18;
         if (variant > 0) {
             return 0;
         }
         return 1;
-    case 0x00:
-    case 0x01:
-    case 0x02:
-    case 0x03:
-    case 0x04:
+    case MODEL_CONKER:
+    case MODEL_CONKER_VARIANT_1:
+    case MODEL_CONKER_VARIANT_2:
+    case MODEL_CONKER_VARIANT_3:
+    case MODEL_CONKER_VARIANT_4:
         *kind = 0;
         if (variant > 0) {
             return 0;
@@ -395,7 +395,7 @@ s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
             return 0;
         }
         return 1;
-    case 0x58:
+    case MODEL_SHC_SOLDIER:
         *kind = 2;
         if (variant > 0) {
             return 0;
@@ -407,64 +407,64 @@ s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
             return 0;
         }
         return 1;
-    case 0x5A:
-    case 0x5F:
-    case 0x74:
-    case 0x75:
-    case 0x7A:
+    case MODEL_TEDIZ:
+    case MODEL_TEDIZ_AMMUNITION_BELT:
+    case MODEL_TEDIZ_VARIANT_1:
+    case MODEL_TEDIZ_VARIANT_2:
+    case MODEL_TEDIZ_VARIANT_3:
         *kind = 4;
         if (variant > 0) {
             return 0;
         }
         return 1;
-    case 0x80:
+    case MODEL_SHC_SOLDIER_VARIANT:
         *kind = 5;
         if (variant > 0) {
             return 0;
         }
         return 1;
-    case 0x11:
-    case 0x14:
-    case 0x3B:
-    case 0x98:
+    case MODEL_WEASEL_GUARD_TALL_VARIANT:
+    case MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT:
+    case MODEL_WISE_GUY:
+    case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
     case 0x99:
         *kind = 6;
         if (variant > 0) {
             return 0;
         }
         return 1;
-    case 0x16:
+    case MODEL_UGA_BUGA_BLUE_HEADGEAR:
         *kind = 7;
         if (variant > 0) {
             return 0;
         }
         return 1;
-    case 0x88:
-    case 0x90:
+    case MODEL_UGA_BUGA:
+    case MODEL_SURF_PUNK_SUNGLASSES:
         *kind = 8;
         if (variant > 0) {
             return 0;
         }
         return 1;
-    case 0x9C:
+    case MODEL_VILLAGER_BROWN_HAT:
         *kind = 9;
         if (variant > 0) {
             return 0;
         }
         return 1;
-    case 0x9D:
+    case MODEL_VILLAGER_STRIPED_BONNET:
         *kind = 10;
         if (variant > 0) {
             return 0;
         }
         return 1;
-    case 0x9F:
+    case MODEL_ZOMBIE_DARK_SUIT:
         *kind = 11;
         if (variant > 0) {
             return 0;
         }
         return 1;
-    case 0xA0:
+    case MODEL_ZOMBIE_PURPLE_DRESS:
         *kind = 12;
         if (variant > 0) {
             return 0;
@@ -480,21 +480,21 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
     const u8 *data;
 
     switch (obj->character_type) {
-    case 0x87:
-    case 0xB0:
+    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM:
+    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT:
         data = D_800A7AFC;
         *found = 1;
         break;
-    case 0xB1:
+    case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT:
         data = D_800A7B00;
         *found = 1;
         break;
-    case 0xB4:
+    case MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE:
         data = D_800A7B04;
         *found = 1;
         break;
-    case 0x70:
-    case 0xB2:
+    case MODEL_GREGG_THE_GRIM_REAPER_SCYTHE:
+    case MODEL_GREGG_THE_GRIM_REAPER_HOODED:
         data = D_800A7B08;
         *found = 1;
         break;
@@ -502,15 +502,15 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
         data = D_800A7B0C;
         *found = 1;
         break;
-    case 0x96:
+    case MODEL_CONKER_BLACK_OUTFIT:
         data = D_800A7B10;
         *found = 1;
         break;
-    case 0x00:
-    case 0x01:
-    case 0x02:
-    case 0x03:
-    case 0x04:
+    case MODEL_CONKER:
+    case MODEL_CONKER_VARIANT_1:
+    case MODEL_CONKER_VARIANT_2:
+    case MODEL_CONKER_VARIANT_3:
+    case MODEL_CONKER_VARIANT_4:
         data = D_800A7AC8;
         *found = 1;
         break;
@@ -518,7 +518,7 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
         data = D_800A7ACC;
         *found = 1;
         break;
-    case 0x58:
+    case MODEL_SHC_SOLDIER:
         data = D_800A7AD0;
         *found = 1;
         break;
@@ -526,44 +526,44 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
         data = D_800A7AD4;
         *found = 1;
         break;
-    case 0x75:
+    case MODEL_TEDIZ_VARIANT_2:
         data = D_800A7AD8;
         *found = 1;
         break;
-    case 0x80:
+    case MODEL_SHC_SOLDIER_VARIANT:
         data = D_800A7ADC;
         *found = 1;
         break;
-    case 0x11:
-    case 0x14:
-    case 0x3B:
-    case 0x98:
+    case MODEL_WEASEL_GUARD_TALL_VARIANT:
+    case MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT:
+    case MODEL_WISE_GUY:
+    case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
     case 0x99:
         data = D_800A7AE0;
         *found = 1;
         break;
-    case 0x16:
+    case MODEL_UGA_BUGA_BLUE_HEADGEAR:
         data = D_800A7AE4;
         *found = 1;
         break;
-    case 0x88:
-    case 0x90:
+    case MODEL_UGA_BUGA:
+    case MODEL_SURF_PUNK_SUNGLASSES:
         data = D_800A7AE8;
         *found = 1;
         break;
-    case 0x9C:
+    case MODEL_VILLAGER_BROWN_HAT:
         data = D_800A7AEC;
         *found = 1;
         break;
-    case 0x9D:
+    case MODEL_VILLAGER_STRIPED_BONNET:
         data = D_800A7AF0;
         *found = 1;
         break;
-    case 0x9F:
+    case MODEL_ZOMBIE_DARK_SUIT:
         data = D_800A7AF4;
         *found = 1;
         break;
-    case 0xA0:
+    case MODEL_ZOMBIE_PURPLE_DRESS:
         data = D_800A7AF8;
         *found = 1;
         break;

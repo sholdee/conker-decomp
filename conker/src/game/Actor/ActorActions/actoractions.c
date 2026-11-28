@@ -235,7 +235,7 @@ s32 actor_turnWaist(Actor *actor, s32 buttons, s32 mask) {
 void actor_throwGrenade(Actor *actor) {
     ThrowPacket packet;
 
-    if ((actor->character_type == 0x75) || (actor->character_type == 0xB1)) {
+    if ((actor->character_type == MODEL_TEDIZ_VARIANT_2) || (actor->character_type == MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT)) {
         packet.anim = 0x64;
     } else {
         packet.anim = 0x2C;
@@ -1566,10 +1566,10 @@ s32 func_15065A5C(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height,
                             if ((actor->animseq.uh != 0x7C) && (actor->animseq.uh != 0x20D) && (actor->animseq.uh != 0x238)) {
                                 particle_detachObjEmitters(actor);
                                 sound_addDynamicSound(0x2CF, actor->xpos, actor->ypos, actor->zpos, 0x7FFF, 0x3E8, 0x1F4, sound_followOwnerAnimsCallback, actor, (s32)D_800996C0, 0, 0); // matching: the (s32) casts on these tables steer IDO; a plain pointer reschedules
-                                if (((actor->character_type == 0x3BU) || (actor->character_type == 0x80)) && !(math_random() & 3)) {
+                                if (((actor->character_type == MODEL_WISE_GUY) || (actor->character_type == MODEL_SHC_SOLDIER_VARIANT)) && !(math_random() & 3)) {
                                     s32 sound;
 
-                                    if (actor->character_type == 0x3B) {
+                                    if (actor->character_type == MODEL_WISE_GUY) {
                                         sound = sound_pickVariant(0x543, 4);
                                     } else {
                                         sound = sound_pickVariant(0x57C, 6);
@@ -1648,10 +1648,10 @@ s32 func_15065A5C(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height,
                         if ((actor->animseq.uh != 0x1E0) && (actor->animseq.uh != 0x253) && (actor->animseq.uh != 0x254)) {
                             particle_detachObjEmitters(actor);
                             sound_addDynamicSound(0x2CF, actor->xpos, actor->ypos, actor->zpos, 0x7FFF, 0x3E8, 0x1F4, sound_followOwnerAnimsCallback, actor, (s32)D_800996C8, 0, 0);
-                            if (((actor->character_type == 0x3BU) || (actor->character_type == 0x80)) && !(math_random() & 3)) {
+                            if (((actor->character_type == MODEL_WISE_GUY) || (actor->character_type == MODEL_SHC_SOLDIER_VARIANT)) && !(math_random() & 3)) {
                                 s32 sound;
 
-                                if (actor->character_type == 0x3B) {
+                                if (actor->character_type == MODEL_WISE_GUY) {
                                     sound = sound_pickVariant(0x543, 4);
                                 } else {
                                     sound = sound_pickVariant(0x57C, 6);
@@ -1835,7 +1835,7 @@ s32 func_15065A5C(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height,
                     }
                 }
                 actor->mv->ReloadTimer = 0x78;
-            } else if ((actor->mv->SniperState != 0) && (actor->CameraPtr != NULL) && (actor->character_type == 0x80) && (sound_isActorSound1Playing(actor) == 0) && !(math_random() & 0x7F)) {
+            } else if ((actor->mv->SniperState != 0) && (actor->CameraPtr != NULL) && (actor->character_type == MODEL_SHC_SOLDIER_VARIANT) && (sound_isActorSound1Playing(actor) == 0) && !(math_random() & 0x7F)) {
                 actor_playSound(sound_pickVariant(0x568, 4), actor);
             }
         } else {
@@ -2612,7 +2612,7 @@ s32 func_15065A5C(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height,
                     if ((animGrab != obj->animseq.uh) || ((gCutsceneExitCountdown != 0) && (animSpecial != 0))) {
                         particle_spawnTwoSidedEmitter(obj, actor, 0, animGrab);
                         sound_stopActorSound1(obj);
-                        if ((actor->character_type == 0x80) && !(math_random() & 3)) {
+                        if ((actor->character_type == MODEL_SHC_SOLDIER_VARIANT) && !(math_random() & 3)) {
                             sound_addDynamicSound(sound_pickVariant(0x57C, 6), actor->xpos, actor->ypos, actor->zpos, 0x7FFF, 0x3E8, 0x1F4, sound_followOwnerAnimsCallback, actor, (s32)D_800996D0, 0, 0);
                         }
                     }
@@ -2655,7 +2655,7 @@ s32 func_15065A5C(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height,
             s32 sfx;
 
             animThrow = 0x176;
-            if ((actor->character_type == 0x75) || (animDrop = 0x16C, (actor->character_type == 0xB1))) {  // matching: IDO schedules the default store between the two tests
+            if ((actor->character_type == MODEL_TEDIZ_VARIANT_2) || (animDrop = 0x16C, (actor->character_type == MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT))) {  // matching: IDO schedules the default store between the two tests
                 animDrop = 0x16B;
                 item = 0x64;
                 sfx = 0x11;

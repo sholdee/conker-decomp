@@ -530,7 +530,7 @@ void actor_updateChaseAi(Actor *actor) {
         if ((state == MOVE_MODE_CHASE) && (actor->stickspeed > 1.0f) && (sqrtf(rangeSq) < (dist * 0.8000000119f))) {
             actor->scriptTimer = 0;
         }
-        if (actor->character_type != 0x16) {
+        if (actor->character_type != MODEL_UGA_BUGA_BLUE_HEADGEAR) {
             if ((state == MOVE_MODE_CHASE) && (actor->nearScript != 0) && ((dist < 370.0f) || (actor->character_type == 0x21)) && (targetIdx < 4) &&
                 ((actor->speed > 15.0f) || (actor->character_type == 0x53))) {
                 if (target->mv != NULL) {
@@ -1081,7 +1081,7 @@ void actor_updateFloorAndWalls(Actor *actor, f32 prevY) {
         actor->waterHeight = collision_getPropSurfaceHeight(actor->xpos, actor->ypos, actor->zpos);
     }
     flags = actor->noshove;
-    if ((actor->lifting != 0) && (actor->character_type != 0x9A)) {
+    if ((actor->lifting != 0) && (actor->character_type != MODEL_UNKNOWN_154)) {
         flags = movement_obj[actor->lifting - 100].noshove;
     }
     if ((flags & 4) && (actor->carried == 0) &&
@@ -1937,7 +1937,7 @@ void actor_landPlayer(Actor *actor, f32 floorY) {
                             if (actor->mv->rt_context_b == 0x21) {
                                 flags = 1;
                             }
-                            if (actor->character_type == 0x75) {
+                            if (actor->character_type == MODEL_TEDIZ_VARIANT_2) {
                                 flags |= 2;
                             }
                         }
@@ -3088,7 +3088,7 @@ void actor_resolveCollisions(Actor *actor, s32 selfIdx) {
             if (distSq < (sumRadius * sumRadius)) {
                 actor_pushOut(actor, other, dx, dy, dz, distSq, sumRadius, i);
             }
-            if (other->character_type == 0x34) {
+            if (other->character_type == MODEL_TNT_IMP) {
                 if (other->unk251 == 2) {
                     actor_pushOutCylinder(actor, other, x, y, z, height, radius, i, 120.0f, 250.0f, 120.0f, -130.0f, 0.0f);
                 } else {
@@ -3553,7 +3553,7 @@ void actor_advanceReaction(s32 sourceIdx, Actor *actor) {
                 s32 type;
                 s32 deathKind;
                 type = table[anim].kind;
-                if (actor->character_type == 0x9A) {
+                if (actor->character_type == MODEL_UNKNOWN_154) {
                     deathKind = 0xE;
                 } else if (actor->character_type == 0x53) {
                     deathKind = 0xA;
@@ -4131,7 +4131,7 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
         }
     }
     }
-    if ((gIsMultiplayer == 0) && (prevJumpState != 0) && (actor->inwater == 0) && (actor->lifting < 0x65) && (actor->character_type != 0x96)) {
+    if ((gIsMultiplayer == 0) && (prevJumpState != 0) && (actor->inwater == 0) && (actor->lifting < 0x65) && (actor->character_type != MODEL_CONKER_BLACK_OUTFIT)) {
         jumpState = actor->mv->prop;
         if ((jumpState != 0) && (actor->mv->transport == 0)) {
             if (actor->mv->prop < 3) {
@@ -4890,7 +4890,7 @@ void actor_updateTypeAnims(void) {
                 val = val * 2 + 6;
             }
             movement_obj[i].swapTexture[0] = val;
-        } else if (id == 0x5B) {
+        } else if (id == MODEL_RODENT) {
             s32 v;
             s32 k;
 

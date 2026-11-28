@@ -438,9 +438,9 @@ s32 actor_runDeathEffect(Actor *actor) {
     case 0x7F:
         particle_spawnObjDebrisBurst(actor, 0xFF, 1);
         break;
-    case 0x10:
-    case 0x38:
-    case 0x91:
+    case MODEL_ROCKMAN:
+    case MODEL_ROCKMAN_BOW_TIE:
+    case MODEL_ROCKWOMAN:
         prop_spawnDeathBurst(actor);
         break;
     case 0x3A:
@@ -450,7 +450,7 @@ s32 actor_runDeathEffect(Actor *actor) {
     case 0x4A:
         effect_spawnActorExplosion(actor, 0xFF, 1);
         break;
-    case 0x47:
+    case MODEL_ROBO_SPIDER:
         sight_explodeAtActor(actor, 0xFF, 1);
         break;
     case 0x25:
@@ -475,7 +475,7 @@ s32 actor_runDeathEffect(Actor *actor) {
             return 2;
         }
         break;
-    case 0x90:
+    case MODEL_SURF_PUNK_SUNGLASSES:
         if (gIsMultiplayer != 0 && level == LEVEL_WMP_VOLCANO_RACE) {
             actor_kill(actor, 8);
             return 2;
@@ -529,7 +529,7 @@ s32 actor_runDeathEffect(Actor *actor) {
     case 0x83:
         func_151A6C90(actor, 0xFF, 1);
         break;
-    case 0x34:
+    case MODEL_TNT_IMP:
         effect_spawnScorchExplosion(actor, 0xFF, 1);
         break;
     case 0x44:
@@ -627,13 +627,13 @@ void actor_applyHeadShot(Actor *actor) {
     }
 
     switch (actor->character_type) {
-    case 0x9F:
-    case 0xA0:
+    case MODEL_ZOMBIE_DARK_SUIT:
+    case MODEL_ZOMBIE_PURPLE_DRESS:
         actor->hiddenBones |= 0xF000;
         break;
-    case 0x5A:
-    case 0x74:
-    case 0x7A:
+    case MODEL_TEDIZ:
+    case MODEL_TEDIZ_VARIANT_1:
+    case MODEL_TEDIZ_VARIANT_3:
         actor->hiddenBones |= 0xFF8;
         break;
     }

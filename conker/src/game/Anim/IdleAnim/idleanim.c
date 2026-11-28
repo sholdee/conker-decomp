@@ -385,7 +385,7 @@ void anim_pickIdleSequence(void) {
             } else {
                 category = 7;
             }
-        } else if (gCurrentActor->character_type == 0x96 || level == LEVEL_W1_BARN_ARENA || level == LEVEL_W2_LIFTTUNNEL ||
+        } else if (gCurrentActor->character_type == MODEL_CONKER_BLACK_OUTFIT || level == LEVEL_W1_BARN_ARENA || level == LEVEL_W2_LIFTTUNNEL ||
                    level == LEVEL_W2_FLAMETUNNEL || level == LEVEL_W2_MACHINEGUNNEST || level == LEVEL_W2_LAB ||
                    level == LEVEL_W2_TANK_FACTORY || level == LEVEL_W2_TANKTUNNEL || level == LEVEL_W2_WARBOSS ||
                    level == LEVEL_W2_CANYON || level == LEVEL_W5_BANK || level == LEVEL_W5_BANK_END) {

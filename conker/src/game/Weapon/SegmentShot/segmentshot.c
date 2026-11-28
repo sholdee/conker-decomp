@@ -360,7 +360,7 @@ void weapon_spawnTedizSplash(Vec3f *pos, CollisionHit *ground, u8 fxOwner, s32 f
 
 /* gObjectFilters object filter: rejects objects with id 0x5A, 0x74 or 0x7A. */
 s32 func_151C6290(Actor *obj, Actor *self, s32 filterArg) {
-    if (obj->character_type == 0x5A || obj->character_type == 0x74 || obj->character_type == 0x7A) {
+    if (obj->character_type == MODEL_TEDIZ || obj->character_type == MODEL_TEDIZ_VARIANT_1 || obj->character_type == MODEL_TEDIZ_VARIANT_3) {
         return FALSE;
     }
     return TRUE;
