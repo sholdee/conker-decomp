@@ -372,23 +372,20 @@ s32 trail_spawnHitPuffAndEffect(MotionTrail *trail, f32 x, f32 y, f32 z, f32 hit
  */
 void trail_onEmitterMessage(TrailEmitter *emitter, s32 data, u8 type) {
     ActorMsg *msg = (ActorMsg *)data;
-    Actor *actor;
 
     if (type == 0x2D) {
-        actor = msg->swap.actorA;
+        Actor *actor = msg->swap.actorA;
+
         if (actor == emitter->params.owner) {
             emitter->params.owner = msg->swap.actorB;
             emitter->params.ownerId = msg->swap.idB;
-        } else {
-            if (emitter->params.owner == msg->swap.actorB) {
-                emitter->params.owner = actor;
-                emitter->params.ownerId = msg->swap.idA;
-            }
-        // matching: the label ends the block, so IDO emits the else path's own branch to the epilogue
-        swapped:;
+        } else if (emitter->params.owner == msg->swap.actorB) {
+            emitter->params.owner = actor;
+            emitter->params.ownerId = msg->swap.idA;
         }
     } else if (type == 0) {
-        actor = msg->ref.actor;
+        Actor *actor = msg->ref.actor;
+
         if (actor == emitter->params.owner || msg->ref.uniqueId == emitter->params.ownerId) {
             effect_destroyObject(&emitter->link);
         }

@@ -245,23 +245,20 @@ s32 effect_fadeEffectActor(EffectActor *actor) {
 
 /* Message handler: follows owner swaps (0x2D) and drops the owner when it goes away (0). */
 void effect_effectActorMessage(EffectActor *actor, ActorMsg *msg, u8 msgId) {
-    Actor *first;
-
     if (msgId == 0x2D) {
-        first = msg->swap.actorA;
+        Actor *first = msg->swap.actorA;
+
         if (actor->tmpl.owner == first) {
             actor->tmpl.owner = msg->swap.actorB;
             actor->tmpl.ownerId = msg->swap.idB;
-        } else {
-            if (actor->tmpl.owner == msg->swap.actorB) {
-                actor->tmpl.owner = first;
-                actor->tmpl.ownerId = msg->swap.idA;
-            }
-        dummy_label_356969: ; // matching: the empty labelled statement splits IDO's basic block
+        } else if (actor->tmpl.owner == msg->swap.actorB) {
+            actor->tmpl.owner = first;
+            actor->tmpl.ownerId = msg->swap.idA;
         }
     } else if (msgId == 0) {
-        first = msg->ref.actor;
-        if (actor->tmpl.owner != first) {
+        Actor *gone = msg->ref.actor;
+
+        if (actor->tmpl.owner != gone) {
             if (msg->ref.uniqueId != actor->tmpl.ownerId) {
                 return;
             }

@@ -18,20 +18,20 @@ void level_setupHarbour(void) {
 }
 
 void level_spawnBoltEmitter(Actor *obj) {
-    BoltSource tmp;
-    TimedEffect *effect;
-
     light_createAtActor(obj, 2, 2, 300, 30, 100, 200, 255, 255, 1);
-// FAKEMATCH but works...
-dummy_label_927029:
-    tmp.obj = obj;
-    tmp.id = obj->unique_id;
-    tmp.flashTimer = 0;
-    tmp.boltTimer = 0;
-    tmp.timer2 = 0;
+    {
+        BoltSource tmp;
+        TimedEffect *effect;
 
-    effect = effect_newTimedEffect(300, -1, 80, -1, 0, 61, 12, 255, 1);
-    if (effect != NULL) {
-        memcpy(effect + 1, &tmp, sizeof(tmp));
+        tmp.obj = obj;
+        tmp.id = obj->unique_id;
+        tmp.flashTimer = 0;
+        tmp.boltTimer = 0;
+        tmp.timer2 = 0;
+
+        effect = effect_newTimedEffect(300, -1, 80, -1, 0, 61, 12, 255, 1);
+        if (effect != NULL) {
+            memcpy(effect + 1, &tmp, sizeof(tmp));
+        }
     }
 }
