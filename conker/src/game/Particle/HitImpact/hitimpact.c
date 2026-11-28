@@ -599,7 +599,7 @@ s32 particle_applyShotHit(Actor *victim, Actor *attacker, Vec3f *from, Vec3f *to
 
     if ((victim->character_type == 9) || (victim->character_type == 0xF) || (victim->character_type == MODEL_ROCKMAN) || (victim->character_type == 0x12) ||
         (victim->character_type == MODEL_COG) || (victim->character_type == 0x1B) || (victim->character_type == MODEL_METAL_CRATE_LARGE) || (victim->character_type == MODEL_TANK) ||
-        (victim->character_type == 0x29) || (victim->character_type == 0x2A) || (victim->character_type == MODEL_STOVE) || (victim->character_type == 0x2C) ||
+        (victim->character_type == 0x29) || (victim->character_type == 0x2A) || (victim->character_type == MODEL_STOVE) || (victim->character_type == MODEL_PAINT_TIN) ||
         (victim->character_type == 0x2E) || (victim->character_type == MODEL_ROCKMAN_BOW_TIE) || (victim->character_type == 0x41) || (victim->character_type == 0x42) ||
         (victim->character_type == 0x4B) || (victim->character_type == 0x46) || (victim->character_type == MODEL_ROBO_SPIDER) || (victim->character_type == 0x49) ||
         (victim->character_type == 0x4A) || (victim->character_type == 0x4C) || (victim->character_type == 0x4D) || (victim->character_type == 0x4E) ||

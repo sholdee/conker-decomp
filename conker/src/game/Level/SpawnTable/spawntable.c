@@ -102,55 +102,55 @@ void level_loadSpawnTable(s32 levelId) {
                 switch (type) {
                 case 0:
                     if (level == LEVEL_W5_BANK || level == LEVEL_W5_BANK_END || level == LEVEL_W5_END_ARENA) {
-                        gSpawnRecords[i].type = 0x96;
+                        gSpawnRecords[i].type = MODEL_CONKER_BLACK_OUTFIT;
                     } else {
-                        gSpawnRecords[i].type = 0;
+                        gSpawnRecords[i].type = MODEL_CONKER;
                     }
                     break;
                 case 16:
-                    gSpawnRecords[i].type = 0x96;
+                    gSpawnRecords[i].type = MODEL_CONKER_BLACK_OUTFIT;
                     break;
                 case 1:
-                    gSpawnRecords[i].type = 0x3B;
+                    gSpawnRecords[i].type = MODEL_WEASEL_PATTERNED_SHIRT;
                     break;
                 case 2:
-                    gSpawnRecords[i].type = 0x98;
+                    gSpawnRecords[i].type = MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM;
                     break;
                 case 3:
-                    gSpawnRecords[i].type = 0x75;
+                    gSpawnRecords[i].type = MODEL_TEDIZ_VARIANT_2;
                     break;
                 case 4:
-                    gSpawnRecords[i].type = 0x80;
+                    gSpawnRecords[i].type = MODEL_SHC_SOLDIER_VARIANT;
                     break;
                 case 37:
-                    gSpawnRecords[i].type = 0xB0;
+                    gSpawnRecords[i].type = MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT;
                     gSpawnRecords[i].xz_scale = gSpawnRecords[i].y_scale = 0.6000000238f;
                     break;
                 case 38:
-                    gSpawnRecords[i].type = 0xB1;
+                    gSpawnRecords[i].type = MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT;
                     gSpawnRecords[i].xz_scale = gSpawnRecords[i].y_scale = 0.6000000238f;
                     break;
                 case 39:
-                    gSpawnRecords[i].type = 0xB2;
+                    gSpawnRecords[i].type = MODEL_GREGG_THE_GRIM_REAPER_HOODED;
                     break;
                 case 40:
-                    gSpawnRecords[i].type = 0xB4;
+                    gSpawnRecords[i].type = MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE;
                     break;
                 case 33:
-                    gSpawnRecords[i].type = 0x9F;
+                    gSpawnRecords[i].type = MODEL_ZOMBIE_DARK_SUIT;
                     break;
                 case 34:
-                    gSpawnRecords[i].type = 0xA0;
+                    gSpawnRecords[i].type = MODEL_ZOMBIE_PURPLE_DRESS;
                     break;
                 case 11:
-                    gSpawnRecords[i].type = 0x88;
+                    gSpawnRecords[i].type = MODEL_UGA_BUGA;
                     break;
                 case 35:
-                    gSpawnRecords[i].type = 0x9B;
+                    gSpawnRecords[i].type = MODEL_BAT_BLACK;
                     gSpawnRecords[i].interaction_state = ACTOR_TYPE_FLYING_PLAYER;
                     break;
                 case 36:
-                    gSpawnRecords[i].type = 0x9A;
+                    gSpawnRecords[i].type = MODEL_UNKNOWN_154;
                     gSpawnRecords[i].interaction_state = ACTOR_TYPE_FLYING_PLAYER;
                     break;
                 case 17:
@@ -165,19 +165,19 @@ void level_loadSpawnTable(s32 levelId) {
                 case 26:
                 case 27:
                 case 28:
-                    gSpawnRecords[i].type = 0x9C;
+                    gSpawnRecords[i].type = MODEL_VILLAGER_BROWN_HAT;
                     break;
                 case 29:
                 case 30:
                 case 31:
                 case 32:
-                    gSpawnRecords[i].type = 0x9D;
+                    gSpawnRecords[i].type = MODEL_VILLAGER_STRIPED_BONNET;
                     break;
                 case 12:
                 case 13:
                 case 14:
                 case 15:
-                    gSpawnRecords[i].type = 0x90;
+                    gSpawnRecords[i].type = MODEL_UGA_BUGA_SUNGLASSES;
                     if (i < gHumanCount) {
                         gSpawnRecords[i].interaction_state = ACTOR_TYPE_PLAYER;
                     } else {
@@ -187,7 +187,7 @@ void level_loadSpawnTable(s32 levelId) {
                     gSpawnRecords[i].intelwalk = 0xD;
                     break;
                 case 8:
-                    gSpawnRecords[i].type = 0x77;
+                    gSpawnRecords[i].type = MODEL_TANK_LARGE;
                     gSpawnRecords[i].interaction_state = ACTOR_TYPE_TANK;
                     gSpawnRecords[i].unk10 = 0xAA;
                     if (i >= gHumanCount) {
@@ -199,14 +199,14 @@ void level_loadSpawnTable(s32 levelId) {
                     gSpawnRecords[i].unkE |= 0x80;
                     break;
                 case 10:
-                    gSpawnRecords[i].type = 0x77;
+                    gSpawnRecords[i].type = MODEL_TANK_LARGE;
                     gSpawnRecords[i].interaction_state = 0x25;
                     gSpawnRecords[i].unk10 = 0xA8;
                     gSpawnRecords[i].intelwalk = 3;
                     gSpawnRecords[i].objFlags |= 0x100000;
                     break;
                 case 9:
-                    gSpawnRecords[i].type = 0x53;
+                    gSpawnRecords[i].type = MODEL_RAPTOR;
                     gSpawnRecords[i].interaction_state = ACTOR_TYPE_MOUNT;
                     gSpawnRecords[i].unk10 = 0xA8;
                     gSpawnRecords[i].intelwalk = 2;

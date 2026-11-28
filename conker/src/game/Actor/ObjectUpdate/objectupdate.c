@@ -836,7 +836,7 @@ s32 actor_getBoneMatrixCount(s32 id) {
     switch (id) {
     case MODEL_WEASEL_PATTERNED_SHIRT:
     case MODEL_TEDIZ_VARIANT_2:
-    case MODEL_MECH_SUIT:
+    case MODEL_CONKER_MECH_SUIT:
     case MODEL_UGA_BUGA:
     case MODEL_UGA_BUGA_SUNGLASSES:
     case MODEL_CONKER_BLACK_OUTFIT:

@@ -263,7 +263,7 @@ void aim_updateByType(void) {
     do {} while (0); // matching: the empty loop splits the block and swaps IDO's register choice for clearTarget/forceSearch
     clearTarget = 0;
     switch (movement_obj[dc_glbl_CharNum].character_type) {
-    case MODEL_MECH_SUIT:
+    case MODEL_CONKER_MECH_SUIT:
         bone = 12;
         refBone = 1;
         break;
@@ -519,7 +519,7 @@ void aim_updateByType(void) {
         refBone = 3;
         limitIdx = 4;
         break;
-    case MODEL_PAINT_TIN:
+    case MODEL_PAINTBRUSH:
         bone = 5;
         refBone = 4;
         skipUnk127 = 1;
@@ -900,8 +900,8 @@ s32 aim_findNearestObject(f32 *out, s32 refBone, s32 bone, s32 objIndex, f32 ran
     if (selfId == MODEL_WASP || selfId == 173 || selfId == 174 || selfId == 175) {
         allowSameId = 0;
     }
-    if (selfId == MODEL_PAINT_TIN) {
-        excludedId = 44;
+    if (selfId == MODEL_PAINTBRUSH) {
+        excludedId = MODEL_PAINT_TIN;
     }
     if (!anyRange) {
         maxDist = movement_obj[objIndex].sightRange * 8;
@@ -1823,7 +1823,7 @@ void aim_turnHead(Actor *obj) {
     case MODEL_CONKER_LOD2:
     case MODEL_CONKER_LOD3:
     case MODEL_CONKER_LOD4:
-    case MODEL_MECH_SUIT:
+    case MODEL_CONKER_MECH_SUIT:
     case MODEL_CONKER_BLACK_OUTFIT:
         bone = 12;
         search = 0;

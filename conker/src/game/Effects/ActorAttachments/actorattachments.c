@@ -65,7 +65,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 23;
         found = 4;
         break;
-    case MODEL_WORM_IN_BARREL_STRIPED:
+    case MODEL_BARREL:
         *idSlot = 22;
         found = 4;
         break;

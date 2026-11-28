@@ -328,9 +328,9 @@ void actor_respawn(Actor *actor) {
             choice = (math_random() & 0xF) + 0x11;
             player_setStat(slot, 0, choice);
             if (choice < 0x1D) {
-                gSpawnRecords[slot].type = 0x9C;
+                gSpawnRecords[slot].type = MODEL_VILLAGER_BROWN_HAT;
             } else {
-                gSpawnRecords[slot].type = 0x9D;
+                gSpawnRecords[slot].type = MODEL_VILLAGER_STRIPED_BONNET;
             }
         }
     }
@@ -435,7 +435,7 @@ s32 actor_runDeathEffect(Actor *actor) {
     void *handle;
 
     switch (actor->character_type) {
-    case MODEL_WORM_IN_BARREL_STRIPED:
+    case MODEL_BARREL:
         particle_spawnObjDebrisBurst(actor, 0xFF, 1);
         break;
     case MODEL_ROCKMAN:

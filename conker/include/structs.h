@@ -966,7 +966,10 @@ typedef struct VtxMorphState {
  * Hex, as the code tests them. MODEL_UNKNOWN_154 and MODEL_UNKNOWN_171 give their id in decimal (0x9A, 0xAB).
  * The names were checked with tools/dyntrace --focus (census of 2026-11-28); the rerun commands are in the PR.
  * MODEL_CONKER_LOD1-4: Conker's sub-model list D_8009CDD0 (game/Collision/PartSets/partsets.c) is 0x00-0x04, 0x82,
- * 0x96, so 0x01-0x04 are Conker's LOD models 1-4.
+ * 0x96, so 0x01-0x04 are Conker's LOD models 1-4. MODEL_CONKER_MECH_SUIT (0x82) is an extra model in that list and in
+ * the list of 0x96; the census shows Conker's head in its cockpit.
+ * Pairs that the census separated by hiding one model: the paint tin 0x2C and the paintbrush 0x2D
+ * (aim_findTarget: the paintbrush does not target the tin), and the worm 0x3E and the barrel 0x7F.
  * Names that the census did not fully confirm:
  * - MODEL_RODENT (0x5B): the picture shows an SHC soldier with goggles. The code agrees with one recurring
  *   character: one spawn record in each of five levels, and its own eye handling in actormotion.c. Not proof.
@@ -1005,14 +1008,15 @@ enum CharacterType {
     MODEL_BEEHIVE_TURRET = 0x23,
     MODEL_TANK = 0x28,
     MODEL_STOVE = 0x2B,
-    MODEL_PAINT_TIN = 0x2D,
+    MODEL_PAINT_TIN = 0x2C,
+    MODEL_PAINTBRUSH = 0x2D,
     MODEL_EMBER = 0x33,
     MODEL_TNT_IMP = 0x34,
     MODEL_SMALL_PURPLE_DINOSAUR = 0x36,
     MODEL_ROCKMAN_BOW_TIE = 0x38,
     MODEL_WEASEL_PATTERNED_SHIRT = 0x3B,
     MODEL_BANKNOTE_BUNDLE = 0x3C,
-    MODEL_WORM_IN_BARREL = 0x3E,
+    MODEL_WORM = 0x3E,
     MODEL_ROBO_SPIDER = 0x47,
     MODEL_MISSILE_WITH_FACE = 0x4F,
     MODEL_BAT_BROWN = 0x50,
@@ -1033,9 +1037,9 @@ enum CharacterType {
     MODEL_TANK_LARGE = 0x77,
     MODEL_COW = 0x79,
     MODEL_TEDIZ_VARIANT_3 = 0x7A,
-    MODEL_WORM_IN_BARREL_STRIPED = 0x7F,
+    MODEL_BARREL = 0x7F,
     MODEL_SHC_SOLDIER_VARIANT = 0x80,
-    MODEL_MECH_SUIT = 0x82,
+    MODEL_CONKER_MECH_SUIT = 0x82,
     MODEL_WEASEL_BLACK_SUIT = 0x86,
     MODEL_SHC_SOLDIER_DECORATED_UNIFORM = 0x87,
     MODEL_UGA_BUGA = 0x88,

@@ -4833,7 +4833,7 @@ void actor_updateTypeAnims(void) {
                 D_800CC298.slowAngle += 360.0f;
             }
             done[2] = 1;
-        } else if ((id == 0x2C) && (done[3] == 0)) {
+        } else if ((id == MODEL_PAINT_TIN) && (done[3] == 0)) {
             if (D_800CC298.sweepS >= 0x29) {
                 D_800CC298.sweepStep = -1;
             } else if (D_800CC298.sweepS <= 0) {
