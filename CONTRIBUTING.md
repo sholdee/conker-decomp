@@ -83,10 +83,29 @@ commit it.
     `static const` do not.
   - `levelobjects.c`: it leaves out `conker/heap.h`, so that it can declare its own view of
     `allocate_memory`, with a `u32` tag where the header has `s32`.
-  - Swap message handlers in `aimedbeam.c` (2), `mosaic.c` and `followeffect.c` (2): each ends
-    its swap branch (message 0x2D) with an empty label, so that IDO gives the else path its own
-    branch to the epilogue. Other handlers lost the label when a local moved into that branch. In
-    these five, every local tried there changes the code.
+  - Dead labels: 65 empty labels that nothing jumps to, in 55 functions, stay. Each has a
+    `// matching:` comment that says what it does. A label splits IDO's basic block, so as1 does
+    not move code across it, and IDO does not merge two exits or returns over it. Most keep a store
+    or load out of a branch delay slot, or give a path its own branch to the epilogue. Many are
+    message handlers that end a branch (often the swap branch, message 0x2D) with the label. In
+    some, for example `blooddrip.c` and `reflection.c`, the split changes IDO's register choice.
+    With `-g3`, the start and end of a block that declares a local split the block in the same
+    way. When a real local of the function moved into the branch that uses it, 40 other labels
+    went. For each kept label, that was tried: no local belongs in that block, or the code is the
+    same but the stack slots move. The labels are in these 50 files:
+    - Effects: `actortasks.c`, `blooddrip.c`, `bonefollower.c`, `effects_sight.c`,
+      `fallingstream.c`, `levelstream.c`, `light.c`, `materialimpact.c`, `matrixtrail.c`,
+      `pisstrail.c`, `rayspinner.c`, `swinginglamp.c`.
+    - Particle: `bonegroundburst.c`, `burstconfigs.c`, `followeffect.c`, `hitimpact.c`,
+      `modelparticle.c`, `quadparticle.c`, `raybeam.c`, `regionemitter.c`, `shatterpieces.c`,
+      `spriteparticle.c`.
+    - Actor, Beam and Camera: `actormotion.c`, `movement.c`, `aimedbeam.c`, `boltrain.c`,
+      `lightning.c`, `cameraocclusion.c`, `orbiteye.c`.
+    - Hud, Lighting, Sprite and Text: `hudoverlay.c`, `playeroverlay.c`, `levellights.c`,
+      `pointlight.c`, `screensprite.c`, `spritedraw.c`, `textbox.c`, `textboxcreate.c`.
+    - Other: `bonecommands.c`, `raycast.c`, `timedevent.c`, `glow.c`, `worldobject.c`,
+      `reflection.c`, `race.c`, `swingrope.c`, `frontend.c`, `mosaic.c`, `blobshadow.c`,
+      `swarmactor.c`, `bullet.c`.
 - **One declaration for each symbol.** A function or global that other files use is declared once,
   in the subsystem header of the file that owns it (`conker/include/conker/<subsystem>.h`). IDO
   rejects a second declaration that does not agree. A local declaration in a C file is allowed only
