@@ -362,13 +362,13 @@ s32 cutscene_countEvents(s32 scene) {
     if ((count = gSeqTrackCounts[scene]) > 0) {
         limit = count;
         counts = gSeqTrackEventCounts[scene];
-    // matching: a goto loop; IDO unrolls the equivalent for and do-while loops
-    loop:
-        sum += *counts;
-        i++;
-        counts++;
-        if (i < limit) {
-            goto loop;
+        while (1) {
+            sum += *counts;
+            i++;
+            counts++;
+            if (i >= limit) {
+                break;
+            }
         }
     }
     return sum;
