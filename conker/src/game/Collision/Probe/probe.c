@@ -1015,9 +1015,6 @@ s32 collision_retestCachedCeiling(Vec3f *pos, f32 top, CollisionHit *hit) {
 /* Floor state an object keeps (overlays Actor, whose header copy lacks these fields). */
 /* Seeds a CollisionHit from the floor an object last stood on (a flat triangle if flag 0x200000 is set). */
 void collision_initHitFromObject(CollisionHit *hit, Actor *obj) {
-    s32 surface;
-    s32 flag;
-
     hit->height = obj->floorY;
     if (obj->noshove & 0x200000) {
         s16 x;
@@ -1042,6 +1039,9 @@ void collision_initHitFromObject(CollisionHit *hit, Actor *obj) {
     hit->material = obj->floorMaterial;
     hit->flags = 6;
     if (obj->propNum != 0) {
+        s32 surface;
+        s32 flag;
+
         surface = obj->propNum - 1;
         hit->source = 2;
         hit->surface = &db_Object_array[surface];
@@ -1051,7 +1051,6 @@ void collision_initHitFromObject(CollisionHit *hit, Actor *obj) {
             flag = 0;
         }
         hit->flags |= flag;
-    lab: ; // matching: an empty labelled statement keeps the flags store out of the branch delay slot
     } else {
         hit->source = 1;
         hit->surface = NULL;
