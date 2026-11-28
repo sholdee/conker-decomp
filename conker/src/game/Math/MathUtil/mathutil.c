@@ -791,44 +791,47 @@ f32 math_vec3Length(const Vec3f *v) {
  */
 u8 math_shakeIfPlayerInZone(s32 arg0, s32 arg1) {
     u8 ret;
-    s8 i;
-    s8 count;
-    u8 found;
-    u8 found2;
-    RumbleParams spawn;
 
     ret = 0;
-// matching: an unused label here splits the block, changing IDO's scheduling of the setup
-start:
-    count = gScreenLayout + 1;
-    i = 0;
-    found = 0;
-    while (!found && i < count) {
-        if (movement_obj[i].energy != 0) {
-            found = 1;
-        } else {
-            i++;
-        }
-    }
-    i = 0;
-    if (found) {
-        found2 = 0;
-        while (!found2 && i < count) {
-            if (zone_isActorOutsideId(i, arg1) == 0) {
-                found2 = 1;
+    {
+        s8 i;
+        s8 count;
+        u8 found;
+
+        count = gScreenLayout + 1;
+        i = 0;
+        found = 0;
+        while (!found && i < count) {
+            if (movement_obj[i].energy != 0) {
+                found = 1;
             } else {
                 i++;
             }
         }
-        if (found2) {
-            camera_startEnvelope(&camera_global_Cameras[gLastPlayerIndex], arg0, 1);
-            spawn.flags = 1;
-            spawn.duration = (math_random() & 0xF) + 0x14;
-            spawn.strength = (math_random() & 3) + 4;
-            spawn.updateKind = -1;
-            spawn.playerMask = 1;
-            cont_spawnRumble(&spawn, 0, 0xFF, 0);
-            ret = 1;
+        i = 0;
+        if (found) {
+            u8 found2;
+
+            found2 = 0;
+            while (!found2 && i < count) {
+                if (zone_isActorOutsideId(i, arg1) == 0) {
+                    found2 = 1;
+                } else {
+                    i++;
+                }
+            }
+            if (found2) {
+                RumbleParams spawn;
+
+                camera_startEnvelope(&camera_global_Cameras[gLastPlayerIndex], arg0, 1);
+                spawn.flags = 1;
+                spawn.duration = (math_random() & 0xF) + 0x14;
+                spawn.strength = (math_random() & 3) + 4;
+                spawn.updateKind = -1;
+                spawn.playerMask = 1;
+                cont_spawnRumble(&spawn, 0, 0xFF, 0);
+                ret = 1;
+            }
         }
     }
     return ret;
