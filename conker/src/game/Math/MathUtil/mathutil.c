@@ -433,8 +433,6 @@ s32 math_getTextureFrameId(TextureDesc *desc, s32 texture, s32 frame, u8 mode) {
  * gTransformOffsetStep records the progress through the function (a debug breadcrumb).
  */
 void math_transformOffset(const Vec3f *offset, Vec3f *out, void *mtx) {
-    MtxF mf;
-
     gTransformOffsetStep = 1;
     if ((offset != NULL) && ((offset->x != 0.0f) || (offset->y != 0.0f) || (offset->z != 0.0f))) {
         gTransformOffsetStep = 2;
@@ -442,13 +440,13 @@ void math_transformOffset(const Vec3f *offset, Vec3f *out, void *mtx) {
         gTransformOffsetY = offset->y;
         gTransformOffsetZ = offset->z;
         if (gBoneMatricesFlushed) {
+            MtxF mf;
+
             gTransformOffsetStep = 3;
             gTransformOffsetMtx = mtx;
             guMtxL2F(mf, mtx);
             math_transformPoint(mf, offset->x, offset->y, offset->z, &out->x, &out->y, &out->z);
             gTransformOffsetStep = 4;
-        // matching: an (unused) label here changes how IDO lays out the branch to the final store
-        state4_done:;
         } else {
             gTransformOffsetStep = 5;
             gTransformOffsetMtx = mtx;
@@ -1920,10 +1918,6 @@ s32 math_transformAttachmentOffsets(Actor *actor, ModelAttachment *point, s32 in
                   s32 count) {
     s32 i;
     Mtx *mtx;
-    ModelAttachment *part;
-    Mtx *partMtx;
-    Mtx *partBoneMtx;
-    MtxF mf;
 
     if ((actor == NULL) || (point == NULL) || (actor->ob_matrix_ptr == NULL)) {
         return 0;
@@ -1934,6 +1928,10 @@ s32 math_transformAttachmentOffsets(Actor *actor, ModelAttachment *point, s32 in
         }
         mtx = point->anim->partMtx[gDrawBufferIndex] + index;
     } else if (point->parentSet) {
+        ModelAttachment *part;
+        Mtx *partMtx;
+        Mtx *partBoneMtx;
+
         part = attach_find(actor, point->parentSet, 0);
         if (part == NULL) {
             return 0;
@@ -1946,8 +1944,6 @@ s32 math_transformAttachmentOffsets(Actor *actor, ModelAttachment *point, s32 in
         } else {
             mtx = partMtx;
         }
-    // matching: an unused label ends this branch's block, changing IDO's branch layout
-    end:;
     } else if (point->mtx != NULL) {
         mtx = point->mtx + gDrawBufferIndex;
     } else {
@@ -1955,6 +1951,8 @@ s32 math_transformAttachmentOffsets(Actor *actor, ModelAttachment *point, s32 in
         return 1;
     }
     if (mtx != NULL) {
+        MtxF mf;
+
         guMtxL2F(mf, mtx);
         for (i = 0; i < count; i++) {
             math_transformPoint(mf, offsets[i]->x, offsets[i]->y, offsets[i]->z, &results[i]->x, &results[i]->y,
