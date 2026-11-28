@@ -78,13 +78,15 @@ commit it.
   have. Each is marked `/* matching: */`. Natural C that matches in their place is welcome:
   - `objectsize.c`: dead blocks that call stand-in functions (`dbg3`, `dbgp`, `dbgu`, `dbgx`) that
     exist nowhere. The ECTS and debug builds do not show what the code was: all three builds have
-    the same compiled-out residue, with no calls, strings or global debug flag. Only a local guard
-    matches.
+    the same kind of compiled-out residue, with no calls, strings or global debug flag. Only a
+    guard held in a local matches. `if (0)`, dead code after a `return` and a file-scope
+    `static const` do not.
   - `levelobjects.c`: it leaves out `conker/heap.h`, so that it can declare its own view of
     `allocate_memory`, with a `u32` tag where the header has `s32`.
-  - `aimedbeam.c`: two message handlers end their swap branch with an empty `swapped:;` label, so
-    that IDO emits the else path's own branch to the epilogue. A local declared in that branch, the
-    fix for the same label in other handlers, changes the code here.
+  - Swap message handlers in `aimedbeam.c` (2), `mosaic.c` and `followeffect.c` (2): each ends
+    its swap branch (message 0x2D) with an empty label, so that IDO gives the else path its own
+    branch to the epilogue. Other handlers lost the label when a local moved into that branch. In
+    these five, every local tried there changes the code.
 - **One declaration for each symbol.** A function or global that other files use is declared once,
   in the subsystem header of the file that owns it (`conker/include/conker/<subsystem>.h`). IDO
   rejects a second declaration that does not agree. A local declaration in a C file is allowed only

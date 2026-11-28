@@ -22,10 +22,11 @@ void actor_updateSizes(void) {
  * uopt's live-range splitting (height: split, in $f18 across the selection; depth: $f20;
  * width: stack).
  * Rare's other builds do not show what that code was (tested 2026-11). actor_computeSize has the same
- * compiled-out residue in ECTS (0x150733F0), debug (0x1507BE10) and US (0x1507C3E0), and none of them
- * calls anything there. The number of address-taken zero locals is 0, 2 and 1, so it was real code
- * that changed between builds. No build has strings or a global debug flag for it. Only a local
- * guard matches (a local const s32 dbg = 0; also matches); if (0) and a file-scope static const do not. */
+ * kind of compiled-out residue in ECTS (0x150733F0), debug (0x1507BE10) and US (0x1507C3E0), and none
+ * of them calls anything there. The number of address-taken zero locals is 0, 2 and 1, so it was real
+ * code that changed between builds. No build has strings or a global debug flag for it. Only a guard
+ * held in a local matches: the s32 dbg below, or a local const s32 dbg = 0. if (0), dead code after a
+ * return and a file-scope static const do not. */
 void dbg3(f32, f32, f32);
 void dbgp(f32 *);
 void dbgu();
