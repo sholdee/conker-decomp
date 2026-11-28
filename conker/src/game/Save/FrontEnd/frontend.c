@@ -4277,7 +4277,7 @@ void save_applySoundMode(void) {
  * Anti-tamper check: sums the code from save_updatePauseMenu up to func_151DE7D4 (save_updatePauseMenu,
  * func_151DE6CC and save_updateStartupScene), expects 0xBFC924E3; on a mismatch it writes 0 over the first
  * instruction of osSpTaskLoad (its stack-frame setup), which breaks every RSP task start.
- * Any build where this code moves fails it (tools/dyntrace switches it off).
+ * If what it calls or reads moves, the sum changes (tools/dyntrace switches it off).
  * Called by save_readSettings, save_setupMatch, save_startListSelection and save_startSavedGame.
  * particle_spawnMoveHitBurst checksums this function.
  */

@@ -24,7 +24,7 @@ void particle_spawnMoveHitBurst(Actor *actor, f32 prevX, f32 prevZ, u8 owner, s3
     }
     /* Anti-tamper check: sums the inverted words of save_checkCodeTamper, up to save_spawnMenuCharacter,
        expects 0x3843095E; on a mismatch it sets gPlayerChannels[0] to 0xFF, so player 1 has no controller.
-       Any build where this code moves fails it (tools/dyntrace switches it off).
+       If what it calls or reads moves, the sum changes (tools/dyntrace switches it off).
        The range is the anti-tamper check save_checkCodeTamper. */
     sum = 0;
     end = (u32)save_spawnMenuCharacter;

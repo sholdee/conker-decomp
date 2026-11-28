@@ -62,7 +62,7 @@ void effect_spawnImpactRing(Actor *actor) {
         }
         /* Anti-tamper check: sums (XOR of the inverted words) the code of effect_spawnHitSplash, up to
            effect_hitReactSplash, expects 0x79844C6B; on a mismatch it sets gBonePoolSize to 0 (no bone
-           matrices). Any build where this code moves fails it (tools/dyntrace switches it off).
+           matrices). If what it calls or reads moves, the sum changes (tools/dyntrace switches it off).
            The range holds the anti-tamper check in effect_spawnHitSplash. */
         sum = 0;
         end = (u32)effect_hitReactSplash;

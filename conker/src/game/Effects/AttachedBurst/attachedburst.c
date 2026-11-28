@@ -161,7 +161,7 @@ void effect_spawnAttachedBursts(Actor *actor) {
         /* Anti-tamper check: sums (XOR, then shift) the code of collision_allocQuadTree, up to the empty
            marker collision_allocQuadTreeChecksumEnd, expects 0xB4E42D60; on a mismatch it empties object
            list 35 (gObjectLists[0][35] and gObjectLists[1][35]).
-           Any build where this code moves fails it (tools/dyntrace switches it off). */
+           If what it calls or reads moves, the sum changes (tools/dyntrace switches it off). */
         sum = 0;
         end = (u32)collision_allocQuadTreeChecksumEnd;
         for (p = (u32 *)collision_allocQuadTree; (u32)p < end; p++) {

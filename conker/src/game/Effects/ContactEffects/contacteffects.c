@@ -27,7 +27,7 @@ void effect_spawnHitSplash(Actor *obj, u8 small, u8 owner, s32 list) {
     {
         /* Anti-tamper check: sums (XOR) the code of zone_updateActor, up to zone_isOutside, expects
            0xA3C35D52; on a mismatch it writes a random value at a random offset from gPageSlots (the TLB
-           slot table that maps the game code). Any build where this code moves fails it (tools/dyntrace switches it off).
+           slot table that maps the game code). If what it calls or reads moves, the sum changes (tools/dyntrace switches it off).
            effect_spawnImpactRing checksums this function. */
         u32 addr;
         u32 sum;

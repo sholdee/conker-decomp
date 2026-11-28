@@ -54,7 +54,7 @@ PulseParticle *particle_spawnSoundPulse(Vec3f *pos, Vec3f *vel, f32 size, Vec3f 
 
         /* Anti-tamper check: sums (add, then shift) the code of collision_loadMapSettings, up to the empty
            marker collision_loadMapSettingsChecksumEnd, expects 0x80D2D760; on a mismatch it sets
-           gCurrentSaveSlot to -1 (no save slot). Any build where this code moves fails it (tools/dyntrace switches it off). */
+           gCurrentSaveSlot to -1 (no save slot). If what it calls or reads moves, the sum changes (tools/dyntrace switches it off). */
         sum = 0;
         p = (u32 *)collision_loadMapSettings;
         end = (u32 *)collision_loadMapSettingsChecksumEnd;

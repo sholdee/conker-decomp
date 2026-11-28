@@ -66,7 +66,7 @@ commit it.
 
 ## Anti-tamper checks
 
-The game has seven anti-tamper checks. Six of them add up the words of a range of code, and one reads a
+The game has seven anti-tamper checks. Six of them combine the words of a range of code, and one reads a
 word of the ROM. Each one compares the result with a fixed constant. If the result is wrong, the check
 quietly breaks something, and the game crashes or misbehaves later. The matching ROM passes all of them.
 
@@ -84,9 +84,10 @@ quietly breaks something, and the game crashes or misbehaves later. The matching
 check has a comment that starts with "Anti-tamper check:" and gives the range, the constant and the
 effect (`grep -rn "Anti-tamper check" conker/src`).
 
-If code moves, the six code sums change, and a level crashes in its first frames. The attract mode does
+A sum changes when anything that its code range calls or reads moves, so in a build with moved code
+the six code checks fail, and a level crashes in its first frames. The attract mode does
 not run the checks, so the shift test does not see them. A modified build in which code moves must
-switch the checks off. `tools/dyntrace` does this in its copy of the tree: `instrument.py` finds each
+switch off the six code checks (`tools/dyntrace` switches off all seven). `tools/dyntrace` does this in its copy of the tree: `instrument.py` finds each
 comparison by its constant (`TAMPER_SUMS`) and changes `if (sum != C)` to `if (0 && sum != C)`. It
 also switches off the ROM check in `func_150C3D5C`, although the boot code that it reads does not move.
 Do not change these comparisons or constants, or `instrument.py` cannot find them.
