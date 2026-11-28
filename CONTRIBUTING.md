@@ -64,6 +64,38 @@ If the images do not exist, the script builds them: the toolchain image (`conker
 and the emulator image (`tools/shifttest/Containerfile`). The output contains game data, so never
 commit it.
 
+These runs reach only the attract mode. Much of the game runs only in a level. To test a level too,
+add `--levels`:
+
+```sh
+tools/shifttest/shift_test.sh --levels              # levels 4 and 28
+tools/shifttest/shift_test.sh --levels "L0 L19"     # other levels (enum LevelId in game.h)
+```
+
+For the level runs, the script builds a second ROM of each variant, and of base too, from the same
+copy with two more changes. `tools/dyntrace/levelpatch.py` makes them, the same as for dyntrace:
+- A level warp. On the first menu frame, the game starts in the level that the emulator front end
+  (`tools/dyntrace/m64run.py`) wrote into memory.
+- The seven anti-tamper checks are switched off. Each check adds up a range of code. If the sum is
+  wrong, the check damages the game. When code moves, the sum is always wrong, so every level crashes.
+  The checks are off only to test the rest of the moved code.
+
+These ROMs do not match the original. The base ROM of the attract runs is still the matching build.
+Each level run saves screenshots at frames 1200, 1800 and 2400 (the level starts at about frame
+1000). A level run passes if all three of these are true:
+- it has all its screenshots,
+- at the end, the game is in the requested level,
+- the game did not stop. If a run renders no frame for 30 seconds, for example after a crash, the
+  table marks it `STALLED`.
+
+The base row shows whether the warp itself works. Thus a failure of a moved variant is not mistaken
+for a warp problem. The table has a second part for the level runs, and the screenshots are in
+`build/shifttest/montage-levels.png`.
+
+Without `--levels`, the script takes about 6 minutes on a fast host. Most of it is the 6 attract
+runs, about 1 minute 45 seconds each, two at a time. The default levels add about 1.5 minutes. The
+level runs are short (10 to 20 seconds each), because the emulator runs them at full speed.
+
 ## C code
 
 - **The original form wins.** Write the code as Rare most likely wrote it. If the evidence shows an
