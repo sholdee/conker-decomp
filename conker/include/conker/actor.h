@@ -248,6 +248,8 @@ s32 actor_resolveHit(Actor *attacker, Actor *victim, const HitReaction *table, s
                   s32 damageMask);
 s32 actor_testAttack(Actor *attacker, s32 selfSlot);
 s32 actor_hitScripted(Actor *victim, s32 flags, u16 angle, s32 sourceSlot);
+/* losOrigin is a Vec3f * passed as an integer, as in the original: particle_runAttackPairAt passes (s32)&point twice,
+ * and IDO keeps that integer in one temp only with an int parameter. */
 s32 actor_runAttackAt(f32 x, f32 y, f32 z, s32 attackId, s32 sourceSlot, u16 angle, s32 losSkipSlot, s32 losOrigin);
 void actor_startKnockback(Actor *actor, u8 entryIdx);
 f32 actor_rotateOffset(f32 angleDeg, f32 a, f32 b, f32 scale, f32 *outZ);

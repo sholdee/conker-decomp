@@ -1290,7 +1290,9 @@ struct Actor {
     /* 0x259 */ u8  unk259[3];
     /* 0x25C */ s32 task_attrib;
     /* 0x260 */ VtxMorphState *morph; // vertex morph (game/Anim/VertexMorph/vertexmorph), NULL when the model has none
-    /* 0x264 */ s32 hit_vtx_array;      // allocations freed with the actor (actor_remove)
+    // matching: the three hit arrays (allocations freed with the actor) are ints, as in the original: actor_remove's
+    // heap_free of an int converts it (lw v0, move a0); a pointer type loads straight into a0
+    /* 0x264 */ s32 hit_vtx_array;
     /* 0x268 */ s32 hit_box_array;
     /* 0x26C */ s32 hit_ylimit_array;
     /* 0x270 */ f32 cull_radius_xz;
