@@ -734,6 +734,7 @@ WeaponProjectile *beam_fireSlotProjectile(actor, slot, fxOwner, fxList)
  * and follows its actor through an identity swap (type 0x2D). */
 void beam_sparkMessage(Bolt *spark, s32 data, u8 type) {
     SparkLink *link = spark->link;
+    // matching: the int parameter and its pointer copy keep the code; an ActorMsg * parameter changes it
     ActorMsg *msg = (ActorMsg *)data;
     Actor *msgActor;
 
@@ -934,9 +935,8 @@ s32 beam_updateFollowParticle(AttachedSpriteParticle *particle, s32 prevPos) {
 
 /* Message handler of an actor-following particle: follows its actor through an identity
  * swap (type 0x2D) and is released when the actor goes away (types 0 and 0x43). */
-void beam_followParticleMessage(AttachedSpriteParticle *particle, s32 data, u8 type) {
+void beam_followParticleMessage(AttachedSpriteParticle *particle, ActorMsg *msg, u8 type) {
     ActorParticleLink *link = &particle->link.actor;
-    ActorMsg *msg = (ActorMsg *)data;
     Actor *msgActor;
 
     if (type == 0x2D) {

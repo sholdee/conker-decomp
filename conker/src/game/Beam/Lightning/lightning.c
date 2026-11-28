@@ -475,6 +475,7 @@ void beam_lightningMessage(Bolt *bolt, s32 msg, u8 msgType) {
  */
 void beam_boneLightningMessage(Bolt *bolt, s32 arg, u8 msgType) {
     BoltLink *link = bolt->link;
+    // matching: the int parameter and its pointer copy keep the code; an ActorMsg * parameter changes it
     ActorMsg *msg = (ActorMsg *)arg;
     Actor *actor;
 
