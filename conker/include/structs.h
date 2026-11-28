@@ -961,6 +961,52 @@ typedef struct VtxMorphState {
 } VtxMorphState; // size 0xC
 
 /*
+ * Actor.character_type: the model id, also in baseCharacterType and modelIds. It is the index of gModelDefs and of
+ * the other per-model tables (187 models); 0xFF is no model. Only some ids have a name; the others stay numbers.
+ * Hex, as the code tests them. MODEL_UNKNOWN_154 and MODEL_UNKNOWN_171 give their id in decimal (0x9A, 0xAB).
+ */
+enum CharacterType {
+    MODEL_CONKER = 0x00,
+    MODEL_CONKER_VARIANT_1 = 0x01,
+    MODEL_CONKER_VARIANT_2 = 0x02,
+    MODEL_CONKER_VARIANT_3 = 0x03,
+    MODEL_CONKER_VARIANT_4 = 0x04,
+    MODEL_ROCKMAN = 0x10,
+    MODEL_WEASEL_GUARD_TALL_VARIANT = 0x11,
+    MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT = 0x14,
+    MODEL_UGA_BUGA_BLUE_HEADGEAR = 0x16,
+    MODEL_TNT_IMP = 0x34,
+    MODEL_ROCKMAN_BOW_TIE = 0x38,
+    MODEL_WISE_GUY = 0x3B,
+    MODEL_ROBO_SPIDER = 0x47,
+    MODEL_SHC_SOLDIER = 0x58,
+    MODEL_TEDIZ = 0x5A,
+    MODEL_RODENT = 0x5B,
+    MODEL_TEDIZ_AMMUNITION_BELT = 0x5F,
+    MODEL_GREGG_THE_GRIM_REAPER_SCYTHE = 0x70,
+    MODEL_TEDIZ_VARIANT_1 = 0x74,
+    MODEL_TEDIZ_VARIANT_2 = 0x75,
+    MODEL_TEDIZ_VARIANT_3 = 0x7A,
+    MODEL_SHC_SOLDIER_VARIANT = 0x80,
+    MODEL_SHC_SOLDIER_DECORATED_UNIFORM = 0x87,
+    MODEL_UGA_BUGA = 0x88,
+    MODEL_SURF_PUNK_SUNGLASSES = 0x90,
+    MODEL_ROCKWOMAN = 0x91,
+    MODEL_CONKER_BLACK_OUTFIT = 0x96,
+    MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM = 0x98,
+    MODEL_UNKNOWN_154 = 0x9A,
+    MODEL_VILLAGER_BROWN_HAT = 0x9C,
+    MODEL_VILLAGER_STRIPED_BONNET = 0x9D,
+    MODEL_ZOMBIE_DARK_SUIT = 0x9F,
+    MODEL_ZOMBIE_PURPLE_DRESS = 0xA0,
+    MODEL_UNKNOWN_171 = 0xAB,
+    MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT = 0xB0,
+    MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT = 0xB1,
+    MODEL_GREGG_THE_GRIM_REAPER_HOODED = 0xB2,
+    MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE = 0xB4
+};
+
+/*
  * Actor.moveMode: how actor_updateChaseAi (game/Actor/ActorMotion/actormotion.c) moves the actor. The script
  * move commands (game/Script/ObjScript/objscript.c) set it. The AI treats 14-16 as MOVE_MODE_CHASE and 17 as
  * MOVE_MODE_WAYPOINT, plus their own differences. 6, 7, 8 and 12 have no name yet.
