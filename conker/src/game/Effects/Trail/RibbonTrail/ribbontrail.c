@@ -671,12 +671,6 @@ s32 trail_shapeRibbon(EffectObj *obj) {
     f32 scale;
     s32 i;
     s32 prev;
-    f32 t;
-    RibbonEffectPoint *cur;
-    RibbonEffectPoint *next;
-    f32 dx;
-    f32 dy;
-    f32 dz;
     f32 dist;
     f32 alphaScale;
     s32 j;
@@ -689,6 +683,8 @@ s32 trail_shapeRibbon(EffectObj *obj) {
             i = obj->head.tmpl.itemCount - 1;
         }
         while (i != obj->head.start) {
+            RibbonEffectPoint *cur;
+
             prev = i;
             i--;
             if (i < 0) {
@@ -698,8 +694,14 @@ s32 trail_shapeRibbon(EffectObj *obj) {
             total += cur->distance;
             scale = 1198.0f;
             if (total > scale) {
-                next = &points[i];
+                RibbonEffectPoint *next = &points[i];
+
                 if (cur->distance != 0) {
+                    f32 t;
+                    f32 dx;
+                    f32 dy;
+                    f32 dz;
+
                     t = (total - scale) / cur->distance;
                     dx = next->pos.x - cur->pos.x;
                     dy = next->pos.y - cur->pos.y;
@@ -713,7 +715,6 @@ s32 trail_shapeRibbon(EffectObj *obj) {
                 while (i != obj->head.start) {
                     obj->head.start++;
                     if (obj->head.start == obj->head.tmpl.itemCount) {
-                    wrap:; // matching: the label splits the basic block, which IDO needs here
                         obj->head.start = 0;
                     }
                     obj->head.count--;
@@ -733,6 +734,8 @@ s32 trail_shapeRibbon(EffectObj *obj) {
         dist = total;
         alphaScale = 255.0f * scale;
         do {
+            RibbonEffectPoint *cur;
+
             j--;
             if (j < 0) {
                 j = obj->head.tmpl.itemCount - 1;
@@ -740,7 +743,6 @@ s32 trail_shapeRibbon(EffectObj *obj) {
             cur = &points[j];
             cur->alpha = dist * alphaScale;
             dist -= cur->distance;
-            next:; // matching: the label splits the basic block, which IDO needs here
         } while (j != obj->head.start);
     }
     return 1;
