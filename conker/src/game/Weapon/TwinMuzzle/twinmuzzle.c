@@ -112,6 +112,7 @@ WeaponProjectile *weapon_fireTwinMuzzleShot(Actor *actor, u8 slot, u8 fxOwner, s
 
 /* Returns whether `actor` is not `self`, is active (nonzero type) and has one of the ids 0-4, 40
  * or 119. */
+/* No caller; 0x28 and 0x77 are the tanks (census: tools/dyntrace/dyntrace.sh --focus 0x28 --focus-borrow --frames 1830 L4; tools/dyntrace/dyntrace.sh --focus 0x77 --focus-borrow --frames 1830 L4). */
 s32 weapon_isOtherConkerOrTank(Actor *actor, Actor *self) {
     s32 id;
 

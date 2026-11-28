@@ -752,6 +752,7 @@ void effect_spawnRopeTieInDinoArena(Actor *obj) {
     }
 }
 
+/* gAttachSpawnFuncs[22], reached only through MODEL_TANK_LARGE idSlot 6 (census: tools/dyntrace/dyntrace.sh --focus 0x77 --focus-borrow --frames 1830 L4). */
 void effect_attachEffectsToLargeTank(Actor *obj) {
     effect_attachTankEffects(obj);
 }
@@ -1454,6 +1455,7 @@ void effect_attachBone1RedLightAndGlow(Actor *obj) {
     }
 }
 
+/* gAttachSpawnFuncs[29], reached only through MODEL_TANK idSlot 8 (census: tools/dyntrace/dyntrace.sh --focus 0x28 --focus-borrow --frames 1830 L4). */
 void effect_attachEffectsToTank(Actor *obj) {
     effect_attachTankEffects(obj);
 }

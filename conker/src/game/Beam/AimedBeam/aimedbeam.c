@@ -269,6 +269,7 @@ s32 beam_updateAimed(AimedBeam *beam) {
 }
 
 /* Whether `actor` has id 0x28. */
+/* gObjectFilters[4]; 0x28 is MODEL_TANK (census: tools/dyntrace/dyntrace.sh --focus 0x28 --focus-borrow --frames 1830 L4). */
 s32 beam_filterTankOnly(Actor *actor, s32 self, s32 filterArg) {
     if (actor->character_type == MODEL_TANK) {
         return TRUE;

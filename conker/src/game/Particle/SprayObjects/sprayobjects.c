@@ -46,6 +46,7 @@ Gfx *particle_setProgressTextureScroll(Gfx *gdl, Actor *obj) {
     return gdl;
 }
 
+/* gActorUpdateHandlers[38], ACTOR_TYPE_BOMB; 0x89 is the only type-38 model (census: tools/dyntrace/dyntrace.sh --focus 0x89 --frames 1830 L67). */
 void particle_updateBomb(Actor *obj) {
     s32 index;
     s32 type;
@@ -132,6 +133,7 @@ void particle_updateBomb(Actor *obj) {
     }
 }
 
+/* gActorUpdateHandlers[24], ACTOR_TYPE_ROLLING (census: tools/dyntrace/dyntrace.sh --focus 0x10,0x72,0x90,0x91 --frames 2520 L49). */
 void particle_updateRolling(Actor *obj) {
     f32 accel;
     f32 dist;

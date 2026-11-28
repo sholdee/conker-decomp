@@ -263,6 +263,7 @@ void weapon_spawnMuzzleFlashes(Vec3f *position, Vec3f *points, u8 fxOwner, s32 f
 
 /* gObjectFilters object filter 1: rejects MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM objects. weapon_fireAttachedGun
  * uses it for the shots of that model, so that they do not hit others of its kind. */
+/* gObjectFilters[1]; 0x98 is MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM (census: tools/dyntrace/dyntrace.sh --focus 0x98 --focus-borrow --frames 1830 L4). */
 s32 weapon_filterNotBlackHelmetWeasel(Actor *obj, s32 self, s32 filterArg) {
     if (obj->character_type == MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM) {
         return FALSE;

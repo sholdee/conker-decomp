@@ -8,6 +8,7 @@
 
 
 /* Actor id 0x20 with a ob_matrix_ptr model: spawns one 0x29E9 particle near it with the actor as owner. */
+/* Acts only for MODEL_CHEESE; only caller event_spawnCheeseParticle (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
 s32 effect_spawnCheeseParticle(Actor *actor) {
     ParticleSpawn particle;
     f32 width;
@@ -103,6 +104,7 @@ s32 effect_spawnCheeseParticle(Actor *actor) {
 
 /* Actor id 0x20: effect_initQuadFxTemplate/effect_spawnQuadFx request, then bursts of 0x29E9 particles,
  * particle_spawnSplash effects and two 0x39E8 particles, then sound_playAt. */
+/* Death effect of MODEL_CHEESE (killrespawn.c, yspd >= -20); 0x20 is MODEL_CHEESE (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
 s32 effect_spawnCheeseBreakUp(Actor *actor) {
     ParticleSpawn particle;
     s8 i;
@@ -308,6 +310,7 @@ s32 effect_spawnCheeseBreakUp(Actor *actor) {
 }
 
 /* Actor id 0x20: like effect_spawnCheeseBreakUp but smaller, with no request; stops early if spawning fails. */
+/* Death effect of MODEL_CHEESE (killrespawn.c, yspd < -20); 0x20 is MODEL_CHEESE (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
 s32 effect_spawnCheeseFallBreakUp(Actor *actor) {
     f32 width;
     s32 count;

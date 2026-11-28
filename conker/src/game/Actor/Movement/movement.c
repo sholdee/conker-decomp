@@ -3233,16 +3233,19 @@ void actor_fadeOutAndRemove(Actor *obj) {
     actor_fadeCommand(obj, 6, 0, 0, 0);
 }
 
+/* Sets ACTOR_TYPE_DEATH_EFFECT; only caller actor_handleDeath, when actor_runDeathEffect returned 1 (static). */
 void actor_keepForDeathEffect(Actor *obj) {
     obj->type = ACTOR_TYPE_DEATH_EFFECT;
     obj->bodyRadius = 0;
     obj->bodyHeight = 0;
 }
 
+/* gActorUpdateHandlers[13], ACTOR_TYPE_DEATH_EFFECT (static: only setter actor_keepForDeathEffect). */
 void actor_updateDeathEffect(Actor *obj) {
     obj->theta = (s16)(obj->langle + 0x4000) * 0.005493164f;
 }
 
+/* gActorUpdateHandlers[8], ACTOR_TYPE_FADING_OUT (static: only setter actor_fadeOutAndRemove). */
 void actor_updateFadingOut(Actor *obj) {
     obj->theta = (s16)(obj->langle + 0x4000) * 0.005493164f;
 }
@@ -3280,6 +3283,7 @@ void func_15053894(Actor *obj) {
     }
 }
 
+/* gActorUpdateHandlers[4], ACTOR_TYPE_PROJECTILE (static: only setter event_spawnProjectile). */
 void actor_updateProjectile(Actor *obj) {
     s8 done;
     s32 left;
@@ -3641,6 +3645,7 @@ void actor_updateProjectile(Actor *obj) {
     obj->unk103 = 1;
 }
 
+/* gActorUpdateHandlers[5], ACTOR_TYPE_INERT (census: tools/dyntrace/dyntrace.sh --census --input walk --frames 4600 L1s2). */
 void actor_updateInert(Actor *obj) {
 }
 
@@ -3861,6 +3866,7 @@ void actor_stickToTarget(Actor *obj, Actor *target, s32 hitIndex) {
     attach_attachInPlace(obj, target, 0x4D, hitIndex, 0, 0);
 }
 
+/* gActorUpdateHandlers[33], ACTOR_TYPE_ANIM_PROJECTILE (static: only setter event_spawnAnimProjectile). */
 void actor_updateAnimProjectile(Actor *obj) {
     f32 prevX;
     f32 prevY;

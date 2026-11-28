@@ -99,6 +99,7 @@ s32 attach_hookScrollTexV(ModelAttachment *att, Actor *actor) {
 }
 
 /* Writes the two-halfword command { 0x42, 0 } and returns the position after it. */
+/* bone_buildCommands case MODEL_STOVE (census: tools/dyntrace/dyntrace.sh --focus 0x2B,0x3A --frames 2060 L10). */
 GameCommand *attach_buildStoveCommands(GameCommand *cmd, s32 index) {
     cmd->opcode = 0x42;
     cmd->value = 0;

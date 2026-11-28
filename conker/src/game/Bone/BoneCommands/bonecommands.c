@@ -99,6 +99,7 @@ GameCommand *func_150341BC(GameCommand *cmd, s32 index) {
 }
 
 /* Appends an opcode-6 command scaled from aimPitch, if it is set. */
+/* bone_buildCommands case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM (census: tools/dyntrace/dyntrace.sh --focus 0x98 --focus-borrow --frames 1830 L4). */
 GameCommand *bone_buildBlackHelmetWeaselCommands(GameCommand *cmd, s32 index) {
     Actor *actor = &movement_obj[index];
 
@@ -123,6 +124,7 @@ GameCommand *func_150343B0(GameCommand *cmd, s32 index) {
 }
 
 /* Converts taskint[0] (tenths of a degree) to angle units and splits it across an opcode-0 and an opcode-0x18 command. */
+/* bone_buildCommands case MODEL_MACHINE_GUN_TURRET (census: tools/dyntrace/dyntrace.sh --focus 0x5F,0x8A --frames 2060 L38). */
 GameCommand *bone_buildMachineGunTurretCommands(GameCommand *cmd, s32 index) {
     s16 part;
     s16 value;
@@ -142,6 +144,7 @@ GameCommand *bone_buildMachineGunTurretCommands(GameCommand *cmd, s32 index) {
  * opcode 0x12 with the second angle, opcode 0xE with the negated first one,
  * both scaled by 65536 / 18000.
  */
+/* bone_buildCommands case MODEL_TANK and MODEL_TANK_LARGE (census: tools/dyntrace/dyntrace.sh --focus 0x28 --focus-borrow --frames 1830 L4; tools/dyntrace/dyntrace.sh --focus 0x77 --focus-borrow --frames 1830 L4). */
 GameCommand *bone_buildTankCommands(GameCommand *cmd, s32 index) {
     s32 angle;
 

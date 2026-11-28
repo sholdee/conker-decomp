@@ -76,6 +76,7 @@ void effect_updatePathMover(WorldObject *mover) {
 }
 
 /* Writes object `id`'s two commands (0x68 = taskint[1], 0xE = taskint[0]) and returns the next slot. */
+/* bone_buildCommands case MODEL_BULL; 0x21 is the bull (census: tools/dyntrace/dyntrace.sh --focus 0x21,0x79,0xB6 --frames 2290 L0). */
 GameCommand *effect_buildBullCommands(GameCommand *cmd, s32 id) {
     cmd[0].opcode = 0x68;
     cmd[0].value = movement_obj[id].taskint[1];

@@ -9,6 +9,7 @@
 
 
 /* Remembers the object's x/z, and drags a swimming player who comes within range down and sideways around it. */
+/* gActorUpdateHandlers[16], ACTOR_TYPE_WHIRLPOOL (census: tools/dyntrace/dyntrace.sh --census --input walk --frames 4600 L59). */
 void actor_updateWhirlpool(Actor *actor) {
     f32 dist;
     f32 pushX;
@@ -88,6 +89,7 @@ void func_150B12FC(Actor *actor) {
  * straight at its target object movement_obj[targetIndex]. A nonzero unk224 overrides the height: 10000 means its
  * current path waypoint, anything else is unk224 * 8 (plus unk180 for most ids). Stunned objects only recover.
  */
+/* gActorUpdateHandlers[9], ACTOR_TYPE_FLYER (census: tools/dyntrace/dyntrace.sh --census --input walk --frames 4600 L6s1). */
 void actor_updateFlyer(Actor *actor) {
     s16 prevAngle;
 

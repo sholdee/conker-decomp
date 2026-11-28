@@ -1937,6 +1937,7 @@ void event_stopHeadEffect(void) {
     gCurrentActor->headEffectTimer = 0;
 }
 
+/* gAnimCommandProcs[0]; its callee acts only for 0x20, MODEL_CHEESE (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
 void event_spawnCheeseParticle(s32 cmd) {
     if (gCurrentActor->character_type != 0x8C) {
         effect_spawnCheeseParticle(gCurrentActor);
@@ -3663,6 +3664,7 @@ void func_15073C50(void) {
     gCurrentActor->unk224 = movement_obj[gCurrentActor->targetIndex].ypos + gEventParam;
 }
 
+/* Timed-event proc; 0x53 is MODEL_RAPTOR (census: tools/dyntrace/dyntrace.sh --focus 0x53,0x54,0x59,0x64,0x65,0x69,0x6A --frames 3210 L20). */
 void event_clearRaptorScriptTimer(void) {
     Actor *obj = actor_findByType(MODEL_RAPTOR);
 
@@ -4190,6 +4192,7 @@ void event_hitReactSetYGravity(Actor *self, Actor *other, u8 *result) {
     self->ygrav = 5.0f;
 }
 
+/* gHitReactionProcs[30]; 0x53 is MODEL_RAPTOR (census: tools/dyntrace/dyntrace.sh --focus 0x53,0x54,0x59,0x64,0x65,0x69,0x6A --frames 3210 L20). */
 void event_hitReactImpactAndKillNonRaptor(Actor *self, Actor *other, u8 *result) {
     if (other->character_type == MODEL_UGA_BUGA && self->ivehitit < 55) {
         self->speccnt += 3;
