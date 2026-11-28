@@ -285,7 +285,8 @@ void particle_aimEmissionTilted(Vec3f *start, Vec3f *end, Vec3f *delta, SourceEm
 }
 
 /* With chance 0.0042 per call, spawns a screen sprite (particle_spawnScreenSprite, or particle_spawnScreenEdgeSprite one time in
- * four) of texture ids {4, 5}, plays sound 0x360, wobbles camera `playerIndex` (preset 1) and starts a rumble. */
+ * four) of texture ids {4, 5}, plays sound 0x360, wobbles camera `playerIndex` (preset 1) and starts a rumble.
+ * The sprites look like bullet holes in the screen glass (tools/dyntrace probe 6, --shot-on-tag 6 L4). */
 void particle_spawnRandomScreenBulletHit(playerIndex, owner, list)
     u8 playerIndex;
     u8 owner;

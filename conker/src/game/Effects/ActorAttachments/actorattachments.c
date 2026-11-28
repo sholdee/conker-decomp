@@ -776,7 +776,8 @@ void effect_hideParts4And8To10(Actor *obj) {
     obj->hiddenParts |= 0x710;
 }
 
-/** Sets obj->hiddenBones to 0x6000 and spawns part sets 0x23 and 0x44 on `obj`. */
+/** Sets obj->hiddenBones to 0x6000 and spawns part sets 0x23 and 0x44 on `obj`.
+ * With func_1514DD2C switched off, the player in LEVEL_W2_LIFTTUNNEL wears no green army helmet (tools/dyntrace --stub func_1514DD2C, L27 vs L27+stub). */
 void effect_attachArmyHelmet(Actor *obj) {
     obj->hiddenBones = 0x6000;
     collision_createPartSet(obj, 0x23, 1.0f, 0);
