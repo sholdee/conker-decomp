@@ -130,7 +130,7 @@ s32 trail_followTarget(EffectObj *obj) {
     state = obj->userData;
     points = obj->items;
     target = state->target;
-    if (target->type == 0 || target->unique_id != state->targetUnk3B || target->speed < 15.0f) {
+    if (target->type == ACTOR_TYPE_NONE || target->unique_id != state->targetUnk3B || target->speed < 15.0f) {
         obj->head.updateKind2 = 0;
         obj->head.tmpl.flags |= 8;
         return 1;
@@ -582,7 +582,7 @@ s32 trail_getRibbonActorPos(EffectObj *obj, Vec3f *pos) {
     state = obj->userData;
     ref = state->args;
     target = ref->target;
-    if (target->type == 0 || target->unique_id != ref->targetUnk3B) {
+    if (target->type == ACTOR_TYPE_NONE || target->unique_id != ref->targetUnk3B) {
         return 0;
     }
 

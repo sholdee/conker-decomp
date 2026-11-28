@@ -1573,7 +1573,7 @@ s32 flamethrower_hitObjects(CharacterFlamethrowerActor *actor) {
     points = actor->points;
     for (j = 0; j < 25; j++) {
         obj = &movement_obj[j];
-        if (obj->type == 0 || obj->attach_char != 0 || jet->owner->unique_id == obj->unique_id) {
+        if (obj->type == ACTOR_TYPE_NONE || obj->attach_char != 0 || jet->owner->unique_id == obj->unique_id) {
             continue;
         }
         {
@@ -2169,7 +2169,7 @@ s32 flamethrower_emitFlame(CharacterFlamethrowerActor *actor) {
     flame = actor->state;
     points = actor->points;
     obj = flame->seed.owner;
-    if (obj->type == 0 || obj->unique_id != flame->seed.ownerId) {
+    if (obj->type == ACTOR_TYPE_NONE || obj->unique_id != flame->seed.ownerId) {
         return 0;
     }
     if ((obj->cullMask & 0xF) == 0xF) {
@@ -3371,7 +3371,7 @@ void flamethrower_spawnControllerFlame(FlamethrowerController *ctrl) {
 void flamethrower_updateController(FlamethrowerController *ctrl) {
     Actor *owner = ctrl->owner;
 
-    if (owner->type != 0 && owner->character_type != 0xFF && owner->unique_id == ctrl->ownerId) {
+    if (owner->type != ACTOR_TYPE_NONE && owner->character_type != 0xFF && owner->unique_id == ctrl->ownerId) {
         return;
     }
     ctrl->base.header.state = -1;

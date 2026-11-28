@@ -678,7 +678,7 @@ void beam_fireSlot();
 void beam_releaseSlot();
 AimedBeam *beam_spawnAimed(Actor *actor, u8 slot, u8 fxOwner, s32 fxList);
 s32 beam_updateAimed(AimedBeam *beam);
-s32 func_150EF784(Actor *actor, s32 self, s32 filterArg);
+s32 beam_filterTankOnly(Actor *actor, s32 self, s32 filterArg);
 void beam_destroyAimed(AimedBeam *beam);
 void beam_freeAimed(AimedBeam *beam);
 void beam_aimedMessage(AimedBeam *beam, BeamMsg *msg, u8 type);

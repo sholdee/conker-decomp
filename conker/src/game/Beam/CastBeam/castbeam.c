@@ -95,7 +95,7 @@ void beam_updateCastBeam(BeamObj *obj) {
     beam = &obj->beam;
     owner = beam->owner;
 
-    if (owner->type == 0 || owner->unique_id != beam->ownerId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != beam->ownerId) {
         obj->base.header.state = -1;
         return;
     }

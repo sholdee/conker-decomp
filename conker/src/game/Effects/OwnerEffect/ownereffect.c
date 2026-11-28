@@ -48,7 +48,7 @@ void effect_updateOwnerEffect(OwnerEffect *effect) {
     OwnerEffectData *data = &effect->data;
     Actor *owner = data->owner;
 
-    if (owner->type == 0 || owner->character_type == 0xFF || owner->unique_id != data->ownerId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->character_type == 0xFF || owner->unique_id != data->ownerId) {
         effect->base.header.state = -1;
         return;
     }

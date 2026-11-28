@@ -75,7 +75,7 @@ void particle_updateDripEmitter(DripEmitter *emitter) {
             done = 1;
         }
     }
-    if (!done && (emitter->link.actor->type == 0 || emitter->link.actor->unique_id != emitter->link.actorId)) {
+    if (!done && (emitter->link.actor->type == ACTOR_TYPE_NONE || emitter->link.actor->unique_id != emitter->link.actorId)) {
         done = 1;
     }
     if (!done) {
@@ -416,7 +416,7 @@ void particle_retryDripEmitter(DripRetryTask *task) {
     link = &task->link;
     actor = link->actor;
     done = 0;
-    if (actor->type == 0) {
+    if (actor->type == ACTOR_TYPE_NONE) {
         done = 1;
     } else if (actor->unique_id != link->actorId) {
         done = 1;

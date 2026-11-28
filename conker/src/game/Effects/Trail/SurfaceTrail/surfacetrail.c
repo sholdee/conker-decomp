@@ -325,7 +325,7 @@ s32 trail_followSurfaceTrail(SurfaceTrail *trail) {
     config = trail->config;
     points = trail->points;
     actor = config->owner->watcher.character;
-    if (actor->type == 0) {
+    if (actor->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (actor->ob_matrix_ptr == NULL) {
@@ -724,7 +724,7 @@ void trail_updateSurfaceSpawner(TrailSpawner *spawner) {
     link = &spawner->link;
     actor = link->owner->watcher.character;
     trails = &link->owner->trails;
-    if (actor->type == 0) {
+    if (actor->type == ACTOR_TYPE_NONE) {
         done = 1;
     }
     if (actor->unique_id != link->owner->watcher.characterId) {

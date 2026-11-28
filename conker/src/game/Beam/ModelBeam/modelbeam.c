@@ -276,7 +276,7 @@ void beam_updateBoneSparks(BoneSparkEffect *effect) {
 
     owner = effect->data.owner;
     data = &effect->data;
-    if (owner->type == 0 || owner->unique_id != data->ownerId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->ownerId) {
         effect->base.header.state = -1;
         return;
     }
@@ -372,7 +372,7 @@ void beam_updateModelBeam(ModelBeamEffect *effect) {
 
     data = &effect->data;
     owner = data->owner;
-    if (owner->type == 0 || owner->unique_id != data->ownerId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->ownerId) {
         effect->base.header.state = -1;
         return;
     }
@@ -493,7 +493,7 @@ void beam_updateFlashBurst(FlashBurstEffect *effect) {
 
     owner = effect->data.owner;
     data = &effect->data;
-    if ((owner->type == 0) || (owner->unique_id != data->ownerId)) {
+    if ((owner->type == ACTOR_TYPE_NONE) || (owner->unique_id != data->ownerId)) {
         effect->base.header.state = -1;
         return;
     }

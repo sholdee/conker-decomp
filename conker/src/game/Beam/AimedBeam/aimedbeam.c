@@ -216,10 +216,10 @@ s32 beam_updateAimed(AimedBeam *beam) {
     link = &beam->link;
     actor = link->actor;
     target = link->target;
-    if (actor->unique_id != link->actorId || actor->type == 0 || actor->character_type == 0xFF) {
+    if (actor->unique_id != link->actorId || actor->type == ACTOR_TYPE_NONE || actor->character_type == 0xFF) {
         return 0;
     }
-    if (target->unique_id != link->targetId || target->type == 0) {
+    if (target->unique_id != link->targetId || target->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (actor->hiddenParts & gBeamSlotMasks[link->slot]) {
@@ -269,8 +269,9 @@ s32 beam_updateAimed(AimedBeam *beam) {
 }
 
 /* Whether `actor` has id 0x28. */
-s32 func_150EF784(Actor *actor, s32 self, s32 filterArg) {
-    if (actor->character_type == 0x28) {
+/* gObjectFilters[4]; 0x28 is MODEL_TANK (census: tools/dyntrace/dyntrace.sh --focus 0x28 --focus-borrow --frames 1830 L4). */
+s32 beam_filterTankOnly(Actor *actor, s32 self, s32 filterArg) {
+    if (actor->character_type == MODEL_TANK) {
         return TRUE;
     }
     return FALSE;
@@ -995,7 +996,7 @@ void beam_updateTrailEmitter(ActorTrailEmitter *emitter) {
     actor = emitter->link.actor;
     last = emitter->link.lastPos;
     link = &emitter->link;
-    if ((actor->type == 0) || (actor->unique_id != link->actorId)) {
+    if ((actor->type == ACTOR_TYPE_NONE) || (actor->unique_id != link->actorId)) {
         emitter->base.header.state = -1;
         return;
     }
@@ -1125,7 +1126,7 @@ void beam_spawnMuzzleBurst(actor, slot, variant, fxOwner, fxList)
     if (slot >= 2) {
         return;
     }
-    if (actor->character_type == 0x23) {
+    if (actor->character_type == MODEL_BEEHIVE_TURRET) {
         kind = 1;
     } else {
         const u8 masks[2] = { 4, 2 };

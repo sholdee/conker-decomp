@@ -335,7 +335,7 @@ s32 particle_updateKickable(ModelParticle *particle) {
     f32 dirZ;
     Vec3f pos;
 
-    if ((gKickablePusher == NULL) || (gKickablePusher->type == 0) || (gKickablePusher->unique_id != 1)) {
+    if ((gKickablePusher == NULL) || (gKickablePusher->type == ACTOR_TYPE_NONE) || (gKickablePusher->unique_id != 1)) {
         gKickablePusher = collision_findObjectById(1);
     }
     if (gKickablePusher != NULL) {
@@ -463,7 +463,7 @@ s32 particle_updateKickable(ModelParticle *particle) {
             return 0;
         }
     }
-    if ((gKickableLookAtActor == NULL) || (gKickableLookAtActor->type == 0) || (gKickableLookAtActor->unique_id != 1)) {
+    if ((gKickableLookAtActor == NULL) || (gKickableLookAtActor->type == ACTOR_TYPE_NONE) || (gKickableLookAtActor->unique_id != 1)) {
         gKickableLookAtActor = collision_findObjectById(1);
     }
     if (gKickableLookAtActor != NULL) {

@@ -852,7 +852,7 @@ Gfx *shadow_drawRealTime(Gfx *gfx, s32 view) {
     vtxTotal = 0;
     for (i = 0; i < 25; i++) {
         // matching: the dead store to v and the repeated cullMask test (as u32) steer IDO's register allocation
-        if (movement_obj[i].type == 0 || movement_obj[i].ob_matrix_ptr == NULL ||
+        if (movement_obj[i].type == ACTOR_TYPE_NONE || movement_obj[i].ob_matrix_ptr == NULL ||
             ((v = movement_obj[i].cullMask) & (1 << view)) || movement_obj[i].drawtype != 0 ||
             (movement_obj[i].unk66 & 0x10) != 0x10 ||
             (u32)(movement_obj[i].cullMask & (1 << view)) == (u32)(1 << view) ||
@@ -893,7 +893,7 @@ Gfx *shadow_drawRealTime(Gfx *gfx, s32 view) {
                 if (movement_obj[i].playernumber != 0xFF && movement_obj[i].current_lod < 2) {
                     split = 1;
                 } else if (i + 1 == movement_obj[movement_obj[i].owner].attach_char &&
-                           movement_obj[movement_obj[i].owner].playernumber != 0xFF && movement_obj[i].character_type == 0x53) {
+                           movement_obj[movement_obj[i].owner].playernumber != 0xFF && movement_obj[i].character_type == MODEL_RAPTOR) {
                     split = 1;
                 } else {
                     split = 0;

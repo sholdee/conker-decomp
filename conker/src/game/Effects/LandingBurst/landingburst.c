@@ -16,7 +16,7 @@ static const Vec3f gJointImpactPoint = { 0.0f, -12.0f, 96.0f };
 
 /* Effect profile index for an actor; actor types 0x53 and 0xA5 (and no actor) use profile 4. */
 #define EFFECT_PROFILE(actor) \
-    ((actor) != NULL ? (((actor)->character_type == 0x53 || (actor)->character_type == 0xA5) ? 4 : blood_getProfile(actor)) : 4)
+    ((actor) != NULL ? (((actor)->character_type == MODEL_RAPTOR || (actor)->character_type == MODEL_RAPTOR_RED) ? 4 : blood_getProfile(actor)) : 4)
 
 /* Spawns one randomized particle at (x, y, z) launched in direction (yaw, pitch). */
 s32 effect_spawnPitchYawSplash(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ,
@@ -328,7 +328,7 @@ void effect_updateJointEmitterTask(JointEmitterTask *task) {
     u8 failed; // matching: ending the task directly in the check reorders the whole function
 
     failed = FALSE;
-    if (emitter->owner->type == 0 || emitter->owner->unique_id != emitter->ownerId) {
+    if (emitter->owner->type == ACTOR_TYPE_NONE || emitter->owner->unique_id != emitter->ownerId) {
         failed = TRUE;
     }
     if (!failed) {
@@ -347,9 +347,9 @@ void effect_updateJointEmitterTask(JointEmitterTask *task) {
 
                 if (slot->particle != NULL) {
                     slot->particle->head.def.rot = slot->particle->head.def.pos;
-                    math_transformOffset(emitter->owner->character_type == 0x36 ? &gJointEmitterMounts36[i].offset : &gJointEmitterMounts[i].offset,
+                    math_transformOffset(emitter->owner->character_type == MODEL_SMALL_PURPLE_DINOSAUR ? &gJointEmitterMounts36[i].offset : &gJointEmitterMounts[i].offset,
                                   &slot->particle->head.def.pos,
-                                  emitter->owner->character_type == 0x36 ? JOINT_MTX(emitter->owner, gJointEmitterMounts36[i].joint)
+                                  emitter->owner->character_type == MODEL_SMALL_PURPLE_DINOSAUR ? JOINT_MTX(emitter->owner, gJointEmitterMounts36[i].joint)
                                                              : JOINT_MTX(emitter->owner, gJointEmitterMounts[i].joint));
                     slot->timer -= gFrameTicks;
                     if (slot->timer < 0) {

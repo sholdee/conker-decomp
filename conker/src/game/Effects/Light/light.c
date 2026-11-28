@@ -331,7 +331,7 @@ u8 light_followActor(LightEffect *effect) {
     actor = effect->data.attach.actor;
     result = 1;
     attach = &effect->data.attach;
-    if (actor->type == 0) {
+    if (actor->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (actor->unique_id != attach->actorId) {
@@ -405,7 +405,7 @@ s32 light_updateBeam(LightEffect *effect) {
 
     actor = effect->data.beam.actor;
     beam = &effect->data.beam;
-    if (actor->type == 0) {
+    if (actor->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (actor->unique_id != beam->actorId) {
@@ -488,7 +488,7 @@ s32 light_updateBeam(LightEffect *effect) {
 
 /* Returns whether `actor` is live and is not `exclude`. */
 s32 light_isActorLive(Actor *actor, Actor *exclude) {
-    if (actor->type == 0) {
+    if (actor->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (actor->character_type == 0xFF) {
@@ -1506,7 +1506,7 @@ s32 light_trackActorRef(LightEffect *effect, LightActorRef *ref) {
     Actor *actor;
 
     actor = ref->actor;
-    if (actor->type == 0) {
+    if (actor->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (actor->character_type == 0xFF) {

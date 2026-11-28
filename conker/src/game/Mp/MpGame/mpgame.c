@@ -937,7 +937,7 @@ void mp_checkLineOfSight(s32 a, s32 b) {
             if ((fromInner->context_b & 0x7F) == 9) {
                 y0 -= 50.0f;
             }
-        } else if (from->type == 0x1F) {
+        } else if (from->type == ACTOR_TYPE_MOUNT) {
             y0 = from->ypos + 80.0f;
         } else if (to->mv->bot && gBotAimTimeLimits[gBotDifficulty] != -1) {
             /* 0x1A4..0x1A9 is an s16 point; structs.h types it as u16 pad1A4/s16 unk1A6/u32 pad1A8 */
@@ -955,7 +955,7 @@ void mp_checkLineOfSight(s32 a, s32 b) {
             if ((to->mv->context_b & 0x7F) == 9) {
                 y1 -= 50.0f;
             }
-        } else if (to->type == 0x1F) {
+        } else if (to->type == ACTOR_TYPE_MOUNT) {
             y1 = to->ypos + 80.0f;
         } else if (fromFlag && gBotAimTimeLimits[gBotDifficulty] != -1) {
             x1 = to->aim.x;
@@ -1102,7 +1102,7 @@ s32 mp_nextBot(void) {
             cur = 0;
         }
         obj = &movement_obj[cur];
-        if (obj->type != 0) {
+        if (obj->type != ACTOR_TYPE_NONE) {
             state = obj->mv;
             if (state != NULL && state->bot != 0 && !(gEliminatedPlayers & (1 << cur))) {
                 count = gPlayerCount;
@@ -1204,7 +1204,7 @@ s32 mp_aimBot(s32 player, s32 target, s32 fire, s32 aimAtPoint, s32 sideOffset, 
             aimAtPoint = 0;
         }
         height = 40.0f;
-        if (victim->type == 0x1F) {
+        if (victim->type == ACTOR_TYPE_MOUNT) {
             aimAtPoint = 0;
             height = 80.0f;
         }
@@ -1719,7 +1719,7 @@ s32 mp_updatePickups(void) {
                 s32 m;
                 for (m = gMpGame->numPlayers; m < 25; m++) {
                     other = &movement_obj[m];
-                    if (other->type == 0) {
+                    if (other->type == ACTOR_TYPE_NONE) {
                         continue;
                     }
                     if (other->attach_char != i + 1) {

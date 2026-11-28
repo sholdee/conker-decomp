@@ -155,7 +155,7 @@ void sprite_updateActorTracker(ActorTracker *tracker) {
         }
     }
     actor = tracker->desc.actor;
-    if ((actor->type == 0) || (actor->unique_id != tracker->desc.actorId)) {
+    if ((actor->type == ACTOR_TYPE_NONE) || (actor->unique_id != tracker->desc.actorId)) {
         dead = TRUE;
     }
     if (!dead) {

@@ -998,7 +998,7 @@ void func_1516FE1C(s32 object, s32 duration, u8 owner, s32 list) {
     s32 position;
 
     velocityXHigh = 0;
-    if (movement_obj[object].type == 1) {
+    if (movement_obj[object].type == ACTOR_TYPE_PLAYER) {
         /* follow the object's bone, gSpriteEmitterSegments row 4 */
         posHigh = 4;
         posLow = 0;

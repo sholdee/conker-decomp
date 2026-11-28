@@ -100,7 +100,7 @@ void script_startMove(void) {
             gCurrentActor->stickspeed = 0.5f;
         }
         if (gIsMultiplayer != 0) {
-            if ((gCurrentActor->character_type == 40) && (gCurrentActor->mv->unk128 & 1)) {
+            if ((gCurrentActor->character_type == MODEL_TANK) && (gCurrentActor->mv->unk128 & 1)) {
                 gCurrentActor->stickspeed *= 1.4f;
             }
         }
@@ -570,7 +570,7 @@ void script_findNearestInView(void) {
 
     for (i = 0; i < 25; i++) {
         obj = &movement_obj[i];
-        if ((obj->type != 0) && (obj->energy != 0) && (obj->noshove & 0x20) && (i != self)) {
+        if ((obj->type != ACTOR_TYPE_NONE) && (obj->energy != 0) && (obj->noshove & 0x20) && (i != self)) {
             if ((gScriptArg1 != 0) || (obj->character_type != gCurrentActor->character_type)) {
                 if (fabsf(gCurrentActor->ypos - obj->ypos) > 50.0f) {
                     continue;
@@ -968,7 +968,7 @@ void script_jumpIfWithinRange(void) {
     }
     if (dc_glbl_CharNum != index) {
         obj = &movement_obj[index];
-        if ((obj->type != 1) || (obj->attach_char == 0)) {
+        if ((obj->type != ACTOR_TYPE_PLAYER) || (obj->attach_char == 0)) {
             // matching: the assignment inside the test makes IDO keep the bound in $f2
             if (actor_distanceXZ(gCurrentActor, obj) < (range = gScriptArg3 << 3)) {
                 script_jump(gScriptArg0);
@@ -1035,7 +1035,7 @@ void script_findTarget(void) {
 
     for (i = 0; i < 25; i++) {
         obj = &movement_obj[i];
-        if (((obj->type != 0) && (obj->energy != 0)) &&
+        if (((obj->type != ACTOR_TYPE_NONE) && (obj->energy != 0)) &&
             ((obj->imune == 0) || (obj->imune == 0xFF)) &&
             ((obj->attach_char == 0) || (gScriptArg2 != 0)) &&
             ((obj->character_type == gScriptArg0) || ((obj->type == gScriptArg1) && (obj->stunned == 0)))) {
@@ -1116,7 +1116,7 @@ void script_jumpIfAnyObjectNear(void) {
 
     for (i = 0; i < 25; i++) {
         obj = &movement_obj[i];
-        if ((obj->type != 0) && (dc_glbl_CharNum != i)) {
+        if ((obj->type != ACTOR_TYPE_NONE) && (dc_glbl_CharNum != i)) {
             if (actor_distanceXZ(gCurrentActor, obj) < range) {
                 script_jump(gScriptArg0);
                 return;
@@ -1129,7 +1129,7 @@ void script_jumpIfAnyObjectNear(void) {
 void script_jumpIfTargetInactive(void) {
     s32 index = gCurrentActor->targetIndex;
 
-    if (movement_obj[index].type == 0) {
+    if (movement_obj[index].type == ACTOR_TYPE_NONE) {
         script_jump(gScriptArg0);
     }
 }
@@ -1852,7 +1852,7 @@ void script_targetRandomOfType(void) {
 
     count = 0;
     for (i = 0; i < 25; i++) {
-        if ((movement_obj[i].type != 0) && (movement_obj[i].character_type == gScriptArg0)) {
+        if ((movement_obj[i].type != ACTOR_TYPE_NONE) && (movement_obj[i].character_type == gScriptArg0)) {
             candidates[count] = i;
             count++;
         }

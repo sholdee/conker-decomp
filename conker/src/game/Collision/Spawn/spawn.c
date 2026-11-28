@@ -79,7 +79,7 @@ s32 collision_trySpawnRecord(s32 spawnIdx, s32 arg1) {
             }
             clear = 1;
             for (j = 0; j < gPlayerCount; j++) {
-                if (movement_obj[j].type == 0) {
+                if (movement_obj[j].type == ACTOR_TYPE_NONE) {
                     continue;
                 }
                 if (movement_obj[j].playernumber == 0xFF) {
@@ -488,9 +488,9 @@ void *collision_createPartSet(Actor *parent, s32 setId, f32 speed, s32 lifetime)
     parts = gPartSets[setId].parts;
     for (i = 0; i < gPartSets[setId].count; i++) {
         if (parts[i].type == 0) {
-            ret = collision_createChildObject(parent, parts[i].bone, parts[i].model, 0, parts[i].unk2, parts[i].unk4, parts[i].unk5, parts[i].unk6, speed);
+            ret = collision_createChildObject(parent, parts[i].bone, parts[i].model, 0, parts[i].handler, parts[i].unk4, parts[i].unk5, parts[i].unk6, speed);
         } else {
-            ret = attach_add(parent, parts[i].model, parts[i].bone, parts[i].flags, parts[i].unk4, parts[i].unk5, lifetime, setId + 1, parts[i].unk2,
+            ret = attach_add(parent, parts[i].model, parts[i].bone, parts[i].flags, parts[i].unk4, parts[i].unk5, lifetime, setId + 1, parts[i].handler,
                                 parts[i].data, (parts[i].type == 2) ? parts[i].unk6 : -1, parts[i].parentSet, parts[i].parentMtx);
         }
     }
@@ -733,7 +733,7 @@ Actor *collision_findObjectById(u8 id) {
     // matching: a walking pointer; indexing movement_obj[i] makes IDO unroll the loop differently
     obj = movement_obj;
     for (i = 0; i < 26; i++) {
-        if (obj->type != 0 && obj->unique_id == id) {
+        if (obj->type != ACTOR_TYPE_NONE && obj->unique_id == id) {
             return obj;
         }
         obj++;
@@ -957,7 +957,7 @@ void collision_freeObjectModels(Actor *self) {
             for (j = 0; j < 25; j++) {
                 if (j != (self - movement_obj)) {
                     obj = &movement_obj[j];
-                    if (obj->type != 0 && obj->character_type != 0xFF && obj->drawtype != 2) {
+                    if (obj->type != ACTOR_TYPE_NONE && obj->character_type != 0xFF && obj->drawtype != 2) {
                         otherCount = obj->modelCount;
                         otherList = obj->modelIds;
                         for (k = 0; k < otherCount; k++) {
@@ -1064,7 +1064,7 @@ void collision_updateModelUnload(void) {
             if (gModelData[i] != NULL && gModelVtxRuns[i] == NULL) {
                 for (m = 0; m < 25; m++) {
                     obj = &movement_obj[m];
-                    if (obj->type != 0) {
+                    if (obj->type != ACTOR_TYPE_NONE) {
                         for (j = 0; j < obj->modelCount; j++) {
                             for (k = 0; k < 2; k++) {
                                 if (obj->modelData[j][k] == gModelData[i]) {

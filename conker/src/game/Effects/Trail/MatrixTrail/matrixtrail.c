@@ -242,7 +242,7 @@ s32 trail_followMatrixTrail(MatrixTrail *trail) {
 
     data = trail->data;
     points = trail->points;
-    if (data->owner->type == 0) {
+    if (data->owner->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (data->owner->unique_id != data->ownerId) {
@@ -602,7 +602,7 @@ void trail_updateStartTask(TrailTask *task) {
 
     finished = FALSE;
     data = &task->data;
-    if (task->data.owner->type == 0) {
+    if (task->data.owner->type == ACTOR_TYPE_NONE) {
         finished = TRUE;
     }
     if (data->owner->unique_id != data->ownerId) {
@@ -685,7 +685,7 @@ void trail_updateTrailPairTask(TrailTask *task) {
 
     finished = FALSE;
     data = &task->data;
-    if (task->data.owner->type == 0) {
+    if (task->data.owner->type == ACTOR_TYPE_NONE) {
         finished = TRUE;
     }
     if (data->owner->unique_id != data->ownerId) {

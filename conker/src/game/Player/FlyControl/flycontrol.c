@@ -134,7 +134,7 @@ void player_updateFlying(Actor *actor) {
     } else {
         minDist = 1000.0f;
         for (i = 0; i < 25; i++) {
-            if ((movement_obj[i].type != 0) && (movement_obj[i].energy != 0) &&
+            if ((movement_obj[i].type != ACTOR_TYPE_NONE) && (movement_obj[i].energy != 0) &&
                 (movement_obj[i].shad == 0.0f) && (movement_obj[i].intelwalk != 0x21) &&
                 ((movement_obj[i].character_type == MODEL_VILLAGER_BROWN_HAT) || (movement_obj[i].character_type == MODEL_VILLAGER_STRIPED_BONNET))) {
                 dist = actor_distanceXZ(gCurrentActor, &movement_obj[i]);
@@ -270,7 +270,7 @@ void player_updateFlying(Actor *actor) {
             count = 0;
             if (level == LEVEL_W3_HAUNTED_HOUSE) {
                 for (idx = 1; idx < 25; idx++) {
-                    if ((movement_obj[idx].type != 0) && (movement_obj[idx].character_type == 0x25)) {
+                    if ((movement_obj[idx].type != ACTOR_TYPE_NONE) && (movement_obj[idx].character_type == 0x25)) {
                         count++;
                     }
                 }

@@ -399,7 +399,7 @@ s32 beam_followBoneLightning(Bolt *bolt) {
 
     link = bolt->link;
     owner = link->owner;
-    if ((owner->type == 0) || (owner->unique_id != link->ownerId) || (owner->character_type == 0xFF)) {
+    if ((owner->type == ACTOR_TYPE_NONE) || (owner->unique_id != link->ownerId) || (owner->character_type == 0xFF)) {
         return 0;
     }
     if (owner->ob_matrix_ptr != NULL) {

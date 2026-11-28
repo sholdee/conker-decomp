@@ -43,7 +43,7 @@ PoolEmitter *particle_newPoolEmitter(PoolEmitterDesc *desc, s32 owner, s32 list)
         if (desc->target == NULL) {
             return NULL;
         }
-        if (desc->target->type == 0) {
+        if (desc->target->type == ACTOR_TYPE_NONE) {
             return NULL;
         }
     }
@@ -89,7 +89,7 @@ void particle_updatePoolEmitter(PoolEmitter *emitter) {
     kill = FALSE;
     if (!(emitter->desc.flags & 2)) {
         target = emitter->desc.target;
-        if (target->type == 0) {
+        if (target->type == ACTOR_TYPE_NONE) {
             kill = TRUE;
         }
         if (target->unique_id != emitter->desc.targetId) {

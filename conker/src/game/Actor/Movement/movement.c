@@ -98,18 +98,18 @@ s32 D_80086000 = 0; /* cleared by game_43760.c */
 static void (*gLevelPreUpdateFuncs[])(Actor *) = { NULL, effect_preUpdateActivateObjectForNonPlayer };
 static void (*gLevelPostUpdateFuncs[])(Actor *) = { NULL, effect_postUpdateDeactivateObject };
 
-/* Per-type update handlers, indexed by the object's type (also run by game/Cutscene/Sequence/sequence.c). */
+/* Per-type update handlers, indexed by the object's type (enum ActorType; also run by game/Cutscene/Sequence/sequence.c). */
 void (*gActorUpdateHandlers[])(Actor *) = {
     NULL, actor_updatePlayer, actor_updateCommon, func_15053894,
-    func_150538CC, func_150548D8, func_15052458, func_150B12FC,
-    func_1505371C, func_150B1484, func_150B19E0, func_150B17DC,
-    actor_updatePathFollower, func_150536E8, NULL, func_15052EF0,
-    func_150B10F0, actor_updateCommon, func_150548E4, func_150C3994,
+    actor_updateProjectile, actor_updateInert, func_15052458, func_150B12FC,
+    actor_updateFadingOut, actor_updateFlyer, func_150B19E0, func_150B17DC,
+    actor_updatePathFollower, actor_updateDeathEffect, NULL, func_15052EF0,
+    actor_updateWhirlpool, actor_updateCommon, func_150548E4, func_150C3994,
     func_150C3994, player_updateFlying, NULL, NULL,
-    func_150C3574, actor_removeIfDead, func_150E0BE0, actor_removeAtAnimEnd,
+    particle_updateRolling, actor_removeIfDead, func_150E0BE0, actor_removeAtAnimEnd,
     actor_updateWeaponProp, NULL, weapon_updateTank, actor_updateMount,
-    func_150D7928, func_1505528C, NULL, weapon_updateHidden,
-    actor_updateFollower, weapon_releaseTankCamera, func_150C3230, actor_updateFrozenRemoval,
+    func_150D7928, actor_updateAnimProjectile, NULL, weapon_updateHidden,
+    actor_updateFollower, weapon_releaseTankCamera, particle_updateBomb, actor_updateFrozenRemoval,
     actor_updateSpinDown, actor_updateOverEdge, actor_updateSinkAway,
 };
 
@@ -132,7 +132,7 @@ void actor_updateAll(void) {
 
     for (i = 0; i != 25; i++) {
         obj = &movement_obj[i];
-        if (obj->type == 0) {
+        if (obj->type == ACTOR_TYPE_NONE) {
             continue;
         }
         obj->stand_on_char = 0;
@@ -214,7 +214,7 @@ void actor_updateAll(void) {
                     gActorUpdateHandlers[obj->type](obj);
                 }
             }
-            if (obj->type != 0) {
+            if (obj->type != ACTOR_TYPE_NONE) {
                 face_update(obj);
                 actor_updateAttachedObject(obj, 0, 0);
                 if (i < gPlayerCount && gRespawnPending == 0) {
@@ -242,7 +242,7 @@ void actor_updateAll(void) {
     }
 
     for (j = 0; j < gPlayerCount; j++) {
-        if ((movement_obj)[j].type != 0 && (movement_obj)[j].mv != NULL) {
+        if ((movement_obj)[j].type != ACTOR_TYPE_NONE && (movement_obj)[j].mv != NULL) {
             if ((movement_obj)[j].ledgeState != 0) {
                 if (gActorTouchedObject[j] != 0) {
                     db_Object_array[gActorTouchedObject[j] - 1].object_status |= 0x84;
@@ -269,7 +269,7 @@ void actor_hideTanksInSniperView(void) {
     if (gCutsceneStates[0] != 1) {
         for (i = 0; i < 25; i++) {
             obj = &movement_obj[i];
-            if (obj->type == 0) {
+            if (obj->type == ACTOR_TYPE_NONE) {
                 continue;
             }
             dc_glbl_CharNum = i;
@@ -283,8 +283,8 @@ void actor_hideTanksInSniperView(void) {
                 }
             }
             switch (obj->character_type) {
-            case 0x28:
-            case 0x77:
+            case MODEL_TANK:
+            case MODEL_TANK_LARGE:
                 weapon_hideTankInSniperView(obj);
                 break;
             }
@@ -550,7 +550,7 @@ void actor_dropLiftedObject(Actor *obj) {
     index = obj->lifting - 100;
     if (index >= 0) {
         other = &movement_obj[index];
-        if (other->carried >= 100 && (other->character_type == 168 || other->character_type == 169)) {
+        if (other->carried >= 100 && (other->character_type == MODEL_FLAG_GREEN || other->character_type == MODEL_FLAG_RED)) {
             gEventParam = 3;
             event_setHeldObjectState();
         }
@@ -562,7 +562,7 @@ void actor_applyTaskAttrib(Actor *obj) {
     if (obj->task_attrib & 0x10) {
         obj->count5 = 0xFF;
         obj->norun = 0xFF;
-        if (obj->type == 1) {
+        if (obj->type == ACTOR_TYPE_PLAYER) {
             actor_playAnim(obj, 0xD6, 1.15f, 3.0f, 0.0f, 0.0f, 0);
         }
         obj->task_attrib &= ~0x10;
@@ -1501,7 +1501,7 @@ void actor_updatePlayer(Actor *actor) {
                         }
                     }
                 }
-                if (((actor->lifting != 0) && (movement_obj[gCurrentActor->lifting - 100].character_type != 0x57)) || (actor->mv->AimState != 0) || (gCurrentPad->button & 0x2000)) {
+                if (((actor->lifting != 0) && (movement_obj[gCurrentActor->lifting - 100].character_type != MODEL_MONEY_BAG)) || (actor->mv->AimState != 0) || (gCurrentPad->button & 0x2000)) {
                     steer = 0.0f;
                 }
             }
@@ -1676,7 +1676,7 @@ void actor_updatePlayer(Actor *actor) {
                     moveSpeed = 0.0f;
                 }
             } else if (actor->lifting != 0) {
-                if (actor->character_type == 0x13) {
+                if (actor->character_type == MODEL_BEEHIVE) {
                     steer = 0.75f;
                 }
                 friction = 0.75f;
@@ -1906,7 +1906,7 @@ void actor_updatePlayer(Actor *actor) {
                     } else {
                         pushAnim = 0x18;
                     }
-                    if ((pushAnim != actor->animseq.uh) && (movement_obj[gPushedActorIndex].character_type != 0x17)) {
+                    if ((pushAnim != actor->animseq.uh) && (movement_obj[gPushedActorIndex].character_type != MODEL_COG)) {
                         gEventParam = 0xFF08012B;
                         pushAccel = 0.5f;
                         event_playSound1Range1800();
@@ -2297,7 +2297,7 @@ void actor_updatePlayer(Actor *actor) {
         actor->unk102--;
         actor->ygrav = 5.0f;
         if (actor->unk102 == 0) {
-            func_1506AF74();
+            event_playFallAnim();
         }
     }
     if (actor->unk100 & 1) {
@@ -2365,7 +2365,7 @@ void actor_tiltToGround(Actor *actor) {
         scale = 35.0f;
         // matching: a literal spelled unlike gain's is not CSE'd with it by IDO
         rise = 0.69999998807907104f;
-        if ((actor->character_type == 0x28) || (actor->character_type == 0x77)) {
+        if ((actor->character_type == MODEL_TANK) || (actor->character_type == MODEL_TANK_LARGE)) {
             gain = 0.8999999762f;
             damping = 0.200000003f;
             scale = 7.0f;
@@ -2412,7 +2412,7 @@ void actor_tiltToGround(Actor *actor) {
                 }
                 clamped = 1;
             }
-            if (clamped && (actor->character_type == 0x77)) {
+            if (clamped && (actor->character_type == MODEL_TANK_LARGE)) {
                 if (actor->speed > 15.0f) {
                     actor->speed *= 0.8000000119f;
                 }
@@ -2915,7 +2915,7 @@ void actor_updatePathFollower(Actor *obj) {
     autoTilt = 1;
     heightMode = 0;
     // matching: the u32 compare (a no-op on a u8) steers IDO's register allocation
-    if ((obj->character_type == 0x4F) && ((u32)obj->attach_char != 0) && (obj->ob_matrix_ptr != NULL)) {
+    if ((obj->character_type == MODEL_MISSILE_WITH_FACE) && ((u32)obj->attach_char != 0) && (obj->ob_matrix_ptr != NULL)) {
         obj->ypos = movement_obj[obj->attach_char].ypos + (movement_obj[obj->attach_char - 1].scale_y * 284.0f);
     }
     obj->noshove |= 0x10000;
@@ -2931,7 +2931,7 @@ void actor_updatePathFollower(Actor *obj) {
     if ((obj->moveMode == MOVE_MODE_CHASE_3D) || (obj->moveMode == MOVE_MODE_FOLLOW)) {
         targetY = movement_obj[obj->targetIndex].ypos - 40.0f;
     }
-    if ((obj->character_type == 0x4F) || (obj->character_type == 0x83)) {
+    if ((obj->character_type == MODEL_MISSILE_WITH_FACE) || (obj->character_type == 0x83)) {
         if (obj->unk251 == 1) {
             autoTilt = 0;
             pitch = actor_getDirectionAngle(obj->speed, obj->yspd, 0);
@@ -3185,7 +3185,7 @@ s32 actor_handleDeath(Actor *obj) {
             result = actor_runDeathEffect(obj);
         }
         if (flags & 2) {
-            obj->type = 42;
+            obj->type = ACTOR_TYPE_SINK_AWAY;
         } else if (flags & 0x80) {
             actor_freezeUntilRemoval(obj, 1200);
         } else if (flags & 1) {
@@ -3194,7 +3194,7 @@ s32 actor_handleDeath(Actor *obj) {
             gSpawnDelays[obj->listpos] = 1250;
             actor_remove(obj, 1);
         } else if (result == 1) {
-            func_150536D0(obj);
+            actor_keepForDeathEffect(obj);
         } else if (result == 0) {
             actor_remove(obj, 1);
         }
@@ -3225,25 +3225,28 @@ s32 actor_checkDeath(Actor *obj) {
     return 0;
 }
 
-/** Sets obj's interaction state to 8 and starts actor_fadeCommand mode 6. */
+/** Sets obj's type to ACTOR_TYPE_FADING_OUT and starts actor_fadeCommand mode 6. */
 void actor_fadeOutAndRemove(Actor *obj) {
-    obj->type = 8;
+    obj->type = ACTOR_TYPE_FADING_OUT;
     obj->bodyRadius = 0;
     obj->bodyHeight = 0;
     actor_fadeCommand(obj, 6, 0, 0, 0);
 }
 
-void func_150536D0(Actor *obj) {
-    obj->type = 13;
+/* Sets ACTOR_TYPE_DEATH_EFFECT; only caller actor_handleDeath, when actor_runDeathEffect returned 1 (static). */
+void actor_keepForDeathEffect(Actor *obj) {
+    obj->type = ACTOR_TYPE_DEATH_EFFECT;
     obj->bodyRadius = 0;
     obj->bodyHeight = 0;
 }
 
-void func_150536E8(Actor *obj) {
+/* gActorUpdateHandlers[13], ACTOR_TYPE_DEATH_EFFECT (static: only setter actor_keepForDeathEffect). */
+void actor_updateDeathEffect(Actor *obj) {
     obj->theta = (s16)(obj->langle + 0x4000) * 0.005493164f;
 }
 
-void func_1505371C(Actor *obj) {
+/* gActorUpdateHandlers[8], ACTOR_TYPE_FADING_OUT (static: only setter actor_fadeOutAndRemove). */
+void actor_updateFadingOut(Actor *obj) {
     obj->theta = (s16)(obj->langle + 0x4000) * 0.005493164f;
 }
 
@@ -3280,7 +3283,8 @@ void func_15053894(Actor *obj) {
     }
 }
 
-void func_150538CC(Actor *obj) {
+/* gActorUpdateHandlers[4], ACTOR_TYPE_PROJECTILE (static: only setter event_spawnProjectile). */
+void actor_updateProjectile(Actor *obj) {
     s8 done;
     s32 left;
     f32 prevY;
@@ -3641,7 +3645,8 @@ void func_150538CC(Actor *obj) {
     obj->unk103 = 1;
 }
 
-void func_150548D8(Actor *obj) {
+/* gActorUpdateHandlers[5], ACTOR_TYPE_INERT (census: tools/dyntrace/dyntrace.sh --census --input walk --frames 4600 L1s2). */
+void actor_updateInert(Actor *obj) {
 }
 
 void func_150548E4(Actor *obj) {
@@ -3807,7 +3812,7 @@ void actor_updateWeaponProp(Actor *obj) {
 }
 
 void actor_updateCharacterSpecials(Actor *obj) {
-    if (obj->character_type == 12) {
+    if (obj->character_type == MODEL_PITCHFORK) {
         if ((dc_glbl_CharNum + 1) != movement_obj[obj->owner].attach_char) {
             if (obj->intelwalk == 18) {
                 actor_seatRider(obj, 50.0f, 0, 4, 0, 12, 0, 8, 0, 0);
@@ -3861,7 +3866,8 @@ void actor_stickToTarget(Actor *obj, Actor *target, s32 hitIndex) {
     attach_attachInPlace(obj, target, 0x4D, hitIndex, 0, 0);
 }
 
-void func_1505528C(Actor *obj) {
+/* gActorUpdateHandlers[33], ACTOR_TYPE_ANIM_PROJECTILE (static: only setter event_spawnAnimProjectile). */
+void actor_updateAnimProjectile(Actor *obj) {
     f32 prevX;
     f32 prevY;
     f32 prevZ;
@@ -3891,7 +3897,7 @@ void func_1505528C(Actor *obj) {
         if ((obj->ygrav != 0.0f) && ((obj->yspd > 0.0f) || (obj->shad > hoverHeight))) {
             obj->vtilt = -math_atan2(obj->yspd, obj->speed) * 57.29577637f;
         }
-        hit = collision_findHitSphereTarget(obj, 40.0f, 10.0f, &target, 0xF, 0x53);
+        hit = collision_findHitSphereTarget(obj, 40.0f, 10.0f, &target, 0xF, MODEL_RAPTOR);
         if (hit != 0) {
             actor_stickToTarget(obj, target, hit - 1);
             actor_remove(obj, 1);
@@ -4034,7 +4040,7 @@ void actor_playImpactSound(s32 arg0, f32 x, f32 y, f32 z, s32 arg4) {
 }
 
 void actor_freezeUntilRemoval(Actor *obj, s32 duration) {
-    obj->type = 39;
+    obj->type = ACTOR_TYPE_FROZEN_UNTIL_REMOVAL;
     actor_playAnim(obj, obj->animseq.uh, 0, 0.0f, 0.0f, 0.0f, 0);
     obj->bodyRadius = 0;
     obj->bodyHeight = 0;
@@ -4076,7 +4082,7 @@ void actor_startOverEdge(Actor *obj) {
     obj->norun = 200;
     obj->count5 = 200;
     obj->fallStartY = 70000.0f;
-    obj->type = 41;
+    obj->type = ACTOR_TYPE_OVER_EDGE;
     obj->ygrav = 0.0f;
     obj->yspd = 0.0f;
     obj->speed = 0.0f;
@@ -4096,7 +4102,7 @@ void actor_updateOverEdge(Actor *obj) {
             obj->bodyHeight = 0;
             obj->alpha = 0;
             obj->energy = 0;
-            obj->type = 5;
+            obj->type = ACTOR_TYPE_INERT;
             obj->speed = 0.0f;
             obj->yspd = 0.0f;
             obj->ygrav = 0.0f;

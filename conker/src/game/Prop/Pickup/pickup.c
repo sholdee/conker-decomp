@@ -47,7 +47,7 @@ void prop_updatePickup(WorldObject *obj) {
 
         if (WORK(obj)->respawnTimer == 0) {
             for (i = 0; i < gPlayerCount; i++) {
-                if (movement_obj[i].type == 0 || movement_obj[i].playernumber == 0xFF || obj->moveData.word < 0) {
+                if (movement_obj[i].type == ACTOR_TYPE_NONE || movement_obj[i].playernumber == 0xFF || obj->moveData.word < 0) {
                     continue;
                 }
                 distSq = (obj->x - movement_obj[i].xpos) * (obj->x - movement_obj[i].xpos) +

@@ -1019,7 +1019,7 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                     n = 1;
                     h = player->mv->context_b;
                     h &= 0x7F;
-                    if (player->type == 0x1F) {
+                    if (player->type == ACTOR_TYPE_MOUNT) {
                         h = 0;
                     }
                     switch (h) {
@@ -1147,7 +1147,7 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                 n = 1;
                 icon = -1;
                 cellOffset = 0;
-                if (movement_obj[i].type == 0x1E) {
+                if (movement_obj[i].type == ACTOR_TYPE_TANK) {
                     j = movement_obj[i].mv->unk128;
                     if (j & 1) {
                         icon = 6;
@@ -1552,7 +1552,7 @@ Gfx *hud_drawRadar(Gfx *gfx, s32 step, s16 *scaled, s32 renderMode, u8 large) {
                     continue;
                 }
                 other = &movement_obj[j];
-                if (other->type != 0) {
+                if (other->type != ACTOR_TYPE_NONE) {
                     if (other->radarColor != 0) {
                         color = other->radarColor - 1;
                         if (j < gPlayerCount) {

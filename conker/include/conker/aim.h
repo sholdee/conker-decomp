@@ -39,7 +39,7 @@ void aim_clampToLimits(s32 limitIdx, f32 *yaw, f32 *pitch, f32 *prevYaw, f32 *pr
                    s32 objIndex, s32 slot);
 void aim_updatePoints(Actor *obj);
 void func_1503A60C(void);
-void func_1503A678(void);
+void aim_widenMouse(void);
 void func_1503A7F0(void);
 void aim_turnHead(Actor *obj);
 void aim_findTargetObject(f32 *out, s32 refBone, s32 bone, s32 objIndex, f32 range, s32 preferId, f32 *bestDist, s32 noCheck,

@@ -64,7 +64,7 @@ void collision_castRay(Actor *self, f32 originX, f32 originY, f32 originZ, f32 d
     // childSlot[owner] = 1-based slot of an object owned by owner
     bzero(childSlot, sizeof(childSlot));
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type == 0) {
+        if (movement_obj[i].type == ACTOR_TYPE_NONE) {
             continue;
         }
         if (movement_obj[i].attach_char != 0) {
@@ -95,7 +95,7 @@ void collision_castRay(Actor *self, f32 originX, f32 originY, f32 originZ, f32 d
                 continue;
             }
             obj = &movement_obj[i];
-            if (obj->type == 0) {
+            if (obj->type == ACTOR_TYPE_NONE) {
                 continue;
             }
             if (obj->drawtype == 3) {

@@ -49,7 +49,7 @@ void bone_initChain(Actor *obj) {
 void bone_updateChainPoseFlags(Actor *obj) {
     s32 i;
 
-    if (obj->type == 1) {
+    if (obj->type == ACTOR_TYPE_PLAYER) {
         for (i = 0; i < 3; i++) {
             if (obj->animseq.uh == gChainPosingAnimsBit1[i]) {
                 obj->animFlags |= 2;

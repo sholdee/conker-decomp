@@ -178,7 +178,7 @@ s32 weapon_isBulletTarget(Actor *obj, Actor *self, s32 ignoreCount, Actor **igno
     if (obj == self) {
         return FALSE;
     }
-    if (obj->type == 0) {
+    if (obj->type == ACTOR_TYPE_NONE) {
         return FALSE;
     }
     if (obj->character_type == 0xFF) {
@@ -416,7 +416,7 @@ void weapon_fireBullet(Actor *shooter, Actor *aimer, IgnoreList *ignore, u8 impa
             }
         }
         if (shooter->ob_matrix_ptr != NULL && (shooter->cullMask & 0xF) != 0xF) {
-            if (shooter->character_type != 0x77 && shooter->character_type != 0x28) {
+            if (shooter->character_type != MODEL_TANK_LARGE && shooter->character_type != MODEL_TANK) {
                 const Vec3f a = { 3.0f, 125.0f, 35.0f };
                 const Vec3f b = { 6.0f, -50.0f, 35.0f };
                 const Vec3f c = { 3.0f, 200.0f, 35.0f };
@@ -606,10 +606,10 @@ void weapon_getBulletMuzzlePos(Actor *obj, Vec3f *pos) {
     s32 index;
 
     switch (obj->character_type) {
-    case 0x77:
+    case MODEL_TANK_LARGE:
         index = 1;
         break;
-    case 0x28:
+    case MODEL_TANK:
         index = 2;
         break;
     default:

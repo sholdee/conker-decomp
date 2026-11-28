@@ -53,13 +53,13 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
     dbg = 0; // matching: guards the dead debug blocks below
     applyScale = 1;
     zero = 0.0f;
-    if (obj->type == 0) {
+    if (obj->type == ACTOR_TYPE_NONE) {
         width = depth = 60.0f;
         height = 180.0f;
-    } else if (obj->type == 45) {
+    } else if (obj->type == ACTOR_TYPE_CAMERA_PROBE) {
         height = obj->CameraPtr->wallProbeHeight;
         width = depth = obj->CameraPtr->wallProbeWidth;
-    } else if (obj->type == 4) {
+    } else if (obj->type == ACTOR_TYPE_PROJECTILE) {
         height = obj->bodyHeight * 6.0f;
         width = depth = obj->bodyRadius * 3.0f;
     } else if (obj->type == 44) {
@@ -72,7 +72,7 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
         switch (obj->character_type) {
         case MODEL_CONKER: case MODEL_CONKER_LOD1: case MODEL_CONKER_LOD2: case MODEL_CONKER_LOD3: case MODEL_CONKER_LOD4:
         case MODEL_WEASEL_PATTERNED_SHIRT:
-        case MODEL_TEDIZ_VARIANT_2: case MODEL_SHC_SOLDIER_VARIANT: case 130: case MODEL_UGA_BUGA: case MODEL_UGA_BUGA_SUNGLASSES: case MODEL_CONKER_BLACK_OUTFIT: case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
+        case MODEL_TEDIZ_VARIANT_2: case MODEL_SHC_SOLDIER_VARIANT: case MODEL_CONKER_MECH_SUIT: case MODEL_UGA_BUGA: case MODEL_UGA_BUGA_SUNGLASSES: case MODEL_CONKER_BLACK_OUTFIT: case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
         case MODEL_VILLAGER_BROWN_HAT: case MODEL_VILLAGER_STRIPED_BONNET: case MODEL_ZOMBIE_DARK_SUIT: case MODEL_ZOMBIE_PURPLE_DRESS: case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT: case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT: case MODEL_GREGG_THE_GRIM_REAPER_HOODED: case MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE:
             ext = obj->mv;
             if (ext != NULL && ext->duck_tilt != 0) {
@@ -106,7 +106,7 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
             height = 70.0f;
             width = 90.0; depth = 90.0f; // matching: double literal un-CSEs the constant
             break;
-        case 54:
+        case MODEL_SMALL_PURPLE_DINOSAUR:
             height = 257.0f;
             width = 90.0; depth = 90.0f; // matching: double literal un-CSEs the constant
             break;
@@ -120,12 +120,12 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
             height = 90.0f;
             applyScale = 0;
             break;
-        case 137: case 186:
+        case MODEL_BOMB_BLACK: case 186:
             height = 60.0f;
             width = depth = 30.0f;
             applyScale = 0;
             break;
-        case 83:
+        case MODEL_RAPTOR:
             if (gIsMultiplayer != 0) {
                 width = depth = 150.0f;
                 height = 300.0f;
@@ -140,7 +140,7 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
             width = depth = obj->bodyRadius;
             break;
         }
-        if (obj->lifting > 100 && movement_obj[obj->lifting - 100].character_type == 19) {
+        if (obj->lifting > 100 && movement_obj[obj->lifting - 100].character_type == MODEL_BEEHIVE) {
             depth += 120.0f * obj->scale_xz;
             height += 100.0f * obj->scale_y;
         }

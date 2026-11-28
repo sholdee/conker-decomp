@@ -133,7 +133,7 @@ void particle_updateFogFlash(EmitterEffect *effect) {
     FogFlashData *fog = &effect->data.fog;
     Actor *owner = fog->owner;
 
-    if ((owner->type == 0) || (owner->unique_id != fog->ownerId)) {
+    if ((owner->type == ACTOR_TYPE_NONE) || (owner->unique_id != fog->ownerId)) {
         effect->base.header.state = -1;
     } else {
         actor_flashFog(owner, fog->r, fog->g, fog->b, fog->a, FALSE, fog->rate);

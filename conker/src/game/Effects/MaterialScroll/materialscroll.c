@@ -211,7 +211,8 @@ void effect_updateSwingObject(SwingObject *obj) {
 }
 
 /* Moves bone 1 of the actor to its x/z position at a fixed height of 2706. */
-void func_150DFDA4(Actor *actor) {
+/* bone_updateObject case MODEL_HANGING_CRATE (census: tools/dyntrace/dyntrace.sh --focus 0x60 --focus-borrow --frames 1830 L4). */
+void effect_pinHangingCrateBone1(Actor *actor) {
     f32 (*bone)[4] = actor->ob_matrix_ptr[1];
 
     bone[3][0] = actor->xpos;
@@ -277,7 +278,7 @@ void effect_updateBoltEmitter(BoltEmitter *emitter) {
 
     obj = emitter->src.obj;
     src = &emitter->src;
-    if (obj->type == 0 || obj->unique_id != src->id) {
+    if (obj->type == ACTOR_TYPE_NONE || obj->unique_id != src->id) {
         emitter->base.header.state = -1;
         return;
     }

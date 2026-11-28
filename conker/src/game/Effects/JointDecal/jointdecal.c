@@ -30,7 +30,7 @@ void effect_spawnJointStepEffects(Actor *obj, u8 side, u8 owner) {
     if (obj == NULL) {
         return;
     }
-    if (obj->type == 0 || obj->type == 8) {
+    if (obj->type == ACTOR_TYPE_NONE || obj->type == ACTOR_TYPE_FADING_OUT) {
         return;
     }
     if (obj->ob_matrix_ptr == NULL) {

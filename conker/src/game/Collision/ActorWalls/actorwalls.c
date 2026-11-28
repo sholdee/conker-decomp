@@ -123,7 +123,7 @@ void collision_setProbeHeights(Actor *obj, f32 x, f32 y, f32 z) {
     s32 index;
 
     actor_computeSize(obj, &height, &unk2C, &unk2A);
-    if (obj->type == 0x2D || obj->type == 0x2E || obj->type == 0x2C) {
+    if (obj->type == ACTOR_TYPE_CAMERA_PROBE || obj->type == 0x2E || obj->type == 0x2C) {
         gProbeMidHeight = 0.0f;
         gProbeHeight = height;
     } else {
@@ -140,12 +140,12 @@ void collision_setProbeHeights(Actor *obj, f32 x, f32 y, f32 z) {
         gProbeMidHeight = height >> 1;
         return;
     }
-    if (obj->character_type == 0x53) {
+    if (obj->character_type == MODEL_RAPTOR) {
         gProbeHeight = height;
         gProbeMidHeight = height >> 1;
         return;
     }
-    if (obj->character_type == 0x28) {
+    if (obj->character_type == MODEL_TANK) {
         half = 20;
         gProbeHeight = height - half;
         gProbeMidHeight = half + gProbeHeight * 0.5f;

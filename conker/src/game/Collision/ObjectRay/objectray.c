@@ -43,7 +43,7 @@ s32 collision_castRayAtObjects(Actor *source, f32 fromX, f32 fromY, f32 fromZ, f
     best = -1;
     obj = movement_obj;
     for (i = 0; i < 25; i++, obj++) {
-        if (obj->type != 0 && i != skipIndex && obj->energy != 0 && !obj->imune && i != sourceIndex) {
+        if (obj->type != ACTOR_TYPE_NONE && i != skipIndex && obj->energy != 0 && !obj->imune && i != sourceIndex) {
             hit = math_isBoxInView(view, obj->xpos, obj->ypos + obj->hitOffsetY, obj->zpos,
                                 obj->hitRadius, obj->hitHeight, 0.0f, length, 10.0f, 10.0f);
             if (hit != 0 && (best == -1 || hit < bestHit)) {

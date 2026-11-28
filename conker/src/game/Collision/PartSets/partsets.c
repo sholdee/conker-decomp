@@ -13,11 +13,17 @@
  */
 
 /* Sub-model lists (gSubModelLists): model ids, ModelDef.subModelCount LODs then the extra models. */
-const u8 D_8009CDD0[7] = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x82, 0x96 };
-const u8 D_8009CDD8[6] = { 0x96, 0x96, 0x96, 0x96, 0x96, 0x82 };
+const u8 D_8009CDD0[7] = {
+    MODEL_CONKER, MODEL_CONKER_LOD1, MODEL_CONKER_LOD2, MODEL_CONKER_LOD3, MODEL_CONKER_LOD4, MODEL_CONKER_MECH_SUIT,
+    MODEL_CONKER_BLACK_OUTFIT,
+};
+const u8 D_8009CDD8[6] = {
+    MODEL_CONKER_BLACK_OUTFIT, MODEL_CONKER_BLACK_OUTFIT, MODEL_CONKER_BLACK_OUTFIT, MODEL_CONKER_BLACK_OUTFIT,
+    MODEL_CONKER_BLACK_OUTFIT, MODEL_CONKER_MECH_SUIT,
+};
 const u8 D_8009CDE0[6] = { 0x3A, 0x3A, 0x3A, 0x3A, 0x3A, 0x3D };
-const u8 D_8009CDE8[2] = { 0x54, 0x68 };
-const u8 D_8009CDEC[3] = { 0x5A, 0x5A, 0x5A };
+const u8 D_8009CDE8[2] = { MODEL_CAVEMAN_LARGE, 0x68 };
+const u8 D_8009CDEC[3] = { MODEL_TEDIZ, MODEL_TEDIZ, MODEL_TEDIZ };
 
 /* The parts of each part set (gPartSets). */
 static const PartDef D_8009CDF0[1] = {
@@ -330,10 +336,10 @@ static const PartDef D_8009D470[1] = {
     { 0x12, 0, 2, 0, 0, 52, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D480[1] = {
-    { 0x89, 9, 38, 0, 0, 4, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
+    { MODEL_BOMB_BLACK, 9, ACTOR_TYPE_BOMB, 0, 0, 4, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D490[1] = {
-    { 0xBA, 9, 38, 0, 0, 4, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
+    { 0xBA, 9, ACTOR_TYPE_BOMB, 0, 0, 4, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D4A0[1] = {
     { 0x37, 9, 17, 1, 0, 0, 0, 5, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
@@ -557,7 +563,7 @@ const u8 gModel0ExpressionActions[5] = { 5, 6, 7, 10, 11 };
  * declared without a prototype, as the filters differ in their second and third parameters.
  */
 s32 (*gObjectFilters[7])() = {
-    effect_filterExcludedTargets, func_150FF6B4, func_151C6290, weapon_filterBulletTarget, func_150EF784, NULL, NULL,
+    effect_filterExcludedTargets, weapon_filterNotBlackHelmetWeasel, func_151C6290, weapon_filterBulletTarget, beam_filterTankOnly, NULL, NULL,
 };
 
 /* Per ModelDef.subModelList: the model's sub-model list. */

@@ -113,7 +113,7 @@ void particle_updateSegmentEmitter(SegmentEmitter *effect) {
 
     data = &effect->data.object;
     object = data->object;
-    if (object->type == 0 || object->unique_id != data->objectId) {
+    if (object->type == ACTOR_TYPE_NONE || object->unique_id != data->objectId) {
         effect->base.header.state = -1;
         return;
     }
@@ -450,7 +450,7 @@ void particle_updatePointPairEmitter(SegmentEmitter *effect) {
 
     data = &effect->data.pair;
     object = data->object;
-    if (object->type == 0 || object->unique_id != data->objectId) {
+    if (object->type == ACTOR_TYPE_NONE || object->unique_id != data->objectId) {
         effect->base.header.state = -1;
         return;
     }

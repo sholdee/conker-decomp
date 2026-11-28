@@ -127,7 +127,8 @@ void weapon_getShotFrame(Actor *obj, Vec3f *position, Vec3f *direction, Vec3f *a
 /* Hit reaction (gHitReactionProcs[31]): when the victim `other` is a zombie (MODEL_ZOMBIE_DARK_SUIT or
  * MODEL_ZOMBIE_PURPLE_DRESS) that still shows part 4 (hiddenParts bit 0x80 clear), it applies a shot hit to that part,
  * collision_applyShotPartHit(other, 4, 0), which hides it. */
-void func_150FFD2C(Actor *obj, Actor *other, s32 unused) {
+/* gHitReactionProcs[31]; 0x9F and 0xA0 are the zombies (census: tools/dyntrace/dyntrace.sh --focus 0x8C,0x9A,0x9B,0x9C,0x9D,0x9F,0xA0,0xA2,0xA3,0xA4,0xA6 --frames 4130 L60). */
+void weapon_hitReactZombiePartHit(Actor *obj, Actor *other, s32 unused) {
     if (other->character_type == MODEL_ZOMBIE_DARK_SUIT || other->character_type == MODEL_ZOMBIE_PURPLE_DRESS) {
         if (!(other->hiddenParts & 0x80)) {
             collision_applyShotPartHit(other, 4, 0);

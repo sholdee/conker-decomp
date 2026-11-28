@@ -467,7 +467,7 @@ void particle_updatePointSmoke(ObjEmitterEffect *effect) {
     prev = effect->emitter.pos;
     emitter = &effect->emitter;
     wasValid = effect->emitter.flags & 1;
-    if (obj->type == 0 || obj->unique_id != emitter->uniqueId) {
+    if (obj->type == ACTOR_TYPE_NONE || obj->unique_id != emitter->uniqueId) {
         effect->base.header.state = -1;
         return;
     }
@@ -598,14 +598,14 @@ s32 particle_applyShotHit(Actor *victim, Actor *attacker, Vec3f *from, Vec3f *to
     u16 angle;
 
     if ((victim->character_type == 9) || (victim->character_type == 0xF) || (victim->character_type == MODEL_ROCKMAN) || (victim->character_type == 0x12) ||
-        (victim->character_type == 0x17) || (victim->character_type == 0x1B) || (victim->character_type == 0x1E) || (victim->character_type == 0x28) ||
-        (victim->character_type == 0x29) || (victim->character_type == 0x2A) || (victim->character_type == 0x2B) || (victim->character_type == 0x2C) ||
+        (victim->character_type == MODEL_COG) || (victim->character_type == 0x1B) || (victim->character_type == MODEL_METAL_CRATE_LARGE) || (victim->character_type == MODEL_TANK) ||
+        (victim->character_type == 0x29) || (victim->character_type == 0x2A) || (victim->character_type == MODEL_STOVE) || (victim->character_type == MODEL_PAINT_TIN) ||
         (victim->character_type == 0x2E) || (victim->character_type == MODEL_ROCKMAN_BOW_TIE) || (victim->character_type == 0x41) || (victim->character_type == 0x42) ||
         (victim->character_type == 0x4B) || (victim->character_type == 0x46) || (victim->character_type == MODEL_ROBO_SPIDER) || (victim->character_type == 0x49) ||
         (victim->character_type == 0x4A) || (victim->character_type == 0x4C) || (victim->character_type == 0x4D) || (victim->character_type == 0x4E) ||
-        (victim->character_type == 0x4F) || (victim->character_type == 0x52) || (victim->character_type == 0x5D) || (victim->character_type == 0x60) ||
+        (victim->character_type == MODEL_MISSILE_WITH_FACE) || (victim->character_type == 0x52) || (victim->character_type == 0x5D) || (victim->character_type == MODEL_HANGING_CRATE) ||
         (victim->character_type == 0x61) || (victim->character_type == 0x66) || (victim->character_type == 0x67) || (victim->character_type == MODEL_GREGG_THE_GRIM_REAPER_SCYTHE) ||
-        (victim->character_type == 0x73) || (victim->character_type == 0x77) || (victim->character_type == 0x7B) || (victim->character_type == 0x89) ||
+        (victim->character_type == 0x73) || (victim->character_type == MODEL_TANK_LARGE) || (victim->character_type == 0x7B) || (victim->character_type == MODEL_BOMB_BLACK) ||
         (victim->character_type == 0x8C) || (victim->character_type == 0x8E) || (victim->character_type == 0x8F) || (victim->character_type == MODEL_ROCKWOMAN) ||
         (victim->character_type == 0x9E) || (victim->character_type == 0xA6) || (victim->character_type == MODEL_UNKNOWN_171) || (victim->character_type == 0xAC) ||
         (victim->character_type == MODEL_GREGG_THE_GRIM_REAPER_HOODED) || (victim->character_type == MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE) || (victim->character_type == MODEL_RODENT)) {
@@ -904,7 +904,7 @@ s32 particle_raySphereObjectMask(Vec3f *p0, Vec3f *p1, Actor *self, s8 filter, v
     mask = -1;
     for (i = 0; i < 25; i++) {
         obj = &movement_obj[i];
-        if (obj->type == 0) continue;
+        if (obj->type == ACTOR_TYPE_NONE) continue;
         if (obj->drawtype == 3) continue;
         if (level != LEVEL_W2_WARBOSS && obj->character_type == 0xFF) continue;
         if (obj == self) continue;

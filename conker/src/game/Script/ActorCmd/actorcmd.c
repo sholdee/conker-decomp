@@ -948,7 +948,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         break;
     case 0x8D:
         for (i = 0; i < 25; i++) {
-            if (movement_obj[i].type != 0 && OBJ_INDEX(obj) + 1 == movement_obj[i].owner &&
+            if (movement_obj[i].type != ACTOR_TYPE_NONE && OBJ_INDEX(obj) + 1 == movement_obj[i].owner &&
                 movement_obj[i].drawtype == 5) {
                 actor_remove(&movement_obj[i], 0);
             }
@@ -991,7 +991,7 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
         if (obj == NULL) {
             return 1;
         }
-        if (obj->type == 8 || obj->type == 0x27) {
+        if (obj->type == ACTOR_TYPE_FADING_OUT || obj->type == ACTOR_TYPE_FROZEN_UNTIL_REMOVAL) {
             return 1;
         }
         return 0;

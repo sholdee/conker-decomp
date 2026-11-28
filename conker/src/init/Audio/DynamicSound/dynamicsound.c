@@ -223,7 +223,7 @@ s32 sound_followOwnerCallback(SoundRecord *record, s32 *active, u32 *volume, s32
     if ((obj = record->callback_param1.owner) != NULL) {
         if (*volume != 0) {
             uid = record->callback_param2.val & 0xFF;
-            if ((obj->type != 0) && (uid == obj->unique_id)) {
+            if ((obj->type != ACTOR_TYPE_NONE) && (uid == obj->unique_id)) {
                 *mix = (((u32)obj->floorMaterial >> 3) & 0x30) * 2;
                 record->x = obj->xpos;
                 record->y = obj->ypos;
@@ -263,7 +263,7 @@ s32 sound_followOwnerAnimsCallback(SoundRecord *record, s32 *active, u32 *volume
     if (owner != NULL) {
         gain = *volume;
         if (gain != 0) {
-            if (owner->type != 0) {
+            if (owner->type != ACTOR_TYPE_NONE) {
                 for (id = record->callback_param2.ids; *id != 0; id++) {
                     if ((owner->animseq.uh == *id) || !(record->flags & 1)) {
                         *mix = (((u32)owner->floorMaterial >> 3) & 0x30) * 2;
@@ -684,7 +684,7 @@ s32 sound_playActorSound2(u16 sound, Actor *obj, u32 volume, s16 nearDistance, u
     s32 handle = 0;
     s32 flags = 0;
 
-    if ((obj->type == 0) || (obj->type == 5)) {
+    if ((obj->type == ACTOR_TYPE_NONE) || (obj->type == ACTOR_TYPE_INERT)) {
         return 0;
     }
     if (obj->CameraPtr != NULL) {
@@ -698,13 +698,13 @@ s32 sound_playActorSound2(u16 sound, Actor *obj, u32 volume, s16 nearDistance, u
             if (farDistance < nearDistance) {
                 nearDistance = farDistance - 200;
             }
-        } else if ((obj->character_type == 5) || (obj->character_type == 0x4F) || (obj->character_type == 0x83)) {
+        } else if ((obj->character_type == MODEL_WASP) || (obj->character_type == MODEL_MISSILE_WITH_FACE) || (obj->character_type == 0x83)) {
             flags = 4;
-        } else if ((obj->lifting != 0) && ((obj->character_type == 0x8A) || (obj->character_type == 0x23))) {
+        } else if ((obj->lifting != 0) && ((obj->character_type == MODEL_MACHINE_GUN_TURRET) || (obj->character_type == MODEL_BEEHIVE_TURRET))) {
             flags = 0x100;
         }
         sound_stopByCallback((SoundRecordCallback)sound_followOwnerCallback, obj, obj->unique_id | 0x10000);
-        if (obj->type != 0) {
+        if (obj->type != ACTOR_TYPE_NONE) {
             handle = sound_addDynamicSound(sound, obj->xpos, obj->ypos, obj->zpos,
                                    volume, farDistance, nearDistance,
                                    (SoundRecordCallback)sound_followOwnerCallback, obj,
@@ -719,7 +719,7 @@ s32 sound_playActorSound1(u16 sound, void *owner, u32 volume, s16 nearDistance, 
     Actor *obj = owner;
     s32 flags = 0;
 
-    if ((obj->type == 0) || (obj->type == 5)) {
+    if ((obj->type == ACTOR_TYPE_NONE) || (obj->type == ACTOR_TYPE_INERT)) {
         return 0;
     }
     if ((s32)volume < 0) {
@@ -743,9 +743,9 @@ s32 sound_playActorSound1(u16 sound, void *owner, u32 volume, s16 nearDistance, 
             if (farDistance < nearDistance) {
                 nearDistance = farDistance - 200;
             }
-        } else if ((obj->character_type == 0x8A) && (obj->lifting != 0)) {
+        } else if ((obj->character_type == MODEL_MACHINE_GUN_TURRET) && (obj->lifting != 0)) {
             flags |= 0x100;
-        } else if ((obj->character_type == 0x4F) || (obj->character_type == 0x83)) {
+        } else if ((obj->character_type == MODEL_MISSILE_WITH_FACE) || (obj->character_type == 0x83)) {
             flags |= 4;
         }
         sound_stopByCallback((SoundRecordCallback)sound_followOwnerCallback, obj, obj->unique_id | 0x20000);
@@ -773,7 +773,7 @@ void sound_playActorUntracked(u16 sound, Actor *obj, u32 volume, s16 nearDistanc
     if (volume) {}
     if (volume) {}
     if (volume) {}
-    if (obj->type != 0) {
+    if (obj->type != ACTOR_TYPE_NONE) {
         if (obj->CameraPtr != NULL) {
             u32 mixFlags = obj->floorMaterial;
 
@@ -798,7 +798,7 @@ void sound_playActorUntrackedDelayed(u16 sound, Actor *obj, s32 volume, s16 near
 }
 
 s32 sound_isActorSound2Playing(Actor *obj) {
-    if (obj->type == 0) {
+    if (obj->type == ACTOR_TYPE_NONE) {
         return 0;
     } else {
         if (obj->CameraPtr != NULL) {
@@ -838,7 +838,7 @@ s32 sound_isActorSound1Playing(Actor *obj) {
 void sound_setActorSound2Volume(Actor *obj, u32 volume) {
     s32 index;
 
-    if ((volume != 0) && (obj->type != 0)) {
+    if ((volume != 0) && (obj->type != ACTOR_TYPE_NONE)) {
         if (obj->CameraPtr != NULL) {
             if (obj->soundHandle2 != 0) {
                 sound_setVoiceParam(obj->soundHandle2, 8, *(s32 *)&volume); // matching: the pun makes IDO reload volume from its stack home
@@ -997,7 +997,7 @@ u16 sound_playAt(s32 sound, u16 volume, s16 cents, u8 mix, s32 arg4,
 s32 sound_playOnActor(u16 handle, s32 sound, u16 volume, s16 cents, u8 mix, Actor *obj) {
     f32 scale;
 
-    if ((obj == NULL) || (obj->type == 0)) {
+    if ((obj == NULL) || (obj->type == ACTOR_TYPE_NONE)) {
         return 0;
     }
     if (obj->CameraPtr != NULL) {

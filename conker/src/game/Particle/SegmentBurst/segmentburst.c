@@ -11,7 +11,7 @@ void particle_spawnBoneModelBurst(Actor *actor, u8 owner, s32 list) {
     ModelBurst burst;
     MtxF *bones;
 
-    if ((actor != NULL) && (actor->type != 0)) {
+    if ((actor != NULL) && (actor->type != ACTOR_TYPE_NONE)) {
         bones = actor->ob_matrix_ptr;
         if (actor->ob_matrix_ptr == NULL) { // matching: the original reloads the field rather than testing bones
             return;
@@ -61,7 +61,7 @@ void particle_spawnBoneModelBurst(Actor *actor, u8 owner, s32 list) {
 void particle_attachBloodStrip(Actor *owner, s32 fxOwner, s32 fxList) {
     BloodStripDesc desc;
 
-    if ((owner != NULL) && (owner->type != 0)) {
+    if ((owner != NULL) && (owner->type != ACTOR_TYPE_NONE)) {
         desc.ownerId = owner->unique_id;
         desc.owner = owner;
         desc.bone = 0;

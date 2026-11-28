@@ -207,7 +207,7 @@ s32 text_updateAmount(TextObj *obj) {
 
     style = obj->text.style;
     owner = style->owner;
-    if ((owner->type == 0) || (owner->unique_id != style->ownerId)) {
+    if ((owner->type == ACTOR_TYPE_NONE) || (owner->unique_id != style->ownerId)) {
         return 0;
     }
 

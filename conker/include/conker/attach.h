@@ -73,7 +73,7 @@ s32 attach_hookSpawnProjectile(ModelAttachment *att, Actor *actor);
 void attach_emptyLevelUpdateHookBoilerRoom(s32 unused);
 s32 attach_hookScrollTexH(ModelAttachment *att, Actor *actor);
 s32 attach_hookScrollTexV(ModelAttachment *att, Actor *actor);
-GameCommand *func_150D8590(GameCommand *cmd, s32 index);
+GameCommand *attach_buildStoveCommands(GameCommand *cmd, s32 index);
 void attach_spawnFootImpact(Actor *actor);
 s32 attach_disableLightWithoutExpression(LightEffect *effect);
 

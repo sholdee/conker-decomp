@@ -231,7 +231,7 @@ Gfx *beam_drawStrip(Gfx *gfx, StripObj *strip, s16 view) {
 s32 beam_stripFollowTarget(StripObj *strip) {
     StripTarget *target = &strip->target;
 
-    if (target->obj->type == 0) {
+    if (target->obj->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     strip->p1.x = target->obj->xpos;
@@ -248,7 +248,7 @@ s32 beam_stripFollowTargetBone(StripObj *strip) {
     StripTarget *target = &strip->target;
     MtxF *bones;
 
-    if (target->obj->type == 0) {
+    if (target->obj->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (target->obj->unique_id != target->uniqueId) {

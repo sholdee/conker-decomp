@@ -1395,7 +1395,7 @@ void prop_pulseUntilTouched(WorldObject *obj) {
     if (pulse->state < 3 && !skip) {
         for (i = 0; i < gPlayerCount; i++) {
             character = &movement_obj[i];
-            if (character->type == 0 || character->energy <= 0 || character->playernumber == 0xFF) {
+            if (character->type == ACTOR_TYPE_NONE || character->energy <= 0 || character->playernumber == 0xFF) {
                 continue;
             }
             if (character->moved == 0) {

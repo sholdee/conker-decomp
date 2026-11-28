@@ -18,16 +18,16 @@ void bone_buildCommands(GameCommand *commands, s32 index) {
         commands->opcode = 0x1000;
         return;
     }
-    if (actor->type == 1) {
+    if (actor->type == ACTOR_TYPE_PLAYER) {
         cursor = func_150341BC(commands, index);
     } else {
         switch (actor->character_type) {
-        case 0x2B:
-            cursor = func_150D8590(commands, index);
+        case MODEL_STOVE:
+            cursor = attach_buildStoveCommands(commands, index);
             break;
-        case 0x28:
-        case 0x77:
-            cursor = func_150344A0(commands, index);
+        case MODEL_TANK:
+        case MODEL_TANK_LARGE:
+            cursor = bone_buildTankCommands(commands, index);
             break;
         case 0x4B:
             cursor = effect_emitFacingCommand(commands, index);
@@ -35,19 +35,19 @@ void bone_buildCommands(GameCommand *commands, s32 index) {
         case 0x7B:
             cursor = func_150F1B48(commands, index);
             break;
-        case 0x8A:
-            cursor = func_15034420(commands, index);
+        case MODEL_MACHINE_GUN_TURRET:
+            cursor = bone_buildMachineGunTurretCommands(commands, index);
             break;
-        case 0x21:
-            cursor = func_150BE438(commands, index);
+        case MODEL_BULL:
+            cursor = effect_buildBullCommands(commands, index);
             break;
         case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
-            cursor = func_15034340(commands, index);
+            cursor = bone_buildBlackHelmetWeaselCommands(commands, index);
             break;
         case MODEL_TEDIZ:
         case MODEL_TEDIZ_VARIANT_1:
         case MODEL_TEDIZ_VARIANT_3:
-        case 0x8D:
+        case MODEL_TEDIZ_WHITE_COAT:
             cursor = func_150343B0(commands, index);
             break;
         }
@@ -99,7 +99,8 @@ GameCommand *func_150341BC(GameCommand *cmd, s32 index) {
 }
 
 /* Appends an opcode-6 command scaled from aimPitch, if it is set. */
-GameCommand *func_15034340(GameCommand *cmd, s32 index) {
+/* bone_buildCommands case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM (census: tools/dyntrace/dyntrace.sh --focus 0x98 --focus-borrow --frames 1830 L4). */
+GameCommand *bone_buildBlackHelmetWeaselCommands(GameCommand *cmd, s32 index) {
     Actor *actor = &movement_obj[index];
 
     if (actor->aimPitch != 0) {
@@ -110,7 +111,7 @@ GameCommand *func_15034340(GameCommand *cmd, s32 index) {
     return cmd;
 }
 
-/* Identical to func_15034340. */
+/* Identical to bone_buildBlackHelmetWeaselCommands. */
 GameCommand *func_150343B0(GameCommand *cmd, s32 index) {
     Actor *actor = &movement_obj[index];
 
@@ -123,7 +124,8 @@ GameCommand *func_150343B0(GameCommand *cmd, s32 index) {
 }
 
 /* Converts taskint[0] (tenths of a degree) to angle units and splits it across an opcode-0 and an opcode-0x18 command. */
-GameCommand *func_15034420(GameCommand *cmd, s32 index) {
+/* bone_buildCommands case MODEL_MACHINE_GUN_TURRET (census: tools/dyntrace/dyntrace.sh --focus 0x5F,0x8A --frames 2060 L38). */
+GameCommand *bone_buildMachineGunTurretCommands(GameCommand *cmd, s32 index) {
     s16 part;
     s16 value;
 
@@ -142,7 +144,8 @@ GameCommand *func_15034420(GameCommand *cmd, s32 index) {
  * opcode 0x12 with the second angle, opcode 0xE with the negated first one,
  * both scaled by 65536 / 18000.
  */
-GameCommand *func_150344A0(GameCommand *cmd, s32 index) {
+/* bone_buildCommands case MODEL_TANK and MODEL_TANK_LARGE (census: tools/dyntrace/dyntrace.sh --focus 0x28 --focus-borrow --frames 1830 L4; tools/dyntrace/dyntrace.sh --focus 0x77 --focus-borrow --frames 1830 L4). */
+GameCommand *bone_buildTankCommands(GameCommand *cmd, s32 index) {
     s32 angle;
 
     cmd[0].opcode = 0x12;
@@ -172,7 +175,7 @@ void bone_updateChainByType(s32 index) {
 /* Per-object update hook for objects that have bone matrices. */
 void bone_updateObject(s32 index) {
     if (movement_obj[index].ob_matrix_ptr != NULL) {
-        if (movement_obj[index].type == 1 || movement_obj[index].drawtype == 7) {
+        if (movement_obj[index].type == ACTOR_TYPE_PLAYER || movement_obj[index].drawtype == 7) {
             bone_updateChainByType(index);
         }
 
@@ -193,8 +196,8 @@ void bone_updateObject(s32 index) {
         case 0x7B:
             func_150F1A00(&movement_obj[index]);
             break;
-        case 0x60:
-            func_150DFDA4(&movement_obj[index]);
+        case MODEL_HANGING_CRATE:
+            effect_pinHangingCrateBone1(&movement_obj[index]);
             break;
         }
     }
@@ -238,7 +241,7 @@ void bone_collapseAllMaskedBones(void) {
     }
 
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type != 0 && movement_obj[i].hiddenBones != 0) {
+        if (movement_obj[i].type != ACTOR_TYPE_NONE && movement_obj[i].hiddenBones != 0) {
             bone_collapseMaskedBones(&movement_obj[i]);
         }
     }

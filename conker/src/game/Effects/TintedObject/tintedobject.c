@@ -246,7 +246,7 @@ void func_150D7928(Actor *obj) {
         obj->ygrav = 6.0f;
         angleOffset = player->bodyLean * 0.45f;
         obj->stickspeed = player->lean_angle;
-        if (id == 0x7F) {
+        if (id == MODEL_BARREL) {
             player->imune = 20;
             player->floorMaterial &= ~0x1F;
             player->floorMaterial |= 4;
@@ -299,7 +299,7 @@ void func_150D7928(Actor *obj) {
             }
         } else {
             for (n = 0; n != 2; n++) {
-                if (movement_obj[n].type == 1) {
+                if (movement_obj[n].type == ACTOR_TYPE_PLAYER) {
                     if (movement_obj[n].mv->rt_context_b == 0 && movement_obj[n].mv->weapon_status == 0 && (gCollidedActors & (1 << n)) &&
                         movement_obj[n].yspd < 0.0f) {
                         obj->owner = n;

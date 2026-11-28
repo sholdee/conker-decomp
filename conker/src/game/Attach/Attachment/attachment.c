@@ -1210,7 +1210,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             animId = 0;
             if (owner->drawtype == 5) {
                 att->bone = 0;
-            } else if (owner->character_type == 0x8B) {
+            } else if (owner->character_type == MODEL_SCARECROW) {
                 att->bone = 6;
                 switch (state) {
                 case 12:
@@ -1266,7 +1266,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             animId = 0;
             if (owner->drawtype == 5) {
                 att->bone = 0;
-            } else if (owner->character_type == 0x8B) {
+            } else if (owner->character_type == MODEL_SCARECROW) {
                 att->bone = 6;
                 switch (state) {
                 case 19:
@@ -2156,7 +2156,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             }
             break;
         case 0x98:
-            if (owner->character_type == 0x8B) {
+            if (owner->character_type == MODEL_SCARECROW) {
                 att->bone = 6;
                 animId = 5;
                 break;
@@ -2625,7 +2625,7 @@ s32 attach_soundCallback(SoundRecord *record, s32 *active, u32 *volume, s32 *pan
 
     att = record->callback_param1.ptr;
     owner = record->callback_param2.obj;
-    if ((att != NULL) && (owner != NULL) && (owner->type != 0)) {
+    if ((att != NULL) && (owner != NULL) && (owner->type != ACTOR_TYPE_NONE)) {
         record->x = owner->xpos;
         record->y = owner->ypos;
         record->z = owner->zpos;

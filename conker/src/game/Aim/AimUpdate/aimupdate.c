@@ -263,7 +263,7 @@ void aim_updateByType(void) {
     do {} while (0); // matching: the empty loop splits the block and swaps IDO's register choice for clearTarget/forceSearch
     clearTarget = 0;
     switch (movement_obj[dc_glbl_CharNum].character_type) {
-    case 130:
+    case MODEL_CONKER_MECH_SUIT:
         bone = 12;
         refBone = 1;
         break;
@@ -271,15 +271,15 @@ void aim_updateByType(void) {
         bone = 4;
         refBone = 3;
         break;
-    case 164:
+    case MODEL_VAMPIRE:
         bone = 4;
         refBone = 3;
         break;
-    case 94:
+    case MODEL_ALIEN:
         bone = 4;
         refBone = 3;
         break;
-    case 151:
+    case MODEL_FEMALE_SQUIRREL_BLACK_OUTFIT:
         bone = 4;
         refBone = 3;
         break;
@@ -287,7 +287,7 @@ void aim_updateByType(void) {
         bone = 5;
         refBone = 4;
         break;
-    case 139:
+    case MODEL_SCARECROW:
         bone = 33;
         refBone = 32;
         break;
@@ -296,7 +296,7 @@ void aim_updateByType(void) {
         bone = 4;
         refBone = 3;
         break;
-    case 134:
+    case MODEL_WEASEL_BLACK_SUIT:
         refBone = 3;
         bone = 5;
         if (gAimPass == 0) {
@@ -336,11 +336,11 @@ void aim_updateByType(void) {
             refBone = 4;
         }
         break;
-    case 121:
+    case MODEL_COW:
         bone = 27;
         refBone = 26;
         break;
-    case 33:
+    case MODEL_BULL:
         bone = 25;
         refBone = 24;
         break;
@@ -397,11 +397,11 @@ void aim_updateByType(void) {
         bone = 4;
         refBone = 3;
         break;
-    case 105:
+    case MODEL_CAVEWOMAN:
         bone = 4;
         refBone = 3;
         break;
-    case 138:
+    case MODEL_MACHINE_GUN_TURRET:
         if (gIsMultiplayer != 0) {
             return;
         }
@@ -418,7 +418,7 @@ void aim_updateByType(void) {
     case MODEL_TEDIZ_AMMUNITION_BELT:
     case MODEL_TEDIZ_VARIANT_1:
     case MODEL_TEDIZ_VARIANT_3:
-    case 141:
+    case MODEL_TEDIZ_WHITE_COAT:
         bone = 3;
         refBone = 2;
         break;
@@ -430,7 +430,7 @@ void aim_updateByType(void) {
         bone = 4;
         refBone = 3;
         break;
-    case 84:
+    case MODEL_CAVEMAN_LARGE:
         bone = 29;
         refBone = 28;
         skipUnk127 = 1;
@@ -454,9 +454,9 @@ void aim_updateByType(void) {
     setAnyRange:
         anyRange = 1;
         break;
-    case 80:
+    case MODEL_BAT_BROWN:
     case MODEL_UNKNOWN_154:
-    case 155:
+    case MODEL_BAT_BLACK:
         bone = 13;
         refBone = 2;
         break;
@@ -476,7 +476,7 @@ void aim_updateByType(void) {
         bone = 3;
         refBone = 3;
         break;
-    case 40:
+    case MODEL_TANK:
         if (gAimPass == 0) {
             bone = 2;
             refBone = 0;
@@ -493,7 +493,7 @@ void aim_updateByType(void) {
             relative = 1;
         }
         break;
-    case 43:
+    case MODEL_STOVE:
         bone = 1;
         refBone = 0;
         limitIdx = 3;
@@ -508,25 +508,25 @@ void aim_updateByType(void) {
         refBone = 4;
         limitIdx = 5;
         break;
-    case 83:
-    case 165:
+    case MODEL_RAPTOR:
+    case MODEL_RAPTOR_RED:
         bone = 5;
         refBone = 0;
         limitIdx = 7;
         break;
-    case 54:
+    case MODEL_SMALL_PURPLE_DINOSAUR:
         bone = 4;
         refBone = 3;
         limitIdx = 4;
         break;
-    case 45:
+    case MODEL_PAINTBRUSH:
         bone = 5;
         refBone = 4;
         skipUnk127 = 1;
         break;
-    case 12:
+    case MODEL_PITCHFORK:
     case MODEL_UGA_BUGA_BLUE_HEADGEAR:
-    case 34:
+    case MODEL_MOUSE:
     case 179:
         bone = 4;
         refBone = 3;
@@ -535,13 +535,13 @@ void aim_updateByType(void) {
         bone = 4;
         refBone = 3;
         break;
-    case 32:
+    case MODEL_CHEESE:
     case 140:
     case 147:
         bone = 2;
         refBone = 1;
         break;
-    case 5:
+    case MODEL_WASP:
     case 173:
     case 174:
     case 175:
@@ -897,11 +897,11 @@ s32 aim_findNearestObject(f32 *out, s32 refBone, s32 bone, s32 objIndex, f32 ran
     }
     selfLink = objIndex + 1;
     selfId = movement_obj[objIndex].character_type;
-    if (selfId == 5 || selfId == 173 || selfId == 174 || selfId == 175) {
+    if (selfId == MODEL_WASP || selfId == 173 || selfId == 174 || selfId == 175) {
         allowSameId = 0;
     }
-    if (selfId == 45) {
-        excludedId = 44;
+    if (selfId == MODEL_PAINTBRUSH) {
+        excludedId = MODEL_PAINT_TIN;
     }
     if (!anyRange) {
         maxDist = movement_obj[objIndex].sightRange * 8;
@@ -910,7 +910,7 @@ s32 aim_findNearestObject(f32 *out, s32 refBone, s32 bone, s32 objIndex, f32 ran
         maxDist = 1600000000.0f;
     }
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type == 0) {
+        if (movement_obj[i].type == ACTOR_TYPE_NONE) {
             continue;
         }
         if (movement_obj[i].character_type == 0xFF) {
@@ -1469,7 +1469,7 @@ void aim_updateLock(Actor *obj) {
     data = obj->camData;
     if (data != NULL) {
         id = obj->character_type;
-        if ((id == 0x53 && obj->animseq.uh == 0x15) || gLevelLoadState != 0) {
+        if ((id == MODEL_RAPTOR && obj->animseq.uh == 0x15) || gLevelLoadState != 0) {
             for (i = 0; i < 3; i++) {
                 data->timer[i] = 40;
                 data->blend[i] = 0;
@@ -1489,7 +1489,7 @@ void aim_updateLock(Actor *obj) {
                 }
             }
 
-            if (obj->type == 1) {
+            if (obj->type == ACTOR_TYPE_PLAYER) {
                 if (obj->energy == 0 || (obj->inwater != 0 && obj->speed < 5.0f) ||
                     obj->mv->SniperState != 0 || obj->speed > 20.0f) {
                     obj->animFlags |= 4;
@@ -1671,13 +1671,14 @@ void func_1503A60C(void) {
     mtx[3][2] = movement_obj[dc_glbl_CharNum].unk178;
 }
 
-static u8 gAimPassScaleBones[] = { 1, 4, 14, 18, 22 }; /* per aim pass: the bone func_1503A678 scales */
+static u8 gAimPassScaleBones[] = { 1, 4, 14, 18, 22 }; /* per aim pass: the bone aim_widenMouse scales */
 
 /*
  * For object type 0x22: scales bone gAimPassScaleBones[gAimPass] by 1 + unk20A / 64 in x and z (the inverse for
  * every pass after the first), keeping its translation.
  */
-void func_1503A678(void) {
+/* Aim callback [3] of D_80088580; 0x22 is MODEL_MOUSE (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
+void aim_widenMouse(void) {
     Actor *obj;
     f32 (*bone)[4];
     f32 scale[3];
@@ -1688,7 +1689,7 @@ void func_1503A678(void) {
     f32 pos[3];
 
     obj = &movement_obj[dc_glbl_CharNum];
-    if (obj->character_type == 0x22) {
+    if (obj->character_type == MODEL_MOUSE) {
         factor = movement_obj[dc_glbl_CharNum].unk20A;
         factor /= 64.0f;
         factor += 1.0f;
@@ -1721,14 +1722,14 @@ void func_1503A678(void) {
     }
 }
 
-/* Runs aim_updateByType as the first pass (gAimPass = 0), then func_1503A678 with the real pass number. */
+/* Runs aim_updateByType as the first pass (gAimPass = 0), then aim_widenMouse with the real pass number. */
 void func_1503A7F0(void) {
     s32 pass = gAimPass;
 
     gAimPass = 0;
     aim_updateByType();
     gAimPass = pass;
-    func_1503A678();
+    aim_widenMouse();
 }
 
 
@@ -1801,20 +1802,20 @@ void aim_turnHead(Actor *obj) {
     case 82:
         bone = 0;
         break;
-    case 21:
+    case MODEL_WICKER_CRATE:
         bone = 3;
         break;
-    case 84:
+    case MODEL_CAVEMAN_LARGE:
         bone = 29;
         break;
     case 69:
         bone = 3;
         break;
-    case 24:
-    case 30:
+    case MODEL_METAL_CRATE:
+    case MODEL_METAL_CRATE_LARGE:
         bone = 2;
-        if (id == 30) {
-            preferId = 34;
+        if (id == MODEL_METAL_CRATE_LARGE) {
+            preferId = MODEL_MOUSE;
         }
         break;
     case MODEL_CONKER:
@@ -1822,7 +1823,7 @@ void aim_turnHead(Actor *obj) {
     case MODEL_CONKER_LOD2:
     case MODEL_CONKER_LOD3:
     case MODEL_CONKER_LOD4:
-    case 130:
+    case MODEL_CONKER_MECH_SUIT:
     case MODEL_CONKER_BLACK_OUTFIT:
         bone = 12;
         search = 0;

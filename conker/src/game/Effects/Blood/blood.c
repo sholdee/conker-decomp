@@ -157,7 +157,7 @@ void *blood_spawnDrip(BloodDripDesc *desc, s32 extraSize, u8 fxOwner, s32 fxList
     flags = drip->desc.flags;
     if (flags & BLOOD_DRIP_ON_BONE) {
         owner = drip->desc.owner;
-        if ((owner->type == 0) || (owner->unique_id != drip->desc.ownerId)) {
+        if ((owner->type == ACTOR_TYPE_NONE) || (owner->unique_id != drip->desc.ownerId)) {
             effect_destroyObject(&drip->header);
             return NULL;
         }
@@ -225,7 +225,7 @@ void blood_updateDrip(BloodDrip *drip) {
         position[2] = drip->desc.owner->zpos;
     } else {
         if (flags & BLOOD_DRIP_ON_BONE) {
-            if ((drip->desc.owner->type == 0) || (drip->desc.owner->type == 8) ||
+            if ((drip->desc.owner->type == ACTOR_TYPE_NONE) || (drip->desc.owner->type == ACTOR_TYPE_FADING_OUT) ||
                 (drip->desc.owner->unique_id != drip->desc.ownerId)) {
                 effect_destroyObject(&drip->header);
                 return;
@@ -529,7 +529,7 @@ void blood_updateStrip(BloodStrip *obj) {
     MtxF *boneMatrix;
 
     kill = 0;
-    if (strip->owner->type == 0 || strip->owner->unique_id != strip->ownerId) {
+    if (strip->owner->type == ACTOR_TYPE_NONE || strip->owner->unique_id != strip->ownerId) {
         kill = 1;
     }
     if (strip->active & 1) {
@@ -1426,7 +1426,7 @@ void blood_spawnActorImpact(Actor *actor, Vec3f *from, Vec3f *to,
         }
         mode = actor->character_type;
         switch (mode) {
-            case 5:
+            case MODEL_WASP:
             case 173:
             case 174:
             case 175:
@@ -1440,9 +1440,9 @@ void blood_spawnActorImpact(Actor *actor, Vec3f *from, Vec3f *to,
                 effect_throwDebrisBurst(from, owner, list);
                 mode = 2;
                 break;
-            case 40:
-            case 119:
-            case 138:
+            case MODEL_TANK:
+            case MODEL_TANK_LARGE:
+            case MODEL_MACHINE_GUN_TURRET:
             case 140:
                 if ((math_random() & 1) == 0) {
                     mode = 2;
@@ -1460,7 +1460,7 @@ void blood_spawnActorImpact(Actor *actor, Vec3f *from, Vec3f *to,
             case MODEL_TEDIZ_VARIANT_1:
             case MODEL_TEDIZ_VARIANT_2:
             case MODEL_TEDIZ_VARIANT_3:
-            case 141:
+            case MODEL_TEDIZ_WHITE_COAT:
             case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT:
                 mode = actor->imune;
                 if (mode == 0xFF) {

@@ -681,7 +681,7 @@ void screen_updateIrises(void) {
                 f32 height;
 
                 model = actor->ob_matrix_ptr;
-                if (actor->type == 1) {
+                if (actor->type == ACTOR_TYPE_PLAYER) {
                     model += 12; // bone 12
                 }
                 height = actor->scale_y * 40.0f;

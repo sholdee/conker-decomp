@@ -720,7 +720,7 @@ s32 trail_followWaveTrail(WaveTrail *trail) {
     entries = trail->points;
     owner = info->owner;
     anchor = info->anchor;
-    if (owner != NULL && (owner->type == 0 || owner->unique_id != info->ownerId)) {
+    if (owner != NULL && (owner->type == ACTOR_TYPE_NONE || owner->unique_id != info->ownerId)) {
         return 0;
     }
     if (gFrameTicks > 0) {
@@ -1309,7 +1309,7 @@ Gfx *trail_drawStripEffect(Gfx *gfx, StripEffect *effect, s16 cameraIdx) {
 
     owner = effect->data.owner;
     data = &effect->data;
-    if (owner->type == 0 || owner->unique_id != data->ownerId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->ownerId) {
         effect->base.header.state = -1;
         return gfx;
     }
@@ -1677,7 +1677,7 @@ void trail_updateTrackerEffect(TrackerEffect *effect) {
     data = &effect->data;
     owner = data->owner;
 
-    if (owner->type == 0 || owner->unique_id != data->ownerId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->ownerId) {
         effect->base.header.state = -1;
         return;
     }

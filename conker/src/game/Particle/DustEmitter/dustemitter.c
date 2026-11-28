@@ -61,7 +61,7 @@ void particle_updateDustEmitter(DustEmitter *effect) {
 
     owner = effect->data.owner;
     data = &effect->data;
-    if (owner->type == 0 || owner->unique_id != data->ownerId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->ownerId) {
         effect->base.header.state = -1;
         return;
     }
@@ -277,7 +277,7 @@ DustEmitter *particle_startObjDustEmitter(Actor *obj, s16 duration, u8 owner, s3
     case MODEL_SHC_SOLDIER:
         kind = 2;
         break;
-    case 0x79:
+    case MODEL_COW:
         kind = 3;
         break;
     }

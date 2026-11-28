@@ -49,7 +49,7 @@ void particle_updateFollowEffect(FollowEffect *effect) {
     owner = effect->data.owner;
     data = &effect->data;
     if (owner) {} // matching: raises owner's register priority over data
-    if (owner->type == 0 || owner->unique_id != data->ownerId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->ownerId) {
         effect->base.header.state = -1;
         return;
     }
@@ -561,7 +561,7 @@ s32 particle_updateFollowDrift(FollowParticle *particle, Vec3f *prevPos) {
 
     data = &particle->data.drift;
     owner = data->owner;
-    if (owner->type == 0 || owner->unique_id != data->ownerId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->ownerId) {
         return 0;
     }
     particle_getPointAboveObj(owner, &particle->head.desc.pos);
@@ -620,7 +620,7 @@ s32 particle_updateFollowGrow(FollowParticle *particle, Vec3f *prevPos) {
     data = &particle->data.grow;
     owner = data->owner;
 
-    if (owner->type == 0 || owner->unique_id != data->ownerId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->ownerId) {
         return 0;
     }
 

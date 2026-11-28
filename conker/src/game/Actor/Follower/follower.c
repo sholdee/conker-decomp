@@ -23,7 +23,7 @@ void actor_updateFollower(Actor *self) {
     s32 mask;
 
     searchState = 1;
-    if (self->character_type == 0x23) {
+    if (self->character_type == MODEL_BEEHIVE_TURRET) {
         searchState = 10;
         runState = 11;
         mountWalk = 12;

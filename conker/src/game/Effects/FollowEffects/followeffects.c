@@ -86,7 +86,7 @@ s32 effect_projectOwnerModelTexCoords(DynModel *effect, s16 viewport) {
 
     ref = DYNMODEL_USERDATA(effect);
     owner = ref->actor;
-    if (owner->type == 0 || owner->unique_id != ref->uniqueId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != ref->uniqueId) {
         effect_destroyObject(&effect->header);
     }
     model = owner->ob_matrix_ptr;
@@ -871,7 +871,7 @@ void effect_emitBloodDropSpray(f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz, Effe
 s32 effect_isBloodTrailOwnerActive(OwnedEffect40 *effect) {
     Actor *owner = effect->owner.actor;
 
-    if (owner->type == 0) {
+    if (owner->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     return 1;
@@ -958,7 +958,7 @@ s32 effect_followRibbonTrail(RibbonTrail *trail) {
     data = trail->data;
     points = trail->points;
     owner = data->owner.actor;
-    if (owner->type == 0 || owner->unique_id != data->owner.uniqueId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->owner.uniqueId) {
         trail->head.tmpl.flags |= 8;
         return 1;
     }
@@ -1224,7 +1224,7 @@ void effect_ribbonTrailMessage(RibbonTrail *trail, ActorMsg *msg, u8 msgId) {
 s32 effect_isLightTrackOwnerValid(OwnedEffect28 *effect) {
     Actor *owner = effect->owner.actor;
 
-    if (owner->type == 0) {
+    if (owner->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (owner->unique_id != effect->owner.uniqueId) {
@@ -1372,7 +1372,7 @@ f32 effect_getBloodStripRate(AgedBloodStrip *strip) {
 void effect_updateBloodStripParticle(SpriteParticle *particle, Vec3f *prevPos) {
     Actor *owner = particle->data.dragOwner.owner.actor;
 
-    if (owner->type != 0 && owner->character_type != 0xFF) {
+    if (owner->type != ACTOR_TYPE_NONE && owner->character_type != 0xFF) {
         particle->head.desc.offset.x = owner->xpos;
         particle->head.desc.offset.y = owner->ypos;
         particle->head.desc.offset.z = owner->zpos;
@@ -1558,7 +1558,7 @@ void effect_updateBoneBurst(BurstEffect *effect) {
 
     data = &effect->data;
     owner = data->owner;
-    if (owner->type == 0 || owner->unique_id != data->ownerId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->ownerId) {
         effect->base.header.state = -1;
         return;
     }
@@ -1720,7 +1720,7 @@ Vtx *effect_buildBurstSparkVtx(BurstSpark *spark, s16 viewport) {
     Actor *owner = data->owner;
     BeamScale scale;
 
-    if (owner->unique_id != data->ownerId || owner->type == 0) {
+    if (owner->unique_id != data->ownerId || owner->type == ACTOR_TYPE_NONE) {
         effect_destroyObject(&spark->head.header);
         return NULL;
     }

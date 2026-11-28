@@ -8,7 +8,8 @@
 
 
 /* Actor id 0x20 with a ob_matrix_ptr model: spawns one 0x29E9 particle near it with the actor as owner. */
-s32 func_150BB760(Actor *actor) {
+/* Acts only for MODEL_CHEESE; only caller event_spawnCheeseParticle (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
+s32 effect_spawnCheeseParticle(Actor *actor) {
     ParticleSpawn particle;
     f32 width;
     f32 height;
@@ -17,10 +18,10 @@ s32 func_150BB760(Actor *actor) {
     f32 offsetX;
     f32 offsetZ;
 
-    if (actor->character_type != 0x20) {
+    if (actor->character_type != MODEL_CHEESE) {
         return 1;
     }
-    if (actor != NULL && actor->type != 0 && actor->ob_matrix_ptr != NULL) {
+    if (actor != NULL && actor->type != ACTOR_TYPE_NONE && actor->ob_matrix_ptr != NULL) {
         width = actor->bodyRadius;
         height = actor->bodyHeight;
         sine = math_cosBinAngleMasked(actor->angle >> 8);
@@ -103,7 +104,8 @@ s32 func_150BB760(Actor *actor) {
 
 /* Actor id 0x20: effect_initQuadFxTemplate/effect_spawnQuadFx request, then bursts of 0x29E9 particles,
  * particle_spawnSplash effects and two 0x39E8 particles, then sound_playAt. */
-s32 func_150BBB5C(Actor *actor) {
+/* Death effect of MODEL_CHEESE (killrespawn.c, yspd >= -20); 0x20 is MODEL_CHEESE (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
+s32 effect_spawnCheeseBreakUp(Actor *actor) {
     ParticleSpawn particle;
     s8 i;
     QuadFxData request;
@@ -117,10 +119,10 @@ s32 func_150BBB5C(Actor *actor) {
     f32 offsetX;
     f32 offsetZ;
 
-    if (actor->character_type != 0x20) {
+    if (actor->character_type != MODEL_CHEESE) {
         return 1;
     }
-    if (actor != NULL && actor->type != 0) {
+    if (actor != NULL && actor->type != ACTOR_TYPE_NONE) {
         width = actor->bodyRadius;
         height = actor->bodyHeight;
         count1 = (math_random() & 3) + 6;
@@ -307,8 +309,9 @@ s32 func_150BBB5C(Actor *actor) {
     }
 }
 
-/* Actor id 0x20: like func_150BBB5C but smaller, with no request; stops early if spawning fails. */
-s32 func_150BC488(Actor *actor) {
+/* Actor id 0x20: like effect_spawnCheeseBreakUp but smaller, with no request; stops early if spawning fails. */
+/* Death effect of MODEL_CHEESE (killrespawn.c, yspd < -20); 0x20 is MODEL_CHEESE (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
+s32 effect_spawnCheeseFallBreakUp(Actor *actor) {
     f32 width;
     s32 count;
     s32 ok;
@@ -316,10 +319,10 @@ s32 func_150BC488(Actor *actor) {
     s32 n;
     ParticleSpawn particle;
 
-    if (actor->character_type != 0x20) {
+    if (actor->character_type != MODEL_CHEESE) {
         return 1;
     }
-    if (actor != NULL && actor->type != 0) {
+    if (actor != NULL && actor->type != ACTOR_TYPE_NONE) {
         width = actor->bodyRadius;
         count = (math_random() & 3) + 6;
         particle.model = 1;
@@ -497,10 +500,10 @@ s32 func_150BCBBC(Actor *actor) {
     s32 ok;
     ParticleSpawn particle;
 
-    if (actor->character_type != 0x20) {
+    if (actor->character_type != MODEL_CHEESE) {
         return 1;
     }
-    if (actor != NULL && actor->type != 0) {
+    if (actor != NULL && actor->type != ACTOR_TYPE_NONE) {
         width = actor->bodyRadius;
         height = actor->bodyHeight;
         count = math_random() & 1;

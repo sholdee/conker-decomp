@@ -367,7 +367,7 @@ s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
             return 0;
         }
         return 1;
-    case 0x53:
+    case MODEL_RAPTOR:
         *kind = 17;
         if (variant > 0) {
             return 0;
@@ -401,7 +401,7 @@ s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
             return 0;
         }
         return 1;
-    case 0x50:
+    case MODEL_BAT_BROWN:
         *kind = 3;
         if (variant > 0) {
             return 0;
@@ -498,7 +498,7 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
         data = D_800A7B08;
         *found = 1;
         break;
-    case 0x53:
+    case MODEL_RAPTOR:
         data = D_800A7B0C;
         *found = 1;
         break;
@@ -522,7 +522,7 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
         data = D_800A7AD0;
         *found = 1;
         break;
-    case 0x50:
+    case MODEL_BAT_BROWN:
         data = D_800A7AD4;
         *found = 1;
         break;

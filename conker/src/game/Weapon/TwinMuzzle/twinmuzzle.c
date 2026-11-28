@@ -112,20 +112,21 @@ WeaponProjectile *weapon_fireTwinMuzzleShot(Actor *actor, u8 slot, u8 fxOwner, s
 
 /* Returns whether `actor` is not `self`, is active (nonzero type) and has one of the ids 0-4, 40
  * or 119. */
-s32 func_150EC3D4(Actor *actor, Actor *self) {
+/* No caller; 0x28 and 0x77 are the tanks (census: tools/dyntrace/dyntrace.sh --focus 0x28 --focus-borrow --frames 1830 L4; tools/dyntrace/dyntrace.sh --focus 0x77 --focus-borrow --frames 1830 L4). */
+s32 weapon_isOtherConkerOrTank(Actor *actor, Actor *self) {
     s32 id;
 
     if (actor == self) {
         return FALSE;
     }
-    if (actor->type == 0) {
+    if (actor->type == ACTOR_TYPE_NONE) {
         return FALSE;
     }
     id = actor->character_type;
     if (id == 0xFF) {
         return FALSE;
     }
-    if (id == MODEL_CONKER || id == MODEL_CONKER_LOD1 || id == MODEL_CONKER_LOD2 || id == MODEL_CONKER_LOD3 || id == MODEL_CONKER_LOD4 || id == 40 || id == 119) {
+    if (id == MODEL_CONKER || id == MODEL_CONKER_LOD1 || id == MODEL_CONKER_LOD2 || id == MODEL_CONKER_LOD3 || id == MODEL_CONKER_LOD4 || id == MODEL_TANK || id == MODEL_TANK_LARGE) {
         return TRUE;
     }
     return FALSE;

@@ -219,7 +219,7 @@ void actor_kill(Actor *actor, s32 cause) {
             gLastDeathKind = 3;
             break;
         case 6:
-            if (actor->type == 1 || actor->type == 0x15 || actor->drawtype == 3 ||
+            if (actor->type == ACTOR_TYPE_PLAYER || actor->type == ACTOR_TYPE_FLYING_PLAYER || actor->drawtype == 3 ||
                 actor->attach_char != 0) {
                 sound = 0x170;
             }
@@ -328,9 +328,9 @@ void actor_respawn(Actor *actor) {
             choice = (math_random() & 0xF) + 0x11;
             player_setStat(slot, 0, choice);
             if (choice < 0x1D) {
-                gSpawnRecords[slot].type = 0x9C;
+                gSpawnRecords[slot].type = MODEL_VILLAGER_BROWN_HAT;
             } else {
-                gSpawnRecords[slot].type = 0x9D;
+                gSpawnRecords[slot].type = MODEL_VILLAGER_STRIPED_BONNET;
             }
         }
     }
@@ -435,7 +435,7 @@ s32 actor_runDeathEffect(Actor *actor) {
     void *handle;
 
     switch (actor->character_type) {
-    case 0x7F:
+    case MODEL_BARREL:
         particle_spawnObjDebrisBurst(actor, 0xFF, 1);
         break;
     case MODEL_ROCKMAN:
@@ -458,10 +458,10 @@ s32 actor_runDeathEffect(Actor *actor) {
             trail_breakApart(actor, 0xFF, 1);
         }
         return 0;
-    case 0x79:
+    case MODEL_COW:
         effect_spawnDeathDebrisSplash(actor, 0xFF, 1);
         break;
-    case 0x05:
+    case MODEL_WASP:
     case 0xAD:
     case 0xAE:
     case 0xAF:
@@ -469,7 +469,7 @@ s32 actor_runDeathEffect(Actor *actor) {
         actor_breakIntoParts(actor, 0);
         effect_spawnAttachedBursts(actor);
         return 1;
-    case 0x53:
+    case MODEL_RAPTOR:
         if (gIsMultiplayer != 0) {
             actor_kill(actor, 10);
             return 2;
@@ -481,8 +481,8 @@ s32 actor_runDeathEffect(Actor *actor) {
             return 2;
         }
         break;
-    case 0x28:
-    case 0x77:
+    case MODEL_TANK:
+    case MODEL_TANK_LARGE:
         spawned = NULL;
         effect_spawnTankExplosion(actor, 0xFF, 1);
         func_15145A50(actor);
@@ -518,14 +518,14 @@ s32 actor_runDeathEffect(Actor *actor) {
     case 0x0D:
         effect_spawnBreakUp(actor, 0xFF, 1);
         break;
-    case 0x20:
+    case MODEL_CHEESE:
         if (actor->yspd < -20.0f) {
-            func_150BC488(actor);
+            effect_spawnCheeseFallBreakUp(actor);
         } else {
-            func_150BBB5C(actor);
+            effect_spawnCheeseBreakUp(actor);
         }
         break;
-    case 0x4F:
+    case MODEL_MISSILE_WITH_FACE:
     case 0x83:
         func_151A6C90(actor, 0xFF, 1);
         break;
@@ -617,7 +617,7 @@ Gfx *func_1507DB6C(Gfx *gfx, s32 player) {
 
 /* Sets bits in actor->hiddenBones (after re-running collision_removePartSet 0x44/0x23 when type is 1). */
 void actor_applyHeadShot(Actor *actor) {
-    if (actor->type == 1) {
+    if (actor->type == ACTOR_TYPE_PLAYER) {
         collision_removePartSet(actor, 0x44);
         collision_removePartSet(actor, 0x23);
         actor->hiddenBones |= 0xF000;
@@ -736,9 +736,9 @@ void actor_getTrackPoint(Actor *actor, f32 *x, f32 *y, f32 *z) {
         in.y = actor->scale_y * 30.0f;
         in.z = 0.0f;
         bone = actor->ob_matrix_ptr;
-        if (actor->type == 1) {
+        if (actor->type == ACTOR_TYPE_PLAYER) {
             bone += 12;
-        } else if (actor->type == 0x1E) {
+        } else if (actor->type == ACTOR_TYPE_TANK) {
             bone += 3;
         }
         math_transformOffset(&in, &out, bone);

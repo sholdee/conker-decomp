@@ -903,13 +903,13 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             gCutsceneFadeInAtEnd = 1;
         } else if (event->value == 0x5A) {
             dc_glbl_CharNum = obj - movement_obj;
-            if (obj->character_type == 0x53) {
+            if (obj->character_type == MODEL_RAPTOR) {
                 obj->owner = 0;
                 actor_seatRider(obj, 156.0f, 1, 4, 0, 10, 0xFF, 0, 1, 0);
-            } else if (obj->character_type == 0x28) {
+            } else if (obj->character_type == MODEL_TANK) {
                 obj->owner = 0;
                 actor_seatRider(obj, 180.0f, 5, 0x44, 1, 1, 0xFF, 0, 1, 0);
-            } else if (obj->character_type == 0x21) {
+            } else if (obj->character_type == MODEL_BULL) {
                 obj->owner = 0;
                 actor_seatRider(obj, 156.0f, 0x19, 4, 0, 0xF, 0xFF, 0, 1, 0);
             }
@@ -1388,7 +1388,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         link.flags = 1;
                         link.unk9 = 0;
                         switch (obj->character_type) {
-                            case 0x57:
+                            case MODEL_MONEY_BAG:
                             case 0x71:
                                 link.kind = 1;
                                 break;
@@ -1741,13 +1741,13 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                                     }
                                 }
                                 break;
-                            case 0x86:
+                            case MODEL_WEASEL_BLACK_SUIT:
                                 effect_spawnBoneBeamAndDirParticle(obj, sceneTag, 1);
                                 break;
                             case 0x4A:
                                 effect_spawnSlotBoneBeam(obj, event->u.cmd.unk5, sceneTag, 1);
                                 break;
-                            case 0x97:
+                            case MODEL_FEMALE_SQUIRREL_BLACK_OUTFIT:
                                 effect_spawnCutsceneBoneBeam(obj, sceneTag, 1);
                                 break;
                             case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:

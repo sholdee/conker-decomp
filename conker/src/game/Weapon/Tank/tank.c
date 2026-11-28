@@ -148,7 +148,7 @@ void weapon_scrollTreads(Actor *obj, s32 left, s32 right) {
     left = (left < -45) ? -45 : (left > 45) ? 45 : left;
     right = (right < -45) ? -45 : (right > 45) ? 45 : right;
 
-    if (obj->character_type == 0x28) {
+    if (obj->character_type == MODEL_TANK) {
         size = 124;
     } else {
         temp = left;
@@ -336,7 +336,7 @@ void weapon_updateTank(Actor *obj) {
     if ((gIsMultiplayer == 0) || (dc_glbl_CharNum >= gPlayerCount) || (obj->mv->death_State == 0)) {
         actor_updateCommon(obj);
     }
-    if (obj->type != 0) {
+    if (obj->type != ACTOR_TYPE_NONE) {
         if (obj->intelwalk == 13) {
             actor_seatRider(obj, 180.0f, 5, 0x44, 1, 0x10, 0xFF, 0, 0, 0);
         } else if ((gIsMultiplayer == 0) && (gCollidedActors & 1)) {
@@ -371,7 +371,7 @@ void weapon_updateTank(Actor *obj) {
             }
             weapon_scrollTreads(obj, left, right);
         }
-        if ((obj->character_type == 0x77) || (obj->character_type == 0x28)) {
+        if ((obj->character_type == MODEL_TANK_LARGE) || (obj->character_type == MODEL_TANK)) {
             if (((trackSpeed = obj->speed) > 5.0f) && (obj->stickspeed <= 0.0f)) {
                 reversing = 1;
             } else if ((trackSpeed < -5.0f) && (obj->stickspeed >= 0.0f)) {
@@ -630,7 +630,7 @@ void weapon_releaseTankCamera(Actor *obj) {
 }
 
 
-/* Update handler 35: on its first run hides `obj` (drawtype 3: not drawn, skipped by ray casts) with no body radius and
+/* Update handler of ACTOR_TYPE_HIDDEN: on its first run hides `obj` (drawtype 3: not drawn, skipped by ray casts) with no body radius and
  * immune, then runs the common object update every frame. */
 void weapon_updateHidden(Actor *obj) {
     if (obj->drawtype != 3) {

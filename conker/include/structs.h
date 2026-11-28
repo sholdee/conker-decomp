@@ -966,13 +966,24 @@ typedef struct VtxMorphState {
  * Hex, as the code tests them. MODEL_UNKNOWN_154 and MODEL_UNKNOWN_171 give their id in decimal (0x9A, 0xAB).
  * The names were checked with tools/dyntrace --focus (census of 2026-11-28); the rerun commands are in the PR.
  * MODEL_CONKER_LOD1-4: Conker's sub-model list D_8009CDD0 (game/Collision/PartSets/partsets.c) is 0x00-0x04, 0x82,
- * 0x96, so 0x01-0x04 are Conker's LOD models 1-4.
+ * 0x96, so 0x01-0x04 are Conker's LOD models 1-4. MODEL_CONKER_MECH_SUIT (0x82) is an extra model in that list and in
+ * the list of 0x96; the census shows Conker's head in its cockpit.
+ * Pairs that the census separated by hiding one model: the paint tin 0x2C and the paintbrush 0x2D
+ * (aim_findTarget: the paintbrush does not target the tin), and the worm 0x3E and the barrel 0x7F.
  * Names that the census did not fully confirm:
  * - MODEL_RODENT (0x5B): the picture shows an SHC soldier with goggles. The code agrees with one recurring
  *   character: one spawn record in each of five levels, and its own eye handling in actormotion.c. Not proof.
  * - MODEL_TEDIZ_VARIANT_2 (0x75): a plain teddy bear with no uniform.
  * - MODEL_TEDIZ_VARIANT_1 (0x74) and MODEL_TEDIZ_VARIANT_3 (0x7A): not photographed. The game swaps 0x74 to 0x5A
  *   within frames, and 0x7A draws only a shadow. Their names come from the Tediz group (gCharacterTypeGroups row 1).
+ * - MODEL_EMBER (0x33): a small glowing orange lump. The piss trail puts it out as it puts out the flames of 0x3A
+ *   (trail_spawnPissImpact); it could also be a lava rock.
+ * - MODEL_BANKNOTE_BUNDLE (0x3C): a small bundle of green notes with a red band; seen only from a distance. A pickup,
+ *   and it attaches to a host as the money bag 0x57 does (actor_attachToHost).
+ * - MODEL_BAT_BLACK (0x9B): dark pictures of a black winged creature with yellow eyes. The code puts it in a spawn
+ *   group with the brown bat 0x50 (gCharacterTypeGroups row 3).
+ * Models that share a picture keep their numbers: two crowned bees (0x07, 0x6D), the wasps 0xAD-0xAF beside 0x05,
+ * and the green or silver bomb 0xBA beside 0x89.
  */
 enum CharacterType {
     MODEL_CONKER = 0x00,
@@ -980,39 +991,84 @@ enum CharacterType {
     MODEL_CONKER_LOD2 = 0x02,
     MODEL_CONKER_LOD3 = 0x03,
     MODEL_CONKER_LOD4 = 0x04,
+    MODEL_WASP = 0x05, // first id of the wasp group (gModelAnimGroup4); 0xAD-0xAF are wasps too
+    MODEL_PITCHFORK = 0x0C,
     MODEL_ROCKMAN = 0x10,
     MODEL_WEASEL_GUARD_TALL_VARIANT = 0x11,
+    MODEL_BEEHIVE = 0x13,
     MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT = 0x14,
+    MODEL_WICKER_CRATE = 0x15,
     MODEL_UGA_BUGA_BLUE_HEADGEAR = 0x16,
+    MODEL_COG = 0x17,
+    MODEL_METAL_CRATE = 0x18,
+    MODEL_METAL_CRATE_LARGE = 0x1E,
+    MODEL_CHEESE = 0x20,
+    MODEL_BULL = 0x21,
+    MODEL_MOUSE = 0x22,
+    MODEL_BEEHIVE_TURRET = 0x23,
+    MODEL_TANK = 0x28,
+    MODEL_STOVE = 0x2B,
+    MODEL_PAINT_TIN = 0x2C,
+    MODEL_PAINTBRUSH = 0x2D,
+    MODEL_EMBER = 0x33,
     MODEL_TNT_IMP = 0x34,
+    MODEL_SMALL_PURPLE_DINOSAUR = 0x36,
     MODEL_ROCKMAN_BOW_TIE = 0x38,
     MODEL_WEASEL_PATTERNED_SHIRT = 0x3B,
+    MODEL_BANKNOTE_BUNDLE = 0x3C,
+    MODEL_WORM = 0x3E,
     MODEL_ROBO_SPIDER = 0x47,
+    MODEL_MISSILE_WITH_FACE = 0x4F,
+    MODEL_BAT_BROWN = 0x50,
+    MODEL_RAPTOR = 0x53,
+    MODEL_CAVEMAN_LARGE = 0x54,
+    MODEL_MONEY_BAG = 0x57,
     MODEL_SHC_SOLDIER = 0x58,
     MODEL_TEDIZ = 0x5A,
     MODEL_RODENT = 0x5B,
+    MODEL_ALIEN = 0x5E,
     MODEL_TEDIZ_AMMUNITION_BELT = 0x5F,
+    MODEL_HANGING_CRATE = 0x60,
+    MODEL_CAVEWOMAN = 0x69,
     MODEL_GREGG_THE_GRIM_REAPER_SCYTHE = 0x70,
+    MODEL_FEMALE_SQUIRREL_PINK_BIKINI = 0x72,
     MODEL_TEDIZ_VARIANT_1 = 0x74,
     MODEL_TEDIZ_VARIANT_2 = 0x75,
+    MODEL_TANK_LARGE = 0x77,
+    MODEL_COW = 0x79,
     MODEL_TEDIZ_VARIANT_3 = 0x7A,
+    MODEL_BARREL = 0x7F,
     MODEL_SHC_SOLDIER_VARIANT = 0x80,
+    MODEL_CONKER_MECH_SUIT = 0x82,
+    MODEL_WEASEL_BLACK_SUIT = 0x86,
     MODEL_SHC_SOLDIER_DECORATED_UNIFORM = 0x87,
     MODEL_UGA_BUGA = 0x88,
+    MODEL_BOMB_BLACK = 0x89,
+    MODEL_MACHINE_GUN_TURRET = 0x8A,
+    MODEL_SCARECROW = 0x8B,
+    MODEL_TEDIZ_WHITE_COAT = 0x8D,
     MODEL_UGA_BUGA_SUNGLASSES = 0x90,
     MODEL_ROCKWOMAN = 0x91,
     MODEL_CONKER_BLACK_OUTFIT = 0x96,
+    MODEL_FEMALE_SQUIRREL_BLACK_OUTFIT = 0x97,
     MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM = 0x98,
     MODEL_UNKNOWN_154 = 0x9A,
+    MODEL_BAT_BLACK = 0x9B,
     MODEL_VILLAGER_BROWN_HAT = 0x9C,
     MODEL_VILLAGER_STRIPED_BONNET = 0x9D,
     MODEL_ZOMBIE_DARK_SUIT = 0x9F,
     MODEL_ZOMBIE_PURPLE_DRESS = 0xA0,
+    MODEL_VAMPIRE = 0xA4,
+    MODEL_RAPTOR_RED = 0xA5,
+    MODEL_FLAG_GREEN = 0xA8,
+    MODEL_FLAG_RED = 0xA9,
     MODEL_UNKNOWN_171 = 0xAB,
     MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT = 0xB0,
     MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT = 0xB1,
     MODEL_GREGG_THE_GRIM_REAPER_HOODED = 0xB2,
-    MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE = 0xB4
+    MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE = 0xB4,
+    MODEL_DOUBLE_BASS_PLAYER = 0xB7,
+    MODEL_DRUMMER = 0xB9
 };
 
 /*
@@ -1037,10 +1093,45 @@ enum MoveMode {
     MOVE_MODE_WAYPOINT_WEAVE = 17         // waypoint move that weaves from side to side by scriptTimer
 };
 
+/*
+ * Actor.type (original name `type`): the index into gActorUpdateHandlers (game/Actor/Movement/movement.c), which
+ * holds 43 handlers (0-42). A spawn record's interaction_state gives the first value. Each name comes from its
+ * update handler and from the code that sets or tests the value; the census of 2026-11-28 (tools/dyntrace --census
+ * and --focus) shows the models that use the runtime values. A value without a clear meaning stays a number:
+ * 3, 6, 7, 10, 11, 14, 15, 17-20, 22, 23, 26, 29, 32, 34, 36, 37, and 44 and 46 (past the end of the table).
+ */
+enum ActorType {
+    ACTOR_TYPE_NONE = 0,                  // a free movement_obj slot: no handler, every actor loop skips it
+    ACTOR_TYPE_PLAYER = 1,                // actor_updatePlayer: a pad-driven player
+    ACTOR_TYPE_COMMON = 2,                // actor_updateCommon: the common NPC and object update
+    ACTOR_TYPE_PROJECTILE = 4,            // event_spawnProjectile; homes on homingTarget
+    ACTOR_TYPE_INERT = 5,                 // empty handler: kept, not updated (an eliminated player; func_15145A50)
+    ACTOR_TYPE_FADING_OUT = 8,            // actor_fadeOutAndRemove: fade command 6 removes it
+    ACTOR_TYPE_FLYER = 9,                 // holds a hover height and chases (wasps, bats); type 7 (func_150B12FC) also hovers
+    ACTOR_TYPE_PATH_FOLLOWER = 12,        // actor_updatePathFollower; also the race bots
+    ACTOR_TYPE_DEATH_EFFECT = 13,         // actor_handleDeath: its model's death effect keeps the actor
+    ACTOR_TYPE_WHIRLPOOL = 16,            // drags a swimming player down and round its centre
+    ACTOR_TYPE_FLYING_PLAYER = 21,        // player_updateFlying: a pad-steered flying player
+    ACTOR_TYPE_ROLLING = 24,              // turns the distance moved into tilt, with a rolling sound
+    ACTOR_TYPE_REMOVE_IF_DEAD = 25,       // actor_removeIfDead
+    ACTOR_TYPE_REMOVE_AT_ANIM_END = 27,   // actor_removeAtAnimEnd
+    ACTOR_TYPE_WEAPON_PROP = 28,          // actor_updateWeaponProp: follows its holder (attach_char)
+    ACTOR_TYPE_TANK = 30,                 // weapon_updateTank
+    ACTOR_TYPE_MOUNT = 31,                // actor_updateMount: a ridden animal
+    ACTOR_TYPE_ANIM_PROJECTILE = 33,      // event_spawnAnimProjectile
+    ACTOR_TYPE_HIDDEN = 35,               // weapon_updateHidden: hidden, then actor_updateCommon
+    ACTOR_TYPE_BOMB = 38,                 // counts down taskint[0], then blasts and removes itself
+    ACTOR_TYPE_FROZEN_UNTIL_REMOVAL = 39, // actor_freezeUntilRemoval
+    ACTOR_TYPE_SPIN_DOWN = 40,            // effect_killAndSplitActor, actor_updateSpinDown
+    ACTOR_TYPE_OVER_EDGE = 41,            // actor_startOverEdge, actor_updateOverEdge
+    ACTOR_TYPE_SINK_AWAY = 42,            // actor_updateSinkAway
+    ACTOR_TYPE_CAMERA_PROBE = 45          // the stack Actor of the camera's wall probe (cameraocclusion.c); no handler
+};
+
 /* The game actor: the 0x32C-byte entries of movement_obj (D_800CC2D0). original: movement_move (rom_debug_struct.c);
  * Oct 2000 had it 4 bytes shorter (the insertion is somewhere in 0x174-0x1C3). */
 struct Actor {
-    /* 0x000 */ s32 type;
+    /* 0x000 */ s32 type;                   // enum ActorType
     /* 0x004 */ u8  character_type;
     /* 0x005 */ u8  drawtype;
     /* 0x006 */ u8  baseCharacterType;
@@ -1373,7 +1464,7 @@ struct Actor {
     /* 0x2D4 */ EffectHeader *blobShadow;
     /* 0x2D8 */ f32 unk2D8[3];   // launch velocity (y, gravity, xz) for event_launchPlayer, set by script command 0x22;
                                  // [0]/[1] are also a fade timer/rate (func_150DFDD0, game/Effects/PulseEffect/pulseeffect)
-    /* 0x2E4 */ s32 taskint[3]; // per-type state; game/Effects/DebrisSplash/debrissplash.c (func_150BE438) saves [0]/[1] as commands 0xE/0x68;
+    /* 0x2E4 */ s32 taskint[3]; // per-type state; game/Effects/DebrisSplash/debrissplash.c (effect_buildBullCommands) saves [0]/[1] as commands 0xE/0x68;
                                 // [2] is nonzero while the unk2D8 fade runs
     /* 0x2F0 */ u32 pad2F0;
     /* 0x2F4 */ Attachment *attachments; // head of the attachment list
@@ -1554,7 +1645,7 @@ typedef struct CamCmd {
 } CamCmd; // size 0x38
 
 /* Four-byte entry of a game command stream (an opcode and its value), as written by the bone command
- * builders (game/Bone/BoneCommands/bonecommands.c, func_150344A0, bone_addLevelCommands) and their per-actor helpers (effect_emitFacingCommand,
+ * builders (game/Bone/BoneCommands/bonecommands.c, bone_buildTankCommands, bone_addLevelCommands) and their per-actor helpers (effect_emitFacingCommand,
  * func_150F1B48). An opcode of 0x1000 ends the stream. */
 typedef struct GameCommand {
     /* 0x0 */ s16 opcode;

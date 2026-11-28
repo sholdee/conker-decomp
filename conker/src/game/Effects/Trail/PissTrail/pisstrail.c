@@ -160,7 +160,7 @@ s32 trail_emitPissPoints(PissTrail *trail) {
     if ((actor->mv->rt_context_b != 3) || (actor->energy <= 0)) {
         trail_endPissTrail(trail);
     }
-    if ((actor->type == 0) || (actor->unique_id != data->ownerId)) {
+    if ((actor->type == ACTOR_TYPE_NONE) || (actor->unique_id != data->ownerId)) {
         return 0;
     }
     trail_getPissAnchor(actor, &pos);
@@ -695,7 +695,7 @@ void trail_spawnPissImpact(PissTrail *trail, RayHit *hit, f32 *dir) {
     data = trail->data;
     target = hit->obj;
     if (hit->hitType != 0) {
-        if (hit->hitType >= 2 && (target->character_type == 0x33 || target->character_type == 0x3A)) {
+        if (hit->hitType >= 2 && (target->character_type == MODEL_EMBER || target->character_type == 0x3A)) {
             data->sparkAccum += (0.1990000159f + math_randomFloat() * 0.1540000141f) * gFrameDelta;
             if (data->sparkAccum > 1.0f) {
                 ParticleDesc spawn;

@@ -296,7 +296,7 @@ void particle_updateActorEmitter(ActorEmitterProcess *emitter) {
         }
         return;
     }
-    if (self->params.owner != NULL && self->params.owner->type != 0 &&
+    if (self->params.owner != NULL && self->params.owner->type != ACTOR_TYPE_NONE &&
         self->params.owner->unique_id == self->params.ownerId) {
         u8 attach;
         s16 i;
@@ -557,7 +557,7 @@ s32 particle_followEmitterSound(SoundRecord *record, s32 *active, u32 *volume, s
     Actor *target;
 
     target = record->callback_param2.obj;
-    if (target != NULL && target->type != 0) {
+    if (target != NULL && target->type != ACTOR_TYPE_NONE) {
         record->x = target->xpos;
         record->y = target->ypos;
         record->z = target->zpos;

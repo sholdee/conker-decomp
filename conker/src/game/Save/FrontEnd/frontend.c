@@ -3627,7 +3627,7 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                 }
             } else if (attacker->character_type == MODEL_SHC_SOLDIER_VARIANT) {
                 sourceState = -1;
-                if ((source != attacker) && (source->type == 4)) {
+                if ((source != attacker) && (source->type == ACTOR_TYPE_PROJECTILE)) {
                     sourceState = source->headEffectState;
                 }
                 if (attacker->character_type == victim->character_type) {
@@ -3677,7 +3677,7 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                 }
             } else if (attacker->character_type == MODEL_WEASEL_PATTERNED_SHIRT) {
                 sourceState2 = -1;
-                if ((source != attacker) && (source->type == 4)) {
+                if ((source != attacker) && (source->type == ACTOR_TYPE_PROJECTILE)) {
                     sourceState2 = source->headEffectState;
                 }
                 if (sourceState2 == 2) {

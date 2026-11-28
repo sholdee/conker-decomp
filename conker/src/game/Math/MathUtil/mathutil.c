@@ -116,7 +116,7 @@ Actor *math_findActorById(u8 uniqueId, Actor *self) {
         return NULL;
     }
 
-    if ((self != NULL) && (self->type != 0) && (id == self->unique_id)) {
+    if ((self != NULL) && (self->type != ACTOR_TYPE_NONE) && (id == self->unique_id)) {
         if (self->ob_matrix_ptr != NULL) {
             return self;
         }
@@ -1586,9 +1586,9 @@ f32 math_circleHalfChord(f32 arg0, f32 scale, f32 arg2) {
 void func_15145A50(Actor *actor) {
     actor->drawtype = 3;
     if (level != LEVEL_WMP_VOLCANO_RACE) {
-        if ((gIsMultiplayer != 0) || (actor->type == 5) || (actor->type == 1) ||
-            (actor->type == 21)) {
-            actor->type = 5;
+        if ((gIsMultiplayer != 0) || (actor->type == ACTOR_TYPE_INERT) || (actor->type == ACTOR_TYPE_PLAYER) ||
+            (actor->type == ACTOR_TYPE_FLYING_PLAYER)) {
+            actor->type = ACTOR_TYPE_INERT;
             if (actor->mv != NULL) {
                 actor->mv->rt_context_b = 0;
             }
@@ -1857,7 +1857,7 @@ void *math_emitPointLights(void *gfx, ModelLink *link, u8 mode, Actor *actor, u8
         if (unk18 != NULL) {
             if (mode == 1) {
                 if (actor != NULL) {
-                    if ((actor->type == 0) || (actor->unique_id != uniqueId) ||
+                    if ((actor->type == ACTOR_TYPE_NONE) || (actor->unique_id != uniqueId) ||
                         (actor->character_type == 0xFF) || (actor->lightCount == 0)) {
                         mode = 2;
                     }

@@ -130,7 +130,7 @@ typedef void EventHandler(void);
 
 /* Animation-command handlers, indexed by the command (see event_runAnimCommand). */
 void (*gAnimCommandProcs[])(s32) = {
-    func_1506EFC8, func_1506F004, NULL, event_attachOwnerEmitter,
+    event_spawnCheeseParticle, func_1506F004, NULL, event_attachOwnerEmitter,
     event_startDustEmitter50, NULL, event_spawnFoot0Dust, event_spawnFoot1Dust,
     event_sprayTrails, event_spawnBone12Flame, event_stopFlamethrowerJets, event_callEmptyActorEventHook,
     event_spawnBone13Flame, event_stopFlames, NULL, func_1506F8F0,
@@ -159,20 +159,21 @@ void (*gAnimCommandProcs[])(s32) = {
     event_spawnBonePointImpact1, event_spawnBonePointImpact2, event_emitLineBursts, func_15071A64,
     event_startDustEmitter, func_15071B18, event_spawnImpactBurstNearBone,
 };
-/* State handlers, run when an anim reaches its last frame; indexed by the state number of an animation entry (see game/Actor/ActorMotion/actormotion.c). */
+/* State handlers, run when an anim reaches its last frame; indexed by the state number of an animation entry (see game/Actor/ActorMotion/actormotion.c).
+ * The comments above the handlers give state numbers in decimal, as the index here, and anim and entry numbers in hex. */
 void (*gAnimStateProcs[])(void) = {
-    event_doNothing, anim_updateIdle, func_1506AF74, func_1506AFE0,
-    func_1506B020, event_emptyAnimState05, func_1506B078, event_doNothing,
-    event_playNextAnim, event_playNextAnimHoldLastFrame, func_1506B1E8, func_1506B228,
-    event_playDefaultIdleAnim, func_1506B328, func_1506B2BC, event_emptyAnimState15,
+    event_doNothing, anim_updateIdle, event_playFallAnim, func_1506AFE0,
+    func_1506B020, event_emptyAnimState05, event_playSwimIdleAnim, event_doNothing,
+    event_playNextAnim, event_playNextAnimHoldLastFrame, event_continueDiveAnim, func_1506B228,
+    event_playDefaultIdleAnim, event_returnToContextHoldAnim, func_1506B2BC, event_emptyAnimState15,
     event_playNextAnimDefaultSpeed, event_finishDeath, NULL, event_emptyAnimState19,
     event_emptyAnimState20, func_1506B5B4, func_1506B5CC, NULL,
     event_freezeAndFade, event_doNothing, event_doNothing, event_doNothing,
     NULL, event_emptyAnimState29, NULL, event_pickTurnAnim,
-    event_clearScriptTimer, func_1506B520, func_15071ED4, func_15071F14,
-    event_repickPissedWalk, func_1506B82C, func_1506B7F4, event_removeSelf,
-    func_15072968, func_150729D0, event_playFollowUpAnim, event_clearIdleDelay,
-    func_1506B860, func_1506B88C, func_1506B8B4, func_1506B91C,
+    event_clearScriptTimer, event_finishHardLanding, func_15071ED4, func_15071F14,
+    event_repickPissedWalk, func_1506B82C, event_pickCommonPissedWalk, event_removeSelf,
+    event_playPissingAnim, event_setPissedUp, event_playFollowUpAnim, event_clearIdleDelay,
+    func_1506B860, func_1506B88C, event_endContextAction, func_1506B91C,
     func_1506B984, event_updateIdle, event_emptyAnimState50, func_1506B944,
     func_1506B8F4, event_emptyAnimState53, event_clearIntelAnimSeq, event_markContextTextSeen,
     event_finishGrenadeThrow, func_15072A7C, event_removeSelfAndStopParts, event_finishLadderGrabFromTop,
@@ -214,7 +215,7 @@ static EventHandler *gTimedEventProcs[] = {
     event_startCameraEnvelope, func_150730A4, event_fireVolley, func_150730D0,
     event_releaseHeldObject, event_setWaitTimer, event_waitForTimer, event_setStickSpeed,
     func_15073A50, event_setAfterimageHiddenParts, event_setRopeSwing, func_15073C50,
-    event_attachTargetToBone, event_playSound1Range3000, func_15073CB8, event_playSound1Range4000,
+    event_attachTargetToBone, event_playSound1Range3000, event_clearRaptorScriptTimer, event_playSound1Range4000,
     event_playSound2Range4000, event_playSound2Range1300, event_playSound1Range1300, event_setBodyRadius,
     event_detachObjectById, func_15073DA4, func_1506B82C, event_setBouncePercent,
     event_clearNoShove, func_15073F78, event_startMp3TrackRange1800, event_spawnThrownItem,
@@ -231,10 +232,10 @@ void (*gHitReactionProcs[])() = {
     effect_hitReactStripsSprayAndDrip, func_15074E80, effect_hitReactBloodSpray, effect_hitReactSprayAndRumble,
     func_15074EE8, func_15074F30, func_15074F48, func_15074FD4,
     effect_hitReactNone, event_hitReactHop, effect_hitReactKill, effect_hitReactSetOnFireDamaging,
-    effect_hitReactHeadShot, effect_hitReactImpactDebris, func_15194B94, effect_hitReactFlashAndKill,
+    effect_hitReactHeadShot, effect_hitReactImpactDebris, effect_hitReactCollapseUnlessRaptor, effect_hitReactFlashAndKill,
     effect_hitReactBulletHitAndKill, effect_hitReactLightBurst, effect_hitReactSetOnFire, effect_hitReactActorImpact,
-    effect_hitReactSplash, event_hitReactSetYGravity, func_150750C4, func_150FFD2C,
-    effect_hitReactJointImpact, effect_hitReactSmallSplash, func_15195698, effect_hitReactLava,
+    effect_hitReactSplash, event_hitReactSetYGravity, event_hitReactImpactAndKillNonRaptor, weapon_hitReactZombiePartHit,
+    effect_hitReactJointImpact, effect_hitReactSmallSplash, effect_hitReactKillPlayerAndRoboSpider, effect_hitReactLava,
     effect_hitReactRumble,
 };
 
@@ -289,7 +290,8 @@ f32 event_runTimedEvents(Actor *obj, f32 time, u8 filtered) {
     return gEventResult;
 }
 
-void func_1506AF74(void) {
+/* Anim state 2, only in the player anim table (entries 0x6, 0x32, 0x37, 0xEA, 0xEB, 0x194, 0x2E5): plays 0x38, the player's fall anim (census: tools/dyntrace/animtables.py). */
+void event_playFallAnim(void) {
     if ((gCurrentActor->unk100 & 8) != 0) {
         gCurrentActor->unk100 |= 4;
     }
@@ -309,7 +311,8 @@ void func_1506B020(void) {
 void event_emptyAnimState05(void) {
 }
 
-void func_1506B078(void) {
+/* Anim state 6, only in the player anim table (entry 0xD1): plays 0xD1, the in-water idle, faster near the surface (census: tools/dyntrace/animtables.py). */
+void event_playSwimIdleAnim(void) {
     f32 speed = (gCurrentActor->ypos - (gCurrentActor->waterHeight - 150.0f)) * 0.005f;
 
     if (speed < 0.0f) {
@@ -333,7 +336,8 @@ void event_playNextAnimHoldLastFrame(void) {
     actor_playAnim(gCurrentActor, gCurrentActor->animseq.uh + 1, gCurrentActor->animsp, 3.0f, 0.0f, 0.0f, 1);
 }
 
-void func_1506B1E8(void) {
+/* Anim state 10, only in the player anim table (entry 0x3B, the dive): plays 0x3C, the dive's second anim (census: tools/dyntrace/animtables.py). */
+void event_continueDiveAnim(void) {
     actor_playAnim(gCurrentActor, 0x3C, 1.0f, 3.0f, 0.0f, 0.0f, 0);
 }
 
@@ -356,7 +360,8 @@ void func_1506B2BC(void) {
     }
 }
 
-void func_1506B328(void) {
+/* Anim state 13, only in the player anim table (entries 0x3D, 0x41, 0xD9): back to 0x3E, the hold anim of contexts 2/0x13 (census: tools/dyntrace/animtables.py). */
+void event_returnToContextHoldAnim(void) {
     actor_playAnim(gCurrentActor, 0x3E, 1.0f, 5.0f, 0.0f, 0.0f, 0);
 }
 
@@ -412,7 +417,8 @@ void event_clearScriptTimer(void) {
     gCurrentActor->scriptTimer = 0;
 }
 
-void func_1506B520(void) {
+/* Anim state 33, only in the player anim table (entries 0x27, 0x30, 0x1AA, the hurt-fall and dive landings) (census: tools/dyntrace/animtables.py). */
+void event_finishHardLanding(void) {
     s32 anim;
 
     if (gCurrentActor->energy != 0) {
@@ -497,7 +503,8 @@ void event_repickPissedWalk(void) {
     }
 }
 
-void func_1506B7F4(void) {
+/* Anim state 38, only in the player anim table (entries 0xA8, 0xA9: slot 7 of the pissed walks; 0xAA) (census: tools/dyntrace/animtables.py). */
+void event_pickCommonPissedWalk(void) {
     gCurrentActor->norun = 0;
     gCurrentActor->count5 = 0;
     event_pickPissedWalk(2);
@@ -517,7 +524,8 @@ void func_1506B88C(void) {
     event_playAnim(182, 1.0f, 4.0f);
 }
 
-void func_1506B8B4(void) {
+/* Anim state 46, only in the player anim table (entry 0xB6, context 0xF's leave anim) (census: tools/dyntrace/animtables.py). */
+void event_endContextAction(void) {
     gCurrentActor->mv->rt_context_b = 0;
     gCurrentActor->norun = 0;
     gCurrentActor->count5 = 0;
@@ -840,22 +848,22 @@ u8 *event_spawnProjectile(f32 yaw, f32 speed, f32 yVelocity, f32 gravity, s32 co
 
     count = 0;
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type == 4) {
+        if (movement_obj[i].type == ACTOR_TYPE_PROJECTILE) {
             count++;
         }
     }
     if (count >= 5) {
-        obj = actor_findByState(4, &slot);
+        obj = actor_findByState(ACTOR_TYPE_PROJECTILE, &slot);
         actor_remove(obj, 0);
     } else {
         obj = actor_alloc();
         if ((u32)(obj - movement_obj) >= 25 && count > 0) {
-            obj = actor_findByState(4, &slot);
+            obj = actor_findByState(ACTOR_TYPE_PROJECTILE, &slot);
             actor_remove(obj, 0);
         }
     }
     obj->spriteTexture = 11;
-    obj->type = 4;
+    obj->type = ACTOR_TYPE_PROJECTILE;
     obj->energy = 1;
     obj->langle = gCurrentActor->langle;
     if (pos != 0) {
@@ -1338,7 +1346,7 @@ void func_1506D958(void) {
     s32 id = gEventParam & 0xFF;
     s32 flags = (gEventParam >> 8) & 0xFF;
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type != 0 && id == movement_obj[i].unkAB &&
+        if (movement_obj[i].type != ACTOR_TYPE_NONE && id == movement_obj[i].unkAB &&
             dc_glbl_CharNum + 1 == movement_obj[i].attach_char) {
             movement_obj[i].unk101 &= ~1;
             movement_obj[i].unk101 |= flags;
@@ -1788,7 +1796,7 @@ void event_throwHeldObject(void) {
             movement_obj[index].ygrav = 6.0f;
             movement_obj[index].angle = gCurrentActor->langle;
             movement_obj[index].attach_char = 0;
-            if (movement_obj[index].character_type == 0x20) {
+            if (movement_obj[index].character_type == MODEL_CHEESE) {
                 movement_obj[index].noshove |= 0x200;
                 movement_obj[index].yspd = 0.0f;
                 movement_obj[index].ygrav = 0.0f;
@@ -1930,9 +1938,10 @@ void event_stopHeadEffect(void) {
     gCurrentActor->headEffectTimer = 0;
 }
 
-void func_1506EFC8(s32 cmd) {
+/* gAnimCommandProcs[0]; its callee acts only for 0x20, MODEL_CHEESE (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
+void event_spawnCheeseParticle(s32 cmd) {
     if (gCurrentActor->character_type != 0x8C) {
-        func_150BB760(gCurrentActor);
+        effect_spawnCheeseParticle(gCurrentActor);
     }
 }
 
@@ -2356,7 +2365,7 @@ void event_fireTankGun(s32 cmd) {
     Vec3f *dsts[1];
 
     aimer = NULL;
-    if (gCurrentActor->character_type == 0x77) {
+    if (gCurrentActor->character_type == MODEL_TANK_LARGE) {
         impactType = 1;
         shooter = gCurrentActor;
         idx = gCurrentActor - movement_obj;
@@ -2372,7 +2381,7 @@ void event_fireTankGun(s32 cmd) {
             useBullet = 0;
         }
     done:;
-    } else if (gCurrentActor->character_type == 0x28) {
+    } else if (gCurrentActor->character_type == MODEL_TANK) {
         shooter = event_getFirstLiveOwnedObject(gCurrentActor);
         impactType = 0;
         useBullet = 0;
@@ -3142,7 +3151,7 @@ void event_respawnObject(void) {
     obj->ypos = gCurrentActor->ypos;
     obj->zpos = gCurrentActor->zpos;
     if (gIsMultiplayer != 0) {
-        if (gCurrentActor->character_type == 0x53) {
+        if (gCurrentActor->character_type == MODEL_RAPTOR) {
             gCurrentActor->targetIndex = obj - movement_obj;
         }
     }
@@ -3200,7 +3209,7 @@ void event_setOwnedObjectsState(void) {
     s32 i;
 
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type != 0 && dc_glbl_CharNum + 1 == movement_obj[i].attach_char) {
+        if (movement_obj[i].type != ACTOR_TYPE_NONE && dc_glbl_CharNum + 1 == movement_obj[i].attach_char) {
             movement_obj[i].scriptCmd = NULL;
             movement_obj[i].intelwalk = gEventParam;
         }
@@ -3215,7 +3224,8 @@ void event_removeSelfAndStopParts(void) {
     actor_remove(gCurrentActor, 1);
 }
 
-void func_15072968(void) {
+/* Anim state 40, only in the player anim table (entry 0x2E, context 3's start): plays 0x2C, then context 3 runs it (census: tools/dyntrace/animtables.py). */
+void event_playPissingAnim(void) {
     actor_playAnim(gCurrentActor, 44, 1.5f, 12.0f, 0.0f, 0.0f, 0);
     gCurrentActor->norun = 25;
 }
@@ -3224,7 +3234,8 @@ void event_setTaskInt0(void) {
     gCurrentActor->taskint[0] = gEventParam;
 }
 
-void func_150729D0(void) {
+/* Anim state 41, only in the player anim table (entry 0x2F, context 5's B anim) (census: tools/dyntrace/animtables.py). */
+void event_setPissedUp(void) {
     gCurrentActor->mv->pissed_up = 1;
     face_setDefaultExpression(gCurrentActor, 21);
     func_1506B82C();
@@ -3430,7 +3441,7 @@ void func_150730D0(void) {
 }
 
 /*
- * Spawns a projectile (state 0x21) playing animation `anim`, at bone `bone` of `parent` offset by
+ * Spawns a projectile (ACTOR_TYPE_ANIM_PROJECTILE) playing animation `anim`, at bone `bone` of `parent` offset by
  * (offX, offY, offZ), or at the parent's position. Returns the new object.
  */
 Actor *event_spawnAnimProjectile(Actor *parent, s32 bone, s32 anim, f32 offX, f32 offY, f32 offZ, f32 yawOffset, f32 speed,
@@ -3464,7 +3475,7 @@ Actor *event_spawnAnimProjectile(Actor *parent, s32 bone, s32 anim, f32 offX, f3
     obj->ypos = y;
     obj->zpos = z;
     obj->angle = obj->langle = parent->langle + yawOffset * 182.04445f;
-    obj->type = 0x21;
+    obj->type = ACTOR_TYPE_ANIM_PROJECTILE;
     obj->imune = 0xFF;
     obj->noshove = 2;
     if (anim != 0x42) {
@@ -3654,8 +3665,9 @@ void func_15073C50(void) {
     gCurrentActor->unk224 = movement_obj[gCurrentActor->targetIndex].ypos + gEventParam;
 }
 
-void func_15073CB8(void) {
-    Actor *obj = actor_findByType(0x53);
+/* Timed-event proc; 0x53 is MODEL_RAPTOR (census: tools/dyntrace/dyntrace.sh --focus 0x53,0x54,0x59,0x64,0x65,0x69,0x6A --frames 3210 L20). */
+void event_clearRaptorScriptTimer(void) {
+    Actor *obj = actor_findByType(MODEL_RAPTOR);
 
     if (obj != NULL && (u16)obj->intel_animseq == 0x1F) {
         obj->scriptTimer = 0;
@@ -3909,7 +3921,7 @@ void event_dealDamage(void) {
         if (damage >= target->energy) {
             target->energy = 0;
             gCurrentActor->energy = 0;
-            if (target->type == 1) {
+            if (target->type == ACTOR_TYPE_PLAYER) {
                 target->imune = 0xFF;
                 actor_kill(target, 6);
             }
@@ -4096,7 +4108,7 @@ void event_hitReactProjectile(Actor *self, Actor *other) {
         self->energy = 0;
     }
 
-    if (other->type == 0x19) {
+    if (other->type == ACTOR_TYPE_REMOVE_IF_DEAD) {
         effect_spawnRotatedQuadEffect(256.0f - (math_atan2(self->yspd, self->speed) * 40.743664f),
                       0xC0 - (self->angle >> 8),
                       self->xpos,
@@ -4123,7 +4135,7 @@ void func_15074E80(Actor *self, Actor *other, u8 *result) {
     u8 hitResult = 0;
 
     effect_hitReactJointImpactAndDrip(self, other, &hitResult);
-    if (other->type == 1) {
+    if (other->type == ACTOR_TYPE_PLAYER) {
         self->imune = 0xFF;
         other->imune = 200;
         gEventParam = 0x60000;
@@ -4132,7 +4144,7 @@ void func_15074E80(Actor *self, Actor *other, u8 *result) {
 }
 
 void func_15074EE8(Actor *self, Actor *other, u8 *result) {
-    if (other->type == 1) {
+    if (other->type == ACTOR_TYPE_PLAYER) {
         self->imune = 0xFF;
         other->imune = 200;
         gEventParam = 0x70000;
@@ -4156,7 +4168,7 @@ void func_15074F48(Actor *self, Actor *other, u8 *result) {
 }
 
 void func_15074FD4(Actor *self, Actor *other, u8 *result) {
-    if (other->type == 1) {
+    if (other->type == ACTOR_TYPE_PLAYER) {
         self->imune = 0xFF;
         other->imune = 200;
         gEventParam = 0x60000;
@@ -4181,12 +4193,13 @@ void event_hitReactSetYGravity(Actor *self, Actor *other, u8 *result) {
     self->ygrav = 5.0f;
 }
 
-void func_150750C4(Actor *self, Actor *other, u8 *result) {
+/* gHitReactionProcs[30]; 0x53 is MODEL_RAPTOR (census: tools/dyntrace/dyntrace.sh --focus 0x53,0x54,0x59,0x64,0x65,0x69,0x6A --frames 3210 L20). */
+void event_hitReactImpactAndKillNonRaptor(Actor *self, Actor *other, u8 *result) {
     if (other->character_type == MODEL_UGA_BUGA && self->ivehitit < 55) {
         self->speccnt += 3;
     }
     effect_hitReactJointImpactAndDrip(self, other, result);
-    if (other->character_type != 0x53) {
+    if (other->character_type != MODEL_RAPTOR) {
         func_15145A50(other);
         other->energy = 0;
         actor_kill(other, 8);
@@ -4201,7 +4214,7 @@ Actor *event_getFirstLiveOwnedObject(Actor *owner) {
 
     obj = movement_obj;
     for (i = 0; i < 26; i++) {
-        if (obj->type != 0 && obj->character_type != 0xFF && obj->attach_char == (owner - movement_obj) + 1) {
+        if (obj->type != ACTOR_TYPE_NONE && obj->character_type != 0xFF && obj->attach_char == (owner - movement_obj) + 1) {
             return obj;
         }
         obj++;

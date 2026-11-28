@@ -13,7 +13,7 @@ typedef struct {
 
 /* The models that have hit spheres. */
 static const ModelHitEntry gModelHitTables[23] = {
-    { 0x53, 0, 0 }, { MODEL_CONKER, 1, 0 }, { MODEL_CONKER_LOD1, 1, 0 }, { MODEL_CONKER_LOD2, 1, 0 },
+    { MODEL_RAPTOR, 0, 0 }, { MODEL_CONKER, 1, 0 }, { MODEL_CONKER_LOD1, 1, 0 }, { MODEL_CONKER_LOD2, 1, 0 },
     { MODEL_CONKER_LOD3, 1, 0 }, { MODEL_CONKER_LOD4, 1, 0 }, { MODEL_WEASEL_PATTERNED_SHIRT, 2, 0 },
     { MODEL_TEDIZ, 3, 0 }, { MODEL_TEDIZ_VARIANT_1, 3, 0 }, { MODEL_TEDIZ_VARIANT_3, 3, 0 },
     { MODEL_TEDIZ_VARIANT_2, 4, 0 }, { MODEL_SHC_SOLDIER_VARIANT, 5, 0 }, { MODEL_UGA_BUGA, 6, 0 },
@@ -637,7 +637,7 @@ s32 collision_findHitSphereTarget(Actor *self, f32 dist, f32 radius, Actor **out
     *outTarget = NULL;
     for (i = 0; i < 25; i++) {
         obj = &movement_obj[i];
-        if (obj->type == 0 || obj->ob_matrix_ptr == NULL || model != obj->character_type) {
+        if (obj->type == ACTOR_TYPE_NONE || obj->ob_matrix_ptr == NULL || model != obj->character_type) {
             continue;
         }
         idx = collision_getHitTableIndex(obj);

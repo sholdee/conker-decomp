@@ -1292,7 +1292,7 @@ void camera_moveFocus(Camera *camera) {
 
     if (camera->AvailableModes & 0x200000) {
         player = camera->CharPtr;
-        if (player->type != 0x1E) {
+        if (player->type != ACTOR_TYPE_TANK) {
             if (player->unk102 == 0) {
                 if (camera->PadPtr->button & CAM_C_BUTTONS) {
                     if (!(camera->Mode & 0x40)) {

@@ -75,7 +75,7 @@ Gfx *actor_drawPass(Gfx *gdl, s32 mode, s16 player) {
     for (i = 0; i != 25; i++, actor++) {
         gDebugStatusCode = (i & 0xFFFFFF) | 0x01000000;
         state = actor->type;
-        if (state == 0 || actor->drawtype == 3 || actor->drawtype == 5) {
+        if (state == ACTOR_TYPE_NONE || actor->drawtype == 3 || actor->drawtype == 5) {
             continue;
         }
         if (actor->drawtype == 2) {
@@ -162,7 +162,7 @@ void actor_updateObject(Actor *actor, s32 index) {
     if (gObjPartsStates[index].state != 0) {
         model_updateParts(index);
     }
-    if (actor->type != 0) {
+    if (actor->type != ACTOR_TYPE_NONE) {
         actor_updateEyes(index);
         actor_followParent(index);
         if (actor->fogMode != 0) {
@@ -202,7 +202,7 @@ void actor_updateObjects(void) {
     for (i = 0; i < 25; i++) {
         actor = &movement_obj[i];
         state = actor->type;
-        if (state != 0) {
+        if (state != ACTOR_TYPE_NONE) {
             if (actor->attach_char != 0) {
                 parent = actor;
                 depth[i] = 0;
@@ -233,7 +233,7 @@ void actor_updateObjects(void) {
     }
     actor_carryStandingObjects();
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type != 0) {
+        if (movement_obj[i].type != ACTOR_TYPE_NONE) {
             actor_savePrevBones(&movement_obj[i]);
         }
     }
@@ -256,7 +256,7 @@ void actor_updateBlobShadows(void) {
     for (j = 0; j < 25; j++) {
         actor = &movement_obj[j];
         state = actor->type;
-        if (state != 0) {
+        if (state != ACTOR_TYPE_NONE) {
             id = actor->character_type;
             visible = FALSE;
             if (actor->drawtype != 3 && id != 0xFF && actor->noBlobShadow == 0 && (actor->unk66 & 0x10) != 0x10 &&
@@ -834,20 +834,20 @@ void actor_loadAnimFrames(AnimInstance *anim, Actor *actor, u8 *buf) {
 /* Number of bone matrices computed for a model id (four fewer than its bone count for some ids). */
 s32 actor_getBoneMatrixCount(s32 id) {
     switch (id) {
-    case 0x3B:
-    case 0x75:
-    case 0x82:
-    case 0x88:
-    case 0x90:
-    case 0x96:
-    case 0x98:
-    case 0x9C:
-    case 0x9D:
-    case 0x9F:
-    case 0xA0:
-    case 0xB1:
-    case 0xB2:
-    case 0xB4:
+    case MODEL_WEASEL_PATTERNED_SHIRT:
+    case MODEL_TEDIZ_VARIANT_2:
+    case MODEL_CONKER_MECH_SUIT:
+    case MODEL_UGA_BUGA:
+    case MODEL_UGA_BUGA_SUNGLASSES:
+    case MODEL_CONKER_BLACK_OUTFIT:
+    case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
+    case MODEL_VILLAGER_BROWN_HAT:
+    case MODEL_VILLAGER_STRIPED_BONNET:
+    case MODEL_ZOMBIE_DARK_SUIT:
+    case MODEL_ZOMBIE_PURPLE_DRESS:
+    case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT:
+    case MODEL_GREGG_THE_GRIM_REAPER_HOODED:
+    case MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE:
         return gModelBoneCounts[id] - 4;
     }
     return gModelBoneCounts[id];
@@ -985,7 +985,7 @@ void actor_buildRootMatrix(s32 index, s32 rootOnly) {
     if ((1 << index) & gStoodOnActors) {
         canCull = FALSE;
     }
-    if (actor->character_type == 0x8A) {
+    if (actor->character_type == MODEL_MACHINE_GUN_TURRET) {
         other = event_getOwnedObject(actor, 0);
         if (other != NULL && other->mv != NULL && other->mv->SniperState != 0) {
             canCull = FALSE;
@@ -1536,7 +1536,7 @@ void actor_carryStandingObjects(void) {
     s32 i;
 
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type == 0) {
+        if (movement_obj[i].type == ACTOR_TYPE_NONE) {
             continue;
         }
         if (movement_obj[i].stand_on_char == 0) {
@@ -1677,14 +1677,14 @@ Gfx *actor_setTextureScroll(Gfx *gdl, s32 index) {
     s32 tile;
 
     id = movement_obj[index].character_type;
-    if (id == 0x89 || id == 0xBA) {
+    if (id == MODEL_BOMB_BLACK || id == 0xBA) {
         return particle_setProgressTextureScroll(gdl, &movement_obj[index]);
     }
     if (id == MODEL_CONKER) {
         texIndex = 14;
     } else if (id == MODEL_CONKER_BLACK_OUTFIT) {
         texIndex = 7;
-    } else if (id == 0x28) {
+    } else if (id == MODEL_TANK) {
         texIndex = 4;
     } else if (id == MODEL_CONKER_LOD1 || id == MODEL_CONKER_LOD2 || id == MODEL_CONKER_LOD3 || id == MODEL_CONKER_LOD4) {
         texIndex = 5;

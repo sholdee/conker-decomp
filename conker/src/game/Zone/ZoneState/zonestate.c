@@ -146,7 +146,7 @@ void zone_updateReflections(void) {
         if (!zones[i].inactive && ZONE_TYPE(&zones[i]) == ZONE_TYPE_REFLECTION) {
             for (j = 0; j < 25; j++) {
                 obj = &movement_obj[j];
-                if (obj->type == 0) continue;
+                if (obj->type == ACTOR_TYPE_NONE) continue;
                 if (obj->drawtype != 0 && obj->drawtype != 1) continue;
                 if (zone_isOutside(obj, &zones[i], 1) != 0) continue;
 
