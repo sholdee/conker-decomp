@@ -740,31 +740,6 @@ void audio_stopSoundsWithFlags(u8 arg0) {
     }
     osSetIntMask(mask);
 }
-// NON-MATCHING: stack isnt quite right
-// void audio_stopSoundsWithFlags(u8 arg0) {
-//     s32 mask;
-//     SndState *sp20;
-//     u16 foo;
-//     s16 sp1C;
-//     SndState *sp18;
-//
-//     mask = osSetIntMask(1);
-//     sp18 = D_8002BA20;
-//     if (sp18 != 0) {
-//         do
-//         {
-//             sp1C = 1024;
-//             sp20 = sp18;
-//             if ((sp18->unk53 & arg0) == arg0) {
-//                 sp20->unk53 = sp20->unk53 & -0x11;
-//                 n_alEvtqPostEvent(D_8002BA2C + 20, &sp1C, 0, 2);
-//             }
-//             sp18 = sp18->unk0;
-//         }
-//         while (sp18);
-//     }
-//     osSetIntMask(mask);
-// }
 
 /* Stops every sound: flag 1 is set for every sound that audio_playSound starts. */
 void audio_stopAllSounds(void) {
@@ -810,35 +785,3 @@ void audio_setSoundGroupVolume(u8 arg0, u16 arg1) {
     }
     osSetIntMask(mask);
 }
-
-// NON-MATCHING: far from matching
-// void audio_setSoundGroupVolume(u8 arg0, u16 arg1) {
-//     s32 sp34;
-//     SndState *sp30;
-//     s32 sp2C;
-//     SndState *sp20;
-//     s16 sp1C;
-//     SndState *temp_t4;
-//     SndState *temp_t4_2;
-//
-//     sp34 = osSetIntMask(1);
-//     sp30 = D_8002BA20;
-//     D_800428B8[arg0] = arg1;
-//     sp2C = 0;
-//     if (sp30 != 0) {
-//         do
-//         {
-//             temp_t4 = sp30->unkC;
-//             // if ((temp_t4 != 0) && ((temp_t4->unk4->unk2 & 0x1F) == arg0)) {
-//             //     sp1C = 1024;
-//             //     sp20 = sp30;
-//             //     n_alEvtqPostEvent(D_8002BA2C + 20, &sp1C, 0, 2);
-//             // }
-//             sp2C = sp2C + 1;
-//             temp_t4_2 = sp30->unk0;
-//             sp30 = temp_t4_2;
-//         }
-//         while (temp_t4_2 != 0);
-//     }
-//     osSetIntMask(sp34);
-// }
