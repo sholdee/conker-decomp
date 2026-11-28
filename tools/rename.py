@@ -61,8 +61,9 @@ def files():
         out += [p for p in M.glob(g) if p.is_file()]
     # the hand-written asm proofs are keyed by function name: tools/accounting.py fails if they go stale
     out.append(REPO / "tools" / "hasm_proofs.tsv")
-    # the dyntrace inputs name functions too: a stale name stops tools/dyntrace/instrument.py
-    out += [REPO / "tools" / "dyntrace" / n for n in ("candidates.txt", "probes.tsv")]
+    # the dyntrace inputs and the C code it adds to test builds name symbols too: a stale name stops
+    # tools/dyntrace/instrument.py, and the build of the level scenarios of tools/shifttest
+    out += [REPO / "tools" / "dyntrace" / n for n in ("candidates.txt", "probes.tsv", "runtime.c", "warp.c")]
     return sorted(set(p for p in out if p.is_file()))
 
 

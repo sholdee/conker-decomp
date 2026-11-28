@@ -69,10 +69,14 @@ the first events of tag T.
 2. `instrument.py` edits a copy of that tree (`OUT/tree`):
    - It adds `int dyn_t_ = dyn_hit(ID, ARG, FLAGS);` as the first declaration of each hooked function.
    - It adds the probes (`dyn_log`) and the stub switches.
-   - It points entry 3 of `gFrontEndStateHandlers` at `dyn_menuPagesHook`. This hook starts a game in
-     the requested level, the same way the menu starts a saved game.
+   - It points entry 3 of `gFrontEndStateHandlers` at `dyn_menuPagesHook` (`warp.c`). This hook starts
+     a game in the requested level, the same way the menu starts a saved game.
    - It switches off the seven anti-tamper checks (see below).
-   - It appends `runtime.c` to the last C file and `runtime.s` to the last asm file of the game segment.
+   - It appends `runtime.c` and `warp.c` to the last C file and `runtime.s` to the last asm file of the
+     game segment.
+
+   `levelpatch.py` makes the warp and anti-tamper edits. `instrument.py` calls it, and so do the level
+   scenarios of the shift test (`tools/shifttest/shift_test.sh --levels`).
 3. The ROM is built with `NON_MATCHING=1`, because the added code moves the game code.
 4. `m64run.py` runs the ROM in mupen64plus. It writes the level number into the RAM, sends the button
    presses and, at the end, copies the RAM to a file.
@@ -89,7 +93,7 @@ emulator has 8 MB. `runtime.c` describes the layout.
   sum is wrong, they damage the game. Two examples are `save_checkCodeTamper` and `func_150C3D5C`. When code moves,
   the `jal` targets in that range change, so the sums are wrong. Then the game crashes on the first frame
   of a level. The attract mode does not run these checks, so the shift test does not see them.
-  `instrument.py` switches them off in the copy.
+  `levelpatch.py` switches them off in the copy. The level scenarios of the shift test use the same edit.
 - The warp waits for the front end, so a level starts at about frame 1000. Before frame 1300 the
   player cannot move.
 - A first argument that is a float is not recorded (0).
@@ -105,7 +109,9 @@ emulator has 8 MB. `runtime.c` describes the layout.
 | --- | --- |
 | `dyntrace.sh` | the driver: copy, edit, build, run, report |
 | `instrument.py` | the edits to the copy of the tree |
+| `levelpatch.py` | the warp and anti-tamper edits only (instrument.py and the shift test use it) |
 | `runtime.c`, `runtime.s` | the trace code that goes into the test ROM |
+| `warp.c` | the warp hook that goes into the test ROM |
 | `m64run.py` | a small mupen64plus front end (Python ctypes) |
 | `report.py` | reads the trace from the RAM dumps |
 | `compare.py` | compares raw frames numerically (for ablation) |
