@@ -588,64 +588,66 @@ Gfx *trail_drawCharacterTrail(CharacterTrail *actor, Gfx *gfx, s16 view) {
         vtx->v.ob[2] = pz - oz;
         vtx++;
     }
-    // matching: a goto loop; IDO optimizes a do/while or for loop here differently
-loop:
-    segX = p0.x - p1.x;
-    segY = p0.y - p1.y;
-    segZ = p0.z - p1.z;
-    viewX = p1.x - eye->x;
-    viewY = p1.y - eye->y;
-    viewZ = p1.z - eye->z;
-    sideX = segY * viewZ - viewY * segZ;
-    sideY = segZ * viewX - viewZ * segX;
-    sideZ = segX * viewY - viewX * segY;
-    lenSq = sideX * sideX + sideY * sideY + sideZ * sideZ;
-    if (lenSq != 0.0f) {
-        s32 pad; // matching: -g3 block scope that orders the scheduling
+    while (1) {
+        segX = p0.x - p1.x;
+        segY = p0.y - p1.y;
+        segZ = p0.z - p1.z;
+        viewX = p1.x - eye->x;
+        viewY = p1.y - eye->y;
+        viewZ = p1.z - eye->z;
+        sideX = segY * viewZ - viewY * segZ;
+        sideY = segZ * viewX - viewZ * segX;
+        sideZ = segX * viewY - viewX * segY;
+        lenSq = sideX * sideX + sideY * sideY + sideZ * sideZ;
+        if (lenSq != 0.0f) {
+            s32 pad; // matching: -g3 block scope that orders the scheduling
 
-        scale = width1 / sqrtf(lenSq);
-        sideX = sideX * scale;
-        sideY = sideY * scale;
-        sideZ = sideZ * scale;
-    } else {
-        sideX = 0.0f;
-        sideY = 0.0f;
-        sideZ = 0.0f;
+            scale = width1 / sqrtf(lenSq);
+            sideX = sideX * scale;
+            sideY = sideY * scale;
+            sideZ = sideZ * scale;
+        } else {
+            sideX = 0.0f;
+            sideY = 0.0f;
+            sideZ = 0.0f;
+        }
+        {
+            px = p1.x;
+            py = p1.y;
+            pz = p1.z;
+            ox = sideX;
+            oy = sideY;
+            oz = sideZ;
+            vtx->v.ob[0] = px + ox;
+            vtx->v.ob[1] = py + oy;
+            vtx->v.ob[2] = pz + oz;
+            vtx++;
+            vtx->v.ob[0] = px;
+            vtx->v.ob[1] = py;
+            vtx->v.ob[2] = pz;
+            vtx++;
+            vtx->v.ob[0] = px - ox;
+            vtx->v.ob[1] = py - oy;
+            vtx->v.ob[2] = pz - oz;
+            vtx++;
+        }
+        gSPVertex(gfx++, vtx - 6, 6, 0);
+        gSP2Triangles(gfx++, 0, 1, 3, 0, 1, 4, 3, 0);
+        gSP2Triangles(gfx++, 2, 1, 5, 0, 1, 4, 5, 0);
+        cur = next;
+        next--;
+        if (next < 0) {
+            next = actor->head.tmpl.itemCount - 1;
+        }
+        if (cur != actor->head.start) {
+            p0 = points[cur].pos;
+            p1 = points[next].pos;
+            width1 = points[next].width;
+        }
+        if (cur == actor->head.start) {
+            break;
+        }
     }
-    {
-        px = p1.x;
-        py = p1.y;
-        pz = p1.z;
-        ox = sideX;
-        oy = sideY;
-        oz = sideZ;
-        vtx->v.ob[0] = px + ox;
-        vtx->v.ob[1] = py + oy;
-        vtx->v.ob[2] = pz + oz;
-        vtx++;
-        vtx->v.ob[0] = px;
-        vtx->v.ob[1] = py;
-        vtx->v.ob[2] = pz;
-        vtx++;
-        vtx->v.ob[0] = px - ox;
-        vtx->v.ob[1] = py - oy;
-        vtx->v.ob[2] = pz - oz;
-        vtx++;
-    }
-    gSPVertex(gfx++, vtx - 6, 6, 0);
-    gSP2Triangles(gfx++, 0, 1, 3, 0, 1, 4, 3, 0);
-    gSP2Triangles(gfx++, 2, 1, 5, 0, 1, 4, 5, 0);
-    cur = next;
-    next--;
-    if (next < 0) {
-        next = actor->head.tmpl.itemCount - 1;
-    }
-    if (cur != actor->head.start) {
-        p0 = points[cur].pos;
-        p1 = points[next].pos;
-        width1 = points[next].width;
-    }
-    if (cur != actor->head.start) goto loop;
     return gfx;
 }
 
