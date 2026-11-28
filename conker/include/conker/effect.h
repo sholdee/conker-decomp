@@ -1502,7 +1502,7 @@ void effect_setOnFire(); /* (Actor *self, Actor *other, u8 damaging); K&R defini
 void effect_killAndSplitActor(Actor *obj);
 void effect_hitReactActorImpact(Actor *self, Actor *other, u8 *result);
 void effect_hitReactJointImpact(Actor *self, Actor *other, u8 *result);
-void func_15195698(Actor *self, Actor *other, u8 *result);
+void effect_hitReactKillPlayerAndRoboSpider(Actor *self, Actor *other, u8 *result);
 void effect_hitReactRumble(Actor *self, Actor *other, u8 *result);
 
 /* game/Effects/ActorEventStub/actoreventstub.c */

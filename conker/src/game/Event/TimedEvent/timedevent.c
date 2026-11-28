@@ -233,8 +233,8 @@ void (*gHitReactionProcs[])() = {
     effect_hitReactNone, event_hitReactHop, effect_hitReactKill, effect_hitReactSetOnFireDamaging,
     effect_hitReactHeadShot, effect_hitReactImpactDebris, func_15194B94, effect_hitReactFlashAndKill,
     effect_hitReactBulletHitAndKill, effect_hitReactLightBurst, effect_hitReactSetOnFire, effect_hitReactActorImpact,
-    effect_hitReactSplash, event_hitReactSetYGravity, func_150750C4, func_150FFD2C,
-    effect_hitReactJointImpact, effect_hitReactSmallSplash, func_15195698, effect_hitReactLava,
+    effect_hitReactSplash, event_hitReactSetYGravity, func_150750C4, weapon_hitReactZombiePart4,
+    effect_hitReactJointImpact, effect_hitReactSmallSplash, effect_hitReactKillPlayerAndRoboSpider, effect_hitReactLava,
     effect_hitReactRumble,
 };
 

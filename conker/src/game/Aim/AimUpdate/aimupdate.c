@@ -157,7 +157,7 @@ void aim_initState(Actor *obj) {
  * animation group (gModelAnimGroup0), without 0x82: they skip the first pass, as every model does while
  * gCutsceneStates == 1. Conker's own models (MODEL_CONKER .. MODEL_CONKER_VARIANT_4) turn both bones.
  */
-void func_15036CE8(void) {
+void aim_updateConkerSkeleton(void) {
     Actor *obj;
     s32 limitIdx;
     CamData *data;
