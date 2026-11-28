@@ -15,7 +15,7 @@ func_150F33F8	entry	4	player; camera_global_Cameras[player].eye.y; camera_global
 func_1514F110	entry	5	obj->character_type; obj->unique_id; obj->xpos; obj->zpos
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk --frames 3000 --shot-on-tag 6 L4   (screenshots after the event)
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L4)
-func_150E7290	before:sound_play(0x360	6	playerIndex; owner; list; 0
+particle_spawnRandomScreenBulletHit	before:sound_play(0x360	6	playerIndex; owner; list; 0
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L4)
 func_1514DE50	entry	7	obj->character_type; gTaskDoneBits[0x11]; obj->unique_id; 0
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L15)
@@ -32,6 +32,6 @@ func_15162034	entry	11	light; owner; list; 0
 func_1506AF74	entry	12	gCurrentActor->character_type; gCurrentActor->unk100; gCurrentActor->ypos - gCurrentActor->floorY; gCurrentActor->animseq.uh
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk --frames 3000 --shot-on-tag 13 L11   (screenshots at the sound)
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L0, L11, L23, L40)
-func_1506DC10	entry	13	gCurrentActor->character_type; gCurrentActor->ypos - gCurrentActor->waterHeight; gCurrentActor->animseq.uh; gCurrentActor->waterHeight
+event_playSwimStrokeSound	entry	13	gCurrentActor->character_type; gCurrentActor->ypos - gCurrentActor->waterHeight; gCurrentActor->animseq.uh; gCurrentActor->waterHeight
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L11, L23, L40)
 func_1506B078	entry	14	gCurrentActor->character_type; gCurrentActor->ypos - gCurrentActor->waterHeight; gCurrentActor->animseq.uh; 0

@@ -189,7 +189,7 @@ static EventHandler *gTimedEventProcs[] = {
     effect_rearmPlayerMarker, func_1506D958, event_setPlayerIvehitit, event_setImmune,
     func_1506DA94, event_startChasing, event_callEmptyScriptCommand, event_setBreakStun,
     event_setSpeed, event_setTaskInt2, event_setIntelHitRoute, event_setTurnRates,
-    func_1506DC10, event_removeWeaponProp, event_setBodyHeight, event_setTaskInt1,
+    event_playSwimStrokeSound, event_removeWeaponProp, event_setBodyHeight, event_setTaskInt1,
     event_setEnergy, event_emptyTimedEvent45, event_skipNextEventIfNotLifting, event_scaleByPlayerDistance,
     event_addNoShove, event_setMatrixPhysics, event_emptyTimedEvent50, event_spawnThrottledEmitterIfCameraAboveLimit,
     event_spawnWakePuffPair, event_playSound2Range1800, event_throwHeldObject, event_playSound1Range8000,
@@ -1386,7 +1386,8 @@ void event_removeWeaponProp(void) {
     }
 }
 
-void func_1506DC10(void) {
+/* Timed event 40. tools/dyntrace probe 13 saw it only for the player in anim 34, every 25-26 frames while swimming with the stick held; deeper than 60 it plays sound 9. */
+void event_playSwimStrokeSound(void) {
     s32 sound;
     s32 roll;
 

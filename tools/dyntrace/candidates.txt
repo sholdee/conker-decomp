@@ -68,7 +68,7 @@ func_151D7724  # game/Effects/Trail/AnchoredTrail/anchoredtrail.c
 func_151D7770  # game/Effects/Trail/AnchoredTrail/anchoredtrail.c
 func_151A6B68  # game/Effects/ZoneEffect/zoneeffect.c
 func_150DE320  # game/Effects/ZonePairEmitter/zonepairemitter.c
-func_150E7290  # game/Particle/EmissionSource/emissionsource.c
+particle_spawnRandomScreenBulletHit  # game/Particle/EmissionSource/emissionsource.c
 func_150C1F60  # game/Particle/PuffSprays/puffsprays.c
 func_150C2290  # game/Particle/PuffSprays/puffsprays.c
 func_150C2424  # game/Particle/PuffSprays/puffsprays.c
@@ -135,7 +135,7 @@ func_1506D4F4  # game/Event/TimedEvent/timedevent.c
 func_1506D934  # game/Event/TimedEvent/timedevent.c
 func_1506D958  # game/Event/TimedEvent/timedevent.c
 func_1506DA94  # game/Event/TimedEvent/timedevent.c
-func_1506DC10  # game/Event/TimedEvent/timedevent.c
+event_playSwimStrokeSound  # game/Event/TimedEvent/timedevent.c
 func_1506DE84  # game/Event/TimedEvent/timedevent.c
 func_1506EC50  # game/Event/TimedEvent/timedevent.c
 func_1506ED0C  # game/Event/TimedEvent/timedevent.c

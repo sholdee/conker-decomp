@@ -827,7 +827,7 @@ void particle_getEmissionActorPos(Vec3f *out, Actor *actor);
 void particle_aimEmissionAlongDelta(Vec3f *start, Vec3f *end, Vec3f *delta, SourceEmission *emission);
 void particle_aimEmissionTilted(Vec3f *start, Vec3f *end, Vec3f *delta, SourceEmission *emission);
 /* (u8 playerIndex, u8 owner, s32 list); declared without a prototype: game/Zone/ZoneState/zonestate.c passes an s32 playerIndex without narrowing it */
-void func_150E7290();
+void particle_spawnRandomScreenBulletHit();
 void particle_spawnScreenSprite(Vec2f *position, f32 size, s16 timer, u8 flags, u8 alpha, u8 colorLevel, s16 fadeStart, s16 fadeRate, s32 *ids,
                    s32 idCount, u8 owner, s32 list);
 void particle_spawnScreenEdgeSprite(f32 size, s16 timer, u8 flags, u8 alpha, u8 colorLevel, s16 fadeStart, s16 fadeRate, s32 *ids, s32 idCount,
