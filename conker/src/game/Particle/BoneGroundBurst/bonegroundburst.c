@@ -130,7 +130,6 @@ lbl: // matching: unused label ends the basic block so the pos.y store stays out
             particle_emitOnRandomCircle(pos.x, pos.y, pos.z, (math_randomFloat() * 50.0f) + 80.0f,
                           0, 0xFF, rnd, 0x11, 0, 0.0f, NULL, fxOwner);
             d = 13.90000057f;
-lbl2: // matching: unused label ends the basic block so &fx isn't hoisted above the 13.9f load
             {
                 s16 n1; // matching: a variable, not a literal, so IDO emits the runtime int-to-float convert
 
