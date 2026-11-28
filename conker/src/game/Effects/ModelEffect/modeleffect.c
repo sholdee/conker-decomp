@@ -177,10 +177,11 @@ Gfx *effect_drawModelEffect(Gfx *gfx, ModelEffect *fx, s16 view) {
     u8 needSync;
     s16 primR, primG, primB, primA;
     s16 envR, envG, envB, envA;
-    u8 proceed;
 
     needSync = TRUE;
     if (fx->params.preDrawFunc != -1) {
+        u8 proceed;
+
         gfx = gModelEffectPreDrawFuncs[fx->params.preDrawFunc](gfx, fx, view, &needSync, &proceed);
         if (!proceed) {
             return gfx;
@@ -189,7 +190,6 @@ Gfx *effect_drawModelEffect(Gfx *gfx, ModelEffect *fx, s16 view) {
     if ((fx->params.flags & 8) && (fx->params.mask != NULL) && !(fx->params.mask->views & (1 << view))) {
         return gfx;
     }
-setup: // matching: a label here keeps as1 from filling the branch delay slots with the next load
     gfx = math_gfxUpdateGeometryMode(gfx, fx->params.render.setGeometryMode, fx->params.render.clearGeometryMode);
     math_pickPrimColour(&primR, &primG, &primB, &primA, fx->params.color0.red, fx->params.color0.green, fx->params.color0.blue,
                   fx->params.color0.alpha, fx->params.color1.red, fx->params.color1.green, fx->params.color1.blue,
