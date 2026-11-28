@@ -650,12 +650,8 @@ void save_updateMenuPages(void) {
             save_requestReadModeSettings();
         }
         gMenuLoadStep++;
-    } else {
-    lbl1:
-        if (0) goto lbl1; // matching: dead goto splits the block so as1 xbb skips a cross-branch hoist
-        if (gSettingsLoaded == 0) {
-            save_requestReadSettings();
-        }
+    } else if (gSettingsLoaded == 0) {
+        save_requestReadSettings();
     }
     if (D_8008FD80) {
         camera_global_Cameras->Mode = 0x80000;
@@ -709,7 +705,7 @@ void save_updateMenuPages(void) {
             gMenuState->stickX[i] = cont->stick_x;
         } else {
         lblQ:
-            if (0) goto lblQ; // matching: same as1 xbb fence as above
+            if (0) goto lblQ; // matching: dead goto splits the block so as1 xbb skips a cross-branch hoist
             gMenuState->stickX[i] = 0;
             gMenuState->stickY[i] = 0;
         }

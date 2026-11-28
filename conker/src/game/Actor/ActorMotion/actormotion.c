@@ -2934,8 +2934,6 @@ f32 actor_rotateOffset(f32 angleDeg, f32 a, f32 b, f32 scale, f32 *outZ) {
 
 /* Pushes the actor out of `other` along (nx, ny, nz) unless the other one is lighter. */
 void actor_pushOut(Actor *actor, Actor *other, f32 nx, f32 ny, f32 nz, f32 distSq, f32 minDist, s32 otherSlot) {
-    f32 dist;
-    f32 invDist;
     f32 pushFactor;
     u8 actorWeight;
     u8 otherWeight;
@@ -2954,7 +2952,7 @@ void actor_pushOut(Actor *actor, Actor *other, f32 nx, f32 ny, f32 nz, f32 distS
         gPushedActorIndex = otherSlot;
         pushFactor = 0.8000000119f;
         if ((other->character_type == 0x61) && (actor->type == 1)) {
-            goto end;
+            return;
         }
     }
     if (actor->noshove & 1) {
@@ -2970,6 +2968,9 @@ void actor_pushOut(Actor *actor, Actor *other, f32 nx, f32 ny, f32 nz, f32 distS
         otherWeight |= 2;
     }
     if (otherWeight >= actorWeight) {
+        f32 dist;
+        f32 invDist;
+
         if ((other->noshove & 0x400) && (other->shad == 0.0f)) {
             gLiftableActorId = otherSlot + 100;
         }
@@ -2984,8 +2985,6 @@ void actor_pushOut(Actor *actor, Actor *other, f32 nx, f32 ny, f32 nz, f32 distS
         actor->zpos += minDist * nz;
         actor->ypos += minDist * ny;
     }
-end: // matching: a jump to the shared epilogue, not an early return
-    ;
 }
 
 /* Pushes the actor out of an extra collision cylinder attached to `other` (offset in other's frame). */

@@ -472,14 +472,10 @@ s32 model_hasPartVariant(s32 kind, s32 variant, s32 objIndex) {
     // matching: byte arithmetic gives `addu row, offset` (&row[variant] swaps the operands)
     masks = (PartMasks *)((u8 *)row + variant * sizeof(PartMasks));
     // matching: `(base + i)->field` keeps the `and` operand order of the target
-    if (masks->lo != 0 && !(masks->lo & (gObjPartsStates + objIndex)->partMaskLo)) {
-        goto fail;
+    if ((masks->lo == 0 || (masks->lo & (gObjPartsStates + objIndex)->partMaskLo)) &&
+        (masks->hi == 0 || (masks->hi & (gObjPartsStates + objIndex)->partMaskHi))) {
+        return TRUE;
     }
-    if (masks->hi != 0 && !(masks->hi & (gObjPartsStates + objIndex)->partMaskHi)) {
-        goto fail;
-    }
-    return TRUE;
-fail: // matching: one shared `return FALSE` block
     return FALSE;
 }
 

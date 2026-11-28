@@ -256,18 +256,17 @@ void beam_spawnSpriteParticle(Emitter *emitter, Vec3f *pos, f32 top, u8 noGround
 
 /* Type 1 message handler: 0x17 switches the emitter on, 0x18 off, when the message carries its id. */
 void beam_switchEmitterMessage(Emitter *emitter, u8 *msg, u8 msgType) {
-    EmitterState *state;
-
     if (msgType == 0x17) {
+        EmitterState *state;
+
         state = &emitter->state;
-        // matching: the goto keeps IDO from sharing the 0x18 branch's return
         if (*msg != emitter->data[0]) {
-            goto ret;
+            return;
         }
         state->def.flags |= EMITTER_ON;
-    ret:
-        return;
     } else if (msgType == 0x18) {
+        EmitterState *state;
+
         state = &emitter->state;
         if (*msg == emitter->data[0]) {
             state->def.flags &= ~EMITTER_ON;

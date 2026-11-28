@@ -452,7 +452,7 @@ void particle_onDripEmitterMsg(DripEmitter *emitter, ActorRef *ref, u8 msg) {
         emitter->link.timer = 100;
     skip:;
     } else if (msg == 0xC || msg == 0x50 || msg == 0xE) {
-        if (ref->actor == emitter->link.actor) {
+        if (ref->actor == emitter->link.actor) { // matching: as for 0xD, each test is its own if so IDO reloads ref (|| loads it once)
             goto hit;
         }
         if (ref->uniqueId == emitter->link.actorId) {
@@ -483,6 +483,7 @@ void particle_onDripRetryMsg(DripRetryTask *task, ActorRef *ref, u8 msg) {
     } else if (msg == 0x4E) {
         effect_destroyObject(&task->base.header);
     } else if (msg == 0xD) {
+        // matching: separate ifs, as in particle_onDripEmitterMsg
         if (ref->actor == link->actor) {
             goto hit2;
         }

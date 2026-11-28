@@ -191,10 +191,9 @@ void audio_ctrlFadeTo(N_ALCSPlayer *seqp, N_ALEvent *event, s32 chan, s32 arg3) 
             seqp->chanState[chan].fadeTarget = arg3;
             return;
         }
-        goto call_block;
+    } else {
+        return;
     }
-    return;
-call_block:
     event->msg.midi.byte1 = 0xFE;
     audio_ctrlFadeStep(seqp, event, chan, arg3);
 }

@@ -271,17 +271,18 @@ void effect_runTypeGlobalHooks(void) {
     entry = gObjectTypes;
     end = (ObjType *)((u32)entry + 101 * sizeof(ObjType));
     unused = 0;
-    // matching: a goto loop plus the dead `unused` (saved s1) give the target's base-relative end
-    // and sltu exit; for/while/do forms fold `end` to a constant address
-loop:
-    func = entry->unk18;
-    if (func != NULL) {
-        func();
-    }
-    entry++;
-    unused ^= 0;
-    if ((u32)entry < (u32)end) {
-        goto loop;
+    // matching: a loop with break plus the dead `unused` (saved s1) give the target's base-relative end
+    // and sltu exit; for/while/do-while forms fold `end` to a constant address
+    while (1) {
+        func = entry->unk18;
+        if (func != NULL) {
+            func();
+        }
+        entry++;
+        unused ^= 0;
+        if ((u32)entry >= (u32)end) {
+            break;
+        }
     }
 }
 

@@ -513,7 +513,6 @@ void script_emptyCommand70(void) {
 
 void func_15076768(void) {
     Vec3f position;
-    CollisionHit floor;
 
     switch (gScriptArg0) {
     case 0:
@@ -523,11 +522,12 @@ void func_15076768(void) {
         position.x = gCurrentActor->xpos;
         position.y = -390.0f;
         position.z = gCurrentActor->zpos;
-        // matching: the jump ends the basic block, so as1 keeps the stores before the call
-        goto setup_done;
-    setup_done:
-        collision_initHitFromObject(&floor, gCurrentActor);
-        particle_spawnGroundCluster(&position, &floor, 0xFF, 0);
+        {
+            CollisionHit floor;
+
+            collision_initHitFromObject(&floor, gCurrentActor);
+            particle_spawnGroundCluster(&position, &floor, 0xFF, 0);
+        }
         break;
     }
 }
