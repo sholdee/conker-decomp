@@ -46,7 +46,8 @@ Gfx *particle_setProgressTextureScroll(Gfx *gdl, Actor *obj) {
     return gdl;
 }
 
-/* gActorUpdateHandlers[38], ACTOR_TYPE_BOMB; 0x89 is the only type-38 model (census: tools/dyntrace/dyntrace.sh --focus 0x89 --frames 1830 L67). */
+/* gActorUpdateHandlers[38], ACTOR_TYPE_BOMB. The part sets D_8009D480 and D_8009D490 (game/Collision/PartSets/partsets.c) create
+ * the bombs 0x89 and 0xBA as type-38 child objects (census of 0x89: tools/dyntrace/dyntrace.sh --focus 0x89 --frames 1830 L67). */
 void particle_updateBomb(Actor *obj) {
     s32 index;
     s32 type;

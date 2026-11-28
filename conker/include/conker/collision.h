@@ -47,7 +47,7 @@ struct TriggerVolume {
 typedef struct PartDef {
     /* 0x00 */ u8 model;    // model id of the child object or the attachment
     /* 0x01 */ u8 bone;
-    /* 0x02 */ u8 unk2;
+    /* 0x02 */ u8 handler;  // child object: its Actor.type (enum ActorType); attachment: ModelAttachment.handler
     /* 0x03 */ u8 type;     // 0: child object (collision_createChildObject), otherwise attach_add
     /* 0x04 */ u8 unk4;
     /* 0x05 */ u8 unk5;

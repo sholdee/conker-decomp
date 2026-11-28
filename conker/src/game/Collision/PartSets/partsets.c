@@ -336,10 +336,10 @@ static const PartDef D_8009D470[1] = {
     { 0x12, 0, 2, 0, 0, 52, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D480[1] = {
-    { MODEL_BOMB_BLACK, 9, 38, 0, 0, 4, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
+    { MODEL_BOMB_BLACK, 9, ACTOR_TYPE_BOMB, 0, 0, 4, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D490[1] = {
-    { 0xBA, 9, 38, 0, 0, 4, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
+    { 0xBA, 9, ACTOR_TYPE_BOMB, 0, 0, 4, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D4A0[1] = {
     { 0x37, 9, 17, 1, 0, 0, 0, 5, { 0x0000, 0x0000, 0x0000 }, 0, 0 },

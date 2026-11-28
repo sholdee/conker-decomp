@@ -159,7 +159,8 @@ void (*gAnimCommandProcs[])(s32) = {
     event_spawnBonePointImpact1, event_spawnBonePointImpact2, event_emitLineBursts, func_15071A64,
     event_startDustEmitter, func_15071B18, event_spawnImpactBurstNearBone,
 };
-/* State handlers, run when an anim reaches its last frame; indexed by the state number of an animation entry (see game/Actor/ActorMotion/actormotion.c). */
+/* State handlers, run when an anim reaches its last frame; indexed by the state number of an animation entry (see game/Actor/ActorMotion/actormotion.c).
+ * The comments above the handlers give state numbers in decimal, as the index here, and anim and entry numbers in hex. */
 void (*gAnimStateProcs[])(void) = {
     event_doNothing, anim_updateIdle, event_playFallAnim, func_1506AFE0,
     func_1506B020, event_emptyAnimState05, event_playSwimIdleAnim, event_doNothing,
@@ -289,7 +290,7 @@ f32 event_runTimedEvents(Actor *obj, f32 time, u8 filtered) {
     return gEventResult;
 }
 
-/* Anim state 2, only in the player anim table (entries 6, 50, 55, 234, 235, 404, 741): plays 0x38, the player's fall anim (census: tools/dyntrace/animtables.py). */
+/* Anim state 2, only in the player anim table (entries 0x6, 0x32, 0x37, 0xEA, 0xEB, 0x194, 0x2E5): plays 0x38, the player's fall anim (census: tools/dyntrace/animtables.py). */
 void event_playFallAnim(void) {
     if ((gCurrentActor->unk100 & 8) != 0) {
         gCurrentActor->unk100 |= 4;
@@ -310,7 +311,7 @@ void func_1506B020(void) {
 void event_emptyAnimState05(void) {
 }
 
-/* Anim state 6, only in the player anim table (entry 209): plays 0xD1, the in-water idle, faster near the surface (census: tools/dyntrace/animtables.py). */
+/* Anim state 6, only in the player anim table (entry 0xD1): plays 0xD1, the in-water idle, faster near the surface (census: tools/dyntrace/animtables.py). */
 void event_playSwimIdleAnim(void) {
     f32 speed = (gCurrentActor->ypos - (gCurrentActor->waterHeight - 150.0f)) * 0.005f;
 

@@ -1107,7 +1107,7 @@ enum ActorType {
     ACTOR_TYPE_PROJECTILE = 4,            // event_spawnProjectile; homes on homingTarget
     ACTOR_TYPE_INERT = 5,                 // empty handler: kept, not updated (an eliminated player; func_15145A50)
     ACTOR_TYPE_FADING_OUT = 8,            // actor_fadeOutAndRemove: fade command 6 removes it
-    ACTOR_TYPE_FLYER = 9,                 // holds a hover height and chases (wasps, bats)
+    ACTOR_TYPE_FLYER = 9,                 // holds a hover height and chases (wasps, bats); type 7 (func_150B12FC) also hovers
     ACTOR_TYPE_PATH_FOLLOWER = 12,        // actor_updatePathFollower; also the race bots
     ACTOR_TYPE_DEATH_EFFECT = 13,         // actor_handleDeath: its model's death effect keeps the actor
     ACTOR_TYPE_WHIRLPOOL = 16,            // drags a swimming player down and round its centre
