@@ -91,7 +91,7 @@ void event_setSpeed(void);
 void event_setIntelHitRoute(void);
 void event_setTurnRates(void);
 void event_removeWeaponProp(void);
-void func_1506DC10(void);
+void event_playSwimStrokeSound(void);
 void event_setTaskInt1(void);
 void event_setTaskInt2(void);
 void event_setEnergy(void);

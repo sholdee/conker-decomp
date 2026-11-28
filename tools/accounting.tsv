@@ -1661,7 +1661,7 @@ event_setSpeed	0x1506DB5C	40	game	c		build/src/game/Event/TimedEvent/timedevent.
 event_setIntelHitRoute	0x1506DB84	28	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_setTurnRates	0x1506DBA0	52	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_removeWeaponProp	0x1506DBD4	60	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
-func_1506DC10	0x1506DC10	148	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
+event_playSwimStrokeSound	0x1506DC10	148	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_setTaskInt1	0x1506DCA4	28	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_setTaskInt2	0x1506DCC0	28	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_setEnergy	0x1506DCDC	28	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
@@ -3213,7 +3213,7 @@ particle_randomPointAroundActorNode	0x150E6FAC	288	game	c		build/src/game/Partic
 particle_getEmissionActorPos	0x150E70CC	32	game	c		build/src/game/Particle/EmissionSource/emissionsource.c.o
 particle_aimEmissionAlongDelta	0x150E70EC	248	game	c		build/src/game/Particle/EmissionSource/emissionsource.c.o
 particle_aimEmissionTilted	0x150E71E4	172	game	c		build/src/game/Particle/EmissionSource/emissionsource.c.o
-func_150E7290	0x150E7290	784	game	c		build/src/game/Particle/EmissionSource/emissionsource.c.o
+particle_spawnRandomScreenBulletHit	0x150E7290	784	game	c		build/src/game/Particle/EmissionSource/emissionsource.c.o
 particle_spawnScreenSprite	0x150E75A0	304	game	c		build/src/game/Particle/EmissionSource/emissionsource.c.o
 particle_spawnScreenEdgeSprite	0x150E76D0	708	game	c		build/src/game/Particle/EmissionSource/emissionsource.c.o
 particle_startScreenBurst	0x150E7994	776	game	c		build/src/game/Particle/EmissionSource/emissionsource.c.o
@@ -4286,7 +4286,7 @@ effect_attachObjBurst	0x1514DC38	36	game	c		build/src/game/Effects/ActorAttachme
 effect_spawnFloorPointTracker	0x1514DC5C	40	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 effect_hidePart1	0x1514DC84	20	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 effect_hideParts4And8To10	0x1514DC98	20	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
-effect_attachHeadPartSets	0x1514DCAC	72	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
+effect_attachArmyHelmet	0x1514DCAC	72	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 func_1514DCF4	0x1514DCF4	56	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 func_1514DD2C	0x1514DD2C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 func_1514DD4C	0x1514DD4C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o

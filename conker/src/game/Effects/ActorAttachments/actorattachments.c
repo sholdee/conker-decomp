@@ -777,7 +777,7 @@ void effect_hideParts4And8To10(Actor *obj) {
 }
 
 /** Sets obj->hiddenBones to 0x6000 and spawns part sets 0x23 and 0x44 on `obj`. */
-void effect_attachHeadPartSets(Actor *obj) {
+void effect_attachArmyHelmet(Actor *obj) {
     obj->hiddenBones = 0x6000;
     collision_createPartSet(obj, 0x23, 1.0f, 0);
     collision_createPartSet(obj, 0x44, 1.0f, 0);
@@ -791,35 +791,35 @@ void func_1514DCF4(Actor *obj) {
 }
 
 void func_1514DD2C(Actor *obj) {
-    effect_attachHeadPartSets(obj);
+    effect_attachArmyHelmet(obj);
 }
 
 void func_1514DD4C(Actor *obj) {
-    effect_attachHeadPartSets(obj);
+    effect_attachArmyHelmet(obj);
 }
 
 void func_1514DD6C(Actor *obj) {
-    effect_attachHeadPartSets(obj);
+    effect_attachArmyHelmet(obj);
 }
 
 void func_1514DD8C(Actor *obj) {
-    effect_attachHeadPartSets(obj);
+    effect_attachArmyHelmet(obj);
 }
 
 void func_1514DDAC(Actor *obj) {
-    effect_attachHeadPartSets(obj);
+    effect_attachArmyHelmet(obj);
 }
 
 void func_1514DDCC(Actor *obj) {
-    effect_attachHeadPartSets(obj);
+    effect_attachArmyHelmet(obj);
 }
 
 void func_1514DDEC(Actor *obj) {
-    effect_attachHeadPartSets(obj);
+    effect_attachArmyHelmet(obj);
 }
 
 void func_1514DE0C(Actor *obj) {
-    effect_attachHeadPartSets(obj);
+    effect_attachArmyHelmet(obj);
 }
 
 void func_1514DE2C(Actor *obj) {
@@ -833,7 +833,7 @@ void func_1514DE44(Actor *obj) {
 
 void func_1514DE50(Actor *obj) {
     if (gTaskDoneBits[0x11] & 8) { // low byte of gTaskDoneBits[0x10]
-        effect_attachHeadPartSets(obj);
+        effect_attachArmyHelmet(obj);
     }
 }
 

@@ -1029,7 +1029,7 @@ void effect_attachObjBurst(Actor *obj);
 void effect_spawnFloorPointTracker(Actor *obj);
 void effect_hidePart1(Actor *obj);
 void effect_hideParts4And8To10(Actor *obj);
-void effect_attachHeadPartSets(Actor *obj);
+void effect_attachArmyHelmet(Actor *obj);
 void func_1514DCF4(Actor *obj);
 void func_1514DD2C(Actor *obj);
 void func_1514DD4C(Actor *obj);

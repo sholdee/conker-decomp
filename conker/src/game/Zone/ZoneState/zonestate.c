@@ -682,7 +682,7 @@ void zone_applyEffect(TriggerZone *zone, Actor *actor, s32 unk127, s64 prevBits)
         break;
     case 1:
         if (unk127 != 0xFF) {
-            func_150E7290(unk127, 0xFF, 0);
+            particle_spawnRandomScreenBulletHit(unk127, 0xFF, 0);
         }
         break;
     case 2:
