@@ -435,7 +435,7 @@ s32 actor_runDeathEffect(Actor *actor) {
     void *handle;
 
     switch (actor->character_type) {
-    case 0x7F:
+    case MODEL_WORM_IN_BARREL_STRIPED:
         particle_spawnObjDebrisBurst(actor, 0xFF, 1);
         break;
     case MODEL_ROCKMAN:
@@ -458,10 +458,10 @@ s32 actor_runDeathEffect(Actor *actor) {
             trail_breakApart(actor, 0xFF, 1);
         }
         return 0;
-    case 0x79:
+    case MODEL_COW:
         effect_spawnDeathDebrisSplash(actor, 0xFF, 1);
         break;
-    case 0x05:
+    case MODEL_WASP:
     case 0xAD:
     case 0xAE:
     case 0xAF:
@@ -469,7 +469,7 @@ s32 actor_runDeathEffect(Actor *actor) {
         actor_breakIntoParts(actor, 0);
         effect_spawnAttachedBursts(actor);
         return 1;
-    case 0x53:
+    case MODEL_RAPTOR:
         if (gIsMultiplayer != 0) {
             actor_kill(actor, 10);
             return 2;
@@ -481,8 +481,8 @@ s32 actor_runDeathEffect(Actor *actor) {
             return 2;
         }
         break;
-    case 0x28:
-    case 0x77:
+    case MODEL_TANK:
+    case MODEL_TANK_LARGE:
         spawned = NULL;
         effect_spawnTankExplosion(actor, 0xFF, 1);
         func_15145A50(actor);
@@ -518,14 +518,14 @@ s32 actor_runDeathEffect(Actor *actor) {
     case 0x0D:
         effect_spawnBreakUp(actor, 0xFF, 1);
         break;
-    case 0x20:
+    case MODEL_CHEESE:
         if (actor->yspd < -20.0f) {
             func_150BC488(actor);
         } else {
             func_150BBB5C(actor);
         }
         break;
-    case 0x4F:
+    case MODEL_MISSILE_WITH_FACE:
     case 0x83:
         func_151A6C90(actor, 0xFF, 1);
         break;

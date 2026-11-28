@@ -148,7 +148,7 @@ void weapon_scrollTreads(Actor *obj, s32 left, s32 right) {
     left = (left < -45) ? -45 : (left > 45) ? 45 : left;
     right = (right < -45) ? -45 : (right > 45) ? 45 : right;
 
-    if (obj->character_type == 0x28) {
+    if (obj->character_type == MODEL_TANK) {
         size = 124;
     } else {
         temp = left;
@@ -371,7 +371,7 @@ void weapon_updateTank(Actor *obj) {
             }
             weapon_scrollTreads(obj, left, right);
         }
-        if ((obj->character_type == 0x77) || (obj->character_type == 0x28)) {
+        if ((obj->character_type == MODEL_TANK_LARGE) || (obj->character_type == MODEL_TANK)) {
             if (((trackSpeed = obj->speed) > 5.0f) && (obj->stickspeed <= 0.0f)) {
                 reversing = 1;
             } else if ((trackSpeed < -5.0f) && (obj->stickspeed >= 0.0f)) {

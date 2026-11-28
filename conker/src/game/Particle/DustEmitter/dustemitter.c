@@ -277,7 +277,7 @@ DustEmitter *particle_startObjDustEmitter(Actor *obj, s16 duration, u8 owner, s3
     case MODEL_SHC_SOLDIER:
         kind = 2;
         break;
-    case 0x79:
+    case MODEL_COW:
         kind = 3;
         break;
     }

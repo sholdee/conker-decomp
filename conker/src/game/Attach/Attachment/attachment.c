@@ -1210,7 +1210,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             animId = 0;
             if (owner->drawtype == 5) {
                 att->bone = 0;
-            } else if (owner->character_type == 0x8B) {
+            } else if (owner->character_type == MODEL_SCARECROW) {
                 att->bone = 6;
                 switch (state) {
                 case 12:
@@ -1266,7 +1266,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             animId = 0;
             if (owner->drawtype == 5) {
                 att->bone = 0;
-            } else if (owner->character_type == 0x8B) {
+            } else if (owner->character_type == MODEL_SCARECROW) {
                 att->bone = 6;
                 switch (state) {
                 case 19:
@@ -2156,7 +2156,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             }
             break;
         case 0x98:
-            if (owner->character_type == 0x8B) {
+            if (owner->character_type == MODEL_SCARECROW) {
                 att->bone = 6;
                 animId = 5;
                 break;

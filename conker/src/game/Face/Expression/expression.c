@@ -31,7 +31,7 @@ typedef struct {
 
 /* Advances eye blinking: random open periods of 10-149 frames, closed for one frame. */
 void face_updateBlink(Actor *actor) {
-    if ((actor->character_type != 0x2B) && (gCutsceneStates[0] != 1)) {
+    if ((actor->character_type != MODEL_STOVE) && (gCutsceneStates[0] != 1)) {
         if ((actor->playernumber != 0xFF) && (actor->mv->death_State != 0)) {
             actor->eyeClosed[0] = 1;
             actor->eyeClosed[1] = 1;

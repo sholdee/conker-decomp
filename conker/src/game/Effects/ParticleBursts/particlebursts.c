@@ -17,7 +17,7 @@ s32 func_150BB760(Actor *actor) {
     f32 offsetX;
     f32 offsetZ;
 
-    if (actor->character_type != 0x20) {
+    if (actor->character_type != MODEL_CHEESE) {
         return 1;
     }
     if (actor != NULL && actor->type != ACTOR_TYPE_NONE && actor->ob_matrix_ptr != NULL) {
@@ -117,7 +117,7 @@ s32 func_150BBB5C(Actor *actor) {
     f32 offsetX;
     f32 offsetZ;
 
-    if (actor->character_type != 0x20) {
+    if (actor->character_type != MODEL_CHEESE) {
         return 1;
     }
     if (actor != NULL && actor->type != ACTOR_TYPE_NONE) {
@@ -316,7 +316,7 @@ s32 func_150BC488(Actor *actor) {
     s32 n;
     ParticleSpawn particle;
 
-    if (actor->character_type != 0x20) {
+    if (actor->character_type != MODEL_CHEESE) {
         return 1;
     }
     if (actor != NULL && actor->type != ACTOR_TYPE_NONE) {
@@ -497,7 +497,7 @@ s32 func_150BCBBC(Actor *actor) {
     s32 ok;
     ParticleSpawn particle;
 
-    if (actor->character_type != 0x20) {
+    if (actor->character_type != MODEL_CHEESE) {
         return 1;
     }
     if (actor != NULL && actor->type != ACTOR_TYPE_NONE) {

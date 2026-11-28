@@ -698,9 +698,9 @@ s32 sound_playActorSound2(u16 sound, Actor *obj, u32 volume, s16 nearDistance, u
             if (farDistance < nearDistance) {
                 nearDistance = farDistance - 200;
             }
-        } else if ((obj->character_type == 5) || (obj->character_type == 0x4F) || (obj->character_type == 0x83)) {
+        } else if ((obj->character_type == MODEL_WASP) || (obj->character_type == MODEL_MISSILE_WITH_FACE) || (obj->character_type == 0x83)) {
             flags = 4;
-        } else if ((obj->lifting != 0) && ((obj->character_type == 0x8A) || (obj->character_type == 0x23))) {
+        } else if ((obj->lifting != 0) && ((obj->character_type == MODEL_MACHINE_GUN_TURRET) || (obj->character_type == MODEL_BEEHIVE_TURRET))) {
             flags = 0x100;
         }
         sound_stopByCallback((SoundRecordCallback)sound_followOwnerCallback, obj, obj->unique_id | 0x10000);
@@ -743,9 +743,9 @@ s32 sound_playActorSound1(u16 sound, void *owner, u32 volume, s16 nearDistance, 
             if (farDistance < nearDistance) {
                 nearDistance = farDistance - 200;
             }
-        } else if ((obj->character_type == 0x8A) && (obj->lifting != 0)) {
+        } else if ((obj->character_type == MODEL_MACHINE_GUN_TURRET) && (obj->lifting != 0)) {
             flags |= 0x100;
-        } else if ((obj->character_type == 0x4F) || (obj->character_type == 0x83)) {
+        } else if ((obj->character_type == MODEL_MISSILE_WITH_FACE) || (obj->character_type == 0x83)) {
             flags |= 4;
         }
         sound_stopByCallback((SoundRecordCallback)sound_followOwnerCallback, obj, obj->unique_id | 0x20000);

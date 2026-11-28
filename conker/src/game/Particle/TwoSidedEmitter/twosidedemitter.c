@@ -71,7 +71,7 @@ void particle_spawnSideEffect(Actor *obj, u8 side, f32 timeOffset, u8 skipTarget
     if (obj->ob_matrix_ptr == NULL) {
         return;
     }
-    if (obj->character_type == 0x23) {
+    if (obj->character_type == MODEL_BEEHIVE_TURRET) {
         srcPoints[0] = &gSideEffectOriginsType23[side];
         if (useTarget) {
             srcPoints[1] = &gSideEffectEdgeAPointsType23[side];
@@ -173,8 +173,8 @@ void particle_spawnSideEffect(Actor *obj, u8 side, f32 timeOffset, u8 skipTarget
             } else {
                 trailCameraMask = ~(1 << target->CameraPtr->CNumber) & 0xFF;
             }
-            effect_spawnBoneBeamParticle(obj, (obj->character_type == 0x23) ? gSideEffectBonesType23[side] : gSideEffectBones[side], (obj->character_type == 0x23) ? &gSideEffectOriginsType23[side] : &gSideEffectOrigins[side],
-                          (obj->character_type == 0x23) ? &gSideEffectDirPointsType23[side] : &gSideEffectDirPoints[side], &trailParams,
+            effect_spawnBoneBeamParticle(obj, (obj->character_type == MODEL_BEEHIVE_TURRET) ? gSideEffectBonesType23[side] : gSideEffectBones[side], (obj->character_type == MODEL_BEEHIVE_TURRET) ? &gSideEffectOriginsType23[side] : &gSideEffectOrigins[side],
+                          (obj->character_type == MODEL_BEEHIVE_TURRET) ? &gSideEffectDirPointsType23[side] : &gSideEffectDirPoints[side], &trailParams,
                           (math_random() % 3U) + 4, (math_random() % 101U) + 155, (math_randomFloat() * 1012.0f) + 1497.0f, &origin,
                           trailCameraMask, 0, -1, owner, list);
         }
@@ -387,7 +387,7 @@ void particle_onTwoSidedEmitterMsg(TwoSidedEmitter *obj, ActorMsg *msg, u8 msgTy
 s32 effect_filterExcludedTargets(Actor *obj, s32 arg1, s32 arg2) {
     u8 id = obj->character_type;
 
-    if (id == 0x12 || id == 0x23 || id == 0x73 || id == 0x8A) {
+    if (id == 0x12 || id == MODEL_BEEHIVE_TURRET || id == 0x73 || id == MODEL_MACHINE_GUN_TURRET) {
         return FALSE;
     }
     return TRUE;

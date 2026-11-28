@@ -243,7 +243,7 @@ void actor_moveToHost(Actor *actor) {
     if (timer < 30) {
         actor->scriptTimer = (u32)timer + gFrameSteps; // matching: u32 cast keeps addu operand order
     }
-    if (actor->character_type == 0x57) {
+    if (actor->character_type == MODEL_MONEY_BAG) {
         actor->basemtx = 9;
         if (actor->scriptTimer < 10) {
             return;
@@ -272,7 +272,7 @@ void actor_moveToHost(Actor *actor) {
             variant = 2;
         }
         actor_copyAnimPosition(hostIdx, dc_glbl_CharNum);
-    } else if ((actor->character_type == 0xA8) || (actor->character_type == 0xA9)) {
+    } else if ((actor->character_type == MODEL_FLAG_GREEN) || (actor->character_type == MODEL_FLAG_RED)) {
         actor->basemtx = 9;
         attached = 1;
         if (movement_obj[hostIdx].animseq.uh == 0x1B0) {
@@ -281,7 +281,7 @@ void actor_moveToHost(Actor *actor) {
         if (movement_obj[hostIdx].animseq.uh == 0x1B1) {
             variant = 2;
         }
-    } else if (actor->character_type == 0x5E) {
+    } else if (actor->character_type == MODEL_ALIEN) {
         actor->basemtx = 9;
         animArg = 16.0f;
         attached = 1;
@@ -325,7 +325,7 @@ void actor_moveToHost(Actor *actor) {
             }
             if (actor->character_type == 0xE) {
                 actor->lean_angle = 0.0;
-            } else if (actor->character_type == 0x13) {
+            } else if (actor->character_type == MODEL_BEEHIVE) {
                 offsetX = 204.0f;
                 actor->lean_angle = 0.0;
             }
@@ -531,8 +531,8 @@ void actor_updateChaseAi(Actor *actor) {
             actor->scriptTimer = 0;
         }
         if (actor->character_type != MODEL_UGA_BUGA_BLUE_HEADGEAR) {
-            if ((state == MOVE_MODE_CHASE) && (actor->nearScript != 0) && ((dist < 370.0f) || (actor->character_type == 0x21)) && (targetIdx < 4) &&
-                ((actor->speed > 15.0f) || (actor->character_type == 0x53))) {
+            if ((state == MOVE_MODE_CHASE) && (actor->nearScript != 0) && ((dist < 370.0f) || (actor->character_type == MODEL_BULL)) && (targetIdx < 4) &&
+                ((actor->speed > 15.0f) || (actor->character_type == MODEL_RAPTOR))) {
                 if (target->mv != NULL) {
                     target->mv->chased = 10;
                 }
@@ -1103,7 +1103,7 @@ void actor_updateFloorAndWalls(Actor *actor, f32 prevY) {
         if ((x != actor->xpos) || (z != actor->zpos)) {
             actor->mvmt_control |= 0x10000;
             if (actor->wallHitScript != 0) {
-                if (actor->character_type == 0xC) {
+                if (actor->character_type == MODEL_PITCHFORK) {
                     particle_spawnMoveHitBurst(actor, x, z, 0xFF, 0);
                 }
                 actor->intelwalk = actor->wallHitScript;
@@ -1385,21 +1385,21 @@ void actor_attachToHost(Actor *actor, s32 hostIdx) {
     movement_obj[hostIdx].count5 = 0xFF;
     movement_obj[hostIdx].norun = 0xFF;
     variant = 0;
-    if (actor->character_type == 0x57) {
+    if (actor->character_type == MODEL_MONEY_BAG) {
         variant = 1;
     }
-    if (movement_obj[hostIdx].character_type == 0x9B) {
+    if (movement_obj[hostIdx].character_type == MODEL_BAT_BLACK) {
         variant = 2;
     }
-    if (actor->character_type == 0x5E) {
+    if (actor->character_type == MODEL_ALIEN) {
         variant = 3;
     }
-    if (actor->character_type == 0x3C) {
+    if (actor->character_type == MODEL_BANKNOTE_BUNDLE) {
         variant = 4;
         movement_obj[hostIdx].lifting = 0;
         movement_obj[hostIdx].angle = actor_getDirectionAngle(actor->xpos - movement_obj[hostIdx].xpos, movement_obj[hostIdx].zpos - actor->zpos, 0);
     }
-    if (actor->character_type == 0x89) {
+    if (actor->character_type == MODEL_BOMB_BLACK) {
         variant = 5;
     }
     actor_playAnim(&movement_obj[hostIdx], gCarryHostAnims[variant], gCarryHostAnimSpeeds[variant], 0.0f, 0.0f, 0.0f, 0);
@@ -1444,11 +1444,11 @@ void actor_checkGrab(Actor *actor) {
         if (player->lifting == 0) {
             movement = player->mv;
             if ((movement->jump_on_char == 0) && (player->energy != 0) && (actor->carried == 0) &&
-                ((actor->stunned != 0) || (actor->task_attrib & 0x1000) || (actor->character_type == 0x57)) &&
+                ((actor->stunned != 0) || (actor->task_attrib & 0x1000) || (actor->character_type == MODEL_MONEY_BAG)) &&
                 (actor->shad == 0.0f) && (player->shad == 0.0f) && (actor->task_attrib & 8) &&
                 (movement->GrenadeThrowState == 0) &&
-                ((actor->character_type != 0xA9) || (player->team == 0)) &&
-                ((actor->character_type != 0xA8) || (player->team != 0))) {
+                ((actor->character_type != MODEL_FLAG_RED) || (player->team == 0)) &&
+                ((actor->character_type != MODEL_FLAG_GREEN) || (player->team != 0))) {
                 player->lifting = dc_glbl_CharNum + 100;
                 player->speed = 0.0f;
                 movement->unk18 = 0;
@@ -2316,17 +2316,17 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
             v = tmp - 1;
             other = &movement_obj[(u8)v];
 
-            if (((0x8A != other->character_type) && (0x23 != other->character_type)) || (victim->energy == 0) ||
+            if (((MODEL_MACHINE_GUN_TURRET != other->character_type) && (MODEL_BEEHIVE_TURRET != other->character_type)) || (victim->energy == 0) ||
                 ((gIsMultiplayer != 0) && (victim->yspd > 30.0f))) {
                 if (v) {} // matching: extra use of v before it is reused
                 v = 0;
-                if (0x8A == other->character_type) {
+                if (MODEL_MACHINE_GUN_TURRET == other->character_type) {
                     v = 1;
                 }
-                if (other->character_type == 0x23) {
+                if (other->character_type == MODEL_BEEHIVE_TURRET) {
                     v = 0xA;
                 }
-                if (other->character_type == 0xC) {
+                if (other->character_type == MODEL_PITCHFORK) {
                     v = 0xF;
                 }
                 if (v != 0) {
@@ -3347,9 +3347,9 @@ void actor_startAnimState(Actor *actor, u16 *animEntry, AnimInstance *state, s32
             case 0x92:
                 state->numFrames[0] = gLongAnimFrameCounts[actor->animseq.uh - 20];
                 break;
-            case 0xB7:
+            case MODEL_DOUBLE_BASS_PLAYER:
             case 0xB8:
-            case 0xB9:
+            case MODEL_DRUMMER:
                 state->numFrames[0] = 641.0f;
                 break;
             }
@@ -3516,7 +3516,7 @@ void actor_advanceReaction(s32 sourceIdx, Actor *actor) {
         if (actor->mv != NULL) {
             actor->mv->break_stun = 0;
         }
-        if ((actor->character_type == 0x5E) && (actor->carried != 0)) {
+        if ((actor->character_type == MODEL_ALIEN) && (actor->carried != 0)) {
             blend = 0.0f;
         }
         if (table[anim].sound != 0) {
@@ -3555,7 +3555,7 @@ void actor_advanceReaction(s32 sourceIdx, Actor *actor) {
                 type = table[anim].kind;
                 if (actor->character_type == MODEL_UNKNOWN_154) {
                     deathKind = 0xE;
-                } else if (actor->character_type == 0x53) {
+                } else if (actor->character_type == MODEL_RAPTOR) {
                     deathKind = 0xA;
                 } else if (actor->inwater != 0) {
                     deathKind = 4;
@@ -3931,7 +3931,7 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
     anim = 0;
     if (idx != 0) {
         id = movement_obj[idx - 1].character_type;
-        if (((id == 0x28) && (level != LEVEL_W2_WARBOSS)) || (id == 0x8A) || (id == 0x23)) {
+        if (((id == MODEL_TANK) && (level != LEVEL_W2_WARBOSS)) || (id == MODEL_MACHINE_GUN_TURRET) || (id == MODEL_BEEHIVE_TURRET)) {
             jumpType = id + 1;
             flag = 1;
         }
@@ -4249,14 +4249,14 @@ void actor_runPlayerAction(Actor *actor, s32 buttons, s32 pressed, f32 height, s
     idx = actor->attach_char;
     if ((idx != 0) && (nested == 0)) {
         switch (movement_obj[idx - 1].character_type) {
-        case 0x23:
-        case 0x8A:
+        case MODEL_BEEHIVE_TURRET:
+        case MODEL_MACHINE_GUN_TURRET:
             state = 0x1B;
             break;
-        case 0xC:
+        case MODEL_PITCHFORK:
             state = 8;
             break;
-        case 0x28:
+        case MODEL_TANK:
             state = 0;
             break;
         default:
@@ -4803,13 +4803,13 @@ void actor_updateTypeAnims(void) {
             continue;
         }
         id = movement_obj[i].character_type;
-        if ((id == 0x13) && (done[0] == 0)) {
+        if ((id == MODEL_BEEHIVE) && (done[0] == 0)) {
             actor_scrollTypeTexture(id, 0x5E, 0, -1, 0, 0);
             actor_scrollTypeTexture(id, 0x60, 0, -1, 0, 0);
             actor_scrollTypeTexture(id, 0x62, 0, -1, 0, 0);
             actor_scrollTypeTexture(id, 0x64, 0, -1, 0, 0);
             done[0] = 1;
-        } else if ((id == 0x23) && (done[1] == 0)) {
+        } else if ((id == MODEL_BEEHIVE_TURRET) && (done[1] == 0)) {
             actor_scrollTypeTexture(id, 0x1E9, 0, -1, 0, 0);
             actor_scrollTypeTexture(id, 0x1EB, 0, -1, 0, 0);
             actor_scrollTypeTexture(id, 0x1ED, 0, -1, 0, 0);
@@ -4904,7 +4904,7 @@ void actor_updateTypeAnims(void) {
                 }
                 ((u8 *)&movement_obj[i])[0x68 + k] = v; // swapTexture[k]
             }
-        } else if (id == 0x54) {
+        } else if (id == MODEL_CAVEMAN_LARGE) {
             f32 scale;
 
             if (movement_obj[i].taskint[2] != 0) {
@@ -4920,7 +4920,7 @@ void actor_updateTypeAnims(void) {
             }
             scale = D_800CC298.fadeLevel * 0.003921568859f;
             model_rampVertexGroupColours(&movement_obj[i], &scale, 0);
-        } else if (id == 0x8A) {
+        } else if (id == MODEL_MACHINE_GUN_TURRET) {
             s32 delta;
             s32 pad;
 

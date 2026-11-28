@@ -25,7 +25,7 @@ void sight_startPlayerEffects(Camera *player, s32 state) {
     sight_resetPlayerEffects(player);
     idx = player->CharPtr->attach_char;
     if (idx != 0) {
-        if ((&movement_obj[idx] - 1)->character_type == 0x23 || (&movement_obj[idx] - 1)->character_type == 0x8A) {
+        if ((&movement_obj[idx] - 1)->character_type == MODEL_BEEHIVE_TURRET || (&movement_obj[idx] - 1)->character_type == MODEL_MACHINE_GUN_TURRET) {
             state = 0x1B;
         }
     }

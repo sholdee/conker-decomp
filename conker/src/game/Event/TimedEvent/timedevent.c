@@ -1795,7 +1795,7 @@ void event_throwHeldObject(void) {
             movement_obj[index].ygrav = 6.0f;
             movement_obj[index].angle = gCurrentActor->langle;
             movement_obj[index].attach_char = 0;
-            if (movement_obj[index].character_type == 0x20) {
+            if (movement_obj[index].character_type == MODEL_CHEESE) {
                 movement_obj[index].noshove |= 0x200;
                 movement_obj[index].yspd = 0.0f;
                 movement_obj[index].ygrav = 0.0f;
@@ -2363,7 +2363,7 @@ void event_fireTankGun(s32 cmd) {
     Vec3f *dsts[1];
 
     aimer = NULL;
-    if (gCurrentActor->character_type == 0x77) {
+    if (gCurrentActor->character_type == MODEL_TANK_LARGE) {
         impactType = 1;
         shooter = gCurrentActor;
         idx = gCurrentActor - movement_obj;
@@ -2379,7 +2379,7 @@ void event_fireTankGun(s32 cmd) {
             useBullet = 0;
         }
     done:;
-    } else if (gCurrentActor->character_type == 0x28) {
+    } else if (gCurrentActor->character_type == MODEL_TANK) {
         shooter = event_getFirstLiveOwnedObject(gCurrentActor);
         impactType = 0;
         useBullet = 0;
@@ -3149,7 +3149,7 @@ void event_respawnObject(void) {
     obj->ypos = gCurrentActor->ypos;
     obj->zpos = gCurrentActor->zpos;
     if (gIsMultiplayer != 0) {
-        if (gCurrentActor->character_type == 0x53) {
+        if (gCurrentActor->character_type == MODEL_RAPTOR) {
             gCurrentActor->targetIndex = obj - movement_obj;
         }
     }
@@ -3664,7 +3664,7 @@ void func_15073C50(void) {
 }
 
 void func_15073CB8(void) {
-    Actor *obj = actor_findByType(0x53);
+    Actor *obj = actor_findByType(MODEL_RAPTOR);
 
     if (obj != NULL && (u16)obj->intel_animseq == 0x1F) {
         obj->scriptTimer = 0;
@@ -4195,7 +4195,7 @@ void func_150750C4(Actor *self, Actor *other, u8 *result) {
         self->speccnt += 3;
     }
     effect_hitReactJointImpactAndDrip(self, other, result);
-    if (other->character_type != 0x53) {
+    if (other->character_type != MODEL_RAPTOR) {
         func_15145A50(other);
         other->energy = 0;
         actor_kill(other, 8);

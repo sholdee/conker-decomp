@@ -246,7 +246,7 @@ void func_150D7928(Actor *obj) {
         obj->ygrav = 6.0f;
         angleOffset = player->bodyLean * 0.45f;
         obj->stickspeed = player->lean_angle;
-        if (id == 0x7F) {
+        if (id == MODEL_WORM_IN_BARREL_STRIPED) {
             player->imune = 20;
             player->floorMaterial &= ~0x1F;
             player->floorMaterial |= 4;

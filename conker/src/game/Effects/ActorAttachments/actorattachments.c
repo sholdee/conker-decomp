@@ -52,7 +52,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
     u8 found = 0;
 
     switch (obj->character_type) {
-    case 94:
+    case MODEL_ALIEN:
         *idSlot = 25;
         found = 4;
         break;
@@ -65,7 +65,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 23;
         found = 4;
         break;
-    case 127:
+    case MODEL_WORM_IN_BARREL_STRIPED:
         *idSlot = 22;
         found = 4;
         break;
@@ -73,7 +73,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 21;
         found = 4;
         break;
-    case 137:
+    case MODEL_BOMB_BLACK:
     case 186:
         *idSlot = 20;
         found = 4;
@@ -82,7 +82,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 17;
         found = 4;
         break;
-    case 134:
+    case MODEL_WEASEL_BLACK_SUIT:
         *idSlot = 18;
         found = 4;
         break;
@@ -119,7 +119,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 12;
         found = 4;
         break;
-    case 141:
+    case MODEL_TEDIZ_WHITE_COAT:
         *idSlot = 11;
         found = 4;
         break;
@@ -145,11 +145,11 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 4;
         found = 4;
         break;
-    case 83:
+    case MODEL_RAPTOR:
         *idSlot = 5;
         found = 4;
         break;
-    case 119:
+    case MODEL_TANK_LARGE:
         *idSlot = 6;
         found = 4;
         break;
@@ -157,7 +157,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 7;
         found = 4;
         break;
-    case 40:
+    case MODEL_TANK:
         *idSlot = 8;
         found = 4;
         break;

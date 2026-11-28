@@ -100,7 +100,7 @@ void script_startMove(void) {
             gCurrentActor->stickspeed = 0.5f;
         }
         if (gIsMultiplayer != 0) {
-            if ((gCurrentActor->character_type == 40) && (gCurrentActor->mv->unk128 & 1)) {
+            if ((gCurrentActor->character_type == MODEL_TANK) && (gCurrentActor->mv->unk128 & 1)) {
                 gCurrentActor->stickspeed *= 1.4f;
             }
         }

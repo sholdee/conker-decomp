@@ -179,7 +179,7 @@ void effect_throwBurstPieces(WorldObject *actor, u8 owner, s32 list) {
 
 /* Effect hook for objects: object 0x33 gets func_150C3D5C first. */
 void func_151711C4(Actor *obj) {
-    if (obj->character_type == 0x33) {
+    if (obj->character_type == MODEL_EMBER) {
         func_150C3D5C(obj);
     }
     actor_remove(obj, 1);
@@ -355,15 +355,15 @@ void effect_spawnDustRing(f32 x, f32 y, f32 z, f32 radius, s32 baseSize, f32 siz
 /* Effect hook for objects, by object id. */
 void func_15171BF4(Actor *obj, u8 owner) {
     switch (obj->character_type) {
-    case 0x13:
-    case 0x23:
+    case MODEL_BEEHIVE:
+    case MODEL_BEEHIVE_TURRET:
         trail_sprayFromRing(obj, owner);
         sound_playActorSound2(0x69, obj, 32000, 200, 2000);
         break;
-    case 0x1E:
+    case MODEL_METAL_CRATE_LARGE:
         effect_emitSquareEdgeSegmentTrails(obj, owner, 1);
         break;
-    case 0x54:
+    case MODEL_CAVEMAN_LARGE:
         particle_spawnGroundEffects(obj, owner, 1);
         break;
     }

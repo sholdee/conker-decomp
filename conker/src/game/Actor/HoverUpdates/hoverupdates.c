@@ -120,7 +120,7 @@ void func_150B1484(Actor *actor) {
             if (heightCode != 0) {
                 if (heightCode == 10000) {
                     targetY = gSpawnPaths[actor->listpos][actor->waypoint + 1].y;
-                } else if ((actor->character_type == 0x50) || (actor->character_type == 5) || (actor->character_type == 0xAD) || (actor->character_type == 0xAE) || (actor->character_type == 0xAF)) {
+                } else if ((actor->character_type == MODEL_BAT_BROWN) || (actor->character_type == MODEL_WASP) || (actor->character_type == 0xAD) || (actor->character_type == 0xAE) || (actor->character_type == 0xAF)) {
                     targetY = heightCode * 8;
                 } else {
                     targetY = heightCode * 8 + actor->floorY;
@@ -147,7 +147,7 @@ void func_150B1484(Actor *actor) {
     }
     actor->theta = (s16)(actor->langle + 0x4000) * 0.0054931640625f;
     actor_updatePhysics(actor);
-    if ((actor->character_type == 5) || (actor->character_type == 0xAD) || (actor->character_type == 0xAE) || (actor->character_type == 0xAF) || (actor->character_type == 0x44)) {
+    if ((actor->character_type == MODEL_WASP) || (actor->character_type == 0xAD) || (actor->character_type == 0xAE) || (actor->character_type == 0xAF) || (actor->character_type == 0x44)) {
         actor_leanIntoTurn(actor, prevAngle);
     }
     if (actor_checkDeath(actor) == 0) {

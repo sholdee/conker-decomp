@@ -893,7 +893,7 @@ Gfx *shadow_drawRealTime(Gfx *gfx, s32 view) {
                 if (movement_obj[i].playernumber != 0xFF && movement_obj[i].current_lod < 2) {
                     split = 1;
                 } else if (i + 1 == movement_obj[movement_obj[i].owner].attach_char &&
-                           movement_obj[movement_obj[i].owner].playernumber != 0xFF && movement_obj[i].character_type == 0x53) {
+                           movement_obj[movement_obj[i].owner].playernumber != 0xFF && movement_obj[i].character_type == MODEL_RAPTOR) {
                     split = 1;
                 } else {
                     split = 0;

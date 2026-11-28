@@ -125,7 +125,7 @@ s32 func_150EC3D4(Actor *actor, Actor *self) {
     if (id == 0xFF) {
         return FALSE;
     }
-    if (id == MODEL_CONKER || id == MODEL_CONKER_LOD1 || id == MODEL_CONKER_LOD2 || id == MODEL_CONKER_LOD3 || id == MODEL_CONKER_LOD4 || id == 40 || id == 119) {
+    if (id == MODEL_CONKER || id == MODEL_CONKER_LOD1 || id == MODEL_CONKER_LOD2 || id == MODEL_CONKER_LOD3 || id == MODEL_CONKER_LOD4 || id == MODEL_TANK || id == MODEL_TANK_LARGE) {
         return TRUE;
     }
     return FALSE;

@@ -283,8 +283,8 @@ void actor_hideTanksInSniperView(void) {
                 }
             }
             switch (obj->character_type) {
-            case 0x28:
-            case 0x77:
+            case MODEL_TANK:
+            case MODEL_TANK_LARGE:
                 weapon_hideTankInSniperView(obj);
                 break;
             }
@@ -550,7 +550,7 @@ void actor_dropLiftedObject(Actor *obj) {
     index = obj->lifting - 100;
     if (index >= 0) {
         other = &movement_obj[index];
-        if (other->carried >= 100 && (other->character_type == 168 || other->character_type == 169)) {
+        if (other->carried >= 100 && (other->character_type == MODEL_FLAG_GREEN || other->character_type == MODEL_FLAG_RED)) {
             gEventParam = 3;
             event_setHeldObjectState();
         }
@@ -1501,7 +1501,7 @@ void actor_updatePlayer(Actor *actor) {
                         }
                     }
                 }
-                if (((actor->lifting != 0) && (movement_obj[gCurrentActor->lifting - 100].character_type != 0x57)) || (actor->mv->AimState != 0) || (gCurrentPad->button & 0x2000)) {
+                if (((actor->lifting != 0) && (movement_obj[gCurrentActor->lifting - 100].character_type != MODEL_MONEY_BAG)) || (actor->mv->AimState != 0) || (gCurrentPad->button & 0x2000)) {
                     steer = 0.0f;
                 }
             }
@@ -1676,7 +1676,7 @@ void actor_updatePlayer(Actor *actor) {
                     moveSpeed = 0.0f;
                 }
             } else if (actor->lifting != 0) {
-                if (actor->character_type == 0x13) {
+                if (actor->character_type == MODEL_BEEHIVE) {
                     steer = 0.75f;
                 }
                 friction = 0.75f;
@@ -1906,7 +1906,7 @@ void actor_updatePlayer(Actor *actor) {
                     } else {
                         pushAnim = 0x18;
                     }
-                    if ((pushAnim != actor->animseq.uh) && (movement_obj[gPushedActorIndex].character_type != 0x17)) {
+                    if ((pushAnim != actor->animseq.uh) && (movement_obj[gPushedActorIndex].character_type != MODEL_COG)) {
                         gEventParam = 0xFF08012B;
                         pushAccel = 0.5f;
                         event_playSound1Range1800();
@@ -2365,7 +2365,7 @@ void actor_tiltToGround(Actor *actor) {
         scale = 35.0f;
         // matching: a literal spelled unlike gain's is not CSE'd with it by IDO
         rise = 0.69999998807907104f;
-        if ((actor->character_type == 0x28) || (actor->character_type == 0x77)) {
+        if ((actor->character_type == MODEL_TANK) || (actor->character_type == MODEL_TANK_LARGE)) {
             gain = 0.8999999762f;
             damping = 0.200000003f;
             scale = 7.0f;
@@ -2412,7 +2412,7 @@ void actor_tiltToGround(Actor *actor) {
                 }
                 clamped = 1;
             }
-            if (clamped && (actor->character_type == 0x77)) {
+            if (clamped && (actor->character_type == MODEL_TANK_LARGE)) {
                 if (actor->speed > 15.0f) {
                     actor->speed *= 0.8000000119f;
                 }
@@ -2915,7 +2915,7 @@ void actor_updatePathFollower(Actor *obj) {
     autoTilt = 1;
     heightMode = 0;
     // matching: the u32 compare (a no-op on a u8) steers IDO's register allocation
-    if ((obj->character_type == 0x4F) && ((u32)obj->attach_char != 0) && (obj->ob_matrix_ptr != NULL)) {
+    if ((obj->character_type == MODEL_MISSILE_WITH_FACE) && ((u32)obj->attach_char != 0) && (obj->ob_matrix_ptr != NULL)) {
         obj->ypos = movement_obj[obj->attach_char].ypos + (movement_obj[obj->attach_char - 1].scale_y * 284.0f);
     }
     obj->noshove |= 0x10000;
@@ -2931,7 +2931,7 @@ void actor_updatePathFollower(Actor *obj) {
     if ((obj->moveMode == MOVE_MODE_CHASE_3D) || (obj->moveMode == MOVE_MODE_FOLLOW)) {
         targetY = movement_obj[obj->targetIndex].ypos - 40.0f;
     }
-    if ((obj->character_type == 0x4F) || (obj->character_type == 0x83)) {
+    if ((obj->character_type == MODEL_MISSILE_WITH_FACE) || (obj->character_type == 0x83)) {
         if (obj->unk251 == 1) {
             autoTilt = 0;
             pitch = actor_getDirectionAngle(obj->speed, obj->yspd, 0);
@@ -3807,7 +3807,7 @@ void actor_updateWeaponProp(Actor *obj) {
 }
 
 void actor_updateCharacterSpecials(Actor *obj) {
-    if (obj->character_type == 12) {
+    if (obj->character_type == MODEL_PITCHFORK) {
         if ((dc_glbl_CharNum + 1) != movement_obj[obj->owner].attach_char) {
             if (obj->intelwalk == 18) {
                 actor_seatRider(obj, 50.0f, 0, 4, 0, 12, 0, 8, 0, 0);
@@ -3891,7 +3891,7 @@ void func_1505528C(Actor *obj) {
         if ((obj->ygrav != 0.0f) && ((obj->yspd > 0.0f) || (obj->shad > hoverHeight))) {
             obj->vtilt = -math_atan2(obj->yspd, obj->speed) * 57.29577637f;
         }
-        hit = collision_findHitSphereTarget(obj, 40.0f, 10.0f, &target, 0xF, 0x53);
+        hit = collision_findHitSphereTarget(obj, 40.0f, 10.0f, &target, 0xF, MODEL_RAPTOR);
         if (hit != 0) {
             actor_stickToTarget(obj, target, hit - 1);
             actor_remove(obj, 1);

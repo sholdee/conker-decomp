@@ -482,17 +482,17 @@ void anim_playIdle(Actor *actor) {
     slot = actor->lifting;
     if (slot >= 100) {
         switch (movement_obj[slot - 100].character_type) {
-        case 0x57:
+        case MODEL_MONEY_BAG:
             anim = 0x115;
             break;
         case 0x8C:
             anim = 0x1A5;
             break;
-        case 0xA8:
-        case 0xA9:
+        case MODEL_FLAG_GREEN:
+        case MODEL_FLAG_RED:
             anim = 0x1AF;
             break;
-        case 0x89:
+        case MODEL_BOMB_BLACK:
         case 0xBA:
             anim = 0x1FA;
             break;

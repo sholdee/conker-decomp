@@ -140,12 +140,12 @@ void collision_setProbeHeights(Actor *obj, f32 x, f32 y, f32 z) {
         gProbeMidHeight = height >> 1;
         return;
     }
-    if (obj->character_type == 0x53) {
+    if (obj->character_type == MODEL_RAPTOR) {
         gProbeHeight = height;
         gProbeMidHeight = height >> 1;
         return;
     }
-    if (obj->character_type == 0x28) {
+    if (obj->character_type == MODEL_TANK) {
         half = 20;
         gProbeHeight = height - half;
         gProbeMidHeight = half + gProbeHeight * 0.5f;

@@ -56,7 +56,7 @@ s32 effect_getSurfaceHandlerGroup(Actor *obj, s32 *group) {
         found = TRUE;
         *group = 0;
         break;
-    case 0x53:
+    case MODEL_RAPTOR:
         found = TRUE;
         *group = 1;
         break;

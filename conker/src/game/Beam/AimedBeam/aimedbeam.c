@@ -270,7 +270,7 @@ s32 beam_updateAimed(AimedBeam *beam) {
 
 /* Whether `actor` has id 0x28. */
 s32 func_150EF784(Actor *actor, s32 self, s32 filterArg) {
-    if (actor->character_type == 0x28) {
+    if (actor->character_type == MODEL_TANK) {
         return TRUE;
     }
     return FALSE;
@@ -1125,7 +1125,7 @@ void beam_spawnMuzzleBurst(actor, slot, variant, fxOwner, fxList)
     if (slot >= 2) {
         return;
     }
-    if (actor->character_type == 0x23) {
+    if (actor->character_type == MODEL_BEEHIVE_TURRET) {
         kind = 1;
     } else {
         const u8 masks[2] = { 4, 2 };

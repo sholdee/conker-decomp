@@ -834,20 +834,20 @@ void actor_loadAnimFrames(AnimInstance *anim, Actor *actor, u8 *buf) {
 /* Number of bone matrices computed for a model id (four fewer than its bone count for some ids). */
 s32 actor_getBoneMatrixCount(s32 id) {
     switch (id) {
-    case 0x3B:
-    case 0x75:
-    case 0x82:
-    case 0x88:
-    case 0x90:
-    case 0x96:
-    case 0x98:
-    case 0x9C:
-    case 0x9D:
-    case 0x9F:
-    case 0xA0:
-    case 0xB1:
-    case 0xB2:
-    case 0xB4:
+    case MODEL_WEASEL_PATTERNED_SHIRT:
+    case MODEL_TEDIZ_VARIANT_2:
+    case MODEL_MECH_SUIT:
+    case MODEL_UGA_BUGA:
+    case MODEL_UGA_BUGA_SUNGLASSES:
+    case MODEL_CONKER_BLACK_OUTFIT:
+    case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
+    case MODEL_VILLAGER_BROWN_HAT:
+    case MODEL_VILLAGER_STRIPED_BONNET:
+    case MODEL_ZOMBIE_DARK_SUIT:
+    case MODEL_ZOMBIE_PURPLE_DRESS:
+    case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT:
+    case MODEL_GREGG_THE_GRIM_REAPER_HOODED:
+    case MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE:
         return gModelBoneCounts[id] - 4;
     }
     return gModelBoneCounts[id];
@@ -985,7 +985,7 @@ void actor_buildRootMatrix(s32 index, s32 rootOnly) {
     if ((1 << index) & gStoodOnActors) {
         canCull = FALSE;
     }
-    if (actor->character_type == 0x8A) {
+    if (actor->character_type == MODEL_MACHINE_GUN_TURRET) {
         other = event_getOwnedObject(actor, 0);
         if (other != NULL && other->mv != NULL && other->mv->SniperState != 0) {
             canCull = FALSE;
@@ -1677,14 +1677,14 @@ Gfx *actor_setTextureScroll(Gfx *gdl, s32 index) {
     s32 tile;
 
     id = movement_obj[index].character_type;
-    if (id == 0x89 || id == 0xBA) {
+    if (id == MODEL_BOMB_BLACK || id == 0xBA) {
         return particle_setProgressTextureScroll(gdl, &movement_obj[index]);
     }
     if (id == MODEL_CONKER) {
         texIndex = 14;
     } else if (id == MODEL_CONKER_BLACK_OUTFIT) {
         texIndex = 7;
-    } else if (id == 0x28) {
+    } else if (id == MODEL_TANK) {
         texIndex = 4;
     } else if (id == MODEL_CONKER_LOD1 || id == MODEL_CONKER_LOD2 || id == MODEL_CONKER_LOD3 || id == MODEL_CONKER_LOD4) {
         texIndex = 5;

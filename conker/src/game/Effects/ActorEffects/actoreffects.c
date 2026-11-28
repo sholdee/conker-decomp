@@ -128,9 +128,9 @@ void effect_runActorEffects(Actor *actor, s32 arg1) {
 /* Maps an actor's model id to its effect selector index (11: none). */
 s32 effect_getActorEffectSelector(Actor *actor) {
     switch (actor->character_type) {
-    case 121:
+    case MODEL_COW:
         return 10;
-    case 33:
+    case MODEL_BULL:
         return 9;
     case 123:
         return 8;
@@ -144,13 +144,13 @@ s32 effect_getActorEffectSelector(Actor *actor) {
     case MODEL_ROCKMAN:
     case MODEL_ROCKWOMAN:
         return 1;
-    case 43:
+    case MODEL_STOVE:
         return 2;
-    case 84:
+    case MODEL_CAVEMAN_LARGE:
         return 5;
-    case 54:
-    case 83:
-    case 165:
+    case MODEL_SMALL_PURPLE_DINOSAUR:
+    case MODEL_RAPTOR:
+    case MODEL_RAPTOR_RED:
         return 6;
     case MODEL_SHC_SOLDIER:
         return 7;

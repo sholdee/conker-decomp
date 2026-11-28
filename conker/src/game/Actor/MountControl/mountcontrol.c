@@ -33,7 +33,7 @@ void actor_updateMount(Actor *obj) {
 
     isType21 = 0;
     prevFacing = obj->langle;
-    if (obj->character_type == 0x21) {
+    if (obj->character_type == MODEL_BULL) {
         isType21 = 1;
     }
     v = obj->lifting;

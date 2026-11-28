@@ -621,23 +621,23 @@ void actor_syncAnimToLinked(Actor *actor) {
 
     partner = &movement_obj[actor->attach_char - 1];
     anim = 0xF;
-    if (partner->character_type == 0xC) {
+    if (partner->character_type == MODEL_PITCHFORK) {
         anim = 0x5A;
         if (partner->animseq.uh == 0xC) {
             anim = 0x5B;
         } else if (partner->animseq.uh == 0xD) {
             anim = 0x5C;
         }
-    } else if (partner->character_type == 0x53) {
+    } else if (partner->character_type == MODEL_RAPTOR) {
         anim = 0x8C;
         if (partner->animseq.uh == 0xB) {
             anim = 0xA2;
         } else if (partner->animseq.uh == 0xD) {
             anim = 0xA3;
         }
-    } else if (partner->character_type == 0x21) {
+    } else if (partner->character_type == MODEL_BULL) {
         anim = 0x169;
-    } else if (partner->character_type == 0x8A) {
+    } else if (partner->character_type == MODEL_MACHINE_GUN_TURRET) {
         variant = ((actor->mv != NULL) && (actor->mv->unk1B2 != 0)) ? 1 : 0;
         if (partner->intelwalk == 4) {
             anim = variant ? 0x350 : 0x1A4;
@@ -685,7 +685,7 @@ s32 actor_updateMoveAnim(Actor *actor, f32 vel, f32 arg2, s32 overrideAnim, f32 
                     speed = vel / 26.0f + 0.5f;
                 }
                 break;
-            case 0x57:
+            case MODEL_MONEY_BAG:
                 actor->speedPercent = 0x5A;
                 anim = 0x116;
                 speed = vel / 6.0f + 0.4f;
@@ -694,8 +694,8 @@ s32 actor_updateMoveAnim(Actor *actor, f32 vel, f32 arg2, s32 overrideAnim, f32 
                     speed = vel / 26.0f + 0.5f;
                 }
                 break;
-            case 0xA8:
-            case 0xA9:
+            case MODEL_FLAG_GREEN:
+            case MODEL_FLAG_RED:
                 if (actor->speed > 14.0f) {
                     anim = 0x1B1;
                     speed = vel / 22.0f + 0.4f;
@@ -704,11 +704,11 @@ s32 actor_updateMoveAnim(Actor *actor, f32 vel, f32 arg2, s32 overrideAnim, f32 
                     speed = vel * 0.0625f + 0.6f;
                 }
                 break;
-            case 0x13:
+            case MODEL_BEEHIVE:
                 anim = 0x14C;
                 speed = vel / 6.0f;
                 break;
-            case 0x89:
+            case MODEL_BOMB_BLACK:
                 anim = 0x1FB;
                 speed = vel / 6.0f;
                 break;
@@ -2588,7 +2588,7 @@ s32 func_15065A5C(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height,
             }
             if (actor->mv->ReloadTimer == 0) {
                 next = 0;
-                if (obj->character_type == 0x23) {
+                if (obj->character_type == MODEL_BEEHIVE_TURRET) {
                     animHold = 0xD;
                     animIdle = 0x10;
                     animRelease = 0x15;

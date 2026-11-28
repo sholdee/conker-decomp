@@ -22,11 +22,11 @@ void bone_buildCommands(GameCommand *commands, s32 index) {
         cursor = func_150341BC(commands, index);
     } else {
         switch (actor->character_type) {
-        case 0x2B:
+        case MODEL_STOVE:
             cursor = func_150D8590(commands, index);
             break;
-        case 0x28:
-        case 0x77:
+        case MODEL_TANK:
+        case MODEL_TANK_LARGE:
             cursor = func_150344A0(commands, index);
             break;
         case 0x4B:
@@ -35,10 +35,10 @@ void bone_buildCommands(GameCommand *commands, s32 index) {
         case 0x7B:
             cursor = func_150F1B48(commands, index);
             break;
-        case 0x8A:
+        case MODEL_MACHINE_GUN_TURRET:
             cursor = func_15034420(commands, index);
             break;
-        case 0x21:
+        case MODEL_BULL:
             cursor = func_150BE438(commands, index);
             break;
         case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
@@ -47,7 +47,7 @@ void bone_buildCommands(GameCommand *commands, s32 index) {
         case MODEL_TEDIZ:
         case MODEL_TEDIZ_VARIANT_1:
         case MODEL_TEDIZ_VARIANT_3:
-        case 0x8D:
+        case MODEL_TEDIZ_WHITE_COAT:
             cursor = func_150343B0(commands, index);
             break;
         }
@@ -193,7 +193,7 @@ void bone_updateObject(s32 index) {
         case 0x7B:
             func_150F1A00(&movement_obj[index]);
             break;
-        case 0x60:
+        case MODEL_HANGING_CRATE:
             func_150DFDA4(&movement_obj[index]);
             break;
         }

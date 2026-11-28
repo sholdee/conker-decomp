@@ -1426,7 +1426,7 @@ void blood_spawnActorImpact(Actor *actor, Vec3f *from, Vec3f *to,
         }
         mode = actor->character_type;
         switch (mode) {
-            case 5:
+            case MODEL_WASP:
             case 173:
             case 174:
             case 175:
@@ -1440,9 +1440,9 @@ void blood_spawnActorImpact(Actor *actor, Vec3f *from, Vec3f *to,
                 effect_throwDebrisBurst(from, owner, list);
                 mode = 2;
                 break;
-            case 40:
-            case 119:
-            case 138:
+            case MODEL_TANK:
+            case MODEL_TANK_LARGE:
+            case MODEL_MACHINE_GUN_TURRET:
             case 140:
                 if ((math_random() & 1) == 0) {
                     mode = 2;
@@ -1460,7 +1460,7 @@ void blood_spawnActorImpact(Actor *actor, Vec3f *from, Vec3f *to,
             case MODEL_TEDIZ_VARIANT_1:
             case MODEL_TEDIZ_VARIANT_2:
             case MODEL_TEDIZ_VARIANT_3:
-            case 141:
+            case MODEL_TEDIZ_WHITE_COAT:
             case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT:
                 mode = actor->imune;
                 if (mode == 0xFF) {
