@@ -82,6 +82,9 @@ commit it.
     matches.
   - `levelobjects.c`: it leaves out `conker/heap.h`, so that it can declare its own view of
     `allocate_memory`, with a `u32` tag where the header has `s32`.
+  - `aimedbeam.c`: two message handlers end their swap branch with an empty `swapped:;` label, so
+    that IDO emits the else path's own branch to the epilogue. A local declared in that branch, the
+    fix for the same label in other handlers, changes the code here.
 - **One declaration for each symbol.** A function or global that other files use is declared once,
   in the subsystem header of the file that owns it (`conker/include/conker/<subsystem>.h`). IDO
   rejects a second declaration that does not agree. A local declaration in a C file is allowed only
