@@ -28,7 +28,7 @@ ModelAttachment *gAttachments; // head of the model attachment list
 
 
 /* Loads (or reuses) attachment model `model` and returns its display lists and vertex data. */
-s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *arg4, s32 *arg5, s32 *numParts) {
+s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *arg4, void **bones, s32 *numParts) {
     AttachModelHeader *header;
     s32 i;
 
@@ -55,8 +55,8 @@ s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *ar
     if (arg4 != NULL) {
         *arg4 = header->unk10;
     }
-    if (arg5 != NULL) {
-        *arg5 = header->bones;
+    if (bones != NULL) {
+        *bones = header->bones;
         if (numParts != NULL) {
             *numParts = header->bonesSize >> 4;
         }

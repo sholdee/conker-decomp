@@ -706,7 +706,7 @@ void beam_attachActorLights(Actor *actor);
 void beam_spawnMuzzleParticles(Vec3f *pos);
 void beam_spawnFollowParticle(Actor *actor);
 s32 beam_updateFollowParticle(AttachedSpriteParticle *particle, s32 prevPos);
-void beam_followParticleMessage(AttachedSpriteParticle *particle, s32 data, u8 type);
+void beam_followParticleMessage(AttachedSpriteParticle *particle, ActorMsg *msg, u8 type);
 void beam_attachTrailEmitter(Actor *actor);
 void beam_updateTrailEmitter(ActorTrailEmitter *emitter);
 void beam_trailEmitterMessage(ActorTrailEmitter *emitter, s32 data, u8 type);

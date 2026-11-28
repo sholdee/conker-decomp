@@ -149,8 +149,8 @@ void beam_areaEmitterMessage(Emitter *emitter, u8 *msg, u8 msgType) {
     }
 }
 
-/* Zone handlers by kind (TriggerZone.data1); declared without a prototype as two take their own view of
-   the zone. */
+/* Zone handlers by kind (TriggerZone.data1); declared without a prototype as effect_spawnRiseZoneEmitter takes its own
+   view of the zone. */
 static void (*gEmitterZoneHandlers[])() = {
     beam_spawnZoneEmitter, beam_spawnZoneEmitter, beam_spawnZoneEmitter, beam_spawnZoneEmitter, beam_spawnZoneEmitter, beam_spawnZoneEmitter, effect_spawnRiseZoneEmitter,
     level_spawnZoneAreaEmitter,

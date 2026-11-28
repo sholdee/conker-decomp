@@ -314,7 +314,7 @@ extern s32 gAnimModAngle;
 /* game/Anim/BoneMatrices/bonematrices.s */
 /* cursor: the address of a matrix cursor (an Mtx * or a byte pointer), moved past the numParts float
    matrices that it writes */
-void anim_buildBoneMatrices(void *cursor, MtxF transform, AnimInstance *anim, s32 arg3, s32 numParts, s16 *arg5, u8 *remap, s32 scale);
+void anim_buildBoneMatrices(void *cursor, MtxF transform, AnimInstance *anim, void *bones, s32 numParts, s16 *arg5, u8 *remap, s32 scale);
 
 /* game/Math/MtxFToL/mtxftol.s: converts count float matrices (MtxF) in place into Mtx */
 void math_mtxFToLInPlace(void *mtx, s32 count);

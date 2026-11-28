@@ -606,7 +606,7 @@ void hud_updateWaterSurface(void) {
     u8 numDLists;
     WaterVtx *vtxStart;
     s32 unkOut1;
-    s32 unkOut2;
+    void *unkOut2;
     s32 unkOut3;
     s32 fade;
     s32 r;

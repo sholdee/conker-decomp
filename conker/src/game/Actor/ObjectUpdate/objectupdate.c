@@ -916,7 +916,7 @@ void actor_computeBones(MtxF mtx, s32 index) {
                 } else {
                     scale = 0;
                 }
-                anim_buildBoneMatrices(&gBonePoolCursor, mtx, actor->anim, (s32)gModelBones[id], count, cmd, remap, scale);
+                anim_buildBoneMatrices(&gBonePoolCursor, mtx, actor->anim, gModelBones[id], count, cmd, remap, scale);
             }
             actor->mod_angle = gAnimModAngle;
             moved = D_80088558;

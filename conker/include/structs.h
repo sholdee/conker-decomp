@@ -817,7 +817,7 @@ typedef struct AnimInstance {
     /* 0x040 */ u8  header[2][0x1D0]; // the animation's data header: [3] frame count, [5] frame size, [8] frame step - 1
     /* 0x3E0 */ f32 (*matrices[2])[4]; // model transform, one per frame buffer; set by the owner
     /* 0x3E8 */ Mtx *partMtx[2];    // numParts matrices, one array per frame buffer
-    /* 0x3F0 */ s32 bones;        // bone table (AttachModelHeader.bones; anim_buildBoneMatrices)
+    /* 0x3F0 */ void *bones;      // bone table (AttachModelHeader.bones; anim_buildBoneMatrices)
     /* 0x3F4 */ u8  numParts;
     /* 0x3F5 */ u8  bank;           // animation bank passed to actor_startAnimState
     /* 0x3F6 */ u8  partMtxReady;   // set once the part matrices have been built
@@ -1290,7 +1290,9 @@ struct Actor {
     /* 0x259 */ u8  unk259[3];
     /* 0x25C */ s32 task_attrib;
     /* 0x260 */ VtxMorphState *morph; // vertex morph (game/Anim/VertexMorph/vertexmorph), NULL when the model has none
-    /* 0x264 */ s32 hit_vtx_array;      // allocations freed with the actor (actor_remove)
+    // matching: the three hit arrays (allocations freed with the actor) are ints, as in the original: actor_remove's
+    // heap_free of an int converts it (lw v0, move a0); a pointer type loads straight into a0
+    /* 0x264 */ s32 hit_vtx_array;
     /* 0x268 */ s32 hit_box_array;
     /* 0x26C */ s32 hit_ylimit_array;
     /* 0x270 */ f32 cull_radius_xz;
@@ -3407,7 +3409,7 @@ typedef struct HitRule {
 typedef struct AttachModelHeader {
     /* 0x00 */ Gfx **dlists;    // display list table (entries are relocated on first load)
     /* 0x04 */ u32 dlistsSize;  // size of the table in bytes
-    /* 0x08 */ s32 bones;        // bone table (16-byte entries), kept in AnimInstance.bones
+    /* 0x08 */ void *bones;      // bone table (16-byte entries), kept in AnimInstance.bones
     /* 0x0C */ u32 bonesSize;    // size of the bone table in bytes (>> 4: the number of parts)
     /* 0x10 */ s32 unk10;
     /* 0x14 */ s32 unk14;

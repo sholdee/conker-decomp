@@ -144,7 +144,7 @@ void level_buildCollisionTris(s32 unused);
 void level_buildCollisionQuadTrees(void);
 s32 level_findTextureByAddr(s32 addr);
 void func_150039B0(s32 levelId);
-void level_setMeshTriMaterials(s32 addr);
+void level_setMeshTriMaterials(s32 *materials);
 
 /* game/Level/LevelObjects/levelobjects.c */
 void level_spawnObjects(s32 levelId, s32 arg1);
@@ -286,7 +286,7 @@ void level_startAmbientRedDrift(s32 unused);
 void level_startAmbientPulse(s32 unused);
 
 /* game/Level/ZoneAreaEmitter/zoneareaemitter.c */
-void level_spawnZoneAreaEmitter(s32 zone, s32 kind);
+void level_spawnZoneAreaEmitter(TriggerZone *zone, s32 kind);
 
 /* game/Level/AmbientColourCycle/ambientcolourcycle.c */
 void level_startAmbientColourCycle(s32 unused);

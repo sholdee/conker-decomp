@@ -4487,13 +4487,13 @@ void actor_remove(Actor *actor, s32 mode) {
     if (actor->morph != NULL) {
         heap_free(actor->morph);
     }
-    if (actor->hit_vtx_array != NULL) {
+    if (actor->hit_vtx_array != 0) {
         heap_free(actor->hit_vtx_array);
     }
-    if (actor->hit_box_array != NULL) {
+    if (actor->hit_box_array != 0) {
         heap_free(actor->hit_box_array);
     }
-    if (actor->hit_ylimit_array != NULL) {
+    if (actor->hit_ylimit_array != 0) {
         heap_free(actor->hit_ylimit_array);
     }
     if (actor->prevBones != NULL) {
@@ -5082,6 +5082,7 @@ void actor_swapSlots(Actor *a, Actor *b) {
     a->unique_id = OBJ_INDEX(a) + 1;
     a->listpos = OBJ_INDEX(a);
     a->CameraPtr = NULL;
+    // matching: u carries the spawn pointer here and an index below; a pointer local of its own grows the frame
     u = (s32)a->listpos_ptr;
     a->listpos_ptr = b->listpos_ptr;
     b->listpos_ptr = (SpawnRecord *)u;

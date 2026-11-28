@@ -177,7 +177,7 @@ void effect_spawnGroundImpactsUnder(WorldObject *obj) {
         }
         if (found) {
             if (obj->materials != NULL) {
-                i = ((s32)tri - (s32)gCurMapTris) / 12;
+                i = (MeshTri *)tri - gCurMapTris;
                 material = obj->materials[i - obj->firstTri];
             } else {
                 material = obj->floorHitAttrib;
