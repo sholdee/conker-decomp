@@ -35,7 +35,8 @@ Other sources of facts:
 
 ## Character and model names
 Model ids (`Actor.character_type`) get their names in `enum CharacterType` in `include/structs.h`.
-Its names are older than this rule. The census of 2026-11-28 checked them with `tools/dyntrace --focus`.
+Its names are older than this rule. The census of 2026-11-28 checked them with `tools/dyntrace --focus`;
+four remain unconfirmed (see the enum comment).
 - Original names win: Rare's debugger and `docs/original-names/`.
 - If there is no original name and a model is clearly one character, the model can get the commonly
   known name of that character. The committed trace tool (`tools/dyntrace`) must show which character

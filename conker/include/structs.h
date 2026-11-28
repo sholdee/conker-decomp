@@ -968,7 +968,8 @@ typedef struct VtxMorphState {
  * MODEL_CONKER_LOD1-4: Conker's sub-model list D_8009CDD0 (game/Collision/PartSets/partsets.c) is 0x00-0x04, 0x82,
  * 0x96, so 0x01-0x04 are Conker's LOD models 1-4.
  * Names that the census did not fully confirm:
- * - MODEL_RODENT (0x5B): the picture shows an SHC soldier with goggles. This is consistent with the name, not proof.
+ * - MODEL_RODENT (0x5B): the picture shows an SHC soldier with goggles. The code agrees with one recurring
+ *   character: one spawn record in each of five levels, and its own eye handling in actormotion.c. Not proof.
  * - MODEL_TEDIZ_VARIANT_2 (0x75): a plain teddy bear with no uniform.
  * - MODEL_TEDIZ_VARIANT_1 (0x74) and MODEL_TEDIZ_VARIANT_3 (0x7A): not photographed. The game swaps 0x74 to 0x5A
  *   within frames, and 0x7A draws only a shadow. Their names come from the Tediz group (gCharacterTypeGroups row 1).
