@@ -287,12 +287,13 @@ void cont_runEepromRequest(void) {
                 case 7:
                     break;
             }
-            // matching: a goto loop; IDO unrolls the equivalent for/while delay loop
+            // matching: a loop with break; IDO unrolls the equivalent for/while (i > 0) delay loop
             i = 19;
-        delay:
-            if (i > 0) {
+            while (1) {
+                if (i <= 0) {
+                    break;
+                }
                 i--;
-                goto delay;
             }
             if (gEepromRequest == 1) {
                 save_resetGameState();
