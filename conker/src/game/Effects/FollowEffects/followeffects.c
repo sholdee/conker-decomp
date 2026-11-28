@@ -81,9 +81,8 @@ s32 effect_projectOwnerModelTexCoords(DynModel *effect, s16 viewport) {
     Actor *owner;
     MtxF *model;
     MtxF modelMtx;
-    Actor *player;
-    MtxF viewMtx;
     s32 i;
+    MtxF viewMtx;
 
     ref = DYNMODEL_USERDATA(effect);
     owner = ref->actor;
@@ -103,18 +102,16 @@ s32 effect_projectOwnerModelTexCoords(DynModel *effect, s16 viewport) {
             return 0;
         }
     } else {
-        player = &movement_obj[0];
+        Actor *player = &movement_obj[0];
+
         if (player->CameraPtr != NULL && player->mv != NULL &&
             player->mv->SniperState != 0 && viewport == player->CameraPtr->CNumber) {
             return 0;
         }
     }
-    // matching: the two unused labels stop IDO from hoisting the shared call arguments out of the branches
     if (gBoneMatricesFlushed != 0) {
-    lbl2:
         guMtxL2F(modelMtx, (Mtx *)&model[1]);
     } else {
-    lbl0:
         memcpy(modelMtx, &model[1], sizeof(modelMtx));
     }
     modelMtx[0][3] = 0.0f;
