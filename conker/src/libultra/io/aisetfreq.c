@@ -6,7 +6,6 @@ s32 osAiSetFrequency(u32 frequency)
     register f32 f = osViClock / (f32)frequency + .5f;
     register u32 dacRate = f;
     register u8 bitRate;
-    // dacRate ;
     if (dacRate < AI_MIN_DAC_RATE)
         return -1;
     bitRate = dacRate / 66;
