@@ -99,7 +99,7 @@ void effect_updateBoneFollower(BoneFollower *follower) {
     Vec3f position;
 
     actor = follower->actor;
-    if (actor->type == 0 || actor->character_type == 0xFF || actor->unique_id != follower->actorUid ||
+    if (actor->type == ACTOR_TYPE_NONE || actor->character_type == 0xFF || actor->unique_id != follower->actorUid ||
         actor->ob_matrix_ptr == NULL || (actor->cullMask & 0xF) == 0xF) {
         effect_destroyObject(&follower->header);
         return;
@@ -202,7 +202,7 @@ void effect_updateFollowerGroup(ActorFollowerGroup *group) {
 
     actor = group->actor;
     wasTrackable = group->flags & 2;
-    if (actor->type == 0 || actor->character_type == 0xFF || actor->unique_id != group->actorUid) {
+    if (actor->type == ACTOR_TYPE_NONE || actor->character_type == 0xFF || actor->unique_id != group->actorUid) {
         effect_destroyObject(&group->header);
         return;
     }

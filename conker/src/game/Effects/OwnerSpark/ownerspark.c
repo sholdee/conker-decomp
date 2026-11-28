@@ -52,7 +52,7 @@ void effect_updateOwnerSpark(OwnerSparkEffect *effect) {
 
     owner = effect->data.owner;
     data = &effect->data;
-    if ((owner->type == 0) || (owner->unique_id != data->ownerId) || (owner->character_type == 0xFF)) {
+    if ((owner->type == ACTOR_TYPE_NONE) || (owner->unique_id != data->ownerId) || (owner->character_type == 0xFF)) {
         effect->base.header.state = -1;
         return;
     }

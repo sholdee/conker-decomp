@@ -910,7 +910,7 @@ s32 aim_findNearestObject(f32 *out, s32 refBone, s32 bone, s32 objIndex, f32 ran
         maxDist = 1600000000.0f;
     }
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type == 0) {
+        if (movement_obj[i].type == ACTOR_TYPE_NONE) {
             continue;
         }
         if (movement_obj[i].character_type == 0xFF) {
@@ -1489,7 +1489,7 @@ void aim_updateLock(Actor *obj) {
                 }
             }
 
-            if (obj->type == 1) {
+            if (obj->type == ACTOR_TYPE_PLAYER) {
                 if (obj->energy == 0 || (obj->inwater != 0 && obj->speed < 5.0f) ||
                     obj->mv->SniperState != 0 || obj->speed > 20.0f) {
                     obj->animFlags |= 4;

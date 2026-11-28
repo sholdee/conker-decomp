@@ -637,7 +637,7 @@ s32 collision_findHitSphereTarget(Actor *self, f32 dist, f32 radius, Actor **out
     *outTarget = NULL;
     for (i = 0; i < 25; i++) {
         obj = &movement_obj[i];
-        if (obj->type == 0 || obj->ob_matrix_ptr == NULL || model != obj->character_type) {
+        if (obj->type == ACTOR_TYPE_NONE || obj->ob_matrix_ptr == NULL || model != obj->character_type) {
             continue;
         }
         idx = collision_getHitTableIndex(obj);

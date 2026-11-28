@@ -46,7 +46,7 @@ s32 screen_updateMosaic(MosaicEffect *effect) {
     f32 projectedW;
     f32 scale;
 
-    if (mosaic->owner->type == 0) {
+    if (mosaic->owner->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (mosaic->owner->unique_id != mosaic->ownerId) {

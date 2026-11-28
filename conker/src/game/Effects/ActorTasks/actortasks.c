@@ -963,7 +963,7 @@ void effect_updateSparkEmitterTask(EmitterTask *task) {
 
     dead = FALSE;
     emitter = &task->payload;
-    if (task->payload.actor->type == 0) {
+    if (task->payload.actor->type == ACTOR_TYPE_NONE) {
         dead = TRUE;
     } else if (emitter->actor->unique_id != emitter->actorId) {
         dead = TRUE;

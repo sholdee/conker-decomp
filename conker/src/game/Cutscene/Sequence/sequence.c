@@ -704,7 +704,7 @@ void cutscene_skip(s32 scene) {
         screen_startViewFade(0, 0, 0, 0x1E, 0, 0);
     }
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type != 0) {
+        if (movement_obj[i].type != ACTOR_TYPE_NONE) {
             movement_obj[i].fogMode = 0;
         }
     }
@@ -998,7 +998,7 @@ void cutscene_restoreControl(s32 scene) {
     }
     cutscene_restoreInactive(scene);
     for (i = 0; i != 25; i++) {
-        if (movement_obj[i].type != 0 && cutscene_isActorBound(&movement_obj[i]) != 0) {
+        if (movement_obj[i].type != ACTOR_TYPE_NONE && cutscene_isActorBound(&movement_obj[i]) != 0) {
             movement_obj[i].fogMode = 0;
             movement_obj[i].vtilt = 0.0f;
             movement_obj[i].lean_angle = 0.0f;
@@ -1828,7 +1828,7 @@ void cutscene_applyObjectTrack(Actor *target, s32 scene, s32 onlyTrack) {
                     obj->floorY = floorY;
                     obj->doing_hit = 0;
                     obj->shad = obj->ypos - obj->floorY;
-                    if (obj->type == 1) {
+                    if (obj->type == ACTOR_TYPE_PLAYER) {
                         if (obj->waterHeight != -10000.0f && obj->ypos < obj->waterHeight) {
                             obj->inwater = 1;
                         } else {
@@ -2184,7 +2184,7 @@ void cutscene_removeSpawnedActors(s32 scene) {
     count = *countPtr;
     for (i = 0; i < count; i++) {
         obj = &movement_obj[gCutsceneSpawnedActors[scene][i]];
-        if (obj->type != 0) {
+        if (obj->type != ACTOR_TYPE_NONE) {
             actor_remove(obj, 0);
             count = *countPtr;
         }
@@ -2193,7 +2193,7 @@ void cutscene_removeSpawnedActors(s32 scene) {
 
 /* Run the gActorUpdateHandlers handler of an object whose state (its first word) is 0x1B or 4. */
 void cutscene_runActorHandler(Actor *obj) {
-    if ((obj->type == 0x1B) || (obj->type == 4)) {
+    if ((obj->type == ACTOR_TYPE_REMOVE_AT_ANIM_END) || (obj->type == ACTOR_TYPE_PROJECTILE)) {
         if (gActorUpdateHandlers[obj->type] != NULL) {
             gActorUpdateHandlers[obj->type](obj);
         }
@@ -2212,7 +2212,7 @@ s32 cutscene_isActorBound(Actor *obj) {
     if (obj == NULL) {
         return 0;
     }
-    if (obj->type == 0) {
+    if (obj->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (gSeqPathKeyCounts[scene] == NULL) {
@@ -2577,7 +2577,7 @@ void cutscene_updateActors(void) {
     // matching: 1 and 25 live in registers; the no-op `^ 0` and `& 0xFFFFFFFF` and the empty
     // do-while steer IDO's scheduling of them
     for (one = 1, limit = 25; i != (limit ^ 0); obj++) {
-        if (obj->type != 0) {
+        if (obj->type != ACTOR_TYPE_NONE) {
             dc_glbl_CharNum = i;
             cutscene_runActorHandler(obj);
             face_update(obj);

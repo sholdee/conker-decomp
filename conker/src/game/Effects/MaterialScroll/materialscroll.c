@@ -277,7 +277,7 @@ void effect_updateBoltEmitter(BoltEmitter *emitter) {
 
     obj = emitter->src.obj;
     src = &emitter->src;
-    if (obj->type == 0 || obj->unique_id != src->id) {
+    if (obj->type == ACTOR_TYPE_NONE || obj->unique_id != src->id) {
         emitter->base.header.state = -1;
         return;
     }

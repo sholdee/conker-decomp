@@ -162,7 +162,7 @@ s32 trail_updateBoneAnchor(AnchoredTrailEmitter *emitter) {
     anchor = &emitter->anchor;
     link = &emitter->link;
     actor = link->actor;
-    if ((actor->type == 0) || (actor->unique_id != link->actorId)) {
+    if ((actor->type == ACTOR_TYPE_NONE) || (actor->unique_id != link->actorId)) {
         return 0;
     }
     if (actor->ob_matrix_ptr == NULL) {

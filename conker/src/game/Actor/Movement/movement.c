@@ -98,7 +98,7 @@ s32 D_80086000 = 0; /* cleared by game_43760.c */
 static void (*gLevelPreUpdateFuncs[])(Actor *) = { NULL, effect_preUpdateActivateObjectForNonPlayer };
 static void (*gLevelPostUpdateFuncs[])(Actor *) = { NULL, effect_postUpdateDeactivateObject };
 
-/* Per-type update handlers, indexed by the object's type (also run by game/Cutscene/Sequence/sequence.c). */
+/* Per-type update handlers, indexed by the object's type (enum ActorType; also run by game/Cutscene/Sequence/sequence.c). */
 void (*gActorUpdateHandlers[])(Actor *) = {
     NULL, actor_updatePlayer, actor_updateCommon, func_15053894,
     func_150538CC, func_150548D8, func_15052458, func_150B12FC,
@@ -132,7 +132,7 @@ void actor_updateAll(void) {
 
     for (i = 0; i != 25; i++) {
         obj = &movement_obj[i];
-        if (obj->type == 0) {
+        if (obj->type == ACTOR_TYPE_NONE) {
             continue;
         }
         obj->stand_on_char = 0;
@@ -214,7 +214,7 @@ void actor_updateAll(void) {
                     gActorUpdateHandlers[obj->type](obj);
                 }
             }
-            if (obj->type != 0) {
+            if (obj->type != ACTOR_TYPE_NONE) {
                 face_update(obj);
                 actor_updateAttachedObject(obj, 0, 0);
                 if (i < gPlayerCount && gRespawnPending == 0) {
@@ -242,7 +242,7 @@ void actor_updateAll(void) {
     }
 
     for (j = 0; j < gPlayerCount; j++) {
-        if ((movement_obj)[j].type != 0 && (movement_obj)[j].mv != NULL) {
+        if ((movement_obj)[j].type != ACTOR_TYPE_NONE && (movement_obj)[j].mv != NULL) {
             if ((movement_obj)[j].ledgeState != 0) {
                 if (gActorTouchedObject[j] != 0) {
                     db_Object_array[gActorTouchedObject[j] - 1].object_status |= 0x84;
@@ -269,7 +269,7 @@ void actor_hideTanksInSniperView(void) {
     if (gCutsceneStates[0] != 1) {
         for (i = 0; i < 25; i++) {
             obj = &movement_obj[i];
-            if (obj->type == 0) {
+            if (obj->type == ACTOR_TYPE_NONE) {
                 continue;
             }
             dc_glbl_CharNum = i;
@@ -562,7 +562,7 @@ void actor_applyTaskAttrib(Actor *obj) {
     if (obj->task_attrib & 0x10) {
         obj->count5 = 0xFF;
         obj->norun = 0xFF;
-        if (obj->type == 1) {
+        if (obj->type == ACTOR_TYPE_PLAYER) {
             actor_playAnim(obj, 0xD6, 1.15f, 3.0f, 0.0f, 0.0f, 0);
         }
         obj->task_attrib &= ~0x10;
@@ -3185,7 +3185,7 @@ s32 actor_handleDeath(Actor *obj) {
             result = actor_runDeathEffect(obj);
         }
         if (flags & 2) {
-            obj->type = 42;
+            obj->type = ACTOR_TYPE_SINK_AWAY;
         } else if (flags & 0x80) {
             actor_freezeUntilRemoval(obj, 1200);
         } else if (flags & 1) {
@@ -3225,16 +3225,16 @@ s32 actor_checkDeath(Actor *obj) {
     return 0;
 }
 
-/** Sets obj's interaction state to 8 and starts actor_fadeCommand mode 6. */
+/** Sets obj's type to ACTOR_TYPE_FADING_OUT and starts actor_fadeCommand mode 6. */
 void actor_fadeOutAndRemove(Actor *obj) {
-    obj->type = 8;
+    obj->type = ACTOR_TYPE_FADING_OUT;
     obj->bodyRadius = 0;
     obj->bodyHeight = 0;
     actor_fadeCommand(obj, 6, 0, 0, 0);
 }
 
 void func_150536D0(Actor *obj) {
-    obj->type = 13;
+    obj->type = ACTOR_TYPE_DEATH_EFFECT;
     obj->bodyRadius = 0;
     obj->bodyHeight = 0;
 }
@@ -4034,7 +4034,7 @@ void actor_playImpactSound(s32 arg0, f32 x, f32 y, f32 z, s32 arg4) {
 }
 
 void actor_freezeUntilRemoval(Actor *obj, s32 duration) {
-    obj->type = 39;
+    obj->type = ACTOR_TYPE_FROZEN_UNTIL_REMOVAL;
     actor_playAnim(obj, obj->animseq.uh, 0, 0.0f, 0.0f, 0.0f, 0);
     obj->bodyRadius = 0;
     obj->bodyHeight = 0;
@@ -4076,7 +4076,7 @@ void actor_startOverEdge(Actor *obj) {
     obj->norun = 200;
     obj->count5 = 200;
     obj->fallStartY = 70000.0f;
-    obj->type = 41;
+    obj->type = ACTOR_TYPE_OVER_EDGE;
     obj->ygrav = 0.0f;
     obj->yspd = 0.0f;
     obj->speed = 0.0f;
@@ -4096,7 +4096,7 @@ void actor_updateOverEdge(Actor *obj) {
             obj->bodyHeight = 0;
             obj->alpha = 0;
             obj->energy = 0;
-            obj->type = 5;
+            obj->type = ACTOR_TYPE_INERT;
             obj->speed = 0.0f;
             obj->yspd = 0.0f;
             obj->ygrav = 0.0f;

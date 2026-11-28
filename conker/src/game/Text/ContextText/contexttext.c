@@ -41,7 +41,7 @@ void text_queueObjectText(obj, zone, slot, textId)
     s32 slot;
     s32 textId;
 {
-    if (obj != NULL && obj->type != 0 && obj->playernumber != 0xFF) {
+    if (obj != NULL && obj->type != ACTOR_TYPE_NONE && obj->playernumber != 0xFF) {
         if (textId == 0x2B || textId == 0x2C) {
             gContextTextId = textId;
             gContextTextZone = zone;

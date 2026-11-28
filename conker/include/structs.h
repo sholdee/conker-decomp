@@ -1037,10 +1037,45 @@ enum MoveMode {
     MOVE_MODE_WAYPOINT_WEAVE = 17         // waypoint move that weaves from side to side by scriptTimer
 };
 
+/*
+ * Actor.type (original name `type`): the index into gActorUpdateHandlers (game/Actor/Movement/movement.c), which
+ * holds 43 handlers (0-42). A spawn record's interaction_state gives the first value. Each name comes from its
+ * update handler and from the code that sets or tests the value; the census of 2026-11-28 (tools/dyntrace --census
+ * and --focus) shows the models that use the runtime values. A value without a clear meaning stays a number:
+ * 3, 6, 7, 10, 11, 14, 15, 17-20, 22, 23, 26, 29, 32, 34, 36, 37, and 44 and 46 (past the end of the table).
+ */
+enum ActorType {
+    ACTOR_TYPE_NONE = 0,                  // a free movement_obj slot: no handler, every actor loop skips it
+    ACTOR_TYPE_PLAYER = 1,                // actor_updatePlayer: a pad-driven player
+    ACTOR_TYPE_COMMON = 2,                // actor_updateCommon: the common NPC and object update
+    ACTOR_TYPE_PROJECTILE = 4,            // event_spawnProjectile; homes on homingTarget
+    ACTOR_TYPE_INERT = 5,                 // empty handler: kept, not updated (an eliminated player; func_15145A50)
+    ACTOR_TYPE_FADING_OUT = 8,            // actor_fadeOutAndRemove: fade command 6 removes it
+    ACTOR_TYPE_FLYER = 9,                 // holds a hover height and chases (wasps, bats)
+    ACTOR_TYPE_PATH_FOLLOWER = 12,        // actor_updatePathFollower; also the race bots
+    ACTOR_TYPE_DEATH_EFFECT = 13,         // actor_handleDeath: its model's death effect keeps the actor
+    ACTOR_TYPE_WHIRLPOOL = 16,            // drags a swimming player down and round its centre
+    ACTOR_TYPE_FLYING_PLAYER = 21,        // player_updateFlying: a pad-steered flying player
+    ACTOR_TYPE_ROLLING = 24,              // turns the distance moved into tilt, with a rolling sound
+    ACTOR_TYPE_REMOVE_IF_DEAD = 25,       // actor_removeIfDead
+    ACTOR_TYPE_REMOVE_AT_ANIM_END = 27,   // actor_removeAtAnimEnd
+    ACTOR_TYPE_WEAPON_PROP = 28,          // actor_updateWeaponProp: follows its holder (attach_char)
+    ACTOR_TYPE_TANK = 30,                 // weapon_updateTank
+    ACTOR_TYPE_MOUNT = 31,                // actor_updateMount: a ridden animal
+    ACTOR_TYPE_ANIM_PROJECTILE = 33,      // event_spawnAnimProjectile
+    ACTOR_TYPE_HIDDEN = 35,               // weapon_updateHidden: hidden, then actor_updateCommon
+    ACTOR_TYPE_BOMB = 38,                 // counts down taskint[0], then blasts and removes itself
+    ACTOR_TYPE_FROZEN_UNTIL_REMOVAL = 39, // actor_freezeUntilRemoval
+    ACTOR_TYPE_SPIN_DOWN = 40,            // effect_killAndSplitActor, actor_updateSpinDown
+    ACTOR_TYPE_OVER_EDGE = 41,            // actor_startOverEdge, actor_updateOverEdge
+    ACTOR_TYPE_SINK_AWAY = 42,            // actor_updateSinkAway
+    ACTOR_TYPE_CAMERA_PROBE = 45          // the stack Actor of the camera's wall probe (cameraocclusion.c); no handler
+};
+
 /* The game actor: the 0x32C-byte entries of movement_obj (D_800CC2D0). original: movement_move (rom_debug_struct.c);
  * Oct 2000 had it 4 bytes shorter (the insertion is somewhere in 0x174-0x1C3). */
 struct Actor {
-    /* 0x000 */ s32 type;
+    /* 0x000 */ s32 type;                   // enum ActorType
     /* 0x004 */ u8  character_type;
     /* 0x005 */ u8  drawtype;
     /* 0x006 */ u8  baseCharacterType;

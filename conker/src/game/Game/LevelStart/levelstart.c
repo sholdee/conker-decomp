@@ -239,7 +239,7 @@ void game_loadLevel(void) {
     player_resetHudBlocks();
     cutscene_loadMicrocodes();
     for (i = 0; i < 25; i++) {
-        if ((movement_obj[i].type != 0) && (movement_obj[i].playernumber != 0xFF)) {
+        if ((movement_obj[i].type != ACTOR_TYPE_NONE) && (movement_obj[i].playernumber != 0xFF)) {
             zone_updateActor(&movement_obj[i]);
         }
     }

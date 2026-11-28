@@ -218,7 +218,7 @@ s32 trail_updateCharacterTrail(CharacterTrail *actor) {
     points = actor->points;
     owner = state->owner;
     attachment = state->attachment;
-    if (owner->type == 0 || owner->unique_id != state->ownerId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != state->ownerId) {
         return 0;
     }
     if (gFrameTicks > 0) {

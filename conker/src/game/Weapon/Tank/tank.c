@@ -336,7 +336,7 @@ void weapon_updateTank(Actor *obj) {
     if ((gIsMultiplayer == 0) || (dc_glbl_CharNum >= gPlayerCount) || (obj->mv->death_State == 0)) {
         actor_updateCommon(obj);
     }
-    if (obj->type != 0) {
+    if (obj->type != ACTOR_TYPE_NONE) {
         if (obj->intelwalk == 13) {
             actor_seatRider(obj, 180.0f, 5, 0x44, 1, 0x10, 0xFF, 0, 0, 0);
         } else if ((gIsMultiplayer == 0) && (gCollidedActors & 1)) {
@@ -630,7 +630,7 @@ void weapon_releaseTankCamera(Actor *obj) {
 }
 
 
-/* Update handler 35: on its first run hides `obj` (drawtype 3: not drawn, skipped by ray casts) with no body radius and
+/* Update handler of ACTOR_TYPE_HIDDEN: on its first run hides `obj` (drawtype 3: not drawn, skipped by ray casts) with no body radius and
  * immune, then runs the common object update every frame. */
 void weapon_updateHidden(Actor *obj) {
     if (obj->drawtype != 3) {

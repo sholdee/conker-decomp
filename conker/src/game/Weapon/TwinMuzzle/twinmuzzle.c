@@ -118,7 +118,7 @@ s32 func_150EC3D4(Actor *actor, Actor *self) {
     if (actor == self) {
         return FALSE;
     }
-    if (actor->type == 0) {
+    if (actor->type == ACTOR_TYPE_NONE) {
         return FALSE;
     }
     id = actor->character_type;

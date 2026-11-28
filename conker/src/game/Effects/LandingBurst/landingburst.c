@@ -328,7 +328,7 @@ void effect_updateJointEmitterTask(JointEmitterTask *task) {
     u8 failed; // matching: ending the task directly in the check reorders the whole function
 
     failed = FALSE;
-    if (emitter->owner->type == 0 || emitter->owner->unique_id != emitter->ownerId) {
+    if (emitter->owner->type == ACTOR_TYPE_NONE || emitter->owner->unique_id != emitter->ownerId) {
         failed = TRUE;
     }
     if (!failed) {

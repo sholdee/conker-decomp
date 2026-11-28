@@ -316,7 +316,7 @@ s32 effect_updateActorBeam(ActorBeamParticle *particle) {
     ext = &particle->ext;
     owner = ext->owner;
     if (owner != NULL) {
-        if (owner->type == 0 || owner->unique_id != ext->ownerId) {
+        if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != ext->ownerId) {
             ext->owner = NULL;
             owner = NULL;
         }

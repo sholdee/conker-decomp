@@ -378,7 +378,7 @@ s32 rope_actorEndpoint(HoltenRopeAttached *rope, Vec3f *pos, u8 isStart) {
     if (isStart) {
         HoltenRopeAnchor *anchor = &rope->anchor;
 
-        if (anchor->target->type != 0 && anchor->target->unique_id == anchor->targetId) {
+        if (anchor->target->type != ACTOR_TYPE_NONE && anchor->target->unique_id == anchor->targetId) {
             pos->x = anchor->target->xpos;
             pos->y = anchor->target->ypos;
             pos->z = anchor->target->zpos;
@@ -620,7 +620,7 @@ s32 rope_placeTiedEnd(HoltenRopeEffect *effect, RopeTieLink *anchors, Vec3f *pos
         effect->flags |= ROPE_FLAG_NO_START | ROPE_FLAG_NO_END;
         return TRUE;
     }
-    if (startTarget->type == 0 || startTarget->unique_id != anchors->start.targetId || endTarget->type == 0 || endTarget->unique_id != anchors->end.targetId) {
+    if (startTarget->type == ACTOR_TYPE_NONE || startTarget->unique_id != anchors->start.targetId || endTarget->type == ACTOR_TYPE_NONE || endTarget->unique_id != anchors->end.targetId) {
         return FALSE;
     }
     effect->flags &= ~(isStart ? ROPE_FLAG_NO_START : ROPE_FLAG_NO_END);

@@ -101,7 +101,7 @@ void effect_updatePerimeterEmitter(FixedEmitter *effect) {
 
     owner = effect->data.object;
     data = &effect->data;
-    if (owner->type == 0 || owner->unique_id != data->objectId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->objectId) {
         effect->base.header.state = -1;
         return;
     }

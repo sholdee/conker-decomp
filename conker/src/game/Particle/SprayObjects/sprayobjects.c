@@ -95,7 +95,7 @@ void func_150C3230(Actor *obj) {
 
         if (obj->attach_char != 0) {
             target = &movement_obj[obj->attach_char - 1];
-            if (target->type == 5) {
+            if (target->type == ACTOR_TYPE_INERT) {
                 obj->attach_char = 0;
                 obj->taskint[0] = 0;
             }

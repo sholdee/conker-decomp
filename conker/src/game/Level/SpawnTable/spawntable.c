@@ -147,11 +147,11 @@ void level_loadSpawnTable(s32 levelId) {
                     break;
                 case 35:
                     gSpawnRecords[i].type = 0x9B;
-                    gSpawnRecords[i].interaction_state = 0x15;
+                    gSpawnRecords[i].interaction_state = ACTOR_TYPE_FLYING_PLAYER;
                     break;
                 case 36:
                     gSpawnRecords[i].type = 0x9A;
-                    gSpawnRecords[i].interaction_state = 0x15;
+                    gSpawnRecords[i].interaction_state = ACTOR_TYPE_FLYING_PLAYER;
                     break;
                 case 17:
                 case 18:
@@ -179,16 +179,16 @@ void level_loadSpawnTable(s32 levelId) {
                 case 15:
                     gSpawnRecords[i].type = 0x90;
                     if (i < gHumanCount) {
-                        gSpawnRecords[i].interaction_state = 1;
+                        gSpawnRecords[i].interaction_state = ACTOR_TYPE_PLAYER;
                     } else {
-                        gSpawnRecords[i].interaction_state = 0xC;
+                        gSpawnRecords[i].interaction_state = ACTOR_TYPE_PATH_FOLLOWER;
                     }
                     gSpawnRecords[i].objFlags |= 4;
                     gSpawnRecords[i].intelwalk = 0xD;
                     break;
                 case 8:
                     gSpawnRecords[i].type = 0x77;
-                    gSpawnRecords[i].interaction_state = 0x1E;
+                    gSpawnRecords[i].interaction_state = ACTOR_TYPE_TANK;
                     gSpawnRecords[i].unk10 = 0xAA;
                     if (i >= gHumanCount) {
                         gSpawnRecords[i].intelwalk = 3;
@@ -207,7 +207,7 @@ void level_loadSpawnTable(s32 levelId) {
                     break;
                 case 9:
                     gSpawnRecords[i].type = 0x53;
-                    gSpawnRecords[i].interaction_state = 0x1F;
+                    gSpawnRecords[i].interaction_state = ACTOR_TYPE_MOUNT;
                     gSpawnRecords[i].unk10 = 0xA8;
                     gSpawnRecords[i].intelwalk = 2;
                     gSpawnRecords[i].xz_scale = 0.6999999881f;

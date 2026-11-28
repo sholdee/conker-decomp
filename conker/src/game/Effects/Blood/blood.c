@@ -157,7 +157,7 @@ void *blood_spawnDrip(BloodDripDesc *desc, s32 extraSize, u8 fxOwner, s32 fxList
     flags = drip->desc.flags;
     if (flags & BLOOD_DRIP_ON_BONE) {
         owner = drip->desc.owner;
-        if ((owner->type == 0) || (owner->unique_id != drip->desc.ownerId)) {
+        if ((owner->type == ACTOR_TYPE_NONE) || (owner->unique_id != drip->desc.ownerId)) {
             effect_destroyObject(&drip->header);
             return NULL;
         }
@@ -225,7 +225,7 @@ void blood_updateDrip(BloodDrip *drip) {
         position[2] = drip->desc.owner->zpos;
     } else {
         if (flags & BLOOD_DRIP_ON_BONE) {
-            if ((drip->desc.owner->type == 0) || (drip->desc.owner->type == 8) ||
+            if ((drip->desc.owner->type == ACTOR_TYPE_NONE) || (drip->desc.owner->type == ACTOR_TYPE_FADING_OUT) ||
                 (drip->desc.owner->unique_id != drip->desc.ownerId)) {
                 effect_destroyObject(&drip->header);
                 return;
@@ -529,7 +529,7 @@ void blood_updateStrip(BloodStrip *obj) {
     MtxF *boneMatrix;
 
     kill = 0;
-    if (strip->owner->type == 0 || strip->owner->unique_id != strip->ownerId) {
+    if (strip->owner->type == ACTOR_TYPE_NONE || strip->owner->unique_id != strip->ownerId) {
         kill = 1;
     }
     if (strip->active & 1) {

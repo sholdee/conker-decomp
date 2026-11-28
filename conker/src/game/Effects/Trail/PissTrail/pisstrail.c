@@ -160,7 +160,7 @@ s32 trail_emitPissPoints(PissTrail *trail) {
     if ((actor->mv->rt_context_b != 3) || (actor->energy <= 0)) {
         trail_endPissTrail(trail);
     }
-    if ((actor->type == 0) || (actor->unique_id != data->ownerId)) {
+    if ((actor->type == ACTOR_TYPE_NONE) || (actor->unique_id != data->ownerId)) {
         return 0;
     }
     trail_getPissAnchor(actor, &pos);

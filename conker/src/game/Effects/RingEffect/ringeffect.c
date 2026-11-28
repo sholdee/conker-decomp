@@ -402,8 +402,8 @@ void effect_ringHitActors(RadialEffect *effect, f32 oldRadius) {
 
     for (i = 0; i < 25; i++) {
         actor = &movement_obj[i];
-        if ((actor->type != 0) && (actor->shad < 20.0f) && (actor->imune == 0) &&
-            ((actor->character_type == 0x53) || (actor->type == 1))) {
+        if ((actor->type != ACTOR_TYPE_NONE) && (actor->shad < 20.0f) && (actor->imune == 0) &&
+            ((actor->character_type == 0x53) || (actor->type == ACTOR_TYPE_PLAYER))) {
             dx = actor->xpos - effect->def.pos.x;
             dz = actor->zpos - effect->def.pos.z;
             dist = sqrtf((dx * dx) + (dz * dz)) - 100.0f;

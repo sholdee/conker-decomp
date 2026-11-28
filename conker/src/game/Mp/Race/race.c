@@ -550,7 +550,7 @@ s32 mp_endRace(Racer *racer, Actor *obj, s32 mode) {
     }
 
     state->bot = 1;
-    obj->type = 12;
+    obj->type = ACTOR_TYPE_PATH_FOLLOWER;
     obj->intelwalk = mode;
     gCurrentActor = obj;
     dc_glbl_CharNum = racer->actorIndex;

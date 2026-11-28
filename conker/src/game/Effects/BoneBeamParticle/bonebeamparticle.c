@@ -165,7 +165,7 @@ s32 effect_updateBoneBeamParticle(BoneBeamParticle *particle) {
     beam = &particle->beam;
     beam->flags &= ~1;
     target = beam->target;
-    if (target->unique_id != beam->targetId || target->type == 0) {
+    if (target->unique_id != beam->targetId || target->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (target->ob_matrix_ptr == NULL || (target->cullMask & 0xF) == 0xF) {

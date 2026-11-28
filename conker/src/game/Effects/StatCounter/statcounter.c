@@ -217,7 +217,7 @@ s32 effect_isPlayerActor(Actor *obj) {
     if (obj->playernumber == 0xFF) {
         return 0;
     }
-    if (obj->type == 0) {
+    if (obj->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (obj->character_type == 0xFF) {

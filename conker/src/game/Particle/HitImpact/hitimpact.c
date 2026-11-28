@@ -467,7 +467,7 @@ void particle_updatePointSmoke(ObjEmitterEffect *effect) {
     prev = effect->emitter.pos;
     emitter = &effect->emitter;
     wasValid = effect->emitter.flags & 1;
-    if (obj->type == 0 || obj->unique_id != emitter->uniqueId) {
+    if (obj->type == ACTOR_TYPE_NONE || obj->unique_id != emitter->uniqueId) {
         effect->base.header.state = -1;
         return;
     }
@@ -904,7 +904,7 @@ s32 particle_raySphereObjectMask(Vec3f *p0, Vec3f *p1, Actor *self, s8 filter, v
     mask = -1;
     for (i = 0; i < 25; i++) {
         obj = &movement_obj[i];
-        if (obj->type == 0) continue;
+        if (obj->type == ACTOR_TYPE_NONE) continue;
         if (obj->drawtype == 3) continue;
         if (level != LEVEL_W2_WARBOSS && obj->character_type == 0xFF) continue;
         if (obj == self) continue;

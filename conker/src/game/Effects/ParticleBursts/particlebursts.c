@@ -20,7 +20,7 @@ s32 func_150BB760(Actor *actor) {
     if (actor->character_type != 0x20) {
         return 1;
     }
-    if (actor != NULL && actor->type != 0 && actor->ob_matrix_ptr != NULL) {
+    if (actor != NULL && actor->type != ACTOR_TYPE_NONE && actor->ob_matrix_ptr != NULL) {
         width = actor->bodyRadius;
         height = actor->bodyHeight;
         sine = math_cosBinAngleMasked(actor->angle >> 8);
@@ -120,7 +120,7 @@ s32 func_150BBB5C(Actor *actor) {
     if (actor->character_type != 0x20) {
         return 1;
     }
-    if (actor != NULL && actor->type != 0) {
+    if (actor != NULL && actor->type != ACTOR_TYPE_NONE) {
         width = actor->bodyRadius;
         height = actor->bodyHeight;
         count1 = (math_random() & 3) + 6;
@@ -319,7 +319,7 @@ s32 func_150BC488(Actor *actor) {
     if (actor->character_type != 0x20) {
         return 1;
     }
-    if (actor != NULL && actor->type != 0) {
+    if (actor != NULL && actor->type != ACTOR_TYPE_NONE) {
         width = actor->bodyRadius;
         count = (math_random() & 3) + 6;
         particle.model = 1;
@@ -500,7 +500,7 @@ s32 func_150BCBBC(Actor *actor) {
     if (actor->character_type != 0x20) {
         return 1;
     }
-    if (actor != NULL && actor->type != 0) {
+    if (actor != NULL && actor->type != ACTOR_TYPE_NONE) {
         width = actor->bodyRadius;
         height = actor->bodyHeight;
         count = math_random() & 1;

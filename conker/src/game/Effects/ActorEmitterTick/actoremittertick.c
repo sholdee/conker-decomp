@@ -40,7 +40,7 @@ void effect_updateActorEmitter(ActorEmitter *emitter) {
 
     actor = emitter->state.actor;
     state = &emitter->state;
-    if ((actor->type == 0) || (actor->unique_id != state->actorId)) {
+    if ((actor->type == ACTOR_TYPE_NONE) || (actor->unique_id != state->actorId)) {
         emitter->base.header.state = -1;
         return;
     }

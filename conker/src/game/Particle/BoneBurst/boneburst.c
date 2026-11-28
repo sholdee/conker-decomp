@@ -96,7 +96,7 @@ void particle_updateBoneBurstEmitter(BoneBurstEmitter *emitter) {
         return;
     }
     target = state->target;
-    if (target->type == 0 || target->unique_id != state->targetId) {
+    if (target->type == ACTOR_TYPE_NONE || target->unique_id != state->targetId) {
         emitter->base.header.state = -1;
         return;
     }
@@ -192,7 +192,7 @@ s32 particle_updateBoneBurstParticle(BoneBurstParticle *particle) {
     state = &particle->state;
     target = state->target;
 
-    if (target->type == 0 || target->unique_id != state->targetId || target->ob_matrix_ptr == NULL) {
+    if (target->type == ACTOR_TYPE_NONE || target->unique_id != state->targetId || target->ob_matrix_ptr == NULL) {
         return 0;
     }
 

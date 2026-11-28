@@ -133,7 +133,7 @@ void trail_updateEmitter(TrailEmitter *emitter) {
     for (i = 0; i < 2; i++) {
         emitter->timers[i] -= gFrameTicks;
         owner = emitter->params.owner;
-        if (owner != NULL && owner->type != 0 && owner->ob_matrix_ptr != NULL &&
+        if (owner != NULL && owner->type != ACTOR_TYPE_NONE && owner->ob_matrix_ptr != NULL &&
             owner->unique_id == emitter->params.ownerId) {
             if (emitter->timers[i] < 0) {
                 point = i;
@@ -204,7 +204,7 @@ s32 trail_updateEmittedTrail(MotionTrail *trail) {
     link = &params->link;
     offsets = params->offsets;
     i = trail->head.start;
-    if (link->emitter->params.owner == NULL || link->emitter->params.owner->type == 0 ||
+    if (link->emitter->params.owner == NULL || link->emitter->params.owner->type == ACTOR_TYPE_NONE ||
         link->emitter->params.owner->ob_matrix_ptr == NULL ||
         link->emitter->params.owner->unique_id != link->emitter->params.ownerId) {
         return 0;

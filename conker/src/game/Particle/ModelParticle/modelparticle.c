@@ -480,7 +480,7 @@ s32 particle_movePhysics(ModelParticle *particle) {
         }
 
         if (particle->flags & 4) {
-            probe.type = 4;
+            probe.type = ACTOR_TYPE_PROJECTILE;
             probe.xpos = particle->pos.x;
             probe.ypos = particle->pos.y;
             probe.zpos = particle->pos.z;
@@ -722,7 +722,7 @@ s32 particle_buildOwnerMatrix(Mtx *mtx, ModelParticle *particle) {
     s32 pad; // matching: unused stack slot
 
     owner = particle->owner;
-    if (owner == NULL || owner->type == 0 || owner->character_type == 0xFF ||
+    if (owner == NULL || owner->type == ACTOR_TYPE_NONE || owner->character_type == 0xFF ||
         owner->unique_id != particle->ownerId) {
         return -1;
     }

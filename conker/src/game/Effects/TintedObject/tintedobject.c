@@ -299,7 +299,7 @@ void func_150D7928(Actor *obj) {
             }
         } else {
             for (n = 0; n != 2; n++) {
-                if (movement_obj[n].type == 1) {
+                if (movement_obj[n].type == ACTOR_TYPE_PLAYER) {
                     if (movement_obj[n].mv->rt_context_b == 0 && movement_obj[n].mv->weapon_status == 0 && (gCollidedActors & (1 << n)) &&
                         movement_obj[n].yspd < 0.0f) {
                         obj->owner = n;

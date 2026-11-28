@@ -18,7 +18,7 @@ void bone_buildCommands(GameCommand *commands, s32 index) {
         commands->opcode = 0x1000;
         return;
     }
-    if (actor->type == 1) {
+    if (actor->type == ACTOR_TYPE_PLAYER) {
         cursor = func_150341BC(commands, index);
     } else {
         switch (actor->character_type) {
@@ -172,7 +172,7 @@ void bone_updateChainByType(s32 index) {
 /* Per-object update hook for objects that have bone matrices. */
 void bone_updateObject(s32 index) {
     if (movement_obj[index].ob_matrix_ptr != NULL) {
-        if (movement_obj[index].type == 1 || movement_obj[index].drawtype == 7) {
+        if (movement_obj[index].type == ACTOR_TYPE_PLAYER || movement_obj[index].drawtype == 7) {
             bone_updateChainByType(index);
         }
 
@@ -238,7 +238,7 @@ void bone_collapseAllMaskedBones(void) {
     }
 
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type != 0 && movement_obj[i].hiddenBones != 0) {
+        if (movement_obj[i].type != ACTOR_TYPE_NONE && movement_obj[i].hiddenBones != 0) {
             bone_collapseMaskedBones(&movement_obj[i]);
         }
     }

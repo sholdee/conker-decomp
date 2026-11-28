@@ -219,7 +219,7 @@ void actor_kill(Actor *actor, s32 cause) {
             gLastDeathKind = 3;
             break;
         case 6:
-            if (actor->type == 1 || actor->type == 0x15 || actor->drawtype == 3 ||
+            if (actor->type == ACTOR_TYPE_PLAYER || actor->type == ACTOR_TYPE_FLYING_PLAYER || actor->drawtype == 3 ||
                 actor->attach_char != 0) {
                 sound = 0x170;
             }
@@ -617,7 +617,7 @@ Gfx *func_1507DB6C(Gfx *gfx, s32 player) {
 
 /* Sets bits in actor->hiddenBones (after re-running collision_removePartSet 0x44/0x23 when type is 1). */
 void actor_applyHeadShot(Actor *actor) {
-    if (actor->type == 1) {
+    if (actor->type == ACTOR_TYPE_PLAYER) {
         collision_removePartSet(actor, 0x44);
         collision_removePartSet(actor, 0x23);
         actor->hiddenBones |= 0xF000;
@@ -736,9 +736,9 @@ void actor_getTrackPoint(Actor *actor, f32 *x, f32 *y, f32 *z) {
         in.y = actor->scale_y * 30.0f;
         in.z = 0.0f;
         bone = actor->ob_matrix_ptr;
-        if (actor->type == 1) {
+        if (actor->type == ACTOR_TYPE_PLAYER) {
             bone += 12;
-        } else if (actor->type == 0x1E) {
+        } else if (actor->type == ACTOR_TYPE_TANK) {
             bone += 3;
         }
         math_transformOffset(&in, &out, bone);

@@ -216,10 +216,10 @@ s32 beam_updateAimed(AimedBeam *beam) {
     link = &beam->link;
     actor = link->actor;
     target = link->target;
-    if (actor->unique_id != link->actorId || actor->type == 0 || actor->character_type == 0xFF) {
+    if (actor->unique_id != link->actorId || actor->type == ACTOR_TYPE_NONE || actor->character_type == 0xFF) {
         return 0;
     }
-    if (target->unique_id != link->targetId || target->type == 0) {
+    if (target->unique_id != link->targetId || target->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (actor->hiddenParts & gBeamSlotMasks[link->slot]) {
@@ -995,7 +995,7 @@ void beam_updateTrailEmitter(ActorTrailEmitter *emitter) {
     actor = emitter->link.actor;
     last = emitter->link.lastPos;
     link = &emitter->link;
-    if ((actor->type == 0) || (actor->unique_id != link->actorId)) {
+    if ((actor->type == ACTOR_TYPE_NONE) || (actor->unique_id != link->actorId)) {
         emitter->base.header.state = -1;
         return;
     }

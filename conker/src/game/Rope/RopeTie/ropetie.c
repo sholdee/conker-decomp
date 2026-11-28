@@ -50,8 +50,8 @@ void rope_updateTie(RopeTie *self) {
     obj0 = self->tie.obj0;
     obj1 = self->tie.obj1;
     tie = &self->tie;
-    if ((obj0->type == 0) || (obj0->character_type == 0xFF) || (obj0->unique_id != tie->obj0Id) ||
-        (obj1->type == 0) || (obj1->character_type == 0xFF) || (obj1->unique_id != tie->obj1Id)) {
+    if ((obj0->type == ACTOR_TYPE_NONE) || (obj0->character_type == 0xFF) || (obj0->unique_id != tie->obj0Id) ||
+        (obj1->type == ACTOR_TYPE_NONE) || (obj1->character_type == 0xFF) || (obj1->unique_id != tie->obj1Id)) {
         self->base.header.state = -1;
         return;
     }
@@ -302,7 +302,7 @@ Gfx *rope_drawLine(Gfx *gfx, RopeLine *self, s16 view) {
 
     dead = 0;
     line = &self->line;
-    if ((line->anchor.target->type == 0) || (line->anchor.target->unique_id != line->anchor.targetId)) {
+    if ((line->anchor.target->type == ACTOR_TYPE_NONE) || (line->anchor.target->unique_id != line->anchor.targetId)) {
         dead = 1;
     }
     if ((dead == 0) && (line->anchor.target->ob_matrix_ptr != NULL)) {

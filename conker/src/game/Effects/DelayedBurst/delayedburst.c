@@ -187,7 +187,7 @@ void effect_updateDelayedBurst(BurstEffect *effect) {
 
     actor = effect->data.owner;
     burst = &effect->data;
-    if ((actor->type == 0) || (actor->unique_id != burst->ownerId)) {
+    if ((actor->type == ACTOR_TYPE_NONE) || (actor->unique_id != burst->ownerId)) {
         effect->base.header.state = -1;
         return;
     }

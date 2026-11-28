@@ -149,7 +149,7 @@ s32 trail_followBoneTrail(BoneTrailEffect *effect) {
     s32 started;
 
     owner = state->params.owner;
-    if (owner->type == 0) {
+    if (owner->type == ACTOR_TYPE_NONE) {
         return 0;
     }
     if (owner->unique_id != state->params.ownerId) {
@@ -619,7 +619,7 @@ void trail_updateBoneEmitter(BoneEmitterTask *task) {
     s16 angle;
 
     emitter = &task->emitter;
-    if ((emitter->owner->type == 0) || (emitter->owner->type == 8)
+    if ((emitter->owner->type == ACTOR_TYPE_NONE) || (emitter->owner->type == ACTOR_TYPE_FADING_OUT)
         || (emitter->owner->unique_id != emitter->ownerId)) {
         task->base.header.state = -1;
         task->base.header.flags |= 1;
@@ -769,7 +769,7 @@ void trail_updateRetryTask(TrailRetryTask *task) {
 
     done = 0;
     trail = &task->trail;
-    if (trail->owner->type == 0) {
+    if (trail->owner->type == ACTOR_TYPE_NONE) {
         done = 1;
     }
     if (trail->owner->unique_id != trail->ownerId) {

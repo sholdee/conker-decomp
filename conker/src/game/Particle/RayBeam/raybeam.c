@@ -484,7 +484,7 @@ s8 particle_updateRayBeam(RayBeam *beam) {
     result = 1;
     owner = beam->data.owner;
     data = &beam->data;
-    if (owner->type == 0 || owner->unique_id != data->ownerId) {
+    if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->ownerId) {
         result = 0;
     } else {
         endIsHit = 1;

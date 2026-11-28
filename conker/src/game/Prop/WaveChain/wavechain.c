@@ -50,7 +50,7 @@ void prop_updateWaveChains(void) {
         for (sample = 1; sample < 39; sample++) {
             pushes[sample] = 0;
             for (actor = 0; actor < 4; actor++) {
-                if (movement_obj[actor].type != 0) {
+                if (movement_obj[actor].type != ACTOR_TYPE_NONE) {
                     push = prop_getWaveChainPush(&movement_obj[actor], sample, chain);
                     if (movement_obj[actor].animseq.uh == 75) {
                         push *= 2;

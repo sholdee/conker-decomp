@@ -36,7 +36,7 @@ void effect_updateObjBurst(ObjBurstEffect *effect) {
 
     obj = effect->obj;
     posp = &pos; // matching: IDO keeps &pos in a saved register only via a named pointer
-    if ((obj->type == 0) || (obj->unique_id != effect->objUniqueId)) {
+    if ((obj->type == ACTOR_TYPE_NONE) || (obj->unique_id != effect->objUniqueId)) {
         effect->base.header.state = -1;
         return;
     }

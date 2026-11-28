@@ -356,7 +356,7 @@ void anim_advanceObjects(s32 onlyType4) {
 
     for (i = 0; i < 25; i++) {
         obj = &movement_obj[i];
-        if (obj->type == 0) continue;
+        if (obj->type == ACTOR_TYPE_NONE) continue;
         if (obj->task_attrib & 0x200) continue;
         if (onlyType4 && (obj->drawtype != 4)) continue;
         if (gCutsceneActorLock && (gCutsceneUpdateUnboundActors[0] == 0) && (cutscene_isActorBound(obj) == 0)) continue;

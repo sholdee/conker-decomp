@@ -847,22 +847,22 @@ u8 *event_spawnProjectile(f32 yaw, f32 speed, f32 yVelocity, f32 gravity, s32 co
 
     count = 0;
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type == 4) {
+        if (movement_obj[i].type == ACTOR_TYPE_PROJECTILE) {
             count++;
         }
     }
     if (count >= 5) {
-        obj = actor_findByState(4, &slot);
+        obj = actor_findByState(ACTOR_TYPE_PROJECTILE, &slot);
         actor_remove(obj, 0);
     } else {
         obj = actor_alloc();
         if ((u32)(obj - movement_obj) >= 25 && count > 0) {
-            obj = actor_findByState(4, &slot);
+            obj = actor_findByState(ACTOR_TYPE_PROJECTILE, &slot);
             actor_remove(obj, 0);
         }
     }
     obj->spriteTexture = 11;
-    obj->type = 4;
+    obj->type = ACTOR_TYPE_PROJECTILE;
     obj->energy = 1;
     obj->langle = gCurrentActor->langle;
     if (pos != 0) {
@@ -1345,7 +1345,7 @@ void func_1506D958(void) {
     s32 id = gEventParam & 0xFF;
     s32 flags = (gEventParam >> 8) & 0xFF;
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type != 0 && id == movement_obj[i].unkAB &&
+        if (movement_obj[i].type != ACTOR_TYPE_NONE && id == movement_obj[i].unkAB &&
             dc_glbl_CharNum + 1 == movement_obj[i].attach_char) {
             movement_obj[i].unk101 &= ~1;
             movement_obj[i].unk101 |= flags;
@@ -3207,7 +3207,7 @@ void event_setOwnedObjectsState(void) {
     s32 i;
 
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type != 0 && dc_glbl_CharNum + 1 == movement_obj[i].attach_char) {
+        if (movement_obj[i].type != ACTOR_TYPE_NONE && dc_glbl_CharNum + 1 == movement_obj[i].attach_char) {
             movement_obj[i].scriptCmd = NULL;
             movement_obj[i].intelwalk = gEventParam;
         }
@@ -3439,7 +3439,7 @@ void func_150730D0(void) {
 }
 
 /*
- * Spawns a projectile (state 0x21) playing animation `anim`, at bone `bone` of `parent` offset by
+ * Spawns a projectile (ACTOR_TYPE_ANIM_PROJECTILE) playing animation `anim`, at bone `bone` of `parent` offset by
  * (offX, offY, offZ), or at the parent's position. Returns the new object.
  */
 Actor *event_spawnAnimProjectile(Actor *parent, s32 bone, s32 anim, f32 offX, f32 offY, f32 offZ, f32 yawOffset, f32 speed,
@@ -3473,7 +3473,7 @@ Actor *event_spawnAnimProjectile(Actor *parent, s32 bone, s32 anim, f32 offX, f3
     obj->ypos = y;
     obj->zpos = z;
     obj->angle = obj->langle = parent->langle + yawOffset * 182.04445f;
-    obj->type = 0x21;
+    obj->type = ACTOR_TYPE_ANIM_PROJECTILE;
     obj->imune = 0xFF;
     obj->noshove = 2;
     if (anim != 0x42) {
@@ -3918,7 +3918,7 @@ void event_dealDamage(void) {
         if (damage >= target->energy) {
             target->energy = 0;
             gCurrentActor->energy = 0;
-            if (target->type == 1) {
+            if (target->type == ACTOR_TYPE_PLAYER) {
                 target->imune = 0xFF;
                 actor_kill(target, 6);
             }
@@ -4105,7 +4105,7 @@ void event_hitReactProjectile(Actor *self, Actor *other) {
         self->energy = 0;
     }
 
-    if (other->type == 0x19) {
+    if (other->type == ACTOR_TYPE_REMOVE_IF_DEAD) {
         effect_spawnRotatedQuadEffect(256.0f - (math_atan2(self->yspd, self->speed) * 40.743664f),
                       0xC0 - (self->angle >> 8),
                       self->xpos,
@@ -4132,7 +4132,7 @@ void func_15074E80(Actor *self, Actor *other, u8 *result) {
     u8 hitResult = 0;
 
     effect_hitReactJointImpactAndDrip(self, other, &hitResult);
-    if (other->type == 1) {
+    if (other->type == ACTOR_TYPE_PLAYER) {
         self->imune = 0xFF;
         other->imune = 200;
         gEventParam = 0x60000;
@@ -4141,7 +4141,7 @@ void func_15074E80(Actor *self, Actor *other, u8 *result) {
 }
 
 void func_15074EE8(Actor *self, Actor *other, u8 *result) {
-    if (other->type == 1) {
+    if (other->type == ACTOR_TYPE_PLAYER) {
         self->imune = 0xFF;
         other->imune = 200;
         gEventParam = 0x70000;
@@ -4165,7 +4165,7 @@ void func_15074F48(Actor *self, Actor *other, u8 *result) {
 }
 
 void func_15074FD4(Actor *self, Actor *other, u8 *result) {
-    if (other->type == 1) {
+    if (other->type == ACTOR_TYPE_PLAYER) {
         self->imune = 0xFF;
         other->imune = 200;
         gEventParam = 0x60000;
@@ -4210,7 +4210,7 @@ Actor *event_getFirstLiveOwnedObject(Actor *owner) {
 
     obj = movement_obj;
     for (i = 0; i < 26; i++) {
-        if (obj->type != 0 && obj->character_type != 0xFF && obj->attach_char == (owner - movement_obj) + 1) {
+        if (obj->type != ACTOR_TYPE_NONE && obj->character_type != 0xFF && obj->attach_char == (owner - movement_obj) + 1) {
             return obj;
         }
         obj++;

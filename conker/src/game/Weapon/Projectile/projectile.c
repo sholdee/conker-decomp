@@ -357,7 +357,7 @@ s32 weapon_isOtherLiveObject(Actor *obj, Actor *self) {
     if (obj == self) {
         return FALSE;
     }
-    if (obj->type == 0) {
+    if (obj->type == ACTOR_TYPE_NONE) {
         return FALSE;
     }
     if (obj->character_type == 0xFF) {
@@ -371,7 +371,7 @@ s32 weapon_isOtherLivePlayer(Actor *obj, Actor *self) {
     if (obj == self) {
         return FALSE;
     }
-    if (obj->type == 0) {
+    if (obj->type == ACTOR_TYPE_NONE) {
         return FALSE;
     }
     if (obj->character_type == 0xFF) {

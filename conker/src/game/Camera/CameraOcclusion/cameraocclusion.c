@@ -571,7 +571,7 @@ void camera_collide(Camera *camera) {
             math_springTo(&camera->wallProbeWidth, camera->wallProbeWidthTarget, &camera->wallProbeWidthVel, 4.0f, 6.0f, camera->SpringTime);
             math_springTo(&camera->wallProbeHeight, camera->wallProbeHeightTarget, &camera->wallProbeHeightVel, 4.0f, 6.0f, camera->SpringTime);
         }
-        probe.type = 0x2D;
+        probe.type = ACTOR_TYPE_CAMERA_PROBE;
         probe.CameraPtr = camera;
         probe.xpos = camera->eye.x;
         if (camera->SpecialFlags & 0x800) {

@@ -495,14 +495,14 @@ void effect_killAndSplitActor(Actor *obj) {
     obj->energy = 0;
     actor_kill(obj, 5);
     effect_collapseBones1To15(obj);
-    obj->type = 0x28;
+    obj->type = ACTOR_TYPE_SPIN_DOWN;
     obj->speed = -3.0f;
     obj->unkBC = -10.0f - (math_random() % 5U);
     obj->unk148 = (math_random() % 10U) - 5.0f;
     obj->yspd = 0.0f;
     obj->ygrav = 0.0f;
     copy = actor_alloc();
-    copy->type = 0x28;
+    copy->type = ACTOR_TYPE_SPIN_DOWN;
     copy->character_type = obj->character_type;
     copy->imune = 0xFF;
     copy->stunned = 0xFF;

@@ -231,7 +231,7 @@ void prop_slideOut(WorldObject *prop) {
 void prop_triggerOnPlayer(WorldObject *prop, Actor *obj) {
     s32 delay = prop->moveData.word & 0xFFFF;
 
-    if (obj->type == 1 && (prop->object_status & 4) && !(prop->task_flag & TASK_FLAG_STATE) && !(prop->task_flag & TASK_FLAG_LOCKED) &&
+    if (obj->type == ACTOR_TYPE_PLAYER && (prop->object_status & 4) && !(prop->task_flag & TASK_FLAG_STATE) && !(prop->task_flag & TASK_FLAG_LOCKED) &&
         (delay == 0 || obj->mv->unk57 == 1)) {
         PROP_SET_MOTION(prop, TASK_FLAG_GOING_ON);
     }
@@ -797,7 +797,7 @@ void prop_swingFlap(WorldObject *prop) {
 
 /* Starts the prop moving when an object with type 1 (and unk65 clear) triggers it at rest. */
 void prop_triggerOnFreePlayer(WorldObject *prop, Actor *obj) {
-    if (obj->type == 1 && obj->attach_char == 0 && !(prop->task_flag & TASK_FLAG_STATE) && !(prop->task_flag & TASK_FLAG_LOCKED)) {
+    if (obj->type == ACTOR_TYPE_PLAYER && obj->attach_char == 0 && !(prop->task_flag & TASK_FLAG_STATE) && !(prop->task_flag & TASK_FLAG_LOCKED)) {
         PROP_SET_MOTION(prop, TASK_FLAG_GOING_ON);
     }
 }

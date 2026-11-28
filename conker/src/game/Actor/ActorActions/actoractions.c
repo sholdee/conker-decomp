@@ -112,7 +112,7 @@ void actor_runPending(void) {
     gActionsPending = 0;
     actor = movement_obj;
     for (index = 0; index < 25; index++, actor++) {
-        if ((actor->type != 0) && (actor->mv != NULL) && (actor->mv->deferredActions != 0)) {
+        if ((actor->type != ACTOR_TYPE_NONE) && (actor->mv != NULL) && (actor->mv->deferredActions != 0)) {
             dc_glbl_CharNum = index;
             gCurrentActor = actor;
             ctl = actor->mv;
@@ -269,7 +269,7 @@ Actor *actor_findLinked(Actor *actor, s32 id) {
     s32 i;
 
     for (i = 0; i < 25; i++) {
-        if ((movement_obj[i].type != 0) && (id == movement_obj[i].character_type) &&
+        if ((movement_obj[i].type != ACTOR_TYPE_NONE) && (id == movement_obj[i].character_type) &&
             (((actor - movement_obj) + 1) == movement_obj[i].attach_char)) {
             return &movement_obj[i];
         }

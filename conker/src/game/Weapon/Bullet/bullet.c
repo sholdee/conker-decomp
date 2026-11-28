@@ -178,7 +178,7 @@ s32 weapon_isBulletTarget(Actor *obj, Actor *self, s32 ignoreCount, Actor **igno
     if (obj == self) {
         return FALSE;
     }
-    if (obj->type == 0) {
+    if (obj->type == ACTOR_TYPE_NONE) {
         return FALSE;
     }
     if (obj->character_type == 0xFF) {

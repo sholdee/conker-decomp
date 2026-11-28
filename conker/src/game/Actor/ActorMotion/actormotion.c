@@ -295,7 +295,7 @@ void actor_moveToHost(Actor *actor) {
     animIdx = actor_findReaction(animKind, actor);
     animTable = gModelAnimTables[actor->character_type];
     anims = ANIM_HEADER(animTable)->reactions;
-    if ((movement_obj[hostIdx].type == 1) && (movement_obj[hostIdx].inwater != 0)) {
+    if ((movement_obj[hostIdx].type == ACTOR_TYPE_PLAYER) && (movement_obj[hostIdx].inwater != 0)) {
         actor->basemtx = 4;
         attached = 1; if (anims[animIdx].sub[1].anim != 0) { // matching: same line (as1 tie-break)
             variant = 1;
@@ -314,7 +314,7 @@ void actor_moveToHost(Actor *actor) {
     actor_turnFacing(actor, 0x10, movement_obj[hostIdx].langle + (actor->hostAngleOffset << 8));
     if (movement_obj[hostIdx].ob_matrix_ptr != NULL) {
         heightOffset = actor->reactionTimer / 100;
-        if (movement_obj[hostIdx].type != 0x15) {
+        if (movement_obj[hostIdx].type != ACTOR_TYPE_FLYING_PLAYER) {
             hostBone = (MtxS16 *)movement_obj[hostIdx].ob_matrix_ptr + 9;
             if (actor->scriptTimer >= 7) {
                 actor->ypos = hostBone->intPart[3][1];
@@ -331,7 +331,7 @@ void actor_moveToHost(Actor *actor) {
             }
         }
     }
-    if (movement_obj[hostIdx].type == 0x15) {
+    if (movement_obj[hostIdx].type == ACTOR_TYPE_FLYING_PLAYER) {
         animIdx = actor_findReaction(0x39, actor);
         actor->langle = movement_obj[hostIdx].langle;
         actor->ypos = movement_obj[hostIdx].ypos - 10.0f;
@@ -619,7 +619,7 @@ void actor_updateChaseAi(Actor *actor) {
             bestDist = actor->typeSpotRange * 8;
             for (i = 0; i < 25; i++) {
                 target = &movement_obj[i];
-                if ((target->type != 0) && (target->character_type == actor->typeSpotKind) && (target->activeFlags != 0)) {
+                if ((target->type != ACTOR_TYPE_NONE) && (target->character_type == actor->typeSpotKind) && (target->activeFlags != 0)) {
                     ox = target->xpos - actor->xpos;
                     oz = actor->zpos - target->zpos;
                     d = sqrtf((ox * ox) + (oz * oz));
@@ -853,7 +853,7 @@ void actor_updateChaseAi(Actor *actor) {
             speed = 0.0f;
             accel = 1.0f;
         }
-        if (actor->type == 1) {
+        if (actor->type == ACTOR_TYPE_PLAYER) {
             actor->stickspeed = speed;
             return;
         }
@@ -986,12 +986,12 @@ void actor_updateStunned(Actor *actor, f32 decel) {
             actor->ygrav = 4.0f;
         }
     }
-    if (gIsMultiplayer == 0 || actor->type != 1) {
+    if (gIsMultiplayer == 0 || actor->type != ACTOR_TYPE_PLAYER) {
         actor->scriptTimer = 0;
     }
     stun = actor->stunned;
     if (stun != 255) {
-        if (stun != 254 && (actor->energy != 0 || actor->type != 1)) {
+        if (stun != 254 && (actor->energy != 0 || actor->type != ACTOR_TYPE_PLAYER)) {
             actor->stunned = stun - 1;
         }
         actor->reactionTimer -= gActorStepPercent;
@@ -1014,10 +1014,10 @@ void actor_updateStunned(Actor *actor, f32 decel) {
             actor->angle = facing;
             if (actor->inwater != 0) {
                 actor->yspd = 0.0f;
-                if (actor->type == 1) {
+                if (actor->type == ACTOR_TYPE_PLAYER) {
                     event_playSwimIdleAnim();
                 }
-            } else if (actor->type == 1) {
+            } else if (actor->type == ACTOR_TYPE_PLAYER) {
                 actor->ygrav = 4.0f;
                 actor->noshove &= ~0x8000;
             }
@@ -1116,11 +1116,11 @@ void actor_updateFloorAndWalls(Actor *actor, f32 prevY) {
                 u16 angle = actor_getDirectionAngle(actor->xpos - x, z - actor->zpos, 0);
 
                 actor->angle = ((angle - actor->angle) + angle) + 0x8000;
-                if (actor->type == 0x21) {
+                if (actor->type == ACTOR_TYPE_ANIM_PROJECTILE) {
                     actor->speed *= 0.8999999762f;
-                } else if (actor->type == 0x26) {
+                } else if (actor->type == ACTOR_TYPE_BOMB) {
                     actor->speed *= 0.3000000119f;
-                } else if ((actor->type != 4) || (actor->unk103 == 0)) {
+                } else if ((actor->type != ACTOR_TYPE_PROJECTILE) || (actor->unk103 == 0)) {
                     actor->speed *= 0.3000000119f;
                 } else {
                     u16 freeAngle;
@@ -1135,7 +1135,7 @@ void actor_updateFloorAndWalls(Actor *actor, f32 prevY) {
                     gEventParam = actor->impactSound;
                     event_playSound2Range1800();
                 }
-                if (actor->type == 4) {
+                if (actor->type == ACTOR_TYPE_PROJECTILE) {
                     actor->unk102 = 0;
                     actor->ygrav = 3.0f;
                 }
@@ -1435,7 +1435,7 @@ void actor_checkGrab(Actor *actor) {
     for (i = 0; i < gPlayerCount; i++) {
         player = &movement_obj[i];
         if (((1 << i) & mask) && (player->lifting == 0) && (player->norun == 0) &&
-            (player->type == 1) && (player->stunned == 0) && (player->playernumber != 0xFF)) {
+            (player->type == ACTOR_TYPE_PLAYER) && (player->stunned == 0) && (player->playernumber != 0xFF)) {
             break;
         }
     }
@@ -1611,7 +1611,7 @@ void actor_moveHorizontal(Actor *actor) {
     if (actor->inwater == 10) {
         y = 0.0f;
     }
-    if ((actor->type != 1 || actor->mv->transport_surface == 0) && actor->shad <= 0.0f &&
+    if ((actor->type != ACTOR_TYPE_PLAYER || actor->mv->transport_surface == 0) && actor->shad <= 0.0f &&
         actor->inwater == 0 && !(actor->unk22C & 8)) {
         /* project the step onto the floor triangle */
         for (i = 0; i < 3; i++) {
@@ -1622,7 +1622,7 @@ void actor_moveHorizontal(Actor *actor) {
         math_computeTriPlane(triangle);
         if (gTriPlaneNormalY != 0.0f) {
             vertical = (-gTriPlaneNormalX * x - gTriPlaneNormalZ * z) / gTriPlaneNormalY;
-            if (vertical > 4.0f || actor->type != 1 || actor->mv->transport != 2) {
+            if (vertical > 4.0f || actor->type != ACTOR_TYPE_PLAYER || actor->mv->transport != 2) {
                 length = sqrtf(x * x + z * z + vertical * vertical);
                 if (length != 0.0f) {
                     scale = sqrtf(x * x + z * z);
@@ -1697,10 +1697,10 @@ void actor_stepVector2D(f32 targetX, f32 targetZ, f32 rate, f32 *x, f32 *z) {
 void actor_accelerate(f32 targetSpeed, Actor *actor, f32 accel, f32 decel, u8 turnDiff) {
     accel *= gActorTimeStep;
     decel *= gActorTimeStep;
-    if (gFloorMaterialClass != 0 && actor->shad < 5.0f && actor->type != 0x1E) {
+    if (gFloorMaterialClass != 0 && actor->shad < 5.0f && actor->type != ACTOR_TYPE_TANK) {
         accel = 0.0f;
     }
-    if (actor->type == 1) {
+    if (actor->type == ACTOR_TYPE_PLAYER) {
         if (actor->inwater != 0) {
             decel *= 0.400000006f;
             accel = 2.0f;
@@ -2192,7 +2192,7 @@ void actor_landNonPlayer(Actor *actor, f32 floorY) {
             actor->ypos = floorY;
             actor->shad = 0.0f;
             if (actor->stunned != 0 || !(actor->noshove & 0x10000)) {
-                if (actor->type == 1) {
+                if (actor->type == ACTOR_TYPE_PLAYER) {
                     if (actor->yspd < -6.0f) {
                         actor->yspd = -6.0f;
                     }
@@ -2285,7 +2285,7 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
     } else {
         victim->energy = 0;
     }
-    if (victim->type == 1) {
+    if (victim->type == ACTOR_TYPE_PLAYER) {
         {
             ActorCtl *movement;
 
@@ -2379,7 +2379,7 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
         }
     }
     attacker->ivehitit = 60;
-    if ((gIsMultiplayer == 0) || (victim->type != 1)) {
+    if ((gIsMultiplayer == 0) || (victim->type != ACTOR_TYPE_PLAYER)) {
         victim->scriptTimer = 0;
         if (base[index].flags & 0x100) {
             victim->scriptCmd = NULL;
@@ -2395,7 +2395,7 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
     }
     attacker->lastVictim = slot | 0x80;
     if (reaction != 0x27) {
-        if ((base[index].flags & 0x40) && (victim->type == 1)) {
+        if ((base[index].flags & 0x40) && (victim->type == ACTOR_TYPE_PLAYER)) {
             movement_obj[slot].mv->bitten = 8000;
         } else {
             v = victim->hitReactionOverride;
@@ -2558,7 +2558,7 @@ s32 actor_resolveHit(Actor *attacker, Actor *victim, const HitReaction *table, s
                     if (gEventParam != 0) {
                         event_playSound2Range1800();
                     }
-                    if (victim->type == 1) {
+                    if (victim->type == ACTOR_TYPE_PLAYER) {
                         if ((victim->mv->transport == 2) && (victim->mv->bot == 0)) {
                             victim->mv->unk50 = 30;
                             victim->count3 = 0;
@@ -2710,7 +2710,7 @@ s32 actor_testAttack(Actor *attacker, s32 selfSlot) {
     }
     for (i = 1; i < slotEnd; i++) {
         victim = &movement_obj[i - 1];
-        if (victim->type == 0) {
+        if (victim->type == ACTOR_TYPE_NONE) {
             continue;
         }
         if (i == selfSlot || victim->energy == 0 || victim->imune != 0) {
@@ -2812,7 +2812,7 @@ s32 actor_testAttack(Actor *attacker, s32 selfSlot) {
     if (ret != 0) {
         hit = (const HitReaction *)((const u8 *)hits + attackIdx * sizeof(HitReaction));
         /* lastVictim holds victim slot | 0x80 */
-        if (movement_obj[attacker->lastVictim - 0x80].type == 1) {
+        if (movement_obj[attacker->lastVictim - 0x80].type == ACTOR_TYPE_PLAYER) {
             if (attacker->hitPlayerScript != 0) {
                 attacker->intelwalk = attacker->hitPlayerScript;
                 attacker->scriptCmd = NULL;
@@ -2951,7 +2951,7 @@ void actor_pushOut(Actor *actor, Actor *other, f32 nx, f32 ny, f32 nz, f32 distS
     if (other->noshove & 0x10) {
         gPushedActorIndex = otherSlot;
         pushFactor = 0.8000000119f;
-        if ((other->character_type == 0x61) && (actor->type == 1)) {
+        if ((other->character_type == 0x61) && (actor->type == ACTOR_TYPE_PLAYER)) {
             return;
         }
     }
@@ -3032,7 +3032,7 @@ void actor_resolveCollisions(Actor *actor, s32 selfIdx) {
     gPushedActorIndex = 0;
     gLiftableActorId = 0;
     count = 25;
-    if (((actor->type != 1) ||
+    if (((actor->type != ACTOR_TYPE_PLAYER) ||
          ((movement_obj[selfIdx].mv->transport == 0) && (movement_obj[selfIdx].mv->jump_on_char == 0))) &&
         (actor->carried < 100) && (actor->bodyRadius != 0) && (actor->attach_char == 0) && !(actor->noshove & 0x01000000) &&
         !(actor->noshove & 0x4000)) {
@@ -3046,7 +3046,7 @@ void actor_resolveCollisions(Actor *actor, s32 selfIdx) {
         }
         for (i = 0; i < count; i++) {
             other = &movement_obj[i];
-            if (other->type == 0) {
+            if (other->type == ACTOR_TYPE_NONE) {
                 continue;
             }
             if (other->bodyRadius < 2) {
@@ -3077,7 +3077,7 @@ void actor_resolveCollisions(Actor *actor, s32 selfIdx) {
             dy = y - (other->ypos + other->bodyOffsetY);
             dy *= (height + other->bodyRadiusOverHeight) * 0.5f;
             if ((gIsMultiplayer != 0) && (((dx * dx) + (dy * dy) + (dz * dz)) < 30000.0f) &&
-                (actor->type == 1) && (other->type == 1) &&
+                (actor->type == ACTOR_TYPE_PLAYER) && (other->type == ACTOR_TYPE_PLAYER) &&
                 (actor->team != other->team)) {
                 movement = actor->mv;
                 if ((movement->rt_context_b == 0) && (other->mv->rt_context_b != 0)) {
@@ -3128,7 +3128,7 @@ u8 actor_findTargetInCone(Actor *actor, u16 *outAngle, u8 pitch, u8 skipIdx, u8 
     }
     for (i = 0; i < 25; i++) {
         other = &movement_obj[i];
-        if ((other->type != 0) && (other->energy != 0) && (i != (u8)(actor - movement_obj)) &&
+        if ((other->type != ACTOR_TYPE_NONE) && (other->energy != 0) && (i != (u8)(actor - movement_obj)) &&
             (other->noshove & 0x40) && (i != skipIdx) && (other->activeFlags != 0)) {
             dist = actor_getDistSqTo(actor, i, &angle, &distXZ, &dy, 0);
             if (((dist < best) || ((other->stunned == 0) && (bestStunned != 0))) &&
@@ -3163,7 +3163,7 @@ s8 actor_findPlayerAhead(Actor *actor, s32 unused, u16 cone, f32 time) {
     f32 range;
 
     for (i = 0; i <= gScreenLayout; i++) {
-        if (movement_obj[i].type == 0) {
+        if (movement_obj[i].type == ACTOR_TYPE_NONE) {
             continue;
         }
         range = actor->speed * time * 0.5f;
@@ -3637,7 +3637,7 @@ void actor_advanceReaction(s32 sourceIdx, Actor *actor) {
         actor->stunned = 0;
         actor->unk10B = 0;
         actor->unk10F = 0;
-        if (actor->type == 1) {
+        if (actor->type == ACTOR_TYPE_PLAYER) {
             actor->mv->idle.active = 0;
             actor->noshove &= 0xFEFFFDFF;
         }
@@ -3650,33 +3650,33 @@ Actor *actor_alloc(void) {
     s32 i;
     Actor *ptr;
 
-    for (i = 0, ptr = movement_obj; (i < 25) && (ptr->type != 0); i++, ptr++) {
+    for (i = 0, ptr = movement_obj; (i < 25) && (ptr->type != ACTOR_TYPE_NONE); i++, ptr++) {
     }
 
     if (i == 25) {
-        for (ptr = movement_obj, i = 0; (i < 25) && ((0x27 != ptr->type) || (ptr->ob_matrix_ptr != NULL)); i++, ptr++) {
+        for (ptr = movement_obj, i = 0; (i < 25) && ((ACTOR_TYPE_FROZEN_UNTIL_REMOVAL != ptr->type) || (ptr->ob_matrix_ptr != NULL)); i++, ptr++) {
         }
 
         if (i != 25) {
-            if (ptr->type != 0) {
+            if (ptr->type != ACTOR_TYPE_NONE) {
                 actor_remove(ptr, 0);
             }
         }
     }
 
     if (i == 25) {
-        for (ptr = movement_obj, i = 0; (i < 25) && (0x27 != ptr->type); i++, ptr++) {
+        for (ptr = movement_obj, i = 0; (i < 25) && (ACTOR_TYPE_FROZEN_UNTIL_REMOVAL != ptr->type); i++, ptr++) {
         }
 
         if (i != 25) {
-            if (ptr->type != 0) {
+            if (ptr->type != ACTOR_TYPE_NONE) {
                 actor_remove(ptr, 0);
             }
         }
     }
 
     if (i == 25) {
-        if (ptr->type != 0) {
+        if (ptr->type != ACTOR_TYPE_NONE) {
             actor_remove(ptr, 0);
         }
     }
@@ -3685,7 +3685,7 @@ Actor *actor_alloc(void) {
     return ptr;
 }
 
-/* The first actor in `state` (or past the end); its index goes to *outIdx. */
+/* The first actor whose type is `state` (an ActorType), or past the end; its index goes to *outIdx. */
 Actor *actor_findByState(s32 state, s32 *outIdx) {
     Actor *ptr;
     s32 i;
@@ -3703,7 +3703,7 @@ Actor *actor_findOnPath(s32 pathIdx) {
     s32 i;
 
     for (i = 0; i < 25; i++) {
-        if ((actor->type != 0) && (pathIdx == actor->listpos)) {
+        if ((actor->type != ACTOR_TYPE_NONE) && (pathIdx == actor->listpos)) {
             return actor;
         }
         actor++;
@@ -3717,7 +3717,7 @@ Actor *actor_findByPlayerNumber(s32 key) {
     s32 i;
 
     for (i = 0; i < 25; i++) {
-        if ((actor->type != 0) && (key == actor->playernumber)) {
+        if ((actor->type != ACTOR_TYPE_NONE) && (key == actor->playernumber)) {
             return actor;
         }
         actor++;
@@ -3731,7 +3731,7 @@ Actor *actor_findByType(s32 id) {
     s32 i;
 
     for (i = 0; i < 25; i++) {
-        if ((actor->type != 0) && (id == actor->character_type)) {
+        if ((actor->type != ACTOR_TYPE_NONE) && (id == actor->character_type)) {
             return actor;
         }
         actor++;
@@ -4444,7 +4444,7 @@ void actor_releaseCarried(Actor *actor) {
     s32 i;
 
     for (i = 0; i < 25; i++) {
-        if ((movement_obj[i].type != 0) && ((actor - movement_obj) + 1 == movement_obj[i].attach_char)) {
+        if ((movement_obj[i].type != ACTOR_TYPE_NONE) && ((actor - movement_obj) + 1 == movement_obj[i].attach_char)) {
             movement_obj[i].attach_char = 0;
         }
     }
@@ -4669,7 +4669,7 @@ void actor_updateFade(Actor *actor) {
     s32 mask;
     s32 value;
 
-    if (actor->type != 0) {
+    if (actor->type != ACTOR_TYPE_NONE) {
         mask = 1;
         for (i = 0; i <= gScreenLayout; i++) {
             if (actor->playerFadeBits & mask) {
@@ -4756,7 +4756,7 @@ void actor_updateVisibility(void) {
     count = 0;
     for (i = 0; i < 25; i++) {
         actor = &movement_obj[i];
-        if (actor->type != 0) {
+        if (actor->type != ACTOR_TYPE_NONE) {
             if (actor->snapTimer != 0) {
                 actor->snapTimer--;
             }
@@ -4799,7 +4799,7 @@ void actor_updateTypeAnims(void) {
 
     bzero(done, sizeof(done));
     for (i = 0; i < 25; i++) {
-        if ((movement_obj[i].type == 0) || (movement_obj[i].activeFlags == 0)) {
+        if ((movement_obj[i].type == ACTOR_TYPE_NONE) || (movement_obj[i].activeFlags == 0)) {
             continue;
         }
         id = movement_obj[i].character_type;
@@ -5041,7 +5041,7 @@ void actor_releaseCarriedNonPlayers(Actor *actor, s32 mode) {
     s32 i;
 
     for (i = 0; i < 25; i++) {
-        if ((movement_obj[i].type != 0) &&
+        if ((movement_obj[i].type != ACTOR_TYPE_NONE) &&
             (((actor - movement_obj) + 1) == movement_obj[i].attach_char) &&
             (movement_obj[i].playernumber == 0xFF)) {
             actor_remove(&movement_obj[i], mode);
@@ -5102,7 +5102,7 @@ void actor_swapSlots(Actor *a, Actor *b) {
         if (i == OBJ_INDEX(b) || i == OBJ_INDEX(a)) {
             continue;
         }
-        if (movement_obj[i].type == 0) {
+        if (movement_obj[i].type == ACTOR_TYPE_NONE) {
             continue;
         }
         u = movement_obj[i].attach_char;
@@ -5232,7 +5232,7 @@ void actor_rotateModelTexCoords(s32 type, s32 firstVtx, s32 count, s32 firstCoor
 
     if (gModelSavedTexCoords[type] != 0) {
         for (i = 0; i < 25; i++) {
-            if (movement_obj[i].type == 0) continue;
+            if (movement_obj[i].type == ACTOR_TYPE_NONE) continue;
             if (type != movement_obj[i].character_type) continue;
             if (movement_obj[i].activeFlags == 0) continue;
             w = gModelTextures[type][set].width;

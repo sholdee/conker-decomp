@@ -46,7 +46,7 @@ void effect_updateAttachedBurst(AttachedEffect *effect) {
         return;
     }
     owner = link->owner;
-    if (link->owner->type == 0) {
+    if (link->owner->type == ACTOR_TYPE_NONE) {
         return;
     }
     bones = owner->ob_matrix_ptr;

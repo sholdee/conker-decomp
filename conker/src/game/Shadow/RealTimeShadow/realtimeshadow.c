@@ -852,7 +852,7 @@ Gfx *shadow_drawRealTime(Gfx *gfx, s32 view) {
     vtxTotal = 0;
     for (i = 0; i < 25; i++) {
         // matching: the dead store to v and the repeated cullMask test (as u32) steer IDO's register allocation
-        if (movement_obj[i].type == 0 || movement_obj[i].ob_matrix_ptr == NULL ||
+        if (movement_obj[i].type == ACTOR_TYPE_NONE || movement_obj[i].ob_matrix_ptr == NULL ||
             ((v = movement_obj[i].cullMask) & (1 << view)) || movement_obj[i].drawtype != 0 ||
             (movement_obj[i].unk66 & 0x10) != 0x10 ||
             (u32)(movement_obj[i].cullMask & (1 << view)) == (u32)(1 << view) ||

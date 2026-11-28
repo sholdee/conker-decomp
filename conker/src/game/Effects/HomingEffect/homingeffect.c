@@ -239,7 +239,7 @@ void effect_updateHomingEffect(HomingEffect *arg0) {
     }
     prevPos = effect->pos;
     if (effect->targetObj != NULL) {
-        if (effect->targetObj->type == 0) {
+        if (effect->targetObj->type == ACTOR_TYPE_NONE) {
             effect_destroyHomingEffect(effect);
             return;
         }

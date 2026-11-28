@@ -75,7 +75,7 @@ Gfx *actor_drawPass(Gfx *gdl, s32 mode, s16 player) {
     for (i = 0; i != 25; i++, actor++) {
         gDebugStatusCode = (i & 0xFFFFFF) | 0x01000000;
         state = actor->type;
-        if (state == 0 || actor->drawtype == 3 || actor->drawtype == 5) {
+        if (state == ACTOR_TYPE_NONE || actor->drawtype == 3 || actor->drawtype == 5) {
             continue;
         }
         if (actor->drawtype == 2) {
@@ -162,7 +162,7 @@ void actor_updateObject(Actor *actor, s32 index) {
     if (gObjPartsStates[index].state != 0) {
         model_updateParts(index);
     }
-    if (actor->type != 0) {
+    if (actor->type != ACTOR_TYPE_NONE) {
         actor_updateEyes(index);
         actor_followParent(index);
         if (actor->fogMode != 0) {
@@ -202,7 +202,7 @@ void actor_updateObjects(void) {
     for (i = 0; i < 25; i++) {
         actor = &movement_obj[i];
         state = actor->type;
-        if (state != 0) {
+        if (state != ACTOR_TYPE_NONE) {
             if (actor->attach_char != 0) {
                 parent = actor;
                 depth[i] = 0;
@@ -233,7 +233,7 @@ void actor_updateObjects(void) {
     }
     actor_carryStandingObjects();
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type != 0) {
+        if (movement_obj[i].type != ACTOR_TYPE_NONE) {
             actor_savePrevBones(&movement_obj[i]);
         }
     }
@@ -256,7 +256,7 @@ void actor_updateBlobShadows(void) {
     for (j = 0; j < 25; j++) {
         actor = &movement_obj[j];
         state = actor->type;
-        if (state != 0) {
+        if (state != ACTOR_TYPE_NONE) {
             id = actor->character_type;
             visible = FALSE;
             if (actor->drawtype != 3 && id != 0xFF && actor->noBlobShadow == 0 && (actor->unk66 & 0x10) != 0x10 &&
@@ -1536,7 +1536,7 @@ void actor_carryStandingObjects(void) {
     s32 i;
 
     for (i = 0; i < 25; i++) {
-        if (movement_obj[i].type == 0) {
+        if (movement_obj[i].type == ACTOR_TYPE_NONE) {
             continue;
         }
         if (movement_obj[i].stand_on_char == 0) {

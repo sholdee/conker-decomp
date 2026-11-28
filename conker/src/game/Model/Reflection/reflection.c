@@ -202,7 +202,7 @@ void model_queueReflection(s32 mode, s32 objIndex, f32 planeX, f32 planeY, f32 p
     if (gReflectionCount == 15) {
         return;
     }
-    if (mode == 0 && movement_obj[objIndex].type != 1) {
+    if (mode == 0 && movement_obj[objIndex].type != ACTOR_TYPE_PLAYER) {
         return;
     }
     if (movement_obj[objIndex].ob_matrix_ptr == NULL) {
@@ -401,7 +401,7 @@ void model_queueWaterReflections(void) {
 
     if (!(camera_global_Cameras->SpecialFlags & 1)) {
         for (i = 0; i < 25; i++) {
-            if (movement_obj[i].type != 0 && (movement_obj[i].drawtype == 0 || movement_obj[i].drawtype == 1)) {
+            if (movement_obj[i].type != ACTOR_TYPE_NONE && (movement_obj[i].drawtype == 0 || movement_obj[i].drawtype == 1)) {
                 if (movement_obj[i].waterHeight != -10000.0f && movement_obj[i].waterHeight < movement_obj[i].ypos &&
                     movement_obj[i].floorY < movement_obj[i].waterHeight && movement_obj[i].shad > 5.0f) {
                     actor_computeSize(&movement_obj[i], &height, &unusedA, &unusedB);

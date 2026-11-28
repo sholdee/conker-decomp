@@ -68,10 +68,10 @@ Gfx *beam_drawWavyBeam(Gfx *gdl, WavyBeamEffect *effect, s16 viewIdx) {
 
     failed = 0;
     data = &effect->data;
-    if (data->first->type == 0 || data->first->unique_id != data->firstId) {
+    if (data->first->type == ACTOR_TYPE_NONE || data->first->unique_id != data->firstId) {
         failed = 1;
     }
-    if (data->second->type == 0 || data->second->unique_id != data->secondId) {
+    if (data->second->type == ACTOR_TYPE_NONE || data->second->unique_id != data->secondId) {
         failed = 1;
     }
     if (!failed && data->first->ob_matrix_ptr != NULL && data->second->ob_matrix_ptr != NULL) {

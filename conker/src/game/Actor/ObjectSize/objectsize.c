@@ -53,13 +53,13 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
     dbg = 0; // matching: guards the dead debug blocks below
     applyScale = 1;
     zero = 0.0f;
-    if (obj->type == 0) {
+    if (obj->type == ACTOR_TYPE_NONE) {
         width = depth = 60.0f;
         height = 180.0f;
-    } else if (obj->type == 45) {
+    } else if (obj->type == ACTOR_TYPE_CAMERA_PROBE) {
         height = obj->CameraPtr->wallProbeHeight;
         width = depth = obj->CameraPtr->wallProbeWidth;
-    } else if (obj->type == 4) {
+    } else if (obj->type == ACTOR_TYPE_PROJECTILE) {
         height = obj->bodyHeight * 6.0f;
         width = depth = obj->bodyRadius * 3.0f;
     } else if (obj->type == 44) {

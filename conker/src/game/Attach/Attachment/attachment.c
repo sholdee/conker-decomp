@@ -2625,7 +2625,7 @@ s32 attach_soundCallback(SoundRecord *record, s32 *active, u32 *volume, s32 *pan
 
     att = record->callback_param1.ptr;
     owner = record->callback_param2.obj;
-    if ((att != NULL) && (owner != NULL) && (owner->type != 0)) {
+    if ((att != NULL) && (owner != NULL) && (owner->type != ACTOR_TYPE_NONE)) {
         record->x = owner->xpos;
         record->y = owner->ypos;
         record->z = owner->zpos;

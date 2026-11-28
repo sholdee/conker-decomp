@@ -232,7 +232,7 @@ void particle_spawnHitEffectsHideOwnerSparks(WeaponProjectile *trail) {
     Actor *owner;
 
     owner = trail->trail.owner;
-    if ((owner == NULL) || (owner->type == 0) || (owner->character_type == 0xFF) ||
+    if ((owner == NULL) || (owner->type == ACTOR_TYPE_NONE) || (owner->character_type == 0xFF) ||
         (owner->unique_id != trail->trail.ownerId) || (owner->mv == NULL) ||
         (owner->mv->bot != 0) || (owner->playernumber == 0xFF) || (owner->CameraPtr == NULL)) {
         cameraMask = 0xFF;
@@ -307,7 +307,7 @@ void particle_updateTwoSidedEmitter(TwoSidedEmitter *obj) {
 
     state = &obj->state;
     owner = state->owner;
-    if ((owner->type == 0) || (owner->character_type == 0xFF) || (owner->unique_id != state->ownerUniqueId) || (gCutsceneStates[0] == 1)) {
+    if ((owner->type == ACTOR_TYPE_NONE) || (owner->character_type == 0xFF) || (owner->unique_id != state->ownerUniqueId) || (gCutsceneStates[0] == 1)) {
         obj->base.header.state = -1;
         return;
     }

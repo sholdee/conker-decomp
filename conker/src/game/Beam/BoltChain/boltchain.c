@@ -657,7 +657,7 @@ s32 beam_followBoundsBolt(BoltObj *bolt, u8 *moved) {
 
     anchor = bolt->userData;
     owner = anchor->owner;
-    if ((owner->type == 0) || (owner->unique_id != anchor->ownerId)) {
+    if ((owner->type == ACTOR_TYPE_NONE) || (owner->unique_id != anchor->ownerId)) {
         return 0;
     }
     *moved = FALSE;
@@ -790,7 +790,7 @@ s32 beam_followBoneBolt(BoltObj *bolt, u8 *moved) {
 
     anchor = bolt->userData;
     owner = anchor->owner;
-    if ((owner->type == 0) || (owner->unique_id != anchor->ownerId)) {
+    if ((owner->type == ACTOR_TYPE_NONE) || (owner->unique_id != anchor->ownerId)) {
         return 0;
     }
     if (owner->ob_matrix_ptr == NULL) {

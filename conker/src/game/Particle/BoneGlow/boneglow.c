@@ -37,7 +37,7 @@ s32 particle_followBoneGlow(BoneGlow *emitter) {
             return 0;
         }
     }
-    if ((attach->target->type != 0) && (attach->target->unique_id == attach->targetId)) {
+    if ((attach->target->type != ACTOR_TYPE_NONE) && (attach->target->unique_id == attach->targetId)) {
         if (attach->handler != -1) {
             u8 follow;
 

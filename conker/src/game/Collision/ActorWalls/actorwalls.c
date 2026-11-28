@@ -123,7 +123,7 @@ void collision_setProbeHeights(Actor *obj, f32 x, f32 y, f32 z) {
     s32 index;
 
     actor_computeSize(obj, &height, &unk2C, &unk2A);
-    if (obj->type == 0x2D || obj->type == 0x2E || obj->type == 0x2C) {
+    if (obj->type == ACTOR_TYPE_CAMERA_PROBE || obj->type == 0x2E || obj->type == 0x2C) {
         gProbeMidHeight = 0.0f;
         gProbeHeight = height;
     } else {
