@@ -144,7 +144,7 @@ void level_buildCollisionTris(s32 unused);
 void level_buildCollisionQuadTrees(void);
 s32 level_findTextureByAddr(s32 addr);
 void func_150039B0(s32 levelId);
-void level_setMeshTriMaterials(s32 addr);
+void level_setMeshTriMaterials(s32 *addr);
 
 /* game/Level/LevelObjects/levelobjects.c */
 void level_spawnObjects(s32 levelId, s32 arg1);

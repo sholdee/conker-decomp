@@ -70,6 +70,7 @@ RadialEffect *effect_newRingEffect(RadialEffectDef *def, s32 extraSize, u8 owner
     RadialEffect *effect;
     s32 i;
 
+    // matching: the size is summed as pointer arithmetic in Vtx[2] steps; the integer sum compiles differently
     effect = effect_newObject(0x31, list, (s32)((Vtx (*)[2])((u8 *)extraSize + def->count * 8 + 0x408) + def->count * 5), 1, owner, 1);
     if (effect == NULL) {
         return NULL;

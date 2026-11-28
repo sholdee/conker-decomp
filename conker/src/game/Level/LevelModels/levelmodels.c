@@ -750,7 +750,7 @@ void level_loadModels(s32 levelId) {
                     gLevelVertexCounts[i] = (u32)((s32)gLevelDisplayLists[i] - (s32)gLevelVertices[i]) / sizeof(Vtx); // the display list follows the vertices
                     D_800B0E20[i] = model->unk8;
                     if (i == 0) {
-                        level_setMeshTriMaterials((s32)model->materials);
+                        level_setMeshTriMaterials(model->materials);
                     }
                     level_relocateDl((DlCommand *)gLevelDisplayLists[i], (s32)gLevelVertices[i] + 0xFF000000, (s32)model);
                     texture_resolveDl(gLevelDisplayLists[i], 0, 1, 63, NULL);
@@ -903,7 +903,7 @@ void func_150039B0(s32 levelId) {
 }
 
 /* Sets gMeshTriMaterials to `addr` + 8 (past the material block's header), or to NULL when `addr` is 0. */
-void level_setMeshTriMaterials(s32 addr) {
+void level_setMeshTriMaterials(s32 *addr) {
     gMeshTriMaterials = (u32 *)addr;
     if (gMeshTriMaterials != NULL) {
         gMeshTriMaterials += 2;

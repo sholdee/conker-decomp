@@ -5082,6 +5082,7 @@ void actor_swapSlots(Actor *a, Actor *b) {
     a->unique_id = OBJ_INDEX(a) + 1;
     a->listpos = OBJ_INDEX(a);
     a->CameraPtr = NULL;
+    // matching: u carries the spawn pointer here and an index below; a pointer local of its own grows the frame
     u = (s32)a->listpos_ptr;
     a->listpos_ptr = b->listpos_ptr;
     b->listpos_ptr = (SpawnRecord *)u;
