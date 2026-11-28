@@ -77,7 +77,9 @@ commit it.
 - **Known fake matches.** A few functions match only with code that the original probably did not
   have. Each is marked `/* matching: */`. Natural C that matches in their place is welcome:
   - `objectsize.c`: dead blocks that call stand-in functions (`dbg3`, `dbgp`, `dbgu`, `dbgx`) that
-    exist nowhere.
+    exist nowhere. The ECTS and debug builds do not show what the code was: all three builds have
+    the same compiled-out residue, with no calls, strings or global debug flag. Only a local guard
+    matches.
   - `levelobjects.c`: it leaves out `conker/heap.h`, so that it can declare its own view of
     `allocate_memory`, with a `u32` tag where the header has `s32`.
 - **One declaration for each symbol.** A function or global that other files use is declared once,

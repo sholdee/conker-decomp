@@ -20,7 +20,12 @@ void actor_updateSizes(void) {
  * $f20 are saved and a1-a3 homed although no call survives). The dbg* names below are
  * stand-ins that are never referenced by the emitted code; the dead blocks only steer
  * uopt's live-range splitting (height: split, in $f18 across the selection; depth: $f20;
- * width: stack). */
+ * width: stack).
+ * Rare's other builds do not show what that code was (tested 2026-11). actor_computeSize has the same
+ * compiled-out residue in ECTS (0x150733F0), debug (0x1507BE10) and US (0x1507C3E0), and none of them
+ * calls anything there. The number of address-taken zero locals is 0, 2 and 1, so it was real code
+ * that changed between builds. No build has strings or a global debug flag for it. Only a local
+ * guard matches (a local const s32 dbg = 0; also matches); if (0) and a file-scope static const do not. */
 void dbg3(f32, f32, f32);
 void dbgp(f32 *);
 void dbgu();
