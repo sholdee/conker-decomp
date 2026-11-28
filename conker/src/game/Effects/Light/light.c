@@ -1215,9 +1215,6 @@ LightEffect *light_createLightning(PointLight *light, u8 kind, u8 type, u8 flags
 /* Lightning update: decays the flash, fires the next flash and thunder sound of a burst, or waits for the next burst. */
 s32 light_updateLightning(LightEffect *effect) {
     LightStorm *storm;
-    s32 pan;
-    s32 sound[2];
-    s32 volume;
 
     storm = &effect->data.storm;
     if (effect->light->disabled == 1) {
@@ -1235,13 +1232,17 @@ s32 light_updateLightning(LightEffect *effect) {
         if (storm->flashTimer < 0.0f) {
             storm->level = math_randomFloat() * storm->flashRange + storm->flashMin;
             storm->flashTimer = math_randomFloat() * storm->flashGapRange + storm->flashGapMin;
-        // matching: this label keeps IDO from moving the flashTimer store into the jal delay slot
-        thunder:
-            pan = math_rand() % 1200 + storm->flashes * 800 - 2400;
-            volume = 60 - storm->flashes * 10;
-            sound[0] = volume; // matching: dead stores; the original schedule needs them
-            sound[1] = pan;
-            music_getEventState(NULL, NULL, volume, pan);
+            {
+                s32 sound[2];
+                s32 pan;
+                s32 volume;
+
+                pan = math_rand() % 1200 + storm->flashes * 800 - 2400;
+                volume = 60 - storm->flashes * 10;
+                sound[0] = volume; // matching: dead stores; the original schedule needs them
+                sound[1] = pan;
+                music_getEventState(NULL, NULL, volume, pan);
+            }
             storm->flashes--;
         }
     } else {
