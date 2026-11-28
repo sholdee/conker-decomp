@@ -284,7 +284,6 @@ void sprite_buildLevelSprites(s32 x, s32 y, s32 z, s32 radius, f32 angle, s32 fa
     s32 step;
     u32 *nearest;
     Vtx *vtx;
-    s32 frame;
     f32 sinA;
     s16 cosA;
 
@@ -376,6 +375,8 @@ void sprite_buildLevelSprites(s32 x, s32 y, s32 z, s32 radius, f32 angle, s32 fa
                 }
                 if (gSpriteTypeFrames[type * FRAMES_PER_TYPE] == 0) {
                     if (gSpriteTypeTexFiles[type].devAddr != 0) {
+                        s32 frame;
+
                         hi = gParticleTexInfos[gSpriteTypeTexInfoIds[type]].frameSize * gParticleTexInfos[gSpriteTypeTexInfoIds[type]].frameCount;
                         gSpriteTypeTexFiles[type].buf = heap_alloc(gSpriteTypeTexFiles[type].size, 1, 2, 1, 0);
                         if (gSpriteTypeTexFiles[type].buf != 0) {
@@ -392,7 +393,6 @@ void sprite_buildLevelSprites(s32 x, s32 y, s32 z, s32 radius, f32 angle, s32 fa
                             }
                         }
                     }
-                texdone:; // matching: IDO needs this empty labelled statement (a block join) here
                 } else {
                     if (gSpriteTypeTexFiles[type].used == 0) {
                         gSpriteTypeTexFiles[type].used = 1;
