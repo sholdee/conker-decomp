@@ -256,9 +256,9 @@ void effect_effectActorMessage(EffectActor *actor, ActorMsg *msg, u8 msgId) {
             actor->tmpl.ownerId = msg->swap.idA;
         }
     } else if (msgId == 0) {
-        Actor *owner = msg->ref.actor;
+        Actor *gone = msg->ref.actor;
 
-        if (actor->tmpl.owner != owner) {
+        if (actor->tmpl.owner != gone) {
             if (msg->ref.uniqueId != actor->tmpl.ownerId) {
                 return;
             }
