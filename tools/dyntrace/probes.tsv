@@ -29,9 +29,9 @@ func_15162034	entry	11	light; owner; list; 0
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input 2000-2010:A,2400-2410:A,2600-3000:UP,2800-2810:A,3100-3110:B --frames 3200 L1   (standing jumps at 2000 and 2400 give calls at about 2025 and 2425; the running jump at 2800 gives none)
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk --frames 3000 --shot-on-tag 12 L1   (screenshots at the landing)
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15
-func_1506AF74	entry	12	gCurrentActor->character_type; gCurrentActor->unk100; gCurrentActor->ypos - gCurrentActor->floorY; gCurrentActor->animseq.uh
+event_playFallAnim	entry	12	gCurrentActor->character_type; gCurrentActor->unk100; gCurrentActor->ypos - gCurrentActor->floorY; gCurrentActor->animseq.uh
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk --frames 3000 --shot-on-tag 13 L11   (screenshots at the sound)
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L0, L11, L23, L40)
 event_playSwimStrokeSound	entry	13	gCurrentActor->character_type; gCurrentActor->ypos - gCurrentActor->waterHeight; gCurrentActor->animseq.uh; gCurrentActor->waterHeight
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L11, L23, L40)
-func_1506B078	entry	14	gCurrentActor->character_type; gCurrentActor->ypos - gCurrentActor->waterHeight; gCurrentActor->animseq.uh; 0
+event_playSwimIdleAnim	entry	14	gCurrentActor->character_type; gCurrentActor->ypos - gCurrentActor->waterHeight; gCurrentActor->animseq.uh; 0

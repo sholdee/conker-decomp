@@ -161,18 +161,18 @@ void (*gAnimCommandProcs[])(s32) = {
 };
 /* State handlers, run when an anim reaches its last frame; indexed by the state number of an animation entry (see game/Actor/ActorMotion/actormotion.c). */
 void (*gAnimStateProcs[])(void) = {
-    event_doNothing, anim_updateIdle, func_1506AF74, func_1506AFE0,
-    func_1506B020, event_emptyAnimState05, func_1506B078, event_doNothing,
-    event_playNextAnim, event_playNextAnimHoldLastFrame, func_1506B1E8, func_1506B228,
-    event_playDefaultIdleAnim, func_1506B328, func_1506B2BC, event_emptyAnimState15,
+    event_doNothing, anim_updateIdle, event_playFallAnim, func_1506AFE0,
+    func_1506B020, event_emptyAnimState05, event_playSwimIdleAnim, event_doNothing,
+    event_playNextAnim, event_playNextAnimHoldLastFrame, event_continueDiveAnim, func_1506B228,
+    event_playDefaultIdleAnim, event_returnToContextHoldAnim, func_1506B2BC, event_emptyAnimState15,
     event_playNextAnimDefaultSpeed, event_finishDeath, NULL, event_emptyAnimState19,
     event_emptyAnimState20, func_1506B5B4, func_1506B5CC, NULL,
     event_freezeAndFade, event_doNothing, event_doNothing, event_doNothing,
     NULL, event_emptyAnimState29, NULL, event_pickTurnAnim,
-    event_clearScriptTimer, func_1506B520, func_15071ED4, func_15071F14,
-    event_repickPissedWalk, func_1506B82C, func_1506B7F4, event_removeSelf,
-    func_15072968, func_150729D0, event_playFollowUpAnim, event_clearIdleDelay,
-    func_1506B860, func_1506B88C, func_1506B8B4, func_1506B91C,
+    event_clearScriptTimer, event_finishHardLanding, func_15071ED4, func_15071F14,
+    event_repickPissedWalk, func_1506B82C, event_pickCommonPissedWalk, event_removeSelf,
+    event_playPissingAnim, event_setPissedUp, event_playFollowUpAnim, event_clearIdleDelay,
+    func_1506B860, func_1506B88C, event_endContextAction, func_1506B91C,
     func_1506B984, event_updateIdle, event_emptyAnimState50, func_1506B944,
     func_1506B8F4, event_emptyAnimState53, event_clearIntelAnimSeq, event_markContextTextSeen,
     event_finishGrenadeThrow, func_15072A7C, event_removeSelfAndStopParts, event_finishLadderGrabFromTop,
@@ -289,7 +289,7 @@ f32 event_runTimedEvents(Actor *obj, f32 time, u8 filtered) {
     return gEventResult;
 }
 
-void func_1506AF74(void) {
+void event_playFallAnim(void) {
     if ((gCurrentActor->unk100 & 8) != 0) {
         gCurrentActor->unk100 |= 4;
     }
@@ -309,7 +309,7 @@ void func_1506B020(void) {
 void event_emptyAnimState05(void) {
 }
 
-void func_1506B078(void) {
+void event_playSwimIdleAnim(void) {
     f32 speed = (gCurrentActor->ypos - (gCurrentActor->waterHeight - 150.0f)) * 0.005f;
 
     if (speed < 0.0f) {
@@ -333,7 +333,7 @@ void event_playNextAnimHoldLastFrame(void) {
     actor_playAnim(gCurrentActor, gCurrentActor->animseq.uh + 1, gCurrentActor->animsp, 3.0f, 0.0f, 0.0f, 1);
 }
 
-void func_1506B1E8(void) {
+void event_continueDiveAnim(void) {
     actor_playAnim(gCurrentActor, 0x3C, 1.0f, 3.0f, 0.0f, 0.0f, 0);
 }
 
@@ -356,7 +356,7 @@ void func_1506B2BC(void) {
     }
 }
 
-void func_1506B328(void) {
+void event_returnToContextHoldAnim(void) {
     actor_playAnim(gCurrentActor, 0x3E, 1.0f, 5.0f, 0.0f, 0.0f, 0);
 }
 
@@ -412,7 +412,7 @@ void event_clearScriptTimer(void) {
     gCurrentActor->scriptTimer = 0;
 }
 
-void func_1506B520(void) {
+void event_finishHardLanding(void) {
     s32 anim;
 
     if (gCurrentActor->energy != 0) {
@@ -497,7 +497,7 @@ void event_repickPissedWalk(void) {
     }
 }
 
-void func_1506B7F4(void) {
+void event_pickCommonPissedWalk(void) {
     gCurrentActor->norun = 0;
     gCurrentActor->count5 = 0;
     event_pickPissedWalk(2);
@@ -517,7 +517,7 @@ void func_1506B88C(void) {
     event_playAnim(182, 1.0f, 4.0f);
 }
 
-void func_1506B8B4(void) {
+void event_endContextAction(void) {
     gCurrentActor->mv->rt_context_b = 0;
     gCurrentActor->norun = 0;
     gCurrentActor->count5 = 0;
@@ -3215,7 +3215,7 @@ void event_removeSelfAndStopParts(void) {
     actor_remove(gCurrentActor, 1);
 }
 
-void func_15072968(void) {
+void event_playPissingAnim(void) {
     actor_playAnim(gCurrentActor, 44, 1.5f, 12.0f, 0.0f, 0.0f, 0);
     gCurrentActor->norun = 25;
 }
@@ -3224,7 +3224,7 @@ void event_setTaskInt0(void) {
     gCurrentActor->taskint[0] = gEventParam;
 }
 
-void func_150729D0(void) {
+void event_setPissedUp(void) {
     gCurrentActor->mv->pissed_up = 1;
     face_setDefaultExpression(gCurrentActor, 21);
     func_1506B82C();

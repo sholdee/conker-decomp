@@ -1015,7 +1015,7 @@ void actor_updateStunned(Actor *actor, f32 decel) {
             if (actor->inwater != 0) {
                 actor->yspd = 0.0f;
                 if (actor->type == 1) {
-                    func_1506B078();
+                    event_playSwimIdleAnim();
                 }
             } else if (actor->type == 1) {
                 actor->ygrav = 4.0f;
@@ -4169,7 +4169,7 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
                     actor->unk100 = 0x55;
                     actor->mv->prop = 0;
                     actor->ygrav = 4.5f;
-                    func_1506AF74();
+                    event_playFallAnim();
                     anim = 0;
                 } else {
                     actor->count2 = 1;

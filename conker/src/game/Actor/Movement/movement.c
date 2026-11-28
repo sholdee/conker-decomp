@@ -2297,7 +2297,7 @@ void actor_updatePlayer(Actor *actor) {
         actor->unk102--;
         actor->ygrav = 5.0f;
         if (actor->unk102 == 0) {
-            func_1506AF74();
+            event_playFallAnim();
         }
     }
     if (actor->unk100 & 1) {
