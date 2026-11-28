@@ -286,7 +286,7 @@ void level_startAmbientRedDrift(s32 unused);
 void level_startAmbientPulse(s32 unused);
 
 /* game/Level/ZoneAreaEmitter/zoneareaemitter.c */
-void level_spawnZoneAreaEmitter(s32 zone, s32 kind);
+void level_spawnZoneAreaEmitter(TriggerZone *zone, s32 kind);
 
 /* game/Level/AmbientColourCycle/ambientcolourcycle.c */
 void level_startAmbientColourCycle(s32 unused);

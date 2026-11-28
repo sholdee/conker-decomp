@@ -370,9 +370,7 @@ s32 trail_spawnHitPuffAndEffect(MotionTrail *trail, f32 x, f32 y, f32 z, f32 hit
  * MotionTrail emitter message handler: follows its owner through an actor swap (type 0x2D) and is
  * destroyed when the owner goes away (type 0).
  */
-void trail_onEmitterMessage(TrailEmitter *emitter, s32 data, u8 type) {
-    ActorMsg *msg = (ActorMsg *)data;
-
+void trail_onEmitterMessage(TrailEmitter *emitter, ActorMsg *msg, u8 type) {
     if (type == 0x2D) {
         Actor *actor = msg->swap.actorA;
 

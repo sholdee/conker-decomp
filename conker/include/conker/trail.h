@@ -892,7 +892,7 @@ s32 trail_updateEmittedTrail(MotionTrail *trail);
 s32 trail_fadeEmittedTrail(MotionTrail *trail);
 s32 trail_spawnHitPuff(MotionTrail *trail, f32 x, f32 y, f32 z, f32 hitY);
 s32 trail_spawnHitPuffAndEffect(MotionTrail *trail, f32 x, f32 y, f32 z, f32 hitY, CollisionTri *surface);
-void trail_onEmitterMessage(TrailEmitter *emitter, s32 data, u8 type);
+void trail_onEmitterMessage(TrailEmitter *emitter, ActorMsg *msg, u8 type);
 
 /* game/Effects/Trail/MatrixTrail/matrixtrail.c */
 extern TrailTask *gPendingTrailPairTask;
