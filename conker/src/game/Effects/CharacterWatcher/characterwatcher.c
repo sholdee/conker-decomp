@@ -289,23 +289,20 @@ void effect_updateCharacterWatcher(CharacterWatcher *watcher) {
 /* Message handler: frees the watcher when its character goes away (0), follows swaps (0x2D). */
 void effect_characterWatcherMessage(void *self, ActorMsg *msg, u8 msgId) {
     CharacterWatcher *watcher = self;
-    Actor *first;
 
     if (msgId == 0) {
         if ((msg->ref.actor == watcher->character) || (msg->ref.uniqueId == watcher->characterId)) {
             effect_destroyObject(self);
         }
     } else if (msgId == 0x2D) {
-        first = msg->swap.actorA;
+        Actor *first = msg->swap.actorA;
+
         if (watcher->character == first) {
             watcher->character = msg->swap.actorB;
             watcher->characterId = msg->swap.idB;
-        } else {
-            if (watcher->character == msg->swap.actorB) {
-                watcher->character = first;
-                watcher->characterId = msg->swap.idA;
-            }
-        dummy_label_15158FA4: ; // matching: the empty labelled statement splits IDO's basic block
+        } else if (watcher->character == msg->swap.actorB) {
+            watcher->character = first;
+            watcher->characterId = msg->swap.idA;
         }
     } else if (msgId == 4) {
         if ((msg->ref.actor == watcher->character) || (msg->ref.uniqueId == watcher->characterId)) {
