@@ -880,11 +880,7 @@ void actor_computeBones(MtxF mtx, s32 index) {
             return;
         }
     }
-    if (actor->anim != NULL) {
-        goto animated;
-    }
-    if (collision_allocAnimState(actor, 0, 0, 1.0f) == 0) {
-    animated:
+    if (actor->anim != NULL || collision_allocAnimState(actor, 0, 0, 1.0f) == 0) {
         if (gModelBoneCounts[id] < 2 || actor->anim != NULL) {
             count = actor_getBoneMatrixCount(id);
             if (gBonePoolSize * sizeof(Mtx) < gBonePoolCursor + count * sizeof(Mtx) - gBonePoolStart) {
