@@ -226,9 +226,6 @@ void effect_hitReactJointImpactAndDrip(Actor *self, Actor *other, u8 *result) {
 // For ids 0-4 and 0x53, spawns a burst of effects above other and calls cont_spawnRumble.
 void effect_hitReactSprayAndRumble(Actor *self, Actor *other, u8 *result) {
     Vec3f pos;
-    SplashSpraySpec burst;
-    CollisionHit ground;
-    RumbleParams params;
 
     switch (other->character_type) {
     case 0:
@@ -240,39 +237,44 @@ void effect_hitReactSprayAndRumble(Actor *self, Actor *other, u8 *result) {
         pos.x = other->xpos;
         pos.y = other->ypos + 95.0f;
         pos.z = other->zpos;
-    fence: // matching: this basic-block boundary keeps as1 from scheduling across it
-        collision_initHitFromObject(&ground, other);
-        burst.spray.pos = pos;
-        burst.spray.scaleBase = 10.0f;
-        burst.spray.countBase = 15;
-        burst.spray.countRange = 10;
-        burst.angles.yawRange = 0xFF;
-        burst.angles.pitchBase = -0x3F;
-        burst.angles.yawBase = 0;
-        burst.angles.pitchRange = 0x39;
-        burst.spray.itemCountBase = 3;
-        burst.spray.itemCountRange = 2;
-        burst.spray.lifeBase = 70;
-        burst.spray.lifeRange = 22;
-        burst.spray.alphaBase = 155;
-        burst.spray.alphaRange = 100;
-        burst.spray.fadeStart = 16;
-        burst.spray.fadeRate = 15;
-        burst.spray.material = 0;
-        burst.spray.kind = 0;
-        burst.spray.scaleRange = 5.0f;
-        burst.spray.sizeBase = 0.6750000119f;
-        burst.spray.sizeRange = 0.2310000062f;
-        burst.spray.speedBase = 5.0f;
-        burst.spray.speedRange = 25.10000038f;
-        burst.spray.burstChance = 0.5f;
-        particle_spawnSplashSprayAtAngles(&burst.angles, &burst.spray, &ground, 0xFF, 1);
-        params.flags = 1;
-        params.duration = (math_random() % 11U) + 20;
-        params.strength = 8;
-        params.updateKind = -1;
-        params.playerMask = 1;
-        cont_spawnRumble(&params, 0, 0xFF, 0);
+        {
+            SplashSpraySpec burst;
+            CollisionHit ground;
+            RumbleParams params;
+
+            collision_initHitFromObject(&ground, other);
+            burst.spray.pos = pos;
+            burst.spray.scaleBase = 10.0f;
+            burst.spray.countBase = 15;
+            burst.spray.countRange = 10;
+            burst.angles.yawRange = 0xFF;
+            burst.angles.pitchBase = -0x3F;
+            burst.angles.yawBase = 0;
+            burst.angles.pitchRange = 0x39;
+            burst.spray.itemCountBase = 3;
+            burst.spray.itemCountRange = 2;
+            burst.spray.lifeBase = 70;
+            burst.spray.lifeRange = 22;
+            burst.spray.alphaBase = 155;
+            burst.spray.alphaRange = 100;
+            burst.spray.fadeStart = 16;
+            burst.spray.fadeRate = 15;
+            burst.spray.material = 0;
+            burst.spray.kind = 0;
+            burst.spray.scaleRange = 5.0f;
+            burst.spray.sizeBase = 0.6750000119f;
+            burst.spray.sizeRange = 0.2310000062f;
+            burst.spray.speedBase = 5.0f;
+            burst.spray.speedRange = 25.10000038f;
+            burst.spray.burstChance = 0.5f;
+            particle_spawnSplashSprayAtAngles(&burst.angles, &burst.spray, &ground, 0xFF, 1);
+            params.flags = 1;
+            params.duration = (math_random() % 11U) + 20;
+            params.strength = 8;
+            params.updateKind = -1;
+            params.playerMask = 1;
+            cont_spawnRumble(&params, 0, 0xFF, 0);
+        }
         break;
     }
 }
