@@ -139,7 +139,6 @@ s32 script_miscCommand(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
 
 // Answers query `opcode` with up to four integer params and returns the result as an s32.
 s32 script_miscQuery(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
-    Actor *obj;
     // matching: cases 1 and 18 must share these two locals for IDO's register allocation
     s32 x;
     s32 z;
@@ -186,22 +185,24 @@ s32 script_miscQuery(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
     case 20:
     case 21:
         return gScriptSpringValues[cmd->a[0].w] * 65536.0f;
-    case 18:
-        obj = collision_findObjectById(cmd->a[0].w);
+    case 18: {
+        Actor *obj = collision_findObjectById(cmd->a[0].w);
+
         if (obj != NULL) {
             x = obj->xpos;
             z = obj->zpos;
             return (x << 16) | (z & 0xFFFF);
         }
         return 0;
-    case 19:
-        obj = collision_findObjectById(cmd->a[0].w);
+    }
+    case 19: {
+        Actor *obj = collision_findObjectById(cmd->a[0].w);
+
         if (obj != NULL) {
             return (s16)obj->ypos;
         }
         return 0;
     }
-// matching: this label stops IDO folding the default return into the bounds-check delay slot
-end:
+    }
     return 0;
 }
