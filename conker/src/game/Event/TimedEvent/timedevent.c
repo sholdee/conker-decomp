@@ -1386,7 +1386,7 @@ void event_removeWeaponProp(void) {
     }
 }
 
-/* Runs about every 26 frames while the player swims at the surface (anim 34) with the stick held (tools/dyntrace probe 13). */
+/* Timed event 40. tools/dyntrace probe 13 saw it only for the player in anim 34, every 25-26 frames while swimming with the stick held; deeper than 60 it plays sound 9. */
 void event_playSwimStrokeSound(void) {
     s32 sound;
     s32 roll;
