@@ -33,6 +33,17 @@ Other sources of facts:
   read-only reference. Use its facts (addresses, sizes). Never copy its
   code.
 
+## Character and model names
+Model ids (`Actor.character_type`) get their names in `enum CharacterType` in `include/structs.h`.
+- Original names win: Rare's debugger and `docs/original-names/`.
+- If there is no original name and a model is clearly one character, the model can get the commonly
+  known name of that character. The committed trace tool (`tools/dyntrace`) must show which character the value is: a
+  screenshot or a model check that a reviewer can run again. The code must agree.
+- A model that is not a clearly identifiable character (a prop, a variant) gets a descriptive name.
+- Never copy a name from the ROM's own text or name tables. Do not commit lists of names from the game.
+- Keep the existing style: `MODEL_` and upper-case words, for example `MODEL_TEDIZ`. A value without a
+  name stays a number.
+
 ## File names and layout (the owner's decision)
 - Files follow Rare's layout, as the proven paths show: `src/game/<Area>/<Name>/<name>.c`. The
   file name is lowercase. `<Area>` and `<Name>` are CamelCase words, for example
