@@ -715,7 +715,7 @@ void trail_onTrailPairTaskEvent(TrailTask *task, TrailEvent *event, u8 eventId) 
         if ((event->object.actor == data->owner) || (event->object.uniqueId == data->ownerId)) {
             effect_destroyObject(&task->base.header);
             gPendingTrailPairTask = NULL;
-        // matching: an unused label ends the basic block here, as in the ROM
+        // matching: the label ends the block, so the store stays out of the delay slot of the branch to the epilogue
         skip:;
         }
     } else if (eventId == 0x2D) {
