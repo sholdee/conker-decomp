@@ -152,10 +152,9 @@ void aim_initState(Actor *obj) {
 
 
 /*
- * Aim update of Conker's skeleton for the current object (dc_glbl_CharNum): the first pass (gAimPass == 0) turns
- * bone 7, later passes bone 12 (the head, as in aim_turnHead). The listed models are the other models of Conker's
- * animation group (gModelAnimGroup0), without 0x82: they skip the first pass, as every model does while
- * gCutsceneStates == 1. Conker's own models (MODEL_CONKER .. MODEL_CONKER_VARIANT_4) turn both bones.
+ * Aim update for the current object (dc_glbl_CharNum): the first pass (gAimPass == 0) turns bone 7, later passes
+ * bone 12. The 15 listed models skip the first pass, as every model does while gCutsceneStates == 1. They are row 0
+ * of gCharacterTypeGroups (game/Player/SpawnPoint/spawnpoint.c) without 0-4 and 0x82.
  */
 void func_15036CE8(void) {
     Actor *obj;

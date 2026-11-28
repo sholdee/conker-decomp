@@ -428,7 +428,7 @@ void actor_selectLod(s32 index, s16 player, s32 mode) {
         lod--;
     }
     if (special) {
-        if (special == 90) {
+        if (special == MODEL_TEDIZ) {
             if (lod == 0) {
                 lod = 1;
             }

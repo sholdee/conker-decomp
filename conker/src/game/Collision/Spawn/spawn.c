@@ -783,7 +783,7 @@ s32 collision_initModelData(Actor *obj, s32 model) {
     }
     id = obj->modelIds[model];
     mode = (spawn != NULL) ? (spawn->unk10 & 3) : 0;
-    if (id == 0) {
+    if (id == MODEL_CONKER) {
         mode = 2;
     }
     if (*(s32 *)(slot + 0x28C) != 0 && *(s32 *)(slot + 0x290) != 0) {
