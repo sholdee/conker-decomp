@@ -9,7 +9,8 @@
 
 
 /* Spawns a pulsing particle of the given size at pos (fading out over 0x100 >> fadeShift frames at the end
- * of its lifetime). Also checksums collision_loadMapSettings's code as an anti-tamper check. */
+ * of its lifetime). blood_spawnDeathEffects calls it through a function pointer. It also runs an anti-tamper
+ * check (below). */
 PulseParticle *particle_spawnSoundPulse(Vec3f *pos, Vec3f *vel, f32 size, Vec3f *rot, Vec3f *rotVel, f32 gravity,
                         s16 lifetime, u8 alpha, s32 unused, f32 elasticity, u8 fadeShift, u8 bounces, u8 owner,
                         s32 list) {
@@ -51,6 +52,9 @@ PulseParticle *particle_spawnSoundPulse(Vec3f *pos, Vec3f *vel, f32 size, Vec3f 
         u32 *p;
         s32 sum;
 
+        /* Anti-tamper check: sums (add, then shift) the code of collision_loadMapSettings, up to the empty
+           marker collision_loadMapSettingsChecksumEnd, expects 0x80D2D760; on a mismatch it sets
+           gCurrentSaveSlot to -1 (no save slot). If what it calls or reads moves, the sum changes (tools/dyntrace switches it off). */
         sum = 0;
         p = (u32 *)collision_loadMapSettings;
         end = (u32 *)collision_loadMapSettingsChecksumEnd;

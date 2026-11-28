@@ -226,6 +226,8 @@ void collision_allocQuadTree(void) {
     romWord = IO_READ(D_80000308 | 0xB0000D24);
     __osPiRelAccess();
 
+    /* Cartridge check: the ROM word at 0xB0000D24 (boot code) must be 0x98CCE31A; if not, the buffer is
+       twice as large. */
     if (romWord != 0x98CCE31A) {
         size <<= 1;
     }

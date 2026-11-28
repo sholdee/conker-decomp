@@ -76,8 +76,8 @@ For the level runs, the script builds a second ROM of each variant, and of base 
 copy with two more changes. `tools/dyntrace/levelpatch.py` makes them, the same as for dyntrace:
 - A level warp. On the first menu frame, the game starts in the level that the emulator front end
   (`tools/dyntrace/m64run.py`) wrote into memory.
-- The seven anti-tamper checks are switched off. Each check adds up a range of code. If the sum is
-  wrong, the check damages the game. When code moves, the sum is always wrong, so every level crashes.
+- The seven anti-tamper checks are switched off (see "Anti-tamper checks" below). Six of them sum a
+  range of code, and the sum changes when what that code calls or reads moves, so every level crashes.
   The checks are off only to test the rest of the moved code.
 
 These ROMs do not match the original. The base ROM of the attract runs is still the matching build.
@@ -95,6 +95,38 @@ for a warp problem. The table has a second part for the level runs, and the scre
 Without `--levels`, the script takes about 6 minutes on a fast host. Most of it is the 6 attract
 runs, about 1 minute 45 seconds each, two at a time. The default levels add about 1.5 minutes. The
 level runs are short (10 to 20 seconds each), because the emulator runs them at full speed.
+
+## Anti-tamper checks
+
+The game has seven anti-tamper checks. Six of them combine the words of a range of code, and one reads a
+word of the ROM. Each one compares the result with a fixed constant. If the result is wrong, the check
+quietly breaks something, and the game crashes or misbehaves later. The matching ROM passes all of them.
+
+| Function | File (under `conker/src/game/`) | What a failed check breaks |
+|---|---|---|
+| `save_checkCodeTamper` | `Save/FrontEnd/frontend.c` | `osSpTaskLoad`: its first instruction becomes 0 |
+| `effect_spawnAttachedBursts` | `Effects/AttachedBurst/attachedburst.c` | object list 35: it is emptied |
+| `effect_spawnHitSplash` | `Effects/ContactEffects/contacteffects.c` | memory near `gPageSlots`, the TLB slot table: one random word |
+| `effect_spawnImpactRing` | `Effects/ImpactRing/impactring.c` | the bone-matrix pool: `gBonePoolSize` becomes 0 |
+| `particle_spawnMoveHitBurst` | `Particle/MoveHitBurst/movehitburst.c` | player 1's controller: `gPlayerChannels[0]` becomes 0xFF |
+| `particle_spawnSoundPulse` | `Particle/SoundPulse/soundpulse.c` | the save slot: `gCurrentSaveSlot` becomes -1 |
+| `func_150C3D5C` | `Particle/SprayObjects/sprayobjects.c` | `heap_free`: it becomes an empty function (this check reads ROM offset 0x340) |
+
+`save_checkCodeTamper` is named for its check. The other six checks are inside effect functions. Each
+check has a comment that starts with "Anti-tamper check:" and gives the range, the constant and the
+effect (`grep -rn "Anti-tamper check" conker/src`).
+
+A sum changes when anything that its code range calls or reads moves, so in a build with moved code
+the six code checks fail, and a level crashes in its first frames. The attract mode does
+not run the checks; the shift test's level runs (`--levels`) switch them off, as `tools/dyntrace` does. A modified build in which code moves must
+switch off the six code checks. `tools/dyntrace/levelpatch.py` does this in a copy of the tree (for
+dyntrace and the shift test's level runs): it finds each comparison by its constant (`TAMPER_SUMS`) and changes `if (sum != C)` to `if (0 && sum != C)`. It
+also switches off the ROM check in `func_150C3D5C`, although the boot code that it reads does not move.
+Do not change these comparisons or constants, or `levelpatch.py` cannot find them.
+
+Three more checks read a word of the ROM's boot code: in `collision_allocQuadTree`,
+`collision_loadMapSettings` and `zone_updateActor`. The boot code does not move, so they pass in any
+build made from your ROM.
 
 ## C code
 

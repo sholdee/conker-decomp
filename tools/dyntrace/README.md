@@ -90,7 +90,7 @@ emulator has 8 MB. `runtime.c` describes the layout.
 - The mupen64plus 2.6.0 release core has no debugger: breakpoints and memory-read calls return
   "unsupported". Only the RAM pointer works. This is why the trace code is built into the ROM.
 - **Anti-tamper checks.** Seven places in the game add up a range of code (or read the ROM). When the
-  sum is wrong, they damage the game. Two examples are `save_checkCodeTamper` and `func_150C3D5C`. When code moves,
+  sum is wrong, they damage the game. Two examples are `save_checkCodeTamper` and the check in `effect_spawnAttachedBursts`. When code moves,
   the `jal` targets in that range change, so the sums are wrong. Then the game crashes on the first frame
   of a level. The attract mode does not run these checks, so the shift test does not see them.
   `levelpatch.py` switches them off in the copy. The level scenarios of the shift test use the same edit.
