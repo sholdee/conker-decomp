@@ -79,22 +79,20 @@ void effect_updateRaySpinner(RaySpinner *obj) {
  * argument is its zone, 0x4E resets the spin from gZeroVec3f, 0x4F passes the object to effect_destroyObject. */
 void effect_raySpinnerMessage(RaySpinner *obj, void *arg, u8 msg) {
     RaySpinnerState *state;
-    RaySpinnerSpin *msgData;
 
     state = &obj->state;
     if (msg == 0x32) {
-        msgData = arg;
+        RaySpinnerSpin *msgData = arg;
+
         state->angularVelocity = msgData->angularVelocity;
         state->intensity = msgData->intensity;
-    // matching: empty labelled block makes as1 fill the branch delay slot from the epilogue
-    end_set: ;
     } else if (msg == 0x30 || msg == 0x31) {
         if (arg == state->zone) {
             if (msg == 0x30) {
                 state->flags |= 1;
             } else {
                 state->flags &= ~1;
-            // matching: as above
+            // matching: the label ends the block, so IDO gives this path its own branch to the epilogue
             end_disable: ;
             }
         }
