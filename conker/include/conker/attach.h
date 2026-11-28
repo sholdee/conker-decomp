@@ -20,7 +20,7 @@ struct SoundRecord;
 
 /* game/Attach/Attachment/attachment.c */
 extern ModelAttachment *gAttachments; // head of the model attachment list
-s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *arg4, void **arg5, s32 *numParts);
+s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *arg4, void **bones, s32 *numParts);
 s32 attach_initModel(ModelAttachment *att, Actor *owner);
 void attach_free(ModelAttachment *att, s32 immediate);
 void attach_removeSet(Actor *owner, s32 setId);

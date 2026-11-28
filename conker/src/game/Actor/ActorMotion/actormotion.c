@@ -4487,13 +4487,13 @@ void actor_remove(Actor *actor, s32 mode) {
     if (actor->morph != NULL) {
         heap_free(actor->morph);
     }
-    if (actor->hit_vtx_array != NULL) {
+    if (actor->hit_vtx_array != 0) {
         heap_free(actor->hit_vtx_array);
     }
-    if (actor->hit_box_array != NULL) {
+    if (actor->hit_box_array != 0) {
         heap_free(actor->hit_box_array);
     }
-    if (actor->hit_ylimit_array != NULL) {
+    if (actor->hit_ylimit_array != 0) {
         heap_free(actor->hit_ylimit_array);
     }
     if (actor->prevBones != NULL) {
