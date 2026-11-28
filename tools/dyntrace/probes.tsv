@@ -1,0 +1,37 @@
+# The probes of the pilot (2026-11-28). A row: function TAB where TAB tag TAB up to 4 expressions separated by ";".
+# where: entry, before:TEXT or after:TEXT (the first line of the function that contains TEXT).
+# Each probe adds dyn_log(tag, ...) there; the values go to OUT/events.tsv, one row per call, by tag.
+# The "# run:" lines above a probe are the commands whose output the pilot's observations cite.
+# The ablation of func_1514DD2C (army helmet) is the L27 and L27+stub pair of the 4600-frame command.
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L4: the player never entered the zones)
+func_151420F8	entry	1	zone_findActorZone(actor - movement_obj, 6, (s32 *)&D_800A5200, actor); actor->xpos; actor->zpos; actor->ypos
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L0, L27, L40)
+func_15146BB8	entry	2	((Actor *)actor)->floorMaterial; ((Actor *)actor)->character_type; side; strength
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L4)
+func_150EA944	entry	3	prop->modelId; prop->unique_id; prop->task_flag; prop->alpha
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk --frames 6000 --jobs 8 attract L4 L60 L14 L0 L12 L41 L10 L23 L15 L28 L1   (L60: the camera never reached z < -2100)
+func_150F33F8	entry	4	player; camera_global_Cameras[player].eye.y; camera_global_Cameras[player].eye.z; dyn_peek32(D_800D9A40, 0)
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk --frames 6000 --jobs 8 attract L4 L60 L14 L0 L12 L41 L10 L23 L15 L28 L1   (L14)
+func_1514F110	entry	5	obj->character_type; obj->unique_id; obj->xpos; obj->zpos
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk --frames 3000 --shot-on-tag 6 L4   (screenshots after the event)
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L4)
+func_150E7290	before:sound_play(0x360	6	playerIndex; owner; list; 0
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L4)
+func_1514DE50	entry	7	obj->character_type; gTaskDoneBits[0x11]; obj->unique_id; 0
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L15)
+func_15161334	entry	8	light; owner; list; 0
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L10)
+func_1516127C	entry	9	light; owner; list; 0
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L23)
+func_15161540	entry	10	light; owner; list; 0
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (every warp passes the front end)
+func_15162034	entry	11	light; owner; list; 0
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input 2000-2010:A,2400-2410:A,2600-3000:UP,2800-2810:A,3100-3110:B --frames 3200 L1   (standing jumps at 2000 and 2400 give calls at about 2025 and 2425; the running jump at 2800 gives none)
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk --frames 3000 --shot-on-tag 12 L1   (screenshots at the landing)
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15
+func_1506AF74	entry	12	gCurrentActor->character_type; gCurrentActor->unk100; gCurrentActor->ypos - gCurrentActor->floorY; gCurrentActor->animseq.uh
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk --frames 3000 --shot-on-tag 13 L11   (screenshots at the sound)
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L0, L11, L23, L40)
+func_1506DC10	entry	13	gCurrentActor->character_type; gCurrentActor->ypos - gCurrentActor->waterHeight; gCurrentActor->animseq.uh; gCurrentActor->waterHeight
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L11, L23, L40)
+func_1506B078	entry	14	gCurrentActor->character_type; gCurrentActor->ypos - gCurrentActor->waterHeight; gCurrentActor->animseq.uh; 0
