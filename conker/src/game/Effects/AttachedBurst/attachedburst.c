@@ -147,8 +147,8 @@ static EffectDefList gAttachedBurstLists[] = {
     { 5, gAttachedBurstDefs },
 };
 
-/* Spawns the effects in gAttachedBurstLists[0] and attaches each to `actor`. Also checksums the code from
-   collision_allocQuadTree up to collision_allocQuadTreeChecksumEnd and, if it was modified, empties object list 35. */
+/* Spawns the effects in gAttachedBurstLists[0] and attaches each to `actor`. Called by actor_runDeathEffect.
+   It also runs an anti-tamper check (below). */
 void effect_spawnAttachedBursts(Actor *actor) {
     u32 *p;
     u32 sum;
@@ -158,6 +158,10 @@ void effect_spawnAttachedBursts(Actor *actor) {
 
     idx = 0;
     if (actor != NULL) {
+        /* Anti-tamper check: sums (XOR, then shift) the code of collision_allocQuadTree, up to the empty
+           marker collision_allocQuadTreeChecksumEnd, expects 0xB4E42D60; on a mismatch it empties object
+           list 35 (gObjectLists[0][35] and gObjectLists[1][35]).
+           If what it calls or reads moves, the sum changes (tools/dyntrace switches it off). */
         sum = 0;
         end = (u32)collision_allocQuadTreeChecksumEnd;
         for (p = (u32 *)collision_allocQuadTree; (u32)p < end; p++) {

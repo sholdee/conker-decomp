@@ -13,7 +13,8 @@
 #include "conker/weapon.h"
 #include "conker/zone.h"
 
-// Spawns one of several effects at the point gHitPointX, picked by obj's id.
+// Spawns one of several effects at the point gHitPointX, picked by obj's id. The splash hit reactions
+// (effect_hitReactSplash, effect_hitReactSmallSplash) call it. It also runs an anti-tamper check (below).
 void effect_spawnHitSplash(Actor *obj, u8 small, u8 owner, s32 list) {
     Vec3f pos;
     CollisionHit ground;
@@ -24,7 +25,10 @@ void effect_spawnHitSplash(Actor *obj, u8 small, u8 owner, s32 list) {
     pos.y = gHitPointY;
     pos.z = gHitPointZ;
     {
-        // Anti-tamper: checksum a code range and corrupt memory if it was modified.
+        /* Anti-tamper check: sums (XOR) the code of zone_updateActor, up to zone_isOutside, expects
+           0xA3C35D52; on a mismatch it writes a random value at a random offset from gPageSlots (the TLB
+           slot table that maps the game code). If what it calls or reads moves, the sum changes (tools/dyntrace switches it off).
+           effect_spawnImpactRing checksums this function. */
         u32 addr;
         u32 sum;
         u32 end;

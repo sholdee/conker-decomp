@@ -34,6 +34,7 @@ typedef struct {
 /*
  * Impact effect at the actor: finds the floor below it, spawns an expanding ring there and,
  * when the floor was found, four particle_spawnFlatQuadSpriteNoModel quads around the impact point plus particles.
+ * Called by event_spawnImpactRing. It also runs an anti-tamper check (below).
  */
 void effect_spawnImpactRing(Actor *actor) {
     Vec3f pos;
@@ -59,7 +60,10 @@ void effect_spawnImpactRing(Actor *actor) {
         } else {
             pos.y = actor->floorY;
         }
-        /* Anti-tamper check: checksum the code from effect_spawnHitSplash to effect_hitReactSplash. */
+        /* Anti-tamper check: sums (XOR of the inverted words) the code of effect_spawnHitSplash, up to
+           effect_hitReactSplash, expects 0x79844C6B; on a mismatch it sets gBonePoolSize to 0 (no bone
+           matrices). If what it calls or reads moves, the sum changes (tools/dyntrace switches it off).
+           The range holds the anti-tamper check in effect_spawnHitSplash. */
         sum = 0;
         end = (u32)effect_hitReactSplash;
         for (addr = (u32)effect_spawnHitSplash; addr < end; addr += 4) {
