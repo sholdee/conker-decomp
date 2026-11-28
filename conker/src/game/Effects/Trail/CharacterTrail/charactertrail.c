@@ -588,7 +588,7 @@ Gfx *trail_drawCharacterTrail(CharacterTrail *actor, Gfx *gfx, s16 view) {
         vtx->v.ob[2] = pz - oz;
         vtx++;
     }
-    while (1) {
+    while (1) { // matching: a loop with break and a second test of cur; a do-while (12 more instructions) or one break test before the reloads mismatches
         segX = p0.x - p1.x;
         segY = p0.y - p1.y;
         segZ = p0.z - p1.z;

@@ -452,7 +452,7 @@ void particle_onDripEmitterMsg(DripEmitter *emitter, ActorRef *ref, u8 msg) {
         emitter->link.timer = 100;
     skip:;
     } else if (msg == 0xC || msg == 0x50 || msg == 0xE) {
-        if (ref->actor == emitter->link.actor) {
+        if (ref->actor == emitter->link.actor) { // matching: as for 0xD, each test is its own if so IDO reloads ref (|| loads it once)
             goto hit;
         }
         if (ref->uniqueId == emitter->link.actorId) {
