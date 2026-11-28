@@ -261,7 +261,8 @@ void weapon_spawnMuzzleFlashes(Vec3f *position, Vec3f *points, u8 fxOwner, s32 f
     }
 }
 
-/* Returns FALSE for object id 0x98, TRUE otherwise. */
+/* gObjectFilters object filter 1: rejects MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM objects. weapon_fireAttachedGun
+ * uses it for the shots of that model, so that they do not hit others of its kind. */
 s32 func_150FF6B4(Actor *obj, s32 self, s32 filterArg) {
     if (obj->character_type == MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM) {
         return FALSE;

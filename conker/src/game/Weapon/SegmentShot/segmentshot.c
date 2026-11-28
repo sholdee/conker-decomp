@@ -358,7 +358,8 @@ void weapon_spawnTedizSplash(Vec3f *pos, CollisionHit *ground, u8 fxOwner, s32 f
     particle_spawnParticleBurst(&desc, fxOwner, fxList);
 }
 
-/* gObjectFilters object filter: rejects objects with id 0x5A, 0x74 or 0x7A. */
+/* gObjectFilters object filter: rejects three of the Tediz models (MODEL_TEDIZ, MODEL_TEDIZ_VARIANT_1 and
+ * MODEL_TEDIZ_VARIANT_3, the models of hit-sphere table 3). */
 s32 func_151C6290(Actor *obj, Actor *self, s32 filterArg) {
     if (obj->character_type == MODEL_TEDIZ || obj->character_type == MODEL_TEDIZ_VARIANT_1 || obj->character_type == MODEL_TEDIZ_VARIANT_3) {
         return FALSE;

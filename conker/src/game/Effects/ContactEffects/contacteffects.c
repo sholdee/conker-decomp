@@ -567,6 +567,8 @@ void effect_hitReactJointImpact(Actor *self, Actor *other, u8 *result) {
     effect_startJointEmitterTask(self, other, 1000, 0xFF, 0);
 }
 
+/* Hit reaction (gHitReactionProcs[34]): kills the victim `other` when it is a player with no energy left (the gore
+ * and kill of effect_hitReactKill), and sets the energy of a MODEL_ROBO_SPIDER attacker to 0. */
 void func_15195698(Actor *self, Actor *other, u8 *result) {
     if (other->energy == 0 && other->playernumber != 0xFF) {
         blood_spawnHitEffects(other, 1, 1, 1, 1, 0, 0xFF, 1);
