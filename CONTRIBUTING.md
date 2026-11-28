@@ -64,6 +64,37 @@ If the images do not exist, the script builds them: the toolchain image (`conker
 and the emulator image (`tools/shifttest/Containerfile`). The output contains game data, so never
 commit it.
 
+## Anti-tamper checks
+
+The game has seven anti-tamper checks. Six of them add up the words of a range of code, and one reads a
+word of the ROM. Each one compares the result with a fixed constant. If the result is wrong, the check
+quietly breaks something, and the game crashes or misbehaves later. The matching ROM passes all of them.
+
+| Function | File (under `conker/src/game/`) | What a failed check breaks |
+|---|---|---|
+| `save_checkCodeTamper` | `Save/FrontEnd/frontend.c` | `osSpTaskLoad`: its first instruction becomes 0 |
+| `effect_spawnAttachedBursts` | `Effects/AttachedBurst/attachedburst.c` | object list 35: it is emptied |
+| `effect_spawnHitSplash` | `Effects/ContactEffects/contacteffects.c` | memory near `gPageSlots`, the TLB slot table: one random word |
+| `effect_spawnImpactRing` | `Effects/ImpactRing/impactring.c` | the bone-matrix pool: `gBonePoolSize` becomes 0 |
+| `particle_spawnMoveHitBurst` | `Particle/MoveHitBurst/movehitburst.c` | player 1's controller: `gPlayerChannels[0]` becomes 0xFF |
+| `particle_spawnSoundPulse` | `Particle/SoundPulse/soundpulse.c` | the save slot: `gCurrentSaveSlot` becomes -1 |
+| `func_150C3D5C` | `Particle/SprayObjects/sprayobjects.c` | `heap_free`: it becomes an empty function (this check reads ROM offset 0x340) |
+
+`save_checkCodeTamper` is named for its check. The other six checks are inside effect functions. Each
+check has a comment that starts with "Anti-tamper check:" and gives the range, the constant and the
+effect (`grep -rn "Anti-tamper check" conker/src`).
+
+If code moves, the six code sums change, and a level crashes in its first frames. The attract mode does
+not run the checks, so the shift test does not see them. A modified build in which code moves must
+switch the checks off. `tools/dyntrace` does this in its copy of the tree: `instrument.py` finds each
+comparison by its constant (`TAMPER_SUMS`) and changes `if (sum != C)` to `if (0 && sum != C)`. It
+also switches off the ROM check in `func_150C3D5C`, although the boot code that it reads does not move.
+Do not change these comparisons or constants, or `instrument.py` cannot find them.
+
+Three more checks read a word of the ROM's boot code: in `collision_allocQuadTree`,
+`collision_loadMapSettings` and `zone_updateActor`. The boot code does not move, so they pass in any
+build made from your ROM.
+
 ## C code
 
 - **The original form wins.** Write the code as Rare most likely wrote it. If the evidence shows an
