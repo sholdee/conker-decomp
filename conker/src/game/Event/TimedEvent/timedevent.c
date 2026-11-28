@@ -289,6 +289,7 @@ f32 event_runTimedEvents(Actor *obj, f32 time, u8 filtered) {
     return gEventResult;
 }
 
+/* Anim state 2, only in the player anim table (entries 6, 50, 55, 234, 235, 404, 741): plays 0x38, the player's fall anim (census: tools/dyntrace/animtables.py). */
 void event_playFallAnim(void) {
     if ((gCurrentActor->unk100 & 8) != 0) {
         gCurrentActor->unk100 |= 4;
@@ -309,6 +310,7 @@ void func_1506B020(void) {
 void event_emptyAnimState05(void) {
 }
 
+/* Anim state 6, only in the player anim table (entry 209): plays 0xD1, the in-water idle, faster near the surface (census: tools/dyntrace/animtables.py). */
 void event_playSwimIdleAnim(void) {
     f32 speed = (gCurrentActor->ypos - (gCurrentActor->waterHeight - 150.0f)) * 0.005f;
 
@@ -333,6 +335,7 @@ void event_playNextAnimHoldLastFrame(void) {
     actor_playAnim(gCurrentActor, gCurrentActor->animseq.uh + 1, gCurrentActor->animsp, 3.0f, 0.0f, 0.0f, 1);
 }
 
+/* Anim state 10, only in the player anim table (entry 0x3B, the dive): plays 0x3C, the dive's second anim (census: tools/dyntrace/animtables.py). */
 void event_continueDiveAnim(void) {
     actor_playAnim(gCurrentActor, 0x3C, 1.0f, 3.0f, 0.0f, 0.0f, 0);
 }
@@ -356,6 +359,7 @@ void func_1506B2BC(void) {
     }
 }
 
+/* Anim state 13, only in the player anim table (entries 0x3D, 0x41, 0xD9): back to 0x3E, the hold anim of contexts 2/0x13 (census: tools/dyntrace/animtables.py). */
 void event_returnToContextHoldAnim(void) {
     actor_playAnim(gCurrentActor, 0x3E, 1.0f, 5.0f, 0.0f, 0.0f, 0);
 }
@@ -412,6 +416,7 @@ void event_clearScriptTimer(void) {
     gCurrentActor->scriptTimer = 0;
 }
 
+/* Anim state 33, only in the player anim table (entries 0x27, 0x30, 0x1AA, the hurt-fall and dive landings) (census: tools/dyntrace/animtables.py). */
 void event_finishHardLanding(void) {
     s32 anim;
 
@@ -497,6 +502,7 @@ void event_repickPissedWalk(void) {
     }
 }
 
+/* Anim state 38, only in the player anim table (entries 0xA8, 0xA9: slot 7 of the pissed walks; 0xAA) (census: tools/dyntrace/animtables.py). */
 void event_pickCommonPissedWalk(void) {
     gCurrentActor->norun = 0;
     gCurrentActor->count5 = 0;
@@ -517,6 +523,7 @@ void func_1506B88C(void) {
     event_playAnim(182, 1.0f, 4.0f);
 }
 
+/* Anim state 46, only in the player anim table (entry 0xB6, context 0xF's leave anim) (census: tools/dyntrace/animtables.py). */
 void event_endContextAction(void) {
     gCurrentActor->mv->rt_context_b = 0;
     gCurrentActor->norun = 0;
@@ -3215,6 +3222,7 @@ void event_removeSelfAndStopParts(void) {
     actor_remove(gCurrentActor, 1);
 }
 
+/* Anim state 40, only in the player anim table (entry 0x2E, context 3's start): plays 0x2C, then context 3 runs it (census: tools/dyntrace/animtables.py). */
 void event_playPissingAnim(void) {
     actor_playAnim(gCurrentActor, 44, 1.5f, 12.0f, 0.0f, 0.0f, 0);
     gCurrentActor->norun = 25;
@@ -3224,6 +3232,7 @@ void event_setTaskInt0(void) {
     gCurrentActor->taskint[0] = gEventParam;
 }
 
+/* Anim state 41, only in the player anim table (entry 0x2F, context 5's B anim) (census: tools/dyntrace/animtables.py). */
 void event_setPissedUp(void) {
     gCurrentActor->mv->pissed_up = 1;
     face_setDefaultExpression(gCurrentActor, 21);
