@@ -13,6 +13,8 @@ which git ignores).
 - Your US ROM at `baserom.us.z64` and the submodules (README.md, Building).
 - Podman or Docker. The script uses the toolchain image (`conker`, or set `TOOLCHAIN_IMAGE`) and builds
   the emulator image `conker-emu-dyntrace` from `Containerfile` (mupen64plus 2.6.0 and python3).
+  If the build fails because `/opt/ido` is missing, your toolchain image is old: add `--rebuild`.
+- python3 on the host: `report.py` reads the results there.
 
 ## How to run it
 
@@ -26,6 +28,30 @@ tools/dyntrace/dyntrace.sh --stub func_X --raw 3000 L4 L4+stub   # ablation
 A scenario is `attract` (the normal boot) or `L<n>` (start in level n, see `enum LevelId` in
 `conker/include/conker/game.h`). `--help` lists the options. One run of 3000 frames takes about
 15 seconds, and the build takes about 10 seconds.
+
+## Rerun a probe
+
+```sh
+tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk L4
+```
+
+A probe file has one probe per line. The fields are separated by tabs:
+
+```
+function    where    tag    expressions
+```
+
+- `where` is `entry` (the start of the function), `before:TEXT` or `after:TEXT`. TEXT is in the first
+  line of the function's body that contains it.
+- `tag` is a number from 0 to 255. It marks the probe's rows in the output.
+- `expressions` are up to 4 C expressions, separated by `;`. They can use the function's parameters,
+  globals, and `dyn_peek8(p, off)` and `dyn_peek32(p, off)` for pointers that can be bad.
+- Lines that start with `#` are comments. In `probes.tsv`, the `# run:` comment above each probe
+  gives the exact command of each pilot observation.
+
+The values go to `OUT/events.tsv`, one row per call, with the probe's tag in the `tag` column. Each
+row also has the game tick, the frame and the level. `--shot-on-tag T` saves screenshots just after
+the first events of tag T.
 
 ## What it writes (in the output directory)
 
@@ -67,6 +93,10 @@ emulator has 8 MB. `runtime.c` describes the layout.
 - The warp waits for the front end, so a level starts at about frame 1000. Before frame 1300 the
   player cannot move.
 - A first argument that is a float is not recorded (0).
+- With `--stub F`, F's body gets a new name and a wrapper keeps the name F. The entry hook is in the
+  wrapper, so the hits and the callers of F stay correct in the `+stub` runs.
+- The script exits with 1 when a run fails or stalls. The traces of the other runs are still in the
+  report.
 - An emulator run that renders no frame for 30 seconds is stopped. Its log says `STALLED`.
 
 ## Files

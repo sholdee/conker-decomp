@@ -5,7 +5,10 @@
  * and mupen64plus emulates 8 MB, so nothing else writes there. tools/dyntrace/report.py reads the layout.
  *   0x80400000  'DYNT', layout version, slot count, ring size
  *   0x80400010  the warp mailbox ('DYNW', s16 level, s16 spawn point), written by the emulator front end
+ *   0x80400018  set to 1 by dyn_menuPagesHook once the warp ran
  *   0x80400020  ring write index, entries dropped (ring full), entries dropped (tag cap)
+ *   0x80400030  the stub switch: u16 'ST' (0x5354), then a u16 mask with one bit per --stub function,
+ *               written by the emulator front end in the +stub scenarios
  *   0x8040003C  the frame number, written by the emulator front end (m64run.py) every frame
  *   0x80400400  per-tag entry counts (256 words)
  *   0x80401000  one 128-byte slot per instrumented function (dyn_record)

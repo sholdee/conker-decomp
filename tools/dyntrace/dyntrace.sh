@@ -26,7 +26,7 @@
 #   --shot-on-tag T  take a screenshot and raw frames 2 and 8 frames after each of the first 3 events of
 #                    probe tag T (to see what a probe's function shows on the screen)
 #   --jobs N         emulator runs at the same time (default 4)
-#   --out DIR        output directory (default build/dyntrace)
+#   --out DIR        output directory (default build/dyntrace); inside the repository only under build/
 #   --reuse          keep OUT/base (the extracted tree) from an earlier run
 #   --rebuild        build the container images again, even if they exist
 # Environment: CONTAINER_ENGINE (podman or docker), TOOLCHAIN_IMAGE (default conker),
@@ -80,6 +80,10 @@ for s in "${SCEN[@]}"; do [[ "$s" =~ ^(attract|L[0-9]+(s[0-9]+)?)(\+stub)?$ ]] |
 [[ "$FRAMES" =~ ^[0-9]+$ && "$JOBS" =~ ^[1-9][0-9]*$ ]] || die "--frames and --jobs must be numbers"
 [ ${#STUBS[@]} -le 16 ] || die "at most 16 --stub functions"
 [ -f "$FUNCS" ] || die "$FUNCS is missing"
+case "$OUT/" in  # the output holds game data: inside the repository it must be under build/ (gitignored)
+  "$REPO/build/"*) ;;
+  "$REPO/"*) die "--out inside the repository must be under build/ (git ignores only that)" ;;
+esac
 
 ENGINE="${CONTAINER_ENGINE:-}"
 if [ -z "$ENGINE" ]; then
@@ -142,7 +146,7 @@ tc "$OUT/tree" 'set -e
     make -j"$(nproc)" NON_MATCHING=1
     python3 tools/n64crc.py build/conker.us.z64 --check
     mips-linux-gnu-nm conker/build/conker.us.elf' >"$OUT/logs/build.log" 2>&1 \
-  || die "the build failed, see $OUT/logs/build.log"
+  || die "the build failed, see $OUT/logs/build.log (an old toolchain image without /opt/ido fails too: try --rebuild)"
 grep -E '^[0-9a-f]{8} [TtWw] ' "$OUT/logs/build.log" | sort >"$OUT/syms.txt"
 cp "$OUT/tree/build/conker.us.z64" "$OUT/dyntrace.z64"
 
@@ -163,7 +167,7 @@ run() {  # run SCENARIO
     "timeout $EMU_TIMEOUT xvfb-run -a -s '-screen 0 640x480x24' python3 /dyntrace/m64run.py /rom/rom.z64 \
        --frames $FRAMES --shots '$SHOTS' --raw '$RAW' --shot-on-tag $SHOTTAG --out /out ${pokes[*]} \
        --dump 0x80400000:0x400000:/out/trace.bin --dump 0x80000000:0x400000:/out/ram.bin" \
-    >"$dir/emu.log" 2>&1 || echo "dyntrace: the $s run failed, see $dir/emu.log" >&2
+    >"$dir/emu.log" 2>&1 || { echo "dyntrace: the $s run failed, see $dir/emu.log" >&2; touch "$dir/FAILED"; }
   tail -1 "$dir/emu.log"
 }
 
@@ -176,5 +180,11 @@ done
 wait
 
 python3 "$HERE/report.py" "$OUT" "${SCEN[@]}" >"$OUT/report.tsv"
+FAILED=0
+for s in "${SCEN[@]}"; do if [ -e "$OUT/runs/$s/FAILED" ]; then FAILED=$((FAILED + 1)); fi; done
 echo "== report: $OUT/report.tsv (events: $OUT/events.tsv)"
 echo "time: $((SECONDS / 60)) min $((SECONDS % 60)) s"
+if [ "$FAILED" -gt 0 ]; then
+  echo "dyntrace: $FAILED run(s) failed or rendered no frame for 30 s (STALLED); their traces are partial" >&2
+  exit 1
+fi

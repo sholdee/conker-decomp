@@ -11,10 +11,12 @@ Edits, all made with plain text changes to the C sources of TREE/conker/src:
     starts a saved game; without a level in the mailbox the game boots as usual;
   - an entry hook in each function of FUNCS.txt (one name per line, '#' comments):
     `int dyn_t_ = dyn_hit(ID, ARG, FLAGS);` as the first declaration of the body. ARG is the first
-    parameter when it is an integer or a pointer, else 0. FLAGS bit 0: the first parameter is an Actor *;
+    parameter when it is an integer or a pointer, else 0. FLAGS bit 0: the first parameter is an Actor *.
+    For a function with --stub, the hook is in the wrapper that keeps the function's name;
   - probes (PROBES.tsv: function, where, tag, expressions): `dyn_log(TAG, e1, e2, e3, e4)` at the entry
     of the function ("entry"), or before ("before:TEXT") or after ("after:TEXT") the first line of the
-    function that contains TEXT. Expressions may use dyn_peek8(p, off) and dyn_peek32(p, off);
+    function that contains TEXT. Expressions may use dyn_peek8(p, off) and dyn_peek32(p, off).
+    An entry probe runs before the entry hook (dyn_hit), so it sees the state at the call;
   - stubs (--stub): the function returns at once when the stub switch is on (ablation; void functions);
   - the seven anti-tamper checks are switched off: they checksum code, and moved code fails them.
 OUT.tsv maps each id to its function and file (report.py reads it).
@@ -133,12 +135,15 @@ def main():
 
     edits = {}  # path -> list of (index, text to insert)
     rows = []
+    hooks = {}  # function -> its entry hook statement
     for i, f in enumerate(funcs):
         path = where[f]
         text = path.read_text(errors="replace")
         _, brace, params, knr = find_def(text, f)
         arg, flags = first_param(params, knr)
-        edits.setdefault(path, []).append((brace + 1, " int dyn_t_ = dyn_hit(%d, %s, %d);" % (i, arg, flags)))
+        hooks[f] = " int dyn_t_ = dyn_hit(%d, %s, %d);" % (i, arg, flags)
+        if f not in a.stub:  # a stubbed function gets its hook in the wrapper (below)
+            edits.setdefault(path, []).append((brace + 1, hooks[f]))
         rows.append("%d\t%s\t%s\t%s" % (i, f, path.relative_to(srcdir), arg))
     for f, wh, tag, ex in probes:
         path = where[f]
@@ -169,9 +174,11 @@ def main():
         names = [] if params.strip() in ("", "void") else \
             [re.search(r"(\w+)\s*(\[[^\]]*\])?\s*$", q).group(1) for q in params.split(",")]
         end = text.index("\n}", brace) + 2
-        wrapper = ("\n%s(%s) { if (*(volatile u16 *)0x80400030 == 0x5354 && (*(volatile u16 *)0x80400032 & %d))"
+        # the wrapper keeps the name, so the callers and the hits of a hooked function stay right with the
+        # stub on or off
+        wrapper = ("\n%s(%s) {%s if (*(volatile u16 *)0x80400030 == 0x5354 && (*(volatile u16 *)0x80400032 & %d))"
                    " return; %s_dyn_orig(%s); }\n" % (text[start:brace].strip().rsplit("(", 1)[0],
-                                                     params, 1 << k, f, ", ".join(names)))
+                                                     params, hooks.get(f, ""), 1 << k, f, ", ".join(names)))
         edits.setdefault(path, []).append((end, wrapper))
         renames.append((path, f))
         rows.append("stub%d\t%s\t%s\tbit 0x%x" % (k, f, path.relative_to(srcdir), 1 << k))

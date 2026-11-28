@@ -307,6 +307,8 @@ def main():
     print("m64run: stopped at frame %d after %.1f s (EXECUTE: %s)%s" % (
         state["last"], dt, err(rc), " STALLED: no frame for %d s" % a.stall if state.get("stalled") else ""))
     core.cmd(CMD_ROM_CLOSE)
+    if state.get("stalled") or rc:
+        sys.exit(3)
 
 
 if __name__ == "__main__":
