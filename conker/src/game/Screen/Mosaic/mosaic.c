@@ -170,7 +170,7 @@ void screen_handleMosaicMessage(MosaicEffect *effect, ActorMsg *msg, u8 type) {
                 mosaic->owner = msg->swap.actorA;
                 mosaic->ownerId = msg->swap.idA;
             }
-        // matching: an empty labelled statement makes this branch jump straight to the epilogue
+        // matching: an empty labelled statement makes this branch jump straight to the epilogue. Tried: a local declared in the swap branch, and the other branch's locals moved into it; each changes the code.
         end_swap:
             ;
         }

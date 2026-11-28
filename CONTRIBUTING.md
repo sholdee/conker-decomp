@@ -75,13 +75,15 @@ commit it.
   boundaries (`tools/rodata_extern.py`). Some of the project's files are parts of one original file,
   and the original had no padding there.
 - **Code that exists only to match.** Some functions match only with a device that the original
-  probably did not have: an empty label that nothing jumps to, a block or temp that shapes IDO's
-  output, a local view of a function compiled with another prototype, an unused stack slot. Each
-  such device has a `matching:` comment at the site that says what it does. Longer notes, for
-  example what was tried, also go in that comment. `grep -rn "matching:" conker/src` lists them
-  all. Natural C that matches in their place is welcome. Before you add a dead label, try a real
-  local of the function declared in the block or branch that uses it: with `-g3`, the start and end
-  of such a block stop IDO's scheduler in the same way.
+  probably did not have: an empty label that nothing jumps to, a temp that shapes IDO's output, a
+  local view of a function compiled with another prototype, an unused stack slot. Give each such
+  device a `matching:` comment at the site that says what it does. Longer notes, for example what
+  was tried, go in that comment too. `grep -rn "matching:" conker/src` lists the marked devices.
+  Some older devices, mostly unused `pad` locals, are not marked yet. Natural C that matches in
+  their place is welcome. A block that only scopes real locals to the code that uses them is
+  natural C, not a device, and needs no comment. Before you add a dead label, try such a block:
+  with `-g3`, the start and end of a block that declares a local stop as1's reordering just as a
+  label does.
 - **One declaration for each symbol.** A function or global that other files use is declared once,
   in the subsystem header of the file that owns it (`conker/include/conker/<subsystem>.h`). IDO
   rejects a second declaration that does not agree. A local declaration in a C file is allowed only

@@ -314,9 +314,9 @@ void hud_updateBubbles(void) {
             break;
         case 2:
             {
-            s32 size;
-            s32 j;
-            s32 y;
+                s32 size;
+                s32 j;
+                s32 y;
 
                 dt = gFrameTicks;
                 j = 0;

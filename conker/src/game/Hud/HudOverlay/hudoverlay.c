@@ -2005,7 +2005,7 @@ Gfx *hud_updateCodeEntry(Gfx *gfx) {
                     }
                     cheatType = 0x10;
                     sfx = (math_random() & 1) + 0xC3;
-                lbl1:; // matching: an empty label here ends a basic block for IDO's scheduler
+                lbl1:; // matching: the label keeps the sfx add (+0xC3) ahead of the loads after the if; without it, as1 sinks the add below the lw a1
                 } else {
                     cheatType = 0x11;
                     for (i = 0xA3; i < 0xC8 && sfx == 0; i++) {
