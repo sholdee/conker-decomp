@@ -23,3 +23,4 @@ comes from the decompiled C (the files cite their sources) and is checked agains
 - [cutscene.md](cutscene.md): cutscene data (bank 06): tracks, paths, channel keys, events, subtitles, and how the game evaluates them.
 - [audio-engine.md](audio-engine.md): the game-accurate audio engine (the game's audio C as WebAssembly, Rare's audio
   microcode on an RSP interpreter), its endianness strategy and the microcode's tables.
+- [anim.md](anim.md): animation tables (bank 0F), clips of characters and objects (02, 0A) and the bone evaluator, vertex morphs (13).

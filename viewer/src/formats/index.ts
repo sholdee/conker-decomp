@@ -2,6 +2,7 @@
 // Add new formats above `raw`.
 
 import type { FormatModule } from '../core/format.ts';
+import { ANIM_FORMATS } from './anim/index.ts';
 import { AUDIO_FORMATS } from './audio/index.ts';
 import { audioUcode } from './audio-ucode/index.ts';
 import { leftover, padding, raw } from './basic.ts';
@@ -34,6 +35,8 @@ export const FORMATS: FormatModule[] = [
   swarmmodel,
   modelasset,
   attachmodel,
+  // animation (banks 02, 0A, 0F, 13)
+  ...ANIM_FORMATS,
   // level data (banks 05, 0B, 0C, 0D, 15)
   ...LEVELDATA_FORMATS,
   // cutscenes (bank 06)

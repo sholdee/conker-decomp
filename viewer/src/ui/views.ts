@@ -60,6 +60,9 @@ export const VIEWS: Record<string, ViewLoader> = {
   ),
   cutscene: () => import('../formats/cutscene/View.tsx'),
   'audio-ucode': () => import('../formats/audio-ucode/View.tsx'),
+  'anim-clip': () => import('../formats/anim/ClipView.tsx'),
+  'anim-table': () => import('../formats/anim/TableView.tsx'),
+  'vertex-morph': () => import('../formats/anim/MorphView.tsx'),
 };
 
 // Note for view authors: Preact 11 does not append "px" to numeric style values. Write `${n}px`.

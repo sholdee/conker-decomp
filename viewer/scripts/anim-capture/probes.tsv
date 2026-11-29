@@ -1,0 +1,26 @@
+# Bone matrix capture for the Conker Explorer animation test (viewer/test/anim.test.ts).
+# Values only: no ROM bytes. viewer/scripts/anim-capture/capture.sh runs it and writes the test fixture.
+#
+# Probe 1, after the anim_buildBoneMatrices call of actor_computeBones (objectupdate.c). It captures an actor
+#   - when it is the player (movement_obj[0]) and the rendered frame is a multiple of 64, and
+#   - for any actor whose clip (or, during a blend, the previous clip) has header[7] flag 0x80, 0x20 or 0x10: once per
+#     distinct (character_type, anim, previous anim while blending, quarter of the clip). dyn_logu (tag 39) counts the
+#     distinct keys; the capture runs when the count of the distinct table (0x804000A0) grew.
+#   tag 40  index | character_type << 8 | animseq << 16; AnimInstance.frame[0] and numFrames[0] (f32 bits);
+#           blendTimer | header[0][7] << 16 | numParts << 24
+#   tag 41  frameRom[0]; frame[1] and numFrames[1] (f32 bits); anim[1] | anim[0] << 16
+#   tag 42  the scale argument; the remap list pointer; frameRom[1]; baseCharacterType
+#   tag 48  gAnimModAngle; D_80088554; D_80088558; header[1][7]
+#   tag 43  the root transform mtx: row, then columns 0..2 (f32 bits)
+#   tag 44  the bone command list cmd: index, cmd[i], cmd[i + 1] (up to the 0x1000 end)
+#   tag 47  the bones with a remap handler: bone, remap value
+#   tag 100-131  the bone matrices: bone * 4 + row, then columns 0..2 (f32 bits); tag 100 + bone % 32
+# Probe 2, after the anim_buildBoneMatrices call of anim_updateInstance (animinstance.c): the AnimInstance models
+# (bank 0A), once per distinct (bank, anim, previous anim while blending, quarter of the clip, numParts) (tag 49).
+#   tag 50  bank | anim[0] << 16; frame[0] and numFrames[0] (f32 bits); blendTimer | header[0][7] << 16 | numParts << 24
+#   tag 51  frameRom[0]; frame[1] and numFrames[1] (f32 bits); anim[1] | header[1][7] << 16
+#   tag 52  frameRom[1]; the bone table pointer; gAnimModAngle; 0
+#   tag 53  the transform: row, then columns 0..2 (f32 bits)
+#   tag 140-171  the part matrices (partMtx[gDrawBufferIndex], still f32): part * 4 + row, columns 0..2; 140 + part % 32
+actor_computeBones	after:anim_buildBoneMatrices(&gBonePoolCursor	-	{ s32 dk; s32 dcap = 0; AnimInstance *da = actor->anim; u32 dfr = *(volatile u32 *)0x8040003C; if (da != NULL) { if (index == 0 && (dfr & 63) == 0) dcap = 1; else if (((da->header[0][7] | (da->blendTimer > 0 ? da->header[1][7] : 0)) & 0xB0) != 0) { u32 dn = *(volatile u32 *)0x804000A0; dyn_logu(39, id | ((da->anim[0] & 0x7FFF) << 16), da->blendTimer > 0 ? (da->anim[1] & 0x7FFF) : 0xFFFF, da->numFrames[0] > 0.0f ? (s32)(da->frame[0] * 4.0f / da->numFrames[0]) : 0, count); dcap = *(volatile u32 *)0x804000A0 != dn; } } if (dcap) { dyn_log(40, index | (id << 8) | (actor->animseq.uh << 16), *(s32 *)&da->frame[0], *(s32 *)&da->numFrames[0], (da->blendTimer & 0xFFFF) | (da->header[0][7] << 16) | (count << 24)); dyn_log(41, da->frameRom[0], *(s32 *)&da->frame[1], *(s32 *)&da->numFrames[1], da->anim[1] | (da->anim[0] << 16)); dyn_log(42, scale, (s32)remap, da->frameRom[1], actor->baseCharacterType); dyn_log(48, gAnimModAngle, D_80088554, D_80088558, da->header[1][7]); for (dk = 0; dk < 4; dk++) dyn_log(43, dk, *(s32 *)&mtx[dk][0], *(s32 *)&mtx[dk][1], *(s32 *)&mtx[dk][2]); for (dk = 0; dk < 42 && (u16)cmd[dk] != 0x1000; dk += 2) dyn_log(44, dk, cmd[dk], cmd[dk + 1], 0); if (remap != NULL) for (dk = 0; dk < count; dk++) if (remap[dk] != 0) dyn_log(47, dk, remap[dk], 0, 0); for (dk = 0; dk < count * 4; dk++) dyn_log(100 + ((dk >> 2) & 31), dk, dyn_peek32(actor->ob_matrix_ptr, dk * 16), dyn_peek32(actor->ob_matrix_ptr, dk * 16 + 4), dyn_peek32(actor->ob_matrix_ptr, dk * 16 + 8)); } }
+anim_updateInstance	after:anim_buildBoneMatrices(&mtx	-	{ s32 dk; u32 dn = *(volatile u32 *)0x804000A0; void *dm = anim->partMtx[gDrawBufferIndex]; dyn_logu(49, anim->bank | ((anim->anim[0] & 0x7FFF) << 16), anim->blendTimer > 0 ? (anim->anim[1] & 0x7FFF) : 0xFFFF, anim->numFrames[0] > 0.0f ? (s32)(anim->frame[0] * 4.0f / anim->numFrames[0]) : 0, anim->numParts); if (*(volatile u32 *)0x804000A0 != dn) { dyn_log(50, anim->bank | (anim->anim[0] << 16), *(s32 *)&anim->frame[0], *(s32 *)&anim->numFrames[0], (anim->blendTimer & 0xFFFF) | (anim->header[0][7] << 16) | (anim->numParts << 24)); dyn_log(51, anim->frameRom[0], *(s32 *)&anim->frame[1], *(s32 *)&anim->numFrames[1], anim->anim[1] | (anim->header[1][7] << 16)); dyn_log(52, anim->frameRom[1], (s32)anim->bones, gAnimModAngle, 0); for (dk = 0; dk < 4; dk++) dyn_log(53, dk, *(s32 *)&transform[dk][0], *(s32 *)&transform[dk][1], *(s32 *)&transform[dk][2]); for (dk = 0; dk < anim->numParts * 4; dk++) dyn_log(140 + ((dk >> 2) & 31), dk, dyn_peek32(dm, dk * 16), dyn_peek32(dm, dk * 16 + 4), dyn_peek32(dm, dk * 16 + 8)); } }
