@@ -187,7 +187,7 @@ export function buildOverlays(v: LevelScene): Record<OverlayId, THREE.Group> {
     const g = new THREE.Group();
     g.position.set(...c.pos);
     // The pose's angles in degrees; drawn as yaw about +Y from +Z and pitch about the local x axis (not checked
-    // against the camera code: see docs/formats/levels.md).
+    // against the camera code: see docs/formats/open-questions.md, L1).
     g.rotation.order = 'YXZ';
     g.rotation.y = deg(c.yaw);
     g.rotation.x = -deg(c.pitch);

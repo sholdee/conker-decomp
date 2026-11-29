@@ -28,3 +28,4 @@ comes from the decompiled C (the files cite their sources) and is checked agains
 - [anim.md](anim.md): animation tables (bank 0F), clips of characters and objects (02, 0A) and the bone evaluator, vertex morphs (13).
 - [proto.md](proto.md): what only the prototypes have: the banks `before00` (ECTS view settings, from ROM evidence) and `after17` (attract-demo input: the US C's `struct DemoInput`, replayed by `os_playDemoInput`), and the record layouts that differ in the debug and ECTS ROMs.
 - [animation.md](animation.md): a character's animations as the game finds them, the animated glTF export (one shared skin, 30 Hz clips, root motion, morph targets) and the model view's player.
+- [open-questions.md](open-questions.md): everything still not known about the formats and the run-time state, ranked by its effect on the explorer, with the evidence so far and the next step (an experiment, research, or why it stays closed). The format docs link there.

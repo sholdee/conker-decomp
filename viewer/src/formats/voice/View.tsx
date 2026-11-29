@@ -41,7 +41,7 @@ export function cueMeaning(c: Cue): string {
   const e = c.expression!;
   // src: src/game/Face/ScriptedExpression/scriptedexpression.c:face_applyScriptedExpression, face_updateScripted
   if (e === 0) return 'ends scripted mode, expression 0 over 10 ticks';
-  if (e === 1) return 'mode 2: steps through expressions 0–4 while D_800427F0 > 1000 (never set?)';
+  if (e === 1) return 'mode 2: would step through expressions 0–4 while D_800427F0 > 1000, but nothing sets D_800427F0, so it never steps';
   const d = Math.min(20, Math.max(1, c.morphDuration!));
   return `expression ${e}, morph over ${d} tick${d === 1 ? '' : 's'}`;
 }
@@ -366,7 +366,7 @@ export default function VoiceView({ asset, decoded, client }: ViewProps<VoiceVal
           <p class="fine" style={{ margin: '6px 0 0' }}>
             A cue follows each frame whose copyright bit is set. Byte 3 − 1 is the expression index in the speaking character's expression table; bytes 4–7 hold a 28-bit value (7 bits each)
             that in the ROMs matches the samples until the next cue. face_processMessages divides it by 367 (about 22050 / 60, so presumably samples to 1/60 s ticks) for the morph time.
-            If the speaker has no expression table, any expression but 0 sets mode 1 (levelMode follows D_800427F0 &lt; 1000) and 0 turns it off.
+            If the speaker has no expression table, any expression but 0 sets mode 1 (levelMode follows D_800427F0 &lt; 1000; nothing sets D_800427F0, so levelMode stays 0) and 0 turns it off.
           </p>
         </section>
       )}

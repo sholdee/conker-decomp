@@ -36,8 +36,4 @@ reports this as a warning (`badLinks`).
 
 ## Open questions
 
-- `unk2`: 0 in all graphs but one (61). Meaning unknown.
-- `type` and `param` values (type 0, 1, 2, 4, 5, 6, 7; param mostly 0) are named only by their uses
-  above.
-- The 0xFD links of the machine-gun-nest graph: `path_search` would read past the node array. That level
-  may never call it.
+See [open-questions.md](open-questions.md#l2-other-level-questions).

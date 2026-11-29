@@ -162,8 +162,5 @@ US, covered/total bytes: `fixed/init` 164,048/164,048; `fixed/init_data` 12,872/
 microcode assets 2,492,076/2,547,704.
 
 ## Open questions
-- What loads microcodes A, B and C (text 0x1718/0x1710/0x1730 bytes)? No C in the
-  decomp references `ucode_ROM_START` below `gUcodeRomTable`'s offsets.
-- The meaning of `D_8002C960` bytes 0x800–0xB50 (not part of the audio task's DMA).
-- The ECTS game `.data` VRAM and the code/data split of its flat game block (`conker.ects.yaml`
-  gives `game_data` at `0x8018C0E0`, but no `%hi`/`%lo` pair reaches `gUcodeRomTable` there).
+
+Microcodes A, B and C: [open-questions.md](open-questions.md#r3-other-rendering-questions). The tail of `D_8002C960`: [open-questions.md](open-questions.md#audio-and-voice). The ECTS `.data` VRAM: [open-questions.md](open-questions.md#s2-other-script-questions).

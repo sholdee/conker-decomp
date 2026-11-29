@@ -21,7 +21,24 @@ export interface CamShake {
   /** gCameraShakeTables index (camera_startShake's `index`). */
   index: number;
   frames: CamOffset[];
+  /** The calls of camera_startShake that start this table (empty: no code starts it). */
+  startedBy: string[];
 }
+
+// src: src/game/Actor/ActorActions/actoractions.c - the only callers of camera_startShake (a relocation scan of every
+//      object of the US build finds these five calls and no other; nothing else writes Camera.DeltaPlaying):
+//      actor_runPending (deferredActions & 2) and actor_updateContextB (Z with SniperState set).
+export const SHAKE_CALLERS: Record<number, string[]> = {
+  0: [
+    'actor_runPending: action 0x23 (collision_applyRayHit type 8)',
+    'actor_updateContextB: Z (reload) while SniperState is set',
+  ],
+  1: [
+    'actor_runPending: actions 0x18 and 0x41 (actor_fireShot 6)',
+    'actor_runPending: actions 0x14 (actor_fireShot 2) and 0x3F (actor_fireShot 0x12)',
+    'actor_runPending: action 0x24 (collision_applyRayHit type 7)',
+  ],
+};
 
 const SIZE = 0x18;
 
@@ -46,7 +63,7 @@ export const camshake: FormatModule<CamShake> = {
     // DeltaCurrentIndex is a u8 (camera_updateShake), so frames past 255 are never reached.
     if (n > 256) warnings.push(`${n} frames; the u8 frame index reaches only 256`);
     return {
-      value: { index: entryIndex(a), frames },
+      value: { index: entryIndex(a), frames, startedBy: SHAKE_CALLERS[entryIndex(a)] ?? [] },
       covered: [{ start: 0, end: n * SIZE }],
       warnings: warnings.length ? warnings : undefined,
     };

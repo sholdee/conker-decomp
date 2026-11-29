@@ -19,6 +19,10 @@ it:
 | debug | 0x20D10–0x22240 | 95 | `.data`+0x460 | 9 bytes |
 | ECTS | 0x20550–0x21A30 | 94 | ROM 0x20FF20 (uncompressed code) | 5 bytes |
 
+`func_15015910` in the same file only clears the byte `D_800CBD4C`, at each level start (`levelstart.c`).
+Nothing reads that byte: the only relocations that name it are that `lui`/`sb` pair
+(`viewer/scripts/triage/xref.ts ../conker/build D_800CBD4C`). It does not concern the font data.
+
 ### Glyph records
 The region is a list of records, one per glyph. `text_loadFont` steps through it while at least 16
 bytes remain (`record + 15 < end`). Record *i* is glyph *i*.
@@ -120,7 +124,5 @@ counts as covered: the game loads all of it.
 Export: **PNG texture + JSON** (cell size, charset, cell positions).
 
 ## Open questions
-- Glyphs 83 and 91 are unreachable duplicates, and the charset pairs around them look like typos.
-  Does their art show other letters (ë, û)?
-- `D_800CBD4C`, cleared by `func_15015910` in fontload.c: what is it for?
-- ECTS: which text code draws which icon `TextureDesc`, and what do codes 0xBA and 0xBC–0xBF do there?
+
+See [open-questions.md](open-questions.md#text-and-font).

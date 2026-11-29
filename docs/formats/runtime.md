@@ -286,9 +286,4 @@ game's frame by a mean of 3.1 of 255; before the renderer lit the level meshes t
 
 ## Open questions
 
-- Which lights the callbacks of `light_runCallback` change, and how (not read).
-- Which code makes the point lights that are not in the zone table. The captured frames have some: three
-  white lights of radius 12 in `LEVEL_W2_LAB`, and in `LEVEL_W2_OUTSIDE_MOLEHOLE` a white light of
-  radius 79 to 88 that moves and two of colour 255, 232, 178 and radius 7. The level view does not
-  have them (`tools/fidelity/README.md`, "What is left").
-- `ExpressionRecord.unk2` is the morph target (`Actor.morphTarget`): rename candidate.
+See [open-questions.md](open-questions.md#r1-level-lights).

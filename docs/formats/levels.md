@@ -369,10 +369,4 @@ The placements are not the same on every ROM. The test prints each ROM's table.
 
 ## Open questions
 
-- The angle convention of `CamPose` pitch, yaw and roll (`gCamShot.at.aim`): the overlay's glyph is not checked
-  against the camera code.
-- The fog of the world: `gfx_drawObject` sets `G_FOG`, but no C sets `G_MW_FOG`. The microcode may set a default fog
-  range.
-- `D_800DD2EC`, `D_800DD2E8`, `D_800DD2EE` and `D_800DD2EA` (fog.c) hold the active fog start, end and the two
-  `unk` values: rename candidates.
-- The yaw sign of the `LEVEL_W3_HORROR_INTRO` sky offset (the view turns the sky by +119 degrees about +Y).
+See [open-questions.md](open-questions.md#l1-angle-conventions) (pose and sky angles), [open-questions.md](open-questions.md#r2-world-fog) (world fog) and [open-questions.md](open-questions.md#l2-other-level-questions).

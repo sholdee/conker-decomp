@@ -360,21 +360,8 @@ It runs when the ROM is there (and in CI needs the built module).
 ## Limits and open questions
 
 - The stop address, the vertex buffer address and its layout are those of these eight microcodes.
-- The viewer gives every vertex of a level all the level's world lights; the game gives the mesh the
-  ten nearest to the camera's target, and an object the same ten. Light callbacks (flicker, pulse:
-  `light_runCallback`) and lights switched on by scripts are not run, and the lights that are not in
-  the zone table are not made. What this costs is measured: the level view is as close to the game's
-  frame as a render with the frame's own lights in `LEVEL_W2_OUTSIDE_MOLEHOLE` from the game's camera
-  (2.9 of 255), and 10 to 22 away in `LEVEL_W2_LAB` and `LEVEL_W5_BANK` (`tools/fidelity/README.md`,
-  "What is left", item 1).
-- Local ambient and directional zones (types 15, 24) are not applied. For the level meshes this is
-  exact (see "The geometry mode at entry to the level display lists"); for actors it is not.
-- An actor's lights depend on where it stands (`light_pickLights` with mask 2); the model view has no
-  level around a character and shows the default.
-- Not looked at: fog (`G_FOG` puts the fog factor in alpha; stock code, 442 vertices), the clipper,
-  `G_BRANCH_Z`, `G_CULLDL`, `G_MODIFYVTX`, texture rectangles. No model display list uses the last five.
-- What microcodes A, B and C of the block are for (`docs/formats/code.md`) is still not known. They
-  were not run.
+- The open questions (level lights, local zones for actors, fog, the clipper and the other commands not compared,
+  microcodes A, B and C) are in [open-questions.md](open-questions.md#rendering).
 
 ## Rename candidates for the C
 

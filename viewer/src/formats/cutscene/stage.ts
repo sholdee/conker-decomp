@@ -376,7 +376,8 @@ function lipSync(ex: Explorer, timeline: CutsceneTimeline, actors: Map<number, S
       const time = Math.round(c.start + q.time * tps);
       if (c.until !== undefined && time >= c.until) continue;
       if (time > timeline.endTime) continue;
-      // Expression 1 (the scripted mouth cycle, gScriptedExpressionMode 2) is not modelled.
+      // Expression 1 is skipped: face_applyScriptedExpression freezes the face (expressionTimer 0xFFFE) and sets
+      // gScriptedExpressionMode 2, whose mouth cycle never steps because nothing sets D_800427F0 (docs/formats/voice.md).
       if (q.expression === 1) continue;
       actors.get(targetAt(time))?.faces.push({ time, expression: q.expression, morph: q.morph, setDefault: false, lip: true });
     }

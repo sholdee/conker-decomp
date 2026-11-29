@@ -23,6 +23,16 @@ JSON, CSV.
 Four files on every ROM (debug: bank 0x1C, ECTS: bank 0x1D), every byte covered, every table at most
 256 frames (the `u8` index).
 
-## Open questions
+## Which code starts each table
 
-- Which game event uses which of the four tables (callers of `camera_startShake`).
+`camera_startShake` has five calls, all in `src/game/Actor/ActorActions/actoractions.c` (a relocation scan of every
+object of the US build, `viewer/scripts/triage/xref.ts ../conker/build camera_startShake`, finds no other; nothing else
+writes `Camera.DeltaPlaying`):
+
+| table | started by |
+|---|---|
+| 0 | `actor_runPending`, action 0x23 (`collision_applyRayHit` type 8); `actor_updateContextB`, Z (reload) while `SniperState` is set |
+| 1 | `actor_runPending`, actions 0x18 and 0x41 (`actor_fireShot` 6), 0x14 and 0x3F (`actor_fireShot` 2 and 0x12), 0x24 (`collision_applyRayHit` type 7) |
+| 2, 3 | nothing: loaded, never started |
+
+The decoder gives the list as `startedBy`, and the view shows it.
