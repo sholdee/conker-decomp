@@ -1,11 +1,11 @@
 {
   "us": {
-    "identifiedPct": 88.6903,
-    "decodedPct": 85.2575,
+    "identifiedPct": 96.6221,
+    "decodedPct": 93.1894,
     "bytes": {
       "unknown": 0,
-      "undecoded": 7589825,
-      "decoded": 57215352,
+      "undecoded": 2266848,
+      "decoded": 62538329,
       "padding": 503976,
       "code": 1695703,
       "meta": 104008
@@ -14,10 +14,10 @@
     "errors": 0,
     "formats": {
       "raw": {
-        "assets": 7809,
-        "stored": 5326264,
+        "assets": 2,
+        "stored": 2104,
         "decodedStored": 0,
-        "unpacked": 6226944,
+        "unpacked": 2104,
         "coveredUnpacked": 0,
         "errors": 0
       },
@@ -61,6 +61,14 @@
         "coveredUnpacked": 1742936,
         "errors": 0
       },
+      "anim-clip": {
+        "assets": 6500,
+        "stored": 4266792,
+        "decodedStored": 4265609,
+        "unpacked": 4266792,
+        "coveredUnpacked": 4265609,
+        "errors": 0
+      },
       "modelasset": {
         "assets": 373,
         "stored": 244584,
@@ -75,6 +83,30 @@
         "decodedStored": 1791812,
         "unpacked": 4621272,
         "coveredUnpacked": 4619352,
+        "errors": 0
+      },
+      "quadpvs": {
+        "assets": 19,
+        "stored": 165321,
+        "decodedStored": 165321,
+        "unpacked": 252368,
+        "coveredUnpacked": 252368,
+        "errors": 0
+      },
+      "quadpvscodes": {
+        "assets": 20,
+        "stored": 12545,
+        "decodedStored": 12545,
+        "unpacked": 41120,
+        "coveredUnpacked": 41120,
+        "errors": 0
+      },
+      "cutscene": {
+        "assets": 483,
+        "stored": 523894,
+        "decodedStored": 523894,
+        "unpacked": 1119912,
+        "coveredUnpacked": 1119912,
         "errors": 0
       },
       "savedata": {
@@ -117,12 +149,100 @@
         "coveredUnpacked": 32272,
         "errors": 0
       },
+      "objectspawns": {
+        "assets": 102,
+        "stored": 45981,
+        "decodedStored": 45981,
+        "unpacked": 84540,
+        "coveredUnpacked": 84540,
+        "errors": 0
+      },
+      "aimpoints": {
+        "assets": 25,
+        "stored": 4248,
+        "decodedStored": 4248,
+        "unpacked": 4248,
+        "coveredUnpacked": 4248,
+        "errors": 0
+      },
+      "linkgroups": {
+        "assets": 48,
+        "stored": 12264,
+        "decodedStored": 12264,
+        "unpacked": 12264,
+        "coveredUnpacked": 12264,
+        "errors": 0
+      },
+      "zones": {
+        "assets": 60,
+        "stored": 166608,
+        "decodedStored": 166608,
+        "unpacked": 166608,
+        "coveredUnpacked": 166608,
+        "errors": 0
+      },
+      "spawnpoints": {
+        "assets": 65,
+        "stored": 10512,
+        "decodedStored": 10512,
+        "unpacked": 10512,
+        "coveredUnpacked": 10512,
+        "errors": 0
+      },
+      "camposes": {
+        "assets": 37,
+        "stored": 8088,
+        "decodedStored": 8088,
+        "unpacked": 8088,
+        "coveredUnpacked": 8088,
+        "errors": 0
+      },
+      "cylindersets": {
+        "assets": 24,
+        "stored": 2520,
+        "decodedStored": 2520,
+        "unpacked": 2520,
+        "coveredUnpacked": 2520,
+        "errors": 0
+      },
+      "particleslots": {
+        "assets": 65,
+        "stored": 3900,
+        "decodedStored": 3900,
+        "unpacked": 3900,
+        "coveredUnpacked": 3900,
+        "errors": 0
+      },
+      "placement7": {
+        "assets": 10,
+        "stored": 240,
+        "decodedStored": 240,
+        "unpacked": 240,
+        "coveredUnpacked": 240,
+        "errors": 0
+      },
+      "skydata": {
+        "assets": 7,
+        "stored": 372,
+        "decodedStored": 372,
+        "unpacked": 2520,
+        "coveredUnpacked": 2520,
+        "errors": 0
+      },
       "spawnrecords": {
         "assets": 69,
         "stored": 14893,
         "decodedStored": 14851,
         "unpacked": 46176,
         "coveredUnpacked": 46176,
+        "errors": 0
+      },
+      "anim-table": {
+        "assets": 152,
+        "stored": 76423,
+        "decodedStored": 76423,
+        "unpacked": 201872,
+        "coveredUnpacked": 201870,
         "errors": 0
       },
       "spawnpaths": {
@@ -149,12 +269,36 @@
         "coveredUnpacked": 1632,
         "errors": 0
       },
+      "vertex-morph": {
+        "assets": 69,
+        "stored": 18908,
+        "decodedStored": 18908,
+        "unpacked": 41792,
+        "coveredUnpacked": 41792,
+        "errors": 0
+      },
       "taskscript": {
         "assets": 203,
         "stored": 167470,
         "decodedStored": 167470,
         "unpacked": 337192,
         "coveredUnpacked": 337192,
+        "errors": 0
+      },
+      "levelheader": {
+        "assets": 67,
+        "stored": 5092,
+        "decodedStored": 5092,
+        "unpacked": 5092,
+        "coveredUnpacked": 5092,
+        "errors": 0
+      },
+      "leveltasks": {
+        "assets": 54,
+        "stored": 452,
+        "decodedStored": 452,
+        "unpacked": 452,
+        "coveredUnpacked": 452,
         "errors": 0
       },
       "voice": {
@@ -256,24 +400,24 @@
     }
   },
   "eu": {
-    "identifiedPct": 88.3436,
-    "decodedPct": 85.2579,
+    "identifiedPct": 96.62,
+    "decodedPct": 93.1918,
     "bytes": {
-      "unknown": 229864,
-      "undecoded": 7592637,
-      "decoded": 57215633,
-      "padding": 526051,
-      "code": 1440671,
+      "unknown": 0,
+      "undecoded": 2268285,
+      "decoded": 62539985,
+      "padding": 502699,
+      "code": 1693887,
       "meta": 104008
     },
-    "unknownRanges": 168,
+    "unknownRanges": 0,
     "errors": 0,
     "formats": {
       "raw": {
-        "assets": 7809,
-        "stored": 5327639,
+        "assets": 2,
+        "stored": 2104,
         "decodedStored": 0,
-        "unpacked": 6228400,
+        "unpacked": 2104,
         "coveredUnpacked": 0,
         "errors": 0
       },
@@ -317,6 +461,14 @@
         "coveredUnpacked": 1742936,
         "errors": 0
       },
+      "anim-clip": {
+        "assets": 6500,
+        "stored": 4266792,
+        "decodedStored": 4265609,
+        "unpacked": 4266792,
+        "coveredUnpacked": 4265609,
+        "errors": 0
+      },
       "modelasset": {
         "assets": 373,
         "stored": 244595,
@@ -331,6 +483,30 @@
         "decodedStored": 1791791,
         "unpacked": 4621272,
         "coveredUnpacked": 4619352,
+        "errors": 0
+      },
+      "quadpvs": {
+        "assets": 19,
+        "stored": 165216,
+        "decodedStored": 165216,
+        "unpacked": 252368,
+        "coveredUnpacked": 252368,
+        "errors": 0
+      },
+      "quadpvscodes": {
+        "assets": 20,
+        "stored": 12547,
+        "decodedStored": 12547,
+        "unpacked": 41120,
+        "coveredUnpacked": 41120,
+        "errors": 0
+      },
+      "cutscene": {
+        "assets": 483,
+        "stored": 523867,
+        "decodedStored": 523867,
+        "unpacked": 1119872,
+        "coveredUnpacked": 1119872,
         "errors": 0
       },
       "savedata": {
@@ -373,12 +549,100 @@
         "coveredUnpacked": 32272,
         "errors": 0
       },
+      "objectspawns": {
+        "assets": 102,
+        "stored": 46934,
+        "decodedStored": 46934,
+        "unpacked": 85492,
+        "coveredUnpacked": 85492,
+        "errors": 0
+      },
+      "aimpoints": {
+        "assets": 25,
+        "stored": 4248,
+        "decodedStored": 4248,
+        "unpacked": 4248,
+        "coveredUnpacked": 4248,
+        "errors": 0
+      },
+      "linkgroups": {
+        "assets": 48,
+        "stored": 12600,
+        "decodedStored": 12600,
+        "unpacked": 12600,
+        "coveredUnpacked": 12600,
+        "errors": 0
+      },
+      "zones": {
+        "assets": 60,
+        "stored": 166816,
+        "decodedStored": 166816,
+        "unpacked": 166816,
+        "coveredUnpacked": 166816,
+        "errors": 0
+      },
+      "spawnpoints": {
+        "assets": 65,
+        "stored": 10512,
+        "decodedStored": 10512,
+        "unpacked": 10512,
+        "coveredUnpacked": 10512,
+        "errors": 0
+      },
+      "camposes": {
+        "assets": 37,
+        "stored": 8088,
+        "decodedStored": 8088,
+        "unpacked": 8088,
+        "coveredUnpacked": 8088,
+        "errors": 0
+      },
+      "cylindersets": {
+        "assets": 24,
+        "stored": 2520,
+        "decodedStored": 2520,
+        "unpacked": 2520,
+        "coveredUnpacked": 2520,
+        "errors": 0
+      },
+      "particleslots": {
+        "assets": 65,
+        "stored": 3900,
+        "decodedStored": 3900,
+        "unpacked": 3900,
+        "coveredUnpacked": 3900,
+        "errors": 0
+      },
+      "placement7": {
+        "assets": 10,
+        "stored": 240,
+        "decodedStored": 240,
+        "unpacked": 240,
+        "coveredUnpacked": 240,
+        "errors": 0
+      },
+      "skydata": {
+        "assets": 7,
+        "stored": 372,
+        "decodedStored": 372,
+        "unpacked": 2520,
+        "coveredUnpacked": 2520,
+        "errors": 0
+      },
       "spawnrecords": {
         "assets": 69,
         "stored": 14898,
         "decodedStored": 14856,
         "unpacked": 46176,
         "coveredUnpacked": 46176,
+        "errors": 0
+      },
+      "anim-table": {
+        "assets": 152,
+        "stored": 76431,
+        "decodedStored": 76431,
+        "unpacked": 201872,
+        "coveredUnpacked": 201870,
         "errors": 0
       },
       "spawnpaths": {
@@ -405,12 +669,36 @@
         "coveredUnpacked": 1632,
         "errors": 0
       },
+      "vertex-morph": {
+        "assets": 69,
+        "stored": 18908,
+        "decodedStored": 18908,
+        "unpacked": 41792,
+        "coveredUnpacked": 41792,
+        "errors": 0
+      },
       "taskscript": {
         "assets": 203,
         "stored": 167768,
         "decodedStored": 167768,
         "unpacked": 338038,
         "coveredUnpacked": 338038,
+        "errors": 0
+      },
+      "levelheader": {
+        "assets": 67,
+        "stored": 5092,
+        "decodedStored": 5092,
+        "unpacked": 5092,
+        "coveredUnpacked": 5092,
+        "errors": 0
+      },
+      "leveltasks": {
+        "assets": 54,
+        "stored": 452,
+        "decodedStored": 452,
+        "unpacked": 452,
+        "coveredUnpacked": 452,
         "errors": 0
       },
       "voice": {
@@ -512,24 +800,24 @@
     }
   },
   "debug": {
-    "identifiedPct": 87.9495,
-    "decodedPct": 84.9902,
+    "identifiedPct": 96.3054,
+    "decodedPct": 93.1992,
     "bytes": {
-      "unknown": 98571,
-      "undecoded": 7988377,
-      "decoded": 57035990,
-      "padding": 349794,
-      "code": 1532364,
+      "unknown": 0,
+      "undecoded": 2479423,
+      "decoded": 62544944,
+      "padding": 327597,
+      "code": 1653132,
       "meta": 103768
     },
-    "unknownRanges": 132,
+    "unknownRanges": 0,
     "errors": 0,
     "formats": {
       "raw": {
-        "assets": 7838,
-        "stored": 5516774,
+        "assets": 9,
+        "stored": 6637,
         "decodedStored": 0,
-        "unpacked": 6845614,
+        "unpacked": 22140,
         "coveredUnpacked": 0,
         "errors": 0
       },
@@ -573,6 +861,14 @@
         "coveredUnpacked": 1772496,
         "errors": 0
       },
+      "anim-clip": {
+        "assets": 6501,
+        "stored": 4272800,
+        "decodedStored": 4271617,
+        "unpacked": 4272800,
+        "coveredUnpacked": 4271617,
+        "errors": 0
+      },
       "modelasset": {
         "assets": 379,
         "stored": 248573,
@@ -587,6 +883,30 @@
         "decodedStored": 1783340,
         "unpacked": 4617656,
         "coveredUnpacked": 4615736,
+        "errors": 0
+      },
+      "quadpvs": {
+        "assets": 19,
+        "stored": 162956,
+        "decodedStored": 162956,
+        "unpacked": 251120,
+        "coveredUnpacked": 251120,
+        "errors": 0
+      },
+      "quadpvscodes": {
+        "assets": 20,
+        "stored": 12524,
+        "decodedStored": 12524,
+        "unpacked": 41120,
+        "coveredUnpacked": 41120,
+        "errors": 0
+      },
+      "cutscene": {
+        "assets": 475,
+        "stored": 520700,
+        "decodedStored": 520700,
+        "unpacked": 1113544,
+        "coveredUnpacked": 1113544,
         "errors": 0
       },
       "savedata": {
@@ -629,12 +949,100 @@
         "coveredUnpacked": 32272,
         "errors": 0
       },
+      "objectspawns": {
+        "assets": 102,
+        "stored": 41900,
+        "decodedStored": 41900,
+        "unpacked": 79264,
+        "coveredUnpacked": 79264,
+        "errors": 0
+      },
+      "aimpoints": {
+        "assets": 25,
+        "stored": 4248,
+        "decodedStored": 4248,
+        "unpacked": 4248,
+        "coveredUnpacked": 4248,
+        "errors": 0
+      },
+      "linkgroups": {
+        "assets": 48,
+        "stored": 10944,
+        "decodedStored": 10944,
+        "unpacked": 10944,
+        "coveredUnpacked": 10944,
+        "errors": 0
+      },
+      "zones": {
+        "assets": 60,
+        "stored": 152880,
+        "decodedStored": 152880,
+        "unpacked": 152880,
+        "coveredUnpacked": 152880,
+        "errors": 0
+      },
+      "spawnpoints": {
+        "assets": 65,
+        "stored": 10488,
+        "decodedStored": 10488,
+        "unpacked": 10488,
+        "coveredUnpacked": 10488,
+        "errors": 0
+      },
+      "camposes": {
+        "assets": 34,
+        "stored": 6888,
+        "decodedStored": 6888,
+        "unpacked": 6888,
+        "coveredUnpacked": 6888,
+        "errors": 0
+      },
+      "cylindersets": {
+        "assets": 24,
+        "stored": 2206,
+        "decodedStored": 2206,
+        "unpacked": 2206,
+        "coveredUnpacked": 2206,
+        "errors": 0
+      },
+      "particleslots": {
+        "assets": 65,
+        "stored": 3900,
+        "decodedStored": 3900,
+        "unpacked": 3900,
+        "coveredUnpacked": 3900,
+        "errors": 0
+      },
+      "placement7": {
+        "assets": 12,
+        "stored": 288,
+        "decodedStored": 288,
+        "unpacked": 288,
+        "coveredUnpacked": 288,
+        "errors": 0
+      },
+      "skydata": {
+        "assets": 7,
+        "stored": 372,
+        "decodedStored": 372,
+        "unpacked": 2520,
+        "coveredUnpacked": 2520,
+        "errors": 0
+      },
       "spawnrecords": {
         "assets": 69,
         "stored": 14762,
         "decodedStored": 14720,
         "unpacked": 45792,
         "coveredUnpacked": 45792,
+        "errors": 0
+      },
+      "anim-table": {
+        "assets": 182,
+        "stored": 282599,
+        "decodedStored": 282599,
+        "unpacked": 823936,
+        "coveredUnpacked": 823915,
         "errors": 0
       },
       "spawnpaths": {
@@ -661,12 +1069,36 @@
         "coveredUnpacked": 1632,
         "errors": 0
       },
+      "vertex-morph": {
+        "assets": 69,
+        "stored": 18908,
+        "decodedStored": 18908,
+        "unpacked": 41792,
+        "coveredUnpacked": 41792,
+        "errors": 0
+      },
       "taskscript": {
         "assets": 201,
         "stored": 160784,
         "decodedStored": 160784,
         "unpacked": 322154,
         "coveredUnpacked": 322154,
+        "errors": 0
+      },
+      "levelheader": {
+        "assets": 67,
+        "stored": 5092,
+        "decodedStored": 5092,
+        "unpacked": 5092,
+        "coveredUnpacked": 5092,
+        "errors": 0
+      },
+      "leveltasks": {
+        "assets": 54,
+        "stored": 444,
+        "decodedStored": 444,
+        "unpacked": 444,
+        "coveredUnpacked": 444,
         "errors": 0
       },
       "voice": {
@@ -760,24 +1192,24 @@
     }
   },
   "ects": {
-    "identifiedPct": 83.7431,
-    "decodedPct": 69.4633,
+    "identifiedPct": 85.1696,
+    "decodedPct": 70.8838,
     "bytes": {
-      "unknown": 115956,
-      "undecoded": 10793860,
-      "decoded": 46616019,
-      "padding": 7137293,
-      "code": 2245344,
-      "meta": 200392
+      "unknown": 0,
+      "undecoded": 9952509,
+      "decoded": 47569346,
+      "padding": 7113953,
+      "code": 2382064,
+      "meta": 90992
     },
-    "unknownRanges": 140,
+    "unknownRanges": 0,
     "errors": 0,
     "formats": {
       "raw": {
-        "assets": 19898,
-        "stored": 8042674,
+        "assets": 7066,
+        "stored": 7412130,
         "decodedStored": 0,
-        "unpacked": 13586167,
+        "unpacked": 12955623,
         "coveredUnpacked": 0,
         "errors": 0
       },
@@ -800,9 +1232,17 @@
       "texture": {
         "assets": 8427,
         "stored": 9671887,
-        "decodedStored": 6920809,
+        "decodedStored": 7131616,
         "unpacked": 19848186,
-        "coveredUnpacked": 13840560,
+        "coveredUnpacked": 14385776,
+        "errors": 0
+      },
+      "cutscene": {
+        "assets": 398,
+        "stored": 742520,
+        "decodedStored": 742520,
+        "unpacked": 742520,
+        "coveredUnpacked": 742520,
         "errors": 0
       },
       "savedata": {
