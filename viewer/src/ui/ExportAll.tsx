@@ -139,7 +139,8 @@ export function ExportAllDialog(props: { client: Client; job: ExportJob; romTag:
           <>
             <p class="fine" style={{ margin: '0 0 12px' }}>
               Every asset goes into one zip, in a folder per category: its format&rsquo;s first export (PNG for textures), or
-              the raw unpacked .bin when it has none, and a manifest.json.
+              the raw unpacked .bin when it has none, and a manifest.json. Unexplained leftover pieces are included as raw
+              .bin; only verified 00/FF padding is left out.
             </p>
             <label class="fine" style={{ display: 'block', marginBottom: '14px' }}>
               <input type="checkbox" checked={stored} onChange={(e) => setStored((e.currentTarget as HTMLInputElement).checked)} /> Also include the

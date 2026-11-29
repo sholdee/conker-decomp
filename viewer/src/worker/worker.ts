@@ -92,7 +92,9 @@ const impl = (progress: (done: number, total: number) => void): Impl => ({
   assetList(category) {
     const out = [];
     for (const a of need().assets.values()) {
-      if (a.category === 'meta' || (category !== null && a.category !== category)) continue;
+      // Everything but verified padding: leftover pieces are the bytes nothing explains yet, so they go in
+      // (as raw .bin) with the meta category.
+      if (a.format === 'padding' || (category !== null && a.category !== category)) continue;
       out.push({ id: a.id, label: a.label, category: a.category, format: a.format });
     }
     return out;
