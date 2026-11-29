@@ -192,7 +192,8 @@ that wraps, the leftover tile of a big image, or the letterbox edges above.
 only when they are zero fill. On US every described texture is read or zero padding to the last byte (22,071
 bytes of mip-row padding).
 
-**Guesses.** Some textures have no fitting evidence. On US this is 1000 of 7760: 2,302,725 of the 16,305,205
+**Guesses.** Some textures have no fitting evidence. On US this is 997 of 7760, and 3 more are decided only by a
+prototype ROM (`prototype`, below) and not counted: together 2,302,725 of the 16,305,205
 unpacked texture bytes (14.1%; before the segment-bound and code sources: 1674 textures, 26.1%). The rest come
 from display lists (3116), segment-bound loads (202), texture-table segments (45), tables (425), code (446) and
 sky tiles (2526). For a guess, the index proposes readings that use every byte: first up to six readings of described
@@ -209,18 +210,18 @@ Deciding evidence per version (conflicting: entries whose deciding rank disagree
 
 | version | display lists | segment-bound | texture-table segments | tables | code | sky | guessed | conflicting | notes |
 |---|---|---|---|---|---|---|---|---|---|
-| US | 3116 | 202 | 45 | 425 | 446 | 2526 | 1000 | 44 | |
-| EU | 3116 | 202 | 45 | 425 | 448 | 2526 | 1000 | 44 | |
+| US | 3116 | 202 | 45 | 425 | 446 | 2526 | 997 | 44 | 3 more decided only by a prototype (`prototype`), not counted |
+| EU | 3116 | 202 | 45 | 425 | 448 | 2526 | 997 | 44 | 3 more decided only by a prototype (`prototype`), not counted |
 | debug | 3122 | 198 | 45 | 382 | 443 | 2526 | 1092 | 44 | bank 1D is not a flat id list here; `CODE_BINDS` models one lower in bank 9 |
 | ECTS | 3151 | 0 | 0 | 457 | 115 | 2520 | 2184 | 47 | banks mean other things; all are scanned for display lists; no retail model formats, so no segment-bound evidence; `texturetables.c` is not found, so no code-cited id tables |
 
-**What is still guessed, and why** (US, 1000 textures, 2,302,725 bytes). None of them has evidence that fits.
-Two have a misfit `TextureDesc` (below); the rest have no evidence at all.
+**What is still not counted, and why** (US, 1000 textures, 2,302,725 bytes: 997 guessed and 3 decided only by a
+prototype). None of the guessed ones has evidence that fits. Two have a misfit `TextureDesc` (below); the rest have no evidence at all.
 
 | group | textures | bytes | why |
 |---|---|---|---|
 | sky set 4, the two 72-tile blocks between its faces (`gSkyTextureSets[4][0] + 72..143` and `+ 216..287`) | 144 | 221,184 | 1536-byte files, not sky tiles (0xA00 / 0x420). `collision_initMapBackground` preloads (with an expansion pak) and `env_setSky` releases `gSkyTextureSets[set][0] + i` for i < 360, which spans them, but `env_drawSkybox` draws only the five faces: never drawn |
-| HUD and front-end id range (0x7E4-0x7E6, 0x820-0x821, 0x82C-0x82E, 0x875, 0x879-0x87A, 0x87D-0x87F, 0x883, 0x898-0x899, 0x8A9, 0x8AD, 0x8AF, 0x98A-0x9B1; `evidence/hudfront.ts`) | 60 | 224,256 | dropped HUD art: no id arithmetic of the HUD code reaches them (the `hud_drawSprite` grids, all 92 `gHudIcons` records with the icon-25 pulse frames and `icon - 1`, `gMenuStopImages`, `D_800900D8`, `D_800900FC` and `+ 2`, the `&D_xxx` constants, the six `HudSprite` structs, the `sprite_drawImage` tiles; `sprite_loadTexture` steps frames inside one file). A dyntrace sweep (`tools/dyntrace/hudfront-probes.tsv`: attract, the front end with scripted presses through every stop and the multiplayer, options and chapters menus, the L4 pause menu, M0-M12 with the results screen in M0, M1, M2, M9, M10) loads 211 ids of 0x7B0-0xA3F and none of these; its 51 distinct `hud_drawSprite` calls all agree with the index. No debug or ECTS HUD table names them. 0x98A-0x9B1 read as a 4x4 face and an 8x3 "Conker 64" logo; 0x87A ... 0x8AF look like IA16 32x32 labels. Not decided: no draw fixes the format, and "never loaded" needs every `texture_getAddress` path of the game (load census) |
+| HUD and front-end id range (0x7E4-0x7E6, 0x820-0x821, 0x82C-0x82E, 0x875, 0x879-0x87A, 0x87D-0x87F, 0x883, 0x898-0x899, 0x8A9, 0x8AD, 0x8AF, 0x98A-0x9B1; `evidence/hudfront.ts`) | 60 | 224,256 | dropped HUD art: no id arithmetic of the HUD code reaches them (the `hud_drawSprite` grids, all 92 `gHudIcons` records with the icon-25 pulse frames and `icon - 1`, `gMenuStopImages`, `D_800900D8`, `D_800900FC` and `+ 2`, the `&D_xxx` constants, the six `HudSprite` structs, the `sprite_drawImage` tiles; `sprite_loadTexture` steps frames inside one file). A dyntrace sweep (`tools/dyntrace/hudfront-probes.tsv`: attract, the front end with scripted presses through every stop and the multiplayer, options and chapters menus, the L4 pause menu, M0-M12 with the results screen in M0, M1, M2, M9, M10) loads 211 ids of 0x7B0-0xA3F and none of these; its 51 distinct `hud_drawSprite` calls all agree with the index. No debug or ECTS HUD table names them. By pixel inspection only (not evidence), 0x98A-0x9B1 look like a 4x4 face and an 8x3 "Conker 64" logo, and 0x87A ... 0x8AF like IA16 32x32 labels. Not decided: no draw fixes the format, and "never loaded" needs every `texture_getAddress` path of the game (load census) |
 | HUD prototype page image 0x829-0x82B (`evidence/hudfront.ts`) | 3 | 12,288 | decided (`prototype`, RGBA32 32x32) but not counted: the ECTS `hud_drawModeMenuOverlay` draws its page-image table entry 6 (tex 0x81E, byte-identical) as a 3x1 grid of `gHudSprite`; US replaced the page image by 0x822. Counted once a load status proves US never loads them |
 | cutscene part-set textures, `D_80090214[0, 1, 2, 4]` (0x1063, 0x1065, 0x1064, 0x1C0C) | 4 | 6,688 | `seqevents.c` (event type 0xD, actions 2 and 3) sets `att->seg6Id` / `seg7Id` of the attachment of part set `value + 1` to `D_80090214[texture]`. Which attachment model draws them is cutscene data; that is not ported, so no tile state reads them. `D_80090214[3]` (0x1066) is decided by a segment-0 load |
 | named by a `TextureDesc` that does not fit the file | 2 | 4,097 | 0x4B8: `gEffectTextures[32]` (IA8 64x64) for a 1-byte file. 0xEBF: `D_80091858` (I4 64x64, `objectlist.c` lists it) for 4096 bytes, twice what the desc reads. The code proves the format of the first 2048 bytes only, so the file stays guessed |
@@ -275,7 +276,7 @@ vertex. The view flips the image so it stands upright.
 - Why are some mip chains cut short? 32x64 CI4 files stop at 2x4, but 64x32 CI4 files go down to 1x1.
 - Conker's microcode commands `0x10`–`0x1F` (and the vertex-colour-like words after them) are only treated as
   "draw here". Their encoding is not decoded.
-- 994 of the 1000 guessed textures on US (12.9% of the files) have no use that the decomp shows (see above; the other 6 are the cutscene part-set textures and the two misfits). The ones that sit in the
+- 991 of the 997 guessed textures on US (12.8% of the files) have no use that the decomp shows (see above; the other 6 are the cutscene part-set textures and the two misfits). The ones that sit in the
   HUD id range could be drawn by code that computes ids the decomp does not show as constants; the rest look
   like left-over art. A `tools/dyntrace` run that logs `texture_getAddress` ids per level would settle it.
 - `dl-table` readings assume that the other writers of `Actor.swapTexture` (`actorexplode.c`, the multiplayer

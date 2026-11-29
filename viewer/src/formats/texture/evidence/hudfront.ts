@@ -15,8 +15,8 @@
 //  - The prototypes: the ECTS hud_drawModeMenuOverlay draws its page-image table entry 6, tex 0x81E, as a 3x1
 //    grid of gHudSprite (RGBA32 32x32). ECTS 0x81E-0x820 are byte-identical to US 0x829-0x82B (HUD_PROTOTYPE_DRAWS).
 //    No debug or ECTS HUD table names any other of these files.
-// So the files are dropped content (an old "Conker 64" face and logo, old menu page names, map-name labels); only
-// 0x829-0x82B get a reading from a game draw, of kind 'prototype'. Proving that this ROM never loads them is the
+// So the files are dropped content (by pixel inspection only, not evidence: an old "Conker 64" face and logo, old
+// menu page names, labels); only 0x829-0x82B get a reading from a game draw, of kind 'prototype'. Proving that this ROM never loads them is the
 // load-census module's job (every texture_getAddress path of the game), so this module gives no load status.
 
 import type { VersionId } from '../../../core/versions.ts';
