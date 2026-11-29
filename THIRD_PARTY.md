@@ -110,7 +110,7 @@ SOFTWARE.
 | Path | Origin | Terms |
 |------|--------|-------|
 | `conker/lib/ultralib/` | Headers and private headers of ultralib, the decompiled libultra: <https://github.com/decompals/ultralib>, branch `main`, commit `e24c836796df4bf520ff8b11a5c9d2cea3a66cbd`, unmodified (only the headers that the build includes) | No licence. The headers carry Nintendo / Silicon Graphics copyright notices |
-| `conker/src/libultra/` | libultra sources from the same ultralib commit (see `conker/ultralib.mk`; some changed to match 2.0G and one pending, see `conker/lib/ultralib/README.md`), and SDK library sources from mkst/conker | Several files carry Silicon Graphics / Nintendo "unpublished proprietary source code" notices, kept as found |
+| `conker/src/libultra/` | libultra sources from the same ultralib commit (see `conker/ultralib.mk`; some changed to match 2.0G, see `conker/lib/ultralib/README.md`), and SDK library sources from mkst/conker | Several files carry Silicon Graphics / Nintendo "unpublished proprietary source code" notices, kept as found |
 | `conker/include/2.0L/` | N64 SDK 2.0L headers, from mkst/conker (most are identical to ultralib's) | Nintendo / Silicon Graphics copyright notices |
 
 Other public N64 decompilations publish the same material, but none of it is under this repository's
