@@ -1,8 +1,8 @@
-// Cutscene data: bank 0x06 [level][cutscene] (US, EU, debug). Each file is a SeqFile (see seqfile.ts),
+// Cutscene data: retail bank 0x06 [level][cutscene]. Each file is a SeqFile (see seqfile.ts),
 // loaded by cutscene_loadFile -> rom_loadPathTable(&unused, 0, &size, 3, 6, map, cutscene).
 // src: src/game/Cutscene/Sequence/sequence.c:cutscene_loadFile, cutscene_start
 //
-// The ECTS prototype keeps the same files uncompressed in its bank 0x07. Because they are tables
+// The ECTS prototype keeps the same files uncompressed in its bank 0x07 (retail 06). Because they are tables
 // themselves, the structural table walk splits each one into its entries; the first entry (the header)
 // gets the whole cutscene and the other entries are claimed by `cutscene-part`.
 
@@ -33,9 +33,9 @@ export interface CutscenePartValue {
   entry: number;
 }
 
-/** ECTS: the SeqFile root node for an asset under bank 0x07, if that node holds a SeqFile. */
+/** ECTS: the SeqFile root node for an asset below a cutscene file (retail bank 06), if that node holds a SeqFile. */
 function ectsRoot(a: Asset, ex: Explorer): TableNode | undefined {
-  if (ex.version.id !== 'ects' || a.path?.[0] !== 7 || a.path.length < 4) return undefined;
+  if (a.bank !== 0x06 || !a.path || a.path.length < 4) return undefined;
   const node = ex.node(a.path.slice(0, 3));
   if (!node?.isTable) return undefined;
   return looksLikeSeqFile(ex.rom.subarray(node.rom.start, node.rom.start + node.size)) ? node : undefined;
@@ -52,10 +52,10 @@ function decodeCutscene(bytes: Uint8Array, a: Asset, ex: Explorer): Decoded<Cuts
   const { buf, level, cutscene, root } = seqBytes(a, bytes, ex);
   const parsed = parseSeqFile(buf);
   const file = parsed.file;
-  // Links only where the bank meanings are known (retail layout; debug matches it).
-  const retail = ex.version.id !== 'ects';
+  // The part-set texture ids of the timeline are US pool ids (timeline.ts PART_SET_TEXTURES): linked in US only.
   const timeline = buildTimeline(file, {
-    has: (id) => retail && (!id.startsWith('tex/') || ex.version.id === 'us') && !!ex.asset(id),
+    has: (id) => (!id.startsWith('tex/') || ex.version.id === 'us') && !!ex.asset(id),
+    bank: (k) => ex.bank(k) ?? k,
     timingNote: ex.version.id === 'eu' ? EU_TIMING_NOTE : undefined,
   });
   const paths = measureAll(file);
@@ -100,17 +100,16 @@ export const cutscene: FormatModule<CutsceneValue> = {
   label: 'Cutscene (sequence)',
   category: 'cutscenes',
   match: (a, ex) => {
-    if (ex.version.id === 'ects') {
-      const root = ectsRoot(a, ex);
-      if (root) return a.path!.length === 4 && a.path![3] === 0;
-      // With the pinned bank depths (core/versions.ts) the ECTS walk stops at the file: the whole
-      // uncompressed SeqFile is one asset under its bank 07 (retail bank 06).
-      return a.bank === 6 && a.path?.length === 3 && !a.compressed && looksLikeSeqFile(ex.stored(a));
-    }
-    return a.bank === 6 && a.path?.length === 3;
+    if (a.bank !== 0x06 || !a.path) return false;
+    const root = ectsRoot(a, ex);
+    if (root) return a.path.length === 4 && a.path[3] === 0;
+    if (a.path.length !== 3) return false;
+    // ECTS: with the pinned bank depths (core/romtable.ts) the walk stops at the file, so the whole
+    // uncompressed SeqFile is one asset under its bank 07 (retail bank 06). Retail files are rzip-packed.
+    return a.compressed || looksLikeSeqFile(ex.stored(a));
   },
-  describe: (a, ex) => {
-    if (ex.version.id !== 'ects') return { label: a.label.replace(/^Cutscenes · /, 'Cutscene · ') };
+  describe: (a) => {
+    if (a.compressed) return { label: a.label.replace(/^Cutscenes · /, 'Cutscene · ') };
     return { label: `Cutscene (ECTS bank 07) · ${a.path![1]} / ${a.path![2]}`, name: undefined, note: 'ECTS prototype: same SeqFile layout, uncompressed' };
   },
   decode: decodeCutscene,

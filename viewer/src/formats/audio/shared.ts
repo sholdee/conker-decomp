@@ -10,21 +10,20 @@ import { decodeAdpcm, decodeLoopPass, decodeRaw16 } from './vadpcm.ts';
 import { AL_ADPCM_WAVE } from './bank.ts';
 
 /**
- * The root-table bank of the audio files. Retail and debug: 0x17 (seqplayer.c:audio_init loads
- * rom_findPath(0, 2, 0x17, n)). The ECTS prototype's tables are shifted by one: its "B1" bank file
- * and "S1" sequence file are entries 0 and 3 of bank 0x18 (found by their magic; its code is not
- * decompiled).
+ * This ROM's index of the root-table bank of the audio files, retail bank 0x17 (seqplayer.c:audio_init
+ * loads rom_findPath(0, 2, 0x17, n)). The ECTS prototype has it at 0x18 (versions.ts `banks`; its "B1"
+ * bank file and "S1" sequence file are entries 0 and 3 there, found by their magic).
  */
 export function audioBankNo(ex: Explorer): number {
-  return ex.version.id === 'ects' ? 0x18 : 0x17;
+  return ex.bank(0x17)!;
 }
 
 export type AudioEntry = 0 | 1 | 2 | 3;
 
 /** Which audio file an asset is (0 bank file, 1 bank data, 2 wave ROM, 3 sequence file), if any. */
-export function audioEntryOf(a: Asset, ex: Explorer): AudioEntry | undefined {
+export function audioEntryOf(a: Asset, _ex?: Explorer): AudioEntry | undefined {
   const p = a.path;
-  if (!p || p.length !== 2 || p[0] !== audioBankNo(ex) || p[1] > 3) return undefined;
+  if (!p || p.length !== 2 || a.bank !== 0x17 || p[1] > 3) return undefined;
   return p[1] as AudioEntry;
 }
 

@@ -33,7 +33,7 @@ export function readBones(buf: Uint8Array, offset: number, size: number): Bone[]
 
 /** The bone table of character model `type` (bank 01), or undefined when the model or its bones are missing. */
 export function characterSkeleton(ex: Explorer, type: number): Skeleton | undefined {
-  const a = ex.asset(`t/1/${type}`);
+  const a = ex.retailAsset([0x01, type]);
   if (!a) return undefined;
   const buf = ex.unpacked(a);
   const t = fileTable(buf, 7)[2];
@@ -45,7 +45,7 @@ export function characterSkeleton(ex: Explorer, type: number): Skeleton | undefi
 
 /** The bone table of attachment model `model` (bank 09). */
 export function attachSkeleton(ex: Explorer, model: number): Skeleton | undefined {
-  const a = ex.asset(`t/9/${model}`);
+  const a = ex.retailAsset([0x09, model]);
   if (!a) return undefined;
   const buf = ex.unpacked(a);
   // Bank 09 also holds models of other kinds: accept only a relocatable header whose second section is a bone table.

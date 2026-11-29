@@ -197,7 +197,7 @@ function wordAt(space: Space, a: number): number | undefined {
 /** Assets that a data symbol is, or indexes (shown as links in the code view). */
 function symbolLinks(ex: Explorer, space: Space, name: string, vram: number): { id: string; rel: string }[] | undefined {
   const out: { id: string; rel: string }[] = [];
-  const add = (id: string, rel: string) => ex.asset(id) && out.push({ id, rel });
+  const add = (id: string, rel: string) => id && ex.asset(id) && out.push({ id, rel });
   switch (name) {
     case 'gTextureRomSizes':
       // src: src/game/Level/LevelModels/levelmodels.c (const u16 gTextureRomSizes[NUM_TEXTURES]: the
@@ -207,7 +207,7 @@ function symbolLinks(ex: Explorer, space: Space, name: string, vram: number): { 
     case 'gParticleTexInfos':
       // src: src/game/Swarm/SwarmReset/swarmreset.c (ParticleTexInfo gParticleTexInfos[69]);
       // src/game/Sprite/LevelSpriteSetup/levelspritesetup.c: entry id describes rom_findPath(&size, 2, 0, id)
-      for (let i = 0; i < 69; i++) add(`t/0/${i}`, `gParticleTexInfos[${i}] describes this texture (path [0, ${i}])`);
+      for (let i = 0; i < 69; i++) add(ex.retailId([0x00, i]) ?? '', `gParticleTexInfos[${i}] describes this texture (path [0, ${i}])`);
       break;
     case 'gUcodeRomTable':
       // src: src/game/Cutscene/Sequence/sequence.c:cutscene_loadMicrocodes

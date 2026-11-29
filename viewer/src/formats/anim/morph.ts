@@ -48,7 +48,7 @@ export function decodeMorph(b: Uint8Array, group: number, part: number): { posit
 
 /** TEMPORARY (merge: use the model format's parser): a model's vertex positions and its part start vertices. */
 export function modelVertices(ex: Explorer, model: number): { positions: Int16Array; partStarts: number[] } | undefined {
-  const a = ex.asset(`t/1/${model}`);
+  const a = ex.retailAsset([0x01, model]);
   if (!a) return undefined;
   const buf = ex.unpacked(a);
   const t = fileTable(buf, 7);

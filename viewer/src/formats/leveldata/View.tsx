@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ViewProps } from '../../ui/views.ts';
-import { levelAssetIds, levelName, skyAssetId, type LevelData, type LevelPart } from './level.ts';
+import { bankMapFromAsset, levelAssetIds, levelName, skyAssetId, type BankMap, type LevelData, type LevelPart } from './level.ts';
 import { distanceTo, itemArea, itemBounds, LAYERS, plotItems, type LayerId, type PlotItem } from './plot.ts';
 import type { PvsBitmap, PvsCodes } from './pvs.ts';
 import type { QuadTree } from './quadtree.ts';
@@ -20,6 +20,7 @@ const TAB_OF: Record<string, string> = {
   objectspawns: 'objects',
   aimpoints: 'aim',
   placement7: 'aim',
+  placement0: 'aim',
   linkgroups: 'links',
   zones: 'zones',
   spawnpoints: 'spawns',
@@ -62,6 +63,7 @@ const emptyLevel = (level: number): LevelData => ({
   zones: [],
   spawnPoints: [],
   unread7: [],
+  ectsIndex0: [],
   camPoses: [],
   cylinderSets: [],
   particleSlots: [],
@@ -76,7 +78,8 @@ function useLevelData(props: ViewProps<Part>, level: number): { data: LevelData;
   const [state, setState] = useState<{ data: LevelData; tree: QuadTree | null; loading: boolean }>({ data: emptyLevel(level), tree: null, loading: true });
   useEffect(() => {
     let live = true;
-    const ids = levelAssetIds(level);
+    const bank = bankMapFromAsset(props.asset);
+    const ids = levelAssetIds(level, bank);
     const get = async <T,>(id: string): Promise<T | null> => {
       try {
         const d = id === props.asset.id ? props.decoded : await props.client.decode(id);
@@ -96,13 +99,14 @@ function useLevelData(props: ViewProps<Part>, level: number): { data: LevelData;
         groupedObjects: (await get<ObjectSpawn[]>(ids.groupedObjects)) ?? [],
         aimPoints: (await get<LevelData['aimPoints']>(ids.aimPoints)) ?? [],
         unread7: (await get<LevelData['unread7']>(ids.unread7)) ?? [],
+        ectsIndex0: (await get<LevelData['ectsIndex0']>(ids.ectsIndex0)) ?? [],
         linkGroups: (await get<LevelData['linkGroups']>(ids.linkGroups)) ?? [],
         zones: (await get<LevelData['zones']>(ids.zones)) ?? [],
         spawnPoints: (await get<LevelData['spawnPoints']>(ids.spawnPoints)) ?? [],
         camPoses: (await get<LevelData['camPoses']>(ids.camPoses)) ?? [],
         cylinderSets: (await get<LevelData['cylinderSets']>(ids.cylinderSets)) ?? [],
         particleSlots: (await get<LevelData['particleSlots']>(ids.particleSlots)) ?? [],
-        sky: header && header.skyMode === 4 ? await get<SkyData>(skyAssetId(header.skyTextureSet)) : null,
+        sky: header && header.skyMode === 4 ? await get<SkyData>(skyAssetId(header.skyTextureSet, bank)) : null,
         pvs,
         pvsCodes: await get<PvsCodes>(ids.pvsCodes),
       };
@@ -173,13 +177,13 @@ function LevelView(props: ViewProps<Part> & { level: number }) {
         ))}
       </div>
       <div class="ld-table">
-        {tab === 'header' && <HeaderTable data={data} open={open} />}
+        {tab === 'header' && <HeaderTable data={data} bank={bankMapFromAsset(props.asset)} open={open} />}
         {tab === 'objects' && (
           <>
             <h4>Object spawns (bank 0B) · {data.objects.length}</h4>
-            <ObjectTable list={data.objects} layer="objects" level={props.level} sel={sel} onSel={setSel} open={open} />
+            <ObjectTable list={data.objects} layer="objects" level={props.level} bank={bankMapFromAsset(props.asset)} sel={sel} onSel={setSel} open={open} />
             <h4>Grouped object spawns (0C/2) · {data.groupedObjects.length}</h4>
-            <ObjectTable list={data.groupedObjects} layer="grouped" level={props.level} sel={sel} onSel={setSel} open={open} />
+            <ObjectTable list={data.groupedObjects} layer="grouped" level={props.level} bank={bankMapFromAsset(props.asset)} sel={sel} onSel={setSel} open={open} />
           </>
         )}
         {tab === 'zones' && (
@@ -241,6 +245,12 @@ function LevelView(props: ViewProps<Part> & { level: number }) {
               <>
                 <h4>Index 7 (no code reads it; AimPointDef shape)</h4>
                 <Table rows={data.unread7} cols={[['#', (a) => a.index], ['x y z', (a) => `${a.x} ${a.y} ${a.z}`], ['radius', (a) => a.radius], ['unk10', (a) => a.unk10], ['unk14', (a) => a.unk14]]} />
+              </>
+            )}
+            {data.ectsIndex0.length > 0 && (
+              <>
+                <h4>Index 0 (ECTS prototype only; no C reads it; meaning unknown)</h4>
+                <Table rows={data.ectsIndex0} cols={[['#', (a) => a.index], ['s16 × 3', (a) => a.pos.join(' ')], ['unk6', (a) => a.unk6]]} />
               </>
             )}
           </>
@@ -338,7 +348,7 @@ function Table<T extends { index: number }>(p: { rows: T[]; cols: Col<T>[]; laye
 /** A value that can be unknown (null: the ROM lacks the table it comes from). */
 const opt = (v: number | null, f: (n: number) => string | number = (n) => n): string | number => (v === null ? '?' : f(v));
 
-function ObjectTable(p: { list: ObjectSpawn[]; layer: LayerId; level: number; sel: { layer: LayerId; index: number } | null; onSel: (s: { layer: LayerId; index: number }) => void; open: (id: string) => void }) {
+function ObjectTable(p: { list: ObjectSpawn[]; layer: LayerId; level: number; bank: BankMap; sel: { layer: LayerId; index: number } | null; onSel: (s: { layer: LayerId; index: number }) => void; open: (id: string) => void }) {
   return (
     <Table
       rows={p.list}
@@ -350,7 +360,7 @@ function ObjectTable(p: { list: ObjectSpawn[]; layer: LayerId; level: number; se
         ['x y z', (o) => `${o.x} ${o.y} ${o.z}`],
         ['rot', (o) => `${o.rotX} ${o.rotY} ${o.rotZ}`],
         ['model', (o) => {
-          const id = o.modelSource === 'object' ? `t/3/${o.modelId}` : `t/4/${p.level}`;
+          const id = o.modelSource === 'object' ? `t/${p.bank(0x03)}/${o.modelId}` : `t/${p.bank(0x04)}/${p.level}`;
           return <a href={`#/a/${id}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); p.open(id); }}>{o.modelSource === 'object' ? id : `level model ${o.modelId}${o.modelSource === 'levelHidden' ? ' (hidden)' : ''}`}</a>;
         }],
         ['behavior', (o) => (o.behaviorIndex !== null ? o.behaviorIndex : hex(o.behaviorFunc ?? 0))],
@@ -370,14 +380,14 @@ function ObjectTable(p: { list: ObjectSpawn[]; layer: LayerId; level: number; se
   );
 }
 
-function HeaderTable(p: { data: LevelData; open: (id: string) => void }) {
+function HeaderTable(p: { data: LevelData; bank: BankMap; open: (id: string) => void }) {
   const h = p.data.header;
   if (!h) return <p class="fine">No level header.</p>;
   const rows: [string, unknown][] = [
     ['farPlane / nearPlane', `${h.farPlane} / ${h.nearPlane}`],
     ['background', <span><i class="ld-swatch" style={{ background: `rgb(${h.backgroundRed},${h.backgroundGreen},${h.backgroundBlue})` }} /> {h.backgroundRed} {h.backgroundGreen} {h.backgroundBlue}</span>],
     ['skyMode', `${h.skyMode} (${h.skyModeName})`],
-    ['skyTextureSet', h.skyMode === 4 ? <a href={`#/a/${skyAssetId(h.skyTextureSet)}`}>{h.skyTextureSet} → {skyAssetId(h.skyTextureSet)}</a> : h.skyTextureSet],
+    ['skyTextureSet', h.skyMode === 4 ? <a href={`#/a/${skyAssetId(h.skyTextureSet, p.bank)}`}>{h.skyTextureSet} → {skyAssetId(h.skyTextureSet, p.bank)}</a> : h.skyTextureSet],
     ['callbacks setup/update/draw1/draw2/camera/hook', `${h.setupCallback} ${h.updateCallback} ${h.drawCallback1} ${h.drawCallback2} ${h.cameraSetupCallback} ${h.hookCallback}`],
     ['callbacks preUpdate/postUpdate', `${h.preUpdateCallback} ${h.postUpdateCallback}`],
     ['sunPosition', h.sunPosition],

@@ -2,8 +2,8 @@
 // one level. The level scene assembly consumes LevelData; the "level data" view builds the same thing UI side
 // from the per-asset decodes (see View.tsx).
 //
-// Retail (US, EU) and the debug build share the bank numbers below. ECTS is not mapped (its banks are shifted
-// and some formats differ), so ECTS ids resolve to undefined.
+// The bank numbers below are retail (US/EU) bank numbers, what the C passes to rom_findPath. The debug and ECTS
+// ROMs number their banks differently (versions.ts `banks`): asset ids are built through a BankMap.
 
 import type { Explorer } from '../../core/explorer.ts';
 import { LEVEL_ID } from '../../gen/names.ts';
@@ -14,6 +14,7 @@ import type {
   AimPointDef,
   BoundCylinderSet,
   CamPose,
+  EctsPlacement0,
   LevelHeader,
   ObjectSpawn,
   ObjGroup,
@@ -36,9 +37,11 @@ export const BANK = {
 /**
  * The indices of a level's placement table (bank 0x0C), with the C that reads each one.
  * 0, 1 and 11 are empty in every retail and debug ROM and read by nothing; 7 is present in a few levels but no
- * code reads it (see docs/formats/leveldata.md).
+ * code reads it (see docs/formats/leveldata.md). The ECTS prototype has index 0 in three levels (structs.ts
+ * readEctsPlacement0).
  */
 export const PLACEMENT = {
+  ectsIndex0: 0, // ECTS only; no reader in the decomp
   groupedObjects: 2, // src/game/Level/LevelObjects/levelobjects.c:level_spawnObjects
   aimPoints: 3, // src/game/Aim/AimPoints/aimpoints.c:aim_loadPoints
   linkGroups: 4, // src/game/Player/LinkGroups/linkgroups.c:player_loadLinkGroups
@@ -52,26 +55,39 @@ export const PLACEMENT = {
 
 export type PlacementKey = keyof typeof PLACEMENT;
 
-/** True when the bank numbers above apply to this ROM. */
-export const mapped = (ex: Explorer): boolean => ex.version.id !== 'ects';
+/** Retail bank number -> this ROM's root-table index (the identity for US and EU). */
+export type BankMap = (retail: number) => number;
+const RETAIL: BankMap = (k) => k;
+
+/** The bank map of a loaded ROM (versions.ts `banks`). */
+export const bankMapOf = (ex: Explorer): BankMap => (k) => ex.bank(k) ?? k;
+
+/**
+ * The bank map of the ROM an asset comes from, for the UI side, which has no Explorer: the asset's own bank shift.
+ * Right for the banks below 0x18 (every level data bank), which all move by the same amount in every version.
+ */
+export const bankMapFromAsset = (a: { path?: number[]; bank?: unknown }): BankMap => {
+  const d = a.path && typeof a.bank === 'number' ? a.path[0] - a.bank : 0;
+  return (k) => k + d;
+};
 
 /** Asset ids of every level data piece of level `level`. */
-export function levelAssetIds(level: number) {
+export function levelAssetIds(level: number, bank: BankMap = RETAIL) {
   const placement = Object.fromEntries(
-    Object.entries(PLACEMENT).map(([k, i]) => [k, `t/${BANK.placement}/${level}/${i}`]),
+    Object.entries(PLACEMENT).map(([k, i]) => [k, `t/${bank(BANK.placement)}/${level}/${i}`]),
   ) as Record<PlacementKey, string>;
   return {
-    header: `t/${BANK.settings}/${level}/0`,
-    tasks: `t/${BANK.settings}/${level}/1`,
-    objects: `t/${BANK.objects}/${level}`,
+    header: `t/${bank(BANK.settings)}/${level}/0`,
+    tasks: `t/${bank(BANK.settings)}/${level}/1`,
+    objects: `t/${bank(BANK.objects)}/${level}`,
     ...placement,
-    pvs: `t/${BANK.quadPvs}/${level * 2}`,
-    pvsCodes: `t/${BANK.quadPvs}/${level * 2 + 1}`,
-    geometry: `t/4/${level}`,
+    pvs: `t/${bank(BANK.quadPvs)}/${level * 2}`,
+    pvsCodes: `t/${bank(BANK.quadPvs)}/${level * 2 + 1}`,
+    geometry: `t/${bank(0x04)}/${level}`,
   };
 }
 
-export const skyAssetId = (set: number): string => `t/${BANK.sky}/${set}`;
+export const skyAssetId = (set: number, bank: BankMap = RETAIL): string => `t/${bank(BANK.sky)}/${set}`;
 
 export const levelName = (level: number): string => LEVEL_ID[level] ?? `level ${level}`;
 
@@ -89,6 +105,8 @@ export interface LevelData {
   zones: TriggerZone[];
   spawnPoints: SpawnPoint[];
   unread7: AimPointDef[];
+  /** ECTS only: placement index 0 (no reader in the decomp). */
+  ectsIndex0: EctsPlacement0[];
   camPoses: CamPose[];
   cylinderSets: BoundCylinderSet[];
   particleSlots: ParticleResource[];
@@ -109,10 +127,10 @@ export interface LevelPart<K extends string = string, T = unknown> {
 
 /** Decodes every level data piece of `level` (worker side). */
 export async function loadLevelData(ex: Explorer, level: number): Promise<LevelData> {
-  const ids = levelAssetIds(level);
+  const ids = levelAssetIds(level, bankMapOf(ex));
   const warnings: string[] = [];
   const get = async <T>(id: string): Promise<T | null> => {
-    if (!mapped(ex) || !ex.asset(id)) return null;
+    if (!ex.asset(id)) return null;
     try {
       const d = await ex.decode(id);
       for (const w of d.warnings ?? []) warnings.push(`${id}: ${w}`);
@@ -123,7 +141,7 @@ export async function loadLevelData(ex: Explorer, level: number): Promise<LevelD
     }
   };
   const header = await get<LevelHeader>(ids.header);
-  const sky = header && header.skyMode === 4 ? await get<SkyData>(skyAssetId(header.skyTextureSet)) : null;
+  const sky = header && header.skyMode === 4 ? await get<SkyData>(skyAssetId(header.skyTextureSet, bankMapOf(ex))) : null;
   return {
     level,
     levelName: levelName(level),
@@ -136,6 +154,7 @@ export async function loadLevelData(ex: Explorer, level: number): Promise<LevelD
     zones: (await get<TriggerZone[]>(ids.zones)) ?? [],
     spawnPoints: (await get<SpawnPoint[]>(ids.spawnPoints)) ?? [],
     unread7: (await get<AimPointDef[]>(ids.unread7)) ?? [],
+    ectsIndex0: (await get<EctsPlacement0[]>(ids.ectsIndex0)) ?? [],
     camPoses: (await get<CamPose[]>(ids.camPoses)) ?? [],
     cylinderSets: (await get<BoundCylinderSet[]>(ids.cylinderSets)) ?? [],
     particleSlots: (await get<ParticleResource[]>(ids.particleSlots)) ?? [],

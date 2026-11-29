@@ -41,7 +41,7 @@ const poolBytes = (ex: Explorer, id: number): Uint8Array | undefined => {
 
 /** The level header of level `id` (bank 0x15, entry 0), if the ROM has one. */
 export function levelHeader(ex: Explorer, id: number): LevelHeaderInfo | undefined {
-  const a = ex.asset(`t/21/${id}/0`);
+  const a = ex.retailAsset([0x15, id, 0]);
   if (!a) return undefined;
   try {
     return readLevelHeader(ex.unpacked(a));
@@ -52,7 +52,7 @@ export function levelHeader(ex: Explorer, id: number): LevelHeaderInfo | undefin
 
 /** The level's TriggerZone table (bank 0x0C, entry 5). src: src/game/Env/ZoneBounds/zonebounds.c (rom_loadPathTo(&zones, 3, 0xC, level, 5)) */
 function levelZones(ex: Explorer, id: number): Uint8Array | undefined {
-  const a = ex.asset(`t/12/${id}/5`);
+  const a = ex.retailAsset([0x0c, id, 5]);
   if (!a) return undefined;
   try {
     return ex.unpacked(a);

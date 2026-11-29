@@ -216,6 +216,8 @@ const vol255 = (v: number) => (v === 0 ? 255 : v & 0xff);
 export interface TimelineContext {
   /** Asset ids that exist (to only link to real assets). */
   has: (id: string) => boolean;
+  /** Retail bank number -> this ROM's bank index, for the asset ids of links (default: the identity, US/EU). */
+  bank?: (retail: number) => number;
   /** Ticks per second, when not 60. */
   ticksPerSecond?: number;
   /** Why ticksPerSecond is unverified, when it is. */
@@ -228,7 +230,12 @@ export interface TimelineContext {
 export const EU_TIMING_NOTE =
   'assumes 60 ticks/s (unverified on EU: PAL VI retraces at 50/s and the tick values equal US; if gRawFrameTicks is not rescaled, real times are 1.2x longer)';
 
+// src: src/init/Audio/Mp3Stream/mp3stream.c:mp3_startTrack (rom_findPath(&size, 2, 22, id)); level geometry: bank 4
+const voiceAssetId = (ctx: TimelineContext, n: number) => `t/${(ctx.bank ?? ((k: number) => k))(0x16)}/${n}`;
+const levelAssetId = (ctx: TimelineContext, n: number) => `t/${(ctx.bank ?? ((k: number) => k))(0x04)}/${n}`;
+
 export function buildTimeline(file: SeqFile, ctx: TimelineContext): CutsceneTimeline {
+  const voiceId = (n: number) => voiceAssetId(ctx, n);
   const endTime = computeEndTime(file);
   // Only lists below numTracks are ever read (gSeqTrackCounts bounds every loop).
   const timed = Array.from({ length: file.numTracks }, (_, i) => (file.events[i] ? timeEvents(file.events[i]!) : []));
@@ -283,7 +290,7 @@ export function buildTimeline(file: SeqFile, ctx: TimelineContext): CutsceneTime
     for (const e of events) {
       if (e.type === 11 && e.a4 === 0) {
         const nx = evs.find((n) => n.index > e.index && n.type === 11 && (n.a4 === 3 || n.a4 === 0));
-        voice.push({ track: i, mp3: e.value, asset: `t/22/${e.value}`, exists: ctx.has(`t/22/${e.value}`), start: e.time, until: nx?.time, volume: vol255(e.a6) });
+        voice.push({ track: i, mp3: e.value, asset: voiceId(e.value), exists: ctx.has(voiceId(e.value)), start: e.time, until: nx?.time, volume: vol255(e.a6) });
       } else if ((e.type === 6 || (e.type === 10 && e.a4 === 0))) {
         sounds.push({ track: i, sound: e.value, start: e.time, end: e.end, type: e.type as 6 | 10, volume: vol255(e.a6), cents: e.a5 * 50 });
       } else if (e.type === 8) {
@@ -383,6 +390,8 @@ export function subtitleCues(evs: TimedEvent[], track: number, texts: (DecodedTe
 }
 
 function describe(e: TimedEvent, evs: TimedEvent[], file: SeqFile, endTime: number, ctx: TimelineContext): TimelineEvent {
+  const voiceId = (n: number) => voiceAssetId(ctx, n);
+  const levelId = (n: number) => levelAssetId(ctx, n);
   const base = (kind: EventKind, label: string, detail = '', extra: Partial<TimelineEvent> = {}): TimelineEvent => ({ ...e, kind, label, detail, ...extra });
   const next = (type: number, m: Match = {}) => findEvent(evs, e.index, type, m, endTime);
   const args = `unk4 ${e.a4}, unk5 ${e.a5}, unk6 ${e.a6}`;
@@ -415,7 +424,7 @@ function describe(e: TimedEvent, evs: TimedEvent[], file: SeqFile, endTime: numb
       else if (span && e.a4 !== 0) label = `${name} (end)`;
       if (e.value === 0x44) label = `${name} → level ${e.a4}${e.a5 ? `, spawn ${e.a6}` : ''}`;
       if (e.value === 0x1e) label = `${name} → cutscene ${e.a4}`;
-      if (e.value === 0x44 && ctx.has(`t/4/${e.a4}`)) refs.push({ id: `t/4/${e.a4}`, rel: 'level' });
+      if (e.value === 0x44 && ctx.has(levelId(e.a4))) refs.push({ id: levelId(e.a4), rel: 'level' });
       return base('command', label, `${hex2(e.value)}: ${args}`, { end, refs: refs.length ? refs : undefined });
     }
     case 6:
@@ -437,7 +446,7 @@ function describe(e: TimedEvent, evs: TimedEvent[], file: SeqFile, endTime: numb
       return base('eye', `eye ${e.a4} = ${e.value + 10}`, 'Actor.eyeCode');
     case 11: {
       const acts: Record<number, string> = { 0: 'start', 1: 'fade volume', 2: 'fade end', 3: 'stop', 4: 'pause', 5: 'resume' };
-      const refs = e.a4 === 0 && ctx.has(`t/22/${e.value}`) ? [{ id: `t/22/${e.value}`, rel: 'voice' }] : undefined;
+      const refs = e.a4 === 0 && ctx.has(voiceId(e.value)) ? [{ id: voiceId(e.value), rel: 'voice' }] : undefined;
       const end = e.a4 === 1 ? next(11, { value: e.value, a4: 2 }).time : undefined;
       return base('voice', e.a4 === 0 ? `voice ${e.value}` : `voice ${acts[e.a4] ?? `action ${e.a4}`}`, `volume ${vol255(e.a6)}`, { refs, end });
     }
