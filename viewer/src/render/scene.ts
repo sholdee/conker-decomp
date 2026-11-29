@@ -7,6 +7,7 @@ import { buildShader, MAX_POINT_LIGHTS, type BlendFactor, type ShaderSource } fr
 import type { DecodedImage } from '../n64/texprovider.ts';
 import type { Bone } from '../formats/model/common.ts';
 import { MeshPoser } from './pose.ts';
+import type { N64MaterialData } from './n64clip.ts';
 
 /**
  * Lights used when the game's own lights are not known (they come from the level at run time).
@@ -168,6 +169,8 @@ export function makeMaterial(m: DlMaterial, textures: (THREE.DataTexture | null)
       uFogParams: { value: new THREE.Vector2(0, 0) },
       uTile0Off: { value: new THREE.Vector2(0, 0) },
       uTile1Off: { value: new THREE.Vector2(0, 0) },
+      // The microcode's clip ratio while the clipped pass draws the triangles its clipper cuts (render/n64clip.ts); 0: off.
+      uN64Clip: { value: 0 },
     },
     // The N64 has no notion of a missing texel: a texel input without a loaded texture reads white.
     side: s.cull === 'back' ? THREE.FrontSide : s.cull === 'front' ? THREE.BackSide : THREE.DoubleSide,
@@ -189,6 +192,7 @@ export function makeMaterial(m: DlMaterial, textures: (THREE.DataTexture | null)
     material.blending = THREE.NoBlending;
   }
   material.visible = s.cull !== 'both';
+  material.userData.n64 = { clipVertex: shader.vertexClipped } satisfies N64MaterialData;
   return { material, shader };
 }
 

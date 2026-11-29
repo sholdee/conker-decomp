@@ -30,6 +30,8 @@ export interface RenderState {
 
 export interface ShaderSource {
   vertex: string;
+  /** The vertex shader of the clipped pass (render/n64clip.ts): the same outputs for a corner of a clipped triangle. */
+  vertexClipped: string;
   fragment: string;
   state: RenderState;
   usesTexel0: boolean;
@@ -252,10 +254,10 @@ export function buildShader(m: DlMaterial): ShaderSource {
   const genS = (m.texture.scaleS / 65536) * 1024;
   const genT = (m.texture.scaleT / 65536) * 1024;
 
-  const vertex = `
-in vec4 aColor;
-in vec2 aUv;
-in float aUnlit;
+  // What the microcode computes for one vertex of the display list: the shade colour, the texture coordinates
+  // and the clip-space position. Both vertex shaders call it: the plain one for the vertex itself, the clipped
+  // one (see below) for the three vertices of the triangle that the microcode's clipper cut.
+  const vertexCommon = `
 uniform vec3 uAmbient;
 uniform vec3 uLightColor;
 uniform vec3 uLightDir;
@@ -265,27 +267,93 @@ uniform vec4 uPointPos[${MAX_POINT_LIGHTS}];
 uniform vec3 uPointCol[${MAX_POINT_LIGHTS}];
 uniform vec3 uPointDir[${MAX_POINT_LIGHTS}];
 uniform vec2 uFogParams;
+uniform float uN64Clip;
 out vec4 vShade;
 out float vW;
 out vec2 vUv;
-${lighting ? vertexLightGlsl(variant, m.geometryMode) : ''}void main() {
-  vec4 shade = aColor;
-  vUv = aUv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+out float vClipped;
+${lighting ? vertexLightGlsl(variant, m.geometryMode) : ''}void n64Vertex(vec3 pos, vec3 nrm, vec4 colour, vec2 uv, float unlit, out vec4 shade, out vec2 st, out vec4 clip) {
+  shade = colour;
+  st = uv;
+  clip = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
 ${lighting ? `  // World space: the microcode lights in model space with the light directions rotated into it.
-  vec3 wn = mat3(modelMatrix) * normal;
-  vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
-  if (aUnlit < 0.5) shade.rgb = mix(shade.rgb, litShade(aColor.rgb, wn, wp), uLighting);
-${texgen ? `  vUv = texgenSt(${variant.background ? 'colourNormal(aColor.rgb)' : 'wn'}) * vec2(${f(genS)}, ${f(genT)});\n` : ''}` : ''}${fog ? `  // G_FOG: the fog factor replaces the shade alpha. src: G_MW_FOG (gSPFogPosition): z / w * multiplier + offset
-  shade.a = clamp((gl_Position.z / max(gl_Position.w, 1e-6) * uFogParams.x + uFogParams.y) / 255.0, 0.0, 1.0);
-` : ''}  // The RDP steps the shade colour across the screen in equal steps: no perspective correction (only the texture
-  // coordinates get one). The shade times w, divided by w again in the fragment shader, gives that. A triangle
-  // that crosses the near plane is an approximation: the console's clipper mixes the shade at the cut, the GPU's
-  // mixes shade * w. A w below the near plane's is raised to it, which keeps the cut's colour between those of
-  // the two vertices. Checked against captures of the real RDP (tools/fidelity).
-  float nearW = projectionMatrix[2][3] != 0.0 ? projectionMatrix[3][2] / (projectionMatrix[2][2] - 1.0) : 0.0;
-  vW = max(gl_Position.w, nearW);
+  vec3 wn = mat3(modelMatrix) * nrm;
+  vec3 wp = (modelMatrix * vec4(pos, 1.0)).xyz;
+  if (unlit < 0.5) shade.rgb = mix(shade.rgb, litShade(colour.rgb, wn, wp), uLighting);
+${texgen ? `  st = texgenSt(${variant.background ? 'colourNormal(colour.rgb)' : 'wn'}) * vec2(${f(genS)}, ${f(genT)});\n` : ''}` : ''}${fog ? `  // G_FOG: the fog factor replaces the shade alpha. src: G_MW_FOG (gSPFogPosition): z / w * multiplier + offset
+  shade.a = clamp((clip.z / max(clip.w, 1e-6) * uFogParams.x + uFogParams.y) / 255.0, 0.0, 1.0);
+` : ''}}
+// True for a vertex that sends its triangles to the microcode's clipper: outside the guard band (uN64Clip times
+// the view), at or beyond the far plane, or with w at or below 0. src: n64/clip.ts:clipFlagged
+bool n64Flagged(vec4 c) {
+  return c.z >= c.w || max(abs(c.x), abs(c.y)) >= uN64Clip * c.w;
+}
+// The RDP steps the shade colour across the screen in equal steps: no perspective correction (only the texture
+// coordinates get one). The shade times w, divided by w again in the fragment shader, gives that.
+void n64Out(vec4 shade, vec4 clip) {
+  gl_Position = clip;
+  if (uN64Clip > 0.0) {
+    // The game's microcodes have no near plane (".NoN"): what is nearer is drawn, with the depth of a vertex not
+    // below 0 (ucode 0x191C: VGE with 0 on the screen z). The GPU's near plane would cut it away.
+    gl_Position.z = max(clip.z, -clip.w);
+    vW = max(clip.w, 1e-6);
+  } else {
+    // Without the clipped pass (render/n64clip.ts) a triangle that crosses the near plane is an approximation:
+    // the GPU's clipper mixes shade * w at the cut. A w below the near plane's is raised to it, which keeps the
+    // cut's colour between those of the two vertices.
+    float nearW = projectionMatrix[2][3] != 0.0 ? projectionMatrix[3][2] / (projectionMatrix[2][2] - 1.0) : 0.0;
+    vW = max(clip.w, nearW);
+  }
   vShade = shade * vW;
+}
+`;
+  const vertex = `
+in vec4 aColor;
+in vec2 aUv;
+in float aUnlit;
+${vertexCommon}void main() {
+  vec4 shade;
+  vec4 clip;
+  n64Vertex(position, normal, aColor, aUv, aUnlit, shade, vUv, clip);
+  // A triangle with a flagged vertex is not drawn here (the fragment shader drops it): the clipped pass draws
+  // what the microcode's clipper makes of it.
+  vClipped = uN64Clip > 0.0 && n64Flagged(clip) ? 1.0 : 0.0;
+  n64Out(shade, clip);
+}
+`;
+  // The clipped pass: one vertex is a corner of the fan that the microcode's clipper makes of a triangle
+  // (n64/clip.ts). It carries the triangle's three vertices and its own weights of them (aBary). The shade,
+  // the texture coordinates and the position are those of the three vertices mixed with the weights, which is
+  // what the microcode computes along each cut edge. render/n64clip.ts fills the attributes for each camera.
+  // A WebGL program has 16 attribute slots and three.js declares three of its own, so the values are packed:
+  // aP: the position of a vertex and its "unlit" flag; aN: its normal and the corner's weight of it.
+  const vertexClipped = `
+in vec4 aP0;
+in vec4 aP1;
+in vec4 aP2;
+in vec4 aN0;
+in vec4 aN1;
+in vec4 aN2;
+in vec4 aC0;
+in vec4 aC1;
+in vec4 aC2;
+in vec2 aUv0;
+in vec2 aUv1;
+in vec2 aUv2;
+${vertexCommon}void main() {
+  vec4 s0, s1, s2, c0, c1, c2;
+  vec2 t0, t1, t2;
+  n64Vertex(aP0.xyz, aN0.xyz, aC0, aUv0, aP0.w, s0, t0, c0);
+  n64Vertex(aP1.xyz, aN1.xyz, aC1, aUv1, aP1.w, s1, t1, c1);
+  n64Vertex(aP2.xyz, aN2.xyz, aC2, aUv2, aP2.w, s2, t2, c2);
+  vec3 k = vec3(aN0.w, aN1.w, aN2.w);
+  // A cut corner keeps whole bytes of the mixed colour (ucode 0x145C-0x1460, 0x1660: VMUDM / VMADM, then SUV).
+  vec4 shade = floor((s0 * k.x + s1 * k.y + s2 * k.z) * 255.0 + 0.002) / 255.0;
+  vUv = t0 * k.x + t1 * k.y + t2 * k.z;
+  vClipped = 0.0;
+  // The same test as the plain shader makes, on the same numbers: exactly the triangles it drops are drawn here.
+  if (uN64Clip > 0.0 && (n64Flagged(c0) || n64Flagged(c1) || n64Flagged(c2))) n64Out(shade, c0 * k.x + c1 * k.y + c2 * k.z);
+  else n64Out(shade, vec4(2.0, 2.0, 2.0, 1.0));
 }
 `;
 
@@ -325,6 +393,7 @@ precision highp int;
 in vec4 vShade;
 in float vW;
 in vec2 vUv;
+in float vClipped;
 uniform vec4 uPrim;
 uniform vec4 uEnv;
 uniform vec4 uFog;
@@ -366,6 +435,7 @@ vec4 cycle1(vec4 comb, vec4 t0, vec4 t1, vec4 shade, float noise) {
   return vec4(${e1.rgb}, ${e1.alpha});
 }
 void main() {
+  if (vClipped > 0.0) discard;
   vec4 shade = vShade / vW;
   float noise = hash(gl_FragCoord.xy);
 ${lodCode}  vec4 tex0 = ${tex0 ? 'tile0Sample(uTex0, uSize0, vUv)' : 'vec4(1.0)'};
@@ -381,5 +451,5 @@ ${test.mode === 'blend' ? '  if (uWire < 0.5 && px.a < uBlend.a) discard;\n' : '
   const text = twoCycle
     ? [`cycle 1 rgb: ${e0.rgb}`, `cycle 1 alpha: ${e0.alpha}`, `cycle 2 rgb: ${e1.rgb}`, `cycle 2 alpha: ${e1.alpha}`]
     : [`rgb: ${e1.rgb}`, `alpha: ${e1.alpha}`];
-  return { vertex, fragment, state, usesTexel0: tex0, usesTexel1: tex1, twoCycle, text };
+  return { vertex, vertexClipped, fragment, state, usesTexel0: tex0, usesTexel1: tex1, twoCycle, text };
 }

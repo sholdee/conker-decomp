@@ -14,6 +14,7 @@ import { applyRuntimeFrame } from '../../src/formats/model/applyframe.ts';
 import type { DecodedModel } from '../../src/formats/model/common.ts';
 import { decodeCharacterModel } from '../../src/formats/model/index.ts';
 import type { DlColor } from '../../src/n64/dl.ts';
+import { installN64Clip } from '../../src/render/n64clip.ts';
 import { buildScene, type FilterMode } from '../../src/render/scene.ts';
 import { initialRuntimeState, runtimeFrame } from '../../src/runtime/model.ts';
 import { withRenderModeTable } from '../../src/runtime/rendermode.ts';
@@ -64,6 +65,8 @@ export interface SceneSpec {
   minLevel?: number;
   /** Moves the image by a part of a pixel (x to the right, y down), to test the pixel grid. */
   pixelOffset?: [number, number];
+  /** False: without the clipped pass (render/n64clip.ts), as the renderer was before it. Default: with it, as the views. */
+  clip?: boolean;
 }
 
 export interface SceneResult {
@@ -192,6 +195,9 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
 
   const scene = new THREE.Scene();
   scene.add(built.root);
+  // as the views do: the triangles that the microcode's clipper cuts are drawn as its fans
+  const clip = installN64Clip(scene);
+  clip.enabled = spec.clip ?? true;
   r.setClearColor(0x000000, 0);
   const clearAll = () => {
     // clear the whole target, then draw inside the game's scissor rectangle only
@@ -230,9 +236,12 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
     g.mesh.material = im;
   }
   clearAll();
+  // (the identity materials draw every triangle whole)
+  clip.enabled = false;
   r.render(scene, cam);
   r.autoClear = true;
   const ids = readPixels(r, target, W, H);
+  clip.dispose();
   built.groups.forEach((g, i) => (g.mesh.material = saved[i]));
   for (const m of idMaterials) m.dispose();
   r.setRenderTarget(null);

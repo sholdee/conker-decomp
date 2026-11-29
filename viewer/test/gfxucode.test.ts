@@ -9,10 +9,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compareReplay, emptyCompare, mergeCompare, type CompareResult } from '../src/gfxrsp/compare.ts';
+import { compareClip, perspective, runClipCase, type ClipCase, type ClipVertex } from '../src/gfxrsp/clipcase.ts';
+import { mtxFixed } from '../src/gfxrsp/gbiw.ts';
 import { GfxMachine, loadUcodePack } from '../src/gfxrsp/machine.ts';
 import { parseRdp } from '../src/gfxrsp/rdp.ts';
 import { REPLAY_LOOKAT, replay, type ReplayLights } from '../src/gfxrsp/replay.ts';
 import { recordRuns, replayRun, SWEEP_LIGHTS, type SweepLights } from '../src/gfxrsp/sweep.ts';
+import { clipTriangle } from '../src/n64/clip.ts';
 import type { DlInitialState, Segment } from '../src/n64/dl.ts';
 import { GM } from '../src/n64/gbi.ts';
 import { lightingVariant, litShade, quantiseDirection } from '../src/n64/vertexlight.ts';
@@ -269,6 +272,110 @@ describe.skipIf(!hasWasm() || !FIRST)('the graphics microcodes on the RSP interp
     expect(Math.floor(s[0])).toBe(137);
     expect(litShade(lightingVariant(0), GM.LIGHTING, [255, 0, 0, 255], [0, 0, 127], 0x80, [0, 0, 0], lights)).toEqual([255, 0, 0, 255]);
     expect(Math.floor(litShade(lightingVariant(4), GM.LIGHTING, [255, 0, 0, 255], [0, 0, 127], 0, [0, 0, 0], lights)[0])).toBe(39);
+  });
+
+  // ---- the clipper (docs/formats/gfx-ucode.md, "The clipper") ---------------------------------------------
+  it('the clipper: no near plane; triangles are cut at w = 0, the far plane and three times the view, into a fan around the last corner', async () => {
+    const machine = await machineFor(FIRST!);
+    const p = perspective(45, 320 / 240, 20, 6000);
+    const white: [number, number, number, number] = [200, 200, 200, 255];
+    const v = (x: number, y: number, z: number, rgba = white): ClipVertex => ({ pos: [x, y, z], rgba });
+    const one = (t: [ClipVertex, ClipVertex, ClipVertex], ucode = 0) => {
+      const c: ClipCase = { ucode, proj: p.proj, perspNorm: p.perspNorm, width: 320, height: 240, triangles: [t] };
+      const m = mtxFixed(p.proj);
+      const clip = t.flatMap((q) => {
+        const [x, y, z] = q.pos;
+        return [x * m[0] + y * m[4] + z * m[8] + m[12], x * m[1] + y * m[5] + z * m[9] + m[13], x * m[2] + y * m[6] + z * m[10] + m[14], x * m[3] + y * m[7] + z * m[11] + m[15]];
+      });
+      return { c, drawn: runClipCase(machine, c)[0], fan: clipTriangle(clip) };
+    };
+    // In the view: not clipped, one triangle.
+    let r = one([v(-50, -30, -400), v(50, -30, -400), v(0, 40, -400)]);
+    expect(r.fan).toBe(null);
+    expect(r.drawn.length).toBe(1);
+    // Nearer than the near plane (z -5 to -15, near is 20), in front of the eye: drawn all the same, not clipped.
+    r = one([v(-2, -1, -5), v(2, -1, -5), v(0, 2, -15)]);
+    expect(r.fan).toBe(null);
+    expect(r.drawn.length).toBe(1);
+    // Behind the eye: nothing.
+    r = one([v(-50, -30, 400), v(50, -30, 400), v(0, 40, 400)]);
+    expect(r.fan).toEqual([]);
+    expect(r.drawn.length).toBe(0);
+    // A floor under the eye, from far in front to behind it. The clipper cuts it at w = 0, then at the guard band:
+    // three times the view, so x from -320 to 640 and y to 480 for a view of 320 by 240. Of the fan's four triangles
+    // the two below the screen are not drawn.
+    r = one([v(-300, -60, -900, [250, 250, 250, 255]), v(300, -60, -900, [250, 250, 250, 255]), v(0, -60, 600, [10, 10, 10, 255])]);
+    expect(r.fan!.length).toBe(4);
+    expect(r.drawn.length).toBe(2);
+    const xs = r.drawn.flatMap((t) => t.v.map((q) => q.x));
+    expect(Math.abs(Math.min(...xs) - -320)).toBeLessThan(1);
+    expect(Math.abs(Math.max(...xs) - 640)).toBeLessThan(1);
+    // The shade at the cut is the mix along the edge in clip space, and the RDP steps it evenly from there: in the
+    // middle of the bottom row of the screen the microcode and the model agree, and a plane over the whole
+    // triangle (what a renderer without the clipper has) is far off.
+    const cmp = compareClip(r.c, 0, r.drawn);
+    expect(cmp.both).toBeGreaterThan(1000);
+    expect(cmp.max).toBeLessThan(2.5);
+    // Beyond the far plane: cut there (z = w).
+    r = one([v(-300, -100, -5000), v(300, -100, -5000), v(0, 100, -7000)]);
+    expect(r.fan!.length).toBe(2);
+    expect(r.drawn.length).toBe(2);
+  });
+
+  it('the clipper model agrees with the microcode for random triangles around the eye, on the main and the level microcodes', async () => {
+    const machine = await machineFor(FIRST!);
+    const p = perspective(45, 292 / 216, 20, 6000);
+    let seed = 12345;
+    const rnd = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296;
+    for (const ucode of [0, 4]) {
+      const triangles: ClipCase['triangles'] = [];
+      for (let i = 0; i < 300; i++) {
+        const q = (): ClipVertex => ({
+          pos: [Math.round((rnd() - 0.5) * 1600), Math.round((rnd() - 0.5) * 600 - (i & 1 ? 150 : 0)), Math.round((rnd() - 0.6) * 2400)],
+          rgba: [Math.round(rnd() * 255), Math.round(rnd() * 255), Math.round(rnd() * 255), 255],
+        });
+        triangles.push([q(), q(), q()]);
+      }
+      const c: ClipCase = { ucode, proj: p.proj, perspNorm: p.perspNorm, width: 320, height: 240, triangles };
+      const drawn = runClipCase(machine, c);
+      const m = mtxFixed(p.proj);
+      let both = 0;
+      let only = 0;
+      let sum = 0;
+      let max = 0;
+      let clipped = 0;
+      let wholeSum = 0;
+      let wholeBoth = 0;
+      triangles.forEach((t, ti) => {
+        const clip = t.flatMap((q) => {
+          const [x, y, z] = q.pos;
+          return [x * m[0] + y * m[4] + z * m[8] + m[12], x * m[1] + y * m[5] + z * m[9] + m[13], x * m[2] + y * m[6] + z * m[10] + m[14], x * m[3] + y * m[7] + z * m[11] + m[15]];
+        });
+        const fan = clipTriangle(clip);
+        if (!fan) return;
+        clipped++;
+        const r = compareClip(c, ti, drawn[ti]);
+        both += r.both;
+        only += r.onlyUcode + r.onlyModel;
+        sum += r.mean * r.both;
+        max = Math.max(max, r.max);
+        if (clip[3] > 0 && clip[7] > 0 && clip[11] > 0) {
+          const w = compareClip(c, ti, drawn[ti], 3, true);
+          wholeSum += w.mean * w.both;
+          wholeBoth += w.both;
+        }
+      });
+      console.log(`clipper, microcode ${ucode}: ${clipped} of ${triangles.length} triangles clipped; ${both} sample points, ${only} on one side only; shade mean ${(sum / both).toFixed(3)} max ${max.toFixed(2)}; one plane over the triangle instead: mean ${(wholeSum / wholeBoth).toFixed(2)}`);
+      expect(clipped).toBeGreaterThan(200);
+      expect(both).toBeGreaterThan(200_000);
+      // The same pixels: what differs is the edge (the RDP decoder gets a corner's x from the edge slopes).
+      expect(only / both).toBeLessThan(0.01);
+      // The microcode keeps whole bytes at each cut and has a 16-bit cut position: half a unit in the mean.
+      expect(sum / both).toBeLessThan(0.6);
+      expect(max).toBeLessThan(10);
+      // Without the clipper the same triangles are 5 units off in the mean.
+      expect(wholeSum / wholeBoth).toBeGreaterThan(3);
+    }
   });
 });
 

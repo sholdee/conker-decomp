@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GAME_LIGHT_DIR } from '../model/applyframe.ts';
 import type { DecodedModel } from '../model/common.ts';
 import { CameraRig } from '../../render/camera.ts';
+import { installN64Clip } from '../../render/n64clip.ts';
 import { buildScene, type BuiltScene, type FilterMode, type SceneLights } from '../../render/scene.ts';
 import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, type RuntimeState } from '../../runtime/model.ts';
 import { collapseHiddenBones, mulSlots } from '../../runtime/attachments.ts';
@@ -554,6 +555,8 @@ export class LevelContent {
 export class LevelViewer {
   readonly rig: CameraRig;
   readonly scene = new THREE.Scene();
+  /** The triangles the microcode's clipper cuts (the floor under the camera), as it draws them (render/n64clip.ts). */
+  private n64clip = installN64Clip(this.scene);
   readonly content: LevelContent;
   private renderer: THREE.WebGLRenderer;
   private host: HTMLElement;
@@ -837,6 +840,7 @@ export class LevelViewer {
     this.offChange();
     this.rig.dispose();
     this.select(null);
+    this.n64clip.dispose();
     this.content.dispose();
     for (const g of Object.values(this.overlays)) disposeGroup(g);
     this.renderer.dispose();

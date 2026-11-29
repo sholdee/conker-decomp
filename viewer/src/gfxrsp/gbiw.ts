@@ -72,9 +72,13 @@ export class DlWriter {
     return this.moveWord(MW.PERSPNORM, 0, scale & 0xffff);
   }
 
-  /** gSPClipRatio(r): the four G_MW_CLIP words. */
+  /**
+   * gSPClipRatio(r): the four G_MW_CLIP words. The positive planes take minus the ratio as 16 bits
+   * (FR_POS_FRUSTRATIO_3 is 0x0000FFFD): the high half of the word is the plane's z coefficient and stays 0.
+   */
   clipRatio(r: number): this {
-    return this.moveWord(MW.CLIP, 0x04, r).moveWord(MW.CLIP, 0x0c, r).moveWord(MW.CLIP, 0x14, -r).moveWord(MW.CLIP, 0x1c, -r);
+    const neg = -r & 0xffff;
+    return this.moveWord(MW.CLIP, 0x04, r).moveWord(MW.CLIP, 0x0c, r).moveWord(MW.CLIP, 0x14, neg).moveWord(MW.CLIP, 0x1c, neg);
   }
 
   /** gSPGeometryMode(clear, set) */

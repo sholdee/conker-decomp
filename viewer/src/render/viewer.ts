@@ -9,6 +9,7 @@ import type { DecodedImage } from '../n64/texprovider.ts';
 import type { CameraState } from '../ui/hashstate.ts';
 import { collapseHiddenBones } from '../runtime/attachments.ts';
 import { CameraRig } from './camera.ts';
+import { installN64Clip } from './n64clip.ts';
 import { buildScene, type BuiltScene, type SceneLights, type SceneOptions } from './scene.ts';
 
 /** Something drawn with the model that takes its options and lights (render/parts.ts:PartRig). */
@@ -35,6 +36,8 @@ export class ModelViewer {
   readonly rig: CameraRig;
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
+  /** Draws what the microcode's clipper makes of the triangles that reach behind the camera (render/n64clip.ts). */
+  private n64clip = installN64Clip(this.scene);
   private skeleton?: THREE.Group;
   private observer: ResizeObserver;
   private frame = 0;
@@ -277,6 +280,7 @@ export class ModelViewer {
     this.observer.disconnect();
     this.offChange();
     this.rig.dispose();
+    this.n64clip.dispose();
     this.built.dispose();
     this.skeleton?.traverse((o) => {
       const m = o as THREE.Mesh;
