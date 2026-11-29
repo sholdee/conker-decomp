@@ -2,6 +2,7 @@
 // See docs/formats/anim.md.
 
 import type { Asset, Decoded } from '../../core/asset.ts';
+import { prettyEnum } from '../../core/banks.ts';
 import { isFill, type Range } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
@@ -78,7 +79,8 @@ export interface AnimClipValue {
   playedFrames: number;
   /** Anim table entries that play this clip (bank 02). */
   uses: ClipUse[];
-  skeleton?: { source: string; bones: Bone[]; inferred?: boolean; candidates?: string[] };
+  /** The bones the clip plays on; candidates: the other models of the set (or, inferred, of the bone count). */
+  skeleton?: { source: string; bones: Bone[]; inferred?: boolean; candidates?: Record<string, Bone[]> };
   sine: Float32Array | null;
   /** Packed channels that vary (bits > 0), of all. */
   animatedChannels: number;
@@ -110,20 +112,43 @@ function clipSkeleton(ex: Explorer, bank: number, owner: number, nb: number): An
     return s && { source: s.source, bones: s.bones };
   }
   const known = instanceModels(ex, owner);
+  const withBones = (models: number[]) => {
+    const out: Record<string, Bone[]> = {};
+    for (const m of models) {
+      const s = attachSkeleton(ex, m);
+      if (s) out[s.source] = s.bones;
+    }
+    return out;
+  };
   if (known) {
     const s = attachSkeleton(ex, known[0]);
-    if (s) return { source: s.source, bones: s.bones, candidates: known.map((m) => `t/9/${m}`) };
+    if (s) return { source: s.source, bones: s.bones, candidates: known.length > 1 ? withBones(known) : undefined };
   }
   // No pair in the C: offer the attachment models with the clip's bone count (inferred).
-  const cands: string[] = [];
-  const b9 = ex.node([9]);
-  for (let m = 0; m < (b9?.children?.length ?? 0); m++) {
-    const s = attachSkeleton(ex, m);
-    if (s && s.bones.length === nb) cands.push(s.source);
-  }
+  const cands = attachBoneCounts(ex).get(nb) ?? [];
   if (!cands.length) return undefined;
-  const first = attachSkeleton(ex, Number(cands[0].split('/')[2]))!;
-  return { source: first.source, bones: first.bones, inferred: true, candidates: cands };
+  const first = attachSkeleton(ex, cands[0])!;
+  return { source: first.source, bones: first.bones, inferred: true, candidates: withBones(cands) };
+}
+
+const boneCountCache = new WeakMap<Explorer, Map<number, number[]>>();
+/** Bone count -> the bank 09 models with that many bones (for the 0A sets the C pairs with no model). */
+function attachBoneCounts(ex: Explorer): Map<number, number[]> {
+  let m = boneCountCache.get(ex);
+  if (!m) {
+    m = new Map();
+    const b9 = ex.node([9]);
+    for (let i = 0; i < (b9?.children?.length ?? 0); i++) {
+      try {
+        const s = attachSkeleton(ex, i);
+        if (s) (m.get(s.bones.length) ?? m.set(s.bones.length, []).get(s.bones.length)!).push(i);
+      } catch {
+        // not a model with a bone table
+      }
+    }
+    boneCountCache.set(ex, m);
+  }
+  return m;
 }
 
 export const animClip: FormatModule<AnimClipValue> = {
@@ -133,9 +158,9 @@ export const animClip: FormatModule<AnimClipValue> = {
   match: (a, ex) => mapped(ex) && !!a.path && a.path.length === 3 && (a.path[0] === 0x02 || a.path[0] === 0x0a),
   describe: (a) => {
     const [bank, owner, k] = a.path!;
-    const who = bank === 0x02 ? typeName(owner) : `set ${owner}`;
+    const who = bank === 0x02 ? (CHARACTER_TYPE[owner] ? prettyEnum(CHARACTER_TYPE[owner]) : `model 0x${owner.toString(16).toUpperCase()}`) : `set ${owner}`;
     return {
-      label: `${bank === 0x02 ? 'Character anim' : 'Object anim'} · ${who} · clip ${k >> 1} ${k & 1 ? 'frames' : 'header'}`,
+      label: `${bank === 0x02 ? 'Anim' : 'Object anim'} · ${who} · clip ${k >> 1} · ${k & 1 ? 'frames' : 'header'}`,
       name: bank === 0x02 ? CHARACTER_TYPE[owner] : undefined,
     };
   },
@@ -228,7 +253,7 @@ export const animTable: FormatModule<AnimTableValue> = {
   label: 'Model animation table',
   category: 'animations',
   match: (a, ex) => mapped(ex) && !!a.path && a.path.length === 2 && a.path[0] === 0x0f,
-  describe: (a) => ({ label: `Anim table · ${typeName(a.path![1])}`, name: CHARACTER_TYPE[a.path![1]] }),
+  describe: (a) => ({ label: `Anim table · ${CHARACTER_TYPE[a.path![1]] ? prettyEnum(CHARACTER_TYPE[a.path![1]]) : typeName(a.path![1])}`, name: CHARACTER_TYPE[a.path![1]] }),
   decode(bytes, asset, ex): Decoded<AnimTableValue> {
     const model = asset.path![1];
     const r = decodeAnimTable(bytes);
@@ -291,7 +316,7 @@ export const vertexMorph: FormatModule<MorphValue> = {
   describe: (a) => {
     const [, g, p, k] = a.path!;
     const grp = VTX_MORPH_GROUPS[g];
-    return { label: `Vertex morph · ${grp ? typeName(grp.kind) : `group ${g}`} · part ${p} · keyframe ${k}`, name: grp?.name };
+    return { label: `Morph · ${grp ? prettyEnum(grp.name) : `group ${g}`} · part ${p} · keyframe ${k}`, name: grp?.name };
   },
   decode(bytes, asset, ex): Decoded<MorphValue> {
     const [, g, p, k] = asset.path!;
