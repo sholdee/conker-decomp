@@ -479,7 +479,7 @@ function findParticleTexInfos(ex: Explorer, d: Uint8Array): { at: number; list: 
   const COUNT = 69;
   const files: { i: number; size: number }[] = [];
   for (const a of ex.assets.values()) {
-    if (a.path?.length === 2 && a.path[0] === 0 && a.compressed) files.push({ i: a.path[1], size: rzipSize(ex.rom, a.rom.start) });
+    if (a.path?.length === 2 && a.path[0] === 0) files.push({ i: a.path[1], size: a.compressed ? rzipSize(ex.rom, a.rom.start) : a.rom.end - a.rom.start });
   }
   if (!files.length) return undefined;
   const n = Math.max(COUNT, ...files.map((f) => f.i + 1));

@@ -148,6 +148,9 @@ function decodeParticle(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<
   }
   const warnings: string[] = [];
   const used = p.frameCount * p.frameSize;
+  // A few entries are stored without rzip (US: 40-45) although sprite_freeTypeTextures always inflates the file.
+  if (!asset.compressed) warnings.push('stored uncompressed; the game passes every particle file to boot_decompress');
+  if (bytes.length < used) warnings.push(`file is ${bytes.length} bytes, gParticleTexInfos says ${used}`);
   if (w * h * 2 + (w * h) / 2 !== p.frameSize) warnings.push(`frame size ${p.frameSize} is not 2.5 bytes per texel of ${w}x${h}`);
   const acc = account(bytes, used, warnings);
   return {
@@ -169,7 +172,7 @@ export const particleTexture: FormatModule<ParticleValue> = {
   label: 'Particle sprite texture',
   category: 'textures',
   // The ECTS prototype's banks mean other things (docs/formats/containers.md).
-  match: (a, ex) => ex.version.id !== 'ects' && a.path?.length === 2 && a.path[0] === 0x00 && a.compressed,
+  match: (a, ex) => ex.version.id !== 'ects' && a.path?.length === 2 && a.path[0] === 0x00,
   describe: (a) => ({ label: `Particle sprite ${a.path![1]}` }),
   decode: decodeParticle,
   exporters: [{ id: 'png', label: 'PNG frames', run: (v, a) => texturePngs(`particle_${String(a.path![1]).padStart(2, '0')}`, v.frames, []) }],

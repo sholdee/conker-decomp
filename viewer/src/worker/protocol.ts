@@ -33,6 +33,10 @@ export interface Api {
   export(id: string, exporter: string): ExportFile[];
   search(query: string, limit: number): Asset[];
   coverage(): CoverageReport;
+  /** Assets for a bulk export (all, or one category), in index order. */
+  assetList(category: string | null): { id: string; label: string; category: string; format: string }[];
+  /** An asset's files for a bulk export: its format's first exporter, else the raw unpacked .bin; plus the stored .rzip when asked. */
+  exportBundle(id: string, includeStored: boolean): ExportFile[];
 }
 
 export type Method = keyof Api;
