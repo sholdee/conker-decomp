@@ -1449,7 +1449,7 @@ void blood_spawnActorImpact(Actor *actor, Vec3f *from, Vec3f *to,
                     break;
                 }
                 return;
-            case 66:
+            case MODEL_FLAMETHROWER_IMP:
                 if ((math_random() & 3) == 0) {
                     mode = 2;
                     break;
