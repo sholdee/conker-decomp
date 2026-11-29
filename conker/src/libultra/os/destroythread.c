@@ -1,3 +1,8 @@
+/*
+ * Project-owned: upstream ultralib's src/os/destroythread.c at e24c836796, changed to match the 2.0G
+ * code of the ROM: the walk of the active queue stops at a NULL tlnext (the form upstream keeps for
+ * GCC builds before 2.0J), not at the idle thread's priority -1.
+ */
 #include "PR/os_internal.h"
 #include "PRinternal/osint.h"
 
@@ -17,17 +22,6 @@ void osDestroyThread(OSThread* t) {
     if (__osActiveQueue == t) {
         __osActiveQueue = __osActiveQueue->tlnext;
     } else {
-#if BUILD_VERSION >= VERSION_J || (!defined(__GNUC__) && BUILD_VERSION >= VERSION_I)
-        pred = __osActiveQueue;
-        while (pred->priority != -1) {
-            succ = pred->tlnext;
-            if (succ == t) {
-                pred->tlnext = t->tlnext;
-                break;
-            }
-            pred = succ;
-        }
-#else
         pred = __osActiveQueue;
         succ = pred->tlnext;
         while (succ != NULL) {
@@ -38,7 +32,6 @@ void osDestroyThread(OSThread* t) {
             pred = succ;
             succ = pred->tlnext;
         }
-#endif
     }
 
     if (t == __osRunningThread) {
