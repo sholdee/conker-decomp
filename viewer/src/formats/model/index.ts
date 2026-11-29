@@ -4,7 +4,7 @@
 // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_emitModel (how the display lists are drawn)
 
 import type { Decoded } from '../../core/asset.ts';
-import { s8, s32, u16, u32, type Range } from '../../core/bytes.ts';
+import { s8, s16, s32, u16, u32, type Range } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import type { Segment } from '../../n64/dl.ts';
@@ -29,6 +29,7 @@ import {
   type ModelSectionInfo,
   type ModelTexture,
   type RunList,
+  type Section,
 } from './common.ts';
 
 const HEADER_SIZE = 0x38;
@@ -67,23 +68,62 @@ function readFaceDef(ex: Explorer, index: number): { def?: CharacterRuntimeInput
   }
 }
 
+/** The seven sections of a ModelHeader, by name. src: modelload.c:model_load */
+export interface CharacterModelSections {
+  vtxIndices: Section;
+  dlists: Section;
+  bones: Section;
+  textures: Section;
+  normals: Section;
+  dlists2: Section;
+  levelChannels: Section;
+}
+
+/** The section table of a character model file (ModelHeader). */
+export function characterModelSections(b: Uint8Array): CharacterModelSections {
+  const [vtxIndices, dlists, bones, textures, normals, dlists2, levelChannels] = readSections(b, 0, 7);
+  return { vtxIndices, dlists, bones, textures, normals, dlists2, levelChannels };
+}
+
+/**
+ * The vertex array of a character model: the Vtx records from the header up to the next section present
+ * (gModelVertexCounts), and the vtxIndices table (gModelVtxIndices: the first vertex of each vertex group, which the
+ * vertex morphs and UV animation index by). `end` is 0 when the model has no display list table.
+ * src: modelload.c:model_load
+ */
+export function characterVertices(b: Uint8Array, sec = characterModelSections(b)): { end: number; count: number; vtxIndices: number[] } {
+  const end = sec.vtxIndices.size ? sec.vtxIndices.offset : sec.dlists.offset;
+  const count = end ? Math.floor((end - HEADER_SIZE) / 16) : 0;
+  const vtxIndices: number[] = [];
+  for (let i = 0; i + 4 <= sec.vtxIndices.size; i += 4) vtxIndices.push(s32(b, sec.vtxIndices.offset + i));
+  return { end, count, vtxIndices };
+}
+
+/** Vtx.ob (s16 x, y, z) of the first `count` vertices of a character model, as stored. */
+export function characterVertexPositions(b: Uint8Array, count: number): Int16Array {
+  const positions = new Int16Array(count * 3);
+  for (let i = 0; i < count; i++) for (let k = 0; k < 3; k++) positions[i * 3 + k] = s16(b, HEADER_SIZE + i * 16 + k * 2);
+  return positions;
+}
+
 export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer): Decoded<DecodedModel> {
   const warnings: string[] = [];
-  const sec = readSections(b, 0, 7);
-  const [vtxIndices, dlists, bonesSec, texturesSec, , dlists2, channels] = sec;
+  const named = characterModelSections(b);
+  const { vtxIndices, dlists, bones: bonesSec, textures: texturesSec, dlists2, levelChannels: channels } = named;
+  const sec = [vtxIndices, dlists, bonesSec, texturesSec, named.normals, dlists2, channels];
   const covered: Range[] = [{ start: 0, end: HEADER_SIZE }];
   const sections: ModelSectionInfo[] = sec.map((s, i) => ({ name: SECTION_NAMES[i][0], offset: s.offset, size: s.size, note: SECTION_NAMES[i][1] }));
 
   // The vertices run from the header to the next section present.
   // src: modelload.c:model_load (gModelVertexCounts)
-  const vend = vtxIndices.size ? vtxIndices.offset : dlists.offset;
+  const vtx = characterVertices(b, named);
+  const vend = vtx.end;
   if (!vend) throw new Error('model has no display list table');
-  const vertexCount = Math.floor((vend - HEADER_SIZE) / 16);
+  const vertexCount = vtx.count;
   covered.push({ start: HEADER_SIZE, end: HEADER_SIZE + vertexCount * 16 });
   sections.unshift({ name: 'vertices', offset: HEADER_SIZE, size: vend - HEADER_SIZE, note: `${vertexCount} Vtx (16 bytes each)` });
 
-  const groups: number[] = [];
-  for (let i = 0; i + 4 <= vtxIndices.size; i += 4) groups.push(s32(b, vtxIndices.offset + i));
+  const groups = vtx.vtxIndices;
   covered.push({ start: vtxIndices.offset, end: vtxIndices.offset + groups.length * 4 });
 
   const dlOffsets: number[] = [];

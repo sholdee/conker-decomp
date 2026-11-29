@@ -15,7 +15,9 @@ import {
   TRACK_TYPES,
 } from './commands.ts';
 import type { ChannelKey, PathKey, RawEvent, SeqFile, TrackInfo } from './seqfile.ts';
-import { decodeSeqText, type DecodedText } from './text.ts';
+import { US_FONT_CHARSET } from '../font/glyphs.ts';
+import { plainText, textCodes, type TextCodes } from '../text/codes.ts';
+import { textPages, type TextPage } from '../text/index.ts';
 
 export const TICKS_PER_SECOND = 60;
 
@@ -73,7 +75,7 @@ export interface SubtitleCue {
   end: number;
   /** Colour index (u.subtitle.unk5): 0 white, 1 light yellow, 2 dark grey. */
   color: number;
-  /** Decoded text of the page (runtime only). */
+  /** The page as plain text (text/codes.ts:plainText; runtime only). */
   content: string;
 }
 
@@ -139,7 +141,7 @@ export interface CutsceneTimeline {
   sounds: SoundCue[];
   music: MusicCue[];
   textBoxes: TextRef[];
-  texts: (DecodedText | null)[];
+  texts: (CutsceneText | null)[];
   /** Event type / command counts (for the summary). */
   stats: { events: number; keys: number; pathKeys: number };
 }
@@ -222,6 +224,23 @@ export interface TimelineContext {
   ticksPerSecond?: number;
   /** Why ticksPerSecond is unverified, when it is. */
   timingNote?: string;
+  /** This ROM's text codes and font charset (default: the US ones). */
+  text?: { codes: TextCodes; charset: number[] };
+}
+
+/** One gSeqTextLists entry: the text box style its first byte picks, and its pages (the game-text decoder). */
+export interface CutsceneText {
+  /** 'BE' / 'BF' when the text starts with that style byte. */
+  style?: 'BE' | 'BF';
+  pages: TextPage[];
+}
+
+/** A leading 0xBE / 0xBF picks the subtitle box style (config.flags 0x8013 / 0x8019) and is not drawn; the rest is
+ *  game text, split into pages and tokenized by the text decoder.
+ *  src: src/game/Cutscene/SeqEvents/seqevents.c:cutscene_handleEvent1 (subtitle types) */
+export function cutsceneText(bytes: number[], codes: TextCodes, charset: number[]): CutsceneText {
+  const style = bytes[0] === 0xbe ? 'BE' : bytes[0] === 0xbf ? 'BF' : undefined;
+  return { style, pages: textPages(style ? bytes.slice(1) : bytes, codes, charset) };
 }
 
 /** EU runs the VI in PAL mode (osViModePalLan1, 50 retraces per second) but its bank 06 timing values
@@ -239,7 +258,8 @@ export function buildTimeline(file: SeqFile, ctx: TimelineContext): CutsceneTime
   const endTime = computeEndTime(file);
   // Only lists below numTracks are ever read (gSeqTrackCounts bounds every loop).
   const timed = Array.from({ length: file.numTracks }, (_, i) => (file.events[i] ? timeEvents(file.events[i]!) : []));
-  const texts = file.texts.map((t) => (t ? decodeSeqText(t.bytes) : null));
+  const tx = ctx.text ?? { codes: textCodes('us'), charset: US_FONT_CHARSET };
+  const texts = file.texts.map((t) => (t ? cutsceneText(t.bytes, tx.codes, tx.charset) : null));
 
   // ---- prescan (src: sequence.c:cutscene_prescanEvents) ----
   const has5 = (v: number) => timed.some((l) => l.some((e) => e.type === 5 && e.value === v));
@@ -359,14 +379,15 @@ export function buildTimeline(file: SeqFile, ctx: TimelineContext): CutsceneTime
  *  src: seqevents.c:cutscene_handleEvent1 (subtitle types), sequence.c:cutscene_getSubtitleSlot,
  *  cutscene_releaseSubtitle; Text/TextBox/textbox.c:text_updateBox, text_closeBoxAfterPage,
  *  text_closeBoxNow, text_closeBoxSkipPages, text_removeBox. */
-export function subtitleCues(evs: TimedEvent[], track: number, texts: (DecodedText | null)[], endTime: number): SubtitleCue[] {
+export function subtitleCues(evs: TimedEvent[], track: number, texts: (Pick<CutsceneText, 'pages'> | null)[], endTime: number): SubtitleCue[] {
   const out: SubtitleCue[] = [];
   type Open = { e: TimedEvent; page: number; start: number; color: number };
   let open = null as Open | null;
   const pagesOf = (o: TimedEvent) => texts[o.value]?.pages ?? [];
   const emit = (end: number) => {
     if (!open) return;
-    const content = pagesOf(open.e)[open.page] ?? '';
+    const page = pagesOf(open.e)[open.page];
+    const content = page ? plainText(page.tokens) : '';
     out.push({ track, language: SUBTITLE_LANGUAGE[open.e.type], text: open.e.value, page: open.page, start: open.start, end, color: open.color, content });
   };
   for (const e of evs) {

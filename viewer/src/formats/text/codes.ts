@@ -204,6 +204,23 @@ export function plainLine(ts: Token[], max = 48): string {
   return s.length > max ? s.slice(0, max - 1).trimEnd() + '…' : s;
 }
 
+/**
+ * The text of tokens as plain text (subtitle files, tooltips): the glyphs and the line breaks. The colour, flash and
+ * wave codes and the escapes draw nothing and are dropped; an icon becomes '[icon XX]' and a byte the font cannot
+ * draw as intended its markup ('{XX}'), so no byte that shows on screen is lost.
+ */
+export function plainText(ts: Token[]): string {
+  let s = '';
+  for (const t of ts) {
+    if (t.k === 'text' || t.k === 'fmt') s += t.s;
+    else if (t.k === 'nl') s += '\n';
+    else if (t.k === 'page') s += '\n\n';
+    else if (t.k === 'icon') s += `[icon ${hex2(t.code)}]`;
+    else if (t.k === 'raw') s += tokenMarkup(t);
+  }
+  return s;
+}
+
 /** Language names by gTextLanguage value. The C only numbers them; the names are ROM evidence (the
  * placeholder hint texts of languages 1, 3 and 4 name their language, language 2's is in French). */
 export const LANGUAGES = ['English', 'Spanish', 'French', 'German', 'Japanese'];

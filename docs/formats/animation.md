@@ -159,7 +159,10 @@ click to go to a frame; the timed events are the diamonds), a scrub slider, the 
 and the **Morph** keyframe. The pose is the evaluator's, skinned on the CPU onto the textured, lit model
 (`render/pose.ts`: every vertex follows one matrix, `v' = (v - bind) * M`, normals turn with `M`), so the N64 shaders
 stay as they are. The skeleton overlay follows the pose. The clip view (banks 02 and 0A) draws the same textured model
-on its skeleton player (`render/skinhook.ts` fills the skinning hook).
+on its skeleton player (`render/skinned.ts:loadSkinnedModel`). The bone tables (`anim/skeleton.ts`) and the
+morph view's vertices (`anim/morph.ts:modelVertices`) are read with the model formats' parsers
+(`model/index.ts:characterModelSections`, `characterVertices`; `modelasset/index.ts:attachModelSections`;
+`model/common.ts:readBones`).
 
 The link keeps the anim (`clip`: the anim id, or `c` and the clip number) and the frame (`t`). A link with a frame
 opens paused on it.

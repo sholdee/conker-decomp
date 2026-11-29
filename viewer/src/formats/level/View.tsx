@@ -14,7 +14,7 @@ import type { CameraRig } from '../../render/camera.ts';
 import type { DecodedModel } from '../model/common.ts';
 import { pickDetail, pickLabel } from './describe.ts';
 import { OVERLAYS, type OverlayId } from './overlays.ts';
-import { LevelViewer, type LayerId, type Pick } from './scene3d.ts';
+import { LevelViewer, levelModelJobs, loadLevelModels, type LayerId, type Pick } from './scene3d.ts';
 import type { LevelScene } from './types.ts';
 import './level.css';
 
@@ -93,29 +93,10 @@ export default function LevelView(props: ViewProps<LevelScene>) {
     setRig(vw.rig);
     const offStats = vw.onStats(setStats);
     if (init.selection) vw.select(init.selection);
-    const jobs: { id: string; add: (m: DecodedModel) => void }[] = [];
-    if (v.geometry) jobs.push({ id: v.geometry, add: (m) => vw.setGeometry(m) });
-    for (const id of new Set(v.objects.flatMap((o) => (o.model.kind === 'object' && o.model.asset && !o.skipped ? [o.model.asset] : []))))
-      jobs.push({ id, add: (m) => vw.addObjectModel(id, m) });
-    const types = new Map<number, string>();
-    for (const c of v.characters) if (c.asset && !c.skipped) types.set(c.type, c.asset);
-    for (const [type, id] of types) jobs.push({ id, add: (m) => vw.addCharacterModel(type, m, v.characters) });
+    // Each model goes through the viewer, which asks for a frame.
+    const jobs = levelModelJobs(v, vw.content).map((j) => ({ id: j.id, add: (m: DecodedModel) => (j.add(m), vw.requestRender()) }));
     setLoading({ done: 0, total: jobs.length, errors: [] });
-    (async () => {
-      let done = 0;
-      const errors: string[] = [];
-      for (const j of jobs) {
-        try {
-          const d = await props.client.decode(j.id);
-          if (!alive) return;
-          j.add(d.value as DecodedModel);
-        } catch (e) {
-          errors.push(`${j.id}: ${(e as Error).message}`);
-        }
-        done++;
-        if (alive) setLoading({ done, total: jobs.length, errors: [...errors] });
-      }
-    })();
+    loadLevelModels(props.client, jobs, () => alive, (done, errors) => setLoading({ done, total: jobs.length, errors: [...errors] }));
     return () => {
       alive = false;
       offStats();

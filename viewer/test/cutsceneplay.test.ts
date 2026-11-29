@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Asset } from '../src/core/asset.ts';
 import type { Explorer } from '../src/core/explorer.ts';
+import { pathId } from '../src/core/romtable.ts';
 import type { AnimClipValue } from '../src/formats/anim/index.ts';
 import { CHANNEL_FIELDS } from '../src/formats/cutscene/commands.ts';
 import { cutsceneGlb } from '../src/formats/cutscene/gltf.ts';
@@ -18,20 +19,26 @@ import {
   frameCount,
   frameOf,
   letterboxBars,
+  levelVisibilityAt,
   projection,
   sampleFrame,
   secondsAt,
   shotAt,
   tickAt,
   tickOfFrame,
+  worldAt,
   type Clock,
 } from '../src/formats/cutscene/playback.ts';
-import { animSchedule, baseSpawnRecords, framePlaying, MULTIPLAYER_SPAWN_LEVELS, playerType, rootOffsetYOf, type StageAnim } from '../src/formats/cutscene/stage.ts';
+import { animSchedule, framePlaying, type StageAnim } from '../src/formats/cutscene/stage.ts';
+import { baseCharacterType } from '../src/formats/anim/index.ts';
+import { baseSpawnRecords, playerCharacterType } from '../src/formats/level/assemble.ts';
+import { rootOffsetYOf } from '../src/formats/modeldef/index.ts';
 import { bindPose, bindTranslations, skin } from '../src/formats/cutscene/skin.ts';
 import type { TrackState } from '../src/formats/cutscene/evaluate.ts';
 import type { RawEvent } from '../src/formats/cutscene/seqfile.ts';
 import { timeEvents } from '../src/formats/cutscene/timeline.ts';
 import type { DecodedModel } from '../src/formats/model/common.ts';
+import type { LevelScene } from '../src/formats/level/types.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
 const ev = (type: number, delta: number, value: number, a4 = 0, a5 = 0, a6 = 0): RawEvent => ({ type, delta, value, a4, a5, a6 });
@@ -174,7 +181,9 @@ for (const ver of ALL) {
           if (x.type !== undefined) expect(x.rootOffsetY, `${a.id} actor ${x.id}`).toBe(rootOffsetYOf(ex, x.type));
           if (x.rootOffsetY) lifted++;
           // level_loadSpawnTable: record 0 is the player.
-          if (x.spawn?.index === 0 && x.spawn.base) expect(x.type, `${a.id} player`).toBe(playerType(st.level));
+          if (x.spawn?.index === 0 && x.spawn.base) expect(x.type, `${a.id} player`).toBe(playerCharacterType(st.level));
+          // The clips come from bank 02 [baseCharacterType] (Actor.animBankTable), the table from the group leader.
+          if (x.type !== undefined) for (const s of x.anims) if (s.clip) expect(s.clip.startsWith(`${pathId(ex.physicalPath([0x02, baseCharacterType(x.type)])!)}/`), `${a.id} actor ${x.id} clip ${s.clip}`).toBe(true);
         }
         // shotAt does not depend on what was asked before (a seek back gives the same shot as playing to it).
         {
@@ -310,8 +319,13 @@ for (const ver of ALL) {
       }
       let levels = 0;
       for (const id of backdrops) {
+        // The backdrop is the level scene; its geometry decodes (not kept in the caches: both are large).
         const b = ex.asset(id) as Asset;
-        const d = ex.format(b.format)!.decode(ex.unpacked(b), b, ex) as { value: DecodedModel };
+        expect(b.format, id).toBe('levelscene');
+        const sc = ((await ex.format(b.format)!.decode(ex.unpacked(b), b, ex)) as { value: LevelScene }).value;
+        expect(sc.geometry, id).toBeTruthy();
+        const g = ex.asset(sc.geometry!) as Asset;
+        const d = ex.format(g.format)!.decode(ex.unpacked(g), g, ex) as { value: DecodedModel };
         expect(d.value.mesh.vertexCount, id).toBeGreaterThan(0);
         levels++;
       }
@@ -323,10 +337,51 @@ for (const ver of ALL) {
       expect(levels).toBeGreaterThan(40);
     }, 900_000);
 
+    it.skipIf(ver !== 'us')('hides the level copies of the characters and objects the cutscene draws itself', async () => {
+      const ex = await explorer(ver);
+      const scenes = new Map<string, LevelScene>();
+      let actorCopies = 0, objectCopies = 0, unboundShown = 0, scenesWithLevel = 0;
+      for (const a of cutscenes(ex)) {
+        const v = (await ex.decode(a)).value as CutsceneValue;
+        const st = v.stage;
+        if (!st.backdrop) continue;
+        scenesWithLevel++;
+        let sc = scenes.get(st.backdrop);
+        if (!sc) {
+          const b = ex.asset(st.backdrop) as Asset;
+          sc = ((await ex.format(b.format)!.decode(ex.unpacked(b), b, ex)) as { value: LevelScene }).value;
+          scenes.set(st.backdrop, sc);
+        }
+        const vis = levelVisibilityAt(st, worldAt(st, v.timeline.startTime));
+        for (const x of st.actors) {
+          if (!x.spawn || !x.model) continue;
+          // The level scene's character of the same spawn record has the track's unique_id (the two id spaces agree).
+          const nBase = baseSpawnRecords(ex, st.level).records.length;
+          const copy = sc.characters.find((c) => (c.record >= 0 ? nBase + c.record : c.base) === x.spawn!.index);
+          if (copy) expect(copy.uniqueId, `${a.id} actor ${x.id} slot ${x.spawn.index}`).toBe(x.id);
+          for (const c of sc.characters.filter((c) => c.uniqueId === x.id)) {
+            expect(vis.character(c), `${a.id} actor ${x.id}: level copy shown`).toBe(false);
+            actorCopies++;
+          }
+        }
+        for (const o of st.objects) {
+          if (!o.model) continue;
+          for (const p of sc.objects.filter((p) => p.id === o.id)) {
+            expect(vis.object(p), `${a.id} object ${o.id}: level copy shown`).toBe(false);
+            objectCopies++;
+          }
+        }
+        if (st.world.showUnboundActors.some((s) => s.value)) unboundShown++;
+      }
+      console.log(`${ver}: ${scenesWithLevel} scenes in a level scene, ${actorCopies} level characters and ${objectCopies} level objects replaced by the stage's, ${unboundShown} scenes show unbound actors (command 8)`);
+      expect(actorCopies).toBeGreaterThan(100);
+      expect(objectCopies).toBeGreaterThan(0);
+    }, 900_000);
+
     it.skipIf(ver === 'ects')('loads the base spawn set level_loadSpawnTable picks for the level', async () => {
       const ex = await explorer(ver);
-      const sp = baseSpawnRecords(ex, 1);
-      const mp = baseSpawnRecords(ex, MULTIPLAYER_SPAWN_LEVELS[0]);
+      const sp = baseSpawnRecords(ex, 1).records;
+      const mp = baseSpawnRecords(ex, 26).records; // LEVEL_WMP_HEIST
       expect(sp.length).toBe(5);
       expect(mp.length).toBe(16);
       expect(mp.map((r) => r.unique_id)).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));

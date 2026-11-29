@@ -15,8 +15,9 @@ import { buildBoneMatrices, type AnimChannel, type Bone } from '../anim/eval.ts'
 import type { AnimHeader } from '../anim/header.ts';
 import { evalTrack, type TrackState } from './evaluate.ts';
 import type { CutsceneValue } from './index.ts';
-import { framePlaying, type StageActor, type StageAnim } from './stage.ts';
+import { framePlaying, type CutsceneStage, type StageActor, type StageAnim, type WorldStep } from './stage.ts';
 import type { SubtitleCue } from './timeline.ts';
+import type { LevelVisibility } from '../level/scene3d.ts';
 
 const f = Math.fround;
 const UNSET = -9999;
@@ -378,6 +379,64 @@ export interface StageFrame {
   objects: ObjectFrame[];
   /** gLetterbox amount, 0-1, or 0 when off. */
   letterbox: number;
+  /** What the game draws of the level and the clip planes (StageWorld at this tick). */
+  world: WorldState;
+}
+
+export interface WorldState {
+  /** gCutsceneShowUnboundActors: the level's characters no track binds are drawn too. */
+  showUnboundActors: boolean;
+  /** gCutsceneShowUnboundObjects: the world objects no track names are drawn. */
+  showUnboundObjects: boolean;
+  /** gCutsceneHideWorld: the level display lists are not drawn. */
+  hideWorld: boolean;
+  /** The near and far planes of the cutscene camera (gNearPlaneOverride / gFarPlaneOverride, else the level's). */
+  near: number;
+  far: number;
+}
+
+/**
+ * What the game draws of the assembled level (level/scene3d.ts LevelVisibility) while the scene shows world state `w`.
+ *  - A character the stage draws (a track's actor with a spawn record and a model) is the level's own actor, moved by
+ *    the track (cutscene_spawnTrackActor: actor_findOnPath, else collision_spawnObject): its level copy is hidden.
+ *    actor_drawModel draws no other actor unless it is bound (cutscene_isActorBound) or command 8 is on.
+ *  - A world object the stage draws (a type-3 track's) is hidden; with command 9 off only the objects a track names
+ *    are drawn (gfx_buildDrawLists, cutscene_isActorIndexBound). The others draw as at load.
+ *  - Command 0x6D hides the level display lists (view_buildWorldDisplayList).
+ * src: sequence.c:cutscene_spawnTrackActor, cutscene_isActorBound, cutscene_isActorIndexBound;
+ *      src/game/Actor/ObjectUpdate/objectupdate.c:actor_drawModel; src/game/Gfx/WorldObject/worldobject.c:gfx_buildDrawLists;
+ *      src/game/View/Projection/projection.c:view_buildWorldDisplayList
+ */
+export function levelVisibilityAt(st: CutsceneStage, w: WorldState): LevelVisibility {
+  const boundActors = new Set(st.actors.map((a) => a.id));
+  const stageActors = new Set(st.actors.filter((a) => a.spawn && a.model).map((a) => a.id));
+  const stageObjects = new Set(st.objects.filter((o) => o.model).map((o) => o.id));
+  // An object with id 0 gets a free id at load (level_findFreeObjectId): no track can name it.
+  const named = new Set(st.world.boundIds.filter((id) => id !== 0));
+  return {
+    geometry: !w.hideWorld,
+    objects: true,
+    characters: true,
+    object: (o) => o.drawn && !stageObjects.has(o.id) && (w.showUnboundObjects || named.has(o.id)),
+    character: (c) => c.atLoad && !stageActors.has(c.uniqueId) && (w.showUnboundActors || boundActors.has(c.uniqueId)),
+  };
+}
+
+/** The StageWorld flags and planes at tick `t`: the last step at or before it, else the value cutscene_init sets. */
+export function worldAt(st: CutsceneStage, t: number): WorldState {
+  const at = (steps: WorldStep[], initial: number) => {
+    let v = initial;
+    for (const x of steps) if (x.time <= t) v = x.value;
+    return v;
+  };
+  const w = st.world;
+  return {
+    showUnboundActors: !!at(w.showUnboundActors, 0),
+    showUnboundObjects: !!at(w.showUnboundObjects, 1),
+    hideWorld: !!at(w.hideWorld, 0),
+    near: at(w.near, st.near),
+    far: at(w.far, st.far),
+  };
 }
 
 /** Everything the tracks drive at tick `t`, in the order of one game frame (cutscene_evalTracks, then the
@@ -452,7 +511,7 @@ export function sampleFrame(v: CutsceneValue, t: number): StageFrame {
       letterbox = clamp(states[l.track].unk28 * 0.009999999776, 0, 1);
     }
   }
-  return { tick: t, states, cameraTrack, camera, actors, objects, letterbox };
+  return { tick: t, states, cameraTrack, camera, actors, objects, letterbox, world: worldAt(v.stage, t) };
 }
 
 /** The letterbox bars screen_drawLetterbox draws, as fractions of the view height (top bar, bottom bar). */

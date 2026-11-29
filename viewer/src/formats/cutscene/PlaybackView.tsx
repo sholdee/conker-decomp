@@ -29,17 +29,6 @@ const clampPc = (x: number) => Math.max(0, Math.min(100, x));
 /** gViews[0].width: the game's screen is 320 pixels wide (the text is drawn in those pixels). */
 const SCREEN_W = 320;
 
-/** The bytes of page `page` of a cutscene text: a leading 0xBE / 0xBF style byte skipped, pages split at the page break. */
-function pageBytes(bytes: number[], page: number, pageBreak: number): number[] {
-  const b = bytes[0] === 0xbe || bytes[0] === 0xbf ? bytes.slice(1) : bytes;
-  const pages: number[][] = [[]];
-  for (const c of b) {
-    if (c === pageBreak) pages.push([]);
-    else pages[pages.length - 1].push(c);
-  }
-  return pages[page] ?? [];
-}
-
 export default function PlaybackView({ decoded, client, asset }: ViewProps<CutsceneValue>) {
   const v = decoded.value;
   const clock = useMemo(() => clockOf(v), [decoded]);
@@ -49,6 +38,7 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
   const [rig, setRig] = useState<CutsceneStage3D['rig'] | null>(null);
   const [progress, setProgress] = useState<StageLoadProgress | null>({ done: 0, total: 1, what: '' });
   const [problems, setProblems] = useState<string[]>([]);
+  const [backdropNote, setBackdropNote] = useState<string | null>(null);
   const p0 = currentParams();
   const [tick, setTick] = useState(() => {
     const t = Number(p0.tk);
@@ -99,6 +89,7 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
         if (mode === 'free') restoreCamera(s.rig);
         s.setFrame(sampleFrame(v, run.current.tick), frameOf(clock, run.current.tick));
         setProblems([...s.problems]);
+        setBackdropNote(s.backdrop?.note ?? null);
         setProgress(null);
       })
       .catch((e) => live && setProblems([(e as Error).message]));
@@ -223,8 +214,9 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
             {font && (
               <div class="csp-subs" aria-live="polite">
                 {subs.map((c, i) => {
-                  const t = v.file.texts[c.text];
-                  if (!t) return null;
+                  // The page as the text decoder split it (timeline.ts:cutsceneText): its bytes go to the ROM font.
+                  const page = v.timeline.texts[c.text]?.pages[c.page];
+                  if (!page) return null;
                   // text_placeBox (TEXTBOX_SCREEN_POS): the anchor is at width * x %, height * (1 - y %), with
                   // x %, y % = the track's pitch and yaw (config.screenXPercent / screenYPercent). The body's
                   // angle and the view clamp are not ported: the box keeps inside the view, in proportion.
@@ -232,7 +224,7 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
                   const [x, y] = s && (s.pitch || s.yaw) ? [clampPc(s.pitch), clampPc(100 - s.yaw)] : [50, 88];
                   return (
                     <div class="csp-sub" key={`${c.track}-${c.start}-${i}`} title={c.content} style={{ left: `${x}%`, top: `${y}%`, transform: `translate(-${x}%, -${y}%)` }}>
-                      <TextCanvas font={font} bytes={pageBytes(t.bytes, c.page, codes.pageBreak)} codes={codes} ink={SUB_INK[c.color] ?? SUB_INK[0]} center zoom={textZoom} />
+                      <TextCanvas font={font} bytes={page.bytes} codes={codes} ink={SUB_INK[c.color] ?? SUB_INK[0]} center zoom={textZoom} />
                     </div>
                   );
                 })}
@@ -325,7 +317,15 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
             {st.levelName ? ` · ${st.levelName}` : ''}
           </dd>
           <dt>backdrop</dt>
-          <dd>{st.backdrop ? `${st.backdrop} (TEMPORARY: bank 04 level meshes)` : 'none'}</dd>
+          <dd>
+            {st.backdrop ?? 'none'}
+            {backdropNote && <div class="fine">{backdropNote}</div>}
+            {(frame.world.hideWorld || frame.world.showUnboundActors || !frame.world.showUnboundObjects) && (
+              <div class="fine">
+                {[frame.world.hideWorld && 'level meshes hidden (0x6D)', frame.world.showUnboundActors && 'unbound characters shown (8)', !frame.world.showUnboundObjects && 'unbound objects hidden (9)'].filter(Boolean).join('; ')}
+              </div>
+            )}
+          </dd>
           <dt>camera</dt>
           <dd>
             track {frame.cameraTrack}
@@ -336,7 +336,8 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
           </dd>
           <dt>clip planes</dt>
           <dd>
-            {st.near} – {st.far}
+            {frame.world.near} – {frame.world.far}
+            {(frame.world.near !== st.near || frame.world.far !== st.far) && <span class="fine"> (level: {st.near} – {st.far})</span>}
           </dd>
         </dl>
         <h3>Actors ({st.actors.length})</h3>

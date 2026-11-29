@@ -6,6 +6,7 @@
 
 import type { Range } from '../../core/bytes.ts';
 import { s16, s8, u16, u32 } from '../../core/bytes.ts';
+import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import { CHARACTER_TYPE } from '../../gen/names.ts';
 import { classifyRest, readSections } from '../model/common.ts';
@@ -94,6 +95,25 @@ export function readModelDef(b: Uint8Array, o: number): Pick<ModelDefValue, 'eye
 }
 
 /** Decodes a bank 0x11 file. */
+/**
+ * ModelDef.rootOffsetY of character type `type` (bank 0x11 [type], s16 at +0x06 of the ModelDef entry), 0 when it has
+ * none: collision_setObjectModel copies it into the actor, and actor_emitModel lifts the root by scale_y * it.
+ * src: include/structs.h:ModelDef; src/game/Collision/Spawn/spawn.c:collision_spawnObject
+ */
+export function rootOffsetYOf(ex: Explorer, type: number): number {
+  return ex.memo(`modeldef:rootOffsetY:${type}`, (ex) => {
+    const a = ex.retailAsset([0x11, type]);
+    if (!a) return 0;
+    try {
+      const b = ex.unpacked(a);
+      const sec = readSections(b, 0, 2)[0];
+      return sec.size >= 8 ? s16(b, sec.offset + 6) : 0;
+    } catch {
+      return 0;
+    }
+  });
+}
+
 export function decodeModelDef(b: Uint8Array): { value: ModelDefValue; covered: Range[]; padding: Range[]; warnings: string[] } {
   const warnings: string[] = [];
   const sec = readSections(b, 0, 2);

@@ -358,7 +358,7 @@ export interface MorphValue {
   frameCount: number;
   /** Every keyframe of this part (x, y, z per vertex), for scrubbing; this one is keyframes[keyframe]. */
   keyframes: (Int16Array | null)[];
-  /** The model's vertices and where this part starts in them (TEMPORARY minimal read). */
+  /** The model's vertices and where this part starts in them (the character model parser: morph.ts:modelVertices). */
   base?: { positions: Int16Array; start: number };
 }
 

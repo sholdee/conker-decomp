@@ -14,8 +14,7 @@
 
 import { s16, u32 } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
-import { fileTable } from '../../core/romtable.ts';
-import { unrzip } from '../../core/rzip.ts';
+import { levelModel } from '../modelasset/index.ts';
 
 /** One leaf of the quadtree: a square cell of the XZ plane. */
 export interface QuadCell {
@@ -56,32 +55,6 @@ export interface MapTri {
   minY: number;
   maxY: number;
 }
-
-// ---- level geometry source ---------------------------------------------------------------------------------
-
-/**
- * What the quadtree needs from the level geometry: the bytes of level model 0 (a ModelAsset: displayList offset at
- * +0, the Vtx array from +0x28 up to the display list; include/structs.h:ModelAsset).
- */
-export interface LevelGeometrySource {
-  map0Model(ex: Explorer, level: number): Uint8Array | null;
-}
-
-/**
- * TEMPORARY stand-in for the level model decoder (bank 0x04 belongs to the model formats): reads entry 0 of the
- * level's model table the way level_loadModels gets gLevelModels[0] (src/game/Level/LevelModels/levelmodels.c,
- * rom_loadPathTable(.., 2, 4, levelId)). The merge replaces it with the model module's accessor.
- */
-export const TEMP_LEVEL_GEOMETRY: LevelGeometrySource = {
-  map0Model(ex, level) {
-    const a = ex.retailAsset([0x04, level]);
-    if (!a) return null;
-    const b = ex.unpacked(a);
-    const e = fileTable(b)[0];
-    if (!e) return null;
-    return e.compressed ? unrzip(b, e.offset, e.size) : b.subarray(e.offset, e.offset + e.size);
-  },
-};
 
 // ---- triangles -----------------------------------------------------------------------------------------------
 
@@ -230,18 +203,16 @@ export function buildQuadTree(tris: MapTri[]): QuadTree {
 const treeCache = new WeakMap<Explorer, Map<number, QuadTree | null>>();
 
 /**
- * Rebuilds level `level`'s map-0 quadtree from its geometry, or null without geometry. Cached per Explorer and level
- * for the default geometry source (the bitmap, the level view and loadLevelData all ask for it).
+ * Rebuilds level `level`'s map-0 quadtree from level model 0 (the level geometry decoder's levelModel; a ModelAsset:
+ * displayList offset at +0, the Vtx array from +0x28 up to the display list), or null without geometry. Cached per
+ * Explorer and level (the bitmap, the level view and loadLevelData all ask for it).
  */
-export function levelQuadTree(ex: Explorer, level: number, src: LevelGeometrySource = TEMP_LEVEL_GEOMETRY): QuadTree | null {
-  const cacheable = src === TEMP_LEVEL_GEOMETRY;
+export function levelQuadTree(ex: Explorer, level: number): QuadTree | null {
   let perLevel = treeCache.get(ex);
-  if (cacheable && perLevel?.has(level)) return perLevel.get(level)!;
-  const model = src.map0Model(ex, level);
+  if (perLevel?.has(level)) return perLevel.get(level)!;
+  const model = levelModel(ex, level, 0);
   const tree = !model || model.length < 0x28 ? null : buildQuadTree(collectDlTris(model));
-  if (cacheable) {
-    if (!perLevel) treeCache.set(ex, (perLevel = new Map()));
-    perLevel.set(level, tree);
-  }
+  if (!perLevel) treeCache.set(ex, (perLevel = new Map()));
+  perLevel.set(level, tree);
   return tree;
 }
