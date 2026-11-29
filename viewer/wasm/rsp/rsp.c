@@ -133,8 +133,57 @@ uint32_t rsp_status(void) {
   return data;
 }
 
+/* ---- DP command registers (PR/rcp.h; not from ares, see rsp.h) --------------------------------------- */
+
+/* Hands [dpCurrent, dpEnd) to the sink. The RDP reads whole 64-bit words from RDRAM, or from DMEM
+ * when DPC_STATUS has XBUS_DMEM_DMA set. */
+static void dpDeliver(void) {
+  u32 length;
+  if (rsp.dpFreeze || rsp.dpEnd <= rsp.dpCurrent) return;
+  length = rsp.dpEnd - rsp.dpCurrent;
+  if (rsp.rdpSink) {
+    if (rsp.dpXbus) {
+      u8 chunk[8];
+      u32 i, k;
+      for (i = 0; i < length; i += 8) {
+        for (k = 0; k < 8; k++) chunk[k] = rsp.mem[(rsp.dpCurrent + i + k) & DMEM_MASK];
+        rsp.rdpSink(chunk, 8);
+      }
+    } else if (rsp.rdram != 0 && rsp.dpEnd <= rsp.rdramSize) {
+      rsp.rdpSink(rsp.rdram + rsp.dpCurrent, length);
+    }
+  }
+  rsp.dpCurrent = rsp.dpEnd;
+}
+
+static u32 dpRead(u32 address) {
+  if (address == 0) return rsp.dpStart;   /* DPC_START */
+  if (address == 1) return rsp.dpEnd;     /* DPC_END */
+  if (address == 2) return rsp.dpCurrent; /* DPC_CURRENT */
+  if (address == 3)                       /* DPC_STATUS: never busy; bit 7 is "command buffer ready" */
+    return (u32)rsp.dpXbus << 0 | (u32)rsp.dpFreeze << 1 | (u32)rsp.dpFlush << 2 | 1u << 7;
+  return 0; /* DPC_CLOCK, DPC_BUFBUSY, DPC_PIPEBUSY, DPC_TMEM */
+}
+
+static void dpWrite(u32 address, u32 data) {
+  if (address == 0) rsp.dpStart = rsp.dpCurrent = data & 0xfffff8; /* DPC_START */
+  if (address == 1) {                                              /* DPC_END */
+    rsp.dpEnd = data & 0xfffff8;
+    dpDeliver();
+  }
+  if (address == 3) { /* DPC_STATUS */
+    if (data & 0x01) rsp.dpXbus = 0;
+    if (data & 0x02) rsp.dpXbus = 1;
+    if (data & 0x04) { rsp.dpFreeze = 0; dpDeliver(); }
+    if (data & 0x08) rsp.dpFreeze = 1;
+    if (data & 0x10) rsp.dpFlush = 0;
+    if (data & 0x20) rsp.dpFlush = 1;
+  }
+}
+
 uint32_t rsp_ioRead(uint32_t address) {
   u32 data = 0;
+  if (address & 8) return dpRead(address & 7);
   address &= 7;
   if (address == 0) data = rsp.dmaCurrent.pbusAddress | rsp.dmaCurrent.pbusRegion << 12; /* SP_PBUS_ADDRESS */
   if (address == 1) data = rsp.dmaCurrent.dramAddress;                                  /* SP_DRAM_ADDRESS */
@@ -153,6 +202,10 @@ uint32_t rsp_ioRead(uint32_t address) {
 
 void rsp_ioWrite(uint32_t address, uint32_t data) {
   u32 n;
+  if (address & 8) {
+    dpWrite(address & 7, data);
+    return;
+  }
   address &= 7;
   if (address == 0) { /* SP_PBUS_ADDRESS */
     rsp.dmaPending.pbusAddress = data & 0xff8;
@@ -895,10 +948,10 @@ static inline void execute(void) {
     case 0x0f: RT = immu << 16; break;            /* LUI */
     case 0x10: /* COP0 */
       if (rsn == 0x00) { /* MFC0 */
-        u32 data = (rdn & 8) == 0 ? rsp_ioRead(rdn & 7) : 0;
+        u32 data = rsp_ioRead(rdn & 15);
         if (rtn) RT = data;
       } else if (rsn == 0x04) { /* MTC0 */
-        if ((rdn & 8) == 0) rsp_ioWrite(rdn & 7, RT);
+        rsp_ioWrite(rdn & 15, RT);
       }
       break;
     case 0x12: opCOP2(op); break;
@@ -928,10 +981,12 @@ static inline void execute(void) {
 void rsp_reset(void) {
   uint8_t *rdram = rsp.rdram;
   uint32_t rdramSize = rsp.rdramSize;
+  void (*rdpSink)(const uint8_t *, uint32_t) = rsp.rdpSink;
   u32 index;
   __builtin_memset(&rsp, 0, sizeof(rsp));
   rsp.rdram = rdram;
   rsp.rdramSize = rdramSize;
+  rsp.rdpSink = rdpSink;
   rsp.halted = 1;
   rsp.nextpc = 4;
 
@@ -973,4 +1028,21 @@ uint32_t rsp_run(uint32_t maxInstructions) {
   }
   rsp.instructions += n;
   return n;
+}
+
+uint32_t rsp_runUntil(uint32_t pc, uint32_t maxInstructions) {
+  u32 n = 0;
+  pc &= 0xffc;
+  rsp.halted = 0;
+  while (!rsp.halted && n < maxInstructions) {
+    execute();
+    n++;
+    if (rsp.pc == pc) break;
+  }
+  rsp.instructions += n;
+  return n;
+}
+
+void rsp_setRdpSink(void (*sink)(const uint8_t *bytes, uint32_t length)) {
+  rsp.rdpSink = sink;
 }
