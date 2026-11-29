@@ -442,10 +442,13 @@ async function exportAllStep(page: Page, r: StepResult) {
  * run and reads the memory afterwards, the worker's high-water mark in a session.
  */
 async function coverageStep(page: Page, r: StepResult) {
-  const t0 = Date.now();
-  await page.locator('.topbar .meter').click();
-  await page.locator('.topbar .meter', { hasText: 'identified' }).waitFor({ timeout: 600_000 });
-  r.metrics = { coverageMs: Date.now() - t0, identified: (await page.locator('.topbar .meter').textContent())?.trim() ?? '' };
+  // The page must stay responsive while the worker decodes: record the frame gaps meanwhile.
+  const g = await frameGaps(
+    page,
+    `document.querySelector('.topbar .meter').click();
+     while (!document.querySelector('.topbar .meter')?.textContent?.includes('identified')) await new Promise((r) => setTimeout(r, 100));`,
+  );
+  r.metrics = { coverageMs: g.ms, maxGap: g.maxGap, p95Gap: g.p95Gap, identified: (await page.locator('.topbar .meter').textContent())?.trim() ?? '' };
   r.memory = await memory(page);
 }
 
@@ -465,6 +468,38 @@ const A11Y_LINT = `
   const ids = new Map();
   for (const el of document.querySelectorAll('[id]')) ids.set(el.id, (ids.get(el.id) || 0) + 1);
   for (const [id, n] of ids) if (n > 1) out.push('duplicate id ' + id);
+  for (const el of document.querySelectorAll('[role=tablist]')) if (!el.querySelector('[role=tab]')) out.push('role=tablist without role=tab children');
+  // Text contrast (WCAG AA: 4.5:1, 3:1 from 18.66 px bold or 24 px): each element with its own text against the
+  // first opaque background up the tree. Canvas pictures and disabled controls are not checked.
+  const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+  const lum = ([r, g, b]) => {
+    const f = (x) => ((x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const bgOf = (el) => {
+    for (let e = el; e; e = e.parentElement) {
+      const c = rgb(getComputedStyle(e).backgroundColor);
+      if (c.length >= 3 && (c.length < 4 || c[3] > 0.9)) return c;
+    }
+    return [255, 255, 255];
+  };
+  const low = new Map();
+  for (const el of document.querySelectorAll('body *')) {
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    if (el.closest('[disabled], [aria-hidden=true], option')) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
+    const fg = rgb(cs.color);
+    const L1 = lum(fg.slice(0, 3)), L2 = lum(bgOf(el).slice(0, 3));
+    const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+    const px = parseFloat(cs.fontSize), bold = Number(cs.fontWeight) >= 700;
+    const need = px >= 24 || (bold && px >= 18.66) ? 3 : 4.5;
+    if (ratio < need) {
+      const k = (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase()) + ' ' + ratio.toFixed(2) + ':1';
+      low.set(k, (low.get(k) || 0) + 1);
+    }
+  }
+  for (const [k, n] of low) out.push('low contrast ' + k + (n > 1 ? ' ×' + n : ''));
   if (!document.documentElement.lang) out.push('<html> has no lang');
   if (!document.title) out.push('no <title>');
   return [...new Set(out)];
@@ -588,8 +623,11 @@ async function tour(browserName: string, theme: 'light' | 'dark', url: string): 
       const pool = s.formats.flatMap((f) => ids.get(f) ?? []);
       const id = s.prefer && pool.includes(s.prefer) ? s.prefer : s.pick === 'largest' ? pool.sort((a, b) => (sizes.get(b) ?? 0) - (sizes.get(a) ?? 0))[0] : pool[0];
       if (!id) {
-        r.ok = false;
-        r.errors.push(`no asset of ${s.formats.join('/')}`);
+        // The prototypes do not decode every kind yet (ECTS has no models): a skip there, a failure on retail.
+        if (ver === 'us' || ver === 'eu') {
+          r.ok = false;
+          r.errors.push(`no asset of ${s.formats.join('/')}`);
+        } else r.notes.push(`skipped: this ROM has no ${s.formats.join('/')} asset`);
         continue;
       }
       r.asset = id;
@@ -609,6 +647,10 @@ async function tour(browserName: string, theme: 'light' | 'dark', url: string): 
         r.errors.push(String((e as Error).message ?? e).split('\n')[0].slice(0, 300));
       }
       await page.waitForTimeout(300);
+      // The accessibility lint on every view; each finding once per run, with the first step that showed it.
+      for (const f of (await page.evaluate(`(() => { ${A11Y_LINT} })()`).catch(() => [])) as string[]) {
+        if (!res.a11y.some((x) => x.endsWith(`: ${f}`))) res.a11y.push(`${s.key}: ${f}`);
+      }
       r.shot = `${shotBase}-${String(n++).padStart(2, '0')}-${s.key}.png`;
       await page.screenshot({ path: r.shot }).catch((e) => r.errors.push(`screenshot: ${e.message}`));
       r.errors.push(...errs);
@@ -635,7 +677,7 @@ async function tour(browserName: string, theme: 'light' | 'dark', url: string): 
       if (r.errors.length) r.ok = false;
     }
     res.memory.afterTour = await memory(page);
-    res.a11y = (await page.evaluate(`(() => { ${A11Y_LINT} })()`)) as string[];
+    for (const f of (await page.evaluate(`(() => { ${A11Y_LINT} })()`)) as string[]) if (!res.a11y.some((x) => x.endsWith(`: ${f}`))) res.a11y.push(`start page: ${f}`);
     // The help overlay is a dialog: check it opens with ? and closes with Escape.
     await page.locator('body').press('?');
     if (!(await page.locator('[role=dialog]').count())) res.a11y.push('the ? key did not open the shortcut dialog');
@@ -724,7 +766,7 @@ console.log('\nbrowser   theme  index   ' + [...STEPS.map((s) => s.key), ...EXTR
 for (const r of runs) {
   const cell = (k: string) => {
     const s = r.steps.find((x) => x.step === k);
-    return (s ? (s.ok ? `${s.ms ?? '?'}` : 'FAIL') : '-').padEnd(9);
+    return (s ? (s.ok ? `${s.ms ?? 'skip'}` : 'FAIL') : '-').padEnd(9);
   };
   console.log(`${r.browser.padEnd(10)}${r.theme.padEnd(7)}${String(r.load.indexMs ?? '-').padEnd(8)}${[...STEPS.map((s) => s.key), ...EXTRA].map(cell).join('')}`);
 }
@@ -738,7 +780,7 @@ for (const r of runs) {
     for (const e of s.notes) console.log(`  · ${s.step}: ${e}`);
     if (s.metrics) console.log(`  · ${s.step}: ${JSON.stringify(s.metrics)}`);
   }
-  if (r.a11y.length) console.log(`  a11y: ${r.a11y.join(' | ')}`);
+  for (const a of r.a11y) console.log(`  a11y ${a}`);
 }
 if (server.bundle) {
   const b = server.bundle;

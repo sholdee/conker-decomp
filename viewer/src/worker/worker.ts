@@ -5,7 +5,7 @@ import { loadRom } from '../core/rom.ts';
 import { FORMATS } from '../formats/index.ts';
 import type { ExportFile } from '../core/asset.ts';
 import { loadAudioPack } from '../audio/locate.ts';
-import { saveCachedRom } from '../ui/romcache.ts';
+import { forgetCachedRom, loadCachedRom, saveCachedRom } from '../ui/romcache.ts';
 import type { Api, AssetInfo, Request, Response, RomSummary } from './protocol.ts';
 
 let ex: Explorer | undefined;
@@ -32,28 +32,47 @@ const FRESH = new Set(['bytes', 'open', 'audioPack']);
 
 type Impl = { [K in keyof Api]: (...args: Parameters<Api[K]>) => ReturnType<Api[K]> | Promise<ReturnType<Api[K]>> };
 
+/** Loads a ROM (bytes or a File) into a new Explorer; with `save`, also keeps it in OPFS. */
+async function openRom(rom: Uint8Array | Blob, save?: boolean): Promise<RomSummary> {
+  const t0 = performance.now();
+  const bytes = rom instanceof Uint8Array ? rom : new Uint8Array(await rom.arrayBuffer());
+  const read = performance.now() - t0;
+  const loaded = await loadRom(bytes);
+  ex = new Explorer(loaded, FORMATS);
+  startup = { read, ...loaded.timings, ...ex.timings, total: performance.now() - t0 };
+  // Saved here, from the bytes the explorer keeps, so the page needs no copy of the ROM (romcache.ts).
+  const cached = save ? await saveCachedRom(loaded.bytes) : undefined;
+  if (save) startup.save = performance.now() - t0 - startup.total;
+  const s: RomSummary = {
+    version: loaded.version.id,
+    versionName: loaded.version.name,
+    verified: loaded.version.verified,
+    sha1: loaded.sha1,
+    title: loaded.title,
+    order: loaded.order,
+    assets: ex.assets.size,
+    issues: ex.issues,
+    cached,
+    timings: startup,
+  };
+  return s;
+}
+
 const impl = (progress: (done: number, total: number) => void): Impl => ({
-  async open(rom, save) {
+  open: openRom,
+  async openCached() {
     const t0 = performance.now();
-    const loaded = await loadRom(rom);
-    ex = new Explorer(loaded, FORMATS);
-    startup = { ...loaded.timings, ...ex.timings, total: performance.now() - t0 };
-    // Saved here, from the bytes the explorer keeps, so the page needs no copy of the ROM (romcache.ts).
-    const cached = save ? await saveCachedRom(loaded.bytes) : undefined;
-    if (save) startup.save = performance.now() - t0 - startup.total;
-    const s: RomSummary = {
-      version: loaded.version.id,
-      versionName: loaded.version.name,
-      verified: loaded.version.verified,
-      sha1: loaded.sha1,
-      title: loaded.title,
-      order: loaded.order,
-      assets: ex.assets.size,
-      issues: ex.issues,
-      cached,
-      timings: startup,
-    };
-    return s;
+    const bytes = await loadCachedRom();
+    if (!bytes) return null;
+    const read = performance.now() - t0;
+    try {
+      const s = await openRom(bytes, false);
+      s.timings.read = read;
+      return s;
+    } catch (e) {
+      await forgetCachedRom();
+      throw e;
+    }
   },
   tree: (kind) => (kind === 'rom' ? need().romTree() : need().libraryTree()),
   asset(id) {

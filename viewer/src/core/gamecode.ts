@@ -12,8 +12,13 @@ import type { VersionInfo } from './versions.ts';
 export const GAME_CODE_VRAM = 0x15000000;
 
 export interface GameCode {
-  /** Decompressed game code (VRAM GAME_CODE_VRAM). */
-  code: Uint8Array;
+  /**
+   * Decompressed game code (VRAM GAME_CODE_VRAM). Retail ROMs unpack the 500-odd pages on first use (the code
+   * views, the sine table): indexing does not need them, and they are most of the unpack time at start-up.
+   */
+  readonly code: Uint8Array;
+  /** False until `code` was read (Explorer.stats). */
+  codeUnpacked(): boolean;
   /** Decompressed game .data (VRAM dataVram). Undefined for layouts we cannot locate yet. */
   data?: Uint8Array;
   dataVram?: number;
@@ -26,8 +31,10 @@ export function unpackGameCode(rom: Uint8Array, v: VersionInfo): GameCode {
     // ECTS: no page table and no compression. Its boot_mainThread copies .data [dataStart, end) to dataVram
     // with rom_read, and its pagefault handler DMAs 4 KB code pages straight from start + page * 0x1000.
     const { start, dataStart, end } = v.gameRaw;
+    const code = rom.slice(start, dataStart);
     return {
-      code: rom.slice(start, dataStart),
+      code,
+      codeUnpacked: () => true,
       data: rom.slice(dataStart, end),
       dataVram: v.dataVram,
       parts: [
@@ -46,19 +53,24 @@ export function unpackGameCode(rom: Uint8Array, v: VersionInfo): GameCode {
     offs.push((w ^ v.pageKey) >>> 0);
   }
   const tableEnd = base + (offs.length + 2) * 4; // header word + offsets + terminator
-  const pages: Uint8Array[] = [];
-  let codeLen = 0;
-  for (let i = 0; i + 1 < offs.length; i++) {
-    const p = unrzip(rom, base + offs[i], offs[i + 1] - offs[i]);
-    pages.push(p);
-    codeLen += p.length;
-  }
-  const code = new Uint8Array(codeLen);
-  let at = 0;
-  for (const p of pages) {
-    code.set(p, at);
-    at += p.length;
-  }
+  const pageCount = offs.length - 1;
+  let code: Uint8Array | undefined;
+  const unpackPages = (): Uint8Array => {
+    const pages: Uint8Array[] = [];
+    let codeLen = 0;
+    for (let i = 0; i + 1 < offs.length; i++) {
+      const p = unrzip(rom, base + offs[i], offs[i + 1] - offs[i]);
+      pages.push(p);
+      codeLen += p.length;
+    }
+    const out = new Uint8Array(codeLen);
+    let at = 0;
+    for (const p of pages) {
+      out.set(p, at);
+      at += p.length;
+    }
+    return out;
+  };
   const data = unrzip(rom, base + dataOff, end - (base + dataOff));
   const lastPage = base + offs[offs.length - 1];
   const dataEnd = trimFill(rom, base + dataOff, end, 0);
@@ -66,7 +78,7 @@ export function unpackGameCode(rom: Uint8Array, v: VersionInfo): GameCode {
   const parts: GameCode['parts'] = [
     { id: 'game/header', label: 'Game code page table', range: { start: base, end: tableEnd }, kind: 'meta' },
     { id: 'game/table-pad', label: 'Page table padding', range: { start: tableEnd, end: base + offs[0] }, kind: 'padding' },
-    { id: 'game/code', label: `Game code (${pages.length} compressed 4 KB pages)`, range: { start: base + offs[0], end: lastPage }, kind: 'code', compressed: true },
+    { id: 'game/code', label: `Game code (${pageCount} compressed 4 KB pages)`, range: { start: base + offs[0], end: lastPage }, kind: 'code', compressed: true },
     // The reserved space after the last page starts with a stale word left in the packer's buffer (US:
     // 80060013, a repeat of the last page's final word; tools/pad_to.py keeps it in code_padding.bin).
     ...(padStart > lastPage
@@ -76,7 +88,15 @@ export function unpackGameCode(rom: Uint8Array, v: VersionInfo): GameCode {
     { id: 'game/data', label: 'Game .data (compressed)', range: { start: base + dataOff, end: dataEnd }, kind: 'code', compressed: true },
     { id: 'game/data-pad', label: 'Data padding', range: { start: dataEnd, end }, kind: 'padding' },
   ];
-  return { code, data, dataVram: v.dataVram, parts };
+  return {
+    get code() {
+      return (code ??= unpackPages());
+    },
+    codeUnpacked: () => code !== undefined,
+    data,
+    dataVram: v.dataVram,
+    parts,
+  };
 }
 
 /** Reads a .data address. Throws if it falls outside the blob. */

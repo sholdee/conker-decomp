@@ -33,8 +33,13 @@ export interface AssetInfo extends Asset {
 }
 
 export interface Api {
-  /** Loads a ROM (transferred). With `save`, the worker also keeps it in OPFS for the next visit. */
-  open(rom: Uint8Array, save?: boolean): RomSummary;
+  /**
+   * Loads a ROM: bytes (transferred) or a File/Blob, which the worker reads itself so that the page never holds
+   * the 64 MB. With `save`, the worker also keeps it in OPFS for the next visit.
+   */
+  open(rom: Uint8Array | Blob, save?: boolean): RomSummary;
+  /** Loads the ROM saved in OPFS, or returns null when there is none. A saved ROM that fails to load is deleted. */
+  openCached(): RomSummary | null;
   tree(kind: 'rom' | 'library'): TreeNode;
   asset(id: string): AssetInfo;
   bytes(id: string, which: 'stored' | 'unpacked', start: number, length: number): Uint8Array;

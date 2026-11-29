@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { CoverageReport, Decoded, TreeNode } from '../core/asset.ts';
 import type { AssetInfo, RomSummary } from '../worker/protocol.ts';
 import { createClient, type Client } from './client.ts';
-import { forgetCachedRom, loadCachedRom } from './romcache.ts';
+import { forgetCachedRom } from './romcache.ts';
 import { applyTheme, getTheme, type ThemeChoice } from './theme.ts';
 import { Tree } from './Tree.tsx';
 import { DropScreen } from './DropScreen.tsx';
@@ -60,13 +60,17 @@ export function App() {
     return () => removeEventListener('hashchange', f);
   }, []);
 
+  /** Opens the dropped file, or (no file) the ROM saved in OPFS. The worker reads, checks and saves the bytes. */
   const openRom = useCallback(
-    async (bytes: Uint8Array, fromCache: boolean) => {
-      setBusy('Reading ROM…');
+    async (file: Blob | null) => {
+      const fromCache = !file;
+      setBusy(fromCache ? 'Looking for a saved ROM…' : 'Reading ROM…');
       setError(null);
       try {
-        // The worker byteswaps the ROM in place and saves it in OPFS itself (romcache.ts).
-        const s = await client.open(bytes, !fromCache);
+        // The page never holds the ROM: the worker reads the File (or the OPFS copy), byteswaps it in place and
+        // saves it in OPFS itself (romcache.ts).
+        const s = file ? await client.open(file, true) : await client.openCached();
+        if (!s) return;
         const [lib, rom] = await Promise.all([client.tree('library'), client.tree('rom')]);
         setTrees({ library: lib, rom });
         setSummary(s);
@@ -84,7 +88,7 @@ export function App() {
   );
 
   useEffect(() => {
-    loadCachedRom().then((b) => (b ? openRom(b, true) : setBusy(null)));
+    openRom(null);
   }, []);
 
   // Load the routed asset.
@@ -188,7 +192,7 @@ export function App() {
   };
 
   if (!summary) {
-    return <DropScreen busy={busy} error={error} onFile={(b) => openRom(b, false)} theme={theme} setTheme={setTheme} />;
+    return <DropScreen busy={busy} error={error} onFile={(f) => openRom(f)} theme={theme} setTheme={setTheme} />;
   }
 
   return (
@@ -242,7 +246,7 @@ export function App() {
       <div class={`main${info && route.page !== 'coverage' ? '' : ' no-insp'}`}>
         <aside class="sidebar">
           <div class="side-head">
-            <div class="seg" role="tablist">
+            <div class="seg" role="group" aria-label="Sidebar view">
               <button aria-pressed={mode === 'library'} onClick={() => setMode('library')}>
                 Library
               </button>

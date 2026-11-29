@@ -4,14 +4,15 @@ import type { ThemeChoice } from './theme.ts';
 export function DropScreen(props: {
   busy: string | null;
   error: string | null;
-  onFile: (b: Uint8Array) => void;
+  /** The chosen file; the worker reads it (the page keeps no copy of the ROM). */
+  onFile: (f: Blob) => void;
   theme: ThemeChoice;
   setTheme: (t: ThemeChoice) => void;
 }) {
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const take = async (f: File | undefined) => {
-    if (f) props.onFile(new Uint8Array(await f.arrayBuffer()));
+  const take = (f: File | undefined) => {
+    if (f) props.onFile(f);
   };
   return (
     <div class="drop">

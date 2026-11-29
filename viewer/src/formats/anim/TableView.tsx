@@ -55,7 +55,7 @@ export default function TableView({ decoded, client, open }: ViewProps<AnimTable
         {v.modelName}: {t.entries.length} anims
         {v.group.length > 1 ? `, shared by ${v.group.map((g) => g.name).join(', ')}` : ''}
       </div>
-      <div class="seg" role="tablist">
+      <div class="seg" role="group" aria-label="Table part">
         {(['clips', 'reactions', 'hits', 'scripts'] as Tab[]).map((k) => (
           <button aria-pressed={tab === k} onClick={() => setTab(k)}>
             {k[0].toUpperCase() + k.slice(1)} ({k === 'clips' ? t.entries.length : k === 'reactions' ? t.reactions.length : k === 'hits' ? t.hits.length : t.scripts.length})

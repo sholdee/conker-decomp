@@ -101,11 +101,12 @@ export class Explorer {
   }
 
   /** What the explorer holds in memory, in bytes (the worker's large allocations). */
-  stats(): { rom: number; gameCode: number; gameData: number; unpackedCache: number; unpackedEntries: number; decodedEntries: number; memos: number; assets: number } {
+  stats(): { rom: number; gameCode: number | null; gameData: number; unpackedCache: number; unpackedEntries: number; decodedEntries: number; memos: number; assets: number } {
     const u = this.unpackedCache.usage;
     return {
       rom: this.rom.byteLength,
-      gameCode: this.game.code.byteLength,
+      // null while the pages are still packed (reading `code` would unpack them).
+      gameCode: this.game.codeUnpacked() ? this.game.code.byteLength : null,
       gameData: this.game.data?.byteLength ?? 0,
       unpackedCache: u.cost,
       unpackedEntries: u.entries,
