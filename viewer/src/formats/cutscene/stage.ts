@@ -6,8 +6,8 @@
 //    the debugger segment (the single-player set, or the multiplayer set for the WMP levels) followed by the
 //    level's bank 0x0E records (level_loadSpawnTable). Its `type` is the actor's CharacterType (record 0, the
 //    player, rewritten as level_loadSpawnTable does): bank 01 model `t/1/<type>`, bank 0x11 ModelDef
-//    (rootOffsetY), anim table bank 0F and clips bank 02 of the type's anim group leader
-//    (model_getAnimGroupLeader, gModelAnimGroups).
+//    (rootOffsetY), anim table bank 0F of the type's anim group leader (model_getAnimGroupLeader, gModelAnimGroups)
+//    and clips bank 02 of its base character type (player_getBaseCharacterType, gCharacterTypeGroups).
 //  - World object tracks (type 3) bind a WorldObject by its unique_id (gfx_findObjectById over
 //    db_Object_array: bank 0x0B, then bank 0x0C entry 2).
 //  - Animation events (type 2), expressions (type 12) and eye codes (type 9) on those tracks become
@@ -18,14 +18,17 @@
 // src: src/game/Level/SpawnTable/spawntable.c:level_loadSpawnTable
 // src: src/game/Gfx/WorldObject/worldobject.c:gfx_findObjectById
 
-import { s16, u16 } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import { CHARACTER_TYPE, LEVEL_ID } from '../../gen/names.ts';
 import { frameCountFor, parseAnimHeader } from '../anim/header.ts';
-import { MODEL_ANIM_GROUPS } from '../anim/index.ts';
+import { baseCharacterType } from '../anim/index.ts';
+import { animGroupLeader, baseSpawnRecords, playerCharacterType } from '../level/assemble.ts';
 import { ANIM_STOP, decodeAnimTable, type AnimTable } from '../anim/table.ts';
-import { newParts, readObjectSpawns, type ObjectSpawn } from '../leveldata/structs.ts';
-import { readSections } from '../model/common.ts';
+import { levelFog } from '../level/env.ts';
+import { sceneId } from '../level/index.ts';
+import { headerLayout } from '../leveldata/index.ts';
+import { newParts, readLevelHeader, readObjectSpawns, type ObjectSpawn } from '../leveldata/structs.ts';
+import { rootOffsetYOf } from '../modeldef/index.ts';
 import { readSpawnRecord, SPAWN_RECORD_SIZE, type SpawnRecord } from '../spawn/decode.ts';
 import { parseStream } from '../voice/stream.ts';
 import type { SeqFile } from './seqfile.ts';
@@ -105,8 +108,10 @@ export interface StageActor {
   typeName?: string;
   /** Bank 01 model asset id. */
   model?: string;
-  /** Anim group leader: bank 0F table and bank 02 clips. */
+  /** Anim group leader (model_getAnimGroupLeader): the bank 0F anim table. */
   leader?: number;
+  /** player_getBaseCharacterType: the bank 02 clip set (collision_setObjectModel: Actor.animBankTable). */
+  clipBank?: number;
   animTable?: string;
   anims: StageAnim[];
   faces: StageFace[];
@@ -138,15 +143,44 @@ export interface StageObject {
   notes: string[];
 }
 
+/** A command's value from `time` on (until the next step). */
+export interface WorldStep {
+  time: number;
+  value: number;
+}
+
+/**
+ * The type-5 commands that change what the game draws of the level while the scene plays, as steps in time order
+ * (cutscene_init resets the flags at the start). src: seqevents.c:cutscene_handleEvent1; sequence.c:cutscene_init
+ */
+export interface StageWorld {
+  /** Command 8: gCutsceneShowUnboundActors = !unk4. 0 at the start: actor_drawModel draws only the actors a track
+   *  binds (cutscene_isActorBound), so the level's other characters are hidden. */
+  showUnboundActors: WorldStep[];
+  /** Command 9: gCutsceneShowUnboundObjects = !unk4. 1 at the start; with 0 gfx_buildDrawLists draws only the world
+   *  objects a track names (cutscene_isActorIndexBound). */
+  showUnboundObjects: WorldStep[];
+  /** Command 0x6D: gCutsceneHideWorld = !unk4: view_buildWorldDisplayList skips the level display lists. */
+  hideWorld: WorldStep[];
+  /** Command 0x25: gNearPlaneOverride = unk4, or gDefaultNear for 0 (view_setClipPlanes). */
+  near: WorldStep[];
+  /** Command 0x58: gFarPlaneOverride = unk6 * 10, or gDefaultFar for 0. */
+  far: WorldStep[];
+  /** SeqTrackInfo.targetId of every track with path keys: cutscene_isActorIndexBound binds the world objects with
+   *  that unique_id (any track type, as the C compares). */
+  boundIds: number[];
+}
+
 export interface CutsceneStage {
   /** enum LevelId: bank 06 [level] is the map cutscene_start loads it for. */
   level: number;
   levelName?: string;
-  /** Bank 04 level models (the TEMPORARY backdrop until the assembled level scene lands). */
+  /** The level scene (lvl/<level>, format levelscene): the assembled level the scene plays in. */
   backdrop: string | null;
-  /** LevelHeader.nearPlane / farPlane (bank 0x15), or the defaults. */
+  /** gDefaultNear / gDefaultFar: the level fog's planes (env_blendFog, view_initDefaultProjection), or the defaults. */
   near: number;
   far: number;
+  world: StageWorld;
   actors: StageActor[];
   objects: StageObject[];
   /** Command 0x3B: gLetterbox points at the track's unk28 (percent) from `start` to `end`. */
@@ -159,41 +193,6 @@ export interface CutsceneStage {
 const DEFAULT_NEAR = 10;
 const DEFAULT_FAR = 10000;
 
-/** The anim group leader whose table and clips a model uses. src: src/game/Model/ModelLoad/modelload.c:model_getAnimGroupLeader */
-export function animLeader(type: number): number {
-  for (const g of MODEL_ANIM_GROUPS) if (g.includes(type)) return g[0];
-  return type;
-}
-
-/** The levels that load the multiplayer base set. src: spawntable.c:level_loadSpawnTable (the switch) */
-export const MULTIPLAYER_SPAWN_LEVELS = [26, 36, 43, 45, 48, 51, 52, 63]; // LEVEL_WMP_HEIST .. LEVEL_WMP_RAPTOR
-/** LEVEL_W5_BANK, LEVEL_W5_BANK_END, LEVEL_W5_END_ARENA: the player is MODEL_CONKER_MATRIX_OUTFIT there. */
-export const MATRIX_OUTFIT_LEVELS = [54, 58, 64];
-const MODEL_CONKER = 0;
-const MODEL_CONKER_MATRIX_OUTFIT = 150;
-
-/** The CharacterType level_loadSpawnTable gives gSpawnRecords[0] in a one-player game with
- *  player_getStat(0, 1) == 0 (Conker). src: spawntable.c:level_loadSpawnTable (case 0) */
-export const playerType = (level: number): number => (MATRIX_OUTFIT_LEVELS.includes(level) ? MODEL_CONKER_MATRIX_OUTFIT : MODEL_CONKER);
-
-/** gSpawnRecords up to the level's own records: the base records of the debugger segment. The single-player
- *  set is the 0xF0 bytes before the multiplayer set (0x300 bytes), which ends where the texture pool starts;
- *  the WMP levels load the multiplayer set instead.
- *  src: spawntable.c:level_loadSpawnTable (D_1A33F0 .. D_1A34E0, D_1A34E0 .. compressed_ROM_START) */
-export function baseSpawnRecords(ex: Explorer, level: number): SpawnRecord[] {
-  const multi = MULTIPLAYER_SPAWN_LEVELS.includes(level);
-  return ex.memo(`cutscene:baseSpawns:${multi ? 'mp' : 'sp'}`, (ex) => {
-    const mpEnd = ex.version.debugger.end;
-    const end = multi ? mpEnd : mpEnd - 0x300;
-    const start = multi ? mpEnd - 0x300 : end - 0xf0;
-    const out: SpawnRecord[] = [];
-    if (start < ex.version.debugger.start) return out;
-    for (let o = start, i = 0; o + SPAWN_RECORD_SIZE <= end; o += SPAWN_RECORD_SIZE, i++) out.push(readSpawnRecord(ex.rom, o, i));
-    // A plausible table: unique ids 1..n, zero pads (checked so another layout gives none rather than junk).
-    return out.length && out.every((r, i) => r.unique_id === i + 1 && r.unk5 === 0 && r.pad16 === 0 && r.pad1E === 0) ? out : [];
-  });
-}
-
 export function levelSpawnRecords(ex: Explorer, level: number): SpawnRecord[] {
   return ex.memo(`cutscene:spawns:${level}`, (ex) => {
     const a = ex.retailAsset([0x0e, level]);
@@ -202,23 +201,6 @@ export function levelSpawnRecords(ex: Explorer, level: number): SpawnRecord[] {
     const out: SpawnRecord[] = [];
     for (let o = 0; o + SPAWN_RECORD_SIZE <= b.length; o += SPAWN_RECORD_SIZE) out.push(readSpawnRecord(b, o, out.length));
     return out;
-  });
-}
-
-/** ModelDef.rootOffsetY of a character type (bank 0x11 [type], s16 at +0x06), 0 when it has none.
- *  src: include/structs.h:ModelDef; spawn.c:collision_spawnObject (obj->rootOffsetY = gModelDefs[modelId]->rootOffsetY) */
-export function rootOffsetYOf(ex: Explorer, type: number): number {
-  return ex.memo(`cutscene:rootOffsetY:${type}`, (ex) => {
-    const a = ex.retailAsset([0x11, type]);
-    if (!a) return 0;
-    try {
-      const b = ex.unpacked(a);
-      const sec = readSections(b, 0, 2)[0];
-      if (sec.size < 8) return 0;
-      return s16(b, sec.offset + 6);
-    } catch {
-      return 0;
-    }
   });
 }
 
@@ -402,28 +384,49 @@ function lipSync(ex: Explorer, timeline: CutsceneTimeline, actors: Map<number, S
   for (const a of actors.values()) a.faces.sort((x, y) => x.time - y.time);
 }
 
+/** The StageWorld steps of a scene's commands, in dispatch order (time, then track, then event). */
+export function worldSteps(file: SeqFile, timeline: CutsceneTimeline, near: number, far: number): StageWorld {
+  const cmds = timeline.tracks
+    .flatMap((t) => t.events.filter((e) => e.type === 5 && !e.marker).map((e) => ({ e, track: t.index })))
+    .sort((a, b) => a.e.time - b.e.time || a.track - b.track || a.e.index - b.e.index);
+  const steps = (value: number, f: (e: TimedEvent) => number) => cmds.filter((c) => c.e.value === value).map((c) => ({ time: c.e.time, value: f(c.e) }));
+  return {
+    showUnboundActors: steps(8, (e) => +!e.a4),
+    showUnboundObjects: steps(9, (e) => +!e.a4),
+    hideWorld: steps(0x6d, (e) => +!e.a4),
+    near: steps(0x25, (e) => e.a4 || near),
+    far: steps(0x58, (e) => (e.a6 ? e.a6 * 10 : far)),
+    boundIds: [...new Set(file.infos.flatMap((info, track) => (track < file.numTracks && file.paths[track]?.length ? [info.targetId] : [])))],
+  };
+}
+
 export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeline, level: number): CutsceneStage {
   const notes: string[] = [];
   const links = new Map<string, string>();
   const retail = ex.version.id !== 'ects';
   const geo = retail ? ex.retailAsset([0x04, level]) : undefined;
-  if (geo) links.set(geo.id, 'level geometry (backdrop)');
+  const scene = retail && ex.asset(sceneId(level)) ? sceneId(level) : null;
+  if (scene) links.set(scene, 'level scene (backdrop)');
+  if (geo) links.set(geo.id, 'level geometry');
   let near = DEFAULT_NEAR;
   let far = DEFAULT_FAR;
   const hdr = retail ? ex.retailAsset([0x15, level, 0]) : undefined;
   if (hdr) {
     try {
-      // src: include/structs.h:LevelHeader (farPlane at 0, nearPlane at 2: gDefaultFar, gDefaultNear)
-      const b = ex.unpacked(hdr);
-      if (b.length >= 4 && u16(b, 2) > 0 && u16(b, 0) > u16(b, 2)) [far, near] = [u16(b, 0), u16(b, 2)];
+      // gDefaultNear / gDefaultFar = gFogNear / gFogFar after env_blendFog at load, as the level scene has them.
+      // src: src/game/View/Projection/projection.c:view_initDefaultProjection; level/env.ts:levelFog
+      const fog = levelFog(readLevelHeader(ex.unpacked(hdr), newParts(), headerLayout(ex)));
+      if (fog.near > 0 && fog.far > fog.near) [near, far] = [fog.near, fog.far];
+      else notes.push(`level fog planes ${fog.near}/${fog.far}: default near/far planes`);
     } catch {
-      // keep the defaults
+      notes.push('level header unreadable: default near/far planes');
     }
   } else notes.push('no level header: default near/far planes');
   if (!retail) notes.push('ECTS: the bank map of the level data and models is not known yet, so the stage has no models');
 
   const timed = timeline.tracks.map((t) => t.events as TimedEvent[]);
-  const base = retail ? baseSpawnRecords(ex, level) : [];
+  // gSpawnRecords: the base records, then the level's own (level_loadSpawnTable; level/assemble.ts reads the base set).
+  const base = retail ? baseSpawnRecords(ex, level).records : [];
   const own = retail ? levelSpawnRecords(ex, level) : [];
   const records = [...base, ...own];
 
@@ -448,7 +451,7 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
       // In a one-player game gPlayerCount is 1: level_loadSpawnTable rewrites record 0, the player, with the
       // type player_getStat(0, 1) gives (0, Conker, unless a mode changes it): MODEL_CONKER_MATRIX_OUTFIT in
       // the bank levels, MODEL_CONKER elsewhere. src: spawntable.c:level_loadSpawnTable
-      const type = slot === 0 && base.length ? playerType(level) : r.type;
+      const type = slot === 0 && base.length ? playerCharacterType(level) : r.type;
       a.spawn = { index: slot, base: slot < base.length, type, x: r.x, y: r.y, z: r.z, angleDeg: r.angleDeg, xzScale: r.xz_scale, yScale: r.y_scale };
       if (r.partSet && type !== 0xff) a.partSets.initial.push(r.partSet);
       // The first gPlayerCount base records are rewritten for the players (level_loadSpawnTable): in a one-player
@@ -464,21 +467,23 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
         links.set(model.id, `actor ${a.id} model`);
       } else a.notes.push(`no bank 01 model ${a.type}`);
       a.rootOffsetY = rootOffsetYOf(ex, a.type);
-      a.leader = animLeader(a.type);
+      a.leader = animGroupLeader(a.type);
+      a.clipBank = baseCharacterType(a.type);
       const tab = ex.retailAsset([0x0f, a.leader]);
       if (tab) a.animTable = tab.id;
     }
     const evs = a.tracks.map((track) => ({ track, list: timed[track] ?? [] }));
     const table = a.leader !== undefined ? animTableOf(ex, a.leader) : null;
     const type = a.type;
-    const leader = a.leader;
+    const clipBank = a.clipBank;
     const lookup = (anim: number) => {
-      if (!table || type === undefined || leader === undefined) return undefined;
+      if (!table || type === undefined || clipBank === undefined) return undefined;
       const entry = table.entries[anim];
       if (!entry) return undefined;
       if (entry.asset >= ANIM_STOP) return { numFrames: 0, stops: true };
-      const asset = ex.retailAsset([0x02, leader, entry.asset]);
-      const n = clipFrames(ex, leader, entry.asset, type, anim);
+      // The clips are bank 02 [baseCharacterType] (Actor.animBankTable), not the table's group leader.
+      const asset = ex.retailAsset([0x02, clipBank, entry.asset]);
+      const n = clipFrames(ex, clipBank, entry.asset, type, anim);
       return asset && n !== undefined ? { clip: asset.id, numFrames: n } : { numFrames: 0, stops: true };
     };
     // cutscene_spawnTrackActor starts anim 0 at speed 0 on an actor it spawns (actor_playAnim(obj, 0, 0.0f, ...)).
@@ -548,9 +553,10 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
   return {
     level,
     levelName: LEVEL_ID[level],
-    backdrop: geo?.id ?? null,
+    backdrop: scene,
     near,
     far,
+    world: worldSteps(file, timeline, near, far),
     actors,
     objects,
     letterbox: letterbox.sort((a, b) => a.start - b.start),

@@ -56,11 +56,6 @@ for (const v of ALL) {
       const ex = await explorer(v);
       const ids = unnamedModelIds(ex);
       const { facts, usage } = await collectFacts(ex, ids, C_ROOT);
-      if (ex.version.id === 'ects') {
-        // The ECTS banks are not mapped (formats/model/common.ts hasRetailBanks): no model decodes.
-        expect(facts).toEqual([]);
-        return;
-      }
       expect(facts.length).toBe(ids.length);
       const base = baseSpawnTables(ex)!;
       expect(base.common.map((r) => r.type)).toEqual([0, 0, 0, 0, 0x35]);

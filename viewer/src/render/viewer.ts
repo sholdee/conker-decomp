@@ -228,6 +228,8 @@ export class ModelViewer {
     const pm = pts?.material as THREE.PointsMaterial | undefined;
     const ps = pm?.size ?? 0;
     if (pm) pm.size = ps * (k / this.renderer.getPixelRatio());
+    // The level of detail of mip-mapped and detail textures follows the on-screen size, not the size of this target.
+    this.built.setLodScale(k / this.renderer.getPixelRatio());
     try {
       this.renderer.setRenderTarget(rt);
       this.renderer.render(this.scene, this.rig.camera);
@@ -241,6 +243,7 @@ export class ModelViewer {
       return await c.convertToBlob({ type: 'image/png' });
     } finally {
       this.renderer.setRenderTarget(null);
+      this.built.setLodScale(1);
       rt.dispose();
       if (pm) pm.size = ps;
       this.requestRender();

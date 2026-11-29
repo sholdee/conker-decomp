@@ -11,18 +11,17 @@
 // src: src/game/Player/SpawnPoint/spawnpoint.c:player_moveToSpawn, player_getBaseCharacterType
 // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_buildRootMatrix
 
-import { s16 } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import { fileTable } from '../../core/romtable.ts';
-import { unrzip } from '../../core/rzip.ts';
-import { CHARACTER_TYPE_GROUPS, OBJECT_BEHAVIORS } from '../../gen/levelscene.ts';
+import { OBJECT_BEHAVIORS } from '../../gen/levelscene.ts';
 import { ACTOR_TYPE, CHARACTER_TYPE, LEVEL_ID, ZONE_AREA_TYPE } from '../../gen/names.ts';
 import { resolveParts } from '../../runtime/attachments.ts';
 import { actorLights, levelLightSetup } from '../../runtime/lights.ts';
 import { readGameTables } from '../../runtime/tables.ts';
 import { buildBoneMatrices } from '../anim/eval.ts';
 import { frameCountFor, parseAnimHeader } from '../anim/header.ts';
-import { MODEL_ANIM_GROUPS } from '../anim/index.ts';
+import { baseCharacterType } from '../anim/index.ts';
+import { animGroupLeader } from '../anim/character.ts';
 import { sineTable } from '../anim/sine.ts';
 import { characterSkeleton } from '../anim/skeleton.ts';
 import { decodeAnimTable } from '../anim/table.ts';
@@ -31,6 +30,8 @@ import { loadLevelData } from '../leveldata/level.ts';
 import { collectDlTris, levelQuadTree } from '../leveldata/quadtree.ts';
 import type { ObjectSpawn } from '../leveldata/structs.ts';
 import { readSections } from '../model/common.ts';
+import { rootOffsetYOf } from '../modeldef/index.ts';
+import { levelModelBytes } from '../modelasset/index.ts';
 import { decodePartSets } from '../partsets/index.ts';
 import type { PathGraph } from '../pathgraph/index.ts';
 import { readSpawnRecord, SPAWN_RECORD_SIZE, type SpawnRecord } from '../spawn/decode.ts';
@@ -74,24 +75,13 @@ export function baseSpawnRecords(ex: Explorer, level: number): { records: SpawnR
 
 const typeName = (t: number) => CHARACTER_TYPE[t] ?? (t === 0xff ? 'none (0xFF)' : `model 0x${t.toString(16).toUpperCase()}`);
 
-/** player_getBaseCharacterType: the first id of the gCharacterTypeGroups row that holds the type (its clips' owner). */
-export function baseCharacterType(type: number): number {
-  for (const row of CHARACTER_TYPE_GROUPS) if (row.includes(type)) return row[0];
-  return type;
-}
+/** The CharacterType of player 1 in a one-player game (player_getStat(0, 1) == 0): level_loadSpawnTable gives
+ *  player type 0 Conker's model, in his Matrix outfit in the bank levels. src: spawntable.c:level_loadSpawnTable */
+export const playerCharacterType = (level: number): number => (MATRIX_LEVELS.includes(level) ? MODEL_CONKER_MATRIX_OUTFIT : MODEL_CONKER);
 
-/** model_getAnimGroupLeader: the first id of the gModelAnimGroups row that holds the type (its anim table's owner). */
-export function animGroupLeader(type: number): number {
-  for (const row of MODEL_ANIM_GROUPS) if (row.includes(type)) return row[0];
-  return type;
-}
-
-/** The unpacked bytes of model `i` of a level's model table (level_loadModels), or null. */
-function levelModelBytes(file: Uint8Array, i: number): Uint8Array | null {
-  const e = fileTable(file)[i];
-  if (!e) return null;
-  return e.compressed ? unrzip(file, e.offset, e.size) : file.subarray(e.offset, e.offset + e.size);
-}
+// player_getBaseCharacterType (the clips' owner) and model_getAnimGroupLeader (the anim table's owner): the anim formats'.
+export { baseCharacterType } from '../anim/index.ts';
+export { animGroupLeader } from '../anim/character.ts';
 
 /** A level mesh's triangles (collision_addDlTris) and, for map 0, its material words (level_setMeshTriMaterials skips two). */
 function collisionMap(model: Uint8Array | null, withMaterials: boolean, warnings: string[], tag: string): CollisionMap | null {
@@ -152,19 +142,6 @@ function spawnPose(ex: Explorer, type: number, cache: Map<number, CharacterPose>
     });
   } catch (err) {
     return done({ kind: 'bind', note: `anim 0 could not be evaluated (${(err as Error).message}): bind pose` });
-  }
-}
-
-/** ModelDef.rootOffsetY (bank 0x11 entry 0, s16 at 0x06), which collision_setObjectModel copies into the actor. */
-function rootOffsetY(ex: Explorer, type: number): number {
-  const a = ex.retailAsset([0x11, type]);
-  if (!a) return 0;
-  try {
-    const b = ex.unpacked(a);
-    const e = fileTable(b, 2)[0];
-    return e && e.offset + 8 <= b.length ? s16(b, e.offset + 6) : 0;
-  } catch {
-    return 0;
   }
 }
 
@@ -348,7 +325,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
   const place = (c: Omit<PlacedCharacter, 'asset' | 'pose' | 'matrix' | 'typeName'> & { vtilt: number }): PlacedCharacter => {
     const asset = c.type === 0xff ? null : (ex.retailAsset([0x01, c.type])?.id ?? null);
     const pose = asset ? spawnPose(ex, c.type, poses) : { kind: 'bind' as const, note: 'no model' };
-    const matrix = actorRootMtx(c.pos[0], c.pos[1], c.pos[2], c.vtilt, c.theta, 0, c.scale[0], c.scale[1], asset ? rootOffsetY(ex, c.type) : 0);
+    const matrix = actorRootMtx(c.pos[0], c.pos[1], c.pos[2], c.vtilt, c.theta, 0, c.scale[0], c.scale[1], asset ? rootOffsetYOf(ex, c.type) : 0);
     if (!finiteMtx(matrix)) warnings.push(`character ${c.record}: non-finite transform`);
     const { vtilt: _v, ...rest } = c;
     const parts = asset ? partsOf(c.type, c.partSet) : undefined;
@@ -365,7 +342,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     while (vtilt > 180) vtilt -= 360;
     const langle = (sp0.facing << 8) & 0xffff;
     const theta = (((langle + 0x4000) << 16) >> 16) * (360 / 65536);
-    const type = MATRIX_LEVELS.includes(level) ? MODEL_CONKER_MATRIX_OUTFIT : MODEL_CONKER;
+    const type = playerCharacterType(level);
     characters.push(
       place({
         record: -1, base: 0, player: 1, type, pos: [...sp0.pos], theta, vtilt, scale: [b0.xz_scale, b0.y_scale], atLoad: true,

@@ -59,6 +59,10 @@
 #                    each (45 frames per set; OUT/tally/gallery.tsv and OUT/tally/gallery/). A set that hangs the
 #                    game stops the run: give it a run of its own
 #   --gallery-start N  the frame where the gallery starts (default 1400)
+#   --append FILE.c  more trace code, added after runtime.c (instrument.py --append; repeat). Probes can call its
+#                    `s32 dyn_NAME(` functions. tools/fidelity uses it
+#   --build-only     stop when the ROM is built (OUT/dyntrace.z64, OUT/syms.txt, OUT/logs/build.log): no scenario
+#                    is run. For tools that run the ROM themselves (tools/fidelity)
 #   --jobs N         emulator runs at the same time (default 4)
 #   --out DIR        output directory (default build/dyntrace); inside the repository only under build/
 #   --reuse          keep OUT/base (the extracted tree) from an earlier run
@@ -95,6 +99,8 @@ GALLERY=""
 GALLERYSTART=1400
 REUSE=0
 REBUILD=0
+APPENDS=()
+BUILDONLY=0
 SCEN=()
 
 die() { echo "dyntrace: $*" >&2; exit 2; }
@@ -122,12 +128,14 @@ while [ $# -gt 0 ]; do
     --out) OUT="$(realpath -m "$2")"; shift 2 ;;
     --reuse) REUSE=1; shift ;;
     --rebuild) REBUILD=1; shift ;;
+    --append) APPENDS+=("$(realpath "$2")"); shift 2 ;;
+    --build-only) BUILDONLY=1; shift ;;
     -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
     attract|attract+stub|L[0-9]*|M[0-9]*) SCEN+=("$1"); shift ;;
     *) die "unknown argument: $1 (see --help)" ;;
   esac
 done
-[ ${#SCEN[@]} -gt 0 ] || die "name at least one scenario (see --help)"
+[ ${#SCEN[@]} -gt 0 ] || [ "$BUILDONLY" = 1 ] || die "name at least one scenario (see --help)"
 for s in "${SCEN[@]}"; do
   # numbers without leading zeros (bash and m64run.py would read 08 as octal)
   N='(0|[1-9][0-9]*)'
@@ -229,6 +237,7 @@ if [ -n "$GALLERY" ]; then IARGS+=(--probes /dyntrace/gallery.tsv --define DYN_M
 if [ "$HITS" = 1 ]; then IARGS+=(--probes /dyntrace/hits.tsv); fi
 if [ "$ACTIONS" = 1 ]; then IARGS+=(--probes /dyntrace/actions.tsv); fi
 for f in "${STUBS[@]}"; do IARGS+=(--stub "$f"); done
+for k in "${!APPENDS[@]}"; do cp "${APPENDS[$k]}" "$OUT/append$k.c"; IARGS+=(--append "/out/append$k.c"); done
 "$ENGINE" run --rm --network none "${USERARGS[@]}" -v "$OUT/tree:/conker" -v "$OUT:/out" -v "$HERE:/dyntrace:ro" \
   "$TOOLCHAIN_IMAGE" python3 /dyntrace/instrument.py "${IARGS[@]}"
 
@@ -243,6 +252,10 @@ tc "$OUT/tree" 'set -e
   || die "the build failed, see $OUT/logs/build.log (an old toolchain image without /opt/ido fails too: try --rebuild)"
 grep -E '^[0-9a-f]{8} [TtWw] ' "$OUT/logs/build.log" | sort >"$OUT/syms.txt"
 cp "$OUT/tree/build/conker.us.z64" "$OUT/dyntrace.z64"
+if [ "$BUILDONLY" = 1 ]; then
+  echo "== built $OUT/dyntrace.z64 (--build-only)"
+  exit 0
+fi
 
 run() {  # run SCENARIO
   local s="$1" dir="$OUT/runs/$1" pokes=()

@@ -1,16 +1,20 @@
-// The three.js side of cutscene playback: the level backdrop, one skinned model per actor, the world
-// objects the tracks move, and two cameras (the game's camera shot, or the shared free CameraRig).
-// The per-frame values come from playback.ts; this file only turns them into objects and draws.
+// The three.js side of cutscene playback: the level backdrop (the assembled level scene, level/backdrop.ts), one
+// skinned model per actor, the world objects the tracks move, and two cameras (the game's camera shot, or the shared
+// free CameraRig). The per-frame values come from playback.ts; this file only turns them into objects and draws.
 
 import * as THREE from 'three';
 import { buildScene, DEFAULT_LIGHTS, type BuiltScene, type SceneLights } from '../../render/scene.ts';
 import { CameraRig } from '../../render/camera.ts';
-import { initialRuntimeState, runtimeFrame, variantFor, withExpression, type RuntimeState } from '../../runtime/model.ts';
+import { initialRuntimeState, runtimeFrame, withExpression, type RuntimeState } from '../../runtime/model.ts';
 import type { Client } from '../../ui/client.ts';
 import type { Bone as AnimBone } from '../anim/eval.ts';
 import type { AnimClipValue } from '../anim/index.ts';
 import type { DecodedModel } from '../model/common.ts';
 import { SHADOW_PART } from '../model/index.ts';
+import { GAME_LIGHT_DIR } from '../model/applyframe.ts';
+import { applyRuntime as applyModelRuntime } from '../level/scene3d.ts';
+// Registers the assembled level as the backdrop provider.
+import '../level/backdrop.ts';
 import { levelBackdropProvider, type LevelBackdrop } from './backdrop.ts';
 import type { CutsceneValue } from './index.ts';
 import { actorPose, actorRoot, clockOf, objectMatrix, projection, shotAt, type ActorFrame, type CameraShot, type ClipData, type ShotSource, type StageFrame, type Vec3 } from './playback.ts';
@@ -20,21 +24,11 @@ import { collapseHiddenBones, resolveParts, type ResolvedParts } from '../../run
 import { PartLoader, PartRig } from '../../render/parts.ts';
 import { PART_SETS_ASSET, type PartSetsValue } from '../partsets/index.ts';
 
-/** The game's directional light follows the camera (light_easePlayerLight); shown from the viewer, a little above. */
-const GAME_LIGHT_DIR: [number, number, number] = [0, 0.35, 1];
-
-/** Pushes a model's run-time frame into a built scene: slot textures, tile offsets, colours and lights.
- *  Returns the frame's eyeParts (face_showEyeParts hidden-part bits), if the model has them. */
-export function applyRuntime(built: BuiltScene, d: DecodedModel, frame: number, state?: RuntimeState): number | undefined {
+/** A model's run-time frame at game frame `frame` (state: its start state, else the model's default) pushed into a
+ *  built scene, lit by `lights` (the level's) when given (level/scene3d.ts:applyRuntime). Returns the eyeParts. */
+export function applyRuntime(built: BuiltScene, d: DecodedModel, frame: number, state?: RuntimeState, lights?: SceneLights): number | undefined {
   const rt = d.runtime;
-  if (!rt) return undefined;
-  const s = { ...(state ?? initialRuntimeState(rt)), frame };
-  const f = runtimeFrame(rt, s);
-  for (const [i, variant] of variantFor(rt, d.mesh, f)) built.setImage(i, variant ? variant.decoded : null);
-  built.setTileOffsets(f.tileOffsets);
-  built.setColours(f.colours);
-  built.setLights({ ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR });
-  return f.eyeParts;
+  return applyModelRuntime(built, d, rt ? { ...(state ?? initialRuntimeState(rt)), frame } : undefined, lights);
 }
 
 /** The parts a model shows: its decoder's defaults (shadow parts and others marked hidden), then the lady
@@ -54,14 +48,17 @@ class ActorModel {
   private bones: AnimBone[];
   private faceKey = '';
   private rs?: RuntimeState;
+  private lights?: SceneLights;
   /** Actor.hiddenBones from its parts (attach_applyOwnerEffects): collapsed in its own mesh only. */
   hiddenBones = 0;
-  /** The actor's lights (attach_draw lights its attachments with them). */
-  readonly lights: SceneLights;
+  /** The lights of its parts (attach_draw lights the attachments with the owner's): the level's, else its own. */
+  readonly partLights: SceneLights;
 
   readonly model: DecodedModel;
 
-  constructor(model: DecodedModel) {
+  /** `lights`: the level's actor lights (the backdrop's), else the model's own run-time lights. */
+  constructor(model: DecodedModel, lights?: SceneLights) {
+    this.lights = lights;
     this.model = model;
     // Own copies of the vertex arrays: the attributes are rewritten every frame.
     const mesh = { ...model.mesh, positions: model.mesh.positions.slice(), normals: model.mesh.normals.slice() };
@@ -74,11 +71,11 @@ class ActorModel {
     this.src = { positions: model.mesh.positions, normals: model.mesh.normals, matrixIds: model.mesh.matrixIds, bind: bindTranslations(model.bones) };
     this.bones = model.bones.map((b) => ({ parent: b.parent, matrix: b.matrix, channel: b.channel, pos: b.offset }));
     const lf = model.runtime ? runtimeFrame(model.runtime, initialRuntimeState(model.runtime)).lights : undefined;
-    this.lights = lf ? { ambient: lf.ambient, color: lf.directional, direction: GAME_LIGHT_DIR } : { ...DEFAULT_LIGHTS };
+    this.partLights = lights ?? (lf ? { ambient: lf.ambient, color: lf.directional, direction: GAME_LIGHT_DIR } : { ...DEFAULT_LIGHTS });
     if (model.runtime) {
       this.rs = initialRuntimeState(model.runtime);
-      this.showParts(applyRuntime(this.built, model, 0, this.rs));
-    }
+      this.showParts(applyRuntime(this.built, model, 0, this.rs, lights));
+    } else if (lights) this.built.setLights(lights);
   }
 
   private showParts(eyeParts: number | undefined) {
@@ -115,7 +112,7 @@ class ActorModel {
         }
         s = { ...s, look: { yaw: a.head.yaw, pitch: a.head.pitch } };
         this.rs = s;
-        this.showParts(applyRuntime(this.built, this.model, gameFrame, s));
+        this.showParts(applyRuntime(this.built, this.model, gameFrame, s, this.lights));
       }
     }
     return pose;
@@ -162,6 +159,8 @@ export class CutsceneStage3D {
   readonly rig: CameraRig;
   mode: CameraMode = 'cutscene';
   backdrop: LevelBackdrop | null = null;
+  /** The theme's background colour (behind the sky, or behind everything without a backdrop). */
+  private background = new THREE.Color(0x141311);
   readonly actors = new Map<number, ActorModel>();
   readonly objects = new Map<number, ObjectModel>();
   /** The actors' parts (render/parts.ts), by actor id, and what each was last resolved for. */
@@ -235,6 +234,7 @@ export class CutsceneStage3D {
       }
       return p;
     };
+    // The level goes first: the actors and objects take its lights, and level-model objects its model table.
     let levelJob: Promise<void> = Promise.resolve();
     const clipIds = [...new Set(st.actors.flatMap((a) => a.anims.map((s) => s.clip).filter((c): c is string => !!c)))];
     const jobs: { what: string; run: () => Promise<void> }[] = [];
@@ -242,9 +242,12 @@ export class CutsceneStage3D {
       what: 'level',
       run: async () => {
         try {
-          this.backdrop = await levelBackdropProvider().load(client, { level: st.level, assetId: st.backdrop });
-          if (this.backdrop) this.scene.add(this.backdrop.root);
-          else this.problems.push('no level geometry for this level');
+          const provider = levelBackdropProvider();
+          this.backdrop = provider ? await provider.load(client, { level: st.level, assetId: st.backdrop, stage: st }) : null;
+          if (this.backdrop) {
+            this.scene.add(this.backdrop.root);
+            this.problems.push(...this.backdrop.problems.map((p) => `level: ${p}`));
+          } else this.problems.push(provider ? 'no level scene for this level' : 'no level backdrop provider');
         } catch (e) {
           this.problems.push(`level: ${(e as Error).message}`);
         }
@@ -257,7 +260,8 @@ export class CutsceneStage3D {
         run: async () => {
           const d = await decodeModel(a.model!);
           if (!d) return;
-          const m = new ActorModel(d);
+          await levelJob;
+          const m = new ActorModel(d, this.backdrop?.lights?.actor);
           this.actors.set(a.id, m);
           this.scene.add(m.built.root);
         },
@@ -296,7 +300,7 @@ export class CutsceneStage3D {
         what: o.model,
         run: async () => {
           if (o.part !== undefined) {
-            // A level model: wait for the backdrop, which owns the level model table.
+            // A level model: the backdrop owns the level model table.
             await levelJob;
             const r = this.backdrop?.levelModel(o.part);
             if (!r) return void this.problems.push(`object ${o.id}: level model ${o.part} not in the backdrop`);
@@ -306,8 +310,9 @@ export class CutsceneStage3D {
           }
           const d = await decodeModel(o.model!);
           if (!d) return;
+          await levelJob;
           const b = buildScene(d.mesh, d.images);
-          const eyes = applyRuntime(b, d, 0);
+          const eyes = applyRuntime(b, d, 0, undefined, this.backdrop?.lights?.object);
           for (const g of b.groups) g.mesh.visible = partShown(d, g.part, eyes);
           const g = new THREE.Group();
           g.add(b.root);
@@ -363,7 +368,7 @@ export class CutsceneStage3D {
       if (m && pr && pose) this.poseParts(st.actors[i], m, pr, a, pose, fr.tick);
     });
     for (const o of fr.objects) this.objects.get(o.track)?.update(objectMatrix(o), o.alpha);
-    this.backdrop?.setFrame?.(gameFrame);
+    this.backdrop?.setFrame?.(gameFrame, fr.world);
     // cutscene_applyTracks skips a camera track it cannot apply: the camera keeps the last shot of the game
     // frames before this one (shotAt), whatever was viewed before a seek.
     const at = fr.camera ? { shot: fr.camera, source: 'frame' as const } : shotAt(this.v, fr.tick, clockOf(this.v));
@@ -378,6 +383,8 @@ export class CutsceneStage3D {
       c.up.set(0, 1, 0);
       c.lookAt(sp.center);
       c.updateMatrixWorld(true);
+      c.fov = 50;
+      c.aspect = 4 / 3;
       c.near = Math.max(1, sp.radius / 1000);
       c.far = sp.radius * 10;
       c.updateProjectionMatrix();
@@ -390,7 +397,12 @@ export class CutsceneStage3D {
       // guLookAtReflect, then math_mtxRotateRPY(0, 0, Roll) multiplied after it: the view turns by Roll.
       c.rotateZ((-shot.roll * Math.PI) / 180);
       c.updateMatrixWorld(true);
-      c.projectionMatrix.fromArray(projection(shot, st.near, st.far));
+      // The shot's FOVs on the camera too (the sky pass copies fov and aspect): aspect = tan(fovX / 2) / tan(fovY / 2).
+      c.fov = shot.fovY;
+      c.aspect = Math.tan((shot.fovX * Math.PI) / 360) / Math.tan((shot.fovY * Math.PI) / 360);
+      c.near = fr.world.near;
+      c.far = fr.world.far;
+      c.projectionMatrix.fromArray(projection(shot, fr.world.near, fr.world.far));
       c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     }
     this.requestRender();
@@ -427,7 +439,7 @@ export class CutsceneStage3D {
     const r = pr.resolved;
     if (!r) return;
     pr.rig.root.visible = a.alpha > 0;
-    pr.rig.setLights(m.lights);
+    pr.rig.setLights(m.partLights);
     pr.rig.pose({ owner: pose, hiddenBones: r.ownerHiddenBones, ownerFrame: frame, ownerScale: [a.scaleXZ, a.scaleY], age: (p) => Math.max(0, tick - (act.created.get(p.set) ?? tick)) / 2 });
   }
 
@@ -458,7 +470,7 @@ export class CutsceneStage3D {
 
   applyTheme() {
     const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#141311';
-    this.scene.background = new THREE.Color().setStyle(bg, THREE.LinearSRGBColorSpace);
+    this.background.setStyle(bg, THREE.LinearSRGBColorSpace);
     this.requestRender();
   }
 
@@ -466,8 +478,24 @@ export class CutsceneStage3D {
     if (this.raf) return;
     this.raf = requestAnimationFrame(() => {
       this.raf = 0;
-      this.renderer.render(this.scene, this.camera);
+      this.draw();
     });
+  }
+
+  /** One frame into the current target: the backdrop's clear and sky first, then the stage. The game's draw
+   *  distances apply to the cutscene camera only (the free camera sees the whole level). */
+  private draw() {
+    const r = this.renderer;
+    const b = this.backdrop;
+    if (b?.drawBackground) {
+      r.autoClear = false;
+      this.scene.background = null;
+      b.drawBackground(r, this.camera, this.background, this.mode === 'cutscene');
+    } else {
+      r.autoClear = true;
+      this.scene.background = this.background;
+    }
+    r.render(this.scene, this.camera);
   }
 
   /** The view as a PNG at `scale` times the on-screen size (rendered again offscreen). */
@@ -480,7 +508,7 @@ export class CutsceneStage3D {
     const rt = new THREE.WebGLRenderTarget(w, h, { samples: 4, colorSpace: THREE.NoColorSpace });
     try {
       this.renderer.setRenderTarget(rt);
-      this.renderer.render(this.scene, this.camera);
+      this.draw();
       const px = new Uint8Array(w * h * 4);
       this.renderer.readRenderTargetPixels(rt, 0, 0, w, h, px);
       const flipped = new Uint8ClampedArray(w * h * 4);

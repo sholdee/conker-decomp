@@ -320,6 +320,8 @@ export function compareReplay(r: ReplayResult, lights: ReplayLights, variant: Li
       bad('other mode', st.otherModeH !== (m.otherModeH & 0xffffff) || st.otherModeL !== m.otherModeL >>> 0);
       bad('combine', st.combineW0 !== (m.combine.w0 & 0xffffff) || st.combineW1 !== m.combine.w1 >>> 0);
       bad('prim colour', st.prim !== col(m.prim));
+      bad('prim level of detail', st.primLod !== (((m.primMinLevel & 0xff) << 8) | (m.primLodFrac & 0xff)));
+      bad('convert K4, K5', st.convert !== (((m.k4 & 0x1ff) << 9) | (m.k5 & 0x1ff)));
       bad('env colour', st.env !== col(m.env));
       bad('fog colour', st.fog !== col(m.fog));
       bad('blend colour', st.blend !== col(m.blend));

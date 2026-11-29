@@ -122,7 +122,10 @@ such events an `end`: animations and morphs (next of the type), type-10 sounds (
 `unk4` 1), music fades, voice fades, and the type-5 commands listed in `SPAN_COMMANDS`.
 
 **Subtitles.** Action 0 opens text `value` in a slot of `gSubtitles[3]` owned by the track (an open box
-in the slot is removed first, `text_removeBox`). Pages are split by 0xBD. Action 2 goes to the next
+in the slot is removed first, `text_removeBox`). Pages are split at the page break (0xBD; 0xBB on ECTS) by the
+game-text decoder of `formats/text` (`textPages`: `text_splitPages`, then the tokens `text_drawString`
+reads). The cue's `content` is the page as plain text (`plainText`); the stage draws the page's bytes.
+Action 2 goes to the next
 page, for either `unk5`: `unk5` 0 calls `text_closeBoxAfterPage`, `unk5` ≠ 0 calls `text_closeBoxNow`.
 Both set `TEXTBOX_CLOSE`; `text_closeBoxNow` also sets `TEXTBOX_SKIP_ANIM`. In `text_updateBox` the
 `TEXTBOX_STATE_SHOW` state turns `TEXTBOX_CLOSE` into a page advance: `TEXT_OUT`, then `page++`, then
@@ -131,7 +134,7 @@ away. Action 1 releases the slot: `unk5` 0 calls `text_closeBoxSkipPages` (it se
 so the box goes after the current page), `unk5` ≠ 0 calls `text_removeBox` (at once). The box is
 `cutsceneOnly`, so the scene's end destroys it. Pages that are left when a box ends are never shown.
 The decoder therefore makes exactly one cue per shown page and never joins pages (US: 2863 cues). A
-leading 0xBE / 0xBF picks the text box flags 0x8013 / 0x8019. `unk5` (open) and `unk6 − 1` (any close)
+leading 0xBE / 0xBF picks the text box flags 0x8013 / 0x8019 and is not drawn (`cutsceneText`). `unk5` (open) and `unk6 − 1` (any close)
 pick the colour: white, light yellow, dark grey.
 
 **References.**
@@ -202,8 +205,14 @@ Base record 0 is the player (spawn id 1). `level_loadSpawnTable` writes the play
 elsewhere. The stage does the same (other player stats, and the multiplayer characters, are not
 modelled). On US, the 483 files have 1348 actors. 324 of them are the player. 1346 resolve to a bank 01
 model. Two do not resolve (one has `targetId` 0). The record's `type` is the `CharacterType`. It gives
-the model `t/1/<type>` and the ModelDef (bank 0x11). The anim table (bank 0F) and the clips (bank 02)
-come from the anim group leader of the type (`gModelAnimGroups`).
+the model `t/1/<type>` and the ModelDef (bank 0x11). The anim table (bank 0F) comes from the anim group
+leader of the type (`model_getAnimGroupLeader`, `gModelAnimGroups`), the clips (bank 02) from its base
+character type (`player_getBaseCharacterType`, `gCharacterTypeGroups`: `collision_setObjectModel` sets
+`Actor.animBankTable` from it), as in the model view and the level scene. The two differ for 8 types; in US
+cutscenes the metal box and the giant female box (types 24 and 30, 8 actors in level 12) play their own
+clips, not the wooden crate's. The base records, the player type, `rootOffsetY` and the group lookups are
+the level scene's and the anim formats' (`level/assemble.ts`, `modeldef/index.ts:rootOffsetYOf`,
+`anim/index.ts`).
 
 Each frame, `cutscene_applyObjectTrack` applies the type-2 tracks in track order. A track needs path keys
 and channel keys. It sets these actor fields:
@@ -304,8 +313,12 @@ message 7 applies it:
   `math_mtxRotateRPY(0, 0, Roll)`. So the picture turns by Roll.
 - `view_widenFov` sets frustumFovX = 60.6 + x tilt + FOV offset and frustumFovY = 50 + y tilt + FOV
   offset. Rare's `guPerspectiveF` takes the horizontal FOV in its "aspect" argument: the x scale is
-  cot(fovX / 2), the y scale is cot(fovY / 2). The near and far planes are `nearPlane` and `farPlane` of
-  the level header. The stage shows the cutscene camera in a 4:3 frame with this matrix.
+  cot(fovX / 2), the y scale is cot(fovY / 2). The near and far planes are `gDefaultNear` and
+  `gDefaultFar`: the level fog's planes after `env_blendFog` (`level/env.ts:levelFog`, the same values the
+  level scene uses; on every retail level they equal the header's `nearPlane` and `farPlane`). Command
+  0x25 overrides the near plane (`unk4`, 0: the default) and command 0x58 the far plane (`unk6` × 10)
+  through `view_setClipPlanes` (`StageWorld.near` / `far`, `WorldState`). The stage shows the cutscene
+  camera in a 4:3 frame with this matrix.
 
 The **free camera** is the shared `CameraRig`. When the user drags the view, the free camera starts at
 the cutscene camera's place.
@@ -340,9 +353,25 @@ the cutscene camera's place.
 
 ### Backdrop
 The level comes from a `LevelBackdrop` (`backdrop.ts`). It gives the bounds, the pickable objects, the
-level model table for world objects and a per-frame hook. The TEMPORARY provider draws level meshes 0-3
-of bank 04 with the model renderer and the run-time level state. It has no level objects, sky or fog. The
-level scene assembly replaces it through `setLevelBackdropProvider`.
+level model table for world objects, a per-frame hook, the background pass and the level's lights. The
+provider is the assembled level scene (`level/backdrop.ts`, registered with `setLevelBackdropProvider`):
+the `LevelContent` of the level view (`level/scene3d.ts`) with the level meshes, the placed world objects,
+the sky pass, the run-time materials (the level clock steps with the scene's game frames) and the game's
+draw distances for the cutscene camera. The actors take the level's actor lights and the world objects its
+ambient (`light_pickLights`), as in the level view.
+
+Characters and objects are not drawn twice. `levelVisibilityAt` (`playback.ts`) follows the C:
+- `cutscene_spawnTrackActor` moves the actor already spawned from the track's spawn record
+  (`actor_findOnPath`), or spawns it; the stage draws it at its track, so the level's character with that
+  `unique_id` is hidden (US: 1346 such copies over the 483 scenes).
+- While a cutscene runs (`gCutsceneActorLock`) `actor_drawModel` draws only bound actors
+  (`cutscene_isActorBound`), unless command 8 sets `gCutsceneShowUnboundActors` (9 US scenes). The level's
+  other characters show only then, and their models load only for such a scene.
+- A type-3 track's world object (activated when inactive) is drawn by the stage, so the level's copy is
+  hidden (US: 443). With command 9 off (`gCutsceneShowUnboundObjects`), `gfx_buildDrawLists` draws only the
+  objects whose `unique_id` some track names (`cutscene_isActorIndexBound`).
+- Command 0x6D (`gCutsceneHideWorld`) hides the level display lists (`view_buildWorldDisplayList`).
+The commands are steps in time (`StageWorld`); the view lists the active ones under the stage.
 
 ### Part sets
 An actor has its spawn record's part set from the start (`collision_spawnObject`), and the type 0xD events of its

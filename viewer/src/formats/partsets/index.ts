@@ -19,7 +19,8 @@ import { characterAnims } from '../anim/character.ts';
 import { usBank09Id } from '../anim/instance.ts';
 import { characterSkeleton } from '../anim/skeleton.ts';
 import { parseSeqFile } from '../cutscene/seqfile.ts';
-import { baseSpawnRecords as cutsceneBaseRecords, levelSpawnRecords, playerType } from '../cutscene/stage.ts';
+import { levelSpawnRecords } from '../cutscene/stage.ts';
+import { baseSpawnRecords, playerCharacterType } from '../level/assemble.ts';
 import { timeEvents } from '../cutscene/timeline.ts';
 import { readSections } from '../model/common.ts';
 import { gameTables } from '../model/runtime.ts';
@@ -104,7 +105,7 @@ function partSetUses(ex: Explorer): PartSetUse[] {
     } catch {
       continue;
     }
-    const base = cutsceneBaseRecords(ex, level);
+    const base = baseSpawnRecords(ex, level).records;
     const records = [...base, ...levelSpawnRecords(ex, level)];
     file.infos.forEach((info, track) => {
       if (info.type !== 2) return;
@@ -112,7 +113,7 @@ function partSetUses(ex: Explorer): PartSetUse[] {
       if (!list) return;
       const slot = info.targetId ? records.findIndex((r) => r.unique_id === info.targetId) : -1;
       if (slot < 0) return;
-      const type = slot === 0 && base.length ? playerType(level) : records[slot].type;
+      const type = slot === 0 && base.length ? playerCharacterType(level) : records[slot].type;
       if (type === 0xff) return;
       for (const e of timeEvents(list)) {
         // src: seqevents.c: event->type == 0xD, u.partSet.action 0: collision_createPartSet(obj, value + 1, 1.0f, 0)

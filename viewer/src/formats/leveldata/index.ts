@@ -59,7 +59,7 @@ function retailPath(a: Asset): number[] | undefined {
 }
 
 /** The LevelHeader layout of each version (structs.ts LevelHeaderLayout; the prototypes' from ROM evidence). */
-const headerLayout = (ex: Explorer): LevelHeaderLayout => (ex.version.id === 'debug' ? 'debug' : ex.version.id === 'ects' ? 'ects' : 'retail');
+export const headerLayout = (ex: Explorer): LevelHeaderLayout => (ex.version.id === 'debug' ? 'debug' : ex.version.id === 'ects' ? 'ects' : 'retail');
 
 /** A level data piece: which asset path it claims, how to read it, and what it links to. */
 interface PieceSpec<T> {

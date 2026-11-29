@@ -202,9 +202,9 @@ The node and leaf counts are not stored. The decoder takes the leaf count from t
 four children, so `nodeCount = (4 * leafCount - 1) / 3`, and only one leaf count uses up the stream) and
 rebuilds the quadtree from the level geometry (`collision_addDlTris`, `collision_buildQuadNode`). The rebuild is
 optional: the stream's counts are authoritative, and when the geometry is missing, fails to decode or gives other
-counts the bitmap still decodes, with `tree` null and the reason in `treeError`. It reads bank 0x04 through a
-TEMPORARY stand-in (`TEMP_LEVEL_GEOMETRY` in `quadtree.ts`: file table entry 0, then `ModelAsset` +0/+0x28)
-that the model module's accessor replaces at merge; the result is cached per ROM and level. The rebuilt
+counts the bitmap still decodes, with `tree` null and the reason in `treeError`. It reads level model 0 with the
+level geometry decoder's accessor (`modelasset/index.ts:levelModel`: file table entry 0, then `ModelAsset`
++0/+0x28); the result is cached per ROM and level. The rebuilt
 trees have exactly the leaf and node counts the bitmaps imply on every level of US, EU and debug. The overlap test
 is an exact separating-axis test standing in for the game's hand-written Voorhies test
 (`math_triBoxOverlap`); a triangle touching the box counts as overlapping in both.

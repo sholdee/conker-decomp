@@ -1,17 +1,20 @@
-// The level a cutscene plays in, as the playback stage asks for it. The stage only knows this interface:
-// the level scene assembly (another branch) registers the assembled level with setLevelBackdropProvider()
-// at the merge. Until then TEMPORARY_BACKDROP draws the level's bank 04 geometry (level meshes 0-3) with
-// the shared model renderer, and the level models that object spawns place on request.
+// The level a cutscene plays in, as the playback stage asks for it. The stage only knows this interface; the level
+// scene (level/backdrop.ts: the assembled level with its placed objects, sky, run-time materials and lights)
+// registers itself as the provider with setLevelBackdropProvider.
 
 import type * as THREE from 'three';
-import type { DecodedModel } from '../model/common.ts';
+import type { SceneLights } from '../../render/scene.ts';
 import type { Client } from '../../ui/client.ts';
+import type { WorldState } from './playback.ts';
+import type { CutsceneStage } from './stage.ts';
 
 export interface BackdropRequest {
   /** enum LevelId. */
   level: number;
-  /** The level's bank 04 asset id in the loaded ROM (CutsceneStage.backdrop), if any. */
+  /** The level scene asset (CutsceneStage.backdrop: lvl/<level>), if the ROM has one. */
   assetId: string | null;
+  /** Who and what the scene moves itself (its actors and world objects), and its world commands. */
+  stage: CutsceneStage;
 }
 
 export interface LevelBackdrop {
@@ -23,10 +26,15 @@ export interface LevelBackdrop {
   pickables(): THREE.Object3D[];
   /** A copy of level model table entry `part`, for a world object a cutscene track moves; null if none. */
   levelModel(part: number): THREE.Object3D | null;
-  /** Called once per game frame with the frame number (texture scrolls, level hooks). */
-  setFrame?(frame: number): void;
-  /** Whether the backdrop is the TEMPORARY stand-in (shown in the view). */
-  temporary: boolean;
+  /** Called once per game frame shown: the frame number (texture scrolls, level hooks) and the world state then. */
+  setFrame?(frame: number, world: WorldState): void;
+  /** Before the stage draws its scene into the current target: clears it and draws what is behind the level (the
+   *  sky) for `camera`, and culls the level for it (by the game's draw distances when `drawDistance` is set). */
+  drawBackground?(renderer: THREE.WebGLRenderer, camera: THREE.Camera, background: THREE.Color, drawDistance: boolean): void;
+  /** The level's lights for the actors and the world objects the stage draws (light_pickLights). */
+  lights?: { actor: SceneLights; object: SceneLights };
+  /** Models of the level that did not load. */
+  problems: string[];
   note: string;
   dispose(): void;
 }
@@ -35,51 +43,13 @@ export interface LevelBackdropProvider {
   load(client: Client, req: BackdropRequest): Promise<LevelBackdrop | null>;
 }
 
-/** TEMPORARY: the level's bank 04 models through the model renderer (replaced by the assembled level). */
-export const TEMPORARY_BACKDROP: LevelBackdropProvider = {
-  async load(client, req) {
-    if (!req.assetId) return null;
-    const [{ buildScene }, three, rt] = await Promise.all([import('../../render/scene.ts'), import('three'), import('./stage3d.ts')]);
-    const d = (await client.decode(req.assetId)).value as DecodedModel;
-    const built = buildScene(d.mesh, d.images);
-    for (const g of built.groups) g.mesh.visible = g.part < 4;
-    rt.applyRuntime(built, d, 0);
-    const bounds = new three.Box3();
-    for (const g of built.groups) if (g.part < 4 && g.mesh.geometry.boundingBox && !g.mesh.geometry.boundingBox.isEmpty()) bounds.union(g.mesh.geometry.boundingBox);
-    if (bounds.isEmpty()) bounds.copy(built.bounds);
-    const copies: { dispose(): void }[] = [];
-    return {
-      root: built.root,
-      bounds,
-      pickables: () => built.groups.filter((g) => g.mesh.visible).map((g) => g.mesh),
-      levelModel(part) {
-        if (!built.groups.some((g) => g.part === part)) return null;
-        const b = buildScene(d.mesh, d.images);
-        for (const g of b.groups) g.mesh.visible = g.part === part;
-        rt.applyRuntime(b, d, 0);
-        copies.push(b);
-        return b.root;
-      },
-      setFrame(frame) {
-        rt.applyRuntime(built, d, frame);
-      },
-      temporary: true,
-      note: `TEMPORARY backdrop: level meshes 0-3 of ${req.assetId} (no level objects, sky or fog yet)`,
-      dispose() {
-        built.dispose();
-        for (const c of copies) c.dispose();
-      },
-    };
-  },
-};
+let provider: LevelBackdropProvider | null = null;
 
-let provider: LevelBackdropProvider = TEMPORARY_BACKDROP;
-
-/** The merge with the level scene assembly registers the assembled level here. */
-export function setLevelBackdropProvider(p: LevelBackdropProvider) {
+/** The level scene registers the assembled level here (level/backdrop.ts). */
+export function setLevelBackdropProvider(p: LevelBackdropProvider | null) {
   provider = p;
 }
 
-export function levelBackdropProvider(): LevelBackdropProvider {
+export function levelBackdropProvider(): LevelBackdropProvider | null {
   return provider;
 }
