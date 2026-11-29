@@ -87,11 +87,27 @@ export interface AnimClipValue {
   totalChannels: number;
 }
 
+const tableCache = new WeakMap<Explorer, Map<number, AnimTable | null>>();
+function tableOf(ex: Explorer, type: number): AnimTable | null {
+  let m = tableCache.get(ex);
+  if (!m) tableCache.set(ex, (m = new Map()));
+  if (!m.has(type)) {
+    const a = ex.asset(`t/15/${type}`);
+    let t: AnimTable | null = null;
+    try {
+      t = a ? decodeAnimTable(ex.unpacked(a)).table : null;
+    } catch {
+      t = null;
+    }
+    m.set(type, t);
+  }
+  return m.get(type)!;
+}
+
 function clipUses(ex: Explorer, type: number, asset: number): ClipUse[] {
-  const a = ex.asset(`t/15/${type}`);
-  if (!a) return [];
   try {
-    const t = decodeAnimTable(ex.unpacked(a)).table;
+    const t = tableOf(ex, type);
+    if (!t) return [];
     return t.entries
       .map((e, anim) => ({ e, anim }))
       .filter(({ e }) => e.asset === asset)
