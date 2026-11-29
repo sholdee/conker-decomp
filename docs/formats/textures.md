@@ -261,7 +261,10 @@ from:
 - the `sprite_drawImage` tiles (`sprite2dtex.ts`), the sky sets (`+ 0..359` and each face's 72), the `ObjTexture`
   tables of the bank 1 models.
 
-Assumed, not checked: `gHudIcons` indices from the text stay inside the table.
+The icon index stays inside `gHudIcons` (92 entries): `text_parseFormat` takes it from the argument after a `#`,
+no game text (bank 1C, the cutscene texts) holds a `#` (the test checks it), and the C's `"#"` calls pass constants
+or bounded state (`gModeEntries[].nameText` + 1, `-gOptionDescriptors[]`, a setting value within `gSettingMaxes`,
+`gMenuListCategory` + 0x42, `gRoster[i]` + 1, `gTeamColorIds` + 0x4C or 0x59, `gPauseConfirm`), all within 1-92.
 
 *The check.* `tools/dyntrace/texload.tsv` probes `texture_getAddress` (`u200`: index, caller) and the call inside
 `texture_resolveDl` (`u201`: index, the caller of `texture_resolveDl`). The sweep (`--out` outside the repository):

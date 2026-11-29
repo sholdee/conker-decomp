@@ -268,6 +268,12 @@ export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
         bases.push([u32(d, pv + 0x60 + k * 4) + 2, `D_800900FC[${k}] + 2`]);
       }
     }
+    // The icon index stays inside gHudIcons (92 entries): textqueue.c:text_parseFormat takes it from the argument
+    // after a '#' of the format. Game text holds no '#' (gameTextHasIconMarks below; the test checks it), so the
+    // formats are the C literals "#" of frontend.c and hudoverlay.c, and their arguments are constants or bounded
+    // state: gModeEntries[].nameText (+1) <= 48, -gOptionDescriptors[] <= 65, gOptionDescriptors kind and a setting
+    // value <= 21, gMenuListCategory (0..8) + 0x42, gRoster[i] (>= 0, a controller) + 1, gTeamColorIds + 0x4C or 0x59
+    // (<= 92), gPauseConfirm (0, 1).
     let grid = 4;
     const icons = findHudIcons(d, valid);
     if (icons)
@@ -332,6 +338,34 @@ export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
     }
   }
   return out;
+}
+
+/**
+ * Whether any game text the game can pass to text_parseFormat as a format holds a '#' (an icon mark): the strings of
+ * the text banks (bank 1C, frontend.c:save_loadTextBank) and the texts of the cutscene files (bank 6,
+ * sequence.c gSeqTextLists). src: textqueue.c:text_parseFormat - `ch == '#'` takes the next argument as the icon.
+ */
+export function gameTextHasIconMarks(ex: EvidenceCtx['ex']): boolean {
+  for (const a of ex.assets.values()) {
+    if (!a.path || (a.bank !== 0x1c && a.bank !== 0x06)) continue;
+    let b: Uint8Array;
+    try {
+      b = ex.unpacked(a);
+    } catch {
+      continue;
+    }
+    if (a.bank === 0x1c) {
+      if (b.includes(0x23)) return true;
+      continue;
+    }
+    if (!looksLikeSeqFile(b)) continue;
+    try {
+      for (const t of parseSeqFile(b).file.texts) if (t && t.bytes.includes(0x23)) return true;
+    } catch {
+      // not a cutscene file
+    }
+  }
+  return false;
 }
 
 // ---- the dyntrace sweep ---------------------------------------------------------------------------

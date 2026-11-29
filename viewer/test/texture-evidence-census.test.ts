@@ -3,7 +3,7 @@
 // on the enumeration), and the package's counts. Holds no game data: ids, counts and reading names only.
 
 import { describe, expect, it } from 'vitest';
-import { census, CALL_SITES, hudStream, LOADED_US, NUM_TEXTURES, parseIdRanges, reachableIds, resolveScan, settimgSuperset } from '../src/formats/texture/evidence/census.ts';
+import { census, CALL_SITES, gameTextHasIconMarks, hudStream, LOADED_US, NUM_TEXTURES, parseIdRanges, reachableIds, resolveScan, settimgSuperset } from '../src/formats/texture/evidence/census.ts';
 import { describeInfo, textureIndex } from '../src/formats/texture/texinfo.ts';
 import { readGameTables } from '../src/runtime/tables.ts';
 import { rzipSize } from '../src/core/rzip.ts';
@@ -67,6 +67,8 @@ describe.skipIf(!hasRom('us'))('census on the US ROM', () => {
     // Every texture a display list or a table decides is one the game can load.
     const ix = textureIndex(ex);
     expect([...ix.entries.values()].filter((e) => !e.guess && !reach.has(e.index)).map((e) => e.index)).toEqual([]);
+    // The HUD icon ids come only from the C's "#" formats: no game text holds an icon mark.
+    expect(gameTextHasIconMarks(ex)).toBe(false);
   });
 
   it('gives the load status of the package and of the guessed textures', async () => {
