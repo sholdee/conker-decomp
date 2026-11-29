@@ -12,19 +12,27 @@
 #   SCENARIO   attract     boot as usual (intro and attract mode)
 #              L<n>        boot straight into level n (enum LevelId in conker/include/conker/game.h)
 #              L<n>s<m>    the same, at spawn point m
+#              M<row>      a multiplayer match: row <row> of the mode table gModeEntries (frontend.c; 0-12), with
+#                          3 bots, or M<row>b<n> with about n bots (1-15): the warp keeps the menu's limits (a
+#                          free-for-all row at most 9 or 7 bots; a team row fills its teams as the team page does,
+#                          so the count follows from the team size; scenarios.tsv gives the count made). The human
+#                          player is controller 1. The rows with a mode intro (0-2, 8-10) skip it, so their results
+#                          screen differs from the menu's
 #              a suffix +stub runs the scenario with the --stub functions switched off (ablation)
 #   --funcs FILE     functions to hook at entry, one name per line (default: tools/dyntrace/candidates.txt;
-#                    none with --census/--focus)
+#                    none with --probes, --census, --focus, --gallery, --hits or --actions: the game code has
+#                    no room for both)
 #   --probes FILE    targeted probes (see instrument.py; example: tools/dyntrace/probes.tsv)
 #   --stub FUNC      a void function to switch off in the +stub scenarios (repeat; up to 16)
 #   --frames N       rendered frames per run (default 3000)
 #   --shots LIST     frames for PNG screenshots, separated by commas (default: none)
 #   --raw LIST       frames for raw PPM frames, for numeric comparison (compare.py; default: none)
-#   --input LIST     controller input for the level scenarios: FIRST-LAST:BUTTON items separated by commas
-#                    (buttons: A B Z START R L CU CD CL CR and the stick UP DOWN LEFT RIGHT; frames as in
-#                    --frames). Default: none, the player stands still. --input walk: from frame 1300
-#                    (the warp takes about 1000 frames), walk forward and back with turns, jumps and
-#                    attacks until frame 4460 (WALK below)
+#   --input LIST     controller input for the level and match scenarios, separated by commas: FIRST-LAST:BUTTON
+#                    items (buttons: A B Z START R L CU CD CL CR and the stick UP DOWN LEFT RIGHT; frames as in
+#                    --frames; FIRST-LAST:BUTTON*N/P: N presses, one every P frames) and named scripts of
+#                    inputs.tsv (NAME starts at frame 1300, where the player can first move; NAME@F at frame F;
+#                    `tools/dyntrace/inputs.py --list` lists them). Default: none, the player stands still.
+#                    Example: --input walk (walk forward and back with turns, jumps and B presses, to frame 4460)
 #   --shot-on-tag T  take a screenshot and raw frames 2 and 8 frames after each of the first 3 events of
 #                    probe tag T (to see what a probe's function shows on the screen)
 #   --census         record every live actor (census.tsv hook): census.py then writes OUT/census/*.tsv with,
@@ -40,6 +48,17 @@
 #                    or multiplayer spawn; the actor then has the update of type 2)
 #   --focus-start N  the frame where the focus sequence starts (default 1400); until the player is moved
 #                    to a spawn record or a target is found, the player follows --input
+#   --hits           the hit census (hits.tsv): every call of actor_applyHit, actor_resolveHit, actor_hitScripted
+#                    and actor_runHitHandler, counted per distinct attack index, handler, attacker, victim and caller
+#                    (tally.py: OUT/tally/hits_*.tsv)
+#   --actions        the action probes (actions.tsv): the players' anims, ActorCtl state changes, timed events, anim
+#                    commands, script ops and footprints, counted per distinct value (OUT/tally/*.tsv); each first
+#                    sighting gives the frame and the --input buttons held then
+#   --gallery A-B    from frame 1400 (--gallery-start), put part sets A to B (gPartSets ids, 1-175)
+#                    on the player one by one, after a round with none, with a screenshot from three sides of
+#                    each (45 frames per set; OUT/tally/gallery.tsv and OUT/tally/gallery/). A set that hangs the
+#                    game stops the run: give it a run of its own
+#   --gallery-start N  the frame where the gallery starts (default 1400)
 #   --jobs N         emulator runs at the same time (default 4)
 #   --out DIR        output directory (default build/dyntrace); inside the repository only under build/
 #   --reuse          keep OUT/base (the extracted tree) from an earlier run
@@ -63,8 +82,6 @@ SHOTS=""
 RAW=""
 INPUT=""
 SHOTTAG=-1
-WALK="1300-2300:UP,1900-2050:LEFT,2350-2360:B,2450-2460:B,2550-2560:A,2600-3400:UP,2900-3050:RIGHT"
-WALK+=",3450-3460:B,3500-4400:DOWN,3800-3950:LEFT,4450-4460:A"
 JOBS=4
 CENSUS=0
 FUNCS_SET=0
@@ -72,6 +89,10 @@ FOCUS=""
 FOCUSWAIT=200
 FOCUSSTART=1400
 FOCUSBORROW=0
+HITS=0
+ACTIONS=0
+GALLERY=""
+GALLERYSTART=1400
 REUSE=0
 REBUILD=0
 SCEN=()
@@ -86,7 +107,7 @@ while [ $# -gt 0 ]; do
     --frames) FRAMES="$2"; shift 2 ;;
     --shots) SHOTS="$2"; shift 2 ;;
     --raw) RAW="$2"; shift 2 ;;
-    --input) INPUT="$2"; [ "$INPUT" = walk ] && INPUT="$WALK"; shift 2 ;;
+    --input) INPUT="$(python3 "$HERE/inputs.py" "$2")" || die "bad --input: $2"; shift 2 ;;
     --shot-on-tag) SHOTTAG="$2"; shift 2 ;;
     --jobs) JOBS="$2"; shift 2 ;;
     --census) CENSUS=1; shift ;;
@@ -94,16 +115,28 @@ while [ $# -gt 0 ]; do
     --focus-wait) FOCUSWAIT="$2"; shift 2 ;;
     --focus-start) FOCUSSTART="$2"; shift 2 ;;
     --focus-borrow) FOCUSBORROW=1; shift ;;
+    --hits) HITS=1; shift ;;
+    --actions) ACTIONS=1; shift ;;
+    --gallery) GALLERY="$2"; shift 2 ;;
+    --gallery-start) GALLERYSTART="$2"; shift 2 ;;
     --out) OUT="$(realpath -m "$2")"; shift 2 ;;
     --reuse) REUSE=1; shift ;;
     --rebuild) REBUILD=1; shift ;;
     -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
-    attract|attract+stub|L[0-9]*) SCEN+=("$1"); shift ;;
+    attract|attract+stub|L[0-9]*|M[0-9]*) SCEN+=("$1"); shift ;;
     *) die "unknown argument: $1 (see --help)" ;;
   esac
 done
 [ ${#SCEN[@]} -gt 0 ] || die "name at least one scenario (see --help)"
-for s in "${SCEN[@]}"; do [[ "$s" =~ ^(attract|L[0-9]+(s[0-9]+)?)(\+stub)?$ ]] || die "bad scenario: $s"; done
+for s in "${SCEN[@]}"; do
+  # numbers without leading zeros (bash and m64run.py would read 08 as octal)
+  N='(0|[1-9][0-9]*)'
+  [[ "$s" =~ ^(attract|L$N(s$N)?|M$N(b$N)?)(\+stub)?$ ]] || die "bad scenario: $s"
+  if [[ "$s" =~ ^M([0-9]+)(b([0-9]+))? ]]; then
+    [ "${BASH_REMATCH[1]}" -le 12 ] && [ "${BASH_REMATCH[3]:-3}" -ge 1 ] && [ "${BASH_REMATCH[3]:-3}" -le 15 ] \
+      || die "bad match scenario: $s (M<row 0-12>b<bots 1-15>)"
+  fi
+done
 [[ "$FRAMES" =~ ^[0-9]+$ && "$JOBS" =~ ^[1-9][0-9]*$ ]] || die "--frames and --jobs must be numbers"
 [ ${#STUBS[@]} -le 16 ] || die "at most 16 --stub functions"
 FOCUSTYPES=()
@@ -116,6 +149,13 @@ if [ -n "$FOCUS" ]; then
 fi
 [[ "$FOCUSWAIT" =~ ^[0-9]+$ && "$FOCUSSTART" =~ ^[0-9]+$ ]] && [ "$FOCUSWAIT" -lt 65536 ] \
   && [ "$FOCUSSTART" -lt 65536 ] || die "--focus-wait and --focus-start must be numbers below 65536"
+if [ -n "$GALLERY" ]; then
+  [[ "$GALLERY" =~ ^([0-9]+)-([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -ge 1 ] \
+    && [ "${BASH_REMATCH[2]}" -le 175 ] && [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ] \
+    || die "bad --gallery: $GALLERY (A-B, part sets 1 to 175)"
+  GALFIRST="${BASH_REMATCH[1]}"; GALLAST="${BASH_REMATCH[2]}"
+  [[ "$GALLERYSTART" =~ ^[0-9]+$ ]] && [ "$GALLERYSTART" -lt 65536 ] || die "--gallery-start must be below 65536"
+fi
 [ -f "$FUNCS" ] || die "$FUNCS is missing"
 case "$OUT/" in  # the output holds game data: inside the repository it must be under build/ (gitignored)
   "$REPO/build/"*) ;;
@@ -168,17 +208,26 @@ fi
 echo "== applying the edits to a copy: $OUT/tree"
 rm -rf "$OUT/tree"
 cp -a --reflink=auto "$OUT/base" "$OUT/tree"
-if [ "$CENSUS" = 1 ] && [ "$FUNCS_SET" = 0 ]; then
-  # --census and --focus hook no functions by default: with the 174 entry hooks too, the game code grows
-  # past the 0x1FC000 bytes that the page-fault handler pages in, and the link fails
+if { [ "$CENSUS$HITS$ACTIONS" != 000 ] || [ -n "$GALLERY$PROBES" ]; } && [ "$FUNCS_SET" = 0 ]; then
+  # --probes, --census, --focus, --gallery, --hits and --actions hook no functions by default: with the 174 entry
+  # hooks too, the game code grows past the 0x1FC000 bytes that the page-fault handler pages in, and the link fails
   : >"$OUT/funcs.txt"
 else
   cp "$FUNCS" "$OUT/funcs.txt"
 fi
 IARGS=(/conker --funcs /out/funcs.txt --map /out/map.tsv)
 if [ -n "$PROBES" ]; then cp "$PROBES" "$OUT/probes.tsv"; IARGS+=(--probes /out/probes.tsv); fi
-if [ "$CENSUS" = 1 ]; then IARGS+=(--probes /dyntrace/census.tsv); fi
-if [ -n "$FOCUS" ]; then IARGS+=(--probes /dyntrace/focus.tsv); fi
+# the parts of runtime.c that the run needs (the game code has only about 7.9 KB of room: see runtime.c)
+# a probe file needs the distinct-event code only for a uNNN tag or a helper of that part of runtime.c
+DISTINCT_USE='[[:space:]]u[0-9]|dyn_(logu|actorKey|ownerKey|ctx|anim|source|hitTable|hitApply|hitResolve|hitScripted|playerAnim|timedEvent|scriptOp|actionsFrame)\b'
+if [ "$HITS$ACTIONS" != 00 ] || { [ -n "$PROBES" ] && grep -v '^#' "$PROBES" | grep -qE "$DISTINCT_USE"; }; then
+  IARGS+=(--define DYN_MODE_DISTINCT)
+fi
+if [ "$CENSUS" = 1 ]; then IARGS+=(--probes /dyntrace/census.tsv --define DYN_MODE_CENSUS); fi
+if [ -n "$FOCUS" ]; then IARGS+=(--probes /dyntrace/focus.tsv --define DYN_MODE_FOCUS); fi
+if [ -n "$GALLERY" ]; then IARGS+=(--probes /dyntrace/gallery.tsv --define DYN_MODE_GALLERY); fi
+if [ "$HITS" = 1 ]; then IARGS+=(--probes /dyntrace/hits.tsv); fi
+if [ "$ACTIONS" = 1 ]; then IARGS+=(--probes /dyntrace/actions.tsv); fi
 for f in "${STUBS[@]}"; do IARGS+=(--stub "$f"); done
 "$ENGINE" run --rm --network none "${USERARGS[@]}" -v "$OUT/tree:/conker" -v "$OUT:/out" -v "$HERE:/dyntrace:ro" \
   "$TOOLCHAIN_IMAGE" python3 /dyntrace/instrument.py "${IARGS[@]}"
@@ -198,14 +247,21 @@ cp "$OUT/tree/build/conker.us.z64" "$OUT/dyntrace.z64"
 run() {  # run SCENARIO
   local s="$1" dir="$OUT/runs/$1" pokes=()
   rm -rf "$dir"; mkdir -p "$dir"
-  if [[ "$s" =~ ^L([0-9]+)(s([0-9]+))? ]]; then
+  if [[ "$s" =~ ^(L([0-9]+)(s([0-9]+))?|M([0-9]+)(b([0-9]+))?) ]]; then
     pokes+=(--poke 0x80400010=0x4459 --poke 0x80400012=0x4E57
-            --poke "0x80400014=${BASH_REMATCH[1]}" --poke "0x80400016=${BASH_REMATCH[3]:-0}")
+            --poke "0x80400014=${BASH_REMATCH[2]:-0}" --poke "0x80400016=${BASH_REMATCH[4]:-0}")
+    if [ -n "${BASH_REMATCH[5]}" ]; then  # a match (warp.c): the mode row and the number of bots
+      pokes+=(--poke 0x8040001C=0x4D50 --poke "0x8040001E=$(( ${BASH_REMATCH[5]} | ${BASH_REMATCH[7]:-3} << 8 ))")
+    fi
     for h in ${INPUT//,/ }; do pokes+=(--hold "$h"); done
     if [ ${#FOCUSTYPES[@]} -gt 0 ]; then  # the focus mailbox (runtime.c)
       pokes+=(--poke 0x80400050=0x4643 --poke "0x80400052=${#FOCUSTYPES[@]}" --poke "0x80400054=$FOCUSSTART"
               --poke "0x80400056=$FOCUSWAIT" --poke "0x8040007C=$FOCUSBORROW")
       for k in "${!FOCUSTYPES[@]}"; do pokes+=(--poke "$((0x80400058 + 2 * k))=${FOCUSTYPES[$k]}"); done
+    fi
+    if [ -n "$GALLERY" ]; then  # the gallery mailbox (runtime.c)
+      pokes+=(--poke 0x804000B0=0x4741 --poke "0x804000B2=$GALLERYSTART" --poke "0x804000B4=$GALFIRST"
+              --poke "0x804000B6=$GALLAST")
     fi
   fi
   if [[ "$s" == *+stub ]]; then
@@ -223,6 +279,7 @@ run() {  # run SCENARIO
 }
 
 EMU_TIMEOUT=$((FRAMES / 10 + 300))
+echo "$INPUT" | tr , '\n' >"$OUT/input.txt"  # the buttons held, for tally.py
 echo "== running ${#SCEN[@]} scenario(s), $FRAMES frames each ($JOBS at a time)"
 for s in "${SCEN[@]}"; do
   while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n || true; done
@@ -232,6 +289,7 @@ wait
 
 python3 "$HERE/report.py" "$OUT" "${SCEN[@]}" >"$OUT/report.tsv"
 if [ "$CENSUS" = 1 ]; then python3 "$HERE/census.py" "$OUT" "${SCEN[@]}"; fi
+python3 "$HERE/tally.py" "$OUT" "${SCEN[@]}"  # the distinct events (uNNN probes, --hits, --actions, --gallery)
 FAILED=0
 for s in "${SCEN[@]}"; do if [ -e "$OUT/runs/$s/FAILED" ]; then FAILED=$((FAILED + 1)); fi; done
 echo "== report: $OUT/report.tsv (events: $OUT/events.tsv)"

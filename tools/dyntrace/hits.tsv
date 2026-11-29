@@ -1,0 +1,22 @@
+# The probes of the hit census (dyntrace.sh --hits). The helpers (runtime.c, dyn_hitApply ...) call dyn_logu: it counts
+# each distinct (level, tag, a, b, c, d) and logs the first one; tally.py writes OUT/tally/hits_*.tsv from the counts.
+# An actor is dyn_actorKey: (Actor.type & 0xFF) << 8 | character_type, 0xFFFF for none. A table is dyn_hitTable:
+# 1 gDefaultHitReactions, 2 gKnockbackReactions, 3 the attacker's model table, 4 the victim's, 0 another.
+# 240 actor_applyHit: a = attack index | gHitReactionProcs handler << 8 | reaction kind << 16 (0x27: no handler call)
+#     | damageMask << 24; b = attacker << 16 | victim; c = base table | hit-entry table << 4 | gCurrentActor is the
+#     victim << 8 | gCurrentActor is the attacker << 9 | the attacker's owner << 16; d = the caller
+# 245 actor_applyHit: a = attack index | base table << 8; b = the source (the attacker's owners followed up to
+#     3 steps, else the attacker); c = its anim; d = its ActorCtl state (rt_context_b | weapon_status << 8): which
+#     move or weapon made the hit
+# 241 actor_resolveHit: a = index | the entry's kind << 8 | its handler << 16 | table << 24; b = attacker << 16 | victim;
+#     c = the attacker's owner; d = the caller
+# 242 actor_resolveHit, rule type 0xD (a handler without actor_applyHit): a = handler | index << 8; b = attacker << 16 |
+#     victim
+# 243 actor_hitScripted: a = flags (& 0xFF: the gDefaultHitReactions entry); b = victim | gCurrentActor << 16;
+#     c = the source slot's actor | its source (owners followed) << 16; d = the caller
+# 244 actor_runHitHandler (gActorHitHandlers): a = type; b = the actor; c = arg != NULL; d = the caller
+actor_applyHit	entry	-	dyn_hitApply(attacker, victim, base, hit, index, damageMask, dyn_caller())
+actor_resolveHit	entry	-	dyn_hitResolve(attacker, victim, table, index, dyn_caller())
+actor_resolveHit	before:gHitReactionProcs[handler](attacker	u242	handler | index << 8; dyn_actorKey(attacker) << 16 | dyn_actorKey(victim); 0; 0
+actor_hitScripted	entry	-	dyn_hitScripted(victim, flags, sourceSlot, dyn_caller())
+actor_runHitHandler	entry	u244	type; dyn_actorKey(obj); arg != NULL; dyn_caller()

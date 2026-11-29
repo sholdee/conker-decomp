@@ -1,0 +1,5 @@
+# The hooks of the gallery mode (dyntrace.sh --gallery). A tag of - inserts the expression as a statement.
+# dyn_galleryFrame (runtime.c) runs once per frame: it puts the part sets on the player and asks for the screenshots;
+# camera_buildViewMatrix takes the gallery camera's eye and target.
+actor_updateAll	after:gActorUpdateParity ^= 1;	-	dyn_galleryFrame()
+camera_buildViewMatrix	before:math_dirTowards(&eye, &at, &dir);	-	dyn_focusCamera(camera, &eye, &at)

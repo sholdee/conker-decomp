@@ -180,6 +180,8 @@ def main():
                 shots[int(fr)] = (int(label, 16), png, raw)
         names = {}
         for fr, (label, png, raw) in sorted(shots.items()):
+            if label >> 24 == 0x47:  # a --gallery shot (tally.py)
+                continue
             ct, view, hidden = label >> 16, (label >> 8) & 0xFF, label & 0xFF
             name = "%s_ct%02X_v%d_%s" % (s, ct, view, "hidden" if hidden else "shown")
             names[(ct, view, hidden)] = (name, fr, raw)

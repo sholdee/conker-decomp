@@ -114,19 +114,24 @@ def main():
         if len(p) == 2 and p[1] in ("level", "gTotalTicks") and p[0].startswith("0x"):
             addr[p[1]] = int(p[0], 16)
     with open(out / "scenarios.tsv", "w") as f:
-        f.write("scenario\tlevel_at_end\tticks_at_end\tfunctions_hit\temulator\n")
+        f.write("scenario\tlevel_at_end\tticks_at_end\tfunctions_hit\temulator\tmatch_bots\n")
         for s in scen:
             ram = out / "runs" / s / "ram.bin"
             log = (out / "runs" / s / "emu.log")
             last = log.read_text().strip().splitlines()[-1] if log.exists() else "no log"
+            # a match (M scenarios): the computer players that the warp made, within the menu's limits (warp.c)
+            bots = "-"
+            if s.startswith("M") and s in traces:
+                w = words(traces[s], 0x80400018, 1)[0]
+                bots = str(w >> 8) if w & 1 else "no warp"
             if not ram.exists() or s not in traces:
-                f.write("%s\t-\t-\t-\t%s\n" % (s, last))
+                f.write("%s\t-\t-\t-\t%s\t%s\n" % (s, last, bots))
                 continue
             d = ram.read_bytes()
             lv, tk = (struct.unpack(">I", d[addr[k] - 0x80000000:addr[k] - 0x80000000 + 4])[0]
                       for k in ("level", "gTotalTicks"))
             hit = sum(1 for fid, _, _ in funcs if words(traces[s], 0x80401000 + fid * 128, 1)[0])
-            f.write("%s\t%s\t%d\t%d\t%s\n" % (s, level_name(lv), tk, hit, last))
+            f.write("%s\t%s\t%d\t%d\t%s\t%s\n" % (s, level_name(lv), tk, hit, last, bots))
     with open(out / "events.tsv", "w") as f:
         f.write("scenario\tindex\ttick\tframe\tlevel\ttag\ta\tb\tc\td\tcurrent_actor\n")
         for s, buf in traces.items():

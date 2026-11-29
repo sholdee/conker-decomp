@@ -1,0 +1,30 @@
+# The input scripts of dyntrace.sh --input (inputs.py expands them). One script per line, fields separated by tabs:
+#   name    items    what the player does
+# An item is FIRST-LAST:BUTTON (hold BUTTON from frame FIRST to LAST, frames counted from the script's start) or
+# FIRST-LAST:BUTTON*COUNT/PERIOD (COUNT presses, one every PERIOD frames). Buttons: A B Z START R L CU CD CL CR and
+# the stick UP DOWN LEFT RIGHT (the keyboard stick is always pushed all the way). A script starts at frame 1300
+# (the warp takes about 1000 frames; before 1300 the player cannot move), or at F with NAME@F.
+# Weapon controls (actoractions.c, mpgame.c's bots): Z fires, R holds the aim, A reloads, B is the context action.
+walk	0-1000:UP,600-750:LEFT,1050-1060:B,1150-1160:B,1250-1260:A,1300-2100:UP,1600-1750:RIGHT,2150-2160:B,2200-3100:DOWN,2500-2650:LEFT,3150-3160:A	the old --input walk: walk forward and back with turns, jumps and B presses (3160 frames)
+stand	-	nothing: the player stands still (idle anims)
+jump	0-4:A*6/60	six jumps on the spot
+hover	0-4:A*4/120,12-60:A*4/120	jump, then hold A in the air (the second press: the hover)
+runjump	0-600:UP,40-44:A*8/70	run forward and jump while running
+run	0-400:UP,400-500:LEFT,500-900:UP,900-1000:RIGHT,1000-1400:DOWN	run with turns
+crouch	0-80:Z*4/140	crouch (hold Z) and stand up again
+crouchwalk	0-300:Z,20-280:UP,320-600:Z,340-580:DOWN	hold Z and walk
+attack	0-4:B*8/50	B presses standing (the context action or the melee attack)
+runattack	0-500:UP,30-34:B*8/60	B presses while running
+jumpattack	0-4:A*6/90,14-18:B*6/90	jump, then B in the air
+crouchattack	0-60:Z*6/100,20-24:B*6/100	B while crouching (Z held)
+fire	0-4:Z*12/40	Z presses (fire the weapon)
+firehold	0-200:Z,260-460:Z	hold Z (automatic fire)
+aimfire	0-500:R,30-34:Z*10/45	hold R (aim), Z presses (fire)
+reload	0-4:Z*6/30,200-204:A*3/40	fire, then A presses (reload)
+strafe	0-600:R,0-150:LEFT,150-300:RIGHT,300-450:LEFT,450-600:RIGHT	hold R and step left and right
+look	0-4:CU*4/120	C-up presses (first-person view and back)
+camera	0-60:CL,100-160:CR,200-260:CD,300-304:CU	the C buttons (camera)
+swim	0-800:UP,10-14:A*10/80,400-500:LEFT	in water: forward, A presses
+dive	0-600:UP,20-120:Z*3/200,150-154:A*4/150	in water: Z (dive) and A
+combat	0-1200:UP,0-200:LEFT,400-500:RIGHT,700-900:LEFT,10-14:B*20/60,30-34:Z*20/60,50-54:A*10/120	run in circles, B, Z and A presses
+mpfight	0-2400:UP,0-300:LEFT,600-800:RIGHT,1200-1500:LEFT,1800-1950:RIGHT,0-2400:R,20-24:Z*48/50,40-44:A*12/200,60-64:B*12/200	multiplayer: run and turn with R held, fire (Z), reload (A), B

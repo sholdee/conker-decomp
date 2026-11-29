@@ -1,0 +1,34 @@
+# The probes of the action mode (dyntrace.sh --actions): player anims, timed events and anim commands, script ops,
+# ActorCtl state changes, footprints and their texture pickers. Tags written uNNN, and the
+# dyn_logu calls, are distinct events (dyn_logu counts each distinct (level, tag, a, b, c, d) and logs the first one);
+# tally.py writes OUT/tally/*.tsv. An actor is dyn_actorKey: (Actor.type & 0xFF) << 8 | character_type.
+# 234 per frame (dyn_actionsFrame): a player's rt_context_b | weapon_status << 8 | type << 16 | character_type << 24
+#     changed: a = old, b = new, c = the anim, d = the slot
+# 230 actor_playAnim, a player starts another anim: a = anim | the anim entry's gAnimStateProcs index << 16;
+#     b = the player | the anim before << 16; c = dyn_ctx (rt_context_b | weapon_status << 8); d = the caller
+# 231 event_runTimedEvents, before the gTimedEventProcs call: a = id | actor << 8 | (a player) << 24; b = its anim;
+#     c = gEventParam
+# 232 event_runAnimCommand: a = gEventParam (the gAnimCommandProcs index); b = gCurrentActor; c = its anim; d = caller
+# 233 script_runActor, before the gObjScriptHandlers call: a = op | actor << 8; b = the 4 argument bytes;
+#     c = the script (intelwalk)
+# 235 effect_spawnFootprint: a = kind (the texture); b = the hit's material; c = gCurrentActor; d = the caller
+# 236 the D_8008FD04 texture pickers (steam.c): a = the table index (7 for 7 and 8); b = the caller;
+#     c = gLevelEffectKind
+actor_updateAll	after:gActorUpdateParity ^= 1;	-	dyn_actionsFrame()
+actor_playAnim	before:actor_startAnimState(actor, entry, data	-	dyn_playerAnim(actor, anim, entry, dyn_caller())
+event_runTimedEvents	before:gTimedEventProcs[id]();	-	dyn_timedEvent(obj, id)
+event_runAnimCommand	entry	u232	gEventParam; dyn_actorKey(gCurrentActor); dyn_anim(gCurrentActor); dyn_caller()
+script_runActor	before:gObjScriptHandlers[obj->scriptCmd->op]();	-	dyn_scriptOp(obj)
+effect_spawnFootprint	entry	u235	kind; src->material; dyn_actorKey(gCurrentActor); dyn_caller()
+func_151D97A8	entry	u236	0; dyn_caller(); gLevelEffectKind; 0
+func_151D9878	entry	u236	1; dyn_caller(); gLevelEffectKind; 0
+func_151D98D0	entry	u236	2; dyn_caller(); gLevelEffectKind; 0
+func_151D9820	entry	u236	3; dyn_caller(); gLevelEffectKind; 0
+func_151D9918	entry	u236	4; dyn_caller(); gLevelEffectKind; 0
+func_151D9960	entry	u236	5; dyn_caller(); gLevelEffectKind; 0
+func_151D99C8	entry	u236	6; dyn_caller(); gLevelEffectKind; 0
+func_151D9A20	entry	u236	7; dyn_caller(); gLevelEffectKind; 0
+func_151D9A68	entry	u236	9; dyn_caller(); gLevelEffectKind; 0
+func_151D9AC0	entry	u236	10; dyn_caller(); gLevelEffectKind; 0
+func_151D9ADC	entry	u236	11; dyn_caller(); gLevelEffectKind; 0
+func_151D9B34	entry	u236	12; dyn_caller(); gLevelEffectKind; 0

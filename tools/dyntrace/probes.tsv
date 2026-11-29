@@ -1,7 +1,10 @@
 # The probes of the pilot (2026-11-28). A row: function TAB where TAB tag TAB up to 4 expressions separated by ";".
 # where: entry, before:TEXT or after:TEXT (the first line of the function that contains TEXT).
 # Each probe adds dyn_log(tag, ...) there; the values go to OUT/events.tsv, one row per call, by tag.
-# The "# run:" lines above a probe are the commands whose output the pilot's observations cite.
+# The "# run:" lines above a probe are the commands whose output the pilot's observations cite. They were run with
+# the 174 entry hooks of candidates.txt too; those no longer fit with probes (the game code has no room), so --probes
+# now hooks no functions by default. The commands still give the events of these probes (rerun 2026-11-28); the
+# frames and counts can differ a little, because the build differs.
 # The ablation of func_1514DD2C (army helmet) is the L27 and L27+stub pair of the 4600-frame command.
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub func_1514DD2C --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L4: the player never entered the zones)
 func_151420F8	entry	1	zone_findActorZone(actor - movement_obj, 6, (s32 *)&D_800A5200, actor); actor->xpos; actor->zpos; actor->ypos
