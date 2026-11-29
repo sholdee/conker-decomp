@@ -22,8 +22,18 @@ extern u8 gUcodeImage[];
  * audiomgr.c defines the bank loader's state as five separate static variables and reads them as one
  * struct, `#define BANK_STATE (*(BankState *)&gBankListsReady)`: on the console they are adjacent in .bss.
  * No other compiler has to lay them out that way (clang drops the two that are never named). Each name
- * becomes `(*pointer)` here, which is valid both where the file defines the variable (it then defines the
+ * becomes `(*pointer)` here, which is valid both where the file defines the variable (it then declares the
  * pointer) and where it uses it, and the pointers are bound to the fields of one real BankState below.
+ *
+ * COUPLING: these five names and BANK_STATE are audiomgr.c's. If one of them is renamed there, the matching
+ * #define here does nothing, audiomgr.c gets a separate variable again, and the bank lists go wrong at run
+ * time with no build error. Three guards make such a rename fail instead:
+ *   1. BANK_STATE_NAMES_CHECK below: each pointer must have been declared by audiomgr.c (through its
+ *      #define) before this file defines it; a renamed variable leaves it undeclared, a compile error;
+ *   2. scripts/build-wasm.sh greps audiomgr.c for the BANK_STATE definition and the five declarations;
+ *   3. audiomgr_selfCheck (exported as ae_selfCheck; test/rsp.test.ts, which runs without a ROM, so in CI
+ *      too) checks at run time that BANK_STATE still is the struct the names point into.
+ * See tools/RENAMING.md, "The viewer's audio engine names game symbols".
  */
 #define gBankListsReady (*sBankListsReady)
 #define gLoadedBanks (*sLoadedBanks)
@@ -33,12 +43,30 @@ extern u8 gUcodeImage[];
 
 #include "init/Audio/AudioMgr/audiomgr.c"
 
+#ifndef BANK_STATE
+#error "audiomgr.c no longer defines BANK_STATE: revisit the bank state aliasing in audiomgr_unit.c"
+#endif
+
+/* Guard 1. Uses each pointer before this file defines it, so the only declaration in scope is the one
+ * that audiomgr.c made through the #define above. */
+static void *BANK_STATE_NAMES_CHECK(void) {
+    return (void *)((u32)&sBankListsReady | (u32)&sLoadedBanks | (u32)&sFreeBanks | (u32)&sDmaBanks |
+                    (u32)&sReleaseBanks);
+}
+
 static BankState sBankState;
 static u8 *sBankListsReady = &sBankState.initialized;
 static struct BankRecord **sLoadedBanks = &sBankState.loadedList;
 static struct BankRecord **sFreeBanks = &sBankState.freeList;
 static struct BankRecord **sDmaBanks = &sBankState.pendingList;
 static struct BankRecord **sReleaseBanks = &sBankState.releaseList;
+
+/* Guard 3. Returns 0 when BANK_STATE is the struct that the five names point into. (A renamed variable
+ * cannot be seen from here: this file would still spell the old name. Guards 1 and 2 catch that.) */
+s32 audiomgr_selfCheck(void) {
+    (void)BANK_STATE_NAMES_CHECK;
+    return (void *)&BANK_STATE != (void *)&sBankState || (void *)&gReleaseBanks != (void *)&BANK_STATE.releaseList;
+}
 
 static AudioInfo *sLastInfo = NULL;
 static s32 sFirstFrame = TRUE;

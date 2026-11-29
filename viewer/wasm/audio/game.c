@@ -55,7 +55,13 @@ s32 gMp3Requests[16][4]; /* id, volume, pan, audio frame */
 u32 gMp3RequestCount;
 extern u32 gEngineFrame;
 
+/* The player is not here, but its three audio heap blocks are: with them every later block of the audio
+ * heap is at the console's offset (0x4A0 bytes in all; scripts/acmd-console.ts measures the same).
+ * src: init/Audio/Mp3Stream/mp3stream.c:mp3_initStream, game/Audio/Mp3Voice/mp3voice.c:mp3_initVoice */
 void mp3_initStream(ALHeap *heap) {
+    D_800E0D80.unk8 = alHeapDBAlloc(NULL, 0, heap, 1, 0x50);
+    D_800E0D80.unk74[0] = alHeapDBAlloc(NULL, 0, heap, 1, 0x440);
+    D_800E0D80.unk5C = alHeapDBAlloc(NULL, 0, heap, 1, 8);
 }
 
 s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {

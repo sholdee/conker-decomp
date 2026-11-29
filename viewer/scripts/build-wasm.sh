@@ -56,6 +56,24 @@ COMMON=(--target=wasm32-wasip1 -O2 -std=gnu89 -ffreestanding -fsigned-char -fno-
   -I "$C" -I "$C/include" -I "$C/include/2.0L" -I "$C/include/2.0L/PR" -I "$C/include/libc"
   -I "$C/src/libultra/os" -I "$C/src/libultra/audio" -I "$C/src/libultra/io" -I "$C/src")
 
+# viewer/wasm/audio/audiomgr_unit.c redefines these names of audiomgr.c to make its bank state one struct
+# (see the comment there). A rename in audiomgr.c would switch that off with no compile error and corrupt
+# the bank lists at run time, so the exact text it relies on must still be there.
+bank_guard="$C/src/init/Audio/AudioMgr/audiomgr.c"
+for line in \
+  '#define BANK_STATE (*(BankState *)&gBankListsReady)' \
+  'static u8 gBankListsReady;' \
+  'static struct BankRecord *gLoadedBanks;' \
+  'static struct BankRecord *gFreeBanks;' \
+  'static struct BankRecord *gDmaBanks;' \
+  'static struct BankRecord *gReleaseBanks;'; do
+  if ! grep -qF -- "$line" "$bank_guard"; then
+    echo "build-wasm.sh: $bank_guard no longer contains: $line" >&2
+    echo "  Update viewer/wasm/audio/audiomgr_unit.c (the #defines and this list) to the new names." >&2
+    exit 1
+  fi
+done
+
 objs=()
 for f in "${GAME_SRCS[@]}"; do
   o="$obj/game_$(basename "$f" .c).o"

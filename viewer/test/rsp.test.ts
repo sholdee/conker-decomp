@@ -85,6 +85,12 @@ describe.skipIf(!hasWasm())('RSP interpreter', () => {
   const s16 = (v: number[]) => v.map((x) => (x << 16) >> 16);
   const accSlices = (n: number) => [Number((acc[n] >> 32n) & 0xffffn), Number((acc[n] >> 16n) & 0xffffn), Number(acc[n] & 0xffffn)];
 
+  it('sees audiomgr.c\'s bank state as one struct (the aliasing of viewer/wasm/audio/audiomgr_unit.c)', () => {
+    // No ROM needed, so this also runs in CI: a rename in audiomgr.c that slips past the build guards
+    // would break the bank loader at run time, where CI has no ROM to notice.
+    expect(m.x.ae_selfCheck()).toBe(0);
+  });
+
   it('runs scalar arithmetic, sign extension and comparisons', () => {
     run([ADDIU(1, 0, -5), ORI(2, 0, 0xffff), LUI(3, 0x8000), SLT(4, 1, 2), SLTU(5, 1, 2), SRA(6, 3, 4), ADDIU(0, 0, 7)]);
     expect(gpr[1]).toBe(0xfffffffb);

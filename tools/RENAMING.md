@@ -107,6 +107,28 @@ The first pass named about two thirds of the functions. The second pass covers t
 - **Fields:** rename `unkXX` fields in a cw tree workspace, and land them yourself, as in Wave 3a.
   Fields are not exported symbols.
 
+## The viewer's audio engine names game symbols
+Conker Explorer compiles the game's audio C to WebAssembly (`viewer/scripts/build-wasm.sh`,
+`docs/formats/audio-engine.md`). Its shims and wrapper units in `viewer/wasm/` name game symbols and
+struct fields, for example `gSoundBank`, `n_syn`, `gAudioHeap`, `gSeqPlayers`, `gSeqFile`, `D_80044B20`,
+`D_8002C960`, `D_800E0D80` and `WaveTable.unk14`. The sha1 of the ROM does not cover these files.
+- **Symbols.** `tools/rename.py` also rewrites `viewer/wasm/**`, `viewer/scripts/build-wasm.sh` and
+  `viewer/scripts/acmd-console.ts`, so a rename of an exported symbol or a static keeps the shims
+  correct.
+- **Fields and types.** A field rename in a cw workspace does not touch `viewer/wasm`. Search
+  `viewer/wasm` for the old name and change it in the same pull request. If you miss one, the
+  WebAssembly build fails, and `.github/workflows/viewer.yml` runs for each change to the audio C or
+  to `conker/include`.
+- **The bank state of `audiomgr.c`.** `viewer/wasm/audio/audiomgr_unit.c` defines the names
+  `gBankListsReady`, `gLoadedBanks`, `gFreeBanks`, `gDmaBanks` and `gReleaseBanks` again, before it
+  includes `audiomgr.c`, so that `BANK_STATE` is one struct. If one of these names changes only in
+  `audiomgr.c` (a hand edit, not `rename.py`), the C still compiles for the console. `build-wasm.sh` then
+  stops with a message, and the wrapper does not compile. Change the names in the wrapper and in the
+  list in `build-wasm.sh` too.
+- **A moved file.** `tools/mvfile.py` does not change `viewer/scripts/build-wasm.sh` (`GAME_SRCS`), the
+  `#include` lines of the two wrapper units, or the path lists of `.github/workflows/viewer.yml`. When an
+  audio file moves, change these by hand.
+
 ## Review
 An independent reviewer reads the code for each proposal. The reviewer rejects a name that the code
 does not support, and a `medium` name that is only a guess. The coordinator applies only the names that

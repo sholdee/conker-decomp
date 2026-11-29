@@ -55,6 +55,9 @@ export interface Exports {
   ae_soundCount(): number;
   ae_instrumentCount(): number;
   ae_setOutputMode(mode: number): void;
+  ae_setBusReverbMode(bus: number, mode: number): void;
+  ae_selfCheck(): number;
+  ae_forceAiLen(samples: number): void;
   ae_stat(which: number): number;
   ae_scratch(): number;
   ae_captureCommands(on: number): void;
@@ -135,6 +138,8 @@ export interface SequenceOptions {
   player?: number;
   /** n_alCSPSetVol volume, 0-0x7FFF. Default: the sequence's gMusicInfo volume when known, else 0x7FFF. */
   volume?: number;
+  /** MIDI channels (bit n: channel n) that start muted: the tune manager's tuneOffChannels. Default 0. */
+  mutedChannels?: number;
 }
 
 export interface SoundOptions {
@@ -169,6 +174,8 @@ export interface EngineStats {
 interface Pending {
   sequence: number;
   volume: number;
+  /** Channels to switch off right after the start (audio_playSequence itself enables all 16). */
+  mutedChannels: number;
   stopSent: boolean;
 }
 
@@ -281,14 +288,15 @@ export class AudioEngine {
   // ---- sequences -----------------------------------------------------------------------------------
 
   /**
-   * Plays a sequence the way the tune manager does (init/Audio/Tune/tune.c:music_updateChannel): stop the
-   * player, and once it has stopped, audio_playSequence, set the volume, audio_playSeqIfStopped. The stop
-   * takes a few frames, so the switch happens inside later frame() calls.
+   * Plays a sequence the way the tune manager does: stop the player, and once it has stopped,
+   * audio_playSequence, set the volume, audio_playSeqIfStopped, then switch off the muted channels. The
+   * stop takes a few frames, so the switch happens inside later frame() calls.
+   * src: init/Audio/Tune/tune.c:music_updateChannel
    */
   playSequence(sequence: number, opts: SequenceOptions = {}): void {
     if (!(sequence >= 0 && sequence < this.sequenceCount)) throw new RangeError(`no sequence ${sequence}`);
     const volume = opts.volume ?? this.pack.musicVolumes?.[sequence] ?? 0x7fff;
-    this.pending.set(opts.player ?? 0, { sequence, volume, stopSent: false });
+    this.pending.set(opts.player ?? 0, { sequence, volume, mutedChannels: (opts.mutedChannels ?? 0) & 0xffff, stopSent: false });
   }
 
   stopSequence(player = 0): void {
@@ -305,8 +313,18 @@ export class AudioEngine {
     this.x.ae_seqSetVolume(player, volume);
   }
 
-  /** Mutes or unmutes the MIDI channels in `mask` (audio_setChannelsEnabled). */
+  /**
+   * Mutes or unmutes the MIDI channels in `mask` (audio_setChannelsEnabled). While a playSequence on this
+   * player has not started yet, the change goes into its start mask: audio_playSequence enables every
+   * channel (init/Audio/SeqChannel/seqchannel.c:audio_enableAllCspChannels), so an event sent to the
+   * player now would be undone by the start.
+   */
   setChannelsEnabled(mask: number, enabled: boolean, player = 0): void {
+    const p = this.pending.get(player);
+    if (p) {
+      p.mutedChannels = (enabled ? p.mutedChannels & ~mask : p.mutedChannels | mask) & 0xffff;
+      return;
+    }
     this.x.ae_seqSetChannelsEnabled(player, mask, enabled ? 1 : 0);
   }
 
@@ -331,6 +349,8 @@ export class AudioEngine {
       if (this.x.ae_seqLoad(player, p.sequence) !== 0) throw new Error(`audio engine: no memory for sequence ${p.sequence}`);
       this.x.ae_seqSetVolume(player, p.volume);
       this.x.ae_seqPlay(player);
+      // As tune.c does with MusicTrack.tuneOffChannels: after the play call, before the next audio frame.
+      if (p.mutedChannels) this.x.ae_seqSetChannelsEnabled(player, p.mutedChannels, 0);
     }
   }
 
@@ -383,6 +403,27 @@ export class AudioEngine {
 
   setOutputMode(mode: number): void {
     this.x.ae_setOutputMode(mode);
+  }
+
+  /**
+   * How aux bus 0 or 1 runs its reverb (audio_setBusReverbMode, modes 1-5). audio_init sets both to 2; the
+   * game sets bus 1 for each level (game/Audio/LevelMusic/levelmusic.c).
+   */
+  setBusReverbMode(bus: number, mode: number): void {
+    this.x.ae_setBusReverbMode(bus, mode);
+  }
+
+  /**
+   * Test hook: the next frame() reads `samples` from AI_LEN_REG instead of the AI model's value, so a
+   * recorded console run can be replayed with the same frame lengths (scripts/acmd-console.ts).
+   */
+  forceAiLen(samples: number): void {
+    this.x.ae_forceAiLen(samples);
+  }
+
+  /** Physical address and length of the audio heap (gAudioHeap), to compare addresses in command lists. */
+  audioHeap(): { base: number; length: number } {
+    return { base: (this.x.ae_stat(13) >>> 0) - RDRAM_BASE, length: this.x.ae_stat(14) >>> 0 };
   }
 
   stats(): EngineStats {

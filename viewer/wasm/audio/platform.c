@@ -213,9 +213,23 @@ void platform_frameStart(void) {
     }
 }
 
+/* A test hook: the sample count that the next read of AI_LEN_REG returns, instead of the model's (-1: the
+ * model). scripts/acmd-console.ts replays the values that the console read, frame by frame. */
+static s32 sAiLenForced = -1;
+
+void platform_forceAiLen(s32 samples) {
+    sAiLenForced = samples;
+}
+
 /* IO_READ() of audiomgr.c (see audiomgr_unit.c). */
 u32 platform_ioRead(u32 addr) {
     if (addr == AI_LEN_REG) {
+        if (sAiLenForced >= 0) {
+            u32 forced = (u32)sAiLenForced << 2;
+
+            sAiLenForced = -1;
+            return forced;
+        }
         return (u32)(s32)sAiCurrent << 2;
     }
     host_trap(TRAP_UNSUPPORTED, addr);

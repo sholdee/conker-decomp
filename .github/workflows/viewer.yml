@@ -4,15 +4,32 @@ name: Conker Explorer
 # GitHub Pages. CI has no ROMs, so the tests that need a ROM skip. The build contains no game data: users
 # drop in their own ROM.
 #
-# The viewer's audio engine is the game's own audio C (conker/src/libultra/audio, conker/src/init/Audio)
-# compiled to WebAssembly, so changes to that C also run this workflow.
+# The viewer's audio engine is the game's own audio C compiled to WebAssembly, so changes to that C also
+# run this workflow. The path lists below name everything that viewer/scripts/build-wasm.sh reads from
+# conker/ (checked with `clang -MM` over its sources): the directories of its GAME_SRCS, which are also
+# what the wrapper units in viewer/wasm include, and conker/include. Keep the two lists the same, and add
+# a directory to both when GAME_SRCS gains one.
 
 on:
   push:
     branches: [master]
-    paths: ['viewer/**', 'conker/src/libultra/audio/**', 'conker/src/init/Audio/**', '.github/workflows/viewer.yml']
+    paths:
+      - 'viewer/**'
+      - 'conker/include/**'
+      - 'conker/src/libultra/audio/**'
+      - 'conker/src/libultra/gu/**'
+      - 'conker/src/init/Audio/**'
+      - 'conker/src/game/Math/**'
+      - '.github/workflows/viewer.yml'
   pull_request:
-    paths: ['viewer/**', 'conker/src/libultra/audio/**', 'conker/src/init/Audio/**', '.github/workflows/viewer.yml']
+    paths:
+      - 'viewer/**'
+      - 'conker/include/**'
+      - 'conker/src/libultra/audio/**'
+      - 'conker/src/libultra/gu/**'
+      - 'conker/src/init/Audio/**'
+      - 'conker/src/game/Math/**'
+      - '.github/workflows/viewer.yml'
 
 permissions: {}
 

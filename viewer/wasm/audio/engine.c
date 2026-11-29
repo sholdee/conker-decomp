@@ -16,6 +16,8 @@ extern u8 D_8002C960[];
 extern s32 gMp3Requests[16][4];
 extern u32 gMp3RequestCount;
 s32 audiomgr_loadedBanks(void);
+s32 audiomgr_selfCheck(void);
+void platform_forceAiLen(s32 samples);
 u32 audiomgr_frameSamples(void);
 
 static s32 sOutputRate;
@@ -234,6 +236,12 @@ EXPORT("ae_setOutputMode") void ae_setOutputMode(s32 mode) {
     audio_setOutputMode(mode);
 }
 
+/* src: init/Audio/OutputMode/outputmode.c:audio_setBusReverbMode. How aux bus `bus` (0 or 1) runs its
+ * reverb; the game sets bus 1 per level (game/Audio/LevelMusic/levelmusic.c). */
+EXPORT("ae_setBusReverbMode") void ae_setBusReverbMode(s32 bus, s32 mode) {
+    audio_setBusReverbMode(bus, mode);
+}
+
 /* ---- statistics and test hooks ------------------------------------------------------------------------ */
 
 EXPORT("ae_stat") u32 ae_stat(s32 which) {
@@ -251,8 +259,20 @@ EXPORT("ae_stat") u32 ae_stat(s32 which) {
         case 10: return gTaskListCopyLen;
         case 11: return gSwapLogCount;
         case 12: return (u32)gSwapLog;
+        case 13: return (u32)gAudioHeap.base;
+        case 14: return gAudioHeap.len;
         default: return 0;
     }
+}
+
+/* 0 when the module's view of audiomgr.c's bank state is intact (audiomgr_unit.c). Needs no ROM. */
+EXPORT("ae_selfCheck") s32 ae_selfCheck(void) {
+    return audiomgr_selfCheck();
+}
+
+/* The next read of AI_LEN_REG returns `samples` (see platform_forceAiLen). */
+EXPORT("ae_forceAiLen") void ae_forceAiLen(s32 samples) {
+    platform_forceAiLen(samples);
 }
 
 /* A buffer for tests and for the command list copy. */
