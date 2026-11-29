@@ -34,6 +34,14 @@ directly.
 - `src/formats/<id>/` holds one format: `index.ts` (a `FormatModule`, see `src/core/format.ts`),
   helpers and an optional `View.tsx`. Add the module to `src/formats/index.ts` above `raw`. The first
   `match()` that accepts an asset wins, so order is important. Add the view to `src/ui/views.ts`.
+- `src/n64/` holds the console-level code that formats share: `gbi.ts` (the microcode's commands and
+  mode words), `dl.ts` (the display-list interpreter: display list in, renderer-neutral mesh and
+  materials out), `combiner.ts` (RDP state to GLSL) and `texprovider.ts` (the `TextureProvider`
+  seam between the interpreter and the texel decoder). All of it is pure and runs in the worker.
+- `src/render/` holds the three.js side: `scene.ts` builds meshes and N64 materials from a `DlResult`,
+  `viewer.ts` is the viewport (orbit controls, framing, toggles), `gltf.ts` the .glb export. A format
+  that has geometry decodes to a `DecodedModel` (`src/formats/model/common.ts`) and reuses
+  `src/formats/model/View.tsx`.
 - `src/ui/` holds the app shell. `client.ts` is the worker RPC. Views get `ViewProps` (asset,
   decoded, client, open).
 - `src/gen/` is made by `npm run gen` from the decomp headers and the linker map. Do not edit it by
@@ -52,6 +60,13 @@ directly.
 - Return `links: [{ id, rel }]` (for example, the textures of a model). The inspector shows them as
   buttons that open the linked asset.
 
+## Exports
+- An exporter normally runs in the worker: add it to `FormatModule.exporters`.
+- An export that needs browser APIs the worker does not have (a canvas, WebAudio) is a UI-side
+  exporter: add a `UiExporter` to `UI_EXPORTERS` in `src/ui/exporters.ts`, keyed by format id. It gets
+  the asset, its decoded value and the worker client, and returns `ExportFile`s. Import heavy
+  libraries inside `run()` so that they load only on use. The inspector shows both kinds of button.
+
 ## Working in a git worktree
 A worktree has no `node_modules`, no ROMs and no build output. Set them up first:
 ```
@@ -64,7 +79,8 @@ Commit your work on your worktree branch with a clear message. End the message w
 
 ## Commands (run in `viewer/`)
 - `npx tsc --noEmit -p .` checks types. It must pass with no errors.
-- `npx vitest run` runs the tests. Add `test/<format>.test.ts`. It must decode **every** asset of
+- `npx vitest run` runs the tests (each test worker loads every local ROM, so the config keeps the
+  worker count at 2; while you iterate, run only your own file: `npx vitest run test/<format>.test.ts`). Add `test/<format>.test.ts`. It must decode **every** asset of
   your format on every local ROM with no errors and the expected coverage.
 - `npm run coverage -- us` prints the coverage of the full ROM for each format. Put the line for
   your format in your report.

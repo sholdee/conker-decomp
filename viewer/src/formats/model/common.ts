@@ -8,6 +8,12 @@ import { DlInterpreter, type DlInitialState, type DlResult, type Mat4, type Segm
 import { GM } from '../../n64/gbi.ts';
 import { temporaryTextureProvider, type DecodedImage } from '../../n64/texprovider.ts';
 
+/**
+ * True when the ROM uses the bank numbering these formats are matched by. The ECTS prototype has 32
+ * banks with other meanings, which are not mapped yet (docs/formats/containers.md).
+ */
+export const hasRetailBanks = (ex: Explorer): boolean => ex.version.id !== 'ects';
+
 /** One (offset, size) pair of a file's leading table. src: src/game/Rom/RomTable/romtable.c:rom_relocateTable */
 export interface Section {
   offset: number;

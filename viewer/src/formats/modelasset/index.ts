@@ -20,6 +20,7 @@ import {
   LEVEL_STATE,
   WORLD_OBJECT_STATE,
   classifyRest,
+  hasRetailBanks,
   readBones,
   readSections,
   renderModeSegment,
@@ -167,7 +168,7 @@ export const modelasset: FormatModule<DecodedModel> = {
   id: 'modelasset',
   label: 'Model asset',
   match(a, ex) {
-    if (a.path?.length !== 2) return false;
+    if (!hasRetailBanks(ex) || a.path?.length !== 2) return false;
     if (a.path[0] === 0x03) return true;
     if (a.path[0] !== 0x09 || isAnchorId(a.path[1])) return false;
     try {
@@ -252,7 +253,7 @@ function decodeLevel(b: Uint8Array, _a: Asset, ex: Explorer): Decoded<DecodedMod
 export const levelmodels: FormatModule<DecodedModel> = {
   id: 'levelmodels',
   label: 'Level geometry',
-  match: (a) => a.path?.length === 2 && a.path[0] === 0x04,
+  match: (a, ex) => hasRetailBanks(ex) && a.path?.length === 2 && a.path[0] === 0x04,
   decode: decodeLevel,
 };
 
@@ -322,7 +323,7 @@ export const attachmodel: FormatModule<DecodedModel> = {
   id: 'attachmodel',
   label: 'Attachment model',
   match(a, ex) {
-    if (a.path?.length !== 2 || a.path[0] !== 0x09 || isAnchorId(a.path[1])) return false;
+    if (!hasRetailBanks(ex) || a.path?.length !== 2 || a.path[0] !== 0x09 || isAnchorId(a.path[1])) return false;
     try {
       return isAttach(ex.unpacked(a));
     } catch {
@@ -385,7 +386,7 @@ export const swarmmodel: FormatModule<DecodedModel> = {
   id: 'swarmmodel',
   label: 'Swarm model',
   match(a, ex) {
-    if (a.path?.length !== 2 || a.path[0] !== 0x09 || a.path[1] < 0xad || a.path[1] > 0xb7) return false;
+    if (!hasRetailBanks(ex) || a.path?.length !== 2 || a.path[0] !== 0x09 || a.path[1] < 0xad || a.path[1] > 0xb7) return false;
     try {
       const b = ex.unpacked(a);
       return sectionCount(b) === 4 && u32(b, 0) === SWARM_HEADER;
@@ -410,7 +411,7 @@ export const anchorset: FormatModule<AnchorSet> = {
   id: 'anchorset',
   label: 'Bone anchor set',
   category: 'data',
-  match: (a) => a.path?.length === 2 && a.path[0] === 0x09 && isAnchorId(a.path[1]),
+  match: (a, ex) => hasRetailBanks(ex) && a.path?.length === 2 && a.path[0] === 0x09 && isAnchorId(a.path[1]),
   decode(b) {
     const anchors: AnchorSet['anchors'] = [];
     const n = b.length >> 4;

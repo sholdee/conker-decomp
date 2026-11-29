@@ -54,7 +54,8 @@ async function sweep(v: (typeof ALL)[number]): Promise<Summary> {
     let bytes: Uint8Array;
     try {
       bytes = ex.unpacked(a);
-      d = await ex.decode(a);
+      // Straight through the format module: Explorer.decode() would keep every mesh in its cache.
+      d = await ex.format(a.format)!.decode(bytes, a, ex);
     } catch (e) {
       s.errors.push(`${a.id}: ${(e as Error).message}`);
       continue;

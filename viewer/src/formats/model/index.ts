@@ -13,6 +13,7 @@ import { MODEL_DEF_SIZE, readModelDef } from '../modeldef/index.ts';
 import {
   ACTOR_STATE,
   classifyRest,
+  hasRetailBanks,
   readBones,
   readSections,
   renderModeSegment,
@@ -188,7 +189,7 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
 export const model: FormatModule<DecodedModel> = {
   id: 'model',
   label: 'Character model',
-  match: (a) => a.path?.length === 2 && a.path[0] === 0x01,
+  match: (a, ex) => hasRetailBanks(ex) && a.path?.length === 2 && a.path[0] === 0x01,
   decode: (b, a, ex) => decodeCharacterModel(b, a.path![1], ex),
   // The .glb exporter needs a canvas, so it is a UI-side exporter: see src/ui/exporters.ts.
 };
