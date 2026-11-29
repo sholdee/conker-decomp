@@ -7,6 +7,9 @@
     appended to the last C file of the game segment). When the emulator front end wrote a level into the
     warp mailbox (m64run.py --poke), the front end starts a one-player game there on its first menu frame,
     the way its menu starts a saved game. Without a level in the mailbox the game boots as usual;
+    For a multiplayer match (the mailbox word 'MP'), dyn_mpWarpSetup (MP_SETUP, appended to the file that defines
+    save_setupMatch) sets what the mode, player and team pages of the menu set, and the hook fades to
+    save_setupMatch;
   - the seven anti-tamper checks are switched off. They add up a range of code (or read the ROM) and
     damage the game when the sum is wrong. Moved code changes the sums (jal targets), so every level of a
     build with moved code crashes. The checks are found by their expected sums (TAMPER_SUMS).
@@ -23,6 +26,52 @@ HERE = Path(__file__).resolve().parent
 # the expected sums of the anti-tamper checks (save_checkCodeTamper and six more in effect and particle code)
 TAMPER_SUMS = ["0xBFC924E3", "0xB4E42D60", "0xA3C35D52", "0x79844C6B", "0x3843095E", "0x80D2D760", "0x0330C820"]
 TAMPER = re.compile(r"(\bif \()([\w.]+ != (?:%s))(?=\))" % "|".join(TAMPER_SUMS))
+# appended to the file that defines save_setupMatch: the static mode and team tables are visible there
+MP_SETUP = """
+/* ---- tools/dyntrace multiplayer warp (levelpatch.py; test builds only) ----
+ * What the menu pages set before save_setupMatch: the mode row (save_updateModeSelectPage), its saved settings
+ * (save_applyModeSettings), player 1 on controller 1 and `bots` computer players (gRoster -2,
+ * save_updateCpuPlayersPage), and for a team mode the teams (save_updateTeamPage): bot i on team i % teamCount. */
+void dyn_mpWarpSetup(s32 row, s32 bots) {
+    const ModeEntry *entry;
+    const TeamSetup *setup;
+    s32 teams;
+    s32 i;
+
+    if (row < 0 || row >= 13) {
+        row = 3;
+    }
+    if (bots > 15) {
+        bots = 15;
+    }
+    gMenuState->selection = row;
+    entry = &gModeEntries[row];
+    save_applyModeSettings();
+    gRosterSize = 1;
+    gRoster[0] = 0;
+    gRosterTeams[0] = 0;
+    teams = 1;
+    if (entry->teamSetup >= 0) {
+        setup = &gTeamSetups[entry->teamSetup];
+        teams = setup->teamCount;
+        gTeamCount = teams;
+        for (i = 0; i < 4; i++) {
+            gTeamColorIds[i] = setup->teamColor[i];
+        }
+        gPlayerCharacters[0] = 0;
+    } else {
+        gPlayerCharacters[0] = D_8008FEC4[(-entry->teamSetup - 1) << 2];
+    }
+    for (i = 1; i < 16; i++) {
+        gRoster[i] = (i <= bots) ? -2 : -1;
+        gRosterTeams[i] = (i <= bots) ? i % teams : 0;
+    }
+    gExtraPlayerSlots = bots;
+    gTeamSize = (bots + teams) / teams;
+    D_800E0B8C = 0;
+    D_8008FD9C = 0;
+}
+"""
 HANDLERS = re.compile(r"\bgFrontEndStateHandlers\s*\[[^\]]*\]\s*\)\s*\([^)]*\)\s*=\s*\{")
 
 
@@ -57,6 +106,13 @@ def apply_warp(srcdir):
     entries[3] = entries[3].replace(name, "dyn_menuPagesHook")
     text = text[:m.end()] + ",".join(entries) + text[end:]
     fe.write_text("void dyn_menuPagesHook(void);\n" + text)
+    for mp in sorted(srcdir.rglob("*.c")):
+        if "\nvoid save_setupMatch(void) {" in mp.read_text(errors="replace"):
+            with open(mp, "a") as f:
+                f.write(MP_SETUP)
+            break
+    else:
+        die("the multiplayer warp: no definition of save_setupMatch in " + str(srcdir))
     return fe, name
 
 

@@ -16,10 +16,15 @@ Edits, all made with plain text changes to the C sources of TREE/conker/src:
     For a function with --stub, the hook is in the wrapper that keeps the function's name;
   - probes (PROBES.tsv: function, where, tag, expressions): `dyn_log(TAG, e1, e2, e3, e4)` at the entry
     of the function ("entry"), or before ("before:TEXT") or after ("after:TEXT") the first line of the
-    function that contains TEXT. Expressions may use dyn_peek8(p, off) and dyn_peek32(p, off).
+    function that contains TEXT. A tag written uTAG calls dyn_logu instead: it counts each distinct
+    (level, tag, e1..e4) and logs only the first call of each (tally.py reads the counts).
+    Expressions may use dyn_peek8(p, off), dyn_peek32(p, off), dyn_caller() (the return address of the
+    probed function), dyn_actorKey(actor), dyn_ownerKey(actor), dyn_ctx(actor), dyn_anim(actor), dyn_source(actor) and dyn_hitTable(a, v, t)
+    (runtime.c).
     An entry probe runs before the entry hook (dyn_hit), so it sees the state at the call.
     A tag of "-" inserts the expression as a plain statement instead (before: or after: only), for
-    the hooks of the census and focus modes (census.tsv, focus.tsv). --probes can be given more than once;
+    the hooks of the census and focus modes (census.tsv, focus.tsv); at the entry, the expression becomes the
+    initializer of a variable. --probes can be given more than once;
   - stubs (--stub): the function returns at once when the stub switch is on (ablation; void functions).
 OUT.tsv maps each id to its function and file (report.py reads it).
 """
@@ -92,6 +97,7 @@ def main():
     ap.add_argument("--probes", type=Path, action="append", default=[])
     ap.add_argument("--stub", action="append", default=[])
     ap.add_argument("--map", type=Path, required=True)
+    ap.add_argument("--define", action="append", default=[], help="a DYN_MODE_* macro for runtime.c")
     a = ap.parse_args()
     srcdir = a.tree / "conker/src"
     if (a.tree / ".git").exists() or not (a.tree / ".dyntrace-copy").exists():
@@ -109,14 +115,16 @@ def main():
             if not line.strip() or line.startswith("#"):
                 continue
             f, where, tag, exprs = (line.split("\t") + ["", "", ""])[:4]
-            if tag.strip() == "-":  # a plain statement
-                if where.strip() == "entry":
-                    die("%s: a statement row needs before: or after:" % pf)
+            if tag.strip() == "-":  # a plain statement (at the entry: an expression, the initializer of a variable)
                 probes.append((f.strip(), where.strip(), None, [exprs.strip()]))
                 continue
             ex = [e.strip() for e in exprs.split(";") if e.strip()] if exprs else []
             ex = (ex + ["0"] * 4)[:4]
-            probes.append((f.strip(), where.strip(), int(tag, 0), ex))
+            tag = tag.strip()
+            fn = "dyn_log"
+            if tag.startswith("u"):  # distinct events: dyn_logu counts each distinct tuple, logs the first
+                fn, tag = "dyn_logu", tag[1:]
+            probes.append((f.strip(), where.strip(), (int(tag, 0), fn), ex))
 
     # where is each function defined?
     wanted = set(funcs) | {p[0] for p in probes} | set(a.stub)
@@ -149,9 +157,11 @@ def main():
         if tag is None:
             call = ex[0]
         else:
-            call = "dyn_log(%d, (int)(%s), (int)(%s), (int)(%s), (int)(%s))" % ((tag,) + tuple(ex))
+            tag, fn = tag
+            call = "%s(%d, (int)(%s), (int)(%s), (int)(%s), (int)(%s))" % ((fn, tag) + tuple(ex))
         if wh == "entry":
-            edits.setdefault(path, []).append((brace + 1, " int dyn_p%d_ = %s;" % (tag, call)))
+            var = "dyn_s%d_" % len(edits.get(path, [])) if tag is None else "dyn_p%d_" % tag
+            edits.setdefault(path, []).append((brace + 1, " int %s = %s;" % (var, call)))
             continue
         mode, _, needle = wh.partition(":")
         # the body ends at the first line that is a lone '}' at column 0
@@ -191,8 +201,12 @@ def main():
             if rpath == path:
                 m = re.compile(r"\b%s\s*\(" % re.escape(f)).search(text, find_def(text, f)[0])
                 text = text[:m.start()] + f + "_dyn_orig(" + text[m.end():]
-        text = ("int dyn_hit();\nint dyn_log();\nint dyn_peek8();\nint dyn_peek32();\n"
-                "int dyn_frame();\nint dyn_hidden();\nint dyn_focusCamera();\n" + text)
+        text = ("int dyn_hit();\nint dyn_log();\nint dyn_logu();\nint dyn_peek8();\nint dyn_peek32();\n"
+                "int dyn_frame();\nint dyn_hidden();\nint dyn_focusCamera();\nint dyn_caller();\n"
+                "int dyn_actorKey();\nint dyn_ownerKey();\nint dyn_ctx();\nint dyn_hitTable();\n"
+                "int dyn_actionsFrame();\nint dyn_anim();\nint dyn_source();\nint dyn_hitApply();\n"
+                "int dyn_hitResolve();\nint dyn_hitScripted();\nint dyn_playerAnim();\nint dyn_timedEvent();\n"
+                "int dyn_scriptOp();\nint dyn_galleryFrame();\n" + text)
         path.write_text(text)
 
     # the warp (entry 3 of gFrontEndStateHandlers -> dyn_menuPagesHook) and the anti-tamper checks off
@@ -202,6 +216,7 @@ def main():
     # the runtime
     cfile, sfile = levelpatch.last_files(a.tree)
     with open(srcdir / cfile, "a") as f:
+        f.write("".join("\n#define %s 1\n" % d for d in a.define))
         f.write((HERE / "runtime.c").read_text())
         f.write(levelpatch.warp_source(menu_pages))
     with open(srcdir / sfile, "a") as f:

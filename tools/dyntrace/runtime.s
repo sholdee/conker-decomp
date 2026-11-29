@@ -35,5 +35,39 @@ glabel dyn_hit
     lw      $a3, 0($t2)
     j       dyn_record
     addiu   $a3, $a3, -8
+
+/* dyn_caller(): the return address (minus 8, the jal) of the function that calls dyn_caller, for probes in
+ * the middle of a body (probe files: "dyn_caller()" as an expression). It scans back from its own return address
+ * for the function's `sw ra, M(sp)` and stops at the prologue's `addiu sp, sp, -N`. sp is still the function's
+ * frame (dyn_caller allocates none). 0 when the function saves no ra (a leaf) or the scan runs out. */
+glabel dyn_caller
+    addiu   $t1, $ra, -8
+    addiu   $t3, $zero, 4096
+    lui     $t5, 0xAFBF
+    lui     $t6, 0x27BD
+    lui     $t7, 0xFFFF
+.Ldyn_cscan:
+    addiu   $t1, $t1, -4
+    lw      $t2, 0($t1)
+    and     $t4, $t2, $t7
+    beq     $t4, $t5, .Ldyn_cfound
+    nop
+    bne     $t4, $t6, .Ldyn_cnext
+    andi    $t8, $t2, 0x8000
+    bnez    $t8, .Ldyn_cnone
+    nop
+.Ldyn_cnext:
+    addiu   $t3, $t3, -1
+    bnez    $t3, .Ldyn_cscan
+    nop
+.Ldyn_cnone:
+    jr      $ra
+    or      $v0, $zero, $zero
+.Ldyn_cfound:
+    andi    $t2, $t2, 0xFFFF
+    addu    $t2, $t2, $sp
+    lw      $v0, 0($t2)
+    jr      $ra
+    addiu   $v0, $v0, -8
 .set at
 .set reorder

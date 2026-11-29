@@ -7,23 +7,31 @@
  *   0x80400010  the warp mailbox ('DYNW', s16 level, s16 spawn point), written by the emulator front end
  *   0x80400018  set to 1 by dyn_menuPagesHook (warp.c) once the warp ran
  *   0x80400020  ring write index, entries dropped (ring full), entries dropped (tag cap)
+ *   0x8040001C  the multiplayer warp: u16 'MP' (0x4D50), then u16 mode row | bot count << 8 (warp.c)
  *   0x80400030  the stub switch: u16 'ST' (0x5354), then a u16 mask with one bit per --stub function,
  *               written by the emulator front end in the +stub scenarios
  *   0x8040003C  the frame number, written by the emulator front end (m64run.py) every frame
  *   0x80400400  per-tag entry counts (256 words)
  *   0x80401000  one 128-byte slot per instrumented function (dyn_record)
- *   0x80430000  the event ring, 32-byte entries (dyn_log)
+ *   0x80430000  the event ring, 32-byte entries (dyn_log), up to 0x80700000
+ *   0x80700000  the distinct-event table of dyn_logu (16384 32-byte entries), up to 0x80780000
  */
 #define DYN_WORD(a) (*(volatile u32 *)(a))
 #define DYN_SLOTS 0x80401000
 #define DYN_RING 0x80430000
-#define DYN_RING_N ((0x807FF000 - DYN_RING) / 32)
+#define DYN_RING_N ((0x80700000 - DYN_RING) / 32)
 #define DYN_TAG_CAP 3000
+#define DYN_FRAME_NOW DYN_WORD(0x8040003C)
 #define DYN_IS_RAM(p) ((u32)(p) >= 0x80000400 && (u32)(p) < 0x80400000)
 
 extern s32 gTotalTicks;
 extern s32 level;
 extern void *gCurrentActor;
+extern Actor movement_obj[];
+extern SpawnRecord *gSpawnRecords;
+extern u8 gSpawnRecordCount;
+extern s8 gPlayerCount;
+
 
 static void dyn_addDistinct(volatile u32 *n, volatile u32 *vals, u32 max, u32 v) {
     u32 i;
@@ -124,6 +132,210 @@ s32 dyn_peek32(void *p, s32 off) {
     return *(s32 *)((u8 *)p + off);
 }
 
+/* The parts below are compiled only for the modes of the run (instrument.py --define): the game code may not grow
+ * past 0x1FC000 bytes (the page-fault handler pages in no more), and the original leaves only about 7.9 KB of room. */
+
+#ifdef DYN_MODE_DISTINCT
+/* ---- distinct events (probe tags written uNNN, and the hit, action and gallery modes) ----
+ *   0x804000A0  entries in the table, events dropped (table full)
+ *   0x80700000  the table: one 32-byte entry per distinct (level, tag, a, b, c, d): 0x80000000 | level << 8 | tag,
+ *               a, b, c, d, the number of calls, the first frame and the last frame
+ * dyn_logu counts the calls of each distinct tuple, and logs only the first one of each in the event ring (dyn_log),
+ * so a probe that runs every frame does not fill the ring. tally.py reads the table.
+ */
+#define DYN_UNIQ 0x80700000
+#define DYN_UNIQ_N 16384
+
+s32 dyn_logu(s32 tag, s32 a, s32 b, s32 c, s32 d) {
+    volatile u32 *e;
+    u32 key;
+    u32 h;
+    s32 k;
+
+    key = 0x80000000 | ((level & 0xFF) << 8) | (tag & 0xFF);
+    h = key * 0x9E3779B1 ^ (u32)a * 0x85EBCA6B ^ (u32)b * 0xC2B2AE35 ^ (u32)c * 0x27D4EB2F ^ (u32)d * 0x165667B1;
+    h ^= h >> 15;
+    for (k = 0; k < 64; k++) {
+        e = (volatile u32 *)(DYN_UNIQ + ((h + k) & (DYN_UNIQ_N - 1)) * 32);
+        if (e[0] == 0) {
+            e[1] = a;
+            e[2] = b;
+            e[3] = c;
+            e[4] = d;
+            e[5] = 1;
+            e[6] = DYN_FRAME_NOW;
+            e[7] = DYN_FRAME_NOW;
+            e[0] = key;
+            DYN_WORD(0x804000A0) = DYN_WORD(0x804000A0) + 1;
+            dyn_log(tag, a, b, c, d);
+            return 0;
+        }
+        if (e[0] == key && e[1] == (u32)a && e[2] == (u32)b && e[3] == (u32)c && e[4] == (u32)d) {
+            e[5] = e[5] + 1;
+            e[7] = DYN_FRAME_NOW;
+            return 0;
+        }
+    }
+    DYN_WORD(0x804000A4) = DYN_WORD(0x804000A4) + 1;
+    return 0;
+}
+
+/* An actor as one number: (Actor.type & 0xFF) << 8 | character_type, 0xFFFF when p is not an actor in RAM. */
+s32 dyn_actorKey(Actor *p) {
+    if (!DYN_IS_RAM(p)) {
+        return 0xFFFF;
+    }
+    return ((p->type & 0xFF) << 8) | p->character_type;
+}
+
+/* The actor that owns `p` (Actor.owner, slot + 1; a shot's or a thrown object's thrower) as dyn_actorKey, or 0xFFFF. */
+s32 dyn_ownerKey(Actor *p) {
+    if (!DYN_IS_RAM(p) || p->owner == 0 || p->owner > 26) {
+        return 0xFFFF;
+    }
+    return dyn_actorKey(&movement_obj[p->owner - 1]);
+}
+
+/* The actor's current anim (Actor.animseq), 0xFFFF when p is not an actor in RAM. */
+s32 dyn_anim(Actor *p) {
+    if (!DYN_IS_RAM(p)) {
+        return 0xFFFF;
+    }
+    return p->animseq.uh;
+}
+
+/* The actor that a hit comes from: the owners of `p` followed up to 3 steps (the scripted-hit dummy, a shot, the
+ * shooter), else p itself (as an int: instrument.py declares the dyn_ functions int). */
+s32 dyn_source(Actor *p) {
+    s32 k;
+
+    for (k = 0; k < 3 && DYN_IS_RAM(p) && p->owner != 0 && p->owner <= 26 && &movement_obj[p->owner - 1] != p; k++) {
+        p = &movement_obj[p->owner - 1];
+    }
+    return (s32)p;
+}
+
+/* An actor's ActorCtl state: rt_context_b | weapon_status << 8, 0xFFFF when it has no ActorCtl. */
+s32 dyn_ctx(Actor *p) {
+    if (!DYN_IS_RAM(p) || !DYN_IS_RAM(p->mv)) {
+        return 0xFFFF;
+    }
+    return p->mv->rt_context_b | (p->mv->weapon_status << 8);
+}
+
+extern const HitReaction gDefaultHitReactions[];
+extern const HitReaction gKnockbackReactions[];
+const HitReaction *actor_getHitReactions(Actor *actor);
+
+/* Which hit-reaction table `table` is: 1 gDefaultHitReactions, 2 gKnockbackReactions, 3 the attacker's model table,
+ * 4 the victim's model table (AnimHeader.hits, actor_getHitReactions), 0 another one. */
+s32 dyn_hitTable(Actor *attacker, Actor *victim, const HitReaction *table) {
+    if (table == gDefaultHitReactions) {
+        return 1;
+    }
+    if (table == gKnockbackReactions) {
+        return 2;
+    }
+    if (DYN_IS_RAM(attacker) && attacker->character_type != 0xFF && actor_getHitReactions(attacker) == table) {
+        return 3;
+    }
+    if (DYN_IS_RAM(victim) && victim->character_type != 0xFF && actor_getHitReactions(victim) == table) {
+        return 4;
+    }
+    return 0;
+}
+
+/* The hit census (hits.tsv): one call per probe site keeps the probed functions small. caller is dyn_caller() of
+ * the probed function. Tags 240 and 245 (actor_applyHit), 241 (actor_resolveHit), 243 (actor_hitScripted). */
+s32 dyn_hitApply(Actor *attacker, Actor *victim, const HitReaction *base, const HitReaction *hit, s32 index,
+                 s32 damageMask, s32 caller) {
+    s32 handler;
+    s32 kind;
+    s32 tb;
+    Actor *src;
+
+    handler = hit[index].handler ? hit[index].handler : base[index].handler;
+    kind = ((hit[index].kind & 0x80) ? hit[index].kind : base[index].kind) & 0x7F;
+    tb = dyn_hitTable(attacker, victim, base);
+    src = (Actor *)dyn_source(attacker);
+    dyn_logu(240, (index & 0xFF) | (handler << 8) | (kind << 16) | ((damageMask & 0xFF) << 24),
+             (dyn_actorKey(attacker) << 16) | dyn_actorKey(victim),
+             tb | (dyn_hitTable(attacker, victim, hit) << 4) | ((gCurrentActor == victim) << 8) |
+                 ((gCurrentActor == attacker) << 9) | (dyn_ownerKey(attacker) << 16),
+             caller);
+    dyn_logu(245, (index & 0xFF) | (tb << 8), dyn_actorKey(src), dyn_anim(src), dyn_ctx(src));
+    return 0;
+}
+
+s32 dyn_hitResolve(Actor *attacker, Actor *victim, const HitReaction *table, s32 index, s32 caller) {
+    dyn_logu(241, (index & 0xFF) | ((table[index].kind & 0x7F) << 8) | (table[index].handler << 16) |
+                      (dyn_hitTable(attacker, victim, table) << 24),
+             (dyn_actorKey(attacker) << 16) | dyn_actorKey(victim), dyn_ownerKey(attacker), caller);
+    return 0;
+}
+
+s32 dyn_hitScripted(Actor *victim, s32 flags, s32 sourceSlot, s32 caller) {
+    dyn_logu(243, flags, dyn_actorKey(victim) | (dyn_actorKey(gCurrentActor) << 16),
+             (sourceSlot < 0 || sourceSlot > 25) ? 0xFFFF
+                 : dyn_actorKey(&movement_obj[sourceSlot]) | (dyn_actorKey((Actor *)dyn_source(&movement_obj[sourceSlot])) << 16),
+             caller);
+    return 0;
+}
+
+extern s32 gEventParam;
+
+/* The action probes (actions.tsv): tags 230 (actor_playAnim), 231 (event_runTimedEvents), 233 (script_runActor). */
+s32 dyn_playerAnim(Actor *actor, s32 anim, u16 *entry, s32 caller) {
+    if (actor >= movement_obj && actor - movement_obj < gPlayerCount && anim != actor->animseq.uh) {
+        dyn_logu(230, anim | (entry[1] << 16), dyn_actorKey(actor) | (actor->animseq.uh << 16), dyn_ctx(actor), caller);
+    }
+    return 0;
+}
+
+s32 dyn_timedEvent(Actor *obj, s32 id) {
+    dyn_logu(231, id | (dyn_actorKey(obj) << 8) | ((obj >= movement_obj && obj - movement_obj < gPlayerCount) << 24),
+             dyn_anim(obj), gEventParam, 0);
+    return 0;
+}
+
+s32 dyn_scriptOp(Actor *obj) {
+    const u8 *c;
+
+    c = (const u8 *)obj->scriptCmd;
+    dyn_logu(233, c[0] | (dyn_actorKey(obj) << 8), (c[1] << 24) | (c[2] << 16) | (c[3] << 8) | c[4], obj->intelwalk, 0);
+    return 0;
+}
+
+/* Once per frame (actions.tsv): a distinct event (tag 234) when a player's ActorCtl state (rt_context_b, weapon_status),
+ * Actor.type or character_type changes: a = the old state, b = the new one (dyn_ctx | (type & 0xFF) << 16 |
+ * character_type << 24), c = the anim then, d = the slot. */
+static u32 dyn_playerState[16];
+
+s32 dyn_actionsFrame(void) {
+    Actor *p;
+    u32 key;
+    s32 i;
+
+    for (i = 0; i < gPlayerCount && i < 16; i++) {
+        p = &movement_obj[i];
+        key = dyn_ctx(p) | ((p->type & 0xFF) << 16) | (p->character_type << 24);
+        if (key != dyn_playerState[i]) {
+            dyn_logu(234, dyn_playerState[i], key, p->animseq.uh, i);
+            dyn_playerState[i] = key;
+        }
+    }
+    return 0;
+}
+#endif /* DYN_MODE_DISTINCT */
+
+#if defined(DYN_MODE_FOCUS) || defined(DYN_MODE_GALLERY)
+static s32 dyn_focusOn;     /* the camera follows the target */
+static Vec3f dyn_focusEye;
+static Vec3f dyn_focusAt;
+static s32 dyn_galOn;      /* the camera shows the gallery views */
+#endif
+
+#ifdef DYN_MODE_CENSUS
 /* ---- census and focus (dyntrace.sh --census, --focus; the hooks are in census.tsv and focus.tsv) ----
  *   0x80400040  shot request counter, written here; m64run.py takes a screenshot and a raw frame when it changes
  *   0x80400044  the label of the requested shot: character_type << 16 | view << 8 | hidden
@@ -139,14 +351,8 @@ s32 dyn_peek32(void *p, s32 off) {
  */
 #define DYN_CENSUS 0x80422000
 #define DYN_CENSUS_N 1024
-#define DYN_FRAME_NOW DYN_WORD(0x8040003C)
-
-extern Actor movement_obj[];
-extern SpawnRecord *gSpawnRecords;
-extern u8 gSpawnRecordCount;
-extern s8 gPlayerCount;
-
 static u32 dyn_slotKey[26];
+#ifdef DYN_MODE_FOCUS
 static s32 dyn_focusPhase;  /* 0 seek, 1 view, 2 done */
 static s32 dyn_focusIndex;  /* index into the mailbox types */
 static s32 dyn_focusSlot;   /* target slot + 1 */
@@ -154,11 +360,9 @@ static s32 dyn_focusHide;   /* slot + 1 that actor_drawPass skips */
 static s32 dyn_focusStart;  /* frame the current phase began */
 static s32 dyn_focusView;   /* view 0..3: front, left, back, right */
 static s32 dyn_focusMoved;  /* the player was moved to a spawn record of the type */
-static s32 dyn_focusOn;     /* the camera follows the target */
 static s32 dyn_focusStage;  /* the step of the current view: 0 shot shown, 1 hide, 2 shot hidden, 3 next view */
 static s32 dyn_focusFroze;  /* the focus code set the player's task_attrib bit 0x200 (it was clear) */
-static Vec3f dyn_focusEye;
-static Vec3f dyn_focusAt;
+#endif
 
 static void dyn_censusAdd(Actor *obj, s32 slot) {
     volatile u32 *e;
@@ -194,6 +398,7 @@ static void dyn_censusAdd(Actor *obj, s32 slot) {
     DYN_WORD(0x80400090) = n + 1;
 }
 
+#ifdef DYN_MODE_FOCUS
 /* Stops (on) or releases the player: actor_updateAll skips an actor with task_attrib bit 0x200. The bit is
  * cleared only if this code set it. */
 static void dyn_freezePlayer(s32 on) {
@@ -370,6 +575,7 @@ static void dyn_focusStep(void) {
         }
     }
 }
+#endif /* DYN_MODE_FOCUS */
 
 /* Once per frame, in actor_updateAll after collision_trySpawnRecords and the parity flip (census.tsv): the census of the live actors, a
  * transition event (tag 252) when a slot's type or character_type changes, and the focus sequence. */
@@ -390,21 +596,133 @@ s32 dyn_frame(void) {
             dyn_slotKey[i] = key;
         }
     }
+#ifdef DYN_MODE_FOCUS
     dyn_focusStep();
+#endif
     return 0;
 }
 
+#ifdef DYN_MODE_FOCUS
 /* actor_drawPass (focus.tsv): nonzero for the actor to leave out of the frame (the target in a hidden shot,
  * and the player while the camera follows a target). */
 s32 dyn_hidden(s32 slot) {
     return (dyn_focusHide != 0 && slot == dyn_focusHide - 1) || (dyn_focusOn && slot == 0);
 }
+#endif
+#endif /* DYN_MODE_CENSUS */
 
-/* camera_buildViewMatrix (focus.tsv): the eye and target of player 1's view while the camera follows a target. */
+#ifdef DYN_MODE_GALLERY
+/* ---- the part-set gallery (dyntrace.sh --gallery; F6) ----
+ *   0x804000B0  the gallery mailbox, written by the emulator front end: u16 'GA' (0x4741), u16 first frame,
+ *               u16 first part set, u16 last part set (1-based gPartSets ids, collision_createPartSet)
+ * From the first frame, for each set: put it on the player (collision_createPartSet(&movement_obj[0], set, 1.0f, 0)),
+ * point the camera at the player from three sides (view 0, 1, 2: the player's facing angle + 0, 90 and 180 degrees)
+ * with a screenshot at each (label 0x47000000 | set << 8 | view), then take it off again
+ * (collision_removePartSet). 45 frames per set. A first round with no set (set 0) gives the shots to compare with.
+ * Tag 250: a = set, b = 1 put on (c = nonzero if it made a part) / 2 shot (c = view, d = shot counter) / 3 taken off.
+ */
+void *collision_createPartSet(Actor *parent, s32 setId, f32 speed, s32 lifetime);
+void collision_removePartSet(Actor *parent, s32 setId);
+
+static s32 dyn_galSet;    /* the set on the player now; 0: none (the first round of shots, for comparison) */
+static s32 dyn_galStarted;
+static s32 dyn_galStart;  /* the frame it was put on */
+static s32 dyn_galStage;
+
+static void dyn_galleryView(s32 view) {
+    Actor *t;
+    f32 size;
+    f32 dist;
+    f32 a;
+
+    t = &movement_obj[0];
+    size = t->bodyHeight;
+    if (size < t->hitHeight) {
+        size = t->hitHeight;
+    }
+    if (size < 50.0f) {
+        size = 50.0f;
+    }
+    dist = size * 1.5f + 40.0f;
+    a = (u16)(t->langle + view * 0x4000) * (6.2831853f / 65536.0f);
+    dyn_focusAt.x = t->xpos;
+    dyn_focusAt.y = t->ypos + size * 0.55f;
+    dyn_focusAt.z = t->zpos;
+    dyn_focusEye.x = t->xpos + sinf(a) * dist;
+    dyn_focusEye.y = t->ypos + size * 0.7f + dist * 0.15f;
+    dyn_focusEye.z = t->zpos + cosf(a) * dist;
+    dyn_galOn = 1;
+}
+
+static void dyn_galleryShot(s32 view) {
+    DYN_WORD(0x80400044) = 0x47000000 | (dyn_galSet << 8) | view;
+    DYN_WORD(0x80400040) = DYN_WORD(0x80400040) + 1;
+    dyn_log(250, dyn_galSet, 2, view, DYN_WORD(0x80400040));
+}
+
+/* Once per frame (gallery.tsv, in actor_updateAll like the census hook). */
+s32 dyn_galleryFrame(void) {
+    s32 frame;
+    s32 i;
+
+    frame = DYN_FRAME_NOW;
+    if (*(volatile u16 *)0x804000B0 != 0x4741 || frame < *(volatile u16 *)0x804000B2) {
+        return 0;
+    }
+    if (!dyn_galStarted) {
+        dyn_galStarted = 1;
+        dyn_galSet = 0;
+        dyn_galStart = frame;
+        dyn_galStage = 0;
+    }
+    if (dyn_galSet > *(volatile u16 *)0x804000B6 || dyn_galSet > 175) {
+        dyn_galOn = 0;
+        return 0;
+    }
+    i = frame - dyn_galStart;
+    if (DYN_IS_RAM(movement_obj[0].mv)) { /* no idle sequences (sitting down, looking around) during the gallery */
+        movement_obj[0].mv->idle.timer = 0;
+    }
+    if (dyn_galOn) {
+        dyn_galleryView(dyn_galStage >= 6 ? 2 : dyn_galStage >= 4 ? 1 : 0);
+    }
+    /* stage k starts at frame 0 (put on), then 18, 24 (view 0, shot), 26, 32 (view 1, shot), 34, 40 (view 2, the back,
+     * shot) and 42 (take off). No switch and no table: rodata_extern.py points this file's .rodata references at
+     * equal bytes in the ROM, which is right for a float but not for a jump table or an array. */
+    while (dyn_galStage < 8 && i >= (dyn_galStage == 0 ? 0 : 18 + ((dyn_galStage - 1) >> 1) * 8 + ((dyn_galStage - 1) & 1) * 6)) {
+        if (dyn_galStage == 0) {
+            dyn_log(250, dyn_galSet, 1,
+                    dyn_galSet != 0 && collision_createPartSet(&movement_obj[0], dyn_galSet, 1.0f, 0) != NULL, 0);
+        } else if (dyn_galStage == 7) {
+            if (dyn_galSet != 0) {
+                collision_removePartSet(&movement_obj[0], dyn_galSet);
+            }
+            dyn_log(250, dyn_galSet, 3, 0, 0);
+            dyn_galOn = 0;
+        } else if (dyn_galStage & 1) {
+            dyn_galleryView(dyn_galStage >> 1); /* stages 1, 3, 5: views 0, 1, 2 */
+        } else {
+            dyn_galleryShot((dyn_galStage >> 1) - 1); /* stages 2, 4, 6 */
+        }
+        dyn_galStage++;
+    }
+    if (dyn_galStage == 8 && i >= 45) {
+        dyn_galSet = dyn_galSet == 0 ? *(volatile u16 *)0x804000B4 : dyn_galSet + 1;
+        dyn_galStart = frame;
+        dyn_galStage = 0;
+    }
+    return 0;
+}
+#endif /* DYN_MODE_GALLERY */
+
+#if defined(DYN_MODE_FOCUS) || defined(DYN_MODE_GALLERY)
+/* camera_buildViewMatrix (focus.tsv): the eye and target of player 1's view while the camera follows a target
+ * (--focus) or shows the gallery (--gallery). */
 s32 dyn_focusCamera(Camera *camera, Vec3f *eye, Vec3f *at) {
-    if (dyn_focusOn && camera->CNumber == 0) {
+    if ((dyn_focusOn || dyn_galOn) && camera->CNumber == 0) {
         *eye = dyn_focusEye;
         *at = dyn_focusAt;
     }
     return 0;
 }
+#endif
