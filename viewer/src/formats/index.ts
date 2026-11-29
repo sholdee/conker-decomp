@@ -8,6 +8,6 @@ import { model } from './model/index.ts';
 import { anchorset, attachmodel, levelmodels, modelasset, swarmmodel } from './modelasset/index.ts';
 import { modeldef } from './modeldef/index.ts';
 import { TEXTURE_FORMATS } from './texture/index.ts';
+import { mp3tables, voice } from './voice/index.ts';
 
-
-export const FORMATS: FormatModule[] = [padding, leftover, model, modeldef, levelmodels, anchorset, swarmmodel, modelasset, attachmodel, ...TEXTURE_FORMATS, ...AUDIO_FORMATS, raw];
+export const FORMATS: FormatModule[] = [padding, leftover, model, modeldef, levelmodels, anchorset, swarmmodel, modelasset, attachmodel, ...TEXTURE_FORMATS, ...AUDIO_FORMATS, voice, mp3tables, raw];

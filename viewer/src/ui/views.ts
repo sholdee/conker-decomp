@@ -35,6 +35,8 @@ export const VIEWS: Record<string, ViewLoader> = {
   'audio-sound': () => import('../formats/audio/views/SoundView.tsx'),
   'audio-inst': () => import('../formats/audio/views/InstrumentView.tsx'),
   'audio-seq': () => import('../formats/audio/views/SequenceView.tsx'),
+  voice: () => import('../formats/voice/View.tsx'),
+  mp3tables: () => import('../formats/voice/TablesView.tsx'),
 };
 
 // Note for view authors: Preact 11 does not append "px" to numeric style values. Write `${n}px`.
