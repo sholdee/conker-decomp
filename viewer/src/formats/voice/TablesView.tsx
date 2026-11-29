@@ -7,7 +7,7 @@ import type { HuffTablesValue } from './huffman.ts';
 const cell = { padding: '3px 8px' };
 const mono = { ...cell, fontFamily: 'var(--mono)' };
 
-export default function TablesView({ decoded, open }: ViewProps<HuffTablesValue>) {
+export default function TablesView({ asset, decoded, open }: ViewProps<HuffTablesValue>) {
   const v = decoded.value;
   const [sel, setSel] = useState(1);
   const [tab, setTab] = useState<'codes' | 'lookup'>(v.part === 'fast' ? 'lookup' : 'codes');
@@ -28,7 +28,7 @@ export default function TablesView({ decoded, open }: ViewProps<HuffTablesValue>
           <>
             {' '}
             Other parts:{' '}
-            {['t/23/4', 't/23/5', 't/23/6'].map((id) => (
+            {[4, 5, 6].map((i) => `t/${asset.path?.[0] ?? 23}/${i}`).map((id) => (
               <button class="btn small" style={{ marginRight: '4px' }} onClick={() => open(id)} key={id}>
                 {id}
               </button>

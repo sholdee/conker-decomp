@@ -59,7 +59,7 @@ level or a character.
 | `gGroupedObjectDefaults` | debug, ECTS | 113 and 104 records (US 114) | the records after them are f32 data (see [containers.md](containers.md)) |
 | text icon chain (`D_800915DC`) | ECTS | 17 TextureDescs: the US chain without the 10-frame 0xB1 one and the two after 0xB9; 0xA8, 0xA9 are RGBA16 | the TextureDescs link to their id arrays as in US; `text_getIconSize` has 0x12 cases (0xA8-0xB9). Which case draws which desc is inferred (US order) |
 | `texturetables.c` | ECTS | a different layout: 36 runs map US words to ECTS words | see "Tables in the .data of other versions" in [containers.md](containers.md) |
-| bank 09 model ids | debug, ECTS | shifted (debug -1 from 0x83; ECTS -7 to -10, with US 0x9C, 0x9F, 0xA3, 0xA5 missing) | see [anim.md](anim.md), "Versions" |
+| bank 09 model ids | debug, ECTS | shifted (debug -1 from 0x83, -2 from 0xE6; ECTS -4 to +4 below 0x77, -7 to -11 from 0x83, -6 from 0xAD, with gaps) | identical files, or the same size and section table, and the bone counts of the 0A sets; see [anim.md](anim.md), "Versions" |
 | anim tables (bank 0F) | ECTS | two event lists have no end entry before the reactions | the decoder stops the list at the section; the game would read on |
 | cutscenes (bank 06) | ECTS | uncompressed SeqFiles, so the table walk splits them into parts | see [cutscene.md](cutscene.md) |
 

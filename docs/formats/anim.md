@@ -181,7 +181,9 @@ in every version ([containers.md](containers.md), "Bank map").
 - **ECTS** (prototype only, from ROM evidence): the same clip, table and morph formats; 5139 clip entries, 180 tables,
   69 morphs. Two anim tables (0F/40 and one other) have an event list with no end entry before their reactions: the
   decoder ends the list at the section (the game would read on into the reactions) and warns.
-- **Bank 09 ids of the 0A sets.** `INSTANCE_MODELS` holds the US ids of the C; `instance.ts` `BANK09_IDS` maps them.
+- **Bank 09 ids.** `INSTANCE_MODELS` (and the attachment runtime and the HUD water model) hold the US ids of the C;
+  `instance.ts` `BANK09_IDS` maps them both ways (`bank09Id`, `usBank09Id`). Below 0x83 the runs come from byte-identical
+  files or files of the same size and section table (debug: the same ids; ECTS: deltas from -4 to +4, with gaps).
   Debug: one model fewer before 0x82, so -1 from 0x83 (US 0x83-0x88, 0x8A-0x9E and 0xA0-0xCA are byte-identical, or
   the same size and section table, to debug id - 1). ECTS: US 0x96-0x9B have the size and section table of ECTS
   0x8F-0x94, US 0x9D-0x9E of 0x95-0x96, US 0xA1-0xA2 of 0x98-0x99, US 0xA4 of 0x9A; US 0x9C, 0x9F, 0xA3 and 0xA5 have no

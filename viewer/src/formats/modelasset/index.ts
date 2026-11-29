@@ -20,6 +20,7 @@ import type { DecodedImage } from '../../n64/texprovider.ts';
 import type { ModelRuntime } from '../../runtime/model.ts';
 import { levelTileSizes, type LevelState } from '../../runtime/level.ts';
 import { assetRuntime, attachmentRuntime, levelRuntime, runtimeLinks } from '../model/runtime.ts';
+import { usBank09Id } from '../anim/instance.ts';
 import { GM } from '../../n64/gbi.ts';
 import {
   ACTOR_STATE,
@@ -397,7 +398,8 @@ function decodeAttach(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedMod
       { name: 'display lists', value: offsets.length },
       { name: 'bones', value: bones.length },
     ],
-    runtime: (mesh, images) => attachmentRuntime(ex, mesh, images, a.path![1]),
+    // The runtime knows the attachment models by their US ids (runtime/attach.ts).
+    runtime: (mesh, images) => attachmentRuntime(ex, mesh, images, usBank09Id(ex, a.path![1]) ?? -1),
   });
 }
 
