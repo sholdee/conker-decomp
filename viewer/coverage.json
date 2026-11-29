@@ -1,11 +1,11 @@
 {
   "us": {
-    "identifiedPct": 3.4328,
-    "decodedPct": 0,
+    "identifiedPct": 88.6903,
+    "decodedPct": 85.2575,
     "bytes": {
       "unknown": 0,
-      "undecoded": 64805177,
-      "decoded": 0,
+      "undecoded": 7589825,
+      "decoded": 57215352,
       "padding": 503976,
       "code": 1695703,
       "meta": 104008
@@ -14,22 +14,254 @@
     "errors": 0,
     "formats": {
       "raw": {
-        "assets": 17512,
-        "stored": 64805177,
+        "assets": 7809,
+        "stored": 5326264,
         "decodedStored": 0,
-        "unpacked": 77359165,
+        "unpacked": 6226944,
         "coveredUnpacked": 0,
+        "errors": 0
+      },
+      "font": {
+        "assets": 1,
+        "stored": 5440,
+        "decodedStored": 5440,
+        "unpacked": 5440,
+        "coveredUnpacked": 5440,
+        "errors": 0
+      },
+      "fixedfont": {
+        "assets": 1,
+        "stored": 0,
+        "decodedStored": 0,
+        "unpacked": 4096,
+        "coveredUnpacked": 4096,
+        "errors": 0
+      },
+      "texture": {
+        "assets": 7760,
+        "stored": 9494881,
+        "decodedStored": 7231939,
+        "unpacked": 16305205,
+        "coveredUnpacked": 12051184,
+        "errors": 0
+      },
+      "particle-texture": {
+        "assets": 56,
+        "stored": 273397,
+        "decodedStored": 273397,
+        "unpacked": 699840,
+        "coveredUnpacked": 699840,
+        "errors": 0
+      },
+      "model": {
+        "assets": 183,
+        "stored": 772691,
+        "decodedStored": 772691,
+        "unpacked": 1742936,
+        "coveredUnpacked": 1742936,
+        "errors": 0
+      },
+      "modelasset": {
+        "assets": 373,
+        "stored": 244584,
+        "decodedStored": 244584,
+        "unpacked": 443992,
+        "coveredUnpacked": 443992,
+        "errors": 0
+      },
+      "levelmodels": {
+        "assets": 59,
+        "stored": 1792347,
+        "decodedStored": 1791812,
+        "unpacked": 4621272,
+        "coveredUnpacked": 4619352,
+        "errors": 0
+      },
+      "savedata": {
+        "assets": 1,
+        "stored": 69,
+        "decodedStored": 69,
+        "unpacked": 69,
+        "coveredUnpacked": 69,
+        "errors": 0
+      },
+      "tasktable": {
+        "assets": 9,
+        "stored": 765,
+        "decodedStored": 765,
+        "unpacked": 2184,
+        "coveredUnpacked": 2184,
+        "errors": 0
+      },
+      "attachmodel": {
+        "assets": 155,
+        "stored": 144512,
+        "decodedStored": 144512,
+        "unpacked": 305704,
+        "coveredUnpacked": 305704,
+        "errors": 0
+      },
+      "swarmmodel": {
+        "assets": 11,
+        "stored": 3046,
+        "decodedStored": 3046,
+        "unpacked": 7728,
+        "coveredUnpacked": 7728,
+        "errors": 0
+      },
+      "anchorset": {
+        "assets": 21,
+        "stored": 25826,
+        "decodedStored": 25826,
+        "unpacked": 32272,
+        "coveredUnpacked": 32272,
+        "errors": 0
+      },
+      "spawnrecords": {
+        "assets": 69,
+        "stored": 14893,
+        "decodedStored": 14851,
+        "unpacked": 46176,
+        "coveredUnpacked": 46176,
+        "errors": 0
+      },
+      "spawnpaths": {
+        "assets": 69,
+        "stored": 23194,
+        "decodedStored": 23152,
+        "unpacked": 40048,
+        "coveredUnpacked": 40048,
+        "errors": 0
+      },
+      "modeldef": {
+        "assets": 186,
+        "stored": 12271,
+        "decodedStored": 12271,
+        "unpacked": 17648,
+        "coveredUnpacked": 17648,
+        "errors": 0
+      },
+      "spawnsounds": {
+        "assets": 17,
+        "stored": 1632,
+        "decodedStored": 1632,
+        "unpacked": 1632,
+        "coveredUnpacked": 1632,
+        "errors": 0
+      },
+      "taskscript": {
+        "assets": 203,
+        "stored": 167470,
+        "decodedStored": 167470,
+        "unpacked": 337192,
+        "coveredUnpacked": 337192,
+        "errors": 0
+      },
+      "voice": {
+        "assets": 453,
+        "stored": 23581009,
+        "decodedStored": 23581009,
+        "unpacked": 23581009,
+        "coveredUnpacked": 23581009,
+        "errors": 0
+      },
+      "audio-bankfile": {
+        "assets": 1,
+        "stored": 4885,
+        "decodedStored": 4885,
+        "unpacked": 7768,
+        "coveredUnpacked": 7768,
+        "errors": 0
+      },
+      "audio-bankdata": {
+        "assets": 1,
+        "stored": 430608,
+        "decodedStored": 430608,
+        "unpacked": 430608,
+        "coveredUnpacked": 430608,
+        "errors": 0
+      },
+      "audio-waverom": {
+        "assets": 1,
+        "stored": 21705520,
+        "decodedStored": 21705520,
+        "unpacked": 21705520,
+        "coveredUnpacked": 21705520,
+        "errors": 0
+      },
+      "audio-seqfile": {
+        "assets": 1,
+        "stored": 685656,
+        "decodedStored": 685656,
+        "unpacked": 685656,
+        "coveredUnpacked": 685656,
+        "errors": 0
+      },
+      "mp3tables": {
+        "assets": 3,
+        "stored": 59552,
+        "decodedStored": 59552,
+        "unpacked": 59552,
+        "coveredUnpacked": 59552,
+        "errors": 0
+      },
+      "hudwater": {
+        "assets": 1,
+        "stored": 785,
+        "decodedStored": 785,
+        "unpacked": 2320,
+        "coveredUnpacked": 2320,
+        "errors": 0
+      },
+      "pathgraph": {
+        "assets": 33,
+        "stored": 22559,
+        "decodedStored": 22559,
+        "unpacked": 29800,
+        "coveredUnpacked": 29800,
+        "errors": 0
+      },
+      "contexttext": {
+        "assets": 27,
+        "stored": 2809,
+        "decodedStored": 2809,
+        "unpacked": 3072,
+        "coveredUnpacked": 3072,
+        "errors": 0
+      },
+      "camshake": {
+        "assets": 4,
+        "stored": 5293,
+        "decodedStored": 5293,
+        "unpacked": 12000,
+        "coveredUnpacked": 12000,
+        "errors": 0
+      },
+      "menutext": {
+        "assets": 4,
+        "stored": 3075,
+        "decodedStored": 3075,
+        "unpacked": 5434,
+        "coveredUnpacked": 5434,
+        "errors": 0
+      },
+      "hud-image-ids": {
+        "assets": 1,
+        "stored": 144,
+        "decodedStored": 144,
+        "unpacked": 144,
+        "coveredUnpacked": 144,
         "errors": 0
       }
     }
   },
   "eu": {
-    "identifiedPct": 3.4282,
-    "decodedPct": 0,
+    "identifiedPct": 88.6861,
+    "decodedPct": 85.2579,
     "bytes": {
       "unknown": 0,
-      "undecoded": 64808270,
-      "decoded": 0,
+      "undecoded": 7592637,
+      "decoded": 57215633,
       "padding": 502699,
       "code": 1693887,
       "meta": 104008
@@ -38,22 +270,254 @@
     "errors": 0,
     "formats": {
       "raw": {
-        "assets": 17514,
-        "stored": 64808270,
+        "assets": 7809,
+        "stored": 5327639,
         "decodedStored": 0,
-        "unpacked": 77363515,
+        "unpacked": 6228400,
         "coveredUnpacked": 0,
+        "errors": 0
+      },
+      "font": {
+        "assets": 1,
+        "stored": 5440,
+        "decodedStored": 5440,
+        "unpacked": 5440,
+        "coveredUnpacked": 5440,
+        "errors": 0
+      },
+      "fixedfont": {
+        "assets": 1,
+        "stored": 0,
+        "decodedStored": 0,
+        "unpacked": 4096,
+        "coveredUnpacked": 4096,
+        "errors": 0
+      },
+      "texture": {
+        "assets": 7762,
+        "stored": 9496318,
+        "decodedStored": 7231939,
+        "unpacked": 16307253,
+        "coveredUnpacked": 12051184,
+        "errors": 0
+      },
+      "particle-texture": {
+        "assets": 56,
+        "stored": 273397,
+        "decodedStored": 273397,
+        "unpacked": 699840,
+        "coveredUnpacked": 699840,
+        "errors": 0
+      },
+      "model": {
+        "assets": 183,
+        "stored": 772693,
+        "decodedStored": 772693,
+        "unpacked": 1742936,
+        "coveredUnpacked": 1742936,
+        "errors": 0
+      },
+      "modelasset": {
+        "assets": 373,
+        "stored": 244595,
+        "decodedStored": 244595,
+        "unpacked": 443992,
+        "coveredUnpacked": 443992,
+        "errors": 0
+      },
+      "levelmodels": {
+        "assets": 59,
+        "stored": 1792326,
+        "decodedStored": 1791791,
+        "unpacked": 4621272,
+        "coveredUnpacked": 4619352,
+        "errors": 0
+      },
+      "savedata": {
+        "assets": 1,
+        "stored": 69,
+        "decodedStored": 69,
+        "unpacked": 69,
+        "coveredUnpacked": 69,
+        "errors": 0
+      },
+      "tasktable": {
+        "assets": 9,
+        "stored": 765,
+        "decodedStored": 765,
+        "unpacked": 2184,
+        "coveredUnpacked": 2184,
+        "errors": 0
+      },
+      "attachmodel": {
+        "assets": 155,
+        "stored": 144499,
+        "decodedStored": 144499,
+        "unpacked": 305704,
+        "coveredUnpacked": 305704,
+        "errors": 0
+      },
+      "swarmmodel": {
+        "assets": 11,
+        "stored": 3045,
+        "decodedStored": 3045,
+        "unpacked": 7728,
+        "coveredUnpacked": 7728,
+        "errors": 0
+      },
+      "anchorset": {
+        "assets": 21,
+        "stored": 25826,
+        "decodedStored": 25826,
+        "unpacked": 32272,
+        "coveredUnpacked": 32272,
+        "errors": 0
+      },
+      "spawnrecords": {
+        "assets": 69,
+        "stored": 14898,
+        "decodedStored": 14856,
+        "unpacked": 46176,
+        "coveredUnpacked": 46176,
+        "errors": 0
+      },
+      "spawnpaths": {
+        "assets": 69,
+        "stored": 23194,
+        "decodedStored": 23152,
+        "unpacked": 40048,
+        "coveredUnpacked": 40048,
+        "errors": 0
+      },
+      "modeldef": {
+        "assets": 186,
+        "stored": 12271,
+        "decodedStored": 12271,
+        "unpacked": 17648,
+        "coveredUnpacked": 17648,
+        "errors": 0
+      },
+      "spawnsounds": {
+        "assets": 17,
+        "stored": 1632,
+        "decodedStored": 1632,
+        "unpacked": 1632,
+        "coveredUnpacked": 1632,
+        "errors": 0
+      },
+      "taskscript": {
+        "assets": 203,
+        "stored": 167768,
+        "decodedStored": 167768,
+        "unpacked": 338038,
+        "coveredUnpacked": 338038,
+        "errors": 0
+      },
+      "voice": {
+        "assets": 453,
+        "stored": 23581009,
+        "decodedStored": 23581009,
+        "unpacked": 23581009,
+        "coveredUnpacked": 23581009,
+        "errors": 0
+      },
+      "audio-bankfile": {
+        "assets": 1,
+        "stored": 4885,
+        "decodedStored": 4885,
+        "unpacked": 7768,
+        "coveredUnpacked": 7768,
+        "errors": 0
+      },
+      "audio-bankdata": {
+        "assets": 1,
+        "stored": 430608,
+        "decodedStored": 430608,
+        "unpacked": 430608,
+        "coveredUnpacked": 430608,
+        "errors": 0
+      },
+      "audio-waverom": {
+        "assets": 1,
+        "stored": 21705520,
+        "decodedStored": 21705520,
+        "unpacked": 21705520,
+        "coveredUnpacked": 21705520,
+        "errors": 0
+      },
+      "audio-seqfile": {
+        "assets": 1,
+        "stored": 685656,
+        "decodedStored": 685656,
+        "unpacked": 685656,
+        "coveredUnpacked": 685656,
+        "errors": 0
+      },
+      "mp3tables": {
+        "assets": 3,
+        "stored": 59552,
+        "decodedStored": 59552,
+        "unpacked": 59552,
+        "coveredUnpacked": 59552,
+        "errors": 0
+      },
+      "hudwater": {
+        "assets": 1,
+        "stored": 785,
+        "decodedStored": 785,
+        "unpacked": 2320,
+        "coveredUnpacked": 2320,
+        "errors": 0
+      },
+      "pathgraph": {
+        "assets": 33,
+        "stored": 22559,
+        "decodedStored": 22559,
+        "unpacked": 29800,
+        "coveredUnpacked": 29800,
+        "errors": 0
+      },
+      "contexttext": {
+        "assets": 27,
+        "stored": 2809,
+        "decodedStored": 2809,
+        "unpacked": 3072,
+        "coveredUnpacked": 3072,
+        "errors": 0
+      },
+      "camshake": {
+        "assets": 4,
+        "stored": 5293,
+        "decodedStored": 5293,
+        "unpacked": 12000,
+        "coveredUnpacked": 12000,
+        "errors": 0
+      },
+      "menutext": {
+        "assets": 4,
+        "stored": 3075,
+        "decodedStored": 3075,
+        "unpacked": 5434,
+        "coveredUnpacked": 5434,
+        "errors": 0
+      },
+      "hud-image-ids": {
+        "assets": 1,
+        "stored": 144,
+        "decodedStored": 144,
+        "unpacked": 144,
+        "coveredUnpacked": 144,
         "errors": 0
       }
     }
   },
   "debug": {
-    "identifiedPct": 3.1061,
-    "decodedPct": 0,
+    "identifiedPct": 88.0964,
+    "decodedPct": 84.9902,
     "bytes": {
       "unknown": 0,
-      "undecoded": 65024367,
-      "decoded": 0,
+      "undecoded": 7988377,
+      "decoded": 57035990,
       "padding": 327597,
       "code": 1653132,
       "meta": 103768
@@ -62,22 +526,246 @@
     "errors": 0,
     "formats": {
       "raw": {
-        "assets": 17608,
-        "stored": 65024367,
+        "assets": 7838,
+        "stored": 5516774,
         "decodedStored": 0,
-        "unpacked": 78176782,
+        "unpacked": 6845614,
         "coveredUnpacked": 0,
+        "errors": 0
+      },
+      "font": {
+        "assets": 1,
+        "stored": 5424,
+        "decodedStored": 5424,
+        "unpacked": 5424,
+        "coveredUnpacked": 5424,
+        "errors": 0
+      },
+      "fixedfont": {
+        "assets": 1,
+        "stored": 0,
+        "decodedStored": 0,
+        "unpacked": 4096,
+        "coveredUnpacked": 4096,
+        "errors": 0
+      },
+      "texture": {
+        "assets": 7808,
+        "stored": 9576797,
+        "decodedStored": 7105813,
+        "unpacked": 16422677,
+        "coveredUnpacked": 11822000,
+        "errors": 0
+      },
+      "particle-texture": {
+        "assets": 60,
+        "stored": 285557,
+        "decodedStored": 285557,
+        "unpacked": 766400,
+        "coveredUnpacked": 766400,
+        "errors": 0
+      },
+      "model": {
+        "assets": 184,
+        "stored": 782941,
+        "decodedStored": 782941,
+        "unpacked": 1772496,
+        "coveredUnpacked": 1772496,
+        "errors": 0
+      },
+      "modelasset": {
+        "assets": 379,
+        "stored": 248573,
+        "decodedStored": 248573,
+        "unpacked": 451624,
+        "coveredUnpacked": 451624,
+        "errors": 0
+      },
+      "levelmodels": {
+        "assets": 60,
+        "stored": 1783875,
+        "decodedStored": 1783340,
+        "unpacked": 4617656,
+        "coveredUnpacked": 4615736,
+        "errors": 0
+      },
+      "savedata": {
+        "assets": 1,
+        "stored": 69,
+        "decodedStored": 69,
+        "unpacked": 69,
+        "coveredUnpacked": 69,
+        "errors": 0
+      },
+      "tasktable": {
+        "assets": 9,
+        "stored": 765,
+        "decodedStored": 765,
+        "unpacked": 2184,
+        "coveredUnpacked": 2184,
+        "errors": 0
+      },
+      "attachmodel": {
+        "assets": 154,
+        "stored": 143983,
+        "decodedStored": 143983,
+        "unpacked": 305200,
+        "coveredUnpacked": 305200,
+        "errors": 0
+      },
+      "swarmmodel": {
+        "assets": 11,
+        "stored": 3042,
+        "decodedStored": 3042,
+        "unpacked": 7728,
+        "coveredUnpacked": 7728,
+        "errors": 0
+      },
+      "anchorset": {
+        "assets": 21,
+        "stored": 25826,
+        "decodedStored": 25826,
+        "unpacked": 32272,
+        "coveredUnpacked": 32272,
+        "errors": 0
+      },
+      "spawnrecords": {
+        "assets": 69,
+        "stored": 14762,
+        "decodedStored": 14720,
+        "unpacked": 45792,
+        "coveredUnpacked": 45792,
+        "errors": 0
+      },
+      "spawnpaths": {
+        "assets": 69,
+        "stored": 23100,
+        "decodedStored": 23058,
+        "unpacked": 39856,
+        "coveredUnpacked": 39856,
+        "errors": 0
+      },
+      "modeldef": {
+        "assets": 186,
+        "stored": 12254,
+        "decodedStored": 12254,
+        "unpacked": 17616,
+        "coveredUnpacked": 17616,
+        "errors": 0
+      },
+      "spawnsounds": {
+        "assets": 17,
+        "stored": 1632,
+        "decodedStored": 1632,
+        "unpacked": 1632,
+        "coveredUnpacked": 1632,
+        "errors": 0
+      },
+      "taskscript": {
+        "assets": 201,
+        "stored": 160784,
+        "decodedStored": 160784,
+        "unpacked": 322154,
+        "coveredUnpacked": 322154,
+        "errors": 0
+      },
+      "voice": {
+        "assets": 450,
+        "stored": 23672568,
+        "decodedStored": 23672568,
+        "unpacked": 23672568,
+        "coveredUnpacked": 23672568,
+        "errors": 0
+      },
+      "audio-bankfile": {
+        "assets": 1,
+        "stored": 4882,
+        "decodedStored": 4882,
+        "unpacked": 7752,
+        "coveredUnpacked": 7752,
+        "errors": 0
+      },
+      "audio-bankdata": {
+        "assets": 1,
+        "stored": 427944,
+        "decodedStored": 427944,
+        "unpacked": 427944,
+        "coveredUnpacked": 427944,
+        "errors": 0
+      },
+      "audio-waverom": {
+        "assets": 1,
+        "stored": 21605896,
+        "decodedStored": 21605896,
+        "unpacked": 21605896,
+        "coveredUnpacked": 21605896,
+        "errors": 0
+      },
+      "audio-seqfile": {
+        "assets": 1,
+        "stored": 676232,
+        "decodedStored": 676232,
+        "unpacked": 676232,
+        "coveredUnpacked": 676232,
+        "errors": 0
+      },
+      "mp3tables": {
+        "assets": 1,
+        "stored": 6645,
+        "decodedStored": 6645,
+        "unpacked": 59552,
+        "coveredUnpacked": 59552,
+        "errors": 0
+      },
+      "hudwater": {
+        "assets": 1,
+        "stored": 785,
+        "decodedStored": 785,
+        "unpacked": 2320,
+        "coveredUnpacked": 2320,
+        "errors": 0
+      },
+      "pathgraph": {
+        "assets": 33,
+        "stored": 21486,
+        "decodedStored": 21486,
+        "unpacked": 28312,
+        "coveredUnpacked": 28312,
+        "errors": 0
+      },
+      "contexttext": {
+        "assets": 27,
+        "stored": 2808,
+        "decodedStored": 2808,
+        "unpacked": 3072,
+        "coveredUnpacked": 3072,
+        "errors": 0
+      },
+      "camshake": {
+        "assets": 4,
+        "stored": 5293,
+        "decodedStored": 5293,
+        "unpacked": 12000,
+        "coveredUnpacked": 12000,
+        "errors": 0
+      },
+      "menutext": {
+        "assets": 20,
+        "stored": 13670,
+        "decodedStored": 13670,
+        "unpacked": 24740,
+        "coveredUnpacked": 24740,
         "errors": 0
       }
     }
   },
   "ects": {
-    "identifiedPct": 14.2858,
-    "decodedPct": 0,
+    "identifiedPct": 84.0632,
+    "decodedPct": 69.7774,
     "bytes": {
       "unknown": 0,
-      "undecoded": 57521855,
-      "decoded": 0,
+      "undecoded": 10695029,
+      "decoded": 46826826,
       "padding": 7113953,
       "code": 2382064,
       "meta": 90992
@@ -86,11 +774,163 @@
     "errors": 0,
     "formats": {
       "raw": {
-        "assets": 16692,
-        "stored": 57521855,
+        "assets": 7464,
+        "stored": 8154650,
         "decodedStored": 0,
-        "unpacked": 73450527,
+        "unpacked": 13698143,
         "coveredUnpacked": 0,
+        "errors": 0
+      },
+      "font": {
+        "assets": 1,
+        "stored": 5344,
+        "decodedStored": 5344,
+        "unpacked": 5344,
+        "coveredUnpacked": 5344,
+        "errors": 0
+      },
+      "fixedfont": {
+        "assets": 1,
+        "stored": 0,
+        "decodedStored": 0,
+        "unpacked": 4096,
+        "coveredUnpacked": 4096,
+        "errors": 0
+      },
+      "texture": {
+        "assets": 8427,
+        "stored": 9671887,
+        "decodedStored": 7131616,
+        "unpacked": 19848186,
+        "coveredUnpacked": 14385776,
+        "errors": 0
+      },
+      "savedata": {
+        "assets": 1,
+        "stored": 69,
+        "decodedStored": 69,
+        "unpacked": 69,
+        "coveredUnpacked": 69,
+        "errors": 0
+      },
+      "tasktable": {
+        "assets": 9,
+        "stored": 1839,
+        "decodedStored": 1839,
+        "unpacked": 3344,
+        "coveredUnpacked": 3344,
+        "errors": 0
+      },
+      "spawnrecords": {
+        "assets": 69,
+        "stored": 12991,
+        "decodedStored": 12937,
+        "unpacked": 39696,
+        "coveredUnpacked": 39696,
+        "errors": 0
+      },
+      "spawnpaths": {
+        "assets": 69,
+        "stored": 19340,
+        "decodedStored": 19286,
+        "unpacked": 33440,
+        "coveredUnpacked": 33440,
+        "errors": 0
+      },
+      "spawnsounds": {
+        "assets": 17,
+        "stored": 1360,
+        "decodedStored": 1360,
+        "unpacked": 1360,
+        "coveredUnpacked": 1360,
+        "errors": 0
+      },
+      "taskscript": {
+        "assets": 180,
+        "stored": 152553,
+        "decodedStored": 152553,
+        "unpacked": 304156,
+        "coveredUnpacked": 304156,
+        "errors": 0
+      },
+      "voice": {
+        "assets": 377,
+        "stored": 19556933,
+        "decodedStored": 19556933,
+        "unpacked": 19556933,
+        "coveredUnpacked": 19556933,
+        "errors": 0
+      },
+      "audio-bankfile": {
+        "assets": 1,
+        "stored": 4413,
+        "decodedStored": 4413,
+        "unpacked": 6992,
+        "coveredUnpacked": 6992,
+        "errors": 0
+      },
+      "audio-bankdata": {
+        "assets": 1,
+        "stored": 382104,
+        "decodedStored": 382104,
+        "unpacked": 382104,
+        "coveredUnpacked": 382104,
+        "errors": 0
+      },
+      "audio-waverom": {
+        "assets": 1,
+        "stored": 19138480,
+        "decodedStored": 19138480,
+        "unpacked": 19138480,
+        "coveredUnpacked": 19138480,
+        "errors": 0
+      },
+      "audio-seqfile": {
+        "assets": 1,
+        "stored": 383216,
+        "decodedStored": 383216,
+        "unpacked": 383216,
+        "coveredUnpacked": 383216,
+        "errors": 0
+      },
+      "hudwater": {
+        "assets": 1,
+        "stored": 785,
+        "decodedStored": 785,
+        "unpacked": 2320,
+        "coveredUnpacked": 2320,
+        "errors": 0
+      },
+      "pathgraph": {
+        "assets": 25,
+        "stored": 19018,
+        "decodedStored": 19018,
+        "unpacked": 23272,
+        "coveredUnpacked": 23272,
+        "errors": 0
+      },
+      "contexttext": {
+        "assets": 29,
+        "stored": 2556,
+        "decodedStored": 2556,
+        "unpacked": 2556,
+        "coveredUnpacked": 2556,
+        "errors": 0
+      },
+      "camshake": {
+        "assets": 4,
+        "stored": 5293,
+        "decodedStored": 5293,
+        "unpacked": 12000,
+        "coveredUnpacked": 12000,
+        "errors": 0
+      },
+      "menutext": {
+        "assets": 15,
+        "stored": 9024,
+        "decodedStored": 9024,
+        "unpacked": 8916,
+        "coveredUnpacked": 8916,
         "errors": 0
       }
     }
