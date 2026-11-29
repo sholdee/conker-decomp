@@ -4,6 +4,7 @@ import { Explorer } from '../core/explorer.ts';
 import { loadRom } from '../core/rom.ts';
 import { FORMATS } from '../formats/index.ts';
 import type { ExportFile } from '../core/asset.ts';
+import { loadAudioPack } from '../audio/locate.ts';
 import type { Api, AssetInfo, Request, Response, RomSummary } from './protocol.ts';
 
 let ex: Explorer | undefined;
@@ -25,7 +26,7 @@ function transferables(v: unknown, out: Transferable[] = [], seen = new Set<unkn
   return out;
 }
 // Only these methods return freshly sliced arrays; decode/export results may share cached buffers, so they are copied.
-const FRESH = new Set(['bytes', 'open']);
+const FRESH = new Set(['bytes', 'open', 'audioPack']);
 
 type Impl = { [K in keyof Api]: (...args: Parameters<Api[K]>) => ReturnType<Api[K]> | Promise<ReturnType<Api[K]>> };
 
@@ -117,6 +118,7 @@ const impl = (progress: (done: number, total: number) => void): Impl => ({
     if (includeStored && a.compressed) files.push({ name: `${base}.rzip`, mime: 'application/octet-stream', data: e.stored(a).slice() });
     return files;
   },
+  audioPack: () => loadAudioPack((start, length) => need().rom.slice(start, start + length), need().version.rootTable, need().version.id === 'eu'),
 });
 
 self.onmessage = async (ev: MessageEvent<Request>) => {

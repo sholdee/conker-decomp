@@ -85,14 +85,19 @@ function bootRegions(r: { initData: number; ucode: number; font: number; game: n
     { id: 'header', label: 'ROM header', start: 0x0, end: 0x40, kind: 'meta' },
     { id: 'boot', label: 'IPL3 boot code', start: 0x40, end: 0x1000, kind: 'code' },
     { id: 'init', label: 'init code', start: 0x1000, end: r.initData, kind: 'code', note: 'init_VRAM 0x10001000' },
+    // init_data starts with the RSP boot microcode and the audio microcode text, and ends with the audio
+    // microcode data (audiomgr.c:audio_handleFrame; the same sizes in every version, docs/formats/audio-engine.md).
+    { id: 'rspboot', label: 'RSP boot microcode', start: r.initData, end: r.initData + 0xd0, kind: 'code', note: 'rspbootTextStart (audiomgr.c)' },
+    { id: 'audio_ucode', label: 'Audio microcode (text)', start: r.initData + 0xd0, end: r.initData + 0xd0 + 0x1930, kind: 'code', note: 'audio_handleFrame (audiomgr.c)' },
     {
       id: 'init_data',
       label: 'init data',
-      start: r.initData,
-      end: r.ucode,
+      start: r.initData + 0xd0 + 0x1930,
+      end: r.ucode - 0xb50,
       kind: 'code',
-      note: `init_data_VRAM 0x${(0x80000000 + r.initData).toString(16).toUpperCase()}; the init .bss follows it (boot_romEntry clears it)`,
+      note: `VRAM 0x${(0x80000000 + r.initData + 0xd0 + 0x1930).toString(16).toUpperCase()}; the init .bss follows the init data (boot_romEntry clears it)`,
     },
+    { id: 'audio_ucode_data', label: 'Audio microcode (data)', start: r.ucode - 0xb50, end: r.ucode, kind: 'code', note: 'D_8002C960 in US (audiomgr.c): 0xB50 bytes, the same in every version' },
     {
       id: 'ucode',
       label: 'RSP microcode',

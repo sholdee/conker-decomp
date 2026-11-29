@@ -3,13 +3,33 @@ name: Conker Explorer
 # Typechecks, tests and builds the asset viewer in viewer/. On master, it also deploys the static build to
 # GitHub Pages. CI has no ROMs, so the tests that need a ROM skip. The build contains no game data: users
 # drop in their own ROM.
+#
+# The viewer's audio engine is the game's own audio C compiled to WebAssembly, so changes to that C also
+# run this workflow. The path lists below name everything that viewer/scripts/build-wasm.sh reads from
+# conker/ (checked with `clang -MM` over its sources): the directories of its GAME_SRCS, which are also
+# what the wrapper units in viewer/wasm include, and conker/include. Keep the two lists the same, and add
+# a directory to both when GAME_SRCS gains one.
 
 on:
   push:
     branches: [master]
-    paths: ['viewer/**', '.github/workflows/viewer.yml']
+    paths:
+      - 'viewer/**'
+      - 'conker/include/**'
+      - 'conker/src/libultra/audio/**'
+      - 'conker/src/libultra/gu/**'
+      - 'conker/src/init/Audio/**'
+      - 'conker/src/game/Math/**'
+      - '.github/workflows/viewer.yml'
   pull_request:
-    paths: ['viewer/**', '.github/workflows/viewer.yml']
+    paths:
+      - 'viewer/**'
+      - 'conker/include/**'
+      - 'conker/src/libultra/audio/**'
+      - 'conker/src/libultra/gu/**'
+      - 'conker/src/init/Audio/**'
+      - 'conker/src/game/Math/**'
+      - '.github/workflows/viewer.yml'
 
 permissions: {}
 
@@ -35,6 +55,11 @@ jobs:
         with:
           node-version: '26'
       - run: npm ci --ignore-scripts
+      # viewer/src/wasm/conker_audio.wasm. The script downloads the wasi-sdk release that it pins by version
+      # and SHA-256, and checks the digest before it unpacks anything. There is no cache on purpose: a
+      # restored toolchain would not be checked again, and this job's output is what Pages serves.
+      - name: Build the audio engine (WebAssembly)
+        run: bash scripts/build-wasm.sh
       - run: npx tsc --noEmit -p .
       - run: npx vitest run
       - run: npx vite build

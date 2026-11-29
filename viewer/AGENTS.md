@@ -52,12 +52,43 @@ directly.
   colours, lights). Inputs are decoded data plus a `RuntimeState`; the output is a `RuntimeFrame`
   (segment textures, tile offsets, colours, lights). The worker side that collects the inputs and
   decodes the slot variants is `src/formats/model/runtime.ts`. Spec: `docs/formats/runtime.md`.
+- `src/audio/` holds the game synth (see below). `viewer/wasm/` holds its C: shims and the RSP interpreter.
 - `src/ui/` holds the app shell. `client.ts` is the worker RPC. Views get `ViewProps` (asset,
   decoded, client, open).
 - `src/gen/` is made by `npm run gen` from the decomp headers and the linker map. Do not edit it by
   hand. To add an enum or a symbol, change `scripts/gen.ts`.
 - `docs/formats/<id>.md` (repo root) is the format spec that you write with each decoder: struct
   layouts, field meanings with their C sources, differences between versions and open questions.
+
+## The game synth (`src/audio/`)
+Music and sound play through the game's own audio code: the decomp's C compiled to WebAssembly, and
+Rare's audio microcode from the ROM on an RSP interpreter. The spec is `docs/formats/audio-engine.md`.
+- Build the module first: `npm run build:wasm` (output `src/wasm/conker_audio.wasm`, gitignored). The C
+  sources are `viewer/wasm/` and `conker/src`; the script pins the wasi-sdk by SHA-256.
+- To let a view play something, embed the component. It shares one engine per page:
+  ```tsx
+  import { PlayWithGameSynth } from '../../audio/PlayWithGameSynth.tsx';
+  <PlayWithGameSynth client={props.client} what={{ sequence: 12 }} />
+  <PlayWithGameSynth client={props.client} what={{ sound: 40 }} seconds={3} />
+  <PlayWithGameSynth client={props.client} what={{ note: { program: 5, key: 60, seconds: 1 } }} />
+  ```
+  `sequence` is an index into the sequence table, `sound` an index into the sound bank's instrument 0,
+  `program` a bank instrument (1 and up). The second button renders offline and saves a WAV.
+  A sequence can start with channels muted: `what={{ sequence: 12, mutedChannels: 0xff00 }}` (bit n is
+  MIDI channel n). Give the mask there or in `playSequence(n, { mutedChannels })`, not in a separate call
+  after the start: the game's start enables all 16 channels.
+- For more control use `GameSynth.shared(client)` (`synth.ts`: play, stop, channel mutes, `render`) or,
+  in Node and in workers, `AudioEngine` (`engine.ts`).
+- The sequence view (`formats/audio/views/SequenceView.tsx`) plays through it already: `src/audio/register.ts`
+  fills the view's `registerSequenceSynth` hook and is loaded with the view (`ui/views.ts`).
+- The engine parses the bank and the sequences itself, in C. Do not feed it decoded data.
+- For a WAV file use `writeWav` of `src/formats/audio/wav.ts` (`channels: 2` for the engine's stereo PCM).
+- `viewer/wasm/` names game symbols and fields. `tools/rename.py` rewrites it; a field rename does not
+  (see `tools/RENAMING.md`). `scripts/build-wasm.sh` stops when `audiomgr.c` loses the names that
+  `wasm/audio/audiomgr_unit.c` redefines.
+- `scripts/acmd-console.ts` checks the engine's command lists against the console's (a `tools/dyntrace`
+  run). Run it again after a change to the shims or to the frame logic; the doc has the commands.
+- `client.audioPack()` returns the ROM slices the engine reads. They are game data: keep them in memory.
 
 ## How a decoder gets data
 - `ex.unpacked(asset)` returns decompressed bytes. `ex.asset(id)` finds an asset by id: `t/<path>`

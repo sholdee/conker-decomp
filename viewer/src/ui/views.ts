@@ -35,7 +35,8 @@ export const VIEWS: Record<string, ViewLoader> = {
   'audio-seqfile': () => import('../formats/audio/views/ListView.tsx'),
   'audio-sound': () => import('../formats/audio/views/SoundView.tsx'),
   'audio-inst': () => import('../formats/audio/views/InstrumentView.tsx'),
-  'audio-seq': () => import('../formats/audio/views/SequenceView.tsx'),
+  // register.ts plugs the game synth (src/audio/) into the sequence view's Play button
+  'audio-seq': () => import('../audio/register.ts').then(() => import('../formats/audio/views/SequenceView.tsx')),
   voice: () => import('../formats/voice/View.tsx'),
   mp3tables: () => import('../formats/voice/TablesView.tsx'),
   font: () => import('../formats/font/View.tsx'),
@@ -58,6 +59,7 @@ export const VIEWS: Record<string, ViewLoader> = {
     ['levelheader', 'leveltasks', 'objectspawns', 'aimpoints', 'placement7', 'linkgroups', 'zones', 'spawnpoints', 'camposes', 'cylindersets', 'particleslots', 'skydata', 'quadpvs', 'quadpvscodes'].map((id) => [id, levelDataView]),
   ),
   cutscene: () => import('../formats/cutscene/View.tsx'),
+  'audio-ucode': () => import('../formats/audio-ucode/View.tsx'),
 };
 
 // Note for view authors: Preact 11 does not append "px" to numeric style values. Write `${n}px`.

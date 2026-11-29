@@ -54,6 +54,9 @@ for (const v of ALL) {
   describe.skipIf(!hasRom(v))(`layout ${v}`, () => {
     const info = VERSIONS[v];
     const fixed = Object.fromEntries(info.fixed.map((r) => [r.id, r]));
+    // The whole init data block: rspboot + audio microcode text, the init .data, the audio microcode data
+    // (four fixed regions, core/versions.ts bootRegions).
+    const initBlock = { start: fixed.rspboot.start, end: fixed.audio_ucode_data.end };
     const gameStart = info.gameRzip ?? info.gameRaw!.start;
 
     it('fixed regions tile the ROM up to the game code', () => {
@@ -72,14 +75,14 @@ for (const v of ALL) {
       // symbol. The retail builds load the size with lui/ori first, the prototypes with one ori later.
       const c = luiConstants(b, 0x1000, 0x1040);
       expect([...c.keys()]).toContain(0x80000000 + fixed.ucode.start);
-      expect(fixed.init_data.end).toBe(fixed.ucode.start);
+      expect(initBlock.end).toBe(fixed.ucode.start);
     });
 
     it('gRomFiles (bootmain.c .data) = {game code, debugger} at init data + 0x1A00', async () => {
       const b = (await rom(v)).bytes;
       // src: init/Boot/BootMain/bootmain.c:gRomFiles. The init data before it (RSP boot code and the
       // other init .data) is the same size in all four builds.
-      const at = findAll(b.subarray(fixed.init_data.start, fixed.init_data.end), be32(gameStart, info.debugger.start), 4);
+      const at = findAll(b.subarray(initBlock.start, initBlock.end), be32(gameStart, info.debugger.start), 4);
       expect(at).toEqual([0x1a00]);
     });
 
@@ -87,10 +90,10 @@ for (const v of ALL) {
       if (!hasRom('us')) return;
       const b = (await rom(v)).bytes;
       const us = (await rom('us')).bytes;
-      const usAt = VERSIONS.us.fixed.find((r) => r.id === 'init_data')!.start;
+      const usAt = VERSIONS.us.fixed.find((r) => r.id === 'rspboot')!.start;
       // The init code ends with the last function's jr $ra (and its delay slot, then nop alignment).
-      expect([-16, -12, -8].map((d) => u32(b, fixed.init_data.start + d))).toContain(0x03e00008);
-      expect(Buffer.compare(b.subarray(fixed.init_data.start, fixed.init_data.start + 0xd0), us.subarray(usAt, usAt + 0xd0))).toBe(0);
+      expect([-16, -12, -8].map((d) => u32(b, initBlock.start + d))).toContain(0x03e00008);
+      expect(Buffer.compare(b.subarray(initBlock.start, initBlock.start + 0xd0), us.subarray(usAt, usAt + 0xd0))).toBe(0);
     });
 
     it('gUcodeRomTable and gFontRomRanges in .data give the ucode and font extents', async () => {

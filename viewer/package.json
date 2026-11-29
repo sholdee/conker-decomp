@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "coverage": "node scripts/coverage.ts",
-    "gen": "node scripts/gen.ts"
+    "gen": "node scripts/gen.ts",
+    "build:wasm": "bash scripts/build-wasm.sh"
   },
   "dependencies": {
     "fflate": "^0.8.3",

@@ -3,6 +3,7 @@
 
 import type { FormatModule } from '../core/format.ts';
 import { AUDIO_FORMATS } from './audio/index.ts';
+import { audioUcode } from './audio-ucode/index.ts';
 import { leftover, padding, raw } from './basic.ts';
 import { code, ucode } from './code/index.ts';
 import { cutscene, cutscenePart } from './cutscene/index.ts';
@@ -59,6 +60,8 @@ export const FORMATS: FormatModule[] = [
   hudwater as FormatModule,
   pathgraph as FormatModule,
   camshake as FormatModule,
+  // the audio microcode regions (rspboot, text, data); the game synth runs it (src/audio/)
+  audioUcode as FormatModule,
   // code and RSP microcode disassembly (fixed/init, game/code, game/data, debugger, ucode)
   code as FormatModule,
   ucode as FormatModule,

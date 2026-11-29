@@ -3,6 +3,7 @@
 import type { Asset, CoverageReport, Decoded, ExportFile, TreeNode } from '../core/asset.ts';
 import type { ByteOrder } from '../core/rom.ts';
 import type { VersionId } from '../core/versions.ts';
+import type { AudioPack } from '../audio/locate.ts';
 
 export interface RomSummary {
   version: VersionId;
@@ -37,6 +38,8 @@ export interface Api {
   assetList(category: string | null): { id: string; label: string; category: string; format: string }[];
   /** An asset's files for a bulk export: its format's first exporter, else the raw unpacked .bin; plus the stored .rzip when asked. */
   exportBundle(id: string, includeStored: boolean): ExportFile[];
+  /** The ROM slices the game synth needs (src/audio/). Game data: stays in the browser. */
+  audioPack(): AudioPack;
 }
 
 export type Method = keyof Api;

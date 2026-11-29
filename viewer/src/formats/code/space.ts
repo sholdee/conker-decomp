@@ -183,13 +183,20 @@ async function buildSpace(ex: Explorer): Promise<Space> {
     code.push({ id: 'fixed/init', vram, size: len });
   }
 
-  // init_data: the audio microcode (rspboot + aspMain text), the init .data/.rodata, aspMain's data.
+  // init_data: the audio microcode (rspboot + aspMain text), the init .data/.rodata, aspMain's data. The
+  // fixed regions split this block into four assets (core/versions.ts bootRegions): fixed/rspboot,
+  // fixed/audio_ucode, fixed/init_data (the .data/.rodata between them) and fixed/audio_ucode_data. The
+  // plan is built over the whole block, then each region goes to the asset that holds it.
+  const rboot = fixed('rspboot');
+  const adata = fixed('audio_ucode_data');
   const idata = fixed('init_data');
   let initBssEnd: number | undefined;
   if (idata) {
-    const bytes = ex.rom.subarray(idata.start, idata.end);
+    const blockStart = rboot?.start ?? idata.start;
+    const blockEnd = adata?.end ?? idata.end;
+    const bytes = ex.rom.subarray(blockStart, blockEnd);
     const len = bytes.length;
-    const vram = 0x80000000 + idata.start;
+    const vram = 0x80000000 + blockStart;
     const aspData = len - ASP_DATA_SIZE;
     const regions: Region[] = [];
     const src = 'src/init/Audio/AudioMgr/audiomgr.c:audio_handleFrame';
@@ -207,10 +214,21 @@ async function buildSpace(ex: Explorer): Promise<Space> {
     // Shown as hex like the rest of D_8002C960: its contents are not decoded.
     regions.push({ kind: 'hex', start: aspData + SP_UCODE_DATA_SIZE, end: len, vram: vram + aspData + SP_UCODE_DATA_SIZE, label: 'rest of D_8002C960 (not part of the DMA; meaning not known)', known: false });
     for (const r of regions) r.cpu = vram + r.start;
-    plan('fixed/init_data', bytes, regions, idata.start);
-    seg('fixed/init_data', 'init_data', vram, len);
-    // undefined_syms.us.txt: rspbootTextStart = D_800290D0 - 0x70000000 (the TLB view of init_data).
-    seg('fixed/init_data', 'init_data (TLB view)', 0x10000000 + idata.start, len, -0x70000000);
+    // One plan per asset: the regions inside it, made relative to its start.
+    const parts = rboot && adata
+      ? (['rspboot', 'audio_ucode', 'init_data', 'audio_ucode_data'].map((id) => ({ id, r: fixed(id)! })))
+      : [{ id: 'init_data', r: idata }];
+    for (const { id, r } of parts) {
+      const off = r.start - blockStart;
+      const end = r.end - blockStart;
+      const mine = regions
+        .filter((q) => q.start < end && q.end > off)
+        .map((q) => ({ ...q, start: Math.max(q.start, off) - off, end: Math.min(q.end, end) - off }));
+      plan(`fixed/${id}`, bytes.subarray(off, end), mine, r.start);
+      seg(`fixed/${id}`, id, 0x80000000 + r.start, end - off);
+      // undefined_syms.us.txt: rspbootTextStart = D_800290D0 - 0x70000000 (the TLB view of init_data).
+      seg(`fixed/${id}`, `${id} (TLB view)`, 0x10000000 + r.start, end - off, -0x70000000);
+    }
     const bss = entryBss(ex.rom);
     if (bss.start === vram + len && bss.size > 0 && bss.size < 0x100000) {
       seg('', 'init .bss', bss.start, bss.size);

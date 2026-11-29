@@ -1,5 +1,5 @@
-// RIFF WAVE writer: mono 16-bit PCM, with an optional 'smpl' chunk (unity note, fine tune, one
-// forward loop). Pure: bytes out.
+// RIFF WAVE writer: 16-bit PCM, mono by default or interleaved channels, with an optional 'smpl' chunk
+// (unity note, fine tune, one forward loop). Pure: bytes out.
 
 export interface WavLoop {
   /** First sample of the loop. */
@@ -12,6 +12,8 @@ export interface WavLoop {
 
 export interface WavOptions {
   rate: number;
+  /** Channels interleaved in `pcm`. Default 1. */
+  channels?: number;
   /**
    * The MIDI note (fractional) at which the sample plays at its stored rate. Written to the smpl
    * chunk as dwMIDIUnityNote plus dwMIDIPitchFraction (the fraction of a semitone above it).
@@ -22,6 +24,7 @@ export interface WavOptions {
 
 export function writeWav(pcm: Int16Array, o: WavOptions): Uint8Array {
   const dataLen = pcm.length * 2;
+  const channels = o.channels ?? 1;
   const smpl = o.loop !== undefined || o.unity !== undefined;
   const smplLen = smpl ? 36 + (o.loop ? 24 : 0) : 0;
   const total = 12 + 24 + 8 + dataLen + (dataLen & 1) + (smpl ? 8 + smplLen : 0);
@@ -45,10 +48,10 @@ export function writeWav(pcm: Int16Array, o: WavOptions): Uint8Array {
   tag('fmt ');
   u32(16);
   u16(1); // PCM
-  u16(1); // mono
+  u16(channels);
   u32(o.rate);
-  u32(o.rate * 2);
-  u16(2);
+  u32(o.rate * 2 * channels);
+  u16(2 * channels);
   u16(16);
   tag('data');
   u32(dataLen);

@@ -135,13 +135,14 @@ for (const v of ALL) {
 
     it('finds the boot .bss and the audio microcode layout', async () => {
       const ex = await explorer(v);
-      const idata = ex.version.fixed.find((r) => r.id === 'init_data')!;
+      const adata = ex.version.fixed.find((r) => r.id === 'audio_ucode_data')!;
       const ucode = ex.version.fixed.find((r) => r.id === 'ucode')!;
       // src: entrypoint.s boot_romEntry clears .bss from init_data's end (= ucode_ROM_START, as VRAM).
+      // init_data ends with the audio microcode data (its own asset, core/versions.ts bootRegions).
       expect(entryBss(ex.rom).start).toBe(0x80000000 + ucode.start);
-      expect(ucode.start).toBe(idata.end);
+      expect(ucode.start).toBe(adata.end);
       const s = await codeSpace(ex);
-      const regions = s.plans.get('fixed/init_data')!.regions;
+      const regions = [...s.plans.get('fixed/rspboot')!.regions, ...s.plans.get('fixed/audio_ucode')!.regions.map((r) => ({ ...r, start: r.start + 0xd0, end: r.end + 0xd0 }))];
       // rspboot, then the audio text pieces placed by the overlay table in its data, at IMEM 0x080 first.
       expect(regions[0]).toMatchObject({ kind: 'rsp', start: 0, end: 0xd0, vram: 0x04001000 });
       expect(regions[1]).toMatchObject({ kind: 'rsp', start: 0xd0, vram: 0x04001080 });
@@ -216,8 +217,8 @@ for (const v of ALL) {
           const a = us.version.fixed.find((r) => r.id === 'ucode')!;
           const b = ex.version.fixed.find((r) => r.id === 'ucode')!;
           expect(Buffer.compare(us.rom.subarray(a.start, a.end), ex.rom.subarray(b.start, b.end))).toBe(0);
-          const ia = us.version.fixed.find((r) => r.id === 'init_data')!.start;
-          const ib = ex.version.fixed.find((r) => r.id === 'init_data')!.start;
+          const ia = us.version.fixed.find((r) => r.id === 'rspboot')!.start;
+          const ib = ex.version.fixed.find((r) => r.id === 'rspboot')!.start;
           // rspboot + the audio microcode text (0x1A00 bytes) are the same in every version.
           expect(Buffer.compare(us.rom.subarray(ia, ia + 0x1a00), ex.rom.subarray(ib, ib + 0x1a00))).toBe(0);
         }
