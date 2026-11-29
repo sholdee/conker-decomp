@@ -11,7 +11,7 @@
  * of each part. */
 const VtxMorphGroup gVtxMorphGroups[2] = {
     { MODEL_CONKER, 16, { 337, 12, 12 } },
-    { 0x3A, 7, { 109, 25, 24 } },
+    { MODEL_FIRE_IMP, 7, { 109, 25, 24 } },
 };
 
 VtxMorphFrame **gVtxMorphCache[2];

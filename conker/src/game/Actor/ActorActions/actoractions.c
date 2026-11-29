@@ -473,7 +473,7 @@ void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noP
             }
             break;
         case 5:
-            obj = actor_findByType(0x6C);
+            obj = actor_findByType(MODEL_CLOSED_SUNFLOWER);
             actor->count3 = 1;
             if (obj->taskint[0] == 0) {
                 actor->fallStartY = actor->ypos;

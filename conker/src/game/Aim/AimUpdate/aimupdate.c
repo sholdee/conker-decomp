@@ -1796,10 +1796,10 @@ void aim_turnHead(Actor *obj) {
     case MODEL_UNKNOWN_154:
         bone = 13;
         break;
-    case 146:
+    case MODEL_MIGHTY_POO:
         bone = 3;
         break;
-    case 82:
+    case MODEL_CARL_AND_QUENTIN:
         bone = 0;
         break;
     case MODEL_WOODEN_CRATE:
@@ -1808,7 +1808,7 @@ void aim_turnHead(Actor *obj) {
     case MODEL_BUGA_THE_KNUT:
         bone = 29;
         break;
-    case 69:
+    case MODEL_HAYBOT_COMBAT_EYE:
         bone = 3;
         break;
     case MODEL_METAL_BOX:

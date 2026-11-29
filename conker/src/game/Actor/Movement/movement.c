@@ -2873,7 +2873,7 @@ void actor_leanIntoTurn(Actor *obj, s16 prevAngle) {
     if (((id == 0x29) || (id != 8)) && !(obj->unk22C & 8)) {
         blend = 0.07999999821f;
         divisor = 7;
-        if (id == 10) {
+        if (id == MODEL_CATFISH) {
             divisor = 40;
         }
         if (obj->unk226 == 0xFF) {

@@ -4842,7 +4842,7 @@ void actor_updateTypeAnims(void) {
             D_800CC298.sweepS += D_800CC298.sweepStep;
             actor_scrollTypeTexture(id, 0xAA, D_800CC298.sweepS, 0, 0, 1);
             done[3] = 1;
-        } else if ((id == 0x3A) && (done[4] == 0)) {
+        } else if ((id == MODEL_FIRE_IMP) && (done[4] == 0)) {
             f32 weights[4];
             s32 j;
             u8 step[4] = { 4, 6, 4, 5 };
@@ -4858,7 +4858,7 @@ void actor_updateTypeAnims(void) {
         } else if ((id == 0x3F) && (done[5] == 0)) {
             actor_scrollTypeTexture(id, 4, 0, -4, 0, 0);
             done[5] = 1;
-        } else if (id == 0x4B) {
+        } else if (id == MODEL_HAYBOT_COMBAT_ARMOR) {
             if (done[6] == 0) {
                 done[6] = 1;
                 actor_scrollTypeTexture(id, 0x173, -4, 0, 0, 0);
@@ -4881,7 +4881,7 @@ void actor_updateTypeAnims(void) {
             } else {
                 D_800CC298.frameTimer += gFrameTicks;
             }
-        } else if (id == 0x45) {
+        } else if (id == MODEL_HAYBOT_COMBAT_EYE) {
             s32 val = movement_obj[i].eyeCode[1];
 
             if (val >= 10) {
@@ -4938,7 +4938,7 @@ void actor_updateTypeAnims(void) {
                 }
                 actor_scrollVertexTexCoords(&movement_obj[i], 0, 0, 0x1000, 0x1000, 0xC, 0, delta);
             }
-        } else if (id == 0x42) {
+        } else if (id == MODEL_FLAMETHROWER_IMP) {
             if ((movement_obj[i].animseq.uh == 2) || (movement_obj[i].animseq.uh == 1)) {
                 if (movement_obj[i].swapTexture[0] == 0xD) {
                     movement_obj[i].swapTexture[0] = 0xC;
@@ -4953,9 +4953,9 @@ void actor_updateTypeAnims(void) {
             } else {
                 movement_obj[i].swapTexture[0] = 0xD;
             }
-        } else if (id == 0x7B) {
+        } else if (id == MODEL_REAGAN) {
             func_150F1CB0(&movement_obj[i]);
-        } else if ((id == 0x92) && (done[9] == 0)) {
+        } else if ((id == MODEL_MIGHTY_POO) && (done[9] == 0)) {
             actor_scrollTypeTexture(id, 4, 0, -2, 0, 0);
             actor_scrollTypeTexture(id, 0x13B, 0, -2, 0, 0);
             actor_scrollTypeTexture(id, 0x20D, 0, -2, 0, 0);

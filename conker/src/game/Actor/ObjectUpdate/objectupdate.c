@@ -1677,7 +1677,7 @@ Gfx *actor_setTextureScroll(Gfx *gdl, s32 index) {
     s32 tile;
 
     id = movement_obj[index].character_type;
-    if (id == MODEL_BOMB || id == 0xBA) {
+    if (id == MODEL_BOMB || id == MODEL_BOMB_SILVER) {
         return particle_setProgressTextureScroll(gdl, &movement_obj[index]);
     }
     if (id == MODEL_CONKER) {

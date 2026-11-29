@@ -68,7 +68,7 @@ void face_showEyeParts(Actor *actor) {
     u8 model;
 
     model = actor->character_type;
-    if ((model == 0xF) || (model == 0x46) || (model == 0x4C)) {
+    if ((model == MODEL_RED_LADY_COG) || (model == MODEL_BLUE_LADY_COG) || (model == MODEL_GREEN_LADY_COG)) {
         for (i = 0; i < 2; i++) {
             eyePart[i] = actor->eyeCode[i];
             if (eyePart[i] >= 10) {
@@ -172,7 +172,7 @@ s32 face_canBlink(Actor *actor) {
         if (expression == 0x15) {
             return TRUE;
         }
-    } else if (model == 0x52) {
+    } else if (model == MODEL_CARL_AND_QUENTIN) {
         return TRUE;
     }
     return FALSE;
