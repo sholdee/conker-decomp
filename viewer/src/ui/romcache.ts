@@ -64,11 +64,51 @@ export async function saveCachedRom(bytes: Uint8Array): Promise<boolean> {
   }
 }
 
-/** Files of other parts of the page that hold game data: Export All's scratch zip (ExportAll.tsx). */
-const OTHERS = ['export.zip.part'];
+/**
+ * Export All's scratch zips (ExportAll.tsx): `export.<id>.part`, one per export, so two tabs never share one.
+ * (`export.zip.part`, the single name of earlier builds, matches too.)
+ */
+export const SCRATCH = /^export\.[\w.-]+\.part$/;
+export const scratchName = () => `export.${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.part`;
+
+/** The names in the OPFS root (the directory iterator is not in the DOM typings of every TS lib). */
+async function names(d: FileSystemDirectoryHandle): Promise<string[]> {
+  const out: string[] = [];
+  try {
+    for await (const n of (d as unknown as { keys(): AsyncIterable<string> }).keys()) out.push(n);
+  } catch {
+    // no iterator: nothing to sweep
+  }
+  return out;
+}
+
+/**
+ * Deletes the scratch zips that were last written more than `olderThanMs` ago: what a closed tab left behind,
+ * and every one with 0. A zip that another tab still writes is locked, and its removeEntry fails.
+ */
+export async function sweepScratch(olderThanMs: number): Promise<number> {
+  const d = await dir();
+  if (!d) return 0;
+  let n = 0;
+  for (const name of await names(d)) {
+    if (!SCRATCH.test(name)) continue;
+    try {
+      if (olderThanMs > 0) {
+        const f = await (await d.getFileHandle(name)).getFile();
+        if (Date.now() - f.lastModified < olderThanMs) continue;
+      }
+      await d.removeEntry(name);
+      n++;
+    } catch {
+      // locked by a running export, or gone already
+    }
+  }
+  return n;
+}
 
 /** Deletes the saved ROM, and the game data other parts of the page left in OPFS ("Forget ROM"). */
 export async function forgetCachedRom(): Promise<void> {
   const d = await dir();
-  for (const n of [NAME, ...OTHERS]) await d?.removeEntry(n).catch(() => undefined);
+  await d?.removeEntry(NAME).catch(() => undefined);
+  await sweepScratch(0);
 }

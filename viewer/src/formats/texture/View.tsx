@@ -37,13 +37,24 @@ export function ImageCanvas(props: { img: Image; zoom: number; title?: string; o
       ref={ref}
       title={props.title}
       onClick={props.onClick}
+      // A clickable image (an animation frame) is a button for the keyboard too.
+      {...(props.onClick
+        ? {
+            tabIndex: 0,
+            role: 'button',
+            'aria-label': props.title ?? 'image',
+            'aria-pressed': !!props.selected,
+            onKeyDown: (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), props.onClick!()),
+          }
+        : {})}
       style={{
         width: `${props.img.w * props.zoom}px`,
         height: `${props.img.h * props.zoom}px`,
         imageRendering: 'pixelated',
         display: 'block',
         cursor: props.onClick ? 'pointer' : undefined,
-        outline: props.selected ? '2px solid var(--accent)' : '1px solid var(--line)',
+        // A ring, not an outline: the outline is the keyboard focus ring (styles.css).
+        boxShadow: props.selected ? '0 0 0 2px var(--accent)' : '0 0 0 1px var(--line)',
         ...checker(Math.max(4, props.zoom * 4)),
       }}
     />

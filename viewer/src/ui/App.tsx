@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { CoverageReport, Decoded, TreeNode } from '../core/asset.ts';
 import type { AssetInfo, RomSummary } from '../worker/protocol.ts';
 import { createClient, type Client } from './client.ts';
-import { forgetCachedRom } from './romcache.ts';
+import { forgetCachedRom, sweepScratch } from './romcache.ts';
 import { applyTheme, getTheme, type ThemeChoice } from './theme.ts';
 import { Tree } from './Tree.tsx';
 import { DropScreen } from './DropScreen.tsx';
@@ -89,6 +89,9 @@ export function App() {
 
   useEffect(() => {
     openRom(null);
+    // Export All's scratch zips that a closed tab left in OPFS (ExportAll.tsx). An hour old: a download from
+    // another open tab is long done by then.
+    void sweepScratch(60 * 60_000);
   }, []);
 
   // Load the routed asset.

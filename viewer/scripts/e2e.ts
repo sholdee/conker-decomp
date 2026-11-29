@@ -2,14 +2,15 @@
 //
 //   node scripts/e2e.ts [--browsers chromium,firefox,webkit] [--themes light,dark] [--rom us]
 //                       [--url http://localhost:5483/ | --port 5483 [--prod]] [--out <dir>] [--json <file>]
-//                       [--steps model,code,...] [--coverage]
+//                       [--steps model,code,...] [--coverage] [--a11y-lax]
 //
 // For each browser and theme it loads the ROM through the drop screen's file input, then visits a fixed tour
 // (a model, the largest level with fly mode, a texture, a sound with Play, a voice clip with Play, a sequence
-// through the game synth, 30 animation clips, text, a script, a plot, a cutscene, the game code listing, the big
-// Library trees and Export all; --coverage adds Measure coverage). Each step checks
+// through the game synth, 30 animation clips with ], text, a script, a plot, a cutscene, the game code listing,
+// the big Library trees and Export all; --coverage adds Measure coverage). Each step checks
 // for console errors, page errors and error panels, takes a screenshot into --out and records its timing. The
-// model step also exports the .glb. At the end it reads the memory: Explorer.stats() from the worker in every
+// model step also exports the .glb. An accessibility finding (the lint, or the ? dialog that does not open or
+// close) fails the run; --a11y-lax only reports it. At the end it reads the memory: Explorer.stats() from the worker in every
 // browser, and performance.measureUserAgentSpecificMemory() where the browser has it (Chromium; the server sends
 // the COOP/COEP headers it needs). It prints a table and writes the whole report as JSON.
 //
@@ -28,6 +29,7 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { unzipSync } from 'fflate';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -266,10 +268,18 @@ const STEPS: Step[] = [
       const t0 = Date.now();
       const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.locator('button[data-export="glb"]').click()]);
       const path = await dl.path();
-      const head = readFileSync(path).subarray(0, 4).toString('latin1');
-      const size = statSync(path).size;
-      r.metrics = { ...r.metrics, glbMs: Date.now() - t0, glbBytes: size, glbName: dl.suggestedFilename() };
-      if (head !== 'glTF' && !dl.suggestedFilename().endsWith('.zip')) throw new Error(`export is not a .glb (magic ${JSON.stringify(head)})`);
+      const name = dl.suggestedFilename();
+      let file = new Uint8Array(readFileSync(path));
+      r.metrics = { ...r.metrics, glbMs: Date.now() - t0, glbBytes: file.length, glbName: name };
+      // Several files come as a zip (download.ts saveFiles): the .glb must be in it.
+      if (name.endsWith('.zip')) {
+        const glbs = Object.entries(unzipSync(file)).filter(([n]) => n.endsWith('.glb'));
+        if (glbs.length !== 1) throw new Error(`the export zip holds ${glbs.length} .glb files`);
+        file = glbs[0][1];
+        r.metrics = { ...r.metrics, glbBytes: file.length, glbName: `${name}/${glbs[0][0]}` };
+      }
+      const head = Buffer.from(file.subarray(0, 4)).toString('latin1');
+      if (head !== 'glTF') throw new Error(`export is not a .glb (magic ${JSON.stringify(head)})`);
     },
   },
   {
@@ -352,15 +362,38 @@ const STEPS: Step[] = [
     prefer: 't/2/0/0',
     run: async ({ page }, r) => {
       await viewReady(page, `${VIEW} canvas`);
-      // Step through 30 clips with ]: each 3D view makes a WebGL context. Browsers keep about 16 live ones and
-      // warn when they drop the oldest, so a view that does not release its context fails here.
+      // Step with ] until 30 clips were shown: each 3D view makes a WebGL context. Browsers keep about 16 live
+      // ones and warn when they drop the oldest, so a view that does not release its context fails here. A clip
+      // is two assets in the tree, its header and its frames (t/2/<owner>/<2n> and <2n+1>): both show the clip.
+      const route = () => page.evaluate(() => location.hash.split('?')[0]);
+      const title = () => page.evaluate(() => document.querySelector('.viewer-head h2')?.getAttribute('title') ?? '');
+      const clipOf = (h: string) => h.replace(/^#\/a\/(t\/\d+\/\d+)\/(\d+)$/, (_m, o: string, k: string) => `${o}/${Number(k) >> 1}`);
+      const gl0 = await page.evaluate(() => (globalThis as { __glContexts?: number }).__glContexts ?? 0);
+      const first = await route();
+      const assets = new Set([first]);
+      const clips = new Set([clipOf(first)]);
       await page.locator('.sidebar .tree').focus();
-      for (let i = 0; i < 30; i++) {
+      let presses = 0;
+      while (clips.size < 30) {
+        if (presses === 90) throw new Error(`] showed ${clips.size} clips in ${presses} presses`);
+        const [h0, t0] = [await route(), await title()];
         await page.keyboard.press(']');
+        presses++;
+        // The route must move to an asset not seen yet, and the view must follow it.
+        await page.waitForFunction((h) => location.hash.split('?')[0] !== h, h0, { timeout: 5_000 }).catch(() => {
+          throw new Error(`] did not move from ${h0} (press ${presses})`);
+        });
+        const h = await route();
+        if (assets.has(h)) throw new Error(`] went back to ${h}`);
+        assets.add(h);
+        clips.add(clipOf(h));
+        await page.waitForFunction((t) => (document.querySelector('.viewer-head h2')?.getAttribute('title') ?? '') !== t, t0, { timeout: 10_000 });
+        await viewReady(page, `${VIEW} canvas`);
         await page.waitForTimeout(60);
       }
-      await viewReady(page, `${VIEW} canvas`);
-      r.metrics = { ...r.metrics, contexts: await page.evaluate(() => document.querySelectorAll('canvas').length) };
+      const gl = await page.evaluate(() => ({ made: (globalThis as { __glContexts?: number }).__glContexts ?? 0, canvases: document.querySelectorAll('canvas').length }));
+      r.metrics = { ...r.metrics, presses, assets: assets.size, clips: clips.size, glContextsMade: gl.made - gl0, canvases: gl.canvases };
+      if (gl.made - gl0 < 16) throw new Error(`only ${gl.made - gl0} WebGL contexts were made: the views did not each make their own`);
     },
   },
   { key: 'text', formats: ['menutext', 'contexttext'], run: async ({ page }) => viewReady(page, `${VIEW} > *`) },
@@ -448,6 +481,15 @@ async function exportAllStep(page: Page, r: StepResult) {
   r.metrics = { zipMs: Date.now() - t0, zipBytes: statSync(path).size, zipName: dl.suggestedFilename() };
   if (head !== 'PK') throw new Error(`the export is not a zip (${JSON.stringify(head)})`);
   await dialog.locator('button', { hasText: 'Close' }).click();
+  // The scratch zip has a name of its own (two tabs never share one) and stays until its download is done.
+  const scratch = await page.evaluate(async () => {
+    const out: string[] = [];
+    const d = (await navigator.storage.getDirectory()) as unknown as { keys(): AsyncIterable<string> };
+    for await (const n of d.keys()) if (/^export\./.test(n)) out.push(n);
+    return out;
+  });
+  r.metrics.scratch = scratch.join(',');
+  if (scratch.length !== 1 || !/^export\.[\w-]+\.part$/.test(scratch[0]) || scratch[0] === 'export.zip.part') throw new Error(`OPFS scratch files: ${JSON.stringify(scratch)}`);
 }
 
 /**
@@ -546,6 +588,18 @@ async function tour(browserName: string, theme: 'light' | 'dark', url: string): 
   page.on('requestfailed', (q) => !/favicon/.test(q.url()) && errs.push(`requestfailed: ${q.url()} ${q.failure()?.errorText}`));
   // No save picker: see exportAllStep.
   await page.addInitScript(() => delete (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker);
+  // Counts the WebGL contexts the page makes (one per canvas; the anim step checks that the views make and drop them).
+  await page.addInitScript(() => {
+    const g = globalThis as { __glContexts?: number };
+    g.__glContexts = 0;
+    const seen = new WeakSet<object>();
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...a: unknown[]) {
+      const c = (get as (this: HTMLCanvasElement, k: string, ...a: unknown[]) => RenderingContext | null).call(this, kind, ...a);
+      if (c && /webgl/.test(kind) && !seen.has(c)) (seen.add(c), g.__glContexts!++);
+      return c;
+    } as typeof get;
+  });
   // Records each AudioContext's state after resume, so a muted or blocked context shows in the report.
   await page.addInitScript(() => {
     const A = globalThis.AudioContext;
@@ -699,18 +753,33 @@ async function tour(browserName: string, theme: 'light' | 'dark', url: string): 
       const left = await page.evaluate(() => [...document.querySelectorAll('[role=dialog]')].map((d) => `${d.getAttribute('aria-label') ?? d.getAttribute('aria-labelledby')} focus=${document.activeElement?.tagName}.${document.activeElement?.className}`));
       res.a11y.push(`Escape did not close the shortcut dialog (${left.join('; ')})`);
     }
-    // A reload opens the ROM saved in OPFS (no drop screen) and keeps the route.
+    // A reload opens the ROM saved in OPFS (no drop screen) and keeps the route: the model, with its camera.
     errs = [];
+    const back = ids.get('model')?.includes('t/1/0') ? 't/1/0' : ids.get('model')?.[0] ?? ids.get('texture')?.[0];
+    if (back) {
+      await page.evaluate((h) => (location.hash = h), `#/a/${back}`);
+      await page.waitForFunction((l) => document.querySelector('.viewer-head h2')?.getAttribute('title') === l, labels.get(back) ?? '', { timeout: 30_000 });
+      await page.waitForTimeout(500); // writeParams is throttled
+    }
+    const hashBefore = await page.evaluate(() => location.hash);
     const t2 = Date.now();
     await page.reload();
     await page.locator('.topbar').waitFor({ timeout: 120_000 });
     res.load.reloadMs = Date.now() - t2;
+    const hashAfter = await page.evaluate(() => location.hash);
+    if (hashAfter !== hashBefore) res.errors.push(`reload: the route changed from ${hashBefore} to ${hashAfter}`);
+    if (back) {
+      const shown = await page
+        .waitForFunction((l) => document.querySelector('.viewer-head h2')?.getAttribute('title') === l, labels.get(back) ?? '', { timeout: 30_000 })
+        .then(() => true, () => false);
+      if (!shown) res.errors.push(`reload: ${back} did not open again`);
+    }
     if (errs.length) res.errors.push(...errs.map((e) => `reload: ${e}`));
   } catch (e) {
     res.errors.push(`fatal: ${String((e as Error).message ?? e).split('\n')[0]}`);
     await page.screenshot({ path: `${shotBase}-fatal.png` }).catch(() => undefined);
   }
-  res.ok = !res.errors.length && res.steps.every((s) => s.ok);
+  res.ok = !res.errors.length && res.steps.every((s) => s.ok) && (!res.a11y.length || !!args.get('a11y-lax'));
   await context.close();
   rmSync(profile, { recursive: true, force: true });
   return res;
@@ -788,6 +857,7 @@ for (const r of runs) {
   const ua = (r.memory.afterTour as { uaMemory?: { total: number } } | undefined)?.uaMemory;
   console.log(`\n${r.browser} ${r.version} ${r.theme}: worker ${JSON.stringify(r.load.worker)}; trees ${JSON.stringify(r.load.trees)}; reload ${r.load.reloadMs} ms; worker holds ${mb(worker?.rom)} ROM + ${mb(worker?.unpackedCache)} cache; UA memory ${mb(ua?.total)}`);
   for (const e of r.errors) console.log(`  ! ${e}`);
+  if (r.a11y.length && !args.get('a11y-lax')) console.log(`  ! ${r.a11y.length} accessibility finding(s): see the a11y lines`);
   for (const s of r.steps) {
     for (const e of s.errors) console.log(`  ! ${s.step} (${s.asset}): ${e}`);
     for (const e of s.notes) console.log(`  · ${s.step}: ${e}`);

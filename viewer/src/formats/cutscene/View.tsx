@@ -12,6 +12,7 @@ import type { CutsceneValue } from './index.ts';
 import type { SubtitleCue, TimelineEvent, TrackTimeline, VoiceClip } from './timeline.ts';
 import { voicePlayer } from './voice.ts';
 import './cutscene.css';
+import { rowNav } from '../../ui/rows.ts';
 
 type Sel =
   | { kind: 'track'; track: number }
@@ -146,6 +147,7 @@ export default function CutsceneView({ decoded, open, client }: ViewProps<Cutsce
               key={t.index}
               class={`cs-lab track ${kindClass(t)} ${sel.kind !== 'sub' && sel.kind !== 'voice' && sel.track === t.index ? 'sel' : ''}`}
               onClick={() => setSel({ kind: 'track', track: t.index })}
+              {...rowNav(sel.kind === 'track' ? sel.track === t.index : t === tl.tracks[0], () => setSel({ kind: 'track', track: t.index }))}
               title={trackTitle(t)}
             >
               <i class="sw" />

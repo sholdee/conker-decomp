@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { CATEGORY_LABELS, type Category, type ExportFile } from '../core/asset.ts';
 import type { Client } from './client.ts';
 import { saveBlob } from './download.ts';
+import { scratchName } from './romcache.ts';
 
 const enc = new TextEncoder();
 const safe = (s: string) => s.replace(/[^A-Za-z0-9._-]+/g, '_');
@@ -26,20 +27,23 @@ async function openSink(name: string): Promise<Sink> {
     return { write: (c) => w.write(c), close: () => w.close(), abort: () => w.abort() };
   }
   // No picker (Firefox, Safari): stream the zip into a scratch file in OPFS and download that file, so a
-  // multi-hundred-MB export is on disk, not in memory. The file is overwritten by the next export (the download
-  // reads it after close() returns, so it cannot be deleted at once). Without OPFS, collect the zip in memory.
+  // multi-hundred-MB export is on disk, not in memory. Each export has its own scratch file. The download reads
+  // it after close() returns, so it is deleted later: SCRATCH_LIFE after the download, or, when the tab closes
+  // first, by the sweep at the next start (App.tsx) or by Forget ROM. Without OPFS, collect the zip in memory.
   const tmp = await scratchFile();
   if (tmp) {
     const w = await tmp.handle.createWritable();
+    const remove = () => tmp.dir.removeEntry(tmp.name).catch(() => undefined);
     return {
       write: (c) => w.write(c as Uint8Array<ArrayBuffer>),
       close: async () => {
         await w.close();
         saveBlob(name, await tmp.handle.getFile(), 'application/zip');
+        setTimeout(remove, SCRATCH_LIFE);
       },
       abort: async () => {
         await w.abort().catch(() => undefined);
-        await tmp.dir.removeEntry(SCRATCH).catch(() => undefined);
+        await remove();
       },
     };
   }
@@ -51,14 +55,15 @@ async function openSink(name: string): Promise<Sink> {
   };
 }
 
-/** Also deleted by Forget ROM (romcache.ts OTHERS). */
-const SCRATCH = 'export.zip.part';
+/** How long a downloaded scratch zip stays in OPFS: time for the browser to copy it into the downloads. */
+const SCRATCH_LIFE = 10 * 60_000;
 
-async function scratchFile(): Promise<{ dir: FileSystemDirectoryHandle; handle: FileSystemFileHandle } | null> {
+async function scratchFile(): Promise<{ dir: FileSystemDirectoryHandle; handle: FileSystemFileHandle; name: string } | null> {
   try {
     if (typeof FileSystemFileHandle === 'undefined' || !('createWritable' in FileSystemFileHandle.prototype)) return null;
     const dir = await navigator.storage.getDirectory();
-    return { dir, handle: await dir.getFileHandle(SCRATCH, { create: true }) };
+    const name = scratchName();
+    return { dir, name, handle: await dir.getFileHandle(name, { create: true }) };
   } catch {
     return null; // no OPFS (private browsing)
   }

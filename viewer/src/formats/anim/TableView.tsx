@@ -6,6 +6,7 @@ import type { ViewProps } from '../../ui/views.ts';
 import { ClipSummary, ClipUses } from './ClipView.tsx';
 import type { AnimClipValue, AnimTableValue } from './index.ts';
 import { SkeletonPlayer } from './SkeletonPlayer.tsx';
+import { rowNav } from '../../ui/rows.ts';
 
 const wrap = { display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px' } as const;
 const cols = { display: 'grid', gridTemplateColumns: 'minmax(260px, 340px) 1fr', gap: '16px', alignItems: 'start' } as const;
@@ -66,7 +67,7 @@ export default function TableView({ decoded, client, open }: ViewProps<AnimTable
         <div style={cols}>
           <div style={list} role="listbox" aria-label="Anims">
             {t.entries.map((e, i) => (
-              <div role="option" aria-selected={i === sel} style={row(i === sel)} onClick={() => setSel(i)}>
+              <div role="option" aria-selected={i === sel} style={row(i === sel)} onClick={() => setSel(i)} {...rowNav(i === Math.max(0, sel), () => setSel(i))}>
                 <span>{hex(i)}</span>
                 <span>{e.asset >= 30000 ? <span class="fine">stop</span> : v.clipIds[i] ? `clip ${e.asset >> 1}` : <span class="fine">no clip {e.asset}</span>}</span>
                 <span class="fine">{e.events.length > 1 ? `${e.events.length - 1} ev` : ''}</span>

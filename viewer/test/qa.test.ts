@@ -77,3 +77,57 @@ describe('Safari trackpad pinch', () => {
     off();
   });
 });
+
+describe('row lists: roving tabindex', () => {
+  /** A row stand-in with the DOM members rowNav uses. */
+  const rows = (n: number, onClick: (i: number) => void) => {
+    const parent = { children: [] as unknown[] };
+    let focused = -1;
+    const list = Array.from({ length: n }, (_, i) => ({
+      tabIndex: -1,
+      parentElement: parent,
+      hasAttribute: (a: string) => a === 'data-row' && i !== 1, // row 1 is a detail row: not part of the list
+      focus: () => (focused = i),
+      scrollIntoView: () => undefined,
+      click: () => onClick(i),
+    }));
+    parent.children = list;
+    return { list, focused: () => focused };
+  };
+  const key = (target: unknown, k: string) => {
+    let prevented = false;
+    return { e: { key: k, target, currentTarget: target, preventDefault: () => (prevented = true) } as unknown as KeyboardEvent, prevented: () => prevented };
+  };
+
+  it('makes one tab stop and moves it with the arrows, skipping rows that are not in the list', async () => {
+    const { rowNav } = await import('../src/ui/rows.ts');
+    const clicked: number[] = [];
+    const r = rows(4, (i) => clicked.push(i));
+    const props = [0, 1, 2, 3].map((i) => rowNav(i === 0, () => clicked.push(100 + i)));
+    expect(props.map((p) => p.tabIndex)).toEqual([0, -1, -1, -1]);
+    r.list[0].tabIndex = 0;
+    const down = key(r.list[0], 'ArrowDown');
+    props[0].onKeyDown(down.e);
+    expect(down.prevented()).toBe(true);
+    expect(r.focused()).toBe(2);
+    expect([r.list[0].tabIndex, r.list[2].tabIndex]).toEqual([-1, 0]);
+    expect(clicked).toEqual([2]); // the selection follows the focus through the row's click
+    props[2].onKeyDown(key(r.list[2], 'End').e);
+    expect(r.focused()).toBe(3);
+    props[3].onKeyDown(key(r.list[3], 'Enter').e);
+    expect(clicked).toEqual([2, 3, 103]);
+  });
+
+  it('without follow, a move only focuses; keys from inside the row are left alone', async () => {
+    const { rowNav } = await import('../src/ui/rows.ts');
+    const clicked: number[] = [];
+    const r = rows(3, (i) => clicked.push(i));
+    const p = rowNav(true, () => clicked.push(-1), false);
+    p.onKeyDown(key(r.list[0], 'ArrowDown').e);
+    expect(r.focused()).toBe(2);
+    expect(clicked).toEqual([]);
+    const inner = { ...key({}, 'Enter').e, currentTarget: r.list[0] } as unknown as KeyboardEvent;
+    p.onKeyDown(inner);
+    expect(clicked).toEqual([]);
+  });
+});

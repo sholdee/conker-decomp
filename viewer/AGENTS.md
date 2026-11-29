@@ -231,4 +231,5 @@ Every view navigates the same way. Do not write your own pan, zoom, wheel or key
   the screen image.
 - **Accessibility**: use a `<button>` for every control. Give icon buttons an aria-label. Make a
   canvas focusable (`tabIndex={0}`) and give it an aria-label. The `:focus-visible` outline in
-  `styles.css` works in both themes. Do not remove it.
+  `styles.css` works in both themes. Do not remove it. A list or table whose rows select something is one
+  tab stop: spread `rowNav(isTabStop, select)` (`src/ui/rows.ts`) on each row, next to its `onClick`.
