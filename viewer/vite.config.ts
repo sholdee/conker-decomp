@@ -20,5 +20,8 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     testTimeout: 120_000,
+    // Each test worker loads every local ROM (64 MB each plus caches): keep RAM bounded.
+    pool: 'forks',
+    maxWorkers: 2,
   },
 } as any);
