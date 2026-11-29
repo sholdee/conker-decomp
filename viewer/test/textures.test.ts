@@ -16,6 +16,7 @@ import {
   sizePriors,
   textureIndex,
   withMips,
+  WEAK_KINDS,
   type Evidence,
   type TexInfo,
 } from '../src/formats/texture/texinfo.ts';
@@ -195,7 +196,9 @@ describe.skipIf(!hasRom('us'))('the guesser, measured', () => {
     const priors = sizePriors(idx.entries.values());
     let n = 0, hits = 0, fmtHits = 0, i = 0;
     for (const e of idx.entries.values()) {
-      if (e.guess || e.conflict || e.info.frames !== 1) continue;
+      // Described by the game: not guessed, and not decided only by weak evidence (a twin, a prototype, the file's
+      // structure: texinfo.ts WEAK_KINDS), which is no prior either.
+      if (e.guess || e.conflict || e.info.frames !== 1 || (e.decidedBy && WEAK_KINDS.includes(e.decidedBy))) continue;
       if (e.evidence.find((x) => x.fits && sameInfo(x.info, e.info))?.kind === 'sky') continue;
       if (i++ % 5) continue;
       const own = (priors.get(e.size) ?? []).map((p) => ({ ...p, n: p.n - (sameInfo(p.info, e.info) ? 1 : 0) })).filter((p) => p.n > 0);
@@ -273,7 +276,7 @@ for (const v of ALL) {
     it('decodes every texture-format asset, covering every byte the reading reads', async () => {
       const ex = await explorer(v);
       const byFormat: Record<string, number> = {};
-      let guessed = 0, unexplained = 0;
+      let guessed = 0, uncounted = 0, unexplained = 0;
       for (const a of ex.assets.values()) {
         if (!['texture', 'particle-texture', 'hud-image-ids'].includes(a.format)) continue;
         const d = await ex.decode(a);
@@ -288,6 +291,14 @@ for (const v of ALL) {
           guessed++;
           continue;
         }
+        if (a.format === 'texture' && (d.value as { uncounted?: string }).uncounted) {
+          // Decided only by weak evidence (texinfo.ts WEAK_KINDS) without the proofs that the counting rule needs
+          // (never drawn by the game, an unambiguous reading): shown, not counted.
+          expect(covered, a.id).toBe(0);
+          expect(d.warnings?.some((w) => /not counted as covered/.test(w))).toBe(true);
+          uncounted++;
+          continue;
+        }
         // Padding is only ever zero fill.
         for (const r of d.padding ?? []) expect(ex.unpacked(a).subarray(r.start, r.end).every((x) => x === 0), `${a.id} padding`).toBe(true);
         if (cov !== size) {
@@ -296,6 +307,7 @@ for (const v of ALL) {
         }
       }
       expect(guessed).toBe(textureIndex(ex).stats.guess ?? 0);
+      expect(uncounted).toBe(textureIndex(ex).stats.uncounted ?? 0);
       // ECTS particle files 17 and 18 hold 1 and 3 whole frames (3520 bytes each) past the frameCount of their
       // gParticleTexInfos record; the game never draws them, so they stay uncovered (with a warning).
       expect(unexplained, 'bytes of described textures that are neither read nor zero fill').toBe(v === 'ects' ? 4 * 3520 : 0);

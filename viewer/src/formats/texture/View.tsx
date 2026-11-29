@@ -231,14 +231,27 @@ function TextureView(props: ViewProps<TextureValue>) {
           <span class="badge warn">override</span>
         ) : v.guess ? (
           <span class="badge warn" title="No use found in the game fits this file; not counted as covered">guessed</span>
+        ) : v.uncounted ? (
+          <span class="badge warn" title={v.uncounted}>
+            not counted
+          </span>
         ) : v.conflict ? (
           <span class="badge warn" title={v.conflict}>conflicting evidence</span>
+        ) : v.unused ? (
+          <span class="badge" title={`${v.decidedBy ? `decided by ${v.decidedBy}; ` : ''}the game never draws it: ${v.unused}`}>
+            unused by the game
+          </span>
         ) : (
           <span class="badge" title={v.decidedBy ? `decided by ${v.decidedBy}` : undefined}>
             from the game
           </span>
         )}
         {!override && !v.guess && v.decidedBy && <span class="fine">decided by {v.decidedBy}</span>}
+        {v.load && (
+          <span class="fine" title={v.load.proof}>
+            {v.load.status === 'loaded' ? 'loaded by the game' : v.load.status === 'never-loaded' ? 'never loaded by the game' : 'loaded, never drawn'}
+          </span>
+        )}
         <span class="fine">
           {v.size.toLocaleString()} bytes{fits !== v.size ? ` · reading uses ${fits.toLocaleString()}` : ''}
           {info.interleaved ? ' · odd rows TMEM-interleaved' : ''}

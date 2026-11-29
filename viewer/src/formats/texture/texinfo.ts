@@ -10,6 +10,9 @@
 //  3. Display lists in model files: every segment-0 G_SETTIMG names a texture (texture_resolveDl,
 //     game/Texture/TextureLoad/textureload.c), and the G_SETTILE / G_LOADBLOCK / G_SETTILESIZE /
 //     G_LOADTLUT around it give its format, row length, height and palette.
+//  4. The evidence modules (evidence/*.ts, seam in evidence/types.ts): more code paths ported, and below every use
+//     by the game the weak kinds (a byte-identical twin, a prototype version, the file's own structure), which
+//     count as covered only for a texture the game is proven never to draw.
 // Each candidate must account for the file's exact unpacked size, or it is rejected. When the fitting
 // candidates of the deciding rank disagree, the reading with the most uses wins (ties: the smoother image),
 // and the entry is marked as conflicting. When no candidate survives, the index guesses from the size alone
@@ -27,6 +30,22 @@ import { hudSpriteDraws } from './hudtex.ts';
 import { sprite2dTiles } from './sprite2dtex.ts';
 import { CODE_BINDS, codeBindIds, codeBindModel, runtimeTextureUses } from './runtimetex.ts';
 import { decodeTexture, roughness } from './decode.ts';
+import { loadVerdict, provenNotDrawn, WEAK_KINDS, type Doubt, type EvidenceCtx, type EvidenceModule, type LoadStatus } from './evidence/types.ts';
+import { sky4 } from './evidence/sky4.ts';
+import { hudfront } from './evidence/hudfront.ts';
+import { named } from './evidence/named.ts';
+import { twins } from './evidence/twins.ts';
+import { mipchain } from './evidence/mipchain.ts';
+import { ciplain } from './evidence/ciplain.ts';
+import { census } from './evidence/census.ts';
+
+/**
+ * The evidence modules (evidence/*.ts), run after the sources below and before the readings are resolved. One line
+ * each. The census comes last: its load statuses apply to the readings of every module before it.
+ */
+const EVIDENCE_MODULES: EvidenceModule[] = [sky4, hudfront, named, twins, mipchain, ciplain, census];
+
+export { loadVerdict, provenNotDrawn, WEAK_KINDS };
 
 /** 'colour+i4': fmt 5 of TextureDesc/Texture, an RGBA16 image followed by an I4 image of the same size. */
 export type Layout = 'plain' | 'colour+i4';
@@ -56,16 +75,41 @@ export interface Candidate {
   prior?: boolean;
 }
 
-export type EvidenceKind = 'table' | 'code' | 'sky' | 'dl' | 'dl-runtime' | 'dl-table' | 'size';
+export type EvidenceKind =
+  | 'table'
+  | 'code'
+  | 'sky'
+  | 'dl'
+  | 'dl-runtime'
+  | 'trace'
+  | 'dl-table'
+  | 'same-bytes'
+  | 'prototype'
+  | 'structure'
+  | 'size';
 
 /**
  * Evidence ranks, strongest first; the kinds within one rank are weighed together. 'dl-runtime' is the
  * tile state of a display list that samples a segment the game code binds to the texture (runtimetex.ts):
  * the same kind of evidence as a segment-0 load, so it ranks with 'dl'. 'dl-table' is weaker: a character's
  * texture-table entry that no ported code picks, read with the tile of one of the four segments the table
- * can be bound to, at the size the table records.
+ * can be bound to, at the size the table records. 'trace' is the tile state of the game's own display list in a
+ * tools/dyntrace RAM dump: a display list like the others, so it ranks with 'dl'.
+ *
+ * Below every use by the game come the weak kinds (WEAK_KINDS, evidence/types.ts): 'same-bytes' (a byte-identical
+ * twin of a texture this ROM decides) and 'prototype' (the same bytes decided in another version), then 'structure'
+ * (a test on the bytes alone: a mip chain whose levels agree, the odd-row word swap, tile overlaps). They say how a
+ * file reads, not that the game reads it. A texture that only they decide is counted as covered only when a load
+ * status proves the game never draws it and the reading is unambiguous (TexIndexEntry.uncounted).
  */
-export const EVIDENCE_RANKS: EvidenceKind[][] = [['table', 'code'], ['sky'], ['dl', 'dl-runtime'], ['dl-table']];
+export const EVIDENCE_RANKS: EvidenceKind[][] = [
+  ['table', 'code'],
+  ['sky'],
+  ['dl', 'dl-runtime', 'trace'],
+  ['dl-table'],
+  ['same-bytes', 'prototype'],
+  ['structure'],
+];
 
 /** Plain names of the evidence kinds, for the view. */
 export const EVIDENCE_LABELS: Record<EvidenceKind, string> = {
@@ -75,6 +119,10 @@ export const EVIDENCE_LABELS: Record<EvidenceKind, string> = {
   dl: 'a display list',
   'dl-runtime': 'a display list, through a segment the game code binds',
   'dl-table': "a display list, through a segment the model's texture table is bound to",
+  trace: "the game's own display list, captured by a dyntrace run",
+  'same-bytes': 'a byte-identical texture whose reading is decided',
+  prototype: 'the same bytes, decided in another version of the game',
+  structure: "the file's own structure (a test on the bytes)",
   size: 'the file size',
 };
 
@@ -110,6 +158,20 @@ export interface TexIndexEntry {
   candidates?: Candidate[];
   evidence: Evidence[];
   notes: string[];
+  /** What the evidence modules say about whether the game loads this texture, each with its proof. */
+  load?: LoadStatus[];
+  /** Reasons the evidence modules give why a weak reading of this texture is ambiguous. */
+  doubts?: Doubt[];
+  /**
+   * Decided only by a weak kind (WEAK_KINDS), and not counted as covered: the text says why (no proof that the game
+   * never draws it, or an ambiguous reading). The reading is shown with a badge.
+   */
+  uncounted?: string;
+  /**
+   * Decided only by a weak kind and counted as covered: the proof that the game never draws the texture
+   * (loadVerdict), so that no draw can read it another way.
+   */
+  unused?: string;
 }
 
 /** One entry of gParticleTexInfos (include/structs.h ParticleTexInfo). */
@@ -413,6 +475,26 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     }
   }
 
+  // The evidence modules (evidence/*.ts): their readings, then what they know about loads and about ambiguity.
+  const loads = new Map<number, LoadStatus[]>();
+  const doubts = new Map<number, Doubt[]>();
+  {
+    const ctx: EvidenceCtx = { ex, sizes, tables: readGameTables(ex.game, ex.version), dataVram, plain: plainInfo };
+    for (const m of EVIDENCE_MODULES) {
+      try {
+        for (const r of m.readings(ctx)) add(r.id, r.kind, r.src, r.info, r.note);
+        for (const s of m.status?.(ctx) ?? []) if (sizes.has(s.id)) (loads.get(s.id) ?? loads.set(s.id, []).get(s.id)!).push({ ...s, by: m.key });
+        for (const d of m.doubts?.(ctx) ?? []) if (sizes.has(d.id)) (doubts.get(d.id) ?? doubts.set(d.id, []).get(d.id)!).push({ ...d, by: m.key });
+      } catch (e) {
+        issues.push(`evidence module ${m.key}: ${(e as Error).message}`);
+      }
+    }
+    for (const [id, st] of loads) {
+      const v = loadVerdict(st);
+      if (v.contradiction) issues.push(`texture ${id}: ${v.contradiction}`);
+    }
+  }
+
   // Resolve.
   const entries = new Map<number, TexIndexEntry>();
   const stats: Record<string, number> = {};
@@ -458,8 +540,24 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
       const bad = list.filter((e) => !e.fits && e.kind === 'dl');
       if (bad.length && !list.some((e) => e.fits && e.kind === 'dl'))
         notes.push(`${bad.length} display-list use(s) do not fit the size (e.g. ${describeInfo(bad[0].info)} at ${bad[0].src})`);
-      entries.set(id, { index: id, size, info: pick.info, guess: false, conflict, decidedBy: pick.kind, evidence: list, notes });
+      const load = loads.get(id);
+      const doubt = doubts.get(id);
+      let uncounted: string | undefined;
+      let unused: string | undefined;
+      if (WEAK_KINDS.includes(pick.kind)) {
+        // The counting rule (evidence/types.ts): proven never drawn, and an unambiguous reading.
+        const v = loadVerdict(load);
+        const others = list.filter((e) => e.fits && WEAK_KINDS.includes(e.kind) && !sameInfo(e.info, pick!.info));
+        const label = `decided only by ${EVIDENCE_LABELS[pick.kind]}`;
+        if (!v.notDrawn) uncounted = `${label}, and nothing proves that the game never draws it (${v.why}): not counted as covered`;
+        else if (conflict || others.length)
+          uncounted = `${label}, and the readings disagree (${[...new Set([pick, ...others].map((e) => `${describeInfo(e.info)} by ${e.kind}`))].join(' against ')}): not counted as covered`;
+        else if (doubt?.length) uncounted = `${label}, and the reading is in doubt (${doubt.map((d) => d.why).join('; ')}): not counted as covered`;
+        else unused = v.why;
+      }
+      entries.set(id, { index: id, size, info: pick.info, guess: false, conflict, decidedBy: pick.kind, evidence: list, notes, load, doubts: doubt, uncounted, unused });
       stats[pick.kind] = (stats[pick.kind] ?? 0) + 1;
+      if (uncounted) stats.uncounted = (stats.uncounted ?? 0) + 1;
       if (conflict) stats.conflict = (stats.conflict ?? 0) + 1;
     } else unresolved.push(id);
   }
@@ -471,7 +569,7 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     const candidates = guessCandidates(size, priors.get(size));
     const notes = [`no use of this texture was found that fits its ${size} bytes; the reading is a guess`];
     if (list.length) notes.push(`uses that do not fit: ${[...new Set(list.map((e) => `${describeInfo(e.info)} (${e.src})`))].slice(0, 3).join('; ')}`);
-    entries.set(id, { index: id, size, info: candidates[0].info, guess: true, candidates, evidence: list, notes });
+    entries.set(id, { index: id, size, info: candidates[0].info, guess: true, candidates, evidence: list, notes, load: loads.get(id), doubts: doubts.get(id) });
     stats.guess = (stats.guess ?? 0) + 1;
   }
   return { entries, dataVram, skySetsAt, skySets, particleAt, particles, stats, issues };
@@ -483,11 +581,15 @@ export interface Prior {
   n: number;
 }
 
-/** Per file size, the readings of resolved single-frame textures and how many use each. */
+/**
+ * Per file size, the readings of resolved single-frame textures and how many use each. Priors are readings the
+ * game describes: not guesses, and not readings that only a weak kind decides (WEAK_KINDS: a twin, a prototype,
+ * the file's structure), counted or not. So an evidence module's reading never reorders the guesses of other files.
+ */
 export function sizePriors(entries: Iterable<TexIndexEntry>): Map<number, Prior[]> {
   const m = new Map<number, Map<string, Prior>>();
   for (const e of entries) {
-    if (e.guess || e.info.frames !== 1) continue;
+    if (e.guess || e.uncounted || (e.decidedBy && WEAK_KINDS.includes(e.decidedBy)) || e.info.frames !== 1) continue;
     const bySize = m.get(e.size) ?? m.set(e.size, new Map()).get(e.size)!;
     const k = readingKey(e.info);
     const c = bySize.get(k) ?? bySize.set(k, { info: e.info, n: 0 }).get(k)!;
