@@ -1564,7 +1564,7 @@ Gfx *hud_drawRadar(Gfx *gfx, s32 step, s16 *scaled, s32 renderMode, u8 large) {
                                 color = -1;
                             } else if (other->energy == 0) {
                                 color = -1;
-                            } else if ((other->mv->context_b & 0x7F) == 0x21) {
+                            } else if ((other->mv->context_b & 0x7F) == CONTEXT_B_SWORD) {
                                 color = -1;
                             }
                         }

@@ -350,7 +350,7 @@ void anim_pickIdleSequence(void) {
     } else if (gIdleRequestFlags & 2) {
         anim_addIdleCandidate(candidates, &count, 3);
         gIdleRequestFlags = 0;
-    } else if (gCurrentActor->mv->idle.delay != 0 && gCurrentActor->mv->rt_context_b == 0) {
+    } else if (gCurrentActor->mv->idle.delay != 0 && gCurrentActor->mv->rt_context_b == CONTEXT_B_NONE) {
         seq = 0xB;
         if (idle->timer >= 121) {
             gCurrentActor->mv->idle.delay = 0;
@@ -377,7 +377,7 @@ void anim_pickIdleSequence(void) {
             category = 9;
         } else if (gCurrentActor->mv->rt_context_b == 0x16) {
             category = 10;
-        } else if (attach_find(gCurrentActor, 0x17, 0) != NULL) {
+        } else if (attach_find(gCurrentActor, PART_SET_GAS_MASK, 0) != NULL) {
             category = 6;
         } else if (level == LEVEL_W1_ROCK_SOLID) {
             if (gIdleRequestFlags & 4) {

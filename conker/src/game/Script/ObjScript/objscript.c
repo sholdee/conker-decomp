@@ -2295,7 +2295,7 @@ void script_jumpIfContext(void) {
 
 void func_1507B630(void) {
     if ((gCurrentActor->norun == 0) && (gCurrentActor->shad == 0.0f)) {
-        if (gCurrentActor->mv->rt_context_b != 0) {
+        if (gCurrentActor->mv->rt_context_b != CONTEXT_B_NONE) {
             gScriptArg0 ^= 1;
         }
         if (gScriptArg0 != 0) {

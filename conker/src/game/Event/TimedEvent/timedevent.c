@@ -170,7 +170,7 @@ void (*gAnimStateProcs[])(void) = {
     event_emptyAnimState20, func_1506B5B4, func_1506B5CC, NULL,
     event_freezeAndFade, event_doNothing, event_doNothing, event_doNothing,
     NULL, event_emptyAnimState29, NULL, event_pickTurnAnim,
-    event_clearScriptTimer, event_finishHardLanding, func_15071ED4, func_15071F14,
+    event_clearScriptTimer, event_finishHardLanding, event_playPostDeathAnim, func_15071F14,
     event_repickPissedWalk, func_1506B82C, event_pickCommonPissedWalk, event_removeSelf,
     event_playPissingAnim, event_setPissedUp, event_playFollowUpAnim, event_clearIdleDelay,
     func_1506B860, func_1506B88C, event_endContextAction, func_1506B91C,
@@ -219,7 +219,7 @@ static EventHandler *gTimedEventProcs[] = {
     event_playSound2Range4000, event_playSound2Range1300, event_playSound1Range1300, event_setBodyRadius,
     event_detachObjectById, func_15073DA4, func_1506B82C, event_setBouncePercent,
     event_clearNoShove, func_15073F78, event_startMp3TrackRange1800, event_spawnThrownItem,
-    event_dealDamage, event_setWeaponStatus, func_15074664, event_setOwnerState,
+    event_dealDamage, event_setWeaponStatus, event_setWearingGasMask, event_setOwnerState,
     event_addShotsFired, event_skipEventsOnTaskBit, func_15073E2C, func_15073EA4,
     func_15073F1C,
 };
@@ -526,7 +526,7 @@ void func_1506B88C(void) {
 
 /* Anim state 46, only in the player anim table (entry 0xB6, context 0xF's leave anim) (census: tools/dyntrace/animtables.py). */
 void event_endContextAction(void) {
-    gCurrentActor->mv->rt_context_b = 0;
+    gCurrentActor->mv->rt_context_b = CONTEXT_B_NONE;
     gCurrentActor->norun = 0;
     gCurrentActor->count5 = 0;
     anim_updateIdle();
@@ -560,7 +560,7 @@ void event_markContextTextSeen(void) {
     gPendingButtons[dc_glbl_CharNum] |= 0x4000;
     ext = gCurrentActor->mv;
     if (ext != NULL) {
-        ext->rt_context_b = 0;
+        ext->rt_context_b = CONTEXT_B_NONE;
         gSeenTextBits[gContextTextId >> 3] |= 1 << (gContextTextId & 7);
     }
     anim_updateIdle();
@@ -2955,7 +2955,9 @@ void event_playIntelAnimSeq(void) {
     actor_playAnim(gCurrentActor, gCurrentActor->intel_animseq, 1.2f, 3.0f, gEventResult, 0.0f, 0);
 }
 
-void func_15071ED4(void) {
+/* Anim state 34, only on entries 88, 367 and 611 (one anim asset; actor_kill starts 88 and 367): plays 89 when the death anim ends.
+ * Fact: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M5b7 (88 at frame 1299, 89 at 1331); M3b7 (367 at 1552). */
+void event_playPostDeathAnim(void) {
     actor_playAnim(gCurrentActor, 89, 1.0f, 3.0f, 0.0f, 0.0f, 0);
 }
 
@@ -3248,7 +3250,7 @@ void event_clearIdleDelay(void) {
 
 void event_finishGrenadeThrow(void) {
     gCurrentActor->mv->GrenadeThrowState = 0;
-    gCurrentActor->mv->rt_context_b = 0;
+    gCurrentActor->mv->rt_context_b = CONTEXT_B_NONE;
     anim_updateIdle();
 }
 
@@ -3361,8 +3363,8 @@ void event_setAimTargetMode(void) {
 void event_createPartSet(void) {
     collision_createPartSet(gCurrentActor, gEventParam, 1.0f, 0);
 
-    if (gCurrentActor->mv != NULL && gCurrentActor->mv->weapon_status == 1) {
-        gCurrentActor->mv->weapon_status = 2;
+    if (gCurrentActor->mv != NULL && gCurrentActor->mv->weapon_status == WEAPON_STATUS_DRAWING) {
+        gCurrentActor->mv->weapon_status = WEAPON_STATUS_READY;
     }
 }
 
@@ -3370,7 +3372,7 @@ void event_removePartSet(void) {
     collision_removePartSet(gCurrentActor, gEventParam);
 
     if (gCurrentActor->mv != NULL) {
-        gCurrentActor->mv->weapon_status = 0;
+        gCurrentActor->mv->weapon_status = WEAPON_STATUS_NONE;
     }
 }
 
@@ -3806,7 +3808,7 @@ void event_spawnThrownItem(void) {
                 obj->taskint[0] = player->mv->GrenadeTimer;
                 state = 5;
                 player->mv->GrenadeThrowState = 0;
-                gCurrentActor->mv->rt_context_b = 0;
+                gCurrentActor->mv->rt_context_b = CONTEXT_B_NONE;
                 zeroSpeed = (gEventParam >> 16) & 1;
                 obj->ygrav = 4.0; // matching: double literal
                 player = gCurrentActor;
@@ -3826,9 +3828,9 @@ void event_spawnThrownItem(void) {
                     obj->yspd = 50.0f;
                 }
                 if (player->character_type == MODEL_TEDIZ_VARIANT_2) {
-                    spawnIdx = (s32)attach_find(player, 0x64, 0); // matching: spawnIdx is reused for the attachment
+                    spawnIdx = (s32)attach_find(player, PART_SET_STICK_GRENADE, 0); // matching: spawnIdx is reused for the attachment
                 } else {
-                    spawnIdx = (s32)attach_find(player, 0x2C, 0);
+                    spawnIdx = (s32)attach_find(player, PART_SET_GRENADE, 0);
                 }
                 if (spawnIdx != 0) {
                     obj->soundHandle2 = ((ModelAttachment *)spawnIdx)->hookState2;
@@ -3892,7 +3894,10 @@ void event_setWeaponStatus(void) {
     gCurrentActor->mv->weapon_status = gEventParam;
 }
 
-void func_15074664(void) {
+/* Sets mv->unk94 (the gas-mask flag: every writer goes with PART_SET_GAS_MASK); while it is 1, the player's sounds use
+ * bus 1 at full volume (sound_playActorSound1) and the mix fallback is selector 5. gTimedEventProcs[158], and inst_context 3/4.
+ * Fact: event 158 runs only in the gas-mask anims 337 (param 1) and 334 (param 0): TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M9b7 (frame 3644). */
+void event_setWearingGasMask(void) {
     if (gCurrentActor->mv != NULL) {
         if (gEventParam == 1) {
             audio_setMixFallback(5);

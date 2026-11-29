@@ -777,19 +777,21 @@ void effect_hideParts4And8To10(Actor *obj) {
     obj->hiddenParts |= 0x710;
 }
 
-/** Sets obj->hiddenBones to 0x6000 and spawns part sets 0x23 and 0x44 on `obj`.
- * With func_1514DD2C on, the player in LEVEL_W2_LIFTTUNNEL wears a green army helmet; stubbed, he has his own head (tools/dyntrace --stub func_1514DD2C, L27 vs L27+stub). Part set 0x44 (model 0x1D) is not identified. */
+/** Sets obj->hiddenBones to 0x6000 and spawns PART_SET_ARMY_HELMET and PART_SET_CIGAR on `obj`.
+ * With func_1514DD2C on, the player in LEVEL_W2_LIFTTUNNEL wears a green army helmet; stubbed, he has his own head (tools/dyntrace --stub func_1514DD2C, L27 vs L27+stub). Part set 0x44 (model 0x1D) is a cigar in the mouth (tools/dyntrace --gallery 55-75 L4, set 68). */
 void effect_attachArmyHelmet(Actor *obj) {
     obj->hiddenBones = 0x6000;
-    collision_createPartSet(obj, 0x23, 1.0f, 0);
-    collision_createPartSet(obj, 0x44, 1.0f, 0);
+    collision_createPartSet(obj, PART_SET_ARMY_HELMET, 1.0f, 0);
+    collision_createPartSet(obj, PART_SET_CIGAR, 1.0f, 0);
 }
 
-void func_1514DCF4(Actor *obj) {
+/* Sets the gas-mask flag (see event_setWearingGasMask) and attaches PART_SET_GAS_MASK. No caller.
+ * Fact: set 23 is a gas mask: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --gallery 1-25 --frames 2600 L4 (frame 2436). */
+void effect_attachGasMask(Actor *obj) {
     if (obj->mv != NULL) {
         obj->mv->unk94 = 1;
     }
-    collision_createPartSet(obj, 0x17, 1.0f, 0);
+    collision_createPartSet(obj, PART_SET_GAS_MASK, 1.0f, 0);
 }
 
 void func_1514DD2C(Actor *obj) {

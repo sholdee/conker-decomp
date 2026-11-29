@@ -615,14 +615,14 @@ Gfx *func_1507DB6C(Gfx *gfx, s32 player) {
 }
 
 
-/* Sets bits in actor->hiddenBones (after re-running collision_removePartSet 0x44/0x23 when type is 1). */
+/* Sets bits in actor->hiddenBones; a player first loses PART_SET_CIGAR and PART_SET_ARMY_HELMET (removed twice). */
 void actor_applyHeadShot(Actor *actor) {
     if (actor->type == ACTOR_TYPE_PLAYER) {
-        collision_removePartSet(actor, 0x44);
-        collision_removePartSet(actor, 0x23);
+        collision_removePartSet(actor, PART_SET_CIGAR);
+        collision_removePartSet(actor, PART_SET_ARMY_HELMET);
         actor->hiddenBones |= 0xF000;
-        collision_removePartSet(actor, 0x44);
-        collision_removePartSet(actor, 0x23);
+        collision_removePartSet(actor, PART_SET_CIGAR);
+        collision_removePartSet(actor, PART_SET_ARMY_HELMET);
         return;
     }
 

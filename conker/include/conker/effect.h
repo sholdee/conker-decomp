@@ -1030,7 +1030,7 @@ void effect_spawnFloorPointTracker(Actor *obj);
 void effect_hidePart1(Actor *obj);
 void effect_hideParts4And8To10(Actor *obj);
 void effect_attachArmyHelmet(Actor *obj);
-void func_1514DCF4(Actor *obj);
+void effect_attachGasMask(Actor *obj);
 void func_1514DD2C(Actor *obj);
 void func_1514DD4C(Actor *obj);
 void func_1514DD6C(Actor *obj);
@@ -1512,7 +1512,7 @@ void effect_emptyActorEventHook(Actor *arg0, s32 arg1, s32 arg2);
 struct ZoneEmitter; /* include/conker/particle.h */
 void effect_destroyZoneEmitter(struct ZoneEmitter *obj);
 void effect_freeZoneEmitter(struct ZoneEmitter *obj);
-void func_151A6B68(Actor *target, TriggerZone *zone);
+void particle_hitActorWithFireInZone(Actor *target, TriggerZone *zone);
 ZoneEffect *effect_findZoneEffect(TriggerZone *zone);
 
 /* game/Effects/DebrisBurst/debrisburst.c */

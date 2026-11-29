@@ -1934,7 +1934,7 @@ void actor_landPlayer(Actor *actor, f32 floorY) {
                     } else {
                         health = actor->energy;
                         if (health != 0) {
-                            if (actor->mv->rt_context_b == 0x21) {
+                            if (actor->mv->rt_context_b == CONTEXT_B_SWORD) {
                                 flags = 1;
                             }
                             if (actor->character_type == MODEL_TEDIZ_VARIANT_2) {
@@ -2047,7 +2047,7 @@ void actor_landPlayer(Actor *actor, f32 floorY) {
                     landAnim = 0;
                     if ((s32)actor->shad > 0) {
                         ActorCtl *movement = actor->mv;
-                        if ((movement->weapon_status != 1) && (movement->weapon_status != 3) && (movement->transport == 0)) {
+                        if ((movement->weapon_status != WEAPON_STATUS_DRAWING) && (movement->weapon_status != WEAPON_STATUS_PUTTING_AWAY) && (movement->transport == 0)) {
                             if ((actor->unk100 & 0x10) || (!(actor->unk100 & 8) && (((actor->stickspeed == 0.0f) && (actor->unkA8 == 0)) || (actor->unk100 & 4)))) {
                                 if (actor->unk100 & 0x10) {
                                     actor->count5 = 8;
@@ -2063,7 +2063,7 @@ void actor_landPlayer(Actor *actor, f32 floorY) {
                                     actor->speed = 0.0f;
                                     actor->count5 = 0x10;
                                 }
-                                if (actor->mv->rt_context_b == 0x21) {
+                                if (actor->mv->rt_context_b == CONTEXT_B_SWORD) {
                                     landAnim = 0x19D;
                                 } else if (actor->mv->rt_context_b == 0x25) {
                                     landAnim = 0xD8;
@@ -3080,7 +3080,7 @@ void actor_resolveCollisions(Actor *actor, s32 selfIdx) {
                 (actor->type == ACTOR_TYPE_PLAYER) && (other->type == ACTOR_TYPE_PLAYER) &&
                 (actor->team != other->team)) {
                 movement = actor->mv;
-                if ((movement->rt_context_b == 0) && (other->mv->rt_context_b != 0)) {
+                if ((movement->rt_context_b == CONTEXT_B_NONE) && (other->mv->rt_context_b != CONTEXT_B_NONE)) {
                     movement->chased = 20;
                 }
             }
@@ -3889,7 +3889,7 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
             rate = 7.0f;
             anim = 0xCB;
         }
-        if ((actor->mv->weapon_status != 0) || ((actor->mv->rt_context_b != 0) && (actor->mv->rt_context_b != 0x27))) {
+        if ((actor->mv->weapon_status != WEAPON_STATUS_NONE) || ((actor->mv->rt_context_b != CONTEXT_B_NONE) && (actor->mv->rt_context_b != CONTEXT_B_PUT_ON_ENV_SUIT))) {
             actor_runPlayerAction(actor, 0, 0, height, 1);
         }
         if (anim != 0) {
@@ -3941,7 +3941,7 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
         jumped = 0;
         animArg4 = 0.0f;
         if (gActorPressedButtons & 0x8000) {
-            if ((actor->mv->weapon_status != 1) && (actor->mv->weapon_status != 3) &&
+            if ((actor->mv->weapon_status != WEAPON_STATUS_DRAWING) && (actor->mv->weapon_status != WEAPON_STATUS_PUTTING_AWAY) &&
                 ((jumpType != 0) || ((actor->lifting < 0x64) && (actor->nojump == 0) && (actor->norun != 0xFF)))) {
                 jumped = 1;
                 animArg4 = 15.0f;
@@ -3983,7 +3983,7 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
                             speed = 0.8000000119f;
                             actor->mv->prop = 2;
                             anim = 0x37;
-                            if (actor->mv->rt_context_b == 0x21) {
+                            if (actor->mv->rt_context_b == CONTEXT_B_SWORD) {
                                 anim = 0x19E;
                                 speed = 1.399999976f;
                             }
@@ -4226,13 +4226,13 @@ void actor_runPlayerAction(Actor *actor, s32 buttons, s32 pressed, f32 height, s
         state = actor->mv->defaultContext;
     }
 
-    if ((level != LEVEL_W1_TRAINING) && (level != LEVEL_W1_TRAINING_CAVE) && (actor->mv->rt_context_b == 0) &&
+    if ((level != LEVEL_W1_TRAINING) && (level != LEVEL_W1_TRAINING_CAVE) && (actor->mv->rt_context_b == CONTEXT_B_NONE) &&
         (gCurrentPad->button & 0x20) && (text_isAvailable(state) != 0)) {
-        state = 0x1A;
+        state = CONTEXT_B_TEXT;
     }
 
-    if (actor->mv->rt_context_b == 0x1A) {
-        state = 0x1A;
+    if (actor->mv->rt_context_b == CONTEXT_B_TEXT) {
+        state = CONTEXT_B_TEXT;
     }
     if (actor->mv->rt_context_b == 0x2A) {
         state = 0x2A;
@@ -4240,7 +4240,7 @@ void actor_runPlayerAction(Actor *actor, s32 buttons, s32 pressed, f32 height, s
 
     if ((actor->lifting != 0) || (actor->ledgeState != 0)) {
         if (nested == 0) {
-            state = 0;
+            state = CONTEXT_B_NONE;
         } else {
             held = 1;
         }
@@ -4251,13 +4251,13 @@ void actor_runPlayerAction(Actor *actor, s32 buttons, s32 pressed, f32 height, s
         switch (movement_obj[idx - 1].character_type) {
         case MODEL_BEEHIVE_TURRET:
         case MODEL_MACHINE_GUN_TURRET:
-            state = 0x1B;
+            state = CONTEXT_B_TURRET;
             break;
         case MODEL_PITCHFORK:
             state = 8;
             break;
         case MODEL_TANK:
-            state = 0;
+            state = CONTEXT_B_NONE;
             break;
         default:
             state = 0xE;
@@ -4266,7 +4266,7 @@ void actor_runPlayerAction(Actor *actor, s32 buttons, s32 pressed, f32 height, s
     }
 
     if (actor->mv->env_suit != 0) {
-        state = 0x3C;
+        state = CONTEXT_B_ENV_SUIT;
     }
 
     if ((nested == 0) && actor->mv->rt_context_b && (state != (actor->mv->rt_context_b & ~0x80))) {
@@ -4274,7 +4274,7 @@ void actor_runPlayerAction(Actor *actor, s32 buttons, s32 pressed, f32 height, s
         actor->mv->context_b = actor->mv->rt_context_b;
         actor_runPlayerAction(actor, buttons, pressed, height, 1);
         actor->mv->context_b = savedUnk75;
-        actor->mv->rt_context_b = 0;
+        actor->mv->rt_context_b = CONTEXT_B_NONE;
     }
 
     if (actor->stunned != 0) {
@@ -4284,11 +4284,11 @@ void actor_runPlayerAction(Actor *actor, s32 buttons, s32 pressed, f32 height, s
     }
 
     if ((state != 0) && (actor->mv->transport == 0)) {
-        result = func_15065A5C(actor, buttons, pressed, height, nested, state, stunned, expired, held);
+        result = actor_updateContextB(actor, buttons, pressed, height, nested, state, stunned, expired, held);
     }
 
     if ((actor->mv->inst_context != 0) || (pressed & 0x4000)) {
-        func_150642AC(actor, pressed, height, held, result);
+        actor_runInstContextAndBMove(actor, pressed, height, held, result);
     }
 }
 /*

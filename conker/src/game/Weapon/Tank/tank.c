@@ -341,7 +341,7 @@ void weapon_updateTank(Actor *obj) {
             actor_seatRider(obj, 180.0f, 5, 0x44, 1, 0x10, 0xFF, 0, 0, 0);
         } else if ((gIsMultiplayer == 0) && (gCollidedActors & 1)) {
             driver = &movement_obj[obj->owner];
-            if ((driver->attach_char == 0) && (driver->mv->rt_context_b == 0) && (obj->task_attrib & 0x400)) {
+            if ((driver->attach_char == 0) && (driver->mv->rt_context_b == CONTEXT_B_NONE) && (obj->task_attrib & 0x400)) {
                 if ((driver->stickspeed > 15.0f) && (driver->yspd > 10.0f)) {
                     actor_startRiderJump(obj, 68.0f, 4.0f, 13, 5);
                 } else if ((driver->norun == 0) && (driver->shad > 70.0f) && (driver->stunned == 0) && (actor_distanceXZ(driver, obj) < 100.0f)) {

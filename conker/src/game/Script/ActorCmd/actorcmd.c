@@ -424,7 +424,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case 0x27:
         text_lockObjectText(objId, 1, cmd->a[0].w, 0);
         if (gScriptCmdWordCount == 3 && cmd->a[0].w == 0) {
-            obj->mv->rt_context_b = 0;
+            obj->mv->rt_context_b = CONTEXT_B_NONE;
         }
         break;
     case 0x70:
@@ -1397,12 +1397,12 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
         result = 0;
         if (mv != NULL) {
             switch (mv->context_b & 0x7F) {
-            case 3:
+            case CONTEXT_B_PISS:
             case 9:
             case 21:
                 return 2;
-            case 33:
-            case 34:
+            case CONTEXT_B_SWORD:
+            case CONTEXT_B_CHAINSAW:
                 return 3;
             case 20:
             case 22:

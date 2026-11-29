@@ -1391,7 +1391,7 @@ s32 camera_updateFirstPersonAim(Camera *camera) {
     }
     // matching: [linked] - 1 rather than [linked - 1]
     viewer = (camera->CharPtr->attach_char != 0) ? &movement_obj[camera->CharPtr->attach_char] - 1 : camera->CharPtr;
-    valid = (ext->weapon_status == 2) || (zone == 0x1B) || (zone == 0x1F) || (zone == 0x29);
+    valid = (ext->weapon_status == WEAPON_STATUS_READY) || (zone == 0x1B) || (zone == 0x1F) || (zone == 0x29);
     if (((zone == 0x23) || (zone == 0x24) || (zone == 0x16) || (zone == 0x18) || (zone == 0x41) ||
          (zone == 0xC) || (zone == 0x14) || (zone == 0x3F) || (zone == 0x1B) || (zone == 0x1F) ||
          (zone == 0x29)) &&

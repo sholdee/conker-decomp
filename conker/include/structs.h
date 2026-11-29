@@ -662,6 +662,41 @@ typedef struct {
     /* 0x1BC */ f32 gunYaw;          // tracked vehicle gun heading, degrees in [0, 360)
 } ActorCtl; // size 0x1C0
 
+/*
+ * ActorCtl.weapon_status (original name): the state of the item that the character takes out, holds and puts away
+ * (the weapons, and the gas mask). actor_tryStartBAction sets 1 with a draw anim and 3 with a put-away anim; the
+ * grenade context also sets 3 with its throw anim. The anim's event_createPartSet moves 1 to 2, and its
+ * event_removePartSet sets 0. Most interruptions (stun, water, an item change) set 0; some keep 3 so the remove event
+ * still runs. event_setWeaponStatus and actor command 0x8C set the value from data (event 157 seen with 1, 2, 3).
+ */
+enum WeaponStatus {
+    WEAPON_STATUS_NONE = 0,         // nothing held and no change in progress
+    WEAPON_STATUS_DRAWING = 1,      // the draw anim plays; its event_createPartSet attaches the item
+    WEAPON_STATUS_READY = 2,        // the item is attached and usable (aim, fire, sniper view)
+    WEAPON_STATUS_PUTTING_AWAY = 3  // the item leaves the hand under an anim (put away, or a grenade thrown); B is masked;
+                                    // the anim's event_removePartSet takes the item off
+};
+
+/*
+ * ActorCtl.context_b, rt_context_b and defaultContext (original names): the B-button context. A zone or a script sets
+ * context_b (bit 0x80 locks it against zones: text_queueObjectText, text_lockObjectText); the per-frame caller in
+ * game/Actor/ActorMotion/actormotion.c picks the context (it forces some of them) and actor_updateContextB runs it;
+ * rt_context_b is the context in progress. A context id is a text id too (text_queueObjectText, text_isAvailable).
+ * In multiplayer each held item is a context (mp_getItemAttachSet). A value without a clear meaning stays a number.
+ */
+enum ContextB {
+    CONTEXT_B_NONE = 0x00,
+    CONTEXT_B_PISS = 0x03,            // B starts pissing (pssd_is_pissing, trail_spawnPissTrail); B again stops
+    CONTEXT_B_TEXT = 0x1A,            // B opens text gContextTextId (text_openContextText(0)); 0x2A is another text context
+    CONTEXT_B_TURRET = 0x1B,          // forced while attached to MODEL_BEEHIVE_TURRET or MODEL_MACHINE_GUN_TURRET
+    CONTEXT_B_SWORD = 0x21,           // the item is PART_SET_SWORD: draw anim 0x120, put-away anim 0x121
+    CONTEXT_B_CHAINSAW = 0x22,        // the item is PART_SET_CHAINSAW: draw anim 0x15D, put-away anim 0x15E
+    CONTEXT_B_GRENADE = 0x26,         // GrenadeThrowState 1-4: PART_SET_GRENADE, or PART_SET_STICK_GRENADE for two Tediz models
+    CONTEXT_B_PUT_ON_ENV_SUIT = 0x27, // sets env_suit and forced_lod 6 once; from then the caller forces CONTEXT_B_ENV_SUIT
+    CONTEXT_B_BOMB = 0x3A,            // GrenadeThrowState 5-7: carries and throws PART_SET_BOMB_BLACK (set 0x9F in LEVEL_WMP_RAPTOR)
+    CONTEXT_B_ENV_SUIT = 0x3C         // forced while env_suit is set
+};
+
 /* One 0x30-byte entry of the level's spawn table gSpawnRecords; Actor.spawn points at the one it came from. */
 typedef struct SpawnRecord {
     /* 0x00 */ u16 flags;
@@ -856,6 +891,23 @@ typedef struct SeqTrackInfo {
 
 /* The header in front of an animation table from gModelAnimTables. */
 #define ANIM_HEADER(anims) ((AnimHeader *)(anims) - 1)
+
+/*
+ * Part set ids: the 1-based index into gPartSets that collision_createPartSet, collision_removePartSet, attach_find
+ * and ModelAttachment.setId take. A name rests on the code that uses the set and on its picture in the part-set
+ * gallery (tools/dyntrace --gallery). A set without a clear identity stays a number.
+ */
+enum PartSetId {
+    PART_SET_GAS_MASK = 0x17,       // model 0x42 at bone 12 (the head)
+    PART_SET_ARMY_HELMET = 0x23,    // model 0x85 at bone 12; hides bones 0x6000 (effect_attachArmyHelmet)
+    PART_SET_KNIFE = 0x28,          // model 0x21 at bone 9 (the hand); the item of context 0x14, whose thrown knife is set 0x2A
+    PART_SET_GRENADE = 0x2C,        // model 0x4C at bone 4; the grenade of CONTEXT_B_GRENADE (actor_throwGrenade)
+    PART_SET_CIGAR = 0x44,          // model 0x1D at bone 12; worn with PART_SET_ARMY_HELMET
+    PART_SET_CHAINSAW = 0x56,       // model 0x37 at bone 9; the item of CONTEXT_B_CHAINSAW
+    PART_SET_SWORD = 0x58,          // model 0x3A at bone 9; the item of CONTEXT_B_SWORD
+    PART_SET_STICK_GRENADE = 0x64,  // model 0x4B at bone 4; the grenade of MODEL_TEDIZ_VARIANT_2 and MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT
+    PART_SET_BOMB_BLACK = 0x86      // a MODEL_BOMB_BLACK child object (ACTOR_TYPE_BOMB) at bone 9; CONTEXT_B_BOMB
+};
 
 /* Position/rotation offset of a ModelAttachment from its owner's joint. */
 typedef struct AttachmentOffset {

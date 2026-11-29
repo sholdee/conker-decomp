@@ -255,7 +255,7 @@ void player_moveToSpawn(Actor *obj, s32 spawnIndex, s32 unused) {
         if (gIsMultiplayer && gRespawnPending) {
             actor_resolveCollisions(obj, obj - movement_obj);
         }
-        if (obj->mv->rt_context_b == 0 && obj->mv->GrenadeThrowState != 4 && obj->mv->GrenadeThrowState != 7) {
+        if (obj->mv->rt_context_b == CONTEXT_B_NONE && obj->mv->GrenadeThrowState != 4 && obj->mv->GrenadeThrowState != 7) {
             obj->count5 = 0;
         }
     } else {
