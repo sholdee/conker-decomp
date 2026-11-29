@@ -71,6 +71,8 @@ Rare's audio microcode from the ROM on an RSP interpreter. The spec is `docs/for
   `program` a bank instrument (1 and up). The second button renders offline and saves a WAV.
 - For more control use `GameSynth.shared(client)` (`synth.ts`: play, stop, channel mutes, `render`) or,
   in Node and in workers, `AudioEngine` (`engine.ts`).
+- The sequence view (`formats/audio/views/SequenceView.tsx`) plays through it already: `src/audio/register.ts`
+  fills the view's `registerSequenceSynth` hook and is loaded with the view (`ui/views.ts`).
 - The engine parses the bank and the sequences itself, in C. Do not feed it decoded data.
 - `client.audioPack()` returns the ROM slices the engine reads. They are game data: keep them in memory.
 

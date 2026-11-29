@@ -264,6 +264,9 @@ has about 355 commands, almost all reverb.
 - `engine.worker.ts`: the engine in a Web Worker, pulled a quarter of a second ahead.
 - `synth.ts`: `GameSynth.shared(client)`: one worker and one `AudioContext` per page.
 - `PlayWithGameSynth.tsx`: the component that views embed (see `viewer/AGENTS.md`).
+- `register.ts`: registers the game synth with the sequence view's hook
+  (`formats/audio/views/synth.ts`), so the Play button of a sequence uses it. The sound and instrument
+  views still play their own VADPCM decode; they can embed `PlayWithGameSynth` to add the game's path.
 - `wav.ts`: `pcmToWav`.
 
 `playSequence` follows the tune manager (`tune.c:music_updateChannel`): stop the player, and when it
