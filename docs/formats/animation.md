@@ -166,7 +166,10 @@ opens paused on it.
   (one with root motion) equals the game's matrices plus the root motion.
 
 The Khronos glTF validator (npm `gltf-validator` 2.0.0-dev.3.10, run from a scratch folder, not a project dependency)
-reports 0 errors, 0 warnings, 0 infos and 0 hints for Conker's bind-pose and animated files.
+reports 0 errors and 0 warnings for Conker's bind-pose and animated files, the fire imp's animated file (with its
+morph targets) and two files each of the model asset, level mesh, attachment and swarm formats. Its only notes are
+`IMAGE_NPOT_DIMENSIONS` (a level texture whose tile is not a power of two) and `NODE_EMPTY` (an empty swarm model).
+The test suite does not run it: it is not a dependency of the project.
 
 ## Versions
 

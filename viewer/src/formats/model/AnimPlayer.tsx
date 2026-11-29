@@ -185,7 +185,9 @@ export function AnimTransport(props: { v: DecodedModel; anim: CharacterAnim | nu
         s.dirty = true;
       }
       const vw = props.viewer();
-      if (s.dirty && vw) {
+      // After a switch, the clip of the anim before stays loaded until the new one arrives: wait for it.
+      const ready = !anim || clip?.clip === anim.clip;
+      if (s.dirty && vw && ready) {
         s.dirty = false;
         if (clip && anim) {
           const r = buildBoneMatrices({ h: clip.header, frames: clip.frames, numFrames: n, frame: s.frame }, bones, { sine: clip.sine ?? undefined });
