@@ -38,12 +38,17 @@ const clamp16 = (x: number) => (x > 32767 ? 32767 : x < -32768 ? -32768 : x);
 
 /**
  * Decodes one 9-byte frame at in[o] into out[oo..oo+16). `state` holds the previous 16 outputs and
- * is updated to this frame's outputs.
+ * is updated to this frame's outputs. Throws if the frame names a predictor the book does not have:
+ * the wave ROM ranges come from the bank, so this is the check that a range really holds frames.
  */
+// src: src/libultra/audio/n_abi.h:n_aADPCMdec (the A_ADPCM command; flags A_INIT: zero state,
+//      A_LOOP: state from aSetLoop), issued by src/init/Audio/AdpcmLoad/adpcmload.c:_decodeChunk.
+//      The arithmetic runs in the RSP microcode, not in C; this is the public VADPCM algorithm.
 export function decodeFrame(inp: Uint8Array, o: number, tables: PredictorTable[], order: number, state: Int32Array, out: Int16Array, oo: number): void {
   const header = inp[o];
   const scale = 1 << (header >> 4);
   const t = tables[header & 0xf];
+  if (!t) throw new Error(`ADPCM frame at 0x${o.toString(16)} uses predictor ${header & 0xf}, but the book has ${tables.length}`);
   const ix = new Int32Array(16);
   for (let i = 0; i < 8; i++) {
     const c = inp[o + 1 + i];
@@ -59,9 +64,9 @@ export function decodeFrame(inp: Uint8Array, o: number, tables: PredictorTable[]
     for (let i = 0; i < 8; i++) {
       const n = half * 8 + i;
       vec[order + i] = ix[n];
-      const row = t ? t[i] : undefined;
+      const row = t[i];
       let acc = 0;
-      if (row) for (let j = 0; j < order + i; j++) acc += row[j] * vec[j];
+      for (let j = 0; j < order + i; j++) acc += row[j] * vec[j];
       // floor(acc / 2048), then the current residual (its weight is 2048 / 2048).
       const s = clamp16(Math.floor(acc / 2048) + ix[n]);
       state[n] = s;

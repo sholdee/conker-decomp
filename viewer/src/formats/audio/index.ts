@@ -3,7 +3,7 @@
 // sequence (seq/<n>). See docs/formats/audio.md.
 
 import type { Asset, Decoded, ExportFile } from '../../core/asset.ts';
-import { mergeRanges, type Range } from '../../core/bytes.ts';
+import { mergeRanges, rangeBytes, type Range } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import { zeroGaps, type Envelope, type Instrument, type KeyMap, type Sound } from './bank.ts';
@@ -74,6 +74,8 @@ export interface PlayableSound extends SoundInfo {
   /** Playback rate multiplier the game uses at its reference pitch (sound effects: sfxRatio; instruments: detune at keyBase). */
   ratio: number;
   loopCheck?: { maxDiff: number } | { error: string };
+  /** Zero samples appended because the loop ends past the wave data (as the game plays it). */
+  padded?: number;
 }
 
 export interface SoundValue {
@@ -176,11 +178,12 @@ function bank0(ex: Explorer) {
 }
 
 function playable(ex: Explorer, s: Sound, asset: string, index: number, sfx: boolean): PlayableSound {
-  const { pcm, loopCheck } = decodeSound(ex, s);
+  const { pcm, loopCheck, padded } = decodeSound(ex, s);
   return {
     ...soundInfo(s, asset, index),
     rate: bank0(ex).sampleRate,
     pcm,
+    padded,
     ratio: sfx ? sfxRatio(s) : Math.pow(2, s.keyMap.detune / 1200),
     loopCheck,
   };
@@ -193,6 +196,8 @@ function unityOf(s: SoundInfo, sfx: boolean): number {
 }
 
 function wavOf(s: PlayableSound, sfx: boolean, unity = true): Uint8Array {
+  // decodeSound zero-pads the PCM to a loop that ends past the wave data, so a loop that still
+  // does not fit is malformed (start at or past the end).
   const loop = s.wave.loop && s.wave.loop.end <= s.pcm.length && s.wave.loop.start < s.wave.loop.end ? s.wave.loop : undefined;
   return writeWav(s.pcm, {
     rate: s.rate,
@@ -467,6 +472,8 @@ export const audioSeqFile: FormatModule<ListValue> = {
         const s = sequenceOf(ex, e.index);
         for (const r of s.covered) covered.push({ start: e.offset + r.start, end: e.offset + r.end });
         if (s.warnings.length) warnings.push(`sequence ${e.index}: ${s.warnings[0]}`);
+        const unread = e.len - rangeBytes(s.covered);
+        if (unread) warnings.push(`sequence ${e.index}: ${unread} bytes of its range are not read by any track`);
         rows.push({ id: seqId(e.index), cells: [e.index, `0x${e.offset.toString(16)}`, e.len, s.tracks.length, s.division] });
       } catch (err) {
         warnings.push(`sequence ${e.index}: ${(err as Error).message}`);
@@ -474,8 +481,11 @@ export const audioSeqFile: FormatModule<ListValue> = {
     }
     const merged = mergeRanges(covered);
     // Sequences start 4-aligned and the file is padded to 8 bytes: the 1-3 bytes before each
-    // sequence and the 1-7 after the last are stale leftovers no ALSeqData range includes.
-    const padding = gapsUnder(b.length, merged, 4, 8);
+    // sequence and the 1-7 after the last are stale leftovers no ALSeqData range includes. Padding
+    // is taken only from bytes outside the header and every [offset, offset + len), so unread bytes
+    // inside a sequence stay uncovered (and are warned about above).
+    const owned = mergeRanges([covered[0], ...sf.entries.filter((e) => e.len > 0).map((e) => ({ start: e.offset, end: Math.min(b.length, e.offset + e.len) }))]);
+    const padding = gapsUnder(b.length, owned, 4, 8);
     return {
       value: {
         kind: 'list',
@@ -519,11 +529,11 @@ export const audioSeqFile: FormatModule<ListValue> = {
   ],
 };
 
-/** Gaps shorter than `max` between covered ranges, and a tail shorter than `maxTail` (alignment). */
-function gapsUnder(len: number, covered: Range[], max: number, maxTail: number): Range[] {
+/** Gaps shorter than `max` between `owned` ranges, and a tail shorter than `maxTail` (alignment). */
+function gapsUnder(len: number, owned: Range[], max: number, maxTail: number): Range[] {
   const out: Range[] = [];
   let at = 0;
-  for (const r of covered) {
+  for (const r of owned) {
     if (r.start > at && r.start - at < max) out.push({ start: at, end: r.start });
     at = Math.max(at, r.end);
   }

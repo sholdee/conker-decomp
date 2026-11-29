@@ -7,7 +7,15 @@
 //   when no tempo event is there.
 // - Then one MTrk per sequence track; its channel is the track number (the game's reader replaces the
 //   channel nibble with the track: n_csq.c:__n_alCSeqGetTrackEvent).
-// - A note-on carries its duration in the compact format; it becomes note-on + note-off.
+// - A note-on carries its duration in the compact format; it becomes note-on + note-off. The game
+//   posts that note-off only when the duration is non-zero (n_csplayer.c:__CSPHandleMIDIMsg), and a
+//   note-off releases the OLDEST still-held voice with that key and channel
+//   (n_seqplayer.c:__n_lookupVoice walks vAllocHead, where new voices are appended). So two
+//   overlapping notes on one key keep the key sounding until the later of their two ends. MIDI has
+//   one voice per key and channel: the earlier note is ended at the new note-on, and the new note
+//   lasts until the later of the two ends (two notes on one key at the same tick become one MIDI
+//   note). Without this, the earlier note's note-off would cut the later note short. A note with
+//   duration 0 is held until an explicit note-off or the track's end.
 // - Loop starts and ends (FF 2E / FF 2D) become marker events "loopStart" / "loopEnd" and a text
 //   event with the N64 details (loop number, count). Controller 0x20 is Rare's bank select for the
 //   next program change (program = bank * 128 + number); it is also GM's bank select LSB, so it is
@@ -96,16 +104,49 @@ export function sequenceToMidi(seq: Sequence, title: string): Uint8Array {
   for (const tr of seq.tracks) {
     const ch = tr.track & 0x0f;
     const evs: Ev[] = [];
+    // Key -> the note that holds it: its note-on tick and its note-off (null: no note-off, duration 0).
+    const held = new Map<number, { on: number; off: Ev | null }>();
+    const off = (tick: number, key: number): Ev => ({ tick, pri: 0, seq: n++, bytes: [0x80 | ch, key, 0] });
+    const dropped = new Set<Ev>();
     for (const e of tr.events) {
       switch (e.kind) {
-        case 'note':
+        case 'note': {
+          const key = e.key & 0x7f;
+          const h = held.get(key);
           if (e.vel === 0) {
-            evs.push({ tick: e.tick, pri: 0, seq: n++, bytes: [0x80 | ch, e.key & 0x7f, 0] });
+            // A zero-velocity note-on falls through to note-off in __CSPHandleMIDIMsg.
+            evs.push(off(e.tick, key));
+            if (h && !h.off) held.delete(key);
+            break;
+          }
+          let end = e.dur ? e.tick + e.dur : Infinity;
+          const sounding = h && (!h.off || h.off.tick > e.tick);
+          if (h && sounding) {
+            // The key is still sounding: it lasts until the later of the two ends.
+            end = Math.max(end, h.off ? h.off.tick : Infinity);
+            if (h.on === e.tick) {
+              // Same key twice at one tick (two voices in the game): one MIDI note covers both.
+              if (h.off && end !== Infinity) h.off.tick = end;
+              else if (h.off) {
+                dropped.add(h.off);
+                h.off = null;
+              }
+              break;
+            }
+            // End the sounding note here; the new note takes over.
+            if (h.off) h.off.tick = e.tick;
+            else evs.push(off(e.tick, key));
+          }
+          evs.push({ tick: e.tick, pri: 1, seq: n++, bytes: [0x90 | ch, key, e.vel & 0x7f] });
+          if (end === Infinity) {
+            held.set(key, { on: e.tick, off: null });
           } else {
-            evs.push({ tick: e.tick, pri: 1, seq: n++, bytes: [0x90 | ch, e.key & 0x7f, e.vel & 0x7f] });
-            evs.push({ tick: e.tick + e.dur, pri: 0, seq: n++, bytes: [0x80 | ch, e.key & 0x7f, 0] });
+            const o = off(end, key);
+            evs.push(o);
+            held.set(key, { on: e.tick, off: o });
           }
           break;
+        }
         case 'midi': {
           const type = e.status & 0xf0;
           if (type < 0x80 || type === 0xf0 || e.b1 > 0x7f || e.b2 > 0x7f) {
@@ -154,8 +195,9 @@ export function sequenceToMidi(seq: Sequence, title: string): Uint8Array {
           break;
       }
     }
+    for (const [key, h] of held) if (!h.off) evs.push(off(tr.endTick, key));
     // The track ends at its own end-of-track tick (or its last note-off, if later).
-    tracks.push(trackChunk(evs, `Track ${tr.track}`, tr.endTick));
+    tracks.push(trackChunk(dropped.size ? evs.filter((x) => !dropped.has(x)) : evs, `Track ${tr.track}`, tr.endTick));
   }
   const out = new Bytes();
   out.str('MThd');

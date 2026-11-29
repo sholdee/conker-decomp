@@ -12,6 +12,22 @@ export const secs = (samples: number, rate: number) => `${(samples / rate).toFix
 /** Reads a theme variable off an element (works for both themes). */
 export const cssVar = (el: Element, name: string) => getComputedStyle(el).getPropertyValue(name).trim() || '#888';
 
+/**
+ * Calls `cb` when the theme showing changes: the toggle (data-theme on <html>, see ui/theme.ts) or
+ * the system scheme. Canvases read their colors when they draw, so they redraw on this.
+ * Returns the unsubscribe function.
+ */
+export function onThemeChange(cb: () => void): () => void {
+  const mo = new MutationObserver(cb);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  mq.addEventListener('change', cb);
+  return () => {
+    mo.disconnect();
+    mq.removeEventListener('change', cb);
+  };
+}
+
 /** Waveform of a whole sample with its loop shaded; a playhead while it plays. */
 export function Waveform(props: { pcm: Int16Array; loop?: { start: number; end: number }; mini?: boolean; playing?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -76,18 +92,21 @@ export function Waveform(props: { pcm: Int16Array; loop?: { start: number; end: 
     draw();
     const ro = new ResizeObserver(() => draw());
     ro.observe(c);
+    // While playing, the animation frame loop redraws anyway.
+    const off = onThemeChange(() => props.playing || draw());
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      off();
     };
   }, [pcm, loop?.start, loop?.end, props.playing]);
   return <canvas ref={ref} class={props.mini ? 'au-wave mini' : 'au-wave'} aria-label="waveform" />;
 }
 
-/** The loop of a sound if it fits its samples. */
+/** The loop of a sound if it fits its samples (decodeSound zero-pads an ADPCM loop that ends past the data). */
 export function loopOf(s: SoundInfo & { pcm?: Int16Array }) {
   const l = s.wave.loop;
-  const n = s.pcm?.length ?? s.wave.samples;
+  const n = s.pcm?.length ?? (s.wave.type === 0 ? Math.max(s.wave.samples, l?.end ?? 0) : s.wave.samples);
   return l && l.end <= n && l.start < l.end ? { start: l.start, end: l.end } : undefined;
 }
 

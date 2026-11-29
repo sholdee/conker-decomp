@@ -45,6 +45,11 @@ export default function SoundView({ decoded, open }: ViewProps<SoundValue>) {
             Stored rate
           </button>
         </div>
+        {s.padded && (
+          <span class="au-note">
+            The loop ends {s.padded} samples past the wave data; the game plays zeros there, as here.
+          </span>
+        )}
         {check && (
           <span class="au-note">
             {'error' in check

@@ -110,15 +110,27 @@ The CPU does not decode ADPCM: `n_alAdpcmPull` (`src/init/Audio/AdpcmLoad/adpcml
 9-byte frame is a header (`scale = 1 << (hi nibble)`, predictor = low nibble) and 16 signed 4-bit
 residuals. Each half of 8 samples is the predictor book convolved with the last `order` outputs and
 the earlier residuals, in 1/2048 fixed point (floor), plus the scaled residual, saturated to s16.
-The decoder state is the last 16 outputs.
+The decoder state is the last 16 outputs. This arithmetic runs in the RSP microcode, not in C
+(`n_aADPCMdec` in `src/libultra/audio/n_abi.h` only builds the `A_ADPCM` command, with flag `A_INIT`
+for a zero state or `A_LOOP` for the state set by `aSetLoop`); `decodeFrame` is the public VADPCM
+algorithm. `decodeFrame` throws when a frame names a predictor the book does not have. The wave
+ranges come from the bank, so this checks that each range really holds that table's frames: no
+frame on any of the four ROMs fails it.
 
 Loops: when the play position reaches `loop.end`, the decoder sets `dc_lastsam = loop.start & 0xF`,
 `dc_memin = base + 9 * ((loop.start >> 4) + 1)` and decodes with `A_LOOP` from the loop's stored
-`state`: the 16 samples of the frame that holds `loop.start`. `decodeLoopPass` emulates this. For
-486 of the 490 US loops the stored state equals our linear decode of that frame exactly (a check of
-the decoder against the encoder's own). In the other 4 the stored state differs by 1–3 (an encoder
-rounding, for example -32767 where the decoder saturates to -32768). One loop ends past the
-sample's last frame (its sound shows a warning).
+`state`: the 16 samples of the frame that holds `loop.start`. `decodeLoopPass` emulates this. The
+US bank has 491 ADPCM loops. For 486 the stored state equals our linear decode of that frame
+exactly (a check of the decoder against the encoder's own). In 4 the stored state differs by 1–3
+(an encoder rounding, for example -32767 where the decoder saturates to -32768).
+
+One loop ends past the wave data: sound effect 928 has 10 400 samples and the loop 0–10 430 (on all
+four ROMs). The game still loops it. In `n_alAdpcmPull` (`src/init/Audio/AdpcmLoad/adpcmload.c`)
+the DMA is cut at the table's end (`overFlow`), the samples past it (`nOver`) are cleared with
+`aClearBuffer`, and the loop test (`outCount + dc_sample > dc_loop.end`) jumps back at `loop.end`
+as usual. So `decodeSound` zero-pads the PCM to `loop.end` (30 samples here) and the WAV `smpl`
+loop, the SoundFont loop and the player all keep the loop. The loop check compares only the
+decoded samples.
 
 ## Sound effects (instrument 0)
 
@@ -149,6 +161,9 @@ unity note (`120 - keyBase - detune/100`), so a sampler that plays middle C repr
 and the 1–7 bytes at the end of the file (padded to 8), lie in no `ALSeqData` range and are never
 read (they hold stale, non-zero bytes). Coverage: header + every byte each sequence's reader reads
 (that is every byte of every `[offset, offset + len)`, on all ROMs) + those alignment bytes = 100%.
+The alignment bytes are taken only from gaps outside the header and every `[offset, offset + len)`,
+so an unread byte inside a sequence stays uncovered, and the decoder warns about it (none on any
+ROM).
 
 ### Compact sequence (`src/libultra/audio/n_csq.c`)
 
@@ -196,6 +211,15 @@ MIDI; none occur in US data). Controllers without a handler (0x0B and 0x5A occur
   events `loopStart` / `loopEnd` plus a text event with the loop number and count. Controller 0x20
   stays as is (it is also GM's bank select LSB). A note's length is fixed in ticks; the game fixes it
   in µs at note-on, so a tempo change during a note differs slightly.
+  Same-key notes overlap often (US: 1081 overlaps in 39 sequences). The game gives each note its
+  own voice; a note-off releases the oldest held voice with that key and channel
+  (`n_seqplayer.c:__n_lookupVoice` walks `vAllocHead`, and new voices are appended at the tail), so
+  the key sounds until the later of the two ends. MIDI has one voice per key and channel: the
+  exporter ends the earlier note at the new note-on and holds the new note until the later end.
+  Two notes on one key at the same tick (317 in US) become one MIDI note. A note with duration 0
+  gets no note-off in the game (`__CSPHandleMIDIMsg` posts one only `if (midi->duration)`); the
+  exporter holds it until an explicit note-off or the track's end. No US note has duration 0 or
+  velocity 0.
 - **SoundFont 2**: one preset per instrument 1..N (bank `n >> 7`, preset `n & 127`), one zone per
   sound with key/velocity range, root key, fine tune, loop, pan, attenuation and an approximate
   volume envelope (the N64 ramps are linear in volume). Instrument 0 is left out: its key maps hold

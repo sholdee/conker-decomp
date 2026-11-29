@@ -79,6 +79,8 @@ export interface SoundPcm {
   pcm: Int16Array;
   /** For an ADPCM loop: how the game's loop pass (from the stored state) compares with the linear decode. */
   loopCheck?: { maxDiff: number } | { error: string };
+  /** Zero samples appended after the wave data because the loop ends past it (see decodeSound). */
+  padded?: number;
 }
 
 // src: src/init/Audio/AdpcmLoad/adpcmload.c:n_alAdpcmPull
@@ -87,19 +89,33 @@ export function decodeSound(ex: Explorer, s: Sound): SoundPcm {
   const w = s.wave;
   if (w.base + w.used > wave.length) throw new Error(`wave data 0x${w.base.toString(16)}+${w.used} is outside the wave ROM`);
   if (w.type !== AL_ADPCM_WAVE) return { pcm: decodeRaw16(wave, w.base, w.samples) };
-  const pcm = decodeAdpcm(wave, w.base, w.used / 9, w.book!);
+  let pcm = decodeAdpcm(wave, w.base, w.used / 9, w.book!);
   let loopCheck: SoundPcm['loopCheck'];
+  let padded: number | undefined;
   if (w.loop?.state) {
-    if (w.loop.end > pcm.length || w.loop.start >= w.loop.end) {
-      loopCheck = { error: `loop ${w.loop.start}-${w.loop.end} does not fit the ${pcm.length} samples` };
+    const n = pcm.length;
+    if (w.loop.start >= w.loop.end || w.loop.start >= n) {
+      loopCheck = { error: `loop ${w.loop.start}-${w.loop.end} does not fit the ${n} samples` };
     } else {
-      const pass = decodeLoopPass(wave, w.base, { start: w.loop.start, end: w.loop.end, state: w.loop.state }, w.book!);
+      // A loop may end past the wave data (one sound effect does). The game plays zeros there: the
+      // DMA is cut at the table's end and the rest of the buffer is cleared (overFlow / nOver ->
+      // aClearBuffer), and it still jumps back at loop.end. So the PCM is zero-padded to loop.end.
+      // src: src/init/Audio/AdpcmLoad/adpcmload.c:n_alAdpcmPull
+      if (w.loop.end > n) {
+        padded = w.loop.end - n;
+        const p = new Int16Array(w.loop.end);
+        p.set(pcm);
+        pcm = p;
+      }
+      // The loop pass is checked over the decoded data only (past it both are zeros).
+      const end = Math.min(w.loop.end, n);
+      const pass = decodeLoopPass(wave, w.base, { start: w.loop.start, end, state: w.loop.state }, w.book!);
       let d = 0;
       for (let i = 0; i < pass.length; i++) d = Math.max(d, Math.abs(pass[i] - pcm[w.loop.start + i]));
       loopCheck = { maxDiff: d };
     }
   }
-  return { pcm, loopCheck };
+  return { pcm, loopCheck, padded };
 }
 
 /** The pitch ratio the game plays a sound effect at (sound player, n_sndplayer.c). */

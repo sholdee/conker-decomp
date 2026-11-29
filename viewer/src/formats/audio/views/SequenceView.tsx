@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ViewProps } from '../../../ui/views.ts';
 import type { SequenceValue } from '../index.ts';
-import { cssVar } from './common.tsx';
+import { cssVar, onThemeChange } from './common.tsx';
 import { onSynthChange, sequenceSynth } from './synth.ts';
 
 function PianoRoll(props: { v: SequenceValue; track: number | null; onHover: (s: string) => void }) {
@@ -71,7 +71,11 @@ function PianoRoll(props: { v: SequenceValue; track: number | null; onHover: (s:
     draw();
     const ro = new ResizeObserver(() => draw());
     ro.observe(c);
-    return () => ro.disconnect();
+    const off = onThemeChange(draw);
+    return () => {
+      ro.disconnect();
+      off();
+    };
   }, [v, track]);
   const hover = (e: MouseEvent) => {
     const c = ref.current!;
