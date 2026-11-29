@@ -1,0 +1,7 @@
+node_modules
+dist/
+*.z64
+*.v64
+*.n64
+*.rom
+src/wasm/*.wasm

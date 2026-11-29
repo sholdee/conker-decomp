@@ -38,10 +38,19 @@ command stay the evidence that a reviewer can run again. The enum comment has no
 pictures do not fully show.
 - Original names win: Rare's debugger and `docs/original-names/`.
 - If there is no original name and a model is clearly one character, the model can get the commonly
-  known name of that character. The committed trace tool (`tools/dyntrace`) must show which character
-  the value is: a screenshot or a model check that a reviewer can run again. The code must agree.
+  known name of that character. A committed tool must show which character the value is, in a form
+  that a reviewer can run again. The code must agree. Two tools are accepted:
+  - `tools/dyntrace`: a screenshot or a model check from the running game.
+  - Conker Explorer (`viewer/`, the owner's decision of 2026-11-29): a view link to the model, for
+    example `#/a/t/1/42` plus its camera state. The explorer renders the model file of bank 01 for that
+    id from the reviewer's own ROM. A view link is evidence of what the model looks like. If a name
+    depends on behavior in the running game (which character uses the model, or when), use
+    `tools/dyntrace` for that part.
 - Put the evidence that a reviewer can run again in the commit message or the pull request: the
-  `tools/dyntrace` command and the frame. Never commit screenshots.
+  `tools/dyntrace` command and the frame, or the explorer view link (the reviewer opens it with
+  `cd viewer && npm run dev` and their ROM). Never commit screenshots.
+- The explorer also shows the game's own text. The rule below about the ROM's text applies there too:
+  a name never comes from text that the explorer shows.
 - A model that is not a clearly identifiable character (a prop, a variant) gets a descriptive name.
   A variant of a known character can have the character name and a descriptive suffix, for example
   `MODEL_TEDIZ_AMMUNITION_BELT`.
@@ -106,6 +115,28 @@ The first pass named about two thirds of the functions. The second pass covers t
   `conker/src`, without the extension, for example `game_C4DC0<TAB>game/Script/Interp/interp`.
 - **Fields:** rename `unkXX` fields in a cw tree workspace, and land them yourself, as in Wave 3a.
   Fields are not exported symbols.
+
+## The viewer's audio engine names game symbols
+Conker Explorer compiles the game's audio C to WebAssembly (`viewer/scripts/build-wasm.sh`,
+`docs/formats/audio-engine.md`). Its shims and wrapper units in `viewer/wasm/` name game symbols and
+struct fields, for example `gSoundBank`, `n_syn`, `gAudioHeap`, `gSeqPlayers`, `gSeqFile`, `D_80044B20`,
+`D_8002C960`, `D_800E0D80` and `WaveTable.unk14`. The sha1 of the ROM does not cover these files.
+- **Symbols.** `tools/rename.py` also rewrites `viewer/wasm/**`, `viewer/scripts/build-wasm.sh` and
+  `viewer/scripts/acmd-console.ts`, so a rename of an exported symbol or a static keeps the shims
+  correct.
+- **Fields and types.** A field rename in a cw workspace does not touch `viewer/wasm`. Search
+  `viewer/wasm` for the old name and change it in the same pull request. If you miss one, the
+  WebAssembly build fails, and `.github/workflows/viewer.yml` runs for each change to the audio C or
+  to `conker/include`.
+- **The bank state of `audiomgr.c`.** `viewer/wasm/audio/audiomgr_unit.c` defines the names
+  `gBankListsReady`, `gLoadedBanks`, `gFreeBanks`, `gDmaBanks` and `gReleaseBanks` again, before it
+  includes `audiomgr.c`, so that `BANK_STATE` is one struct. If one of these names changes only in
+  `audiomgr.c` (a hand edit, not `rename.py`), the C still compiles for the console. `build-wasm.sh` then
+  stops with a message, and the wrapper does not compile. Change the names in the wrapper and in the
+  list in `build-wasm.sh` too.
+- **A moved file.** `tools/mvfile.py` does not change `viewer/scripts/build-wasm.sh` (`GAME_SRCS`), the
+  `#include` lines of the two wrapper units, or the path lists of `.github/workflows/viewer.yml`. When an
+  audio file moves, change these by hand.
 
 ## Review
 An independent reviewer reads the code for each proposal. The reviewer rejects a name that the code

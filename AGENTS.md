@@ -11,9 +11,9 @@ and layout. The rules that matter most:
   that exists only to match").
 - **A wrong name is worse than none.** Names follow the conventions and evidence order in
   `tools/RENAMING.md`. Without clear evidence, the address name stays.
-- **Character and model names** need runtime evidence that `tools/dyntrace` reproduces. Put the
-  rerun command (and the frame) in the commit or the PR (`tools/RENAMING.md`, "Character and model
-  names").
+- **Character and model names** need evidence that a reviewer can reproduce: a `tools/dyntrace` run,
+  or a Conker Explorer view link to the model (`viewer/`). Put the rerun command and frame, or the view
+  link, in the commit or the PR (`tools/RENAMING.md`, "Character and model names").
 
 ## Paths
 The runbooks use these names. Commands run from the repository root unless they say otherwise.

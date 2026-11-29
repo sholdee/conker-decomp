@@ -1,0 +1,278 @@
+// From RDP state to a shader: the colour combiner (both cycles, every input), the blender, alpha
+// compare, tile addressing (shift, origin, clamp, mirror and mask, done per texel as the RDP does) and
+// the texture filters. Pure string and number work: the three.js side is src/render/scene.ts.
+//
+// The structure follows noclip.website (MIT, Copyright (c) 2018 Jasper St. Pierre; see
+// THIRD_PARTY.md): the combiner input tables and the cycle rules come from its
+// src/Common/N64/RDP.ts and src/BanjoKazooie/render.ts (F3DEX_Program), the blender-to-blend-factor
+// mapping from RDP.ts:translateRenderMode, and the three-point filter from the same shader. The tile
+// addressing and the in-shader first blender cycle are new here.
+
+import type { DlMaterial, DlTile } from './dl.ts';
+import { GM, decodeCombine, decodeOtherModeH, decodeOtherModeL, type BlendCycle, type CombineCycle } from './gbi.ts';
+
+export type BlendFactor = 'zero' | 'one' | 'srcAlpha' | 'oneMinusSrcAlpha';
+
+/** GL state a material needs besides its shader. */
+export interface RenderState {
+  /** Framebuffer blending, or undefined for an opaque write. */
+  blend?: { src: BlendFactor; dst: BlendFactor };
+  depthTest: boolean;
+  depthWrite: boolean;
+  /** Decal surfaces: draw on top of coplanar geometry. */
+  decal: boolean;
+  /** 'back': draw front faces only; 'front': back faces only; 'none': both; 'both': draw nothing. */
+  cull: 'none' | 'back' | 'front' | 'both';
+  /** Draw order class: 0 opaque, 1 decal, 2 blended. */
+  layer: number;
+}
+
+export interface ShaderSource {
+  vertex: string;
+  fragment: string;
+  state: RenderState;
+  usesTexel0: boolean;
+  usesTexel1: boolean;
+  twoCycle: boolean;
+  /** The combiner as text, for the material panel. */
+  text: string[];
+}
+
+const RGB_A = ['comb.rgb', 't0.rgb', 't1.rgb', 'uPrim.rgb', 'shade.rgb', 'uEnv.rgb', 'vec3(1.0)', 'vec3(noise)'];
+const RGB_B = ['comb.rgb', 't0.rgb', 't1.rgb', 'uPrim.rgb', 'shade.rgb', 'uEnv.rgb', 'uKeyCenter', 'vec3(uK.x)'];
+const RGB_C = [
+  'comb.rgb', 't0.rgb', 't1.rgb', 'uPrim.rgb', 'shade.rgb', 'uEnv.rgb', 'uKeyScale', 'vec3(comb.a)',
+  'vec3(t0.a)', 'vec3(t1.a)', 'vec3(uPrim.a)', 'vec3(shade.a)', 'vec3(uEnv.a)', 'vec3(uLod.x)', 'vec3(uLod.y)', 'vec3(uK.y)',
+];
+const RGB_D = ['comb.rgb', 't0.rgb', 't1.rgb', 'uPrim.rgb', 'shade.rgb', 'uEnv.rgb', 'vec3(1.0)', 'vec3(0.0)'];
+const A_ABD = ['comb.a', 't0.a', 't1.a', 'uPrim.a', 'shade.a', 'uEnv.a', '1.0', '0.0'];
+const A_C = ['uLod.x', 't0.a', 't1.a', 'uPrim.a', 'shade.a', 'uEnv.a', 'uLod.y', '0.0'];
+
+/** GLSL for one combiner cycle: (a - b) * c + d, for RGB and for alpha. Out-of-range selectors are 0. */
+export function combineExpr(c: CombineCycle): { rgb: string; alpha: string } {
+  const pick = (t: string[], i: number, zero: string) => t[i] ?? zero;
+  return {
+    rgb: `(${pick(RGB_A, c.a, 'vec3(0.0)')} - ${pick(RGB_B, c.b, 'vec3(0.0)')}) * ${pick(RGB_C, c.c, 'vec3(0.0)')} + ${RGB_D[c.d]}`,
+    alpha: `(${A_ABD[c.aa]} - ${A_ABD[c.ab]}) * ${A_C[c.ac]} + ${A_ABD[c.ad]}`,
+  };
+}
+
+const uses = (c: CombineCycle, n: number) =>
+  c.a === n || c.b === n || c.c === n || c.d === n || c.c === n + 7 || c.aa === n || c.ab === n || c.ac === n || c.ad === n;
+
+/** Which texels a combine mode reads, given the cycle rules (see the fragment shader comment). */
+export function texelUse(w0: number, w1: number, twoCycle: boolean): { t0: boolean; t1: boolean } {
+  const [c0, c1] = decodeCombine(w0, w1);
+  if (!twoCycle) return { t0: uses(c1, 1) || uses(c1, 2), t1: false };
+  return { t0: uses(c0, 1) || uses(c1, 2), t1: uses(c0, 2) || uses(c1, 1) };
+}
+
+/** Maps the blender of the last cycle to GL state. */
+export function renderState(m: DlMaterial): RenderState {
+  const l = decodeOtherModeL(m.otherModeL);
+  const h = decodeOtherModeH(m.otherModeH);
+  const last: BlendCycle = h.cycleType === 1 ? l.blend[1] : l.blend[0];
+  let blend: RenderState['blend'];
+  // Without FORCE_BL the blender only blends the anti-aliased edge pixels of a surface.
+  if (l.forceBl && last.m === 1 && last.p === 0) {
+    // With ALPHA_CVG_SEL (and no CVG_X_ALPHA) the blender's alpha is the pixel coverage: full inside a surface.
+    const src: BlendFactor = last.a === 3 ? 'zero' : l.alphaCvgSel && !l.cvgXAlpha ? 'one' : 'srcAlpha';
+    let dst: BlendFactor;
+    if (last.b === 0) dst = src === 'srcAlpha' ? 'oneMinusSrcAlpha' : src === 'one' ? 'zero' : 'one';
+    else if (last.b === 3) dst = 'zero';
+    else dst = 'one'; // memory coverage (full) or one
+    if (!(src === 'one' && dst === 'zero')) blend = { src, dst };
+  }
+  const front = (m.geometryMode & GM.CULL_FRONT) !== 0;
+  const back = (m.geometryMode & GM.CULL_BACK) !== 0;
+  const decal = l.zMode === 3;
+  return {
+    blend,
+    depthTest: l.zCmp,
+    depthWrite: l.zUpd,
+    decal,
+    cull: front && back ? 'both' : back ? 'back' : front ? 'front' : 'none',
+    layer: blend ? 2 : decal ? 1 : 0,
+  };
+}
+
+/** Alpha below which a pixel is dropped: 'blend' compares with the blend colour's alpha. */
+export function alphaTest(m: DlMaterial): { mode: 'none' | 'blend' | 'dither' | 'coverage' } {
+  const l = decodeOtherModeL(m.otherModeL);
+  if (l.alphaCompare === 1) return { mode: 'blend' };
+  if (l.alphaCompare === 3) return { mode: 'dither' };
+  // CVG_X_ALPHA multiplies the 3-bit pixel coverage by alpha; a pixel whose coverage rounds to 0 is not written.
+  if (l.cvgXAlpha) return { mode: 'coverage' };
+  return { mode: 'none' };
+}
+
+const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+
+/** GLSL that maps a texel coordinate through one tile: shift, origin, clamp, mirror, mask. */
+export function tileFunction(name: string, t: DlTile): string {
+  // src: general RDP behaviour (tile descriptor fields of G_SETTILE and G_SETTILESIZE)
+  const shift = (s: number) => (s === 0 ? 1 : s <= 10 ? 1 / (1 << s) : 1 << (16 - s));
+  const axis = (v: string, cm: number, mask: number, ul: number, lr: number) => {
+    let s = '';
+    // Clamping happens when asked for, and always when the tile has no mask.
+    if (cm & 2 || mask === 0) s += `  ${v} = clamp(${v}, 0, ${Math.max(0, (lr - ul) >> 2)});\n`;
+    if (mask > 0) {
+      if (cm & 1) s += `  if (((${v} >> ${mask}) & 1) != 0) ${v} = ~${v};\n`;
+      s += `  ${v} &= ${(1 << mask) - 1};\n`;
+    }
+    return s;
+  };
+  // uTile0Off / uTile1Off: texels the run-time state moves the tile origin by (texture scrolling, the eye tiles):
+  // the difference between the G_SETTILESIZE the game writes and the one in the file.
+  const off = `u${name[0].toUpperCase()}${name.slice(1)}Off`;
+  return `
+uniform vec2 ${off};
+vec2 ${name}Coord(vec2 st) {
+  return st * vec2(${f(shift(t.shiftS))}, ${f(shift(t.shiftT))}) - vec2(${f(t.uls / 4)}, ${f(t.ult / 4)}) - ${off};
+}
+vec4 ${name}Texel(sampler2D tex, ivec2 size, ivec2 p) {
+  int s = p.x;
+  int t = p.y;
+${axis('s', t.cmS, t.maskS, t.uls, t.lrs)}${axis('t', t.cmT, t.maskT, t.ult, t.lrt)}  return texelFetch(tex, clamp(ivec2(s, t), ivec2(0), size - 1), 0);
+}
+vec4 ${name}Sample(sampler2D tex, ivec2 size, vec2 st) {
+  vec2 p = ${name}Coord(st);
+  if (uFilter == 0) return ${name}Texel(tex, size, ivec2(floor(p + 0.5)));
+  ivec2 i = ivec2(floor(p));
+  vec2 fr = p - floor(p);
+  vec4 c00 = ${name}Texel(tex, size, i);
+  vec4 c10 = ${name}Texel(tex, size, i + ivec2(1, 0));
+  vec4 c01 = ${name}Texel(tex, size, i + ivec2(0, 1));
+  vec4 c11 = ${name}Texel(tex, size, i + ivec2(1, 1));
+  if (uFilter == 1) return mix(mix(c00, c10, fr.x), mix(c01, c11, fr.x), fr.y);
+  // The N64's "bilinear" filter reads three texels: the triangle of the 2x2 cell the point falls in.
+  if (fr.x + fr.y < 1.0) return c00 + fr.x * (c10 - c00) + fr.y * (c01 - c00);
+  return c11 + (1.0 - fr.x) * (c01 - c11) + (1.0 - fr.y) * (c10 - c11);
+}
+`;
+}
+
+/** Blender inputs in GLSL. `mem` is unknown in a shader; callers avoid it. */
+function blendExpr(c: BlendCycle): string | undefined {
+  if (c.p === 1 || c.m === 1) return undefined;
+  const P = ['px.rgb', '', 'uBlend.rgb', 'uFog.rgb'];
+  const A = ['px.a', 'uFog.a', 'shade.a', '0.0'];
+  const a = A[c.a];
+  const b = c.b === 0 ? `(1.0 - ${a})` : c.b === 2 ? '1.0' : c.b === 1 ? '1.0' : '0.0';
+  return `blend2(${P[c.p]}, ${a}, ${P[c.m]}, ${b})`;
+}
+
+/**
+ * Builds the shaders for a material.
+ *
+ * Cycle rules: in one-cycle mode the combiner runs its second-cycle settings, TEXEL1 reads the same
+ * texel as TEXEL0 and COMBINED is 0. In two-cycle mode the second cycle sees TEXEL0 and TEXEL1
+ * swapped and COMBINED is the first cycle's result. The blender runs its first-cycle settings in
+ * one-cycle mode.
+ */
+export function buildShader(m: DlMaterial): ShaderSource {
+  const h = decodeOtherModeH(m.otherModeH);
+  const l = decodeOtherModeL(m.otherModeL);
+  const twoCycle = h.cycleType === 1;
+  const [c0, c1] = decodeCombine(m.combine.w0, m.combine.w1);
+  const use = texelUse(m.combine.w0, m.combine.w1, twoCycle);
+  const tex0 = use.t0 && m.texture.on && m.tiles[0].image >= 0;
+  const tex1 = use.t1 && m.texture.on && m.tiles[1].image >= 0;
+  const lighting = (m.geometryMode & GM.LIGHTING) !== 0;
+  const texgen = lighting && (m.geometryMode & GM.TEXTURE_GEN) !== 0;
+  const fog = (m.geometryMode & GM.FOG) !== 0;
+  const state = renderState(m);
+  const test = alphaTest(m);
+  const e0 = combineExpr(c0);
+  const e1 = combineExpr(c1);
+
+  // G_TEXTURE_GEN: s and t come from the normal in eye space; 0x8000 (S10.5) spans the unit range
+  // before the texture scale, which is 1024 texels at a scale of 1.
+  const genS = (m.texture.scaleS / 65536) * 1024;
+  const genT = (m.texture.scaleT / 65536) * 1024;
+
+  const vertex = `
+in vec4 aColor;
+in vec2 aUv;
+uniform vec3 uAmbient;
+uniform vec3 uLightColor;
+uniform vec3 uLightDir;
+uniform float uLighting;
+uniform float uFogAmount;
+out vec4 vShade;
+out vec2 vUv;
+void main() {
+  vec4 shade = aColor;
+  vUv = aUv;
+${lighting ? `  if (dot(normal, normal) > 0.25) {
+    vec3 n = normalize(normalMatrix * normal);
+    // Rare's microcode lights the vertex colour instead of replacing it (displaylist.md).
+    vec3 lit = min(uAmbient + uLightColor * max(dot(n, uLightDir), 0.0), vec3(1.0));
+    shade.rgb = mix(shade.rgb, shade.rgb * lit, uLighting);
+${texgen ? `    vUv = (n.xy * vec2(0.5, -0.5) + 0.5) * vec2(${f(genS)}, ${f(genT)});\n` : ''}  }
+` : ''}${fog ? '  shade.a = uFogAmount;\n' : ''}  vShade = shade;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+  // The first of two blender cycles always runs. The last one blends only with FORCE_BL (or on an
+  // anti-aliased edge); otherwise it passes its P input through.
+  const first = twoCycle ? blendExpr(l.blend[0]) : undefined;
+  const lastCycle = twoCycle ? l.blend[1] : l.blend[0];
+  const lastP = ['', '', 'uBlend.rgb', 'uFog.rgb'][lastCycle.p];
+  const lastInShader = state.blend ? undefined : l.forceBl ? blendExpr(lastCycle) : lastP || undefined;
+  // Alpha the framebuffer blend multiplies by: the blender's A input of the last cycle.
+  const outAlpha = !state.blend ? '1.0' : lastCycle.a === 1 ? 'uFog.a' : lastCycle.a === 2 ? 'shade.a' : 'px.a';
+
+  const fragment = `
+precision highp float;
+precision highp int;
+in vec4 vShade;
+in vec2 vUv;
+uniform vec4 uPrim;
+uniform vec4 uEnv;
+uniform vec4 uFog;
+uniform vec4 uBlend;
+uniform vec2 uLod;
+uniform vec2 uK;
+uniform vec3 uKeyCenter;
+uniform vec3 uKeyScale;
+uniform int uFilter;
+uniform float uWire;
+uniform sampler2D uTex0;
+uniform sampler2D uTex1;
+uniform ivec2 uSize0;
+uniform ivec2 uSize1;
+out vec4 fragColor;
+${tex0 ? tileFunction('tile0', m.tiles[0]) : ''}${tex1 ? tileFunction('tile1', m.tiles[1]) : ''}
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+vec3 blend2(vec3 p, float a, vec3 m, float b) {
+  float d = a + b;
+  return d > 0.0 ? (p * a + m * b) / d : p;
+}
+vec4 cycle0(vec4 comb, vec4 t0, vec4 t1, vec4 shade, float noise) {
+  return vec4(${e0.rgb}, ${e0.alpha});
+}
+vec4 cycle1(vec4 comb, vec4 t0, vec4 t1, vec4 shade, float noise) {
+  return vec4(${e1.rgb}, ${e1.alpha});
+}
+void main() {
+  vec4 shade = vShade;
+  float noise = hash(gl_FragCoord.xy);
+  vec4 tex0 = ${tex0 ? 'tile0Sample(uTex0, uSize0, vUv)' : 'vec4(1.0)'};
+  vec4 tex1 = ${tex1 ? 'tile1Sample(uTex1, uSize1, vUv)' : twoCycle ? 'vec4(1.0)' : 'tex0'};
+${twoCycle
+  ? `  vec4 px = clamp(cycle0(vec4(0.0), tex0, tex1, shade, noise), 0.0, 1.0);
+  px = clamp(cycle1(px, tex1, tex0, shade, noise), 0.0, 1.0);`
+  : `  vec4 px = clamp(cycle1(vec4(0.0), tex0, tex0, shade, noise), 0.0, 1.0);`}
+${test.mode === 'blend' ? '  if (uWire < 0.5 && px.a < uBlend.a) discard;\n' : ''}${test.mode === 'dither' ? '  if (uWire < 0.5 && px.a < noise) discard;\n' : ''}${test.mode === 'coverage' ? '  if (uWire < 0.5 && px.a < 0.125) discard;\n' : ''}${first ? `  px.rgb = ${first};\n` : ''}${lastInShader ? `  px.rgb = ${lastInShader};\n` : ''}  fragColor = vec4(px.rgb, uWire > 0.5 ? 1.0 : ${outAlpha});
+}
+`;
+
+  const text = twoCycle
+    ? [`cycle 1 rgb: ${e0.rgb}`, `cycle 1 alpha: ${e0.alpha}`, `cycle 2 rgb: ${e1.rgb}`, `cycle 2 alpha: ${e1.alpha}`]
+    : [`rgb: ${e1.rgb}`, `alpha: ${e1.alpha}`];
+  return { vertex, fragment, state, usesTexel0: tex0, usesTexel1: tex1, twoCycle, text };
+}

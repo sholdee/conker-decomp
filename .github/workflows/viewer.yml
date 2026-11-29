@@ -1,0 +1,87 @@
+name: Conker Explorer
+
+# Typechecks, tests and builds the asset viewer in viewer/. On master, it also deploys the static build to
+# GitHub Pages. CI has no ROMs, so the tests that need a ROM skip. The build contains no game data: users
+# drop in their own ROM.
+#
+# The viewer's audio engine is the game's own audio C compiled to WebAssembly, so changes to that C also
+# run this workflow. The path lists below name everything that viewer/scripts/build-wasm.sh reads from
+# conker/ (checked with `clang -MM` over its sources): the directories of its GAME_SRCS, which are also
+# what the wrapper units in viewer/wasm include, and conker/include. Keep the two lists the same, and add
+# a directory to both when GAME_SRCS gains one.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'viewer/**'
+      - 'conker/include/**'
+      - 'conker/src/libultra/audio/**'
+      - 'conker/src/libultra/gu/**'
+      - 'conker/src/init/Audio/**'
+      - 'conker/src/game/Math/**'
+      - '.github/workflows/viewer.yml'
+  pull_request:
+    paths:
+      - 'viewer/**'
+      - 'conker/include/**'
+      - 'conker/src/libultra/audio/**'
+      - 'conker/src/libultra/gu/**'
+      - 'conker/src/init/Audio/**'
+      - 'conker/src/game/Math/**'
+      - '.github/workflows/viewer.yml'
+
+permissions: {}
+
+concurrency:
+  group: viewer-${{ github.event.pull_request.number || github.ref }}
+  # Cancel superseded PR runs only: a push to master must not cancel a Pages deploy in progress.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Typecheck, test, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: viewer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+      - run: npm ci --ignore-scripts
+      # viewer/src/wasm/conker_audio.wasm. The script downloads the wasi-sdk release that it pins by version
+      # and SHA-256, and checks the digest before it unpacks anything. There is no cache on purpose: a
+      # restored toolchain would not be checked again, and this job's output is what Pages serves.
+      - name: Build the audio engine (WebAssembly)
+        run: bash scripts/build-wasm.sh
+      - run: npx tsc --noEmit -p .
+      - run: npx vitest run
+      - run: npx vite build
+      - name: Upload the site
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: viewer/dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write # publish the site
+      id-token: write # deploy-pages authenticates with OIDC
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

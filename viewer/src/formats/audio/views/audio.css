@@ -1,0 +1,36 @@
+/* Audio views. Colors come only from the theme variables in src/ui/styles.css. */
+.au { padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; max-width: 1200px; }
+.au h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+.au-facts { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; }
+.au-facts span b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.au-facts span { color: var(--muted); }
+.au-facts span b { color: var(--text); margin-left: 4px; }
+.au-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.au-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.au-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.au-wave { width: 100%; height: 160px; display: block; border-radius: 6px; background: var(--panel-2); }
+.au-wave.mini { height: 56px; }
+.au-roll { width: 100%; display: block; border-radius: 6px; background: var(--panel-2); cursor: crosshair; }
+.au-table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.au-table th, .au-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.au-table th { color: var(--muted); font-weight: 600; font-size: 12px; position: sticky; top: 0; background: var(--panel); }
+.au-table td.num, .au-table th.num { text-align: right; }
+.au-table tr.sel td { background: var(--sel); }
+.au-table tr.click { cursor: pointer; }
+.au-table tr.click:hover td { background: var(--panel-2); }
+.au-split { display: grid; grid-template-columns: 220px 1fr; gap: 14px; min-height: 0; }
+.au-list { max-height: 70vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.au-list button { display: flex; width: 100%; text-align: left; gap: 8px; border: 0; background: none; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+.au-list button:hover { background: var(--panel-2); }
+.au-list button[aria-pressed='true'] { background: var(--sel); }
+.au-list button .m { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.au-scroll { max-height: 70vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.au-keys { position: relative; height: 18px; border-radius: 4px; background: var(--panel-2); overflow: hidden; }
+.au-keys i { position: absolute; top: 3px; bottom: 3px; background: var(--accent); border-radius: 3px; opacity: 0.85; }
+.au-keys b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); }
+.au-note { font-size: 12.5px; color: var(--muted); }
+.au-hover { font-size: 12.5px; color: var(--muted); min-height: 18px; font-variant-numeric: tabular-nums; }
+.au-play { min-width: 64px; }
+@media (max-width: 800px) { .au-split { grid-template-columns: 1fr; } }
+.au .btn:disabled, .au button:disabled { opacity: 0.45; cursor: not-allowed; }
+.au-table th.keys { min-width: 100px; }

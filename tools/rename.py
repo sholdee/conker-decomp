@@ -6,7 +6,8 @@
 FILE.tsv has one `old<TAB>new` pair per line (# comments allowed). The whole batch is applied at once:
   1. validate: old names exist; new names are valid identifiers, unique, and unused anywhere in the tree;
   2. under the land lock: rewrite symbol_addrs.us.txt (the splat name source), replace every whole-word
-     occurrence in conker/src (.c/.h/.s), conker/include, and the linker symbol files;
+     occurrence in conker/src (.c/.h/.s), conker/include, the linker symbol files, the tools/ files that
+     name symbols and the viewer's audio engine shims (viewer/wasm);
   3. re-run splat (regenerates asm/ with the new names), restore the auto symbol files, rebuild with make -B;
   4. commit only if the whole-ROM sha1 still matches; otherwise restore everything exactly.
 """
@@ -60,6 +61,20 @@ def address_of(name, table):
 # tools/dyntrace/instrument.py and the level runs of tools/shifttest)
 TOOL_FILES = ["tools/hasm_proofs.tsv"] + ["tools/dyntrace/" + n for n in ("candidates.txt", "probes.tsv", "runtime.c", "warp.c")]
 
+# the viewer's audio engine compiles conker/src C to WebAssembly (viewer/scripts/build-wasm.sh). Its shims and
+# wrapper units name game symbols: viewer/wasm/audio/audiomgr_unit.c redefines five statics of audiomgr.c by
+# name, and a rename that misses it breaks the bank loader with no build error (see RENAMING.md).
+# viewer/scripts/build-wasm.sh checks that audiomgr.c still has those names, and the console check
+# viewer/scripts/acmd-console.ts writes dyntrace probes that name symbols. The ROM's sha1 does not cover
+# these files: .github/workflows/viewer.yml builds the module.
+VIEWER_SCRIPTS = ["viewer/scripts/build-wasm.sh", "viewer/scripts/acmd-console.ts"]
+VIEWER_GLOBS = ["viewer/wasm/**/*.c", "viewer/wasm/**/*.h"] + VIEWER_SCRIPTS
+
+
+def viewer_paths():
+    """The git pathspecs of the viewer files above: only those that git tracks (a tree without the viewer has none)."""
+    return [p for p in ["viewer/wasm"] + VIEWER_SCRIPTS if mw.git("ls-files", "--", p).strip()]
+
 
 def files():
     out = []
@@ -67,6 +82,8 @@ def files():
         out += [p for p in M.glob(g) if p.is_file()]
     # the hand-written asm proofs are keyed by function name: tools/accounting.py fails if they go stale
     out += [REPO / f for f in TOOL_FILES]
+    for g in VIEWER_GLOBS:
+        out += [p for p in REPO.glob(g) if p.is_file()]
     return sorted(set(p for p in out if p.is_file()))
 
 
@@ -153,7 +170,7 @@ def main():
             print(f"ok: {len(pairs)} renames validate")
             return
         dirty = mw.git("status", "--porcelain", "--", "conker/src", "conker/include", "conker/symbol_addrs.us.txt",
-                       *TOOL_FILES).strip()
+                       *TOOL_FILES, *viewer_paths()).strip()
         if dirty:
             sys.exit(f"main has uncommitted edits: {dirty}")
         tmp, orig = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
@@ -173,7 +190,7 @@ def main():
         if not ok:
             errs = [l for l in r.stdout.splitlines() if "rror" in l or "undefined reference" in l][:20]
             mw.git("checkout", "--", "conker/src", "conker/include", "conker/symbol_addrs.us.txt",
-                   "conker/undefined_syms.us.txt", "conker/undefined_funcs.us.txt", *TOOL_FILES)
+                   "conker/undefined_syms.us.txt", "conker/undefined_funcs.us.txt", *TOOL_FILES, *viewer_paths())
             for f in AUTO:  # untracked: put the pre-rename copies back
                 shutil.copy(orig / f, M / f)
             mw.run("python3 ../tools/n64splat/split.py conker.us.yaml >/dev/null 2>&1", M, timeout=3600)

@@ -59,6 +59,34 @@ SOFTWARE.
 DevOldSchool's project is not a fork. Its own reused material (ultralib, Rare-modified library sources
 from n64decomp/007, RSP sources) was not copied here. Only its configuration and names were used.
 
+### ares (ISC)
+
+<https://github.com/ares-emulator/ares> is a multi-system emulator. The RSP interpreter of the asset
+viewer, `viewer/wasm/rsp/rsp.c` and `rsp.h`, is a C port of its N64 RSP (`ares/n64/rsp/` at commit
+1875ec6ec4942e162b1ac84ed482dc8d960ed69f: `rsp.hpp`, `rsp.cpp`, `interpreter.cpp`, `interpreter-ipu.cpp`,
+`interpreter-scc.cpp`, `interpreter-vpu.cpp`, `dma.cpp`, `io.cpp`). The two files carry this notice:
+
+```
+Copyright (c) 2004-2025 ares team, Near et al
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
+No other part of ares was used. The viewer's audio module (`viewer/src/wasm/conker_audio.wasm`, a build
+artefact) links this port with the game's own audio C from `conker/src`. It is built with wasi-sdk
+(<https://github.com/WebAssembly/wasi-sdk>, Apache-2.0 with LLVM exceptions), which is downloaded at
+build time and is not part of this repository; no wasi-libc code is linked into the module.
+
 ## Other decompilations used as references
 
 Rare's other N64 games use the same modified audio library (n_audio). The decompilations below were
@@ -104,6 +132,48 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Code adapted into the asset viewer (`viewer/`)
+
+### magcius/noclip.website (MIT)
+
+<https://github.com/magcius/noclip.website> is a viewer for the levels of many games. Its generic
+Nintendo 64 code was used as the model for parts of the Conker Explorer renderer. No Conker-specific
+code comes from it (it has none); every difference between Conker's microcode and stock F3DEX2 was
+worked out from this repository's C and from the ROM (`docs/formats/displaylist.md`).
+
+- `viewer/src/n64/combiner.ts`: the colour combiner input tables and cycle rules, the mapping from
+  the RDP blender to blend factors and depth state, and the three-point texture filter, adapted from
+  `src/Common/N64/RDP.ts` and `src/BanjoKazooie/render.ts` (`F3DEX_Program`).
+
+That file names its source in its header comment. The licence notice:
+
+> MIT License
+>
+> Copyright (c) 2018 Jasper St. Pierre
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+> associated documentation files (the "Software"), to deal in the Software without restriction,
+> including without limitation the rights to use, copy, modify, merge, publish, distribute,
+> sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or
+> substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+> NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+> NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+> DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+> OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+### npm packages bundled into the site (MIT)
+
+The Conker Explorer build (`viewer/dist`, deployed to GitHub Pages) bundles three packages, each under
+the MIT licence: three (<https://github.com/mrdoob/three.js>, including its `examples/jsm` modules),
+preact (<https://github.com/preactjs/preact>) and fflate (<https://github.com/101arrowz/fflate>). The
+build writes their licence texts to `dist/licenses.md` (Vite's `build.license`). Development tools
+(Vite, TypeScript, Vitest, Playwright) are not part of the site.
 
 ## Nintendo SDK (libultra) material
 
