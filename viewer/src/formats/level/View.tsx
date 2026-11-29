@@ -15,7 +15,7 @@ import type { DecodedModel } from '../model/common.ts';
 import { pickDetail, pickLabel } from './describe.ts';
 import { OVERLAYS, type OverlayId } from './overlays.ts';
 import { LevelViewer, levelModelJobs, loadLevelModels, type LayerId, type Pick } from './scene3d.ts';
-import type { LevelScene } from './types.ts';
+import type { CharacterPoseMode, LevelScene } from './types.ts';
 import './level.css';
 
 const LAYERS: { id: LayerId; label: string; title: string; dflt: boolean }[] = [
@@ -30,6 +30,12 @@ const LAYERS: { id: LayerId; label: string; title: string; dflt: boolean }[] = [
 const DEFAULT_OVERLAYS: OverlayId[] = [];
 const FILTERS: FilterMode[] = ['n64', 'bilinear', 'nearest'];
 const BUDGETS = [500, 1500, 4000, 100000];
+/** The characters' pose (pose.ts:characterPose); link key `lp`: '' game, 's' spawn, 'b' bind. */
+const POSES: { id: CharacterPoseMode; key: string; label: string; title: string }[] = [
+  { id: 'game', key: '', label: 'After spawn', title: 'The pose each character settles in: its spawn anim (anim 0) played to its end, then the anim its state handler starts; player 1 in the default idle (anim 0xF)' },
+  { id: 'spawn', key: 's', label: 'Spawn frame', title: 'Anim 0 at frame 0, as collision_allocAnimState starts it: the instant the actor spawns (a rise-from-ground clip starts underground)' },
+  { id: 'bind', key: 'b', label: 'Bind pose', title: 'The model as stored, without an animation' },
+];
 
 const letters = (ids: string[], all: { id: string }[]) => ids.map((id) => all.findIndex((a) => a.id === id).toString(36)).join('');
 const fromLetters = <T extends string>(s: string | undefined, all: { id: T }[]): Set<T> | null =>
@@ -46,6 +52,8 @@ function linkState() {
     filter: FILTERS.includes(p.f as FilterMode) ? (p.f as FilterMode) : 'n64',
     lighting: decodeFlag(p.l, true),
     drawDistance: decodeFlag(p.ld, false),
+    zoneCulling: decodeFlag(p.lz, false),
+    pose: POSES.find((x) => x.key === (p.lp ?? ''))?.id ?? 'game',
     budget: BUDGETS.includes(Number(p.lb)) ? Number(p.lb) : 1500,
     selection: sel ? { kind: sel[1], index: Number(sel[2]) } : null,
   };
@@ -67,16 +75,18 @@ export default function LevelView(props: ViewProps<LevelScene>) {
   const [filter, setFilter] = useState<FilterMode>(init.filter);
   const [lighting, setLighting] = useState(init.lighting);
   const [drawDistance, setDrawDistance] = useState(init.drawDistance);
+  const [zoneCulling, setZoneCulling] = useState(init.zoneCulling);
+  const [pose, setPose] = useState<CharacterPoseMode>(init.pose);
   const [budget, setBudget] = useState(init.budget);
   const [selection, setSelection] = useState<Pick | null>(init.selection);
   const [tab, setTab] = useState<'scene' | 'objects' | 'characters' | 'markers'>('scene');
   const [loading, setLoading] = useState({ done: 0, total: 0, errors: [] as string[] });
-  const [stats, setStats] = useState({ drawn: 0, culled: 0, budgetCut: 0, distanceCut: 0 });
+  const [stats, setStats] = useState<{ drawn: number; culled: number; budgetCut: number; distanceCut: number; zoneCut?: number }>({ drawn: 0, culled: 0, budgetCut: 0, distanceCut: 0 });
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const themeTick = useThemeTick();
   const background = () => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#141311';
-  const options = () => ({ layers, overlays, filter, lighting, drawDistance, budget, background: background() });
+  const options = () => ({ layers, overlays, filter, lighting, drawDistance, zoneCulling, pose, budget, background: background() });
 
   // The viewer, and the models it needs (geometry first, then the object and character models).
   useEffect(() => {
@@ -119,9 +129,11 @@ export default function LevelView(props: ViewProps<LevelScene>) {
       f: filter === 'n64' ? '' : filter,
       l: encodeFlag(lighting, true),
       ld: encodeFlag(drawDistance, false),
+      lz: encodeFlag(zoneCulling, false),
+      lp: POSES.find((x) => x.id === pose)?.key ?? '',
       lb: budget === 1500 ? '' : String(budget),
     });
-  }, [layers, overlays, filter, lighting, drawDistance, budget, themeTick]);
+  }, [layers, overlays, filter, lighting, drawDistance, zoneCulling, pose, budget, themeTick]);
 
   useEffect(() => {
     viewer.current?.select(selection);
@@ -258,6 +270,7 @@ export default function LevelView(props: ViewProps<LevelScene>) {
             {loading.total > loading.done ? `loading models ${loading.done}/${loading.total} · ` : ''}
             {stats.drawn.toLocaleString()} drawn{stats.budgetCut ? ` · ${stats.budgetCut} over budget` : ''}
             {stats.distanceCut ? ` · ${stats.distanceCut} past draw distance` : ''}
+            {stats.zoneCut ? ` · ${stats.zoneCut} zone-culled` : ''}
           </span>
         </div>
         <div class="mv-bar lv-bar lv-overlays">
@@ -351,10 +364,27 @@ export default function LevelView(props: ViewProps<LevelScene>) {
                   class="btn small"
                   aria-pressed={drawDistance}
                   onClick={() => setDrawDistance(!drawDistance)}
-                  title={`The game's far plane (${v.fog?.far ?? v.header?.farPlane}) and each object's draw distance`}
+                  title={`The game's far plane (${v.fog?.far ?? v.header?.farPlane}), each object's draw distance and frustum test (gfx_buildDrawLists, view_testCylinderInView) and each character's cull distance (actor_updateCulling)`}
                 >
                   Game draw distance
                 </button>
+                {v.zoneTree && (
+                  <button
+                    class="btn small"
+                    aria-pressed={zoneCulling}
+                    onClick={() => setZoneCulling(!zoneCulling)}
+                    title={`Hide what the zone tree hides from this camera (zone_isPointHiddenFromView): ${v.objects.filter((o) => o.zoneCulled && o.drawn).length} objects with effectFlags 0x100, ${v.characters.filter((c) => c.cull?.zoneCulled).length} characters with objFlags 0x800000${v.zoneTree.pvs ? '; the quadtree node bitmap of the camera\'s leaf and the frustum' : '; the frustum (this level has no node bitmap)'}`}
+                  >
+                    Zone culling
+                  </button>
+                )}
+                <div class="seg" role="group" aria-label="Character pose">
+                  {POSES.map((x) => (
+                    <button key={x.id} aria-pressed={pose === x.id} title={x.title} onClick={() => setPose(x.id)}>
+                      {x.label}
+                    </button>
+                  ))}
+                </div>
                 <label class="fine lv-budget">
                   Draw budget{' '}
                   <select value={budget} onChange={(e) => setBudget(Number((e.target as HTMLSelectElement).value))}>

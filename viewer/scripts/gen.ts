@@ -315,6 +315,25 @@ function genLevelScene(): string {
     s += `/** gCharacterTypeGroups (${file}): player_getBaseCharacterType maps a model to the first id of its row (the bank 02 clip owner). */\n`;
     s += `export const CHARACTER_TYPE_GROUPS: readonly (readonly number[])[] = [\n${rows.map((r) => `  [${r.map((x) => `0x${x.toString(16).toUpperCase()}`).join(', ')}],`).join('\n')}\n];\n`;
   }
+  {
+    // gSubModelLists: per ModelDef.subModelList, the model's ids (subModelCount LODs, then extraModelCount models).
+    const file = 'src/game/Collision/PartSets/partsets.c';
+    const src = strip(read(file));
+    const types = new Map(parseEnum('include/structs.h', 'CharacterType').map(([v, n]) => [n, v]));
+    const ptrs = /gSubModelLists\[(\d+)\] = \{([^}]*)\}/.exec(src);
+    if (!ptrs) throw new Error(`gSubModelLists not found in ${file}`);
+    const rows = ptrs[2].split(',').map((x) => x.trim()).filter(Boolean).map((name) => {
+      if (name === 'NULL') return null;
+      const r = new RegExp(`const u8 ${name}\\[\\d+\\] = \\{([^}]*)\\}`).exec(src);
+      if (!r) throw new Error(`${name} not found in ${file}`);
+      const ids = r[1].split(',').map((x) => x.trim()).filter(Boolean).map((x) => (/^(0x[0-9A-Fa-f]+|\d+)$/.test(x) ? Number(x) : types.get(x)));
+      if (ids.some((x) => x === undefined)) throw new Error(`${name}: cannot resolve its ids`);
+      return ids as number[];
+    });
+    if (rows.length !== Number(ptrs[1])) throw new Error(`gSubModelLists: ${rows.length} rows, expected ${ptrs[1]}`);
+    s += `/** gSubModelLists (${file}): per ModelDef.subModelList, Actor.modelIds (the LODs first; actor_selectLod). */\n`;
+    s += `export const SUB_MODEL_LISTS: readonly (readonly number[] | null)[] = [\n${rows.map((r) => (r ? `  [${r.map((x) => `0x${x.toString(16).toUpperCase()}`).join(', ')}],` : '  null,')).join('\n')}\n];\n`;
+  }
   return s;
 }
 

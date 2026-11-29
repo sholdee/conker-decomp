@@ -17,6 +17,8 @@ import type { DlColor } from '../../src/n64/dl.ts';
 import { buildScene, type FilterMode } from '../../src/render/scene.ts';
 import { initialRuntimeState, runtimeFrame } from '../../src/runtime/model.ts';
 import { withRenderModeTable } from '../../src/runtime/rendermode.ts';
+import { LevelContent, levelModelJobs } from '../../src/formats/level/scene3d.ts';
+import type { LevelScene } from '../../src/formats/level/types.ts';
 
 export interface SceneSpec {
   /** Explorer asset id: t/4/<level> (level geometry) or t/1/<character type> (character model). */
@@ -257,7 +259,124 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
   };
 }
 
-const api = { load, render };
+/** An assembled level scene (lvl/<level>) drawn through LevelContent, the level view's own content and culling. */
+export interface LevelSpec extends Omit<SceneSpec, 'asset' | 'pose' | 'parts'> {
+  level: number;
+  /** LevelContent.cull's options: the game's draw distances and frustum test, and the zone culling. */
+  drawDistance: boolean;
+  zoneCulling: boolean;
+  /** Draw the characters spawned at load too (in the level view's pose). */
+  characters: boolean;
+}
+
+export interface LevelResult {
+  /** (width * ss) x (height * ss): B = 1 level mesh, 2 object, 3 character; R, G = its index + 1 (low, high). */
+  ids: string;
+  /** db_Object_array indices of the objects left visible by the culling. */
+  objects: number[];
+  /** The fields of view the culling took from the projection (degrees). */
+  fov: [number, number] | null;
+}
+
+// The level view's content (scene3d.ts: LevelContent) with its own culling (visibility.ts), from the capture's
+// camera. Only the identity pass is drawn: which level mesh, object or character is nearest at each sample.
+async function renderLevel(spec: LevelSpec): Promise<LevelResult> {
+  if (!ex) throw new Error('no ROM loaded');
+  const a = ex.asset(`lvl/${spec.level}`);
+  if (!a) throw new Error(`no asset lvl/${spec.level}`);
+  const v = (await ex.decode(a)).value as LevelScene;
+  const content = new LevelContent(v, { filter: 'n64', lighting: true }, {
+    geometry: true, objects: true, characters: spec.characters, parts: false, object: (o) => o.drawn, character: (c) => c.atLoad,
+  });
+  for (const j of levelModelJobs(v, content, { characters: spec.characters })) {
+    const m = ex.asset(j.id);
+    if (m) j.add((await ex.decode(m)).value as DecodedModel);
+  }
+  const cam = new THREE.Camera();
+  cam.matrixAutoUpdate = false;
+  cam.matrixWorldAutoUpdate = false;
+  cam.projectionMatrix.fromArray(spec.proj);
+  cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  cam.matrixWorldInverse.fromArray(spec.view);
+  cam.matrixWorld.copy(cam.matrixWorldInverse).invert();
+  content.cull(cam, { drawDistance: spec.drawDistance, budget: Infinity, zoneCulling: spec.zoneCulling });
+  const p = cam.projectionMatrix.elements;
+  const fov: [number, number] | null = content.viewCameraOf(cam) ? [(Math.atan(-p[11] / p[0]) * 360) / Math.PI, (Math.atan(-p[11] / p[5]) * 360) / Math.PI] : null;
+
+  const W = spec.width * spec.ss;
+  const H = spec.height * spec.ss;
+  renderer ??= new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+  const r = renderer;
+  r.setPixelRatio(1);
+  r.outputColorSpace = THREE.LinearSRGBColorSpace;
+  const target = new THREE.WebGLRenderTarget(W, H, { samples: 0, colorSpace: THREE.NoColorSpace, depthBuffer: true });
+  const vs = spec.viewport.scale;
+  const vt = spec.viewport.trans;
+  const left = (vt[0] - vs[0]) / 4 + (spec.pixelOffset?.[0] ?? 0);
+  const top = (vt[1] - vs[1]) / 4 + (spec.pixelOffset?.[1] ?? 0);
+  target.viewport.set(left * spec.ss, (spec.height - top - (vs[1] * 2) / 4) * spec.ss, ((vs[0] * 2) / 4) * spec.ss, ((vs[1] * 2) / 4) * spec.ss);
+  const sc = spec.scissor ?? { ulx: 0, uly: 0, lrx: spec.width, lry: spec.height };
+  target.scissor.set(sc.ulx * spec.ss, (spec.height - sc.lry) * spec.ss, (sc.lrx - sc.ulx) * spec.ss, (sc.lry - sc.uly) * spec.ss);
+
+  // The identity materials. Surfaces that write no depth are left out: the game's mask is its Z buffer.
+  const objects = new Set<number>();
+  const made: THREE.Material[] = [];
+  const restore: [THREE.Mesh, THREE.Material | THREE.Material[], boolean][] = [];
+  content.root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const pick = m.userData.pick as { kind: string; index: number } | undefined;
+    const mat = m.material as THREE.Material;
+    restore.push([m, m.material, m.visible]);
+    if (!pick || !mat || !mat.depthWrite || !(mat as THREE.Material).visible) {
+      m.visible = false;
+      return;
+    }
+    const kind = pick.kind === 'mesh' ? 1 : pick.kind === 'object' ? 2 : 3;
+    const id = pick.kind === 'mesh' ? 1 : pick.index + 1;
+    if (kind === 2 && m.visible) objects.add(pick.index);
+    const im = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'precision highp float; uniform vec3 uId; out vec4 fragColor; void main() { fragColor = vec4(uId, 1.0); }',
+      uniforms: { uId: { value: new THREE.Vector3((id & 0xff) / 255, (id >> 8) / 255, kind / 255) } },
+      side: mat.side,
+      depthTest: true,
+      depthWrite: true,
+      polygonOffset: mat.polygonOffset,
+      polygonOffsetFactor: mat.polygonOffsetFactor,
+      polygonOffsetUnits: mat.polygonOffsetUnits,
+      blending: THREE.NoBlending,
+    });
+    made.push(im);
+    m.material = im;
+    m.frustumCulled = false;
+  });
+  const scene = new THREE.Scene();
+  scene.add(content.root);
+  r.setClearColor(0x000000, 0);
+  target.scissorTest = false;
+  r.setRenderTarget(target);
+  r.clear();
+  target.scissorTest = true;
+  r.setRenderTarget(null);
+  r.setRenderTarget(target);
+  r.autoClear = false;
+  r.render(scene, cam);
+  r.autoClear = true;
+  const ids = readPixels(r, target, W, H);
+  r.setRenderTarget(null);
+  target.dispose();
+  for (const [m, mat, vis] of restore) {
+    m.material = mat;
+    m.visible = vis;
+  }
+  for (const m of made) m.dispose();
+  content.dispose();
+  return { ids: b64(ids), objects: [...objects].sort((x, y) => x - y), fov };
+}
+
+const api = { load, render, renderLevel };
 declare global {
   interface Window {
     fidelity: typeof api;
