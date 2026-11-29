@@ -9,7 +9,7 @@ import { rangeBytes } from '../src/core/bytes.ts';
 import type { DlImage, DlTile } from '../src/n64/dl.ts';
 import { FMT, SIZ, SIZ_BITS } from '../src/n64/texels.ts';
 import { walkTextureState, type TileUse } from '../src/n64/texwalk.ts';
-import { dlEvidence, describeInfo, EVIDENCE_RANKS, imageReading, infoBytes, textureIndex } from '../src/formats/texture/texinfo.ts';
+import { dlEvidence, describeInfo, EVIDENCE_RANKS, imageReading, infoBytes, textureIndex, UNCOUNTED_KINDS } from '../src/formats/texture/texinfo.ts';
 import { findHudIcons, findPlaceValues, hudSpriteDraws } from '../src/formats/texture/hudtex.ts';
 import { sprite2dTiles } from '../src/formats/texture/sprite2dtex.ts';
 import { CODE_BINDS, codeBindIds, codeBindModel } from '../src/formats/texture/runtimetex.ts';
@@ -197,10 +197,12 @@ for (const v of ALL) {
     it.skipIf(v !== 'us')('leaves what no use explains guessed, and says why', async () => {
       const ex = await explorer(v);
       const idx = textureIndex(ex);
-      const guessed = [...idx.entries.values()].filter((e) => e.guess);
-      // No remaining guess has evidence that fits. The only evidence a guess has is a texturetables.c TextureDesc
-      // whose reading the file contradicts (a misfit, shown in the view); everything else names it nowhere.
-      expect(guessed.every((e) => e.evidence.every((x) => !x.fits && x.misfit && x.kind === 'table'))).toBe(true);
+      // Not explained by a use: guessed, or decided only by evidence that is not a use by the game (same bytes, a
+      // prototype, the file's structure: texinfo.ts UNCOUNTED_KINDS).
+      const guessed = [...idx.entries.values()].filter((e) => e.guess || (e.decidedBy && UNCOUNTED_KINDS.includes(e.decidedBy)));
+      // None has a use that fits. The only use such a texture has is a texturetables.c TextureDesc whose reading
+      // the file contradicts (a misfit, shown in the view); everything else names it nowhere.
+      expect(guessed.every((e) => e.evidence.every((x) => UNCOUNTED_KINDS.includes(x.kind) || (!x.fits && x.misfit && x.kind === 'table')))).toBe(true);
       const misfits = guessed.filter((e) => e.evidence.length);
       console.log(`US guesses with a misfit TextureDesc: ${misfits.map((e) => `${e.index.toString(16)} (${e.size} bytes; ${e.evidence[0].src})`).join('; ')}`);
       // A one-row desc reading decides a shorter file: the file is the start of the row.

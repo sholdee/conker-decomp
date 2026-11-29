@@ -281,11 +281,13 @@ for (const v of ALL) {
         const covered = rangeBytes(d.covered);
         const cov = rangeBytes([...d.covered, ...(d.padding ?? [])]);
         byFormat[a.format] = (byFormat[a.format] ?? 0) + 1;
-        if (a.format === 'texture' && (d.value as { guess?: boolean }).guess) {
-          // A guessed reading is shown, not counted.
+        const tv = d.value as { guess?: boolean; uncounted?: string };
+        if (a.format === 'texture' && (tv.guess || tv.uncounted)) {
+          // A guessed reading, or one decided only by evidence that needs a never-loaded proof it lacks
+          // (texinfo.ts UNCOUNTED_KINDS), is shown, not counted.
           expect(covered, a.id).toBe(0);
           expect(d.warnings?.some((w) => /not counted as covered/.test(w))).toBe(true);
-          guessed++;
+          if (tv.guess) guessed++;
           continue;
         }
         // Padding is only ever zero fill.
