@@ -2,6 +2,7 @@
 // character, and a box to try strings in (text_drawFixedString: one 8-px cell per character).
 
 import { useMemo, useState } from 'preact/hooks';
+import { RasterViewport } from '../../ui/RasterViewport.tsx';
 import type { ViewProps } from '../../ui/views.ts';
 import type { Raster } from '../font/render.ts';
 import { RasterCanvas, themeAccent, themeInk, useThemeName } from '../font/TextCanvas.tsx';
@@ -51,6 +52,8 @@ export default function FixedFontView(props: ViewProps<FixedFontValue>) {
   const ink = useMemo(() => themeInk(), [theme]);
   const grid = useMemo(() => themeAccent(), [theme]);
   const [sample, setSample] = useState('the quick brown fox 0123456789\nHELLO WORLD: 42% (OK?)');
+  const [cell, setCell] = useState('');
+  const sheetRaster = useMemo(() => sheet(v, ink, grid), [v, ink, grid]);
   const glyphRaster = (g: FixedFontValue['glyphs'][number]): Raster => {
     const rgba = new Uint8Array(FIXED.cellW * FIXED.cellH * 4);
     for (let y = 0; y < FIXED.cellH; y++)
@@ -76,9 +79,25 @@ export default function FixedFontView(props: ViewProps<FixedFontValue>) {
         <p class="tx-note">The charset has lower-case letters and digits, a few capitals and symbols; characters it lacks draw nothing.</p>
       </div>
       <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        <div>
+        <div style={{ width: '380px', maxWidth: '100%' }}>
           <h3 class="tx-h">Texture</h3>
-          <RasterCanvas raster={sheet(v, ink, grid)} zoom={4} />
+          <RasterViewport
+            raster={sheetRaster}
+            label="Fixed-width font texture, 64 by 128 texels"
+            height="560px"
+            hashKey="v"
+            resetKey={props.asset.id}
+            shotName="fixedfont"
+            onTexel={(t) => {
+              if (!t) return setCell('');
+              const i = Math.floor(t.y / FIXED.cellH) * FIXED.perRow + Math.floor(t.x / FIXED.cellW);
+              const g = v.glyphs[i];
+              setCell(`texel ${t.x}, ${t.y} · cell ${i}${g ? ` · '${g.char}'` : ''}`);
+            }}
+          />
+          <div class="fine" style={{ minHeight: '18px', marginTop: '4px' }}>
+            {cell || 'Hover a cell to see its character.'}
+          </div>
         </div>
         <div style={{ flex: 1, minWidth: '280px' }}>
           <h3 class="tx-h">Glyphs</h3>

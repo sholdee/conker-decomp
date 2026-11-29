@@ -44,7 +44,8 @@ directly.
   materials out), `combiner.ts` (RDP state to GLSL) and `texprovider.ts` (the `TextureProvider`
   seam between the interpreter and the texel decoder). All of it is pure and runs in the worker.
 - `src/render/` holds the three.js side: `scene.ts` builds meshes and N64 materials from a `DlResult`,
-  `viewer.ts` is the viewport (orbit controls, framing, toggles), `gltf.ts` the .glb export. A format
+  `viewer.ts` is the viewport (renderer, toggles, screenshots), `camera.ts` the camera rig (see
+  "Viewports, keys and links"), `gltf.ts` the .glb export. A format
   that has geometry decodes to a `DecodedModel` (`src/formats/model/common.ts`) and reuses
   `src/formats/model/View.tsx`.
 - `src/runtime/` holds the run-time state: pure ports of the game code that fills the runtime slots
@@ -189,3 +190,45 @@ iterate. Do not use a RAM disk.
 - Use only the CSS variables in `src/ui/styles.css` for colors. Then the light and dark themes both
   work. A canvas gets the current theme from `effectiveTheme()` in `ui/theme.ts`.
 - Load views lazily through `VIEWS`. Do heavy work in the worker (in `decode`), not in the view.
+
+## Viewports, keys and links
+Every view navigates the same way. Do not write your own pan, zoom, wheel or key code: use the toolkit.
+- **2D content** (an image, a sheet, a plot): use `<Viewport2D>` (`src/ui/Viewport2D.tsx`). Give it
+  `bounds` (the extent in world units, for Fit) and `draw(g, f)`. In `draw`, call `f.world(g)` to draw
+  in world units, or use `f.toScreen(x, y)` to draw in CSS pixels. Read colours with `f.css('--name')`.
+  Set `pixelArt` for texels (no smoothing, whole device pixels, the 100% button). Set
+  `background="checker"` for images with alpha or `"bg"` for plots. Set `hashKey="v"` to keep the view
+  in the link (a second viewport on the same page needs another key). `onHover` and `onClick` get the
+  world position. The viewport gives drag, wheel, pinch, trackpad pan, double-click Fit, the buttons,
+  the keys and the PNG button. For a plain raster, use `<RasterViewport raster={…}>`
+  (`src/ui/RasterViewport.tsx`). For points, lines and circles in game X/Z, use `<Plot>`
+  (`src/formats/datakit/Plot.tsx`), which is built on `Viewport2D`. The pure math is in `src/ui/view2d.ts`.
+- **Timelines** (waveforms, rolls, cue and event lanes): call `const tl = useTimeline(length)`
+  (`src/ui/Timeline.tsx`). Spread `{...tl.bind}` on the lane canvas. Map time to x with `tl.x(t, width)`
+  and back with `tl.t(x, width)`. Draw only `tl.win.t0`…`tl.win.t1` and add both to the draw effect's
+  dependencies. Put `<TimelineTools tl={tl} />` under the lane. A click handler that seeks must
+  return early when `tl.wasDrag()` is true.
+- **3D**: `ModelViewer` (`src/render/viewer.ts`) owns a `CameraRig` (`src/render/camera.ts`): orbit,
+  pan, zoom to the cursor, presets, orthographic, fly mode, double-click pivot, fit and reset. A level
+  scene passes its own bounds and pickable meshes to `new CameraRig(canvas, { bounds, pickables })`.
+  In the view, put `<Viewport3DControls rig={…} assetId={…} shot={…} />` (`src/ui/Viewport3D.tsx`)
+  inside the element that holds the canvas, and call `restoreCamera(rig)` once after you create the
+  rig. Clip planes and the fly speed follow the size of the bounds.
+- **Keys**: every shortcut is in `ACTIONS` in `src/ui/keys.ts`. The `?` overlay and the tooltips are
+  made from it. To act on a key, call `useKeyScope({ fit: () => …, zoomIn: … })`. A handler that
+  returns `false` passes the key to the scope below (the app). A dialog passes `modal` (`useKeyScope(handlers, true, true)`): the scopes below it get no keys while it is open. Keys do nothing while the focus is in a
+  text field, except Esc. For Space (play and pause), call `usePlayPause(toggle)`. For a new key, add
+  an entry to `ACTIONS` first and check that no other action uses that key (the test does). Give each
+  button `{...keyProps('fit')}`: this sets its title (with the key), its aria-label and its
+  aria-keyshortcuts.
+- **Links**: the hash is `#/a/<id>?<params>`. App reads only the route. Write your view options with
+  `writeParams(assetId, { key: value })` from `src/ui/hashstate.ts` (an empty value removes the key).
+  It is throttled and uses `replaceState`, so it adds no history entries. Read the options with
+  `currentParams()` when the view mounts or the asset changes. Keys in use: `cam`, `pre`, `o` (3D
+  camera), `v`, `v2` (2D view), `f`, `l`, `w`, `sk`, `hp`, `sm` (model options).
+- **Screenshots**: `Viewport2D` draws itself again at 2x for the PNG button. A 3D view passes
+  `shot={(k) => viewer.screenshot(k)}`, which renders again into an offscreen target. Do not scale up
+  the screen image.
+- **Accessibility**: use a `<button>` for every control. Give icon buttons an aria-label. Make a
+  canvas focusable (`tabIndex={0}`) and give it an aria-label. The `:focus-visible` outline in
+  `styles.css` works in both themes. Do not remove it.

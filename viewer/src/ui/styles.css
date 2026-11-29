@@ -203,3 +203,44 @@ code, .mono { font-family: var(--mono); font-size: 12.5px; }
 .mv-rt input[type='range'] { width: 110px; }
 .mv-rt .note { flex-basis: 100%; overflow-wrap: anywhere; }
 .mv-rt .fine { overflow-wrap: anywhere; }
+
+/* ---- focus: visible in both themes (keyboard users) ---- */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg button:focus-visible { outline-offset: -2px; position: relative; z-index: 1; }
+canvas:focus-visible, .tree:focus-visible { outline-offset: -2px; }
+kbd {
+  font-family: var(--mono); font-size: 11.5px; padding: 0 5px; border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 4px; background: var(--panel-2); color: var(--text); white-space: nowrap;
+}
+
+/* ---- shared viewports (ui/Viewport2D.tsx, ui/ViewportControls.tsx, ui/Timeline.tsx, 3D views) ---- */
+.vp2d { position: relative; overflow: hidden; resize: vertical; min-height: 160px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+.vp2d > canvas { position: absolute; inset: 0; display: block; touch-action: none; cursor: grab; }
+.vp2d > canvas:active { cursor: grabbing; }
+.vp-checker { background-color: var(--panel); background-image: conic-gradient(var(--panel-2) 25%, transparent 0 50%, var(--panel-2) 0 75%, transparent 0); background-size: 16px 16px; }
+.vp-nav { z-index: 2;
+  position: absolute; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: calc(100% - 16px);
+  pointer-events: none;
+}
+.vp-nav > * { pointer-events: auto; }
+.vp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.vp-seg { background: var(--panel); box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 12%, transparent); }
+.vp-seg button { padding: 2px 8px; font-size: 12.5px; min-width: 28px; }
+.vp-seg button:disabled { color: var(--muted); cursor: default; }
+.vp-zoom { z-index: 2; position: absolute; left: 8px; bottom: 8px; padding: 1px 6px; border-radius: 4px; background: color-mix(in srgb, var(--panel) 80%, transparent); pointer-events: none; font-variant-numeric: tabular-nums; }
+.vp-tl { margin: 4px 0; }
+.vp-view3d { z-index: 2; position: absolute; left: 8px; top: 8px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; max-width: calc(100% - 16px); }
+.vp-view3d > * { pointer-events: auto; }
+.vp-fly { z-index: 2; position: absolute; left: 50%; top: 44px; transform: translateX(-50%); padding: 3px 10px; border-radius: 6px; background: var(--panel); border: 1px solid var(--accent); font-size: 12.5px; pointer-events: none; }
+
+/* ---- shortcut overlay (ui/HelpOverlay.tsx) ---- */
+.help-back { position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 60%, transparent); display: grid; place-items: center; z-index: 50; padding: 16px; }
+.help { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; max-width: 1000px; width: 100%; max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 8px 30px color-mix(in srgb, var(--text) 18%, transparent); }
+.help-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.help-head h2 { margin: 0; font-size: 17px; }
+.help-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 24px; }
+.help h3 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.help table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.help td { padding: 3px 8px 3px 0; vertical-align: top; border-bottom: 1px solid var(--line); }
+.help-keys { white-space: nowrap; width: 1%; }

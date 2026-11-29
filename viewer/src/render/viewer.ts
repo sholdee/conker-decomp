@@ -1,11 +1,13 @@
-// The 3D viewport: a three.js renderer with orbit controls, auto-framing, a skeleton overlay and the
-// display toggles. Draws only when something changes.
+// The 3D viewport of the model views: a three.js renderer, the shared camera rig (render/camera.ts:
+// orbit, presets, ortho, fly, pivot), a skeleton overlay and the display toggles. Draws only when
+// something changes. Level scenes can reuse it by passing their own DlResult.
 
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Bone } from '../formats/model/common.ts';
 import type { DlResult } from '../n64/dl.ts';
 import type { DecodedImage } from '../n64/texprovider.ts';
+import type { CameraState } from '../ui/hashstate.ts';
+import { CameraRig } from './camera.ts';
 import { buildScene, type BuiltScene, type SceneOptions } from './scene.ts';
 
 export interface ViewerOptions extends SceneOptions {
@@ -19,18 +21,17 @@ export interface ViewerOptions extends SceneOptions {
   background: string;
 }
 
-
 export class ModelViewer {
   built: BuiltScene;
   private opts?: ViewerOptions;
+  readonly rig: CameraRig;
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(40, 1, 1, 10000);
-  private controls: OrbitControls;
   private skeleton?: THREE.Group;
   private observer: ResizeObserver;
   private frame = 0;
   private host: HTMLElement;
+  private offChange: () => void;
 
   constructor(host: HTMLElement, mesh: DlResult, images: (DecodedImage | null)[], bones: Bone[], opts: ViewerOptions) {
     this.host = host;
@@ -38,21 +39,32 @@ export class ModelViewer {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     // The combiner works on the console's raw colour values: no colour management.
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-    host.appendChild(this.renderer.domElement);
-    this.renderer.domElement.style.display = 'block';
+    const canvas = this.renderer.domElement;
+    host.appendChild(canvas);
+    canvas.style.display = 'block';
+    canvas.tabIndex = 0;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', '3D view. Drag to rotate, right-drag to pan, wheel to zoom. Press ? for the keys.');
     this.built = buildScene(mesh, images);
     this.scene.add(this.built.root);
     if (bones.length) {
       this.skeleton = makeSkeleton(bones);
       this.scene.add(this.skeleton);
     }
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.addEventListener('change', () => this.requestRender());
+    this.rig = new CameraRig(canvas, {
+      bounds: () => this.visibleBounds().getBoundingSphere(new THREE.Sphere()),
+      pickables: () => this.built.groups.map((g) => g.mesh),
+    });
+    this.offChange = this.rig.onChange(() => this.requestRender());
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
     this.resize();
     this.setOptions(opts);
-    this.frameAll();
+    this.rig.reset();
+  }
+
+  get canvas(): HTMLCanvasElement {
+    return this.renderer.domElement;
   }
 
   /** Bounds of the parts that are shown. */
@@ -64,20 +76,17 @@ export class ModelViewer {
     return box;
   }
 
-  /** Puts the camera where the whole model is in view. */
+  /** Puts the camera where the whole visible model is in view (keeps the direction). */
   frameAll() {
-    const box = this.visibleBounds();
-    const sphere = box.getBoundingSphere(new THREE.Sphere());
-    const r = Math.max(sphere.radius, 1e-3);
-    const dist = r / Math.sin((this.camera.fov * Math.PI) / 360);
-    const dir = new THREE.Vector3(0.45, 0.3, 1).normalize();
-    this.camera.position.copy(sphere.center).addScaledVector(dir, dist * 1.08);
-    this.camera.near = Math.max(dist / 500, 0.01);
-    this.camera.far = dist * 20 + r * 4;
-    this.camera.updateProjectionMatrix();
-    this.controls.target.copy(sphere.center);
-    this.controls.update();
-    this.requestRender();
+    this.rig.fit();
+  }
+
+  getCamera(): CameraState {
+    return this.rig.getState();
+  }
+
+  setCamera(s: CameraState) {
+    this.rig.setState(s);
   }
 
   /**
@@ -110,8 +119,45 @@ export class ModelViewer {
     if (this.frame) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
-      this.renderer.render(this.scene, this.camera);
+      this.renderer.render(this.scene, this.rig.camera);
     });
+  }
+
+  /**
+   * The view as a PNG at `scale` times the on-screen size in device pixels (CSS size x
+   * devicePixelRatio). It renders the scene again into an offscreen target of that size, so 2x has
+   * twice the detail; it is not an upscaled copy of the screen.
+   */
+  async screenshot(scale: number): Promise<Blob> {
+    const w0 = Math.max(1, this.host.clientWidth);
+    const h0 = Math.max(1, this.host.clientHeight);
+    const max = Math.min(this.renderer.capabilities.maxTextureSize, 8192);
+    const k = Math.min(scale * (devicePixelRatio || 1), max / w0, max / h0);
+    const w = Math.round(w0 * k);
+    const h = Math.round(h0 * k);
+    const rt = new THREE.WebGLRenderTarget(w, h, { samples: 4, colorSpace: THREE.NoColorSpace });
+    // Skeleton points are sized in pixels: keep them the same size relative to the image.
+    const pts = this.skeleton?.children[1] as THREE.Points | undefined;
+    const pm = pts?.material as THREE.PointsMaterial | undefined;
+    const ps = pm?.size ?? 0;
+    if (pm) pm.size = ps * (k / this.renderer.getPixelRatio());
+    try {
+      this.renderer.setRenderTarget(rt);
+      this.renderer.render(this.scene, this.rig.camera);
+      const px = new Uint8Array(w * h * 4);
+      this.renderer.readRenderTargetPixels(rt, 0, 0, w, h, px);
+      // WebGL rows go bottom to top.
+      const flipped = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) flipped.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+      const c = new OffscreenCanvas(w, h);
+      c.getContext('2d')!.putImageData(new ImageData(flipped, w, h), 0, 0);
+      return await c.convertToBlob({ type: 'image/png' });
+    } finally {
+      this.renderer.setRenderTarget(null);
+      rt.dispose();
+      if (pm) pm.size = ps;
+      this.requestRender();
+    }
   }
 
   private resize() {
@@ -120,15 +166,15 @@ export class ModelViewer {
     this.renderer.setSize(w, h, false);
     this.renderer.domElement.style.width = `${w}px`;
     this.renderer.domElement.style.height = `${h}px`;
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    this.rig.resize(w, h);
     this.requestRender();
   }
 
   dispose() {
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
-    this.controls.dispose();
+    this.offChange();
+    this.rig.dispose();
     this.built.dispose();
     this.skeleton?.traverse((o) => {
       const m = o as THREE.Mesh;

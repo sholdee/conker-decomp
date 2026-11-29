@@ -7,8 +7,11 @@ import { combineText, decodeCombine, decodeOtherModeH, decodeOtherModeL, FMT_NAM
 import type { DlImage, DlMaterial, TextureRef } from '../../n64/dl.ts';
 import type { DecodedImage } from '../../n64/texprovider.ts';
 import { ModelViewer, type ViewerOptions } from '../../render/viewer.ts';
+import type { CameraRig } from '../../render/camera.ts';
 import type { FilterMode } from '../../render/scene.ts';
+import { currentParams, decodeFlag, decodeList, encodeFlag, encodeList, writeParams } from '../../ui/hashstate.ts';
 import { effectiveTheme } from '../../ui/theme.ts';
+import { restoreCamera, Viewport3DControls } from '../../ui/Viewport3D.tsx';
 import type { ViewProps } from '../../ui/views.ts';
 import type { DecodedModel } from './common.ts';
 import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, type ModelRuntime, type RuntimeFrame, type RuntimeState } from '../../runtime/model.ts';
@@ -32,6 +35,16 @@ function applyFrame(viewer: ModelViewer, v: DecodedModel, f: RuntimeFrame, light
   );
   viewer.requestRender();
 }
+
+// The view options in the link (ui/hashstate.ts): f filter, l lighting, w wireframe, sk skeleton,
+// hp hidden parts, sm solo material. Only values that differ from the defaults are written.
+const FILTERS: FilterMode[] = ['n64', 'bilinear', 'nearest'];
+const defaultHidden = (v: DecodedModel) => v.parts.filter((p) => p.hidden).map((p) => p.index);
+const linkHidden = (v: DecodedModel) => new Set(decodeList(currentParams().hp) ?? defaultHidden(v));
+const linkSolo = (v: DecodedModel) => {
+  const n = Number(currentParams().sm);
+  return Number.isInteger(n) && n >= 0 && n < v.mesh.materials.length ? n : -1;
+};
 
 const hex = (n: number, w = 0) => (n >>> 0).toString(16).toUpperCase().padStart(w, '0');
 
@@ -175,12 +188,13 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
   const v = props.decoded.value;
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<ModelViewer | null>(null);
-  const [filter, setFilter] = useState<FilterMode>('n64');
-  const [lighting, setLighting] = useState(true);
-  const [wireframe, setWireframe] = useState(false);
-  const [skeleton, setSkeleton] = useState(false);
-  const [hidden, setHidden] = useState<Set<number>>(() => new Set(v.parts.filter((p) => p.hidden).map((p) => p.index)));
-  const [solo, setSolo] = useState(-1);
+  const [rig, setRig] = useState<CameraRig | null>(null);
+  const [filter, setFilter] = useState<FilterMode>(() => (FILTERS.includes(currentParams().f as FilterMode) ? (currentParams().f as FilterMode) : 'n64'));
+  const [lighting, setLighting] = useState(() => decodeFlag(currentParams().l, true));
+  const [wireframe, setWireframe] = useState(() => decodeFlag(currentParams().w, false));
+  const [skeleton, setSkeleton] = useState(() => decodeFlag(currentParams().sk, false));
+  const [hidden, setHidden] = useState<Set<number>>(() => linkHidden(v));
+  const [solo, setSolo] = useState(() => linkSolo(v));
   const [theme, setTheme] = useState(effectiveTheme());
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'parts' | 'materials' | 'textures' | 'bones' | 'file'>('parts');
@@ -232,22 +246,25 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
 
   useEffect(() => {
     if (!host.current) return;
-    const h = new Set(v.parts.filter((p) => p.hidden).map((p) => p.index));
+    const h = linkHidden(v);
+    const sm = linkSolo(v);
     setHidden(h);
-    setSolo(-1);
+    setSolo(sm);
     const s0 = v.runtime ? initialRuntimeState(v.runtime) : undefined;
     setRs(s0);
     setPlaying(false);
     builtTable.current = v.runtime?.renderModes.initial ?? '';
     try {
-      viewer.current = new ModelViewer(host.current, v.mesh, v.images, v.bones, { ...options(), hiddenParts: h, soloMaterial: -1 });
-      viewer.current.frameAll();
+      viewer.current = new ModelViewer(host.current, v.mesh, v.images, v.bones, { ...options(), hiddenParts: h, soloMaterial: sm });
+      restoreCamera(viewer.current.rig);
+      setRig(viewer.current.rig);
       if (v.runtime && s0) applyFrame(viewer.current, v, runtimeFrame(v.runtime, s0), lightMode);
       setError(null);
     } catch (e) {
       setError((e as Error).message);
     }
     return () => {
+      setRig(null);
       viewer.current?.dispose();
       viewer.current = null;
     };
@@ -255,7 +272,17 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
 
   useEffect(() => {
     viewer.current?.setOptions(options());
-  }, [filter, lighting, wireframe, skeleton, hidden, solo, theme, frame?.eyeParts]);
+    const dh = defaultHidden(v);
+    const same = dh.length === hidden.size && dh.every((i) => hidden.has(i));
+    writeParams(props.asset.id, {
+      f: filter === 'n64' ? '' : filter,
+      l: encodeFlag(lighting, true),
+      w: encodeFlag(wireframe, false),
+      sk: encodeFlag(skeleton, false),
+      hp: same ? '' : encodeList(hidden) || '-',
+      sm: solo < 0 ? '' : String(solo),
+    });
+  }, [filter, lighting, wireframe, skeleton, hidden, solo, theme, v, frame?.eyeParts]);
 
   // The run-time state: another render mode table rebuilds the materials; the rest is uniforms.
   useEffect(() => {
@@ -318,9 +345,6 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
               Skeleton
             </button>
           )}
-          <button class="btn small" onClick={() => viewer.current?.frameAll()}>
-            Frame
-          </button>
           {animated && (
             <button class="btn small" aria-pressed={playing} onClick={() => setPlaying(!playing)} title="Run the game's per-frame logic: blinking, level texture binds and scrolls">
               {playing ? 'Pause' : 'Play'}
@@ -333,6 +357,7 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
         </div>
         <div class="mv-canvas" ref={host}>
           {error && <div class="empty error">WebGL: {error}</div>}
+          <Viewport3DControls rig={rig} assetId={props.asset.id} shot={(k) => viewer.current!.screenshot(k)} shotName={props.asset.id.replace(/[^A-Za-z0-9._-]+/g, '_')} />
         </div>
       </div>
       <aside class="mv-panel">
