@@ -212,7 +212,8 @@ grows towards the top of the screen. The viewer had t flipped.
   load and its triangles in any model display list, so one state per material is enough.
 - Every triangle the viewer drops (two equal indices), the microcode drops too.
 - **The RDP state.** The set commands the microcode passes on (other modes, among them the render
-  mode table entries called through segment 8, the combiner, the prim, env, fog and blend colours)
+  mode table entries called through segment 8, the combiner, the prim, env, fog and blend colours, the
+  prim colour's minimum level and fraction, the convert constants K4 and K5)
   leave the RDP, at each of the 231,971 triangles it drew, in the state the viewer's material has;
   each triangle command has texture coefficients exactly when the material has its texture on, and
   the material's tile and mip level count.
@@ -307,7 +308,7 @@ so 0.5 means the same byte. s and t are in S10.5 units (32 per texel).
 | rules, `test` | 303,491 | 0.35, 0.50 | 100 % | 1.00 | 100 % |
 | rules, `white` | 303,491 | 0.39, 0.50 | 100 % | 1.00 | 100 % |
 | rules, `points` | 303,491 | 0.44, 12.24 | 99.39 % | 1.00 | 100 % |
-| rules, `points`, whole-number view space | 303,491 | 0.45, 1.10 | 100 % | 1.00 | 100 % |
+| rules, `points`, whole-number view space | 303,491 | 0.40, 1.10 | 100 % | 1.00 | 100 % |
 | before this work, `white` | 303,491 | 0.50, 0.50 | 100 % | 23,186 | 98.69 % |
 | before, `test` | 303,491 | 69.3, 159.5 | 30.33 % | 23,186 | 98.69 % |
 | before, `points` | 303,491 | 91.3, 195.5 | 17.91 % | 23,186 | 98.69 % |
@@ -326,6 +327,12 @@ so 0.5 means the same byte. s and t are in S10.5 units (32 per texel).
   meshes 167,358, level objects 41,916, effect models 10,817, swarm models 261; shade max 0.50 in each.
 - On the BS microcodes (`--bs`): the same.
 
+These numbers are per vertex. What a pixel gets from them is measured by another tool:
+`tools/fidelity` compares the renderer with whole frames that a low-level emulator made with the same
+microcodes (`tools/fidelity/README.md`). With these rules in the shader, its 25 scenes are at a mean
+difference of 4.18 of 255, and each one is closer than with the formula that tool first fitted to the
+frames (4.28).
+
 The test `viewer/test/gfxucode.test.ts` keeps these: hand-made vertices for each rule on microcodes
 0, 1, 4 and 5, random vertices and lights, and the sweeps of US, EU and debug with the limits above.
 It runs when the ROM is there (and in CI needs the built module).
@@ -343,13 +350,23 @@ It runs when the ROM is there (and in CI needs the built module).
 - `runtime/lights.ts`: the level's point lights (zone type 9); the level view lights the mesh with the
   ones that are on at level start. `runtime/level.ts:levelUcodes`.
 - `render/gltf.ts`: normalises the normals it exports.
+- `render/scene.ts`: `SceneLights.points` (`ScenePointLight`: position and direction in the mesh's
+  world space). `tools/fidelity` feeds it the light table of a captured frame, with the positions
+  taken from view space to world space.
+- `gfxrsp/replay.ts`: the replay also writes the prim colour's minimum level and the convert constants
+  of the draw path (`DlInitialState.primMinLevel`, `k4`, `k5`), and `compare.ts` checks them at each
+  triangle.
 
 ## Limits and open questions
 
 - The stop address, the vertex buffer address and its layout are those of these eight microcodes.
 - The viewer gives every vertex of a level all the level's world lights; the game gives the mesh the
   ten nearest to the camera's target, and an object the same ten. Light callbacks (flicker, pulse:
-  `light_runCallback`) and lights switched on by scripts are not run.
+  `light_runCallback`) and lights switched on by scripts are not run, and the lights that are not in
+  the zone table are not made. What this costs is measured: the level view is as close to the game's
+  frame as a render with the frame's own lights in `LEVEL_W2_OUTSIDE_MOLEHOLE` from the game's camera
+  (2.9 of 255), and 10 to 22 away in `LEVEL_W2_LAB` and `LEVEL_W5_BANK` (`tools/fidelity/README.md`,
+  "What is left", item 1).
 - Local ambient and directional zones (types 15, 24) are not applied. For the level meshes this is
   exact (see "The geometry mode at entry to the level display lists"); for actors it is not.
 - An actor's lights depend on where it stands (`light_pickLights` with mask 2); the model view has no

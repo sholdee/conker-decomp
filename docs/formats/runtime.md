@@ -198,8 +198,15 @@ after it calls an entry.
 | world objects, level meshes (`texture_setTintColors`) | tint, alpha 255 | tint, the object's alpha (255 for levels) | not set by the draw |
 | effect models (`effect_drawModelEffect`) | the particle parameters (`math_pickPrimColour`): not ported; the viewer keeps 0, alpha 0 | the particle parameters (`math_pickEnvColour`): not ported; 0, alpha 255 | 0, 0, 0, 255 |
 
-`fogEnd` is 0 for every level of the US ROM. The fog alpha depends on the camera distance; the viewer
-offers a slider and starts at 255 (no fade). The level settings bank (0x15) is decoded by another worker
+`fogEnd` is 0 for every level of the US ROM, so the game never fades an actor to the fog colour there.
+The fog alpha depends on the camera distance; the viewer offers a slider and starts at 255 (no fade).
+`tools/fidelity` forces a fog in one scene to check the blender path: the RDP mixes with 5 bits of the
+alpha, `(pixel * a + fog * (32 - a)) / 32`, so an actor keeps 31/32 of its colour at alpha 255.
+
+Two more values come from the draw code and not from the files. `gObjectPassBeginDL` sets the convert
+constant K5 to 255 for characters and attachments: their untextured materials compute `(SHADE -
+ENVIRONMENT) * K5 + PRIMITIVE`. Every draw path sets the minimum level of detail to 0xF2 with the prim
+colour (`gDPSetPrimColor(gfx, 0xF2, 0, ...)`): it limits how far a detail texture fades in. The level settings bank (0x15) is decoded by another worker
 too; this one reads the fields it needs (`setupCallback` 0x0A, `updateCallback` 0x0B, `tintPreset` 0x29,
 `fogEnd` 0x3E, `fogColour` 0x42) directly. Bank 0x15 entry `t/21/<level>/0` is the `LevelHeader`; the
 level id indexes banks 0x04, 0x15 and 0x0C alike (`LEVEL_W2_HARBOUR` has setup routine 15,
@@ -260,6 +267,12 @@ is the result and the shader follows it.
 - Levels `LEVEL_W2_TANK_FACTORY`, `LEVEL_W2_MACHINEGUNNEST` and `LEVEL_WMP_TUNNELS` use the "BS"
   microcodes (`LevelHeader.ucode` 1), which add the lights to colour times ambient.
 
+The same rules were then checked on whole frames of the game (`tools/fidelity`, a low-level emulator
+that runs these microcodes and a software copy of the RDP). With the light table of a captured frame,
+the level mesh of `LEVEL_W2_OUTSIDE_MOLEHOLE` (10 point lights, ambient 69, 46, 41) differs from the
+game's frame by a mean of 3.1 of 255; before the renderer lit the level meshes the difference was
+52 (`tools/fidelity/README.md`, "Before and after").
+
 ## Not ported
 
 - Gameplay-driven states: actor explosions and multiplayer team colours on `swapTexture`, cutscene
@@ -272,4 +285,8 @@ is the result and the shader follows it.
 ## Open questions
 
 - Which lights the callbacks of `light_runCallback` change, and how (not read).
+- Which code makes the point lights that are not in the zone table. The captured frames have some: three
+  white lights of radius 12 in `LEVEL_W2_LAB`, and in `LEVEL_W2_OUTSIDE_MOLEHOLE` a white light of
+  radius 79 to 88 that moves and two of colour 255, 232, 178 and radius 7. The level view does not
+  have them (`tools/fidelity/README.md`, "What is left").
 - `ExpressionRecord.unk2` is the morph target (`Actor.morphTarget`): rename candidate.

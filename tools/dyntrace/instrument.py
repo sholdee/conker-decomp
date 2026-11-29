@@ -26,6 +26,7 @@ Edits, all made with plain text changes to the C sources of TREE/conker/src:
     the hooks of the census and focus modes (census.tsv, focus.tsv); at the entry, the expression becomes the
     initializer of a variable. --probes can be given more than once;
   - stubs (--stub): the function returns at once when the stub switch is on (ablation; void functions).
+  - more trace code (--append FILE.c): added after runtime.c. Probes can call its `s32 dyn_NAME(` functions.
 OUT.tsv maps each id to its function and file (report.py reads it).
 """
 import argparse
@@ -98,6 +99,9 @@ def main():
     ap.add_argument("--stub", action="append", default=[])
     ap.add_argument("--map", type=Path, required=True)
     ap.add_argument("--define", action="append", default=[], help="a DYN_MODE_* macro for runtime.c")
+    ap.add_argument("--append", type=Path, action="append", default=[],
+                    help="a C file to add after runtime.c (more trace code, for example tools/fidelity/fidelity.c); "
+                         "its `s32 dyn_NAME(` functions can be called from probes")
     a = ap.parse_args()
     srcdir = a.tree / "conker/src"
     if (a.tree / ".git").exists() or not (a.tree / ".dyntrace-copy").exists():
@@ -138,6 +142,9 @@ def main():
     if missing:
         die("no C definition found for: " + " ".join(sorted(missing)))
 
+    # the functions of the --append files, declared like the runtime's own (K&R, int)
+    extra_decls = "".join("int %s();\n" % n for pf in a.append
+                          for n in re.findall(r"^s32 (dyn_\w+)\(", pf.read_text(), re.M))
     edits = {}  # path -> list of (index, text to insert)
     rows = []
     hooks = {}  # function -> its entry hook statement
@@ -206,7 +213,7 @@ def main():
                 "int dyn_actorKey();\nint dyn_ownerKey();\nint dyn_ctx();\nint dyn_hitTable();\n"
                 "int dyn_actionsFrame();\nint dyn_anim();\nint dyn_source();\nint dyn_hitApply();\n"
                 "int dyn_hitResolve();\nint dyn_hitScripted();\nint dyn_playerAnim();\nint dyn_timedEvent();\n"
-                "int dyn_scriptOp();\nint dyn_galleryFrame();\n" + text)
+                "int dyn_scriptOp();\nint dyn_galleryFrame();\n" + extra_decls + text)
         path.write_text(text)
 
     # the warp (entry 3 of gFrontEndStateHandlers -> dyn_menuPagesHook) and the anti-tamper checks off
@@ -218,6 +225,8 @@ def main():
     with open(srcdir / cfile, "a") as f:
         f.write("".join("\n#define %s 1\n" % d for d in a.define))
         f.write((HERE / "runtime.c").read_text())
+        for pf in a.append:
+            f.write("\n" + pf.read_text())
         f.write(levelpatch.warp_source(menu_pages))
     with open(srcdir / sfile, "a") as f:
         f.write((HERE / "runtime.s").read_text())

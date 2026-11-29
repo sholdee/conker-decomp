@@ -7,7 +7,7 @@ import type { Decoded } from '../../core/asset.ts';
 import { s8, s32, u16, u32, type Range } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
-import type { Segment } from '../../n64/dl.ts';
+import type { Mat4, Segment } from '../../n64/dl.ts';
 import { GM } from '../../n64/gbi.ts';
 import { characterAnims, characterGltfClips, characterMorphs, morphGroupOf } from '../anim/character.ts';
 import { VTX_MORPH_GROUPS } from '../anim/morph.ts';
@@ -67,7 +67,12 @@ function readFaceDef(ex: Explorer, index: number): { def?: CharacterRuntimeInput
   }
 }
 
-export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer): Decoded<DecodedModel> {
+/**
+ * `pose`: bone matrices to draw the model with instead of the bind pose, by matrix slot (what the game
+ * binds to segment 3: src/game/Actor/ObjectUpdate/objectupdate.c:actor_emitModel). The decoded vertices
+ * are then in the space those matrices map to.
+ */
+export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer, pose?: (Mat4 | undefined)[]): Decoded<DecodedModel> {
   const warnings: string[] = [];
   const sec = readSections(b, 0, 7);
   const [vtxIndices, dlists, bonesSec, texturesSec, , dlists2, channels] = sec;
@@ -115,7 +120,7 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
   // src: actor_emitModel: gSPSegment(1, actor->modelData - 0x38), the actor's copy of the file. The
   // file's own vertices stand in for it.
   segments[1] = file;
-  segments[3] = { kind: 'matrices', matrices, label: 'bone matrices (bind pose)' };
+  segments[3] = pose ? { kind: 'matrices', matrices: pose, label: 'bone matrices (posed)' } : { kind: 'matrices', matrices, label: 'bone matrices (bind pose)' };
   // The textures are resolved after the run by the face code (src/runtime/face.ts, characterRuntime).
   const bind = 'src/game/Actor/ObjectUpdate/objectupdate.c:actor_bindSwapTextures';
   segments[6] = texSlot('eye texture 0', undefined, bind);
