@@ -214,6 +214,55 @@ Deciding evidence per version (conflicting: entries whose deciding rank disagree
 | debug | 3122 | 198 | 45 | 382 | 443 | 2526 | 1092 | 44 | bank 1D is not a flat id list here; `CODE_BINDS` models one lower in bank 9 |
 | ECTS | 3151 | 0 | 0 | 457 | 115 | 2520 | 2184 | 47 | banks mean other things; all are scanned for display lists; no retail model formats, so no segment-bound evidence; `texturetables.c` is not found, so no code-cited id tables |
 
+**Structure readings** (`evidence/ciplain.ts`, kind `structure`, the lowest rank). Some files that no use
+explains still show their row length. A dxt = 0 `G_LOADBLOCK` copies the file to TMEM unchanged, and the RDP
+reads odd TMEM rows with the two 32-bit halves of each 64-bit word swapped (64-bit halves of each 128 bits for
+32-bit texels). So the pool stores the odd rows pre-swapped, and which words are swapped repeats every 2 x
+stride bytes, from row 0 of each mip level. The palette after the texels goes through `G_LOADTLUT`, which
+swaps nothing. The test:
+1. Read the file in a format (CI8 or CI4 against its own palette, RGBA16, IA16, IA8, I8, IA4, I4, RGBA32). For
+   each 64-bit word, compare how well its texels join their neighbours as stored and with its halves swapped
+   (colour differences at the join inside the word and at the join with the word before it).
+2. Every reading that uses the whole file (format, a width whose rows fill whole 64-bit words, a height, 1 to
+   11 mip levels: 300-450 readings per size) predicts which words are swapped. Its score `z` is the agreement
+   of those predictions with the measured preferences, in standard deviations.
+3. Emit a reading only when the best one is a single-level CI reading with z >= 7, at least 2 above the best
+   reading of another format or row length, at least 1.5 above the best other reading of the same format and
+   row length (another height or a mip chain), and when the palette region, read as more rows, does not
+   continue the pattern (z < 3).
+
+Calibration (`test/texture-evidence-ciplain.test.ts` runs it on every local ROM). The controls are the textures
+the game itself describes (tables, code, sky, display lists, segment-bound loads; not conflicting; up to 8 KB):
+
+| version | controls | read by the test | misread |
+|---|---|---|---|
+| US | 6716 | 1441 | 0 |
+| EU | 6718 | 1441 | 0 |
+| debug | 6719 | 1440 | 0 |
+| ECTS | 6683 | 1902 | 0 |
+
+The versions share most files, so they are not independent samples. Every non-CI control (RGBA32 613, RGBA16
+192, I8 130, IA8 129, I4 64, IA16 12, IA4 11, RGBA16+I4 12 on US) and every mip chain (CI8 238, CI4 157)
+abstains. The rule has room on two sides: the nearest misreadings were at a margin of 1 over other formats
+(z >= 6: one CI4 32x64 + 4 mips read as CI8 16x64) and at a margin of 0.5 inside the family (mip chains read
+as one taller image, such as CI8 32x32 + 6 mips as 32x44). The palette check removes nothing from the controls
+at these margins (the palettes of correctly read CI controls score at most 2.8); it is a guard. The other
+palette check that was tried, whether the entries above the highest index used are zero, does not separate
+formats (IA8 controls use index 255) and is not used. Held out: the 166 twins of the twins-prototypes group
+(US guesses whose byte-identical twin or prototype file is decided). Of the 157 whose twin's own proof is not
+conflicting, 65 are read and all 65 agree; the first guess of the index agrees for only 112 of all 166.
+
+Conflicting entries are not controls. Where the test reads one (US: 8 of 44), it always picks one of the two
+display-list readings. For 3 of them (0x5EB, 0x6D6, 0x1152) it picks CI8 64x32 where the vote picked 32x64.
+The debug files behind the twins 0xDDA-0xDDE (debug 0xDFC-0xE00) are entries of the same kind: their twin
+reading is the vote's 32x64, and the test reads 0xDDE as 64x32 (the one held-out disagreement).
+
+On US the test reads 327 guessed files: 159 of the ci-plain group, 92 of the sky set 4 blocks (CI8 32x32), 68
+twins, 6 of `D_800917BC[7]` (CI4 64x64) and 2 model-table entries (CI8 48x44). In the runs of the ci-plain
+group (0x0F1C-0x0F33, 0x0D23-0x0D2B, 0x1215-0x121B, 0x1054-0x105A, ...) every file has its own palette, and
+neighbours share only 0-11% of their texel bytes (one pair 39%): they are separate images, not frames. Within
+each run, all files the test reads get the same reading. Index build cost: about 1 s per ROM.
+
 **What is still guessed, and why** (US, 1000 textures, 2,302,725 bytes). None of them has evidence that fits.
 Two have a misfit `TextureDesc` (below); the rest have no evidence at all.
 
@@ -225,6 +274,8 @@ Two have a misfit `TextureDesc` (below); the rest have no evidence at all.
 | named by a `TextureDesc` that does not fit the file | 2 | 4,097 | 0x4B8: `gEffectTextures[32]` (IA8 64x64) for a 1-byte file. 0xEBF: `D_80091858` (I4 64x64, `objectlist.c` lists it) for 4096 bytes, twice what the desc reads. The code proves the format of the first 2048 bytes only, so the file stays guessed |
 | `D_800917BC[7]` (0x14D-0x153) | 7 | 14,560 | a static array of `texturetables.c` that no code reads (`D_800917B8`, the word before it, is read by `uvwobble.c` and `levelsetupdinoarena.c`) |
 | other | 780 | 1,819,652 | no `texturetables.c` word names them, so no table-driven bind can reach them (the particle, water, cutscene, blob shadow and trail binds all read their ids there); no link-time texture constant of the C names them (every `&D_xxx` id is decided); no display list of any bank loads them. Four are 1-byte files (0x40B, 0x40C, 0xBF6, 0xFB2) |
+| ci-plain: unreferenced single-level files whose size fits a CI image and its palette (2560, 2080, 1536, 768, 2624, 1056, 4608 and 160 bytes; 379 ids, part of "other") | 220 | 478,912 | the structure test (below) abstains: another format or row length scores within 2 standard deviations (93), the best reading is not a single-level CI reading (51), another height or mip chain of the same row length scores within 1.5 (41), or the swap pattern is too weak (z < 7: 35). Sizes: 115 x 2560, 56 x 2080, 32 x 1536, 10 x 768, 3 x 2624, 3 x 1056, 1 x 160 |
+| ci-plain, read from the structure but not counted | 159 | 389,088 | decided by the structure test (`structure`): 83 CI8 32x64, 34 CI8 64x32, 27 CI4 64x64, 8 CI8 32x32, 2 CI8 48x44, 2 CI8 64x64, 2 CI8 16x128, 1 CI8 16x64. Not guessed any more, but a structure reading counts as covered only with a never-loaded proof, which none has yet (badge "not proven") |
 
 Unused-looking textures stay guessed: their format is not proven by another route.
 
