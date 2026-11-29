@@ -461,7 +461,10 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
         // The segment holds this texture only when the tile reads it at the width the texture table records;
         // the table's height is the texture's own (a block load of a mip chain reads as a taller image).
         if (u.tableSize) {
-          const fit = r.info.w === u.tableSize.w && withMips({ ...r.info, h: u.tableSize.h }, sizes.get(u.id) ?? -1);
+          // A table width that does not fill whole 64-bit TMEM words is stored padded (a 44-texel CI8 row takes 48
+          // bytes): the tile's row is then the padded table width.
+          const wide = r.info.w === u.tableSize.w || (r.info.w > u.tableSize.w && r.info.stride === paddedRow(r.info.siz, u.tableSize.w));
+          const fit = wide && withMips({ ...r.info, h: u.tableSize.h }, sizes.get(u.id) ?? -1);
           if (!fit) {
             runtimeSkipped++;
             continue;

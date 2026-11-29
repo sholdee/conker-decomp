@@ -177,7 +177,41 @@ every byte of the file, with a mip chain when one is needed.
    the face code does not pick (other code sets `Actor.swapTexture` too: explosions, team colours, cutscenes)
    can only be drawn through one of these segments, at the size the table records. Each segment image of the
    model whose width is the entry's gives a reading; the table check and the exact-size rule must both hold.
-   Entries the model's display lists also load through segment 0 are left to those uses.
+   Entries the model's display lists also load through segment 0 are left to those uses. **Padded rows:** a
+   table width that does not fill whole 64-bit TMEM words is stored padded, so a tile whose row is the padded
+   table width also fits. The 44x44 CI8 eye textures (0x514, 0x515, 0xA38 on US) are read with the model's
+   CI8 48x44 tile (`line` 6, 48-byte rows; 48 x 44 + 0x200 = 2624 bytes, the palette at +2112); the last 4
+   columns of each row are the padding. The same rule holds for segment-bound loads that carry a table size.
+7. **Evidence modules** (`evidence/`, run after the sources above; `EVIDENCE_MODULES` in `texinfo.ts`). Each
+   module ports one more code path that binds or draws textures and yields readings of the kinds above, and
+   may yield **load statuses** (`never-loaded`, `loaded-never-drawn`, with the proof). A status alone decides
+   no format. **Named stragglers** (`evidence/named.ts`):
+   - *Cutscene eye codes.* `seqevents.c` event 9 sets `Actor.eyeCode[u.eye.index] = value + 10`;
+     `objectupdate.c:actor_bindSwapTextures` then puts texture-table entry `eyeCode - 10` on segment 6
+     (eye 0) or 7 (eye 1). The module reads that entry with the cutscene actor model's tile on that segment,
+     at the table size (padded rows accepted). Kind `dl-runtime`. Index 2 (one US event) writes `blinkTimer`
+     and binds nothing.
+   - *Cutscene part sets.* Event 0xD actions 2 / 3 call `attach_find(obj, value + 1, 0)`, the newest
+     attachment of the part set (`collision_createPartSet` adds the parts in order, `attach_add` puts each at
+     the head of `gAttachments`), and set its `seg6Id` / `seg7Id` to `D_80090214[u.partSet.texture]`. The
+     index is not bounded: 5 and 6 read `D_80090228` and `D_8009022C`. `attach_draw` binds the id to segment
+     6 / 7 of that bank 9 model. `gPartSets` is found in `.data` by its shape (US 0x80086CC4; not found on
+     debug and ECTS, so they get no part-set readings). US picks: t/6/4/9 set 74 (model 0x2F) indices 0 and 3,
+     t/6/6/38 and t/6/20/4 set 59 indices 5 and 6, t/6/37/9 set 172 (model 0x8D) index 4. This decides
+     0x1063 (CI8 32x32, t/9/47 segments 6 and 7) and 0x1C0C (CI4 64x64, t/9/141 segment 6). Caveat: t/6/37/9
+     does not create set 172 itself, so that bind happens only when the actor already wears it. Kind
+     `dl-runtime`.
+   - *The swarm model pair.* `modelslots.c:swarm_loadModelPair(8)` (`swarm_spawnEffect` type 6) gives slot 9
+     the `displayList` of slot 8; `swarm_callModelSecondDl` calls slot 9's second display list and
+     `swarmactor.c` then draws the slot's `displayList`. Slot 9's second list (t/9/182 on US, slot + 0xAD)
+     only loads 0xCDE (RGBA16, 2048 texels), sets the tile (64x32) and ends: slot 8's triangles draw it.
+     Kind `dl`. A sweep of every bank for loads still pending at the end of a file finds no other such list
+     (`test/texture-evidence-named.test.ts`).
+   - *Load statuses.* `D_80090214[1, 2]`: only `seqevents.c` reads the table and no event picks them.
+     `D_800917BC[7]` (0x14D-0x153): static in `texturetables.c`, read by no code, and no `.data` word points
+     into it (`gTexAnims` frame lists `D_8009177C[15]` and `D_800917D8[3]` end before and start after it).
+     No model texture table and no segment-0 load names these ids, and a dyntrace sweep
+     (`tools/dyntrace/tex100-named.tsv`) sees none of them loaded. They stay guessed: no use fixes a format.
 
 The ranks are tried in order: tables and code, sky, display lists with segment-bound loads, texture-table
 segments. In the first rank that has candidates that fit, the reading with the most uses wins. A use that reads a whole block as one tall image (32x43) counts for the mip reading that explains the
@@ -192,9 +226,9 @@ that wraps, the leftover tile of a big image, or the letterbox edges above.
 only when they are zero fill. On US every described texture is read or zero padding to the last byte (22,071
 bytes of mip-row padding).
 
-**Guesses.** Some textures have no fitting evidence. On US this is 1000 of 7760: 2,302,725 of the 16,305,205
-unpacked texture bytes (14.1%; before the segment-bound and code sources: 1674 textures, 26.1%). The rest come
-from display lists (3116), segment-bound loads (202), texture-table segments (45), tables (425), code (446) and
+**Guesses.** Some textures have no fitting evidence. On US this is 994 of 7760: 2,287,141 of the 16,305,205
+unpacked texture bytes (14.0%; before the segment-bound and code sources: 1674 textures, 26.1%). The rest come
+from display lists (3117), segment-bound loads (218), texture-table segments (34), tables (425), code (446) and
 sky tiles (2526). For a guess, the index proposes readings that use every byte: first up to six readings of described
 textures of the same size, then common shapes (power-of-two widths and the multiples of 8 that the game's tiles
 use, such as 24, 40, 44, 48, 96). `decode()` then picks the least noisy one: neighbour differences divided by
@@ -209,22 +243,24 @@ Deciding evidence per version (conflicting: entries whose deciding rank disagree
 
 | version | display lists | segment-bound | texture-table segments | tables | code | sky | guessed | conflicting | notes |
 |---|---|---|---|---|---|---|---|---|---|
-| US | 3116 | 202 | 45 | 425 | 446 | 2526 | 1000 | 44 | |
-| EU | 3116 | 202 | 45 | 425 | 448 | 2526 | 1000 | 44 | |
-| debug | 3122 | 198 | 45 | 382 | 443 | 2526 | 1092 | 44 | bank 1D is not a flat id list here; `CODE_BINDS` models one lower in bank 9 |
-| ECTS | 3151 | 0 | 0 | 457 | 115 | 2520 | 2184 | 47 | banks mean other things; all are scanned for display lists; no retail model formats, so no segment-bound evidence; `texturetables.c` is not found, so no code-cited id tables |
+| US | 3117 | 218 | 34 | 425 | 446 | 2526 | 994 | 44 | |
+| EU | 3117 | 218 | 34 | 425 | 448 | 2526 | 994 | 44 | |
+| debug | 3123 | 216 | 34 | 425 | 443 | 2526 | 1041 | 44 | bank 1D is not a flat id list here; `CODE_BINDS` models one lower in bank 9 |
+| ECTS | 3152 | 197 | 48 | 483 | 334 | 2520 | 1693 | 47 | banks mean other things; all are scanned for display lists; no `gPartSets` (no part-set readings) |
 
-**What is still guessed, and why** (US, 1000 textures, 2,302,725 bytes). None of them has evidence that fits.
+**What is still guessed, and why** (US, 994 textures, 2,287,141 bytes). None of them has evidence that fits.
 Two have a misfit `TextureDesc` (below); the rest have no evidence at all.
 
 | group | textures | bytes | why |
 |---|---|---|---|
 | sky set 4, the two 72-tile blocks between its faces (`gSkyTextureSets[4][0] + 72..143` and `+ 216..287`) | 144 | 221,184 | **Decided since by structure and proven never loaded** (`evidence/sky4.ts`; counted as covered on US only). Read as CI8 32x32 (TMEM-interleaved, RGBA16 palette at 0x400): in all 144 files the texels use exactly the palette entries that are not zero, every non-zero entry has bit 0 set (the RGBA16 alpha bit, as in every CI8 sky face of US, EU and debug; as IA16 it would be about a hundred different odd, mostly translucent alphas; RGBA16 is also the TLUT type `env_drawSkybox` sets), and the tiles are 30x30 with a 2-texel overlap (columns 30-31 repeat the next column's 0-1, rows 30-31 the next row's 0-1; 99.9% of overlap texels match) in the faces' layout (index = col * 12 + row). On every left-right seam only CI8 32x32 beats every other reading by at least 4 RGB units and 9 times; with the 35 decided faces of each ROM as controls that rule never picks a wrong reading (0 of 2100 seams per ROM; it picks the right one on 728 US seams). Top-bottom seams cannot tell readings apart (every row-major width keeps the same row bytes) and are not used. Never loaded: `env_drawSkyFace` loads only `[face] + 0..71`; the preload of `collision_initMapBackground` and the release of `env_setSky` run only with `gExpansionPak`, which only `heap_clearExpansionPak` writes (0); a dyntrace run on the six set-4 levels (`viewer/scripts/sky4-trace/probes.tsv`) saw `gExpansionPak` 0 and no `texture_getAddress` of these ids. The same bytes are in EU, debug and ECTS, where no sky set draws them either |
 | HUD and front-end id range (0x7BC-0x8B2, 0x96C-0xA31) | 63 | 236,544 | between the HUD grids above (for example 0x98A-0x9B1, 40 files right after the `D_800917F8` 5x6 grid); no `.data` word, constant or code arithmetic in the decomp names them |
-| cutscene part-set textures, `D_80090214[0, 1, 2, 4]` (0x1063, 0x1065, 0x1064, 0x1C0C) | 4 | 6,688 | `seqevents.c` (event type 0xD, actions 2 and 3) sets `att->seg6Id` / `seg7Id` of the attachment of part set `value + 1` to `D_80090214[texture]`. Which attachment model draws them is cutscene data; that is not ported, so no tile state reads them. `D_80090214[3]` (0x1066) is decided by a segment-0 load |
-| named by a `TextureDesc` that does not fit the file | 2 | 4,097 | 0x4B8: `gEffectTextures[32]` (IA8 64x64) for a 1-byte file. 0xEBF: `D_80091858` (I4 64x64, `objectlist.c` lists it) for 4096 bytes, twice what the desc reads. The code proves the format of the first 2048 bytes only, so the file stays guessed |
-| `D_800917BC[7]` (0x14D-0x153) | 7 | 14,560 | a static array of `texturetables.c` that no code reads (`D_800917B8`, the word before it, is read by `uvwobble.c` and `levelsetupdinoarena.c`) |
-| other | 780 | 1,819,652 | no `texturetables.c` word names them, so no table-driven bind can reach them (the particle, water, cutscene, blob shadow and trail binds all read their ids there); no link-time texture constant of the C names them (every `&D_xxx` id is decided); no display list of any bank loads them. Four are 1-byte files (0x40B, 0x40C, 0xBF6, 0xFB2) |
+| cutscene part-set textures no event picks, `D_80090214[1, 2]` (0x1065, 0x1064) | 2 | 3,072 | `seqevents.c` (event type 0xD, actions 2 and 3) sets `att->seg6Id` / `seg7Id` of the part set's attachment to `D_80090214[texture]`; the cutscene files pick indices 0, 3, 4, 5 and 6 only (`evidence/named.ts` reads every event), and no other word, constant or display list names these two: never loaded (a `never-loaded` load status), but no use gives a format. Indices 0 and 4 (0x1063, 0x1C0C) are decided by the part-set port, 3 (0x1066) by a segment-0 load |
+| named by a `TextureDesc` that does not fit the file | 2 | 4,097 | 0x4B8: `gEffectTextures[32]` (IA8 64x64) for a 1-byte file (an empty placeholder, below). 0xEBF: `D_80091858` = `gEffectAnimTextures[66]` (I4 64x64) for 4096 bytes. Every reader of that table (`sprite_loadDescFrame`: `tracer.c`, `objectupdate.c`) loads frame 0 only (`sprite_loadTexture(..., frame 0, ...)`), 2048 bytes; nothing reads the other half, so the file stays guessed |
+| `D_800917BC[7]` (0x14D-0x153) | 7 | 14,560 | a static array of `texturetables.c` that no code reads and no `.data` word points into (`D_800917B8` = 0x14C, the word before it, is read by value by `uvwobble.c:texture_addUvWobble` and `levelsetupdinoarena.c`): a `never-loaded` load status. A dyntrace sweep agrees: `tools/dyntrace/tex100-named.tsv` (tag 210, `texture_getAddress`) in L20 (dino arena) and 14 other levels sees 0x14C loaded (L20, L25) and none of 0x14D-0x153 |
+| character texture-table entries no tile reads (0x3B0, 0x792, 0x7B5, 0x1006, 0x1109, 0x11F7, 0x1E25, 0xC1D, 0x1E34, 0x1E37) | 10 | 14,528 | `model_load` loads every entry of a model's table (dyntrace tag 210 sees 0x7B5, 0x1109, 0xC1D, 0x1E34, 0x1E37 loaded), but only `actor_bindSwapTextures` binds entries, to segments 6, 7, 10 and 11, and no fitting tile samples them there: t/1/7, t/1/30, t/1/35 and t/1/62 sample none of those segments; t/1/49's eye tile is CI8 32x32 with the palette at +0x400 (1536 bytes; 0x1006 has 1024); t/1/40's is RGBA32 32x32 (4096 bytes; 0x1109 has 1888); Conker's (t/1/0-4) are CI8 32x64 and CI8 32x32, no 16x32 or CI4 tile (0xC1D, 0x1E34, 0x1E37). No cutscene eye event picks them (event 9 picks are ported), and dyntrace tag 211 (`actor_bindSwapTextures`) sees Conker's LODs bind entries 4, 25-33, 14 and 38 only. Not proven undrawn: an actor without a texture table leaves segments 6-11 bound, and attachments see the last actor's binds |
+| one-byte files (0x40B, 0x40C, 0xBF6, 0xFB2; 0x4B8 above) | 4 | 4 | one zero byte each: no texels to decode. Proposed class: `placeholder` (an empty pool slot the game ships) instead of a format. No word, constant or display list names 0x40B, 0x40C, 0xBF6 or 0xFB2; 0x4B8 would be loaded by a sprite draw of `gEffectTextures[32]` (`sprite_loadDescFrame` reads 4096 bytes from a 1-byte file) |
+| other | 762 | 1,793,152 | no `texturetables.c` word names them, so no table-driven bind can reach them (the particle, water, cutscene, blob shadow and trail binds all read their ids there); no link-time texture constant of the C names them (every `&D_xxx` id is decided); no display list of any bank loads them. |
 
 Unused-looking textures stay guessed: their format is not proven by another route.
 
