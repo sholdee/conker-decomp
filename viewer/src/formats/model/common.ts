@@ -184,11 +184,21 @@ export const WORLD_OBJECT_STATE: DlInitialState = {
   fog: { r: 0, g: 0, b: 0, a: 255 },
 };
 
-/** Level meshes: vertex colours, no lighting until the display list asks for it. */
+/**
+ * Level meshes. The geometry mode at entry, from the C in frame order:
+ *   gFrameSetupDL (init/View/SetupDl/setupdl.c): G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH, the rest cleared
+ *   env_drawSky (game/Env/Sky/sky.c): G_CULL_BACK
+ *   light_beginView (game/Lighting/PointLight/pointlight.c): G_LIGHTING
+ *   view_emitRspSetup (game/View/Projection/projection.c): G_LOD cleared
+ * and the microcode's own default, G_CLIPPING. Nothing sets bit 0x400000. So a level mesh is drawn
+ * with G_LIGHTING, on the level's "BG" microcode (`ucode`; levelDecoder sets it per level), which
+ * lights without normals: n64/vertexlight.ts.
+ */
 export const LEVEL_STATE: DlInitialState = {
   otherModeH: RENDER_MODE_TABLES.gWorldObjectOpaRenderModes[0][0],
   otherModeL: RENDER_MODE_TABLES.gWorldObjectOpaRenderModes[0][1],
-  geometryMode: GM.ZBUFFER | GM.SHADE | GM.SHADING_SMOOTH | GM.CULL_BACK,
+  geometryMode: GM.ZBUFFER | GM.SHADE | GM.SHADING_SMOOTH | GM.CULL_BACK | GM.LIGHTING | GM.CLIPPING,
+  ucode: 4,
   prim: { r: 0, g: 0, b: 0, a: 255 },
   env: { r: 0, g: 0, b: 0, a: 255 },
   fog: { r: 0, g: 0, b: 0, a: 255 },
@@ -219,8 +229,15 @@ export interface RunResult {
   warnings: string[];
 }
 
+/**
+ * Test hook: when `fn` is set, it gets the options of every runDisplayLists call. The differential
+ * test replays them on the game's microcode (viewer/src/gfxrsp/replay.ts).
+ */
+export const runRecorder: { fn?: (opts: RunOptions) => void } = {};
+
 /** Runs display lists and decodes the textures their materials use. */
 export function runDisplayLists(ex: Explorer, opts: RunOptions): RunResult {
+  runRecorder.fn?.(opts);
   const it = new DlInterpreter({ segments: opts.segments, initial: opts.initial });
   const segments = opts.segments.slice();
   for (const l of opts.lists) {

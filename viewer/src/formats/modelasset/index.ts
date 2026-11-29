@@ -18,8 +18,8 @@ import { RENDER_MODE_TABLES } from '../../gen/rendermodes.ts';
 import type { DlInitialState, DlResult, Mat4, Segment } from '../../n64/dl.ts';
 import type { DecodedImage } from '../../n64/texprovider.ts';
 import type { ModelRuntime } from '../../runtime/model.ts';
-import { levelTileSizes, type LevelState } from '../../runtime/level.ts';
-import { assetRuntime, attachmentRuntime, levelRuntime, runtimeLinks } from '../model/runtime.ts';
+import { levelTileSizes, levelUcodes, type LevelState } from '../../runtime/level.ts';
+import { assetRuntime, attachmentRuntime, levelHeader, levelRuntime, runtimeLinks } from '../model/runtime.ts';
 import { GM } from '../../n64/gbi.ts';
 import {
   ACTOR_STATE,
@@ -276,6 +276,10 @@ function decodeLevel(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedMode
   const materials: MaterialsSection[] = [];
   const objectTable = renderModeSegment('gWorldObjectOpaRenderModes');
   const poo = levelTileSizes(a.path![1], { tileScroll: [0, 0, 0] } as LevelState);
+  // The level's two microcodes: the level meshes run on gAltUcodeText, the object models on gUcodeText.
+  const ucodes = levelUcodes(levelHeader(ex, a.path![1])?.ucode ?? 0);
+  const meshState: DlInitialState = { ...LEVEL_STATE, ucode: ucodes.alt };
+  const objectState: DlInitialState = { ...WORLD_OBJECT_STATE, ucode: ucodes.main };
   table.forEach((t, i) => {
     if (!t.size) return;
     let p: ReturnType<typeof readAsset>;
@@ -306,7 +310,7 @@ function decodeLevel(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedMode
         8: i >= 4 ? objectTable : undefined,
       },
       // Poo Boss: effect_setScrolledTileSizes sizes tiles 0 and 1 before lists 0 and 1 (src: projection.c).
-      initial: i < 4 ? (i < 2 && poo ? { ...LEVEL_STATE, tileSizes: poo } : LEVEL_STATE) : WORLD_OBJECT_STATE,
+      initial: i < 4 ? (i < 2 && poo ? { ...meshState, tileSizes: poo } : meshState) : objectState,
     });
     parts.push({
       index: i,
@@ -322,7 +326,7 @@ function decodeLevel(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedMode
   segments[8] = undefined;
   return finish('level', b, ex, {
     segments,
-    initial: LEVEL_STATE,
+    initial: meshState,
     lists,
     parts,
     covered,

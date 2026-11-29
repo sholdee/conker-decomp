@@ -25,6 +25,8 @@ export interface LevelHeaderInfo {
   setupCallback: number;
   updateCallback: number;
   tintPreset: number;
+  /** LevelHeader.ucode: which pair of graphics microcodes the level uses (levelUcodes). */
+  ucode: number;
   fogEnd: number;
   fogColour: [number, number, number, number];
 }
@@ -36,9 +38,27 @@ export function readLevelHeader(b: Uint8Array): LevelHeaderInfo | undefined {
     setupCallback: b[0x0a],
     updateCallback: b[0x0b],
     tintPreset: b[0x29],
+    ucode: b[0x2b],
     fogEnd: ((b[0x3e] << 24) >> 16) | b[0x3f],
     fogColour: [b[0x42], b[0x43], b[0x44], b[0x45]],
   };
+}
+
+/**
+ * The two graphics microcodes of a level, as gUcodeRomTable indices: `main` (gUcodeText) draws the
+ * actors, objects and effects, `alt` (gAltUcodeText) the level meshes.
+ * src: src/game/Cutscene/Sequence/sequence.c:cutscene_loadMicrocodes
+ *   ucode = gLevelHeader->ucode; if (ucode >= 2) { ucode -= 2; altOffset = 0; } else altOffset = 4;
+ *   gUcodeText is entry `ucode`, gAltUcodeText entry `ucode + altOffset`.
+ * (D_800BEB98 == 1 would add 2, the same microcodes with near clipping; no code sets it.)
+ * src: src/game/View/Projection/projection.c:view_buildWorldDisplayList (gStartWithMainUcode = 0 after
+ *      the level lists), src/game/Game/MainLoop/mainloop.c:game_processMessage (DL_LOAD_UCODE(gUcodeText))
+ * US: every level has ucode 0 (F3DEX.NoN and F3DEXBG.NoN) except 14, 38 and 52 (1: F3DEXBS.NoN and
+ * F3DEXBGBS.NoN) and 58 (2: F3DEX.NoN for the level meshes too).
+ */
+export function levelUcodes(headerUcode: number): { main: number; alt: number } {
+  const main = (headerUcode >= 2 ? headerUcode - 2 : headerUcode) & 3;
+  return { main, alt: headerUcode >= 2 ? main : main + 4 };
 }
 
 /** What a level's world draw binds. */

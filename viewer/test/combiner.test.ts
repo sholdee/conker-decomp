@@ -24,6 +24,7 @@ function material(over: Partial<DlMaterial> = {}): DlMaterial {
     otherModeL: 0x00552078, // G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2
     renderMode: -1,
     geometryMode: GM.ZBUFFER | GM.SHADE | GM.CULL_BACK,
+    ucode: 0,
     prim: zero,
     primLodFrac: 0,
     primMinLevel: 0,
