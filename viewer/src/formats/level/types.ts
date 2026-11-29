@@ -30,7 +30,10 @@ export interface PlacedObject {
   /** WorldObject t, u, v: degrees (math_mtxRotateRPYF). */
   rot: [number, number, number];
   scale: [number, number, number];
-  /** True when gfx_buildDrawLists can put it in a draw list at load (inactive != 1, object_status bit 0, state bit 3 clear). */
+  /**
+   * True when gfx_buildDrawLists can put it in a draw list at load (inactive != 1 and object_status bit 0; state bit 3
+   * is cleared at spawn). An object with `zoneCulled` can still be left out of a view (see there).
+   */
   drawn: boolean;
   /** Why it is not drawn at load. */
   hidden?: string;
@@ -54,6 +57,18 @@ export interface PlacedObject {
   cullRadiusY: number;
   /** state >> 4: the objects after this one that gfx_buildDrawLists culls with it. */
   groupSize: number;
+  /**
+   * effectFlags 0x100: hidden from views whose zone-tree leaf lacks the view bit (zone_isPointHiddenFromView, a
+   * per-view visibility test like a PVS); the scene draws it from every point.
+   */
+  zoneCulled: boolean;
+  /**
+   * state bit 0: level_prepareObjects moves its vertex positions by the model matrix on the CPU (into s16, so they are
+   * truncated) and keeps its normals in model space; gfx_updateObjectMatrices gives it an identity matrix. The scene
+   * draws it with the model matrix: the same placement (to within the truncation). World objects are lit by the
+   * ambient colour only, so the normals do not change how it looks here.
+   */
+  cpuTransformed: boolean;
   settingsFrom: 'record' | 'gGroupedObjectDefaults';
 }
 
@@ -68,10 +83,14 @@ export interface CharacterPose {
   note: string;
 }
 
-/** One actor that the spawn table can create: a level spawn record (bank 0x0E), or player 1 at a spawn point. */
+/** One actor that the spawn table can create: a level spawn record (bank 0x0E), or a base record (player 1 at a spawn point). */
 export interface PlacedCharacter {
-  /** Index in the level's bank 0x0E file, or -1 for player 1. */
+  /** Index in the level's bank 0x0E file, or -1 for a base record. */
   record: number;
+  /** Index in the base table (basespawns.c) that level_loadSpawnTable puts before the level's records. */
+  base?: number;
+  /** The player number (1) of a player slot. */
+  player?: number;
   type: number;
   typeName: string;
   /** t/1/<type>, or null when the type has no model (0xFF, or a missing entry). */
@@ -109,6 +128,12 @@ export interface ZoneShape {
   yaw: number;
   inactive: number;
   data: [number, number, number];
+}
+
+/** Collision map 2: the objects' triangles in world space, with the db_Object_array index of each triangle's object. */
+export interface ObjectCollisionMap {
+  triangles: Float32Array;
+  objects: Uint16Array;
 }
 
 export interface CollisionMap {
@@ -181,7 +206,7 @@ export interface LevelScene {
   cylinders: { set: number; id: number; index: number; x: number; y: number; z: number; h: number; radius: number; keepOut: boolean }[];
   pathGraph: { asset: string; nodes: { index: number; pos: [number, number, number]; layer: number; id: number; type: number }[]; edges: [number, number][] } | null;
   spawnPaths: { record: number; points: [number, number, number][] }[];
-  collision: { map0: CollisionMap | null; map1: CollisionMap | null; cells: { x: number; z: number; half: number; minY: number; maxY: number; tris: number }[] };
+  collision: { map0: CollisionMap | null; map1: CollisionMap | null; map2: ObjectCollisionMap | null; cells: { x: number; z: number; half: number; minY: number; maxY: number; tris: number }[] };
   /** Bounds of everything placed (the level meshes need their own decode; the view unions them). */
   bounds: { min: [number, number, number]; max: [number, number, number] } | null;
   /** The camera of spawn point 0 (player_moveToSpawn hands it to the camera at level start). */
@@ -192,5 +217,6 @@ export interface LevelScene {
 
 export interface SceneSummary {
   objects: { total: number; drawn: number; hidden: number; skipped: number; reasons: Record<string, number> };
-  characters: { records: number; atLoad: number; scripted: number; skipped: number; reasons: Record<string, number> };
+  /** records: the level's own (bank 0x0E); base: the non-player base records listed. */
+  characters: { records: number; base: number; atLoad: number; scripted: number; skipped: number; reasons: Record<string, number> };
 }

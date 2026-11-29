@@ -4,7 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Explorer } from '../src/core/explorer.ts';
 import { FOG_PRESETS } from '../src/gen/levelscene.ts';
-import { assembleLevel, animGroupLeader, baseCharacterType } from '../src/formats/level/assemble.ts';
+import { assembleLevel, animGroupLeader, baseCharacterType, baseSpawnRecords } from '../src/formats/level/assemble.ts';
+import { bankAssetId } from '../src/formats/datakit/bank.ts';
+import { OBJECT_SPAWN_SIZE } from '../src/formats/leveldata/structs.ts';
+import { SPAWN_RECORD_SIZE } from '../src/formats/spawn/decode.ts';
 import { levelFog, skyExtent, skyGradient, skyRows } from '../src/formats/level/env.ts';
 import { pickDetail, pickLabel } from '../src/formats/level/describe.ts';
 import { poseMesh } from '../src/formats/level/pose.ts';
@@ -80,13 +83,31 @@ describe('environment', () => {
 
 const finite = (a: ArrayLike<number>) => Array.prototype.every.call(a, Number.isFinite);
 
+/** The warnings a scene may carry, by level (docs/formats/levels.md); any other warning fails the test. */
+const KNOWN_WARNINGS: { level: number; re: RegExp }[] = [
+  // Level 28's quadtree code table names a bitmap entry that the ROM does not have (docs/formats/leveldata.md).
+  { level: 28, re: /^t\/\d+\/\d+: links to t\/\d+\/\d+ \(bitmap\), which this ROM does not have$/ },
+];
+
+/** Unpacked byte length of a bank entry, or 0. */
+const rawLength = (ex: Explorer, retail: number, ...idx: number[]) => {
+  const id = bankAssetId(ex, retail, ...idx);
+  return id ? ex.unpacked(ex.asset(id)!).length : 0;
+};
+
 async function checkLevel(ex: Explorer, id: string): Promise<LevelScene> {
   const d = await ex.decode(id);
   const v = d.value as LevelScene;
   expect(d.covered).toEqual([]);
-  // One placement per spawn record, in db_Object_array order.
+  for (const w of v.warnings) expect(KNOWN_WARNINGS.some((k) => k.level === v.level && k.re.test(w)), `${id}: unexpected warning "${w}"`).toBe(true);
+  // One placement per spawn record, in db_Object_array order; the counts are the raw bank sizes over the record
+  // sizes, as level_spawnObjects (size / 0x44) and level_loadSpawnTable (size / sizeof(SpawnRecord)) take them.
   const data = await loadLevelData(ex, v.level);
-  expect(v.objects.length).toBe(data.objects.length + data.groupedObjects.length);
+  const rawObjects = Math.floor(rawLength(ex, 0x0b, v.level) / OBJECT_SPAWN_SIZE);
+  const rawGrouped = Math.floor(rawLength(ex, 0x0c, v.level, 2) / OBJECT_SPAWN_SIZE);
+  expect(v.objects.length).toBe(rawObjects + rawGrouped);
+  expect(v.objects.filter((o) => o.list === 'ungrouped').length).toBe(rawObjects);
+  expect(v.summary.characters.records).toBe(Math.floor(rawLength(ex, 0x0e, v.level) / SPAWN_RECORD_SIZE));
   v.objects.forEach((o, i) => {
     expect(o.index).toBe(i);
     expect(o.list).toBe(i < data.objects.length ? 'ungrouped' : 'grouped');
@@ -96,13 +117,23 @@ async function checkLevel(ex: Explorer, id: string): Promise<LevelScene> {
   });
   const records = v.summary.characters.records;
   expect(v.characters.filter((c) => c.record >= 0).length).toBe(records);
-  expect(v.characters.length).toBe(records + (data.spawnPoints.length ? 1 : 0));
+  // Player 1 (base record 0) when the level has a spawn point, and the base records that are not player slots.
+  const base = baseSpawnRecords(ex, v.level);
+  const extra = base.records.slice(1).filter((b) => b.interaction_state !== 1).length;
+  expect(v.summary.characters.base).toBe(extra);
+  expect(v.characters.length).toBe(records + extra + (data.spawnPoints.length ? 1 : 0));
+  const p1 = v.characters.find((c) => c.player === 1);
+  if (p1) expect(p1.scale).toEqual([base.records[0].xz_scale, base.records[0].y_scale]);
   for (const c of v.characters) {
     expect(finite(c.matrix)).toBe(true);
     if (c.pose.matrices) expect(finite(c.pose.matrices)).toBe(true);
     if (c.asset) expect(ex.asset(c.asset)).toBeDefined();
   }
-  for (const m of [v.collision.map0, v.collision.map1]) if (m) expect(finite(m.triangles)).toBe(true);
+  for (const m of [v.collision.map0, v.collision.map1, v.collision.map2]) if (m) expect(finite(m.triangles)).toBe(true);
+  if (v.collision.map2) {
+    expect(v.collision.map2.objects.length * 9).toBe(v.collision.map2.triangles.length);
+    for (const o of v.collision.map2.objects) expect(v.objects[o].collides).toBe(true);
+  }
   if (v.collision.map0?.materials) expect(v.collision.map0.materials.length * 9).toBe(v.collision.map0.triangles.length);
   expect(v.zones.length).toBe(data.zones.length);
   expect(v.spawnPoints.length).toBe(data.spawnPoints.length);
@@ -141,6 +172,25 @@ for (const ver of ALL) {
       }
       console.log(`${ver}: ${ids.length} level scenes\n${rows.join('\n')}`);
       if (ver === 'us' || ver === 'eu') expect(ids.length).toBe(67);
+    });
+
+    it.skipIf(ver === 'ects')('the base spawn records, player 1 and the intro cutscene', async () => {
+      const ex = await explorer(ver);
+      // basespawns.c: 5 single-player and 16 multiplayer records, all at scale 0.5; record 0 is player 1's slot.
+      const sp = baseSpawnRecords(ex, 12);
+      const mp = baseSpawnRecords(ex, 26); // LEVEL_WMP_HEIST
+      expect([sp.table, sp.records.length, mp.table, mp.records.length]).toEqual(['single', 5, 'multi', 16]);
+      for (const r of [...sp.records, ...mp.records]) expect([r.xz_scale, r.y_scale]).toEqual([0.5, 0.5]);
+      expect(sp.records.map((r) => r.unique_id)).toEqual([1, 2, 3, 4, 5]);
+      expect(mp.records.map((r) => r.unique_id)).toEqual([...Array(16).keys()].map((i) => i + 1));
+      const out = (await ex.decode('lvl/12')).value as LevelScene;
+      const p1 = out.characters.find((c) => c.player === 1)!;
+      expect(p1.typeName).toBe('MODEL_CONKER');
+      expect(p1.scale).toEqual([0.5, 0.5]);
+      // view_buildWorldDisplayList draws neither list 0 nor list 1 in LEVEL_INTRO_CUTSCENE.
+      const intro = (await ex.decode('lvl/5')).value as LevelScene;
+      expect(intro.meshes[0].drawn).toBe(false);
+      expect(intro.meshes[1].drawn).toBe(false);
     });
 
     it.skipIf(ver === 'ects')('the barn levels, the sky modes and the character poses', async () => {

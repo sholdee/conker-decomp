@@ -189,7 +189,13 @@ export default function LevelView(props: ViewProps<LevelScene>) {
       down = null;
       if (moved) return;
       const p = vw.pick(e.clientX, e.clientY);
-      setSelection(p && p.kind !== 'mesh' && p.kind !== 'map1' ? { kind: p.kind, index: p.index } : null);
+      setSelection(
+        p && p.kind === 'map2' && v.collision.map2
+          ? { kind: 'object', index: v.collision.map2.objects[p.index] }
+          : p && p.kind !== 'mesh' && p.kind !== 'map1'
+            ? { kind: p.kind, index: p.index }
+            : null,
+      );
       if (p) setTab((t) => t);
     };
     c.addEventListener('pointermove', label);
@@ -232,6 +238,7 @@ export default function LevelView(props: ViewProps<LevelScene>) {
     spawnPaths: v.spawnPaths.length,
     collision: (v.collision.map0?.triangles.length ?? 0) / 9,
     map1: (v.collision.map1?.triangles.length ?? 0) / 9,
+    map2: v.collision.map2?.objects.length ?? 0,
     cells: v.collision.cells.length,
   };
   const name = prettyEnum(v.levelName);
@@ -412,7 +419,7 @@ export default function LevelView(props: ViewProps<LevelScene>) {
               <tbody>
                 {v.characters.map((c, i) => (
                   <tr key={i} aria-selected={selection?.kind === 'character' && selection.index === i} onClick={() => choose({ kind: 'character', index: i })}>
-                    <td>{c.record < 0 ? 'P1' : c.record}</td>
+                    <td>{c.player ? `P${c.player}` : c.base !== undefined ? `base ${c.base}` : c.record}</td>
                     <td class="lv-ellip" title={c.typeName}>
                       {prettyEnum(c.typeName)}
                     </td>
@@ -452,7 +459,12 @@ function ScenePanel(props: { v: LevelScene; name: string; open: (id: string) => 
           {v.geometry && (
             <span class="fine">
               {' '}
-              · lists {v.meshes.filter((m) => m.drawn).map((m) => m.index).join(', ')} drawn{v.meshes[3].present ? ', 3 is collision only' : ''}
+              ·{' '}
+              {v.meshes.some((m) => m.drawn)
+                ? `lists ${v.meshes.filter((m) => m.drawn).map((m) => m.index).join(', ')} drawn`
+                : 'no list drawn'}
+              {v.meshes.some((m) => m.present && !m.drawn && m.index < 2) ? ' (the intro cutscene skips lists 0 and 1)' : ''}
+              {v.meshes[3].present ? ', 3 is collision only' : ''}
             </span>
           )}
         </dd>
@@ -463,7 +475,8 @@ function ScenePanel(props: { v: LevelScene; name: string; open: (id: string) => 
         <dt>Characters</dt>
         <dd>
           {S.characters.atLoad} at load, {S.characters.scripted} scripted{S.characters.skipped ? `, ${S.characters.skipped} without a model` : ''}
-          {v.characters.some((c) => c.record < 0) ? ' · player 1 at spawn point 0' : ''}
+          {v.characters.some((c) => c.player === 1) ? ' · player 1 at spawn point 0' : ''}
+          {S.characters.base ? ` · ${S.characters.base} base record${S.characters.base > 1 ? 's' : ''}` : ''}
         </dd>
         {h && (
           <>

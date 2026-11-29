@@ -36,6 +36,11 @@ list 1, then list 2. It never draws list 3. `level_buildCollisionTris` makes lis
 list 3's triangles collision map 1. So list 3 is collision that the player never sees. The view draws lists 0 to 2,
 and shows list 3 only as the "Collision map 1" overlay.
 
+One level is different. In `LEVEL_INTRO_CUTSCENE` (level 5), `view_buildWorldDisplayList` puts lists 0 and 1 inside
+`if (level != LEVEL_INTRO_CUTSCENE)`, so the game draws only list 2. Level 5 has only list 0, so the game draws no level
+geometry there. The scene marks lists 0 and 1 of level 5 as not drawn (`meshes[].drawn`), and the view and the .glb
+export leave them out. List 0 is still collision map 0.
+
 The run-time state of the meshes is the state that the model view shows ([runtime.md](runtime.md)): the level's
 texture binds, texture scrolls and tile sizes. The Play button runs the level's clock.
 
@@ -51,16 +56,32 @@ bank 0x0C entry 2 list (the "grouped" objects). The scene has one entry per reco
   `RPY(t, 0, v) * RPY(0, u, 0)` (`math_mtxRotateRPYF`, degrees), the translation is `(x, y + yOffset, z)` and
   the scale is applied first. `yOffset` is 0 at load. The scene keeps the matrix in the game's order (row vectors,
   `m[row * 4 + col]`); three.js reads it unchanged.
-- **Drawn or hidden.** `gfx_buildDrawLists` skips an object when `inactive` is 1, when `object_status` bit 0 is
-  clear or when `state` bit 3 is set. Such objects are "hidden at load". The view shows them with the
-  "Hidden objects" toggle. Of the 1,197 objects of the US scenes, 672 are drawn at load and 525 are hidden (no object is skipped).
+- **Drawn or hidden.** `gfx_buildDrawLists` skips an object when `inactive` is 1 or when `object_status` bit 0 is
+  clear. Such objects are "hidden at load". The view shows them with the "Hidden objects" toggle. (It also skips
+  an object with `state` bit 3 set or `alpha` 0. But `level_spawnObjects` clears bit 3 and sets `alpha` to 0xFF, so
+  no object has them at load.)
+- **Zone culling.** An object with `effectFlags & 0x100` is also left out of a view when
+  `zone_isPointHiddenFromView(x, z, view)` finds that the zone-tree leaf at the object lacks the view's bit. This is a
+  visibility test for each view, like a PVS (a potentially visible set). It is skipped when a cutscene binds the
+  object. The test depends on where the camera is, so the scene does not apply it. It marks these objects
+  `zoneCulled`, and the panel says so. On US, 238 of the 672 objects that are drawn at load have this flag.
+- **Vertices moved on the CPU.** For an object with `state` bit 0, `level_prepareObjects` moves the vertex positions
+  by `gfx_getObjectModelMtx` once, into the s16 vertices, so the positions are truncated. It does not change the
+  normals. `gfx_updateObjectMatrices` then gives the object an identity matrix. The scene draws these objects with
+  the model matrix (`cpuTransformed`). The placement is the same, except for the truncation. Only the normals
+  differ, and world objects get the ambient colour only (below), so they look the same. On US, 21 drawn objects have
+  this bit. Of the 1,197 objects of the US scenes, 672 are drawn at load and 525 are hidden (no object is skipped).
   Most hidden objects have `inactive = 1`: a script activates them later. (For example, all 25 objects of
   `LEVEL_WMP_RAPTOR` and 68 of the 83 objects of `LEVEL_W5_BANK`.)
 - **`displayList` 2** is drawn like 1. Its `viewFlags` start at 0, not 0x80, so `level_prepareObjects` does not
   transform its collision triangles once (`collision_transformPropTris`). (The level data spec said earlier that
   such objects are not drawn. `gfx_buildDrawLists` does not test `viewFlags` 0x80, so that was not correct.)
 - **Collision.** `level_buildCollisionTris` puts an object's triangles in collision map 2 unless
-  `(object_status & 0x60) == 0x20`.
+  `(object_status & 0x60) == 0x20`. This includes hidden objects. The "Collision map 2" overlay shows these
+  triangles, moved by each object's matrix. `level_prepareObjects` moves the triangles of static objects (`viewFlags`
+  0x80) once at load (`collision_transformPropTris`). The behaviours of the other objects move theirs later, so the
+  overlay shows them at the spawn position. Objects that use the same model share its display list. On US, the 67
+  scenes have 27,358 such triangles.
 - **Draw distance.** `drawDistance` 0 means `gDefaultFar`, 1 means 40000; the view's "Game draw distance" option
   hides objects that are farther from the camera.
 - **Behaviour.** `behavior.index` selects a row of `gObjectBehaviors`
@@ -70,11 +91,26 @@ bank 0x0C entry 2 list (the "grouped" objects). The scene has one entry per reco
   (`light_pickLights` without flag 2), and the world object colours of [runtime.md](runtime.md).
 
 Not shown: the empty effect hooks of `effectFlags` bits 0, 4 and 5 (`prop_emptyDrawEffect*` draw nothing), the
-scrolled tile sizes of `effectFlags` bit 0x200, and the alpha fades of `gfx_buildDrawLists`.
+scrolled tile sizes of `effectFlags` bit 0x200, the alpha fades of `gfx_buildDrawLists`, and the zone culling of
+`effectFlags` bit 0x100. The view draws the zone-culled objects from every camera position. The game hides them in
+the views whose zone-tree leaf lacks the view bit.
 
 ## Characters
 
-`level_loadSpawnTable` appends the level's bank 0x0E records to the base records of the debugger segment.
+`level_loadSpawnTable` reads a base table from the ROM into the start of `gSpawnRecords`, and then adds the
+level's bank 0x0E records after it. The two base tables are in `src/debugger/Level/BaseSpawns/basespawns.c`. In
+the ROM they are the last 0x3F0 bytes before `compressed_ROM_START`, the start of the texture pool, on all four ROMs:
+
+- `D_1A33F0` to `D_1A34E0`: 5 records for most levels. Records 0 to 3 are the slots for players 1 to 4. Record 4
+  is a scripted actor of type 0x35, with `interaction_state` 2 and `removed = 1`.
+- `D_1A34E0` to `compressed_ROM_START`: 16 player slots for the 8 WMP levels that the switch names (26, 36, 43,
+  45, 48, 51, 52 and 63).
+
+Every base record has `xz_scale = y_scale = 0.5`. The scene reads both tables from the ROM with the bank 0x0E
+record reader. `baseSpawnRecords` in `assemble.ts` does this. A player slot is used only when its player is in the
+match (`gPlayerCount`, `gMatchState.playerMask`). The scene shows player 1 only (below). It lists the base
+records that are not player slots as scripted characters, with "base" and the record number in the table.
+
 `collision_trySpawnRecords` then spawns each record when the level loads, except:
 
 - a record with `removed = 1`: a task spawns it later (`script_spawnActor`). The view calls these "scripted" and
@@ -95,16 +131,26 @@ model (`drawtype` 3): the scene lists the record but has nothing to draw.
   `model_getAnimGroupLeader(type)`, the clip is bank 0x02 at `player_getBaseCharacterType(type)` (the
   `gCharacterTypeGroups` rows, copied by `gen.ts`). The view poses the model's vertices with these matrices: each
   vertex is relative to the bone of the matrix slot that it is loaded under (`viewer/src/formats/level/pose.ts`). On
-  the US ROM 981 characters get the anim pose and 23 get the bind pose, each with a reason (anim 0 stops the
+  the US ROM 1,040 characters get the anim pose and 23 get the bind pose (59 of the anim poses are base record 4), each with a reason (anim 0 stops the
   animation, no anim table, or a 1-bone model).
-- **Player 1** stands at spawn point 0 (`player_moveToSpawn`) with Conker's model, or the Matrix outfit in the
-  three levels where `level_loadSpawnTable` picks it. The spawn point that the game uses depends on how the level is
-  entered. The player's base record is in the debugger segment, so the view shows scale 1.
+- **Player 1** is base record 0. `level_loadSpawnTable` gives player type 0 Conker's model (or the Matrix outfit
+  in the three levels where it picks it) and clears `removed`. The other fields are not changed. So
+  `collision_spawnObject` gives player 1 the record's scale, 0.5 in x/z and in y. The root offset is
+  `0.5 * rootOffsetY`. `player_moveToSpawn` then moves the player to spawn point 0 and sets `theta` and `vtilt`
+  from it. The spawn point that the game uses depends on how the level is entered. Other player types (from
+  `player_getStat(i, 1)` in multiplayer) set other models, and types 37 and 38 set the scale to 0.6. The scene
+  always shows player type 0.
 - **Lights.** Actors get `light_pickLights`'s ambient and directional colours from the level's light zones, with the
   directional light along the camera, as in the model view.
 
-Not shown: part sets (held props, `collision_createPartSet`), the behaviours (`intelwalk`), and the spawn paths'
-movement. The spawn paths are an overlay.
+Not shown: the behaviours (`intelwalk`), and the spawn paths' movement. The spawn paths are an overlay.
+
+**Known gap: part sets.** `collision_spawnObject` calls `collision_createPartSet(obj, spawn->partSet, ...)` when a
+record has a part set: held props, hats and guns. The scene does not place these parts. The panel names the part set
+of a character (`partSet`, `PartSetId`). To place them, the viewer must read `gPartSets` from the game's data, place
+the type 0 parts as child actors at the parent bone (`collision_createChildObject`; scale 1, or the parent's scale
+when `inheritScale` is set), and port the `attach_add` attachments (types 1 and 2). This work is not done for the
+first release.
 
 ## Sky
 
@@ -154,6 +200,7 @@ past their draw distance.
 |---|---|---|
 | Collision | collision map 0: level list 0's triangles (`collision_addDlTris`) | coloured by surface type (`material & 0x1F`, `collision_getSurfaceType`); the material words are `gMeshTriMaterials`, the materials section after its two header words |
 | Collision map 1 | level list 3 | grey |
+| Collision map 2 | the objects' triangles (`level_buildCollisionTris`, `object_status & 0x60 != 0x20`) | one colour per object (grey when hidden at load), moved by the object's matrix. A click selects the object |
 | Quadtree | the map 0 quadtree leaves, rebuilt as the game builds it ([leveldata.md](leveldata.md)) | one box per leaf over the y range of its triangles |
 | Zones | `TriggerZone` (0x0C/5) | cylinder, sphere, box or gate (`zone_isOutside`), coloured by `ZoneType`; turned by yaw, then pitch about the local x axis |
 | Aim points | `AimPointDef` (0x0C/3) | a sphere of the radius |
@@ -183,7 +230,8 @@ characters over the level mesh.
 ## Exports
 
 - **Placements (JSON)**, in the worker: the scene without its images and triangle arrays.
-- **Assembled level (.glb)**, in the UI (`viewer/src/formats/level/glb.ts`): the level meshes 0 to 2, each drawn
+- **Assembled level (.glb)**, in the UI (`viewer/src/formats/level/glb.ts`): the level meshes that the game draws
+  (0 to 2, but not 0 and 1 in level 5), each drawn
   object and character at load as a node with the game's matrix (a clone of its model's node tree, so each model is
   written once), the characters in their spawn pose (no skin), and the markers as empty nodes. The scene's settings
   and each node's record are in `extras`. The materials are those of the model .glb export ([models.md](models.md)).
@@ -191,7 +239,8 @@ characters over the level mesh.
 ## Per level (US)
 
 `viewer/test/level.test.ts` prints this table for each ROM. Objects drawn / total, then hidden at load; characters
-spawned at load, scripted, and without a model (type 0xFF). No object is skipped on any ROM: every bank 0x03 and
+spawned at load, scripted, and without a model (type 0xFF). The characters are the level's own records (bank 0x0E).
+Player 1 and base record 4 are not in these counts. No object is skipped on any ROM: every bank 0x03 and
 level model that a record names exists.
 
 | level | objects | characters | sky |
@@ -261,10 +310,26 @@ The other levels with a header have no objects and no level-load characters: 5 I
 
 ## Versions
 
-US, EU and the debug ROM assemble every level with no errors, the same placements per level and finite transforms
-(EU equals US; debug has 973 anim poses instead of 981 because some spawn tables differ). The scenes of all three
-carry one warning: level 28's quadtree code table without its bitmap ([leveldata.md](leveldata.md)). ECTS has no
-scenes until its level banks are mapped.
+US, EU and the debug ROM assemble every level with no errors and with finite transforms. The scenes of all three
+carry one warning: level 28's quadtree code table without its bitmap ([leveldata.md](leveldata.md)). The test fails
+on any other warning. ECTS has no scenes until its level banks are mapped. The base spawn tables are the same on all
+four ROMs.
+
+The placements are not the same on every ROM. The test prints each ROM's table.
+
+- **EU** places the same objects and characters as US in every level except two. In both, the bank 0x0C entry 2
+  grouped list is longer, and all the added objects are hidden at load (`inactive = 1`):
+  - 11 W1 Cog Land: 11/30 objects (19 hidden), against 11/22 on US. The list is 1156 bytes, against 612.
+  - 63 WMP Raptor: 0/31 objects (31 hidden), against 0/25 on US. The list is 1836 bytes, against 1428.
+- **Debug** has different spawn data in 27 levels. Some examples:
+  - 0 W1 Bull Paddock: 18/21 objects, against 18/29.
+  - 11 W1 Cog Land: 17/19 objects.
+  - 52 WMP Tunnels: 26/26 objects, and sky mode 0.
+  - 60 W3 Haunted House: 15/20 objects and 65 scripted characters.
+
+  Its object models also differ, so collision map 2 has a different number of triangles in most levels. Its
+  objects almost never have the zone-culling flag (`effectFlags` 0x100), except in the WMP levels. It has 1,032 anim
+  poses, against 1,040 on US.
 
 ## Open questions
 

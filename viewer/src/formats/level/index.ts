@@ -65,6 +65,7 @@ export function sceneJson(v: LevelScene): unknown {
     collision: {
       map0: v.collision.map0 && { triangles: v.collision.map0.triangles.length / 9 },
       map1: v.collision.map1 && { triangles: v.collision.map1.triangles.length / 9 },
+      map2: v.collision.map2 && { triangles: v.collision.map2.objects.length },
       cells: v.collision.cells.length,
     },
   };

@@ -1,4 +1,4 @@
-// The level scene's debug overlays as three.js objects: collision (the map 0 and map 1 triangles and the quadtree
+// The level scene's debug overlays as three.js objects: collision (the map 0, 1 and 2 triangles and the quadtree
 // cells), trigger zones by type, aim points, link groups, spawn points, camera poses, cylinder sets, the path graph and
 // the spawn paths. Every pickable piece carries userData.pick = { kind, index } (scene3d.ts turns a hit into a label).
 // The shapes follow the C that reads each record; see docs/formats/levels.md for what is drawn exactly.
@@ -6,11 +6,12 @@
 import * as THREE from 'three';
 import type { LevelScene, ZoneShape } from './types.ts';
 
-export type OverlayId = 'collision' | 'map1' | 'cells' | 'zones' | 'aim' | 'links' | 'spawns' | 'cameras' | 'cylinders' | 'paths' | 'spawnPaths';
+export type OverlayId = 'collision' | 'map1' | 'map2' | 'cells' | 'zones' | 'aim' | 'links' | 'spawns' | 'cameras' | 'cylinders' | 'paths' | 'spawnPaths';
 
 export const OVERLAYS: { id: OverlayId; label: string; colour: number; title: string }[] = [
   { id: 'collision', label: 'Collision', colour: 0x22c55e, title: 'Collision map 0: level display list 0\'s triangles, coloured by surface type (material word & 0x1F)' },
   { id: 'map1', label: 'Collision map 1', colour: 0x94a3b8, title: 'Collision map 1: level display list 3, which the game never draws' },
+  { id: 'map2', label: 'Collision map 2', colour: 0xf97316, title: 'Collision map 2: the objects\' triangles (object_status & 0x60 != 0x20), moved by each object\'s matrix' },
   { id: 'cells', label: 'Quadtree', colour: 0x0ea5e9, title: 'The leaves of the map 0 collision quadtree (collision_buildQuadNode)' },
   { id: 'zones', label: 'Zones', colour: 0xf59e0b, title: 'Trigger zones (bank 0x0C entry 5), coloured by ZoneType' },
   { id: 'aim', label: 'Aim points', colour: 0xef4444, title: 'Aim points (bank 0x0C entry 3): position and radius' },
@@ -108,6 +109,26 @@ export function buildOverlays(v: LevelScene): Record<OverlayId, THREE.Group> {
   };
   if (v.collision.map0) tris(v.collision.map0, false, out.collision, 'collision');
   if (v.collision.map1) tris(v.collision.map1, true, out.map1, 'map1');
+  // Collision map 2, one colour per object (src: levelmodels.c:level_buildCollisionTris); a face pick names its object.
+  if (v.collision.map2) {
+    const m2 = v.collision.map2;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(m2.triangles, 3));
+    const col = new Float32Array(m2.triangles.length);
+    for (let i = 0; i < m2.objects.length; i++) {
+      const o = v.objects[m2.objects[i]];
+      const c = o?.drawn ? paletteColour(m2.objects[i], 0.85, 0.55) : new THREE.Color(0x9ca3af);
+      for (let k = 0; k < 3; k++) col.set([c.r, c.g, c.b], i * 9 + k * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const mesh = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }),
+    );
+    tag(mesh, 'map2', 0);
+    const wire = new THREE.LineSegments(new THREE.WireframeGeometry(geo), lineMat(0x9a3412, 0.6));
+    out.map2.add(mesh, wire);
+  }
 
   // Quadtree leaves: a box per leaf over the y range of its triangles (src: quadtree.c:collision_buildQuadNode).
   if (v.collision.cells.length) {

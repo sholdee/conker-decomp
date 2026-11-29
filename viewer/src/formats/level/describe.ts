@@ -43,7 +43,8 @@ export function pickLabel(v: LevelScene, kind: string, index: number): string {
     case 'character': {
       const c = v.characters[index];
       if (!c) return `character ${index}`;
-      return `${pretty(c.typeName)}${c.record >= 0 ? ` · spawn record ${c.record}` : ' · player 1'}${c.atLoad ? '' : ' (scripted)'}`;
+      const which = c.record >= 0 ? ` · spawn record ${c.record}` : c.player ? ` · player ${c.player}` : ` · base record ${c.base}`;
+      return `${pretty(c.typeName)}${which}${c.atLoad ? '' : ' (scripted)'}`;
     }
     case 'zone': {
       const z = v.zones[index];
@@ -75,6 +76,10 @@ export function pickLabel(v: LevelScene, kind: string, index: number): string {
     }
     case 'map1':
       return 'Collision map 1 (level display list 3)';
+    case 'map2': {
+      const o = v.collision.map2?.objects[index];
+      return `Collision map 2 triangle ${index}${o !== undefined ? ` · object ${o}` : ''}`;
+    }
   }
   return `${kind} ${index}`;
 }
@@ -99,6 +104,12 @@ export function pickDetail(v: LevelScene, kind: string, index: number): PickDeta
           ['Rotation', `${xyz(o.rot)}°`],
           ['Scale', o.scale.map(num).join(', ')],
           ['At load', o.drawn ? 'drawn' : (o.hidden ?? o.skipped ?? 'not drawn')],
+          ...(o.zoneCulled
+            ? ([['Zone culling', 'effectFlags 0x100: hidden from views whose zone-tree leaf lacks the view bit (zone_isPointHiddenFromView)']] as [string, string][])
+            : []),
+          ...(o.cpuTransformed
+            ? ([['Vertices', 'state bit 0: moved on the CPU at load (level_prepareObjects), drawn with an identity matrix; normals stay in model space']] as [string, string][])
+            : []),
           ['Behaviour', o.behavior === null ? 'a function address' : `${o.behavior}: ${o.behaviorName || 'none'}`],
           ['Collision', o.collides ? (o.staticCollision ? 'map 2, static (viewFlags 0x80)' : 'map 2, moved by its behaviour') : 'none (object_status & 0x60 = 0x20)'],
           ['Unique id', o.id ? String(o.id) : '0 (picked at load)'],
@@ -118,7 +129,7 @@ export function pickDetail(v: LevelScene, kind: string, index: number): PickDeta
       if (c.asset) open.push(['Model', c.asset]);
       if (c.pose.clip) open.push(['Spawn clip', c.pose.clip]);
       if (c.record >= 0) open.push(['Spawn records (0x0E)', p.records]);
-      else open.push(['Spawn points (0x0C/6)', p.spawns]);
+      else if (c.player) open.push(['Spawn points (0x0C/6)', p.spawns]);
       return {
         title,
         open,
@@ -192,6 +203,15 @@ export function pickDetail(v: LevelScene, kind: string, index: number): PickDeta
     case 'mesh': {
       const m = v.meshes[index];
       return { title, open: v.geometry ? [['Level geometry', v.geometry]] : [], rows: m ? [['Role', m.role]] : [] };
+    }
+    case 'map2': {
+      const o = v.collision.map2?.objects[index];
+      const ob = o !== undefined ? v.objects[o] : undefined;
+      return {
+        title,
+        open: ob?.model.asset ? [['Object model', ob.model.asset]] : [],
+        rows: ob ? [['Object', pickLabel(v, 'object', ob.index)], ['Collision', ob.staticCollision ? 'static: transformed once at load (viewFlags 0x80)' : 'moved by its behaviour; shown at its spawn matrix']] : [],
+      };
     }
     case 'collision': {
       const w = v.collision.map0?.materials?.[index];

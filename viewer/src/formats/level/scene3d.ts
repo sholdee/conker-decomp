@@ -186,7 +186,10 @@ export class LevelViewer {
     return out;
   }
 
-  /** The level's model table (bank 0x04): meshes 0-2 are drawn, 3 is collision only; 4 and up are object models. */
+  /**
+   * The level's model table (bank 0x04): meshes 0-2 are drawn (LevelScene.meshes[].drawn: not 0 and 1 in the intro
+   * cutscene), 3 is collision only; 4 and up are object models.
+   */
   setGeometry(model: DecodedModel) {
     const built = buildScene(model.mesh, model.images);
     built.setOptions({ filter: this.opts.filter, lighting: this.opts.lighting, wireframe: false });
@@ -194,14 +197,14 @@ export class LevelViewer {
     this.geometry = { built, model, state };
     applyRuntime(built, model, state);
     for (const g of built.groups) {
-      if (g.part > 2) continue;
+      if (g.part > 2 || !this.v.meshes[g.part]?.drawn) continue;
       g.mesh.userData = { pick: { kind: 'mesh', index: g.part }, part: g.part, material: g.material };
       this.groups.geometry.add(g.mesh);
     }
     if (!built.bounds.isEmpty()) {
       // Meshes 0-2 only: the object models (4 and up) are at the origin in the file.
       const b = new THREE.Box3();
-      for (const g of built.groups) if (g.part <= 2 && g.mesh.geometry.boundingBox) b.union(g.mesh.geometry.boundingBox);
+      for (const g of built.groups) if (g.part <= 2 && this.v.meshes[g.part]?.drawn && g.mesh.geometry.boundingBox) b.union(g.mesh.geometry.boundingBox);
       if (!b.isEmpty()) this.bounds.union(b);
     }
     // Objects of displayList 1 and 2 draw level model `part` with their own matrix.
@@ -341,13 +344,13 @@ export class LevelViewer {
     ray.setFromCamera(ndc, this.rig.camera);
     const hits = ray.intersectObjects(this.pickables(), false);
     // Overlays are drawn over the level, so they win at any depth; then the nearest object or character; then the mesh.
-    const best = hits.find((h) => h.object.userData.pick && !['object', 'character', 'mesh', 'collision', 'map1'].includes(h.object.userData.pick.kind))
+    const best = hits.find((h) => h.object.userData.pick && !['object', 'character', 'mesh', 'collision', 'map1', 'map2'].includes(h.object.userData.pick.kind))
       ?? hits.find((h) => h.object.userData.pick && ['object', 'character'].includes(h.object.userData.pick.kind))
       ?? hits.find((h) => h.object.userData.pick);
     if (!best) return null;
     const p = best.object.userData.pick as Pick;
     const out: Pick = { ...p, point: best.point.clone() };
-    if (p.kind === 'collision' && best.faceIndex !== undefined && best.faceIndex !== null) out.index = best.faceIndex;
+    if ((p.kind === 'collision' || p.kind === 'map2') && best.faceIndex !== undefined && best.faceIndex !== null) out.index = best.faceIndex;
     if (p.kind === 'mesh') out.index = best.object.userData.part;
     return out;
   }

@@ -31,10 +31,11 @@ import { collectDlTris, levelQuadTree } from '../leveldata/quadtree.ts';
 import type { ObjectSpawn } from '../leveldata/structs.ts';
 import { readSections } from '../model/common.ts';
 import type { PathGraph } from '../pathgraph/index.ts';
+import { readSpawnRecord, SPAWN_RECORD_SIZE, type SpawnRecord } from '../spawn/decode.ts';
 import type { SpawnRecordsValue } from '../spawn/index.ts';
 import { levelFog, levelSky } from './env.ts';
 import { actorRootMtx, finiteMtx, objectModelMtx, transformPoint } from './transforms.ts';
-import type { CharacterPose, CollisionMap, LevelScene, Mtx, PlacedCharacter, PlacedObject, SceneSummary } from './types.ts';
+import type { CharacterPose, CollisionMap, LevelScene, Mtx, ObjectCollisionMap, PlacedCharacter, PlacedObject, SceneSummary } from './types.ts';
 
 const typeByName = new Map(Object.entries(CHARACTER_TYPE).map(([v, n]) => [n, Number(v)]));
 const levelByName = new Map(Object.entries(LEVEL_ID).map(([v, n]) => [n, Number(v)]));
@@ -42,6 +43,32 @@ const MODEL_CONKER = typeByName.get('MODEL_CONKER')!;
 const MODEL_CONKER_MATRIX_OUTFIT = typeByName.get('MODEL_CONKER_MATRIX_OUTFIT')!;
 /** level_loadSpawnTable: player type 0 is Conker, in his Matrix outfit in these levels. */
 const MATRIX_LEVELS = ['LEVEL_W5_BANK', 'LEVEL_W5_BANK_END', 'LEVEL_W5_END_ARENA'].map((n) => levelByName.get(n));
+/** level_loadSpawnTable: the levels that start gSpawnRecords with the 16 multiplayer base records. */
+const MP_BASE_LEVELS = [
+  'LEVEL_WMP_HEIST', 'LEVEL_WMP_TANK', 'LEVEL_WMP_BEACH', 'LEVEL_WMP_MAIN_WAR', 'LEVEL_WMP_BEACH_WAR', 'LEVEL_WMP_VOLCANO_RACE', 'LEVEL_WMP_TUNNELS',
+  'LEVEL_WMP_RAPTOR',
+].map((n) => levelByName.get(n));
+const LEVEL_INTRO_CUTSCENE = levelByName.get('LEVEL_INTRO_CUTSCENE')!;
+const ACTOR_TYPE_PLAYER = Number(Object.entries(ACTOR_TYPE).find(([, n]) => n === 'ACTOR_TYPE_PLAYER')![0]);
+/** The two base tables: 5 single-player records (D_1A33F0) and 16 multiplayer records (D_1A34E0). */
+const BASE_SP = 5;
+const BASE_MP = 16;
+
+/**
+ * The base spawn records that level_loadSpawnTable reads from the ROM into the start of gSpawnRecords, before the
+ * level's own records (bank 0x0E). They are the last bytes before compressed_ROM_START (the texture pool) on every
+ * version: D_1A33F0 .. D_1A34E0 for most levels, D_1A34E0 .. compressed_ROM_START for the 8 WMP levels.
+ */
+// src: src/game/Level/SpawnTable/spawntable.c:level_loadSpawnTable; src/debugger/Level/BaseSpawns/basespawns.c (D_16004968, D_16004A58)
+export function baseSpawnRecords(ex: Explorer, level: number): { records: SpawnRecord[]; table: 'single' | 'multi'; rom: number } {
+  const end = ex.version.texturePool.start; // compressed_ROM_START
+  const multi = MP_BASE_LEVELS.includes(level);
+  const rom = multi ? end - BASE_MP * SPAWN_RECORD_SIZE : end - (BASE_MP + BASE_SP) * SPAWN_RECORD_SIZE;
+  const n = multi ? BASE_MP : BASE_SP;
+  const records: SpawnRecord[] = [];
+  for (let i = 0; i < n && rom + (i + 1) * SPAWN_RECORD_SIZE <= ex.rom.length; i++) records.push(readSpawnRecord(ex.rom, rom + i * SPAWN_RECORD_SIZE, i));
+  return { records, table: multi ? 'multi' : 'single', rom };
+}
 
 const typeName = (t: number) => CHARACTER_TYPE[t] ?? (t === 0xff ? 'none (0xFF)' : `model 0x${t.toString(16).toUpperCase()}`);
 
@@ -141,6 +168,39 @@ function rootOffsetY(ex: Explorer, type: number): number {
 
 const count = (rec: Record<string, number>, key: string) => (rec[key] = (rec[key] ?? 0) + 1);
 
+/**
+ * Collision map 2: the triangles of every object with (object_status & 0x60) != 0x20, in db_Object_array order, each
+ * moved by its object's matrix (collision_transformPropTris: once at load for the static ones, viewFlags 0x80; the
+ * others follow their behaviour, so this is their spawn pose). Objects that share a model share its display list.
+ */
+// src: levelmodels.c:level_buildCollisionTris (map 2), levelobjects.c:level_prepareObjects (collision_transformPropTris)
+function objectCollision(ex: Explorer, objects: PlacedObject[], geoFile: Uint8Array | null, warnings: string[]): ObjectCollisionMap | null {
+  const byModel = new Map<string, ReturnType<typeof collectDlTris>>();
+  const tris: number[] = [];
+  const owner: number[] = [];
+  for (const o of objects) {
+    if (!o.collides || o.skipped) continue;
+    const key = o.model.kind === 'object' ? `o${o.model.id}` : `l${o.model.part}`;
+    let list = byModel.get(key);
+    if (!list) {
+      try {
+        const bytes = o.model.kind === 'object' ? (o.model.asset ? ex.unpacked(o.model.asset) : null) : geoFile ? levelModelBytes(geoFile, o.model.part) : null;
+        list = bytes && bytes.length >= 0x28 ? collectDlTris(bytes) : [];
+      } catch (e) {
+        warnings.push(`collision map 2, object ${o.index}: ${(e as Error).message}`);
+        list = [];
+      }
+      byModel.set(key, list);
+    }
+    for (const t of list) {
+      for (const v of t.v) tris.push(...transformPoint(o.matrix, v[0], v[1], v[2]));
+      owner.push(o.index);
+    }
+  }
+  if (!owner.length) return null;
+  return { triangles: new Float32Array(tris), objects: Uint16Array.from(owner) };
+}
+
 /** Assembles level `level`. Throws only for a ROM whose banks are not mapped (ECTS). */
 export async function assembleLevel(ex: Explorer, level: number): Promise<LevelScene> {
   if (!mapped(ex)) throw new Error('the level banks of this version are not mapped');
@@ -163,7 +223,14 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     'drawn last, after the lights are re-emitted',
     'never drawn: its triangles are collision map 1 (level_buildCollisionTris)',
   ];
-  const meshes = [0, 1, 2, 3].map((i) => ({ index: i, present: modelPresent(i), drawn: i < 3 && modelPresent(i), role: roles[i] }));
+  // src: projection.c:view_buildWorldDisplayList: lists 0 and 1 are inside `if (level != LEVEL_INTRO_CUTSCENE)`.
+  const introSkips = (i: number) => level === LEVEL_INTRO_CUTSCENE && i < 2;
+  const meshes = [0, 1, 2, 3].map((i) => ({
+    index: i,
+    present: modelPresent(i),
+    drawn: i < 3 && !introSkips(i) && modelPresent(i),
+    role: introSkips(i) ? 'never drawn in LEVEL_INTRO_CUTSCENE (view_buildWorldDisplayList skips lists 0 and 1 there)' + (i === 0 ? '; its triangles are collision map 0' : '') : roles[i],
+  }));
 
   // ---- objects (db_Object_array) ----------------------------------------------------------------------------
   // src: levelobjects.c:level_spawnObjects: base[i] runs over the ungrouped list (bank 0x0B), then the grouped list.
@@ -197,14 +264,14 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     const status = s.flags ?? 0;
     const state = s.state ?? 0;
     const inactive = s.inactive;
+    // gfx_buildDrawLists also skips state bit 3, but level_spawnObjects clears it (readObjectSpawns applies the same
+    // `& ~8`), so no object has it at load. alpha is 0xFF at spawn.
     const hidden =
       inactive === 1
         ? 'inactive = 1 (gfx_buildDrawLists skips it until a script activates it)'
         : !(status & 1)
           ? 'object_status bit 0 is clear (gfx_buildDrawLists skips it)'
-          : state & 8
-            ? 'state bit 3 is set (removed)'
-            : undefined;
+          : undefined;
     const dd = s.drawDistance ?? 0;
     const matrix = objectModelMtx(s.x, s.y, s.z, s.rotX, s.rotY, s.rotZ, s.scaleX, s.scaleY, s.scaleZ);
     if (!finiteMtx(matrix)) warnings.push(`object ${index}: non-finite transform`);
@@ -233,6 +300,12 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
       cullRadiusXZ: s.cullRadiusXZ ?? 0,
       cullRadiusY: s.cullRadiusY ?? 0,
       groupSize: state >> 4,
+      // src: worldobject.c:gfx_buildDrawLists (outside a cutscene that binds it: !(effectFlags & 0x100) ||
+      // !zone_isPointHiddenFromView(x, z, view))
+      zoneCulled: ((s.effectFlags ?? 0) & 0x100) !== 0,
+      // src: levelobjects.c:level_prepareObjects (state & 1: math_transformPoint into the s16 vertices, normals kept),
+      // worldobject.c:gfx_updateObjectMatrices (an identity matrix for it)
+      cpuTransformed: (state & 1) === 1,
       settingsFrom: s.settingsFrom,
     };
     objects.push(o);
@@ -253,6 +326,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
       warnings.push(`${recId}: ${(e as Error).message}`);
     }
   }
+  const base = baseSpawnRecords(ex, level);
   const place = (c: Omit<PlacedCharacter, 'asset' | 'pose' | 'matrix' | 'typeName'> & { vtilt: number }): PlacedCharacter => {
     const asset = c.type === 0xff ? null : (ex.retailAsset([0x01, c.type])?.id ?? null);
     const pose = asset ? spawnPose(ex, c.type, poses) : { kind: 'bind' as const, note: 'no model' };
@@ -261,9 +335,12 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     const { vtilt: _v, ...rest } = c;
     return { ...rest, typeName: typeName(c.type), asset, pose, matrix, skipped: asset ? undefined : c.type === 0xff ? 'type 0xFF: no model (drawtype 3)' : `bank 0x01 has no model ${c.type}` };
   };
-  // Player 1 at spawn point 0 (player_moveToSpawn; level_loadSpawnTable gives player type 0 Conker's model).
+  // Player 1 at spawn point 0: base record 0 (level_loadSpawnTable gives player type 0 Conker's model and clears
+  // `removed`; collision_spawnObject copies its scales), moved by player_moveToSpawn.
   const sp0 = d.spawnPoints[0];
-  if (sp0) {
+  const b0 = base.records[0];
+  const baseWhere = `${base.table === 'multi' ? 'multiplayer' : 'single-player'} base table (basespawns.c), ROM 0x${base.rom.toString(16).toUpperCase()}`;
+  if (sp0 && b0) {
     let vtilt = (sp0.tilt * 360) >> 8;
     while (vtilt > 180) vtilt -= 360;
     const langle = (sp0.facing << 8) & 0xffff;
@@ -271,11 +348,24 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     const type = MATRIX_LEVELS.includes(level) ? MODEL_CONKER_MATRIX_OUTFIT : MODEL_CONKER;
     characters.push(
       place({
-        record: -1, type, pos: [...sp0.pos], theta, vtilt, scale: [1, 1], atLoad: true,
-        why: 'player 1 at spawn point 0 (the spawn point depends on how the level is entered); its spawn record is a base record of the debugger segment (scale 1 shown)',
-        interaction: 'ACTOR_TYPE_PLAYER', partSet: 0, partSetName: '', uniqueId: 0, flags: 0,
+        record: -1, base: 0, player: 1, type, pos: [...sp0.pos], theta, vtilt, scale: [b0.xz_scale, b0.y_scale], atLoad: true,
+        why: `player 1 at spawn point 0 (the spawn point depends on how the level is entered); record 0 of the ${baseWhere}`,
+        interaction: b0.interactionName ?? `${b0.interaction_state}`, partSet: b0.partSet, partSetName: b0.partSetName ?? '', uniqueId: b0.unique_id, flags: b0.flags,
       }),
     );
+  }
+  // The other base records: player slots (interaction_state ACTOR_TYPE_PLAYER) are filled only for the players of a
+  // match (gPlayerCount); the rest keep removed = 1 and spawn when a task asks.
+  for (const b of base.records.slice(1)) {
+    if (b.interaction_state === ACTOR_TYPE_PLAYER) continue;
+    const c = place({
+      record: -1, base: b.index, type: b.type, pos: [b.x, b.y, b.z], theta: ((((b.angle << 8) & 0xffff) + 0x4000) * 360) / 65536, vtilt: 0,
+      scale: [b.xz_scale, b.y_scale], atLoad: b.removed !== 1 && b.x !== 0x7fff,
+      why: `record ${b.index} of the ${baseWhere}; ${b.removed === 1 ? 'removed = 1: spawned when a task asks (script_spawnActor)' : 'spawned at load'}`,
+      interaction: b.interactionName ?? `${b.interaction_state}`, partSet: b.partSet, partSetName: b.partSetName ?? '', uniqueId: b.unique_id, flags: b.flags,
+    });
+    characters.push(c);
+    count(charReasons, c.skipped ?? (c.atLoad ? 'spawned at load (collision_trySpawnRecords)' : 'removed = 1: spawned when a task asks (script_spawnActor)'));
   }
   for (const r of recs?.records ?? []) {
     const theta = ((((r.angle << 8) & 0xffff) + 0x4000) * 360) / 65536;
@@ -346,6 +436,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
       warnings.push(`collision: ${(e as Error).message}`);
     }
   }
+  const map2 = objectCollision(ex, objects, geoFile, warnings);
   const tree = d.pvs?.tree ?? (geoFile ? levelQuadTree(ex, level) : null);
   const cells = (tree?.cells ?? []).map((c) => ({ x: c.x, z: c.z, half: c.half, minY: c.minY, maxY: c.maxY, tris: c.tris }));
 
@@ -406,6 +497,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     },
     characters: {
       records: recs?.records.length ?? 0,
+      base: characters.filter((c) => c.base !== undefined && !c.player).length,
       atLoad: characters.filter((c) => c.record >= 0 && c.atLoad && !c.skipped).length,
       scripted: characters.filter((c) => c.record >= 0 && !c.atLoad).length,
       skipped: characters.filter((c) => c.record >= 0 && c.skipped).length,
@@ -437,7 +529,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     cylinders,
     pathGraph,
     spawnPaths,
-    collision: { map0, map1, cells },
+    collision: { map0, map1, map2, cells },
     bounds,
     startCamera,
     summary,

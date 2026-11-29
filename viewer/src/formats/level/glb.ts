@@ -42,7 +42,7 @@ export async function levelGlb(v: LevelScene, client: Client, name: string, opts
     // Level meshes 0-2 and the level's own object models.
     if (v.geometry) {
       const geo = await decode(v.geometry);
-      const level = gltfModelRoot(geo, 'level meshes 0-2', (p) => p <= 2);
+      const level = gltfModelRoot(geo, 'level meshes 0-2', (p) => p <= 2 && !!v.meshes[p]?.drawn);
       disposers.push(level.dispose);
       root.add(level.root);
       const parts = new Map<number, THREE.Object3D>();
