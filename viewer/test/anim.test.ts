@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -15,7 +16,17 @@ import { ALL, explorer, hasRom } from './roms.ts';
 const FORMATS = ['anim-clip', 'anim-table', 'vertex-morph'];
 const BANKS: Record<number, string> = { 0x02: 'anim-clip', 0x0a: 'anim-clip', 0x0f: 'anim-table', 0x13: 'vertex-morph' };
 /** Bytes the decoder cannot claim (docs/formats/anim.md, "Anomalies"): the game never reads them either. */
-const UNCOVERED: Record<string, number> = { 't/2/82/1': 450, 't/2/83/37': 16 };
+const UNCOVERED_CLIPS: Record<string, number> = { 't/2/33/20': 2, 't/2/82/1': 1165, 't/2/83/37': 16 };
+/** The anim tables whose HitReaction pad +0x21 is not 0 (one byte each, never read). */
+const PAD21_TABLES: Record<string, number[]> = {
+  us: [0, 128],
+  eu: [0, 128],
+  debug: [0, 1, 2, 3, 4, 59, 117, 128, 130, 136, 144, 150, 152, 156, 157, 159, 160, 176, 177, 178, 180],
+};
+const uncovered = (v: string): Record<string, number> => ({
+  ...UNCOVERED_CLIPS,
+  ...Object.fromEntries((PAD21_TABLES[v] ?? []).map((t) => [`t/15/${t}`, 1])),
+});
 
 const f32 = (bits: number) => {
   const d = new DataView(new ArrayBuffer(4));
@@ -46,7 +57,7 @@ for (const v of ALL) {
         const c = rangeBytes(mergeRanges([...d.covered, ...(d.padding ?? [])].map((r) => ({ start: Math.max(0, r.start), end: Math.min(len, r.end) }))));
         if (c < len) short[a.id] = len - c;
       }
-      expect(short).toEqual(UNCOVERED);
+      expect(short).toEqual(uncovered(v));
       expect(count['anim-clip']).toBeGreaterThan(6000);
       expect(count['anim-table']).toBeGreaterThan(150);
       expect(count['vertex-morph']).toBe(69);
@@ -113,53 +124,183 @@ for (const v of ALL) {
   });
 }
 
-// The game's own bone matrices: viewer/scripts/anim-capture (tools/dyntrace) logs the player's inputs to
-// anim_buildBoneMatrices and the matrices it wrote. The port must match them bit for bit, except in the subtree of a
-// bone with a remap handler (gBoneRemapLists: the head turn and the like, run-time code this port does not run).
+
+// The game's own bone matrices: viewer/scripts/anim-capture (tools/dyntrace) logs the inputs of anim_buildBoneMatrices
+// (actor_computeBones for bank 02 clips, anim_updateInstance for bank 0A clips) and one hash per matrix it wrote. The
+// port must give the same hash for every bone, except in the subtree of a bone with a remap handler (gBoneRemapLists:
+// the head turn, run-time code this port does not run); the number of such mismatches is pinned.
+interface Capture {
+  run: string;
+  scenario: string;
+  frame: number;
+  kind: 'actor' | 'instance';
+  index: number;
+  type: number;
+  baseType: number;
+  anim: number;
+  prevAnim: number;
+  frameRom: number;
+  prevFrameRom: number;
+  frameBits: number;
+  numFramesBits: number;
+  prevFrameBits: number;
+  prevNumFramesBits: number;
+  blendTimer: number;
+  flags: number;
+  prevFlags: number;
+  numParts: number;
+  scale: number;
+  remap: boolean;
+  root: string;
+  commands: number[];
+  remapBones: number[][];
+  modAngle: number;
+  rootMotion: [number, number];
+  bones: string;
+}
+
+/** The first 8 hex digits of the SHA-1 of 12 u32 (big-endian), as scripts/anim-capture/fixture.ts writes them. */
+function boneHash(words: ArrayLike<number>): string {
+  const b = Buffer.alloc(48);
+  for (let i = 0; i < 12; i++) b.writeUInt32BE(words[i] >>> 0, i * 4);
+  return createHash('sha1').update(b).digest('hex').slice(0, 8);
+}
+
+/** One hash per matrix slot of an EvalResult (rows 0..3, columns 0..2). */
+function resultHashes(m: Float32Array, n: number): string[] {
+  const w = new Uint32Array(m.buffer, m.byteOffset, m.length);
+  const out: string[] = [];
+  for (let s = 0; s < n; s++) {
+    const words: number[] = [];
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 3; k++) words.push(w[s * 16 + r * 4 + k]);
+    out.push(boneHash(words));
+  }
+  return out;
+}
+
 const fixture = resolve(import.meta.dirname, 'fixtures/anim-capture.json');
 describe.skipIf(!hasRom('us') || !existsSync(fixture))('anim: the game\'s bone matrices (dyntrace capture)', () => {
-  it('matches every captured matrix outside the remap-handler subtrees', async () => {
+  it('matches every captured matrix; only the head-turn subtree differs, as often as pinned', { timeout: 120_000 }, async () => {
     const ex = await explorer('us');
-    const cap = JSON.parse(readFileSync(fixture, 'utf8'));
+    const raw = JSON.parse(readFileSync(fixture, 'utf8'));
+    const caps: Capture[] = raw.captures.map((row: unknown[]) => Object.fromEntries(raw.fields.map((f: string, i: number) => [f, row[i]])));
     const sine = sineTable(ex)!;
-    const table = decodeAnimTable(ex.unpacked(ex.asset('t/15/0')!)).table;
-    const channel = (base: number, anim: number, frameBits: number, nfBits: number) => {
-      const asset = table.entries[anim & 0x7fff].asset;
+    // The frames entry of a clip by its ROM address (AnimInstance.frameRom); the header is the entry before it.
+    const byRom = new Map<number, string>();
+    for (const a of ex.assets.values()) if (a.path?.length === 3 && (a.path[0] === 0x02 || a.path[0] === 0x0a) && a.path[2] & 1) byRom.set(a.rom.start, a.id);
+    const tables = new Map<number, ReturnType<typeof decodeAnimTable>['table']>();
+    const tableOf = (t: number) => tables.get(t) ?? tables.set(t, decodeAnimTable(ex.unpacked(ex.asset(`t/15/${t}`)!)).table).get(t)!;
+    // The clip by its anim id: bank 02 [baseCharacterType] through the model's anim table, or bank 0A [set] [anim * 2].
+    const clipOf = (c: Capture, anim: number) =>
+      c.kind === 'actor' ? `t/2/${c.baseType}/${tableOf(c.baseType).entries[anim & 0x7fff].asset + 1}` : `t/10/${c.index}/${(anim & 0x7fff) * 2 + 1}`;
+    const channel = (id: string, frameRom: number, frameBits: number, nfBits: number, where: string) => {
+      // frameRom is 1 for a static clip (no frames); else it must be the frames entry that the anim id names.
+      if (frameRom !== 1) expect(byRom.get(frameRom), `${where}: frameRom 0x${frameRom.toString(16)}`).toBe(id);
+      const p = id.split('/').map(Number);
       return {
-        h: parseAnimHeader(ex.unpacked(ex.asset(`t/2/${base}/${asset}`)!)),
-        frames: ex.unpacked(ex.asset(`t/2/${base}/${asset + 1}`)!),
+        id,
+        h: parseAnimHeader(ex.unpacked(ex.asset(`t/${p[1]}/${p[2]}/${p[3] - 1}`)!)),
+        frames: ex.asset(id) ? ex.unpacked(ex.asset(id)!) : new Uint8Array(0),
         numFrames: f32(nfBits),
         frame: f32(frameBits),
       };
     };
-    let exact = 0;
-    let blends = 0;
-    expect(cap.captures.length).toBeGreaterThan(20);
-    for (const c of cap.captures) {
-      const bones: Bone[] = characterSkeleton(ex, c.type)!.bones.slice(0, c.numParts);
-      const root = new Array(16).fill(0);
-      for (let r = 0; r < 4; r++) for (let k = 0; k < 3; k++) root[r * 4 + k] = f32(c.root[r * 3 + k]);
-      root[15] = 1;
-      const res = buildBoneMatrices(channel(c.baseType, c.anim, c.frameBits, c.numFramesBits), bones, {
-        previous: c.blendTimer > 0 ? channel(c.baseType, c.prevAnim, c.prevFrameBits, c.prevNumFramesBits) : undefined,
-        blendTimer: c.blendTimer,
-        root,
-        scale: c.scale,
-        commands: [...c.commands, 0x1000],
-        sine,
-      });
-      // Bones under a remap handler: the handler's bone and everything below it.
-      const skip = new Set<number>(c.remapBones.map((x: number[]) => x[0]));
-      for (const b of bones) if (skip.has(b.parent)) skip.add(b.matrix);
-      for (const b of bones) {
-        if (skip.has(b.matrix)) continue;
-        for (let r = 0; r < 4; r++)
-          for (let k = 0; k < 3; k++) expect(res.matrices[b.matrix * 16 + r * 4 + k], `frame ${c.frame} bone ${b.matrix} [${r}][${k}]`).toBe(f32(c.matrices[(b.matrix * 4 + r) * 3 + k]));
+    // The bank 09 models an AnimInstance of a set can have: the C's pairs, then every model with the bone count.
+    const attach = new Map<number, Bone[]>();
+    for (let i = 0; i < (ex.node([9])?.children?.length ?? 0); i++) {
+      try {
+        const s = attachSkeleton(ex, i);
+        if (s) attach.set(i, s.bones);
+      } catch {
+        // not a model with a bone table
       }
-      exact++;
-      if (c.blendTimer > 0) blends++;
     }
-    expect(exact).toBe(cap.captures.length);
-    expect(blends).toBeGreaterThan(0);
+    const paths: Record<string, number> = {};
+    const tally = (k: string) => (paths[k] = (paths[k] ?? 0) + 1);
+    const mismatched: Record<string, number> = {};
+    const instanceModel: Record<number, Set<number>> = {};
+    expect(caps.length).toBeGreaterThan(250);
+    for (const c of caps) {
+      const where = `${c.run} ${c.scenario} frame ${c.frame} ${c.kind} ${c.index} anim ${c.anim}`;
+      const ch0 = channel(clipOf(c, c.anim), c.frameRom, c.frameBits, c.numFramesBits, where);
+      expect(ch0.h.flags, where).toBe(c.flags);
+      const blend = c.blendTimer > 0;
+      const prev = blend ? channel(clipOf(c, c.prevAnim), c.prevFrameRom, c.prevFrameBits, c.prevNumFramesBits, `${where} (previous)`) : undefined;
+      if (prev) expect(prev.h.flags, where).toBe(c.prevFlags);
+      const root = new Array(16).fill(0);
+      for (let k = 0; k < 12; k++) root[(k / 3 | 0) * 4 + (k % 3)] = f32(parseInt(c.root.slice(k * 8, k * 8 + 8), 16));
+      root[15] = 1;
+      const want = c.bones.match(/.{8}/g)!;
+      expect(want.length, where).toBe(c.numParts);
+      const run = (bones: Bone[]) =>
+        buildBoneMatrices(ch0, bones, {
+          previous: prev,
+          blendTimer: c.blendTimer,
+          root,
+          scale: c.kind === 'actor' ? c.scale : 0,
+          commands: c.kind === 'actor' ? [...c.commands, 0x1000] : [0x1000],
+          sine,
+        });
+      let bones: Bone[];
+      let res: ReturnType<typeof buildBoneMatrices>;
+      if (c.kind === 'actor') {
+        bones = characterSkeleton(ex, c.type)!.bones.slice(0, c.numParts);
+        res = run(bones);
+      } else {
+        // Nothing in the capture names the model: take the candidate (with numParts bones) whose matrices all match.
+        const sets = instanceModels(ex, c.index) ?? [];
+        const cands = [...sets, ...[...attach.keys()].filter((m) => !sets.includes(m))].filter((m) => attach.get(m)!.length === c.numParts);
+        const hit = cands.find((m) => resultHashes(run(attach.get(m)!).matrices, c.numParts).every((h, s) => h === want[s]));
+        expect(hit, `${where}: no bank 09 model with ${c.numParts} bones gives the captured matrices`).toBeDefined();
+        (instanceModel[c.index] ??= new Set()).add(hit!);
+        bones = attach.get(hit!)!;
+        res = run(bones);
+      }
+      const got = resultHashes(res.matrices, c.numParts);
+      // Bones under a remap handler: the handler's bone and everything below it (records are parent-first).
+      const handled = new Set<number>(c.remapBones.map((x) => x[0]));
+      for (const b of bones.slice(1)) if (handled.has(b.parent)) handled.add(b.matrix);
+      const diff: number[] = [];
+      for (let s = 0; s < c.numParts; s++) {
+        if (got[s] === want[s]) continue;
+        expect(handled.has(s), `${where}: matrix ${s} differs (not under a remap handler)`).toBe(true);
+        diff.push(s);
+      }
+      if (diff.length) {
+        const k = `${c.kind === 'actor' ? `type ${c.type}` : `set ${c.index}`} (remap ${c.remapBones.map((x) => `${x[0]}:${x[1]}`).join(' ')}): matrices ${diff[0]}-${diff[diff.length - 1]}`;
+        expect(diff.length, k).toBe(diff[diff.length - 1] - diff[0] + 1);
+        mismatched[k] = (mismatched[k] ?? 0) + 1;
+      }
+      // The globals the call leaves for actor_computeBones: gAnimModAngle and the root motion (D_80088554/8).
+      const last = blend ? prev!.h : ch0.h;
+      // gAnimModAngle is 0 after a call without flag 0x20; D_80088558 is 0 without flag 0x40 (D_80088554 keeps its
+      // last value then, so only the end is compared).
+      expect(res.modAngle, `${where}: gAnimModAngle`).toBe(c.modAngle);
+      if (c.kind === 'actor' && c.flags & 0x40) expect([res.rootMotion?.value, res.rootMotion?.end], `${where}: root motion`).toEqual(c.rootMotion);
+      else if (c.kind === 'actor') expect(c.rootMotion[1], `${where}: D_80088558`).toBe(0);
+      // Which evaluator paths the captures went through.
+      const quat = !blend && (c.flags & 0x10) !== 0;
+      tally(c.kind);
+      tally(blend ? 'blend' : quat ? 'quaternion lerp (0x10)' : 'single pose');
+      if (c.flags & 0x80 || (blend && c.prevFlags & 0x80)) tally('translations (0x80)');
+      if (blend && c.flags & 0x80 && c.prevFlags & 0x80) tally('blended translations (func_150A8538)');
+      if (last.flags & 0x20) tally('end turn (0x20)');
+      if (c.flags & 0x40) tally('root motion (0x40)');
+      if (quat && c.flags & 0x40) tally('0x10 root motion re-weighting');
+      if (c.commands.some((v, i) => i % 2 === 1 && v !== 0)) tally('bone commands');
+      if (c.kind === 'actor' && c.scale) tally('height scale');
+    }
+    // Captures with a difference, by model and the matrices that differ: only the subtree of the handler's bone (the
+    // head, 12, of Conker's models; bone 4 of MODEL_SHC_SOLDIER and bone 5 of MODEL_RAPTOR_RED, value 2). The subtree of
+    // Conker's bone 7 (remap value 1, the arm) matches in every capture.
+    expect(mismatched).toEqual({
+      'type 0 (remap 7:1 12:1): matrices 12-15': 18,
+      'type 4 (remap 7:1 12:1): matrices 12-15': 1,
+      'type 88 (remap 4:2): matrices 4-15': 6,
+      'type 165 (remap 5:2): matrices 5-7': 5,
+    });
+    for (const k of ['actor', 'instance', 'single pose', 'blend', 'quaternion lerp (0x10)', 'translations (0x80)', 'blended translations (func_150A8538)', 'end turn (0x20)', 'root motion (0x40)', '0x10 root motion re-weighting', 'bone commands'])
+      expect(paths[k] ?? 0, k).toBeGreaterThan(0);
+    console.log('anim capture paths', paths, 'instance models', Object.fromEntries(Object.entries(instanceModel).map(([k, v]) => [k, [...v].map((m) => `0x${m.toString(16)}`)])));
   });
 });

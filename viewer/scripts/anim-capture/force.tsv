@@ -1,0 +1,7 @@
+# Added to probes.tsv for the "force" run of capture.sh: from frame 1400 the player plays each of Conker's six clips
+# with flag 0x10 (the quaternion lerp of the next frame, D_80088564) for 360 frames: anims 61, 65, 167, 217, 275 and
+# 382 of table 0F/0 (167 and 382 also have flag 0x40, the root motion that the 0x10 path re-weights from D_8008855C).
+# The input is "stand", so the player's own states rarely start another anim; when one does, the next frame starts
+# the forced anim again with an 8-frame blend. The game computes the matrices as always; only the anim choice is
+# forced (actor_playAnim, actormotion.c).
+actor_computeBones	before:bone_buildCommands(	-	{ u32 dfr = *(volatile u32 *)0x8040003C; if (index == 0 && dfr >= 1400 && dfr < 3560) { s32 dq = (dfr - 1400) / 360; actor_playAnim(actor, dq == 0 ? 61 : dq == 1 ? 65 : dq == 2 ? 167 : dq == 3 ? 217 : dq == 4 ? 275 : 382, 1.0f, 8.0f, 0.0f, 0.0f, 0); } }
