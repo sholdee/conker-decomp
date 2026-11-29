@@ -6,6 +6,42 @@
 // src: src/game/Anim/AnimInstance/animinstance.c:anim_play, anim_createInstance
 // src: src/game/Actor/ActorMotion/actormotion.c:actor_startAnimState (kind 10, assetId = anim * 2)
 
+import type { Explorer } from '../../core/explorer.ts';
+import { attachSkeleton } from './skeleton.ts';
+
+/**
+ * The model ids of the C are US ids. The debug prototype's bank 09 has one model fewer before 0x82, so its ids from
+ * there on are one lower. The shift is found once per ROM: the one under which every pair's bone counts agree.
+ */
+const shiftCache = new WeakMap<Explorer, number>();
+export function instanceModelShift(ex: Explorer): number {
+  const hit = shiftCache.get(ex);
+  if (hit !== undefined) return hit;
+  let best = 0;
+  let bestScore = -1;
+  for (const s of [0, -1, -2, 1]) {
+    let score = 0;
+    for (const [set, { models }] of Object.entries(INSTANCE_MODELS)) {
+      const t = ex.node([0x0a, Number(set)]);
+      const h = t?.children?.[0];
+      if (!h || h.empty) continue;
+      const nb = ex.rom[h.rom.start + 1] - 1;
+      for (const m of models) if (attachSkeleton(ex, m + s)?.bones.length === nb) score++;
+    }
+    if (score > bestScore) [best, bestScore] = [s, score];
+  }
+  shiftCache.set(ex, best);
+  return best;
+}
+
+/** The bank 09 models of set `set` in this ROM's numbering. */
+export function instanceModels(ex: Explorer, set: number): number[] | undefined {
+  const k = INSTANCE_MODELS[set];
+  if (!k) return undefined;
+  const s = instanceModelShift(ex);
+  return k.models.map((m) => (m >= 0x82 ? m + s : m));
+}
+
 /** Animation set -> the bank 09 models that the C creates with it, and where. */
 export const INSTANCE_MODELS: Record<number, { models: number[]; src: string }> = {
   0: { models: [0x83], src: 'src/game/Collision/PartSets/partsets.c (PartDef type 2, unk6 = set)' },

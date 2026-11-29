@@ -10,7 +10,7 @@ import { ANIM_STATE_PROCS, HIT_REACTION_PROCS, OBJ_SCRIPT_HANDLERS, TIMED_EVENT_
 import type { Bone } from './eval.ts';
 import { clipJson, clipGltf } from './export.ts';
 import { frameCountFor, framesLayout, parseAnimHeader, readRawFrame, type AnimHeader } from './header.ts';
-import { INSTANCE_MODELS } from './instance.ts';
+import { instanceModels } from './instance.ts';
 import { decodeMorph, modelVertices, VTX_MORPH_GROUPS } from './morph.ts';
 import { attachSkeleton, characterSkeleton } from './skeleton.ts';
 import { sineTable } from './sine.ts';
@@ -109,10 +109,10 @@ function clipSkeleton(ex: Explorer, bank: number, owner: number, nb: number): An
     const s = characterSkeleton(ex, owner);
     return s && { source: s.source, bones: s.bones };
   }
-  const known = INSTANCE_MODELS[owner];
+  const known = instanceModels(ex, owner);
   if (known) {
-    const s = attachSkeleton(ex, known.models[0]);
-    if (s) return { source: s.source, bones: s.bones, candidates: known.models.map((m) => `t/9/${m}`) };
+    const s = attachSkeleton(ex, known[0]);
+    if (s) return { source: s.source, bones: s.bones, candidates: known.map((m) => `t/9/${m}`) };
   }
   // No pair in the C: offer the attachment models with the clip's bone count (inferred).
   const cands: string[] = [];
