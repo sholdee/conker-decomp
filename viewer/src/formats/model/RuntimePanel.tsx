@@ -3,6 +3,7 @@
 
 import { withExpression, type ModelRuntime, type RuntimeState } from '../../runtime/model.ts';
 import type { RuntimeFrame } from '../../runtime/model.ts';
+import { worldPointLights } from '../../runtime/lights.ts';
 
 export type LightMode = 'game' | 'viewer';
 
@@ -136,13 +137,24 @@ export function RuntimePanel(props: {
           )}
         </>
       )}
-      <label class="mv-row" title="game: light_reset and the level light zones (light_pickLights); viewer: a fixed preview light">
+      <label class="mv-row" title="game: light_reset and the level light zones (light_pickLights), lit by the rules of the game's microcode; viewer: a fixed preview light (a level file: a white ambient, which shows the vertex colours)">
         <span class="lbl">Lights</span>
         <select value={props.lightMode} onChange={(e) => props.setLightMode((e.target as HTMLSelectElement).value as LightMode)}>
           <option value="game">game ({rt.lights.from.length ? 'level zones' : 'defaults'})</option>
           <option value="viewer">viewer preview</option>
         </select>
       </label>
+      {rt.draw === 'level' && rt.lights.points.length > 0 && (
+        <label
+          class="mv-row"
+          title="The level's point lights that are on at its start (light zones of type 9). The game gives the level mesh the ten nearest to the camera's target; here every vertex gets all of them. Their callbacks (flicker, pulse) are not run."
+        >
+          <input type="checkbox" checked={s.pointLights} disabled={props.lightMode !== 'game'} onChange={() => set({ ...s, pointLights: !s.pointLights })} />
+          <span class="lbl">
+            Point lights ({worldPointLights(rt.lights).length} of the level's {rt.lights.points.length})
+          </span>
+        </label>
+      )}
       <p class="fine">
         prim {Object.values(frame.colours.prim).join(', ')} · env {Object.values(frame.colours.env).join(', ')} · fog {Object.values(frame.colours.fog).join(', ')} · ambient{' '}
         {frame.lights.ambient.map((x) => Math.round(x * 255)).join(', ')} · directional {frame.lights.directional.map((x) => Math.round(x * 255)).join(', ')}

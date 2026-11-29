@@ -56,10 +56,11 @@ jobs:
         with:
           node-version: '26'
       - run: npm ci --ignore-scripts
-      # viewer/src/wasm/conker_audio.wasm. The script downloads the wasi-sdk release that it pins by version
-      # and SHA-256, and checks the digest before it unpacks anything. There is no cache on purpose: a
-      # restored toolchain would not be checked again, and this job's output is what Pages serves.
-      - name: Build the audio engine (WebAssembly)
+      # viewer/src/wasm/conker_audio.wasm and conker_gfx.wasm. The script downloads the wasi-sdk release
+      # that it pins by version and SHA-256, and checks the digest before it unpacks anything. There is
+      # no cache on purpose: a restored toolchain would not be checked again, and this job's output is
+      # what Pages serves.
+      - name: Build the WebAssembly modules (audio engine, graphics microcode harness)
         run: bash scripts/build-wasm.sh
       - run: npx tsc --noEmit -p .
       - run: npx vitest run

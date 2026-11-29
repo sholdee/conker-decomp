@@ -155,9 +155,18 @@ export function gltfModelRoot(v: DecodedModel, name: string, keepPart: (part: nu
     let skinned = !!skeleton;
     for (const [src, dst] of remap) {
       pos.set(mesh.positions.subarray(src * 3, src * 3 + 3), dst * 3);
-      nrm.set(mesh.normals.subarray(src * 3, src * 3 + 3), dst * 3);
-      if (nrm[dst * 3] || nrm[dst * 3 + 1] || nrm[dst * 3 + 2]) hasNormals = true;
-      else nrm[dst * 3 + 1] = 1;
+      // The mesh keeps the normal at the length its bytes have (the microcode lights with that);
+      // glTF wants unit normals. A vertex with no normals address has only a z byte: not a normal.
+      const nx = mesh.normals[src * 3];
+      const ny = mesh.normals[src * 3 + 1];
+      const nz = mesh.normals[src * 3 + 2];
+      const nl = Math.hypot(nx, ny, nz);
+      if (mesh.hasNormals[src] && nl > 0) {
+        nrm[dst * 3] = nx / nl;
+        nrm[dst * 3 + 1] = ny / nl;
+        nrm[dst * 3 + 2] = nz / nl;
+        hasNormals = true;
+      } else nrm[dst * 3 + 1] = 1;
       for (let k = 0; k < 4; k++) col[dst * 4 + k] = mesh.colors[src * 4 + k] / 255;
       uv[dst * 2] = (mesh.uvs[src * 2] * shift(m.tiles[0].shiftS) - m.tiles[0].uls / 4 + 0.5) / tw;
       uv[dst * 2 + 1] = (mesh.uvs[src * 2 + 1] * shift(m.tiles[0].shiftT) - m.tiles[0].ult / 4 + 0.5) / th;

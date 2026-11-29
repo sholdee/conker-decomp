@@ -40,6 +40,12 @@ export interface DlColor {
 /** State the game's own code sets before it calls the display list. */
 export interface DlInitialState {
   geometryMode?: number;
+  /**
+   * Which of the game's eight graphics microcodes runs the list: an index into gUcodeRomTable
+   * (0 when absent). They differ in how they light a vertex: n64/vertexlight.ts:lightingVariant.
+   * src: src/game/Cutscene/Sequence/sequence.c:cutscene_loadMicrocodes
+   */
+  ucode?: number;
   otherModeH?: number;
   otherModeL?: number;
   combine?: { w0: number; w1: number };
@@ -55,12 +61,42 @@ export interface DlInitialState {
   tileSizes?: Record<number, { uls: number; ult: number; lrs: number; lrt: number }>;
 }
 
+/**
+ * Callbacks that report what each vertex and triangle command did, in command order. The differential
+ * test uses them to line the interpreter's output up with what the game's microcode produces for the
+ * same commands (viewer/src/gfxrsp/replay.ts).
+ */
+export interface DlTrace {
+  /**
+   * One G_VTX command: `n` vertices into cache slots `v0`..`v0 + n - 1`. `vertices[k]` is the output
+   * vertex in slot `v0 + k`. `raw[k]` holds what the command read for it: the three signed bytes of
+   * its normal (x and y are 0 without a normals address: `hasNormals`) and the high byte of Vtx.flag. `matrix` is the
+   * model matrix in effect.
+   */
+  vtx?(e: {
+    v0: number;
+    n: number;
+    vertices: number[];
+    raw: { normal: [number, number, number]; flagHi: number; hasNormals: boolean }[];
+    matrix: number[];
+    geometryMode: number;
+    /** The G_TEXTURE scale in effect (s, t). */
+    texScale: [number, number];
+  }): void;
+  /**
+   * One triangle a command asks for (a four-triangle command reports four): the cache slots, their
+   * output vertices (-1: never loaded), and the material when the triangle was kept (-1 when dropped).
+   */
+  tri?(e: { slots: [number, number, number]; vertices: [number, number, number]; material: number }): void;
+}
+
 export interface DlOptions {
   /** Segment table. Segment 0 holds the file's own unsegmented addresses. */
   segments: (Segment | undefined)[];
   initial?: DlInitialState;
   /** Safety limits. */
   maxCommands?: number;
+  trace?: DlTrace;
 }
 
 // ---- outputs --------------------------------------------------------------------------------------
@@ -143,6 +179,8 @@ export interface DlMaterial {
   /** Set when the other modes came from a render mode table: which table entry. */
   renderMode: number;
   geometryMode: number;
+  /** The microcode that ran the triangles (DlInitialState.ucode). */
+  ucode: number;
   prim: DlColor;
   primLodFrac: number;
   primMinLevel: number;
@@ -198,10 +236,25 @@ export interface DlResult {
   vertexCount: number;
   /** xyz per vertex, in model space (after the model matrix in effect when it was loaded). */
   positions: Float32Array;
-  /** xyz per vertex, unit length; 0,0,0 when the vertex has no normal. */
+  /**
+   * xyz per vertex: the normal's three signed bytes divided by 127 and rotated by the model matrix in
+   * effect. Not normalised: the microcode does not normalise a normal either, so its length (about 1)
+   * scales the light it gets (n64/vertexlight.ts). A vertex loaded with no normals address has only
+   * the z byte (see vtx()).
+   */
   normals: Float32Array;
   /** rgba per vertex (Vtx.cn). */
   colors: Uint8Array;
+  /**
+   * Per vertex: 1 when a G_MOVEMEM 14 gave the x and y of its normal. 0: the normal has only the z
+   * byte of Vtx.flag, and no meaning unless the game draws the vertex with a light that has a direction.
+   */
+  hasNormals: Uint8Array;
+  /**
+   * Per vertex: 1 when bit 7 of the high byte of Vtx.flag is set. The microcode then keeps the vertex
+   * colour as it is under G_LIGHTING (n64/vertexlight.ts:litShade).
+   */
+  unlit: Uint8Array;
   /** st per vertex in texels, after the G_TEXTURE scale and before any tile shift or offset. */
   uvs: Float32Array;
   /** Matrix table index each vertex was loaded under, or -1. */
@@ -299,6 +352,7 @@ export class DlInterpreter {
   private seg: (Segment | undefined)[];
   private maxCommands: number;
   private initial: DlInitialState;
+  private trace: DlTrace | undefined;
 
   // RSP state
   private mtx: number[] = IDENTITY.slice();
@@ -343,6 +397,8 @@ export class DlInterpreter {
   private pos = new Grow((n) => new Float32Array(n * 3));
   private nrm = new Grow((n) => new Float32Array(n * 3));
   private clr = new Grow((n) => new Uint8Array(n * 4));
+  private unl = new Grow((n) => new Uint8Array(n));
+  private hasN = new Grow((n) => new Uint8Array(n));
   private uv = new Grow((n) => new Float32Array(n * 2));
   private mid = new Grow((n) => new Int16Array(n));
   private vcount = 0;
@@ -366,6 +422,7 @@ export class DlInterpreter {
     this.seg = opts.segments;
     this.maxCommands = opts.maxCommands ?? 4_000_000;
     this.initial = opts.initial ?? {};
+    this.trace = opts.trace;
     for (let i = 0; i < 8; i++) this.tiles.push({ fmt: 0, siz: 0, line: 0, tmem: 0, palette: 0, cmS: 0, cmT: 0, maskS: 0, maskT: 0, shiftS: 0, shiftT: 0, uls: 0, ult: 0, lrs: 0, lrt: 0, fromState: false });
     this.reset();
   }
@@ -728,15 +785,17 @@ export class DlInterpreter {
 
   private tri(a: number, b: number, c: number) {
     this.stats.commandTriangles[this.part] = (this.stats.commandTriangles[this.part] ?? 0) + 1;
-    if (a === b || b === c || a === c) {
-      this.stats.degenerate++;
-      return;
-    }
     const va = this.cache[a];
     const vb = this.cache[b];
     const vc = this.cache[c];
+    if (a === b || b === c || a === c) {
+      this.stats.degenerate++;
+      this.trace?.tri?.({ slots: [a, b, c], vertices: [va, vb, vc], material: -1 });
+      return;
+    }
     if (va < 0 || vb < 0 || vc < 0) {
       this.stats.dropped++;
+      this.trace?.tri?.({ slots: [a, b, c], vertices: [va, vb, vc], material: -1 });
       return;
     }
     if (this.matDirty || !this.curGroup) {
@@ -749,6 +808,7 @@ export class DlInterpreter {
     }
     this.curGroup.push(va, vb, vc);
     this.stats.triangles++;
+    this.trace?.tri?.({ slots: [a, b, c], vertices: [va, vb, vc], material: this.curMat });
   }
 
   private matrix(w0: number, w1: number) {
@@ -870,28 +930,54 @@ export class DlInterpreter {
         let nx = 0;
         let ny = 0;
         let nz = 0;
-        if (nrm && nat + 1 < nrm.bytes.length) {
-          // Rare: the normal's x and y are 2 signed bytes per vertex cache slot at the G_MOVEMEM 14
-          // address; its z is the low byte of Vtx.flag. Evidence: displaylist.md.
-          const ax = (nrm.bytes[nat] << 24) >> 24;
-          const ay = (nrm.bytes[nat + 1] << 24) >> 24;
+        {
+          // Rare: the normal's x and y are 2 signed bytes per vertex cache slot in the 64 bytes that
+          // G_MOVEMEM 14 copied to DMEM 0x510; its z is the low byte of Vtx.flag.
+          // ucode 0x13E4-0x140C (lighting overlay of microcode 0): lb 0x7($t6), lh 0x510($a0), then
+          // LPV of the three bytes. The z byte is read whether or not a G_MOVEMEM 14 came first; x and
+          // y are then whatever an earlier draw left at DMEM 0x510, which is shown as 0 here.
+          // The microcode rotates the light directions into model space (0x1300-0x13D4) and
+          // normalises those, not the normal: the same as rotating the normal by the matrix without
+          // its scale.
+          const has = nrm !== undefined && nat + 1 < nrm.bytes.length;
+          const ax = has ? (nrm.bytes[nat] << 24) >> 24 : 0;
+          const ay = has ? (nrm.bytes[nat + 1] << 24) >> 24 : 0;
           const az = (b[o + 7] << 24) >> 24;
-          nx = ax * m[0] + ay * m[4] + az * m[8];
-          ny = ax * m[1] + ay * m[5] + az * m[9];
-          nz = ax * m[2] + ay * m[6] + az * m[10];
-          const l = Math.hypot(nx, ny, nz) || 1;
-          nx /= l;
-          ny /= l;
-          nz /= l;
+          const l = 127 * (Math.hypot(m[0], m[1], m[2]) || 1);
+          nx = (ax * m[0] + ay * m[4] + az * m[8]) / l;
+          ny = (ax * m[1] + ay * m[5] + az * m[9]) / l;
+          nz = (ax * m[2] + ay * m[6] + az * m[10]) / l;
+          this.hasN.need(1);
+          this.hasN.a[this.hasN.n++] = has ? 1 : 0;
         }
         const q = this.nrm.a;
         q[this.nrm.n++] = nx;
         q[this.nrm.n++] = ny;
         q[this.nrm.n++] = nz;
+        // ucode 0x15BC-0x15DC: lb 0x6($t6) (the high byte of Vtx.flag); a negative byte puts the
+        // vertex colour back over the lit one.
+        this.unl.need(1);
+        this.unl.a[this.unl.n++] = b[o + 6] >> 7;
         this.mid.need(1);
         this.mid.a[this.mid.n++] = this.mtxId;
       }
       this.cache[v0 + k] = vi;
+    }
+    if (this.trace?.vtx) {
+      const vertices: number[] = [];
+      const raw: { normal: [number, number, number]; flagHi: number; hasNormals: boolean }[] = [];
+      for (let k = 0; k < n; k++) {
+        const o = d.at + k * 16;
+        const nat = nrm ? nrm.at + (v0 + k) * 2 : -1;
+        const has = nrm !== undefined && nat + 1 < nrm.bytes.length;
+        vertices.push(this.cache[v0 + k]);
+        raw.push({
+          normal: [has ? (nrm.bytes[nat] << 24) >> 24 : 0, has ? (nrm.bytes[nat + 1] << 24) >> 24 : 0, (b[o + 7] << 24) >> 24],
+          flagHi: b[o + 6],
+          hasNormals: has,
+        });
+      }
+      this.trace.vtx({ v0, n, vertices, raw, matrix: m.slice(), geometryMode: this.geometryMode, texScale: [ss, st] });
     }
   }
 
@@ -990,6 +1076,7 @@ export class DlInterpreter {
       otherModeL: this.otherL,
       renderMode: this.renderMode,
       geometryMode: this.geometryMode,
+      ucode: this.initial.ucode ?? 0,
       prim: this.prim,
       primLodFrac: this.primLodFrac,
       primMinLevel: this.primMinLevel,
@@ -1003,7 +1090,7 @@ export class DlInterpreter {
     };
     const tk = (t: DlTile) => `${t.fmt},${t.siz},${t.line},${t.tmem},${t.palette},${t.cmS},${t.cmT},${t.maskS},${t.maskT},${t.shiftS},${t.shiftT},${t.uls},${t.ult},${t.lrs},${t.lrt},${t.image},${t.sizeFromState ? 1 : 0}`;
     const key = [
-      m.combine.w0, m.combine.w1, m.otherModeH, m.otherModeL, m.renderMode, m.geometryMode, colKey(m.prim), m.primLodFrac, m.primMinLevel,
+      m.combine.w0, m.combine.w1, m.otherModeH, m.otherModeL, m.renderMode, m.geometryMode, m.ucode, colKey(m.prim), m.primLodFrac, m.primMinLevel,
       colKey(m.env), colKey(m.fog), colKey(m.blend), m.k4, m.k5, m.texture.on ? 1 : 0, m.texture.tile, m.texture.level, m.texture.scaleS, m.texture.scaleT,
       tk(m.tiles[0]), tk(m.tiles[1]),
     ].join('|');
@@ -1023,6 +1110,8 @@ export class DlInterpreter {
       vertexCount: this.vcount,
       positions: this.pos.done(),
       normals: this.nrm.done(),
+      unlit: this.unl.done(),
+      hasNormals: this.hasN.done(),
       colors: this.clr.done(),
       uvs: this.uv.done(),
       matrixIds: this.mid.done(),
