@@ -103,15 +103,15 @@ with code that was really in another TU. Split only where the evidence shows a b
 ## libultra from ultralib (conker/ultralib.mk)
 
 libultra files whose SDK source is C are built from upstream ultralib (decompals/ultralib `main`;
-commit, file kinds and the pending list in `conker/lib/ultralib/README.md`), with `VERSION_G`.
+commit and file kinds in `conker/lib/ultralib/README.md`), with `VERSION_G`.
 `conker/lib/ultralib` holds upstream's headers, only those the build includes. Upstream has no 2.0G
 code, so a source whose bytes differ becomes a **project-owned** file:
 - Start from upstream main's text of the file. Derive every 2.0G change from the ROM's asm
   (`conker/asm` after splat, or disassemble the ROM range; `tools/mw.py` and asm-differ help).
   Project code that already matches the same 2.0G code may be reused (`osContInit2` and
   `__osPackRequestData2` in `src/game/Os/ContInit/continit.c`; `src/libultra/io/pfsisplug2.c`).
-- Take no text from upstream PR #106, its fork (DevOldSchool/ultralib) or the PR #106 copies still
-  marked `pending` in `conker/src/libultra`: no paste, no diff-apply.
+- Take no text from upstream ultralib's open 2.0G pull request (#106) or any copy of it: no paste,
+  no diff-apply.
 - Header comment: `Project-owned: upstream ultralib's <file> at e24c836796, changed to match the 2.0G
   code of the ROM: <what>.`
 - A 2.0G macro or constant goes in that file (`#undef` the upstream one first). Upstream's headers stay
