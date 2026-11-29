@@ -112,6 +112,16 @@ for (const v of ALL) {
         expect(raw).toEqual([]);
       });
 
+      it('exports a whole level as JSON', async () => {
+        const ex = await explorer(v);
+        const files = await ex.export('t/21/6/0', 'level-json');
+        expect(files.length).toBe(1);
+        const d = JSON.parse(files[0].data as string);
+        expect(d.level).toBe(6);
+        expect(d.zones.length).toBeGreaterThan(0);
+        expect(d.pvs.tree.cells.length).toBe(d.pvs.leafCount);
+      });
+
       it('finds the .data tables', async () => {
         const ex = await explorer(v);
         const t = levelDataTables(ex);

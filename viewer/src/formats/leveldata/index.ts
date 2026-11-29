@@ -96,7 +96,7 @@ function piece<T>(spec: PieceSpec<T>): FormatModule<LevelPart<string, T>> {
         covered: p.covered,
         padding: p.padding,
         warnings: p.warnings.length ? p.warnings : undefined,
-        links: spec.links?.(items, level, ex).filter((l) => has(ex, l.id)),
+        links: spec.links?.(items, level, ex).filter((l, i, all) => has(ex, l.id) && all.findIndex((m) => m.id === l.id) === i),
       };
     },
     exporters,
