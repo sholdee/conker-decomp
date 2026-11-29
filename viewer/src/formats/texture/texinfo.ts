@@ -20,7 +20,11 @@ import { s16, u16, u32, u8 } from '../../core/bytes.ts';
 import { rzipSize } from '../../core/rzip.ts';
 import { walkTextureState, type TileUse } from '../../n64/texwalk.ts';
 import { FMT, SIZ, SIZ_BITS, formatName, paletteBytes, validFormat, type TlutType } from '../../n64/texels.ts';
+import type { DlImage, DlTile } from '../../n64/dl.ts';
 import { CODE_TEXTURES, codeTextureId } from './codetex.ts';
+import { hudSpriteDraws } from './hudtex.ts';
+import { sprite2dTiles } from './sprite2dtex.ts';
+import { runtimeTextureUses } from './runtimetex.ts';
 import { decodeTexture, roughness } from './decode.ts';
 
 /** 'colour+i4': fmt 5 of TextureDesc/Texture, an RGBA16 image followed by an I4 image of the same size. */
@@ -51,10 +55,14 @@ export interface Candidate {
   prior?: boolean;
 }
 
-export type EvidenceKind = 'table' | 'code' | 'sky' | 'dl' | 'size';
+export type EvidenceKind = 'table' | 'code' | 'sky' | 'dl' | 'dl-runtime' | 'size';
 
-/** Evidence ranks, strongest first; the kinds within one rank are weighed together. */
-export const EVIDENCE_RANKS: EvidenceKind[][] = [['table', 'code'], ['sky'], ['dl']];
+/**
+ * Evidence ranks, strongest first; the kinds within one rank are weighed together. 'dl-runtime' is the
+ * tile state of a display list that samples a segment the game code binds to the texture (runtimetex.ts):
+ * the same kind of evidence as a segment-0 load, so it ranks with 'dl'.
+ */
+export const EVIDENCE_RANKS: EvidenceKind[][] = [['table', 'code'], ['sky'], ['dl', 'dl-runtime']];
 
 export interface Evidence {
   kind: EvidenceKind;
@@ -241,24 +249,39 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     }
   }
 
+  // src: hudoverlay.c:hud_drawSprite - a grid of `tiles` w x h tiles streamed from `first`: a file over 0x1000
+  // bytes holds several tiles stacked; then the next id.
+  const addTiles = (first: number, one: TexInfo, tiles: number, src: string) => {
+    const tile = infoBytes(one);
+    for (let n = 0, id = first; n < tiles; id++) {
+      const size = sizes.get(id);
+      const k = size && size % tile === 0 ? size / tile : 0;
+      if (!k) break;
+      add(id, 'code', tiles > 1 ? `${src}, tile ${n}${k > 1 ? `-${n + k - 1}` : ''}` : src, { ...one, h: one.h * k });
+      n += k;
+    }
+  };
   // The ids the code names itself (codetex.ts), each with the tile setup of its call site.
   for (const c of CODE_TEXTURES) {
     const first = codeTextureId(ex.version.id, c.id);
     if (first === undefined) continue;
     const one = plainInfo(c.fmt, c.siz, c.w, c.h);
-    if (!c.tiles) {
-      add(first, 'code', c.src, one);
-      continue;
+    if (!c.tiles) add(first, 'code', c.src, one);
+    else addTiles(first, one, c.tiles, c.src);
+  }
+  // HUD sprites whose ids are in .data tables (hudtex.ts).
+  try {
+    for (const h of hudSpriteDraws(ex, (id) => sizes.has(id))) {
+      const one = tableInfo(h.fmt, h.siz, h.w, h.h, 1);
+      if (one) addTiles(h.first, one, h.tiles, h.src);
     }
-    // src: hudoverlay.c:hud_drawSprite - a file over 0x1000 bytes holds several tiles; then the next id.
-    const tile = infoBytes(one);
-    for (let n = 0, id = first; n < c.tiles; id++) {
-      const size = sizes.get(id);
-      const k = size && size % tile === 0 ? size / tile : 0;
-      if (!k) break;
-      add(id, 'code', `${c.src}, tile ${n}${k > 1 ? `-${n + k - 1}` : ''}`, { ...one, h: c.h * k });
-      n += k;
-    }
+  } catch (e) {
+    issues.push(`HUD sprite tables: ${(e as Error).message}`);
+  }
+  // 2D screen sprites cut into one texture per tile (sprite2dtex.ts).
+  for (const t of sprite2dTiles(ex)) {
+    const one = tableInfo(t.fmt, t.siz, t.w, t.h, 1);
+    if (one) add(t.id, 'code', t.src, one);
   }
 
   // src: game/Env/Sky/sky.c:env_drawSkybox - per face a 6 x 12 grid of 60x30 tiles (gSkyFaces 360x360), each
@@ -298,6 +321,25 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
       const r = dlEvidence(u, sizes);
       if (r) add(r.id, 'dl', `${a.id} @0x${at.toString(16).toUpperCase()}`, r.info, r.note);
     });
+  }
+
+  // Segment-bound loads: the textures game code binds to a segment, read with the tile state of the display
+  // lists that sample that segment (runtimetex.ts).
+  let runtimeSkipped = 0;
+  if (!allBanks) {
+    try {
+      for (const u of runtimeTextureUses(ex, sizes, issues)) {
+        const r = imageReading(u.image, u.tile, u.ownPalette);
+        // The segment holds this texture only when the tile reads it at the size the texture table records.
+        if (r && u.tableSize && (r.info.w !== u.tableSize.w || r.info.h !== u.tableSize.h)) {
+          runtimeSkipped++;
+          continue;
+        }
+        if (r) add(u.id, 'dl-runtime', u.src, r.info, r.note);
+      }
+    } catch (e) {
+      issues.push(`dl-runtime: ${(e as Error).message}`);
+    }
   }
 
   // Resolve.
@@ -530,6 +572,34 @@ function dlEvidence(u: TileUse, sizes: Map<number, number>): { id: number; info:
   const info = { ...plainInfo(t.fmt, t.siz, w, h, 1, tlut), stride };
   info.interleaved = u.load.kind === 'block' && u.load.dxt === 0;
   return { id, info, note };
+}
+
+/**
+ * What one segment image of the display-list interpreter (n64/dl.ts) says about the texture bound there: the
+ * same reading dlEvidence makes from a segment-0 load. `ownPalette` is set when the TLUT is the texture's own
+ * palette (256 or 16 entries at its end).
+ */
+export function imageReading(img: DlImage, tile: DlTile | undefined, ownPalette: false | 256 | 16): { info: TexInfo; note?: string } | undefined {
+  // G_LOADTILE images read a rectangle of a wider DRAM image whose texel size the interpreter does not keep.
+  if (img.load !== 'block') return undefined;
+  let fmt = img.fmt;
+  const siz = img.siz;
+  // With the texture's own palette as TLUT, a 4/8-bit tile reads colour indices whatever its format says.
+  if (siz <= SIZ.b8 && fmt !== FMT.CI && ownPalette) fmt = FMT.CI;
+  if (!validFormat(fmt, siz) || fmt === FMT.YUV) return undefined;
+  if (fmt === FMT.CI && ownPalette && (ownPalette === 256) !== (siz === SIZ.b8)) return undefined;
+  const w = img.width;
+  let h = img.height;
+  // G_SETTILESIZE (or the size game code set before the call); all zero means never set.
+  const sized = tile && (tile.lrs || tile.lrt || tile.uls || tile.ult);
+  const tw = sized ? ((tile.lrs - tile.uls) >> 2) + 1 : 0;
+  const th = sized ? ((tile.lrt - tile.ult) >> 2) + 1 : 0;
+  if (th > 0 && th < h) h = th;
+  if (w <= 0 || h <= 0) return undefined;
+  const tlut: TlutType | undefined = fmt === FMT.CI ? (img.tlut?.mode === 3 ? 'ia16' : 'rgba16') : undefined;
+  const info = { ...plainInfo(fmt, siz, w, h, 1, tlut), interleaved: img.oddRowSwap };
+  const note = tw > 0 && tw < w ? `the tile samples ${tw} of the ${w} stored columns (G_SETTILESIZE)` : undefined;
+  return { info, note };
 }
 
 /**
