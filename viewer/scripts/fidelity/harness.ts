@@ -18,6 +18,7 @@ import { installN64Clip } from '../../src/render/n64clip.ts';
 import { buildScene, type FilterMode } from '../../src/render/scene.ts';
 import { initialRuntimeState, runtimeFrame } from '../../src/runtime/model.ts';
 import { withRenderModeTable } from '../../src/runtime/rendermode.ts';
+import { texScrollClock } from '../../src/runtime/scroll.ts';
 
 export interface SceneSpec {
   /** Explorer asset id: t/4/<level> (level geometry) or t/1/<character type> (character model). */
@@ -65,6 +66,11 @@ export interface SceneSpec {
   minLevel?: number;
   /** Moves the image by a part of a pixel (x to the right, y down), to test the pixel grid. */
   pixelOffset?: [number, number];
+  /**
+   * The level clock of the capture: an estimate in ticks, and the frame's G_SETTILESIZE commands (uls, ult, lrs, lrt).
+   * The render takes the clock at which the texture scrolls give these tile sizes (runtime/scroll.ts:texScrollClock).
+   */
+  clock?: { ticks: number; tileSizes: number[][] };
   /** False: without the clipped pass (render/n64clip.ts), as the renderer was before it. Default: with it, as the views. */
   clip?: boolean;
   /** False: the combiner, the texture filter and the blender with real numbers instead of the RDP's bytes. */
@@ -78,6 +84,8 @@ export interface SceneResult {
   ids: string;
   materials: { combine: [number, number]; otherModeH: number; otherModeL: number; geometryMode: number; renderMode: number; textures: number; triangles: number }[];
   warnings: string[];
+  /** The level clock the render took (SceneSpec.clock), in ticks. */
+  clockTicks?: number;
 }
 
 let ex: Explorer | undefined;
@@ -117,9 +125,21 @@ async function decode(spec: SceneSpec): Promise<DecodedModel> {
 async function render(spec: SceneSpec): Promise<SceneResult> {
   const v = await decode(spec);
   const warnings: string[] = [];
+  let clockTicks: number | undefined;
   let materials = v.mesh.materials;
   const rt0 = v.runtime;
   const s0 = rt0 ? initialRuntimeState(rt0) : undefined;
+  if (rt0 && s0 && spec.clock) {
+    const rect = (r: number[]) => ({ uls: r[0], ult: r[1], lrs: r[2], lrt: r[3] });
+    const scrolled = rt0.scrolls.filter((t) => t.kind === 'texScroll');
+    const fileRects = v.mesh.materials.flatMap((m) => m.tiles.map((t) => ({ uls: t.uls, ult: t.ult, lrs: t.lrs, lrt: t.lrt })));
+    const ticks = texScrollClock(scrolled, fileRects, spec.clock.tileSizes.map(rect), spec.clock.ticks);
+    clockTicks = ticks;
+    if (ticks !== undefined) {
+      s0.frame = ticks;
+      s0.frameTicks = 1;
+    } else if (scrolled.length) warnings.push('clock: no tick count gives the tile sizes of the frame');
+  }
   const frame = rt0 && s0 ? runtimeFrame(rt0, s0) : undefined;
   const table = spec.renderModeTable ?? frame?.renderModeTable;
   if (table && table !== rt0?.renderModes.initial) materials = withRenderModeTable(materials, table);
@@ -266,6 +286,7 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
       triangles: tris.get(i) ?? 0,
     })),
     warnings,
+    clockTicks,
   };
 }
 

@@ -61,7 +61,24 @@ export type ScrollTarget =
   | { kind: 'look'; material: number; tile: 0 | 1; tileNo: number; file: { uls: number; ult: number } }
   | { kind: 'levelTile'; material: number; tile: 0 | 1; tileNo: number; file: { uls: number; ult: number } }
   | { kind: 'material'; material: number; tile: 0 | 1; segment: number; file: { uls: number; ult: number } }
-  | { kind: 'texScroll'; material: number; tile: 0 | 1; mip: number; file: { uls: number; ult: number; lrs: number; lrt: number }; doubled: boolean; speedS: number; speedT: number; src: string };
+  | {
+      kind: 'texScroll';
+      material: number;
+      tile: 0 | 1;
+      /** The mip level of this tile: the game halves the position once per level (flamethrower_updateTexScrolls). */
+      mip: number;
+      /** This tile's own G_SETTILESIZE in the file. */
+      file: { uls: number; ult: number; lrs: number; lrt: number };
+      /**
+       * The G_SETTILESIZE the TexScroll was made from, when it is not this tile's: the first tile after the
+       * G_SETTIMG (mip level 0). Its size is the period and its origin the start (flamethrower_newTexScroll).
+       */
+      base?: { uls: number; ult: number; lrs: number; lrt: number };
+      doubled: boolean;
+      speedS: number;
+      speedT: number;
+      src: string;
+    };
 
 export interface ModelRuntime {
   draw: DrawKind | 'level';
@@ -215,7 +232,7 @@ export function runtimeFrame(rt: ModelRuntime, s: RuntimeState): RuntimeFrame {
     else if (t.kind === 'levelTile' && levelTiles?.[t.tileNo]) put(t.material, t.tile, tileOffset(t.file, levelTiles[t.tileNo]));
     else if (t.kind === 'material' && matTiles?.[t.segment]) put(t.material, t.tile, tileOffset(t.file, matTiles[t.segment]));
     else if (t.kind === 'texScroll') {
-      const sc = texScrollAfter(newTexScroll(t.file, t.doubled, t.speedS, t.speedT), s.frame, s.frameTicks);
+      const sc = texScrollAfter(newTexScroll(t.base ?? t.file, t.doubled, t.speedS, t.speedT), s.frame, s.frameTicks);
       put(t.material, t.tile, tileOffset(t.file, texScrollTile(sc, t.mip)));
     }
   }

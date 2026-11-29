@@ -14,6 +14,8 @@ import { frameBuffer, zBuffer, type Image } from './lib.ts';
 /** One entry of captures.json (tools/fidelity/fidrun.py). */
 export interface Capture {
   name: string;
+  /** Game frames since the boot of the test ROM, which starts in the level (fidelity.c: one per actor_updateAll). */
+  gameFrame?: number;
   level: number;
   width: number;
   height: number;
@@ -193,9 +195,12 @@ export function buildScene(capturesDir: string, def: SceneDef, ss: number, frame
           lights: specLights(lights),
           fog: { multiplier: st.fogMul, offset: st.fogOffset },
           colours: { prim: st.prim, env: st.env, fog: st.fog },
+          // The level clock: the harness takes the tick count at which the level's texture scrolls give the tile
+          // sizes of this frame, nearest to the game frames counted (two ticks each at 30 frames a second).
+          clock: { ticks: (cap.gameFrame ?? 0) * 2, tileSizes: main.walk.tileSizeCmds.map((c) => c.slice(1)) },
         },
       },
-      info: { level: cap.level, triangles: main.walk.triangles, worldDraws: world.length, ...stateInfo(st) },
+      info: { level: cap.level, gameFrame: cap.gameFrame, triangles: main.walk.triangles, worldDraws: world.length, ...stateInfo(st) },
     };
     addFilterVariants(job);
     if (def.other) job.full = loadCapture(dir, find(def.other), frameStep).fb;
