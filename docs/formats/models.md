@@ -112,8 +112,20 @@ inside the file. Offsets inside an asset are from the asset's own start.
   (`lvl/<level>`, [levels.md](levels.md)) places them. The game draws models 0 to 2 only: model 3 is
   collision map 1 (`level_buildCollisionTris`) and `view_buildWorldDisplayList` never calls it.
 
-Two files have a block that no table entry and no display list refers to: 0x700 bytes after the
-display list of model 1 in `t/4/58`, and 128 bytes in `t/4/34`. They are reported as not decoded.
+Two files have blocks that no display list loads. The game reads a model's normals only through the
+`G_MOVEMEM` 14 commands of its display list; `level_loadModels` (`src/game/Level/LevelModels/levelmodels.c`)
+rebases `ModelAsset.unk8` and keeps it for models 0-3 in the static `D_800B0E20`, which nothing reads.
+
+- `t/4/34`, models 4 and 5: each has a normals section (`unk8`, 64 bytes: one block, 2 bytes per vertex cache
+  slot), but their display lists have no `G_MOVEMEM` 14 and do not set `G_LIGHTING`. Model 4 (8 vertices) has
+  (0, 127), straight up, in its first 8 slots and zero in the rest. Model 5 (30 vertices) has 30 non-zero pairs
+  of varied directions and lengths, one per vertex, and zero in the last 2 slots. The decoder reads both as
+  normals and reports a field per model (the count of non-zero slots) that says the game never loads them
+  (128 bytes, covered). It covers a section this way only when no `G_MOVEMEM` 14 read any byte of it and the
+  model's own display list has no `G_MOVEMEM` 14; otherwise the section stays uncovered, with a warning.
+- `t/4/58`, 0x5E20-0x6520 (0x700 bytes), between the display list of model 1 and the normals that model 1's
+  `G_MOVEMEM` 14 commands load (0x6520 on): a byte-identical copy of model 0's normals (0x4300-0x4A00, 28
+  blocks). No command points at it. It is counted as padding (checked unused) and named in a field.
 
 ## Bank 09: attachment models (`attachmodel`)
 
@@ -152,8 +164,8 @@ three finite floats of plausible size), which in the US ROM picks exactly the 21
 
 ## Coverage (US)
 
-Every byte of banks 01, 03, 09 and 11 is accounted for. Bank 04 lacks the two blocks named above
-(1,920 bytes). A byte counts as decoded only when a table, a vertex array or a display list command
+Every byte of banks 01, 03, 04, 09 and 11 is accounted for (the two bank 04 blocks above: 128 bytes of
+unloaded normals decoded, 1,792 bytes of a stale normals copy as padding). A byte counts as decoded only when a table, a vertex array or a display list command
 that the interpreter ran reads it, or when it is a `materials` word or `VtxColorGroup` entry that
 passed the checks above; zero fill between sections counts as padding. Two looser points: a vertex
 array counts as a whole (in bank 01, 32 bytes of vertices and in the swarm models 1,280 bytes are in

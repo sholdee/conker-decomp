@@ -223,8 +223,11 @@ function TextureView(props: ViewProps<TextureValue>) {
         ) : v.conflict ? (
           <span class="badge warn" title={v.conflict}>conflicting evidence</span>
         ) : (
-          <span class="badge">from the game</span>
+          <span class="badge" title={v.decidedBy ? `decided by ${v.decidedBy}` : undefined}>
+            from the game
+          </span>
         )}
+        {!override && !v.guess && v.decidedBy && <span class="fine">decided by {v.decidedBy}</span>}
         <span class="fine">
           {v.size.toLocaleString()} bytes{fits !== v.size ? ` · reading uses ${fits.toLocaleString()}` : ''}
           {info.interleaved ? ' · odd rows TMEM-interleaved' : ''}

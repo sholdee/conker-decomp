@@ -11,7 +11,7 @@
 // and anchor sets are matched by their layout, not by id.
 
 import type { Asset, Decoded } from '../../core/asset.ts';
-import { f32, u16, u32, type Range } from '../../core/bytes.ts';
+import { f32, mergeRanges, u16, u32, type Range } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import { RENDER_MODE_TABLES } from '../../gen/rendermodes.ts';
@@ -20,7 +20,7 @@ import type { DecodedImage } from '../../n64/texprovider.ts';
 import type { ModelRuntime } from '../../runtime/model.ts';
 import { levelTileSizes, type LevelState } from '../../runtime/level.ts';
 import { assetRuntime, attachmentRuntime, levelRuntime, runtimeLinks } from '../model/runtime.ts';
-import { GM } from '../../n64/gbi.ts';
+import { G, GM, MV } from '../../n64/gbi.ts';
 import {
   ACTOR_STATE,
   LEVEL_STATE,
@@ -195,7 +195,10 @@ function finish(
   const covered = [...o.covered, ...(run.mesh.ranges.file ?? [])];
   const fields = [...o.fields];
   readMaterials(b, o.materials ?? [], run.mesh.stats.commandTriangles, covered, fields, warnings);
+  const unread = kind === 'level' ? levelUnreadNormals(b, o.sections, covered, run.mesh.ranges['file#normals'] ?? [], fields, warnings) : [];
   const rest = classifyRest(b, 0, b.length, covered);
+  rest.padding.push(...unread);
+  rest.unknown = rest.unknown.filter((r) => !unread.some((p) => p.start === r.start && p.end === r.end));
   if (rest.unknown.length) {
     const n = rest.unknown.reduce((s, r) => s + r.end - r.start, 0);
     warnings.push(`${n} byte(s) in ${rest.unknown.length} range(s) are not decoded`);
@@ -207,6 +210,55 @@ function finish(
     warnings: warnings.length ? warnings : undefined,
     links: [...run.links, ...runtimeLinks(ex, runtime, new Set(run.links.map((l) => l.id)))],
   };
+}
+
+/**
+ * Level files: normals bytes that no display list loads. The game reads a model's normals only through the
+ * G_MOVEMEM 14 commands of its display list (displaylist.md); levelmodels.c:level_loadModels rebases
+ * ModelAsset.unk8 and keeps it for the first four models in D_800B0E20, which nothing reads.
+ *  - A model's normals section (unk8) that no display list loads (no G_MOVEMEM 14 read any byte of it, and the
+ *    model's own display list has no G_MOVEMEM 14 at all) is read here as normals blocks (64 bytes: s8 x, y per
+ *    vertex cache slot) and covered. A section that fails either check stays uncovered, with a warning.
+ *  - A run of whole 64-byte blocks that is a byte-identical copy of normals a display list does load, and that
+ *    no command points at, is a stale copy: padding (checked unused), with a field that says so.
+ * Returns the padding ranges; covers the sections in place.
+ */
+function levelUnreadNormals(b: Uint8Array, sections: ModelSectionInfo[], covered: Range[], loaded: Range[], fields: DecodedModel['fields'], warnings: string[]): Range[] {
+  for (const sec of sections) {
+    if (!sec.name.endsWith('normals') || !sec.size || sec.size % 64) continue;
+    const before = classifyRest(b, sec.offset, sec.offset + sec.size, covered).unknown;
+    if (!before.length) continue;
+    const end = sec.offset + sec.size;
+    const tag = sec.name.slice(0, -'normals'.length);
+    if (loaded.some((r) => r.start < end && r.end > sec.offset)) {
+      warnings.push(`${sec.name}: a G_MOVEMEM 14 loads part of the section, yet ${before.length} range(s) of it are not decoded`);
+      continue;
+    }
+    const dl = sections.find((s) => s.name === tag + 'displayList');
+    // src: modelload.c:model_relocateDisplayList - G_MOVEMEM (0xDC) index 14 sets the normals address
+    let moves = 0;
+    if (dl) for (let o = dl.offset; o + 8 <= dl.offset + dl.size; o += 8) if (b[o] === G.MOVEMEM && b[o + 3] === MV.NORMALS) moves++;
+    if (!dl || moves) {
+      warnings.push(`${sec.name}: ${dl ? `the display list has ${moves} G_MOVEMEM 14` : 'no display list section'}, but no load reads the section; left undecoded`);
+      continue;
+    }
+    covered.push({ start: sec.offset, end: sec.offset + sec.size });
+    let used = 0;
+    for (let o = sec.offset; o < sec.offset + sec.size; o += 2) if (b[o] || b[o + 1]) used++;
+    fields.push({ name: `${sec.name.replace(/normals$/, '')}normals`, value: `${sec.size / 64} block(s), ${used} non-zero slot(s)`, note: 'ModelAsset.unk8: no G_MOVEMEM 14 of the display list loads them, so the game never reads them' });
+  }
+  const padding: Range[] = [];
+  const rest = classifyRest(b, 0, b.length, covered).unknown;
+  const blocks = mergeRanges(loaded);
+  for (const r of rest) {
+    const n = r.end - r.start;
+    if (n % 64) continue;
+    const src = blocks.find((x) => x.end - x.start >= n && b.subarray(r.start, r.end).every((v, k) => v === b[x.start + k]));
+    if (!src) continue;
+    padding.push(r);
+    fields.push({ name: 'stale normals copy', value: `0x${r.start.toString(16)}-0x${r.end.toString(16)} (${n} bytes)`, note: `byte-identical to the normals at 0x${src.start.toString(16)}; no command points at it` });
+  }
+  return padding;
 }
 
 // ---- ModelAsset (bank 3, bank 9) --------------------------------------------------------------------

@@ -7,7 +7,7 @@ import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import { encodePng } from '../../core/png.ts';
 import { blockLoad, decodeColourI4, decodeTexture, pickReading, type Image } from './decode.ts';
-import { describeInfo, textureIndex, type Candidate, type ParticleTexInfo, type TexInfo } from './texinfo.ts';
+import { describeInfo, EVIDENCE_LABELS, textureIndex, type Candidate, type ParticleTexInfo, type TexInfo } from './texinfo.ts';
 
 export interface TextureValue {
   index: number;
@@ -18,6 +18,8 @@ export interface TextureValue {
   guess: boolean;
   /** Fitting uses of the deciding evidence disagree (what they say and how the reading was picked). */
   conflict?: string;
+  /** What decided the reading (EVIDENCE_LABELS), when not guessed. */
+  decidedBy?: string;
   /** For guesses: the readings considered, in the order the index proposed them, and their noise scores. */
   candidates?: { summary: string; why: string; score: number; info: TexInfo }[];
   /** Where the reading comes from (the deciding evidence first). */
@@ -94,8 +96,9 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
     .slice(0, 16);
   const links: Decoded['links'] = [];
   for (const x of e.evidence) {
-    const m = /^(t\/[0-9/]+) @/.exec(x.src);
-    if (m && ex.asset(m[1]) && !links.some((l) => l.id === m[1])) links.push({ id: m[1], rel: 'drawn by this display list' });
+    const m = /^(t\/[0-9/]+) (@|segment)/.exec(x.src);
+    if (m && ex.asset(m[1]) && !links.some((l) => l.id === m[1]))
+      links.push({ id: m[1], rel: m[2] === '@' ? 'drawn by this display list' : 'bound to a segment of this model' });
   }
   return {
     value: {
@@ -105,6 +108,7 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
       summary: describeInfo(info),
       guess: e.guess,
       conflict: e.conflict,
+      decidedBy: e.decidedBy ? EVIDENCE_LABELS[e.decidedBy] : undefined,
       candidates,
       evidence,
       notes: e.notes,

@@ -6,7 +6,7 @@ comes from the decompiled C (the files cite their sources) and is checked agains
 - [containers.md](containers.md): the ROM layout, rzip, the game code block, the asset table tree and the texture pool.
 - [displaylist.md](displaylist.md): the display lists of Conker's F3DEX2-derived microcode: every difference from stock F3DEX2 with its evidence, the segments, the runtime slots and how RDP state becomes a shader.
 - [models.md](models.md): character models (bank 01), model definitions (bank 11), model assets and level geometry (banks 03, 04) and the attachment, particle, swarm and anchor files of bank 09.
-- [textures.md](textures.md): texture pool files (formats recovered from the game's tables, code-cited ids, skybox sets and display lists; guessed readings are shown but not counted), particle sprite frames (bank 00), HUD image panel ids (bank 1D), PNG and Export all.
+- [textures.md](textures.md): texture pool files (formats recovered from the game's tables, code-cited ids and HUD/2D sprite tables, skybox sets, display lists and the textures game code binds to display-list segments; what stays guessed and why; guessed readings are shown but not counted), particle sprite frames (bank 00), HUD image panel ids (bank 1D), PNG and Export all.
 - [audio.md](audio.md): the sound bank (ALBankFile, Rare's ROM-reference instruments and sound effects), the VADPCM wave ROM and the compact MIDI sequences (bank 0x17).
 - [voice.md](voice.md): the streamed MP3 voice files (bank 0x16), their lip-sync cues, and the MP3 decoder's Huffman tables (bank 0x17 entries 4–6).
 - [font.md](font.md): the proportional font (`fixed/font`, formats `font`), its inline icons and the fixed-width font in `.data` (`game/data/fixedfont`, format `fixedfont`).
