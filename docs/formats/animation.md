@@ -10,11 +10,19 @@ and `viewer/src/formats/model/AnimPlayer.tsx` (the player).
 
 | step | source |
 |---|---|
-| The model's group leader: the first model of its `gModelAnimGroups` row, else the model itself | `model_getAnimGroupLeader` (`game/Model/ModelLoad/modelload.c`) |
+| The model's anim group leader: the first model of its `gModelAnimGroups` row (5 rows), else the model itself | `model_getAnimGroupLeader` (`game/Model/ModelLoad/modelload.c`) |
 | The anim table: bank 0F [leader] | `model_loadAnimTable` |
-| The clips: bank 02 [leader] (`baseCharacterType`, the same group search) | `collision_setObjectModel` (`game/Collision/Spawn/spawn.c`), `player_getBaseCharacterType` |
+| The model's base character type: the first model of its `gCharacterTypeGroups` row (7 rows, `D_8009D920` .. `D_8009D950`), else the model itself. The loop is the same as `model_getAnimGroupLeader`'s; the table is not | `player_getBaseCharacterType` (`game/Player/SpawnPoint/spawnpoint.c`) |
+| The clips: bank 02 [base character type] (`Actor.animBankTable`; `actor_startAnimState` reads the clip from `actor->baseCharacterType`) | `collision_setObjectModel` (`game/Collision/Spawn/spawn.c`), `actor_startAnimState` |
 | Anim id *a* plays the clip whose header is entry `table[a].asset` and whose frames are the next entry. An `asset` of 30000 or more stops the animation and plays nothing | `actor_playAnim`, `actor_startAnimState` (`game/Actor/ActorMotion/actormotion.c`) |
 | The frame count: header[3], or `gLongAnimFrameCounts` / 641 for the 0xFF clips of `MODEL_MIGHTY_POO` and the weasel band | `actor_startAnimState` (`frameCountFor` in `header.ts`) |
+
+The two tables differ. A model can take its anim table from one index and its clips from another: for example
+`MODEL_ROCKMAN_BOW_TIE` (0x38) has its own table (0F [0x38], 51 entries) and plays the clips of `MODEL_ROCKMAN`
+(02 [0x10]); `MODEL_SHC_SOLDIER_VARIANT` (0x80) has an 857-entry table and Conker's clips (02 [0]); the black bats
+(0x9A, 0x9B) use 02 [0x50] and `MODEL_RAPTOR_RED` (0xA5) 02 [0x53]. The boxes of the crate anim group (0x18, 0x1E)
+share the crate's table (0F [0x15]) but play their own clip banks. `CharacterAnims` keeps both: `leader` (the bank 0F
+index) and `clipBank` (the bank 02 index); the root `extras` of the export hold them as `animGroupLeader` and `clipBank`.
 
 The list (`CharacterAnims`, in the decoded model as `anims`) has one entry per anim id, and one more per bank 02 clip
 that no anim id plays. Two anim ids can play the same clip; each is listed. A clip is left out, with the reason in
@@ -23,16 +31,19 @@ or when its header says it has stored frames and its frames entry is empty.
 
 | ROM | character models | with anims | anims (all models) | frames | distinct skeletons |
 |---|---|---|---|---|---|
-| US | 183 | 168 | 18 697 | 1 126 266 | 165 |
-| EU | 183 | 168 | 18 697 | 1 126 266 | 165 |
-| debug | 184 | 168 | 18 551 | 1 118 801 | 165 |
+| US | 183 | 174 | 19 799 | 1 188 478 | 171 |
+| EU | 183 | 174 | 19 799 | 1 188 478 | 171 |
+| debug | 184 | 174 | 19 656 | 1 180 977 | 171 |
 | ECTS | (not mapped) | | | | |
 
-`test/animexport.test.ts` prints these numbers for each ROM. The models of one anim group share the clips but not
-always the bone offsets, so most of them sample differently.
+`test/animexport.test.ts` prints these numbers for each ROM ("distinct skeletons": distinct anim table, clip bank and
+bone table). The models of one group share the clips but not always the bone offsets, so most of them sample
+differently. The only entries left out are clips with another bone count (31 on US and EU), plus, on the debug ROM,
+the 37 entries of model 0x68, whose table (0F [0x68]) is in that ROM but whose clip bank (02 [0x68]) is not.
 
 Conker (`t/1/0`) has 856 anims: its table has 857 entries, which play the 766 clips of bank 02 [0] (91 entries share
-a clip with another). The one left out, `anim 0x144`, plays a 32-bone clip; Conker has 28 bones. Three single-bone models (0x13, 0x4D,
+a clip with another). The one left out, `anim 0x144`, plays a 32-bone clip; Conker has 28 bones (so does the same
+entry of `MODEL_SHC_SOLDIER_VARIANT`, which plays Conker's clips). Three single-bone models (0x13, 0x4D,
 0x83) have a table whose only clip does not fit them.
 
 ### Names
@@ -50,7 +61,7 @@ a clip no anim plays `clip N (no anim plays it)`. The glTF `extras` of each anim
 | `stateProc` | the `gAnimStateProcs` handler the game runs at the last frame (`AnimInstance.callback`) |
 | `events` | the timed events: frame, `gTimedEventProcs` handler, parameter |
 
-The root node's `extras` hold the anim table asset, the group leader and the left-out entries.
+The root node's `extras` hold the anim table asset, the anim group leader, the clip bank and the left-out entries.
 
 ## Sampling
 
@@ -159,16 +170,27 @@ opens paused on it.
 
 - every character model exports with one skin that all its skinned meshes share, and no NaN in any float accessor;
 - every animation of every character samples to finite values, and the samples composed as glTF composes them equal
-  the evaluator's matrices (relative error 2e-3) at every frame;
+  the evaluator's matrices at every frame: within 2e-5 on the rotation and scale elements and within 2e-5 of the
+  pose's size (its largest translation) on the translations. The largest errors on US are 7.4e-6 and 3.6e-6: float32
+  samples against the game's float32 matrices;
+- the only anims left out are clips of another bone count (and the debug ROM's model 0x68, which has no clip bank),
+  and every model with an anim table and a non-empty clip bank plays at least one anim, except three one-bone props
+  (0x13, 0x4D, 0x83) whose clips animate 4, 8 and 6 bones;
+- the animated `.glb` of every distinct skeleton (178 on US) has one skin, one animation per anim, channels on
+  existing nodes, `min`/`max` on every sampler input, input and output counts that agree, and no NaN;
 - Conker and the fire imp export every animation and every morph keyframe; the `.glb` loads in three's `GLTFLoader`
   (in Node, without images) with the same animation names and durations (`numFrames / 30`), every skinned mesh binds
   the same joint objects, the morph targets are there, and an `AnimationMixer` pose at several frames of several clips
   (one with root motion) equals the game's matrices plus the root motion.
 
-The Khronos glTF validator (npm `gltf-validator` 2.0.0-dev.3.10, run from a scratch folder, not a project dependency)
-reports 0 errors and 0 warnings for Conker's bind-pose and animated files, the fire imp's animated file (with its
+The Khronos glTF validator could not run through `npx` alone (the package has no command), so it was installed by
+hand into a scratch folder outside the project (npm `gltf-validator` 2.0.0-dev.3.10; not a project dependency, not in
+`package.json`) and run from there. It reported 0 errors and 0 warnings for Conker's bind-pose and animated files, the fire imp's animated file (with its
 morph targets) and two files each of the model asset, level mesh, attachment and swarm formats. Its only notes are
 `IMAGE_NPOT_DIMENSIONS` (a level texture whose tile is not a power of two) and `NODE_EMPTY` (an empty swarm model).
+After the clip-bank fix, the animated files of `MODEL_ROCKMAN_BOW_TIE`, `MODEL_BAT_BLACK` and `MODEL_RAPTOR_RED` (and
+Conker and the fire imp again) also report 0 errors and 0 warnings; the red raptor has one `IMAGE_NPOT_DIMENSIONS`
+note.
 The test suite does not run it: it is not a dependency of the project.
 
 ## Versions

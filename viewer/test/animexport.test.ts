@@ -66,7 +66,54 @@ function composeWorld(trs: ReturnType<typeof sampleClipTRS>, parents: (number | 
   return trs.bones.map((_, i) => get(i));
 }
 
-const close = (a: number, b: number) => Math.abs(a - b) <= 2e-3 * Math.max(1, Math.abs(b));
+/**
+ * Matrix element k of a sample against the evaluator's: the rotation/scale elements (0-10) to 2e-5 absolute, the
+ * translations (12-14) to 2e-5 of the pose's size (`size`: the largest |translation| of the pose, at least 1). Measured
+ * on every US frame: at most 7.4e-6 and 3.6e-6 (float32 TRS composed in float64 against the game's f32 matrices; the
+ * translation error grows with the distance from the root, up to 5.2e-4 at 0.48 in a pose 507 units across).
+ */
+const close = (k: number, a: number, b: number, size: number) => Math.abs(a - b) <= 2e-5 * (k < 12 ? 1 : size);
+
+/** The largest |translation| of a pose (`m`: 16 floats per matrix slot), at least 1. */
+function poseSize(m: ArrayLike<number>, bones: { matrix: number }[]): number {
+  let s = 1;
+  for (const b of bones) for (const k of [12, 13, 14]) s = Math.max(s, Math.abs(m[b.matrix * 16 + k]));
+  return s;
+}
+
+/** Skip reasons that are the model's, not a lookup's: a clip of another skeleton in a shared bank. */
+const OK_SKIP = /^the clip animates \d+ bones, the model has \d+$/;
+
+/**
+ * Models with an anim table and clips that cannot play any: one-bone props (the beehive, the aerial bomb, model 131)
+ * whose clips animate 4, 8 and 6 bones. The evaluator needs a bone record per animated bone, and these have one.
+ */
+const ONE_BONE = new Set(['t/1/19', 't/1/77', 't/1/131']);
+
+/** Models whose anim table is in the ROM but whose clip bank is not: the debug ROM's model 104 (0F [104], no 02 [104]). */
+const NO_CLIPS: Partial<Record<string, string[]>> = { debug: ['t/1/104'] };
+
+/** The structure of an animated .glb: one skin, one animation per anim, channels on real nodes, bounded inputs. */
+function checkAnimatedGlb(id: string, glb: Uint8Array, anims: number): void {
+  const j = readGlbJson(glb);
+  expect(j.skins?.length ?? 0, id).toBe(1);
+  expect(j.animations?.length ?? 0, id).toBe(anims);
+  for (const an of j.animations ?? []) {
+    expect(an.channels.length, `${id} ${an.name}`).toBeGreaterThan(0);
+    for (const c of an.channels) {
+      expect(c.target.node, `${id} ${an.name}`).toBeLessThan(j.nodes.length);
+      expect(an.samplers[c.sampler], `${id} ${an.name}`).toBeDefined();
+    }
+    for (const sm of an.samplers) {
+      const inp = j.accessors[sm.input];
+      expect(inp.min?.length === 1 && inp.max?.length === 1, `${id} ${an.name}: sampler input min/max`).toBe(true);
+      expect(j.accessors[sm.output].count, `${id} ${an.name}`).toBe(inp.count);
+    }
+  }
+  expect(finite(glb, j), id).toBe(true);
+}
+
+const skeletonKey = (v: DecodedModel) => `${v.anims!.leader}:${v.anims!.clipBank}:${JSON.stringify(v.bones.map((b) => [b.parent, b.matrix, b.channel, b.offset]))}`;
 
 function parentsOf(v: DecodedModel): (number | undefined)[] {
   const slot = new Map(v.bones.map((b, i) => [b.matrix, i]));
@@ -81,6 +128,8 @@ for (const ver of ALL) {
       if (ver === 'ects') return expect(list.length).toBe(0); // the ECTS banks are not mapped
       expect(list.length).toBeGreaterThan(100);
       let skinned = 0;
+      let animated = 0;
+      const done = new Set<string>();
       for (const a of list) {
         const v = (await ex.decode(a)).value as DecodedModel;
         const glb = modelGlb(v, a.id);
@@ -90,8 +139,16 @@ for (const ver of ALL) {
         expect(users.every((n) => n.skin === 0)).toBe(true);
         if (users.length) skinned++;
         expect(finite(glb, j), a.id).toBe(true);
+        // The animated export, once per distinct skeleton (anim table, clip bank and bone table).
+        if (!users.length || !v.anims) continue;
+        const key = skeletonKey(v);
+        if (done.has(key)) continue;
+        done.add(key);
+        const files = await ex.export(a.id, 'glb-anim');
+        checkAnimatedGlb(a.id, files[0].data as Uint8Array, v.anims.anims.length);
+        animated++;
       }
-      console.log(`${ver}: ${list.length} character models, ${skinned} skinned (one skin each)`);
+      console.log(`${ver}: ${list.length} character models, ${skinned} skinned (one skin each), ${animated} distinct skeletons exported with their animations`);
     });
 
     it.skipIf(ver === 'ects')('samples every animation of every character to the evaluator matrices', { timeout: 600_000 }, async () => {
@@ -104,11 +161,17 @@ for (const ver of ALL) {
       const done = new Set<string>();
       for (const a of models(ex)) {
         const v = (await ex.decode(a)).value as DecodedModel;
-        if (!v.anims?.anims.length) continue;
-        modelsWith++;
+        if (!v.anims) continue;
         skipped += v.anims.skipped.length;
-        // Models of one anim group with the same bone table sample the same.
-        const key = `${v.anims.leader}:${JSON.stringify(v.bones.map((b) => [b.parent, b.matrix, b.channel, b.offset]))}`;
+        // Only a clip of another skeleton may be skipped: every lookup the game makes finds its entries.
+        for (const sk of v.anims.skipped) if (!OK_SKIP.test(sk.reason) && !NO_CLIPS[ver]?.includes(a.id)) throw new Error(`${a.id} ${sk.name}: ${sk.reason}`);
+        // A model with an anim table and a non-empty clip bank plays at least one anim.
+        const clipBank = ex.retailNode([0x02, v.anims.clipBank])?.children?.length ?? 0;
+        if (v.anims.table && clipBank && !v.anims.anims.length && !ONE_BONE.has(a.id) && !NO_CLIPS[ver]?.includes(a.id)) throw new Error(`${a.id}: table ${v.anims.table} and bank 02 [${v.anims.clipBank}], but no anim plays`);
+        if (!v.anims.anims.length) continue;
+        modelsWith++;
+        // Models with the same table, clip bank and bone table sample the same.
+        const key = skeletonKey(v);
         if (done.has(key)) continue;
         done.add(key);
         const bones = evalBones(v.bones);
@@ -124,11 +187,12 @@ for (const ver of ALL) {
           for (let fr = 0; fr < an.numFrames; fr++) {
             const want = buildBoneMatrices({ h: src.header, frames: src.frames, numFrames: src.numFrames, frame: fr }, bones, { sine: src.sine ?? undefined }).matrices;
             const got = composeWorld(trs, parents, fr);
+            const size = poseSize(want, bones);
             for (let i = 0; i < bones.length; i++) {
               const o = bones[i].matrix * 16;
               const e = got[i].elements;
               for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14]) {
-                if (!close(e[k], want[o + k])) throw new Error(`${a.id} ${an.name} frame ${fr} bone ${i} [${k}]: ${e[k]} != ${want[o + k]}`);
+                if (!close(k, e[k], want[o + k], size)) throw new Error(`${a.id} ${an.name} frame ${fr} bone ${i} [${k}]: ${e[k]} != ${want[o + k]}`);
               }
             }
             frames++;
@@ -183,12 +247,13 @@ for (const ver of ALL) {
             gltf.scene.updateMatrixWorld(true);
             const r = buildBoneMatrices({ h: src.header, frames: src.frames, numFrames: src.numFrames, frame: fr }, bones, { sine: src.sine ?? undefined });
             const dz = r.rootMotion && src.header.rootMotionEnd ? r.rootMotion.value / 32768 : 0;
+            const size = poseSize(r.matrices, bones) + Math.abs(dz);
             for (let i = 0; i < bones.length; i++) {
               const o = bones[i].matrix * 16;
               const e = joints[i].matrixWorld.elements;
               for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14]) {
                 const want = r.matrices[o + k] + (k === 14 ? dz : 0);
-                if (!close(e[k], want)) throw new Error(`${an.name} frame ${fr} bone ${i} [${k}]: ${e[k]} != ${want}`);
+                if (!close(k, e[k], want, size)) throw new Error(`${an.name} frame ${fr} bone ${i} [${k}]: ${e[k]} != ${want}`);
               }
             }
           }

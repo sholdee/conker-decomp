@@ -4,9 +4,11 @@
 // src: src/game/Model/ModelLoad/modelload.c:model_getAnimGroupLeader, model_loadAnimTable (the table is bank 0F
 //      [group leader])
 // src: src/game/Collision/Spawn/spawn.c:collision_setObjectModel (Actor.animBankTable = rom_findPath(0, 2, 2,
-//      baseCharacterType); player_getBaseCharacterType is the same group search)
+//      baseCharacterType), with baseCharacterType from player_getBaseCharacterType)
+// src: src/game/Player/SpawnPoint/spawnpoint.c:player_getBaseCharacterType (gCharacterTypeGroups: NOT the rows of
+//      gModelAnimGroups, so a model can take its table from one index and its clips from another)
 // src: src/game/Actor/ActorMotion/actormotion.c:actor_playAnim, actor_startAnimState (anim -> table entry -> the clip's
-//      header entry entry[0] and frames entry entry[0] + 1; >= 30000 stops the animation)
+//      header entry entry[0] and frames entry entry[0] + 1 of bank 02 [actor->baseCharacterType]; >= 30000 stops)
 // src: src/game/Anim/VertexMorph/vertexmorph.c:anim_morphVertices (the morphed vertices: gModelVtxIndices[id][part] on)
 
 import type { Explorer } from '../../core/explorer.ts';
@@ -18,7 +20,7 @@ import type { Bone as ModelBone } from '../model/common.ts';
 import type { Bone } from './eval.ts';
 import { ANIM_FPS, sampleClipTRS, type ClipSource } from './export.ts';
 import { frameCountFor, parseAnimHeader } from './header.ts';
-import { MODEL_ANIM_GROUPS } from './index.ts';
+import { baseCharacterType, MODEL_ANIM_GROUPS } from './index.ts';
 import { decodeMorph, modelVertices, VTX_MORPH_GROUPS } from './morph.ts';
 import { sineTable } from './sine.ts';
 import { decodeAnimTable } from './table.ts';
@@ -52,7 +54,10 @@ export interface CharacterAnim {
 
 export interface CharacterAnims {
   model: number;
+  /** model_getAnimGroupLeader(model): the bank 0F index of the anim table. */
   leader: number;
+  /** player_getBaseCharacterType(model): the bank 02 index the clips come from. */
+  clipBank: number;
   /** The anim table asset, when there is one. */
   table?: string;
   anims: CharacterAnim[];
@@ -65,12 +70,13 @@ export const animName = (anim: number) => `anim ${hex3(anim)}`;
 
 /** The animations of character model `model` whose clips fit its `numBones` bones. */
 export function characterAnims(ex: Explorer, model: number, numBones: number): CharacterAnims {
-  return ex.memo(`anim:character:${model}:${numBones}`, () => listAnims(ex, model, numBones));
+  return ex.memo(`anim:character:${model}:${animGroupLeader(model)}:${baseCharacterType(model)}:${numBones}`, () => listAnims(ex, model, numBones));
 }
 
 function listAnims(ex: Explorer, model: number, numBones: number): CharacterAnims {
   const leader = animGroupLeader(model);
-  const out: CharacterAnims = { model, leader, anims: [], skipped: [] };
+  const bank = baseCharacterType(model);
+  const out: CharacterAnims = { model, leader, clipBank: bank, anims: [], skipped: [] };
   const tableAsset = ex.retailAsset([0x0f, leader]);
   const entries = (() => {
     if (!tableAsset) return [];
@@ -85,8 +91,8 @@ function listAnims(ex: Explorer, model: number, numBones: number): CharacterAnim
   const headers = new Map<number, ReturnType<typeof parseAnimHeader> | string>();
   const header = (k: number) => {
     if (!headers.has(k)) {
-      const ha = ex.retailAsset([0x02, leader, k]);
-      const fa = ex.retailAsset([0x02, leader, k + 1]);
+      const ha = ex.retailAsset([0x02, bank, k]);
+      const fa = ex.retailAsset([0x02, bank, k + 1]);
       let r: ReturnType<typeof parseAnimHeader> | string;
       if (!ha) r = 'no clip header entry';
       else {
@@ -112,8 +118,8 @@ function listAnims(ex: Explorer, model: number, numBones: number): CharacterAnim
       key: String(anim),
       anim,
       clip: e.asset >> 1,
-      header: ex.retailAsset([0x02, leader, e.asset])!.id,
-      frames: ex.retailAsset([0x02, leader, e.asset + 1])?.id ?? '',
+      header: ex.retailAsset([0x02, bank, e.asset])!.id,
+      frames: ex.retailAsset([0x02, bank, e.asset + 1])?.id ?? '',
       name: animName(anim),
       numFrames: Math.max(1, frameCountFor(h, model, anim)),
       flags: h.flags,
@@ -123,7 +129,7 @@ function listAnims(ex: Explorer, model: number, numBones: number): CharacterAnim
     });
   });
   // Clips of the bank 02 set that no entry plays.
-  const n = ex.retailNode([0x02, leader])?.children?.length ?? 0;
+  const n = ex.retailNode([0x02, bank])?.children?.length ?? 0;
   for (let k = 0; k + 1 < n; k += 2) {
     if (used.has(k)) continue;
     const h = header(k);
@@ -132,7 +138,7 @@ function listAnims(ex: Explorer, model: number, numBones: number): CharacterAnim
       out.skipped.push({ name, reason: h });
       continue;
     }
-    out.anims.push({ key: `c${k >> 1}`, anim: null, clip: k >> 1, header: ex.retailAsset([0x02, leader, k])!.id, frames: ex.retailAsset([0x02, leader, k + 1])?.id ?? '', name: `${name} (no anim plays it)`, numFrames: Math.max(1, frameCountFor(h, model)), flags: h.flags, events: [] });
+    out.anims.push({ key: `c${k >> 1}`, anim: null, clip: k >> 1, header: ex.retailAsset([0x02, bank, k])!.id, frames: ex.retailAsset([0x02, bank, k + 1])?.id ?? '', name: `${name} (no anim plays it)`, numFrames: Math.max(1, frameCountFor(h, model)), flags: h.flags, events: [] });
   }
   return out;
 }

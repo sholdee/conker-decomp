@@ -5,8 +5,8 @@
 // (render/pose.ts) onto the textured, lit model. The link keeps the anim (`clip`) and the frame (`t`).
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { AnimClipValue, MorphValue } from '../anim/index.ts';
-import { evalBones, morphDeltas, type CharacterAnim } from '../anim/character.ts';
+import type { AnimClipValue } from '../anim/index.ts';
+import { evalBones, type CharacterAnim } from '../anim/character.ts';
 import { buildBoneMatrices } from '../anim/eval.ts';
 import { ANIM_FPS } from '../anim/export.ts';
 import { flagNames } from '../anim/ClipView.tsx';
@@ -15,6 +15,7 @@ import type { Client } from '../../ui/client.ts';
 import { currentParams, writeParams } from '../../ui/hashstate.ts';
 import { keyProps, usePlayPause } from '../../ui/keys.ts';
 import { TimelineTools, useTimeline } from '../../ui/Timeline.tsx';
+import { useThemeTick } from '../../ui/theme.ts';
 import type { DecodedModel } from './common.ts';
 
 const SPEEDS = [0.1, 0.25, 0.5, 1, 2];
@@ -58,7 +59,7 @@ export function AnimList(props: { v: DecodedModel; selected: string | null; sele
         ) : (
           'no anim table'
         )}{' '}
-        and bank 02 [{list.leader}], at {ANIM_FPS} frames per second.
+        (bank 0F [{list.leader}]) and the clips of bank 02 [{list.clipBank}], at {ANIM_FPS} frames per second.
       </p>
       <div role="group" aria-label="Anims">
         {shown.map((a) => (
@@ -90,26 +91,6 @@ export function AnimList(props: { v: DecodedModel; selected: string | null; sele
       )}
     </div>
   );
-}
-
-/** The morph offsets of keyframe `k` for this model's mesh, from the bank 13 files of its group. */
-async function loadMorph(client: Client, v: DecodedModel, k: number): Promise<Float32Array | null> {
-  if (!v.morph) return null;
-  const parts: { start: number; count: number; positions: Int16Array | null }[] = [];
-  let file: Int16Array | null = null;
-  for (let p = 0; ; p++) {
-    let d: MorphValue;
-    try {
-      d = (await client.decode(`t/19/${v.morph.group}/${p}/${k}`)).value as MorphValue;
-    } catch {
-      break;
-    }
-    if (!d.base) continue;
-    file = d.base.positions;
-    const pos = d.keyframes[k];
-    parts.push({ start: d.base.start, count: pos ? pos.length / 3 : 0, positions: pos });
-  }
-  return file ? morphDeltas(v.mesh, file, parts) : null;
 }
 
 export function AnimTransport(props: { v: DecodedModel; anim: CharacterAnim | null; client: Client; assetId: string; viewer: () => ModelViewer | null }) {
@@ -153,21 +134,10 @@ export function AnimTransport(props: { v: DecodedModel; anim: CharacterAnim | nu
     };
   }, [anim, v]);
 
+  // The morph offsets of the keyframe (the decoder computes them from the bank 13 files: DecodedModel.morph).
   useEffect(() => {
-    let alive = true;
-    if (morphKey < 0) {
-      morph.current = null;
-      st.current.dirty = true;
-      return;
-    }
-    loadMorph(props.client, v, morphKey).then((m) => {
-      if (!alive) return;
-      morph.current = m;
-      st.current.dirty = true;
-    });
-    return () => {
-      alive = false;
-    };
+    morph.current = morphKey >= 0 ? (v.morph?.targets[morphKey]?.deltas ?? null) : null;
+    st.current.dirty = true;
   }, [morphKey, v]);
 
   // The clock: anim_advance adds speed * gFrameDelta per frame (30 frames per second) and wraps at numFrames.
@@ -230,6 +200,7 @@ export function AnimTransport(props: { v: DecodedModel; anim: CharacterAnim | nu
   // The frame lane: ticks, the timed events and the playhead.
   const lane = useRef<HTMLCanvasElement>(null);
   const [w, setW] = useState(600);
+  const theme = useThemeTick();
   useEffect(() => {
     const el = lane.current;
     if (!el) return;
@@ -281,7 +252,7 @@ export function AnimTransport(props: { v: DecodedModel; anim: CharacterAnim | nu
     g.moveTo(x, 0);
     g.lineTo(x, h);
     g.stroke();
-  }, [anim, w, frame, tl.win.t0, tl.win.t1]);
+  }, [anim, w, frame, tl.win.t0, tl.win.t1, theme]);
 
   const hasRoot = !!anim && (anim.flags & 0x40) !== 0 && !!clip?.header.rootMotionEnd;
   if (!anim && !v.morph) return null;

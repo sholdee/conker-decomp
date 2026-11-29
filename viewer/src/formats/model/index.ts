@@ -155,6 +155,15 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
   const runtime = characterRuntime(ex, run.mesh, run.images, { modelId: index, textures, def: faceDef.def, lookIndex: lookTex ? lookIndex : undefined });
   warnings.push(...run.warnings);
   const tris = trianglesByPart(run.mesh);
+  const mg = morphGroupOf(index);
+  let morph: DecodedModel['morph'];
+  if (mg >= 0) {
+    try {
+      morph = { group: mg, keyframes: VTX_MORPH_GROUPS[mg].frameCount, targets: characterMorphs(ex, index, run.mesh) };
+    } catch (e) {
+      warnings.push(`vertex morphs: ${(e as Error).message}`);
+    }
+  }
   for (const p of parts) p.triangles = tris.get(p.index) ?? 0;
   covered.push(...(run.mesh.ranges.file ?? []));
 
@@ -198,7 +207,7 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
       def: slots.def,
       runtime,
       anims: bones.length ? characterAnims(ex, index, bones.length) : undefined,
-      morph: morphGroupOf(index) >= 0 ? { group: morphGroupOf(index), keyframes: VTX_MORPH_GROUPS[morphGroupOf(index)].frameCount } : undefined,
+      morph,
     },
     covered,
     padding: rest.padding,
@@ -220,8 +229,8 @@ export const model: FormatModule<DecodedModel> = {
       label: 'glTF with animations and morphs (.glb)',
       run: (v, a, ex) => {
         const { clips, list } = characterGltfClips(ex, a.path![1], v.bones);
-        const morphs = characterMorphs(ex, a.path![1], v.mesh);
-        const extras = { animTable: list.table ?? null, animGroupLeader: list.leader, skippedAnims: list.skipped, fps: 30 };
+        const morphs = v.morph?.targets ?? [];
+        const extras = { animTable: list.table ?? null, animGroupLeader: list.leader, clipBank: list.clipBank, skippedAnims: list.skipped, fps: 30 };
         return [{ name: `${glbName(a)}_anims.glb`, mime: 'model/gltf-binary', data: modelGlb(v, glbName(a), { animations: clips, morphs, extras }) }];
       },
     },
