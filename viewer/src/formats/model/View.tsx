@@ -31,7 +31,11 @@ function applyFrame(viewer: ModelViewer, v: DecodedModel, f: RuntimeFrame, light
   viewer.built.setLights(
     lightMode === 'game'
       ? { ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR, points: f.lights.points }
-      : { ambient: DEFAULT_LIGHTS.ambient, color: DEFAULT_LIGHTS.color, direction: DEFAULT_LIGHTS.direction },
+      : rt.draw === 'level'
+        ? // The level meshes' microcode has no directional term (n64/vertexlight.ts), so the preview light
+          // would only dim them. A white ambient shows their vertex colours, as before they were lit.
+          { ambient: [1, 1, 1], color: [0, 0, 0], direction: DEFAULT_LIGHTS.direction }
+        : { ambient: DEFAULT_LIGHTS.ambient, color: DEFAULT_LIGHTS.color, direction: DEFAULT_LIGHTS.direction },
   );
   viewer.requestRender();
 }
@@ -334,7 +338,7 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
               </button>
             ))}
           </div>
-          <button class="btn small" aria-pressed={lighting} onClick={() => setLighting(!lighting)} title="Light the vertex colours with the default lights">
+          <button class="btn small" aria-pressed={lighting} onClick={() => setLighting(!lighting)} title="Light the vertices as the game's microcode does, with the lights chosen under Lights; off: the vertex colours alone">
             Lighting
           </button>
           <button class="btn small" aria-pressed={wireframe} onClick={() => setWireframe(!wireframe)}>

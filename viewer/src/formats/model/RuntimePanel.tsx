@@ -137,7 +137,7 @@ export function RuntimePanel(props: {
           )}
         </>
       )}
-      <label class="mv-row" title="game: light_reset and the level light zones (light_pickLights), lit by the rules of the game's microcode; viewer: a fixed preview light">
+      <label class="mv-row" title="game: light_reset and the level light zones (light_pickLights), lit by the rules of the game's microcode; viewer: a fixed preview light (a level file: a white ambient, which shows the vertex colours)">
         <span class="lbl">Lights</span>
         <select value={props.lightMode} onChange={(e) => props.setLightMode((e.target as HTMLSelectElement).value as LightMode)}>
           <option value="game">game ({rt.lights.from.length ? 'level zones' : 'defaults'})</option>

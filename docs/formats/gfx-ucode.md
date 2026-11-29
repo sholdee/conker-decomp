@@ -165,7 +165,8 @@ The light record is 0x30 bytes (`PointLightGfx`): colour at 0x00, direction at 0
 view-space position at 0x20; the microcode writes the rotated direction to 0x18. With `G_MW_NUMLIGHT`
 N, the ambient is the record at table offset 0x60 + N, the directional light the one before it, the
 point lights below that. N = 0 with a lit vertex never ends (the loop at 0x1474 counts down past its
-end test), which is why `light_pickLights` always writes at least 0x30.
+end test), which is why `light_pickLights` writes at least 0x30 whenever it has a light buffer
+(`maxLights` not 0; with 0 it writes `count * 0x30`, which can be 0).
 
 ### 6. The level mesh microcodes (BG) light without a normal
 
@@ -225,9 +226,15 @@ sets `G_LIGHTING`; `view_emitRspSetup` clears `G_LOD`. With the microcode's own 
 `light_pickLights` gives the world (`gAmbientColour`, or a local zone's), plus the ten point lights
 nearest to the point 1000 units in front of the camera (`gViewGfxLightMax` 11, flags 0x25).
 
-Almost every level of the US ROM has a dark ambient from its `LIGHT_CONTROL` zone (for example 20,
-20, 20 in `LEVEL_W2_LIFTTUNNEL`) and gets its light from point lights (zone type 9, up to 34 a level)
-and from the vertices of rule 3. The viewer showed the level meshes with their vertex colours alone.
+In the US ROM, 33 of the 60 levels with a zone table have a `LIGHT_CONTROL` ambient below 128 in every
+channel (for example 20, 20, 20 in `LEVEL_W2_LIFTTUNNEL`, 33, 32, 27 in `LEVEL_W1_COG_LAND`); 15 keep
+the white of `light_reset` (`LEVEL_W1_BULL_PADDOCK`, `LEVEL_THE_WINDMILL`, `LEVEL_W1_DINO_ARENA`, ...).
+The dark ones get their light from point lights (zone type 9, up to 34 a level) and from the vertices
+of rule 3. Nothing else changes the world's ambient at level start: `light_getAmbientAt` takes a local
+ambient zone (type 15) only when the zone's mask has the caller's bit, and every type 15 zone of the US
+ROM has mask 2 (actors) while the world asks with mask 1; the world pick's flags (0x25) have neither 2
+nor 0x10, so no directional tint is mixed in. The viewer showed the level meshes with their vertex
+colours alone, which is why the level views are now much darker.
 
 ## The harness
 
@@ -343,7 +350,8 @@ It runs when the ROM is there (and in CI needs the built module).
 - The viewer gives every vertex of a level all the level's world lights; the game gives the mesh the
   ten nearest to the camera's target, and an object the same ten. Light callbacks (flicker, pulse:
   `light_runCallback`) and lights switched on by scripts are not run.
-- Local ambient and directional zones (types 15, 24) are not applied.
+- Local ambient and directional zones (types 15, 24) are not applied. For the level meshes this is
+  exact (see "The geometry mode at entry to the level display lists"); for actors it is not.
 - An actor's lights depend on where it stands (`light_pickLights` with mask 2); the model view has no
   level around a character and shows the default.
 - Not looked at: fog (`G_FOG` puts the fog factor in alpha; stock code, 442 vertices), the clipper,
@@ -363,3 +371,4 @@ It runs when the ROM is there (and in CI needs the built module).
 | `PointLightGfx.padD[0x13]` | bytes 0x18-0x1F are written by the microcode (the rotated direction, twice) | rule 1 |
 | `Vtx.flag` in model data | high byte bit 7: unlit; low byte: normal z | rules 2, 3 |
 | `func_1515D5AC` (`pointlight.c`) | `light_createPointLightFromZone` | `light_applyZone` is its only caller |
+| `light_applyZone` locals `strength`, `enabled`; `light_createPointLight` parameter `arg7` | `lightMask`, `disabled`; `lightMask` | they are stored in `PointLight.lightMask` and `PointLight.disabled`: bit 31 of `data1` set means the light starts off |

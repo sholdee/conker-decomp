@@ -6,7 +6,12 @@ import type { DlMaterial, DlResult } from '../n64/dl.ts';
 import { buildShader, MAX_POINT_LIGHTS, type BlendFactor, type ShaderSource } from '../n64/combiner.ts';
 import type { DecodedImage } from '../n64/texprovider.ts';
 
-/** Lights used when the game's own lights are not known (they come from the level at run time). */
+/**
+ * Lights used when the game's own lights are not known (they come from the level at run time).
+ * Only the main microcodes have a directional term; a level mesh (a "BG" microcode) would show this
+ * light's ambient alone, so the level view previews with a white ambient instead (formats/model/View.tsx).
+ * See n64/vertexlight.ts.
+ */
 export const DEFAULT_LIGHTS = {
   /** Ambient colour, 0-1. */
   ambient: [0.62, 0.62, 0.62] as [number, number, number],
@@ -14,8 +19,6 @@ export const DEFAULT_LIGHTS = {
   color: [0.5, 0.5, 0.5] as [number, number, number],
   direction: [0.35, 0.55, 0.75] as [number, number, number],
 };
-// Only the main microcodes have a directional term; a level mesh (a "BG" microcode) shows this
-// light's ambient alone. See n64/vertexlight.ts.
 
 /** Texture filter: what the RDP does (the material's own G_TF mode), plain bilinear or nearest. */
 export type FilterMode = 'n64' | 'bilinear' | 'nearest';

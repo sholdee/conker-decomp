@@ -210,7 +210,9 @@ directional `= colour * (amb + (255 - amb) * amount / 256) / 256`, ambient
 ambient and no directional colour. Local ambient and directional zones (15, 24) depend on the position
 and are not applied. The directional light points along the camera (`light_easePlayerLight`,
 `playerlight.c`); the viewer puts it at the viewer, slightly above. The "viewer preview" light of
-earlier versions stays as an option.
+earlier versions stays as an option; for a level file it is a white ambient, because the level meshes'
+microcode has no directional term ([gfx-ucode.md](gfx-ucode.md), rule 6) and the preview would only
+dim them.
 
 **Point lights.** A `LIGHT_SETUP` zone (type 9) makes a point light at the zone's position: colour
 `data1` (low three bytes), `lightMask` `(data1 >> 24) & 0x7F`, off at level start when bit 31 of `data1`
