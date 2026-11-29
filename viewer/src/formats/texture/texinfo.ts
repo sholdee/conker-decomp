@@ -21,7 +21,8 @@ import { rzipSize } from '../../core/rzip.ts';
 import { walkTextureState, type TileUse } from '../../n64/texwalk.ts';
 import { FMT, SIZ, SIZ_BITS, formatName, paletteBytes, validFormat, type TlutType } from '../../n64/texels.ts';
 import type { DlImage, DlTile } from '../../n64/dl.ts';
-import { CODE_TEXTURES, codeTextureId } from './codetex.ts';
+import { CODE_TEXTURE_TABLES, CODE_TEXTURES, codeTextureId } from './codetex.ts';
+import { readGameTables, textureWord } from '../../runtime/tables.ts';
 import { hudSpriteDraws } from './hudtex.ts';
 import { sprite2dTiles } from './sprite2dtex.ts';
 import { CODE_BINDS, runtimeTextureUses } from './runtimetex.ts';
@@ -66,6 +67,17 @@ export type EvidenceKind = 'table' | 'code' | 'sky' | 'dl' | 'dl-runtime' | 'dl-
  */
 export const EVIDENCE_RANKS: EvidenceKind[][] = [['table', 'code'], ['sky'], ['dl', 'dl-runtime'], ['dl-table']];
 
+/** Plain names of the evidence kinds, for the view. */
+export const EVIDENCE_LABELS: Record<EvidenceKind, string> = {
+  table: 'a .data texture table',
+  code: 'game code that loads it',
+  sky: 'the skybox tables',
+  dl: 'a display list',
+  'dl-runtime': 'a display list, through a segment the game code binds',
+  'dl-table': "a display list, through a segment the model's texture table is bound to",
+  size: 'the file size',
+};
+
 export interface Evidence {
   kind: EvidenceKind;
   /** Where it was found (the first use): 'TextureDesc @.data+0x1234', 't/4/12 @0x1A8', ... */
@@ -87,6 +99,8 @@ export interface TexIndexEntry {
   guess: boolean;
   /** Fitting uses of the deciding rank disagree; info is the majority (or smoothest) reading. */
   conflict?: string;
+  /** The kind of the evidence that decided the reading (not set for guesses). */
+  decidedBy?: EvidenceKind;
   /** For guesses: readings that fit the size, most likely first (decode() scores them on the pixels). */
   candidates?: Candidate[];
   evidence: Evidence[];
@@ -271,6 +285,15 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     if (!c.tiles) add(first, 'code', c.src, one);
     else addTiles(first, one, c.tiles, c.src);
   }
+  // Id words of texturetables.c that code loads with its own tile setup.
+  {
+    const tables = readGameTables(ex.game, ex.version);
+    for (const t of CODE_TEXTURE_TABLES)
+      for (let k = 0; k < t.count; k++) {
+        const id = textureWord(tables, t.vram + k * 4);
+        if (id !== undefined) add(id, 'code', `${t.src} (${t.name}[${k}])`, plainInfo(t.fmt, t.siz, t.w, t.h));
+      }
+  }
   // HUD sprites whose ids are in .data tables (hudtex.ts).
   try {
     for (const h of hudSpriteDraws(ex, (id) => sizes.has(id))) {
@@ -427,7 +450,7 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
       const bad = list.filter((e) => !e.fits && e.kind === 'dl');
       if (bad.length && !list.some((e) => e.fits && e.kind === 'dl'))
         notes.push(`${bad.length} display-list use(s) do not fit the size (e.g. ${describeInfo(bad[0].info)} at ${bad[0].src})`);
-      entries.set(id, { index: id, size, info: pick.info, guess: false, conflict, evidence: list, notes });
+      entries.set(id, { index: id, size, info: pick.info, guess: false, conflict, decidedBy: pick.kind, evidence: list, notes });
       stats[pick.kind] = (stats[pick.kind] ?? 0) + 1;
       if (conflict) stats.conflict = (stats.conflict ?? 0) + 1;
     } else unresolved.push(id);

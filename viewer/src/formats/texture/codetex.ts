@@ -96,6 +96,31 @@ export const OTHER_CODE_IDS: number[] = [
   ...Array.from({ length: 10 }, (_, k) => 0x11ad + k), 0x507, 0x508, 0x2c1, 0x1c0, ...Array.from({ length: 6 }, (_, k) => 0x1673 + k),
 ];
 
+/**
+ * s32 texture id words of texturetables.c that code loads with its own tile setup. The words are read from
+ * the ROM (relative to the unit's first word, src/runtime/tables.ts), so the ids are this version's.
+ */
+export interface CodeTextureTable {
+  /** US address of the first word. */
+  vram: number;
+  name: string;
+  count: number;
+  fmt: number;
+  siz: number;
+  w: number;
+  h: number;
+  src: string;
+}
+
+export const CODE_TEXTURE_TABLES: CodeTextureTable[] = [
+  // src: game/Shadow/BlobShadow/blobshadow.c:shadow_drawBlob - gBlobShadowTextures[shadow->texture], LoadBlock 0x800 of
+  // I 16b; gBlobShadowSetupDl's render tile is I 8b, line 8, tile 63 x 63
+  { vram: 0x80091770, name: 'gBlobShadowTextures', count: 3, fmt: FMT.I, siz: SIZ.b8, w: 64, h: 64, src: 'blobshadow.c:shadow_drawBlob' },
+  // src: game/Effects/Trail/MotionTrail/motiontrail.c - gTrailTexture.addr = D_80091564[params->motion.texture], loaded by
+  // sprite_loadTexture: gTrailTexture is { 0, 16, 64, G_IM_FMT_RGBA, G_IM_SIZ_32b, 1 } (texturetables.c)
+  { vram: 0x80091564, name: 'D_80091564', count: 16, fmt: FMT.RGBA, siz: SIZ.b32, w: 16, h: 64, src: 'motiontrail.c (gTrailTexture)' },
+];
+
 /** US id -> id of the byte-identical texture, per version (US maps to itself). */
 export const CODE_TEXTURE_IDS: Partial<Record<VersionId, Record<number, number>>> = {
   eu: {

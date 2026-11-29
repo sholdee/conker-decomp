@@ -50,8 +50,8 @@ export function findHudIcons(d: Uint8Array, valid: (id: number) => boolean): { a
 
 /**
  * gPlaceValues (hudoverlay.c) = {1, 10, ..., 1000000}; the function statics of hud_drawMenuOverlay and
- * hud_drawModeMenuOverlay follow it in .data: gMenuStopImages[6] at +0x1C, gMenuOverlayFadeIn, D_800900D8[8]
- * at +0x3C, D_800900F8, D_800900FC[5] at +0x60 (US 0x8009009C, 0x800900B8, 0x800900D8, 0x800900FC).
+ * hud_drawModeMenuOverlay follow it in .data: gMenuStopImages[6] at +0x20 (after a zero word), gMenuOverlayFadeIn, D_800900D8[8]
+ * at +0x3C, D_800900F8, D_800900FC[5] at +0x60 (US 0x8009009C, 0x800900BC, 0x800900D8, 0x800900FC).
  */
 export function findPlaceValues(d: Uint8Array): number | undefined {
   const want = [1, 10, 100, 1000, 10000, 100000, 1000000];
@@ -86,7 +86,7 @@ export function hudSpriteDraws(ex: Explorer, valid: (id: number) => boolean): Hu
   if (pv !== undefined) {
     const word = (o: number) => u32(d, pv + o);
     // src: hudoverlay.c:hud_drawMenuOverlay - gMenuStopImages[displayedStop], 3 x 1
-    for (let k = 0; k < 6; k++) push(word(0x1c + k * 4), 3, 1, `hudoverlay.c:hud_drawMenuOverlay (gMenuStopImages[${k}], 3x1)`);
+    for (let k = 0; k < 6; k++) push(word(0x20 + k * 4), 3, 1, `hudoverlay.c:hud_drawMenuOverlay (gMenuStopImages[${k}], 3x1)`);
     // src: hudoverlay.c:hud_drawModeMenuOverlay - D_800900D8[page]: 2 x 2 for page 4, 2 x 1 for page 0, else 3 x 1
     for (let k = 0; k < 8; k++) {
       const [c, r] = k === 4 ? [2, 2] : k === 0 ? [2, 1] : [3, 1];
