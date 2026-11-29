@@ -98,6 +98,9 @@ export default function MorphView({ decoded }: ViewProps<MorphValue>) {
       baseMat.dispose();
       partMat.dispose();
       renderer.dispose();
+      // Give the WebGL context back now, not at the next GC: stepping through clips would otherwise pile up
+      // contexts until the browser drops the oldest ones (Chrome and Safari keep 16).
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   }, [v]);

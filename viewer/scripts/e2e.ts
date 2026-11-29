@@ -119,6 +119,11 @@ function bundleReport(dir: string): Bundle {
   };
   for (const [k, c] of Object.entries(manifest)) if (c.isEntry) visit(k);
   initial.add('index.html');
+  // The explorer worker starts with the page: a separate bundle that the manifest does not list as an import.
+  for (const f of [...initial]) {
+    if (!f.endsWith('.js')) continue;
+    for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/\bworker-[\w-]+\.js/g)) initial.add(`assets/${m[0]}`);
+  }
   const sum = (l: Bundle['files'], k: 'bytes' | 'gzip') => l.reduce((s, f) => s + f[k], 0);
   const init = files.filter((f) => initial.has(f.file));
   return { files, initial: [...initial], totals: { all: sum(files, 'bytes'), allGzip: sum(files, 'gzip'), initial: sum(init, 'bytes'), initialGzip: sum(init, 'gzip') } };
@@ -167,6 +172,7 @@ interface StepResult {
   errors: string[];
   notes: string[];
   metrics?: Record<string, number | string | boolean>;
+  memory?: Record<string, unknown>;
   shot?: string;
 }
 
@@ -197,7 +203,7 @@ async function viewReady(page: Page, selector: string, timeout = 30_000) {
       throw new Error(`error panel: ${(await err.textContent())?.slice(0, 200)}`);
     }),
   ]);
-  readyAt = Date.now();
+  if (!readyAt) readyAt = Date.now();
 }
 
 /** Runs `action` in the page and records the frame gaps meanwhile (main-thread responsiveness). */
@@ -327,6 +333,23 @@ const STEPS: Step[] = [
       if (!buffers) throw new Error('the game synth scheduled no audio');
     },
   },
+  {
+    key: 'anim',
+    formats: ['anim-clip'],
+    prefer: 't/2/0/0',
+    run: async ({ page }, r) => {
+      await viewReady(page, `${VIEW} canvas`);
+      // Step through 30 clips with ]: each 3D view makes a WebGL context. Browsers keep about 16 live ones and
+      // warn when they drop the oldest, so a view that does not release its context fails here.
+      await page.locator('.sidebar .tree').focus();
+      for (let i = 0; i < 30; i++) {
+        await page.keyboard.press(']');
+        await page.waitForTimeout(60);
+      }
+      await viewReady(page, `${VIEW} canvas`);
+      r.metrics = { ...r.metrics, contexts: await page.evaluate(() => document.querySelectorAll('canvas').length) };
+    },
+  },
   { key: 'text', formats: ['menutext', 'contexttext'], run: async ({ page }) => viewReady(page, `${VIEW} > *`) },
   { key: 'script', formats: ['taskscript'], run: async ({ page }) => viewReady(page, `${VIEW} > *`) },
   { key: 'plot', formats: ['spawnpaths', 'pathgraph'], run: async ({ page }) => viewReady(page, `${VIEW} canvas`) },
@@ -414,6 +437,18 @@ async function exportAllStep(page: Page, r: StepResult) {
   await dialog.locator('button', { hasText: 'Close' }).click();
 }
 
+/**
+ * Opt-in (--coverage, or coverage in --steps): Measure coverage decodes every asset in the worker. It times the
+ * run and reads the memory afterwards, the worker's high-water mark in a session.
+ */
+async function coverageStep(page: Page, r: StepResult) {
+  const t0 = Date.now();
+  await page.locator('.topbar .meter').click();
+  await page.locator('.topbar .meter', { hasText: 'identified' }).waitFor({ timeout: 600_000 });
+  r.metrics = { coverageMs: Date.now() - t0, identified: (await page.locator('.topbar .meter').textContent())?.trim() ?? '' };
+  r.memory = await memory(page);
+}
+
 /** A small accessibility lint (no axe-core: the project adds no dependencies). */
 const A11Y_LINT = `
   const out = [];
@@ -440,7 +475,7 @@ interface RunResult {
   version: string;
   theme: string;
   ok: boolean;
-  load: { indexMs?: number; worker?: Record<string, number>; firstPaintMs?: number; reloadMs?: number };
+  load: { indexMs?: number; worker?: Record<string, number>; firstPaintMs?: number; reloadMs?: number; trees?: Record<string, number> };
   steps: StepResult[];
   memory: Record<string, unknown>;
   a11y: string[];
@@ -513,6 +548,17 @@ async function tour(browserName: string, theme: 'light' | 'dark', url: string): 
     const sum = await page.evaluate(() => (globalThis as unknown as { conker: { summary: { timings: Record<string, number>; cached?: boolean; issues: string[] } } }).conker.summary);
     res.load.worker = Object.fromEntries(Object.entries(sum.timings).map(([k, v]) => [k, Math.round(v)]));
     if (!sum.cached) res.errors.push('the ROM was not saved in OPFS');
+    // What the start-up spends after the worker's part: building and copying the two trees.
+    res.load.trees = await page.evaluate(async () => {
+      const c = (globalThis as unknown as { conker: { client: { tree(k: string): Promise<unknown> } } }).conker.client;
+      const out: Record<string, number> = {};
+      for (const k of ['library', 'rom']) {
+        const t = performance.now();
+        await c.tree(k);
+        out[k] = Math.round(performance.now() - t);
+      }
+      return out;
+    });
     res.memory.afterLoad = await memory(page);
     if (errs.length) res.errors.push(...errs.map((e) => `load: ${e}`));
     errs = [];
@@ -571,8 +617,9 @@ async function tour(browserName: string, theme: 'light' | 'dark', url: string): 
     for (const [key, fn] of [
       ['tree', treeStep],
       ['exportall', exportAllStep],
+      ['coverage', coverageStep],
     ] as const) {
-      if (onlySteps && !onlySteps.includes(key)) continue;
+      if (onlySteps ? !onlySteps.includes(key) : key === 'coverage' && !args.get('coverage')) continue;
       const r: StepResult = { step: key, ok: true, errors: [], notes: [] };
       res.steps.push(r);
       errs = [];
@@ -671,8 +718,8 @@ try {
   await server.close();
 }
 
-const EXTRA = ['tree', 'exportall'];
-const mb = (n: unknown) => (typeof n === 'number' ? `${(n / 1048576).toFixed(1)} MB` : '-');
+const EXTRA = ['tree', 'exportall', ...(args.get('coverage') || onlySteps?.includes('coverage') ? ['coverage'] : [])];
+const mb = (n: unknown) => (typeof n === 'number' ? (n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`) : '-');
 console.log('\nbrowser   theme  index   ' + [...STEPS.map((s) => s.key), ...EXTRA].map((k) => k.padEnd(9)).join(''));
 for (const r of runs) {
   const cell = (k: string) => {
@@ -684,7 +731,7 @@ for (const r of runs) {
 for (const r of runs) {
   const worker = (r.memory.afterTour as { worker?: Record<string, number> } | undefined)?.worker;
   const ua = (r.memory.afterTour as { uaMemory?: { total: number } } | undefined)?.uaMemory;
-  console.log(`\n${r.browser} ${r.version} ${r.theme}: worker ${JSON.stringify(r.load.worker)}; worker holds ${mb(worker?.rom)} ROM + ${mb(worker?.unpackedCache)} cache; UA memory ${mb(ua?.total)}`);
+  console.log(`\n${r.browser} ${r.version} ${r.theme}: worker ${JSON.stringify(r.load.worker)}; trees ${JSON.stringify(r.load.trees)}; reload ${r.load.reloadMs} ms; worker holds ${mb(worker?.rom)} ROM + ${mb(worker?.unpackedCache)} cache; UA memory ${mb(ua?.total)}`);
   for (const e of r.errors) console.log(`  ! ${e}`);
   for (const s of r.steps) {
     for (const e of s.errors) console.log(`  ! ${s.step} (${s.asset}): ${e}`);

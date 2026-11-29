@@ -182,6 +182,9 @@ export function SkeletonPlayer({ clip, bones, client, source }: Props) {
       lineMat.dispose();
       ptMat.dispose();
       renderer.dispose();
+      // Give the WebGL context back now, not at the next GC: stepping through clips would otherwise pile up
+      // contexts until the browser drops the oldest ones (Chrome and Safari keep 16).
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   }, [clip, bones, source]);
