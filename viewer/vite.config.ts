@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import preact from '@preact/preset-vite';
 import { execSync } from 'node:child_process';
 
@@ -24,4 +24,4 @@ export default defineConfig({
     pool: 'forks',
     maxWorkers: 2,
   },
-} as any);
+});
