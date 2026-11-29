@@ -52,6 +52,16 @@ directly.
 - Return `links: [{ id, rel }]` (for example, the textures of a model). The inspector shows them as
   buttons that open the linked asset.
 
+## Working in a git worktree
+A worktree has no `node_modules`, no ROMs and no build output. Set them up first:
+```
+cd <worktree>/viewer && ln -s /home/ethan/conker/viewer/node_modules node_modules
+export CONKER_ROM_DIR=/home/ethan/conker CONKER_MAP=/home/ethan/conker/conker/build/conker.us.map
+```
+Do not add npm dependencies. When you think that you need one, write this in your report.
+Commit your work on your worktree branch with a clear message. End the message with the
+`Co-Authored-By` line that your session gives you.
+
 ## Commands (run in `viewer/`)
 - `npx tsc --noEmit -p .` checks types. It must pass with no errors.
 - `npx vitest run` runs the tests. Add `test/<format>.test.ts`. It must decode **every** asset of
