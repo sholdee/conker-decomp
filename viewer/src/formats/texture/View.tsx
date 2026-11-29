@@ -231,6 +231,10 @@ function TextureView(props: ViewProps<TextureValue>) {
           <span class="badge warn">override</span>
         ) : v.guess ? (
           <span class="badge warn" title="No use found in the game fits this file; not counted as covered">guessed</span>
+        ) : v.uncounted ? (
+          <span class="badge warn" title={v.uncounted}>
+            twin or structure only
+          </span>
         ) : v.conflict ? (
           <span class="badge warn" title={v.conflict}>conflicting evidence</span>
         ) : (
