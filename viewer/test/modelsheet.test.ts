@@ -3,7 +3,9 @@
 
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { collectFacts, reviewOrder, scanC, unnamedModelIds } from '../scripts/model-sheet/facts.ts';
+import { isBlankPng } from '../scripts/model-sheet/blank.ts';
+import { baseSpawnTables, collectFacts, reviewOrder, scanC, unnamedModelIds } from '../scripts/model-sheet/facts.ts';
+import { encodePng } from '../src/core/png.ts';
 import { renderCsv, renderHtml, summaryLine } from '../scripts/model-sheet/html.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
@@ -17,6 +19,34 @@ describe('model sheet: the C scan', () => {
     // 0x3D is a row entry of gModelAnimGroups (modelload.c) and of gCharacterTypeGroups (spawnpoint.c).
     const rows = scanC(C_ROOT, [0x3d]).get(0x3d)!.filter((r) => r.kind === 'table').map((r) => r.file.split('/').pop());
     expect(rows).toEqual(expect.arrayContaining(['modelload.c', 'spawnpoint.c']));
+  });
+
+  it('follows a local copy of the type and switches with MODEL_ case labels', () => {
+    const refs = scanC(C_ROOT, [0x24, 0x43, 0x48, 0x73, 0xad]);
+    const at = (id: number, file: string) => refs.get(id)!.filter((r) => r.file.endsWith(file)).map((r) => `${r.func}:${r.kind}`);
+    // src: tintedobject.c: `id = obj->character_type; ... if (id == 0x48)` (4 tests)
+    expect(at(0x48, 'tintedobject.c').filter((x) => x.endsWith(':test')).length).toBeGreaterThanOrEqual(4);
+    // src: modelload.c:model_saveTexCoords(s32 id): `if (id == 0x24)`; actormotion.c: `id = movement_obj[i].character_type`
+    expect(at(0x24, 'modelload.c')).toContain('model_saveTexCoords:test');
+    expect(at(0x24, 'actormotion.c').length).toBeGreaterThan(0);
+    expect(at(0x43, 'actormotion.c').length).toBeGreaterThan(0);
+    // src: twosidedemitter.c:effect_filterExcludedTargets: `u8 id = obj->character_type; if (... id == 0x73 ...)`
+    expect(at(0x73, 'twosidedemitter.c')).toContain('effect_filterExcludedTargets:test');
+    // src: blood.c:blood_spawnActorImpact: `mode = actor->character_type; switch (mode) { case MODEL_WASP: case 173:`
+    expect(at(0xad, 'blood.c')).toContain('blood_spawnActorImpact:case');
+  });
+});
+
+describe('model sheet: blank renders', () => {
+  it('tells a plain background from a drawn picture', () => {
+    const png = (draw: boolean) => {
+      const w = 64;
+      const rgba = new Uint8Array(w * w * 4).fill(230);
+      if (draw) for (let i = 0; i < 400; i++) rgba.set([20, 40, 60, 255], (w * 20 + i) * 4);
+      return encodePng(rgba, w, w);
+    };
+    expect(isBlankPng(png(false))).toBe(true);
+    expect(isBlankPng(png(true))).toBe(false);
   });
 });
 
@@ -32,11 +62,22 @@ for (const v of ALL) {
         return;
       }
       expect(facts.length).toBe(ids.length);
+      const base = baseSpawnTables(ex)!;
+      expect(base.common.map((r) => r.type)).toEqual([0, 0, 0, 0, 0x35]);
+      expect(base.wmp.every((r) => r.type === 0)).toBe(true);
       if (v === 'us') {
         expect(ids.length).toBe(47);
         // Two models draw nothing: their one display list is G_ENDDL.
         expect(facts.filter((f) => !f.triangles).map((f) => f.id).sort((a, b) => a - b)).toEqual([0x0b, 0x48]);
-        expect(usage.unresolvedTracks).toBeLessThan(10);
+        expect(usage.unresolvedTracks).toBeLessThanOrEqual(1);
+        // basespawns.c: record 5 of the common base table is type 0x35, unique_id 5, in every non-WMP level; the
+        // cutscene tracks with targetId 5 resolve to it (two of them in LEVEL_GENERIC_CUTSCENES).
+        const f35 = facts.find((f) => f.id === 0x35)!;
+        expect(f35.base).toEqual([expect.objectContaining({ table: 'common', uniqueIds: [5] })]);
+        expect(f35.base[0].levels.length).toBeGreaterThan(40);
+        const via5 = f35.cutscenes.flatMap((c) => c.targetIds.map((t, i) => (t === 5 && c.viaBase[i] ? `${c.level_name}/${c.cutscene}/${c.tracks[i]}` : ''))).filter(Boolean);
+        expect(via5.length).toBe(5);
+        expect(via5).toEqual(expect.arrayContaining(['LEVEL_GENERIC_CUTSCENES/1/2', 'LEVEL_GENERIC_CUTSCENES/3/2']));
         const f3d = facts.find((f) => f.id === 0x3d)!;
         expect(f3d.anim.leader).toBe(0x3a); // gModelAnimGroups: MODEL_FIRE_IMP, 0x3D
         expect(f3d.sameSkeleton).toContain(0x3a);

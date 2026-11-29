@@ -13,6 +13,8 @@ export interface SheetShot {
   file?: string;
   /** The Explorer hash that shows this render: #/a/<asset>?cam=... */
   hash: string;
+  /** The render shows only the background (scripts/model-sheet/blank.ts). */
+  empty?: boolean;
 }
 
 export interface SheetMeta {
@@ -35,15 +37,22 @@ export function shareText(f: ModelFacts, i = 0): string {
   return `shares ${s.shared} of ${f.textures.length} textures with ${s.name} (which has ${s.otherTextures})`;
 }
 
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+/** "11 cutscene tracks in 6 cutscenes" */
+export const tracksText = (tracks: number, cutscenes: number, what = 'cutscene') => `${plural(tracks, `${what} track`)} in ${plural(cutscenes, what)}`;
+
 /** A one-line factual summary built from the facts (no names). */
 export function summaryLine(f: ModelFacts): string {
   const parts: string[] = [];
   parts.push(f.triangles ? `${f.triangles} triangles, ${f.bones} bone${f.bones === 1 ? '' : 's'}` : 'no drawn triangles');
   if (f.eyeSlots || f.swapSlots) parts.push([f.eyeSlots && 'eye slots', f.swapSlots && 'swap slots'].filter(Boolean).join(' and '));
   const sp = f.spawns.reduce((s, x) => s + x.count, 0);
-  if (sp) parts.push(`${sp} spawn record${sp === 1 ? '' : 's'} in ${f.spawns.length} level${f.spawns.length === 1 ? '' : 's'}`);
+  for (const b of f.base) parts.push(`base record (unique_id ${b.uniqueIds.join(', ')}) in ${b.levels.length} level${b.levels.length === 1 ? '' : 's'}`);
+  if (sp) parts.push(`${sp} level spawn record${sp === 1 ? '' : 's'} in ${f.spawns.length} level${f.spawns.length === 1 ? '' : 's'}`);
   const ct = f.cutscenes.reduce((s, x) => s + x.tracks.length, 0);
-  if (ct) parts.push(`${ct} cutscene track${ct === 1 ? '' : 's'}`);
+  if (ct) parts.push(tracksText(ct, f.cutscenes.length));
+  const gt = f.generic.reduce((s, x) => s + x.tracks.length, 0);
+  if (gt) parts.push(`${tracksText(gt, f.generic.length, 'generic cutscene')} (host level dependent, not counted)`);
   if (f.cRefs.length) parts.push(`${f.cRefs.length} C line${f.cRefs.length === 1 ? '' : 's'}`);
   if (f.shares[0]) parts.push(shareText(f));
   if (f.sameSkeleton.length) parts.push(`same skeleton as ${f.sameSkeleton.map(nm).join(', ')}`);
@@ -104,17 +113,19 @@ export function csvRows(order: ModelFacts[], cluster: Map<number, number>, shots
   const views = ['front', 'side', 'back', 'top', 'head'];
   const head = [
     'order', 'cluster', 'id', 'id_hex', 'proposed_name', 'triangles', 'vertices', 'bones', 'textures', 'eye_slots', 'swap_slots',
-    'anim_table', 'anim_entries', 'clips', 'spawn_records', 'spawn_levels', 'cutscene_tracks', 'c_lines', 'most_shared',
-    'same_skeleton', 'note', ...views.map((v) => `link_${v}`),
+    'anim_table', 'anim_entries', 'clips', 'base_records', 'base_levels', 'spawn_records', 'spawn_levels', 'cutscene_tracks', 'cutscenes',
+    'generic_tracks_uncertain', 'c_lines', 'most_shared',
+    'same_skeleton', 'empty_renders', 'note', ...views.map((v) => `link_${v}`),
   ];
   const rows = order.map((f, i) => {
     const s = shots.get(f.id) ?? [];
     return [
       String(i + 1), String(cluster.get(f.id) ?? ''), String(f.id), hex2(f.id), '', String(f.triangles), String(f.vertices), String(f.bones),
       String(f.textures.length), f.eyeSlots ? '1' : '0', f.swapSlots ? '1' : '0', f.anim.table ?? '', String(f.anim.entries ?? ''),
-      String(f.anim.clips), String(f.spawns.reduce((n, x) => n + x.count, 0)), f.spawns.map((x) => `${x.level_name}:${x.count}`).join(' '),
-      String(f.cutscenes.reduce((n, x) => n + x.tracks.length, 0)), String(f.cRefs.length), shareText(f), f.sameSkeleton.map(nm).join(' '),
-      notes?.[hex2(f.id)] ?? '', ...views.map((v) => s.find((x) => x.key === v)?.hash ?? ''),
+      String(f.anim.clips), f.base.map((b) => `${b.table}:${b.uniqueIds.join('+')}`).join(' '), String(f.base.reduce((n, b) => n + b.levels.length, 0)),
+      String(f.spawns.reduce((n, x) => n + x.count, 0)), f.spawns.map((x) => `${x.level_name}:${x.count}`).join(' '),
+      String(f.cutscenes.reduce((n, x) => n + x.tracks.length, 0)), String(f.cutscenes.length), String(f.generic.reduce((n, x) => n + x.tracks.length, 0)), String(f.cRefs.length), shareText(f), f.sameSkeleton.map(nm).join(' '),
+      s.filter((x) => x.empty).map((x) => x.key).join(' '), notes?.[hex2(f.id)] ?? '', ...views.map((v) => s.find((x) => x.key === v)?.hash ?? ''),
     ];
   });
   return [head, ...rows];
@@ -130,8 +141,16 @@ function card(f: ModelFacts, cluster: number | undefined, shots: SheetShot[], no
   const def = f.def;
   const pick = (n: string) => def?.fields.find((x) => x.name === n)?.value;
   const sp = f.spawns.reduce((s, x) => s + x.count, 0);
-  const ct = f.cutscenes.reduce((s, x) => s + x.tracks.length, 0);
   const a = f.anim;
+  const trackList = (list: ModelFacts['cutscenes']) =>
+    list
+      .map(
+        (x) =>
+          `${esc(levelText(x.level_name))} cutscene ${x.cutscene}: track${x.tracks.length === 1 ? '' : 's'} ${x.tracks
+            .map((t, i) => `${t}${x.viaBase[i] ? ` (base record ${x.targetIds[i]})` : ''}`)
+            .join(', ')} (<a data-hash="#/a/${esc(x.asset)}" href="#/a/${esc(x.asset)}">${esc(x.asset)}</a>)`,
+      )
+      .join('<br>');
   return `<section class="m" id="m${id}">
 <h2><span>${id} <span class="badge">${f.id}</span></span><span class="badge">cluster ${cluster ?? '-'}</span><span class="badge">uses ${usageScore(f)}</span>
 <label class="name">proposed name <input type="text" data-id="${id}" placeholder="MODEL_..." aria-label="Proposed name for ${id}"></label></h2>
@@ -140,7 +159,7 @@ ${note ? `<p class="note">${esc(note)}</p>` : ''}
 <div class="shots">${shots
     .map(
       (s) => `<figure>${s.file ? `<a href="${esc(s.file)}"><img loading="lazy" src="${esc(s.file)}" alt="${esc(`${id} ${s.label}`)}"></a>` : ''}
-<figcaption>${esc(s.label)} · <a data-hash="${esc(s.hash)}" href="${esc(s.hash)}">view link</a></figcaption></figure>`,
+<figcaption>${esc(s.label)}${s.empty ? ' <span class="warn">(empty: one-sided faces culled from this side)</span>' : ''} · <a data-hash="${esc(s.hash)}" href="${esc(s.hash)}">view link</a></figcaption></figure>`,
     )
     .join('')}</div>
 <div class="cols">
@@ -178,8 +197,10 @@ ${f.groups.length ? `<dt>Group rows</dt><dd>${f.groups.map(esc).join('<br>')}</d
     .map((t) => `<figure class="${sharedWithBest.has(t) ? 'shared' : ''}"><img loading="lazy" src="tex/${t}.png" alt="texture ${t}"><figcaption>${t}</figcaption></figure>`)
     .join('')}</div>${f.shares[0] ? `<p class="fine">Outlined: also used by ${esc(f.shares[0].name)}.</p>` : ''}
 <h3>Used in</h3><dl>
-<dt>Spawn records</dt><dd>${sp ? f.spawns.map((x) => `${esc(levelText(x.level_name))} (${x.count}${x.uniqueIds.length ? `; ids ${x.uniqueIds.join(', ')}` : ''})`).join('<br>') : 'none'}</dd>
-<dt>Cutscene tracks</dt><dd>${ct ? f.cutscenes.map((x) => `${esc(levelText(x.level_name))} cutscene ${x.cutscene}: track${x.tracks.length === 1 ? '' : 's'} ${x.tracks.join(', ')} (<a data-hash="#/a/${esc(x.asset)}" href="#/a/${esc(x.asset)}">${esc(x.asset)}</a>)`).join('<br>') : 'none'}</dd>
+${f.base.length ? `<dt>Base spawn table</dt><dd>${f.base.map((b) => `${b.table === 'wmp' ? 'the WMP table' : 'the common table'} (unique_id ${b.uniqueIds.join(', ')}): loaded in front of the records of ${b.levels.length} level${b.levels.length === 1 ? '' : 's'}`).join('<br>')}</dd>` : ''}
+<dt>Level spawn records</dt><dd>${sp ? f.spawns.map((x) => `${esc(levelText(x.level_name))} (${x.count}${x.uniqueIds.length ? `; ids ${x.uniqueIds.join(', ')}` : ''})`).join('<br>') : 'none'}</dd>
+<dt>Cutscene tracks</dt><dd>${f.cutscenes.length ? `${esc(tracksText(f.cutscenes.reduce((n, x) => n + x.tracks.length, 0), f.cutscenes.length))}:<br>${trackList(f.cutscenes)}` : 'none'}</dd>
+${f.generic.length ? `<dt class="warn">Uncertain</dt><dd>${esc(tracksText(f.generic.reduce((n, x) => n + x.tracks.length, 0), f.generic.length, 'generic cutscene'))} match a record of LEVEL_GENERIC_CUTSCENES only. These cutscenes play in whatever level is loaded, so the actor depends on the host level (not counted in "uses"):<br>${trackList(f.generic)}</dd>` : ''}
 <dt>C lines</dt><dd>${
     f.cRefs.length
       ? `<details><summary>${f.cRefs.length}: ${esc([...new Set(f.cRefs.map((r) => r.func ?? r.file.split('/').pop()))].join(', '))}</summary><ul>${f.cRefs
@@ -187,7 +208,7 @@ ${f.groups.length ? `<dt>Group rows</dt><dd>${f.groups.map(esc).join('<br>')}</d
           .join('')}</ul></details>`
       : 'none'
   }</dd></dl>
-${f.warnings.length ? `<details><summary class="warn">${f.warnings.length} decoder note${f.warnings.length === 1 ? '' : 's'}</summary><ul>${f.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
+${f.warnings.length ? `<details><summary class="warn">${f.warnings.length} note${f.warnings.length === 1 ? '' : 's'}</summary><ul>${f.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
 </div></div></section>`;
 }
 
@@ -204,9 +225,12 @@ export function renderHtml(order: ModelFacts[], cluster: Map<number, number>, sh
 <main><p class="intro">Each section is one model id of bank 01 without a name in <code>enum CharacterType</code>. The renders are Conker Explorer's
 model view in its default run-time state; each <em>view link</em> opens the same camera in Explorer with your own ROM (<code>cd viewer &amp;&amp; npm run dev</code>).
 Order: clusters of models that share at least half of their textures or the same skeleton, the most-used cluster first; inside a cluster, the most-used model first.
-"Uses" counts spawn records, cutscene tracks resolved through the level's spawn ids, and C lines that test the id.
+"Uses" counts spawn records (a base-table record once for each level that loads the table), cutscene tracks resolved through the spawn ids, and C lines that test the id (directly or through a local that holds the type).
+A level's spawn records start with a base table (<code>basespawns.c</code>; the WMP levels take their own); type 0 records there are player slots and are not counted.
+Generic cutscenes (LEVEL_GENERIC_CUTSCENES) play inside any level, so their tracks are resolved only through the base table; a match with a record of that level alone is shown as uncertain.
 Names you type stay in this browser; the button saves them as a CSV. The facts never come from the game's text. A note under a summary (--notes) was written from the renders by whoever ran the sheet; it is a description, not evidence.
-Cutscene tracks: ${meta.usage.unresolvedTracks} type-2 tracks matched no spawn id of their level, and ${meta.usage.playerTracks} name id 1 (the player).</p>
+Cutscene tracks: ${meta.usage.unresolvedTracks} type-2 tracks matched no spawn id of their level, and ${meta.usage.playerTracks} name a player slot.
+An image marked <em>empty</em> shows only the background: nothing faces the camera from that side (one-sided faces are culled).</p>
 ${cards.join('\n')}
 </main><script type="application/json" id="csv">${csv}</script><script>${JS}</script></body></html>
 `;

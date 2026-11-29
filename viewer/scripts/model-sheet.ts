@@ -24,6 +24,7 @@ import { FORMATS } from '../src/formats/index.ts';
 import type { TextureValue } from '../src/formats/texture/index.ts';
 import { assetRoute, encodeCamera, formatHash } from '../src/ui/hashstate.ts';
 import { collectFacts, hex2, reviewOrder, unnamedModelIds, type ModelFacts, type Sphere, type Vec3 } from './model-sheet/facts.ts';
+import { isBlankPng } from './model-sheet/blank.ts';
 import { renderCsv, renderHtml, type SheetShot } from './model-sheet/html.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -186,8 +187,10 @@ if (shots) {
         await page.waitForTimeout(250);
         await frames();
         const file = `img/${hex2(f.id).slice(2)}-${v.key}.png`;
-        await canvas.screenshot({ path: resolve(out, file) });
-        list.push({ key: v.key, label: v.label, file, hash });
+        const png = await canvas.screenshot({ path: resolve(out, file) });
+        const empty = isBlankPng(new Uint8Array(png)) === true;
+        if (empty) f.warnings.push(`the ${v.label.toLowerCase()} render is empty (only the background: one-sided faces are culled from this side)`);
+        list.push({ key: v.key, label: v.label, file, hash, empty });
       }
       shotList.set(f.id, list);
       console.log(`  ${hex2(f.id)}: ${list.length} renders`);
@@ -198,8 +201,16 @@ if (shots) {
     await server?.close();
   }
 } else {
-  // Without renders the links are still written (the cameras assume the --size aspect), and the renders of an
-  // earlier run in the same directory are kept.
+  // Without renders the links are still written, and the renders of an earlier run in the same directory are kept,
+  // with the view links that run wrote for them (its facts.json): the camera of a render depends on the canvas
+  // aspect of that run. A render without an earlier link gets a camera for the --size aspect.
+  const earlier = new Map<string, string>();
+  try {
+    const prev = JSON.parse(readFileSync(resolve(out, 'facts.json'), 'utf8')) as { id: number; shots?: SheetShot[] }[];
+    for (const p of prev) for (const s of p.shots ?? []) if (s.file) earlier.set(`${p.id}:${s.key}`, s.hash);
+  } catch {
+    // no earlier run
+  }
   for (const f of order) {
     const route = assetRoute(f.asset);
     shotList.set(
@@ -207,7 +218,11 @@ if (shots) {
       VIEWS.filter((v) => (!v.head || f.head) && (f.triangles || v.key === 'front')).map((v) => {
         const file = `img/${hex2(f.id).slice(2)}-${v.key}.png`;
         const cam = f.triangles ? encodeCamera(cameraFor(v.head ? f.head! : f.bounds, v.dir, vw / vh)) : {};
-        return { key: v.key, label: f.triangles ? v.label : 'No drawn geometry', hash: formatHash(route, cam), file: existsSync(resolve(out, file)) ? file : undefined };
+        const have = existsSync(resolve(out, file));
+        const hash = (have && earlier.get(`${f.id}:${v.key}`)) || formatHash(route, cam);
+        const empty = have && isBlankPng(new Uint8Array(readFileSync(resolve(out, file)))) === true;
+        if (empty) f.warnings.push(`the ${v.label.toLowerCase()} render is empty (only the background: one-sided faces are culled from this side)`);
+        return { key: v.key, label: f.triangles ? v.label : 'No drawn geometry', hash, file: have ? file : undefined, empty };
       }),
     );
   }
