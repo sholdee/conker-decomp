@@ -241,6 +241,9 @@ function attachPart(set: number, index: number, d: PartDef, owner: PartOwner, us
   switch (hook) {
     case 5: {
       // attach_hookHeldProp: the prop's anim from the owner's model and anim id, its frame copied from the owner's.
+      // It starts with `if (att->anim == NULL) return 0;`: a prop without an AnimInstance (type 1) keeps its bone,
+      // its texture and its place.
+      if (!anim) break;
       const r = heldPropChoice({ character_type: owner.type, drawtype: owner.drawtype, speed: owner.speed ?? 0, ygrav: owner.ygrav ?? 6, taskint1: taskint[1] }, att, state ?? 0xffff);
       if (r.remove) {
         shown = false;
@@ -375,6 +378,8 @@ export interface PartPoseInput {
   ownerDrawn?: Float32Array;
   /** The matrices of the parent attachment of a `follow` part (its partMatrices output). */
   parent?: Float32Array;
+  /** The parent has an AnimInstance: its matrices are part matrices, and parentMtx picks one. */
+  parentAnimated?: boolean;
   /** Evaluates the part's own animation with `root` as the model transform: 16 floats per part matrix. */
   animate?: (root: number[]) => Float32Array | null;
   /** A child object's own rotation for `translation` (math_mtxRotScaleF(vtilt, theta, lean_angle)); default 0. */
@@ -397,15 +402,20 @@ export function partMatrices(p: ResolvedPart, in_: PartPoseInput): Float32Array 
     const root = childRoot(bone, p.def.unk5, scale as [number, number], in_.childAngles ?? [0, 0, 0]);
     return in_.animate?.(root) ?? Float32Array.from(root);
   }
-  // attach_updateAll: the bone matrix it follows.
+  // attach_updateAll: the bone matrix it follows. A follower takes matrix parentMtx of a parent with an AnimInstance
+  // (partMtx + parentMtx), else the parent's one matrix (attach_getMatrices' *mtx, parentMtx unused).
   let base: number[];
   if (p.mode === 'follow') {
     if (!in_.parent) return null;
-    base = slotOf(in_.parent, p.follows!.mtx);
+    base = slotOf(in_.parent, in_.parentAnimated === false ? 0 : p.follows!.mtx);
   } else base = slotOf(in_.owner, p.bone);
-  if (p.mode === 'own' || p.mode === 'unscaled' || p.anim) {
+  // attach_add gives it a matrix of its own for unk16 == 4 or flags & 4, a follower too (attach_getMatrices returns
+  // att->mtx before it looks at parentSet).
+  const followOwn = p.mode === 'follow' && p.kind === 'attachment' && (p.def.unk5 === 4 || (p.def.flags & 4) !== 0);
+  const unscaled = p.mode === 'unscaled' || (followOwn && p.def.unk5 === 4);
+  if (p.mode === 'own' || p.mode === 'unscaled' || followOwn || p.anim) {
     let m = base.slice();
-    if (p.mode === 'unscaled') {
+    if (unscaled) {
       // Each row rescaled to att->scale (1), the translation kept.
       for (let i = 0; i < 3; i++) {
         const k = p.scale[0] / (rowLen(base, 0, i) || 1);
@@ -414,7 +424,7 @@ export function partMatrices(p: ResolvedPart, in_: PartPoseInput): Float32Array 
     }
     m[3] = m[7] = m[11] = 0;
     m[15] = 1;
-    if (p.rotZ && (p.mode === 'own' || p.mode === 'unscaled')) m = mul(p.local, m);
+    if (p.rotZ && (p.mode === 'own' || p.mode === 'unscaled' || followOwn)) m = mul(p.local, m);
     if (p.anim) {
       // anim_updateInstance: the part matrices are built on the attachment's matrix (or the bone's).
       return in_.animate?.(m) ?? Float32Array.from(m);

@@ -155,7 +155,11 @@ removes it. The view poses them once on the character's spawn pose in world spac
 matrix: `attach_updateAll` builds them from `ob_matrix_ptr`), with an animated part at the owner's frame 0
 (`attach_hookHeldProp`) or its own frame 0. A part that hides owner bones (`attach_applyOwnerEffects`) gets its owner
 posed with those bones collapsed. The **Parts** layer shows them with their characters (and with the scripted
-characters for theirs); a click on a part selects its character, whose panel lists the parts.
+characters for theirs); a click on a part selects its character, whose panel lists the parts, and its outline holds the
+parts. The parts belong to `LevelContent` (`scene3d.ts`), so the cutscene backdrop draws them too, with the level
+characters that command 8 shows. The assembled level .glb has each character's parts as child nodes of the
+character, and its owner mesh collapsed for the bones the parts hide. ECTS gets its parts the same way (158 shown on
+its level characters).
 
 | level (US) | characters with a set | attachments | child objects |
 |---|---|---|---|
@@ -344,7 +348,7 @@ The other levels with a header have no objects and no level-load characters: 5 I
 
 US, EU and the debug ROM assemble every level with no errors and with finite transforms. The scenes of all three
 carry one warning: level 28's quadtree code table without its bitmap ([leveldata.md](leveldata.md)). The test fails
-on any other warning. ECTS has no scenes until its level banks are mapped. The base spawn tables are the same on all
+on any other warning. ECTS has 69 scenes through its bank map (above). The base spawn tables are the same on all
 four ROMs.
 
 The placements are not the same on every ROM. The test prints each ROM's table.

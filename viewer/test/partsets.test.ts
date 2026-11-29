@@ -1,5 +1,5 @@
 // Part sets and attachments (game/data/partsets, runtime/attachments.ts, formats/partsets): the table on every local
-// ROM, every set resolved and posed on US and EU (debug and ECTS: no throw), the parts of every level's characters,
+// ROM, every set resolved and posed on every local ROM, the parts of every level's characters (ECTS too),
 // the cutscene schedule, and the character .glb with its parts.
 
 import { readFileSync } from 'node:fs';
@@ -45,6 +45,22 @@ describe('matrices (pure)', () => {
     expect(childRoot(bone, 4, [0.5, 0.5], [0, 0, 0])).toEqual([0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, 10, 20, 30, 1]);
     expect(childRoot(bone, 0x10, [1, 1], [0, 0, 0]).slice(12)).toEqual([10, 20, 30, 1]);
   });
+  it('a follower takes matrix parentMtx of an animated parent, else the parent\'s one matrix (attach_updateAll)', () => {
+    const parent = new Float32Array(32);
+    parent.set(ident, 0);
+    parent.set(bone, 16);
+    const f = part({ mode: 'follow', follows: { set: 2, mtx: 1, found: true }, anim: { bank: 0x0a, set: 1, id: 0, clock: 'owner', speed: 0, hold: true } });
+    expect([...partMatrices(f, { owner, parent, parentAnimated: true })!].slice(12, 15)).toEqual([10, 20, 30]);
+    expect([...partMatrices(f, { owner, parent, parentAnimated: false })!].slice(12, 15)).toEqual([0, 0, 0]);
+  });
+  it('a follower with a matrix of its own (flags & 4, unk16 == 4) is one matrix built on the parent\'s (attach_getMatrices: att->mtx first)', () => {
+    const parent = new Float32Array(32);
+    parent.set(ident, 0);
+    parent.set(bone, 16);
+    const def = { flags: 0, unk5: 4 } as ResolvedPart['def'];
+    const m = partMatrices(part({ mode: 'follow', follows: { set: 2, mtx: 1, found: true }, def }), { owner, parent, parentAnimated: true, slots: 3 })!;
+    expect([...m]).toEqual([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 10, 20, 30, 1]);
+  });
   it('bone_collapseMaskedBones zeroes the 3x3 part of the masked slots', () => {
     const c = collapseHiddenBones(owner, 2);
     expect([...c.subarray(16, 32)]).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 20, 30, 1]);
@@ -68,6 +84,15 @@ describe('attach_hookHeldProp (generated from the C)', () => {
     expect(heldPropChoice(owner, att(), 0xb9).animId).toBe(1);
     expect(heldPropChoice(owner, att(), 0x34d).animId).toBe(0xf0);
     expect(heldPropChoice(owner, att(), 5).animId).toBe(0);
+  });
+  it('the hook does nothing to a prop without an AnimInstance (attach_hookHeldProp: att->anim == NULL returns 0)', () => {
+    const table = { addr: 0, sets: [{ id: 1, addr: 0, parts: [{ model: 0x9b, bone: 3, handler: 5, type: 1, unk4: 0, unk5: 0, unk6: 0, flags: 0, data: [0, 0, 0] as [number, number, number], parentSet: 0, parentMtx: 0 }] }] };
+    // MODEL_SHC_SOLDIER moves model 0x9B to bone 0x12 when the prop has an AnimInstance.
+    const [p] = resolveParts(table, [1], { type: 0x58, drawtype: 0, anim: 39 }).parts;
+    expect(p.bone).toBe(3);
+    expect(p.shown).toBe(true);
+    table.sets[0].parts[0].type = 2;
+    expect(resolveParts(table, [1], { type: 0x58, drawtype: 0, anim: 39 }).parts[0].bone).toBe(0x12);
   });
   it('the generated file is the C switch: one `case` per C case of the function', () => {
     const c = readFileSync(resolve(import.meta.dirname, '../../conker/src/game/Attach/Attachment/attachment.c'), 'utf8');
@@ -115,10 +140,9 @@ for (const v of ALL) {
       for (const s of d.table.sets) for (const p of s.parts) expect(p.type).toBeLessThanOrEqual(2);
     });
 
-    it(`every part set resolves${v === 'us' || v === 'eu' ? ', every part has its model, and poses to finite matrices' : ' without throwing'}`, async () => {
+    it('every part set resolves, every part has its model, and poses to finite matrices', async () => {
       const ex = await explorer(v);
       const data = (await ex.decode(PART_SETS_ASSET)).value as PartSetsValue;
-      const retail = v === 'us' || v === 'eu';
       // Every set on its users (spawn records and cutscenes), and every set on Conker in anim 0.
       const owners = new Map<number, Set<number>>();
       for (const u of data.uses) owners.set(u.set, (owners.get(u.set) ?? new Set()).add(u.type));
@@ -139,7 +163,6 @@ for (const v of ALL) {
             const asset = p.kind === 'child' ? data.childAssets[p.model] : data.attachAssets[p.model];
             if (!asset) missingModels++;
           }
-          if (!retail) continue;
           const inp = await partInputs(ex, data, r.parts);
           const owner = new Float32Array(48 * 16);
           for (let k = 0; k < 48; k++) owner.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, k, 2 * k, -k, 1], k * 16);
@@ -156,14 +179,12 @@ for (const v of ALL) {
         }
       }
       console.log(`${v}: ${data.table.sets.length} sets, ${parts} parts resolved (${shown} shown in anim 0), ${missingModels} without a model asset, ${data.uses.length} uses, ${posedCount} posed`);
-      if (retail) {
-        expect(missingModels).toBe(0);
-        // Every shown part poses (a follower whose parent set is there, a model that decodes).
-        expect(posedCount).toBe(shown);
-      }
+      expect(missingModels).toBe(0);
+      // Every shown part poses (a follower whose parent set is there, a model that decodes).
+      expect(posedCount).toBe(shown);
     });
 
-    it.skipIf(v === 'ects')('the parts of every level\'s characters: counts, and finite transforms when posed', async () => {
+    it('the parts of every level\'s characters: counts, and finite transforms when posed', async () => {
       const ex = await explorer(v);
       const data = (await ex.decode(PART_SETS_ASSET)).value as PartSetsValue;
       const rows: string[] = [];
@@ -178,7 +199,7 @@ for (const v of ALL) {
         expect(sum.attachments + sum.children).toBe(sum.shown);
         total += sum.shown;
         if (sum.characters) rows.push(`${s.level} ${s.levelName}: ${sum.characters} characters, ${sum.attachments} attachments, ${sum.children} child objects, ${sum.removed} removed`);
-        if (v !== 'us') continue;
+        if (v !== 'us' && v !== 'ects') continue;
         // Posed on the character's spawn pose in world space: finite.
         for (const c of withSet) {
           const m = (await ex.decode(c.asset!)).value as DecodedModel;

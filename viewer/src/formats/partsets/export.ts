@@ -87,7 +87,8 @@ export async function partAttachments(ex: Explorer, v: DecodedModel, type: numbe
       listed.push(extras);
       if (!m || !pp.matrices) return;
       // The joint it hangs from: its bone, or the bone of the set it follows.
-      const parent = p.follows ? r.parts.find((q) => q.kind === 'attachment' && q.set === p.follows!.set) : undefined;
+      // (attach_find(owner, parentSet, 0): the newest attachment of that set, as poseParts takes it.)
+      const parent = p.follows ? [...r.parts].reverse().find((q) => q.kind === 'attachment' && q.set === p.follows!.set && q.shown) : undefined;
       const slot = parent ? parent.bone : p.bone;
       const joint = jointOf.get(slot);
       if (joint === undefined) return;

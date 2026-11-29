@@ -440,7 +440,7 @@ export class CutsceneStage3D {
     if (!r) return;
     pr.rig.root.visible = a.alpha > 0;
     pr.rig.setLights(m.partLights);
-    pr.rig.pose({ owner: pose, hiddenBones: r.ownerHiddenBones, ownerFrame: frame, ownerScale: [a.scaleXZ, a.scaleY], age: (p) => Math.max(0, tick - (act.created.get(p.set) ?? tick)) / 2 });
+    pr.rig.pose({ owner: pose, hiddenBones: r.ownerHiddenBones, ownerFrame: frame, ownerScale: [a.scaleXZ, a.scaleY], age: (p) => Math.max(0, tick - (act.created.get(p.set) ?? tick)) / clockOf(this.v).ticksPerFrame });
   }
 
   get shot() {

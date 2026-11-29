@@ -98,8 +98,8 @@ export default function LevelView(props: ViewProps<LevelScene>) {
       if (err && alive) setLoading((l) => ({ ...l, errors: [...l.errors, err] }));
     });
     if (init.selection) vw.select(init.selection);
-    // Each model goes through the viewer, which asks for a frame.
-    const jobs = levelModelJobs(v, vw.content).map((j) => ({ id: j.id, add: (m: DecodedModel) => (j.add(m), vw.requestRender()) }));
+    // Each model goes through the viewer, which asks for a frame (and outlines the selection again).
+    const jobs = levelModelJobs(v, vw.content).map((j) => ({ id: j.id, add: (m: DecodedModel) => (j.add(m), vw.contentChanged()) }));
     setLoading({ done: 0, total: jobs.length, errors: [] });
     loadLevelModels(props.client, jobs, () => alive, (done, errors) => setLoading({ done, total: jobs.length, errors: [...errors] }));
     return () => {

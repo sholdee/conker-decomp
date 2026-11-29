@@ -231,14 +231,12 @@ for (const ver of ALL) {
         }
       }
       console.log(`${ver}: ${list.length} cutscenes, ${actors} actors (${resolved} with a model), ${keys} keys checked, ${shots} shots, ${noShot} frames without a camera shot, ${firstOnly} scenes opening before their first shot, ${noCamera} scenes with no cutscene camera, ${lifted} actors with a rootOffsetY`);
-      expect(keys).toBeGreaterThan(ver === 'ects' ? 0 : 10000);
-      if (ver !== 'ects') {
-        expect(resolved / actors).toBeGreaterThan(0.99);
-        expect(shots).toBeGreaterThan(noShot * 10);
-      }
+      expect(keys).toBeGreaterThan(10000);
+      expect(resolved / actors).toBeGreaterThan(0.99);
+      expect(shots).toBeGreaterThan(noShot * 10);
     });
 
-    it.skipIf(ver === 'ects')('poses and skins every actor and loads every backdrop (headless)', async () => {
+    it('poses and skins every actor and loads every backdrop (headless)', async () => {
       const ex = await explorer(ver);
       const models = new Map<string, DecodedModel | null>();
       const model = (id: string) => {
@@ -276,11 +274,11 @@ for (const ver of ALL) {
             const pose = actorPose(af, bones, (id) => clips.get(id), sine);
             const c = af.anim?.seg.clip ? clips.get(af.anim.seg.clip) : undefined;
             // A clip for another skeleton gets no pose. On US and EU only the beehive's anim 0 (4 bones, a
-            // 1-bone model) does this, and only as the spawn animation (no event plays it). The debug ROM
-            // has a few event clips like this too (its data is older than its code).
+            // 1-bone model) does this, and only as the spawn animation (no event plays it). The debug and ECTS
+            // ROMs have a few event clips like this too (their data is older than their code).
             if (c && c.header.numBones !== bones.length) {
               const what = `${a.id} actor ${sa.id} ${sa.typeName} @${t}: clip ${af.anim!.seg.clip} bones ${c.header.numBones}, model bones ${bones.length}`;
-              if (ver === 'debug') otherSkeleton.add(what);
+              if (ver === 'debug' || ver === 'ects') otherSkeleton.add(what);
               else expect(af.anim!.seg.spawn, what).toBe(true);
               mismatched++;
             }
@@ -378,7 +376,7 @@ for (const ver of ALL) {
       expect(objectCopies).toBeGreaterThan(0);
     }, 900_000);
 
-    it.skipIf(ver === 'ects')('loads the base spawn set level_loadSpawnTable picks for the level', async () => {
+    it('loads the base spawn set level_loadSpawnTable picks for the level', async () => {
       const ex = await explorer(ver);
       const sp = baseSpawnRecords(ex, 1).records;
       const mp = baseSpawnRecords(ex, 26).records; // LEVEL_WMP_HEIST
@@ -387,7 +385,7 @@ for (const ver of ALL) {
       expect(mp.map((r) => r.unique_id)).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
     });
 
-    it.skipIf(ver === 'ects')('exports the camera and actor motion as a .glb', async () => {
+    it('exports the camera and actor motion as a .glb', async () => {
       const ex = await explorer(ver);
       const list = cutscenes(ex);
       for (const a of [list[0], list[Math.floor(list.length / 2)], list[list.length - 1]]) {

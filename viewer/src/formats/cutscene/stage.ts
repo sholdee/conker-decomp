@@ -403,14 +403,14 @@ export function worldSteps(file: SeqFile, timeline: CutsceneTimeline, near: numb
 export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeline, level: number): CutsceneStage {
   const notes: string[] = [];
   const links = new Map<string, string>();
-  const retail = ex.version.id !== 'ects';
-  const geo = retail ? ex.retailAsset([0x04, level]) : undefined;
-  const scene = retail && ex.asset(sceneId(level)) ? sceneId(level) : null;
+  // Every version, ECTS too, reaches the retail banks through ex.retailAsset (versions.ts banks).
+  const geo = ex.retailAsset([0x04, level]);
+  const scene = ex.asset(sceneId(level)) ? sceneId(level) : null;
   if (scene) links.set(scene, 'level scene (backdrop)');
   if (geo) links.set(geo.id, 'level geometry');
   let near = DEFAULT_NEAR;
   let far = DEFAULT_FAR;
-  const hdr = retail ? ex.retailAsset([0x15, level, 0]) : undefined;
+  const hdr = ex.retailAsset([0x15, level, 0]);
   if (hdr) {
     try {
       // gDefaultNear / gDefaultFar = gFogNear / gFogFar after env_blendFog at load, as the level scene has them.
@@ -422,12 +422,11 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
       notes.push('level header unreadable: default near/far planes');
     }
   } else notes.push('no level header: default near/far planes');
-  if (!retail) notes.push('ECTS: the bank map of the level data and models is not known yet, so the stage has no models');
 
   const timed = timeline.tracks.map((t) => t.events as TimedEvent[]);
   // gSpawnRecords: the base records, then the level's own (level_loadSpawnTable; level/assemble.ts reads the base set).
-  const base = retail ? baseSpawnRecords(ex, level).records : [];
-  const own = retail ? levelSpawnRecords(ex, level) : [];
+  const base = baseSpawnRecords(ex, level).records;
+  const own = levelSpawnRecords(ex, level);
   const records = [...base, ...own];
 
   // ---- actors (type 2) ----
@@ -505,11 +504,11 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
   }
 
   // ---- lip sync: the voice streams' 'L' cues go to gExpressionTarget ----
-  if (retail) lipSync(ex, timeline, byId);
+  lipSync(ex, timeline, byId);
 
   // ---- world objects (type 3) ----
   const objects: StageObject[] = [];
-  const objs = retail ? levelObjects(ex, level) : [];
+  const objs = levelObjects(ex, level);
   file.infos.forEach((info, track) => {
     if (info.type !== 3 || !file.paths[track]?.length) return;
     const o: StageObject = { track, id: info.targetId, notes: [] };

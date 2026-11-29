@@ -86,11 +86,23 @@ export class ModelViewer {
     return this.renderer.domElement;
   }
 
-  /** Bounds of the parts that are shown. */
+  /** Bounds of the parts that are shown, and of the addons drawn with the model (its part sets, as posed now). */
   private visibleBounds(): THREE.Box3 {
     const box = new THREE.Box3();
     for (const g of this.built.groups) if (g.mesh.visible && g.mesh.geometry.boundingBox && !g.mesh.geometry.boundingBox.isEmpty()) box.union(g.mesh.geometry.boundingBox);
     if (box.isEmpty()) box.copy(this.built.bounds);
+    // The meshes that are drawn, from their vertices: the parts are skinned on the CPU, so their geometry's stored
+    // bounds are not where they are drawn.
+    const walk = (o: THREE.Object3D) => {
+      if (!o.visible) return;
+      const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        const b = new THREE.Box3().setFromBufferAttribute(m.geometry.getAttribute('position') as THREE.BufferAttribute);
+        if (!b.isEmpty() && [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].every(Number.isFinite)) box.union(b.applyMatrix4(m.matrixWorld));
+      }
+      for (const c of o.children) walk(c);
+    };
+    for (const a of this.addons) walk(a.root);
     if (box.isEmpty()) box.set(new THREE.Vector3(-1, -1, -1), new THREE.Vector3(1, 1, 1));
     return box;
   }

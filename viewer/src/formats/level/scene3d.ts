@@ -563,6 +563,8 @@ export class LevelViewer {
   private opts: LevelViewOptions;
   private overlays: Record<OverlayId, THREE.Group>;
   private selection: THREE.Box3Helper | null = null;
+  /** What is selected: its outline is made again when its models arrive (a link selects before they load). */
+  private selected: Pick | null = null;
   private lastStats: DrawStats = { drawn: 0, culled: 0, budgetCut: 0, distanceCut: 0 };
   private statsListeners = new Set<(s: DrawStats) => void>();
   readonly v: LevelScene;
@@ -583,7 +585,7 @@ export class LevelViewer {
     canvas.setAttribute('aria-label', `3D view of ${v.levelName}. Drag to rotate, right-drag to pan, wheel to zoom, F to fly. Press ? for the keys.`);
     this.content = new LevelContent(v, { filter: opts.filter, lighting: opts.lighting }, this.visibility(opts));
     this.scene.add(this.content.root);
-    this.content.onChange = () => this.requestRender();
+    this.content.onChange = () => this.contentChanged();
     this.overlays = buildOverlays(v);
     for (const g of Object.values(this.overlays)) this.scene.add(g);
     this.rig = new CameraRig(canvas, {
@@ -635,6 +637,12 @@ export class LevelViewer {
   step() {
     this.content.step();
     this.requestRender();
+  }
+
+  /** A model (or a part rig) arrived: the selection outline follows it, then one more frame. */
+  contentChanged() {
+    if (this.selected) this.select(this.selected);
+    else this.requestRender();
   }
 
   get animated(): boolean {
@@ -698,6 +706,7 @@ export class LevelViewer {
 
   /** Outlines the picked object or character (null clears it). */
   select(p: Pick | null) {
+    this.selected = p;
     if (this.selection) {
       this.scene.remove(this.selection);
       this.selection.geometry.dispose();
@@ -723,6 +732,8 @@ export class LevelViewer {
         if (!m.geometry.boundingBox) continue;
         box.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));
       }
+      // A character's parts are part of it (their posed vertices are in world space).
+      if (p.kind === 'character') for (const m of this.content.parts.get(p.index)?.meshes() ?? []) if (m.visible && m.parent?.visible) box.union(new THREE.Box3().setFromBufferAttribute(m.geometry.getAttribute('position') as THREE.BufferAttribute));
       if (box.isEmpty()) box.setFromCenterAndSize(inst.at, new THREE.Vector3(60, 60, 60));
       return box;
     }

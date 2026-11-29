@@ -12,7 +12,7 @@ import type { DecodedModel } from '../model/common.ts';
 import { sceneJson } from './index.ts';
 import { poseMesh } from './pose.ts';
 import type { LevelScene, Mtx } from './types.ts';
-import { invertAffine, mulSlots } from '../../runtime/attachments.ts';
+import { collapseHiddenBones, invertAffine, mulSlots } from '../../runtime/attachments.ts';
 import { PartLoader, PartRig } from '../../render/parts.ts';
 import { bindMatrices } from '../../render/viewer.ts';
 import { PART_SETS_ASSET, type PartSetsValue } from '../partsets/index.ts';
@@ -84,21 +84,24 @@ export async function levelGlb(v: LevelScene, client: Client, name: string, opts
         loader = null;
       }
     }
-    const chars = new Map<number, THREE.Object3D>();
+    // One prototype per type and Actor.hiddenBones (the parts' attach_applyOwnerEffects collapse the bones they cover).
+    const chars = new Map<string, THREE.Object3D>();
     for (const [i, c] of v.characters.entries()) {
       if (!c.asset || c.skipped || (!c.atLoad && !opts.scripted)) continue;
-      let proto = chars.get(c.type);
+      const hb = loader ? (c.parts?.ownerHiddenBones ?? 0) : 0;
+      let proto = chars.get(`${c.type}:${hb}`);
       if (!proto) {
         const m = await decode(c.asset);
         let model: DecodedModel = { ...m, bones: [] };
-        if (c.pose.matrices && m.bones.length) {
-          const p = poseMesh(m.mesh, m.bones, c.pose.matrices);
+        const full = c.pose.matrices ?? (hb ? bindMatrices(m.bones) : undefined);
+        if (full && m.bones.length) {
+          const p = poseMesh(m.mesh, m.bones, collapseHiddenBones(full, hb));
           model = { ...model, mesh: { ...m.mesh, positions: p.positions, normals: p.normals } };
         }
         const hidden = new Set(m.parts.filter((p) => p.hidden).map((p) => p.index));
         const r = gltfModelRoot(model, c.typeName, (p) => !hidden.has(p));
         disposers.push(r.dispose);
-        chars.set(c.type, (proto = r.root));
+        chars.set(`${c.type}:${hb}`, (proto = r.root));
       }
       const node = placed(proto, `character ${i} ${c.typeName}`, c.matrix, { character: { ...c, matrix: undefined, pose: { ...c.pose, matrices: undefined }, parts: undefined } });
       root.add(node);
@@ -108,8 +111,9 @@ export async function levelGlb(v: LevelScene, client: Client, name: string, opts
         disposers.push(() => rig.dispose());
         await rig.setParts(c.parts.parts);
         rig.pose({ owner: mulSlots(c.pose.matrices ?? bindMatrices(m.bones), c.matrix), hiddenBones: c.parts.ownerHiddenBones, ownerFrame: 0, ownerScale: c.scale, age: () => 0 });
-        // From world space back into the character's node.
+        // From world space back into the character's node (normals by the inverse transpose: times M transposed).
         const inv = invertAffine(c.matrix);
+        const M = c.matrix;
         for (const pm of rig.posedModels()) {
           if (!pm.visible) continue;
           const P = pm.positions;
@@ -120,14 +124,16 @@ export async function levelGlb(v: LevelScene, client: Client, name: string, opts
             P[k + 1] = x * inv[1] + y * inv[5] + z * inv[9] + inv[13];
             P[k + 2] = x * inv[2] + y * inv[6] + z * inv[10] + inv[14];
             const [a, b, d] = [N[k], N[k + 1], N[k + 2]];
-            const nx = a * inv[0] + b * inv[4] + d * inv[8];
-            const ny = a * inv[1] + b * inv[5] + d * inv[9];
-            const nz = a * inv[2] + b * inv[6] + d * inv[10];
+            const nx = a * M[0] + b * M[1] + d * M[2];
+            const ny = a * M[4] + b * M[5] + d * M[6];
+            const nz = a * M[8] + b * M[9] + d * M[10];
             const l = Math.hypot(nx, ny, nz) || 1;
             [N[k], N[k + 1], N[k + 2]] = [nx / l, ny / l, nz / l];
           }
           const p = pm.part;
-          const r = gltfModelRoot({ ...pm.model, bones: [], mesh: { ...pm.model.mesh, positions: P, normals: N } }, `part set 0x${p.set.toString(16)} ${p.kind} 0x${p.model.toString(16)}`);
+          // What the rig draws of it: not the model's hidden parts, not the display lists its hook hides (hiddenDLists).
+          const keep = (q: number) => !pm.model.parts.some((x) => x.index === q && x.hidden) && !(p.kind === 'attachment' && (p.hiddenDLists >> q) & 1);
+          const r = gltfModelRoot({ ...pm.model, bones: [], mesh: { ...pm.model.mesh, positions: P, normals: N } }, `part set 0x${p.set.toString(16)} ${p.kind} 0x${p.model.toString(16)}`, keep);
           disposers.push(r.dispose);
           r.root.userData = { part: { set: p.set, index: p.index, kind: p.kind, model: p.model, bone: p.bone, mode: p.mode, anim: p.anim ?? null, notes: p.notes } };
           node.add(r.root);

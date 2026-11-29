@@ -61,7 +61,7 @@ export function partClipRef(v: Pick<PartSetsValue, 'animSets' | 'childClips'>, p
 export function poseParts(parts: ResolvedPart[], in_: PosePartsInput): PosedPart[] {
   const drawn = collapseHiddenBones(in_.owner, in_.hiddenBones);
   const out = new Map<ResolvedPart, PosedPart>();
-  const one = (p: ResolvedPart, parent?: Float32Array): PosedPart => {
+  const one = (p: ResolvedPart, parent?: Float32Array, parentAnimated?: boolean): PosedPart => {
     if (!p.shown) return { part: p, matrices: null };
     const m = in_.model(p);
     const clip = p.anim ? in_.clip(p) : undefined;
@@ -83,6 +83,7 @@ export function poseParts(parts: ResolvedPart[], in_: PosePartsInput): PosedPart
       owner: in_.owner,
       ownerDrawn: drawn,
       parent,
+      parentAnimated,
       animate: animate ?? (p.anim && m?.bones.length ? (root) => bindOn(m.bones, root) : undefined),
       ownerScale: in_.ownerScale,
       slots: m?.slots,
@@ -95,7 +96,7 @@ export function poseParts(parts: ResolvedPart[], in_: PosePartsInput): PosedPart
     if (!p.follows) continue;
     const parent = [...parts].reverse().find((q) => q.kind === 'attachment' && q.set === p.follows!.set && q.shown);
     const pm = parent ? out.get(parent)?.matrices : undefined;
-    out.set(p, pm ? one(p, pm) : { part: p, matrices: null });
+    out.set(p, pm ? one(p, pm, !!parent!.anim) : { part: p, matrices: null });
   }
   return parts.map((p) => out.get(p)!);
 }

@@ -203,7 +203,7 @@ rescaled to the scale when `unk101 & 4`, or its own rotation at the bone's posit
 | `bone` | no matrix of its own | the owner's matrices from slot `bone` on: display list matrix k is owner slot `bone + k` |
 | `own` | `flags & 4` | its own copy of the bone matrix (column 3 cleared), turned by `rotZ` |
 | `unscaled` | `unk16 == 4` | its own copy with each row rescaled to length `scale` (1) |
-| `follow` | `parentSet != 0` | the matrices of the first attachment of `parentSet` from `parentMtx` on (`attach_find(owner, parentSet, 0)`); without that set `attach_updateAll` frees it |
+| `follow` | `parentSet != 0` | the matrices of the first attachment of `parentSet` from `parentMtx` on (`attach_find(owner, parentSet, 0)`); without that set `attach_updateAll` frees it. A follower with a matrix of its own (`flags & 4`, `unk16 == 4`) or an `AnimInstance` builds on one matrix of the parent: `parentMtx` of a parent with an `AnimInstance`, else the parent's own (its `parentMtx` unused). On every ROM the parents in the table are type 2 and no follower has a matrix of its own |
 
 A type 2 attachment gets an `AnimInstance` (`anim_createInstance`): the clips are `[0x0A][unk6][anim * 2]` (header)
 and `+ 1` (frames), the bones are the model's own (bank 09 `bones`), and `anim_updateInstance` builds them on the
@@ -213,7 +213,8 @@ matrix above. `anim_createInstance` plays anim 0 at speed 1.
 
 - `attach_hookHeldProp` (handler 5) picks the prop's anim (and for some models its bone and parent set) from the
   owner's model and anim id (`Actor.animseq.uh`), copies the owner's frame (held at the prop's last frame), and binds
-  `D_800902D0` / `D_800902D4` for a Tediz. `viewer/scripts/gen.ts` copies its switch from the C into
+  `D_800902D0` / `D_800902D4` for a Tediz. It returns at once for a prop without an `AnimInstance` (every handler 5
+  part in the tables is type 2). `viewer/scripts/gen.ts` copies its switch from the C into
   `viewer/src/gen/heldprop.ts`, so the 1,200 lines of cases are the C's own.
 - `attach_hookFollowAnim` (9): anim `taskint[0]` (0 by default) at the owner's frame. `attach_hookPlayOnce` (6):
   anim 0 once, then removed. `attach_hookFlashingLight` (8): dark, display lists 2 and 3 hidden.
@@ -252,7 +253,7 @@ owner's mesh is not collapsed for `hiddenBones` in the file (`extras.hidesOwnerB
 | ECTS | 157 | 222 | 205 | 417 |
 
 (`viewer/test/partsets.test.ts`: every set resolved on Conker and on every type the ROM gives it, with the sets it
-follows. On US and EU every part has a model asset and every shown part poses to finite matrices.)
+follows. On every ROM every part has a model asset and every shown part poses to finite matrices.)
 
 ## Bank 09: swarm models (`swarmmodel`), US ids 0xAD-0xB7
 
