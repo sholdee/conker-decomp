@@ -271,7 +271,8 @@ otherwise keeps the decoder's hidden parts (the shadow parts) hidden.
 **Lip sync.** While a voice stream plays, `cutscene_advanceTime` calls `face_processMessages`. This
 function applies each `L` cue of the stream (`docs/formats/voice.md`) to
 `movement_obj[gExpressionTarget]` through `face_applyScriptedExpression`. Cue 0 reverts the face, cue 1
-starts the scripted mouth cycle, and other cues call `face_setExpression`. Command 0x7E sets
+freezes it (the scripted mouth cycle that it starts never steps, see [voice.md](voice.md)), and other cues call
+`face_setExpression`. Command 0x7E sets
 `gExpressionTarget` to the object of its track. Before that, the target is 0, which is the player (spawn
 id 1). The stage puts each cue at `clip start + cue seconds × 60` and shows it as an expression of the
 target actor. These parts are not modelled:

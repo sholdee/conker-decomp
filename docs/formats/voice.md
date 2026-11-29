@@ -94,11 +94,13 @@ Every cue in the ROMs is 8 bytes plus the NUL:
 - expression 0: ends the scripted mode and sets expression 0 over 10 ticks;
 - expression 1: freezes `expressionTimer` (0xFFFE) and sets mode 2. In mode 2 `face_updateScripted`
   steps the actor's `morphTarget` in order through `gScriptedExpressionCycle` {0, 1, 2, 3, 4}, each
-  for a random 4–10 ticks, but only while `D_800427F0 > 1000` (which nothing seems to set, see the
-  open questions);
+  for a random 4–10 ticks, but only while `D_800427F0 > 1000`. Nothing sets it, so mode 2 never steps:
+  the only accesses to `D_800427F0` in the US build are the two reads and the clear in
+  `face_updateScripted` (`viewer/scripts/triage/xref.ts ../conker/build D_800427F0`: two `lw`, one `sw`, all in
+  `scriptedexpression.c.o`; `mp3stream.c` only defines it);
 - expression ≥ 2: `face_setExpression(actor, expression, d)` with `d` clamped to 1–20;
 - an actor with no expression table: mode 1 when the expression is not 0 (`levelMode` follows
-  `D_800427F0 < 1000`), off otherwise.
+  `D_800427F0 < 1000`, so it is always 0), off otherwise.
 
 The expression index is into the speaking character's expression table (`ExpressionRecord[]` in front
 of the model definition, `face_getExpressionRecord`, `game/Face/Expression/expression.c`). The
