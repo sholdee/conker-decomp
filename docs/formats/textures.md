@@ -1,9 +1,9 @@
 # Textures
 
 Decoders: `viewer/src/formats/texture/` (`texinfo.ts` builds the texture-info index from the evidence sources
-`codetex.ts`, `hudtex.ts`, `sprite2dtex.ts` and `runtimetex.ts`, `decode.ts` turns bytes into images, `index.ts`
-holds the format modules), `viewer/src/n64/texels.ts` (N64 texel formats) and
-`viewer/src/n64/gbi.ts` (the display-list walk). Paths below are under `conker/`.
+`codetex.ts`, `hudtex.ts`, `sprite2dtex.ts` and `runtimetex.ts` and from the evidence modules of `evidence/`,
+`decode.ts` turns bytes into images, `index.ts` holds the format modules), `viewer/src/n64/texels.ts` (N64
+texel formats) and `viewer/src/n64/gbi.ts` (the display-list walk). Paths below are under `conker/`.
 
 Three formats:
 
@@ -182,143 +182,386 @@ every byte of the file, with a mip chain when one is needed.
    table width also fits. The 44x44 CI8 eye textures (0x514, 0x515, 0xA38 on US) are read with the model's
    CI8 48x44 tile (`line` 6, 48-byte rows; 48 x 44 + 0x200 = 2624 bytes, the palette at +2112); the last 4
    columns of each row are the padding. The same rule holds for segment-bound loads that carry a table size.
-7. **Evidence modules** (`evidence/`, run after the sources above; `EVIDENCE_MODULES` in `texinfo.ts`). Each
-   module ports one more code path that binds or draws textures and yields readings of the kinds above, and
-   may yield **load statuses** (`never-loaded`, `loaded-never-drawn`, with the proof). A status alone decides
-   no format. **Named stragglers** (`evidence/named.ts`):
-   - *Cutscene eye codes.* `seqevents.c` event 9 sets `Actor.eyeCode[u.eye.index] = value + 10`;
-     `objectupdate.c:actor_bindSwapTextures` then puts texture-table entry `eyeCode - 10` on segment 6
-     (eye 0) or 7 (eye 1). The module reads that entry with the cutscene actor model's tile on that segment,
-     at the table size (padded rows accepted). Kind `dl-runtime`. Index 2 (one US event) writes `blinkTimer`
+7. **Evidence modules** (`evidence/`). The seam is `evidence/types.ts`. The list is `EVIDENCE_MODULES` in
+   `texinfo.ts`. The index runs each module after the sources above, before it resolves the readings. A module
+   returns three things:
+   - **Readings.** A reading gives the format, size and palette of a texture, with an evidence kind and a citation.
+   - **Load statuses** (optional). `loaded` means that a trace saw the game load the texture. `never-loaded`
+     means that every path to a load is listed and excluded. `loaded-never-drawn` means that the game loads the
+     texture and no draw reads it. Each status has its proof. A status alone decides no format.
+   - **Doubts** (optional). A doubt is a known reason why a weak reading of a texture is ambiguous.
+
+   Three modules port one more use by the game. Their readings have the kinds of the ranks above.
+
+   **Named stragglers** (`evidence/named.ts`):
+   - *Cutscene eye codes.* `seqevents.c` event 9 sets `Actor.eyeCode[u.eye.index] = value + 10`. Then
+     `objectupdate.c:actor_bindSwapTextures` puts texture-table entry `eyeCode - 10` on segment 6 (eye 0) or
+     7 (eye 1). The module reads that entry with the tile of the cutscene actor's model on that segment. It uses
+     the table size and accepts padded rows. Kind `dl-runtime`. Index 2 (one US event) writes `blinkTimer`
      and binds nothing.
-   - *Cutscene part sets.* Event 0xD actions 2 / 3 call `attach_find(obj, value + 1, 0)`, the newest
-     attachment of the part set (`collision_createPartSet` adds the parts in order, `attach_add` puts each at
-     the head of `gAttachments`), and set its `seg6Id` / `seg7Id` to `D_80090214[u.partSet.texture]`. The
-     index is not bounded: 5 and 6 read `D_80090228` and `D_8009022C`. `attach_draw` binds the id to segment
-     6 / 7 of that bank 9 model. `gPartSets` is found in `.data` by its shape (US 0x80086CC4; not found on
-     debug and ECTS, so they get no part-set readings). US picks: t/6/4/9 set 74 (model 0x2F) indices 0 and 3,
-     t/6/6/38 and t/6/20/4 set 59 indices 5 and 6, t/6/37/9 set 172 (model 0x8D) index 4. This decides
-     0x1063 (CI8 32x32, t/9/47 segments 6 and 7) and 0x1C0C (CI4 64x64, t/9/141 segment 6). Caveat: t/6/37/9
-     does not create set 172 itself, so that bind happens only when the actor already wears it. Kind
-     `dl-runtime`.
+   - *Cutscene part sets.* Event 0xD actions 2 and 3 call `attach_find(obj, value + 1, 0)`. That call returns
+     the newest attachment of the part set. `collision_createPartSet` adds the parts in order, and `attach_add`
+     puts each one at the head of `gAttachments`. The event sets `seg6Id` or `seg7Id` of that attachment to
+     `D_80090214[u.partSet.texture]`. The index is not bounded: 5 and 6 read `D_80090228` and `D_8009022C`.
+     `attach_draw` binds the id to segment 6 or 7 of that bank 9 model. `gPartSets` is found in `.data` by its
+     shape (US 0x80086CC4). It is not found on debug and ECTS, so they get no part-set readings. The US picks
+     are these. t/6/4/9 picks indices 0 and 3 for set 74 (model 0x2F). t/6/6/38 and t/6/20/4 pick indices 5
+     and 6 for set 59. t/6/37/9 picks index 4 for set 172 (model 0x8D). This decides 0x1063 (CI8 32x32, t/9/47 segments 6 and 7) and
+     0x1C0C (CI4 64x64, t/9/141 segment 6). Caveat: t/6/37/9 does not create set 172 itself. The actor must
+     wear the set already for that bind. Kind `dl-runtime`.
    - *The swarm model pair.* `modelslots.c:swarm_loadModelPair(8)` (`swarm_spawnEffect` type 6) gives slot 9
-     the `displayList` of slot 8; `swarm_callModelSecondDl` calls slot 9's second display list and
-     `swarmactor.c` then draws the slot's `displayList`. Slot 9's second list (t/9/182 on US, slot + 0xAD)
-     only loads 0xCDE (RGBA16, 2048 texels), sets the tile (64x32) and ends: slot 8's triangles draw it.
-     Kind `dl`. A sweep of every bank for loads still pending at the end of a file finds no other such list
+     the `displayList` of slot 8. `swarm_callModelSecondDl` calls the second display list of slot 9. Then
+     `swarmactor.c` draws the `displayList` of the slot. The second list of slot 9 (t/9/182 on US, slot + 0xAD)
+     only loads 0xCDE (RGBA16, 2048 texels), sets the tile (64x32) and ends. The triangles of slot 8 draw it.
+     Kind `dl`. A sweep of every bank finds no other list that ends with a load pending
      (`test/texture-evidence-named.test.ts`).
-   - *Load statuses.* `D_80090214[1, 2]`: only `seqevents.c` reads the table and no event picks them.
-     `D_800917BC[7]` (0x14D-0x153): static in `texturetables.c`, read by no code, and no `.data` word points
-     into it (`gTexAnims` frame lists `D_8009177C[15]` and `D_800917D8[3]` end before and start after it).
-     No model texture table and no segment-0 load names these ids, and a dyntrace sweep
-     (`tools/dyntrace/tex100-named.tsv`) sees none of them loaded. They stay guessed: no use fixes a format.
+   - *Load statuses* (US only, because the proofs are about the US code). `D_80090214[1, 2]`: only
+     `seqevents.c` reads the table, and no part-set event of a cutscene file picks these entries.
+     `partSetPicks` reads every event list. `D_800917BC[7]` (0x14D-0x153): the array is static in
+     `texturetables.c`, no code reads it, and no `.data` word points into it. The `gTexAnims` frame lists
+     `D_8009177C[15]` and `D_800917D8[3]` end before it and start after it. No model texture table and no
+     segment-0 load names these ids. A dyntrace sweep (`tools/dyntrace/tex100-named.tsv`) sees none of them
+     loaded.
+
+   **HUD and front end** (`evidence/hudfront.ts`). A dyntrace sweep saw 51 distinct `hud_drawSprite` calls on
+   US (`tools/dyntrace/hudfront-probes.tsv`). The runs were attract mode, the front end with scripted presses,
+   the pause menu and M0-M12. Each call is a reading of kind `code` (`HUD_TRACE_DRAWS`, numbers only). All of
+   them agree with the index, so they are a positive control. On ECTS, the `hud_drawModeMenuOverlay` of that
+   ROM draws entry 6 of its page-image table (ECTS tex 0x81E) as a 3x1 grid of `gHudSprite` (RGBA32 32x32).
+   That is kind `code` on ECTS. The same bytes are US and EU 0x829-0x82B and debug 0x846-0x848. No code
+   draws them there, so the kind is `prototype` (below).
+
+   **Load census** (`evidence/census.ts`, more below). It gives the load statuses of every US texture. It has
+   one reading, of kind `code`: bank 1D entry 6 (US 0xBCA). `hud_drawImagePanel` draws it with
+   `gHudImagePanelSprite` (RGBA16 64x22, 1 x 2 tiles). The file is over 0x1000 bytes, so the two tiles come
+   from it. The reading is RGBA16, 64 wide. The height (63) comes from the size. The game draws rows 0-43.
+8. **Weak kinds** (`WEAK_KINDS` in `evidence/types.ts`). They are two ranks below every use by the game. They
+   say how a file reads, not that the game reads it.
+   - `same-bytes` and `prototype` (one rank). A byte-identical copy of the file is decided by a use. The copy is
+     in this ROM (`same-bytes`) or in another version (`prototype`). `evidence/twins.ts` holds the table for
+     US, and `hudfront.ts` holds the three files above. See "Twins".
+   - `structure` (the lowest rank). This is a test on the bytes alone. Three tests exist. `evidence/sky4.ts`
+     tests the tile overlaps and palettes of the sky set 4 blocks. `evidence/mipchain.ts` tests that the levels
+     of a mip chain agree. `evidence/ciplain.ts` tests the odd-row word swap of a CI image. One more
+     file, 0x47D, is read like 0x481 (`twins.ts`). The two share the palette and all but 2 texel bytes. Each
+     test gives a reading only above margins that were calibrated on the textures the game describes.
 
 The ranks are tried in order: tables and code, sky, display lists with segment-bound loads, texture-table
-segments. In the first rank that has candidates that fit, the reading with the most uses wins. A use that reads a whole block as one tall image (32x43) counts for the mip reading that explains the
-same bytes (32x32 + 16x16 + 8x8 + 4x4). If the use counts tie, the reading whose image is least noisy wins
+segments, twins and prototypes, structure. In the first rank that has candidates that fit, the reading with the
+most uses wins. Some uses read a whole block as one tall image (32x43). Such a use counts for the mip reading that explains
+the same bytes (32x32 + 16x16 + 8x8 + 4x4). If the use counts tie, the reading whose image is least noisy wins
 (`roughness`, below). Either way, the entry is marked **conflicting evidence**. The view shows that as a badge,
 and the decode warnings say what each reading had (US: 44 entries, mostly CI8 64x32 against 32x64 from
-different models). When a candidate of a rank has the right format and width but the wrong height, and
-nothing in that rank fits, the height comes from the file size, and a note says so. Examples are a tile size
+different models). Sometimes a candidate of a rank has the right format and width but the wrong height, and nothing in that
+rank fits. Then the height comes from the file size, and a note says so. Examples are a tile size
 that wraps, the leftover tile of a big image, or the letterbox edges above.
 
-**Coverage.** `covered` is the bytes the decode reads: texels, palette. Bytes it does not read are padding
-only when they are zero fill. On US every described texture is read or zero padding to the last byte (22,071
+**The counting rule for weak kinds.** Some textures are decided only by a weak kind. Such a texture is counted
+as covered only with these two proofs (`texinfo.ts`, and `loadVerdict` in `evidence/types.ts`):
+
+1. *The game never draws it.* A load status says `never-loaded` or `loaded-never-drawn`, with a proof.
+   `loaded-never-drawn` agrees with `loaded` and says more, so it wins over `loaded`. A `never-loaded` status
+   against a status that says the game loads the texture is a contradiction. Then nothing is proven, and the
+   index records an issue. No texture has one. The rule needs this proof because a loaded texture can have a
+   draw with a tile that the weak evidence does not know.
+2. *The reading is unambiguous.* All weak readings that fit the file agree (a twin and the structure test, for
+   example). The deciding rank has no conflict. No module has a doubt. `twins.ts` gives a doubt for the ten
+   files whose byte-identical copies are read in two ways by one ROM.
+
+With the two proofs, the entry holds the proof text (`TexIndexEntry.unused`) and the view shows "unused by the
+game". Without them, the entry holds the reason (`uncounted`), the view shows a "not counted" badge, and
+`decode()` reports no covered bytes. A reading that only a weak kind decides is never a prior for the guesses
+of other files (`sizePriors`). That is true for counted and for uncounted readings: priors are readings that the
+game describes. The load statuses are proofs about the US code (the decomp) and US traces. So on EU, debug and
+ECTS the index shows a weak reading and never counts it.
+
+**Coverage.** `covered` is the bytes the decode reads: texels, palette. Bytes that it does not read are padding only for zero fill. On US every described texture is read or zero padding to the last byte (22,071
 bytes of mip-row padding).
 
-**Guesses.** Some textures have no fitting evidence. On US this is 994 of 7760: 2,287,141 of the 16,305,205
-unpacked texture bytes (14.0%; before the segment-bound and code sources: 1674 textures, 26.1%). The rest come
-from display lists (3117), segment-bound loads (218), texture-table segments (34), tables (425), code (446) and
-sky tiles (2526). For a guess, the index proposes readings that use every byte: first up to six readings of described
-textures of the same size, then common shapes (power-of-two widths and the multiples of 8 that the game's tiles
-use, such as 24, 40, 44, 48, 96). `decode()` then picks the least noisy one: neighbour differences divided by
-the image's spread. A wrong width or format turns into noise.
+**Guesses.** Some textures have no fitting evidence. On US this is 496 of 7760 textures. They hold
+1,269,349 of the 16,305,205 unpacked texture bytes (7.8%). Before the evidence modules it was
+1000 textures (14.1%). Before the segment-bound and code sources it was 1674 textures (26.1%). For a guess, the
+index proposes readings that use every byte. First come up to six readings of described textures of the same
+size. Then come common shapes: power-of-two widths and the multiples of 8 that the tiles of the game use, such
+as 24, 40, 44, 48 and 96. `decode()` then picks the least noisy one: neighbour differences divided by the
+spread of the image. A wrong width or format turns into noise.
 
 The guesser is measured in `test/textures.test.ts`. The test guesses every fifth described non-sky texture on US
-again, with that texture's own vote taken out of the priors: 724 of 838 (86.4%) come out exactly as the game
-reads them, and 87.6% have the right format. One guess in eight is wrong, so guessed readings are **not
+again, with the vote of that texture taken out of the priors. 723 of 840 (86.1%) come out exactly as the game
+reads them, and 86.9% have the right format. One guess in seven is wrong, so guessed readings are **not
 counted as covered**. The view shows them with a "guessed" badge and lists the other readings with their scores.
 
-Deciding evidence per version (conflicting: entries whose deciding rank disagreed):
+The table gives the deciding evidence for each version. The "weak" columns count the textures that only a twin,
+a prototype or the structure of the file decides. Conflicting: entries whose deciding rank disagreed.
 
-| version | display lists | segment-bound | texture-table segments | tables | code | sky | guessed | conflicting | notes |
-|---|---|---|---|---|---|---|---|---|---|
-| US | 3117 | 218 | 34 | 425 | 446 | 2526 | 994 | 44 | |
-| EU | 3117 | 218 | 34 | 425 | 448 | 2526 | 994 | 44 | |
-| debug | 3123 | 216 | 34 | 425 | 443 | 2526 | 1041 | 44 | bank 1D is not a flat id list here; `CODE_BINDS` models one lower in bank 9 |
-| ECTS | 3152 | 197 | 48 | 483 | 334 | 2520 | 1693 | 47 | banks mean other things; all are scanned for display lists; no `gPartSets` (no part-set readings) |
+| version | display lists | segment-bound | texture-table segments | tables | code | sky | weak, counted | weak, not counted | guessed | conflicting | notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| US | 3117 | 218 | 34 | 425 | 447 | 2526 | 494 | 3 | 496 | 44 | the only version with load proofs |
+| EU | 3117 | 218 | 34 | 425 | 449 | 2526 | 0 | 381 | 612 | 44 |  |
+| debug | 3123 | 216 | 34 | 425 | 444 | 2526 | 0 | 392 | 648 | 44 | `CODE_BINDS` models one lower in bank 9. No `gPartSets` (no part-set readings) |
+| ECTS | 3152 | 197 | 48 | 483 | 338 | 2520 | 0 | 454 | 1235 | 47 | banks mean other things, and all are scanned for display lists. No `gPartSets` |
 
-**What is still guessed, and why** (US, 994 textures, 2,287,141 bytes). None of them has evidence that fits.
-Two have a misfit `TextureDesc` (below); the rest have no evidence at all.
+`npm run coverage` gives the share of the unpacked texture bytes that count as covered: US 92.17%, EU 86.02%,
+debug 85.46%, ECTS 80.99%. Before the evidence modules the shares were 85.88%, 85.88%, 85.34% and 80.83%.
+
+**What is still guessed or not counted, and why.** On US, 496 textures are guessed (1,269,349
+bytes). 3 more are read but not counted (7,744 bytes). The groups are those of the
+1000 textures that were guessed before the evidence modules. No use by the game fits any of them. "Never
+loaded" means that the load census or `named.ts` proves it.
 
 | group | textures | bytes | why |
 |---|---|---|---|
-| sky set 4, the two 72-tile blocks between its faces (`gSkyTextureSets[4][0] + 72..143` and `+ 216..287`) | 144 | 221,184 | **Decided since by structure and proven never loaded** (`evidence/sky4.ts`; counted as covered on US only). Read as CI8 32x32 (TMEM-interleaved, RGBA16 palette at 0x400): in all 144 files the texels use exactly the palette entries that are not zero, every non-zero entry has bit 0 set (the RGBA16 alpha bit, as in every CI8 sky face of US, EU and debug; as IA16 it would be about a hundred different odd, mostly translucent alphas; RGBA16 is also the TLUT type `env_drawSkybox` sets), and the tiles are 30x30 with a 2-texel overlap (columns 30-31 repeat the next column's 0-1, rows 30-31 the next row's 0-1; 99.9% of overlap texels match) in the faces' layout (index = col * 12 + row). On every left-right seam only CI8 32x32 beats every other reading by at least 4 RGB units and 9 times; with the 35 decided faces of each ROM as controls that rule never picks a wrong reading (0 of 2100 seams per ROM; it picks the right one on 728 US seams). Top-bottom seams cannot tell readings apart (every row-major width keeps the same row bytes) and are not used. Never loaded: `env_drawSkyFace` loads only `[face] + 0..71`; the preload of `collision_initMapBackground` and the release of `env_setSky` run only with `gExpansionPak`, which only `heap_clearExpansionPak` writes (0); a dyntrace run on the six set-4 levels (`viewer/scripts/sky4-trace/probes.tsv`) saw `gExpansionPak` 0 and no `texture_getAddress` of these ids. The same bytes are in EU, debug and ECTS, where no sky set draws them either |
-| HUD and front-end id range (0x7BC-0x8B2, 0x96C-0xA31) | 63 | 236,544 | between the HUD grids above (for example 0x98A-0x9B1, 40 files right after the `D_800917F8` 5x6 grid); no `.data` word, constant or code arithmetic in the decomp names them |
-| cutscene part-set textures no event picks, `D_80090214[1, 2]` (0x1065, 0x1064) | 2 | 3,072 | `seqevents.c` (event type 0xD, actions 2 and 3) sets `att->seg6Id` / `seg7Id` of the part set's attachment to `D_80090214[texture]`; the cutscene files pick indices 0, 3, 4, 5 and 6 only (`evidence/named.ts` reads every event), and no other word, constant or display list names these two: never loaded (a `never-loaded` load status), but no use gives a format. Indices 0 and 4 (0x1063, 0x1C0C) are decided by the part-set port, 3 (0x1066) by a segment-0 load |
-| named by a `TextureDesc` that does not fit the file | 2 | 4,097 | 0x4B8: `gEffectTextures[32]` (IA8 64x64) for a 1-byte file (an empty placeholder, below). 0xEBF: `D_80091858` = `gEffectAnimTextures[66]` (I4 64x64) for 4096 bytes. Every reader of that table (`sprite_loadDescFrame`: `tracer.c`, `objectupdate.c`) loads frame 0 only (`sprite_loadTexture(..., frame 0, ...)`), 2048 bytes; nothing reads the other half, so the file stays guessed |
-| `D_800917BC[7]` (0x14D-0x153) | 7 | 14,560 | a static array of `texturetables.c` that no code reads and no `.data` word points into (`D_800917B8` = 0x14C, the word before it, is read by value by `uvwobble.c:texture_addUvWobble` and `levelsetupdinoarena.c`): a `never-loaded` load status. A dyntrace sweep agrees: `tools/dyntrace/tex100-named.tsv` (tag 210, `texture_getAddress`) in L20 (dino arena) and 14 other levels sees 0x14C loaded (L20, L25) and none of 0x14D-0x153 |
-| character texture-table entries no tile reads (0x3B0, 0x792, 0x7B5, 0x1006, 0x1109, 0x11F7, 0x1E25, 0xC1D, 0x1E34, 0x1E37) | 10 | 14,528 | `model_load` loads every entry of a model's table (dyntrace tag 210 sees 0x7B5, 0x1109, 0xC1D, 0x1E34, 0x1E37 loaded), but only `actor_bindSwapTextures` binds entries, to segments 6, 7, 10 and 11, and no fitting tile samples them there: t/1/7, t/1/30, t/1/35 and t/1/62 sample none of those segments; t/1/49's eye tile is CI8 32x32 with the palette at +0x400 (1536 bytes; 0x1006 has 1024); t/1/40's is RGBA32 32x32 (4096 bytes; 0x1109 has 1888); Conker's (t/1/0-4) are CI8 32x64 and CI8 32x32, no 16x32 or CI4 tile (0xC1D, 0x1E34, 0x1E37). No cutscene eye event picks them (event 9 picks are ported), and dyntrace tag 211 (`actor_bindSwapTextures`) sees Conker's LODs bind entries 4, 25-33, 14 and 38 only. Not proven undrawn: an actor without a texture table leaves segments 6-11 bound, and attachments see the last actor's binds |
-| one-byte files (0x40B, 0x40C, 0xBF6, 0xFB2; 0x4B8 above) | 4 | 4 | one zero byte each: no texels to decode. Proposed class: `placeholder` (an empty pool slot the game ships) instead of a format. No word, constant or display list names 0x40B, 0x40C, 0xBF6 or 0xFB2; 0x4B8 would be loaded by a sprite draw of `gEffectTextures[32]` (`sprite_loadDescFrame` reads 4096 bytes from a 1-byte file) |
-| other | 762 | 1,793,152 | no `texturetables.c` word names them, so no table-driven bind can reach them (the particle, water, cutscene, blob shadow and trail binds all read their ids there); no link-time texture constant of the C names them (every `&D_xxx` id is decided); no display list of any bank loads them. |
+| CI-sized files (2560, 2080, 1536, 768, 2624, 1056, 4608 and 160 bytes) | 220 | 478,912 | Never loaded. The size fits a CI image and its palette, but the structure test abstains. For 93, another format or row length scores within 2. For 51, the best reading is not a single-level CI reading. For 41, another height or a mip chain scores within 1.5. For 35, the swap pattern is too weak (z < 7). |
+| files whose size fits a mip chain | 59 | 95,904 | Never loaded. The chain test abstains. "Mip chains as evidence" gives the counts for each reason. |
+| HUD and front-end id range (0x7E4-0x7E6, 0x820-0x821, 0x82C-0x82E, 0x875, 0x879-0x87A, 0x87D-0x87F, 0x883, 0x898-0x899, 0x8A9, 0x8AD, 0x8AF, 0x98A-0x9B1) | 60 | 224,256 | Never loaded. No `hud_drawSprite` call reaches the ids, and no HUD table of debug or ECTS names them. No test reads their format. They are dropped HUD art. |
+| twins that are read in two ways (0x6CD-0x6CE, 0x6D3, 0x755, 0xA7F, 0xDDA-0xDDE) | 10 | 20,992 | Never loaded. A prototype ROM reads byte-identical copies in two ways, so `twins.ts` gives no reading and a doubt. The structure test reads 0x6D3, 0xDDE as CI8 64x32. With the doubt, that reading is shown and not counted (2 textures, 5,120 bytes). |
+| character texture-table entries that no tile reads (0x3B0, 0x792, 0x7B5, 0xC1D, 0x1006, 0x1109, 0x11F7, 0x1E25, 0x1E34, 0x1E37) | 10 | 14,528 | `model_load` loads every entry of the table of a model. The sweep saw 0x7B5, 0x1109, 0xC1D, 0x1E34 and 0x1E37 loaded. Only `actor_bindSwapTextures` binds entries, to segments 6, 7, 10 and 11, and no fitting tile samples them there. They are not proven undrawn: an actor without a texture table leaves segments 6-11 bound. The structure test reads 0x7B5 as CI8 48x44. That reading is shown and not counted (2,624 bytes), because the game loads the file. |
+| cutscene part-set textures that no event picks, `D_80090214[1, 2]` (0x1065, 0x1064) | 2 | 3,072 | Never loaded (`named.ts`): only `seqevents.c` reads the table, and the cutscene files pick indices 0, 3, 4, 5 and 6. No test reads their format. |
+| `D_800917BC[2]` (0x14F) | 1 | 2,080 | Never loaded (`named.ts`): no code reads the static array. The structure test reads the six other entries as CI4 64x64 and abstains on this one. |
+| one-byte files (0x40B, 0x40C, 0xBF6, 0xFB2) | 4 | 4 | Never loaded. Each holds one zero byte, so there are no texels to decode. A possible class is `placeholder`: an empty pool slot. |
+| named by a `TextureDesc` that does not fit the file (0x4B8, 0xEBF) | 2 | 4,097 | 0x4B8: `gEffectTextures[32]` (IA8 64x64) names a 1-byte file. 0xEBF: `gEffectAnimTextures[66]` (I4 64x64) names 4096 bytes. Every reader of that table loads frame 0 only (2048 bytes), and nothing reads the other half. |
+| other | 131 | 433,248 | Never loaded. No `texturetables.c` word, no link-time constant and no display list names them. Their sizes fit no structure test. |
 
-Unused-looking textures stay guessed: their format is not proven by another route.
+What the evidence modules decided of the 1000, by group ("decided by" gives the deciding kind):
 
-**Load census** (`evidence/census.ts`, package load-census: 132 ids of the "other" group, 0x0001 ... 0x1E18).
+| group | textures | counted now | bytes counted | decided by |
+|---|---|---|---|---|
+| the sky set 4 blocks | 144 | 144 | 221,184 | structure 144 |
+| twins | 167 | 157 | 321,024 | prototype 135, same-bytes 21, structure 1 |
+| CI-sized files | 379 | 159 | 389,088 | structure 159 |
+| mip chains | 84 | 25 | 45,920 | structure 25 |
+| the HUD range | 63 | 3 | 12,288 | prototype 3 |
+| named stragglers | 31 | 12 | 28,064 | dl 1, dl-runtime 5, structure 6 |
+| other | 132 | 1 | 8,064 | code 1 |
 
-| result | textures | bytes | why |
-|---|---|---|---|
-| decided: 0xBCA | 1 | 8,064 | bank 1D entry 6. `hud_drawImagePanel` draws it with `gHudImagePanelSprite` (RGBA16 64x22, 1 x 2 tiles); the file is over 0x1000 bytes, so both tiles come from it. Code evidence RGBA16 64 wide; the height (63) comes from the size, the game draws rows 0-43. `texinfo.ts` read only the entries of whole tiles |
-| guessed, proven never loaded | 127 | 416,864 | no call site of `texture_getAddress` can pass the id (below), and the dyntrace sweep never saw it. The format stays a guess |
-| guessed, loadable | 4 | 16,384 | 0x1E0E, 0x1E16-0x1E18: inside `gSkyTextureSets[2][0] + 0..359`, which `collision_initMapBackground` preloads with an expansion pak. Not drawn by a face, not seen in the sweep (the preload never ran there) |
+Together 501 of the 1000 are counted now (1,025,632 bytes).
 
-The census gives every US pool texture a load status (`TexIndexEntry.load`): 'loaded' for the 4152 ids the sweep saw
-(`LOADED_US`, numbers only), 'never-loaded' for the ids no call site can give, none for the rest (2842 loadable ids
-the sweep did not reach). Of the 999 guessed textures: 766 never loaded (1,857,588 bytes), 5 loaded
-(0x7B5, 0xC1D, 0x1109, 0x1E34, 0x1E37, all by `model_loadTextures` from a character's texture table), 228 loadable.
+On the other versions the same files are guessed, or read and not counted (see the table of versions). The
+never-loaded proofs exist for US only.
+
+### Load census (`evidence/census.ts`)
+
+The census says for every US pool texture whether the game can load it (`TexIndexEntry.load`). The status is
+`loaded` for the 4655 ids that the dyntrace sweep saw (`LOADED_US`, numbers only). The status is
+`never-loaded` for the 972 ids that no call site can give. The other 2133 ids have no status: a call
+site can give the id, and no run did. 993 textures have no use by the game that explains them. Of these,
+972 are never loaded and 16 are loadable. For 9 of the loadable ones, `named.ts` proves that the game never loads them. Five are loaded: 0x7B5, 0xC1D,
+0x1109, 0x1E34 and 0x1E37. `model_loadTextures` loads all five from the texture table of a character.
 
 *The static proof.* `texture_getAddress` is the only reader of the pool (`gTextureRomSizes`, `texture_getRomAddress`,
-`gTextureAddrs`; `level_readTextureSizes` reads only the size headers). It is called from C only: no asm source names
-it and no pointer to it is taken. `CALL_SITES` lists the 34 calls (27 files and `texture_resolveDl`). Their ids come
-from:
+`gTextureAddrs`). `level_readTextureSizes` reads only the size headers. Only C code calls `texture_getAddress`:
+no asm source names it, and no code takes a pointer to it. `CALL_SITES` lists the 34 calls (27 files and
+`texture_resolveDl`). Their ids come from these sources:
 
-- display lists given to `texture_resolveDl`: files of banks 1, 3 and 9 (every 4-aligned segment-0 `G_SETTIMG`, a
-  superset: `attach_loadModelDl` walks from the display-list table, which can sit 4 bytes off the lists) and every
-  model of the bank 4 level file (the exact walk from `ModelAsset.displayList` to `G_ENDDL`; models 0-3 by
-  `level_loadModels`, the others by `level_spawnObjects`). The exact walk leaves out one aligned hit in vertex data
-  (0x59 in `t/4/58`);
-- every s32 word of `texturetables.c` (ids read by name, through `TextureDesc.addr`, frame lists and pointer tables);
-  the cutscene part-set index `D_80090214[texture]` read for each event of bank 6;
-- the link-time constants (`&D_xxx` and their arithmetic) and `gHudDigitTextures`;
-- `hud_drawSprite` streams, simulated with the file sizes: `gHudSprite` for every texId written to it (constants,
-  `gMenuStopImages`, `D_800900D8`, `D_800900FC` (+2), `gHudIcons` (+ the pulse of icon 25)), frame 0 or 1, the
-  largest grid drawn with it and every tile size its writes allow; the `HudSprite` structs of `texturetables.c`;
-  bank 1D (1 x 2 tiles);
-- the `sprite_drawImage` tiles (`sprite2dtex.ts`), the sky sets (`+ 0..359` and each face's 72), the `ObjTexture`
-  tables of the bank 1 models.
+- Display lists that are given to `texture_resolveDl`:
+  - Files of banks 3 and 9: every 4-aligned segment-0 `G_SETTIMG`. This is a superset, because
+    `attach_loadModelDl` walks from the display-list table, which can be 4 bytes off the lists.
+  - Bank 1 models: the exact walk of each display-list part, up to `G_ENDDL`. `model_load` and
+    `model_loadForActor` call `texture_resolveDl(gModelDlParts[id][i])`, and `ModelHeader.dlists` holds the part
+    offsets. A 4-aligned scan also reads vertex data as commands. Its one hit of that kind is 0x1D7 in
+    `t/1/129`.
+  - Every model of the bank 4 level file: the exact walk from `ModelAsset.displayList` to `G_ENDDL`.
+    `level_loadModels` walks models 0-3, and `level_spawnObjects` walks the others. The exact walk leaves out
+    one aligned hit in vertex data (0x59 in `t/4/58`).
+- Every s32 word of `texturetables.c`. The code reads those ids by name, through `TextureDesc.addr`, through
+  frame lists and through pointer tables. The cutscene part-set index `D_80090214[texture]` is read for each
+  event of bank 6.
+- The link-time constants (`&D_xxx` and their arithmetic) and `gHudDigitTextures`.
+- `hud_drawSprite` streams, simulated with the file sizes. The draws of the global `gHudSprite` are listed call
+  by call (`hudSpriteCalls`). Every call sets `gHudSprite.texId` on its own path just before the draw, so no
+  draw uses an id from another site. The calls are:
+  - `&D_891` 3x1 and `&D_7F6` 1x1 (`hud_drawSinglePlayerHud`).
+  - `&D_89C` 1x1 and `&D_85D` 3x1 (`func_151EBB50`).
+  - `gMenuStopImages[stop]` 3x1 (`hud_drawMenuOverlay`).
+  - `D_800900D8[page]` 2x2, 2x1 or 3x1, `&D_88C` 3x1, `D_800900FC[j]` and `D_800900FC[j] + 2` 2x1 each,
+    `&D_89C + 2` 1x1 with frames 0 and 1, and `&D_87B` 1x1 (`hud_drawModeMenuOverlay`).
+  - `gHudIcons[icon]` with the grid of that icon (`text_drawQueue`). Icon 25 adds a pulse of 0-5.
 
-The icon index stays inside `gHudIcons` (92 entries): `text_parseFormat` takes it from the argument after a `#`,
-no game text (bank 1C, the cutscene texts) holds a `#` (the test checks it), and the C's `"#"` calls pass constants
-or bounded state (`gModeEntries[].nameText` + 1, `-gOptionDescriptors[]`, a setting value within `gSettingMaxes`,
-`gMenuListCategory` + 0x42, `gRoster[i]` + 1, `gTeamColorIds` + 0x4C or 0x59, `gPauseConfirm`), all within 1-92.
+  Each call is streamed with every tile size that the writes to `gHudSprite` allow. The `HudSprite` structs of
+  `texturetables.c` follow, with the grids of their callers, and then bank 1D (1 x 2 tiles). Every
+  `hud_drawSprite` call of the hudfront trace is one of these calls, with the same grid and frame. A test
+  compares them.
+- The `sprite_drawImage` tiles (`sprite2dtex.ts`), the 72 tiles of each sky face, and the `ObjTexture` tables of
+  the bank 1 models.
 
-*The check.* `tools/dyntrace/texload.tsv` probes `texture_getAddress` (`u200`: index, caller) and the call inside
-`texture_resolveDl` (`u201`: index, the caller of `texture_resolveDl`). The sweep (`--out` outside the repository):
+One call is dead and gives no id: the sky preload of `collision_initMapBackground`
+(`gSkyTextureSets[set][0] + i`, i < 360). It runs only inside `if (gExpansionPak != 0)`. `gExpansionPak` is a
+`u8` of `expansionpak.c`. Only `heap_clearExpansionPak` writes it (`gExpansionPak = 0`, called from
+`bootmain.c`). The nine other uses in the C read it, no `.s` file names it, and no code takes its address. The
+360 ids are faces 0, 1, 3 and 4 of the set and the ids that follow (face 2 has lower ids). For sets 0, 1, 3 and
+6 those ids are a face of another set. For set 4 they are the two sky set 4 blocks. For sets 2 and 5 they are
+72 other textures after face 4. 43 of these 144 textures have no other path to a load.
+
+The icon index stays inside `gHudIcons` (92 entries). `text_parseFormat` takes it from the argument after a `#`.
+No game text (bank 1C, the cutscene texts) holds a `#`, and a test makes sure of that. The `"#"` calls of the C
+pass constants or bounded state: `gModeEntries[].nameText` + 1, `-gOptionDescriptors[]`, a setting value within
+`gSettingMaxes`, `gMenuListCategory` + 0x42, `gRoster[i]` + 1, `gTeamColorIds` + 0x4C or 0x59, and
+`gPauseConfirm`. All are within 1-92. The stop index stays inside `gMenuStopImages` and `D_800900D8`:
+`frontend.c` wraps `displayedStop` to the node count of the menu (6 or 8) and maps it through `D_800AB570`
+(0-7 onto 0-7).
+
+*The sweep.* `tools/dyntrace/texload.tsv` probes `texture_getAddress` (`u200`: index, caller) and the call inside
+`texture_resolveDl` (`u201`: index, the caller of `texture_resolveDl`). These are the runs (`--out` outside the
+repository):
 
 ```sh
 P=tools/dyntrace/texload.tsv
 for c in "0..11" "12..23" "24..35" "36..47" "48..59" "60..68"; do   # chunks of 12 levels, each through heavy.sh
   viewer/scripts/heavy.sh tools/dyntrace/dyntrace.sh --probes $P --input walk --frames 4600 --out OUT/walk L<n>...
   viewer/scripts/heavy.sh tools/dyntrace/dyntrace.sh --probes $P --input combat --frames 4600 --out OUT/combat L<n>...
+  viewer/scripts/heavy.sh tools/dyntrace/dyntrace.sh --probes $P --input walk --frames 4600 --out OUT/spawn1 L<n>s1...
+  viewer/scripts/heavy.sh tools/dyntrace/dyntrace.sh --probes $P --input walk --frames 4600 --out OUT/spawn2 L<n>s2...
 done
 viewer/scripts/heavy.sh tools/dyntrace/dyntrace.sh --probes $P --input mpfight --frames 6000 --out OUT/mp M0 ... M12
+viewer/scripts/heavy.sh tools/dyntrace/dyntrace.sh --probes $P --input mpfight --frames 26000 --out OUT/mplong M0 ... M12
 viewer/scripts/heavy.sh tools/dyntrace/dyntrace.sh --probes $P --frames 30000 --out OUT/attract attract
 ```
 
-The test levels L3, L9, L17, L21, L31 and L62 stall at the warp and L22 crashes the emulator; the others ran to
-the end. Every id seen loaded is in the enumerated set (`test/texture-evidence-census.test.ts`), and so is every
-texture that other evidence decides. No call from `collision_initMapBackground` was seen: the sky preload did not
-run in the emulator (`gExpansionPak`, or no level with sky mode 4 and a pak), while `env_drawSkyFace` loaded 1013 ids.
+The menu runs boot the same ROM without the warp and with button holds, because `dyntrace.sh` passes `--input`
+only to level and match scenarios. `texload.tsv` lists the holds. Eight front-end runs go through every stop of
+the two menus, into the multiplayer, options and chapters pages, and into a match. Two runs open the pause menu
+(L4 and L28).
+
+The sweep saw 4655 ids loaded. The first runs (walk, combat, the short matches and attract) saw 4152. The menu runs, the
+long matches and the runs from spawn points 1 and 2 added 503: 387 sky tiles and 116 textures of the HUD, of models and
+of sprites. A use by the game decides every one of the 503. Every id that the sweep saw is in the listed set
+(`test/texture-evidence-census.test.ts`). Every texture that a use by the game decides is in that set too. No run loaded a
+texture that has a `never-loaded` status. The test levels L3, L9, L17, L21, L31 and L62 stall at the warp, and L22
+stops the emulator. The other levels ran to the end. No call came from `collision_initMapBackground`.
+
+### Twins (`evidence/twins.ts`)
+
+Some pool files are byte-identical to a texture that the US game, or a prototype ROM, loads with a known tile.
+Such a file is read like that twin. The prototypes still have the level and model files that bind these
+copies. The US build does not have them. The committed table holds numbers only. A row has the US id, and the ROM and id of the twin. It has the kind
+and citation of the deciding evidence of the twin, in the bank numbering of that ROM. It has the format, size
+and mips. `test/texture-evidence-twins.test.ts` computes every pair again
+from the four ROMs, with hashes kept in memory. Without one of the ROMs, the test is skipped.
+
+US has 21 `same-bytes` rows: the US twin is read by 11 display lists, 6 segment-bound loads and 4 tables. US
+has 135 `prototype` rows: 127 ECTS display lists, 3 ECTS segment-bound loads, 3 ECTS `TextureDesc` frame lists
+and 2 debug display lists. Some ids are left out and get a doubt (`TWINS_DROPPED`), because their twins
+disagree or the uses of one twin disagree. They are 0x6CD, 0x6CE, 0x6D3, 0x755 and 0xA7F (ECTS) and
+0xDDA-0xDDE (debug and ECTS). For the last five, 2 display lists read CI8 32x64 and 1 reads 64x32. One near
+twin, 0x47D, has the palette of 0x481 and all but 2 of its texel bytes. It is read as CI8 32x64 only because
+the interleave test agrees (kind `structure`).
+
+### Sky set 4 blocks (`evidence/sky4.ts`)
+
+`gSkyTextureSets[4]` has 144 ids between its faces where the other sets have 72. A 72-file block follows face 0
+and another follows face 1. On US they are 0x14C3-0x150A and 0x1553-0x159A, 1536 bytes each. Every version has
+the same layout. The blocks are read as CI8 32x32 (TMEM-interleaved, RGBA16 palette at 0x400), from three
+tests:
+
+- *Palette.* In all 144 files the texels use exactly the palette entries that are not zero.
+- *Palette entry type.* Every non-zero entry has bit 0 set. That is the RGBA16 alpha bit, as in every CI8 sky
+  face of US, EU and debug. As IA16 the entries give about a hundred different odd alphas, most of them
+  translucent. RGBA16 is also the TLUT type that `env_drawSkybox` sets.
+- *Tile overlap.* The tiles are 30x30 with a 2-texel overlap, in the layout of the faces (index = col * 12 +
+  row). Columns 30-31 repeat columns 0-1 of the next column of tiles, and rows 30-31 repeat rows 0-1 of the
+  next row. 99.9% of the overlap texels match. On every left-right seam, only CI8 32x32 is better than every
+  other reading by at least 4 RGB units and 9 times. The 35 decided faces of each ROM are the controls. On
+  them, that rule never picks a wrong reading (0 of 2100 seams per ROM) and picks the right one on 728 US
+  seams. Top-bottom seams cannot tell readings apart, because every row-major width keeps the same row bytes.
+  They are not used.
+
+Two proofs say that US never loads the blocks. The first is from this module. `env_drawSkyFace` loads only
+`[face] + 0..71`. The preload of `collision_initMapBackground` and the release of `env_setSky` run only with
+`gExpansionPak`, which is only cleared. A dyntrace run on the six set-4 levels
+(`viewer/scripts/sky4-trace/probes.tsv`) saw `gExpansionPak` 0 and no `texture_getAddress` of these ids. The
+second proof is from the census: no call site gives the ids. With a preload that runs, the game loads the files, and still no face draws
+them.
+
+### Mip chains as evidence (`evidence/mipchain.ts`)
+
+A file that holds a mip chain tests its own reading. Each stored level is the 2x2 box average of the level
+above. The average is taken in colour (through the palette for CI) and then quantized. This was measured on
+every decided chain of the four ROMs. The mean error per channel is 0.26 of 255 for RGBA32, 0.36 for I8, 3.7
+for CI8, 6.1 for CI4 and 3.9 for RGBA16. A point sample fits worse (RGBA32 10, I8 12.8, CI8 7.6). Under a wrong
+format, size, row layout or palette type, the smaller levels become unrelated bytes.
+
+The module scores every chain reading that fills the file exactly. The score is the summed |box(level k-1) -
+level k|, divided by the same sum expected for unrelated texels. It is about 1 for unrelated bytes and far below
+1 for a true chain. The module decides in two steps:
+
+1. The texel layout (texel size, width, height, chain length, odd-row swap). The best ratio must be at most
+   0.45, and every reading with another layout must score at least 2 times worse.
+2. The meaning of a texel. For CI the other palette type must score at least 1.5 times worse. For RGBA16 the
+   IA16 reading must score at least 1.5 times worse. 4-bit and 8-bit I/IA chains are never decided: ECTS tex
+   1649, a proven IA4 chain, scores 5.8 times better read as I4.
+
+It abstains on flat images, and on files whose smaller levels hold fewer than 64 texels. The table gives
+the controls. They are identical on US, EU and debug (ECTS in brackets). "Wrong" means a decision that differs
+from the reading of the game.
+
+| controls | count | correct | abstain | wrong |
+|---|---|---|---|---|
+| decided chains | 410 [427] | 246 [245] | 164 [171] | 0 |
+| decided textures that are not chains | 6350 [6314] | 0 | all | 0 |
+| decided CI chains stored again as RGBA16 (US) | 395 | 214 | 181 | 0 |
+| ... as I8 (US) | 395 | 0 (I/IA is never decided) | 395 | 0 |
+| ... as IA16 (US) | 395 | 220 | 175 | 0 |
+| ... with an IA16 palette (US) | 395 | 250 | 145 | 0 |
+
+Before the thresholds, a wrong reading scores best on 8 of the 410 decided chains. Five are wrong layouts (CI4
+read as I4 with more levels) and three are wrong meanings. The rule abstains on all 8. The largest lead of a
+wrong layout is 1.35, so the threshold 2 leaves a factor 1.48. The largest lead of a wrong meaning is 1.08, so
+1.5 leaves 1.39. `test/texture-evidence-mipchain.test.ts` runs these controls (except the I8 and IA16 copies)
+and derives the accepted readings again from the ROM. The control counts are those of the review, before the
+other modules decided more textures.
+
+On US, 84 guessed textures had a size that fits a base image plus a chain (`PACKAGE_US` in the test). The
+module reads 25 of them. The others abstain. 6 have too few texels (the 120-byte and 88-byte files).
+11 fit no chain reading (best ratio above 0.45). 38 have a second texel layout within 2x. 4 have a second
+meaning (palette type) within 1.5x.
+
+### Structure readings of CI images (`evidence/ciplain.ts`)
+
+Some files that no use explains still show their row length. A dxt = 0 `G_LOADBLOCK` copies the file to TMEM
+unchanged. The RDP reads odd TMEM rows with the two 32-bit halves of each 64-bit word swapped. For 32-bit
+texels it swaps the 64-bit halves of each 128 bits. So the pool stores the odd rows swapped. The pattern of swapped
+words repeats every 2 x stride bytes, from row 0 of each mip level. The palette after the texels goes through
+`G_LOADTLUT`, which swaps nothing. The test has three steps:
+
+1. Read the file in a format: CI8 or CI4 against its own palette, RGBA16, IA16, IA8, I8, IA4, I4 or RGBA32. For
+   each 64-bit word, compare two joins of its texels with their neighbours: as stored, and with the halves
+   swapped. The measure is the colour difference at the join inside the word and at the join with the word
+   before it.
+2. Score every reading that uses the whole file. A reading is a format, a width whose rows fill whole 64-bit
+   words, a height and 1 to 11 mip levels (300-450 readings per size). Each reading predicts which words are
+   swapped. Its score `z` is the agreement of those predictions with the measured preferences, in standard
+   deviations.
+3. Give a reading only with all four of these conditions. The best reading is a single-level CI reading with
+   z >= 7. It is at least 2 above the best reading of another format or row length. It is at least 1.5 above
+   the best other reading of the same format and row length (another height or a mip chain). The palette
+   region, read as more rows, does not continue the pattern (z < 3).
+
+`test/texture-evidence-ciplain.test.ts` runs the calibration on every local ROM. The controls are the textures
+that the game itself describes: tables, code, sky, display lists and segment-bound loads, not conflicting, up
+to 8 KB. The counts are those of the review:
+
+| version | controls | read by the test | misread |
+|---|---|---|---|
+| US | 6716 | 1441 | 0 |
+| EU | 6718 | 1441 | 0 |
+| debug | 6719 | 1440 | 0 |
+| ECTS | 6683 | 1902 | 0 |
+
+The versions share most files, so they are not independent samples. Every non-CI control abstains (on US:
+RGBA32 613, RGBA16 192, I8 130, IA8 129, I4 64, IA16 12, IA4 11, RGBA16+I4 12). Every mip chain abstains (CI8
+238, CI4 157). The rule has room on two sides. The nearest misreading over other formats was at a margin of 1
+(z >= 6: one CI4 32x64 + 4 mips read as CI8 16x64). The nearest misreadings inside the family were at a margin
+of 0.5: mip chains read as one taller image, such as CI8 32x32 + 6 mips as 32x44. The palette test removes
+nothing from the controls at these margins. The palettes of correctly read CI controls score at most 2.8, so
+the test is a guard. The twins were held out. 157 of them have a twin whose own proof is not conflicting. The
+test reads 65 of these, and all 65 agree. The first guess of the index agrees for only 112 of all 166.
+
+Conflicting entries are not controls. The test reads 8 of the 44 on US, and it always picks one of the two
+display-list readings. For 3 of them (0x5EB, 0x6D6, 0x1152) it picks CI8 64x32 where the vote picked 32x64.
+The debug files behind the twins 0xDDA-0xDDE are entries of the same kind. Their twin reading is the 32x64 of
+the vote, and the test reads 0xDDE as 64x32. That is why those twins have a doubt.
+
+The test gives a reading for some textures that no use decides: 233 on US, 234 on EU, 245 on debug and 310 on ECTS. These counts leave out the sky set 4 blocks, where the test agrees with `sky4.ts` on 92 of the 144 files. On US the readings are 159 files of the CI-sized group and 65 twins, which all agree with the reading of the twin. The others are 6 files of `D_800917BC[7]` (CI4 64x64), 0x7B5 and the 2 dropped twins. The CI-sized group has runs of ids (0x0F1C-0x0F33, 0x0D23-0x0D2B, 0x1215-0x121B, 0x1054-0x105A). In them every file has its own palette, and neighbours share only 0-11% of their texel bytes (one pair 39%). So they are separate images, not frames. Within each run, all files that the test reads get the same reading. The test adds about 1 s per ROM to the index build.
 
 ## Particle sprite textures (bank 00)
 
@@ -366,17 +609,21 @@ vertex. The view flips the image so it stands upright.
 - Why are some mip chains cut short? 32x64 CI4 files stop at 2x4, but 64x32 CI4 files go down to 1x1.
 - Conker's microcode commands `0x10`–`0x1F` (and the vertex-colour-like words after them) are only treated as
   "draw here". Their encoding is not decoded.
-- 994 of the 1000 guessed textures on US (12.9% of the files) have no use that the decomp shows (see above; the other 6 are the cutscene part-set textures and the two misfits). The ones that sit in the
-  HUD id range could be drawn by code that computes ids the decomp does not show as constants; the rest look
-  like left-over art. A `tools/dyntrace` run that logs `texture_getAddress` ids per level would settle it.
+- On US, 485 guessed textures are proven never loaded and have no reading. The structure tests read only CI
+  images and mip chains. A test for the other formats (RGBA16, RGBA32, IA, I) needs its own calibration. A
+  byte-identical copy in a version that is not checked yet is another route.
+- The load proofs exist for US only, so EU, debug and ECTS count no weak reading. The EU code is close to the US
+  code. A comparison of the two code blocks, function by function, can carry the call-site list to EU. The
+  census then needs the EU ids of the code constants (`CODE_TEXTURE_IDS` has most of them).
+- Ten character texture-table entries are loaded or loadable, and no tile reads them (the table above). A
+  dyntrace probe on the display list of the actor that binds them can give the tile (kind `trace`).
+- The menu runs of the census sweep use the container command by hand. An `--input` for the `attract`
+  scenario of `dyntrace.sh` can replace that.
 - `dl-table` readings assume that the other writers of `Actor.swapTexture` (`actorexplode.c`, the multiplayer
   team colours, cutscene events) store texture-table indices, as `actor_bindSwapTextures` reads them. Porting
   those writers would turn these into `dl-runtime` evidence.
 - The 2D sprite sites (`sprite2dtex.ts`) and `CODE_BINDS` copy image sizes, frames and bank-9 model numbers from
   the US C. The debug numbers of the `CODE_BINDS` models come from comparing files, not from debug code.
-- The cutscene part-set binds (`D_80090214`) could become evidence: the cutscene timeline already decodes the
-  events (`formats/cutscene/timeline.ts`, type 13), and `formats/anim/instance.ts` maps part sets to bank 9
-  models (`partsets.c`). Reading each event's model with its segment 6 / 7 tile state would decide 4 textures.
 - The tile of the last column of a 2D sprite with a border (`beam_showFadeSprite`) loads `w * h` texels while the
   render tile reads rows a whole word long; the files are stored at the rounded width, so the reading counts the
   whole file.
