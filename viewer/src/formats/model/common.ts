@@ -7,6 +7,7 @@ import { RENDER_MODE_TABLES } from '../../gen/rendermodes.ts';
 import { DlInterpreter, type DlInitialState, type DlResult, type Mat4, type Segment, type TextureRef } from '../../n64/dl.ts';
 import { GM } from '../../n64/gbi.ts';
 import { romTextureProvider, type DecodedImage } from '../../n64/texprovider.ts';
+import type { ModelRuntime } from '../../runtime/model.ts';
 
 /**
  * True when the ROM uses the bank numbering these formats are matched by. The ECTS prototype has 32
@@ -111,6 +112,8 @@ export interface DecodedModel {
   renderModeTables: string[];
   /** Asset id of the linked model definition (bank 0x11), if any. */
   def?: string;
+  /** The run-time state: what the game binds to the runtime slots, and the inputs of src/runtime/. */
+  runtime?: ModelRuntime;
 }
 
 /** The bind pose: each matrix slot is a translation by the summed bone offsets. */

@@ -2,7 +2,7 @@
 
 exports[`models us > matches the interpreter output snapshot 1`] = `
 {
-  "t/1/0": "913 vertices, 811 triangles, 24 materials, 31 images, sha1 07d5b121e58c93f778b5e05d738955ed5a43cbf0",
+  "t/1/0": "913 vertices, 811 triangles, 24 materials, 31 images, sha1 9b08fe27db4590ea8f1ed7facf2875c64610b535",
   "t/1/40": "552 vertices, 343 triangles, 19 materials, 29 images, sha1 0f8cc4833d4f34a7159386ec9be88c490fefd881",
   "t/1/7": "408 vertices, 454 triangles, 9 materials, 7 images, sha1 ab64a70a0df22e4fe9d5e68e57d188bd3805cbae",
   "t/3/1": "116 vertices, 62 triangles, 8 materials, 13 images, sha1 d22c4addaa104b15ed5c6fc4bbd9da300662b98d",

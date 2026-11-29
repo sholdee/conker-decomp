@@ -2,9 +2,10 @@
 //   names.ts        enums from the headers (enum CharacterType, enum LevelId, ...)
 //   rendermodes.ts  the render mode tables of src/game/View/Views/views.c (bound to segment 8)
 //   symbols.us.ts   .data addresses from the US linker map (conker/build/conker.us.map; run `make` first)
+//   levelscroll.ts  the texture scrolls of the level setup routines (speeds from the C, texture words by address)
 // Usage: npm run gen
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -69,20 +70,148 @@ writeFileSync(resolve(out, 'names.ts'), names);
   writeFileSync(resolve(out, 'rendermodes.ts'), s);
 }
 
-const SYMBOLS = ['gTextureRomSizes', 'gParticleTexInfos', 'D_80084930', 'D_800915DC', 'gScriptStartHandlers'];
+// ---- level texture scrolls ----------------------------------------------------------------------
+// The level setup routines (gLevelSetupFuncs in src/game/Game/LevelInit/levelinit.c, picked by
+// LevelHeader.setupCallback) register texture scrolls with flamethrower_addTexScroll(dl, texture,
+// doubled, occurrence, isNew, which, speedS, speedT). The speeds are literals in the code; the texture
+// argument names a .data word that holds a texture id. This copies the calls into levelscroll.ts.
+const C_FILES: string[] = [];
+{
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = resolve(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.c')) C_FILES.push(p);
+    }
+  };
+  walk(resolve(inner, 'src/game'));
+}
+/** The body of `void name(void) { ... }` and the file it is in. */
+function functionBody(name: string): { body: string; file: string } | undefined {
+  const re = new RegExp(`^void ${name}\\(void\\) \\{$`, 'm');
+  for (const f of C_FILES) {
+    const src = readFileSync(f, 'utf8');
+    const m = re.exec(src);
+    if (!m) continue;
+    let depth = 0;
+    for (let i = m.index + m[0].length - 1; i < src.length; i++) {
+      if (src[i] === '{') depth++;
+      else if (src[i] === '}' && --depth === 0) return { body: src.slice(m.index, i + 1), file: f.slice(inner.length + 1) };
+    }
+  }
+  return undefined;
+}
+interface ScrollCall {
+  fn: string;
+  file: string;
+  which: number;
+  /** The texture argument as written, and the symbol and index it reads. */
+  texture: string;
+  symbol: string;
+  index: number;
+  doubled: number;
+  occurrence: number;
+  speedS: number;
+  speedT: number;
+}
+function setupScrolls(): { names: string[]; calls: Record<number, ScrollCall[]> } {
+  const file = 'src/game/Game/LevelInit/levelinit.c';
+  const src = readFileSync(resolve(inner, file), 'utf8');
+  const m = /gLevelSetupFuncs\[\]\)\(void\) = \{([\s\S]*?)\};/.exec(src);
+  if (!m) throw new Error(`gLevelSetupFuncs not found in ${file}`);
+  const names = m[1].split(',').map((s) => s.trim()).filter(Boolean);
+  const num = (s: string) => Number(s.trim());
+  const calls: Record<number, ScrollCall[]> = {};
+  names.forEach((name, index) => {
+    if (name === 'NULL') return;
+    const out: ScrollCall[] = [];
+    const seen = new Set<string>();
+    const visit = (fn: string) => {
+      if (seen.has(fn)) return;
+      seen.add(fn);
+      const f = functionBody(fn);
+      if (!f) return;
+      const re = /flamethrower_addTexScroll\(gLevelDisplayLists\[(\d)\],\s*(D_[0-9A-F]{8})(?:\[(0x[0-9A-Fa-f]+|\d+)\])?,\s*(-?\w+),\s*(-?\w+),\s*(-?\w+),\s*(-?\w+),\s*(-?\w+),\s*(-?\w+)\)/g;
+      for (const c of f.body.matchAll(re)) {
+        out.push({
+          fn, file: f.file, which: num(c[7]), texture: c[2] + (c[3] ? `[${c[3]}]` : ''), symbol: c[2], index: c[3] ? num(c[3]) : 0,
+          doubled: num(c[4]), occurrence: num(c[5]), speedS: num(c[8]), speedT: num(c[9]),
+        });
+        if (num(c[1]) !== num(c[7])) throw new Error(`${fn}: display list ${c[1]} registered as list ${c[7]}`);
+      }
+      // Setup routines that call other level setup routines (level_setup28 from a shared one).
+      for (const c of f.body.matchAll(/\b(level_\w+)\(\);/g)) visit(c[1]);
+    };
+    visit(name);
+    if (out.length) calls[index] = out;
+  });
+  return { names, calls };
+}
+
+// .data symbols the extractor reads. The texture id words of
+// src/game/Texture/TextureTables/texturetables.c are read relative to D_80090150, the first word of
+// that data-only unit (src/runtime/tables.ts finds the unit in the other versions).
+const SYMBOLS = [
+  'gTextureRomSizes', 'gParticleTexInfos', 'D_80084930', 'D_800915DC', 'gScriptStartHandlers',
+  'D_80090150', 'D_80090204', 'D_80090214', 'D_80090228', 'D_8009022C', 'D_80090230', 'D_80090244', 'D_80090274', 'D_80090298',
+  'D_800902BC', 'D_800902D0', 'D_800902D4', 'D_800902FC', 'D_80090324',
+  'gCosTable', 'gTintPresets', 'gTintPresetSteps', 'gTintPresetAmps', 'gTintPresetTargets', 'gRandomState',
+];
 const mapPath = process.env.CONKER_MAP ?? resolve(inner, 'build/conker.us.map');
 if (existsSync(mapPath)) {
   const map = readFileSync(mapPath, 'utf8');
-  let s = '// GENERATED by scripts/gen.ts from conker/build/conker.us.map. Do not edit.\n\n';
-  s += 'export const US_SYMBOLS = {\n';
-  for (const sym of SYMBOLS) {
+  const addr = (sym: string): number => {
     const m = new RegExp(`^\\s+0x([0-9a-f]+)\\s+${sym}$`, 'm').exec(map);
     if (!m) throw new Error(`${sym} not in the linker map`);
-    s += `  ${sym}: 0x${m[1].replace(/^0+/, '').toUpperCase()},\n`;
-  }
+    return parseInt(m[1], 16);
+  };
+  const hexs = (n: number) => `0x${n.toString(16).toUpperCase()}`;
+  let s = '// GENERATED by scripts/gen.ts from conker/build/conker.us.map. Do not edit.\n\n';
+  s += 'export const US_SYMBOLS = {\n';
+  for (const sym of SYMBOLS) s += `  ${sym}: ${hexs(addr(sym))},\n`;
   s += '} as const;\n';
   writeFileSync(resolve(out, 'symbols.us.ts'), s);
+
+  const { names, calls } = setupScrolls();
+  let t = '// GENERATED by scripts/gen.ts from conker/src/game (the level setup routines) and the US linker map. Do not edit.\n\n';
+  t += '/** One flamethrower_addTexScroll call of a level setup routine. `vram` is the US address of the .data word that holds the texture id. */\n';
+  t += 'export interface LevelScrollCall {\n  fn: string;\n  src: string;\n  which: number;\n  texture: string;\n  vram: number;\n  doubled: number;\n  occurrence: number;\n  speedS: number;\n  speedT: number;\n}\n\n';
+  t += '/** gLevelSetupFuncs, in order (LevelHeader.setupCallback indexes it). src: src/game/Game/LevelInit/levelinit.c */\n';
+  t += `export const LEVEL_SETUP_FUNCS: readonly string[] = [${names.map((n) => `'${n}'`).join(', ')}];\n\n`;
+  t += '/** The texture scrolls each setup routine registers, by LevelHeader.setupCallback. */\n';
+  t += 'export const LEVEL_SETUP_SCROLLS: Record<number, readonly LevelScrollCall[]> = {\n';
+  for (const [k, list] of Object.entries(calls)) {
+    t += `  ${k}: [\n`;
+    for (const c of list) {
+      const vram = addr(c.symbol) + c.index * 4;
+      t += `    { fn: '${c.fn}', src: '${c.file}', which: ${c.which}, texture: '${c.texture}', vram: ${hexs(vram)}, doubled: ${c.doubled}, occurrence: ${c.occurrence}, speedS: ${c.speedS}, speedT: ${c.speedT} },\n`;
+    }
+    t += '  ],\n';
+  }
+  t += '};\n\n';
+
+  // gTexAnims (static, src/game/Prop/TextureAnim/textureanim.c): the texture animations that
+  // prop_animateTexture binds to segment 4 (and the palette to 5) of world objects.
+  {
+    const file = 'src/game/Prop/TextureAnim/textureanim.c';
+    const src = readFileSync(resolve(inner, file), 'utf8');
+    const m = /static TexAnim gTexAnims\[(\d+)\] = \{([\s\S]*?)\n\};/.exec(src);
+    if (!m) throw new Error(`gTexAnims not found in ${file}`);
+    const levels = new Map(parseEnum('include/conker/game.h', 'LevelId').map(([v, n]) => [n, v]));
+    const rows = [...m[2].matchAll(/\{\s*(D_[0-9A-F]{8}),\s*(\d+),\s*(\d+),\s*(\w+),\s*(\d+),\s*(\d+)\s*\}/g)];
+    if (rows.length !== Number(m[1])) throw new Error(`gTexAnims: ${rows.length} rows, expected ${m[1]}`);
+    t += `/** gTexAnims: { frames (US address of the s32 id list), frameCount, kind (level model index, 255 any), levelId, ticksPerFrame, pingPong }. src: ${file} */\n`;
+    t += 'export interface TexAnimRow {\n  frames: number;\n  framesName: string;\n  frameCount: number;\n  kind: number;\n  levelId: number;\n  ticksPerFrame: number;\n  pingPong: number;\n}\n';
+    t += 'export const TEX_ANIMS: readonly TexAnimRow[] = [\n';
+    for (const r of rows) {
+      const lv = r[4] === '-1' ? -1 : levels.get(r[4]);
+      if (lv === undefined) throw new Error(`gTexAnims: unknown level ${r[4]}`);
+      t += `  { frames: ${hexs(addr(r[1]))}, framesName: '${r[1]}', frameCount: ${r[2]}, kind: ${r[3]}, levelId: ${lv}, ticksPerFrame: ${r[5]}, pingPong: ${r[6]} },\n`;
+    }
+    t += '];\n';
+  }
+  writeFileSync(resolve(out, 'levelscroll.ts'), t);
 } else {
-  console.warn(`no ${mapPath}; kept the existing symbols.us.ts`);
+  console.warn(`no ${mapPath}; kept the existing symbols.us.ts and levelscroll.ts`);
 }
 console.log('generated', out);

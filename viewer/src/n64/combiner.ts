@@ -122,9 +122,13 @@ export function tileFunction(name: string, t: DlTile): string {
     }
     return s;
   };
+  // uTile0Off / uTile1Off: texels the run-time state moves the tile origin by (texture scrolling, the eye tiles):
+  // the difference between the G_SETTILESIZE the game writes and the one in the file.
+  const off = `u${name[0].toUpperCase()}${name.slice(1)}Off`;
   return `
+uniform vec2 ${off};
 vec2 ${name}Coord(vec2 st) {
-  return st * vec2(${f(shift(t.shiftS))}, ${f(shift(t.shiftT))}) - vec2(${f(t.uls / 4)}, ${f(t.ult / 4)});
+  return st * vec2(${f(shift(t.shiftS))}, ${f(shift(t.shiftT))}) - vec2(${f(t.uls / 4)}, ${f(t.ult / 4)}) - ${off};
 }
 vec4 ${name}Texel(sampler2D tex, ivec2 size, ivec2 p) {
   int s = p.x;

@@ -15,7 +15,11 @@ import { f32, u16, u32, type Range } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import { RENDER_MODE_TABLES } from '../../gen/rendermodes.ts';
-import type { DlInitialState, Mat4, Segment } from '../../n64/dl.ts';
+import type { DlInitialState, DlResult, Mat4, Segment } from '../../n64/dl.ts';
+import type { DecodedImage } from '../../n64/texprovider.ts';
+import type { ModelRuntime } from '../../runtime/model.ts';
+import { levelTileSizes, type LevelState } from '../../runtime/level.ts';
+import { assetRuntime, attachmentRuntime, levelRuntime, runtimeLinks } from '../model/runtime.ts';
 import { GM } from '../../n64/gbi.ts';
 import {
   ACTOR_STATE,
@@ -179,9 +183,12 @@ function finish(
     bones?: Bone[];
     fields: DecodedModel['fields'];
     materials?: MaterialsSection[];
+    /** Resolves the runtime slots (src/formats/model/runtime.ts) once the display lists ran. */
+    runtime?: (mesh: DlResult, images: (DecodedImage | null)[]) => ModelRuntime;
   },
 ): Decoded<DecodedModel> {
   const run = runDisplayLists(ex, { segments: o.segments, initial: o.initial, lists: o.lists });
+  const runtime = o.runtime?.(run.mesh, run.images);
   const warnings = [...o.warnings, ...run.warnings];
   const tris = trianglesByPart(run.mesh);
   for (const p of o.parts) p.triangles = tris.get(p.index) ?? 0;
@@ -194,11 +201,11 @@ function finish(
     warnings.push(`${n} byte(s) in ${rest.unknown.length} range(s) are not decoded`);
   }
   return {
-    value: { kind, mesh: run.mesh, images: run.images, parts: o.parts, bones: o.bones ?? [], textures: [], sections: o.sections, fields, renderModeTables: o.tables },
+    value: { kind, mesh: run.mesh, images: run.images, parts: o.parts, bones: o.bones ?? [], textures: [], sections: o.sections, fields, renderModeTables: o.tables, runtime },
     covered,
     padding: rest.padding,
     warnings: warnings.length ? warnings : undefined,
-    links: run.links,
+    links: [...run.links, ...runtimeLinks(ex, runtime, new Set(run.links.map((l) => l.id)))],
   };
 }
 
@@ -226,6 +233,7 @@ function decodeAsset(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedMode
     tables,
     fields: [{ name: 'vertices', value: p.vertexCount }, ...(p.colorGroups ? [{ name: 'vertex colour groups', value: p.colorGroups }] : [])],
     materials: p.materials ? [{ part: 0, label: '', ...p.materials, header: false }] : [],
+    runtime: (mesh, images) => assetRuntime(ex, mesh, images, a.path![0], a.path![1]),
   });
 }
 
@@ -254,7 +262,7 @@ export const modelasset: FormatModule<DecodedModel> = {
 
 // ---- level geometry (bank 4) ------------------------------------------------------------------------
 
-function decodeLevel(b: Uint8Array, _a: Asset, ex: Explorer): Decoded<DecodedModel> {
+function decodeLevel(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedModel> {
   const count = sectionCount(b, 0, 4096);
   if (!count) throw new Error('level model table has no end marker');
   const table = readSections(b, 0, count);
@@ -267,6 +275,7 @@ function decodeLevel(b: Uint8Array, _a: Asset, ex: Explorer): Decoded<DecodedMod
   let colorGroups = 0;
   const materials: MaterialsSection[] = [];
   const objectTable = renderModeSegment('gWorldObjectOpaRenderModes');
+  const poo = levelTileSizes(a.path![1], { tileScroll: [0, 0, 0] } as LevelState);
   table.forEach((t, i) => {
     if (!t.size) return;
     let p: ReturnType<typeof readAsset>;
@@ -296,7 +305,8 @@ function decodeLevel(b: Uint8Array, _a: Asset, ex: Explorer): Decoded<DecodedMod
         1: { kind: 'data', bytes: b, base: t.offset + ASSET_HEADER, label: 'file', track: true, imageSlot: 'level texture segment 1' },
         8: i >= 4 ? objectTable : undefined,
       },
-      initial: i < 4 ? LEVEL_STATE : WORLD_OBJECT_STATE,
+      // Poo Boss: effect_setScrolledTileSizes sizes tiles 0 and 1 before lists 0 and 1 (src: projection.c).
+      initial: i < 4 ? (i < 2 && poo ? { ...LEVEL_STATE, tileSizes: poo } : LEVEL_STATE) : WORLD_OBJECT_STATE,
     });
     parts.push({
       index: i,
@@ -325,6 +335,7 @@ function decodeLevel(b: Uint8Array, _a: Asset, ex: Explorer): Decoded<DecodedMod
       { name: 'vertex colour groups', value: colorGroups },
     ],
     materials,
+    runtime: (mesh, images) => levelRuntime(ex, mesh, images, a.path![1]),
   });
 }
 
@@ -337,7 +348,7 @@ export const levelmodels: FormatModule<DecodedModel> = {
 
 // ---- attachment models (bank 9) ---------------------------------------------------------------------
 
-function decodeAttach(b: Uint8Array, _a: Asset, ex: Explorer): Decoded<DecodedModel> {
+function decodeAttach(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedModel> {
   const sec = readSections(b, 0, 3);
   const [dlists, bonesSec, normals] = sec;
   const covered: Range[] = [{ start: 0, end: ATTACH_HEADER }];
@@ -387,6 +398,7 @@ function decodeAttach(b: Uint8Array, _a: Asset, ex: Explorer): Decoded<DecodedMo
       { name: 'display lists', value: offsets.length },
       { name: 'bones', value: bones.length },
     ],
+    runtime: (mesh, images) => attachmentRuntime(ex, mesh, images, a.path![1]),
   });
 }
 

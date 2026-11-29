@@ -91,8 +91,11 @@ Evidence:
 
 Because the normals have their own storage, a lit vertex still has a colour. The interpreter gives
 the renderer both, and the renderer computes `shade = vertex colour * (ambient + sum of light * max(0,
-n . l))`. That product is an assumption: it has not been checked against the microcode. The lights
-themselves are game state, see "Runtime state".
+n . l))`. That product is not checked against the microcode, which this repository keeps as binary.
+The C supports it: the default lights are a white ambient and no directional light, and the game
+rewrites the vertex colours of lit world objects and of the level mesh at run time
+(`env_fadeVtxColours`), which would show nothing if lighting replaced the colour. The evidence, the
+light record layout and the light table are in [runtime.md](runtime.md#lights).
 
 Other lighting differences seen in the C, which the viewer does not need:
 
@@ -182,7 +185,9 @@ prototype lacks the two `gEffect...NoZ` tables.
 ## Runtime state
 
 These come from game state, not from the files. The interpreter reports each one that a display
-list uses as a named runtime slot, and the viewer shows a default.
+list uses as a named runtime slot. `viewer/src/runtime/` ports the code that fills them and the model
+view shows the game's default state, with controls for the rest: see [runtime.md](runtime.md). The
+"default shown" column below is what the viewer shows when no game logic applies.
 
 | slot | filled by | default shown |
 |---|---|---|
@@ -195,8 +200,8 @@ list uses as a named runtime slot, and the viewer shows a default.
 | prim and env colour | `texture_setTintColors`, `actor_getDrawColours`: the level tint; env alpha is the object's alpha | 0, 0, 0 with the alphas the draw code uses |
 | fog colour | `actor_getFogColour`, `actor_getFogAlpha` | alpha 255: no fade |
 | blend colour | not set by the files | 0 |
-| tile sizes of tiles 4 and 5 | `actor_setTextureScroll` (head yaw and pitch) | as the file leaves them |
-| lights | `src/game/Lighting/PointLight/pointlight.c:light_pickLights`: level ambient zones, the nearest point lights and one directional light per player | ambient 0.62, one white directional light 0.5 from the upper front right of the view |
+| tile sizes of tiles 4 and 5 | `actor_setTextureScroll` (head yaw and pitch) | head turned straight ahead: `uls = ult = 2` and the size of a texture table entry |
+| lights | `src/game/Lighting/PointLight/pointlight.c:light_pickLights`: level ambient zones, the nearest point lights and one directional light per player | `light_reset` (white ambient, no directional light) and the level's light zones; the earlier preview light (ambient 0.62, a directional light 0.5) is an option |
 | geometry mode at entry | the draw functions | characters and attachments: lighting on; world objects: lighting on; level meshes: off |
 
 ## From RDP state to a shader
@@ -231,5 +236,7 @@ is 0), chroma key, YUV conversion.
 
 - What the microcode does with geometry mode bit 0x400000 and with the high byte of `Vtx.flag`.
 - The exact lighting sum (assumption 3) and the light-space scale matrix.
-- The geometry mode the level draw code sets before it calls the four level display lists.
+- The geometry mode the level draw code sets before it calls the four level display lists. The C
+  leaves `G_LIGHTING` on (`light_beginView` sets it, `view_buildWorldDisplayList` does not clear it);
+  the viewer still enters them unlit.
 - Whether the texture-generation t coordinate needs a flip (it is flipped here).

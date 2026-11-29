@@ -48,6 +48,13 @@ export interface BuiltGroup {
   shader: ShaderSource;
 }
 
+/** Lights in shader terms: colours 0-1, direction in view space (towards the light). */
+export interface SceneLights {
+  ambient: [number, number, number];
+  color: [number, number, number];
+  direction: [number, number, number];
+}
+
 export interface BuiltScene {
   root: THREE.Group;
   groups: BuiltGroup[];
@@ -55,8 +62,17 @@ export interface BuiltScene {
   textures: (THREE.DataTexture | null)[];
   bounds: THREE.Box3;
   setOptions(o: SceneOptions): void;
+  /** Replaces the pixels of image `index` (a runtime slot bound to another texture). */
+  setImage(index: number, img: DecodedImage | null): void;
+  /** Per material, the texel offsets of its two tiles (absent: 0). */
+  setTileOffsets(offsets: Map<number, [[number, number], [number, number]]>): void;
+  /** Prim, env and fog colours for every material (0-255). */
+  setColours(c: { prim: Rgba; env: Rgba; fog: Rgba }): void;
+  setLights(l: SceneLights): void;
   dispose(): void;
 }
+
+type Rgba = { r: number; g: number; b: number; a: number };
 
 /** One GPU texture per decoded image. Sampling is done with texelFetch, so no filtering or wrapping here. */
 export function makeTexture(img: DecodedImage): THREE.DataTexture {
@@ -99,6 +115,8 @@ export function makeMaterial(m: DlMaterial, textures: (THREE.DataTexture | null)
       uLightDir: { value: new THREE.Vector3(...DEFAULT_LIGHTS.direction).normalize() },
       uLighting: { value: 1 },
       uFogAmount: { value: 0 },
+      uTile0Off: { value: new THREE.Vector2(0, 0) },
+      uTile1Off: { value: new THREE.Vector2(0, 0) },
     },
     // The N64 has no notion of a missing texel: a texel input without a loaded texture reads white.
     side: s.cull === 'back' ? THREE.FrontSide : s.cull === 'front' ? THREE.BackSide : THREE.DoubleSide,
@@ -166,6 +184,8 @@ export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): Bui
   });
   const materials = built.map((b) => b.material);
   const own = mesh.materials.map(n64Filter);
+  // Textures made for swapped images, cached by their pixel arrays.
+  const swapped = new Map<Uint8Array, THREE.DataTexture>();
   return {
     root,
     groups,
@@ -180,10 +200,48 @@ export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): Bui
         m.wireframe = o.wireframe;
       });
     },
+    setImage(index, img) {
+      let t: THREE.DataTexture | null = null;
+      if (img) {
+        t = swapped.get(img.rgba) ?? null;
+        if (!t) swapped.set(img.rgba, (t = makeTexture(img)));
+      }
+      mesh.materials.forEach((m, i) => {
+        const u = materials[i].uniforms;
+        const sh = built[i].shader;
+        for (const k of [0, 1] as const) {
+          if (m.tiles[k].image !== index || !(k ? sh.usesTexel1 : sh.usesTexel0)) continue;
+          u[`uTex${k}`].value = t;
+          u[`uSize${k}`].value = t ? new THREE.Vector2(t.image.width, t.image.height) : new THREE.Vector2(1, 1);
+        }
+      });
+    },
+    setTileOffsets(offsets) {
+      materials.forEach((m, i) => {
+        const o = offsets.get(i);
+        m.uniforms.uTile0Off.value.set(o?.[0][0] ?? 0, o?.[0][1] ?? 0);
+        m.uniforms.uTile1Off.value.set(o?.[1][0] ?? 0, o?.[1][1] ?? 0);
+      });
+    },
+    setColours(c) {
+      for (const m of materials) {
+        m.uniforms.uPrim.value = rgba(c.prim);
+        m.uniforms.uEnv.value = rgba(c.env);
+        m.uniforms.uFog.value = rgba(c.fog);
+      }
+    },
+    setLights(l) {
+      for (const m of materials) {
+        m.uniforms.uAmbient.value.set(...l.ambient);
+        m.uniforms.uLightColor.value.set(...l.color);
+        m.uniforms.uLightDir.value.set(...l.direction).normalize();
+      }
+    },
     dispose() {
       for (const g of geometries) g.dispose();
       for (const m of materials) m.dispose();
       for (const t of textures) t?.dispose();
+      for (const t of swapped.values()) t.dispose();
     },
   };
 }
