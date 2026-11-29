@@ -1,0 +1,13 @@
+# Bone matrix capture for the Conker Explorer animation test (viewer/test/anim.test.ts).
+# One statement row (tag -) after the anim_buildBoneMatrices call of actor_computeBones (objectupdate.c). Every 64th
+# rendered frame it logs, for movement_obj[0] (the player):
+#   tag 40  index | character_type << 8 | animseq << 16; AnimInstance.frame[0] and numFrames[0] (f32 bits);
+#           blendTimer | header[0][7] << 16 | numParts << 24
+#   tag 41  frameRom[0]; frame[1] and numFrames[1] (f32 bits); anim[1] | anim[0] << 16
+#   tag 42  the scale argument; the remap list pointer; frameRom[1]; baseCharacterType
+#   tag 43  the root transform mtx: row, then columns 0..2 (f32 bits)
+#   tag 44  the bone command list cmd: index, cmd[i], cmd[i + 1] (up to the 0x1000 end)
+#   tag 47  the bones with a remap handler: bone, remap value
+#   tag 45/46  the bone matrices: bone * 4 + row, then columns 0..2 (f32 bits); 45 for even bones, 46 for odd
+# Values only: no ROM bytes. viewer/scripts/anim-capture/capture.sh runs it and writes the test fixture.
+actor_computeBones	after:anim_buildBoneMatrices(&gBonePoolCursor	-	if (index == 0 && actor->anim != NULL && ((*(volatile u32 *)0x8040003C) & 63) == 0) { s32 dk; AnimInstance *da = actor->anim; dyn_log(40, index | (id << 8) | (actor->animseq.uh << 16), *(s32 *)&da->frame[0], *(s32 *)&da->numFrames[0], (da->blendTimer & 0xFFFF) | (da->header[0][7] << 16) | (count << 24)); dyn_log(41, da->frameRom[0], *(s32 *)&da->frame[1], *(s32 *)&da->numFrames[1], da->anim[1] | (da->anim[0] << 16)); dyn_log(42, scale, (s32)remap, da->frameRom[1], actor->baseCharacterType); for (dk = 0; dk < 4; dk++) dyn_log(43, dk, *(s32 *)&mtx[dk][0], *(s32 *)&mtx[dk][1], *(s32 *)&mtx[dk][2]); for (dk = 0; dk < 42 && (u16)cmd[dk] != 0x1000; dk += 2) dyn_log(44, dk, cmd[dk], cmd[dk + 1], 0); if (remap != NULL) for (dk = 0; dk < count; dk++) if (remap[dk] != 0) dyn_log(47, dk, remap[dk], 0, 0); for (dk = 0; dk < count * 4; dk++) dyn_log(45 + ((dk >> 2) & 1), dk, dyn_peek32(actor->ob_matrix_ptr, dk * 16), dyn_peek32(actor->ob_matrix_ptr, dk * 16 + 4), dyn_peek32(actor->ob_matrix_ptr, dk * 16 + 8)); }
