@@ -367,13 +367,37 @@ function pointersInto(ex: Explorer, vram: number, bytes: number): number {
   return n;
 }
 
+/**
+ * The D_80090214 indices that any part-set event of any cutscene file picks (event 0xD, actions 2 and 3:
+ * u.partSet.texture). Every event list of every file counts, also the lists past numTracks and the events whose
+ * part set this module cannot resolve: for a never-loaded proof the set must not be too small.
+ */
+export function partSetPicks(ex: Explorer): Set<number> {
+  const out = new Set<number>();
+  for (const a of ex.assets.values()) {
+    if (a.format !== 'cutscene') continue;
+    let events;
+    try {
+      events = parseSeqFile(ex.unpacked(a)).file.events;
+    } catch {
+      continue;
+    }
+    // src: seqevents.c - event->type 0xD, u.partSet {s8 action @4; s8 texture @5} (include/structs.h SeqEvent)
+    for (const list of events) for (const e of list ?? []) if (e.type === 13 && (e.a4 === 2 || e.a4 === 3)) out.add(e.a5);
+  }
+  return out;
+}
+
 function statuses(ctx: EvidenceCtx): LoadStatus[] {
   const out: LoadStatus[] = [];
+  // The proofs below are about the US code (the decomp): which functions read D_80090214 and D_800917BC. The other
+  // versions have no decomp to check that against, so they get no status.
+  if (ctx.ex.version.id !== 'us') return out;
   const words = ctx.tables.textureWords;
   if (!words) return out;
   const uses = (id: number) => words.reduce((n, w) => n + (w === id ? 1 : 0), 0);
   // D_80090214: only seqevents.c reads it (event 0xD actions 2 / 3, index u.partSet.texture).
-  const picked = new Set(cutsceneBinds(ctx.ex, ctx.tables).filter((b) => b.kind === 'partset').map((b) => b.index));
+  const picked = partSetPicks(ctx.ex);
   for (let k = 0; k < 5; k++) {
     const id = textureWord(ctx.tables, D_80090214_US + k * 4);
     if (id === undefined || picked.has(k) || uses(id) !== 1) continue;

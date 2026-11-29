@@ -53,7 +53,15 @@ describe.skipIf(!hasRom('us'))('twins on US', () => {
       expect(e.decidedBy).toBe('structure');
       expect(describeInfo(e.info)).toBe(`${n.format} ${n.w}x${n.h}`);
     }
-    for (const [id] of TWINS_DROPPED) expect(idx.entries.get(id)!.guess, hex(id)).toBe(true);
+    // A dropped id gets no twin reading and a doubt: if another module reads it from its structure, that reading
+    // is never counted (the uses of its byte-identical copies disagree).
+    for (const [id] of TWINS_DROPPED) {
+      const e = idx.entries.get(id)!;
+      expect(e.evidence.some((x) => x.kind === 'same-bytes' || x.kind === 'prototype'), hex(id)).toBe(false);
+      expect(e.doubts?.map((d) => d.by), hex(id)).toEqual(['twins']);
+      expect(e.guess || !!e.uncounted, hex(id)).toBe(true);
+      if (!e.guess) expect(e.uncounted, hex(id)).toMatch(/nothing proves|in doubt/);
+    }
     // Pinned readings, among them the ones the size guesser got wrong.
     const pin: [number, string][] = [
       [0x0166, 'CI8 32x64'],

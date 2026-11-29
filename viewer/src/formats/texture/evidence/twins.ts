@@ -23,7 +23,7 @@
 // The US rows only: the other ROMs decide their own copies.
 
 import type { EvidenceKind } from '../texinfo.ts';
-import { hexId4 as hexId, type EvidenceModule, type Reading } from './types.ts';
+import { hexId4 as hexId, type Doubt, type EvidenceModule, type Reading } from './types.ts';
 
 /** The decoded format names the rows use, as [G_IM_FMT, G_IM_SIZ]. */
 const FORMATS: Record<string, [number, number]> = {
@@ -276,5 +276,11 @@ export const twins: EvidenceModule = {
       });
     }
     return out;
+  },
+  // A dropped id has byte-identical copies that a ROM reads in two ways. Whatever another module reads from the
+  // file's structure, the game's own uses of these bytes disagree: such a reading is not counted (types.ts).
+  doubts(ctx): Doubt[] {
+    if (ctx.ex.version.id !== 'us') return [];
+    return TWINS_DROPPED.map(([id, why]) => ({ id, why: `a byte-identical twin is read in two ways: ${why}` }));
   },
 };

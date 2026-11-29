@@ -5,8 +5,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { u8 } from '../src/core/bytes.ts';
-import { describeInfo, dlEvidence, sameInfo, textureIndex, withMips, type TexIndexEntry } from '../src/formats/texture/texinfo.ts';
-import { cutsceneBinds, readPartSets, swarmFirst, D_800917BC_US, D_80090214_US } from '../src/formats/texture/evidence/named.ts';
+import { describeInfo, dlEvidence, sameInfo, textureIndex, withMips, WEAK_KINDS, type TexIndexEntry } from '../src/formats/texture/texinfo.ts';
+import { cutsceneBinds, named, partSetPicks, readPartSets, swarmFirst, D_800917BC_US, D_80090214_US } from '../src/formats/texture/evidence/named.ts';
 import { readGameTables, textureWord } from '../src/runtime/tables.ts';
 import { walkTextureState } from '../src/n64/texwalk.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
@@ -27,7 +27,8 @@ describe.skipIf(!hasRom('us'))('named stragglers (US)', () => {
     const idx = textureIndex(ex);
     const e = (id: number) => idx.entries.get(id)!;
     expect(PACKAGE.length).toBe(31);
-    const decided = PACKAGE.filter((id) => !e(id).guess);
+    // Decided by a use the game makes of the texture (not by the file's structure alone).
+    const decided = PACKAGE.filter((id) => !e(id).guess && !WEAK_KINDS.includes(e(id).decidedBy!));
     expect(decided.map((id) => id.toString(16))).toEqual(['514', '515', 'a38', 'cde', '1063', '1c0c']);
     const reading = (id: number) => `${e(id).decidedBy} ${describeInfo(e(id).info)} /${e(id).info.stride}`;
     // 44x44 eye textures: a 44-texel CI8 row is stored 48 bytes long (64-bit TMEM rows).
@@ -60,6 +61,8 @@ describe.skipIf(!hasRom('us'))('named stragglers (US)', () => {
     const binds = cutsceneBinds(ex, tables);
     const picks = [...new Set(binds.filter((b) => b.kind === 'partset').map((b) => b.index))].sort((a, b) => a - b);
     expect(picks).toEqual([0, 3, 4, 5, 6]);
+    // The never-loaded proof reads the picks from every event list, resolved or not: the same set on US.
+    expect([...partSetPicks(ex)].sort((a, b) => a - b)).toEqual([0, 3, 4, 5, 6]);
     expect(binds.filter((b) => b.kind === 'partset').map((b) => `${b.cutscene} ${b.set} ${b.seg} ${b.index}`).sort()).toEqual(
       ['t/6/20/4 59 6 6', 't/6/37/9 172 6 4', 't/6/4/9 74 6 0', 't/6/4/9 74 6 3', 't/6/4/9 74 7 0', 't/6/4/9 74 7 3', 't/6/6/38 59 6 5'],
     );
@@ -70,9 +73,10 @@ describe.skipIf(!hasRom('us'))('named stragglers (US)', () => {
     const ex = await explorer('us');
     const idx = textureIndex(ex);
     const tables = readGameTables(ex.game, ex.version);
-    const never = [...idx.entries.values()].filter((e) => e.load?.some((l) => l.status === 'never-loaded' && l.proof.includes('texturetables.c')));
+    const never = [...idx.entries.values()].filter((e) => e.load?.some((l) => l.by === 'named' && l.status === 'never-loaded' && l.proof.includes('texturetables.c')));
     expect(never.map((e) => e.index.toString(16)).sort()).toEqual(['1064', '1065', '14d', '14e', '14f', '150', '151', '152', '153']);
-    for (const e of never) expect(e.guess, e.index.toString(16)).toBe(true); // no format evidence of their own
+    // No use by the game gives them a format: guessed, or read from the file's structure alone (evidence/ciplain.ts).
+    for (const e of never) expect(e.guess || e.decidedBy === 'structure', e.index.toString(16)).toBe(true);
     for (let k = 0; k < 7; k++) expect(textureWord(tables, D_800917BC_US + k * 4)).toBe(0x14d + k);
     // No segment-0 G_SETTIMG of any file names them.
     const ids = new Set(never.map((e) => e.index));
@@ -88,6 +92,15 @@ describe.skipIf(!hasRom('us'))('named stragglers (US)', () => {
       for (let o = 0; o + 8 <= b.length; o += 8) if (b[o] === 0xfd && (b[o + 4] & 0x0f) === 0 && ids.has(((b[o + 5] & 0x3f) << 16) | (b[o + 6] << 8) | b[o + 7])) hits++;
     }
     expect(hits).toBe(0);
+  });
+
+  it('gives load statuses on US only: the proofs are about the US code', async () => {
+    for (const v of ALL) {
+      if (v === 'us' || !hasRom(v)) continue;
+      const idx = textureIndex(await explorer(v));
+      expect([...idx.entries.values()].filter((e) => e.load?.some((l) => l.by === 'named')).length, v).toBe(0);
+    }
+    expect(named.status).toBeDefined();
   });
 
   it('leaves the one-byte placeholders and the half-read 0xEBF guessed', async () => {
