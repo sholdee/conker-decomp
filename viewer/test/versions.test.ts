@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { s32, u16, u32 } from '../src/core/bytes.ts';
 import { Explorer } from '../src/core/explorer.ts';
 import { GAME_CODE_VRAM } from '../src/core/gamecode.ts';
-import { allNodes, bankDepths, walkTables, type TableNode } from '../src/core/romtable.ts';
+import { allNodes, BANK_DEPTH, bankDepths, looksLikeTable, walkTables, type TableNode } from '../src/core/romtable.ts';
 import { unrzip } from '../src/core/rzip.ts';
 import { findAll, findTable } from '../src/core/signature.ts';
 import { locateTextureSizes } from '../src/core/texpool.ts';
@@ -184,9 +184,25 @@ for (const v of ALL) {
 
     it('the root table lists versions.ts `banks`, and each bank table follows it', async () => {
       const b = (await rom(v)).bytes;
-      const n = s32(b, info.rootTable) / 8;
+      const root = info.rootTable;
+      // src: game/Rom/RomTable/romtable.c - the first entry's offset / 8 is the entry count.
+      const n = s32(b, root) / 8;
+      expect(Number.isInteger(n)).toBe(true);
       expect(n).toBe(info.banks.length);
-      expect(s32(b, info.rootTable)).toBe(n * 8);
+      let prevEnd = root + n * 8;
+      for (let i = 0; i < n; i++) {
+        const start = root + s32(b, root + i * 8);
+        const size = s32(b, root + i * 8 + 4) & 0x0fffffff;
+        // Bank 0 starts right after the root entries, and each bank starts where the one before it ends
+        // (rounded up to 16 bytes). Only the last entry has the end-of-table flag (info bit 31).
+        expect(start, `bank ${i}`).toBeGreaterThanOrEqual(prevEnd);
+        expect(start - prevEnd, `bank ${i}`).toBeLessThan(16);
+        expect(s32(b, root + i * 8 + 4) < 0, `bank ${i} end flag`).toBe(i === n - 1);
+        const key = info.banks[i];
+        const depth = typeof key === 'number' ? BANK_DEPTH[key] : 1;
+        if (depth > 0) expect(looksLikeTable(b, start, size), `bank ${i} is a table`).toBe(true);
+        prevEnd = start + size;
+      }
     });
 
     it('pinned bank depths agree with the structural walk', async () => {
@@ -255,55 +271,228 @@ for (const v of ALL) {
 
 // ---- bank map by content -------------------------------------------------------------------------
 
-/** sha1 of each unpacked leaf, per bank index. */
-function leafHashes(b: Uint8Array, t: TableNode): Map<string, number>[] {
-  return t.children!.map((bank) => {
-    const m = new Map<string, number>();
-    for (const n of allNodes(bank)) {
-      if (n.isTable || n.empty) continue;
-      const bytes = n.compressed ? unrzip(b, n.rom.start, n.size) : b.subarray(n.rom.start, n.rom.end);
-      const k = createHash('sha1').update(bytes).digest('hex');
-      m.set(k, (m.get(k) ?? 0) + 1);
-    }
-    return m;
-  });
+/** One unpacked file of a bank: its path below the bank, a hash of its bytes, its size and first bytes. */
+interface Leaf {
+  path: number[];
+  hash: string;
+  len: number;
+  head: Uint8Array;
 }
+
+/** The pinned table tree of a ROM and the leaves of each bank (hashed when the test runs, never stored). */
+const indexed = new Map<VersionId, Promise<{ tree: TableNode; leaves: Leaf[][] }>>();
+function indexRom(v: VersionId) {
+  if (!indexed.has(v)) {
+    indexed.set(
+      v,
+      rom(v).then(({ bytes: b }) => {
+        const tree = walkTables(b, VERSIONS[v].rootTable, { depth: bankDepths(VERSIONS[v]) });
+        const leaves = tree.children!.map((bank) => {
+          const out: Leaf[] = [];
+          for (const n of allNodes(bank)) {
+            if (n.isTable || n.empty) continue;
+            const bytes = n.compressed ? unrzip(b, n.rom.start, n.size) : b.subarray(n.rom.start, n.rom.end);
+            out.push({ path: n.path.slice(1), hash: createHash('sha1').update(bytes).digest('hex'), len: bytes.length, head: bytes.slice(0, 16) });
+          }
+          return out;
+        });
+        return { tree, leaves };
+      }),
+    );
+  }
+  return indexed.get(v)!;
+}
+
+/**
+ * The retail banks of each version that have no file byte-identical to any US file (docs/formats/containers.md,
+ * "Structure"). Their mapping rests on the structural checks in STRUCTURE below.
+ */
+const NO_IDENTICAL: Record<'eu' | 'debug' | 'ects', number[]> = {
+  eu: [0x04, 0x1d],
+  debug: [0x04, 0x07, 0x12, 0x17, 0x1d],
+  ects: [0x04, 0x07, 0x08, 0x0d, 0x12, 0x17, 0x1c, 0x1d],
+};
+
+interface BankPair {
+  v: 'eu' | 'debug' | 'ects';
+  /** The bank in this version and in US. */
+  vb: TableNode;
+  ub: TableNode;
+  vl: Leaf[];
+  ul: Leaf[];
+}
+
+const present = (t: TableNode) => t.children!.flatMap((c, i) => (c.empty ? [] : [i]));
+const sameHead = (a: Leaf, b: Leaf, n: number) => Buffer.compare(a.head.subarray(0, n), b.head.subarray(0, n)) === 0;
+
+/** The structural facts that tie a bank with no identical file to its retail bank. */
+const STRUCTURE: Record<number, (p: BankPair) => void> = {
+  // Level geometry: one entry per LevelId. Every level US has is present, and the files start with the
+  // same header word.
+  0x04: ({ vb, ub, vl, ul }) => {
+    expect(vb.children).toHaveLength(69);
+    expect(ub.children).toHaveLength(69);
+    expect(present(vb)).toEqual(expect.arrayContaining(present(ub)));
+    expect(sameHead(vl[0], ul[0], 4)).toBe(true);
+  },
+  // Save data layout: one 0x45-byte file.
+  0x07: ({ vb, ub, vl, ul }) => {
+    for (const [t, l] of [[vb, vl], [ub, ul]] as const) {
+      expect(t.children).toHaveLength(1);
+      expect(l.map((x) => x.len)).toEqual([0x45]);
+    }
+  },
+  // Task tables: 5 entries, only the first one a table, of 9 files.
+  0x08: ({ vb, ub }) => {
+    for (const t of [vb, ub]) {
+      expect(t.children).toHaveLength(5);
+      expect(t.children![0].children).toHaveLength(9);
+      expect(t.children!.slice(1).every((c) => c.empty)).toBe(true);
+    }
+  },
+  // Sky data: every file is 0x168 bytes.
+  0x0d: ({ vl, ul }) => {
+    expect(vl.length).toBeGreaterThan(0);
+    expect(new Set([...vl, ...ul].map((x) => x.len))).toEqual(new Set([0x168]));
+  },
+  // Spawn table data: one entry per CharacterType, files at the same 17 indices, all of one size. Most of them
+  // start with the same two words as the US file; the others are all zero in one of the two ROMs.
+  0x12: ({ v, vb, ub, vl, ul }) => {
+    expect(present(vb)).toEqual(present(ub));
+    expect(vl).toHaveLength(17);
+    expect(new Set(vl.map((x) => x.len)).size).toBe(1);
+    expect(new Set(ul.map((x) => x.len))).toEqual(new Set([0x60]));
+    const same = vl.filter((x, i) => sameHead(x, ul[i], 8)).length;
+    expect(same).toBe({ eu: 17, debug: 15, ects: 11 }[v]);
+  },
+  // Audio banks: fewer files than US's 7, and the first three start like the US ones.
+  0x17: ({ vb, ub, vl, ul }) => {
+    expect(ub.children).toHaveLength(7);
+    expect(vb.children!.length).toBeLessThan(7);
+    for (let i = 0; i < 3; i++) expect(sameHead(vl[i], ul[i], 8), `file ${i}`).toBe(true);
+  },
+  // Menu and credits strings: 5 language entries, each a table (US fills only the first), and the first
+  // file starts with the same strings.
+  0x1c: ({ vb, ub, vl, ul }) => {
+    expect(vb.children).toHaveLength(5);
+    expect(ub.children).toHaveLength(5);
+    expect(ub.children![0].isTable).toBe(true);
+    expect(vb.children!.every((c) => c.isTable)).toBe(true);
+    expect(sameHead(vl[0], ul[0], 16)).toBe(true);
+  },
+  // HUD image panel ids: a 0x90-byte file directly under the root.
+  0x1d: ({ vb, ub, vl, ul }) => {
+    for (const [t, l] of [[vb, vl], [ub, ul]] as const) {
+      expect(t.isTable).toBe(false);
+      expect(t.path).toHaveLength(1);
+      expect(l.map((x) => x.len)).toEqual([0x90]);
+    }
+  },
+};
+
+/** The banks indexed by an enum (the first index below the bank): LevelId and CharacterType. */
+const LEVEL_BANKS = [0x04, 0x05, 0x06, 0x0b, 0x0c, 0x0e, 0x10, 0x15, 0x19];
+const CHARACTER_BANKS = [0x01, 0x02, 0x0f, 0x11, 0x12];
+
+/**
+ * Files identical to exactly one US file of the same bank, but at a different enum index
+ * (bank:path -> US path). docs/formats/containers.md, "Enums", explains them.
+ */
+const ENUM_EXCEPTIONS: Record<'eu' | 'debug' | 'ects', string[]> = {
+  eu: [],
+  debug: [
+    'c:44/4->19/4',
+    // 2-byte level settings: each is 2 less than the US value at the same level, which equals another level's.
+    ...['34->29', '43->26', '45->36', '48->43', '51->45', '52->48', '56->54', '63->51'].map((s) => `15:${s.replace('->', '/1->')}/1`),
+    'f:61->58',
+    'f:104->84',
+  ],
+  ects: [
+    '10:33->52',
+    '15:33/1->54/1',
+    '15:34/1->58/1',
+    // Character 22 has 8 animation clips that US has only under character 0.
+    ...[[66, 1198], [67, 1199], [68, 1212], [69, 1213], [70, 1214], [71, 1215], [72, 1216], [73, 1217]].map(([c, u]) => `2:22/${c}->0/${u}`),
+    'f:118->164',
+    'f:163->67',
+  ],
+};
 
 describe.skipIf(!hasRom('us'))('bank map by content', () => {
   for (const v of ['eu', 'debug', 'ects'] as const) {
     it.skipIf(!hasRom(v))(`${v}: each bank shares the most identical files with its retail bank`, async () => {
-      const us = await rom('us');
-      const r = await rom(v);
+      const us = await indexRom('us');
+      const ver = await indexRom(v);
       const info = VERSIONS[v];
-      const uh = leafHashes(us.bytes, walkTables(us.bytes, VERSIONS.us.rootTable, { depth: bankDepths(VERSIONS.us) }));
-      const vh = leafHashes(r.bytes, walkTables(r.bytes, info.rootTable, { depth: bankDepths(info) }));
-      let matched = 0;
-      vh.forEach((m, i) => {
+      const uh = us.leaves.map((l) => new Set(l.map((x) => x.hash)));
+      const none: number[] = [];
+      let retail = 0;
+      ver.leaves.forEach((l, i) => {
         const key = info.banks[i];
-        const scores = uh.map((um) => [...m].reduce((s, [k, c]) => s + (um.has(k) ? c : 0), 0));
+        const scores = uh.map((u) => l.filter((x) => u.has(x.hash)).length);
         const best = Math.max(...scores);
         if (typeof key !== 'number') {
           // A prototype-only bank has no file in common with any retail bank.
           expect(best, `${v} bank ${i}`).toBe(0);
           return;
         }
-        if (best === 0) return; // reworked between versions: checked by structure in the doc
-        matched++;
-        expect(scores[key], `${v} bank ${i} -> US ${key}`).toBe(best);
+        retail++;
+        if (best === 0) none.push(key);
+        else expect(scores[key], `${v} bank ${i} -> US ${key}`).toBe(best);
       });
-      expect(matched).toBeGreaterThanOrEqual(v === 'ects' ? 20 : 24);
+      expect(retail).toBe(0x1e);
+      expect(none).toEqual(NO_IDENTICAL[v]);
+    });
+
+    it.skipIf(!hasRom(v))(`${v}: the banks with no identical file have the structure of their retail bank`, async () => {
+      const us = await indexRom('us');
+      const ver = await indexRom(v);
+      const info = VERSIONS[v];
+      for (const key of NO_IDENTICAL[v]) {
+        const i = physicalBank(info, key)!;
+        const check = STRUCTURE[key];
+        expect(check, `no structural check for retail bank ${key}`).toBeDefined();
+        try {
+          check({ v, vb: ver.tree.children![i], ub: us.tree.children![key], vl: ver.leaves[i], ul: us.leaves[key] });
+        } catch (e) {
+          throw new Error(`${v} bank ${i} (retail ${key.toString(16)}): ${(e as Error).message}`);
+        }
+      }
+    });
+
+    it.skipIf(!hasRom(v))(`${v}: identical files in the LevelId and CharacterType banks sit at the same index`, async () => {
+      const us = await indexRom('us');
+      const ver = await indexRom(v);
+      const info = VERSIONS[v];
+      const found: string[] = [];
+      let same = 0;
+      let other = 0;
+      for (const key of [...LEVEL_BANKS, ...CHARACTER_BANKS]) {
+        const at = new Map<string, number[]>();
+        for (const x of us.leaves[key]) at.set(x.hash, [...(at.get(x.hash) ?? []), x.path[0]]);
+        for (const x of ver.leaves[physicalBank(info, key)!]) {
+          const idx = at.get(x.hash);
+          if (!idx) continue;
+          if (idx.includes(x.path[0])) same++;
+          else {
+            other++;
+            // A file that US has at several indices (empty or shared data) says nothing about the order.
+            if (new Set(idx).size === 1) found.push(`${key.toString(16)}:${x.path.join('/')}->${us.leaves[key].find((u) => u.hash === x.hash)!.path.join('/')}`);
+          }
+        }
+      }
+      expect(found).toEqual(ENUM_EXCEPTIONS[v]);
+      expect(same / (same + other)).toBeGreaterThan(0.95);
     });
   }
 
   it('debug bank 18 and ECTS bank 19 (after17) hold the same files', async () => {
     if (!hasRom('debug') || !hasRom('ects')) return;
-    const d = await rom('debug');
-    const e = await rom('ects');
-    const dh = leafHashes(d.bytes, walkTables(d.bytes, VERSIONS.debug.rootTable, { depth: bankDepths(VERSIONS.debug) }));
-    const eh = leafHashes(e.bytes, walkTables(e.bytes, VERSIONS.ects.rootTable, { depth: bankDepths(VERSIONS.ects) }));
+    const d = await indexRom('debug');
+    const e = await indexRom('ects');
     const di = physicalBank(VERSIONS.debug, 'after17')!;
     const ei = physicalBank(VERSIONS.ects, 'after17')!;
     expect([di, ei]).toEqual([0x18, 0x19]);
-    expect([...dh[di].keys()].sort()).toEqual([...eh[ei].keys()].sort());
+    expect(d.leaves[di].map((x) => x.hash).sort()).toEqual(e.leaves[ei].map((x) => x.hash).sort());
   });
 });

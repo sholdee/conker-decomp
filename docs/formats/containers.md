@@ -188,12 +188,24 @@ How the map was found (`test/versions.test.ts`, "bank map by content"):
   common with its mapped retail bank. This is true for 28 EU banks, 25 debug banks and 22 ECTS banks.
   Examples: ECTS 01 has the same 56 particle textures as US 00. Debug 13 and ECTS 14 have the same 69
   vertex morph files as US 13. Debug 19 and ECTS 1A have the same water-stage shape file as US 18.
-- **Structure,** for the banks with no identical file: debug 04 and ECTS 05 (69 level geometry files);
-  debug 07 and ECTS 08 (one 0x45-byte save layout); debug 12 and ECTS 13 (17 small files at the same
-  indices as US 12, which start with the same words); debug 17 and ECTS 18 (the audio bank files, which
-  start like the US ones, with 5 and 4 entries instead of 7); ECTS 09 (5 two-level task tables); ECTS 0E
-  (0x168-byte files like US 0D); ECTS 1E (the same layout of 5 two-level tables as the menu strings in
-  US 1C); the last bank (a 0x90-byte file directly under the root, like US 1D).
+- **Structure,** for the banks with no identical file. These are EU 04 and 1D; debug 04, 07, 12, 17
+  and 1E; and ECTS 05, 08, 09, 0E, 13, 18, 1E and 1F. The test asserts this list, so a change to it
+  fails. For each of these banks it also asserts these facts against the US bank:
+  - level geometry (retail 04: EU 04, debug 04, ECTS 05): 69 entries, every level that US has is
+    present, and the first file starts with the same header word. The EU files have the same sizes as
+    the US files, but different bytes.
+  - save data layout (retail 07: debug 07, ECTS 08): one entry, one 0x45-byte file.
+  - task tables (retail 08: ECTS 09): 5 entries; only the first is a table, of 9 files.
+  - sky data (retail 0D: ECTS 0E): every file is 0x168 bytes (9 files in ECTS, 7 in US).
+  - spawn table data (retail 12: debug 12, ECTS 13): files at the same 17 indices as US, all of one
+    size (0x60 in US and debug, 0x50 in ECTS). 15 debug files and 11 ECTS files start with the same 8
+    bytes as the US file. The others are all zero in one of the two ROMs.
+  - audio banks (retail 17: debug 17, ECTS 18): 5 and 4 entries instead of 7, and the first three
+    files start with the same 8 bytes as the US ones.
+  - menu and credits strings (retail 1C: ECTS 1E): 5 language entries. All 5 are tables in ECTS; US
+    fills only the first. The first file starts with the same 16 bytes.
+  - HUD image panel ids (retail 1D: the last bank of every ROM): a 0x90-byte file directly under the
+    root.
 - **Prototype banks.** `after17` (debug 18, ECTS 19) holds the same 6 compressed files (0xE10 or 0xBC0
   bytes unpacked) in both ROMs. No retail file is equal to any of them. `before00` (ECTS 00) holds 71
   compressed files of 0x80 bytes. The decomp is of the US build, so no C in it loads either bank, and
@@ -201,7 +213,30 @@ How the map was found (`test/versions.test.ts`, "bank map by content"):
 - **Enums.** The banks indexed by `enum CharacterType` and `enum LevelId` use the same indices in every
   version. ECTS has 182 character entries instead of 187. In its model definitions (retail bank 11), 104
   files are identical to US files, all at the same index, including indices 172–181. So the ECTS indices
-  are the first 182 US types. Every version has 69 level entries.
+  are the first 182 US types. Every version has 69 level entries. An equal count does not prove an equal
+  order, so the test ("identical files in the LevelId and CharacterType banks sit at the same index")
+  also compares the first index below the bank (the enum value) of every file that is identical to a US
+  file. It covers the level banks 04, 05, 06, 0B, 0C, 0E, 10, 15 and 19 and the character banks 01, 02
+  ([type][clip]: only the type is compared), 0F (indexed by `model_getAnimGroupLeader(id)`), 11 and 12:
+
+  | version | level banks: same index / other index | character banks: same / other |
+  |---|---|---|
+  | EU | 1,228 / 0 | 5,701 / 0 |
+  | debug | 602 / 16 | 5,454 / 2 |
+  | ECTS | 266 / 51 | 3,629 / 37 |
+
+  Most "other index" files are identical to several US files, for example empty-looking records that
+  many levels share, so they say nothing about the order. The test lists the remaining files, which are
+  identical to exactly one US file at another index:
+  - debug bank 15, `[level][1]` for levels 34, 43, 45, 48, 51, 52, 56 and 63. These files are 2 bytes.
+    Each one is 2 less than the US value at the same level, and so equals the US value of another level.
+    ECTS bank 16 (retail 15) levels 33 and 34 are the same kind of 2-byte file.
+  - debug bank 0C, `[44][4]` (0x138 bytes), equal to US `[19][4]`; ECTS bank 11 (retail 10) entry 33
+    (0x50 bytes), equal to US entry 52. These are small files, and two levels can share one.
+  - ECTS bank 03 (retail 02), character 22, clips 66–73: 8 animation clips that US has only under
+    character 0.
+  - retail bank 0F, debug entries 61 and 104 and ECTS entries 118 and 163. The bank is indexed by the
+    animation group leader, and these may be characters whose group changed. This is not verified.
 
 Format modules match an asset by `asset.bank` (the retail bank number, or `'before00'`/`'after17'`), not
 by `asset.path[0]`. `Explorer.bank(key)` gives the index of a bank in the loaded ROM.
