@@ -263,8 +263,13 @@ group (0x0F1C-0x0F33, 0x0D23-0x0D2B, 0x1215-0x121B, 0x1054-0x105A, ...) every fi
 neighbours share only 0-11% of their texel bytes (one pair 39%): they are separate images, not frames. Within
 each run, all files the test reads get the same reading. Index build cost: about 1 s per ROM.
 
-**What is still guessed, and why** (US, 1000 textures, 2,302,725 bytes). None of them has evidence that fits.
-Two have a misfit `TextureDesc` (below); the rest have no evidence at all.
+Since the structure test (below), the index splits the textures that no use explains in two: guessed, and read
+from the file's structure but not counted. Measured: US 673 + 327, EU 673 + 327, debug 707 + 338, ECTS 1294 + 403.
+The "guessed" column above predates the split (on US and EU it is the sum of both). Neither kind is counted as covered, so the coverage is the same.
+
+**What is still not counted, and why** (US, 1000 textures, 2,302,725 bytes: 673 guessed, 327 read from their
+structure). None of them has a use by the game that fits. Two have a misfit `TextureDesc` (below); the rest have
+no use at all.
 
 | group | textures | bytes | why |
 |---|---|---|---|
@@ -277,7 +282,7 @@ Two have a misfit `TextureDesc` (below); the rest have no evidence at all.
 | ci-plain: unreferenced single-level files whose size fits a CI image and its palette (2560, 2080, 1536, 768, 2624, 1056, 4608 and 160 bytes; 379 ids, part of "other") | 220 | 478,912 | the structure test (below) abstains: another format or row length scores within 2 standard deviations (93), the best reading is not a single-level CI reading (51), another height or mip chain of the same row length scores within 1.5 (41), or the swap pattern is too weak (z < 7: 35). Sizes: 115 x 2560, 56 x 2080, 32 x 1536, 10 x 768, 3 x 2624, 3 x 1056, 1 x 160 |
 | ci-plain, read from the structure but not counted | 159 | 389,088 | decided by the structure test (`structure`): 83 CI8 32x64, 34 CI8 64x32, 27 CI4 64x64, 8 CI8 32x32, 2 CI8 48x44, 2 CI8 64x64, 2 CI8 16x128, 1 CI8 16x64. Not guessed any more, but a structure reading counts as covered only with a never-loaded proof, which none has yet (badge "not proven") |
 
-Unused-looking textures stay guessed: their format is not proven by another route.
+Unused-looking textures stay uncounted: their format is not proven by a use, and nothing proves yet that the game never loads them. A structure reading is never used as a prior for the guesses of other files (`sizePriors`).
 
 ## Particle sprite textures (bank 00)
 

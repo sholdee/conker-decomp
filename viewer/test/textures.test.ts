@@ -195,7 +195,8 @@ describe.skipIf(!hasRom('us'))('the guesser, measured', () => {
     const priors = sizePriors(idx.entries.values());
     let n = 0, hits = 0, fmtHits = 0, i = 0;
     for (const e of idx.entries.values()) {
-      if (e.guess || e.conflict || e.info.frames !== 1) continue;
+      // Described by the game: not guessed, and not decided only by uncounted evidence (a measured structure reading).
+      if (e.guess || e.uncounted || e.conflict || e.info.frames !== 1) continue;
       if (e.evidence.find((x) => x.fits && sameInfo(x.info, e.info))?.kind === 'sky') continue;
       if (i++ % 5) continue;
       const own = (priors.get(e.size) ?? []).map((p) => ({ ...p, n: p.n - (sameInfo(p.info, e.info) ? 1 : 0) })).filter((p) => p.n > 0);

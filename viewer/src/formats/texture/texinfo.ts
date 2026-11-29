@@ -546,7 +546,9 @@ export interface Prior {
 export function sizePriors(entries: Iterable<TexIndexEntry>): Map<number, Prior[]> {
   const m = new Map<number, Map<string, Prior>>();
   for (const e of entries) {
-    if (e.guess || e.info.frames !== 1) continue;
+    // Priors are readings the game describes: not guesses, and not readings that are not counted (UNCOUNTED_KINDS
+    // with no never-loaded proof), so that a structure reading does not reorder the guesses of other files.
+    if (e.guess || e.uncounted || e.info.frames !== 1) continue;
     const bySize = m.get(e.size) ?? m.set(e.size, new Map()).get(e.size)!;
     const k = readingKey(e.info);
     const c = bySize.get(k) ?? bySize.set(k, { info: e.info, n: 0 }).get(k)!;
