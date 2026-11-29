@@ -27,8 +27,6 @@ python3 tools/cw.py land  clean.ITEM -m "what changed"
   field meanings, offsets, wrong prototypes and wrong global types in comments and in the git log.
 - File-local views and offset macros in `src/*.c`: grep for your struct name, its offsets and the
   `_hdr` / `#define` tricks.
-- `$CONKER_REF` (your optional clone of DevOldSchool/conkers-bfd-decomp, read-only) names many struct fields at the same offsets. Adopt its names
-  where the code supports them.
 
 ## Rules
 - **Never change a shared struct's size or field offsets.**

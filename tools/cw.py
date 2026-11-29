@@ -7,8 +7,9 @@
     cw.py land NAME [-m MSG]  3-way merge into main, rebuild, whole-bin sha gate, commit "MSG [cw]" (default "cleanup: FILE [cw]")
     cw.py list            open cleanup workspaces
 
-NAME is the workspace name printed by `new` (clean.game_79F10). Same lock, RAM builds, crash recovery and
-sha gate as mw.py, and the same environment variables (CONKER_WS, CONKER_CONTAINER, CONKER_REPO).
+NAME is the workspace name printed by `new` (clean.game_79F10). Same lock, build directories, crash recovery
+and sha gate as mw.py, and the same environment variables (CONKER_WS, CONKER_CONTAINER, CONKER_REPO,
+CONKER_RAM).
 The verdict is the whole code bin's sha1: a cleanup lands only if the ROM is unchanged.
 """
 import os, argparse, fcntl, filecmp, json, re, shutil, subprocess, sys, time
@@ -92,6 +93,7 @@ def cmd_new(a):
             sys.exit(f"{ws} exists (use --force to recreate)")
         attic = WS_ROOT / ".attic"
         attic.mkdir(exist_ok=True)
+        mw.free_build(ws / "conker")  # the attic keeps the sources; a build can be made again
         ws.rename(attic / f"{name}.{time.strftime('%Y%m%d-%H%M%S')}")
     with open(LOCK, "a") as lk:
         fcntl.flock(lk, fcntl.LOCK_SH)
@@ -128,6 +130,7 @@ def new_tree(a):
             sys.exit(f"{ws} exists (use --force to recreate)")
         attic = WS_ROOT / ".attic"
         attic.mkdir(exist_ok=True)
+        mw.free_build(ws / "conker")  # the attic keeps the sources; a build can be made again
         ws.rename(attic / f"{name}.{time.strftime('%Y%m%d-%H%M%S')}")
     with open(LOCK, "a") as lk:
         fcntl.flock(lk, fcntl.LOCK_SH)

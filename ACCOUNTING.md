@@ -85,6 +85,16 @@ function shares its register use and its first 13 instructions with `math_mtxSca
 A function can meet several rules. GCC is ruled out as the source of the rule-proven code: GCC's `move`
 assembles to `addu rd,rs,zero`, which appears 9 times in all compiled C and never in these functions.
 
+### History of the proof rules
+
+- 2026-11-24: the first audit converted 94 functions to hand-written asm by rules a to c. Rules d and e
+  were added the same day: neither pattern occurs in the 5,746 functions that were matched C then. A
+  second pass converted 17 more functions by them, and `func_150ADAF0`.
+- 2026-11-25: a third pass added the rules that are now part of b (`syscall`), f, g, h, i and k, each
+  found 0 times in compiled C.
+- Rule a includes `bzero` and `__osSetFpcCsr`: their ultralib source, assembled by the full IDO 5.3
+  toolchain in the image (`/opt/ido/5.3/cc -O1`, with `as0`), gives the same bytes.
+
 ### Search tier (8 functions, 592 bytes)
 
 These meet none of the rules above. The project owner accepted them as hand-written on this evidence:

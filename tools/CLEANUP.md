@@ -2,8 +2,7 @@
 
 Goal: turn one already-matching C file into idiomatic, readable C **without changing a single byte of the ROM**.
 Every function in it stays byte-identical. The verdict is the whole-ROM sha1, exactly as for matching.
-Commands run from the repository root. `$CONKER_WS` and `$CONKER_REF` are described in "Paths" in
-AGENTS.md.
+Commands run from the repository root. `$CONKER_WS` is described in "Paths" in AGENTS.md.
 
 ## Loop
 ```
@@ -72,14 +71,6 @@ python3 tools/cw.py land  clean.<name> -m "what you cleaned"   # merge into main
 - Moving functions between files, or touching the yaml, Makefile or asm.
 - Reordering functions or statements across functions. -g3 line numbers steer IDO's scheduler (as1 breaks
   ties by source line), so even reformatting can change bytes; check after every change.
-
-## Reference: the other Conker decomp (read-only)
-`$CONKER_REF` (your optional clone of DevOldSchool/conkers-bfd-decomp) has matched C for many of the same
-functions, under the **same** `func_XXXXXXXX` names (same addresses). For each of your functions,
-`grep -rn "func_XXXXXXXX(" "$CONKER_REF/src"` finds its version.
-- Adopt its struct types, field names and local names wherever they describe the same memory layout and meaning.
-- `config/symbols/*.txt` there names a few addresses; note them in your result, but don't rename (see above).
-- Never run its scripts or build it.
 
 ## Result
 When the file is done, or you are low on context, make sure everything that matches has been landed. Then

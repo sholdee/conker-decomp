@@ -1,10 +1,19 @@
 # Conker decompilation — maintainer and agent runbook
 
-All US code is byte-matching C (IDO 5.3, mostly `-O2 -g3`) or proven hand-written asm (ACCOUNTING.md).
-Every change must keep the ROM byte-identical. The gate is the ROM sha1 (inner
-`conker/build/conker.us.bin` = `842e3d34…`, outer `build/conker.us.z64` = `4cbadd3c…`) plus
-`tools/accounting.py`. Locally `mw.py land`, `cw.py land` and `rename.py` enforce it; on GitHub the
-`Matching gate` workflow does.
+## Current phase
+All US code matches: every function is byte-matching C (IDO 5.3, mostly `-O2 -g3`) or hand-written
+asm with a recorded proof (ACCOUNTING.md). No stubs remain. The work now is readability: names, types
+and layout. The rules that matter most:
+- **Every change is byte-identical.** The gate is the ROM sha1 (inner `conker/build/conker.us.bin` =
+  `842e3d34…`, outer `build/conker.us.z64` = `4cbadd3c…`) plus `tools/accounting.py`. Locally
+  `cw.py land`, `rename.py` and `mvfile.py` enforce it; on GitHub the `Matching gate` workflow does.
+- **Code that exists only to match** gets a `matching:` comment at the site (CONTRIBUTING.md, "Code
+  that exists only to match").
+- **A wrong name is worse than none.** Names follow the conventions and evidence order in
+  `tools/RENAMING.md`. Without clear evidence, the address name stays.
+- **Character and model names** need runtime evidence that `tools/dyntrace` reproduces. Put the
+  rerun command (and the frame) in the commit or the PR (`tools/RENAMING.md`, "Character and model
+  names").
 
 ## Paths
 The runbooks use these names. Commands run from the repository root unless they say otherwise.
@@ -14,12 +23,11 @@ The runbooks use these names. Commands run from the repository root unless they 
   workspaces in it. The shell commands in the runbooks use the variable, so set it once:
   `export CONKER_WS=~/conker-ws`.
 - `$CONKER_CONTAINER`, default `conker-tc`: the long-running toolchain container that the tools use.
-- `$CONKER_RAM`, default `/dev/shm/conker-build`: the RAM directory for workspace `build/` trees.
-- `$CONKER_REF`: optional. Your own clone of the independent decompilation
-  (`git clone https://github.com/DevOldSchool/conkers-bfd-decomp "$CONKER_REF"`). Some runbooks use it
-  as a read-only reference. Never run its scripts or build it.
+- `$CONKER_RAM`: optional. A RAM directory for workspace `build/` trees, for example
+  `/dev/shm/conker-build`. If it is not set, each workspace keeps its `build/` on disk inside the
+  workspace. Set it for both `run.sh` and the tools; `$CONKER_RAM_MB` (default 10000) caps its size.
 - `$CONKER_COAUTHOR`, default `Claude Opus 5.5 <noreply@anthropic.com>`: the `Co-Authored-By` trailer that
-  `cw.py land` writes. Set it to the model that made the change.
+  `cw.py land`, `rename.py` and `mvfile.py` write. Set it to the model that made the change.
 
 ## Toolchain
 Builds run in the podman container `conker-tc`, made from `tools/toolchain/Containerfile` (Ubuntu
@@ -30,20 +38,37 @@ podman start conker-tc   # or create it: tools/toolchain/run.sh
 podman exec -d conker-tc python3 "$PWD/tools/toolchain/tcd.py" "$CONKER_WS/.tcd.sock"   # after a start
 podman exec -w "$PWD" conker-tc bash -c 'make -C conker -j32 && make -C conker replace && make -j16'
 ```
-`run.sh` mounts the repository, `$CONKER_WS` and `$CONKER_RAM` at the same paths inside the
-container, so the same paths work on both sides.
-A clean build of the code bin is ~5 s; one file + relink + sha ~0.6 s. `mw.py` sends commands to
-the `tcd` socket daemon when it is up — `podman exec` serializes on podman's lock and took
-20-40 s per call with a 16-agent fleet; it remains the fallback.
+`run.sh` mounts the repository, `$CONKER_WS` and (if it is set) `$CONKER_RAM` at the same paths
+inside the container, so the same paths work on both sides. The tools send commands to the `tcd`
+socket daemon when it is up, and fall back to `podman exec` (slow under load).
+A clean build of the code bin is ~5 s; one file + relink + sha ~0.6 s.
+
+`tools/shifttest/shift_test.sh` and `tools/dyntrace/dyntrace.sh` run their own containers. By default
+they use the toolchain image `conker` that README.md builds (`TOOLCHAIN_IMAGE` overrides it). An image
+built before IDO moved to `/opt/ido` fails: rebuild it with `--rebuild` on either script, or set
+`TOOLCHAIN_IMAGE=conker-tc`.
 
 ## Workspaces
 - Editing matched C (cleanup, naming, types): `tools/cw.py` (see `tools/CLEANUP.md`, `tools/SHARED.md`).
   `cw.py new FILE` or `--tree ITEM`, then `check` (names every function whose bytes moved) and `land`.
-- Renaming symbols tree-wide: `tools/rename.py` (see `tools/RENAMING.md`).
-- Re-matching a function from asm: `tools/mw.py` (see `tools/MATCHING.md`). Replace its C body with a
-  `#pragma GLOBAL_ASM` stub, then `mw.py new FUNC`, `check`, `land`.
+- Renaming symbols tree-wide: `tools/rename.py` (see `tools/RENAMING.md`). Moving files: `tools/mvfile.py`.
+- Re-matching a function from asm: `tools/mw.py` (see `tools/MATCHING.md`). Rarely needed now, since
+  no stubs remain. Replace the function's C body with a `#pragma GLOBAL_ASM` stub, then
+  `mw.py new FUNC`, `check`, `land`.
 Workspaces never touch the main tree, so any number can run in parallel; `land` is the only writer
 and re-gates every merge.
+
+## Evidence and test tools
+- `tools/dyntrace/dyntrace.sh`: the runtime evidence harness. It boots a traced ROM in an emulator and
+  records which functions run and the values that probes log (`tools/dyntrace/README.md`).
+- `tools/boundaries.py` writes `docs/file-boundaries.tsv` and `docs/file-boundary-candidates.tsv`: the
+  graded evidence for each file boundary. A layout change (split, merge, moved boundary) follows the
+  evidence rules in ACCOUNTING.md, "File boundaries".
+- `tools/shifttest/shift_test.sh --levels`: moves code and boots the game in attract mode and in
+  levels, to test relocation (CONTRIBUTING.md, "Emulator shift test").
+- Anti-tamper checks: six checks sum code (a build with moved code fails them) and one reads the ROM.
+  `tools/dyntrace/levelpatch.py` switches them off in a test copy. Keep their comparisons and constants
+  as they are, or it cannot find them (CONTRIBUTING.md, "Anti-tamper checks").
 
 ## Build features that make C matchable
 - `tools/rodata_extern.py` (post-compile, in the Makefile): removes IDO's alignment padding at file
@@ -65,7 +90,8 @@ mkdir -p conker/expected && cp -r conker/build conker/expected/   # golden objec
 
 ## Translation-unit splits (tools/split_tu.py)
 IDO carries state across a file, so a function can be unmatchable only because it shares a file
-with code that was really in another TU. To split `src/game_X.c` at ROM offsets A, B…:
+with code that was really in another TU. Split only where the evidence shows a boundary (ACCOUNTING.md,
+"File boundaries"). To split `src/game_X.c` at ROM offsets A, B…:
 1. add `- [0xA, c, game_A]` (…) after the file's entry in `conker/conker.us.yaml`;
 2. run splat in the container (`python3 ../tools/n64splat/split.py conker.us.yaml` from `conker/`;
    keep main's `undefined_*_auto.txt`) — it writes the new asm dirs and `conker.ld` (both gitignored);
@@ -73,7 +99,6 @@ with code that was really in another TU. To split `src/game_X.c` at ROM offsets 
    gets its own functions, and a prototype in place of each moved definition (what later callers saw);
 4. delete `conker/build/conker.us.bin`, rebuild, and check the sha1 (a stale bin passes silently).
 `split_tu.py transplant FUNC OLDFILE NEWFILE` moves an attempt written against the old layout.
-DevOldSchool/conkers-bfd-decomp's yaml was the source for the first 39 files (2026-11-16).
 
 ## libultra from ultralib (conker/ultralib.mk)
 
@@ -98,25 +123,16 @@ libultra files whose SDK source is C are built from ultralib's 2.0G sources, unm
 
 ## Hand-written asm (hasm segments, conker/src/*.s)
 Functions proven hand-written live as committed `conker/src/<name>.s` files, from yaml `hasm` segments
-(`hasm_in_src_path: True`). splat writes each file once and never overwrites it. Proof rule, which is strict:
-a function becomes hasm only if (a) a hand-written SDK `.s` reproduces its bytes exactly, or (b) it contains an
-instruction IDO 5.3 -mips2 cannot emit (cop0/TLB/cache ops, 64-bit `d*`/`ld`/`sd`, trapping
-`add`/`addi`/`sub`), or (c) a dataflow check shows it reads a register that is neither an ABI input nor
-written first. Two further rules (2026-11-24) were checked against IDO's own output, 5,746 matched C
-functions, with zero occurrences: (d) an opcode-2 `j`, or a branch that leaves the function
-(IDO uses `b` for local jumps and never tail-calls); (e) a bare `cvt.w.s`/`cvt.w.d` with no `ctc1` in the
-function. GCC output is ruled out because GCC's `move` assembles to `addu rd,rs,zero` (9 in all compiled C,
-0 in these functions). Patterns that do appear in compiled C are not proof: `ra` saved above the frame,
-a second sp allocation, `addiu r,zero,0`. The 2026-11-24 audit converted 94 functions, and a second pass converted 17 more (rules d/e) plus func_150ADAF0. A third pass (2026-11-25) added
-rules each found 0 times in compiled C: `syscall`; no return (falls into the next function); a store below `$sp`
-before the frame exists; `ra` saved in the outgoing-argument area or without allocating a frame; an odd FPR as a
-single-precision arithmetic operand; `jal` without saving `ra`; every `mul.s` (6 or more) followed by a `nop`
-(compiled C peaks at 67%); and object boundaries (IDO pads every C object's `.text` and `.rodata` to 16 at both
-ends, so a function that meets proven asm at a non-16-aligned code or rodata address shares its object).
-`bzero` and `__osSetFpcCsr` are source-identical with ultralib assembled by the full IDO 5.3 toolchain
-(`/opt/ido/5.3/cc -O1` in the image, which includes `as0`). See ACCOUNTING.md. No unproven
-function remains: `tools/accounting.py` checks that all US code is matched C or hasm with a recorded proof
-(rules computed from the instructions, plus `tools/hasm_proofs.tsv` for rules a, c and the search tier).
+(`hasm_in_src_path: True`). splat writes each file once and never overwrites it. The proof rule is
+strict: a function becomes hasm only by a rule in ACCOUNTING.md ("Hand-written asm: proof rules"):
+(a) the SDK's own `.s`, assembled by the full IDO 5.3 toolchain (`/opt/ido/5.3/cc`, with `as0`),
+gives its bytes; (b) it has an instruction IDO 5.3 `-mips2` cannot emit; (c) a dataflow check shows it
+reads a register that is neither an ABI input nor written first; or it has a pattern that occurs 0
+times in the game's IDO-compiled C (an opcode-2 `j`, `cvt.w.s` with no `ctc1`, a non-16-aligned
+object boundary and the others in its table). A new rule needs the same 0-occurrence check. Patterns that do
+appear in compiled C are not proof: `ra` saved above the frame, a second sp allocation,
+`addiu r,zero,0`. `tools/accounting.py` checks every function: rules computed from the instructions,
+plus `tools/hasm_proofs.tsv` for rules a, c and the search tier.
 Layout notes:
 - The init and game code segments use `subalign: 4`: hasm splits put object boundaries on 4-byte addresses.
 - ASFLAGS has `-no-pad-sections`.

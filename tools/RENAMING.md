@@ -26,12 +26,8 @@ Use the first kind of evidence that exists:
 3. **Descriptive names.** Use these where the code makes the meaning clear.
 4. **The address name.** Keep it in all other cases.
 
-Other sources of facts:
-- The cleaned code, its comments and the git log. Earlier waves left many naming hints there, for
-  example "func_150AD960 is a 2D distance".
-- `$CONKER_REF` (your optional clone of DevOldSchool/conkers-bfd-decomp; see "Paths" in AGENTS.md) is a
-  read-only reference. Use its facts (addresses, sizes). Never copy its
-  code.
+The cleaned code, its comments and the git log are also sources of facts. Earlier waves left many
+naming hints there, for example "func_150AD960 is a 2D distance".
 
 ## Character and model names
 Model ids (`Actor.character_type`) get their names in `enum CharacterType` in `include/structs.h`.

@@ -152,23 +152,22 @@ Fur Day* is the property of its owners, and this project is not affiliated with 
 
 ## Credits
 
-- [mkst/conker](https://github.com/mkst/conker) by Mark Street and contributors: the original project
-  this repository grew from. It worked out the ROM layout, the compressed sections and the build, and
-  matched the first functions.
-- [DevOldSchool/conkers-bfd-decomp](https://github.com/DevOldSchool/conkers-bfd-decomp): an independent
-  decompilation of the game. Its translation-unit boundaries and many struct, field and function names
-  were adopted here by address, and its data-layout notes informed the data work. It is also the place
-  to go for assets.
-- The decompilations of Rare's other N64 games, which share the modified audio library:
-  [Perfect Dark](https://github.com/n64decomp/perfect_dark) by Ryan Dwyer,
+This repository grew from [mkst/conker](https://github.com/mkst/conker) by Mark Street and
+contributors, which worked out the ROM layout, the compressed sections and the build, and matched the
+first functions.
+
+It also builds on other work. Licences and details are in [THIRD_PARTY.md](THIRD_PARTY.md).
+- Other decompilations: [DevOldSchool/conkers-bfd-decomp](https://github.com/DevOldSchool/conkers-bfd-decomp)
+  (an independent decompilation of this game: early file boundaries and some names), and Rare's other N64
+  games, which share the modified audio library: [Perfect Dark](https://github.com/n64decomp/perfect_dark),
   [Donkey Kong 64](https://gitlab.com/dk64_decomp/dk64),
   [Diddy Kong Racing](https://github.com/DavidSM64/Diddy-Kong-Racing) and
-  [Banjo-Kazooie](https://github.com/n64decomp/banjo-kazooie). Byte matches with their code gave the
-  SDK names of many audio functions and the file layout of `src/libultra/audio/`.
-- [ultralib](https://github.com/decompals/ultralib) (decompiled libultra),
-  [splat](https://github.com/ethteck/splat) and [spimdisasm](https://github.com/Decompollaborate/spimdisasm),
+  [Banjo-Kazooie](https://github.com/n64decomp/banjo-kazooie) (SDK names of audio functions and the file split of `src/libultra/audio/`).
+- Libraries and tools: [ultralib](https://github.com/decompals/ultralib),
+  [splat](https://github.com/ethteck/splat), [spimdisasm](https://github.com/Decompollaborate/spimdisasm),
   [asm-processor](https://github.com/simonlindholm/asm-processor),
   [asm-differ](https://github.com/simonlindholm/asm-differ), [m2c](https://github.com/matt-kempster/m2c),
   [decomp-permuter](https://github.com/simonlindholm/decomp-permuter),
-  [ido-static-recomp](https://github.com/decompals/ido-static-recomp), and
-  [gzip](https://github.com/mkst/gzip) patched for pre-1.5 compression output.
+  [ido-static-recomp](https://github.com/decompals/ido-static-recomp), [gzip](https://github.com/mkst/gzip)
+  (patched for pre-1.5 compression output) and [mupen64plus](https://github.com/mupen64plus) (the
+  emulator for the shift test and the trace harness).

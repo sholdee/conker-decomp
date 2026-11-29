@@ -20,8 +20,6 @@ the `.text`, then A's `.rodata`, `.data` and `.bss` also come before B's.
      of the piece. Also check references from other data.
    - IDO's layout: each unit pads its `.rodata`, `.data` and `.bss` to 16 bytes. Front-end data
      (const tables, strings) comes before the float literals and jump tables of the unit.
-   - Hints only: `docs/evidence/data-layout/` and `config/symbols/` in `$CONKER_REF` (your optional
-     clone of DevOldSchool/conkers-bfd-decomp, see "Paths" in AGENTS.md). This is a read-only reference. Use its facts (addresses, sizes, boundaries). Never copy its code.
 2. **A C unit's data goes into its C file.** Define the data with the correct type and initializer, in
    ROM order. Then give the file its slice in the yaml, and remove the externs. The procedures are in
    `tools/RODATA.md`: "Loop" for `.rodata`, "Static data and bss" for `.data` and `.bss`.
