@@ -3,5 +3,6 @@
 
 import type { FormatModule } from '../core/format.ts';
 import { leftover, padding, raw } from './basic.ts';
+import { TEXTURE_FORMATS } from './texture/index.ts';
 
-export const FORMATS: FormatModule[] = [padding, leftover, raw];
+export const FORMATS: FormatModule[] = [padding, leftover, ...TEXTURE_FORMATS, raw];

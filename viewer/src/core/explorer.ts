@@ -54,6 +54,7 @@ export class Explorer {
   private byId = new Map<string, FormatModule>();
   private unpackedCache = new Lru<Uint8Array>(96 << 20);
   private decodedCache = new Lru<Decoded>(256);
+  private memos = new Map<string, unknown>();
 
   constructor(loaded: LoadedRom, formats: FormatModule[]) {
     this.rom = loaded.bytes;
@@ -165,6 +166,15 @@ export class Explorer {
 
   asset(id: string): Asset | undefined {
     return this.assets.get(id);
+  }
+
+  /**
+   * A per-ROM value built once on first use (e.g. an index that several decoders share). `build` runs in the
+   * worker or in Node, like decode().
+   */
+  memo<T>(key: string, build: (ex: Explorer) => T): T {
+    if (!this.memos.has(key)) this.memos.set(key, build(this));
+    return this.memos.get(key) as T;
   }
 
   format(id: string): FormatModule | undefined {
