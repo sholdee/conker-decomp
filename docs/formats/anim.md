@@ -72,7 +72,7 @@ and the frames (the next entry; `frameRom`). The header goes into `AnimInstance.
 | 0x8 | u8 | step - 1: one frame is stored every `step` frames |
 | 0x9 | u8 | 0 in every clip; no code reads it |
 | 0xA | s16 | flag 0x40: the root Z at which the clip ends (`D_80088558`) |
-| | s16 | flag 0x20: the turn at the end; `actor_startAnimState` reads its low byte (header[0xB]) into `Actor.animEndTurn` |
+| | s16 | flag 0x20: the turn at the end; `actor_startAnimState` reads only its low byte (header[0xB]) into `Actor.animEndTurn` (u8). In all 31 clips with 0x20 but not 0x40, header[0xA] is the sign extension of header[0xB]; the decoder checks that, and leaves a byte that is not uncovered |
 | | u16[] | flag 0x80: one bit per bone (MSB first) for the bones with a translation track, `(bones + 15) / 16` words |
 | | u16[] | one descriptor per bone and axis (X, Y, Z): bits 0-3 the channel width, bit 4 "a scale descriptor follows", bits 5-15 the base. A scale descriptor has the same form |
 
@@ -85,8 +85,9 @@ The descriptors end before the entry does; the rest of the entry is zero up to a
 | 0x20 | end turn (above); `gAnimModAngle` is set from bone 0's Y angle |
 | 0x10 | the frames are decoded whole and blended as quaternions (`D_80088564`), not interpolated in packed form |
 
-In clip 2/33/20 both 0x40 and 0x20 are set: the root-motion reader and the end-turn reader then both read the s16 at
-0xA, and the 2 bytes at 0xC are skipped and never read.
+In clip 2/33/20 both 0x40 and 0x20 are set: the asm skips 2 bytes per flag (`func_150A8B00`), but the root-motion
+reader and the end-turn reader both read 0xA-0xB, so the 2 bytes at 0xC (not 0 there) are never read. The decoder
+leaves them uncovered.
 
 Frame count 0xFF: `actor_startAnimState` takes the length from `gLongAnimFrameCounts` for `MODEL_MIGHTY_POO` anims
 20 to 23, and 641 for the three weasel band models. Clip 2/124/72 also has 0xFF, but no code gives it a length, so
@@ -174,25 +175,64 @@ model's vertices from `gModelVtxIndices[id][part]` on.
 
 US and EU are identical in these banks. The debug prototype has the same formats, 30 more anim tables in bank 0F,
 six more entries (three clips) in bank 02 [0], and its bank 09 has one model fewer before 0x82, so the C's attachment model ids are
-one lower there (`instanceModelShift`). The ECTS prototype's banks have other meanings and are not mapped yet; the
-decoders claim nothing there.
+one lower there (`instanceModelShift`). The decoders claim nothing in the ECTS prototype: **its coverage of these formats is 0%, and this is
+still open.** Its banks are numbered differently. A search by content shows where the formats are: bank 0x03 holds
+clips (2194 of its 2201 header entries parse as clip headers with no bytes left over), bank 0x0B holds the 0A sets
+(407 of 407), all 180 files of bank 0x10 decode as anim tables, and all 69 files of bank 0x14 decode as vertex
+morphs. That is the retail bank + 1. Mapping it needs the ECTS model banks (for the skeletons), the ECTS model ids of
+the 0A pairs and the ECTS `CharacterType` values, so it waits for a shared ECTS bank map.
 
 ## Validation
 
-`viewer/scripts/anim-capture/capture.sh` runs `tools/dyntrace` (level 4, the `walk` input) with a probe after the
-`anim_buildBoneMatrices` call of `actor_computeBones`. Every 64th frame it logs the player's animation state, the
-root transform, the bone commands and the bone matrices that the game computed. `test/anim.test.ts` replays each
-capture through `eval.ts`: every matrix matches bit for bit, except in the subtree of a bone with a remap handler
-(the head, bone 12, whose handler runs at run time). The capture covers single poses, quaternion lerps, blends
-between clips, bone commands and the root-motion clips.
+`viewer/scripts/anim-capture/capture.sh` runs `tools/dyntrace` three times (about 3 minutes) with the probes of
+`probes.tsv`. One probe follows the `anim_buildBoneMatrices` call of `actor_computeBones` (bank 02 clips), the other the
+call of `anim_updateInstance` (bank 0A clips). A probe logs the inputs of the call (the AnimInstance state, the root
+transform, the bone commands, the remap bones, the height scale), the globals it leaves (`gAnimModAngle`, `D_80088554`,
+`D_80088558`) and the matrices it wrote. It logs the player every 64th frame, and every actor or AnimInstance model
+whose clip has flag 0x80, 0x20 or 0x10 once per clip quarter. The runs:
+
+- `walk`: level 4, the `walk` input, 4600 frames;
+- `force`: level 4, the `stand` input, 3800 frames, with `force.tsv`: from frame 1400 the player plays each of
+  Conker's six 0x10 clips (anims 61, 65, 167, 217, 275 and 382; 167 and 382 also have 0x40) for 360 frames. Only the
+  choice of anim is forced (`actor_playAnim`); the game computes the matrices as always;
+- `levels`: level 25, the `walk` input, 2400 frames. Type 0xA5 (`MODEL_RAPTOR_RED`) there plays the only 0x20 clips
+  that a survey of 33 levels with these probes reached.
+
+`scripts/anim-capture/fixture.ts` writes `test/fixtures/anim-capture.json`: the run-time inputs, and one hash per bone
+matrix (the first 8 hex digits of the SHA-1 of its 12 f32 bit patterns). It holds no decoded values and no ROM bytes;
+the raw rows stay in `build/anim-capture`. `test/anim.test.ts` replays the 305 distinct captures (188 actor, 117
+AnimInstance) through `eval.ts` and compares every bone:
+
+- Every matrix outside the subtree of a bone with a remap handler (`gBoneRemapLists`, run-time code that the port does
+  not run) matches bit for bit, and so do `gAnimModAngle` and the root motion. In the handler subtrees, only these
+  differ: Conker's head (matrices 12-15, remap value 1; `MODEL_CONKER` and `_LOD4`) in 19 captures, the subtree of
+  bone 4 of `MODEL_SHC_SOLDIER` (4-15, value 2) in 6 and of bone 5 of `MODEL_RAPTOR_RED` (5-7, value 2) in 5. The
+  subtree of Conker's bone 7 (value 1) matches in every capture. The test pins these counts.
+- An AnimInstance capture does not say which bank 09 model it is: the test takes the model with `numParts` bones whose
+  matrices all match. For sets 9, 13, 14 and 25 that is the model that `instance.ts` pairs with the set.
+- The test counts the captures per path and asserts that each path occurs. In the current fixture: single pose 245,
+  blend between clips 51, quaternion lerp of the next frame (0x10, `func_150A8A00`) 9, the 0x10 path with root motion
+  (re-weighted from `D_8008855C`) 3, translations (0x80, `.L150A8B84`) 70, blended translations of two 0x80 clips
+  (`func_150A8538`) 4, end turn (0x20, `gAnimModAngle`) 10, root motion (0x40) 8, bone commands 57, height scale 91.
+
+Checked by reading the code only: the 0x10 path of a clip that also has 0x80 (only 2/22/18 has both, and no run reached
+it), and the clips of the 0A sets other than 9, 13, 14 and 25.
 
 ## Anomalies
 
-- 2/82/0 (`MODEL_CARL_AND_QUENTIN`): the descriptors run 2 bytes past the 64-byte header, and the header says step 9
-  while the frames entry holds 75 frames of 17 bytes, of which the descriptors read 11. 450 bytes stay uncovered.
+- 2/82/0 (`MODEL_CARL_AND_QUENTIN`): no anim table entry plays this clip. The header contradicts its frames: the
+  descriptors run 2 bytes past the 64-byte header, so the game would read its last descriptor from stale
+  `AnimInstance.header` bytes (the decoder reads 0 there, which need not be what the game sees), and the header says
+  75 frames at step 9 (10 stored frames read) while the entry holds 75 frames of 17 bytes, of which the descriptors
+  read 11. The decoder claims only the 10 frames that the header reaches (11 bytes each); 1165 bytes stay uncovered.
+  When the descriptors overrun or the entry holds far more frames than the header reaches (more than twice the
+  frames, plus 8), only those frames are claimed. Other clips with a few extra whole frames (2/124/72, 2/146/42 and
+  others) are decoded whole.
 - 2/83/36 (`MODEL_RAPTOR`): frames are 61 bytes; the descriptors read 59 (471 bits). The 2 bytes at the end of each
   frame are not zero. If the root Z channel had 16 bits, the width would not fit the low nibble of header[7] and
   would set flag 0x10 instead; such a reading gives smoother angles, but the game reads 0 bits. 16 bytes uncovered.
 - Two entries of the Conker table (0x239 and 0x34E) name clips whose frames entry is empty.
-- `HitReaction.pad21` is 0x0E in hit 7 of tables 0F/0 and 0F/128; no code reads it.
+- `HitReaction.pad21` is 0x0E in hit 7 of tables 0F/0 and 0F/128 (and of 21 tables in the debug ROM); no code reads
+  it, and the decoder leaves it uncovered. The pad bytes of `TimedEvent`, `ActorReaction`, `HitReaction` and
+  `ScriptEntry` count as padding only when they are 0.
 - `gModelAnimGroup3` lists `MODEL_TEDIZ_VARIANT_1` twice.
