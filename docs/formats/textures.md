@@ -247,6 +247,13 @@ vertex. The view flips the image so it stands upright.
 `gParticleTexInfos` is found by its shape: the offset where every bank-00 file is exactly
 `frameSize * frameCount` bytes. On US the known address is checked first.
 
+Which files the game loads: only the ids of a level's slot table. `sprite_initParticleSlots` reads 15
+`ParticleResource {u16 id; u16 flags}` from `0x0C [level][10]`, and `sprite_loadParticleTextures` loads `rom_findPath(2,
+0, id)` for each id that is not 0xFF; no other C loads bank 00. Over all levels (`viewer/scripts/triage/particle-slots.ts`),
+US, EU and debug pick the same 26 ids (0, 1, 3, 4, 12, 14-16, 18, 19, 26-28, 30-36, 38, 50, 51, 54, 65, 67); ECTS picks 19
+of them. The other 43 files (on US) are never loaded. Among them are the six files stored without rzip (US 40-45), so
+`sprite_freeTypeTextures` never passes an unpacked file to `boot_decompress`. The decoder still shows every file.
+
 ## HUD image panel ids (bank 1D)
 
 `hud_drawImagePanel` (`src/game/Hud/HudOverlay/hudoverlay.c`) loads `rom_loadPathTo(&table, 1, 0x1D)` as a
