@@ -39,6 +39,8 @@ export interface RuntimeTextureUse {
    * reading of another size belongs to another texture the segment holds at other times.
    */
   tableSize?: { w: number; h: number };
+  /** A texture-table entry no ported code picks for this segment ('dl-table' evidence). */
+  weak?: boolean;
   src: string;
 }
 
@@ -167,6 +169,8 @@ export function runtimeTextureUses(ex: Explorer, sizes: Map<number, number>, iss
     const tableSize = new Map<number, { w: number; h: number }>();
     for (const t of value?.textures ?? []) if (t.width && t.height && !tableSize.has(t.id)) tableSize.set(t.id, { w: t.width, h: t.height });
     const seen = new Set<string>();
+    // Textures the display lists also load themselves (segment 0): those uses decide them.
+    const direct = new Set(mesh.images.filter((i) => i.ref.kind === 'pool').map((i) => i.ref.id));
     mesh.materials.forEach((m, mi) => {
       if (!m.texture.on) return;
       for (const tile of m.tiles) {
@@ -178,7 +182,7 @@ export function runtimeTextureUses(ex: Explorer, sizes: Map<number, number>, iss
         const slot = bySeg.get(seg);
         // The level models this material belongs to may bind the segment themselves (their behaviour).
         const own = [...(parts.get(mi) ?? [])].map((p) => partBinds.get(p)?.get(seg)).filter((b) => b !== undefined);
-        let textures: { id: number; from: string }[];
+        let textures: { id: number; from: string; weak?: boolean }[];
         let palBind: { seg: number; entries: 16 | 256 } | undefined;
         if (own.length) {
           textures = own.flatMap((b) => b.ids);
@@ -189,6 +193,14 @@ export function runtimeTextureUses(ex: Explorer, sizes: Map<number, number>, iss
           // sample the segment get nothing from it.
           if (level !== undefined && (seg === 4 || seg === 5) && slot.note.includes('prop_animateTexture')) continue;
           textures = slotTextures(slot);
+          // src: objectupdate.c:actor_bindSwapTextures is the only code that binds a model's texture table
+          // (gModelTextures[character_type], every entry loaded by modelload.c:model_load): entries go to
+          // segments 6, 7 (eyes) and 10, 11 (Actor.swapTexture, which other code sets as well). So an entry the
+          // face code does not pick is still drawn through one of these segments, at its recorded size.
+          if (a.format === 'model' && [6, 7, 10, 11].includes(seg))
+            (value?.textures ?? []).forEach((t, k) => {
+              if (!textures.some((x) => x.id === t.id) && !direct.has(t.id)) textures.push({ id: t.id, from: `texture table ${k}, bound only to segments 6, 7, 10, 11`, weak: true });
+            });
         }
         for (const t of textures) {
           const size = sizes.get(t.id);
@@ -198,7 +210,7 @@ export function runtimeTextureUses(ex: Explorer, sizes: Map<number, number>, iss
           seen.add(key);
           const r = img.tlut?.ref;
           const pal = palBind && r?.kind === 'slot' && r.id === palBind.seg && r.offset === 0 ? palBind.entries : paletteOf(r, seg, t.id, size, bySeg);
-          out.push({ id: t.id, image: img, tile, ownPalette: pal, tableSize: tableSize.get(t.id), src: `${a.id} segment ${seg} (${t.from})` });
+          out.push({ id: t.id, image: img, tile, ownPalette: pal, tableSize: tableSize.get(t.id), weak: t.weak, src: `${a.id} segment ${seg} (${t.from})` });
         }
       }
     });

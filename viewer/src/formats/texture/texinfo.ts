@@ -55,14 +55,16 @@ export interface Candidate {
   prior?: boolean;
 }
 
-export type EvidenceKind = 'table' | 'code' | 'sky' | 'dl' | 'dl-runtime' | 'size';
+export type EvidenceKind = 'table' | 'code' | 'sky' | 'dl' | 'dl-runtime' | 'dl-table' | 'size';
 
 /**
  * Evidence ranks, strongest first; the kinds within one rank are weighed together. 'dl-runtime' is the
  * tile state of a display list that samples a segment the game code binds to the texture (runtimetex.ts):
- * the same kind of evidence as a segment-0 load, so it ranks with 'dl'.
+ * the same kind of evidence as a segment-0 load, so it ranks with 'dl'. 'dl-table' is weaker: a character's
+ * texture-table entry that no ported code picks, read with the tile of one of the four segments the table
+ * can be bound to, at the size the table records.
  */
-export const EVIDENCE_RANKS: EvidenceKind[][] = [['table', 'code'], ['sky'], ['dl', 'dl-runtime']];
+export const EVIDENCE_RANKS: EvidenceKind[][] = [['table', 'code'], ['sky'], ['dl', 'dl-runtime'], ['dl-table']];
 
 export interface Evidence {
   kind: EvidenceKind;
@@ -362,12 +364,18 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     try {
       for (const u of runtimeTextureUses(ex, sizes, issues)) {
         const r = imageReading(u.image, u.tile, u.ownPalette);
-        // The segment holds this texture only when the tile reads it at the size the texture table records.
-        if (r && u.tableSize && (r.info.w !== u.tableSize.w || r.info.h !== u.tableSize.h)) {
-          runtimeSkipped++;
-          continue;
+        if (!r) continue;
+        // The segment holds this texture only when the tile reads it at the width the texture table records;
+        // the table's height is the texture's own (a block load of a mip chain reads as a taller image).
+        if (u.tableSize) {
+          const fit = r.info.w === u.tableSize.w && withMips({ ...r.info, h: u.tableSize.h }, sizes.get(u.id) ?? -1);
+          if (!fit) {
+            runtimeSkipped++;
+            continue;
+          }
+          r.info = { ...r.info, h: u.tableSize.h };
         }
-        if (r) add(u.id, 'dl-runtime', u.src, r.info, r.note);
+        add(u.id, u.weak ? 'dl-table' : 'dl-runtime', u.src, r.info, r.note);
       }
     } catch (e) {
       issues.push(`dl-runtime: ${(e as Error).message}`);
