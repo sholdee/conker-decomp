@@ -119,6 +119,7 @@ void actor_hitSpawnTrails(Actor *obj, s32 arg) {
 
 /* Hit handler 9: spawns a flamethrower controller (tick 35, flamethrower_updateController) for obj, whose flame
  * stays alive while obj's animation is one of the two in arg. */
+/* Fact: called only from actor_updateContextB context 0x15: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M4b7 (frame 4074, tally/hits_handler.tsv). */
 void actor_hitSpawnFlamethrower(Actor *obj, FlameAliveAnims *arg) {
     TimedEffect *effect;
     struct {

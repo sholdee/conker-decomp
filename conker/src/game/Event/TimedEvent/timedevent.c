@@ -2955,6 +2955,8 @@ void event_playIntelAnimSeq(void) {
     actor_playAnim(gCurrentActor, gCurrentActor->intel_animseq, 1.2f, 3.0f, gEventResult, 0.0f, 0);
 }
 
+/* Anim state 34, only on entries 88, 367 and 611 (one anim asset; actor_kill starts 88 and 367): plays 89 when the death anim ends.
+ * Fact: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M5b7 (88 at frame 1299, 89 at 1331); M3b7 (367 at 1552). */
 void event_playPostDeathAnim(void) {
     actor_playAnim(gCurrentActor, 89, 1.0f, 3.0f, 0.0f, 0.0f, 0);
 }
@@ -3892,6 +3894,9 @@ void event_setWeaponStatus(void) {
     gCurrentActor->mv->weapon_status = gEventParam;
 }
 
+/* Sets mv->unk94 (the gas-mask flag: every writer goes with PART_SET_GAS_MASK); while it is 1, the player's sounds use
+ * bus 1 at full volume (sound_playActorSound1) and the mix fallback is selector 5. gTimedEventProcs[158], and inst_context 3/4.
+ * Fact: event 158 runs only in the gas-mask anims 337 (param 1) and 334 (param 0): TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M9b7 (frame 3644). */
 void event_setWearingGasMask(void) {
     if (gCurrentActor->mv != NULL) {
         if (gEventParam == 1) {

@@ -785,6 +785,8 @@ void effect_attachArmyHelmet(Actor *obj) {
     collision_createPartSet(obj, PART_SET_CIGAR, 1.0f, 0);
 }
 
+/* Sets the gas-mask flag (see event_setWearingGasMask) and attaches PART_SET_GAS_MASK. No caller.
+ * Fact: set 23 is a gas mask: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --gallery 1-25 --frames 2600 L4 (frame 2436). */
 void effect_attachGasMask(Actor *obj) {
     if (obj->mv != NULL) {
         obj->mv->unk94 = 1;

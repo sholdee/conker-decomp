@@ -456,7 +456,9 @@ void effect_freeZoneEmitter(ZoneEmitter *obj) {
 }
 
 /* TriggerZone handler: sends message 0x60034 to `target` with its facing angle and the index of the actor
- * of the zone's ZoneEffect (-1 if none). */
+ * of the zone's ZoneEffect (-1 if none). Message 0x60034 is gDefaultHitReactions[52]: reaction 0x2B, 7 damage, handler
+ * effect_hitReactSetOnFire. */
+/* Fact: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M4b7 (frame 1084, tally/hits_scripted.tsv). */
 void particle_hitActorWithFireInZone(Actor *target, TriggerZone *zone) {
     ZoneEffect *obj;
     Actor *actor;

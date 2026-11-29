@@ -393,8 +393,9 @@ u16 actor_pickRandomAnim(Actor *obj, u16 animA, u16 animB, u16 animC) {
 }
 
 
-/* Handles the scripted move requested in unk7B, then the default B-button move; plays the
- * chosen animation unless `noPlay` is set. */
+/* Handles the one-shot action requested in inst_context (then clears it), then the default B-button move; plays
+ * the chosen animation unless `noPlay` is set. */
+/* Fact: it starts anims 337/334 (inst_context 3/4, the gas mask on/off) and the B move 70: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M9b7 (frames 3322, 3631); the moves chain on L0 (tools/dyntrace inputs, frame 4701). */
 void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noPlay, s32 lockB) {
     s32 anim;
     f32 speed;
@@ -1026,6 +1027,7 @@ static const u16 D_800996D0[] = { 0x01A4, 0x0350, 0 };
 /* Per-frame handler for the object's held item / special action `act`: starts, steps and ends
  * it from the held and pressed buttons. Returns the animation started (0 or 999 for none), or
  * 1000 when the action consumed the input. */
+/* Fact: anims of every context start here, e.g. 231 in context 0x15 (the flamethrower): TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M5b7 (frame 2023, tally/anims.tsv). */
 s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height, s32 nested, s32 act, s32 isStunned, s32 expired, s32 noPlay) {
     s32 anim;
     f32 speed;
