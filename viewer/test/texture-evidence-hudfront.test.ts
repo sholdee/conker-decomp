@@ -67,10 +67,13 @@ describe('hudfront evidence', () => {
     for (const id of proto) {
       const e = idx.entries.get(id)!;
       expect(describeInfo(e.info)).toBe('RGBA32 32x32');
-      // no load status proves that US never loads them: shown, not counted
-      expect(e.uncounted).toBeTruthy();
+      // The load census proves that US never loads them (no hud_drawSprite call reaches the ids): counted.
+      expect(e.uncounted).toBeUndefined();
+      expect(e.unused).toContain('no call of texture_getAddress');
     }
     expect(PACKAGE.filter((id) => idx.entries.get(id)!.guess)).toHaveLength(60);
+    // Every file of the package is one the US game never loads (evidence/census.ts: the hud_drawSprite calls, one by one).
+    for (const id of PACKAGE) expect(idx.entries.get(id)!.load?.map((s) => `${s.by}:${s.status}`), `tex ${id}`).toEqual(['census:never-loaded']);
     // the module gives no load statuses
     expect(hudfront.status).toBeUndefined();
   });

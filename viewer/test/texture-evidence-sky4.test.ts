@@ -212,8 +212,10 @@ for (const v of ALL) {
           expect(e.info.interleaved).toBe(true);
           expect(e.info.tlut).toBe('rgba16');
           if (v === 'us') {
-            expect(e.load?.map((s) => s.status)).toEqual(['never-loaded']);
+            // Two proofs: this module's (the sky code and the sky4 trace) and the load census (no call site gives the id).
+            expect(e.load?.map((s) => `${s.by}:${s.status}`).sort()).toEqual(['census:never-loaded', 'sky4:never-loaded']);
             expect(e.uncounted).toBeUndefined();
+            expect(e.unused).toBeTruthy();
           } else expect(e.uncounted).toBeDefined();
           n++;
         }

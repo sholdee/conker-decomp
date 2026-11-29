@@ -3,7 +3,22 @@
 // on the enumeration), and the package's counts. Holds no game data: ids, counts and reading names only.
 
 import { describe, expect, it } from 'vitest';
-import { census, CALL_SITES, gameTextHasIconMarks, hudStream, LOADED_US, NUM_TEXTURES, parseIdRanges, reachableIds, resolveScan, settimgSuperset } from '../src/formats/texture/evidence/census.ts';
+import {
+  census,
+  CALL_SITES,
+  gameTextHasIconMarks,
+  hudSpriteCalls,
+  hudStream,
+  LOADED_US,
+  modelDlParts,
+  NUM_TEXTURES,
+  parseIdRanges,
+  reachableIds,
+  resolveScan,
+  settimgSuperset,
+  UNIT_HUD_SPRITES,
+} from '../src/formats/texture/evidence/census.ts';
+import { HUD_TRACE_DRAWS } from '../src/formats/texture/evidence/hudfront.ts';
 import { describeInfo, loadVerdict, textureIndex, WEAK_KINDS, type TexIndexEntry } from '../src/formats/texture/texinfo.ts';
 import { readGameTables } from '../src/runtime/tables.ts';
 import { rzipSize } from '../src/core/rzip.ts';
@@ -42,6 +57,21 @@ describe('census walks', () => {
   it('parses the id list', () => {
     expect([...parseIdRanges('1-3 a 1E51')]).toEqual([1, 2, 3, 10, 0x1e51]);
   });
+
+  it('finds the display-list parts of a bank 1 model, and refuses other bytes', () => {
+    // ModelHeader: seven (offset, size) sections; section 1 (dlists) holds one offset per part.
+    const b = new Uint8Array(0x80);
+    const w = (o: number, v: number) => b.set([v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255], o);
+    for (let i = 0; i < 7; i++) w(i * 8, 0xffffffff);
+    w(0x08, 0x38); // dlists at 0x38 ...
+    w(0x0c, 8); // ... 8 bytes: two parts
+    w(0x38, 0x40);
+    w(0x3c, 0x60);
+    expect(modelDlParts(b)).toEqual([0x40, 0x60]);
+    w(0x3c, 0x64); // a part that is not 8-aligned: not a model
+    expect(modelDlParts(b)).toBeUndefined();
+    expect(modelDlParts(new Uint8Array(16))).toBeUndefined();
+  });
 });
 
 function ctxOf(ex: Explorer): EvidenceCtx {
@@ -71,6 +101,34 @@ describe.skipIf(!hasRom('us'))('census on the US ROM', () => {
     expect(gameTextHasIconMarks(ex)).toBe(false);
   });
 
+  it('enumerates the dead call, the bank 1 walks and the gHudSprite draws exactly', async () => {
+    const ex = await explorer('us');
+    const ctx = ctxOf(ex);
+    const reach = reachableIds(ctx);
+    // One dead call: the sky preload (gExpansionPak is only ever cleared). It gives no id.
+    expect(CALL_SITES.filter((c) => c.dead).map((c) => c.at)).toEqual(['Collision/MapBackground/mapbackground.c:collision_initMapBackground']);
+    expect(CALL_SITES.filter((c) => !c.dead && !c.via.length)).toEqual([]);
+    expect([...reach.values()].some((why) => [...why].some((w) => w.includes('mapbackground')))).toBe(false);
+    // Every bank 1 file is a model whose parts are walked as model_load walks them.
+    const models = [...ex.assets.values()].filter((a) => a.bank === 0x01 && a.path?.length === 2);
+    expect(models.length).toBeGreaterThan(150);
+    expect(models.filter((a) => !modelDlParts(ex.unpacked(a))).map((a) => a.id)).toEqual([]);
+    // 0x1D7: named only by vertex bytes of t/1/129 that look like a G_SETTIMG at a 4-aligned offset.
+    expect(settimgSuperset(ex.unpacked('t/1/129'))).toContain(0x1d7);
+    expect(reach.has(0x1d7)).toBe(false);
+    // Every hud_drawSprite call that the hudfront trace saw is one of the enumerated calls, with its grid and frame.
+    const calls = hudSpriteCalls(ctx);
+    const unit = readGameTables(ex.game, ex.version);
+    const structs = UNIT_HUD_SPRITES.map(([vram, tiles]) => ({ texId: unit.textureWords![(vram - 0x80090150) / 4], tiles }));
+    const missing = HUD_TRACE_DRAWS.filter((t) => {
+      const tiles = t.columns * t.rows;
+      const viaGlobal = calls.some((c) => c.texId === t.texId && c.tiles === tiles && c.frames.includes(t.frame));
+      const viaStruct = t.frame === 0 && structs.some((x) => x.texId === t.texId && x.tiles === tiles);
+      return !viaGlobal && !viaStruct;
+    });
+    expect(missing).toEqual([]);
+  });
+
   it('gives the load status of the package and of the guessed textures', async () => {
     const ex = await explorer('us');
     const ix = textureIndex(ex);
@@ -80,14 +138,19 @@ describe.skipIf(!hasRom('us'))('census on the US ROM', () => {
     const st = (id: number) => censusOf(ix.entries.get(id)!);
     const own = [...OWN];
     const count = (s: string | undefined) => own.filter((id) => st(id) === s).length;
-    expect({ never: count('never-loaded'), loaded: count('loaded'), none: count(undefined) }).toEqual({ never: 127, loaded: 0, none: 5 });
+    // All but 0xBCA (bank 1D entry 6, which hud_drawImagePanel can load) are never loaded.
+    expect({ never: count('never-loaded'), loaded: count('loaded'), none: count(undefined) }).toEqual({ never: 131, loaded: 0, none: 1 });
+    expect(st(0x0bca)).toBeUndefined();
     // Never loaded and so still guessed: the runs before the TextureDesc list and the mode-menu icons.
     for (const id of [0x0083, 0x008e, 0x0305, 0x0c5b, 0x1267, 0x07b6]) {
       expect(st(id)).toBe('never-loaded');
       expect(ix.entries.get(id)!.guess).toBe(true);
     }
-    // The sky preload of mapbackground.c can load these (gExpansionPak): no status, still guessed.
-    for (const id of [0x1e0e, 0x1e16, 0x1e17, 0x1e18]) expect(st(id)).toBeUndefined();
+    // Only the dead sky preload of mapbackground.c (gExpansionPak) names these: never loaded, still guessed.
+    for (const id of [0x1e0e, 0x1e16, 0x1e17, 0x1e18]) {
+      expect(st(id)).toBe('never-loaded');
+      expect(ix.entries.get(id)!.guess).toBe(true);
+    }
     // Bank 1D entry 6: hud_drawImagePanel reads it as RGBA16, 64 wide; the height comes from the size.
     const bca = ix.entries.get(0x0bca)!;
     expect(bca.guess).toBe(false);
@@ -95,16 +158,15 @@ describe.skipIf(!hasRom('us'))('census on the US ROM', () => {
     expect(describeInfo(bca.info)).toBe('RGBA16 64x63');
     // A guessed texture the game loads: a model texture table entry (model_loadTextures).
     expect(st(0x07b5)).toBe('loaded');
-    // Over the whole pool.
     // Over the whole pool: the textures no use by the game explains (guessed, or read only by weak evidence).
     const unexplained = [...ix.entries.values()].filter((e) => e.guess || WEAK_KINDS.includes(e.decidedBy!));
     const g = (s: string | undefined) => unexplained.filter((e) => censusOf(e) === s).length;
     const tally = { unexplained: unexplained.length, never: g('never-loaded'), loaded: g('loaded'), none: g(undefined) };
     console.log(`census on US: ${JSON.stringify(tally)}`);
     expect(tally.never + tally.loaded + tally.none).toBe(tally.unexplained);
-    expect(tally).toEqual({ unexplained: 993, never: 766, loaded: 5, none: 222 });
+    expect(tally).toEqual({ unexplained: 993, never: 972, loaded: 5, none: 16 });
     // No texture has contradicting statuses.
     expect([...ix.entries.values()].filter((e) => loadVerdict(e.load).contradiction).map((e) => e.index)).toEqual([]);
-    expect(census.status!(ctxOf(ex)).filter((s) => s.status === 'never-loaded').length).toBe(766);
+    expect(census.status!(ctxOf(ex)).filter((s) => s.status === 'never-loaded').length).toBe(972);
   });
 });
