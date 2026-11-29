@@ -4,3 +4,4 @@ dist/
 *.v64
 *.n64
 *.rom
+src/wasm/*.wasm
