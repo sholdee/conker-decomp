@@ -18,6 +18,8 @@ export type ViewLoader = () => Promise<{ default: ComponentType<ViewProps<any>> 
 
 export const VIEWS: Record<string, ViewLoader> = {
   // 'texture': () => import('../formats/texture/View.tsx'),
+  code: () => import('../formats/code/View.tsx'),
+  ucode: () => import('../formats/code/View.tsx'),
 };
 
 // Note for view authors: Preact 11 does not append "px" to numeric style values. Write `${n}px`.

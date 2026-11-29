@@ -18,7 +18,7 @@ export interface GameCode {
   data?: Uint8Array;
   dataVram?: number;
   /** ROM ranges, for coverage and the ROM tree. */
-  parts: { id: string; label: string; range: Range; kind: 'code' | 'meta' | 'padding' | 'leftover' }[];
+  parts: { id: string; label: string; range: Range; kind: 'code' | 'meta' | 'padding' | 'leftover'; compressed?: boolean }[];
 }
 
 export function unpackGameCode(rom: Uint8Array, v: VersionInfo): GameCode {
@@ -58,14 +58,14 @@ export function unpackGameCode(rom: Uint8Array, v: VersionInfo): GameCode {
   const parts: GameCode['parts'] = [
     { id: 'game/header', label: 'Game code page table', range: { start: base, end: tableEnd }, kind: 'meta' },
     { id: 'game/table-pad', label: 'Page table padding', range: { start: tableEnd, end: base + offs[0] }, kind: 'padding' },
-    { id: 'game/code', label: `Game code (${pages.length} compressed 4 KB pages)`, range: { start: base + offs[0], end: lastPage }, kind: 'code' },
+    { id: 'game/code', label: `Game code (${pages.length} compressed 4 KB pages)`, range: { start: base + offs[0], end: lastPage }, kind: 'code', compressed: true },
     // The reserved space after the last page starts with a stale word left in the packer's buffer (US:
     // 80060013, a repeat of the last page's final word; tools/pad_to.py keeps it in code_padding.bin).
     ...(padStart > lastPage
       ? [{ id: 'game/code-leftover', label: 'Packer leftover bytes', range: { start: lastPage, end: padStart }, kind: 'leftover' as const }]
       : []),
     { id: 'game/code-pad', label: 'Code padding', range: { start: padStart, end: base + dataOff }, kind: 'padding' },
-    { id: 'game/data', label: 'Game .data (compressed)', range: { start: base + dataOff, end: dataEnd }, kind: 'code' },
+    { id: 'game/data', label: 'Game .data (compressed)', range: { start: base + dataOff, end: dataEnd }, kind: 'code', compressed: true },
     { id: 'game/data-pad', label: 'Data padding', range: { start: dataEnd, end }, kind: 'padding' },
   ];
   return { code, data, dataVram: v.dataVram, parts };
