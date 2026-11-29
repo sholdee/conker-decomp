@@ -84,6 +84,14 @@ export const EVIDENCE_RANKS: EvidenceKind[][] = [['table', 'code'], ['sky'], ['d
 /** Kinds that decide a reading but count it as covered only when a LoadStatus proves the game never draws it. */
 export const WEAK_KINDS: EvidenceKind[] = ['same-bytes', 'prototype', 'structure'];
 
+/**
+ * Whether load statuses prove the game never draws a texture: a 'never-loaded' or 'loaded-never-drawn' status with
+ * a proof, and no 'loaded' status (a texture the game loads could be drawn with a tile the weak evidence does not know).
+ */
+export function provenNotDrawn(st: readonly LoadStatus[] | undefined): boolean {
+  return !!st?.some((s) => s.status !== 'loaded' && s.proof) && !st.some((s) => s.status === 'loaded');
+}
+
 /** Plain names of the evidence kinds, for the view. */
 export const EVIDENCE_LABELS: Record<EvidenceKind, string> = {
   table: 'a .data texture table',
@@ -502,8 +510,10 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
         notes.push(`${bad.length} display-list use(s) do not fit the size (e.g. ${describeInfo(bad[0].info)} at ${bad[0].src})`);
       const st = load.get(id);
       let uncounted: string | undefined;
-      if (WEAK_KINDS.includes(pick.kind) && !st?.some((s) => s.status !== 'loaded' && s.proof))
-        uncounted = `decided only by ${EVIDENCE_LABELS[pick.kind]}, and no proof says the game never draws it: not counted as covered`;
+      if (WEAK_KINDS.includes(pick.kind) && !provenNotDrawn(st))
+        uncounted = st?.some((s) => s.status === 'loaded')
+          ? `decided only by ${EVIDENCE_LABELS[pick.kind]}, and a load status says the game loads it: not counted as covered`
+          : `decided only by ${EVIDENCE_LABELS[pick.kind]}, and no proof says the game never draws it: not counted as covered`;
       entries.set(id, { index: id, size, info: pick.info, guess: false, conflict, decidedBy: pick.kind, evidence: list, notes, load: st, uncounted });
       stats[pick.kind] = (stats[pick.kind] ?? 0) + 1;
       if (uncounted) stats.uncounted = (stats.uncounted ?? 0) + 1;

@@ -178,9 +178,22 @@ every byte of the file, with a mip chain when one is needed.
    can only be drawn through one of these segments, at the size the table records. Each segment image of the
    model whose width is the entry's gives a reading; the table check and the exact-size rule must both hold.
    Entries the model's display lists also load through segment 0 are left to those uses.
+7. **Byte-identical twins** (`evidence/twins.ts`; kinds `same-bytes` and `prototype`, a rank below all game
+   evidence). Some pool files are byte-identical to a texture that the US game, or a prototype ROM, loads with
+   a known tile. Such a file is read like that twin. The prototypes still have the level and model files that
+   bind these copies; the US build no longer does. The committed table holds numbers only: the US id, the ROM
+   and id of the twin, the kind and citation of the twin's deciding evidence (in that ROM's own bank
+   numbering), and the format, size and mips. `test/texture-evidence-twins.test.ts` recomputes every pair from
+   the four ROMs, with hashes kept in memory, and skips when a ROM is missing. An id whose twins disagree, or
+   whose twin's own uses disagree, is left out (`TWINS_DROPPED`). One near twin, 0x47D, has the palette of
+   0x481 and all but 2 of its texel bytes; it is read as CI8 32x64 only because the interleave test agrees
+   (kind `structure`, a rank below the twins). Readings of these kinds (`WEAK_KINDS`) count as covered only
+   when a load status proves the US game never draws the file (`never-loaded` or `loaded-never-drawn` with a
+   proof, and no `loaded` status: `provenNotDrawn`). Until then the view shows them with a "twin or structure
+   only" badge and their bytes are not counted.
 
 The ranks are tried in order: tables and code, sky, display lists with segment-bound loads, texture-table
-segments. In the first rank that has candidates that fit, the reading with the most uses wins. A use that reads a whole block as one tall image (32x43) counts for the mip reading that explains the
+segments, twins, structure. In the first rank that has candidates that fit, the reading with the most uses wins. A use that reads a whole block as one tall image (32x43) counts for the mip reading that explains the
 same bytes (32x32 + 16x16 + 8x8 + 4x4). If the use counts tie, the reading whose image is least noisy wins
 (`roughness`, below). Either way, the entry is marked **conflicting evidence**. The view shows that as a badge,
 and the decode warnings say what each reading had (US: 44 entries, mostly CI8 64x32 against 32x64 from
@@ -209,7 +222,7 @@ Deciding evidence per version (conflicting: entries whose deciding rank disagree
 
 | version | display lists | segment-bound | texture-table segments | tables | code | sky | guessed | conflicting | notes |
 |---|---|---|---|---|---|---|---|---|---|
-| US | 3116 | 202 | 45 | 425 | 446 | 2526 | 1000 | 44 | |
+| US | 3116 | 202 | 45 | 425 | 446 | 2526 | 1000 | 44 | 157 of the guessed are read like a twin (`same-bytes` 21, `prototype` 135, `structure` 1) but not counted; the index's `guess` stat is 843 |
 | EU | 3116 | 202 | 45 | 425 | 448 | 2526 | 1000 | 44 | |
 | debug | 3122 | 198 | 45 | 382 | 443 | 2526 | 1092 | 44 | bank 1D is not a flat id list here; `CODE_BINDS` models one lower in bank 9 |
 | ECTS | 3151 | 0 | 0 | 457 | 115 | 2520 | 2184 | 47 | banks mean other things; all are scanned for display lists; no retail model formats, so no segment-bound evidence; `texturetables.c` is not found, so no code-cited id tables |

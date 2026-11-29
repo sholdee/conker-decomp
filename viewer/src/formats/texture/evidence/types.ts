@@ -30,7 +30,8 @@ export interface Reading {
 
 /**
  * Whether the game can load a texture, with the proof. A texture decided only by 'same-bytes', 'prototype' or
- * 'structure' evidence is counted as covered only with a 'never-loaded' or 'loaded-never-drawn' status.
+ * 'structure' evidence is counted as covered only with a 'never-loaded' or 'loaded-never-drawn' status, and
+ * no 'loaded' status (texinfo.ts provenNotDrawn).
  */
 export interface LoadStatus {
   id: number;

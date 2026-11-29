@@ -10,7 +10,7 @@ import type { Explorer } from '../src/core/explorer.ts';
 import type { VersionId } from '../src/core/versions.ts';
 import { decodeTexture, roughness } from '../src/formats/texture/decode.ts';
 import { NEAR_TWINS, TWINS, TWINS_DROPPED } from '../src/formats/texture/evidence/twins.ts';
-import { describeInfo, sameInfo, textureIndex, WEAK_KINDS, type TexIndexEntry, type TexInfo } from '../src/formats/texture/texinfo.ts';
+import { describeInfo, provenNotDrawn, sameInfo, textureIndex, WEAK_KINDS, type TexIndexEntry, type TexInfo } from '../src/formats/texture/texinfo.ts';
 import { FMT, SIZ } from '../src/n64/texels.ts';
 import { explorer, hasRom } from './roms.ts';
 
@@ -23,6 +23,17 @@ const swapGain = (b: Uint8Array, w: number) => {
   return roughness(decodeTexture(b, ci8(w, h, false)).frames[0]) / roughness(decodeTexture(b, ci8(w, h)).frames[0]);
 };
 
+describe('the counting rule for weak evidence', () => {
+  it('counts a weak reading only with a not-drawn proof and no loaded status', () => {
+    expect(provenNotDrawn(undefined)).toBe(false);
+    expect(provenNotDrawn([])).toBe(false);
+    expect(provenNotDrawn([{ id: 1, status: 'never-loaded', proof: '' }])).toBe(false);
+    expect(provenNotDrawn([{ id: 1, status: 'never-loaded', proof: 'sweep' }])).toBe(true);
+    expect(provenNotDrawn([{ id: 1, status: 'loaded-never-drawn', proof: 'trace' }])).toBe(true);
+    expect(provenNotDrawn([{ id: 1, status: 'never-loaded', proof: 'refs' }, { id: 1, status: 'loaded', proof: 'trace' }])).toBe(false);
+  });
+});
+
 describe.skipIf(!hasRom('us'))('twins on US', () => {
   it('decides the package with the twin readings, and counts none of it without a load proof', async () => {
     const ex = await explorer('us');
@@ -34,8 +45,7 @@ describe.skipIf(!hasRom('us'))('twins on US', () => {
       expect(`${describeInfo(e.info)}`, hex(id)).toBe(`${format} ${w}x${h}${mips > 1 ? ` +${mips - 1} mips` : ''}`);
       kinds[e.decidedBy!] = (kinds[e.decidedBy!] ?? 0) + 1;
       // Counted only with a never-loaded proof from a load-status module.
-      const proven = e.load?.some((s) => s.status !== 'loaded' && s.proof);
-      expect(!!e.uncounted, hex(id)).toBe(!proven);
+      expect(!!e.uncounted, hex(id)).toBe(!provenNotDrawn(e.load));
     }
     expect(kinds).toEqual({ 'same-bytes': 21, prototype: 135 });
     for (const n of NEAR_TWINS) {
