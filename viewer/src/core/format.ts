@@ -27,4 +27,12 @@ export interface FormatModule<T = unknown> {
   /** Decodes the asset's unpacked bytes. */
   decode(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<T> | Promise<Decoded<T>>;
   exporters?: Exporter<T>[];
+  /**
+   * Optional: derived ("virtual") assets inside an asset this module claimed, e.g. the sounds of a
+   * wave ROM. Runs once per claimed asset while indexing, after all claims. Each returned asset must
+   * be uncompressed, have a `format` that names a registered module (no match() pass is made for
+   * it), and lie inside the claimed asset's ROM range; the Explorer sets `parent` to the claimed
+   * asset's id. Throwing here records an issue instead of failing the ROM.
+   */
+  derive?(asset: Asset, ex: Explorer): Asset[];
 }

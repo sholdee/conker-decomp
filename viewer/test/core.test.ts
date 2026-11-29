@@ -29,7 +29,8 @@ for (const v of ALL) {
 
     it('has no overlapping assets', async () => {
       const ex = await explorer(v);
-      const rs = [...ex.assets.values()].map((a) => a.rom).filter((r) => r.end > r.start).sort((a, b) => a.start - b.start);
+      // Derived assets (FormatModule.derive) lie inside their parent by design.
+      const rs = [...ex.assets.values()].filter((a) => !a.parent).map((a) => a.rom).filter((r) => r.end > r.start).sort((a, b) => a.start - b.start);
       for (let i = 1; i < rs.length; i++) expect(rs[i].start, `overlap at ${rs[i].start.toString(16)}`).toBeGreaterThanOrEqual(rs[i - 1].end);
     });
 

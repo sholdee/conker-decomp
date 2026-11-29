@@ -52,6 +52,23 @@ directly.
 - Return `links: [{ id, rel }]` (for example, the textures of a model). The inspector shows them as
   buttons that open the linked asset.
 
+## Derived ("virtual") assets
+A format can make parts of an asset addressable as their own assets, for example each sound in the
+wave ROM (`snd/<k>`), each instrument blob (`inst/<n>`) or each sequence (`seq/<n>`).
+- Add `derive(asset, ex): Asset[]` to the format module. It runs once for each asset that the
+  module claimed, after all claims and before `describe`.
+- Each derived asset must be uncompressed and lie inside its parent's ROM range. It must name a
+  registered `format` directly: no `match()` pass is made for it. Give that format
+  `match: () => false`. The Explorer sets `parent` to the claimed asset's id, and records an issue
+  (it does not add the asset) when a rule is broken. A `derive` that throws also records an issue.
+- `ex.unpacked(derived)` returns the parent's bytes in that range.
+- Coverage skips derived assets. The parent's `decode` must report the covered bytes. Do not count
+  them twice.
+- The ROM tree shows derived assets under their parent. The Library lists them by `category`.
+- `ex.children(id)` lists the ids derived from an asset.
+- `ex.memo(key, fn)` keeps one parsed structure per ROM that many assets share (for example
+  the sound bank). Use a key with your format's prefix (`'audio:bank'`).
+
 ## Working in a git worktree
 A worktree has no `node_modules`, no ROMs and no build output. Set them up first:
 ```
