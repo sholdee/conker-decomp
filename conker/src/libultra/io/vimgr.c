@@ -1,3 +1,8 @@
+/*
+ * Upstream ultralib's src/io/vimgr.c at e24c836796 with project edits, needed to match (Rare rebuilt
+ * this file at -O2 -g3): five of osint.h's declarations in place of the header, viThread ALIGNED(0x8),
+ * and the 0x80-byte pad D_80036D50 after it (Rare's larger OSThread).
+ */
 #include "PRinternal/macros.h"
 #include "PR/os_internal.h"
 #include "PR/ultraerror.h"
