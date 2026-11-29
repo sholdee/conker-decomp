@@ -60,7 +60,7 @@ function levelOf(path: number[]): number | null {
 const has = (ex: Explorer, id: string) => ex.asset(id) !== undefined;
 
 function piece<T>(spec: PieceSpec<T>): FormatModule<LevelPart<string, T>> {
-  const exporters: Exporter<LevelPart<string, T>>[] = [
+  const all: Exporter<LevelPart<string, T>>[] = [
     {
       id: 'json',
       label: 'This table (JSON)',
@@ -75,6 +75,8 @@ function piece<T>(spec: PieceSpec<T>): FormatModule<LevelPart<string, T>> {
       },
     },
   ];
+  // Sky sets belong to no level.
+  const exporters = spec.claims([BANK.sky, 0]) ? all.slice(0, 1) : all;
   return {
     id: spec.id,
     label: spec.label,

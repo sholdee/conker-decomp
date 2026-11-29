@@ -4,7 +4,7 @@
 //
 // The sky is a cube of faces 360x360, each cut into 60x30 tiles: 6 columns x 12 rows (env_drawSkybox passes
 // tileW 60, tileH 30 to env_drawSkyFace). Face f of set s draws texture gSkyTextureSets[s][f] + col * 12 + row;
-// the bottom face (5) reuses set 0's tiles. The file holds one byte per tile, the tile's texture format:
+// the bottom face (5, drawn only in LEVEL_W1_BARN_OUTSIDE) reuses set 0's tiles. The file holds one byte per tile, the tile's texture format:
 //   gSkyData[col * 12 + row + face * 72]  for faces 0..4 (360 bytes)
 // Format 0 is CI8 (palette at +0x800, 256 colours), format 1 CI4 (palette at +0x400, 16 colours): gSkyFormatSizes,
 // gSkyFormatPalOffsets, gSkyFormatTlutCounts and gSkyFormatTiles in src/game/Env/Sky/sky.c.
@@ -18,14 +18,18 @@ export const SKY_FACES = 5;
 export const SKY_TILE_W = 60;
 export const SKY_TILE_H = 30;
 
-/** gSkyFaces (src/game/Env/Sky/sky.c): width, height, x0, x1, y0, y1, z0, z1 of each cube face. */
+/**
+ * gSkyFaces (src/game/Env/Sky/sky.c, struct SkyFace {width, height, x0, y0, z0, x1, y1, z1}): two opposite corners;
+ * the axis whose coordinates match is the face's plane. env_drawSkybox draws faces 0-4 (and 5 only in
+ * LEVEL_W1_BARN_OUTSIDE); face 5 uses texture set 0's tiles and formats (texSet = i == 5 ? 0 : i).
+ */
 export const SKY_FACE_GEOMETRY = [
-  { width: 360, height: 360, x0: -180, x1: 180, y0: -180, y1: 180, z0: -180, z1: -180 },
-  { width: 360, height: 360, x0: -180, x1: 180, y0: -180, y1: -180, z0: -180, z1: 180 },
-  { width: 360, height: 360, x0: -180, x1: 180, y0: 180, y1: 180, z0: -180, z1: 180 },
-  { width: 360, height: 360, x0: 180, x1: 180, y0: -180, y1: 180, z0: -180, z1: 180 },
-  { width: 360, height: 360, x0: -180, x1: 180, y0: 180, y1: 180, z0: 180, z1: -180 },
-  { width: 360, height: 360, x0: -180, x1: -180, y0: 180, y1: 180, z0: -180, z1: -180 },
+  { plane: 'z = -180', x0: -180, y0: 180, z0: -180, x1: 180, y1: -180, z1: -180 },
+  { plane: 'x = -180', x0: -180, y0: 180, z0: -180, x1: -180, y1: -180, z1: 180 },
+  { plane: 'z = 180', x0: -180, y0: 180, z0: 180, x1: 180, y1: -180, z1: 180 },
+  { plane: 'x = 180', x0: 180, y0: 180, z0: -180, x1: 180, y1: -180, z1: 180 },
+  { plane: 'y = 180 (top)', x0: -180, y0: 180, z0: 180, x1: 180, y1: 180, z1: -180 },
+  { plane: 'y = -180 (bottom)', x0: -180, y0: -180, z0: 180, x1: 180, y1: -180, z1: -180 },
 ];
 
 /** gSkyFormat* (src/game/Env/Sky/sky.c), per tile format. */

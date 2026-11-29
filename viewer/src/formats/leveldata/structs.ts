@@ -179,8 +179,8 @@ export function readLevelHeader(b: Uint8Array, p: Parts, layout: LevelHeaderLayo
     postUpdateCallback: u8(b, 0x4a),
     assetList: u8(b, 0x4b),
   };
-  // No code reads pad15, pad20, pad22[7] or pad47[2] (every gLevelHeader access in src/ checked); pad20 and pad22
-  // are not zero in most levels.
+  // No code reads pad15, pad20, pad22[7] or pad47[2] (every gLevelHeader access in src/ checked); pad22 is not zero
+  // in any US level, pad20 in 5 and pad15 in 2.
   const pad15: [number, number, string] = layout === 'debug' ? [0x14, 0x16, 'pad14'] : [0x15, 0x16, 'pad15'];
   const unread = account(p, b, 0, LEVEL_HEADER_SIZE, [pad15, [0x20, 0x21, 'pad20'], [0x22, 0x29, 'pad22'], [0x47, 0x49, 'pad47']]);
   if (unread) h.unread = unread;

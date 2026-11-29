@@ -8,7 +8,7 @@ import { levelAssetIds, levelName, skyAssetId, type LevelData, type LevelPart } 
 import { distanceTo, itemArea, itemBounds, LAYERS, plotItems, type LayerId, type PlotItem } from './plot.ts';
 import type { PvsBitmap, PvsCodes } from './pvs.ts';
 import type { QuadTree } from './quadtree.ts';
-import type { SkyData } from './sky.ts';
+import { SKY_FACE_GEOMETRY, type SkyData } from './sky.ts';
 import type { LevelHeader, ObjectSpawn } from './structs.ts';
 import './view.css';
 
@@ -660,7 +660,7 @@ function drawItem(ctx: CanvasRenderingContext2D, it: PlotItem, color: string, on
 
 // ---- sky ----------------------------------------------------------------------------------------
 
-const FACE_NAMES = ['face 0', 'face 1', 'face 2', 'face 3', 'face 4 (top; face 5 reuses face 0)'];
+const FACE_NAMES = SKY_FACE_GEOMETRY.slice(0, 5).map((f, i) => `face ${i}: ${f.plane}${i === 0 ? ' (also the bottom face 5)' : ''}`);
 
 function SkyView(props: ViewProps<Part> & { sky: SkyData }) {
   const s = props.sky;
