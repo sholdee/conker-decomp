@@ -5,6 +5,7 @@ import type { FormatModule } from '../core/format.ts';
 import { AUDIO_FORMATS } from './audio/index.ts';
 import { leftover, padding, raw } from './basic.ts';
 import { code, ucode } from './code/index.ts';
+import { cutscene, cutscenePart } from './cutscene/index.ts';
 import { camshake } from './camshake/index.ts';
 import { fixedfont } from './fixedfont/index.ts';
 import { font } from './font/index.ts';
@@ -34,6 +35,9 @@ export const FORMATS: FormatModule[] = [
   attachmodel,
   // level data (banks 05, 0B, 0C, 0D, 15)
   ...LEVELDATA_FORMATS,
+  // cutscenes (bank 06)
+  cutscene as FormatModule,
+  cutscenePart as FormatModule,
   // textures (texture pool, banks 00, 1D)
   ...TEXTURE_FORMATS,
   // audio bank and sequences (bank 17 entries 0-3), voice (bank 16, bank 17 entries 4-6)

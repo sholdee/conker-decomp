@@ -57,6 +57,7 @@ export const VIEWS: Record<string, ViewLoader> = {
   ...Object.fromEntries(
     ['levelheader', 'leveltasks', 'objectspawns', 'aimpoints', 'placement7', 'linkgroups', 'zones', 'spawnpoints', 'camposes', 'cylindersets', 'particleslots', 'skydata', 'quadpvs', 'quadpvscodes'].map((id) => [id, levelDataView]),
   ),
+  cutscene: () => import('../formats/cutscene/View.tsx'),
 };
 
 // Note for view authors: Preact 11 does not append "px" to numeric style values. Write `${n}px`.
