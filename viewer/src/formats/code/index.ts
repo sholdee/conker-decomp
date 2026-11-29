@@ -17,7 +17,7 @@ const CPU_IDS = new Set(['fixed/boot', 'fixed/init', 'fixed/init_data', 'game/co
 
 function covered(l: CodeListing): Range[] {
   const out: Range[] = [];
-  for (const r of l.regions) if (r.known && r.kind !== 'hex') out.push({ start: r.start, end: r.end });
+  for (const r of l.regions) if ((r.known && r.kind !== 'hex') || r.table) out.push({ start: r.start, end: r.end });
   return out;
 }
 

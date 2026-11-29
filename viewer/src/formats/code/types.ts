@@ -24,6 +24,8 @@ export interface Region {
   src?: string;
   /** Interpreted (true) or only shown (false: hex of a blob whose meaning is not known). */
   known: boolean;
+  /** A known table inside RSP data: shown entry by entry. */
+  table?: 'overlay';
 }
 
 /** A symbol that starts inside this asset. */
@@ -73,6 +75,7 @@ export const R = {
   HEX: 9, // hex row; extra = length (1..16); region index found by offset
   BLANK: 10,
   STR: 11, // .asciz; extra = length including the NUL and padding to 4
+  OVL: 12, // overlay table entry (8 bytes): {u32 textOffset; u16 sizeMinus1; u16 imem}
 } as const;
 
 export interface CodeListing {

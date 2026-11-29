@@ -346,6 +346,8 @@ export async function buildListing(ex: Explorer, id: string): Promise<CodeListin
         stats.rsp++;
       }
       if ((r.end - r.start) % 4) row(R.BYTES, r.end - ((r.end - r.start) % 4), (r.end - r.start) % 4);
+    } else if (r.kind === 'hex' && r.table === 'overlay') {
+      for (let o = r.start; o < r.end; o += 8) row(R.OVL, o, Math.min(8, r.end - o));
     } else if (r.kind === 'hex') {
       let o = r.start;
       while (o < r.end) {
@@ -444,6 +446,7 @@ export function rowExtent(kind: number, extra: number): number {
     case R.FILL:
     case R.HEX:
     case R.STR:
+    case R.OVL:
       return extra;
     default:
       return 0;

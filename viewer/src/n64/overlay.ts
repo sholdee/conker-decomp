@@ -12,6 +12,8 @@ export interface Overlay {
   size: number;
   /** IMEM address the piece runs at (0x04001000-based). */
   imem: number;
+  /** Where the entry sits in the data (table entries only). */
+  pos?: number;
 }
 
 export interface OverlayTable {
@@ -27,7 +29,7 @@ const entryAt = (d: Uint8Array, o: number, textLen: number): Overlay | undefined
   if (offset % 8 || size % 8 || size < 8) return undefined;
   if (imem < 0x1000 || imem + size > 0x2000 || imem % 8) return undefined;
   if (offset + size > textLen) return undefined;
-  return { offset, size, imem: 0x04000000 | imem };
+  return { offset, size, imem: 0x04000000 | imem, pos: o };
 };
 
 /**
@@ -55,7 +57,7 @@ export function findOverlayTable(data: Uint8Array, textLen: number): OverlayTabl
     const end = last.offset + last.size;
     if (end >= textLen) break;
     let next: Overlay | undefined;
-    for (let o = 0; o + 8 <= data.length && !next; o += 8) {
+    for (let o = 0; o + 8 <= data.length && !next; o += 4) {
       const e = entryAt(data, o, textLen);
       if (e && e.offset === end) next = e;
     }

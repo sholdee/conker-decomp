@@ -15,7 +15,7 @@ import { u32 } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import { GAME_CODE_VRAM } from '../../core/gamecode.ts';
 import { decode } from '../../n64/mips.ts';
-import { findOverlayTable, placeText } from '../../n64/overlay.ts';
+import { findOverlayTable, placeText, type OverlayTable } from '../../n64/overlay.ts';
 import { DMEM } from '../../n64/rsp.ts';
 import type { ObjInfo, Region, Segment } from './types.ts';
 
@@ -200,7 +200,7 @@ async function buildSpace(ex: Explorer): Promise<Space> {
       });
     }
     regions.push({ kind: 'data', start: UCODE_BLOCK_SIZE, end: aspData, vram: vram + UCODE_BLOCK_SIZE, label: 'init .data / .rodata', known: mapped });
-    regions.push({ kind: 'hex', start: aspData, end: aspData + SP_UCODE_DATA_SIZE, vram: DMEM, label: 'audio microcode data (D_8002C960: the DMEM image, SP_UCODE_DATA_SIZE bytes)', known: true, src, note: aspTable ? `overlay table at DMEM 0x${aspTable.at.toString(16).toUpperCase()}` : undefined });
+    regions.push(...rspData(aspData, SP_UCODE_DATA_SIZE, aspTable, 'audio microcode data (D_8002C960: the DMEM image, SP_UCODE_DATA_SIZE bytes)', true, src));
     regions.push({ kind: 'data', start: aspData + SP_UCODE_DATA_SIZE, end: len, vram: vram + aspData + SP_UCODE_DATA_SIZE, label: 'rest of D_8002C960 (not part of the DMA)', known: mapped });
     for (const r of regions) r.cpu = vram + r.start;
     plan('fixed/init_data', bytes, regions, idata.start);
@@ -225,7 +225,21 @@ async function buildSpace(ex: Explorer): Promise<Space> {
       const id = `fixed/ucode/${p.id}`;
       const src = p.entry !== undefined ? 'src/game/Cutscene/Sequence/sequence.c:cutscene_loadMicrocodes' : undefined;
       if (p.kind === 'data') {
-        plan(id, bytes, [{ kind: 'hex', start: 0, end: bytes.length, vram: DMEM, label: p.label, known: p.entry !== undefined, src }], uc.start + p.range.start);
+        const regions: Region[] = [];
+        if (p.entry !== undefined) {
+          const t = dataOf(p.entry, 'text');
+          const table = t ? findOverlayTable(bytes, t.range.end - t.range.start) : undefined;
+          regions.push(...rspData(0, bytes.length, table, p.label, true, src));
+        } else {
+          // The unreferenced span holds 0x800-byte data parts, each starting with its overlay table.
+          for (let o = 0; o < bytes.length; o += SP_UCODE_DATA_SIZE) {
+            const n = Math.min(SP_UCODE_DATA_SIZE, bytes.length - o);
+            const part = bytes.subarray(o, o + n);
+            const table = findOverlayTable(part, 0x2000);
+            regions.push(...rspData(o, n, table, `microcode ${String.fromCharCode(65 + o / SP_UCODE_DATA_SIZE)} data`, false));
+          }
+        }
+        plan(id, bytes, regions, uc.start + p.range.start);
         continue;
       }
       const regions: Region[] = [];
@@ -320,6 +334,29 @@ async function buildSpace(ex: Explorer): Promise<Space> {
   }
   segs.sort((a, b) => a.vram - b.vram);
   return { version: v.id, mapped, segs, plans, table, code };
+}
+
+/**
+ * Regions of an RSP data part [start, start + size) (a DMEM image at DMEM 0): hex, with the overlay
+ * table entries (general N64 microcode convention, n64/overlay.ts) shown as a named table.
+ */
+function rspData(start: number, size: number, table: OverlayTable | undefined, label: string, known: boolean, src?: string): Region[] {
+  const out: Region[] = [];
+  const pos = (table?.entries ?? []).map((e) => e.pos! + start).sort((a, b) => a - b);
+  let at = start;
+  let k = 0;
+  while (k < pos.length) {
+    let e = k;
+    while (e + 1 < pos.length && pos[e + 1] === pos[e] + 8) e++;
+    const t0 = pos[k];
+    const t1 = pos[e] + 8;
+    if (t0 > at) out.push({ kind: 'hex', start: at, end: t0, vram: DMEM + at - start, label, known, src });
+    out.push({ kind: 'hex', table: 'overlay', start: t0, end: t1, vram: DMEM + t0 - start, label: `overlay table (${e - k + 1} entr${e > k ? 'ies' : 'y'}: text offset, size - 1, IMEM address)`, known: true, src });
+    at = t1;
+    k = e + 1;
+  }
+  if (at < start + size) out.push({ kind: 'hex', start: at, end: start + size, vram: DMEM + at - start, label, known, src });
+  return out;
 }
 
 /** Unplaced RSP pieces that are only zeros are padding after the last overlay piece: show them as hex. */

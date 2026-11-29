@@ -231,6 +231,17 @@ export class Lister {
         const pad = ex - e - 1;
         return { ...base, addr: this.addrCol(off), rom, text: [{ s: '.asciz'.padEnd(10), c: 'dir' }, { s, c: 'str' }], comment: pad ? [{ s: `# + ${pad} pad`, c: 'cmt' }] : undefined };
       }
+      case R.OVL: {
+        // {u32 textOffset; u16 sizeMinus1; u16 imem} (n64/overlay.ts)
+        const off0 = u32(l.bytes, off);
+        const w1 = u32(l.bytes, off + 4);
+        const size = (w1 >>> 16) + 1;
+        return {
+          ...base, addr: this.addrCol(off), rom, raw: hex8(off0),
+          text: [{ s: '.word'.padEnd(10), c: 'dir' }, { s: `${hx(off0)}, ${hx(w1)}` }],
+          comment: [{ s: `# text +${hx(off0)} (${hx(size)} bytes) -> IMEM ${hex8(0x04000000 | (w1 & 0xffff))}`, c: 'cmt' }],
+        };
+      }
       case R.HEX: {
         const b = l.bytes.subarray(off, off + ex);
         const words: string[] = [];
@@ -251,7 +262,7 @@ export class Lister {
     const ln = this.line(i);
     const body = ln.text.map((t) => t.s).join('').trimEnd();
     const cmt = ln.comment ? ln.comment.map((t) => t.s).join('') : '';
-    if (ln.kind === R.INSN || ln.kind === R.RSP || ln.kind === R.WORD || ln.kind === R.BYTES || ln.kind === R.HEX || ln.kind === R.STR || ln.kind === R.FILL) {
+    if (ln.kind === R.INSN || ln.kind === R.RSP || ln.kind === R.WORD || ln.kind === R.BYTES || ln.kind === R.HEX || ln.kind === R.STR || ln.kind === R.FILL || ln.kind === R.OVL) {
       const tag = `/* ${ln.rom ? ln.rom + ' ' : ''}${ln.addr}${ln.raw ? ' ' + ln.raw : ''} */`;
       return `    ${tag}  ${body}${cmt ? '  ' + cmt.replace(/^# /, '/* ') + ' */' : ''}`;
     }
