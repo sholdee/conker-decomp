@@ -85,7 +85,9 @@ export class ModelViewer {
       g.mesh.visible = !o.hiddenParts.has(g.part) && (o.soloMaterial < 0 || g.material === o.soloMaterial);
     }
     if (this.skeleton) this.skeleton.visible = o.skeleton;
-    this.scene.background = new THREE.Color(o.background);
+    // The renderer writes raw values (see the constructor), so the CSS colour must not be converted
+    // to linear either.
+    this.scene.background = new THREE.Color().setStyle(o.background, THREE.LinearSRGBColorSpace);
     this.requestRender();
   }
 

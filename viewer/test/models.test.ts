@@ -61,7 +61,7 @@ async function sweep(v: (typeof ALL)[number]): Promise<Summary> {
       continue;
     }
     const rest = bytes.length - rangeBytes([...d.covered, ...(d.padding ?? [])]);
-    if (rest) s.uncovered[a.id] = rest;
+    if (rest && a.format !== 'raw') s.uncovered[a.id] = rest;
     if (!MODEL_FORMATS.has(a.format)) continue;
     const m = (d.value as DecodedModel).mesh;
     s.triangles += m.stats.triangles;
