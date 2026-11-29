@@ -419,7 +419,8 @@ function ParticleView(props: ViewProps<ParticleValue>) {
       {!!v.extraFrames?.length && (
         <div style={section}>
           <div class="fine" style={{ marginBottom: '6px' }}>
-            Stored after frame {v.frames.length - 1}, never drawn ({v.extraFrames.length})
+            Stored after frame {v.frames.length - 1}, past the table's frame count ({v.extraFrames.length})
+            {v.inUse ? '' : '; no level loads this file, so they are dead data'}
           </div>
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             {v.extraFrames.map((f, i) => (

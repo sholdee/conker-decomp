@@ -84,8 +84,8 @@ Next: find the effect that draws entry 62 and log its load: a probe on `sprite_l
   flagged. A T1 run would settle them as a side effect.
 - **(e)** A separate coverage figure for guessed bytes needs a field in core `Decoded`; it would change the report,
   not the knowledge. Decide when the coverage report is redesigned.
-- **(e)** ECTS particle files 17 and 18 hold 6 and 8 frames where `gParticleTexInfos` says 5: the game draws
-  `frameCount`, so the extra frames are shown and not counted. There is no ECTS C to say more.
+- **Answered:** ECTS particle files 17 and 18 hold 6 and 8 frames where its `gParticleTexInfos` says 5. No ECTS level
+  loads either file, so the extra frames are proven dead data ([textures.md](textures.md), "ECTS files 17 and 18").
 - **(e)** The last column of a 2D sprite with a border (`beam_showFadeSprite`) loads `w * h` texels while the render
   tile reads rows a whole word long. The files are stored at the rounded width, so the reading counts the whole file;
   nothing is left to find.
@@ -306,8 +306,9 @@ ROM's scripts.
 
 ## Prototype banks
 
-- **(d)** Which level and character each `after17` recording plays, and why files 0-2 store 100 records more than
-  the replay reads. The US code cannot tell: nothing writes the demo scene variables ([proto.md](proto.md)). Needs the
+- **(d)** Which level and character each `after17` recording plays. (Files 0-2 store 100 records more than the
+  replay reads: those records are proven never read, because the prototypes' `os_playDemoInput` keeps the US bound
+  0x1F3; [proto.md](proto.md).) The US code cannot tell: nothing writes the demo scene variables ([proto.md](proto.md)). Needs the
   debug build's front end. About half a day.
 - **(d)** What reads `before00`, and what section 0's u16 words mean (one of them, 4, may be the record count of
   section 2). Needs the debug or ECTS code.

@@ -263,11 +263,11 @@ for (const v of ALL) {
     });
 
     // docs/formats/containers.md, "Verified versions": the ROM-wide part of the check (the format tests do the rest).
-    it.skipIf(!info.verified)('a verified version: no indexing issue, no error, no unknown byte, nothing raw but two headers', async () => {
+    it.skipIf(!info.verified)('a verified version: no indexing issue, no error, no unknown byte, nothing raw', async () => {
       const ex = await explorer(v);
       expect(ex.issues).toEqual([]);
       const raw = [...ex.assets.values()].filter((a) => a.format === 'raw').map((a) => a.id);
-      expect(raw).toEqual(info.gameRaw ? ['fixed/header'] : ['fixed/header', 'game/header']);
+      expect(raw).toEqual([]);
       const r = await ex.coverage();
       expect(r.errors).toEqual([]);
       expect(r.bytes.unknown).toBe(0);

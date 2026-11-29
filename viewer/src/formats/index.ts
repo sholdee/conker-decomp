@@ -20,6 +20,7 @@ import { modeldef } from './modeldef/index.ts';
 import { pathgraph } from './pathgraph/index.ts';
 import { partsets } from './partsets/index.ts';
 import { PROTO_FORMATS } from './proto/index.ts';
+import { pagetable, romheader } from './rom/index.ts';
 import { savedata } from './savedata/index.ts';
 import { taskScript, taskTable } from './script/index.ts';
 import { spawnPaths, spawnRecords, spawnSounds } from './spawn/index.ts';
@@ -74,5 +75,8 @@ export const FORMATS: FormatModule[] = [
   // code and RSP microcode disassembly (fixed/init, game/code, game/data, debugger, ucode)
   code as FormatModule,
   ucode as FormatModule,
+  // the cartridge header (fixed/header) and the game code page table (game/header)
+  romheader as FormatModule,
+  pagetable as FormatModule,
   raw,
 ];

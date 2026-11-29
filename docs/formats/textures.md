@@ -254,6 +254,36 @@ US, EU and debug pick the same 26 ids (0, 1, 3, 4, 12, 14-16, 18, 19, 26-28, 30-
 of them. The other 43 files (on US) are never loaded. Among them are the six files stored without rzip (US 40-45), so
 `sprite_freeTypeTextures` never passes an unpacked file to `boot_decompress`. The decoder still shows every file.
 
+The ids come only from the level's particle slot list: `sprite_initParticleSlots` loads bank 0C
+`[level][10]` (15 `ParticleResource {u16 id; u16 flags}`) into `gParticleSlotResources`, and
+`sprite_loadParticleTextures` passes `gParticleSlotResources[i].id` to `rom_findPath`. The US C has no other read
+of bank 00. The frames that are drawn are `frameCount` (one fewer with flag 0x10), except that
+`sprite_scatterParticles87`, `…8` and `…33` replace the slot's count (87, 8 and 33), and their anim callbacks then
+clamp the phase (`sprite_animFadeOffset` to frame 6, `func_1517B7A8` to frame 5, `sprite_animHop` to frame 4).
+
+### ECTS files 17 and 18
+
+The ECTS files 17 and 18 hold 6 and 8 frames of 3520 bytes. The ECTS `gParticleTexInfos` (0x8007D8D0) gives 5 for
+both. Its other 67 records equal the US records, and the US records for 17 and 18 give 6 and 8, so the files were
+updated before the table. The 4 extra frames (14,080 bytes) are counted as dead data (padding), for these reasons:
+
+- **No ECTS level names either file.** No ECTS slot list (bank 0D `[level][10]`) has id 17 or 18. The decoder
+  checks this for each file (`particleIdsInUse`). Frames past `frameCount` in a file that a level uses would stay
+  uncovered with a warning. In US and debug, id 18 is used only by level 65, and 17 by no level.
+- **The ECTS code reads bank 00 the same way.** The ECTS `sprite_initParticleSlots` (0x150098A0) calls
+  `rom_loadPathInto(gParticleSlotResources = 0x800A5980, 0x3C, 3, 0x0D, level, 10)`. Bank 0x0D is the ECTS number of
+  retail 0C. `gParticleSlotResources` has the same 4 references as in US: the bzero, the load, the read in
+  `sprite_loadParticleTextures` and the read in `sprite_buildLevelParticles`. Nothing else writes it.
+- **There is only one ECTS reader of the ECTS particle bank (01).** A scan of every call of the root-path walkers
+  (`rom_findPath`, `rom_loadPath`, `rom_loadPathTable`, `rom_loadPathTo`, `rom_loadPathInto`, `rom_getPathSize`)
+  found one call with bank 1: `rom_findPath(&size, 2, 1, id)` at 0x150099B0 in `sprite_loadParticleTextures`.
+  Five calls take the bank from data. One passes 0 (`before00`). Three read a 198-record path table at 0x80070A80,
+  and every one of its paths starts with bank 10 (retail 09). The last one is the `effect_newDynModel` load, whose
+  bank is `DynModelDesc.assetTable` and which reads a `ModelAsset`.
+- **The table has the same readers.** The ECTS code reads its `gParticleTexInfos` at the same 6 places as US:
+  `sprite_loadParticleTextures`, `sprite_setupParticleSlot`, `sprite_addLevelParticle`, `sprite_animJitterHeight`
+  and twice in `sprite_buildLevelSprites`. `gSpriteTypeFrameCounts` also has the same 8 references as in US.
+
 ## HUD image panel ids (bank 1D)
 
 `hud_drawImagePanel` (`src/game/Hud/HudOverlay/hudoverlay.c`) loads `rom_loadPathTo(&table, 1, 0x1D)` as a

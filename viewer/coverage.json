@@ -1,11 +1,11 @@
 {
   "us": {
-    "identifiedPct": 97.9086,
-    "decodedPct": 94.4758,
+    "identifiedPct": 97.9135,
+    "decodedPct": 94.4807,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1403529,
-      "decoded": 63401648,
+      "undecoded": 1400242,
+      "decoded": 63404935,
       "padding": 503976,
       "code": 1695703,
       "meta": 104008
@@ -13,12 +13,12 @@
     "unknownRanges": 0,
     "errors": 0,
     "formats": {
-      "raw": {
-        "assets": 2,
-        "stored": 2104,
-        "decodedStored": 0,
-        "unpacked": 2104,
-        "coveredUnpacked": 0,
+      "romheader": {
+        "assets": 1,
+        "stored": 64,
+        "decodedStored": 64,
+        "unpacked": 64,
+        "coveredUnpacked": 64,
         "errors": 0
       },
       "font": {
@@ -29,12 +29,28 @@
         "coveredUnpacked": 5440,
         "errors": 0
       },
+      "pagetable": {
+        "assets": 1,
+        "stored": 2040,
+        "decodedStored": 2040,
+        "unpacked": 2040,
+        "coveredUnpacked": 2040,
+        "errors": 0
+      },
       "fixedfont": {
         "assets": 1,
         "stored": 0,
         "decodedStored": 0,
         "unpacked": 4096,
         "coveredUnpacked": 4096,
+        "errors": 0
+      },
+      "partsets": {
+        "assets": 1,
+        "stored": 0,
+        "decodedStored": 0,
+        "unpacked": 1400,
+        "coveredUnpacked": 1400,
         "errors": 0
       },
       "texture": {
@@ -64,9 +80,9 @@
       "anim-clip": {
         "assets": 6500,
         "stored": 4266792,
-        "decodedStored": 4265609,
+        "decodedStored": 4266792,
         "unpacked": 4266792,
-        "coveredUnpacked": 4265609,
+        "coveredUnpacked": 4266792,
         "errors": 0
       },
       "modelasset": {
@@ -242,7 +258,7 @@
         "stored": 76423,
         "decodedStored": 76423,
         "unpacked": 201872,
-        "coveredUnpacked": 201870,
+        "coveredUnpacked": 201872,
         "errors": 0
       },
       "spawnpaths": {
@@ -400,12 +416,12 @@
     }
   },
   "eu": {
-    "identifiedPct": 97.9086,
-    "decodedPct": 94.4804,
+    "identifiedPct": 97.9135,
+    "decodedPct": 94.4853,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1403529,
-      "decoded": 63404741,
+      "undecoded": 1400242,
+      "decoded": 63408028,
       "padding": 502699,
       "code": 1693887,
       "meta": 104008
@@ -413,12 +429,12 @@
     "unknownRanges": 0,
     "errors": 0,
     "formats": {
-      "raw": {
-        "assets": 2,
-        "stored": 2104,
-        "decodedStored": 0,
-        "unpacked": 2104,
-        "coveredUnpacked": 0,
+      "romheader": {
+        "assets": 1,
+        "stored": 64,
+        "decodedStored": 64,
+        "unpacked": 64,
+        "coveredUnpacked": 64,
         "errors": 0
       },
       "font": {
@@ -429,12 +445,28 @@
         "coveredUnpacked": 5440,
         "errors": 0
       },
+      "pagetable": {
+        "assets": 1,
+        "stored": 2040,
+        "decodedStored": 2040,
+        "unpacked": 2040,
+        "coveredUnpacked": 2040,
+        "errors": 0
+      },
       "fixedfont": {
         "assets": 1,
         "stored": 0,
         "decodedStored": 0,
         "unpacked": 4096,
         "coveredUnpacked": 4096,
+        "errors": 0
+      },
+      "partsets": {
+        "assets": 1,
+        "stored": 0,
+        "decodedStored": 0,
+        "unpacked": 1400,
+        "coveredUnpacked": 1400,
         "errors": 0
       },
       "texture": {
@@ -464,9 +496,9 @@
       "anim-clip": {
         "assets": 6500,
         "stored": 4266792,
-        "decodedStored": 4265609,
+        "decodedStored": 4266792,
         "unpacked": 4266792,
-        "coveredUnpacked": 4265609,
+        "coveredUnpacked": 4266792,
         "errors": 0
       },
       "modelasset": {
@@ -642,7 +674,7 @@
         "stored": 76431,
         "decodedStored": 76431,
         "unpacked": 201872,
-        "coveredUnpacked": 201870,
+        "coveredUnpacked": 201872,
         "errors": 0
       },
       "spawnpaths": {
@@ -800,12 +832,12 @@
     }
   },
   "debug": {
-    "identifiedPct": 97.815,
-    "decodedPct": 94.7089,
+    "identifiedPct": 97.8206,
+    "decodedPct": 94.7144,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1466313,
-      "decoded": 63558054,
+      "undecoded": 1462583,
+      "decoded": 63561784,
       "padding": 327597,
       "code": 1653132,
       "meta": 103768
@@ -813,12 +845,12 @@
     "unknownRanges": 0,
     "errors": 0,
     "formats": {
-      "raw": {
-        "assets": 2,
-        "stored": 2172,
-        "decodedStored": 0,
-        "unpacked": 2172,
-        "coveredUnpacked": 0,
+      "romheader": {
+        "assets": 1,
+        "stored": 64,
+        "decodedStored": 64,
+        "unpacked": 64,
+        "coveredUnpacked": 64,
         "errors": 0
       },
       "font": {
@@ -829,12 +861,28 @@
         "coveredUnpacked": 5424,
         "errors": 0
       },
+      "pagetable": {
+        "assets": 1,
+        "stored": 2108,
+        "decodedStored": 2108,
+        "unpacked": 2108,
+        "coveredUnpacked": 2108,
+        "errors": 0
+      },
       "fixedfont": {
         "assets": 1,
         "stored": 0,
         "decodedStored": 0,
         "unpacked": 4096,
         "coveredUnpacked": 4096,
+        "errors": 0
+      },
+      "partsets": {
+        "assets": 1,
+        "stored": 0,
+        "decodedStored": 0,
+        "unpacked": 1392,
+        "coveredUnpacked": 1392,
         "errors": 0
       },
       "texture": {
@@ -864,9 +912,9 @@
       "anim-clip": {
         "assets": 6501,
         "stored": 4272800,
-        "decodedStored": 4271617,
+        "decodedStored": 4272800,
         "unpacked": 4272800,
-        "coveredUnpacked": 4271617,
+        "coveredUnpacked": 4272800,
         "errors": 0
       },
       "modelasset": {
@@ -1042,7 +1090,7 @@
         "stored": 282599,
         "decodedStored": 282599,
         "unpacked": 823936,
-        "coveredUnpacked": 823915,
+        "coveredUnpacked": 823936,
         "errors": 0
       },
       "spawnpaths": {
@@ -1152,9 +1200,9 @@
       "protoinput": {
         "assets": 6,
         "stored": 4321,
-        "decodedStored": 3946,
+        "decodedStored": 4321,
         "unpacked": 19824,
-        "coveredUnpacked": 18024,
+        "coveredUnpacked": 19824,
         "errors": 0
       },
       "hudwater": {
@@ -1208,12 +1256,12 @@
     }
   },
   "ects": {
-    "identifiedPct": 97.2824,
-    "decodedPct": 82.9967,
+    "identifiedPct": 97.3055,
+    "decodedPct": 83.0197,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1823717,
-      "decoded": 55698138,
+      "undecoded": 1808249,
+      "decoded": 55713606,
       "padding": 7113953,
       "code": 2382064,
       "meta": 90992
@@ -1221,12 +1269,12 @@
     "unknownRanges": 0,
     "errors": 0,
     "formats": {
-      "raw": {
+      "romheader": {
         "assets": 1,
         "stored": 64,
-        "decodedStored": 0,
+        "decodedStored": 64,
         "unpacked": 64,
-        "coveredUnpacked": 0,
+        "coveredUnpacked": 64,
         "errors": 0
       },
       "font": {
@@ -1243,6 +1291,14 @@
         "decodedStored": 0,
         "unpacked": 4096,
         "coveredUnpacked": 4096,
+        "errors": 0
+      },
+      "partsets": {
+        "assets": 1,
+        "stored": 0,
+        "decodedStored": 0,
+        "unpacked": 1256,
+        "coveredUnpacked": 1256,
         "errors": 0
       },
       "texture": {
@@ -1264,9 +1320,9 @@
       "particle-texture": {
         "assets": 60,
         "stored": 285557,
-        "decodedStored": 282673,
+        "decodedStored": 285557,
         "unpacked": 766400,
-        "coveredUnpacked": 752320,
+        "coveredUnpacked": 766400,
         "errors": 0
       },
       "model": {
@@ -1280,9 +1336,9 @@
       "anim-clip": {
         "assets": 5139,
         "stored": 3437000,
-        "decodedStored": 3424855,
+        "decodedStored": 3437000,
         "unpacked": 3437000,
-        "coveredUnpacked": 3424855,
+        "coveredUnpacked": 3437000,
         "errors": 0
       },
       "modelasset": {
@@ -1466,7 +1522,7 @@
         "stored": 244418,
         "decodedStored": 244418,
         "unpacked": 708288,
-        "coveredUnpacked": 708267,
+        "coveredUnpacked": 708288,
         "errors": 0
       },
       "spawnpaths": {
@@ -1568,9 +1624,9 @@
       "protoinput": {
         "assets": 6,
         "stored": 4321,
-        "decodedStored": 3946,
+        "decodedStored": 4321,
         "unpacked": 19824,
-        "coveredUnpacked": 18024,
+        "coveredUnpacked": 19824,
         "errors": 0
       },
       "hudwater": {

@@ -20,6 +20,7 @@ import {
   type TexInfo,
 } from '../src/formats/texture/texinfo.ts';
 import { CODE_TEXTURES, CODE_TEXTURE_IDS, codeTextureId } from '../src/formats/texture/codetex.ts';
+import type { ParticleValue } from '../src/formats/texture/index.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
 const px = (rgba: Uint8Array, i: number) => [...rgba.subarray(i * 4, i * 4 + 4)];
@@ -288,20 +289,46 @@ for (const v of ALL) {
           guessed++;
           continue;
         }
-        // Padding is only ever zero fill.
-        for (const r of d.padding ?? []) expect(ex.unpacked(a).subarray(r.start, r.end).every((x) => x === 0), `${a.id} padding`).toBe(true);
+        // Padding is only ever zero fill, apart from the dead particle frames (below).
+        if (a.format !== 'particle-texture' || !(d.value as ParticleValue).extraFrames)
+          for (const r of d.padding ?? []) expect(ex.unpacked(a).subarray(r.start, r.end).every((x) => x === 0), `${a.id} padding`).toBe(true);
         if (cov !== size) {
           expect(d.warnings?.length, `${a.id} leaves ${size - cov} bytes without a warning`).toBeGreaterThan(0);
           unexplained += size - cov;
         }
       }
       expect(guessed).toBe(textureIndex(ex).stats.guess ?? 0);
-      // ECTS particle files 17 and 18 hold 1 and 3 whole frames (3520 bytes each) past the frameCount of their
-      // gParticleTexInfos record; the game never draws them, so they stay uncovered (with a warning).
-      expect(unexplained, 'bytes of described textures that are neither read nor zero fill').toBe(v === 'ects' ? 4 * 3520 : 0);
+      expect(unexplained, 'bytes of described textures that are neither read nor zero fill').toBe(0);
       expect(byFormat.texture).toBe(ex.pool!.items.filter((t) => !t.empty).length);
       expect(byFormat['particle-texture']).toBe(v === 'us' || v === 'eu' ? 56 : 60);
       expect(byFormat['hud-image-ids']).toBe(1);
+    });
+
+    // docs/formats/textures.md, "Particle sprite textures": every particle file is covered whole. The only frames past
+    // the frameCount of the version's own gParticleTexInfos are ECTS 17 and 18 (1 and 3 frames of 3520 bytes), and they
+    // count as dead data because no ECTS level's particle slot list (bank 0C [level][10], the only source of bank 00
+    // ids) names either file.
+    it('covers every particle-texture byte; the extra ECTS frames are in files no level loads', async () => {
+      const ex = await explorer(v);
+      const dead: Record<number, number> = {};
+      for (const a of ex.assets.values()) {
+        if (a.format !== 'particle-texture') continue;
+        const d = await ex.decode(a);
+        const pv = d.value as ParticleValue;
+        expect(rangeBytes([...d.covered, ...(d.padding ?? [])]), a.id).toBe(ex.unpacked(a).length);
+        expect(d.warnings ?? [], a.id).toEqual(a.compressed ? [] : ['stored uncompressed; the game passes every particle file to boot_decompress']);
+        if (pv.extraFrames) {
+          expect(pv.inUse, a.id).toBe(false);
+          expect(rangeBytes(d.padding ?? [])).toBe(pv.extraFrames.length * pv.info.frameSize);
+          dead[pv.id] = pv.extraFrames.length;
+        }
+      }
+      expect(dead).toEqual(v === 'ects' ? { 17: 1, 18: 3 } : {});
+      if (v === 'ects') {
+        // ECTS's own table says 5 frames for both; the retail table says 6 and 8, the frames the ECTS files hold.
+        const p = textureIndex(ex).particles!;
+        expect([p[17].frameCount, p[18].frameCount]).toEqual([5, 5]);
+      }
     });
 
     it('exports PNGs', async () => {
