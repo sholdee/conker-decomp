@@ -59,6 +59,34 @@ SOFTWARE.
 DevOldSchool's project is not a fork. Its own reused material (ultralib, Rare-modified library sources
 from n64decomp/007, RSP sources) was not copied here. Only its configuration and names were used.
 
+### ares (ISC)
+
+<https://github.com/ares-emulator/ares> is a multi-system emulator. The RSP interpreter of the asset
+viewer, `viewer/wasm/rsp/rsp.c` and `rsp.h`, is a C port of its N64 RSP (`ares/n64/rsp/` at commit
+1875ec6ec4942e162b1ac84ed482dc8d960ed69f: `rsp.hpp`, `rsp.cpp`, `interpreter.cpp`, `interpreter-ipu.cpp`,
+`interpreter-scc.cpp`, `interpreter-vpu.cpp`, `dma.cpp`, `io.cpp`). The two files carry this notice:
+
+```
+Copyright (c) 2004-2025 ares team, Near et al
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
+No other part of ares was used. The viewer's audio module (`viewer/src/wasm/conker_audio.wasm`, a build
+artefact) links this port with the game's own audio C from `conker/src`. It is built with wasi-sdk
+(<https://github.com/WebAssembly/wasi-sdk>, Apache-2.0 with LLVM exceptions), which is downloaded at
+build time and is not part of this repository; no wasi-libc code is linked into the module.
+
 ## Other decompilations used as references
 
 Rare's other N64 games use the same modified audio library (n_audio). The decompilations below were

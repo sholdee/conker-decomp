@@ -20,6 +20,10 @@ have to drop it again after a reload. **Forget ROM** deletes it.
   `$CONKER_ROM_DIR/baserom.<ver>.z64`. It skips a version when it does not find the ROM.
 - `npm run coverage`: decodes everything and writes `coverage.json`, which holds numbers only.
 - `npm run gen`: regenerates `src/gen/` from the decomp's headers and linker map.
+- `npm run build:wasm`: builds `src/wasm/conker_audio.wasm`, the game synth (the game's audio C and an
+  RSP interpreter). It downloads a pinned wasi-sdk into `~/.cache/conker-explorer` the first time. Run it
+  once before `npm test`, `npm run dev` or `npm run build`; without it the audio engine tests skip and
+  the "Play with game synth" buttons report that the module is missing.
 - `npm run build`: typechecks and builds the static site into `dist/`.
 
 How the code is organized, and the rules for adding a format, are in [AGENTS.md](AGENTS.md).

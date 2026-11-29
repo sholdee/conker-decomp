@@ -24,17 +24,17 @@
     }
   },
   "eu": {
-    "identifiedPct": 3.0715,
+    "identifiedPct": 3.0844,
     "decodedPct": 0,
     "bytes": {
-      "unknown": 244784,
+      "unknown": 236152,
       "undecoded": 64802830,
       "decoded": 0,
-      "padding": 526123,
-      "code": 1431119,
+      "padding": 526051,
+      "code": 1439823,
       "meta": 104008
     },
-    "unknownRanges": 170,
+    "unknownRanges": 168,
     "errors": 0,
     "formats": {
       "raw": {
@@ -48,17 +48,17 @@
     }
   },
   "debug": {
-    "identifiedPct": 2.9451,
+    "identifiedPct": 2.958,
     "decodedPct": 0,
     "bytes": {
-      "unknown": 113475,
+      "unknown": 104843,
       "undecoded": 65018943,
       "decoded": 0,
-      "padding": 349866,
-      "code": 1522812,
+      "padding": 349794,
+      "code": 1531516,
       "meta": 103768
     },
-    "unknownRanges": 134,
+    "unknownRanges": 132,
     "errors": 0,
     "formats": {
       "raw": {
@@ -72,17 +72,17 @@
     }
   },
   "ects": {
-    "identifiedPct": 14.2657,
+    "identifiedPct": 14.2786,
     "decodedPct": 0,
     "bytes": {
-      "unknown": 130780,
+      "unknown": 122148,
       "undecoded": 57404535,
       "decoded": 0,
-      "padding": 7137365,
-      "code": 2235792,
+      "padding": 7137293,
+      "code": 2244496,
       "meta": 200392
     },
-    "unknownRanges": 141,
+    "unknownRanges": 139,
     "errors": 0,
     "formats": {
       "raw": {

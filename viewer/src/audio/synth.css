@@ -1,0 +1,25 @@
+/* Game synth controls (src/audio/). Colors come from the variables of ui/styles.css only. */
+.gsynth { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gsynth .btn:disabled { opacity: 0.55; cursor: default; }
+
+.gs-page { padding: 18px 22px; max-width: 980px; display: flex; flex-direction: column; gap: 18px; }
+.gs-page h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+.gs-page p { margin: 0 0 8px; color: var(--muted); max-width: 72ch; }
+.gs-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.gs-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0; }
+.gs-row label { color: var(--muted); min-width: 84px; }
+.gs-num { width: 84px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); font-variant-numeric: tabular-nums; }
+.gs-chans { display: flex; gap: 3px; flex-wrap: wrap; }
+.gs-chan {
+  width: 26px; height: 24px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); cursor: pointer;
+  font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--muted); padding: 0;
+}
+.gs-chan.used { color: var(--text); background: var(--accent-soft); border-color: var(--accent); }
+.gs-chan.muted { text-decoration: line-through; background: var(--panel-2); border-color: var(--line); color: var(--muted); }
+.gs-meter { height: 8px; width: 180px; border-radius: 4px; background: var(--panel-2); overflow: hidden; }
+.gs-meter > span { display: block; height: 100%; background: var(--ok); }
+.gs-stat { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gs-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.gs-table th, .gs-table td { text-align: left; padding: 4px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.gs-table th { color: var(--muted); font-weight: 600; }
+.gs-table td.num { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }

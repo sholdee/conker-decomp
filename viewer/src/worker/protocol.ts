@@ -3,6 +3,7 @@
 import type { Asset, CoverageReport, Decoded, ExportFile, TreeNode } from '../core/asset.ts';
 import type { ByteOrder } from '../core/rom.ts';
 import type { VersionId } from '../core/versions.ts';
+import type { AudioPack } from '../audio/locate.ts';
 
 export interface RomSummary {
   version: VersionId;
@@ -33,6 +34,8 @@ export interface Api {
   export(id: string, exporter: string): ExportFile[];
   search(query: string, limit: number): Asset[];
   coverage(): CoverageReport;
+  /** The ROM slices the game synth needs (src/audio/). Game data: stays in the browser. */
+  audioPack(): AudioPack;
 }
 
 export type Method = keyof Api;

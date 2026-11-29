@@ -39,12 +39,32 @@ directly.
 - `src/formats/<id>/` holds one format: `index.ts` (a `FormatModule`, see `src/core/format.ts`),
   helpers and an optional `View.tsx`. Add the module to `src/formats/index.ts` above `raw`. The first
   `match()` that accepts an asset wins, so order is important. Add the view to `src/ui/views.ts`.
+- `src/audio/` holds the game synth (see below). `viewer/wasm/` holds its C: shims and the RSP interpreter.
 - `src/ui/` holds the app shell. `client.ts` is the worker RPC. Views get `ViewProps` (asset,
   decoded, client, open).
 - `src/gen/` is made by `npm run gen` from the decomp headers and the linker map. Do not edit it by
   hand. To add an enum or a symbol, change `scripts/gen.ts`.
 - `docs/formats/<id>.md` (repo root) is the format spec that you write with each decoder: struct
   layouts, field meanings with their C sources, differences between versions and open questions.
+
+## The game synth (`src/audio/`)
+Music and sound play through the game's own audio code: the decomp's C compiled to WebAssembly, and
+Rare's audio microcode from the ROM on an RSP interpreter. The spec is `docs/formats/audio-engine.md`.
+- Build the module first: `npm run build:wasm` (output `src/wasm/conker_audio.wasm`, gitignored). The C
+  sources are `viewer/wasm/` and `conker/src`; the script pins the wasi-sdk by SHA-256.
+- To let a view play something, embed the component. It shares one engine per page:
+  ```tsx
+  import { PlayWithGameSynth } from '../../audio/PlayWithGameSynth.tsx';
+  <PlayWithGameSynth client={props.client} what={{ sequence: 12 }} />
+  <PlayWithGameSynth client={props.client} what={{ sound: 40 }} seconds={3} />
+  <PlayWithGameSynth client={props.client} what={{ note: { program: 5, key: 60, seconds: 1 } }} />
+  ```
+  `sequence` is an index into the sequence table, `sound` an index into the sound bank's instrument 0,
+  `program` a bank instrument (1 and up). The second button renders offline and saves a WAV.
+- For more control use `GameSynth.shared(client)` (`synth.ts`: play, stop, channel mutes, `render`) or,
+  in Node and in workers, `AudioEngine` (`engine.ts`).
+- The engine parses the bank and the sequences itself, in C. Do not feed it decoded data.
+- `client.audioPack()` returns the ROM slices the engine reads. They are game data: keep them in memory.
 
 ## How a decoder gets data
 - `ex.unpacked(asset)` returns decompressed bytes. `ex.asset(id)` finds an asset by id: `t/<path>`
