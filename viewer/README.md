@@ -13,7 +13,8 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 Drop the ROM onto the page. The browser keeps the ROM in its private storage (OPFS), so you do not
-have to drop it again after a reload. **Forget ROM** deletes it.
+have to drop it again after a reload. **Forget ROM** deletes it (and the scratch file that **Export all**
+leaves in Firefox and Safari).
 
 The model view shows models as the game draws them by default: the eye, expression and swap textures,
 the level texture animations and scrolls, the render mode table, colours and lights come from the game's

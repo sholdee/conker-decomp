@@ -51,6 +51,7 @@ async function openSink(name: string): Promise<Sink> {
   };
 }
 
+/** Also deleted by Forget ROM (romcache.ts OTHERS). */
 const SCRATCH = 'export.zip.part';
 
 async function scratchFile(): Promise<{ dir: FileSystemDirectoryHandle; handle: FileSystemFileHandle } | null> {

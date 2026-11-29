@@ -64,7 +64,11 @@ export async function saveCachedRom(bytes: Uint8Array): Promise<boolean> {
   }
 }
 
+/** Files of other parts of the page that hold game data: Export All's scratch zip (ExportAll.tsx). */
+const OTHERS = ['export.zip.part'];
+
+/** Deletes the saved ROM, and the game data other parts of the page left in OPFS ("Forget ROM"). */
 export async function forgetCachedRom(): Promise<void> {
   const d = await dir();
-  await d?.removeEntry(NAME).catch(() => undefined);
+  for (const n of [NAME, ...OTHERS]) await d?.removeEntry(n).catch(() => undefined);
 }

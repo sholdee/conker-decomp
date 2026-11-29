@@ -70,7 +70,16 @@ export function DataTable<R>(props: {
         </thead>
         <tbody>
           {order.map(({ r, k }) => (
-            <tr key={k} data-k={k} class={(props.sel === k ? 'sel ' : '') + (props.onSel ? 'clickable' : '')} onClick={() => props.onSel?.(k)}>
+            <tr
+              key={k}
+              data-k={k}
+              class={(props.sel === k ? 'sel ' : '') + (props.onSel ? 'clickable' : '')}
+              onClick={() => props.onSel?.(k)}
+              // A selectable row takes the keyboard focus and Enter or Space, like a button.
+              tabIndex={props.onSel ? 0 : undefined}
+              aria-selected={props.onSel ? props.sel === k : undefined}
+              onKeyDown={props.onSel ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), props.onSel!(k)) : undefined}
+            >
               {props.cols.map((c) => (
                 <td key={c.key} class={c.num ? 'num' : c.mono ? 'mono' : undefined}>
                   {c.get(r)}

@@ -211,18 +211,18 @@ export function App() {
           </span>
         )}
         <span class="spacer" />
-        <div class="meter" onClick={runCoverage} title="Decode every asset and measure ROM coverage">
+        <button class="meter" onClick={runCoverage} title="Decode every asset and measure ROM coverage">
           {coverage ? (
             <>
               <CoverageBar report={coverage} />
               <span>{identifiedPct(coverage)} identified</span>
             </>
           ) : covProgress !== null ? (
-            <span>Scanning… {Math.round(covProgress * 100)}%</span>
+            <span role="status">Scanning… {Math.round(covProgress * 100)}%</span>
           ) : (
             <span class="btn small">Measure coverage</span>
           )}
-        </div>
+        </button>
         <button class="btn small" onClick={() => setExportJob({ category: null })} title="Export every asset into one zip">
           Export all
         </button>

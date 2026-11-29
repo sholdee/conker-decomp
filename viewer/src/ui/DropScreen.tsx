@@ -37,7 +37,7 @@ export function DropScreen(props: {
           }}
         >
           {props.busy ? (
-            <strong>{props.busy}</strong>
+            <strong role="status">{props.busy}</strong>
           ) : (
             <>
               <strong>Drop a ROM here</strong>
@@ -52,7 +52,11 @@ export function DropScreen(props: {
           hidden
           onChange={(e) => take((e.currentTarget as HTMLInputElement).files?.[0])}
         />
-        {props.error && <p class="error">{props.error}</p>}
+        {props.error && (
+          <p class="error" role="alert">
+            {props.error}
+          </p>
+        )}
         <p class="fine">
           Supports the US and EU retail ROMs and the Oct 2000 debug and Aug 2000 ECTS prototypes. Your ROM is read
           in this browser tab and kept only in this browser&rsquo;s private storage. It is never uploaded.

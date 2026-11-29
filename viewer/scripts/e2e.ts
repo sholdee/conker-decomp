@@ -294,6 +294,18 @@ const STEPS: Step[] = [
       await page.mouse.wheel(0, -300);
       const sy = await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0);
       if (sy !== 0) throw new Error(`wheel scrolled the page (${sy})`);
+      // Fly mode asks for pointer lock (a headless browser may refuse it: the rig then looks by dragging).
+      const fly = page.locator(`${VIEW} button`, { hasText: /^Fly$/ }).first();
+      if (await fly.count()) {
+        await fly.click();
+        await page.keyboard.down('w');
+        await page.waitForTimeout(300);
+        await page.keyboard.up('w');
+        r.metrics = { ...r.metrics, pointerLocked: await page.evaluate(() => !!document.pointerLockElement) };
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(100);
+        if (await page.evaluate(() => !!document.pointerLockElement)) throw new Error('Esc did not leave fly mode');
+      }
     },
   },
   { key: 'texture', formats: ['texture'], prefer: 'tex/1', run: async ({ page }) => viewReady(page, `${VIEW} canvas`) },
