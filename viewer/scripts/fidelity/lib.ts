@@ -113,10 +113,11 @@ export function readPng(path: string): Image {
 
 /**
  * What one step of a 5-bit frame buffer channel is on the 0-255 scale of a render. The RDP computes a
- * pixel with 8 bits per channel and stores the top 5; its dither rounds up as often as the low 3 bits
- * ask for, so the mean of the stored value v is the 8-bit value / 8. v * 8 is therefore the scale that
- * has no bias. (v * 255 / 31 takes 31 to white, but is 2.8 % too bright everywhere else.)
- * Measured: tools/fidelity/README.md, "The scale of the game frame".
+ * pixel with 8 bits per channel (c) and stores the top 5 after its dither: v = floor(c / 8), plus 1 when
+ * c mod 8 is more than the dither value (0-7, each twice in a 4x4 block of the magic square that the
+ * compared draws use). So the mean of v * 8 is c: this scale has no bias. (v * 8 + 4 is right only
+ * without dither; v * 255 / 31 and the VI's (v << 3) | (v >> 2) are up to 7 too bright.)
+ * Measured: scripts/fidelity/scale.ts, tools/fidelity/README.md, "The scale of the game frame".
  */
 export const FRAME_STEP = 8;
 

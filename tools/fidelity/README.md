@@ -213,7 +213,7 @@ How the differences are put into classes:
 
 The numbers below are `mae` over the `interior` region. [results.tsv](results.tsv) has every row for the
 renderer as it is now. [results-baseline.tsv](results-baseline.tsv) has the same scenes on the renderer
-of commit `6258b305b`, before the fixes that this tool led to. That file is on the earlier frame scale
+of commit `6258b305b`, before the fixes that this tool led to. Both files are on the same frame scale
 (see "The scale of the game frame").
 
 ### The scene set
@@ -236,74 +236,129 @@ around the player (`-orbit`).
 
 ### The scale of the game frame
 
-A channel of the frame buffer has 5 bits. The first version of this tool took a value `v` as `v * 255 /
-31`. That scale is 2.8 % too bright. The RDP computes a pixel with 8 bits for each channel and stores the
-top 5. Its dither rounds a value up as often as the low 3 bits ask for, so the mean of `v` is the 8-bit
-value divided by 8. `run.ts` now takes `v * 8` (`lib.ts:FRAME_STEP`). `--frame-step 8.2258` gives the
-earlier scale. The captures show which scale is right:
+A channel of the frame buffer has 5 bits: a value `v` from 0 to 31. The explorer computes 8 bits. To
+compare them, the tool must turn `v` back into the 8-bit value that the RDP had before it stored the
+pixel. There are four candidates:
 
-- The signed difference (explorer minus game, `state`, each channel) is between 0.0 and +3.7 in the 23
-  scenes that have no near-plane problem. On the earlier scale it is between -5.8 and +0.3: the explorer
-  looked too dark, most of all in the brightest scenes.
-- The fog scene is the brightest one (fog colour 119, 158, 255). Its bias was -2.9, -3.7, -5.8, which is
-  2.8 % of each channel. It is now +0.5, +0.5, +0.6, and its `mae` went from 4.64 to 2.43.
-- The microcode multiplies the vertex colour by the light and divides by 256, not by 255
-  (`docs/formats/gfx-ucode.md`, rule 1). On the earlier scale the microcode's rules gave a worse `state`
-  number than this tool's own first formula in 19 of the 25 scenes (mean 4.38 against 4.31). The factor
-  255/256 alone explains the level scenes: without it `L6-level`, `L1-level` and `L7-orbit` were back
-  at 5.27, 3.37 and 3.51. On the scale of 8 the microcode's rules are better in all 25 scenes (4.18
-  against 4.28).
+| Reconstruction | What it is |
+| --- | --- |
+| `v * 8` | the 8-bit value with the low 3 bits at 0. `run.ts` uses it (`lib.ts:FRAME_STEP`) |
+| `v * 8 + 4` | the middle of the step. It is right only for a frame buffer without dither |
+| `v * 255 / 31` | the first version of this tool: 31 becomes 255. `--frame-step 8.2258` gives it |
+| `(v << 3) \| (v >> 2)` | the expansion of the video interface (VI) when its dither filter is off |
 
-One difference stays: the explorer is a little brighter than the game in every scene (the mean bias of
-the 25 `state` rows is +1.5). The cause is not known. The RDP truncates after each multiplication and
-the explorer computes in floating point, which goes in this direction.
+**What the hardware does.** The RDP computes each channel with 8 bits (`c`). For a 16-bit frame buffer
+it adds a dither value `d` (0 to 7) and keeps the top 5 bits: `v = floor(c / 8)`, plus 1 when `c mod 8`
+is more than `d`. Every draw that the comparison uses has the magic-square dither (other mode H bits 6
+and 7 are `G_CD_MAGICSQ` in the display lists of all captures; only effects use `G_CD_NOISE`). The magic
+square has each value from 0 to 7 twice in each 4 by 4 block of the screen. So over a block of one
+colour the mean of `v` is exactly `c / 8`: `v * 8` has no bias for `c` up to 247. (From 248 up, `v` is 31.
+That is 0.6 % of the compared samples, and the explorer's mean there is 248.4.) On the console the game
+switches on the VI's dither filter (`src/game/Game/LevelInit/levelinit.c`: `osViSetSpecialFeatures(64)`,
+`OS_VI_DITHER_FILTER_ON`), which gets the 8-bit value back from the neighbours. So the screen shows
+about `c` too, not `(v << 3) | (v >> 2)`. The explorer's render is `c`, computed in floating point. The
+right scale is therefore `v * 8`.
+
+**What the captures show.** The numbers are from the `state` renders of the 25 scenes, over the
+`interior` pixels:
+
+1. The dither. The mean of `v * 8` minus the explorer value, at each of the 16 places in the 4 by 4 block,
+   is `3.5 - M` within 0.07, where `M` is the value of the magic square at that place. The explorer's own
+   errors do not depend on the place, so this measures the dither alone. It is the magic square, with the
+   rule above.
+2. Blocks of one colour. In 13,141 blocks (one channel each) the pixels have two neighbouring values, and
+   the high pixels are exactly those where `M` is less than some `k`. In such a block the RDP's value is
+   known exactly: `c = 8 * low + k`. The mean of each reconstruction minus `c` over these blocks: `v * 8`
+   0.00, `v * 8 + 4` +4.00, `v * 255 / 31` +1.76 (+0.4 for `c` below 32, +6.6 for `c` from 224),
+   `(v << 3) | (v >> 2)` +1.63 (+0.1 to +7.0).
+3. The bias against brightness. For each scene and colour channel (69 values without the two scenes with
+   the near-plane problem), and for each material and channel with 300 pixels or more (531 values):
+
+   | Reconstruction | Slope, scene and channel | r | Slope, material and channel | r |
+   | --- | --- | --- | --- | --- |
+   | `v * 8` | +0.005 | 0.34 | +0.007 | 0.36 |
+   | `v * 8 + 4` | +0.005 | 0.34 | +0.007 | 0.36 |
+   | `v * 255 / 31` | -0.023 | -0.84 | -0.022 | -0.79 |
+   | `(v << 3) \| (v >> 2)` | -0.025 | -0.86 | -0.024 | -0.81 |
+
+   On a scale that is right, the bias does not grow with the brightness. On `v * 255 / 31` and on the VI
+   expansion the explorer looks 2.3 % to 2.5 % darker the brighter the place is: the error of the scale.
+4. Each scene. On `v * 8` the bias (explorer minus game) is positive in all 25 scenes, +0.25 to +2.44
+   outside the two near-plane scenes (mean of the 25: +1.49). On `v * 8 + 4` it is negative in 23 scenes (mean
+   -2.51). On `v * 255 / 31` it follows the brightness of the scene: -4.1 in the fog scene (the brightest,
+   fog colour 119, 158, 255), -3.2 in `L6-level`, 0.0 in the dark `L4-level`. In the fog scene the bias of
+   the three channels is +0.5, +0.5, +0.6 on `v * 8`, and -2.9, -3.7, -5.8 on `v * 255 / 31` (2.8 % of each
+   channel).
+
+Items 1 and 2 do not depend on how close the renderer is: item 1 uses only how the error changes with
+the place in the block, and item 2 does not use the renderer at all. Items 3 and 4 depend on it, and they
+agree.
+
+The scale decides which lighting rules look better. The microcode multiplies the vertex colour by the
+light and divides by 256, not by 255 (`docs/formats/gfx-ucode.md`, rule 1). On `v * 255 / 31` the
+microcode's rules gave a worse `state` number than this tool's own first formula in 19 of the 25 scenes
+(mean 4.38 against 4.31): that scale makes every game pixel 2.8 % brighter, so a render that is too
+bright wins. On `v * 8` the microcode's rules are better in all 25 scenes (4.18 against 4.28). The
+microcode's rules are measured on the microcode itself, so `v * 8` agrees with the independent
+evidence, and the earlier scale does not.
+
+The explorer is still a little brighter than the game in every scene: on `v * 8` the bias is about +0.5
+plus 0.5 % of the value. The cause is not known. The RDP truncates after each multiplication and its
+combiner divides by 256, and the explorer computes in floating point. Both go in this direction.
+
+`results.tsv` and `results-baseline.tsv` are both on the scale of 8. `viewer/scripts/fidelity/scale.ts`
+repeats this analysis on a set of captures (about 20 seconds; it prints numbers only):
+
+```sh
+cd viewer
+scripts/heavy.sh node scripts/fidelity/scale.ts --captures ../build/fidelity
+```
 
 ### Before and after
 
-Three renderers on the same captures:
+Three renderers on the same captures, all on the frame scale of 8:
 
-- "before" is commit `6258b305b`.
+- "before" is commit `6258b305b` ([results-baseline.tsv](results-baseline.tsv)).
 - "first" is commit `5162c7cc9`: fixes 2 to 5 below, and the lighting formula that this tool first
   fitted to the frames.
 - "now" has, in place of that formula, the lighting rules that were measured on the microcodes
   themselves (`docs/formats/gfx-ucode.md`, `viewer/src/n64/vertexlight.ts`). Its views draw the level
   meshes lit, and its level view has the level's point lights.
 
-The first three columns are on the earlier frame scale (255/31 for each step). The others are on the
-scale of 8; for them the renderer of `5162c7cc9` was run again with only the frame scale changed.
-
-| Scene | before `state` (255/31) | first `state` (255/31) | now `state` (255/31) | first `view` | first `state` | now `view` | now `state` | now `state` psnrBlur |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `L6-level` | 14.18 | 5.27 | 5.51 | 4.67 | 4.67 | 4.59 | 4.59 | 37.83 |
-| `L6-orbit` | 13.68 | 5.81 | 6.03 | 5.28 | 5.28 | 5.20 | 5.20 | 36.80 |
-| `L6-conker` | 66.63 | 2.79 | 3.08 | 25.92 | 2.84 | 25.55 | 2.61 | 40.30 |
-| `L6-conker-fog` | 16.16 | 4.58 | 4.64 | 113.93 | 2.44 | 113.78 | 2.43 | 46.24 |
-| `L12-level` | 13.56 | 9.99 | 9.87 | 11.06 | 11.06 | 10.83 | 10.83 | 23.53 |
-| `L12-orbit` | 19.95 | 4.29 | 4.28 | 4.66 | 4.66 | 4.55 | 4.55 | 36.19 |
-| `L12-actor1` | 4.38 | 3.84 | 3.88 | 23.29 | 4.04 | 22.97 | 3.88 | 35.45 |
-| `L12-actor2` | 4.57 | 4.55 | 4.71 | 32.61 | 4.26 | 32.14 | 4.17 | 37.49 |
-| `L12-actor3` | 5.65 | 3.04 | 3.08 | 31.04 | 2.99 | 30.70 | 2.95 | 44.88 |
-| `L1-level` | 5.51 | 3.37 | 3.51 | 7.00 | 3.09 | 3.96 | 3.02 | 44.53 |
-| `L1-orbit` | 6.68 | 3.23 | 3.29 | 4.82 | 3.15 | 3.53 | 3.11 | 42.05 |
-| `L1-conker` | 57.66 | 3.59 | 3.69 | 44.83 | 3.70 | 44.38 | 3.56 | 31.14 |
-| `L1-actor1` | 3.65 | 3.23 | 3.43 | 71.53 | 3.14 | 71.01 | 3.03 | 39.35 |
-| `L4-level` | 52.31 | 3.00 | 2.99 | 53.53 | 3.18 | 2.88 | 3.12 | 40.99 |
-| `L4-orbit` | 39.03 | 3.22 | 3.25 | 40.57 | 3.32 | 15.36 | 3.26 | 41.24 |
-| `L4-conker` | 17.83 | 2.72 | 2.87 | 78.63 | 2.81 | 78.18 | 2.67 | 38.76 |
-| `L47-level` | 65.82 | 3.81 | 3.83 | 66.84 | 3.71 | 21.56 | 3.69 | 33.03 |
-| `L47-orbit` | 73.09 | 3.74 | 3.76 | 74.02 | 3.62 | 16.40 | 3.61 | 32.89 |
-| `L54-level` | 35.75 | 2.85 | 2.84 | 44.37 | 3.07 | 10.10 | 3.01 | 41.89 |
-| `L54-orbit` | 24.16 | 3.19 | 3.16 | 34.23 | 3.64 | 4.01 | 3.53 | 39.03 |
-| `L54-conker` | 17.86 | 3.79 | 3.83 | 46.12 | 3.83 | 45.73 | 3.68 | 34.44 |
-| `L7-level` | 9.97 | 9.18 | 9.07 | 9.91 | 9.91 | 9.74 | 9.74 | 25.06 |
-| `L7-orbit` | 6.17 | 3.51 | 3.64 | 3.17 | 3.17 | 3.14 | 3.14 | 43.75 |
-| `L39-level` | 10.15 | 5.97 | 6.12 | 5.91 | 5.91 | 5.77 | 5.77 | 28.00 |
-| `L39-orbit` | 15.80 | 5.15 | 5.22 | 5.50 | 5.50 | 5.33 | 5.33 | 30.02 |
-| mean of 25 scenes | 24.01 | 4.31 | 4.38 | 33.74 | 4.28 | 23.66 | 4.18 | |
+| Scene | before `state` | first `view` | first `state` | now `view` | now `state` | now `state` psnrBlur |
+| --- | --- | --- | --- | --- | --- | --- |
+| `L6-level` | 12.83 | 4.67 | 4.67 | 4.59 | 4.59 | 37.83 |
+| `L6-orbit` | 12.41 | 5.28 | 5.28 | 5.20 | 5.20 | 36.80 |
+| `L6-conker` | 65.13 | 25.92 | 2.84 | 25.55 | 2.61 | 40.30 |
+| `L6-conker-fog` | 12.07 | 113.93 | 2.44 | 113.78 | 2.43 | 46.24 |
+| `L12-level` | 12.19 | 11.06 | 11.06 | 10.83 | 10.83 | 23.53 |
+| `L12-orbit` | 18.55 | 4.66 | 4.66 | 4.55 | 4.55 | 36.19 |
+| `L12-actor1` | 5.48 | 23.29 | 4.04 | 22.97 | 3.88 | 35.45 |
+| `L12-actor2` | 5.96 | 32.61 | 4.26 | 32.14 | 4.17 | 37.49 |
+| `L12-actor3` | 6.31 | 31.04 | 2.99 | 30.70 | 2.95 | 44.88 |
+| `L1-level` | 6.18 | 7.00 | 3.09 | 3.96 | 3.02 | 44.53 |
+| `L1-orbit` | 7.75 | 4.82 | 3.15 | 3.53 | 3.11 | 42.05 |
+| `L1-conker` | 55.72 | 44.83 | 3.70 | 44.38 | 3.56 | 31.14 |
+| `L1-actor1` | 3.62 | 71.53 | 3.14 | 71.01 | 3.03 | 39.35 |
+| `L4-level` | 53.58 | 53.53 | 3.18 | 2.88 | 3.12 | 40.99 |
+| `L4-orbit` | 40.57 | 40.57 | 3.32 | 15.36 | 3.26 | 41.24 |
+| `L4-conker` | 16.83 | 78.63 | 2.81 | 78.18 | 2.67 | 38.76 |
+| `L47-level` | 66.82 | 66.84 | 3.71 | 21.56 | 3.69 | 33.03 |
+| `L47-orbit` | 73.96 | 74.02 | 3.62 | 16.40 | 3.61 | 32.89 |
+| `L54-level` | 37.03 | 44.37 | 3.07 | 10.10 | 3.01 | 41.89 |
+| `L54-orbit` | 25.89 | 34.23 | 3.64 | 4.01 | 3.53 | 39.03 |
+| `L54-conker` | 17.16 | 46.12 | 3.83 | 45.73 | 3.68 | 34.44 |
+| `L7-level` | 8.85 | 9.91 | 9.91 | 9.74 | 9.74 | 25.06 |
+| `L7-orbit` | 5.41 | 3.17 | 3.17 | 3.14 | 3.14 | 43.75 |
+| `L39-level` | 8.89 | 5.91 | 5.91 | 5.77 | 5.77 | 28.00 |
+| `L39-orbit` | 14.25 | 5.50 | 5.50 | 5.33 | 5.33 | 30.02 |
+| mean of 25 scenes | 23.74 | 33.74 | 4.28 | 23.66 | 4.18 | |
 
 With the state of the capture, the renderer is at 2.4 to 5.8 in 23 of the 25 scenes. The 5-bit frame
 buffer and its dither alone give about 2.6. The other two scenes have the floor polygon under the
-camera (item 2 of "What is left").
+camera (item 2 of "What is left"). `L7-level` is the one scene that is further from the game than before
+the fixes (9.74 now, 8.85 before). The cause is that polygon (material 20): before, it was 14.2 away and too
+dark by 11; now it is 18.4 away and too bright by 17. The other materials of the scene came closer.
 
 The `view` column of the lit levels (`L4`, `L47`, `L54`) came down from between 34 and 74 to between 2.9
 and 21.6, and `L1-level` from 7.00 to 3.96: the level view now lights the mesh with the level's point
@@ -326,8 +381,8 @@ default pixel offset: the before and after table above has the end result.
    point lights the `N·L` factor by the kind of the draw, where the microcode gives it by geometry mode
    bit 0x400000; it lit the vertices that bit 7 of `Vtx.flag` marks as unlit; and it had no factor
    255/256. The harness feeds the shader the light table of the capture, and for an actor the two
-   geometry mode bits of the capture. `L4-level` 52.31 to 3.12, `L47-level` 65.82 to 3.69, `L54-level`
-   35.75 to 3.01 (the first number of each pair is on the earlier scale).
+   geometry mode bits of the capture. `L4-level` 53.58 to 3.12, `L47-level` 66.82 to 3.69, `L54-level`
+   37.03 to 3.01.
 2. `K5` was 0 (combiner, run-time state). The untextured materials of the character models compute
    `(SHADE - ENVIRONMENT) * K5 + PRIMITIVE`. The game sets `K5` to 255 in `gObjectPassBeginDL`. With 0
    these parts were black. Conker's model 1, which the game shows at normal distance, is mostly such
@@ -450,7 +505,9 @@ Facts that the captures settle (now in `docs/formats/displaylist.md` and `docs/f
 | `fidelity.c`, `fidelity.tsv` | the capture code and its hooks in the test ROM |
 | `scenes.json` | the runs and the scenes |
 | `results.tsv` | the numbers of the last run on the scene set (no game data) |
+| `results-baseline.tsv` | the same scenes on the renderer of commit `6258b305b` |
 | `viewer/scripts/fidelity/run.ts` | renders the scenes in the explorer and compares |
+| `viewer/scripts/fidelity/scale.ts` | checks which 8-bit value a 5-bit step of the game frame stands for |
 | `viewer/scripts/fidelity/framedl.ts` | reads the state of a frame from its display list in RDRAM |
 | `viewer/scripts/fidelity/scenes.ts` | builds the reference, the mask and the explorer scene of each scene |
 | `viewer/scripts/fidelity/harness.html`, `harness.ts` | the page that renders one scene with the explorer's decoders and renderer |

@@ -31,7 +31,7 @@ const only = args.get('only')?.split(',');
 // that fits the RDP's pixel grid best in every scene (README.md, "Findings").
 const offset = (args.get('offset') ?? '0.25,0.25').split(',').map(Number) as [number, number];
 // --frame-step: the value of one step of the game's 5-bit frame buffer on the 0-255 scale (lib.ts:FRAME_STEP).
-// 8.2258 (255 / 31) gives the scale of the tables before the scale was measured (results-baseline.tsv).
+// 8.2258 (255 / 31) gives the scale of the first tables, before the scale was measured (scale.ts).
 const frameStep = args.has('frame-step') ? Number(args.get('frame-step')) : undefined;
 // --min-level: an experiment (README.md, "Findings"): the minimum level of detail, 0 to 1, for every material
 const minLevel = args.has('min-level') ? Number(args.get('min-level')) : undefined;
