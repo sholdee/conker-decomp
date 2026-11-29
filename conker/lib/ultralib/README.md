@@ -17,12 +17,14 @@ kinds below. A file that is not upstream's unchanged text names its kind in its 
   `os/sethwinterrupt` (keeps the IDO warning limit).
 - Project-owned: upstream's text, changed to match the ROM's 2.0G code. Every 2.0G change comes from
   the ROM's asm, and a 2.0G macro or constant is defined in the file itself (upstream's headers have
-  only the later forms): `gu/mtxutil` (FIX32TOF).
-- Pending: still the text of upstream PR #106, to be rewritten as project-owned files. There are 15:
+  only the later forms). There are 18:
+  - `gu/mtxutil` (FIX32TOF)
   - `io/contramread`, `io/contramread2`, `io/contramwrite`, `io/contramwrite2`
   - `io/contreaddata`, `io/contreaddata2`, `io/controller`
-  - `io/epirawdma`, `io/leodiskinit`, `io/leointerrupt`
-  - `io/pfsinit`, `io/pfsinit2`, `io/pfsisplug`
-  - `io/vi`, `os/destroythread`
+  - `io/pfsinit`, `io/pfsinit2` (with a 2.0G `__osPfsGetStatus`), `io/pfsisplug`
+  - `io/epirawdma` (the 2.0G PI sync), `io/leodiskinit`, `io/vi`, `os/destroythread`
+- Pending: `io/leointerrupt`, still the text of upstream PR #106, to be rewritten as a project-owned
+  file. It defines the 2.0G LEO macros that upstream's `PRinternal/piint.h` lacks.
 
-  `io/epirawdma` and `io/leointerrupt` define the 2.0G macros that upstream's `PRinternal/piint.h` lacks.
+Some stems use another name than their upstream file: `gu/sinf_init` is `src/gu/sinf.c`, `os/piacs` is
+`src/io/piacs.c`, and each `*2` stem is the game's private copy of the file without the `2`.
