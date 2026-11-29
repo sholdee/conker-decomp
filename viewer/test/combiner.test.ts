@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { alphaTest, buildShader, combineExpr, renderState, texelUse, tileFunction } from '../src/n64/combiner.ts';
 import { DlInterpreter, type DlMaterial, type DlTile } from '../src/n64/dl.ts';
 import { GM, combineText, decodeCombine, decodeOtherModeH, decodeOtherModeL } from '../src/n64/gbi.ts';
-import { temporaryTextureProvider } from '../src/n64/texprovider.ts';
+import { romTextureProvider } from '../src/n64/texprovider.ts';
 
 /** gDPSetCombineLERP packing (PR/gbi.h), for building test inputs. */
 function pack(c0: number[], a0: number[], c1: number[], a1: number[]): { w0: number; w1: number } {
@@ -346,13 +346,13 @@ describe('texture provider', () => {
     [0, 1, 2, 3].forEach((x) => put(x, x));
     [12, 13, 10, 11].forEach((v, slot) => put(4 + slot, v));
     const img = { ref: { kind: 'pool' as const, id: 1, offset: 0 }, fmt: 0, siz: 3, width: 4, height: 2, palette: 0, oddRowSwap: true, load: 'block' as const };
-    const out = temporaryTextureProvider(() => src).decode(img)!;
+    const out = romTextureProvider(() => src).decode(img)!;
     expect(Array.from({ length: 8 }, (_, i) => out.rgba[i * 4])).toEqual([0, 1, 2, 3, 10, 11, 12, 13]);
     // 16x2 I8: row 1 has its two 4-byte halves of each 8 bytes exchanged.
     const i8 = new Uint8Array(32);
     for (let x = 0; x < 16; x++) i8[x] = x;
     for (let x = 0; x < 16; x++) i8[16 + (x ^ 4)] = 100 + x;
-    const g = temporaryTextureProvider(() => i8).decode({ ...img, fmt: 4, siz: 1, width: 16 })!;
+    const g = romTextureProvider(() => i8).decode({ ...img, fmt: 4, siz: 1, width: 16 })!;
     expect(Array.from({ length: 16 }, (_, i) => g.rgba[(16 + i) * 4])).toEqual(Array.from({ length: 16 }, (_, i) => 100 + i));
   });
 });

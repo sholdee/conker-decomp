@@ -17,7 +17,6 @@ export interface ViewProps<T = unknown> {
 export type ViewLoader = () => Promise<{ default: ComponentType<ViewProps<any>> }>;
 
 export const VIEWS: Record<string, ViewLoader> = {
-  // 'texture': () => import('../formats/texture/View.tsx'),
   model: () => import('../formats/model/View.tsx'),
   modelasset: () => import('../formats/model/View.tsx'),
   levelmodels: () => import('../formats/model/View.tsx'),
@@ -25,6 +24,9 @@ export const VIEWS: Record<string, ViewLoader> = {
   swarmmodel: () => import('../formats/model/View.tsx'),
   modeldef: () => import('../formats/modeldef/View.tsx'),
   anchorset: () => import('../formats/modelasset/AnchorView.tsx'),
+  texture: () => import('../formats/texture/View.tsx'),
+  'particle-texture': () => import('../formats/texture/View.tsx'),
+  'hud-image-ids': () => import('../formats/texture/View.tsx'),
 };
 
 // Note for view authors: Preact 11 does not append "px" to numeric style values. Write `${n}px`.

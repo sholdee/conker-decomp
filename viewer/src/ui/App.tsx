@@ -9,6 +9,8 @@ import { DropScreen } from './DropScreen.tsx';
 import { AssetPane } from './AssetPane.tsx';
 import { Inspector } from './Inspector.tsx';
 import { CoveragePage, CoverageBar } from './Coverage.tsx';
+import { ExportAllDialog, type ExportJob } from './ExportAll.tsx';
+import { CATEGORY_LABELS, type Category } from '../core/asset.ts';
 
 type SideMode = 'library' | 'rom';
 const DEV_KEY = 'conker-explorer.dev';
@@ -38,6 +40,7 @@ export function App() {
   const [results, setResults] = useState<TreeNode | null>(null);
   const [coverage, setCoverage] = useState<CoverageReport | null>(null);
   const [covProgress, setCovProgress] = useState<number | null>(null);
+  const [exportJob, setExportJob] = useState<ExportJob | null>(null);
 
   useEffect(() => applyTheme(theme), [theme]);
   useEffect(() => localStorage.setItem(DEV_KEY, dev ? '1' : '0'), [dev]);
@@ -165,6 +168,9 @@ export function App() {
             <span class="btn small">Measure coverage</span>
           )}
         </div>
+        <button class="btn small" onClick={() => setExportJob({ category: null })} title="Export every asset into one zip">
+          Export all
+        </button>
         <button class="btn small" aria-pressed={dev} onClick={() => setDev(!dev)} title="Show offsets, hex and source links">
           Dev panel
         </button>
@@ -205,6 +211,9 @@ export function App() {
               selected={route.asset}
               onOpen={(n) => n.asset && openAsset(n.asset)}
               initiallyOpen={mode === 'rom' && !results ? ['tbl/'] : []}
+              rowAction={(n) =>
+                n.id.startsWith('cat/') ? { label: 'Export', title: `Export every ${n.label} asset into one zip`, run: () => setExportJob({ category: n.id.slice(4) as Category }) } : undefined
+              }
             />
           )}
         </aside>
@@ -220,6 +229,16 @@ export function App() {
                   <strong>{summary.assets.toLocaleString()}</strong> assets indexed from {summary.title || 'the ROM'}.
                 </p>
                 <p>Pick one from the Library or the ROM tree, or search.</p>
+                <div class="btns" style={{ justifyContent: 'center', maxWidth: '640px', marginTop: '16px' }}>
+                  <button class="btn small primary" onClick={() => setExportJob({ category: null })}>
+                    Export all
+                  </button>
+                  {(trees.library?.children ?? []).map((c) => (
+                    <button class="btn small" key={c.id} onClick={() => setExportJob({ category: c.id.slice(4) as Category })}>
+                      Export {CATEGORY_LABELS[c.id.slice(4) as Category] ?? c.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           )}
@@ -228,6 +247,7 @@ export function App() {
           <Inspector client={client} asset={info} decoded={decoded} dev={dev} open={openAsset} />
         )}
       </div>
+      {exportJob && <ExportAllDialog client={client} job={exportJob} romTag={summary.version} onClose={() => setExportJob(null)} />}
     </div>
   );
 }

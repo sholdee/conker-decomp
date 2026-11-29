@@ -6,7 +6,7 @@ import { isFill, mergeRanges, s32, u32, type Range } from '../../core/bytes.ts';
 import { RENDER_MODE_TABLES } from '../../gen/rendermodes.ts';
 import { DlInterpreter, type DlInitialState, type DlResult, type Mat4, type Segment, type TextureRef } from '../../n64/dl.ts';
 import { GM } from '../../n64/gbi.ts';
-import { temporaryTextureProvider, type DecodedImage } from '../../n64/texprovider.ts';
+import { romTextureProvider, type DecodedImage } from '../../n64/texprovider.ts';
 
 /**
  * True when the ROM uses the bank numbering these formats are matched by. The ECTS prototype has 32
@@ -247,7 +247,7 @@ export function runDisplayLists(ex: Explorer, opts: RunOptions): RunResult {
     if (ref.kind === 'slot') return s?.kind === 'texture' && s.texture !== undefined ? poolBytes(s.texture) : undefined;
     return s?.kind === 'data' ? s.bytes : undefined;
   };
-  const provider = temporaryTextureProvider(bytesOf);
+  const provider = romTextureProvider(bytesOf);
   const warnings = [...mesh.stats.warnings];
   const ids = new Set<number>();
   const note = (ref: TextureRef) => {

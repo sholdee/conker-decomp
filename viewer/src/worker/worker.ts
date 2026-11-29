@@ -3,6 +3,7 @@
 import { Explorer } from '../core/explorer.ts';
 import { loadRom } from '../core/rom.ts';
 import { FORMATS } from '../formats/index.ts';
+import type { ExportFile } from '../core/asset.ts';
 import type { Api, AssetInfo, Request, Response, RomSummary } from './protocol.ts';
 
 let ex: Explorer | undefined;
@@ -88,6 +89,34 @@ const impl = (progress: (done: number, total: number) => void): Impl => ({
     return out;
   },
   coverage: () => need().coverage(progress),
+  assetList(category) {
+    const out = [];
+    for (const a of need().assets.values()) {
+      // Everything but verified padding: leftover pieces are the bytes nothing explains yet, so they go in
+      // (as raw .bin) with the meta category.
+      if (a.format === 'padding' || (category !== null && a.category !== category)) continue;
+      out.push({ id: a.id, label: a.label, category: a.category, format: a.format });
+    }
+    return out;
+  },
+  async exportBundle(id, includeStored) {
+    const e = need();
+    const a = e.asset(id);
+    if (!a) throw new Error(`no asset ${id}`);
+    const base = id.replace(/[^A-Za-z0-9._-]+/g, '_');
+    let files: ExportFile[] = [];
+    const first = e.exporters(id)[0];
+    if (first) {
+      try {
+        files = await e.export(id, first.id);
+      } catch (err) {
+        files = [{ name: `${base}.error.txt`, mime: 'text/plain', data: `${first.label} export failed: ${(err as Error).message}\n` }];
+      }
+    }
+    if (!files.some((f) => !f.name.endsWith('.error.txt'))) files.push({ name: `${base}.bin`, mime: 'application/octet-stream', data: e.unpacked(a).slice() });
+    if (includeStored && a.compressed) files.push({ name: `${base}.rzip`, mime: 'application/octet-stream', data: e.stored(a).slice() });
+    return files;
+  },
 });
 
 self.onmessage = async (ev: MessageEvent<Request>) => {
