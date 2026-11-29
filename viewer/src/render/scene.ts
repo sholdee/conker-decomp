@@ -15,9 +15,16 @@ export const DEFAULT_LIGHTS = {
   direction: [0.35, 0.55, 0.75] as [number, number, number],
 };
 
-/** Texture filter: what the RDP does (three-point), plain bilinear or nearest. */
+/** Texture filter: what the RDP does (the material's own G_TF mode), plain bilinear or nearest. */
 export type FilterMode = 'n64' | 'bilinear' | 'nearest';
-const FILTER: Record<FilterMode, number> = { nearest: 0, bilinear: 1, n64: 2 };
+const FILTER: Record<Exclude<FilterMode, 'n64'>, number> = { nearest: 0, bilinear: 1 };
+
+/**
+ * The shader filter the RDP uses for a material: G_TF_POINT samples one texel; G_TF_BILERP is the
+ * three-point filter. G_TF_AVERAGE (the mean of a 2x2 block) is shown as the three-point filter.
+ * src: include/2.0L/PR/gbi.h (G_MDSFT_TEXTFILT)
+ */
+export const n64Filter = (m: DlMaterial): number => (((m.otherModeH >>> 12) & 3) === 0 ? 0 : 2);
 
 export interface SceneOptions {
   filter: FilterMode;
@@ -81,7 +88,7 @@ export function makeMaterial(m: DlMaterial, textures: (THREE.DataTexture | null)
       uK: { value: new THREE.Vector2(m.k4 / 255, m.k5 / 255) },
       uKeyCenter: { value: new THREE.Vector3(0, 0, 0) },
       uKeyScale: { value: new THREE.Vector3(0, 0, 0) },
-      uFilter: { value: FILTER.n64 },
+      uFilter: { value: n64Filter(m) },
       uWire: { value: 0 },
       uTex0: { value: t0 },
       uTex1: { value: t1 },
@@ -158,6 +165,7 @@ export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): Bui
     if (!box.isEmpty()) bounds.union(box);
   });
   const materials = built.map((b) => b.material);
+  const own = mesh.materials.map(n64Filter);
   return {
     root,
     groups,
@@ -165,12 +173,12 @@ export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): Bui
     textures,
     bounds,
     setOptions(o) {
-      for (const m of materials) {
-        m.uniforms.uFilter.value = FILTER[o.filter];
+      materials.forEach((m, i) => {
+        m.uniforms.uFilter.value = o.filter === 'n64' ? own[i] : FILTER[o.filter];
         m.uniforms.uLighting.value = o.lighting ? 1 : 0;
         m.uniforms.uWire.value = o.wireframe ? 1 : 0;
         m.wireframe = o.wireframe;
-      }
+      });
     },
     dispose() {
       for (const g of geometries) g.dispose();

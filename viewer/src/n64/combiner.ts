@@ -1,6 +1,6 @@
 // From RDP state to a shader: the colour combiner (both cycles, every input), the blender, alpha
 // compare, tile addressing (shift, origin, clamp, mirror and mask, done per texel as the RDP does) and
-// the texture filters. Pure string and number work: the three.js side is src/render/materials.ts.
+// the texture filters. Pure string and number work: the three.js side is src/render/scene.ts.
 //
 // The structure follows noclip.website (MIT, Copyright (c) 2018 Jasper St. Pierre; see
 // THIRD_PARTY.md): the combiner input tables and the cycle rules come from its
@@ -211,9 +211,12 @@ ${texgen ? `    vUv = (n.xy * vec2(0.5, -0.5) + 0.5) * vec2(${f(genS)}, ${f(genT
 }
 `;
 
+  // The first of two blender cycles always runs. The last one blends only with FORCE_BL (or on an
+  // anti-aliased edge); otherwise it passes its P input through.
   const first = twoCycle ? blendExpr(l.blend[0]) : undefined;
   const lastCycle = twoCycle ? l.blend[1] : l.blend[0];
-  const lastInShader = !state.blend && lastCycle.m !== 1 && lastCycle.p !== 1 ? blendExpr(lastCycle) : undefined;
+  const lastP = ['', '', 'uBlend.rgb', 'uFog.rgb'][lastCycle.p];
+  const lastInShader = state.blend ? undefined : l.forceBl ? blendExpr(lastCycle) : lastP || undefined;
   // Alpha the framebuffer blend multiplies by: the blender's A input of the last cycle.
   const outAlpha = !state.blend ? '1.0' : lastCycle.a === 1 ? 'uFog.a' : lastCycle.a === 2 ? 'shade.a' : 'px.a';
 

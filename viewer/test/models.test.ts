@@ -1,5 +1,6 @@
 // Runs the display-list interpreter over every display list of every model in banks 01, 03, 04 and
-// 09 (and decodes bank 11) on every local ROM. US must be clean; the other versions report.
+// 09 (and decodes bank 11) on every local ROM. US, EU and the debug prototype must be clean; the ECTS
+// prototype numbers its banks differently and is not mapped yet, so it only reports.
 // Snapshots hold SHA-1 hashes of interpreter output only.
 
 import { createHash } from 'node:crypto';
@@ -115,7 +116,7 @@ for (const v of ALL) {
         `${v}: ${s.assets} assets ${JSON.stringify(s.byFormat)}, ${s.triangles} triangles, errors ${s.errors.length}, ` +
           `unknown ops ${JSON.stringify(s.unknownOps)}, dropped triangles ${s.dropped}, uncovered bytes ${uncovered} in ${Object.keys(s.uncovered).length} assets`,
       );
-      if (v !== 'us') {
+      if (v === 'ects') {
         for (const e of s.errors.slice(0, 5)) console.log(`   ! ${e}`);
         return;
       }
@@ -128,6 +129,9 @@ for (const v of ALL) {
       expect(s.normalsOutside).toEqual([]);
       expect(s.triangles).toBeGreaterThan(200_000);
       expect(s.byFormat.raw ?? 0).toBe(0);
+      // The bank 09 ids of the debug prototype are shifted; the layouts still find every file.
+      expect(s.byFormat.anchorset).toBe(21);
+      expect(s.byFormat.swarmmodel).toBe(11);
       // The only bytes not accounted for are two blocks in two level files (see docs/formats/models.md).
       expect(Object.keys(s.uncovered).sort()).toEqual(['t/4/34', 't/4/58']);
       expect(uncovered).toBe(1920);
@@ -153,7 +157,7 @@ for (const v of ALL) {
         }
         if (!found) missing.push(name);
       }
-      if (v === 'us') expect(missing).toEqual([]);
+      if (v !== 'ects') expect(missing).toEqual([]);
       else if (missing.length) console.log(`${v}: render mode tables not found: ${missing.join(', ')}`);
     });
 

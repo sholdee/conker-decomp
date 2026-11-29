@@ -93,7 +93,8 @@ export interface DlImage {
    * True when the texels were loaded with G_LOADBLOCK and dxt 0: one long TMEM line, so the RDP did not
    * exchange the two 32-bit words of each 64-bit word on odd rows as it does when it loads row by row.
    * The sampler still reads odd rows exchanged, so the stored texture has them exchanged already and a
-   * decoder must undo it: on odd rows the byte at offset o is at o ^ 4. Evidence: displaylist.md.
+   * decoder must undo it: on odd rows the byte at offset o is at o ^ 4 (o ^ 8 for 32-bit texels, which
+   * TMEM splits over its two halves). Evidence: displaylist.md.
    */
   oddRowSwap: boolean;
   /** How the texels got into TMEM. 'tile' loads read a sub-rectangle of a wider image. */
@@ -172,6 +173,11 @@ export interface DlStats {
   /** Triangles dropped: degenerate (two equal indices) or using a vertex that was never loaded. */
   degenerate: number;
   dropped: number;
+  /**
+   * Triangles the commands of each part label ask for, the dropped ones included (G_TRI4 counts 4):
+   * the triangle numbering the game's collision tables use (model_countTris).
+   */
+  commandTriangles: Record<number, number>;
   ops: Record<string, number>;
   /** Command bytes that are no command of this microcode. */
   unknownOps: Record<string, number>;
@@ -287,7 +293,14 @@ export class DlInterpreter {
   // RSP state
   private mtx: number[] = IDENTITY.slice();
   private mtxId = -1;
-  private mtxStack: { m: number[]; id: number }[] = [];
+  /**
+   * Identifies the matrix in effect, for sharing vertices: 'i' identity, 't<e>:<n>' entry n of a
+   * matrix table (e counts rebinds of matrix segments), 'u<n>' any other matrix (a fresh key each time it changes).
+   */
+  private mtxKey = 'i';
+  private mtxSerial = 0;
+  private segEpoch = 0;
+  private mtxStack: { m: number[]; id: number; key: string }[] = [];
   private geometryMode = 0;
   private texOn = false;
   private texTile = 0;
@@ -331,7 +344,7 @@ export class DlInterpreter {
   private groups = new Map<string, { part: number; material: number; idx: number[] }>();
   private slots = new Map<string, RuntimeSlot>();
   private ranges = new Map<string, Range[]>();
-  private stats: DlStats = { commands: 0, triangles: 0, degenerate: 0, dropped: 0, ops: {}, unknownOps: {}, ignoredOps: {}, warnings: [] };
+  private stats: DlStats = { commands: 0, triangles: 0, degenerate: 0, dropped: 0, commandTriangles: {}, ops: {}, unknownOps: {}, ignoredOps: {}, warnings: [] };
   private warned = new Set<string>();
 
   private part = 0;
@@ -352,6 +365,7 @@ export class DlInterpreter {
     const i = this.initial;
     this.mtx = IDENTITY.slice();
     this.mtxId = -1;
+    this.mtxKey = 'i';
     this.mtxStack = [];
     this.geometryMode = i.geometryMode ?? 0;
     this.otherH = i.otherModeH ?? 0;
@@ -373,6 +387,7 @@ export class DlInterpreter {
 
   /** Rebinds a segment, as the game does between draws (gSPSegment). */
   setSegment(n: number, s: Segment | undefined) {
+    if (s?.kind === 'matrices' || this.seg[n]?.kind === 'matrices') this.segEpoch++;
     this.seg = this.seg.slice();
     this.seg[n] = s;
   }
@@ -386,6 +401,7 @@ export class DlInterpreter {
   setMatrix(m: Mat4, id = -1) {
     this.mtx = Array.from(m);
     this.mtxId = id;
+    this.mtxKey = `u${++this.mtxSerial}`;
   }
 
   private warn(msg: string) {
@@ -484,13 +500,20 @@ export class DlInterpreter {
             this.renderMode = n;
             this.matDirty = true;
           } else this.warn(`render mode table entry ${hex(w1)} does not exist`);
+          // A branch (G_DL_NOPUSH) into the entry ends at the entry's G_ENDDL: back to the caller.
+          if (((w0 >>> 16) & 0xff) === 1) {
+            closeRun();
+            const ret = stack.pop();
+            if (!ret) return;
+            ({ s, at } = ret);
+            runStart = at;
+          }
           continue;
         }
         const t = this.data(w1, 8);
         if (!t) {
-          if (target) this.slot((w1 >>> 24) & 0xf, 'display list', false);
-          else this.warn(`G_DL to unbound segment ${(w1 >>> 24) & 0xf} (${hex(w1)})`);
-          if (!target) this.slot((w1 >>> 24) & 0xf, 'display list', false);
+          if (!target) this.warn(`G_DL to unbound segment ${(w1 >>> 24) & 0xf} (${hex(w1)})`);
+          this.slot((w1 >>> 24) & 0xf, 'display list', false);
           continue;
         }
         const noPush = ((w0 >>> 16) & 0xff) === 1;
@@ -529,6 +552,7 @@ export class DlInterpreter {
           if (!m) break;
           this.mtx = m.m;
           this.mtxId = m.id;
+          this.mtxKey = m.key;
         }
         return;
       }
@@ -685,6 +709,7 @@ export class DlInterpreter {
   }
 
   private tri(a: number, b: number, c: number) {
+    this.stats.commandTriangles[this.part] = (this.stats.commandTriangles[this.part] ?? 0) + 1;
     if (a === b || b === c || a === c) {
       this.stats.degenerate++;
       return;
@@ -729,14 +754,16 @@ export class DlInterpreter {
         this.track(d.s, d.at, d.at + 64);
       } else this.slot((w1 >>> 24) & 0xf, 'matrices', false);
     }
-    if (params & G_MTX_PUSH) this.mtxStack.push({ m: this.mtx, id: this.mtxId });
+    if (params & G_MTX_PUSH) this.mtxStack.push({ m: this.mtx, id: this.mtxId, key: this.mtxKey });
     if (!m) return;
     if (params & G_MTX_LOAD) {
       this.mtx = Array.from(m);
       this.mtxId = id;
+      this.mtxKey = id >= 0 ? `t${this.segEpoch}:${id}` : `u${++this.mtxSerial}`;
     } else {
       this.mtx = mulMat4(m, this.mtx);
       if (this.mtxId < 0) this.mtxId = id;
+      this.mtxKey = `u${++this.mtxSerial}`;
     }
   }
 
@@ -798,8 +825,9 @@ export class DlInterpreter {
     for (let k = 0; k < n; k++) {
       const o = d.at + k * 16;
       const nat = nrm ? nrm.at + (v0 + k) * 2 : -1;
-      const key = `${o}|${this.mtxId}|${ss}|${st}|${nat}|${d.s.label}`;
-      let vi = this.mtxId >= 0 || this.mtxStack.length === 0 ? this.vkeys.get(key) : undefined;
+      // The same bytes under the same matrix, texture scale and normals give the same vertex.
+      const key = `${o}|${this.mtxKey}|${ss}|${st}|${nat}|${d.s.label}`;
+      let vi = this.vkeys.get(key);
       if (vi === undefined) {
         vi = this.vcount++;
         this.vkeys.set(key, vi);

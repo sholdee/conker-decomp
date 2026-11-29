@@ -5,11 +5,13 @@
 // src: src/game/Level/LevelObjects/levelobjects.c:level_spawnObjects (bank 3)
 // src: src/game/Level/LevelModels/levelmodels.c:level_loadModels (bank 4)
 // src: src/game/Attach/Attachment/attachment.c:attach_loadModel (bank 9, attachments)
-// src: src/game/Swarm/ModelSlots/modelslots.c:swarm_loadModel (bank 9, ids 0xAD-0xB7)
-// src: src/game/Effects/BoneFollower/bonefollower.c:effect_acquireAnchorSet (bank 9, ids 0x1B0-0x1C4)
+// src: src/game/Swarm/ModelSlots/modelslots.c:swarm_loadModel (bank 9, US ids 0xAD-0xB7)
+// src: src/game/Effects/BoneFollower/bonefollower.c:effect_acquireAnchorSet (bank 9, US ids 0x1B0-0x1C4)
+// The bank 09 ids differ between versions (the debug prototype has them shifted), so the swarm models
+// and anchor sets are matched by their layout, not by id.
 
 import type { Asset, Decoded } from '../../core/asset.ts';
-import { f32, u32, type Range } from '../../core/bytes.ts';
+import { f32, u16, u32, type Range } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import { RENDER_MODE_TABLES } from '../../gen/rendermodes.ts';
@@ -60,7 +62,21 @@ interface AssetPieces {
   covered: Range[];
   vertexCount: number;
   lists: (base: number) => { address: number };
+  /** The collision materials section (file offsets), checked against the triangles once the display list ran. */
+  materials?: { offset: number; size: number };
+  /** Vertex colour groups and the vertices they recolour. */
+  colorGroups: number;
   warnings: string[];
+}
+
+/** One collision materials section of a model, and the display list part whose triangles it describes. */
+interface MaterialsSection {
+  part: number;
+  label: string;
+  offset: number;
+  size: number;
+  /** True for a level mesh: two words come before the per-triangle words (level_setMeshTriMaterials). */
+  header: boolean;
 }
 
 /** Reads the header and side tables of one ModelAsset at `base` (everything but its display list). */
@@ -70,7 +86,7 @@ function readAsset(b: Uint8Array, base: number, size: number, tag: string): Asse
   const names: [string, string][] = [
     ['displayList', 'the display list; it also marks the end of the vertices'],
     ['normals', 'vertex normals, 2 bytes per vertex cache slot (ModelAsset.unk8); when absent they follow the display list'],
-    ['materials', 'two header words, then one collision material word per triangle'],
+    ['materials', 'one collision material word per triangle; a level mesh has two words before them'],
     ['unk18', 'not decoded'],
     ['rangeList', 'VtxColorGroup list (12 bytes each), ended by a null entry'],
   ];
@@ -81,11 +97,9 @@ function readAsset(b: Uint8Array, base: number, size: number, tag: string): Asse
   const vertexCount = Math.floor((dl.offset - ASSET_HEADER) / 16);
   covered.push({ start: base + ASSET_HEADER, end: base + ASSET_HEADER + vertexCount * 16 });
   sections.unshift({ name: tag + 'vertices', offset: base + ASSET_HEADER, size: dl.offset - ASSET_HEADER, note: `${vertexCount} Vtx` });
-  if (sec[2].size) {
-    // src: src/game/Level/LevelModels/levelmodels.c:level_setMeshTriMaterials (skips two words)
-    const n = sec[2].size & ~3;
-    covered.push({ start: base + sec[2].offset, end: base + sec[2].offset + n });
-  }
+  // The materials are checked and covered in finish(), against the triangle count of the display list.
+  const materials = sec[2].size ? { offset: base + sec[2].offset, size: sec[2].size } : undefined;
+  let colorGroups = 0;
   if (sec[4].size) {
     // src: src/game/Level/LevelModels/levelmodels.c:level_rebaseVtxColorSet
     let o = base + sec[4].offset;
@@ -99,31 +113,88 @@ function readAsset(b: Uint8Array, base: number, size: number, tag: string): Asse
         warnings.push(`${tag}vertex colour group ${i} is out of range`);
         break;
       }
+      // src: src/game/Env/VtxColourSetup/vtxcoloursetup.c (vertexIndices index the model's vertices;
+      // colors holds one Color24 per index)
+      let bad = 0;
+      for (let k = 0; k < count; k++) if (u16(b, base + indices + k * 2) >= vertexCount) bad++;
+      if (bad) {
+        warnings.push(`${tag}vertex colour group ${i}: ${bad} vertex index(es) past the ${vertexCount} vertices`);
+        continue;
+      }
       covered.push({ start: base + colors, end: base + colors + count * 3 });
       covered.push({ start: base + indices, end: base + indices + count * 2 });
+      colorGroups++;
     }
   }
-  return { sections, covered, vertexCount, lists: () => ({ address: dl.offset }), warnings };
+  return { sections, covered, vertexCount, lists: () => ({ address: dl.offset }), materials, colorGroups, warnings };
+}
+
+/**
+ * Reads collision material sections: one u32 per triangle, in the order the display list's commands
+ * draw them (a G_TRI4 counts four, its unused places included). Covered only when the count matches.
+ * src: src/game/Level/LevelObjects/levelobjects.c (obj->materials = model->materials), read as
+ * materials[tri - firstTri] by src/game/Collision/Floor/floor.c; level mesh 0:
+ * src/game/Level/LevelModels/levelmodels.c:level_setMeshTriMaterials, which skips two words.
+ */
+function readMaterials(b: Uint8Array, list: MaterialsSection[], commandTriangles: Record<number, number>, covered: Range[], fields: DecodedModel['fields'], warnings: string[]) {
+  for (const m of list) {
+    const tris = commandTriangles[m.part] ?? 0;
+    const words = m.size >> 2;
+    // Level meshes of the retail ROMs have the two words; one level of the debug prototype (t/4/68)
+    // has none, although the game skips two there too.
+    const skip = m.header && words === tris + 2 ? 2 : 0;
+    if (m.size % 4 || words - skip !== tris) {
+      warnings.push(`${m.label}materials: ${words} word(s) for ${tris} triangle(s)${skip ? ' and 2 header words' : ''}`);
+      continue;
+    }
+    const values = new Map<number, number>();
+    for (let i = skip; i < words; i++) {
+      const v = u32(b, m.offset + i * 4);
+      values.set(v, (values.get(v) ?? 0) + 1);
+    }
+    const top = [...values].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([v, n]) => `0x${v.toString(16)} x${n}`);
+    const head = skip
+      ? `; header words 0x${u32(b, m.offset).toString(16)}, 0x${u32(b, m.offset + 4).toString(16)}`
+      : m.header
+        ? '; no header words, although level_setMeshTriMaterials skips two'
+        : '';
+    fields.push({ name: `${m.label}collision materials`, value: `${tris} triangles, ${values.size} distinct`, note: `most used: ${top.join(', ')}${head}` });
+    covered.push({ start: m.offset, end: m.offset + m.size });
+  }
 }
 
 function finish(
   kind: DecodedModel['kind'],
   b: Uint8Array,
   ex: Explorer,
-  o: { segments: (Segment | undefined)[]; initial: DlInitialState; lists: RunList[]; parts: ModelPart[]; covered: Range[]; sections: ModelSectionInfo[]; warnings: string[]; tables: string[]; bones?: Bone[]; fields: DecodedModel['fields'] },
+  o: {
+    segments: (Segment | undefined)[];
+    initial: DlInitialState;
+    lists: RunList[];
+    parts: ModelPart[];
+    covered: Range[];
+    sections: ModelSectionInfo[];
+    warnings: string[];
+    tables: string[];
+    bones?: Bone[];
+    fields: DecodedModel['fields'];
+    materials?: MaterialsSection[];
+  },
 ): Decoded<DecodedModel> {
   const run = runDisplayLists(ex, { segments: o.segments, initial: o.initial, lists: o.lists });
   const warnings = [...o.warnings, ...run.warnings];
   const tris = trianglesByPart(run.mesh);
   for (const p of o.parts) p.triangles = tris.get(p.index) ?? 0;
   const covered = [...o.covered, ...(run.mesh.ranges.file ?? [])];
+  const fields = [...o.fields];
+  readMaterials(b, o.materials ?? [], run.mesh.stats.commandTriangles, covered, fields, warnings);
   const rest = classifyRest(b, 0, b.length, covered);
   if (rest.unknown.length) {
     const n = rest.unknown.reduce((s, r) => s + r.end - r.start, 0);
     warnings.push(`${n} byte(s) in ${rest.unknown.length} range(s) are not decoded`);
   }
   return {
-    value: { kind, mesh: run.mesh, images: run.images, parts: o.parts, bones: o.bones ?? [], textures: [], sections: o.sections, fields: o.fields, renderModeTables: o.tables },
+    value: { kind, mesh: run.mesh, images: run.images, parts: o.parts, bones: o.bones ?? [], textures: [], sections: o.sections, fields, renderModeTables: o.tables },
     covered,
     padding: rest.padding,
     warnings: warnings.length ? warnings : undefined,
@@ -153,7 +224,8 @@ function decodeAsset(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedMode
     sections: p.sections,
     warnings: p.warnings,
     tables,
-    fields: [{ name: 'vertices', value: p.vertexCount }],
+    fields: [{ name: 'vertices', value: p.vertexCount }, ...(p.colorGroups ? [{ name: 'vertex colour groups', value: p.colorGroups }] : [])],
+    materials: p.materials ? [{ part: 0, label: '', ...p.materials, header: false }] : [],
   });
 }
 
@@ -170,7 +242,7 @@ export const modelasset: FormatModule<DecodedModel> = {
   match(a, ex) {
     if (!hasRetailBanks(ex) || a.path?.length !== 2) return false;
     if (a.path[0] === 0x03) return true;
-    if (a.path[0] !== 0x09 || isAnchorId(a.path[1])) return false;
+    if (a.path[0] !== 0x09) return false;
     try {
       return isAsset(ex.unpacked(a));
     } catch {
@@ -192,6 +264,8 @@ function decodeLevel(b: Uint8Array, _a: Asset, ex: Explorer): Decoded<DecodedMod
   const lists: RunList[] = [];
   const parts: ModelPart[] = [];
   let vertices = 0;
+  let colorGroups = 0;
+  const materials: MaterialsSection[] = [];
   const objectTable = renderModeSegment('gWorldObjectOpaRenderModes');
   table.forEach((t, i) => {
     if (!t.size) return;
@@ -207,6 +281,8 @@ function decodeLevel(b: Uint8Array, _a: Asset, ex: Explorer): Decoded<DecodedMod
     covered.push(...p.covered);
     warnings.push(...p.warnings);
     vertices += p.vertexCount;
+    colorGroups += p.colorGroups;
+    if (p.materials) materials.push({ part: i, label: `[${i}] `, ...p.materials, header: i < 4 });
     // src: levelmodels.c:level_loadModels. Display list and normal addresses are offsets from the
     // model's own start; vertex addresses are segment 1 offsets from its vertices. The first four
     // models get their vertex addresses made absolute at load, which leaves segment 1 free for a
@@ -246,7 +322,9 @@ function decodeLevel(b: Uint8Array, _a: Asset, ex: Explorer): Decoded<DecodedMod
     fields: [
       { name: 'models', value: table.filter((t) => t.size).length, note: `${count} table entries` },
       { name: 'vertices', value: vertices },
+      { name: 'vertex colour groups', value: colorGroups },
     ],
+    materials,
   });
 }
 
@@ -323,7 +401,7 @@ export const attachmodel: FormatModule<DecodedModel> = {
   id: 'attachmodel',
   label: 'Attachment model',
   match(a, ex) {
-    if (!hasRetailBanks(ex) || a.path?.length !== 2 || a.path[0] !== 0x09 || isAnchorId(a.path[1])) return false;
+    if (!hasRetailBanks(ex) || a.path?.length !== 2 || a.path[0] !== 0x09) return false;
     try {
       return isAttach(ex.unpacked(a));
     } catch {
@@ -333,7 +411,7 @@ export const attachmodel: FormatModule<DecodedModel> = {
   decode: decodeAttach,
 };
 
-// ---- swarm models (bank 9, ids 0xAD-0xB7) -----------------------------------------------------------
+// ---- swarm models (bank 9, US ids 0xAD-0xB7) --------------------------------------------------------
 
 function decodeSwarm(b: Uint8Array, _a: Asset, ex: Explorer): Decoded<DecodedModel> {
   // src: modelslots.c:ModelResource (unk0, unk8, secondDisplayList at 0x10, displayList at 0x18)
@@ -386,7 +464,7 @@ export const swarmmodel: FormatModule<DecodedModel> = {
   id: 'swarmmodel',
   label: 'Swarm model',
   match(a, ex) {
-    if (!hasRetailBanks(ex) || a.path?.length !== 2 || a.path[0] !== 0x09 || a.path[1] < 0xad || a.path[1] > 0xb7) return false;
+    if (!hasRetailBanks(ex) || a.path?.length !== 2 || a.path[0] !== 0x09) return false;
     try {
       const b = ex.unpacked(a);
       return sectionCount(b) === 4 && u32(b, 0) === SWARM_HEADER;
@@ -397,10 +475,25 @@ export const swarmmodel: FormatModule<DecodedModel> = {
   decode: decodeSwarm,
 };
 
-// ---- bone anchor sets (bank 9, ids 0x1B0-0x1C4) -----------------------------------------------------
+// ---- bone anchor sets (bank 9, US ids 0x1B0-0x1C4) --------------------------------------------------
 
-/** src: bonefollower.c:gAnchorResourceIds (0x1B0-0x1C4; 0x1BF is in no list but has the same layout) */
-const isAnchorId = (i: number) => i >= 0x1b0 && i <= 0x1c4;
+/**
+ * True for a file of 16-byte anchor records: u8 bone, three zero bytes, three plausible f32s.
+ * src: bonefollower.c:effect_acquireAnchorSet (the loader divides the file size by 16). In the US ROM
+ * this matches exactly gAnchorResourceIds (0x1B0-0x1C4) and 0x1BF, which is in no list but has the
+ * same layout; in the debug prototype it matches the same 21 files at 0x1AE-0x1C2.
+ */
+function isAnchorSet(b: Uint8Array): boolean {
+  if (b.length < 16 || b.length % 16) return false;
+  for (let o = 0; o < b.length; o += 16) {
+    if (b[o + 1] | b[o + 2] | b[o + 3]) return false;
+    for (let k = 4; k < 16; k += 4) {
+      const x = f32(b, o + k);
+      if (!Number.isFinite(x) || Math.abs(x) > 1e4 || (x !== 0 && Math.abs(x) < 1e-4)) return false;
+    }
+  }
+  return true;
+}
 
 export interface AnchorSet {
   /** A point on a bone of an actor: 16 bytes each (the loader divides the file size by 16). */
@@ -411,7 +504,14 @@ export const anchorset: FormatModule<AnchorSet> = {
   id: 'anchorset',
   label: 'Bone anchor set',
   category: 'data',
-  match: (a, ex) => hasRetailBanks(ex) && a.path?.length === 2 && a.path[0] === 0x09 && isAnchorId(a.path[1]),
+  match(a, ex) {
+    if (!hasRetailBanks(ex) || a.path?.length !== 2 || a.path[0] !== 0x09) return false;
+    try {
+      return isAnchorSet(ex.unpacked(a));
+    } catch {
+      return false;
+    }
+  },
   decode(b) {
     const anchors: AnchorSet['anchors'] = [];
     const n = b.length >> 4;

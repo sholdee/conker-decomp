@@ -83,7 +83,7 @@ the defaults of the runtime texture slots.
 |---|---|---|
 | 0 (0x00) | `displayList` | one display list. Its offset also marks the end of the vertices |
 | 1 (0x08) | `unk8` | the vertex normals (64-byte blocks, as in bank 01). Often absent: the normals then follow the display list with no entry of their own |
-| 2 (0x10) | `materials` | two `u32` words, then one collision material word per triangle (`level_setMeshTriMaterials` skips the two words) |
+| 2 (0x10) | `materials` | one `u32` collision material word per triangle, in the order the display list draws them (a four-triangle command counts four, its unused places included). The game reads `materials[tri - firstTri]` for objects (`src/game/Level/LevelObjects/levelobjects.c`, `src/game/Collision/Floor/floor.c`). A level mesh (bank 04, models 0-3) has two more words in front, which `level_setMeshTriMaterials` skips |
 | 3 (0x18) | `unk18` | never present in the US ROM |
 | 4 (0x20) | `rangeList` | `VtxColorGroup[]` (`Color24 *colors; u16 *vertexIndices; s32 count;`), ended by a null entry; the colour and index arrays lie before it (`level_rebaseVtxColorSet`) |
 
@@ -93,6 +93,11 @@ from the start of the asset (`src/game/Level/LevelObjects/levelobjects.c:level_r
 - **Bank 03** holds the models of level objects (`level_spawnObjects`).
 - **Bank 09** model assets are particle models (`modelparticle.c`), dynamic models (`dynmodel.c`) and
   the 30 code-entry keys 0x1C5-0x1E2 (`src/game/Hud/HudOverlay/hudoverlay.c`).
+
+The decoder counts the triangle commands of the display list and accepts the `materials` section
+only when it has one word per triangle (plus the two words of a level mesh); the US ROM has 200 such
+sections and all of them match. It checks that every `VtxColorGroup` vertex index is below the vertex
+count (`src/game/Env/VtxColourSetup/vtxcoloursetup.c` uses them to index the model's vertices).
 
 ## Bank 04: level geometry (`levelmodels`)
 
@@ -123,7 +128,7 @@ Loaded by `src/game/Attach/Attachment/attachment.c:attach_loadModel`.
 Segment 1 is a copy of the vertices (`AttachModelHeader.data`), segment 3 the bone matrices or the
 attachment's own matrix.
 
-## Bank 09: swarm models (`swarmmodel`), ids 0xAD-0xB7
+## Bank 09: swarm models (`swarmmodel`), US ids 0xAD-0xB7
 
 `ModelResource` (`src/game/Swarm/ModelSlots/modelslots.c`): a table of 4 entries (0x20 bytes).
 
@@ -134,24 +139,33 @@ attachment's own matrix.
 | 2 (0x10) | `secondDisplayList` | material setup with the texture loads, called once for a batch |
 | 3 (0x18) | `displayList` | draws one instance through segment 1 |
 
-## Bank 09: bone anchor sets (`anchorset`), ids 0x1B0-0x1C4
+The decoder finds them by their layout (4 entries, the first section at 0x20), not by id.
+
+## Bank 09: bone anchor sets (`anchorset`), US ids 0x1B0-0x1C4
 
 Not models: lists of points on the bones of an actor, for effects that follow a bone
 (`src/game/Effects/BoneFollower/bonefollower.c:effect_acquireAnchorSet`, which divides the file size
 by 16). A record is `u8 bone`, three zero bytes, `f32 x, y, z`. Id 0x1BF is in no list of the C but
-has the same layout.
+has the same layout. The decoder finds them by that layout (every record has the three zero bytes and
+three finite floats of plausible size), which in the US ROM picks exactly the 21 files 0x1B0-0x1C4.
 
 ## Coverage (US)
 
 Every byte of banks 01, 03, 09 and 11 is accounted for. Bank 04 lacks the two blocks named above
 (1,920 bytes). A byte counts as decoded only when a table, a vertex array or a display list command
-that the interpreter ran reads it; zero fill between sections counts as padding.
+that the interpreter ran reads it, or when it is a `materials` word or `VtxColorGroup` entry that
+passed the checks above; zero fill between sections counts as padding. Two looser points: a vertex
+array counts as a whole (in bank 01, 32 bytes of vertices and in the swarm models 1,280 bytes are in
+the array but loaded by no `G_VTX`), and a `G_MOVEMEM` 14 counts its full 64-byte move, also for
+cache slots that no `G_VTX` after it fills.
 
 ## Versions
 
-EU decodes the same as US. The debug prototype has a few more files, three bank 09 files that match
-no layout and 4,256 bytes not accounted for in 7 files; its swarm and anchor ids may be shifted. The ECTS prototype numbers its banks
-differently, so the model formats do not claim anything there yet.
+EU decodes the same as US. The debug prototype has a few more files (995 in these banks) and the same
+two undecoded blocks of bank 04. Its bank 09 ids are shifted: the swarm models are 0xAC-0xB6 and the
+anchor sets 0x1AE-0x1C2, and 0x1C3-0x1C4 are model assets; the layout matching finds all of them. One
+of its levels (`t/4/68`) has a level mesh `materials` section without the two leading words. The ECTS
+prototype numbers its banks differently, so the model formats do not claim anything there yet.
 
 ## Export
 
@@ -162,7 +176,7 @@ skinned to them; the raw combiner and other-mode state of each material in `extr
 
 ## Open questions
 
-- `ModelAsset.unk18`, the two `materials` header words and the meaning of a material word.
+- `ModelAsset.unk18`, the two leading `materials` words of a level mesh and the meaning of a material
+  word.
 - Bone record byte 3.
 - The two undecoded blocks of bank 04.
-- Whether the bank 09 ids of the debug prototype are shifted.

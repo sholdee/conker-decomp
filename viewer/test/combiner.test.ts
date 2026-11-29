@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { alphaTest, buildShader, combineExpr, renderState, texelUse, tileFunction } from '../src/n64/combiner.ts';
 import { DlInterpreter, type DlMaterial, type DlTile } from '../src/n64/dl.ts';
 import { GM, combineText, decodeCombine, decodeOtherModeH, decodeOtherModeL } from '../src/n64/gbi.ts';
+import { temporaryTextureProvider } from '../src/n64/texprovider.ts';
 
 /** gDPSetCombineLERP packing (PR/gbi.h), for building test inputs. */
 function pack(c0: number[], a0: number[], c1: number[], a1: number[]): { w0: number; w1: number } {
@@ -164,6 +165,19 @@ describe('blender and render state', () => {
     expect(alphaTest(material({ otherModeL: 0x00552078 | 3 })).mode).toBe('dither');
     expect(buildShader(material({ otherModeL: 0x00553078 })).fragment).toContain('px.a < 0.125) discard;');
   });
+
+  it('runs the last blender cycle only with FORCE_BL; without it the cycle passes P through', () => {
+    // One cycle, no FORCE_BL, P = fog colour, M = pixel: the RDP writes the fog colour.
+    const fogP = material({ otherModeL: (((3 << 30) | (0 << 26) | (0 << 22) | (0 << 18)) >>> 0) | 0x0030 });
+    expect(buildShader(fogP).fragment).toContain('px.rgb = uFog.rgb;');
+    // The same with FORCE_BL: the equation, in the shader (no frame buffer read).
+    const forced = material({ otherModeL: (((3 << 30) | (0 << 26) | (0 << 22) | (0 << 18)) >>> 0) | 0x4030 });
+    expect(buildShader(forced).fragment).toContain('px.rgb = blend2(uFog.rgb, px.a, px.rgb, (1.0 - px.a));');
+    // Opaque actor mode (gModelOpaRenderModes entry 0): first cycle fogs, last cycle passes the pixel.
+    const opa = buildShader(material({ otherModeH: 0x182c3f, otherModeL: 0x04d12078 })).fragment;
+    expect(opa).toContain('px.rgb = blend2(px.rgb, uFog.a, uFog.rgb, (1.0 - uFog.a));');
+    expect(opa.match(/px\.rgb = /g)).toHaveLength(1); // the first blender cycle only
+  });
 });
 
 describe('tile addressing', () => {
@@ -262,6 +276,84 @@ describe('display-list interpreter', () => {
     expect(r.images[1].ref).toEqual({ kind: 'slot', id: 6, slot: 'eye texture 0', offset: 0 });
     expect(r.slots.find((s) => s.segment === 6)).toMatchObject({ name: 'eye texture 0', use: 'texture', resolved: false });
     expect(r.slots.find((s) => s.segment === 8)).toMatchObject({ use: 'display list', resolved: true });
+  });
+});
+
+describe('display-list interpreter: state handling', () => {
+  const words = (...w: number[]) => {
+    const b = new Uint8Array(w.length * 4);
+    const dv = new DataView(b.buffer);
+    w.forEach((x, i) => dv.setUint32(i * 4, x >>> 0));
+    return b;
+  };
+  const vtx = (x: number, y: number, z: number) => [((x & 0xffff) << 16) | (y & 0xffff), (z & 0xffff) << 16, 0, 0xffffffff];
+  const mtx = (tx: number) => {
+    // An N64 Mtx: integer parts of the 16 entries (row-major), then their fractions.
+    const ints = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, tx, 0, 0, 1];
+    const w: number[] = [];
+    for (let i = 0; i < 16; i += 2) w.push(((ints[i] & 0xffff) << 16) | (ints[i + 1] & 0xffff));
+    for (let i = 0; i < 8; i++) w.push(0);
+    return w;
+  };
+
+  it('keeps vertices loaded under different matrices apart', () => {
+    // Vertices at 0, a matrix at 0x30, the display list at 0x70: the same 3 vertices drawn without and
+    // then with a translation loaded from the file.
+    const data = words(
+      ...vtx(0, 0, 0), ...vtx(10, 0, 0), ...vtx(0, 10, 0),
+      ...mtx(100),
+      0x01003006, 0x01000000,
+      0x05000204, 0x00000000,
+      0xda380003, 0x00000030, // G_MTX load, no push, from the file
+      0x01003006, 0x01000000,
+      0x05000204, 0x00000000,
+      0xdf000000, 0x00000000,
+    );
+    const file = { kind: 'data' as const, bytes: data, base: 0, label: 'file' };
+    const it2 = new DlInterpreter({ segments: [file, file] });
+    it2.run(0x70);
+    const r = it2.finish();
+    expect(r.vertexCount).toBe(6);
+    expect(Array.from(r.positions.slice(9, 12))).toEqual([100, 0, 0]);
+  });
+
+  it('returns from a render mode entry reached by a branch', () => {
+    const data = words(
+      ...vtx(0, 0, 0), ...vtx(10, 0, 0), ...vtx(0, 10, 0),
+      0xde000000, 0x00000048, // call the list at 0x48
+      0x05000204, 0x00000000, // drawn after the return
+      0xdf000000, 0x00000000,
+      0x01003006, 0x01000000, // 0x48: load the vertices
+      0xde010000, 0x08000040, // branch to render mode entry 4: its G_ENDDL ends this list
+      0x05000204, 0x00000000, // never reached
+      0xdf000000, 0x00000000,
+    );
+    const file = { kind: 'data' as const, bytes: data, base: 0, label: 'file' };
+    const it2 = new DlInterpreter({ segments: [file, file, undefined, undefined, undefined, undefined, undefined, undefined, { kind: 'rendermodes', table: RENDER_TABLE, label: 'table' }] });
+    it2.run(0x30);
+    const r = it2.finish();
+    expect(r.stats.triangles).toBe(1);
+    expect(r.stats.commandTriangles).toEqual({ 0: 1 });
+    expect(r.materials[0].renderMode).toBe(4);
+  });
+});
+
+describe('texture provider', () => {
+  it('undoes the odd-row exchange: 32-bit words, and texel pairs for 32-bit texels', () => {
+    // 4x2 RGBA32: row 1 is stored with texels (0 1) and (2 3) exchanged.
+    const src = new Uint8Array(32);
+    const put = (slot: number, v: number) => src.set([v, v, v, 255], slot * 4);
+    [0, 1, 2, 3].forEach((x) => put(x, x));
+    [12, 13, 10, 11].forEach((v, slot) => put(4 + slot, v));
+    const img = { ref: { kind: 'pool' as const, id: 1, offset: 0 }, fmt: 0, siz: 3, width: 4, height: 2, palette: 0, oddRowSwap: true, load: 'block' as const };
+    const out = temporaryTextureProvider(() => src).decode(img)!;
+    expect(Array.from({ length: 8 }, (_, i) => out.rgba[i * 4])).toEqual([0, 1, 2, 3, 10, 11, 12, 13]);
+    // 16x2 I8: row 1 has its two 4-byte halves of each 8 bytes exchanged.
+    const i8 = new Uint8Array(32);
+    for (let x = 0; x < 16; x++) i8[x] = x;
+    for (let x = 0; x < 16; x++) i8[16 + (x ^ 4)] = 100 + x;
+    const g = temporaryTextureProvider(() => i8).decode({ ...img, fmt: 4, siz: 1, width: 16 })!;
+    expect(Array.from({ length: 16 }, (_, i) => g.rgba[(16 + i) * 4])).toEqual(Array.from({ length: 16 }, (_, i) => 100 + i));
   });
 });
 

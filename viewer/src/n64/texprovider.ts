@@ -64,11 +64,15 @@ export function temporaryTextureProvider(bytesOf: TextureBytes): TextureProvider
       const h = img.height;
       if (w <= 0 || h <= 0 || w * h > 1 << 22) return undefined;
       const out = new Uint8Array(w * h * 4);
-      // Bytes per TMEM row; on odd rows of a pre-swapped texture the byte at o is stored at o ^ 4.
+      // Bytes per TMEM row. On odd rows of a pre-swapped texture the two 32-bit words of each TMEM
+      // word are exchanged: the byte at o is stored at o ^ 4. A 32-bit texture is split over the two
+      // halves of TMEM (red and green in one, blue and alpha in the other), so a TMEM word holds 4
+      // texels there and the exchange moves texels in pairs: o ^ 8. Evidence: displaylist.md.
       const rowBytes = (w * [4, 8, 16, 32][img.siz]) >> 3;
       const swap = img.oddRowSwap && rowBytes % 8 === 0;
+      const swapMask = img.siz === 3 ? 8 : 4;
       const byte = (i: number) => {
-        const o = swap && Math.floor(i / rowBytes) & 1 ? i ^ 4 : i;
+        const o = swap && Math.floor(i / rowBytes) & 1 ? i ^ swapMask : i;
         return at + o < src.length ? src[at + o] : 0;
       };
 

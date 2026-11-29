@@ -120,9 +120,14 @@ Every `G_LOADBLOCK` has `dxt` 0, so the whole texture goes into TMEM as one line
 exchanges the two 32-bit words of each 64-bit word on odd rows while it loads row by row, and it
 always reads odd rows that way. With one long line nothing is exchanged on load, so the stored
 textures have their odd rows exchanged already. A decoder that reads a texture as rows must read the
-byte at offset `o` of an odd row at `o ^ 4`. Evidence: the images are scrambled without this and
-correct with it, for every format in use (`viewer/src/n64/texprovider.ts`); the tile's `line` field
-gives the row length.
+byte at offset `o` of an odd row at `o ^ 4`. A 32-bit texture is split over the two halves of TMEM
+(red and green in the low half, blue and alpha in the high half), so one TMEM word holds four of its
+texels and the exchange moves texels in pairs: its odd-row bytes are at `o ^ 8`. Evidence: the images
+are scrambled without this and correct with it, for every format in use
+(`viewer/src/n64/texprovider.ts`). As a number: over the US model textures, the sum of the
+differences between each texel and the texels above and below it is lowest with `o ^ 4` for 8-bit
+and 16-bit textures (by 31 % and 33 % against no exchange) and with `o ^ 8` for the 134 distinct
+32-bit textures (by 42 %; `o ^ 4` gains 3 %). The tile's `line` field gives the row length.
 
 ### 6. Tiles of palette textures say RGBA
 
@@ -207,10 +212,13 @@ two tile descriptors with their images.
 - **Tiles.** Per texel, as the RDP does it: shift, subtract the tile origin, clamp (when the tile
   asks for it or has no mask), mirror on the mask bit, mask. GL cannot clamp and then mask, so the
   shader does it with `texelFetch`.
-- **Filter.** The N64's three-point filter by default; bilinear and nearest for comparison.
+- **Filter.** By default the material's own filter from the other mode: one texel for `G_TF_POINT`,
+  the N64's three-point filter for `G_TF_BILERP` (and for `G_TF_AVERAGE`, which is not emulated).
+  Every asset material uses `G_TF_BILERP`. Plain bilinear and nearest are there for comparison.
 - **Blender.** A first cycle that does not read the frame buffer runs in the shader. The last cycle
-  becomes GL blending when `FORCE_BL` is set and it reads the frame buffer; otherwise the surface is
-  opaque (the blender then only touches anti-aliased edges). Depth compare, depth update and decal
+  becomes GL blending when `FORCE_BL` is set and it reads the frame buffer, and runs in the shader
+  when `FORCE_BL` is set and it does not. Without `FORCE_BL` the last cycle blends only the
+  anti-aliased edges, so the surface is opaque and gets the cycle's P input (normally the pixel). Depth compare, depth update and decal
   mode map to depth state and polygon offset.
 - **Alpha.** Alpha compare against the blend colour's alpha, dither compare against noise, and for
   `CVG_X_ALPHA` surfaces a cut at alpha 1/8 (coverage that rounds to 0).
