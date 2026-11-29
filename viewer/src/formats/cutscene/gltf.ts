@@ -8,7 +8,10 @@
 // - The camera node looks down -Z with +Y up (glTF's convention and guLookAt's), turned by the shot's roll.
 //   Its yfov is the view's 50 degrees; the per-frame FOVs (FOV channel and tilts) are in the camera's
 //   extras (`fovX`, `fovY`, one value per sample), since core glTF cannot animate a camera's FOV.
-// - An actor node carries the actor_emitModel root transform (position, Rx(vtilt) Ry(theta) Rz(lean), scale);
+// - The camera follows shotAt: a frame whose camera track is skipped keeps the last shot, and the frames
+//   before the scene's first shot (the gameplay camera) show that first shot, as the playback view does.
+// - An actor node carries the actor_emitModel root transform (position with y + scale_y * rootOffsetY,
+//   Rx(vtilt) Ry(theta) Rz(lean), scale);
 //   its bone nodes carry anim_buildBoneMatrices' local matrices (the root translation goes into the first).
 
 import type { Asset, ExportFile } from '../../core/asset.ts';
@@ -18,7 +21,7 @@ import { quatFromRows } from '../anim/export.ts';
 import type { AnimClipValue } from '../anim/index.ts';
 import { characterSkeleton } from '../anim/skeleton.ts';
 import type { CutsceneValue } from './index.ts';
-import { clockOf, rpyRows, sampleFrame, secondsAt, type CameraShot, type Vec3 } from './playback.ts';
+import { clockOf, rpyRows, sampleFrame, secondsAt, shotAt, type CameraShot, type Vec3 } from './playback.ts';
 
 type Quat = [number, number, number, number];
 
@@ -157,11 +160,9 @@ export async function cutsceneGlb(v: CutsceneValue, a: Asset, ex: Explorer): Pro
     return { st, node, root, bones, boneTracks: boneNodes.map(({ k }) => newTrack(k)) };
   });
 
-  let last: CameraShot | null = null;
   ticks.forEach((t, i) => {
     const fr = sampleFrame(v, t);
-    const shot = fr.camera ?? last;
-    last = shot;
+    const shot = fr.camera ?? shotAt(v, t, clock).shot;
     if (shot) {
       cam.t.set(shot.eye, i * 3);
       cam.r.set(cameraQuat(shot), i * 4);
@@ -171,7 +172,8 @@ export async function cutsceneGlb(v: CutsceneValue, a: Asset, ex: Explorer): Pro
     cam.s.set([1, 1, 1], i * 3);
     actors.forEach((x, ai) => {
       const af = fr.actors[ai];
-      x.root.t.set(af.pos, i * 3);
+      // src: objectupdate.c:actor_emitModel (mtx[3][1] = ypos + scale_y * rootOffsetY)
+      x.root.t.set([af.pos[0], Math.fround(af.pos[1] + Math.fround(af.scaleY * af.rootOffsetY)), af.pos[2]], i * 3);
       const rows = rpyRows(af.pitch, af.theta, af.lean);
       x.root.r.set(quatFromRows(rows), i * 4);
       x.root.s.set([af.scaleXZ, af.scaleY, af.scaleXZ], i * 3);

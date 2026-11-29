@@ -4,7 +4,8 @@
 // a clock step passes, stop() silences all.
 //
 // src: src/game/Cutscene/SeqEvents/seqevents.c:cutscene_handleEvent3 (type 11: mp3_startTrack, type 8:
-//      music_playTune / music_stopTune, types 6 and 10: sound_addDynamicSound)
+//      music_playTune / music_stopTune, types 6 and 10: sound_addDynamicSound);
+//      src/init/Audio/Tune/tune.c:music_stopTune (id 0: every playing tune, else that tune)
 
 import { GameSynth } from '../../audio/synth.ts';
 import type { Client } from '../../ui/client.ts';
@@ -24,6 +25,11 @@ export class CutsceneAudio {
   private sources: AudioBufferSourceNode[] = [];
   private synth: GameSynth;
   private synthUsed = false;
+  /** The tune the synth's sequence player plays (one player: a new tune replaces the last). */
+  private tune: number | undefined;
+  /** Type-10 sounds playing: synth tag and the tick their end event stops them. */
+  private loops: { tag: number; end: number }[] = [];
+  private static nextTag = 1;
   problems: string[] = [];
   private client: Client;
   private v: CutsceneValue;
@@ -91,8 +97,13 @@ export class CutsceneAudio {
     // The synth cannot change speed: music and sounds play at 1x only.
     if (o.music && speed === 1) {
       const tune = this.tuneAt(t);
-      if (tune !== undefined) this.play(() => this.synth.playSequence(tune));
+      if (tune !== undefined) this.playTune(tune);
     }
+  }
+
+  private playTune(tune: number) {
+    this.tune = tune;
+    this.play(() => this.synth.playSequence(tune));
   }
 
   /** Fires the synth cues whose time the clock passed: (from, to]. */
@@ -101,15 +112,28 @@ export class CutsceneAudio {
     if (o.music) {
       for (const m of this.v.timeline.music) {
         if (m.time <= from || m.time > to) continue;
-        if (m.action === 0) this.play(() => this.synth.playSequence(m.tune));
-        else if (m.action === 9) this.synth.stop();
+        if (m.action === 0) this.playTune(m.tune);
+        else if (m.action === 9 && this.tune !== undefined && ((m.tune & 0xfff) === 0 || (m.tune & 0xfff) === (this.tune & 0xfff))) {
+          // music_stopTune(value, 0): that tune (0: every tune). The sounds play on.
+          this.synth.stopSequence(0);
+          this.tune = undefined;
+        }
       }
     }
+    // Type 10 stops at its end event, or at the scene's end (cutscene_handleEvent3).
+    const end = this.v.timeline.endTime;
+    this.loops = this.loops.filter((l) => {
+      if (Math.min(l.end, end) > to) return true;
+      this.synth.stopSound(l.tag);
+      return false;
+    });
     if (o.sounds) {
       for (const s of this.v.timeline.sounds) {
         if (s.start <= from || s.start > to) continue;
         // sound_addDynamicSound(value, position, volume, ...): played here without its 3D position.
-        this.play(() => this.synth.playSound(s.sound, { volume: Math.round((s.volume / 255) * 0x7fff), pitch: Math.pow(2, s.cents / 1200) }));
+        const tag = s.type === 10 ? CutsceneAudio.nextTag++ : undefined;
+        if (tag !== undefined) this.loops.push({ tag, end: s.end ?? end });
+        this.play(() => this.synth.playSound(s.sound, { volume: Math.round((s.volume / 255) * 0x7fff), pitch: Math.pow(2, s.cents / 1200) }, tag));
       }
     }
   }
@@ -120,7 +144,7 @@ export class CutsceneAudio {
     for (const m of [...this.v.timeline.music].sort((a, b) => a.time - b.time)) {
       if (m.time > t) break;
       if (m.action === 0) tune = m.tune;
-      else if (m.action === 9 && m.tune === tune) tune = undefined;
+      else if (m.action === 9 && tune !== undefined && ((m.tune & 0xfff) === 0 || (m.tune & 0xfff) === (tune & 0xfff))) tune = undefined;
     }
     return tune;
   }
@@ -139,6 +163,8 @@ export class CutsceneAudio {
       }
     }
     this.sources = [];
+    this.loops = [];
+    this.tune = undefined;
     if (this.synthUsed) this.synth.stop();
   }
 

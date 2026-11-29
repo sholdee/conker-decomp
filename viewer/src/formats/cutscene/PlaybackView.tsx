@@ -14,7 +14,7 @@ import { TextCanvas, useFont, useThemeName } from '../font/TextCanvas.tsx';
 import type { Rgb } from '../font/render.ts';
 import { CutsceneAudio, type AudioOptions } from './audio.ts';
 import type { CutsceneValue } from './index.ts';
-import { clockOf, frameCount, frameOf, letterboxBars, sampleFrame, secondsAt, subtitlesAt, tickAt, tickOfFrame, type StageFrame } from './playback.ts';
+import { clockOf, frameCount, frameOf, letterboxBars, sampleFrame, secondsAt, shotAt, subtitlesAt, tickAt, tickOfFrame, type StageFrame } from './playback.ts';
 import { CutsceneStage3D, type CameraMode, type StageLoadProgress } from './stage3d.ts';
 
 const SPEEDS = [0.25, 0.5, 1, 2];
@@ -206,7 +206,8 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
 
   const subs = subtitlesAt(v, tick, lang);
   const [lbTop, lbBottom] = letterboxBars(frame.letterbox);
-  const shot = frame.camera ?? stage.current?.shot ?? null;
+  const at = frame.camera ? { shot: frame.camera, source: 'frame' as const, tick } : shotAt(v, tick, clock);
+  const shot = at.shot;
   const st = v.stage;
   const loaded = !progress;
   const tps = clock.ticksPerSecond;
@@ -328,7 +329,10 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
           <dt>camera</dt>
           <dd>
             track {frame.cameraTrack}
-            {shot ? ` · ${shot.mode === 0 ? 'look-at' : 'aim'} · FOV ${shot.fovX.toFixed(1)}×${shot.fovY.toFixed(1)} · roll ${shot.roll.toFixed(1)}` : ' · no shot'}
+            {shot ? ` · ${shot.mode === 0 ? 'look-at' : 'aim'} · FOV ${shot.fovX.toFixed(1)}×${shot.fovY.toFixed(1)} · roll ${shot.roll.toFixed(1)}` : ''}
+            {at.source === 'held' && <div class="fine">track skipped: the shot of track {shot?.track} from tick {at.tick} holds</div>}
+            {at.source === 'first' && <div class="fine">no cutscene camera yet (gameplay camera): shown from the first shot, tick {at.tick}</div>}
+            {at.source === 'none' && <div class="fine">no cutscene camera (gameplay camera): shown from the free camera's fit</div>}
           </dd>
           <dt>clip planes</dt>
           <dd>
@@ -346,7 +350,13 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
                 <span class="fine">
                   {' '}
                   tracks {a.tracks.join(', ')}
-                  {an ? ` · anim ${an.seg.anim} frame ${an.frame.toFixed(1)}/${an.seg.numFrames}${an.blendTimer > 0 ? ' (blend)' : ''}` : ' · no anim'}
+                  {an
+                    ? an.seg.spawn
+                      ? ` · anim 0 held at frame 0 (spawn: no animation event yet)`
+                      : ` · anim ${an.seg.anim} frame ${an.frame.toFixed(1)}/${an.seg.numFrames}${an.blendTimer > 0 ? ' (blend)' : ''}`
+                    : a.model
+                      ? ' · no anim: bind pose'
+                      : ' · no anim'}
                   {fa && fa.face.expression ? ` · expression ${fa.face.expression}` : ''}
                 </span>
                 {a.notes.map((n) => (

@@ -13,22 +13,32 @@ import type { DecodedModel } from '../model/common.ts';
 import { SHADOW_PART } from '../model/index.ts';
 import { levelBackdropProvider, type LevelBackdrop } from './backdrop.ts';
 import type { CutsceneValue } from './index.ts';
-import { actorPose, actorRoot, objectMatrix, projection, type ActorFrame, type ClipData, type StageFrame } from './playback.ts';
+import { actorPose, actorRoot, clockOf, objectMatrix, projection, shotAt, type ActorFrame, type CameraShot, type ClipData, type ShotSource, type StageFrame, type Vec3 } from './playback.ts';
 import { bindPose, bindTranslations, skin, type SkinSource } from './skin.ts';
 
 /** The game's directional light follows the camera (light_easePlayerLight); shown from the viewer, a little above. */
 const GAME_LIGHT_DIR: [number, number, number] = [0, 0.35, 1];
 
-/** Pushes a model's run-time frame into a built scene: slot textures, tile offsets, colours and lights. */
-export function applyRuntime(built: BuiltScene, d: DecodedModel, frame: number, state?: RuntimeState) {
+/** Pushes a model's run-time frame into a built scene: slot textures, tile offsets, colours and lights.
+ *  Returns the frame's eyeParts (face_showEyeParts hidden-part bits), if the model has them. */
+export function applyRuntime(built: BuiltScene, d: DecodedModel, frame: number, state?: RuntimeState): number | undefined {
   const rt = d.runtime;
-  if (!rt) return;
+  if (!rt) return undefined;
   const s = { ...(state ?? initialRuntimeState(rt)), frame };
   const f = runtimeFrame(rt, s);
   for (const [i, variant] of variantFor(rt, d.mesh, f)) built.setImage(i, variant ? variant.decoded : null);
   built.setTileOffsets(f.tileOffsets);
   built.setColours(f.colours);
   built.setLights({ ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR });
+  return f.eyeParts;
+}
+
+/** The parts a model shows: its decoder's defaults (shadow parts and others marked hidden), then the lady
+ *  cogs' eye-state parts 1-6 by face_showEyeParts (a set bit hides the part), as the model view does. */
+export function partShown(d: DecodedModel, part: number, eyeParts?: number): boolean {
+  if (eyeParts !== undefined && part >= 1 && part <= 6) return !(eyeParts & (1 << part));
+  if (part >= SHADOW_PART) return false;
+  return !d.parts.some((p) => p.index === part && p.hidden);
 }
 
 /** One actor: its model, skinned on the CPU by the bone matrices of each frame. */
@@ -48,10 +58,8 @@ class ActorModel {
     // Own copies of the vertex arrays: the attributes are rewritten every frame.
     const mesh = { ...model.mesh, positions: model.mesh.positions.slice(), normals: model.mesh.normals.slice() };
     this.built = buildScene(mesh, model.images);
-    for (const g of this.built.groups) {
-      g.mesh.visible = g.part < SHADOW_PART;
-      g.mesh.frustumCulled = false;
-    }
+    for (const g of this.built.groups) g.mesh.frustumCulled = false;
+    this.showParts(undefined);
     const geo = this.built.groups[0]?.mesh.geometry;
     this.pos = geo?.getAttribute('position') as THREE.BufferAttribute;
     this.nrm = geo?.getAttribute('normal') as THREE.BufferAttribute;
@@ -59,8 +67,12 @@ class ActorModel {
     this.bones = model.bones.map((b) => ({ parent: b.parent, matrix: b.matrix, channel: b.channel, pos: b.offset }));
     if (model.runtime) {
       this.rs = initialRuntimeState(model.runtime);
-      applyRuntime(this.built, model, 0, this.rs);
+      this.showParts(applyRuntime(this.built, model, 0, this.rs));
     }
+  }
+
+  private showParts(eyeParts: number | undefined) {
+    for (const g of this.built.groups) g.mesh.visible = partShown(this.model, g.part, eyeParts);
   }
 
   get boneCount() {
@@ -93,7 +105,7 @@ class ActorModel {
         }
         s = { ...s, look: { yaw: a.head.yaw, pitch: a.head.pitch } };
         this.rs = s;
-        applyRuntime(this.built, this.model, gameFrame, s);
+        this.showParts(applyRuntime(this.built, this.model, gameFrame, s));
       }
     }
     return pose;
@@ -147,7 +159,11 @@ export class CutsceneStage3D {
   readonly problems: string[] = [];
   private observer: ResizeObserver;
   private raf = 0;
-  private lastShot: StageFrame['camera'] = null;
+  private lastShot: CameraShot | null = null;
+  /** Where the shown shot comes from (shotAt): 'first' and 'none' mean no cutscene camera yet. */
+  shotSource: ShotSource = 'none';
+  /** The actors' positions (ActorFrame.pos) of the last frame set, for the free camera's bounds. */
+  private actorPos: Vec3[] = [];
   private onModeChange = new Set<(m: CameraMode) => void>();
 
   private host: HTMLElement;
@@ -183,7 +199,10 @@ export class CutsceneStage3D {
   bounds(): THREE.Box3 {
     const b = new THREE.Box3();
     if (this.backdrop && !this.backdrop.bounds.isEmpty()) b.copy(this.backdrop.bounds);
-    for (const a of this.actors.values()) b.expandByObject(a.built.root);
+    // The actors by their frame positions: the geometry's own boxes are bind-pose, model-space (CPU skinning
+    // does not update them), so they would pull the bounds to the origin.
+    const half = new THREE.Vector3(100, 100, 100);
+    for (const p of this.actorPos) b.union(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...p), half.clone().multiplyScalar(2)));
     if (b.isEmpty()) b.set(new THREE.Vector3(-500, -500, -500), new THREE.Vector3(500, 500, 500));
     return b;
   }
@@ -248,7 +267,8 @@ export class CutsceneStage3D {
           const d = await decodeModel(o.model!);
           if (!d) return;
           const b = buildScene(d.mesh, d.images);
-          applyRuntime(b, d, 0);
+          const eyes = applyRuntime(b, d, 0);
+          for (const g of b.groups) g.mesh.visible = partShown(d, g.part, eyes);
           const g = new THREE.Group();
           g.add(b.root);
           this.scene.add(g);
@@ -283,6 +303,7 @@ export class CutsceneStage3D {
       }
     };
     await Promise.all([levelJob, worker(), worker(), worker()]);
+    this.actorPos = st.actors.flatMap((a) => (a.spawn ? [[a.spawn.x, a.spawn.y, a.spawn.z] as Vec3] : []));
     const b = this.bounds();
     const sphere = b.getBoundingSphere(new THREE.Sphere());
     this.rig.setState({ pos: [sphere.center.x + sphere.radius, sphere.center.y + sphere.radius * 0.6, sphere.center.z + sphere.radius], target: [sphere.center.x, sphere.center.y, sphere.center.z], ortho: false });
@@ -294,16 +315,32 @@ export class CutsceneStage3D {
   /** Poses everything for one frame and moves the game camera to its shot. */
   setFrame(fr: StageFrame, gameFrame: number) {
     const st = this.v.stage;
+    this.actorPos = fr.actors.map((a) => a.pos);
     fr.actors.forEach((a, i) => {
       const m = this.actors.get(st.actors[i].id);
       m?.update(a, this.clip, this.sine, gameFrame);
     });
     for (const o of fr.objects) this.objects.get(o.track)?.update(objectMatrix(o), o.alpha);
     this.backdrop?.setFrame?.(gameFrame);
-    // cutscene_applyTracks skips a camera track it cannot apply: the camera keeps its last shot.
-    const shot = fr.camera ?? this.lastShot;
+    // cutscene_applyTracks skips a camera track it cannot apply: the camera keeps the last shot of the game
+    // frames before this one (shotAt), whatever was viewed before a seek.
+    const at = fr.camera ? { shot: fr.camera, source: 'frame' as const } : shotAt(this.v, fr.tick, clockOf(this.v));
+    this.shotSource = at.source;
+    const shot = at.shot;
+    this.lastShot = shot;
+    if (!shot) {
+      // No cutscene camera in the whole scene: the free camera's fit.
+      const sp = this.bounds().getBoundingSphere(new THREE.Sphere());
+      const c = this.gameCam;
+      c.position.set(sp.center.x + sp.radius, sp.center.y + sp.radius * 0.6, sp.center.z + sp.radius);
+      c.up.set(0, 1, 0);
+      c.lookAt(sp.center);
+      c.updateMatrixWorld(true);
+      c.near = Math.max(1, sp.radius / 1000);
+      c.far = sp.radius * 10;
+      c.updateProjectionMatrix();
+    }
     if (shot) {
-      this.lastShot = shot;
       const c = this.gameCam;
       c.position.set(...shot.eye);
       c.up.set(0, 1, 0);

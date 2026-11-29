@@ -5,8 +5,11 @@
 // Clock (src: src/game/Cutscene/Sequence/sequence.c:cutscene_prescanEvents, cutscene_advanceTime,
 // src/game/Game/MainLoop/mainloop.c:game_updateFrameTiming): the scene starts at gCutsceneStartTime and each
 // game frame adds gRawFrameTicks, the VI retraces since the last frame (60 a second on NTSC). The game
-// runs a cutscene at a whole number of retraces per frame (2: 30 frames a second), so the clock moves in
-// steps of that many ticks, and stops at gCutsceneEndTimes.
+// runs a cutscene at a whole number of retraces per frame, so the clock moves in steps of that many ticks,
+// and stops at gCutsceneEndTimes. The playback shows the idealised grid of 2 ticks a frame (30 frames a
+// second). The game's frames vary with load: sched_startGfxTask (src/init/Sched/Scheduler/scheduler.c)
+// resets gSchedRetraceCount to 2 only when it is 255, or when it is 11 or more and (21 or more, or no
+// cutscene plays), so a cutscene frame can carry 2 to 20 ticks.
 
 import { buildBoneMatrices, type AnimChannel, type Bone } from '../anim/eval.ts';
 import type { AnimHeader } from '../anim/header.ts';
@@ -19,7 +22,7 @@ const f = Math.fround;
 const UNSET = -9999;
 export type Vec3 = [number, number, number];
 
-/** gFrameTicks per game frame that the clock steps by (2: 30 frames a second on NTSC). */
+/** gFrameTicks per game frame that the clock steps by (2: 30 frames a second on NTSC; the idealised grid). */
 export const DEFAULT_TICKS_PER_FRAME = 2;
 
 export interface Clock {
@@ -84,10 +87,16 @@ export function cameraTrackAt(v: CutsceneValue, t: number): number {
  * src: sequence.c:cutscene_applyTracks (type 1); src/game/Camera/CameraMessages/cameramessages.c (message 7);
  *      src/game/View/Projection/projection.c:view_widenFov
  */
-export function cameraShot(v: CutsceneValue, states: TrackState[], track: number, lookup: { actor: (id: number) => Vec3 | undefined; object: (id: number) => Vec3 | undefined }): CameraShot | null {
+export function cameraShot(
+  v: CutsceneValue,
+  states: TrackState[] | ((track: number) => TrackState | undefined),
+  track: number,
+  lookup: { actor: (id: number) => Vec3 | undefined; object: (id: number) => Vec3 | undefined },
+): CameraShot | null {
   const info = v.file.infos[track];
   if (!info || info.type !== 1 || !v.file.channels[track]?.length || !v.file.paths[track]?.length) return null;
-  const s = states[track];
+  const state = typeof states === 'function' ? states : (i: number) => states[i];
+  const s = state(track)!;
   const fovOffset = s.unk34 === UNSET ? 0 : clamp(s.unk34, -20, 40);
   const tilt3C = s.unk3C === UNSET ? 0 : clamp(s.unk3C, -20, 40);
   const tilt40 = s.unk40 === UNSET ? 0 : clamp(s.unk40, -20, 40);
@@ -98,7 +107,7 @@ export function cameraShot(v: CutsceneValue, states: TrackState[], track: number
   if (info.targetId === 1 || info.targetId === 2 || info.targetId === 3) {
     let p: Vec3 | undefined;
     if (info.targetId === 1) {
-      const o = states[(info.refId << 24) >> 24];
+      const o = state((info.refId << 24) >> 24);
       p = o ? [o.x, o.y, o.z] : undefined;
     } else p = info.targetId === 2 ? lookup.actor(info.refId) : lookup.object(info.refId);
     if (!p) return null;
@@ -153,6 +162,8 @@ export function rpyRows(x: number, y: number, z: number): [Vec3, Vec3, Vec3] {
 
 export interface ActorFrame {
   id: number;
+  /** ModelDef.rootOffsetY of the actor's type (StageActor.rootOffsetY). */
+  rootOffsetY: number;
   /** The track whose state was applied last this frame, or -1 (the actor stands at its spawn). */
   track: number;
   pos: Vec3;
@@ -181,15 +192,18 @@ export interface ObjectFrame {
   alpha: number;
 }
 
-/** The root transform actor_emitModel passes to actor_computeBones (MtxF, row-major, 16 floats).
- *  src: src/game/Actor/ObjectUpdate/objectupdate.c (math_mtxRotScaleF(mtx, vtilt, theta, lean_angle, scale_xz, scale_y, scale_xz)) */
-export function actorRoot(a: Pick<ActorFrame, 'pos' | 'pitch' | 'theta' | 'lean' | 'scaleXZ' | 'scaleY'>): Float32Array {
+/** The root transform actor_emitModel passes to actor_computeBones (MtxF, row-major, 16 floats): the
+ *  rotation and scale, at (xpos, ypos + scale_y * rootOffsetY, zpos). The heightOffset an anim adds when
+ *  its frameRom[0] is 0 is gameplay state (0 here).
+ *  src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_emitModel (math_mtxRotScaleF(mtx, vtilt, theta,
+ *       lean_angle, scale_xz, scale_y, scale_xz); mtx[3][1] = actor->ypos + actor->scale_y * actor->rootOffsetY) */
+export function actorRoot(a: Pick<ActorFrame, 'pos' | 'pitch' | 'theta' | 'lean' | 'scaleXZ' | 'scaleY'> & { rootOffsetY?: number }): Float32Array {
   const rows = rpyRows(a.pitch, a.theta, a.lean);
   const sc = [a.scaleXZ, a.scaleY, a.scaleXZ];
   const m = new Float32Array(16);
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) m[r * 4 + c] = rows[r][c] * sc[r];
   m[12] = a.pos[0];
-  m[13] = a.pos[1];
+  m[13] = f(a.pos[1] + f(a.scaleY * (a.rootOffsetY ?? 0)));
   m[14] = a.pos[2];
   m[15] = 1;
   return m;
@@ -261,6 +275,100 @@ function faceAt(a: StageActor, t: number): ActorFrame['face'] {
   return { expression, defaultExpression, expressionTime, eyeCode, eyeTime };
 }
 
+/** Where the camera code finds an actor (Actor.xpos, ypos, zpos): the last keyed track bound to it, else its
+ *  spawn. Undefined when the stage has no actor with that id. */
+function actorPosAt(v: CutsceneValue, id: number, state: (track: number) => TrackState): Vec3 | undefined {
+  const a = v.stage.actors.find((x) => x.id === id);
+  if (!a) return undefined;
+  let pos: Vec3 = a.spawn ? [a.spawn.x, a.spawn.y, a.spawn.z] : [0, 0, 0];
+  for (const track of a.tracks) {
+    if (!hasKeys(v, track)) continue;
+    const s = state(track);
+    pos = [s.x, f(s.y + s.yOffset), s.z];
+  }
+  return pos;
+}
+
+function objectPosAt(v: CutsceneValue, id: number, state: (track: number) => TrackState): Vec3 | undefined {
+  const o = v.stage.objects.find((x) => x.id === id);
+  if (!o) return undefined;
+  if (hasKeys(v, o.track)) {
+    const s = state(o.track);
+    return [s.x, f(s.y + s.yOffset), s.z];
+  }
+  const s = o.spawn ?? state(o.track);
+  return [s.x, s.y, s.z];
+}
+
+/** The camera shot cutscene_applyTracks makes at tick `t` (null when it skips the track), evaluating only
+ *  the tracks the shot needs. */
+export function cameraAt(v: CutsceneValue, t: number): CameraShot | null {
+  const cache = new Map<number, TrackState>();
+  const state = (i: number): TrackState => {
+    let s = cache.get(i);
+    if (!s) cache.set(i, (s = evalTrack(v.file, v.paths, i, t)));
+    return s;
+  };
+  const track = cameraTrackAt(v, t);
+  if (!v.timeline.tracks[track]) return null;
+  return cameraShot(v, (i) => (v.timeline.tracks[i] ? state(i) : undefined), track, {
+    actor: (id) => actorPosAt(v, id, state),
+    object: (id) => objectPosAt(v, id, state),
+  });
+}
+
+/** Where the shown camera shot comes from: this frame, an earlier frame (the track is skipped now, so the
+ *  camera keeps the last shot), the scene's first shot (no shot yet: the game shows its gameplay camera,
+ *  which the stage cannot know), or none at all. */
+export type ShotSource = 'frame' | 'held' | 'first' | 'none';
+
+interface ShotCache {
+  clock: Clock;
+  shots: (CameraShot | null)[];
+  /** last[f]: the latest frame <= f with a shot, or -1. Filled in order. */
+  last: number[];
+  first?: number;
+}
+const shotCaches = new WeakMap<CutsceneValue, ShotCache>();
+
+/**
+ * The camera at tick `t` as the game keeps it: the shot of the last game frame up to `t` whose camera track
+ * cutscene_applyTracks applied (independent of what was viewed before). Before the first shot, the scene's
+ * first shot stands in for the gameplay camera. Cached per value; frames are game frames of `clock`.
+ */
+export function shotAt(v: CutsceneValue, t: number, clock: Clock = clockOf(v)): { shot: CameraShot | null; source: ShotSource; tick: number } {
+  let c = shotCaches.get(v);
+  if (!c || c.clock.ticksPerFrame !== clock.ticksPerFrame || c.clock.start !== clock.start || c.clock.end !== clock.end) {
+    c = { clock, shots: [], last: [] };
+    shotCaches.set(v, c);
+  }
+  const n = frameCount(clock);
+  const shotOf = (k: number) => {
+    while (c!.shots.length <= k) {
+      const i = c!.shots.length;
+      const s = cameraAt(v, tickOfFrame(clock, i));
+      c!.shots.push(s);
+      c!.last.push(s ? i : i > 0 ? c!.last[i - 1] : -1);
+    }
+    return c!.shots[k];
+  };
+  const fi = Math.max(0, Math.min(n - 1, frameOf(clock, t)));
+  shotOf(fi);
+  const at = c.last[fi];
+  if (at === fi) return { shot: c.shots[fi], source: 'frame', tick: tickOfFrame(clock, fi) };
+  if (at >= 0) return { shot: c.shots[at], source: 'held', tick: tickOfFrame(clock, at) };
+  if (c.first === undefined) {
+    c.first = -1;
+    for (let k = fi + 1; k < n; k++) {
+      if (shotOf(k)) {
+        c.first = k;
+        break;
+      }
+    }
+  }
+  return c.first >= 0 ? { shot: c.shots[c.first], source: 'first', tick: tickOfFrame(clock, c.first) } : { shot: null, source: 'none', tick: t };
+}
+
 export interface StageFrame {
   tick: number;
   states: TrackState[];
@@ -279,6 +387,7 @@ export function sampleFrame(v: CutsceneValue, t: number): StageFrame {
   const actors: ActorFrame[] = v.stage.actors.map((a) => {
     const fr: ActorFrame = {
       id: a.id,
+      rootOffsetY: a.rootOffsetY ?? 0,
       track: -1,
       pos: a.spawn ? [a.spawn.x, a.spawn.y, a.spawn.z] : [0, 0, 0],
       pitch: 0,

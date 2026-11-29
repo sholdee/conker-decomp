@@ -97,11 +97,11 @@
 .csp-canvas { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .csp-stage.game .csp-canvas { aspect-ratio: 4 / 3; max-height: 70vh; margin: 0 auto; max-width: calc(70vh * 4 / 3); }
 .csp-stage.free .csp-canvas { height: 62vh; }
-.csp-lb { position: absolute; left: 0; right: 0; background: #000; pointer-events: none; z-index: 1; }
+.csp-lb { position: absolute; left: 0; right: 0; background: var(--game-black); pointer-events: none; z-index: 1; }
 .csp-lb.top { top: 0; }
 .csp-lb.bottom { bottom: 0; }
 .csp-subs { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-.csp-sub { position: absolute; filter: drop-shadow(0 1px 1px #000) drop-shadow(0 0 2px #000); }
+.csp-sub { position: absolute; filter: drop-shadow(0 1px 1px var(--game-black)) drop-shadow(0 0 2px var(--game-black)); }
 .csp-loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; z-index: 3; }
 .csp-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 6px 14px; border-top: 1px solid var(--line); background: var(--panel); }
 .csp-transport label { display: inline-flex; align-items: center; gap: 4px; }

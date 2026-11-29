@@ -178,8 +178,12 @@ earlier view. The work is in three parts:
 `cutscene_prescanEvents` sets `gCutsceneTimes` to `gCutsceneStartTime`. This is the time of the first
 command 0x77, or 0. Each game frame, `cutscene_advanceTime` adds `gRawFrameTicks` and stops at
 `gCutsceneEndTimes`. `gRawFrameTicks` is the number of VI retraces since the last frame
-(`game_updateFrameTiming`). The game runs a whole number of retraces per frame. The stage uses 2 retraces
-(30 frames a second): tick = start + 2 × ⌊seconds × 60 / 2⌋. The scrub bar and the frame step move by game
+(`game_updateFrameTiming`). The game runs a whole number of retraces per frame. The playback shows the
+idealised grid of 2 retraces a frame (30 frames a second): tick = start + 2 × ⌊seconds × 60 / 2⌋. The
+game's frames are not all that long. `sched_startGfxTask` (`src/init/Sched/Scheduler/scheduler.c`) resets
+`gSchedRetraceCount` to 2 only when it is 255, or when it is 11 or more and (21 or more, or no cutscene
+plays). So under load one cutscene frame can carry 2 to 20 ticks. The tracks are functions of the tick,
+so a slow frame only skips ticks; the grid shows every second tick. The scrub bar and the frame step move by game
 frames. The link keeps the tick (`?tk=`). For EU, the stage keeps 60 ticks a second and shows the
 `timingNote` (see Open questions).
 
@@ -187,15 +191,21 @@ frames. The link keeps the tick (`?tk=`). For EU, the stage keeps 60 ticks a sec
 `cutscene_spawnTrackActor` finds the `SpawnRecord` whose `unique_id` is `targetId`. It uses
 `collision_findSpawnById`: the first match wins, and id 0 never matches. `gSpawnRecords` holds two parts
 (`level_loadSpawnTable`):
-1. The base records in the debugger segment (`D_1A33F0`). A one-player level has 5 of them. They are the
-   0xF0 bytes before the 0x300-byte multiplayer set, and that set ends at the texture pool.
+1. The base records in the debugger segment. Most levels load the single-player set (`D_1A33F0` ..
+   `D_1A34E0`): 5 records, spawn ids 1-5, the 0xF0 bytes before the multiplayer set. The 8 levels
+   `LEVEL_WMP_HEIST`, `TANK`, `BEACH`, `MAIN_WAR`, `BEACH_WAR`, `VOLCANO_RACE`, `TUNNELS` and `RAPTOR`
+   (26, 36, 43, 45, 48, 51, 52, 63) load the multiplayer set instead (`D_1A34E0` ..
+   `compressed_ROM_START`, 0x300 bytes): 16 records, spawn ids 1-16. That set ends at the texture pool.
 2. The level's own records in bank 0x0E.
 
-Base record 0 is the player (spawn id 1). The game writes the player's type into it. Base record 4 has
-spawn id 5. On US, the 483 files have 1348 actors. 324 of them are the player. 1346 resolve to a bank 01
+Base record 0 is the player (spawn id 1). `level_loadSpawnTable` writes the player's type into it from
+`player_getStat(0, 1)`. In a one-player game that stat is 0, so the type is `MODEL_CONKER_MATRIX_OUTFIT`
+(150) in `LEVEL_W5_BANK`, `LEVEL_W5_BANK_END` and `LEVEL_W5_END_ARENA` (54, 58, 64), and `MODEL_CONKER`
+elsewhere. The stage does the same (other player stats, and the multiplayer characters, are not
+modelled). On US, the 483 files have 1348 actors. 324 of them are the player. 1346 resolve to a bank 01
 model. Two do not resolve (one has `targetId` 0). The record's `type` is the `CharacterType`. It gives
-the model `t/1/<type>`. The anim table (bank 0F) and the clips (bank 02) come from the anim group leader
-of the type (`gModelAnimGroups`).
+the model `t/1/<type>` and the ModelDef (bank 0x11). The anim table (bank 0F) and the clips (bank 02)
+come from the anim group leader of the type (`gModelAnimGroups`).
 
 Each frame, `cutscene_applyObjectTrack` applies the type-2 tracks in track order. A track needs path keys
 and channel keys. It sets these actor fields:
@@ -206,12 +216,24 @@ and channel keys. It sets these actor fields:
 - The alpha `unk34`, clamped to 0-255.
 
 `actor_emitModel` draws the model under `math_mtxRotScaleF(vtilt, theta, lean_angle, scale_xz, scale_y,
-scale_xz)` at the position. This matrix is Rx·Ry·Rz with each row scaled. `actor_computeBones` multiplies
+scale_xz)`. This matrix is Rx·Ry·Rz with each row scaled. Its translation is (xpos, ypos + scale_y ×
+`rootOffsetY`, zpos). `rootOffsetY` is ModelDef +0x06 of the actor's type (`collision_spawnObject`,
+`cutscene_handleEvent3`), and 0 for type 0xFF. On US, 608 of the 1348 actors have one (Conker: 43, up to
+1227). The `heightOffset` that `actor_emitModel` adds while an anim's `frameRom[0]` is 0 is gameplay state
+and is not modelled. `actor_computeBones` multiplies
 the bone matrices by it. The bone matrices come from the port of `anim_buildBoneMatrices`
 (`docs/formats/anim.md`). The stage skins the decoded mesh on the CPU with them (`skin.ts`). A vertex that
 the display list loads under matrix slot m goes to (position − bind[m]) × pose[m]. The head turn (`unk40`
 yaw, `unk3C` pitch, `cutscene_getHeadAngles`) moves the eye tiles (`src/runtime/look.ts`). It does not
 turn the head bone.
+
+**The spawn animation.** `cutscene_spawnTrackActor` spawns an actor that is not yet in the level and calls
+`actor_playAnim(obj, 0, 0.0f, ...)`: anim 0 at speed 0. The stage starts every resolved actor this way, as
+a stretch marked `spawn`, and holds frame 0 of anim 0 until the first animation event (which blends from
+it). An actor that was already in the level keeps its gameplay animation in the game; the stage cannot
+know that and shows anim 0 too. An actor whose table has no anim 0 clip, and the 8 US actor frames whose
+anim 0 clip has another skeleton (`MODEL_BEEHIVE`: a 4-bone clip on a 1-bone model), stand in the bind
+pose. The actor list says which.
 
 **Animation events** (type 2, `cutscene_handleEvent3`) become stretches per actor (`StageAnim`):
 - The anim id `value` selects an anim table entry, and the entry selects a bank 02 clip. The game ignores
@@ -235,7 +257,9 @@ turn the head bone.
 duration is 0xFFFF. If not, it runs to the next type-12 event. With `unk6`, type 12 calls
 `face_setDefaultExpression` instead. Type 9 sets `eyeCode[unk4] = value + 10`. The stage applies the
 expression through the run-time face code (`src/runtime/face.ts`: eye and swap textures). Then it applies
-the eye codes that events set after the expression.
+the eye codes that events set after the expression. The lady cogs show their eye state as parts 1-6: the stage hides
+the parts whose bit `face_showEyeParts` sets (`RuntimeFrame.eyeParts`), as the model view does, and
+otherwise keeps the decoder's hidden parts (the shadow parts) hidden.
 
 **Lip sync.** While a voice stream plays, `cutscene_advanceTime` calls `face_processMessages`. This
 function applies each `L` cue of the stream (`docs/formats/voice.md`) to
@@ -264,7 +288,12 @@ If `displayList` is 1 or 2, the model comes from the level's model table. If not
 ### Camera (type 1)
 At the start, `cutscene_pickCameraTrack` picks the camera track. Each camera cut (type 3) changes it. The
 game skips a camera track without channel keys or path keys. It also skips a track whose look-at object
-does not exist. The camera then keeps its last shot. `cutscene_applyTracks` fills `gCamShot`, and camera
+does not exist. The camera then keeps its last shot. `shotAt` (`playback.ts`) gives that shot: the shot of
+the last game frame up to the tick whose track was applied, cached per scene, so a seek or a link shows the
+same camera as playing to it. The view and the .glb both use it. On US, 17 scenes have no camera shot at
+all (in 14 the picked camera track has no track info, in 3 it is a type-0 track): the game shows its
+gameplay camera there, and the stage shows the free camera's fit, labelled "no cutscene camera". A scene
+whose first shot comes after its start shows that first shot before it. `cutscene_applyTracks` fills `gCamShot`, and camera
 message 7 applies it:
 - The eye is the track's position. The FOV offset is `unk34` clamped to −20..40. If `unk34` is unset, the offset is 0. The x
   tilt is `unk3C` and the y tilt is `unk40`, with the same clamp.
@@ -302,10 +331,13 @@ the cutscene camera's place.
   next stop or start event of the stream cuts it. The volume is `unk6` / 255. The clip follows the
   playback speed.
 - Music (type 8): action 0 plays sequence `value` on the game synth. In `music_playTune` the tune id is
-  the sequence number. Action 9 stops it. A tune that started before the playhead plays from its start.
+  the sequence number. Action 9 calls `music_stopTune(value, 0)`, which stops that tune (all tunes for id
+  0). The stage stops the synth's sequence player when the tune is the one it plays; sounds play on. A
+  tune that started before the playhead plays from its start.
   The stage does not apply channel volumes or fades (actions 1-7).
-- Sounds (types 6 and 10): `playSound(value)` with volume `unk6` / 255 and `unk5 × 50` cents. The stage
-  does not use the 3D position of `sound_addDynamicSound`.
+- Sounds (types 6 and 10): `playSound(value)` with volume `unk6` / 255 and `unk5 × 50` cents. Type 6
+  plays to its end. Type 10 stops at its end event, or at the scene's end; the stage stops that one
+  sound then (a tagged synth sound). The stage does not use the 3D position of `sound_addDynamicSound`.
 - The synth cannot change its speed, so music and sounds play only at 1×.
 
 ### Backdrop
@@ -319,18 +351,24 @@ level scene assembly replaces it through `setLevelBackdropProvider`.
 node per bone:
 - The camera node looks along −Z with +Y up and turns by the roll. Its yfov is 50°. The FOVs of each
   frame are in `cameras[0].extras`, because core glTF cannot animate a FOV.
-- The actor node holds the `actor_emitModel` transform. The bone nodes hold the evaluator's local
-  matrices.
+- The actor node holds the `actor_emitModel` transform, with y + scale_y × `rootOffsetY`. The bone
+  nodes hold the evaluator's local matrices.
+- The camera follows `shotAt`, as the view does.
 - Every sampler is STEP. The file has no meshes: the model view exports the models with the same bones.
 
 ### Tests
 `viewer/test/cutsceneplay.test.ts` checks these points:
 - The clock steps (ticks, frames, seconds) and the animation schedule (span fit, `flag8000`, blend
   steps).
-- The camera modes, the letterbox, the projection and the skinning.
+- The camera modes, the letterbox, the projection, the root lift (`rootOffsetY`) and the skinning.
 - On every local ROM, every cutscene builds its stage. At the time of every channel key, the sampled
-  state equals the key (29 199 keys on US).
-- On US, EU and debug, the stage poses and skins every actor, and every backdrop decodes.
+  state equals the key (29 199 keys on US). Every actor's `rootOffsetY` is its type's, the player record
+  has the type `level_loadSpawnTable` gives it, and `shotAt` does not depend on what was asked before.
+- On US, EU and debug, at the start, the middle, the end and the start of every animation stretch, every
+  actor with a clip for its skeleton gets a pose, with the decoded model's bones as the view uses
+  (17 274 poses on US), its root sits `scale_y × rootOffsetY` above its position, and it skins. Every
+  world-object model decodes, every level part is in the level's model table, and every backdrop decodes.
+- The single-player and multiplayer base spawn sets (5 and 16 records).
 - The .glb of three files per ROM.
 
 ## Versions
@@ -347,14 +385,18 @@ node per bone:
   times. The C in this repo is the US build, so this is not checked. The EU timeline keeps 60 ticks/s
   and carries a `timingNote` (shown in the view, written in the JSON export and as a `NOTE` in the
   WebVTT export; SRT has no comment syntax).
-- Playback: the game's ticks per frame in a cutscene (2 is assumed), the sign of `math_mtxRotateRPY`'s
+- Playback: the game's ticks per frame in a cutscene (the playback shows the idealised 2; the game's
+  frames vary with load, 2 to 20 ticks, see `scheduler.c:sched_startGfxTask` under Clock), the sign of `math_mtxRotateRPY`'s
   roll (taken from the asm's rows), the subtitle box position when the track's pitch and yaw are 0, and
   the actor facing (`theta` = yaw + 180 through `math_mtxRotScaleF`) are not checked against a run of the
   game. A dyntrace capture of `gCamShot`, `Actor.theta`, `AnimInstance.frame` and the view matrix in one
   cutscene would settle them.
 - Playback does not model the vertex morphs (event type 4, lip-sync `morphTarget`), the scripted mouth
   cycle, LODs, part sets, the type-5 effect commands (fades, particles, fog, iris), lights (type 4) or
-  billboards (type 5).
+  billboards (type 5), the gameplay animation of an actor that was already in the level (anim 0 stands
+  in), `heightOffset`, and player types other than stat 0.
+- The debug ROM: in `t/6/12/8` the boxes (`MODEL_METAL_BOX`, `MODEL_GIANT_FEMALE_BOX`) play clip
+  `t/2/21/10`, which has 4 bones, on 5-bone models, so they stand in the bind pose there.
 - ECTS: the stage resolves no models (the prototype's level and model banks are not mapped).
 - ECTS bank 06 (37 entries, not SeqFiles): identify it.
 - The `interp` values other than 0 and 1, and the leftover bytes in the header events, may be tool

@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 import type { Asset } from '../src/core/asset.ts';
 import type { Explorer } from '../src/core/explorer.ts';
 import type { AnimClipValue } from '../src/formats/anim/index.ts';
-import { characterSkeleton } from '../src/formats/anim/skeleton.ts';
 import { CHANNEL_FIELDS } from '../src/formats/cutscene/commands.ts';
 import { cutsceneGlb } from '../src/formats/cutscene/gltf.ts';
 import type { CutsceneValue } from '../src/formats/cutscene/index.ts';
@@ -22,11 +21,12 @@ import {
   projection,
   sampleFrame,
   secondsAt,
+  shotAt,
   tickAt,
   tickOfFrame,
   type Clock,
 } from '../src/formats/cutscene/playback.ts';
-import { animSchedule, framePlaying, type StageAnim } from '../src/formats/cutscene/stage.ts';
+import { animSchedule, baseSpawnRecords, framePlaying, MULTIPLAYER_SPAWN_LEVELS, playerType, rootOffsetYOf, type StageAnim } from '../src/formats/cutscene/stage.ts';
 import { bindPose, bindTranslations, skin } from '../src/formats/cutscene/skin.ts';
 import type { TrackState } from '../src/formats/cutscene/evaluate.ts';
 import type { RawEvent } from '../src/formats/cutscene/seqfile.ts';
@@ -92,6 +92,19 @@ describe('animation schedule (cutscene_handleEvent3 type 2, anim_advance)', () =
   });
 });
 
+describe('spawn animation (cutscene_spawnTrackActor: actor_playAnim(obj, 0, 0.0f, ...))', () => {
+  it('holds anim 0 at frame 0 before the first event and blends from it', () => {
+    const list = timeEvents([...HDR, ev(9, 100, 0), ev(2, 0, 1, 0, 0, 4)]);
+    const initial: StageAnim = { track: -1, index: -1, start: 0, end: 600, anim: 0, clip: 'c0', numFrames: 30, rate: 0, hold: true, startFrame: 0, blendStep: 0, spawn: true };
+    const s = animSchedule([{ track: 0, list }], 600, 0, (anim) => ({ clip: `c${anim}`, numFrames: 40 }), initial);
+    expect(s.map((a) => [a.anim, a.start, !!a.spawn, a.blendStep])).toEqual([
+      [0, 0, true, 0],
+      [1, 100, false, 166],
+    ]);
+    expect(framePlaying(s[0], 99)).toBe(0);
+  });
+});
+
 describe('camera, letterbox, projection and skinning', () => {
   const st = (o: Partial<TrackState>): TrackState => ({
     x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, unk18: -9999, unk1C: -9999, unk20: -9999, unk24: 0, unk28: 0, unk2C: 0, unk30: -9999,
@@ -130,6 +143,8 @@ describe('camera, letterbox, projection and skinning', () => {
     const bind = bindTranslations(bones);
     const src = { positions: new Float32Array([0, 10, 1, 5, 21, 0, 7, 7, 7]), normals: new Float32Array([0, 1, 0, 0, 0, 1, 0, 0, 0]), matrixIds: new Int16Array([0, 1, -1]), bind };
     const id = actorRoot({ pos: [0, 0, 0], pitch: 0, theta: 0, lean: 0, scaleXZ: 1, scaleY: 1 });
+    // actor_emitModel: mtx[3][1] = ypos + scale_y * rootOffsetY.
+    expect(actorRoot({ pos: [1, 2, 3], pitch: 0, theta: 0, lean: 0, scaleXZ: 1, scaleY: 0.5, rootOffsetY: 43 })[13]).toBe(2 + 0.5 * 43);
     const pos = new Float32Array(9), nrm = new Float32Array(9);
     skin(src, bindPose(bind, id), id, pos, nrm);
     expect([...pos]).toEqual([...src.positions]);
@@ -149,12 +164,33 @@ for (const ver of ALL) {
       const ex = await explorer(ver);
       const list = cutscenes(ex);
       expect(list.length).toBeGreaterThan(ver === 'ects' ? 300 : 400);
-      let actors = 0, resolved = 0, keys = 0, shots = 0, noShot = 0;
+      let actors = 0, resolved = 0, keys = 0, shots = 0, noShot = 0, firstOnly = 0, noCamera = 0, lifted = 0;
       for (const a of list) {
         const v = (await ex.decode(a)).value as CutsceneValue;
         const st = v.stage;
         expect(st, a.id).toBeDefined();
         const clock = clockOf(v);
+        for (const x of st.actors) {
+          if (x.type !== undefined) expect(x.rootOffsetY, `${a.id} actor ${x.id}`).toBe(rootOffsetYOf(ex, x.type));
+          if (x.rootOffsetY) lifted++;
+          // level_loadSpawnTable: record 0 is the player.
+          if (x.spawn?.index === 0 && x.spawn.base) expect(x.type, `${a.id} player`).toBe(playerType(st.level));
+        }
+        // shotAt does not depend on what was asked before (a seek back gives the same shot as playing to it).
+        {
+          const mid = tickOfFrame(clock, Math.floor(frameCount(clock) / 2));
+          const late = shotAt(v, clock.end, clock);
+          const s1 = shotAt(v, mid, clock);
+          const fresh = { ...v } as CutsceneValue;
+          const s2 = shotAt(fresh, mid, clock);
+          expect(s1.shot, `${a.id} shotAt`).toEqual(s2.shot);
+          expect(s1.source).toBe(s2.source);
+          expect(late.source === 'none' || late.shot).toBeTruthy();
+          const s0 = shotAt(v, clock.start, clock);
+          if (s0.source === 'first') firstOnly++;
+          if (s0.source === 'none') noCamera++;
+          if (sampleFrame(v, clock.start).camera) expect(s0.source).toBe('frame');
+        }
         actors += st.actors.length;
         resolved += st.actors.filter((x) => x.model).length;
         // The decoder's keys: at a key's time the track state holds the key's value (cutscene_evalTracks).
@@ -185,7 +221,7 @@ for (const ver of ALL) {
           } else noShot++;
         }
       }
-      console.log(`${ver}: ${list.length} cutscenes, ${actors} actors (${resolved} with a model), ${keys} keys checked, ${shots} shots, ${noShot} frames without a camera shot`);
+      console.log(`${ver}: ${list.length} cutscenes, ${actors} actors (${resolved} with a model), ${keys} keys checked, ${shots} shots, ${noShot} frames without a camera shot, ${firstOnly} scenes opening before their first shot, ${noCamera} scenes with no cutscene camera, ${lifted} actors with a rootOffsetY`);
       expect(keys).toBeGreaterThan(ver === 'ects' ? 0 : 10000);
       if (ver !== 'ects') {
         expect(resolved / actors).toBeGreaterThan(0.99);
@@ -206,8 +242,10 @@ for (const ver of ALL) {
         return models.get(id)!;
       };
       const clip = (id: string) => ex.decode(id).then((d) => d.value as AnimClipValue);
-      let posed = 0, skinned = 0;
+      const otherSkeleton = new Set<string>();
+      let posed = 0, withAnim = 0, mismatched = 0, skinned = 0, objectModels = 0, conkers = 0;
       const backdrops = new Set<string>();
+      const partsOf = new Map<string, Set<number>>();
       for (const a of cutscenes(ex)) {
         const v = (await ex.decode(a)).value as CutsceneValue;
         if (v.stage.backdrop) backdrops.add(v.stage.backdrop);
@@ -215,26 +253,60 @@ for (const ver of ALL) {
         const clips = new Map<string, AnimClipValue>();
         for (const x of v.stage.actors) for (const s of x.anims) if (s.clip && !clips.has(s.clip)) clips.set(s.clip, await clip(s.clip));
         const sine = [...clips.values()][0]?.sine ?? undefined;
-        const t = tickOfFrame(clock, Math.floor(frameCount(clock) / 2));
-        const fr = sampleFrame(v, t);
-        fr.actors.forEach((af, i) => {
-          const sa = v.stage.actors[i];
-          if (sa.type === undefined || !sa.model) return;
-          const bones = characterSkeleton(ex, sa.type)!.bones;
-          const pose = actorPose(af, bones, (id) => clips.get(id), sine);
-          if (pose) {
-            expect(finite(pose), `${a.id} actor ${sa.id}`).toBe(true);
-            posed++;
-          }
-          const m = model(sa.model);
-          if (!m) return;
-          const bind = bindTranslations(m.bones);
-          const root = actorRoot(af);
-          const out = new Float32Array(m.mesh.positions.length), nrm = new Float32Array(m.mesh.normals.length);
-          skin({ positions: m.mesh.positions, normals: m.mesh.normals, matrixIds: m.mesh.matrixIds, bind }, pose ?? bindPose(bind, root), root, out, nrm);
-          expect(finite(out), `${a.id} actor ${sa.id} skin`).toBe(true);
-          skinned++;
-        });
+        // The start, the middle, the end and the start of every animation stretch.
+        const times = new Set([clock.start, tickOfFrame(clock, Math.floor(frameCount(clock) / 2)), clock.end, ...v.stage.actors.flatMap((x) => x.anims.map((s) => s.start))]);
+        for (const t of times) {
+          const fr = sampleFrame(v, t);
+          fr.actors.forEach((af, i) => {
+            const sa = v.stage.actors[i];
+            if (sa.type === undefined || !sa.model) return;
+            const m = model(sa.model);
+            if (!m) return;
+            // The bone layout the view (stage3d ActorModel) poses with: the decoded model's bones.
+            const bones = m.bones.map((b) => ({ parent: b.parent, matrix: b.matrix, channel: b.channel, pos: b.offset }));
+            const pose = actorPose(af, bones, (id) => clips.get(id), sine);
+            const c = af.anim?.seg.clip ? clips.get(af.anim.seg.clip) : undefined;
+            // A clip for another skeleton gets no pose. On US and EU only the beehive's anim 0 (4 bones, a
+            // 1-bone model) does this, and only as the spawn animation (no event plays it). The debug ROM
+            // has a few event clips like this too (its data is older than its code).
+            if (c && c.header.numBones !== bones.length) {
+              const what = `${a.id} actor ${sa.id} ${sa.typeName} @${t}: clip ${af.anim!.seg.clip} bones ${c.header.numBones}, model bones ${bones.length}`;
+              if (ver === 'debug') otherSkeleton.add(what);
+              else expect(af.anim!.seg.spawn, what).toBe(true);
+              mismatched++;
+            }
+            const animated = !!c && c.header.numBones === bones.length;
+            if (animated) withAnim++;
+            if (pose) {
+              expect(finite(pose), `${a.id} actor ${sa.id} @${t}`).toBe(true);
+              posed++;
+            } else expect(animated, `${a.id} actor ${sa.id} @${t}: an animation but no pose`).toBe(false);
+            const root = actorRoot(af);
+            // actor_emitModel: the root sits rootOffsetY * scale_y above the actor's position.
+            expect(root[13]).toBeCloseTo(af.pos[1] + af.scaleY * sa.rootOffsetY, 3);
+            if (sa.type === 0 && sa.rootOffsetY === 43) conkers++;
+            const bind = bindTranslations(m.bones);
+            const out = new Float32Array(m.mesh.positions.length), nrm = new Float32Array(m.mesh.normals.length);
+            skin({ positions: m.mesh.positions, normals: m.mesh.normals, matrixIds: m.mesh.matrixIds, bind }, pose ?? bindPose(bind, root), root, out, nrm);
+            expect(finite(out), `${a.id} actor ${sa.id} skin`).toBe(true);
+            skinned++;
+          });
+        }
+        // Every world-object model decodes; a level part exists in the backdrop's model table.
+        for (const o of v.stage.objects) {
+          if (!o.model) continue;
+          if (o.part !== undefined) {
+            let parts = partsOf.get(o.model);
+            if (!parts) {
+              // Not kept in the model cache: the level model tables are large.
+              const la = ex.asset(o.model)!;
+              parts = new Set((ex.format(la.format)!.decode(ex.unpacked(la), la, ex) as { value: DecodedModel }).value.parts.map((p) => p.index));
+              partsOf.set(o.model, parts);
+            }
+            expect(parts.has(o.part), `${a.id} object ${o.id} level part ${o.part}`).toBe(true);
+          } else expect(model(o.model)!.mesh.vertexCount, `${a.id} object ${o.id}`).toBeGreaterThan(0);
+          objectModels++;
+        }
       }
       let levels = 0;
       for (const id of backdrops) {
@@ -243,10 +315,22 @@ for (const ver of ALL) {
         expect(d.value.mesh.vertexCount, id).toBeGreaterThan(0);
         levels++;
       }
-      console.log(`${ver}: ${posed} actor poses, ${skinned} skinned actors, ${models.size} actor models, ${levels} backdrops`);
-      expect(posed).toBeGreaterThan(500);
+      console.log(`${ver}: ${posed} actor poses of ${withAnim} with an animation (${mismatched} spawn clips for another skeleton), ${skinned} skinned actor frames, ${conkers} Conker frames lifted 43, ${models.size} models, ${objectModels} object models, ${levels} backdrops`);
+      if (otherSkeleton.size) console.log(`${ver}: clips for another skeleton:\n  ${[...otherSkeleton].join('\n  ')}`);
+      expect(posed).toBe(withAnim);
+      expect(posed).toBeGreaterThan(2000);
+      expect(conkers).toBeGreaterThan(100);
       expect(levels).toBeGreaterThan(40);
     }, 900_000);
+
+    it.skipIf(ver === 'ects')('loads the base spawn set level_loadSpawnTable picks for the level', async () => {
+      const ex = await explorer(ver);
+      const sp = baseSpawnRecords(ex, 1);
+      const mp = baseSpawnRecords(ex, MULTIPLAYER_SPAWN_LEVELS[0]);
+      expect(sp.length).toBe(5);
+      expect(mp.length).toBe(16);
+      expect(mp.map((r) => r.unique_id)).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
+    });
 
     it.skipIf(ver === 'ects')('exports the camera and actor motion as a .glb', async () => {
       const ex = await explorer(ver);
