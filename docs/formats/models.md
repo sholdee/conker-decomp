@@ -228,6 +228,15 @@ matrix above. `anim_createInstance` plays anim 0 at speed 1.
 - Not ported: the water and weapon-state hooks (7, 22, 23, 24: shown, as in a cutscene or while the item is out), the
   tile and texture scrolls (3, 13, 17, 21), the particle, light and sound side effects.
 
+**`drawtype` 5: an object that only its parts draw.** `actor_updateObject` (`objectupdate.c`) builds only the root
+matrix of a drawtype 5 object (`actor_buildRootMatrix`) and returns: it has no skeleton or mesh of its own, and its
+part set is all that is drawn. The attachment hooks then use bone 0 (`attachment.c`), and `objectsize.c` and
+`aimupdate.c` size and aim at it from its position. The C sets 5 only for projectiles: `event_spawnProjectile`
+(`timedevent.c`, kinds 2 and up) and `event_spawnAnimProjectile` (an `ACTOR_TYPE_ANIM_PROJECTILE` that creates part
+set `anim`). Scripts can set any drawtype (`objscript.c`, `gScriptArg0`). No `ModelDef.drawType` is 5 on any ROM
+(`viewer/scripts/triage/drawtypes.ts`: US, EU and debug 155 × 0, 18 × 1, 11 × 2, 2 × 3; ECTS 152, 17, 11, 2), so no
+spawn record or model view gets one.
+
 The two hand models 0x8F (set 0x41, bone 9) and 0x90 (set 0x40, bone 4) are animated hands that replace Conker's:
 they hide his hand bones, follow his anim through `attach_hookHeldProp` (about 60 anim ids map to their anims), and
 most of his held items follow matrix 1 of set 0x41 or 0x40 (the sword 0x3A in set 0xA6, the shotgun 0x70 in set
