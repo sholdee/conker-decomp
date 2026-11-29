@@ -22,6 +22,11 @@ In ECTS the explorer's table walk cannot tell a SeqFile from a ROM table, so it 
 The decoder claims the header entry `t/7/L/C/0` as the cutscene (the whole file is read from the parent
 node) and the other entries as `cutscene-part`.
 
+ECTS bank 06 is **not** cutscene data, although the explorer's bank table labels it "Cutscenes".
+Its 37 entries do not have the SeqFile shape (`looksLikeSeqFile` is false; many start with
+`0xFFFF…`, others with other data) and stay `raw`. Only ECTS bank 07 holds the cutscenes. What ECTS
+bank 06 holds is still to be identified, and its bank label is misleading for that version.
+
 ## File layout (`cutscene_start`)
 ```
 entry 0                     SeqFileHeader { u16 numTracks, numChannelLists, numEventLists, numTexts }
@@ -93,9 +98,12 @@ angle %.
 ### SeqEvent (8 bytes)
 `s8 type, u8 delta, s16 value, union u (4 bytes)`. The first 4 events of a list are a header:
 `[0].value` the track's start time, `[1].value` its end time, `[2].value` (track 0) the scene length or
--9999, `[3]` only marks where `cutscene_findEvent` starts. Their types are 0, -1, -2, -3 in every file.
-The game never reads their `u` bytes, which hold non-zero leftovers; the decoder counts them as
-unused (padding).
+-9999. `[3]` is only an address: `cutscene_findEvent` and `cutscene_dispatchEvents` walk the list from
+`&events[4]`. The game reads nothing else of the header: not the types, not the deltas, not
+`[3].value`, not the `u` bytes. The decoder checks that the types are 0, -1, -2, -3 and the deltas 0
+(true in every file of every version) and warns otherwise; it counts those bytes as covered (checked
+constants). `[3].value` (0, or -1 in 2 lists on US, EU and debug and 15 on ECTS) and the `u` bytes
+(non-zero leftovers) are dead data: padding.
 
 **Timing** (`cutscene_dispatchEvents`, `cutscene_findEvent`): the clock starts at `[0].value`. An event
 with type 0 and delta 0 is a time marker: it sets the clock to its value. Every other event fires at
@@ -115,12 +123,18 @@ in mode 1). The `u` fields per type are in `structs.h`. US counts: 2: 7291, 5: 8
 such events an `end`: animations and morphs (next of the type), type-10 sounds (next same sound with
 `unk4` 1), music fades, voice fades, and the type-5 commands listed in `SPAN_COMMANDS`.
 
-**Subtitles.** Action 0 opens text `value` in a slot of `gSubtitles[3]` owned by the track, action 2
-with `unk5` 0 closes the page (the next page of a multi-page text shows), action 2 with `unk5` ≠ 0
-closes it now, action 1 releases the slot. Pages are split by 0xBD. In US 844 of 866 boxes have exactly
-(number of closes + 1) pages, which is why the decoder makes one cue per page. A leading 0xBE / 0xBF
-picks the text box flags 0x8013 / 0x8019. `unk5` (open) and `unk6 − 1` (close) pick the colour: white,
-light yellow, dark grey.
+**Subtitles.** Action 0 opens text `value` in a slot of `gSubtitles[3]` owned by the track (an open box
+in the slot is removed first, `text_removeBox`). Pages are split by 0xBD. Action 2 goes to the next
+page, for either `unk5`: `unk5` 0 calls `text_closeBoxAfterPage`, `unk5` ≠ 0 calls `text_closeBoxNow`.
+Both set `TEXTBOX_CLOSE`; `text_closeBoxNow` also sets `TEXTBOX_SKIP_ANIM`. In `text_updateBox` the
+`TEXTBOX_STATE_SHOW` state turns `TEXTBOX_CLOSE` into a page advance: `TEXT_OUT`, then `page++`, then
+the next page (with `SKIP_ANIM` the fades take no time). Only when no page is left does the box shrink
+away. Action 1 releases the slot: `unk5` 0 calls `text_closeBoxSkipPages` (it sets `page = numPages`,
+so the box goes after the current page), `unk5` ≠ 0 calls `text_removeBox` (at once). The box is
+`cutsceneOnly`, so the scene's end destroys it. Pages that are left when a box ends are never shown.
+The decoder therefore makes exactly one cue per shown page and never joins pages (US: 2863 cues). A
+leading 0xBE / 0xBF picks the text box flags 0x8013 / 0x8019. `unk5` (open) and `unk6 − 1` (any close)
+pick the colour: white, light yellow, dark grey.
 
 **References.**
 - Voice: type 11 action 0 calls `mp3_startTrack(value)`, which loads `rom_findPath(2, 22, value)`, the
@@ -131,7 +145,9 @@ light yellow, dark grey.
   (`{0x1063, 0x1065, 0x1064, 0x1066, 0x1C0C}`, `game/Texture/TextureTables/texturetables.c`).
 - Levels: command 0x44 changes to level `unk4`.
 - Text boxes: command 0x65 kinds 17, 18 and 21 show text `unk6` of the same file.
-- Objects are referred to by their spawn id (`targetId`), not by `CharacterType`.
+- Objects are referred to by their spawn id (`SeqTrackInfo.targetId`), not by `CharacterType`. The
+  decoder does not yet resolve a spawn id to a character or a model. That needs the level's object
+  spawns (bank 0x0B for the same level), which another decoder owns. This is an open item (see below).
 
 ## Evaluation (`evaluate.ts`)
 `cutscene_evalTracks` samples each track at the scene time. Per channel it finds the last key before
@@ -158,8 +174,15 @@ anchor) is a runtime step that a standalone view cannot do — without an anchor
 ## Open questions
 - Language numbers 0–4 (`gTextLanguage`): the C does not name them. EU has only language-0 subtitles
   in this bank.
-- EU runs at 50 Hz: whether its cutscenes play at 50 ticks per second (slower) or are corrected
-  elsewhere is not checked.
+- EU tick rate. EU sets a PAL VI mode (`osViModePalLan1` in `symbol_addrs.eu.txt`, 50 retraces per
+  second), and the end times of all 483 EU files equal the US ones. If EU code does not rescale
+  `gRawFrameTicks`, a tick on EU is 1/50 s and EU scenes run 1.2 times longer than the 60 ticks/s
+  times. The C in this repo is the US build, so this is not checked. The EU timeline keeps 60 ticks/s
+  and carries a `timingNote` (shown in the view, written in the JSON export and as a `NOTE` in the
+  WebVTT export; SRT has no comment syntax).
+- `targetId` → spawn → `CharacterType`: resolve the object of a type-2 / type-3 track through the
+  level's spawn list (bank 0x0B) once that decoder lands, and link the character and model.
+- ECTS bank 06 (37 entries, not SeqFiles): identify it.
 - The `interp` values other than 0 and 1, and the leftover bytes in the header events, may be tool
   leftovers; the game ignores them.
 - On a curved segment `cutscene_getTrackHeading` takes start − end of the arc sample, on a straight

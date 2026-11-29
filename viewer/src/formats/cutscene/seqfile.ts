@@ -180,11 +180,18 @@ export function parseSeqFile(buf: Uint8Array): ParsedSeqFile {
       const o = e.offset + j * 8;
       list.push({ type: s8(buf, o), delta: u8(buf, o + 1), value: s16(buf, o + 2), a4: s8(buf, o + 4), a5: s8(buf, o + 5), a6: s16(buf, o + 6) });
       if (j < 4) {
-        // The 4 header events: the game reads type, delta and value only ([0] start, [1] end,
-        // [2] scene length; [3] is only the search start of cutscene_findEvent). Their u.args bytes
-        // are never read (src: seqevents.c:cutscene_findEvent, sequence.c:cutscene_computeEndTime).
-        covered.push({ start: o, end: o + 4 });
-        padding.push({ start: o + 4, end: o + 8 });
+        // The 4 header events. The game reads only [0].value (the clock start), [1].value (end) and
+        // [2].value (scene length); cutscene_findEvent and cutscene_dispatchEvents walk the list from
+        // +4 and [3] is only an address (&events[3]). Every type / delta is a constant (type -j,
+        // delta 0, checked here), so bytes 0-1 count as covered as checked constants and bytes 2-3 of
+        // [0..2] as read values. [3].value (0, or -1 in 2 US lists) and all u.args bytes 4-7 are never
+        // read: dead data, kept as padding.
+        // src: seqevents.c:cutscene_findEvent, cutscene_dispatchEvents; sequence.c:cutscene_computeEndTime
+        const h = list[j];
+        if (h.type !== -j || h.delta !== 0 || (j === 3 && h.value !== 0 && h.value !== -1))
+          warnings.push(`event list ${i} header event ${j} is not the usual form (type ${h.type}, delta ${h.delta}${j === 3 ? `, value ${h.value}` : ''})`);
+        covered.push({ start: o, end: o + (j === 3 ? 2 : 4) });
+        padding.push({ start: o + (j === 3 ? 2 : 4), end: o + 8 });
       } else covered.push({ start: o, end: o + 8 });
     }
     if (n < 4) warnings.push(`event list ${i} has ${n} events, fewer than the 4-event header`);

@@ -13,7 +13,7 @@ import type { FormatModule } from '../../core/format.ts';
 import { pathId, type TableNode } from '../../core/romtable.ts';
 import { measureAll, pathPosition, type MeasuredPath } from './evaluate.ts';
 import { looksLikeSeqFile, parseSeqFile, type SeqFile } from './seqfile.ts';
-import { buildTimeline, type CutsceneTimeline } from './timeline.ts';
+import { buildTimeline, EU_TIMING_NOTE, type CutsceneTimeline } from './timeline.ts';
 import { srt, vtt } from './subtitles.ts';
 
 export interface CutsceneValue {
@@ -56,6 +56,7 @@ function decodeCutscene(bytes: Uint8Array, a: Asset, ex: Explorer): Decoded<Cuts
   const retail = ex.version.id !== 'ects';
   const timeline = buildTimeline(file, {
     has: (id) => retail && (!id.startsWith('tex/') || ex.version.id === 'us') && !!ex.asset(id),
+    timingNote: ex.version.id === 'eu' ? EU_TIMING_NOTE : undefined,
   });
   const paths = measureAll(file);
   const plots = file.paths.map((keys, i) => {

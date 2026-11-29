@@ -6,7 +6,7 @@ import { rangeBytes } from '../src/core/bytes.ts';
 import type { Explorer } from '../src/core/explorer.ts';
 import type { CutsceneValue } from '../src/formats/cutscene/index.ts';
 import { catmullRom, channelValues, evalTrack, gameAtan2, measurePath, pathPosition } from '../src/formats/cutscene/evaluate.ts';
-import { findEvent, timeEvents } from '../src/formats/cutscene/timeline.ts';
+import { findEvent, subtitleCues, timeEvents } from '../src/formats/cutscene/timeline.ts';
 import { srt, vtt } from '../src/formats/cutscene/subtitles.ts';
 import type { RawEvent, SeqFile } from '../src/formats/cutscene/seqfile.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
@@ -20,6 +20,33 @@ describe('timing (cutscene_dispatchEvents walk)', () => {
     expect(t.map((e) => [e.index, e.time])).toEqual([[4, 100], [5, 100], [6, 130], [7, 400], [8, 400], [9, 405]]);
     expect(findEvent(t, 4, 6, { value: 10 }, 999)).toMatchObject({ time: 405 });
     expect(findEvent(t, 9, 6, {}, 999)).toEqual({ time: 999 });
+  });
+});
+
+describe('subtitle paging (text_updateBox)', () => {
+  const texts = [{ pages: ['p1', 'p2', 'p3'] }];
+  it('advances one page on either close kind and never merges pages', () => {
+    // open, close now (unk5 1: next page without transition), close after page (unk5 0), release.
+    const t = timeEvents([...HDR, ev(7, 10, 0, 0, 1), ev(7, 20, 0, 2, 1, 3), ev(7, 30, 0, 2, 0), ev(7, 0, 0, 1, 0)]);
+    const c = subtitleCues(t, 0, texts, 999);
+    expect(c.map((x) => [x.page, x.content, x.start, x.end, x.color])).toEqual([
+      [0, 'p1', 100, 110, 1],
+      [1, 'p2', 110, 130, 2],
+      [2, 'p3', 130, 160, 2],
+    ]);
+  });
+  it('ends the box after its last page, at a release, a re-open or the scene end, showing one page', () => {
+    const t = timeEvents([...HDR, ev(7, 10, 0, 0), ev(7, 10, 0, 1, 1), ev(7, 10, 0, 0), ev(7, 10, 0, 0), ev(7, 0, 0, 2, 1)]);
+    const c = subtitleCues(t, 0, texts, 999);
+    expect(c.map((x) => [x.page, x.content, x.start, x.end])).toEqual([
+      [0, 'p1', 100, 110],
+      [0, 'p1', 120, 130],
+      [0, 'p1', 130, 140],
+      [1, 'p2', 140, 999],
+    ]);
+    // Closes past the last page end the box; later closes do nothing.
+    const one = subtitleCues(timeEvents([...HDR, ev(7, 10, 0, 0), ev(7, 10, 0, 2), ev(7, 10, 0, 2), ev(7, 10, 0, 2), ev(7, 0, 0, 2)]), 0, texts, 999);
+    expect(one.map((x) => [x.page, x.end])).toEqual([[0, 110], [1, 120], [2, 130]]);
   });
 });
 
@@ -104,7 +131,12 @@ for (const v of ALL) {
             for (const k of ['x', 'y', 'z', 'yaw', 'pitch', 'roll'] as const) expect(Number.isFinite(s[k]), `${a.id} track ${tr.index} ${k}`).toBe(true);
           }
         }
-        for (const c of t.subtitles) expect(c.end).toBeGreaterThanOrEqual(c.start);
+        for (const c of t.subtitles) {
+          expect(c.end).toBeGreaterThanOrEqual(c.start);
+          // Each cue is one page of its text.
+          expect(c.content).toBe(t.texts[c.text]?.pages[c.page] ?? '');
+        }
+        if (v === 'eu') expect(t.timingNote).toBeDefined();
         for (const c of t.voice) if (v !== 'ects') expect(c.exists ? !!ex.asset(c.asset) : !ex.node([0x16, c.mp3])).toBe(true);
         subs += t.subtitles.length;
         voice += t.voice.length;

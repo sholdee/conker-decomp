@@ -120,6 +120,8 @@ export interface TextRef {
 
 export interface CutsceneTimeline {
   ticksPerSecond: number;
+  /** Set when ticksPerSecond is an assumption (EU: PAL VI, see TimelineContext.timingNote). */
+  timingNote?: string;
   /** gCutsceneEndTimes (cutscene_computeEndTime). */
   endTime: number;
   /** gCutsceneStartTime: the time of the first command 0x77 (cutscene_prescanEvents), else 0. */
@@ -214,7 +216,17 @@ const vol255 = (v: number) => (v === 0 ? 255 : v & 0xff);
 export interface TimelineContext {
   /** Asset ids that exist (to only link to real assets). */
   has: (id: string) => boolean;
+  /** Ticks per second, when not 60. */
+  ticksPerSecond?: number;
+  /** Why ticksPerSecond is unverified, when it is. */
+  timingNote?: string;
 }
+
+/** EU runs the VI in PAL mode (osViModePalLan1, 50 retraces per second) but its bank 06 timing values
+ *  equal the US ones in all 483 files. Unless EU code rescales gRawFrameTicks (not checked: the C in
+ *  this repo is the US build), a tick there is 1/50 s and the 60/s seconds below are 20 % short. */
+export const EU_TIMING_NOTE =
+  'assumes 60 ticks/s (unverified on EU: PAL VI retraces at 50/s and the tick values equal US; if gRawFrameTicks is not rescaled, real times are 1.2x longer)';
 
 export function buildTimeline(file: SeqFile, ctx: TimelineContext): CutsceneTimeline {
   const endTime = computeEndTime(file);
@@ -305,7 +317,8 @@ export function buildTimeline(file: SeqFile, ctx: TimelineContext): CutsceneTime
 
   const unused = (n: number) => Array.from({ length: Math.max(0, n - file.numTracks) }, (_, j) => file.numTracks + j);
   return {
-    ticksPerSecond: TICKS_PER_SECOND,
+    ticksPerSecond: ctx.ticksPerSecond ?? TICKS_PER_SECOND,
+    ...(ctx.timingNote ? { timingNote: ctx.timingNote } : {}),
     endTime,
     startTime,
     flags,
@@ -328,46 +341,44 @@ export function buildTimeline(file: SeqFile, ctx: TimelineContext): CutsceneTime
   };
 }
 
-/** Subtitle pages: open (action 0) starts page 0; each close-after-page (action 2) ends a page and
- *  starts the next; release (action 1), another open or the scene's end ends the box. In the data the
- *  number of pages is the number of closes + 1 for nearly every box. src: seqevents.c:
- *  cutscene_handleEvent1 (subtitle types), sequence.c:cutscene_getSubtitleSlot, cutscene_releaseSubtitle. */
-function subtitleCues(evs: TimedEvent[], track: number, texts: (DecodedText | null)[], endTime: number): SubtitleCue[] {
+/** Subtitle pages, as the text box shows them. Open (action 0) creates the box on page 0. A close
+ *  (action 2) sets TEXTBOX_CLOSE: text_closeBoxAfterPage (unk5 0) with the fade, text_closeBoxNow
+ *  (unk5 != 0) with TEXTBOX_SKIP_ANIM as well. Both make text_updateBox leave TEXTBOX_STATE_SHOW, go
+ *  through TEXT_OUT and page++, so the next page shows (at once with SKIP_ANIM); only when no page is
+ *  left does the box shrink away. Release (action 1) ends the box after the current page
+ *  (text_closeBoxSkipPages sets page = numPages) or at once (unk5 != 0: text_removeBox); another open
+ *  removes the old box; the scene's end destroys it (cutsceneOnly). The pages left unshown at a box end
+ *  are never shown, so each cue is exactly one page.
+ *  src: seqevents.c:cutscene_handleEvent1 (subtitle types), sequence.c:cutscene_getSubtitleSlot,
+ *  cutscene_releaseSubtitle; Text/TextBox/textbox.c:text_updateBox, text_closeBoxAfterPage,
+ *  text_closeBoxNow, text_closeBoxSkipPages, text_removeBox. */
+export function subtitleCues(evs: TimedEvent[], track: number, texts: (DecodedText | null)[], endTime: number): SubtitleCue[] {
   const out: SubtitleCue[] = [];
   type Open = { e: TimedEvent; page: number; start: number; color: number };
   let open = null as Open | null;
   const pagesOf = (o: TimedEvent) => texts[o.value]?.pages ?? [];
-  const emit = (end: number, last: boolean) => {
+  const emit = (end: number) => {
     if (!open) return;
-    const pages = pagesOf(open.e);
-    const content = last ? pages.slice(open.page).join('\n') : (pages[open.page] ?? '');
+    const content = pagesOf(open.e)[open.page] ?? '';
     out.push({ track, language: SUBTITLE_LANGUAGE[open.e.type], text: open.e.value, page: open.page, start: open.start, end, color: open.color, content });
   };
   for (const e of evs) {
     if (!(e.type in SUBTITLE_LANGUAGE) || (e.delta === 0 && e.type === 0)) continue;
     if (e.a4 === 0) {
-      emit(e.time, true);
+      emit(e.time);
       open = { e, page: 0, start: e.time, color: e.a5 };
     } else if (e.a4 === 1) {
-      emit(e.time, true);
+      emit(e.time);
       open = null;
     } else if (open) {
-      const pages = pagesOf(open.e).length;
-      if (e.a5 !== 0) {
-        // text_closeBoxNow: the box goes away at once.
-        emit(e.time, true);
-        open = null;
-      } else if (open.page + 1 < pages) {
-        emit(e.time, false);
-        const o: Open = open;
-        open = { e: o.e, page: o.page + 1, start: e.time, color: e.a6 ? e.a6 - 1 : o.color };
-      } else {
-        emit(e.time, true);
-        open = null;
-      }
+      // Either close kind: next page, or the end of the box after the last one. The colour change
+      // (closeColor = unk6) applies to the box from here on.
+      emit(e.time);
+      const o: Open = open;
+      open = o.page + 1 < pagesOf(o.e).length ? { e: o.e, page: o.page + 1, start: e.time, color: e.a6 ? e.a6 - 1 : o.color } : null;
     }
   }
-  emit(endTime, true);
+  emit(endTime);
   return out.filter((c) => c.end >= c.start);
 }
 
@@ -385,7 +396,9 @@ function describe(e: TimedEvent, evs: TimedEvent[], file: SeqFile, endTime: numb
       if (e.a4 !== 0) return base('anim', 'animation end', e.a5 === 1 ? 'keeps the previous animation looping' : 'ends the previous animation');
       const f = next(2);
       const blend = e.a6 > 0 ? e.a6 - 1 : 5;
-      return base('anim', `animation ${e.value}`, `actor_playAnim: blend ${blend}${e.a5 ? ', held (speed 0)' : ', speed fits the span'}${f.event && f.event.a4 === 0 ? ', loops' : ''}`, { end: f.time });
+      // Loops unless the next type-2 event is an end marker that does not ask to keep looping.
+      const loop = !f.event || f.event.a4 === 0 || (f.event.a4 === 1 && f.event.a5 === 1);
+      return base('anim', `animation ${e.value}`, `actor_playAnim: blend ${blend}${e.a5 ? ', held (speed 0)' : ', speed fits the span'}${loop ? ', loops' : ''}`, { end: f.time });
     }
     case 3:
       return base('camera', `camera → track ${e.value}`, file.infos[e.value]?.type === 1 ? '' : 'not a camera track: ignored');
@@ -449,7 +462,7 @@ function describe(e: TimedEvent, evs: TimedEvent[], file: SeqFile, endTime: numb
     case 16:
     case 18: {
       const lang = SUBTITLE_LANGUAGE[e.type];
-      const what = e.a4 === 0 ? `open text ${e.value}` : e.a4 === 1 ? (e.a5 ? 'remove now' : 'release') : e.a5 ? 'close now' : 'next page';
+      const what = e.a4 === 0 ? `open text ${e.value}` : e.a4 === 1 ? (e.a5 ? 'remove now' : 'release') : e.a5 ? 'next page (no transition)' : 'next page';
       return base('subtitle', `subtitle: ${what}`, `language ${lang}${e.a4 === 0 ? `, colour ${e.a5}` : ''}`);
     }
     default:

@@ -92,7 +92,7 @@ export default function CutsceneView({ decoded, open, client }: ViewProps<Cutsce
     <div class="cs">
       <div class="cs-sum">
         <span>
-          <b>{fmtS(tl.endTime, tps)}</b> <span class="fine">({tl.endTime} ticks at {tps}/s)</span>
+          <b>{fmtS(tl.endTime, tps)}</b> <span class="fine" title={tl.timingNote}>({tl.endTime} ticks at {tps}/s{tl.timingNote ? ', unverified' : ''})</span>
         </span>
         <span>{tl.tracks.length} tracks</span>
         <span>{tl.stats.events} events</span>
