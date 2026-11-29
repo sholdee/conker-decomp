@@ -1590,7 +1590,7 @@ void func_15145A50(Actor *actor) {
             (actor->type == ACTOR_TYPE_FLYING_PLAYER)) {
             actor->type = ACTOR_TYPE_INERT;
             if (actor->mv != NULL) {
-                actor->mv->rt_context_b = 0;
+                actor->mv->rt_context_b = CONTEXT_B_NONE;
             }
         } else {
             actor_fadeOutAndRemove(actor);

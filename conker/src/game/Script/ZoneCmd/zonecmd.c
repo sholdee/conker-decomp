@@ -164,7 +164,7 @@ s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
                         return 1;
                     }
                     if (cmd->a[1].w != 0) {
-                        if (movement_obj[i].mv->rt_context_b != 3 && zone_isCameraOutsideId(i, cmd->a[0].w & 0xFFFF0FFF) == 0) {
+                        if (movement_obj[i].mv->rt_context_b != CONTEXT_B_PISS && zone_isCameraOutsideId(i, cmd->a[0].w & 0xFFFF0FFF) == 0) {
                             return 1;
                         }
                     } else {

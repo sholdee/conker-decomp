@@ -1611,9 +1611,9 @@ s32 mp_updatePickups(void) {
         prev = movement_obj[i].mv->context_b & 0x7F;
         cur = overrides[i];
         if (movement_obj[i].mv->GrenadeThrowState >= 5) {
-            cur = 0x3A;
+            cur = CONTEXT_B_BOMB;
         } else if (movement_obj[i].mv->GrenadeThrowState > 0) {
-            cur = 0x26;
+            cur = CONTEXT_B_GRENADE;
         }
         if (cur == 0) {
             if (slots[i] != -1) {
@@ -1635,7 +1635,7 @@ s32 mp_updatePickups(void) {
                 if (setId == 0x1D) {
                     mp_sendPlayerCommand(i, 0x4C, 0x1E);
                 }
-                movement_obj[i].mv->weapon_status = 0;
+                movement_obj[i].mv->weapon_status = WEAPON_STATUS_NONE;
             }
             setId = mp_getItemAttachSet(cur);
             if (setId > 0x1000) {
@@ -1659,8 +1659,8 @@ s32 mp_updatePickups(void) {
                 }
             } else {
                 text_lockObjectText(i, 1, cur, 0);
-                if (cur == 0 && prev != 3) {
-                    movement_obj[i].mv->rt_context_b = 0;
+                if (cur == CONTEXT_B_NONE && prev != CONTEXT_B_PISS) {
+                    movement_obj[i].mv->rt_context_b = CONTEXT_B_NONE;
                 }
                 if (prev == 0x20) {
                     mp_sendPlayerCommand(i, 0x45, 4);
@@ -1675,7 +1675,7 @@ s32 mp_updatePickups(void) {
             setId = mp_getItemAttachSet(cur);
             found = 0;
             numAttached = attach_getAll(&movement_obj[i], attached);
-            if (numAttached == 0 && movement_obj[i].mv->weapon_status == 2 && setId != 0x55 && setId != 0x2E) {
+            if (numAttached == 0 && movement_obj[i].mv->weapon_status == WEAPON_STATUS_READY && setId != 0x55 && setId != 0x2E) {
                 collision_createPartSet(&movement_obj[i], setId, 1.0f, 0);
                 if (setId == 0x1D) {
                     collision_createPartSet(&movement_obj[i], 0x1E, 1.0f, 0);
@@ -1691,12 +1691,12 @@ s32 mp_updatePickups(void) {
                             attached[j]->setId != 0x73 && attached[j]->setId != 0x76 &&
                             attached[j]->setId != 0x77 && attached[j]->setId != 0x78 && attached[j]->setId != 7) {
                             attach_free(attached[j], 0);
-                            movement_obj[i].mv->weapon_status = 0;
+                            movement_obj[i].mv->weapon_status = WEAPON_STATUS_NONE;
                         } else if (setId == attached[j]->setId) {
                             found = 1;
                         }
                     }
-                    if (found == 0 && movement_obj[i].mv->weapon_status == 2 && setId != 0x55 && setId != 0x2E) {
+                    if (found == 0 && movement_obj[i].mv->weapon_status == WEAPON_STATUS_READY && setId != 0x55 && setId != 0x2E) {
                         collision_createPartSet(&movement_obj[i], setId, 1.0f, 0);
                         if (setId == 0x1D) {
                             collision_createPartSet(&movement_obj[i], 0x1E, 1.0f, 0);
@@ -1705,12 +1705,12 @@ s32 mp_updatePickups(void) {
                 } else {
                     for (j = 0; j < numAttached; j++) {
                         if (attached[j]->setId != 0x2A && attached[j]->setId != 0x22 &&
-                            attached[j]->setId != 0x2C && attached[j]->setId != 0x64 &&
+                            attached[j]->setId != PART_SET_GRENADE && attached[j]->setId != PART_SET_STICK_GRENADE &&
                             attached[j]->setId != 0x2D && attached[j]->setId != 0x72 &&
                             attached[j]->setId != 0x73 && attached[j]->setId != 0x76 &&
                             attached[j]->setId != 0x77 && attached[j]->setId != 0x78 && attached[j]->setId != 7) {
                             attach_free(attached[j], 0);
-                            movement_obj[i].mv->weapon_status = 0;
+                            movement_obj[i].mv->weapon_status = WEAPON_STATUS_NONE;
                         }
                     }
                 }
@@ -1883,19 +1883,19 @@ s32 mp_getItemAttachSet(s32 type) {
     if (gMpGame->gameType != 0xB8) {
         switch (type) {
         case 0x14:
-            return 0x28;
+            return PART_SET_KNIFE;
         case 0x3F:
             return 0x2F;
-        case 0x22:
-            return 0x56;
+        case CONTEXT_B_CHAINSAW:
+            return PART_SET_CHAINSAW;
         case 0x23:
             return 0x16;
         case 0x16:
             return 0x24;
         case 0x15:
             return 0x4B;
-        case 0x21:
-            return 0x58;
+        case CONTEXT_B_SWORD:
+            return PART_SET_SWORD;
         case 0x24:
             return 0x63;
         case 0x19:

@@ -526,7 +526,7 @@ void func_1506B88C(void) {
 
 /* Anim state 46, only in the player anim table (entry 0xB6, context 0xF's leave anim) (census: tools/dyntrace/animtables.py). */
 void event_endContextAction(void) {
-    gCurrentActor->mv->rt_context_b = 0;
+    gCurrentActor->mv->rt_context_b = CONTEXT_B_NONE;
     gCurrentActor->norun = 0;
     gCurrentActor->count5 = 0;
     anim_updateIdle();
@@ -560,7 +560,7 @@ void event_markContextTextSeen(void) {
     gPendingButtons[dc_glbl_CharNum] |= 0x4000;
     ext = gCurrentActor->mv;
     if (ext != NULL) {
-        ext->rt_context_b = 0;
+        ext->rt_context_b = CONTEXT_B_NONE;
         gSeenTextBits[gContextTextId >> 3] |= 1 << (gContextTextId & 7);
     }
     anim_updateIdle();
@@ -3248,7 +3248,7 @@ void event_clearIdleDelay(void) {
 
 void event_finishGrenadeThrow(void) {
     gCurrentActor->mv->GrenadeThrowState = 0;
-    gCurrentActor->mv->rt_context_b = 0;
+    gCurrentActor->mv->rt_context_b = CONTEXT_B_NONE;
     anim_updateIdle();
 }
 
@@ -3361,8 +3361,8 @@ void event_setAimTargetMode(void) {
 void event_createPartSet(void) {
     collision_createPartSet(gCurrentActor, gEventParam, 1.0f, 0);
 
-    if (gCurrentActor->mv != NULL && gCurrentActor->mv->weapon_status == 1) {
-        gCurrentActor->mv->weapon_status = 2;
+    if (gCurrentActor->mv != NULL && gCurrentActor->mv->weapon_status == WEAPON_STATUS_DRAWING) {
+        gCurrentActor->mv->weapon_status = WEAPON_STATUS_READY;
     }
 }
 
@@ -3370,7 +3370,7 @@ void event_removePartSet(void) {
     collision_removePartSet(gCurrentActor, gEventParam);
 
     if (gCurrentActor->mv != NULL) {
-        gCurrentActor->mv->weapon_status = 0;
+        gCurrentActor->mv->weapon_status = WEAPON_STATUS_NONE;
     }
 }
 
@@ -3806,7 +3806,7 @@ void event_spawnThrownItem(void) {
                 obj->taskint[0] = player->mv->GrenadeTimer;
                 state = 5;
                 player->mv->GrenadeThrowState = 0;
-                gCurrentActor->mv->rt_context_b = 0;
+                gCurrentActor->mv->rt_context_b = CONTEXT_B_NONE;
                 zeroSpeed = (gEventParam >> 16) & 1;
                 obj->ygrav = 4.0; // matching: double literal
                 player = gCurrentActor;
@@ -3826,9 +3826,9 @@ void event_spawnThrownItem(void) {
                     obj->yspd = 50.0f;
                 }
                 if (player->character_type == MODEL_TEDIZ_VARIANT_2) {
-                    spawnIdx = (s32)attach_find(player, 0x64, 0); // matching: spawnIdx is reused for the attachment
+                    spawnIdx = (s32)attach_find(player, PART_SET_STICK_GRENADE, 0); // matching: spawnIdx is reused for the attachment
                 } else {
-                    spawnIdx = (s32)attach_find(player, 0x2C, 0);
+                    spawnIdx = (s32)attach_find(player, PART_SET_GRENADE, 0);
                 }
                 if (spawnIdx != 0) {
                     obj->soundHandle2 = ((ModelAttachment *)spawnIdx)->hookState2;

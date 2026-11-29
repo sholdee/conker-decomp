@@ -2353,7 +2353,7 @@ s32 attach_hookRemoveInWater(ModelAttachment *att, Actor *owner) {
     if (owner->inwater != 0) {
         unk = owner->mv;
         if (unk != NULL) {
-            unk->weapon_status = 0;
+            unk->weapon_status = WEAPON_STATUS_NONE;
         }
         return 1;
     }
@@ -2756,8 +2756,8 @@ s32 func_15033F0C(ModelAttachment *att, Actor *owner) {
     unk = owner->mv;
     if (unk != NULL) {
         if (unk->rt_context_b != 9) {
-            if (unk->weapon_status != 3) {
-                unk->weapon_status = 0;
+            if (unk->weapon_status != WEAPON_STATUS_PUTTING_AWAY) {
+                unk->weapon_status = WEAPON_STATUS_NONE;
                 return 1;
             }
         }
@@ -2775,8 +2775,8 @@ s32 func_15033F70(ModelAttachment *att, Actor *owner) {
     unk = owner->mv;
     if (unk != NULL) {
         if ((unk->rt_context_b != 0xC) && (unk->rt_context_b != 0x16)) {
-            if (unk->weapon_status != 3) {
-                unk->weapon_status = 0;
+            if (unk->weapon_status != WEAPON_STATUS_PUTTING_AWAY) {
+                unk->weapon_status = WEAPON_STATUS_NONE;
                 return 1;
             }
         }

@@ -157,7 +157,7 @@ s32 trail_emitPissPoints(PissTrail *trail) {
     data = trail->data;
     points = trail->points;
     actor = data->owner;
-    if ((actor->mv->rt_context_b != 3) || (actor->energy <= 0)) {
+    if ((actor->mv->rt_context_b != CONTEXT_B_PISS) || (actor->energy <= 0)) {
         trail_endPissTrail(trail);
     }
     if ((actor->type == ACTOR_TYPE_NONE) || (actor->unique_id != data->ownerId)) {

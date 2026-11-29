@@ -741,7 +741,7 @@ void actor_updateWalkAnim(Actor *obj, s32 pushAnim, f32 moveSpeed) {
         return;
     }
     if (obj->count3 == 0 && obj->stunned == 0 && obj->inwater == 0) {
-        if (obj->count5 == 0 && ext->weapon_status != 3) {
+        if (obj->count5 == 0 && ext->weapon_status != WEAPON_STATUS_PUTTING_AWAY) {
             obj->count2 = 1;
             obj->unk100 &= 0xF3;
             D_800CC2BC |= 0x80;
@@ -751,7 +751,7 @@ void actor_updateWalkAnim(Actor *obj, s32 pushAnim, f32 moveSpeed) {
             vel = obj->speed * 0.4000000060f + moveSpeed * 0.6000000238f;
             ext = obj->mv;
             if (ext->bitten > 0 || ext->transport != 0 || obj->lifting >= 100 || pushAnim != 0 ||
-                (ext->walk_attrib & 3) || ext->rt_context_b != 0 || ext->injured != 0 ||
+                (ext->walk_attrib & 3) || ext->rt_context_b != CONTEXT_B_NONE || ext->injured != 0 ||
                 ext->pissed_up > 0 || ext->env_suit != 0) {
                 if (actor_updateMoveAnim(obj, vel, vel, pushAnim, moveSpeed) != 0) {
                     return;
@@ -759,7 +759,7 @@ void actor_updateWalkAnim(Actor *obj, s32 pushAnim, f32 moveSpeed) {
                 ext = obj->mv;
             }
             pressed = gCurrentPad->button & Z_TRIG;
-            if (pressed == 0 || D_800CC2B1 != 0 || ext->rt_context_b != 0 || (ext->transport & 0xF) == 1) {
+            if (pressed == 0 || D_800CC2B1 != 0 || ext->rt_context_b != CONTEXT_B_NONE || (ext->transport & 0xF) == 1) {
                 if (obj->speed > 4.0f) {
                     ext->dwalk = 0;
                     ext = obj->mv;
@@ -802,7 +802,7 @@ void actor_updateWalkAnim(Actor *obj, s32 pushAnim, f32 moveSpeed) {
                     anim = 0x38;
                     obj->unk100 |= 0x10;
                 }
-                if (obj->speed > 18.0f && obj->mv->weapon_status != 1 && obj->mv->weapon_status != 3 && moveSpeed == 0.0f &&
+                if (obj->speed > 18.0f && obj->mv->weapon_status != WEAPON_STATUS_DRAWING && obj->mv->weapon_status != WEAPON_STATUS_PUTTING_AWAY && moveSpeed == 0.0f &&
                     obj->shad == 0.0f && gFloorMaterialClass == 0) {
                     speed = 0.5f;
                     anim = 0x21;
@@ -1069,7 +1069,7 @@ void actor_updatePlayer(Actor *actor) {
             actor->mv->unk1B1 = 0;
             actor_fadeFogPulse(actor);
         }
-        if (((level == LEVEL_WMP_MAIN_WAR) || (level == LEVEL_WMP_BEACH_WAR) || (level == LEVEL_WMP_TUNNELS) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) && (gActorPressedButtons & 4) && !(gActorPressedButtons & 0xC000) && ((s32) actor->shad == 0) && (actor->yspd < 0.0f) && (actor->norun == 0) && (actor->lifting == 0) && (actor->mv->GrenadeThrowState == 0) && (actor->mv->rt_context_b == 0) && ((actor->mv->context_b & ~0x80) != 3) && (actor->mv->numGrenades != 0)) {
+        if (((level == LEVEL_WMP_MAIN_WAR) || (level == LEVEL_WMP_BEACH_WAR) || (level == LEVEL_WMP_TUNNELS) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) && (gActorPressedButtons & 4) && !(gActorPressedButtons & 0xC000) && ((s32) actor->shad == 0) && (actor->yspd < 0.0f) && (actor->norun == 0) && (actor->lifting == 0) && (actor->mv->GrenadeThrowState == 0) && (actor->mv->rt_context_b == CONTEXT_B_NONE) && ((actor->mv->context_b & ~0x80) != 3) && (actor->mv->numGrenades != 0)) {
             if ((actor->character_type == MODEL_WEASEL_PATTERNED_SHIRT) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) {
                 actor->mv->GrenadeThrowState = 5;
             } else {
@@ -1110,8 +1110,8 @@ void actor_updatePlayer(Actor *actor) {
 
         }
     }
-    if (actor->mv->rt_context_b != 0x1B) {
-        if (((actor->mv->AimState == 0) || (actor->mv->rt_context_b == 3)) && (actor->mv->rt_context_b != 0x12) && (actor->mv->rt_context_b != 2) && (actor->mv->rt_context_b != 0x13) && (actor->mv->rt_context_b != 0xA) && (actor->mv->rt_context_b != 0x34)) {
+    if (actor->mv->rt_context_b != CONTEXT_B_TURRET) {
+        if (((actor->mv->AimState == 0) || (actor->mv->rt_context_b == CONTEXT_B_PISS)) && (actor->mv->rt_context_b != 0x12) && (actor->mv->rt_context_b != 2) && (actor->mv->rt_context_b != 0x13) && (actor->mv->rt_context_b != 0xA) && (actor->mv->rt_context_b != 0x34)) {
             f32 pitchInput;
 
             mode = actor->mv->rt_context_b;
@@ -1267,7 +1267,7 @@ void actor_updatePlayer(Actor *actor) {
             moveAngle = 0;
             moveSpeed = 0.0f;
             D_800cc2bc |= 0x20;
-            if ((actor->mv->rt_context_b == 2) || (actor->mv->rt_context_b == 0x12) || (actor->mv->rt_context_b == 0x13) || (actor->mv->rt_context_b == 0x10) || (actor->mv->rt_context_b == 0xA) || (actor->mv->rt_context_b == 0x34) || ((gCurrentPad->button & 0x10) && (actor->mv->rt_context_b == 0x16)) || (actor->mv->rt_context_b == 9) || (actor->mv->rt_context_b == 0x38) || (actor->mv->rt_context_b == 0x39) || (actor->mv->rt_context_b == 0x37) || (actor->mv->rt_context_b == 0x3B) || (actor->mv->rt_context_b == 0x15) || (actor->mv->rt_context_b == 0x26) || (actor->mv->rt_context_b == 0x3A)) {
+            if ((actor->mv->rt_context_b == 2) || (actor->mv->rt_context_b == 0x12) || (actor->mv->rt_context_b == 0x13) || (actor->mv->rt_context_b == 0x10) || (actor->mv->rt_context_b == 0xA) || (actor->mv->rt_context_b == 0x34) || ((gCurrentPad->button & 0x10) && (actor->mv->rt_context_b == 0x16)) || (actor->mv->rt_context_b == 9) || (actor->mv->rt_context_b == 0x38) || (actor->mv->rt_context_b == 0x39) || (actor->mv->rt_context_b == 0x37) || (actor->mv->rt_context_b == 0x3B) || (actor->mv->rt_context_b == 0x15) || (actor->mv->rt_context_b == CONTEXT_B_GRENADE) || (actor->mv->rt_context_b == CONTEXT_B_BOMB)) {
                 if ((actor->mv->rt_context_b == 0x10) || (actor->mv->rt_context_b == 0x14) || (actor->mv->rt_context_b == 0x3F)) {
                     lean = (gCurrentPad->stick_y / 2);
                 }
@@ -1282,7 +1282,7 @@ void actor_updatePlayer(Actor *actor) {
                         lean -= actor->mv->gunRecoil >> 8;
                     }
                 }
-                if ((actor->mv->rt_context_b != 9) && (actor->mv->rt_context_b != 0x38) && (actor->mv->rt_context_b != 0x39) && (actor->mv->rt_context_b != 0x37) && (actor->mv->rt_context_b != 0x3B) && (actor->mv->rt_context_b != 0x15) && (actor->mv->rt_context_b != 0x26) && (actor->mv->rt_context_b != 0x3A)) {
+                if ((actor->mv->rt_context_b != 9) && (actor->mv->rt_context_b != 0x38) && (actor->mv->rt_context_b != 0x39) && (actor->mv->rt_context_b != 0x37) && (actor->mv->rt_context_b != 0x3B) && (actor->mv->rt_context_b != 0x15) && (actor->mv->rt_context_b != CONTEXT_B_GRENADE) && (actor->mv->rt_context_b != CONTEXT_B_BOMB)) {
                     actor->langle = (s32) ((actor->mv->aimYaw + 90.0f) * 182.04445f);
                     actor->angle = actor->langle;
                 }
@@ -1298,7 +1298,7 @@ void actor_updatePlayer(Actor *actor) {
             }
         }
     }
-    if (!(actor->mv->transport & 0xF) && (actor->energy != 0) && (actor->stunned == 0) && (actor->shad == 0.0f) && ((gIsMultiplayer != 0) || ((actor->mv->rt_context_b == 9) && (actor->mv->matrix_physics == 0)) || (actor->mv->rt_context_b == 0x16) || (actor->mv->rt_context_b == 0x3B)) && ((actor->mv->weapon_status == 2) || (actor->mv->weapon_status == 0))) {
+    if (!(actor->mv->transport & 0xF) && (actor->energy != 0) && (actor->stunned == 0) && (actor->shad == 0.0f) && ((gIsMultiplayer != 0) || ((actor->mv->rt_context_b == 9) && (actor->mv->matrix_physics == 0)) || (actor->mv->rt_context_b == 0x16) || (actor->mv->rt_context_b == 0x3B)) && ((actor->mv->weapon_status == WEAPON_STATUS_READY) || (actor->mv->weapon_status == WEAPON_STATUS_NONE))) {
         s32 dirMask;
 
         dirMask = ((actor->mv->rt_context_b) && ((actor->mv->SniperState == 0) || (actor->mv->rt_context_b == 0x16)) && (actor->mv->GrenadeThrowState == 0)) ? 0xF : 3;
@@ -1376,7 +1376,7 @@ void actor_updatePlayer(Actor *actor) {
         actor->ledgeState = 0;
     }
     turnRate = 0xC;
-    if ((actor->mv->pissed_up > 0) || (actor->mv->rt_context_b == 3)) {
+    if ((actor->mv->pissed_up > 0) || (actor->mv->rt_context_b == CONTEXT_B_PISS)) {
         actor_updatePissed(actor, &moveAngle, &moveSpeed, &lean);
     }
     actor_stepAimPitch(actor, lean, actor->mv->rt_context_b);
@@ -1586,7 +1586,7 @@ void actor_updatePlayer(Actor *actor) {
                                 turnStep = 0xC;
                                 actor->speed = 0.0f;
                                 if (actor->count5 >= 5) {
-                                    if ((actor->mv->weapon_status != 1) && (actor->mv->weapon_status != 3)) {
+                                    if ((actor->mv->weapon_status != WEAPON_STATUS_DRAWING) && (actor->mv->weapon_status != WEAPON_STATUS_PUTTING_AWAY)) {
                                         actor->count5 = 4;
                                     }
                                 }
@@ -2033,7 +2033,7 @@ void actor_updatePlayer(Actor *actor) {
                         if (scratch > 14.0f) {
                             actor->speed = 14.0f;
                         }
-                        if ((actor->mv->transport == 0) && (actor->mv->weapon_status == 0)) {
+                        if ((actor->mv->transport == 0) && (actor->mv->weapon_status == WEAPON_STATUS_NONE)) {
                             pushAnim = 0x7A;
                             if ((actor->count3 == 0) && (actor->count5 == 0)) {
                                 actor->theta = (heading - 0x4000) * 0.005493164f;
@@ -2173,7 +2173,7 @@ void actor_updatePlayer(Actor *actor) {
     }
     actor_updateSlopeTilt(actor, startX, startZ, moveAngle);
     if (actor->mv->transport == 0) {
-        if ((actor->shad > 5.0f) && (actor->ledgeState == 0) && (actor->norun == 0) && (actor->mv->rt_context_b == 0) && (actor->mv->env_suit == 0) && (actor->stunned == 0) && (actor->mv->bitten == 0) && (actor->inwater == 0) && (actor->lifting == 0) && (actor->floorY != -10000.0f) && (actor->energy != 0) && (actor->mv->pissed_up == 0) && (actor->mv->transport == 0) && (actor->slideState == 0) && ((actor->fallStartY - actor->ypos) < 450.0f)) {
+        if ((actor->shad > 5.0f) && (actor->ledgeState == 0) && (actor->norun == 0) && (actor->mv->rt_context_b == CONTEXT_B_NONE) && (actor->mv->env_suit == 0) && (actor->stunned == 0) && (actor->mv->bitten == 0) && (actor->inwater == 0) && (actor->lifting == 0) && (actor->floorY != -10000.0f) && (actor->energy != 0) && (actor->mv->pissed_up == 0) && (actor->mv->transport == 0) && (actor->slideState == 0) && ((actor->fallStartY - actor->ypos) < 450.0f)) {
             s16 ledgeAngle;
             s32 ledge;
             f32 ledgeY;
@@ -2301,8 +2301,8 @@ void actor_updatePlayer(Actor *actor) {
         }
     }
     if (actor->unk100 & 1) {
-        if (actor->mv->rt_context_b == 0) {
-            if ((actor->mv->weapon_status != 1) && (actor->mv->weapon_status != 3) && (actor->inwater == 0) && (actor->stunned == 0) && (D_800CC2B1 == 0) && ((actor->norun == 0) || (actor->animseq.uh == 0x279)) && (actor->mv->pissed_up <= 0) && (actor->shad == 0.0f) && (gCurrentPad->button & 0x2000)) {
+        if (actor->mv->rt_context_b == CONTEXT_B_NONE) {
+            if ((actor->mv->weapon_status != WEAPON_STATUS_DRAWING) && (actor->mv->weapon_status != WEAPON_STATUS_PUTTING_AWAY) && (actor->inwater == 0) && (actor->stunned == 0) && (D_800CC2B1 == 0) && ((actor->norun == 0) || (actor->animseq.uh == 0x279)) && (actor->mv->pissed_up <= 0) && (actor->shad == 0.0f) && (gCurrentPad->button & 0x2000)) {
                 actor->count3 = 0;
                 actor->count5 = 0;
                 actor->unk100 &= 0xFE;
@@ -2311,7 +2311,7 @@ void actor_updatePlayer(Actor *actor) {
         }
     }
     if (((actor->fallStartY - actor->ypos) > 600.0f) && (actor->mv->death_State == 0)) {
-        if ((actor->mv->weapon_status != 1) && (actor->mv->weapon_status != 3) && (actor->waterHeight == -10000.0f)) {
+        if ((actor->mv->weapon_status != WEAPON_STATUS_DRAWING) && (actor->mv->weapon_status != WEAPON_STATUS_PUTTING_AWAY) && (actor->waterHeight == -10000.0f)) {
             if ((actor->animseq.uh != 0x101) && (actor->inwater == 0)) {
                 if (actor->animseq.uh != 0xCF) {
                     s32 sound;
@@ -2567,7 +2567,7 @@ void actor_updateSlopeTilt(Actor *actor, f32 x, f32 z, u16 facing) {
                         }
                     }
                     if ((actor->stunned == 0) && (actor->lifting == 0) && (actor->norun != 0xFF) && (actor->count5 < 0xFA)) {
-                        if ((actor->mv->weapon_status != 1) && (actor->mv->weapon_status != 3) && (actor->mv->death_State == 0) && (actor->mv->GrenadeThrowState == 0)) {
+                        if ((actor->mv->weapon_status != WEAPON_STATUS_DRAWING) && (actor->mv->weapon_status != WEAPON_STATUS_PUTTING_AWAY) && (actor->mv->death_State == 0) && (actor->mv->GrenadeThrowState == 0)) {
                             actor_playAnim(actor, anim, animSpeed, 6.0f, 0.0f, 0.0f, 0);
                         }
                     }
@@ -2582,7 +2582,7 @@ void actor_updateSlopeTilt(Actor *actor, f32 x, f32 z, u16 facing) {
         if (actor->slideState != 0) {
             actor->mv->xslopeangle = actor_getDirectionAngle(actor->xpos - actor->old_xpos, actor->old_zpos - actor->zpos, 0);
             if ((actor->animseq.uh == 0x28E) || (actor->animseq.uh == 0x101) || (actor->animseq.uh == 0xD0)) {
-                if ((actor->mv->weapon_status != 1) && (actor->mv->weapon_status != 3)) {
+                if ((actor->mv->weapon_status != WEAPON_STATUS_DRAWING) && (actor->mv->weapon_status != WEAPON_STATUS_PUTTING_AWAY)) {
                     actor->count5 = gFrameSteps + 1;
                 }
             }
@@ -3680,7 +3680,7 @@ void actor_removeAtAnimEnd(Actor *obj) {
 }
 
 void actor_removeWeaponProp(Actor *obj, Actor *other) {
-    other->mv->weapon_status = 0;
+    other->mv->weapon_status = WEAPON_STATUS_NONE;
     particle_stopObjEffect(other);
     actor_remove(obj, 0);
 }
@@ -3731,7 +3731,7 @@ void actor_updateWeaponProp(Actor *obj) {
         return;
     }
     state = other->mv;
-    if (state->rt_context_b != 0x12 && state->rt_context_b != 0x18 && state->rt_context_b != 0x41 && state->weapon_status != 3) {
+    if (state->rt_context_b != 0x12 && state->rt_context_b != 0x18 && state->rt_context_b != 0x41 && state->weapon_status != WEAPON_STATUS_PUTTING_AWAY) {
         actor_removeWeaponProp(obj, other);
         return;
     }

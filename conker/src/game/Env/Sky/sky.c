@@ -204,7 +204,7 @@ Gfx *env_fillRect(Gfx *gfx, s32 ulx, s32 uly, s32 lrx, s32 lry, u8 r, u8 g, u8 b
 Gfx *env_drawMapBackgroundFill(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw, f32 roll, s32 extent) {
     // unk78 is the high byte of Actor's u16 unk78
     if (level == LEVEL_W2_LIFTTUNNEL || level == LEVEL_W2_FLAMETUNNEL ||
-        (level == LEVEL_W1_ROCK_SOLID && camera_global_Cameras->mv->rt_context_b == 3)) {
+        (level == LEVEL_W1_ROCK_SOLID && camera_global_Cameras->mv->rt_context_b == CONTEXT_B_PISS)) {
         gfx = env_fillRect(gfx, 2, 0, gScreenWidth - 2, gScreenHeight,
                             gBackgroundColour[0], gBackgroundColour[1], gBackgroundColour[2]);
     }
