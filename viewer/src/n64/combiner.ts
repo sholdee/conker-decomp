@@ -43,11 +43,11 @@ const RGB_A = ['comb.rgb', 't0.rgb', 't1.rgb', 'uPrim.rgb', 'shade.rgb', 'uEnv.r
 const RGB_B = ['comb.rgb', 't0.rgb', 't1.rgb', 'uPrim.rgb', 'shade.rgb', 'uEnv.rgb', 'uKeyCenter', 'vec3(uK.x)'];
 const RGB_C = [
   'comb.rgb', 't0.rgb', 't1.rgb', 'uPrim.rgb', 'shade.rgb', 'uEnv.rgb', 'uKeyScale', 'vec3(comb.a)',
-  'vec3(t0.a)', 'vec3(t1.a)', 'vec3(uPrim.a)', 'vec3(shade.a)', 'vec3(uEnv.a)', 'vec3(uLod.x)', 'vec3(uLod.y)', 'vec3(uK.y)',
+  'vec3(t0.a)', 'vec3(t1.a)', 'vec3(uPrim.a)', 'vec3(shade.a)', 'vec3(uEnv.a)', 'vec3(lodFrac)', 'vec3(uLod.y)', 'vec3(uK.y)',
 ];
 const RGB_D = ['comb.rgb', 't0.rgb', 't1.rgb', 'uPrim.rgb', 'shade.rgb', 'uEnv.rgb', 'vec3(1.0)', 'vec3(0.0)'];
 const A_ABD = ['comb.a', 't0.a', 't1.a', 'uPrim.a', 'shade.a', 'uEnv.a', '1.0', '0.0'];
-const A_C = ['uLod.x', 't0.a', 't1.a', 'uPrim.a', 'shade.a', 'uEnv.a', 'uLod.y', '0.0'];
+const A_C = ['lodFrac', 't0.a', 't1.a', 'uPrim.a', 'shade.a', 'uEnv.a', 'uLod.y', '0.0'];
 
 /** GLSL for one combiner cycle: (a - b) * c + d, for RGB and for alpha. Out-of-range selectors are 0. */
 export function combineExpr(c: CombineCycle): { rgb: string; alpha: string } {
@@ -159,7 +159,9 @@ function blendExpr(c: BlendCycle): string | undefined {
   const P = ['px.rgb', '', 'uBlend.rgb', 'uFog.rgb'];
   const A = ['px.a', 'uFog.a', 'shade.a', '0.0'];
   const a = A[c.a];
-  const b = c.b === 0 ? `(1.0 - ${a})` : c.b === 2 ? '1.0' : c.b === 1 ? '1.0' : '0.0';
+  // B = 1 - A: the blender works with 5 bits of A and adds 1 to B. See blendInv in the fragment shader.
+  if (c.b === 0) return `blendInv(${P[c.p]}, ${a}, ${P[c.m]})`;
+  const b = c.b === 2 ? '1.0' : c.b === 1 ? '1.0' : '0.0';
   return `blend2(${P[c.p]}, ${a}, ${P[c.m]}, ${b})`;
 }
 
@@ -258,22 +260,32 @@ uniform vec3 uAmbient;
 uniform vec3 uLightColor;
 uniform vec3 uLightDir;
 uniform float uLighting;
-uniform float uFogAmount;
 uniform int uPointCount;
 uniform vec4 uPointPos[${MAX_POINT_LIGHTS}];
 uniform vec3 uPointCol[${MAX_POINT_LIGHTS}];
 uniform vec3 uPointDir[${MAX_POINT_LIGHTS}];
+uniform vec2 uFogParams;
 out vec4 vShade;
+out float vW;
 out vec2 vUv;
 ${lighting ? vertexLightGlsl(variant, m.geometryMode) : ''}void main() {
   vec4 shade = aColor;
   vUv = aUv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 ${lighting ? `  // World space: the microcode lights in model space with the light directions rotated into it.
   vec3 wn = mat3(modelMatrix) * normal;
   vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
   if (aUnlit < 0.5) shade.rgb = mix(shade.rgb, litShade(aColor.rgb, wn, wp), uLighting);
-${texgen ? `  vUv = texgenSt(${variant.background ? 'colourNormal(aColor.rgb)' : 'wn'}) * vec2(${f(genS)}, ${f(genT)});\n` : ''}` : ''}${fog ? '  shade.a = uFogAmount;\n' : ''}  vShade = shade;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+${texgen ? `  vUv = texgenSt(${variant.background ? 'colourNormal(aColor.rgb)' : 'wn'}) * vec2(${f(genS)}, ${f(genT)});\n` : ''}` : ''}${fog ? `  // G_FOG: the fog factor replaces the shade alpha. src: G_MW_FOG (gSPFogPosition): z / w * multiplier + offset
+  shade.a = clamp((gl_Position.z / max(gl_Position.w, 1e-6) * uFogParams.x + uFogParams.y) / 255.0, 0.0, 1.0);
+` : ''}  // The RDP steps the shade colour across the screen in equal steps: no perspective correction (only the texture
+  // coordinates get one). The shade times w, divided by w again in the fragment shader, gives that. A triangle
+  // that crosses the near plane is an approximation: the console's clipper mixes the shade at the cut, the GPU's
+  // mixes shade * w. A w below the near plane's is raised to it, which keeps the cut's colour between those of
+  // the two vertices. Checked against captures of the real RDP (tools/fidelity).
+  float nearW = projectionMatrix[2][3] != 0.0 ? projectionMatrix[3][2] / (projectionMatrix[2][2] - 1.0) : 0.0;
+  vW = max(gl_Position.w, nearW);
+  vShade = shade * vW;
 }
 `;
 
@@ -286,10 +298,32 @@ ${texgen ? `  vUv = texgenSt(${variant.background ? 'colourNormal(aColor.rgb)' :
   // Alpha the framebuffer blend multiplies by: the blender's A input of the last cycle.
   const outAlpha = !state.blend ? '1.0' : lastCycle.a === 1 ? 'uFog.a' : lastCycle.a === 2 ? 'shade.a' : 'px.a';
 
+  // LOD_FRACTION (G_TL_LOD). The RDP takes the level of detail from the change of s and t to the next pixel:
+  // `lod` is that change in texels of the unshifted tile, 1 where one texel covers one pixel. uLodScale is the
+  // number of render pixels per pixel of the picture (a supersampled render).
+  // - G_TD_DETAIL: the tile G_TEXTURE names is a detail texture and the next tile the texture itself. Where the
+  //   texture is magnified (lod < 1) the fraction is lod, not below the prim colour's minimum level: the detail
+  //   texture fades in as the surface comes closer. From lod 1 on the texture alone shows (fraction 1).
+  // - G_TD_CLAMP: a magnified texture shows its first tile (fraction 0); between lod 1 and 2 the fraction blends
+  //   the first two mip levels. The levels after the second are not sampled: from lod 2 on the second one shows.
+  // - G_TD_SHARPEN: as G_TD_CLAMP, but a magnified texture is extrapolated away from the second level
+  //   (fraction lod - 1, below 0). No capture checked this mode.
+  // Checked against captures of the real RDP for G_TD_DETAIL and G_TD_CLAMP (tools/fidelity).
+  const lodCode = !h.textLod
+    ? ''
+    : `  {
+    vec2 ddx = dFdx(vUv) * uLodScale;
+    vec2 ddy = dFdy(vUv) * uLodScale;
+    float lod = max(max(abs(ddx.x), abs(ddx.y)), max(abs(ddy.x), abs(ddy.y)));
+    lodFrac = ${h.textDetail === 2 ? 'clamp(max(lod, uMinLevel), 0.0, 1.0)' : h.textDetail === 1 ? 'clamp(max(lod, uMinLevel) - 1.0, -1.0, 1.0)' : 'clamp(lod - 1.0, 0.0, 1.0)'};
+  }
+`;
+
   const fragment = `
 precision highp float;
 precision highp int;
 in vec4 vShade;
+in float vW;
 in vec2 vUv;
 uniform vec4 uPrim;
 uniform vec4 uEnv;
@@ -305,10 +339,21 @@ uniform sampler2D uTex0;
 uniform sampler2D uTex1;
 uniform ivec2 uSize0;
 uniform ivec2 uSize1;
+uniform float uLodScale;
+uniform float uMinLevel;
 out vec4 fragColor;
+float lodFrac = 0.0;
 ${tex0 ? tileFunction('tile0', m.tiles[0]) : ''}${tex1 ? tileFunction('tile1', m.tiles[1]) : ''}
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+// P * A + M * (1 - A) as the RDP's blender computes it: A has 5 bits (a5, 0-31), B is 31 - a5, and the sum is
+// (P * a5 + M * (B + 1)) / 32. So a pixel that fades to the fog colour by the fog alpha keeps 31/32 of itself
+// even at alpha 255: every actor is that much darker than its combiner output. Checked against captures of the
+// real RDP (tools/fidelity: the bias of the actor scenes, and the fog scene).
+vec3 blendInv(vec3 p, float a, vec3 m) {
+  float a5 = floor(a * 255.0 / 8.0 + 0.001);
+  return (p * a5 + m * (32.0 - a5)) / 32.0;
 }
 vec3 blend2(vec3 p, float a, vec3 m, float b) {
   float d = a + b;
@@ -321,9 +366,9 @@ vec4 cycle1(vec4 comb, vec4 t0, vec4 t1, vec4 shade, float noise) {
   return vec4(${e1.rgb}, ${e1.alpha});
 }
 void main() {
-  vec4 shade = vShade;
+  vec4 shade = vShade / vW;
   float noise = hash(gl_FragCoord.xy);
-  vec4 tex0 = ${tex0 ? 'tile0Sample(uTex0, uSize0, vUv)' : 'vec4(1.0)'};
+${lodCode}  vec4 tex0 = ${tex0 ? 'tile0Sample(uTex0, uSize0, vUv)' : 'vec4(1.0)'};
   vec4 tex1 = ${tex1 ? 'tile1Sample(uTex1, uSize1, vUv)' : twoCycle ? 'vec4(1.0)' : 'tex0'};
 ${twoCycle
   ? `  vec4 px = clamp(cycle0(vec4(0.0), tex0, tex1, shade, noise), 0.0, 1.0);

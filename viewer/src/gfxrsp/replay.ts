@@ -110,6 +110,10 @@ export interface RdpState {
   combineW1: number;
   /** The second words of G_SETPRIMCOLOR, G_SETENVCOLOR, G_SETFOGCOLOR and G_SETBLENDCOLOR (rgba). */
   prim: number;
+  /** G_SETPRIMCOLOR: the low 16 bits of the first word (the minimum level of detail and the LOD fraction). */
+  primLod: number;
+  /** G_SETCONVERT: the low 18 bits of the second word (K4 and K5). */
+  convert: number;
   env: number;
   fog: number;
   blend: number;
@@ -426,7 +430,8 @@ export function replay(machine: GfxMachine, opts: ReplayOptions): ReplayResult {
     const rgba = (c: { r: number; g: number; b: number; a: number } | undefined) => (c ? ((c.r << 24) | (c.g << 16) | (c.b << 8) | c.a) >>> 0 : 0);
     d.cmd((G.RDPSETOTHERMODE << 24) | ((init.otherModeH ?? 0) & 0xffffff), init.otherModeL ?? 0);
     d.cmd((G.SETCOMBINE << 24) | ((init.combine?.w0 ?? 0) & 0xffffff), init.combine?.w1 ?? 0);
-    d.cmd(G.SETPRIMCOLOR << 24, rgba(init.prim));
+    d.cmd(((G.SETPRIMCOLOR << 24) | (((init.primMinLevel ?? 0) & 0xff) << 8)) >>> 0, rgba(init.prim));
+    d.cmd(G.SETCONVERT << 24, ((((init.k4 ?? 0) & 0x1ff) << 9) | ((init.k5 ?? 0) & 0x1ff)) >>> 0);
     d.cmd(G.SETENVCOLOR << 24, rgba(init.env));
     d.cmd(G.SETFOGCOLOR << 24, rgba(init.fog));
     d.cmd(G.SETBLENDCOLOR << 24, rgba(init.blend));
@@ -656,7 +661,7 @@ export function replay(machine: GfxMachine, opts: ReplayOptions): ReplayResult {
     pendingState = [];
   };
   let closed = 0;
-  let state: RdpState = { otherModeH: 0, otherModeL: 0, combineW0: 0, combineW1: 0, prim: 0, env: 0, fog: 0, blend: 0 };
+  let state: RdpState = { otherModeH: 0, otherModeL: 0, combineW0: 0, combineW1: 0, prim: 0, primLod: 0, convert: 0, env: 0, fog: 0, blend: 0 };
   for (const c of parseRdp(run.rdp)) {
     if (c.tri) {
       pending.push(c.tri);
@@ -669,7 +674,8 @@ export function replay(machine: GfxMachine, opts: ReplayOptions): ReplayResult {
       // A new object per change: the triangles before it keep the state they were drawn with.
       if (c.op === G.RDPSETOTHERMODE) state = { ...state, otherModeH: c.w0 & 0xffffff, otherModeL: c.w1 };
       else if (c.op === G.SETCOMBINE) state = { ...state, combineW0: c.w0 & 0xffffff, combineW1: c.w1 };
-      else if (c.op === G.SETPRIMCOLOR) state = { ...state, prim: c.w1 };
+      else if (c.op === G.SETPRIMCOLOR) state = { ...state, prim: c.w1, primLod: c.w0 & 0xffff };
+      else if (c.op === G.SETCONVERT) state = { ...state, convert: c.w1 & 0x3ffff };
       else if (c.op === G.SETENVCOLOR) state = { ...state, env: c.w1 };
       else if (c.op === G.SETFOGCOLOR) state = { ...state, fog: c.w1 };
       else if (c.op === G.SETBLENDCOLOR) state = { ...state, blend: c.w1 };

@@ -5,7 +5,8 @@ import { withExpression, type ModelRuntime, type RuntimeState } from '../../runt
 import type { RuntimeFrame } from '../../runtime/model.ts';
 import { worldPointLights } from '../../runtime/lights.ts';
 
-export type LightMode = 'game' | 'viewer';
+import type { LightMode } from './applyframe.ts';
+export type { LightMode };
 
 const SOURCE: Record<string, string> = {
   game: 'game logic',

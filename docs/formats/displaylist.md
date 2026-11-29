@@ -113,6 +113,11 @@ holds the rules, each with its microcode address, and [gfx-ucode.md](gfx-ucode.m
 
 A material records which microcode drew it (`DlMaterial.ucode`, from `DlInitialState.ucode`).
 
+Two measurements stand behind these rules. The microcodes themselves, run on every vertex load of the
+US models, give the per-vertex numbers ([gfx-ucode.md](gfx-ucode.md), "Results"). Whole frames of the
+game from a low-level emulator confirm the result on the screen: `tools/fidelity`, 25 scenes, among
+them lit level meshes and actors next to point lights (`tools/fidelity/README.md`).
+
 ### 4. Texture image addresses are texture ids
 
 A `G_SETTIMG` address in segment 0 is not an address. Bits 0-21 are a texture pool id. Bit 22 set
@@ -149,7 +154,8 @@ interpreter takes "is it a palette texture" from the other mode.
 Materials with a `G_TEXTURE` level of 1 to 5 put the mip levels of one texture in the tiles after
 the first (TMEM 0x20 to 0xE7, shifts 1 to 4) and call a render mode entry with the LOD bit (entries 12-23). One
 `G_LOADBLOCK` loads all levels; a level's image starts at its tile's TMEM address inside that load.
-The renderer shows the base level only (LOD fraction 0).
+The renderer blends the first two levels by the level of detail of each pixel ("From RDP state to a
+shader"); the levels after the second are not sampled.
 
 ## Segments
 
@@ -207,7 +213,10 @@ view shows the game's default state, with controls for the rest: see [runtime.md
 | blend colour | not set by the files | 0 |
 | tile sizes of tiles 4 and 5 | `actor_setTextureScroll` (head yaw and pitch) | head turned straight ahead: `uls = ult = 2` and the size of a texture table entry |
 | lights | `src/game/Lighting/PointLight/pointlight.c:light_pickLights`: level ambient zones, the nearest point lights and one directional light per player | `light_reset` (white ambient, no directional light); for a level file the level's ambient and its point lights; the earlier preview light (ambient 0.62, a directional light 0.5) is an option |
-| geometry mode at entry | the draw functions | characters and attachments: lighting and bit 0x400000 on; world objects: lighting on; level meshes: lighting on, on the level's BG microcode (`gFrameSetupDL`, `env_drawSky`, `light_beginView`, `view_emitRspSetup`: 0x00A20405) |
+| geometry mode at entry | the draw functions | characters and attachments: lighting and bit 0x400000 on; world objects: lighting on; level meshes: lighting on, on the level's BG microcode (`gFrameSetupDL`, `env_drawSky`, `light_beginView`, `view_emitRspSetup`: 0x00A20405; the captured frames of 20 levels have 0x220405 at the first level triangle, which is the same without the microcode's own `G_CLIPPING`) |
+| convert constant K5 | `gObjectPassBeginDL` (`objectupdate.c`): `gsDPSetConvert(0, 0, 0, 0, 0, 255)` | characters and attachments: 255. The untextured materials of the character models multiply by it |
+| minimum level of detail | every draw path: `gDPSetPrimColor(gfx, 0xF2, 0, ...)` | 0xF2 (the RDP keeps 5 bits: 18/32) |
+| fog range | `G_MW_FOG` (`gSPFogPosition`); no captured frame writes it | multiplier 0, offset 0: no fog |
 
 ## From RDP state to a shader
 
@@ -217,15 +226,24 @@ two tile descriptors with their images.
 
 - **Combiner.** Both cycles, every input. In one-cycle mode the combiner runs its second-cycle
   settings and `TEXEL1` reads the same texel as `TEXEL0`. In two-cycle mode the second cycle sees
-  `TEXEL0` and `TEXEL1` exchanged. `COMBINED` in the first cycle is 0. `LOD_FRACTION` is 0, `NOISE`
-  is a screen-space hash, the key inputs are 0.
+  `TEXEL0` and `TEXEL1` exchanged. `COMBINED` in the first cycle is 0. `NOISE` is a screen-space hash,
+  the key inputs are 0.
+- **Level of detail.** With `G_TL_LOD`, `LOD_FRACTION` comes from the size of a texel on the screen
+  (`lod`: texels of the unshifted tile per pixel). A `G_TD_DETAIL` material has a detail texture on its
+  first tile and the texture itself on the second: where the texture is magnified the fraction is `lod`,
+  not below the minimum level of the prim colour, and from `lod` 1 on it is 1. A `G_TD_CLAMP` material
+  shows its first tile where it is magnified and blends its first two mip levels between `lod` 1 and 2.
+  Without `G_TL_LOD` the fraction is 0.
+- **Shade.** The shade colour is interpolated across the screen in equal steps, without perspective
+  correction, as the RDP does it. A triangle that crosses the near plane is an approximation.
 - **Tiles.** Per texel, as the RDP does it: shift, subtract the tile origin, clamp (when the tile
   asks for it or has no mask), mirror on the mask bit, mask. GL cannot clamp and then mask, so the
   shader does it with `texelFetch`.
 - **Filter.** By default the material's own filter from the other mode: one texel for `G_TF_POINT`,
   the N64's three-point filter for `G_TF_BILERP` (and for `G_TF_AVERAGE`, which is not emulated).
   Every asset material uses `G_TF_BILERP`. Plain bilinear and nearest are there for comparison.
-- **Blender.** A first cycle that does not read the frame buffer runs in the shader. The last cycle
+- **Blender.** A first cycle that does not read the frame buffer runs in the shader. Its mix `P * A + M
+  * (1 - A)` uses 5 bits of A, as the RDP does: `(P * a + M * (32 - a)) / 32`. The last cycle
   becomes GL blending when `FORCE_BL` is set and it reads the frame buffer, and runs in the shader
   when `FORCE_BL` is set and it does not. Without `FORCE_BL` the last cycle blends only the
   anti-aliased edges, so the surface is opaque and gets the cycle's P input (normally the pixel). Depth compare, depth update and decal
@@ -238,9 +256,16 @@ two tile descriptors with their images.
 - **Texture generation.** `s = 0.5 + 0.5 * N.right`, `t = 0.5 + 0.5 * N.up` with the camera's right
   and up vectors (the game's look-at vectors, `guLookAtReflectF`), times the texture scale. On a BG
   microcode the normal is `Vtx.cn`.
+- **Fog.** With `G_FOG` the shade alpha is the fog factor: clip z / w times the `G_MW_FOG` multiplier
+  plus its offset (stock F3DEX2; not compared with the microcode). No frame of 20 levels of the US
+  ROM uses `G_FOG`, so the default range is no fog.
 
-Not emulated: coverage and anti-aliasing, dithering, mip-map selection, distance fog (the fog amount
-is 0), chroma key, YUV conversion.
+Not emulated: coverage and anti-aliasing, dithering, the mip levels after the second, chroma key, YUV
+conversion.
+
+`tools/fidelity` compares the renderer with frames of the real game. With the lights and colours of a
+captured frame, the mean absolute difference is 2.4 to 5.8 of 255 in 23 of its 25 scenes
+(`tools/fidelity/results.tsv`). Its README lists what is left.
 
 ## Open questions
 

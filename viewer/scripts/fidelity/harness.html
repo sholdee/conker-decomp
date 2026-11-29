@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- The page that scripts/fidelity/render.ts drives (a development page: the Vite dev server serves it, the
+     build does not include it). It renders one explorer asset with the explorer's own decoders and renderer
+     and a camera taken from a game capture. See scripts/fidelity/README.md. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fidelity harness</title>
+  </head>
+  <body>
+    <input type="file" id="rom" aria-label="ROM" />
+    <pre id="status">no ROM</pre>
+    <script type="module" src="./harness.ts"></script>
+  </body>
+</html>

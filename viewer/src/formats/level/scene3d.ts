@@ -5,6 +5,7 @@
 // by one (the host decodes them in the worker and hands them over); every change only asks for one more frame.
 
 import * as THREE from 'three';
+import { GAME_LIGHT_DIR } from '../model/applyframe.ts';
 import type { DecodedModel } from '../model/common.ts';
 import { CameraRig } from '../../render/camera.ts';
 import { buildScene, type BuiltScene, type FilterMode, type SceneLights } from '../../render/scene.ts';
@@ -15,8 +16,6 @@ import { poseMesh } from './pose.ts';
 import { buildSky, type SkyPass } from './sky3d.ts';
 import type { LevelScene, PlacedCharacter, PlacedObject } from './types.ts';
 
-/** The game's directional light follows the camera (light_easePlayerLight): from the viewer, a little above. */
-export const GAME_LIGHT_DIR: [number, number, number] = [0, 0.35, 1];
 
 export type LayerId = 'geometry' | 'objects' | 'hiddenObjects' | 'characters' | 'scripted' | 'sky';
 
@@ -82,7 +81,8 @@ export function applyRuntime(built: BuiltScene, v: DecodedModel, s?: RuntimeStat
   for (const [i, variant] of variantFor(rt, v.mesh, f)) built.setImage(i, variant ? variant.decoded : null);
   built.setTileOffsets(f.tileOffsets);
   built.setColours(f.colours);
-  built.setLights(lights ?? { ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR });
+  // (`points`: a level file brings its point lights, runtime/lights.ts:worldPointLights)
+  built.setLights(lights ?? { ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR, points: f.lights.points });
   return f.eyeParts;
 }
 

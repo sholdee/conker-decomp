@@ -56,6 +56,19 @@ export interface BuiltGroup {
 }
 
 /**
+ * A point light of the game's light table (src: include/structs.h:PointLightGfx), in shader terms
+ * (n64/combiner.ts:vertexLightGlsl): position in the mesh's world space, PointLightGfx.radius (a
+ * byte), colour 0-1, and the direction the game computes for the object, in world space (used only
+ * under geometry mode bit 0x400000; absent: (0, 0, 1), what light_fillGfxLight gives a world light).
+ */
+export interface ScenePointLight {
+  pos: [number, number, number];
+  radius: number;
+  color: [number, number, number];
+  dir?: [number, number, number];
+}
+
+/**
  * Lights in shader terms (n64/combiner.ts:vertexLightGlsl): colours 0-1; the directional light's
  * direction in view space (towards the light; the game's follows the camera); point lights in the
  * mesh's world space.
@@ -64,11 +77,14 @@ export interface SceneLights {
   ambient: [number, number, number];
   color: [number, number, number];
   direction: [number, number, number];
-  /**
-   * Point lights: position, PointLightGfx.radius (a byte), colour 0-1, and the direction the game
-   * computes for the object (used only under geometry mode bit 0x400000). At most MAX_POINT_LIGHTS.
-   */
-  points?: { pos: [number, number, number]; radius: number; color: [number, number, number]; dir?: [number, number, number] }[];
+  /** Point lights (none by default). At most MAX_POINT_LIGHTS. */
+  points?: ScenePointLight[];
+}
+
+/** G_MW_FOG: the fog factor of a vertex is clip z / w * multiplier + offset, clamped to 0-255. */
+export interface SceneFog {
+  multiplier: number;
+  offset: number;
 }
 
 export interface BuiltScene {
@@ -90,6 +106,13 @@ export interface BuiltScene {
    * per vertex (render/pose.ts). The first call gives the groups their own copy of the positions and normals.
    */
   pose(bones: Bone[], matrices: Float32Array | null, morph?: Float32Array | null): void;
+  /** The fog range for materials drawn with G_FOG (default: no fog). */
+  setFog(f: SceneFog): void;
+  /**
+   * Render pixels per pixel of the picture, for the level of detail of mip-mapped and detail textures
+   * (default 1: the level of detail follows the size the model has on the screen).
+   */
+  setLodScale(scale: number): void;
   dispose(): void;
 }
 
@@ -122,6 +145,9 @@ export function makeMaterial(m: DlMaterial, textures: (THREE.DataTexture | null)
       uFog: { value: rgba(m.fog) },
       uBlend: { value: rgba(m.blend) },
       uLod: { value: new THREE.Vector2(0, m.primLodFrac / 255) },
+      uLodScale: { value: 1 },
+      // The RDP keeps 5 bits of the minimum level (gDPSetPrimColor's m): a fraction of 32.
+      uMinLevel: { value: (m.primMinLevel & 0x1f) / 32 },
       uK: { value: new THREE.Vector2(m.k4 / 255, m.k5 / 255) },
       uKeyCenter: { value: new THREE.Vector3(0, 0, 0) },
       uKeyScale: { value: new THREE.Vector3(0, 0, 0) },
@@ -139,7 +165,7 @@ export function makeMaterial(m: DlMaterial, textures: (THREE.DataTexture | null)
       uPointPos: { value: Array.from({ length: MAX_POINT_LIGHTS }, () => new THREE.Vector4()) },
       uPointCol: { value: Array.from({ length: MAX_POINT_LIGHTS }, () => new THREE.Vector3()) },
       uPointDir: { value: Array.from({ length: MAX_POINT_LIGHTS }, () => new THREE.Vector3(0, 0, 1)) },
-      uFogAmount: { value: 0 },
+      uFogParams: { value: new THREE.Vector2(0, 0) },
       uTile0Off: { value: new THREE.Vector2(0, 0) },
       uTile1Off: { value: new THREE.Vector2(0, 0) },
     },
@@ -288,6 +314,12 @@ export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): Bui
         poser = new MeshPoser(mesh, bones, position, normal);
       }
       poser.pose(matrices, morph);
+    },
+    setFog(f) {
+      for (const m of materials) m.uniforms.uFogParams.value.set(f.multiplier, f.offset);
+    },
+    setLodScale(scale) {
+      for (const m of materials) m.uniforms.uLodScale.value = scale;
     },
     dispose() {
       for (const g of geometries) g.dispose();
