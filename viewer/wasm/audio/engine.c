@@ -22,12 +22,12 @@ static s32 sOutputRate;
 
 /* ---- setup ------------------------------------------------------------------------------------------ */
 
-/* Where the host writes rspboot + the microcode text (0xD0 + 0xF80 bytes) before ae_init. */
+/* Where the host writes rspboot + the microcode text (up to 0x2000 bytes) before ae_init. */
 EXPORT("ae_ucodeText") u8 *ae_ucodeText(void) {
     return gUcodeImage;
 }
 
-/* Where the host writes the microcode data (0x800 bytes) before ae_init. */
+/* Where the host writes the microcode data (up to 0x1000 bytes) before ae_init. */
 EXPORT("ae_ucodeData") u8 *ae_ucodeData(void) {
     return D_8002C960;
 }

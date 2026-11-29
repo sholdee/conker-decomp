@@ -18,11 +18,14 @@
 u8 D_80044B20[0x3E000] __attribute__((aligned(16)));
 
 /* rspboot (0xD0 bytes) and the audio microcode text right after it, as in ROM. audiomgr.c points the task
- * at both (see audiomgr_unit.c). rspboot always copies 0xF80 bytes of text, whatever its real length. */
-u8 gUcodeImage[0xD0 + 0xF80] __attribute__((aligned(16)));
+ * at both (see audiomgr_unit.c). The text is longer than IMEM: rspboot loads its first 0xF80 bytes, and
+ * the microcode loads a second part over itself on demand (the overlay table is at the start of its
+ * data), so all of it has to be in RDRAM. */
+u8 gUcodeImage[0x2000] __attribute__((aligned(16)));
 
-/* The audio microcode data (SP_UCODE_DATA_SIZE bytes), as in ROM. */
-u8 D_8002C960[0x800] __attribute__((aligned(16)));
+/* The audio microcode data, as in ROM: SP_UCODE_DATA_SIZE bytes that rspboot loads, then tables that the
+ * second part of the microcode loads itself. */
+u8 D_8002C960[0x1000] __attribute__((aligned(16)));
 
 /* ---- scheduler and debugger ------------------------------------------------------------------------ */
 

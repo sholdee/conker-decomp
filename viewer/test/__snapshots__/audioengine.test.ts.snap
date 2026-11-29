@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`audio engine: rendering (US) > renders sequences: audible, not clipping, deterministic 1`] = `
+{
+  "sequence 1, 4 s": "0e6038f74d96f88357dd297651d0638fe49f7ea6",
+  "sequence 2, 4 s": "a3991e3c1a90fd5a80e96d59ffd77749b5c13694",
+  "sequence 3, 4 s": "aa9de460fb401f5a25ede442180cac3d0c4ebc26",
+}
+`;

@@ -18,10 +18,24 @@ export interface AudioLayout {
   files: { start: number; size: number; compressed: boolean }[];
   /** ROM offset of rspboot (0xD0 bytes); the audio microcode text follows it. */
   ucodeBoot: number;
-  /** ROM offset of the audio microcode data (0x800 bytes). */
+  /** Length of the microcode text: both overlays (see UcodeOverlay). */
+  ucodeTextSize: number;
+  /** ROM offset of the audio microcode data (0x800 bytes that rspboot loads; tables follow). */
   ucodeData: number;
+  overlays: UcodeOverlay[];
   /** ROM offset and length of gMusicInfo (init/Audio/Tune/tune.c), when found. */
   musicInfo?: { start: number; count: number };
+}
+
+/**
+ * One part of the microcode text, from the table at the start of the microcode data: {u32 offset into
+ * the text; u16 size - 1; u16 IMEM address}. Part 0 is what rspboot loads (IMEM 0x1080). The text is
+ * longer than IMEM, so the microcode loads part 1 over the end of part 0 when a command needs it.
+ */
+export interface UcodeOverlay {
+  offset: number;
+  size: number;
+  address: number;
 }
 
 /** Everything the engine reads from the ROM, as byte slices. Holds game data: never store or send it. */
@@ -31,9 +45,9 @@ export interface AudioPack {
   bankFile: Uint8Array;
   /** ROM slices the engine reads on demand: instrument data, wave table, sequences. */
   slices: { start: number; bytes: Uint8Array }[];
-  /** rspboot and the microcode text: 0xD0 + 0xF80 bytes (rspboot always copies 0xF80). */
+  /** rspboot and the whole microcode text (at least 0xD0 + 0xF80 bytes: rspboot always copies 0xF80). */
   ucodeText: Uint8Array;
-  /** 0x800 bytes. */
+  /** The microcode data and the tables after it (up to 0x1000 bytes). */
   ucodeData: Uint8Array;
   /** PAL timing (EU): VI clock and field rate. */
   pal: boolean;
@@ -42,8 +56,12 @@ export interface AudioPack {
 }
 
 export const BOOT_SIZE = 0xd0;
-export const TEXT_SIZE = 0xf80;
+/** What rspboot copies to IMEM 0x1080. */
+export const BOOT_COPY_SIZE = 0xf80;
+/** SP_UCODE_DATA_SIZE: what rspboot copies to DMEM. */
 export const DATA_SIZE = 0x800;
+/** Dispatch table of the microcode: 16 handler addresses (IMEM), 16 bits each, from this data offset. */
+export const DISPATCH_OFFSET = 0x10;
 /** The init code and data are in the first megabyte of every version. */
 const SCAN_END = 0x100000;
 
@@ -95,7 +113,7 @@ function findData(code: Uint8Array, base: number, after: number): number[] {
     if (u32(code, o) !== 0) continue;
     let ok = true;
     for (let i = 0; i < 16 && ok; i++) {
-      const a = u16(code, o + 0x10 + i * 2);
+      const a = u16(code, o + DISPATCH_OFFSET + i * 2);
       ok = a >= 0x1080 && a < 0x2000 && (a & 3) === 0;
     }
     if (ok) out.push(base + o);
@@ -114,7 +132,7 @@ function findMusicInfo(code: Uint8Array, base: number): { start: number; count: 
     const cb = u32(code, o + 8);
     return (
       vol > 0 && vol <= 0x7fff && u16(code, o + 2) === 0 && u32(code, o + 4) < 0x100 &&
-      (cb === 0 || cb >>> 24 === 0x10 || cb >>> 24 === 0x15) &&
+      (cb === 0 || cb >>> 24 === 0x10 || cb >>> 24 === 0x15 || cb >>> 24 === 0x80) &&
       code[o + 12] <= 16 && code[o + 13] === 0 && code[o + 14] === 0 && code[o + 15] === 0
     );
   };
@@ -123,7 +141,7 @@ function findMusicInfo(code: Uint8Array, base: number): { start: number; count: 
     if (!isRecord(o)) continue;
     let n = 1;
     while (o + (n + 1) * 16 <= code.length && isRecord(o + n * 16)) n++;
-    if (n >= 100 && (!best || n > best.count)) best = { start: base + o, count: n };
+    if (n >= 64 && (!best || n > best.count)) best = { start: base + o, count: n };
     o += (n - 1) * 16;
   }
   return best;
@@ -154,7 +172,11 @@ export async function locateAudio(read: RomReader, rootTable: number): Promise<A
   if (boots.length !== 1) throw new Error(`audio microcode: ${boots.length} rspboot candidates`);
   const datas = findData(code, 0, boots[0] + BOOT_SIZE);
   if (datas.length !== 1) throw new Error(`audio microcode: ${datas.length} data candidates`);
-  return { bank: found.bank, files: found.files, ucodeBoot: boots[0], ucodeData: datas[0], musicInfo: findMusicInfo(code, 0) };
+  const d = datas[0];
+  const overlays: UcodeOverlay[] = [0, 8].map((o) => ({ offset: u32(code, d + o), size: u16(code, d + o + 4) + 1, address: u16(code, d + o + 6) }));
+  if (overlays[0].offset !== 0 || overlays[0].address !== 0x1080) throw new Error('audio microcode: unexpected overlay table');
+  const ucodeTextSize = Math.max(...overlays.map((v) => v.offset + v.size));
+  return { bank: found.bank, files: found.files, ucodeBoot: boots[0], ucodeTextSize, ucodeData: d, overlays, musicInfo: findMusicInfo(code, 0) };
 }
 
 /** Reads everything the engine needs. With a ROM in memory, pass `(s, n) => rom.subarray(s, s + n)`. */
@@ -172,8 +194,8 @@ export async function loadAudioPack(read: RomReader, rootTable: number, pal: boo
     layout,
     bankFile: unrzip(await read(f0.start, f0.size)),
     slices,
-    ucodeText: await read(layout.ucodeBoot, BOOT_SIZE + TEXT_SIZE),
-    ucodeData: await read(layout.ucodeData, DATA_SIZE),
+    ucodeText: await read(layout.ucodeBoot, Math.min(0x2000, BOOT_SIZE + Math.max(BOOT_COPY_SIZE, layout.ucodeTextSize))),
+    ucodeData: await read(layout.ucodeData, 0x1000),
     pal,
     musicVolumes,
   };
