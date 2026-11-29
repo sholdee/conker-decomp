@@ -35,11 +35,21 @@ Layout, in order:
    `size - 0x20` when bit 23 is set. The entry format is RGBA16 unless the other mode selects `G_TT_IA16`.
    No IA16 palette was seen in the ROM.
 
-**TMEM interleave.** Every pool texture is loaded with `G_LOADBLOCK` and `dxt = 0`: in display lists
-(`F3000000 07xxx000`), in `sprite_loadTexture`, in `hud_drawSprite` and in `env_drawSkybox`. With `dxt = 0`
-the RDP copies DRAM to TMEM unchanged. The texture sampler swaps the 32-bit words of every odd row (the 64-bit
-words for 32-bit texels). So the files are stored with their odd rows already swapped, and the decoder undoes
-that. The decoded mip levels match their base image, which confirms the layout and the padding.
+**TMEM interleave.** Most pool textures are loaded with `G_LOADBLOCK` and `dxt = 0`: in display lists
+(`F3000000 07xxx000`), in `sprite_loadTexture`, in `hud_drawSprite`, in `env_drawSkybox` and at every
+code-cited site below. With `dxt = 0` the RDP copies DRAM to TMEM unchanged. The texture sampler swaps the
+32-bit words of every odd row (the 64-bit words for 32-bit texels). So these files are stored with their odd
+rows already swapped, and the decoder undoes that. The decoded mip levels match their base image, which
+confirms the layout and the padding. Not every load is like that: on US the display lists also hold 72
+`G_LOADTILE` uses, which read DRAM rows of the `G_SETTIMG` width, unpadded and linear, and 16 block loads with
+a non-zero dxt (of 8763). The index reads a texture decided by a `G_LOADTILE` use as linear.
+
+**Stored rows.** A dxt-0 block load copies whole TMEM rows (`line` words of 8 bytes), so a texture's rows are
+stored that far apart whatever part of them the tile samples. The index always reads the whole stored row:
+a CI4 tile 62 texels wide in a 64-texel line reads as 64 wide (the note says the tile samples 62), and the
+1-texel-wide RGBA16 `Texture` of tex 256 (0x100) reads as 4 wide (its rows hold 4 texels, mostly repeats). Only the
+row padding of small mip levels (an 8x4 CI4 level has 4 bytes of texels in an 8-byte row, 1x1 levels) is left
+unread; it is zero fill in every file and counts as padding.
 
 **TextureDesc fmt 5** (`include/structs.h`): an RGBA16 w×h image followed by an I4 w×h image (I4 rows padded
 to 8 bytes). `sprite_loadTexture` loads both in one block and sets tile `tile + 1` to `G_IM_FMT_I, G_IM_SIZ_4b`
@@ -51,13 +61,24 @@ combiner `0,0,0,TEXEL0, 0,0,0,TEXEL1`).
 The index collects candidate readings from evidence, strongest first. A candidate counts only when it uses
 every byte of the file, with a mip chain when one is needed.
 
-1. **`.data` structs** that name a texture by asset id (`addr < 0x10000000`). These are `TextureDesc`
+1. **`.data` structs and code-cited ids** (one rank). The structs name a texture by asset id (`addr < 0x10000000`). These are `TextureDesc`
    `{addr, frameCount, pad5, width, height, fmt, siz}`, `Texture` `{addr, width, height, fmt, siz, frames}`
    and `HudSprite` `{texId, pad4, width, height, fmt, siz}`, in `src/game/Texture/TextureTables/texturetables.c`
    and elsewhere. They are found by scanning `.data` at 4-byte alignment. Because of the exact-size rule,
    chance matches are rare. A `TextureDesc` whose `addr` points into `.data` names a list of `frameCount`
    frame ids. A `HudSprite` texture over 0x1000 bytes holds several w×h tiles stacked (`hud_drawSprite`
    streams them).
+   The code-cited ids (`codetex.ts`) are textures the code names itself and loads with its own
+   `gDPSetTextureImage` / `gDPSetTile` / `gDPLoadBlock` / `gDPSetTileSize` calls. They are the link-time
+   constants (`texture_getAddress((s32)&D_7FB, ...)`; `undefined_syms.us.txt` has `D_7FB = 0x7FB`), the
+   `gHudSprite.texId = &D_891` sites drawn by `hud_drawSprite`, and the s32 id words read by code that sets
+   the tile (`gHudDigitTextures`, `gBarTopEdgeTexId`, `gBarBottomEdgeTexId`, `D_80090298`). Examples: tex 0x7FB is
+   RGBA16 48x32 (`hud_drawImagePanel`: line 12, tile 0xBC x 0x7C), 0xD14 is RGBA32 32x32 (`hud_drawTeamScores`),
+   0xD16 and 0xD17 are CI4 64x64 with a 16-entry palette at +0x800 (`hud_loadIconSheet`), 0x7A4 and 0x7A5 are
+   I4 128 wide (`screen_drawLetterbox`; the files hold the 16 rows that the 30-pixel bar samples). Those ids are
+   US ids. The other versions number their pools differently, so `CODE_TEXTURE_IDS` maps each one to the
+   byte-identical texture of that version. The map was made by comparing the ROMs, and a test checks it. A
+   texture that a prototype changed has no entry there (debug: 0x85D-0x85F; ECTS: 16 of the ids).
 2. **Bank 1D ids** (see below), drawn through `gHudImagePanelSprite`, which is RGBA16 64x22 in stacked tiles.
 3. **Skybox tiles.** `gSkyTextureSets` (`src/game/Env/Sky/sky.c`) is 7 sets of 5 first-tile ids. Each face is
    a 6x12 grid of 64x32 tiles (`gSkyFaces` are 360x360, drawn as 60x30 quads). Each tile is CI8 (palette at
@@ -76,23 +97,39 @@ every byte of the file, with a mip chain when one is needed.
    TLUT whatever the format says. When the texture's own palette was loaded (a palette-flagged `G_SETTIMG` on
    the same index), the reading is CI.
 
-When a candidate has the right format and width but the wrong height, the height comes from the file size,
-and a note says so. Examples are a tile size that wraps, or the leftover tile of a big image.
+The ranks are tried in order. In the first rank that has candidates that fit, the reading with the most uses
+wins. A use that reads a whole block as one tall image (32x43) counts for the mip reading that explains the
+same bytes (32x32 + 16x16 + 8x8 + 4x4). If the use counts tie, the reading whose image is least noisy wins
+(`roughness`, below). Either way, the entry is marked **conflicting evidence**. The view shows that as a badge,
+and the decode warnings say what each reading had (US: 44 entries, mostly CI8 64x32 against 32x64 from
+different models). When a candidate of a rank has the right format and width but the wrong height, and
+nothing in that rank fits, the height comes from the file size, and a note says so. Examples are a tile size
+that wraps, the leftover tile of a big image, or the letterbox edges above.
 
-**Guesses.** Some textures have no fitting evidence. On US this is 1709 of 7760 (the rest: 3116 from display
-lists, 415 from tables, 2520 sky tiles). For these, the index proposes readings that use every byte: first the
-readings of described textures of the same size, then common shapes. `decode()` then picks the least noisy
-one: neighbour differences divided by the image's spread. A wrong width or format turns into noise. On US, guesses cover
-4,367,749 of the 16,305,205 unpacked texture bytes (26.8%). Coverage counts these bytes as decoded,
-because the chosen reading interprets each one, but treat them as provisional. Each guess carries a warning, and the view lists the other readings with their scores. On a sample checked by eye, the
-picks look right, and their mip levels match their base images.
+**Coverage.** `covered` is the bytes the decode reads: texels, palette. Bytes it does not read are padding
+only when they are zero fill. On US every described texture is read or zero padding to the last byte (22,071
+bytes of mip-row padding).
 
-| version | display lists | tables | sky | guessed | notes |
-|---|---|---|---|---|---|
-| US | 3116 | 415 | 2520 | 1709 | |
-| EU | 3116 | 415 | 2520 | 1711 | |
-| debug | 3122 | 372 | 2520 | 1794 | bank 1D is not a flat id list here |
-| ECTS | 3151 | 233 | 2520 | 2523 | banks mean other things; all are scanned for display lists |
+**Guesses.** Some textures have no fitting evidence. On US this is 1674 of 7760: 4,254,021 of the 16,305,205
+unpacked texture bytes (26.1%). The rest come from display lists (3116), tables (415), code (35) and sky tiles
+(2520). For a guess, the index proposes readings that use every byte: first up to six readings of described
+textures of the same size, then common shapes (power-of-two widths and the multiples of 8 that the game's tiles
+use, such as 24, 40, 44, 48, 96). `decode()` then picks the least noisy one: neighbour differences divided by
+the image's spread. A wrong width or format turns into noise.
+
+The guesser is measured in `test/textures.test.ts`. The test guesses every fifth described non-sky texture on US
+again, with that texture's own vote taken out of the priors: 617 of 705 (87.5%) come out exactly as the game
+reads them, and 88.8% have the right format. One guess in eight is wrong, so guessed readings are **not
+counted as covered**. The view shows them with a "guessed" badge and lists the other readings with their scores.
+
+Deciding evidence per version (conflicting: entries whose deciding rank disagreed):
+
+| version | display lists | tables | code | sky | guessed | conflicting | notes |
+|---|---|---|---|---|---|---|---|
+| US | 3116 | 415 | 35 | 2520 | 1674 | 44 | |
+| EU | 3116 | 415 | 35 | 2520 | 1676 | 44 | |
+| debug | 3122 | 372 | 32 | 2520 | 1762 | 44 | bank 1D is not a flat id list here |
+| ECTS | 3151 | 233 | 30 | 2520 | 2493 | 55 | banks mean other things; all are scanned for display lists |
 
 ## Particle sprite textures (bank 00)
 
@@ -126,7 +163,8 @@ vertex. The view flips the image so it stands upright.
 - HUD ids: JSON.
 - **Export all** (topbar, Library category rows and the start panel) streams one zip with fflate's `Zip`.
   It contains `category/<asset id>.<ext>`, or a folder per asset when there are several files, plus
-  `manifest.json`. For each asset it uses the first exporter of its format, or the raw unpacked `.bin` when
+  `manifest.json`. Every asset goes in except verified 00/FF padding: the leftover pieces (bytes nothing
+  explains yet) and the other `meta` pieces go in as raw `.bin`. For each asset it uses the first exporter of its format, or the raw unpacked `.bin` when
   the format has none. The stored `.rzip` originals can be added as an option. It writes through
   `showSaveFilePicker` when the browser has it, and otherwise collects a Blob.
 
@@ -139,7 +177,15 @@ vertex. The view flips the image so it stands upright.
 - Why are some mip chains cut short? 32x64 CI4 files stop at 2x4, but 64x32 CI4 files go down to 1x1.
 - Conker's microcode commands `0x10`–`0x1F` (and the vertex-colour-like words after them) are only treated as
   "draw here". Their encoding is not decoded.
-- The guessed textures (22% on US) have no use that this scan finds. Some may be animation frames selected by
-  code (texture animation, `texture_addBinding` segments), and some may be unused. Following
-  `game/Prop/TextureAnim` and the code's literal `texture_getAddress` ids would describe more of them.
+- The guessed textures (21.6% of the files on US) have no use that this scan finds. Many may be bound to a
+  segment by code and drawn by a model's display list through that segment: `texture_getAddress` results go to
+  `gSPSegment` in `flaglights.c`, `bouncerecords.c`, `tintedobject.c`, `materialscroll.c`, `levelmodels.c`,
+  `attachment.c`, the clock digits `&D_11AD + n` in `playeroverlay.c` and the cash model `D_507`/`D_508` in
+  `hudoverlay.c`. Following those segments to the lists that sample them (segments 1-7, not resolved now)
+  would describe more of them. Some may be unused.
+- 16 display-list block loads on US have a non-zero dxt that does not match the tile's line (for example dxt
+  132, about 15.5 words, with a 4-word line). The RDP then swaps odd *load* lines that are not tile rows. The
+  index reads such textures as linear, which may be wrong for them. `blockLoad` could simulate them.
+- `ringeffect.c` loads `gEffectTextures[67]` as a CI4 mip chain (tiles 1-5) under an IA4 render tile at TMEM
+  0xBC. That texture is already decided by its `TextureDesc`; the mixed tile setup is not modelled.
 - The debug ROM's bank 1D and the ECTS bank meanings are not mapped.

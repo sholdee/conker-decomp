@@ -1,6 +1,7 @@
 // Turns texture bytes plus a TexInfo into RGBA8 images: frames, their mip levels and the palette. Pure; used
 // by the format modules (worker), the view (for user overrides) and the tests.
 
+import type { Range } from '../../core/bytes.ts';
 import { FMT, SIZ, decodePalette, decodeTexels, paletteBytes } from '../../n64/texels.ts';
 import { frameBytes, mipLevel, type TexInfo } from './texinfo.ts';
 
@@ -19,6 +20,8 @@ export interface DecodedTexture {
   palette?: Uint8Array;
   /** Bytes the reading accounts for, from the start of the file. */
   used: number;
+  /** With `track`: the byte ranges the decode actually read (texels and palette), sorted and merged. */
+  read?: Range[];
 }
 
 /**
@@ -42,35 +45,53 @@ export function blockLoad(src: Uint8Array, at: number, bytes: number, lineBytes:
  * as the combiner `0,0,0,TEXEL0, 0,0,0,TEXEL1` of sprite_drawBillboard does. `tmem` is the frame as TMEM
  * holds it; the I4 tile starts w*h*2 bytes in, rows padded to 8 bytes.
  */
-export function decodeColourI4(tmem: Uint8Array, at: number, w: number, h: number): Image {
-  const colour = decodeTexels(tmem, at, FMT.RGBA, SIZ.b16, w, h, { interleaved: true });
+export function decodeColourI4(tmem: Uint8Array, at: number, w: number, h: number, touched?: Uint8Array): Image {
+  const colour = decodeTexels(tmem, at, FMT.RGBA, SIZ.b16, w, h, { interleaved: true, touched });
   const i4Row = Math.ceil(w / 16) * 8;
-  const alpha = decodeTexels(tmem, at + w * h * 2, FMT.I, SIZ.b4, w, h, { interleaved: true }, i4Row);
+  const alpha = decodeTexels(tmem, at + w * h * 2, FMT.I, SIZ.b4, w, h, { interleaved: true, touched }, i4Row);
   for (let p = 0; p < w * h; p++) colour[p * 4 + 3] = alpha[p * 4];
   return { w, h, rgba: colour };
 }
 
-/** Decodes a texture-pool file under `info`. Missing bytes read as zero. */
-export function decodeTexture(b: Uint8Array, info: TexInfo): DecodedTexture {
+/** Sorted, merged runs of the set bytes of `t`. */
+export function touchedRanges(t: Uint8Array): Range[] {
+  const out: Range[] = [];
+  for (let i = 0; i < t.length; ) {
+    if (!t[i]) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < t.length && t[j]) j++;
+    out.push({ start: i, end: j });
+    i = j;
+  }
+  return out;
+}
+
+/** Decodes a texture-pool file under `info`. Missing bytes read as zero. `track` also reports the bytes read. */
+export function decodeTexture(b: Uint8Array, info: TexInfo, track = false): DecodedTexture {
   const per = frameBytes(info);
   const palBytes = info.layout === 'plain' ? paletteBytes(info.fmt, info.siz) : 0;
   const palAt = info.frames * per;
   const palette = palBytes ? decodePalette(b, palAt, palBytes / 2, info.tlut ?? 'rgba16') : undefined;
+  const touched = track ? new Uint8Array(b.length) : undefined;
+  if (touched && palBytes) touched.fill(1, Math.min(palAt, b.length), Math.min(palAt + palBytes, b.length));
   const frames: Image[] = [];
   const mips: Image[] = [];
   for (let f = 0; f < info.frames; f++) {
     const at = f * per;
     if (info.layout === 'colour+i4') {
-      frames.push(decodeColourI4(b, at, info.w, info.h));
+      frames.push(decodeColourI4(b, at, info.w, info.h, touched));
       continue;
     }
     for (let k = 0; k < (f === 0 ? info.mips : 1); k++) {
       const m = mipLevel(info, k);
-      const rgba = decodeTexels(b, at + m.at, info.fmt, info.siz, m.w, m.h, { interleaved: info.interleaved, palette }, m.stride);
+      const rgba = decodeTexels(b, at + m.at, info.fmt, info.siz, m.w, m.h, { interleaved: info.interleaved, palette, touched }, m.stride);
       (k === 0 ? frames : mips).push({ w: m.w, h: m.h, rgba });
     }
   }
-  return { frames, mips, palette, used: palAt + palBytes };
+  return { frames, mips, palette, used: palAt + palBytes, read: touched && touchedRanges(touched) };
 }
 
 /**

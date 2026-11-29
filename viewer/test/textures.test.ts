@@ -5,7 +5,21 @@ import { crc32, encodePng } from '../src/core/png.ts';
 import { walkTextureState, type TileUse } from '../src/n64/gbi.ts';
 import { FMT, SIZ, decodePalette, decodeTexels, formatName, interleave, parseFormat, texelBytes } from '../src/n64/texels.ts';
 import { blockLoad, decodeColourI4, decodeTexture, pickReading, roughness } from '../src/formats/texture/decode.ts';
-import { frameBytes, infoBytes, mipLevel, shapesFor, textureIndex, withMips, type TexInfo } from '../src/formats/texture/texinfo.ts';
+import {
+  decide,
+  frameBytes,
+  guessCandidates,
+  infoBytes,
+  mipLevel,
+  sameInfo,
+  shapesFor,
+  sizePriors,
+  textureIndex,
+  withMips,
+  type Evidence,
+  type TexInfo,
+} from '../src/formats/texture/texinfo.ts';
+import { CODE_TEXTURES, CODE_TEXTURE_IDS, codeTextureId } from '../src/formats/texture/codetex.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
 const px = (rgba: Uint8Array, i: number) => [...rgba.subarray(i * 4, i * 4 + 4)];
@@ -101,6 +115,19 @@ describe('texture readings', () => {
   it('proposes shapes that use every byte', () => {
     for (const s of shapesFor(0xa00)) expect(infoBytes(s)).toBe(0xa00);
     expect(shapesFor(0xa00).some((s) => s.fmt === FMT.CI && s.siz === SIZ.b8 && s.w === 64 && s.h === 32)).toBe(true);
+    // Widths that are not powers of two are reachable (hud_drawImagePanel's 48x32 RGBA16).
+    expect(shapesFor(3072).some((s) => s.fmt === FMT.RGBA && s.siz === SIZ.b16 && s.w === 48 && s.h === 32)).toBe(true);
+  });
+  it('decides between disagreeing uses by count, folds tall readings into a mip chain', () => {
+    const ci8 = (w: number, h: number, mips = 1): TexInfo => ({ ...base, siz: SIZ.b8, w, h, stride: w, mips });
+    const ev = (info: TexInfo, uses: number): Evidence => ({ kind: 'dl', src: 'x', info, fits: true, uses });
+    const a = ev(ci8(64, 32), 3), b = ev(ci8(32, 64), 2);
+    const r = decide([b, a], () => undefined);
+    expect(r.pick).toBe(a);
+    expect(r.conflict).toMatch(/conflicting evidence/);
+    // 32x43 (one block, no tile height) and 32x32 + 3 mips cover the same 1376 bytes.
+    const tall = ev(ci8(32, 43), 2), chain = ev(ci8(32, 32, 4), 1);
+    expect(decide([tall, chain], () => undefined)).toEqual({ pick: chain });
   });
   it('prefers the reading whose image is smooth', () => {
     // A 32x32 RGBA16 gradient, stored interleaved; the 16-wide reading turns it to noise.
@@ -159,6 +186,46 @@ describe('display-list walk', () => {
   });
 });
 
+describe.skipIf(!hasRom('us'))('the guesser, measured', () => {
+  // Leave-one-out: re-guess textures the game describes (sky tiles left out: their size alone gives them
+  // away), with that texture's own vote removed from the priors, and count exact hits.
+  it('picks the game\'s reading for most described textures', async () => {
+    const ex = await explorer('us');
+    const idx = textureIndex(ex);
+    const priors = sizePriors(idx.entries.values());
+    let n = 0, hits = 0, fmtHits = 0, i = 0;
+    for (const e of idx.entries.values()) {
+      if (e.guess || e.conflict || e.info.frames !== 1) continue;
+      if (e.evidence.find((x) => x.fits && sameInfo(x.info, e.info))?.kind === 'sky') continue;
+      if (i++ % 5) continue;
+      const own = (priors.get(e.size) ?? []).map((p) => ({ ...p, n: p.n - (sameInfo(p.info, e.info) ? 1 : 0) })).filter((p) => p.n > 0);
+      const r = pickReading(ex.unpacked(`tex/${e.index}`), guessCandidates(e.size, own.sort((a, b) => b.n - a.n)));
+      const p = r.pick.info;
+      n++;
+      if (p.fmt === e.info.fmt && p.siz === e.info.siz) {
+        fmtHits++;
+        if (p.w === e.info.w && p.h === e.info.h && p.mips === e.info.mips && p.layout === e.info.layout) hits++;
+      }
+    }
+    console.log(`guesser leave-one-out on US: ${hits}/${n} exact (${((100 * hits) / n).toFixed(1)}%), ${((100 * fmtHits) / n).toFixed(1)}% right format`);
+    expect(hits / n).toBeGreaterThan(0.8);
+  });
+});
+
+describe.skipIf(!hasRom('us'))('code-cited texture ids per version', () => {
+  for (const v of ['eu', 'debug', 'ects'] as const) {
+    it.skipIf(!hasRom(v))(`${v}: each mapped id holds the same texture as on US`, async () => {
+      const us = await explorer('us');
+      const ex = await explorer(v);
+      for (const [from, to] of Object.entries(CODE_TEXTURE_IDS[v]!)) {
+        const a = us.unpacked(`tex/${Number(from)}`), b = ex.unpacked(`tex/${to}`);
+        expect(b.length, `${v} tex ${to}`).toBe(a.length);
+        expect(b.every((x, k) => x === a[k]), `${v} tex ${to} = US ${Number(from).toString(16)}`).toBe(true);
+      }
+    });
+  }
+});
+
 for (const v of ALL) {
   describe.skipIf(!hasRom(v))(`textures on ${v}`, () => {
     it('builds the texture index', async () => {
@@ -171,19 +238,63 @@ for (const v of ALL) {
       // Most textures are read from the game's own descriptions.
       expect((idx.stats.guess ?? 0) / total).toBeLessThan(v === 'ects' ? 0.35 : 0.25);
       if (v !== 'ects') expect(idx.particles?.length).toBeGreaterThanOrEqual(69);
+      // Every code-cited texture this version has is read from its call site.
+      for (const c of CODE_TEXTURES) {
+        const id = codeTextureId(v, c.id);
+        if (id === undefined) continue;
+        const e = idx.entries.get(id)!;
+        expect(e.guess, `tex ${id} (${c.src})`).toBe(false);
+        expect(e.evidence.some((x) => x.kind === 'code')).toBe(true);
+      }
     });
 
-    it('decodes every texture-format asset, covering every byte', async () => {
+    it('reads the C-cited textures as the call sites set them up', async () => {
+      const ex = await explorer(v);
+      const idx = textureIndex(ex);
+      const want: [number, string][] = [
+        [0x7fb, 'RGBA16 48x32'], // hud_drawImagePanel
+        [0xd14, 'RGBA32 32x32'], // hud_drawTeamScores, hud_drawMultiplayerHud
+        [0xd17, 'CI4 64x64'], // &D_D16 + 1: hud_drawScorePips
+        [0x7a4, 'I4 128x16'], // gBarTopEdgeTexId: screen_drawLetterbox, 16 rows stored
+        [0xd11, 'RGBA32 16x32'], // &D_D10 + 1: hud_drawTeamTotals
+      ];
+      for (const [us, summary] of want) {
+        const id = codeTextureId(v, us);
+        if (id === undefined) continue;
+        const d = (await ex.decode(`tex/${id}`)) as { value: { summary: string; guess: boolean } };
+        expect(d.value.summary, `tex ${id} (US ${us.toString(16)})`).toBe(summary);
+        expect(d.value.guess).toBe(false);
+        expect(idx.entries.get(id)!.info.interleaved).toBe(true);
+      }
+    });
+
+    it('decodes every texture-format asset, covering every byte the reading reads', async () => {
       const ex = await explorer(v);
       const byFormat: Record<string, number> = {};
+      let guessed = 0, unexplained = 0;
       for (const a of ex.assets.values()) {
         if (!['texture', 'particle-texture', 'hud-image-ids'].includes(a.format)) continue;
         const d = await ex.decode(a);
         const size = ex.unpacked(a).length;
+        const covered = rangeBytes(d.covered);
         const cov = rangeBytes([...d.covered, ...(d.padding ?? [])]);
-        expect(cov, `${a.id} covers ${cov} of ${size}`).toBe(size);
         byFormat[a.format] = (byFormat[a.format] ?? 0) + 1;
+        if (a.format === 'texture' && (d.value as { guess?: boolean }).guess) {
+          // A guessed reading is shown, not counted.
+          expect(covered, a.id).toBe(0);
+          expect(d.warnings?.some((w) => /not counted as covered/.test(w))).toBe(true);
+          guessed++;
+          continue;
+        }
+        // Padding is only ever zero fill.
+        for (const r of d.padding ?? []) expect(ex.unpacked(a).subarray(r.start, r.end).every((x) => x === 0), `${a.id} padding`).toBe(true);
+        if (cov !== size) {
+          expect(d.warnings?.length, `${a.id} leaves ${size - cov} bytes without a warning`).toBeGreaterThan(0);
+          unexplained += size - cov;
+        }
       }
+      expect(guessed).toBe(textureIndex(ex).stats.guess ?? 0);
+      expect(unexplained, 'bytes of described textures that are neither read nor zero fill').toBe(0);
       expect(byFormat.texture).toBe(ex.pool!.items.filter((t) => !t.empty).length);
       if (v === 'us' || v === 'eu') {
         expect(byFormat['particle-texture']).toBe(56);

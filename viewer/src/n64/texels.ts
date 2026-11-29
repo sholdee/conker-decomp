@@ -93,6 +93,8 @@ export interface DecodeOptions {
   interleaved?: boolean;
   /** Palette for CI formats, as RGBA8 (from decodePalette). */
   palette?: Uint8Array;
+  /** When given, every source byte the decode reads is set to 1 here (for coverage). */
+  touched?: Uint8Array;
 }
 
 /**
@@ -119,7 +121,14 @@ export function decodeTexels(
   const out = new Uint8Array(w * h * 4);
   const il = !!opts.interleaved;
   const pal = opts.palette;
-  const rd = (o: number) => (o < src.length ? src[o] : 0);
+  const touched = opts.touched;
+  const rd = touched
+    ? (o: number) => {
+        if (o >= src.length) return 0;
+        touched[o] = 1;
+        return src[o];
+      }
+    : (o: number) => (o < src.length ? src[o] : 0);
   for (let y = 0; y < h; y++) {
     const rs = at + y * stride;
     for (let x = 0; x < w; x++) {

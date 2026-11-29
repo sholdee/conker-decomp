@@ -167,7 +167,15 @@ function TextureView(props: ViewProps<TextureValue>) {
     <div>
       <div style={{ ...section, ...row }}>
         <strong>{describeInfo(info)}</strong>
-        {override ? <span class="badge warn">override</span> : v.guess ? <span class="badge warn">guessed</span> : <span class="badge">from the game</span>}
+        {override ? (
+          <span class="badge warn">override</span>
+        ) : v.guess ? (
+          <span class="badge warn" title="No use found in the game fits this file; not counted as covered">guessed</span>
+        ) : v.conflict ? (
+          <span class="badge warn" title={v.conflict}>conflicting evidence</span>
+        ) : (
+          <span class="badge">from the game</span>
+        )}
         <span class="fine">
           {v.size.toLocaleString()} bytes{fits !== v.size ? ` · reading uses ${fits.toLocaleString()}` : ''}
           {info.interleaved ? ' · odd rows TMEM-interleaved' : ''}

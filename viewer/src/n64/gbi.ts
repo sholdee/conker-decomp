@@ -42,11 +42,12 @@ export interface TileDesc {
   h: number;
 }
 
-/** A G_SETTIMG image: its raw address word and format. */
+/** A G_SETTIMG image: its raw address word, format and width (texels of its size per DRAM row). */
 export interface ImageRef {
   fmt: number;
   siz: number;
   addr: number;
+  w: number;
 }
 
 /** One texture load seen before a draw. */
@@ -123,7 +124,7 @@ export function walkTextureState(buf: Uint8Array, onUse: (u: TileUse, drawAt: nu
     const draw = op === G.VTX || op === G.TRI1 || op === G.TRI2 || op === G.QUAD || op === G.TEXRECT || (op >= 0x10 && op <= 0x1f);
     switch (draw ? -1 : op) {
       case G.SETTIMG:
-        image = { fmt: (w0 >>> 21) & 7, siz: (w0 >>> 19) & 3, addr: w1 };
+        image = { fmt: (w0 >>> 21) & 7, siz: (w0 >>> 19) & 3, addr: w1, w: (w0 & 0xfff) + 1 };
         break;
       case G.SETTILE: {
         const t = tiles[(w1 >>> 24) & 7];

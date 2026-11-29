@@ -16,6 +16,8 @@ export interface TextureValue {
   /** Human-readable form of info. */
   summary: string;
   guess: boolean;
+  /** Fitting uses of the deciding evidence disagree (what they say and how the reading was picked). */
+  conflict?: string;
   /** For guesses: the readings considered, in the order the index proposed them, and their noise scores. */
   candidates?: { summary: string; why: string; score: number; info: TexInfo }[];
   /** Where the reading comes from (the deciding evidence first). */
@@ -26,9 +28,35 @@ export interface TextureValue {
   palette?: Uint8Array;
   /** Bytes the reading accounts for. */
   used: number;
+  /** Bytes the reading reads (texels and palette); the rest of `used` is row padding. */
+  read: number;
 }
 
 const texId = (a: Asset) => Number(a.id.slice(4));
+
+/**
+ * Covered/padding/warnings for a pool file from the bytes its reading read: the gaps (row padding inside the
+ * image, bytes after it) count as padding only when they are zero fill.
+ */
+function accountRead(b: Uint8Array, read: Range[], used: number, warnings: string[]): { covered: Range[]; padding?: Range[] } {
+  const padding: Range[] = [];
+  let odd = 0;
+  let inside = 0;
+  let pos = 0;
+  for (const r of [...read, { start: b.length, end: b.length }]) {
+    if (r.start > pos) {
+      if (isFill(b, pos, r.start, 0)) padding.push({ start: pos, end: r.start });
+      else {
+        odd += r.start - pos;
+        if (pos < used) inside += Math.min(used, r.start) - pos;
+      }
+    }
+    pos = Math.max(pos, r.end);
+  }
+  if (inside) warnings.push(`${inside} bytes of row padding or unsampled texels are not zero fill; left uncovered`);
+  if (odd - inside) warnings.push(`${odd - inside} bytes after the image are not explained by the reading`);
+  return { covered: read, padding: padding.length ? padding : undefined };
+}
 
 /** Covered/padding/warnings for a file of `size` bytes whose reading uses the first `used`. */
 function account(b: Uint8Array, used: number, warnings: string[]): { covered: Range[]; padding?: Range[] } {
@@ -53,13 +81,15 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
     info = r.pick.info;
     candidates = e.candidates.map((c, i) => ({ summary: describeInfo(c.info), why: c.why, score: r.scores[i], info: c.info }));
     warnings.push(`format guessed: ${describeInfo(info)} (${r.pick.why}; least noisy of ${e.candidates.length} readings that fit the size)`);
+    warnings.push('a guessed reading is shown but its bytes are not counted as covered');
   }
-  const d = decodeTexture(bytes, info);
+  if (e.conflict) warnings.push(e.conflict);
+  const d = decodeTexture(bytes, info, true);
   for (const n of e.notes) if (!e.guess) warnings.push(n);
-  const acc = account(bytes, d.used, warnings);
+  const acc = e.guess ? { covered: [] } : accountRead(bytes, d.read!, d.used, warnings);
   const evidence = e.evidence
     .filter((x) => x.fits)
-    .map((x) => `${x.kind}: ${describeInfo(x.info)} - ${x.src}`)
+    .map((x) => `${x.kind}: ${describeInfo(x.info)}${x.uses > 1 ? ` (${x.uses} uses)` : ''} - ${x.src}`)
     .concat(e.evidence.filter((x) => !x.fits).map((x) => `${x.kind} (does not fit): ${describeInfo(x.info)} - ${x.src}`))
     .slice(0, 16);
   const links: Decoded['links'] = [];
@@ -74,6 +104,7 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
       info,
       summary: describeInfo(info),
       guess: e.guess,
+      conflict: e.conflict,
       candidates,
       evidence,
       notes: e.notes,
@@ -81,6 +112,7 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
       mips: d.mips,
       palette: d.palette,
       used: d.used,
+      read: d.read!.reduce((n, r) => n + r.end - r.start, 0),
     },
     ...acc,
     warnings: warnings.length ? warnings : undefined,
