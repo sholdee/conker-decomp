@@ -13,7 +13,7 @@ import { US_SYMBOLS } from '../gen/symbols.us.ts';
 /** First word of texturetables.c in the US ROM: every texture table address is taken relative to it. */
 export const TEXTURE_TABLES_US = US_SYMBOLS.D_80090150;
 /** Size of the unit (0x80090150..0x80091970 in the US ROM). src: texturetables.c (file comment) */
-const TEXTURE_TABLES_SIZE = 0x1820;
+export const TEXTURE_TABLES_SIZE = 0x1820;
 
 /**
  * Finds texturetables.c in a .data blob by its shape, which holds in every version: D_80090150[7],

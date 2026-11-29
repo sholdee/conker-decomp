@@ -119,6 +119,17 @@ export const CODE_TEXTURE_TABLES: CodeTextureTable[] = [
   // src: game/Effects/Trail/MotionTrail/motiontrail.c - gTrailTexture.addr = D_80091564[params->motion.texture], loaded by
   // sprite_loadTexture: gTrailTexture is { 0, 16, 64, G_IM_FMT_RGBA, G_IM_SIZ_32b, 1 } (texturetables.c)
   { vram: 0x80091564, name: 'D_80091564', count: 16, fmt: FMT.RGBA, siz: SIZ.b32, w: 16, h: 64, src: 'motiontrail.c (gTrailTexture)' },
+  // src: game/Text/FontDraw/fontdraw.c:text_drawString, cases 0xB2-0xB5 - tex = &D_800916AC (0xB2), &D_800916C8 (0xB4),
+  // &D_800916E4 (0xB3), &D_80091700 (0xB5), frame = (gTextAnimClock >> 8) & 3, then sprite_loadDescFrame(tex, frame << 8):
+  // frames 0-3 of each 4-word list, although each desc says frameCount 3. The descs are RGBA16 16x16 (texturetables.c).
+  ...(
+    [
+      [0x8009169c, 'D_8009169C', 'case 0xB2, D_800916AC'],
+      [0x800916b8, 'D_800916B8', 'case 0xB4, D_800916C8'],
+      [0x800916d4, 'D_800916D4', 'case 0xB3, D_800916E4'],
+      [0x800916f0, 'D_800916F0', 'case 0xB5, D_80091700'],
+    ] as const
+  ).map(([vram, name, at]) => ({ vram, name, count: 4, fmt: FMT.RGBA, siz: SIZ.b16, w: 16, h: 16, src: `fontdraw.c:text_drawString (${at}, frame = (gTextAnimClock >> 8) & 3)` })),
 ];
 
 /** US id -> id of the byte-identical texture, per version (US maps to itself). */

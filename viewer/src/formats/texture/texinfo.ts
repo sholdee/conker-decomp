@@ -22,10 +22,10 @@ import { walkTextureState, type TileUse } from '../../n64/texwalk.ts';
 import { FMT, SIZ, SIZ_BITS, formatName, paletteBytes, validFormat, type TlutType } from '../../n64/texels.ts';
 import type { DlImage, DlTile } from '../../n64/dl.ts';
 import { CODE_TEXTURE_TABLES, CODE_TEXTURES, codeTextureId } from './codetex.ts';
-import { readGameTables, textureWord } from '../../runtime/tables.ts';
+import { readGameTables, TEXTURE_TABLES_SIZE, textureWord } from '../../runtime/tables.ts';
 import { hudSpriteDraws } from './hudtex.ts';
 import { sprite2dTiles } from './sprite2dtex.ts';
-import { CODE_BINDS, runtimeTextureUses } from './runtimetex.ts';
+import { CODE_BINDS, codeBindIds, codeBindModel, runtimeTextureUses } from './runtimetex.ts';
 import { decodeTexture, roughness } from './decode.ts';
 
 /** 'colour+i4': fmt 5 of TextureDesc/Texture, an RGBA16 image followed by an I4 image of the same size. */
@@ -89,6 +89,11 @@ export interface Evidence {
   uses: number;
   /** Extra detail, e.g. a tile that samples fewer columns than the stored rows hold. */
   note?: string;
+  /**
+   * A texturetables.c TextureDesc whose reading the file's size contradicts: shown with the texture, never used
+   * to decide it (not even by taking the height from the size).
+   */
+  misfit?: boolean;
 }
 
 export interface TexIndexEntry {
@@ -202,7 +207,7 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
   const sizes = new Map<number, number>();
   for (const t of ex.pool?.items ?? []) if (!t.empty) sizes.set(t.index, rzipSize(ex.rom, t.rom.start));
   const ev = new Map<number, Evidence[]>();
-  const add = (id: number, kind: EvidenceKind, src: string, info: TexInfo, note?: string) => {
+  const add = (id: number, kind: EvidenceKind, src: string, info: TexInfo, note?: string, misfit?: boolean) => {
     const size = sizes.get(id);
     if (size === undefined || info.w <= 0 || info.h <= 0 || info.w > 1024 || info.h > 1024) return;
     const list = ev.get(id) ?? ev.set(id, []).get(id)!;
@@ -222,7 +227,7 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
       return;
     }
     if (list.length >= 24) return;
-    list.push({ kind, src, info: fit ?? info, fits: !!fit, uses: 1, note });
+    list.push({ kind, src, info: fit ?? info, fits: !!fit, uses: 1, note, misfit: misfit && !fit ? true : undefined });
   };
 
   const data = ex.game.data;
@@ -239,7 +244,8 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
       if (dataVram === undefined) dataVram = sky.vram;
     }
     try {
-      scanDataTables(data, dataVram, sizes, add);
+      const unitAt = readGameTables(ex.game, ex.version).textureTablesAt;
+      scanDataTables(data, dataVram, sizes, add, unitAt >= 0 ? { at: unitAt, size: TEXTURE_TABLES_SIZE } : undefined);
     } catch (e) {
       issues.push(`.data texture tables: ${(e as Error).message}`);
     }
@@ -357,11 +363,13 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     });
   }
 
-  // Models whose segments the HUD code binds itself (runtimetex.ts CODE_BINDS): the tile state of each load
-  // from such a segment, for each texture bound there. US and EU numbering of bank 9 only.
-  if (ex.version.id === 'us' || ex.version.id === 'eu') {
+  // Models whose segments the HUD and text code bind themselves (runtimetex.ts CODE_BINDS): the tile state of each
+  // load from such a segment, for each texture bound there.
+  {
+    const tables = readGameTables(ex.game, ex.version);
     for (const b of CODE_BINDS) {
-      const a = ex.retailAsset([b.bank, b.index]);
+      const index = codeBindModel(ex.version.id, b.index);
+      const a = index === undefined ? undefined : ex.retailAsset([b.bank, index]);
       if (!a) continue;
       let buf: Uint8Array;
       try {
@@ -369,7 +377,7 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
       } catch {
         continue;
       }
-      const ids = b.ids.map((us) => codeTextureId(ex.version.id, us)).filter((x): x is number => x !== undefined);
+      const ids = codeBindIds(b, ex.version.id, tables, dataVram);
       walkTextureState(buf, (u, at) => {
         for (const seg of b.segs)
           for (const id of ids) {
@@ -430,7 +438,7 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
       }
       // Format and width known but the height disagrees (a partial tile of a big image, a tile size that
       // wraps, a tile taller than the rows the game samples): take the height from the size.
-      for (const e of list.filter((x) => rank.includes(x.kind) && x.info.frames === 1)) {
+      for (const e of list.filter((x) => rank.includes(x.kind) && x.info.frames === 1 && !x.misfit)) {
         const pal = e.info.layout === 'plain' ? paletteBytes(e.info.fmt, e.info.siz) : 0;
         const per = frameBytes({ ...e.info, h: 1 });
         if (per > 0 && size > pal && (size - pal) % per === 0) {
@@ -726,9 +734,26 @@ function scanDataTables(
   d: Uint8Array,
   vram: number | undefined,
   sizes: Map<number, number>,
-  add: (id: number, kind: EvidenceKind, src: string, info: TexInfo) => void,
+  add: (id: number, kind: EvidenceKind, src: string, info: TexInfo, note?: string, misfit?: boolean) => void,
+  unit?: { at: number; size: number },
 ) {
   const fits = (id: number, i: TexInfo | undefined) => !!i && sizes.get(id) === infoBytes(i);
+  const inUnit = (o: number) => !!unit && o >= unit.at && o + 12 <= unit.at + unit.size;
+  // texturetables.c is a data-only unit of texture tables, so a desc-shaped record there is a TextureDesc even
+  // when its reading does not fit the file (gEffectTextures[32], 0x4B8: IA8 64x64 for a 1-byte file). Record
+  // the reading as a misfit: the view shows it, and it decides nothing (a misfit desc of a texture a display list
+  // reads at another size, say, must not take its height from the file size and outrank that load).
+  const misfit = (id: number, one: TexInfo, src: string) => {
+    add(id, 'table', src, one, undefined, true);
+    // A one-row texture (gEffectTextures[120], 0xB39: I8 256x1 for a 128-byte file, loaded with
+    // math_gfxLoadTextureFrame by charactertrail.c and ribbontrail.c) is a run of texels, so the file is the
+    // start of that row, read as the desc says; the load reads the rest of the row from past the file.
+    const size = sizes.get(id)!;
+    if (one.h === 1 && one.layout === 'plain' && one.fmt !== FMT.CI && size < infoBytes(one) && size % 8 === 0) {
+      const n = (size * 8) / SIZ_BITS[one.siz];
+      add(id, 'table', `${src} (one row of ${one.w} texels; the file holds the first ${n})`, plainInfo(one.fmt, one.siz, n, 1));
+    }
+  };
   const ptrList = (p: number, n: number): number[] | undefined => {
     if (vram === undefined || p < vram || p + n * 4 > vram + d.length || (p - vram) % 4) return undefined;
     const ids: number[] = [];
@@ -750,15 +775,13 @@ function scanDataTables(
           const many = fc > 1 ? tableInfo(fmt, siz, w, h, fc) : undefined;
           if (fits(addr, one)) add(addr, 'table', where('TextureDesc'), one!);
           else if (many && many.fmt !== FMT.CI && fits(addr, many)) add(addr, 'table', where('TextureDesc'), many);
+          // An addr of 0 names no texture (gEffectTextures[94] = { 0x0, 22, ... }: an empty entry).
+          else if (one && addr !== 0 && inUnit(o)) misfit(addr, one, where('TextureDesc'));
         } else {
-          // The frame lists of texturetables.c sit right before their TextureDesc; a list there can hold more ids
-          // than frameCount (D_8009169C[4] for frameCount 3): its length runs up to the desc.
-          const p = vram === undefined ? -1 : addr - vram;
-          const upTo = p >= 0 && p < o && (o - p) % 4 === 0 && (o - p) / 4 > Math.max(1, fc) && (o - p) / 4 <= 64 ? (o - p) / 4 : 0;
-          const ids = (upTo ? ptrList(addr, upTo) : undefined) ?? ptrList(addr, Math.max(1, fc));
+          const ids = ptrList(addr, Math.max(1, fc));
           const one = tableInfo(fmt, siz, w, h, 1);
-          if (ids && one && ids.some((id) => fits(id, one)))
-            ids.forEach((id, k) => add(id, 'table', where(k >= Math.max(1, fc) ? `TextureDesc frame list (entry ${k}, past frameCount ${fc})` : 'TextureDesc frame list'), one));
+          if (ids && one && ids.some((id) => fits(id, one))) for (const id of ids) add(id, 'table', where('TextureDesc frame list'), one);
+          else if (ids && one && inUnit(o)) for (const id of ids) misfit(id, one, where('TextureDesc frame list'));
         }
       }
     }

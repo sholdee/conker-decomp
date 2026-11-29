@@ -7,13 +7,14 @@
 import { describe, expect, it } from 'vitest';
 import { rangeBytes } from '../src/core/bytes.ts';
 import type { DlImage, DlTile } from '../src/n64/dl.ts';
-import { FMT, SIZ } from '../src/n64/texels.ts';
+import { FMT, SIZ, SIZ_BITS } from '../src/n64/texels.ts';
 import { walkTextureState, type TileUse } from '../src/n64/texwalk.ts';
 import { dlEvidence, describeInfo, EVIDENCE_RANKS, imageReading, infoBytes, textureIndex } from '../src/formats/texture/texinfo.ts';
 import { findHudIcons, findPlaceValues, hudSpriteDraws } from '../src/formats/texture/hudtex.ts';
 import { sprite2dTiles } from '../src/formats/texture/sprite2dtex.ts';
-import { CODE_BINDS } from '../src/formats/texture/runtimetex.ts';
-import { codeTextureId, OTHER_CODE_IDS } from '../src/formats/texture/codetex.ts';
+import { CODE_BINDS, codeBindIds, codeBindModel } from '../src/formats/texture/runtimetex.ts';
+import { CODE_TEXTURE_TABLES, codeTextureId, OTHER_CODE_IDS } from '../src/formats/texture/codetex.ts';
+import { readGameTables, textureWord } from '../src/runtime/tables.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
 const cmd = (w0: number, w1: number) => [w0 >>> 24, (w0 >>> 16) & 255, (w0 >>> 8) & 255, w0 & 255, w1 >>> 24, (w1 >>> 16) & 255, (w1 >>> 8) & 255, w1 & 255];
@@ -149,23 +150,76 @@ for (const v of ALL) {
         expect(geometry).toEqual(['64x24', '64x64', '24x24', '24x64']); // 88 x 88 in 64 x 64 tiles
         for (const t of tiles) expect(decided(t.id), t.src).toBe(true);
       }
-      if (v === 'us' || v === 'eu') {
-        for (const b of CODE_BINDS) for (const us of b.ids) expect(decided(codeTextureId(v, us)), `${b.src} ${us.toString(16)}`).toBe(true);
-        for (const us of OTHER_CODE_IDS) expect(decided(codeTextureId(v, us)), us.toString(16)).toBe(true);
+      if (v === 'us' || v === 'eu') for (const us of OTHER_CODE_IDS) expect(decided(codeTextureId(v, us)), us.toString(16)).toBe(true);
+      if (v !== 'ects') {
+        const tables = readGameTables(ex.game, ex.version);
+        let n = 0;
+        for (const b of CODE_BINDS) {
+          const ids = codeBindIds(b, v, tables, ex.game.dataVram);
+          expect(ids.length, b.src).toBeGreaterThan(0);
+          for (const id of ids) {
+            // Each bound texture is decided, and the bind's own reading is among its fitting evidence.
+            expect(decided(id), `${b.src} ${id.toString(16)}`).toBe(true);
+            if (idx.entries.get(id)!.evidence.some((x) => x.fits && x.src.includes(b.src))) n++;
+          }
+        }
+        expect(n).toBeGreaterThan(0);
+        // texturetables.c id words that code loads with its own tile setup (blob shadows, trails, the fontdraw frame lists).
+        for (const t of CODE_TEXTURE_TABLES)
+          for (let k = 0; k < t.count; k++) {
+            const id = textureWord(tables, t.vram + k * 4);
+            if (id !== undefined) expect(decided(id), `${t.name}[${k}]`).toBe(true);
+          }
       }
+    });
+
+    it.skipIf(v === 'us' || v === 'ects')('finds the code-bound HUD models under this version\'s numbers', async () => {
+      const us = await explorer('us');
+      const ex = await explorer(v);
+      for (const b of CODE_BINDS) {
+        const a = us.unpacked(us.retailAsset([b.bank, b.index])!);
+        const n = codeBindModel(v, b.index)!;
+        const o = ex.unpacked(ex.retailAsset([b.bank, n])!);
+        // The same model: the same size, apart in a few texture id bytes only.
+        expect(o.length, `${b.src}: model 0x${n.toString(16)}`).toBe(a.length);
+        let diff = 0;
+        for (let k = 0; k < a.length; k++) if (a[k] !== o[k]) diff++;
+        expect(diff, `${b.src}: model 0x${n.toString(16)}`).toBeLessThan(a.length / 100);
+      }
+    });
+
+    it('takes no evidence from the cutscene attachment table D_80090214', async () => {
+      const ex = await explorer(v);
+      for (const e of textureIndex(ex).entries.values())
+        for (const x of e.evidence) if (x.kind === 'dl-runtime' || x.kind === 'dl-table') expect(x.src, `tex ${e.index}`).not.toContain('D_80090214');
     });
 
     it.skipIf(v !== 'us')('leaves what no use explains guessed, and says why', async () => {
       const ex = await explorer(v);
       const idx = textureIndex(ex);
       const guessed = [...idx.entries.values()].filter((e) => e.guess);
-      // Every remaining guess has no evidence at all: nothing in the scanned code, tables or display lists names it.
-      expect(guessed.every((e) => e.evidence.length === 0)).toBe(true);
+      // No remaining guess has evidence that fits. The only evidence a guess has is a texturetables.c TextureDesc
+      // whose reading the file contradicts (a misfit, shown in the view); everything else names it nowhere.
+      expect(guessed.every((e) => e.evidence.every((x) => !x.fits && x.misfit && x.kind === 'table'))).toBe(true);
+      const misfits = guessed.filter((e) => e.evidence.length);
+      console.log(`US guesses with a misfit TextureDesc: ${misfits.map((e) => `${e.index.toString(16)} (${e.size} bytes; ${e.evidence[0].src})`).join('; ')}`);
+      // A one-row desc reading decides a shorter file: the file is the start of the row.
+      const row = [...idx.entries.values()].filter((e) => !e.guess && e.evidence.some((x) => x.fits && x.src.includes('one row of')));
+      expect(row.length).toBeGreaterThan(0);
+      for (const e of row) expect(e.info.h * e.info.w * SIZ_BITS[e.info.siz]).toBe(e.size * 8);
       // Sky set 4: the 2 x 72 textures between its faces are only preloaded and released with the set
       // (mapbackground.c, sky.c: gSkyTextureSets[set][0] + i for i < 360); env_drawSkybox never draws them.
       const sky4 = idx.skySets![4][0];
       const between = guessed.filter((e) => (e.index >= sky4 + 72 && e.index < sky4 + 144) || (e.index >= sky4 + 216 && e.index < sky4 + 288));
       expect(between.length).toBe(144);
+      // The guesses that a texturetables.c word names: the cutscene part-set textures (D_80090214), the two misfit
+      // descs and the unread D_800917BC[7]. Every other guess is named by no word, so no table-driven bind reaches it.
+      const words = new Set(readGameTables(ex.game, ex.version).textureWords);
+      const named = guessed.filter((e) => words.has(e.index) && !between.includes(e));
+      expect(named.length).toBe(13);
+      const cutscene = [0, 1, 2, 3, 4].map((k) => textureWord(readGameTables(ex.game, ex.version), 0x80090214 + k * 4)!);
+      expect(named.filter((e) => cutscene.includes(e.index)).length).toBe(4);
+      expect(named.filter((e) => e.evidence.some((x) => x.misfit)).length).toBe(2);
       expect(guessed.length).toBeLessThanOrEqual(1000);
       const bytes = guessed.reduce((s, e) => s + e.size, 0);
       console.log(`US: ${guessed.length} textures guessed (${bytes} bytes); ${between.length} are sky set 4's undrawn blocks`);

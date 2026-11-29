@@ -21,8 +21,10 @@ import type { Explorer } from '../../core/explorer.ts';
 import type { DlImage, DlResult, DlTile, TextureRef } from '../../n64/dl.ts';
 import type { ModelRuntime, RuntimeSlotInfo } from '../../runtime/model.ts';
 import { findTexAnim } from '../../runtime/objects.ts';
-import { textureWord } from '../../runtime/tables.ts';
+import { TEXTURE_TABLES_US, textureWord, type GameTables } from '../../runtime/tables.ts';
+import type { VersionId } from '../../core/versions.ts';
 import { codeTextureId } from './codetex.ts';
+import { withoutTexels } from '../../n64/texprovider.ts';
 
 /** The model formats whose decoded value carries a display-list run and its run-time slots. */
 export const RUNTIME_MODEL_FORMATS = ['model', 'modelasset', 'levelmodels', 'attachmodel'];
@@ -44,19 +46,22 @@ export interface RuntimeTextureUse {
   src: string;
 }
 
+/** A slot choice from the cutscene attachment table D_80090214 (left out, see the file comment). */
+export const isCutsceneChoice = (from: string): boolean => from.startsWith('D_80090214');
+
 /** The choices of a slot that this model's own state binds (see the file comment). */
 function slotTextures(s: RuntimeSlotInfo): { id: number; from: string }[] {
   if (s.source === 'none') return [];
   const out: { id: number; from: string }[] = [];
+  // src: src/game/Cutscene/SeqEvents/seqevents.c - the cutscene data, not the model, picks D_80090214[n] for an
+  // attachment's seg6Id / seg7Id. That holds for the slot's own pick too: an attachment with no hook id shows
+  // the first cutscene choice as its stand-in (formats/model/runtime.ts:attachmentRuntime).
   const push = (id: number | undefined, from: string) => {
-    if (id !== undefined && !out.some((o) => o.id === id)) out.push({ id, from });
+    if (id === undefined || isCutsceneChoice(from) || out.some((o) => o.id === id)) return;
+    out.push({ id, from });
   };
   push(s.texture, s.choices.find((c) => c.texture === s.texture)?.from ?? 'default');
-  for (const c of s.choices) {
-    // src: src/game/Cutscene/SeqEvents/seqevents.c - the cutscene data picks D_80090214[n] for an attachment.
-    if (c.from.startsWith('D_80090214')) continue;
-    push(c.texture, c.from);
-  }
+  for (const c of s.choices) push(c.texture, c.from);
   return out;
 }
 
@@ -148,7 +153,8 @@ export function runtimeTextureUses(ex: Explorer, sizes: Map<number, number>, iss
     if (!f) continue;
     let value: { mesh?: DlResult; runtime?: ModelRuntime; textures?: { id: number; width: number; height: number }[] } | undefined;
     try {
-      const d = f.decode(ex.unpacked(a), a, ex);
+      // Only the display-list state and the slots are read: decode without texels (n64/texprovider.ts).
+      const d = withoutTexels(() => f.decode(ex.unpacked(a), a, ex));
       if (d && typeof (d as Promise<unknown>).then === 'function') continue;
       value = (d as { value: typeof value }).value;
     } catch {
@@ -219,18 +225,27 @@ export function runtimeTextureUses(ex: Explorer, sizes: Map<number, number>, iss
   return out;
 }
 
-/** A model whose segments game code binds itself, outside the run-time ports. US texture ids. */
+/** A model whose segments game code binds itself, outside the run-time ports. */
 export interface CodeBind {
   bank: number;
+  /** US model number (codeBindModel gives this version's). */
   index: number;
   segs: number[];
-  ids: number[];
+  /** US texture ids (link-time constants such as &D_11AD), mapped by codeTextureId. */
+  ids?: number[];
+  /** US addresses of texturetables.c id words, read from this ROM (runtime/tables.ts:textureWord). */
+  words?: number[];
+  /** gEffectTextures indices: the first id of each entry's frame list (particle_bindSegmentTexture reads *entry->addr). */
+  effects?: number[];
   src: string;
 }
 
+/** US address of gEffectTextures[207] (TextureDesc, 12 bytes each) in texturetables.c (conker.us.map). */
+const EFFECT_TEXTURES_US = 0x80090b60;
+
 /**
- * Bank 9 HUD models whose segments the HUD code binds. The model numbers are US and EU ones (the debug
- * prototype numbers bank 9 differently); the texture ids go through codeTextureId.
+ * Bank 9 models whose segments the HUD and text code bind. The texture ids go through codeTextureId or are read
+ * from this ROM's texturetables.c words.
  */
 export const CODE_BINDS: CodeBind[] = [
   // src: src/game/Hud/PlayerOverlay/playeroverlay.c:hud_drawClock - gHudClockDl = attach_loadModelDl(0xBA);
@@ -239,4 +254,46 @@ export const CODE_BINDS: CodeBind[] = [
   // src: src/game/Hud/HudOverlay/hudoverlay.c:hud_drawSinglePlayerHud, hud_drawModel - gHudCashModel =
   // hud_loadModel(0xA4, ...); segments 6 and 7 get &D_507 (blink timer below 7) or &D_508
   { bank: 9, index: 0xa4, segs: [6, 7], ids: [0x507, 0x508], src: 'hudoverlay.c:hud_drawModel (gHudCashModel, &D_507 / &D_508)' },
+  // src: src/game/Hud/PlayerOverlay/playeroverlay.c:hud_updateWaterSurface (gHudWaterStage.dl from attach_loadModel(0xB9);
+  // tex[0], tex[1] = D_80090258, D_80090264 or D_80090260 by intensity; tex[2], tex[3] = D_8009026C or D_80090270) and
+  // hud_drawWaterSurface (gSPSegment 6, 7, 10, 11 = tex[0..3])
+  { bank: 9, index: 0xb9, segs: [6, 7], words: [0x80090258, 0x80090264, 0x80090260], src: 'playeroverlay.c:hud_drawWaterSurface (tex[0], tex[1]: D_80090258 / D_80090264 / D_80090260)' },
+  { bank: 9, index: 0xb9, segs: [10, 11], words: [0x8009026c, 0x80090270], src: 'playeroverlay.c:hud_drawWaterSurface (tex[2], tex[3]: D_8009026C / D_80090270)' },
+  // src: src/game/Text/AmountText/amounttext.c:text_spawnAmount (params.model = 0xA5, anim_createInstance ->
+  // attach_loadModel) and text_preDrawCashModel - particle_bindSegmentTexture(gEffectTextures[0xC3]) on segments 6 and 7
+  { bank: 9, index: 0xa5, segs: [6, 7], effects: [0xc3], src: 'amounttext.c:text_preDrawCashModel (particle_bindSegmentTexture(0xC3, 6 / 7))' },
 ];
+
+/**
+ * This version's number for US bank 9 model `us`. EU numbers bank 9 as US does; the debug prototype has these
+ * models one lower. Found by comparing the files (same size, a few texture id bytes apart; test/texgap.test.ts
+ * checks it). The ECTS build is left out: its code is not this code.
+ */
+const CODE_BIND_MODELS: Partial<Record<VersionId, Record<number, number>>> = {
+  debug: { 0xa4: 0xa3, 0xa5: 0xa4, 0xb9: 0xb8, 0xba: 0xb9 },
+};
+export const codeBindModel = (v: VersionId, us: number): number | undefined => (v === 'us' || v === 'eu' ? us : CODE_BIND_MODELS[v]?.[us]);
+
+/** This version's texture ids for a code bind. `dataVram` is the VRAM of `.data` (to read the frame-list pointers). */
+export function codeBindIds(b: CodeBind, v: VersionId, tables: GameTables, dataVram: number | undefined): number[] {
+  const out: number[] = [];
+  for (const us of b.ids ?? []) {
+    const id = codeTextureId(v, us);
+    if (id !== undefined) out.push(id);
+  }
+  for (const w of b.words ?? []) {
+    const id = textureWord(tables, w);
+    if (id !== undefined) out.push(id);
+  }
+  const words = tables.textureWords;
+  if (words && dataVram !== undefined && tables.textureTablesAt >= 0) {
+    const unitVram = dataVram + tables.textureTablesAt;
+    for (const e of b.effects ?? []) {
+      // src: modelparticle.c:particle_bindSegmentTexture - data = *(s32 *)gEffectTextures[index].addr
+      const ptr = words[(EFFECT_TEXTURES_US + e * 12 - TEXTURE_TABLES_US) / 4];
+      const id = ptr === undefined ? undefined : textureWord(tables, ptr - unitVram + TEXTURE_TABLES_US);
+      if (id !== undefined) out.push(id);
+    }
+  }
+  return [...new Set(out)];
+}
