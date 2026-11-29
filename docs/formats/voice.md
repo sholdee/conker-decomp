@@ -229,14 +229,4 @@ Proposals only; the C is not changed here.
 
 ## Open questions
 
-- Who writes `D_800427F0` (read and cleared in `scriptedexpression.c`, compared with 1000)? No C or
-  `.s` file writes it; perhaps nothing does, and modes 1 and 2 never trigger.
-- Cue byte 2 (1 or 2) and byte 1 (`:`) are not read by the C. Byte 2 may tell two speakers apart.
-  In US it is 2 only in tracks 4, 9 and 10 (19 cues), the same three tracks that hold all 7
-  expression-1 (byte 3 = 2) cues; 6 of those 7 have byte 2 = 2.
-- The meaning of the expression numbers per character (the model definitions' expression tables).
-- How ECTS maps track ids to bank 0x17.
-- How the tool made the stream tails: why a byte-reversed copy, why its source often starts 2,040
-  bytes before the end of the file, and what the few unmatched bytes are.
-- Whether ECTS really decoded from the `gMp3HuffCodes` lists in its game block (no ECTS code is
-  decompiled).
+See [open-questions.md](open-questions.md#audio-and-voice).

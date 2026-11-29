@@ -269,7 +269,4 @@ captured frame, the mean absolute difference is 2.4 to 5.8 of 255 in 23 of its 2
 
 ## Open questions
 
-- Stale normals: a lit display list without a `G_MOVEMEM` 14 takes the x and y of its normals from the
-  draw before it. No world object of the US ROM is drawn with a light that has a direction unless its
-  status bit 2 is set, so this shows only on such objects near a point light.
-- Fog (`G_FOG`), the clipper and the texture rectangle commands were not compared with the microcode.
+See [open-questions.md](open-questions.md#rendering).

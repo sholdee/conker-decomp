@@ -419,14 +419,8 @@ The interpreter runs about 105 million RSP instructions per second. Engine creat
   would lower the latency of notes.
 
 ## Open questions
-- What exactly command 0 computes on the RSP (the C side is clear, the handler was not disassembled).
-- Whether the EU build computes its frame length differently (it must: 736 samples per 1/25 s is not
-  enough for 22,020 Hz).
-- The record layout of `gMusicInfo` in the debug and ECTS builds.
-- What reads the last 0x350 bytes of the microcode data (see "The data is 0xB50 bytes").
-- The console check ran in an emulator, with the US build only. The lists do not depend on the RSP
-  or on the DAC, but the AI_LEN_REG values that steer the frame length come from the emulator; the
-  replay takes them as input.
+
+See [open-questions.md](open-questions.md#audio-and-voice).
 
 ## Rename candidates for the C
 Found while building the engine. None was applied (the C is not changed here).

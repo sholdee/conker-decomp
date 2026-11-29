@@ -320,10 +320,4 @@ for Conker and the fire imp, its vertex morph keyframes as morph targets: see [a
 
 ## Open questions
 
-- Part sets: `PartDef.unk4` and `unk5` of an attachment (`ModelAttachment.unk15` is never read; `unk16` only as 4),
-  what `drawtype` 5 is (the hooks move props to bone 0 for it), and which code paths give which actor a set by number
-  (the player's items in `actoractions.c`, `movement.c`) are not tabled.
-- `ModelAsset.unk18`, the two leading `materials` words of a level mesh and the meaning of a material
-  word.
-- Bone record byte 3.
-- The two undecoded blocks of bank 04.
+See [open-questions.md](open-questions.md#models-and-part-sets).

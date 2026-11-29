@@ -260,12 +260,4 @@ assumption.
 
 ## Open questions
 
-- The `unk14` lists: what do the sample ranges mark (all in sound effects 1331–1630), and what is
-  the constant 0x4200?
-- `ALSound.flags` (0 everywhere), `ALInstrument.flags` and `ALBank.flags` are the relocation flags
-  `alBnkfNew` sets; the stored values are 0.
-- `keyMap.velocityMax`/`velocityMin` of sound effects (2 effects have non-zero values) and `keyMax`
-  bits 0x40/0x80: no reader found yet.
-- Controllers 0x23 (`func_10019F98`) and 0x41 (`func_1001A224`) need names.
-- The 4 loops whose stored ADPCM state differs from the decode by 1–3: encoder rounding, or a
-  difference between our saturation and the RSP's?
+See [open-questions.md](open-questions.md#audio-and-voice).

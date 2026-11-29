@@ -125,12 +125,5 @@ ROM evidence: the placeholder hint texts of languages 1, 3 and 4 name their lang
   line; `\n` inside a string is written as `{br}`).
 
 ## Open questions
-- Uncompressed context resources are walked as ROM tables because the bank depth is pinned at 3. A
-  per-bank "file is a table" flag in `romtable.ts` would make each resource one asset.
-- What does the 0xBC escape's argument do? No ROM uses it.
-- File 2 of bank 0x1C: what do the game's pointers 71–79 point to?
-- ECTS: what do codes 0xBA and 0xBC–0xBF do, and which code draws which icon? Its icon chain is found
-  ([font.md](font.md)): its first descs are RGBA16, so the US `00000020 00200003` pattern is not there.
-- ECTS: does its `save_loadTextBank` (or its `rom_loadPath`) inflate the twice-packed files of
-  languages 1–4 a second time? If not, the game would print the compressed bytes for those languages.
-  Its machine code was not checked. Bank 0x0A ids 221 and 224 (not text) are also packed twice.
+
+See [open-questions.md](open-questions.md#text-and-font).

@@ -124,7 +124,5 @@ counts as covered: the game loads all of it.
 Export: **PNG texture + JSON** (cell size, charset, cell positions).
 
 ## Open questions
-- Glyphs 83 and 91 are unreachable duplicates, and the charset pairs around them look like typos.
-  Does their art show other letters (ë, û)?
-- `D_800CBD4C`, cleared by `func_15015910` in fontload.c: what is it for?
-- ECTS: which text code draws which icon `TextureDesc`, and what do codes 0xBA and 0xBC–0xBF do there?
+
+See [open-questions.md](open-questions.md#text-and-font).

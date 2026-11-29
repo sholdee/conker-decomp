@@ -274,31 +274,4 @@ of them. The other 43 files (on US) are never loaded. Among them are the six fil
 
 ## Open questions
 
-- US bank-00 entries 40–45 are stored without rzip, but `sprite_freeTypeTextures` passes every particle file
-  to `boot_decompress`. Are those resources never used, or does another path load them?
-- `ParticleTexInfo.unk9` is 5 for the two 16-pixel-wide resources (7 and 63) and 0 elsewhere. It may be a
-  `TextureDesc`-style fmt (5 = colour plus I4), but the code does not read it.
-- Why are some mip chains cut short? 32x64 CI4 files stop at 2x4, but 64x32 CI4 files go down to 1x1.
-- Conker's microcode commands `0x10`–`0x1F` (and the vertex-colour-like words after them) are only treated as
-  "draw here". Their encoding is not decoded.
-- 994 of the 1000 guessed textures on US (12.9% of the files) have no use that the decomp shows (see above; the other 6 are the cutscene part-set textures and the two misfits). The ones that sit in the
-  HUD id range could be drawn by code that computes ids the decomp does not show as constants; the rest look
-  like left-over art. A `tools/dyntrace` run that logs `texture_getAddress` ids per level would settle it.
-- `dl-table` readings assume that the other writers of `Actor.swapTexture` (`actorexplode.c`, the multiplayer
-  team colours, cutscene events) store texture-table indices, as `actor_bindSwapTextures` reads them. Porting
-  those writers would turn these into `dl-runtime` evidence.
-- The 2D sprite sites (`sprite2dtex.ts`) and `CODE_BINDS` copy image sizes, frames and bank-9 model numbers from
-  the US C. The debug numbers of the `CODE_BINDS` models come from comparing files, not from debug code.
-- The cutscene part-set binds (`D_80090214`) could become evidence: the cutscene timeline already decodes the
-  events (`formats/cutscene/timeline.ts`, type 13), and `formats/anim/instance.ts` maps part sets to bank 9
-  models (`partsets.c`). Reading each event's model with its segment 6 / 7 tile state would decide 4 textures.
-- The tile of the last column of a 2D sprite with a border (`beam_showFadeSprite`) loads `w * h` texels while the
-  render tile reads rows a whole word long; the files are stored at the rounded width, so the reading counts the
-  whole file.
-- 16 display-list block loads on US have a non-zero dxt that does not match the tile's line (for example dxt
-  132, about 15.5 words, with a 4-word line). The RDP then swaps odd *load* lines that are not tile rows. The
-  index reads such textures as linear, which may be wrong for them. `blockLoad` could simulate them.
-- `ringeffect.c` loads `gEffectTextures[67]` as a CI4 mip chain (tiles 1-5) under an IA4 render tile at TMEM
-  0xBC. That texture is already decided by its `TextureDesc`; the mixed tile setup is not modelled.
-- ECTS particle files 17 and 18 hold 6 and 8 frames where `gParticleTexInfos` says 5. The decoder shows the extra
-  frames but leaves them uncovered, since `sprite_setupParticleSlot` draws only `frameCount` of them (14080 bytes).
+See [open-questions.md](open-questions.md#textures).

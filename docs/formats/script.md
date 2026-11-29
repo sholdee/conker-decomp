@@ -243,15 +243,4 @@ The same instruction set decodes every task of every ROM. The bank numbers of de
 
 ## Open questions
 
-- `IdRecord.unkC` and `unk16` are 0 in every file; nothing found reads them.
-- `ResourceDescriptor.packedId` bits 29-31 (values 0-5) and `packedSpawnPoint` bits 12-15 (0 or 13):
-  meaning unknown. The low 29 bits + 1 are not the task id.
-- Modes 3, 4 and 6 are the same to the interpreter. The split (code / number / builtin) is a property
-  of the compiler's output, kept here because it makes the listing readable.
-- The `alwaysTrue` builtins are stubs in retail. Their arguments suggest debug print functions
-  (`alwaysTrue2` = print string, `alwaysTrue1` = print value, `alwaysTrue13` = print string + value).
-- ECTS `ResourceDescriptor.unkC`, `unkE`, `unk10`: meaning unknown (no ECTS C). `unkC`/`unkE` look like a
-  second level and packed spawn point.
-- `conker.ects.yaml` gives `game_data` VRAM `0x8018C0E0`. The ROM evidence above gives VRAM = ROM +
-  0x7FE59470 for the manifest's region. The yaml's segment starts and VRAMs for ECTS need checking.
-- Opcode meanings for each command class (the handlers' `switch (opcode)` cases) are not named yet.
+See [open-questions.md](open-questions.md#scripts-and-tasks).

@@ -79,11 +79,4 @@ level or a character.
 
 ## Open questions
 
-- What reads `before00`, and what section 0's u16 words mean (one of them, 4, may be the record count of section 2).
-- Which level and character each `after17` recording plays (`D_800E0BD1`, the demo spawn point, is set by code that
-  is not known); why files 0-2 store 100 records more than the replay reads.
-- What ECTS placement index 0 is for: a second list of some of the level's aim points, as s16, with a flag of 1.
-- Which ECTS text code draws which icon.
-- ECTS bank 09: 61 of its 422 models have no US id (`instance.ts` `BANK09_IDS`), so an attachment among them gets no
-  game-logic runtime. US 0x39, 0x9C, 0x9F, 0xA3 and 0xA5 have no ECTS model, so INSTANCE_MODELS sets 8, 23, 25 and 28
-  lose one model each on ECTS (set 28 its only one).
+See [open-questions.md](open-questions.md#prototype-banks) (and, for ECTS bank 09, [open-questions.md](open-questions.md#models-and-part-sets)).
