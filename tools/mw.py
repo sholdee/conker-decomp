@@ -557,7 +557,7 @@ def cmd_batch(a):
             shutil.copy(f, ws / "conker" / m["file"])
             print(f"MATCH: {f.name} copied into the workspace — run: mw.py land {func}")
             break
-    for k in range(nslot):  # free the slots' RAM builds too
+    for k in range(nslot):  # free the slots' builds too
         free_build(slots / str(k) / "conker")
     shutil.rmtree(slots, ignore_errors=True)
 

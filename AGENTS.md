@@ -66,7 +66,7 @@ and re-gates every merge.
   evidence rules in ACCOUNTING.md, "File boundaries".
 - `tools/shifttest/shift_test.sh --levels`: moves code and boots the game in attract mode and in
   levels, to test relocation (CONTRIBUTING.md, "Emulator shift test").
-- Anti-tamper checks: seven checks sum code or read the ROM, so a build with moved code fails them.
+- Anti-tamper checks: six checks sum code (a build with moved code fails them) and one reads the ROM.
   `tools/dyntrace/levelpatch.py` switches them off in a test copy. Keep their comparisons and constants
   as they are, or it cannot find them (CONTRIBUTING.md, "Anti-tamper checks").
 

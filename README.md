@@ -162,7 +162,7 @@ It also builds on other work. Licences and details are in [THIRD_PARTY.md](THIRD
   games, which share the modified audio library: [Perfect Dark](https://github.com/n64decomp/perfect_dark),
   [Donkey Kong 64](https://gitlab.com/dk64_decomp/dk64),
   [Diddy Kong Racing](https://github.com/DavidSM64/Diddy-Kong-Racing) and
-  [Banjo-Kazooie](https://github.com/n64decomp/banjo-kazooie) (SDK names of audio functions).
+  [Banjo-Kazooie](https://github.com/n64decomp/banjo-kazooie) (SDK names of audio functions and the file split of `src/libultra/audio/`).
 - Libraries and tools: [ultralib](https://github.com/decompals/ultralib),
   [splat](https://github.com/ethteck/splat), [spimdisasm](https://github.com/Decompollaborate/spimdisasm),
   [asm-processor](https://github.com/simonlindholm/asm-processor),
