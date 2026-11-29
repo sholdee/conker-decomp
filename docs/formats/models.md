@@ -108,8 +108,9 @@ inside the file. Offsets inside an asset are from the asset's own start.
 - Models 0 to 3 are the level's own display lists (`gLevelDisplayLists`). Model 0 carries the
   collision materials. Their vertex addresses are made absolute at load.
 - Models 4 and up are object models that the level's object spawns place (`level_spawnObjects`,
-  `displayList` 1 or 2). The viewer lists them as hidden parts at the origin; the levels view will
-  place them.
+  `displayList` 1 or 2). The viewer lists them as hidden parts at the origin; the level scene view
+  (`lvl/<level>`, [levels.md](levels.md)) places them. The game draws models 0 to 2 only: model 3 is
+  collision map 1 (`level_buildCollisionTris`) and `view_buildWorldDisplayList` never calls it.
 
 Two files have a block that no table entry and no display list refers to: 0x700 bytes after the
 display list of model 1 in `t/4/58`, and 128 bytes in `t/4/34`. They are reported as not decoded.

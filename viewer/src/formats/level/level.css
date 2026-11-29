@@ -1,0 +1,40 @@
+/* The level view (formats/level/View.tsx). Colours come from the theme variables of ui/styles.css only. */
+.lv .mv-stage { min-height: 0; }
+.lv-bar { gap: 6px; row-gap: 4px; }
+.lv-overlays { padding-top: 4px; padding-bottom: 4px; }
+.lv-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.lv-chips .btn { display: inline-flex; align-items: center; gap: 5px; }
+.lv-count { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.lv-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--line); vertical-align: -1px; flex: none; }
+.lv-stat { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lv-tip {
+  position: absolute; z-index: 3; pointer-events: none; max-width: 360px;
+  padding: 3px 7px; border-radius: 5px; font-size: 12px; line-height: 1.35;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.lv-sel { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 6px 8px 8px; margin: 2px 0 10px; }
+.lv-sel-head { display: flex; align-items: center; gap: 6px; }
+.lv-sel-head h4 { flex: 1; margin: 2px 0 6px !important; color: var(--text) !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; }
+.lv-kv { font-size: 12.5px; }
+.lv-kv dd .fine { margin-top: 2px; }
+.lv-open { margin-top: 8px; }
+.lv-opts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lv-budget select { margin-left: 4px; }
+.lv-reasons { margin: 0; padding-left: 18px; }
+.lv-reasons li { margin: 2px 0; }
+.lv-list tbody tr { cursor: pointer; }
+.lv-list tbody tr:hover { background: var(--panel-2); }
+.lv-list tbody tr[aria-selected='true'] { background: var(--sel); }
+.lv-ellip { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-dim { color: var(--muted); }
+.lv-row { cursor: pointer; border-radius: 4px; padding: 2px 4px; }
+.lv-row:hover { background: var(--panel-2); }
+.lv-row[aria-selected='true'] { background: var(--sel); }
+
+/* Narrow stages (a small window with the library and inspector open): the panel goes under the viewport. */
+.lv-wrap { container-type: inline-size; height: 100%; min-height: 0; }
+@container (max-width: 760px) {
+  .lv { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(360px, 1fr) minmax(0, 42%); }
+  .lv .mv-panel { border-left: 0; border-top: 1px solid var(--line); }
+}

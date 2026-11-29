@@ -58,6 +58,7 @@ export const VIEWS: Record<string, ViewLoader> = {
   ...Object.fromEntries(
     ['levelheader', 'leveltasks', 'objectspawns', 'aimpoints', 'placement7', 'linkgroups', 'zones', 'spawnpoints', 'camposes', 'cylindersets', 'particleslots', 'skydata', 'quadpvs', 'quadpvscodes'].map((id) => [id, levelDataView]),
   ),
+  levelscene: () => import('../formats/level/View.tsx'),
   cutscene: () => import('../formats/cutscene/View.tsx'),
   'audio-ucode': () => import('../formats/audio-ucode/View.tsx'),
   'anim-clip': () => import('../formats/anim/ClipView.tsx'),
