@@ -67,6 +67,14 @@ Do not add npm dependencies. When you think that you need one, write this in you
 Commit your work on your worktree branch with a clear message. End the message with the
 `Co-Authored-By` line that your session gives you.
 
+## Memory
+Many agents share one machine. The agents themselves use little memory, but each test or coverage
+run loads all four ROMs and can use several GB. Run every `vitest`, `npm run coverage` and
+`scripts/shot.ts` command through `scripts/heavy.sh`, for example
+`scripts/heavy.sh npx vitest run test/models.test.ts`. The wrapper waits for one of 4 machine-wide
+slots and stops the command if it uses more than 6 GB. Run only your own test files while you
+iterate. Do not use a RAM disk.
+
 ## Commands (run in `viewer/`)
 - `npx tsc --noEmit -p .` checks types. It must pass with no errors.
 - `npx vitest run` runs the tests. Add `test/<format>.test.ts`. It must decode **every** asset of
