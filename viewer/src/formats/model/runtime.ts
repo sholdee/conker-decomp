@@ -221,7 +221,8 @@ export function attachmentRuntime(ex: Explorer, mesh: DlResult, images: (Decoded
   const variants = finishSlots(ex, mesh, images, slots);
   return {
     draw: 'actor', slots, variants, scrolls: [],
-    renderModes: { choices: RENDER_MODE_CHOICES.actor, initial: 'gModelOpaRenderModes' },
+    // attach_draw picks by alpha only: it never binds D_800832C0 (src: attachment.c:attach_draw).
+    renderModes: { choices: RENDER_MODE_CHOICES.actor.filter((t) => t !== 'D_800832C0'), initial: 'gModelOpaRenderModes' },
     lights: defaultLightSetup(), tables,
   };
 }

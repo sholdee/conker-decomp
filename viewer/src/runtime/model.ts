@@ -214,12 +214,18 @@ export function runtimeFrame(rt: ModelRuntime, s: RuntimeState): RuntimeFrame {
   }
 
   const tint = rt.tintPreset !== undefined ? (levelTint(rt.tables, rt.tintPreset, s.frame, s.underwater) ?? NO_TINT) : NO_TINT;
+  // Effect models take prim and env from their particle parameters (math_pickPrimColour,
+  // math_pickEnvColour in src/game/Effects/ModelEffect/modeleffect.c:effect_drawModelEffect), not from
+  // the tint: not ported, so they keep the decoder's state (black, prim alpha 0, env alpha 255; fog
+  // 0, 0, 0, 255 as the C sets it).
   const colours =
     rt.draw === 'actor'
       ? actorColours(tint, s.alpha, s.fogAlpha, rt.fog)
       : rt.draw === 'level'
         ? levelColours(tint)
-        : worldObjectColours(tint, rt.draw === 'effect' ? 0xff : s.alpha);
+        : rt.draw === 'effect'
+          ? actorColours(NO_TINT, 0xff, 0xff)
+          : worldObjectColours(tint, s.alpha);
   const l = actorLights(rt.lights, rt.draw === 'actor');
   const renderMode = rt.draw === 'level' ? '' : s.renderModeOverride || renderModeTable(rt.draw, { alpha: s.alpha, mode: s.drawMode });
   return { textures, tileOffsets, colours, lights: { ambient: unit(l.ambient), directional: unit(l.directional) }, renderModeTable: renderMode, eyeParts };

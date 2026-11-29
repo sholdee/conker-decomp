@@ -11,7 +11,7 @@ import type { FilterMode } from '../../render/scene.ts';
 import { effectiveTheme } from '../../ui/theme.ts';
 import type { ViewProps } from '../../ui/views.ts';
 import type { DecodedModel } from './common.ts';
-import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, type RuntimeFrame, type RuntimeState } from '../../runtime/model.ts';
+import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, type ModelRuntime, type RuntimeFrame, type RuntimeState } from '../../runtime/model.ts';
 import { withRenderModeTable } from '../../runtime/rendermode.ts';
 import { DEFAULT_LIGHTS } from '../../render/scene.ts';
 import { RuntimePanel, type LightMode } from './RuntimePanel.tsx';
@@ -185,7 +185,11 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'parts' | 'materials' | 'textures' | 'bones' | 'file'>('parts');
   const rt = v.runtime;
-  const [rs, setRs] = useState<RuntimeState | undefined>(() => (rt ? initialRuntimeState(rt) : undefined));
+  // The run-time state, tagged with the ModelRuntime it belongs to: on the first render after the asset
+  // changed, the old state must not be applied to the new model.
+  const [rsBox, setRsBox] = useState<{ rt?: ModelRuntime; s?: RuntimeState }>(() => ({ rt, s: rt ? initialRuntimeState(rt) : undefined }));
+  const rs = rsBox.rt === rt ? rsBox.s : undefined;
+  const setRs = (s: RuntimeState | undefined) => setRsBox({ rt, s });
   const [playing, setPlaying] = useState(false);
   const [lightMode, setLightMode] = useState<LightMode>('game');
   const builtTable = useRef('');
@@ -267,7 +271,7 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
   // The clock: one game frame per 1/30 s (gFrameTicks 2).
   useEffect(() => {
     if (!playing || !rt) return;
-    const id = setInterval(() => setRs((s) => (s ? stepRuntime(rt, s) : s)), 1000 / 30);
+    const id = setInterval(() => setRsBox((b) => (b.rt === rt && b.s ? { rt, s: stepRuntime(rt, b.s) } : b)), 1000 / 30);
     return () => clearInterval(id);
   }, [playing, rt]);
 

@@ -35,8 +35,9 @@ reads them from the ROM's game data relative to its first word `D_80090150`. In 
 comes from the linker map (`viewer/scripts/gen.ts` SYMBOLS). In the other versions the unit is found by
 its shape (`viewer/src/runtime/tables.ts:findTextureTables`): `D_80090150[7]`, `D_8009016C[6]`,
 `D_80090184[16]` and `D_800901C4[11]` each end with a zero word, and the four lists share entries. That
-finds it in US (0x80090150), EU (0x80090170) and the debug prototype (0x80090B70). The ids differ between
-versions (`D_80090324[4]` is 0xC7D in US and 0xC7F in EU), so they are always read from the ROM.
+finds it in US (0x80090150), EU (0x80090500) and the debug prototype (0x80069140), once in each, and the
+zero and non-zero words of the unit fall in the same places in all three. The ids differ between
+versions (`D_80090324[4]` names another pool texture in EU than in US), so they are always read from the ROM.
 `gCosTable`, the tint presets and `gRandomState` are read in the US ROM only; elsewhere `Math.cos`, no
 tint and seed 1 stand in.
 
@@ -63,6 +64,13 @@ Several reads run past their declared arrays, and the viewer reads the words the
   colours, cutscene events); those are offered as manual choices only when an expression uses the
   texture.
 
+Every way the game shows an expression (`face_requestExpression`, `face_setExpression`, the scripted
+expressions) goes through `face_applyExpression`, which sets both eye codes to the record's eye textures
+plus 10. From then on `actor_updateEyes` and the blink leave the eye codes alone, so the eye state has no
+effect: the face shows the expression's eye textures until `face_revertExpression`. The viewer disables
+its eye state control while that is so. (Conker's expression 0x2A, the hangover, shows its own heavy-lidded eye
+textures and swap textures whatever the eye state.)
+
 **Expressions** (`src/game/Face/Expression/expression.c`). The records are bank 0x11 entry 1
 (`ExpressionRecord`, 10 bytes). The viewer lists all of them. Showing one is `face_requestExpression`
 with priority 3 and no timeout; showing the default is `face_revertExpression`. The game has no names for
@@ -77,7 +85,8 @@ actor waits 50 to 99 ticks (`actormotion.c`). `actor_updateEyes` steps each eye 
 towards `actor_getEyeTarget(eyeClosed)`. Because `face_updateBlink` does not reopen while
 `eyeCode[0] == 1`, one blink shows half, closed, half, open: four frames. An actor blinks only in its
 default expression (`face_canBlink`; Conker also in 0x15, Carl and Quentin always), and the boiler never
-does. The lady cogs show their eye state as model parts 1 to 6 instead (`face_showEyeParts`).
+does; in another expression the blink changes only `Actor.eyeClosed`, which nothing shows while the
+expression's eye codes are set. The lady cogs show their eye state as model parts 1 to 6 instead (`face_showEyeParts`).
 
 **Look** (`actor_setTextureScroll`). Tiles 5 and 4 get `uls = headYaw[i] + 2`, `ult = headPitch[i] + 2`
 and the size of texture table entry 14 (Conker), 7 (Matrix outfit), 4 (tank), 5 (Conker's LOD models)
@@ -164,7 +173,8 @@ The viewer offers it as a toggle.
 
 | draw path | rule |
 |---|---|
-| characters, attachments (`actor_emitModel`, `attach_draw`) | draw mode 3 or 5: `D_800832C0`; alpha below 255: `gModelXluRenderModes`; else `gModelOpaRenderModes` |
+| characters (`actor_emitModel`) | draw mode 3 or 5: `D_800832C0`; alpha below 255: `gModelXluRenderModes`; else `gModelOpaRenderModes` |
+| attachments (`attach_draw`) | the attachment's alpha times the owner's below 255: `gModelXluRenderModes`; else `gModelOpaRenderModes` |
 | world objects (`gfx_drawObject`) | alpha below 255: `gWorldObjectXluRenderModes`, else `gWorldObjectOpaRenderModes` |
 | effect models (`modeleffect.c`) | either colour alpha below 255: Xlu, else Opa; flag 0x40: the NoZ tables |
 
@@ -178,6 +188,7 @@ after it calls an entry.
 |---|---|---|---|
 | characters (`actor_getDrawColours`, `actor_emitModel`) | tint, alpha 0 | tint, the actor's alpha | the actor's fog colour (0 without a fog mode), or the level fog colour when `LevelHeader.fogEnd` is set; alpha `actor_getFogAlpha` (distance: 255 near) |
 | world objects, level meshes (`texture_setTintColors`) | tint, alpha 255 | tint, the object's alpha (255 for levels) | not set by the draw |
+| effect models (`effect_drawModelEffect`) | the particle parameters (`math_pickPrimColour`): not ported; the viewer keeps 0, alpha 0 | the particle parameters (`math_pickEnvColour`): not ported; 0, alpha 255 | 0, 0, 0, 255 |
 
 `fogEnd` is 0 for every level of the US ROM. The fog alpha depends on the camera distance; the viewer
 offers a slider and starts at 255 (no fade). The level settings bank (0x15) is decoded by another worker

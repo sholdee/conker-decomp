@@ -462,6 +462,11 @@ describe('runtime frame', () => {
     expect(runtimeFrame(rt, { ...initialRuntimeState(rt), eyeState: 2 }).textures[6]).toBe(127);
     expect(runtimeFrame(rt, { ...s, slotOverride: { 6: 103 } }).textures[6]).toBe(103);
   });
+  it('keeps the effect models out of the tint rule (their colours are particle parameters)', () => {
+    const fx: ModelRuntime = { ...rt, draw: 'effect', face: undefined, look: undefined, scrolls: [], tintPreset: 0 };
+    const c = runtimeFrame(fx, { ...initialRuntimeState(fx), underwater: true, alpha: 10 }).colours;
+    expect(c).toEqual(actorColours(NO_TINT, 255, 255));
+  });
   it('picks the variant of a slot image and steps the clock', () => {
     const mesh = { images: [{ ref: { kind: 'slot', id: 6, offset: 0 } }] } as unknown as Parameters<typeof variantFor>[1];
     const s = initialRuntimeState(rt);

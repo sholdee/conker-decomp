@@ -23,6 +23,8 @@ export function RuntimePanel(props: {
   const { rt, state: s, set, frame } = props;
   const face = rt.face;
   const program = rt.level ? rt.level.levelId : -1;
+  // An applied expression sets both eye codes to 10 + its eye textures; the eye state then has no effect.
+  const exprEyes = !!s.face && s.face.eyeCode[0] >= 10 && s.face.eyeCode[1] >= 10;
   return (
     <div class="mv-rt">
       {face && s.face && (
@@ -41,14 +43,25 @@ export function RuntimePanel(props: {
               {face.expressions.length === 0 && <option value="0">none (no expression table)</option>}
             </select>
           </label>
-          <label class="mv-row" title="Actor.eyeCode: 0 open, 1 half, 2 closed (ModelDef.texture[eye][state])">
+          <label
+            class="mv-row"
+            title={
+              exprEyes
+                ? 'face_applyExpression set Actor.eyeCode to the expression\'s eye textures + 10: actor_updateEyes and blinking leave them alone, so the game shows the expression\'s eyes whatever the eye state (actor_bindSwapTextures)'
+                : 'Actor.eyeCode: 0 open, 1 half, 2 closed (ModelDef.texture[eye][state])'
+            }
+          >
             <span class="lbl">Eye state</span>
-            <select value={String(s.eyeState)} onChange={(e) => set({ ...s, eyeState: Number((e.target as HTMLSelectElement).value) })}>
-              <option value="-1">game ({s.face.eyeCode.join('/')})</option>
-              <option value="0">open</option>
-              <option value="1">half</option>
-              <option value="2">closed</option>
-            </select>
+            {exprEyes ? (
+              <span class="meta">set by the expression (texture table {s.face.eyeCode.map((c) => c - 10).join('/')})</span>
+            ) : (
+              <select value={String(s.eyeState)} onChange={(e) => set({ ...s, eyeState: Number((e.target as HTMLSelectElement).value) })}>
+                <option value="-1">game ({s.face.eyeCode.join('/')})</option>
+                <option value="0">open</option>
+                <option value="1">half</option>
+                <option value="2">closed</option>
+              </select>
+            )}
           </label>
           <label class="mv-row" title="face_updateBlink and actor_updateEyes, at 30 frames a second (gFrameTicks 2); press Play">
             <input type="checkbox" checked={s.blink} onChange={() => set({ ...s, blink: !s.blink, eyeState: -1 })} />
