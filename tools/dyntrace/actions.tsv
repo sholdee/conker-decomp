@@ -1,5 +1,5 @@
-# The probes of the action mode (dyntrace.sh --actions): player anims (F3), timed events and anim commands (F8),
-# script ops (F9), ActorCtl state changes (F6), footprints and their texture pickers (F7). Tags written uNNN, and the
+# The probes of the action mode (dyntrace.sh --actions): player anims, timed events and anim commands, script ops,
+# ActorCtl state changes, footprints and their texture pickers. Tags written uNNN, and the
 # dyn_logu calls, are distinct events (dyn_logu counts each distinct (level, tag, a, b, c, d) and logs the first one);
 # tally.py writes OUT/tally/*.tsv. An actor is dyn_actorKey: (Actor.type & 0xFF) << 8 | character_type.
 # 234 per frame (dyn_actionsFrame): a player's rt_context_b | weapon_status << 8 | type << 16 | character_type << 24

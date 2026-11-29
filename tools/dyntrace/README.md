@@ -39,6 +39,7 @@ of 3000 frames takes about 15 seconds, and the build takes about 10 seconds.
 - `NAME` is a script of `inputs.tsv`. It starts at frame 1300, the first frame where the player can move
   after the warp. `NAME@F` starts it at frame F.
 
+Two holds of one button must not overlap; two that touch (one ends where the next starts) become one hold.
 `tools/dyntrace/inputs.py --list` lists the scripts: `walk` (the pilot's walk), `stand`, `jump`, `hover`,
 `runjump`, `run`, `crouch`, `crouchwalk`, `attack`, `runattack`, `jumpattack`, `crouchattack`, `fire`,
 `firehold`, `aimfire`, `reload`, `strafe`, `look`, `camera`, `swim`, `dive`, `combat` and `mpfight`. A script
@@ -54,12 +55,23 @@ The keyboard stick is always pushed all the way, so the player runs and never wa
 ## Multiplayer matches
 
 `M<row>` starts a multiplayer match on the front end's first menu frame, the way the menu does: row `<row>`
-(0-12) of the mode table `gModeEntries` (`frontend.c`; the map is its second field) with 3 computer players,
-or `M<row>b<n>` with n of them (1-15). The human player is controller 1, so `--input` drives it. The warp
-(`warp.c`, and `dyn_mpWarpSetup`, which `levelpatch.py` adds to `frontend.c`) sets what the mode, CPU-player and
-team pages set (the mode row, its saved settings, `gRoster`, the teams), then fades to `save_setupMatch`. The
-match starts at about frame 1020. A level scenario `L<n>` of a multiplayer map does not start a match: the
-game goes back to the front end.
+(0-12) of the mode table `gModeEntries` (`frontend.c`; the map is its second field) with 3 computer players.
+`M<row>b<n>` asks for n of them (1-15). The human player is controller 1, so `--input` drives it. The warp
+(`warp.c`, and `dyn_mpWarpSetup`, which `levelpatch.py` adds to `frontend.c`) sets what the mode, join,
+CPU-player and team pages set (the mode row, its saved settings, `gRoster`, the teams, `D_800E0B8C`), then fades
+to `save_setupMatch`. It keeps the menu's limits, so the number of computer players can differ from n:
+
+- A free-for-all row (`teamSetup` < 0) gets at most `gPlayerCountLimits` - 1 computer players: 9, or 7 for
+  rows 1, 11 and 12. Player 1 gets the character of the join page, the bots the row's default.
+- A team row (0, 2, 8, 9, 10) is filled as the team page fills it. The team size comes from n + 1 players,
+  within the setup's `minSlots` and `maxSlots`. Team 1 is capped by `team1Max` (2 in rows 2 and 8). Player 1
+  is on team 0. For example, `M8b7` makes 5 computer players (4 on team 0 with player 1, 2 on team 1).
+
+The column `match_bots` of `scenarios.tsv` gives the number that the warp made. The match starts at about frame
+1020. The rows with an intro cue (0, 1, 2, 8, 9 and 10: the team rows and the tank row) skip the mode intro that
+the menu plays first (`save_playModeIntro`). That intro also sets `D_8008FD80`, which the results screen reads,
+so the results screen of these matches differs from the menu's. A level scenario `L<n>` of a multiplayer map
+does not start a match: the game goes back to the front end.
 
 ## Hit census and action probes
 
@@ -74,8 +86,11 @@ victim, the source) and `actor_runHitHandler` (the `gActorHitHandlers` index). `
 (`actions.tsv`) the anims that the players start (with the `gAnimStateProcs` entry and the previous anim), the
 changes of a player's `rt_context_b`, `weapon_status`, `Actor.type` and `character_type`, the timed events
 (`gTimedEventProcs`), the anim commands, the script ops (`gObjScriptHandlers`), `effect_spawnFootprint` and the
-13 texture pickers of `D_8008FD04`. Every row also has the caller of the probed function (`dyn_caller()`), so a
-reader sees every call path.
+13 texture pickers of `D_8008FD04`. Most tables also give the caller of the probed function (`dyn_caller()`), so
+a reader sees every call path: `hits_apply`, `hits_resolve`, `hits_scripted`, `hits_handler`, `anims`,
+`animcmds`, `footprints` and `pickers`. `hits_source`, `hits_rule`, `states`, `events` (the timed events) and
+`scriptops` have no caller column: their probe runs inside one dispatcher (or once per frame), so the caller
+says nothing.
 
 These probes count distinct events: `dyn_logu` keeps one entry per distinct (level, tag, values) with the
 number of calls and the first and last frame, and logs only the first call in the event ring. A probe that
@@ -99,13 +114,18 @@ From frame 1400 (`--gallery-start`), the runtime puts each part set (`gPartSets`
 angle plus 0, 90 and 180 degrees), takes a screenshot at each, and takes the set off again. A first round
 without a set gives the pictures to compare with. One set takes 45 frames. `OUT/tally/gallery.tsv` lists the
 sets and their pictures (`OUT/tally/gallery/`). The player's idle sequences are held off during the gallery.
+`--gallery`, `--hits`, `--actions` and `--probes` hook no `--funcs` functions unless you give `--funcs` (see
+"The size of the game code").
 A set that hangs the game stops its run; rarely, one hangs only after others: give it a run of its own.
 
 ## Rerun a probe
 
 ```sh
-tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk L4
+tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --input walk --frames 4600 L4
 ```
+
+With `--probes`, the run hooks no candidate functions unless `--funcs` is given (the game code has no room for
+both), so `report.tsv` is empty and the results are in `events.tsv`.
 
 A probe file has one probe per line. The fields are separated by tabs:
 
@@ -135,9 +155,9 @@ tools/dyntrace/dyntrace.sh --census --input walk --frames 4600 L4 L4s1 L4s2
 tools/dyntrace/dyntrace.sh --focus 0x5A,0x58 --frames 3000 L4
 ```
 
-`--census` (and `--focus`) hook no candidate functions unless `--funcs` is given: with all 174 entry
-hooks as well, the game code is larger than the 0x1FC000 bytes that the page-fault handler pages in, and
-the link fails. `--census` adds one hook to `actor_updateAll` (`census.tsv`). It runs after
+`--census`, `--focus`, `--gallery`, `--hits`, `--actions` and `--probes` hook no candidate functions unless
+`--funcs` is given: with all 174 entry hooks as well, the game code is larger than the 0x1FC000 bytes that the
+page-fault handler pages in, and the link fails. `--census` adds one hook to `actor_updateAll` (`census.tsv`). It runs after
 `collision_trySpawnRecords` and the parity flip, before the actor loop. Once per frame, `dyn_frame`
 (`runtime.c`) looks at the 26 actor slots. It keeps a table of each distinct (level, `Actor.type`,
 `character_type`) that it sees, and it logs a tag 252 event when the type or the character_type of a slot
@@ -223,10 +243,17 @@ emulator has 8 MB. `runtime.c` describes the layout.
 - **The size of the game code.** The page-fault handler pages in only 0x1FC000 bytes of game code, and the
   original leaves about 7.9 KB of room. The trace code, the probes and the entry hooks must fit in it, so
   `runtime.c` compiles only the parts of the modes that the run uses (`instrument.py --define`), and the hit and
-  action probes call one helper each. Hooking all 174 candidates together with `--census` does not fit.
+  action probes call one helper each. Hooking all 174 candidates together with a mode or with `--probes` does
+  not fit; a probe file gets the distinct-event code only if it uses a `uNNN` tag or one of its helpers.
 - **No tables in the trace code.** The trace code is appended to `mp3frame.c`, whose `.rodata`
-  `tools/rodata_extern.py` points at equal bytes in the ROM. That is right for a float literal, but a `switch`
-  jump table or a constant array then reads the wrong bytes. Write `if` chains and arithmetic instead.
+  `tools/rodata_extern.py` points at equal bytes in the ROM. A float literal works only if the ROM's rodata has
+  the same bytes; if not, the reference points at address 0 and the build writes `mp3frame.c.o.notes`. A
+  `switch` jump table or a constant array reads the wrong bytes (a `switch` hung the game). Initialized statics
+  are not allowed either. Write `if` chains and arithmetic, and use only floats that are in the ROM. The trace
+  code's zero-initialized statics move `game_data_BSS_END`; that is harmless.
+- **Idle anims depend on the build.** The idle-sequence rows of `--actions` (the anims of `anim_updateIdle` while
+  the player stands) change between builds of different sizes, for example with other probes. Compare such rows
+  only between runs of one build.
 - **Anti-tamper checks.** Seven places in the game add up a range of code (or read the ROM). When the
   sum is wrong, they damage the game. Two examples are `save_checkCodeTamper` and the check in `effect_spawnAttachedBursts`. When code moves,
   the `jal` targets in that range change, so the sums are wrong. Then the game crashes on the first frame

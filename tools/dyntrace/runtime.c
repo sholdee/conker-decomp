@@ -5,12 +5,13 @@
  * and mupen64plus emulates 8 MB, so nothing else writes there. tools/dyntrace/report.py reads the layout.
  *   0x80400000  'DYNT', layout version, slot count, ring size
  *   0x80400010  the warp mailbox ('DYNW', s16 level, s16 spawn point), written by the emulator front end
- *   0x80400018  set to 1 by dyn_menuPagesHook (warp.c) once the warp ran
- *   0x80400020  ring write index, entries dropped (ring full), entries dropped (tag cap)
+ *   0x80400018  set to 1 by dyn_menuPagesHook (warp.c) once the warp ran (a match: | its computer players << 8)
  *   0x8040001C  the multiplayer warp: u16 'MP' (0x4D50), then u16 mode row | bot count << 8 (warp.c)
+ *   0x80400020  ring write index, entries dropped (ring full), entries dropped (tag cap)
  *   0x80400030  the stub switch: u16 'ST' (0x5354), then a u16 mask with one bit per --stub function,
  *               written by the emulator front end in the +stub scenarios
  *   0x8040003C  the frame number, written by the emulator front end (m64run.py) every frame
+ *   0x80400040-0x804000BF  the shot request, the census, focus, distinct-event and gallery words (their sections)
  *   0x80400400  per-tag entry counts (256 words)
  *   0x80401000  one 128-byte slot per instrumented function (dyn_record)
  *   0x80430000  the event ring, 32-byte entries (dyn_log), up to 0x80700000
@@ -612,7 +613,7 @@ s32 dyn_hidden(s32 slot) {
 #endif /* DYN_MODE_CENSUS */
 
 #ifdef DYN_MODE_GALLERY
-/* ---- the part-set gallery (dyntrace.sh --gallery; F6) ----
+/* ---- the part-set gallery (dyntrace.sh --gallery) ----
  *   0x804000B0  the gallery mailbox, written by the emulator front end: u16 'GA' (0x4741), u16 first frame,
  *               u16 first part set, u16 last part set (1-based gPartSets ids, collision_createPartSet)
  * From the first frame, for each set: put it on the player (collision_createPartSet(&movement_obj[0], set, 1.0f, 0)),

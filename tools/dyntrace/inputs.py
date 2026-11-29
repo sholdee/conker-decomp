@@ -9,6 +9,7 @@ LIST is a comma-separated list. Each element is
   FIRST-LAST:BUTTON           a button held from frame FIRST to LAST (absolute frames)
   FIRST-LAST:BUTTON*N/P       N presses, one every P frames
 Example: --input jump,run@2000,5000-5004:B
+Two holds of one button must not overlap; two that touch (one ends where the next starts) become one hold.
 """
 import re
 import sys
@@ -36,7 +37,8 @@ def scripts():
 def expand_item(item, offset):
     m = ITEM.match(item)
     if not m:
-        die("bad item %r (FIRST-LAST:BUTTON or FIRST-LAST:BUTTON*N/P)" % item)
+        die("unknown script or bad item %r (a script of inputs.py --list, FIRST-LAST:BUTTON or FIRST-LAST:BUTTON*N/P)"
+            % item)
     first, last, button = int(m.group(1)), int(m.group(2)), m.group(3).upper()
     if button not in BUTTONS:
         die("unknown button %r in %r" % (button, item))
@@ -57,15 +59,30 @@ def expand(spec):
             continue
         name, _, at = el.partition("@")
         if name in table:
+            if at and not at.isdigit():
+                die("%r: the start frame after @ must be a number" % el)
             start = int(at) if at else START
             items = table[name][0]
             if items != "-":
                 for it in items.split(","):
                     out += expand_item(it, start)
-        elif at:
-            die("unknown script %r (see inputs.py --list)" % name)
+        elif at or ":" not in el:
+            die("unknown script or bad item %r (see inputs.py --list)" % el)
         else:
             out += expand_item(el, 0)
+    # m64run.py presses a key at FIRST and releases it at LAST. Two holds of one button that overlap would release
+    # it early: refuse them. Two that touch (one ends where the next starts) become one hold.
+    holds = sorted((int(i.split("-")[0]), int(i.split("-")[1].split(":")[0]), i.split(":")[1]) for i in out)
+    merged = []
+    for first, end, button in holds:
+        prev = [h for h in merged if h[2] == button]
+        if prev and first < prev[-1][1]:
+            die("the holds %d-%d:%s and %d-%d:%s overlap" % (prev[-1][0], prev[-1][1], button, first, end, button))
+        if prev and first == prev[-1][1]:
+            prev[-1][1] = end
+        else:
+            merged.append([first, end, button])
+    out = ["%d-%d:%s" % tuple(h) for h in sorted(merged)]
     return out
 
 

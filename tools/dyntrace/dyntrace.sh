@@ -13,10 +13,15 @@
 #              L<n>        boot straight into level n (enum LevelId in conker/include/conker/game.h)
 #              L<n>s<m>    the same, at spawn point m
 #              M<row>      a multiplayer match: row <row> of the mode table gModeEntries (frontend.c; 0-12), with
-#                          3 bots, or M<row>b<n> with n bots (1-15); the human player is controller 1
+#                          3 bots, or M<row>b<n> with about n bots (1-15): the warp keeps the menu's limits (a
+#                          free-for-all row at most 9 or 7 bots; a team row fills its teams as the team page does,
+#                          so the count follows from the team size; scenarios.tsv gives the count made). The human
+#                          player is controller 1. The rows with a mode intro (0-2, 8-10) skip it, so their results
+#                          screen differs from the menu's
 #              a suffix +stub runs the scenario with the --stub functions switched off (ablation)
 #   --funcs FILE     functions to hook at entry, one name per line (default: tools/dyntrace/candidates.txt;
-#                    none with --census/--focus)
+#                    none with --probes, --census, --focus, --gallery, --hits or --actions: the game code has
+#                    no room for both)
 #   --probes FILE    targeted probes (see instrument.py; example: tools/dyntrace/probes.tsv)
 #   --stub FUNC      a void function to switch off in the +stub scenarios (repeat; up to 16)
 #   --frames N       rendered frames per run (default 3000)
@@ -124,9 +129,11 @@ while [ $# -gt 0 ]; do
 done
 [ ${#SCEN[@]} -gt 0 ] || die "name at least one scenario (see --help)"
 for s in "${SCEN[@]}"; do
-  [[ "$s" =~ ^(attract|L[0-9]+(s[0-9]+)?|M([0-9]+)(b([0-9]+))?)(\+stub)?$ ]] || die "bad scenario: $s"
-  if [ -n "${BASH_REMATCH[3]}" ]; then
-    [ "${BASH_REMATCH[3]}" -le 12 ] && [ "${BASH_REMATCH[5]:-3}" -ge 1 ] && [ "${BASH_REMATCH[5]:-3}" -le 15 ] \
+  # numbers without leading zeros (bash and m64run.py would read 08 as octal)
+  N='(0|[1-9][0-9]*)'
+  [[ "$s" =~ ^(attract|L$N(s$N)?|M$N(b$N)?)(\+stub)?$ ]] || die "bad scenario: $s"
+  if [[ "$s" =~ ^M([0-9]+)(b([0-9]+))? ]]; then
+    [ "${BASH_REMATCH[1]}" -le 12 ] && [ "${BASH_REMATCH[3]:-3}" -ge 1 ] && [ "${BASH_REMATCH[3]:-3}" -le 15 ] \
       || die "bad match scenario: $s (M<row 0-12>b<bots 1-15>)"
   fi
 done
@@ -201,9 +208,9 @@ fi
 echo "== applying the edits to a copy: $OUT/tree"
 rm -rf "$OUT/tree"
 cp -a --reflink=auto "$OUT/base" "$OUT/tree"
-if { [ "$CENSUS$HITS$ACTIONS" != 000 ] || [ -n "$GALLERY" ]; } && [ "$FUNCS_SET" = 0 ]; then
-  # --census, --focus, --gallery, --hits and --actions hook no functions by default: with the 174 entry hooks too,
-  # the game code grows past the 0x1FC000 bytes that the page-fault handler pages in, and the link fails
+if { [ "$CENSUS$HITS$ACTIONS" != 000 ] || [ -n "$GALLERY$PROBES" ]; } && [ "$FUNCS_SET" = 0 ]; then
+  # --probes, --census, --focus, --gallery, --hits and --actions hook no functions by default: with the 174 entry
+  # hooks too, the game code grows past the 0x1FC000 bytes that the page-fault handler pages in, and the link fails
   : >"$OUT/funcs.txt"
 else
   cp "$FUNCS" "$OUT/funcs.txt"
@@ -211,7 +218,11 @@ fi
 IARGS=(/conker --funcs /out/funcs.txt --map /out/map.tsv)
 if [ -n "$PROBES" ]; then cp "$PROBES" "$OUT/probes.tsv"; IARGS+=(--probes /out/probes.tsv); fi
 # the parts of runtime.c that the run needs (the game code has only about 7.9 KB of room: see runtime.c)
-if [ "$HITS$ACTIONS" != 00 ] || [ -n "$PROBES" ]; then IARGS+=(--define DYN_MODE_DISTINCT); fi
+# a probe file needs the distinct-event code only for a uNNN tag or a helper of that part of runtime.c
+DISTINCT_USE='[[:space:]]u[0-9]|dyn_(logu|actorKey|ownerKey|ctx|anim|source|hitTable|hitApply|hitResolve|hitScripted|playerAnim|timedEvent|scriptOp|actionsFrame)\b'
+if [ "$HITS$ACTIONS" != 00 ] || { [ -n "$PROBES" ] && grep -v '^#' "$PROBES" | grep -qE "$DISTINCT_USE"; }; then
+  IARGS+=(--define DYN_MODE_DISTINCT)
+fi
 if [ "$CENSUS" = 1 ]; then IARGS+=(--probes /dyntrace/census.tsv --define DYN_MODE_CENSUS); fi
 if [ -n "$FOCUS" ]; then IARGS+=(--probes /dyntrace/focus.tsv --define DYN_MODE_FOCUS); fi
 if [ -n "$GALLERY" ]; then IARGS+=(--probes /dyntrace/gallery.tsv --define DYN_MODE_GALLERY); fi

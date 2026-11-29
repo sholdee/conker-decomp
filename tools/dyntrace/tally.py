@@ -163,6 +163,9 @@ def main():
             e = struct.unpack_from(">8I", buf, UNIQ - BASE + 32 * i)
             if e[0] & 0x80000000:
                 rows.append((s, e[0] >> 8 & 0xFF, e[0] & 0xFF) + e[1:8])
+    # the tables of an earlier run in the same output directory go first
+    for f in ["distinct.tsv", "gallery.tsv"] + [d[0] for d in decoders(None).values()]:
+        (out / "tally" / f).unlink(missing_ok=True)
     shots = gallery(out, scen)
     if not rows and not shots:
         return
