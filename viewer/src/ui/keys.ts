@@ -52,6 +52,10 @@ export const ACTIONS: Action[] = [
   { id: 'next', keys: [']'], label: 'Open the next asset in the tree', group: 'General' },
   { id: 'play', keys: ['Space'], label: 'Play or pause (audio, animation, playback)', group: 'General', notOnControls: true },
   { id: 'help', keys: ['?'], label: 'Show this list of shortcuts', group: 'General' },
+  { id: 'frameBack', keys: [','], label: 'One game frame back (cutscene playback)', group: 'General' },
+  { id: 'frameNext', keys: ['.'], label: 'One game frame forward (cutscene playback)', group: 'General' },
+  { id: 'loop', keys: ['l'], label: 'Loop on / off (cutscene playback)', group: 'General' },
+  { id: 'cutsceneCamera', keys: ['c'], label: 'Cutscene camera / free camera (cutscene playback)', group: '3D view' },
 
   { id: 'fit', keys: ['f'], label: 'Fit the content in the view', group: 'Viewport' },
   { id: 'reset', keys: ['0'], label: '100% (2D) or reset the camera (3D)', group: 'Viewport' },

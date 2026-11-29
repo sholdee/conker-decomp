@@ -15,6 +15,8 @@ import { measureAll, pathPosition, type MeasuredPath } from './evaluate.ts';
 import { looksLikeSeqFile, parseSeqFile, type SeqFile } from './seqfile.ts';
 import { buildTimeline, EU_TIMING_NOTE, type CutsceneTimeline } from './timeline.ts';
 import { srt, vtt } from './subtitles.ts';
+import { buildStage, type CutsceneStage } from './stage.ts';
+import { cutsceneGlb } from './gltf.ts';
 
 export interface CutsceneValue {
   version: string;
@@ -26,6 +28,8 @@ export interface CutsceneValue {
   paths: (MeasuredPath | null)[];
   /** Per track: the path sampled at 0, 1, ... 100 % (cutscene_getTrackPos), for plotting. */
   plots: ([number, number, number][] | null)[];
+  /** The actors, objects and level the playback stage loads (stage.ts). */
+  stage: CutsceneStage;
 }
 
 export interface CutscenePartValue {
@@ -65,8 +69,10 @@ function decodeCutscene(bytes: Uint8Array, a: Asset, ex: Explorer): Decoded<Cuts
     for (let p = 0; p <= 100; p++) pts.push(pathPosition(keys, paths[i], p)!);
     return pts;
   });
+  const stage = buildStage(ex, file, timeline, level);
   const links = new Map<string, string>();
   for (const t of timeline.tracks) for (const e of t.events) for (const r of e.refs ?? []) links.set(r.id, r.rel);
+  for (const l of stage.links) if (!links.has(l.id)) links.set(l.id, l.rel);
   let covered = parsed.covered;
   let padding = parsed.padding;
   if (root) {
@@ -76,7 +82,7 @@ function decodeCutscene(bytes: Uint8Array, a: Asset, ex: Explorer): Decoded<Cuts
     padding = local.padding;
   }
   return {
-    value: { version: ex.version.id, level, cutscene, file, timeline, paths, plots },
+    value: { version: ex.version.id, level, cutscene, file, timeline, paths, plots, stage },
     covered,
     padding,
     warnings: parsed.warnings.length ? parsed.warnings : undefined,
@@ -131,12 +137,18 @@ export const cutscene: FormatModule<CutsceneValue> = {
               ...v.timeline,
               header: { numTracks: v.file.numTracks, numChannelLists: v.file.numChannelLists, numEventLists: v.file.numEventLists, numTexts: v.file.numTexts },
               pathLengths: v.paths.map((p) => p?.length ?? null),
+              stage: v.stage,
             },
             null,
             1,
           ),
         },
       ],
+    },
+    {
+      id: 'glb',
+      label: 'Camera and actor motion (glTF .glb)',
+      run: (v, a, ex) => cutsceneGlb(v, a, ex),
     },
     {
       id: 'srt',

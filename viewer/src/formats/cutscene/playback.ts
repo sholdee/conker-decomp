@@ -1,0 +1,384 @@
+// The playback model of a cutscene: one clock in game ticks, and what every track drives at a tick (the
+// camera shot, the actors and their animation state, the world objects, the subtitles, the letterbox).
+// Pure: no DOM and no three.js, so the view, the .glb export and the tests share it.
+//
+// Clock (src: src/game/Cutscene/Sequence/sequence.c:cutscene_prescanEvents, cutscene_advanceTime,
+// src/game/Game/MainLoop/mainloop.c:game_updateFrameTiming): the scene starts at gCutsceneStartTime and each
+// game frame adds gRawFrameTicks, the VI retraces since the last frame (60 a second on NTSC). The game
+// runs a cutscene at a whole number of retraces per frame (2: 30 frames a second), so the clock moves in
+// steps of that many ticks, and stops at gCutsceneEndTimes.
+
+import { buildBoneMatrices, type AnimChannel, type Bone } from '../anim/eval.ts';
+import type { AnimHeader } from '../anim/header.ts';
+import { evalTrack, type TrackState } from './evaluate.ts';
+import type { CutsceneValue } from './index.ts';
+import { framePlaying, type StageActor, type StageAnim } from './stage.ts';
+import type { SubtitleCue } from './timeline.ts';
+
+const f = Math.fround;
+const UNSET = -9999;
+export type Vec3 = [number, number, number];
+
+/** gFrameTicks per game frame that the clock steps by (2: 30 frames a second on NTSC). */
+export const DEFAULT_TICKS_PER_FRAME = 2;
+
+export interface Clock {
+  ticksPerSecond: number;
+  ticksPerFrame: number;
+  start: number;
+  end: number;
+}
+
+export function clockOf(v: CutsceneValue, ticksPerFrame = DEFAULT_TICKS_PER_FRAME): Clock {
+  const tl = v.timeline;
+  return { ticksPerSecond: tl.ticksPerSecond, ticksPerFrame, start: tl.startTime, end: Math.max(tl.startTime, tl.endTime) };
+}
+
+/** The tick the game shows `seconds` after the scene started: whole frames of ticksPerFrame, clamped to the end. */
+export function tickAt(c: Clock, seconds: number): number {
+  const frames = Math.floor((Math.max(0, seconds) * c.ticksPerSecond) / c.ticksPerFrame + 1e-9);
+  return Math.min(c.end, c.start + frames * c.ticksPerFrame);
+}
+
+/** Seconds after the scene's start at which the game reaches tick `t`. */
+export const secondsAt = (c: Clock, t: number): number => (t - c.start) / c.ticksPerSecond;
+
+/** The game frame (0 at the start) that shows tick `t`, and the number of frames of the whole scene. */
+export const frameOf = (c: Clock, t: number): number => Math.floor((t - c.start) / c.ticksPerFrame);
+export const frameCount = (c: Clock): number => Math.ceil((c.end - c.start) / c.ticksPerFrame) + 1;
+/** The tick of game frame `n` (clamped). */
+export const tickOfFrame = (c: Clock, n: number): number => Math.min(c.end, c.start + Math.max(0, n) * c.ticksPerFrame);
+
+// ---- camera ----------------------------------------------------------------------------------------------
+
+/** The view 0 FOVs a one-player game sets (src: src/game/View/Views/views.c: fovX 60.6, fovY 50). */
+export const VIEW_FOV_X = 60.6;
+export const VIEW_FOV_Y = 50;
+
+/** gCamShot as cutscene_applyTracks fills it, turned into what the camera code makes of it. */
+export interface CameraShot {
+  track: number;
+  /** 0: look at a point (targetId 1-3); 1: aim by the track's own angles (targetId 0). */
+  mode: 0 | 1;
+  eye: Vec3;
+  focus: Vec3;
+  /** Camera.Roll, degrees (the track's roll negated): the view matrix is rotated by it about the view axis. */
+  roll: number;
+  /** view_widenFov: frustumFovX / frustumFovY in degrees (the view FOVs + tilts + gViewFovOffset). */
+  fovX: number;
+  fovY: number;
+}
+
+const clamp = (x: number, lo: number, hi: number) => (x < lo ? lo : x > hi ? hi : x);
+
+/** The camera track the scene shows at tick `t` (cutscene_pickCameraTrack, then the type-3 cuts). */
+export function cameraTrackAt(v: CutsceneValue, t: number): number {
+  let cam = v.timeline.initialCamera;
+  for (const c of v.timeline.cameraCuts) if (c.time <= t) cam = c.track;
+  return cam;
+}
+
+/**
+ * The shot of camera track `track` at the frame's track states. Null when cutscene_applyTracks skips it (no
+ * channel or path keys, or the object it looks at does not exist): the camera then keeps its last shot.
+ * src: sequence.c:cutscene_applyTracks (type 1); src/game/Camera/CameraMessages/cameramessages.c (message 7);
+ *      src/game/View/Projection/projection.c:view_widenFov
+ */
+export function cameraShot(v: CutsceneValue, states: TrackState[], track: number, lookup: { actor: (id: number) => Vec3 | undefined; object: (id: number) => Vec3 | undefined }): CameraShot | null {
+  const info = v.file.infos[track];
+  if (!info || info.type !== 1 || !v.file.channels[track]?.length || !v.file.paths[track]?.length) return null;
+  const s = states[track];
+  const fovOffset = s.unk34 === UNSET ? 0 : clamp(s.unk34, -20, 40);
+  const tilt3C = s.unk3C === UNSET ? 0 : clamp(s.unk3C, -20, 40);
+  const tilt40 = s.unk40 === UNSET ? 0 : clamp(s.unk40, -20, 40);
+  const eye: Vec3 = [s.x, s.y, s.z];
+  let focus: Vec3;
+  let mode: 0 | 1 = 0;
+  let roll: number;
+  if (info.targetId === 1 || info.targetId === 2 || info.targetId === 3) {
+    let p: Vec3 | undefined;
+    if (info.targetId === 1) {
+      const o = states[(info.refId << 24) >> 24];
+      p = o ? [o.x, o.y, o.z] : undefined;
+    } else p = info.targetId === 2 ? lookup.actor(info.refId) : lookup.object(info.refId);
+    if (!p) return null;
+    focus = [p[0], f(f(p[1] + info.yOffset) + s.yOffset), p[2]];
+    roll = -s.roll;
+  } else if (info.targetId === 0) {
+    mode = 1;
+    eye[1] = f(eye[1] + s.yOffset);
+    // src: cameramessages.c (message 7, other modes): the focus is (0, 0, -400) turned by pitch and then yaw.
+    const norm = (a: number) => {
+      while (a > 180) a -= 360;
+      return a;
+    };
+    const pitch = norm(s.pitch) * 0.01745329238;
+    const yaw = norm(s.yaw) * 0.01745329238;
+    const z0 = -400;
+    const y = Math.sin(pitch) * -z0;
+    const z1 = Math.cos(pitch) * z0;
+    focus = [Math.sin(yaw) * z1 + eye[0], y + eye[1], Math.cos(yaw) * z1 + eye[2]];
+    roll = -norm(s.roll);
+  } else return null;
+  return { track, mode, eye, focus, roll, fovX: VIEW_FOV_X + tilt3C + fovOffset, fovY: VIEW_FOV_Y + tilt40 + fovOffset };
+}
+
+/**
+ * The projection guPerspectiveF builds (Rare's version: the "aspect" argument is the horizontal FOV), as a
+ * column-major 4x4 for three.js: x scale cot(fovX / 2), y scale cot(fovY / 2).
+ * src: src/libultra/gu/guPerspectiveF.c, src/game/View/Projection/projection.c:view_buildProjection
+ */
+export function projection(shot: Pick<CameraShot, 'fovX' | 'fovY'>, near: number, far: number): number[] {
+  const cx = 1 / Math.tan((shot.fovX * Math.PI) / 360);
+  const cy = 1 / Math.tan((shot.fovY * Math.PI) / 360);
+  const a = (near + far) / (near - far);
+  const b = (2 * near * far) / (near - far);
+  // Row-vector mf[row][col]: mf[0][0] = cx, mf[1][1] = cy, mf[2][2] = a, mf[2][3] = -1, mf[3][2] = b.
+  // Column-major for column vectors is the same array read as mf rows.
+  return [cx, 0, 0, 0, 0, cy, 0, 0, 0, 0, a, -1, 0, 0, b, 0];
+}
+
+// ---- actors and objects ----------------------------------------------------------------------------------
+
+/** math_mtxRotateRPY(F) rows (degrees): R = Rx * Ry * Rz for row vectors, as the bone code builds it. */
+export function rpyRows(x: number, y: number, z: number): [Vec3, Vec3, Vec3] {
+  const r = Math.PI / 180;
+  const [sx, cx, sy, cy, sz, cz] = [Math.sin(x * r), Math.cos(x * r), Math.sin(y * r), Math.cos(y * r), Math.sin(z * r), Math.cos(z * r)];
+  return [
+    [cy * cz, cy * sz, -sy],
+    [sx * sy * cz - cx * sz, sx * sy * sz + cx * cz, sx * cy],
+    [cx * sy * cz + sx * sz, cx * sy * sz - sx * cz, cx * cy],
+  ];
+}
+
+export interface ActorFrame {
+  id: number;
+  /** The track whose state was applied last this frame, or -1 (the actor stands at its spawn). */
+  track: number;
+  pos: Vec3;
+  /** Actor.vtilt, theta (yaw + 180), lean_angle: degrees. */
+  pitch: number;
+  theta: number;
+  lean: number;
+  scaleXZ: number;
+  scaleY: number;
+  /** actor_fadeCommand alpha, 0-255. */
+  alpha: number;
+  /** The animation stretch playing, its frame, and the cross-fade from the previous one. */
+  anim?: { seg: StageAnim; frame: number; prev?: { seg: StageAnim; frame: number }; blendTimer: number };
+  face: { expression: number; defaultExpression: number; expressionTime: number; eyeCode: [number | undefined, number | undefined]; eyeTime: [number, number] };
+  /** cutscene_getHeadAngles: unk40 yaw, unk3C pitch (0 where unset). */
+  head: { yaw: number; pitch: number };
+}
+
+export interface ObjectFrame {
+  track: number;
+  id: number;
+  pos: Vec3;
+  /** WorldObject.t, u, v (pitch, yaw, roll) in degrees. */
+  rot: Vec3;
+  scale: Vec3;
+  alpha: number;
+}
+
+/** The root transform actor_emitModel passes to actor_computeBones (MtxF, row-major, 16 floats).
+ *  src: src/game/Actor/ObjectUpdate/objectupdate.c (math_mtxRotScaleF(mtx, vtilt, theta, lean_angle, scale_xz, scale_y, scale_xz)) */
+export function actorRoot(a: Pick<ActorFrame, 'pos' | 'pitch' | 'theta' | 'lean' | 'scaleXZ' | 'scaleY'>): Float32Array {
+  const rows = rpyRows(a.pitch, a.theta, a.lean);
+  const sc = [a.scaleXZ, a.scaleY, a.scaleXZ];
+  const m = new Float32Array(16);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) m[r * 4 + c] = rows[r][c] * sc[r];
+  m[12] = a.pos[0];
+  m[13] = a.pos[1];
+  m[14] = a.pos[2];
+  m[15] = 1;
+  return m;
+}
+
+/** A world object's model matrix: scale, then pitch/roll, then yaw, then the position (row vectors).
+ *  src: src/game/Gfx/WorldObject/worldobject.c:gfx_getObjectRotationMtx, gfx_getObjectModelMtx */
+export function objectMatrix(o: Pick<ObjectFrame, 'pos' | 'rot' | 'scale'>): Float32Array {
+  const yaw = rpyRows(0, o.rot[1], 0);
+  const pr = rpyRows(o.rot[0], 0, o.rot[2]);
+  const m = new Float32Array(16);
+  for (let r = 0; r < 3; r++)
+    for (let c = 0; c < 3; c++) {
+      let s = 0;
+      for (let k = 0; k < 3; k++) s += pr[r][k] * yaw[k][c];
+      m[r * 4 + c] = s * o.scale[r];
+    }
+  m[12] = o.pos[0];
+  m[13] = o.pos[1];
+  m[14] = o.pos[2];
+  m[15] = 1;
+  return m;
+}
+
+const hasKeys = (v: CutsceneValue, track: number) => !!v.file.channels[track]?.length && !!v.file.paths[track]?.length;
+
+/** The animation state of an actor at tick `t`. src: stage.ts (the schedule); actor_startAnimState (the blend) */
+export function animAt(a: StageActor, t: number): ActorFrame['anim'] {
+  let i = -1;
+  for (let k = 0; k < a.anims.length; k++) if (a.anims[k].start <= t) i = k;
+  if (i < 0) return undefined;
+  const seg = a.anims[i];
+  if (seg.stops || !seg.clip) return undefined;
+  const frame = framePlaying(seg, t);
+  let prev: { seg: StageAnim; frame: number } | undefined;
+  let blendTimer = 0;
+  if (seg.blendStep && i > 0) {
+    // blendTimer starts at 0x3FF and anim_advance takes blendStep * gFrameTicks from it each frame; the
+    // previous clip (channel 1) is not advanced meanwhile.
+    blendTimer = 0x3ff - seg.blendStep * (t - seg.start);
+    const p = a.anims[i - 1];
+    if (blendTimer > 0 && p.clip && !p.stops) prev = { seg: p, frame: framePlaying(p, seg.start) };
+    else blendTimer = 0;
+  }
+  return { seg, frame, prev, blendTimer };
+}
+
+function faceAt(a: StageActor, t: number): ActorFrame['face'] {
+  let expression = 0, defaultExpression = 0, expressionTime = -1;
+  for (const fc of a.faces) {
+    if (fc.time > t) break;
+    if (fc.setDefault) defaultExpression = fc.expression;
+    else if (fc.end === undefined || t < fc.end) {
+      expression = fc.expression;
+      expressionTime = fc.time;
+    } else if (expression === fc.expression) expression = 0;
+  }
+  const eyeCode: [number | undefined, number | undefined] = [undefined, undefined];
+  const eyeTime: [number, number] = [-1, -1];
+  for (const e of a.eyes) {
+    if (e.time > t) break;
+    eyeCode[e.eye] = e.code;
+    eyeTime[e.eye] = e.time;
+  }
+  return { expression, defaultExpression, expressionTime, eyeCode, eyeTime };
+}
+
+export interface StageFrame {
+  tick: number;
+  states: TrackState[];
+  cameraTrack: number;
+  camera: CameraShot | null;
+  actors: ActorFrame[];
+  objects: ObjectFrame[];
+  /** gLetterbox amount, 0-1, or 0 when off. */
+  letterbox: number;
+}
+
+/** Everything the tracks drive at tick `t`, in the order of one game frame (cutscene_evalTracks, then the
+ *  object tracks, then the camera). src: sequence.c:cutscene_evalTracks, cutscene_applyTracks, cutscene_applyObjectTrack */
+export function sampleFrame(v: CutsceneValue, t: number): StageFrame {
+  const states = v.timeline.tracks.map((tr) => evalTrack(v.file, v.paths, tr.index, t));
+  const actors: ActorFrame[] = v.stage.actors.map((a) => {
+    const fr: ActorFrame = {
+      id: a.id,
+      track: -1,
+      pos: a.spawn ? [a.spawn.x, a.spawn.y, a.spawn.z] : [0, 0, 0],
+      pitch: 0,
+      theta: a.spawn ? a.spawn.angleDeg : 0,
+      lean: 0,
+      scaleXZ: a.spawn?.xzScale || 1,
+      scaleY: a.spawn?.yScale || 1,
+      alpha: 255,
+      anim: animAt(a, t),
+      face: faceAt(a, t),
+      head: { yaw: 0, pitch: 0 },
+    };
+    for (const track of a.tracks) {
+      if (!hasKeys(v, track)) continue;
+      const s = states[track];
+      fr.track = track;
+      fr.pos = [s.x, f(s.y + s.yOffset), s.z];
+      if (s.unk18 !== UNSET) fr.scaleXZ = f(s.unk18 * f(0.009999999776));
+      if (s.unk1C !== UNSET) fr.scaleY = f(s.unk1C * f(0.009999999776));
+      fr.pitch = s.pitch;
+      let angle = f(s.yaw + 180);
+      while (angle >= 360) angle = f(angle - 360);
+      while (angle < 0) angle = f(angle + 360);
+      fr.theta = angle;
+      fr.lean = s.roll;
+      fr.alpha = clamp(s.unk34, 0, 255);
+      fr.head = { yaw: s.unk40 === UNSET ? 0 : s.unk40, pitch: s.unk3C === UNSET ? 0 : s.unk3C };
+    }
+    return fr;
+  });
+  const objects: ObjectFrame[] = v.stage.objects.map((o) => {
+    const s = states[o.track];
+    const sp = o.spawn;
+    const fr: ObjectFrame = {
+      track: o.track,
+      id: o.id,
+      pos: sp ? [sp.x, sp.y, sp.z] : [s.x, s.y, s.z],
+      rot: sp ? [sp.rotX, sp.rotY, sp.rotZ] : [0, 0, 0],
+      scale: sp ? [sp.scaleX, sp.scaleY, sp.scaleZ] : [1, 1, 1],
+      alpha: 255,
+    };
+    if (!hasKeys(v, o.track)) return fr;
+    // src: cutscene_applyTracks (type 3)
+    fr.pos = [s.x, f(s.y + s.yOffset), s.z];
+    fr.rot = [s.pitch, s.yaw, s.roll];
+    if (s.unk18 !== UNSET) fr.scale[0] = f(s.unk18 * f(0.01));
+    if (s.unk1C !== UNSET) fr.scale[1] = f(s.unk1C * f(0.01));
+    if (s.unk20 !== UNSET) fr.scale[2] = f(s.unk20 * f(0.01));
+    const al = Math.trunc(s.unk34);
+    fr.alpha = al >= 0x100 ? 255 : al < 0 ? 0 : al;
+    return fr;
+  });
+  const cameraTrack = cameraTrackAt(v, t);
+  const camera = cameraShot(v, states, cameraTrack, {
+    actor: (id) => actors.find((a) => a.id === id)?.pos,
+    object: (id) => objects.find((o) => o.id === id)?.pos,
+  });
+  let letterbox = 0;
+  for (const l of v.stage.letterbox) {
+    if (l.start <= t && t < l.end) {
+      // src: src/game/Screen/ViewEffects/vieweffects.c:screen_drawLetterbox (*gLetterbox percent, clamped)
+      letterbox = clamp(states[l.track].unk28 * 0.009999999776, 0, 1);
+    }
+  }
+  return { tick: t, states, cameraTrack, camera, actors, objects, letterbox };
+}
+
+/** The letterbox bars screen_drawLetterbox draws, as fractions of the view height (top bar, bottom bar). */
+export function letterboxBars(amount: number, viewHeight = 240): [number, number] {
+  if (amount <= 0) return [0, 0];
+  const top = Math.max(0, -30 + (viewHeight * 0.7 + 30) * amount) / viewHeight;
+  const bottom = Math.max(0, -30 + (viewHeight * 0.3 + 30) * amount) / viewHeight;
+  return [Math.min(1, top), Math.min(1, bottom)];
+}
+
+/** The subtitle cues on screen at tick `t` in `language`. */
+export const subtitlesAt = (v: CutsceneValue, t: number, language = 0): SubtitleCue[] =>
+  v.timeline.subtitles.filter((c) => c.language === language && c.start <= t && t < c.end && c.content.trim() !== '');
+
+// ---- poses -----------------------------------------------------------------------------------------------
+
+/** What buildBoneMatrices needs of a clip (an AnimClipValue has these). */
+export interface ClipData {
+  header: AnimHeader;
+  frames: Uint8Array;
+  numFrames: number;
+}
+
+/**
+ * The bone matrices of an actor at a frame: the clip (and the clip it blends from) evaluated by the port of
+ * anim_buildBoneMatrices, under the actor's root transform. Without an animation it is the bind pose
+ * under the root transform. Matrices are row-major MtxF by Bone.matrix.
+ */
+export function actorPose(a: ActorFrame, bones: Bone[], clip: (id: string) => ClipData | undefined, sine?: ArrayLike<number>): Float32Array | null {
+  const root = actorRoot(a);
+  const an = a.anim;
+  const ch = (seg: StageAnim, frame: number): AnimChannel | undefined => {
+    const c = clip(seg.clip!);
+    return c ? { h: c.header, frames: c.frames, numFrames: seg.numFrames || c.numFrames, frame } : undefined;
+  };
+  const c0 = an && ch(an.seg, an.frame);
+  if (!c0 || c0.h.numBones !== bones.length) return null;
+  const prev = an.prev && an.blendTimer > 0 ? ch(an.prev.seg, an.prev.frame) : undefined;
+  const ok = prev && prev.h.numBones === bones.length;
+  const r = buildBoneMatrices(c0, bones, { root, sine, previous: ok ? prev : undefined, blendTimer: ok ? an.blendTimer : 0 });
+  return r.matrices;
+}

@@ -1,0 +1,406 @@
+// The three.js side of cutscene playback: the level backdrop, one skinned model per actor, the world
+// objects the tracks move, and two cameras (the game's camera shot, or the shared free CameraRig).
+// The per-frame values come from playback.ts; this file only turns them into objects and draws.
+
+import * as THREE from 'three';
+import { buildScene, type BuiltScene } from '../../render/scene.ts';
+import { CameraRig } from '../../render/camera.ts';
+import { initialRuntimeState, runtimeFrame, variantFor, withExpression, type RuntimeState } from '../../runtime/model.ts';
+import type { Client } from '../../ui/client.ts';
+import type { Bone as AnimBone } from '../anim/eval.ts';
+import type { AnimClipValue } from '../anim/index.ts';
+import type { DecodedModel } from '../model/common.ts';
+import { SHADOW_PART } from '../model/index.ts';
+import { levelBackdropProvider, type LevelBackdrop } from './backdrop.ts';
+import type { CutsceneValue } from './index.ts';
+import { actorPose, actorRoot, objectMatrix, projection, type ActorFrame, type ClipData, type StageFrame } from './playback.ts';
+import { bindPose, bindTranslations, skin, type SkinSource } from './skin.ts';
+
+/** The game's directional light follows the camera (light_easePlayerLight); shown from the viewer, a little above. */
+const GAME_LIGHT_DIR: [number, number, number] = [0, 0.35, 1];
+
+/** Pushes a model's run-time frame into a built scene: slot textures, tile offsets, colours and lights. */
+export function applyRuntime(built: BuiltScene, d: DecodedModel, frame: number, state?: RuntimeState) {
+  const rt = d.runtime;
+  if (!rt) return;
+  const s = { ...(state ?? initialRuntimeState(rt)), frame };
+  const f = runtimeFrame(rt, s);
+  for (const [i, variant] of variantFor(rt, d.mesh, f)) built.setImage(i, variant ? variant.decoded : null);
+  built.setTileOffsets(f.tileOffsets);
+  built.setColours(f.colours);
+  built.setLights({ ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR });
+}
+
+/** One actor: its model, skinned on the CPU by the bone matrices of each frame. */
+class ActorModel {
+  readonly built: BuiltScene;
+  private src: SkinSource;
+  private pos: THREE.BufferAttribute;
+  private nrm: THREE.BufferAttribute;
+  private bones: AnimBone[];
+  private faceKey = '';
+  private rs?: RuntimeState;
+
+  readonly model: DecodedModel;
+
+  constructor(model: DecodedModel) {
+    this.model = model;
+    // Own copies of the vertex arrays: the attributes are rewritten every frame.
+    const mesh = { ...model.mesh, positions: model.mesh.positions.slice(), normals: model.mesh.normals.slice() };
+    this.built = buildScene(mesh, model.images);
+    for (const g of this.built.groups) {
+      g.mesh.visible = g.part < SHADOW_PART;
+      g.mesh.frustumCulled = false;
+    }
+    const geo = this.built.groups[0]?.mesh.geometry;
+    this.pos = geo?.getAttribute('position') as THREE.BufferAttribute;
+    this.nrm = geo?.getAttribute('normal') as THREE.BufferAttribute;
+    this.src = { positions: model.mesh.positions, normals: model.mesh.normals, matrixIds: model.mesh.matrixIds, bind: bindTranslations(model.bones) };
+    this.bones = model.bones.map((b) => ({ parent: b.parent, matrix: b.matrix, channel: b.channel, pos: b.offset }));
+    if (model.runtime) {
+      this.rs = initialRuntimeState(model.runtime);
+      applyRuntime(this.built, model, 0, this.rs);
+    }
+  }
+
+  get boneCount() {
+    return this.bones.length;
+  }
+
+  /** Poses the mesh for one frame. Returns the matrices used (for the skeleton export and the tests). */
+  update(a: ActorFrame, clip: (id: string) => ClipData | undefined, sine: ArrayLike<number> | undefined, gameFrame: number) {
+    const root = actorRoot(a);
+    const pose = actorPose(a, this.bones, clip, sine) ?? bindPose(this.src.bind, root);
+    if (this.pos) {
+      skin(this.src, pose, root, this.pos.array as Float32Array, this.nrm.array as Float32Array);
+      this.pos.needsUpdate = true;
+      this.nrm.needsUpdate = true;
+    }
+    this.built.root.visible = a.alpha > 0;
+    // Face: the expression the events request, the eye codes they set, the head turn for the eye tiles.
+    const rt = this.model.runtime;
+    if (rt && this.rs) {
+      const key = `${a.face.expression}/${a.face.defaultExpression}/${a.face.eyeCode.join()}/${Math.round(a.head.yaw)}/${Math.round(a.head.pitch)}/${gameFrame >> 3}`;
+      if (key !== this.faceKey) {
+        this.faceKey = key;
+        let s = initialRuntimeState(rt);
+        if (s.face) s = { ...s, face: { ...s.face, defaultExpression: a.face.defaultExpression } };
+        if (a.face.expression || a.face.defaultExpression) s = withExpression(rt, s, a.face.expression || a.face.defaultExpression);
+        if (s.face) {
+          const ec: [number, number] = [...s.face.eyeCode] as [number, number];
+          for (const e of [0, 1]) if (a.face.eyeCode[e] !== undefined && a.face.eyeTime[e] >= a.face.expressionTime) ec[e] = a.face.eyeCode[e]!;
+          s = { ...s, face: { ...s.face, eyeCode: ec } };
+        }
+        s = { ...s, look: { yaw: a.head.yaw, pitch: a.head.pitch } };
+        this.rs = s;
+        applyRuntime(this.built, this.model, gameFrame, s);
+      }
+    }
+    return pose;
+  }
+
+  dispose() {
+    this.built.dispose();
+  }
+}
+
+/** A world object moved by a type-3 track: a model placed by its WorldObject matrix. */
+class ObjectModel {
+  readonly root: THREE.Object3D;
+  private dispose_: () => void;
+
+  constructor(root: THREE.Object3D, dispose: () => void) {
+    this.root = root;
+    this.dispose_ = dispose;
+    root.matrixAutoUpdate = false;
+  }
+  update(m: Float32Array, alpha: number) {
+    // Row-vector MtxF -> three's column-major Matrix4 is the same array.
+    this.root.matrix.fromArray(m);
+    this.root.matrixWorldNeedsUpdate = true;
+    this.root.visible = alpha > 0;
+  }
+  dispose() {
+    this.dispose_();
+  }
+}
+
+export interface StageLoadProgress {
+  done: number;
+  total: number;
+  what: string;
+}
+
+export type CameraMode = 'cutscene' | 'free';
+
+export class CutsceneStage3D {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly gameCam = new THREE.PerspectiveCamera(50, 4 / 3, 10, 10000);
+  readonly rig: CameraRig;
+  mode: CameraMode = 'cutscene';
+  backdrop: LevelBackdrop | null = null;
+  readonly actors = new Map<number, ActorModel>();
+  readonly objects = new Map<number, ObjectModel>();
+  readonly clips = new Map<string, AnimClipValue>();
+  sine: ArrayLike<number> | undefined;
+  readonly problems: string[] = [];
+  private observer: ResizeObserver;
+  private raf = 0;
+  private lastShot: StageFrame['camera'] = null;
+  private onModeChange = new Set<(m: CameraMode) => void>();
+
+  private host: HTMLElement;
+  private v: CutsceneValue;
+
+  constructor(host: HTMLElement, v: CutsceneValue) {
+    this.host = host;
+    this.v = v;
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    const canvas = this.renderer.domElement;
+    canvas.style.display = 'block';
+    canvas.tabIndex = 0;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Cutscene stage. Drag to look around with the free camera; press C for the cutscene camera, Space to play.');
+    host.appendChild(canvas);
+    this.gameCam.matrixAutoUpdate = true;
+    this.rig = new CameraRig(canvas, {
+      bounds: () => this.bounds().getBoundingSphere(new THREE.Sphere()),
+      pickables: () => this.backdrop?.pickables() ?? [],
+    });
+    // Taking hold of the view leaves the cutscene camera, starting from where it was.
+    this.rig.controls.addEventListener('start', () => {
+      if (this.mode === 'cutscene') this.setMode('free');
+    });
+    this.rig.onChange(() => this.requestRender());
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(host);
+    this.resize();
+  }
+
+  bounds(): THREE.Box3 {
+    const b = new THREE.Box3();
+    if (this.backdrop && !this.backdrop.bounds.isEmpty()) b.copy(this.backdrop.bounds);
+    for (const a of this.actors.values()) b.expandByObject(a.built.root);
+    if (b.isEmpty()) b.set(new THREE.Vector3(-500, -500, -500), new THREE.Vector3(500, 500, 500));
+    return b;
+  }
+
+  /** Loads the backdrop, the actor and object models and the clips. Missing pieces become problems, not errors. */
+  async load(client: Client, progress: (p: StageLoadProgress) => void): Promise<void> {
+    const st = this.v.stage;
+    const models = new Map<string, Promise<DecodedModel | null>>();
+    const decodeModel = (id: string) => {
+      let p = models.get(id);
+      if (!p) {
+        p = client.decode(id).then((d) => d.value as DecodedModel).catch((e) => {
+          this.problems.push(`${id}: ${(e as Error).message}`);
+          return null;
+        });
+        models.set(id, p);
+      }
+      return p;
+    };
+    let levelJob: Promise<void> = Promise.resolve();
+    const clipIds = [...new Set(st.actors.flatMap((a) => a.anims.map((s) => s.clip).filter((c): c is string => !!c)))];
+    const jobs: { what: string; run: () => Promise<void> }[] = [];
+    jobs.push({
+      what: 'level',
+      run: async () => {
+        try {
+          this.backdrop = await levelBackdropProvider().load(client, { level: st.level, assetId: st.backdrop });
+          if (this.backdrop) this.scene.add(this.backdrop.root);
+          else this.problems.push('no level geometry for this level');
+        } catch (e) {
+          this.problems.push(`level: ${(e as Error).message}`);
+        }
+      },
+    });
+    for (const a of st.actors) {
+      if (!a.model) continue;
+      jobs.push({
+        what: a.model,
+        run: async () => {
+          const d = await decodeModel(a.model!);
+          if (!d) return;
+          const m = new ActorModel(d);
+          this.actors.set(a.id, m);
+          this.scene.add(m.built.root);
+        },
+      });
+    }
+    for (const o of st.objects) {
+      if (!o.model) continue;
+      jobs.push({
+        what: o.model,
+        run: async () => {
+          if (o.part !== undefined) {
+            // A level model: wait for the backdrop, which owns the level model table.
+            await levelJob;
+            const r = this.backdrop?.levelModel(o.part);
+            if (!r) return void this.problems.push(`object ${o.id}: level model ${o.part} not in the backdrop`);
+            this.scene.add(r);
+            this.objects.set(o.track, new ObjectModel(r, () => {}));
+            return;
+          }
+          const d = await decodeModel(o.model!);
+          if (!d) return;
+          const b = buildScene(d.mesh, d.images);
+          applyRuntime(b, d, 0);
+          const g = new THREE.Group();
+          g.add(b.root);
+          this.scene.add(g);
+          this.objects.set(o.track, new ObjectModel(g, () => b.dispose()));
+        },
+      });
+    }
+    for (const id of clipIds) {
+      jobs.push({
+        what: id,
+        run: async () => {
+          try {
+            const c = (await client.decode(id)).value as AnimClipValue;
+            this.clips.set(id, c);
+            this.sine ??= c.sine ?? undefined;
+          } catch (e) {
+            this.problems.push(`${id}: ${(e as Error).message}`);
+          }
+        },
+      });
+    }
+    let done = 0;
+    const total = jobs.length;
+    progress({ done, total, what: '' });
+    // A few at a time: the worker decodes one by one anyway, and the level goes first.
+    const queue = jobs.slice();
+    levelJob = queue.shift()!.run().then(() => progress({ done: ++done, total, what: 'level' }));
+    const worker = async () => {
+      for (let j = queue.shift(); j; j = queue.shift()) {
+        await j.run();
+        progress({ done: ++done, total, what: j.what });
+      }
+    };
+    await Promise.all([levelJob, worker(), worker(), worker()]);
+    const b = this.bounds();
+    const sphere = b.getBoundingSphere(new THREE.Sphere());
+    this.rig.setState({ pos: [sphere.center.x + sphere.radius, sphere.center.y + sphere.radius * 0.6, sphere.center.z + sphere.radius], target: [sphere.center.x, sphere.center.y, sphere.center.z], ortho: false });
+    this.applyTheme();
+  }
+
+  clip = (id: string): ClipData | undefined => this.clips.get(id);
+
+  /** Poses everything for one frame and moves the game camera to its shot. */
+  setFrame(fr: StageFrame, gameFrame: number) {
+    const st = this.v.stage;
+    fr.actors.forEach((a, i) => {
+      const m = this.actors.get(st.actors[i].id);
+      m?.update(a, this.clip, this.sine, gameFrame);
+    });
+    for (const o of fr.objects) this.objects.get(o.track)?.update(objectMatrix(o), o.alpha);
+    this.backdrop?.setFrame?.(gameFrame);
+    // cutscene_applyTracks skips a camera track it cannot apply: the camera keeps its last shot.
+    const shot = fr.camera ?? this.lastShot;
+    if (shot) {
+      this.lastShot = shot;
+      const c = this.gameCam;
+      c.position.set(...shot.eye);
+      c.up.set(0, 1, 0);
+      c.lookAt(new THREE.Vector3(...shot.focus));
+      // guLookAtReflect, then math_mtxRotateRPY(0, 0, Roll) multiplied after it: the view turns by Roll.
+      c.rotateZ((-shot.roll * Math.PI) / 180);
+      c.updateMatrixWorld(true);
+      c.projectionMatrix.fromArray(projection(shot, st.near, st.far));
+      c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+    }
+    this.requestRender();
+  }
+
+  get shot() {
+    return this.lastShot;
+  }
+
+  setMode(m: CameraMode) {
+    if (m === this.mode) return;
+    if (m === 'free' && this.lastShot) {
+      // Start the free camera where the cutscene camera is.
+      const s = this.lastShot;
+      this.rig.setState({ pos: s.eye, target: s.focus, ortho: false });
+    }
+    this.mode = m;
+    for (const f of this.onModeChange) f(m);
+    this.requestRender();
+  }
+
+  onMode(f: (m: CameraMode) => void): () => void {
+    this.onModeChange.add(f);
+    return () => this.onModeChange.delete(f);
+  }
+
+  get camera(): THREE.Camera {
+    return this.mode === 'cutscene' ? this.gameCam : this.rig.camera;
+  }
+
+  applyTheme() {
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#141311';
+    this.scene.background = new THREE.Color().setStyle(bg, THREE.LinearSRGBColorSpace);
+    this.requestRender();
+  }
+
+  requestRender() {
+    if (this.raf) return;
+    this.raf = requestAnimationFrame(() => {
+      this.raf = 0;
+      this.renderer.render(this.scene, this.camera);
+    });
+  }
+
+  /** The view as a PNG at `scale` times the on-screen size (rendered again offscreen). */
+  async screenshot(scale: number): Promise<Blob> {
+    const w0 = Math.max(1, this.host.clientWidth);
+    const h0 = Math.max(1, this.host.clientHeight);
+    const k = Math.min(scale * (devicePixelRatio || 1), 4096 / w0, 4096 / h0);
+    const w = Math.round(w0 * k);
+    const h = Math.round(h0 * k);
+    const rt = new THREE.WebGLRenderTarget(w, h, { samples: 4, colorSpace: THREE.NoColorSpace });
+    try {
+      this.renderer.setRenderTarget(rt);
+      this.renderer.render(this.scene, this.camera);
+      const px = new Uint8Array(w * h * 4);
+      this.renderer.readRenderTargetPixels(rt, 0, 0, w, h, px);
+      const flipped = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) flipped.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+      const c = new OffscreenCanvas(w, h);
+      c.getContext('2d')!.putImageData(new ImageData(flipped, w, h), 0, 0);
+      return await c.convertToBlob({ type: 'image/png' });
+    } finally {
+      this.renderer.setRenderTarget(null);
+      rt.dispose();
+      this.requestRender();
+    }
+  }
+
+  private resize() {
+    const w = Math.max(1, this.host.clientWidth);
+    const h = Math.max(1, this.host.clientHeight);
+    this.renderer.setSize(w, h, false);
+    this.renderer.domElement.style.width = `${w}px`;
+    this.renderer.domElement.style.height = `${h}px`;
+    this.rig.resize(w, h);
+    this.requestRender();
+  }
+
+  dispose() {
+    cancelAnimationFrame(this.raf);
+    this.observer.disconnect();
+    this.rig.dispose();
+    this.backdrop?.dispose();
+    for (const a of this.actors.values()) a.dispose();
+    for (const o of this.objects.values()) o.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.renderer.domElement.remove();
+  }
+}
+
