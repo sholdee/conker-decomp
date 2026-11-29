@@ -199,6 +199,22 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
       particles = p.list;
     }
   }
+  // src: game/Hud/HudOverlay/hudoverlay.c:hud_drawImagePanel - the ids of bank 1D are drawn through
+  // gHudImagePanelSprite (RGBA16, 64x22) by hud_drawSprite, which streams a bigger texture as stacked 64x22 tiles.
+  const panel = ex.version.id === 'ects' ? undefined : ex.node([0x1d]);
+  if (panel && !panel.isTable && !panel.empty) {
+    try {
+      const b = ex.unpacked(`t/${0x1d}`);
+      for (let i = 0; i + 1 < b.length; i += 2) {
+        const id = u16(b, i);
+        const size = sizes.get(id);
+        if (id && size && size % (64 * 22 * 2) === 0) add(id, 'table', `bank 1D entry ${i / 2} (gHudImagePanelSprite)`, plainInfo(FMT.RGBA, SIZ.b16, 64, size / 128));
+      }
+    } catch (e) {
+      issues.push(`bank 1D: ${(e as Error).message}`);
+    }
+  }
+
   // src: game/Env/Sky/sky.c:env_drawSkybox - per face a 6 x 12 grid of 60x30 tiles (gSkyFaces 360x360), each
   // drawn from a 64x32 texture: CI8 (palette at +0x800) or CI4 (palette at +0x400), RGBA16 TLUT (other
   // mode 0x08AC0F), loaded with a dxt = 0 G_LOADBLOCK.
@@ -465,6 +481,13 @@ function scanDataTables(
       if (w2 > 0 && h2 > 0 && w2 <= 512 && h2 <= 512) {
         const one = tableInfo(fmt2, siz2, w2, h2, 1);
         if (fits(addr, one)) add(addr, 'table', where('HudSprite'), one!);
+        else if (one && one.layout === 'plain' && one.fmt !== FMT.CI) {
+          // src: hudoverlay.c:hud_drawSprite - a texture over 0x1000 bytes holds several w x h tiles stacked,
+          // drawn one row of the sprite grid after another.
+          const tile = infoBytes(one);
+          const size = sizes.get(addr)!;
+          if (size > 0x1000 && size % tile === 0) add(addr, 'table', where('HudSprite (stacked tiles)'), { ...one, h: (h2 * size) / tile });
+        }
       }
     }
   }

@@ -394,7 +394,14 @@ function HudIdsView(props: ViewProps<HudImageIdsValue>) {
       <div style={{ ...section, display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
         {ids.map((id, i) => (
           <div key={i} title={`index ${i}`}>
-            <Thumb id={`tex/${id}`} client={props.client} open={props.open} />
+            {id === 0 ? (
+              <div class="btn small" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '6px', cursor: 'default', color: 'var(--muted)' }}>
+                <div style={{ width: '64px', height: '22px', display: 'grid', placeItems: 'center' }}>none</div>
+                <code>{i}</code>
+              </div>
+            ) : (
+              <Thumb id={`tex/${id}`} client={props.client} open={props.open} />
+            )}
           </div>
         ))}
       </div>

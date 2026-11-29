@@ -194,7 +194,8 @@ function decodeHudIds(bytes: Uint8Array, _a: Asset, ex: Explorer): Decoded<HudIm
   const ids: number[] = [];
   for (let i = 0; i < n; i++) ids.push(u16(bytes, i * 2));
   const warnings: string[] = [];
-  const missing = ids.filter((i) => !ex.asset(`tex/${i}`));
+  // 0 leaves gHudImagePanelSprite.texId NULL: no image is drawn for that index.
+  const missing = ids.filter((i) => i !== 0 && !ex.asset(`tex/${i}`));
   if (missing.length) warnings.push(`ids with no texture: ${missing.slice(0, 10).join(', ')}`);
   const covered = [{ start: 0, end: n * 2 }];
   let padding: Range[] | undefined;
@@ -207,7 +208,7 @@ function decodeHudIds(bytes: Uint8Array, _a: Asset, ex: Explorer): Decoded<HudIm
     covered,
     padding,
     warnings: warnings.length ? warnings : undefined,
-    links: [...new Set(ids)].filter((i) => ex.asset(`tex/${i}`)).map((i) => ({ id: `tex/${i}`, rel: 'panel image' })),
+    links: [...new Set(ids)].filter((i) => i !== 0 && ex.asset(`tex/${i}`)).map((i) => ({ id: `tex/${i}`, rel: 'panel image' })),
   };
 }
 
@@ -215,6 +216,7 @@ export const hudImageIds: FormatModule<HudImageIdsValue> = {
   id: 'hud-image-ids',
   label: 'HUD image panel texture ids',
   match: (a, ex) => ex.version.id !== 'ects' && a.path?.length === 1 && a.path[0] === 0x1d,
+  describe: () => ({ label: 'HUD image panel texture ids' }),
   decode: decodeHudIds,
   exporters: [
     {
