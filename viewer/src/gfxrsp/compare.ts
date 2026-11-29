@@ -165,6 +165,12 @@ export interface CompareResult {
   triSt: ErrorStats;
   /** Corners whose lighting or texture-generation bits changed between the vertex load and the triangle. */
   stateSkew: number;
+  /**
+   * Drawn triangles whose RDP state, as the microcode's set commands leave it, is not the state of the
+   * interpreter's material: by field (other modes, combiner, the four colours, "has texture
+   * coefficients", the tile and the mip level count of the triangle command).
+   */
+  rdpState: Record<string, number>;
   /** Corners of triangles drawn with G_SHADING_SMOOTH clear (flat shading). */
   flatCorners: number;
   /**
@@ -201,6 +207,7 @@ export function emptyCompare(): CompareResult {
     triAlpha: new ErrorStats(),
     triSt: new ErrorStats(),
     stateSkew: 0,
+    rdpState: {},
     flatCorners: 0,
     thinTriangles: 0,
     worst: [],
@@ -210,6 +217,7 @@ export function emptyCompare(): CompareResult {
 export function mergeCompare(into: CompareResult, o: CompareResult) {
   for (const k of ['vertices', 'fogVertices', 'trianglesAsked', 'trianglesKept', 'trianglesDrawn', 'keptNotDrawn', 'drawnNotKept', 'unmatchedRdp', 'stateSkew', 'flatCorners', 'thinTriangles', 'tri2', 'tri2SecondFirst', 'tri4', 'tri4InOrder'] as const) into[k] += o[k];
   for (const k of ['shade', 'alpha', 'st', 'position', 'rdpShade', 'rdpSt', 'rdpPosition', 'triShade', 'triAlpha', 'triSt'] as const) into[k].merge(o[k]);
+  for (const [k, n] of Object.entries(o.rdpState)) into.rdpState[k] = (into.rdpState[k] ?? 0) + n;
   into.worst = [...into.worst, ...o.worst].sort((a, b) => b.err - a.err).slice(0, 12);
 }
 
@@ -301,6 +309,23 @@ export function compareReplay(r: ReplayResult, lights: ReplayLights, variant: Li
     if (kept && !t.rdp) out.keptNotDrawn++;
     if (!kept && t.rdp) out.drawnNotKept++;
     if (!t.rdp || !kept) continue;
+    {
+      // The set commands: what the RDP has when it draws this triangle against the material.
+      const m = mesh.materials[t.material];
+      const st = t.rdp.state;
+      const col = (c: { r: number; g: number; b: number; a: number }) => ((c.r << 24) | (c.g << 16) | (c.b << 8) | c.a) >>> 0;
+      const bad = (k: string, differs: boolean) => {
+        if (differs) out.rdpState[k] = (out.rdpState[k] ?? 0) + 1;
+      };
+      bad('other mode', st.otherModeH !== (m.otherModeH & 0xffffff) || st.otherModeL !== m.otherModeL >>> 0);
+      bad('combine', st.combineW0 !== (m.combine.w0 & 0xffffff) || st.combineW1 !== m.combine.w1 >>> 0);
+      bad('prim colour', st.prim !== col(m.prim));
+      bad('env colour', st.env !== col(m.env));
+      bad('fog colour', st.fog !== col(m.fog));
+      bad('blend colour', st.blend !== col(m.blend));
+      bad('textured', t.rdp.tri.texture !== m.texture.on);
+      if (m.texture.on) bad('tile and level', t.rdp.tri.tile !== m.texture.tile || t.rdp.tri.level !== m.texture.level);
+    }
     if (t.rdp.tri.extent < MIN_EXTENT) {
       out.thinTriangles++;
       continue;

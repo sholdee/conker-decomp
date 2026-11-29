@@ -94,6 +94,7 @@ const line = (name: string, c: CompareResult) => {
   console.log(`\n== ${name}: ${c.vertices} vertex loads, ${c.trianglesAsked} triangles asked, ${c.trianglesKept} kept by the interpreter, ${c.trianglesDrawn} drawn by the microcode`);
   console.log(`   kept but not drawn ${c.keptNotDrawn}, drawn but not kept ${c.drawnNotKept}, RDP triangles with no match ${c.unmatchedRdp}, thin triangles ${c.thinTriangles}, fog vertices ${c.fogVertices}, flat corners ${c.flatCorners}, state skew ${c.stateSkew}`);
   console.log(`   draw order: ${c.tri2SecondFirst} of ${c.tri2} two-triangle commands drew w1 first; ${c.tri4InOrder} of ${c.tri4} four-triangle commands drew in the listed order`);
+  console.log(`   RDP state at the triangles vs the materials: ${Object.keys(c.rdpState).length ? Object.entries(c.rdpState).map(([k, n]) => `${k} differs on ${n}`).join(', ') : 'the same on every triangle'}`);
   console.log(`   vertex buffer vs viewer: shade    ${c.shade}`);
   console.log(`                            alpha    ${c.alpha}`);
   console.log(`                            s, t     ${c.st}   (S10.5 units: 32 per texel)`);

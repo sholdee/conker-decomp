@@ -329,6 +329,10 @@ for (const v of ['us', 'eu', 'debug'] as VersionId[]) {
       // The lighting state never changes between a vertex load and its triangles, and nothing is flat shaded.
       expect(c.stateSkew).toBe(0);
       expect(c.flatCorners).toBe(0);
+      // The set commands the microcode sends to the RDP leave it, at every triangle, in the state of
+      // the interpreter's material: other modes (the render mode tables on segment 8), combiner, the
+      // four colours, textured or not, the tile and the mip level count.
+      expect(c.rdpState).toEqual({});
       // The RDP triangles say what the vertex buffer says, and so what the viewer computes.
       expect(c.rdpShade.max).toBeLessThan(0.25);
       expect(c.rdpPosition.max).toBeLessThan(1);

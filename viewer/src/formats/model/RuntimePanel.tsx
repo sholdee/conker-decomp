@@ -3,6 +3,7 @@
 
 import { withExpression, type ModelRuntime, type RuntimeState } from '../../runtime/model.ts';
 import type { RuntimeFrame } from '../../runtime/model.ts';
+import { worldPointLights } from '../../runtime/lights.ts';
 
 export type LightMode = 'game' | 'viewer';
 
@@ -148,10 +149,9 @@ export function RuntimePanel(props: {
           class="mv-row"
           title="The level's point lights that are on at its start (light zones of type 9). The game gives the level mesh the ten nearest to the camera's target; here every vertex gets all of them. Their callbacks (flicker, pulse) are not run."
         >
-          <span class="lbl">Point lights</span>
           <input type="checkbox" checked={s.pointLights} disabled={props.lightMode !== 'game'} onChange={() => set({ ...s, pointLights: !s.pointLights })} />
-          <span class="meta">
-            {frame.lights.points.length} of {rt.lights.points.length}
+          <span class="lbl">
+            Point lights ({worldPointLights(rt.lights).length} of the level's {rt.lights.points.length})
           </span>
         </label>
       )}

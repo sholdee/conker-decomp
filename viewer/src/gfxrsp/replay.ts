@@ -100,6 +100,21 @@ export interface UcodeVertex {
   projection: number[];
 }
 
+/** What the set commands the microcode sent to the RDP add up to at a triangle. */
+export interface RdpState {
+  /** G_RDPSETOTHERMODE: the low 24 bits of the first word, and the second word. */
+  otherModeH: number;
+  otherModeL: number;
+  /** G_SETCOMBINE: the low 24 bits of the first word, and the second word. */
+  combineW0: number;
+  combineW1: number;
+  /** The second words of G_SETPRIMCOLOR, G_SETENVCOLOR, G_SETFOGCOLOR and G_SETBLENDCOLOR (rgba). */
+  prim: number;
+  env: number;
+  fog: number;
+  blend: number;
+}
+
 /** One triangle a command asked for. */
 export interface ReplayTriangle {
   /** Index of the triangle command (in command order) and of the triangle inside it (0-3). */
@@ -117,7 +132,7 @@ export interface ReplayTriangle {
    * of `slots`, evaluated at the screen positions the microcode has in its vertex buffer. `raw`: the
    * same from the triangle's own edge coefficients alone.
    */
-  rdp?: { tri: RdpTriangle; v: [RdpVertex, RdpVertex, RdpVertex]; raw: [RdpVertex, RdpVertex, RdpVertex]; order: number };
+  rdp?: { tri: RdpTriangle; v: [RdpVertex, RdpVertex, RdpVertex]; raw: [RdpVertex, RdpVertex, RdpVertex]; order: number; state: RdpState };
   /** The command byte (G_TRI1, G_TRI2, G_QUAD or 0x10-0x1F). */
   op: number;
 }
@@ -407,6 +422,14 @@ export function replay(machine: GfxMachine, opts: ReplayOptions): ReplayResult {
     d.texture(0xffff, 0xffff, 0, 0, false);
     // No normals address yet: the interpreter gives such vertices no normal.
     d.cmd((G.MOVEMEM << 24) | (7 << 19) | MV.NORMALS, zeroNormals);
+    // The RDP state the draw code sets: other modes, combiner and the four colours.
+    const rgba = (c: { r: number; g: number; b: number; a: number } | undefined) => (c ? ((c.r << 24) | (c.g << 16) | (c.b << 8) | c.a) >>> 0 : 0);
+    d.cmd((G.RDPSETOTHERMODE << 24) | ((init.otherModeH ?? 0) & 0xffffff), init.otherModeL ?? 0);
+    d.cmd((G.SETCOMBINE << 24) | ((init.combine?.w0 ?? 0) & 0xffffff), init.combine?.w1 ?? 0);
+    d.cmd(G.SETPRIMCOLOR << 24, rgba(init.prim));
+    d.cmd(G.SETENVCOLOR << 24, rgba(init.env));
+    d.cmd(G.SETFOGCOLOR << 24, rgba(init.fog));
+    d.cmd(G.SETBLENDCOLOR << 24, rgba(init.blend));
   };
 
   opts.lists.forEach((l, li) => {
@@ -566,6 +589,7 @@ export function replay(machine: GfxMachine, opts: ReplayOptions): ReplayResult {
   const rdpCommands: { op: number; w0: number; w1: number }[] = [];
   let unmatchedRdp = 0;
   let pending: RdpTriangle[] = [];
+  let pendingState: RdpState[] = [];
   const PERMS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
   const closeCommand = (c: number) => {
     const tc = triCommands[c];
@@ -620,6 +644,7 @@ export function replay(machine: GfxMachine, opts: ReplayOptions): ReplayResult {
             v: [tri.evalAt(u[0].sx, u[0].sy), tri.evalAt(u[1].sx, u[1].sy), tri.evalAt(u[2].sx, u[2].sy)],
             raw: [tri.v[p[0]], tri.v[p[1]], tri.v[p[2]]],
             order: order++,
+            state: pendingState[pending.indexOf(tri)],
           };
           found = true;
         }
@@ -628,14 +653,27 @@ export function replay(machine: GfxMachine, opts: ReplayOptions): ReplayResult {
     }
     triangles.push(...out);
     pending = [];
+    pendingState = [];
   };
   let closed = 0;
+  let state: RdpState = { otherModeH: 0, otherModeL: 0, combineW0: 0, combineW1: 0, prim: 0, env: 0, fog: 0, blend: 0 };
   for (const c of parseRdp(run.rdp)) {
-    if (c.tri) pending.push(c.tri);
-    else if (c.op === G.SETPRIMDEPTH) {
+    if (c.tri) {
+      pending.push(c.tri);
+      pendingState.push(state);
+    } else if (c.op === G.SETPRIMDEPTH) {
       if (c.w1 !== closed) throw new Error(`replay: marker ${c.w1} where ${closed} was expected`);
       closeCommand(closed++);
-    } else rdpCommands.push({ op: c.op, w0: c.w0, w1: c.w1 });
+    } else {
+      rdpCommands.push({ op: c.op, w0: c.w0, w1: c.w1 });
+      // A new object per change: the triangles before it keep the state they were drawn with.
+      if (c.op === G.RDPSETOTHERMODE) state = { ...state, otherModeH: c.w0 & 0xffffff, otherModeL: c.w1 };
+      else if (c.op === G.SETCOMBINE) state = { ...state, combineW0: c.w0 & 0xffffff, combineW1: c.w1 };
+      else if (c.op === G.SETPRIMCOLOR) state = { ...state, prim: c.w1 };
+      else if (c.op === G.SETENVCOLOR) state = { ...state, env: c.w1 };
+      else if (c.op === G.SETFOGCOLOR) state = { ...state, fog: c.w1 };
+      else if (c.op === G.SETBLENDCOLOR) state = { ...state, blend: c.w1 };
+    }
   }
   if (closed !== triCommands.length) throw new Error(`replay: ${closed} markers for ${triCommands.length} triangle commands`);
   unmatchedRdp += pending.length;

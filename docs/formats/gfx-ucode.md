@@ -210,6 +210,11 @@ grows towards the top of the screen. The viewer had t flipped.
   segment table: as stock. The lighting and texture-generation bits never change between a vertex
   load and its triangles in any model display list, so one state per material is enough.
 - Every triangle the viewer drops (two equal indices), the microcode drops too.
+- **The RDP state.** The set commands the microcode passes on (other modes, among them the render
+  mode table entries called through segment 8, the combiner, the prim, env, fog and blend colours)
+  leave the RDP, at each of the 231,971 triangles it drew, in the state the viewer's material has;
+  each triangle command has texture coefficients exactly when the material has its texture on, and
+  the material's tile and mip level count.
 
 ## The geometry mode at entry to the level display lists
 
@@ -263,7 +268,8 @@ initial state and the display lists. It then:
 5. runs the task with a stop at 0x1198 before each command, and reads the vertex buffer after each
    `G_VTX`;
 6. splits the RDP stream at the markers and finds, for each RDP triangle, the triangle of the command
-   that has the same three y values (they go into the RDP command unchanged).
+   that has the same three y values (they go into the RDP command unchanged), and keeps what the set
+   commands before it add up to.
 
 **The RDP decoder** evaluates a triangle's attribute planes at the screen positions of its vertices.
 Against the microcode's own vertex buffer it is right to 0.06 of a colour unit and 5 units of s/t
