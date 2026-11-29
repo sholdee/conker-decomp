@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import type { DlMaterial, DlResult } from '../n64/dl.ts';
 import { buildShader, type BlendFactor, type ShaderSource } from '../n64/combiner.ts';
 import type { DecodedImage } from '../n64/texprovider.ts';
+import type { Bone } from '../formats/model/common.ts';
+import { MeshPoser } from './pose.ts';
 
 /** Lights used when the game's own lights are not known (they come from the level at run time). */
 export const DEFAULT_LIGHTS = {
@@ -69,6 +71,11 @@ export interface BuiltScene {
   /** Prim, env and fog colours for every material (0-255). */
   setColours(c: { prim: Rgba; env: Rgba; fog: Rgba }): void;
   setLights(l: SceneLights): void;
+  /**
+   * Poses the mesh on bone matrices (16 floats per matrix slot; null: the bind pose), with optional morph offsets
+   * per vertex (render/pose.ts). The first call gives the groups their own copy of the positions and normals.
+   */
+  pose(bones: Bone[], matrices: Float32Array | null, morph?: Float32Array | null): void;
   dispose(): void;
 }
 
@@ -186,6 +193,7 @@ export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): Bui
   const own = mesh.materials.map(n64Filter);
   // Textures made for swapped images, cached by their pixel arrays.
   const swapped = new Map<Uint8Array, THREE.DataTexture>();
+  let poser: MeshPoser | null = null;
   return {
     root,
     groups,
@@ -236,6 +244,23 @@ export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): Bui
         m.uniforms.uLightColor.value.set(...l.color);
         m.uniforms.uLightDir.value.set(...l.direction).normalize();
       }
+    },
+    pose(bones, matrices, morph) {
+      if (!poser) {
+        // The decoded arrays stay the bind pose: pose copies.
+        const position = new THREE.BufferAttribute(new Float32Array(mesh.positions), 3);
+        const normal = new THREE.BufferAttribute(new Float32Array(mesh.normals), 3);
+        position.setUsage(THREE.DynamicDrawUsage);
+        normal.setUsage(THREE.DynamicDrawUsage);
+        for (const g of geometries) {
+          g.setAttribute('position', position);
+          g.setAttribute('normal', normal);
+        }
+        // The bounds of the bind pose no longer hold.
+        for (const g of groups) g.mesh.frustumCulled = false;
+        poser = new MeshPoser(mesh, bones, position, normal);
+      }
+      poser.pose(matrices, morph);
     },
     dispose() {
       for (const g of geometries) g.dispose();

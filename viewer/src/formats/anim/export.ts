@@ -6,6 +6,7 @@
 
 import type { Asset, ExportFile } from '../../core/asset.ts';
 import { buildBoneMatrices, type Bone } from './eval.ts';
+import { ANIM_FLAG_ROOT_MOTION, type AnimHeader } from './header.ts';
 import type { AnimClipValue } from './index.ts';
 
 /** Animation frames per second: anim_advance steps frame by speed * gFrameDelta, gFrameDelta = ticks * 0.5 (60 Hz). */
@@ -16,9 +17,22 @@ export interface ClipTRS {
   times: Float32Array;
   /** Per bone (record order): translation xyz, rotation quaternion xyzw (glTF order) and scale xyz, per sample. */
   bones: { t: Float32Array; r: Float32Array; s: Float32Array }[];
+  /**
+   * ANIM_FLAG_ROOT_MOTION clips: the root Z the actor has moved by at each sample, in model units (D_80088554 /
+   * 32768, as actor_computeBones turns it into Actor.unk1F8). The pose itself leaves the root Z out.
+   */
+  rootMotion?: Float32Array;
 }
 
-const channel = (v: AnimClipValue, frame: number) => ({ h: v.header, frames: v.frames, numFrames: v.numFrames, frame });
+/** What the sampler reads of a clip (an AnimClipValue is one). */
+export interface ClipSource {
+  header: AnimHeader;
+  frames: Uint8Array;
+  numFrames: number;
+  sine?: Float32Array | null;
+}
+
+const channel = (v: ClipSource, frame: number) => ({ h: v.header, frames: v.frames, numFrames: v.numFrames, frame });
 
 /** Column-major rotation (from the row-vector matrix rows) to a unit quaternion (x, y, z, w). */
 function quatFromRows(r: number[][]): [number, number, number, number] {
@@ -57,19 +71,33 @@ function quatFromRows(r: number[][]): [number, number, number, number] {
   return [x / n, y / n, z / n, w / n];
 }
 
-/** Samples every whole frame of the clip into local TRS per bone (the root translation goes into the first bone). */
-export function sampleClipTRS(v: AnimClipValue, bones: Bone[]): ClipTRS {
-  const n = Math.max(1, Math.trunc(v.numFrames));
+/**
+ * Samples every whole frame of the clip into local TRS per bone (the root translation goes into the first bone).
+ * With `closeLoop`, one more sample at numFrames / 30 s holds the pose the clip blends to after its last frame:
+ * frame 0 (actor_loadAnimFrames loads frame 0 as the next frame there), and the root motion's end (D_80088558).
+ */
+export function sampleClipTRS(v: ClipSource, bones: Bone[], opts: { closeLoop?: boolean } = {}): ClipTRS {
+  const frames = Math.max(1, Math.trunc(v.numFrames));
+  const n = frames + (opts.closeLoop ? 1 : 0);
   const times = new Float32Array(n);
   const out = bones.map(() => ({ t: new Float32Array(n * 3), r: new Float32Array(n * 4), s: new Float32Array(n * 3) }));
-  for (let fr = 0; fr < n; fr++) {
+  // actor_computeBones moves the actor only when D_80088558 (the end) is not 0.
+  const rm = v.header.flags & ANIM_FLAG_ROOT_MOTION && v.header.rootMotionEnd ? new Float32Array(n) : undefined;
+  for (let fr = 0; fr < frames; fr++) {
     times[fr] = fr / ANIM_FPS;
     const res = buildBoneMatrices(channel(v, fr), bones, { sine: v.sine ?? undefined });
+    // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_computeBones (value = D_80088554 / 32768.0f)
+    if (rm && res.rootMotion) rm[fr] = res.rootMotion.value / 32768;
     bones.forEach((b, i) => {
       const o = b.matrix * 16;
       const L = res.locals;
       const rows = [0, 1, 2].map((r) => [L[o + r * 4], L[o + r * 4 + 1], L[o + r * 4 + 2]]);
-      const sc = rows.map((r) => Math.hypot(r[0], r[1], r[2]) || 1);
+      // A row without a scale channel has the length of a rotation row from the sine table: 1 within 1e-6. The
+      // scale channels step by 2^-14 (6e-5), so lengths this close to 1 are 1.
+      const sc = rows.map((r) => {
+        const l = Math.hypot(r[0], r[1], r[2]) || 1;
+        return Math.abs(l - 1) < 1e-5 ? 1 : l;
+      });
       const rot = quatFromRows(rows.map((r, k) => r.map((x) => x / sc[k])));
       const tx = [L[o + 12], L[o + 13], L[o + 14]];
       if (i === 0) for (let k = 0; k < 3; k++) tx[k] += res.rootTranslation[k];
@@ -77,6 +105,16 @@ export function sampleClipTRS(v: AnimClipValue, bones: Bone[]): ClipTRS {
       out[i].r.set(rot, fr * 4);
       out[i].s.set(sc, fr * 3);
     });
+  }
+  if (opts.closeLoop) {
+    times[frames] = frames / ANIM_FPS;
+    for (const b of out) {
+      b.t.copyWithin(frames * 3, 0, 3);
+      b.r.copyWithin(frames * 4, 0, 4);
+      b.s.copyWithin(frames * 3, 0, 3);
+    }
+    // src: objectupdate.c:actor_computeBones (moved * 0.03125f: the root Z at the end, header 0xA)
+    if (rm) rm[frames] = (v.header.rootMotionEnd ?? 0) / 32;
   }
   // Keep the quaternions on one side (no flips between samples).
   for (const b of out) {
@@ -86,7 +124,7 @@ export function sampleClipTRS(v: AnimClipValue, bones: Bone[]): ClipTRS {
       if (dot < 0) for (let k = 0; k < 4; k++) b.r[fr * 4 + k] = -b.r[fr * 4 + k];
     }
   }
-  return { times, bones: out };
+  return { times, bones: out, rootMotion: rm };
 }
 
 /** glTF pieces of an animation: binary data plus accessors, samplers and channels that index from `base`. */

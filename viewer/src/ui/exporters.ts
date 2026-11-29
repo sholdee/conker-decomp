@@ -26,8 +26,8 @@ const glb: UiExporter = {
   },
 };
 
+// The character models (format 'model') export in the worker: see src/formats/model/index.ts.
 export const UI_EXPORTERS: Record<string, UiExporter[]> = {
-  model: [glb],
   modelasset: [glb],
   levelmodels: [glb],
   attachmodel: [glb],

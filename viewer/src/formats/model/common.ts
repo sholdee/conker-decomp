@@ -8,6 +8,7 @@ import { DlInterpreter, type DlInitialState, type DlResult, type Mat4, type Segm
 import { GM } from '../../n64/gbi.ts';
 import { romTextureProvider, type DecodedImage } from '../../n64/texprovider.ts';
 import type { ModelRuntime } from '../../runtime/model.ts';
+import type { CharacterAnims } from '../anim/character.ts';
 
 /**
  * True when the ROM uses the bank numbering these formats are matched by. The ECTS prototype has 32
@@ -114,6 +115,10 @@ export interface DecodedModel {
   def?: string;
   /** The run-time state: what the game binds to the runtime slots, and the inputs of src/runtime/. */
   runtime?: ModelRuntime;
+  /** Character models: the animations the model can play (anim table and bank 02 clips; formats/anim/character.ts). */
+  anims?: CharacterAnims;
+  /** Character models with a vertex morph group: the bank 13 group index and its keyframe count. */
+  morph?: { group: number; keyframes: number };
 }
 
 /** The bind pose: each matrix slot is a translation by the summed bone offsets. */

@@ -144,6 +144,8 @@ entries differ from that by 1e-6, so the decoders read the table from the game c
 Animation time: `anim_advance` adds `speed * gFrameDelta` per frame, and `gFrameDelta` = 60 Hz ticks * 0.5, so
 clips play at 30 frames per second.
 
+The animated glTF export of a character and the model view's player are in [animation.md](animation.md).
+
 ## Bones
 
 A model's bone table (`ModelHeader.bones` of bank 01, `AttachModelHeader.bones` of bank 09; 16 bytes per bone):

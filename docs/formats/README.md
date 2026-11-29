@@ -24,3 +24,4 @@ comes from the decompiled C (the files cite their sources) and is checked agains
 - [audio-engine.md](audio-engine.md): the game-accurate audio engine (the game's audio C as WebAssembly, Rare's audio
   microcode on an RSP interpreter), its endianness strategy and the microcode's tables.
 - [anim.md](anim.md): animation tables (bank 0F), clips of characters and objects (02, 0A) and the bone evaluator, vertex morphs (13).
+- [animation.md](animation.md): a character's animations as the game finds them, the animated glTF export (one shared skin, 30 Hz clips, root motion, morph targets) and the model view's player.
