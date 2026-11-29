@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { FMT, interleave, SIZ } from '../src/n64/texels.ts';
 import { decodeTexture, type Image } from '../src/formats/texture/decode.ts';
 import { describeInfo, paddedRow, textureIndex, type TexInfo } from '../src/formats/texture/texinfo.ts';
-import { ci8PaletteFits, sky4Blocks, sky4Overlap, sky4Structure, SKY4_TILES } from '../src/formats/texture/evidence/sky4.ts';
+import { ci8PaletteFits, rgba16Opaque, sky4Blocks, sky4Overlap, sky4Structure, SKY4_TILES } from '../src/formats/texture/evidence/sky4.ts';
 import { levelDataTables } from '../src/formats/leveldata/datatables.ts';
 import type { Explorer } from '../src/core/explorer.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
@@ -29,6 +29,13 @@ function tileFile(texel: (x: number, y: number) => number, colours: number): Uin
 }
 
 describe('sky4 checks on synthetic tiles', () => {
+  it('checks the RGBA16 alpha bit of every non-zero palette entry', () => {
+    expect(rgba16Opaque(tileFile((x) => x % 20, 20))).toBe(true);
+    const b = tileFile((x) => x % 20, 20);
+    b[0x400 + 5 * 2 + 1] &= ~1;
+    expect(rgba16Opaque(b)).toBe(false);
+  });
+
   it('accepts a palette whose non-zero entries are exactly the indices used', () => {
     expect(ci8PaletteFits(tileFile((x) => x % 20, 20))).toBe(true);
     // An unused non-zero entry, or a used zero entry, fails.
@@ -131,10 +138,25 @@ for (const v of ALL) {
       const sets = levelDataTables(ex).skyTextureSets!;
       for (const b of blocks) expect(b.first).toBe(sets[b.set][b.face] + 72);
       if (v === 'us') expect(blocks.map((b) => b.first)).toEqual([0x14c3, 0x1553]);
+      // The RGBA16 alpha-bit check on the controls, the CI8 sky faces (palette at 0x800, drawn with G_TT_RGBA16): all
+      // of them pass in US, EU and debug; in ECTS 5 faces have a few transparent entries (bit 0 clear).
+      let faces = 0, opaque = 0;
+      for (const set of idx.skySets!)
+        for (const first of set)
+          for (let k = 0; k < 72; k++) {
+            const f = ex.unpacked(`tex/${first + k}`);
+            if (f.length !== 0xa00) continue;
+            faces++;
+            opaque += +rgba16Opaque(f, 0x800);
+          }
+      expect(faces).toBeGreaterThan(500);
+      if (v === 'ects') expect(faces - opaque).toBeLessThanOrEqual(5);
+      else expect(opaque).toBe(faces);
       const s = sky4Structure(ex, sizes)!;
       expect(s.ok).toBe(true);
       for (const b of s.blocks) {
         expect(b.paletteFits).toBe(72);
+        expect(b.opaque).toBe(72);
         expect(b.overlap.hEqual).toBeGreaterThan(0.99);
         expect(b.overlap.vEqual).toBeGreaterThan(0.99);
       }

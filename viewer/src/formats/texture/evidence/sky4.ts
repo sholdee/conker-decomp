@@ -6,7 +6,8 @@
 //
 // Never loaded (US; the proof is in `status`):
 //  - texture_getAddress (game/Texture/TextureLoad/textureload.c) is the only loader of pool files: texture_resolveDl
-//    calls it, and texture_getRomAddress has no other caller.
+//    calls it, and texture_getRomAddress has no other caller. (levelmodels.c:level_readTextureSizes reads the 4-byte
+//    size header of every pool file, not its texels.)
 //  - sky.c:env_drawSkybox passes texList[texSet] (texSet = i == 5 ? 0 : i, faces 0-4) to env_drawSkyFace, which
 //    loads texIndex = colIdx * nRows + firstTex + rowIdx with nCols = 360 / 60 = 6 and nRows = 360 / 30 = 12: only
 //    [face] + 0..71. Its one override (&D_1673[...]) is for set 1.
@@ -30,7 +31,10 @@
 //    with a 2-texel overlap, laid out as the faces (index = col * 12 + row). The test
 //    (test/texture-evidence-sky4.test.ts) checks that no other reading of the bytes matches the horizontal
 //    overlaps, with the decided faces of all seven sets as controls.
-// The palette entries are taken as RGBA16, the type the sky draw sets (G_TT_RGBA16 in env_drawSkybox's other mode).
+//  - Palette entry type: RGBA16, the type the sky draw sets (G_TT_RGBA16 in env_drawSkybox's other mode 0x08AC0F).
+//    The files agree: every non-zero palette entry has bit 0 set (rgba16Opaque), the RGBA16 alpha bit, as in every
+//    CI8 sky face of US, EU and debug (5 ECTS faces have a few transparent entries). Read as IA16 that bit is the low
+//    bit of the alpha byte: about a hundred different alphas, all odd and most of them translucent, in a sky picture.
 
 import type { Explorer } from '../../../core/explorer.ts';
 import { FMT, SIZ } from '../../../n64/texels.ts';
@@ -74,6 +78,15 @@ export function ci8PaletteFits(b: Uint8Array): boolean {
   for (let e = 0; e < 256; e++) {
     const zero = b[PAL + e * 2] === 0 && b[PAL + e * 2 + 1] === 0;
     if (zero !== e > max) return false;
+  }
+  return true;
+}
+
+/** Every non-zero entry of the 256-entry palette at `at` has bit 0 (the RGBA16 alpha bit) set. */
+export function rgba16Opaque(b: Uint8Array, at = PAL): boolean {
+  for (let e = 0; e < 256; e++) {
+    const v = (b[at + e * 2] << 8) | b[at + e * 2 + 1];
+    if (v !== 0 && !(v & 1)) return false;
   }
   return true;
 }
@@ -134,8 +147,8 @@ export function sky4Overlap(tiles: Uint8Array[]): Sky4Overlap {
 export const SKY4_MIN_PAIR_EQUAL = 0.9;
 
 export interface Sky4Structure {
-  blocks: (Sky4Block & { paletteFits: number; overlap: Sky4Overlap })[];
-  /** Every file fits the CI8 palette check and every tile pair overlaps. */
+  blocks: (Sky4Block & { paletteFits: number; opaque: number; overlap: Sky4Overlap })[];
+  /** Every file fits the CI8 palette and RGBA16 alpha-bit checks and every tile pair overlaps. */
   ok: boolean;
 }
 
@@ -144,9 +157,9 @@ export function sky4Structure(ex: Explorer, sizes: ReadonlyMap<number, number>):
   if (!blocks) return undefined;
   const out = blocks.map((b) => {
     const tiles = Array.from({ length: SKY4_TILES }, (_, k) => ex.unpacked(`tex/${b.first + k}`));
-    return { ...b, paletteFits: tiles.filter(ci8PaletteFits).length, overlap: sky4Overlap(tiles) };
+    return { ...b, paletteFits: tiles.filter(ci8PaletteFits).length, opaque: tiles.filter((t) => rgba16Opaque(t)).length, overlap: sky4Overlap(tiles) };
   });
-  const ok = out.every((b) => b.paletteFits === SKY4_TILES && b.overlap.hMin >= SKY4_MIN_PAIR_EQUAL && b.overlap.vMin >= SKY4_MIN_PAIR_EQUAL);
+  const ok = out.every((b) => b.paletteFits === SKY4_TILES && b.opaque === SKY4_TILES && b.overlap.hMin >= SKY4_MIN_PAIR_EQUAL && b.overlap.vMin >= SKY4_MIN_PAIR_EQUAL);
   return { blocks: out, ok };
 }
 
@@ -157,7 +170,7 @@ export const sky4: EvidenceModule = {
   readings(ctx): Reading[] {
     const s = sky4Structure(ctx.ex, ctx.sizes);
     if (!s?.ok) return [];
-    // src: sky.c (gSkyTextureSets[4]); the reading from the files' palettes and tile overlaps (see the header).
+    // src: sky.c (gSkyTextureSets[4]); the reading from the files' palettes, alpha bits and tile overlaps (see the header).
     const info = ctx.plain(FMT.CI, SIZ.b8, W, W);
     const out: Reading[] = [];
     for (const b of s.blocks)
@@ -165,7 +178,7 @@ export const sky4: EvidenceModule = {
         out.push({
           id: b.first + k,
           kind: 'structure',
-          src: `gSkyTextureSets[${b.set}][${b.face}] + ${SKY4_TILES + k} (block tile col ${Math.floor(k / ROWS)} row ${k % ROWS}): palette and 2-texel tile overlaps (evidence/sky4.ts)`,
+          src: `gSkyTextureSets[${b.set}][${b.face}] + ${SKY4_TILES + k} (block tile col ${Math.floor(k / ROWS)} row ${k % ROWS}): palette, RGBA16 alpha bits and 2-texel tile overlaps (evidence/sky4.ts)`,
           info,
           note: `one of 72 CI8 32x32 tiles (30x30 with a 2-texel overlap) after face ${b.face} of sky set ${b.set}; the sky code never draws them`,
         });
