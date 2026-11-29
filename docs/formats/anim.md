@@ -70,7 +70,7 @@ and the frames (the next entry; `frameRom`). The header goes into `AnimInstance.
 | 0x6 | u8 | bits of the root X (high nibble) and root Y (low nibble) channels |
 | 0x7 | u8 | flags (high nibble) and the bits of the root Z channel (low nibble) |
 | 0x8 | u8 | step - 1: one frame is stored every `step` frames |
-| 0x9 | u8 | 0 in every clip; no code reads it |
+| 0x9 | u8 | 0 in every clip of this layout; no code reads it |
 | 0xA | s16 | flag 0x40: the root Z at which the clip ends (`D_80088558`) |
 | | s16 | flag 0x20: the turn at the end; `actor_startAnimState` reads only its low byte (header[0xB]) into `Actor.animEndTurn` (u8). In all 31 clips with 0x20 but not 0x40, header[0xA] is the sign extension of header[0xB]; the decoder checks that, and leaves a byte that is not uncovered |
 | | u16[] | flag 0x80: one bit per bone (MSB first) for the bones with a translation track, `(bones + 15) / 16` words |
@@ -85,9 +85,36 @@ The descriptors end before the entry does; the rest of the entry is zero up to a
 | 0x20 | end turn (above); `gAnimModAngle` is set from bone 0's Y angle |
 | 0x10 | the frames are decoded whole and blended as quaternions (`D_80088564`), not interpolated in packed form |
 
-In clip 2/33/20 both 0x40 and 0x20 are set: the asm skips 2 bytes per flag (`func_150A8B00`), but the root-motion
-reader and the end-turn reader both read 0xA-0xB, so the 2 bytes at 0xC (not 0 there) are never read. The decoder
-leaves them uncovered.
+In clip 2/33/20 both 0x40 and 0x20 are set: the asm skips 2 bytes per flag (`func_150A8B00`: `t3 += (flags & 0x40) >>
+5`, then `+= (flags & 0x20) >> 4`), but the root-motion reader (`lh 0xA($a3)`, the only `lh` off the header) and the
+end-turn reader (`header[0][0xB]`) both read 0xA-0xB, so the 2 bytes at 0xC (not 0 there) are never read. They are dead
+data and count as padding. The same holds for header[0xA] of a 0x20-only clip, which only the 0x40 path loads.
+
+Which header bytes the game reads: the asm loads bytes 0, 1, 2, 4, 6, 7 and 8 and the s16 at 0xA off `$a3`, the header
+(`bonemtxeval.s`, `func_150A8A18` on), then the flag words and descriptors from `t3`; the C reads `header[i][1]`, `[3]`,
+`[5]`, `[7]`, `[8]` and `[0xB]` (`actormotion.c`, `objectupdate.c`, `attachment.c`). Nothing reads header[9]. The debug
+and ECTS `func_150A8A18` (0x150A7FD8, 0x150A3578) are the US code word for word, apart from addresses.
+
+### Early header layout
+
+Seven clips have an older header with no bytes 8-9: US, EU and debug 2/82/0 (`MODEL_CARL_AND_QUENTIN`), and in ECTS
+also 2/0/310, 2/0/312, 2/0/314, 2/21/4, 2/24/4 and 2/30/4. Bytes 0-7 are as above; the flag words and descriptors start
+at 0x8; the step is 1. The evidence (`parseAnimHeader`, `viewer/src/formats/anim/header.ts`):
+
+- With the retail layout, the descriptors of each of them run 2 bytes past the entry, so the game would read stale
+  `AnimInstance.header` bytes. Header entries are the header zero-filled to 8 bytes, so a header that the exporter wrote
+  whole cannot be longer than its entry.
+- With the descriptors at 0x8 they end at the entry's data (the rest is zero fill), and the bits of a frame fill
+  header[5] bytes exactly (2/82/0: one translated bone and 82 bits, 17 bytes; 2/0/310: 528 bits, 66 bytes; 2/0/314: 544
+  bits, 68 bytes; the others 5 bytes or static).
+- The frames entries then hold the header's frame count at step 1: 75 frames of 17 bytes (2/82/1), 66 of 66, 101 of 68,
+  50 of 5. Under the retail layout 2/82/0 has step 9 (header[8] = 8) and 2/0/310 step 252, which read 10 and 2 of them.
+- The frames read this way change smoothly: the mean step between stored frames is 2-3% of a channel's range (a random
+  reading gives about 25%).
+
+The game code reads these headers with the retail layout, but no anim table of the ROM names any of them, so the game
+never plays them. The decoder uses the early layout only for a header that meets the first two points, decodes every
+byte of these clips, and warns. `test/anim.test.ts` pins the list.
 
 Frame count 0xFF: `actor_startAnimState` takes the length from `gLongAnimFrameCounts` for `MODEL_MIGHTY_POO` anims
 20 to 23, and 641 for the three weasel band models. Clip 2/124/72 also has 0xFF, but no code gives it a length, so
@@ -97,14 +124,18 @@ the game plays 255 frames; its 79 stored frames at step 4 hold about 313.
 
 Stored frame *i* is at `frameRom + i * frameSize`. The stored frames are `(numFrames - 1 + step - 1) / step + 1`:
 frame *f* reads stored frame `f / step`, and the last frame is always stored (`actor_loadAnimFrames`). The entry is
-zero-filled up to a multiple of 8. A frame is:
+zero-filled up to a multiple of 8. `actor_loadAnimFrames` is the only code that reads `frameRom`: it copies frameSize
+bytes per stored frame (two for the current and next frame, or the last frame and frame 0). A frame is:
 
 1. flag 0x80: s16 x, y, z for each masked bone, in bone order;
 2. a bit stream, MSB first: root X, root Y, root Z (header widths), then for each bone and axis the angle value and,
    when the descriptor has a scale descriptor, the scale value. A zero-width channel is constant.
 
 The evaluator reads the stream through a 64-bit window that it refills at byte boundaries (`ldl`/`ldr`); that reads
-the same bits as a plain sequential reader.
+the same bits as a plain sequential reader. It consumes 6 bytes per translated bone (`addiu $t4, $t4, 0x6`) and then
+exactly the channel widths (each read shifts the window left by its width, `dsllv`). So when header[5] is larger than
+the bytes a frame needs, the tail of every frame is copied but never used: dead data, which counts as padding whatever
+it holds (only when the descriptors do not run past the entry; otherwise the widths are not defined).
 
 ## Evaluation (`anim_buildBoneMatrices`)
 
@@ -202,9 +233,8 @@ in every version ([containers.md](containers.md), "Bank map").
   and 0x1C0-0x1E2 have no ECTS file of the same header, and the ECTS files between the runs have none), so those models
   get no game-logic runtime. US 0x39, 0x9C, 0x9F, 0xA3 and 0xA5 have no ECTS model, so INSTANCE_MODELS sets 8, 23 and
   25 lose one of their models and set 28 its only one on ECTS.
-- **Uncovered** ECTS clip bytes, as on US: 2/33/20 (2), 2/82/1 (1165) and the raptor clip at 2/83/43 (16), plus four
-  Conker entries: 2/0/310 and 2/0/314 (header[9] is 1, which no code reads) and their frames 2/0/311 (4226 bytes) and
-  2/0/315 (6734 bytes), which hold many more frames than the header plays.
+- **Coverage**: every byte of banks 02, 0A, 0F and 13 is decoded or proven dead in all four ROMs. ECTS has six more
+  early-layout clips (above) and the raptor clip of 2/83/36 at 2/83/42.
 
 ## Validation
 
@@ -244,19 +274,26 @@ it), and the clips of the 0A sets other than 9, 13, 14 and 25.
 
 ## Anomalies
 
-- 2/82/0 (`MODEL_CARL_AND_QUENTIN`): no anim table entry plays this clip. The header contradicts its frames: the
-  descriptors run 2 bytes past the 64-byte header, so the game would read its last descriptor from stale
-  `AnimInstance.header` bytes (the decoder reads 0 there, which need not be what the game sees), and the header says
-  75 frames at step 9 (10 stored frames read) while the entry holds 75 frames of 17 bytes, of which the descriptors
-  read 11. The decoder claims only the 10 frames that the header reaches (11 bytes each); 1165 bytes stay uncovered.
-  When the descriptors overrun or the entry holds far more frames than the header reaches (more than twice the
-  frames, plus 8), only those frames are claimed. Other clips with a few extra whole frames (2/124/72, 2/146/42 and
-  others) are decoded whole.
-- 2/83/36 (`MODEL_RAPTOR`): frames are 61 bytes; the descriptors read 59 (471 bits). The 2 bytes at the end of each
-  frame are not zero. If the root Z channel had 16 bits, the width would not fit the low nibble of header[7] and
-  would set flag 0x10 instead; such a reading gives smoother angles, but the game reads 0 bits. 16 bytes uncovered.
+- 2/82/0 (`MODEL_CARL_AND_QUENTIN`): no anim table entry plays this clip. It has the early header layout (above):
+  with it, all 75 frames of 17 bytes are decoded. With the retail layout its descriptors would run 2 bytes past the
+  header and the game would read 10 frames of 11 bytes. When a retail-layout header's descriptors overrun, or the
+  entry holds far more frames than the header reaches (more than twice the frames, plus 8), only the frames the game
+  reads are claimed; no such clip is left. Other clips with a few extra whole frames (2/124/72, 2/146/42 and others)
+  are decoded whole.
+- 2/83/36 (`MODEL_RAPTOR`; ECTS 2/83/42): no anim table entry plays this clip. Frames are 61 bytes; the descriptors
+  read 59 (471 bits), and the 2 bytes at the end of each frame are not zero. The header has no overrun, so the reading
+  is defined, and the bit reader never consumes those 2 bytes (see "The frames"): 16 bytes of dead data, counted as
+  padding. The frames read rough under this header (mean step between stored frames 22% of a channel's range, against
+  15% for other clips at step 4), and no other reading was found: 16 more bits before any one channel (for example a
+  16-bit root Z, whose width would not fit the low nibble of header[7]) gives 18% at best.
 - Two entries of the Conker table (0x239 and 0x34E) name clips whose frames entry is empty.
-- `HitReaction.pad21` is 0x0E in hit 7 of tables 0F/0 and 0F/128 (and of 21 tables in the debug and ECTS ROMs); no code reads
-  it, and the decoder leaves it uncovered. The pad bytes of `TimedEvent`, `ActorReaction`, `HitReaction` and
-  `ScriptEntry` count as padding only when they are 0.
+- `HitReaction.pad21` is 0x0E in hit 7 of tables 0F/0 and 0F/128 (and of 21 tables in the debug and ECTS ROMs). It is a
+  byte between `u8 unk20` (0x20) and `u8 immunity` (0x22) in `include/structs.h`, and nothing reads it: no C names it,
+  and the readers (`actor_applyHit`, `actor_resolveHit`, `actor_testAttack`, `actor_hitScripted`,
+  `actor_startKnockback` in `actormotion.c`; the `gHitReactionProcs` handlers get only the u8 reaction kind) load 0x20,
+  0x22 and 0x24 but not 0x21. In the game code from 0x15059000 to 0x15060000, which holds the actor code of every
+  version, the only loads at offset 0x21 are the three US ones of `actor_moveHorizontal` and
+  `actor_updatePlayerControls`, which read `Actor.mv` (an `ActorCtl`), and their debug and ECTS counterparts. So the
+  byte counts as padding whatever it holds. The other pad bytes of `TimedEvent`, `ActorReaction`, `HitReaction` and
+  `ScriptEntry` count as padding only when they are 0 (all are).
 - `gModelAnimGroup3` lists `MODEL_TEDIZ_VARIANT_1` twice.

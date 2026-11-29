@@ -61,21 +61,49 @@ export interface AnimHeader {
   frameBytes: number;
   /** Width of the packed bit stream. */
   frameBits: number;
+  /**
+   * 'retail': the layout the game's code reads (header[8] the step, header[9] unused, descriptors from 0xA).
+   * 'early': an older export with no bytes 8-9 (step 1, descriptors from 0x8); see parseAnimHeader.
+   */
+  layout: 'retail' | 'early';
+  /** Where the flag words and descriptors start: 0xA (retail) or 0x8 (early). */
+  descStart: number;
 }
 
-/** Parses an animation data header (AnimInstance.header[ch]). Throws when the descriptors run past the data. */
+/**
+ * Parses an animation data header (AnimInstance.header[ch]). Throws when the descriptors run past the data.
+ *
+ * The game reads every header with the retail layout. A few clips (2/82/0 in every ROM; ECTS 2/0/310, 312, 314, 2/21/4,
+ * 2/24/4, 2/30/4) were exported in an older layout without bytes 8-9: under the retail layout their descriptors run
+ * past the entry (so the game would read stale AnimInstance.header bytes, and the clip has no defined reading), while
+ * with the descriptors at 0x8 they end at the entry's data (the rest is the zero fill to 8 bytes) and a frame's bits
+ * fill header[5] bytes exactly. Only then is the early layout used. With it the frames entries hold the header's frame
+ * count at step 1, and none of these clips is named by an anim table of its ROM (test/anim.test.ts).
+ * docs/formats/anim.md, "Early header layout".
+ */
 export function parseAnimHeader(b: Uint8Array): AnimHeader {
+  const retail = parseLayout(b, 'retail');
+  // The early clips have no root motion or end turn (flags 0x40, 0x20), whose words the retail code reads at 0xA.
+  if (retail.overrun > 0 && !(b[7] & (ANIM_FLAG_ROOT_MOTION | ANIM_FLAG_END_TURN))) {
+    const early = parseLayout(b, 'early');
+    if (early.overrun === 0 && isFill(b, early.used, b.length, 0) && b.length - early.used < 8 && early.frameBytes === early.frameSize) return early;
+  }
+  return retail;
+}
+
+function parseLayout(b: Uint8Array, layout: 'retail' | 'early'): AnimHeader {
   if (b.length < 0xa) throw new Error(`anim header too short (${b.length} bytes)`);
   // src: src/game/Anim/BoneMtxEval/bonemtxeval.s:func_150A8A18 (t6 = header[1]; t3 = header + 0xA)
   const numBones = b[1] - 1;
   const flags = b[7];
-  let o = 0xa;
+  const descStart = layout === 'retail' ? 0xa : 0x8;
+  let o = descStart;
   const unread: Range[] = [];
   const notes: string[] = [];
   let rootMotionEnd: number | undefined;
   let endTurn: number | undefined;
   if (flags & ANIM_FLAG_ROOT_MOTION) {
-    rootMotionEnd = s16(b, 0xa); // src: bonemtxeval.s (lh 0xA(a3) -> D_80088558)
+    rootMotionEnd = s16(b, descStart); // src: bonemtxeval.s (lh 0xA(a3) -> D_80088558)
     o += 2;
   }
   if (flags & ANIM_FLAG_END_TURN) {
@@ -87,7 +115,6 @@ export function parseAnimHeader(b: Uint8Array): AnimHeader {
     } else if (b[0xa] !== (b[0xb] & 0x80 ? 0xff : 0)) {
       // Only header[0xB] is read. In the clips, 0xA is the sign extension of an s16 turn; anything else is unread.
       unread.push({ start: 0xa, end: 0xb });
-      notes.push(`end turn: header[0xA] = 0x${b[0xa].toString(16)} is not the sign extension of header[0xB] = 0x${b[0xb].toString(16)} (only 0xB is read)`);
     }
     o += 2;
   }
@@ -128,7 +155,7 @@ export function parseAnimHeader(b: Uint8Array): AnimHeader {
     numBones,
     frameCountByte: b[3],
     frameSize: b[5],
-    step: b[8] + 1,
+    step: layout === 'retail' ? b[8] + 1 : 1,
     flags,
     root,
     rootMotionEnd,
@@ -141,6 +168,8 @@ export function parseAnimHeader(b: Uint8Array): AnimHeader {
     overrun: Math.max(0, o - b.length),
     frameBytes: nTrans * 6 + Math.ceil(bits / 8),
     frameBits: bits,
+    layout,
+    descStart,
   };
 }
 
@@ -231,6 +260,8 @@ export interface FramesLayout {
   covered: Range[];
   padding: Range[];
   warnings: string[];
+  /** Facts about proven dead bytes (counted as padding), for the view. */
+  notes: string[];
 }
 
 /**
@@ -239,12 +270,13 @@ export interface FramesLayout {
  */
 export function framesLayout(h: AnimHeader, frames: Uint8Array, numFrames: number): FramesLayout {
   const warnings: string[] = [];
+  const notes: string[] = [];
   const covered: Range[] = [];
   const padding: Range[] = [];
   if (h.frameSize === 0) {
     if (frames.length && !isFill(frames, 0, frames.length, 0)) warnings.push('static clip with non-zero frame data');
     else if (frames.length) padding.push({ start: 0, end: frames.length });
-    return { stored: 0, played: 0, covered, padding, warnings };
+    return { stored: 0, played: 0, covered, padding, warnings, notes };
   }
   if (h.frameBytes > h.frameSize) throw new Error(`frame needs ${h.frameBytes} bytes, header says ${h.frameSize}`);
   const want = storedFrameCount(numFrames, h.step);
@@ -263,19 +295,29 @@ export function framesLayout(h: AnimHeader, frames: Uint8Array, numFrames: numbe
     const s = i * h.frameSize;
     if (isFill(frames, s, s + h.frameSize, 0)) padding.push({ start: s, end: s + h.frameSize });
   }
+  // The tail of a frame past frameBytes is dead data: actor_loadAnimFrames copies header[5] bytes per stored frame (the
+  // only reader of frameRom), but the asm consumes exactly the 6-byte translations and the header's channel widths:
+  // src: bonemtxeval.s:func_150A8B00 (t4 += 6 per translated bone) and func_150A8BEC on (each channel shifts the 64-bit
+  // window left by its width, dsllv; bits past the last channel are never shifted into a value). So the tail counts as
+  // padding whatever it holds, when the reading is defined: with descriptors past the entry (overrun) the widths come
+  // from stale AnimInstance.header bytes, so only a zero tail counts as padding then.
+  let unread = 0;
   for (let i = 0; i < claimed; i++) {
     const s = i * h.frameSize;
     covered.push({ start: s, end: s + h.frameBytes });
-    if (h.frameSize > h.frameBytes && isFill(frames, s + h.frameBytes, s + h.frameSize, 0)) {
-      padding.push({ start: s + h.frameBytes, end: s + h.frameSize });
-      tails++;
+    if (h.frameSize > h.frameBytes) {
+      const zero = isFill(frames, s + h.frameBytes, s + h.frameSize, 0);
+      if (zero || h.overrun === 0) padding.push({ start: s + h.frameBytes, end: s + h.frameSize });
+      else unread++;
+      if (!zero) tails++;
     }
   }
-  if (h.frameSize > h.frameBytes && tails < claimed) warnings.push(`${claimed - tails} frames have non-zero bytes past the ${h.frameBytes} the decoder reads`);
+  if (unread) warnings.push(`${unread} frames have non-zero bytes past the ${h.frameBytes} the decoder reads`);
+  else if (tails) notes.push(`${tails} frames have non-zero bytes past the ${h.frameBytes} that the game's bit reader consumes (dead data)`);
   const end = stored * h.frameSize;
   if (end < frames.length) {
     if (isFill(frames, end, frames.length, 0)) padding.push({ start: end, end: frames.length });
     else warnings.push(`${frames.length - end} bytes after the ${stored} frames are not read`);
   }
-  return { stored, played: Math.min(want, stored), covered, padding, warnings };
+  return { stored, played: Math.min(want, stored), covered, padding, warnings, notes };
 }

@@ -63,6 +63,36 @@ The ECTS prototype stores the game code and its `.data` uncompressed, with no pa
 `gRomFiles` in ECTS is `{0x21A30, 0x23DA50}`, so 0x21A30–0x26040 is game code too. The inner
 `conker/conker.ects.yaml` gives `.data` at VRAM 0x8018C0E0. That value is wrong.
 
+## ROM header (`fixed/header`, format `romheader`)
+The standard 64-byte N64 cartridge header. The decoder is `viewer/src/formats/rom/index.ts`; it covers every byte, the
+two reserved runs as padding. The IPL3 boot code (`fixed/boot`, 0x40-0x1000) is the same in all four ROMs, so the
+offsets below hold for each.
+
+| offset | size | field | US | read by |
+|---|---|---|---|---|
+| 0x00 | 4 | PI domain 1 timing: latency [7:0], pulse width [15:8], page size [19:16], release [21:20] (`PI_BSD_DOM1_*_REG`, `include/2.0L/PR/rcp.h`) | 0x80371240: 0x40, 0x12, 7, 3 | the console's boot ROM |
+| 0x04 | 4 | clock rate | 0x0000000F | `__osInitialize_common` (`src/libultra/os/initialize.c`): `clock &= ~0xF`, 0 keeps `OS_CLOCK_RATE` |
+| 0x08 | 4 | entry point | 0x80001000 | IPL3: `lw $t1, 0x8($t3)` at ROM 0x558 (masked to 0x1FFFFFFF, the PI DMA destination of the first 1 MiB after the boot code) and `jr $t1` at 0x7CC: `boot_romEntry` |
+| 0x0C | 4 | libultra release, written by the ROM tool | 0x00001447: 2.0G | nothing (the libultra of the ROM is the 2.0G code, `src/libultra/io/controller.c`) |
+| 0x10 | 4 | CRC1 | 0x30C7AC50 | IPL3 0x778: `lw $t0, 0x10($t3)`, hangs (`bal` to itself) on a mismatch |
+| 0x14 | 4 | CRC2 | 0x7704072D | IPL3 0x784 |
+| 0x18 | 8 | reserved | 0 (debug: 0x6F23013A 0x2FC9CB36) | nothing |
+| 0x20 | 20 | title, ASCII, space-filled | `CONKER BFD` (debug `CONKER BFD DEBUG`, ECTS `CBFD ECTS`) | nothing |
+| 0x34 | 7 | reserved | 0 | nothing |
+| 0x3B | 4 | game code: media `N` (cartridge), id `FU`, region `E` (EU `P`) | `NFUE` | nothing |
+| 0x3F | 1 | ROM revision | 0 | nothing |
+
+The CRCs are the CIC-NUS-6105 checksum of ROM 0x1000-0x101000, which mixes in the boot code at 0x750
+(`tools/n64crc.py`). The decoder computes them in TypeScript and checks them against the header; `viewer/test/rom.test.ts`
+also runs `tools/n64crc.py --check` and compares. All four ROMs match.
+
+The reserved words count as padding because nothing reads them. IPL3 reads only words 0x08, 0x10 and 0x14 of the
+header (its `lui $tX, 0xB000` loads), and `osInitialize` word 0x04. In the init code, the game code and the debugger segment of
+each ROM, no `lui 0xB000` or `lui 0x1000` is followed within 8 instructions by a load at 0x18 or 0x1C from it, and the
+only `addiu $a0, $zero, 0x18` (or `0x1C`) next to a `jal` are an exception-handler event number in the init code and a
+game function argument, in the same places in all four ROMs. The 8 bytes at 0x18 in the debug ROM are not zero; what
+wrote them is not known.
+
 ## rzip
 A rzip is a big-endian `u32` unpacked size followed by a raw DEFLATE stream, with no zlib or gzip
 wrapper. Bit 31 of the size is masked off. It is inflated by `boot_decompress`
@@ -78,6 +108,14 @@ DEFLATE streams end on a 1-byte boundary, and stored sizes are rounded up to eve
 | +4 | `u32` page offsets, each XOR `0x8039CCCA` and relative to the block, terminated by 0. Page *i* is `[off[i], off[i+1])` |
 | pages | 507 rzips, one 4 KB page of game code each (VRAM `0x15000000 + i*0x1000`, paged in on TLB miss by `pagefault.s`) |
 | data | one rzip of the game's `.data` (US: `game_data_VRAM` `0x80082B20`, 0x2E2A0 bytes) |
+
+The page table (`game/header`, format `pagetable`) is the first word and the offsets. `boot_mainThread` reads word 0 with
+a 16-byte `rom_read` and the offsets with a `rom_read` of `(blockCount + 2) * 4` bytes rounded up to 16, where
+`blockCount` comes from the linker (507 US/EU, 524 debug). It XORs and relocates `blockCount + 1` entries: one per page and
+the end of the last page. The zero word after them is in the DMA but nothing reads it, so the decoder counts it as
+padding (the extractor uses it to find the end of the table). The view lists each page with its VRAM, stored word,
+offset, ROM address, stored and unpacked size (the rzip size word; 0x1000, the last page less), and links each page to the
+code view at its VRAM (`#/a/game/code?at=<vram>`).
 
 The space reserved after the last page starts with a stale word (US: `80060013`; EU: 2 bytes; debug:
 none) and is then zero. The ECTS prototype stores its game code uncompressed (see
@@ -306,12 +344,13 @@ An id depends only on the structure of the ROM, so a new decoder or a corrected 
 3. Every `.data` address the decoders read is recorded in `versions.ts` (or the table above says why there is none),
    and `test/versions.test.ts` finds it again from the US bytes or by the decoder's own search.
 4. `test/versions.test.ts` ("a verified version"): the Explorer indexes the ROM with no issue, nothing is left with
-   the `raw` format but the ROM header and the game code block header (`game/header`, rzip versions only), and the
+   the `raw` format (the ROM header and the game code page table have their own formats), and the
    coverage of the whole ROM has 0 errors and 0 unknown bytes.
 
 All four versions are verified. "Checked" is not "understood": some prototype fields are inferred or unknown
 ([proto.md](proto.md), "Open questions"), and every version keeps the US-level gaps (guessed texture readings,
-unreferenced vertices, the clip frames the game never plays, the `after17` records the replay never reads). Known
+unreferenced vertices, and bytes that are proven dead and counted as padding: clip frame tails, the `after17` records
+the replay never reads, the ECTS particle frames no level loads). Known
 ECTS gaps that do not stop a decoder: the `.data` words above with no address, and the 61 ECTS bank 09 models with
 no US id ([anim.md](anim.md), "Versions"), which get no game-logic runtime.
 

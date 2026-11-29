@@ -50,6 +50,18 @@ export function ClipSummary({ v }: { v: AnimClipValue }) {
         {h.rootMotionEnd !== undefined ? `; root ends at Z ${(h.rootMotionEnd / 32).toFixed(1)}` : ''}
         {h.endTurn !== undefined ? `; end turn ${h.endTurn}` : ''}
       </dd>
+      {h.layout === 'early' && (
+        <>
+          <dt>Layout</dt>
+          <dd>early header (no bytes 8-9): step 1, descriptors from 0x8</dd>
+        </>
+      )}
+      {v.dead.length > 0 && (
+        <>
+          <dt>Dead data</dt>
+          <dd>{v.dead.join('; ')}</dd>
+        </>
+      )}
     </dl>
   );
 }

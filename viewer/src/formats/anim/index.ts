@@ -109,6 +109,8 @@ export interface AnimClipValue {
   /** Packed channels that vary (bits > 0), of all. */
   animatedChannels: number;
   totalChannels: number;
+  /** Bytes that hold data but that the game provably never uses (counted as padding): frame tails, skipped header words. */
+  dead: string[];
 }
 
 const tableCache = new WeakMap<Explorer, Map<number, AnimTable | null>>();
@@ -191,6 +193,10 @@ function attachBoneCounts(ex: Explorer): Map<number, number[]> {
   return m;
 }
 
+/** The warning on a clip decoded with the early header layout (header.ts parseAnimHeader). */
+export const EARLY_LAYOUT_NOTE =
+  'early header layout (no bytes 8-9): decoded at step 1 with the descriptors from 0x8, which fit the entry exactly; the game code reads header[8] as the step and the descriptors from 0xA';
+
 export const animClip: FormatModule<AnimClipValue> = {
   id: 'anim-clip',
   label: 'Animation clip',
@@ -219,6 +225,7 @@ export const animClip: FormatModule<AnimClipValue> = {
     const numFrames = frameCountFor(h, bank === 0x02 ? owner : undefined, uses.find((u) => u.anim >= 20 && u.anim < 24)?.anim);
     const lay = framesLayout(h, fb, numFrames);
     const warnings = [...lay.warnings];
+    const dead = [...lay.notes];
     const covered: Range[] = [];
     const padding: Range[] = [];
     if (k & 1) {
@@ -227,18 +234,24 @@ export const animClip: FormatModule<AnimClipValue> = {
       covered.push(...lay.covered);
       padding.push(...lay.padding);
     } else {
-      covered.push({ start: 0, end: 9 });
-      // 0xA..used, without the bytes that no code reads: those are padding when 0, else uncovered.
-      let at = 0xa;
+      // Retail: 0-8 (header[8] the step), header[9] below. Early layout: 0-7, the descriptors from 0x8.
+      covered.push({ start: 0, end: h.layout === 'retail' ? 9 : 8 });
+      // descStart..used, without the bytes that no code reads: those are padding when 0, else uncovered.
+      let at = h.descStart;
+      // h.unread lists header bytes that no reader reaches (header.ts: the skipped word of a 0x40 + 0x20 header, a
+      // 0x20 high byte): proven dead, so padding whatever they hold.
       for (const r of h.unread) {
         if (r.start > at) covered.push({ start: at, end: r.start });
-        if (isFill(bytes, r.start, r.end, 0)) padding.push(r);
-        else warnings.push(`header bytes 0x${r.start.toString(16)}-0x${(r.end - 1).toString(16)} are not 0 and no code reads them`);
+        padding.push(r);
+        if (!isFill(bytes, r.start, r.end, 0)) dead.push(`header bytes 0x${r.start.toString(16).toUpperCase()}-0x${(r.end - 1).toString(16).toUpperCase()} are not 0, but no code reads them`);
         at = r.end;
       }
       if (h.used > at) covered.push({ start: at, end: h.used });
       warnings.push(...h.notes);
-      if (bytes[9] === 0) padding.push({ start: 9, end: 10 });
+      if (h.layout === 'early') warnings.push(EARLY_LAYOUT_NOTE + (uses.length ? `; played by ${uses.length} anim table entries` : '; no anim table plays the clip'));
+      // src: no code reads header[9]: bonemtxeval.s reads header bytes 0-8 and 0xA on (lbu/lb/lh off $a3), and the C
+      // reads header[i][1], [3], [5], [7], [8] and [0xB] (actormotion.c, objectupdate.c, attachment.c).
+      else if (bytes[9] === 0) padding.push({ start: 9, end: 10 });
       else warnings.push(`header[9] = ${bytes[9]} (no code reads it)`);
       if (h.used < bytes.length) {
         if (isFill(bytes, h.used, bytes.length, 0) && bytes.length - h.used < 8) padding.push({ start: h.used, end: bytes.length });
@@ -275,6 +288,7 @@ export const animClip: FormatModule<AnimClipValue> = {
         sine: sineTable(ex),
         animatedChannels: animated,
         totalChannels: total,
+        dead,
       },
       covered,
       padding,

@@ -3,7 +3,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { newParts, readEctsPlacement0, readSpawnPoints } from '../src/formats/leveldata/structs.ts';
-import { BUTTONS, DEMO_RECORDS, type ProtoInputValue, type ProtoViewsValue } from '../src/formats/proto/index.ts';
+import { scanPairs } from '../src/formats/code/pairs.ts';
+import { BUTTONS, DEMO_REPLAY, type ProtoInputValue, type ProtoViewsValue } from '../src/formats/proto/index.ts';
+import { decode as decodeInsn, formatInsn } from '../src/n64/mips.ts';
 import { checkAll } from './fullcover.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
@@ -40,12 +42,8 @@ for (const v of ALL) {
   describe.skipIf(!hasRom(v))(`prototype banks on ${v}`, () => {
     it('decodes every asset with full coverage and no warnings', async () => {
       const ex = await explorer(v);
-      const unread = (id: string) => ex.assets.get(id)?.format === 'protoinput' && ex.assets.get(id)!.path![1] < 3;
-      // after17 files 0-2 store records the replay never reads; they are checked in their own test below.
-      const counts = await checkAll(ex, ['protoviews', 'protoinput', 'placement0'], {
-        allowWarnings: (id, w) => unread(id) && w === `100 more records after the ${DEMO_RECORDS} that os_playDemoInput reads (left uncovered)`,
-        uncovered: (id) => (unread(id) ? 600 : 0),
-      });
+      // 100% of every file: the after17 records past 0x1F3 are proven dead data (padding), see the replay test below.
+      const counts = await checkAll(ex, ['protoviews', 'protoinput', 'placement0']);
       expect(counts).toEqual({ us: {}, eu: {}, debug: { protoinput: 6 }, ects: { protoviews: 71, protoinput: 6, placement0: 3 } }[v]);
       // Every file of the prototype banks is claimed.
       expect([...ex.assets.values()].filter((a) => typeof a.bank === 'string' && a.format === 'raw').map((a) => a.id)).toEqual([]);
@@ -75,7 +73,8 @@ for (const v of ALL) {
         const a = ex.retailId(['after17', i])!;
         const d = await ex.decode(a);
         const val = d.value as ProtoInputValue;
-        for (const s of val.records) {
+        // The unread records (files 0-2) are DemoInput records too: the same checks hold for them.
+        for (const s of [...val.records, ...val.unread]) {
           expect(s.buttons & ~known).toBe(0);
           expect(Math.abs(s.x)).toBeLessThanOrEqual(80);
           expect(Math.abs(s.y)).toBeLessThanOrEqual(80);
@@ -89,13 +88,43 @@ for (const v of ALL) {
       }
       // src: eepromwrite.c:os_playDemoInput (gDemoInputIndex capped at 0x1F3: records 0-499)
       expect(out).toEqual([
-        [500, 100, 1498, 3000, 0],
-        [500, 100, 1911, 3000, 0],
-        [500, 100, 2100, 3000, 0],
+        [500, 100, 1498, 3000, 600],
+        [500, 100, 1911, 3000, 600],
+        [500, 100, 2100, 3000, 600],
         [500, 0, 1754, 3000, 8],
         [500, 0, 1969, 3000, 8],
         [500, 0, 1505, 3000, 8],
       ]);
+    });
+
+    // docs/formats/proto.md, after17: the proof that the records past 0x1F3 are dead data in the builds that hold the bank.
+    it.skipIf(v !== 'debug' && v !== 'ects')("after17: the prototype's os_playDemoInput stops at record 0x1F3 and is the only reader", async () => {
+      const ex = await explorer(v);
+      const r = DEMO_REPLAY[v as 'debug' | 'ects'];
+      const code = ex.game.code;
+      const at = (pc: number) => formatInsn(decodeInsn(new DataView(code.buffer, code.byteOffset).getUint32(pc - 0x15000000), pc));
+      // src: eepromwrite.c:os_playDemoInput (if (idx < 0x1F3) ... e[1].time; the index stops at 0x1F3)
+      expect(r.bounds.map(at)).toEqual(['slti       $at, $v1, 0x1F3', 'slti       $at, $t5, 0x1F3', 'addiu      $t7, $zero, 0x1F3']);
+      // Every %hi/%lo pair that builds gDemoInput or gDemoInputIndex, by kind.
+      const uses: Record<string, string[]> = {};
+      scanPairs(code, 0, code.length, 0x15000000, {
+        pair: (_l, lo, addr, pc) => {
+          if (addr !== r.gDemoInput && addr !== r.gDemoInputIndex) return;
+          const i = decodeInsn(new DataView(code.buffer, code.byteOffset).getUint32(lo), pc);
+          (uses[`${addr === r.gDemoInput ? 'ptr' : 'idx'} ${i.pair}`] ??= []).push(pc.toString(16));
+        },
+      });
+      const fnEnd = r.fn + 0xa8; // jr $ra + delay slot of the replay
+      // The records are read through the pointer only inside the replay; the other uses are the .bss clear loop's end
+      // (addiu) and, in ECTS, the loader's store.
+      expect(uses['ptr load']).toEqual([r.load.toString(16)]);
+      expect(r.load > r.fn && r.load < fnEnd).toBe(true);
+      expect(uses['ptr store'] ?? []).toEqual(r.store === null ? [] : [r.store.toString(16)]);
+      expect((uses['ptr addiu'] ?? []).length).toBe(1);
+      // The index: written only by the replay (clamped) and, in ECTS, reset to 0 by the loader.
+      const idxStores = (uses['idx store'] ?? []).map((x) => parseInt(x, 16));
+      expect(idxStores.every((pc) => (pc > r.fn && pc < fnEnd) || (r.store !== null && Math.abs(pc - r.store) < 0x40))).toBe(true);
+      if (r.endCheck !== null) expect(uses['idx load']).toContain(r.endCheck.toString(16));
     });
   });
 }
