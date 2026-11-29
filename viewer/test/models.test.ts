@@ -132,9 +132,10 @@ for (const v of ALL) {
       // The bank 09 ids of the debug prototype are shifted; the layouts still find every file.
       expect(s.byFormat.anchorset).toBe(21);
       expect(s.byFormat.swarmmodel).toBe(11);
-      // The only bytes not accounted for are two blocks in two level files (see docs/formats/models.md).
-      expect(Object.keys(s.uncovered).sort()).toEqual(['t/4/34', 't/4/58']);
-      expect(uncovered).toBe(1920);
+      // Every byte is accounted for: the last two blocks (t/4/34, t/4/58) are normals that no display list
+      // loads, and a stale copy of normals (see docs/formats/models.md).
+      expect(Object.keys(s.uncovered).sort()).toEqual([]);
+      expect(uncovered).toBe(0);
     }, 300_000);
 
     it('has the render mode tables of views.c in its game data', async () => {
