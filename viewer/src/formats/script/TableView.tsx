@@ -24,6 +24,7 @@ export default function TaskTableView({ decoded, open }: ViewProps<TaskTableValu
   };
   const cols: Col<Scene>[] = [
     { key: 'slot', label: 'Slot', get: (s) => s.slot, num: true },
+    ...(v.scenes.some((s) => s.name !== undefined) ? [{ key: 'name', label: 'Name (ECTS)', get: (s: Scene) => s.name ?? '' }] : []),
     { key: 'start', label: 'Start task (dependencies[0])', get: (s) => task(s, 0), sort: (s) => s.dependencies[0] ?? -1 },
     { key: 'level', label: 'Level', get: (s) => (s.tasks[0]?.levelName ? prettyEnum(s.tasks[0].levelName) : ''), sort: (s) => s.tasks[0]?.levelId ?? -1 },
     { key: 'spawn', label: 'Spawn point', get: (s) => s.tasks[0]?.spawnPoint ?? '', num: true },

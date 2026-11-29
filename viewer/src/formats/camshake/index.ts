@@ -3,7 +3,7 @@
 // src: src/game/Camera/ViewMatrix/viewmatrix.c:camera_loadShakeTables - gCameraShakeTables[i] = rom_loadPath(&size,
 //      2, 0x1B, i); gCameraShakeLengths[i] = size / sizeof(CamOffset)
 // src: include/structs.h:CamOffset - { Vec3f pos; Vec3f rot; } (0x18 bytes)
-// src: src/game/Camera/ViewMatrix/viewmatrix.c:camera_updateViewMatrix - while camera->DoingDeltas == 2 the
+// src: src/game/Camera/ViewMatrix/viewmatrix.c:camera_buildViewMatrix - while camera->DoingDeltas == 2 (and mv->SniperState) the
 //      frame's rot.x/.y/.z are added to DeltaRoll/DeltaPitch/DeltaYaw and pos.x/.y/.z to DeltaX/DeltaY/DeltaZ;
 //      camera_updateShake steps DeltaCurrentIndex (a u8) by gFrameTicks until it reaches the length.
 

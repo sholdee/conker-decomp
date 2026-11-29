@@ -98,6 +98,8 @@ for (const v of ALL) {
       for (const a of ex.assets.values()) {
         if (a.format !== 'taskscript') continue;
         const d = (await ex.decode(a)).value as ReturnType<typeof disassemble>;
+        // every entry point is a function (enter ... ret)
+        for (const e of d.entries) expect(d.insns.find((i) => i.off === e.off)?.mnem, `${a.id} ${e.name}`).toBe('enter');
         for (const i of d.insns) {
           expect(i.op, `${a.id} 0x${i.off.toString(16)}`).toBeGreaterThan(0);
           expect(i.op).toBeLessThan(OPCODES.length);
@@ -119,18 +121,19 @@ for (const v of ALL) {
         }
         expect(m.tasks.length).toBeGreaterThanOrEqual(tasks);
       });
-
-      it('task table scenes start at known tasks; the row counts match D_800AB804 (frontend.c)', async () => {
-        const ex = await explorer(v);
-        // src: src/game/Save/FrontEnd/frontend.c:D_800AB804 - rows per category, the title slot included
-        const rows = [4, 9, 10, 9, 5, 10, 5, 14, 5];
-        for (const a of ex.assets.values()) {
-          if (a.format !== 'tasktable') continue;
-          const t = (await ex.decode(a)).value as { category: number; slots: number; scenes: { dependencies: number[] }[] };
-          expect(t.slots, a.id).toBe(rows[t.category]);
-          for (const s of t.scenes) expect(s.dependencies.length).toBeGreaterThan(0);
-        }
-      });
     }
+
+    it('task tables: two one-halfword fixups per scene; the row counts match D_800AB804 (frontend.c)', async () => {
+      const ex = await explorer(v);
+      // src: src/game/Save/FrontEnd/frontend.c:D_800AB804 - rows per category, the title slot included
+      const rows = [4, 9, 10, 9, 5, 10, 5, 14, 5];
+      for (const a of ex.assets.values()) {
+        if (a.format !== 'tasktable') continue;
+        const t = (await ex.decode(a)).value as { category: number; slots: number; scenes: { dependencies: number[]; pairs: { size: number }[] }[] };
+        if (v !== 'ects') expect(t.slots, a.id).toBe(rows[t.category]);
+        // every block: two fixups (unk0, dependencies) of one halfword each; ECTS has a scene name first
+        for (const s of t.scenes) expect(s.pairs.slice(v === 'ects' ? 1 : 0).map((p) => p.size), a.id).toEqual([2, 2]);
+      }
+    });
   });
 }

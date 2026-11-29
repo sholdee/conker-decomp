@@ -31,6 +31,8 @@ export interface SceneBlock {
   offset: number;
   size: number;
   pairs: RelocPair[];
+  /** ECTS only: the scene name its first fixup points at (game text). */
+  name?: string;
   /** LoadedResource.unk0 list (pair 0): unk0[0] is the starting score. */
   unk0: number[];
   /** LoadedResource.dependencies (pair 1): task ids; dependencies[0] is the scene's start task. */
@@ -102,7 +104,14 @@ export function readTaskTable(b: Uint8Array, category: number): TaskTableFile {
       return out;
     });
     if (pairs.length < 2) warnings.push(`slot ${i}: ${pairs.length} fixups, LoadedResource needs 2`);
-    scenes.push({ slot: i, offset: e.off, size: e.size, pairs, unk0: lists[0] ?? [], dependencies: (lists[1] ?? []).map((x) => x & 0xffff) });
+    // ECTS blocks have three fixups: a NUL-terminated scene name first, then unk0 and dependencies.
+    let name: string | undefined;
+    if (pairs.length === 3) {
+      name = '';
+      for (let o = e.off + pairs[0].offset; o < e.off + pairs[0].offset + pairs[0].size && b[o]; o++) name += String.fromCharCode(b[o]);
+      lists.shift();
+    } else if (pairs.length > 3) warnings.push(`slot ${i}: ${pairs.length} fixups`);
+    scenes.push({ slot: i, offset: e.off, size: e.size, pairs, name, unk0: lists[0] ?? [], dependencies: (lists[1] ?? []).map((x) => x & 0xffff) });
   }
   // Gaps between blocks: 8-byte alignment fill.
   const sorted = [...covered].sort((x, y) => x.start - y.start);
