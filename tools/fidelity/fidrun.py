@@ -261,8 +261,8 @@ def main():
 
     def apply_pokes(ram, step):
         """A step's "poke" list: {"at", "offset", "size", "value"}. "at" is SYMBOL, *SYMBOL (the pointer stored
-        there) or find:HEXBYTES (the one place in the lower 4 MB of RDRAM that holds these bytes: for a static
-        table, which has no symbol). The pokes change game state for a test (fog that no level of the ROM has)."""
+        there) or find:HEXBYTES (the one place in the lower 4 MB of RDRAM that holds these bytes). Prefer a symbol: the
+        test build's symbol list includes static tables (for example gFogPresets), and find: puts game bytes in the plan. The pokes change game state for a test (fog that no level of the ROM has)."""
         for p in step.get("poke", ()):
             at = p["at"]
             if at.startswith("find:"):

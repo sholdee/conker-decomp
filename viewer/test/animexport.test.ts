@@ -34,6 +34,25 @@ function finite(glb: Uint8Array, j: GltfJson): boolean {
   return true;
 }
 
+/** Every NORMAL accessor of the file holds unit vectors (glTF 2.0 requires it; the Khronos validator
+ *  reports ACCESSOR_VECTOR3_NON_UNIT). Returns the worst length error. */
+function normalError(glb: Uint8Array, j: GltfJson): number {
+  const jsonLen = new DataView(glb.buffer, glb.byteOffset).getUint32(12, true);
+  const bin = glb.byteOffset + 20 + jsonLen + 8;
+  let worst = 0;
+  for (const m of j.meshes ?? [])
+    for (const p of m.primitives ?? []) {
+      const i = p.attributes?.NORMAL;
+      if (i === undefined) continue;
+      const a = j.accessors[i];
+      const v = j.bufferViews[a.bufferView];
+      const start = bin + v.byteOffset + (a.byteOffset ?? 0);
+      const f = new Float32Array(glb.buffer.slice(start, start + a.count * 12));
+      for (let k = 0; k < f.length; k += 3) worst = Math.max(worst, Math.abs(Math.hypot(f[k], f[k + 1], f[k + 2]) - 1));
+    }
+  return worst;
+}
+
 function load(glb: Uint8Array): Promise<GLTF> {
   const buf = glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength) as ArrayBuffer;
   // Node has no image decoder: drop the images (the loader then binds no texture), keep everything else.
@@ -111,6 +130,7 @@ function checkAnimatedGlb(id: string, glb: Uint8Array, anims: number): void {
     }
   }
   expect(finite(glb, j), id).toBe(true);
+  expect(normalError(glb, j), `${id}: NORMAL accessors must be unit length`).toBeLessThan(0.01);
 }
 
 const skeletonKey = (v: DecodedModel) => `${v.anims!.leader}:${v.anims!.clipBank}:${JSON.stringify(v.bones.map((b) => [b.parent, b.matrix, b.channel, b.offset]))}`;
@@ -262,3 +282,16 @@ for (const ver of ALL) {
     }
   });
 }
+
+describe.skipIf(!hasRom('us'))('glTF normals (US)', () => {
+  it('level geometry and attachment exports write unit normals', async () => {
+    const ex = await explorer('us');
+    for (const id of ['t/4/0', 't/4/1', 't/9/25']) {
+      const a = ex.asset(id);
+      if (!a) continue;
+      const v = (await ex.decode(a)).value as DecodedModel;
+      const glb = modelGlb(v, id);
+      expect(normalError(glb, readGlbJson(glb)), id).toBeLessThan(0.01);
+    }
+  });
+});

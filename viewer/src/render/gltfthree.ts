@@ -157,7 +157,8 @@ export function gltfModelRoot(v: DecodedModel, name: string, keepPart: (part: nu
     for (const [src, dst] of remap) {
       pos.set(mesh.positions.subarray(src * 3, src * 3 + 3), dst * 3);
       // The mesh keeps the normal at the length its bytes have (the microcode lights with that);
-      // glTF wants unit normals. A vertex with no normals address has only a z byte: not a normal.
+      // glTF wants unit normals. A vertex with no normals address has only a z byte: not a normal. The same
+      // rule is in gltf.ts (the single-model writer); keep the two in step.
       const nx = mesh.normals[src * 3];
       const ny = mesh.normals[src * 3 + 1];
       const nz = mesh.normals[src * 3 + 2];
