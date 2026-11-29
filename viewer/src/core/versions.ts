@@ -69,7 +69,10 @@ export interface VersionInfo {
    * counterpart. Absent: the unit has the US layout from `symbols.D_80090150` (or where findTextureTables finds it).
    */
   textureTables?: readonly (readonly [number, number, number])[];
-  /** True once every decoder is verified against this version (UI shows a warning otherwise). */
+  /**
+   * True once every decoder is checked against this version (UI shows a warning otherwise). What "checked" means is in
+   * docs/formats/containers.md, "Verified versions"; test/versions.test.ts asserts the ROM-wide part of it.
+   */
   verified: boolean;
 }
 
@@ -172,7 +175,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     banks: RETAIL_BANKS,
     fixed: bootRegions({ initData: 0x290d0, ucode: 0x2d4b0, font: 0x40f10, game: 0x42450 }),
     symbols: { ...US_SYMBOLS },
-    verified: false,
+    verified: true,
   },
   eu: {
     id: 'eu',
@@ -206,7 +209,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
       gLevelAssetLists: 0x80082eb0,
       gGroupedObjectDefaults: 0x800a2a90,
     },
-    verified: false,
+    verified: true,
   },
   debug: {
     id: 'debug',
@@ -238,7 +241,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
       gLevelAssetLists: 0x8005b0f0,
       gGroupedObjectDefaults: 0x8007b930,
     },
-    verified: false,
+    verified: true,
   },
   ects: {
     id: 'ects',
@@ -272,7 +275,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
       gGroupedObjectDefaults: 0x800892f0,
     },
     textureTables: ECTS_TEXTURE_TABLES,
-    verified: false,
+    verified: true,
   },
 };
 

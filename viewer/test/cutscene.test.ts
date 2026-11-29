@@ -102,8 +102,8 @@ for (const v of ALL) {
       const list = await cutsceneAssets(ex);
       const heads = list.filter((a) => a.format === 'cutscene');
       expect(heads.length).toBeGreaterThan(v === 'ects' ? 300 : 400);
-      // Everything in bank 06 (retail) is claimed.
-      if (v !== 'ects') expect([...ex.assets.values()].filter((a) => a.path?.[0] === 6 && a.format !== 'cutscene')).toEqual([]);
+      // Everything in retail bank 06 is claimed (ECTS: the parts the table walk splits its uncompressed files into).
+      expect([...ex.assets.values()].filter((a) => a.bank === 0x06 && a.format !== 'cutscene' && a.format !== 'cutscene-part').map((a) => a.id)).toEqual([]);
       let bad = 0;
       for (const a of list) {
         const d = await ex.decode(a);
@@ -137,7 +137,7 @@ for (const v of ALL) {
           expect(c.content).toBe(t.texts[c.text]?.pages[c.page] ?? '');
         }
         if (v === 'eu') expect(t.timingNote).toBeDefined();
-        for (const c of t.voice) if (v !== 'ects') expect(c.exists ? !!ex.asset(c.asset) : !ex.node([0x16, c.mp3])).toBe(true);
+        for (const c of t.voice) expect(c.exists ? !!ex.asset(c.asset) : !ex.retailNode([0x16, c.mp3])).toBe(true);
         subs += t.subtitles.length;
         voice += t.voice.length;
         cuts += t.cameraCuts.length;
@@ -146,7 +146,7 @@ for (const v of ALL) {
       }
       expect(subs).toBeGreaterThan(100);
       expect(cuts).toBeGreaterThan(100);
-      if (v !== 'ects') expect(voice).toBeGreaterThan(100);
+      expect(voice).toBeGreaterThan(100);
     });
   });
 }

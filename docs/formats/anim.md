@@ -173,14 +173,24 @@ model's vertices from `gModelVtxIndices[id][part]` on.
 
 ## Versions
 
-US and EU are identical in these banks. The debug prototype has the same formats, 30 more anim tables in bank 0F,
-six more entries (three clips) in bank 02 [0], and its bank 09 has one model fewer before 0x82, so the C's attachment model ids are
-one lower there (`instanceModelShift`). The decoders claim nothing in the ECTS prototype: **its coverage of these formats is 0%, and this is
-still open.** Its banks are numbered differently. A search by content shows where the formats are: bank 0x03 holds
-clips (2194 of its 2201 header entries parse as clip headers with no bytes left over), bank 0x0B holds the 0A sets
-(407 of 407), all 180 files of bank 0x10 decode as anim tables, and all 69 files of bank 0x14 decode as vertex
-morphs. That is the retail bank + 1. Mapping it needs the ECTS model banks (for the skeletons), the ECTS model ids of
-the 0A pairs and the ECTS `CharacterType` values, so it waits for a shared ECTS bank map.
+US and EU are identical in these banks. The decoders match `asset.bank`, so they run on the prototypes, whose banks
+are numbered differently (ECTS: the retail bank + 1). The `CharacterType` indices of banks 02 and 0F are the US ones
+in every version ([containers.md](containers.md), "Bank map").
+
+- **Debug**: the same formats, 30 more anim tables in bank 0F, six more entries (three clips) in bank 02 [0].
+- **ECTS** (prototype only, from ROM evidence): the same clip, table and morph formats; 5139 clip entries, 180 tables,
+  69 morphs. Two anim tables (0F/40 and one other) have an event list with no end entry before their reactions: the
+  decoder ends the list at the section (the game would read on into the reactions) and warns.
+- **Bank 09 ids of the 0A sets.** `INSTANCE_MODELS` holds the US ids of the C; `instance.ts` `BANK09_IDS` maps them.
+  Debug: one model fewer before 0x82, so -1 from 0x83 (US 0x83-0x88, 0x8A-0x9E and 0xA0-0xCA are byte-identical, or
+  the same size and section table, to debug id - 1). ECTS: US 0x96-0x9B have the size and section table of ECTS
+  0x8F-0x94, US 0x9D-0x9E of 0x95-0x96, US 0xA1-0xA2 of 0x98-0x99, US 0xA4 of 0x9A; US 0x9C, 0x9F, 0xA3 and 0xA5 have no
+  counterpart; for 0x83-0x95 (changed files) -7 is the only shift under which all 17 sets get a model of their clips'
+  bone count, and US 0xA0 is ECTS 0x97 (4 bones, the same section sizes). With the map, 45 ECTS clip entries keep a
+  bone count that differs from their skeleton (US: 13), all clips of a few characters with clips of other bone counts.
+- **Uncovered** ECTS clip bytes, as on US: 2/33/20 (2), 2/82/1 (1165) and the raptor clip at 2/83/43 (16), plus four
+  Conker entries: 2/0/310 and 2/0/314 (header[9] is 1, which no code reads) and their frames 2/0/311 (4226 bytes) and
+  2/0/315 (6734 bytes), which hold many more frames than the header plays.
 
 ## Validation
 
@@ -232,7 +242,7 @@ it), and the clips of the 0A sets other than 9, 13, 14 and 25.
   frame are not zero. If the root Z channel had 16 bits, the width would not fit the low nibble of header[7] and
   would set flag 0x10 instead; such a reading gives smoother angles, but the game reads 0 bits. 16 bytes uncovered.
 - Two entries of the Conker table (0x239 and 0x34E) name clips whose frames entry is empty.
-- `HitReaction.pad21` is 0x0E in hit 7 of tables 0F/0 and 0F/128 (and of 21 tables in the debug ROM); no code reads
+- `HitReaction.pad21` is 0x0E in hit 7 of tables 0F/0 and 0F/128 (and of 21 tables in the debug and ECTS ROMs); no code reads
   it, and the decoder leaves it uncovered. The pad bytes of `TimedEvent`, `ActorReaction`, `HitReaction` and
   `ScriptEntry` count as padding only when they are 0.
 - `gModelAnimGroup3` lists `MODEL_TEDIZ_VARIANT_1` twice.

@@ -130,11 +130,20 @@ function InputChart(props: { steps: InputStep[]; total: number }) {
     used.forEach(([m], li) => {
       const y = plotH + 24 + li * lane;
       g.fillStyle = col(groupVar(li + 2));
+      // One bar per run of steps that hold the button.
       let t = 0;
+      let from = -1;
+      const bar = (a: number, b: number) => g.fillRect(X(a), y, Math.max(1, X(b) - X(a)), lane - 4);
       for (const s of props.steps) {
-        if (s.buttons & m) g.fillRect(X(t), y, Math.max(1, X(t + s.frames) - X(t)), lane - 4);
+        if (s.buttons & m) {
+          if (from < 0) from = t;
+        } else if (from >= 0) {
+          bar(from, t);
+          from = -1;
+        }
         t += s.frames;
       }
+      if (from >= 0) bar(from, t);
     });
     g.restore();
     g.fillStyle = col('--muted');

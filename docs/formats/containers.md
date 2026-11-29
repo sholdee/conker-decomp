@@ -110,11 +110,41 @@ The browser has only one ROM, so the addresses that the search finds are recorde
 `symbols`. `test/versions.test.ts` repeats each search on every local ROM. No table bytes are stored in
 the repository. `Explorer.dataSymbol(sym)` gives the offset in `ex.game.data`.
 
-| symbol | US | EU | debug | ECTS |
-|---|---|---|---|---|
-| `gParticleTexInfos` (`swarmreset.c`, 69 × 0xA bytes) | 0x80095CE0 | 0x80096090 (exact) | 0x8006EF60 (exact) | 0x8007D8D0 (67 of 69 records equal; the next best offset has 20) |
-| `gUcodeRomTable` (static, not in the map) | `.data`+0x1558 | +0x1558 | +0x1618 | +0x12B8 |
-| `gFontRomRanges` (static, not in the map) | `.data`+0x460 | +0x460 | +0x460 | +0x400 |
+Every `.data` symbol that a decoder reads (`SYMBOLS` in `scripts/gen.ts`, US addresses from the linker map) has an
+address in each version, or a reason why it has none. "exact" and "n of m" are `findTable` results with the US bytes
+as the needle; "shape" is the decoder's own search, which the test runs with no address given.
+
+| symbol | US | EU | debug | ECTS | how the others were found |
+|---|---|---|---|---|---|
+| `gTextureRomSizes` | 0x80091D20 | 0x800920D0 | 0x8006B000 | 0x800794A0 | the only u16 run that sums to the pool (see "Texture pool" above) |
+| `gParticleTexInfos` (`swarmreset.c`, 69 × 0xA) | 0x80095CE0 | 0x80096090 | 0x8006EF60 | 0x8007D8D0 | exact; ECTS 67 of 69 records |
+| `D_80084930` (fixed font, 0x1000) | 0x80084930 | 0x80084CC0 | 0x8005CFC0 | 0x8006AB00 | exact, and the charset shape search agrees |
+| `D_800915DC` (first text icon TextureDesc) | 0x800915DC | 0x8009198C | 0x8006A5CC | 0x80078B58 | shape (the linked TextureDesc chain; ECTS has its own, [proto.md](proto.md)) |
+| `gScriptStartHandlers` | 0x80088420 | 0x800887C0 | 0x80060AC8 | none | shape (`findHandlerTables`); in ECTS the handler tables do not follow the task records |
+| `D_80090150` … `D_80090324` (`texturetables.c`) | 0x80090150 | 0x80090500 | 0x80069140 | runs | the unit's US words aligned with the version's (below) |
+| `gCosTable` (65 f32) | 0x8009A220 | 0x8009A5E0 | 0x800734C0 | 0x800815E0 | exact |
+| `gTintPresets`, `…Steps`, `…Amps`, `…Targets` | 0x800A2CD0, CE8, CEC, D04 | 0x800A30A0, 0B8, 0BC, 0D4 | 0x8007BF30, F48, F4C, F64 | 0x800897F0, 808, 80C, 824 | exact |
+| `gRandomState` (8 bytes) | 0x800885B0 | 0x80088950 | 0x80060C60 | 0x8006EA70 | exact |
+| `gSkyTextureSets` | 0x800891BC | 0x8008955C | 0x800623BC | 0x8006FD54 | shape (seven pointers to the five-id arrays before them) |
+| `gLevelAssetLists` | 0x80082B20 | 0x80082EB0 | 0x8005B0F0 | none | shape, at the start of `.data`; the ECTS `LevelHeader` has no assetList |
+| `gGroupedObjectDefaults` (12-byte records) | 0x800A26C0 | 0x800A2A90 | 0x8007B930 | 0x800892F0 | exact; debug 112, ECTS 102 of 114 records. Debug has 113 records, ECTS 104 (`datatables.ts`) |
+| `gUcodeRomTable` (static, not in the map) | `.data`+0x1558 | +0x1558 | +0x1618 | +0x12B8 | its first row |
+| `gFontRomRanges` (static, not in the map) | `.data`+0x460 | +0x460 | +0x460 | +0x400 | `{font start, game code start}` |
+
+A shape search alone can be wrong by a record: on debug it puts `gGroupedObjectDefaults` at 0x8007B924, where the
+zero word before the table passes as a record, so every index would be off by one. The `findTable` match (112 records
+equal at their own index) fixes the address; the decoders read the recorded one.
+
+**`texturetables.c`.** The runtime reads texture ids from this data-only unit by their US addresses
+(`src/runtime/tables.ts` `textureWord`). To check a version's layout, `test/versions.test.ts` maps each US pool id to
+the id of the byte-identical pool texture of the version (where both are unique), and compares the unit's words.
+EU and debug have the US layout: from the recorded `D_80090150` every one of the 622 (EU) and 592 (debug) translatable
+ids matches, and `findTextureTables` finds the same start by its shape. ECTS has another layout: a global alignment of
+the 1544 US words with ECTS `.data` 0x80077300–0x80079400 gives runs of words with a constant offset. `versions.ts`
+`textureTables` keeps the 36 runs with no mismatching id and at least one matching id per 16 words: 848 US words, 493
+matching ids. The unit's first 0x9C bytes (`D_80090150` to `D_800901F0`) and most of its TextureDescs (US +0x9B4 to
++0x1378) have no run, so those words have no ECTS value (the runtime then uses its labelled defaults). The
+`texturetables.c` symbols in the runs are recorded for ECTS.
 
 ## Asset table tree (`game/Rom/RomTable/romtable.c`, `include/conker/rom.h`)
 A table is an array of `RomTableEntry {s32 offset; s32 info;}`:
@@ -208,8 +238,9 @@ How the map was found (`test/versions.test.ts`, "bank map by content"):
     root.
 - **Prototype banks.** `after17` (debug 18, ECTS 19) holds the same 6 compressed files (0xE10 or 0xBC0
   bytes unpacked) in both ROMs. No retail file is equal to any of them. `before00` (ECTS 00) holds 71
-  compressed files of 0x80 bytes. The decomp is of the US build, so no C in it loads either bank, and
-  their meaning is still unknown.
+  compressed files of 0x80 bytes. The decomp is of the US build, so no C in it loads either bank. Their
+  layouts, from ROM evidence, are in [proto.md](proto.md): `before00` holds view settings (fovX, fovY and two
+  more floats per screen layout) and `after17` holds controller input recordings (both meanings inferred).
 - **Enums.** The banks indexed by `enum CharacterType` and `enum LevelId` use the same indices in every
   version. ECTS has 182 character entries instead of 187. In its model definitions (retail bank 11), 104
   files are identical to US files, all at the same index, including indices 172–181. So the ECTS indices
@@ -253,6 +284,22 @@ An id depends only on the structure of the ROM, so a new decoder or a corrected 
   (debug and ECTS only) and `end-fill`.
 - `game/<part>`: `header`, `table-pad`, `code`, `code-leftover` (US and EU only), `code-pad`, `data` and
   `data-pad` for the rzip versions. ECTS has only `code` and `data`, both uncompressed.
+
+## Verified versions
+`versions.ts` `verified` is true for a version when all of these hold (the UI shows "work in progress" otherwise):
+1. Every format module claims its assets by `asset.bank` and walks retail paths, so it runs on the version.
+2. Every format test (`viewer/test/<format>.test.ts`) decodes every asset of its formats on that ROM with no error,
+   with the coverage it pins (100%, or a listed set of short assets, each with its reason) and no warning it does not
+   list. A layout that differs in the version is decoded as the version has it ([proto.md](proto.md)), not skipped.
+3. Every `.data` address the decoders read is recorded in `versions.ts` (or the table above says why there is none),
+   and `test/versions.test.ts` finds it again from the US bytes or by the decoder's own search.
+4. `test/versions.test.ts` ("a verified version"): the Explorer indexes the ROM with no issue, nothing is left with
+   the `raw` format but the ROM header and the game code block header (`game/header`, rzip versions only), and the
+   coverage of the whole ROM has 0 errors and 0 unknown bytes.
+
+All four versions are verified. "Checked" is not "understood": some prototype fields are inferred or unknown
+([proto.md](proto.md), "Open questions"), and every version keeps the US-level gaps (guessed texture readings,
+unreferenced vertices, the clip frames the game never plays).
 
 ## Container-level coverage
 With no format decoders, every byte of all four ROMs belongs to an asset, a table, code or checked

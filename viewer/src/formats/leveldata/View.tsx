@@ -249,7 +249,7 @@ function LevelView(props: ViewProps<Part> & { level: number }) {
             )}
             {data.ectsIndex0.length > 0 && (
               <>
-                <h4>Index 0 (ECTS prototype only; no C reads it; meaning unknown)</h4>
+                <h4>Index 0 (ECTS prototype only; no C reads it; each point is one of the aim points above)</h4>
                 <Table rows={data.ectsIndex0} cols={[['#', (a) => a.index], ['s16 × 3', (a) => a.pos.join(' ')], ['unk6', (a) => a.unk6]]} />
               </>
             )}

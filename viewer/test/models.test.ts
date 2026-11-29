@@ -1,6 +1,5 @@
-// Runs the display-list interpreter over every display list of every model in banks 01, 03, 04 and
-// 09 (and decodes bank 11) on every local ROM. US, EU and the debug prototype must be clean; the ECTS
-// prototype numbers its banks differently and is not mapped yet, so it only reports.
+// Runs the display-list interpreter over every display list of every model in retail banks 01, 03, 04
+// and 09 (and decodes bank 11) on every local ROM (the prototypes number the banks differently: asset.bank).
 // Snapshots hold SHA-1 hashes of interpreter output only.
 
 import { createHash } from 'node:crypto';
@@ -48,7 +47,7 @@ async function sweep(v: (typeof ALL)[number]): Promise<Summary> {
   const ex = await explorer(v);
   const s: Summary = { assets: 0, errors: [], unknownOps: {}, dropped: 0, badIndex: [], nan: [], shader: [], uncovered: {}, byFormat: {}, triangles: 0, normalsOutside: [] };
   for (const a of ex.assets.values()) {
-    if (!a.path || !BANKS.has(a.path[0])) continue;
+    if (!a.path || typeof a.bank !== 'number' || !BANKS.has(a.bank)) continue;
     s.assets++;
     s.byFormat[a.format] = (s.byFormat[a.format] ?? 0) + 1;
     let d: Decoded;
@@ -116,10 +115,6 @@ for (const v of ALL) {
         `${v}: ${s.assets} assets ${JSON.stringify(s.byFormat)}, ${s.triangles} triangles, errors ${s.errors.length}, ` +
           `unknown ops ${JSON.stringify(s.unknownOps)}, dropped triangles ${s.dropped}, uncovered bytes ${uncovered} in ${Object.keys(s.uncovered).length} assets`,
       );
-      if (v === 'ects') {
-        for (const e of s.errors.slice(0, 5)) console.log(`   ! ${e}`);
-        return;
-      }
       expect(s.errors).toEqual([]);
       expect(s.unknownOps).toEqual({});
       expect(s.dropped).toBe(0);
@@ -129,12 +124,16 @@ for (const v of ALL) {
       expect(s.normalsOutside).toEqual([]);
       expect(s.triangles).toBeGreaterThan(200_000);
       expect(s.byFormat.raw ?? 0).toBe(0);
-      // The bank 09 ids of the debug prototype are shifted; the layouts still find every file.
-      expect(s.byFormat.anchorset).toBe(21);
+      // The bank 09 ids of the prototypes are shifted; the layouts still find every file.
+      expect(s.byFormat.anchorset).toBe(v === 'ects' ? 15 : 21);
       expect(s.byFormat.swarmmodel).toBe(11);
-      // The only bytes not accounted for are two blocks in two level files (see docs/formats/models.md).
-      expect(Object.keys(s.uncovered).sort()).toEqual(['t/4/34', 't/4/58']);
-      expect(uncovered).toBe(1920);
+      // The only bytes not accounted for are blocks of vertices no display list reads in a few level files (see
+      // docs/formats/models.md): two in US, EU and debug, six in ECTS.
+      const ex = await explorer(v);
+      const ects = v === 'ects';
+      const levels = ects ? [4, 34, 57, 58, 60, 61] : [34, 58];
+      expect(Object.keys(s.uncovered).sort()).toEqual(levels.map((l) => ex.retailId([0x04, l])!).sort());
+      expect(uncovered).toBe(ects ? 128 + 1792 + 5248 + 5952 + 17664 + 4480 : 1920);
     }, 300_000);
 
     it('has the render mode tables of views.c in its game data', async () => {
@@ -157,8 +156,8 @@ for (const v of ALL) {
         }
         if (!found) missing.push(name);
       }
-      if (v !== 'ects') expect(missing).toEqual([]);
-      else if (missing.length) console.log(`${v}: render mode tables not found: ${missing.join(', ')}`);
+      // The ECTS .data has no copy of the two NoZ effect tables.
+      expect(missing).toEqual(v === 'ects' ? ['gEffectXluNoZRenderModes', 'gEffectOpaNoZRenderModes'] : []);
     });
 
     if (v === 'us') {
@@ -173,18 +172,21 @@ for (const v of ALL) {
         expect(out).toMatchSnapshot();
       });
 
-      it('links models to textures and definitions', async () => {
-        const ex = await explorer(v);
-        const d = (await ex.decode('t/1/0')) as Decoded<DecodedModel>;
-        expect(d.links!.some((l) => l.id === 't/17/0')).toBe(true);
-        expect(d.links!.filter((l) => l.id.startsWith('tex/')).length).toBeGreaterThan(20);
-        expect(d.value.bones.length).toBe(28);
-        // Every runtime slot of Conker's model has a default from the model definition.
-        expect(d.value.mesh.slots.every((x) => x.resolved)).toBe(true);
-        expect(d.value.images.every((i) => i !== null)).toBe(true);
-        const def = await ex.decode('t/17/0');
-        expect(def.links).toEqual([{ id: 't/1/0', rel: 'model' }]);
-      });
     }
+
+    it('links models to textures and definitions', async () => {
+      const ex = await explorer(v);
+      const model = ex.retailId([0x01, 0])!;
+      const defId = ex.retailId([0x11, 0])!;
+      const d = (await ex.decode(model)) as Decoded<DecodedModel>;
+      expect(d.links!.some((l) => l.id === defId)).toBe(true);
+      expect(d.links!.filter((l) => l.id.startsWith('tex/')).length).toBeGreaterThan(20);
+      expect(d.value.bones.length).toBe(28);
+      // Every runtime slot of Conker's model has a default from the model definition.
+      expect(d.value.mesh.slots.every((x) => x.resolved)).toBe(true);
+      expect(d.value.images.every((i) => i !== null)).toBe(true);
+      const def = await ex.decode(defId);
+      expect(def.links).toEqual([{ id: model, rel: 'model' }]);
+    });
   });
 }

@@ -85,7 +85,7 @@ every byte of the file, with a mip chain when one is needed.
    +0x800) or CI4 (palette at +0x400), with an RGBA16 TLUT (other mode `0x08AC0F`). The size tells the two
    apart: 0xA00 bytes or 0x420 bytes. The table is found by its shape: 7 pointers to the seven 20-byte arrays
    just before it. This also gives the VRAM base of `.data` for EU, debug and ECTS.
-4. **Display lists** in banks 01, 03, 04, 06, 09, 10 and 11 (all banks on ECTS), and the static `Gfx` lists in
+4. **Display lists** in retail banks 01, 03, 04, 06, 09, 10 and 11 (matched by `asset.bank` in every version), and the static `Gfx` lists in
    `.data`. `n64/gbi.ts` follows the RDP texture state through every 8-byte aligned command, and rejects
    commands whose reserved bits are set. These commands are used: `G_SETTIMG`, `G_SETTILE`, `G_LOADBLOCK`,
    `G_LOADTILE`, `G_LOADTLUT`, `G_SETTILESIZE`, the TLUT bits of `G_SETOTHERMODE_H` and `G_RDPSETOTHERMODE`.
@@ -129,7 +129,7 @@ Deciding evidence per version (conflicting: entries whose deciding rank disagree
 | US | 3116 | 415 | 35 | 2520 | 1674 | 44 | |
 | EU | 3116 | 415 | 35 | 2520 | 1676 | 44 | |
 | debug | 3122 | 372 | 32 | 2520 | 1762 | 44 | bank 1D is not a flat id list here |
-| ECTS | 3151 | 233 | 30 | 2520 | 2493 | 55 | banks mean other things; all are scanned for display lists |
+| ECTS | 3151 | 233 | 30 | 2520 | 2493 | 55 | before the bank map, all banks were scanned for display lists (counts not redone) |
 
 ## Particle sprite textures (bank 00)
 
@@ -188,4 +188,5 @@ vertex. The view flips the image so it stands upright.
   index reads such textures as linear, which may be wrong for them. `blockLoad` could simulate them.
 - `ringeffect.c` loads `gEffectTextures[67]` as a CI4 mip chain (tiles 1-5) under an IA4 render tile at TMEM
   0xBC. That texture is already decided by its `TextureDesc`; the mixed tile setup is not modelled.
-- The debug ROM's bank 1D and the ECTS bank meanings are not mapped.
+- ECTS particle files 17 and 18 hold 6 and 8 frames where `gParticleTexInfos` says 5. The decoder shows the extra
+  frames but leaves them uncovered, since `sprite_setupParticleSlot` draws only `frameCount` of them (14080 bytes).

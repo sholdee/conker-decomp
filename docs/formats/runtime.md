@@ -32,14 +32,22 @@ Every slot carries a source:
 
 The texture ids live in `src/game/Texture/TextureTables/texturetables.c`, a data-only unit. The viewer
 reads them from the ROM's game data relative to its first word `D_80090150`. In the US ROM the address
-comes from the linker map (`viewer/scripts/gen.ts` SYMBOLS). In the other versions the unit is found by
-its shape (`viewer/src/runtime/tables.ts:findTextureTables`): `D_80090150[7]`, `D_8009016C[6]`,
-`D_80090184[16]` and `D_800901C4[11]` each end with a zero word, and the four lists share entries. That
-finds it in US (0x80090150), EU (0x80090500) and the debug prototype (0x80069140), once in each, and the
-zero and non-zero words of the unit fall in the same places in all three. The ids differ between
-versions (`D_80090324[4]` names another pool texture in EU than in US), so they are always read from the ROM.
-`gCosTable`, the tint presets and `gRandomState` are read in the US ROM only; elsewhere `Math.cos`, no
-tint and seed 1 stand in.
+comes from the linker map (`viewer/scripts/gen.ts` SYMBOLS), in the others from `versions.ts` `symbols`. The
+unit can also be found by its shape (`viewer/src/runtime/tables.ts:findTextureTables`): `D_80090150[7]`,
+`D_8009016C[6]`, `D_80090184[16]` and `D_800901C4[11]` each end with a zero word, and the four lists share
+entries. That finds it in US (0x80090150), EU (0x80090500) and the debug prototype (0x80069140), once in each,
+and there the unit has the US layout: every US texture id with a byte-identical texture in the version names
+that texture's id at the same offset. The ids differ between versions (`D_80090324[4]` names another pool
+texture in EU than in US), so they are always read from the ROM.
+
+The ECTS prototype lays the unit out differently (its first arrays hold other ids, and words come and go between
+the tables). `versions.ts` `textureTables` maps 36 runs of US words to ECTS words, found by aligning the two units
+(see "Tables in the .data of other versions" in [containers.md](containers.md)). `readGameTables` copies those runs
+into a US-layout word array, so `textureWord` reads ECTS ids at US addresses; a word outside every run reads as no
+id, and its slot falls back to the labelled default.
+
+`gCosTable`, the tint presets and `gRandomState` are read at the addresses `versions.ts` records for each version
+(byte-identical to US in all four); without an address `Math.cos`, no tint and seed 1 stand in.
 
 Several reads run past their declared arrays, and the viewer reads the words they hit:
 

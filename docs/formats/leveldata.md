@@ -23,10 +23,11 @@ zones, spawn and camera points, collision helpers, the sky and the quadtree node
 | 0x05 | `[2 * level]` | quadtree node bitmap (Huffman coded) | `collision_loadQuadNodeBitmap` (quadtree.c) |
 | 0x05 | `[2 * level + 1]` | its code table | same |
 
-Every non-empty entry of these banks is decoded on US, EU and the debug build: 100% of the bytes are covered
-or verified padding. Bank 0x0C indices 0, 1 and 11 are empty in all three and no code reads them: every
+Every non-empty entry of these banks is decoded on all four ROMs: 100% of the bytes are covered or verified
+padding. The bank numbers are retail numbers: the decoders match `asset.bank`, so the ECTS banks (one higher) are
+claimed too. Bank 0x0C indices 0, 1 and 11 are empty in the retail and debug ROMs and no code reads them: every
 `rom_load*` call on table 12 passes a constant index of 2, 3, 4, 5, 6, 8, 9 or 10, and no hand-written
-assembly calls the loaders. ECTS is not claimed yet (see "Versions").
+assembly calls the loaders. ECTS has index 0 in three levels (see "Versions").
 
 Records that the C reads by `size / sizeof` (bank 0x0B is compressed) can have trailing bytes: the packer rounds
 unpacked sizes up to 16, and `level_spawnObjects` ignores the rest. They are zero and count as padding.
@@ -117,7 +118,7 @@ they come from.
 grouped spawn on US, EU and debug) `level_spawnObjects` takes hasShadow, shadowSize, cullRadiusXZ, cullRadiusY,
 object_status, state, effectFlags and drawDistance from `gGroupedObjectDefaults[modelId]`
 (`include/conker/level.h:GroupedObjectDefaults`, 12 bytes x 114 in `Level/ObjectTables/objecttables.c`; US
-from the linker map, EU and debug found by shape). Only `id` comes from the record, and the record's bytes for
+from the linker map, the other versions from `versions.ts`, found with `findTable`). Only `id` comes from the record, and the record's bytes for
 those fields count as unread padding (their non-zero values are in `unread`). The state is
 `defaults.state & ~8`, `| 4` once any earlier object of the level (either list) had behavior 0x28 or 0x42: the C's
 `setStateBit2` is never cleared, so the decoder carries it over from the level's bank 0x0B list. For grouped
@@ -233,17 +234,21 @@ none of the handlers read so far uses them as a character type.
 ## Versions
 
 - **US, EU**: identical layouts. The `.data` tables (gSkyTextureSets, gLevelAssetLists) come from the linker map
-  on US and are found by shape on EU (which also gives EU's `.data` VRAM, 0x80082EB0).
+  on US and from `versions.ts` on EU (found by shape; see [containers.md](containers.md)).
 - **Debug (Oct 2000)**: same banks and layouts except `LevelHeader`: it has no `unk11`, so taskCount, unk13 and
   hasCameraLimit are at 0x11-0x13 and 0x14-0x15 are pad (its taskCount at 0x11 equals every level's task list
-  length). Its `.data` VRAM, found by shape, is 0x8005B0F0.
-- **ECTS (Aug 2000)**: the banks are shifted by one (an extra bank 0) and several layouts differ (75-byte level
-  headers, 16-byte spawn points, a populated placement index 0, a different sky bank). Not claimed yet: this is
-  an open follow-up task (an ECTS bank map in `level.ts` plus the header and spawn point layouts). ECTS assets
-  stay with the raw format, and the level data decoders never run on them. The 100% coverage of banks 05, 0B,
-  0C, 0D and 15 is for US, EU and debug only.
-- **gGroupedObjectDefaults**: EU's table equals US's. The debug build's differs in 54 of the 114 records (found
-  by shape at `.data` + 0x20834; it is not 16-aligned there, unlike US).
+  length).
+- **ECTS (Aug 2000)**, prototype only (no C exists; layouts from ROM evidence, [proto.md](proto.md)): every bank
+  is one higher (the extra bank `before00`), which `asset.bank` takes care of. `LevelHeader` is the debug layout
+  without its last byte (0x4B bytes, no `assetList`, so there is no `gLevelAssetLists` either). `SpawnPoint` is
+  0x10 bytes: s16 pos, s16 cameraEye, tilt, facing, doorWalkTime and a pad byte (no unk14, no link). Placement
+  index 0 holds 0x24-byte records in levels 11, 19 and 23 (format `placement0`): each one the x, y, z (s16) of
+  one of the level's aim points, and a flag of 1; what read them is unknown. The sky bank has
+  9 files (US 7); `gSkyTextureSets` still has 7 sets. Every other layout is the retail one.
+- **gGroupedObjectDefaults**: EU's table equals US's. The debug table (0x8007B930) has 113 records, 112 of them
+  equal to the US record at the same index; the ECTS table (0x800892F0) has 104, 102 equal. A shape search alone
+  puts the debug table one record lower (`.data` + 0x20834), where the zero word before it passes as a record:
+  this was the address before, and every grouped spawn's defaults were then off by one model id.
 
 ## Open questions
 
