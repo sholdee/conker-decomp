@@ -12,6 +12,7 @@ export interface PickDetail {
 
 const hex = (n: number, w = 0) => '0x' + (n >>> 0).toString(16).toUpperCase().padStart(w, '0');
 const xyz = (p: readonly number[]) => p.map((x) => Math.round(x * 10) / 10).join(', ');
+const num = (x: number) => String(Number(x.toPrecision(6)));
 const pretty = (s: string) => (/^[A-Z0-9_]+$/.test(s) ? prettyEnum(s) : s);
 
 /** Asset ids of the level data pieces in this ROM's numbering (US, EU and debug share the bank numbers below 0x18). */
@@ -96,7 +97,7 @@ export function pickDetail(v: LevelScene, kind: string, index: number): PickDeta
           ['Model', o.model.kind === 'object' ? `bank 0x03 model ${o.model.id} (displayList 0)` : `level model ${o.model.part} of bank 0x04`],
           ['Position', xyz(o.pos)],
           ['Rotation', `${xyz(o.rot)}°`],
-          ['Scale', xyz(o.scale)],
+          ['Scale', o.scale.map(num).join(', ')],
           ['At load', o.drawn ? 'drawn' : (o.hidden ?? o.skipped ?? 'not drawn')],
           ['Behaviour', o.behavior === null ? 'a function address' : `${o.behavior}: ${o.behaviorName || 'none'}`],
           ['Collision', o.collides ? (o.staticCollision ? 'map 2, static (viewFlags 0x80)' : 'map 2, moved by its behaviour') : 'none (object_status & 0x60 = 0x20)'],
@@ -125,7 +126,7 @@ export function pickDetail(v: LevelScene, kind: string, index: number): PickDeta
           ['Type', `${hex(c.type, 2)} ${c.typeName}`],
           ['Position', xyz(c.pos)],
           ['Facing', `theta ${Math.round(c.theta * 10) / 10}°`],
-          ['Scale', `${c.scale[0]} / ${c.scale[1]}`],
+          ['Scale', `${num(c.scale[0])} (x, z) / ${num(c.scale[1])} (y)`],
           ['Spawn', c.why],
           ['Pose', c.pose.note],
           ['Actor type', c.interaction],
