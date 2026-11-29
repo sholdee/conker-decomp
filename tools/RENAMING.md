@@ -38,10 +38,19 @@ command stay the evidence that a reviewer can run again. The enum comment has no
 pictures do not fully show.
 - Original names win: Rare's debugger and `docs/original-names/`.
 - If there is no original name and a model is clearly one character, the model can get the commonly
-  known name of that character. The committed trace tool (`tools/dyntrace`) must show which character
-  the value is: a screenshot or a model check that a reviewer can run again. The code must agree.
+  known name of that character. A committed tool must show which character the value is, in a form
+  that a reviewer can run again. The code must agree. Two tools are accepted:
+  - `tools/dyntrace`: a screenshot or a model check from the running game.
+  - Conker Explorer (`viewer/`, the owner's decision of 2026-11-29): a view link to the model, for
+    example `#/a/t/1/42` plus its camera state. The explorer renders the model file of bank 01 for that
+    id from the reviewer's own ROM. A view link is evidence of what the model looks like. If a name
+    depends on behavior in the running game (which character uses the model, or when), use
+    `tools/dyntrace` for that part.
 - Put the evidence that a reviewer can run again in the commit message or the pull request: the
-  `tools/dyntrace` command and the frame. Never commit screenshots.
+  `tools/dyntrace` command and the frame, or the explorer view link (the reviewer opens it with
+  `cd viewer && npm run dev` and their ROM). Never commit screenshots.
+- The explorer also shows the game's own text. The rule below about the ROM's text applies there too:
+  a name never comes from text that the explorer shows.
 - A model that is not a clearly identifiable character (a prop, a variant) gets a descriptive name.
   A variant of a known character can have the character name and a descriptive suffix, for example
   `MODEL_TEDIZ_AMMUNITION_BELT`.
