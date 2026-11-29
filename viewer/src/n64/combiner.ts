@@ -60,6 +60,19 @@ export function combineExpr(c: CombineCycle): { rgb: string; alpha: string } {
   };
 }
 
+/**
+ * The same cycle as a call of the fragment shader's `cc`, which computes it the way the RDP does (on bytes,
+ * the factor in 256ths, see there). The input "1" is the RDP's 0x100: ONE in the shader.
+ */
+function combineGlsl(c: CombineCycle): { rgb: string; alpha: string } {
+  const one = (s: string) => (s === 'vec3(1.0)' ? 'vec3(ONE)' : s === '1.0' ? 'ONE' : s);
+  const pick = (t: string[], i: number, zero: string) => one(t[i] ?? zero);
+  return {
+    rgb: `cc(${pick(RGB_A, c.a, 'vec3(0.0)')}, ${pick(RGB_B, c.b, 'vec3(0.0)')}, ${pick(RGB_C, c.c, 'vec3(0.0)')}, ${pick(RGB_D, c.d, 'vec3(0.0)')})`,
+    alpha: `cc(${pick(A_ABD, c.aa, '0.0')}, ${pick(A_ABD, c.ab, '0.0')}, ${pick(A_C, c.ac, '0.0')}, ${pick(A_ABD, c.ad, '0.0')})`,
+  };
+}
+
 const uses = (c: CombineCycle, n: number) =>
   c.a === n || c.b === n || c.c === n || c.d === n || c.c === n + 7 || c.aa === n || c.ab === n || c.ac === n || c.ad === n;
 
@@ -149,6 +162,12 @@ vec4 ${name}Sample(sampler2D tex, ivec2 size, vec2 st) {
   vec4 c11 = ${name}Texel(tex, size, i + ivec2(1, 1));
   if (uFilter == 1) return mix(mix(c00, c10, fr.x), mix(c01, c11, fr.x), fr.y);
   // The N64's "bilinear" filter reads three texels: the triangle of the 2x2 cell the point falls in.
+  if (uRdpMath > 0.5) {
+    // On bytes, with 5 bits of each fraction, rounded: c + ((fs * (ca - c) + ft * (cb - c) + 16) >> 5).
+    vec2 f5 = floor(fr * 32.0);
+    if (f5.x + f5.y < 32.0) return c00 + floor(((f5.x * (c10 - c00) + f5.y * (c01 - c00)) * 255.0 + 16.5) / 32.0) / 255.0;
+    return c11 + floor((((32.0 - f5.x) * (c01 - c11) + (32.0 - f5.y) * (c10 - c11)) * 255.0 + 16.5) / 32.0) / 255.0;
+  }
   if (fr.x + fr.y < 1.0) return c00 + fr.x * (c10 - c00) + fr.y * (c01 - c00);
   return c11 + (1.0 - fr.x) * (c01 - c11) + (1.0 - fr.y) * (c10 - c11);
 }
@@ -248,6 +267,8 @@ export function buildShader(m: DlMaterial): ShaderSource {
   const test = alphaTest(m);
   const e0 = combineExpr(c0);
   const e1 = combineExpr(c1);
+  const g0 = combineGlsl(c0);
+  const g1 = combineGlsl(c1);
 
   // G_TEXTURE_GEN: 0x8000 (S10.5) spans the unit range before the texture scale, which is 1024
   // texels at a scale of 1.
@@ -268,6 +289,7 @@ uniform vec3 uPointCol[${MAX_POINT_LIGHTS}];
 uniform vec3 uPointDir[${MAX_POINT_LIGHTS}];
 uniform vec2 uFogParams;
 uniform float uN64Clip;
+uniform float uRdpMath;
 out vec4 vShade;
 out float vW;
 out vec2 vUv;
@@ -279,7 +301,10 @@ ${lighting ? vertexLightGlsl(variant, m.geometryMode) : ''}void n64Vertex(vec3 p
 ${lighting ? `  // World space: the microcode lights in model space with the light directions rotated into it.
   vec3 wn = mat3(modelMatrix) * nrm;
   vec3 wp = (modelMatrix * vec4(pos, 1.0)).xyz;
-  if (unlit < 0.5) shade.rgb = mix(shade.rgb, litShade(colour.rgb, wn, wp), uLighting);
+  vec3 lit = litShade(colour.rgb, wn, wp);
+  // The microcode keeps the lit colour as bytes and drops the fraction (ucode 0x15B0: VMULF, then the store).
+  if (uRdpMath > 0.5) lit = floor(lit * 255.0 + 0.002) / 255.0;
+  if (unlit < 0.5) shade.rgb = mix(shade.rgb, lit, uLighting);
 ${texgen ? `  st = texgenSt(${variant.background ? 'colourNormal(colour.rgb)' : 'wn'}) * vec2(${f(genS)}, ${f(genT)});\n` : ''}` : ''}${fog ? `  // G_FOG: the fog factor replaces the shade alpha. src: G_MW_FOG (gSPFogPosition): z / w * multiplier + offset
   shade.a = clamp((clip.z / max(clip.w, 1e-6) * uFogParams.x + uFogParams.y) / 255.0, 0.0, 1.0);
 ` : ''}}
@@ -384,6 +409,8 @@ ${vertexCommon}void main() {
     vec2 ddy = dFdy(vUv) * uLodScale;
     float lod = max(max(abs(ddx.x), abs(ddx.y)), max(abs(ddy.x), abs(ddy.y)));
     lodFrac = ${h.textDetail === 2 ? 'clamp(max(lod, uMinLevel), 0.0, 1.0)' : h.textDetail === 1 ? 'clamp(max(lod, uMinLevel) - 1.0, -1.0, 1.0)' : 'clamp(lod - 1.0, 0.0, 1.0)'};
+    // The RDP's fraction has 8 bits: 255 of 256 is the most.
+    if (uRdpMath > 0.5) lodFrac = clamp(floor(lodFrac * 256.0), -256.0, 255.0) / 255.0;
   }
 `;
 
@@ -410,8 +437,11 @@ uniform ivec2 uSize0;
 uniform ivec2 uSize1;
 uniform float uLodScale;
 uniform float uMinLevel;
+uniform float uRdpMath;
 out vec4 fragColor;
 float lodFrac = 0.0;
+// The combiner's input "1": the RDP's 0x100 on its scale of bytes.
+float ONE = 1.0;
 ${tex0 ? tileFunction('tile0', m.tiles[0]) : ''}${tex1 ? tileFunction('tile1', m.tiles[1]) : ''}
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -422,21 +452,42 @@ float hash(vec2 p) {
 // real RDP (tools/fidelity: the bias of the actor scenes, and the fog scene).
 vec3 blendInv(vec3 p, float a, vec3 m) {
   float a5 = floor(a * 255.0 / 8.0 + 0.001);
-  return (p * a5 + m * (32.0 - a5)) / 32.0;
+  vec3 v = (p * a5 + m * (32.0 - a5)) / 32.0;
+  // (the RDP shifts the sum right by 5: whole bytes, the fraction dropped)
+  return uRdpMath > 0.5 ? floor(v * 255.0 + 0.002) / 255.0 : v;
 }
 vec3 blend2(vec3 p, float a, vec3 m, float b) {
   float d = a + b;
   return d > 0.0 ? (p * a + m * b) / d : p;
 }
+// One cycle of the colour combiner, (A - B) * C + D, as the RDP computes it: on bytes, with
+// ((A - B) * C + D * 256 + 128) >> 8. The factor C counts 256ths, so a factor of 255 (a white shade colour, K5)
+// is not 1: every multiplication takes 1/256 off. All inputs here are bytes / 255. Measured on frames of the real
+// RDP (tools/fidelity/README.md, "The RDP's arithmetic"): with real-number arithmetic the picture was brighter
+// than the game by 0.15 plus 1/256 of the value.
+vec3 cc(vec3 a, vec3 b, vec3 c, vec3 d) {
+  if (uRdpMath < 0.5) return (a - b) * c + d;
+  return floor(((a - b) * c * 65025.0 + d * 65280.0 + 128.5) / 256.0) / 255.0;
+}
+float cc(float a, float b, float c, float d) {
+  if (uRdpMath < 0.5) return (a - b) * c + d;
+  return floor(((a - b) * c * 65025.0 + d * 65280.0 + 128.5) / 256.0) / 255.0;
+}
 vec4 cycle0(vec4 comb, vec4 t0, vec4 t1, vec4 shade, float noise) {
-  return vec4(${e0.rgb}, ${e0.alpha});
+  return vec4(${g0.rgb}, ${g0.alpha});
 }
 vec4 cycle1(vec4 comb, vec4 t0, vec4 t1, vec4 shade, float noise) {
-  return vec4(${e1.rgb}, ${e1.alpha});
+  return vec4(${g1.rgb}, ${g1.alpha});
 }
 void main() {
   if (vClipped > 0.0) discard;
   vec4 shade = vShade / vW;
+  if (uRdpMath > 0.5) {
+    ONE = 256.0 / 255.0;
+    // The microcode gives the RDP each vertex colour plus one half, and the RDP uses the whole part of what it
+    // steps to (the shade coefficients of the triangle commands: gfxrsp/rdp.ts reads x.5 at every vertex).
+    shade = floor(shade * 255.0 + 0.5) / 255.0;
+  }
   float noise = hash(gl_FragCoord.xy);
 ${lodCode}  vec4 tex0 = ${tex0 ? 'tile0Sample(uTex0, uSize0, vUv)' : 'vec4(1.0)'};
   vec4 tex1 = ${tex1 ? 'tile1Sample(uTex1, uSize1, vUv)' : twoCycle ? 'vec4(1.0)' : 'tex0'};

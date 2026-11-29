@@ -37,6 +37,8 @@ const frameStep = args.has('frame-step') ? Number(args.get('frame-step')) : unde
 const minLevel = args.has('min-level') ? Number(args.get('min-level')) : undefined;
 // --clip 0: an experiment: without the clipped pass (src/render/n64clip.ts)
 const clip = args.has('clip') ? args.get('clip') !== '0' : undefined;
+// --rdp-math 0: an experiment: real-number arithmetic in the combiner, the filter and the blender
+const rdpMath = args.has('rdp-math') ? args.get('rdp-math') !== '0' : undefined;
 const romFile = resolve(process.env.CONKER_ROM_DIR ?? resolve(viewer, '..'), `baserom.${args.get('rom') ?? 'us'}.z64`);
 
 const defs: SceneDef[] = (JSON.parse(readFileSync(scenesFile, 'utf8')).scenes as SceneDef[]).filter((d) => !only || only.includes(d.id));
@@ -72,7 +74,7 @@ const rendered = new Map<string, Rendered>();
 for (const job of jobs) {
   for (const [name, spec] of Object.entries(job.variants)) {
     const t0 = Date.now();
-    const r = (await page.evaluate((s) => window.fidelity.render(s), { ...spec, pixelOffset: offset, minLevel, clip } as SceneSpec)) as SceneResult;
+    const r = (await page.evaluate((s) => window.fidelity.render(s), { ...spec, pixelOffset: offset, minLevel, clip, rdpMath } as SceneSpec)) as SceneResult;
     rendered.set(`${job.def.id}/${name}`, { color: fromRgba(bytes(r.color), spec.width * ss, spec.height * ss), ids: bytes(r.ids), materials: r.materials });
     console.error(`rendered ${job.def.id}/${name} in ${Date.now() - t0} ms`);
   }

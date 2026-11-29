@@ -3,6 +3,7 @@
 // buffer value v with the explorer's render and with the colour that the RDP's dither pattern gives away.
 //
 //   scripts/heavy.sh node scripts/fidelity/scale.ts --captures DIR [--scenes FILE] [--rom us]
+//                                                   [--rdp-math 0] [--clip 0]   (as run.ts: the renderer without them)
 //
 // Prints numbers only. Uses the same scenes, masks, supersampling and pixel offset as run.ts.
 
@@ -23,6 +24,8 @@ const scenesFile = resolve(args.get('scenes') ?? resolve(viewer, '../tools/fidel
 const romFile = resolve(process.env.CONKER_ROM_DIR ?? resolve(viewer, '..'), `baserom.${args.get('rom') ?? 'us'}.z64`);
 const ss = 4;
 const offset: [number, number] = [0.25, 0.25];
+const rdpMath = args.has('rdp-math') ? args.get('rdp-math') !== '0' : undefined;
+const clip = args.has('clip') ? args.get('clip') !== '0' : undefined;
 /** Scenes with the floor polygon under the camera (README.md, "What is left", item 2): left out of the slopes. */
 const NEAR_PLANE = new Set(['L12-level', 'L7-level']);
 
@@ -60,7 +63,7 @@ await page.locator('#status', { hasText: /loaded|error/ }).waitFor({ timeout: 12
 const probes: Probe[] = [];
 for (const job of jobs) {
   const spec = job.variants.state;
-  const r = (await page.evaluate((s) => window.fidelity.render(s), { ...spec, pixelOffset: offset } as SceneSpec)) as SceneResult;
+  const r = (await page.evaluate((s) => window.fidelity.render(s), { ...spec, pixelOffset: offset, rdpMath, clip } as SceneSpec)) as SceneResult;
   const color = fromRgba(new Uint8Array(Buffer.from(r.color, 'base64')), job.width * ss, job.height * ss);
   const ids = new Uint8Array(Buffer.from(r.ids, 'base64'));
   const { width: w, height: h } = job;
@@ -125,7 +128,7 @@ for (let row = 0; row < 4; row++) {
 console.log(`   largest difference from the model: ${worst.toFixed(3)}`);
 
 console.log('\n2. Blocks of one colour: two levels, the high pixels exactly where M < k, so c = 8 * low + k is known');
-const blocks: { c: number; d: number[] }[] = [];
+const blocks: { c: number; d: number[]; e: number; actor: boolean }[] = [];
 for (const p of probes)
   for (let ty = 0; ty + 4 <= p.h; ty += 4)
     for (let tx = 0; tx + 4 <= p.w; tx += 4) {
@@ -138,7 +141,8 @@ for (const p of probes)
         const k = vals.filter((x) => x > lo).length / 2;
         if (!vals.every((x, i) => x > lo === MAGIC[i] < k)) continue;
         const cc = 8 * lo + k;
-        blocks.push({ c: cc, d: RECON.map(([, r]) => vals.reduce((a, x) => a + r(x), 0) / 16 - cc) });
+        const e = MAGIC.reduce((a, _, i) => a + p.exp[at(i) * 3 + c], 0) / 16 - cc;
+        blocks.push({ c: cc, d: RECON.map(([, r]) => vals.reduce((a, x) => a + r(x), 0) / 16 - cc), e, actor: !/-(level|orbit)$/.test(p.id) });
       }
     }
 console.log(`   ${blocks.length} blocks; mean (reconstruction - c) by c:`);
@@ -146,6 +150,24 @@ console.log(`   ${['c', ...RECON.map(([n]) => n)].join('\t')}`);
 for (const [lo, hi] of [[0, 32], [32, 96], [96, 160], [160, 224], [224, 256], [0, 256]]) {
   const b = blocks.filter((x) => x.c >= lo && x.c < hi);
   if (b.length) console.log(`   ${lo}-${hi - 1}\t${RECON.map((_, i) => f(b.reduce((a, x) => a + x.d[i], 0) / b.length)).join('\t')}`);
+}
+
+// The same blocks against the explorer: there the RDP's 8-bit value is known without the dither, so the mean of
+// (explorer - c) is the renderer's own bias, and its slope over c is the part that grows with the value.
+{
+  console.log('   explorer - c in these blocks, by c:');
+  for (const [lo, hi] of [[0, 32], [32, 96], [96, 160], [160, 224], [224, 256], [0, 256]]) {
+    const b = blocks.filter((x) => x.c >= lo && x.c < hi);
+    if (b.length) console.log(`   ${lo}-${hi - 1}\t${f(b.reduce((a, x) => a + x.e, 0) / b.length)}\t(${b.length} blocks, mean |explorer - c| ${(b.reduce((a, x) => a + Math.abs(x.e), 0) / b.length).toFixed(2)})`);
+  }
+  // (the actor scenes have the blender's fog mix on top of the combiner)
+  for (const [name, set] of [['all', blocks], ['level scenes', blocks.filter((x) => !x.actor)], ['actor scenes', blocks.filter((x) => x.actor)]] as const) {
+    if (set.length < 2) continue;
+    const mc = set.reduce((a, x) => a + x.c, 0) / set.length;
+    const me = set.reduce((a, x) => a + x.e, 0) / set.length;
+    const slope = set.reduce((a, x) => a + (x.c - mc) * (x.e - me), 0) / set.reduce((a, x) => a + (x.c - mc) ** 2, 0);
+    console.log(`   line through them, ${name} (${set.length}): explorer - c = ${f(me - slope * mc)} ${f(slope, 4)} * c; mean ${f(me)}`);
+  }
 }
 
 console.log('\n3. Each scene: mean bias (explorer - game) on each reconstruction');

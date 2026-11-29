@@ -67,6 +67,8 @@ export interface SceneSpec {
   pixelOffset?: [number, number];
   /** False: without the clipped pass (render/n64clip.ts), as the renderer was before it. Default: with it, as the views. */
   clip?: boolean;
+  /** False: the combiner, the texture filter and the blender with real numbers instead of the RDP's bytes. */
+  rdpMath?: boolean;
 }
 
 export interface SceneResult {
@@ -129,6 +131,7 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
   // (optional calls: the baseline of results-baseline.tsv is the renderer before it had them)
   built.setLodScale?.(spec.ss);
   if (spec.minLevel !== undefined) for (const m of built.materials) m.uniforms.uMinLevel.value = spec.minLevel;
+  if (spec.rdpMath === false) for (const m of built.materials) m.uniforms.uRdpMath.value = 0;
   if (frame) applyRuntimeFrame(built, v, frame, 'game');
 
   // The camera: the game's matrices as they are. An N64 matrix (row vectors, row-major) has the same 16

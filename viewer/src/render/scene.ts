@@ -171,6 +171,9 @@ export function makeMaterial(m: DlMaterial, textures: (THREE.DataTexture | null)
       uTile1Off: { value: new THREE.Vector2(0, 0) },
       // The microcode's clip ratio while the clipped pass draws the triangles its clipper cuts (render/n64clip.ts); 0: off.
       uN64Clip: { value: 0 },
+      // 1: the combiner, the texture filter and the blender compute on bytes as the RDP does (n64/combiner.ts: cc);
+      // 0: with real numbers, for comparison (scripts/fidelity/run.ts --rdp-math 0).
+      uRdpMath: { value: 1 },
     },
     // The N64 has no notion of a missing texel: a texel input without a loaded texture reads white.
     side: s.cull === 'back' ? THREE.FrontSide : s.cull === 'front' ? THREE.BackSide : THREE.DoubleSide,
