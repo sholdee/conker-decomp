@@ -47,6 +47,11 @@ directly.
   `viewer.ts` is the viewport (orbit controls, framing, toggles), `gltf.ts` the .glb export. A format
   that has geometry decodes to a `DecodedModel` (`src/formats/model/common.ts`) and reuses
   `src/formats/model/View.tsx`.
+- `src/runtime/` holds the run-time state: pure ports of the game code that fills the runtime slots
+  (eyes and expressions, attachment and level texture binds, texture scrolls, render mode tables,
+  colours, lights). Inputs are decoded data plus a `RuntimeState`; the output is a `RuntimeFrame`
+  (segment textures, tile offsets, colours, lights). The worker side that collects the inputs and
+  decodes the slot variants is `src/formats/model/runtime.ts`. Spec: `docs/formats/runtime.md`.
 - `src/ui/` holds the app shell. `client.ts` is the worker RPC. Views get `ViewProps` (asset,
   decoded, client, open).
 - `src/gen/` is made by `npm run gen` from the decomp headers and the linker map. Do not edit it by
@@ -77,6 +82,18 @@ directly.
   `compressed: false`. `ex.unpacked()` and `ex.stored()` return the `.data` slice, coverage paints no
   ROM bytes for it, and the UI shows its `.data` offset instead of a ROM address. Match the asset by
   its id in your format module. Example: `game/data/fixedfont`.
+
+## Run-time state notes
+- A runtime slot needs a source: `game` (ported logic), `default` (a labelled stand-in for gameplay
+  state) or `none` (with a note that says why). `test/runtime.test.ts` sweeps every model and prints
+  the counts; it fails when a used texture segment has no entry or a resolved one names no pool texture.
+- Texture ids in .data are always read from the ROM, relative to `D_80090150`
+  (`src/runtime/tables.ts`), never copied from the C: they differ between versions.
+- Code constants (scroll speeds, the static `gTexAnims` table) are copied from the C by `scripts/gen.ts`
+  into `src/gen/levelscroll.ts`.
+- A display list must not be re-run to show another state: the renderer swaps slot images
+  (`ModelRuntime.variants`) and sets uniforms (`uTile0Off`, colours, lights). Only another render mode
+  table rebuilds the materials (`withRenderModeTable`).
 
 ## Exports
 - An exporter normally runs in the worker: add it to `FormatModule.exporters`.

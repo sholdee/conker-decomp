@@ -11,6 +11,27 @@ import type { FilterMode } from '../../render/scene.ts';
 import { effectiveTheme } from '../../ui/theme.ts';
 import type { ViewProps } from '../../ui/views.ts';
 import type { DecodedModel } from './common.ts';
+import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, type ModelRuntime, type RuntimeFrame, type RuntimeState } from '../../runtime/model.ts';
+import { withRenderModeTable } from '../../runtime/rendermode.ts';
+import { DEFAULT_LIGHTS } from '../../render/scene.ts';
+import { RuntimePanel, type LightMode } from './RuntimePanel.tsx';
+
+/** The game's directional light follows the camera (light_easePlayerLight); shown from the viewer, a little above. */
+const GAME_LIGHT_DIR: [number, number, number] = [0, 0.35, 1];
+
+/** Pushes a run-time frame into the viewport: slot textures, tile offsets, colours and lights. */
+function applyFrame(viewer: ModelViewer, v: DecodedModel, f: RuntimeFrame, lightMode: LightMode) {
+  const rt = v.runtime!;
+  for (const [i, variant] of variantFor(rt, v.mesh, f)) viewer.built.setImage(i, variant ? variant.decoded : null);
+  viewer.built.setTileOffsets(f.tileOffsets);
+  viewer.built.setColours(f.colours);
+  viewer.built.setLights(
+    lightMode === 'game'
+      ? { ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR }
+      : { ambient: DEFAULT_LIGHTS.ambient, color: DEFAULT_LIGHTS.color, direction: DEFAULT_LIGHTS.direction },
+  );
+  viewer.requestRender();
+}
 
 const hex = (n: number, w = 0) => (n >>> 0).toString(16).toUpperCase().padStart(w, '0');
 
@@ -163,13 +184,34 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
   const [theme, setTheme] = useState(effectiveTheme());
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'parts' | 'materials' | 'textures' | 'bones' | 'file'>('parts');
+  const rt = v.runtime;
+  // The run-time state, tagged with the ModelRuntime it belongs to: on the first render after the asset
+  // changed, the old state must not be applied to the new model.
+  const [rsBox, setRsBox] = useState<{ rt?: ModelRuntime; s?: RuntimeState }>(() => ({ rt, s: rt ? initialRuntimeState(rt) : undefined }));
+  const rs = rsBox.rt === rt ? rsBox.s : undefined;
+  const setRs = (s: RuntimeState | undefined) => setRsBox({ rt, s });
+  const [playing, setPlaying] = useState(false);
+  const [lightMode, setLightMode] = useState<LightMode>('game');
+  const builtTable = useRef('');
+  const frame = useMemo(() => (rt && rs ? runtimeFrame(rt, rs) : undefined), [rt, rs]);
+  const animated = !!rt && (rt.scrolls.some((t) => t.kind !== 'look') || !!rt.level || !!rt.face);
 
+  // face_showEyeParts: the lady cogs show their eye state as parts 1-6.
+  const shownHidden = (): Set<number> => {
+    if (frame?.eyeParts === undefined) return hidden;
+    const h = new Set(hidden);
+    for (let i = 1; i <= 6; i++) {
+      if (frame.eyeParts & (1 << i)) h.add(i);
+      else h.delete(i);
+    }
+    return h;
+  };
   const options = (): ViewerOptions => ({
     filter,
     lighting,
     wireframe,
     skeleton,
-    hiddenParts: hidden,
+    hiddenParts: shownHidden(),
     soloMaterial: solo,
     theme,
     // The viewport takes the page background of the theme that is showing.
@@ -193,9 +235,14 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
     const h = new Set(v.parts.filter((p) => p.hidden).map((p) => p.index));
     setHidden(h);
     setSolo(-1);
+    const s0 = v.runtime ? initialRuntimeState(v.runtime) : undefined;
+    setRs(s0);
+    setPlaying(false);
+    builtTable.current = v.runtime?.renderModes.initial ?? '';
     try {
       viewer.current = new ModelViewer(host.current, v.mesh, v.images, v.bones, { ...options(), hiddenParts: h, soloMaterial: -1 });
       viewer.current.frameAll();
+      if (v.runtime && s0) applyFrame(viewer.current, v, runtimeFrame(v.runtime, s0), lightMode);
       setError(null);
     } catch (e) {
       setError((e as Error).message);
@@ -208,7 +255,25 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
 
   useEffect(() => {
     viewer.current?.setOptions(options());
-  }, [filter, lighting, wireframe, skeleton, hidden, solo, theme]);
+  }, [filter, lighting, wireframe, skeleton, hidden, solo, theme, frame?.eyeParts]);
+
+  // The run-time state: another render mode table rebuilds the materials; the rest is uniforms.
+  useEffect(() => {
+    const vw = viewer.current;
+    if (!vw || !frame || !rt) return;
+    if (frame.renderModeTable && frame.renderModeTable !== builtTable.current) {
+      builtTable.current = frame.renderModeTable;
+      vw.setMesh({ ...v.mesh, materials: withRenderModeTable(v.mesh.materials, frame.renderModeTable) }, v.images);
+    }
+    applyFrame(vw, v, frame, lightMode);
+  }, [frame, lightMode]);
+
+  // The clock: one game frame per 1/30 s (gFrameTicks 2).
+  useEffect(() => {
+    if (!playing || !rt) return;
+    const id = setInterval(() => setRsBox((b) => (b.rt === rt && b.s ? { rt, s: stepRuntime(rt, b.s) } : b)), 1000 / 30);
+    return () => clearInterval(id);
+  }, [playing, rt]);
 
   const toggle = (i: number) => {
     const n = new Set(hidden);
@@ -256,6 +321,11 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
           <button class="btn small" onClick={() => viewer.current?.frameAll()}>
             Frame
           </button>
+          {animated && (
+            <button class="btn small" aria-pressed={playing} onClick={() => setPlaying(!playing)} title="Run the game's per-frame logic: blinking, level texture binds and scrolls">
+              {playing ? 'Pause' : 'Play'}
+            </button>
+          )}
           <span class="spacer" />
           <span class="fine">
             {st.triangles.toLocaleString()} triangles · {v.mesh.vertexCount.toLocaleString()} vertices · {v.mesh.materials.length} materials
@@ -287,6 +357,7 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
                   </span>
                 </label>
               ))}
+              {rt && rs && frame && <RuntimePanel rt={rt} state={rs} frame={frame} set={setRs} lightMode={lightMode} setLightMode={setLightMode} />}
               {v.mesh.slots.length > 0 && <h4>Runtime slots</h4>}
               {v.mesh.slots.map((s) => (
                 <div class="mv-row mv-slot" key={s.segment + s.use} title={s.note}>
@@ -304,9 +375,11 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
                   {v.renderModeTables.length > 1 && ` The game binds ${v.renderModeTables.slice(1).join(', ')} for a faded model.`}
                 </p>
               )}
-              <p class="fine">
-                Prim, env, fog and blend colours and the lights come from game state. Shown: neutral tint, no fog, a default light.
-              </p>
+              {!rt && (
+                <p class="fine">
+                  Prim, env, fog and blend colours and the lights come from game state. Shown: neutral tint, no fog, a default light.
+                </p>
+              )}
             </>
           )}
           {tab === 'materials' &&

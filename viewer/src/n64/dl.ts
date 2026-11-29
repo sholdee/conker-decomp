@@ -47,6 +47,12 @@ export interface DlInitialState {
   env?: DlColor;
   fog?: DlColor;
   blend?: DlColor;
+  /**
+   * Tile sizes the game's code sets before the call (gDPSetTileSize), in 10.2 fixed point, by tile
+   * number. A tile keeps them until the display list sets its own size; its DlTile then has
+   * `sizeFromState`. src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_setTextureScroll (tiles 4, 5)
+   */
+  tileSizes?: Record<number, { uls: number; ult: number; lrs: number; lrt: number }>;
 }
 
 export interface DlOptions {
@@ -125,6 +131,8 @@ export interface DlTile {
   lrt: number;
   /** Index into DlResult.images, or -1 when nothing the interpreter saw was loaded for this tile. */
   image: number;
+  /** Set when the size is the one the game's code set before the call (DlInitialState.tileSizes): game state, not the file. */
+  sizeFromState?: boolean;
 }
 
 export interface DlMaterial {
@@ -225,6 +233,8 @@ interface TileState {
   ult: number;
   lrs: number;
   lrt: number;
+  /** The size came from DlInitialState.tileSizes and no command of the list changed it. */
+  fromState: boolean;
 }
 
 interface TmemLoad {
@@ -356,7 +366,7 @@ export class DlInterpreter {
     this.seg = opts.segments;
     this.maxCommands = opts.maxCommands ?? 4_000_000;
     this.initial = opts.initial ?? {};
-    for (let i = 0; i < 8; i++) this.tiles.push({ fmt: 0, siz: 0, line: 0, tmem: 0, palette: 0, cmS: 0, cmT: 0, maskS: 0, maskT: 0, shiftS: 0, shiftT: 0, uls: 0, ult: 0, lrs: 0, lrt: 0 });
+    for (let i = 0; i < 8; i++) this.tiles.push({ fmt: 0, siz: 0, line: 0, tmem: 0, palette: 0, cmS: 0, cmT: 0, maskS: 0, maskT: 0, shiftS: 0, shiftT: 0, uls: 0, ult: 0, lrs: 0, lrt: 0, fromState: false });
     this.reset();
   }
 
@@ -382,6 +392,12 @@ export class DlInterpreter {
     this.texScaleS = this.texScaleT = 0xffff;
     this.normals = undefined;
     this.cache.fill(-1);
+    for (const t of this.tiles) t.fromState = false;
+    for (const [n, z] of Object.entries(i.tileSizes ?? {})) {
+      const t = this.tiles[Number(n) & 7];
+      Object.assign(t, z);
+      t.fromState = true;
+    }
     this.matDirty = true;
   }
 
@@ -642,6 +658,7 @@ export class DlInterpreter {
         t.ult = w0 & 0xfff;
         t.lrs = (w1 >>> 12) & 0xfff;
         t.lrt = w1 & 0xfff;
+        t.fromState = false;
         this.matDirty = true;
         return;
       }
@@ -669,6 +686,7 @@ export class DlInterpreter {
         t.ult = ult;
         t.lrs = lrs;
         t.lrt = lrt;
+        t.fromState = false;
         this.matDirty = true;
         return;
       }
@@ -961,8 +979,10 @@ export class DlInterpreter {
 
   private material(): number {
     const tile = (n: number): DlTile => {
-      const t = this.tiles[n & 7];
-      return { ...t, image: this.texOn ? this.image(t) : -1 };
+      const { fromState, ...t } = this.tiles[n & 7];
+      const out: DlTile = { ...t, image: this.texOn ? this.image(this.tiles[n & 7]) : -1 };
+      if (fromState) out.sizeFromState = true;
+      return out;
     };
     const m: DlMaterial = {
       combine: { ...this.combine },
@@ -981,7 +1001,7 @@ export class DlInterpreter {
       texture: { on: this.texOn, tile: this.texTile, level: this.texLevel, scaleS: this.texScaleS, scaleT: this.texScaleT },
       tiles: [tile(this.texTile), tile(this.texTile + 1)],
     };
-    const tk = (t: DlTile) => `${t.fmt},${t.siz},${t.line},${t.tmem},${t.palette},${t.cmS},${t.cmT},${t.maskS},${t.maskT},${t.shiftS},${t.shiftT},${t.uls},${t.ult},${t.lrs},${t.lrt},${t.image}`;
+    const tk = (t: DlTile) => `${t.fmt},${t.siz},${t.line},${t.tmem},${t.palette},${t.cmS},${t.cmT},${t.maskS},${t.maskT},${t.shiftS},${t.shiftT},${t.uls},${t.ult},${t.lrs},${t.lrt},${t.image},${t.sizeFromState ? 1 : 0}`;
     const key = [
       m.combine.w0, m.combine.w1, m.otherModeH, m.otherModeL, m.renderMode, m.geometryMode, colKey(m.prim), m.primLodFrac, m.primMinLevel,
       colKey(m.env), colKey(m.fog), colKey(m.blend), m.k4, m.k5, m.texture.on ? 1 : 0, m.texture.tile, m.texture.level, m.texture.scaleS, m.texture.scaleT,

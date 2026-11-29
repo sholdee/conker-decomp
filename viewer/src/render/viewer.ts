@@ -21,7 +21,8 @@ export interface ViewerOptions extends SceneOptions {
 
 
 export class ModelViewer {
-  readonly built: BuiltScene;
+  built: BuiltScene;
+  private opts?: ViewerOptions;
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(40, 1, 1, 10000);
@@ -79,7 +80,21 @@ export class ModelViewer {
     this.requestRender();
   }
 
+  /**
+   * Rebuilds the scene from new materials or images (another render mode table), keeping the camera.
+   * The caller re-applies its run-time state afterwards.
+   */
+  setMesh(mesh: DlResult, images: (DecodedImage | null)[]) {
+    this.scene.remove(this.built.root);
+    this.built.dispose();
+    this.built = buildScene(mesh, images);
+    this.scene.add(this.built.root);
+    if (this.opts) this.setOptions(this.opts);
+    this.requestRender();
+  }
+
   setOptions(o: ViewerOptions) {
+    this.opts = o;
     this.built.setOptions(o);
     for (const g of this.built.groups) {
       g.mesh.visible = !o.hiddenParts.has(g.part) && (o.soloMaterial < 0 || g.material === o.soloMaterial);

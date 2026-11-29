@@ -4,12 +4,15 @@
 // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_emitModel (how the display lists are drawn)
 
 import type { Decoded } from '../../core/asset.ts';
-import { s32, u16, u32, type Range } from '../../core/bytes.ts';
+import { s8, s32, u16, u32, type Range } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import type { Segment } from '../../n64/dl.ts';
 import { GM } from '../../n64/gbi.ts';
-import { MODEL_DEF_SIZE, readModelDef } from '../modeldef/index.ts';
+import { decodeModelDef } from '../modeldef/index.ts';
+import type { FaceDef } from '../../runtime/face.ts';
+import { eyeTileSizes, headTurn, lookTextureIndex } from '../../runtime/look.ts';
+import { characterRuntime, runtimeLinks, type CharacterRuntimeInput } from './runtime.ts';
 import {
   ACTOR_STATE,
   classifyRest,
@@ -40,22 +43,25 @@ const SECTION_NAMES: [string, string][] = [
   ['levelChannels', 'bone channel numbers for model_getLevelChannel (u8 each)'],
 ];
 
-/** Texture table index -> texture id, for the eye and swap texture slots of a model definition. */
-function defaultSlots(ex: Explorer, index: number, textures: ModelTexture[]): { eye: [number?, number?]; swap: [number?, number?]; def?: string } {
+/** The model definition (bank 0x11) as the face code reads it, with the head turn limits. */
+function readFaceDef(ex: Explorer, index: number): { def?: CharacterRuntimeInput['def']; id?: string } {
   const id = `t/17/${index}`;
   const a = ex.asset(id);
-  if (!a) return { eye: [], swap: [] };
+  if (!a) return {};
   try {
     const b = ex.unpacked(a);
-    const sec = readSections(b, 0, 2);
-    if (sec[0].size < MODEL_DEF_SIZE) return { eye: [], swap: [], def: id };
-    const d = readModelDef(b, sec[0].offset);
-    const tex = (i: number) => textures[i]?.id;
-    // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_bindSwapTextures. An actor starts with
-    // eye state 0 (open) and the definition's default swap textures.
-    return { eye: [tex(d.eyeTextures[0][0]), tex(d.eyeTextures[1][0])], swap: [tex(d.swapDefaults[0]), tex(d.swapDefaults[1])], def: id };
+    const d = decodeModelDef(b).value;
+    const o = readSections(b, 0, 2)[0].offset;
+    const face: FaceDef = {
+      model: index,
+      eyeTextures: [d.eyeTextures[0].slice(), d.eyeTextures[1].slice()],
+      eyeDefault: [d.swapDefaults[0], d.swapDefaults[1]],
+      expressions: d.expressions.map((e) => ({ eyeCode: [e.eyeCode[0], e.eyeCode[1]], unk2: e.unk2, morphDuration: e.morphDuration, action: e.action, swapTexture: [e.swapTexture[0], e.swapTexture[1]] })),
+    };
+    // src: include/structs.h:ModelDef (headYaw at 0x2C, headPitch at 0x2E, s8 each)
+    return { def: { ...face, headYaw: [s8(b, o + 0x2c), s8(b, o + 0x2d)], headPitch: [s8(b, o + 0x2e), s8(b, o + 0x2f)] }, id };
   } catch {
-    return { eye: [], swap: [], def: id };
+    return { id };
   }
 }
 
@@ -98,7 +104,8 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
   const channelList = Array.from(b.subarray(channels.offset, channels.offset + channels.size));
   covered.push({ start: channels.offset, end: channels.offset + channels.size });
 
-  const slots = defaultSlots(ex, index, textures);
+  const faceDef = readFaceDef(ex, index);
+  const slots = { def: faceDef.id };
   const file: Segment = { kind: 'data', bytes: b, base: 0, label: 'file', track: true };
   const texSlot = (slot: string, texture: number | undefined, note: string): Segment => ({ kind: 'texture', slot, texture, note });
   const segments: (Segment | undefined)[] = [];
@@ -107,12 +114,18 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
   // file's own vertices stand in for it.
   segments[1] = file;
   segments[3] = { kind: 'matrices', matrices, label: 'bone matrices (bind pose)' };
+  // The textures are resolved after the run by the face code (src/runtime/face.ts, characterRuntime).
   const bind = 'src/game/Actor/ObjectUpdate/objectupdate.c:actor_bindSwapTextures';
-  segments[6] = texSlot('eye texture 0', slots.eye[0], `${bind}: ModelDef.texture[0][eye state]; shown: state 0`);
-  segments[7] = texSlot('eye texture 1', slots.eye[1], `${bind}: ModelDef.texture[1][eye state]; shown: state 0`);
-  segments[10] = texSlot('swap texture 0', slots.swap[0], `${bind}: Actor.swapTexture[0]; shown: ModelDef.eyeDefault[0]`);
-  segments[11] = texSlot('swap texture 1', slots.swap[1], `${bind}: Actor.swapTexture[1]; shown: ModelDef.eyeDefault[1]`);
+  segments[6] = texSlot('eye texture 0', undefined, bind);
+  segments[7] = texSlot('eye texture 1', undefined, bind);
+  segments[10] = texSlot('swap texture 0', undefined, bind);
+  segments[11] = texSlot('swap texture 1', undefined, bind);
   segments[8] = renderModeSegment('gModelOpaRenderModes');
+  // Tiles 4 and 5 (the eyes) get their size from the head turn before the display lists run.
+  // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_setTextureScroll (head turned straight ahead)
+  const lookIndex = lookTextureIndex(index);
+  const lookTex = lookIndex !== undefined ? textures[lookIndex] : undefined;
+  const initial = faceDef.def && lookTex ? { ...ACTOR_STATE, tileSizes: eyeTileSizes(lookTex, headTurn(faceDef.def, 0, 0)) } : ACTOR_STATE;
 
   const lists: RunList[] = [];
   const parts: ModelPart[] = [];
@@ -130,12 +143,13 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
       address: o,
       reset: i === 0,
       segments: i === 0 ? { 8: renderModeSegment('D_800832C0') } : undefined,
-      initial: i === 0 ? { ...ACTOR_STATE, geometryMode: ACTOR_STATE.geometryMode! & ~(GM.LIGHTING | GM.RARE_400000) } : undefined,
+      initial: i === 0 ? { ...initial, geometryMode: ACTOR_STATE.geometryMode! & ~(GM.LIGHTING | GM.RARE_400000) } : undefined,
     });
     parts.push({ index: SHADOW_PART + i, label: `Shadow part ${i}`, offset: o, triangles: 0, hidden: true, note: 'drawn only into the real-time shadow' });
   });
 
-  const run = runDisplayLists(ex, { segments, initial: ACTOR_STATE, lists });
+  const run = runDisplayLists(ex, { segments, initial, lists });
+  const runtime = characterRuntime(ex, run.mesh, run.images, { modelId: index, textures, def: faceDef.def, lookIndex: lookTex ? lookIndex : undefined });
   warnings.push(...run.warnings);
   const tris = trianglesByPart(run.mesh);
   for (const p of parts) p.triangles = tris.get(p.index) ?? 0;
@@ -156,6 +170,7 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
       links.push({ id, rel: 'texture (table)' });
     }
   }
+  links.push(...runtimeLinks(ex, runtime, known));
   if (slots.def) links.push({ id: slots.def, rel: 'model definition' });
 
   return {
@@ -178,6 +193,7 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
       ],
       renderModeTables: ['gModelOpaRenderModes', 'gModelXluRenderModes'],
       def: slots.def,
+      runtime,
     },
     covered,
     padding: rest.padding,

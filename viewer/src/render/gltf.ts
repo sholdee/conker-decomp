@@ -67,6 +67,16 @@ export async function exportGlb(v: DecodedModel, name: string): Promise<Uint8Arr
   const mesh = v.mesh;
   const root = new THREE.Group();
   root.name = name;
+  // The run-time state the export shows: the default state of src/runtime/ (the decoded images are
+  // the slots' default textures). userData becomes the node's glTF extras.
+  if (v.runtime)
+    root.userData = {
+      runtime: {
+        state: 'default',
+        slots: v.runtime.slots.map((s) => ({ segment: s.segment, name: s.name, texture: s.texture ?? null, source: s.source, note: s.note })),
+        renderModeTable: v.runtime.renderModes.initial || null,
+      },
+    };
 
   // Skeleton: one joint per bone record, at its bind-pose offset from its parent.
   const joints: THREE.Bone[] = [];

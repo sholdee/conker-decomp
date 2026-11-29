@@ -15,6 +15,12 @@ npm run dev        # http://localhost:5173
 Drop the ROM onto the page. The browser keeps the ROM in its private storage (OPFS), so you do not
 have to drop it again after a reload. **Forget ROM** deletes it.
 
+The model view shows models as the game draws them by default: the eye, expression and swap textures,
+the level texture animations and scrolls, the render mode table, colours and lights come from the game's
+own logic (`src/runtime/`, spec in [`docs/formats/runtime.md`](../docs/formats/runtime.md)). The **Parts**
+tab has the controls (expression, eye state, blinking, look, alpha, render modes, lights, slot textures),
+and **Play** runs the game's per-frame logic.
+
 ## Develop
 - `npm test`: unit tests plus full decodes of the local ROMs. It looks for `../baserom.<ver>.z64` or
   `$CONKER_ROM_DIR/baserom.<ver>.z64`. It skips a version when it does not find the ROM.

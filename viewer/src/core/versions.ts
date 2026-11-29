@@ -67,16 +67,8 @@ export interface VersionInfo {
   verified: boolean;
 }
 
-/** .data tables the extractor reads out of the game's own data. */
-export type DataSymbol =
-  | 'gTextureRomSizes'
-  | 'gParticleTexInfos'
-  // the fixed font texture (game/Text/FixedFont/fixedfont.c) and the first text icon TextureDesc
-  // (game/Texture/TextureTables/texturetables.c, drawn by text_drawString)
-  | 'D_80084930'
-  | 'D_800915DC'
-  // the script start handler table (game/Script/, read by the script decoder)
-  | 'gScriptStartHandlers';
+/** .data tables the extractor reads out of the game's own data (the US addresses are in src/gen/symbols.us.ts). */
+export type DataSymbol = keyof typeof US_SYMBOLS;
 
 const ROM_SIZE = 0x4000000;
 

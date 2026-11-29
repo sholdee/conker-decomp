@@ -1,0 +1,258 @@
+# Run-time state
+
+The display lists read things the asset files do not hold: textures bound to segments, the render mode
+table on segment 8, tile sizes, colours and lights. The game sets them before it calls a model's display
+lists. This file describes what `viewer/src/runtime/` ports of that code, where each value comes from,
+and what is still a default. Paths in backticks are relative to `conker/` unless they start with
+`viewer/`. The display lists themselves are in [displaylist.md](displaylist.md).
+
+## How the viewer uses it
+
+- The decoders run the display lists once, with the default state. `viewer/src/formats/model/runtime.ts`
+  then resolves each runtime texture slot to the texture the game binds by default, and decodes every
+  slot image with every texture that slot can hold (`ModelRuntime.variants`). The decoded images and the
+  .glb export show the default state. The .glb root node carries the slot list in `extras.runtime`.
+- `viewer/src/runtime/model.ts` turns a `RuntimeState` (eye state, expression, look, alpha, clock, ...)
+  into a `RuntimeFrame`: the texture on each segment, per-material tile offsets, prim/env/fog colours,
+  the lights and the render mode table. The model view applies it as uniforms and texture swaps; only a
+  render mode table change rebuilds the materials.
+- The clock runs at 30 game frames a second with `gFrameTicks` 2, as the game does at that rate.
+  Random state comes from `math_random` (`src/game/Math/Rand64/rand64.s`), seeded with the initial
+  `gRandomState`; the game's real random state at any moment depends on everything else that ran.
+
+Every slot carries a source:
+
+| source | meaning |
+|---|---|
+| game logic | the ported C picks the texture from the model, the level header and .data tables |
+| labelled default | the C reads live gameplay state there (zone activity, cash, an owner's task flags, an earlier draw); the viewer shows the initial or most common value and says so |
+| not bound | the code that binds it is not ported or the segment keeps whatever an earlier draw bound |
+
+## The .data tables
+
+The texture ids live in `src/game/Texture/TextureTables/texturetables.c`, a data-only unit. The viewer
+reads them from the ROM's game data relative to its first word `D_80090150`. In the US ROM the address
+comes from the linker map (`viewer/scripts/gen.ts` SYMBOLS). In the other versions the unit is found by
+its shape (`viewer/src/runtime/tables.ts:findTextureTables`): `D_80090150[7]`, `D_8009016C[6]`,
+`D_80090184[16]` and `D_800901C4[11]` each end with a zero word, and the four lists share entries. That
+finds it in US (0x80090150), EU (0x80090500) and the debug prototype (0x80069140), once in each, and the
+zero and non-zero words of the unit fall in the same places in all three. The ids differ between
+versions (`D_80090324[4]` names another pool texture in EU than in US), so they are always read from the ROM.
+`gCosTable`, the tint presets and `gRandomState` are read in the US ROM only; elsewhere `Math.cos`, no
+tint and seed 1 stand in.
+
+Several reads run past their declared arrays, and the viewer reads the words they hit:
+
+- `D_80090298` is declared `[8]` but is one table of 30 words: `[0x14]` (`levelsetuppoocabin.c`) is
+  `D_800902E8`, `[27]` and `[28]` (`attach_hookScrollTexV`) are `D_800902FC[2]` and `[3]`.
+- `D_80090324` is declared `[5]`; `effect_bindMaterialTextures` reads `[8]` to `[12]`, the words of
+  `D_80090338`.
+- `D_80090214[5]` (cutscene attachment textures) is followed by `D_80090228` and `D_8009022C`.
+
+## Characters (bank 01): segments 6, 7, 10, 11
+
+`src/game/Actor/ObjectUpdate/objectupdate.c:actor_bindSwapTextures` binds texture table entries
+(`ModelHeader` textures, `ObjTexture`) of the model:
+
+- segment 6 and 7: the eyes. `texIndex[i]` is `Actor.eyeCode[i] - 10` when the eye code is 10 or more
+  (an expression set it), else `ModelDef.texture[i][eyeCode[i]]` (0 open, 1 half, 2 closed). With a
+  non-default expression and an eye code below 10, the expression's eye texture replaces the open eye,
+  and always when it equals the model's closed texture.
+- segment 10 and 11: `Actor.swapTexture[0..1]`: `ModelDef.eyeDefault` at spawn
+  (`src/game/Collision/Spawn/spawn.c`), then whatever `face_applyExpression` sets: the record's
+  `unk8`/`unk9`, or `eyeDefault` for 0. Other code sets them too (actor explosions, multiplayer team
+  colours, cutscene events); those are offered as manual choices only when an expression uses the
+  texture.
+
+Every way the game shows an expression (`face_requestExpression`, `face_setExpression`, the scripted
+expressions) goes through `face_applyExpression`, which sets both eye codes to the record's eye textures
+plus 10. From then on `actor_updateEyes` and the blink leave the eye codes alone, so the eye state has no
+effect: the face shows the expression's eye textures until `face_revertExpression`. The viewer disables
+its eye state control while that is so. (Conker's expression 0x2A, the hangover, shows its own heavy-lidded eye
+textures and swap textures whatever the eye state.)
+
+**Expressions** (`src/game/Face/Expression/expression.c`). The records are bank 0x11 entry 1
+(`ExpressionRecord`, 10 bytes). The viewer lists all of them. Showing one is `face_requestExpression`
+with priority 3 and no timeout; showing the default is `face_revertExpression`. The game has no names for
+expressions; the viewer names the ones whose purpose the C shows: Conker 0x15 drunk (`pissed_up`,
+`actorcmd.c` command 0x24), 0x2A hangover, 0x35 and 0x39 the context 0x2A idle (`actor_updateContextB`),
+0x44 the music marker (`src/init/Audio/Tune/tune.c:music_readMarkers`). 22 models of the US ROM have an
+expression table; Conker's has 90 entries.
+
+**Blinking.** `face_updateBlink` counts `blinkTimer` down by `gFrameTicks`. When it runs out the eyes
+toggle closed for one frame (timer 1), then open for 10 to 149 ticks (`math_random() % 140 + 10`). A new
+actor waits 50 to 99 ticks (`actormotion.c`). `actor_updateEyes` steps each eye code one state per frame
+towards `actor_getEyeTarget(eyeClosed)`. Because `face_updateBlink` does not reopen while
+`eyeCode[0] == 1`, one blink shows half, closed, half, open: four frames. An actor blinks only in its
+default expression (`face_canBlink`; Conker also in 0x15, Carl and Quentin always), and the boiler never
+does; in another expression the blink changes only `Actor.eyeClosed`, which nothing shows while the
+expression's eye codes are set. The lady cogs show their eye state as model parts 1 to 6 instead (`face_showEyeParts`).
+
+**Look** (`actor_setTextureScroll`). Tiles 5 and 4 get `uls = headYaw[i] + 2`, `ult = headPitch[i] + 2`
+and the size of texture table entry 14 (Conker), 7 (Matrix outfit), 4 (tank), 5 (Conker's LOD models)
+or 0. No character display list sets tiles 4 and 5 itself, so the decoders pass these as the initial
+tile sizes (`DlInitialState.tileSizes`; the tiles get `sizeFromState`). `aim_turnHead`
+(`src/game/Aim/AimUpdate/aimupdate.c`) maps a head turn of -45 to 45 degrees yaw and -15 to 30 pitch to
+`headYaw/headPitch` through `ModelDef.headYaw[2]` and `headPitch[2]`. The bombs scroll a progress
+texture instead (`particle_setProgressTextureScroll`, not ported).
+
+## Attachments (bank 09): segments 6, 7
+
+`src/game/Attach/Attachment/attachment.c:attach_draw` binds `texture_getAddress(att->seg6Id)` to segment
+6 (and `seg7Id` to 7) only when the id is not 0. `attach_add` clears both; the attachment's hook
+(`gAttachHooks[handler]`, the handler from `PartDef` in `src/game/Collision/PartSets/partsets.c`) sets
+`seg6Id` before the first draw. `seg7Id` is set only by cutscene events (`seqevents.c`, from cutscene data).
+
+| model | part set, handler | segment 6 at the first draw | other states |
+|---|---|---|---|
+| 0x13 | 0x09, 1 `attach_hookScrollTexH` | `D_80090298[6]` | `[7]` during owner action 13, frames 23-40 |
+| 0x19 | 0x15, 2 `attach_hookCycleTexture` | `D_800902BC[0]` | steps 0 1 2 2 1 0, one per frame |
+| 0x31 | 0x4C, 4 `beam_hookFrameTexture` | `D_80090274[6]` | `[0..8]` in owner state 0xAE |
+| 0x50 | 0x66, 19 `attach_hookScrollTexV` | `D_80090298[27]` | `[28]` once owner action 0x18D reaches frame 46 |
+| 0x99 | 0x1A, 15 `attach_hookToggleTexture` | `D_800902FC[0]` | `[1]` every other 16 ticks |
+| 0x8D | 0x3B and 0xAC, `attach_applyOwnerEffects` | `D_80090228` (cash below 100: a new game; labelled default) | `D_8009022C` |
+
+Handler 5 (`attach_hookHeldProp`) sets `D_800902D0` (or `D_800902D4` when `taskint[1]` is set) for any
+model held by a Tediz. Which part set a Tediz carries comes from the level spawn data, so the held-prop
+models show `D_800902D0` as a labelled default. Every other attachment keeps the segment of an earlier
+draw: attachments are drawn after the actors, so they see the last actor's eye and swap textures
+(segments 10 and 11 too). The viewer offers the cutscene table `D_80090214` as choices.
+
+## World objects (bank 03) and bank 09 effect models
+
+`texture_emitBindings` (`src/game/Texture/TextureUse/textureuse.c`) binds what an object's behaviour
+added that frame with `texture_addBinding`. The behaviour comes from the level spawn data (banks 0x0B and
+0x0C), not from the model, so no bank 03 model has a fixed binding; none of them uses a texture segment
+in the US ROM. The bank 09 effect and HUD models (US 0xBA, 0x10D, 0x10E, 0x130, 0x131) are bound from
+particle parameters (`modelparticle.c`) or by the HUD (`hudoverlay.c`, `playeroverlay.c`): not ported.
+
+## Levels (bank 04)
+
+The world draw (`src/game/View/Projection/projection.c:view_buildWorldDisplayList`) binds per level id:
+
+| level | function | segments |
+|---|---|---|
+| `LEVEL_W1_DINO_ARENA` | `effect_bindBounceRecordFrames` | 1-10: frame `pos >> 8` of record i, from `D_80090230` (records 0-4) or `D_80090244` (5-9) |
+| `LEVEL_WMP_HEIST` | `effect_bindFlagLightTextures` | 2, 3: `D_80090324[(gLevelTexFrame >> 2) % 3]` and the next; 4-8: `D_80090324[3 + flag]` |
+| `LEVEL_W2_HARBOUR` | `effect_bindMaterialTextures` | 2-4: `D_80090324[8]`, or `[9 + gLevelTexFrame]` while the material zone is active (gameplay state: inactive by default) |
+| `LEVEL_WMP_VOLCANO_RACE` | `effect_bindAnimatedTextures` | 2-7: frame `(gTexAnimClock >> 8) + 13 i` mod 5 of `D_80090230` (2-5) or `D_80090244` (6, 7) |
+| `LEVEL_W1_POO_BOSS` | `effect_setScrolledTileSizes` | no texture: tile 0 and 1 sizes, before lists 0 and 1 |
+
+The level update hooks (`LevelHeader.updateCallback`, `gLevelUpdateHooks` in
+`src/game/Effects/LevelUpdate/levelupdate.c`) animate them: hook 9 moves the bounce records
+(`effect_updateBounceRecords`, seeded by `level_initBounceRecords`), hook 10 counts `gLevelTexFrame`
+and toggles the five flags at random (`effect_levelUpdateFlagLights`), hook 7 advances the frame every 6
+ticks and scrolls the active materials (`effect_levelUpdateMaterialScroll`), hook 20 the Poo Boss tiles,
+hook 24 `gTexAnimClock`.
+
+**Level object models** (models 4 and up of a level file) also get the textures their behaviour binds.
+`prop_animateTexture` (`src/game/Prop/TextureAnim/textureanim.c`) looks its animation up in the static
+`gTexAnims[24]` by level and level model index; segment 4 gets the frame and segment 5 the 16-colour
+palette at its end. `viewer/scripts/gen.ts` copies the table from the C into `src/gen/levelscroll.ts`
+(the frame lists by address). The animation plays back and forth from frame 1. The slot map is per file,
+so the first animated object of a level stands for all of them (exact where all rows of a level share
+one list, as in the windmill levels). `effect_updateTumblingProp` binds `D_80090204[0]` to segments 4-7 of
+level model 0xC (the canyon).
+
+**Texture scrolls.** The level setup routine (`LevelHeader.setupCallback`, `gLevelSetupFuncs` in
+`src/game/Game/LevelInit/levelinit.c`) registers scrolls with `flamethrower_addTexScroll(dl, texture,
+doubled, occurrence, isNew, which, speedS, speedT)`. `gen.ts` copies the calls (speeds and the .data word
+of the texture) into `src/gen/levelscroll.ts`. Each `G_SETTIMG` of the texture in list 0 or 1 gets its own
+`TexScroll` (`flamethrower_newTexScroll`: period `(lrs + 2, lrt + 2)`, doubled when asked, position
+`uls << 3`). Every frame `flamethrower_updateTexScrolls` writes `uls = x / 8 + 2` (wrapped to the period,
+halved per mip level) into the `G_SETTILESIZE` after it, then adds `speed * gFrameTicks`. The haunted
+house registers its scrolls with speed 0; its scripts set them later (not ported).
+
+**Tint.** `texture_updateTint` (`src/game/Texture/TextureLoad/textureload.c`) runs only while the camera
+is under water (`Camera.SpecialFlags` bit 0); otherwise `env_drawSky` clears the tint to 0 every frame.
+Under water each channel is `amp * cos(phase) + target - 127`: positive into the prim colour, negative
+into env, capped at 127, with the rows of `gTintPresets[LevelHeader.tintPreset]` (`level_initTintWaves`).
+The viewer offers it as a toggle.
+
+## Segment 8: render mode tables
+
+| draw path | rule |
+|---|---|
+| characters (`actor_emitModel`) | draw mode 3 or 5: `D_800832C0`; alpha below 255: `gModelXluRenderModes`; else `gModelOpaRenderModes` |
+| attachments (`attach_draw`) | the attachment's alpha times the owner's below 255: `gModelXluRenderModes`; else `gModelOpaRenderModes` |
+| world objects (`gfx_drawObject`) | alpha below 255: `gWorldObjectXluRenderModes`, else `gWorldObjectOpaRenderModes` |
+| effect models (`modeleffect.c`) | either colour alpha below 255: Xlu, else Opa; flag 0x40: the NoZ tables |
+
+A material whose other modes came from table entry n gets entry n of the new table
+(`viewer/src/runtime/rendermode.ts:withRenderModeTable`); no asset display list changes the other modes
+after it calls an entry.
+
+## Colours
+
+| path | prim | env | fog |
+|---|---|---|---|
+| characters (`actor_getDrawColours`, `actor_emitModel`) | tint, alpha 0 | tint, the actor's alpha | the actor's fog colour (0 without a fog mode), or the level fog colour when `LevelHeader.fogEnd` is set; alpha `actor_getFogAlpha` (distance: 255 near) |
+| world objects, level meshes (`texture_setTintColors`) | tint, alpha 255 | tint, the object's alpha (255 for levels) | not set by the draw |
+| effect models (`effect_drawModelEffect`) | the particle parameters (`math_pickPrimColour`): not ported; the viewer keeps 0, alpha 0 | the particle parameters (`math_pickEnvColour`): not ported; 0, alpha 255 | 0, 0, 0, 255 |
+
+`fogEnd` is 0 for every level of the US ROM. The fog alpha depends on the camera distance; the viewer
+offers a slider and starts at 255 (no fade). The level settings bank (0x15) is decoded by another worker
+too; this one reads the fields it needs (`setupCallback` 0x0A, `updateCallback` 0x0B, `tintPreset` 0x29,
+`fogEnd` 0x3E, `fogColour` 0x42) directly. Bank 0x15 entry `t/21/<level>/0` is the `LevelHeader`; the
+level id indexes banks 0x04, 0x15 and 0x0C alike (`LEVEL_W2_HARBOUR` has setup routine 15,
+`level_setupHarbour`).
+
+## Lights
+
+`light_reset` (`src/game/Lighting/LevelLights/levellights.c`) starts a level with a white ambient and no
+directional light. The level's TriggerZone table (bank 0x0C entry 5, 0x34-byte records,
+`src/game/Env/ZoneBounds/zonebounds.c`) then sets them in `light_applyZone`: a `LIGHT_CONTROL` zone
+(type 10) sets `gAmbientColour` from `data1`; a `LIGHT_DIRECTIONAL` zone (type 16) sets the directional
+colour (`data1`), its amount (`data2 >> 24`), the ambient tint (`data2`) and amount (`data1 >> 24`). The
+colour bytes are little-end first: red is `data1 & 0xFF`. For an actor `light_pickLights` mixes them:
+directional `= colour * (amb + (255 - amb) * amount / 256) / 256`, ambient
+`= tint * (amb + (255 - amb) * ambientAmount / 256) / 256`. World objects and level meshes get the
+ambient and no directional colour. Point lights (type 9) and local ambient and directional zones (15, 24)
+depend on the position and are not applied. The directional light points along the camera
+(`light_easePlayerLight`, `playerlight.c`); the viewer puts it at the viewer, slightly above. The
+"viewer preview" light of earlier versions stays as an option.
+
+### The light record and the lighting formula
+
+Proven from the C:
+
+- A light is 0x30 bytes (`PointLightGfx`, `include/structs.h`, filled by `light_fillGfxLight`): colour at
+  0x00, a copy at 0x04, a signed direction at 0x08 (for an actor's point light the unit vector from the
+  object to the light times 127, for others (0, 0, 127)), the radius at 0x0C, the view-space position
+  (s16) at 0x20 and a copy at 0x28. 0x0D-0x1F are always 0: no attenuation coefficients.
+- The table: look-at at 0x00 and 0x30, point lights from 0x60 (padded to an even count with a zero
+  light), the directional light last, then the ambient. `G_MW_NUMLIGHT` is `(count + pad) * 0x30 + 0x30`.
+- `G_MOVEWORD` 0x10 loads the inverse of the projection diagonal, so the RSP can get view-space vertex
+  positions back for the point lights.
+- The CPU copy of the lighting (`light_getLitColourAt`, for lit particles) uses `min(1, radius * 2048 /
+  d²)` per light with no N·L term.
+
+Inferred, not proven (the microcode is not disassembled in this repository; `conker.us.yaml` keeps it as
+binary at ROM 0x2D4B0):
+
+- **Vertex colour times light.** The default lighting is a white ambient and a black directional light.
+  World objects are always drawn with `G_LIGHTING` and the level mesh too (`light_beginView` sets it and
+  `view_buildWorldDisplayList` does not clear it), yet `env_fadeVtxColours`
+  (`src/game/Env/VtxColourFade/vtxcolourfade.c`) rewrites the vertex colours of both at run time. If the
+  shade were the stock light sum alone, everything lit would be flat white by default and those writes
+  would show nothing. So the shade is the vertex colour times the light sum, with a white ambient as the
+  identity. The viewer computes `shade = colour * min(1, ambient + Σ colour_i * max(0, n · l_i))`.
+- Geometry mode bit 0x400000 is set for actors in light mode 8 and objects with status bit 2, cleared for
+  light mode 0xC; both modes pick the same lights. It probably switches the point lights on.
+- The level mesh and the sky run on a second microcode (`cutscene_loadMicrocodes`, `gAltUcodeText`)
+  in most levels; the actors and objects on the main one.
+
+## Not ported
+
+- Gameplay-driven states: actor explosions and multiplayer team colours on `swapTexture`, cutscene
+  textures, the attachment hooks' later states (offered as manual choices), point lights and local light
+  zones, the camera-distance fog, texture UV wobbles (`texture_updateUvWobbles`), the haunted house
+  scroll speeds, the object scrolls of the prop behaviours (`scenery.c`, `scrollbob.c`, `propupdates.c`).
+- Bank 09 effect and HUD model textures, and bank 03 object textures that depend on the spawn data.
+
+## Open questions
+
+- What the microcode does with bit 0x400000, and its exact lighting sum and point-light falloff.
+- Whether the level mesh is drawn with `G_LIGHTING` on (the C says yes; the viewer still draws it unlit
+  where the display lists give no normals).
+- `ExpressionRecord.unk2` is the morph target (`Actor.morphTarget`): rename candidate.
