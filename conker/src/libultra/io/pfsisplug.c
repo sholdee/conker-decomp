@@ -1,3 +1,8 @@
+/*
+ * Project-owned: upstream ultralib's src/io/pfsisplug.c at e24c836796, changed to match the 2.0G code of
+ * the ROM: __osPfsRequestData clears the PIF RAM (all 16 words) before it sets pifstatus, and sets ptr
+ * after that.
+ */
 #include "PRinternal/macros.h"
 #include "PR/os_internal.h"
 #include "PRinternal/controller.h"
@@ -54,19 +59,15 @@ void __osPfsRequestData(u8 cmd) {
     __OSContRequesFormat requestformat;
     int i;
 
-#if BUILD_VERSION >= VERSION_I
-    ptr = (u8*)&__osPfsPifRam;
-#endif
     __osContLastCmd = cmd;
-#if BUILD_VERSION < VERSION_I
+
+    // 2.0G: clear the whole PIF RAM block, pifstatus included
     for (i = 0; i < ARRLEN(__osPfsPifRam.ramarray) + 1; i++) {
         __osPfsPifRam.ramarray[i] = 0;
     }
-#endif
+
     __osPfsPifRam.pifstatus = CONT_CMD_EXE;
-#if BUILD_VERSION < VERSION_I
     ptr = (u8*)&__osPfsPifRam;
-#endif
     requestformat.dummy = CONT_CMD_NOP;
     requestformat.txsize = CONT_CMD_REQUEST_STATUS_TX;
     requestformat.rxsize = CONT_CMD_REQUEST_STATUS_RX;
