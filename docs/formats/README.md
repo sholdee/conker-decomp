@@ -17,3 +17,4 @@ comes from the decompiled C (the files cite their sources) and is checked agains
 - [pathgraph.md](pathgraph.md): path graphs (bank 0x19).
 - [hudwater.md](hudwater.md): the HUD water-stage shape (bank 0x18).
 - [camshake.md](camshake.md): camera shake tables (bank 0x1B).
+- [containers.md](containers.md): the ROM layout of each version, rzip, the game code block, the texture pool, `.data` table search, the asset table tree, the bank map of the prototypes and the asset id scheme.

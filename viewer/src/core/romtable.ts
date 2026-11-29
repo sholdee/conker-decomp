@@ -9,6 +9,7 @@
 // BANK_DEPTH), which tests check against the heuristic for every ROM.
 
 import { s32, type Range } from './bytes.ts';
+import type { ProtoBank, VersionInfo } from './versions.ts';
 
 export interface TableNode {
   /** Indices from the root table. [] is the root itself. */
@@ -35,12 +36,25 @@ export const pathLabel = (path: number[]): string =>
     ? 'root'
     : path.map((p, i) => (i === 0 ? p.toString(16).toUpperCase().padStart(2, '0') : String(p))).join(' / ');
 
-/** Number of ROM-table levels below the root, per bank, for the retail US/EU layout. */
+/** Number of ROM-table levels below the root, per retail bank number (the US/EU layout). */
 export const BANK_DEPTH: Record<number, number> = {
   0x00: 1, 0x01: 1, 0x02: 2, 0x03: 1, 0x04: 1, 0x05: 1, 0x06: 2, 0x07: 1, 0x08: 2, 0x09: 1,
   0x0a: 2, 0x0b: 1, 0x0c: 2, 0x0d: 1, 0x0e: 1, 0x0f: 1, 0x10: 1, 0x11: 1, 0x12: 1, 0x13: 3,
   0x14: 1, 0x15: 2, 0x16: 1, 0x17: 1, 0x18: 1, 0x19: 1, 0x1a: 3, 0x1b: 1, 0x1c: 2, 0x1d: 0,
 };
+
+/** Levels below the root of the prototype-only banks (both are one flat table of files). */
+export const PROTO_BANK_DEPTH: Record<ProtoBank, number> = { before00: 1, after17: 1 };
+
+/**
+ * BANK_DEPTH re-keyed by the bank indices of one version's root table (versions.ts `banks`). A retail bank
+ * keeps its depth in every version; the tests check this against the structural walk on all four ROMs.
+ */
+export function bankDepths(v: VersionInfo): Record<number, number> {
+  const out: Record<number, number> = {};
+  v.banks.forEach((k, i) => (out[i] = typeof k === 'number' ? BANK_DEPTH[k] : PROTO_BANK_DEPTH[k]));
+  return out;
+}
 
 const entryCount = (rom: Uint8Array, base: number): number => {
   const off0 = s32(rom, base);

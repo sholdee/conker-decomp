@@ -1,6 +1,7 @@
-// Per-version ROM layout. Offsets come from conker.<ver>.yaml / game.<ver>.rzip.yaml and, for US, from
-// the linker map (via src/gen/symbols.us.ts). Everything else is found at run time from the ROM's own
-// tables, so this file stays small.
+// Per-version ROM layout. US offsets come from conker.us.yaml and the linker map (via src/gen/symbols.us.ts).
+// The EU, debug and ECTS values were read out of each ROM's own boot code and data (how each one was found is
+// in docs/formats/containers.md, "Finding the layout of each version"); test/versions.test.ts re-checks every
+// value against the ROM bytes. Everything else is found at run time from the ROM's own tables.
 
 import { US_SYMBOLS } from '../gen/symbols.us.ts';
 
@@ -17,23 +18,46 @@ export interface FixedRegion {
   note?: string;
 }
 
+/**
+ * The version-independent name of a root bank. A number is the retail (US/EU) bank index, which is what the
+ * decomp's C passes to rom_findPath. A string names a bank that only the prototypes have, by where it sits
+ * relative to the retail banks.
+ */
+export type BankKey = number | ProtoBank;
+
+/**
+ * Banks that the retail ROMs do not have.
+ *  - before00: ECTS bank 00 (71 files of 0x80 bytes); every later ECTS bank is the retail bank one lower.
+ *  - after17: debug bank 18 and ECTS bank 19 (the same 6 files in both); it sits between the retail audio
+ *    bank 17 and the retail bank 18, so every retail bank from 18 on is one higher in these ROMs.
+ */
+export type ProtoBank = 'before00' | 'after17';
+
 export interface VersionInfo {
   id: VersionId;
   name: string;
   sha1: string;
   /** ROM start of the compressed game code block: [u32 data offset][xor'd page offsets][pages][data]. */
   gameRzip?: number;
-  /** ECTS keeps game code uncompressed: its ROM range. */
-  gameRaw?: { start: number; end: number };
+  /**
+   * ECTS keeps the game code uncompressed: code [start, dataStart) at VRAM 0x15000000, then the game's .data
+   * [dataStart, end), which boot_mainThread copies to dataVram.
+   */
+  gameRaw?: { start: number; dataStart: number; end: number };
   /** End of the game code block (= start of the debugger segment). */
   debugger: { start: number; end: number };
   /** XOR key of the page offset table (boot_mainThread). */
   pageKey: number;
-  /** VRAM of the game's .data (game_data_VRAM), where the decompressed data blob is loaded. */
-  dataVram?: number;
+  /** VRAM of the game's .data (game_data_VRAM), where the data blob is loaded. */
+  dataVram: number;
   /** The compressed texture pool (texture_getRomAddress) and its expected item count. */
   texturePool: { start: number; end: number; count: number };
   rootTable: number;
+  /**
+   * The root banks in ROM order: index = the bank index in this ROM, value = its retail bank number or the
+   * prototype bank it is. US and EU are the identity.
+   */
+  banks: readonly BankKey[];
   fixed: FixedRegion[];
   /** Known .data addresses for this version (VRAM). US values are generated from the linker map. */
   symbols: Partial<Record<DataSymbol, number>>;
@@ -54,6 +78,39 @@ export type DataSymbol =
 
 const ROM_SIZE = 0x4000000;
 
+/** Retail bank numbers 0x00..0x1D. */
+const RETAIL_BANKS: readonly number[] = Array.from({ length: 0x1e }, (_, i) => i);
+/** Retail banks with the prototype bank `after17` between 17 and 18 (debug). */
+const DEBUG_BANKS: readonly BankKey[] = [...RETAIL_BANKS.slice(0, 0x18), 'after17', ...RETAIL_BANKS.slice(0x18)];
+/** ECTS: the `before00` bank first, then the debug layout. */
+const ECTS_BANKS: readonly BankKey[] = ['before00', ...DEBUG_BANKS];
+
+/** The fixed regions in front of the game code. All four ROMs have the same six, at different offsets. */
+function bootRegions(r: { initData: number; ucode: number; font: number; game: number }): FixedRegion[] {
+  return [
+    { id: 'header', label: 'ROM header', start: 0x0, end: 0x40, kind: 'meta' },
+    { id: 'boot', label: 'IPL3 boot code', start: 0x40, end: 0x1000, kind: 'code' },
+    { id: 'init', label: 'init code', start: 0x1000, end: r.initData, kind: 'code', note: 'init_VRAM 0x10001000' },
+    {
+      id: 'init_data',
+      label: 'init data',
+      start: r.initData,
+      end: r.ucode,
+      kind: 'code',
+      note: `init_data_VRAM 0x${(0x80000000 + r.initData).toString(16).toUpperCase()}; the init .bss follows it (boot_romEntry clears it)`,
+    },
+    {
+      id: 'ucode',
+      label: 'RSP microcode',
+      start: r.ucode,
+      end: r.font,
+      kind: 'code',
+      note: 'ucode_ROM_START; gUcodeRomTable (sequence.c) holds offsets relative to it',
+    },
+    { id: 'font', label: 'Font glyphs', start: r.font, end: r.game, kind: 'asset', note: 'gFontRomRanges / text_loadFont (fontload.c)' },
+  ];
+}
+
 export const VERSIONS: Record<VersionId, VersionInfo> = {
   us: {
     id: 'us',
@@ -65,14 +122,8 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     dataVram: 0x80082b20,
     texturePool: { start: 0x1a37e0, end: 0xab1941, count: 7762 },
     rootTable: 0xab1950,
-    fixed: [
-      { id: 'header', label: 'ROM header', start: 0x0, end: 0x40, kind: 'meta' },
-      { id: 'boot', label: 'IPL3 boot code', start: 0x40, end: 0x1000, kind: 'code' },
-      { id: 'init', label: 'init code', start: 0x1000, end: 0x290d0, kind: 'code', note: 'init_VRAM 0x10001000' },
-      { id: 'init_data', label: 'init data', start: 0x290d0, end: 0x2d4b0, kind: 'code', note: 'init_data_VRAM 0x800290D0' },
-      { id: 'ucode', label: 'RSP microcode', start: 0x2d4b0, end: 0x40f10, kind: 'code', note: 'gUcodeRomTable (sequence.c)' },
-      { id: 'font', label: 'Font glyphs', start: 0x40f10, end: 0x42450, kind: 'asset', note: 'text_loadFont (fontload.c)' },
-    ],
+    banks: RETAIL_BANKS,
+    fixed: bootRegions({ initData: 0x290d0, ucode: 0x2d4b0, font: 0x40f10, game: 0x42450 }),
     symbols: { ...US_SYMBOLS },
     verified: false,
   },
@@ -83,15 +134,13 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     gameRzip: 0x427b0,
     debugger: { start: 0x19ede8, end: 0x1a3b40 },
     pageKey: 0x8039ccca,
-    dataVram: 0x80082eb0, // game_data vram, conker.eu.yaml
+    dataVram: 0x80082eb0,
     texturePool: { start: 0x1a3b40, end: 0xab223e, count: 7764 },
     rootTable: 0xab2240,
-    fixed: [
-      { id: 'header', label: 'ROM header', start: 0x0, end: 0x40, kind: 'meta' },
-      { id: 'boot', label: 'IPL3 boot code', start: 0x40, end: 0x1000, kind: 'code' },
-      { id: 'font', label: 'Font glyphs', start: 0x41270, end: 0x427b0, kind: 'asset', note: 'text_loadFont (fontload.c); range from gFontRomRanges (.data+0x460)' },
-    ],
-    symbols: {},
+    banks: RETAIL_BANKS,
+    fixed: bootRegions({ initData: 0x29400, ucode: 0x2d810, font: 0x41270, game: 0x427b0 }),
+    // Found by findTable (core/signature.ts) from the US tables; test/versions.test.ts repeats the search.
+    symbols: { gTextureRomSizes: 0x800920d0, gParticleTexInfos: 0x80096090 },
     verified: false,
   },
   debug: {
@@ -101,32 +150,28 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     gameRzip: 0x22240,
     debugger: { start: 0x189840, end: 0x199ba0 },
     pageKey: 0x8039ccca,
-    dataVram: 0x8005b0f0, // game_data vram, conker.debug.yaml
+    dataVram: 0x8005b0f0,
     texturePool: { start: 0x199ba0, end: 0xabbcfd, count: 7810 },
     rootTable: 0xabbd00,
-    fixed: [
-      { id: 'header', label: 'ROM header', start: 0x0, end: 0x40, kind: 'meta' },
-      { id: 'boot', label: 'IPL3 boot code', start: 0x40, end: 0x1000, kind: 'code' },
-      { id: 'font', label: 'Font glyphs', start: 0x20d10, end: 0x22240, kind: 'asset', note: 'text_loadFont (fontload.c); range from gFontRomRanges (.data+0x460)' },
-    ],
-    symbols: {},
+    banks: DEBUG_BANKS,
+    fixed: bootRegions({ initData: 0xa4e0, ucode: 0xd2b0, font: 0x20d10, game: 0x22240 }),
+    symbols: { gTextureRomSizes: 0x8006b000, gParticleTexInfos: 0x8006ef60 },
     verified: false,
   },
   ects: {
     id: 'ects',
     name: 'ECTS prototype (Aug 2000)',
     sha1: '06597dc935651f8995bfacc30fde6e621d44c3e1',
-    gameRaw: { start: 0x26040, end: 0x23da50 },
+    gameRaw: { start: 0x21a30, dataStart: 0x20fb20, end: 0x23da50 },
     debugger: { start: 0x23da50, end: 0x246e10 },
     pageKey: 0,
+    dataVram: 0x80068f90,
     texturePool: { start: 0x246e10, end: 0xb802df, count: 8429 },
     rootTable: 0xb802e0,
-    fixed: [
-      { id: 'header', label: 'ROM header', start: 0x0, end: 0x40, kind: 'meta' },
-      { id: 'boot', label: 'IPL3 boot code', start: 0x40, end: 0x1000, kind: 'code' },
-      { id: 'font', label: 'Font glyphs', start: 0x20550, end: 0x21a30, kind: 'asset', note: 'text_loadFont (fontload.c); range from gFontRomRanges (ROM 0x20FF20)' },
-    ],
-    symbols: {},
+    banks: ECTS_BANKS,
+    fixed: bootRegions({ initData: 0x9db0, ucode: 0xcaf0, font: 0x20550, game: 0x21a30 }),
+    // gParticleTexInfos is a fuzzy match: 67 of the 69 US records are equal.
+    symbols: { gTextureRomSizes: 0x800794a0, gParticleTexInfos: 0x8007d8d0 },
     verified: false,
   },
 };
@@ -135,4 +180,15 @@ export { ROM_SIZE };
 
 export function versionBySha1(sha1: string): VersionInfo | undefined {
   return Object.values(VERSIONS).find((v) => v.sha1 === sha1.toLowerCase());
+}
+
+/** The index in this ROM's root table of the bank `key`, or undefined when this version has no such bank. */
+export function physicalBank(v: VersionInfo, key: BankKey): number | undefined {
+  const i = v.banks.indexOf(key);
+  return i < 0 ? undefined : i;
+}
+
+/** What root bank `index` of this ROM is (its retail number or prototype bank), or undefined past the end. */
+export function bankKey(v: VersionInfo, index: number): BankKey | undefined {
+  return v.banks[index];
 }

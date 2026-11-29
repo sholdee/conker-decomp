@@ -3,16 +3,16 @@
 
 import type { Asset, CoverageReport, Decoded, ExportFile, TreeNode, ByteStatus } from './asset.ts';
 import { CATEGORY_LABELS } from './asset.ts';
-import { BANKS, enumNameOf, prettyEnum } from './banks.ts';
+import { bankInfo, enumNameOf, prettyEnum } from './banks.ts';
 import { DATA_ASSETS } from './dataassets.ts';
 import { hex, mergeRanges, type Range } from './bytes.ts';
 import type { FormatModule } from './format.ts';
 import { unpackGameCode, type GameCode } from './gamecode.ts';
 import type { LoadedRom } from './rom.ts';
-import { allNodes, BANK_DEPTH, findPath, pathId, pathLabel, walkTables, type TableNode } from './romtable.ts';
+import { allNodes, bankDepths, findPath, pathId, pathLabel, walkTables, type TableNode } from './romtable.ts';
 import { unrzip } from './rzip.ts';
 import { readTexturePool, type TexturePool } from './texpool.ts';
-import type { VersionInfo } from './versions.ts';
+import { bankKey, physicalBank, type BankKey, type DataSymbol, type VersionInfo } from './versions.ts';
 
 class Lru<V> {
   private map = new Map<string, { v: V; cost: number }>();
@@ -68,8 +68,10 @@ export class Explorer {
     const v = this.version;
 
     this.game = unpackGameCode(this.rom, v);
-    const retail = v.id === 'us' || v.id === 'eu';
-    this.tables = walkTables(this.rom, v.rootTable, retail ? { depth: BANK_DEPTH } : {});
+    this.tables = walkTables(this.rom, v.rootTable, { depth: bankDepths(v) });
+    if (this.tables.children!.length !== v.banks.length) {
+      this.issues.push(`root table has ${this.tables.children!.length} banks, versions.ts lists ${v.banks.length}`);
+    }
     try {
       this.pool = readTexturePool(this.game, v);
     } catch (e) {
@@ -138,9 +140,21 @@ export class Explorer {
       format: 'raw',
       rom: v.debugger,
       compressed: false,
-      note: 'debugger_VRAM 0x16000000; holds the base spawn tables D_1A33F0/D_1A34E0',
+      note: 'debugger_VRAM 0x16000000; in US it ends with the base spawn tables D_1A33F0/D_1A34E0 (basespawns.c)',
     });
     if (this.pool) {
+      // Zero bytes from the end of the last texture to the 16-byte-aligned root table ("compressed_padding"
+      // in conker.<ver>.yaml); the padding format checks that they are uniform fill.
+      if (this.pool.range.end < v.rootTable) {
+        this.add({
+          id: 'fixed/pool-pad',
+          label: 'Texture pool padding',
+          category: 'meta',
+          format: 'padding',
+          rom: { start: this.pool.range.end, end: v.rootTable },
+          compressed: false,
+        });
+      }
       for (const t of this.pool.items) {
         if (t.empty) continue;
         this.add({
@@ -156,8 +170,9 @@ export class Explorer {
     }
     for (const n of allNodes(this.tables)) {
       if (n.isTable || n.empty || n.path.length === 0) continue;
-      const bank = BANKS[n.path[0]];
-      const name = enumNameOf(n.path);
+      const key = bankKey(v, n.path[0]);
+      const bank = bankInfo(key);
+      const name = enumNameOf(n.path, key);
       const sub = n.path.slice(1).join(' / ');
       const what = name ? prettyEnum(name.split(' ')[0]) + (n.path.length > 2 ? ` / ${n.path.slice(2).join(' / ')}` : '') : sub;
       this.add({
@@ -169,10 +184,12 @@ export class Explorer {
         rom: n.rom,
         compressed: n.compressed,
         path: n.path,
+        bank: key,
         src: bank?.src,
         note: bank?.note,
       });
     }
+    this.indexTail();
     // Claims, then descriptions.
     for (const a of this.assets.values()) {
       if (a.format === 'padding' || a.format === 'leftover') continue;
@@ -218,7 +235,66 @@ export class Explorer {
     }
   }
 
+  /**
+   * The ROM after the asset tables: the last table file is followed by zero bytes up to a 16-byte boundary
+   * (debug, ECTS) and then by 0xFF up to the end of the 64 MB ROM (all versions).
+   */
+  private indexTail() {
+    const end = this.tables.span?.end ?? this.rom.length;
+    let at = end;
+    while (at < this.rom.length && this.rom[at] === 0) at++;
+    if (at > end) {
+      this.add({ id: 'fixed/end-pad', label: 'Table end padding (00)', category: 'meta', format: 'padding', rom: { start: end, end: at }, compressed: false });
+    }
+    if (at < this.rom.length) {
+      this.add({ id: 'fixed/end-fill', label: 'End-of-ROM fill (FF)', category: 'meta', format: 'padding', rom: { start: at, end: this.rom.length }, compressed: false });
+    }
+  }
+
   // ---- data access (for decoders) ---------------------------------------------------------------
+
+  /**
+   * The index in this ROM's root table of bank `key` (a retail bank number or a prototype bank), or undefined
+   * when this version does not have it. US/EU: the identity. Debug and ECTS insert prototype banks, so most of
+   * their indices differ (versions.ts `banks`).
+   */
+  bank(key: BankKey): number | undefined {
+    return physicalBank(this.version, key);
+  }
+
+  /** What root bank `index` of this ROM is: its retail number or prototype bank. */
+  bankKey(index: number): BankKey | undefined {
+    return bankKey(this.version, index);
+  }
+
+  /** `path` with its first element (a retail bank number or prototype bank) mapped to this ROM's bank index. */
+  physicalPath(path: [BankKey, ...number[]]): number[] | undefined {
+    const b = this.bank(path[0]);
+    return b === undefined ? undefined : [b, ...(path.slice(1) as number[])];
+  }
+
+  /** node() for a path that starts with a version-independent bank key: `ex.retailNode([0x01, i])`. */
+  retailNode(path: [BankKey, ...number[]]): TableNode | undefined {
+    const p = this.physicalPath(path);
+    return p && this.node(p);
+  }
+
+  /**
+   * Offset in `game.data` of a .data table this version knows (versions.ts `symbols`), or undefined. The
+   * EU/debug/ECTS addresses were found with core/signature.ts from the US tables.
+   */
+  dataSymbol(sym: DataSymbol): number | undefined {
+    const vram = this.version.symbols[sym];
+    if (vram === undefined || !this.game.data) return undefined;
+    const o = vram - this.version.dataVram;
+    return o >= 0 && o < this.game.data.length ? o : undefined;
+  }
+
+  /** The asset at a version-independent path, e.g. `ex.retailAsset([0x0f, characterType])`. */
+  retailAsset(path: [BankKey, ...number[]]): Asset | undefined {
+    const p = this.physicalPath(path);
+    return p && this.assets.get(pathId(p));
+  }
 
   asset(id: string): Asset | undefined {
     return this.assets.get(id);
@@ -332,21 +408,30 @@ export class Explorer {
         });
       }
       kids.push({ id: 'grp/tex', label: `Texture pool (${items.length})`, children: groups });
+      const pad = this.assets.get('fixed/pool-pad');
+      if (pad) kids.push(leaf(pad));
     }
     const tableNode = (n: TableNode): TreeNode => {
       if (!n.isTable) {
         const a = this.assets.get(pathId(n.path));
         return a ? leaf(a) : { id: pathId(n.path), label: `${pathLabel(n.path)} (empty)` };
       }
-      const bank = n.path.length === 1 ? BANKS[n.path[0]] : undefined;
+      const key = n.path.length === 1 ? this.bankKey(n.path[0]) : undefined;
+      const bank = bankInfo(key);
+      // Name the retail bank when this ROM numbers it differently.
+      const alias = typeof key === 'number' && key !== n.path[0] ? ` (retail ${hex(key, 2)})` : '';
       return {
         id: 'tbl/' + n.path.join('/'),
-        label: n.path.length === 0 ? 'Asset tables' : `${pathLabel(n.path)}${bank ? ' · ' + bank.label : ''}`,
+        label: n.path.length === 0 ? 'Asset tables' : `${pathLabel(n.path)}${bank ? ' · ' + bank.label : ''}${alias}`,
         children: n.children!.map(tableNode),
         bytes: n.span ? n.span.end - n.span.start : undefined,
       };
     };
     kids.push(tableNode(this.tables));
+    for (const id of ['fixed/end-pad', 'fixed/end-fill']) {
+      const a = this.assets.get(id);
+      if (a) kids.push(leaf(a));
+    }
     return { id: 'rom', label: this.version.name, children: kids };
   }
 

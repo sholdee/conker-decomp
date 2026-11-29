@@ -23,10 +23,18 @@ export interface GameCode {
 
 export function unpackGameCode(rom: Uint8Array, v: VersionInfo): GameCode {
   if (v.gameRaw) {
-    // ECTS: code+data stored flat. Splitting code from .data needs per-version knowledge (step 12).
-    // Until the split is known, expose the whole region as `data` too, so table searches still work.
-    const code = rom.slice(v.gameRaw.start, v.gameRaw.end);
-    return { code, data: code, parts: [{ id: 'game', label: 'Game code + data (uncompressed)', range: v.gameRaw, kind: 'code' }] };
+    // ECTS: no page table and no compression. Its boot_mainThread copies .data [dataStart, end) to dataVram
+    // with rom_read, and its pagefault handler DMAs 4 KB code pages straight from start + page * 0x1000.
+    const { start, dataStart, end } = v.gameRaw;
+    return {
+      code: rom.slice(start, dataStart),
+      data: rom.slice(dataStart, end),
+      dataVram: v.dataVram,
+      parts: [
+        { id: 'game/code', label: 'Game code (uncompressed)', range: { start, end: dataStart }, kind: 'code' },
+        { id: 'game/data', label: 'Game .data (uncompressed)', range: { start: dataStart, end }, kind: 'code' },
+      ],
+    };
   }
   const base = v.gameRzip!;
   const end = v.debugger.start;

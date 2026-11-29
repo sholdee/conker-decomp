@@ -59,9 +59,15 @@ directly.
   for table entries, `tex/<n>` for the texture pool, `fixed/<id>` and `game/<part>`.
 - `ex.node([bank, i, ...])` does the same walk as `rom_findPath`. `fileTable(buf)` in `romtable.ts`
   does the same as `rom_relocateTable`, for files that are tables.
+- The debug and ECTS ROMs number their banks differently (`banks` in `versions.ts`). Match an asset
+  by `asset.bank`, the retail bank number that the C uses, not by `asset.path[0]`. Walk with
+  `ex.retailNode([0x0f, i])` or `ex.retailAsset([0x0f, i])`; `ex.bank(key)` gives the bank's index in
+  the loaded ROM.
 - For a table in `.data`, add the symbol to `SYMBOLS` in `scripts/gen.ts` (US addresses come from
   `conker/build/conker.us.map`) and to `DataSymbol` in `versions.ts`. For the other versions, find
-  the table by a signature search, as `texpool.ts` does.
+  the table with `findTable` (`core/signature.ts`) from the US table, record the address in
+  `versions.ts` `symbols`, and add the search to `test/versions.test.ts`. Read it with
+  `ex.dataSymbol(sym)`.
 - Return `links: [{ id, rel }]` (for example, the textures of a model). The inspector shows them as
   buttons that open the linked asset.
 - For an asset that is inside the game's `.data` (a texture or a table, not a ROM region), add an

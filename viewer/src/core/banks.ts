@@ -2,6 +2,7 @@
 // conker/ in the repo; the dev panel links them. Sources: the loaders' rom_findPath/rom_loadPath calls.
 
 import type { Category } from './asset.ts';
+import type { BankKey, ProtoBank } from './versions.ts';
 import { CHARACTER_TYPE, LEVEL_ID } from '../gen/names.ts';
 
 export interface BankInfo {
@@ -46,6 +47,31 @@ export const BANKS: Record<number, BankInfo> = {
   0x1d: { label: 'HUD image panel texture ids', category: 'data', src: ['src/game/Hud/HudOverlay/hudoverlay.c'] },
 };
 
+/**
+ * The banks that only the prototypes have. No C in the decomp loads them (it is the retail code), so they
+ * carry no source and no meaning yet; see docs/formats/containers.md.
+ */
+export const PROTO_BANKS: Record<ProtoBank, BankInfo> = {
+  before00: {
+    label: 'Prototype bank (before 00)',
+    category: 'data',
+    src: [],
+    note: 'ECTS bank 00: 71 compressed files of 0x80 bytes; no retail counterpart',
+  },
+  after17: {
+    label: 'Prototype bank (after 17)',
+    category: 'data',
+    src: [],
+    note: 'debug bank 18, ECTS bank 19 (identical): 6 compressed files; no retail counterpart',
+  },
+};
+
+/** The description of a bank, by its version-independent key. */
+export function bankInfo(key: BankKey | undefined): BankInfo | undefined {
+  if (key === undefined) return undefined;
+  return typeof key === 'number' ? BANKS[key] : PROTO_BANKS[key];
+}
+
 /** 'LEVEL_W1_BULL_PADDOCK' -> 'W1 Bull Paddock', 'MODEL_CONKER_LOD1' -> 'Conker Lod1'. */
 export function prettyEnum(name: string): string {
   return name
@@ -56,9 +82,13 @@ export function prettyEnum(name: string): string {
     .join(' ');
 }
 
-/** Enum name for a table path, when the bank is indexed by an enum. */
-export function enumNameOf(path: number[]): string | undefined {
-  const b = BANKS[path[0]];
+/**
+ * Enum name for a table path, when the bank is indexed by an enum. `key` is the bank's version-independent key
+ * (default: path[0], right for US and EU). The enums come from the retail headers; the other ROMs index the
+ * same banks the same way (docs/formats/containers.md, "Bank map").
+ */
+export function enumNameOf(path: number[], key: BankKey | undefined = path[0]): string | undefined {
+  const b = bankInfo(key);
   if (!b?.index || path.length < 2) return undefined;
   const i = path[1];
   if (b.index === 'character') return CHARACTER_TYPE[i];

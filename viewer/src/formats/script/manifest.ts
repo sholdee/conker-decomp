@@ -56,8 +56,6 @@ interface Layout {
 // src: include/conker/script.h:ResourceDescriptor (US, EU, debug)
 const RETAIL: Layout = { rec: 0x14, deps: 12, related: 16 };
 const ECTS: Layout = { rec: 0x1c, deps: 20, related: 24, extra: true };
-/** ECTS: VRAM - ROM of its flat game .data (see the header comment). */
-const ECTS_DATA_DELTA = 0x7fe59470;
 const RESOURCE_LIST_END = 0xffff;
 // Null entries of gScriptStartHandlers, gScriptEndHandlers, gScriptQueryHandlers, gScriptCommandHandlers (cmdtables.c).
 const NULLS = [
@@ -89,8 +87,9 @@ function readManifest(ex: Explorer): TaskManifest | undefined {
   const ects = ex.version.id === 'ects' && raw !== undefined;
   const L = ects ? ECTS : RETAIL;
   const REC = L.rec;
-  // ECTS: game.data is the whole flat code+data region from gameRaw.start, so its first byte is at this VRAM.
-  const base = ects ? (raw!.start + ECTS_DATA_DELTA) >>> 0 : ex.game.dataVram;
+  // ex.game.data is the game's .data in every version (ECTS: split from its flat code block by
+  // core/gamecode.ts, VRAM 0x80068F90).
+  const base = ex.game.dataVram;
   if (!d || base === undefined) return undefined;
   const inData = (p: number) => p >= base && p < base + d.length;
   const list = (p: number): number[] | undefined => {
