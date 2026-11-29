@@ -179,6 +179,32 @@ describe('combiner', () => {
     expect((s.vertexClipped.match(/^in /gm) ?? []).length).toBe(12);
   });
 
+  it('samples the mip levels after the second by the level of detail', () => {
+    const lod = { otherModeH: 0x192c3f, otherModeL: 0x04d12078, texture: { on: true, tile: 0, level: 3, scaleS: 0xffff, scaleT: 0xffff } };
+    // Two-cycle, (TEXEL1 - TEXEL0) * LOD_FRACTION + TEXEL0, then modulate.
+    const combine = pack([2, 1, 13, 1], [7, 7, 7, 1], [0, 15, 4, 7], [7, 7, 7, 0]);
+    const mips = [{ ...TILE, shiftS: 2, shiftT: 2, image: 2 }, { ...TILE, shiftS: 3, shiftT: 3, image: 3 }];
+    const s = buildShader(material({ ...lod, combine, tiles: [TILE, { ...TILE, shiftS: 1, shiftT: 1, image: 1 }], mips }));
+    expect(s.mipTextures).toBe(2);
+    // The level is the whole part of log2(lod), up to the last one (3); the fraction is the rest.
+    expect(s.fragment).toContain('lodTile = lodMagnified ? 0 : min(int(floor(log2(lod))), 3);');
+    expect(s.fragment).toContain('lodDistant = lod >= 8.0;');
+    expect(s.fragment).toContain('lodFrac = lodMagnified ? clamp(lod - 1.0, 0.0, 1.0) : lodDistant ? 1.0 : lod / exp2(float(lodTile)) - 1.0;');
+    // TEXEL0 is that level, TEXEL1 the next (the same from the last level on).
+    expect(s.fragment).toContain('vec4 tex0 = mipTexel(lodTile, vUv);');
+    expect(s.fragment).toContain('vec4 tex1 = mipTexel(lodDistant ? lodTile : lodTile + 1, vUv);');
+    expect(s.fragment).toContain('if (i == 2) return tile2Sample(uTex2, uSize2, st);');
+    expect(s.fragment).toContain('return tile3Sample(uTex3, uSize3, st);');
+    // G_TD_DETAIL: the first tile is the detail texture, the pyramid starts on the second.
+    const d = buildShader(material({ ...lod, otherModeH: 0x192c3f | (2 << 17), combine, tiles: [TILE, { ...TILE, image: 1 }], mips }));
+    expect(d.fragment).toContain('vec4 tex0 = mipTexel(lodMagnified ? 0 : 1 + lodTile, vUv);');
+    expect(d.fragment).toContain('lodTile = lodMagnified ? 0 : min(int(floor(log2(lod))), 2);');
+    // Without further levels the two tiles are sampled as before.
+    const two = buildShader(material({ ...lod, combine, tiles: [TILE, { ...TILE, shiftS: 1, shiftT: 1, image: 1 }] }));
+    expect(two.mipTextures).toBe(0);
+    expect(two.fragment).toContain('vec4 tex0 = tile0Sample(uTex0, uSize0, vUv);');
+  });
+
   it('leaves out a texel without a loaded image', () => {
     const s = buildShader(material({ tiles: [{ ...TILE, image: -1 }, { ...TILE, image: -1 }] }));
     expect(s.usesTexel0).toBe(false);

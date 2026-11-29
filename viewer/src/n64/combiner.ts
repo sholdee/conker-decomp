@@ -36,6 +36,8 @@ export interface ShaderSource {
   state: RenderState;
   usesTexel0: boolean;
   usesTexel1: boolean;
+  /** How many of DlMaterial.mips the fragment shader samples (uTex2, uTex3, ...). */
+  mipTextures: number;
   twoCycle: boolean;
   /** The combiner as text, for the material panel. */
   text: string[];
@@ -257,8 +259,10 @@ export function buildShader(m: DlMaterial): ShaderSource {
   const twoCycle = h.cycleType === 1;
   const [c0, c1] = decodeCombine(m.combine.w0, m.combine.w1);
   const use = texelUse(m.combine.w0, m.combine.w1, twoCycle);
-  const tex0 = use.t0 && m.texture.on && m.tiles[0].image >= 0;
-  const tex1 = use.t1 && m.texture.on && m.tiles[1].image >= 0;
+  const tex0Image = m.texture.on && m.tiles[0].image >= 0;
+  const tex1Image = m.texture.on && m.tiles[1].image >= 0;
+  const tex0 = use.t0 && tex0Image;
+  const tex1 = use.t1 && tex1Image;
   const lighting = (m.geometryMode & GM.LIGHTING) !== 0;
   const texgen = lighting && (m.geometryMode & GM.TEXTURE_GEN) !== 0;
   const variant = lightingVariant(m.ucode);
@@ -398,13 +402,55 @@ ${vertexCommon}void main() {
   //   texture is magnified (lod < 1) the fraction is lod, not below the prim colour's minimum level: the detail
   //   texture fades in as the surface comes closer. From lod 1 on the texture alone shows (fraction 1).
   // - G_TD_CLAMP: a magnified texture shows its first tile (fraction 0); between lod 1 and 2 the fraction blends
-  //   the first two mip levels. The levels after the second are not sampled: from lod 2 on the second one shows.
+  //   the first two mip levels. With two tiles the second one shows from lod 2 on.
   // - G_TD_SHARPEN: as G_TD_CLAMP, but a magnified texture is extrapolated away from the second level
-  //   (fraction lod - 1, below 0). No capture checked this mode.
+  //   (fraction lod - 1, below 0). No model display list of the US ROM has this mode, so no capture checked it.
   // Checked against captures of the real RDP for G_TD_DETAIL and G_TD_CLAMP (tools/fidelity).
+  //
+  // The mip levels after the second (DlMaterial.mips: 1,237 materials of the US models have them, up to five
+  // levels). The RDP takes the level from the whole part of log2(lod) and the fraction from the rest: TEXEL0 is
+  // level l, TEXEL1 level l + 1, LOD_FRACTION lod / 2^l - 1. From the last level on ("distant") both texels are
+  // the last level. With G_TD_DETAIL the pyramid starts on the second tile, and a magnified pixel has the detail
+  // tile and level 0.
+  // src: general RDP behaviour (texture LOD); the captures agree: every scene with such materials is closer
+  // with the further levels (tools/fidelity/README.md, "Mip levels").
+  const detail = h.textDetail === 2;
+  const mipCount = h.textLod && tex0Image && tex1Image && (use.t0 || use.t1) ? (m.mips?.length ?? 0) : 0;
+  // the last level of the pyramid, counted from its first tile (the second tile with G_TD_DETAIL)
+  const lastLevel = detail ? mipCount : 1 + mipCount;
+  const mipFns = mipCount
+    ? m.mips!.slice(0, mipCount).map((t, i) => tileFunction(`tile${i + 2}`, t)).join('') +
+      `uniform sampler2D ${Array.from({ length: mipCount }, (_, i) => `uTex${i + 2}`).join(', ')};
+uniform ivec2 ${Array.from({ length: mipCount }, (_, i) => `uSize${i + 2}`).join(', ')};
+int lodTile = 0;
+bool lodDistant = false;
+bool lodMagnified = true;
+// The texel of tile i of the material (0: the tile G_TEXTURE names).
+vec4 mipTexel(int i, vec2 st) {
+  if (i <= 0) return tile0Sample(uTex0, uSize0, st);
+  if (i == 1) return tile1Sample(uTex1, uSize1, st);
+${Array.from({ length: mipCount - 1 }, (_, i) => `  if (i == ${i + 2}) return tile${i + 2}Sample(uTex${i + 2}, uSize${i + 2}, st);\n`).join('')}  return tile${mipCount + 1}Sample(uTex${mipCount + 1}, uSize${mipCount + 1}, st);
+}
+`
+    : '';
+  const fracOf = h.textDetail === 2 ? 'clamp(max(lod, uMinLevel), 0.0, 1.0)' : h.textDetail === 1 ? 'clamp(max(lod, uMinLevel) - 1.0, -1.0, 1.0)' : 'clamp(lod - 1.0, 0.0, 1.0)';
+  const mipLodCode = `  {
+    vec2 ddx = dFdx(vUv) * uLodScale;
+    vec2 ddy = dFdy(vUv) * uLodScale;
+    float lod = max(max(abs(ddx.x), abs(ddx.y)), max(abs(ddy.x), abs(ddy.y)));
+    lodMagnified = lod < 1.0;
+    lodDistant = lod >= ${f(2 ** lastLevel)};
+    lodTile = lodMagnified ? 0 : min(int(floor(log2(lod))), ${lastLevel});
+    // magnified: as without further levels; then the part of lod between two levels; 1 from the last level on
+    lodFrac = lodMagnified ? ${fracOf} : lodDistant ? 1.0 : lod / exp2(float(lodTile)) - 1.0;
+    if (uRdpMath > 0.5) lodFrac = clamp(floor(lodFrac * 256.0), -256.0, 255.0) / 255.0;
+  }
+`;
   const lodCode = !h.textLod
     ? ''
-    : `  {
+    : mipCount
+      ? mipLodCode
+      : `  {
     vec2 ddx = dFdx(vUv) * uLodScale;
     vec2 ddy = dFdy(vUv) * uLodScale;
     float lod = max(max(abs(ddx.x), abs(ddx.y)), max(abs(ddy.x), abs(ddy.y)));
@@ -413,6 +459,18 @@ ${vertexCommon}void main() {
     if (uRdpMath > 0.5) lodFrac = clamp(floor(lodFrac * 256.0), -256.0, 255.0) / 255.0;
   }
 `;
+
+  // Which tiles TEXEL0 and TEXEL1 read.
+  const sample0 = !mipCount
+    ? 'tile0Sample(uTex0, uSize0, vUv)'
+    : detail
+      ? 'mipTexel(lodMagnified ? 0 : 1 + lodTile, vUv)'
+      : 'mipTexel(lodTile, vUv)';
+  const sample1 = !mipCount
+    ? 'tile1Sample(uTex1, uSize1, vUv)'
+    : detail
+      ? 'mipTexel(lodMagnified ? 1 : lodDistant ? 1 + lodTile : 2 + lodTile, vUv)'
+      : 'mipTexel(lodDistant ? lodTile : lodTile + 1, vUv)';
 
   const fragment = `
 precision highp float;
@@ -442,7 +500,7 @@ out vec4 fragColor;
 float lodFrac = 0.0;
 // The combiner's input "1": the RDP's 0x100 on its scale of bytes.
 float ONE = 1.0;
-${tex0 ? tileFunction('tile0', m.tiles[0]) : ''}${tex1 ? tileFunction('tile1', m.tiles[1]) : ''}
+${tex0 || mipCount ? tileFunction('tile0', m.tiles[0]) : ''}${tex1 || mipCount ? tileFunction('tile1', m.tiles[1]) : ''}${mipFns}
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
@@ -489,8 +547,8 @@ void main() {
     shade = floor(shade * 255.0 + 0.5) / 255.0;
   }
   float noise = hash(gl_FragCoord.xy);
-${lodCode}  vec4 tex0 = ${tex0 ? 'tile0Sample(uTex0, uSize0, vUv)' : 'vec4(1.0)'};
-  vec4 tex1 = ${tex1 ? 'tile1Sample(uTex1, uSize1, vUv)' : twoCycle ? 'vec4(1.0)' : 'tex0'};
+${lodCode}  vec4 tex0 = ${tex0 ? sample0 : 'vec4(1.0)'};
+  vec4 tex1 = ${tex1 ? sample1 : twoCycle ? 'vec4(1.0)' : 'tex0'};
 ${twoCycle
   ? `  vec4 px = clamp(cycle0(vec4(0.0), tex0, tex1, shade, noise), 0.0, 1.0);
   px = clamp(cycle1(px, tex1, tex0, shade, noise), 0.0, 1.0);`
@@ -502,5 +560,5 @@ ${test.mode === 'blend' ? '  if (uWire < 0.5 && px.a < uBlend.a) discard;\n' : '
   const text = twoCycle
     ? [`cycle 1 rgb: ${e0.rgb}`, `cycle 1 alpha: ${e0.alpha}`, `cycle 2 rgb: ${e1.rgb}`, `cycle 2 alpha: ${e1.alpha}`]
     : [`rgb: ${e1.rgb}`, `alpha: ${e1.alpha}`];
-  return { vertex, vertexClipped, fragment, state, usesTexel0: tex0, usesTexel1: tex1, twoCycle, text };
+  return { vertex, vertexClipped, fragment, state, usesTexel0: tex0 || mipCount > 0, usesTexel1: tex1 || mipCount > 0, mipTextures: mipCount, twoCycle, text };
 }

@@ -134,6 +134,14 @@ export function makeMaterial(m: DlMaterial, textures: (THREE.DataTexture | null)
   const tex = (i: number) => (m.tiles[i].image >= 0 ? textures[m.tiles[i].image] : null);
   const t0 = shader.usesTexel0 ? tex(0) : null;
   const t1 = shader.usesTexel1 ? tex(1) : null;
+  // The mip levels after the second (DlMaterial.mips): uTex2, uSize2, uTile2Off and so on.
+  const mipUniforms: Record<string, THREE.IUniform> = {};
+  for (let i = 0; i < shader.mipTextures; i++) {
+    const t = textures[m.mips![i].image] ?? null;
+    mipUniforms[`uTex${i + 2}`] = { value: t };
+    mipUniforms[`uSize${i + 2}`] = { value: t ? new THREE.Vector2(t.image.width, t.image.height) : new THREE.Vector2(1, 1) };
+    mipUniforms[`uTile${i + 2}Off`] = { value: new THREE.Vector2(0, 0) };
+  }
   const size = (t: THREE.DataTexture | null) => (t ? new THREE.Vector2(t.image.width, t.image.height) : new THREE.Vector2(1, 1));
   const s = shader.state;
   const material = new THREE.ShaderMaterial({
@@ -169,6 +177,7 @@ export function makeMaterial(m: DlMaterial, textures: (THREE.DataTexture | null)
       uFogParams: { value: new THREE.Vector2(0, 0) },
       uTile0Off: { value: new THREE.Vector2(0, 0) },
       uTile1Off: { value: new THREE.Vector2(0, 0) },
+      ...mipUniforms,
       // The microcode's clip ratio while the clipped pass draws the triangles its clipper cuts (render/n64clip.ts); 0: off.
       uN64Clip: { value: 0 },
       // 1: the combiner, the texture filter and the blender compute on bytes as the RDP does (n64/combiner.ts: cc);
@@ -274,6 +283,11 @@ export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): Bui
           u[`uTex${k}`].value = t;
           u[`uSize${k}`].value = t ? new THREE.Vector2(t.image.width, t.image.height) : new THREE.Vector2(1, 1);
         }
+        for (let k = 0; k < sh.mipTextures; k++) {
+          if (m.mips![k].image !== index) continue;
+          u[`uTex${k + 2}`].value = t;
+          u[`uSize${k + 2}`].value = t ? new THREE.Vector2(t.image.width, t.image.height) : new THREE.Vector2(1, 1);
+        }
       });
     },
     setTileOffsets(offsets) {
@@ -281,6 +295,9 @@ export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): Bui
         const o = offsets.get(i);
         m.uniforms.uTile0Off.value.set(o?.[0][0] ?? 0, o?.[0][1] ?? 0);
         m.uniforms.uTile1Off.value.set(o?.[1][0] ?? 0, o?.[1][1] ?? 0);
+        // A scrolled texture moves each further mip level by half of the level before it
+        // (flamethrower_updateTexScrolls: uls /= 2 per level). The offsets are texels of the level.
+        for (let k = 0; k < built[i].shader.mipTextures; k++) m.uniforms[`uTile${k + 2}Off`].value.set((o?.[1][0] ?? 0) / 2 ** (k + 1), (o?.[1][1] ?? 0) / 2 ** (k + 1));
       });
     },
     setColours(c) {
