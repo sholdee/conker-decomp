@@ -288,6 +288,12 @@ for (const v of ALL) {
           guessed++;
           continue;
         }
+        if ((d.value as { uncounted?: string }).uncounted) {
+          // Decided only by weak evidence with no proof that the game never loads it: shown, not counted.
+          expect(covered, a.id).toBe(0);
+          expect(d.warnings?.some((w) => /not counted as covered/.test(w))).toBe(true);
+          continue;
+        }
         // Padding is only ever zero fill.
         for (const r of d.padding ?? []) expect(ex.unpacked(a).subarray(r.start, r.end).every((x) => x === 0), `${a.id} padding`).toBe(true);
         if (cov !== size) {

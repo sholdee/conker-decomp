@@ -207,11 +207,11 @@ for (const v of ALL) {
       const row = [...idx.entries.values()].filter((e) => !e.guess && e.evidence.some((x) => x.fits && x.src.includes('one row of')));
       expect(row.length).toBeGreaterThan(0);
       for (const e of row) expect(e.info.h * e.info.w * SIZ_BITS[e.info.siz]).toBe(e.size * 8);
-      // Sky set 4: the 2 x 72 textures between its faces are only preloaded and released with the set
-      // (mapbackground.c, sky.c: gSkyTextureSets[set][0] + i for i < 360); env_drawSkybox never draws them.
+      // Sky set 4: the 2 x 72 textures between its faces are decided by their structure and proven never loaded
+      // (evidence/sky4.ts, test/texture-evidence-sky4.test.ts).
       const sky4 = idx.skySets![4][0];
       const between = guessed.filter((e) => (e.index >= sky4 + 72 && e.index < sky4 + 144) || (e.index >= sky4 + 216 && e.index < sky4 + 288));
-      expect(between.length).toBe(144);
+      expect(between.length).toBe(0);
       // The guesses that a texturetables.c word names: the cutscene part-set textures (D_80090214), the two misfit
       // descs and the unread D_800917BC[7]. Every other guess is named by no word, so no table-driven bind reaches it.
       const words = new Set(readGameTables(ex.game, ex.version).textureWords);
@@ -222,7 +222,7 @@ for (const v of ALL) {
       expect(named.filter((e) => e.evidence.some((x) => x.misfit)).length).toBe(2);
       expect(guessed.length).toBeLessThanOrEqual(1000);
       const bytes = guessed.reduce((s, e) => s + e.size, 0);
-      console.log(`US: ${guessed.length} textures guessed (${bytes} bytes); ${between.length} are sky set 4's undrawn blocks`);
+      console.log(`US: ${guessed.length} textures guessed (${bytes} bytes)`);
     });
   });
 }
