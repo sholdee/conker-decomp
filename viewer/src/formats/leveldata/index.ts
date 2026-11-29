@@ -1,0 +1,340 @@
+// Level data formats: the inputs of the level scene assembly.
+//   bank 0x15  level settings: LevelHeader (entry L/0) and the level's task ids (entry L/1)
+//   bank 0x0B  object spawns (ObjectSpawn), one file per level
+//   bank 0x0C  per-level placement table: grouped object spawns, aim points, link groups, trigger zones, spawn
+//              points, camera poses, cylinder sets, particle slot resources (and the unread index 7)
+//   bank 0x0D  textured sky data, per sky texture set
+//   bank 0x05  the quadtree node bitmap of each level and its Huffman code table
+// The layouts are in structs.ts / pvs.ts / sky.ts; docs/formats/leveldata.md describes them.
+
+import type { Asset, Decoded, ExportFile } from '../../core/asset.ts';
+import type { Explorer } from '../../core/explorer.ts';
+import type { Exporter, FormatModule } from '../../core/format.ts';
+import { prettyEnum } from '../../core/banks.ts';
+import { u16 } from '../../core/bytes.ts';
+import { levelDataTables } from './datatables.ts';
+import { BANK, LEVEL_COUNT, levelAssetIds, levelName, loadLevelData, mapped, PLACEMENT, skyAssetId, type LevelPart } from './level.ts';
+import { decodePvs, readPvsCodes } from './pvs.ts';
+import { readSkyData } from './sky.ts';
+import {
+  newParts,
+  readAimPointDefs,
+  readCamPoses,
+  readCylinderSets,
+  readLevelHeader,
+  readObjectSpawns,
+  readObjGroups,
+  readParticleResources,
+  readSpawnPoints,
+  readTriggerZones,
+  taskCountOffset,
+  type LevelHeaderLayout,
+  type Parts,
+} from './structs.ts';
+
+type Links = { id: string; rel: string }[];
+
+const headerLayout = (ex: Explorer): LevelHeaderLayout => (ex.version.id === 'debug' ? 'debug' : 'retail');
+
+/** A level data piece: which asset path it claims, how to read it, and what it links to. */
+interface PieceSpec<T> {
+  id: string;
+  label: string;
+  /** Short name for the asset label ('Trigger zones'). */
+  title: string;
+  src: string;
+  /** Claims the asset by its retail table path. */
+  claims(path: number[]): boolean;
+  read(b: Uint8Array, p: Parts, asset: Asset, ex: Explorer): T;
+  links?(value: T, level: number | null, ex: Explorer): Links;
+}
+
+/** The level a piece belongs to (null for sky sets). */
+function levelOf(path: number[]): number | null {
+  if (path[0] === BANK.quadPvs) return path[1] >> 1;
+  if (path[0] === BANK.sky) return null;
+  return path[1];
+}
+
+const has = (ex: Explorer, id: string) => ex.asset(id) !== undefined;
+
+function piece<T>(spec: PieceSpec<T>): FormatModule<LevelPart<string, T>> {
+  const exporters: Exporter<LevelPart<string, T>>[] = [
+    {
+      id: 'json',
+      label: 'This table (JSON)',
+      run: (v, a) => [json(`${a.id.replace(/\//g, '_')}_${spec.id}.json`, v)],
+    },
+    {
+      id: 'level-json',
+      label: 'Whole level data (JSON)',
+      run: async (v, a, ex) => {
+        if (v.level === null) return [json(`${a.id.replace(/\//g, '_')}_${spec.id}.json`, v)];
+        return [json(`level_${v.level}_${levelName(v.level)}.json`, await loadLevelData(ex, v.level))];
+      },
+    },
+  ];
+  return {
+    id: spec.id,
+    label: spec.label,
+    category: 'levels',
+    match: (a, ex) => mapped(ex) && !!a.path && spec.claims(a.path),
+    describe: (a) => {
+      const lvl = levelOf(a.path!);
+      const where = lvl === null ? `set ${a.path![1]}` : prettyEnum(levelName(lvl));
+      return { label: `${spec.title} · ${where}` };
+    },
+    decode(bytes, asset, ex): Decoded<LevelPart<string, T>> {
+      const p = newParts();
+      const level = levelOf(asset.path!);
+      const items = spec.read(bytes, p, asset, ex);
+      return {
+        value: { part: spec.id, level, levelName: level === null ? null : levelName(level), items },
+        covered: p.covered,
+        padding: p.padding,
+        warnings: p.warnings.length ? p.warnings : undefined,
+        links: spec.links?.(items, level, ex).filter((l) => has(ex, l.id)),
+      };
+    },
+    exporters,
+  };
+}
+
+const json = (name: string, v: unknown): ExportFile => ({
+  name,
+  mime: 'application/json',
+  data: JSON.stringify(v, (_, x) => (x instanceof Uint8Array ? Array.from(x) : x), 1),
+});
+
+/** Links every level piece shares: the level's header and geometry. */
+const levelLinks = (level: number | null): Links =>
+  level === null
+    ? []
+    : [
+        { id: levelAssetIds(level).header, rel: 'level header' },
+        { id: levelAssetIds(level).geometry, rel: 'level geometry' },
+      ];
+
+const isPlacement = (i: number) => (path: number[]) => path.length === 3 && path[0] === BANK.placement && path[1] < LEVEL_COUNT && path[2] === i;
+
+const spawnLinks = (list: ReturnType<typeof readObjectSpawns>, level: number | null): Links => {
+  const out: Links = [];
+  const seen = new Set<string>();
+  for (const s of list) {
+    // src: src/game/Level/LevelObjects/levelobjects.c:level_spawnObjects (rom_loadPathTable(.., 2, 3, modelId)
+    // for displayList NULL; gLevelModels[modelId] of the level otherwise)
+    const id = s.modelSource === 'object' ? `t/3/${s.modelId}` : level !== null ? `t/4/${level}` : '';
+    if (id && !seen.has(id)) {
+      seen.add(id);
+      out.push({ id, rel: s.modelSource === 'object' ? `object model ${s.modelId}` : 'level models' });
+    }
+  }
+  return [...levelLinks(level), ...out];
+};
+
+export const levelHeader = piece({
+  id: 'levelheader',
+  label: 'Level header',
+  title: 'Level header',
+  src: 'src/game/Collision/QuadTree/quadtree.c:collision_loadMapSettings',
+  claims: (path) => path.length === 3 && path[0] === BANK.settings && path[2] === 0,
+  read: (b, p, _a, ex) => readLevelHeader(b, p, headerLayout(ex)),
+  links: (h, level, ex) => {
+    const out: Links = [];
+    if (level !== null) {
+      const ids = levelAssetIds(level);
+      out.push({ id: ids.geometry, rel: 'level geometry' }, { id: ids.tasks, rel: 'task list' }, { id: ids.objects, rel: 'object spawns' });
+      for (const [k, id] of Object.entries(ids)) if (k in PLACEMENT) out.push({ id, rel: k });
+      out.push({ id: ids.pvs, rel: 'quadtree node bitmap' });
+    }
+    // src: src/game/Collision/MapBackground/mapbackground.c:collision_initMapBackground (skyMode 4 loads 0xD/skyTextureSet)
+    if (h.skyMode === 4) out.push({ id: skyAssetId(h.skyTextureSet), rel: 'sky data' });
+    // src: src/game/Level/LevelModels/levelmodels.c:level_loadModels (gLevelAssetLists[assetList] texture ids)
+    const list = h.assetList ? levelDataTables(ex).levelAssetLists?.[h.assetList] : undefined;
+    for (const t of list ?? []) out.push({ id: `tex/${t}`, rel: 'preloaded texture (gLevelAssetLists)' });
+    return out;
+  },
+});
+
+export const levelTasks = piece({
+  id: 'leveltasks',
+  label: 'Level task list',
+  title: 'Level tasks',
+  src: 'src/game/Script/TaskSet/taskset.c:script_loadLevelTasks',
+  claims: (path) => path.length === 3 && path[0] === BANK.settings && path[2] === 1,
+  // src: include/structs.h:LevelSettingsAsset.idList (gLevelTaskIds, LevelHeader.taskCount u16 entries)
+  read: (b, p, a, ex) => {
+    const ids: number[] = [];
+    for (let o = 0; o + 2 <= b.length; o += 2) ids.push(u16(b, o));
+    p.covered.push({ start: 0, end: ids.length * 2 });
+    if (b.length & 1) p.warnings.push('odd length');
+    const hdr = ex.asset(`t/${BANK.settings}/${a.path![1]}/0`);
+    if (hdr) {
+      const count = ex.unpacked(hdr)[taskCountOffset(headerLayout(ex))];
+      if (count !== ids.length) p.warnings.push(`LevelHeader.taskCount is ${count}, the list holds ${ids.length}`);
+    }
+    return ids;
+  },
+  // src: src/game/Script/TaskSet/taskset.c:script_loadTask (rom_loadPath(.., 2, 20, id))
+  links: (ids, level) => [...levelLinks(level), ...ids.map((id) => ({ id: `t/20/${id}`, rel: `task ${id}` }))],
+});
+
+export const objectSpawns = piece({
+  id: 'objectspawns',
+  label: 'Object spawns',
+  title: 'Object spawns',
+  src: 'src/game/Level/LevelObjects/levelobjects.c:level_spawnObjects',
+  claims: (path) => (path.length === 2 && path[0] === BANK.objects && path[1] < LEVEL_COUNT) || isPlacement(PLACEMENT.groupedObjects)(path),
+  read: (b, p, a) => readObjectSpawns(b, p, a.path![0] === BANK.objects ? 'ObjectSpawn' : 'grouped ObjectSpawn'),
+  links: spawnLinks,
+});
+
+export const aimPoints = piece({
+  id: 'aimpoints',
+  label: 'Aim points',
+  title: 'Aim points',
+  src: 'src/game/Aim/AimPoints/aimpoints.c:aim_loadPoints',
+  claims: isPlacement(PLACEMENT.aimPoints),
+  read: (b, p) => readAimPointDefs(b, p),
+  links: (_, level) => levelLinks(level),
+});
+
+export const unread7 = piece({
+  id: 'placement7',
+  label: 'Unread placement record (index 7)',
+  title: 'Unread record 7',
+  src: 'src/game/Aim/AimPoints/aimpoints.c:aim_loadPoints',
+  claims: isPlacement(PLACEMENT.unread7),
+  // No code reads index 7 (no rom_load* call passes it): dead data. Its records have the AimPointDef shape (four
+  // floats, a fifth, a zero word), so they are shown as such, and counted as padding.
+  read: (b, p) => {
+    const q = newParts();
+    const v = readAimPointDefs(b, q, 'index 7 record');
+    p.padding.push(...q.covered);
+    p.warnings.push(...q.warnings);
+    return v;
+  },
+  links: (_, level) => levelLinks(level),
+});
+
+export const linkGroups = piece({
+  id: 'linkgroups',
+  label: 'Link groups',
+  title: 'Link groups',
+  src: 'src/game/Player/LinkGroups/linkgroups.c:player_loadLinkGroups',
+  claims: isPlacement(PLACEMENT.linkGroups),
+  read: (b, p) => readObjGroups(b, p),
+  links: (_, level) => (level === null ? [] : [...levelLinks(level), { id: levelAssetIds(level).groupedObjects, rel: 'grouped objects' }, { id: levelAssetIds(level).aimPoints, rel: 'aim points' }]),
+});
+
+export const zones = piece({
+  id: 'zones',
+  label: 'Trigger zones',
+  title: 'Trigger zones',
+  src: 'src/game/Zone/ZoneBounds/zonebounds.c:zone_loadObjects',
+  claims: isPlacement(PLACEMENT.zones),
+  read: (b, p) => readTriggerZones(b, p),
+  links: (_, level) => levelLinks(level),
+});
+
+export const spawnPoints = piece({
+  id: 'spawnpoints',
+  label: 'Spawn points',
+  title: 'Spawn points',
+  src: 'src/game/Player/SpawnLoad/spawnload.c:player_loadSpawnPoints',
+  claims: isPlacement(PLACEMENT.spawnPoints),
+  read: (b, p) => readSpawnPoints(b, p),
+  links: (_, level) => levelLinks(level),
+});
+
+export const camPoses = piece({
+  id: 'camposes',
+  label: 'Camera poses',
+  title: 'Camera poses',
+  src: 'src/game/Camera/CameraViews/cameraviews.c:camera_initViews',
+  claims: isPlacement(PLACEMENT.camPoses),
+  read: (b, p) => readCamPoses(b, p),
+  links: (_, level) => levelLinks(level),
+});
+
+export const cylinderSets = piece({
+  id: 'cylindersets',
+  label: 'Cylinder sets',
+  title: 'Cylinder sets',
+  src: 'src/game/Collision/CylinderSets/cylindersets.c:collision_loadCylinderSets',
+  claims: isPlacement(PLACEMENT.cylinderSets),
+  read: (b, p) => readCylinderSets(b, p),
+  links: (_, level) => levelLinks(level),
+});
+
+export const particleSlots = piece({
+  id: 'particleslots',
+  label: 'Particle slot resources',
+  title: 'Particle slots',
+  src: 'src/game/Sprite/LevelSpriteSetup/levelspritesetup.c:sprite_initParticleSlots',
+  claims: isPlacement(PLACEMENT.particleSlots),
+  read: (b, p) => readParticleResources(b, p),
+  // src: src/game/Sprite/LevelSpriteSetup/levelspritesetup.c:sprite_loadParticleTextures (rom_findPath(.., 2, 0, id))
+  links: (slots, level) => [
+    ...levelLinks(level),
+    ...[...new Set(slots.filter((s) => s.id !== 0xff).map((s) => s.id))].map((id) => ({ id: `t/0/${id}`, rel: `particle texture ${id}` })),
+  ],
+});
+
+export const skyData = piece({
+  id: 'skydata',
+  label: 'Sky data',
+  title: 'Sky tiles',
+  src: 'src/game/Env/Sky/sky.c:env_drawSkybox',
+  claims: (path) => path.length === 2 && path[0] === BANK.sky,
+  read: (b, p, a, ex) => {
+    const t = levelDataTables(ex);
+    for (const w of t.warnings) if (w.startsWith('gSky')) p.warnings.push(w);
+    return readSkyData(b, a.path![1], t, p);
+  },
+  links: (sky) => sky.faces.flat(2).filter((t) => t.texture !== null).map((t) => ({ id: `tex/${t.texture}`, rel: `face ${t.face} col ${t.col} row ${t.row} (${t.formatName})` })),
+});
+
+export const quadPvs = piece({
+  id: 'quadpvs',
+  label: 'Quadtree node bitmap',
+  title: 'Quadtree node bitmap',
+  src: 'src/game/Collision/QuadTree/quadtree.c:collision_loadQuadNodeBitmap',
+  claims: (path) => path.length === 2 && path[0] === BANK.quadPvs && (path[1] & 1) === 0,
+  read: (b, p, a, ex) => {
+    const codes = ex.asset(`t/${BANK.quadPvs}/${a.path![1] + 1}`);
+    if (!codes) throw new Error('the code table (next entry) is missing');
+    return decodePvs(b, ex.unpacked(codes), p);
+  },
+  links: (_, level) => (level === null ? [] : [...levelLinks(level), { id: levelAssetIds(level).pvsCodes, rel: 'code table' }]),
+});
+
+export const quadPvsCodes = piece({
+  id: 'quadpvscodes',
+  label: 'Quadtree bitmap code table',
+  title: 'Quadtree bitmap codes',
+  src: 'src/game/Zone/CodeTree/codetree.s:zone_buildCodeTree',
+  claims: (path) => path.length === 2 && path[0] === BANK.quadPvs && (path[1] & 1) === 1,
+  read: (b, p) => readPvsCodes(b, p),
+  links: (_, level) => (level === null ? [] : [...levelLinks(level), { id: levelAssetIds(level).pvs, rel: 'bitmap' }]),
+});
+
+export const LEVELDATA_FORMATS: FormatModule[] = [
+  levelHeader,
+  levelTasks,
+  objectSpawns,
+  aimPoints,
+  unread7,
+  linkGroups,
+  zones,
+  spawnPoints,
+  camPoses,
+  cylinderSets,
+  particleSlots,
+  skyData,
+  quadPvs,
+  quadPvsCodes,
+] as FormatModule[];
+
+export { loadLevelData, levelAssetIds, skyAssetId } from './level.ts';
+export type { LevelData } from './level.ts';

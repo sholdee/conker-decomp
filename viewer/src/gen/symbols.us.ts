@@ -3,4 +3,6 @@
 export const US_SYMBOLS = {
   gTextureRomSizes: 0x80091D20,
   gParticleTexInfos: 0x80095CE0,
+  gSkyTextureSets: 0x800891BC,
+  gLevelAssetLists: 0x80082B20,
 } as const;
