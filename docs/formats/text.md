@@ -80,7 +80,12 @@ has an empty string 0 (the decoder warns; no ROM file does this). The files are:
 | 3 | state 8, `save_updateCredits` | credits |
 
 - File 2 has only **71** strings in US, EU and debug, but the loop reads 80. The last nine pointers
-  point past the file into the heap. The decoder warns about this.
+  point past the file into the heap. The decoder warns about this. The game never uses them:
+  `save_updateListPage` draws string `list[i] + offset`, where `offset` is 1 plus the entry counts
+  `D_800AB804[9] = {4, 9, 10, 9, 5, 10, 5, 14, 5}` of the categories before the current one, and `list[i]`
+  is at most the current category's count − 2 (the mask loop runs to `count − 1`; the extra entry of
+  category 8 is bit 3). The highest index is 1 + 66 + 3 = 70, and the counts add up to exactly 71
+  (`frontend.c`).
 - Credits: `hud_drawFadingMessage` (`game/Hud/HudOverlay/hudoverlay.c`) draws the lines from
   `gCreditsLine` up to a line that starts with `*`. The first line is red and the others are white.
   `save_updateCredits` steps past the `*` line every 445 frames, and a line that starts with `=` ends

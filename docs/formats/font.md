@@ -19,6 +19,10 @@ it:
 | debug | 0x20D10–0x22240 | 95 | `.data`+0x460 | 9 bytes |
 | ECTS | 0x20550–0x21A30 | 94 | ROM 0x20FF20 (uncompressed code) | 5 bytes |
 
+`func_15015910` in the same file only clears the byte `D_800CBD4C`, at each level start (`levelstart.c`).
+Nothing reads that byte: the only relocations that name it are that `lui`/`sb` pair
+(`viewer/scripts/triage/xref.ts ../conker/build D_800CBD4C`). It does not concern the font data.
+
 ### Glyph records
 The region is a list of records, one per glyph. `text_loadFont` steps through it while at least 16
 bytes remain (`record + 15 < end`). Record *i* is glyph *i*.
