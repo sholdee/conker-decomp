@@ -373,6 +373,18 @@ Characters and objects are not drawn twice. `levelVisibilityAt` (`playback.ts`) 
 - Command 0x6D (`gCutsceneHideWorld`) hides the level display lists (`view_buildWorldDisplayList`).
 The commands are steps in time (`StageWorld`); the view lists the active ones under the stage.
 
+### Part sets
+An actor has its spawn record's part set from the start (`collision_spawnObject`), and the type 0xD events of its
+tracks create (action 0) and remove (action 1) sets, or set `seg6Id` / `seg7Id` of a set's first attachment to
+`D_80090214[texture]` (actions 2 and 3). `StageActor.partSets` holds both; `stage.ts:activePartSets` gives the sets at a
+tick and the tick each was created. Each frame the stage resolves them for the anim the actor plays
+(`runtime/attachments.ts`, with `gCutsceneStates[0] == 1`: the water and weapon hooks keep their parts) and poses
+them on the actor's bone matrices (`formats/partsets/pose.ts`): a held prop takes its anim from the actor's and its
+frame from the actor's frame (`attach_hookHeldProp`), another animated part runs from its creation tick (frames =
+ticks / ticks per frame). The parts that hide owner bones (Conker's hand models 0x8F and 0x90) collapse those bones of the actor.
+See [models.md](models.md), "Part sets and attachments". On US the cutscenes create 486 sets; Conker's hands (sets
+0x40 and 0x41) come in 105 cutscenes.
+
 ### Export: camera and actor motion (.glb)
 `gltf.ts` samples every game frame. The file has a camera node and, for each actor, a root node with one
 node per bone:
@@ -391,7 +403,7 @@ node per bone:
 - On every local ROM, every cutscene builds its stage. At the time of every channel key, the sampled
   state equals the key (29 199 keys on US). Every actor's `rootOffsetY` is its type's, the player record
   has the type `level_loadSpawnTable` gives it, and `shotAt` does not depend on what was asked before.
-- On US, EU and debug, at the start, the middle, the end and the start of every animation stretch, every
+- On every ROM, at the start, the middle, the end and the start of every animation stretch, every
   actor with a clip for its skeleton gets a pose, with the decoded model's bones as the view uses
   (17 274 poses on US), its root sits `scale_y × rootOffsetY` above its position, and it skins. Every
   world-object model decodes, every level part is in the level's model table, and every backdrop decodes.
@@ -401,7 +413,9 @@ node per bone:
 ## Versions
 - US and EU decode to the same structure (EU: 4 fewer type-6 events and one fewer type-0 event).
 - debug has 475 files, otherwise the same layout.
-- ECTS: same layout, uncompressed, in bank 07, 398 files.
+- ECTS: same layout, uncompressed, in bank 07, 398 files. Its stage resolves through the bank map like the others
+  (`ex.retailAsset`): 1,098 of its 1,101 actors get a model, 48 scenes get a level backdrop, and 24 spawn clips are
+  for another skeleton (the beehive, the boxes of level 12, the aerial bomb and two Conker clips of level 41).
 
 ## Open questions
 - Language numbers 0–4 (`gTextLanguage`): the C does not name them. EU has only language-0 subtitles
@@ -419,7 +433,7 @@ node per bone:
   game. A dyntrace capture of `gCamShot`, `Actor.theta`, `AnimInstance.frame` and the view matrix in one
   cutscene would settle them.
 - Playback does not model the vertex morphs (event type 4, lip-sync `morphTarget`), the scripted mouth
-  cycle, LODs, part sets, the type-5 effect commands (fades, particles, fog, iris), lights (type 4) or
+  cycle, LODs, the type-5 effect commands (fades, particles, fog, iris), lights (type 4) or
   billboards (type 5), the gameplay animation of an actor that was already in the level (anim 0 stands
   in), `heightOffset`, and player types other than stat 0.
 - The debug ROM: in `t/6/12/8` the boxes (`MODEL_METAL_BOX`, `MODEL_GIANT_FEMALE_BOX`) play clip

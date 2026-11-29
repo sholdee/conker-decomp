@@ -10,6 +10,7 @@ import type { Category } from './asset.ts';
 import type { Range } from './bytes.ts';
 import type { GameCode } from './gamecode.ts';
 import type { VersionInfo } from './versions.ts';
+import { readPartSets } from '../runtime/partsets.ts';
 
 export interface DataAssetDef {
   id: string;
@@ -69,5 +70,24 @@ export const DATA_ASSETS: DataAssetDef[] = [
     src: ['src/game/Text/FixedFont/fixedfont.c:text_setupFixedFont'],
     note: 'D_80084930: the 64x128 I4 texture of the fixed-width debug font',
     locate: locateFixedFont,
+  },
+  {
+    id: 'partsets',
+    label: 'Part sets (gPartSets)',
+    category: 'data',
+    src: ['src/game/Collision/PartSets/partsets.c:gPartSets', 'src/game/Collision/Spawn/spawn.c:collision_createPartSet'],
+    note: 'the part sets: child objects and bank 09 attachments that characters carry (8 bytes per set; the PartDef lists are in .rodata)',
+    // src: partsets.c: gPartSets[175] (US, EU); the prototypes have fewer sets (runtime/partsets.ts:readPartSets)
+    locate(g, v) {
+      const vram = v.symbols.gPartSets;
+      if (!g.data || vram === undefined) return undefined;
+      try {
+        const t = readPartSets(g.data, v.dataVram, vram);
+        const at = vram - v.dataVram;
+        return { start: at, end: at + t.sets.length * 8 };
+      } catch {
+        return undefined;
+      }
+    },
   },
 ];

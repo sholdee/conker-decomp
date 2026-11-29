@@ -2,7 +2,7 @@
 // model view calls it on every state change; scripts/fidelity/harness.ts calls it to render the same
 // state the view shows.
 
-import { DEFAULT_LIGHTS, type BuiltScene } from '../../render/scene.ts';
+import { DEFAULT_LIGHTS, type BuiltScene, type SceneLights } from '../../render/scene.ts';
 import { variantFor, type RuntimeFrame } from '../../runtime/model.ts';
 import type { DecodedModel } from './common.ts';
 
@@ -12,12 +12,13 @@ export type LightMode = 'game' | 'viewer';
 /** The game's directional light follows the camera (light_easePlayerLight); shown from the viewer, a little above. */
 export const GAME_LIGHT_DIR: [number, number, number] = [0, 0.35, 1];
 
-export function applyRuntimeFrame(built: BuiltScene, v: DecodedModel, f: RuntimeFrame, lightMode: LightMode) {
+/** `setLights`: where the lights go (default the built scene; the model view's viewer also lights the model's parts). */
+export function applyRuntimeFrame(built: BuiltScene, v: DecodedModel, f: RuntimeFrame, lightMode: LightMode, setLights: (l: SceneLights) => void = (l) => built.setLights(l)) {
   const rt = v.runtime!;
   for (const [i, variant] of variantFor(rt, v.mesh, f)) built.setImage(i, variant ? variant.decoded : null);
   built.setTileOffsets(f.tileOffsets);
   built.setColours(f.colours);
-  built.setLights(
+  setLights(
     lightMode === 'game'
       ? { ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR, points: f.lights.points }
       : rt.draw === 'level'

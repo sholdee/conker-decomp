@@ -17,6 +17,7 @@ import { locateTextIcons } from '../src/formats/font/glyphs.ts';
 import { levelDataTables } from '../src/formats/leveldata/datatables.ts';
 import { findHandlerDispatcher, taskManifest } from '../src/formats/script/manifest.ts';
 import { US_SYMBOLS } from '../src/gen/symbols.us.ts';
+import { findPartSets } from '../src/runtime/partsets.ts';
 import { findTextureTables } from '../src/runtime/tables.ts';
 import { ALL, explorer, hasRom, rom } from './roms.ts';
 
@@ -582,6 +583,13 @@ for (const v of ALL.filter((x) => x !== 'us')) {
       expect(m).toBeDefined();
       expect(m.at).toBe(ex.dataSymbol('gGroupedObjectDefaults'));
       expect([m.exact, m.score]).toEqual({ eu: [true, 114], debug: [false, 112], ects: [false, 102] }[v as 'eu' | 'debug' | 'ects']);
+    });
+
+    it('the shape search finds the recorded gPartSets (runtime/partsets.ts:findPartSets)', async () => {
+      const ex = await explorer(v);
+      const f = findPartSets(ex.game.data!, ex.version.dataVram)!;
+      expect(f.addr).toBe(ex.version.symbols.gPartSets);
+      expect(f.count).toBe({ eu: 175, debug: 174, ects: 157 }[v as 'eu' | 'debug' | 'ects']);
     });
 
     it('the shape searches find the recorded gSkyTextureSets, gLevelAssetLists, D_800915DC and gScriptStartHandlers', async () => {

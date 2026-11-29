@@ -15,6 +15,7 @@ import type { Explorer } from '../../core/explorer.ts';
 import { fileTable } from '../../core/romtable.ts';
 import { OBJECT_BEHAVIORS } from '../../gen/levelscene.ts';
 import { ACTOR_TYPE, CHARACTER_TYPE, LEVEL_ID, ZONE_AREA_TYPE } from '../../gen/names.ts';
+import { resolveParts } from '../../runtime/attachments.ts';
 import { actorLights, levelLightSetup } from '../../runtime/lights.ts';
 import { readGameTables } from '../../runtime/tables.ts';
 import { buildBoneMatrices } from '../anim/eval.ts';
@@ -31,6 +32,7 @@ import type { ObjectSpawn } from '../leveldata/structs.ts';
 import { readSections } from '../model/common.ts';
 import { rootOffsetYOf } from '../modeldef/index.ts';
 import { levelModelBytes } from '../modelasset/index.ts';
+import { decodePartSets } from '../partsets/index.ts';
 import type { PathGraph } from '../pathgraph/index.ts';
 import { readSpawnRecord, SPAWN_RECORD_SIZE, type SpawnRecord } from '../spawn/decode.ts';
 import type { SpawnRecordsValue } from '../spawn/index.ts';
@@ -303,13 +305,32 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     }
   }
   const base = baseSpawnRecords(ex, level);
+  // collision_spawnObject: collision_createPartSet(obj, spawn->partSet, 1.0f, 0) after collision_allocAnimState(obj, 0, ...),
+  // so the parts see the owner in anim 0 (Actor.animseq.uh = 0).
+  let partSets: ReturnType<typeof decodePartSets> | null | undefined;
+  const partsOf = (type: number, set: number) => {
+    if (!set || type === 0xff) return undefined;
+    if (partSets === undefined) {
+      try {
+        partSets = ex.memo('partsets:value', (ex) => decodePartSets(ex));
+      } catch (e) {
+        warnings.push(`part sets: ${(e as Error).message}`);
+        partSets = null;
+      }
+    }
+    if (!partSets) return undefined;
+    const ps = partSets;
+    return resolveParts(ps.table, [set], { type, drawtype: ps.drawTypes[type] ?? 0, anim: 0 }, { usModel: (m) => ps.usIds[m] });
+  };
   const place = (c: Omit<PlacedCharacter, 'asset' | 'pose' | 'matrix' | 'typeName'> & { vtilt: number }): PlacedCharacter => {
     const asset = c.type === 0xff ? null : (ex.retailAsset([0x01, c.type])?.id ?? null);
     const pose = asset ? spawnPose(ex, c.type, poses) : { kind: 'bind' as const, note: 'no model' };
     const matrix = actorRootMtx(c.pos[0], c.pos[1], c.pos[2], c.vtilt, c.theta, 0, c.scale[0], c.scale[1], asset ? rootOffsetYOf(ex, c.type) : 0);
     if (!finiteMtx(matrix)) warnings.push(`character ${c.record}: non-finite transform`);
     const { vtilt: _v, ...rest } = c;
-    return { ...rest, typeName: typeName(c.type), asset, pose, matrix, skipped: asset ? undefined : c.type === 0xff ? 'type 0xFF: no model (drawtype 3)' : `bank 0x01 has no model ${c.type}` };
+    const parts = asset ? partsOf(c.type, c.partSet) : undefined;
+    if (parts?.missing.length) warnings.push(`character ${c.record}: part set ${parts.missing.join(', ')} is not in gPartSets`);
+    return { ...rest, typeName: typeName(c.type), asset, pose, matrix, parts, skipped: asset ? undefined : c.type === 0xff ? 'type 0xFF: no model (drawtype 3)' : `bank 0x01 has no model ${c.type}` };
   };
   // Player 1 at spawn point 0: base record 0 (level_loadSpawnTable gives player type 0 Conker's model and clears
   // `removed`; collision_spawnObject copies its scales), moved by player_moveToSpawn.
@@ -478,6 +499,13 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
       scripted: characters.filter((c) => c.record >= 0 && !c.atLoad).length,
       skipped: characters.filter((c) => c.record >= 0 && c.skipped).length,
       reasons: charReasons,
+    },
+    parts: {
+      characters: characters.filter((c) => c.parts).length,
+      shown: characters.reduce((n, c) => n + (c.parts?.parts.filter((p) => p.shown).length ?? 0), 0),
+      attachments: characters.reduce((n, c) => n + (c.parts?.parts.filter((p) => p.shown && p.kind === 'attachment').length ?? 0), 0),
+      children: characters.reduce((n, c) => n + (c.parts?.parts.filter((p) => p.shown && p.kind === 'child').length ?? 0), 0),
+      removed: characters.reduce((n, c) => n + (c.parts?.parts.filter((p) => !p.shown).length ?? 0), 0),
     },
   };
 

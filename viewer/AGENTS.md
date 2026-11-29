@@ -252,10 +252,9 @@ Every view navigates the same way. Do not write your own pan, zoom, wheel or key
   `writeParams(assetId, { key: value })` from `src/ui/hashstate.ts` (an empty value removes the key).
   It is throttled and uses `replaceState`, so it adds no history entries. Read the options with
   `currentParams()` when the view mounts or the asset changes. Keys in use: `cam`, `pre`, `o` (3D
-  camera), `v`, `v2` (2D view), `f`, `l`, `w`, `sk`, `hp`, `sm` (model options), `ll`, `lo`, `ls`, `ld`, `lb`
+  camera), `v`, `v2` (2D view), `f`, `l`, `w`, `sk`, `hp`, `sm` (model options), `clip`, `t` (the model view's
+  anim and frame), `ps`, `pt` (the model view's part sets and its Show parts switch), `ll`, `lo`, `ls`, `ld`, `lb`
   (level scene layers, overlays, selection, draw distance, budget).
-  camera), `v`, `v2` (2D view), `f`, `l`, `w`, `sk`, `hp`, `sm` (model options), `clip`, `t` (the
-  model view's anim and frame).
 - **Screenshots**: `Viewport2D` draws itself again at 2x for the PNG button. A 3D view passes
   `shot={(k) => viewer.screenshot(k)}`, which renders again into an offscreen target. Do not scale up
   the screen image.

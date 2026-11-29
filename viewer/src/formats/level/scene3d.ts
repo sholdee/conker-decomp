@@ -1,6 +1,6 @@
 // The 3D side of a level scene. LevelContent is the assembled level as three.js objects: the level meshes, the placed
 // objects and characters (one three.js mesh per instance and material group, sharing the geometry and materials of
-// their model), the sky pass, the game's draw distances and the level clock. Two hosts draw it: the level view
+// their model), the characters' part sets (render/parts.ts), the sky pass, the game's draw distances and the level clock. Two hosts draw it: the level view
 // (LevelViewer below: overlays, picking, a draw budget) and the cutscene stage (level/backdrop.ts). Models arrive one
 // by one (the host decodes them in the worker and hands them over); every change only asks for one more frame.
 
@@ -10,14 +10,18 @@ import type { DecodedModel } from '../model/common.ts';
 import { CameraRig } from '../../render/camera.ts';
 import { buildScene, type BuiltScene, type FilterMode, type SceneLights } from '../../render/scene.ts';
 import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, type RuntimeState } from '../../runtime/model.ts';
+import { collapseHiddenBones, mulSlots } from '../../runtime/attachments.ts';
+import { PartLoader, PartRig } from '../../render/parts.ts';
+import { bindMatrices } from '../../render/viewer.ts';
 import type { Client } from '../../ui/client.ts';
+import { PART_SETS_ASSET, type PartSetsValue } from '../partsets/index.ts';
 import { buildOverlays, disposeGroup, type OverlayId } from './overlays.ts';
 import { poseMesh } from './pose.ts';
 import { buildSky, type SkyPass } from './sky3d.ts';
 import type { LevelScene, PlacedCharacter, PlacedObject } from './types.ts';
 
 
-export type LayerId = 'geometry' | 'objects' | 'hiddenObjects' | 'characters' | 'scripted' | 'sky';
+export type LayerId = 'geometry' | 'objects' | 'hiddenObjects' | 'characters' | 'scripted' | 'sky' | 'parts';
 
 export interface Pick {
   kind: string;
@@ -52,6 +56,8 @@ export interface LevelVisibility {
   geometry: boolean;
   objects: boolean;
   characters: boolean;
+  /** The characters' part sets, with their characters (default true). */
+  parts?: boolean;
   object(o: PlacedObject): boolean;
   character(c: PlacedCharacter): boolean;
 }
@@ -143,7 +149,10 @@ export class LevelContent {
     geometry: new THREE.Group(),
     objects: new THREE.Group(),
     characters: new THREE.Group(),
+    parts: new THREE.Group(),
   };
+  /** Called when something arrives on its own (a part rig whose models loaded): the host draws again. */
+  onChange?: () => void;
   private render: { filter: FilterMode; lighting: boolean };
   private vis: LevelVisibility;
   private geometry?: { built: BuiltScene; model: DecodedModel; state?: RuntimeState; frame: number };
@@ -151,6 +160,12 @@ export class LevelContent {
   private characterModels = new Map<number, BuiltScene>();
   private objectInstances = new Map<number, Instance>();
   private characterInstances = new Map<number, Instance>();
+  /** The parts of the characters with a part set (render/parts.ts), by character index. */
+  private partRigs = new Map<number, PartRig>();
+  private partLoader?: PartLoader;
+  private partsPending: Promise<unknown>[] = [];
+  private loadedCharacters = new Map<number, DecodedModel>();
+  private disposed = false;
   private objectsByIndex: Map<number, PlacedObject>;
   private frustum = new THREE.Frustum();
   private projScreen = new THREE.Matrix4();
@@ -277,18 +292,99 @@ export class LevelContent {
     built.setOptions(this.options());
     applyRuntime(built, model, undefined, levelLights(this.v).actor);
     this.characterModels.set(type, built);
+    this.loadedCharacters.set(type, model);
     const hiddenParts = new Set(model.parts.filter((p) => p.hidden).map((p) => p.index));
     this.v.characters.forEach((c, i) => {
       if (c.type !== type || c.skipped) return;
       const inst = this.characterInstances.get(i);
       if (!inst) return;
-      inst.meshes = this.instanceMeshes(built, (p) => !hiddenParts.has(p), c.matrix, { kind: 'character', index: i });
+      // A part that hides owner bones (attach_applyOwnerEffects) needs its owner posed with them collapsed.
+      const hb = c.parts?.ownerHiddenBones ?? 0;
+      const own = hb ? this.collapsedModel(type, model, c, hb) : built;
+      inst.meshes = this.instanceMeshes(own, (p) => !hiddenParts.has(p), c.matrix, { kind: 'character', index: i });
       for (const m of inst.meshes) {
         m.updateMatrixWorld(true);
         this.groups.characters.add(m);
       }
     });
+    this.addParts(type);
     this.applyVisibility();
+  }
+
+  /** The model of `type` in `c`'s spawn pose with Actor.hiddenBones `mask` collapsed (bone_collapseMaskedBones). */
+  private collapsedModel(type: number, model: DecodedModel, c: PlacedCharacter, mask: number): BuiltScene {
+    const key = type * 0x100000000 + mask;
+    const have = this.characterModels.get(key);
+    if (have) return have;
+    const full = c.pose.matrices ?? bindMatrices(model.bones);
+    const p = poseMesh(model.mesh, model.bones, collapseHiddenBones(full, mask));
+    const built = buildScene({ ...model.mesh, positions: p.positions, normals: p.normals }, model.images);
+    built.setOptions(this.options());
+    applyRuntime(built, model, undefined, levelLights(this.v).actor);
+    this.characterModels.set(key, built);
+    return built;
+  }
+
+  /**
+   * The part sets of the characters (formats/partsets): decodes the table once; each character's parts are drawn once
+   * the table and its model are in. Resolves when the table is in (or failed: the message is returned).
+   */
+  async loadParts(client: Client): Promise<string | null> {
+    if (this.partLoader || !this.v.characters.some((c) => c.parts?.parts.some((p) => p.shown))) return null;
+    try {
+      const d = await client.decode(PART_SETS_ASSET);
+      this.partLoader = new PartLoader(client, d.value as PartSetsValue);
+    } catch (e) {
+      return `part sets: ${(e as Error).message}`;
+    }
+    for (const type of this.loadedCharacters.keys()) this.addParts(type);
+    return null;
+  }
+
+  /** Waits for the part rigs made so far to have their models; returns the parts' load problems. */
+  async partsSettled(): Promise<string[]> {
+    while (this.partsPending.length) {
+      const p = this.partsPending;
+      this.partsPending = [];
+      await Promise.all(p);
+    }
+    return this.partLoader?.problems ?? [];
+  }
+
+  /**
+   * The parts of the characters of `type`: posed once, at the spawn pose (anim 0 at frame 0), with the owner's bone
+   * matrices in world space (the pose times the character's matrix), as attach_updateAll sees them.
+   */
+  private addParts(type: number) {
+    const model = this.loadedCharacters.get(type);
+    const loader = this.partLoader;
+    if (!model || !loader || this.disposed) return;
+    this.v.characters.forEach((c, i) => {
+      if (c.type !== type || c.skipped || !c.parts || this.partRigs.has(i)) return;
+      if (!c.parts.parts.some((p) => p.shown)) return;
+      const rig = new PartRig(loader);
+      this.partRigs.set(i, rig);
+      rig.root.userData = { character: i };
+      rig.setOptions(this.options());
+      rig.setLights(levelLights(this.v).actor);
+      const owner = mulSlots(c.pose.matrices ?? bindMatrices(model.bones), c.matrix);
+      const parts = c.parts;
+      this.partsPending.push(
+        rig.setParts(parts.parts).then(() => {
+          if (this.disposed || this.partRigs.get(i) !== rig) return;
+          rig.pose({ owner, hiddenBones: parts.ownerHiddenBones, ownerFrame: 0, ownerScale: c.scale, age: () => 0 });
+          for (const m of rig.meshes()) m.userData.pick = { kind: 'character', index: i };
+          this.groups.parts.add(rig.root);
+          this.applyVisibility();
+          this.onChange?.();
+        }),
+      );
+    });
+  }
+
+  /** The part rigs by character index, for the export (formats/level/glb.ts) and the tests. */
+  get parts(): ReadonlyMap<number, PartRig> {
+    return this.partRigs;
   }
 
   /** One game frame of the level's clock (texture scrolls, level texture binds; src/runtime/). */
@@ -326,6 +422,7 @@ export class LevelContent {
     this.geometry?.built.setOptions(so);
     for (const m of this.objectModels.values()) m.built.setOptions(so);
     for (const b of this.characterModels.values()) b.setOptions(so);
+    for (const r of this.partRigs.values()) r.setOptions(so);
   }
 
   setVisibility(vis: LevelVisibility) {
@@ -343,18 +440,22 @@ export class LevelContent {
       m.userData.wanted = !!o && vis.object(o);
     }
     for (const m of this.groups.characters.children) m.userData.wanted = vis.character(this.v.characters[m.userData.pick.index]);
+    // The parts go with their characters (the Characters layer and the character's own test), and the Parts layer.
+    this.groups.parts.visible = vis.characters && vis.parts !== false;
+    for (const r of this.groups.parts.children) r.visible = vis.character(this.v.characters[r.userData.character]);
     for (const m of this.groups.geometry.children) m.userData.wanted = true;
   }
 
-  /** The visible meshes of the three groups (for picking and the double-click pivot). */
+  /** The visible meshes of the groups (for picking and the double-click pivot). */
   pickables(): THREE.Object3D[] {
     const out: THREE.Object3D[] = [];
-    for (const g of Object.values(this.groups)) {
-      if (!g.visible) continue;
-      g.traverse((o) => {
-        if ((o as THREE.Mesh).isMesh && o.visible) out.push(o);
-      });
-    }
+    // Only what is drawn: a hidden part rig (or a part the rig hides) is not hit.
+    const walk = (o: THREE.Object3D) => {
+      if (!o.visible) return;
+      if ((o as THREE.Mesh).isMesh) out.push(o);
+      for (const c of o.children) walk(c);
+    };
+    for (const g of Object.values(this.groups)) walk(g);
     return out;
   }
 
@@ -440,9 +541,11 @@ export class LevelContent {
   }
 
   dispose() {
+    this.disposed = true;
     this.geometry?.built.dispose();
     for (const m of this.objectModels.values()) m.built.dispose();
     for (const b of this.characterModels.values()) b.dispose();
+    for (const r of this.partRigs.values()) r.dispose();
     this.sky?.dispose();
   }
 }
@@ -460,6 +563,8 @@ export class LevelViewer {
   private opts: LevelViewOptions;
   private overlays: Record<OverlayId, THREE.Group>;
   private selection: THREE.Box3Helper | null = null;
+  /** What is selected: its outline is made again when its models arrive (a link selects before they load). */
+  private selected: Pick | null = null;
   private lastStats: DrawStats = { drawn: 0, culled: 0, budgetCut: 0, distanceCut: 0 };
   private statsListeners = new Set<(s: DrawStats) => void>();
   readonly v: LevelScene;
@@ -480,6 +585,7 @@ export class LevelViewer {
     canvas.setAttribute('aria-label', `3D view of ${v.levelName}. Drag to rotate, right-drag to pan, wheel to zoom, F to fly. Press ? for the keys.`);
     this.content = new LevelContent(v, { filter: opts.filter, lighting: opts.lighting }, this.visibility(opts));
     this.scene.add(this.content.root);
+    this.content.onChange = () => this.contentChanged();
     this.overlays = buildOverlays(v);
     for (const g of Object.values(this.overlays)) this.scene.add(g);
     this.rig = new CameraRig(canvas, {
@@ -533,6 +639,12 @@ export class LevelViewer {
     this.requestRender();
   }
 
+  /** A model (or a part rig) arrived: the selection outline follows it, then one more frame. */
+  contentChanged() {
+    if (this.selected) this.select(this.selected);
+    else this.requestRender();
+  }
+
   get animated(): boolean {
     return this.content.animated;
   }
@@ -545,6 +657,7 @@ export class LevelViewer {
       geometry: o.layers.has('geometry'),
       objects: o.layers.has('objects'),
       characters: o.layers.has('characters'),
+      parts: o.layers.has('parts'),
       object: (p) => p.drawn || o.layers.has('hiddenObjects'),
       character: (c) => c.atLoad || o.layers.has('scripted'),
     };
@@ -593,6 +706,7 @@ export class LevelViewer {
 
   /** Outlines the picked object or character (null clears it). */
   select(p: Pick | null) {
+    this.selected = p;
     if (this.selection) {
       this.scene.remove(this.selection);
       this.selection.geometry.dispose();
@@ -618,6 +732,8 @@ export class LevelViewer {
         if (!m.geometry.boundingBox) continue;
         box.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));
       }
+      // A character's parts are part of it (their posed vertices are in world space).
+      if (p.kind === 'character') for (const m of this.content.parts.get(p.index)?.meshes() ?? []) if (m.visible && m.parent?.visible) box.union(new THREE.Box3().setFromBufferAttribute(m.geometry.getAttribute('position') as THREE.BufferAttribute));
       if (box.isEmpty()) box.setFromCenterAndSize(inst.at, new THREE.Vector3(60, 60, 60));
       return box;
     }
