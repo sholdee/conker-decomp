@@ -493,7 +493,7 @@ void anim_playIdle(Actor *actor) {
             anim = 0x1AF;
             break;
         case MODEL_BOMB:
-        case 0xBA:
+        case MODEL_BOMB_SILVER:
             anim = 0x1FA;
             break;
         default:

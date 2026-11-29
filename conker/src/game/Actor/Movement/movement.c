@@ -1859,7 +1859,7 @@ void actor_updatePlayer(Actor *actor) {
 
                 follow = 0.1f;
                 carry = 1;
-                if (movement_obj[gPushedActorIndex].character_type == 0x61) {
+                if (movement_obj[gPushedActorIndex].character_type == MODEL_SMALL_METAL_BOX) {
                     if (actor->animseq.uh == 0x7A) {
                         u16 otherFacing;
                         u16 quadrant;
@@ -1923,7 +1923,7 @@ void actor_updatePlayer(Actor *actor) {
                     }
                     movement_obj[gPushedActorIndex].unk87 = 1;
                     nudgeX = actor->stickspeed * pushScale;
-                    if (movement_obj[gPushedActorIndex].character_type == 0x25) {
+                    if (movement_obj[gPushedActorIndex].character_type == MODEL_POO_DROP) {
                         nudgeX = actor->stickspeed * 0.6f;
                         actor->speed += 2.0f;
                         pushAccel = 1.0f;
@@ -2920,7 +2920,7 @@ void actor_updatePathFollower(Actor *obj) {
     }
     obj->noshove |= 0x10000;
     obj->count2 = 10;
-    if (obj->character_type == 10) {
+    if (obj->character_type == MODEL_CATFISH) {
         targetY = movement_obj[obj->targetIndex].ypos + 80.0f;
     } else {
         targetY = gSpawnPaths[obj->listpos][obj->waypoint + 1].y;
@@ -3707,7 +3707,7 @@ void actor_updateWeaponProp(Actor *obj) {
     if (otherAnim == NULL) {
         return;
     }
-    if (obj->character_type == 0x41) {
+    if (obj->character_type == MODEL_ANVIL) {
         if (other->animseq.uh != 0x48 && other->animseq.uh != 0x4B) {
             actor_remove(obj, 0);
             return;
@@ -3723,7 +3723,7 @@ void actor_updateWeaponProp(Actor *obj) {
         }
         return;
     }
-    if (obj->character_type != 0x1D && obj->character_type != 0x6E && obj->character_type != 0x2F) {
+    if (obj->character_type != MODEL_CROSSBOW && obj->character_type != 0x6E && obj->character_type != MODEL_BONE_CROSSBOW) {
         return;
     }
     if (obj->attach_char == 0 || other->attach_char != 0 || other->energy == 0) {
@@ -3735,7 +3735,7 @@ void actor_updateWeaponProp(Actor *obj) {
         actor_removeWeaponProp(obj, other);
         return;
     }
-    if (obj->character_type == 0x1D) {
+    if (obj->character_type == MODEL_CROSSBOW) {
         enter = 0xC4;
         hold = 0xC7;
         action = 0x39;
@@ -3752,7 +3752,7 @@ void actor_updateWeaponProp(Actor *obj) {
         actor_removeWeaponProp(obj, other);
         return;
     }
-    if (obj->character_type == 0x1D && other->stunned != 0) {
+    if (obj->character_type == MODEL_CROSSBOW && other->stunned != 0) {
         actor_removeWeaponProp(obj, other);
         return;
     }
@@ -3823,7 +3823,7 @@ void actor_updateCharacterSpecials(Actor *obj) {
                 }
             }
         }
-    } else if (obj->character_type == 0x4B) {
+    } else if (obj->character_type == MODEL_HAYBOT_COMBAT_ARMOR) {
         s16 angle;
         f32 offsetX;
         f32 offsetY;

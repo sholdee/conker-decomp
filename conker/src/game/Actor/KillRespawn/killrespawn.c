@@ -443,17 +443,17 @@ s32 actor_runDeathEffect(Actor *actor) {
     case MODEL_ROCKWOMAN:
         prop_spawnDeathBurst(actor);
         break;
-    case 0x3A:
+    case MODEL_FIRE_IMP:
     case 0x3D:
         attach_spawnFootImpact(actor);
         break;
-    case 0x4A:
+    case MODEL_SUBMARINE:
         effect_spawnActorExplosion(actor, 0xFF, 1);
         break;
     case MODEL_ROBO_SPIDER:
         sight_explodeAtActor(actor, 0xFF, 1);
         break;
-    case 0x25:
+    case MODEL_POO_DROP:
         if (actor->taskint[2] != 0 || level == LEVEL_THE_WINDMILL || level == LEVEL_W1_WINDMILL_EXPLODED) {
             trail_breakApart(actor, 0xFF, 1);
         }
@@ -515,7 +515,7 @@ s32 actor_runDeathEffect(Actor *actor) {
             return 2;
         }
         break;
-    case 0x0D:
+    case MODEL_HAYSTACK:
         effect_spawnBreakUp(actor, 0xFF, 1);
         break;
     case MODEL_CHEESE:

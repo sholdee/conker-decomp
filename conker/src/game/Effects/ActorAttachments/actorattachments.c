@@ -69,12 +69,12 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 22;
         found = 4;
         break;
-    case 153:
+    case MODEL_PROFESSOR_VON_KRIPLESPAC:
         *idSlot = 21;
         found = 4;
         break;
     case MODEL_BOMB:
-    case 186:
+    case MODEL_BOMB_SILVER:
         *idSlot = 20;
         found = 4;
         break;
@@ -86,7 +86,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 18;
         found = 4;
         break;
-    case 82:
+    case MODEL_CARL_AND_QUENTIN:
         *idSlot = 19;
         found = 4;
         break;
@@ -94,7 +94,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 27;
         found = 4;
         break;
-    case 107:
+    case MODEL_BLUE_FISH:
         *idSlot = 16;
         found = 4;
         break;
@@ -102,11 +102,11 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 14;
         found = 4;
         break;
-    case 37:
+    case MODEL_POO_DROP:
         *idSlot = 26;
         found = 4;
         break;
-    case 146:
+    case MODEL_MIGHTY_POO:
         *idSlot = 15;
         found = 4;
         break;
@@ -115,7 +115,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 13;
         found = 4;
         break;
-    case 147:
+    case MODEL_SWEET_CORN:
         *idSlot = 12;
         found = 4;
         break;
@@ -136,7 +136,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 2;
         found = 4;
         break;
-    case 10:
+    case MODEL_CATFISH:
         *idSlot = 3;
         found = 4;
         break;
@@ -161,11 +161,11 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 8;
         found = 4;
         break;
-    case 123:
+    case MODEL_REAGAN:
         *idSlot = 9;
         found = 4;
         break;
-    case 18:
+    case MODEL_TURRET_SEARCHLIGHT:
         *idSlot = 10;
         found = 4;
         break;

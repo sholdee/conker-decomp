@@ -597,16 +597,16 @@ s32 particle_applyShotHit(Actor *victim, Actor *attacker, Vec3f *from, Vec3f *to
     s32 hp;
     u16 angle;
 
-    if ((victim->character_type == 9) || (victim->character_type == 0xF) || (victim->character_type == MODEL_ROCKMAN) || (victim->character_type == 0x12) ||
+    if ((victim->character_type == 9) || (victim->character_type == MODEL_RED_LADY_COG) || (victim->character_type == MODEL_ROCKMAN) || (victim->character_type == MODEL_TURRET_SEARCHLIGHT) ||
         (victim->character_type == MODEL_MR_BIG_COG) || (victim->character_type == 0x1B) || (victim->character_type == MODEL_GIANT_FEMALE_BOX) || (victim->character_type == MODEL_TANK) ||
         (victim->character_type == 0x29) || (victim->character_type == 0x2A) || (victim->character_type == MODEL_THE_BOILER) || (victim->character_type == MODEL_RON_THE_PAINTPOT) ||
-        (victim->character_type == 0x2E) || (victim->character_type == MODEL_ROCKMAN_BOW_TIE) || (victim->character_type == 0x41) || (victim->character_type == 0x42) ||
-        (victim->character_type == 0x4B) || (victim->character_type == 0x46) || (victim->character_type == MODEL_ROBO_SPIDER) || (victim->character_type == 0x49) ||
-        (victim->character_type == 0x4A) || (victim->character_type == 0x4C) || (victim->character_type == 0x4D) || (victim->character_type == 0x4E) ||
-        (victim->character_type == MODEL_BALLISTIC_MISSILE) || (victim->character_type == 0x52) || (victim->character_type == 0x5D) || (victim->character_type == MODEL_HANGING_METAL_BOX) ||
-        (victim->character_type == 0x61) || (victim->character_type == 0x66) || (victim->character_type == 0x67) || (victim->character_type == MODEL_GREGG_THE_GRIM_REAPER_SCYTHE) ||
-        (victim->character_type == 0x73) || (victim->character_type == MODEL_TANK_LARGE) || (victim->character_type == 0x7B) || (victim->character_type == MODEL_BOMB) ||
-        (victim->character_type == 0x8C) || (victim->character_type == 0x8E) || (victim->character_type == 0x8F) || (victim->character_type == MODEL_ROCKWOMAN) ||
+        (victim->character_type == 0x2E) || (victim->character_type == MODEL_ROCKMAN_BOW_TIE) || (victim->character_type == MODEL_ANVIL) || (victim->character_type == MODEL_FLAMETHROWER_IMP) ||
+        (victim->character_type == MODEL_HAYBOT_COMBAT_ARMOR) || (victim->character_type == MODEL_BLUE_LADY_COG) || (victim->character_type == MODEL_ROBO_SPIDER) || (victim->character_type == 0x49) ||
+        (victim->character_type == MODEL_SUBMARINE) || (victim->character_type == MODEL_GREEN_LADY_COG) || (victim->character_type == MODEL_AERIAL_BOMB) || (victim->character_type == 0x4E) ||
+        (victim->character_type == MODEL_BALLISTIC_MISSILE) || (victim->character_type == MODEL_CARL_AND_QUENTIN) || (victim->character_type == 0x5D) || (victim->character_type == MODEL_HANGING_METAL_BOX) ||
+        (victim->character_type == MODEL_SMALL_METAL_BOX) || (victim->character_type == MODEL_AMMO_BOX) || (victim->character_type == MODEL_MILITARY_PLANE) || (victim->character_type == MODEL_GREGG_THE_GRIM_REAPER_SCYTHE) ||
+        (victim->character_type == 0x73) || (victim->character_type == MODEL_TANK_LARGE) || (victim->character_type == MODEL_REAGAN) || (victim->character_type == MODEL_BOMB) ||
+        (victim->character_type == 0x8C) || (victim->character_type == MODEL_THE_GROTESQUE) || (victim->character_type == MODEL_BRONTOSAURUS) || (victim->character_type == MODEL_ROCKWOMAN) ||
         (victim->character_type == 0x9E) || (victim->character_type == 0xA6) || (victim->character_type == MODEL_RAPTOR_EGG) || (victim->character_type == 0xAC) ||
         (victim->character_type == MODEL_GREGG_THE_GRIM_REAPER_HOODED) || (victim->character_type == MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE) || (victim->character_type == MODEL_SHC_SOLDIER_RIFLE)) {
         weapon_queueShotSound(attacker, from, dir, 9, (hit != NULL) ? hit->dist : 0.0f);

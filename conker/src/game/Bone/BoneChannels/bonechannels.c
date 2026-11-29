@@ -69,7 +69,7 @@ GameCommand *bone_addLevelCommands(GameCommand *cmd, Actor *actor, s32 channel, 
             cmd->value = value;
             cmd++;
         }
-        if (actor->character_type == 0x42) {
+        if (actor->character_type == MODEL_FLAMETHROWER_IMP) {
             minStep = 80;
             maxStep = 120;
         } else {

@@ -72,7 +72,7 @@ void actor_clampToZoneSet(Actor *actor, s32 zoneSetId) {
 
     outsideAll = 1;
     haveZone = 0;
-    if (actor->character_type == 0x3A) {
+    if (actor->character_type == MODEL_FIRE_IMP) {
         if (actor->xpos > 1200.0f) {
             actor->xpos = 1200.0f;
         }
@@ -323,7 +323,7 @@ void actor_moveToHost(Actor *actor) {
                 }
                 actor->ypos += heightOffset;
             }
-            if (actor->character_type == 0xE) {
+            if (actor->character_type == MODEL_CORN_BAG) {
                 actor->lean_angle = 0.0;
             } else if (actor->character_type == MODEL_BEEHIVE) {
                 offsetX = 204.0f;
@@ -1267,7 +1267,7 @@ void actor_updatePhysics(Actor *actor) {
     if (actor->inwater != 0) {
         actor_applyWaterCurrent(actor);
     }
-    if (actor->character_type == 0xA) {
+    if (actor->character_type == MODEL_CATFISH) {
         actor->floorY = -5000.0f;
     }
     if ((actor->noshove & 0x180000) != 0) {
@@ -2951,7 +2951,7 @@ void actor_pushOut(Actor *actor, Actor *other, f32 nx, f32 ny, f32 nz, f32 distS
     if (other->noshove & 0x10) {
         gPushedActorIndex = otherSlot;
         pushFactor = 0.8000000119f;
-        if ((other->character_type == 0x61) && (actor->type == ACTOR_TYPE_PLAYER)) {
+        if ((other->character_type == MODEL_SMALL_METAL_BOX) && (actor->type == ACTOR_TYPE_PLAYER)) {
             return;
         }
     }
@@ -3344,11 +3344,11 @@ void actor_startAnimState(Actor *actor, u16 *animEntry, AnimInstance *state, s32
         state->numFrames[0] = state->header[0][3];
         if (state->header[0][3] == 0xFF && actor != NULL) {
             switch (actor->character_type) {
-            case 0x92:
+            case MODEL_MIGHTY_POO:
                 state->numFrames[0] = gLongAnimFrameCounts[actor->animseq.uh - 20];
                 break;
             case MODEL_WEASEL_BAND_DOUBLE_BASS:
-            case 0xB8:
+            case MODEL_WEASEL_BAND_CLARINET:
             case MODEL_WEASEL_BAND_DRUMMER:
                 state->numFrames[0] = 641.0f;
                 break;

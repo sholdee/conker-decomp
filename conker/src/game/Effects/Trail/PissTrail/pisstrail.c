@@ -347,7 +347,7 @@ s32 trail_tracePissTrail(PissTrail *trail) {
                     if (hit.hitType >= 2) {
                         target = hit.obj;
                         target->taskint[2] = 1;
-                        if (target->character_type == 0x3A) {
+                        if (target->character_type == MODEL_FIRE_IMP) {
                             target->intelwalk = 10;
                             target->scriptCmd = NULL;
                         } else if (target->character_type == MODEL_ROCKMAN && target->unk251 == 1) {
@@ -695,7 +695,7 @@ void trail_spawnPissImpact(PissTrail *trail, RayHit *hit, f32 *dir) {
     data = trail->data;
     target = hit->obj;
     if (hit->hitType != 0) {
-        if (hit->hitType >= 2 && (target->character_type == MODEL_EMBER || target->character_type == 0x3A)) {
+        if (hit->hitType >= 2 && (target->character_type == MODEL_EMBER || target->character_type == MODEL_FIRE_IMP)) {
             data->sparkAccum += (0.1990000159f + math_randomFloat() * 0.1540000141f) * gFrameDelta;
             if (data->sparkAccum > 1.0f) {
                 ParticleDesc spawn;

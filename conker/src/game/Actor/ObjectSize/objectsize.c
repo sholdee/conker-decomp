@@ -102,7 +102,7 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
                 height = 500.0f;
             }
             break;
-        case 37: case 46:
+        case MODEL_POO_DROP: case 46:
             height = 70.0f;
             width = 90.0; depth = 90.0f; // matching: double literal un-CSEs the constant
             break;
@@ -120,7 +120,7 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
             height = 90.0f;
             applyScale = 0;
             break;
-        case MODEL_BOMB: case 186:
+        case MODEL_BOMB: case MODEL_BOMB_SILVER:
             height = 60.0f;
             width = depth = 30.0f;
             applyScale = 0;

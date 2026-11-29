@@ -267,7 +267,7 @@ void aim_updateByType(void) {
         bone = 12;
         refBone = 1;
         break;
-    case 162:
+    case MODEL_COUNT_BATULA_BAT:
         bone = 4;
         refBone = 3;
         break;
@@ -283,7 +283,7 @@ void aim_updateByType(void) {
         bone = 4;
         refBone = 3;
         break;
-    case 49:
+    case MODEL_MONK_GOBLIN:
         bone = 5;
         refBone = 4;
         break;
@@ -306,7 +306,7 @@ void aim_updateByType(void) {
             refBone = 4;
         }
         break;
-    case 153:
+    case MODEL_PROFESSOR_VON_KRIPLESPAC:
         refBone = 3;
         bone = 5;
         if (gAimPass == 0) {
@@ -344,7 +344,7 @@ void aim_updateByType(void) {
         bone = 25;
         refBone = 24;
         break;
-    case 123:
+    case MODEL_REAGAN:
         bone = 3;
         refBone = 2;
         if (gAimPass == 0) {
@@ -385,7 +385,7 @@ void aim_updateByType(void) {
         skipUnk127 = 1;
         axisMode = 3;
         break;
-    case 108:
+    case MODEL_CLOSED_SUNFLOWER:
         bone = 17;
         refBone = 16;
         break;
@@ -393,7 +393,7 @@ void aim_updateByType(void) {
         bone = 4;
         refBone = 3;
         break;
-    case 118:
+    case MODEL_PANTHER_KING:
         bone = 4;
         refBone = 3;
         break;
@@ -439,7 +439,7 @@ void aim_updateByType(void) {
         bone = 2;
         refBone = 1;
         break;
-    case 75:
+    case MODEL_HAYBOT_COMBAT_ARMOR:
         if (gAimPass == 0) {
             bone = 43;
             refBone = 4;
@@ -460,7 +460,7 @@ void aim_updateByType(void) {
         bone = 13;
         refBone = 2;
         break;
-    case 74:
+    case MODEL_SUBMARINE:
         bone = 1;
         refBone = 0;
         axes = 1;
@@ -502,7 +502,7 @@ void aim_updateByType(void) {
         noCone = 1;
         skipUnk127 = 1;
         break;
-    case 58:
+    case MODEL_FIRE_IMP:
     case 61:
         bone = 5;
         refBone = 4;
@@ -527,7 +527,7 @@ void aim_updateByType(void) {
     case MODEL_FRANKY_PITCHFORK:
     case MODEL_UGA_BUGA_BLUE_HEADGEAR:
     case MODEL_MARVIN_THE_MOUSE:
-    case 179:
+    case MODEL_DEAD_MOUSE:
         bone = 4;
         refBone = 3;
         break;
@@ -537,7 +537,7 @@ void aim_updateByType(void) {
         break;
     case MODEL_CHEESE:
     case 140:
-    case 147:
+    case MODEL_SWEET_CORN:
         bone = 2;
         refBone = 1;
         break;
@@ -555,7 +555,7 @@ void aim_updateByType(void) {
             refBone = 1;
         }
         break;
-    case 18:
+    case MODEL_TURRET_SEARCHLIGHT:
         axes = 2;
         limitIdx = 8;
         anyRange = 1;

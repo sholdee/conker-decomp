@@ -132,7 +132,7 @@ s32 effect_getActorEffectSelector(Actor *actor) {
         return 10;
     case MODEL_BULL:
         return 9;
-    case 123:
+    case MODEL_REAGAN:
         return 8;
     case MODEL_CONKER:
     case MODEL_CONKER_LOD1:
@@ -154,9 +154,9 @@ s32 effect_getActorEffectSelector(Actor *actor) {
         return 6;
     case MODEL_SHC_SOLDIER:
         return 7;
-    case 69:
+    case MODEL_HAYBOT_COMBAT_EYE:
         return 3;
-    case 75:
+    case MODEL_HAYBOT_COMBAT_ARMOR:
         return 4;
     default:
         return 11;

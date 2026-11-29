@@ -275,7 +275,7 @@ void actor_updateBlobShadows(void) {
                     s32 variantFlag;
 
                     variant = 0;
-                    if (actor->character_type == 0x4D) {
+                    if (actor->character_type == MODEL_AERIAL_BOMB) {
                         variant = 2;
                         variantFlag = 1;
                     } else {

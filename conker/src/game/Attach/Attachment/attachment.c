@@ -1305,7 +1305,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                     break;
                 }
                 break;
-            case 0x99:
+            case MODEL_PROFESSOR_VON_KRIPLESPAC:
                 att->bone = 0x15;
                 switch (state) {
                 case 20:

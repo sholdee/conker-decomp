@@ -3779,7 +3779,7 @@ void event_spawnThrownItem(void) {
                 case MODEL_TEDIZ:
                     bone = 19;
                     break;
-                case 0x7B:
+                case MODEL_REAGAN:
                     if (spawnId == 0x10) {
                         bone = (gEventParam >> 16) & 0xFF;
                     } else {
@@ -3846,13 +3846,13 @@ void event_spawnThrownItem(void) {
             obj->angle = angle;
             obj->speed = speed;
             obj->fallStartY = obj->ypos;
-            if (player->character_type == 0x4A) {
+            if (player->character_type == MODEL_SUBMARINE) {
                 state = 5;
                 obj->speed = 0.0f;
                 trail_spawnActorBoneTrail(obj, 0xFF);
                 gSpawnPaths[obj->listpos][1].x = movement_obj[0].xpos;
                 gSpawnPaths[obj->listpos][1].z = movement_obj[0].zpos;
-            } else if (player->character_type == 0x7B) {
+            } else if (player->character_type == MODEL_REAGAN) {
                 if (spawnId == 0x10) {
                     state = 7;
                     gSpawnPaths[obj->listpos][1].x = movement_obj[0].xpos;
@@ -4177,7 +4177,7 @@ void func_15074FD4(Actor *self, Actor *other, u8 *result) {
         self->imune = 0xFF;
         other->imune = 200;
         gEventParam = 0x60000;
-        if (self->character_type == 0x8E) {
+        if (self->character_type == MODEL_THE_GROTESQUE) {
             gEventParam = 0x140000;
         }
         event_attachTargetToBone();

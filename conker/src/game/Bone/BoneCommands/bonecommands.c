@@ -29,10 +29,10 @@ void bone_buildCommands(GameCommand *commands, s32 index) {
         case MODEL_TANK_LARGE:
             cursor = bone_buildTankCommands(commands, index);
             break;
-        case 0x4B:
+        case MODEL_HAYBOT_COMBAT_ARMOR:
             cursor = effect_emitFacingCommand(commands, index);
             break;
-        case 0x7B:
+        case MODEL_REAGAN:
             cursor = func_150F1B48(commands, index);
             break;
         case MODEL_MACHINE_GUN_TURRET:
@@ -193,7 +193,7 @@ void bone_updateObject(s32 index) {
         case MODEL_GREGG_THE_GRIM_REAPER_SCYTHE:
             bone_lowerBones(&movement_obj[index], 10, 11);
             break;
-        case 0x7B:
+        case MODEL_REAGAN:
             func_150F1A00(&movement_obj[index]);
             break;
         case MODEL_HANGING_METAL_BOX:

@@ -427,7 +427,7 @@ s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
     case MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT:
     case MODEL_WEASEL_PATTERNED_SHIRT:
     case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
-    case 0x99:
+    case MODEL_PROFESSOR_VON_KRIPLESPAC:
         *kind = 6;
         if (variant > 0) {
             return 0;
@@ -538,7 +538,7 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
     case MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT:
     case MODEL_WEASEL_PATTERNED_SHIRT:
     case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
-    case 0x99:
+    case MODEL_PROFESSOR_VON_KRIPLESPAC:
         data = D_800A7AE0;
         *found = 1;
         break;
