@@ -5,6 +5,8 @@
 
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { ComponentType } from 'preact';
+import { currentParams, writeParams } from '../../ui/hashstate.ts';
 import type { ViewProps } from '../../ui/views.ts';
 import { channelMeaning } from './commands.ts';
 import { evalTrack, type TrackState } from './evaluate.ts';
@@ -12,6 +14,7 @@ import type { CutsceneValue } from './index.ts';
 import type { SubtitleCue, TimelineEvent, TrackTimeline, VoiceClip } from './timeline.ts';
 import { voicePlayer } from './voice.ts';
 import './cutscene.css';
+import { rowNav } from '../../ui/rows.ts';
 
 type Sel =
   | { kind: 'track'; track: number }
@@ -24,7 +27,31 @@ const LABEL_W = 168;
 const fmtS = (ticks: number, tps: number) => `${(ticks / tps).toFixed(2)} s`;
 const kindClass = (t: TrackTimeline) => `k-${(t.info?.type ?? 0)}`;
 
-export default function CutsceneView({ decoded, open, client }: ViewProps<CutsceneValue>) {
+/** The cutscene's two views: the 3D playback stage (PlaybackView.tsx, loaded on use) and the timeline. */
+export default function CutsceneTabs(props: ViewProps<CutsceneValue>) {
+  const [tab, setTab] = useState<'play' | 'timeline'>(() => (currentParams().tab === 'timeline' ? 'timeline' : 'play'));
+  const [Play, setPlay] = useState<ComponentType<ViewProps<CutsceneValue>> | null>(null);
+  useEffect(() => {
+    if (tab !== 'play' || Play) return;
+    import('./PlaybackView.tsx').then((m) => setPlay(() => m.default));
+  }, [tab]);
+  useEffect(() => writeParams(props.asset.id, { tab: tab === 'play' ? '' : tab }), [tab]);
+  return (
+    <div class="cs">
+      <div class="cs-tabs" role="tablist" aria-label="Cutscene view">
+        <button role="tab" aria-selected={tab === 'play'} onClick={() => setTab('play')}>
+          Playback
+        </button>
+        <button role="tab" aria-selected={tab === 'timeline'} onClick={() => setTab('timeline')}>
+          Timeline
+        </button>
+      </div>
+      {tab === 'play' ? Play ? <Play {...props} /> : <div class="cs-details fine">Loading the playback view…</div> : <CutsceneView {...props} />}
+    </div>
+  );
+}
+
+function CutsceneView({ decoded, open, client }: ViewProps<CutsceneValue>) {
   const v = decoded.value;
   const tl = v.timeline;
   const tps = tl.ticksPerSecond;
@@ -146,6 +173,7 @@ export default function CutsceneView({ decoded, open, client }: ViewProps<Cutsce
               key={t.index}
               class={`cs-lab track ${kindClass(t)} ${sel.kind !== 'sub' && sel.kind !== 'voice' && sel.track === t.index ? 'sel' : ''}`}
               onClick={() => setSel({ kind: 'track', track: t.index })}
+              {...rowNav(sel.kind === 'track' ? sel.track === t.index : t === tl.tracks[0], () => setSel({ kind: 'track', track: t.index }))}
               title={trackTitle(t)}
             >
               <i class="sw" />

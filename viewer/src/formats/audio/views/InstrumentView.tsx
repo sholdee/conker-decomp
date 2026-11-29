@@ -5,6 +5,7 @@ import { usePlayPause } from '../../../ui/keys.ts';
 import type { ViewProps } from '../../../ui/views.ts';
 import type { InstrumentValue } from '../index.ts';
 import { hex, KeyBar, loopOf, secs, SoundFacts, usePlayer, us, Waveform } from './common.tsx';
+import { rowNav } from '../../../ui/rows.ts';
 
 export default function InstrumentView({ decoded, open }: ViewProps<InstrumentValue>) {
   const v = decoded.value;
@@ -67,7 +68,7 @@ export default function InstrumentView({ decoded, open }: ViewProps<InstrumentVa
           <tbody>
             {v.sounds.map((s, k) =>
               s ? (
-                <tr key={k} class={k === sel ? 'sel click' : 'click'} onClick={() => setSel(k)}>
+                <tr key={k} class={k === sel ? 'sel click' : 'click'} onClick={() => setSel(k)} {...rowNav(k === sel, () => setSel(k))}>
                   <td>
                     <button
                       class="btn small"

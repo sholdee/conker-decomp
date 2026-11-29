@@ -23,7 +23,11 @@
  *    that runs to its BREAK with no CPU access in between gives the same memory either way.
  *  - DMA timing: a transfer completes at the register write, so SP_STATUS never shows DMA busy or full.
  *  - the recompiler, the debugger, the emux extensions, serialization.
- *  - the RDP registers (COP0 8-15): they read as 0 and ignore writes. Audio microcode does not use them.
+ *  - the RDP itself. The DP command registers (COP0 8-15) are modelled just far enough for a graphics
+ *    microcode to hand over its command list: every DPC_END write gives the new commands to `rdpSink`
+ *    and DPC_CURRENT catches up at once, so the microcode never waits for the RDP. Without a sink the
+ *    commands are dropped. This part is not from ares: the register layout and the status bits are the
+ *    hardware's (PR/rcp.h: DPC_*_REG, DPC_STATUS_*, DPC_SET_ and DPC_CLR_ bits).
  *  - the MI interrupt line: SP_STATUS interrupt bits are accepted and dropped.
  */
 #ifndef CONKER_RSP_H
@@ -69,6 +73,12 @@ typedef struct {
 
   RspDmaRegs dmaPending, dmaCurrent;
 
+  /* DP command registers (COP0 8-11). `dpXbus`: the commands are in DMEM instead of RDRAM. */
+  uint32_t dpStart, dpEnd, dpCurrent; /* 24 bits */
+  uint8_t dpXbus, dpFreeze, dpFlush;
+  /* Receives the bytes of each new stretch of RDP commands (whole 64-bit words). May be null. */
+  void (*rdpSink)(const uint8_t *bytes, uint32_t length);
+
   /* DMEM at 0x000-0xFFF, IMEM at 0x1000-0x1FFF (the layout of the SP memory bus) */
   uint8_t mem[0x2000];
 
@@ -92,9 +102,14 @@ void rsp_bindRdram(uint8_t *base, uint32_t size);
 void rsp_setPc(uint32_t pc);
 /* Clears halt and runs until the RSP halts or `maxInstructions` were executed. Returns how many ran. */
 uint32_t rsp_run(uint32_t maxInstructions);
+/* The same, and also stops before it executes the instruction at IMEM address `pc` (after at least one
+ * instruction, so that a second call continues from a stop). The RSP is not halted by such a stop. */
+uint32_t rsp_runUntil(uint32_t pc, uint32_t maxInstructions);
+/* Sets the function that receives the RDP commands. rsp_reset keeps it. */
+void rsp_setRdpSink(void (*sink)(const uint8_t *bytes, uint32_t length));
 /* SP_STATUS as the CPU reads it. */
 uint32_t rsp_status(void);
-/* COP0 register access, as MFC0/MTC0 do it (0-7: SP registers). */
+/* COP0 register access, as MFC0/MTC0 do it (0-7: SP registers, 8-15: DP command registers). */
 uint32_t rsp_ioRead(uint32_t reg);
 void rsp_ioWrite(uint32_t reg, uint32_t data);
 

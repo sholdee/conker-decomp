@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Builds viewer/src/wasm/conker_audio.wasm: the game's own audio C (conker/src, compiled unchanged), the
-# shims in viewer/wasm/audio/ and the RSP interpreter in viewer/wasm/rsp/, with the pinned wasi-sdk.
-# See docs/formats/audio-engine.md. Usage: scripts/build-wasm.sh  (or: npm run build:wasm)
+# Builds the two WebAssembly modules of the viewer with the pinned wasi-sdk:
+#   viewer/src/wasm/conker_audio.wasm: the game's own audio C (conker/src, compiled unchanged), the shims
+#     in viewer/wasm/audio/ and the RSP interpreter in viewer/wasm/rsp/. See docs/formats/audio-engine.md.
+#   viewer/src/wasm/conker_gfx.wasm: the same RSP interpreter with the graphics-task harness in
+#     viewer/wasm/gfx/ (an RDRAM and an RDP command capture; no game C). See docs/formats/gfx-ucode.md.
+# Usage: scripts/build-wasm.sh  (or: npm run build:wasm)
 #
-# The output holds compiled code of this repository only: no ROM data. It is a build artefact (gitignored).
+# The outputs hold compiled code of this repository only: no ROM data. They are build artefacts (gitignored).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -99,3 +102,14 @@ mkdir -p "$(dirname "$out")"
   -Wl,--initial-memory=2155872256 -Wl,--max-memory=2155872256
 
 echo "built $out ($(wc -c < "$out") bytes) with $("$CC" --version | head -1)"
+
+# The graphics harness: its own small module. RDRAM and the capture buffer are plain arrays in its memory
+# (8 MB + 16 MB of bss), so 32 MB of linear memory hold everything.
+gfx_out="$viewer/src/wasm/conker_gfx.wasm"
+"$CC" --target=wasm32-wasip1 -O2 -std=c11 -ffreestanding -nostdlibinc -fvisibility=hidden -Wall -Wextra -Werror \
+  -c -o "$obj/gfx_host.o" "$W/gfx/host.c"
+"$CC" --target=wasm32-wasip1 -nostdlib -o "$gfx_out" "$obj/gfx_host.o" "$obj/rsp.o" \
+  -Wl,--no-entry -Wl,--fatal-warnings -Wl,--gc-sections -Wl,--strip-all \
+  -Wl,-z,stack-size=65536 -Wl,--initial-memory=33554432 -Wl,--max-memory=33554432
+
+echo "built $gfx_out ($(wc -c < "$gfx_out") bytes)"

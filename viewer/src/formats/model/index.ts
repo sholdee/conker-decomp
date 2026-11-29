@@ -4,12 +4,15 @@
 // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_emitModel (how the display lists are drawn)
 
 import type { Decoded } from '../../core/asset.ts';
-import { s8, s32, u16, u32, type Range } from '../../core/bytes.ts';
+import { s8, s16, s32, u16, u32, type Range } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
-import type { Segment } from '../../n64/dl.ts';
+import type { Mat4, Segment } from '../../n64/dl.ts';
 import { GM } from '../../n64/gbi.ts';
+import { characterAnims, characterGltfClips, characterMorphs, morphGroupOf } from '../anim/character.ts';
+import { VTX_MORPH_GROUPS } from '../anim/morph.ts';
 import { decodeModelDef } from '../modeldef/index.ts';
+import { modelGlb } from '../../render/gltf.ts';
 import type { FaceDef } from '../../runtime/face.ts';
 import { eyeTileSizes, headTurn, lookTextureIndex } from '../../runtime/look.ts';
 import { characterRuntime, runtimeLinks, type CharacterRuntimeInput } from './runtime.ts';
@@ -26,6 +29,7 @@ import {
   type ModelSectionInfo,
   type ModelTexture,
   type RunList,
+  type Section,
 } from './common.ts';
 
 const HEADER_SIZE = 0x38;
@@ -64,23 +68,67 @@ function readFaceDef(ex: Explorer, index: number): { def?: CharacterRuntimeInput
   }
 }
 
-export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer): Decoded<DecodedModel> {
+/** The seven sections of a ModelHeader, by name. src: modelload.c:model_load */
+export interface CharacterModelSections {
+  vtxIndices: Section;
+  dlists: Section;
+  bones: Section;
+  textures: Section;
+  normals: Section;
+  dlists2: Section;
+  levelChannels: Section;
+}
+
+/** The section table of a character model file (ModelHeader). */
+export function characterModelSections(b: Uint8Array): CharacterModelSections {
+  const [vtxIndices, dlists, bones, textures, normals, dlists2, levelChannels] = readSections(b, 0, 7);
+  return { vtxIndices, dlists, bones, textures, normals, dlists2, levelChannels };
+}
+
+/**
+ * The vertex array of a character model: the Vtx records from the header up to the next section present
+ * (gModelVertexCounts), and the vtxIndices table (gModelVtxIndices: the first vertex of each vertex group, which the
+ * vertex morphs and UV animation index by). `end` is 0 when the model has no display list table.
+ * src: modelload.c:model_load
+ */
+export function characterVertices(b: Uint8Array, sec = characterModelSections(b)): { end: number; count: number; vtxIndices: number[] } {
+  const end = sec.vtxIndices.size ? sec.vtxIndices.offset : sec.dlists.offset;
+  const count = end ? Math.floor((end - HEADER_SIZE) / 16) : 0;
+  const vtxIndices: number[] = [];
+  for (let i = 0; i + 4 <= sec.vtxIndices.size; i += 4) vtxIndices.push(s32(b, sec.vtxIndices.offset + i));
+  return { end, count, vtxIndices };
+}
+
+/** Vtx.ob (s16 x, y, z) of the first `count` vertices of a character model, as stored. */
+export function characterVertexPositions(b: Uint8Array, count: number): Int16Array {
+  const positions = new Int16Array(count * 3);
+  for (let i = 0; i < count; i++) for (let k = 0; k < 3; k++) positions[i * 3 + k] = s16(b, HEADER_SIZE + i * 16 + k * 2);
+  return positions;
+}
+
+/**
+ * `pose`: bone matrices to draw the model with instead of the bind pose, by matrix slot (what the game
+ * binds to segment 3: src/game/Actor/ObjectUpdate/objectupdate.c:actor_emitModel). The decoded vertices
+ * are then in the space those matrices map to.
+ */
+export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer, pose?: (Mat4 | undefined)[]): Decoded<DecodedModel> {
   const warnings: string[] = [];
-  const sec = readSections(b, 0, 7);
-  const [vtxIndices, dlists, bonesSec, texturesSec, , dlists2, channels] = sec;
+  const named = characterModelSections(b);
+  const { vtxIndices, dlists, bones: bonesSec, textures: texturesSec, dlists2, levelChannels: channels } = named;
+  const sec = [vtxIndices, dlists, bonesSec, texturesSec, named.normals, dlists2, channels];
   const covered: Range[] = [{ start: 0, end: HEADER_SIZE }];
   const sections: ModelSectionInfo[] = sec.map((s, i) => ({ name: SECTION_NAMES[i][0], offset: s.offset, size: s.size, note: SECTION_NAMES[i][1] }));
 
   // The vertices run from the header to the next section present.
   // src: modelload.c:model_load (gModelVertexCounts)
-  const vend = vtxIndices.size ? vtxIndices.offset : dlists.offset;
+  const vtx = characterVertices(b, named);
+  const vend = vtx.end;
   if (!vend) throw new Error('model has no display list table');
-  const vertexCount = Math.floor((vend - HEADER_SIZE) / 16);
+  const vertexCount = vtx.count;
   covered.push({ start: HEADER_SIZE, end: HEADER_SIZE + vertexCount * 16 });
   sections.unshift({ name: 'vertices', offset: HEADER_SIZE, size: vend - HEADER_SIZE, note: `${vertexCount} Vtx (16 bytes each)` });
 
-  const groups: number[] = [];
-  for (let i = 0; i + 4 <= vtxIndices.size; i += 4) groups.push(s32(b, vtxIndices.offset + i));
+  const groups = vtx.vtxIndices;
   covered.push({ start: vtxIndices.offset, end: vtxIndices.offset + groups.length * 4 });
 
   const dlOffsets: number[] = [];
@@ -112,7 +160,7 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
   // src: actor_emitModel: gSPSegment(1, actor->modelData - 0x38), the actor's copy of the file. The
   // file's own vertices stand in for it.
   segments[1] = file;
-  segments[3] = { kind: 'matrices', matrices, label: 'bone matrices (bind pose)' };
+  segments[3] = pose ? { kind: 'matrices', matrices: pose, label: 'bone matrices (posed)' } : { kind: 'matrices', matrices, label: 'bone matrices (bind pose)' };
   // The textures are resolved after the run by the face code (src/runtime/face.ts, characterRuntime).
   const bind = 'src/game/Actor/ObjectUpdate/objectupdate.c:actor_bindSwapTextures';
   segments[6] = texSlot('eye texture 0', undefined, bind);
@@ -151,6 +199,15 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
   const runtime = characterRuntime(ex, run.mesh, run.images, { modelId: index, textures, def: faceDef.def, lookIndex: lookTex ? lookIndex : undefined });
   warnings.push(...run.warnings);
   const tris = trianglesByPart(run.mesh);
+  const mg = morphGroupOf(index);
+  let morph: DecodedModel['morph'];
+  if (mg >= 0) {
+    try {
+      morph = { group: mg, keyframes: VTX_MORPH_GROUPS[mg].frameCount, targets: characterMorphs(ex, index, run.mesh) };
+    } catch (e) {
+      warnings.push(`vertex morphs: ${(e as Error).message}`);
+    }
+  }
   for (const p of parts) p.triangles = tris.get(p.index) ?? 0;
   covered.push(...(run.mesh.ranges.file ?? []));
 
@@ -193,6 +250,8 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
       renderModeTables: ['gModelOpaRenderModes', 'gModelXluRenderModes'],
       def: slots.def,
       runtime,
+      anims: bones.length ? characterAnims(ex, index, bones.length) : undefined,
+      morph,
     },
     covered,
     padding: rest.padding,
@@ -206,5 +265,20 @@ export const model: FormatModule<DecodedModel> = {
   label: 'Character model',
   match: (a) => a.bank === 0x01 && a.path?.length === 2,
   decode: (b, a, ex) => decodeCharacterModel(b, a.path![1], ex),
-  // The .glb exporter needs a canvas, so it is a UI-side exporter: see src/ui/exporters.ts.
+  // The .glb writers are pure (src/render/gltf.ts), so they run here in the worker.
+  exporters: [
+    { id: 'glb', label: 'glTF (.glb, bind pose)', run: (v, a) => [{ name: `${glbName(a)}.glb`, mime: 'model/gltf-binary', data: modelGlb(v, glbName(a)) }] },
+    {
+      id: 'glb-anim',
+      label: 'glTF with animations and morphs (.glb)',
+      run: (v, a, ex) => {
+        const { clips, list } = characterGltfClips(ex, a.path![1], v.bones);
+        const morphs = v.morph?.targets ?? [];
+        const extras = { animTable: list.table ?? null, animGroupLeader: list.leader, clipBank: list.clipBank, skippedAnims: list.skipped, fps: 30 };
+        return [{ name: `${glbName(a)}_anims.glb`, mime: 'model/gltf-binary', data: modelGlb(v, glbName(a), { animations: clips, morphs, extras }) }];
+      },
+    },
+  ],
 };
+
+const glbName = (a: { name?: string; id: string }) => (a.name ?? a.id).replace(/[^A-Za-z0-9._-]+/g, '_');

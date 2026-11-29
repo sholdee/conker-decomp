@@ -8,7 +8,7 @@ import type { DecodedImage } from '../n64/texprovider.ts';
 import { actorColours, levelColours, levelTint, worldObjectColours, NO_TINT, type DrawColours } from './colours.ts';
 import { bindFaceTextures, eyePartsHidden, showExpression, spawnFace, stepFace, type FaceDef, type FaceState } from './face.ts';
 import { levelBindings, levelTileSizes, materialTileSizes, stepLevel, initialLevelState, type LevelHeaderInfo, type LevelState } from './level.ts';
-import { actorLights, type LevelLightSetup } from './lights.ts';
+import { actorLights, worldPointLights, type LevelLightSetup } from './lights.ts';
 import { eyeTileSizes, headTurn, type HeadLimits, type TileSize } from './look.ts';
 import { GameRandom } from './random.ts';
 import { stepTexAnim, type TexAnimState } from './objects.ts';
@@ -103,6 +103,8 @@ export interface RuntimeState {
   /** A table chosen by the user instead of the game's rule, or ''. */
   renderModeOverride: string;
   underwater: boolean;
+  /** Level meshes: light them with the level's point lights too (on by default). */
+  pointLights: boolean;
   /** Fog alpha (255: no fade). The game takes it from the camera distance. */
   fogAlpha: number;
   /** Slot textures chosen by the user (segment -> pool id). */
@@ -127,6 +129,7 @@ export function initialRuntimeState(rt: ModelRuntime): RuntimeState {
     drawMode: 0,
     renderModeOverride: '',
     underwater: false,
+    pointLights: true,
     fogAlpha: 255,
     slotOverride: {},
     seed: rng.state,
@@ -156,8 +159,12 @@ export interface RuntimeFrame {
   /** Per material: texel offsets of its two tiles. */
   tileOffsets: Map<number, [[number, number], [number, number]]>;
   colours: DrawColours;
-  /** 0-1. */
-  lights: { ambient: [number, number, number]; directional: [number, number, number] };
+  /** Colours 0-1. `points`: the level's point lights for a level mesh (runtime/lights.ts:worldPointLights). */
+  lights: {
+    ambient: [number, number, number];
+    directional: [number, number, number];
+    points: { pos: [number, number, number]; radius: number; color: [number, number, number] }[];
+  };
   renderModeTable: string;
   /** Lady cogs: hidden-part bits 1-6 (face_showEyeParts). */
   eyeParts?: number;
@@ -228,7 +235,9 @@ export function runtimeFrame(rt: ModelRuntime, s: RuntimeState): RuntimeFrame {
           : worldObjectColours(tint, s.alpha);
   const l = actorLights(rt.lights, rt.draw === 'actor');
   const renderMode = rt.draw === 'level' ? '' : s.renderModeOverride || renderModeTable(rt.draw, { alpha: s.alpha, mode: s.drawMode });
-  return { textures, tileOffsets, colours, lights: { ambient: unit(l.ambient), directional: unit(l.directional) }, renderModeTable: renderMode, eyeParts };
+  // Only a level file is shown where its lights are: the other models have no place in a level here.
+  const points = rt.draw === 'level' && s.pointLights ? worldPointLights(rt.lights).map((p) => ({ pos: p.pos, radius: p.radius, color: unit(p.colour) })) : [];
+  return { textures, tileOffsets, colours, lights: { ambient: unit(l.ambient), directional: unit(l.directional), points }, renderModeTable: renderMode, eyeParts };
 }
 
 /** Index of the variant to show for each slot image, given the frame's bindings (-1: keep the decoded one). */

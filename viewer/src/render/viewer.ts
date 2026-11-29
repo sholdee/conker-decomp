@@ -32,9 +32,12 @@ export class ModelViewer {
   private frame = 0;
   private host: HTMLElement;
   private offChange: () => void;
+  private bones: Bone[];
+  private posed: { matrices: Float32Array | null; morph: Float32Array | null; offset: [number, number, number] } | null = null;
 
   constructor(host: HTMLElement, mesh: DlResult, images: (DecodedImage | null)[], bones: Bone[], opts: ViewerOptions) {
     this.host = host;
+    this.bones = bones;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     // The combiner works on the console's raw colour values: no colour management.
@@ -99,6 +102,23 @@ export class ModelViewer {
     this.built = buildScene(mesh, images);
     this.scene.add(this.built.root);
     if (this.opts) this.setOptions(this.opts);
+    if (this.posed) this.setPose(this.posed.matrices, this.posed.morph, this.posed.offset);
+    this.requestRender();
+  }
+
+  /**
+   * Poses the model and the skeleton overlay on bone matrices (16 floats per matrix slot, row-major, v' = v * M, as
+   * anim_buildBoneMatrices writes them; null: the bind pose), with optional vertex morph offsets and a translation of
+   * the whole model (root motion).
+   */
+  setPose(matrices: Float32Array | null, morph: Float32Array | null = null, offset: [number, number, number] = [0, 0, 0]) {
+    this.posed = { matrices, morph, offset };
+    this.built.pose(this.bones, matrices, morph);
+    this.built.root.position.set(...offset);
+    if (this.skeleton) {
+      poseSkeleton(this.skeleton, this.bones, matrices);
+      this.skeleton.position.set(...offset);
+    }
     this.requestRender();
   }
 
@@ -120,6 +140,12 @@ export class ModelViewer {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       this.renderer.render(this.scene, this.rig.camera);
+      // The first frame: the e2e tour (scripts/e2e.ts) waits for this attribute and times it.
+      const c = this.renderer.domElement;
+      if (!c.dataset.rendered) {
+        c.dataset.rendered = String(Math.round(performance.now()));
+        performance.mark?.('conker:first-render');
+      }
     });
   }
 
@@ -141,6 +167,8 @@ export class ModelViewer {
     const pm = pts?.material as THREE.PointsMaterial | undefined;
     const ps = pm?.size ?? 0;
     if (pm) pm.size = ps * (k / this.renderer.getPixelRatio());
+    // The level of detail of mip-mapped and detail textures follows the on-screen size, not the size of this target.
+    this.built.setLodScale(k / this.renderer.getPixelRatio());
     try {
       this.renderer.setRenderTarget(rt);
       this.renderer.render(this.scene, this.rig.camera);
@@ -154,6 +182,7 @@ export class ModelViewer {
       return await c.convertToBlob({ type: 'image/png' });
     } finally {
       this.renderer.setRenderTarget(null);
+      this.built.setLodScale(1);
       rt.dispose();
       if (pm) pm.size = ps;
       this.requestRender();
@@ -185,6 +214,28 @@ export class ModelViewer {
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
   }
+}
+
+/** Moves the skeleton overlay's joints to the translations of `matrices` (null: the bind pose). */
+export function poseSkeleton(group: THREE.Group, bones: Bone[], matrices: Float32Array | null) {
+  const bySlot = new Map<number, Bone>();
+  for (const b of bones) bySlot.set(b.matrix, b);
+  const at = (b: Bone): [number, number, number] => {
+    const o = b.matrix * 16;
+    return matrices && o + 16 <= matrices.length ? [matrices[o + 12], matrices[o + 13], matrices[o + 14]] : b.world;
+  };
+  const lines: number[] = [];
+  const points: number[] = [];
+  for (const b of bones) {
+    points.push(...at(b));
+    const p = b.parent === 0xff ? undefined : bySlot.get(b.parent);
+    if (p && p !== b) lines.push(...at(p), ...at(b));
+  }
+  const [l, pt] = group.children as [THREE.LineSegments, THREE.Points];
+  l.geometry.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+  pt.geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  l.geometry.computeBoundingSphere();
+  pt.geometry.computeBoundingSphere();
 }
 
 /** Bind-pose skeleton: a line from each bone to its parent and a point per bone, drawn over the model. */

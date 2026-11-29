@@ -14,12 +14,14 @@ import type { Asset, Decoded } from '../../core/asset.ts';
 import { f32, mergeRanges, u16, u32, type Range } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
+import { fileTable } from '../../core/romtable.ts';
+import { unrzip } from '../../core/rzip.ts';
 import { RENDER_MODE_TABLES } from '../../gen/rendermodes.ts';
 import type { DlInitialState, DlResult, Mat4, Segment } from '../../n64/dl.ts';
 import type { DecodedImage } from '../../n64/texprovider.ts';
 import type { ModelRuntime } from '../../runtime/model.ts';
-import { levelTileSizes, type LevelState } from '../../runtime/level.ts';
-import { assetRuntime, attachmentRuntime, levelRuntime, runtimeLinks } from '../model/runtime.ts';
+import { levelTileSizes, levelUcodes, type LevelState } from '../../runtime/level.ts';
+import { assetRuntime, attachmentRuntime, levelHeader, levelRuntime, runtimeLinks } from '../model/runtime.ts';
 import { usBank09Id } from '../anim/instance.ts';
 import { G, GM, MV } from '../../n64/gbi.ts';
 import {
@@ -38,10 +40,12 @@ import {
   type ModelPart,
   type ModelSectionInfo,
   type RunList,
+  type Section,
 } from '../model/common.ts';
 
 const ASSET_HEADER = 0x28;
-const ATTACH_HEADER = 0x18;
+/** sizeof(AttachModelHeader): the vertices follow it. */
+export const ATTACH_HEADER = 0x18;
 const SWARM_HEADER = 0x20;
 const IDENTITY: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
@@ -314,6 +318,25 @@ export const modelasset: FormatModule<DecodedModel> = {
 
 // ---- level geometry (bank 4) ------------------------------------------------------------------------
 
+/**
+ * Model `i` of a level's model table (bank 0x04 [level]) as a ModelAsset, or null when the entry is missing:
+ * gLevelModels[i] of level_loadModels (rom_loadPathTable(.., 2, 4, levelId) relocates the file as a table). Models
+ * 0-3 are the level display lists (gLevelDisplayLists), 4 and up the level object models. The accessor of the level
+ * geometry decoder for code that needs one model's bytes (the collision triangles, the quadtree).
+ * src: src/game/Level/LevelModels/levelmodels.c:level_loadModels
+ */
+export function levelModelBytes(file: Uint8Array, i: number): Uint8Array | null {
+  const e = fileTable(file)[i];
+  if (!e) return null;
+  return e.compressed ? unrzip(file, e.offset, e.size) : file.subarray(e.offset, e.offset + e.size);
+}
+
+/** levelModelBytes of level `level`'s model table in this ROM, or null without one. */
+export function levelModel(ex: Explorer, level: number, i: number): Uint8Array | null {
+  const a = ex.retailAsset([0x04, level]);
+  return a ? levelModelBytes(ex.unpacked(a), i) : null;
+}
+
 function decodeLevel(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedModel> {
   const count = sectionCount(b, 0, 4096);
   if (!count) throw new Error('level model table has no end marker');
@@ -328,6 +351,10 @@ function decodeLevel(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedMode
   const materials: MaterialsSection[] = [];
   const objectTable = renderModeSegment('gWorldObjectOpaRenderModes');
   const poo = levelTileSizes(a.path![1], { tileScroll: [0, 0, 0] } as LevelState);
+  // The level's two microcodes: the level meshes run on gAltUcodeText, the object models on gUcodeText.
+  const ucodes = levelUcodes(levelHeader(ex, a.path![1])?.ucode ?? 0);
+  const meshState: DlInitialState = { ...LEVEL_STATE, ucode: ucodes.alt };
+  const objectState: DlInitialState = { ...WORLD_OBJECT_STATE, ucode: ucodes.main };
   table.forEach((t, i) => {
     if (!t.size) return;
     let p: ReturnType<typeof readAsset>;
@@ -358,7 +385,7 @@ function decodeLevel(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedMode
         8: i >= 4 ? objectTable : undefined,
       },
       // Poo Boss: effect_setScrolledTileSizes sizes tiles 0 and 1 before lists 0 and 1 (src: projection.c).
-      initial: i < 4 ? (i < 2 && poo ? { ...LEVEL_STATE, tileSizes: poo } : LEVEL_STATE) : WORLD_OBJECT_STATE,
+      initial: i < 4 ? (i < 2 && poo ? { ...meshState, tileSizes: poo } : meshState) : objectState,
     });
     parts.push({
       index: i,
@@ -374,7 +401,7 @@ function decodeLevel(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedMode
   segments[8] = undefined;
   return finish('level', b, ex, {
     segments,
-    initial: LEVEL_STATE,
+    initial: meshState,
     lists,
     parts,
     covered,
@@ -400,9 +427,14 @@ export const levelmodels: FormatModule<DecodedModel> = {
 
 // ---- attachment models (bank 9) ---------------------------------------------------------------------
 
+/** The three sections of an AttachModelHeader (dlists, bones, unk10: the normals), by name. src: attachment.c:attach_loadModel */
+export function attachModelSections(b: Uint8Array): { dlists: Section; bones: Section; normals: Section } {
+  const [dlists, bones, normals] = readSections(b, 0, 3);
+  return { dlists, bones, normals };
+}
+
 function decodeAttach(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedModel> {
-  const sec = readSections(b, 0, 3);
-  const [dlists, bonesSec, normals] = sec;
+  const { dlists, bones: bonesSec, normals } = attachModelSections(b);
   const covered: Range[] = [{ start: 0, end: ATTACH_HEADER }];
   const vertexCount = Math.floor((dlists.offset - ATTACH_HEADER) / 16);
   covered.push({ start: ATTACH_HEADER, end: ATTACH_HEADER + vertexCount * 16 });

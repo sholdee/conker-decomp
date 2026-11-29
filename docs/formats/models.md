@@ -12,7 +12,8 @@ marks the last entry. An absent section has size 0. The number of entries tells 
 09 apart.
 
 A vertex is a libultra `Vtx`: `s16 ob[3]`, `u16 flag`, `s16 tc[2]`, `u8 cn[4]`, 16 bytes. The low
-byte of `flag` is the z of the vertex normal ([displaylist.md](displaylist.md), difference 2).
+byte of `flag` is the z of the vertex normal, and bit 7 of its high byte marks a vertex that lighting
+leaves alone ([displaylist.md](displaylist.md), differences 2 and 3).
 
 ## Bank 01: character models (`model`)
 
@@ -186,10 +187,14 @@ of the two NoZ effect render mode tables.
 
 ## Export
 
-glTF 2.0 binary through three's GLTFExporter (`viewer/src/render/gltf.ts`), run in the UI because
-it needs a canvas (`viewer/src/ui/exporters.ts`). One mesh per material and display list; base
-colour texture from tile 0; vertex colours in `COLOR_0`; the bones as joint nodes with the meshes
-skinned to them; the raw combiner and other-mode state of each material in `extras.n64`.
+glTF 2.0 binary from a small pure writer (`viewer/src/render/gltf.ts`, `gltfwriter.ts`; PNGs from
+`core/png.ts`). It needs no canvas: the character models export in the worker (`formats/model/index.ts`), the
+other model formats through `viewer/src/ui/exporters.ts`. One mesh per material and display list; base
+colour texture from tile 0 (cropped to the tile, with its wrap modes); vertex colours in `COLOR_0`; the bones
+as joint nodes under the model's root node and ONE skin that every skinned mesh shares (three's GLTFExporter
+wrote one skin per mesh, 24 for Conker); the raw combiner and other-mode state of each material in
+`extras.n64`. A character model also exports with all its animations (30 Hz, root motion on the root node) and,
+for Conker and the fire imp, its vertex morph keyframes as morph targets: see [animation.md](animation.md).
 
 ## Open questions
 

@@ -325,4 +325,23 @@ describe.skipIf(!hasWasm())('RSP interpreter', () => {
     m.x.rsp_ioWrite(4, 0x2000 | 0x200); // clear both
     expect(m.x.rsp_status()).toBe(0x3);
   });
+
+  it('has the DP command registers a graphics microcode hands its RDP commands to (COP0 8-11)', () => {
+    // DPC_START and DPC_END take 24-bit addresses of 64-bit words; the RDP is never busy, so
+    // DPC_CURRENT is at DPC_END as soon as it is written. DPC_STATUS: bit 0 is XBUS_DMEM_DMA (set by
+    // writing bit 1, cleared by bit 0), bit 7 "command buffer ready".
+    run([
+      ORI(1, 0, 0x1234), MTC0(1, 8), MFC0(2, 10), // start = current = 0x1230
+      ORI(3, 0, 0x1255), MTC0(3, 9), MFC0(4, 9), MFC0(5, 10), // end = current = 0x1250
+      MFC0(6, 11), ORI(7, 0, 2), MTC0(7, 11), MFC0(8, 11), ORI(7, 0, 1), MTC0(7, 11), MFC0(9, 11),
+      MFC0(10, 8),
+    ]);
+    expect(gpr[2]).toBe(0x1230);
+    expect(gpr[4]).toBe(0x1250);
+    expect(gpr[5]).toBe(0x1250);
+    expect(gpr[6]).toBe(0x80);
+    expect(gpr[8]).toBe(0x81);
+    expect(gpr[9]).toBe(0x80);
+    expect(gpr[10]).toBe(0x1230);
+  });
 });

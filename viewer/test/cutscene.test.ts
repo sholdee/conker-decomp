@@ -6,7 +6,9 @@ import { rangeBytes } from '../src/core/bytes.ts';
 import type { Explorer } from '../src/core/explorer.ts';
 import type { CutsceneValue } from '../src/formats/cutscene/index.ts';
 import { catmullRom, channelValues, evalTrack, gameAtan2, measurePath, pathPosition } from '../src/formats/cutscene/evaluate.ts';
-import { findEvent, subtitleCues, timeEvents } from '../src/formats/cutscene/timeline.ts';
+import { cutsceneText, findEvent, subtitleCues, timeEvents } from '../src/formats/cutscene/timeline.ts';
+import { US_FONT_CHARSET } from '../src/formats/font/glyphs.ts';
+import { plainText, textCodes } from '../src/formats/text/codes.ts';
 import { srt, vtt } from '../src/formats/cutscene/subtitles.ts';
 import type { RawEvent, SeqFile } from '../src/formats/cutscene/seqfile.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
@@ -24,7 +26,13 @@ describe('timing (cutscene_dispatchEvents walk)', () => {
 });
 
 describe('subtitle paging (text_updateBox)', () => {
-  const texts = [{ pages: ['p1', 'p2', 'p3'] }];
+  // A made-up text through the game-text decoder: style byte 0xBE, three pages split at the page break 0xBD.
+  const bytes = [0xbe, ...[...'p1'].map((c) => c.charCodeAt(0)), 0xbd, ...[...'p2'].map((c) => c.charCodeAt(0)), 0xbd, ...[...'p3'].map((c) => c.charCodeAt(0))];
+  const texts = [cutsceneText(bytes, textCodes('us'), US_FONT_CHARSET)];
+  it('splits the text into pages with the text decoder', () => {
+    expect(texts[0].style).toBe('BE');
+    expect(texts[0].pages.map((p) => plainText(p.tokens))).toEqual(['p1', 'p2', 'p3']);
+  });
   it('advances one page on either close kind and never merges pages', () => {
     // open, close now (unk5 1: next page without transition), close after page (unk5 0), release.
     const t = timeEvents([...HDR, ev(7, 10, 0, 0, 1), ev(7, 20, 0, 2, 1, 3), ev(7, 30, 0, 2, 0), ev(7, 0, 0, 1, 0)]);
@@ -134,7 +142,8 @@ for (const v of ALL) {
         for (const c of t.subtitles) {
           expect(c.end).toBeGreaterThanOrEqual(c.start);
           // Each cue is one page of its text.
-          expect(c.content).toBe(t.texts[c.text]?.pages[c.page] ?? '');
+          const page = t.texts[c.text]?.pages[c.page];
+          expect(c.content).toBe(page ? plainText(page.tokens) : '');
         }
         if (v === 'eu') expect(t.timingNote).toBeDefined();
         for (const c of t.voice) expect(c.exists ? !!ex.asset(c.asset) : !ex.retailNode([0x16, c.mp3])).toBe(true);

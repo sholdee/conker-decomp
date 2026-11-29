@@ -28,7 +28,7 @@ export function Inspector(props: { client: Client; asset: AssetInfo; decoded: De
   const runUi = async (x: UiExporter) => {
     if (!d) return;
     try {
-      saveFiles(await x.run(a, d, client), `${safeName(a.id)}.zip`);
+      await saveFiles(await x.run(a, d, client), `${safeName(a.id)}.zip`);
     } catch (e) {
       alert(`Export failed: ${(e as Error).message}`);
     }

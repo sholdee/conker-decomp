@@ -45,6 +45,8 @@ export interface LoadedRom {
   version: VersionInfo;
   /** Internal name from the header (0x20, 20 chars). */
   title: string;
+  /** Milliseconds for the byte-order pass and the SHA-1. */
+  timings: { normalize: number; sha1: number };
 }
 
 export class RomError extends Error {}
@@ -53,8 +55,11 @@ export class RomError extends Error {}
 export async function loadRom(raw: Uint8Array): Promise<LoadedRom> {
   const order = detectByteOrder(raw);
   if (!order) throw new RomError('Not an N64 ROM: unknown header magic.');
+  const t0 = performance.now();
   const bytes = toBigEndian(raw, order);
+  const t1 = performance.now();
   const sha1 = await sha1Hex(bytes);
+  const timings = { normalize: t1 - t0, sha1: performance.now() - t1 };
   const version = versionBySha1(sha1);
   const title = String.fromCharCode(...bytes.subarray(0x20, 0x34)).trim();
   if (!version) {
@@ -63,5 +68,5 @@ export async function loadRom(raw: Uint8Array): Promise<LoadedRom> {
         'debug (Oct 2000) and ECTS (Aug 2000) ROMs of Conker’s Bad Fur Day.',
     );
   }
-  return { bytes, order, sha1, version, title };
+  return { bytes, order, sha1, version, title, timings };
 }

@@ -14,25 +14,15 @@ import { effectiveTheme } from '../../ui/theme.ts';
 import { restoreCamera, Viewport3DControls } from '../../ui/Viewport3D.tsx';
 import type { ViewProps } from '../../ui/views.ts';
 import type { DecodedModel } from './common.ts';
-import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, type ModelRuntime, type RuntimeFrame, type RuntimeState } from '../../runtime/model.ts';
+import { initialRuntimeState, runtimeFrame, stepRuntime, type ModelRuntime, type RuntimeFrame, type RuntimeState } from '../../runtime/model.ts';
 import { withRenderModeTable } from '../../runtime/rendermode.ts';
-import { DEFAULT_LIGHTS } from '../../render/scene.ts';
+import { applyRuntimeFrame } from './applyframe.ts';
 import { RuntimePanel, type LightMode } from './RuntimePanel.tsx';
-
-/** The game's directional light follows the camera (light_easePlayerLight); shown from the viewer, a little above. */
-const GAME_LIGHT_DIR: [number, number, number] = [0, 0.35, 1];
+import { AnimList, AnimTransport, linkedAnim } from './AnimPlayer.tsx';
 
 /** Pushes a run-time frame into the viewport: slot textures, tile offsets, colours and lights. */
 function applyFrame(viewer: ModelViewer, v: DecodedModel, f: RuntimeFrame, lightMode: LightMode) {
-  const rt = v.runtime!;
-  for (const [i, variant] of variantFor(rt, v.mesh, f)) viewer.built.setImage(i, variant ? variant.decoded : null);
-  viewer.built.setTileOffsets(f.tileOffsets);
-  viewer.built.setColours(f.colours);
-  viewer.built.setLights(
-    lightMode === 'game'
-      ? { ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR }
-      : { ambient: DEFAULT_LIGHTS.ambient, color: DEFAULT_LIGHTS.color, direction: DEFAULT_LIGHTS.direction },
-  );
+  applyRuntimeFrame(viewer.built, v, f, lightMode);
   viewer.requestRender();
 }
 
@@ -197,7 +187,10 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
   const [solo, setSolo] = useState(() => linkSolo(v));
   const [theme, setTheme] = useState(effectiveTheme());
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<'parts' | 'materials' | 'textures' | 'bones' | 'file'>('parts');
+  const [clipKey, setClipKey] = useState<string | null>(() => linkedAnim(v));
+  const [tab, setTab] = useState<'parts' | 'anims' | 'materials' | 'textures' | 'bones' | 'file'>(() => (linkedAnim(v) ? 'anims' : 'parts'));
+  const hasAnims = !!v.anims?.anims.length;
+  const anim = useMemo(() => v.anims?.anims.find((a) => a.key === clipKey) ?? null, [v, clipKey]);
   const rt = v.runtime;
   // The run-time state, tagged with the ModelRuntime it belongs to: on the first render after the asset
   // changed, the old state must not be applied to the new model.
@@ -253,6 +246,7 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
     const s0 = v.runtime ? initialRuntimeState(v.runtime) : undefined;
     setRs(s0);
     setPlaying(false);
+    setClipKey(linkedAnim(v));
     builtTable.current = v.runtime?.renderModes.initial ?? '';
     try {
       viewer.current = new ModelViewer(host.current, v.mesh, v.images, v.bones, { ...options(), hiddenParts: h, soloMaterial: sm });
@@ -334,7 +328,7 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
               </button>
             ))}
           </div>
-          <button class="btn small" aria-pressed={lighting} onClick={() => setLighting(!lighting)} title="Light the vertex colours with the default lights">
+          <button class="btn small" aria-pressed={lighting} onClick={() => setLighting(!lighting)} title="Light the vertices as the game's microcode does, with the lights chosen under Lights; off: the vertex colours alone">
             Lighting
           </button>
           <button class="btn small" aria-pressed={wireframe} onClick={() => setWireframe(!wireframe)}>
@@ -359,11 +353,12 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
           {error && <div class="empty error">WebGL: {error}</div>}
           <Viewport3DControls rig={rig} assetId={props.asset.id} shot={(k) => viewer.current!.screenshot(k)} shotName={props.asset.id.replace(/[^A-Za-z0-9._-]+/g, '_')} />
         </div>
+        {(hasAnims || v.morph) && <AnimTransport v={v} anim={anim} client={props.client} assetId={props.asset.id} viewer={() => viewer.current} />}
       </div>
       <aside class="mv-panel">
         <div class="seg mv-tabs">
-          {(['parts', 'materials', 'textures', 'bones', 'file'] as const)
-            .filter((t) => t !== 'bones' || v.bones.length > 0)
+          {(['parts', 'anims', 'materials', 'textures', 'bones', 'file'] as const)
+            .filter((t) => (t !== 'bones' || v.bones.length > 0) && (t !== 'anims' || hasAnims))
             .map((t) => (
               <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
                 {t[0].toUpperCase() + t.slice(1)}
@@ -407,6 +402,7 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
               )}
             </>
           )}
+          {tab === 'anims' && hasAnims && <AnimList v={v} selected={clipKey} select={setClipKey} open={props.open} />}
           {tab === 'materials' &&
             v.mesh.materials.map((m, i) => (
               <details class="mv-mat" key={i} open={solo === i}>

@@ -1,7 +1,7 @@
 // A virtualized tree (thousands of rows): only the visible window is rendered.
 // Keyboard: Up/Down move, Right/Left expand/collapse, Enter opens.
 
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import type { TreeNode } from '../core/asset.ts';
 
 const ROW = 24;
@@ -25,6 +25,8 @@ export function Tree(props: {
   const [height, setHeight] = useState(600);
   const [focus, setFocus] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
+  // Screen readers follow the keyboard focus row through aria-activedescendant (the focus stays on the tree).
+  const rowId = useId();
 
   const rows = useMemo(() => {
     const out: Row[] = [];
@@ -110,6 +112,8 @@ export function Tree(props: {
       ref={ref}
       tabIndex={0}
       role="tree"
+      aria-label="Assets"
+      aria-activedescendant={rows[focus] && focus >= first && focus < last ? `${rowId}-${focus}` : undefined}
       onScroll={(e) => setScroll((e.currentTarget as HTMLDivElement).scrollTop)}
       onKeyDown={onKey}
     >
@@ -121,7 +125,9 @@ export function Tree(props: {
         return (
           <div
             key={n.id}
+            id={`${rowId}-${i}`}
             role="treeitem"
+            aria-level={r.depth + 1}
             aria-expanded={n.children ? open.has(n.id) : undefined}
             aria-selected={sel}
             class={`row${sel ? ' sel' : ''}`}

@@ -1,0 +1,50 @@
+# The reference emulator image for tools/fidelity: the image of tools/dyntrace (mupen64plus 2.6.0 core,
+# GPL-2.0-or-later, from the same pinned release bundle) plus two plugins that are built here from pinned
+# source archives:
+#   mupen64plus-rsp-cxd4 2.6.0 (CC0-1.0): an RSP interpreter. It runs the game's own graphics microcode
+#     (low-level emulation) and sends the RDP command list to the video plugin.
+#   angrylion-rdp-plus 9c8b9ed (the RDP core: the old MAME licence, non-commercial; the plugin glue:
+#     GPL-2.0-or-later): a software RDP that follows the hardware pixel for pixel. It draws into the
+#     emulated RDRAM, so tools/fidelity reads the game's frame buffer from there.
+# Every download is checked against a pinned sha256. Nothing of the emulators is stored in this
+# repository. Build this image locally and do not publish it: the MAME licence and the GPL do not allow
+# one combined binary to be redistributed (README.md, "Licences").
+FROM docker.io/library/ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b AS build
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
+      gcc g++ make cmake libgl-dev \
+ && rm -rf /var/lib/apt/lists/*
+ARG CORE_URL=https://github.com/mupen64plus/mupen64plus-core/archive/refs/tags/2.6.0.tar.gz
+ARG CORE_SHA256=e8445c01955ee5f9cb2cc8fa6e5d470223cb3560ddda49adbca1e85fce6b1a6d
+ARG CXD4_URL=https://github.com/mupen64plus/mupen64plus-rsp-cxd4/archive/refs/tags/2.6.0.tar.gz
+ARG CXD4_SHA256=a40eabd118784623e4d91a5d8a5a9a2f2c7dee2392ec30235b0dd6c6fdf88135
+ARG ALP_URL=https://github.com/ata4/angrylion-rdp-plus/archive/9c8b9ed3e7d7f00dff8bc872ccdd3fba1a3673fc.tar.gz
+ARG ALP_SHA256=759090ed6139858b7349aefb576157a4dbacc3d480daf02bae148ad6938623c4
+WORKDIR /src
+RUN curl -fsSL -o core.tar.gz "$CORE_URL" && echo "$CORE_SHA256  core.tar.gz" | sha256sum -c - \
+ && curl -fsSL -o cxd4.tar.gz "$CXD4_URL" && echo "$CXD4_SHA256  cxd4.tar.gz" | sha256sum -c - \
+ && curl -fsSL -o alp.tar.gz "$ALP_URL" && echo "$ALP_SHA256  alp.tar.gz" | sha256sum -c - \
+ && mkdir core cxd4 alp \
+ && tar -xzf core.tar.gz -C core --strip-components=1 \
+ && tar -xzf cxd4.tar.gz -C cxd4 --strip-components=1 \
+ && tar -xzf alp.tar.gz -C alp --strip-components=1
+# Of the core's source, only the API headers are used (the core itself comes from the release bundle below).
+RUN make -C cxd4/projects/unix all APIDIR=/src/core/src/api SSE=SSE2 V=1 \
+ && cmake -S alp -B alp/build -DCMAKE_BUILD_TYPE=Release -DBUILD_MUPEN64PLUS=ON \
+ && cmake --build alp/build -j"$(nproc)" \
+ && mkdir /plugins \
+ && cp cxd4/projects/unix/mupen64plus-rsp-cxd4-sse2.so /plugins/mupen64plus-rsp-cxd4.so \
+ && cp alp/build/mupen64plus-video-angrylion-plus.so /plugins/
+
+FROM docker.io/library/ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
+      xvfb xauth libsdl2-2.0-0 libpng16-16t64 libfreetype6 libgl1 libglu1-mesa libgl1-mesa-dri \
+      libminizip1t64 libstdc++6 python3 \
+ && rm -rf /var/lib/apt/lists/*
+ARG M64P_URL=https://github.com/mupen64plus/mupen64plus-core/releases/download/2.6.0/mupen64plus-bundle-linux64-2.6.0.tar.gz
+ARG M64P_SHA256=37675357fb85f62e0875a75248437a211e8b89a4ce286826ef287ab750d13e3b
+RUN curl -fsSL -o /tmp/m64p.tar.gz "$M64P_URL" && echo "$M64P_SHA256  /tmp/m64p.tar.gz" | sha256sum -c - \
+ && mkdir -p /opt/m64p && tar -xzf /tmp/m64p.tar.gz -C /opt/m64p --strip-components=1 && rm /tmp/m64p.tar.gz
+COPY --from=build /plugins/ /opt/m64p/
+WORKDIR /opt/m64p

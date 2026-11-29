@@ -117,7 +117,10 @@ text. The texts follow each other, each starting 16-byte aligned: A 0x0–0x1720
 B 0x1720–0x2E30, C 0x2E30–0x4560. They are the assets `fixed/ucode/{A,B,C}.{text,data}`. When the
 layout does not hold, the spans stay `unref.text` and `unref.data`.
 
-The graphics microcodes' data holds an F3DEX2 2.08 "NoN fifo" ID string (visible in the hex rows).
+The graphics microcodes' data holds an F3DEX2 2.08 fifo ID string each (visible in the hex rows):
+`F3DEX.NoN`, `F3DEXBS.NoN`, `F3DEX`, `F3DEXBS` (entries 0-3) and `F3DEXBG.NoN`, `F3DEXBGBS.No`,
+`F3DEXBG`, `F3DEXBGBS` (entries 4-7). What they do, and how they were run, is in
+[gfx-ucode.md](gfx-ucode.md).
 
 ### Overlay tables
 A microcode text is larger than IMEM (0xF80 bytes from IMEM 0x080). Its data (the DMEM image) holds

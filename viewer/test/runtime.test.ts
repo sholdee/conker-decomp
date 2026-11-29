@@ -16,8 +16,8 @@ import {
   applyExpression, bindFaceTextures, canBlink, expressionName, eyePartsHidden, eyeTarget, faceCandidates, revertExpression, showExpression,
   spawnFace, stepFace, updateBlink, updateEyes, type FaceDef,
 } from '../src/runtime/face.ts';
-import { initialLevelState, levelBindings, levelCandidates, levelProgram, levelTileSizes, materialTileSizes, readLevelHeader, stepLevel, LEVEL_W1_DINO_ARENA, LEVEL_W1_POO_BOSS, LEVEL_W2_HARBOUR, LEVEL_WMP_HEIST, LEVEL_WMP_VOLCANO_RACE } from '../src/runtime/level.ts';
-import { actorLights, defaultLightSetup, levelLightSetup } from '../src/runtime/lights.ts';
+import { initialLevelState, levelBindings, levelCandidates, levelProgram, levelTileSizes, levelUcodes, materialTileSizes, readLevelHeader, stepLevel, LEVEL_W1_DINO_ARENA, LEVEL_W1_POO_BOSS, LEVEL_W2_HARBOUR, LEVEL_WMP_HEIST, LEVEL_WMP_VOLCANO_RACE } from '../src/runtime/level.ts';
+import { actorLights, defaultLightSetup, levelLightSetup, worldPointLights } from '../src/runtime/lights.ts';
 import { eyeTileSizes, headTurn, lookTextureIndex } from '../src/runtime/look.ts';
 import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, withColours, withExpression, type ModelRuntime } from '../src/runtime/model.ts';
 import { GameRandom } from '../src/runtime/random.ts';
@@ -355,9 +355,10 @@ describe('level binds', () => {
     b[0x0a] = 15;
     b[0x0b] = 7;
     b[0x29] = 4;
+    b[0x2b] = 1;
     b[0x3f] = 9;
     b.set([1, 2, 3, 4], 0x42);
-    expect(readLevelHeader(b)).toEqual({ setupCallback: 15, updateCallback: 7, tintPreset: 4, fogEnd: 9, fogColour: [1, 2, 3, 4] });
+    expect(readLevelHeader(b)).toEqual({ setupCallback: 15, updateCallback: 7, tintPreset: 4, ucode: 1, fogEnd: 9, fogColour: [1, 2, 3, 4] });
     expect(readLevelHeader(new Uint8Array(4))).toBeUndefined();
   });
 });
@@ -429,6 +430,38 @@ describe('lights', () => {
     expect(l.directional[0]).toBe((255 * ((((255 - 0x60) * 0x40) >> 8) + 0x60)) >> 8);
     expect(l.ambient[0]).toBe((255 * ((((255 - 0x60) * 0x80) >> 8) + 0x60)) >> 8);
     expect(actorLights(s, false)).toEqual({ ambient: [0x60, 0x50, 0x40], directional: [0, 0, 0] });
+  });
+  it('reads the point lights of the LIGHT_SETUP zones as light_applyZone does', () => {
+    const z = new Uint8Array(0x34 * 3);
+    const dv = new DataView(z.buffer);
+    const zone = (i: number, x: number, y: number, zz: number, d1: number, d2: number, d3: number) => {
+      const o = i * 0x34;
+      dv.setInt16(o, x);
+      dv.setInt16(o + 2, y);
+      dv.setInt16(o + 4, zz);
+      z[o + 0x15] = 0x09 << 2;
+      dv.setUint32(o + 0x18, d1);
+      dv.setUint32(o + 0x1c, d2);
+      dv.setUint32(o + 0x20, d3);
+    };
+    zone(0, -100, 200, 300, 0x03112233, 0x00003200, 0x0000002a); // world and actor light, radius 0x32, callback 0x2a
+    zone(1, 1, 2, 3, 0x82ffffff, 0x00001000, 0); // actor light only, off at level start
+    zone(2, 4, 5, 6, 0x01ffffff, 0x00001000, 0); // world light
+    const s = levelLightSetup(z);
+    expect(s.points).toEqual([
+      { pos: [-100, 200, 300], radius: 0x32, colour: [0x33, 0x22, 0x11], mask: 3, disabled: false, callback: 0x2a },
+      { pos: [1, 2, 3], radius: 0x10, colour: [255, 255, 255], mask: 2, disabled: true, callback: 0 },
+      { pos: [4, 5, 6], radius: 0x10, colour: [255, 255, 255], mask: 1, disabled: false, callback: 0 },
+    ]);
+    // The world pick (level meshes, world objects): mask bit 0 and switched on.
+    expect(worldPointLights(s).map((p) => p.pos)).toEqual([[-100, 200, 300], [4, 5, 6]]);
+  });
+  it('names the two microcodes of a level as cutscene_loadMicrocodes does', () => {
+    expect(levelUcodes(0)).toEqual({ main: 0, alt: 4 });
+    expect(levelUcodes(1)).toEqual({ main: 1, alt: 5 });
+    // From 2 up the level meshes run on the main microcode too.
+    expect(levelUcodes(2)).toEqual({ main: 0, alt: 0 });
+    expect(levelUcodes(3)).toEqual({ main: 1, alt: 1 });
   });
 });
 

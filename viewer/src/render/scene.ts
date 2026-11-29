@@ -3,10 +3,17 @@
 
 import * as THREE from 'three';
 import type { DlMaterial, DlResult } from '../n64/dl.ts';
-import { buildShader, type BlendFactor, type ShaderSource } from '../n64/combiner.ts';
+import { buildShader, MAX_POINT_LIGHTS, type BlendFactor, type ShaderSource } from '../n64/combiner.ts';
 import type { DecodedImage } from '../n64/texprovider.ts';
+import type { Bone } from '../formats/model/common.ts';
+import { MeshPoser } from './pose.ts';
 
-/** Lights used when the game's own lights are not known (they come from the level at run time). */
+/**
+ * Lights used when the game's own lights are not known (they come from the level at run time).
+ * Only the main microcodes have a directional term; a level mesh (a "BG" microcode) would show this
+ * light's ambient alone, so the level view previews with a white ambient instead (formats/model/View.tsx).
+ * See n64/vertexlight.ts.
+ */
 export const DEFAULT_LIGHTS = {
   /** Ambient colour, 0-1. */
   ambient: [0.62, 0.62, 0.62] as [number, number, number],
@@ -48,11 +55,36 @@ export interface BuiltGroup {
   shader: ShaderSource;
 }
 
-/** Lights in shader terms: colours 0-1, direction in view space (towards the light). */
+/**
+ * A point light of the game's light table (src: include/structs.h:PointLightGfx), in shader terms
+ * (n64/combiner.ts:vertexLightGlsl): position in the mesh's world space, PointLightGfx.radius (a
+ * byte), colour 0-1, and the direction the game computes for the object, in world space (used only
+ * under geometry mode bit 0x400000; absent: (0, 0, 1), what light_fillGfxLight gives a world light).
+ */
+export interface ScenePointLight {
+  pos: [number, number, number];
+  radius: number;
+  color: [number, number, number];
+  dir?: [number, number, number];
+}
+
+/**
+ * Lights in shader terms (n64/combiner.ts:vertexLightGlsl): colours 0-1; the directional light's
+ * direction in view space (towards the light; the game's follows the camera); point lights in the
+ * mesh's world space.
+ */
 export interface SceneLights {
   ambient: [number, number, number];
   color: [number, number, number];
   direction: [number, number, number];
+  /** Point lights (none by default). At most MAX_POINT_LIGHTS. */
+  points?: ScenePointLight[];
+}
+
+/** G_MW_FOG: the fog factor of a vertex is clip z / w * multiplier + offset, clamped to 0-255. */
+export interface SceneFog {
+  multiplier: number;
+  offset: number;
 }
 
 export interface BuiltScene {
@@ -69,6 +101,18 @@ export interface BuiltScene {
   /** Prim, env and fog colours for every material (0-255). */
   setColours(c: { prim: Rgba; env: Rgba; fog: Rgba }): void;
   setLights(l: SceneLights): void;
+  /**
+   * Poses the mesh on bone matrices (16 floats per matrix slot; null: the bind pose), with optional morph offsets
+   * per vertex (render/pose.ts). The first call gives the groups their own copy of the positions and normals.
+   */
+  pose(bones: Bone[], matrices: Float32Array | null, morph?: Float32Array | null): void;
+  /** The fog range for materials drawn with G_FOG (default: no fog). */
+  setFog(f: SceneFog): void;
+  /**
+   * Render pixels per pixel of the picture, for the level of detail of mip-mapped and detail textures
+   * (default 1: the level of detail follows the size the model has on the screen).
+   */
+  setLodScale(scale: number): void;
   dispose(): void;
 }
 
@@ -101,6 +145,9 @@ export function makeMaterial(m: DlMaterial, textures: (THREE.DataTexture | null)
       uFog: { value: rgba(m.fog) },
       uBlend: { value: rgba(m.blend) },
       uLod: { value: new THREE.Vector2(0, m.primLodFrac / 255) },
+      uLodScale: { value: 1 },
+      // The RDP keeps 5 bits of the minimum level (gDPSetPrimColor's m): a fraction of 32.
+      uMinLevel: { value: (m.primMinLevel & 0x1f) / 32 },
       uK: { value: new THREE.Vector2(m.k4 / 255, m.k5 / 255) },
       uKeyCenter: { value: new THREE.Vector3(0, 0, 0) },
       uKeyScale: { value: new THREE.Vector3(0, 0, 0) },
@@ -114,7 +161,11 @@ export function makeMaterial(m: DlMaterial, textures: (THREE.DataTexture | null)
       uLightColor: { value: new THREE.Vector3(...DEFAULT_LIGHTS.color) },
       uLightDir: { value: new THREE.Vector3(...DEFAULT_LIGHTS.direction).normalize() },
       uLighting: { value: 1 },
-      uFogAmount: { value: 0 },
+      uPointCount: { value: 0 },
+      uPointPos: { value: Array.from({ length: MAX_POINT_LIGHTS }, () => new THREE.Vector4()) },
+      uPointCol: { value: Array.from({ length: MAX_POINT_LIGHTS }, () => new THREE.Vector3()) },
+      uPointDir: { value: Array.from({ length: MAX_POINT_LIGHTS }, () => new THREE.Vector3(0, 0, 1)) },
+      uFogParams: { value: new THREE.Vector2(0, 0) },
       uTile0Off: { value: new THREE.Vector2(0, 0) },
       uTile1Off: { value: new THREE.Vector2(0, 0) },
     },
@@ -148,6 +199,7 @@ export function makeAttributes(mesh: DlResult): Record<string, THREE.BufferAttri
     normal: new THREE.BufferAttribute(mesh.normals, 3),
     aColor: new THREE.BufferAttribute(mesh.colors, 4, true),
     aUv: new THREE.BufferAttribute(mesh.uvs, 2),
+    aUnlit: new THREE.BufferAttribute(mesh.unlit, 1),
   };
 }
 
@@ -186,6 +238,7 @@ export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): Bui
   const own = mesh.materials.map(n64Filter);
   // Textures made for swapped images, cached by their pixel arrays.
   const swapped = new Map<Uint8Array, THREE.DataTexture>();
+  let poser: MeshPoser | null = null;
   return {
     root,
     groups,
@@ -231,11 +284,42 @@ export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): Bui
       }
     },
     setLights(l) {
+      const points = (l.points ?? []).slice(0, MAX_POINT_LIGHTS);
       for (const m of materials) {
         m.uniforms.uAmbient.value.set(...l.ambient);
         m.uniforms.uLightColor.value.set(...l.color);
         m.uniforms.uLightDir.value.set(...l.direction).normalize();
+        m.uniforms.uPointCount.value = points.length;
+        points.forEach((p, i) => {
+          // src: n64/vertexlight.ts:pointLightStrength (radius * 2048 / d^2)
+          m.uniforms.uPointPos.value[i].set(p.pos[0], p.pos[1], p.pos[2], p.radius * 2048);
+          m.uniforms.uPointCol.value[i].set(...p.color);
+          m.uniforms.uPointDir.value[i].set(...(p.dir ?? [0, 0, 1]));
+        });
       }
+    },
+    pose(bones, matrices, morph) {
+      if (!poser) {
+        // The decoded arrays stay the bind pose: pose copies.
+        const position = new THREE.BufferAttribute(new Float32Array(mesh.positions), 3);
+        const normal = new THREE.BufferAttribute(new Float32Array(mesh.normals), 3);
+        position.setUsage(THREE.DynamicDrawUsage);
+        normal.setUsage(THREE.DynamicDrawUsage);
+        for (const g of geometries) {
+          g.setAttribute('position', position);
+          g.setAttribute('normal', normal);
+        }
+        // The bounds of the bind pose no longer hold.
+        for (const g of groups) g.mesh.frustumCulled = false;
+        poser = new MeshPoser(mesh, bones, position, normal);
+      }
+      poser.pose(matrices, morph);
+    },
+    setFog(f) {
+      for (const m of materials) m.uniforms.uFogParams.value.set(f.multiplier, f.offset);
+    },
+    setLodScale(scale) {
+      for (const m of materials) m.uniforms.uLodScale.value = scale;
     },
     dispose() {
       for (const g of geometries) g.dispose();

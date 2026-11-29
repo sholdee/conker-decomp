@@ -4,14 +4,15 @@ import type { ThemeChoice } from './theme.ts';
 export function DropScreen(props: {
   busy: string | null;
   error: string | null;
-  onFile: (b: Uint8Array) => void;
+  /** The chosen file; the worker reads it (the page keeps no copy of the ROM). */
+  onFile: (f: Blob) => void;
   theme: ThemeChoice;
   setTheme: (t: ThemeChoice) => void;
 }) {
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const take = async (f: File | undefined) => {
-    if (f) props.onFile(new Uint8Array(await f.arrayBuffer()));
+  const take = (f: File | undefined) => {
+    if (f) props.onFile(f);
   };
   return (
     <div class="drop">
@@ -36,7 +37,7 @@ export function DropScreen(props: {
           }}
         >
           {props.busy ? (
-            <strong>{props.busy}</strong>
+            <strong role="status">{props.busy}</strong>
           ) : (
             <>
               <strong>Drop a ROM here</strong>
@@ -51,7 +52,11 @@ export function DropScreen(props: {
           hidden
           onChange={(e) => take((e.currentTarget as HTMLInputElement).files?.[0])}
         />
-        {props.error && <p class="error">{props.error}</p>}
+        {props.error && (
+          <p class="error" role="alert">
+            {props.error}
+          </p>
+        )}
         <p class="fine">
           Supports the US and EU retail ROMs and the Oct 2000 debug and Aug 2000 ECTS prototypes. Your ROM is read
           in this browser tab and kept only in this browser&rsquo;s private storage. It is never uploaded.

@@ -2,8 +2,13 @@
 
 The model and level files hold display lists for the game's RSP microcode. The microcode is F3DEX2
 with changes by Rare. This file lists what the interpreter (`viewer/src/n64/dl.ts`,
-`viewer/src/n64/gbi.ts`) does, where each difference from stock F3DEX2 comes from, and what is still
-an assumption. Paths in backticks are relative to `conker/` unless they start with `viewer/`.
+`viewer/src/n64/gbi.ts`) does and where each difference from stock F3DEX2 comes from. Paths in
+backticks are relative to `conker/` unless they start with `viewer/`.
+
+The lighting and vertex rules below are checked against the microcode itself: the viewer runs the
+game's microcodes from the ROM on its RSP interpreter and compares their output with the interpreter's
+for every model display list. [gfx-ucode.md](gfx-ucode.md) has the method, the microcode addresses
+("ucode 0x...") and the numbers.
 
 The numbers below are from a walk of every display list in banks 01, 03, 04 and 09 of the US ROM:
 232,093 triangles, no unknown command, no triangle that uses a vertex that was not loaded. The EU ROM
@@ -19,7 +24,7 @@ commands 0x10 to 0x1F.
 | command | used by the assets | notes |
 |---|---|---|
 | 0x01 `G_VTX` | yes | count in bits 12-19, `v0 + count` in bits 1-7 (`debug_isBadVtxCmd`). The address is always in segment 1 |
-| 0x05 `G_TRI1`, 0x06 `G_TRI2` | yes | vertex index times 2 in each byte (`debug_isBadTri1Cmd`) |
+| 0x05 `G_TRI1`, 0x06 `G_TRI2` | yes | vertex index times 2 in each byte (`debug_isBadTri1Cmd`). The microcode draws the triangle of w1 before the one of w0 (ucode 0x1A68, as stock F3DEX2) |
 | 0x07 `G_QUAD` | no | handled as two triangles |
 | 0x10-0x1F | yes | **Rare.** Four triangles, see below |
 | 0xD7 `G_TEXTURE` | yes | scale is 0xFFFF, or 0x0800/0x0400 with texture generation |
@@ -61,52 +66,57 @@ interpreter drops it (121 of them in the US ROM).
 
 ### 2. `G_MOVEMEM` index 14 sets the vertex normals
 
-In stock F3DEX2 index 14 is `G_MV_MATRIX`. Here the command `0xDC38000E addr` gives the address of 64
-bytes of vertex normals, and it comes before the `G_VTX` loads that use them. A vertex gets its
-normal like this:
+In stock F3DEX2 index 14 is `G_MV_MATRIX`. Here the command `0xDC38000E addr` copies 64 bytes of
+vertex normals to DMEM 0x510, and it comes before the `G_VTX` loads that use them. A lit vertex gets
+its normal like this (ucode 0x13E4-0x140C):
 
-- x and y are two signed bytes at `addr + 2 * slot`, where `slot` is the vertex cache slot the
+- x and y are two signed bytes at DMEM `0x510 + 2 * slot`, where `slot` is the vertex cache slot the
   vertex is loaded into;
 - z is the low byte of `Vtx.flag` (signed);
 - `Vtx.cn` stays the vertex colour (and alpha).
 
-Evidence:
+The normal is not normalised: its length (120 to 134 for 97.9 % of the vertices that have a normals
+block) scales the light. A display list with `G_LIGHTING` and no `G_MOVEMEM` 14 still takes z from
+`Vtx.flag`; its x and y are what the last draw left in DMEM, shown as 0 (`DlResult.hasNormals` is 0
+for such a vertex).
 
-- The game relocates this address like a vertex address (`model_relocateDisplayList`,
-  `src/game/Level/LevelModels/levelmodels.c:level_relocateDl`,
-  `src/game/Effects/ObjectList/objectlist.c:effect_relocateDisplayList`), and its size field asks for
-  64 bytes: 32 cache slots times 2.
-- In every file that has a normals section (bank 01: `ModelHeader.unk20`; attachments:
-  `AttachModelHeader.unk10`; model assets: `ModelAsset.unk8`), every such address falls inside it
-  (checked by `viewer/test/models.test.ts`).
-- With x and y from that address and z from `Vtx.flag`, 97.9 % of the 58,312 vertices of banks 01 and
-  03 that have a normals address give a vector of length 120 to 134. With `Vtx.cn` read as a normal
-  the figure is 1.7 %.
-- Whenever a normals address is set, the `G_VTX` loads after it fill the cache from slot 0 upwards
-  with no gap. So "indexed by cache slot" and "indexed by load order" give the same result on every
-  asset, and the data cannot tell them apart.
-- The high byte of `Vtx.flag` is 0 for 99.4 % of the vertices; its meaning is not known.
+The C agrees: the game relocates the address like a vertex address (`model_relocateDisplayList`,
+`src/game/Level/LevelModels/levelmodels.c:level_relocateDl`,
+`src/game/Effects/ObjectList/objectlist.c:effect_relocateDisplayList`), and in every file that has a
+normals section (bank 01: `ModelHeader.unk20`; attachments: `AttachModelHeader.unk10`; model assets:
+`ModelAsset.unk8`) every such address falls inside it (`viewer/test/models.test.ts`).
 
-### 3. Lighting keeps the vertex colour (assumption)
+### 3. Lighting keeps the vertex colour
 
-Because the normals have their own storage, a lit vertex still has a colour. The interpreter gives
-the renderer both, and the renderer computes `shade = vertex colour * (ambient + sum of light * max(0,
-n . l))`. That product is not checked against the microcode, which this repository keeps as binary.
-The C supports it: the default lights are a white ambient and no directional light, and the game
-rewrites the vertex colours of lit world objects and of the level mesh at run time
-(`env_fadeVtxColours`), which would show nothing if lighting replaced the colour. The evidence, the
-light record layout and the light table are in [runtime.md](runtime.md#lights).
+With `G_LIGHTING` the shade colour is the vertex colour times the light:
 
-Other lighting differences seen in the C, which the viewer does not need:
+```
+light = ambient + directional.colour * NL + sum over point lights(colour * min(1, radius * 2048 / d^2) * pf)
+shade.rgb = colour.rgb * min(255, light) / 256        alpha = colour alpha
+```
 
-- A light is 0x30 bytes, not 0x18: `gMoveWd(G_MW_NUMLIGHT, 0, count * 0x30)` and `G_MOVEMEM` with
-  `G_MV_LIGHT` and size 48 (`src/game/Lighting/PointLight/pointlight.c`,
-  `src/game/View/Projection/projection.c`). The lights are point lights with a position and radius.
-- `G_MOVEWORD` index 0x10 loads a light-space scale matrix (`light_beginView`).
-- Geometry mode bit 0x400000 is not a stock bit. The game sets it with `G_LIGHTING` for actors whose
-  light mode is 8 and for world objects with status bit 2, and clears it for light mode 0xC
-  (`src/game/Actor/ObjectUpdate/objectupdate.c:actor_emitModel`,
-  `src/game/Gfx/WorldObject/worldobject.c`). What the microcode does with it is not known.
+`NL` is (normal bytes . direction bytes) / 16384, 0 when negative. `viewer/src/n64/vertexlight.ts`
+holds the rules, each with its microcode address, and [gfx-ucode.md](gfx-ucode.md) explains them:
+
+- **Bit 7 of the high byte of `Vtx.flag`** keeps the vertex colour unlit (4.2 % of the US vertices,
+  nearly all in level meshes). The other bits of that byte do nothing.
+- **Geometry mode bit 0x400000** gives the point lights a factor `pf` = N.L with the direction the
+  game computed for the object; without it `pf` is 1. The game sets the bit with `G_LIGHTING` for
+  actors whose light mode is 8 and for world objects with status bit 2, and clears it for light mode
+  0xC (`src/game/Actor/ObjectUpdate/objectupdate.c:actor_emitModel`,
+  `src/game/Gfx/WorldObject/worldobject.c`).
+- **The level meshes run on another microcode** ("BG", `gAltUcodeText`), which reads no normal:
+  colour times (ambient + point lights), and no directional light.
+- **Three levels use "BS" microcodes**, which add the lights to colour times ambient.
+- A light is 0x30 bytes, not 0x18 (`PointLightGfx`); `G_MOVEWORD` index 0x10 loads the scale that
+  turns clip coordinates back into view-space positions for the point lights (`light_beginView`).
+
+A material records which microcode drew it (`DlMaterial.ucode`, from `DlInitialState.ucode`).
+
+Two measurements stand behind these rules. The microcodes themselves, run on every vertex load of the
+US models, give the per-vertex numbers ([gfx-ucode.md](gfx-ucode.md), "Results"). Whole frames of the
+game from a low-level emulator confirm the result on the screen: `tools/fidelity`, 25 scenes, among
+them lit level meshes and actors next to point lights (`tools/fidelity/README.md`).
 
 ### 4. Texture image addresses are texture ids
 
@@ -144,7 +154,8 @@ interpreter takes "is it a palette texture" from the other mode.
 Materials with a `G_TEXTURE` level of 1 to 5 put the mip levels of one texture in the tiles after
 the first (TMEM 0x20 to 0xE7, shifts 1 to 4) and call a render mode entry with the LOD bit (entries 12-23). One
 `G_LOADBLOCK` loads all levels; a level's image starts at its tile's TMEM address inside that load.
-The renderer shows the base level only (LOD fraction 0).
+The renderer blends the first two levels by the level of detail of each pixel ("From RDP state to a
+shader"); the levels after the second are not sampled.
 
 ## Segments
 
@@ -201,8 +212,11 @@ view shows the game's default state, with controls for the rest: see [runtime.md
 | fog colour | `actor_getFogColour`, `actor_getFogAlpha` | alpha 255: no fade |
 | blend colour | not set by the files | 0 |
 | tile sizes of tiles 4 and 5 | `actor_setTextureScroll` (head yaw and pitch) | head turned straight ahead: `uls = ult = 2` and the size of a texture table entry |
-| lights | `src/game/Lighting/PointLight/pointlight.c:light_pickLights`: level ambient zones, the nearest point lights and one directional light per player | `light_reset` (white ambient, no directional light) and the level's light zones; the earlier preview light (ambient 0.62, a directional light 0.5) is an option |
-| geometry mode at entry | the draw functions | characters and attachments: lighting on; world objects: lighting on; level meshes: off |
+| lights | `src/game/Lighting/PointLight/pointlight.c:light_pickLights`: level ambient zones, the nearest point lights and one directional light per player | `light_reset` (white ambient, no directional light); for a level file the level's ambient and its point lights; the earlier preview light (ambient 0.62, a directional light 0.5) is an option |
+| geometry mode at entry | the draw functions | characters and attachments: lighting and bit 0x400000 on; world objects: lighting on; level meshes: lighting on, on the level's BG microcode (`gFrameSetupDL`, `env_drawSky`, `light_beginView`, `view_emitRspSetup`: 0x00A20405; the captured frames of 20 levels have 0x220405 at the first level triangle, which is the same without the microcode's own `G_CLIPPING`) |
+| convert constant K5 | `gObjectPassBeginDL` (`objectupdate.c`): `gsDPSetConvert(0, 0, 0, 0, 0, 255)` | characters and attachments: 255. The untextured materials of the character models multiply by it |
+| minimum level of detail | every draw path: `gDPSetPrimColor(gfx, 0xF2, 0, ...)` | 0xF2 (the RDP keeps 5 bits: 18/32) |
+| fog range | `G_MW_FOG` (`gSPFogPosition`); no captured frame writes it | multiplier 0, offset 0: no fog |
 
 ## From RDP state to a shader
 
@@ -212,31 +226,50 @@ two tile descriptors with their images.
 
 - **Combiner.** Both cycles, every input. In one-cycle mode the combiner runs its second-cycle
   settings and `TEXEL1` reads the same texel as `TEXEL0`. In two-cycle mode the second cycle sees
-  `TEXEL0` and `TEXEL1` exchanged. `COMBINED` in the first cycle is 0. `LOD_FRACTION` is 0, `NOISE`
-  is a screen-space hash, the key inputs are 0.
+  `TEXEL0` and `TEXEL1` exchanged. `COMBINED` in the first cycle is 0. `NOISE` is a screen-space hash,
+  the key inputs are 0.
+- **Level of detail.** With `G_TL_LOD`, `LOD_FRACTION` comes from the size of a texel on the screen
+  (`lod`: texels of the unshifted tile per pixel). A `G_TD_DETAIL` material has a detail texture on its
+  first tile and the texture itself on the second: where the texture is magnified the fraction is `lod`,
+  not below the minimum level of the prim colour, and from `lod` 1 on it is 1. A `G_TD_CLAMP` material
+  shows its first tile where it is magnified and blends its first two mip levels between `lod` 1 and 2.
+  Without `G_TL_LOD` the fraction is 0.
+- **Shade.** The shade colour is interpolated across the screen in equal steps, without perspective
+  correction, as the RDP does it. A triangle that crosses the near plane is an approximation.
 - **Tiles.** Per texel, as the RDP does it: shift, subtract the tile origin, clamp (when the tile
   asks for it or has no mask), mirror on the mask bit, mask. GL cannot clamp and then mask, so the
   shader does it with `texelFetch`.
 - **Filter.** By default the material's own filter from the other mode: one texel for `G_TF_POINT`,
   the N64's three-point filter for `G_TF_BILERP` (and for `G_TF_AVERAGE`, which is not emulated).
   Every asset material uses `G_TF_BILERP`. Plain bilinear and nearest are there for comparison.
-- **Blender.** A first cycle that does not read the frame buffer runs in the shader. The last cycle
+- **Blender.** A first cycle that does not read the frame buffer runs in the shader. Its mix `P * A + M
+  * (1 - A)` uses 5 bits of A, as the RDP does: `(P * a + M * (32 - a)) / 32`. The last cycle
   becomes GL blending when `FORCE_BL` is set and it reads the frame buffer, and runs in the shader
   when `FORCE_BL` is set and it does not. Without `FORCE_BL` the last cycle blends only the
   anti-aliased edges, so the surface is opaque and gets the cycle's P input (normally the pixel). Depth compare, depth update and decal
   mode map to depth state and polygon offset.
 - **Alpha.** Alpha compare against the blend colour's alpha, dither compare against noise, and for
   `CVG_X_ALPHA` surfaces a cut at alpha 1/8 (coverage that rounds to 0).
-- **Texture generation.** s and t come from the eye-space normal.
+- **Lighting.** The vertex shader computes the rules of difference 3 for the material's microcode,
+  in world space, with up to 48 point lights. The directional light's direction is given in view
+  space, because the game's follows the camera.
+- **Texture generation.** `s = 0.5 + 0.5 * N.right`, `t = 0.5 + 0.5 * N.up` with the camera's right
+  and up vectors (the game's look-at vectors, `guLookAtReflectF`), times the texture scale. On a BG
+  microcode the normal is `Vtx.cn`.
+- **Fog.** With `G_FOG` the shade alpha is the fog factor: clip z / w times the `G_MW_FOG` multiplier
+  plus its offset (stock F3DEX2; not compared with the microcode). No frame of 20 levels of the US
+  ROM uses `G_FOG`, so the default range is no fog.
 
-Not emulated: coverage and anti-aliasing, dithering, mip-map selection, distance fog (the fog amount
-is 0), chroma key, YUV conversion.
+Not emulated: coverage and anti-aliasing, dithering, the mip levels after the second, chroma key, YUV
+conversion.
+
+`tools/fidelity` compares the renderer with frames of the real game. With the lights and colours of a
+captured frame, the mean absolute difference is 2.4 to 5.8 of 255 in 23 of its 25 scenes
+(`tools/fidelity/results.tsv`). Its README lists what is left.
 
 ## Open questions
 
-- What the microcode does with geometry mode bit 0x400000 and with the high byte of `Vtx.flag`.
-- The exact lighting sum (assumption 3) and the light-space scale matrix.
-- The geometry mode the level draw code sets before it calls the four level display lists. The C
-  leaves `G_LIGHTING` on (`light_beginView` sets it, `view_buildWorldDisplayList` does not clear it);
-  the viewer still enters them unlit.
-- Whether the texture-generation t coordinate needs a flip (it is flipped here).
+- Stale normals: a lit display list without a `G_MOVEMEM` 14 takes the x and y of its normals from the
+  draw before it. No world object of the US ROM is drawn with a light that has a direction unless its
+  status bit 2 is set, so this shows only on such objects near a point light.
+- Fog (`G_FOG`), the clipper and the texture rectangle commands were not compared with the microcode.

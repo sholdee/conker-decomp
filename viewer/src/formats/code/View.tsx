@@ -190,7 +190,7 @@ export default function CodeView({ asset, decoded, open }: ViewProps<CodeListing
     <div class="cv">
       <div class="cv-tools">
         <div class="cv-search">
-          <input class="search" type="search" placeholder="Find symbol" value={query} onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)} />
+          <input class="search" type="search" aria-label="Find symbol" placeholder="Find symbol" value={query} onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)} />
           {hits.length > 0 && (
             <div class="cv-hits">
               {hits.map((h) => (
@@ -208,10 +208,11 @@ export default function CodeView({ asset, decoded, open }: ViewProps<CodeListing
           )}
         </div>
         <form onSubmit={onAddr} class="cv-goto">
-          <input class="search" placeholder="Go to address / +offset" value={addr} onInput={(e) => setAddr((e.currentTarget as HTMLInputElement).value)} />
+          <input class="search" aria-label="Go to address, +offset or symbol" placeholder="Go to address / +offset" value={addr} onInput={(e) => setAddr((e.currentTarget as HTMLInputElement).value)} />
         </form>
         <select
           class="btn small"
+          aria-label="Jump to a region"
           onChange={(e) => {
             const r = l.regions[Number((e.currentTarget as HTMLSelectElement).value)];
             if (r) scrollToRow(x.rowOfOffset(r.start));

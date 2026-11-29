@@ -209,9 +209,9 @@ export default function TaskScriptView({ decoded, open }: ViewProps<TaskScriptVa
                         <span key={n}>
                           {n ? ', ' : ''}
                           {o.target !== undefined && (jump || i.op === OP.CALL) ? (
-                            <span class="tgt" onClick={() => goto(o.target!)}>
+                            <a class="tgt" href="#" onClick={(e) => (e.preventDefault(), goto(o.target!))}>
                               {o.text}
-                            </span>
+                            </a>
                           ) : (
                             o.text
                           )}

@@ -10,6 +10,7 @@ import type { QuadTree } from './quadtree.ts';
 import { SKY_FACE_GEOMETRY, type SkyData } from './sky.ts';
 import type { LevelHeader, ObjectSpawn } from './structs.ts';
 import './view.css';
+import { rowNav } from '../../ui/rows.ts';
 
 type Part = LevelPart<string, unknown>;
 
@@ -326,6 +327,7 @@ type Col<T> = [string, (row: T) => unknown];
 
 function Table<T extends { index: number }>(p: { rows: T[]; cols: Col<T>[]; layer?: LayerId; sel?: { layer: LayerId; index: number } | null; onSel?: (s: { layer: LayerId; index: number }) => void }) {
   if (!p.rows.length) return <p class="fine">None in this level.</p>;
+  const selPos = p.layer && p.sel?.layer === p.layer ? p.rows.findIndex((r) => r.index === p.sel!.index) : -1;
   return (
     <table class="ld-grid">
       <thead>
@@ -335,7 +337,12 @@ function Table<T extends { index: number }>(p: { rows: T[]; cols: Col<T>[]; laye
         {p.rows.map((r, i) => {
           const on = p.layer && p.sel?.layer === p.layer && p.sel.index === r.index;
           return (
-            <tr key={i} class={on ? 'on' : ''} onClick={() => p.layer && p.onSel?.({ layer: p.layer, index: r.index })}>
+            <tr
+              key={i}
+              class={on ? 'on' : ''}
+              onClick={() => p.layer && p.onSel?.({ layer: p.layer, index: r.index })}
+              {...(p.layer && p.onSel ? rowNav(selPos >= 0 ? i === selPos : i === 0, () => p.onSel!({ layer: p.layer!, index: r.index })) : {})}
+            >
               {p.cols.map(([h, f]) => <td key={h}>{f(r) as never}</td>)}
             </tr>
           );

@@ -86,6 +86,8 @@ No other part of ares was used. The viewer's audio module (`viewer/src/wasm/conk
 artefact) links this port with the game's own audio C from `conker/src`. It is built with wasi-sdk
 (<https://github.com/WebAssembly/wasi-sdk>, Apache-2.0 with LLVM exceptions), which is downloaded at
 build time and is not part of this repository; no wasi-libc code is linked into the module.
+The graphics microcode harness module (`viewer/src/wasm/conker_gfx.wasm`, built from `viewer/wasm/gfx/` and
+the same `rsp.c`) links it too; it is a development tool and is not part of the deployed site.
 
 ## Other decompilations used as references
 

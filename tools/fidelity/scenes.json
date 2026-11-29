@@ -1,0 +1,97 @@
+{
+ "runs": [
+  {"id": "L6", "level": 6, "start": 300, "steps": [
+   {"name": "full", "flags": 0, "layers": 0, "settle": 5},
+   {"name": "level", "flags": 1, "layers": 3, "settle": 4},
+   {"name": "orbit", "cam": {"orbit": [200, 25, 700], "lift": 60}, "flags": 1, "layers": 3, "settle": 12},
+   {"name": "orbit-full", "cam": {"orbit": [200, 25, 700], "lift": 60}, "flags": 1, "layers": 0, "settle": 6},
+   {"name": "conker", "focus": "slot:0", "cam": {"view": 2, "zoom": 0.6}, "flags": 1, "layers": 2, "settle": 12},
+   {"name": "conker-off", "focus": "slot:0", "cam": {"view": 2, "zoom": 0.6}, "flags": 5, "layers": 2, "settle": 6},
+   {"name": "conker-fog", "focus": "slot:0", "cam": {"view": 2, "zoom": 0.6}, "flags": 1, "layers": 2, "settle": 12, "poke": [{"at": "*gLevelHeader", "offset": 62, "size": 2, "value": 800}, {"at": "D_8008CD00", "offset": -144, "size": 4, "value": 2006908672}, {"at": "D_8008CD00", "offset": -140, "size": 2, "value": 400}, {"at": "D_8008CD00", "offset": -136, "size": 2, "value": 800}]},
+   {"name": "conker-fog-off", "focus": "slot:0", "cam": {"view": 2, "zoom": 0.6}, "flags": 5, "layers": 2, "settle": 6, "poke": [{"at": "*gLevelHeader", "offset": 62, "size": 2, "value": 800}, {"at": "D_8008CD00", "offset": -144, "size": 4, "value": 2006908672}, {"at": "D_8008CD00", "offset": -140, "size": 2, "value": 400}, {"at": "D_8008CD00", "offset": -136, "size": 2, "value": 800}]}
+  ]},
+  {"id": "L12", "level": 12, "start": 300, "steps": [
+   {"name": "full", "flags": 0, "layers": 0, "settle": 5},
+   {"name": "level", "flags": 1, "layers": 3, "settle": 4},
+   {"name": "orbit", "cam": {"orbit": [150, 25, 700], "lift": 60}, "flags": 1, "layers": 3, "settle": 12},
+   {"name": "orbit-full", "cam": {"orbit": [150, 25, 700], "lift": 60}, "flags": 1, "layers": 0, "settle": 6},
+   {"name": "actor1", "focus": "slot:1", "cam": {"view": 2, "zoom": 0.8}, "flags": 3, "layers": 2, "settle": 12},
+   {"name": "actor1-off", "focus": "slot:1", "cam": {"view": 2, "zoom": 0.8}, "flags": 7, "layers": 2, "settle": 6},
+   {"name": "actor2", "focus": "slot:2", "cam": {"view": 2, "zoom": 0.8}, "flags": 3, "layers": 2, "settle": 12},
+   {"name": "actor2-off", "focus": "slot:2", "cam": {"view": 2, "zoom": 0.8}, "flags": 7, "layers": 2, "settle": 6},
+   {"name": "actor3", "focus": "slot:3", "cam": {"view": 2, "zoom": 0.8}, "flags": 3, "layers": 2, "settle": 12},
+   {"name": "actor3-off", "focus": "slot:3", "cam": {"view": 2, "zoom": 0.8}, "flags": 7, "layers": 2, "settle": 6}
+  ]},
+  {"id": "L1", "level": 1, "start": 300, "steps": [
+   {"name": "full", "flags": 0, "layers": 0, "settle": 5},
+   {"name": "level", "flags": 1, "layers": 3, "settle": 4},
+   {"name": "orbit", "cam": {"orbit": [45, 30, 350], "lift": 60}, "flags": 1, "layers": 3, "settle": 12},
+   {"name": "orbit-full", "cam": {"orbit": [45, 30, 350], "lift": 60}, "flags": 1, "layers": 0, "settle": 6},
+   {"name": "conker", "focus": "slot:0", "cam": {"view": 2, "zoom": 0.6}, "flags": 1, "layers": 2, "settle": 12},
+   {"name": "conker-off", "focus": "slot:0", "cam": {"view": 2, "zoom": 0.6}, "flags": 5, "layers": 2, "settle": 6},
+   {"name": "actor1", "focus": "slot:1", "cam": {"view": 2, "zoom": 0.8}, "flags": 3, "layers": 2, "settle": 12},
+   {"name": "actor1-off", "focus": "slot:1", "cam": {"view": 2, "zoom": 0.8}, "flags": 7, "layers": 2, "settle": 6}
+  ]},
+  {"id": "L4", "level": 4, "start": 300, "steps": [
+   {"name": "full", "flags": 0, "layers": 0, "settle": 5},
+   {"name": "level", "flags": 1, "layers": 3, "settle": 4},
+   {"name": "orbit", "cam": {"orbit": [30, 20, 600], "lift": 60}, "flags": 1, "layers": 3, "settle": 12},
+   {"name": "orbit-full", "cam": {"orbit": [30, 20, 600], "lift": 60}, "flags": 1, "layers": 0, "settle": 6},
+   {"name": "conker", "focus": "slot:0", "cam": {"view": 0, "zoom": 0.6}, "flags": 1, "layers": 2, "settle": 12},
+   {"name": "conker-off", "focus": "slot:0", "cam": {"view": 0, "zoom": 0.6}, "flags": 5, "layers": 2, "settle": 6}
+  ]},
+  {"id": "L47", "level": 47, "start": 300, "steps": [
+   {"name": "full", "flags": 0, "layers": 0, "settle": 5},
+   {"name": "level", "flags": 1, "layers": 3, "settle": 4},
+   {"name": "orbit", "cam": {"orbit": [90, 25, 500], "lift": 60}, "flags": 1, "layers": 3, "settle": 12},
+   {"name": "orbit-full", "cam": {"orbit": [90, 25, 500], "lift": 60}, "flags": 1, "layers": 0, "settle": 6}
+  ]},
+  {"id": "L54", "level": 54, "start": 300, "steps": [
+   {"name": "full", "flags": 0, "layers": 0, "settle": 5},
+   {"name": "level", "flags": 1, "layers": 3, "settle": 4},
+   {"name": "orbit", "cam": {"orbit": [180, 25, 450], "lift": 60}, "flags": 1, "layers": 3, "settle": 12},
+   {"name": "orbit-full", "cam": {"orbit": [180, 25, 450], "lift": 60}, "flags": 1, "layers": 0, "settle": 6},
+   {"name": "conker", "focus": "slot:0", "cam": {"view": 2, "zoom": 0.6}, "flags": 1, "layers": 2, "settle": 12},
+   {"name": "conker-off", "focus": "slot:0", "cam": {"view": 2, "zoom": 0.6}, "flags": 5, "layers": 2, "settle": 6}
+  ]},
+  {"id": "L7", "level": 7, "start": 300, "steps": [
+   {"name": "full", "flags": 0, "layers": 0, "settle": 5},
+   {"name": "level", "flags": 1, "layers": 3, "settle": 4},
+   {"name": "orbit", "cam": {"orbit": [200, 25, 700], "lift": 60}, "flags": 1, "layers": 3, "settle": 12},
+   {"name": "orbit-full", "cam": {"orbit": [200, 25, 700], "lift": 60}, "flags": 1, "layers": 0, "settle": 6}
+  ]},
+  {"id": "L39", "level": 39, "start": 300, "steps": [
+   {"name": "full", "flags": 0, "layers": 0, "settle": 5},
+   {"name": "level", "flags": 1, "layers": 3, "settle": 4},
+   {"name": "orbit", "cam": {"orbit": [20, 30, 500], "lift": 60}, "flags": 1, "layers": 3, "settle": 12},
+   {"name": "orbit-full", "cam": {"orbit": [20, 30, 500], "lift": 60}, "flags": 1, "layers": 0, "settle": 6}
+  ]}
+ ],
+ "scenes": [
+  {"id": "L6-level", "kind": "level", "run": "L6", "capture": "level", "other": "full"},
+  {"id": "L6-orbit", "kind": "level", "run": "L6", "capture": "orbit", "other": "orbit-full"},
+  {"id": "L6-conker", "kind": "actor", "run": "L6", "capture": "conker", "other": "conker-off"},
+  {"id": "L6-conker-fog", "kind": "actor", "run": "L6", "capture": "conker-fog", "other": "conker-fog-off"},
+  {"id": "L12-level", "kind": "level", "run": "L12", "capture": "level", "other": "full"},
+  {"id": "L12-orbit", "kind": "level", "run": "L12", "capture": "orbit", "other": "orbit-full"},
+  {"id": "L12-actor1", "kind": "actor", "run": "L12", "capture": "actor1", "other": "actor1-off"},
+  {"id": "L12-actor2", "kind": "actor", "run": "L12", "capture": "actor2", "other": "actor2-off"},
+  {"id": "L12-actor3", "kind": "actor", "run": "L12", "capture": "actor3", "other": "actor3-off"},
+  {"id": "L1-level", "kind": "level", "run": "L1", "capture": "level", "other": "full"},
+  {"id": "L1-orbit", "kind": "level", "run": "L1", "capture": "orbit", "other": "orbit-full"},
+  {"id": "L1-conker", "kind": "actor", "run": "L1", "capture": "conker", "other": "conker-off"},
+  {"id": "L1-actor1", "kind": "actor", "run": "L1", "capture": "actor1", "other": "actor1-off"},
+  {"id": "L4-level", "kind": "level", "run": "L4", "capture": "level", "other": "full"},
+  {"id": "L4-orbit", "kind": "level", "run": "L4", "capture": "orbit", "other": "orbit-full"},
+  {"id": "L4-conker", "kind": "actor", "run": "L4", "capture": "conker", "other": "conker-off"},
+  {"id": "L47-level", "kind": "level", "run": "L47", "capture": "level", "other": "full"},
+  {"id": "L47-orbit", "kind": "level", "run": "L47", "capture": "orbit", "other": "orbit-full"},
+  {"id": "L54-level", "kind": "level", "run": "L54", "capture": "level", "other": "full"},
+  {"id": "L54-orbit", "kind": "level", "run": "L54", "capture": "orbit", "other": "orbit-full"},
+  {"id": "L54-conker", "kind": "actor", "run": "L54", "capture": "conker", "other": "conker-off"},
+  {"id": "L7-level", "kind": "level", "run": "L7", "capture": "level", "other": "full"},
+  {"id": "L7-orbit", "kind": "level", "run": "L7", "capture": "orbit", "other": "orbit-full"},
+  {"id": "L39-level", "kind": "level", "run": "L39", "capture": "level", "other": "full"},
+  {"id": "L39-orbit", "kind": "level", "run": "L39", "capture": "orbit", "other": "orbit-full"}
+ ]
+}

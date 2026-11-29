@@ -4,12 +4,14 @@ import { useState } from 'preact/hooks';
 import type { ViewProps } from '../../../ui/views.ts';
 import type { ListValue } from '../index.ts';
 import './audio.css';
+import { rowNav } from '../../../ui/rows.ts';
 
 const PAGE = 300;
 
 export default function ListView({ decoded, open }: ViewProps<ListValue>) {
   const v = decoded.value;
   const [limit, setLimit] = useState(PAGE);
+  const firstId = v.rows.findIndex((r) => r.id);
   return (
     <div class="au">
       <div>
@@ -31,7 +33,7 @@ export default function ListView({ decoded, open }: ViewProps<ListValue>) {
           </thead>
           <tbody>
             {v.rows.slice(0, limit).map((r, i) => (
-              <tr key={i} class={r.id ? 'click' : ''} onClick={() => r.id && open(r.id)}>
+              <tr key={i} class={r.id ? 'click' : ''} onClick={() => r.id && open(r.id)} {...(r.id ? rowNav(i === firstId, () => open(r.id!), false) : {})}>
                 {r.cells.map((c, j) => (
                   <td key={j} class={typeof c === 'number' ? 'num' : ''}>
                     {typeof c === 'number' ? c.toLocaleString() : c}

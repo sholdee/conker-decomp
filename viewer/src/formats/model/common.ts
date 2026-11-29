@@ -8,6 +8,8 @@ import { DlInterpreter, type DlInitialState, type DlResult, type Mat4, type Segm
 import { GM } from '../../n64/gbi.ts';
 import { romTextureProvider, type DecodedImage } from '../../n64/texprovider.ts';
 import type { ModelRuntime } from '../../runtime/model.ts';
+import type { GltfMorph } from '../../render/gltf.ts';
+import type { CharacterAnims } from '../anim/character.ts';
 
 /** One (offset, size) pair of a file's leading table. src: src/game/Rom/RomTable/romtable.c:rom_relocateTable */
 export interface Section {
@@ -108,6 +110,13 @@ export interface DecodedModel {
   def?: string;
   /** The run-time state: what the game binds to the runtime slots, and the inputs of src/runtime/. */
   runtime?: ModelRuntime;
+  /** Character models: the animations the model can play (anim table and bank 02 clips; formats/anim/character.ts). */
+  anims?: CharacterAnims;
+  /**
+   * Character models with a vertex morph group: the bank 13 group index, its keyframe count, and per keyframe the
+   * offset of each mesh vertex to its morphed position (formats/anim/character.ts:characterMorphs).
+   */
+  morph?: { group: number; keyframes: number; targets: GltfMorph[] };
 }
 
 /** The bind pose: each matrix slot is a translation by the summed bone offsets. */
@@ -154,6 +163,13 @@ export const renderModeSegment = (name: string): Segment => {
 };
 
 /**
+ * The minimum level of detail that every draw path sets with the prim colour: gDPSetPrimColor(gfx, 0xF2, 0, ...).
+ * src: src/game/Texture/TextureLoad/textureload.c:texture_setTintColors (levels and world objects),
+ * src/game/Actor/ObjectUpdate/objectupdate.c:actor_emitModel, src/game/Attach/Attachment/attachment.c:attach_draw
+ */
+const PRIM_MIN_LEVEL = 0xf2;
+
+/**
  * The state the actor and attachment draw code sets before it calls a model's display lists.
  * src: src/game/Actor/ObjectUpdate/objectupdate.c:gObjectPassBeginDL, actor_emitModel
  * The tint (prim/env RGB) and the fog are game state; these are their neutral values.
@@ -166,6 +182,10 @@ export const ACTOR_STATE: DlInitialState = {
   prim: { r: 0, g: 0, b: 0, a: 0 },
   env: { r: 0, g: 0, b: 0, a: 255 },
   fog: { r: 0, g: 0, b: 0, a: 255 },
+  primMinLevel: PRIM_MIN_LEVEL,
+  // gObjectPassBeginDL: gsDPSetConvert(0, 0, 0, 0, 0, 255). The untextured materials of the character
+  // models multiply by K5: (SHADE - ENVIRONMENT) * K5 + PRIMITIVE.
+  k5: 255,
 };
 
 /** src: src/game/Gfx/WorldObject/worldobject.c (the object draw function: lighting on, tint alpha 255) */
@@ -176,16 +196,28 @@ export const WORLD_OBJECT_STATE: DlInitialState = {
   prim: { r: 0, g: 0, b: 0, a: 255 },
   env: { r: 0, g: 0, b: 0, a: 255 },
   fog: { r: 0, g: 0, b: 0, a: 255 },
+  primMinLevel: PRIM_MIN_LEVEL,
 };
 
-/** Level meshes: vertex colours, no lighting until the display list asks for it. */
+/**
+ * Level meshes. The geometry mode at entry, from the C in frame order:
+ *   gFrameSetupDL (init/View/SetupDl/setupdl.c): G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH, the rest cleared
+ *   env_drawSky (game/Env/Sky/sky.c): G_CULL_BACK
+ *   light_beginView (game/Lighting/PointLight/pointlight.c): G_LIGHTING
+ *   view_emitRspSetup (game/View/Projection/projection.c): G_LOD cleared
+ * and the microcode's own default, G_CLIPPING. Nothing sets bit 0x400000. So a level mesh is drawn
+ * with G_LIGHTING, on the level's "BG" microcode (`ucode`; levelDecoder sets it per level), which
+ * lights without normals: n64/vertexlight.ts.
+ */
 export const LEVEL_STATE: DlInitialState = {
   otherModeH: RENDER_MODE_TABLES.gWorldObjectOpaRenderModes[0][0],
   otherModeL: RENDER_MODE_TABLES.gWorldObjectOpaRenderModes[0][1],
-  geometryMode: GM.ZBUFFER | GM.SHADE | GM.SHADING_SMOOTH | GM.CULL_BACK,
+  geometryMode: GM.ZBUFFER | GM.SHADE | GM.SHADING_SMOOTH | GM.CULL_BACK | GM.LIGHTING | GM.CLIPPING,
+  ucode: 4,
   prim: { r: 0, g: 0, b: 0, a: 255 },
   env: { r: 0, g: 0, b: 0, a: 255 },
   fog: { r: 0, g: 0, b: 0, a: 255 },
+  primMinLevel: PRIM_MIN_LEVEL,
 };
 
 export interface RunOptions {
@@ -213,8 +245,15 @@ export interface RunResult {
   warnings: string[];
 }
 
+/**
+ * Test hook: when `fn` is set, it gets the options of every runDisplayLists call. The differential
+ * test replays them on the game's microcode (viewer/src/gfxrsp/replay.ts).
+ */
+export const runRecorder: { fn?: (opts: RunOptions) => void } = {};
+
 /** Runs display lists and decodes the textures their materials use. */
 export function runDisplayLists(ex: Explorer, opts: RunOptions): RunResult {
+  runRecorder.fn?.(opts);
   const it = new DlInterpreter({ segments: opts.segments, initial: opts.initial });
   const segments = opts.segments.slice();
   for (const l of opts.lists) {

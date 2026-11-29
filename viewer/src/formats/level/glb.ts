@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import type { ExportFile } from '../../core/asset.ts';
-import { gltfModelRoot } from '../../render/gltf.ts';
+import { gltfModelRoot } from '../../render/gltfthree.ts';
 import type { Client } from '../../ui/client.ts';
 import type { DecodedModel } from '../model/common.ts';
 import { sceneJson } from './index.ts';

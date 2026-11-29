@@ -30,7 +30,7 @@ export function createClient(): Client {
       pending.set(id, { resolve, reject, progress });
       worker.postMessage({ id, method, args }, transfer);
     });
-  const methods: Method[] = ['open', 'tree', 'asset', 'bytes', 'decode', 'export', 'search', 'coverage', 'assetList', 'exportBundle', 'audioPack'];
+  const methods: Method[] = ['open', 'openCached', 'tree', 'asset', 'bytes', 'decode', 'export', 'search', 'coverage', 'assetList', 'exportBundle', 'audioPack', 'stats'];
   const c = Object.fromEntries(
     methods.map((m) => [
       m,

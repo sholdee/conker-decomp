@@ -4,7 +4,7 @@
 // viewport) down to the app's own scope. A handler that returns false passes the key on.
 // Keys are ignored while the user types in an input, except the bindings marked `whileTyping`.
 
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 
 export type ActionId =
   | 'search'
@@ -52,6 +52,10 @@ export const ACTIONS: Action[] = [
   { id: 'next', keys: [']'], label: 'Open the next asset in the tree', group: 'General' },
   { id: 'play', keys: ['Space'], label: 'Play or pause (audio, animation, playback)', group: 'General', notOnControls: true },
   { id: 'help', keys: ['?'], label: 'Show this list of shortcuts', group: 'General' },
+  { id: 'frameBack', keys: [','], label: 'One game frame back (cutscene playback)', group: 'General' },
+  { id: 'frameNext', keys: ['.'], label: 'One game frame forward (cutscene playback)', group: 'General' },
+  { id: 'loop', keys: ['l'], label: 'Loop on / off (cutscene playback)', group: 'General' },
+  { id: 'cutsceneCamera', keys: ['c'], label: 'Cutscene camera / free camera (cutscene playback)', group: '3D view' },
 
   { id: 'fit', keys: ['f'], label: 'Fit the content in the view', group: 'Viewport' },
   { id: 'reset', keys: ['0'], label: '100% (2D) or reset the camera (3D)', group: 'Viewport' },
@@ -258,7 +262,9 @@ export function useKeyScope(handlers: Handlers, enabled = true, modal = false): 
   const ref = useRef(handlers);
   ref.current = handlers;
   const scope = useRef<{ remove: () => void; promote: () => void } | null>(null);
-  useEffect(() => {
+  // A layout effect: the scope is live as soon as the component is in the DOM. With a plain effect (run after
+  // the next paint) an Esc pressed right after ? went to the app's scope, and the overlay stayed open.
+  useLayoutEffect(() => {
     if (!enabled) return;
     const s = pushScope(() => ref.current, modal);
     scope.current = s;

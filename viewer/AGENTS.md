@@ -54,6 +54,12 @@ directly.
   (segment textures, tile offsets, colours, lights). The worker side that collects the inputs and
   decodes the slot variants is `src/formats/model/runtime.ts`. Spec: `docs/formats/runtime.md`.
 - `src/audio/` holds the game synth (see below). `viewer/wasm/` holds its C: shims and the RSP interpreter.
+- `src/gfxrsp/` runs the game's graphics microcodes from the ROM on the same RSP interpreter (module
+  `src/wasm/conker_gfx.wasm`, C in `viewer/wasm/gfx/`) and compares their output with `n64/dl.ts`.
+  `src/n64/vertexlight.ts` holds the lighting rules measured that way; the vertex shader in
+  `combiner.ts` follows it. Spec: `docs/formats/gfx-ucode.md`. After a change to `dl.ts`, the lighting
+  or a draw path's initial state, run `scripts/heavy.sh node scripts/gfx-ucode.ts` (4 seconds): it
+  replays every model display list on the microcode and prints the per-vertex differences.
 - `src/ui/` holds the app shell. `client.ts` is the worker RPC. Views get `ViewProps` (asset,
   decoded, client, open).
 - `src/gen/` is made by `npm run gen` from the decomp headers and the linker map. Do not edit it by
@@ -64,8 +70,9 @@ directly.
 ## The game synth (`src/audio/`)
 Music and sound play through the game's own audio code: the decomp's C compiled to WebAssembly, and
 Rare's audio microcode from the ROM on an RSP interpreter. The spec is `docs/formats/audio-engine.md`.
-- Build the module first: `npm run build:wasm` (output `src/wasm/conker_audio.wasm`, gitignored). The C
-  sources are `viewer/wasm/` and `conker/src`; the script pins the wasi-sdk by SHA-256.
+- Build the modules first: `npm run build:wasm` (outputs `src/wasm/conker_audio.wasm` and
+  `src/wasm/conker_gfx.wasm`, gitignored). The C sources are `viewer/wasm/` and `conker/src`; the script
+  pins the wasi-sdk by SHA-256.
 - To let a view play something, embed the component. It shares one engine per page:
   ```tsx
   import { PlayWithGameSynth } from '../../audio/PlayWithGameSynth.tsx';
@@ -185,6 +192,26 @@ iterate. Do not use a RAM disk.
   screenshot. Check your view in the two themes. Other agents can run servers at the same time, so
   use a free port.
 
+## Renderer fidelity check
+`tools/fidelity` compares the renderer with frames of the real game: a reference emulator runs the game's own
+graphics microcode and a software rasterizer, and `scripts/fidelity/run.ts` renders the same asset with the same
+camera and state. Use it when you change `src/n64/combiner.ts`, `src/n64/dl.ts`, `src/render/scene.ts` or the
+run-time state: a change must not make the `state` rows of `tools/fidelity/results.tsv` worse.
+The two checks cover different things. `scripts/gfx-ucode.ts` is exact for what a vertex gets (shade, texture
+coordinates) and is the authority for the lighting rules: do not fit a lighting formula to the frames. The
+fidelity check covers what a pixel gets (combiner, level of detail, blender, shade interpolation) and the
+run-time state. Run both after a change to the lighting.
+```
+tools/fidelity/fidelity.sh --reuse                    # from the repository root: capture (about 2 minutes)
+scripts/heavy.sh node scripts/fidelity/run.ts --results ../tools/fidelity/results.tsv
+```
+In a worktree, read the captures of another checkout instead of capturing again: add `--captures
+<checkout>/build/fidelity --out ../build/fidelity/compare` to the second command.
+The frames and the pictures of the comparison are game data: they stay under `build/fidelity`. Commit only
+`results.tsv`. `tools/fidelity/README.md` explains the columns, the scene file and how to add a scene.
+`scripts/fidelity/harness.ts` renders through `buildScene` and `applyRuntimeFrame`
+(`src/formats/model/applyframe.ts`), the same calls as the model view: keep it that way.
+
 ## UI notes
 - Preact 11 does **not** add `px` to numeric style values. Write `` `${n}px` ``.
 - Use only the CSS variables in `src/ui/styles.css` for colors. Then the light and dark themes both
@@ -227,9 +254,12 @@ Every view navigates the same way. Do not write your own pan, zoom, wheel or key
   `currentParams()` when the view mounts or the asset changes. Keys in use: `cam`, `pre`, `o` (3D
   camera), `v`, `v2` (2D view), `f`, `l`, `w`, `sk`, `hp`, `sm` (model options), `ll`, `lo`, `ls`, `ld`, `lb`
   (level scene layers, overlays, selection, draw distance, budget).
+  camera), `v`, `v2` (2D view), `f`, `l`, `w`, `sk`, `hp`, `sm` (model options), `clip`, `t` (the
+  model view's anim and frame).
 - **Screenshots**: `Viewport2D` draws itself again at 2x for the PNG button. A 3D view passes
   `shot={(k) => viewer.screenshot(k)}`, which renders again into an offscreen target. Do not scale up
   the screen image.
 - **Accessibility**: use a `<button>` for every control. Give icon buttons an aria-label. Make a
   canvas focusable (`tabIndex={0}`) and give it an aria-label. The `:focus-visible` outline in
-  `styles.css` works in both themes. Do not remove it.
+  `styles.css` works in both themes. Do not remove it. A list or table whose rows select something is one
+  tab stop: spread `rowNav(isTabStop, select)` (`src/ui/rows.ts`) on each row, next to its `onClick`.

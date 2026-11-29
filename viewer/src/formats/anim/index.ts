@@ -31,15 +31,42 @@ const GROUP_NAMES: (string | number)[][] = [
   ['MODEL_TEDIZ', 'MODEL_TEDIZ_VARIANT_1', 'MODEL_TEDIZ_VARIANT_1', 'MODEL_TEDIZ_AMMUNITION_BELT', 'MODEL_TEDIZ_WHITE_COAT'],
   ['MODEL_WASP', 0xad, 0xae, 0xaf],
 ];
+/**
+ * gCharacterTypeGroups: the rows player_getBaseCharacterType searches for Actor.baseCharacterType, the bank 02 index
+ * an actor's clips come from (a different table from gModelAnimGroups, which picks the bank 0F anim table).
+ */
+// src: src/game/Player/SpawnPoint/spawnpoint.c:D_8009D920..D_8009D950, gCharacterTypeGroupLengths
+const CHARACTER_TYPE_GROUP_NAMES: (string | number)[][] = [
+  ['MODEL_CONKER', 'MODEL_CONKER_LOD1', 'MODEL_CONKER_LOD2', 'MODEL_CONKER_LOD3', 'MODEL_CONKER_LOD4',
+    'MODEL_WEASEL_PATTERNED_SHIRT', 'MODEL_TEDIZ_VARIANT_2', 'MODEL_SHC_SOLDIER_VARIANT', 'MODEL_CONKER_MECH_SUIT',
+    'MODEL_UGA_BUGA_RED_TUNIC', 'MODEL_UGA_BUGA_SUNGLASSES', 'MODEL_CONKER_MATRIX_OUTFIT',
+    'MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM', 'MODEL_VILLAGER_BROWN_HAT', 'MODEL_VILLAGER_STRIPED_BONNET',
+    'MODEL_ZOMBIE_DARK_SUIT', 'MODEL_ZOMBIE_PURPLE_DRESS', 'MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT',
+    'MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT', 'MODEL_GREGG_THE_GRIM_REAPER_HOODED', 'MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE'],
+  ['MODEL_TEDIZ', 'MODEL_TEDIZ_AMMUNITION_BELT', 'MODEL_TEDIZ_VARIANT_1', 'MODEL_TEDIZ_VARIANT_3', 'MODEL_TEDIZ_WHITE_COAT'],
+  ['MODEL_FIRE_IMP', 0x3d],
+  ['MODEL_BAT_BROWN', 'MODEL_UNKNOWN_154', 'MODEL_BAT_BLACK'],
+  ['MODEL_ROCKMAN', 'MODEL_ROCKMAN_BOW_TIE'],
+  ['MODEL_RAPTOR', 'MODEL_RAPTOR_RED'],
+  ['MODEL_WASP', 0xad, 0xae, 0xaf],
+];
 const BY_NAME = new Map(Object.entries(CHARACTER_TYPE).map(([v, n]) => [n, Number(v)]));
-export const MODEL_ANIM_GROUPS: number[][] = GROUP_NAMES.map((g) =>
-  g.map((n) => {
-    if (typeof n === 'number') return n;
-    const v = BY_NAME.get(n);
-    if (v === undefined) throw new Error(`enum CharacterType has no ${n}`);
-    return v;
-  }),
-);
+const ids = (rows: (string | number)[][]): number[][] =>
+  rows.map((g) =>
+    g.map((n) => {
+      if (typeof n === 'number') return n;
+      const v = BY_NAME.get(n);
+      if (v === undefined) throw new Error(`enum CharacterType has no ${n}`);
+      return v;
+    }),
+  );
+export const MODEL_ANIM_GROUPS: number[][] = ids(GROUP_NAMES);
+export const CHARACTER_TYPE_GROUPS: number[][] = ids(CHARACTER_TYPE_GROUP_NAMES);
+
+/** player_getBaseCharacterType: the first model of the gCharacterTypeGroups row that holds `id`, else `id`. */
+export function baseCharacterType(id: number): number {
+  return CHARACTER_TYPE_GROUPS.find((g) => g.includes(id))?.[0] ?? id;
+}
 
 /** The model ids whose anim table lives at this bank 0F / 02 index (the group leader and its members). */
 export function groupOf(leader: number): number[] {
@@ -282,7 +309,9 @@ export const animTable: FormatModule<AnimTableValue> = {
   decode(bytes, asset, ex): Decoded<AnimTableValue> {
     const model = asset.path![1];
     const r = decodeAnimTable(bytes);
-    const clipIds = r.table.entries.map((e) => (e.asset < 30000 ? (ex.retailId([0x02, model, e.asset]) ?? '') : ''));
+    // The clips are in bank 02 [baseCharacterType] of the model (spawn.c:collision_setObjectModel), not 02 [model].
+    const bank = baseCharacterType(model);
+    const clipIds = r.table.entries.map((e) => (e.asset < 30000 ? (ex.retailAsset([0x02, bank, e.asset])?.id ?? '') : ''));
     const uniq = [...new Set(clipIds.filter(Boolean))];
     // Names of the handlers the table indexes (only those used, to keep the value small).
     const pick = (names: readonly string[], idx: number[]) => {
@@ -329,7 +358,7 @@ export interface MorphValue {
   frameCount: number;
   /** Every keyframe of this part (x, y, z per vertex), for scrubbing; this one is keyframes[keyframe]. */
   keyframes: (Int16Array | null)[];
-  /** The model's vertices and where this part starts in them (TEMPORARY minimal read). */
+  /** The model's vertices and where this part starts in them (the character model parser: morph.ts:modelVertices). */
   base?: { positions: Int16Array; start: number };
 }
 

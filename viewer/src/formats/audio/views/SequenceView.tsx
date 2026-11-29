@@ -8,6 +8,7 @@ import type { ViewProps } from '../../../ui/views.ts';
 import type { SequenceValue } from '../index.ts';
 import { cssVar, onThemeChange } from './common.tsx';
 import { onSynthChange, sequenceSynth } from './synth.ts';
+import { rowNav } from '../../../ui/rows.ts';
 
 function PianoRoll(props: { v: SequenceValue; track: number | null; onHover: (s: string) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -195,7 +196,12 @@ export default function SequenceView({ decoded, client, asset, open }: ViewProps
           </thead>
           <tbody>
             {v.tracks.map((t) => (
-              <tr key={t.track} class={track === t.track ? 'sel click' : 'click'} onClick={() => setTrack(track === t.track ? null : t.track)}>
+              <tr
+                key={t.track}
+                class={track === t.track ? 'sel click' : 'click'}
+                onClick={() => setTrack(track === t.track ? null : t.track)}
+                {...rowNav(track === null ? t === v.tracks[0] : track === t.track, () => setTrack(track === t.track ? null : t.track))}
+              >
                 <td>{t.track}</td>
                 <td class="num">{t.events}</td>
                 <td class="num">{t.notes}</td>

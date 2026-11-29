@@ -1,6 +1,6 @@
 // 3D skeleton playback of one clip: bones as lines between joints, play/pause/scrub/speed. The pose is the port of
-// the game's evaluator (eval.ts), so what plays here is what the game computes. A registered skinning hook
-// (skinning.ts, TEMPORARY until the models renderer merges) draws the model on the same matrices.
+// the game's evaluator (eval.ts), so what plays here is what the game computes. The textured model of the skeleton
+// source (render/skinned.ts) is drawn on the same matrices.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ import { buildBoneMatrices, type Bone } from './eval.ts';
 import { ANIM_FPS } from './export.ts';
 import { ANIM_FLAG_ROOT_MOTION } from './header.ts';
 import type { AnimClipValue } from './index.ts';
-import { getSkinningHook, type SkinnedModelHandle } from './skinning.ts';
+import { loadSkinnedModel, type SkinnedModelHandle } from '../../render/skinned.ts';
 
 export const S = {
   player: { display: 'flex', flexDirection: 'column', gap: '8px', minHeight: '0' },
@@ -27,7 +27,7 @@ interface Props {
   clip: AnimClipValue;
   bones: Bone[];
   client: Client;
-  /** Skeleton source asset (for the skinning hook). */
+  /** Skeleton source asset: the model drawn on the bones. */
   source?: string;
 }
 
@@ -51,6 +51,8 @@ export function SkeletonPlayer({ clip, bones, client, source }: Props) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(window.devicePixelRatio);
     el.appendChild(renderer.domElement);
+    renderer.domElement.setAttribute('role', 'img');
+    renderer.domElement.setAttribute('aria-label', 'Skeleton animation in 3D. Drag to rotate, wheel to zoom.');
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, 1, 1, 20000);
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -113,10 +115,9 @@ export function SkeletonPlayer({ clip, bones, client, source }: Props) {
     mq.addEventListener('change', applyTheme);
 
     let skinned: SkinnedModelHandle | null = null;
-    const hook = getSkinningHook();
     let alive = true;
-    if (hook && source) {
-      hook.load(client, source).then((h) => {
+    if (source) {
+      loadSkinnedModel(client, source).then((h) => {
         if (!alive || !h) return h?.dispose();
         skinned = h;
         scene.add(h.object);
@@ -182,6 +183,9 @@ export function SkeletonPlayer({ clip, bones, client, source }: Props) {
       lineMat.dispose();
       ptMat.dispose();
       renderer.dispose();
+      // Give the WebGL context back now, not at the next GC: stepping through clips would otherwise pile up
+      // contexts until the browser drops the oldest ones (Chrome and Safari keep 16).
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   }, [clip, bones, source]);

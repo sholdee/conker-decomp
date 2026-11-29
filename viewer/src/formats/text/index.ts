@@ -135,8 +135,18 @@ function cString(b: Uint8Array, start: number, end: number): { bytes: number[]; 
   return { bytes: Array.from(b.subarray(start, i)), nul: i };
 }
 
+/**
+ * A game text as a text box shows it: split into pages at the page breaks (text_splitPages), each page tokenized the
+ * way text_drawString reads it. The decoder of every text box: the context texts here, the cutscene subtitles
+ * (cutscene/timeline.ts).
+ * src: src/game/Text/TextBoxCreate/textboxcreate.c:text_splitPages; src/game/Text/FontDraw/fontdraw.c:text_drawString
+ */
+export function textPages(bytes: ArrayLike<number>, codes: TextCodes, charset: number[]): TextPage[] {
+  return splitPages(bytes, codes).map((p) => ({ bytes: p, tokens: tokenize(p, { codes, charset }) }));
+}
+
 function pagesWithVoices(bytes: number[], sounds: number[], codes: TextCodes, charset: number[]): TextPage[] {
-  return splitPages(bytes, codes).map((p, i) => ({ bytes: p, tokens: tokenize(p, { codes, charset }), voice: sounds[i] }));
+  return textPages(bytes, codes, charset).map((p, i) => ({ ...p, voice: sounds[i] }));
 }
 
 interface RawResource {

@@ -4,12 +4,12 @@
 // src: src/game/Anim/VertexMorph/vertexmorph.c:gVtxMorphGroups, anim_morphVertices (rom_loadPath(&size, 4, 0x13,
 //      group, part, keyframe); vtx[i].v.ob = from[i] + (to[i] - from[i]) * blend, vtx = model vertex
 //      gModelVtxIndices[id][part] onwards)
-// src: src/game/Model/ModelLoad/modelload.c:model_load (TEMPORARY minimal read of the model's vertices and
-//      vtxIndices for the morph view; the model formats parse these in full)
+// src: src/game/Model/ModelLoad/modelload.c:model_load (the model's vertices and vtxIndices, read by the character
+//      model format's parser: model/index.ts)
 
-import { isFill, s16, s32, type Range } from '../../core/bytes.ts';
+import { isFill, s16, type Range } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
-import { fileTable } from '../../core/romtable.ts';
+import { characterVertexPositions, characterVertices } from '../model/index.ts';
 
 /** gVtxMorphGroups: the model kind, keyframe count and each part's vertex count. src: vertexmorph.c */
 export const VTX_MORPH_GROUPS = [
@@ -46,18 +46,12 @@ export function decodeMorph(b: Uint8Array, group: number, part: number): { posit
   return { positions, covered, padding, warnings };
 }
 
-/** TEMPORARY (merge: use the model format's parser): a model's vertex positions and its part start vertices. */
+/** A character model's vertex positions (Vtx.ob, as stored) and the first vertex of each part (gModelVtxIndices). */
 export function modelVertices(ex: Explorer, model: number): { positions: Int16Array; partStarts: number[] } | undefined {
   const a = ex.retailAsset([0x01, model]);
   if (!a) return undefined;
   const buf = ex.unpacked(a);
-  const t = fileTable(buf, 7);
-  const end = t[0]?.offset ?? t[1]?.offset;
-  if (end === undefined) return undefined;
-  const n = Math.floor((end - 0x38) / 16);
-  const positions = new Int16Array(n * 3);
-  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) positions[i * 3 + k] = s16(buf, 0x38 + i * 16 + k * 2);
-  const partStarts: number[] = [];
-  if (t[0]) for (let i = 0; i + 4 <= t[0].size; i += 4) partStarts.push(s32(buf, t[0].offset + i));
-  return { positions, partStarts };
+  const v = characterVertices(buf);
+  if (!v.end) return undefined;
+  return { positions: characterVertexPositions(buf, v.count), partStarts: v.vtxIndices };
 }
