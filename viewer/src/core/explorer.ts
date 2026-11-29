@@ -4,6 +4,7 @@
 import type { Asset, CoverageReport, Decoded, ExportFile, TreeNode, ByteStatus } from './asset.ts';
 import { CATEGORY_LABELS } from './asset.ts';
 import { BANKS, enumNameOf, prettyEnum } from './banks.ts';
+import { DATA_ASSETS } from './dataassets.ts';
 import { hex, mergeRanges, type Range } from './bytes.ts';
 import type { FormatModule } from './format.ts';
 import { unpackGameCode, type GameCode } from './gamecode.ts';
@@ -105,6 +106,29 @@ export class Explorer {
         format: p.kind === 'padding' ? 'padding' : p.kind === 'leftover' ? 'leftover' : 'raw',
         rom: p.range,
         compressed: false,
+      });
+    }
+    // Assets inside the game's .data (core/dataassets.ts).
+    const dataPart = this.game.parts.find((p) => p.id === 'game/data');
+    const dataRom = dataPart?.range ?? v.gameRaw ?? { start: 0, end: 0 };
+    for (const def of DATA_ASSETS) {
+      let r;
+      try {
+        r = def.locate(this.game, v);
+      } catch (e) {
+        this.issues.push(`game/data/${def.id}: ${(e as Error).message}`);
+      }
+      if (!r) continue;
+      this.add({
+        id: `game/data/${def.id}`,
+        label: def.label,
+        category: def.category,
+        format: 'raw',
+        rom: { start: dataRom.start, end: dataRom.start },
+        compressed: false,
+        inData: r,
+        src: def.src,
+        note: def.note,
       });
     }
     this.add({
@@ -225,8 +249,9 @@ export class Explorer {
     return findPath(this.tables, path);
   }
 
-  /** Stored bytes (a view into the ROM; do not mutate). */
+  /** Stored bytes (a view into the ROM; do not mutate). An asset inside .data is stored there. */
   stored(a: Asset): Uint8Array {
+    if (a.inData) return this.unpacked(a);
     return this.rom.subarray(a.rom.start, a.rom.end);
   }
 
@@ -234,6 +259,10 @@ export class Explorer {
   unpacked(a: Asset | string): Uint8Array {
     const asset = typeof a === 'string' ? this.assets.get(a) : a;
     if (!asset) throw new Error(`no asset ${a}`);
+    if (asset.inData) {
+      if (!this.game.data) throw new Error('game .data not available');
+      return this.game.data.subarray(asset.inData.start, asset.inData.end);
+    }
     if (!asset.compressed) return this.stored(asset);
     const hit = this.unpackedCache.get(asset.id);
     if (hit) return hit;
@@ -285,7 +314,10 @@ export class Explorer {
     kids.push({
       id: 'grp/game',
       label: 'Game code block',
-      children: this.game.parts.map((p) => leaf(this.assets.get(p.id)!)),
+      children: [
+        ...this.game.parts.map((p) => leaf(this.assets.get(p.id)!)),
+        ...[...this.assets.values()].filter((a) => a.inData).map(leaf),
+      ],
     });
     kids.push(leaf(this.assets.get('fixed/debugger')!));
     if (this.pool) {
@@ -396,12 +428,16 @@ export class Explorer {
       const cov = covered.reduce((s, r) => s + r.end - r.start, 0);
       f.unpacked += unpackedLen;
       f.coveredUnpacked += cov;
-      paint(a.rom, S.undecoded);
-      if (a.compressed) {
+      // An asset inside .data has no ROM bytes of its own (they belong to the game/data code asset).
+      if (a.inData) {
+        // no ROM bytes to paint
+      } else if (a.compressed) {
+        paint(a.rom, S.undecoded);
         const k = unpackedLen ? Math.round((stored * cov) / unpackedLen) : 0;
         f.decodedStored += k;
         paint({ start: a.rom.start, end: a.rom.start + k }, S.decoded);
       } else {
+        paint(a.rom, S.undecoded);
         for (const r of covered) paint({ start: a.rom.start + r.start, end: a.rom.start + r.end }, S.decoded);
         f.decodedStored += cov;
       }

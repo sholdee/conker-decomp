@@ -57,6 +57,7 @@ export function Inspector(props: { client: Client; asset: AssetInfo; decoded: De
           <dd>
             {fmtBytes(a.unpackedSize)}
             {a.compressed ? ` (${fmtBytes(stored)} compressed)` : ''}
+            {a.inData ? ` in the game's .data at +${h(a.inData.start)}` : ''}
           </dd>
           {a.note && (
             <>
@@ -126,16 +127,29 @@ export function Inspector(props: { client: Client; asset: AssetInfo; decoded: De
                 </dd>
               </>
             )}
-            <dt>ROM</dt>
-            <dd>
-              <code>
-                {h(a.rom.start)}–{h(a.rom.end)}
-              </code>
-            </dd>
-            <dt>Stored</dt>
-            <dd>
-              {stored.toLocaleString()} B{a.compressed ? ', rzip' : ''}
-            </dd>
+            {a.inData ? (
+              <>
+                <dt>.data</dt>
+                <dd>
+                  <code>
+                    +{h(a.inData.start)}–+{h(a.inData.end)}
+                  </code>
+                </dd>
+              </>
+            ) : (
+              <>
+                <dt>ROM</dt>
+                <dd>
+                  <code>
+                    {h(a.rom.start)}–{h(a.rom.end)}
+                  </code>
+                </dd>
+                <dt>Stored</dt>
+                <dd>
+                  {stored.toLocaleString()} B{a.compressed ? ', rzip' : ''}
+                </dd>
+              </>
+            )}
             <dt>Format</dt>
             <dd>
               <code>{a.format}</code>

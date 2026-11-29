@@ -9,3 +9,5 @@ comes from the decompiled C (the files cite their sources) and is checked agains
 - [textures.md](textures.md): texture pool files (formats recovered from the game's tables, code-cited ids, skybox sets and display lists; guessed readings are shown but not counted), particle sprite frames (bank 00), HUD image panel ids (bank 1D), PNG and Export all.
 - [audio.md](audio.md): the sound bank (ALBankFile, Rare's ROM-reference instruments and sound effects), the VADPCM wave ROM and the compact MIDI sequences (bank 0x17).
 - [voice.md](voice.md): the streamed MP3 voice files (bank 0x16), their lip-sync cues, and the MP3 decoder's Huffman tables (bank 0x17 entries 4–6).
+- [font.md](font.md): the proportional font (`fixed/font`, formats `font`), its inline icons and the fixed-width font in `.data` (`game/data/fixedfont`, format `fixedfont`).
+- [text.md](text.md): the byte codes of game text, context text (bank 0x1A, format `contexttext`) and the front-end strings (bank 0x1C, format `menutext`).
