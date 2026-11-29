@@ -16,6 +16,8 @@ export interface ViewProps<T = unknown> {
 
 export type ViewLoader = () => Promise<{ default: ComponentType<ViewProps<any>> }>;
 
+const levelDataView: ViewLoader = () => import('../formats/leveldata/View.tsx');
+
 export const VIEWS: Record<string, ViewLoader> = {
   model: () => import('../formats/model/View.tsx'),
   modelasset: () => import('../formats/model/View.tsx'),
@@ -51,6 +53,10 @@ export const VIEWS: Record<string, ViewLoader> = {
   camshake: () => import('../formats/camshake/View.tsx'),
   code: () => import('../formats/code/View.tsx'),
   ucode: () => import('../formats/code/View.tsx'),
+  // 'texture': () => import('../formats/texture/View.tsx'),
+  ...Object.fromEntries(
+    ['levelheader', 'leveltasks', 'objectspawns', 'aimpoints', 'placement7', 'linkgroups', 'zones', 'spawnpoints', 'camposes', 'cylindersets', 'particleslots', 'skydata', 'quadpvs', 'quadpvscodes'].map((id) => [id, levelDataView]),
+  ),
 };
 
 // Note for view authors: Preact 11 does not append "px" to numeric style values. Write `${n}px`.
