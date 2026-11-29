@@ -261,8 +261,9 @@ def main():
 
     def apply_pokes(ram, step):
         """A step's "poke" list: {"at", "offset", "size", "value"}. "at" is SYMBOL, *SYMBOL (the pointer stored
-        there) or find:HEXBYTES (the one place in the lower 4 MB of RDRAM that holds these bytes). Prefer a symbol: the
-        test build's symbol list includes static tables (for example gFogPresets), and find: puts game bytes in the plan. The pokes change game state for a test (fog that no level of the ROM has)."""
+        there) or find:HEXBYTES (the one place in the lower 4 MB of RDRAM that holds these bytes). Prefer a symbol plus an
+        offset: IDO writes no symbol for a file-static table, so address it from the next listed symbol (the fog
+        scenes reach gFogPresets, fog.c, as D_8008CD00 - 144), because find: puts game bytes in the plan. The pokes change game state for a test (fog that no level of the ROM has)."""
         for p in step.get("poke", ()):
             at = p["at"]
             if at.startswith("find:"):

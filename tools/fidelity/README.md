@@ -512,3 +512,9 @@ Facts that the captures settle (now in `docs/formats/displaylist.md` and `docs/f
 | `viewer/scripts/fidelity/scenes.ts` | builds the reference, the mask and the explorer scene of each scene |
 | `viewer/scripts/fidelity/harness.html`, `harness.ts` | the page that renders one scene with the explorer's decoders and renderer |
 | `viewer/scripts/fidelity/lib.ts` | PNG files, frame buffer conversion, the metrics |
+
+### Addressing a static table in a poke
+IDO writes no symbol for a file-`static` table, so a poke cannot name one. The fog scenes write the static
+`gFogPresets` table of `src/game/Env/Fog/fog.c` (9 presets of 16 bytes) through the next listed symbol: `"at":
+"D_8008CD00"` with offsets −144, −140 and −136 reach preset 0 at 0x8008CC70. Use the same method for other static
+tables; avoid `find:` signatures, which put game bytes in the scene file.
