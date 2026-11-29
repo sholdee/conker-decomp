@@ -18,9 +18,15 @@ Decoder: `viewer/src/formats/voice/` (`stream.ts`, `huffman.ts`, `index.ts`). Fo
 the files are stored uncompressed. Every read is clamped to the file size.
 
 The ECTS prototype has its streams in bank 0x17 (same format). Its bank 0x16 holds something else.
-No copy of the Huffman tables was found in the ECTS assets or as raw bytes anywhere in its ROM, so
-its decoder must build or store them differently (open question). The ECTS track numbering is
-assumed to be the file index; we have no ECTS code to confirm it.
+ECTS has no ROM copy of the Huffman tables: bank 0x17 entries 4–6 are streams there, and its bank 0x18
+(where the shifted numbering would put them) has no entries 4–6. What ECTS does have is the C's own
+code lists: the `Mp3HuffCode` lists `gMp3HuffCodes1 …` (`mp3decoder.c`; the bytes of
+`{0,0,1,0x1},{0,1,3,0x4},{1,0,2,0x2}` as 8-byte records) are at offset 0x2126E0 of its flat game
+block. US, EU and debug have the same lists in game `.data` (US: `.data` + 0x29000), where no code
+refers to them. So ECTS most likely decoded from these lists at run time, and retail switched to the
+ROM tables and left the lists behind as dead data (ECTS code is not decompiled, so this is not
+proven). The ECTS track numbering is assumed to be the file index; we have no ECTS code to confirm
+it.
 
 ## Stream framing
 
@@ -33,9 +39,13 @@ A stream is a run of MPEG audio frames as `mp3_syncFrame` / `mp3_decodeFrame`
    the stream).
 2. **Header**: the standard 4-byte MPEG header, read with `mp3_getBits` field by field into
    `Mp3Decoder.id … emphasis`. A header with `bitrateIndex == 15` or `sampleRateIndex == 3`, or one
-   that differs from the first frame's `id`, `layer`, `protectionBit`, `sampleRateIndex`, `mode` or
-   `original`, is skipped and the search restarts at the next byte. (`copyright` and `privateBit`
-   are not compared.)
+   that differs from the reference header's `id`, `layer`, `protectionBit`, `sampleRateIndex`,
+   `mode` or `original`, is skipped and the search restarts at the next byte. (`copyright` and
+   `privateBit` are not compared.) The reference is the **first header since boot**: `gMp3Decoder`
+   is static and `mp3_open` never clears `haveFirstHeader`, so it comes from the first frame of the
+   first stream played. The decoder compares with each stream's own frame 0 instead. That is
+   equivalent on these ROMs, because every frame of every stream has `id 0`, `layer 1`,
+   `protectionBit 1`, `sampleRateIndex 0`, `mode 3` and `original 0`.
 3. **CRC**: 2 bytes when `protectionBit == 0`.
 4. **Layer**: layer field 1 (layer III) only; 2 and 3 (layers II and I) end the stream.
 5. **Side info** (`mp3_readSideInfo`, `game/Audio/Mp3Decoder/mp3decoder.c`): 9 bytes for MPEG-2
@@ -82,8 +92,10 @@ Every cue in the ROMs is 8 bytes plus the NUL:
 `d = value / 367`, or 20 when that is 0. `face_applyScriptedExpression` then does:
 
 - expression 0: ends the scripted mode and sets expression 0 over 10 ticks;
-- expression 1: starts mode 2, where `face_updateScripted` cycles the actor's `morphTarget` through
-  5 values while `D_800427F0 > 1000`;
+- expression 1: freezes `expressionTimer` (0xFFFE) and sets mode 2. In mode 2 `face_updateScripted`
+  steps the actor's `morphTarget` in order through `gScriptedExpressionCycle` {0, 1, 2, 3, 4}, each
+  for a random 4–10 ticks, but only while `D_800427F0 > 1000` (which nothing seems to set, see the
+  open questions);
 - expression ≥ 2: `face_setExpression(actor, expression, d)` with `d` clamped to 1–20;
 - an actor with no expression table: mode 1 when the expression is not 0 (`levelMode` follows
   `D_800427F0 < 1000`), off otherwise.
@@ -101,8 +113,9 @@ samples into 1/60 s ticks. The last cue of a phrase (often expression 0) carries
 silence after it. The cue's own time is its frame's start: `frame × 576 / 22050` s. The game pushes
 the cue when it decodes that frame, one decode ahead of playback.
 
-Expression numbers come in groups: 5–10, 15–21, 25–30, 35–40, 85–90 (and a few others). This
-suggests per-character mouth-shape sets, but nothing in the C names them.
+The byte 3 values come in groups: 5–10, 15–21, 25–30, 35–40, 85–90 (and a few others), that is
+expression indices 4–9, 14–20, 24–29, 34–39 and 84–89. This suggests per-character mouth-shape
+sets, but nothing in the C names them. (The view and the cues .json show expression indices.)
 
 ### After the stream
 
@@ -112,10 +125,18 @@ the next sync byte is not `0xFF`/`0xF3`, so the stream ends there.
 - 156 of the 453 US files end with an **ID3v1 tag** (`TAG`, 128 bytes: title, artist, album, year,
   comment, genre). The decoder parses it. Its fields are leftovers of the encoding tool, not game
   text. (EU 156, debug 159, ECTS 189.)
-- The rest (1 to about 1,000 bytes per file; 140,337 bytes in US) is **never read** by the game. It
-  looks like stale buffer contents of the tool that built the files: it does not repeat any data
-  elsewhere in the ROM, and contains fragments like `C0 30 F3 FF` (a frame header, byte-reversed).
-  The decoder reports these bytes as `padding` (verified unread, not verified filler).
+- The rest (1 to about 1,000 bytes per file; 140,337 bytes in US) is **never read** by the game: the
+  stream already ended. It is mostly a **byte-reversed copy of earlier bytes of the same file**,
+  usually from a few hundred to about 2,000 bytes before the tail. That is why it holds fragments
+  like `C0 30 F3 FF`: frame headers `FF F3 30 C0`, reversed. `findMirror` (`stream.ts`) splits each
+  tail greedily into the longest reversed runs of at least 16 bytes whose source lies before the
+  tail, and the value records them (`mirror`: tail offset, length, source offset). In US 130,928 of
+  the 140,337 bytes are such runs: 356 tails are one or two runs end to end, and 35 tails have no run
+  (most are shorter than 16 bytes). When a whole tail is a copy, its source often starts exactly
+  2,040 bytes before the end of the file (133 of 356). EU is identical; debug (129,325 of 138,654)
+  and ECTS (104,438 of 111,965) show the same pattern. Nothing in the C makes these bytes; they are
+  most likely an artifact of the tool that built the files. The decoder reports them as `padding`
+  (verified unread, not filler).
 
 `Decoded.covered` = frames (header, side info, main data) + cue strings + ID3v1 tag.
 `Decoded.padding` = the unread bytes after the stream.
@@ -150,6 +171,8 @@ used by valid MPEG streams) have trees of their own, copies of tables 5 and 15, 
 `game/Audio/Mp3Decoder/mp3huffman.s`). The index is `table * 256 + next 8 bits`. A non-zero length
 gives the code length and `value = y << 4 | x` (for the count1 tables the low nibble is `vwxy`). A
 zero length means the code is longer than 8 bits. Table 0's rows are zero and never read (padding).
+The decoded value has the 256 rows of each table (`HuffTable.fast`: peek, length, x, y); the view
+shows them under "8-bit lookup" and the tables .json has them as `lookup[peek] = [length, x, y]`.
 
 ### 0x17/6: trees (`D_800E0E28`)
 
@@ -188,11 +211,30 @@ Special ids: 210 plays without the low-pass filter (`mp3_startTrack`); 125–128
 do not duck the music (`init/Audio/Tune/tune.c`). The text and cutscene decoders can link to
 `t/22/<id>`.
 
+## Rename candidates (C)
+
+Proposals only; the C is not changed here.
+
+| symbol | proposed name | evidence |
+|---|---|---|
+| `D_800E0E20` | `gMp3HuffTreeOffsets` | loaded from 0x17/4; `mp3_initTables` relocates entries 1–33 by `D_800E0E28`; `mp3_decodeHuffman` tests entry 0 for null |
+| `D_800E0E24` | `gMp3HuffLookup` | loaded from 0x17/5; `mp3_decodeHuffCode` reads the value at `+idx` and the length at `+0x2200 + idx` |
+| `D_800E0E28` | `gMp3HuffTrees` | loaded from 0x17/6; the tree nodes `mp3_decodeHuffCode` walks |
+| `D_800E0E2C` | `gMp3TablesLoaded` | set to 1 by `mp3_playStream` before it allocates `gMp3Pow43Buffer` and loads the three tables; cleared when an allocation or load fails and when `mp3_pullFrame` frees them |
+| `StreamVoice.unk84` (`D_800E0D80`) | `state` | the play state machine (`mp3_getPlayState` returns it: 0 idle, 1 running, 2 paused, 5 opening, …) |
+| `Mp3Decoder.copyright` | keep, comment "a cue string follows the frame" | `mp3_decodeFrame` reads the NUL-terminated cue when it is set; every copyright frame in the ROMs has a cue |
+| `D_800E0D80` | `gStreamVoice` | the one `StreamVoice` instance (`mp3player.c`) |
+
 ## Open questions
 
 - Who writes `D_800427F0` (read and cleared in `scriptedexpression.c`, compared with 1000)? No C or
   `.s` file writes it; perhaps nothing does, and modes 1 and 2 never trigger.
 - Cue byte 2 (1 or 2) and byte 1 (`:`) are not read by the C. Byte 2 may tell two speakers apart.
+  In US it is 2 only in tracks 4, 9 and 10 (19 cues), the same three tracks that hold all 7
+  expression-1 (byte 3 = 2) cues; 6 of those 7 have byte 2 = 2.
 - The meaning of the expression numbers per character (the model definitions' expression tables).
-- Where ECTS keeps its Huffman tables, and how ECTS maps track ids to bank 0x17.
-- The origin of the unread bytes after each stream.
+- How ECTS maps track ids to bank 0x17.
+- How the tool made the stream tails: why a byte-reversed copy, why its source often starts 2,040
+  bytes before the end of the file, and what the few unmatched bytes are.
+- Whether ECTS really decoded from the `gMp3HuffCodes` lists in its game block (no ECTS code is
+  decompiled).

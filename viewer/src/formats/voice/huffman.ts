@@ -36,12 +36,15 @@ export interface HuffCode {
   bits: string;
 }
 
+/** One row of the 8-bit lookup (D_800E0E24): what mp3_decodeHuffCode gets for the next 8 bits. */
 export interface FastEntry {
   /** Next 8 stream bits, first bit as the MSB. */
   peek: number;
   /** 0: the code is longer than 8 bits; mp3_decodeHuffCode walks the tree. */
   length: number;
+  /** value & 15 (for the count1 tables 32/33: the vwxy bits). */
   x: number;
+  /** value >> 4. */
   y: number;
 }
 
@@ -61,6 +64,9 @@ export interface HuffTable {
   fastHits: number;
   /** Fast-table entries that differ from what the tree gives (0 when consistent). */
   fastMismatches: number;
+  /** The table's 256 lookup rows, by peek. Only on the part that holds the lookup ('fast' or
+   *  'combined'). */
+  fast?: FastEntry[];
 }
 
 export type HuffPart = 'offsets' | 'fast' | 'trees' | 'combined';
@@ -209,6 +215,7 @@ export function decodeHuffSet(p: Parts, part: HuffPart, layout: 'retail' | 'comb
         const v = p.fast[fb + t.index * 256 + peek];
         const len = p.fast[fb + FAST_LENGTHS + t.index * 256 + peek];
         if (len) t.fastHits++;
+        if (own('fast')) (t.fast ??= []).push({ peek, length: len, x: v & 15, y: v >> 4 });
         if (!p.trees) continue;
         const e = t.index === 0 ? { length: 0, value: 0 } : expectFast(t.codes, peek);
         if (e.length !== len || e.value !== v) t.fastMismatches++;

@@ -10,7 +10,7 @@ import { s32 } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import { decodeHuffSet, FAST_SIZE, OFFSETS_SIZE, type HuffPart, type HuffTablesValue } from './huffman.ts';
-import { cleanMp3, parseStream, SAMPLES_PER_FRAME, streamRanges, type Cue, type EndReason, type FrameHeader, type Id3v1 } from './stream.ts';
+import { cleanMp3, parseStream, SAMPLES_PER_FRAME, streamRanges, type Cue, type EndReason, type FrameHeader, type Id3v1, type MirrorRun } from './stream.ts';
 
 /** The bank that holds the voice streams: 0x16 on retail and debug, 0x17 on the ECTS prototype. */
 export function voiceBank(ex: Explorer): number {
@@ -63,7 +63,11 @@ export interface VoiceValue {
   endReason: EndReason;
   endByte?: number;
   id3?: Id3v1;
-  bytes: { frames: number; cues: number; id3: number; unread: number; total: number };
+  /** unread: bytes after the stream that the game never reads; mirrored: how many of them are a
+   *  byte-reversed copy of earlier bytes of the file (ROM evidence of a tool artifact, see findMirror). */
+  bytes: { frames: number; cues: number; id3: number; unread: number; mirrored: number; total: number };
+  /** The unread trailer's reversed-copy runs (absolute offsets in the file). */
+  mirror: MirrorRun[];
   /** Size of the clean .mp3 (frames only). */
   cleanSize: number;
   notes: string[];
@@ -92,6 +96,8 @@ function decodeVoice(b: Uint8Array, asset: Asset, ex: Explorer): Decoded<VoiceVa
   });
   const id3 = p.trailer.find((t) => t.kind === 'id3v1');
   const unread = p.trailer.filter((t) => t.kind === 'unread').reduce((n, t) => n + t.end - t.start, 0);
+  const mirror = p.trailer.flatMap((t) => (t.kind === 'unread' ? t.mirror : []));
+  const mirrored = mirror.reduce((n, r) => n + r.length, 0);
   const cueBytes = p.cues.reduce((n, c) => n + c.end - c.start, 0);
   const track = asset.path?.[1] ?? 0;
   const warnings = [...p.warnings];
@@ -118,7 +124,8 @@ function decodeVoice(b: Uint8Array, asset: Asset, ex: Explorer): Decoded<VoiceVa
       endReason: p.endReason,
       endByte: p.endByte,
       id3: id3?.kind === 'id3v1' ? id3.tag : undefined,
-      bytes: { frames: frameBytes, cues: cueBytes, id3: id3 ? 128 : 0, unread, total: b.length },
+      bytes: { frames: frameBytes, cues: cueBytes, id3: id3 ? 128 : 0, unread, mirrored, total: b.length },
+      mirror,
       cleanSize: frameBytes,
       notes: ex.version.id === 'ects' ? [] : trackNotes(track),
     },
@@ -245,8 +252,10 @@ export const mp3tables: FormatModule<HuffTablesValue> = {
           treeOffset: t.treeOffset,
           sameTreeAs: t.sameTreeAs,
           codes: t.codes.map((c) => ({ x: c.x, y: c.y, len: c.bits.length, bits: c.bits })),
+          // the 8-bit lookup rows, by peek (next 8 bits): [length, x, y]; length 0 = walk the tree
+          lookup: t.fast?.map((e) => [e.length, e.x, e.y]),
         }));
-        return [{ name: `${safe(a.id)}.huffman.json`, mime: 'application/json', data: JSON.stringify({ part: v.part, tables }, null, 1) }];
+        return [{ name: `${safe(a.id)}.huffman.json`, mime: 'application/json', data: JSON.stringify({ part: v.part, note: 'codes: bits first bit first; lookup[peek] = [length, x, y] for the next 8 bits (length 0: longer code, walk the tree); count1 tables: x = vwxy', tables }, null, 1) }];
       },
     },
   ],

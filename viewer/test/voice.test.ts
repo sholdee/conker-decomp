@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { rangeBytes } from '../src/core/bytes.ts';
 import { decodeHuffSet, walkTree, type HuffTablesValue } from '../src/formats/voice/huffman.ts';
 import { voiceBank, type VoiceValue } from '../src/formats/voice/index.ts';
-import { cleanMp3, decodeCue, parseHeader, parseStream } from '../src/formats/voice/stream.ts';
+import { cleanMp3, decodeCue, findMirror, MIRROR_MIN, parseHeader, parseStream } from '../src/formats/voice/stream.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
 // ---- synthetic streams (no ROM data) ---------------------------------------------------------
@@ -72,6 +72,18 @@ describe('voice stream walk (synthetic)', () => {
     ]);
   });
 
+  it('finds byte-reversed copies of earlier bytes in the trailer', () => {
+    const body = Array.from({ length: 64 }, (_, i) => (i * 37 + 11) & 0xff);
+    const src = body.slice(10, 40); // 30 bytes
+    const b = new Uint8Array([...body, ...src.slice().reverse(), 0x01, 0x02, 0x03]);
+    const m = findMirror(b, 64, b.length);
+    expect(m.mirror).toEqual([{ at: 64, length: 30, source: 10 }]);
+    expect(m.unmatched).toBe(3);
+    // shorter than MIRROR_MIN: not reported
+    const c = new Uint8Array([...body, ...body.slice(0, MIRROR_MIN - 1).reverse()]);
+    expect(findMirror(c, 64, c.length)).toEqual({ mirror: [], unmatched: MIRROR_MIN - 1 });
+  });
+
   it('ends on a header that changes mode, as mp3_syncFrame does', () => {
     const stereo = frame();
     stereo[3] = 0x00;
@@ -126,7 +138,7 @@ for (const v of ALL) {
       expect(streams.length).toBe(v === 'ects' ? 377 : v === 'debug' ? 450 : 453);
       // every asset of the bank is a stream on retail and debug
       if (v !== 'ects') expect(streams.length).toBe(inBank.length);
-      let cues = 0;
+      let cues = 0, unread = 0, mirrored = 0;
       for (const a of streams) {
         const d = await ex.decode(a);
         const val = d.value as VoiceValue;
@@ -141,8 +153,16 @@ for (const v of ALL) {
           expect(c.type).toBe(0x4c);
         }
         cues += val.cues.length;
+        // the reversed-copy runs say what they claim
+        const u = ex.unpacked(a);
+        for (const r of val.mirror) for (let q = 0; q < r.length; q++) expect(u[r.at + q]).toBe(u[r.source + r.length - 1 - q]);
+        expect(val.bytes.mirrored).toBeLessThanOrEqual(val.bytes.unread);
+        unread += val.bytes.unread;
+        mirrored += val.bytes.mirrored;
       }
       expect(cues).toBeGreaterThan(5000);
+      // most of the unread tail bytes are byte-reversed copies of earlier stream bytes
+      expect(mirrored / unread).toBeGreaterThan(0.75);
     });
 
     it('exports a clean MP3 and cues for a stream', async () => {
@@ -170,6 +190,8 @@ for (const v of ALL) {
           expect(d.warnings ?? [], a.id).toEqual([]);
           expect(rangeBytes([...d.covered, ...(d.padding ?? [])]), a.id).toBe(ex.unpacked(a).length);
           const val = d.value as HuffTablesValue;
+          const hasLookup = val.part === 'fast' || val.part === 'combined';
+          for (const t of val.tables) expect(t.fast?.length ?? 0, `${a.id} table ${t.index}`).toBe(hasLookup ? 256 : 0);
           if (val.part !== 'trees' && val.part !== 'combined') continue;
           for (const t of val.tables) {
             if (t.index === 0) {

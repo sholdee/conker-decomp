@@ -150,9 +150,58 @@ export interface Id3v1 {
   genre: number;
 }
 
+/** A run of trailer bytes that is a byte-reversed copy of earlier bytes of the same file:
+ *  b[at + q] === b[source + length - 1 - q] for q in [0, length). */
+export interface MirrorRun {
+  at: number;
+  length: number;
+  source: number;
+}
+
 export type Trailer =
   | { kind: 'id3v1'; start: number; end: number; tag: Id3v1 }
-  | { kind: 'unread'; start: number; end: number };
+  | {
+      kind: 'unread';
+      start: number;
+      end: number;
+      /** How the bytes relate to the rest of the file (evidence only: the game never reads them).
+       *  Consecutive runs from `start`, each the longest reversed copy of bytes before `start`. */
+      mirror: MirrorRun[];
+      /** Bytes at the end of the trailer that no run of MIRROR_MIN or more bytes explains. */
+      unmatched: number;
+    };
+
+/** Shortest run findMirror reports: shorter runs match by chance. */
+export const MIRROR_MIN = 16;
+
+/**
+ * Splits b[start, end) into runs that are byte-reversed copies of bytes in b[0, start), greedily
+ * from `start`, taking the longest run (the closest source on a tie). Stops at the first position
+ * that no run of MIRROR_MIN bytes starts at. ROM evidence, not C: most stream tails are such copies,
+ * an artifact of the tool that built the files.
+ */
+export function findMirror(b: Uint8Array, start: number, end: number): { mirror: MirrorRun[]; unmatched: number } {
+  const mirror: MirrorRun[] = [];
+  let j = start;
+  while (j < end) {
+    let best = 0, bestLast = -1;
+    const first = b[j];
+    // e: the source's last byte, which the run's first byte copies
+    for (let e = start - 1; e >= 0; e--) {
+      if (b[e] !== first) continue;
+      let q = 1;
+      while (j + q < end && e - q >= 0 && b[j + q] === b[e - q]) q++;
+      if (q > best) {
+        best = q;
+        bestLast = e;
+      }
+    }
+    if (best < MIRROR_MIN) break;
+    mirror.push({ at: j, length: best, source: bestLast - best + 1 });
+    j += best;
+  }
+  return { mirror, unmatched: end - j };
+}
 
 /** Reads n bits MSB-first from b at bit position pos (like mp3_getBits). */
 function bits(b: Uint8Array, pos: number, n: number): number {
@@ -264,7 +313,7 @@ function classifyTrailer(b: Uint8Array, start: number): Trailer[] {
     out.push({ kind: 'id3v1', start: p, end: p + 128, tag: parseId3v1(b, p) });
     p += 128;
   }
-  if (p < b.length) out.push({ kind: 'unread', start: p, end: b.length });
+  if (p < b.length) out.push({ kind: 'unread', start: p, end: b.length, ...findMirror(b, p, b.length) });
   return out;
 }
 
@@ -318,12 +367,16 @@ export function parseStream(b: Uint8Array): StreamParse {
       pos += got;
       const h = parseHeader(hb, 0);
       if (h.bitrateIndex === 15 || h.sampleRateIndex === 3) continue; // return mp3_syncFrame(dec, -1)
+      // The C compares with the first header since boot: gMp3Decoder is static and mp3_open never
+      // clears haveFirstHeader, so the reference is the first frame of the first stream played.
+      // Comparing with this stream's frame 0 is equivalent on every ROM: all their frames share
+      // id 0, layer 1, protectionBit 1, sampleRateIndex 0, mode 3 and original 0.
       if (!first) first = h;
       else if (
         h.id !== first.id || h.layer !== first.layer || h.protectionBit !== first.protectionBit ||
         h.sampleRateIndex !== first.sampleRateIndex || h.mode !== first.mode || h.original !== first.original
       ) {
-        continue; // a header that differs from the first frame's: sync again
+        continue; // a header that differs from the reference: sync again
       }
       let headerLen = 4;
       if (h.protectionBit === 0) {

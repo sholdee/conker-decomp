@@ -10,7 +10,9 @@ const mono = { ...cell, fontFamily: 'var(--mono)' };
 export default function TablesView({ decoded, open }: ViewProps<HuffTablesValue>) {
   const v = decoded.value;
   const [sel, setSel] = useState(1);
+  const [tab, setTab] = useState<'codes' | 'lookup'>(v.part === 'fast' ? 'lookup' : 'codes');
   const t = v.tables[sel];
+  const showLookup = tab === 'lookup' && !!t.fast;
   const PART: Record<string, string> = {
     offsets: 's32 tree offsets, one per table (D_800E0E20, relocated by mp3_initTables)',
     fast: '8-bit lookup: value (y << 4 | x) and code length per table and next 8 bits (D_800E0E24)',
@@ -72,12 +74,65 @@ export default function TablesView({ decoded, open }: ViewProps<HuffTablesValue>
           </table>
         </div>
         <div style={{ border: '1px solid var(--line)', borderRadius: '6px', overflow: 'auto', maxHeight: '70vh' }}>
-          <div style={{ padding: '8px 10px', background: 'var(--panel-2)', fontSize: '13px', fontWeight: 600, position: 'sticky', top: '0' }}>
-            {t.label}: {t.codes.length} codes
+          <div style={{ padding: '6px 10px', background: 'var(--panel-2)', fontSize: '13px', fontWeight: 600, position: 'sticky', top: '0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span>
+              {t.label}: {showLookup ? `${t.fastHits} of 256 lookup rows resolve a code` : `${t.codes.length} codes`}
+            </span>
+            <span class="spacer" />
+            {t.fast && (
+              <>
+                <button class={'btn small' + (tab === 'codes' ? ' primary' : '')} onClick={() => setTab('codes')}>
+                  Codes
+                </button>
+                <button class={'btn small' + (tab === 'lookup' ? ' primary' : '')} onClick={() => setTab('lookup')}>
+                  8-bit lookup
+                </button>
+              </>
+            )}
           </div>
-          {t.codes.length === 0 ? (
+          {showLookup && t.index === 0 ? (
             <div class="fine" style={{ padding: '10px' }}>
-              {t.index === 0 ? 'Table 0 has no codes: mp3_decodeHuffman zero-fills its region.' : 'Tree data is in t/23/6 (open it to list the codes).'}
+              Table 0's 256 rows are zero and never read: mp3_decodeHuffman zero-fills table 0 before any lookup (padding).
+            </div>
+          ) : showLookup ? (
+            <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '12.5px' }}>
+              <thead>
+                <tr style={{ textAlign: 'left' }}>
+                  {['Next 8 bits', 'Len', t.linbits < 0 ? 'vwxy' : 'x', t.linbits < 0 ? '' : 'y'].map((h, i) => (
+                    <th style={{ ...cell, fontWeight: 600 }} key={i}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {t.fast!.map((e) => {
+                  const b = e.peek.toString(2).padStart(8, '0');
+                  return (
+                    <tr key={e.peek} style={{ borderTop: '1px solid var(--line)' }}>
+                      <td style={mono}>
+                        <b>{b.slice(0, e.length)}</b>
+                        <span style={{ color: 'var(--muted)' }}>{b.slice(e.length)}</span>
+                      </td>
+                      {e.length === 0 ? (
+                        <td style={{ ...cell, color: 'var(--muted)' }} colSpan={3}>
+                          0: code longer than 8 bits, walk the tree
+                        </td>
+                      ) : (
+                        <>
+                          <td style={mono}>{e.length}</td>
+                          <td style={mono}>{t.linbits < 0 ? e.x.toString(2).padStart(4, '0') : e.x}</td>
+                          <td style={mono}>{t.linbits < 0 ? '' : e.y}</td>
+                        </>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          ) : t.codes.length === 0 ? (
+            <div class="fine" style={{ padding: '10px' }}>
+              {t.index === 0 ? 'Table 0 has no codes: mp3_decodeHuffman zero-fills its region.' : t.fast ? 'Tree data is in t/23/6 (open it to list the codes). The rows of this file are under "8-bit lookup".' : 'Tree data is in t/23/6 (open it to list the codes).'}
             </div>
           ) : (
             <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '12.5px' }}>

@@ -2,6 +2,7 @@
 // timeline, play/stop, stream facts and the cue list.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { effectiveTheme } from '../../ui/theme.ts';
 import type { ViewProps } from '../../ui/views.ts';
 import { cleanMp3Of, decodeMp3 } from './audio.ts';
 import type { VoiceValue } from './index.ts';
@@ -11,14 +12,33 @@ import type { Cue } from './stream.ts';
 const CUE_VARS = ['--cov-decoded', '--cov-code', '--accent', '--cov-meta', '--cov-undecoded', '--ok', '--warn', '--cov-padding'];
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
 
+/** The theme showing now; changes when App sets data-theme or the system scheme flips (so the
+ *  canvas, which reads CSS variables once per draw, redraws). */
+function useTheme() {
+  const [t, setT] = useState(effectiveTheme);
+  useEffect(() => {
+    const update = () => setT(effectiveTheme());
+    const mo = new MutationObserver(update);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', update);
+    return () => {
+      mo.disconnect();
+      mq.removeEventListener('change', update);
+    };
+  }, []);
+  return t;
+}
+
 const fmtTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`;
 
 /** What face_processMessages / face_applyScriptedExpression do with a cue. */
 export function cueMeaning(c: Cue): string {
   if (c.kind !== 'expression') return `type 0x${c.type.toString(16)}: ignored by face_processMessages`;
   const e = c.expression!;
-  if (e === 0) return 'expression 0 (rest): ends scripted mode';
-  if (e === 1) return 'expression 1: starts the random expression cycle';
+  // src: src/game/Face/ScriptedExpression/scriptedexpression.c:face_applyScriptedExpression, face_updateScripted
+  if (e === 0) return 'ends scripted mode, expression 0 over 10 ticks';
+  if (e === 1) return 'mode 2: steps through expressions 0–4 while D_800427F0 > 1000 (never set?)';
   const d = Math.min(20, Math.max(1, c.morphDuration!));
   return `expression ${e}, morph over ${d} tick${d === 1 ? '' : 's'}`;
 }
@@ -46,6 +66,7 @@ export default function VoiceView({ asset, decoded, client }: ViewProps<VoiceVal
   const canvas = useRef<HTMLCanvasElement>(null);
   const audio = useRef<{ ctx: AudioContext; src: AudioBufferSourceNode; t0: number; from: number } | null>(null);
   const width = useWidth(wrap);
+  const theme = useTheme();
   const H = 160;
   const LANE = 30;
 
@@ -137,7 +158,7 @@ export default function VoiceView({ asset, decoded, client }: ViewProps<VoiceVal
       g.fillStyle = css('--text');
       g.fillRect(tx(pos), 0, 1.5, H + LANE);
     }
-  }, [peaks, width, pos, hover, v]);
+  }, [peaks, width, pos, hover, v, theme]);
 
   function stop() {
     const a = audio.current;
@@ -262,7 +283,18 @@ export default function VoiceView({ asset, decoded, client }: ViewProps<VoiceVal
             <dt>ID3v1 tag</dt>
             <dd>{b.id3 ? `128 (${pct(128)})` : 'none'}</dd>
             <dt>Never read</dt>
-            <dd>{b.unread.toLocaleString()} ({pct(b.unread)}) after the stream's end</dd>
+            <dd>
+              {b.unread.toLocaleString()} ({pct(b.unread)}) after the stream's end
+              {b.unread > 0 && `; ${b.mirrored.toLocaleString()} of them a byte-reversed copy of earlier bytes of this file`}
+            </dd>
+            {v.mirror.length > 0 && (
+              <>
+                <dt>Reversed from</dt>
+                <dd style={{ fontFamily: 'var(--mono)' }}>
+                  {v.mirror.map((r) => `0x${r.at.toString(16).toUpperCase()}+${r.length} ← 0x${r.source.toString(16).toUpperCase()}`).join(', ')}
+                </dd>
+              </>
+            )}
             {v.id3 && (
               <>
                 <dt>ID3 title</dt>
@@ -312,6 +344,7 @@ export default function VoiceView({ asset, decoded, client }: ViewProps<VoiceVal
           <p class="fine" style={{ margin: '6px 0 0' }}>
             A cue follows each frame whose copyright bit is set. Byte 3 − 1 is the expression index in the speaking character's expression table; bytes 4–7 hold a 28-bit value (7 bits each)
             that in the ROMs matches the samples until the next cue. face_processMessages divides it by 367 (about 22050 / 60, so presumably samples to 1/60 s ticks) for the morph time.
+            If the speaker has no expression table, any expression but 0 sets mode 1 (levelMode follows D_800427F0 &lt; 1000) and 0 turns it off.
           </p>
         </section>
       )}
