@@ -227,9 +227,21 @@ export function buildQuadTree(tris: MapTri[]): QuadTree {
   return { nodes, cells, triangles: tris.length };
 }
 
-/** Rebuilds level `level`'s map-0 quadtree from its geometry, or null without geometry. */
+const treeCache = new WeakMap<Explorer, Map<number, QuadTree | null>>();
+
+/**
+ * Rebuilds level `level`'s map-0 quadtree from its geometry, or null without geometry. Cached per Explorer and level
+ * for the default geometry source (the bitmap, the level view and loadLevelData all ask for it).
+ */
 export function levelQuadTree(ex: Explorer, level: number, src: LevelGeometrySource = TEMP_LEVEL_GEOMETRY): QuadTree | null {
+  const cacheable = src === TEMP_LEVEL_GEOMETRY;
+  let perLevel = treeCache.get(ex);
+  if (cacheable && perLevel?.has(level)) return perLevel.get(level)!;
   const model = src.map0Model(ex, level);
-  if (!model || model.length < 0x28) return null;
-  return buildQuadTree(collectDlTris(model));
+  const tree = !model || model.length < 0x28 ? null : buildQuadTree(collectDlTris(model));
+  if (cacheable) {
+    if (!perLevel) treeCache.set(ex, (perLevel = new Map()));
+    perLevel.set(level, tree);
+  }
+  return tree;
 }

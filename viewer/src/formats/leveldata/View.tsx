@@ -3,7 +3,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ViewProps } from '../../ui/views.ts';
-import { effectiveTheme } from '../../ui/theme.ts';
 import { levelAssetIds, levelName, skyAssetId, type LevelData, type LevelPart } from './level.ts';
 import { distanceTo, itemArea, itemBounds, LAYERS, plotItems, type LayerId, type PlotItem } from './plot.ts';
 import type { PvsBitmap, PvsCodes } from './pvs.ts';
@@ -88,7 +87,7 @@ function useLevelData(props: ViewProps<Part>, level: number): { data: LevelData;
     };
     (async () => {
       const header = await get<LevelHeader>(ids.header);
-      const pvs = await get<PvsBitmap & { tree: QuadTree | null }>(ids.pvs);
+      const pvs = await get<PvsBitmap & { tree: QuadTree | null; treeError?: string }>(ids.pvs);
       const data: LevelData = {
         ...emptyLevel(level),
         header,
@@ -336,6 +335,9 @@ function Table<T extends { index: number }>(p: { rows: T[]; cols: Col<T>[]; laye
   );
 }
 
+/** A value that can be unknown (null: the ROM lacks the table it comes from). */
+const opt = (v: number | null, f: (n: number) => string | number = (n) => n): string | number => (v === null ? '?' : f(v));
+
 function ObjectTable(p: { list: ObjectSpawn[]; layer: LayerId; level: number; sel: { layer: LayerId; index: number } | null; onSel: (s: { layer: LayerId; index: number }) => void; open: (id: string) => void }) {
   return (
     <Table
@@ -354,12 +356,15 @@ function ObjectTable(p: { list: ObjectSpawn[]; layer: LayerId; level: number; se
         ['behavior', (o) => (o.behaviorIndex !== null ? o.behaviorIndex : hex(o.behaviorFunc ?? 0))],
         ['scale', (o) => `${o.scaleX} ${o.scaleY} ${o.scaleZ}`],
         ['id', (o) => o.id],
-        ['flags', (o) => hex(o.flags)],
-        ['state', (o) => hex(o.state)],
+        ['flags', (o) => opt(o.flags, hex)],
+        ['state', (o) => opt(o.state, hex)],
         ['inactive', (o) => o.inactive],
         ['material', (o) => o.material],
-        ['cull xz/y', (o) => `${o.cullRadiusXZ}/${o.cullRadiusY}`],
-        ['draw', (o) => o.drawDistance],
+        ['cull xz/y', (o) => `${opt(o.cullRadiusXZ)}/${opt(o.cullRadiusY)}`],
+        ['draw', (o) => opt(o.drawDistance)],
+        ['shadow', (o) => (o.hasShadow ? `${o.hasShadow} size ${opt(o.shadowSize)}` : opt(o.hasShadow))],
+        ['effect', (o) => opt(o.effectFlags, hex)],
+        ['settings', (o) => (o.settingsFrom === 'record' ? 'record' : `defaults[${o.modelId}]`)],
       ]}
     />
   );
@@ -376,7 +381,7 @@ function HeaderTable(p: { data: LevelData; open: (id: string) => void }) {
     ['callbacks setup/update/draw1/draw2/camera/hook', `${h.setupCallback} ${h.updateCallback} ${h.drawCallback1} ${h.drawCallback2} ${h.cameraSetupCallback} ${h.hookCallback}`],
     ['callbacks preUpdate/postUpdate', `${h.preUpdateCallback} ${h.postUpdateCallback}`],
     ['sunPosition', h.sunPosition],
-    ['unk4 / unk11 / unk13', `${h.unk4} / ${h.unk11 ?? '—'} / ${h.unk13}`],
+    ['unk11 / unk13', `${h.unk11 ?? '—'} / ${h.unk13}`],
     ['taskCount', h.taskCount],
     ['tasks', <span class="ld-ids">{p.data.taskIds.map((t, i) => <a key={i} href={`#/a/t/20/${t}`}>{t}</a>)}</span>],
     ['camera limit', `${h.hasCameraLimit} y=${h.cameraLimitY}`],
@@ -401,9 +406,10 @@ function HeaderTable(p: { data: LevelData; open: (id: string) => void }) {
   );
 }
 
-function PvsPanel(p: { pvs: PvsBitmap | null; codes: PvsCodes | null; tree: QuadTree | null }) {
+function PvsPanel(p: { pvs: (PvsBitmap & { treeError?: string }) | null; codes: PvsCodes | null; tree: QuadTree | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const m = p.pvs;
+  const themeTick = useThemeTick();
   useEffect(() => {
     const c = ref.current;
     if (!c || !m) return;
@@ -411,17 +417,21 @@ function PvsPanel(p: { pvs: PvsBitmap | null; codes: PvsCodes | null; tree: Quad
     c.height = m.leafCount;
     const ctx = c.getContext('2d')!;
     const img = ctx.createImageData(m.nodeCount, m.leafCount);
-    const dark = effectiveTheme() === 'dark';
+    // Set bits in the text colour on the panel colour, so the bitmap follows the theme.
+    const onRgb = cssRgb(ctx, cssVar('--text'));
+    const offRgb = cssRgb(ctx, cssVar('--panel'));
     for (let r = 0; r < m.leafCount; r++)
       for (let j = 0; j < m.nodeCount; j++) {
         const on = (m.rows[r * m.stride + (j >> 3)] >> (j & 7)) & 1;
         const o = (r * m.nodeCount + j) * 4;
-        const v = on ? (dark ? 230 : 30) : dark ? 40 : 235;
-        img.data[o] = img.data[o + 1] = img.data[o + 2] = v;
+        const c = on ? onRgb : offRgb;
+        img.data[o] = c[0];
+        img.data[o + 1] = c[1];
+        img.data[o + 2] = c[2];
         img.data[o + 3] = 255;
       }
     ctx.putImageData(img, 0, 0);
-  }, [m]);
+  }, [m, themeTick]);
   if (!m) return <p class="fine">This level has no quadtree node bitmap.</p>;
   return (
     <div>
@@ -431,7 +441,7 @@ function PvsPanel(p: { pvs: PvsBitmap | null; codes: PvsCodes | null; tree: Quad
         subtree from the camera (func_150A6760 copies the row into the nodes, gfx_copyLevelDlCulled skips them). Select
         a cell on the plot to see what its row hides. {p.codes ? `${p.codes.used} byte values coded, tree of ${p.codes.treeNodes} nodes.` : ''}
         {m.rowPadSet ? ` ${m.rowPadSet} stale bits in the unread row padding.` : ''}
-        {p.tree ? ` Rebuilt quadtree: ${p.tree.nodes.length} nodes, ${p.tree.cells.length} leaves.` : ' The quadtree itself is rebuilt from the level geometry (cells layer) when the geometry decoder is available.'}
+        {p.tree ? ` Rebuilt quadtree: ${p.tree.nodes.length} nodes, ${p.tree.cells.length} leaves.` : m.treeError ? ` No rebuilt quadtree: ${m.treeError}.` : ' The quadtree itself is rebuilt from the level geometry (cells layer) when the geometry decoder is available.'}
       </p>
       <canvas ref={ref} class="ld-pvs" style={{ width: `${Math.min(900, m.nodeCount * 2)}px` }} />
     </div>
@@ -442,29 +452,47 @@ function PvsPanel(p: { pvs: PvsBitmap | null; codes: PvsCodes | null; tree: Quad
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
 
+/** A counter that changes when the theme does (the data-theme attribute or the system colour scheme). */
+function useThemeTick(): number {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    const bump = () => setTick((t) => t + 1);
+    mq.addEventListener('change', bump);
+    const mo = new MutationObserver(bump);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => {
+      mq.removeEventListener('change', bump);
+      mo.disconnect();
+    };
+  }, []);
+  return tick;
+}
+
+/** A CSS colour as [r, g, b] (the canvas normalises any colour syntax to #rrggbb or rgba()). */
+function cssRgb(ctx: CanvasRenderingContext2D, color: string): [number, number, number] {
+  ctx.fillStyle = '#000';
+  ctx.fillStyle = color;
+  const v = String(ctx.fillStyle);
+  if (v.startsWith('#')) return [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) as [number, number, number];
+  const m = v.match(/[\d.]+/g) ?? ['0', '0', '0'];
+  return [+m[0], +m[1], +m[2]];
+}
+
 function Plot(p: { items: PlotItem[]; layers: Record<LayerId, boolean>; sel: { layer: LayerId; index: number } | null; visible: Set<number> | null; onSelect: (s: { layer: LayerId; index: number } | null) => void }) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 800, h: 420 });
   const [view, setView] = useState<{ cx: number; cz: number; scale: number } | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number; items: PlotItem[] } | null>(null);
-  const [themeTick, setThemeTick] = useState(0);
+  const themeTick = useThemeTick();
   const drag = useRef<{ x: number; y: number; cx: number; cz: number } | null>(null);
 
   useEffect(() => {
     const el = wrap.current!;
     const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
     ro.observe(el);
-    const mq = matchMedia('(prefers-color-scheme: dark)');
-    const bump = () => setThemeTick((t) => t + 1);
-    mq.addEventListener('change', bump);
-    const mo = new MutationObserver(bump);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => {
-      ro.disconnect();
-      mq.removeEventListener('change', bump);
-      mo.disconnect();
-    };
+    return () => ro.disconnect();
   }, []);
 
   const fit = useMemo(() => {

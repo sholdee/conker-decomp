@@ -5,6 +5,7 @@
 
 import { f32, s16, s32, s8, u16, u32, u8, type Range } from '../../core/bytes.ts';
 import { ZONE_AREA_TYPE, ZONE_TYPE } from '../../gen/names.ts';
+import type { GroupedObjectDefaults } from './datatables.ts';
 
 /** What a reader returns besides its value. */
 export interface Parts {
@@ -59,11 +60,10 @@ export interface LevelMusic {
   unkD: number;
 }
 
-/** struct LevelHeader (include/structs.h, size 0x4C). Pad fields are left out (checked zero). */
+/** struct LevelHeader (include/structs.h, size 0x4C). Fields no code reads (unk4 and the pads) are in `unread`. */
 export interface LevelHeader {
   farPlane: number;
   nearPlane: number;
-  unk4: number;
   backgroundRed: number;
   backgroundGreen: number;
   backgroundBlue: number;
@@ -131,7 +131,6 @@ export function readLevelHeader(b: Uint8Array, p: Parts, layout: LevelHeaderLayo
   const h: LevelHeader = {
     farPlane: u16(b, 0x00),
     nearPlane: u16(b, 0x02),
-    unk4: u8(b, 0x04),
     backgroundRed: u8(b, 0x05),
     backgroundGreen: u8(b, 0x06),
     backgroundBlue: u8(b, 0x07),
@@ -179,10 +178,11 @@ export function readLevelHeader(b: Uint8Array, p: Parts, layout: LevelHeaderLayo
     postUpdateCallback: u8(b, 0x4a),
     assetList: u8(b, 0x4b),
   };
-  // No code reads pad15, pad20, pad22[7] or pad47[2] (every gLevelHeader access in src/ checked); pad22 is not zero
-  // in any US level, pad20 in 5 and pad15 in 2.
+  // No code reads unk4, pad15, pad20, pad22[7] or pad47[2] (every gLevelHeader access in src/ checked; no .s file
+  // uses gLevelHeader; collision_loadMapSettings reads LevelSettingsAsset.unk4, another struct). unk4 and pad22 are
+  // not zero in any US level, pad20 in 5 and pad15 in 2.
   const pad15: [number, number, string] = layout === 'debug' ? [0x14, 0x16, 'pad14'] : [0x15, 0x16, 'pad15'];
-  const unread = account(p, b, 0, LEVEL_HEADER_SIZE, [pad15, [0x20, 0x21, 'pad20'], [0x22, 0x29, 'pad22'], [0x47, 0x49, 'pad47']]);
+  const unread = account(p, b, 0, LEVEL_HEADER_SIZE, [[0x04, 0x05, 'unk4'], pad15, [0x20, 0x21, 'pad20'], [0x22, 0x29, 'pad22'], [0x47, 0x49, 'pad47']]);
   if (unread) h.unread = unread;
   return h;
 }
@@ -192,7 +192,12 @@ export function readLevelHeader(b: Uint8Array, p: Parts, layout: LevelHeaderLayo
 /** How an ObjectSpawn gets its model (ObjectSpawn.displayList, level_spawnObjects). */
 export type SpawnModelSource = 'object' | 'level' | 'levelHidden' | 'pointer';
 
-/** struct ObjectSpawn (include/conker/level.h, size 0x44). */
+/**
+ * struct ObjectSpawn (include/conker/level.h, size 0x44), with the per-object settings as level_spawnObjects leaves
+ * them in the WorldObject: a grouped spawn (bank 0x0C index 2) with displayList NULL takes hasShadow, shadowSize,
+ * cullRadiusXZ/Y, flags (object_status), state, effectFlags and drawDistance from gGroupedObjectDefaults[modelId],
+ * not from its record (`settingsFrom`).
+ */
 export interface ObjectSpawn {
   index: number;
   x: number;
@@ -213,34 +218,75 @@ export interface ObjectSpawn {
   scaleX: number;
   scaleY: number;
   scaleZ: number;
-  hasShadow: number;
-  shadowSize: number;
-  cullRadiusXZ: number;
-  cullRadiusY: number;
-  flags: number;
+  /** Where the settings below come from. null values: gGroupedObjectDefaults was not found in this ROM. */
+  settingsFrom: 'record' | 'gGroupedObjectDefaults';
+  hasShadow: number | null;
+  shadowSize: number | null;
+  /** 0: level_setObjectCullRadius computes both radii from the model's vertices at load. */
+  cullRadiusXZ: number | null;
+  cullRadiusY: number | null;
+  /** WorldObject.object_status. */
+  flags: number | null;
+  /** 0 on an ungrouped spawn: level_findFreeObjectId picks the object id at load. */
   id: number;
   inactive: number;
   material: number;
-  state: number;
-  effectFlags: number;
-  drawDistance: number;
+  /** WorldObject.state at load: (state & ~8), | 4 for behaviors 0x28 and 0x42 (see readObjectSpawns). */
+  state: number | null;
+  /** 0 unless the model is a level model (displayList 1/2) or comes from gGroupedObjectDefaults. */
+  effectFlags: number | null;
+  drawDistance: number | null;
   unread?: Unread;
 }
 
 export const OBJECT_SPAWN_SIZE = 0x44;
 
-// src: include/conker/level.h:ObjectSpawn; read by src/game/Level/LevelObjects/levelobjects.c:level_spawnObjects
-export function readObjectSpawns(b: Uint8Array, p: Parts, what: string): ObjectSpawn[] {
+/** The behaviors whose objects get state bit 2 (level_spawnObjects: setStateBit2). */
+const STATE_BIT2_BEHAVIORS = [0x28, 0x42];
+
+/** Options of readObjectSpawns for bank 0x0C index 2, the grouped list. */
+export interface GroupedSpawnContext {
+  /** gGroupedObjectDefaults of this ROM (undefined when not found). */
+  defaults: GroupedObjectDefaults[] | undefined;
+  /** Whether a spawn of the level's bank 0x0B list has behavior 0x28 or 0x42 (setStateBit2 is never cleared). */
+  stateBit2: boolean;
+}
+
+/** Whether a bank 0x0B spawn list sets level_spawnObjects' setStateBit2 (behavior.index 0x28 or 0x42). */
+export function spawnsSetStateBit2(b: Uint8Array): boolean {
+  for (let o = 0; o + OBJECT_SPAWN_SIZE <= b.length; o += OBJECT_SPAWN_SIZE) if (STATE_BIT2_BEHAVIORS.includes(u32(b, o + 0x14))) return true;
+  return false;
+}
+
+/**
+ * Reads bank 0x0B (grouped undefined) or bank 0x0C index 2 (grouped given) spawns.
+ * src: include/conker/level.h:ObjectSpawn; read by src/game/Level/LevelObjects/levelobjects.c:level_spawnObjects:
+ * - every spawn: obj->state = state & ~8, | 4 when behavior.index is 0x28 or 0x42; effectFlags starts at 0.
+ * - displayList NULL, ungrouped: cull radii, flags, shadow, drawDistance and id from the record; effectFlags stays 0.
+ * - displayList NULL, grouped (i >= gUngroupedObjectCount): hasShadow, shadowSize, cullRadiusXZ/Y, object_status,
+ *   state (& ~8, | 4 once setStateBit2 was set by any earlier object: it is never cleared), effectFlags and
+ *   drawDistance from gGroupedObjectDefaults[modelId]; only id comes from the record. The record's bytes for those
+ *   fields are unread.
+ * - displayList 1/2 (level model): the record's settings and effectFlags.
+ */
+export function readObjectSpawns(b: Uint8Array, p: Parts, what: string, grouped?: GroupedSpawnContext): ObjectSpawn[] {
   const out: ObjectSpawn[] = [];
   const n = Math.floor(b.length / OBJECT_SPAWN_SIZE);
+  let stateBit2 = grouped?.stateBit2 ?? false;
+  let missingDefaults = false;
   for (let i = 0; i < n; i++) {
     const o = i * OBJECT_SPAWN_SIZE;
     const dl = u32(b, o + 0x0c);
     const beh = u32(b, o + 0x14);
+    const modelId = s32(b, o + 0x10);
     // src: src/game/Level/LevelObjects/levelobjects.c:level_spawnObjects (NULL: load model modelId from table 3;
     // 1 or 2: level model modelId, 2 hidden (viewFlags 0))
     const modelSource: SpawnModelSource = dl === 0 ? 'object' : dl === 1 ? 'level' : dl === 2 ? 'levelHidden' : 'pointer';
     if (modelSource === 'pointer') p.warnings.push(`${what} ${i}: displayList 0x${dl.toString(16)} is not 0, 1 or 2`);
+    // src: levelobjects.c:level_spawnObjects (behavior.index 0x28 or 0x42: obj->state |= 4, setStateBit2 = TRUE)
+    const bit2 = beh < 0xffff && STATE_BIT2_BEHAVIORS.includes(beh);
+    if (bit2) stateBit2 = true;
+    const fromDefaults = grouped !== undefined && dl === 0;
     const spawn: ObjectSpawn = {
       index: i,
       x: s16(b, o + 0x00),
@@ -251,7 +297,7 @@ export function readObjectSpawns(b: Uint8Array, p: Parts, what: string): ObjectS
       rotZ: s16(b, o + 0x0a),
       displayList: dl,
       modelSource,
-      modelId: s32(b, o + 0x10),
+      modelId,
       // src: levelobjects.c:level_spawnObjects (behavior.index < 0xFFFF indexes gObjectBehaviors)
       behaviorIndex: beh < 0xffff ? beh : null,
       behaviorFunc: beh < 0xffff ? null : beh,
@@ -259,6 +305,7 @@ export function readObjectSpawns(b: Uint8Array, p: Parts, what: string): ObjectS
       scaleX: f(b, o + 0x20),
       scaleY: f(b, o + 0x24),
       scaleZ: f(b, o + 0x28),
+      settingsFrom: 'record',
       hasShadow: u8(b, o + 0x2c),
       shadowSize: u8(b, o + 0x2d),
       cullRadiusXZ: u16(b, o + 0x2e),
@@ -267,14 +314,46 @@ export function readObjectSpawns(b: Uint8Array, p: Parts, what: string): ObjectS
       id: u8(b, o + 0x33),
       inactive: u8(b, o + 0x34),
       material: s32(b, o + 0x38),
-      state: u8(b, o + 0x3c),
-      effectFlags: u16(b, o + 0x3e),
+      state: (u8(b, o + 0x3c) & ~8) | (bit2 ? 4 : 0),
+      // src: levelobjects.c:level_spawnObjects (obj->effectFlags = 0; base.effectFlags only for displayList 1/2)
+      effectFlags: dl === 1 || dl === 2 ? u16(b, o + 0x3e) : 0,
       drawDistance: u16(b, o + 0x40),
     };
-    const unread = account(p, b, o, OBJECT_SPAWN_SIZE, [[0x1c, 0x20, 'pad1C'], [0x35, 0x38, 'pad35'], [0x3d, 0x3e, 'pad3D'], [0x42, 0x44, 'pad42']]);
+    const pads: [number, number, string][] = [[0x1c, 0x20, 'pad1C'], [0x35, 0x38, 'pad35']];
+    if (fromDefaults) {
+      // src: levelobjects.c:level_spawnObjects (i >= gUngroupedObjectCount: gGroupedObjectDefaults[id])
+      const d = grouped.defaults?.[modelId];
+      if (!d) missingDefaults = true;
+      spawn.settingsFrom = 'gGroupedObjectDefaults';
+      spawn.hasShadow = d?.hasShadow ?? null;
+      spawn.shadowSize = d?.shadowSize ?? null;
+      spawn.cullRadiusXZ = d?.cullRadiusXZ ?? null;
+      spawn.cullRadiusY = d?.cullRadiusY ?? null;
+      spawn.flags = d?.flags ?? null;
+      spawn.state = d ? (d.state & ~8) | (stateBit2 ? 4 : 0) : null;
+      spawn.effectFlags = d?.effectFlags ?? null;
+      spawn.drawDistance = d?.drawDistance ?? null;
+      pads.push(
+        [0x2c, 0x2d, 'hasShadow'],
+        [0x2d, 0x2e, 'shadowSize'],
+        [0x2e, 0x30, 'cullRadiusXZ'],
+        [0x30, 0x32, 'cullRadiusY'],
+        [0x32, 0x33, 'flags'],
+        [0x3c, 0x3d, 'state'],
+        [0x3d, 0x3e, 'pad3D'],
+        [0x3e, 0x40, 'effectFlags'],
+        [0x40, 0x42, 'drawDistance'],
+      );
+    } else {
+      pads.push([0x3d, 0x3e, 'pad3D']);
+      if (dl !== 1 && dl !== 2) pads.push([0x3e, 0x40, 'effectFlags']);
+    }
+    pads.push([0x42, 0x44, 'pad42']);
+    const unread = account(p, b, o, OBJECT_SPAWN_SIZE, pads.sort((x, y) => x[0] - y[0]));
     if (unread) spawn.unread = unread;
     out.push(spawn);
   }
+  if (missingDefaults) p.warnings.push(`${what}: gGroupedObjectDefaults not found, grouped spawn settings unknown`);
   // rom_loadPathTo returns the unpacked size, which the packer rounds up to 16; level_spawnObjects divides by 0x44
   // and never reads the rest.
   const tail = n * OBJECT_SPAWN_SIZE;
@@ -397,9 +476,13 @@ export interface TriggerZone {
   subTypeData: number;
   data1: number;
   data2: number;
+  /** 0 for ZONE_TYPE_SOUND and ZONE_TYPE_TUNE_CHANNEL zones: zone_loadObjects clears it (the record's value is in unread). */
   data3: number;
   unread?: Unread;
 }
+
+/** Zone types whose data3 zone_loadObjects sets to 0 at load (ZONE_TYPE_SOUND, ZONE_TYPE_TUNE_CHANNEL). */
+const DATA3_CLEARED = [2, 7];
 
 export const TRIGGER_ZONE_SIZE = 0x34;
 
@@ -409,6 +492,8 @@ export function readTriggerZones(b: Uint8Array, p: Parts): TriggerZone[] {
   if (b.length % TRIGGER_ZONE_SIZE) p.warnings.push(`TriggerZone: ${b.length} bytes is not a multiple of 0x34`);
   for (let o = 0; o + TRIGGER_ZONE_SIZE <= b.length; o += TRIGGER_ZONE_SIZE) {
     const kind = u8(b, o + 0x15);
+    // src: src/game/Zone/ZoneBounds/zonebounds.c:zone_loadObjects (type SOUND or TUNE_CHANNEL: zones[i].data3 = 0)
+    const clear3 = DATA3_CLEARED.includes(kind >> 2);
     out.push({
       index: out.length,
       x: s16(b, o),
@@ -430,11 +515,13 @@ export function readTriggerZones(b: Uint8Array, p: Parts): TriggerZone[] {
       subTypeData: u8(b, o + 0x17),
       data1: u32(b, o + 0x18),
       data2: u32(b, o + 0x1c),
-      data3: u32(b, o + 0x20),
+      data3: clear3 ? 0 : u32(b, o + 0x20),
     });
     // sinPitch, cosPitch, sinYaw, cosYaw: overwritten on load by src/game/Zone/ZoneState/zonestate.c:zone_cacheAngles
     // (called from zone_computeAllBounds) before anything reads them.
-    const unread = account(p, b, o, TRIGGER_ZONE_SIZE, [[0x24, 0x34, 'sinPitch..cosYaw']]);
+    const pads: [number, number, string][] = clear3 ? [[0x20, 0x24, 'data3']] : [];
+    pads.push([0x24, 0x34, 'sinPitch..cosYaw']);
+    const unread = account(p, b, o, TRIGGER_ZONE_SIZE, pads);
     if (unread) out[out.length - 1].unread = unread;
   }
   return out;

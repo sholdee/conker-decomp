@@ -1,6 +1,7 @@
 // Tables of the game's .data that the level data refers to:
 //   gSkyTextureSets   (src/game/Env/Sky/sky.c)              LevelHeader.skyTextureSet -> five first texture ids
 //   gLevelAssetLists  (src/game/Level/LevelModels/levelmodels.c) LevelHeader.assetList -> zero-terminated texture ids
+//   gGroupedObjectDefaults (src/game/Level/ObjectTables/objecttables.c) per model id: the settings of grouped spawns
 // US addresses come from the linker map (src/gen/symbols.us.ts). Other versions have no map: the tables are found
 // by their shape, which also gives the .data VRAM base when the version has none (EU, debug).
 
@@ -12,10 +13,27 @@ export interface LevelDataTables {
   skyTextureSets?: number[][];
   /** gLevelAssetLists[list]: texture ids (list 0 is NULL). */
   levelAssetLists?: (number[] | null)[];
+  /** gGroupedObjectDefaults[modelId] (include/conker/level.h:GroupedObjectDefaults). */
+  groupedObjectDefaults?: GroupedObjectDefaults[];
   /** How the tables were found, for the dev panel. */
   source: string;
   warnings: string[];
 }
+
+/** struct GroupedObjectDefaults (include/conker/level.h, size 0xC). */
+export interface GroupedObjectDefaults {
+  hasShadow: number;
+  shadowSize: number;
+  cullRadiusY: number;
+  cullRadiusXZ: number;
+  drawDistance: number;
+  flags: number;
+  state: number;
+  effectFlags: number;
+}
+
+export const GROUPED_DEFAULTS_COUNT = 114;
+const GROUPED_DEFAULTS_SIZE = 0xc;
 
 const SKY_SETS = 7;
 const SKY_FACES = 5;
@@ -101,7 +119,57 @@ function locate(ex: Explorer): LevelDataTables {
   // US links levelmodels.c's .data first, so the table opens .data; other versions are checked at the same place.
   else if (base !== undefined) out.levelAssetLists = readLists(0);
   if (!out.levelAssetLists) out.warnings.push('gLevelAssetLists not found');
+
+  const knownDefaults = ex.version.symbols.gGroupedObjectDefaults;
+  if (knownDefaults !== undefined && base !== undefined) {
+    const at = knownDefaults - base;
+    if (at >= 0 && at + GROUPED_DEFAULTS_COUNT * GROUPED_DEFAULTS_SIZE <= d.length && groupedDefaultsShape(d, at))
+      out.groupedObjectDefaults = readGroupedDefaults(d, at);
+  } else {
+    // No map: the table is the only run of 114 records of its shape in .data/.rodata (word-aligned: the debug build
+    // does not align it to 16 as US does).
+    const hits: number[] = [];
+    for (let at = 0; at + GROUPED_DEFAULTS_COUNT * GROUPED_DEFAULTS_SIZE <= d.length; at += 4) if (groupedDefaultsShape(d, at)) hits.push(at);
+    if (hits.length === 1) out.groupedObjectDefaults = readGroupedDefaults(d, hits[0]);
+    else if (hits.length > 1) out.warnings.push(`gGroupedObjectDefaults: ${hits.length} candidates`);
+  }
+  if (!out.groupedObjectDefaults) out.warnings.push('gGroupedObjectDefaults not found');
   return out;
+}
+
+// src: include/conker/level.h:GroupedObjectDefaults; read by src/game/Level/LevelObjects/levelobjects.c:level_spawnObjects
+function readGroupedDefaults(d: Uint8Array, at: number): GroupedObjectDefaults[] {
+  const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  return Array.from({ length: GROUPED_DEFAULTS_COUNT }, (_, i) => {
+    const o = at + i * GROUPED_DEFAULTS_SIZE;
+    return {
+      hasShadow: d[o],
+      shadowSize: d[o + 1],
+      cullRadiusY: dv.getInt16(o + 2),
+      cullRadiusXZ: dv.getInt16(o + 4),
+      drawDistance: dv.getUint16(o + 6),
+      flags: d[o + 8],
+      state: d[o + 9],
+      effectFlags: dv.getUint16(o + 10),
+    };
+  });
+}
+
+/**
+ * Whether 114 GroupedObjectDefaults could start at `at`: hasShadow 0/1/2/0xFF, radii >= 0, object_status flags below
+ * 0x40, state below 8, effectFlags below 0x200 (the values the US table holds), and most records with flags set.
+ */
+function groupedDefaultsShape(d: Uint8Array, at: number): boolean {
+  let withFlags = 0;
+  for (let i = 0; i < GROUPED_DEFAULTS_COUNT; i++) {
+    const o = at + i * GROUPED_DEFAULTS_SIZE;
+    const hs = d[o];
+    if (hs > 2 && hs !== 0xff) return false;
+    if (d[o + 2] & 0x80 || d[o + 4] & 0x80) return false;
+    if (d[o + 8] >= 0x40 || d[o + 9] >= 8 || d[o + 10] >= 2) return false;
+    if (d[o + 8]) withFlags++;
+  }
+  return withFlags >= GROUPED_DEFAULTS_COUNT / 2;
 }
 
 /** Texture ids of sky set `set`: face f covers tiles texList[f] + col * 12 + row (6 columns, 12 rows). */

@@ -94,7 +94,7 @@ export interface LevelData {
   particleSlots: ParticleResource[];
   sky: SkyData | null;
   /** The quadtree node bitmap and, when the level geometry is available, the rebuilt map-0 quadtree it indexes. */
-  pvs: (PvsBitmap & { tree: QuadTree | null }) | null;
+  pvs: (PvsBitmap & { tree: QuadTree | null; treeError?: string }) | null;
   pvsCodes: PvsCodes | null;
   warnings: string[];
 }
@@ -140,7 +140,7 @@ export async function loadLevelData(ex: Explorer, level: number): Promise<LevelD
     cylinderSets: (await get<BoundCylinderSet[]>(ids.cylinderSets)) ?? [],
     particleSlots: (await get<ParticleResource[]>(ids.particleSlots)) ?? [],
     sky,
-    pvs: await get<PvsBitmap & { tree: QuadTree | null }>(ids.pvs),
+    pvs: await get<PvsBitmap & { tree: QuadTree | null; treeError?: string }>(ids.pvs),
     pvsCodes: await get<PvsCodes>(ids.pvsCodes),
     warnings,
   };

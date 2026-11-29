@@ -15,7 +15,7 @@ import { u16 } from '../../core/bytes.ts';
 import { levelDataTables } from './datatables.ts';
 import { BANK, LEVEL_COUNT, levelAssetIds, levelName, loadLevelData, mapped, PLACEMENT, skyAssetId, type LevelPart } from './level.ts';
 import { decodePvs, readPvsCodes } from './pvs.ts';
-import { levelQuadTree } from './quadtree.ts';
+import { levelQuadTree, type QuadTree } from './quadtree.ts';
 import { readSkyData } from './sky.ts';
 import {
   newParts,
@@ -28,12 +28,29 @@ import {
   readParticleResources,
   readSpawnPoints,
   readTriggerZones,
+  spawnsSetStateBit2,
   taskCountOffset,
   type LevelHeaderLayout,
   type Parts,
 } from './structs.ts';
 
-type Links = { id: string; rel: string }[];
+/**
+ * A link and whether its target may be absent by design (`optional`: the level pieces a level does not have, such as
+ * a header's link to a placement table the level lacks). A missing required target is a warning, not a dropped link.
+ */
+export type Links = { id: string; rel: string; optional?: boolean }[];
+
+/** Each piece's link builder, by format id (for unfilteredLinks). */
+const LINK_SPECS = new Map<string, PieceSpec<never>>();
+
+/** The links of a decoded level data asset before missing targets are dropped (tests check them). */
+export async function unfilteredLinks(ex: Explorer, id: string): Promise<Links> {
+  const a = ex.asset(id);
+  const spec = a && LINK_SPECS.get(a.format);
+  if (!a || !spec?.links) return [];
+  const v = (await ex.decode(a)).value as LevelPart<string, never>;
+  return spec.links(v.items, v.level, ex);
+}
 
 const headerLayout = (ex: Explorer): LevelHeaderLayout => (ex.version.id === 'debug' ? 'debug' : 'retail');
 
@@ -60,6 +77,7 @@ function levelOf(path: number[]): number | null {
 const has = (ex: Explorer, id: string) => ex.asset(id) !== undefined;
 
 function piece<T>(spec: PieceSpec<T>): FormatModule<LevelPart<string, T>> {
+  LINK_SPECS.set(spec.id, spec as unknown as PieceSpec<never>);
   const all: Exporter<LevelPart<string, T>>[] = [
     {
       id: 'json',
@@ -91,16 +109,39 @@ function piece<T>(spec: PieceSpec<T>): FormatModule<LevelPart<string, T>> {
       const p = newParts();
       const level = levelOf(asset.path!);
       const items = spec.read(bytes, p, asset, ex);
+      const links = resolveLinks(spec.links?.(items, level, ex), ex, p);
       return {
         value: { part: spec.id, level, levelName: level === null ? null : levelName(level), items },
         covered: p.covered,
         padding: p.padding,
         warnings: p.warnings.length ? p.warnings : undefined,
-        links: spec.links?.(items, level, ex).filter((l, i, all) => has(ex, l.id) && all.findIndex((m) => m.id === l.id) === i),
+        links,
       };
     },
     exporters,
   };
+}
+
+/**
+ * Deduplicates links and drops the ones whose target is absent: silently when the link is optional, with a warning
+ * otherwise (test/leveldata.test.ts lists the known cases).
+ */
+function resolveLinks(links: Links | undefined, ex: Explorer, p: Parts): { id: string; rel: string }[] | undefined {
+  if (!links) return undefined;
+  // A target is required when any of its links is (the level geometry is optional as context, required by a spawn).
+  const required = new Set(links.filter((l) => !l.optional).map((l) => l.id));
+  const out: { id: string; rel: string }[] = [];
+  const seen = new Set<string>();
+  for (const l of links) {
+    if (seen.has(l.id)) continue;
+    seen.add(l.id);
+    if (has(ex, l.id)) out.push({ id: l.id, rel: l.rel });
+    else if (required.has(l.id)) {
+      const rel = links.find((m) => m.id === l.id && !m.optional)!.rel;
+      p.warnings.push(`links to ${l.id} (${rel}), which this ROM does not have`);
+    }
+  }
+  return out;
 }
 
 const json = (name: string, v: unknown): ExportFile => ({
@@ -109,13 +150,13 @@ const json = (name: string, v: unknown): ExportFile => ({
   data: JSON.stringify(v, (_, x) => (x instanceof Uint8Array ? Array.from(x) : x), 1),
 });
 
-/** Links every level piece shares: the level's header and geometry. */
+/** Links every level piece shares: the level's header and geometry (for navigation: optional). */
 const levelLinks = (level: number | null): Links =>
   level === null
     ? []
     : [
-        { id: levelAssetIds(level).header, rel: 'level header' },
-        { id: levelAssetIds(level).geometry, rel: 'level geometry' },
+        { id: levelAssetIds(level).header, rel: 'level header', optional: true },
+        { id: levelAssetIds(level).geometry, rel: 'level geometry', optional: true },
       ];
 
 const isPlacement = (i: number) => (path: number[]) => path.length === 3 && path[0] === BANK.placement && path[1] < LEVEL_COUNT && path[2] === i;
@@ -146,9 +187,14 @@ export const levelHeader = piece({
     const out: Links = [];
     if (level !== null) {
       const ids = levelAssetIds(level);
-      out.push({ id: ids.geometry, rel: 'level geometry' }, { id: ids.tasks, rel: 'task list' }, { id: ids.objects, rel: 'object spawns' });
-      for (const [k, id] of Object.entries(ids)) if (k in PLACEMENT) out.push({ id, rel: k });
-      out.push({ id: ids.pvs, rel: 'quadtree node bitmap' });
+      // A level has the pieces it uses: none of these is required by the header itself.
+      out.push(
+        { id: ids.geometry, rel: 'level geometry', optional: true },
+        { id: ids.tasks, rel: 'task list', optional: true },
+        { id: ids.objects, rel: 'object spawns', optional: true },
+      );
+      for (const [k, id] of Object.entries(ids)) if (k in PLACEMENT) out.push({ id, rel: k, optional: true });
+      out.push({ id: ids.pvs, rel: 'quadtree node bitmap', optional: true });
     }
     // src: src/game/Collision/MapBackground/mapbackground.c:collision_initMapBackground (skyMode 4 loads 0xD/skyTextureSet)
     if (h.skyMode === 4) out.push({ id: skyAssetId(h.skyTextureSet), rel: 'sky data' });
@@ -188,7 +234,16 @@ export const objectSpawns = piece({
   title: 'Object spawns',
   src: 'src/game/Level/LevelObjects/levelobjects.c:level_spawnObjects',
   claims: (path) => (path.length === 2 && path[0] === BANK.objects && path[1] < LEVEL_COUNT) || isPlacement(PLACEMENT.groupedObjects)(path),
-  read: (b, p, a) => readObjectSpawns(b, p, a.path![0] === BANK.objects ? 'ObjectSpawn' : 'grouped ObjectSpawn'),
+  read: (b, p, a, ex) => {
+    if (a.path![0] === BANK.objects) return readObjectSpawns(b, p, 'ObjectSpawn');
+    // src: src/game/Level/LevelObjects/levelobjects.c:level_spawnObjects (the grouped list follows the level's bank
+    // 0x0B list: gGroupedObjectDefaults, and setStateBit2 carried over from it)
+    const ungrouped = ex.asset(`t/${BANK.objects}/${a.path![1]}`);
+    return readObjectSpawns(b, p, 'grouped ObjectSpawn', {
+      defaults: levelDataTables(ex).groupedObjectDefaults,
+      stateBit2: ungrouped ? spawnsSetStateBit2(ex.unpacked(ungrouped)) : false,
+    });
+  },
   links: spawnLinks,
 });
 
@@ -227,7 +282,16 @@ export const linkGroups = piece({
   src: 'src/game/Player/LinkGroups/linkgroups.c:player_loadLinkGroups',
   claims: isPlacement(PLACEMENT.linkGroups),
   read: (b, p) => readObjGroups(b, p),
-  links: (_, level) => (level === null ? [] : [...levelLinks(level), { id: levelAssetIds(level).groupedObjects, rel: 'grouped objects' }, { id: levelAssetIds(level).aimPoints, rel: 'aim points' }]),
+  // Required only when a member of that kind refers to the table.
+  links: (groups, level) => {
+    if (level === null) return [];
+    const kinds = new Set(groups.flatMap((g) => g.members.map((m) => m.kind)));
+    return [
+      ...levelLinks(level),
+      { id: levelAssetIds(level).groupedObjects, rel: 'grouped objects', optional: !kinds.has(2) },
+      { id: levelAssetIds(level).aimPoints, rel: 'aim points', optional: !kinds.has(3) },
+    ];
+  },
 });
 
 export const zones = piece({
@@ -307,13 +371,22 @@ export const quadPvs = piece({
   read: (b, p, a, ex) => {
     const codes = ex.asset(`t/${BANK.quadPvs}/${a.path![1] + 1}`);
     if (!codes) throw new Error('the code table (next entry) is missing');
-    // The leaf count comes from the rebuilt quadtree when the level geometry is there, else from the stream; the
-    // two agree on every level of every ROM (test/leveldata.test.ts).
-    const tree = levelQuadTree(ex, a.path![1] >> 1);
+    // The leaf and node counts come from the stream (authoritative). The quadtree rebuilt from the level geometry is
+    // an optional extra (it reads another format's bank): when it fails or disagrees it is left out, with the reason
+    // in treeError, so the bank 0x05 decode never depends on it. On every local ROM it matches (test/leveldata.test.ts).
     const m = decodePvs(b, ex.unpacked(codes), p);
-    if (tree && tree.cells.length !== m.leafCount)
-      p.warnings.push(`rebuilt quadtree has ${tree.cells.length} leaves, the bitmap ${m.leafCount} rows`);
-    return { ...m, tree };
+    let tree: QuadTree | null = null;
+    let treeError: string | undefined;
+    try {
+      tree = levelQuadTree(ex, a.path![1] >> 1);
+    } catch (e) {
+      treeError = `quadtree rebuild failed: ${(e as Error).message}`;
+    }
+    if (tree && (tree.cells.length !== m.leafCount || tree.nodes.length !== m.nodeCount)) {
+      treeError = `rebuilt quadtree has ${tree.cells.length} leaves and ${tree.nodes.length} nodes, the bitmap ${m.leafCount} rows of ${m.nodeCount}`;
+      tree = null;
+    }
+    return treeError ? { ...m, tree, treeError } : { ...m, tree };
   },
   links: (_, level) => (level === null ? [] : [...levelLinks(level), { id: levelAssetIds(level).pvsCodes, rel: 'code table' }]),
 });

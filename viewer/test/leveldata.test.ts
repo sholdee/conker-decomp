@@ -3,15 +3,26 @@
 
 import { describe, expect, it } from 'vitest';
 import { rangeBytes } from '../src/core/bytes.ts';
-import { LEVELDATA_FORMATS, loadLevelData } from '../src/formats/leveldata/index.ts';
+import { LEVELDATA_FORMATS, loadLevelData, unfilteredLinks } from '../src/formats/leveldata/index.ts';
 import { levelDataTables } from '../src/formats/leveldata/datatables.ts';
 import { decodePvs, pvsStride } from '../src/formats/leveldata/pvs.ts';
-import { newParts } from '../src/formats/leveldata/structs.ts';
+import { newParts, readObjectSpawns } from '../src/formats/leveldata/structs.ts';
 import { zoneShape } from '../src/formats/leveldata/plot.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
 const IDS = new Set(LEVELDATA_FORMATS.map((f) => f.id));
 const BANKS = [0x05, 0x0b, 0x0c, 0x0d, 0x15];
+
+/**
+ * Required link targets that the retail and debug ROMs lack (docs/formats/leveldata.md, "Missing targets"):
+ * levels 17 and 62 have bank 0x0B spawns of level models (displayList 1/2) but no level model table or header, and
+ * level 28 has a bitmap code table (5/57) without its bitmap (5/56), which collision_loadQuadNodeBitmap then never uses.
+ */
+const KNOWN_MISSING = [
+  't/5/57: links to t/5/56 (bitmap), which this ROM does not have',
+  't/11/17: links to t/4/17 (level models), which this ROM does not have',
+  't/11/62: links to t/4/62 (level models), which this ROM does not have',
+];
 
 /** Expected asset counts per format (US; EU and debug differ only where noted). */
 const US_COUNTS: Record<string, number> = {
@@ -66,6 +77,45 @@ describe('pvs helpers', () => {
   });
 });
 
+describe('object spawn settings', () => {
+  // Two 0x44-byte spawns: model 1, displayList NULL; the first with behavior 0x28.
+  const spawns = (behaviors: number[]) => {
+    const b = new Uint8Array(behaviors.length * 0x44);
+    const dv = new DataView(b.buffer);
+    behaviors.forEach((beh, i) => {
+      dv.setInt32(i * 0x44 + 0x10, 1);
+      dv.setUint32(i * 0x44 + 0x14, beh);
+      b[i * 0x44 + 0x2f] = 0x12; // cullRadiusXZ in the record
+      b[i * 0x44 + 0x3c] = 0x09; // state
+      b[i * 0x44 + 0x3f] = 0x05; // effectFlags
+    });
+    return b;
+  };
+  const defaults = [0, 1].map((m) => ({ hasShadow: m, shadowSize: 7, cullRadiusY: 30, cullRadiusXZ: 40, drawDistance: 900, flags: 0x21, state: 0x09, effectFlags: 0x100 }));
+
+  it('ungrouped spawns use the record (effectFlags 0 for object models)', () => {
+    const p = newParts();
+    const [a, b] = readObjectSpawns(spawns([0x28, 3]), p, 'test');
+    expect([a.settingsFrom, a.cullRadiusXZ, a.state, a.effectFlags]).toEqual(['record', 0x12, 0x05, 0]);
+    expect(b.state).toBe(0x01);
+    expect(a.unread).toEqual({ effectFlags: '0005' });
+  });
+
+  it('grouped spawns use gGroupedObjectDefaults, with the sticky state bit 2', () => {
+    const p = newParts();
+    const [a, b] = readObjectSpawns(spawns([3, 3]), p, 'test', { defaults, stateBit2: false });
+    expect([a.settingsFrom, a.hasShadow, a.cullRadiusXZ, a.cullRadiusY, a.drawDistance, a.flags, a.state, a.effectFlags]).toEqual([
+      'gGroupedObjectDefaults', 1, 40, 30, 900, 0x21, 0x01, 0x100,
+    ]);
+    expect(b.state).toBe(0x01);
+    expect(a.unread).toEqual({ cullRadiusXZ: '0012', state: '09', effectFlags: '0005' });
+    const [c] = readObjectSpawns(spawns([3]), newParts(), 'test', { defaults, stateBit2: true });
+    expect(c.state).toBe(0x05);
+    const [d] = readObjectSpawns(spawns([3]), newParts(), 'test', { defaults: undefined, stateBit2: false });
+    expect(d.cullRadiusXZ).toBeNull();
+  });
+});
+
 describe('zone footprints', () => {
   const base = { index: 0, x: 100, y: 0, z: 200, xSize: 50, ySize: 10, zSize: 20, pitch: 0, inactive: 0, kind: 0, type: 0, typeName: '', areaTypeName: '', flags: 0, subTypeData: 0, data1: 0, data2: 0, data3: 0 };
   it('rotates boxes by yaw like zone_isOutside', () => {
@@ -84,6 +134,7 @@ for (const v of ALL) {
       const ex = await explorer(v);
       const counts: Record<string, number> = {};
       const problems: string[] = [];
+      const missingAll: string[] = [];
       for (const a of ex.assets.values()) {
         if (!IDS.has(a.format)) continue;
         counts[a.format] = (counts[a.format] ?? 0) + 1;
@@ -92,10 +143,17 @@ for (const v of ALL) {
         const cov = rangeBytes([...d.covered, ...(d.padding ?? [])]);
         if (cov !== len) problems.push(`${a.id}: covers ${cov} of ${len}`);
         if (rangeBytes(d.covered) + rangeBytes(d.padding ?? []) !== cov) problems.push(`${a.id}: covered and padding overlap`);
-        for (const w of d.warnings ?? []) problems.push(`${a.id}: ${w}`);
-        for (const l of d.links ?? []) if (!ex.asset(l.id)) problems.push(`${a.id}: link to missing ${l.id}`);
+        const missing: string[] = [];
+        for (const w of d.warnings ?? []) (w.startsWith('links to ') ? missing : problems).push(`${a.id}: ${w}`);
+        for (const l of d.links ?? []) if (!ex.asset(l.id)) problems.push(`${a.id}: kept a link to missing ${l.id}`);
+        // The unfiltered links: every absent target is optional by design or one of the known, warned cases.
+        for (const l of await unfilteredLinks(ex, a.id))
+          if (!ex.asset(l.id) && !l.optional && !missing.includes(`${a.id}: links to ${l.id} (${l.rel}), which this ROM does not have`))
+            problems.push(`${a.id}: silently dropped required link ${l.id}`);
+        missingAll.push(...missing);
       }
       expect(problems).toEqual([]);
+      expect(missingAll.sort()).toEqual(v === 'ects' ? [] : [...KNOWN_MISSING].sort());
       if (v === 'ects') {
         // ECTS banks are shifted and some layouts differ: not claimed yet.
         expect(counts).toEqual({});
@@ -128,13 +186,15 @@ for (const v of ALL) {
         expect(t.warnings).toEqual([]);
         expect(t.skyTextureSets?.length).toBe(7);
         expect(t.levelAssetLists?.length).toBe(5);
+        expect(t.groupedObjectDefaults?.length).toBe(114);
+        if (v === 'eu' && hasRom('us')) expect(t.groupedObjectDefaults).toEqual(levelDataTables(await explorer('us')).groupedObjectDefaults);
       });
 
       it('agrees with the C on counts and cross references', async () => {
         const ex = await explorer(v);
         for (let level = 0; level < 69; level++) {
           const d = await loadLevelData(ex, level);
-          expect(d.warnings, `level ${level}`).toEqual([]);
+          expect(d.warnings.filter((w) => !KNOWN_MISSING.includes(w)), `level ${level}`).toEqual([]);
           if (!d.header) continue;
           // gLevelTaskIds holds LevelHeader.taskCount ids (collision_loadMapSettings).
           expect(d.taskIds.length, `level ${level} tasks`).toBe(d.header.taskCount);
@@ -144,6 +204,24 @@ for (const v of ALL) {
               if (m.kind === 2) expect(m.index, `level ${level} link`).toBeLessThan(d.groupedObjects.length);
               if (m.kind === 3) expect(m.index, `level ${level} link`).toBeLessThan(d.aimPoints.length);
             }
+          // Grouped spawns with displayList NULL take their settings from gGroupedObjectDefaults[modelId]
+          // (level_spawnObjects); everything else from the record.
+          const defaults = levelDataTables(ex).groupedObjectDefaults!;
+          for (const o of d.groupedObjects) {
+            if (o.displayList !== 0) {
+              expect(o.settingsFrom).toBe('record');
+              continue;
+            }
+            const g = defaults[o.modelId];
+            expect(o.settingsFrom, `level ${level} grouped ${o.index}`).toBe('gGroupedObjectDefaults');
+            expect([o.hasShadow, o.shadowSize, o.cullRadiusXZ, o.cullRadiusY, o.flags, o.effectFlags, o.drawDistance]).toEqual([
+              g.hasShadow, g.shadowSize, g.cullRadiusXZ, g.cullRadiusY, g.flags, g.effectFlags, g.drawDistance,
+            ]);
+            expect((o.state! & ~4) >>> 0).toBe(g.state & ~8 & ~4);
+          }
+          for (const o of d.objects) expect(o.settingsFrom).toBe('record');
+          // zone_loadObjects clears data3 of sound and tune channel zones.
+          for (const z of d.zones) if (z.type === 2 || z.type === 7) expect(z.data3).toBe(0);
           // Spawn point links stay inside the table.
           for (const s of d.spawnPoints) expect(s.link, `level ${level} spawn link`).toBeLessThan(d.spawnPoints.length);
           // Textured skies have their sky data.

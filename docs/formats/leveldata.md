@@ -40,7 +40,7 @@ unpacked sizes up to 16, and `level_spawnObjects` ignores the rest. They are zer
 |---|---|---|---|
 | 0x00 | u16 | farPlane | fog far plane, gDefaultFar |
 | 0x02 | u16 | nearPlane | near plane |
-| 0x04 | u8 | unk4 | 0xFF in every level |
+| 0x04 | u8 | unk4 | unread (no `gLevelHeader->unk4` access; `collision_loadMapSettings` reads `LevelSettingsAsset.unk4`, another struct); the same non-zero value in every level |
 | 0x05 | u8[3] | backgroundRed/Green/Blue | gBackgroundColour (`collision_initMapBackground`) |
 | 0x08 | u8 | skyMode | index into gSkyDrawFuncs: 0 `env_drawBackgroundFill`, 1 `screen_drawStarSky`, 2 `env_drawSkyGradient`, 3 `env_drawMapBackgroundFill`, 4 `env_drawSkybox` |
 | 0x09 | u8 | skyTextureSet | bank 0x0D entry and gSkyTextureSets row (mode 4) |
@@ -74,9 +74,9 @@ unpacked sizes up to 16, and `level_spawnObjects` ignores the rest. They are zer
 | 0x4A | u8 | postUpdateCallback | |
 | 0x4B | u8 | assetList | gLevelAssetLists index: texture ids that `level_loadModels` preloads (linked as `tex/N`) |
 
-"Unread" fields were checked against every `gLevelHeader` access in `src/`; they count as padding, and their
-bytes are shown in the decoded value (`unread`) when they are not zero. On US, `pad22` holds values in all 67
-headers (for example `00 6E 6E C8 C8 C8 C8`), `pad20` in 5 and `pad15` in 2; no US code reads them.
+"Unread" fields were checked against every `gLevelHeader` access in `src/` (no `.s` file uses `gLevelHeader`);
+they count as padding, and their bytes are shown in the decoded value (`unread`) when they are not zero. On US,
+`unk4` and `pad22` are not zero in all 67 headers, `pad20` in 5 and `pad15` in 2; no US code reads them.
 
 The task list (entry 1) is `u16` task ids, `LevelHeader.taskCount` of them; each is a bank 0x14 entry
 (`script_loadTask`: `rom_loadPath(.., 2, 20, id)`).
@@ -84,7 +84,9 @@ The task list (entry 1) is `u16` task ids, `LevelHeader.taskCount` of them; each
 ## ObjectSpawn (bank 0x0B; bank 0x0C index 2)
 
 `include/conker/level.h:ObjectSpawn`, 0x44 bytes. `level_spawnObjects` concatenates bank 0x0B (the ungrouped
-list) and 0x0C/2 (the grouped list) into `db_Object_array`.
+list) and 0x0C/2 (the grouped list) into `db_Object_array`. The decoder outputs each object's settings as
+`level_spawnObjects` leaves them in the `WorldObject`, not always the record's bytes; `settingsFrom` says where
+they come from.
 
 | off | type | field | notes |
 |---|---|---|---|
@@ -96,20 +98,31 @@ list) and 0x0C/2 (the grouped list) into `db_Object_array`.
 | 0x18 | u32 | data | moveData.data |
 | 0x1C | u8[4] | pad1C | unread |
 | 0x20 | f32[3] | scaleX, scaleY, scaleZ | |
-| 0x2C | u8 | hasShadow | ungrouped only; grouped objects take gGroupedObjectDefaults[modelId] |
-| 0x2D | u8 | shadowSize | " |
-| 0x2E | u16 | cullRadiusXZ | " |
-| 0x30 | u16 | cullRadiusY | " |
-| 0x32 | u8 | flags | object_status (ungrouped) |
-| 0x33 | u8 | id | unique_id, 0 = assign a free one |
+| 0x2C | u8 | hasShadow | (S) |
+| 0x2D | u8 | shadowSize | (S) |
+| 0x2E | u16 | cullRadiusXZ | (S); 0 = `level_setObjectCullRadius` computes both radii from the model's vertices |
+| 0x30 | u16 | cullRadiusY | (S) |
+| 0x32 | u8 | flags | (S) object_status |
+| 0x33 | u8 | id | unique_id; on an ungrouped spawn 0 = `level_findFreeObjectId` picks one |
 | 0x34 | u8 | inactive | |
 | 0x35 | u8[3] | pad35 | unread |
 | 0x38 | s32 | material | floorHitAttrib |
-| 0x3C | u8 | state | bit 3 cleared on load |
+| 0x3C | u8 | state | (S) `state & ~8`, then `\| 4` for behaviors 0x28 and 0x42 |
 | 0x3D | u8 | pad3D | unread |
-| 0x3E | u16 | effectFlags | |
-| 0x40 | u16 | drawDistance | |
+| 0x3E | u16 | effectFlags | read only for level models (displayList 1/2); otherwise the object's effectFlags is 0 |
+| 0x40 | u16 | drawDistance | (S) |
 | 0x42 | u8[2] | pad42 | unread |
+
+(S): the per-object settings. For a **grouped** spawn with displayList NULL (`i >= gUngroupedObjectCount`, every
+grouped spawn on US, EU and debug) `level_spawnObjects` takes hasShadow, shadowSize, cullRadiusXZ, cullRadiusY,
+object_status, state, effectFlags and drawDistance from `gGroupedObjectDefaults[modelId]`
+(`include/conker/level.h:GroupedObjectDefaults`, 12 bytes x 114 in `Level/ObjectTables/objecttables.c`; US
+from the linker map, EU and debug found by shape). Only `id` comes from the record, and the record's bytes for
+those fields count as unread padding (their non-zero values are in `unread`). The state is
+`defaults.state & ~8`, `| 4` once any earlier object of the level (either list) had behavior 0x28 or 0x42: the C's
+`setStateBit2` is never cleared, so the decoder carries it over from the level's bank 0x0B list. For grouped
+spawns with displayList 1/2 and for all ungrouped spawns the settings come from the record. The decoder outputs
+null for (S) fields only when the defaults table is missing (no local ROM).
 
 ## Placement table (bank 0x0C)
 
@@ -128,20 +141,22 @@ list) and 0x0C/2 (the grouped list) into `db_Object_array`.
   xSize, height ySize, crossed from local z < 0 to z >= 0). The local frame is the offset rotated by yaw:
   `lx = dx cos - dz sin`, `lz = dx sin + dz cos`. `flags` bit 0: only near the ground; bits 2 and 3 select how
   `zone_computeAllBounds` tests the zone. data1-3 are per type (camera zones hand the zone to the camera as
-  message 1; sound and tune-channel zones get data3 cleared on load).
+  message 1). For `ZONE_TYPE_SOUND` (2) and `ZONE_TYPE_TUNE_CHANNEL` (7) zones `zone_loadObjects` sets data3 to 0
+before anything reads it: the decoder outputs 0, counts the four bytes as padding and shows a non-zero record
+value in `unread` (10 such zones on US).
 - **SpawnPoint** (index 6, 0x18 bytes): `s16 pos[3]; u8 tilt, facing` (256 units per turn)`; f32 cameraEye[3];
   u8 unk14; s8 doorWalkTime, link; u8 pad17`.
 - **CamPose** (index 8, 0x18 bytes): `s16 x, y, z; u8 pad6[6]; f32 pitch, yaw, roll` (degrees). `pad6` is not
-  read by any CamPose reader (`cameracommands.c`, `cameracmd.c`) but is not zero in 337 of the US poses (for
-  example `00 00 00 00 06 03`); it counts as padding and its bytes are shown.
+  read by any CamPose reader (`cameracommands.c`, `cameracmd.c`) but is not zero in 337 of the US poses; it counts
+  as padding and its bytes are shown.
 - **Cylinder sets** (index 9): `BoundCylinderSet {u32 offset; u16 count; u16 id}` entries up to one with
   offset 0, then the `BoundCylinder {s16 x, z, y, h; u16 r}` records the offsets point at (relative to the
   file). `r` bit 15 marks a keep-out cylinder.
 - **ParticleResource** (index 10, 60 bytes): 15 x `{u16 id; u16 flags}`. `id` is a bank 0x00 entry (particle
   sprite texture), 0xFF = unused; `flags & 0xFF7F` is the slot's kind rows, bit 0x80 its parity phase.
 - **Index 7** is present in 10 US levels, always one 0x18-byte record, and nothing reads it. Its bytes have the
-  AimPointDef shape (`x, y, z, 100.0, 0.8, 0`, the same values in every level that has one); the decoder shows
-  them that way and counts them as padding (dead data).
+  AimPointDef shape (a position, then the same radius-like values in every level that has one, and a zero word);
+  the decoder shows them that way and counts them as padding (dead data).
 
 ## Sky data (bank 0x0D)
 
@@ -151,7 +166,11 @@ each cut into 6 x 12 tiles of 60 x 30. Face f's tile (col, row) is texture `gSky
 col * 12 + row` (a `.data` table: US from the linker map, EU and debug found by its shape), and byte
 `f * 72 + col * 12 + row` of the file is the tile's format: 0 = CI8 (palette at +0x800), 1 = CI4 (palette at
 +0x400). Faces 0-3 are the sides (z = -180, x = -180, z = 180, x = 180), face 4 the top; face 5, the bottom, is
-drawn only in LEVEL_W1_BARN_OUTSIDE and reuses set 0's tiles. With an expansion pak the game preloads 360
+drawn only in LEVEL_W1_BARN_OUTSIDE and reuses face 0's textures and format bytes of the same set
+(`texSet = (i == 5) ? 0 : i` in `env_drawSkybox` is a face index, not a set). One run-time override: when
+`D_800DBEAC` is set (task done bit 0x14 & 1 at load, or sequence event 0x7F), set 1 face 2 draws texture
+`D_1673 + col * 3 + row - 10` (0x1673 is an undefined symbol) for rows 4-6 of columns 2-3 instead
+(`env_drawSkyFace`). With an expansion pak the game preloads 360
 textures from `gSkyTextureSets[set][0]`, which is not the lowest of the five.
 
 ## Quadtree node bitmap (bank 0x05)
@@ -180,7 +199,11 @@ first. `func_150183D0` records each row's start (byte and bit) so rows can be de
 
 The node and leaf counts are not stored. The decoder takes the leaf count from the stream (every split makes
 four children, so `nodeCount = (4 * leafCount - 1) / 3`, and only one leaf count uses up the stream) and
-rebuilds the quadtree from the level geometry (`collision_addDlTris`, `collision_buildQuadNode`). The rebuilt
+rebuilds the quadtree from the level geometry (`collision_addDlTris`, `collision_buildQuadNode`). The rebuild is
+optional: the stream's counts are authoritative, and when the geometry is missing, fails to decode or gives other
+counts the bitmap still decodes, with `tree` null and the reason in `treeError`. It reads bank 0x04 through a
+TEMPORARY stand-in (`TEMP_LEVEL_GEOMETRY` in `quadtree.ts`: file table entry 0, then `ModelAsset` +0/+0x28)
+that the model module's accessor replaces at merge; the result is cached per ROM and level. The rebuilt
 trees have exactly the leaf and node counts the bitmaps imply on every level of US, EU and debug. The overlap test
 is an exact separating-axis test standing in for the game's hand-written Voorhies test
 (`math_triBoxOverlap`); a triangle touching the box counts as overlapping in both.
@@ -190,6 +213,23 @@ whole bytes after that are never read; in three US levels (12, 23, 29) some hold
 the stream is zero up to the 16-byte rounded size. Level 28 has a code table but no bitmap (the game then
 loads the table and does not use it).
 
+## Links
+
+Each decoded piece links to the assets it refers to: object models `t/3/N` (displayList NULL), the level's model
+table `t/4/L` (displayList 1/2), tasks `t/20/N`, particle textures `t/0/N`, sky textures `tex/N`, preloaded
+textures `tex/N` (gLevelAssetLists), the sky data of the set, and the other pieces of the level. Links to level
+pieces that a level does not have (a header's link to a placement table the level lacks, the shared
+header/geometry links) are optional and dropped silently. A missing required target is dropped with a warning.
+Known cases, the same on US, EU and debug:
+
+- Levels 17 and 62 have bank 0x0B spawn files of level models (displayList 1 and 2) but no level model table
+  (bank 0x04) and no level header: the spawns cannot load in those levels. They are leftover data.
+- Level 28 has a code table (`5/57`) without its bitmap (`5/56`); see above.
+
+No decoded field of these banks holds a `CharacterType` (characters come from the scripts and the level setup
+code), so no level data links to `t/1/N`. TriggerZone data1-3 are per zone type and not decoded per type yet;
+none of the handlers read so far uses them as a character type.
+
 ## Versions
 
 - **US, EU**: identical layouts. The `.data` tables (gSkyTextureSets, gLevelAssetLists) come from the linker map
@@ -198,11 +238,16 @@ loads the table and does not use it).
   hasCameraLimit are at 0x11-0x13 and 0x14-0x15 are pad (its taskCount at 0x11 equals every level's task list
   length). Its `.data` VRAM, found by shape, is 0x8005B0F0.
 - **ECTS (Aug 2000)**: the banks are shifted by one (an extra bank 0) and several layouts differ (75-byte level
-  headers, 16-byte spawn points, a populated placement index 0, a different sky bank). Not claimed yet.
+  headers, 16-byte spawn points, a populated placement index 0, a different sky bank). Not claimed yet: this is
+  an open follow-up task (an ECTS bank map in `level.ts` plus the header and spawn point layouts). ECTS assets
+  stay with the raw format, and the level data decoders never run on them. The 100% coverage of banks 05, 0B,
+  0C, 0D and 15 is for US, EU and debug only.
+- **gGroupedObjectDefaults**: EU's table equals US's. The debug build's differs in 54 of the 114 records (found
+  by shape at `.data` + 0x20834; it is not 16-aligned there, unlike US).
 
 ## Open questions
 
-- `LevelHeader.pad20`/`pad22` and `CamPose.pad6` hold data that no US code reads. The debug and ECTS builds may
+- `LevelHeader.unk4`/`pad20`/`pad22` and `CamPose.pad6` hold data that no US code reads. The debug and ECTS builds may
   read them.
 - The meaning of TriggerZone data1-3 per zone type, and of `unk*` fields, beyond what the readers above show.
 - Placement index 7: written by the tools for 10 levels with identical contents, read by nothing.

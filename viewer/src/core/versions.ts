@@ -42,7 +42,7 @@ export interface VersionInfo {
 }
 
 /** .data tables the extractor reads out of the game's own data. */
-export type DataSymbol = 'gTextureRomSizes' | 'gParticleTexInfos' | 'gSkyTextureSets' | 'gLevelAssetLists';
+export type DataSymbol = 'gTextureRomSizes' | 'gParticleTexInfos' | 'gSkyTextureSets' | 'gLevelAssetLists' | 'gGroupedObjectDefaults';
 
 const ROM_SIZE = 0x4000000;
 
