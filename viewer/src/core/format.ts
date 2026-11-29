@@ -29,10 +29,12 @@ export interface FormatModule<T = unknown> {
   exporters?: Exporter<T>[];
   /**
    * Optional: derived ("virtual") assets inside an asset this module claimed, e.g. the sounds of a
-   * wave ROM. Runs once per claimed asset while indexing, after all claims. Each returned asset must
-   * be uncompressed, have a `format` that names a registered module (no match() pass is made for
-   * it), and lie inside the claimed asset's ROM range; the Explorer sets `parent` to the claimed
-   * asset's id. Throwing here records an issue instead of failing the ROM.
+   * wave ROM. Runs once per claimed asset while indexing, after all claims. The claimed asset must
+   * be uncompressed (derive is not called for a compressed one: a derived asset is a raw ROM range).
+   * Each returned asset must be uncompressed, have a `format` that names a registered module (no
+   * match() pass is made for it), lie inside the claimed asset's ROM range and have an id no other
+   * asset has; the Explorer sets `parent` to the claimed asset's id. A broken rule, or a throw here,
+   * records an issue (the asset is not added) instead of failing the ROM.
    */
   derive?(asset: Asset, ex: Explorer): Asset[];
 }

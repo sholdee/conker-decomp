@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { detectByteOrder, toBigEndian } from '../src/core/rom.ts';
 import { allNodes, BANK_DEPTH, looksLikeTable, walkTables } from '../src/core/romtable.ts';
+import { Explorer } from '../src/core/explorer.ts';
+import type { Asset } from '../src/core/asset.ts';
+import type { FormatModule } from '../src/core/format.ts';
+import { FORMATS } from '../src/formats/index.ts';
 import { ALL, explorer, hasRom, rom } from './roms.ts';
 
 describe('byte order', () => {
@@ -53,3 +57,29 @@ for (const v of ALL) {
     }
   });
 }
+
+describe.skipIf(!hasRom('us'))('derived assets (FormatModule.derive) rules', () => {
+  it('records issues for a compressed parent and a duplicate id instead of throwing', async () => {
+    const r = await rom('us');
+    const base = await explorer('us');
+    const plain = [...base.assets.values()].find((a) => a.id.startsWith('fixed/') && a.rom.end - a.rom.start >= 16)!;
+    const packed = [...base.assets.values()].find((a) => a.compressed)!;
+    const kid = (id: string, p: Asset): Asset => ({ id, label: id, category: p.category, format: 'raw', rom: { start: p.rom.start, end: p.rom.start + 8 }, compressed: false });
+    const probe: FormatModule = {
+      id: 'probe',
+      label: 'probe',
+      match: (a) => a.id === plain.id || a.id === packed.id,
+      decode: () => ({ value: null, covered: [] }),
+      derive: (a) => (a.id === plain.id ? [kid('probe/1', a), kid('probe/1', a), kid(plain.id, a)] : [kid('probe/z', a)]),
+    };
+    const ex = new Explorer(r, [probe, ...FORMATS]);
+    expect(ex.children(plain.id)).toEqual(['probe/1']);
+    expect(ex.children(packed.id)).toEqual([]);
+    expect(ex.asset('probe/z')).toBeUndefined();
+    expect([...ex.issues].sort()).toEqual([
+      `${plain.id}: derived asset probe/1: duplicate asset id`,
+      `${plain.id}: derived asset ${plain.id}: duplicate asset id`,
+      `${packed.id}: derive skipped: the parent is compressed`,
+    ].sort());
+  });
+});

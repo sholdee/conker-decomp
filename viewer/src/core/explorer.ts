@@ -162,6 +162,11 @@ export class Explorer {
     for (const a of [...this.assets.values()]) {
       const f = this.byId.get(a.format);
       if (!f?.derive) continue;
+      // A derived asset reads ROM bytes directly (stored()), so a compressed parent cannot have any.
+      if (a.compressed) {
+        this.issues.push(`${a.id}: derive skipped: the parent is compressed`);
+        continue;
+      }
       let kids: Asset[];
       try {
         kids = f.derive(a, this);
@@ -172,6 +177,10 @@ export class Explorer {
       for (const k of kids) {
         if (k.compressed || k.rom.start < a.rom.start || k.rom.end > a.rom.end || !this.byId.has(k.format)) {
           this.issues.push(`${a.id}: derived asset ${k.id} is compressed, outside its parent or has no format`);
+          continue;
+        }
+        if (this.assets.has(k.id)) {
+          this.issues.push(`${a.id}: derived asset ${k.id}: duplicate asset id`);
           continue;
         }
         k.parent = a.id;

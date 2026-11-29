@@ -55,13 +55,18 @@ directly.
 ## Derived ("virtual") assets
 A format can make parts of an asset addressable as their own assets, for example each sound in the
 wave ROM (`snd/<k>`), each instrument blob (`inst/<n>`) or each sequence (`seq/<n>`).
-- Add `derive(asset, ex): Asset[]` to the format module. It runs once for each asset that the
-  module claimed, after all claims and before `describe`.
-- Each derived asset must be uncompressed and lie inside its parent's ROM range. It must name a
-  registered `format` directly: no `match()` pass is made for it. Give that format
-  `match: () => false`. The Explorer sets `parent` to the claimed asset's id, and records an issue
-  (it does not add the asset) when a rule is broken. A `derive` that throws also records an issue.
-- `ex.unpacked(derived)` returns the parent's bytes in that range.
+- Add `derive(asset, ex): Asset[]` to the format module. It runs once for each uncompressed asset
+  that the module claimed, after all claims and before `describe`.
+- The parent must be uncompressed. For a compressed parent the Explorer does not call `derive` and
+  records an issue. (A derived asset is a raw ROM range; slicing a parent's unpacked bytes is not
+  supported yet.)
+- Each derived asset must be uncompressed and lie inside its parent's ROM range. Its `id` must be
+  unique among all assets, including other modules' derived assets. It must name a registered
+  `format` directly: no `match()` pass is made for it. Give that format `match: () => false`. The
+  Explorer sets `parent` to the claimed asset's id, and records an issue (it does not add the
+  asset) when a rule is broken. A `derive` that throws also records an issue.
+- `ex.unpacked(derived)` returns the ROM bytes in that range, which are the parent's bytes because
+  the parent is uncompressed.
 - Coverage skips derived assets. The parent's `decode` must report the covered bytes. Do not count
   them twice.
 - The ROM tree shows derived assets under their parent. The Library lists them by `category`.
