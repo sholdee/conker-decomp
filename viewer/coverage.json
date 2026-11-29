@@ -1,11 +1,11 @@
 {
   "us": {
-    "identifiedPct": 96.6221,
-    "decodedPct": 93.1894,
+    "identifiedPct": 97.9086,
+    "decodedPct": 94.4758,
     "bytes": {
       "unknown": 0,
-      "undecoded": 2266848,
-      "decoded": 62538329,
+      "undecoded": 1403529,
+      "decoded": 63401648,
       "padding": 503976,
       "code": 1695703,
       "meta": 104008
@@ -40,9 +40,9 @@
       "texture": {
         "assets": 7760,
         "stored": 9494881,
-        "decodedStored": 7231939,
+        "decodedStored": 8094723,
         "unpacked": 16305205,
-        "coveredUnpacked": 12051184,
+        "coveredUnpacked": 14002480,
         "errors": 0
       },
       "particle-texture": {
@@ -80,9 +80,9 @@
       "levelmodels": {
         "assets": 59,
         "stored": 1792347,
-        "decodedStored": 1791812,
+        "decodedStored": 1792347,
         "unpacked": 4621272,
-        "coveredUnpacked": 4619352,
+        "coveredUnpacked": 4621272,
         "errors": 0
       },
       "quadpvs": {
@@ -400,12 +400,12 @@
     }
   },
   "eu": {
-    "identifiedPct": 96.62,
-    "decodedPct": 93.1918,
+    "identifiedPct": 97.9086,
+    "decodedPct": 94.4804,
     "bytes": {
       "unknown": 0,
-      "undecoded": 2268285,
-      "decoded": 62539985,
+      "undecoded": 1403529,
+      "decoded": 63404741,
       "padding": 502699,
       "code": 1693887,
       "meta": 104008
@@ -440,9 +440,9 @@
       "texture": {
         "assets": 7762,
         "stored": 9496318,
-        "decodedStored": 7231939,
+        "decodedStored": 8096160,
         "unpacked": 16307253,
-        "coveredUnpacked": 12051184,
+        "coveredUnpacked": 14004528,
         "errors": 0
       },
       "particle-texture": {
@@ -480,9 +480,9 @@
       "levelmodels": {
         "assets": 59,
         "stored": 1792326,
-        "decodedStored": 1791791,
+        "decodedStored": 1792326,
         "unpacked": 4621272,
-        "coveredUnpacked": 4619352,
+        "coveredUnpacked": 4621272,
         "errors": 0
       },
       "quadpvs": {
@@ -800,12 +800,12 @@
     }
   },
   "debug": {
-    "identifiedPct": 96.5282,
-    "decodedPct": 93.4221,
+    "identifiedPct": 97.815,
+    "decodedPct": 94.7089,
     "bytes": {
       "unknown": 0,
-      "undecoded": 2329855,
-      "decoded": 62694512,
+      "undecoded": 1466313,
+      "decoded": 63558054,
       "padding": 327597,
       "code": 1653132,
       "meta": 103768
@@ -840,9 +840,9 @@
       "texture": {
         "assets": 7808,
         "stored": 9576797,
-        "decodedStored": 7251291,
+        "decodedStored": 8114298,
         "unpacked": 16422677,
-        "coveredUnpacked": 12064176,
+        "coveredUnpacked": 14015472,
         "errors": 0
       },
       "particle-texture": {
@@ -880,9 +880,9 @@
       "levelmodels": {
         "assets": 60,
         "stored": 1783875,
-        "decodedStored": 1783340,
+        "decodedStored": 1783875,
         "unpacked": 4617656,
-        "coveredUnpacked": 4615736,
+        "coveredUnpacked": 4617656,
         "errors": 0
       },
       "quadpvs": {
@@ -1208,12 +1208,12 @@
     }
   },
   "ects": {
-    "identifiedPct": 96.3123,
-    "decodedPct": 82.0265,
+    "identifiedPct": 97.2824,
+    "decodedPct": 82.9967,
     "bytes": {
       "unknown": 0,
-      "undecoded": 2474793,
-      "decoded": 55047062,
+      "undecoded": 1823717,
+      "decoded": 55698138,
       "padding": 7113953,
       "code": 2382064,
       "meta": 90992
@@ -1248,9 +1248,9 @@
       "texture": {
         "assets": 8427,
         "stored": 9671887,
-        "decodedStored": 7225422,
+        "decodedStored": 7863746,
         "unpacked": 19848186,
-        "coveredUnpacked": 14532208,
+        "coveredUnpacked": 16042992,
         "errors": 0
       },
       "protoviews": {
@@ -1296,9 +1296,9 @@
       "levelmodels": {
         "assets": 69,
         "stored": 1880944,
-        "decodedStored": 1868192,
+        "decodedStored": 1880944,
         "unpacked": 4938272,
-        "coveredUnpacked": 4903008,
+        "coveredUnpacked": 4938272,
         "errors": 0
       },
       "quadpvs": {
