@@ -31,6 +31,8 @@ export interface VersionInfo {
   pageKey: number;
   /** VRAM of the game's .data (game_data_VRAM), where the decompressed data blob is loaded. */
   dataVram?: number;
+  /** VRAM of the init code (init_VRAM; the TLB maps it, boot_mapCodeSegment). conker.<ver>.yaml `init`. */
+  initVram: number;
   /** The compressed texture pool (texture_getRomAddress) and its expected item count. */
   texturePool: { start: number; end: number; count: number };
   rootTable: number;
@@ -55,6 +57,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     debugger: { start: 0x19ea88, end: 0x1a37e0 },
     pageKey: 0x8039ccca,
     dataVram: 0x80082b20,
+    initVram: 0x10001000, // conker.us.yaml init vram
     texturePool: { start: 0x1a37e0, end: 0xab1941, count: 7762 },
     rootTable: 0xab1950,
     fixed: [
@@ -75,6 +78,8 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     gameRzip: 0x427b0,
     debugger: { start: 0x19ede8, end: 0x1a3b40 },
     pageKey: 0x8039ccca,
+    dataVram: 0x80082eb0, // conker.eu.yaml game_data vram (the game code's %hi/%lo pairs reach gUcodeRomTable there)
+    initVram: 0x10001000, // conker.eu.yaml init vram
     texturePool: { start: 0x1a3b40, end: 0xab223e, count: 7764 },
     rootTable: 0xab2240,
     fixed: [
@@ -83,7 +88,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
       // init / init_data / ucode: init_data starts with rspboot (undefined_syms.us.txt: rspbootTextStart =
       // D_800290D0, the start of init_data) and ends where boot_romEntry starts clearing .bss
       // (src/init/Boot/EntryPoint/entrypoint.s); the microcode block (0x13A60 bytes) follows it.
-      { id: 'init', label: 'init code', start: 0x1000, end: 0x29400, kind: 'code', note: 'init_VRAM 0x10001000 (as US)' },
+      { id: 'init', label: 'init code', start: 0x1000, end: 0x29400, kind: 'code', note: 'init_VRAM 0x10001000 (conker.eu.yaml)' },
       { id: 'init_data', label: 'init data', start: 0x29400, end: 0x2d810, kind: 'code', note: 'init_data VRAM 0x80000000 + ROM offset' },
       { id: 'ucode', label: 'RSP microcode', start: 0x2d810, end: 0x2d810 + 0x13a60, kind: 'code', note: 'gUcodeRomTable (sequence.c)' },
     ],
@@ -97,13 +102,15 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     gameRzip: 0x22240,
     debugger: { start: 0x189840, end: 0x199ba0 },
     pageKey: 0x8039ccca,
+    dataVram: 0x8005b0f0, // conker.debug.yaml game_data vram (the game code's %hi/%lo pairs reach gUcodeRomTable there)
+    initVram: 0x10001000, // conker.debug.yaml init vram
     texturePool: { start: 0x199ba0, end: 0xabbcfd, count: 7810 },
     rootTable: 0xabbd00,
     fixed: [
       { id: 'header', label: 'ROM header', start: 0x0, end: 0x40, kind: 'meta' },
       { id: 'boot', label: 'IPL3 boot code', start: 0x40, end: 0x1000, kind: 'code' },
       // init / init_data / ucode: as for EU (docs/formats/code.md).
-      { id: 'init', label: 'init code', start: 0x1000, end: 0xa4e0, kind: 'code', note: 'VRAM 0x80001000 (the header entry point; assumed)' },
+      { id: 'init', label: 'init code', start: 0x1000, end: 0xa4e0, kind: 'code', note: 'init_VRAM 0x10001000 (conker.debug.yaml)' },
       { id: 'init_data', label: 'init data', start: 0xa4e0, end: 0xd2b0, kind: 'code', note: 'init_data VRAM 0x80000000 + ROM offset' },
       { id: 'ucode', label: 'RSP microcode', start: 0xd2b0, end: 0xd2b0 + 0x13a60, kind: 'code', note: 'gUcodeRomTable (sequence.c)' },
     ],
@@ -117,13 +124,14 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     gameRaw: { start: 0x26040, end: 0x23da50 },
     debugger: { start: 0x23da50, end: 0x246e10 },
     pageKey: 0,
+    initVram: 0x10001000, // conker.ects.yaml init vram
     texturePool: { start: 0x246e10, end: 0xb802df, count: 8429 },
     rootTable: 0xb802e0,
     fixed: [
       { id: 'header', label: 'ROM header', start: 0x0, end: 0x40, kind: 'meta' },
       { id: 'boot', label: 'IPL3 boot code', start: 0x40, end: 0x1000, kind: 'code' },
       // init / init_data / ucode: as for EU (docs/formats/code.md).
-      { id: 'init', label: 'init code', start: 0x1000, end: 0x9db0, kind: 'code', note: 'VRAM 0x80001000 (the header entry point; assumed)' },
+      { id: 'init', label: 'init code', start: 0x1000, end: 0x9db0, kind: 'code', note: 'init_VRAM 0x10001000 (conker.ects.yaml)' },
       { id: 'init_data', label: 'init data', start: 0x9db0, end: 0xcaf0, kind: 'code', note: 'init_data VRAM 0x80000000 + ROM offset' },
       { id: 'ucode', label: 'RSP microcode', start: 0xcaf0, end: 0xcaf0 + 0x13a60, kind: 'code', note: 'gUcodeRomTable (sequence.c)' },
     ],

@@ -1,8 +1,9 @@
 // Code analysis over every code asset of a ROM (cached per Explorer), and the per-asset listing.
 //   1. function starts: the linker map (US), else jal targets + region starts + `addiu $sp, -N` after a return
 //   2. labels: branch targets, and data words that point inside a function (jump tables)
-//   3. %hi/%lo pairs: lui + addiu/load/store on the same register (reset at function starts and after
-//      unconditional jumps), kept when the address lands in a known segment
+//   3. %hi/%lo pairs (pairs.ts): lui + addiu/load/store on the same register, also through IDO's
+//      `addu $at, $at, $tN` index form (reset at function starts and after unconditional jumps), kept
+//      when the address lands in a known segment
 //   4. cross-references: calls, jumps, %hi/%lo pairs and data words, by target
 // The listing is a flat row table (types.ts: R) the view renders lazily; every byte is on some row.
 
@@ -10,12 +11,13 @@ import { u32 } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import { decode } from '../../n64/mips.ts';
 import { decode as decodeRsp } from '../../n64/rsp.ts';
+import { scanPairs } from './pairs.ts';
 import { codeSpace, objInfo, sectionAt, segmentAt, type Space } from './space.ts';
 import { R, upper, type CodeListing, type LocalSym, type ObjInfo, type Region } from './types.ts';
 
 interface Global {
   space: Space;
-  /** Sorted symbol table: map symbols (US) plus names made up for the rest. */
+  /** Sorted symbol table: map symbols (US) or symbol_addrs.<v>.txt names, plus names made up for the rest. */
   addrs: Uint32Array;
   sizes: Uint32Array;
   names: string[];
@@ -51,7 +53,8 @@ function buildGlobal(space: Space): Global {
   // 1 + 2: control flow.
   const funcs = new Set<number>();
   const labels = new Set<number>();
-  if (space.mapped) for (let i = 0; i < table.addrs.length; i++) if (table.funcs[i]) funcs.add(table.addrs[i]);
+  // Map functions (US) and symbol_addrs.<v>.txt functions (other versions).
+  for (let i = 0; i < table.addrs.length; i++) if (table.funcs[i]) funcs.add(table.addrs[i]);
   for (const { r, b } of mips) {
     if (!space.mapped) funcs.add(r.vram);
     let retAt = -1;
@@ -85,43 +88,29 @@ function buildGlobal(space: Space): Global {
     refs.to.push(to >>> 0);
     refs.kind.push(kind);
   };
-  const hi = new Int32Array(32);
-  const hiAt = new Int32Array(32);
   for (const { id, r, b } of mips) {
     const pp = pairs.get(id) ?? { at: [], addr: [] };
     pairs.set(id, pp);
     const done = new Set<number>();
-    hi.fill(-1);
-    let resetAfter = -1;
-    for (let o = r.start; o + 4 <= r.end; o += 4) {
-      const pc = (r.vram + o - r.start) >>> 0;
-      if (funcs.has(pc) || o === resetAfter) hi.fill(-1);
-      const w = u32(b, o);
-      if (w === 0) continue;
-      const i = decode(w, pc);
-      if (i.flow === 'call' && i.target !== undefined) ref(pc, i.target, 0);
-      else if (i.flow === 'jump' && i.target !== undefined && funcs.has(i.target)) ref(pc, i.target, 1);
-      if (i.flow === 'jump' || i.flow === 'jr') resetAfter = o + 8;
-      if (i.pair === 'lui') {
-        hi[i.rt] = (i.word & 0xffff) << 16;
-        hiAt[i.rt] = o;
-        continue;
-      }
-      if ((i.pair === 'addiu' || i.pair === 'load' || i.pair === 'store') && hi[i.rs] !== -1) {
-        const addr = (hi[i.rs] + i.simm) >>> 0;
-        if (segmentAt(segs, addr) || segmentAt(segs, addr - 1)) { // an end address (gPageSlots = init .bss end) counts too
-          if (!done.has(hiAt[i.rs])) {
-            done.add(hiAt[i.rs]);
-            pp.at.push(hiAt[i.rs]);
-            pp.addr.push(addr);
-          }
-          pp.at.push(o);
+    scanPairs(b, r.start, r.end, r.vram, {
+      funcStart: (pc) => funcs.has(pc),
+      insn: (i, pc) => {
+        if (i.flow === 'call' && i.target !== undefined) ref(pc, i.target, 0);
+        else if (i.flow === 'jump' && i.target !== undefined && funcs.has(i.target)) ref(pc, i.target, 1);
+      },
+      pair: (luiOff, o, addr, pc) => {
+        // An end address (gPageSlots = init .bss end) counts too.
+        if (!segmentAt(segs, addr) && !segmentAt(segs, addr - 1)) return;
+        if (!done.has(luiOff)) {
+          done.add(luiOff);
+          pp.at.push(luiOff);
           pp.addr.push(addr);
-          ref(pc, addr, 2);
         }
-      }
-      if (i.writes > 0) hi[i.writes] = -1;
-    }
+        pp.at.push(o);
+        pp.addr.push(addr);
+        ref(pc, addr, 2);
+      },
+    });
     // Pairs were pushed out of order (a lui before its lo): sort by offset.
     const ord = pp.at.map((_, k) => k).sort((x, y) => pp.at[x] - pp.at[y]);
     pairs.set(id, { at: ord.map((k) => pp.at[k]), addr: ord.map((k) => pp.addr[k]) });
@@ -195,28 +184,44 @@ function buildGlobal(space: Space): Global {
   return { space, addrs, sizes, names: flat.map((e) => e.n), funcs: fn, synthetic: syn, labels, pairs, refs };
 }
 
+/** The word at CPU address `a` in a code asset's bytes (primary segments only), or undefined. */
+function wordAt(space: Space, a: number): number | undefined {
+  for (const sg of space.segs) {
+    if (!sg.id || sg.alias !== undefined || a < sg.vram || a + 4 > sg.vram + sg.size) continue;
+    const p = space.plans.get(sg.id);
+    if (p && a - sg.vram + 4 <= p.bytes.length) return u32(p.bytes, a - sg.vram);
+  }
+  return undefined;
+}
+
 /** Assets that a data symbol is, or indexes (shown as links in the code view). */
-function symbolLinks(ex: Explorer, name: string): { id: string; rel: string }[] | undefined {
+function symbolLinks(ex: Explorer, space: Space, name: string, vram: number): { id: string; rel: string }[] | undefined {
   const out: { id: string; rel: string }[] = [];
   const add = (id: string, rel: string) => ex.asset(id) && out.push({ id, rel });
   switch (name) {
-    case 'gTextureRomSizes': {
-      // src: src/game/Texture/TextureLoad/textureload.c:texture_getRomAddress (the stored size of every pool texture)
-      const first = ex.pool?.items.find((t) => !t.empty);
-      if (first) add(`tex/${first.index}`, 'texture pool: one u16 stored size per texture');
+    case 'gTextureRomSizes':
+      // src: src/game/Level/LevelModels/levelmodels.c (const u16 gTextureRomSizes[NUM_TEXTURES]: the
+      // stored size of each pool texture; the pool offset of texture i is the sum of the sizes before it)
+      for (const t of ex.pool?.items ?? []) if (!t.empty) add(`tex/${t.index}`, `gTextureRomSizes[${t.index}]: its stored size`);
       break;
-    }
     case 'gParticleTexInfos':
-      // src: src/game/Sprite/LevelSpriteSetup/levelspritesetup.c (bank 00 entries)
-      for (const a of ex.assets.values()) if (a.path?.[0] === 0 && a.path.length === 2 && out.length < 8) out.push({ id: a.id, rel: 'particle texture described here' });
+      // src: src/game/Swarm/SwarmReset/swarmreset.c (ParticleTexInfo gParticleTexInfos[69]);
+      // src/game/Sprite/LevelSpriteSetup/levelspritesetup.c: entry id describes rom_findPath(&size, 2, 0, id)
+      for (let i = 0; i < 69; i++) add(`t/0/${i}`, `gParticleTexInfos[${i}] describes this texture (path [0, ${i}])`);
       break;
     case 'gUcodeRomTable':
       // src: src/game/Cutscene/Sequence/sequence.c:cutscene_loadMicrocodes
       for (const p of ex.ucode?.parts ?? []) if (p.entry !== undefined) add(`fixed/ucode/${p.id}`, `gUcodeRomTable[${p.entry}] ${p.kind}`);
       break;
     case 'gRomFiles':
-      // src: src/init/Boot/BootMain/bootmain.c (ROM range of the compressed game code)
-      add('game/code', 'ROM range of the compressed game code');
+      // src: src/init/Boot/BootMain/bootmain.c (RomFile gRomFiles[2] = { {start, end}, ... });
+      // src/game/Prop/PropMover/propmover.c reads gRomFiles[file]. Link the assets inside each range.
+      for (let k = 0; k < 2; k++) {
+        const start = wordAt(space, vram + k * 8);
+        const end = wordAt(space, vram + k * 8 + 4);
+        if (start === undefined || end === undefined || end <= start) continue;
+        for (const a of ex.assets.values()) if (a.rom && a.rom.start >= start && a.rom.end <= end && a.rom.end > a.rom.start && !a.path) out.push({ id: a.id, rel: `inside gRomFiles[${k}] (ROM 0x${start.toString(16).toUpperCase()}-0x${end.toString(16).toUpperCase()})` });
+      }
       break;
   }
   for (const id of assetNames(ex).get(name) ?? []) out.push({ id, rel: 'asset named by this symbol' });
@@ -291,7 +296,7 @@ export async function buildListing(ex: Explorer, id: string): Promise<CodeListin
             offset: off,
             kind: g.funcs[k] ? 'func' : 'data',
             obj: space.mapped && si >= 0 ? objOf.get(si) : undefined,
-            links: g.funcs[k] ? undefined : symbolLinks(ex, g.names[k]),
+            links: g.funcs[k] ? undefined : symbolLinks(ex, space, g.names[k], g.addrs[k]),
             synthetic: g.synthetic[k] ? true : undefined,
           }) - 1,
         );

@@ -75,7 +75,7 @@ export class Explorer {
       this.issues.push(`texture pool: ${(e as Error).message}`);
     }
     const uc = v.fixed.find((r) => r.id === 'ucode');
-    if (uc) this.ucode = ucodeLayout(this.game, uc.end - uc.start);
+    if (uc) this.ucode = ucodeLayout(this.game, uc.end - uc.start, this.rom.subarray(uc.start, uc.end));
     this.index();
   }
 

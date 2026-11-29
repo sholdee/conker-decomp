@@ -232,7 +232,7 @@ export default function CodeView({ asset, decoded, open }: ViewProps<CodeListing
           Back
         </button>
         <span class="fine cv-stat">
-          {msg || `${total.toLocaleString()} rows · ${l.stats.insns + l.stats.rsp ? `${(l.stats.insns + l.stats.rsp).toLocaleString()} instructions · ` : ''}${l.local.length.toLocaleString()} symbols${l.mapped ? '' : ' (no map: names made up)'}`}
+          {msg || `${total.toLocaleString()} rows · ${l.stats.insns + l.stats.rsp ? `${(l.stats.insns + l.stats.rsp).toLocaleString()} instructions · ` : ''}${l.local.length.toLocaleString()} symbols${l.mapped ? '' : ' (no map: symbol_addrs names, others made up)'}`}
         </span>
       </div>
       <div class="cv-main">
@@ -274,13 +274,14 @@ export default function CodeView({ asset, decoded, open }: ViewProps<CodeListing
             </dl>
             {sel.links && (
               <>
-                <h4>Assets</h4>
+                <h4>Assets ({sel.links.length})</h4>
                 <div class="btns">
                   {sel.links.slice(0, 40).map((k) => (
                     <button class="btn small" key={k.id + k.rel} title={k.rel} onClick={() => open(k.id)}>
                       {k.id}
                     </button>
                   ))}
+                  {sel.links.length > 40 && <span class="fine">and {sel.links.length - 40} more</span>}
                 </div>
               </>
             )}

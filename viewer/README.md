@@ -19,8 +19,11 @@ have to drop it again after a reload. **Forget ROM** deletes it.
 - `npm test`: unit tests plus full decodes of the local ROMs. It looks for `../baserom.<ver>.z64` or
   `$CONKER_ROM_DIR/baserom.<ver>.z64`. It skips a version when it does not find the ROM.
 - `npm run coverage`: decodes everything and writes `coverage.json`, which holds numbers only.
-- `npm run gen`: regenerates `src/gen/` from the decomp's headers and linker map.
+- `npm run gen`: regenerates `src/gen/` from the decomp's headers and linker map. Build the US ROM
+  first (`make` in `conker/`): gen fails when the map names source files that no longer exist.
 - `npm run build`: typechecks and builds the static site into `dist/`.
 
 How the code is organized, and the rules for adding a format, are in [AGENTS.md](AGENTS.md).
 Format specs are in [`docs/formats/`](../docs/formats/).
+- [Code: MIPS and RSP](../docs/formats/code.md): disassembly of init, game code, `.data`, the
+  debugger and the RSP microcodes, with linker-map symbols for US.
