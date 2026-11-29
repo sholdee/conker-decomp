@@ -9,6 +9,7 @@ import type { ViewProps } from '../../ui/views.ts';
 import { cleanMp3Of, decodeMp3 } from './audio.ts';
 import type { VoiceValue } from './index.ts';
 import type { Cue } from './stream.ts';
+import { rowNav } from '../../ui/rows.ts';
 
 // Colors come from the theme's CSS variables only; cue expressions cycle through these.
 const CUE_VARS = ['--cov-decoded', '--cov-code', '--accent', '--cov-meta', '--cov-undecoded', '--ok', '--warn', '--cov-padding'];
@@ -340,7 +341,13 @@ export default function VoiceView({ asset, decoded, client }: ViewProps<VoiceVal
               </thead>
               <tbody>
                 {v.cues.map((c, i) => (
-                  <tr key={c.start} style={{ borderTop: '1px solid var(--line)', cursor: 'pointer', background: c === hover ? 'var(--sel)' : undefined }} onClick={() => { setPos(c.time); play(c.time); }}>
+                  <tr
+                    key={c.start}
+                    style={{ borderTop: '1px solid var(--line)', cursor: 'pointer', background: c === hover ? 'var(--sel)' : undefined }}
+                    onClick={() => { setPos(c.time); play(c.time); }}
+                    // Up and Down move between the cues; Enter plays from the cue.
+                    {...rowNav(i === 0, () => { setPos(c.time); play(c.time); }, false)}
+                  >
                     <td style={{ padding: '3px 8px', color: 'var(--muted)' }}>{i}</td>
                     <td style={{ padding: '3px 8px' }}>{c.frame}</td>
                     <td style={{ padding: '3px 8px', fontFamily: 'var(--mono)' }}>{c.time.toFixed(3)}</td>

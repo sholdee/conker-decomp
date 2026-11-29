@@ -170,6 +170,7 @@ code, .mono { font-family: var(--mono); font-size: 12.5px; }
 .cov-page th, .cov-page td { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--line); }
 .cov-page td.num, .cov-page th.num { text-align: right; }
 .meter { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12.5px; color: var(--muted); }
+button.meter { background: none; border: 0; padding: 0; font-family: inherit; }
 
 /* ---- 3D model view (formats/model/View.tsx) ---- */
 .mv { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100%; min-height: 0; }

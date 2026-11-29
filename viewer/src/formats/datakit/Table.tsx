@@ -2,6 +2,7 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { rowNav } from '../../ui/rows.ts';
 import './datakit.css';
 
 export interface Col<R> {
@@ -44,6 +45,8 @@ export function DataTable<R>(props: {
       });
     }
   }
+  const toggleSort = (key: string) => setSort((s) => (s?.key === key ? (s.dir === 1 ? { key, dir: -1 } : null) : { key, dir: 1 }));
+  const selPos = order.findIndex((o) => o.k === props.sel);
   useEffect(() => {
     if (props.sel === undefined || !wrap.current) return;
     const tr = wrap.current.querySelector<HTMLTableRowElement>(`tr[data-k="${props.sel}"]`);
@@ -60,7 +63,11 @@ export function DataTable<R>(props: {
                 class={c.num ? 'num' : undefined}
                 title={c.title ?? 'Sort'}
                 style={{ cursor: 'pointer' }}
-                onClick={() => setSort((s) => (s?.key === c.key ? (s.dir === 1 ? { key: c.key, dir: -1 } : null) : { key: c.key, dir: 1 }))}
+                onClick={() => toggleSort(c.key)}
+                // The sort works from the keyboard too: each header is a tab stop, Enter or Space sorts.
+                tabIndex={0}
+                aria-sort={sort?.key === c.key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggleSort(c.key))}
               >
                 {c.label}
                 {sort?.key === c.key ? (sort.dir === 1 ? ' ▲' : ' ▼') : ''}
@@ -69,8 +76,16 @@ export function DataTable<R>(props: {
           </tr>
         </thead>
         <tbody>
-          {order.map(({ r, k }) => (
-            <tr key={k} data-k={k} class={(props.sel === k ? 'sel ' : '') + (props.onSel ? 'clickable' : '')} onClick={() => props.onSel?.(k)}>
+          {order.map(({ r, k }, i) => (
+            <tr
+              key={k}
+              data-k={k}
+              class={(props.sel === k ? 'sel ' : '') + (props.onSel ? 'clickable' : '')}
+              onClick={() => props.onSel?.(k)}
+              // A selectable table is one tab stop (the selected row, else the first); Up and Down move the selection.
+              {...(props.onSel ? rowNav(selPos >= 0 ? i === selPos : i === 0, () => props.onSel!(k)) : {})}
+              aria-selected={props.onSel ? props.sel === k : undefined}
+            >
               {props.cols.map((c) => (
                 <td key={c.key} class={c.num ? 'num' : c.mono ? 'mono' : undefined}>
                   {c.get(r)}

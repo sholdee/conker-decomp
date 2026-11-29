@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { CoverageReport, Decoded, TreeNode } from '../core/asset.ts';
 import type { AssetInfo, RomSummary } from '../worker/protocol.ts';
 import { createClient, type Client } from './client.ts';
-import { forgetCachedRom, loadCachedRom, saveCachedRom } from './romcache.ts';
+import { forgetCachedRom, sweepScratch } from './romcache.ts';
 import { applyTheme, getTheme, type ThemeChoice } from './theme.ts';
 import { Tree } from './Tree.tsx';
 import { DropScreen } from './DropScreen.tsx';
@@ -14,6 +14,7 @@ import { CATEGORY_LABELS, type Category } from '../core/asset.ts';
 import { assetRoute, parseHash } from './hashstate.ts';
 import { HelpOverlay } from './HelpOverlay.tsx';
 import { installKeymap, keyProps, useKeyScope } from './keys.ts';
+import { installSafariPinch } from './safaripinch.ts';
 
 type SideMode = 'library' | 'rom';
 const DEV_KEY = 'conker-explorer.dev';
@@ -48,6 +49,8 @@ export function App() {
   const search = useRef<HTMLInputElement>(null);
 
   useEffect(installKeymap, []);
+  // Safari sends a trackpad pinch as gesture events: turn them into the ctrl+wheel the viewports read.
+  useEffect(() => installSafariPinch(), []);
 
   useEffect(() => applyTheme(theme), [theme]);
   useEffect(() => localStorage.setItem(DEV_KEY, dev ? '1' : '0'), [dev]);
@@ -57,18 +60,22 @@ export function App() {
     return () => removeEventListener('hashchange', f);
   }, []);
 
+  /** Opens the dropped file, or (no file) the ROM saved in OPFS. The worker reads, checks and saves the bytes. */
   const openRom = useCallback(
-    async (bytes: Uint8Array, fromCache: boolean) => {
-      setBusy('Reading ROM…');
+    async (file: Blob | null) => {
+      const fromCache = !file;
+      setBusy(fromCache ? 'Looking for a saved ROM…' : 'Reading ROM…');
       setError(null);
       try {
-        const s = await client.open(bytes);
-        const normalized = s.normalized;
-        delete s.normalized;
-        if (!fromCache && normalized) await saveCachedRom(normalized);
+        // The page never holds the ROM: the worker reads the File (or the OPFS copy), byteswaps it in place and
+        // saves it in OPFS itself (romcache.ts).
+        const s = file ? await client.open(file, true) : await client.openCached();
+        if (!s) return;
         const [lib, rom] = await Promise.all([client.tree('library'), client.tree('rom')]);
         setTrees({ library: lib, rom });
         setSummary(s);
+        // A handle for the devtools console and the e2e tour (scripts/e2e.ts): conker.client.stats() and so on.
+        (globalThis as { conker?: unknown }).conker = { client, summary: s };
         setCoverage(null);
       } catch (e) {
         if (fromCache) await forgetCachedRom();
@@ -81,7 +88,10 @@ export function App() {
   );
 
   useEffect(() => {
-    loadCachedRom().then((b) => (b ? openRom(b, true) : setBusy(null)));
+    openRom(null);
+    // Export All's scratch zips that a closed tab left in OPFS (ExportAll.tsx). An hour old: a download from
+    // another open tab is long done by then.
+    void sweepScratch(60 * 60_000);
   }, []);
 
   // Load the routed asset.
@@ -185,7 +195,7 @@ export function App() {
   };
 
   if (!summary) {
-    return <DropScreen busy={busy} error={error} onFile={(b) => openRom(b, false)} theme={theme} setTheme={setTheme} />;
+    return <DropScreen busy={busy} error={error} onFile={(f) => openRom(f)} theme={theme} setTheme={setTheme} />;
   }
 
   return (
@@ -204,18 +214,18 @@ export function App() {
           </span>
         )}
         <span class="spacer" />
-        <div class="meter" onClick={runCoverage} title="Decode every asset and measure ROM coverage">
+        <button class="meter" onClick={runCoverage} title="Decode every asset and measure ROM coverage">
           {coverage ? (
             <>
               <CoverageBar report={coverage} />
               <span>{identifiedPct(coverage)} identified</span>
             </>
           ) : covProgress !== null ? (
-            <span>Scanning… {Math.round(covProgress * 100)}%</span>
+            <span role="status">Scanning… {Math.round(covProgress * 100)}%</span>
           ) : (
             <span class="btn small">Measure coverage</span>
           )}
-        </div>
+        </button>
         <button class="btn small" onClick={() => setExportJob({ category: null })} title="Export every asset into one zip">
           Export all
         </button>
@@ -239,7 +249,7 @@ export function App() {
       <div class={`main${info && route.page !== 'coverage' ? '' : ' no-insp'}`}>
         <aside class="sidebar">
           <div class="side-head">
-            <div class="seg" role="tablist">
+            <div class="seg" role="group" aria-label="Sidebar view">
               <button aria-pressed={mode === 'library'} onClick={() => setMode('library')}>
                 Library
               </button>

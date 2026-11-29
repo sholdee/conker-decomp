@@ -4,6 +4,7 @@ import { useMemo, useState } from 'preact/hooks';
 import type { ViewProps } from '../../../ui/views.ts';
 import type { BankValue, InstrumentValue, SoundInfo, SoundValue } from '../index.ts';
 import { KeyBar, secs, SoundFacts, usePlayer, us } from './common.tsx';
+import { rowNav } from '../../../ui/rows.ts';
 
 const PAGE = 250;
 
@@ -22,6 +23,9 @@ export default function BankView({ decoded, client, open }: ViewProps<BankValue>
     const q = filter.trim();
     return q ? all.filter(({ k }) => String(k).startsWith(q)) : all;
   }, [info, filter]);
+  // The tab stop of the sound rows: the open one, else the first shown.
+  const shown = rows.slice(0, limit).filter((r) => r.s);
+  const tabK = shown.some((r) => r.k === detail) ? detail : shown[0]?.k;
 
   const play = async (s: SoundInfo, k: number) => {
     const key = `${inst}/${k}`;
@@ -111,7 +115,12 @@ export default function BankView({ decoded, client, open }: ViewProps<BankValue>
               <tbody>
                 {rows.slice(0, limit).map(({ s, k }) =>
                   s ? (
-                    <tr key={k} class={detail === k ? 'sel click' : 'click'} onClick={() => setDetail(detail === k ? null : k)}>
+                    <tr
+                      key={k}
+                      class={detail === k ? 'sel click' : 'click'}
+                      onClick={() => setDetail(detail === k ? null : k)}
+                      {...rowNav(k === tabK, () => setDetail(detail === k ? null : k))}
+                    >
                       <td>
                         <button
                           class="btn small"

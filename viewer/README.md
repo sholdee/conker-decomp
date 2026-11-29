@@ -13,7 +13,8 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 Drop the ROM onto the page. The browser keeps the ROM in its private storage (OPFS), so you do not
-have to drop it again after a reload. **Forget ROM** deletes it.
+have to drop it again after a reload. **Forget ROM** deletes it (and the scratch files that **Export all**
+uses in Firefox and Safari; each is also deleted 10 minutes after its download, or at the next start).
 
 The model view shows models as the game draws them by default: the eye, expression and swap textures,
 the level texture animations and scrolls, the render mode table, colours and lights come from the game's
@@ -25,6 +26,13 @@ A character model also plays its animations: the **Anims** tab lists them (the m
 bank 02 clips), and the bar under the view plays, scrubs and slows them on the textured model (Space plays
 and pauses). **glTF with animations and morphs** exports the model with one skin, every clip at 30 Hz and the
 vertex morphs as morph targets ([`docs/formats/animation.md`](../docs/formats/animation.md)).
+## Browsers
+Current desktop Chrome (and Edge), Firefox and Safari, with WebGL2. Phones and tablets are not supported.
+The QA report, with what was checked in each browser, is [`docs/explorer-qa.md`](../docs/explorer-qa.md).
+- **Export all** asks where to save the zip in Chrome and Edge. Firefox and Safari have no save dialog for
+  scripts: there the zip is written to the browser's private storage first and then downloaded.
+- In a private window the browser may give the page no storage. The ROM is then not kept, and you drop it
+  again after a reload.
 
 ## Develop
 - `npm test`: unit tests plus full decodes of the local ROMs. It looks for `../baserom.<ver>.z64` or
@@ -37,6 +45,23 @@ vertex morphs as morph targets ([`docs/formats/animation.md`](../docs/formats/an
   once before `npm test`, `npm run dev` or `npm run build`; without it the audio engine tests skip and
   the "Play with game synth" buttons report that the module is missing.
 - `npm run build`: typechecks and builds the static site into `dist/`.
+- `node scripts/e2e.ts`: the end-to-end tour in Chromium, Firefox and WebKit (Playwright). It drops the ROM
+  on the page, opens one asset of each kind (model with a .glb export, the largest level, texture, sound,
+  voice, sequence through the game synth, animation, text, script, plot, cutscene, code listing), opens the
+  big trees, runs Export all, checks the console and an accessibility lint, and reloads to check that the
+  ROM comes back from storage. It prints timings and memory, and writes screenshots and a JSON report to
+  `--out` (default: the OS temp folder; keep it out of the repository, the pictures are game data).
+  Options: `--browsers chromium,firefox,webkit`, `--themes light,dark`, `--rom us`, `--steps model,code,…`,
+  `--prod` (test a production build and report the bundle sizes), `--coverage` (also run **Measure
+  coverage** in each browser: its time, the frame gaps meanwhile and the worker's memory high-water mark),
+  `--url <server>` or `--port <n>`, `--out <dir>` (screenshots; default `conker-e2e` in the OS temp folder),
+  `--json <file>` (the whole report; default `<out>/e2e-report.json`) and `--a11y-lax` (report accessibility
+  findings without failing the run). It exits 1 when a check fails, an accessibility finding included, and
+  0 with a message when the ROM is missing. The numbers in `docs/explorer-qa.md` come from
+  `node scripts/e2e.ts --prod --coverage`. Install the browsers once with
+  `npx playwright install chromium firefox webkit`. On a Linux that is not Ubuntu, WebKit also needs
+  `bash scripts/webkit-deps.sh` (two Ubuntu libraries, fetched into `~/.cache`, no root). Run it through
+  `scripts/heavy.sh` on a shared machine.
 
 How the code is organized, and the rules for adding a format, are in [AGENTS.md](AGENTS.md).
 Format specs are in [`docs/formats/`](../docs/formats/).

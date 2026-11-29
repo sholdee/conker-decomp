@@ -3,6 +3,7 @@
 import { useState } from 'preact/hooks';
 import type { ViewProps } from '../../ui/views.ts';
 import type { HuffTablesValue } from './huffman.ts';
+import { rowNav } from '../../ui/rows.ts';
 
 const cell = { padding: '3px 8px' };
 const mono = { ...cell, fontFamily: 'var(--mono)' };
@@ -53,6 +54,7 @@ export default function TablesView({ asset, decoded, open }: ViewProps<HuffTable
                 <tr
                   key={r.index}
                   onClick={() => setSel(r.index)}
+                  {...rowNav(r.index === sel, () => setSel(r.index))}
                   style={{ borderTop: '1px solid var(--line)', cursor: 'pointer', background: r.index === sel ? 'var(--sel)' : undefined }}
                 >
                   <td style={cell}>

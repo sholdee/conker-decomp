@@ -2,11 +2,11 @@
 // none, plus the stored .rzip on request) and streams the files into a zip on disk with fflate's streaming
 // Zip. Writes through showSaveFilePicker where the browser has it, otherwise collects the zip into a Blob.
 
-import { Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CATEGORY_LABELS, type Category, type ExportFile } from '../core/asset.ts';
 import type { Client } from './client.ts';
 import { saveBlob } from './download.ts';
+import { scratchName } from './romcache.ts';
 
 const enc = new TextEncoder();
 const safe = (s: string) => s.replace(/[^A-Za-z0-9._-]+/g, '_');
@@ -26,6 +26,27 @@ async function openSink(name: string): Promise<Sink> {
     const w = await handle.createWritable();
     return { write: (c) => w.write(c), close: () => w.close(), abort: () => w.abort() };
   }
+  // No picker (Firefox, Safari): stream the zip into a scratch file in OPFS and download that file, so a
+  // multi-hundred-MB export is on disk, not in memory. Each export has its own scratch file. The download reads
+  // it after close() returns, so it is deleted later: SCRATCH_LIFE after the download, or, when the tab closes
+  // first, by the sweep at the next start (App.tsx) or by Forget ROM. Without OPFS, collect the zip in memory.
+  const tmp = await scratchFile();
+  if (tmp) {
+    const w = await tmp.handle.createWritable();
+    const remove = () => tmp.dir.removeEntry(tmp.name).catch(() => undefined);
+    return {
+      write: (c) => w.write(c as Uint8Array<ArrayBuffer>),
+      close: async () => {
+        await w.close();
+        saveBlob(name, await tmp.handle.getFile(), 'application/zip');
+        setTimeout(remove, SCRATCH_LIFE);
+      },
+      abort: async () => {
+        await w.abort().catch(() => undefined);
+        await remove();
+      },
+    };
+  }
   const parts: Uint8Array[] = [];
   return {
     write: async (c) => void parts.push(c),
@@ -33,6 +54,22 @@ async function openSink(name: string): Promise<Sink> {
     abort: async () => void (parts.length = 0),
   };
 }
+
+/** How long a downloaded scratch zip stays in OPFS: time for the browser to copy it into the downloads. */
+const SCRATCH_LIFE = 10 * 60_000;
+
+async function scratchFile(): Promise<{ dir: FileSystemDirectoryHandle; handle: FileSystemFileHandle; name: string } | null> {
+  try {
+    if (typeof FileSystemFileHandle === 'undefined' || !('createWritable' in FileSystemFileHandle.prototype)) return null;
+    const dir = await navigator.storage.getDirectory();
+    const name = scratchName();
+    return { dir, name, handle: await dir.getFileHandle(name, { create: true }) };
+  } catch {
+    return null; // no OPFS (private browsing)
+  }
+}
+
+const hasPicker = () => 'showSaveFilePicker' in globalThis;
 
 export interface ExportJob {
   /** null: every category. */
@@ -69,6 +106,8 @@ export function ExportAllDialog(props: { client: Client; job: ExportJob; romTag:
       if ((e as DOMException).name === 'AbortError') return; // picker dismissed
       return setState({ phase: 'error', message: (e as Error).message });
     }
+    // fflate loads with the first export, not with the page.
+    const { Zip, ZipDeflate, ZipPassThrough } = await import('fflate');
     const list = await props.client.assetList(props.job.category);
     let written = 0;
     let pending: Promise<void> = Promise.resolve();
@@ -151,7 +190,7 @@ export function ExportAllDialog(props: { client: Client; job: ExportJob; romTag:
                 Close
               </button>
               <button class="btn small primary" onClick={run}>
-                Choose file and export
+                {hasPicker() ? 'Choose file and export' : 'Export'}
               </button>
             </div>
           </>

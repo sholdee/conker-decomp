@@ -85,6 +85,10 @@ export function RasterCanvas(props: { raster: Raster; zoom: number; bg?: string;
     <canvas
       ref={ref}
       title={props.title}
+      // With a title it is a picture; without one it repeats text that is shown next to it as text.
+      role={props.title ? 'img' : undefined}
+      aria-label={props.title}
+      aria-hidden={props.title ? undefined : 'true'}
       style={{ width: `${raster.width * zoom}px`, height: `${raster.height * zoom}px`, imageRendering: 'pixelated', display: 'block', maxWidth: '100%' }}
     />
   );

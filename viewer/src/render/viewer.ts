@@ -140,6 +140,12 @@ export class ModelViewer {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       this.renderer.render(this.scene, this.rig.camera);
+      // The first frame: the e2e tour (scripts/e2e.ts) waits for this attribute and times it.
+      const c = this.renderer.domElement;
+      if (!c.dataset.rendered) {
+        c.dataset.rendered = String(Math.round(performance.now()));
+        performance.mark?.('conker:first-render');
+      }
     });
   }
 

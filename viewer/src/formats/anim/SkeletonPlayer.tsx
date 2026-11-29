@@ -51,6 +51,8 @@ export function SkeletonPlayer({ clip, bones, client, source }: Props) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(window.devicePixelRatio);
     el.appendChild(renderer.domElement);
+    renderer.domElement.setAttribute('role', 'img');
+    renderer.domElement.setAttribute('aria-label', 'Skeleton animation in 3D. Drag to rotate, wheel to zoom.');
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, 1, 1, 20000);
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -182,6 +184,9 @@ export function SkeletonPlayer({ clip, bones, client, source }: Props) {
       lineMat.dispose();
       ptMat.dispose();
       renderer.dispose();
+      // Give the WebGL context back now, not at the next GC: stepping through clips would otherwise pile up
+      // contexts until the browser drops the oldest ones (Chrome and Safari keep 16).
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   }, [clip, bones, source]);
