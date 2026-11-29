@@ -3,5 +3,8 @@
 
 import type { FormatModule } from '../core/format.ts';
 import { leftover, padding, raw } from './basic.ts';
+import { model } from './model/index.ts';
+import { anchorset, attachmodel, levelmodels, modelasset, swarmmodel } from './modelasset/index.ts';
+import { modeldef } from './modeldef/index.ts';
 
-export const FORMATS: FormatModule[] = [padding, leftover, raw];
+export const FORMATS: FormatModule[] = [padding, leftover, model, modeldef, levelmodels, anchorset, swarmmodel, modelasset, attachmodel, raw];
