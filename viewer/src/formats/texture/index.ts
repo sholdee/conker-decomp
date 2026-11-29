@@ -16,6 +16,10 @@ export interface TextureValue {
   /** Human-readable form of info. */
   summary: string;
   guess: boolean;
+  /** Decided only by evidence that counts with a never-drawn proof, and there is none: not counted as covered. */
+  uncounted?: string;
+  /** Whether the game loads this texture, with the proof (texinfo.ts TexIndexEntry.load). */
+  load?: { status: string; proof: string };
   /** Fitting uses of the deciding evidence disagree (what they say and how the reading was picked). */
   conflict?: string;
   /** What decided the reading (EVIDENCE_LABELS), when not guessed. */
@@ -86,9 +90,10 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
     warnings.push('a guessed reading is shown but its bytes are not counted as covered');
   }
   if (e.conflict) warnings.push(e.conflict);
+  if (e.uncounted) warnings.push(e.uncounted);
   const d = decodeTexture(bytes, info, true);
   for (const n of e.notes) if (!e.guess) warnings.push(n);
-  const acc = e.guess ? { covered: [] } : accountRead(bytes, d.read!, d.used, warnings);
+  const acc = e.guess || e.uncounted ? { covered: [] } : accountRead(bytes, d.read!, d.used, warnings);
   const evidence = e.evidence
     .filter((x) => x.fits)
     .map((x) => `${x.kind}: ${describeInfo(x.info)}${x.uses > 1 ? ` (${x.uses} uses)` : ''} - ${x.src}`)
@@ -107,6 +112,8 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
       info,
       summary: describeInfo(info),
       guess: e.guess,
+      uncounted: e.uncounted,
+      load: e.load ? { status: e.load.status, proof: e.load.proof } : undefined,
       conflict: e.conflict,
       decidedBy: e.decidedBy ? EVIDENCE_LABELS[e.decidedBy] : undefined,
       candidates,

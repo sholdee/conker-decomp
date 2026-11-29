@@ -27,6 +27,17 @@ import { hudSpriteDraws } from './hudtex.ts';
 import { sprite2dTiles } from './sprite2dtex.ts';
 import { CODE_BINDS, codeBindIds, codeBindModel, runtimeTextureUses } from './runtimetex.ts';
 import { decodeTexture, roughness } from './decode.ts';
+import type { EvidenceCtx, EvidenceModule, LoadStatus } from './evidence/types.ts';
+import { sky4 } from './evidence/sky4.ts';
+import { hudfront } from './evidence/hudfront.ts';
+import { named } from './evidence/named.ts';
+import { twins } from './evidence/twins.ts';
+import { mipchain } from './evidence/mipchain.ts';
+import { ciplain } from './evidence/ciplain.ts';
+import { census } from './evidence/census.ts';
+
+/** The evidence modules (evidence/*.ts), run after the sources below and before the readings are resolved. */
+const EVIDENCE_MODULES: EvidenceModule[] = [sky4, hudfront, named, twins, mipchain, ciplain, census];
 
 /** 'colour+i4': fmt 5 of TextureDesc/Texture, an RGBA16 image followed by an I4 image of the same size. */
 export type Layout = 'plain' | 'colour+i4';
@@ -56,16 +67,41 @@ export interface Candidate {
   prior?: boolean;
 }
 
-export type EvidenceKind = 'table' | 'code' | 'sky' | 'dl' | 'dl-runtime' | 'dl-table' | 'size';
+export type EvidenceKind =
+  | 'table'
+  | 'code'
+  | 'sky'
+  | 'dl'
+  | 'dl-runtime'
+  | 'trace'
+  | 'dl-table'
+  | 'same-bytes'
+  | 'prototype'
+  | 'structure'
+  | 'size';
 
 /**
  * Evidence ranks, strongest first; the kinds within one rank are weighed together. 'dl-runtime' is the
  * tile state of a display list that samples a segment the game code binds to the texture (runtimetex.ts):
  * the same kind of evidence as a segment-0 load, so it ranks with 'dl'. 'dl-table' is weaker: a character's
  * texture-table entry that no ported code picks, read with the tile of one of the four segments the table
- * can be bound to, at the size the table records.
+ * can be bound to, at the size the table records. 'trace' is the tile state of the game's own display list
+ * in a dyntrace RAM dump, so it ranks with 'dl'. Below 'dl-table': 'same-bytes' (a byte-identical twin of a
+ * decided texture) and 'prototype' (the same texture decided in another version), then 'structure' (a test
+ * on the bytes alone). A texture decided only by these last three counts as covered only with a load status
+ * that says the game never draws it (see UNCOUNTED_KINDS).
  */
-export const EVIDENCE_RANKS: EvidenceKind[][] = [['table', 'code'], ['sky'], ['dl', 'dl-runtime'], ['dl-table']];
+export const EVIDENCE_RANKS: EvidenceKind[][] = [
+  ['table', 'code'],
+  ['sky'],
+  ['dl', 'dl-runtime', 'trace'],
+  ['dl-table'],
+  ['same-bytes', 'prototype'],
+  ['structure'],
+];
+
+/** Kinds that cover a texture only when a 'never-loaded' or 'loaded-never-drawn' LoadStatus with a proof exists. */
+export const UNCOUNTED_KINDS: EvidenceKind[] = ['same-bytes', 'prototype', 'structure'];
 
 /** Plain names of the evidence kinds, for the view. */
 export const EVIDENCE_LABELS: Record<EvidenceKind, string> = {
@@ -75,6 +111,10 @@ export const EVIDENCE_LABELS: Record<EvidenceKind, string> = {
   dl: 'a display list',
   'dl-runtime': 'a display list, through a segment the game code binds',
   'dl-table': "a display list, through a segment the model's texture table is bound to",
+  trace: "the game's own display list, captured by a dyntrace run",
+  'same-bytes': 'a byte-identical texture whose reading is decided',
+  prototype: 'the same texture, decided in another version',
+  structure: 'a structural test on the bytes',
   size: 'the file size',
 };
 
@@ -110,6 +150,13 @@ export interface TexIndexEntry {
   candidates?: Candidate[];
   evidence: Evidence[];
   notes: string[];
+  /** Whether the game loads this texture (evidence modules' status()), with the proof. */
+  load?: LoadStatus;
+  /**
+   * Decided only by an UNCOUNTED_KINDS kind with no never-loaded / loaded-never-drawn proof: the reading is shown
+   * with a badge, but its bytes are not counted as covered. The text says why.
+   */
+  uncounted?: string;
 }
 
 /** One entry of gParticleTexInfos (include/structs.h ParticleTexInfo). */
@@ -413,6 +460,27 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     }
   }
 
+  // The evidence modules (evidence/*.ts): their readings, then the load status of each texture they know.
+  const loads = new Map<number, LoadStatus>();
+  {
+    const ctx: EvidenceCtx = { ex, sizes, tables: readGameTables(ex.game, ex.version), dataVram, plain: plainInfo };
+    for (const m of EVIDENCE_MODULES) {
+      try {
+        for (const r of m.readings(ctx)) add(r.id, r.kind, r.src, r.info, r.note);
+        for (const l of m.status?.(ctx) ?? []) {
+          const had = loads.get(l.id);
+          if (!had) loads.set(l.id, l);
+          else if (had.status !== l.status) {
+            issues.push(`texture ${l.id}: evidence module ${m.key} says ${l.status}, an earlier one ${had.status}; kept 'loaded'`);
+            if (l.status === 'loaded') loads.set(l.id, l);
+          }
+        }
+      } catch (e) {
+        issues.push(`evidence module ${m.key}: ${(e as Error).message}`);
+      }
+    }
+  }
+
   // Resolve.
   const entries = new Map<number, TexIndexEntry>();
   const stats: Record<string, number> = {};
@@ -458,8 +526,13 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
       const bad = list.filter((e) => !e.fits && e.kind === 'dl');
       if (bad.length && !list.some((e) => e.fits && e.kind === 'dl'))
         notes.push(`${bad.length} display-list use(s) do not fit the size (e.g. ${describeInfo(bad[0].info)} at ${bad[0].src})`);
-      entries.set(id, { index: id, size, info: pick.info, guess: false, conflict, decidedBy: pick.kind, evidence: list, notes });
+      const load = loads.get(id);
+      let uncounted: string | undefined;
+      if (UNCOUNTED_KINDS.includes(pick.kind) && !(load && load.status !== 'loaded' && load.proof))
+        uncounted = `decided only by ${EVIDENCE_LABELS[pick.kind]}, with no proof that the game never draws it; not counted as covered`;
+      entries.set(id, { index: id, size, info: pick.info, guess: false, conflict, decidedBy: pick.kind, evidence: list, notes, load, uncounted });
       stats[pick.kind] = (stats[pick.kind] ?? 0) + 1;
+      if (uncounted) stats.uncounted = (stats.uncounted ?? 0) + 1;
       if (conflict) stats.conflict = (stats.conflict ?? 0) + 1;
     } else unresolved.push(id);
   }
@@ -471,7 +544,9 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     const candidates = guessCandidates(size, priors.get(size));
     const notes = [`no use of this texture was found that fits its ${size} bytes; the reading is a guess`];
     if (list.length) notes.push(`uses that do not fit: ${[...new Set(list.map((e) => `${describeInfo(e.info)} (${e.src})`))].slice(0, 3).join('; ')}`);
-    entries.set(id, { index: id, size, info: candidates[0].info, guess: true, candidates, evidence: list, notes });
+    const load = loads.get(id);
+    if (load) notes.push(`${load.status}: ${load.proof}`);
+    entries.set(id, { index: id, size, info: candidates[0].info, guess: true, candidates, evidence: list, notes, load });
     stats.guess = (stats.guess ?? 0) + 1;
   }
   return { entries, dataVram, skySetsAt, skySets, particleAt, particles, stats, issues };
