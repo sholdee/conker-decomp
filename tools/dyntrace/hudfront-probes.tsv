@@ -1,0 +1,21 @@
+# Probes of the hud-frontend texture sweep (viewer/src/formats/texture/evidence/hudfront.ts: HUD_TRACE_DRAWS,
+# HUD_TRACE_SWEEP). tally.py writes the rows to OUT/tally/distinct.tsv (tags 200-202).
+#
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/hudfront-probes.tsv --frames 7000 --out OUT attract
+# run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/hudfront-probes.tsv --frames 26000 --input mpfight --out OUT2 M0 M1 M2 M3 M4 M5 M6 M7 M8 M9 M10 M11 M12
+# The front-end runs boot the ROM of OUT without the warp and with button holds (dyntrace.sh passes --input only to
+# L and M scenarios), with the container command of dyntrace.sh's run() plus these --hold items (inputs.py syntax):
+#   fe1: 1600-1606:RIGHT*8/200                                   (every front-end stop)
+#   fe2: 1600-1606:RIGHT 1800-1806:A 2100-2106:DOWN*6/80 2700-2706:A*6/300   (multiplayer menus into a match)
+#   fe3: 1600-1606:RIGHT*2/200 2100-2106:A 2400-2406:DOWN*6/80 3000-3006:A 3300-3306:B 3500-3506:DOWN*4/100 4000-4006:A (options)
+#   fe4: 1600-1606:RIGHT*3/200 2200-2206:A 2500-2506:DOWN*5/80 3000-3006:A 3300-3306:B*2/200 3800-3806:LEFT*3/200 4500-4506:A*4/250 (chapters, new game)
+#   fe5: 1600-1606:RIGHT 1800-1806:A 2100-2106:A 2300-2306:DOWN*4/100 2800-2806:A 3000-3006:DOWN*3/100 3400-3406:A 3700-3706:B*3/250 4600-4606:DOWN*2/100 4900-4906:A*3/300 (mode list)
+#   pause4: the L4 warp pokes, 1500-1506:START 1600-1606:DOWN*5/60 2000-2006:A 2300-2306:B 2600-2606:START (pause menu)
+#
+# u200: every hud_drawSprite call: the HudSprite id; width | height << 8 | fmt << 16 | siz << 24;
+#       columns | rows << 8 | (frame & 0xFFFF) << 16; the call site
+hud_drawSprite	entry	u200	(s32)sprite->texId; sprite->width | (sprite->height << 8) | (sprite->fmt << 16) | (sprite->siz << 24); columns | (rows << 8) | ((frame & 0xFFFF) << 16); dyn_caller()
+# u201: texture_getAddress of an id in the HUD range 0x7B0-0xA3F: the id, the call site, the lifetime
+texture_getAddress	entry	-	(index >= 0x7B0 && index < 0xA40) ? dyn_logu(201, index, dyn_caller(), lifetime, 0) : 0
+# u202: the icon text_drawQueue draws (0-based gHudIcons index), its first id, width | height << 8 | flags << 16
+text_drawQueue	before:gHudSprite.texId = gHudIcons[icon].image;	u202	icon; (s32)gHudIcons[icon].image; gHudIcons[icon].width | (gHudIcons[icon].height << 8) | (gHudIcons[icon].flags << 16); 0
