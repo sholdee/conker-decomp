@@ -273,7 +273,7 @@ for (const v of ALL) {
     it('decodes every texture-format asset, covering every byte the reading reads', async () => {
       const ex = await explorer(v);
       const byFormat: Record<string, number> = {};
-      let guessed = 0, unexplained = 0;
+      let guessed = 0, uncounted = 0, unexplained = 0;
       for (const a of ex.assets.values()) {
         if (!['texture', 'particle-texture', 'hud-image-ids'].includes(a.format)) continue;
         const d = await ex.decode(a);
@@ -288,6 +288,12 @@ for (const v of ALL) {
           guessed++;
           continue;
         }
+        if (a.format === 'texture' && (d.value as { uncounted?: string }).uncounted) {
+          // Decided only by a twin or a structural test, with no never-loaded proof: shown, not counted.
+          expect(covered, a.id).toBe(0);
+          uncounted++;
+          continue;
+        }
         // Padding is only ever zero fill.
         for (const r of d.padding ?? []) expect(ex.unpacked(a).subarray(r.start, r.end).every((x) => x === 0), `${a.id} padding`).toBe(true);
         if (cov !== size) {
@@ -296,6 +302,7 @@ for (const v of ALL) {
         }
       }
       expect(guessed).toBe(textureIndex(ex).stats.guess ?? 0);
+      expect(uncounted).toBe(textureIndex(ex).stats.uncounted ?? 0);
       // ECTS particle files 17 and 18 hold 1 and 3 whole frames (3520 bytes each) past the frameCount of their
       // gParticleTexInfos record; the game never draws them, so they stay uncovered (with a warning).
       expect(unexplained, 'bytes of described textures that are neither read nor zero fill').toBe(v === 'ects' ? 4 * 3520 : 0);
