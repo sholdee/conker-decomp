@@ -73,8 +73,11 @@ export class GameSynth {
     this.set({ phase: 'loading', error: undefined });
     this.ready = (async () => {
       const res = await fetch(wasmUrl);
-      if (!res.ok) throw new Error('The game synth module is not built. Run "npm run build:wasm" in viewer/.');
-      const wasm = await res.arrayBuffer();
+      const wasm = res.ok ? await res.arrayBuffer() : new ArrayBuffer(0);
+      // A dev server answers a missing file with the app's HTML: check the WebAssembly magic, not the status.
+      if (new DataView(wasm).byteLength < 4 || new DataView(wasm).getUint32(0) !== 0x0061736d) {
+        throw new Error('The game synth module is not built. Run "npm run build:wasm" in viewer/.');
+      }
       const pack = await this.client.audioPack();
       const worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' });
       this.worker = worker;
