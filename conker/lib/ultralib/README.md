@@ -17,7 +17,7 @@ kinds below. A file that is not upstream's unchanged text names its kind in its 
   `os/sethwinterrupt` (keeps the IDO warning limit).
 - Project-owned: upstream's text, changed to match the ROM's 2.0G code. Every 2.0G change comes from
   the ROM's asm, and a 2.0G macro or constant is defined in the file itself (upstream's headers have
-  only the later forms). There are 18:
+  only the later forms). There are 15:
   - `gu/mtxutil` (FIX32TOF)
   - `io/contramread`, `io/contramread2`, `io/contramwrite`, `io/contramwrite2`
   - `io/contreaddata`, `io/contreaddata2`, `io/controller`
