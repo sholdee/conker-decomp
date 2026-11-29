@@ -123,7 +123,7 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
       decidedBy: e.decidedBy ? EVIDENCE_LABELS[e.decidedBy] : undefined,
       uncounted: e.uncounted,
       unused: e.unused,
-      load: verdict?.status ? { status: verdict.status, proof: verdict.why } : undefined,
+      load: verdict?.status ? { status: verdict.status, proof: verdict.proof ?? verdict.why } : undefined,
       candidates,
       evidence,
       notes: e.notes,

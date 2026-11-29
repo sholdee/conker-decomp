@@ -88,6 +88,8 @@ export interface LoadVerdict {
   notDrawn: boolean;
   /** The proof of `notDrawn` (with the module that gave it), or why it is not proven. */
   why: string;
+  /** The proof of the combined status, with the module that gave it (for the view). */
+  proof?: string;
   /** Set when one status says 'never-loaded' and another says the game loads the texture. */
   contradiction?: string;
 }
@@ -107,12 +109,12 @@ export function loadVerdict(st: readonly LoadStatus[] | undefined): LoadVerdict 
   if (never.length && (loaded.length || undrawn.length)) {
     const other = loaded[0] ?? undrawn[0];
     const contradiction = `the load statuses contradict each other: never-loaded (${tag(never[0])}) against ${other.status} (${tag(other)})`;
-    return { status: other.status, notDrawn: false, why: contradiction, contradiction };
+    return { status: other.status, notDrawn: false, why: contradiction, proof: contradiction, contradiction };
   }
   const proven = (undrawn.length ? undrawn : never).find((s) => s.proof);
-  if (undrawn.length) return { status: 'loaded-never-drawn', notDrawn: !!proven, why: proven ? tag(proven) : 'a loaded-never-drawn status without a proof' };
-  if (loaded.length) return { status: 'loaded', notDrawn: false, why: `the game loads it (${tag(loaded[0])}), and no use found gives the tile it is drawn with` };
-  return { status: 'never-loaded', notDrawn: !!proven, why: proven ? tag(proven) : 'a never-loaded status without a proof' };
+  if (undrawn.length) return { status: 'loaded-never-drawn', notDrawn: !!proven, why: proven ? tag(proven) : 'a loaded-never-drawn status without a proof', proof: tag(proven ?? undrawn[0]) };
+  if (loaded.length) return { status: 'loaded', notDrawn: false, why: `the game loads it (${tag(loaded[0])}), and no use found gives the tile it is drawn with`, proof: tag(loaded[0]) };
+  return { status: 'never-loaded', notDrawn: !!proven, why: proven ? tag(proven) : 'a never-loaded status without a proof', proof: tag(proven ?? never[0]) };
 }
 
 /** Whether the load statuses prove that the game never draws a texture (loadVerdict). */

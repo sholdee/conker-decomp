@@ -39,6 +39,7 @@ describe('texture evidence hook', () => {
     }
     expect(loadVerdict([st('never-loaded', 'a', 'x'), st('never-loaded', 'b', 'y')])).toMatchObject({ status: 'never-loaded', notDrawn: true, why: 'a [x]' });
     expect(loadVerdict([st('loaded', 'sweep')]).why).toContain('the game loads it');
+    expect(loadVerdict([st('loaded', 'sweep', 'census')]).proof).toBe('sweep [census]');
   });
 
   it('takes guess priors only from readings the game describes', () => {
