@@ -16,6 +16,10 @@ describe('camera shake decoder', () => {
     expect(d.value.frames[0]).toEqual({ pos: { x: 1, y: 2, z: 3 }, rot: { x: 4, y: 5, z: 6 } });
     expect(d.value.frames[1].rot.z).toBe(-0.5);
     expect(d.covered).toEqual([{ start: 0, end: 0x30 }]);
+    // actoractions.c starts tables 0 and 1 only.
+    expect(d.value.startedBy).toEqual([]);
+    const d0 = await camshake.decode(b, { id: 't/27/0', path: [0x1b, 0] } as Asset, {} as Explorer);
+    expect(d0.value.startedBy.length).toBe(2);
   });
 });
 
