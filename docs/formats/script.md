@@ -193,6 +193,12 @@ NULL), ECTS 180.
 | 0x14 | `u16 *dependencies` |
 | 0x18 | `u16 *relatedDependencies` (one record has NULL) |
 
+What reads the packed fields (US C): `script_findTaskIndex` matches `(packedId & 0x1FFFFFFF) + 1` and
+`script_getTaskSpawnPoint` returns `packedSpawnPoint & 0xFFF`. The only caller of `script_getTaskPackedId` is the debug
+task menu (`game/Debug/TaskMenu/taskmenu.c`), which draws a "." line above a task whose bit 31 is set: a group mark.
+No code reads bits 29 and 30 or bits 12-15 of the spawn point (every read of `gTaskManifest` is in `tasktable.c`,
+`viewer/scripts/triage/xref.ts ../conker/build gTaskManifest script_getTaskPackedId`).
+
 ECTS stores its game `.data` flat in the ROM at VRAM = ROM + 0x7FE59470. The evidence: six `lui`/`addiu`
 pairs in its game code load 0x8006D40C, which is ROM 0x213F9C + 0x7FE59470. A run of 180 such records
 starts there; ECTS's bank 0x15 has 180 tasks. With that mapping, every list pointer lands on a list that

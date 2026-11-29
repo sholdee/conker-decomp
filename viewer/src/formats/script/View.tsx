@@ -140,7 +140,7 @@ export default function TaskScriptView({ decoded, open }: ViewProps<TaskScriptVa
             <TaskChips refs={v.related} open={open} empty="none" />
             <span class="dk-muted">packedId</span>
             <span class="mono">
-              {hx(info.packedId, 8)} (id {info.id}, flags {info.idFlags})
+              {hx(info.packedId, 8)} (id {info.id}, flags {info.idFlags}{info.idFlags & 4 ? ': marked in the debug task menu' : ''})
             </span>
             {info.unkC !== undefined && (
               <>
