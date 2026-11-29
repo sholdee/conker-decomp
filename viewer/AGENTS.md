@@ -69,11 +69,20 @@ Rare's audio microcode from the ROM on an RSP interpreter. The spec is `docs/for
   ```
   `sequence` is an index into the sequence table, `sound` an index into the sound bank's instrument 0,
   `program` a bank instrument (1 and up). The second button renders offline and saves a WAV.
+  A sequence can start with channels muted: `what={{ sequence: 12, mutedChannels: 0xff00 }}` (bit n is
+  MIDI channel n). Give the mask there or in `playSequence(n, { mutedChannels })`, not in a separate call
+  after the start: the game's start enables all 16 channels.
 - For more control use `GameSynth.shared(client)` (`synth.ts`: play, stop, channel mutes, `render`) or,
   in Node and in workers, `AudioEngine` (`engine.ts`).
 - The sequence view (`formats/audio/views/SequenceView.tsx`) plays through it already: `src/audio/register.ts`
   fills the view's `registerSequenceSynth` hook and is loaded with the view (`ui/views.ts`).
 - The engine parses the bank and the sequences itself, in C. Do not feed it decoded data.
+- For a WAV file use `writeWav` of `src/formats/audio/wav.ts` (`channels: 2` for the engine's stereo PCM).
+- `viewer/wasm/` names game symbols and fields. `tools/rename.py` rewrites it; a field rename does not
+  (see `tools/RENAMING.md`). `scripts/build-wasm.sh` stops when `audiomgr.c` loses the names that
+  `wasm/audio/audiomgr_unit.c` redefines.
+- `scripts/acmd-console.ts` checks the engine's command lists against the console's (a `tools/dyntrace`
+  run). Run it again after a change to the shims or to the frame logic; the doc has the commands.
 - `client.audioPack()` returns the ROM slices the engine reads. They are game data: keep them in memory.
 
 ## How a decoder gets data
