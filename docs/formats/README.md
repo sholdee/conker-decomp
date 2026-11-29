@@ -7,3 +7,4 @@ comes from the decompiled C (the files cite their sources) and is checked agains
 - [displaylist.md](displaylist.md): the display lists of Conker's F3DEX2-derived microcode: every difference from stock F3DEX2 with its evidence, the segments, the runtime slots and how RDP state becomes a shader.
 - [models.md](models.md): character models (bank 01), model definitions (bank 11), model assets and level geometry (banks 03, 04) and the attachment, particle, swarm and anchor files of bank 09.
 - [textures.md](textures.md): texture pool files (formats recovered from the game's tables, code-cited ids, skybox sets and display lists; guessed readings are shown but not counted), particle sprite frames (bank 00), HUD image panel ids (bank 1D), PNG and Export all.
+- [audio.md](audio.md): the sound bank (ALBankFile, Rare's ROM-reference instruments and sound effects), the VADPCM wave ROM and the compact MIDI sequences (bank 0x17).

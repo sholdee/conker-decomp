@@ -55,6 +55,8 @@ export class Explorer {
   private unpackedCache = new Lru<Uint8Array>(96 << 20);
   private decodedCache = new Lru<Decoded>(256);
   private memos = new Map<string, unknown>();
+  /** Parent asset id -> ids of the assets derived from it (FormatModule.derive). */
+  private derived = new Map<string, string[]>();
 
   constructor(loaded: LoadedRom, formats: FormatModule[]) {
     this.rom = loaded.bytes;
@@ -156,6 +158,36 @@ export class Explorer {
         if (f.category) a.category = f.category;
       }
     }
+    // Derived assets (FormatModule.derive), then descriptions for everything.
+    for (const a of [...this.assets.values()]) {
+      const f = this.byId.get(a.format);
+      if (!f?.derive) continue;
+      // A derived asset reads ROM bytes directly (stored()), so a compressed parent cannot have any.
+      if (a.compressed) {
+        this.issues.push(`${a.id}: derive skipped: the parent is compressed`);
+        continue;
+      }
+      let kids: Asset[];
+      try {
+        kids = f.derive(a, this);
+      } catch (e) {
+        this.issues.push(`${a.id}: derive: ${(e as Error).message}`);
+        continue;
+      }
+      for (const k of kids) {
+        if (k.compressed || k.rom.start < a.rom.start || k.rom.end > a.rom.end || !this.byId.has(k.format)) {
+          this.issues.push(`${a.id}: derived asset ${k.id} is compressed, outside its parent or has no format`);
+          continue;
+        }
+        if (this.assets.has(k.id)) {
+          this.issues.push(`${a.id}: derived asset ${k.id}: duplicate asset id`);
+          continue;
+        }
+        k.parent = a.id;
+        this.add(k);
+        (this.derived.get(a.id) ?? this.derived.set(a.id, []).get(a.id)!).push(k.id);
+      }
+    }
     for (const a of this.assets.values()) {
       const d = this.byId.get(a.format)?.describe?.(a, this);
       if (d) Object.assign(a, Object.fromEntries(Object.entries(d).filter(([, x]) => x !== undefined)));
@@ -168,17 +200,24 @@ export class Explorer {
     return this.assets.get(id);
   }
 
-  /**
-   * A per-ROM value built once on first use (e.g. an index that several decoders share). `build` runs in the
-   * worker or in Node, like decode().
-   */
-  memo<T>(key: string, build: (ex: Explorer) => T): T {
-    if (!this.memos.has(key)) this.memos.set(key, build(this));
-    return this.memos.get(key) as T;
-  }
-
   format(id: string): FormatModule | undefined {
     return this.byId.get(id);
+  }
+
+  /** Ids of the assets derived from `id` (FormatModule.derive), in derive order. */
+  children(id: string): string[] {
+    return this.derived.get(id) ?? [];
+  }
+
+  /**
+   * Per-ROM memo for a structure several assets share (e.g. a sound bank that every derived sound
+   * reads). `fn` runs once per key; keep the value immutable. An error is not cached.
+   */
+  memo<T>(key: string, fn: (ex: Explorer) => T): T {
+    if (this.memos.has(key)) return this.memos.get(key) as T;
+    const v = fn(this);
+    this.memos.set(key, v);
+    return v;
   }
 
   /** The ROM table node at `path` (rom_findPath), or undefined if missing. */
@@ -235,7 +274,12 @@ export class Explorer {
 
   /** The raw ROM structure, in ROM order. */
   romTree(): TreeNode {
-    const leaf = (a: Asset): TreeNode => ({ id: a.id, label: a.label, asset: a.id, bytes: a.rom.end - a.rom.start });
+    const leaf = (a: Asset): TreeNode => {
+      const kids = this.derived.get(a.id);
+      const n: TreeNode = { id: a.id, label: a.label, asset: a.id, bytes: a.rom.end - a.rom.start };
+      if (kids?.length) n.children = kids.map((k) => leaf(this.assets.get(k)!));
+      return n;
+    };
     const kids: TreeNode[] = [];
     for (const r of this.version.fixed) kids.push(leaf(this.assets.get(`fixed/${r.id}`)!));
     kids.push({
@@ -323,7 +367,10 @@ export class Explorer {
     paint({ start: 0, end: 0x40 }, S.meta);
 
     // 2. Assets.
-    const list = [...this.assets.values()].filter((a) => a.category !== 'code' && a.format !== 'padding' && a.format !== 'leftover');
+    // Derived assets are skipped: their parent's decoder accounts for their bytes.
+    const list = [...this.assets.values()].filter(
+      (a) => a.category !== 'code' && a.format !== 'padding' && a.format !== 'leftover' && !a.parent,
+    );
     let done = 0;
     for (const a of list) {
       const stored = a.rom.end - a.rom.start;

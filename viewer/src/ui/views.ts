@@ -27,6 +27,14 @@ export const VIEWS: Record<string, ViewLoader> = {
   texture: () => import('../formats/texture/View.tsx'),
   'particle-texture': () => import('../formats/texture/View.tsx'),
   'hud-image-ids': () => import('../formats/texture/View.tsx'),
+  // 'texture': () => import('../formats/texture/View.tsx'),
+  'audio-bankfile': () => import('../formats/audio/views/BankView.tsx'),
+  'audio-bankdata': () => import('../formats/audio/views/ListView.tsx'),
+  'audio-waverom': () => import('../formats/audio/views/ListView.tsx'),
+  'audio-seqfile': () => import('../formats/audio/views/ListView.tsx'),
+  'audio-sound': () => import('../formats/audio/views/SoundView.tsx'),
+  'audio-inst': () => import('../formats/audio/views/InstrumentView.tsx'),
+  'audio-seq': () => import('../formats/audio/views/SequenceView.tsx'),
 };
 
 // Note for view authors: Preact 11 does not append "px" to numeric style values. Write `${n}px`.

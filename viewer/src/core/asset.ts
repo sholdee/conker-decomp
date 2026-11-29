@@ -58,6 +58,12 @@ export interface Asset {
   /** Source references for the dev panel: 'src/game/Model/ModelLoad/modelload.c:model_load'. */
   src?: string[];
   note?: string;
+  /**
+   * Set on a derived ("virtual") asset: the id of the asset whose bytes contain it (see
+   * FormatModule.derive). `rom` then lies inside the parent's ROM range. Coverage skips derived
+   * assets: the parent's decoder accounts for their bytes.
+   */
+  parent?: string;
 }
 
 /** What a format decoder returns. `value` is format-specific and goes to the format's view. */
