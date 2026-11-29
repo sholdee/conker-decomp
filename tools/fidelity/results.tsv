@@ -1,0 +1,217 @@
+scene	variant	region	pixels	mae	biasR	biasG	biasB	psnr	psnrBlur	ssim	bad%	notes
+L6-level	view	covered	62208	5.61	-3.2	-3.3	-1.3	29.29	34.71	0.945	0.2	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L6-level	view	interior	59062	5.27	-3.3	-3.4	-1.4	30.61	35.13	0.951	0.0	
+L6-level	state	covered	62208	5.61	-3.2	-3.3	-1.3	29.29	34.71	0.945	0.2	iou=1.000 gameOnly=0.0% explorerOnly=0.0% bestShift=0.25,0 maeAtBestShift=5.12
+L6-level	state	interior	59062	5.27	-3.3	-3.4	-1.4	30.61	35.13	0.951	0.0	
+L6-level	state-bilinear	covered	62208	5.72	-3.2	-3.3	-1.3	29.19	34.64	0.943	0.2	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L6-level	state-bilinear	interior	59062	5.38	-3.3	-3.4	-1.4	30.47	35.05	0.949	0.0	
+L6-level	state-nearest	covered	62208	6.17	-3.1	-3.3	-1.3	28.47	34.46	0.932	0.2	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L6-level	state-nearest	interior	59062	5.85	-3.3	-3.4	-1.4	29.52	34.84	0.935	0.0	
+L6-level	(game) full frame vs level only	frame	63072	6.47	-3.5	-1.6	7.1	20.43	21.12	0.918	12.5	otherLayers=11.7%
+L6-orbit	view	covered	62208	6.09	-3.2	-3.2	-1.5	28.72	34.24	0.944	0.3	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L6-orbit	view	interior	59390	5.81	-3.2	-3.3	-1.5	29.53	34.61	0.949	0.1	
+L6-orbit	state	covered	62208	6.09	-3.2	-3.2	-1.5	28.72	34.24	0.944	0.3	iou=1.000 gameOnly=0.0% explorerOnly=0.0% bestShift=0.25,0 maeAtBestShift=5.52
+L6-orbit	state	interior	59390	5.81	-3.2	-3.3	-1.5	29.53	34.61	0.949	0.1	
+L6-orbit	state-bilinear	covered	62208	6.20	-3.2	-3.2	-1.5	28.60	34.17	0.942	0.3	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L6-orbit	state-bilinear	interior	59390	5.93	-3.2	-3.3	-1.5	29.38	34.53	0.946	0.1	
+L6-orbit	state-nearest	covered	62208	6.69	-3.2	-3.2	-1.5	27.84	33.95	0.931	0.3	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L6-orbit	state-nearest	interior	59390	6.42	-3.2	-3.3	-1.5	28.50	34.31	0.934	0.2	
+L6-orbit	(game) full frame vs level only	frame	63072	6.01	-5.8	-1.9	4.1	20.58	21.59	0.928	11.3	otherLayers=10.4%
+L6-conker	view	covered	17963	24.61	45.8	19.4	2.4	16.08	16.32	0.805	68.7	iou=0.979 gameOnly=0.6% explorerOnly=0.0%
+L6-conker	view	interior	17146	24.19	47.2	19.6	2.5	16.16	16.27	0.818	68.4	
+L6-conker	state	covered	17963	3.79	-2.3	-1.1	-1.0	28.52	34.39	0.924	1.8	iou=0.979 gameOnly=0.6% explorerOnly=0.0% bestShift=0,0 maeAtBestShift=2.79
+L6-conker	state	interior	17146	2.79	-1.5	-0.6	-0.6	33.15	39.45	0.926	0.3	
+L6-conker	state-bilinear	covered	17963	3.84	-2.3	-1.1	-1.0	28.45	34.33	0.923	1.8	iou=0.979 gameOnly=0.6% explorerOnly=0.0%
+L6-conker	state-bilinear	interior	17146	2.84	-1.5	-0.6	-0.6	32.97	39.26	0.925	0.3	
+L6-conker	state-nearest	covered	17963	3.89	-2.3	-1.1	-1.0	28.33	34.27	0.922	1.9	iou=0.979 gameOnly=0.6% explorerOnly=0.0%
+L6-conker	state-nearest	interior	17146	2.88	-1.5	-0.6	-0.6	32.69	39.18	0.924	0.3	
+L6-conker-fog	view	covered	17017	114.84	58.6	-59.2	-184.7	5.58	5.63	0.606	100.0	iou=0.978 gameOnly=0.6% explorerOnly=0.0%
+L6-conker-fog	view	interior	16206	116.09	61.3	-59.7	-186.5	5.51	5.54	0.660	100.0	
+L6-conker-fog	state	covered	17017	5.69	-3.6	-4.6	-7.3	27.84	31.97	0.891	2.5	iou=0.978 gameOnly=0.6% explorerOnly=0.0% bestShift=0,0 maeAtBestShift=4.58
+L6-conker-fog	state	interior	16206	4.58	-2.8	-3.6	-5.8	33.57	35.29	0.895	0.0	
+L6-conker-fog	state-bilinear	covered	17017	5.69	-3.6	-4.6	-7.3	27.84	31.97	0.891	2.5	iou=0.978 gameOnly=0.6% explorerOnly=0.0%
+L6-conker-fog	state-bilinear	interior	16206	4.59	-2.8	-3.6	-5.8	33.56	35.28	0.895	0.0	
+L6-conker-fog	state-nearest	covered	17017	5.69	-3.6	-4.6	-7.3	27.84	31.97	0.891	2.5	iou=0.978 gameOnly=0.6% explorerOnly=0.0%
+L6-conker-fog	state-nearest	interior	16206	4.59	-2.8	-3.6	-5.8	33.55	35.28	0.895	0.0	
+L12-level	view	covered	61441	10.01	7.1	7.3	4.8	23.57	24.22	0.887	14.2	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L12-level	view	interior	59216	9.99	7.5	7.6	5.0	23.61	24.09	0.882	14.7	
+L12-level	state	covered	61441	10.01	7.1	7.3	4.8	23.57	24.22	0.887	14.2	iou=1.000 gameOnly=0.0% explorerOnly=0.0% bestShift=0,0 maeAtBestShift=9.99
+L12-level	state	interior	59216	9.99	7.5	7.6	5.0	23.61	24.09	0.882	14.7	
+L12-level	state-bilinear	covered	61441	10.03	7.1	7.3	4.8	23.58	24.23	0.886	14.2	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L12-level	state-bilinear	interior	59216	10.00	7.5	7.6	5.0	23.62	24.10	0.881	14.7	
+L12-level	state-nearest	covered	61441	10.55	7.2	7.3	4.8	23.14	24.00	0.851	14.5	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L12-level	state-nearest	interior	59216	10.54	7.5	7.6	5.0	23.15	23.87	0.834	15.0	
+L12-level	(game) full frame vs level only	frame	63072	5.95	-3.7	-4.6	0.4	21.50	21.97	0.883	12.6	otherLayers=13.1%
+L12-orbit	view	covered	53664	4.46	0.2	0.2	0.4	31.75	37.73	0.917	0.1	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L12-orbit	view	interior	52107	4.29	0.3	0.3	0.4	32.71	38.09	0.918	0.0	
+L12-orbit	state	covered	53664	4.46	0.2	0.2	0.4	31.75	37.73	0.917	0.1	iou=1.000 gameOnly=0.0% explorerOnly=0.0% bestShift=0.25,0.25 maeAtBestShift=3.94
+L12-orbit	state	interior	52107	4.29	0.3	0.3	0.4	32.71	38.09	0.918	0.0	
+L12-orbit	state-bilinear	covered	53664	4.50	0.2	0.2	0.4	31.67	37.58	0.915	0.1	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L12-orbit	state-bilinear	interior	52107	4.33	0.3	0.3	0.4	32.61	37.93	0.916	0.0	
+L12-orbit	state-nearest	covered	53664	4.85	0.2	0.2	0.4	30.91	36.89	0.895	0.1	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L12-orbit	state-nearest	interior	52107	4.69	0.3	0.3	0.4	31.67	37.18	0.892	0.1	
+L12-orbit	(game) full frame vs level only	frame	63072	1.87	-0.2	0.8	0.9	27.28	28.32	0.954	5.0	otherLayers=5.2%
+L12-actor1	view	covered	1592	21.72	19.3	36.0	0.1	16.97	17.75	0.720	60.2	iou=0.605 gameOnly=0.3% explorerOnly=1.4%
+L12-actor1	view	interior	1292	21.71	21.7	40.6	0.2	16.98	17.41	0.665	62.5	
+L12-actor1	state	covered	1592	5.92	-1.4	-3.1	-0.1	25.74	32.67	0.932	2.3	iou=0.605 gameOnly=0.3% explorerOnly=1.4% bestShift=0,0 maeAtBestShift=3.84
+L12-actor1	state	interior	1292	3.84	0.4	-0.1	0.1	30.48	36.28	0.989	0.6	
+L12-actor1	state-bilinear	covered	1592	5.94	-1.5	-3.2	-0.1	25.73	32.65	0.932	2.3	iou=0.604 gameOnly=0.3% explorerOnly=1.4%
+L12-actor1	state-bilinear	interior	1292	3.85	0.4	-0.2	0.0	30.48	36.36	0.989	0.5	
+L12-actor1	state-nearest	covered	1592	6.14	-1.5	-3.1	-0.2	25.56	32.44	0.929	2.4	iou=0.617 gameOnly=0.3% explorerOnly=1.3%
+L12-actor1	state-nearest	interior	1292	4.08	0.4	-0.1	-0.0	29.88	35.91	0.987	0.6	
+L12-actor2	view	covered	18472	30.47	47.9	33.2	3.1	15.17	15.53	0.833	70.7	iou=0.560 gameOnly=22.9% explorerOnly=0.0%
+L12-actor2	view	interior	17680	30.27	49.6	34.5	3.8	15.21	15.42	0.844	71.2	
+L12-actor2	state	covered	18472	5.62	-3.5	-2.3	-1.2	26.74	32.34	0.961	2.6	iou=0.560 gameOnly=22.9% explorerOnly=0.0% bestShift=0,0 maeAtBestShift=4.55
+L12-actor2	state	interior	17680	4.55	-2.1	-1.3	-0.6	30.58	36.72	0.970	0.5	
+L12-actor2	state-bilinear	covered	18482	5.86	-3.4	-2.3	-1.2	26.54	32.30	0.955	2.6	iou=0.560 gameOnly=22.9% explorerOnly=0.1%
+L12-actor2	state-bilinear	interior	17701	4.81	-2.1	-1.3	-0.6	30.13	36.51	0.964	0.5	
+L12-actor2	state-nearest	covered	18283	7.30	-3.7	-2.4	-1.3	25.02	30.50	0.921	5.2	iou=0.555 gameOnly=23.2% explorerOnly=0.0%
+L12-actor2	state-nearest	interior	17246	6.04	-1.8	-1.1	-0.6	27.16	32.94	0.934	2.5	
+L12-actor3	view	covered	16472	29.61	40.8	35.8	11.4	17.41	17.51	0.699	83.9	iou=0.558 gameOnly=19.7% explorerOnly=1.0%
+L12-actor3	view	interior	15915	29.70	41.1	36.1	11.8	17.39	17.46	0.700	84.1	
+L12-actor3	state	covered	16472	3.28	-0.4	-0.1	-1.4	34.76	41.43	0.915	0.2	iou=0.558 gameOnly=19.7% explorerOnly=1.0% bestShift=0.25,0 maeAtBestShift=2.97
+L12-actor3	state	interior	15915	3.04	-0.2	0.1	-1.0	36.59	44.91	0.919	0.0	
+L12-actor3	state-bilinear	covered	16472	3.30	-0.4	-0.1	-1.4	34.70	41.41	0.914	0.2	iou=0.558 gameOnly=19.7% explorerOnly=1.0%
+L12-actor3	state-bilinear	interior	15915	3.06	-0.2	0.1	-1.0	36.51	44.86	0.917	0.0	
+L12-actor3	state-nearest	covered	16472	3.39	-0.4	-0.1	-1.4	34.48	41.36	0.911	0.2	iou=0.558 gameOnly=19.7% explorerOnly=1.0%
+L12-actor3	state-nearest	interior	15915	3.15	-0.1	0.1	-1.0	36.14	44.67	0.915	0.0	
+L1-level	view	covered	30572	5.98	1.2	2.4	6.4	28.62	29.67	0.936	13.1	iou=0.999 gameOnly=0.0% explorerOnly=0.0%
+L1-level	view	interior	29935	5.87	1.3	2.4	6.4	28.91	29.63	0.934	13.5	
+L1-level	state	covered	30572	3.52	-1.5	-1.5	-1.1	34.02	39.89	0.936	0.1	iou=0.999 gameOnly=0.0% explorerOnly=0.0% bestShift=0,0 maeAtBestShift=3.37
+L1-level	state	interior	29935	3.37	-1.5	-1.4	-1.0	35.58	40.84	0.934	0.0	
+L1-level	state-bilinear	covered	30572	3.59	-1.5	-1.5	-1.1	33.86	39.66	0.934	0.1	iou=0.999 gameOnly=0.0% explorerOnly=0.0%
+L1-level	state-bilinear	interior	29935	3.44	-1.5	-1.4	-1.0	35.35	40.55	0.931	0.0	
+L1-level	state-nearest	covered	30572	4.17	-1.5	-1.5	-1.1	32.47	38.88	0.914	0.1	iou=0.999 gameOnly=0.0% explorerOnly=0.0%
+L1-level	state-nearest	interior	29935	4.03	-1.4	-1.4	-1.0	33.50	39.53	0.910	0.0	
+L1-level	(game) full frame vs level only	frame	63072	19.33	-11.6	-20.9	-20.8	13.07	13.16	0.845	15.5	otherLayers=15.6%
+L1-orbit	view	covered	35052	4.12	0.7	1.6	3.9	33.41	35.82	0.926	0.0	iou=0.999 gameOnly=0.0% explorerOnly=0.1%
+L1-orbit	view	interior	34625	4.08	0.7	1.6	3.9	33.55	35.89	0.925	0.0	
+L1-orbit	state	covered	35052	3.26	-1.1	-1.1	-0.5	35.71	41.26	0.925	0.0	iou=0.999 gameOnly=0.0% explorerOnly=0.1% bestShift=-0.25,-0.25 maeAtBestShift=3.10
+L1-orbit	state	interior	34625	3.23	-1.1	-1.1	-0.5	35.90	41.32	0.925	0.0	
+L1-orbit	state-bilinear	covered	35052	3.39	-1.1	-1.1	-0.5	35.37	40.40	0.918	0.0	iou=0.999 gameOnly=0.0% explorerOnly=0.1%
+L1-orbit	state-bilinear	interior	34625	3.35	-1.1	-1.1	-0.5	35.54	40.44	0.917	0.0	
+L1-orbit	state-nearest	covered	35052	5.11	-1.1	-1.1	-0.5	30.58	34.76	0.831	0.9	iou=0.999 gameOnly=0.0% explorerOnly=0.1%
+L1-orbit	state-nearest	interior	34625	5.09	-1.0	-1.1	-0.5	30.61	34.75	0.827	0.9	
+L1-orbit	(game) full frame vs level only	frame	63072	29.26	-7.3	-19.6	-26.4	12.24	12.33	0.609	38.5	otherLayers=47.4%
+L1-conker	view	covered	10702	43.56	32.5	34.7	59.4	11.41	11.56	0.670	82.4	iou=0.179 gameOnly=77.2% explorerOnly=0.6%
+L1-conker	view	interior	9959	42.97	33.6	34.9	58.4	11.45	11.55	0.701	81.2	
+L1-conker	state	covered	10702	4.67	-3.9	-1.8	0.3	26.15	29.13	0.937	3.1	iou=0.179 gameOnly=77.2% explorerOnly=0.6% bestShift=0,0 maeAtBestShift=3.59
+L1-conker	state	interior	9959	3.59	-2.5	-0.9	0.5	28.69	30.76	0.936	1.7	
+L1-conker	state-bilinear	covered	10702	4.71	-3.9	-1.8	0.3	26.12	29.12	0.935	3.1	iou=0.179 gameOnly=77.2% explorerOnly=0.6%
+L1-conker	state-bilinear	interior	9959	3.63	-2.5	-0.9	0.5	28.64	30.74	0.935	1.7	
+L1-conker	state-nearest	covered	10702	4.78	-4.0	-1.8	0.3	26.02	29.10	0.932	3.1	iou=0.179 gameOnly=77.2% explorerOnly=0.6%
+L1-conker	state-nearest	interior	9959	3.68	-2.6	-0.9	0.6	28.51	30.74	0.934	1.7	
+L1-actor1	view	covered	1559	69.32	37.4	53.4	112.5	8.91	9.12	0.511	91.3	iou=0.034 gameOnly=69.7% explorerOnly=1.4%
+L1-actor1	view	interior	1332	69.83	38.9	54.4	115.7	8.88	9.04	0.548	90.5	
+L1-actor1	state	covered	1559	4.84	-2.4	-1.7	-1.0	26.67	32.34	0.947	2.2	iou=0.034 gameOnly=69.7% explorerOnly=1.4% bestShift=0.25,0 maeAtBestShift=3.12
+L1-actor1	state	interior	1332	3.23	-1.4	-0.8	-0.1	32.68	38.01	0.976	0.3	
+L1-actor1	state-bilinear	covered	1559	4.85	-2.4	-1.7	-1.0	26.67	32.34	0.946	2.2	iou=0.034 gameOnly=69.7% explorerOnly=1.4%
+L1-actor1	state-bilinear	interior	1332	3.24	-1.4	-0.8	-0.1	32.70	38.00	0.975	0.3	
+L1-actor1	state-nearest	covered	1559	4.83	-2.2	-1.6	-1.0	26.59	32.32	0.947	2.2	iou=0.034 gameOnly=69.7% explorerOnly=1.4%
+L1-actor1	state-nearest	interior	1332	3.20	-1.3	-0.8	-0.1	32.69	38.12	0.975	0.3	
+L4-level	view	covered	62208	52.27	64.4	59.1	33.3	13.28	13.31	0.621	100.0	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L4-level	view	interior	61590	52.27	64.4	59.1	33.2	13.28	13.30	0.630	100.0	
+L4-level	state	covered	62208	3.02	0.1	0.4	-0.0	36.18	42.92	0.879	0.0	iou=1.000 gameOnly=0.0% explorerOnly=0.0% bestShift=0,0.25 maeAtBestShift=2.93
+L4-level	state	interior	61590	3.00	0.1	0.4	-0.0	36.33	43.06	0.878	0.0	
+L4-level	state-bilinear	covered	62208	3.03	0.1	0.4	-0.0	36.14	42.77	0.878	0.0	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L4-level	state-bilinear	interior	61590	3.01	0.1	0.4	-0.0	36.29	42.91	0.877	0.0	
+L4-level	state-nearest	covered	62208	3.88	0.2	0.4	-0.1	33.63	37.40	0.821	0.0	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L4-level	state-nearest	interior	61590	3.87	0.1	0.4	-0.1	33.70	37.41	0.817	0.0	
+L4-level	(game) full frame vs level only	frame	63072	8.15	4.9	3.3	2.9	23.03	23.45	0.823	16.4	otherLayers=25.8%
+L4-orbit	view	covered	60496	39.27	46.3	45.0	26.6	15.59	15.65	0.716	99.7	iou=0.999 gameOnly=0.0% explorerOnly=0.1%
+L4-orbit	view	interior	59124	39.03	45.9	44.7	26.4	15.65	15.70	0.756	99.7	
+L4-orbit	state	covered	60496	3.26	-0.7	-0.2	0.2	35.75	42.42	0.895	0.0	iou=0.999 gameOnly=0.0% explorerOnly=0.1% bestShift=0,0.25 maeAtBestShift=3.10
+L4-orbit	state	interior	59124	3.22	-0.7	-0.2	0.2	35.99	42.67	0.894	0.0	
+L4-orbit	state-bilinear	covered	60496	3.30	-0.7	-0.2	0.2	35.62	41.98	0.891	0.0	iou=0.999 gameOnly=0.0% explorerOnly=0.1%
+L4-orbit	state-bilinear	interior	59124	3.26	-0.7	-0.2	0.2	35.85	42.20	0.890	0.0	
+L4-orbit	state-nearest	covered	60496	4.21	-0.7	-0.1	0.2	32.97	37.29	0.827	0.1	iou=0.999 gameOnly=0.0% explorerOnly=0.1%
+L4-orbit	state-nearest	interior	59124	4.19	-0.7	-0.1	0.2	33.05	37.30	0.816	0.1	
+L4-orbit	(game) full frame vs level only	frame	63072	14.73	-19.0	-12.4	-4.1	22.40	22.76	0.817	44.1	otherLayers=75.2%
+L4-conker	view	covered	17337	77.23	114.9	69.9	45.8	8.07	8.13	0.349	99.8	iou=0.969 gameOnly=0.5% explorerOnly=0.3%
+L4-conker	view	interior	16292	77.58	117.3	70.1	44.7	8.03	8.08	0.371	100.0	
+L4-conker	state	covered	17337	3.23	-1.3	-0.2	-0.3	31.56	36.56	0.908	1.4	iou=0.969 gameOnly=0.5% explorerOnly=0.3% bestShift=0,0.25 maeAtBestShift=2.70
+L4-conker	state	interior	16292	2.72	-0.6	0.2	-0.0	34.54	38.55	0.910	1.0	
+L4-conker	state-bilinear	covered	17337	3.24	-1.3	-0.2	-0.3	31.56	36.55	0.908	1.4	iou=0.969 gameOnly=0.5% explorerOnly=0.3%
+L4-conker	state-bilinear	interior	16292	2.72	-0.6	0.2	-0.0	34.52	38.54	0.910	1.0	
+L4-conker	state-nearest	covered	17337	3.25	-1.3	-0.2	-0.3	31.53	36.53	0.908	1.4	iou=0.969 gameOnly=0.5% explorerOnly=0.3%
+L4-conker	state-nearest	interior	16292	2.74	-0.6	0.2	-0.0	34.46	38.52	0.910	1.0	
+L47-level	view	covered	62208	64.76	60.6	65.5	66.4	10.77	10.85	0.481	84.7	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L47-level	view	interior	59253	65.84	61.9	66.7	67.6	10.67	10.73	0.439	85.4	
+L47-level	state	covered	62208	4.16	-0.3	-0.2	-0.1	29.49	32.39	0.905	0.5	iou=1.000 gameOnly=0.0% explorerOnly=0.0% bestShift=0,0 maeAtBestShift=3.81
+L47-level	state	interior	59253	3.81	-0.4	-0.3	-0.2	30.63	33.13	0.911	0.4	
+L47-level	state-bilinear	covered	62208	4.17	-0.3	-0.2	-0.1	29.48	32.39	0.905	0.5	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L47-level	state-bilinear	interior	59253	3.81	-0.4	-0.3	-0.2	30.63	33.13	0.911	0.4	
+L47-level	state-nearest	covered	62208	4.28	-0.3	-0.2	-0.1	29.36	32.33	0.901	0.5	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L47-level	state-nearest	interior	59253	3.92	-0.4	-0.3	-0.2	30.47	33.06	0.906	0.4	
+L47-level	(game) full frame vs level only	frame	63072	10.95	5.3	4.0	2.8	22.71	25.54	0.670	5.6	otherLayers=41.6%
+L47-orbit	view	covered	62208	71.77	70.7	71.5	71.9	9.86	9.92	0.416	85.2	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L47-orbit	view	interior	58825	73.14	72.2	73.0	73.3	9.74	9.78	0.338	85.6	
+L47-orbit	state	covered	62208	4.17	-0.1	-0.1	-0.0	29.20	32.00	0.902	0.6	iou=1.000 gameOnly=0.0% explorerOnly=0.0% bestShift=0.25,0 maeAtBestShift=3.73
+L47-orbit	state	interior	58825	3.74	-0.3	-0.3	-0.2	30.67	33.01	0.906	0.4	
+L47-orbit	state-bilinear	covered	62208	4.18	-0.1	-0.1	-0.0	29.19	32.00	0.902	0.6	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L47-orbit	state-bilinear	interior	58825	3.74	-0.3	-0.3	-0.2	30.67	33.01	0.906	0.4	
+L47-orbit	state-nearest	covered	62208	4.24	-0.1	-0.1	-0.0	29.16	31.99	0.898	0.6	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L47-orbit	state-nearest	interior	58825	3.81	-0.3	-0.3	-0.2	30.62	32.98	0.901	0.4	
+L47-orbit	(game) full frame vs level only	frame	63072	4.44	2.2	0.0	0.7	26.59	27.97	0.898	5.3	otherLayers=14.5%
+L54-level	view	covered	62208	42.93	39.9	41.4	47.4	14.59	14.64	0.693	84.5	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L54-level	view	interior	61688	43.09	40.1	41.5	47.6	14.57	14.61	0.693	84.8	
+L54-level	state	covered	62208	2.90	0.2	0.2	0.2	36.55	44.21	0.920	0.0	iou=1.000 gameOnly=0.0% explorerOnly=0.0% bestShift=0,0 maeAtBestShift=2.85
+L54-level	state	interior	61688	2.85	0.2	0.2	0.3	36.93	44.58	0.919	0.0	
+L54-level	state-bilinear	covered	62208	2.91	0.2	0.2	0.2	36.52	44.18	0.919	0.0	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L54-level	state-bilinear	interior	61688	2.86	0.2	0.2	0.3	36.89	44.54	0.919	0.0	
+L54-level	state-nearest	covered	62208	3.19	0.2	0.2	0.2	35.57	42.68	0.907	0.0	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L54-level	state-nearest	interior	61688	3.15	0.2	0.2	0.3	35.85	42.91	0.905	0.0	
+L54-level	(game) full frame vs level only	frame	63072	6.63	-1.1	-1.3	-2.0	24.40	25.25	0.820	5.4	otherLayers=11.0%
+L54-orbit	view	covered	62208	32.38	30.2	31.2	35.7	17.35	17.42	0.821	83.6	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L54-orbit	view	interior	61763	32.48	30.3	31.3	35.8	17.33	17.40	0.822	83.9	
+L54-orbit	state	covered	62208	3.23	0.5	0.5	0.6	35.76	41.98	0.929	0.0	iou=1.000 gameOnly=0.0% explorerOnly=0.0% bestShift=0,0 maeAtBestShift=3.19
+L54-orbit	state	interior	61763	3.19	0.5	0.5	0.6	36.14	42.21	0.929	0.0	
+L54-orbit	state-bilinear	covered	62208	3.25	0.5	0.5	0.6	35.71	41.95	0.928	0.0	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L54-orbit	state-bilinear	interior	61763	3.20	0.5	0.5	0.6	36.08	42.17	0.928	0.0	
+L54-orbit	state-nearest	covered	62208	3.63	0.5	0.5	0.6	34.58	40.78	0.914	0.0	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L54-orbit	state-nearest	interior	61763	3.59	0.5	0.5	0.6	34.86	40.94	0.913	0.0	
+L54-orbit	(game) full frame vs level only	frame	63072	5.84	2.0	1.9	1.5	23.21	23.85	0.877	7.5	otherLayers=9.3%
+L54-conker	view	covered	5888	43.43	51.2	45.0	28.5	12.07	12.32	0.550	50.3	iou=0.981 gameOnly=0.2% explorerOnly=0.0%
+L54-conker	view	interior	5259	44.97	53.7	47.6	30.5	11.85	11.99	0.544	50.8	
+L54-conker	state	covered	5888	4.86	-1.0	-1.0	-1.1	25.99	31.58	0.890	2.6	iou=0.981 gameOnly=0.2% explorerOnly=0.0% bestShift=0,0 maeAtBestShift=3.79
+L54-conker	state	interior	5259	3.79	-0.2	-0.2	-0.2	28.10	34.13	0.929	1.3	
+L54-conker	state-bilinear	covered	5888	4.86	-0.9	-1.0	-1.1	25.99	31.58	0.890	2.6	iou=0.981 gameOnly=0.2% explorerOnly=0.0%
+L54-conker	state-bilinear	interior	5259	3.79	-0.2	-0.2	-0.2	28.10	34.11	0.929	1.3	
+L54-conker	state-nearest	covered	5888	4.89	-0.9	-0.9	-1.1	25.97	31.58	0.890	2.7	iou=0.981 gameOnly=0.2% explorerOnly=0.0%
+L54-conker	state-nearest	interior	5259	3.83	-0.2	-0.2	-0.2	28.03	34.05	0.928	1.3	
+L7-level	view	covered	62208	9.24	5.1	5.3	6.1	24.97	25.71	0.909	11.1	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L7-level	view	interior	60627	9.18	5.2	5.4	6.3	25.07	25.64	0.905	11.3	
+L7-level	state	covered	62208	9.24	5.1	5.3	6.1	24.97	25.71	0.909	11.1	iou=1.000 gameOnly=0.0% explorerOnly=0.0% bestShift=0,0 maeAtBestShift=9.18
+L7-level	state	interior	60627	9.18	5.2	5.4	6.3	25.07	25.64	0.905	11.3	
+L7-level	state-bilinear	covered	62208	9.28	5.1	5.3	6.1	24.95	25.70	0.908	11.1	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L7-level	state-bilinear	interior	60627	9.22	5.2	5.4	6.3	25.06	25.63	0.904	11.3	
+L7-level	state-nearest	covered	62208	10.35	5.1	5.3	6.1	24.18	25.27	0.839	12.0	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L7-level	state-nearest	interior	60627	10.30	5.2	5.4	6.3	24.25	25.19	0.823	12.2	
+L7-level	(game) full frame vs level only	frame	63072	22.87	-10.9	-1.0	3.5	15.91	16.17	0.704	45.2	otherLayers=49.7%
+L7-orbit	view	covered	50662	3.61	-1.3	-2.1	-1.3	34.33	39.65	0.958	0.0	iou=0.998 gameOnly=0.0% explorerOnly=0.2%
+L7-orbit	view	interior	49767	3.51	-1.3	-2.0	-1.3	34.99	40.16	0.960	0.0	
+L7-orbit	state	covered	50662	3.61	-1.3	-2.1	-1.3	34.33	39.65	0.958	0.0	iou=0.998 gameOnly=0.0% explorerOnly=0.2% bestShift=0,0 maeAtBestShift=3.51
+L7-orbit	state	interior	49767	3.51	-1.3	-2.0	-1.3	34.99	40.16	0.960	0.0	
+L7-orbit	state-bilinear	covered	50662	3.78	-1.3	-2.1	-1.3	33.91	39.21	0.953	0.0	iou=0.998 gameOnly=0.0% explorerOnly=0.2%
+L7-orbit	state-bilinear	interior	49767	3.69	-1.3	-2.0	-1.3	34.50	39.66	0.955	0.0	
+L7-orbit	state-nearest	covered	50662	4.90	-1.3	-2.1	-1.3	31.24	37.77	0.926	0.1	iou=0.998 gameOnly=0.0% explorerOnly=0.2%
+L7-orbit	state-nearest	interior	49767	4.82	-1.3	-2.0	-1.3	31.52	38.07	0.925	0.0	
+L7-orbit	(game) full frame vs level only	frame	63072	14.84	-13.2	-8.3	-5.1	18.55	19.07	0.761	33.9	otherLayers=36.5%
+L39-level	view	covered	62208	6.24	-2.4	-1.6	0.1	26.12	27.70	0.799	10.1	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L39-level	view	interior	59772	5.97	-2.5	-1.7	0.1	26.55	27.79	0.824	10.0	
+L39-level	state	covered	62208	6.24	-2.4	-1.6	0.1	26.12	27.70	0.799	10.1	iou=1.000 gameOnly=0.0% explorerOnly=0.0% bestShift=0,0.25 maeAtBestShift=5.92
+L39-level	state	interior	59772	5.97	-2.5	-1.7	0.1	26.55	27.79	0.824	10.0	
+L39-level	state-bilinear	covered	62208	6.28	-2.4	-1.6	0.1	26.12	27.71	0.797	10.1	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L39-level	state-bilinear	interior	59772	6.01	-2.5	-1.7	0.1	26.55	27.80	0.822	10.0	
+L39-level	state-nearest	covered	62208	6.71	-2.4	-1.6	0.1	25.75	27.52	0.775	10.4	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L39-level	state-nearest	interior	59772	6.45	-2.5	-1.7	0.1	26.15	27.61	0.794	10.3	
+L39-level	(game) full frame vs level only	frame	63072	7.26	-5.1	-6.2	-0.9	19.75	20.18	0.844	12.1	otherLayers=19.1%
+L39-orbit	view	covered	62208	5.37	-0.2	-0.1	0.4	28.26	30.33	0.860	5.4	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L39-orbit	view	interior	60705	5.15	-0.3	-0.1	0.4	28.90	30.44	0.862	5.3	
+L39-orbit	state	covered	62208	5.37	-0.2	-0.1	0.4	28.26	30.33	0.860	5.4	iou=1.000 gameOnly=0.0% explorerOnly=0.0% bestShift=0,0.25 maeAtBestShift=5.09
+L39-orbit	state	interior	60705	5.15	-0.3	-0.1	0.4	28.90	30.44	0.862	5.3	
+L39-orbit	state-bilinear	covered	62208	5.42	-0.3	-0.1	0.4	28.25	30.32	0.857	5.4	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L39-orbit	state-bilinear	interior	60705	5.20	-0.3	-0.1	0.4	28.88	30.43	0.860	5.3	
+L39-orbit	state-nearest	covered	62208	5.98	-0.3	-0.1	0.4	27.61	29.99	0.820	5.6	iou=1.000 gameOnly=0.0% explorerOnly=0.0%
+L39-orbit	state-nearest	interior	60705	5.77	-0.3	-0.1	0.4	28.15	30.08	0.815	5.5	
+L39-orbit	(game) full frame vs level only	frame	63072	2.39	-1.7	-1.7	-0.3	25.74	26.58	0.919	5.1	otherLayers=8.6%

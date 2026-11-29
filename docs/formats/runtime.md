@@ -190,8 +190,15 @@ after it calls an entry.
 | world objects, level meshes (`texture_setTintColors`) | tint, alpha 255 | tint, the object's alpha (255 for levels) | not set by the draw |
 | effect models (`effect_drawModelEffect`) | the particle parameters (`math_pickPrimColour`): not ported; the viewer keeps 0, alpha 0 | the particle parameters (`math_pickEnvColour`): not ported; 0, alpha 255 | 0, 0, 0, 255 |
 
-`fogEnd` is 0 for every level of the US ROM. The fog alpha depends on the camera distance; the viewer
-offers a slider and starts at 255 (no fade). The level settings bank (0x15) is decoded by another worker
+`fogEnd` is 0 for every level of the US ROM, so the game never fades an actor to the fog colour there.
+The fog alpha depends on the camera distance; the viewer offers a slider and starts at 255 (no fade).
+`tools/fidelity` forces a fog in one scene to check the blender path: the RDP mixes with 5 bits of the
+alpha, `(pixel * a + fog * (32 - a)) / 32`, so an actor keeps 31/32 of its colour at alpha 255.
+
+Two more values come from the draw code and not from the files. `gObjectPassBeginDL` sets the convert
+constant K5 to 255 for characters and attachments: their untextured materials compute `(SHADE -
+ENVIRONMENT) * K5 + PRIMITIVE`. Every draw path sets the minimum level of detail to 0xF2 with the prim
+colour (`gDPSetPrimColor(gfx, 0xF2, 0, ...)`): it limits how far a detail texture fades in. The level settings bank (0x15) is decoded by another worker
 too; this one reads the fields it needs (`setupCallback` 0x0A, `updateCallback` 0x0B, `tintPreset` 0x29,
 `fogEnd` 0x3E, `fogColour` 0x42) directly. Bank 0x15 entry `t/21/<level>/0` is the `LevelHeader`; the
 level id indexes banks 0x04, 0x15 and 0x0C alike (`LEVEL_W2_HARBOUR` has setup routine 15,
@@ -227,6 +234,22 @@ Proven from the C:
 - The CPU copy of the lighting (`light_getLitColourAt`, for lit particles) uses `min(1, radius * 2048 /
   d²)` per light with no N·L term.
 
+Measured with `tools/fidelity` (frames that the real microcode drew, 25 scenes in 8 levels):
+
+- **The sum.** `shade = vertex colour * min(1, ambient + directional * max(0, N·L) + sum over the point
+  lights)`. A point light gives `colour * min(1, radius * 2048 / distance²)`, the term of
+  `light_getLitColourAt`, with the distance from the vertex to the light in view space. With the light
+  table of the captured frame, the level meshes of `LEVEL_W2_OUTSIDE_MOLEHOLE` (10 point lights) differ
+  from the game's frame by a mean of 3.0 of 255. Without the point lights the difference is 52.
+- **Vertices without a normal.** The level meshes have none (their display lists set no normals
+  address), and the game draws them with `G_LIGHTING` on. They get the ambient and the point lights by
+  distance alone. A vertex with a normal gets the directional light, and from each point light of an
+  actor (which carries the direction to the light) its term times `max(0, N·L)`. Both factors are
+  necessary: over the four actor scenes with point lights the mean difference is 3.3 with both, 17 with
+  the distance term alone and 28 with `N·L` alone.
+- **The table.** `G_MW_NUMLIGHT` is `(point lights + 1) * 0x30`. The point lights are at 0x60 and up, the
+  directional light follows them and the ambient is last, as the C fills them.
+
 Inferred, not proven (the microcode is not disassembled in this repository; `conker.us.yaml` keeps it as
 binary at ROM 0x2D4B0):
 
@@ -245,14 +268,15 @@ binary at ROM 0x2D4B0):
 ## Not ported
 
 - Gameplay-driven states: actor explosions and multiplayer team colours on `swapTexture`, cutscene
-  textures, the attachment hooks' later states (offered as manual choices), point lights and local light
-  zones, the camera-distance fog, texture UV wobbles (`texture_updateUvWobbles`), the haunted house
+  textures, the attachment hooks' later states (offered as manual choices), the choice of the point lights
+  and the local light zones (the renderer takes point lights, nothing picks them), the camera-distance fog,
+  texture UV wobbles (`texture_updateUvWobbles`), the haunted house
   scroll speeds, the object scrolls of the prop behaviours (`scenery.c`, `scrollbob.c`, `propupdates.c`).
 - Bank 09 effect and HUD model textures, and bank 03 object textures that depend on the spawn data.
 
 ## Open questions
 
-- What the microcode does with bit 0x400000, and its exact lighting sum and point-light falloff.
-- Whether the level mesh is drawn with `G_LIGHTING` on (the C says yes; the viewer still draws it unlit
-  where the display lists give no normals).
+- What the microcode does with bit 0x400000.
+- The views do not pick point lights yet (`light_pickLights` with the level's light list is not ported),
+  so the level mesh is still shown unlit and the characters without them.
 - `ExpressionRecord.unk2` is the morph target (`Actor.morphTarget`): rename candidate.

@@ -2,14 +2,14 @@
 
 exports[`models us > matches the interpreter output snapshot 1`] = `
 {
-  "t/1/0": "913 vertices, 811 triangles, 24 materials, 31 images, sha1 9b08fe27db4590ea8f1ed7facf2875c64610b535",
-  "t/1/40": "552 vertices, 343 triangles, 19 materials, 29 images, sha1 0f8cc4833d4f34a7159386ec9be88c490fefd881",
-  "t/1/7": "408 vertices, 454 triangles, 9 materials, 7 images, sha1 ab64a70a0df22e4fe9d5e68e57d188bd3805cbae",
-  "t/3/1": "116 vertices, 62 triangles, 8 materials, 13 images, sha1 d22c4addaa104b15ed5c6fc4bbd9da300662b98d",
-  "t/4/1": "3559 vertices, 2251 triangles, 63 materials, 79 images, sha1 61dfdf02dbd4bfce59cb99f53b0674c3f32546a4",
-  "t/9/13": "127 vertices, 78 triangles, 2 materials, 2 images, sha1 b3ce3946a3f22876ac201c2e904a92198818d339",
-  "t/9/131": "132 vertices, 72 triangles, 4 materials, 4 images, sha1 4f8edd25b9c530c9ecdefca9adc772fb7e70f7a0",
-  "t/9/175": "8 vertices, 4 triangles, 1 materials, 1 images, sha1 f034d325d50bd3a21f7cfaa18670fd08259d3df2",
-  "t/9/200": "16 vertices, 8 triangles, 2 materials, 3 images, sha1 3266e531790eb42667846a9cd137ae4a0fe5119f",
+  "t/1/0": "913 vertices, 811 triangles, 24 materials, 31 images, sha1 2c0508c74633cb608b40f3e18d8362ea78296de2",
+  "t/1/40": "552 vertices, 343 triangles, 19 materials, 29 images, sha1 b6cf401dc7ea1bd886fc1131cdbc673a139de969",
+  "t/1/7": "408 vertices, 454 triangles, 9 materials, 7 images, sha1 dea9761748bde0a56a75ec21b702161577dadfa2",
+  "t/3/1": "116 vertices, 62 triangles, 8 materials, 13 images, sha1 99661e39aa2c2853b8ee6ee540f3cc71e8e7c83a",
+  "t/4/1": "3559 vertices, 2251 triangles, 63 materials, 79 images, sha1 48b1c2afb152940298d6ccc71046c8ec9ddec8e3",
+  "t/9/13": "127 vertices, 78 triangles, 2 materials, 2 images, sha1 ade878141dcdeed691b4a84bc16ad2f61a3490e5",
+  "t/9/131": "132 vertices, 72 triangles, 4 materials, 4 images, sha1 e5e17a1b34cdf8b46fd4f9166a82e2496246c895",
+  "t/9/175": "8 vertices, 4 triangles, 1 materials, 1 images, sha1 0d667d8a5f46b213854485ea619d2d4f91c24807",
+  "t/9/200": "16 vertices, 8 triangles, 2 materials, 3 images, sha1 ef7143cc403ccdb20ead79bcab9551535efb0096",
 }
 `;

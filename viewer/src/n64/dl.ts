@@ -48,6 +48,17 @@ export interface DlInitialState {
   fog?: DlColor;
   blend?: DlColor;
   /**
+   * The convert constants K4 and K5 (gDPSetConvert) the game's code sets before the call. K5 is a
+   * combiner input. src: src/game/Actor/ObjectUpdate/objectupdate.c:gObjectPassBeginDL
+   */
+  k4?: number;
+  k5?: number;
+  /**
+   * The minimum level of detail the game's code sets with the prim colour before the call
+   * (gDPSetPrimColor's m: 0xF2 everywhere). src: src/game/Texture/TextureLoad/textureload.c:texture_setTintColors
+   */
+  primMinLevel?: number;
+  /**
    * Tile sizes the game's code sets before the call (gDPSetTileSize), in 10.2 fixed point, by tile
    * number. A tile keeps them until the display list sets its own size; its DlTile then has
    * `sizeFromState`. src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_setTextureScroll (tiles 4, 5)
@@ -386,6 +397,9 @@ export class DlInterpreter {
     this.env = i.env ?? { r: 0, g: 0, b: 0, a: 0 };
     this.fog = i.fog ?? { r: 0, g: 0, b: 0, a: 0 };
     this.blend = i.blend ?? { r: 0, g: 0, b: 0, a: 0 };
+    this.k4 = i.k4 ?? 0;
+    this.k5 = i.k5 ?? 0;
+    this.primMinLevel = i.primMinLevel ?? 0;
     this.texOn = false;
     this.texTile = 0;
     this.texLevel = 0;

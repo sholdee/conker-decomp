@@ -87,12 +87,14 @@ Evidence:
   asset, and the data cannot tell them apart.
 - The high byte of `Vtx.flag` is 0 for 99.4 % of the vertices; its meaning is not known.
 
-### 3. Lighting keeps the vertex colour (assumption)
+### 3. Lighting keeps the vertex colour
 
 Because the normals have their own storage, a lit vertex still has a colour. The interpreter gives
-the renderer both, and the renderer computes `shade = vertex colour * (ambient + sum of light * max(0,
-n . l))`. That product is not checked against the microcode, which this repository keeps as binary.
-The C supports it: the default lights are a white ambient and no directional light, and the game
+the renderer both, and the renderer computes `shade = vertex colour * min(1, ambient + sum of the
+lights)`. `tools/fidelity` checked this product against frames that the real microcode drew (25 scenes;
+the formula and the numbers are in [runtime.md](runtime.md#lights)). A vertex without a normal is lit
+too: the level meshes have no normals and the game draws them with `G_LIGHTING` on.
+The C supports it too: the default lights are a white ambient and no directional light, and the game
 rewrites the vertex colours of lit world objects and of the level mesh at run time
 (`env_fadeVtxColours`), which would show nothing if lighting replaced the colour. The evidence, the
 light record layout and the light table are in [runtime.md](runtime.md#lights).
@@ -201,8 +203,10 @@ view shows the game's default state, with controls for the rest: see [runtime.md
 | fog colour | `actor_getFogColour`, `actor_getFogAlpha` | alpha 255: no fade |
 | blend colour | not set by the files | 0 |
 | tile sizes of tiles 4 and 5 | `actor_setTextureScroll` (head yaw and pitch) | head turned straight ahead: `uls = ult = 2` and the size of a texture table entry |
-| lights | `src/game/Lighting/PointLight/pointlight.c:light_pickLights`: level ambient zones, the nearest point lights and one directional light per player | `light_reset` (white ambient, no directional light) and the level's light zones; the earlier preview light (ambient 0.62, a directional light 0.5) is an option |
-| geometry mode at entry | the draw functions | characters and attachments: lighting on; world objects: lighting on; level meshes: off |
+| lights | `src/game/Lighting/PointLight/pointlight.c:light_pickLights`: level ambient zones, the nearest point lights and one directional light per player | `light_reset` (white ambient, no directional light) and the level's light zones; the earlier preview light (ambient 0.62, a directional light 0.5) is an option. No point lights: the views do not pick them yet (the shader takes them: `SceneLights.points`) |
+| geometry mode at entry | the draw functions | characters and attachments: lighting on; world objects: lighting on; level meshes: off (the game draws them lit by the point lights, see runtime.md) |
+| convert constant K5 | `gObjectPassBeginDL` (`objectupdate.c`): `gsDPSetConvert(0, 0, 0, 0, 0, 255)` | characters and attachments: 255. The untextured materials of the character models multiply by it |
+| minimum level of detail | every draw path: `gDPSetPrimColor(gfx, 0xF2, 0, ...)` | 0xF2 (the RDP keeps 5 bits: 18/32) |
 
 ## From RDP state to a shader
 
@@ -212,15 +216,24 @@ two tile descriptors with their images.
 
 - **Combiner.** Both cycles, every input. In one-cycle mode the combiner runs its second-cycle
   settings and `TEXEL1` reads the same texel as `TEXEL0`. In two-cycle mode the second cycle sees
-  `TEXEL0` and `TEXEL1` exchanged. `COMBINED` in the first cycle is 0. `LOD_FRACTION` is 0, `NOISE`
-  is a screen-space hash, the key inputs are 0.
+  `TEXEL0` and `TEXEL1` exchanged. `COMBINED` in the first cycle is 0. `NOISE` is a screen-space hash,
+  the key inputs are 0.
+- **Level of detail.** With `G_TL_LOD`, `LOD_FRACTION` comes from the size of a texel on the screen
+  (`lod`: texels of the unshifted tile per pixel). A `G_TD_DETAIL` material has a detail texture on its
+  first tile and the texture itself on the second: where the texture is magnified the fraction is `lod`,
+  not below the minimum level of the prim colour, and from `lod` 1 on it is 1. A `G_TD_CLAMP` material
+  shows its first tile where it is magnified and blends its first two mip levels between `lod` 1 and 2.
+  Without `G_TL_LOD` the fraction is 0.
+- **Shade.** The shade colour is interpolated across the screen in equal steps, without perspective
+  correction, as the RDP does it. A triangle that crosses the near plane is an approximation.
 - **Tiles.** Per texel, as the RDP does it: shift, subtract the tile origin, clamp (when the tile
   asks for it or has no mask), mirror on the mask bit, mask. GL cannot clamp and then mask, so the
   shader does it with `texelFetch`.
 - **Filter.** By default the material's own filter from the other mode: one texel for `G_TF_POINT`,
   the N64's three-point filter for `G_TF_BILERP` (and for `G_TF_AVERAGE`, which is not emulated).
   Every asset material uses `G_TF_BILERP`. Plain bilinear and nearest are there for comparison.
-- **Blender.** A first cycle that does not read the frame buffer runs in the shader. The last cycle
+- **Blender.** A first cycle that does not read the frame buffer runs in the shader. Its mix `P * A + M
+  * (1 - A)` uses 5 bits of A, as the RDP does: `(P * a + M * (32 - a)) / 32`. The last cycle
   becomes GL blending when `FORCE_BL` is set and it reads the frame buffer, and runs in the shader
   when `FORCE_BL` is set and it does not. Without `FORCE_BL` the last cycle blends only the
   anti-aliased edges, so the surface is opaque and gets the cycle's P input (normally the pixel). Depth compare, depth update and decal
@@ -228,15 +241,21 @@ two tile descriptors with their images.
 - **Alpha.** Alpha compare against the blend colour's alpha, dither compare against noise, and for
   `CVG_X_ALPHA` surfaces a cut at alpha 1/8 (coverage that rounds to 0).
 - **Texture generation.** s and t come from the eye-space normal.
+- **Fog.** With `G_FOG` the shade alpha is the fog factor: clip z / w times the `G_MW_FOG` multiplier
+  plus its offset. No frame of 20 levels of the US ROM uses `G_FOG`, so the default range is no fog.
 
-Not emulated: coverage and anti-aliasing, dithering, mip-map selection, distance fog (the fog amount
-is 0), chroma key, YUV conversion.
+Not emulated: coverage and anti-aliasing, dithering, the mip levels after the second, chroma key, YUV
+conversion.
+
+`tools/fidelity` compares the renderer with frames of the real game. With the lights and colours of a
+captured frame, the mean absolute difference is 2.7 to 5.8 of 255 in 22 of its 25 scenes
+(`tools/fidelity/results.tsv`). Its README lists what is left.
 
 ## Open questions
 
 - What the microcode does with geometry mode bit 0x400000 and with the high byte of `Vtx.flag`.
-- The exact lighting sum (assumption 3) and the light-space scale matrix.
-- The geometry mode the level draw code sets before it calls the four level display lists. The C
-  leaves `G_LIGHTING` on (`light_beginView` sets it, `view_buildWorldDisplayList` does not clear it);
-  the viewer still enters them unlit.
+- The light-space scale matrix. (The lighting sum is measured: runtime.md.)
+- The viewer still enters the four level display lists unlit, because its views do not pick the point
+  lights of the place yet. The game draws them with `G_LIGHTING` on: the geometry mode at the first
+  level triangle is `0x220405` in all 20 levels that `tools/fidelity` captured.
 - Whether the texture-generation t coordinate needs a flip (it is flipped here).

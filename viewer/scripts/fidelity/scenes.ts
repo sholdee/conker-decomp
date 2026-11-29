@@ -1,0 +1,259 @@
+// From the captures of tools/fidelity (frame buffer, Z buffer, RDRAM) to what the comparison needs: for
+// each scene of the scenes file, the reference image and its mask, and the explorer scenes to render with
+// the camera and the state that the capture's display list gave the RSP.
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { RENDER_MODE_TABLES } from '../../src/gen/rendermodes.ts';
+import { readMtx } from '../../src/n64/dl.ts';
+import { GM } from '../../src/n64/gbi.ts';
+import { walkFrame, type Draw, type FrameState, type FrameWalk } from './framedl.ts';
+import type { SceneSpec } from './harness.ts';
+import { frameBuffer, zBuffer, type Image } from './lib.ts';
+
+/** One entry of captures.json (tools/fidelity/fidrun.py). */
+export interface Capture {
+  name: string;
+  level: number;
+  width: number;
+  height: number;
+  displayList: number;
+  displayListEnd: number;
+  flags: number;
+  layers: number;
+  camera: { eye: number[]; at: number[] } | null;
+  focus: null | { addr: number; slot: number; characterType: number; boneMatrices: number; hiddenParts: number; alpha: number; pos: number[] };
+  error?: string;
+}
+
+/** A scene of the scenes file: which captures it compares with which explorer asset. */
+export interface SceneDef {
+  id: string;
+  kind: 'level' | 'actor';
+  run: string;
+  /** level: the capture with only the level mesh and the sky. actor: the capture with the actor. */
+  capture: string;
+  /** level: the capture of the full frame (optional). actor: the capture without the actor. */
+  other?: string;
+  note?: string;
+}
+
+/** The lights of a draw, decoded. src: docs/formats/runtime.md ("The light record and the lighting formula") */
+export interface GameLights {
+  /** 0-255. */
+  ambient: number[];
+  directional: { colour: number[]; direction: number[] };
+  /** Point lights: colour 0-255, position (s16, the space of the microcode's light table), radius byte. */
+  points: { colour: number[]; position: number[]; radius: number; direction: number[] }[];
+}
+
+export function gameLights(st: FrameState): GameLights {
+  // The table: look-at vectors at 0x00 and 0x30, point lights from 0x60, then the directional light, then the
+  // ambient. G_MW_NUMLIGHT holds (point lights) * 0x30 + 0x30.
+  const n = Math.max(0, st.numLight / 0x30 - 1);
+  const at = (o: number) => st.lights.find((l) => l.offset === o)?.bytes;
+  const s8 = (v: number) => (v << 24) >> 24;
+  const s16 = (b: number[], o: number) => ((b[o] << 24) >> 16) | b[o + 1];
+  const points: GameLights['points'] = [];
+  for (let i = 0; i < n; i++) {
+    const b = at(0x60 + i * 0x30);
+    if (!b || b.length < 0x30) continue;
+    points.push({ colour: [b[0], b[1], b[2]], direction: [s8(b[8]), s8(b[9]), s8(b[10])], radius: b[12], position: [s16(b, 0x20), s16(b, 0x22), s16(b, 0x24)] });
+  }
+  const d = at(0x60 + n * 0x30);
+  const a = at(0x60 + (n + 1) * 0x30);
+  return {
+    ambient: a ? [a[0], a[1], a[2]] : [255, 255, 255],
+    directional: d ? { colour: [d[0], d[1], d[2]], direction: [s8(d[8]), s8(d[9]), s8(d[10])] } : { colour: [0, 0, 0], direction: [0, 0, 127] },
+    points,
+  };
+}
+
+/** The name of the render mode table at `addr` in RDRAM (24 gsDPSetOtherMode + gsSPEndDisplayList pairs), if it is a known one. */
+export function renderModeTableAt(ram: Uint8Array, addr: number): string | undefined {
+  const u32 = (o: number) => ((ram[o] << 24) | (ram[o + 1] << 16) | (ram[o + 2] << 8) | ram[o + 3]) >>> 0;
+  for (const [name, t] of Object.entries(RENDER_MODE_TABLES)) {
+    let ok = true;
+    for (let k = 0; k < t.length && ok; k++) ok = (u32(addr + k * 16) & 0xffffff) === t[k][0] && u32(addr + k * 16 + 4) === t[k][1];
+    if (ok) return name;
+  }
+  return undefined;
+}
+
+export interface SceneJob {
+  def: SceneDef;
+  width: number;
+  height: number;
+  /** The game frame to compare with, and the pixels of it that the explorer asset should cover. */
+  reference: Image;
+  mask: Uint8Array;
+  /** level: the full frame, when the scene has one. */
+  full?: Image;
+  /** Explorer renders, by variant name. */
+  variants: Record<string, SceneSpec>;
+  /** What the capture's display list said (numbers only), for the report. */
+  info: Record<string, unknown>;
+}
+
+function loadCapture(dir: string, c: Capture): { ram: Uint8Array; fb: Image; z: Uint16Array; walk: FrameWalk } {
+  const ram = new Uint8Array(readFileSync(join(dir, `${c.name}.ram.bin`)));
+  const fb = frameBuffer(new Uint8Array(readFileSync(join(dir, `${c.name}.fb.bin`))), c.width, c.height);
+  const z = zBuffer(new Uint8Array(readFileSync(join(dir, `${c.name}.z.bin`))), c.width, c.height);
+  return { ram, fb, z, walk: walkFrame(ram, c.displayList, c.displayListEnd) };
+}
+
+const Z_CLEAR = 0xfffc;
+const unit = (c: number[]) => c.map((x) => x / 255);
+
+/**
+ * The capture's lights as the harness takes them. An actor's point lights carry the direction from the
+ * actor to the light (light_fillGfxLight with flags & 2); the lights of the world have (0, 0, 127) there,
+ * which is no direction.
+ */
+function specLights(l: GameLights, actor: boolean): NonNullable<SceneSpec['lights']> {
+  return {
+    ambient: unit(l.ambient),
+    directional: unit(l.directional.colour),
+    direction: l.directional.direction,
+    points: l.points.map((p) => ({ color: unit(p.colour), position: p.position, radius: p.radius, direction: actor ? p.direction : [0, 0, 0] })),
+  };
+}
+
+/** The game draws nothing outside the scissor rectangle (the frame buffer keeps old pixels there). */
+const inScissor = (st: FrameState, x: number, y: number) => !st.scissor || (x >= st.scissor.ulx && x < st.scissor.lrx && y >= st.scissor.uly && y < st.scissor.lry);
+
+/** The draws of the world: those whose projection was built as "load P, multiply V" (view_emitRspSetup). */
+const worldDraws = (w: FrameWalk): Draw[] => w.draws.filter((d) => d.state.view);
+
+function baseSpec(c: Capture, st: FrameState, ss: number): Omit<SceneSpec, 'asset'> {
+  return {
+    width: c.width,
+    height: c.height,
+    ss,
+    proj: st.projLoad,
+    view: st.view!,
+    viewport: st.viewport!,
+    scissor: st.scissor ?? undefined,
+  };
+}
+
+const stateInfo = (st: FrameState) => ({
+  geometryMode: st.geometryMode,
+  fog: { mul: st.fogMul, offset: st.fogOffset, colour: st.fog },
+  prim: st.prim,
+  env: st.env,
+  convert: st.convert,
+  primLod: st.primLod,
+  lights: gameLights(st),
+  ucode: st.ucode,
+});
+
+/** The state render again with plain bilinear and with nearest texel sampling, to show what the texture filter contributes. */
+function addFilterVariants(job: SceneJob) {
+  job.variants['state-bilinear'] = { ...job.variants.state, filter: 'bilinear' };
+  job.variants['state-nearest'] = { ...job.variants.state, filter: 'nearest' };
+}
+
+export function buildScene(capturesDir: string, def: SceneDef, ss: number): SceneJob {
+  const dir = join(capturesDir, 'runs', def.run);
+  const caps: Capture[] = JSON.parse(readFileSync(join(dir, 'captures.json'), 'utf8'));
+  const find = (name: string) => {
+    const c = caps.find((x) => x.name === name);
+    if (!c || c.error) throw new Error(`scene ${def.id}: no capture ${name} in run ${def.run}${c?.error ? ` (${c.error})` : ''}`);
+    return c;
+  };
+  const cap = find(def.capture);
+  const main = loadCapture(dir, cap);
+  const n = cap.width * cap.height;
+  const mask = new Uint8Array(n);
+
+  if (def.kind === 'level') {
+    // The level mesh: the world draw with the most triangles (the culled copy of level display list 0).
+    const world = worldDraws(main.walk);
+    if (!world.length) throw new Error(`scene ${def.id}: the frame has no world draw`);
+    const level = world.reduce((a, b) => (b.triangles > a.triangles ? b : a));
+    const st = level.state;
+    for (let i = 0; i < n; i++) mask[i] = main.z[i] < Z_CLEAR && inScissor(st, i % cap.width, Math.floor(i / cap.width)) ? 1 : 0;
+    const base = { asset: `t/4/${cap.level}`, ...baseSpec(cap, st, ss) };
+    const lights = gameLights(st);
+    const job: SceneJob = {
+      def,
+      width: cap.width,
+      height: cap.height,
+      reference: main.fb,
+      mask,
+      variants: {
+        // what the level geometry view shows
+        view: base,
+        // with the state of the capture: lighting on when the game draws the mesh lit, its ambient and
+        // directional light, its prim, env and fog colours
+        state: {
+          ...base,
+          geometryModeOr: st.geometryMode & GM.LIGHTING,
+          lights: specLights(lights, false),
+          fog: { multiplier: st.fogMul, offset: st.fogOffset },
+          colours: { prim: st.prim, env: st.env, fog: st.fog },
+        },
+      },
+      info: { level: cap.level, triangles: main.walk.triangles, worldDraws: world.length, ...stateInfo(st) },
+    };
+    addFilterVariants(job);
+    if (def.other) job.full = loadCapture(dir, find(def.other)).fb;
+    return job;
+  }
+
+  // An actor: the draws that have the actor's bone matrices on segment 3.
+  if (!cap.focus) throw new Error(`scene ${def.id}: capture ${cap.name} has no focus actor`);
+  const seg3 = cap.focus.boneMatrices & 0x7fffff;
+  const draws = worldDraws(main.walk).filter((d) => d.state.segments[3] === seg3);
+  if (!draws.length) throw new Error(`scene ${def.id}: no draw uses the actor's bone matrices`);
+  // (a leftover binding of segment 3 can reach later draws: the model's own draw has the most triangles)
+  const st = draws.reduce((a, b) => (b.triangles > a.triangles ? b : a)).state;
+  if (!def.other) throw new Error(`scene ${def.id}: an actor scene needs the capture without the actor`);
+  const off = loadCapture(dir, find(def.other));
+  // The actor's pixels: where the frame with the actor is clearly nearer than the frame without it. (A colour
+  // difference is no good sign: lights that flicker change the whole frame between the two captures. And the
+  // camera can move a little between them, which moves every depth by a few steps.)
+  for (let i = 0; i < n; i++) {
+    // (the top 14 bits of a Z buffer word are the depth; a lower word is nearer)
+    mask[i] = (main.z[i] >> 2) + 8 < off.z[i] >> 2 && inScissor(st, i % cap.width, Math.floor(i / cap.width)) ? 1 : 0;
+  }
+  const pose: number[][] = [];
+  for (let k = 0; k < 64; k++) pose.push(readMtx(main.ram, seg3 + k * 0x40));
+  const parts: number[] = [];
+  for (let k = 0; k < 32; k++) if (!(cap.focus.hiddenParts & (1 << k))) parts.push(k);
+  const base = { asset: `t/1/${cap.focus.characterType}`, ...baseSpec(cap, st, ss), pose, parts };
+  const lights = gameLights(st);
+  const table = renderModeTableAt(main.ram, st.segments[8]);
+  const job: SceneJob = {
+    def,
+    width: cap.width,
+    height: cap.height,
+    reference: main.fb,
+    mask,
+    full: off.fb,
+    variants: {
+      // the model view's state, in the capture's pose
+      view: base,
+      state: {
+        ...base,
+        renderModeTable: table,
+        lights: specLights(lights, true),
+        fog: { multiplier: st.fogMul, offset: st.fogOffset },
+        colours: { prim: st.prim, env: st.env, fog: st.fog },
+      },
+    },
+    info: {
+      level: cap.level,
+      characterType: cap.focus.characterType,
+      hiddenParts: cap.focus.hiddenParts,
+      triangles: draws.reduce((s, d) => s + d.triangles, 0),
+      renderModeTable: table ?? 'unknown',
+      segments: { 6: st.segments[6], 7: st.segments[7], 10: st.segments[10], 11: st.segments[11] },
+      tileSizes: { 4: st.tileSizes[4], 5: st.tileSizes[5] },
+      ...stateInfo(st),
+    },
+  };
+  addFilterVariants(job);
+  return job;
+}

@@ -1,0 +1,11 @@
+# The hooks of tools/fidelity (fidelity.c). A tag of - inserts the expression as a statement (tools/dyntrace/README.md).
+# dyn_fidFrame runs once per frame; actor_drawPass leaves out the hidden actors; camera_buildViewMatrix takes the
+# host's eye and target; game_processMessage drops the parts of the frame that the host switched off and waits
+# after the task is sent while the host saves a capture.
+actor_updateAll	after:gActorUpdateParity ^= 1;	-	dyn_fidFrame()
+actor_drawPass	after:state = actor->type;	-	if (dyn_fidHidden(i)) continue
+camera_buildViewMatrix	before:math_dirTowards(&eye, &at, &dir);	-	dyn_fidCamera(camera, &eye, &at)
+game_processMessage	after:gDisplayListHead = game_drawMainPass(gDisplayListHead, gCurrentView);	-	if (dyn_fidLayer(1)) gDisplayListHead = savedHead
+game_processMessage	after:game_updateAfterMainPass();	-	dyn_fidMark()
+game_processMessage	before:bone_collapseAllMaskedBones();	-	dyn_fidRewind(2)
+game_processMessage	after:cutscene_sendGfxTask(0, 1);	-	dyn_fidHold()

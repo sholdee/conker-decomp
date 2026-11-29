@@ -14,25 +14,14 @@ import { effectiveTheme } from '../../ui/theme.ts';
 import { restoreCamera, Viewport3DControls } from '../../ui/Viewport3D.tsx';
 import type { ViewProps } from '../../ui/views.ts';
 import type { DecodedModel } from './common.ts';
-import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, type ModelRuntime, type RuntimeFrame, type RuntimeState } from '../../runtime/model.ts';
+import { initialRuntimeState, runtimeFrame, stepRuntime, type ModelRuntime, type RuntimeFrame, type RuntimeState } from '../../runtime/model.ts';
 import { withRenderModeTable } from '../../runtime/rendermode.ts';
-import { DEFAULT_LIGHTS } from '../../render/scene.ts';
+import { applyRuntimeFrame } from './applyframe.ts';
 import { RuntimePanel, type LightMode } from './RuntimePanel.tsx';
-
-/** The game's directional light follows the camera (light_easePlayerLight); shown from the viewer, a little above. */
-const GAME_LIGHT_DIR: [number, number, number] = [0, 0.35, 1];
 
 /** Pushes a run-time frame into the viewport: slot textures, tile offsets, colours and lights. */
 function applyFrame(viewer: ModelViewer, v: DecodedModel, f: RuntimeFrame, lightMode: LightMode) {
-  const rt = v.runtime!;
-  for (const [i, variant] of variantFor(rt, v.mesh, f)) viewer.built.setImage(i, variant ? variant.decoded : null);
-  viewer.built.setTileOffsets(f.tileOffsets);
-  viewer.built.setColours(f.colours);
-  viewer.built.setLights(
-    lightMode === 'game'
-      ? { ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR }
-      : { ambient: DEFAULT_LIGHTS.ambient, color: DEFAULT_LIGHTS.color, direction: DEFAULT_LIGHTS.direction },
-  );
+  applyRuntimeFrame(viewer.built, v, f, lightMode);
   viewer.requestRender();
 }
 

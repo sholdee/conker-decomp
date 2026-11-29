@@ -4,7 +4,8 @@
 import { withExpression, type ModelRuntime, type RuntimeState } from '../../runtime/model.ts';
 import type { RuntimeFrame } from '../../runtime/model.ts';
 
-export type LightMode = 'game' | 'viewer';
+import type { LightMode } from './applyframe.ts';
+export type { LightMode };
 
 const SOURCE: Record<string, string> = {
   game: 'game logic',

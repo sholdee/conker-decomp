@@ -185,6 +185,20 @@ iterate. Do not use a RAM disk.
   screenshot. Check your view in the two themes. Other agents can run servers at the same time, so
   use a free port.
 
+## Renderer fidelity check
+`tools/fidelity` compares the renderer with frames of the real game: a reference emulator runs the game's own
+graphics microcode and a software rasterizer, and `scripts/fidelity/run.ts` renders the same asset with the same
+camera and state. Use it when you change `src/n64/combiner.ts`, `src/n64/dl.ts`, `src/render/scene.ts` or the
+run-time state: a change must not make the `state` rows of `tools/fidelity/results.tsv` worse.
+```
+tools/fidelity/fidelity.sh --reuse                    # from the repository root: capture (about 2 minutes)
+scripts/heavy.sh node scripts/fidelity/run.ts --results ../tools/fidelity/results.tsv
+```
+The frames and the pictures of the comparison are game data: they stay under `build/fidelity`. Commit only
+`results.tsv`. `tools/fidelity/README.md` explains the columns, the scene file and how to add a scene.
+`scripts/fidelity/harness.ts` renders through `buildScene` and `applyRuntimeFrame`
+(`src/formats/model/applyframe.ts`), the same calls as the model view: keep it that way.
+
 ## UI notes
 - Preact 11 does **not** add `px` to numeric style values. Write `` `${n}px` ``.
 - Use only the CSS variables in `src/ui/styles.css` for colors. Then the light and dark themes both

@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import type { DlMaterial, DlResult } from '../n64/dl.ts';
-import { buildShader, type BlendFactor, type ShaderSource } from '../n64/combiner.ts';
+import { buildShader, MAX_POINT_LIGHTS, type BlendFactor, type ShaderSource } from '../n64/combiner.ts';
 import type { DecodedImage } from '../n64/texprovider.ts';
 
 /** Lights used when the game's own lights are not known (they come from the level at run time). */
@@ -48,11 +48,37 @@ export interface BuiltGroup {
   shader: ShaderSource;
 }
 
+/**
+ * A point light of the game's light table (src: include/structs.h:PointLightGfx), in shader terms: colour
+ * 0-1, position in view space, the radius byte, and for an actor's light the unit direction towards the
+ * light in view space (absent or 0: none).
+ */
+export interface ScenePointLight {
+  color: [number, number, number];
+  position: [number, number, number];
+  radius: number;
+  direction?: [number, number, number];
+}
+
 /** Lights in shader terms: colours 0-1, direction in view space (towards the light). */
 export interface SceneLights {
   ambient: [number, number, number];
   color: [number, number, number];
   direction: [number, number, number];
+  /** Point lights (none by default: they depend on where the camera and the object are). */
+  points?: ScenePointLight[];
+  /**
+   * True when these are all the lights the game uses for the draw: vertices without a normal are then lit
+   * too (ambient plus point lights), as the microcode lights the level meshes. Default: such vertices keep
+   * their colour.
+   */
+  complete?: boolean;
+}
+
+/** G_MW_FOG: the fog factor of a vertex is clip z / w * multiplier + offset, clamped to 0-255. */
+export interface SceneFog {
+  multiplier: number;
+  offset: number;
 }
 
 export interface BuiltScene {
@@ -69,6 +95,13 @@ export interface BuiltScene {
   /** Prim, env and fog colours for every material (0-255). */
   setColours(c: { prim: Rgba; env: Rgba; fog: Rgba }): void;
   setLights(l: SceneLights): void;
+  /** The fog range for materials drawn with G_FOG (default: no fog). */
+  setFog(f: SceneFog): void;
+  /**
+   * Render pixels per pixel of the picture, for the level of detail of mip-mapped and detail textures
+   * (default 1: the level of detail follows the size the model has on the screen).
+   */
+  setLodScale(scale: number): void;
   dispose(): void;
 }
 
@@ -101,6 +134,9 @@ export function makeMaterial(m: DlMaterial, textures: (THREE.DataTexture | null)
       uFog: { value: rgba(m.fog) },
       uBlend: { value: rgba(m.blend) },
       uLod: { value: new THREE.Vector2(0, m.primLodFrac / 255) },
+      uLodScale: { value: 1 },
+      // The RDP keeps 5 bits of the minimum level (gDPSetPrimColor's m): a fraction of 32.
+      uMinLevel: { value: (m.primMinLevel & 0x1f) / 32 },
       uK: { value: new THREE.Vector2(m.k4 / 255, m.k5 / 255) },
       uKeyCenter: { value: new THREE.Vector3(0, 0, 0) },
       uKeyScale: { value: new THREE.Vector3(0, 0, 0) },
@@ -114,7 +150,13 @@ export function makeMaterial(m: DlMaterial, textures: (THREE.DataTexture | null)
       uLightColor: { value: new THREE.Vector3(...DEFAULT_LIGHTS.color) },
       uLightDir: { value: new THREE.Vector3(...DEFAULT_LIGHTS.direction).normalize() },
       uLighting: { value: 1 },
-      uFogAmount: { value: 0 },
+      uLightAll: { value: 0 },
+      uPointCount: { value: 0 },
+      uPointPos: { value: Array.from({ length: MAX_POINT_LIGHTS }, () => new THREE.Vector3()) },
+      uPointColor: { value: Array.from({ length: MAX_POINT_LIGHTS }, () => new THREE.Vector3()) },
+      uPointDir: { value: Array.from({ length: MAX_POINT_LIGHTS }, () => new THREE.Vector3()) },
+      uPointRange: { value: new Array<number>(MAX_POINT_LIGHTS).fill(0) },
+      uFogParams: { value: new THREE.Vector2(0, 0) },
       uTile0Off: { value: new THREE.Vector2(0, 0) },
       uTile1Off: { value: new THREE.Vector2(0, 0) },
     },
@@ -235,7 +277,24 @@ export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): Bui
         m.uniforms.uAmbient.value.set(...l.ambient);
         m.uniforms.uLightColor.value.set(...l.color);
         m.uniforms.uLightDir.value.set(...l.direction).normalize();
+        const pts = (l.points ?? []).slice(0, MAX_POINT_LIGHTS);
+        m.uniforms.uLightAll.value = l.complete ? 1 : 0;
+        m.uniforms.uPointCount.value = pts.length;
+        pts.forEach((p, i) => {
+          m.uniforms.uPointPos.value[i].set(...p.position);
+          m.uniforms.uPointColor.value[i].set(...p.color);
+          const d = m.uniforms.uPointDir.value[i].set(...(p.direction ?? [0, 0, 0]));
+          if (d.lengthSq() > 0) d.normalize();
+          // src: pointlight.c:light_getLitColourAt (range = radius * 2048)
+          m.uniforms.uPointRange.value[i] = p.radius * 2048;
+        });
       }
+    },
+    setFog(f) {
+      for (const m of materials) m.uniforms.uFogParams.value.set(f.multiplier, f.offset);
+    },
+    setLodScale(scale) {
+      for (const m of materials) m.uniforms.uLodScale.value = scale;
     },
     dispose() {
       for (const g of geometries) g.dispose();

@@ -69,8 +69,8 @@ describe('combiner', () => {
       }
     // Special inputs.
     expect(combineExpr({ a: 7, b: 7, c: 13, d: 6, aa: 6, ab: 0, ac: 0, ad: 6 })).toEqual({
-      rgb: '(vec3(noise) - vec3(uK.x)) * vec3(uLod.x) + vec3(1.0)',
-      alpha: '(1.0 - comb.a) * uLod.x + 1.0',
+      rgb: '(vec3(noise) - vec3(uK.x)) * vec3(lodFrac) + vec3(1.0)',
+      alpha: '(1.0 - comb.a) * lodFrac + 1.0',
     });
   });
 
@@ -100,7 +100,7 @@ describe('combiner', () => {
     // The second cycle sees the texels swapped.
     expect(two.fragment).toContain('px = clamp(cycle1(px, tex1, tex0, shade, noise), 0.0, 1.0);');
     // First blender cycle of the actor render modes: pixel * fog alpha + fog colour * (1 - fog alpha).
-    expect(two.fragment).toContain('px.rgb = blend2(px.rgb, uFog.a, uFog.rgb, (1.0 - uFog.a));');
+    expect(two.fragment).toContain('px.rgb = blendInv(px.rgb, uFog.a, uFog.rgb);');
     expect(two.state.blend).toBeUndefined();
   });
 
@@ -109,10 +109,14 @@ describe('combiner', () => {
     expect(plain.vertex).not.toContain('uLightDir, ');
     expect(plain.vertex).not.toContain('normalMatrix');
     const lit = buildShader(material({ geometryMode: GM.LIGHTING | GM.TEXTURE_GEN | GM.FOG, texture: { on: true, tile: 0, level: 0, scaleS: 0x0800, scaleT: 0x0800 } }));
-    expect(lit.vertex).toContain('shade.rgb = mix(shade.rgb, shade.rgb * lit, uLighting);');
+    expect(lit.vertex).toContain('shade.rgb = mix(shade.rgb, shade.rgb * min(lit, vec3(1.0)), uLighting);');
+    // The point lights: colour * min(1, range / distance squared), added to the ambient.
+    expect(lit.vertex).toContain('min(1.0, uPointRange[i] / max(dot(d, d), 1.0))');
     // A scale of 0x0800 makes the generated coordinates span 32 texels.
     expect(lit.vertex).toContain('* vec2(32.0, 32.0)');
-    expect(lit.vertex).toContain('shade.a = uFogAmount;');
+    // G_FOG: the fog factor from clip z / w and the G_MW_FOG multiplier and offset.
+    expect(lit.vertex).toContain('uFogParams.x + uFogParams.y');
+    expect(plain.vertex).not.toContain('shade.a =');
   });
 
   it('leaves out a texel without a loaded image', () => {
@@ -172,10 +176,10 @@ describe('blender and render state', () => {
     expect(buildShader(fogP).fragment).toContain('px.rgb = uFog.rgb;');
     // The same with FORCE_BL: the equation, in the shader (no frame buffer read).
     const forced = material({ otherModeL: (((3 << 30) | (0 << 26) | (0 << 22) | (0 << 18)) >>> 0) | 0x4030 });
-    expect(buildShader(forced).fragment).toContain('px.rgb = blend2(uFog.rgb, px.a, px.rgb, (1.0 - px.a));');
+    expect(buildShader(forced).fragment).toContain('px.rgb = blendInv(uFog.rgb, px.a, px.rgb);');
     // Opaque actor mode (gModelOpaRenderModes entry 0): first cycle fogs, last cycle passes the pixel.
     const opa = buildShader(material({ otherModeH: 0x182c3f, otherModeL: 0x04d12078 })).fragment;
-    expect(opa).toContain('px.rgb = blend2(px.rgb, uFog.a, uFog.rgb, (1.0 - uFog.a));');
+    expect(opa).toContain('px.rgb = blendInv(px.rgb, uFog.a, uFog.rgb);');
     expect(opa.match(/px\.rgb = /g)).toHaveLength(1); // the first blender cycle only
   });
 });
