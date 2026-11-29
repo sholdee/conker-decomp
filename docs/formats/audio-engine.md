@@ -244,8 +244,8 @@ RDRAM so that part 1 can be loaded.
 
 A sequence uses commands 1-6 and 9-15 (the test checks this set). Command 0 needs a voice with a
 low-pass count, which only some sequence controllers set; it was not seen in the tested sequences.
-Every list ends with `0x0D000000` and `0x062E0000 | output address` for each 184-sample pull
-(`n_alAudioFrame`).
+Each 184-sample pull ends with `w0 = 0x0D000000` (interleave; `n_alAudioFrame` does not set its `w1`)
+and `w0 = 0x062E0000`, `w1` = the output address (save 0x2E0 bytes).
 
 **Frame size.** 22,018 Hz (`osAiSetFrequency(22020)` with the NTSC clock; 22,020 Hz PAL). A frame is
 4 pulls of 184 samples (736), or 3 (552) when the AI is ahead. With nothing playing the list still
