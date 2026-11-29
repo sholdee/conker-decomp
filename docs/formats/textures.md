@@ -264,6 +264,62 @@ Two have a misfit `TextureDesc` (below); the rest have no evidence at all.
 
 Unused-looking textures stay guessed: their format is not proven by another route.
 
+**Load census** (`evidence/census.ts`, package load-census: 132 ids of the "other" group, 0x0001 ... 0x1E18).
+
+| result | textures | bytes | why |
+|---|---|---|---|
+| decided: 0xBCA | 1 | 8,064 | bank 1D entry 6. `hud_drawImagePanel` draws it with `gHudImagePanelSprite` (RGBA16 64x22, 1 x 2 tiles); the file is over 0x1000 bytes, so both tiles come from it. Code evidence RGBA16 64 wide; the height (63) comes from the size, the game draws rows 0-43. `texinfo.ts` read only the entries of whole tiles |
+| guessed, proven never loaded | 127 | 416,864 | no call site of `texture_getAddress` can pass the id (below), and the dyntrace sweep never saw it. The format stays a guess |
+| guessed, loadable | 4 | 16,384 | 0x1E0E, 0x1E16-0x1E18: inside `gSkyTextureSets[2][0] + 0..359`, which `collision_initMapBackground` preloads with an expansion pak. Not drawn by a face, not seen in the sweep (the preload never ran there) |
+
+The census gives every US pool texture a load status (`TexIndexEntry.load`): 'loaded' for the 4152 ids the sweep saw
+(`LOADED_US`, numbers only), 'never-loaded' for the ids no call site can give, none for the rest (2842 loadable ids
+the sweep did not reach). Of the 999 guessed textures: 766 never loaded (1,857,588 bytes), 5 loaded
+(0x7B5, 0xC1D, 0x1109, 0x1E34, 0x1E37, all by `model_loadTextures` from a character's texture table), 228 loadable.
+
+*The static proof.* `texture_getAddress` is the only reader of the pool (`gTextureRomSizes`, `texture_getRomAddress`,
+`gTextureAddrs`; `level_readTextureSizes` reads only the size headers). It is called from C only: no asm source names
+it and no pointer to it is taken. `CALL_SITES` lists the 34 calls (27 files and `texture_resolveDl`). Their ids come
+from:
+
+- display lists given to `texture_resolveDl`: files of banks 1, 3 and 9 (every 4-aligned segment-0 `G_SETTIMG`, a
+  superset: `attach_loadModelDl` walks from the display-list table, which can sit 4 bytes off the lists) and every
+  model of the bank 4 level file (the exact walk from `ModelAsset.displayList` to `G_ENDDL`; models 0-3 by
+  `level_loadModels`, the others by `level_spawnObjects`). The exact walk leaves out one aligned hit in vertex data
+  (0x59 in `t/4/58`);
+- every s32 word of `texturetables.c` (ids read by name, through `TextureDesc.addr`, frame lists and pointer tables);
+  the cutscene part-set index `D_80090214[texture]` read for each event of bank 6;
+- the link-time constants (`&D_xxx` and their arithmetic) and `gHudDigitTextures`;
+- `hud_drawSprite` streams, simulated with the file sizes: `gHudSprite` for every texId written to it (constants,
+  `gMenuStopImages`, `D_800900D8`, `D_800900FC` (+2), `gHudIcons` (+ the pulse of icon 25)), frame 0 or 1, the
+  largest grid drawn with it and every tile size its writes allow; the `HudSprite` structs of `texturetables.c`;
+  bank 1D (1 x 2 tiles);
+- the `sprite_drawImage` tiles (`sprite2dtex.ts`), the sky sets (`+ 0..359` and each face's 72), the `ObjTexture`
+  tables of the bank 1 models.
+
+The icon index stays inside `gHudIcons` (92 entries): `text_parseFormat` takes it from the argument after a `#`,
+no game text (bank 1C, the cutscene texts) holds a `#` (the test checks it), and the C's `"#"` calls pass constants
+or bounded state (`gModeEntries[].nameText` + 1, `-gOptionDescriptors[]`, a setting value within `gSettingMaxes`,
+`gMenuListCategory` + 0x42, `gRoster[i]` + 1, `gTeamColorIds` + 0x4C or 0x59, `gPauseConfirm`), all within 1-92.
+
+*The check.* `tools/dyntrace/texload.tsv` probes `texture_getAddress` (`u200`: index, caller) and the call inside
+`texture_resolveDl` (`u201`: index, the caller of `texture_resolveDl`). The sweep (`--out` outside the repository):
+
+```sh
+P=tools/dyntrace/texload.tsv
+for c in "0..11" "12..23" "24..35" "36..47" "48..59" "60..68"; do   # chunks of 12 levels, each through heavy.sh
+  viewer/scripts/heavy.sh tools/dyntrace/dyntrace.sh --probes $P --input walk --frames 4600 --out OUT/walk L<n>...
+  viewer/scripts/heavy.sh tools/dyntrace/dyntrace.sh --probes $P --input combat --frames 4600 --out OUT/combat L<n>...
+done
+viewer/scripts/heavy.sh tools/dyntrace/dyntrace.sh --probes $P --input mpfight --frames 6000 --out OUT/mp M0 ... M12
+viewer/scripts/heavy.sh tools/dyntrace/dyntrace.sh --probes $P --frames 30000 --out OUT/attract attract
+```
+
+The test levels L3, L9, L17, L21, L31 and L62 stall at the warp and L22 crashes the emulator; the others ran to
+the end. Every id seen loaded is in the enumerated set (`test/texture-evidence-census.test.ts`), and so is every
+texture that other evidence decides. No call from `collision_initMapBackground` was seen: the sky preload did not
+run in the emulator (`gExpansionPak`, or no level with sky mode 4 and a pak), while `env_drawSkyFace` loaded 1013 ids.
+
 ## Particle sprite textures (bank 00)
 
 `sprite_loadParticleTextures` (`src/game/Sprite/LevelSpriteSetup/levelspritesetup.c`) reads file

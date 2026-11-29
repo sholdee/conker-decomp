@@ -1,0 +1,5 @@
+# The texture load census (viewer/src/formats/texture/evidence/census.ts): every texture id the game loads, with the caller.
+# u200: texture_getAddress(index) and its caller; u201: the ids texture_resolveDl resolves, with the caller of texture_resolveDl.
+# run: see docs/formats/textures.md, "Load census" (the sweep commands)
+texture_getAddress	entry	u200	index; dyn_caller()
+texture_resolveDl	before:texAddr = texture_getAddress(dram	u201	dram; dyn_caller()

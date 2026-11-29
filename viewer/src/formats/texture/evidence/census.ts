@@ -1,5 +1,505 @@
-// Texture evidence module 'census' (see types.ts). Filled by its own commit.
+// Texture evidence module 'census': which pool textures the game can load, and which it never loads.
+//
+// texture_getAddress (src/game/Texture/TextureLoad/textureload.c) is the only reader of the texture pool: it reads
+// gTextureRomSizes, finds the file with texture_getRomAddress and decompresses it into gTextureAddrs[index]. The other
+// users of those tables (level_readTextureSizes reads only the 4-byte size headers; texture_updateAging,
+// texture_releaseId, level_findTextureByAddr, uvwobble.c and characterflamethrower.c compare or free addresses) load
+// nothing. No .s file of the game calls it (no asm source names it), and no function pointer to it exists. Its callers
+// are 27 C files, directly or through texture_resolveDl; CALL_SITES lists every call with where its id comes from, and
+// reachableIds() computes, from the ROM, every id those sources can give. A texture outside that set is never loaded.
+//
+// The dyntrace sweep (tools/dyntrace/texload.tsv: a probe on texture_getAddress and one inside texture_resolveDl)
+// checks the enumeration: every id the game was seen loading must be in the set. LOADED_US is the list of those ids
+// (numbers only); docs/formats/textures.md gives the commands.
+//
+// US only: the code constants below are US link-time ids, and the trace ran on the US ROM.
 
-import { stubModule } from './types.ts';
+import { u16, u32 } from '../../../core/bytes.ts';
+import { fileTable } from '../../../core/romtable.ts';
+import { readSections } from '../../model/common.ts';
+import { parseSeqFile, looksLikeSeqFile } from '../../cutscene/seqfile.ts';
+import { TEXTURE_TABLES_SIZE } from '../../../runtime/tables.ts';
+import { findHudIcons, findPlaceValues } from '../hudtex.ts';
+import { sprite2dTiles } from '../sprite2dtex.ts';
+import type { EvidenceCtx, EvidenceModule, LoadStatus, Reading } from './types.ts';
 
-export const census = stubModule('census');
+/** NUM_TEXTURES (include/conker/level.h): texture_getAddress returns 0x80000000 for an index at or above 0x1E52. */
+export const NUM_TEXTURES = 0x1e52;
+
+/** How a call site gets its id: the domain that reachableIds() computes for it. */
+export type Provenance =
+  | 'dl' // a segment-0 G_SETTIMG of a display list passed to texture_resolveDl
+  | 'unit' // an s32 word of texturetables.c (D_80090150..0x80091970), read by name, through a TextureDesc or a pointer
+  | 'const' // a link-time id constant (&D_xxx, with the arithmetic shown)
+  | 'hud-sprite' // hud_drawSprite: sprite->texId + frame, then one more id per tile when a file holds one tile
+  | 'sprite2d' // sprite_drawImage: desc->addr + frame * cols * rows + column * rows + row
+  | 'sky' // gSkyTextureSets[set][face] + tile
+  | 'model-textures' // gModelTextures: the ObjTexture table of a bank 1 model
+  | 'bank1d' // the u16 id list of bank 1D (hud_drawImagePanel)
+  | 'cutscene'; // D_80090214[event->u.partSet.texture] (seqevents.c), the index from the cutscene files
+
+/** One call of texture_getAddress or texture_resolveDl. `at` is the C source; `via` the provenance of the id. */
+export interface CallSite {
+  at: string;
+  arg: string;
+  via: Provenance[];
+}
+
+// Every call in the C (grep texture_getAddress / texture_resolveDl over conker/src: 28 files with textureload.c).
+// src: each `at` below.
+export const CALL_SITES: CallSite[] = [
+  { at: 'Attach/AttachModel/attachmodel.c:attach_loadModelDl', arg: 'texture_resolveDl((Gfx *)ret->dlists, ...): the bank 9 model, scanned from its display-list table', via: ['dl'] },
+  { at: 'Attach/Attachment/attachment.c:attach_loadModel', arg: 'texture_resolveDl((*dlists)[i], ...): each display list of a bank 9 model', via: ['dl'] },
+  { at: 'Attach/Attachment/attachment.c:attach_draw', arg: 'att->seg6Id, att->seg7Id: D_80090228, D_8009022C, D_800902BC[step], D_800902D0, D_800902D4, D_800902FC[k], D_80090298[6, 7, 27, 28], D_80090274[frame] (texturescroll.c, modelbeam.c), D_80090214[texture] (seqevents.c)', via: ['unit', 'cutscene'] },
+  { at: 'Actor/KillRespawn/killrespawn.c:func_1507DB6C', arg: '&D_D0F', via: ['const'] },
+  { at: 'Collision/MapBackground/mapbackground.c:collision_initMapBackground', arg: 'gSkyTextureSets[skyTextureSet][0] + i, i < 360', via: ['sky'] },
+  { at: 'Effects/BounceRecords/bouncerecords.c:effect_bindBounceRecordFrames', arg: 'gBounceRecordFrameTables (D_80090230, D_80090244)', via: ['unit'] },
+  { at: 'Effects/DynModel/dynmodel.c:effect_newDynModel', arg: 'texture_resolveDl(obj->displayList): desc->assetTable is 9 at every caller', via: ['dl'] },
+  { at: 'Effects/FlagLights/flaglights.c', arg: 'D_80090324[frame % 3], [frame + 1 % 3], [state + 3]', via: ['unit'] },
+  { at: 'Effects/MaterialScroll/materialscroll.c:effect_bindMaterialTextures', arg: 'D_80090324[8], D_80090324[9 + gLevelTexFrame] (past the 5 words: D_80090338.. of the unit)', via: ['unit'] },
+  { at: 'Effects/RingEffect/ringeffect.c', arg: '*(s32 *)gEffectTextures[67].addr', via: ['unit'] },
+  { at: 'Effects/TintedObject/tintedobject.c:effect_bindAnimatedTextures', arg: 'gTexAnimFrameTables (D_80090230, D_80090244)', via: ['unit'] },
+  { at: 'Effects/ZonePairEmitter/zonepairemitter.c', arg: 'D_80090204[a][0..1]', via: ['unit'] },
+  { at: 'Env/Sky/sky.c:env_drawSkyFace', arg: 'colIdx * nRows + firstTex + rowIdx (a face of gSkyTextureSets), or &D_1673[colIdx * 3 + rowIdx - 10]', via: ['sky', 'const'] },
+  { at: 'Hud/HudOverlay/hudoverlay.c', arg: '&D_D14, &D_D16 (+1), &D_D10 (+1, +2), &D_843, &D_887, &D_888, &D_7FB, &D_507, &D_508, gHudDigitTextures[digit]; the preloads &D_7D3, &D_7D4, &D_7FC (+1), &D_7F1, &D_7F2, &D_82F, &D_830, &D_80E (+1)', via: ['const'] },
+  { at: 'Hud/HudOverlay/hudoverlay.c:hud_drawSprite', arg: 'sprite->texId + frame, then texId++ after each tile of a file of at most 0x1000 bytes', via: ['hud-sprite', 'bank1d'] },
+  { at: 'Hud/HudOverlay/hudoverlay.c:hud_initCodeEntry', arg: 'texture_resolveDl(gCodeEntryKeys[j].dl): bank 9 models 0x1C5..0x1E2', via: ['dl'] },
+  { at: 'Hud/PlayerOverlay/playeroverlay.c', arg: 'D_80091840.addr, gHudWaterStage.tex[0..3] (D_80090258, D_80090260, D_80090264, D_8009026C, D_80090270)', via: ['unit'] },
+  { at: 'Hud/PlayerOverlay/playeroverlay.c', arg: '&D_D16 + sheet (sheet 0, 1), &D_D14, &D_D13, &D_CF1, &D_CF2 (+1), &D_11AD + value % 10', via: ['const'] },
+  { at: 'Level/LevelObjects/levelobjects.c:level_spawnObjects', arg: 'texture_resolveDl(obj->displayList): a bank 3 model, or a model of the bank 4 level file (gLevelModels)', via: ['dl'] },
+  { at: 'Level/LevelModels/levelmodels.c:level_loadModels', arg: 'texture_resolveDl(gLevelDisplayLists[i]): models 0-3 of the bank 4 level file; gLevelAssetLists[n] (D_8009016C, D_80090184, D_800901C4, D_80090150)', via: ['dl', 'unit'] },
+  { at: 'Model/ModelLoad/modelload.c:model_load, model_loadForActor', arg: 'texture_resolveDl(gModelDlParts[id][i]): bank 1 models', via: ['dl'] },
+  { at: 'Model/ModelLoad/modelload.c:model_loadTextures', arg: 'gModelTextures[id][i].id: the ObjTexture table of the bank 1 model', via: ['model-textures'] },
+  { at: 'Particle/ModelParticle/modelparticle.c:particle_loadModel', arg: 'texture_resolveDl(*node->resource): bank 9 models (gParticleModelIds)', via: ['dl'] },
+  { at: 'Particle/ModelParticle/modelparticle.c:particle_bindSegmentTexture', arg: '*(s32 *)gEffectTextures[index].addr', via: ['unit'] },
+  { at: 'Prop/Pendulum/pendulum.c:prop_rampTextureScroll', arg: '&D_2C1, &D_1C0', via: ['const'] },
+  { at: 'Prop/TextureAnim/textureanim.c', arg: 'anim->frames[tick / ticksPerFrame]: gTexAnims frame lists (D_8009177C, ...)', via: ['unit'] },
+  { at: 'Screen/Overlay/overlay.c:screen_drawOverlay', arg: 'D_A48', via: ['const'] },
+  { at: 'Screen/ViewEffects/vieweffects.c', arg: 'D_80090298[1, 2, 3 + frame], gBarTopEdgeTexId, gBarBottomEdgeTexId', via: ['unit'] },
+  { at: 'Shadow/BlobShadow/blobshadow.c:shadow_drawBlob', arg: 'gBlobShadowTextures[shadow->texture]', via: ['unit'] },
+  { at: 'Sprite/SpriteDraw/spritedraw.c:sprite_loadTexture', arg: 'tex->addr: a Texture or TextureDesc of texturetables.c (gSpriteSharedTexture from desc->addr or ((u32 *)desc->addr)[frame >> 8]; gTrailTexture.addr = D_80091564[k]; characterflamethrower.c copies D_800915B0.addr)', via: ['unit'] },
+  { at: 'Sprite/SpriteDraw/spritedraw.c:sprite_drawImage', arg: 'tile.addr = desc->addr + frame * cols * rows, then ++ per tile', via: ['sprite2d'] },
+  { at: 'Swarm/ModelSlots/modelslots.c:swarm_loadModel', arg: 'texture_resolveDl(res->secondDisplayList): bank 9 models 0xAD + slot', via: ['dl'] },
+  { at: 'Texture/UvWobble/uvwobble.c:texture_findTexVerts', arg: 'tex: D_800917B8 (levelsetupdinoarena.c)', via: ['unit'] },
+  { at: 'Texture/TextureLoad/textureload.c:texture_resolveDl', arg: 'every G_SETTIMG whose address has segment 0 (top byte 0): index = address & 0x3FFFFF', via: ['dl'] },
+];
+
+/** The link-time id constants of the C, US values. src: the CALL_SITES with 'const'. */
+const CONST_IDS: [number, string][] = [
+  [0xd0f, 'killrespawn.c:func_1507DB6C (&D_D0F)'],
+  ...[0xd14, 0xd16, 0xd17, 0xd10, 0xd11, 0xd12, 0x843, 0x887, 0x888, 0x7fb, 0x507, 0x508].map((id): [number, string] => [id, 'hudoverlay.c (code constant)']),
+  ...[0x7d3, 0x7d4, 0x7fc, 0x7fd, 0x7f1, 0x7f2, 0x82f, 0x830, 0x80e, 0x80f].map((id): [number, string] => [id, 'hudoverlay.c (preload of the menu textures)']),
+  ...[0xd13, 0xcf1, 0xcf2, 0xcf3].map((id): [number, string] => [id, 'playeroverlay.c (code constant)']),
+  ...Array.from({ length: 10 }, (_, k): [number, string] => [0x11ad + k, 'playeroverlay.c:hud_drawClock (&D_11AD + value % 10)']),
+  [0x2c1, 'pendulum.c (&D_2C1)'],
+  [0x1c0, 'pendulum.c (&D_1C0)'],
+  ...Array.from({ length: 6 }, (_, k): [number, string] => [0x1673 + k, 'sky.c:env_drawSkyFace (&D_1673[colIdx * 3 + rowIdx - 10], rows 4-6, columns 2-3)']),
+  [0xa48, 'overlay.c:screen_drawOverlay (D_A48)'],
+];
+
+/**
+ * hud_drawSprite's texIds for gHudSprite (hudoverlay.c:gHudSprite = { 0x7BC, ... }, and every gHudSprite.texId = ...):
+ * US code constants. The table ids (gMenuStopImages, D_800900D8, D_800900FC, gHudIcons) are read from the ROM.
+ */
+const HUD_SPRITE_CONSTS = [0x7bc, 0x891, 0x7f6, 0x89c, 0x85d, 0x88c, 0x89e, 0x87b];
+
+/** US .data addresses. src: conker/build/conker.us.map */
+const US = { gHudDigitTextures: 0x80090074, gSkyTextureSets: 0x800891bc, D_80090214: 0x80090214, unit: 0x80090150 };
+
+/** The HudSprite structs of texturetables.c and the grids their callers draw (hudoverlay.c, see hudtex.ts). */
+const UNIT_HUD_SPRITES: [number, number][] = [
+  [0x800917ec, 2 * 1],
+  [0x800917f8, 5 * 6],
+  [0x80091804, 5 * 2],
+  [0x80091810, 5 * 2],
+  [0x8009181c, 8 * 3],
+  [0x80091828, 8 * 3],
+];
+
+const hex = (n: number) => `0x${n.toString(16).toUpperCase().padStart(4, '0')}`;
+
+/** Segment-0 G_SETTIMG ids met by texture_resolveDl's walk from `start`: 8-byte steps up to the first G_ENDDL. */
+export function resolveScan(b: Uint8Array, start: number, end = b.length): number[] {
+  const out: number[] = [];
+  // src: textureload.c:texture_resolveDl - `for (i = 0; GFX_OPCODE(&dl[i]) != (s8)G_ENDDL; i++)`; a G_SETTIMG
+  // (0xFD) whose w1 has top byte 0 (segment 0, no flag bits above bit 23) names texture w1 & 0x3FFFFF (bits 22-23
+  // are the palette-offset flags).
+  for (let o = start; o + 8 <= end && b[o] !== 0xdf; o += 8) {
+    if (b[o] !== 0xfd) continue;
+    const w1 = u32(b, o + 4);
+    if (w1 >>> 24 === 0) out.push(w1 & 0x3fffff);
+  }
+  return out;
+}
+
+/**
+ * The ids one hud_drawSprite call loads. src: hudoverlay.c:hud_drawSprite - the first tile loads texId (sprite->texId
+ * + frame) and keeps `remaining` = the file's size; after each tile, while more than 0x1000 bytes remain the next
+ * tile comes from the same file (remaining -= the tile's bytes), else texId++ and the next tile loads that id.
+ */
+export function hudStream(first: number, tiles: number, tileBytes: number, sizes: ReadonlyMap<number, number>): number[] {
+  const out: number[] = [];
+  let id = first, mid = false, remaining = 0;
+  for (let t = 0; t < tiles; t++) {
+    if (!mid) {
+      out.push(id);
+      remaining = sizes.get(id) ?? 0;
+    }
+    if (remaining > 0x1000) {
+      mid = true;
+      remaining -= tileBytes;
+    } else {
+      mid = false;
+      id++;
+    }
+  }
+  return out;
+}
+
+/** Every 4-aligned word pair that would be a segment-0 G_SETTIMG, wherever a scan starts: a superset of resolveScan. */
+export function settimgSuperset(b: Uint8Array): number[] {
+  const out: number[] = [];
+  for (let o = 0; o + 8 <= b.length; o += 4) if (b[o] === 0xfd && b[o + 4] === 0) out.push(u32(b, o + 4) & 0x3fffff);
+  return out;
+}
+
+/** Every id a call site can pass to texture_getAddress, with the sources that give it (US). */
+export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
+  const { ex } = ctx;
+  const out = new Map<number, Set<string>>();
+  const add = (id: number, why: string) => {
+    if (id < 0 || id >= NUM_TEXTURES) return;
+    (out.get(id) ?? out.set(id, new Set()).get(id)!).add(why);
+  };
+  const d = ex.game.data;
+  const dataVram = ctx.dataVram ?? ex.game.dataVram;
+  const at = (vram: number) => (dataVram === undefined ? -1 : vram - dataVram);
+  const unitAt = ctx.tables.textureTablesAt;
+
+  // 'dl': the display lists texture_resolveDl walks. Its callers load them from banks 1, 3, 4 and 9 only
+  // (modelload.c bank 1; levelobjects.c bank 3; levelmodels.c bank 4; attachmodel.c, attachment.c, dynmodel.c,
+  // modelparticle.c, modelslots.c, hudoverlay.c:hud_initCodeEntry bank 9). Banks 1, 3 and 9: every 4-aligned
+  // G_SETTIMG (attach_loadModelDl scans from the display-list table, which can sit 4 bytes off the lists).
+  // Bank 4: the exact walk of every model of the level file: models 0-3 by level_loadModels, the others by
+  // levelobjects.c:level_spawnObjects (obj->displayList = gLevelModels[modelId].model->displayList for a spawn whose
+  // displayList is 1 or 2). ModelAsset.displayList is an offset from the model's start; the vertices come before it.
+  for (const a of ex.assets.values()) {
+    if (!a.path || (a.bank !== 0x01 && a.bank !== 0x03 && a.bank !== 0x04 && a.bank !== 0x09)) continue;
+    let b: Uint8Array;
+    try {
+      b = ex.unpacked(a);
+    } catch {
+      continue;
+    }
+    if (a.bank !== 0x04) {
+      for (const id of settimgSuperset(b)) add(id, `dl: a G_SETTIMG in ${a.id} (bank ${a.bank})`);
+      continue;
+    }
+    let table: ReturnType<typeof fileTable>;
+    try {
+      table = fileTable(b);
+    } catch {
+      table = [];
+    }
+    table.forEach((t, i) => {
+      if (!t || t.offset + 0x28 > b.length) return;
+      try {
+        const dl = readSections(b, t.offset, 5)[0];
+        if (!dl.size) return;
+        for (const id of resolveScan(b, t.offset + dl.offset, t.offset + t.size)) add(id, `dl: ${a.id} model ${i}, walked by texture_resolveDl (${i < 4 ? 'level_loadModels' : 'level_spawnObjects'})`);
+      } catch {
+        // not a model asset: nothing to walk
+      }
+    });
+  }
+
+  if (d && unitAt >= 0) {
+    // 'unit': every s32 word of texturetables.c. The code reads ids from it by name, through TextureDesc.addr (an id
+    // or a pointer to an id list in the unit) and through tables of pointers to its TextureDescs.
+    for (let o = unitAt; o + 4 <= unitAt + TEXTURE_TABLES_SIZE && o + 4 <= d.length; o += 4) add(u32(d, o), `unit: texturetables.c word @${hex(US.unit + o - unitAt)}`);
+    // 'cutscene': seqevents.c reads D_80090214[event->u.partSet.texture] (an s8) for part-set events 2 and 3; the
+    // index can leave the 5 words, so read the word each event of bank 6 selects.
+    for (const a of ex.assets.values()) {
+      if (a.bank !== 0x06 || !a.path) continue;
+      let b: Uint8Array;
+      try {
+        b = ex.unpacked(a);
+        if (!looksLikeSeqFile(b)) continue;
+      } catch {
+        continue;
+      }
+      let events;
+      try {
+        events = parseSeqFile(b).file.events;
+      } catch {
+        continue;
+      }
+      for (const list of events)
+        for (const e of list ?? []) {
+          // src: include/structs.h SeqEvent u.partSet {s8 action @4; s8 texture @5}, type 0xD
+          if (e.type !== 0xd || (e.a4 !== 2 && e.a4 !== 3)) continue;
+          const o = at(US.D_80090214) + e.a5 * 4;
+          if (o >= 0 && o + 4 <= d.length) add(u32(d, o), `cutscene: ${a.id} part-set event, D_80090214[${e.a5}]`);
+        }
+    }
+  }
+
+  // 'const'
+  for (const [id, why] of CONST_IDS) add(id, `const: ${why}`);
+  if (d) {
+    const o = at(US.gHudDigitTextures);
+    for (let k = 0; k < 10 && o >= 0; k++) add(u32(d, o + k * 4), `const: hudoverlay.c:hud_drawNumber (gHudDigitTextures[${k}])`);
+  }
+
+  // 'hud-sprite': src: hudoverlay.c:hud_drawSprite - see hudStream. gHudSprite is one global: a draw can use any
+  // texId set before it, with the size and format set before it, so every texId is streamed for the largest grid
+  // drawn with gHudSprite (hudoverlay.c: 3x1, 2x2 at most in hud_drawModeMenuOverlay; textqueue.c: a gHudIcons
+  // grid), frame 0 or 1 (1 only at hud_drawModeMenuOverlay's second frame), and each tile size its writes allow
+  // (hudoverlay.c, textqueue.c: 16x16, 32x32 or 64x64; RGBA32 or I8).
+  if (d) {
+    const valid = (id: number) => ctx.sizes.has(id);
+    const bases: [number, string][] = HUD_SPRITE_CONSTS.map((id) => [id, 'gHudSprite.texId (code constant)']);
+    const pv = findPlaceValues(d);
+    if (pv !== undefined) {
+      for (let k = 0; k < 6; k++) bases.push([u32(d, pv + 0x20 + k * 4), `gMenuStopImages[${k}]`]);
+      for (let k = 0; k < 8; k++) bases.push([u32(d, pv + 0x3c + k * 4), `D_800900D8[${k}]`]);
+      for (let k = 0; k < 5; k++) {
+        bases.push([u32(d, pv + 0x60 + k * 4), `D_800900FC[${k}]`]);
+        bases.push([u32(d, pv + 0x60 + k * 4) + 2, `D_800900FC[${k}] + 2`]);
+      }
+    }
+    // The icon index stays inside gHudIcons (92 entries): textqueue.c:text_parseFormat takes it from the argument
+    // after a '#' of the format. Game text holds no '#' (gameTextHasIconMarks below; the test checks it), so the
+    // formats are the C literals "#" of frontend.c and hudoverlay.c, and their arguments are constants or bounded
+    // state: gModeEntries[].nameText (+1) <= 48, -gOptionDescriptors[] <= 65, gOptionDescriptors kind and a setting
+    // value <= 21, gMenuListCategory (0..8) + 0x42, gRoster[i] (>= 0, a controller) + 1, gTeamColorIds + 0x4C or 0x59
+    // (<= 92), gPauseConfirm (0, 1).
+    let grid = 4;
+    const icons = findHudIcons(d, valid);
+    if (icons)
+      for (let i = 0; i < icons.count; i++) {
+        const o = icons.at + i * 8;
+        grid = Math.max(grid, d[o] * d[o + 1]);
+        // textqueue.c:text_drawQueue - icon 25 adds a pulse of 0..5 to its image id
+        for (let p = 0; p <= (i === 25 ? 5 : 0); p++) bases.push([u32(d, o + 4) + p, `gHudIcons[${i}]${p ? ` + ${p}` : ''} (textqueue.c)`]);
+      }
+    const tileBytes = [16 * 16, 32 * 32, 64 * 64].flatMap((n) => [n, n * 4]);
+    for (const [b, why] of bases)
+      for (const frame of [0, 1])
+        for (const t of tileBytes)
+          for (const id of hudStream(b + frame, grid, t, ctx.sizes)) add(id, `hud-sprite: ${why}${frame ? ' + frame 1' : ''}, streamed over a grid of ${grid} (gHudSprite)`);
+    // The HudSprite structs of texturetables.c, with their callers' grids (frame 0) and their own tile size.
+    if (unitAt >= 0)
+      for (const [vram, tiles] of UNIT_HUD_SPRITES) {
+        const o = unitAt + vram - US.unit;
+        // src: include/structs.h:HudSprite {texId, pad4, u16 width, u16 height, u8 fmt, u8 siz}
+        const w = u16(d, o + 6), h = u16(d, o + 8), siz = d[o + 11];
+        for (const id of hudStream(u32(d, o), tiles, (w * h * (4 << siz)) >> 3, ctx.sizes)) add(id, `hud-sprite: HudSprite @${hex(vram)}, ${tiles} tiles`);
+      }
+  }
+  // 'bank1d': hudoverlay.c:hud_drawImagePanel - gHudImagePanelSprite.texId = table[index] of bank 1D (id 0: not
+  // drawn), RGBA16 64x22, drawn 1 x 2
+  {
+    const a = ex.retailAsset([0x1d]);
+    if (a) {
+      try {
+        const b = ex.unpacked(a);
+        for (let i = 0; i + 1 < b.length; i += 2) {
+          const id = u16(b, i);
+          if (id) for (const x of hudStream(id, 2, 64 * 22 * 2, ctx.sizes)) add(x, `bank1d: bank 1D entry ${i / 2} (${hex(id)}), hud_drawImagePanel`);
+        }
+      } catch {
+        // no bank 1D
+      }
+    }
+  }
+  // 'sprite2d'
+  for (const t of sprite2dTiles(ex)) add(t.id, `sprite2d: ${t.src}`);
+  // 'sky': mapbackground.c preloads gSkyTextureSets[set][0] + 0..359; sky.c draws a face's 72 tiles from its first id
+  if (d) {
+    const o = at(US.gSkyTextureSets);
+    for (let s = 0; s < 7 && o >= 0; s++) {
+      const p = at(u32(d, o + s * 4));
+      if (p < 0 || p + 20 > d.length) continue;
+      for (let k = 0; k < 360; k++) add(u32(d, p) + k, `sky: gSkyTextureSets[${s}][0] + ${k} (mapbackground.c)`);
+      for (let f = 0; f < 5; f++) for (let k = 0; k < 72; k++) add(u32(d, p + f * 4) + k, `sky: gSkyTextureSets[${s}][${f}] + ${k} (sky.c)`);
+    }
+  }
+  // 'model-textures': src: modelload.c:model_loadTextures - gModelTextures[id] = hdr->textures, ObjTexture
+  // {addr, id, width, height} (12 bytes), ModelHeader section 3
+  for (const a of ex.assets.values()) {
+    if (a.bank !== 0x01 || !a.path) continue;
+    try {
+      const b = ex.unpacked(a);
+      const t = readSections(b, 0, 7)[3];
+      for (let i = 0; i + 12 <= t.size; i += 12) add(u32(b, t.offset + i + 4), `model-textures: ${a.id} ObjTexture ${i / 12}`);
+    } catch {
+      // not a model
+    }
+  }
+  return out;
+}
+
+/**
+ * Whether any game text the game can pass to text_parseFormat as a format holds a '#' (an icon mark): the strings of
+ * the text banks (bank 1C, frontend.c:save_loadTextBank) and the texts of the cutscene files (bank 6,
+ * sequence.c gSeqTextLists). src: textqueue.c:text_parseFormat - `ch == '#'` takes the next argument as the icon.
+ */
+export function gameTextHasIconMarks(ex: EvidenceCtx['ex']): boolean {
+  for (const a of ex.assets.values()) {
+    if (!a.path || (a.bank !== 0x1c && a.bank !== 0x06)) continue;
+    let b: Uint8Array;
+    try {
+      b = ex.unpacked(a);
+    } catch {
+      continue;
+    }
+    if (a.bank === 0x1c) {
+      if (b.includes(0x23)) return true;
+      continue;
+    }
+    if (!looksLikeSeqFile(b)) continue;
+    try {
+      for (const t of parseSeqFile(b).file.texts) if (t && t.bytes.includes(0x23)) return true;
+    } catch {
+      // not a cutscene file
+    }
+  }
+  return false;
+}
+
+// ---- the dyntrace sweep ---------------------------------------------------------------------------
+
+/**
+ * The US texture ids the game was seen loading (texture_getAddress, any caller) in the dyntrace sweep of
+ * docs/formats/textures.md ("Load census"): numbers only, as ranges "first-last" of hex ids.
+ */
+export const LOADED_US = [
+  '7-2B 2D-33 35-39 3C-43 45-53 5A-60 62-6C 6E 70-73 75-82 8F-B6 B9-BB BD-101 105-110 112-113 115-118 11A-11C',
+  '11E-12E 132-13B 13D-14C 154-163 165 168-174 176 178-17A 17D-182 184-18A 18C-18E 191-192 195 197-199 19C-19E',
+  '1A3-1B5 1B7-1BF 1C1-1D5 1D8-1EA 1EC-1F2 1F7-1FA 1FC-202 204 206-20A 20C 20E-212 214-217 21A-21B 21D-21E',
+  '220-222 225-22E 230 232-237 239-23C 23E 240-243 245-247 249-24A 24C-24F 251-258 25B 25D-262 26D-275 277-278',
+  '27A-27C 27E-27F 281 283-28B 290-294 296-2A3 2A5 2A7-2AB 2AD-2AF 2B1-2B7 2B9-2C1 2C6-2DB 2E0-2E1 2E4-2EF',
+  '2F1-2F3 2F5-2F8 2FA-2FB 300-302 30F-313 322-328 32A 32D 33A 33C-340 343-35C 35E-360 362 365 367-36B 36E',
+  '372-379 37B-382 385 3A5-3AA 3B9-3BF 3C1-3CF 3DC-3E4 3E6-3E8 3EE-3F3 3F6-400 403 406-408 40A 40D-412 414-418',
+  '41A-42A 42C 42E-42F 431-43F 442 445 447-448 44A-44D 457 45C-45F 464-469 46B-46D 470-471 473-476 478-47A',
+  '47F-48D 490-493 495-499 49B-49C 4A7-4A8 4AB 4AD-4B1 4B3 4B6-4B7 4BE-4BF 4C2 4CE 4D0-4E7 4EC-4EF 4F2-4F6 4F8',
+  '4FF-50C 520-528 52B-52C 530-535 538 53B-53D 549 54B-550 553 555-57F 588-58A 58C-599 59B-5A5 5A8-5AC 5AF-5C9',
+  '5CB 5D8-5DB 5DD-5DE 5E0-5E9 5F0 5F2-5F5 5F8 5FA-5FB 5FF-606 60B-60F 612-615 617-618 61A-61F 625-630 634-63F',
+  '643-648 651-653 655 657-65C 65F-662 665-66C 672-676 678-679 67D-683 691 696-697 69D-69F 6A1-6A2 6A5-6A8',
+  '6AB-6AC 6AE-6B5 6B7-6B9 6BB-6BE 6C0-6C6 6C8 6CF 6D1-6D2 6D4-6D8 6DB-6DC 6E2-6E6 6E9-6F5 6FA-713 715-71A',
+  '71C-71D 71F-721 725-736 738-73A 73C 742 745-74C 74F-751 754 756-757 75E-761 767-76A 76E-777 781 783-784 78A',
+  '78D-78F 791 793-79A 7A8 7B0-7B2 7B5 7DB-7DD 7E7-7EC 7EE-7F0 7FC-7FF 80E-811 816-817 843 85B-85F 872-873',
+  '887-888 890 89C 8AB 8B2-8B4 8B9 8BC 8BF-8C3 8C6-8C9 8CC-8D6 8D8-8DA 8DC 8DE-8DF 8E1 8E3-8E5 8E7-8EB 8ED',
+  '8EF-90E 916 91A-91D 920 922-930 934-936 938-939 93B-93E 940-944 948-953 956-957 95A 95C 95E-95F 968-969',
+  '96C-989 9E2-9F3 A08-A37 A3E-A3F A48-A56 A5A-A5B A5E A63-A6A A6C-A75 A7A-A7E A81-A9A A9C-A9D A9F-AA1 AA6-AAB',
+  'AAD-AB2 AB5-ABD ABF-AC3 AC7 ACA-ACF AD2-ADB ADD AE0 AE4-AE5 AEB-AED AF1-AF3 AF7-AF9 AFE-B03 B05-B0A B11-B13',
+  'B15-B19 B1F-B2F B32-B36 B38-B39 B3B B43 B5C-B5D B7B-B7C B7E B80-B82 B84 B86 B90-B97 B9A-B9C BA1-BA7 BAC-BB3',
+  'BE3-BF5 BF8 BFA C01-C05 C09-C1D C21-C40 C45-C4D C52-C5A C64 C67 C6B C6E-C70 C73-C74 C79-C7D C7F C88-C8F C93',
+  'C96-C98 C9A CA0-CA7 CA9-CAC CAE-CBA CBD CC5-CD5 CD7-CDA CDC CDF-CE2 CE5 CEC CEE-CEF CF1-CF2 D03 D05-D0D',
+  'D0F-D12 D14 D16 D1C-D1F D21-D22 D2C-D2E D32 D37 D39-D3B D3D-D40 D42 D44-D53 D57-D5B D5D D5F-D60 D62-D6E D70',
+  'D73-D76 D79-D82 D84-D92 D98-D9C D9E-DA9 DAE-DB7 DBA DBD-DC2 DC5 DC7-DC9 DD3 DD5-DD9 DDF-DEF DF1-DF2 DF6-DF7',
+  'E04-E0F E12-E16 E18-E1A E1E-E26 E2E E30-E32 E37-E3A E41-E4B E51-E53 E55-E5D E5F-E83 E86-E91 E98-E99 E9C EA2',
+  'EA5-EA6 EA8-EAB EAE-EB3 EB5-EBE EC7-ECC ECE ED1-ED4 ED6-EE2 EE4-EE5 EE7-EEC EF9-EFA EFC EFF F02-F03 F05',
+  'F07-F10 F12-F1A F34-F39 F3B-F3E F40 F46 F4A-F4E F51 F53-F55 F58-F5F F62-F68 F6C-F74 F76-F7A F7E-F80 F84',
+  'F86-F88 F8B-F8D F8F-F94 F96-FA3 FA5-FA9 FAE-FB1 FB5-FC0 FC3-FC8 FCA FCC-FCD FCF-FD2 FD8-FDB FDD-FE8 FEB-FEC',
+  'FEF FF1 FF5-FFB 1004-1005 1011-1012 1015-1018 101C-101D 1024 1026 1029-102E 1039-103B 103F-1042 1044-1047',
+  '1049 104B-1052 105D-105E 1067-1076 1078 107B-1081 1084-108A 108F 1096-1099 109C-109F 10A2-10A5 10A9-10B0',
+  '10B2 10B4-10BE 10C8-10DA 10E4-10E8 10ED-10F1 10F3-10F4 10F6-1100 1102-1103 1105 1109-1113 1115-1122',
+  '1128-112B 112D-112E 1132 1134 1136 1138-113D 1142-1151 119A 119E 11A2-11A9 11B7 11B9-11C0 11C2-11CA 11CD',
+  '11D9-11E8 11EA-11EB 11F0-11F2 11F9-11FA 11FE-11FF 1201-1214 121C-1221 1224-1236 123B-1242 1244 1251-1252',
+  '1254-1255 1258-1266 1273-1284 128F 1296-12A7 12AC-12B7 12BC-12BF 12C2-12C5 12C7-12D1 12D7-12DD 12E3-12E9',
+  '12EF-12F5 12FB-1301 1307-130D 1316-1318 1323-1324 132F-1330 133B-133C 1347-1348 1353-1354 135F-1360',
+  '136B-136C 1377-1378 13A6-13A8 13B2-13B4 13BE-13C0 13CA-13CC 13D6-13D8 13E2-13E4 1407 1413 141F-1420',
+  '142B-142C 147B-1481 1487-148D 1493-1499 14A0-14A5 14AE-14B1 14B9-14BD 150B-1511 1517-151D 1523-1529',
+  '152F-1535 153B-1541 1548-154D 159D-15A1 15A9-15AD 15B3-15B9 15BF-15C5 15CB-15D1 15D7-15DD 15E3-15F4',
+  '15F9-15FF 1606-160C 1613-161B 161F-1627 1647-1649 1653-1655 167B-1683 1687-168F 1693-169B 169F-16A7',
+  '16AB-16B3 16B7-16BF 179C-17A4 17A8-17B0 17B4-17BC 17C0-17C8 17CC-17D4 17D9-17E0 17E3-17EC 17EF-17F8',
+  '17FB-1804 1807-1810 1813-181C 181F-1828 182B-1834 1837-1840 1843-184C 184F-1858 185C-1864 1868-1870',
+  '1873-187C 187F-1888 188B-1894 1897-18A0 18A4-18AC 18B1-18B8 1903-190C 1910-1918 191C-1924 1929-1930',
+  '1935-193C 1941-1948 194D-1954 1959-1960 1965-196C 1971-1978 197D-1984 1989-1990 1994-199C 19A0-19A8',
+  '19AC-19B4 19B8-19C0 19C3-19CC 19CF-19D8 19DD-19E4 19E9-19F0 19F5-19FC 1A01-1A08 1A0D-1A14 1A19-1A20',
+  '1A69-1AD4 1AD6-1AE0 1AE2-1B40 1B42-1B46 1B4E-1B52 1B5B-1B5E 1B65-1B6A 1B6F 1B71-1B88 1B91-1B96 1B9F-1BA3',
+  '1BAD-1BB0 1BB9-1BBC 1BC5-1BC9 1BD1-1BE5 1BE7-1BEC 1BEF-1BF2 1C01-1C02 1C04-1C06 1C09-1C0A 1C0D 1C0F-1C10',
+  '1C12-1C22 1C24 1C26-1C28 1C2A-1C2D 1C32-1C33 1C37-1C3C 1C3E-1C40 1C4C-1C4E 1C52-1C55 1C61 1C63 1C65',
+  '1C67-1C68 1C6A-1C6E 1C73-1C77 1C7B 1C7D-1C7F 1C81-1C82 1C86-1C89 1C92-1C95 1C9E-1CA1 1CAA-1CAD 1CB7-1CB9',
+  '1CC3-1CC5 1CCC-1CD1 1CD9-1CDD 1CE5-1CE9 1CF2-1CF5 1CFE-1D01 1D0A-1D0D 1D14-1D19 1D21-1D25 1D2D-1D31',
+  '1D3A-1D3D 1D46-1D49 1D52-1D55 1D5E-1D61 1D6A-1D6D 1D77-1D79 1D83-1D85 1D8F-1D91 1D9B-1D9D 1DEC-1DED',
+  '1DF2-1DF6 1DF8 1DFC-1E08 1E2E-1E2F 1E32 1E34 1E36-1E37 1E39',
+].join(' ');
+
+/** The scenarios of the sweep, for the proof text. */
+export const SWEEP = 'L0-L68 with --input walk and with --input combat (4600 frames), M0-M12 with mpfight (6000 frames), attract (30000 frames)';
+
+export function parseIdRanges(s: string): Set<number> {
+  const out = new Set<number>();
+  for (const part of s.split(/[\s,]+/).filter(Boolean)) {
+    const [a, b] = part.split('-').map((x) => parseInt(x, 16));
+    for (let id = a; id <= (b ?? a); id++) out.add(id);
+  }
+  return out;
+}
+
+/** The load status of every US pool texture that the trace saw loaded or that no call site can load. */
+function census_status(ctx: EvidenceCtx): LoadStatus[] {
+  if (ctx.ex.version.id !== 'us') return [];
+  const reach = reachableIds(ctx);
+  const loaded = parseIdRanges(LOADED_US);
+  const out: LoadStatus[] = [];
+  const sites = CALL_SITES.length;
+  for (const id of ctx.sizes.keys()) {
+    if (loaded.has(id)) out.push({ id, status: 'loaded', proof: `seen loaded by texture_getAddress in the dyntrace sweep (${SWEEP})` });
+    else if (!reach.has(id))
+      out.push({
+        id,
+        status: 'never-loaded',
+        proof:
+          `no call of texture_getAddress can pass ${hex(id)}: the ${sites} call sites of texture_getAddress and texture_resolveDl ` +
+          '(evidence/census.ts CALL_SITES) take their ids from display lists of banks 1, 3, 4 and 9, the words of texturetables.c, ' +
+          'code constants, HUD sprite grids, 2D sprite tiles, the sky sets, the bank 1 model texture tables and bank 1D, and none gives it; ' +
+          `not seen in the dyntrace sweep either (${SWEEP})`,
+      });
+  }
+  return out;
+}
+
+/**
+ * hud_drawImagePanel draws its bank 1D image as two 64x22 RGBA16 tiles (gHudImagePanelSprite). texinfo.ts reads the
+ * entries whose size is whole tiles; this adds the others: a file of more than 0x1000 bytes gives both tiles, so the
+ * game reads it as RGBA16 64 wide (the index takes the height from the size and notes it).
+ */
+function census_readings(ctx: EvidenceCtx): Reading[] {
+  const out: Reading[] = [];
+  const a = ctx.ex.retailAsset([0x1d]);
+  if (!a) return out;
+  let b: Uint8Array;
+  try {
+    b = ctx.ex.unpacked(a);
+  } catch {
+    return out;
+  }
+  const tile = 64 * 22 * 2;
+  for (let i = 0; i + 1 < b.length; i += 2) {
+    const id = u16(b, i);
+    const size = ctx.sizes.get(id);
+    if (!id || !size || size % tile === 0) continue;
+    // hud_drawSprite: the second tile comes from the same file when more than 0x1000 bytes remain after the first
+    const tiles = size > 0x1000 ? 2 : 1;
+    // src: hudoverlay.c:hud_drawImagePanel - gHudImagePanelSprite = { texId, 0x100, 64, 22, G_IM_FMT_RGBA, G_IM_SIZ_16b },
+    // hud_drawSprite(.., 1, 2, ..): one dxt = 0 G_LOADBLOCK of 64 * 22 texels per tile, line 16 words
+    out.push({
+      id,
+      kind: 'code',
+      src: `hudoverlay.c:hud_drawImagePanel (bank 1D entry ${i / 2}, gHudImagePanelSprite RGBA16 64x22, ${tiles} tile${tiles > 1 ? 's' : ''} from this file)`,
+      info: ctx.plain(0, 2, 64, 22 * tiles),
+      note: `hud_drawImagePanel draws the first ${22 * tiles} rows`,
+    });
+  }
+  return out;
+}
+
+export const census: EvidenceModule = {
+  key: 'census',
+  readings: census_readings,
+  status: census_status,
+};
