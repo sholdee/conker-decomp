@@ -177,7 +177,41 @@ every byte of the file, with a mip chain when one is needed.
    the face code does not pick (other code sets `Actor.swapTexture` too: explosions, team colours, cutscenes)
    can only be drawn through one of these segments, at the size the table records. Each segment image of the
    model whose width is the entry's gives a reading; the table check and the exact-size rule must both hold.
-   Entries the model's display lists also load through segment 0 are left to those uses.
+   Entries the model's display lists also load through segment 0 are left to those uses. **Padded rows:** a
+   table width that does not fill whole 64-bit TMEM words is stored padded, so a tile whose row is the padded
+   table width also fits. The 44x44 CI8 eye textures (0x514, 0x515, 0xA38 on US) are read with the model's
+   CI8 48x44 tile (`line` 6, 48-byte rows; 48 x 44 + 0x200 = 2624 bytes, the palette at +2112); the last 4
+   columns of each row are the padding. The same rule holds for segment-bound loads that carry a table size.
+7. **Evidence modules** (`evidence/`, run after the sources above; `EVIDENCE_MODULES` in `texinfo.ts`). Each
+   module ports one more code path that binds or draws textures and yields readings of the kinds above, and
+   may yield **load statuses** (`never-loaded`, `loaded-never-drawn`, with the proof). A status alone decides
+   no format. **Named stragglers** (`evidence/named.ts`):
+   - *Cutscene eye codes.* `seqevents.c` event 9 sets `Actor.eyeCode[u.eye.index] = value + 10`;
+     `objectupdate.c:actor_bindSwapTextures` then puts texture-table entry `eyeCode - 10` on segment 6
+     (eye 0) or 7 (eye 1). The module reads that entry with the cutscene actor model's tile on that segment,
+     at the table size (padded rows accepted). Kind `dl-runtime`. Index 2 (one US event) writes `blinkTimer`
+     and binds nothing.
+   - *Cutscene part sets.* Event 0xD actions 2 / 3 call `attach_find(obj, value + 1, 0)`, the newest
+     attachment of the part set (`collision_createPartSet` adds the parts in order, `attach_add` puts each at
+     the head of `gAttachments`), and set its `seg6Id` / `seg7Id` to `D_80090214[u.partSet.texture]`. The
+     index is not bounded: 5 and 6 read `D_80090228` and `D_8009022C`. `attach_draw` binds the id to segment
+     6 / 7 of that bank 9 model. `gPartSets` is found in `.data` by its shape (US 0x80086CC4; not found on
+     debug and ECTS, so they get no part-set readings). US picks: t/6/4/9 set 74 (model 0x2F) indices 0 and 3,
+     t/6/6/38 and t/6/20/4 set 59 indices 5 and 6, t/6/37/9 set 172 (model 0x8D) index 4. This decides
+     0x1063 (CI8 32x32, t/9/47 segments 6 and 7) and 0x1C0C (CI4 64x64, t/9/141 segment 6). Caveat: t/6/37/9
+     does not create set 172 itself, so that bind happens only when the actor already wears it. Kind
+     `dl-runtime`.
+   - *The swarm model pair.* `modelslots.c:swarm_loadModelPair(8)` (`swarm_spawnEffect` type 6) gives slot 9
+     the `displayList` of slot 8; `swarm_callModelSecondDl` calls slot 9's second display list and
+     `swarmactor.c` then draws the slot's `displayList`. Slot 9's second list (t/9/182 on US, slot + 0xAD)
+     only loads 0xCDE (RGBA16, 2048 texels), sets the tile (64x32) and ends: slot 8's triangles draw it.
+     Kind `dl`. A sweep of every bank for loads still pending at the end of a file finds no other such list
+     (`test/texture-evidence-named.test.ts`).
+   - *Load statuses.* `D_80090214[1, 2]`: only `seqevents.c` reads the table and no event picks them.
+     `D_800917BC[7]` (0x14D-0x153): static in `texturetables.c`, read by no code, and no `.data` word points
+     into it (`gTexAnims` frame lists `D_8009177C[15]` and `D_800917D8[3]` end before and start after it).
+     No model texture table and no segment-0 load names these ids, and a dyntrace sweep
+     (`tools/dyntrace/tex100-named.tsv`) sees none of them loaded. They stay guessed: no use fixes a format.
 
 The ranks are tried in order: tables and code, sky, display lists with segment-bound loads, texture-table
 segments. In the first rank that has candidates that fit, the reading with the most uses wins. A use that reads a whole block as one tall image (32x43) counts for the mip reading that explains the
@@ -192,9 +226,9 @@ that wraps, the leftover tile of a big image, or the letterbox edges above.
 only when they are zero fill. On US every described texture is read or zero padding to the last byte (22,071
 bytes of mip-row padding).
 
-**Guesses.** Some textures have no fitting evidence. On US this is 1000 of 7760: 2,302,725 of the 16,305,205
-unpacked texture bytes (14.1%; before the segment-bound and code sources: 1674 textures, 26.1%). The rest come
-from display lists (3116), segment-bound loads (202), texture-table segments (45), tables (425), code (446) and
+**Guesses.** Some textures have no fitting evidence. On US this is 994 of 7760: 2,287,141 of the 16,305,205
+unpacked texture bytes (14.0%; before the segment-bound and code sources: 1674 textures, 26.1%). The rest come
+from display lists (3117), segment-bound loads (218), texture-table segments (34), tables (425), code (446) and
 sky tiles (2526). For a guess, the index proposes readings that use every byte: first up to six readings of described
 textures of the same size, then common shapes (power-of-two widths and the multiples of 8 that the game's tiles
 use, such as 24, 40, 44, 48, 96). `decode()` then picks the least noisy one: neighbour differences divided by
@@ -209,10 +243,10 @@ Deciding evidence per version (conflicting: entries whose deciding rank disagree
 
 | version | display lists | segment-bound | texture-table segments | tables | code | sky | guessed | conflicting | notes |
 |---|---|---|---|---|---|---|---|---|---|
-| US | 3116 | 202 | 45 | 425 | 446 | 2526 | 1000 | 44 | |
-| EU | 3116 | 202 | 45 | 425 | 448 | 2526 | 1000 | 44 | |
-| debug | 3122 | 198 | 45 | 382 | 443 | 2526 | 1092 | 44 | bank 1D is not a flat id list here; `CODE_BINDS` models one lower in bank 9 |
-| ECTS | 3151 | 0 | 0 | 457 | 115 | 2520 | 2184 | 47 | banks mean other things; all are scanned for display lists; no retail model formats, so no segment-bound evidence; `texturetables.c` is not found, so no code-cited id tables |
+| US | 3117 | 218 | 34 | 425 | 446 | 2526 | 994 | 44 | |
+| EU | 3117 | 218 | 34 | 425 | 448 | 2526 | 994 | 44 | |
+| debug | 3123 | 216 | 34 | 425 | 443 | 2526 | 1041 | 44 | bank 1D is not a flat id list here; `CODE_BINDS` models one lower in bank 9 |
+| ECTS | 3152 | 197 | 48 | 483 | 334 | 2520 | 1693 | 47 | banks mean other things; all are scanned for display lists; no `gPartSets` (no part-set readings) |
 
 **What is still guessed, and why** (US, 994 textures, 2,287,141 bytes). None of them has evidence that fits.
 Two have a misfit `TextureDesc` (below); the rest have no evidence at all.

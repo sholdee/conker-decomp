@@ -233,9 +233,12 @@ function findCutsceneBinds(ex: Explorer, tables: GameTables, models: Map<string,
         if (e.type === 9) {
           // src: src/game/Cutscene/SeqEvents/seqevents.c - obj->eyeCode[event->u.eye.index] = event->value + 10;
           // objectupdate.c:actor_bindSwapTextures - eyeCode >= 10: texIndex = eyeCode - 10, on segment 6 + eye.
+          // Actor.eyeCode has two entries (include/structs.h, 0x6C); an index of 2 (one US event, t/6/19/2) writes
+          // blinkTimer (0x6E), which binds no texture.
+          if (e.a4 !== 0 && e.a4 !== 1) continue;
           const model = modelOf(t);
           if (!model) continue;
-          const eye = e.a4 & 1;
+          const eye = e.a4;
           const tex = decodeModel(ex, model, models)?.textures?.[e.value];
           out.push({ cutscene: a.id, track: t, kind: 'eye', seg: 6 + eye, index: e.value, model, id: tex?.id, table: tex && tex.width && tex.height ? { w: tex.width, h: tex.height } : undefined });
         } else if (e.type === 13 && (e.a4 === 2 || e.a4 === 3)) {
