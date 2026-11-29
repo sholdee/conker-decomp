@@ -55,6 +55,8 @@ export interface Segment {
   label: string;
   vram: number;
   size: number;
+  /** For a second view of another segment (KSEG0 / TLB): the distance to the primary address. */
+  alias?: number;
 }
 
 /** Row kinds. Rows are [kind, offset, extra] triplets in `rows`; offsets never decrease. */

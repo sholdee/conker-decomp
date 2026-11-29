@@ -80,6 +80,7 @@ function genMap(map: string): string {
   const objIndex = new Map<string, number>();
   const sections: { kind: number; vram: number; size: number; obj: number }[] = [];
   const syms = new Map<number, string[]>();
+  const assigned = new Map<string, { a: number; plain: boolean }>();
   const addSym = (vram: number, name: string) => {
     const l = syms.get(vram) ?? [];
     if (!l.includes(name)) l.push(name);
@@ -98,6 +99,14 @@ function genMap(map: string): string {
     }
     m = /^\s+0x([0-9a-f]+)\s+([A-Za-z_.$][A-Za-z0-9_.$]*)$/.exec(line);
     if (m) addSym(parseInt(m[1], 16), m[2]);
+    // Linker assignments from undefined_syms.us.txt that name RAM (gPageSlots, rspbootTextStart, ...);
+    // the segment bookkeeping symbols (*_ROM_START, *_VRAM, *_SIZE...) and ROM offsets are left out.
+    // Plain `D_X = 0xX` lines (splat's undefined_syms_auto.txt: addresses inside other symbols) are left
+    // out too, unless they name an address outside every section (osTvType).
+    m = /^\s+0x([0-9a-f]+)\s+([A-Za-z_][A-Za-z0-9_]*) = (.*)$/.exec(line);
+    if (m && parseInt(m[1], 16) >= 0x04000000 && !/_(ROM_START|ROM_END|VRAM|VRAM_END|SIZE|START|END)$|^__/.test(m[2])) {
+      assigned.set(m[2], { a: parseInt(m[1], 16), plain: /^0x[0-9a-fA-F]+$/.test(m[3].trim()) });
+    }
   }
   sections.sort((a, b) => a.vram - b.vram);
   const inSection = (a: number) => {
@@ -114,6 +123,7 @@ function genMap(map: string): string {
   };
   // Map symbols outside every input section are linker assignments (ROM positions and the like).
   for (const a of [...syms.keys()]) if (!inSection(a)) syms.delete(a);
+  for (const [n, { a, plain }] of assigned) if (!plain || (!inSection(a) && !/^(D|jtbl|func)_[0-9A-Fa-f]+$/.test(n))) addSym(a, n);
   const known = new Set([...syms.values()].flat());
   const addrsTxt = readFileSync(resolve(inner, 'symbol_addrs.us.txt'), 'utf8');
   let statics = 0;
@@ -129,9 +139,10 @@ function genMap(map: string): string {
   let prev = 0;
   for (let k = 0; k < addrs.length; k++) {
     const a = addrs[k];
-    const sec = inSection(a)!;
+    const sec = inSection(a);
     const next = k + 1 < addrs.length ? addrs[k + 1] : Infinity;
-    const size = Math.min(next, sec.vram + sec.size) - a;
+    // An assigned symbol outside every section (a section end, an alias address) has size 0.
+    const size = sec ? Math.min(next, sec.vram + sec.size) - a : 0;
     for (const n of syms.get(a)!) {
       names.push(n);
       flat.push(a - prev, size);

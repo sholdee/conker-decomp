@@ -109,7 +109,7 @@ function buildGlobal(space: Space): Global {
       }
       if ((i.pair === 'addiu' || i.pair === 'load' || i.pair === 'store') && hi[i.rs] !== -1) {
         const addr = (hi[i.rs] + i.simm) >>> 0;
-        if (segmentAt(segs, addr)) {
+        if (segmentAt(segs, addr) || segmentAt(segs, addr - 1)) { // an end address (gPageSlots = init .bss end) counts too
           if (!done.has(hiAt[i.rs])) {
             done.add(hiAt[i.rs]);
             pp.at.push(hiAt[i.rs]);

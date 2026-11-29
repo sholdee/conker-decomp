@@ -196,7 +196,8 @@ export function decode(word: number, pc: number): Insn {
         return set('b', [{ t: 'target', v: i.target }]);
       }
       i.flow = 'branch';
-      if (rt === 0) return set((eq ? 'beqz' : 'bnez') + l, [gpr(rs), { t: 'target', v: i.target }]);
+      // spimdisasm spells only the non-likely forms with the beqz/bnez pseudo-instructions.
+      if (rt === 0 && !i.likely) return set(eq ? 'beqz' : 'bnez', [gpr(rs), { t: 'target', v: i.target }]);
       return set((eq ? 'beq' : 'bne') + l, [gpr(rs), gpr(rt), { t: 'target', v: i.target }]);
     }
     case 0x06: case 0x07: case 0x16: case 0x17: {

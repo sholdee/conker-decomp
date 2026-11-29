@@ -1,6 +1,8 @@
 // Unit tests for the MIPS (VR4300) and RSP disassemblers. The words below are hand-encoded from the
 // instruction-set encoding (they are not taken from a ROM).
 
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decode, formatInsn } from '../src/n64/mips.ts';
 import { decode as decodeRsp, formatRsp, elementSuffix } from '../src/n64/rsp.ts';
@@ -98,5 +100,49 @@ describe('RSP disassembler', () => {
     expect(decodeRsp(0x0000001c, 0x04001000).op).toBe('invalid'); // dmult
     expect(decodeRsp(0xc7a40010, 0x04001000).op).toBe('invalid'); // lwc1
     expect(decodeRsp(0xdfbf0018, 0x04001000).op).toBe('invalid'); // ld
+  });
+});
+
+describe('MIPS disassembler against the decomp', () => {
+  // The decomp's hand-written .s files (conker/src/**/*.s) carry spimdisasm's text for every word:
+  // `/* ROM VRAM WORD */  mnemonic operands`. Our text must agree (spimdisasm writes COP0 registers
+  // as numbers and some moves as `or`; those differences are allowed).
+  it('agrees with spimdisasm on every instruction of the hand-written asm', () => {
+    const files: string[] = [];
+    const walk = (d: string) => {
+      for (const f of readdirSync(d)) {
+        const p = join(d, f);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (p.endsWith('.s')) files.push(p);
+      }
+    };
+    walk(join(import.meta.dirname, '../../conker/src'));
+    const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
+    let n = 0;
+    const bad: string[] = [];
+    for (const f of files) {
+      for (const line of readFileSync(f, 'utf8').split('\n')) {
+        const mm = /\/\* [0-9A-F]+ ([0-9A-F]{8}) ([0-9A-F]{8}) \*\/\s+(\S+)\s*(.*?)\s*(\/\*.*)?$/.exec(line);
+        if (!mm || mm[3].startsWith('.')) continue;
+        const word = parseInt(mm[2], 16);
+        const i = decode(word, parseInt(mm[1], 16));
+        let op = mm[3];
+        if (op === 'or' && i.op === 'move') op = 'move';
+        if (op === 'li') op = word >>> 26 === 0x0d ? 'ori' : 'addiu';
+        n++;
+        if (op !== i.op) {
+          bad.push(`${mm[1]}: ${mm[3]} ${mm[4]} / ${formatInsn(i)}`);
+          continue;
+        }
+        // Operands: only where spimdisasm wrote plain registers and numbers (no symbols or labels).
+        const theirs = mm[4];
+        if (!/^[$0-9a-zA-Z\-(), ]*$/.test(theirs) || /(^|, )[a-z_]/.test(theirs) || i.op.endsWith('c0') || i.op === 'move') continue;
+        const ours = norm(formatInsn(i)).replace(/^\S+ ?/, '');
+        const t = norm(theirs).replace(/^(\d+)$/, (_, d) => '0x' + Number(d).toString(16)).replace(/^0x0([0-9A-F]),/, '0x$1,');
+        if (t !== ours && !(i.op === 'syscall' && t === '0x0')) bad.push(`${mm[1]}: ${mm[3]} ${theirs} / ${formatInsn(i)}`);
+      }
+    }
+    expect(n).toBeGreaterThan(10000);
+    expect(bad.slice(0, 10)).toEqual([]);
   });
 });

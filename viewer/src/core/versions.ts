@@ -102,9 +102,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     fixed: [
       { id: 'header', label: 'ROM header', start: 0x0, end: 0x40, kind: 'meta' },
       { id: 'boot', label: 'IPL3 boot code', start: 0x40, end: 0x1000, kind: 'code' },
-      // init / init_data / ucode: init_data starts with rspboot (undefined_syms.us.txt: rspbootTextStart =
-      // D_800290D0, the start of init_data) and ends where boot_romEntry starts clearing .bss
-      // (src/init/Boot/EntryPoint/entrypoint.s); the microcode block (0x13A60 bytes) follows it.
+      // init / init_data / ucode: as for EU (docs/formats/code.md).
       { id: 'init', label: 'init code', start: 0x1000, end: 0xa4e0, kind: 'code', note: 'VRAM 0x80001000 (the header entry point; assumed)' },
       { id: 'init_data', label: 'init data', start: 0xa4e0, end: 0xd2b0, kind: 'code', note: 'init_data VRAM 0x80000000 + ROM offset' },
       { id: 'ucode', label: 'RSP microcode', start: 0xd2b0, end: 0xd2b0 + 0x13a60, kind: 'code', note: 'gUcodeRomTable (sequence.c)' },
@@ -124,9 +122,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     fixed: [
       { id: 'header', label: 'ROM header', start: 0x0, end: 0x40, kind: 'meta' },
       { id: 'boot', label: 'IPL3 boot code', start: 0x40, end: 0x1000, kind: 'code' },
-      // init / init_data / ucode: init_data starts with rspboot (undefined_syms.us.txt: rspbootTextStart =
-      // D_800290D0, the start of init_data) and ends where boot_romEntry starts clearing .bss
-      // (src/init/Boot/EntryPoint/entrypoint.s); the microcode block (0x13A60 bytes) follows it.
+      // init / init_data / ucode: as for EU (docs/formats/code.md).
       { id: 'init', label: 'init code', start: 0x1000, end: 0x9db0, kind: 'code', note: 'VRAM 0x80001000 (the header entry point; assumed)' },
       { id: 'init_data', label: 'init data', start: 0x9db0, end: 0xcaf0, kind: 'code', note: 'init_data VRAM 0x80000000 + ROM offset' },
       { id: 'ucode', label: 'RSP microcode', start: 0xcaf0, end: 0xcaf0 + 0x13a60, kind: 'code', note: 'gUcodeRomTable (sequence.c)' },

@@ -96,6 +96,12 @@ for (const v of ALL) {
       expect(regions[0]).toMatchObject({ kind: 'rsp', start: 0, end: 0xd0, vram: 0x04001000 });
       expect(regions[1]).toMatchObject({ kind: 'rsp', start: 0xd0, vram: 0x04001080 });
       expect(regions.filter((r) => r.kind === 'rsp' && r.vram < 0)).toEqual([]);
+      // Every graphics microcode text piece is placed in IMEM by its overlay table.
+      for (let i = 0; i < 8; i++) {
+        const t = s.plans.get(`fixed/ucode/${i}.text`)!.regions;
+        expect(t.filter((r) => r.kind === 'rsp' && r.vram < 0), `ucode ${i}`).toEqual([]);
+        expect(t[0]).toMatchObject({ start: 0, end: 0xf80, vram: 0x04001080 });
+      }
     });
 
     it('exports .s text', async () => {

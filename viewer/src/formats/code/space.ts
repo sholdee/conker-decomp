@@ -155,7 +155,7 @@ async function buildSpace(ex: Explorer): Promise<Space> {
   const plan = (id: string, bytes: Uint8Array, regions: Region[], romBase?: number) => {
     if (ex.asset(id)) plans.set(id, { id, bytes, regions, romBase });
   };
-  const seg = (id: string, label: string, vram: number, size: number) => segs.push({ id, label, vram, size });
+  const seg = (id: string, label: string, vram: number, size: number, alias?: number) => segs.push({ id, label, vram, size, alias });
 
   // IPL3 (Nintendo's boot code: no symbols).
   const boot = fixed('boot');
@@ -175,7 +175,8 @@ async function buildSpace(ex: Explorer): Promise<Space> {
       { kind: 'mips', start: 0, end: len, vram, label: 'init .text', known: true, src: 'src/init/Boot/EntryPoint/entrypoint.s:boot_romEntry' },
     ], init.start);
     seg('fixed/init', 'init', vram, len);
-    if (vram !== 0x80001000) seg('fixed/init', 'init (KSEG0 alias)', 0x80001000, len);
+    // boot_romEntry jumps to `boot_mapCodeSegment + 0x70000000`, the KSEG0 view, before the TLB is set up.
+    if (vram !== 0x80001000) seg('fixed/init', 'init (KSEG0 view)', 0x80001000, len, 0x80001000 - vram);
     code.push({ id: 'fixed/init', vram, size: len });
   }
 
@@ -204,7 +205,8 @@ async function buildSpace(ex: Explorer): Promise<Space> {
     for (const r of regions) r.cpu = vram + r.start;
     plan('fixed/init_data', bytes, regions, idata.start);
     seg('fixed/init_data', 'init_data', vram, len);
-    seg('fixed/init_data', 'init_data (TLB alias)', 0x10000000 + idata.start, len);
+    // undefined_syms.us.txt: rspbootTextStart = D_800290D0 - 0x70000000 (the TLB view of init_data).
+    seg('fixed/init_data', 'init_data (TLB view)', 0x10000000 + idata.start, len, -0x70000000);
     const bss = entryBss(ex.rom);
     if (bss.start === vram + len && bss.size > 0 && bss.size < 0x100000) {
       seg('', 'init .bss', bss.start, bss.size);
@@ -250,13 +252,13 @@ async function buildSpace(ex: Explorer): Promise<Space> {
             }
             n++;
             const next = (at + tlen + 15) & ~15;
-            if (next > at + tlen) regions.push({ kind: 'hex', start: at + tlen, end: Math.min(next, bytes.length), vram: -1, label: 'alignment', known: false });
+            if (next > at + tlen) regions.push({ kind: 'hex', start: at + tlen, end: Math.min(next, bytes.length), vram: -1, label: 'zero padding (16-byte alignment)', known: false });
             at = Math.min(next, bytes.length);
           }
         }
         if (at < bytes.length) regions.push({ kind: 'rsp', start: at, end: bytes.length, vram: -1, label: 'text with no overlay table (IMEM address not known)', known: false });
       }
-      plan(id, bytes, regions, uc.start + p.range.start);
+      plan(id, bytes, tidy(regions, bytes), uc.start + p.range.start);
     }
   }
 
@@ -318,6 +320,15 @@ async function buildSpace(ex: Explorer): Promise<Space> {
   }
   segs.sort((a, b) => a.vram - b.vram);
   return { version: v.id, mapped, segs, plans, table, code };
+}
+
+/** Unplaced RSP pieces that are only zeros are padding after the last overlay piece: show them as hex. */
+function tidy(regions: Region[], bytes: Uint8Array): Region[] {
+  return regions.map((r) =>
+    r.kind === 'rsp' && r.vram < 0 && bytes.subarray(r.start, r.end).every((b) => b === 0)
+      ? { kind: 'hex', start: r.start, end: r.end, vram: -1, label: 'zero padding after the last overlay piece', known: false }
+      : r,
+  );
 }
 
 /** The segment holding `a` (first match), or undefined. */

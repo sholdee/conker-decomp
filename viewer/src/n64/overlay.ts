@@ -47,6 +47,21 @@ export function findOverlayTable(data: Uint8Array, textLen: number): OverlayTabl
     }
     if (entries.length >= 2 && (!best || entries.length > best.entries.length)) best = { at, entries };
   }
+  if (!best) return undefined;
+  // Some tables keep a later piece elsewhere in DMEM (US graphics microcodes: the last piece sits 0x1A0
+  // bytes after the run). Extend the chain with any entry that starts exactly where it ends.
+  for (;;) {
+    const last = best.entries[best.entries.length - 1];
+    const end = last.offset + last.size;
+    if (end >= textLen) break;
+    let next: Overlay | undefined;
+    for (let o = 0; o + 8 <= data.length && !next; o += 8) {
+      const e = entryAt(data, o, textLen);
+      if (e && e.offset === end) next = e;
+    }
+    if (!next) break;
+    best.entries.push(next);
+  }
   return best;
 }
 

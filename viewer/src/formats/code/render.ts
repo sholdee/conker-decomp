@@ -79,12 +79,24 @@ export class Lister {
     return a < s.addrs[k] + Math.max(1, s.sizes[k]) ? k : -1;
   }
 
-  /** `sym` or `sym + 0x10` for an address, or undefined. */
+  /** `sym` or `sym + 0x10` for an address, or undefined. Aliased views name the primary symbol. */
   nameOf(a: number): string | undefined {
-    const k = this.symAt(a >>> 0);
-    if (k < 0) return undefined;
+    a >>>= 0;
+    const k = this.symAt(a);
+    if (k < 0) {
+      const al = this.aliasOf(a);
+      if (!al) return undefined;
+      const n = this.nameOf(a - al);
+      return n && `${n} ${al < 0 ? '-' : '+'} ${hx(Math.abs(al))}`;
+    }
     const d = a - this.l.sym.addrs[k];
     return d ? `${this.l.sym.names[k]} + ${hx(d)}` : this.l.sym.names[k];
+  }
+
+  /** The alias distance when `a` is in a second view of a segment (KSEG0 / TLB), else 0. */
+  aliasOf(a: number): number {
+    for (const s of this.l.segs) if (s.alias && a >= s.vram && a < s.vram + s.size) return s.alias;
+    return 0;
   }
 
   /** Name for a branch/jump/call target. */
@@ -188,7 +200,15 @@ export class Lister {
         let comment: Tok[] | undefined;
         if (insn.op === 'invalid') comment = [{ s: `# .word 0x${hex8(w)}`, c: 'cmt' }];
         else if (pair !== undefined && !this.nameOf(pair)) comment = [{ s: `# ${hex8(pair)}`, c: 'cmt' }];
-        return { ...base, addr: this.addrCol(off), rom, raw: hex8(w), text, comment };
+        // Delay slots get one more space of indent, as in the decomp's .s files.
+        const r = this.regionAt(off);
+        let slot = false;
+        if (off - 4 >= r.start) {
+          const p = u32(l.bytes, off - 4);
+          const prev = k === R.INSN ? decode(p, pc - 4) : decodeRsp(p, pc - 4);
+          slot = prev.flow !== 'none';
+        }
+        return { ...base, indent: slot ? 5 : 4, addr: this.addrCol(off), rom, raw: hex8(w), text, comment };
       }
       case R.WORD: {
         const w = u32(l.bytes, off);
@@ -235,7 +255,7 @@ export class Lister {
       const tag = `/* ${ln.rom ? ln.rom + ' ' : ''}${ln.addr}${ln.raw ? ' ' + ln.raw : ''} */`;
       return `    ${tag}  ${body}${cmt ? '  ' + cmt.replace(/^# /, '/* ') + ' */' : ''}`;
     }
-    if (ln.kind === R.SYM) return `\n${body}${cmt ? '  ' + cmt.replace(/^# /, '/* ') + ' */' : ''}`;
+    if (ln.kind === R.SYM) return `${body}${cmt ? '  ' + cmt.replace(/^# /, '/* ') + ' */' : ''}`;
     if (ln.kind === R.LABEL) return `  ${body}`;
     if (ln.kind === R.BLANK) return '';
     return body.replace(/^# (.*)$/, '/* $1 */');

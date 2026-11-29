@@ -60,7 +60,7 @@ export default function CodeView({ asset, decoded, open }: ViewProps<CodeListing
   };
 
   const goto = (a: number, remember = true): boolean => {
-    a >>>= 0;
+    a = (a - x.aliasOf(a >>> 0)) >>> 0; // a KSEG0/TLB view goes to the primary address
     const off = x.offsetOfAddr(a);
     if (off >= 0) {
       scrollToRow(rowForOffset(off), remember);
@@ -169,7 +169,13 @@ export default function CodeView({ asset, decoded, open }: ViewProps<CodeListing
         <span class="cv-addr">{ln.addr}</span>
         <span class="cv-raw">{ln.raw ?? ''}</span>
         <span class="cv-text" style={{ paddingLeft: `${ln.indent * 0.6}em` }}>
-          {ln.text.map(tok)}
+          {ln.kind === R.OBJ && l.objs[x.extra(i)].path.startsWith('src/') ? (
+            <a class="cv-cmt" href={srcLink(l.objs[x.extra(i)].path).url} target="_blank" rel="noreferrer" title="Source on GitHub">
+              {ln.text.map((t) => t.s).join('')}
+            </a>
+          ) : (
+            ln.text.map(tok)
+          )}
           {ln.comment && <span class="cv-cmt"> {ln.comment.map(tok)}</span>}
         </span>
       </div>,
