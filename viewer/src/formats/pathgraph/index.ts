@@ -57,7 +57,10 @@ export const pathgraph: FormatModule<PathGraph> = {
   decode(b, a, ex) {
     const level = entryIndex(a);
     const warnings: string[] = [];
-    if (b.length < 4) throw new Error('path graph shorter than its 4-byte header');
+    if (b.length < 4) {
+      const value = { level, levelName: LEVEL_ID[level], count: 0, unk2: 0, nodes: [], edges: [], oneWay: 0, badLinks: 0 };
+      return { value, covered: [], warnings: ['path graph shorter than its 4-byte header'] };
+    }
     let count = s16(b, 0);
     const unk2 = s16(b, 2);
     if (count < 0 || 4 + count * NODE > b.length) {

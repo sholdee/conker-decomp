@@ -98,7 +98,13 @@ export const taskScript: FormatModule<TaskScriptValue> = {
         warnings: ['empty file: the task id has no script (script_loadTask would get no data)'],
       };
     }
-    const d = disassemble(b, (c) => commandLink(ex, info?.levelId, c));
+    let d: Disassembly;
+    try {
+      d = disassemble(b, (c) => commandLink(ex, info?.levelId, c));
+    } catch (e) {
+      // A layout this decoder does not know (another version): report it, cover nothing.
+      return { value: emptyValue(task, info, ex), covered: [], warnings: [`not a task file this decoder knows: ${(e as Error).message}`] };
+    }
     const covered: Range[] = [{ start: 0, end: d.codeEnd }];
     const padding: Range[] = [];
     for (const x of d.data) {
@@ -175,7 +181,12 @@ export const taskTable: FormatModule<TaskTableValue> = {
   match: (a, ex) => inBank(a, ex, 0x08, 2),
   describe: (a) => ({ label: `Task tables · category ${a.path![2]}`, name: `gMenuListCategory ${a.path![2]}` }),
   decode(b, a, ex) {
-    const t = readTaskTable(b, a.path![2]);
+    let t: TaskTableFile;
+    try {
+      t = readTaskTable(b, a.path![2]);
+    } catch (e) {
+      return { value: { category: a.path![2], slots: 0, scenes: [] }, covered: [], warnings: [(e as Error).message] };
+    }
     const scenes = t.scenes.map((s) => ({ ...s, startScore: s.unk0[0], tasks: s.dependencies.map((x) => taskRef(ex, x)) }));
     const links: { id: string; rel: string }[] = [];
     const seen = new Set<string>();
