@@ -188,10 +188,13 @@ for (const v of ALL) {
       }
     });
 
-    it('takes no evidence from the cutscene attachment table D_80090214', async () => {
+    it('takes evidence from the cutscene attachment table D_80090214 only with the event that picks the entry', async () => {
       const ex = await explorer(v);
+      // The generic slot binds (runtimetex.ts) leave D_80090214 out; only the part-set port of evidence/named.ts,
+      // which starts from a cutscene event (src '... (cutscene t/6/...: part set N seg6Id = D_80090214[k] ...'), cites it.
       for (const e of textureIndex(ex).entries.values())
-        for (const x of e.evidence) if (x.kind === 'dl-runtime' || x.kind === 'dl-table') expect(x.src, `tex ${e.index}`).not.toContain('D_80090214');
+        for (const x of e.evidence)
+          if (x.kind === 'dl-runtime' || x.kind === 'dl-table') if (!/\(cutscene t\/6\/[0-9/]+ track \d+: part set \d+ seg[67]Id = D_80090214\[\d\]/.test(x.src)) expect(x.src, `tex ${e.index}`).not.toContain('D_80090214');
     });
 
     it.skipIf(v !== 'us')('leaves what no use explains guessed, and says why', async () => {
@@ -212,13 +215,14 @@ for (const v of ALL) {
       const sky4 = idx.skySets![4][0];
       const between = guessed.filter((e) => (e.index >= sky4 + 72 && e.index < sky4 + 144) || (e.index >= sky4 + 216 && e.index < sky4 + 288));
       expect(between.length).toBe(144);
-      // The guesses that a texturetables.c word names: the cutscene part-set textures (D_80090214), the two misfit
-      // descs and the unread D_800917BC[7]. Every other guess is named by no word, so no table-driven bind reaches it.
+      // The guesses that a texturetables.c word names: the two cutscene part-set textures no event picks
+      // (D_80090214[1], [2]; evidence/named.ts), the two misfit descs and the unread D_800917BC[7]. Every other guess
+      // is named by no word, so no table-driven bind reaches it.
       const words = new Set(readGameTables(ex.game, ex.version).textureWords);
       const named = guessed.filter((e) => words.has(e.index) && !between.includes(e));
-      expect(named.length).toBe(13);
+      expect(named.length).toBe(11);
       const cutscene = [0, 1, 2, 3, 4].map((k) => textureWord(readGameTables(ex.game, ex.version), 0x80090214 + k * 4)!);
-      expect(named.filter((e) => cutscene.includes(e.index)).length).toBe(4);
+      expect(named.filter((e) => cutscene.includes(e.index)).length).toBe(2);
       expect(named.filter((e) => e.evidence.some((x) => x.misfit)).length).toBe(2);
       expect(guessed.length).toBeLessThanOrEqual(1000);
       const bytes = guessed.reduce((s, e) => s + e.size, 0);
