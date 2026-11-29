@@ -48,8 +48,9 @@ export type DataSymbol =
   // the fixed font texture (game/Text/FixedFont/fixedfont.c) and the first text icon TextureDesc
   // (game/Texture/TextureTables/texturetables.c, drawn by text_drawString)
   | 'D_80084930'
-  | 'D_800915DC';
-export type DataSymbol = 'gTextureRomSizes' | 'gParticleTexInfos' | 'gScriptStartHandlers';
+  | 'D_800915DC'
+  // the script start handler table (game/Script/, read by the script decoder)
+  | 'gScriptStartHandlers';
 
 const ROM_SIZE = 0x4000000;
 

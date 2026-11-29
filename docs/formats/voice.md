@@ -147,7 +147,7 @@ the next sync byte is not `0xFF`/`0xF3`, so the stream ends there.
   frame's copyright bit cleared (in these files it means "a cue follows"). A standard MPEG-2 layer III
   stream: every player and `decodeAudioData` take it.
 - **Cues .json**: frame, sample, time, expression, value, morph duration and the raw bytes of each cue.
-- **WAV** (UI-side, `src/ui/uiexport.ts`): the clean MP3 decoded by the browser
+- **WAV** (UI-side, `src/ui/exporters.ts`): the clean MP3 decoded by the browser
   (`OfflineAudioContext.decodeAudioData` at 22,050 Hz) and written as 16-bit PCM.
 
 ## The decoder's Huffman tables (bank 0x17 entries 4–6)

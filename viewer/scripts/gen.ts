@@ -69,9 +69,7 @@ writeFileSync(resolve(out, 'names.ts'), names);
   writeFileSync(resolve(out, 'rendermodes.ts'), s);
 }
 
-const SYMBOLS =['gTextureRomSizes', 'gParticleTexInfos'];
-const SYMBOLS = ['gTextureRomSizes', 'gParticleTexInfos', 'D_80084930', 'D_800915DC'];
-const SYMBOLS = ['gTextureRomSizes', 'gParticleTexInfos', 'gScriptStartHandlers'];
+const SYMBOLS = ['gTextureRomSizes', 'gParticleTexInfos', 'D_80084930', 'D_800915DC', 'gScriptStartHandlers'];
 const mapPath = process.env.CONKER_MAP ?? resolve(inner, 'build/conker.us.map');
 if (existsSync(mapPath)) {
   const map = readFileSync(mapPath, 'utf8');

@@ -9,7 +9,6 @@ import { safeName, saveBlob, saveFiles } from './download.ts';
 import { UI_EXPORTERS, type UiExporter } from './exporters.ts';
 import { srcLink } from './links.ts';
 import { fmtBytes } from './Tree.tsx';
-import { UI_EXPORTERS } from './uiexport.ts';
 
 const h = (n: number) => '0x' + n.toString(16).toUpperCase();
 
@@ -34,7 +33,6 @@ export function Inspector(props: { client: Client; asset: AssetInfo; decoded: De
       alert(`Export failed: ${(e as Error).message}`);
     }
   };
-  const uiExporters = UI_EXPORTERS[a.format] ?? [];
 
   return (
     <aside class="inspector">
@@ -84,8 +82,6 @@ export function Inspector(props: { client: Client; asset: AssetInfo; decoded: De
           ))}
           {(UI_EXPORTERS[a.format] ?? []).map((x) => (
             <button class="btn small primary" disabled={!d} onClick={() => runUi(x)} key={x.id} data-export={x.id}>
-          {uiExporters.map((x) => (
-            <button class="btn small primary" onClick={async () => saveFiles(await x.run(a, client), `${safeName(a.id)}.zip`)} key={'ui:' + x.id}>
               {x.label}
             </button>
           ))}

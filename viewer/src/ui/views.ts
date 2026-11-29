@@ -27,7 +27,6 @@ export const VIEWS: Record<string, ViewLoader> = {
   texture: () => import('../formats/texture/View.tsx'),
   'particle-texture': () => import('../formats/texture/View.tsx'),
   'hud-image-ids': () => import('../formats/texture/View.tsx'),
-  // 'texture': () => import('../formats/texture/View.tsx'),
   'audio-bankfile': () => import('../formats/audio/views/BankView.tsx'),
   'audio-bankdata': () => import('../formats/audio/views/ListView.tsx'),
   'audio-waverom': () => import('../formats/audio/views/ListView.tsx'),

@@ -32,4 +32,12 @@ export const UI_EXPORTERS: Record<string, UiExporter[]> = {
   levelmodels: [glb],
   attachmodel: [glb],
   swarmmodel: [glb],
+  voice: [
+    {
+      id: 'wav',
+      label: 'WAV',
+      // decodeAudioData exists only on the main thread.
+      run: (a, _d, c) => import('../formats/voice/audio.ts').then((m) => m.exportWav(a, c)),
+    },
+  ],
 };

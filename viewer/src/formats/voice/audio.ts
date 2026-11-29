@@ -1,4 +1,4 @@
-// Main-thread audio helpers for the voice view and the WAV export (src/ui/uiexport.ts). Web Audio's
+// Main-thread audio helpers for the voice view and the WAV export (src/ui/exporters.ts). Web Audio's
 // decodeAudioData exists only on the main thread, so this file must not be imported by the worker.
 
 import type { ExportFile } from '../../core/asset.ts';
