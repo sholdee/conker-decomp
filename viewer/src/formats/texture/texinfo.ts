@@ -468,11 +468,12 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
       try {
         for (const r of m.readings(ctx)) add(r.id, r.kind, r.src, r.info, r.note);
         for (const l of m.status?.(ctx) ?? []) {
+          // 'loaded-never-drawn' refines 'loaded'; 'never-loaded' against either is a contradiction (kept as loaded).
           const had = loads.get(l.id);
-          if (!had) loads.set(l.id, l);
-          else if (had.status !== l.status) {
-            issues.push(`texture ${l.id}: evidence module ${m.key} says ${l.status}, an earlier one ${had.status}; kept 'loaded'`);
-            if (l.status === 'loaded') loads.set(l.id, l);
+          if (!had || (had.status === 'loaded' && l.status === 'loaded-never-drawn')) loads.set(l.id, l);
+          else if ((had.status === 'never-loaded') !== (l.status === 'never-loaded')) {
+            issues.push(`texture ${l.id}: evidence module ${m.key} says ${l.status}, an earlier one ${had.status}; kept the loaded one`);
+            if (had.status === 'never-loaded') loads.set(l.id, l);
           }
         }
       } catch (e) {
