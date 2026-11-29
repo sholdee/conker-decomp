@@ -133,7 +133,7 @@ function MaterialDetail(props: { m: DlMaterial; images: DlImage[] }) {
               <dd class="fine">
                 {img ? (
                   <>
-                    {refText(img.ref)} · {FMT_NAMES[t.fmt]}
+                    {refText(img.ref)} · {img.tlut ? 'CI' : FMT_NAMES[t.fmt]}
                     {SIZ_BITS[t.siz]} · {img.width}×{img.height}
                     {img.tlut ? ` · palette: ${refText(img.tlut.ref)}` : ''}
                   </>
@@ -164,7 +164,17 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'parts' | 'materials' | 'textures' | 'bones' | 'file'>('parts');
 
-  const options = (): ViewerOptions => ({ filter, lighting, wireframe, skeleton, hiddenParts: hidden, soloMaterial: solo, theme });
+  const options = (): ViewerOptions => ({
+    filter,
+    lighting,
+    wireframe,
+    skeleton,
+    hiddenParts: hidden,
+    soloMaterial: solo,
+    theme,
+    // The viewport takes the page background of the theme that is showing.
+    background: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || (theme === 'dark' ? '#141311' : '#f6f5f2'),
+  });
 
   useEffect(() => {
     const f = () => setTheme(effectiveTheme());
@@ -336,7 +346,7 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
                     Texture {id}
                   </a>
                   <span class="meta">
-                    {FMT_NAMES[v.mesh.images[i].fmt]}
+                    {v.mesh.images[i].tlut ? 'CI' : FMT_NAMES[v.mesh.images[i].fmt]}
                     {SIZ_BITS[v.mesh.images[i].siz]} {v.mesh.images[i].width}×{v.mesh.images[i].height}
                   </span>
                 </div>

@@ -1,0 +1,268 @@
+// Unit tests for the combiner-to-shader generator and the display-list interpreter (no ROM needed).
+
+import { describe, expect, it } from 'vitest';
+import { alphaTest, buildShader, combineExpr, renderState, texelUse, tileFunction } from '../src/n64/combiner.ts';
+import { DlInterpreter, type DlMaterial, type DlTile } from '../src/n64/dl.ts';
+import { GM, combineText, decodeCombine, decodeOtherModeH, decodeOtherModeL } from '../src/n64/gbi.ts';
+
+/** gDPSetCombineLERP packing (PR/gbi.h), for building test inputs. */
+function pack(c0: number[], a0: number[], c1: number[], a1: number[]): { w0: number; w1: number } {
+  const w0 = ((c0[0] & 15) << 20) | ((c0[2] & 31) << 15) | ((a0[0] & 7) << 12) | ((a0[2] & 7) << 9) | ((c1[0] & 15) << 5) | (c1[2] & 31);
+  const w1 =
+    (((c0[1] & 15) << 28) | ((c1[1] & 15) << 24) | ((a1[0] & 7) << 21) | ((a1[2] & 7) << 18) | ((c0[3] & 7) << 15) | ((a0[1] & 7) << 12) | ((a0[3] & 7) << 9) | ((c1[3] & 7) << 6) | ((a1[1] & 7) << 3) | (a1[3] & 7)) >>> 0;
+  return { w0, w1 };
+}
+
+const TILE: DlTile = { fmt: 0, siz: 2, line: 8, tmem: 0, palette: 0, cmS: 0, cmT: 0, maskS: 5, maskT: 5, shiftS: 0, shiftT: 0, uls: 0, ult: 0, lrs: 124, lrt: 124, image: 0 };
+
+function material(over: Partial<DlMaterial> = {}): DlMaterial {
+  const zero = { r: 0, g: 0, b: 0, a: 0 };
+  return {
+    combine: pack([1, 15, 4, 7], [1, 7, 4, 7], [1, 15, 4, 7], [1, 7, 4, 7]), // G_CC_MODULATERGBA twice
+    otherModeH: 0x082c3f, // one cycle
+    otherModeL: 0x00552078, // G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2
+    renderMode: -1,
+    geometryMode: GM.ZBUFFER | GM.SHADE | GM.CULL_BACK,
+    prim: zero,
+    primLodFrac: 0,
+    primMinLevel: 0,
+    env: zero,
+    fog: zero,
+    blend: zero,
+    k4: 0,
+    k5: 0,
+    texture: { on: true, tile: 0, level: 0, scaleS: 0xffff, scaleT: 0xffff },
+    tiles: [TILE, { ...TILE, image: -1 }],
+    ...over,
+  };
+}
+
+describe('combiner', () => {
+  it('decodes G_SETCOMBINE and names the inputs', () => {
+    const { w0, w1 } = pack([1, 7, 4, 7], [1, 7, 4, 7], [0, 5, 3, 3], [0, 7, 5, 7]);
+    const [c0, c1] = decodeCombine(w0, w1);
+    expect(c0).toEqual({ a: 1, b: 7, c: 4, d: 7, aa: 1, ab: 7, ac: 4, ad: 7 });
+    expect(c1).toEqual({ a: 0, b: 5, c: 3, d: 3, aa: 0, ab: 7, ac: 5, ad: 7 });
+    expect(combineText(c0)).toEqual({ rgb: '(TEXEL0 - K4) * SHADE + 0', alpha: '(TEXEL0 - 0) * SHADE + 0' });
+    expect(combineText(c1).rgb).toBe('(COMBINED - ENVIRONMENT) * PRIMITIVE + PRIMITIVE');
+  });
+
+  it('decodes a combine mode found in the ROM (Conker, first material)', () => {
+    // FCFFFE8F F517F8FF: cycle 2 is (SHADE - ENVIRONMENT) * ... see models.test snapshot for the mesh.
+    const [c0, c1] = decodeCombine(0xfffe8f, 0xf517f8ff);
+    expect(combineText(c0).alpha).toBe('(0 - 0) * 0 + SHADE');
+    expect(combineText(c1).rgb.startsWith('(SHADE - ENVIRONMENT)')).toBe(true);
+  });
+
+  it('writes one GLSL expression per cycle, with every selector covered', () => {
+    expect(combineExpr({ a: 1, b: 5, c: 4, d: 3, aa: 1, ab: 7, ac: 5, ad: 7 })).toEqual({
+      rgb: '(t0.rgb - uEnv.rgb) * shade.rgb + uPrim.rgb',
+      alpha: '(t0.a - 0.0) * uEnv.a + 0.0',
+    });
+    // Out-of-range selectors read as zero.
+    expect(combineExpr({ a: 15, b: 15, c: 31, d: 7, aa: 7, ab: 7, ac: 7, ad: 7 }).rgb).toBe('(vec3(0.0) - vec3(0.0)) * vec3(0.0) + vec3(0.0)');
+    for (let a = 0; a < 16; a++)
+      for (let c = 0; c < 32; c++) {
+        const e = combineExpr({ a, b: a, c, d: a & 7, aa: a & 7, ab: a & 7, ac: c & 7, ad: a & 7 });
+        expect(e.rgb + e.alpha).not.toMatch(/undefined/);
+      }
+    // Special inputs.
+    expect(combineExpr({ a: 7, b: 7, c: 13, d: 6, aa: 6, ab: 0, ac: 0, ad: 6 })).toEqual({
+      rgb: '(vec3(noise) - vec3(uK.x)) * vec3(uLod.x) + vec3(1.0)',
+      alpha: '(1.0 - comb.a) * uLod.x + 1.0',
+    });
+  });
+
+  it('follows the cycle rules for texel use', () => {
+    const t0only = pack([1, 7, 4, 7], [1, 7, 4, 7], [0, 7, 3, 7], [0, 7, 3, 7]);
+    // One cycle: only the second cycle's settings count; it reads no texel here.
+    expect(texelUse(t0only.w0, t0only.w1, false)).toEqual({ t0: false, t1: false });
+    expect(texelUse(t0only.w0, t0only.w1, true)).toEqual({ t0: true, t1: false });
+    // TEXEL0 in the second cycle of two-cycle mode is the second texture.
+    const second = pack([4, 7, 4, 7], [4, 7, 4, 7], [1, 7, 0, 7], [0, 7, 3, 7]);
+    expect(texelUse(second.w0, second.w1, true)).toEqual({ t0: false, t1: true });
+    // TEXEL1_ALPHA as a multiplier counts as a use of the second texture.
+    const alpha = pack([4, 7, 9, 7], [4, 7, 4, 7], [0, 7, 3, 7], [0, 7, 3, 7]);
+    expect(texelUse(alpha.w0, alpha.w1, true)).toEqual({ t0: false, t1: true });
+  });
+
+  it('builds one-cycle and two-cycle shaders', () => {
+    const one = buildShader(material());
+    expect(one.twoCycle).toBe(false);
+    expect(one.usesTexel0).toBe(true);
+    expect(one.fragment).toContain('vec4 px = clamp(cycle1(vec4(0.0), tex0, tex0, shade, noise), 0.0, 1.0);');
+    expect(one.fragment).toContain('tile0Sample(uTex0, uSize0, vUv)');
+    expect(one.text).toEqual(['rgb: (t0.rgb - vec3(0.0)) * shade.rgb + vec3(0.0)', 'alpha: (t0.a - 0.0) * shade.a + 0.0']);
+
+    const two = buildShader(material({ otherModeH: 0x182c3f, otherModeL: 0x04d12078 }));
+    expect(two.twoCycle).toBe(true);
+    // The second cycle sees the texels swapped.
+    expect(two.fragment).toContain('px = clamp(cycle1(px, tex1, tex0, shade, noise), 0.0, 1.0);');
+    // First blender cycle of the actor render modes: pixel * fog alpha + fog colour * (1 - fog alpha).
+    expect(two.fragment).toContain('px.rgb = blend2(px.rgb, uFog.a, uFog.rgb, (1.0 - uFog.a));');
+    expect(two.state.blend).toBeUndefined();
+  });
+
+  it('adds lighting, texture generation and fog to the vertex shader only when asked', () => {
+    const plain = buildShader(material());
+    expect(plain.vertex).not.toContain('uLightDir, ');
+    expect(plain.vertex).not.toContain('normalMatrix');
+    const lit = buildShader(material({ geometryMode: GM.LIGHTING | GM.TEXTURE_GEN | GM.FOG, texture: { on: true, tile: 0, level: 0, scaleS: 0x0800, scaleT: 0x0800 } }));
+    expect(lit.vertex).toContain('shade.rgb = mix(shade.rgb, shade.rgb * lit, uLighting);');
+    // A scale of 0x0800 makes the generated coordinates span 32 texels.
+    expect(lit.vertex).toContain('* vec2(32.0, 32.0)');
+    expect(lit.vertex).toContain('shade.a = uFogAmount;');
+  });
+
+  it('leaves out a texel without a loaded image', () => {
+    const s = buildShader(material({ tiles: [{ ...TILE, image: -1 }, { ...TILE, image: -1 }] }));
+    expect(s.usesTexel0).toBe(false);
+    expect(s.fragment).toContain('vec4 tex0 = vec4(1.0);');
+  });
+});
+
+describe('blender and render state', () => {
+  it('decodes the other modes', () => {
+    const h = decodeOtherModeH(0x18ac3f);
+    expect(h.cycleType).toBe(1);
+    expect(h.textLut).toBe(2);
+    expect(h.textFilt).toBe(2);
+    expect(h.textPersp).toBe(true);
+    expect(decodeOtherModeH(0x192c3f).textLod).toBe(true);
+    const l = decodeOtherModeL(0x04d12078);
+    expect(l.zCmp && l.zUpd && l.aaEn).toBe(true);
+    expect(l.forceBl).toBe(false);
+    expect(l.blend[0]).toEqual({ p: 0, a: 1, m: 3, b: 0 });
+    expect(l.blend[1]).toEqual({ p: 0, a: 0, m: 1, b: 1 });
+  });
+
+  it('maps render modes to GL state', () => {
+    // G_RM_AA_ZB_OPA_SURF (one cycle)
+    expect(renderState(material())).toEqual({ blend: undefined, depthTest: true, depthWrite: true, decal: false, cull: 'back', layer: 0 });
+    // G_RM_AA_ZB_XLU_SURF: blended, no depth write
+    const xlu = renderState(material({ otherModeL: 0x005049d8 }));
+    expect(xlu.blend).toEqual({ src: 'srcAlpha', dst: 'oneMinusSrcAlpha' });
+    expect(xlu.depthWrite).toBe(false);
+    expect(xlu.layer).toBe(2);
+    // G_RM_AA_ZB_OPA_DECAL
+    const dec = renderState(material({ otherModeL: 0x00552d58 }));
+    expect(dec.decal).toBe(true);
+    expect(dec.layer).toBe(1);
+    // Two-cycle translucent actor mode (gModelXluRenderModes entry 0): the second cycle blends.
+    expect(renderState(material({ otherModeH: 0x182c3f, otherModeL: 0x04d049d8 })).blend).toEqual({ src: 'srcAlpha', dst: 'oneMinusSrcAlpha' });
+    // Culling
+    expect(renderState(material({ geometryMode: GM.CULL_FRONT })).cull).toBe('front');
+    expect(renderState(material({ geometryMode: GM.CULL_FRONT | GM.CULL_BACK })).cull).toBe('both');
+    expect(renderState(material({ geometryMode: 0 })).cull).toBe('none');
+  });
+
+  it('picks the alpha test', () => {
+    expect(alphaTest(material()).mode).toBe('none');
+    // G_RM_AA_ZB_TEX_EDGE: coverage times alpha
+    expect(alphaTest(material({ otherModeL: 0x00553078 })).mode).toBe('coverage');
+    expect(alphaTest(material({ otherModeL: 0x00552078 | 1 })).mode).toBe('blend');
+    expect(alphaTest(material({ otherModeL: 0x00552078 | 3 })).mode).toBe('dither');
+    expect(buildShader(material({ otherModeL: 0x00553078 })).fragment).toContain('px.a < 0.125) discard;');
+  });
+});
+
+describe('tile addressing', () => {
+  it('wraps with the mask', () => {
+    const g = tileFunction('tile0', TILE);
+    expect(g).toContain('s &= 31;');
+    expect(g).not.toContain('clamp(s, 0,');
+    expect(g).not.toContain('~s');
+  });
+  it('clamps before masking and mirrors on the mask bit', () => {
+    const g = tileFunction('tile0', { ...TILE, cmS: 2, cmT: 1, uls: 2, ult: 2, lrs: 126, lrt: 254, maskT: 6 });
+    expect(g).toContain('s = clamp(s, 0, 31);');
+    expect(g).toContain('if (((t >> 6) & 1) != 0) t = ~t;');
+    expect(g).toContain('t &= 63;');
+    expect(g).toContain('- vec2(0.5, 0.5)');
+  });
+  it('clamps a tile without a mask and applies the shift', () => {
+    const g = tileFunction('tile1', { ...TILE, maskS: 0, shiftS: 1, shiftT: 15 });
+    expect(g).toContain('s = clamp(s, 0, 31);');
+    expect(g).toContain('st * vec2(0.5, 2.0)');
+  });
+});
+
+describe('display-list interpreter', () => {
+  const words = (...w: number[]) => {
+    const b = new Uint8Array(w.length * 4);
+    const dv = new DataView(b.buffer);
+    w.forEach((x, i) => dv.setUint32(i * 4, x >>> 0));
+    return b;
+  };
+  const vtx = (x: number, y: number, z: number) => [((x & 0xffff) << 16) | (y & 0xffff), (z & 0xffff) << 16, 0, 0xffffffff];
+
+  it('draws triangles, four-triangle commands and reports unknown commands', () => {
+    // 4 vertices at offset 0, the display list at 0x40.
+    const data = words(
+      ...vtx(0, 0, 0), ...vtx(10, 0, 0), ...vtx(0, 10, 0), ...vtx(10, 10, 0),
+      0x01004008, 0x01000000, // G_VTX: 4 vertices to slot 0, segment 1
+      0x05000204, 0x00000000, // G_TRI1 0 1 2
+      // Four triangles: (1 2 3) (0 1 2) (3 2 1) (0 0 0: degenerate)
+      (0x10000000 | (3 << 10) | (2 << 5) | 1) >>> 0, ((1 << 25) | (2 << 20) | (3 << 15) | (0 << 10) | (1 << 5) | 2) >>> 0,
+      0x2a000000, 0x00000000, // not a command
+      0xdf000000, 0x00000000,
+    );
+    const it2 = new DlInterpreter({ segments: [{ kind: 'data', bytes: data, base: 0, label: 'file', track: true }, { kind: 'data', bytes: data, base: 0, label: 'file', track: true }] });
+    it2.run(0x40, 7);
+    const r = it2.finish();
+    expect(r.vertexCount).toBe(4);
+    expect(r.stats.triangles).toBe(4);
+    expect(r.stats.degenerate).toBe(1);
+    expect(r.stats.unknownOps).toEqual({ 'op 0x2A': 1 });
+    expect(r.groups).toHaveLength(1);
+    expect(r.groups[0].part).toBe(7);
+    expect(Array.from(r.groups[0].indices)).toEqual([0, 1, 2, 1, 2, 3, 0, 1, 2, 3, 2, 1]);
+    expect(Array.from(r.positions.slice(3, 6))).toEqual([10, 0, 0]);
+    // Coverage: the vertices and the display list, nothing else.
+    expect(r.ranges.file).toEqual([{ start: 0, end: 0x40 + 5 * 8 }]);
+  });
+
+  it('applies render mode tables, texture ids and runtime slots', () => {
+    const data = words(
+      ...vtx(0, 0, 0), ...vtx(10, 0, 0), ...vtx(0, 10, 0), ...vtx(0, 0, 0),
+      0xde000000, 0x08000040, // call render mode table entry 4
+      0xd7000002, 0xffffffff, // texture on
+      0xfd100000, 0x00000123, // texture id 0x123
+      0xf5100000, 0x07000000,
+      0xf3000000, 0x073ff000, // load 1024 16-bit texels, dxt 0
+      0xfd100000, 0x00400123, // its 256-colour palette
+      0xf5000100, 0x06000000,
+      0xf0000000, 0x063fc000,
+      0xf5080800, 0x00098250, // tile 0: 8-bit, 4 words per row
+      0xf2002002, 0x0007e0fe,
+      0x01003006, 0x00000000,
+      0x05000204, 0x00000000,
+      0xfd100000, 0x06000000, // a runtime texture
+      0xf3000000, 0x073ff000,
+      0x05000204, 0x00000000,
+      0xdf000000, 0x00000000,
+    );
+    const table = RENDER_TABLE;
+    const it2 = new DlInterpreter({
+      segments: [
+        { kind: 'data', bytes: data, base: 0, label: 'file' },
+        undefined, undefined, undefined, undefined, undefined,
+        { kind: 'texture', slot: 'eye texture 0' },
+        undefined,
+        { kind: 'rendermodes', table, label: 'table' },
+      ],
+    });
+    it2.run(0x40);
+    const r = it2.finish();
+    expect(r.materials).toHaveLength(2);
+    expect(r.materials[0].renderMode).toBe(4);
+    expect(r.materials[0].otherModeH).toBe(0x18ac3f);
+    expect(r.images[0]).toMatchObject({ ref: { kind: 'pool', id: 0x123, offset: 0 }, width: 32, height: 64, siz: 1, oddRowSwap: true });
+    expect(r.images[0].tlut).toEqual({ ref: { kind: 'pool', id: 0x123, offset: 0, palette: 256 }, count: 256, mode: 2 });
+    expect(r.images[1].ref).toEqual({ kind: 'slot', id: 6, slot: 'eye texture 0', offset: 0 });
+    expect(r.slots.find((s) => s.segment === 6)).toMatchObject({ name: 'eye texture 0', use: 'texture', resolved: false });
+    expect(r.slots.find((s) => s.segment === 8)).toMatchObject({ use: 'display list', resolved: true });
+  });
+});
+
+const RENDER_TABLE: [number, number][] = Array.from({ length: 24 }, (_, i) => [i >= 4 && i < 8 ? 0x18ac3f : 0x182c3f, 0x04d12078] as [number, number]);

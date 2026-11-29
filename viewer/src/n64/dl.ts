@@ -757,7 +757,10 @@ export class DlInterpreter {
         this.normals = { bytes: d.s.bytes, at: d.at };
         // The command moves ((size field >> 3) + 1) * 8 bytes: 64, the normals of 32 cache slots.
         const size = (((w0 >>> 19) & 0x1f) + 1) * 8;
-        this.track(d.s, d.at, Math.min(d.at + size, d.s.bytes.length));
+        const end = Math.min(d.at + size, d.s.bytes.length);
+        this.track(d.s, d.at, end);
+        // Also kept apart, so that a format can tell which of its sections holds the normals.
+        if (d.s.track) this.track({ ...d.s, label: d.s.label + '#normals' }, d.at, end);
       }
       else {
         this.normals = undefined;

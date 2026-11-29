@@ -15,9 +15,10 @@ export interface ViewerOptions extends SceneOptions {
   /** Material index to highlight (others dim), or -1. */
   soloMaterial: number;
   theme: 'light' | 'dark';
+  /** CSS colour of the viewport background. */
+  background: string;
 }
 
-const BACKGROUND = { light: 0xe9ecf1, dark: 0x16181d };
 
 export class ModelViewer {
   readonly built: BuiltScene;
@@ -29,11 +30,9 @@ export class ModelViewer {
   private observer: ResizeObserver;
   private frame = 0;
   private host: HTMLElement;
-  private opts: ViewerOptions;
 
   constructor(host: HTMLElement, mesh: DlResult, images: (DecodedImage | null)[], bones: Bone[], opts: ViewerOptions) {
     this.host = host;
-    this.opts = opts;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     // The combiner works on the console's raw colour values: no colour management.
@@ -81,15 +80,12 @@ export class ModelViewer {
   }
 
   setOptions(o: ViewerOptions) {
-    const reframe = o.hiddenParts !== this.opts.hiddenParts && false;
-    this.opts = o;
     this.built.setOptions(o);
     for (const g of this.built.groups) {
       g.mesh.visible = !o.hiddenParts.has(g.part) && (o.soloMaterial < 0 || g.material === o.soloMaterial);
     }
     if (this.skeleton) this.skeleton.visible = o.skeleton;
-    this.scene.background = new THREE.Color(BACKGROUND[o.theme]);
-    if (reframe) this.frameAll();
+    this.scene.background = new THREE.Color(o.background);
     this.requestRender();
   }
 

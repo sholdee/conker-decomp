@@ -156,6 +156,9 @@ export const renderModeSegment = (name: string): Segment => {
  * The tint (prim/env RGB) and the fog are game state; these are their neutral values.
  */
 export const ACTOR_STATE: DlInitialState = {
+  // Entry 0 of the table bound to segment 8, for a display list that never calls one.
+  otherModeH: RENDER_MODE_TABLES.gModelOpaRenderModes[0][0],
+  otherModeL: RENDER_MODE_TABLES.gModelOpaRenderModes[0][1],
   geometryMode: GM.ZBUFFER | GM.SHADE | GM.SHADING_SMOOTH | GM.LIGHTING | GM.RARE_400000 | GM.CULL_BACK,
   prim: { r: 0, g: 0, b: 0, a: 0 },
   env: { r: 0, g: 0, b: 0, a: 255 },
@@ -164,6 +167,8 @@ export const ACTOR_STATE: DlInitialState = {
 
 /** src: src/game/Gfx/WorldObject/worldobject.c (the object draw function: lighting on, tint alpha 255) */
 export const WORLD_OBJECT_STATE: DlInitialState = {
+  otherModeH: RENDER_MODE_TABLES.gWorldObjectOpaRenderModes[0][0],
+  otherModeL: RENDER_MODE_TABLES.gWorldObjectOpaRenderModes[0][1],
   geometryMode: GM.ZBUFFER | GM.SHADE | GM.SHADING_SMOOTH | GM.LIGHTING | GM.CULL_BACK,
   prim: { r: 0, g: 0, b: 0, a: 255 },
   env: { r: 0, g: 0, b: 0, a: 255 },
@@ -172,6 +177,8 @@ export const WORLD_OBJECT_STATE: DlInitialState = {
 
 /** Level meshes: vertex colours, no lighting until the display list asks for it. */
 export const LEVEL_STATE: DlInitialState = {
+  otherModeH: RENDER_MODE_TABLES.gWorldObjectOpaRenderModes[0][0],
+  otherModeL: RENDER_MODE_TABLES.gWorldObjectOpaRenderModes[0][1],
   geometryMode: GM.ZBUFFER | GM.SHADE | GM.SHADING_SMOOTH | GM.CULL_BACK,
   prim: { r: 0, g: 0, b: 0, a: 255 },
   env: { r: 0, g: 0, b: 0, a: 255 },

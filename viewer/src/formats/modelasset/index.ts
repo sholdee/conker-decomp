@@ -12,6 +12,7 @@ import type { Asset, Decoded } from '../../core/asset.ts';
 import { f32, u32, type Range } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
+import { RENDER_MODE_TABLES } from '../../gen/rendermodes.ts';
 import type { DlInitialState, Mat4, Segment } from '../../n64/dl.ts';
 import { GM } from '../../n64/gbi.ts';
 import {
@@ -38,7 +39,12 @@ const SWARM_HEADER = 0x20;
 const IDENTITY: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
 /** Effect models are drawn without the actor lighting setup: vertex colours. */
-const EFFECT_STATE: DlInitialState = { ...ACTOR_STATE, geometryMode: GM.ZBUFFER | GM.SHADE | GM.SHADING_SMOOTH | GM.CULL_BACK };
+const EFFECT_STATE: DlInitialState = {
+  ...ACTOR_STATE,
+  otherModeH: RENDER_MODE_TABLES.gEffectOpaRenderModes[0][0],
+  otherModeL: RENDER_MODE_TABLES.gEffectOpaRenderModes[0][1],
+  geometryMode: GM.ZBUFFER | GM.SHADE | GM.SHADING_SMOOTH | GM.CULL_BACK,
+};
 
 /** Runtime texture slots of level display lists (bound per level by material scroll, tint and flag code). */
 function levelTextureSlots(segments: (Segment | undefined)[], from: number) {
@@ -62,7 +68,7 @@ function readAsset(b: Uint8Array, base: number, size: number, tag: string): Asse
   const sec = readSections(b, base, 5);
   const names: [string, string][] = [
     ['displayList', 'the display list; it also marks the end of the vertices'],
-    ['unk8', 'not decoded (WorldObject.unk9C)'],
+    ['normals', 'vertex normals, 2 bytes per vertex cache slot (ModelAsset.unk8); when absent they follow the display list'],
     ['materials', 'two header words, then one collision material word per triangle'],
     ['unk18', 'not decoded'],
     ['rangeList', 'VtxColorGroup list (12 bytes each), ended by a null entry'],
@@ -329,9 +335,9 @@ export const attachmodel: FormatModule<DecodedModel> = {
 // ---- swarm models (bank 9, ids 0xAD-0xB7) -----------------------------------------------------------
 
 function decodeSwarm(b: Uint8Array, _a: Asset, ex: Explorer): Decoded<DecodedModel> {
-  // src: modelslots.c:swarm_loadModel (ModelResource: unk0, unk8, displayList, secondDisplayList)
+  // src: modelslots.c:ModelResource (unk0, unk8, secondDisplayList at 0x10, displayList at 0x18)
   const sec = readSections(b, 0, 4);
-  const [vtxA, vtxB, dl, dl2] = sec;
+  const [vtxA, vtxB, dl2, dl] = sec;
   const covered: Range[] = [{ start: 0, end: SWARM_HEADER }];
   const count = (s: { size: number }) => Math.floor(s.size / 16);
   if (vtxA.size) covered.push({ start: vtxA.offset, end: vtxA.offset + count(vtxA) * 16 });
@@ -363,8 +369,8 @@ function decodeSwarm(b: Uint8Array, _a: Asset, ex: Explorer): Decoded<DecodedMod
     sections: [
       { name: 'vertices A', offset: vtxA.offset, size: vtxA.size, note: 'ModelResource.unk0' },
       { name: 'vertices B', offset: vtxB.offset, size: vtxB.size, note: 'ModelResource.unk8' },
+      { name: 'secondDisplayList', offset: dl2.offset, size: dl2.size, note: 'material setup with the texture loads, called once per batch' },
       { name: 'displayList', offset: dl.offset, size: dl.size, note: 'draws one instance' },
-      { name: 'secondDisplayList', offset: dl2.offset, size: dl2.size, note: 'material setup, called once per batch' },
     ],
     warnings: [],
     tables: ['gEffectOpaRenderModes', 'gEffectXluRenderModes'],
