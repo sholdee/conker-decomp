@@ -4,6 +4,7 @@
 import type { Asset, CoverageReport, Decoded, ExportFile, TreeNode, ByteStatus } from './asset.ts';
 import { CATEGORY_LABELS } from './asset.ts';
 import { BANKS, enumNameOf, prettyEnum } from './banks.ts';
+import { DATA_ASSETS } from './dataassets.ts';
 import { hex, mergeRanges, type Range } from './bytes.ts';
 import type { FormatModule } from './format.ts';
 import { unpackGameCode, type GameCode } from './gamecode.ts';
@@ -104,6 +105,29 @@ export class Explorer {
         compressed: false,
       });
     }
+    // Assets inside the game's .data (core/dataassets.ts).
+    const dataPart = this.game.parts.find((p) => p.id === 'game/data');
+    const dataRom = dataPart?.range ?? v.gameRaw ?? { start: 0, end: 0 };
+    for (const def of DATA_ASSETS) {
+      let r;
+      try {
+        r = def.locate(this.game, v);
+      } catch (e) {
+        this.issues.push(`game/data/${def.id}: ${(e as Error).message}`);
+      }
+      if (!r) continue;
+      this.add({
+        id: `game/data/${def.id}`,
+        label: def.label,
+        category: def.category,
+        format: 'raw',
+        rom: { start: dataRom.start, end: dataRom.start },
+        compressed: true,
+        inData: r,
+        src: def.src,
+        note: def.note,
+      });
+    }
     this.add({
       id: 'fixed/debugger',
       label: 'Debugger segment',
@@ -185,6 +209,10 @@ export class Explorer {
   unpacked(a: Asset | string): Uint8Array {
     const asset = typeof a === 'string' ? this.assets.get(a) : a;
     if (!asset) throw new Error(`no asset ${a}`);
+    if (asset.inData) {
+      if (!this.game.data) throw new Error('game .data not available');
+      return this.game.data.subarray(asset.inData.start, asset.inData.end);
+    }
     if (!asset.compressed) return this.stored(asset);
     const hit = this.unpackedCache.get(asset.id);
     if (hit) return hit;
@@ -231,7 +259,10 @@ export class Explorer {
     kids.push({
       id: 'grp/game',
       label: 'Game code block',
-      children: this.game.parts.map((p) => leaf(this.assets.get(p.id)!)),
+      children: [
+        ...this.game.parts.map((p) => leaf(this.assets.get(p.id)!)),
+        ...[...this.assets.values()].filter((a) => a.inData).map(leaf),
+      ],
     });
     kids.push(leaf(this.assets.get('fixed/debugger')!));
     if (this.pool) {

@@ -47,7 +47,7 @@ for (const e of ENUMS) {
 }
 writeFileSync(resolve(out, 'names.ts'), names);
 
-const SYMBOLS = ['gTextureRomSizes', 'gParticleTexInfos'];
+const SYMBOLS = ['gTextureRomSizes', 'gParticleTexInfos', 'D_80084930', 'D_800915DC'];
 const mapPath = process.env.CONKER_MAP ?? resolve(inner, 'build/conker.us.map');
 if (existsSync(mapPath)) {
   const map = readFileSync(mapPath, 'utf8');

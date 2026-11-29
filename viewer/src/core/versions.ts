@@ -42,7 +42,13 @@ export interface VersionInfo {
 }
 
 /** .data tables the extractor reads out of the game's own data. */
-export type DataSymbol = 'gTextureRomSizes' | 'gParticleTexInfos';
+export type DataSymbol =
+  | 'gTextureRomSizes'
+  | 'gParticleTexInfos'
+  // the fixed font texture (game/Text/FixedFont/fixedfont.c) and the first text icon TextureDesc
+  // (game/Texture/TextureTables/texturetables.c, drawn by text_drawString)
+  | 'D_80084930'
+  | 'D_800915DC';
 
 const ROM_SIZE = 0x4000000;
 
@@ -80,6 +86,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     fixed: [
       { id: 'header', label: 'ROM header', start: 0x0, end: 0x40, kind: 'meta' },
       { id: 'boot', label: 'IPL3 boot code', start: 0x40, end: 0x1000, kind: 'code' },
+      { id: 'font', label: 'Font glyphs', start: 0x41270, end: 0x427b0, kind: 'asset', note: 'text_loadFont (fontload.c); range from gFontRomRanges (.data+0x460)' },
     ],
     symbols: {},
     verified: false,
@@ -96,6 +103,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     fixed: [
       { id: 'header', label: 'ROM header', start: 0x0, end: 0x40, kind: 'meta' },
       { id: 'boot', label: 'IPL3 boot code', start: 0x40, end: 0x1000, kind: 'code' },
+      { id: 'font', label: 'Font glyphs', start: 0x20d10, end: 0x22240, kind: 'asset', note: 'text_loadFont (fontload.c); range from gFontRomRanges (.data+0x460)' },
     ],
     symbols: {},
     verified: false,
@@ -112,6 +120,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     fixed: [
       { id: 'header', label: 'ROM header', start: 0x0, end: 0x40, kind: 'meta' },
       { id: 'boot', label: 'IPL3 boot code', start: 0x40, end: 0x1000, kind: 'code' },
+      { id: 'font', label: 'Font glyphs', start: 0x20550, end: 0x21a30, kind: 'asset', note: 'text_loadFont (fontload.c); range from gFontRomRanges (ROM 0x20FF20)' },
     ],
     symbols: {},
     verified: false,
