@@ -14,7 +14,9 @@ The runbooks use these names. Commands run from the repository root unless they 
   workspaces in it. The shell commands in the runbooks use the variable, so set it once:
   `export CONKER_WS=~/conker-ws`.
 - `$CONKER_CONTAINER`, default `conker-tc`: the long-running toolchain container that the tools use.
-- `$CONKER_RAM`, default `/dev/shm/conker-build`: the RAM directory for workspace `build/` trees.
+- `$CONKER_RAM`: optional. A RAM directory for workspace `build/` trees, for example
+  `/dev/shm/conker-build`. If it is not set, each workspace keeps its `build/` on disk inside the
+  workspace. Set it for both `run.sh` and the tools; `$CONKER_RAM_MB` (default 10000) caps its size.
 - `$CONKER_REF`: optional. Your own clone of the independent decompilation
   (`git clone https://github.com/DevOldSchool/conkers-bfd-decomp "$CONKER_REF"`). Some runbooks use it
   as a read-only reference. Never run its scripts or build it.
@@ -30,8 +32,8 @@ podman start conker-tc   # or create it: tools/toolchain/run.sh
 podman exec -d conker-tc python3 "$PWD/tools/toolchain/tcd.py" "$CONKER_WS/.tcd.sock"   # after a start
 podman exec -w "$PWD" conker-tc bash -c 'make -C conker -j32 && make -C conker replace && make -j16'
 ```
-`run.sh` mounts the repository, `$CONKER_WS` and `$CONKER_RAM` at the same paths inside the
-container, so the same paths work on both sides.
+`run.sh` mounts the repository, `$CONKER_WS` and (if it is set) `$CONKER_RAM` at the same paths
+inside the container, so the same paths work on both sides.
 A clean build of the code bin is ~5 s; one file + relink + sha ~0.6 s. `mw.py` sends commands to
 the `tcd` socket daemon when it is up — `podman exec` serializes on podman's lock and took
 20-40 s per call with a 16-agent fleet; it remains the fallback.

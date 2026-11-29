@@ -25,8 +25,10 @@ Workspaces never touch the main tree; `land` is the only writer, and it re-gates
 
 Builds run inside the `conker-tc` podman container (see tools/toolchain/).
 Environment: CONKER_WS (workspace directory, default ~/conker-ws), CONKER_CONTAINER (default
-conker-tc), CONKER_REPO (default: this script's checkout), CONKER_RAM (RAM build directory, default
-/dev/shm/conker-build) and CONKER_RAM_MB (its budget).
+conker-tc), CONKER_REPO (default: this script's checkout), CONKER_RAM and CONKER_RAM_MB.
+A workspace's build/ is a directory inside the workspace. If CONKER_RAM is set (for example to
+/dev/shm/conker-build), build/ is a symlink to a copy in that RAM directory instead, and CONKER_RAM_MB
+(default 10000) caps the space those copies use.
 """
 import argparse
 import fcntl
@@ -47,7 +49,7 @@ WS_ROOT = Path(os.environ.get("CONKER_WS", Path.home() / "conker-ws"))
 CONTAINER = os.environ.get("CONKER_CONTAINER", "conker-tc")
 INNER_SHA = (MAIN / "conker.us.sha1").read_text().split()[0]
 LOCK = REPO / ".mw_land.lock"
-RAM_ROOT = Path(os.environ.get("CONKER_RAM", "/dev/shm/conker-build"))
+RAM_ROOT = Path(os.environ["CONKER_RAM"]) if os.environ.get("CONKER_RAM") else None  # None: builds on disk
 RAM_BUDGET_MB = int(os.environ.get("CONKER_RAM_MB", "10000"))
 BUILD_MB = 230                       # one build/ copy (~200 MB after the TU split; leave headroom)
 SHARED_DIRS = {"asm", "expected", "assets"}   # read-only: symlinked to main, never copied
@@ -61,7 +63,7 @@ TCD_SOCK = WS_ROOT / ".tcd.sock"
 
 def clone_tree(src, dst):
     """Lean private copy of a conker/ tree: read-only dirs are symlinks to main, sources are
-    reflinked (on disk, so work survives a reboot), build/ lives in RAM (ensure_build).
+    reflinked (on disk, so work survives a reboot), build/ comes from ensure_build.
     Full copies of ~7000 files per workspace were too slow on a slow disk."""
     dst.mkdir(parents=True)
     for item in src.iterdir():
@@ -74,27 +76,42 @@ def clone_tree(src, dst):
     ensure_build(dst)
 
 
+def ram_dir(wc):
+    """The RAM directory that holds tree wc's build/ (CONKER_RAM set), by a hash of its path."""
+    return RAM_ROOT / hashlib.sha1(str(wc).encode()).hexdigest()[:16]
+
+
 def ensure_build(wc):
-    """Give tree wc a RAM build/ (copy of main's) unless it has a live one or a real on-disk one."""
+    """Give tree wc a build/ (a copy of main's) unless it has a usable one.
+
+    Without CONKER_RAM the copy is a directory inside the tree. With CONKER_RAM it is a symlink to a
+    copy in RAM. A real on-disk build/ is used in both modes. Without CONKER_RAM, a symlink to a RAM
+    build (left from a run with CONKER_RAM) is replaced by an on-disk copy, because the container may
+    not mount the RAM directory."""
     import time
     b = wc / "build"
     if b.exists() and not b.is_symlink():
-        return  # full workspace from before the lean layout
-    if b.is_symlink() and b.exists():
-        os.utime(b.resolve().parent)  # LRU stamp
-        return
-    ram = RAM_ROOT / hashlib.sha1(str(wc).encode()).hexdigest()[:16]
-    if ram.exists():
-        shutil.rmtree(ram, ignore_errors=True)
-    RAM_ROOT.mkdir(parents=True, exist_ok=True)
-    evict_ram(BUILD_MB)
-    ram.mkdir()
-    with open(LOCK, "a") as lk:
-        fcntl.flock(lk, fcntl.LOCK_SH)  # not while a land rewrites main's build
-        subprocess.run(["cp", "-a", str(MAIN / "build"), str(ram / "build")], check=True)
+        return  # on-disk build/
     if b.is_symlink():
-        b.unlink()
-    b.symlink_to(ram / "build")
+        if RAM_ROOT is not None and b.exists():
+            os.utime(b.resolve().parent)  # LRU stamp
+            return
+        free_build(wc)
+    if RAM_ROOT is None:
+        with open(LOCK, "a") as lk:
+            fcntl.flock(lk, fcntl.LOCK_SH)  # not while a land rewrites main's build
+            subprocess.run(["cp", "-a", "--reflink=auto", str(MAIN / "build"), str(b)], check=True)
+    else:
+        ram = ram_dir(wc)
+        if ram.exists():
+            shutil.rmtree(ram, ignore_errors=True)
+        RAM_ROOT.mkdir(parents=True, exist_ok=True)
+        evict_ram(BUILD_MB)
+        ram.mkdir()
+        with open(LOCK, "a") as lk:
+            fcntl.flock(lk, fcntl.LOCK_SH)  # not while a land rewrites main's build
+            subprocess.run(["cp", "-a", str(MAIN / "build"), str(ram / "build")], check=True)
+        b.symlink_to(ram / "build")
     # Sources this tree changed must rebuild against main's newer objects.
     now = time.time()
     for d in ("src", "include"):
@@ -103,6 +120,18 @@ def ensure_build(wc):
                 m = MAIN / f.relative_to(wc)
                 if not m.exists() or not filecmp.cmp(f, m, shallow=False):
                     os.utime(f, (now, now))
+
+
+def free_build(wc):
+    """Remove tree wc's build/: the directory, or the symlink and the RAM copy that it points to."""
+    b = wc / "build"
+    if b.is_symlink():
+        target = Path(os.readlink(b)).parent
+        b.unlink()
+        if target.name == hashlib.sha1(str(wc).encode()).hexdigest()[:16]:  # only this tree's own copy
+            shutil.rmtree(target, ignore_errors=True)
+    elif b.is_dir():
+        shutil.rmtree(b, ignore_errors=True)
 
 
 def evict_ram(need_mb):
@@ -198,6 +227,7 @@ def cmd_new(a):
         attic = WS_ROOT / ".attic"
         attic.mkdir(exist_ok=True)
         import time
+        free_build(ws / "conker")  # the attic keeps the sources; a build can be made again
         os.rename(ws, attic / f"{func}.{time.strftime('%Y%m%d-%H%M%S')}")  # ratchet: never delete work
     # Snapshot main under a shared lock so a concurrent `land` can't be mid-build.
     with open(LOCK, "a") as lk:
@@ -528,9 +558,7 @@ def cmd_batch(a):
             print(f"MATCH: {f.name} copied into the workspace — run: mw.py land {func}")
             break
     for k in range(nslot):  # free the slots' RAM builds too
-        b = slots / str(k) / "conker" / "build"
-        if b.is_symlink():
-            shutil.rmtree(b.resolve().parent, ignore_errors=True)
+        free_build(slots / str(k) / "conker")
     shutil.rmtree(slots, ignore_errors=True)
 
 
@@ -888,6 +916,7 @@ def cmd_pick(a):
 
 
 def cmd_rm(a):
+    free_build(ws_dir(a.func) / "conker")
     shutil.rmtree(ws_dir(a.func), ignore_errors=True)
 
 
