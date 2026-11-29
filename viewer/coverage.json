@@ -1,11 +1,11 @@
 {
   "us": {
-    "identifiedPct": 3.4328,
-    "decodedPct": 0,
+    "identifiedPct": 7.8953,
+    "decodedPct": 4.4625,
     "bytes": {
       "unknown": 0,
-      "undecoded": 64805177,
-      "decoded": 0,
+      "undecoded": 61810435,
+      "decoded": 2994742,
       "padding": 503976,
       "code": 1695703,
       "meta": 104008
@@ -14,11 +14,67 @@
     "errors": 0,
     "formats": {
       "raw": {
-        "assets": 17512,
-        "stored": 64805177,
+        "assets": 16524,
+        "stored": 61809900,
         "decodedStored": 0,
-        "unpacked": 77359165,
+        "unpacked": 70187613,
         "coveredUnpacked": 0,
+        "errors": 0
+      },
+      "model": {
+        "assets": 183,
+        "stored": 772691,
+        "decodedStored": 772691,
+        "unpacked": 1742936,
+        "coveredUnpacked": 1742936,
+        "errors": 0
+      },
+      "modelasset": {
+        "assets": 373,
+        "stored": 244584,
+        "decodedStored": 244584,
+        "unpacked": 443992,
+        "coveredUnpacked": 443992,
+        "errors": 0
+      },
+      "levelmodels": {
+        "assets": 59,
+        "stored": 1792347,
+        "decodedStored": 1791812,
+        "unpacked": 4621272,
+        "coveredUnpacked": 4619352,
+        "errors": 0
+      },
+      "attachmodel": {
+        "assets": 155,
+        "stored": 144512,
+        "decodedStored": 144512,
+        "unpacked": 305704,
+        "coveredUnpacked": 305704,
+        "errors": 0
+      },
+      "swarmmodel": {
+        "assets": 11,
+        "stored": 3046,
+        "decodedStored": 3046,
+        "unpacked": 7728,
+        "coveredUnpacked": 7728,
+        "errors": 0
+      },
+      "anchorset": {
+        "assets": 21,
+        "stored": 25826,
+        "decodedStored": 25826,
+        "unpacked": 32272,
+        "coveredUnpacked": 32272,
+        "errors": 0
+      },
+      "modeldef": {
+        "assets": 186,
+        "stored": 12271,
+        "decodedStored": 12271,
+        "unpacked": 17648,
+        "coveredUnpacked": 17648,
         "errors": 0
       }
     }
