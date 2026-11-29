@@ -246,6 +246,11 @@ export interface DlResult {
   /** rgba per vertex (Vtx.cn). */
   colors: Uint8Array;
   /**
+   * Per vertex: 1 when a G_MOVEMEM 14 gave the x and y of its normal. 0: the normal has only the z
+   * byte of Vtx.flag, and no meaning unless the game draws the vertex with a light that has a direction.
+   */
+  hasNormals: Uint8Array;
+  /**
    * Per vertex: 1 when bit 7 of the high byte of Vtx.flag is set. The microcode then keeps the vertex
    * colour as it is under G_LIGHTING (n64/vertexlight.ts:litShade).
    */
@@ -393,6 +398,7 @@ export class DlInterpreter {
   private nrm = new Grow((n) => new Float32Array(n * 3));
   private clr = new Grow((n) => new Uint8Array(n * 4));
   private unl = new Grow((n) => new Uint8Array(n));
+  private hasN = new Grow((n) => new Uint8Array(n));
   private uv = new Grow((n) => new Float32Array(n * 2));
   private mid = new Grow((n) => new Int16Array(n));
   private vcount = 0;
@@ -941,6 +947,8 @@ export class DlInterpreter {
           nx = (ax * m[0] + ay * m[4] + az * m[8]) / l;
           ny = (ax * m[1] + ay * m[5] + az * m[9]) / l;
           nz = (ax * m[2] + ay * m[6] + az * m[10]) / l;
+          this.hasN.need(1);
+          this.hasN.a[this.hasN.n++] = has ? 1 : 0;
         }
         const q = this.nrm.a;
         q[this.nrm.n++] = nx;
@@ -1103,6 +1111,7 @@ export class DlInterpreter {
       positions: this.pos.done(),
       normals: this.nrm.done(),
       unlit: this.unl.done(),
+      hasNormals: this.hasN.done(),
       colors: this.clr.done(),
       uvs: this.uv.done(),
       matrixIds: this.mid.done(),

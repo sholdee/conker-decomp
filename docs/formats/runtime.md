@@ -207,52 +207,59 @@ colour (`data1`), its amount (`data2 >> 24`), the ambient tint (`data2`) and amo
 colour bytes are little-end first: red is `data1 & 0xFF`. For an actor `light_pickLights` mixes them:
 directional `= colour * (amb + (255 - amb) * amount / 256) / 256`, ambient
 `= tint * (amb + (255 - amb) * ambientAmount / 256) / 256`. World objects and level meshes get the
-ambient and no directional colour. Point lights (type 9) and local ambient and directional zones (15, 24)
-depend on the position and are not applied. The directional light points along the camera
-(`light_easePlayerLight`, `playerlight.c`); the viewer puts it at the viewer, slightly above. The
-"viewer preview" light of earlier versions stays as an option.
+ambient and no directional colour. Local ambient and directional zones (15, 24) depend on the position
+and are not applied. The directional light points along the camera (`light_easePlayerLight`,
+`playerlight.c`); the viewer puts it at the viewer, slightly above. The "viewer preview" light of
+earlier versions stays as an option.
+
+**Point lights.** A `LIGHT_SETUP` zone (type 9) makes a point light at the zone's position: colour
+`data1` (low three bytes), `lightMask` `(data1 >> 24) & 0x7F`, off at level start when bit 31 of `data1`
+is set, radius `(data2 >> 8) & 0xFF`, a callback number in the low half of `data3`
+(`light_applyZone`, `light_createPointLight`). The world pick (`view_buildWorldDisplayList`:
+`light_pickLights` with mask 1 and flags 0x25) takes the lights with mask bit 0 that are on: the ten
+nearest to the point 1000 units in front of the camera (`gViewGfxLightMax` is 11). Level meshes and
+world objects are lit with those. The viewer gives the level mesh of a level file all of the level's
+world lights that are on at level start (`viewer/src/runtime/lights.ts:worldPointLights`; a US level
+has at most 34), with a switch. Callbacks (flicker, pulse) and lights that scripts switch on are not
+run.
 
 ### The light record and the lighting formula
 
-Proven from the C:
+The game's microcodes were run to get these ([gfx-ucode.md](gfx-ucode.md)); `viewer/src/n64/vertexlight.ts`
+is the result and the shader follows it.
 
 - A light is 0x30 bytes (`PointLightGfx`, `include/structs.h`, filled by `light_fillGfxLight`): colour at
   0x00, a copy at 0x04, a signed direction at 0x08 (for an actor's point light the unit vector from the
   object to the light times 127, for others (0, 0, 127)), the radius at 0x0C, the view-space position
-  (s16) at 0x20 and a copy at 0x28. 0x0D-0x1F are always 0: no attenuation coefficients.
+  (s16) at 0x20 and a copy at 0x28. The microcode writes the direction, rotated into model space, to
+  0x18.
 - The table: look-at at 0x00 and 0x30, point lights from 0x60 (padded to an even count with a zero
   light), the directional light last, then the ambient. `G_MW_NUMLIGHT` is `(count + pad) * 0x30 + 0x30`.
 - `G_MOVEWORD` 0x10 loads the inverse of the projection diagonal, so the RSP can get view-space vertex
   positions back for the point lights.
-- The CPU copy of the lighting (`light_getLitColourAt`, for lit particles) uses `min(1, radius * 2048 /
-  d²)` per light with no N·L term.
-
-Inferred, not proven (the microcode is not disassembled in this repository; `conker.us.yaml` keeps it as
-binary at ROM 0x2D4B0):
-
-- **Vertex colour times light.** The default lighting is a white ambient and a black directional light.
-  World objects are always drawn with `G_LIGHTING` and the level mesh too (`light_beginView` sets it and
-  `view_buildWorldDisplayList` does not clear it), yet `env_fadeVtxColours`
-  (`src/game/Env/VtxColourFade/vtxcolourfade.c`) rewrites the vertex colours of both at run time. If the
-  shade were the stock light sum alone, everything lit would be flat white by default and those writes
-  would show nothing. So the shade is the vertex colour times the light sum, with a white ambient as the
-  identity. The viewer computes `shade = colour * min(1, ambient + Σ colour_i * max(0, n · l_i))`.
-- Geometry mode bit 0x400000 is set for actors in light mode 8 and objects with status bit 2, cleared for
-  light mode 0xC; both modes pick the same lights. It probably switches the point lights on.
-- The level mesh and the sky run on a second microcode (`cutscene_loadMicrocodes`, `gAltUcodeText`)
-  in most levels; the actors and objects on the main one.
+- **Shade = vertex colour times light**: `colour * min(255, ambient + directional * N.L + point lights)
+  / 256`. A point light counts `min(1, radius * 2048 / d^2)` of its colour, as the CPU copy of the
+  lighting does (`light_getLitColourAt`).
+- **Geometry mode bit 0x400000** multiplies each point light by N.L with the light's own direction
+  field. It is set for actors in light mode 8 and objects with status bit 2, cleared for light mode 0xC.
+- **Bit 7 of the high byte of `Vtx.flag`** leaves a vertex unlit.
+- **The level mesh** runs on a second microcode (`gAltUcodeText`, "F3DEXBG") in every level but
+  `LEVEL_W5_BANK_END`; it is entered with `G_LIGHTING` set and lights without normals: colour times
+  (ambient + point lights). Most levels have a dark ambient, so a level mesh without its point lights
+  is dark except for its unlit vertices.
+- Levels `LEVEL_W2_TANK_FACTORY`, `LEVEL_W2_MACHINEGUNNEST` and `LEVEL_WMP_TUNNELS` use the "BS"
+  microcodes (`LevelHeader.ucode` 1), which add the lights to colour times ambient.
 
 ## Not ported
 
 - Gameplay-driven states: actor explosions and multiplayer team colours on `swapTexture`, cutscene
-  textures, the attachment hooks' later states (offered as manual choices), point lights and local light
-  zones, the camera-distance fog, texture UV wobbles (`texture_updateUvWobbles`), the haunted house
+  textures, the attachment hooks' later states (offered as manual choices), the point lights of actors
+  and objects (they depend on where the object stands), light callbacks and local light zones, the
+  camera-distance fog, texture UV wobbles (`texture_updateUvWobbles`), the haunted house
   scroll speeds, the object scrolls of the prop behaviours (`scenery.c`, `scrollbob.c`, `propupdates.c`).
 - Bank 09 effect and HUD model textures, and bank 03 object textures that depend on the spawn data.
 
 ## Open questions
 
-- What the microcode does with bit 0x400000, and its exact lighting sum and point-light falloff.
-- Whether the level mesh is drawn with `G_LIGHTING` on (the C says yes; the viewer still draws it unlit
-  where the display lists give no normals).
+- Which lights the callbacks of `light_runCallback` change, and how (not read).
 - `ExpressionRecord.unk2` is the morph target (`Actor.morphTarget`): rename candidate.

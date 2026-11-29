@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import type { DlMaterial, DlResult } from '../n64/dl.ts';
-import { buildShader, type BlendFactor, type ShaderSource } from '../n64/combiner.ts';
+import { buildShader, MAX_POINT_LIGHTS, type BlendFactor, type ShaderSource } from '../n64/combiner.ts';
 import type { DecodedImage } from '../n64/texprovider.ts';
 
 /** Lights used when the game's own lights are not known (they come from the level at run time). */
@@ -14,6 +14,8 @@ export const DEFAULT_LIGHTS = {
   color: [0.5, 0.5, 0.5] as [number, number, number],
   direction: [0.35, 0.55, 0.75] as [number, number, number],
 };
+// Only the main microcodes have a directional term; a level mesh (a "BG" microcode) shows this
+// light's ambient alone. See n64/vertexlight.ts.
 
 /** Texture filter: what the RDP does (the material's own G_TF mode), plain bilinear or nearest. */
 export type FilterMode = 'n64' | 'bilinear' | 'nearest';
@@ -48,11 +50,20 @@ export interface BuiltGroup {
   shader: ShaderSource;
 }
 
-/** Lights in shader terms: colours 0-1, direction in view space (towards the light). */
+/**
+ * Lights in shader terms (n64/combiner.ts:vertexLightGlsl): colours 0-1; the directional light's
+ * direction in view space (towards the light; the game's follows the camera); point lights in the
+ * mesh's world space.
+ */
 export interface SceneLights {
   ambient: [number, number, number];
   color: [number, number, number];
   direction: [number, number, number];
+  /**
+   * Point lights: position, PointLightGfx.radius (a byte), colour 0-1, and the direction the game
+   * computes for the object (used only under geometry mode bit 0x400000). At most MAX_POINT_LIGHTS.
+   */
+  points?: { pos: [number, number, number]; radius: number; color: [number, number, number]; dir?: [number, number, number] }[];
 }
 
 export interface BuiltScene {
@@ -114,6 +125,10 @@ export function makeMaterial(m: DlMaterial, textures: (THREE.DataTexture | null)
       uLightColor: { value: new THREE.Vector3(...DEFAULT_LIGHTS.color) },
       uLightDir: { value: new THREE.Vector3(...DEFAULT_LIGHTS.direction).normalize() },
       uLighting: { value: 1 },
+      uPointCount: { value: 0 },
+      uPointPos: { value: Array.from({ length: MAX_POINT_LIGHTS }, () => new THREE.Vector4()) },
+      uPointCol: { value: Array.from({ length: MAX_POINT_LIGHTS }, () => new THREE.Vector3()) },
+      uPointDir: { value: Array.from({ length: MAX_POINT_LIGHTS }, () => new THREE.Vector3(0, 0, 1)) },
       uFogAmount: { value: 0 },
       uTile0Off: { value: new THREE.Vector2(0, 0) },
       uTile1Off: { value: new THREE.Vector2(0, 0) },
@@ -148,6 +163,7 @@ export function makeAttributes(mesh: DlResult): Record<string, THREE.BufferAttri
     normal: new THREE.BufferAttribute(mesh.normals, 3),
     aColor: new THREE.BufferAttribute(mesh.colors, 4, true),
     aUv: new THREE.BufferAttribute(mesh.uvs, 2),
+    aUnlit: new THREE.BufferAttribute(mesh.unlit, 1),
   };
 }
 
@@ -231,10 +247,18 @@ export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): Bui
       }
     },
     setLights(l) {
+      const points = (l.points ?? []).slice(0, MAX_POINT_LIGHTS);
       for (const m of materials) {
         m.uniforms.uAmbient.value.set(...l.ambient);
         m.uniforms.uLightColor.value.set(...l.color);
         m.uniforms.uLightDir.value.set(...l.direction).normalize();
+        m.uniforms.uPointCount.value = points.length;
+        points.forEach((p, i) => {
+          // src: n64/vertexlight.ts:pointLightStrength (radius * 2048 / d^2)
+          m.uniforms.uPointPos.value[i].set(p.pos[0], p.pos[1], p.pos[2], p.radius * 2048);
+          m.uniforms.uPointCol.value[i].set(...p.color);
+          m.uniforms.uPointDir.value[i].set(...(p.dir ?? [0, 0, 1]));
+        });
       }
     },
     dispose() {

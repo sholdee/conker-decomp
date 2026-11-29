@@ -265,9 +265,12 @@ scalar "SISD" paths), vector loads and stores, DMEM/IMEM, the SP DMA and the SP 
 
 **Left out**, with no effect on a task that runs to its `BREAK` without the CPU in between: the
 pipeline model (stalls, dual issue) and all clocks, DMA timing (a transfer completes at the register
-write, so `SP_STATUS` never shows DMA busy), the recompiler, the debugger, the emux extensions. The
-RDP registers (COP0 8-15) read as 0. `VRSQ`'s table is built by bisection instead of ares's counting
-loop; the values are the same.
+write, so `SP_STATUS` never shows DMA busy), the recompiler, the debugger, the emux extensions.
+`VRSQ`'s table is built by bisection instead of ares's counting loop; the values are the same.
+
+The DP command registers (COP0 8-15) are there for the graphics microcodes ([gfx-ucode.md](gfx-ucode.md)):
+a `DPC_END` write hands the new RDP commands to a sink function and the RDP is never busy. The audio
+engine sets no sink, and the audio microcode does not touch these registers.
 
 `rsp.test.ts` has 16 cases with hand-computed expectations: scalar arithmetic, branch delay slots and
 links, big-endian DMEM with wrap, `VADD`/`VADDC` carry and saturation, element selection, `VMULF`,

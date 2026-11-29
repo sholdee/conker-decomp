@@ -10,6 +10,7 @@
 
 import type { DlMaterial, DlTile } from './dl.ts';
 import { GM, decodeCombine, decodeOtherModeH, decodeOtherModeL, type BlendCycle, type CombineCycle } from './gbi.ts';
+import { lightingVariant, type LightingVariant } from './vertexlight.ts';
 
 export type BlendFactor = 'zero' | 'one' | 'srcAlpha' | 'oneMinusSrcAlpha';
 
@@ -162,6 +163,63 @@ function blendExpr(c: BlendCycle): string | undefined {
   return `blend2(${P[c.p]}, ${a}, ${P[c.m]}, ${b})`;
 }
 
+/** How many point lights the vertex shader takes. A level of the US ROM has at most 34. */
+export const MAX_POINT_LIGHTS = 48;
+
+/**
+ * The lighting of n64/vertexlight.ts as GLSL, for one microcode variant and geometry mode. Colours
+ * are 0-1 here (the byte / 255), so "colour * light / 256" of the microcode is * 255 / 256.
+ *
+ * Uniforms: uAmbient, uLightColor (0-1); uLightDir, a direction in view space (the game's directional
+ * light follows the camera: light_easePlayerLight); uPointPos (xyz in world space, w = radius * 2048),
+ * uPointCol (0-1), uPointDir (world space). The normal attribute holds the normal bytes / 127.
+ */
+function vertexLightGlsl(variant: LightingVariant, geometryMode: number): string {
+  const pointNl = !variant.background && (geometryMode & GM.RARE_400000) !== 0;
+  const additive = variant.bs && (variant.background || !pointNl);
+  return `// A direction as the microcode holds it: floor(128 * unit vector) / 128 (vertexlight.ts:quantiseDirection).
+vec3 quantise(vec3 v) {
+  return clamp(floor(normalize(v) * 128.0), -128.0, 127.0) / 128.0;
+}
+// (normal bytes . direction bytes) / 16384 for a normal given as bytes / 127 (vertexlight.ts:NL_SCALE).
+float nDotL(vec3 n, vec3 dir) {
+  return dot(n, dir) * (127.0 / 128.0);
+}
+vec3 colourNormal(vec3 c) {
+  vec3 b = floor(c * 255.0 + 0.5);
+  return (b - step(127.5, b) * 256.0) / 127.0;
+}
+vec2 texgenSt(vec3 n) {
+  // The game's look-at vectors are the camera's right and up vectors (guLookAtReflectF).
+  vec3 right = quantise(vec3(1.0, 0.0, 0.0) * mat3(viewMatrix));
+  vec3 up = quantise(vec3(0.0, 1.0, 0.0) * mat3(viewMatrix));
+  return 0.5 + 0.5 * clamp(vec2(nDotL(n, right), nDotL(n, up)), -1.0, 1.0);
+}
+vec3 litShade(vec3 colour, vec3 n, vec3 pos) {
+  vec3 added = vec3(0.0);
+${
+  variant.background
+    ? ''
+    : `  // The directional light. From a factor of 1 the microcode's VMULU saturates and the light adds
+  // nothing (vertexlight.ts:directionalFactor).
+  float nl = nDotL(n, quantise(uLightDir * mat3(viewMatrix)));
+  if (nl > 0.0 && nl < 1.0) added += uLightColor * nl;
+`
+}  for (int i = 0; i < ${MAX_POINT_LIGHTS}; i++) {
+    if (i >= uPointCount) break;
+    vec3 d = pos - uPointPos[i].xyz;
+    float strength = min(1.0, uPointPos[i].w / max(dot(d, d), 1e-6));
+${pointNl ? '    strength *= clamp(nDotL(n, quantise(uPointDir[i])), 0.0, 1.0);\n' : ''}    added += uPointCol[i] * strength;
+  }
+${
+  additive
+    ? '  return min(vec3(1.0), colour * uAmbient * (255.0 / 256.0) + added);'
+    : '  return colour * min(vec3(1.0), uAmbient + added) * (255.0 / 256.0);'
+}
+}
+`;
+}
+
 /**
  * Builds the shaders for a material.
  *
@@ -180,37 +238,41 @@ export function buildShader(m: DlMaterial): ShaderSource {
   const tex1 = use.t1 && m.texture.on && m.tiles[1].image >= 0;
   const lighting = (m.geometryMode & GM.LIGHTING) !== 0;
   const texgen = lighting && (m.geometryMode & GM.TEXTURE_GEN) !== 0;
+  const variant = lightingVariant(m.ucode);
   const fog = (m.geometryMode & GM.FOG) !== 0;
   const state = renderState(m);
   const test = alphaTest(m);
   const e0 = combineExpr(c0);
   const e1 = combineExpr(c1);
 
-  // G_TEXTURE_GEN: s and t come from the normal in eye space; 0x8000 (S10.5) spans the unit range
-  // before the texture scale, which is 1024 texels at a scale of 1.
+  // G_TEXTURE_GEN: 0x8000 (S10.5) spans the unit range before the texture scale, which is 1024
+  // texels at a scale of 1.
   const genS = (m.texture.scaleS / 65536) * 1024;
   const genT = (m.texture.scaleT / 65536) * 1024;
 
   const vertex = `
 in vec4 aColor;
 in vec2 aUv;
+in float aUnlit;
 uniform vec3 uAmbient;
 uniform vec3 uLightColor;
 uniform vec3 uLightDir;
 uniform float uLighting;
 uniform float uFogAmount;
+uniform int uPointCount;
+uniform vec4 uPointPos[${MAX_POINT_LIGHTS}];
+uniform vec3 uPointCol[${MAX_POINT_LIGHTS}];
+uniform vec3 uPointDir[${MAX_POINT_LIGHTS}];
 out vec4 vShade;
 out vec2 vUv;
-void main() {
+${lighting ? vertexLightGlsl(variant, m.geometryMode) : ''}void main() {
   vec4 shade = aColor;
   vUv = aUv;
-${lighting ? `  if (dot(normal, normal) > 0.25) {
-    vec3 n = normalize(normalMatrix * normal);
-    // Rare's microcode lights the vertex colour instead of replacing it (displaylist.md).
-    vec3 lit = min(uAmbient + uLightColor * max(dot(n, uLightDir), 0.0), vec3(1.0));
-    shade.rgb = mix(shade.rgb, shade.rgb * lit, uLighting);
-${texgen ? `    vUv = (n.xy * vec2(0.5, -0.5) + 0.5) * vec2(${f(genS)}, ${f(genT)});\n` : ''}  }
-` : ''}${fog ? '  shade.a = uFogAmount;\n' : ''}  vShade = shade;
+${lighting ? `  // World space: the microcode lights in model space with the light directions rotated into it.
+  vec3 wn = mat3(modelMatrix) * normal;
+  vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
+  if (aUnlit < 0.5) shade.rgb = mix(shade.rgb, litShade(aColor.rgb, wn, wp), uLighting);
+${texgen ? `  vUv = texgenSt(${variant.background ? 'colourNormal(aColor.rgb)' : 'wn'}) * vec2(${f(genS)}, ${f(genT)});\n` : ''}` : ''}${fog ? '  shade.a = uFogAmount;\n' : ''}  vShade = shade;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;

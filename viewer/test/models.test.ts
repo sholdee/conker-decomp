@@ -18,7 +18,7 @@ const BANKS = new Set([0x01, 0x03, 0x04, 0x09, 0x11]);
 
 function meshHash(m: DlResult): string {
   const h = createHash('sha1');
-  for (const a of [m.positions, m.normals, m.colors, m.uvs, m.matrixIds]) h.update(new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
+  for (const a of [m.positions, m.normals, m.colors, m.uvs, m.matrixIds, m.unlit, m.hasNormals]) h.update(new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
   for (const g of m.groups) {
     h.update(`${g.part}:${g.material}:`);
     h.update(new Uint8Array(g.indices.buffer, g.indices.byteOffset, g.indices.byteLength));
@@ -83,6 +83,7 @@ async function sweep(v: (typeof ALL)[number]): Promise<Summary> {
           break;
         }
     if (m.positions.length !== m.vertexCount * 3 || m.colors.length !== m.vertexCount * 4 || m.uvs.length !== m.vertexCount * 2) s.badIndex.push(a.id + ' (buffer sizes)');
+    if (m.normals.length !== m.vertexCount * 3 || m.unlit.length !== m.vertexCount || m.hasNormals.length !== m.vertexCount) s.badIndex.push(a.id + ' (normal buffer sizes)');
     // Every material must turn into a shader.
     for (const mat of m.materials) {
       try {

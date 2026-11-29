@@ -107,13 +107,36 @@ describe('combiner', () => {
 
   it('adds lighting, texture generation and fog to the vertex shader only when asked', () => {
     const plain = buildShader(material());
-    expect(plain.vertex).not.toContain('uLightDir, ');
-    expect(plain.vertex).not.toContain('normalMatrix');
+    expect(plain.vertex).not.toContain('litShade');
+    expect(plain.vertex).not.toContain('texgenSt');
     const lit = buildShader(material({ geometryMode: GM.LIGHTING | GM.TEXTURE_GEN | GM.FOG, texture: { on: true, tile: 0, level: 0, scaleS: 0x0800, scaleT: 0x0800 } }));
-    expect(lit.vertex).toContain('shade.rgb = mix(shade.rgb, shade.rgb * lit, uLighting);');
+    // A vertex with the unlit flag keeps its colour.
+    expect(lit.vertex).toContain('if (aUnlit < 0.5) shade.rgb = mix(shade.rgb, litShade(aColor.rgb, wn, wp), uLighting);');
     // A scale of 0x0800 makes the generated coordinates span 32 texels.
-    expect(lit.vertex).toContain('* vec2(32.0, 32.0)');
+    expect(lit.vertex).toContain('vUv = texgenSt(wn) * vec2(32.0, 32.0);');
     expect(lit.vertex).toContain('shade.a = uFogAmount;');
+  });
+
+  it('lights by the rules of the microcode that draws the material', () => {
+    const tex = { on: true, tile: 0, level: 0, scaleS: 0x0800, scaleT: 0x0800 };
+    const main = buildShader(material({ geometryMode: GM.LIGHTING, ucode: 0 })).vertex;
+    // The main microcode: colour * (ambient + directional + point lights); no N.L on the point lights
+    // without geometry mode bit 0x400000.
+    expect(main).toContain('float nl = nDotL(n, quantise(uLightDir * mat3(viewMatrix)));');
+    expect(main).toContain('return colour * min(vec3(1.0), uAmbient + added) * (255.0 / 256.0);');
+    expect(main).not.toContain('strength *=');
+    expect(buildShader(material({ geometryMode: GM.LIGHTING | GM.RARE_400000, ucode: 0 })).vertex).toContain('strength *= clamp(nDotL(n, quantise(uPointDir[i])), 0.0, 1.0);');
+    // The level meshes' microcode has no normal: no directional light, and generated texture
+    // coordinates come from the colour bytes.
+    const bg = buildShader(material({ geometryMode: GM.LIGHTING | GM.TEXTURE_GEN | GM.RARE_400000, ucode: 4, texture: tex })).vertex;
+    expect(bg).not.toContain('uLightColor * nl');
+    expect(bg).not.toContain('strength *=');
+    expect(bg).toContain('vUv = texgenSt(colourNormal(aColor.rgb))');
+    // The "BS" microcodes add the lights to colour * ambient: the main one only with the bit clear.
+    const additive = 'return min(vec3(1.0), colour * uAmbient * (255.0 / 256.0) + added);';
+    expect(buildShader(material({ geometryMode: GM.LIGHTING, ucode: 1 })).vertex).toContain(additive);
+    expect(buildShader(material({ geometryMode: GM.LIGHTING | GM.RARE_400000, ucode: 1 })).vertex).not.toContain(additive);
+    expect(buildShader(material({ geometryMode: GM.LIGHTING | GM.RARE_400000, ucode: 5 })).vertex).toContain(additive);
   });
 
   it('leaves out a texel without a loaded image', () => {

@@ -30,7 +30,7 @@ function applyFrame(viewer: ModelViewer, v: DecodedModel, f: RuntimeFrame, light
   viewer.built.setColours(f.colours);
   viewer.built.setLights(
     lightMode === 'game'
-      ? { ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR }
+      ? { ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR, points: f.lights.points }
       : { ambient: DEFAULT_LIGHTS.ambient, color: DEFAULT_LIGHTS.color, direction: DEFAULT_LIGHTS.direction },
   );
   viewer.requestRender();

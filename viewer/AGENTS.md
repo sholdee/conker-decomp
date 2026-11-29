@@ -54,6 +54,12 @@ directly.
   (segment textures, tile offsets, colours, lights). The worker side that collects the inputs and
   decodes the slot variants is `src/formats/model/runtime.ts`. Spec: `docs/formats/runtime.md`.
 - `src/audio/` holds the game synth (see below). `viewer/wasm/` holds its C: shims and the RSP interpreter.
+- `src/gfxrsp/` runs the game's graphics microcodes from the ROM on the same RSP interpreter (module
+  `src/wasm/conker_gfx.wasm`, C in `viewer/wasm/gfx/`) and compares their output with `n64/dl.ts`.
+  `src/n64/vertexlight.ts` holds the lighting rules measured that way; the vertex shader in
+  `combiner.ts` follows it. Spec: `docs/formats/gfx-ucode.md`. After a change to `dl.ts`, the lighting
+  or a draw path's initial state, run `scripts/heavy.sh node scripts/gfx-ucode.ts` (4 seconds): it
+  replays every model display list on the microcode and prints the per-vertex differences.
 - `src/ui/` holds the app shell. `client.ts` is the worker RPC. Views get `ViewProps` (asset,
   decoded, client, open).
 - `src/gen/` is made by `npm run gen` from the decomp headers and the linker map. Do not edit it by
@@ -64,8 +70,9 @@ directly.
 ## The game synth (`src/audio/`)
 Music and sound play through the game's own audio code: the decomp's C compiled to WebAssembly, and
 Rare's audio microcode from the ROM on an RSP interpreter. The spec is `docs/formats/audio-engine.md`.
-- Build the module first: `npm run build:wasm` (output `src/wasm/conker_audio.wasm`, gitignored). The C
-  sources are `viewer/wasm/` and `conker/src`; the script pins the wasi-sdk by SHA-256.
+- Build the modules first: `npm run build:wasm` (outputs `src/wasm/conker_audio.wasm` and
+  `src/wasm/conker_gfx.wasm`, gitignored). The C sources are `viewer/wasm/` and `conker/src`; the script
+  pins the wasi-sdk by SHA-256.
 - To let a view play something, embed the component. It shares one engine per page:
   ```tsx
   import { PlayWithGameSynth } from '../../audio/PlayWithGameSynth.tsx';

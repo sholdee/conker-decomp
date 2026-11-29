@@ -12,7 +12,8 @@ marks the last entry. An absent section has size 0. The number of entries tells 
 09 apart.
 
 A vertex is a libultra `Vtx`: `s16 ob[3]`, `u16 flag`, `s16 tc[2]`, `u8 cn[4]`, 16 bytes. The low
-byte of `flag` is the z of the vertex normal ([displaylist.md](displaylist.md), difference 2).
+byte of `flag` is the z of the vertex normal, and bit 7 of its high byte marks a vertex that lighting
+leaves alone ([displaylist.md](displaylist.md), differences 2 and 3).
 
 ## Bank 01: character models (`model`)
 
