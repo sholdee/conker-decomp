@@ -126,6 +126,14 @@ export function App() {
 
   // The app's own keys (the bottom scope; views push theirs on top).
   const focusTree = () => document.querySelector<HTMLElement>('.sidebar .tree')?.focus();
+  // Clearing the search swaps the results tree for the main one (a new element): focus it after that render.
+  const treeFocus = useRef(false);
+  useEffect(() => {
+    if (treeFocus.current && !results) {
+      treeFocus.current = false;
+      focusTree();
+    }
+  });
   const tree = results ?? (summary ? trees[mode] : undefined);
   const order = useMemo(() => {
     const ids: string[] = [];
@@ -148,7 +156,10 @@ export function App() {
       search.current?.select();
     },
     escape: () => {
-      if (query) setQuery('');
+      if (query) {
+        setQuery('');
+        treeFocus.current = true;
+      }
       focusTree();
     },
     help: () => setHelp((h) => !h),

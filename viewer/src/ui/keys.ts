@@ -63,11 +63,11 @@ export const ACTIONS: Action[] = [
   { id: 'panDown', keys: ['ArrowDown'], label: 'Pan down', group: 'Viewport' },
 
   { id: 'front', keys: ['1'], label: 'Front view', group: '3D view' },
-  { id: 'back', keys: ['ctrl+1'], label: 'Back view', group: '3D view' },
+  { id: 'back', keys: ['ctrl+1', 'shift+1'], label: 'Back view', group: '3D view' },
   { id: 'right', keys: ['3'], label: 'Right view', group: '3D view' },
-  { id: 'left', keys: ['ctrl+3'], label: 'Left view', group: '3D view' },
+  { id: 'left', keys: ['ctrl+3', 'shift+3'], label: 'Left view', group: '3D view' },
   { id: 'top', keys: ['7'], label: 'Top view', group: '3D view' },
-  { id: 'bottom', keys: ['ctrl+7'], label: 'Bottom view', group: '3D view' },
+  { id: 'bottom', keys: ['ctrl+7', 'shift+7'], label: 'Bottom view', group: '3D view' },
   { id: 'opposite', keys: ['9'], label: 'View from the opposite side', group: '3D view' },
   { id: 'ortho', keys: ['5'], label: 'Toggle perspective / orthographic', group: '3D view' },
   { id: 'fly', keys: ['shift+f'], label: 'Fly mode on / off', group: '3D view' },
@@ -169,6 +169,8 @@ export type Handlers = Partial<Record<ActionId | string, Handler>>;
 interface Scope {
   handlers: () => Handlers;
   seq: number;
+  /** A modal scope (a dialog) keeps every key from the scopes below it. */
+  modal: boolean;
 }
 
 let seq = 0;
@@ -196,15 +198,17 @@ export function isControl(target: unknown): boolean {
   return role === 'button' || role === 'checkbox' || role === 'switch' || role === 'tab';
 }
 
-/** Adds a scope on top of the stack. Returns { remove, promote }. */
-export function pushScope(handlers: () => Handlers): { remove: () => void; promote: () => void } {
-  const s: Scope = { handlers, seq: ++seq };
+/** Adds a scope on top of the stack (`modal`: the scopes below get no keys). Returns { remove, promote }. */
+export function pushScope(handlers: () => Handlers, modal = false): { remove: () => void; promote: () => void } {
+  const s: Scope = { handlers, seq: ++seq, modal };
   scopes.push(s);
   return {
     remove: () => {
       scopes = scopes.filter((x) => x !== s);
     },
     promote: () => {
+      // Nothing goes above an open dialog.
+      if (scopes.some((x) => x.modal && x !== s)) return;
       s.seq = ++seq;
       scopes.sort((a, b) => a.seq - b.seq);
     },
@@ -224,6 +228,7 @@ export function dispatch(e: KeyLike): string | undefined {
   for (let i = scopes.length - 1; i >= 0; i--) {
     const h = scopes[i].handlers()[a.id];
     if (h && h(e) !== false) return a.id;
+    if (scopes[i].modal) break;
   }
   return undefined;
 }
@@ -246,15 +251,16 @@ export function installKeymap() {
 /**
  * Registers handlers while the component is mounted. The latest handlers are read on each key press,
  * so the object can be rebuilt on every render. Call `promote` (for example on pointerenter or focus)
- * to put this scope on top when a page has several viewports.
+ * to put this scope on top when a page has several viewports. A `modal` scope (a dialog) keeps the
+ * keys from every scope below it while it is mounted.
  */
-export function useKeyScope(handlers: Handlers, enabled = true): () => void {
+export function useKeyScope(handlers: Handlers, enabled = true, modal = false): () => void {
   const ref = useRef(handlers);
   ref.current = handlers;
   const scope = useRef<{ remove: () => void; promote: () => void } | null>(null);
   useEffect(() => {
     if (!enabled) return;
-    const s = pushScope(() => ref.current);
+    const s = pushScope(() => ref.current, modal);
     scope.current = s;
     return () => {
       s.remove();

@@ -162,7 +162,7 @@ Every view navigates the same way. Do not write your own pan, zoom, wheel or key
   rig. Clip planes and the fly speed follow the size of the bounds.
 - **Keys**: every shortcut is in `ACTIONS` in `src/ui/keys.ts`. The `?` overlay and the tooltips are
   made from it. To act on a key, call `useKeyScope({ fit: () => …, zoomIn: … })`. A handler that
-  returns `false` passes the key to the scope below (the app). Keys do nothing while the focus is in a
+  returns `false` passes the key to the scope below (the app). A dialog passes `modal` (`useKeyScope(handlers, true, true)`): the scopes below it get no keys while it is open. Keys do nothing while the focus is in a
   text field, except Esc. For Space (play and pause), call `usePlayPause(toggle)`. For a new key, add
   an entry to `ACTIONS` first and check that no other action uses that key (the test does). Give each
   button `{...keyProps('fit')}`: this sets its title (with the key), its aria-label and its

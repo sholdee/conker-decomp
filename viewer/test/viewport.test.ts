@@ -63,6 +63,19 @@ describe('keymap', () => {
     expect(isTyping({ tagName: 'SELECT' })).toBe(true);
   });
 
+  it('a modal scope keeps the keys from the scopes below it', () => {
+    const log: string[] = [];
+    const view = pushScope(() => ({ fit: () => void log.push('view fit'), escape: () => void log.push('view esc') }));
+    const dlg = pushScope(() => ({ escape: () => void log.push('dialog esc') }), true);
+    expect(dispatch(key('f'))).toBeUndefined();
+    // Hovering the view behind the dialog does not lift it above the dialog.
+    view.promote();
+    expect(dispatch(key('Escape'))).toBe('escape');
+    dlg.remove();
+    expect(dispatch(key('f'))).toBe('fit');
+    expect(log).toEqual(['dialog esc', 'view fit']);
+  });
+
   it('skips events already handled and unbound keys', () => {
     pushScope(() => ({ fit: () => true }));
     expect(dispatch(key('f', { defaultPrevented: true }))).toBeUndefined();
@@ -81,6 +94,9 @@ describe('keymap', () => {
     expect(seen.get('0')).toBe('reset');
     expect(seen.get('1')).toBe('front');
     expect(seen.get('ctrl+7')).toBe('bottom');
+    // Browsers may keep Ctrl+digit (tab switching): Shift+digit is the alternative.
+    expect(seen.get('shift+7')).toBe('bottom');
+    expect(comboOf(key('End', { code: 'Numpad1', shiftKey: true }))).toBe('shift+1');
   });
 
   it('generates tooltips and labels from the keymap', () => {

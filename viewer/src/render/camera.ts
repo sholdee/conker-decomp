@@ -435,6 +435,13 @@ class FlyMode {
     const doc = el.ownerDocument;
     const MOVE = new Set(['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift']);
     const down = (ev: KeyboardEvent) => {
+      // Esc leaves fly mode before it does anything else (close the overlay, clear the search).
+      if (ev.key === 'Escape' && !ev.defaultPrevented) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        this.onExit();
+        return;
+      }
       if (ev.ctrlKey || ev.metaKey || ev.altKey || isTyping(ev.target)) return;
       const k = ev.key.toLowerCase();
       if (!MOVE.has(k)) return;
@@ -480,6 +487,7 @@ class FlyMode {
     doc.addEventListener('mousemove', mm);
     el.addEventListener('pointerdown', pd);
     addEventListener('pointerup', pu);
+    addEventListener('pointercancel', pu);
     doc.addEventListener('pointerlockchange', lockChange);
     this.off.push(
       () => removeEventListener('keydown', down, true),
@@ -488,6 +496,7 @@ class FlyMode {
       () => doc.removeEventListener('mousemove', mm),
       () => el.removeEventListener('pointerdown', pd),
       () => removeEventListener('pointerup', pu),
+      () => removeEventListener('pointercancel', pu),
       () => doc.removeEventListener('pointerlockchange', lockChange),
     );
     el.style.cursor = 'crosshair';
