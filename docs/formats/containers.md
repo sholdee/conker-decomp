@@ -120,7 +120,7 @@ as the needle; "shape" is the decoder's own search, which the test runs with no 
 | `gParticleTexInfos` (`swarmreset.c`, 69 × 0xA) | 0x80095CE0 | 0x80096090 | 0x8006EF60 | 0x8007D8D0 | exact; ECTS 67 of 69 records |
 | `D_80084930` (fixed font, 0x1000) | 0x80084930 | 0x80084CC0 | 0x8005CFC0 | 0x8006AB00 | exact, and the charset shape search agrees |
 | `D_800915DC` (first text icon TextureDesc) | 0x800915DC | 0x8009198C | 0x8006A5CC | 0x80078B58 | shape (the linked TextureDesc chain; ECTS has its own, [proto.md](proto.md)) |
-| `gScriptStartHandlers` | 0x80088420 | 0x800887C0 | 0x80060AC8 | none | shape (`findHandlerTables`); in ECTS the handler tables do not follow the task records |
+| `gScriptStartHandlers` | 0x80088420 | 0x800887C0 | 0x80060AD0 | 0x8006E8E0 | code shape: the four lui/addiu pairs of the dispatcher `func_150AE0F8` (`scriptinterp.s`; `findHandlerDispatcher` in `manifest.ts`). The task records end at the tables in US and EU, 8 zero bytes before them in debug, and 0x124 bytes before them in ECTS |
 | `D_80090150` … `D_80090324` (`texturetables.c`) | 0x80090150 | 0x80090500 | 0x80069140 | runs | the unit's US words aligned with the version's (below) |
 | `gCosTable` (65 f32) | 0x8009A220 | 0x8009A5E0 | 0x800734C0 | 0x800815E0 | exact |
 | `gTintPresets`, `…Steps`, `…Amps`, `…Targets` | 0x800A2CD0, CE8, CEC, D04 | 0x800A30A0, 0B8, 0BC, 0D4 | 0x8007BF30, F48, F4C, F64 | 0x800897F0, 808, 80C, 824 | exact |
@@ -145,6 +145,16 @@ the 1544 US words with ECTS `.data` 0x80077300–0x80079400 gives runs of words 
 matching ids. The unit's first 0x9C bytes (`D_80090150` to `D_800901F0`) and most of its TextureDescs (US +0x9B4 to
 +0x1378) have no run, so those words have no ECTS value (the runtime then uses its labelled defaults). The
 `texturetables.c` symbols in the runs are recorded for ECTS.
+
+ECTS symbols with no address, and why:
+- `D_80090150`, `D_8009016C`, `D_80090184`, `D_800901C4` (the first 0x9C bytes): the lists of `gLevelAssetLists`
+  (`levelmodels.c`). The ECTS `LevelHeader` has no `assetList`, so ECTS has no `gLevelAssetLists` either. Only the
+  texture id base is taken from `D_80090150`; for ECTS the runs give every word directly.
+- `D_80090228`, `D_8009022C` (the cash textures of `attach_applyOwnerEffects`, case 0x8D): the ECTS unit goes from the
+  US word at +0xD4 straight to the one at +0xE0, and the ECTS game code has no `player_getStat(0, 6) < 100` test
+  (`li $a1, 6` before `slti $at, $v0, 0x64` and two lui/lw loads, which US and debug have). So the model 0x8D slot
+  keeps its labelled default on ECTS.
+- The TextureDescs at US +0x9B4 to +0x1378 (changed in ECTS): the slots that read them keep their defaults.
 
 ## Asset table tree (`game/Rom/RomTable/romtable.c`, `include/conker/rom.h`)
 A table is an array of `RomTableEntry {s32 offset; s32 info;}`:
@@ -238,9 +248,11 @@ How the map was found (`test/versions.test.ts`, "bank map by content"):
     root.
 - **Prototype banks.** `after17` (debug 18, ECTS 19) holds the same 6 compressed files (0xE10 or 0xBC0
   bytes unpacked) in both ROMs. No retail file is equal to any of them. `before00` (ECTS 00) holds 71
-  compressed files of 0x80 bytes. The decomp is of the US build, so no C in it loads either bank. Their
-  layouts, from ROM evidence, are in [proto.md](proto.md): `before00` holds view settings (fovX, fovY and two
-  more floats per screen layout) and `after17` holds controller input recordings (both meanings inferred).
+  compressed files of 0x80 bytes. No US C loads either bank, but the US C still has the record and the replay
+  code of `after17`: each file is an array of `struct DemoInput {s8 x; s8 y; u16 time; u16 buttons}` that
+  `os_playDemoInput` (`src/game/Os/EepromWrite/eepromwrite.c`) replays into controller 1 during the attract demo
+  (`gFrontEndState` 2); retail dropped the bank and kept the code. `before00` holds view settings (fovX, fovY and
+  two more floats per screen layout; layout from ROM evidence, meaning inferred). Both are in [proto.md](proto.md).
 - **Enums.** The banks indexed by `enum CharacterType` and `enum LevelId` use the same indices in every
   version. ECTS has 182 character entries instead of 187. In its model definitions (retail bank 11), 104
   files are identical to US files, all at the same index, including indices 172–181. So the ECTS indices
@@ -299,7 +311,9 @@ An id depends only on the structure of the ROM, so a new decoder or a corrected 
 
 All four versions are verified. "Checked" is not "understood": some prototype fields are inferred or unknown
 ([proto.md](proto.md), "Open questions"), and every version keeps the US-level gaps (guessed texture readings,
-unreferenced vertices, the clip frames the game never plays).
+unreferenced vertices, the clip frames the game never plays, the `after17` records the replay never reads). Known
+ECTS gaps that do not stop a decoder: the `.data` words above with no address, and the 61 ECTS bank 09 models with
+no US id ([anim.md](anim.md), "Versions"), which get no game-logic runtime.
 
 ## Container-level coverage
 With no format decoders, every byte of all four ROMs belongs to an asset, a table, code or checked

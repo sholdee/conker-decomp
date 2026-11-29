@@ -212,7 +212,7 @@ function finish(
 // ---- ModelAsset (bank 3, bank 9) --------------------------------------------------------------------
 
 function decodeAsset(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedModel> {
-  const world = a.path![0] === 0x03;
+  const world = a.bank === 0x03; // the retail bank: ECTS keeps bank 03 at physical 04 (core/versions.ts)
   const p = readAsset(b, 0, b.length, '');
   const segments: (Segment | undefined)[] = [];
   segments[0] = { kind: 'data', bytes: b, base: 0, label: 'file', track: true };

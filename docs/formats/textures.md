@@ -128,8 +128,8 @@ Deciding evidence per version (conflicting: entries whose deciding rank disagree
 |---|---|---|---|---|---|---|---|
 | US | 3116 | 415 | 35 | 2520 | 1674 | 44 | |
 | EU | 3116 | 415 | 35 | 2520 | 1676 | 44 | |
-| debug | 3122 | 372 | 32 | 2520 | 1762 | 44 | bank 1D is not a flat id list here |
-| ECTS | 3151 | 233 | 30 | 2520 | 2493 | 55 | before the bank map, all banks were scanned for display lists (counts not redone) |
+| debug | 3122 | 415 | 32 | 2520 | 1719 | 44 | bank 1D is not a flat id list here |
+| ECTS | 3151 | 474 | 30 | 2520 | 2252 | 47 | |
 
 ## Particle sprite textures (bank 00)
 

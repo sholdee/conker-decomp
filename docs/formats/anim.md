@@ -179,7 +179,7 @@ in every version ([containers.md](containers.md), "Bank map").
 
 - **Debug**: the same formats, 30 more anim tables in bank 0F, six more entries (three clips) in bank 02 [0].
 - **ECTS** (prototype only, from ROM evidence): the same clip, table and morph formats; 5139 clip entries, 180 tables,
-  69 morphs. Two anim tables (0F/40 and one other) have an event list with no end entry before their reactions: the
+  69 morphs. Two anim tables (0F/40 and 0F/119) have an event list with no end entry before their reactions: the
   decoder ends the list at the section (the game would read on into the reactions) and warns.
 - **Bank 09 ids.** `INSTANCE_MODELS` (and the attachment runtime and the HUD water model) hold the US ids of the C;
   `instance.ts` `BANK09_IDS` maps them both ways (`bank09Id`, `usBank09Id`). Below 0x83 the runs come from byte-identical
@@ -190,6 +190,16 @@ in every version ([containers.md](containers.md), "Bank map").
   counterpart; for 0x83-0x95 (changed files) -7 is the only shift under which all 17 sets get a model of their clips'
   bone count, and US 0xA0 is ECTS 0x97 (4 bones, the same section sizes). With the map, 45 ECTS clip entries keep a
   bone count that differs from their skeleton (US: 13), all clips of a few characters with clips of other bone counts.
+  US 0x38 and 0x39 are two 424-byte files with the same header; ECTS has one (0x3A, 4 bytes from US 0x38), so US 0x39
+  has no counterpart. Above 0xBB no 0A set pairs a model, so each US file is paired with the ECTS file of the same
+  unpacked size and the same first 0x20 bytes (the ModelAsset header), keeping both ids increasing: the longest such
+  chain over the whole bank. It gives the same ECTS id as the runs above for all 157 US ids where both exist, and adds
+  199 pairs (17 byte-identical): -8 to -6 for 0xBE-0xE3, -46/-45 for 0x10D-0x1A0, -55/-56 for 0x1AA-0x1BF.
+  `test/anim.test.ts` checks that the map is one to one and that every pair but the bone-count ones has the same header.
+  **Left:** 360 of the 483 US ids have an ECTS id; 61 of the 422 ECTS models have no US id (US 0xE4-0x10C, 0x1A1-0x1A9
+  and 0x1C0-0x1E2 have no ECTS file of the same header, and the ECTS files between the runs have none), so those models
+  get no game-logic runtime. US 0x39, 0x9C, 0x9F, 0xA3 and 0xA5 have no ECTS model, so INSTANCE_MODELS sets 8, 23 and
+  25 lose one of their models and set 28 its only one on ECTS.
 - **Uncovered** ECTS clip bytes, as on US: 2/33/20 (2), 2/82/1 (1165) and the raptor clip at 2/83/43 (16), plus four
   Conker entries: 2/0/310 and 2/0/314 (header[9] is 1, which no code reads) and their frames 2/0/311 (4226 bytes) and
   2/0/315 (6734 bytes), which hold many more frames than the header plays.

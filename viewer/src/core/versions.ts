@@ -229,7 +229,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
       gParticleTexInfos: 0x8006ef60,
       D_80084930: 0x8005cfc0,
       D_800915DC: 0x8006a5cc,
-      gScriptStartHandlers: 0x80060ac8,
+      gScriptStartHandlers: 0x80060ad0, // the dispatcher's address (manifest.ts findHandlerDispatcher); 8 zero bytes after the records
       ...texUnitAt(0x80069140),
       gCosTable: 0x800734c0,
       gTintPresets: 0x8007bf30,
@@ -257,8 +257,9 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     banks: ECTS_BANKS,
     fixed: bootRegions({ initData: 0x9db0, ucode: 0xcaf0, font: 0x20550, game: 0x21a30 }),
     // gParticleTexInfos and gGroupedObjectDefaults are fuzzy matches (67 of 69 and 102 of 114 US records equal).
-    // No gLevelAssetLists: the ECTS LevelHeader has no assetList (formats/leveldata/structs.ts). No
-    // gScriptStartHandlers: the handler tables do not follow its task records (formats/script/manifest.ts).
+    // No gLevelAssetLists: the ECTS LevelHeader has no assetList (formats/leveldata/structs.ts).
+    // gScriptStartHandlers: where func_150AE0F8 loads it (manifest.ts findHandlerDispatcher); the tables do not follow
+    // the task records there (0x124 bytes of other data come between).
     symbols: {
       gTextureRomSizes: 0x800794a0,
       gParticleTexInfos: 0x8007d8d0,
@@ -273,6 +274,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
       gRandomState: 0x8006ea70,
       gSkyTextureSets: 0x8006fd54,
       gGroupedObjectDefaults: 0x800892f0,
+      gScriptStartHandlers: 0x8006e8e0,
     },
     textureTables: ECTS_TEXTURE_TABLES,
     verified: true,

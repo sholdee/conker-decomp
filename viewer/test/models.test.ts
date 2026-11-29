@@ -136,6 +136,22 @@ for (const v of ALL) {
       expect(uncovered).toBe(ects ? 128 + 1792 + 5248 + 5952 + 17664 + 4480 : 1920);
     }, 300_000);
 
+    it('gives world objects (retail bank 03) and effects (bank 09) their own render mode tables', async () => {
+      // src: src/game/Gfx/WorldObject/worldobject.c (gWorldObjectOpaRenderModes) vs the effect draw (gEffectOpaRenderModes);
+      // matched by the retail bank, since ECTS keeps bank 03 at physical bank 04.
+      const ex = await explorer(v);
+      const seen: Record<string, Record<string, number>> = {};
+      for (const a of ex.assets.values()) {
+        if (a.format !== 'modelasset') continue;
+        const t = ((await ex.decode(a)) as Decoded<DecodedModel>).value.renderModeTables[0];
+        const k = String(a.bank);
+        (seen[k] ??= {})[t] = (seen[k][t] ?? 0) + 1;
+      }
+      expect(Object.keys(seen).sort()).toEqual(['3', '9']);
+      expect(Object.keys(seen['3'])).toEqual(['gWorldObjectOpaRenderModes']);
+      expect(Object.keys(seen['9'])).toEqual(['gEffectOpaRenderModes']);
+    });
+
     it('has the render mode tables of views.c in its game data', async () => {
       const ex = await explorer(v);
       const data = ex.game.data!;

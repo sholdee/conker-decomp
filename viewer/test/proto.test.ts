@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { newParts, readEctsPlacement0, readSpawnPoints } from '../src/formats/leveldata/structs.ts';
-import { BUTTONS, type ProtoInputValue, type ProtoViewsValue } from '../src/formats/proto/index.ts';
+import { BUTTONS, DEMO_RECORDS, type ProtoInputValue, type ProtoViewsValue } from '../src/formats/proto/index.ts';
 import { checkAll } from './fullcover.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
@@ -40,7 +40,12 @@ for (const v of ALL) {
   describe.skipIf(!hasRom(v))(`prototype banks on ${v}`, () => {
     it('decodes every asset with full coverage and no warnings', async () => {
       const ex = await explorer(v);
-      const counts = await checkAll(ex, ['protoviews', 'protoinput', 'placement0']);
+      const unread = (id: string) => ex.assets.get(id)?.format === 'protoinput' && ex.assets.get(id)!.path![1] < 3;
+      // after17 files 0-2 store records the replay never reads; they are checked in their own test below.
+      const counts = await checkAll(ex, ['protoviews', 'protoinput', 'placement0'], {
+        allowWarnings: (id, w) => unread(id) && w === `100 more records after the ${DEMO_RECORDS} that os_playDemoInput reads (left uncovered)`,
+        uncovered: (id) => (unread(id) ? 600 : 0),
+      });
       expect(counts).toEqual({ us: {}, eu: {}, debug: { protoinput: 6 }, ects: { protoviews: 71, protoinput: 6, placement0: 3 } }[v]);
       // Every file of the prototype banks is claimed.
       expect([...ex.assets.values()].filter((a) => typeof a.bank === 'string' && a.format === 'raw').map((a) => a.id)).toEqual([]);
@@ -62,28 +67,34 @@ for (const v of ALL) {
       expect(distinct.size).toBe(2);
     });
 
-    it.skipIf(v !== 'debug' && v !== 'ects')('after17: steps of stick, frames and CONT_* buttons', async () => {
+    it.skipIf(v !== 'debug' && v !== 'ects')('after17: struct DemoInput records, 500 read by os_playDemoInput', async () => {
       const ex = await explorer(v);
       const known = BUTTONS.reduce((m, [x]) => m | x, 0);
-      const out: [number, boolean, number][] = [];
+      const out: [number, number, number, number, number][] = [];
       for (let i = 0; i < 6; i++) {
-        const val = (await ex.decode(ex.retailId(['after17', i])!)).value as ProtoInputValue;
-        for (const s of val.steps) {
+        const a = ex.retailId(['after17', i])!;
+        const d = await ex.decode(a);
+        const val = d.value as ProtoInputValue;
+        for (const s of val.records) {
           expect(s.buttons & ~known).toBe(0);
-          expect(Math.abs(s.stickX)).toBeLessThanOrEqual(80);
-          expect(Math.abs(s.stickY)).toBeLessThanOrEqual(80);
-          expect(s.frames).toBeGreaterThan(0);
-          expect(s.frames).toBeLessThanOrEqual(8);
+          expect(Math.abs(s.x)).toBeLessThanOrEqual(80);
+          expect(Math.abs(s.y)).toBeLessThanOrEqual(80);
+          // src: eepromwrite.c:os_playDemoInput sets gFrameTicks = time
+          expect(s.time).toBeGreaterThan(0);
+          expect(s.time).toBeLessThanOrEqual(8);
         }
-        out.push([val.steps.length, val.terminated, val.totalFrames]);
+        const cov = d.covered.reduce((n, r) => n + r.end - r.start, 0);
+        const pad = (d.padding ?? []).reduce((n, r) => n + r.end - r.start, 0);
+        out.push([val.records.length, val.unread.length, val.totalTicks, cov, pad]);
       }
+      // src: eepromwrite.c:os_playDemoInput (gDemoInputIndex capped at 0x1F3: records 0-499)
       expect(out).toEqual([
-        [600, false, 1799],
-        [600, false, 2311],
-        [600, false, 2423],
-        [500, true, 1754],
-        [500, true, 1969],
-        [500, true, 1505],
+        [500, 100, 1498, 3000, 0],
+        [500, 100, 1911, 3000, 0],
+        [500, 100, 2100, 3000, 0],
+        [500, 0, 1754, 3000, 8],
+        [500, 0, 1969, 3000, 8],
+        [500, 0, 1505, 3000, 8],
       ]);
     });
   });

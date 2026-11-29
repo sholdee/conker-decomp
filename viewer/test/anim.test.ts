@@ -7,7 +7,7 @@ import { buildBoneMatrices, QUARTER_SINE, type Bone } from '../src/formats/anim/
 import { sampleClipTRS } from '../src/formats/anim/export.ts';
 import { parseAnimHeader } from '../src/formats/anim/header.ts';
 import type { AnimClipValue, AnimTableValue } from '../src/formats/anim/index.ts';
-import { INSTANCE_MODELS, instanceModelId, instanceModels } from '../src/formats/anim/instance.ts';
+import { INSTANCE_MODELS, bank09Id, instanceModelId, instanceModels, usBank09Id } from '../src/formats/anim/instance.ts';
 import { attachSkeleton, characterSkeleton } from '../src/formats/anim/skeleton.ts';
 import { sineTable } from '../src/formats/anim/sine.ts';
 import { decodeAnimTable } from '../src/formats/anim/table.ts';
@@ -101,6 +101,29 @@ for (const v of ALL) {
         const common = [...nbs.entries()].sort((x, y) => y[1] - x[1])[0][0];
         for (const m of models!) expect(attachSkeleton(ex, m)?.bones.length, `set ${set} model 0x${m.toString(16)}`).toBe(common);
       }
+    });
+
+    it.skipIf(v === 'us' || v === 'eu')('maps bank 09 ids one to one, to files with the same header (instance.ts BANK09_IDS)', async () => {
+      const us = await explorer('us');
+      const ex = await explorer(v);
+      const seen = new Map<number, number>();
+      let mapped = 0;
+      const differ: number[] = [];
+      for (let m = 0; us.retailAsset([0x09, m]); m++) {
+        const id = bank09Id(ex, m);
+        if (id === undefined) continue;
+        mapped++;
+        expect(seen.has(id), `ids 0x${m.toString(16)} and 0x${seen.get(id)?.toString(16)} both map to 0x${id.toString(16)}`).toBe(false);
+        seen.set(id, m);
+        expect(usBank09Id(ex, id)).toBe(m);
+        const a = us.unpacked(us.retailAsset([0x09, m])!);
+        const b = ex.unpacked(ex.retailAsset([0x09, id])!);
+        if (!(a.length === b.length && a.subarray(0, 0x20).every((x, i) => x === b[i]))) differ.push(m);
+      }
+      console.log(`${v}: ${mapped} bank 09 ids mapped; header differs for ${differ.map((m) => m.toString(16))}`);
+      // The pairs whose header differs are changed files paired by bone count (see instance.ts).
+      expect(mapped).toBe({ debug: 479, ects: 360 }[v as 'debug' | 'ects']);
+      expect(differ.length).toBe({ debug: 3, ects: 4 }[v as 'debug' | 'ects']);
     });
 
     it('reads the anim table that the player capture uses', async () => {

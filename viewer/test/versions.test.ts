@@ -15,7 +15,8 @@ import { physicalBank, VERSIONS, type BankKey, type VersionId } from '../src/cor
 import { leftover, padding, raw } from '../src/formats/basic.ts';
 import { locateTextIcons } from '../src/formats/font/glyphs.ts';
 import { levelDataTables } from '../src/formats/leveldata/datatables.ts';
-import { taskManifest } from '../src/formats/script/manifest.ts';
+import { findHandlerDispatcher, taskManifest } from '../src/formats/script/manifest.ts';
+import { US_SYMBOLS } from '../src/gen/symbols.us.ts';
 import { findTextureTables } from '../src/runtime/tables.ts';
 import { ALL, explorer, hasRom, rom } from './roms.ts';
 
@@ -592,8 +593,13 @@ for (const v of ALL.filter((x) => x !== 'us')) {
       expect(t.at.gSkyTextureSets).toBe(ex.version.symbols.gSkyTextureSets);
       expect(t.at.gLevelAssetLists).toBe(ex.version.symbols.gLevelAssetLists);
       const m = taskManifest(ex)!;
-      // ECTS: the handler tables do not follow its task records, so no address is recorded (manifest.ts).
-      expect(v === 'ects' ? undefined : m.handlersVram).toBe(ex.version.symbols.gScriptStartHandlers);
+      expect(m.handlersVram).toBe(ex.version.symbols.gScriptStartHandlers);
+      // The interpreter's dispatch loads the four handler tables, 15 words apart (cmdtables.c).
+      const h = findHandlerDispatcher(ex.game.code)!;
+      expect(h[0]).toBe(ex.version.symbols.gScriptStartHandlers ?? US_SYMBOLS.gScriptStartHandlers);
+      expect(h.map((x) => x - h[0])).toEqual([0, 0x3c, 0x78, 0xb4]);
+      // The task records end at the tables (US, EU), 8 bytes before them (debug), or elsewhere (ECTS).
+      expect(m.handlersVram - (m.vram + m.tasks.length * (v === 'ects' ? 0x1c : 0x14))).toBe({ us: 0, eu: 0, debug: 8, ects: 0x124 }[v]);
     });
 
     it('texturetables.c: every US texture id has the version id of the byte-identical texture at the mapped word', async () => {

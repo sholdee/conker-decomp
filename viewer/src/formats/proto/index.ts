@@ -1,12 +1,13 @@
-// The banks that only the prototypes have (core/versions.ts ProtoBank). The decomp is of the US build, so no C loads
-// them: both layouts below come from ROM evidence alone and are prototype-only. docs/formats/proto.md is the spec.
+// The banks that only the prototypes have (core/versions.ts ProtoBank). docs/formats/proto.md is the spec.
 //
-//   before00 (ECTS bank 00)          71 view-settings files, a relocatable table of sections
-//   after17  (debug 18, ECTS 19)     6 recordings of controller input
+//   before00 (ECTS bank 00)          71 view-settings files, a relocatable table of sections. No US C loads the bank:
+//                                    the layout comes from ROM evidence and is prototype-only.
+//   after17  (debug 18, ECTS 19)     6 attract-demo recordings: the US C's struct DemoInput, which os_playDemoInput
+//                                    (src/game/Os/EepromWrite/eepromwrite.c) replays; retail kept the code, not the bank.
 //
 // The containers they use are the retail ones: the section table is a RomTableEntry list as rom_relocateTable reads it
-// (src: src/game/Rom/RomTable/romtable.c:rom_relocateTable), and the button bits are libultra's CONT_* masks
-// (include/PR/os_cont.h).
+// (src: src/game/Rom/RomTable/romtable.c:rom_relocateTable), and the button bits are libultra's masks
+// (include/2.0L/PR/os_cont.h).
 
 import type { Range } from '../../core/bytes.ts';
 import { f32, isFill, s32, u16, u32 } from '../../core/bytes.ts';
@@ -45,11 +46,11 @@ export interface ProtoViewsValue {
  *  - 0x00: a RomTableEntry list of four sections, the last with bit 31 set: (0x20, 0x1E), (0x40, 0), (0x40, 0x40),
  *    (0x80, 0 | last).
  *  - section 0 (0x20, 30 bytes): 15 u16; then two zero bytes up to section 2.
- *  - section 2 (0x40, 64 bytes): four records of four f32. Record 0 is {60.6, 50.0, 1.96, 2.9}; 60.6 and 50.0 are the
- *    fovX and fovY that view_setupView (src: src/game/View/Views/views.c) gives a one-player view, and record 1
- *    {87.9, 40.0, 1.23, 2.9} has a wider fovX as the two-player layout does there. So the records are read here as per
- *    screen layout {fovX, fovY, unk8, unkC}: unk8 varies by layout like RenderView.unk64 (D_80082FA8[layout]) and
- *    unkC is constant like RenderView.unk68 (2.0 in US). This is inferred: no code that reads the bank is known.
+ *  - section 2 (0x40, 64 bytes): four records of four f32. Record 0 starts {60.6, 50.0}: the fovX and fovY that
+ *    view_setupView (src: src/game/View/Views/views.c) gives a one-player view, and record 1 has a wider fovX, as the
+ *    two-player layout has there. So the records are read here as per screen layout {fovX, fovY, unk8, unkC}: unk8
+ *    varies by layout like RenderView.unk64 (D_80082FA8[layout]) and unkC is the same in every record, like
+ *    RenderView.unk68. This is inferred: no code that reads the bank is known.
  */
 function decodeProtoViews(b: Uint8Array, index: number): { value: ProtoViewsValue; covered: Range[]; padding: Range[]; warnings: string[] } {
   const warnings: string[] = [];
@@ -105,9 +106,9 @@ export const protoViews: FormatModule<ProtoViewsValue> = {
   ],
 };
 
-// ---- after17: controller input recordings -----------------------------------------------------------------------
+// ---- after17: attract-demo input -------------------------------------------------------------------------------
 
-/** libultra button masks (include/PR/os_cont.h: CONT_A ... CONT_F), for the labels. */
+/** libultra button masks (include/2.0L/PR/os_cont.h: A_BUTTON ... R_CBUTTONS), for the labels. */
 export const BUTTONS: [number, string][] = [
   [0x8000, 'A'],
   [0x4000, 'B'],
@@ -127,67 +128,78 @@ export const BUTTONS: [number, string][] = [
 
 export const buttonNames = (bits: number): string[] => BUTTONS.filter(([m]) => bits & m).map(([, n]) => n);
 
-/** One held input: the stick position and buttons for `frames` frames. */
-export interface InputStep {
-  stickX: number;
-  stickY: number;
-  frames: number;
+/**
+ * One recorded game frame. src: src/game/Os/EepromWrite/eepromwrite.c (struct DemoInput). os_playDemoInput copies x,
+ * y and buttons into gPads[0] (stick_x, stick_y, button, keeping a live Start) and sets gFrameTicks = time, so `time`
+ * is the number of VI ticks that game frame lasts.
+ */
+export interface DemoInput {
+  x: number;
+  y: number;
+  time: number;
   buttons: number;
 }
 
 export interface ProtoInputValue {
   index: number;
-  steps: InputStep[];
-  /** Sum of the steps' frames. */
-  totalFrames: number;
-  /** True when the steps end with an all-zero step (files 3-5). */
-  terminated: boolean;
+  /** The records os_playDemoInput reads (0..0x1F3). */
+  records: DemoInput[];
+  /** Whole records stored after those; the replay never reads them (left uncovered). */
+  unread: DemoInput[];
+  /** Sum of the read records' time: the demo's length in VI ticks. */
+  totalTicks: number;
 }
 
-const STEP = 6;
+const RECORD = 6;
+/** src: eepromwrite.c:os_playDemoInput caps gDemoInputIndex at 0x1F3 and reads e[1] only below it: records 0-499. */
+export const DEMO_RECORDS = 0x1f3 + 1;
+
+function readDemoInput(b: Uint8Array, o: number): DemoInput {
+  // src: eepromwrite.c (struct DemoInput { s8 x; s8 y; u16 time; u16 buttons; })
+  return { x: (b[o] << 24) >> 24, y: (b[o + 1] << 24) >> 24, time: u16(b, o + 2), buttons: u16(b, o + 4) };
+}
 
 /**
- * Bank `after17` (prototype only: debug bank 18 and ECTS bank 19 hold the same 6 files). ROM evidence: each file is
- * a run of 6-byte steps {s8 stickX, s8 stickY, u16 frames, u16 buttons}: files 0-2 hold exactly 600 steps (3600
- * bytes), files 3-5 hold 500 steps, an all-zero step and two zero bytes (3008 bytes). Every buttons word is a
- * combination of libultra CONT_* bits (A, B, Z, R, C-left, C-right occur), the stick values stay within -71..73 (an N64
- * stick's range), and frames is 1-8 in every step but the terminator. The steps add up to 1505-2423 frames (25 to 40
- * seconds at 60 Hz), so these are taken to be recorded play (an attract-mode demo). Inferred: no code that reads the
- * bank is known.
+ * Bank `after17` (debug bank 18 and ECTS bank 19 hold the same 6 files; retail has no such bank). The record is the
+ * US C's struct DemoInput, and the code that replays it is in US: os_playDemoInput
+ * (src: src/game/Os/EepromWrite/eepromwrite.c), called by padread.c while gFrontEndState is 2 (the attract demo), with
+ * hudoverlay.c fading the screen out at 0x1EA - gDemoInputIndex and mainloop.c / gamemain.c seeding the RNG with
+ * 0x81280783 for state 2. Nothing in US sets gDemoInput: retail dropped the bank and kept the replay code.
+ * The replay reads records 0-499. Files 0-2 store 600 (the last 100 are never read, left uncovered with a warning);
+ * files 3-5 store 500 and 8 zero bytes (checked zero padding).
  */
 function decodeProtoInput(b: Uint8Array, index: number) {
   const warnings: string[] = [];
-  const steps: InputStep[] = [];
-  let terminated = false;
-  let o = 0;
-  for (; o + STEP <= b.length; o += STEP) {
-    const s: InputStep = { stickX: (b[o] << 24) >> 24, stickY: (b[o + 1] << 24) >> 24, frames: u16(b, o + 2), buttons: u16(b, o + 4) };
-    if (!s.stickX && !s.stickY && !s.frames && !s.buttons) {
-      terminated = true;
-      break;
-    }
-    steps.push(s);
-  }
-  const covered: Range[] = [{ start: 0, end: steps.length * STEP }];
+  const records: DemoInput[] = [];
+  const n = Math.min(DEMO_RECORDS, Math.floor(b.length / RECORD));
+  for (let i = 0; i < n; i++) records.push(readDemoInput(b, i * RECORD));
+  if (n < DEMO_RECORDS) warnings.push(`${n} records; os_playDemoInput reads ${DEMO_RECORDS}, so it would read past the file`);
+  const end = n * RECORD;
+  const covered: Range[] = [{ start: 0, end }];
   const padding: Range[] = [];
-  if (terminated) {
-    if (isFill(b, o, b.length, 0)) padding.push({ start: o, end: b.length });
-    else warnings.push(`bytes after the terminating step are not zero`);
-  } else if (o < b.length) warnings.push(`${b.length - o} bytes after the last step`);
+  const unread: DemoInput[] = [];
+  if (end < b.length) {
+    if (isFill(b, end, b.length, 0)) padding.push({ start: end, end: b.length });
+    else {
+      for (let o = end; o + RECORD <= b.length; o += RECORD) unread.push(readDemoInput(b, o));
+      warnings.push(`${unread.length} more records after the ${DEMO_RECORDS} that os_playDemoInput reads (left uncovered)`);
+      if ((b.length - end) % RECORD) warnings.push(`${(b.length - end) % RECORD} bytes after the last whole record`);
+    }
+  }
   const known = BUTTONS.reduce((m, [x]) => m | x, 0);
-  const odd = steps.filter((s) => s.buttons & ~known).length;
-  if (odd) warnings.push(`${odd} steps set button bits that are no CONT_* mask`);
-  if (steps.some((s) => s.frames === 0)) warnings.push('a step of 0 frames before the end');
-  const totalFrames = steps.reduce((n, s) => n + s.frames, 0);
-  return { value: { index, steps, totalFrames, terminated }, covered, padding, warnings };
+  const odd = records.filter((s) => s.buttons & ~known).length;
+  if (odd) warnings.push(`${odd} records set button bits that are no CONT_* mask`);
+  if (records.some((s) => s.time === 0)) warnings.push('a record with time 0');
+  const totalTicks = records.reduce((t, s) => t + s.time, 0);
+  return { value: { index, records, unread, totalTicks }, covered, padding, warnings };
 }
 
 export const protoInput: FormatModule<ProtoInputValue> = {
   id: 'protoinput',
-  label: 'Controller input recording (prototype bank after17)',
+  label: 'Attract-demo input (prototype bank after17)',
   category: 'data',
   match: (a) => a.bank === 'after17' && a.path?.length === 2,
-  describe: (a) => ({ label: `Prototype input recording · ${a.path![1]}`, note: 'debug and ECTS only; layout from ROM evidence, meaning inferred' }),
+  describe: (a) => ({ label: `Demo input · ${a.path![1]}`, note: 'debug and ECTS only; struct DemoInput, replayed by os_playDemoInput' }),
   decode(b, a) {
     const d = decodeProtoInput(b, a.path![1]);
     return { value: d.value, covered: d.covered, padding: d.padding, warnings: d.warnings.length ? d.warnings : undefined };
@@ -199,16 +211,12 @@ export const protoInput: FormatModule<ProtoInputValue> = {
       label: 'CSV',
       run: (v, a) => {
         let t = 0;
-        return [
-          csvFile(
-            `${baseName(a)}_input.csv`,
-            v.steps.map((s, i) => {
-              const row = { step: i, startFrame: t, frames: s.frames, stickX: s.stickX, stickY: s.stickY, buttons: `0x${s.buttons.toString(16)}`, names: buttonNames(s.buttons).join(' ') };
-              t += s.frames;
-              return row;
-            }),
-          ),
-        ];
+        const row = (s: DemoInput, i: number, read: boolean) => {
+          const r = { record: i, read: read ? 1 : 0, startTick: read ? t : '', time: s.time, x: s.x, y: s.y, buttons: `0x${s.buttons.toString(16)}`, names: buttonNames(s.buttons).join(' ') };
+          if (read) t += s.time;
+          return r;
+        };
+        return [csvFile(`${baseName(a)}_input.csv`, [...v.records.map((s, i) => row(s, i, true)), ...v.unread.map((s, i) => row(s, DEMO_RECORDS + i, false))])];
       },
     },
   ],

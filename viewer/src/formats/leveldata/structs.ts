@@ -121,9 +121,10 @@ export const SKY_MODES = ['env_drawBackgroundFill', 'screen_drawStarSky', 'env_d
  * every level's task list, as 0x12 does in US/EU).
  *
  * 'ects' (prototype only, no C exists for the build): the debug layout without the last byte. Every ECTS header file
- * is 0x4B bytes; bytes 0x00-0x4A match the debug header byte for byte in most levels (e.g. levels 1 and 0x1E), and
- * its taskCount at 0x11 equals the length of every level's task list. So assetList (0x4B, read by level_loadModels for
- * gLevelAssetLists) is not there.
+ * is 0x4B bytes. The field values differ from debug in most levels (24 of the 67 headers equal the debug one), but the
+ * layout lines up: bytes 0x46-0x4A equal the debug ones with no shift in 66 of 67 levels, and taskCount at 0x11 equals
+ * the length of every level's task list. So assetList (0x4B, read by level_loadModels for gLevelAssetLists) is not
+ * there.
  */
 export type LevelHeaderLayout = 'retail' | 'debug' | 'ects';
 

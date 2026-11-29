@@ -6,8 +6,10 @@
 // src: src/game/Script/TaskTable/tasktable.c - script_getTaskLevel / script_getTaskSpawnPoint (& 0xFFF) /
 //      script_findTaskIndex ((packedId & 0x1FFFFFFF) + 1) / script_areTaskDepsDone (lists end in RESOURCE_LIST_END)
 // The handler tables gScriptStartHandlers.. follow the manifest directly (cmdtables.c), so the manifest is the
-// RESOURCE_COUNT records before gScriptStartHandlers. US has the symbol; other versions find the four tables
-// by their pattern of null entries, and the record count by walking back over valid records.
+// RESOURCE_COUNT records before gScriptStartHandlers. Each version records the symbol (core/versions.ts; found
+// with findHandlerDispatcher); a ROM without one finds the tables by the dispatcher or by their pattern of null
+// entries, and the record count by walking back over valid records. The debug ROM has 8 zero bytes between the
+// records and the tables.
 //
 // ECTS (ROM evidence, no C): its records are 0x1C bytes, { name; packedId; u16 levelId; u16 packedSpawnPoint;
 // u16 unkC; u16 unkE; u32 unk10; u16 *dependencies; u16 *relatedDependencies; }, and its game .data is stored
@@ -39,7 +41,7 @@ export interface TaskInfo {
 }
 
 export interface TaskManifest {
-  /** VRAM of gTaskManifest and of gScriptStartHandlers. */
+  /** VRAM of gTaskManifest and of gScriptStartHandlers (the tables the dispatcher loads). */
   vram: number;
   handlersVram: number;
   tasks: TaskInfo[];
@@ -134,21 +136,56 @@ function readManifest(ex: Explorer): TaskManifest | undefined {
     tasks.forEach((t, i) => (t.index = i));
     return tasks;
   };
-  const known = ex.version.symbols.gScriptStartHandlers;
-  // ECTS: the handler tables do not follow its records; only the longest run finds them.
+  // The handler tables: the recorded address, else the dispatcher's lui/addiu (findHandlerDispatcher).
+  const handlers = ex.version.symbols.gScriptStartHandlers ?? findHandlerDispatcher(ex.game.code)?.[0];
+  // The records end where the handler tables start (US, EU) or a few zero words before them (debug: 2). ECTS: the
+  // tables do not follow its records (0x124 bytes of other data come between), so only the longest run finds them.
+  const fromHandlers = (): number | undefined => {
+    if (handlers === undefined) return undefined;
+    let best: number | undefined;
+    let n = 0;
+    for (let k = 0; k <= 4; k++) {
+      const at = handlers - base - k * 4;
+      if (k && u32(d, at) !== 0) break;
+      const len = walk(at).length;
+      if (len > n) [best, n] = [at, len];
+    }
+    return best;
+  };
   const tries: (() => number | undefined)[] = ects
     ? [() => findLongestRun(d, valid, REC)]
-    : [
-        () => (known === undefined ? undefined : known - base),
-        () => findHandlerTables(d),
-        () => findLongestRun(d, valid, REC),
-      ];
+    : [fromHandlers, () => findHandlerTables(d), () => findLongestRun(d, valid, REC)];
   for (const t of tries) {
-    const hAt = t();
-    if (hAt === undefined) continue;
-    const tasks = walk(hAt);
-    if (tasks.length >= 16) return { vram: base + hAt - tasks.length * REC, handlersVram: base + hAt, tasks };
-    if (known !== undefined) return undefined;
+    const end = t();
+    if (end === undefined) continue;
+    const tasks = walk(end);
+    if (tasks.length >= 16) return { vram: base + end - tasks.length * REC, handlersVram: handlers ?? base + end, tasks };
+    if (handlers !== undefined && !ects) return undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Finds func_150AE0F8, the script interpreter's handler dispatch, in the game code and returns the four table
+ * addresses its lui/addiu pairs load: gScriptStartHandlers, gScriptEndHandlers, gScriptQueryHandlers,
+ * gScriptCommandHandlers. The shape is the same in all four ROMs.
+ * src: src/game/Script/ScriptInterp/scriptinterp.s:func_150AE0F8 (.L150AE108, .L150AE118, .L150AE12C, .L150AE140)
+ */
+export function findHandlerDispatcher(code: Uint8Array): [number, number, number, number] | undefined {
+  // .L150AE140: or $s7,$ra,$zero; lw $t2,0($a0); andi $t3,$t2,0xF000; srl $t3,$t3,12
+  const tail = [0x03e0b825, 0x8c8a0000, 0x314bf000, 0x000b5b02];
+  for (let o = 0x48; o + 16 <= code.length; o += 4) {
+    if (!tail.every((w, i) => u32(code, o + i * 4) === w)) continue;
+    const at = o - 0x48;
+    const out: number[] = [];
+    // the lui $v1 / addiu $v1,$v1 pairs at words 0, 4, 9 and 14 of the function
+    for (const k of [0, 4, 9, 14]) {
+      const lui = u32(code, at + k * 4);
+      const addiu = u32(code, at + k * 4 + 4);
+      if (lui >>> 16 !== 0x3c03 || addiu >>> 16 !== 0x2463) break;
+      out.push((((lui & 0xffff) << 16) + ((addiu << 16) >> 16)) >>> 0);
+    }
+    if (out.length === 4) return out as [number, number, number, number];
   }
   return undefined;
 }

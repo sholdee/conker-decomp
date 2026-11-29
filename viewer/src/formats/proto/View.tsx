@@ -1,5 +1,5 @@
 // Views of the prototype-only banks: the view settings of ECTS bank before00 (tables) and the controller input
-// recordings of bank after17 (the stick and the buttons over time, and the steps).
+// recordings of bank after17 (struct DemoInput: the stick and the buttons over VI ticks, and the records).
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { TimelineTools, useTimeline } from '../../ui/Timeline.tsx';
@@ -7,9 +7,11 @@ import type { ViewProps } from '../../ui/views.ts';
 import { groupVar, useThemeTick } from '../datakit/Plot.tsx';
 import { Card, DataTable, hx } from '../datakit/Table.tsx';
 import '../datakit/datakit.css';
-import { BUTTONS, buttonNames, type InputStep, type ProtoInputValue, type ProtoViewsValue } from './index.ts';
+import { BUTTONS, buttonNames, DEMO_RECORDS, type DemoInput, type ProtoInputValue, type ProtoViewsValue } from './index.ts';
 
-const NOTE = 'Prototype only: no C in the decomp loads this bank. The layout comes from ROM evidence; field meanings are inferred (docs/formats/proto.md).';
+const VIEWS_NOTE = 'Prototype only: no C in the decomp loads this bank. The layout comes from ROM evidence; field meanings are inferred (docs/formats/proto.md).';
+const INPUT_NOTE =
+  'Prototype bank, US code: each record is a struct DemoInput (eepromwrite.c). os_playDemoInput replays one record per game frame into controller 1 during the attract demo (gFrontEndState 2) and sets gFrameTicks to its time. Retail kept the code but not the bank.';
 
 function ViewsView({ decoded }: ViewProps<ProtoViewsValue>) {
   const v = decoded.value;
@@ -24,7 +26,7 @@ function ViewsView({ decoded }: ViewProps<ProtoViewsValue>) {
         </span>
       </div>
       <p class="fine" style={{ margin: 0 }}>
-        {NOTE}
+        {VIEWS_NOTE}
       </p>
       <Card title="View records (section 2): one per screen layout (inferred)">
         <DataTable
@@ -63,8 +65,8 @@ function ViewsView({ decoded }: ViewProps<ProtoViewsValue>) {
   );
 }
 
-/** Stick X and Y over frames (lines) with one lane per button that the recording presses. */
-function InputChart(props: { steps: InputStep[]; total: number }) {
+/** Stick X and Y over VI ticks (lines) with one lane per button that the recording presses. */
+function InputChart(props: { steps: DemoInput[]; total: number }) {
   const cv = useRef<HTMLCanvasElement>(null);
   const [w, setW] = useState(800);
   const used = BUTTONS.filter(([m]) => props.steps.some((s) => s.buttons & m));
@@ -111,8 +113,8 @@ function InputChart(props: { steps: InputStep[]; total: number }) {
     g.beginPath();
     g.rect(pad, 0, w - pad - 8, h);
     g.clip();
-    // Stick: a step holds its value for `frames` frames.
-    (['stickX', 'stickY'] as const).forEach((k, gi) => {
+    // Stick: a record holds its value for the `time` VI ticks of its game frame.
+    (['x', 'y'] as const).forEach((k, gi) => {
       g.strokeStyle = col(groupVar(gi));
       g.lineWidth = 1.5;
       g.beginPath();
@@ -121,7 +123,7 @@ function InputChart(props: { steps: InputStep[]; total: number }) {
         const y = Y(s[k]);
         if (i === 0) g.moveTo(X(t), y);
         else g.lineTo(X(t), y);
-        t += s.frames;
+        t += s.time;
         g.lineTo(X(t), y);
       });
       g.stroke();
@@ -141,7 +143,7 @@ function InputChart(props: { steps: InputStep[]; total: number }) {
           bar(from, t);
           from = -1;
         }
-        t += s.frames;
+        t += s.time;
       }
       if (from >= 0) bar(from, t);
     });
@@ -154,23 +156,35 @@ function InputChart(props: { steps: InputStep[]; total: number }) {
       <canvas
         ref={cv}
         tabIndex={0}
-        aria-label="Stick X and Y and the held buttons over frames. Wheel to zoom the frame axis, drag to scroll."
+        aria-label="Stick X and Y and the held buttons over VI ticks. Wheel to zoom the tick axis, drag to scroll."
         {...tl.bind}
         style={{ width: '100%', height: `${h}px`, display: 'block', ...tl.bind.style }}
       />
-      <TimelineTools tl={tl} format={(t) => `frame ${Math.round(t)}`} label="Chart controls" />
+      <TimelineTools tl={tl} format={(t) => `tick ${Math.round(t)}`} label="Chart controls" />
     </>
   );
 }
 
+type Row = DemoInput & { i: number; start: number | null };
+
+const recordCols = (withStart: boolean) => [
+  { key: 'i', label: 'record', get: (r: Row) => r.i, num: true },
+  ...(withStart ? [{ key: 'start', label: 'from tick', get: (r: Row) => r.start ?? '', num: true }] : []),
+  { key: 'time', label: 'time (ticks)', get: (r: Row) => r.time, num: true },
+  { key: 'x', label: 'x', get: (r: Row) => r.x, num: true },
+  { key: 'y', label: 'y', get: (r: Row) => r.y, num: true },
+  { key: 'b', label: 'buttons', get: (r: Row) => `${hx(r.buttons, 4)} ${buttonNames(r.buttons).join(' ')}`, mono: true, sort: (r: Row) => r.buttons },
+];
+
 function InputView({ decoded }: ViewProps<ProtoInputValue>) {
   const v = decoded.value;
   let t = 0;
-  const rows = v.steps.map((s, i) => {
+  const rows: Row[] = v.records.map((s, i) => {
     const r = { ...s, i, start: t };
-    t += s.frames;
+    t += s.time;
     return r;
   });
+  const unread: Row[] = v.unread.map((s, i) => ({ ...s, i: DEMO_RECORDS + i, start: null }));
   return (
     <div class="dk">
       <div class="dk-sum">
@@ -178,55 +192,53 @@ function InputView({ decoded }: ViewProps<ProtoInputValue>) {
           entry <b>{v.index}</b>
         </span>
         <span>
-          <b>{v.steps.length}</b> steps
+          <b>{v.records.length}</b> records read
         </span>
         <span>
-          <b>{v.totalFrames}</b> frames (<b>{(v.totalFrames / 60).toFixed(1)}</b> s at 60 Hz)
+          <b>{v.totalTicks}</b> VI ticks (<b>{(v.totalTicks / 60).toFixed(1)}</b> s at 60 Hz)
         </span>
-        <span>{v.terminated ? 'ends with an all-zero step' : 'no end step'}</span>
+        {!!unread.length && (
+          <span>
+            <b>{unread.length}</b> stored records never read
+          </span>
+        )}
       </div>
       <p class="fine" style={{ margin: 0 }}>
-        {NOTE}
+        {INPUT_NOTE}
       </p>
       <Card
-        title="Stick and buttons over frames"
+        title="Stick and buttons over VI ticks"
         right={
           <span class="dk-chips">
             <span class="dk-chip">
               <i style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', marginRight: '5px', background: `var(${groupVar(0)})` }} />
-              stick X
+              stick x
             </span>
             <span class="dk-chip">
               <i style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', marginRight: '5px', background: `var(${groupVar(1)})` }} />
-              stick Y
+              stick y
             </span>
           </span>
         }
       >
         <div style={{ padding: '8px 12px' }}>
-          <InputChart steps={v.steps} total={v.totalFrames} />
+          <InputChart steps={v.records} total={v.totalTicks} />
         </div>
       </Card>
-      <Card title="Steps {s8 stickX, s8 stickY, u16 frames, u16 buttons}">
-        <DataTable
-          maxHeight={420}
-          cols={[
-            { key: 'i', label: 'step', get: (r: (typeof rows)[number]) => r.i, num: true },
-            { key: 'start', label: 'from frame', get: (r: (typeof rows)[number]) => r.start, num: true },
-            { key: 'frames', label: 'frames', get: (r: (typeof rows)[number]) => r.frames, num: true },
-            { key: 'x', label: 'stick X', get: (r: (typeof rows)[number]) => r.stickX, num: true },
-            { key: 'y', label: 'stick Y', get: (r: (typeof rows)[number]) => r.stickY, num: true },
-            { key: 'b', label: 'buttons', get: (r: (typeof rows)[number]) => `${hx(r.buttons, 4)} ${buttonNames(r.buttons).join(' ')}`, mono: true, sort: (r: (typeof rows)[number]) => r.buttons },
-          ]}
-          rows={rows}
-        />
+      <Card title="Records read by os_playDemoInput (struct DemoInput {s8 x, s8 y, u16 time, u16 buttons})">
+        <DataTable maxHeight={420} cols={recordCols(true)} rows={rows} />
       </Card>
+      {!!unread.length && (
+        <Card title={`Stored after record ${DEMO_RECORDS - 1}, never read (${unread.length}; not counted as covered)`}>
+          <DataTable maxHeight={300} cols={recordCols(false)} rows={unread} />
+        </Card>
+      )}
     </div>
   );
 }
 
 export default function ProtoView(props: ViewProps<ProtoViewsValue | ProtoInputValue>) {
   const v = props.decoded.value;
-  if ('steps' in v) return <InputView {...(props as ViewProps<ProtoInputValue>)} />;
+  if ('records' in v) return <InputView {...(props as ViewProps<ProtoInputValue>)} />;
   return <ViewsView {...(props as ViewProps<ProtoViewsValue>)} />;
 }
