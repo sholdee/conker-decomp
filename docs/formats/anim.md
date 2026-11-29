@@ -1,0 +1,198 @@
+# Animation
+
+Four banks hold animation data. The decoders are in `viewer/src/formats/anim/`.
+
+| bank | path | what | loader |
+|---|---|---|---|
+| 0F | [model] | a model's animation table, with its timed events, reactions, hit reactions and object scripts | `model_loadAnimTable` (`game/Model/ModelLoad/modelload.c`) |
+| 02 | [model][entry] | character clips: entry 2k is a clip's data header, entry 2k + 1 its frames | `actor_startAnimState`, `actor_loadAnimFrames` |
+| 0A | [set][entry] | the clips of AnimInstance models (attachments, effect and HUD models), the same layout | `anim_play`, `anim_createInstance` (`game/Anim/AnimInstance/animinstance.c`) |
+| 13 | [group][part][keyframe] | vertex morph keyframes | `anim_morphVertices` (`game/Anim/VertexMorph/vertexmorph.c`) |
+
+Banks 02 and 0A are stored uncompressed. The game DMAs a clip's header once when the clip starts, and then on
+each draw only the one or two frames that it needs. Banks 0F and 13 are rzip files.
+
+## Bank 0F: the animation table
+
+`rom_loadPath(&size, 2, 15, model_getAnimGroupLeader(id))`. The models of one row of `gModelAnimGroups` share the
+table of the row's first model (`model_shareAnimTable`), and actors read their clips from bank 02
+[`baseCharacterType`]. The file is:
+
+| offset | contents |
+|---|---|
+| 0x0 | `AnimHeaderRaw`: `s32 scripts`, `s32 hits`, `s32 reactions` (offsets from the file start, 0 = none), `u32 reactionsSize` |
+| 0x10 | the table: 8-byte `ActorAnim` entries up to the one whose first u16 is 999 |
+| ... | the timed event lists, the reactions, the hit reactions, the object scripts and the script list, in this order |
+
+An entry (`actor_playAnim`, `actor_startAnimState`; the C reads it as `u16 entry[4]`):
+
+| offset | type | meaning |
+|---|---|---|
+| 0x0 | u16 | the clip's header entry in bank 02 [`baseCharacterType`] (always even; its frames are the next entry). 999 ends the table, a value >= 30000 stops the actor's animation |
+| 0x2 | u16 | index into `gAnimStateProcs`: the callback when the clip reaches its last frame (`AnimInstance.callback`) |
+| 0x4 | s32 | offset of the entry's timed event list from the table (file + 0x10), or 0 |
+
+The index of an entry is the anim id that the game plays (`actor_playAnim(actor, anim, ...)`, `Actor.animseq`).
+
+A timed event list (`event_runTimedEvents`) is a run of 12-byte `TimedEvent {f32 time; u8 pad[3]; u8 id; s32
+parameter}`. `id` indexes `gTimedEventProcs`. The first event with `time >= 900` ends the list (the files use
+999.0). Entries can share a list. Conker's table (0F/0) also holds 28 lists that no entry points at; the decoder
+reads them as unused lists.
+
+`reactions` points at `reactionsSize / 0x18` `ActorReaction` entries (`actor_findReaction`, `actor_advanceReaction`):
+`u8 kind`, `s32 sound` at 4, `u8 unk8`, then three `{u16 anim; u8 speed (percent); u8 flags}` steps from 0xA. Table
+0F/21 has one more `ActorReaction` that its header does not point at (`reactions` = 0).
+
+`hits` points at the `HitReaction` table (0x28 bytes, `include/structs.h`; `actor_getHitReactions`). The file does
+not give its length; it runs to the next section. `HitReaction.handler` indexes `gHitReactionProcs`.
+
+`scripts` points at a list of 8-byte `ScriptEntry {s32 script; u8 id; u8 pad[3]}` that ends with `script` = 0
+(`script_getScript`). The script offsets are relative to the table (file + 0x10), as `model_relocateOffsetList`
+relocates them. A script is a run of 5-byte `ObjScriptCmd {u8 op; u8 args[4]}`; `op` indexes
+`gObjScriptHandlers`, and a byte >= 247 is a one-byte label (`script_runActor`). A script runs to the next
+script or section; a zero tail of fewer than 5 bytes is alignment.
+
+## Banks 02 and 0A: clips
+
+`actor_startAnimState` loads two table entries: the header (entry `animEntry[0]`, or `anim * 2` for an AnimInstance)
+and the frames (the next entry; `frameRom`). The header goes into `AnimInstance.header[ch]` (0x1D0 bytes).
+
+### The data header
+
+| offset | type | meaning |
+|---|---|---|
+| 0x0 | s8 | root X base: `base << 12`, in 1/1024 units |
+| 0x1 | u8 | bones + 1 (`func_150A8A18` decodes header[1] - 1 bones; `actor_stopAnim` writes `gModelBoneCounts + 1`) |
+| 0x2 | s8 | root Y base |
+| 0x3 | u8 | frame count (`numFrames`). 0xFF: see below |
+| 0x4 | s8 | root Z base |
+| 0x5 | u8 | bytes per stored frame (0: a static clip; `frameRom` = 1) |
+| 0x6 | u8 | bits of the root X (high nibble) and root Y (low nibble) channels |
+| 0x7 | u8 | flags (high nibble) and the bits of the root Z channel (low nibble) |
+| 0x8 | u8 | step - 1: one frame is stored every `step` frames |
+| 0x9 | u8 | 0 in every clip; no code reads it |
+| 0xA | s16 | flag 0x40: the root Z at which the clip ends (`D_80088558`) |
+| | s16 | flag 0x20: the turn at the end; `actor_startAnimState` reads its low byte (header[0xB]) into `Actor.animEndTurn` |
+| | u16[] | flag 0x80: one bit per bone (MSB first) for the bones with a translation track, `(bones + 15) / 16` words |
+| | u16[] | one descriptor per bone and axis (X, Y, Z): bits 0-3 the channel width, bit 4 "a scale descriptor follows", bits 5-15 the base. A scale descriptor has the same form |
+
+The descriptors end before the entry does; the rest of the entry is zero up to a multiple of 8. The flags:
+
+| flag | meaning |
+|---|---|
+| 0x80 | each frame starts with s16 x, y, z translation offsets for the masked bones (1/16 units) |
+| 0x40 | root motion: the root Z is not posed; it goes to `D_80088554`, and `actor_computeBones` moves the actor by it |
+| 0x20 | end turn (above); `gAnimModAngle` is set from bone 0's Y angle |
+| 0x10 | the frames are decoded whole and blended as quaternions (`D_80088564`), not interpolated in packed form |
+
+In clip 2/33/20 both 0x40 and 0x20 are set: the root-motion reader and the end-turn reader then both read the s16 at
+0xA, and the 2 bytes at 0xC are skipped and never read.
+
+Frame count 0xFF: `actor_startAnimState` takes the length from `gLongAnimFrameCounts` for `MODEL_MIGHTY_POO` anims
+20 to 23, and 641 for the three weasel band models. Clip 2/124/72 also has 0xFF, but no code gives it a length, so
+the game plays 255 frames; its 79 stored frames at step 4 hold about 313.
+
+### The frames
+
+Stored frame *i* is at `frameRom + i * frameSize`. The stored frames are `(numFrames - 1 + step - 1) / step + 1`:
+frame *f* reads stored frame `f / step`, and the last frame is always stored (`actor_loadAnimFrames`). The entry is
+zero-filled up to a multiple of 8. A frame is:
+
+1. flag 0x80: s16 x, y, z for each masked bone, in bone order;
+2. a bit stream, MSB first: root X, root Y, root Z (header widths), then for each bone and axis the angle value and,
+   when the descriptor has a scale descriptor, the scale value. A zero-width channel is constant.
+
+The evaluator reads the stream through a 64-bit window that it refills at byte boundaries (`ldl`/`ldr`); that reads
+the same bits as a plain sequential reader.
+
+## Evaluation (`anim_buildBoneMatrices`)
+
+The bone matrix code is hand-written asm: `game/Anim/BoneMatrices/bonematrices.s`, `game/Anim/BoneMtxEval/bonemtxeval.s`
+and `game/Anim/BoneMtxState/bonemtxstate.s`. `viewer/src/formats/anim/eval.ts` ports it with every f32 operation in
+the original order. The steps:
+
+- **Fraction** (`func_150A8A18`): `t = frame / step` (past the last full step, `(frame - s) / (numFrames - 1 - s)`
+  where `s` is the last multiple of the step below `numFrames - 1`), and `t9 = round(frac(t) * 1024)`.
+  Between the last frame and `numFrames` the clip blends back to frame 0 (`actor_loadAnimFrames` loads frame 0 as
+  the next frame).
+- **Packed interpolation**, between the current and next stored frames:
+  - root: `(s8 base << 12) + (((cur << 10) + (next - cur) * t9) >> 5)`, times 1/1024 at the end; Y also gets the
+    actor's `scale_y * heightOffset << 12`.
+  - angle: `base + ((cur + (sext11(next - cur) * t9 >> 10)) << 5)` as a u16, 0x10000 = 360 degrees. The difference
+    is sign-extended from 11 bits, so angles take the short way round.
+  - scale: `base + (((cur << 7) + ((next - cur) * t9 >> 3)) >> 2)` as a u16; the row scale is `u16 * 2^-14`, 0 = 1.
+  - translations: `cur + ((next - cur) * t9 >> 10)`, times 1/16, added to the bone's offset.
+- **Bone commands** (`func_150A8EBC`): s16 pairs from `bone_buildCommands` add to angles (< 0x800, byte offset) or
+  scale scales (>= 0x800); 0x1000 ends the list.
+- **Matrices**, row-vector (`v' = v * M`):
+  - one pose (`.L150A9000`): `R = Rx * Ry * Rz` applied as rows: row 0 = `(cy cz, cy sz, -sy)`, row 1 =
+    `(sx sy cz - cx sz, sx sy sz + cx cz, sx cy)`, row 2 = `(cx sy cz + sx sz, cx sy sz - sx cz, cx cy)`. sin and
+    cos come from the quarter sine table, indexed by `angle >> 5`.
+  - two poses (a blend with the previous clip while `blendTimer > 0`, weight `blendTimer / 1024`; or flag 0x10,
+    weight `t9`): each pose becomes a quaternion from half-angles (`angle >> 6`, `func_150A8918`), they are blended
+    linearly (the second negated when the dot product is negative), and `s = 2 / |q|^2` builds the matrix. Scales
+    blend with 0 read as 0x4000, translations and the root linearly.
+  - each row is scaled by its row scale; row 3 is the bone offset plus the translation.
+- **Hierarchy** (`func_150A9400`): the root transform's translation moves by the root translation; the first bone
+  record is multiplied by it, every later one by its parent's world matrix, in record order, in place.
+  After a bone with a remap value (`gBoneRemapLists`), the handler of `D_80088580` runs (head turns, aiming).
+
+The quarter sine table is 513 f32 from `D_150A9C3C` (0.0f) on: `sin(i * pi / 1024)` rounded to 6 decimals. 12
+entries differ from that by 1e-6, so the decoders read the table from the game code (`sine.ts`, by signature).
+
+Animation time: `anim_advance` adds `speed * gFrameDelta` per frame, and `gFrameDelta` = 60 Hz ticks * 0.5, so
+clips play at 30 frames per second.
+
+## Bones
+
+A model's bone table (`ModelHeader.bones` of bank 01, `AttachModelHeader.bones` of bank 09; 16 bytes per bone):
+
+| offset | type | meaning |
+|---|---|---|
+| 0x0 | u8 | parent matrix (0xFF in the first record of every model; not read for the first record) |
+| 0x1 | u8 | the matrix this record writes |
+| 0x2 | u8 | the animation channel (bone index into the decoded arrays) |
+| 0x3 | u8 | 0 in every model of banks 01 and 09 |
+| 0x4 | f32[3] | offset from the parent |
+
+## Bank 0A sets and their models
+
+Nothing in the ROM pairs a set with its model: `anim_createInstance(model, bank, ...)` gets both from the caller.
+The pairs that the C gives (`PartDef.unk6` of the part sets with type 2, `statcounter.c`, `hudoverlay.c`,
+`segmentburst.c`, `amounttext.c`, `delayedburst.c`) are in `instance.ts`; the tests check that each pair agrees on
+the bone count. Sets 3, 10, 18 and 21 have no pair in the C; the view offers the bank 09 models with the same bone
+count.
+
+## Bank 13: vertex morphs
+
+`gVtxMorphGroups` (`vertexmorph.c`): group 0 is `MODEL_CONKER` with 16 keyframes and parts of 337, 12 and 12
+vertices; group 1 is `MODEL_FIRE_IMP` with 7 keyframes and parts of 109, 25 and 24 vertices. A file is s16 x, y, z
+per vertex, zero-filled to a multiple of 16. `anim_morphVertices` writes `from + (to - from) * blend` into the
+model's vertices from `gModelVtxIndices[id][part]` on.
+
+## Versions
+
+US and EU are identical in these banks. The debug prototype has the same formats, 30 more anim tables in bank 0F,
+six more entries (three clips) in bank 02 [0], and its bank 09 has one model fewer before 0x82, so the C's attachment model ids are
+one lower there (`instanceModelShift`). The ECTS prototype's banks have other meanings and are not mapped yet; the
+decoders claim nothing there.
+
+## Validation
+
+`viewer/scripts/anim-capture/capture.sh` runs `tools/dyntrace` (level 4, the `walk` input) with a probe after the
+`anim_buildBoneMatrices` call of `actor_computeBones`. Every 64th frame it logs the player's animation state, the
+root transform, the bone commands and the bone matrices that the game computed. `test/anim.test.ts` replays each
+capture through `eval.ts`: every matrix matches bit for bit, except in the subtree of a bone with a remap handler
+(the head, bone 12, whose handler runs at run time). The capture covers single poses, quaternion lerps, blends
+between clips, bone commands and the root-motion clips.
+
+## Anomalies
+
+- 2/82/0 (`MODEL_CARL_AND_QUENTIN`): the descriptors run 2 bytes past the 64-byte header, and the header says step 9
+  while the frames entry holds 75 frames of 17 bytes, of which the descriptors read 11. 450 bytes stay uncovered.
+- 2/83/36 (`MODEL_RAPTOR`): frames are 61 bytes; the descriptors read 59 (471 bits). The 2 bytes at the end of each
+  frame are not zero. If the root Z channel had 16 bits, the width would not fit the low nibble of header[7] and
+  would set flag 0x10 instead; such a reading gives smoother angles, but the game reads 0 bits. 16 bytes uncovered.
+- Two entries of the Conker table (0x239 and 0x34E) name clips whose frames entry is empty.
+- `HitReaction.pad21` is 0x0E in hit 7 of tables 0F/0 and 0F/128; no code reads it.
+- `gModelAnimGroup3` lists `MODEL_TEDIZ_VARIANT_1` twice.

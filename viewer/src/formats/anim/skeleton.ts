@@ -37,8 +37,10 @@ export function characterSkeleton(ex: Explorer, type: number): Skeleton | undefi
   if (!a) return undefined;
   const buf = ex.unpacked(a);
   const t = fileTable(buf, 7)[2];
-  if (!t || t.offset + t.size > buf.length) return undefined;
-  return { source: a.id, bones: readBones(buf, t.offset, t.size), range: { start: t.offset, end: t.offset + t.size } };
+  if (!t || t.size % 16 || t.offset + t.size > buf.length) return undefined;
+  const bones = readBones(buf, t.offset, t.size);
+  if (!plausible(bones)) return undefined;
+  return { source: a.id, bones, range: { start: t.offset, end: t.offset + t.size } };
 }
 
 /** The bone table of attachment model `model` (bank 09). */
@@ -46,8 +48,18 @@ export function attachSkeleton(ex: Explorer, model: number): Skeleton | undefine
   const a = ex.asset(`t/9/${model}`);
   if (!a) return undefined;
   const buf = ex.unpacked(a);
-  const ents = fileTable(buf);
+  // Bank 09 also holds models of other kinds: accept only a relocatable header whose second section is a bone table.
+  if (buf.length < 0x18) return undefined;
+  const ents = fileTable(buf, 3);
   const t = ents[1];
-  if (!t || t.offset + t.size > buf.length) return undefined;
-  return { source: a.id, bones: readBones(buf, t.offset, t.size), range: { start: t.offset, end: t.offset + t.size } };
+  if (!t || t.size === 0 || t.size % 16 || t.offset < 0x18 || t.offset + t.size > buf.length) return undefined;
+  const bones = readBones(buf, t.offset, t.size);
+  if (!plausible(bones)) return undefined;
+  return { source: a.id, bones, range: { start: t.offset, end: t.offset + t.size } };
+}
+
+/** Every record writes a matrix of the table and (after the first) names one as its parent. */
+function plausible(bones: Bone[]): boolean {
+  const n = bones.length;
+  return bones.every((b, i) => b.matrix < n && b.channel < n && (i === 0 || b.parent < n) && b.pos.every(Number.isFinite));
 }
