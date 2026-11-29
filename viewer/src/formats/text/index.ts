@@ -13,13 +13,15 @@
 // Front-end strings, bank 0x1C [language][file] (src: src/game/Save/FrontEnd/frontend.c:save_loadTextBank):
 // strings separated by runs of NULs; gTextStrings[i] is the i-th string. File 0 holds the menu strings,
 // file 1 the pause menu's (front-end state 0), file 2 the 80 strings of gTextBank2Strings (the list page)
-// and file 3 the credits (state 8; save_updateCredits, hud_drawFadingMessage).
+// and file 3 the credits (state 8; save_updateCredits, hud_drawFadingMessage). ECTS languages 1-4 are
+// rzip-packed twice (decodeMenu).
 
 import type { Asset } from '../../core/asset.ts';
 import { mergeRanges, u16, type Range } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import { fileTable, pathId } from '../../core/romtable.ts';
+import { nestedRzip } from '../../core/rzip.ts';
 import type { VersionId } from '../../core/versions.ts';
 import { fontCharset } from '../font/glyphs.ts';
 import { languageName, markup, plainLine, splitPages, textCodes, tokenize, type TextCodes, type Token } from './codes.ts';
@@ -96,6 +98,9 @@ export interface MenuTextValue {
   /** Strings the game indexes (file 2: 80); more than `strings.length` means it reads past the file. */
   gameReads?: number;
   credits: boolean;
+  /** Set when the file is rzip-packed a second time (ECTS languages 1-4): string offsets are then in the
+   * inner bytes (`size` long); the stream ends at `streamEnd` of the unpacked file. */
+  nested?: { size: number; streamEnd: number };
   languages: LangRef[];
   charset: number[];
 }
@@ -347,11 +352,30 @@ export function splitStrings(b: Uint8Array): { offset: number; end: number }[] {
   return out;
 }
 
-function decodeMenu(b: Uint8Array, a: Asset, ex: Explorer) {
+function decodeMenu(outer: Uint8Array, a: Asset, ex: Explorer) {
   const [bank, lang, file] = a.path!;
   const codes = textCodes(ex.version.id);
   const charset = fontCharset(ex);
   const warnings: string[] = [];
+  const covered: Range[] = [];
+  const padding: Range[] = [];
+  // ECTS languages 1-4 store each file rzip-packed twice: the unpacked file is another u32 size and raw
+  // DEFLATE stream (ROM evidence; it inflates to a copy of language 0's file). Decode the inner bytes.
+  // The outer bytes count as the stream that was interpreted, up to its end; the fill after is padding.
+  let b = outer;
+  let nested: MenuTextValue['nested'];
+  const n = nestedRzip(outer);
+  if (n) {
+    b = n.inner;
+    nested = { size: n.inner.length, streamEnd: n.streamEnd };
+    covered.push({ start: 0, end: n.streamEnd });
+    const tail = outer.subarray(n.streamEnd);
+    if (tail.every((x) => x === 0)) padding.push({ start: n.streamEnd, end: outer.length });
+    else warnings.push(`${tail.length} bytes after the nested rzip stream are not zero`);
+  } else {
+    // Every byte is a string byte or part of the NUL run after it.
+    covered.push({ start: 0, end: outer.length });
+  }
   const parts = splitStrings(b);
   if (parts.length && b[parts[parts.length - 1].end] !== 0) warnings.push('the last string has no NUL');
   const strings: MenuString[] = parts.map((s, index) => {
@@ -359,7 +383,8 @@ function decodeMenu(b: Uint8Array, a: Asset, ex: Explorer) {
     // The strings are passed to text_print/text_printAt as the format (frontend.c), so '%' and '#' count.
     return { index, offset: s.offset, bytes, tokens: tokenize(bytes, { codes, charset, format: true }) };
   });
-  if (parts.length && parts[0].offset !== 0) warnings.push('the file starts with NULs (an empty first string the game skips)');
+  // src: frontend.c:save_loadTextBank: the first string starts at offset 0, so a leading NUL makes it empty.
+  if (b.length && b[0] === 0) warnings.push('string 0 is empty (the file starts with a NUL)');
   const gameReads = file === 2 && ex.version.id !== 'ects' ? 80 : undefined;
   if (gameReads && strings.length < gameReads)
     warnings.push(`save_loadTextBank indexes ${gameReads} strings here but the file has ${strings.length}; the rest point past it`);
@@ -375,11 +400,12 @@ function decodeMenu(b: Uint8Array, a: Asset, ex: Explorer) {
       strings,
       gameReads,
       credits,
+      nested,
       languages: languagesOf(ex, bank, (l) => (ex.asset(pathId([bank, l, file])) ? pathId([bank, l, file]) : undefined)),
       charset,
     },
-    // Every byte is a string byte or part of the NUL run after it.
-    covered: [{ start: 0, end: b.length }],
+    covered,
+    padding,
     warnings: warnings.length ? warnings : undefined,
   };
 }

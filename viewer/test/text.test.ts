@@ -1,17 +1,18 @@
 // Fonts and text: unit tests for the tricky decoding, then every font/text asset of every local ROM.
 
-import { unzlibSync } from 'fflate';
+import { deflateSync, unzlibSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { rangeBytes, u32 } from '../src/core/bytes.ts';
 import { locateFixedFont } from '../src/core/dataassets.ts';
+import { nestedRzip } from '../src/core/rzip.ts';
 import { decodeI4 } from '../src/formats/fixedfont/index.ts';
 import { decodeRgba, locateTextIcons, unpackGlyph, US_FONT_CHARSET } from '../src/formats/font/glyphs.ts';
 import type { FontValue } from '../src/formats/font/index.ts';
 import { readGlyphs } from '../src/formats/font/index.ts';
 import { crc32, encodePng } from '../src/formats/font/png.ts';
 import { linesOf, measure, renderPage } from '../src/formats/font/render.ts';
-import { findGlyph, markup, pagesOf, parseMarkup, textCodes, tokenize } from '../src/formats/text/codes.ts';
-import { splitStrings, TEXT_BANKS } from '../src/formats/text/index.ts';
+import { findGlyph, markup, pagesOf, parseMarkup, splitPages, textCodes, tokenize, type Token } from '../src/formats/text/codes.ts';
+import { splitStrings, TEXT_BANKS, type ContextTextValue, type MenuTextValue } from '../src/formats/text/index.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
 const US = textCodes('us');
@@ -80,6 +81,14 @@ describe('text codes', () => {
     expect(tokenize([0x41, 0xbb, 0x42], { codes: e, charset: US_FONT_CHARSET }).map((x) => x.k)).toEqual(['text', 'page', 'text']);
   });
 
+  it('splits pages at every page break, as text_splitPages does', () => {
+    // An escape before 0xBD does not protect it; an escape as the last byte has no argument.
+    expect(splitPages([0x41, 0xbc, 0xbd, 0x42, 0xbc], US)).toEqual([[0x41, 0xbc], [0x42, 0xbc]]);
+    const t = tokenize([0x41, 0xbc, 0xbd, 0x42], { codes: US, charset: US_FONT_CHARSET });
+    expect(t.map((x) => x.k)).toEqual(['text', 'esc', 'page', 'text']);
+    expect(markup(t)).toBe('A{esc BC ??}{page}B');
+  });
+
   it('splits front-end strings at runs of NULs (save_loadTextBank)', () => {
     const b = new Uint8Array([...ascii('A'), 0, ...ascii('BC'), 0, 0, ...ascii('D'), 0, 0]);
     expect(splitStrings(b)).toEqual([
@@ -87,6 +96,30 @@ describe('text codes', () => {
       { offset: 2, end: 4 },
       { offset: 6, end: 7 },
     ]);
+  });
+});
+
+describe('nested rzip (ECTS front-end strings of languages 1-4)', () => {
+  const pack = (inner: Uint8Array, align = 8) => {
+    const z = deflateSync(inner, { level: 9 });
+    const n = (4 + z.length + align - 1) & ~(align - 1);
+    const out = new Uint8Array(n);
+    new DataView(out.buffer).setUint32(0, inner.length);
+    out.set(z, 4);
+    return { out, end: 4 + z.length };
+  };
+  it('unpacks a second layer and finds where its stream ends', () => {
+    const inner = new Uint8Array([...ascii('MENU'), 0, ...ascii('STRINGS'), 0, 0, 0]);
+    const { out, end } = pack(inner);
+    const r = nestedRzip(out)!;
+    expect(Array.from(r.inner)).toEqual(Array.from(inner));
+    expect(r.streamEnd).toBe(end);
+  });
+  it('leaves plain strings and wrong sizes alone', () => {
+    expect(nestedRzip(new Uint8Array([...ascii('PLAIN TEXT'), 0]))).toBeUndefined();
+    const { out } = pack(new Uint8Array(ascii('ABCDEFGH')));
+    out[3]++; // the header says 9 bytes, the stream gives 8
+    expect(nestedRzip(out)).toBeUndefined();
   });
 });
 
@@ -202,6 +235,17 @@ for (const v of ALL) {
         const len = ex.unpacked(a).length;
         expect(rangeBytes([...d.covered, ...(d.padding ?? [])]), a.id).toBe(len);
         for (const l of d.links ?? []) expect(ex.asset(l.id), `${a.id} -> ${l.id}`).toBeDefined();
+        // The bytes must read as text: no warnings but the known file-2 one, and on US, EU and debug
+        // the only byte outside the charset is '*' (0x2A, the credits page marker); ECTS has none.
+        if (a.format === 'contexttext' || a.format === 'menutext') {
+          const allowed = /^save_loadTextBank indexes 80 strings here/;
+          expect((d.warnings ?? []).filter((w) => !allowed.test(w)), a.id).toEqual([]);
+          const val = d.value as ContextTextValue | MenuTextValue;
+          const toks: Token[] = val.kind === 'menu' ? val.strings.flatMap((s) => s.tokens) : val.tokens;
+          const odd = toks.filter((t) => t.k === 'raw' || t.k === 'fmt' || t.k === 'esc');
+          for (const t of odd) expect(t.k === 'raw' && t.code === 0x2a && v !== 'ects', `${a.id}: ${markup([t])}`).toBe(true);
+          if (val.kind === 'menu' && val.file === 3) expect(odd.length).toBeGreaterThan(0);
+        }
         if (a.format === 'contexttext') {
           const val = d.value as { sounds: number[]; pages: unknown[] };
           const voices = (d.links ?? []).filter((l) => l.rel.startsWith('voice,'));
@@ -213,6 +257,23 @@ for (const v of ALL) {
       }
       expect(counts.contexttext).toBeGreaterThan(0);
       expect(counts.menutext).toBeGreaterThan(0);
+    });
+
+    it('unpacks the twice-packed front-end files (ECTS only)', async () => {
+      const ex = await explorer(v);
+      const bank = TEXT_BANKS[v].menu;
+      let nested = 0;
+      for (const a of ex.assets.values()) {
+        if (a.format !== 'menutext') continue;
+        const val = (await ex.decode(a)).value as MenuTextValue;
+        if (!val.nested) continue;
+        nested++;
+        // The inner file is a copy of language 0's file.
+        const l0 = (await ex.decode(`t/${bank}/0/${val.file}`)).value as MenuTextValue;
+        expect(val.lang).toBeGreaterThan(0);
+        expect(val.strings.map((s) => s.bytes)).toEqual(l0.strings.map((s) => s.bytes));
+      }
+      expect(nested).toBe(v === 'ects' ? 12 : 0);
     });
 
     it('exports', async () => {

@@ -19,3 +19,31 @@ export function unrzip(src: Uint8Array, off = 0, inLen = src.length - off): Uint
   if (res.length !== want) throw new Error(`rzip: got ${res.length} bytes, header says ${want}`);
   return res;
 }
+
+/**
+ * Detects a second rzip layer inside unpacked bytes: a u32 size, then a raw DEFLATE stream that inflates
+ * to exactly that size. Returns the inner bytes and where the stream ends (the shortest prefix that
+ * inflates in full; any bytes after it are the outer file's alignment fill), or undefined.
+ */
+export function nestedRzip(b: Uint8Array, maxSize = 0x100000): { inner: Uint8Array; streamEnd: number } | undefined {
+  if (b.length < 6) return undefined;
+  const want = u32(b, 0);
+  if (want === 0 || want > maxSize) return undefined;
+  const inflates = (end: number) => {
+    try {
+      // One spare byte: a stream that inflates to more than the header says fails the length check.
+      return inflateSync(b.subarray(4, end), { out: new Uint8Array(want + 1) }).length === want;
+    } catch {
+      return false;
+    }
+  };
+  if (!inflates(b.length)) return undefined;
+  let lo = 5;
+  let hi = b.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (inflates(mid)) hi = mid;
+    else lo = mid + 1;
+  }
+  return { inner: inflateSync(b.subarray(4, lo), { out: new Uint8Array(want + 1) }).slice(0, want), streamEnd: lo };
+}

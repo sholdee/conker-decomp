@@ -46,14 +46,20 @@ export function useThemeName(): 'light' | 'dark' {
   return t;
 }
 
-/** The --text colour of the current theme as RGB. */
-export function themeInk(): Rgb {
-  const s = getComputedStyle(document.documentElement).getPropertyValue('--text').trim();
+/** A '#rrggbb' CSS variable of the current theme as RGB, or `fallback` when it is not in that form. */
+function themeVar(name: string, fallback: Rgb): Rgb {
+  const s = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const m = /^#([0-9a-f]{6})$/i.exec(s);
-  if (!m) return effectiveTheme() === 'dark' ? [0xec, 0xe8, 0xe1] : [0x1d, 0x1b, 0x18];
+  if (!m) return fallback;
   const n = parseInt(m[1], 16);
   return [n >> 16, (n >> 8) & 255, n & 255];
 }
+
+/** The --text colour of the current theme as RGB. */
+export const themeInk = (): Rgb => themeVar('--text', effectiveTheme() === 'dark' ? [0xec, 0xe8, 0xe1] : [0x1d, 0x1b, 0x18]);
+
+/** The --accent colour of the current theme as RGB (guides and grids on the canvases). */
+export const themeAccent = (): Rgb => themeVar('--accent', effectiveTheme() === 'dark' ? [0xfb, 0x92, 0x3c] : [0xc2, 0x41, 0x0c]);
 
 /** Paints a raster on a canvas, scaled by `zoom` with no smoothing. */
 export function RasterCanvas(props: { raster: Raster; zoom: number; bg?: string; title?: string }) {

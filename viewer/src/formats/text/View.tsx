@@ -154,6 +154,7 @@ function MenuView(props: { v: MenuTextValue; font: FontValue | null; codes: Text
         {v.title} · file {v.file} · {v.strings.length} strings
         {v.gameReads && v.gameReads > v.strings.length ? ` · the game indexes ${v.gameReads}; the last ${v.gameReads - v.strings.length} point past the file` : ''}
         {v.credits ? ' · a line starting with * ends a credits page, one starting with = ends the credits' : ''}
+        {v.nested ? ` · rzip-packed twice: decoded from the ${v.nested.size.toLocaleString()}-byte inner file (offsets are in it)` : ''}
       </p>
       <div class="tx-list">
         {shown.map((s) => {

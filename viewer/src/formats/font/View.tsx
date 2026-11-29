@@ -6,7 +6,7 @@ import type { ViewProps } from '../../ui/views.ts';
 import { parseMarkup, textCodes } from '../text/codes.ts';
 import type { FontValue } from './index.ts';
 import type { Raster } from './render.ts';
-import { RasterCanvas, TextCanvas, themeInk, useThemeName } from './TextCanvas.tsx';
+import { RasterCanvas, TextCanvas, themeAccent, themeInk, useThemeName } from './TextCanvas.tsx';
 import '../text/text.css';
 
 const hex2 = (n: number) => n.toString(16).toUpperCase().padStart(2, '0');
@@ -47,7 +47,7 @@ export default function FontView(props: ViewProps<FontValue>) {
   const codes = useMemo(() => textCodes(v.version), [v.version]);
   const [sample, setSample] = useState('The quick brown fox jumps over the lazy dog.\n0123456789 {red}red{reset} {green}green{reset} {wave}wave{reset}\nPress {icon A8} or {icon A9} {icon B1} 1{icon B6} 2{icon B7}');
   const ink = useMemo(() => themeInk(), [theme]);
-  const guide = useMemo(() => (theme === 'dark' ? [0xfb, 0x92, 0x3c] : [0xc2, 0x41, 0x0c]) as [number, number, number], [theme]);
+  const guide = useMemo(() => themeAccent(), [theme]);
   const bytes = useMemo(() => parseMarkup(sample, codes), [sample, codes]);
   const reachable = v.glyphs.filter((g) => g.reachable).length;
   return (

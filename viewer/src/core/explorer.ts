@@ -122,7 +122,7 @@ export class Explorer {
         category: def.category,
         format: 'raw',
         rom: { start: dataRom.start, end: dataRom.start },
-        compressed: true,
+        compressed: false,
         inData: r,
         src: def.src,
         note: def.note,
@@ -200,8 +200,9 @@ export class Explorer {
     return findPath(this.tables, path);
   }
 
-  /** Stored bytes (a view into the ROM; do not mutate). */
+  /** Stored bytes (a view into the ROM; do not mutate). An asset inside .data is stored there. */
   stored(a: Asset): Uint8Array {
+    if (a.inData) return this.unpacked(a);
     return this.rom.subarray(a.rom.start, a.rom.end);
   }
 
@@ -370,12 +371,16 @@ export class Explorer {
       const cov = covered.reduce((s, r) => s + r.end - r.start, 0);
       f.unpacked += unpackedLen;
       f.coveredUnpacked += cov;
-      paint(a.rom, S.undecoded);
-      if (a.compressed) {
+      // An asset inside .data has no ROM bytes of its own (they belong to the game/data code asset).
+      if (a.inData) {
+        // no ROM bytes to paint
+      } else if (a.compressed) {
+        paint(a.rom, S.undecoded);
         const k = unpackedLen ? Math.round((stored * cov) / unpackedLen) : 0;
         f.decodedStored += k;
         paint({ start: a.rom.start, end: a.rom.start + k }, S.decoded);
       } else {
+        paint(a.rom, S.undecoded);
         for (const r of covered) paint({ start: a.rom.start + r.start, end: a.rom.start + r.end }, S.decoded);
         f.decodedStored += cov;
       }

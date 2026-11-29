@@ -29,8 +29,11 @@ export function AssetPane(props: {
     if (load) load().then((m) => setView(() => m.default));
   }, [asset.format]);
 
-  const stored = asset.rom.end - asset.rom.start;
+  // An asset inside the game's .data has no ROM bytes of its own: show its .data slice and offset.
+  const inData = asset.inData;
+  const stored = inData ? inData.end - inData.start : asset.rom.end - asset.rom.start;
   const size = which === 'stored' ? stored : asset.unpackedSize;
+  const where = inData ? ` at .data +0x${inData.start.toString(16).toUpperCase()}` : ` at ROM 0x${asset.rom.start.toString(16).toUpperCase()}`;
   return (
     <>
       <div class="viewer-head">
@@ -72,7 +75,7 @@ export function AssetPane(props: {
               </div>
             )}
             <span class="fine">
-              {size.toLocaleString()} bytes{which === 'stored' || !asset.compressed ? ` at ROM 0x${asset.rom.start.toString(16).toUpperCase()}` : ''}
+              {size.toLocaleString()} bytes{which === 'stored' || !asset.compressed ? where : ''}
             </span>
           </div>
           <HexView
@@ -80,7 +83,7 @@ export function AssetPane(props: {
             id={asset.id}
             which={asset.compressed ? which : 'stored'}
             size={asset.compressed ? size : stored}
-            base={which === 'stored' || !asset.compressed ? asset.rom.start : 0}
+            base={inData ? inData.start : which === 'stored' || !asset.compressed ? asset.rom.start : 0}
             covered={which === 'unpacked' || !asset.compressed ? props.decoded?.covered : undefined}
             padding={which === 'unpacked' || !asset.compressed ? props.decoded?.padding : undefined}
           />

@@ -9,7 +9,12 @@
 //                        0xA4 blue, 0xA5 yellow; 0xA6 starts flashing, 0xA7 starts waving
 //     0xA8..0xFF         icon sprite (text_getIconSize gives its size); only 0xA8..0xBB have a texture
 //     anything else      font glyph c (a byte below 0xA1 that is not in the charset draws glyph number c)
-//   0xBC is skipped together with the byte after it by text_measureString (an escape with an argument).
+//   0xBC: text_measureString skips it together with the byte after it (an escape with an argument).
+//         text_drawString does not: it sets gTextControlCode = 0xFF but leaves c as it was, so the draw
+//         step repeats the previous byte's effect (the previous glyph, the space advance or the previous
+//         icon); as the first byte it draws glyph 0 with `font` uninitialised. The byte after it is then
+//         drawn normally. No ROM string uses 0xBC; the canvas renderer (font/render.ts) follows
+//         text_measureString and skips both bytes.
 // Around the renderer:
 //   0xBD                 page break (game/Text/TextBoxCreate/textboxcreate.c:text_splitPages, and
 //                        game/Text/ContextText/contexttext.c:text_openContextText joins pages with it)
@@ -112,8 +117,10 @@ export function tokenize(b: ArrayLike<number>, o: TokenizeOptions): Token[] {
     if (ch === 0x0a) push({ k: 'nl' });
     else if (ch === codes.pageBreak) push({ k: 'page' });
     else if (ch === codes.escape) {
-      push({ k: 'esc', code: ch, arg: i + 1 < b.length ? b[i + 1] : -1 });
-      i++;
+      // A page break is never the argument: text_splitPages has already turned it into the page's NUL.
+      const hasArg = i + 1 < b.length && b[i + 1] !== codes.pageBreak;
+      push({ k: 'esc', code: ch, arg: hasArg ? b[i + 1] : -1 });
+      if (hasArg) i++;
     } else if (o.format && ch === 0x25 /* % */) {
       // src: src/game/Text/TextQueue/textqueue.c:text_parseFormat (flags/width copied until d x X f F s %)
       let j = i + 1;
@@ -174,14 +181,12 @@ export function pagesOf(ts: Token[]): Token[][] {
   return pages;
 }
 
-/** Splits bytes at the page-break code. */
+/** Splits bytes at every page-break code, as text_splitPages does (it turns each 0xBD into a NUL, with
+ * no regard for an escape before it). src: src/game/Text/TextBoxCreate/textboxcreate.c:text_splitPages */
 export function splitPages(b: ArrayLike<number>, codes: TextCodes): number[][] {
   const pages: number[][] = [[]];
   for (let i = 0; i < b.length; i++) {
-    if (b[i] === codes.escape) {
-      pages[pages.length - 1].push(b[i], b[i + 1]);
-      i++;
-    } else if (b[i] === codes.pageBreak) pages.push([]);
+    if (b[i] === codes.pageBreak) pages.push([]);
     else pages[pages.length - 1].push(b[i]);
   }
   return pages;

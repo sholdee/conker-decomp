@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { ViewProps } from '../../ui/views.ts';
 import type { Raster } from '../font/render.ts';
-import { RasterCanvas, themeInk, useThemeName } from '../font/TextCanvas.tsx';
+import { RasterCanvas, themeAccent, themeInk, useThemeName } from '../font/TextCanvas.tsx';
 import { FIXED, type FixedFontValue } from './index.ts';
 import '../text/text.css';
 
@@ -49,7 +49,7 @@ export default function FixedFontView(props: ViewProps<FixedFontValue>) {
   const v = props.decoded.value;
   const theme = useThemeName();
   const ink = useMemo(() => themeInk(), [theme]);
-  const grid = theme === 'dark' ? [0xfb, 0x92, 0x3c] : [0xc2, 0x41, 0x0c];
+  const grid = useMemo(() => themeAccent(), [theme]);
   const [sample, setSample] = useState('the quick brown fox 0123456789\nHELLO WORLD: 42% (OK?)');
   const glyphRaster = (g: FixedFontValue['glyphs'][number]): Raster => {
     const rgba = new Uint8Array(FIXED.cellW * FIXED.cellH * 4);

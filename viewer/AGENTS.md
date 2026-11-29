@@ -54,9 +54,10 @@ directly.
 - For an asset that is inside the game's `.data` (a texture or a table, not a ROM region), add an
   entry to `DATA_ASSETS` in `src/core/dataassets.ts`. Its `locate()` returns the asset's byte range
   in `ex.game.data`: from a `SYMBOLS` address for US, otherwise from a signature search. The
-  Explorer indexes the asset as `game/data/<id>` with `inData` set and an empty `rom` range, and
-  `ex.unpacked()` returns the `.data` slice. Match the asset by its id in your format module.
-  Example: `game/data/fixedfont`.
+  Explorer indexes the asset as `game/data/<id>` with `inData` set, an empty `rom` range and
+  `compressed: false`. `ex.unpacked()` and `ex.stored()` return the `.data` slice, coverage paints no
+  ROM bytes for it, and the UI shows its `.data` offset instead of a ROM address. Match the asset by
+  its id in your format module. Example: `game/data/fixedfont`.
 
 ## Working in a git worktree
 A worktree has no `node_modules`, no ROMs and no build output. Set them up first:

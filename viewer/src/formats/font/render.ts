@@ -126,7 +126,9 @@ function drawLine(font: FontValue, b: number[], x: number, y: number, o: RenderO
       phase = (phase + 0x4e) & 0xff;
     }
     if (b[i] === o.codes.escape) {
-      i++; // text_drawString keeps the previous glyph here; text_measureString skips both bytes
+      // Follows text_measureString (skip the escape and its argument). text_drawString instead repeats
+      // the previous byte's effect and then draws the argument (see text/codes.ts); no ROM uses 0xBC.
+      i++;
       continue;
     }
     c = findGlyph(b[i], font.charset);

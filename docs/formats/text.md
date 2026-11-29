@@ -20,7 +20,7 @@ A string is Latin-1 bytes, ended by NUL. The text renderer treats each byte like
 | 0xA6 | flashing on (alpha = `(a − 127) · (cos(phase) + 1) / 2 + 127`) | `{flash}` |
 | 0xA7 | waving on (each glyph is raised by `(cos(phase) + 1) · 1.5`, the phase steps 0x4E per glyph) | `{wave}` |
 | 0xA8–0xBB | icon sprite (see [font.md](font.md), "Inline icons") | `{icon XX}` |
-| 0xBC | escape: `text_measureString` skips it and the byte after it; `text_drawString` draws nothing for it but does not skip the argument | `{esc BC XX}` |
+| 0xBC | escape: `text_measureString` skips it and the byte after it. `text_drawString` (fontdraw.c:214) does not skip: it sets `gTextControlCode` to 0xFF but keeps the previous `c`, so it repeats the previous byte's effect (the previous glyph, the space advance or the previous icon), then draws the argument byte normally. As the first byte it draws glyph 0 with `font` uninitialised. The Explorer's renderer follows `text_measureString` | `{esc BC XX}` |
 | 0xBD | page break (`textboxcreate.c:text_splitPages`; `contexttext.c` joins the header text with it) | `{page}` |
 | 0xBE–0xFF not in the charset | `text_getIconSize`'s default size with no texture | `{XX}` |
 | other bytes not in the charset | `text_drawString` draws glyph number *byte* | `{XX}` |
@@ -68,8 +68,9 @@ placeholder copies of the English texts.
 
 ## Front-end strings: bank 0x1C `[language][file]`
 `save_loadTextBank(bank)` loads `rom_loadPath(.., 3, 0x1C, gTextLanguage, bank − 1)`. It indexes the
-file's strings into `gTextStrings`: each string, then one or more NULs (a run of NULs never makes an
-empty string). The files are:
+file's strings into `gTextStrings`: each string, then one or more NULs. A run of NULs inside the file
+never makes an empty string, but string 0 always starts at offset 0, so a file that starts with a NUL
+has an empty string 0 (the decoder warns; no ROM file does this). The files are:
 
 | file | loaded for | use |
 |---|---|---|
@@ -86,6 +87,12 @@ empty string). The files are:
   the credits. The view groups and colours the lines in the same way.
 - US and EU have only language 0 (languages 1–4 are empty entries). Debug has all five languages (20
   files). ECTS has three files per language.
+- **ECTS languages 1–4 are rzip-packed twice.** After the table entry is unpacked, each of the 12 files
+  is again a big-endian `u32` size and a raw DEFLATE stream, padded with zeros to 8 bytes (ROM
+  evidence). The inner file is a byte-for-byte copy of language 0's file. The decoder detects this
+  (`nestedRzip` in `core/rzip.ts`: the size is plausible and the stream inflates to exactly that
+  size), decodes the inner strings, covers the outer bytes up to the end of the stream and counts the
+  zeros after it as padding. String offsets are then offsets in the inner file.
 
 ## Other versions
 The bank numbers move. The decoder maps them per version (`TEXT_BANKS`). The evidence is the ROM
@@ -117,4 +124,9 @@ ROM evidence: the placeholder hint texts of languages 1, 3 and 4 name their lang
   per-bank "file is a table" flag in `romtable.ts` would make each resource one asset.
 - What does the 0xBC escape's argument do? No ROM uses it.
 - File 2 of bank 0x1C: what do the game's pointers 71–79 point to?
-- ECTS: what do codes 0xBA and 0xBC–0xBF do, and where are its icons?
+- ECTS: what do codes 0xBA and 0xBC–0xBF do, and where are its icons? Its flat code+data has no
+  `00000020 00200003` icon `TextureDesc`, so the layout probably differs; search near the id arrays that
+  the text code references instead.
+- ECTS: does its `save_loadTextBank` (or its `rom_loadPath`) inflate the twice-packed files of
+  languages 1–4 a second time? If not, the game would print the compressed bytes for those languages.
+  Its machine code was not checked. Bank 0x0A ids 221 and 224 (not text) are also packed twice.
