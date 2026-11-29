@@ -50,6 +50,8 @@ export interface VersionInfo {
   pageKey: number;
   /** VRAM of the game's .data (game_data_VRAM), where the data blob is loaded. */
   dataVram: number;
+  /** VRAM of the init code (init_VRAM; the TLB maps it, boot_mapCodeSegment). conker.<ver>.yaml `init`. */
+  initVram: number;
   /** The compressed texture pool (texture_getRomAddress) and its expected item count. */
   texturePool: { start: number; end: number; count: number };
   rootTable: number;
@@ -120,6 +122,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     debugger: { start: 0x19ea88, end: 0x1a37e0 },
     pageKey: 0x8039ccca,
     dataVram: 0x80082b20,
+    initVram: 0x10001000, // conker.us.yaml init vram
     texturePool: { start: 0x1a37e0, end: 0xab1941, count: 7762 },
     rootTable: 0xab1950,
     banks: RETAIL_BANKS,
@@ -135,6 +138,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     debugger: { start: 0x19ede8, end: 0x1a3b40 },
     pageKey: 0x8039ccca,
     dataVram: 0x80082eb0,
+    initVram: 0x10001000, // conker.eu.yaml init vram
     texturePool: { start: 0x1a3b40, end: 0xab223e, count: 7764 },
     rootTable: 0xab2240,
     banks: RETAIL_BANKS,
@@ -151,6 +155,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     debugger: { start: 0x189840, end: 0x199ba0 },
     pageKey: 0x8039ccca,
     dataVram: 0x8005b0f0,
+    initVram: 0x10001000, // conker.debug.yaml init vram
     texturePool: { start: 0x199ba0, end: 0xabbcfd, count: 7810 },
     rootTable: 0xabbd00,
     banks: DEBUG_BANKS,
@@ -166,6 +171,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     debugger: { start: 0x23da50, end: 0x246e10 },
     pageKey: 0,
     dataVram: 0x80068f90,
+    initVram: 0x10001000, // conker.ects.yaml init vram
     texturePool: { start: 0x246e10, end: 0xb802df, count: 8429 },
     rootTable: 0xb802e0,
     banks: ECTS_BANKS,

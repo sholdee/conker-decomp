@@ -13,6 +13,7 @@ import { allNodes, bankDepths, findPath, pathId, pathLabel, walkTables, type Tab
 import { unrzip } from './rzip.ts';
 import { readTexturePool, type TexturePool } from './texpool.ts';
 import { bankKey, physicalBank, type BankKey, type DataSymbol, type VersionInfo } from './versions.ts';
+import { ucodeLayout, type UcodeLayout } from './ucode.ts';
 
 class Lru<V> {
   private map = new Map<string, { v: V; cost: number }>();
@@ -48,6 +49,8 @@ export class Explorer {
   readonly game: GameCode;
   readonly tables: TableNode;
   readonly pool?: TexturePool;
+  /** The RSP microcode block split by gUcodeRomTable (fixed/ucode/<part>), when found. */
+  readonly ucode?: UcodeLayout;
   readonly assets = new Map<string, Asset>();
   /** Problems found while indexing (shown in the UI; tests require none for verified versions). */
   readonly issues: string[] = [];
@@ -77,6 +80,8 @@ export class Explorer {
     } catch (e) {
       this.issues.push(`texture pool: ${(e as Error).message}`);
     }
+    const uc = v.fixed.find((r) => r.id === 'ucode');
+    if (uc) this.ucode = ucodeLayout(this.game, uc.end - uc.start, this.rom.subarray(uc.start, uc.end));
     this.index();
   }
 
@@ -90,6 +95,22 @@ export class Explorer {
   private index() {
     const v = this.version;
     for (const r of v.fixed) {
+      if (r.id === 'ucode' && this.ucode) {
+        // One asset per microcode text/data part (src/core/ucode.ts).
+        for (const p of this.ucode.parts) {
+          this.add({
+            id: `fixed/ucode/${p.id}`,
+            label: p.label,
+            category: 'code',
+            format: 'raw',
+            rom: { start: r.start + p.range.start, end: r.start + p.range.end },
+            compressed: false,
+            note: p.note,
+            src: ['src/game/Cutscene/Sequence/sequence.c:cutscene_loadMicrocodes'],
+          });
+        }
+        continue;
+      }
       this.add({
         id: `fixed/${r.id}`,
         label: r.label,
@@ -107,7 +128,7 @@ export class Explorer {
         category: p.kind === 'padding' || p.kind === 'leftover' ? 'meta' : p.kind,
         format: p.kind === 'padding' ? 'padding' : p.kind === 'leftover' ? 'leftover' : 'raw',
         rom: p.range,
-        compressed: false,
+        compressed: !!p.compressed,
       });
     }
     // Assets inside the game's .data (core/dataassets.ts).
@@ -339,6 +360,9 @@ export class Explorer {
       if (!this.game.data) throw new Error('game .data not available');
       return this.game.data.subarray(asset.inData.start, asset.inData.end);
     }
+    // The game code block is many rzips (one per page) plus the .data rzip: unpackGameCode has them.
+    if (asset.id === 'game/code' && asset.compressed) return this.game.code;
+    if (asset.id === 'game/data' && asset.compressed && this.game.data) return this.game.data;
     if (!asset.compressed) return this.stored(asset);
     const hit = this.unpackedCache.get(asset.id);
     if (hit) return hit;
@@ -386,7 +410,16 @@ export class Explorer {
       return n;
     };
     const kids: TreeNode[] = [];
-    for (const r of this.version.fixed) kids.push(leaf(this.assets.get(`fixed/${r.id}`)!));
+    for (const r of this.version.fixed) {
+      if (r.id === 'ucode' && this.ucode) {
+        kids.push({
+          id: 'grp/ucode',
+          label: r.label,
+          bytes: r.end - r.start,
+          children: this.ucode.parts.map((p) => leaf(this.assets.get(`fixed/ucode/${p.id}`)!)),
+        });
+      } else kids.push(leaf(this.assets.get(`fixed/${r.id}`)!));
+    }
     kids.push({
       id: 'grp/game',
       label: 'Game code block',

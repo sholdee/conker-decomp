@@ -4,6 +4,7 @@
 import type { FormatModule } from '../core/format.ts';
 import { AUDIO_FORMATS } from './audio/index.ts';
 import { leftover, padding, raw } from './basic.ts';
+import { code, ucode } from './code/index.ts';
 import { camshake } from './camshake/index.ts';
 import { fixedfont } from './fixedfont/index.ts';
 import { font } from './font/index.ts';
@@ -51,5 +52,8 @@ export const FORMATS: FormatModule[] = [
   hudwater as FormatModule,
   pathgraph as FormatModule,
   camshake as FormatModule,
+  // code and RSP microcode disassembly (fixed/init, game/code, game/data, debugger, ucode)
+  code as FormatModule,
+  ucode as FormatModule,
   raw,
 ];
