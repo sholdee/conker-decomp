@@ -12,18 +12,20 @@
 #include "PRinternal/piint.h"
 #include "PRinternal/macros.h"
 
-// 2.0G: the older error codes: 3 where upstream has 22, 6 for 24, 17 for 23, 75 for 4 and 29
+// 2.0G: the error codes of this version: 3 where upstream has 22, 6 for 24, 17 for 23, 75 for 4 and 29
 #define LEO_ERROR_3 3
 #define LEO_ERROR_6 6
 #define LEO_ERROR_17 17
 #define LEO_ERROR_75 75
 
-// 2.0G: the wait polls only the PI I/O busy bit, not the DMA busy bit
-#define WAIT_ON_LEO_IO_BUSY(stat)                        \
-    {                                                    \
-        stat = IO_READ(PI_STATUS_REG);                   \
-        while (stat & PI_STATUS_IO_BUSY)                 \
-            stat = IO_READ(PI_STATUS_REG);               \
+// 2.0G: the wait polls only the PI I/O busy bit, not the DMA busy bit (upstream's macro, with that
+// one change; the 2.0G pirawdma still uses upstream's two-bit wait)
+#undef WAIT_ON_IOBUSY
+#define WAIT_ON_IOBUSY(stat)                                                                \
+    {                                                                                       \
+        stat = IO_READ(PI_STATUS_REG);                                                      \
+        while (stat & PI_STATUS_IO_BUSY)                                                    \
+            stat = IO_READ(PI_STATUS_REG);                                                  \
     } (void)0
 
 extern OSPiHandle *__osDiskHandle;
@@ -51,12 +53,12 @@ s32 __osLeoInterrupt(void) {
 
     pi_stat = IO_READ(PI_STATUS_REG);
     if (pi_stat & PI_STATUS_DMA_BUSY) {
-        // 2.0G: reset the PI and clear the mechanic interrupt, then an abnormal resume
+        // 2.0G: reset the PI; if one is pending, clear the mechanic interrupt; error 75, then an abnormal resume
         IO_WRITE(PI_STATUS_REG, PI_STATUS_RESET | PI_STATUS_CLR_INTR);
-        WAIT_ON_LEO_IO_BUSY(pi_stat);
+        WAIT_ON_IOBUSY(pi_stat);
         stat = IO_READ(LEO_STATUS);
         if (stat & LEO_STATUS_MECHANIC_INTERRUPT) {
-            WAIT_ON_LEO_IO_BUSY(pi_stat);
+            WAIT_ON_IOBUSY(pi_stat);
             IO_WRITE(LEO_BM_CTL, info->bmCtlShadow | LEO_BM_CTL_CLR_MECHANIC_INTR);
         }
         blockInfo->errStatus = LEO_ERROR_75;
@@ -64,10 +66,10 @@ s32 __osLeoInterrupt(void) {
         return 1;
     }
 
-    WAIT_ON_LEO_IO_BUSY(pi_stat);
+    WAIT_ON_IOBUSY(pi_stat);
     stat = IO_READ(LEO_STATUS);
     if (stat & LEO_STATUS_MECHANIC_INTERRUPT) {
-        WAIT_ON_LEO_IO_BUSY(pi_stat);
+        WAIT_ON_IOBUSY(pi_stat);
         IO_WRITE(LEO_BM_CTL, info->bmCtlShadow | LEO_BM_CTL_CLR_MECHANIC_INTR);
         blockInfo->errStatus = LEO_ERROR_GOOD;
         return 0;
@@ -199,9 +201,9 @@ static void __osLeoAbnormalResume(void) {
     __OSTranxInfo *info = &__osDiskHandle->transferInfo;
     u32 pi_stat;
     
-    WAIT_ON_LEO_IO_BUSY(pi_stat);
+    WAIT_ON_IOBUSY(pi_stat);
     IO_WRITE(LEO_BM_CTL, info->bmCtlShadow | LEO_BM_CTL_RESET);
-    WAIT_ON_LEO_IO_BUSY(pi_stat);
+    WAIT_ON_IOBUSY(pi_stat);
     IO_WRITE(LEO_BM_CTL, info->bmCtlShadow);
     __osLeoResume();
     IO_WRITE(PI_STATUS_REG, PI_STATUS_CLR_INTR);
