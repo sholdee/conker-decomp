@@ -46,7 +46,11 @@ advances the index, which stops at 0x1F3. So the replay reads records 0-499 (the
 frames), and one record is one game frame. `hudoverlay.c` fades the screen out at `0x1EA - gDemoInputIndex`;
 `mainloop.c` and `gamemain.c` reseed the random generator with 0x81280783 in state 2, so a replay is deterministic;
 `levelstart.c` and `frontend.c` take the spawn point from `D_800E0BD1` in demo mode. Nothing in US sets `gDemoInput`:
-retail kept the code and dropped the bank.
+retail kept the code and dropped the bank. Nothing in US writes the demo's scene either: `D_800E0BD1` (the spawn
+point), `D_8008FDB4` (2 = demo; `save_startListSelection` then takes resource `D_8008FDAC`) and `D_8008FDAC` have
+only loads in the build (`viewer/scripts/triage/xref.ts ../conker/build D_800E0BD1 D_8008FDB4 D_8008FDAC`), so they
+keep their initial 0. The level and character of each recording are therefore not in the US code; the debug build's
+code (not decompiled) is where the writer would be.
 
 Coverage: the first 500 records of each file are covered. Files 0-2 hold 600 records; the last 100 (600 bytes per
 file) are never read, so they are left uncovered, the decoder warns, and the view lists them apart. Files 3-5 hold
