@@ -201,7 +201,17 @@ export const animClip: FormatModule<AnimClipValue> = {
       covered.push(...lay.covered);
       padding.push(...lay.padding);
     } else {
-      covered.push({ start: 0, end: 9 }, { start: 0xa, end: h.used });
+      covered.push({ start: 0, end: 9 });
+      // 0xA..used, without the bytes that no code reads: those are padding when 0, else uncovered.
+      let at = 0xa;
+      for (const r of h.unread) {
+        if (r.start > at) covered.push({ start: at, end: r.start });
+        if (isFill(bytes, r.start, r.end, 0)) padding.push(r);
+        else warnings.push(`header bytes 0x${r.start.toString(16)}-0x${(r.end - 1).toString(16)} are not 0 and no code reads them`);
+        at = r.end;
+      }
+      if (h.used > at) covered.push({ start: at, end: h.used });
+      warnings.push(...h.notes);
       if (bytes[9] === 0) padding.push({ start: 9, end: 10 });
       else warnings.push(`header[9] = ${bytes[9]} (no code reads it)`);
       if (h.used < bytes.length) {

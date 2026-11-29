@@ -50,6 +50,11 @@ export interface AnimHeader {
   rotations: RotationChannel[];
   /** Bytes of header that the descriptors use. */
   used: number;
+  /** Bytes in 0xA..used that no code reads (the skipped half of a 0x40 + 0x20 header, a 0x20 high byte that is not
+   *  the sign extension of header[0xB]). */
+  unread: Range[];
+  /** Header oddities, for the decoder's warnings. */
+  notes: string[];
   /** Bytes of descriptors past the end of the entry (read from the rest of AnimInstance.header, here as 0). */
   overrun: number;
   /** Bytes a frame needs: 6 per translated bone plus the packed bit stream. */
@@ -65,6 +70,8 @@ export function parseAnimHeader(b: Uint8Array): AnimHeader {
   const numBones = b[1] - 1;
   const flags = b[7];
   let o = 0xa;
+  const unread: Range[] = [];
+  const notes: string[] = [];
   let rootMotionEnd: number | undefined;
   let endTurn: number | undefined;
   if (flags & ANIM_FLAG_ROOT_MOTION) {
@@ -73,6 +80,15 @@ export function parseAnimHeader(b: Uint8Array): AnimHeader {
   }
   if (flags & ANIM_FLAG_END_TURN) {
     endTurn = b[0xb]; // src: actormotion.c:actor_startAnimState (actor->animEndTurn = header[0xB])
+    // src: bonemtxeval.s:func_150A8B00 (t3 += (flags & 0x40) >> 5, then += (flags & 0x20) >> 4: 2 bytes per flag)
+    if (flags & ANIM_FLAG_ROOT_MOTION) {
+      // Both readers use 0xA-0xB (the root motion s16 and header[0xB]); the 2 bytes that the asm skips are not read.
+      unread.push({ start: 0xc, end: 0xe });
+    } else if (b[0xa] !== (b[0xb] & 0x80 ? 0xff : 0)) {
+      // Only header[0xB] is read. In the clips, 0xA is the sign extension of an s16 turn; anything else is unread.
+      unread.push({ start: 0xa, end: 0xb });
+      notes.push(`end turn: header[0xA] = 0x${b[0xa].toString(16)} is not the sign extension of header[0xB] = 0x${b[0xb].toString(16)} (only 0xB is read)`);
+    }
     o += 2;
   }
   const translated: boolean[] = new Array(Math.max(0, numBones)).fill(false);
@@ -120,6 +136,8 @@ export function parseAnimHeader(b: Uint8Array): AnimHeader {
     translated,
     rotations,
     used: Math.min(o, b.length),
+    unread,
+    notes,
     overrun: Math.max(0, o - b.length),
     frameBytes: nTrans * 6 + Math.ceil(bits / 8),
     frameBits: bits,
@@ -230,14 +248,22 @@ export function framesLayout(h: AnimHeader, frames: Uint8Array, numFrames: numbe
   }
   if (h.frameBytes > h.frameSize) throw new Error(`frame needs ${h.frameBytes} bytes, header says ${h.frameSize}`);
   const want = storedFrameCount(numFrames, h.step);
-  // Every whole frame in the entry is decoded, also those past the ones the game reads.
   const stored = Math.floor(frames.length / h.frameSize);
   if (stored < want) warnings.push(`frames entry holds ${stored} frames, the header needs ${want}`);
   else if (stored > want && (frames.length - want * h.frameSize >= 8 || !isFill(frames, want * h.frameSize, frames.length, 0))) {
     warnings.push(`frames entry holds ${stored} frames; at ${numFrames} frames and step ${h.step} the game reads ${want}`);
   }
+  // Every whole frame in the entry is claimed, also those past the ones the game reads, unless the header contradicts
+  // the entry: descriptors that run past it (the game then reads stale AnimInstance.header bytes), or far more frames
+  // than the header's count and step reach. Then only the frames the game reads are claimed.
+  const claimed = h.overrun > 0 || stored > 2 * want + 8 ? Math.min(want, stored) : stored;
+  if (claimed < stored) warnings.push(`only the ${claimed} frames that the game reads are claimed; ${stored - claimed} more are not read under this header`);
   let tails = 0;
-  for (let i = 0; i < stored; i++) {
+  for (let i = claimed; i < stored; i++) {
+    const s = i * h.frameSize;
+    if (isFill(frames, s, s + h.frameSize, 0)) padding.push({ start: s, end: s + h.frameSize });
+  }
+  for (let i = 0; i < claimed; i++) {
     const s = i * h.frameSize;
     covered.push({ start: s, end: s + h.frameBytes });
     if (h.frameSize > h.frameBytes && isFill(frames, s + h.frameBytes, s + h.frameSize, 0)) {
@@ -245,7 +271,7 @@ export function framesLayout(h: AnimHeader, frames: Uint8Array, numFrames: numbe
       tails++;
     }
   }
-  if (h.frameSize > h.frameBytes && tails < stored) warnings.push(`${stored - tails} frames have non-zero bytes past the ${h.frameBytes} the decoder reads`);
+  if (h.frameSize > h.frameBytes && tails < claimed) warnings.push(`${claimed - tails} frames have non-zero bytes past the ${h.frameBytes} the decoder reads`);
   const end = stored * h.frameSize;
   if (end < frames.length) {
     if (isFill(frames, end, frames.length, 0)) padding.push({ start: end, end: frames.length });
