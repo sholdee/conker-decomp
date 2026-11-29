@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { detectByteOrder, toBigEndian } from '../src/core/rom.ts';
-import { allNodes, BANK_DEPTH, looksLikeTable, walkTables } from '../src/core/romtable.ts';
 import { ALL, explorer, hasRom, rom } from './roms.ts';
 
 describe('byte order', () => {
@@ -40,15 +39,6 @@ for (const v of ALL) {
       expect(n).toBeGreaterThan(1000);
     });
 
-    if (v === 'us' || v === 'eu') {
-      it('pinned bank depths agree with the structural walk', async () => {
-        const r = await rom(v);
-        const pinned = walkTables(r.bytes, r.version.rootTable, { depth: BANK_DEPTH });
-        const guessed = walkTables(r.bytes, r.version.rootTable);
-        const shape = (t: ReturnType<typeof walkTables>) => [...allNodes(t)].map((n) => `${n.path.join('/')}:${n.isTable ? 'T' : 'L'}`);
-        expect(shape(guessed)).toEqual(shape(pinned));
-        void looksLikeTable;
-      });
-    }
+    // The pinned bank depths are checked against the structural walk for every version in versions.test.ts.
   });
 }

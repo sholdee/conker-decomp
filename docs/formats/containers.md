@@ -1,5 +1,68 @@
 # Containers
 
+## ROM layout
+Every ROM has the same top-level parts in the same order. Only the offsets differ. The values are in
+`viewer/src/core/versions.ts`. `viewer/test/versions.test.ts` checks each one against the ROM bytes, as
+described in [Finding the layout of each version](#finding-the-layout-of-each-version).
+
+| part | US | EU | debug (Oct 2000) | ECTS (Aug 2000) |
+|---|---|---|---|---|
+| header, IPL3 boot code | 0x0–0x1000 | same | same | same |
+| init code (VRAM 0x10001000) | 0x1000–0x290D0 | 0x1000–0x29400 | 0x1000–0xA4E0 | 0x1000–0x9DB0 |
+| init data (VRAM 0x80000000 + ROM offset) | 0x290D0–0x2D4B0 | 0x29400–0x2D810 | 0xA4E0–0xD2B0 | 0x9DB0–0xCAF0 |
+| init .bss size (not in ROM) | 0x16690 | 0x166C0 | 0xEDA0 | 0xB4A0 |
+| RSP microcode (`ucode_ROM_START`, 0x13A60 bytes) | 0x2D4B0–0x40F10 | 0x2D810–0x41270 | 0xD2B0–0x20D10 | 0xCAF0–0x20550 |
+| font glyphs (`font_ROM_START`) | 0x40F10–0x42450 | 0x41270–0x427B0 | 0x20D10–0x22240 | 0x20550–0x21A30 |
+| game code block | 0x42450–0x19EA88 (rzip) | 0x427B0–0x19EDE8 (rzip) | 0x22240–0x189840 (rzip) | 0x21A30–0x23DA50 (uncompressed) |
+| game code size | 0x1FA130 (507 pages) | 0x1FA920 (507 pages) | 0x20BE40 (524 pages) | 0x1EE0F0 |
+| game `.data` VRAM, size | 0x80082B20, 0x2E2A0 | 0x80082EB0, 0x2E320 | 0x8005B0F0, 0x2F420 | 0x80068F90, 0x2DF30 |
+| debugger segment (VRAM 0x16000000) | 0x19EA88–0x1A37E0 | 0x19EDE8–0x1A3B40 | 0x189840–0x199BA0 | 0x23DA50–0x246E10 |
+| texture pool (`compressed_ROM_START`) | 0x1A37E0–0xAB1941 | 0x1A3B40–0xAB223E | 0x199BA0–0xABBCFD | 0x246E10–0xB802DF |
+| pool padding (zero) | 0xAB1941–0xAB1950 | 0xAB223E–0xAB2240 | 0xABBCFD–0xABBD00 | 0xB802DF–0xB802E0 |
+| root table (`assets_offsets_table_ROM_START`) | 0xAB1950, 30 banks | 0xAB2240, 30 banks | 0xABBD00, 31 banks | 0xB802E0, 32 banks |
+| end of the last table file | 0x3F8B800 | 0x3F8C740 | 0x3FB73C8 | 0x3939AE8 |
+| zero padding to a 16-byte boundary | none | none | 8 bytes | 8 bytes |
+| 0xFF fill up to the end (64 MB) | from 0x3F8B800 | from 0x3F8C740 | from 0x3FB73D0 | from 0x3939AF0 |
+
+The RSP microcode area is byte-identical in all four ROMs, and so is `gUcodeRomTable`. The font has 95
+glyph records (94 in ECTS), followed by 5 to 13 zero bytes.
+
+### Finding the layout of each version
+The yaml files (`conker.<ver>.yaml`, `conker/conker.<ver>.yaml`, `game.<ver>.rzip.yaml`) gave the first
+guesses. The ROM bytes decided. Each step below is a test in `viewer/test/versions.test.ts`.
+1. **End of init data.** `boot_romEntry` (`init/Boot/EntryPoint/entrypoint.s`) starts with `lui/addiu $t0`
+   = `gIdleThreadStack`, the first `.bss` symbol, which follows init data. The four ROMs give 0x8002D4B0,
+   0x8002D810, 0x8000D2B0 and 0x8000CAF0. The RSP microcode starts at the same offset
+   (`ucode_ROM_START = init_data_ROM_END` in `undefined_syms.us.txt`).
+2. **Init code / init data split.** In all four ROMs, init data starts with the same 0xD0 bytes of RSP boot
+   code, right after the `jr $ra` of the last init function. `gRomFiles` (`bootmain.c`) is at init data +
+   0x1A00 in all four, and holds `{game code start, debugger start}`.
+3. **Microcode and font.** In each `.data`, `gUcodeRomTable` (`sequence.c`) is found by its first row. Its
+   largest offset is 0x13A60 in all four, so the font starts at `ucode_ROM_START + 0x13A60`.
+   `gFontRomRanges` (`fontload.c`) holds `{font start, game code start}` in each `.data`. The font's glyph
+   records (`text_loadFont`) end there, apart from the zero tail.
+4. **`.data` VRAM.** For the rzip versions, `boot_mainThread` (`bootmain.c`) loads the game code start,
+   the `.data` destination (`gLevelAssetLists` = `game_data_VRAM`) and the debugger start with `lui/addiu`
+   pairs. In every version, more than 5000 `lui` pairs in the game code point into `[dataVram,
+   dataVram + size)`, and none points into the 4 KB below it.
+5. **Debugger and texture pool.** The debugger ends where the texture pool starts. The pool ends at the
+   sum of `gTextureRomSizes` (see below). The root table starts at the next 16-byte boundary.
+6. **End of the ROM.** After the last table file, debug and ECTS have 8 zero bytes up to a 16-byte
+   boundary. Then all four ROMs are filled with 0xFF.
+
+### ECTS game code
+The ECTS prototype stores the game code and its `.data` uncompressed, with no page table. Its
+`boot_mainThread` calls
+`rom_read(0x21A30 + (0x151EE0F0 - 0x15000000), 0x80068F90, 0x80096EC0 - 0x80068F90, 1)`:
+- code: ROM 0x21A30–0x20FB20, VRAM 0x15000000–0x151EE0F0. The page-fault handler DMAs a page from
+  `0x21A30 + page * 0x1000`. Of the 15351 `jal` instructions to 0x15xxxxxx, 93% land on a function start
+  with this base. Only 1% do with 0x26040, the start that `conker.ects.yaml` gives.
+- `.data`: ROM 0x20FB20–0x23DA50, VRAM 0x80068F90. The code references `gUcodeRomTable`, `gFontRomRanges`
+  and `gTextureRomSizes` at these addresses as often as the US code references the US tables.
+
+`gRomFiles` in ECTS is `{0x21A30, 0x23DA50}`, so 0x21A30–0x26040 is game code too. The inner
+`conker/conker.ects.yaml` gives `.data` at VRAM 0x8018C0E0. That value is wrong.
+
 ## rzip
 A rzip is a big-endian `u32` unpacked size followed by a raw DEFLATE stream, with no zlib or gzip
 wrapper. Bit 31 of the size is masked off. It is inflated by `boot_decompress`
@@ -16,8 +79,9 @@ DEFLATE streams end on a 1-byte boundary, and stored sizes are rounded up to eve
 | pages | 507 rzips, one 4 KB page of game code each (VRAM `0x15000000 + i*0x1000`, paged in on TLB miss by `pagefault.s`) |
 | data | one rzip of the game's `.data` (US: `game_data_VRAM` `0x80082B20`, 0x2E2A0 bytes) |
 
-The space reserved after the last page starts with a stale word (US: `80060013`) and is then zero.
-The ECTS prototype stores its game code uncompressed.
+The space reserved after the last page starts with a stale word (US: `80060013`; EU: 2 bytes; debug:
+none) and is then zero. The ECTS prototype stores its game code uncompressed (see
+[ECTS game code](#ects-game-code)).
 
 ## Texture pool (`texture_getRomAddress`, `game/Texture/TextureLoad/textureload.c`)
 The pool holds `NUM_TEXTURES` rzips packed back to back from `compressed_ROM_START`, with no table in
@@ -27,12 +91,30 @@ pool start plus the sum of the earlier sizes. A size of 0 means no texture.
 | version | pool | NUM_TEXTURES | non-empty | gTextureRomSizes |
 |---|---|---|---|---|
 | US | 0x1A37E0–0xAB1941 | 7762 | 7760 | `.data`+0xF200 (0x80091D20) |
-| EU | 0x1A3B40–0xAB223E | 7764 | 7762 | `.data`+0xF220 |
-| debug | 0x199BA0–0xABBCFD | 7810 | 7808 | `.data`+0xFF10 |
-| ECTS | 0x246E10–0xB802DF | 8429 | (not checked) | found by signature |
+| EU | 0x1A3B40–0xAB223E | 7764 | 7762 | `.data`+0xF220 (0x800920D0) |
+| debug | 0x199BA0–0xABBCFD | 7810 | 7808 | `.data`+0xFF10 (0x8006B000) |
+| ECTS | 0x246E10–0xB802DF | 8429 | 8427 | `.data`+0x10510 (0x800794A0) |
 
-For versions without a known address, the extractor finds the array by searching for `count` u16s
-whose sum is exactly the pool length.
+The extractor checks that the array at the recorded address sums to the pool length. Without a recorded
+address, it searches `.data` for `count` u16s whose sum is exactly the pool length. The test checks that
+this search finds the recorded address in every version.
+
+## Tables in the `.data` of other versions (`viewer/src/core/signature.ts`)
+Each version moves the `.data` tables, and the prototypes change some records. `findTable(hay, needle,
+{stride})` looks for a US table in the `.data` of another version. It tries an exact match first. Then it
+scores every aligned offset by the number of whole records (`stride` bytes each) that are equal to the
+US records. It accepts the best offset when at least 75% of the records match and no other offset comes
+within 25% of the records.
+
+The browser has only one ROM, so the addresses that the search finds are recorded in `versions.ts`
+`symbols`. `test/versions.test.ts` repeats each search on every local ROM. No table bytes are stored in
+the repository. `Explorer.dataSymbol(sym)` gives the offset in `ex.game.data`.
+
+| symbol | US | EU | debug | ECTS |
+|---|---|---|---|---|
+| `gParticleTexInfos` (`swarmreset.c`, 69 × 0xA bytes) | 0x80095CE0 | 0x80096090 (exact) | 0x8006EF60 (exact) | 0x8007D8D0 (67 of 69 records equal; the next best offset has 20) |
+| `gUcodeRomTable` (static, not in the map) | `.data`+0x1558 | +0x1558 | +0x1618 | +0x12B8 |
+| `gFontRomRanges` (static, not in the map) | `.data`+0x460 | +0x460 | +0x460 | +0x400 |
 
 ## Asset table tree (`game/Rom/RomTable/romtable.c`, `include/conker/rom.h`)
 A table is an array of `RomTableEntry {s32 offset; s32 info;}`:
@@ -46,10 +128,12 @@ starts at the root table (`assets_offsets_table_ROM_START`; US 0xAB1950) and add
 in turn.
 
 Nothing in an entry says whether it points to another table or to a file. That depends on how many
-indices the loader passes. The extractor pins the depth per bank (`BANK_DEPTH` in
-`viewer/src/core/romtable.ts`), and the tests check that the pinned depths match a structural walk on
-US and EU. Some files are tables themselves, holding offsets relative to the file
-(`rom_loadPathTable` → `rom_relocateTable`).
+indices the loader passes. The extractor pins the depth per retail bank (`BANK_DEPTH` in
+`viewer/src/core/romtable.ts`; `bankDepths(version)` re-keys it by the bank indices of one ROM). The
+tests check that the pinned depths match a structural walk on all four ROMs. Some files are tables
+themselves, holding offsets relative to the file (`rom_loadPathTable` → `rom_relocateTable`). Only in
+one bank does this make the structural walk go deeper: the ECTS cutscene files are uncompressed tables
+of the cutscene's parts. In the other ROMs the cutscene files are compressed.
 
 | bank | levels | meaning |
 |---|---|---|
@@ -84,5 +168,57 @@ US and EU. Some files are tables themselves, holding offsets relative to the fil
 | 1C | 2 | menu and credits strings [lang] |
 | 1D | 0 | HUD image panel texture ids (a file directly under the root) |
 
-The debug prototype adds bank 1D (31 banks in total). ECTS has 32 banks, and their meanings differ;
-both are still to be mapped.
+The table above uses the retail bank numbers. The debug and ECTS ROMs number most banks differently.
+See the bank map below.
+
+## Bank map (`versions.ts` `banks`)
+The debug ROM has one bank that the retail ROMs do not have, and ECTS has two. The other banks are the
+retail banks, in the retail order:
+
+| retail bank | US, EU | debug | ECTS |
+|---|---|---|---|
+| (prototype bank `before00`) | — | — | 00 |
+| 00–17 | 00–17 | 00–17 | 01–18 |
+| (prototype bank `after17`) | — | 18 | 19 |
+| 18–1D | 18–1D | 19–1E | 1A–1F |
+
+How the map was found (`test/versions.test.ts`, "bank map by content"):
+- **Content.** For every bank of EU, debug and ECTS, the test unpacks each file and looks for
+  byte-identical files in the US ROM. When a bank has a file in common with US, it has the most files in
+  common with its mapped retail bank. This is true for 28 EU banks, 25 debug banks and 22 ECTS banks.
+  Examples: ECTS 01 has the same 56 particle textures as US 00. Debug 13 and ECTS 14 have the same 69
+  vertex morph files as US 13. Debug 19 and ECTS 1A have the same water-stage shape file as US 18.
+- **Structure,** for the banks with no identical file: debug 04 and ECTS 05 (69 level geometry files);
+  debug 07 and ECTS 08 (one 0x45-byte save layout); debug 12 and ECTS 13 (17 small files at the same
+  indices as US 12, which start with the same words); debug 17 and ECTS 18 (the audio bank files, which
+  start like the US ones, with 5 and 4 entries instead of 7); ECTS 09 (5 two-level task tables); ECTS 0E
+  (0x168-byte files like US 0D); ECTS 1E (the same layout of 5 two-level tables as the menu strings in
+  US 1C); the last bank (a 0x90-byte file directly under the root, like US 1D).
+- **Prototype banks.** `after17` (debug 18, ECTS 19) holds the same 6 compressed files (0xE10 or 0xBC0
+  bytes unpacked) in both ROMs. No retail file is equal to any of them. `before00` (ECTS 00) holds 71
+  compressed files of 0x80 bytes. The decomp is of the US build, so no C in it loads either bank, and
+  their meaning is still unknown.
+- **Enums.** The banks indexed by `enum CharacterType` and `enum LevelId` use the same indices in every
+  version. ECTS has 182 character entries instead of 187. In its model definitions (retail bank 11), 104
+  files are identical to US files, all at the same index, including indices 172–181. So the ECTS indices
+  are the first 182 US types. Every version has 69 level entries.
+
+Format modules match an asset by `asset.bank` (the retail bank number, or `'before00'`/`'after17'`), not
+by `asset.path[0]`. `Explorer.bank(key)` gives the index of a bank in the loaded ROM.
+`Explorer.retailNode([key, …])` and `Explorer.retailAsset([key, …])` walk a path that starts with a
+retail bank number, which is the number that `rom_findPath` gets in the decomp's C.
+
+## Asset ids
+An id depends only on the structure of the ROM, so a new decoder or a corrected bank map never changes it:
+- `t/<path>`: a table file, by the indices that the `rom_findPath` of this ROM walks. The first index is
+  the bank index in this ROM. For example, `t/1/5` is a character model in US, EU and debug, and `t/2/5`
+  is the same character model in ECTS. `asset.bank` gives the retail meaning.
+- `tex/<n>`: texture *n* of the pool, the index that the game passes to `texture_getRomAddress`.
+- `fixed/<id>`: `header`, `boot`, `init`, `init_data`, `ucode`, `font`, `debugger`, `pool-pad`, `end-pad`
+  (debug and ECTS only) and `end-fill`.
+- `game/<part>`: `header`, `table-pad`, `code`, `code-leftover` (US and EU only), `code-pad`, `data` and
+  `data-pad` for the rzip versions. ECTS has only `code` and `data`, both uncompressed.
+
+## Container-level coverage
+With no format decoders, every byte of all four ROMs belongs to an asset, a table, code or checked
+fill. `test/versions.test.ts` checks this ("has 0 unknown bytes at the container level").

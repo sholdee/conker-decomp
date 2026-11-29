@@ -2,6 +2,7 @@
 // structured-clone-able: it crosses the worker boundary.
 
 import type { Range } from './bytes.ts';
+import type { BankKey } from './versions.ts';
 
 export type Category =
   | 'characters'
@@ -51,8 +52,14 @@ export interface Asset {
   /** Stored bytes in ROM (compressed size when compressed). */
   rom: Range;
   compressed: boolean;
-  /** ROM table path, when reached through the tables. */
+  /** ROM table path, when reached through the tables: the indices this ROM's rom_findPath walks. */
   path?: number[];
+  /**
+   * What root bank path[0] is, independent of the version: the retail bank number (what the decomp's C
+   * passes to rom_findPath) or a prototype-only bank. Match on this, not on path[0], which differs in the
+   * debug and ECTS ROMs (versions.ts `banks`).
+   */
+  bank?: BankKey;
   /** Short machine-ish name, e.g. the enum constant it is indexed by. */
   name?: string;
   /** Source references for the dev panel: 'src/game/Model/ModelLoad/modelload.c:model_load'. */
