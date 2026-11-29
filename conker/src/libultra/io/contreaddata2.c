@@ -1,3 +1,8 @@
+/*
+ * Project-owned: upstream ultralib's src/io/contreaddata.c at e24c836796, changed to match the 2.0G code
+ * of the ROM: osContStartReadData fills the PIF RAM with CONT_CMD_NOP and clears pifstatus before the
+ * read DMA, and __osPackReadData clears all 16 words of the PIF RAM, pifstatus included.
+ */
 #include "PRinternal/macros.h"
 #include "PR/os_internal.h"
 #include "PRinternal/controller.h"
@@ -7,6 +12,7 @@ static void __osPackReadData(void);
 
 s32 osContStartReadData(OSMesgQueue* mq) {
     s32 ret = 0;
+    int i;
 
     __osSiGetAccess();
 
@@ -16,16 +22,12 @@ s32 osContStartReadData(OSMesgQueue* mq) {
         osRecvMesg(mq, NULL, OS_MESG_BLOCK);
     }
 
-#if BUILD_VERSION < VERSION_I
-    {
-        s32 i;
-
-        for (i = 0; i < ARRLEN(__osContPifRam.ramarray) + 1; i++) {
-            __osContPifRam.ramarray[i] = CONT_CMD_NOP;
-        }
-        __osContPifRam.pifstatus = 0;
+    // 2.0G: fill the PIF RAM block with CONT_CMD_NOP, then clear pifstatus
+    for (i = 0; i < ARRLEN(__osContPifRam.ramarray) + 1; i++) {
+        __osContPifRam.ramarray[i] = CONT_CMD_NOP;
     }
-#endif
+
+    __osContPifRam.pifstatus = 0;
     ret = __osSiRawStartDma(OS_READ, __osContPifRam.ramarray);
     __osContLastCmd = CONT_CMD_READ_BUTTON;
     __osSiRelAccess();
@@ -57,11 +59,8 @@ static void __osPackReadData(void) {
     __OSContReadFormat readformat;
     int i;
 
-#if BUILD_VERSION < VERSION_I
+    // 2.0G: the loop runs one word further, over pifstatus
     for (i = 0; i < ARRLEN(__osContPifRam.ramarray) + 1; i++) {
-#else
-    for (i = 0; i < ARRLEN(__osContPifRam.ramarray); i++) {
-#endif
         __osContPifRam.ramarray[i] = 0;
     }
 

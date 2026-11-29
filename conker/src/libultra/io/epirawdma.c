@@ -1,16 +1,20 @@
+/*
+ * Project-owned: upstream ultralib's src/io/epirawdma.c at e24c836796, changed to match the 2.0G code
+ * of the ROM: EPI_SYNC only waits until the PI is not busy (no domain local and no per-domain
+ * register update), and stat is a register variable.
+ */
 #include "PRinternal/piint.h"
 #include "PR/ultraerror.h"
+
+/* 2.0G: no __osCurrentHandle, so the sync before a transfer is the PI busy wait alone */
+#undef EPI_SYNC
+#define EPI_SYNC(pihandle, stat) WAIT_ON_IOBUSY(stat)
 
 // TODO: this comes from a header
 #ident "$Revision: 1.17 $"
 
 s32 __osEPiRawStartDma(OSPiHandle* pihandle, s32 direction, u32 devAddr, void* dramAddr, u32 size) {
-#if BUILD_VERSION < VERSION_I
     register u32 stat;
-#else
-    u32 stat;
-    u32 domain;
-#endif
 
 #ifdef _DEBUG
     if ((direction != OS_READ) && (direction != OS_WRITE)) {
@@ -39,7 +43,7 @@ s32 __osEPiRawStartDma(OSPiHandle* pihandle, s32 direction, u32 devAddr, void* d
     }
 #endif
 
-    EPI_SYNC(pihandle, stat, domain);
+    EPI_SYNC(pihandle, stat);
     IO_WRITE(PI_DRAM_ADDR_REG, osVirtualToPhysical(dramAddr));
     IO_WRITE(PI_CART_ADDR_REG, K1_TO_PHYS(pihandle->baseAddress | devAddr));
 

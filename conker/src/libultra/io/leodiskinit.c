@@ -1,3 +1,7 @@
+/*
+ * Project-owned: upstream ultralib's src/io/leodiskinit.c at e24c836796, changed to match the 2.0G
+ * code of the ROM: the handle's domain and speed fields are not set.
+ */
 // This file was removed in 2.0J
 #include "PR/os_internal.h"
 #include "PR/os_libc.h"
@@ -16,17 +20,11 @@ OSPiHandle *osLeoDiskInit(void) {
     LeoDiskHandle.pulse = 6;
     LeoDiskHandle.pageSize = 6;
     LeoDiskHandle.relDuration = 2;
-#if BUILD_VERSION >= VERSION_I
-    LeoDiskHandle.domain = PI_DOMAIN2;
-#endif
 
     IO_WRITE(PI_BSD_DOM2_LAT_REG, LeoDiskHandle.latency);
     IO_WRITE(PI_BSD_DOM2_PWD_REG, LeoDiskHandle.pulse);
     IO_WRITE(PI_BSD_DOM2_PGS_REG, LeoDiskHandle.pageSize);
     IO_WRITE(PI_BSD_DOM2_RLS_REG, LeoDiskHandle.relDuration);
-#if BUILD_VERSION >= VERSION_I
-    LeoDiskHandle.speed = 0;
-#endif
 
     bzero(&LeoDiskHandle.transferInfo, sizeof(__OSTranxInfo));
 

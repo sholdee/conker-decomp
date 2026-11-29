@@ -1,13 +1,13 @@
+/*
+ * Project-owned: upstream ultralib's src/io/controller.c at e24c836796, changed to match the 2.0G code
+ * of the ROM: osContInit computes its 500 ms wait from the 64-bit osClockRate at run time (the 2.0G
+ * OS_USEC_TO_CYCLES, defined here), and __osPackRequestData clears all 16 words of the PIF RAM,
+ * pifstatus included.
+ */
 #include "PRinternal/macros.h"
 #include "PR/os_internal.h"
 #include "PRinternal/controller.h"
 #include "PRinternal/siint.h"
-
-#if BUILD_VERSION < VERSION_I
-#define CONTROLLER_INIT_DELAY_US 500000U
-#define USEC_PER_SEC 1000000U
-#define CONTROLLER_INIT_DELAY_CYCLES (CONTROLLER_INIT_DELAY_US * osClockRate / USEC_PER_SEC)
-#endif
 
 OSPifRam __osContPifRam;
 u8 __osContLastCmd;
@@ -18,6 +18,13 @@ OSMesgQueue __osEepromTimerQ ALIGNED(0x8);
 OSMesg __osEepromTimerMsg;
 
 s32 __osContinitialized = FALSE;
+
+/*
+ * 2.0G form, from the ROM: osContInit multiplies by the osClockRate global (__ll_mul) and divides by
+ * 1000000 (__ull_div). Upstream's os_convert.h has only the later, constant form.
+ */
+#undef OS_USEC_TO_CYCLES
+#define OS_USEC_TO_CYCLES(n) (((u64)(n) * osClockRate) / 1000000LL)
 
 s32 osContInit(OSMesgQueue* mq, u8* bitpattern, OSContStatus* data) {
     OSMesg dummy;
@@ -33,19 +40,11 @@ s32 osContInit(OSMesgQueue* mq, u8* bitpattern, OSContStatus* data) {
     __osContinitialized = TRUE;
 
     t = osGetTime();
-#if BUILD_VERSION < VERSION_I
-    if (CONTROLLER_INIT_DELAY_CYCLES > t) {
-        osCreateMesgQueue(&timerMesgQueue, &dummy, 1);
-        osSetTimer(&mytimer, CONTROLLER_INIT_DELAY_CYCLES - t, 0, &timerMesgQueue, &dummy);
-        osRecvMesg(&timerMesgQueue, &dummy, OS_MESG_BLOCK);
-    }
-#else
     if (t < OS_USEC_TO_CYCLES(500000)) {
         osCreateMesgQueue(&timerMesgQueue, &dummy, 1);
         osSetTimer(&mytimer, OS_USEC_TO_CYCLES(500000) - t, 0, &timerMesgQueue, &dummy);
         osRecvMesg(&timerMesgQueue, &dummy, OS_MESG_BLOCK);
     }
-#endif
 
     __osMaxControllers = 4;
 
@@ -92,11 +91,8 @@ void __osPackRequestData(u8 cmd) {
     __OSContRequesFormat requestHeader;
     s32 i;
 
-#if BUILD_VERSION < VERSION_I
+    // 2.0G: the loop runs one word further, over pifstatus
     for (i = 0; i < ARRLEN(__osContPifRam.ramarray) + 1; i++) {
-#else
-    for (i = 0; i < ARRLEN(__osContPifRam.ramarray); i++) {
-#endif
         __osContPifRam.ramarray[i] = 0;
     }
 

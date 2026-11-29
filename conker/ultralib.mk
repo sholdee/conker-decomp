@@ -1,4 +1,4 @@
-# libultra/<dir>/<file> stems built from ultralib 2.0G source (see Makefile)
+# libultra/<dir>/<file> stems built from ultralib sources (upstream main; see lib/ultralib/README.md and Makefile)
 ULTRALIB_SRCS += \
     gu/mtxutil \
     gu/ortho \

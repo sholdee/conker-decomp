@@ -1,9 +1,9 @@
-#include "PR/os_version.h"
-#if defined(_DEBUG) && BUILD_VERSION <= VERSION_G
-#include "G/os_internal_compat.h"
-#else
+/*
+ * Upstream ultralib's src/os/sethwinterrupt.c at e24c836796 with one project edit: the pre-2.0J
+ * __osHwIntTable has s32 handlers, not "struct s32". Upstream's form gives IDO warning 709 at the
+ * store, over tools/warnings_max.txt; the bytes are the same either way.
+ */
 #include "PR/os_internal.h"
-#endif
 
 // A stack frame was added to hardware interrupt handlers in 2.0J
 #if BUILD_VERSION >= VERSION_J
@@ -25,9 +25,7 @@ void __osSetHWIntrRoutine(OSHWIntr interrupt, s32 (*handler)(void), void* stackE
 
 #else
 
-#if !(defined(_DEBUG) && BUILD_VERSION <= VERSION_G)
 extern s32 (*__osHwIntTable[])(void);
-#endif
 
 void __osSetHWIntrRoutine(OSHWIntr interrupt, s32 (*handler)(void)) {
     register u32 saveMask = __osDisableInt();

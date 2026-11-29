@@ -165,7 +165,7 @@ $(BUILD_DIR)/$(SRC_DIR)/game/Os/MtxCatF/mtxcatf.c.o: OPT_FLAGS := -O3
 ULTRA_CFLAGS := -G 0 -nostdinc -non_shared -Xcpluscomm -fullwarn -woff 516,649,838,712 -Wab,-r4300_mul \
                 -D_MIPS_SZLONG=32 -D_FINALROM -DNDEBUG -DBUILD_VERSION=VERSION_G -DBUILD_VERSION_STRING=\"2.0G\" \
                 -I lib/ultralib/include -I lib/ultralib/include/compiler/ido -I lib/ultralib/include/PR \
-                -I lib/ultralib/src/gu -I lib/ultralib/src/libc -I lib/ultralib/src/os
+                -I lib/ultralib/src/gu -I lib/ultralib/src/libc
 ULTRALIB_SRCS :=
 include ultralib.mk
 $(foreach s,$(ULTRALIB_SRCS),$(eval $(BUILD_DIR)/$(SRC_DIR)/libultra/$(s).c.o: CFLAGS := $(ULTRA_CFLAGS)))

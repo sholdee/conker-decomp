@@ -1,12 +1,16 @@
+/*
+ * Project-owned: upstream ultralib's src/io/contramwrite.c at e24c836796, changed to match the 2.0G code
+ * of the ROM: before each read DMA, __osContRamWrite fills the PIF RAM with CONT_CMD_NOP and clears
+ * pifstatus, and it has no PFS_ERR_NOPACK branch; __osPackRamWriteData clears all 16 words of the PIF
+ * RAM. Also, its channel loop is written over three lines: on one line, IDO swaps two stores.
+ */
 #include "PRinternal/macros.h"
 #include "PR/os_internal.h"
 #include "PR/rcp.h"
 #include "PRinternal/controller.h"
 #include "PRinternal/siint.h"
 
-#if BUILD_VERSION >= VERSION_J
 extern s32 __osPfsLastChannel;
-#endif
 
 #define READFORMAT(ptr) ((__OSContRamReadFormat*)(ptr))
 
@@ -104,12 +108,12 @@ s32 __osContRamWrite(OSMesgQueue* mq, int channel, u16 address, u8* buffer, int 
     osRecvMesg(mq, NULL, OS_MESG_BLOCK);
 
     do {
-#if BUILD_VERSION < VERSION_I
+        // 2.0G: fill the PIF RAM block with CONT_CMD_NOP, then clear pifstatus
         for (i = 0; i < ARRLEN(__osPfsPifRam.ramarray) + 1; i++) {
             __osPfsPifRam.ramarray[i] = CONT_CMD_NOP;
         }
-        __osPfsPifRam.pifstatus = CONT_CMD_REQUEST_STATUS;
-#endif
+
+        __osPfsPifRam.pifstatus = 0;
         ret = __osSiRawStartDma(OS_READ, &__osPfsPifRam);
         osRecvMesg(mq, NULL, OS_MESG_BLOCK);
         ptr = (u8*)&__osPfsPifRam;
@@ -134,10 +138,6 @@ s32 __osContRamWrite(OSMesgQueue* mq, int channel, u16 address, u8* buffer, int 
                 
                 ret = PFS_ERR_CONTRFAIL;
             }
-#if BUILD_VERSION >= VERSION_I
-        } else {
-            ret = PFS_ERR_NOPACK;
-#endif
         }
     } while ((ret == PFS_ERR_CONTRFAIL) && retry-- >= 0);
 
@@ -152,11 +152,12 @@ static void __osPackRamWriteData(int channel, u16 address, u8 *buffer) {
     int i;
 
     ptr = (u8 *)__osPfsPifRam.ramarray;
-#if BUILD_VERSION < VERSION_I
+
+    // 2.0G: clear the whole PIF RAM block, pifstatus included
     for (i = 0; i < ARRLEN(__osPfsPifRam.ramarray) + 1; i++) {
         __osPfsPifRam.ramarray[i] = 0;
     }
-#endif
+
     __osPfsPifRam.pifstatus = CONT_CMD_EXE;
     ramreadformat.dummy = CONT_CMD_NOP;
     ramreadformat.txsize = CONT_CMD_WRITE_PAK_TX;
