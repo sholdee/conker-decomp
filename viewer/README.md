@@ -21,6 +21,12 @@ own logic (`src/runtime/`, spec in [`docs/formats/runtime.md`](../docs/formats/r
 tab has the controls (expression, eye state, blinking, look, alpha, render modes, lights, slot textures),
 and **Play** runs the game's per-frame logic.
 
+A cutscene opens on its **Playback** tab: the level, the actors with their animations and faces, the
+cutscene camera, the subtitles in the ROM's font, the voice clips and the music through the game synth,
+on one clock at the game's frame rate (Space plays, `,` and `.` step a frame, `C` switches to a free
+camera, `L` loops). The **Timeline** tab shows the tracks, keys and events
+([`docs/formats/cutscene.md`](../docs/formats/cutscene.md)).
+
 ## Develop
 - `npm test`: unit tests plus full decodes of the local ROMs. It looks for `../baserom.<ver>.z64` or
   `$CONKER_ROM_DIR/baserom.<ver>.z64`. It skips a version when it does not find the ROM.

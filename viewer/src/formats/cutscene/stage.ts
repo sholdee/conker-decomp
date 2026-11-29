@@ -24,6 +24,7 @@ import { MODEL_ANIM_GROUPS } from '../anim/index.ts';
 import { ANIM_STOP, decodeAnimTable, type AnimTable } from '../anim/table.ts';
 import { newParts, readObjectSpawns, type ObjectSpawn } from '../leveldata/structs.ts';
 import { readSpawnRecord, SPAWN_RECORD_SIZE, type SpawnRecord } from '../spawn/decode.ts';
+import { parseStream } from '../voice/stream.ts';
 import type { SeqFile } from './seqfile.ts';
 import { findEvent, type CutsceneTimeline, type TimedEvent } from './timeline.ts';
 
@@ -61,6 +62,8 @@ export interface StageFace {
   expression: number;
   morph: number;
   setDefault: boolean;
+  /** A lip-sync cue of a voice stream (face_processMessages -> face_applyScriptedExpression), not an event. */
+  lip?: boolean;
 }
 
 /** Actor.eyeCode[eye] = value + 10 (event type 9). */
@@ -297,6 +300,55 @@ export function faceSchedule(events: { track: number; list: TimedEvent[] }[], en
   return { faces, eyes };
 }
 
+/** The expression cues of a voice stream (type 0x4C 'L' messages), seconds from the stream's start. */
+function voiceCues(ex: Explorer, mp3: number): { time: number; expression: number; morph: number }[] {
+  return ex.memo(`cutscene:voiceCues:${mp3}`, (ex) => {
+    const a = ex.retailAsset([0x16, mp3]);
+    if (!a) return [];
+    try {
+      return parseStream(ex.unpacked(a))
+        .cues.filter((c) => c.type === 0x4c && c.expression !== undefined)
+        .map((c) => ({ time: c.time, expression: c.expression!, morph: c.morphDuration ?? 20 }));
+    } catch {
+      return [];
+    }
+  });
+}
+
+/**
+ * Lip sync: while a voice stream plays, cutscene_advanceTime calls face_processMessages, which applies each
+ * 'L' cue of the stream as an expression of movement_obj[gExpressionTarget] (face_applyScriptedExpression:
+ * 0 reverts to the default, 1 starts the scripted mouth cycle, others face_setExpression). Command 0x7E sets
+ * gExpressionTarget to the track's object; it is 0 (the player, spawn id 1) until then.
+ * src: src/game/Face/ScriptedExpression/scriptedexpression.c:face_processMessages, face_applyScriptedExpression;
+ *      seqevents.c:cutscene_handleEvent2 (command 0x7E); src/game/Actor/ClearActors/clearactors.c
+ */
+function lipSync(ex: Explorer, timeline: CutsceneTimeline, actors: Map<number, StageActor>) {
+  const targets: { time: number; id: number }[] = [];
+  for (const t of timeline.tracks) {
+    if (t.info?.type !== 2) continue;
+    for (const e of t.events) if (e.type === 5 && e.value === 0x7e && !e.marker) targets.push({ time: e.time, id: t.info.targetId });
+  }
+  targets.sort((a, b) => a.time - b.time);
+  const targetAt = (tick: number) => {
+    let id = 1;
+    for (const x of targets) if (x.time <= tick) id = x.id;
+    return id;
+  };
+  const tps = timeline.ticksPerSecond;
+  for (const c of timeline.voice) {
+    for (const q of voiceCues(ex, c.mp3)) {
+      const time = Math.round(c.start + q.time * tps);
+      if (c.until !== undefined && time >= c.until) continue;
+      if (time > timeline.endTime) continue;
+      // Expression 1 (the scripted mouth cycle, gScriptedExpressionMode 2) is not modelled.
+      if (q.expression === 1) continue;
+      actors.get(targetAt(time))?.faces.push({ time, expression: q.expression, morph: q.morph, setDefault: false, lip: true });
+    }
+  }
+  for (const a of actors.values()) a.faces.sort((x, y) => x.time - y.time);
+}
+
 export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeline, level: number): CutsceneStage {
   const notes: string[] = [];
   const links = new Map<string, string>();
@@ -374,6 +426,9 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
     a.faces = fs.faces;
     a.eyes = fs.eyes;
   }
+
+  // ---- lip sync: the voice streams' 'L' cues go to gExpressionTarget ----
+  if (retail) lipSync(ex, timeline, byId);
 
   // ---- world objects (type 3) ----
   const objects: StageObject[] = [];

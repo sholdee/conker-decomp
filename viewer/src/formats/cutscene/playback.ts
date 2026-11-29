@@ -242,7 +242,11 @@ function faceAt(a: StageActor, t: number): ActorFrame['face'] {
   for (const fc of a.faces) {
     if (fc.time > t) break;
     if (fc.setDefault) defaultExpression = fc.expression;
-    else if (fc.end === undefined || t < fc.end) {
+    else if (fc.lip) {
+      // A lip-sync cue holds until the next change (expressionTimer 0xFFFE); 0 reverts.
+      expression = fc.expression;
+      expressionTime = fc.time;
+    } else if (fc.end === undefined || t < fc.end) {
       expression = fc.expression;
       expressionTime = fc.time;
     } else if (expression === fc.expression) expression = 0;

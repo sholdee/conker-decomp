@@ -25,6 +25,10 @@ const SUB_INK: Rgb[] = [
   [0x3c, 0x3c, 0x3c],
 ];
 
+const clampPc = (x: number) => Math.max(0, Math.min(100, x));
+/** gViews[0].width: the game's screen is 320 pixels wide (the text is drawn in those pixels). */
+const SCREEN_W = 320;
+
 /** The bytes of page `page` of a cutscene text: a leading 0xBE / 0xBF style byte skipped, pages split at the page break. */
 function pageBytes(bytes: number[], page: number, pageBreak: number): number[] {
   const b = bytes[0] === 0xbe || bytes[0] === 0xbf ? bytes.slice(1) : bytes;
@@ -60,6 +64,15 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
   const theme = useThemeName();
   const { font } = useFont(client);
   const codes = useMemo(() => textCodes(v.version as Parameters<typeof textCodes>[0]), [v.version]);
+  // The ROM font at the game's scale: one screen pixel = stage width / 320.
+  const [textZoom, setTextZoom] = useState(2);
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setTextZoom(Math.max(1, el.clientWidth / SCREEN_W)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const run = useRef({ playing: false, base: 0, baseTick: tick, tick, speed, loop, sound });
   run.current.speed = speed;
   run.current.loop = loop;
@@ -211,12 +224,14 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
                 {subs.map((c, i) => {
                   const t = v.file.texts[c.text];
                   if (!t) return null;
-                  // The box sits at screen x %, y % = the track's pitch and yaw (config.screenXPercent / screenYPercent).
+                  // text_placeBox (TEXTBOX_SCREEN_POS): the anchor is at width * x %, height * (1 - y %), with
+                  // x %, y % = the track's pitch and yaw (config.screenXPercent / screenYPercent). The body's
+                  // angle and the view clamp are not ported: the box keeps inside the view, in proportion.
                   const s = frame.states[c.track];
-                  const [x, y] = s && (s.pitch || s.yaw) ? [s.pitch, s.yaw] : [50, 85];
+                  const [x, y] = s && (s.pitch || s.yaw) ? [clampPc(s.pitch), clampPc(100 - s.yaw)] : [50, 88];
                   return (
-                    <div class="csp-sub" key={`${c.track}-${c.start}-${i}`} title={c.content} style={{ left: `${x}%`, top: `${y}%` }}>
-                      <TextCanvas font={font} bytes={pageBytes(t.bytes, c.page, codes.pageBreak)} codes={codes} ink={SUB_INK[c.color] ?? SUB_INK[0]} center zoom={2} />
+                    <div class="csp-sub" key={`${c.track}-${c.start}-${i}`} title={c.content} style={{ left: `${x}%`, top: `${y}%`, transform: `translate(-${x}%, -${y}%)` }}>
+                      <TextCanvas font={font} bytes={pageBytes(t.bytes, c.page, codes.pageBreak)} codes={codes} ink={SUB_INK[c.color] ?? SUB_INK[0]} center zoom={textZoom} />
                     </div>
                   );
                 })}
