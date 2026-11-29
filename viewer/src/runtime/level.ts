@@ -5,7 +5,7 @@
 // src: src/game/Effects/LevelUpdate/levelupdate.c (gLevelUpdateHooks, effect_advanceLevelTexFrame)
 
 import { LEVEL_ID } from '../gen/names.ts';
-import { LEVEL_SETUP_SCROLLS, type LevelScrollCall } from '../gen/levelscroll.ts';
+import { LEVEL_SETUP_FUNCS, LEVEL_SETUP_SCROLLS, type LevelScrollCall } from '../gen/levelscroll.ts';
 import type { GameRandom } from './random.ts';
 import { textureWord, type GameTables } from './tables.ts';
 import { US_SYMBOLS } from '../gen/symbols.us.ts';
@@ -316,6 +316,11 @@ export function levelCandidates(levelId: number, t: GameTables): Record<number, 
       break;
   }
   return out;
+}
+
+/** The name of the level setup routine LevelHeader.setupCallback picks (gLevelSetupFuncs), or undefined for none. */
+export function setupRoutine(setupCallback: number | undefined): string | undefined {
+  return setupCallback ? LEVEL_SETUP_FUNCS[setupCallback] || undefined : undefined;
 }
 
 /** The texture scrolls the level's setup routine registers. */

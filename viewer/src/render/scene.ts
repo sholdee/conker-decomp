@@ -203,6 +203,25 @@ export function makeAttributes(mesh: DlResult): Record<string, THREE.BufferAttri
   };
 }
 
+/**
+ * Sets the light uniforms of one material of a built scene. Instances that share the material but stand in
+ * different lights (the characters of a level: light_pickLights per actor) call it in their onBeforeRender, with
+ * `uniformsNeedUpdate` set so that three.js uploads them for that draw.
+ */
+export function setMaterialLights(m: THREE.ShaderMaterial, l: SceneLights) {
+  const points = (l.points ?? []).slice(0, MAX_POINT_LIGHTS);
+  m.uniforms.uAmbient.value.set(...l.ambient);
+  m.uniforms.uLightColor.value.set(...l.color);
+  m.uniforms.uLightDir.value.set(...l.direction).normalize();
+  m.uniforms.uPointCount.value = points.length;
+  points.forEach((p, i) => {
+    // src: n64/vertexlight.ts:pointLightStrength (radius * 2048 / d^2)
+    m.uniforms.uPointPos.value[i].set(p.pos[0], p.pos[1], p.pos[2], p.radius * 2048);
+    m.uniforms.uPointCol.value[i].set(...p.color);
+    m.uniforms.uPointDir.value[i].set(...(p.dir ?? [0, 0, 1]));
+  });
+}
+
 export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): BuiltScene {
   const root = new THREE.Group();
   const textures = images.map((i) => (i ? makeTexture(i) : null));
@@ -284,19 +303,7 @@ export function buildScene(mesh: DlResult, images: (DecodedImage | null)[]): Bui
       }
     },
     setLights(l) {
-      const points = (l.points ?? []).slice(0, MAX_POINT_LIGHTS);
-      for (const m of materials) {
-        m.uniforms.uAmbient.value.set(...l.ambient);
-        m.uniforms.uLightColor.value.set(...l.color);
-        m.uniforms.uLightDir.value.set(...l.direction).normalize();
-        m.uniforms.uPointCount.value = points.length;
-        points.forEach((p, i) => {
-          // src: n64/vertexlight.ts:pointLightStrength (radius * 2048 / d^2)
-          m.uniforms.uPointPos.value[i].set(p.pos[0], p.pos[1], p.pos[2], p.radius * 2048);
-          m.uniforms.uPointCol.value[i].set(...p.color);
-          m.uniforms.uPointDir.value[i].set(...(p.dir ?? [0, 0, 1]));
-        });
-      }
+      for (const m of materials) setMaterialLights(m, l);
     },
     pose(bones, matrices, morph) {
       if (!poser) {

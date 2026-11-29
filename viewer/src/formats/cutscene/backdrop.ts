@@ -33,6 +33,11 @@ export interface LevelBackdrop {
   drawBackground?(renderer: THREE.WebGLRenderer, camera: THREE.Camera, background: THREE.Color, drawDistance: boolean): void;
   /** The level's lights for the actors and the world objects the stage draws (light_pickLights). */
   lights?: { actor: SceneLights; object: SceneLights };
+  /**
+   * The lights of an actor standing at `pos` (light_pickLights per actor: the point lights nearest to it, from the
+   * world pick of the last drawBackground), with Actor.maxLights `maxLights`.
+   */
+  actorLights?(pos: [number, number, number], maxLights: number): SceneLights;
   /** Models of the level that did not load. */
   problems: string[];
   note: string;

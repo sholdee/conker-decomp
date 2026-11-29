@@ -17,6 +17,7 @@ import { OBJECT_BEHAVIORS } from '../../gen/levelscene.ts';
 import { ACTOR_TYPE, CHARACTER_TYPE, LEVEL_ID, ZONE_AREA_TYPE } from '../../gen/names.ts';
 import { resolveParts } from '../../runtime/attachments.ts';
 import { actorLights, levelLightSetup } from '../../runtime/lights.ts';
+import { setupRoutine } from '../../runtime/level.ts';
 import { readGameTables } from '../../runtime/tables.ts';
 import { buildBoneMatrices } from '../anim/eval.ts';
 import { frameCountFor, parseAnimHeader } from '../anim/header.ts';
@@ -46,6 +47,12 @@ const MODEL_CONKER = typeByName.get('MODEL_CONKER')!;
 const MODEL_CONKER_MATRIX_OUTFIT = typeByName.get('MODEL_CONKER_MATRIX_OUTFIT')!;
 /** level_loadSpawnTable: player type 0 is Conker, in his Matrix outfit in these levels. */
 const MATRIX_LEVELS = ['LEVEL_W5_BANK', 'LEVEL_W5_BANK_END', 'LEVEL_W5_END_ARENA'].map((n) => levelByName.get(n));
+/**
+ * Actor.maxLights: SpawnRecord.maxLights, or with 0 five for player 0 and three for the others.
+ * src: src/game/Collision/Spawn/spawn.c:collision_allocActorLights
+ */
+const actorMaxLights = (n: number, player0: boolean) => n || (player0 ? 5 : 3);
+
 /** level_loadSpawnTable: the levels that start gSpawnRecords with the 16 multiplayer base records. */
 const MP_BASE_LEVELS = [
   'LEVEL_WMP_HEIST', 'LEVEL_WMP_TANK', 'LEVEL_WMP_BEACH', 'LEVEL_WMP_MAIN_WAR', 'LEVEL_WMP_BEACH_WAR', 'LEVEL_WMP_VOLCANO_RACE', 'LEVEL_WMP_TUNNELS',
@@ -348,6 +355,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
         record: -1, base: 0, player: 1, type, pos: [...sp0.pos], theta, vtilt, scale: [b0.xz_scale, b0.y_scale], atLoad: true,
         why: `player 1 at spawn point 0 (the spawn point depends on how the level is entered); record 0 of the ${baseWhere}`,
         interaction: b0.interactionName ?? `${b0.interaction_state}`, partSet: b0.partSet, partSetName: b0.partSetName ?? '', uniqueId: b0.unique_id, flags: b0.flags,
+        maxLights: actorMaxLights(b0.maxLights, true),
       }),
     );
   }
@@ -360,6 +368,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
       scale: [b.xz_scale, b.y_scale], atLoad: b.removed !== 1 && b.x !== 0x7fff,
       why: `record ${b.index} of the ${baseWhere}; ${b.removed === 1 ? 'removed = 1: spawned when a task asks (script_spawnActor)' : 'spawned at load'}`,
       interaction: b.interactionName ?? `${b.interaction_state}`, partSet: b.partSet, partSetName: b.partSetName ?? '', uniqueId: b.unique_id, flags: b.flags,
+      maxLights: actorMaxLights(b.maxLights, false),
     });
     characters.push(c);
     count(charReasons, c.skipped ?? (c.atLoad ? 'spawned at load (collision_trySpawnRecords)' : 'removed = 1: spawned when a task asks (script_spawnActor)'));
@@ -384,7 +393,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     const c = place({
       record: r.index, type: r.type, pos: [r.x, r.y, r.z], theta, vtilt: 0, scale: [r.xz_scale, r.y_scale], atLoad, why,
       interaction: r.interactionName ?? ACTOR_TYPE[r.interaction_state] ?? `${r.interaction_state}`, partSet: r.partSet, partSetName: r.partSetName ?? '',
-      uniqueId: r.unique_id, flags: r.flags,
+      uniqueId: r.unique_id, flags: r.flags, maxLights: actorMaxLights(r.maxLights, false),
     });
     characters.push(c);
     count(charReasons, c.skipped ?? why);
@@ -446,7 +455,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
       return undefined;
     }
   })();
-  const setup = levelLightSetup(zoneBytes);
+  const setup = levelLightSetup(zoneBytes, setupRoutine(h?.setupCallback));
   const world = actorLights(setup, false);
   const actor = actorLights(setup, true);
   const tables = (() => {

@@ -52,7 +52,7 @@ class ActorModel {
   /** Actor.hiddenBones from its parts (attach_applyOwnerEffects): collapsed in its own mesh only. */
   hiddenBones = 0;
   /** The lights of its parts (attach_draw lights the attachments with the owner's): the level's, else its own. */
-  readonly partLights: SceneLights;
+  partLights: SceneLights;
 
   readonly model: DecodedModel;
 
@@ -76,6 +76,13 @@ class ActorModel {
       this.rs = initialRuntimeState(model.runtime);
       this.showParts(applyRuntime(this.built, model, 0, this.rs, lights));
     } else if (lights) this.built.setLights(lights);
+  }
+
+  /** The lights of the actor where it stands (the backdrop's light_pickLights for it), for the actor and its parts. */
+  setLights(l: SceneLights) {
+    this.lights = l;
+    this.partLights = l;
+    this.built.setLights(l);
   }
 
   private showParts(eyeParts: number | undefined) {
@@ -176,6 +183,8 @@ export class CutsceneStage3D {
   shotSource: ShotSource = 'none';
   /** The actors' positions (ActorFrame.pos) of the last frame set, for the free camera's bounds. */
   private actorPos: Vec3[] = [];
+  /** The same by actor id, for their lights (draw). */
+  private actorAt = new Map<number, Vec3>();
   private onModeChange = new Set<(m: CameraMode) => void>();
 
   private host: HTMLElement;
@@ -361,6 +370,7 @@ export class CutsceneStage3D {
   setFrame(fr: StageFrame, gameFrame: number) {
     const st = this.v.stage;
     this.actorPos = fr.actors.map((a) => a.pos);
+    fr.actors.forEach((a, i) => this.actorAt.set(st.actors[i].id, a.pos));
     fr.actors.forEach((a, i) => {
       const m = this.actors.get(st.actors[i].id);
       const pose = m?.update(a, this.clip, this.sine, gameFrame);
@@ -491,6 +501,15 @@ export class CutsceneStage3D {
       r.autoClear = false;
       this.scene.background = null;
       b.drawBackground(r, this.camera, this.background, this.mode === 'cutscene');
+      // Each actor's own lights where it stands, from the world pick the backdrop just made for this camera.
+      // Actor.maxLights of a cutscene actor: 3, the spawn default for an actor that is not player 0 (labelled).
+      if (b.actorLights)
+        for (const [id, m] of this.actors) {
+          const p = this.actorAt.get(id);
+          if (!p) continue;
+          m.setLights(b.actorLights(p, 3));
+          this.parts.get(id)?.rig.setLights(m.partLights);
+        }
     } else {
       r.autoClear = true;
       this.scene.background = this.background;

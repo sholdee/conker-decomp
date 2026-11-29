@@ -72,7 +72,7 @@ for (const job of jobs) {
     const t0 = Date.now();
     const r = (await page.evaluate((s) => window.fidelity.render(s), { ...spec, pixelOffset: offset, minLevel } as SceneSpec)) as SceneResult;
     rendered.set(`${job.def.id}/${name}`, { color: fromRgba(bytes(r.color), spec.width * ss, spec.height * ss), ids: bytes(r.ids), materials: r.materials });
-    console.error(`rendered ${job.def.id}/${name} in ${Date.now() - t0} ms`);
+    console.error(`rendered ${job.def.id}/${name} in ${Date.now() - t0} ms${r.warnings.length ? `: ${r.warnings.join('; ')}` : ''}`);
   }
 }
 await browser.close();

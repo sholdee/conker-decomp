@@ -15,7 +15,9 @@ import type { DecodedModel } from '../../src/formats/model/common.ts';
 import { decodeCharacterModel } from '../../src/formats/model/index.ts';
 import type { DlColor } from '../../src/n64/dl.ts';
 import { buildScene, type FilterMode } from '../../src/render/scene.ts';
-import { initialRuntimeState, runtimeFrame } from '../../src/runtime/model.ts';
+import { levelLightFrame } from '../../src/formats/level/lights3d.ts';
+import type { LevelScene } from '../../src/formats/level/types.ts';
+import { initialRuntimeState, runtimeFrame, stepRuntime } from '../../src/runtime/model.ts';
 import { withRenderModeTable } from '../../src/runtime/rendermode.ts';
 
 export interface SceneSpec {
@@ -33,6 +35,17 @@ export interface SceneSpec {
   scissor?: { ulx: number; uly: number; lrx: number; lry: number };
   /** Character models: the bone matrices of the capture, by matrix slot (model to world). */
   pose?: (number[] | null)[];
+  /**
+   * The view's clock: game frames since the level start (the capture's frame count). The run-time state is stepped
+   * that far before the render (light effects, texture scrolls, level texture binds). Default 0.
+   */
+  clock?: number;
+  /**
+   * A character model lit as the assembled level lights it (formats/level/lights3d.ts): the level's actor ambient and
+   * directional colour and the point lights light_pickLights gives the level's placement of this character type that
+   * is nearest to `pos` (the captured actor), with the level clock at `clock` and the capture's camera.
+   */
+  placement?: { level: number; type: number; pos: number[]; player: boolean };
   /** Parts to show. Default: the parts the view shows when it opens. */
   parts?: number[];
   /** Injected state. Absent fields keep what the view shows by default. */
@@ -114,8 +127,15 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
   const warnings: string[] = [];
   let materials = v.mesh.materials;
   const rt0 = v.runtime;
-  const s0 = rt0 ? initialRuntimeState(rt0) : undefined;
-  const frame = rt0 && s0 ? runtimeFrame(rt0, s0) : undefined;
+  let s0 = rt0 ? initialRuntimeState(rt0) : undefined;
+  if (rt0 && s0) for (let k = 0; k < (spec.clock ?? 0); k++) s0 = stepRuntime(rt0, s0);
+  // The camera as light_pickLights reads it: the eye and a point ahead of it, from the game's view matrix (an N64
+  // matrix is the column-major array of its transpose: the inverse's translation is the eye, its third row the
+  // direction behind the camera).
+  const viewInv = new THREE.Matrix4().fromArray(spec.view).invert().elements;
+  const eye: [number, number, number] = [viewInv[12], viewInv[13], viewInv[14]];
+  const camera = { eye, target: [eye[0] - viewInv[8] * 1000, eye[1] - viewInv[9] * 1000, eye[2] - viewInv[10] * 1000] as [number, number, number] };
+  const frame = rt0 && s0 ? runtimeFrame(rt0, s0, { camera }) : undefined;
   const table = spec.renderModeTable ?? frame?.renderModeTable;
   if (table && table !== rt0?.renderModes.initial) materials = withRenderModeTable(materials, table);
   const gm = spec.geometryModeSet;
@@ -127,6 +147,29 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
   built.setLodScale?.(spec.ss);
   if (spec.minLevel !== undefined) for (const m of built.materials) m.uniforms.uMinLevel.value = spec.minLevel;
   if (frame) applyRuntimeFrame(built, v, frame, 'game');
+  if (spec.placement) {
+    const pl = spec.placement;
+    const scene = (await ex!.decode(ex!.asset(`lvl/${pl.level}`)!)).value as LevelScene;
+    const geo = (await ex!.decode(ex!.asset(`t/4/${pl.level}`)!)).value as DecodedModel;
+    let gs = geo.runtime ? initialRuntimeState(geo.runtime) : undefined;
+    if (geo.runtime && gs) for (let k = 0; k < (spec.clock ?? 0); k++) gs = stepRuntime(geo.runtime, gs);
+    const d2 = (c: LevelScene['characters'][number]) => (c.pos[0] - pl.pos[0]) ** 2 + (c.pos[1] - pl.pos[1]) ** 2 + (c.pos[2] - pl.pos[2]) ** 2;
+    let best = -1;
+    scene.characters.forEach((c, i) => {
+      if (c.type === pl.type && !c.skipped && (best < 0 || d2(c) < d2(scene.characters[best]))) best = i;
+    });
+    // The player: the scene places player 1 with the level's player type; the game may draw it with another model
+    // of the same character (Conker's model 1).
+    if (best < 0 && pl.player) best = scene.characters.findIndex((c) => c.player === 1);
+    if (best < 0) warnings.push(`no placement of type ${pl.type} in level ${pl.level}`);
+    else {
+      warnings.push(`placement ${best} (record ${scene.characters[best].record}), ${Math.sqrt(d2(scene.characters[best])).toFixed(0)} units from the captured actor`);
+      const l = levelLightFrame(scene, geo.runtime, gs, camera).character(best);
+      const c255 = (c: number[]) => c.map((x) => Math.round(x * 255)).join(',');
+      warnings.push(`ambient ${c255(l.ambient)} directional ${c255(l.color)} points ${(l.points ?? []).map((p) => `r${p.radius} ${c255(p.color)}`).join(' ')}`);
+      built.setLights(l);
+    }
+  }
 
   // The camera: the game's matrices as they are. An N64 matrix (row vectors, row-major) has the same 16
   // numbers in the same order as the column-major array of its transpose, which is what three.js takes.
