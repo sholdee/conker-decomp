@@ -4284,11 +4284,11 @@ void actor_runPlayerAction(Actor *actor, s32 buttons, s32 pressed, f32 height, s
     }
 
     if ((state != 0) && (actor->mv->transport == 0)) {
-        result = func_15065A5C(actor, buttons, pressed, height, nested, state, stunned, expired, held);
+        result = actor_updateContextB(actor, buttons, pressed, height, nested, state, stunned, expired, held);
     }
 
     if ((actor->mv->inst_context != 0) || (pressed & 0x4000)) {
-        func_150642AC(actor, pressed, height, held, result);
+        actor_runInstContextAndBMove(actor, pressed, height, held, result);
     }
 }
 /*

@@ -1561,11 +1561,11 @@ actor_findLinked	0x15063C60	548	game	c		build/src/game/Actor/ActorActions/actora
 actor_tryStartBAction	0x15063E84	284	game	c		build/src/game/Actor/ActorActions/actoractions.c.o
 actor_fireShot	0x15063FA0	568	game	c		build/src/game/Actor/ActorActions/actoractions.c.o
 actor_pickRandomAnim	0x150641D8	212	game	c		build/src/game/Actor/ActorActions/actoractions.c.o
-func_150642AC	0x150642AC	1780	game	c		build/src/game/Actor/ActorActions/actoractions.c.o
+actor_runInstContextAndBMove	0x150642AC	1780	game	c		build/src/game/Actor/ActorActions/actoractions.c.o
 actor_copyAnimPosition	0x150649A0	116	game	c		build/src/game/Actor/ActorActions/actoractions.c.o
 actor_syncAnimToLinked	0x15064A14	384	game	c		build/src/game/Actor/ActorActions/actoractions.c.o
 actor_updateMoveAnim	0x15064B94	3784	game	c		build/src/game/Actor/ActorActions/actoractions.c.o
-func_15065A5C	0x15065A5C	19348	game	c		build/src/game/Actor/ActorActions/actoractions.c.o
+actor_updateContextB	0x15065A5C	19348	game	c		build/src/game/Actor/ActorActions/actoractions.c.o
 actor_hitBurstDebris	0x1506A5F0	268	game	c		build/src/game/Actor/MovementHit/movementhit.c.o
 actor_hitAttachBloodDrip	0x1506A6FC	40	game	c		build/src/game/Actor/MovementHit/movementhit.c.o
 actor_hitShotImpact	0x1506A724	60	game	c		build/src/game/Actor/MovementHit/movementhit.c.o
@@ -1575,7 +1575,7 @@ func_1506A83C	0x1506A83C	40	game	c		build/src/game/Actor/MovementHit/movementhit
 actor_hitSpawnFlash	0x1506A864	260	game	c		build/src/game/Actor/MovementHit/movementhit.c.o
 func_1506A968	0x1506A968	160	game	c		build/src/game/Actor/MovementHit/movementhit.c.o
 actor_hitSpawnTrails	0x1506AA08	64	game	c		build/src/game/Actor/MovementHit/movementhit.c.o
-func_1506AA48	0x1506AA48	152	game	c		build/src/game/Actor/MovementHit/movementhit.c.o
+actor_hitSpawnFlamethrower	0x1506AA48	152	game	c		build/src/game/Actor/MovementHit/movementhit.c.o
 actor_hitBloodImpacts	0x1506AAE0	156	game	c		build/src/game/Actor/MovementHit/movementhit.c.o
 func_1506AB7C	0x1506AB7C	72	game	c		build/src/game/Actor/MovementHit/movementhit.c.o
 func_1506ABC4	0x1506ABC4	72	game	c		build/src/game/Actor/MovementHit/movementhit.c.o
@@ -1816,7 +1816,7 @@ event_runSurfaceHandler	0x15071DF4	44	game	c		build/src/game/Event/TimedEvent/ti
 event_setIntelAccel	0x15071E20	28	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_setIntelDecel	0x15071E3C	28	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_playIntelAnimSeq	0x15071E58	124	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
-func_15071ED4	0x15071ED4	64	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
+event_playPostDeathAnim	0x15071ED4	64	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 func_15071F14	0x15071F14	64	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_startDeathCountdown	0x15071F54	44	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_skipNextEventInCutscene	0x15071F80	48	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
@@ -1884,7 +1884,7 @@ event_setBouncePercent	0x15073F5C	28	game	c		build/src/game/Event/TimedEvent/tim
 func_15073F78	0x15073F78	40	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_spawnThrownItem	0x15073FA0	1700	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_setWeaponStatus	0x15074644	32	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
-func_15074664	0x15074664	140	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
+event_setWearingGasMask	0x15074664	140	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_dealDamage	0x150746F0	244	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_setOwnerState	0x150747E4	92	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_addShotsFired	0x15074840	48	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
@@ -4287,7 +4287,7 @@ effect_spawnFloorPointTracker	0x1514DC5C	40	game	c		build/src/game/Effects/Actor
 effect_hidePart1	0x1514DC84	20	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 effect_hideParts4And8To10	0x1514DC98	20	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 effect_attachArmyHelmet	0x1514DCAC	72	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
-func_1514DCF4	0x1514DCF4	56	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
+effect_attachGasMask	0x1514DCF4	56	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 func_1514DD2C	0x1514DD2C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 func_1514DD4C	0x1514DD4C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 func_1514DD6C	0x1514DD6C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
@@ -5244,7 +5244,7 @@ particle_updateZoneEmitter	0x151A6600	1208	game	c		build/src/game/Particle/Regio
 particle_shutZoneEmitter	0x151A6AB8	88	game	c		build/src/game/Particle/RegionEmitter/regionemitter.c.o
 effect_destroyZoneEmitter	0x151A6B10	44	game	c		build/src/game/Particle/RegionEmitter/regionemitter.c.o
 effect_freeZoneEmitter	0x151A6B3C	44	game	c		build/src/game/Particle/RegionEmitter/regionemitter.c.o
-func_151A6B68	0x151A6B68	112	game	c		build/src/game/Particle/RegionEmitter/regionemitter.c.o
+particle_hitActorWithFireInZone	0x151A6B68	112	game	c		build/src/game/Particle/RegionEmitter/regionemitter.c.o
 effect_findZoneEffect	0x151A6BD8	184	game	c		build/src/game/Particle/RegionEmitter/regionemitter.c.o
 func_151A6C90	0x151A6C90	624	game	c		build/src/game/Effects/DebrisBurst/debrisburst.c.o
 blood_spawnDebris	0x151A6F00	1260	game	c		build/src/game/Effects/BloodDebris/blooddebris.c.o

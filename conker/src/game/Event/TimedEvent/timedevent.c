@@ -170,7 +170,7 @@ void (*gAnimStateProcs[])(void) = {
     event_emptyAnimState20, func_1506B5B4, func_1506B5CC, NULL,
     event_freezeAndFade, event_doNothing, event_doNothing, event_doNothing,
     NULL, event_emptyAnimState29, NULL, event_pickTurnAnim,
-    event_clearScriptTimer, event_finishHardLanding, func_15071ED4, func_15071F14,
+    event_clearScriptTimer, event_finishHardLanding, event_playPostDeathAnim, func_15071F14,
     event_repickPissedWalk, func_1506B82C, event_pickCommonPissedWalk, event_removeSelf,
     event_playPissingAnim, event_setPissedUp, event_playFollowUpAnim, event_clearIdleDelay,
     func_1506B860, func_1506B88C, event_endContextAction, func_1506B91C,
@@ -219,7 +219,7 @@ static EventHandler *gTimedEventProcs[] = {
     event_playSound2Range4000, event_playSound2Range1300, event_playSound1Range1300, event_setBodyRadius,
     event_detachObjectById, func_15073DA4, func_1506B82C, event_setBouncePercent,
     event_clearNoShove, func_15073F78, event_startMp3TrackRange1800, event_spawnThrownItem,
-    event_dealDamage, event_setWeaponStatus, func_15074664, event_setOwnerState,
+    event_dealDamage, event_setWeaponStatus, event_setWearingGasMask, event_setOwnerState,
     event_addShotsFired, event_skipEventsOnTaskBit, func_15073E2C, func_15073EA4,
     func_15073F1C,
 };
@@ -2955,7 +2955,7 @@ void event_playIntelAnimSeq(void) {
     actor_playAnim(gCurrentActor, gCurrentActor->intel_animseq, 1.2f, 3.0f, gEventResult, 0.0f, 0);
 }
 
-void func_15071ED4(void) {
+void event_playPostDeathAnim(void) {
     actor_playAnim(gCurrentActor, 89, 1.0f, 3.0f, 0.0f, 0.0f, 0);
 }
 
@@ -3892,7 +3892,7 @@ void event_setWeaponStatus(void) {
     gCurrentActor->mv->weapon_status = gEventParam;
 }
 
-void func_15074664(void) {
+void event_setWearingGasMask(void) {
     if (gCurrentActor->mv != NULL) {
         if (gEventParam == 1) {
             audio_setMixFallback(5);

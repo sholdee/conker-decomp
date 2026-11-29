@@ -395,7 +395,7 @@ u16 actor_pickRandomAnim(Actor *obj, u16 animA, u16 animB, u16 animC) {
 
 /* Handles the scripted move requested in unk7B, then the default B-button move; plays the
  * chosen animation unless `noPlay` is set. */
-void func_150642AC(Actor *actor, s32 buttons, f32 height, s32 noPlay, s32 lockB) {
+void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noPlay, s32 lockB) {
     s32 anim;
     f32 speed;
     f32 blend;
@@ -443,7 +443,7 @@ void func_150642AC(Actor *actor, s32 buttons, f32 height, s32 noPlay, s32 lockB)
             break;
         case 3:
             gEventParam = 1;
-            func_15074664();
+            event_setWearingGasMask();
             if (actor->inwater != 0 || (s32)actor->shad != 0) {
                 collision_createPartSet(actor, PART_SET_GAS_MASK, 1.0f, 0);
                 actor->mv->weapon_status = WEAPON_STATUS_READY;
@@ -458,7 +458,7 @@ void func_150642AC(Actor *actor, s32 buttons, f32 height, s32 noPlay, s32 lockB)
             break;
         case 4:
             gEventParam = 0;
-            func_15074664();
+            event_setWearingGasMask();
             if (actor->inwater != 0 || (s32)actor->shad != 0) {
                 collision_removePartSet(actor, PART_SET_GAS_MASK);
                 actor->mv->weapon_status = WEAPON_STATUS_NONE;
@@ -1026,7 +1026,7 @@ static const u16 D_800996D0[] = { 0x01A4, 0x0350, 0 };
 /* Per-frame handler for the object's held item / special action `act`: starts, steps and ends
  * it from the held and pressed buttons. Returns the animation started (0 or 999 for none), or
  * 1000 when the action consumed the input. */
-s32 func_15065A5C(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height, s32 nested, s32 act, s32 isStunned, s32 expired, s32 noPlay) {
+s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height, s32 nested, s32 act, s32 isStunned, s32 expired, s32 noPlay) {
     s32 anim;
     f32 speed;
     f32 blend;

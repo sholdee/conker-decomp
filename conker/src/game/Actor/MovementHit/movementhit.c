@@ -119,7 +119,7 @@ void actor_hitSpawnTrails(Actor *obj, s32 arg) {
 
 /* Hit handler 9: spawns a flamethrower controller (tick 35, flamethrower_updateController) for obj, whose flame
  * stays alive while obj's animation is one of the two in arg. */
-void func_1506AA48(Actor *obj, FlameAliveAnims *arg) {
+void actor_hitSpawnFlamethrower(Actor *obj, FlameAliveAnims *arg) {
     TimedEffect *effect;
     struct {
         ActorRef ref;
@@ -172,7 +172,7 @@ void actor_hitSpawnWaveTrail(Actor *obj, s32 arg) {
    second argument. */
 static void (*gActorHitHandlers[])() = {
     actor_hitBurstDebris, actor_hitAttachBloodDrip, actor_hitShotImpact, actor_hitMidpointImpact, func_1506A79C,
-    func_1506A83C, actor_hitSpawnFlash, func_1506A968, actor_hitSpawnTrails, func_1506AA48,
+    func_1506A83C, actor_hitSpawnFlash, func_1506A968, actor_hitSpawnTrails, actor_hitSpawnFlamethrower,
     actor_hitBloodImpacts, func_1506AB7C, actor_hitSpawnRibbon, actor_hitSpawnWaveTrail, func_1506ABC4,
 };
 

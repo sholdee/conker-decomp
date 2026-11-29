@@ -785,7 +785,7 @@ void effect_attachArmyHelmet(Actor *obj) {
     collision_createPartSet(obj, PART_SET_CIGAR, 1.0f, 0);
 }
 
-void func_1514DCF4(Actor *obj) {
+void effect_attachGasMask(Actor *obj) {
     if (obj->mv != NULL) {
         obj->mv->unk94 = 1;
     }

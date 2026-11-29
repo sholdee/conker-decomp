@@ -457,7 +457,7 @@ void effect_freeZoneEmitter(ZoneEmitter *obj) {
 
 /* TriggerZone handler: sends message 0x60034 to `target` with its facing angle and the index of the actor
  * of the zone's ZoneEffect (-1 if none). */
-void func_151A6B68(Actor *target, TriggerZone *zone) {
+void particle_hitActorWithFireInZone(Actor *target, TriggerZone *zone) {
     ZoneEffect *obj;
     Actor *actor;
     s32 actorIndex;

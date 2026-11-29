@@ -324,11 +324,11 @@ Actor *actor_findLinked(Actor *actor, s32 id);
 s32 actor_tryStartBAction(Actor *actor, u16 anim, u16 flags, s32 action, s32 buttons);
 void actor_fireShot(Actor *actor, s32 kind);
 u16 actor_pickRandomAnim(Actor *obj, u16 animA, u16 animB, u16 animC);
-void func_150642AC(Actor *actor, s32 buttons, f32 height, s32 noPlay, s32 lockB);
+void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noPlay, s32 lockB);
 void actor_copyAnimPosition(s32 srcIndex, s32 dstIndex);
 void actor_syncAnimToLinked(Actor *actor);
 s32 actor_updateMoveAnim(Actor *actor, f32 vel, f32 arg2, s32 overrideAnim, f32 moveSpeed);
-s32 func_15065A5C(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height, s32 nested, s32 act, s32 isStunned,
+s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height, s32 nested, s32 act, s32 isStunned,
                   s32 expired, s32 noPlay);
 
 /* game/Actor/MovementHit/movementhit.c */
@@ -341,7 +341,7 @@ void func_1506A83C(Actor *obj, s32 arg);
 void actor_hitSpawnFlash(Actor *obj, s32 arg);
 void func_1506A968(Actor *obj, s32 arg);
 void actor_hitSpawnTrails(Actor *obj, s32 arg);
-void func_1506AA48(Actor *obj, FlameAliveAnims *arg);
+void actor_hitSpawnFlamethrower(Actor *obj, FlameAliveAnims *arg);
 void actor_hitBloodImpacts(Actor *obj, s32 arg);
 void func_1506AB7C(Actor *obj, ImpactBlastArgs *arg);
 void func_1506ABC4(Actor *obj, ImpactBlastArgs *arg);

@@ -678,7 +678,7 @@ enum WeaponStatus {
 /*
  * ActorCtl.context_b, rt_context_b and defaultContext (original names): the B-button context. A zone or a script sets
  * context_b (bit 0x80 locks it against zones: text_queueObjectText, text_lockObjectText); the per-frame caller in
- * game/Actor/ActorMotion/actormotion.c picks the context (it forces some of them) and func_15065A5C runs it;
+ * game/Actor/ActorMotion/actormotion.c picks the context (it forces some of them) and actor_updateContextB runs it;
  * rt_context_b is the context in progress. A context id is a text id too (text_queueObjectText, text_isAvailable).
  * In multiplayer each held item is a context (mp_getItemAttachSet). A value without a clear meaning stays a number.
  */

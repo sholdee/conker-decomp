@@ -3,7 +3,7 @@ func_1514D96C  # game/Effects/ActorAttachments/actorattachments.c
 func_1514DA38  # game/Effects/ActorAttachments/actorattachments.c
 func_1514DB58  # game/Effects/ActorAttachments/actorattachments.c
 effect_attachEffectsToLargeTank  # game/Effects/ActorAttachments/actorattachments.c
-func_1514DCF4  # game/Effects/ActorAttachments/actorattachments.c
+effect_attachGasMask  # game/Effects/ActorAttachments/actorattachments.c
 func_1514DD2C  # game/Effects/ActorAttachments/actorattachments.c
 func_1514DD4C  # game/Effects/ActorAttachments/actorattachments.c
 func_1514DD6C  # game/Effects/ActorAttachments/actorattachments.c
@@ -66,7 +66,7 @@ func_151BEEE0  # game/Effects/StatCounter/statcounter.c
 func_150D7928  # game/Effects/TintedObject/tintedobject.c
 func_151D7724  # game/Effects/Trail/AnchoredTrail/anchoredtrail.c
 func_151D7770  # game/Effects/Trail/AnchoredTrail/anchoredtrail.c
-func_151A6B68  # game/Effects/ZoneEffect/zoneeffect.c
+particle_hitActorWithFireInZone  # game/Effects/ZoneEffect/zoneeffect.c
 func_150DE320  # game/Effects/ZonePairEmitter/zonepairemitter.c
 particle_spawnRandomScreenBulletHit  # game/Particle/EmissionSource/emissionsource.c
 func_150C1F60  # game/Particle/PuffSprays/puffsprays.c
@@ -149,7 +149,7 @@ func_1506FEF8  # game/Event/TimedEvent/timedevent.c
 func_1506FF24  # game/Event/TimedEvent/timedevent.c
 func_15071A64  # game/Event/TimedEvent/timedevent.c
 func_15071B18  # game/Event/TimedEvent/timedevent.c
-func_15071ED4  # game/Event/TimedEvent/timedevent.c
+event_playPostDeathAnim  # game/Event/TimedEvent/timedevent.c
 func_15071F14  # game/Event/TimedEvent/timedevent.c
 event_playPissingAnim  # game/Event/TimedEvent/timedevent.c
 event_setPissedUp  # game/Event/TimedEvent/timedevent.c
@@ -165,7 +165,7 @@ func_15073E2C  # game/Event/TimedEvent/timedevent.c
 func_15073EA4  # game/Event/TimedEvent/timedevent.c
 func_15073F1C  # game/Event/TimedEvent/timedevent.c
 func_15073F78  # game/Event/TimedEvent/timedevent.c
-func_15074664  # game/Event/TimedEvent/timedevent.c
+event_setWearingGasMask  # game/Event/TimedEvent/timedevent.c
 func_15074C00  # game/Event/TimedEvent/timedevent.c
 func_15074E80  # game/Event/TimedEvent/timedevent.c
 func_15074EE8  # game/Event/TimedEvent/timedevent.c
