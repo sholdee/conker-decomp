@@ -209,6 +209,7 @@ code, .mono { font-family: var(--mono); font-size: 12.5px; }
 .mv-lane { width: 100%; height: 40px; display: block; cursor: pointer; }
 .mv-scrub { flex: 1; min-width: 140px; accent-color: var(--accent); }
 .mv-anims .mv-row { gap: 6px; }
+.mv-anims > .mv-row:first-child { position: sticky; top: 0; z-index: 1; background: var(--panel); }
 .mv-anim-q { flex: 1; min-width: 0; }
 .mv-anim { display: flex; width: 100%; gap: 8px; align-items: center; padding: 3px 6px; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .mv-anim:hover { background: var(--accent-soft); }

@@ -117,10 +117,11 @@ for (const ver of ALL) {
           const src = clipSource(ex, an);
           const trs = sampleClipTRS(src, bones, { closeLoop: true });
           expect(trs.times.length).toBe(an.numFrames + 1);
-          for (const b of trs.bones) for (const arr of [b.t, b.r, b.s]) for (const x of arr) expect(Number.isFinite(x)).toBe(true);
-          // Every 7th frame and the last: the glTF composition of the samples is the game's pose.
+          let bad = 0;
+          for (const b of trs.bones) for (const arr of [b.t, b.r, b.s]) for (const x of arr) if (!Number.isFinite(x)) bad++;
+          if (bad) throw new Error(`${a.id} ${an.name}: ${bad} values are not finite`);
+          // Every frame: the glTF composition of the samples is the game's pose.
           for (let fr = 0; fr < an.numFrames; fr++) {
-            if (fr % 7 && fr !== an.numFrames - 1) continue;
             const want = buildBoneMatrices({ h: src.header, frames: src.frames, numFrames: src.numFrames, frame: fr }, bones, { sine: src.sine ?? undefined }).matrices;
             const got = composeWorld(trs, parents, fr);
             for (let i = 0; i < bones.length; i++) {

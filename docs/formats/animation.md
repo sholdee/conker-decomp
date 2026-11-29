@@ -21,11 +21,15 @@ that no anim id plays. Two anim ids can play the same clip; each is listed. A cl
 `skipped`, when its bone count differs from the model's (`numBones` of the header against the model's bone records)
 or when its header says it has stored frames and its frames entry is empty.
 
-| ROM | models with anims | anims | frames | left out |
-|---|---|---|---|---|
-| US | see the test log | | | |
+| ROM | character models | with anims | anims (all models) | frames | distinct skeletons |
+|---|---|---|---|---|---|
+| US | 183 | 168 | 18 697 | 1 126 266 | 165 |
+| EU | 183 | 168 | 18 697 | 1 126 266 | 165 |
+| debug | 184 | 168 | 18 551 | 1 118 801 | 165 |
+| ECTS | (not mapped) | | | | |
 
-`test/animexport.test.ts` prints these numbers for each ROM.
+`test/animexport.test.ts` prints these numbers for each ROM. The models of one anim group share the clips but not
+always the bone offsets, so most of them sample differently.
 
 Conker (`t/1/0`) has 856 anims: its table has 857 entries, which play the 766 clips of bank 02 [0] (91 entries share
 a clip with another). The one left out, `anim 0x144`, plays a 32-bone clip; Conker has 28 bones. Three single-bone models (0x13, 0x4D,
