@@ -1,3 +1,8 @@
+/*
+ * Project-owned: upstream ultralib's src/io/contramread.c at e24c836796, changed to match the 2.0G code
+ * of the ROM: before each read DMA, __osContRamRead fills the PIF RAM with CONT_CMD_NOP and clears
+ * pifstatus, and it has no PFS_ERR_NOPACK branch; __osPackRamReadData clears all 16 words of the PIF RAM.
+ */
 #include "PRinternal/macros.h"
 #include "PR/os_internal.h"
 #include "PR/rcp.h"
@@ -92,12 +97,12 @@ s32 __osContRamRead(OSMesgQueue* mq, int channel, u16 address, u8* buffer) {
     osRecvMesg(mq, NULL, OS_MESG_BLOCK);
 
     do {
-#if BUILD_VERSION < VERSION_I
+        // 2.0G: fill the PIF RAM block with CONT_CMD_NOP, then clear pifstatus
         for (i = 0; i < ARRLEN(__osPfsPifRam.ramarray) + 1; i++) {
             __osPfsPifRam.ramarray[i] = CONT_CMD_NOP;
         }
-        __osPfsPifRam.pifstatus = CONT_CMD_REQUEST_STATUS;
-#endif
+
+        __osPfsPifRam.pifstatus = 0;
         ret = __osSiRawStartDma(OS_READ, &__osPfsPifRam);
         osRecvMesg(mq, NULL, OS_MESG_BLOCK);
         ptr = (u8*)&__osPfsPifRam;
@@ -127,10 +132,6 @@ s32 __osContRamRead(OSMesgQueue* mq, int channel, u16 address, u8* buffer) {
                     *buffer++ = ramreadformat.data[i];
                 }
             }
-#if BUILD_VERSION >= VERSION_I
-        } else {
-            ret = PFS_ERR_NOPACK;
-#endif
         }
     } while ((ret == PFS_ERR_CONTRFAIL) && retry-- >= 0);
 
@@ -145,11 +146,12 @@ static void __osPackRamReadData(int channel, u16 address) {
     int i;
 
     ptr = (u8 *)__osPfsPifRam.ramarray;
-#if BUILD_VERSION < VERSION_I
+
+    // 2.0G: clear the whole PIF RAM block, pifstatus included
     for (i = 0; i < ARRLEN(__osPfsPifRam.ramarray) + 1; i++) {
         __osPfsPifRam.ramarray[i] = 0;
     }
-#endif
+
     __osPfsPifRam.pifstatus = CONT_CMD_EXE;
     ramreadformat.dummy = CONT_CMD_NOP;
     ramreadformat.txsize = CONT_CMD_READ_PAK_TX;
@@ -174,3 +176,4 @@ static void __osPackRamReadData(int channel, u16 address) {
 }
 
 #endif
+
