@@ -42,7 +42,7 @@ export interface VersionInfo {
 }
 
 /** .data tables the extractor reads out of the game's own data. */
-export type DataSymbol = 'gTextureRomSizes' | 'gParticleTexInfos';
+export type DataSymbol = 'gTextureRomSizes' | 'gParticleTexInfos' | 'gScriptStartHandlers';
 
 const ROM_SIZE = 0x4000000;
 
@@ -75,6 +75,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     gameRzip: 0x427b0,
     debugger: { start: 0x19ede8, end: 0x1a3b40 },
     pageKey: 0x8039ccca,
+    dataVram: 0x80082eb0, // game_data vram, conker.eu.yaml
     texturePool: { start: 0x1a3b40, end: 0xab223e, count: 7764 },
     rootTable: 0xab2240,
     fixed: [
@@ -91,6 +92,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     gameRzip: 0x22240,
     debugger: { start: 0x189840, end: 0x199ba0 },
     pageKey: 0x8039ccca,
+    dataVram: 0x8005b0f0, // game_data vram, conker.debug.yaml
     texturePool: { start: 0x199ba0, end: 0xabbcfd, count: 7810 },
     rootTable: 0xabbd00,
     fixed: [

@@ -3,4 +3,5 @@
 export const US_SYMBOLS = {
   gTextureRomSizes: 0x80091D20,
   gParticleTexInfos: 0x80095CE0,
+  gScriptStartHandlers: 0x80088420,
 } as const;
