@@ -608,3 +608,32 @@ export const OBJ_SCRIPT_HANDLERS: readonly string[] = [
   'script_callHandler',
 ];
 
+/** gAttachHooks (src/game/Attach/Attachment/attachment.c) */
+export const ATTACH_HOOKS: readonly string[] = [
+  '',
+  'attach_hookScrollTexH',
+  'attach_hookCycleTexture',
+  'attach_hookFrameTile',
+  'beam_hookFrameTexture',
+  'attach_hookHeldProp',
+  'attach_hookPlayOnce',
+  'attach_hookRemoveWhenDry',
+  'attach_hookFlashingLight',
+  'attach_hookFollowAnim',
+  'attach_hookSpawnProjectile',
+  'func_15033440',
+  'func_150DFDD0',
+  'attach_scrollTile',
+  'func_1503378C',
+  'attach_hookToggleTexture',
+  'attach_hookStateEffect',
+  'attach_hookScrollTileSound',
+  'attach_hookDelayedSound',
+  'attach_hookScrollTexV',
+  'attach_hookRemoveWhenHidden',
+  'beam_hookSlideTexture',
+  'attach_hookRemoveInWater',
+  'func_15033F0C',
+  'func_15033F70',
+];
+

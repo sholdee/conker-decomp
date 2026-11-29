@@ -16,6 +16,7 @@ import { CutsceneAudio, type AudioOptions } from './audio.ts';
 import type { CutsceneValue } from './index.ts';
 import { clockOf, frameCount, frameOf, letterboxBars, sampleFrame, secondsAt, shotAt, subtitlesAt, tickAt, tickOfFrame, type StageFrame } from './playback.ts';
 import { CutsceneStage3D, type CameraMode, type StageLoadProgress } from './stage3d.ts';
+import { activePartSets } from './stage.ts';
 
 const SPEEDS = [0.25, 0.5, 1, 2];
 /** The subtitle colours of cutscene_handleEvent1 (src: seqevents.c: colors[3][3]). Game colours, drawn over the game image. */
@@ -358,6 +359,11 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
                       ? ' · no anim: bind pose'
                       : ' · no anim'}
                   {fa && fa.face.expression ? ` · expression ${fa.face.expression}` : ''}
+                  {(() => {
+                    // The part sets it has at this tick (collision_createPartSet: spawn record, event type 0xD).
+                    const ps = activePartSets(a.partSets, tick, v.timeline.startTime).sets;
+                    return ps.length ? ` · part sets ${ps.map((x) => `0x${x.toString(16).toUpperCase()}`).join(', ')}` : '';
+                  })()}
                 </span>
                 {a.notes.map((n) => (
                   <div key={n} class="fine">

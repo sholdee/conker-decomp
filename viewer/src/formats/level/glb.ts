@@ -12,6 +12,10 @@ import type { DecodedModel } from '../model/common.ts';
 import { sceneJson } from './index.ts';
 import { poseMesh } from './pose.ts';
 import type { LevelScene, Mtx } from './types.ts';
+import { invertAffine, mulSlots } from '../../runtime/attachments.ts';
+import { PartLoader, PartRig } from '../../render/parts.ts';
+import { bindMatrices } from '../../render/viewer.ts';
+import { PART_SETS_ASSET, type PartSetsValue } from '../partsets/index.ts';
 
 /** A node placed with one of the game's matrices (row-major MtxF, v' = v * M: three reads it as is). */
 function placed(proto: THREE.Object3D, name: string, m: Mtx, extras: Record<string, unknown>): THREE.Object3D {
@@ -70,7 +74,16 @@ export async function levelGlb(v: LevelScene, client: Client, name: string, opts
       }
       root.add(placed(proto, `object ${o.index} (${o.model.asset})`, o.matrix, { object: { ...o, matrix: undefined } }));
     }
-    // Characters in their spawn pose (no skin: the pose is baked into the vertices).
+    // Characters in their spawn pose (no skin: the pose is baked into the vertices), with their parts (part sets) as
+    // child nodes posed with them (render/parts.ts, formats/partsets/pose.ts).
+    let loader: PartLoader | null = null;
+    if (v.characters.some((c) => c.parts?.parts.some((p) => p.shown))) {
+      try {
+        loader = new PartLoader(client, (await client.decode(PART_SETS_ASSET)).value as PartSetsValue);
+      } catch {
+        loader = null;
+      }
+    }
     const chars = new Map<number, THREE.Object3D>();
     for (const [i, c] of v.characters.entries()) {
       if (!c.asset || c.skipped || (!c.atLoad && !opts.scripted)) continue;
@@ -87,7 +100,39 @@ export async function levelGlb(v: LevelScene, client: Client, name: string, opts
         disposers.push(r.dispose);
         chars.set(c.type, (proto = r.root));
       }
-      root.add(placed(proto, `character ${i} ${c.typeName}`, c.matrix, { character: { ...c, matrix: undefined, pose: { ...c.pose, matrices: undefined } } }));
+      const node = placed(proto, `character ${i} ${c.typeName}`, c.matrix, { character: { ...c, matrix: undefined, pose: { ...c.pose, matrices: undefined }, parts: undefined } });
+      root.add(node);
+      if (loader && c.parts?.parts.some((p) => p.shown)) {
+        const m = await decode(c.asset);
+        const rig = new PartRig(loader);
+        disposers.push(() => rig.dispose());
+        await rig.setParts(c.parts.parts);
+        rig.pose({ owner: mulSlots(c.pose.matrices ?? bindMatrices(m.bones), c.matrix), hiddenBones: c.parts.ownerHiddenBones, ownerFrame: 0, ownerScale: c.scale, age: () => 0 });
+        // From world space back into the character's node.
+        const inv = invertAffine(c.matrix);
+        for (const pm of rig.posedModels()) {
+          if (!pm.visible) continue;
+          const P = pm.positions;
+          const N = pm.normals;
+          for (let k = 0; k < P.length; k += 3) {
+            const [x, y, z] = [P[k], P[k + 1], P[k + 2]];
+            P[k] = x * inv[0] + y * inv[4] + z * inv[8] + inv[12];
+            P[k + 1] = x * inv[1] + y * inv[5] + z * inv[9] + inv[13];
+            P[k + 2] = x * inv[2] + y * inv[6] + z * inv[10] + inv[14];
+            const [a, b, d] = [N[k], N[k + 1], N[k + 2]];
+            const nx = a * inv[0] + b * inv[4] + d * inv[8];
+            const ny = a * inv[1] + b * inv[5] + d * inv[9];
+            const nz = a * inv[2] + b * inv[6] + d * inv[10];
+            const l = Math.hypot(nx, ny, nz) || 1;
+            [N[k], N[k + 1], N[k + 2]] = [nx / l, ny / l, nz / l];
+          }
+          const p = pm.part;
+          const r = gltfModelRoot({ ...pm.model, bones: [], mesh: { ...pm.model.mesh, positions: P, normals: N } }, `part set 0x${p.set.toString(16)} ${p.kind} 0x${p.model.toString(16)}`);
+          disposers.push(r.dispose);
+          r.root.userData = { part: { set: p.set, index: p.index, kind: p.kind, model: p.model, bone: p.bone, mode: p.mode, anim: p.anim ?? null, notes: p.notes } };
+          node.add(r.root);
+        }
+      }
     }
     if (opts.markers) {
       const g = new THREE.Group();

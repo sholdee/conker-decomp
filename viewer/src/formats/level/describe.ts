@@ -141,7 +141,11 @@ export function pickDetail(v: LevelScene, kind: string, index: number): PickDeta
           ['Spawn', c.why],
           ['Pose', c.pose.note],
           ['Actor type', c.interaction],
-          ...(c.partSet ? ([['Part set', `${c.partSet} ${c.partSetName}`]] as [string, string][]) : []),
+          ...(c.partSet ? ([['Part set', `${hex(c.partSet, 2)} ${c.partSetName}`]] as [string, string][]) : []),
+          ...(c.parts?.parts.map((q, k) => [
+            `Part ${k + 1}`,
+            `${q.kind === 'child' ? 'child object (bank 01)' : 'attachment (bank 09)'} ${hex(q.model, 2)} at bone ${q.bone}${q.follows ? `, following set ${hex(q.follows.set, 2)}` : ''}${q.anim ? `, anim ${q.anim.id}` : ''}: ${q.shown ? 'shown' : 'removed'}${q.notes.length ? ` (${q.notes.join('; ')})` : ''}`,
+          ] as [string, string]) ?? []),
           ['Unique id', String(c.uniqueId)],
           ['Flags', hex(c.flags, 4)],
         ],

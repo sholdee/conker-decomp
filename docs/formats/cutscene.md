@@ -344,6 +344,18 @@ level model table for world objects and a per-frame hook. The TEMPORARY provider
 of bank 04 with the model renderer and the run-time level state. It has no level objects, sky or fog. The
 level scene assembly replaces it through `setLevelBackdropProvider`.
 
+### Part sets
+An actor has its spawn record's part set from the start (`collision_spawnObject`), and the type 0xD events of its
+tracks create (action 0) and remove (action 1) sets, or set `seg6Id` / `seg7Id` of a set's first attachment to
+`D_80090214[texture]` (actions 2 and 3). `StageActor.partSets` holds both; `stage.ts:activePartSets` gives the sets at a
+tick and the tick each was created. Each frame the stage resolves them for the anim the actor plays
+(`runtime/attachments.ts`, with `gCutsceneStates[0] == 1`: the water and weapon hooks keep their parts) and poses
+them on the actor's bone matrices (`formats/partsets/pose.ts`): a held prop takes its anim from the actor's and its
+frame from the actor's frame (`attach_hookHeldProp`), another animated part runs from its creation tick (frames =
+ticks / 2). The parts that hide owner bones (Conker's hand models 0x8F and 0x90) collapse those bones of the actor.
+See [models.md](models.md), "Part sets and attachments". On US the cutscenes create 486 sets; Conker's hands (sets
+0x40 and 0x41) come in 105 cutscenes.
+
 ### Export: camera and actor motion (.glb)
 `gltf.ts` samples every game frame. The file has a camera node and, for each actor, a root node with one
 node per bone:
@@ -390,7 +402,7 @@ node per bone:
   game. A dyntrace capture of `gCamShot`, `Actor.theta`, `AnimInstance.frame` and the view matrix in one
   cutscene would settle them.
 - Playback does not model the vertex morphs (event type 4, lip-sync `morphTarget`), the scripted mouth
-  cycle, LODs, part sets, the type-5 effect commands (fades, particles, fog, iris), lights (type 4) or
+  cycle, LODs, the type-5 effect commands (fades, particles, fog, iris), lights (type 4) or
   billboards (type 5), the gameplay animation of an actor that was already in the level (anim 0 stands
   in), `heightOffset`, and player types other than stat 0.
 - The debug ROM: in `t/6/12/8` the boxes (`MODEL_METAL_BOX`, `MODEL_GIANT_FEMALE_BOX`) play clip

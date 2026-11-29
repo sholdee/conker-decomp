@@ -8,6 +8,9 @@ import type { DecodedModel } from '../model/common.ts';
 import { CameraRig } from '../../render/camera.ts';
 import { buildScene, type BuiltScene, type FilterMode, type SceneLights } from '../../render/scene.ts';
 import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, type RuntimeState } from '../../runtime/model.ts';
+import { collapseHiddenBones, mulSlots } from '../../runtime/attachments.ts';
+import { PartRig, type PartLoader } from '../../render/parts.ts';
+import { bindMatrices } from '../../render/viewer.ts';
 import { buildOverlays, disposeGroup, type OverlayId } from './overlays.ts';
 import { poseMesh } from './pose.ts';
 import { buildSky, type SkyPass } from './sky3d.ts';
@@ -16,7 +19,7 @@ import type { LevelScene, PlacedCharacter, PlacedObject } from './types.ts';
 /** The game's directional light follows the camera (light_easePlayerLight): from the viewer, a little above. */
 const GAME_LIGHT_DIR: [number, number, number] = [0, 0.35, 1];
 
-export type LayerId = 'geometry' | 'objects' | 'hiddenObjects' | 'characters' | 'scripted' | 'sky';
+export type LayerId = 'geometry' | 'objects' | 'hiddenObjects' | 'characters' | 'scripted' | 'sky' | 'parts';
 
 export interface Pick {
   kind: string;
@@ -76,6 +79,7 @@ export class LevelViewer {
     geometry: new THREE.Group(),
     objects: new THREE.Group(),
     characters: new THREE.Group(),
+    parts: new THREE.Group(),
   };
   private overlays: Record<OverlayId, THREE.Group>;
   private geometry?: { built: BuiltScene; model: DecodedModel; state?: RuntimeState };
@@ -83,6 +87,10 @@ export class LevelViewer {
   private characterModels = new Map<number, BuiltScene>();
   private objectInstances = new Map<number, Instance>();
   private characterInstances = new Map<number, Instance>();
+  /** The parts of the characters with a part set (render/parts.ts), by character index. */
+  private partRigs = new Map<number, PartRig>();
+  private partLoader?: PartLoader;
+  private loadedCharacters = new Map<number, DecodedModel>();
   private selection: THREE.Box3Helper | null = null;
   private bounds = new THREE.Box3();
   private lastStats = { drawn: 0, culled: 0, budgetCut: 0, distanceCut: 0 };
@@ -262,20 +270,89 @@ export class LevelViewer {
       direction: GAME_LIGHT_DIR,
     });
     this.characterModels.set(type, built);
+    this.loadedCharacters.set(type, model);
     const hiddenParts = new Set(model.parts.filter((p) => p.hidden).map((p) => p.index));
     this.v.characters.forEach((c, i) => {
       if (c.type !== type || c.skipped) return;
       const inst = this.characterInstances.get(i);
       if (!inst) return;
-      inst.meshes = this.instanceMeshes(built, (p) => !hiddenParts.has(p), c.matrix, { kind: 'character', index: i });
+      // A part that hides owner bones (attach_applyOwnerEffects) needs its owner posed with them collapsed.
+      const hb = c.parts?.ownerHiddenBones ?? 0;
+      const own = hb ? this.collapsedModel(type, model, c, hb) : built;
+      inst.meshes = this.instanceMeshes(own, (p) => !hiddenParts.has(p), c.matrix, { kind: 'character', index: i });
       for (const m of inst.meshes) {
         m.userData.scripted = !c.atLoad;
         m.updateMatrixWorld(true);
         this.groups.characters.add(m);
       }
     });
+    this.addParts(type);
     this.applyOptions();
     this.requestRender();
+  }
+
+  /** The model of `type` posed with Actor.hiddenBones `mask` collapsed (bone_collapseMaskedBones). */
+  private collapsedModel(type: number, model: DecodedModel, c: PlacedCharacter, mask: number): BuiltScene {
+    const key = type * 0x100000000 + mask;
+    const have = this.characterModels.get(key);
+    if (have) return have;
+    const full = c.pose.matrices ?? bindMatrices(model.bones);
+    const p = poseMesh(model.mesh, model.bones, collapseHiddenBones(full, mask));
+    const built = buildScene({ ...model.mesh, positions: p.positions, normals: p.normals }, model.images);
+    built.setOptions({ filter: this.opts.filter, lighting: this.opts.lighting, wireframe: false });
+    applyRuntime(built, model, undefined, this.actorLights());
+    this.characterModels.set(key, built);
+    return built;
+  }
+
+  private actorLights(): SceneLights {
+    const L = this.v.lights;
+    return {
+      ambient: L.actorAmbient.map((x) => x / 255) as [number, number, number],
+      color: L.actorDirectional.map((x) => x / 255) as [number, number, number],
+      direction: GAME_LIGHT_DIR,
+    };
+  }
+
+  /** The part set table: the characters' parts are drawn once it and their models are in. */
+  setPartLoader(loader: PartLoader) {
+    this.partLoader = loader;
+    for (const type of this.loadedCharacters.keys()) this.addParts(type);
+  }
+
+  /**
+   * The parts of the characters of `type`: posed once, at the spawn pose (anim 0 at frame 0), with the owner's bone
+   * matrices in world space (the pose times the character's matrix), as attach_updateAll sees them.
+   */
+  private addParts(type: number) {
+    const model = this.loadedCharacters.get(type);
+    const loader = this.partLoader;
+    if (!model || !loader) return;
+    this.v.characters.forEach((c, i) => {
+      if (c.type !== type || c.skipped || !c.parts || this.partRigs.has(i)) return;
+      const shown = c.parts.parts.filter((p) => p.shown);
+      if (!shown.length) return;
+      const rig = new PartRig(loader);
+      this.partRigs.set(i, rig);
+      rig.root.userData = { scripted: !c.atLoad, character: i };
+      rig.setOptions({ filter: this.opts.filter, lighting: this.opts.lighting, wireframe: false });
+      rig.setLights(this.actorLights());
+      const owner = mulSlots(c.pose.matrices ?? bindMatrices(model.bones), c.matrix);
+      const parts = c.parts;
+      rig.setParts(parts.parts).then(() => {
+        if (this.partRigs.get(i) !== rig) return;
+        rig.pose({ owner, hiddenBones: parts.ownerHiddenBones, ownerFrame: 0, ownerScale: c.scale, age: () => 0 });
+        for (const m of rig.meshes()) m.userData.pick = { kind: 'character', index: i };
+        this.groups.parts.add(rig.root);
+        this.applyOptions();
+        this.requestRender();
+      });
+    });
+  }
+
+  /** The part rigs, for the export (formats/level/glb.ts) and the tests. */
+  get parts(): ReadonlyMap<number, PartRig> {
+    return this.partRigs;
   }
 
   /** One game frame of the level's clock (texture scrolls, level texture binds; src/runtime/). */
@@ -302,6 +379,7 @@ export class LevelViewer {
       this.geometry?.built.setOptions(so);
       for (const m of this.objectModels.values()) m.built.setOptions(so);
       for (const b of this.characterModels.values()) b.setOptions(so);
+      for (const r of this.partRigs.values()) r.setOptions(so);
     }
     this.applyOptions();
     this.requestRender();
@@ -314,6 +392,9 @@ export class LevelViewer {
     this.groups.characters.visible = o.layers.has('characters');
     for (const m of this.groups.objects.children) m.userData.wanted = !m.userData.hiddenAtLoad || o.layers.has('hiddenObjects');
     for (const m of this.groups.characters.children) m.userData.wanted = !m.userData.scripted || o.layers.has('scripted');
+    // The parts go with their characters: the Characters layer (and Scripted characters for theirs), and Parts.
+    this.groups.parts.visible = o.layers.has('characters') && o.layers.has('parts');
+    for (const r of this.groups.parts.children) r.visible = !r.userData.scripted || o.layers.has('scripted');
     for (const m of this.groups.geometry.children) m.userData.wanted = true;
     for (const [id, g] of Object.entries(this.overlays)) g.visible = o.overlays.has(id as OverlayId);
   }
@@ -331,6 +412,7 @@ export class LevelViewer {
     add(this.groups.geometry);
     add(this.groups.objects);
     add(this.groups.characters);
+    add(this.groups.parts);
     for (const g of Object.values(this.overlays)) add(g);
     return out;
   }
@@ -555,6 +637,7 @@ export class LevelViewer {
     this.geometry?.built.dispose();
     for (const m of this.objectModels.values()) m.built.dispose();
     for (const b of this.characterModels.values()) b.dispose();
+    for (const r of this.partRigs.values()) r.dispose();
     for (const g of Object.values(this.overlays)) disposeGroup(g);
     this.sky?.dispose();
     this.renderer.dispose();

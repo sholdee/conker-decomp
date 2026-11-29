@@ -16,6 +16,8 @@ import { pickDetail, pickLabel } from './describe.ts';
 import { OVERLAYS, type OverlayId } from './overlays.ts';
 import { LevelViewer, type LayerId, type Pick } from './scene3d.ts';
 import type { LevelScene } from './types.ts';
+import { PART_SETS_ASSET, type PartSetsValue } from '../partsets/index.ts';
+import { PartLoader } from '../../render/parts.ts';
 import './level.css';
 
 const LAYERS: { id: LayerId; label: string; title: string; dflt: boolean }[] = [
@@ -25,6 +27,7 @@ const LAYERS: { id: LayerId; label: string; title: string; dflt: boolean }[] = [
   { id: 'characters', label: 'Characters', title: 'Characters the spawn table creates at load (bank 0x0E), and player 1', dflt: true },
   { id: 'scripted', label: 'Scripted characters', title: 'Spawn records with removed = 1: a task spawns them later', dflt: false },
   { id: 'sky', label: 'Sky', title: 'The level\'s sky (LevelHeader.skyMode, bank 0x0D)', dflt: true },
+  { id: 'parts', label: 'Parts', title: 'The part sets of the characters (SpawnRecord.partSet): held props, hats, guns as attach_add and collision_createChildObject place them', dflt: true },
 ];
 const DEFAULT_OVERLAYS: OverlayId[] = [];
 const FILTERS: FilterMode[] = ['n64', 'bilinear', 'nearest'];
@@ -92,6 +95,12 @@ export default function LevelView(props: ViewProps<LevelScene>) {
     restoreCamera(vw.rig);
     setRig(vw.rig);
     const offStats = vw.onStats(setStats);
+    // The characters' part sets (formats/partsets): the rigs load their own models once the table is in.
+    if (v.characters.some((c) => c.parts))
+      props.client
+        .decode(PART_SETS_ASSET)
+        .then((d) => alive && vw.setPartLoader(new PartLoader(props.client, d.value as PartSetsValue)))
+        .catch((e) => alive && setLoading((l) => ({ ...l, errors: [...l.errors, `part sets: ${(e as Error).message}`] })));
     if (init.selection) vw.select(init.selection);
     const jobs: { id: string; add: (m: DecodedModel) => void }[] = [];
     if (v.geometry) jobs.push({ id: v.geometry, add: (m) => vw.setGeometry(m) });
@@ -228,6 +237,7 @@ export default function LevelView(props: ViewProps<LevelScene>) {
     hiddenObjects: S.objects.hidden,
     characters: v.characters.filter((c) => c.atLoad && !c.skipped).length,
     scripted: S.characters.scripted,
+    parts: S.parts?.shown ?? 0,
     zones: v.zones.length,
     aim: v.aimPoints.length,
     links: v.linkGroups.length,

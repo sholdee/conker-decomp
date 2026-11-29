@@ -3,7 +3,7 @@
 // The per-frame values come from playback.ts; this file only turns them into objects and draws.
 
 import * as THREE from 'three';
-import { buildScene, type BuiltScene } from '../../render/scene.ts';
+import { buildScene, DEFAULT_LIGHTS, type BuiltScene, type SceneLights } from '../../render/scene.ts';
 import { CameraRig } from '../../render/camera.ts';
 import { initialRuntimeState, runtimeFrame, variantFor, withExpression, type RuntimeState } from '../../runtime/model.ts';
 import type { Client } from '../../ui/client.ts';
@@ -15,6 +15,10 @@ import { levelBackdropProvider, type LevelBackdrop } from './backdrop.ts';
 import type { CutsceneValue } from './index.ts';
 import { actorPose, actorRoot, clockOf, objectMatrix, projection, shotAt, type ActorFrame, type CameraShot, type ClipData, type ShotSource, type StageFrame, type Vec3 } from './playback.ts';
 import { bindPose, bindTranslations, skin, type SkinSource } from './skin.ts';
+import { activePartSets, type StageActor } from './stage.ts';
+import { collapseHiddenBones, resolveParts, type ResolvedParts } from '../../runtime/attachments.ts';
+import { PartLoader, PartRig } from '../../render/parts.ts';
+import { PART_SETS_ASSET, type PartSetsValue } from '../partsets/index.ts';
 
 /** The game's directional light follows the camera (light_easePlayerLight); shown from the viewer, a little above. */
 const GAME_LIGHT_DIR: [number, number, number] = [0, 0.35, 1];
@@ -50,6 +54,10 @@ class ActorModel {
   private bones: AnimBone[];
   private faceKey = '';
   private rs?: RuntimeState;
+  /** Actor.hiddenBones from its parts (attach_applyOwnerEffects): collapsed in its own mesh only. */
+  hiddenBones = 0;
+  /** The actor's lights (attach_draw lights its attachments with them). */
+  readonly lights: SceneLights;
 
   readonly model: DecodedModel;
 
@@ -65,6 +73,8 @@ class ActorModel {
     this.nrm = geo?.getAttribute('normal') as THREE.BufferAttribute;
     this.src = { positions: model.mesh.positions, normals: model.mesh.normals, matrixIds: model.mesh.matrixIds, bind: bindTranslations(model.bones) };
     this.bones = model.bones.map((b) => ({ parent: b.parent, matrix: b.matrix, channel: b.channel, pos: b.offset }));
+    const lf = model.runtime ? runtimeFrame(model.runtime, initialRuntimeState(model.runtime)).lights : undefined;
+    this.lights = lf ? { ambient: lf.ambient, color: lf.directional, direction: GAME_LIGHT_DIR } : { ...DEFAULT_LIGHTS };
     if (model.runtime) {
       this.rs = initialRuntimeState(model.runtime);
       this.showParts(applyRuntime(this.built, model, 0, this.rs));
@@ -84,7 +94,7 @@ class ActorModel {
     const root = actorRoot(a);
     const pose = actorPose(a, this.bones, clip, sine) ?? bindPose(this.src.bind, root);
     if (this.pos) {
-      skin(this.src, pose, root, this.pos.array as Float32Array, this.nrm.array as Float32Array);
+      skin(this.src, collapseHiddenBones(pose, this.hiddenBones), root, this.pos.array as Float32Array, this.nrm.array as Float32Array);
       this.pos.needsUpdate = true;
       this.nrm.needsUpdate = true;
     }
@@ -154,6 +164,9 @@ export class CutsceneStage3D {
   backdrop: LevelBackdrop | null = null;
   readonly actors = new Map<number, ActorModel>();
   readonly objects = new Map<number, ObjectModel>();
+  /** The actors' parts (render/parts.ts), by actor id, and what each was last resolved for. */
+  readonly parts = new Map<number, { rig: PartRig; key: string; resolved: ResolvedParts | null }>();
+  private partData: PartSetsValue | null = null;
   readonly clips = new Map<string, AnimClipValue>();
   sine: ArrayLike<number> | undefined;
   readonly problems: string[] = [];
@@ -250,6 +263,33 @@ export class CutsceneStage3D {
         },
       });
     }
+    // The part sets (formats/partsets): the table, then one rig per actor that gets a set; its models load as needed.
+    if (st.actors.some((a) => a.model && (a.partSets.initial.length || a.partSets.events.length))) {
+      jobs.push({
+        what: PART_SETS_ASSET,
+        run: async () => {
+          try {
+            this.partData = (await client.decode(PART_SETS_ASSET)).value as PartSetsValue;
+          } catch (e) {
+            this.problems.push(`part sets: ${(e as Error).message}`);
+            return;
+          }
+          const loader = new PartLoader(client, this.partData);
+          for (const a of st.actors) {
+            if (!a.model || !(a.partSets.initial.length || a.partSets.events.length)) continue;
+            const rig = new PartRig(loader);
+            this.parts.set(a.id, { rig, key: '', resolved: null });
+            this.scene.add(rig.root);
+            // Load every model the actor's sets name, so that a set appears on its frame.
+            const all = [...new Set([...a.partSets.initial, ...a.partSets.events.filter((e) => e.action === 0).map((e) => e.set)])];
+            const type = a.type ?? 0;
+            const r = resolveParts(this.partData.table, all, { type, drawtype: this.partData.drawTypes[type] ?? 0, anim: 0, cutscene: true }, { usModel: (m) => this.partData!.usIds[m] });
+            await Promise.all(r.parts.map((p) => loader.clip(p)));
+            await rig.setParts(r.parts);
+          }
+        },
+      });
+    }
     for (const o of st.objects) {
       if (!o.model) continue;
       jobs.push({
@@ -318,7 +358,9 @@ export class CutsceneStage3D {
     this.actorPos = fr.actors.map((a) => a.pos);
     fr.actors.forEach((a, i) => {
       const m = this.actors.get(st.actors[i].id);
-      m?.update(a, this.clip, this.sine, gameFrame);
+      const pose = m?.update(a, this.clip, this.sine, gameFrame);
+      const pr = this.parts.get(st.actors[i].id);
+      if (m && pr && pose) this.poseParts(st.actors[i], m, pr, a, pose, fr.tick);
     });
     for (const o of fr.objects) this.objects.get(o.track)?.update(objectMatrix(o), o.alpha);
     this.backdrop?.setFrame?.(gameFrame);
@@ -352,6 +394,41 @@ export class CutsceneStage3D {
       c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     }
     this.requestRender();
+  }
+
+  /**
+   * The parts of one actor this frame: the sets it has at this tick (stage.ts:activePartSets), resolved for the anim
+   * it plays (attach_hookHeldProp picks the prop's anim from it; gCutsceneStates[0] is 1), posed on its bone matrices.
+   */
+  private poseParts(sa: StageActor, m: ActorModel, pr: { rig: PartRig; key: string; resolved: ResolvedParts | null }, a: ActorFrame, pose: Float32Array, tick: number) {
+    const data = this.partData;
+    if (!data) return;
+    const act = activePartSets(sa.partSets, tick, this.v.timeline.startTime);
+    const anim = a.anim && !a.anim.seg.stops ? a.anim.seg.anim : undefined;
+    const frame = a.anim?.frame ?? 0;
+    const type = sa.type ?? 0;
+    const key = `${act.sets.join(',')}|${anim}|${[...act.seg6].join()}|${[...act.seg7].join()}`;
+    if (key !== pr.key) {
+      pr.key = key;
+      const r = resolveParts(data.table, act.sets, { type, drawtype: data.drawTypes[type] ?? 0, anim, frame, cutscene: true }, { usModel: (mm) => data.usIds[mm] });
+      // Actions 2 and 3 set the textures of the set's first attachment (attach_find(obj, set, 0)).
+      for (const [set, i] of act.seg6) {
+        const p = [...r.parts].reverse().find((q) => q.set === set && q.kind === 'attachment');
+        if (p) p.seg6 = `D_80090214[${i}]`;
+      }
+      for (const [set, i] of act.seg7) {
+        const p = [...r.parts].reverse().find((q) => q.set === set && q.kind === 'attachment');
+        if (p) p.seg7 = `D_80090214[${i}]`;
+      }
+      pr.resolved = r;
+      m.hiddenBones = r.ownerHiddenBones;
+      void pr.rig.setParts(r.parts).then(() => this.requestRender());
+    }
+    const r = pr.resolved;
+    if (!r) return;
+    pr.rig.root.visible = a.alpha > 0;
+    pr.rig.setLights(m.lights);
+    pr.rig.pose({ owner: pose, hiddenBones: r.ownerHiddenBones, ownerFrame: frame, ownerScale: [a.scaleXZ, a.scaleY], age: (p) => Math.max(0, tick - (act.created.get(p.set) ?? tick)) / 2 });
   }
 
   get shot() {
@@ -435,6 +512,7 @@ export class CutsceneStage3D {
     this.backdrop?.dispose();
     for (const a of this.actors.values()) a.dispose();
     for (const o of this.objects.values()) o.dispose();
+    for (const p of this.parts.values()) p.rig.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();

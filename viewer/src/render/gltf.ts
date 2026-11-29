@@ -83,9 +83,24 @@ export interface GltfMorph {
   deltas: Float32Array;
 }
 
+/**
+ * A model drawn with another: a part (bank 09 attachment or bank 01 child object, formats/partsets) written as
+ * unskinned meshes under the node of one of the owner's joints. Its positions and normals must be in that joint's
+ * space (the bind pose: the part's posed vertices minus the joint's bind position).
+ */
+export interface GltfAttachment {
+  name: string;
+  /** Index in the owner's DecodedModel.bones of the joint it hangs from. */
+  bone: number;
+  model: DecodedModel;
+  extras?: Record<string, unknown>;
+}
+
 export interface GlbOptions {
   animations?: GltfClip[];
   morphs?: GltfMorph[];
+  /** Parts drawn with the model, as child nodes of their joints. */
+  attachments?: GltfAttachment[];
   /** Extras for the root node, next to the run-time state. */
   extras?: Record<string, unknown>;
 }
@@ -97,7 +112,6 @@ function constant(a: Float32Array, n: number): boolean {
 }
 
 export function modelGlb(v: DecodedModel, name: string, opts: GlbOptions = {}): Uint8Array {
-  const mesh = v.mesh;
   const w = new GltfWriter('Conker Explorer');
   const json = w.json;
 
@@ -149,30 +163,30 @@ export function modelGlb(v: DecodedModel, name: string, opts: GlbOptions = {}): 
     return skin;
   };
 
-  // Materials and textures, made on first use.
-  const materials = new Map<number, number>();
+  // Materials and textures, made on first use (per model: the parts bring their own).
   const textures = new Map<string, number>();
-  const texture = (img: DecodedImage, imgIndex: number, t: DlTile): number => {
+  const texture = (mk: string, img: DecodedImage, imgIndex: number, t: DlTile): number => {
     const [tw, th] = tileSize(t, img);
-    const key = `${imgIndex}|${tw}x${th}|${t.cmS}|${t.cmT}`;
+    const key = `${mk}|${imgIndex}|${tw}x${th}|${t.cmS}|${t.cmT}`;
     let ti = textures.get(key);
     if (ti !== undefined) return ti;
-    const image = w.image(encodePng(crop(img, tw, th), tw, th), `image_${imgIndex}`);
+    const image = w.image(encodePng(crop(img, tw, th), tw, th), `${mk ? `${mk}_` : ''}image_${imgIndex}`);
     const sampler = json.samplers.push({ magFilter: 9729, minFilter: 9987, wrapS: wrap(t.cmS), wrapT: wrap(t.cmT) }) - 1;
     ti = json.textures.push({ sampler, source: image }) - 1;
     textures.set(key, ti);
     return ti;
   };
-  const material = (i: number): { index: number; textured: boolean } => {
-    const m = mesh.materials[i];
+  const materials = new Map<string, number>();
+  const material = (vm: DecodedModel, mk: string, i: number): { index: number; textured: boolean } => {
+    const m = vm.mesh.materials[i];
     const shader = buildShader(m);
-    const img = m.texture.on && shader.usesTexel0 && m.tiles[0].image >= 0 ? v.images[m.tiles[0].image] : null;
-    let index = materials.get(i);
+    const img = m.texture.on && shader.usesTexel0 && m.tiles[0].image >= 0 ? vm.images[m.tiles[0].image] : null;
+    let index = materials.get(`${mk}|${i}`);
     if (index === undefined) {
       const s = shader.state;
       const pbr: Record<string, unknown> = { metallicFactor: 0, roughnessFactor: 1 };
-      if (img) pbr.baseColorTexture = { index: texture(img, m.tiles[0].image, m.tiles[0]) };
-      const mat: Record<string, unknown> = { name: `material_${i}`, pbrMetallicRoughness: pbr, extras: { n64: n64Extras(m, v) } };
+      if (img) pbr.baseColorTexture = { index: texture(mk, img, m.tiles[0].image, m.tiles[0]) };
+      const mat: Record<string, unknown> = { name: `${mk ? `${mk}_` : ''}material_${i}`, pbrMetallicRoughness: pbr, extras: { n64: n64Extras(m, vm) } };
       if (s.blend) mat.alphaMode = 'BLEND';
       else if ((m.otherModeL & 0x1003) !== 0) {
         mat.alphaMode = 'MASK';
@@ -181,89 +195,108 @@ export function modelGlb(v: DecodedModel, name: string, opts: GlbOptions = {}): 
       // glTF has no front-face culling: a material that culls front faces is written single-sided, as before.
       if (s.cull !== 'back' && s.cull !== 'front') mat.doubleSided = true;
       index = json.materials.push(mat) - 1;
-      materials.set(i, index);
+      materials.set(`${mk}|${i}`, index);
     }
     return { index, textured: !!img };
   };
 
-  const partNames = new Map(v.parts.map((p) => [p.index, p.label]));
-  const morphs = opts.morphs ?? [];
-  for (const g of mesh.groups) {
-    const m = mesh.materials[g.material];
-    const mat = material(g.material);
-    const img = mat.textured ? v.images[m.tiles[0].image] : null;
-    const [tw, th] = img ? tileSize(m.tiles[0], img) : [1, 1];
-    const shift = (s: number) => (s === 0 ? 1 : s <= 10 ? 1 / (1 << s) : 1 << (16 - s));
-    // Compact the vertices this group uses.
-    const remap = new Map<number, number>();
-    const index = new Uint32Array(g.indices.length);
-    for (let i = 0; i < g.indices.length; i++) {
-      let n = remap.get(g.indices[i]);
-      if (n === undefined) remap.set(g.indices[i], (n = remap.size));
-      index[i] = n;
-    }
-    const n = remap.size;
-    if (!n) continue;
-    const pos = new Float32Array(n * 3);
-    const nrm = new Float32Array(n * 3);
-    const col = new Float32Array(n * 4);
-    const uv = new Float32Array(n * 2);
-    const joints = v.bones.length > 255 ? new Uint16Array(n * 4) : new Uint8Array(n * 4);
-    const weights = new Float32Array(n * 4);
-    let hasNormals = false;
-    let skinned = v.bones.length > 0;
-    for (const [src, dst] of remap) {
-      pos.set(mesh.positions.subarray(src * 3, src * 3 + 3), dst * 3);
-      nrm.set(mesh.normals.subarray(src * 3, src * 3 + 3), dst * 3);
-      if (nrm[dst * 3] || nrm[dst * 3 + 1] || nrm[dst * 3 + 2]) hasNormals = true;
-      else nrm[dst * 3 + 1] = 1;
-      for (let k = 0; k < 4; k++) col[dst * 4 + k] = mesh.colors[src * 4 + k] / 255;
-      uv[dst * 2] = (mesh.uvs[src * 2] * shift(m.tiles[0].shiftS) - m.tiles[0].uls / 4 + 0.5) / tw;
-      uv[dst * 2 + 1] = (mesh.uvs[src * 2 + 1] * shift(m.tiles[0].shiftT) - m.tiles[0].ult / 4 + 0.5) / th;
-      const j = slotToJoint.get(mesh.matrixIds[src]);
-      if (j === undefined) skinned = false;
-      else joints[dst * 4] = j;
-      weights[dst * 4] = 1;
-    }
-    const attributes: Record<string, number> = { POSITION: w.accessor(pos, 'VEC3', { target: ARRAY_BUFFER, minMax: true }) };
-    if (hasNormals) attributes.NORMAL = w.accessor(nrm, 'VEC3', { target: ARRAY_BUFFER });
-    attributes.COLOR_0 = w.accessor(col, 'VEC4', { target: ARRAY_BUFFER });
-    if (mat.textured) attributes.TEXCOORD_0 = w.accessor(uv, 'VEC2', { target: ARRAY_BUFFER });
-    if (skinned) {
-      attributes.JOINTS_0 = w.accessor(joints, 'VEC4', { target: ARRAY_BUFFER });
-      attributes.WEIGHTS_0 = w.accessor(weights, 'VEC4', { target: ARRAY_BUFFER });
-    }
-    const idx = n <= 0x10000 ? Uint16Array.from(index) : index;
-    const prim: Record<string, unknown> = { attributes, indices: w.accessor(idx, 'SCALAR', { target: ELEMENT_ARRAY_BUFFER }), material: mat.index, mode: 4 };
-    const meshJson: Record<string, unknown> = { name: `${partNames.get(g.part) ?? 'part ' + g.part} / material ${g.material}`, primitives: [prim] };
-    // Morph targets, on the meshes that hold a vertex they move.
-    if (morphs.length) {
-      const sub = morphs.map((mo) => {
-        const d = new Float32Array(n * 3);
-        let any = false;
-        for (const [src, dst] of remap) {
-          for (let k = 0; k < 3; k++) {
-            const x = mo.deltas[src * 3 + k];
-            if (x) {
-              d[dst * 3 + k] = x;
-              any = true;
+  /**
+   * One mesh per material group of `vm`. The owner's meshes (`parent` undefined) are skinned when every vertex has a
+   * joint; a part's meshes hang unskinned from `parent`.
+   */
+  const emit = (vm: DecodedModel, mk: string, parent: number | undefined, morphs: GltfMorph[]) => {
+    const mesh = vm.mesh;
+    const partNames = new Map(vm.parts.map((p) => [p.index, p.label]));
+    for (const g of mesh.groups) {
+      if (parent !== undefined && vm.parts.find((p) => p.index === g.part)?.hidden) continue;
+      const m = mesh.materials[g.material];
+      const mat = material(vm, mk, g.material);
+      const img = mat.textured ? vm.images[m.tiles[0].image] : null;
+      const [tw, th] = img ? tileSize(m.tiles[0], img) : [1, 1];
+      const shift = (s: number) => (s === 0 ? 1 : s <= 10 ? 1 / (1 << s) : 1 << (16 - s));
+      // Compact the vertices this group uses.
+      const remap = new Map<number, number>();
+      const index = new Uint32Array(g.indices.length);
+      for (let i = 0; i < g.indices.length; i++) {
+        let n = remap.get(g.indices[i]);
+        if (n === undefined) remap.set(g.indices[i], (n = remap.size));
+        index[i] = n;
+      }
+      const n = remap.size;
+      if (!n) continue;
+      const pos = new Float32Array(n * 3);
+      const nrm = new Float32Array(n * 3);
+      const col = new Float32Array(n * 4);
+      const uv = new Float32Array(n * 2);
+      const joints = v.bones.length > 255 ? new Uint16Array(n * 4) : new Uint8Array(n * 4);
+      const weights = new Float32Array(n * 4);
+      let hasNormals = false;
+      let skinned = parent === undefined && v.bones.length > 0;
+      for (const [src, dst] of remap) {
+        pos.set(mesh.positions.subarray(src * 3, src * 3 + 3), dst * 3);
+        nrm.set(mesh.normals.subarray(src * 3, src * 3 + 3), dst * 3);
+        if (nrm[dst * 3] || nrm[dst * 3 + 1] || nrm[dst * 3 + 2]) hasNormals = true;
+        else nrm[dst * 3 + 1] = 1;
+        for (let k = 0; k < 4; k++) col[dst * 4 + k] = mesh.colors[src * 4 + k] / 255;
+        uv[dst * 2] = (mesh.uvs[src * 2] * shift(m.tiles[0].shiftS) - m.tiles[0].uls / 4 + 0.5) / tw;
+        uv[dst * 2 + 1] = (mesh.uvs[src * 2 + 1] * shift(m.tiles[0].shiftT) - m.tiles[0].ult / 4 + 0.5) / th;
+        if (skinned) {
+          const j = slotToJoint.get(mesh.matrixIds[src]);
+          if (j === undefined) skinned = false;
+          else joints[dst * 4] = j;
+        }
+        weights[dst * 4] = 1;
+      }
+      const attributes: Record<string, number> = { POSITION: w.accessor(pos, 'VEC3', { target: ARRAY_BUFFER, minMax: true }) };
+      if (hasNormals) attributes.NORMAL = w.accessor(nrm, 'VEC3', { target: ARRAY_BUFFER });
+      attributes.COLOR_0 = w.accessor(col, 'VEC4', { target: ARRAY_BUFFER });
+      if (mat.textured) attributes.TEXCOORD_0 = w.accessor(uv, 'VEC2', { target: ARRAY_BUFFER });
+      if (skinned) {
+        attributes.JOINTS_0 = w.accessor(joints, 'VEC4', { target: ARRAY_BUFFER });
+        attributes.WEIGHTS_0 = w.accessor(weights, 'VEC4', { target: ARRAY_BUFFER });
+      }
+      const idx = n <= 0x10000 ? Uint16Array.from(index) : index;
+      const prim: Record<string, unknown> = { attributes, indices: w.accessor(idx, 'SCALAR', { target: ELEMENT_ARRAY_BUFFER }), material: mat.index, mode: 4 };
+      const meshJson: Record<string, unknown> = { name: `${mk ? `${mk} / ` : ''}${partNames.get(g.part) ?? 'part ' + g.part} / material ${g.material}`, primitives: [prim] };
+      // Morph targets, on the meshes that hold a vertex they move.
+      if (morphs.length) {
+        const sub = morphs.map((mo) => {
+          const d = new Float32Array(n * 3);
+          let any = false;
+          for (const [src, dst] of remap) {
+            for (let k = 0; k < 3; k++) {
+              const x = mo.deltas[src * 3 + k];
+              if (x) {
+                d[dst * 3 + k] = x;
+                any = true;
+              }
             }
           }
+          return { d, any };
+        });
+        if (sub.some((s) => s.any)) {
+          prim.targets = sub.map((s) => ({ POSITION: w.accessor(s.d, 'VEC3', { target: ARRAY_BUFFER, minMax: true }) }));
+          meshJson.weights = morphs.map(() => 0);
+          meshJson.extras = { targetNames: morphs.map((mo) => mo.name) };
         }
-        return { d, any };
-      });
-      if (sub.some((s) => s.any)) {
-        prim.targets = sub.map((s) => ({ POSITION: w.accessor(s.d, 'VEC3', { target: ARRAY_BUFFER, minMax: true }) }));
-        meshJson.weights = morphs.map(() => 0);
-        meshJson.extras = { targetNames: morphs.map((mo) => mo.name) };
       }
+      const mi = json.meshes.push(meshJson) - 1;
+      const node: Record<string, unknown> = { name: meshJson.name, mesh: mi, extras: { part: g.part, hiddenByDefault: !!vm.parts.find((p) => p.index === g.part)?.hidden } };
+      if (skinned) {
+        node.skin = useSkin();
+        json.scenes[0].nodes.push(w.node(node));
+      } else (json.nodes[parent ?? root].children ??= []).push(w.node(node));
     }
-    const mi = json.meshes.push(meshJson) - 1;
-    const node: Record<string, unknown> = { name: meshJson.name, mesh: mi, extras: { part: g.part, hiddenByDefault: !!v.parts.find((p) => p.index === g.part)?.hidden } };
-    if (skinned) {
-      node.skin = useSkin();
-      json.scenes[0].nodes.push(w.node(node));
-    } else json.nodes[root].children.push(w.node(node));
+  };
+  emit(v, '', undefined, opts.morphs ?? []);
+  // The parts: a node per part under its joint, holding the part's meshes.
+  for (const a of opts.attachments ?? []) {
+    const joint = jointNode[a.bone];
+    if (joint === undefined) continue;
+    const holder = w.node({ name: a.name, children: [] as number[], extras: a.extras });
+    (json.nodes[joint].children ??= []).push(holder);
+    emit(a.model, a.name.replace(/[^A-Za-z0-9_]+/g, '_'), holder, []);
+    if (!json.nodes[holder].children.length) delete json.nodes[holder].children;
   }
   if (!json.nodes[root].children.length) delete json.nodes[root].children;
 

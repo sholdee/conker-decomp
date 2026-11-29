@@ -146,12 +146,42 @@ model (`drawtype` 3): the scene lists the record but has nothing to draw.
 
 Not shown: the behaviours (`intelwalk`), and the spawn paths' movement. The spawn paths are an overlay.
 
-**Known gap: part sets.** `collision_spawnObject` calls `collision_createPartSet(obj, spawn->partSet, ...)` when a
-record has a part set: held props, hats and guns. The scene does not place these parts. The panel names the part set
-of a character (`partSet`, `PartSetId`). To place them, the viewer must read `gPartSets` from the game's data, place
-the type 0 parts as child actors at the parent bone (`collision_createChildObject`; scale 1, or the parent's scale
-when `inheritScale` is set), and port the `attach_add` attachments (types 1 and 2). This work is not done for the
-first release.
+**Parts.** `collision_spawnObject` calls `collision_createPartSet(obj, spawn->partSet, 1.0f, 0)` when a record has a
+part set, after `collision_allocAnimState` started anim 0: held props, hats and guns. The scene resolves each
+character's set with the owner in anim 0 (`PlacedCharacter.parts`, `viewer/src/runtime/attachments.ts`;
+[models.md](models.md), "Part sets and attachments"): bank 09 attachments (`attach_add`) and bank 01 child objects
+(`collision_createChildObject`), the bone each follows, its matrix mode, its anim and whether a hook or `ownerStates`
+removes it. The view poses them once on the character's spawn pose in world space (the pose times the character's
+matrix: `attach_updateAll` builds them from `ob_matrix_ptr`), with an animated part at the owner's frame 0
+(`attach_hookHeldProp`) or its own frame 0. A part that hides owner bones (`attach_applyOwnerEffects`) gets its owner
+posed with those bones collapsed. The **Parts** layer shows them with their characters (and with the scripted
+characters for theirs); a click on a part selects its character, whose panel lists the parts.
+
+| level (US) | characters with a set | attachments | child objects |
+|---|---|---|---|
+| 1 W1 Barn Inside | 1 | 0 | 1 |
+| 2 W1 Bronto Cavern | 15 | 14 | 1 |
+| 4 W2 Outside Molehole | 19 | 19 | 0 |
+| 6 The Windmill | 1 | 1 | 0 |
+| 19 W2 Harbour | 2 | 2 | 0 |
+| 20 W1 Dino Arena | 1 | 1 | 0 |
+| 27 W2 Lifttunnel | 22 | 22 | 0 |
+| 28 W2 Canyon | 19 | 19 | 0 |
+| 29 Frontend | 10 | 9 | 1 |
+| 30 W2 Flametunnel | 21 | 21 | 0 |
+| 34 WFrontend Hell | 1 | 1 | 0 |
+| 38 W2 Machinegunnest | 17 | 17 | 0 |
+| 49 W1 Rock Solid | 3 | 3 | 0 |
+| 50 W1 Volcano Race | 3 | 3 | 0 |
+| 54 W5 Bank | 13 | 13 | 0 |
+| 60 W3 Haunted House | 2 | 2 | 0 |
+| 67 W1 Raptor Nest | 7 | 6 | 1 |
+
+157 parts on US (EU: the same). No part is removed in the spawn state: every hook keeps its part in anim 0. Most of
+these characters are scripted (`removed = 1`); the Frontend and the Raptor Nest have the most at load. The armed
+Tediz carry model 0x93 (set 0x46, an animated gun at bone 14) or 0x20 (set 0x92), the SHC soldiers 0x92 (set 0x43).
+`viewer/test/partsets.test.ts` prints the table for each ROM, checks that every character with a set has its parts
+and that the parts pose to finite matrices.
 
 ## Sky
 
@@ -218,7 +248,7 @@ characters over the level mesh.
 
 ## View
 
-- Layers: the level, objects, hidden objects, characters, scripted characters and the sky.
+- Layers: the level, objects, hidden objects, characters, scripted characters, the sky and the characters' parts.
 - The camera is the shared `CameraRig` (orbit, presets, ortho, fly mode). The first view looks down on the area that
   the collision and the placements cover; Fit frames all meshes, which in outdoor levels include distant
   backdrops. "Start view" puts the camera at spawn point 0's camera eye.
@@ -234,7 +264,8 @@ characters over the level mesh.
 - **Assembled level (.glb)**, in the UI (`viewer/src/formats/level/glb.ts`): the level meshes that the game draws
   (0 to 2, but not 0 and 1 in level 5), each drawn
   object and character at load as a node with the game's matrix (a clone of its model's node tree, so each model is
-  written once), the characters in their spawn pose (no skin), and the markers as empty nodes. The scene's settings
+  written once), the characters in their spawn pose (no skin) with their parts as child nodes (posed with them, in
+  the character's space; `extras.part` holds the set, model, mode and anim), and the markers as empty nodes. The scene's settings
   and each node's record are in `extras`. The materials are those of the model .glb export ([models.md](models.md)).
 
 ## Per level (US)

@@ -13,6 +13,7 @@ import { characterAnims, characterGltfClips, characterMorphs, morphGroupOf } fro
 import { VTX_MORPH_GROUPS } from '../anim/morph.ts';
 import { decodeModelDef } from '../modeldef/index.ts';
 import { modelGlb } from '../../render/gltf.ts';
+import { characterPartsGlb } from '../partsets/export.ts';
 import type { FaceDef } from '../../runtime/face.ts';
 import { eyeTileSizes, headTurn, lookTextureIndex } from '../../runtime/look.ts';
 import { characterRuntime, runtimeLinks, type CharacterRuntimeInput } from './runtime.ts';
@@ -232,6 +233,12 @@ export const model: FormatModule<DecodedModel> = {
         const extras = { animTable: list.table ?? null, animGroupLeader: list.leader, clipBank: list.clipBank, skippedAnims: list.skipped, fps: 30 };
         return [{ name: `${glbName(a)}_anims.glb`, mime: 'model/gltf-binary', data: modelGlb(v, glbName(a), { animations: clips, morphs, extras }) }];
       },
+    },
+    {
+      // The parts as child nodes of their joints (formats/partsets/export.ts): every set the ROM gives the model.
+      id: 'glb-parts',
+      label: 'glTF with its part sets (.glb, bind pose)',
+      run: (v, a, ex) => characterPartsGlb(ex, v, a.path![1], glbName(a)),
     },
   ],
 };

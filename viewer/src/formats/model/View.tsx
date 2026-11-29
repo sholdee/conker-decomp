@@ -19,6 +19,7 @@ import { withRenderModeTable } from '../../runtime/rendermode.ts';
 import { DEFAULT_LIGHTS } from '../../render/scene.ts';
 import { RuntimePanel, type LightMode } from './RuntimePanel.tsx';
 import { AnimList, AnimTransport, linkedAnim } from './AnimPlayer.tsx';
+import { PartsPanel } from './PartsPanel.tsx';
 
 /** The game's directional light follows the camera (light_easePlayerLight); shown from the viewer, a little above. */
 const GAME_LIGHT_DIR: [number, number, number] = [0, 0.35, 1];
@@ -29,7 +30,7 @@ function applyFrame(viewer: ModelViewer, v: DecodedModel, f: RuntimeFrame, light
   for (const [i, variant] of variantFor(rt, v.mesh, f)) viewer.built.setImage(i, variant ? variant.decoded : null);
   viewer.built.setTileOffsets(f.tileOffsets);
   viewer.built.setColours(f.colours);
-  viewer.built.setLights(
+  viewer.setLights(
     lightMode === 'game'
       ? { ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR, points: f.lights.points }
       : rt.draw === 'level'
@@ -381,6 +382,10 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
             ))}
         </div>
         <div class="mv-scroll">
+          {/* Always mounted: its rig draws the parts whatever tab is open. */}
+          {v.kind === 'character' && props.asset.path && (
+            <PartsPanel v={v} type={props.asset.path[1]} client={props.client} assetId={props.asset.id} viewer={() => viewer.current} ready={rig} open={props.open} visible={tab === 'parts'} />
+          )}
           {tab === 'parts' && (
             <>
               {v.parts.map((p) => (

@@ -7,8 +7,16 @@ import type { Bone } from '../formats/model/common.ts';
 import type { DlResult } from '../n64/dl.ts';
 import type { DecodedImage } from '../n64/texprovider.ts';
 import type { CameraState } from '../ui/hashstate.ts';
+import { collapseHiddenBones } from '../runtime/attachments.ts';
 import { CameraRig } from './camera.ts';
-import { buildScene, type BuiltScene, type SceneOptions } from './scene.ts';
+import { buildScene, type BuiltScene, type SceneLights, type SceneOptions } from './scene.ts';
+
+/** Something drawn with the model that takes its options and lights (render/parts.ts:PartRig). */
+export interface ViewerAddon {
+  root: THREE.Object3D;
+  setOptions(o: SceneOptions): void;
+  setLights(l: SceneLights): void;
+}
 
 export interface ViewerOptions extends SceneOptions {
   skeleton: boolean;
@@ -33,7 +41,14 @@ export class ModelViewer {
   private host: HTMLElement;
   private offChange: () => void;
   private bones: Bone[];
-  private posed: { matrices: Float32Array | null; morph: Float32Array | null; offset: [number, number, number] } | null = null;
+  private posed: { matrices: Float32Array | null; morph: Float32Array | null; offset: [number, number, number]; info?: PoseInfo } | null = null;
+  /** Objects drawn with the model (its parts: render/parts.ts), moved with its root motion. */
+  readonly extras = new THREE.Group();
+  /** Actor.hiddenBones: the slots whose 3x3 part bone_collapseMaskedBones zeroes (the model's own mesh only). */
+  private hiddenBones = 0;
+  private poseListeners = new Set<(matrices: Float32Array, info: PoseInfo) => void>();
+  private addons = new Set<ViewerAddon>();
+  private lights?: SceneLights;
 
   constructor(host: HTMLElement, mesh: DlResult, images: (DecodedImage | null)[], bones: Bone[], opts: ViewerOptions) {
     this.host = host;
@@ -50,6 +65,7 @@ export class ModelViewer {
     canvas.setAttribute('aria-label', '3D view. Drag to rotate, right-drag to pan, wheel to zoom. Press ? for the keys.');
     this.built = buildScene(mesh, images);
     this.scene.add(this.built.root);
+    this.scene.add(this.extras);
     if (bones.length) {
       this.skeleton = makeSkeleton(bones);
       this.scene.add(this.skeleton);
@@ -111,10 +127,13 @@ export class ModelViewer {
    * anim_buildBoneMatrices writes them; null: the bind pose), with optional vertex morph offsets and a translation of
    * the whole model (root motion).
    */
-  setPose(matrices: Float32Array | null, morph: Float32Array | null = null, offset: [number, number, number] = [0, 0, 0]) {
-    this.posed = { matrices, morph, offset };
-    this.built.pose(this.bones, matrices, morph);
+  setPose(matrices: Float32Array | null, morph: Float32Array | null = null, offset: [number, number, number] = [0, 0, 0], info?: PoseInfo) {
+    this.posed = { matrices, morph, offset, info };
+    const full = matrices ?? (this.hiddenBones || this.poseListeners.size ? bindMatrices(this.bones) : null);
+    this.built.pose(this.bones, full && this.hiddenBones ? collapseHiddenBones(full, this.hiddenBones) : full, morph);
     this.built.root.position.set(...offset);
+    this.extras.position.set(...offset);
+    if (full) for (const f of this.poseListeners) f(full, info ?? { anim: null, frame: 0 });
     if (this.skeleton) {
       poseSkeleton(this.skeleton, this.bones, matrices);
       this.skeleton.position.set(...offset);
@@ -122,9 +141,51 @@ export class ModelViewer {
     this.requestRender();
   }
 
+  /** The pose last set (the bind pose before any): its matrices (bind-pose ones when none) and anim. */
+  currentPose(): { matrices: Float32Array; info: PoseInfo } {
+    const p = this.posed;
+    return { matrices: p?.matrices ?? bindMatrices(this.bones), info: p?.info ?? { anim: null, frame: 0 } };
+  }
+
+  /** Calls `f` with the full matrices (before hiddenBones) of every pose set from now on. */
+  onPose(f: (matrices: Float32Array, info: PoseInfo) => void): () => void {
+    this.poseListeners.add(f);
+    return () => this.poseListeners.delete(f);
+  }
+
+  /** Draws `a` with the model (in `extras`), with the model's options and lights. Returns its removal. */
+  addAddon(a: ViewerAddon): () => void {
+    this.addons.add(a);
+    this.extras.add(a.root);
+    if (this.opts) a.setOptions(this.opts);
+    if (this.lights) a.setLights(this.lights);
+    this.requestRender();
+    return () => {
+      this.addons.delete(a);
+      this.extras.remove(a.root);
+      this.requestRender();
+    };
+  }
+
+  /** The model's lights (and its addons'). */
+  setLights(l: SceneLights) {
+    this.lights = l;
+    this.built.setLights(l);
+    for (const a of this.addons) a.setLights(l);
+  }
+
+  /** Sets Actor.hiddenBones (from the parts' attach_applyOwnerEffects) and poses again. */
+  setHiddenBones(mask: number) {
+    if (mask === this.hiddenBones) return;
+    this.hiddenBones = mask;
+    const p = this.posed;
+    this.setPose(p?.matrices ?? null, p?.morph ?? null, p?.offset ?? [0, 0, 0], p?.info);
+  }
+
   setOptions(o: ViewerOptions) {
     this.opts = o;
     this.built.setOptions(o);
+    for (const a of this.addons) a.setOptions(o);
     for (const g of this.built.groups) {
       g.mesh.visible = !o.hiddenParts.has(g.part) && (o.soloMaterial < 0 || g.material === o.soloMaterial);
     }
@@ -211,6 +272,21 @@ export class ModelViewer {
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
   }
+}
+
+/** What the model plays: the anim id (Actor.animseq.uh; null: none, the bind pose) and its frame. */
+export interface PoseInfo {
+  anim: number | null;
+  frame: number;
+}
+
+/** The bind pose as matrices: slot m is the translation by its bone's summed offsets (readBones). */
+export function bindMatrices(bones: Bone[]): Float32Array {
+  const n = bones.reduce((m, b) => Math.max(m, b.matrix + 1), 0);
+  const out = new Float32Array(Math.max(1, n) * 16);
+  for (let m = 0; m < Math.max(1, n); m++) out.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], m * 16);
+  for (const b of bones) out.set([...b.world, 1], b.matrix * 16 + 12);
+  return out;
 }
 
 /** Moves the skeleton overlay's joints to the translations of `matrices` (null: the bind pose). */
