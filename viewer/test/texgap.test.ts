@@ -124,7 +124,8 @@ for (const v of ALL) {
       for (const e of idx.entries.values()) {
         const src = e.evidence.find((x) => x.fits && x.kind === e.decidedBy)?.src ?? '';
         const fresh = e.decidedBy === 'dl-runtime' || e.decidedBy === 'dl-table' || /hudtex|text_drawQueue|MenuOverlay|sprite_|beam_|spriteroutines|fadesprite|blobshadow|motiontrail|overlay\.c/.test(src);
-        if (!fresh) continue;
+        // an entry decided only by weak evidence with no load proof is shown, not counted (texinfo.ts WEAK_KINDS)
+        if (!fresh || e.uncounted) continue;
         n++;
         const d = await ex.decode(`tex/${e.index}`);
         const size = ex.unpacked(`tex/${e.index}`).length;
