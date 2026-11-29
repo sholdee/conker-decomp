@@ -86,9 +86,10 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
     warnings.push('a guessed reading is shown but its bytes are not counted as covered');
   }
   if (e.conflict) warnings.push(e.conflict);
+  if (e.uncounted) warnings.push(`${e.uncounted}; its bytes are not counted as covered`);
   const d = decodeTexture(bytes, info, true);
   for (const n of e.notes) if (!e.guess) warnings.push(n);
-  const acc = e.guess ? { covered: [] } : accountRead(bytes, d.read!, d.used, warnings);
+  const acc = e.guess || e.uncounted ? { covered: [] } : accountRead(bytes, d.read!, d.used, warnings);
   const evidence = e.evidence
     .filter((x) => x.fits)
     .map((x) => `${x.kind}: ${describeInfo(x.info)}${x.uses > 1 ? ` (${x.uses} uses)` : ''} - ${x.src}`)
