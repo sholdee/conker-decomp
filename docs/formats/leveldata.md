@@ -92,7 +92,7 @@ they come from.
 |---|---|---|---|
 | 0x00 | s16[3] | x, y, z | |
 | 0x06 | s16[3] | rotX, rotY, rotZ | |
-| 0x0C | u32 | displayList | 0: load object model `modelId` (bank 0x03, `t/3/modelId`); 1: level model `modelId` of the level's model table (bank 0x04); 2: the same, not drawn (viewFlags 0) |
+| 0x0C | u32 | displayList | 0: load object model `modelId` (bank 0x03, `t/3/modelId`); 1: level model `modelId` of the level's model table (bank 0x04); 2: the same, with viewFlags 0 instead of 0x80, so `level_prepareObjects` does not transform its collision triangles once; it is still drawn (`gfx_buildDrawLists` does not test viewFlags 0x80; see [levels.md](levels.md)) |
 | 0x10 | s32 | modelId | |
 | 0x14 | u32 | behavior | below 0xFFFF: index into gObjectBehaviors; otherwise a function address (no ROM uses one) |
 | 0x18 | u32 | data | moveData.data |

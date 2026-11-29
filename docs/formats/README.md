@@ -20,6 +20,7 @@ comes from the decompiled C (the files cite their sources) and is checked agains
 - [containers.md](containers.md): the ROM layout of each version, rzip, the game code block, the texture pool, `.data` table search, the asset table tree, the bank map of the prototypes and the asset id scheme.
 - [code.md](code.md): the code regions (init, init_data, game code and .data, debugger, IPL3) and the RSP microcodes: layouts, symbols, overlay tables.
 - [leveldata.md](leveldata.md): level settings (`LevelHeader`), object spawns, trigger zones, spawn and camera points, cylinders, particle slots, sky tiles and the quadtree node bitmap (banks 05, 0B, 0C, 0D, 15).
+- [levels.md](levels.md): level scenes (`lvl/<level>`): each level as the game assembles it (level meshes, objects, characters in their spawn pose, sky, fog and planes, collision and the placement overlays), the placed/skipped table per level and the .glb export.
 - [cutscene.md](cutscene.md): cutscene data (bank 06): tracks, paths, channel keys, events, subtitles, and how the game evaluates them.
 - [audio-engine.md](audio-engine.md): the game-accurate audio engine (the game's audio C as WebAssembly, Rare's audio
   microcode on an RSP interpreter), its endianness strategy and the microcode's tables.

@@ -145,7 +145,7 @@ export class LevelViewer {
     const c = box.getCenter(new THREE.Vector3());
     const r = Math.max(100, box.getSize(new THREE.Vector3()).length() / 2);
     const dir = new THREE.Vector3(0.45, 0.75, 1).normalize();
-    const p = c.clone().addScaledVector(dir, r * 1.9);
+    const p = c.clone().addScaledVector(dir, r * 2.3);
     this.rig.setState({ pos: [p.x, p.y, p.z], target: [c.x, c.y, c.z], ortho: false });
   }
 

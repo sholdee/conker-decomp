@@ -311,6 +311,22 @@ export default function LevelView(props: ViewProps<LevelScene>) {
                   </>
                 ))}
               </dl>
+              {selection?.kind === 'object' && v.objects[selection.index] && !v.objects[selection.index].drawn && !layers.has('hiddenObjects') && (
+                <p class="fine">
+                  The game does not draw it at load.{' '}
+                  <button class="btn small" onClick={() => toggle(layers, 'hiddenObjects', setLayers)}>
+                    Show hidden objects
+                  </button>
+                </p>
+              )}
+              {selection?.kind === 'character' && v.characters[selection.index] && !v.characters[selection.index].atLoad && !layers.has('scripted') && (
+                <p class="fine">
+                  A task spawns it later.{' '}
+                  <button class="btn small" onClick={() => toggle(layers, 'scripted', setLayers)}>
+                    Show scripted characters
+                  </button>
+                </p>
+              )}
               {detail.open.length > 0 && (
                 <div class="btns lv-open">
                   {detail.open.map(([l, id]) => (
