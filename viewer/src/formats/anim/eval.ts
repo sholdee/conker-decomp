@@ -68,6 +68,10 @@ export interface EvalOptions {
 export interface EvalResult {
   /** numParts matrices (MtxF, row-major, 16 floats each), indexed by Bone.matrix. Column 3 is (0, 0, 0, 1). */
   matrices: Float32Array;
+  /** The same before the hierarchy: each bone relative to its parent (the first one to the root transform). */
+  locals: Float32Array;
+  /** The root translation (the packed root channels / 1024), added to the root transform's translation. */
+  rootTranslation: [number, number, number];
   /** gAnimModAngle: bone 0's Y angle (u16 as s16) when the clip has ANIM_FLAG_END_TURN, else 0. */
   modAngle: number;
   /** ANIM_FLAG_ROOT_MOTION: D_80088554 (the root Z travelled so far, * 1024 / 32 units) and D_80088558 (the end). */
@@ -487,6 +491,14 @@ export function buildBoneMatrices(ch0: AnimChannel, bones: Bone[], opt: EvalOpti
     a = f(a + f(f24 * P[6 + col]));
     P[9 + col] = f(P[9 + col] + a);
   }
+  const locals = out.slice();
+  for (let i = 0; i < numParts; i++) {
+    const o = local(bones[i].matrix);
+    locals[o + 3] = 0;
+    locals[o + 7] = 0;
+    locals[o + 11] = 0;
+    locals[o + 15] = 1;
+  }
   for (let i = 0; i < numParts; i++) {
     const b = bones[i];
     const o = local(b.matrix);
@@ -505,7 +517,7 @@ export function buildBoneMatrices(ch0: AnimChannel, bones: Bone[], opt: EvalOpti
     out[o + 11] = 0;
     out[o + 15] = 1;
   }
-  return { matrices: out, modAngle, rootMotion };
+  return { matrices: out, locals, rootTranslation: [f22, f23, f24], modAngle, rootMotion };
 }
 
 /** func_150A956C: L (at o, rows 0..3, cols 0..2) = L * P, with the original's order of additions. */

@@ -50,6 +50,8 @@ export interface AnimHeader {
   rotations: RotationChannel[];
   /** Bytes of header that the descriptors use. */
   used: number;
+  /** Bytes of descriptors past the end of the entry (read from the rest of AnimInstance.header, here as 0). */
+  overrun: number;
   /** Bytes a frame needs: 6 per translated bone plus the packed bit stream. */
   frameBytes: number;
   /** Width of the packed bit stream. */
@@ -86,16 +88,18 @@ export function parseAnimHeader(b: Uint8Array): AnimHeader {
   ];
   const rotations: RotationChannel[] = [];
   let bits = root[0].bits + root[1].bits + root[2].bits;
+  // The game DMAs the header into AnimInstance.header (0x1D0 bytes, zeroed by actor_stopAnim): descriptors past the
+  // entry read that buffer. They are read as 0 here and reported (`overrun`).
+  const rd = (p: number) => (p + 2 <= b.length ? u16(b, p) : 0);
+  if (0xa + numBones * 6 > 0x1d0) throw new Error(`anim header of ${numBones} bones does not fit AnimInstance.header`);
   for (let c = 0; c < numBones * 3; c++) {
-    if (o + 2 > b.length) throw new Error(`anim header descriptors run past ${b.length} bytes`);
     // src: bonemtxeval.s:.L150A8DFC (s1 = desc & 0xF bits; s0 = desc & 0xFFF0 base; bit 4: a scale descriptor follows)
-    const d = u16(b, o);
+    const d = rd(o);
     o += 2;
     const ch: RotationChannel = { base: d & 0xfff0, bits: d & 0xf };
     bits += ch.bits;
     if (d & 0x10) {
-      if (o + 2 > b.length) throw new Error(`anim header descriptors run past ${b.length} bytes`);
-      const s = u16(b, o); // src: bonemtxeval.s:.L150A8F4C
+      const s = rd(o); // src: bonemtxeval.s:.L150A8F4C
       o += 2;
       ch.scale = { base: s & 0xfff0, bits: s & 0xf };
       bits += ch.scale.bits;
@@ -115,7 +119,8 @@ export function parseAnimHeader(b: Uint8Array): AnimHeader {
     endTurn,
     translated,
     rotations,
-    used: o,
+    used: Math.min(o, b.length),
+    overrun: Math.max(0, o - b.length),
     frameBytes: nTrans * 6 + Math.ceil(bits / 8),
     frameBits: bits,
   };
@@ -200,7 +205,10 @@ export function readRawFrame(h: AnimHeader, frames: Uint8Array, off: number): Ra
 }
 
 export interface FramesLayout {
+  /** Whole frames in the entry (all decoded). */
   stored: number;
+  /** Frames the game reads at this frame count and step (storedFrameCount). */
+  played: number;
   /** Bytes of each stored frame that the decoder reads. */
   covered: Range[];
   padding: Range[];
@@ -218,31 +226,30 @@ export function framesLayout(h: AnimHeader, frames: Uint8Array, numFrames: numbe
   if (h.frameSize === 0) {
     if (frames.length && !isFill(frames, 0, frames.length, 0)) warnings.push('static clip with non-zero frame data');
     else if (frames.length) padding.push({ start: 0, end: frames.length });
-    return { stored: 0, covered, padding, warnings };
+    return { stored: 0, played: 0, covered, padding, warnings };
   }
   if (h.frameBytes > h.frameSize) throw new Error(`frame needs ${h.frameBytes} bytes, header says ${h.frameSize}`);
   const want = storedFrameCount(numFrames, h.step);
-  const fit = Math.floor(frames.length / h.frameSize);
-  let stored = want;
-  if (fit < want) {
-    warnings.push(`frames entry holds ${fit} frames, the header needs ${want}`);
-    stored = fit;
+  // Every whole frame in the entry is decoded, also those past the ones the game reads.
+  const stored = Math.floor(frames.length / h.frameSize);
+  if (stored < want) warnings.push(`frames entry holds ${stored} frames, the header needs ${want}`);
+  else if (stored > want && (frames.length - want * h.frameSize >= 8 || !isFill(frames, want * h.frameSize, frames.length, 0))) {
+    warnings.push(`frames entry holds ${stored} frames; at ${numFrames} frames and step ${h.step} the game reads ${want}`);
   }
+  let tails = 0;
   for (let i = 0; i < stored; i++) {
     const s = i * h.frameSize;
     covered.push({ start: s, end: s + h.frameBytes });
-    if (h.frameSize > h.frameBytes) {
-      if (isFill(frames, s + h.frameBytes, s + h.frameSize, 0)) padding.push({ start: s + h.frameBytes, end: s + h.frameSize });
+    if (h.frameSize > h.frameBytes && isFill(frames, s + h.frameBytes, s + h.frameSize, 0)) {
+      padding.push({ start: s + h.frameBytes, end: s + h.frameSize });
+      tails++;
     }
   }
+  if (h.frameSize > h.frameBytes && tails < stored) warnings.push(`${stored - tails} frames have non-zero bytes past the ${h.frameBytes} the decoder reads`);
   const end = stored * h.frameSize;
   if (end < frames.length) {
-    if (isFill(frames, end, frames.length, 0) && frames.length - end < 8) padding.push({ start: end, end: frames.length });
-    else warnings.push(`${frames.length - end} bytes after the ${stored} stored frames are not read (frameCount ${numFrames}, step ${h.step})`);
+    if (isFill(frames, end, frames.length, 0)) padding.push({ start: end, end: frames.length });
+    else warnings.push(`${frames.length - end} bytes after the ${stored} frames are not read`);
   }
-  if (h.frameSize > h.frameBytes) {
-    const tails = padding.length - (end < frames.length ? 1 : 0);
-    if (tails < stored) warnings.push(`${stored - tails} frames have non-zero bytes past the ${h.frameBytes} the decoder reads`);
-  }
-  return { stored, covered, padding, warnings };
+  return { stored, played: Math.min(want, stored), covered, padding, warnings };
 }
