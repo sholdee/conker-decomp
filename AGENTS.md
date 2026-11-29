@@ -102,15 +102,31 @@ with code that was really in another TU. Split only where the evidence shows a b
 
 ## libultra from ultralib (conker/ultralib.mk)
 
-libultra files whose SDK source is C are built from ultralib's 2.0G sources, unmodified
-(`conker/lib/ultralib` holds its headers; pinned commit in its README). To port another segment:
+libultra files whose SDK source is C are built from upstream ultralib (decompals/ultralib `main`;
+commit, file kinds and the pending list in `conker/lib/ultralib/README.md`), with `VERSION_G`.
+`conker/lib/ultralib` holds upstream's headers, only those the build includes. Upstream has no 2.0G
+code, so a source whose bytes differ becomes a **project-owned** file:
+- Start from upstream main's text of the file. Derive every 2.0G change from the ROM's asm
+  (`conker/asm` after splat, or disassemble the ROM range; `tools/mw.py` and asm-differ help).
+  Project code that already matches the same 2.0G code may be reused (`osContInit2` and
+  `__osPackRequestData2` in `src/game/Os/ContInit/continit.c`; `src/libultra/io/pfsisplug2.c`).
+- Take no text from upstream PR #106, its fork (DevOldSchool/ultralib) or the PR #106 copies still
+  marked `pending` in `conker/src/libultra`: no paste, no diff-apply.
+- Header comment: `Project-owned: upstream ultralib's <file> at e24c836796, changed to match the 2.0G
+  code of the ROM: <what>.`
+- A 2.0G macro or constant goes in that file (`#undef` the upstream one first). Upstream's headers stay
+  as they are, and nothing shadows them on the include path.
+A project edit on upstream's text that is not 2.0G code (io/siacs2, io/vimgr, os/sethwinterrupt) is
+named in a header comment too. To port another segment:
 1. Find the source: same stem under ultralib `src/` (watch for mislabeled yaml segments - check what
    the code does; e.g. 0x24400 was vigetcurrcontext, not pigettype). Test flags offline first:
    2.0G is `os/ io/` -O1, `libc/ gu/` -O3, `libc/ll.c` -O1 -mips3 -32; Rare rebuilt some files with the
    game's -O2 -g3 (io/vimgr). Compare the object's .text with the ROM range, relocations masked.
-2. yaml: segment `asm` -> `c`; copy the source to `src/libultra/<stem>.c`; add the stem to
-   `ultralib.mk` (it gets `ULTRA_CFLAGS` and the directory's -O level; per-file overrides follow in the
-   Makefile). Run splat, then restore `undefined_*_auto.txt` (splat drops entries; they are gitignored).
+2. yaml: segment `asm` -> `c`; copy upstream main's file to `src/libultra/<stem>.c` (project-owned if
+   its bytes differ, see above), and any header it includes that `conker/lib/ultralib` lacks, from the
+   same commit; add the stem to `ultralib.mk` (it gets `ULTRA_CFLAGS` and the directory's -O level;
+   per-file overrides follow in the Makefile). Run splat, then restore `undefined_*_auto.txt` (splat
+   drops entries; they are gitignored).
 3. Link: an ultralib name that our asm knows only by address gets a symbol (rename the label, or an
    alias of a linked symbol in `undefined_syms.us.txt`), never a fixed number: tools/linkcheck.py fails
    on pinned addresses. Globals the C
