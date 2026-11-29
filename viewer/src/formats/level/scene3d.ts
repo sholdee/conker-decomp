@@ -59,7 +59,8 @@ function applyRuntime(built: BuiltScene, v: DecodedModel, s: RuntimeState | unde
   for (const [i, variant] of variantFor(rt, v.mesh, f)) built.setImage(i, variant ? variant.decoded : null);
   built.setTileOffsets(f.tileOffsets);
   built.setColours(f.colours);
-  built.setLights(lights ?? { ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR });
+  // (`points`: a level file brings its point lights, runtime/lights.ts:worldPointLights)
+  built.setLights(lights ?? { ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR, points: f.lights.points });
 }
 
 export class LevelViewer {

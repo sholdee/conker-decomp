@@ -26,6 +26,9 @@ tools/dyntrace/dyntrace.sh --stub func_X --raw 3000 L4 L4+stub   # ablation
 tools/dyntrace/dyntrace.sh --hits --input mpfight --frames 6000 M3b7   # a deathmatch with 7 bots
 ```
 
+`--append FILE.c` adds more trace code after `runtime.c`; probes can call its `s32 dyn_NAME(` functions.
+`--build-only` stops when the test ROM is built and runs no scenario. `tools/fidelity` uses both.
+
 A scenario is `attract` (the normal boot), `L<n>` (start in level n, see `enum LevelId` in
 `conker/include/conker/game.h`) or `M<row>` (a multiplayer match, below). `--help` lists the options. One run
 of 3000 frames takes about 15 seconds, and the build takes about 10 seconds.

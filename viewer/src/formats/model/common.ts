@@ -154,6 +154,13 @@ export const renderModeSegment = (name: string): Segment => {
 };
 
 /**
+ * The minimum level of detail that every draw path sets with the prim colour: gDPSetPrimColor(gfx, 0xF2, 0, ...).
+ * src: src/game/Texture/TextureLoad/textureload.c:texture_setTintColors (levels and world objects),
+ * src/game/Actor/ObjectUpdate/objectupdate.c:actor_emitModel, src/game/Attach/Attachment/attachment.c:attach_draw
+ */
+const PRIM_MIN_LEVEL = 0xf2;
+
+/**
  * The state the actor and attachment draw code sets before it calls a model's display lists.
  * src: src/game/Actor/ObjectUpdate/objectupdate.c:gObjectPassBeginDL, actor_emitModel
  * The tint (prim/env RGB) and the fog are game state; these are their neutral values.
@@ -166,6 +173,10 @@ export const ACTOR_STATE: DlInitialState = {
   prim: { r: 0, g: 0, b: 0, a: 0 },
   env: { r: 0, g: 0, b: 0, a: 255 },
   fog: { r: 0, g: 0, b: 0, a: 255 },
+  primMinLevel: PRIM_MIN_LEVEL,
+  // gObjectPassBeginDL: gsDPSetConvert(0, 0, 0, 0, 0, 255). The untextured materials of the character
+  // models multiply by K5: (SHADE - ENVIRONMENT) * K5 + PRIMITIVE.
+  k5: 255,
 };
 
 /** src: src/game/Gfx/WorldObject/worldobject.c (the object draw function: lighting on, tint alpha 255) */
@@ -176,6 +187,7 @@ export const WORLD_OBJECT_STATE: DlInitialState = {
   prim: { r: 0, g: 0, b: 0, a: 255 },
   env: { r: 0, g: 0, b: 0, a: 255 },
   fog: { r: 0, g: 0, b: 0, a: 255 },
+  primMinLevel: PRIM_MIN_LEVEL,
 };
 
 /**
@@ -196,6 +208,7 @@ export const LEVEL_STATE: DlInitialState = {
   prim: { r: 0, g: 0, b: 0, a: 255 },
   env: { r: 0, g: 0, b: 0, a: 255 },
   fog: { r: 0, g: 0, b: 0, a: 255 },
+  primMinLevel: PRIM_MIN_LEVEL,
 };
 
 export interface RunOptions {
