@@ -2,11 +2,12 @@
 //
 //   node scripts/e2e.ts [--browsers chromium,firefox,webkit] [--themes light,dark] [--rom us]
 //                       [--url http://localhost:5483/ | --port 5483 [--prod]] [--out <dir>] [--json <file>]
-//                       [--steps model,code,...]
+//                       [--steps model,code,...] [--coverage]
 //
 // For each browser and theme it loads the ROM through the drop screen's file input, then visits a fixed tour
-// (a model, the largest level, a texture, a sound with Play, a voice clip with Play, a sequence through the game
-// synth, text, a script, a plot, a cutscene, the game code listing and the texture pool tree). Each step checks
+// (a model, the largest level with fly mode, a texture, a sound with Play, a voice clip with Play, a sequence
+// through the game synth, 30 animation clips, text, a script, a plot, a cutscene, the game code listing, the big
+// Library trees and Export all; --coverage adds Measure coverage). Each step checks
 // for console errors, page errors and error panels, takes a screenshot into --out and records its timing. The
 // model step also exports the .glb. At the end it reads the memory: Explorer.stats() from the worker in every
 // browser, and performance.measureUserAgentSpecificMemory() where the browser has it (Chromium; the server sends
