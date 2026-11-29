@@ -1,8 +1,28 @@
+/*
+ * pending: still PR #106 text; to be rewritten from upstream ultralib's src/io/leointerrupt.c at
+ * e24c836796 and the ROM.
+ */
 #include "PR/os_internal.h"
 #include "PR/rcp.h"
 #include "PRinternal/osint.h"
 #include "PRinternal/piint.h"
 #include "PRinternal/macros.h"
+
+/*
+ * 2.0G only, not in upstream's piint.h. The ROM's __osLeoInterrupt stores these error values (3, 6,
+ * 17, 75) and waits on PI_STATUS_IO_BUSY alone before each disk register access.
+ */
+#define LEO_ERROR_3 3
+#define LEO_ERROR_6 6
+#define LEO_ERROR_17 17
+#define LEO_ERROR_75 75
+
+#define WAIT_ON_LEO_IO_BUSY(stat)                       \
+    {                                                   \
+        stat = IO_READ(PI_STATUS_REG);                  \
+        while (stat & PI_STATUS_IO_BUSY)                \
+            stat = IO_READ(PI_STATUS_REG);              \
+    } (void)0
 
 extern OSPiHandle *__osDiskHandle;
 

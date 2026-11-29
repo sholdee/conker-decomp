@@ -1,5 +1,16 @@
+/*
+ * pending: still PR #106 text; to be rewritten from upstream ultralib's src/io/epirawdma.c at
+ * e24c836796 and the ROM.
+ */
 #include "PRinternal/piint.h"
 #include "PR/ultraerror.h"
+
+/*
+ * 2.0G sync before a raw DMA: wait while the PI is busy, nothing else (the ROM at 0x23950 has no
+ * domain or handle switch). Upstream's piint.h has only the later forms.
+ */
+#undef EPI_SYNC
+#define EPI_SYNC(pihandle, stat, domain) WAIT_ON_IOBUSY(stat)
 
 // TODO: this comes from a header
 #ident "$Revision: 1.17 $"

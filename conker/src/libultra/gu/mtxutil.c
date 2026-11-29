@@ -1,3 +1,7 @@
+/*
+ * Project-owned: upstream ultralib's src/gu/mtxutil.c at e24c836796, changed to match the 2.0G code
+ * of the ROM: FIX32TOF in its 2.0G form (a divide by 65536.0f), defined here.
+ */
 /**************************************************************************
  *									  *
  *		 Copyright (C) 1994, Silicon Graphics, Inc.		  *
@@ -11,6 +15,14 @@
  **************************************************************************/
 
 #include "guint.h"
+
+/*
+ * 2.0G form, from the ROM: guMtxL2F divides by 65536.0f (div.s); upstream's gu.h has only the later
+ * form, a multiply by 1/65536. FTOFIX32 (guMtxF2L: multiply by 65536.0f, then truncate) is the same
+ * in 2.0G and in upstream's gu.h.
+ */
+#undef FIX32TOF
+#define FIX32TOF(x) ((float)(x) / (float)0x00010000)
 
 void guMtxF2L(float mf[4][4], Mtx *m)
 {
