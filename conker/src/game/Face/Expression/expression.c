@@ -31,7 +31,7 @@ typedef struct {
 
 /* Advances eye blinking: random open periods of 10-149 frames, closed for one frame. */
 void face_updateBlink(Actor *actor) {
-    if ((actor->character_type != MODEL_STOVE) && (gCutsceneStates[0] != 1)) {
+    if ((actor->character_type != MODEL_THE_BOILER) && (gCutsceneStates[0] != 1)) {
         if ((actor->playernumber != 0xFF) && (actor->mv->death_State != 0)) {
             actor->eyeClosed[0] = 1;
             actor->eyeClosed[1] = 1;
@@ -68,7 +68,7 @@ void face_showEyeParts(Actor *actor) {
     u8 model;
 
     model = actor->character_type;
-    if ((model == 0xF) || (model == 0x46) || (model == 0x4C)) {
+    if ((model == MODEL_RED_LADY_COG) || (model == MODEL_BLUE_LADY_COG) || (model == MODEL_GREEN_LADY_COG)) {
         for (i = 0; i < 2; i++) {
             eyePart[i] = actor->eyeCode[i];
             if (eyePart[i] >= 10) {
@@ -172,7 +172,7 @@ s32 face_canBlink(Actor *actor) {
         if (expression == 0x15) {
             return TRUE;
         }
-    } else if (model == 0x52) {
+    } else if (model == MODEL_CARL_AND_QUENTIN) {
         return TRUE;
     }
     return FALSE;
@@ -257,7 +257,7 @@ s32 face_getExpressionCount(Actor *actor) {
     s32 id;
 
     id = actor->character_type;
-    model = (id != MODEL_CONKER_BLACK_OUTFIT) ? collision_getModelId(actor) : id;
+    model = (id != MODEL_CONKER_MATRIX_OUTFIT) ? collision_getModelId(actor) : id;
     if (model == 0xFF) {
         return 0;
     }

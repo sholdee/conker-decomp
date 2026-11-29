@@ -31,8 +31,11 @@ naming hints there, for example "func_150AD960 is a 2D distance".
 
 ## Character and model names
 Model ids (`Actor.character_type`) get their names in `enum CharacterType` in `include/structs.h`.
-Its names are older than this rule. The census of 2026-11-28 checked them with `tools/dyntrace --focus`;
-four remain unconfirmed (see the enum comment).
+The census of 2026-11-28 took screenshots of the models with `tools/dyntrace --focus`. The maintainer
+reviewed every model id with these screenshots (2026-11-29) and gave the names from his knowledge of the
+game: his identification is the knowledge part of the rule below, and the census screenshot and its rerun
+command stay the evidence that a reviewer can run again. The enum comment has notes on the names that the
+pictures do not fully show.
 - Original names win: Rare's debugger and `docs/original-names/`.
 - If there is no original name and a model is clearly one character, the model can get the commonly
   known name of that character. The committed trace tool (`tools/dyntrace`) must show which character

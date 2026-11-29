@@ -887,13 +887,13 @@ void effect_startPlayerDripEmitter(ActorTask *task) {
 
     actor = task->watcher.character;
     if ((actor->character_type == MODEL_CONKER) || (actor->character_type == MODEL_CONKER_LOD1) || (actor->character_type == MODEL_CONKER_LOD2) || (actor->character_type == MODEL_CONKER_LOD3) || (actor->character_type == MODEL_CONKER_LOD4) ||
-        (actor->character_type == MODEL_CONKER_BLACK_OUTFIT)) {
+        (actor->character_type == MODEL_CONKER_MATRIX_OUTFIT)) {
         desc.actor = actor;
         desc.actorId = actor->unique_id;
         desc.timer = 300;
         desc.flags = 0;
         desc.unk9 = 0;
-        if (actor->character_type == MODEL_CONKER_BLACK_OUTFIT) {
+        if (actor->character_type == MODEL_CONKER_MATRIX_OUTFIT) {
             desc.kind = 3;
         } else {
             desc.kind = 0;

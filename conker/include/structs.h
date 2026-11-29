@@ -906,7 +906,7 @@ enum PartSetId {
     PART_SET_CHAINSAW = 0x56,       // model 0x37 at bone 9; the item of CONTEXT_B_CHAINSAW
     PART_SET_SWORD = 0x58,          // model 0x3A at bone 9; the item of CONTEXT_B_SWORD
     PART_SET_STICK_GRENADE = 0x64,  // model 0x4B at bone 4; the grenade of MODEL_TEDIZ_VARIANT_2 and MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT
-    PART_SET_BOMB_BLACK = 0x86      // a MODEL_BOMB_BLACK child object (ACTOR_TYPE_BOMB) at bone 9; CONTEXT_B_BOMB
+    PART_SET_BOMB_BLACK = 0x86      // a MODEL_BOMB child object (ACTOR_TYPE_BOMB) at bone 9; CONTEXT_B_BOMB
 };
 
 /* Position/rotation offset of a ModelAttachment from its owner's joint. */
@@ -1015,27 +1015,25 @@ typedef struct VtxMorphState {
 /*
  * Actor.character_type: the model id, also in baseCharacterType and modelIds. It is the index of gModelDefs and of
  * the other per-model tables (187 models); 0xFF is no model. Only some ids have a name; the others stay numbers.
- * Hex, as the code tests them. MODEL_UNKNOWN_154 and MODEL_UNKNOWN_171 give their id in decimal (0x9A, 0xAB).
- * The names were checked with tools/dyntrace --focus (census of 2026-11-28); the rerun commands are in the PR.
+ * Hex, as the code tests them. MODEL_UNKNOWN_154 gives its id in decimal (0x9A).
+ * The census of 2026-11-28 (tools/dyntrace --focus) took screenshots of the models. The maintainer reviewed every
+ * model id with these screenshots (2026-11-29) and gave the names from his knowledge of the game. The evidence that a
+ * reviewer can run again is the census rerun command of each model (in the PRs).
  * MODEL_CONKER_LOD1-4: Conker's sub-model list D_8009CDD0 (game/Collision/PartSets/partsets.c) is 0x00-0x04, 0x82,
  * 0x96, so 0x01-0x04 are Conker's LOD models 1-4. MODEL_CONKER_MECH_SUIT (0x82) is an extra model in that list and in
  * the list of 0x96; the census shows Conker's head in its cockpit.
- * Pairs that the census separated by hiding one model: the paint tin 0x2C and the paintbrush 0x2D
- * (aim_findTarget: the paintbrush does not target the tin), and the worm 0x3E and the barrel 0x7F.
- * Names that the census did not fully confirm:
- * - MODEL_RODENT (0x5B): the picture shows an SHC soldier with goggles. The code agrees with one recurring
- *   character: one spawn record in each of five levels, and its own eye handling in actormotion.c. Not proof.
+ * Pairs that the census separated by hiding one model: MODEL_RON_THE_PAINTPOT (0x2C) and MODEL_REG_THE_PAINTBRUSH
+ * (0x2D; aim_findTarget: the paintbrush does not target the paint pot), and MODEL_EARTHWORM (0x3E) and MODEL_MR_BARREL
+ * (0x7F).
+ * Notes on names that the pictures do not fully show:
  * - MODEL_TEDIZ_VARIANT_2 (0x75): a plain teddy bear with no uniform.
  * - MODEL_TEDIZ_VARIANT_1 (0x74) and MODEL_TEDIZ_VARIANT_3 (0x7A): not photographed. The game swaps 0x74 to 0x5A
  *   within frames, and 0x7A draws only a shadow. Their names come from the Tediz group (gCharacterTypeGroups row 1).
- * - MODEL_EMBER (0x33): a small glowing orange lump. The piss trail puts it out as it puts out the flames of 0x3A
- *   (trail_spawnPissImpact); it could also be a lava rock.
- * - MODEL_BANKNOTE_BUNDLE (0x3C): a small bundle of green notes with a red band; seen only from a distance. A pickup,
- *   and it attaches to a host as the money bag 0x57 does (actor_attachToHost).
+ * - MODEL_EMBER (0x33): a small glowing orange lump. The piss trail puts it out as it puts out the flames of
+ *   MODEL_FIRE_IMP (trail_spawnPissImpact); it could also be a lava rock.
  * - MODEL_BAT_BLACK (0x9B): dark pictures of a black winged creature with yellow eyes. The code puts it in a spawn
  *   group with the brown bat 0x50 (gCharacterTypeGroups row 3).
- * Models that share a picture keep their numbers: two crowned bees (0x07, 0x6D), the wasps 0xAD-0xAF beside 0x05,
- * and the green or silver bomb 0xBA beside 0x89.
+ * The wasps 0xAD-0xAF share the picture of MODEL_WASP (0x05) and keep their numbers.
  */
 enum CharacterType {
     MODEL_CONKER = 0x00,
@@ -1044,83 +1042,136 @@ enum CharacterType {
     MODEL_CONKER_LOD3 = 0x03,
     MODEL_CONKER_LOD4 = 0x04,
     MODEL_WASP = 0x05, // first id of the wasp group (gModelAnimGroup4); 0xAD-0xAF are wasps too
-    MODEL_PITCHFORK = 0x0C,
+    MODEL_RAREWARE = 0x06,
+    MODEL_QUEEN_BEE = 0x07,
+    MODEL_CATFISH = 0x0A,
+    MODEL_FRANKY_PITCHFORK = 0x0C,
+    MODEL_HAYSTACK = 0x0D,
+    MODEL_CORN_BAG = 0x0E,
+    MODEL_RED_LADY_COG = 0x0F,
     MODEL_ROCKMAN = 0x10,
     MODEL_WEASEL_GUARD_TALL_VARIANT = 0x11,
+    MODEL_TURRET_SEARCHLIGHT = 0x12,
     MODEL_BEEHIVE = 0x13,
     MODEL_WEASEL_GUARD_SHORT_SHIELD_VARIANT = 0x14,
-    MODEL_WICKER_CRATE = 0x15,
+    MODEL_WOODEN_CRATE = 0x15,
     MODEL_UGA_BUGA_BLUE_HEADGEAR = 0x16,
-    MODEL_COG = 0x17,
-    MODEL_METAL_CRATE = 0x18,
-    MODEL_METAL_CRATE_LARGE = 0x1E,
+    MODEL_MR_BIG_COG = 0x17,
+    MODEL_METAL_BOX = 0x18,
+    MODEL_GRIM_REAPER_SCROLL = 0x19,
+    MODEL_CATFISH_REMAINS = 0x1A,
+    MODEL_CROSSBOW = 0x1D,
+    MODEL_GIANT_FEMALE_BOX = 0x1E,
     MODEL_CHEESE = 0x20,
     MODEL_BULL = 0x21,
-    MODEL_MOUSE = 0x22,
+    MODEL_MARVIN_THE_MOUSE = 0x22,
     MODEL_BEEHIVE_TURRET = 0x23,
+    MODEL_POO_DROP = 0x25,
+    MODEL_MARVINS_BONES = 0x26,
+    MODEL_MARVINS_BODY = 0x27,
     MODEL_TANK = 0x28,
-    MODEL_STOVE = 0x2B,
-    MODEL_PAINT_TIN = 0x2C,
-    MODEL_PAINTBRUSH = 0x2D,
+    MODEL_THE_BOILER = 0x2B,
+    MODEL_RON_THE_PAINTPOT = 0x2C,
+    MODEL_REG_THE_PAINTBRUSH = 0x2D,
+    MODEL_BONE_CROSSBOW = 0x2F,
+    MODEL_MONK_GOBLIN = 0x31,
     MODEL_EMBER = 0x33,
     MODEL_TNT_IMP = 0x34,
-    MODEL_SMALL_PURPLE_DINOSAUR = 0x36,
+    MODEL_DINO_BABY = 0x36,
+    MODEL_FRANKY_PITCHFORK_HUNG_ON_ROPE = 0x37,
     MODEL_ROCKMAN_BOW_TIE = 0x38,
+    MODEL_FIRE_IMP = 0x3A,
     MODEL_WEASEL_PATTERNED_SHIRT = 0x3B,
-    MODEL_BANKNOTE_BUNDLE = 0x3C,
-    MODEL_WORM = 0x3E,
+    MODEL_MONEY = 0x3C,
+    MODEL_EARTHWORM = 0x3E,
+    MODEL_ANVIL = 0x41,
+    MODEL_FLAMETHROWER_IMP = 0x42,
+    MODEL_HAYBOT_COMBAT_EYE = 0x45,
+    MODEL_BLUE_LADY_COG = 0x46,
     MODEL_ROBO_SPIDER = 0x47,
-    MODEL_MISSILE_WITH_FACE = 0x4F,
+    MODEL_SUBMARINE = 0x4A,
+    MODEL_HAYBOT_COMBAT_ARMOR = 0x4B,
+    MODEL_GREEN_LADY_COG = 0x4C,
+    MODEL_AERIAL_BOMB = 0x4D,
+    MODEL_BALLISTIC_MISSILE = 0x4F,
     MODEL_BAT_BROWN = 0x50,
+    MODEL_CARL_AND_QUENTIN = 0x52,
     MODEL_RAPTOR = 0x53,
-    MODEL_CAVEMAN_LARGE = 0x54,
+    MODEL_BUGA_THE_KNUT = 0x54,
+    MODEL_NINTENDO = 0x56,
     MODEL_MONEY_BAG = 0x57,
     MODEL_SHC_SOLDIER = 0x58,
     MODEL_TEDIZ = 0x5A,
-    MODEL_RODENT = 0x5B,
-    MODEL_ALIEN = 0x5E,
+    MODEL_SHC_SOLDIER_RIFLE = 0x5B,
+    MODEL_SEARCHLIGHT_RAYS = 0x5C,
+    MODEL_HEINRICH = 0x5E,
     MODEL_TEDIZ_AMMUNITION_BELT = 0x5F,
-    MODEL_HANGING_CRATE = 0x60,
-    MODEL_CAVEWOMAN = 0x69,
+    MODEL_HANGING_METAL_BOX = 0x60,
+    MODEL_SMALL_METAL_BOX = 0x61,
+    MODEL_UGA_BUGA = 0x64,
+    MODEL_UGA_BUGA_REMAINS = 0x65,
+    MODEL_AMMO_BOX = 0x66,
+    MODEL_MILITARY_PLANE = 0x67,
+    MODEL_JUGGA = 0x69,
+    MODEL_BONE = 0x6A,
+    MODEL_BLUE_FISH = 0x6B,
+    MODEL_CLOSED_SUNFLOWER = 0x6C,
+    MODEL_MR_KING_BEE = 0x6D,
+    MODEL_NINTENDO_ALTERNATE = 0x6F,
     MODEL_GREGG_THE_GRIM_REAPER_SCYTHE = 0x70,
-    MODEL_FEMALE_SQUIRREL_PINK_BIKINI = 0x72,
+    MODEL_BROWN_SACK = 0x71,
+    MODEL_BERRI = 0x72,
     MODEL_TEDIZ_VARIANT_1 = 0x74,
     MODEL_TEDIZ_VARIANT_2 = 0x75,
+    MODEL_PANTHER_KING = 0x76,
     MODEL_TANK_LARGE = 0x77,
     MODEL_COW = 0x79,
     MODEL_TEDIZ_VARIANT_3 = 0x7A,
-    MODEL_BARREL = 0x7F,
+    MODEL_REAGAN = 0x7B,
+    MODEL_MR_BARREL = 0x7F,
     MODEL_SHC_SOLDIER_VARIANT = 0x80,
     MODEL_CONKER_MECH_SUIT = 0x82,
-    MODEL_WEASEL_BLACK_SUIT = 0x86,
-    MODEL_SHC_SOLDIER_DECORATED_UNIFORM = 0x87,
-    MODEL_UGA_BUGA = 0x88,
-    MODEL_BOMB_BLACK = 0x89,
+    MODEL_FIRST_AID_BOX = 0x85,
+    MODEL_DON_WEASO = 0x86,
+    MODEL_SHC_SERGEANT = 0x87,
+    MODEL_UGA_BUGA_RED_TUNIC = 0x88,
+    MODEL_BOMB = 0x89,
     MODEL_MACHINE_GUN_TURRET = 0x8A,
     MODEL_SCARECROW = 0x8B,
     MODEL_TEDIZ_WHITE_COAT = 0x8D,
+    MODEL_THE_GROTESQUE = 0x8E,
+    MODEL_BRONTOSAURUS = 0x8F,
     MODEL_UGA_BUGA_SUNGLASSES = 0x90,
     MODEL_ROCKWOMAN = 0x91,
-    MODEL_CONKER_BLACK_OUTFIT = 0x96,
-    MODEL_FEMALE_SQUIRREL_BLACK_OUTFIT = 0x97,
+    MODEL_MIGHTY_POO = 0x92,
+    MODEL_SWEET_CORN = 0x93,
+    MODEL_POO_HAND = 0x95,
+    MODEL_CONKER_MATRIX_OUTFIT = 0x96,
+    MODEL_BERRI_MATRIX_OUTFIT = 0x97,
     MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM = 0x98,
+    MODEL_PROFESSOR_VON_KRIPLESPAC = 0x99,
     MODEL_UNKNOWN_154 = 0x9A,
     MODEL_BAT_BLACK = 0x9B,
     MODEL_VILLAGER_BROWN_HAT = 0x9C,
     MODEL_VILLAGER_STRIPED_BONNET = 0x9D,
     MODEL_ZOMBIE_DARK_SUIT = 0x9F,
     MODEL_ZOMBIE_PURPLE_DRESS = 0xA0,
-    MODEL_VAMPIRE = 0xA4,
+    MODEL_COUNT_BATULA_BAT = 0xA2,
+    MODEL_COUNT_BATULA = 0xA4,
     MODEL_RAPTOR_RED = 0xA5,
     MODEL_FLAG_GREEN = 0xA8,
     MODEL_FLAG_RED = 0xA9,
-    MODEL_UNKNOWN_171 = 0xAB,
+    MODEL_LIGHTNING_BOLT = 0xAA,
+    MODEL_RAPTOR_EGG = 0xAB,
     MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT = 0xB0,
     MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT = 0xB1,
     MODEL_GREGG_THE_GRIM_REAPER_HOODED = 0xB2,
+    MODEL_DEAD_MOUSE = 0xB3,
     MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE = 0xB4,
-    MODEL_DOUBLE_BASS_PLAYER = 0xB7,
-    MODEL_DRUMMER = 0xB9
+    MODEL_WEASEL_BAND_DOUBLE_BASS = 0xB7,
+    MODEL_WEASEL_BAND_CLARINET = 0xB8,
+    MODEL_WEASEL_BAND_DRUMMER = 0xB9,
+    MODEL_BOMB_SILVER = 0xBA
 };
 
 /*

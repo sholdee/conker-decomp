@@ -275,7 +275,7 @@ void actor_updateBlobShadows(void) {
                     s32 variantFlag;
 
                     variant = 0;
-                    if (actor->character_type == 0x4D) {
+                    if (actor->character_type == MODEL_AERIAL_BOMB) {
                         variant = 2;
                         variantFlag = 1;
                     } else {
@@ -837,9 +837,9 @@ s32 actor_getBoneMatrixCount(s32 id) {
     case MODEL_WEASEL_PATTERNED_SHIRT:
     case MODEL_TEDIZ_VARIANT_2:
     case MODEL_CONKER_MECH_SUIT:
-    case MODEL_UGA_BUGA:
+    case MODEL_UGA_BUGA_RED_TUNIC:
     case MODEL_UGA_BUGA_SUNGLASSES:
-    case MODEL_CONKER_BLACK_OUTFIT:
+    case MODEL_CONKER_MATRIX_OUTFIT:
     case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
     case MODEL_VILLAGER_BROWN_HAT:
     case MODEL_VILLAGER_STRIPED_BONNET:
@@ -1677,12 +1677,12 @@ Gfx *actor_setTextureScroll(Gfx *gdl, s32 index) {
     s32 tile;
 
     id = movement_obj[index].character_type;
-    if (id == MODEL_BOMB_BLACK || id == 0xBA) {
+    if (id == MODEL_BOMB || id == MODEL_BOMB_SILVER) {
         return particle_setProgressTextureScroll(gdl, &movement_obj[index]);
     }
     if (id == MODEL_CONKER) {
         texIndex = 14;
-    } else if (id == MODEL_CONKER_BLACK_OUTFIT) {
+    } else if (id == MODEL_CONKER_MATRIX_OUTFIT) {
         texIndex = 7;
     } else if (id == MODEL_TANK) {
         texIndex = 4;

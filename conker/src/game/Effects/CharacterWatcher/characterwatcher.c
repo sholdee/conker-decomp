@@ -431,7 +431,7 @@ s32 effect_pickWatcherMode(Actor *chr, u8 *mode) {
         *mode = 2;
         ret = 1;
         break;
-    case 10:
+    case MODEL_CATFISH:
         *mode = 3;
         ret = 1;
         break;

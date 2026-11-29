@@ -15,14 +15,14 @@
 /* Sub-model lists (gSubModelLists): model ids, ModelDef.subModelCount LODs then the extra models. */
 const u8 D_8009CDD0[7] = {
     MODEL_CONKER, MODEL_CONKER_LOD1, MODEL_CONKER_LOD2, MODEL_CONKER_LOD3, MODEL_CONKER_LOD4, MODEL_CONKER_MECH_SUIT,
-    MODEL_CONKER_BLACK_OUTFIT,
+    MODEL_CONKER_MATRIX_OUTFIT,
 };
 const u8 D_8009CDD8[6] = {
-    MODEL_CONKER_BLACK_OUTFIT, MODEL_CONKER_BLACK_OUTFIT, MODEL_CONKER_BLACK_OUTFIT, MODEL_CONKER_BLACK_OUTFIT,
-    MODEL_CONKER_BLACK_OUTFIT, MODEL_CONKER_MECH_SUIT,
+    MODEL_CONKER_MATRIX_OUTFIT, MODEL_CONKER_MATRIX_OUTFIT, MODEL_CONKER_MATRIX_OUTFIT, MODEL_CONKER_MATRIX_OUTFIT,
+    MODEL_CONKER_MATRIX_OUTFIT, MODEL_CONKER_MECH_SUIT,
 };
-const u8 D_8009CDE0[6] = { 0x3A, 0x3A, 0x3A, 0x3A, 0x3A, 0x3D };
-const u8 D_8009CDE8[2] = { MODEL_CAVEMAN_LARGE, 0x68 };
+const u8 D_8009CDE0[6] = { MODEL_FIRE_IMP, MODEL_FIRE_IMP, MODEL_FIRE_IMP, MODEL_FIRE_IMP, MODEL_FIRE_IMP, 0x3D };
+const u8 D_8009CDE8[2] = { MODEL_BUGA_THE_KNUT, 0x68 };
 const u8 D_8009CDEC[3] = { MODEL_TEDIZ, MODEL_TEDIZ, MODEL_TEDIZ };
 
 /* The parts of each part set (gPartSets). */
@@ -236,7 +236,7 @@ static const PartDef D_8009D250[1] = {
     { 0x2F, 23, 0, 1, 0, 0, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D260[1] = {
-    { 0x41, 0, 28, 0, 2, 4, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
+    { MODEL_ANVIL, 0, 28, 0, 2, 4, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D270[1] = {
     { 0x87, 9, 5, 2, 0, 0, 4, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
@@ -293,13 +293,13 @@ static const PartDef D_8009D380[1] = {
     { 0x4E, 0, 0, 1, 0, 0, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D390[1] = {
-    { 0x1D, 9, 28, 0, 0, 0, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
+    { MODEL_CROSSBOW, 9, 28, 0, 0, 0, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D3A0[1] = {
     { 0x6E, 9, 28, 0, 0, 0, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D3B0[1] = {
-    { 0x2F, 9, 28, 0, 0, 0, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
+    { MODEL_BONE_CROSSBOW, 9, 28, 0, 0, 0, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D3C0[1] = {
     { 0x27, 2, 11, 1, 0, 0, 0, 12, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
@@ -333,13 +333,13 @@ static const PartDef D_8009D450[2] = {
     { 0x25, 7, 7, 1, 0, 0, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D470[1] = {
-    { 0x12, 0, 2, 0, 0, 52, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
+    { MODEL_TURRET_SEARCHLIGHT, 0, 2, 0, 0, 52, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D480[1] = {
-    { MODEL_BOMB_BLACK, 9, ACTOR_TYPE_BOMB, 0, 0, 4, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
+    { MODEL_BOMB, 9, ACTOR_TYPE_BOMB, 0, 0, 4, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D490[1] = {
-    { 0xBA, 9, ACTOR_TYPE_BOMB, 0, 0, 4, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
+    { MODEL_BOMB_SILVER, 9, ACTOR_TYPE_BOMB, 0, 0, 4, 0, 0, { 0x0000, 0x0000, 0x0000 }, 0, 0 },
 };
 static const PartDef D_8009D4A0[1] = {
     { 0x37, 9, 17, 1, 0, 0, 0, 5, { 0x0000, 0x0000, 0x0000 }, 0, 0 },

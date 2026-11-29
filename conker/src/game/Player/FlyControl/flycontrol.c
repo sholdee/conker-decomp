@@ -270,7 +270,7 @@ void player_updateFlying(Actor *actor) {
             count = 0;
             if (level == LEVEL_W3_HAUNTED_HOUSE) {
                 for (idx = 1; idx < 25; idx++) {
-                    if ((movement_obj[idx].type != ACTOR_TYPE_NONE) && (movement_obj[idx].character_type == 0x25)) {
+                    if ((movement_obj[idx].type != ACTOR_TYPE_NONE) && (movement_obj[idx].character_type == MODEL_POO_DROP)) {
                         count++;
                     }
                 }

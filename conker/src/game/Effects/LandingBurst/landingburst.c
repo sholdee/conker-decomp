@@ -347,9 +347,9 @@ void effect_updateJointEmitterTask(JointEmitterTask *task) {
 
                 if (slot->particle != NULL) {
                     slot->particle->head.def.rot = slot->particle->head.def.pos;
-                    math_transformOffset(emitter->owner->character_type == MODEL_SMALL_PURPLE_DINOSAUR ? &gJointEmitterMounts36[i].offset : &gJointEmitterMounts[i].offset,
+                    math_transformOffset(emitter->owner->character_type == MODEL_DINO_BABY ? &gJointEmitterMounts36[i].offset : &gJointEmitterMounts[i].offset,
                                   &slot->particle->head.def.pos,
-                                  emitter->owner->character_type == MODEL_SMALL_PURPLE_DINOSAUR ? JOINT_MTX(emitter->owner, gJointEmitterMounts36[i].joint)
+                                  emitter->owner->character_type == MODEL_DINO_BABY ? JOINT_MTX(emitter->owner, gJointEmitterMounts36[i].joint)
                                                              : JOINT_MTX(emitter->owner, gJointEmitterMounts[i].joint));
                     slot->timer -= gFrameTicks;
                     if (slot->timer < 0) {

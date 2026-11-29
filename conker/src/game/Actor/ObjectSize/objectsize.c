@@ -72,7 +72,7 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
         switch (obj->character_type) {
         case MODEL_CONKER: case MODEL_CONKER_LOD1: case MODEL_CONKER_LOD2: case MODEL_CONKER_LOD3: case MODEL_CONKER_LOD4:
         case MODEL_WEASEL_PATTERNED_SHIRT:
-        case MODEL_TEDIZ_VARIANT_2: case MODEL_SHC_SOLDIER_VARIANT: case MODEL_CONKER_MECH_SUIT: case MODEL_UGA_BUGA: case MODEL_UGA_BUGA_SUNGLASSES: case MODEL_CONKER_BLACK_OUTFIT: case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
+        case MODEL_TEDIZ_VARIANT_2: case MODEL_SHC_SOLDIER_VARIANT: case MODEL_CONKER_MECH_SUIT: case MODEL_UGA_BUGA_RED_TUNIC: case MODEL_UGA_BUGA_SUNGLASSES: case MODEL_CONKER_MATRIX_OUTFIT: case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
         case MODEL_VILLAGER_BROWN_HAT: case MODEL_VILLAGER_STRIPED_BONNET: case MODEL_ZOMBIE_DARK_SUIT: case MODEL_ZOMBIE_PURPLE_DRESS: case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT: case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT: case MODEL_GREGG_THE_GRIM_REAPER_HOODED: case MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE:
             ext = obj->mv;
             if (ext != NULL && ext->duck_tilt != 0) {
@@ -102,11 +102,11 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
                 height = 500.0f;
             }
             break;
-        case 37: case 46:
+        case MODEL_POO_DROP: case 46:
             height = 70.0f;
             width = 90.0; depth = 90.0f; // matching: double literal un-CSEs the constant
             break;
-        case MODEL_SMALL_PURPLE_DINOSAUR:
+        case MODEL_DINO_BABY:
             height = 257.0f;
             width = 90.0; depth = 90.0f; // matching: double literal un-CSEs the constant
             break;
@@ -120,7 +120,7 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
             height = 90.0f;
             applyScale = 0;
             break;
-        case MODEL_BOMB_BLACK: case 186:
+        case MODEL_BOMB: case MODEL_BOMB_SILVER:
             height = 60.0f;
             width = depth = 30.0f;
             applyScale = 0;

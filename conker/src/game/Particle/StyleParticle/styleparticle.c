@@ -641,7 +641,7 @@ void func_1516ED68(s32 object, s32 duration, u8 owner, s32 list) {
     u8 id;
 
     id = movement_obj[object].character_type;
-    if (id != 0x3A) {
+    if (id != MODEL_FIRE_IMP) {
         return;
     }
     particle_newSpriteEmitter(5, 0, 0, 4,

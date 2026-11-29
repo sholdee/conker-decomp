@@ -174,9 +174,9 @@ void func_15036CE8(void) {
         case MODEL_WEASEL_PATTERNED_SHIRT:
         case MODEL_TEDIZ_VARIANT_2:
         case MODEL_SHC_SOLDIER_VARIANT:
-        case MODEL_UGA_BUGA:
+        case MODEL_UGA_BUGA_RED_TUNIC:
         case MODEL_UGA_BUGA_SUNGLASSES:
-        case MODEL_CONKER_BLACK_OUTFIT:
+        case MODEL_CONKER_MATRIX_OUTFIT:
         case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
         case MODEL_VILLAGER_BROWN_HAT:
         case MODEL_VILLAGER_STRIPED_BONNET:
@@ -267,23 +267,23 @@ void aim_updateByType(void) {
         bone = 12;
         refBone = 1;
         break;
-    case 162:
+    case MODEL_COUNT_BATULA_BAT:
         bone = 4;
         refBone = 3;
         break;
-    case MODEL_VAMPIRE:
+    case MODEL_COUNT_BATULA:
         bone = 4;
         refBone = 3;
         break;
-    case MODEL_ALIEN:
+    case MODEL_HEINRICH:
         bone = 4;
         refBone = 3;
         break;
-    case MODEL_FEMALE_SQUIRREL_BLACK_OUTFIT:
+    case MODEL_BERRI_MATRIX_OUTFIT:
         bone = 4;
         refBone = 3;
         break;
-    case 49:
+    case MODEL_MONK_GOBLIN:
         bone = 5;
         refBone = 4;
         break;
@@ -291,12 +291,12 @@ void aim_updateByType(void) {
         bone = 33;
         refBone = 32;
         break;
-    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM:
+    case MODEL_SHC_SERGEANT:
     case 181:
         bone = 4;
         refBone = 3;
         break;
-    case MODEL_WEASEL_BLACK_SUIT:
+    case MODEL_DON_WEASO:
         refBone = 3;
         bone = 5;
         if (gAimPass == 0) {
@@ -306,7 +306,7 @@ void aim_updateByType(void) {
             refBone = 4;
         }
         break;
-    case 153:
+    case MODEL_PROFESSOR_VON_KRIPLESPAC:
         refBone = 3;
         bone = 5;
         if (gAimPass == 0) {
@@ -344,7 +344,7 @@ void aim_updateByType(void) {
         bone = 25;
         refBone = 24;
         break;
-    case 123:
+    case MODEL_REAGAN:
         bone = 3;
         refBone = 2;
         if (gAimPass == 0) {
@@ -385,7 +385,7 @@ void aim_updateByType(void) {
         skipUnk127 = 1;
         axisMode = 3;
         break;
-    case 108:
+    case MODEL_CLOSED_SUNFLOWER:
         bone = 17;
         refBone = 16;
         break;
@@ -393,11 +393,11 @@ void aim_updateByType(void) {
         bone = 4;
         refBone = 3;
         break;
-    case 118:
+    case MODEL_PANTHER_KING:
         bone = 4;
         refBone = 3;
         break;
-    case MODEL_CAVEWOMAN:
+    case MODEL_JUGGA:
         bone = 4;
         refBone = 3;
         break;
@@ -426,11 +426,11 @@ void aim_updateByType(void) {
         bone = 4;
         refBone = 3;
         break;
-    case MODEL_RODENT:
+    case MODEL_SHC_SOLDIER_RIFLE:
         bone = 4;
         refBone = 3;
         break;
-    case MODEL_CAVEMAN_LARGE:
+    case MODEL_BUGA_THE_KNUT:
         bone = 29;
         refBone = 28;
         skipUnk127 = 1;
@@ -439,7 +439,7 @@ void aim_updateByType(void) {
         bone = 2;
         refBone = 1;
         break;
-    case 75:
+    case MODEL_HAYBOT_COMBAT_ARMOR:
         if (gAimPass == 0) {
             bone = 43;
             refBone = 4;
@@ -460,7 +460,7 @@ void aim_updateByType(void) {
         bone = 13;
         refBone = 2;
         break;
-    case 74:
+    case MODEL_SUBMARINE:
         bone = 1;
         refBone = 0;
         axes = 1;
@@ -493,7 +493,7 @@ void aim_updateByType(void) {
             relative = 1;
         }
         break;
-    case MODEL_STOVE:
+    case MODEL_THE_BOILER:
         bone = 1;
         refBone = 0;
         limitIdx = 3;
@@ -502,7 +502,7 @@ void aim_updateByType(void) {
         noCone = 1;
         skipUnk127 = 1;
         break;
-    case 58:
+    case MODEL_FIRE_IMP:
     case 61:
         bone = 5;
         refBone = 4;
@@ -514,20 +514,20 @@ void aim_updateByType(void) {
         refBone = 0;
         limitIdx = 7;
         break;
-    case MODEL_SMALL_PURPLE_DINOSAUR:
+    case MODEL_DINO_BABY:
         bone = 4;
         refBone = 3;
         limitIdx = 4;
         break;
-    case MODEL_PAINTBRUSH:
+    case MODEL_REG_THE_PAINTBRUSH:
         bone = 5;
         refBone = 4;
         skipUnk127 = 1;
         break;
-    case MODEL_PITCHFORK:
+    case MODEL_FRANKY_PITCHFORK:
     case MODEL_UGA_BUGA_BLUE_HEADGEAR:
-    case MODEL_MOUSE:
-    case 179:
+    case MODEL_MARVIN_THE_MOUSE:
+    case MODEL_DEAD_MOUSE:
         bone = 4;
         refBone = 3;
         break;
@@ -537,7 +537,7 @@ void aim_updateByType(void) {
         break;
     case MODEL_CHEESE:
     case 140:
-    case 147:
+    case MODEL_SWEET_CORN:
         bone = 2;
         refBone = 1;
         break;
@@ -555,7 +555,7 @@ void aim_updateByType(void) {
             refBone = 1;
         }
         break;
-    case 18:
+    case MODEL_TURRET_SEARCHLIGHT:
         axes = 2;
         limitIdx = 8;
         anyRange = 1;
@@ -900,8 +900,8 @@ s32 aim_findNearestObject(f32 *out, s32 refBone, s32 bone, s32 objIndex, f32 ran
     if (selfId == MODEL_WASP || selfId == 173 || selfId == 174 || selfId == 175) {
         allowSameId = 0;
     }
-    if (selfId == MODEL_PAINTBRUSH) {
-        excludedId = MODEL_PAINT_TIN;
+    if (selfId == MODEL_REG_THE_PAINTBRUSH) {
+        excludedId = MODEL_RON_THE_PAINTPOT;
     }
     if (!anyRange) {
         maxDist = movement_obj[objIndex].sightRange * 8;
@@ -1677,7 +1677,7 @@ static u8 gAimPassScaleBones[] = { 1, 4, 14, 18, 22 }; /* per aim pass: the bone
  * For object type 0x22: scales bone gAimPassScaleBones[gAimPass] by 1 + unk20A / 64 in x and z (the inverse for
  * every pass after the first), keeping its translation.
  */
-/* Aim callback [3] of D_80088580; 0x22 is MODEL_MOUSE (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
+/* Aim callback [3] of D_80088580; 0x22 is MODEL_MARVIN_THE_MOUSE (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
 void aim_widenMouse(void) {
     Actor *obj;
     f32 (*bone)[4];
@@ -1689,7 +1689,7 @@ void aim_widenMouse(void) {
     f32 pos[3];
 
     obj = &movement_obj[dc_glbl_CharNum];
-    if (obj->character_type == MODEL_MOUSE) {
+    if (obj->character_type == MODEL_MARVIN_THE_MOUSE) {
         factor = movement_obj[dc_glbl_CharNum].unk20A;
         factor /= 64.0f;
         factor += 1.0f;
@@ -1796,26 +1796,26 @@ void aim_turnHead(Actor *obj) {
     case MODEL_UNKNOWN_154:
         bone = 13;
         break;
-    case 146:
+    case MODEL_MIGHTY_POO:
         bone = 3;
         break;
-    case 82:
+    case MODEL_CARL_AND_QUENTIN:
         bone = 0;
         break;
-    case MODEL_WICKER_CRATE:
+    case MODEL_WOODEN_CRATE:
         bone = 3;
         break;
-    case MODEL_CAVEMAN_LARGE:
+    case MODEL_BUGA_THE_KNUT:
         bone = 29;
         break;
-    case 69:
+    case MODEL_HAYBOT_COMBAT_EYE:
         bone = 3;
         break;
-    case MODEL_METAL_CRATE:
-    case MODEL_METAL_CRATE_LARGE:
+    case MODEL_METAL_BOX:
+    case MODEL_GIANT_FEMALE_BOX:
         bone = 2;
-        if (id == MODEL_METAL_CRATE_LARGE) {
-            preferId = MODEL_MOUSE;
+        if (id == MODEL_GIANT_FEMALE_BOX) {
+            preferId = MODEL_MARVIN_THE_MOUSE;
         }
         break;
     case MODEL_CONKER:
@@ -1824,7 +1824,7 @@ void aim_turnHead(Actor *obj) {
     case MODEL_CONKER_LOD3:
     case MODEL_CONKER_LOD4:
     case MODEL_CONKER_MECH_SUIT:
-    case MODEL_CONKER_BLACK_OUTFIT:
+    case MODEL_CONKER_MATRIX_OUTFIT:
         bone = 12;
         search = 0;
         break;

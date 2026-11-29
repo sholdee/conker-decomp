@@ -387,7 +387,7 @@ void particle_onTwoSidedEmitterMsg(TwoSidedEmitter *obj, ActorMsg *msg, u8 msgTy
 s32 effect_filterExcludedTargets(Actor *obj, s32 arg1, s32 arg2) {
     u8 id = obj->character_type;
 
-    if (id == 0x12 || id == MODEL_BEEHIVE_TURRET || id == 0x73 || id == MODEL_MACHINE_GUN_TURRET) {
+    if (id == MODEL_TURRET_SEARCHLIGHT || id == MODEL_BEEHIVE_TURRET || id == 0x73 || id == MODEL_MACHINE_GUN_TURRET) {
         return FALSE;
     }
     return TRUE;

@@ -1859,7 +1859,7 @@ void actor_updatePlayer(Actor *actor) {
 
                 follow = 0.1f;
                 carry = 1;
-                if (movement_obj[gPushedActorIndex].character_type == 0x61) {
+                if (movement_obj[gPushedActorIndex].character_type == MODEL_SMALL_METAL_BOX) {
                     if (actor->animseq.uh == 0x7A) {
                         u16 otherFacing;
                         u16 quadrant;
@@ -1906,7 +1906,7 @@ void actor_updatePlayer(Actor *actor) {
                     } else {
                         pushAnim = 0x18;
                     }
-                    if ((pushAnim != actor->animseq.uh) && (movement_obj[gPushedActorIndex].character_type != MODEL_COG)) {
+                    if ((pushAnim != actor->animseq.uh) && (movement_obj[gPushedActorIndex].character_type != MODEL_MR_BIG_COG)) {
                         gEventParam = 0xFF08012B;
                         pushAccel = 0.5f;
                         event_playSound1Range1800();
@@ -1923,7 +1923,7 @@ void actor_updatePlayer(Actor *actor) {
                     }
                     movement_obj[gPushedActorIndex].unk87 = 1;
                     nudgeX = actor->stickspeed * pushScale;
-                    if (movement_obj[gPushedActorIndex].character_type == 0x25) {
+                    if (movement_obj[gPushedActorIndex].character_type == MODEL_POO_DROP) {
                         nudgeX = actor->stickspeed * 0.6f;
                         actor->speed += 2.0f;
                         pushAccel = 1.0f;
@@ -2873,7 +2873,7 @@ void actor_leanIntoTurn(Actor *obj, s16 prevAngle) {
     if (((id == 0x29) || (id != 8)) && !(obj->unk22C & 8)) {
         blend = 0.07999999821f;
         divisor = 7;
-        if (id == 10) {
+        if (id == MODEL_CATFISH) {
             divisor = 40;
         }
         if (obj->unk226 == 0xFF) {
@@ -2915,12 +2915,12 @@ void actor_updatePathFollower(Actor *obj) {
     autoTilt = 1;
     heightMode = 0;
     // matching: the u32 compare (a no-op on a u8) steers IDO's register allocation
-    if ((obj->character_type == MODEL_MISSILE_WITH_FACE) && ((u32)obj->attach_char != 0) && (obj->ob_matrix_ptr != NULL)) {
+    if ((obj->character_type == MODEL_BALLISTIC_MISSILE) && ((u32)obj->attach_char != 0) && (obj->ob_matrix_ptr != NULL)) {
         obj->ypos = movement_obj[obj->attach_char].ypos + (movement_obj[obj->attach_char - 1].scale_y * 284.0f);
     }
     obj->noshove |= 0x10000;
     obj->count2 = 10;
-    if (obj->character_type == 10) {
+    if (obj->character_type == MODEL_CATFISH) {
         targetY = movement_obj[obj->targetIndex].ypos + 80.0f;
     } else {
         targetY = gSpawnPaths[obj->listpos][obj->waypoint + 1].y;
@@ -2931,7 +2931,7 @@ void actor_updatePathFollower(Actor *obj) {
     if ((obj->moveMode == MOVE_MODE_CHASE_3D) || (obj->moveMode == MOVE_MODE_FOLLOW)) {
         targetY = movement_obj[obj->targetIndex].ypos - 40.0f;
     }
-    if ((obj->character_type == MODEL_MISSILE_WITH_FACE) || (obj->character_type == 0x83)) {
+    if ((obj->character_type == MODEL_BALLISTIC_MISSILE) || (obj->character_type == 0x83)) {
         if (obj->unk251 == 1) {
             autoTilt = 0;
             pitch = actor_getDirectionAngle(obj->speed, obj->yspd, 0);
@@ -3707,7 +3707,7 @@ void actor_updateWeaponProp(Actor *obj) {
     if (otherAnim == NULL) {
         return;
     }
-    if (obj->character_type == 0x41) {
+    if (obj->character_type == MODEL_ANVIL) {
         if (other->animseq.uh != 0x48 && other->animseq.uh != 0x4B) {
             actor_remove(obj, 0);
             return;
@@ -3723,7 +3723,7 @@ void actor_updateWeaponProp(Actor *obj) {
         }
         return;
     }
-    if (obj->character_type != 0x1D && obj->character_type != 0x6E && obj->character_type != 0x2F) {
+    if (obj->character_type != MODEL_CROSSBOW && obj->character_type != 0x6E && obj->character_type != MODEL_BONE_CROSSBOW) {
         return;
     }
     if (obj->attach_char == 0 || other->attach_char != 0 || other->energy == 0) {
@@ -3735,7 +3735,7 @@ void actor_updateWeaponProp(Actor *obj) {
         actor_removeWeaponProp(obj, other);
         return;
     }
-    if (obj->character_type == 0x1D) {
+    if (obj->character_type == MODEL_CROSSBOW) {
         enter = 0xC4;
         hold = 0xC7;
         action = 0x39;
@@ -3752,7 +3752,7 @@ void actor_updateWeaponProp(Actor *obj) {
         actor_removeWeaponProp(obj, other);
         return;
     }
-    if (obj->character_type == 0x1D && other->stunned != 0) {
+    if (obj->character_type == MODEL_CROSSBOW && other->stunned != 0) {
         actor_removeWeaponProp(obj, other);
         return;
     }
@@ -3812,7 +3812,7 @@ void actor_updateWeaponProp(Actor *obj) {
 }
 
 void actor_updateCharacterSpecials(Actor *obj) {
-    if (obj->character_type == MODEL_PITCHFORK) {
+    if (obj->character_type == MODEL_FRANKY_PITCHFORK) {
         if ((dc_glbl_CharNum + 1) != movement_obj[obj->owner].attach_char) {
             if (obj->intelwalk == 18) {
                 actor_seatRider(obj, 50.0f, 0, 4, 0, 12, 0, 8, 0, 0);
@@ -3823,7 +3823,7 @@ void actor_updateCharacterSpecials(Actor *obj) {
                 }
             }
         }
-    } else if (obj->character_type == 0x4B) {
+    } else if (obj->character_type == MODEL_HAYBOT_COMBAT_ARMOR) {
         s16 angle;
         f32 offsetX;
         f32 offsetY;
