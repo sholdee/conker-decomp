@@ -1,3 +1,9 @@
+/*
+ * Project-owned: upstream ultralib's src/io/pfsinit.c at e24c836796, changed to match the 2.0G code of
+ * the ROM: osPfsInit does not set pfs->activebank, and the file defines __osPfsGetStatus (written from
+ * the ROM's code at 0x27714; upstream has only a later form, which asks one channel, in its own file
+ * io/pfsgetstatus.c).
+ */
 #include "PR/os_internal.h"
 #include "PRinternal/controller.h"
 #include "PRinternal/siint.h"
@@ -16,9 +22,6 @@ s32 osPfsInit(OSMesgQueue* queue, OSPfs* pfs, int channel) {
     pfs->queue = queue;
     pfs->channel = channel;
     pfs->status = 0;
-#if BUILD_VERSION >= VERSION_I
-    pfs->activebank = -1;
-#endif
     ERRCK(__osGetId(pfs));
 
     ret = osPfsChecker(pfs);
@@ -26,7 +29,7 @@ s32 osPfsInit(OSMesgQueue* queue, OSPfs* pfs, int channel) {
     return ret;
 }
 
-#if BUILD_VERSION < VERSION_I
+// 2.0G: ask every channel for its status and judge the pack in this one.
 s32 __osPfsGetStatus(OSMesgQueue* queue, int channel) {
     s32 ret = 0;
     OSMesg dummy;
@@ -38,15 +41,19 @@ s32 __osPfsGetStatus(OSMesgQueue* queue, int channel) {
     osRecvMesg(queue, &dummy, OS_MESG_BLOCK);
     ret = __osSiRawStartDma(OS_READ, &__osPfsPifRam);
     osRecvMesg(queue, &dummy, OS_MESG_BLOCK);
-    __osPfsGetInitData(&pattern, &data[0]);
+    __osPfsGetInitData(&pattern, data);
 
-    if (((data[channel].status & CONT_CARD_ON) != 0) && ((data[channel].status & CONT_CARD_PULL) != 0)) {
+    if ((data[channel].status & CONT_CARD_ON) && (data[channel].status & CONT_CARD_PULL)) {
         return PFS_ERR_NEW_PACK;
-    } else if ((data[channel].errno != 0) || ((data[channel].status & CONT_CARD_ON) == 0)) {
+    }
+
+    if (data[channel].errno || !(data[channel].status & CONT_CARD_ON)) {
         return PFS_ERR_NOPACK;
-    } else if ((data[channel].status & CONT_ADDR_CRC_ER) != 0) {
+    }
+
+    if (data[channel].status & CONT_ADDR_CRC_ER) {
         return PFS_ERR_CONTRFAIL;
     }
+
     return ret;
 }
-#endif
