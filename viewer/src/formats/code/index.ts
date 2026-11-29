@@ -15,7 +15,7 @@ import { buildListing } from './analyze.ts';
 import { Lister } from './render.ts';
 import type { CodeListing } from './types.ts';
 
-const CPU_IDS = new Set(['fixed/boot', 'fixed/init', 'fixed/init_data', 'game/code', 'game/data', 'fixed/debugger', 'game']);
+const CPU_IDS = new Set(['fixed/boot', 'fixed/init', 'fixed/init_data', 'game/code', 'game/data', 'fixed/debugger']);
 
 export function covered(l: CodeListing): Range[] {
   const out: Range[] = [];
@@ -46,7 +46,7 @@ function merge(rs: Range[]): Range[] {
   return out;
 }
 
-const exportS = {
+export const exportS = {
   id: 'asm',
   label: 'Disassembly .s',
   run(l: CodeListing, a: Asset) {

@@ -127,18 +127,10 @@ for (const v of ALL) {
       // The bank 09 ids of the prototypes are shifted; the layouts still find every file.
       expect(s.byFormat.anchorset).toBe(v === 'ects' ? 15 : 21);
       expect(s.byFormat.swarmmodel).toBe(11);
-      // Every byte is accounted for on US, EU and debug: the last two blocks (t/4/34, t/4/58) are normals that no
-      // display list loads, and a stale copy of normals (see docs/formats/models.md). ECTS still has a few
-      // level files with blocks no display list reads (docs/formats/models.md).
-      const ex = await explorer(v);
-      if (v === 'ects') {
-        const allowed = [4, 34, 57, 58, 60, 61].map((l) => ex.retailId([0x04, l])!);
-        for (const id of Object.keys(s.uncovered)) expect(allowed).toContain(id);
-        expect(uncovered).toBeLessThanOrEqual(128 + 1792 + 5248 + 5952 + 17664 + 4480);
-      } else {
-        expect(Object.keys(s.uncovered).sort()).toEqual([]);
-        expect(uncovered).toBe(0);
-      }
+      // Every byte is accounted for on every version: the last blocks of a few level files are normals that no
+      // display list loads, and a stale copy of normals (see docs/formats/models.md).
+      expect(Object.keys(s.uncovered).sort()).toEqual([]);
+      expect(uncovered).toBe(0);
     }, 300_000);
 
     it('gives world objects (retail bank 03) and effects (bank 09) their own render mode tables', async () => {

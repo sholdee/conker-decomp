@@ -16,11 +16,10 @@ file, ended by the entry with bit 31 of `info` set. The entries inside are never
 | US | 06 | 483 | rzip per file |
 | EU | 06 | 483 | rzip per file, same counts as US |
 | debug | 06 | 475 | rzip per file |
-| ECTS | 07 | 398 | uncompressed; the structural table walk splits each file into its entries |
+| ECTS | 07 | 398 | uncompressed |
 
-In ECTS the explorer's table walk cannot tell a SeqFile from a ROM table, so it goes into each file.
-The decoder claims the header entry `t/7/L/C/0` as the cutscene (the whole file is read from the parent
-node) and the other entries as `cutscene-part`.
+In ECTS the files are uncompressed tables themselves. The pinned bank depths of
+[containers.md](containers.md) stop the table walk at the file, so each cutscene is one asset, `t/7/L/C`.
 
 ECTS bank 06 is retail bank 05 (the collision quadtree bitmaps and their code tables, [leveldata.md](leveldata.md)),
 by the bank map of [containers.md](containers.md). The decoders match `asset.bank`, so the cutscene module claims ECTS

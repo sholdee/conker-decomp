@@ -16,7 +16,8 @@ export default defineConfig({
   plugins: [preact()],
   define: { __COMMIT__: JSON.stringify(commit) },
   worker: { format: 'es' },
-  build: { target: 'es2023', sourcemap: true },
+  // license: the bundled packages' licence texts go to dist/licenses.md (THIRD_PARTY.md).
+  build: { target: 'es2023', sourcemap: true, license: { fileName: 'licenses.md' } },
   test: {
     include: ['test/**/*.test.ts'],
     testTimeout: 120_000,

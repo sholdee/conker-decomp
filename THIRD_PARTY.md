@@ -145,10 +145,8 @@ worked out from this repository's C and from the ROM (`docs/formats/displaylist.
 - `viewer/src/n64/combiner.ts`: the colour combiner input tables and cycle rules, the mapping from
   the RDP blender to blend factors and depth state, and the three-point texture filter, adapted from
   `src/Common/N64/RDP.ts` and `src/BanjoKazooie/render.ts` (`F3DEX_Program`).
-- `viewer/src/n64/texprovider.ts`: the texel decoding loops of the temporary decoder, written
-  against `src/Common/N64/Image.ts`.
 
-Each of those files names its source in its header comment. The licence notice:
+That file names its source in its header comment. The licence notice:
 
 > MIT License
 >
@@ -168,6 +166,14 @@ Each of those files names its source in its header comment. The licence notice:
 > NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
 > DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
 > OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+### npm packages bundled into the site (MIT)
+
+The Conker Explorer build (`viewer/dist`, deployed to GitHub Pages) bundles three packages, each under
+the MIT licence: three (<https://github.com/mrdoob/three.js>, including its `examples/jsm` modules),
+preact (<https://github.com/preactjs/preact>) and fflate (<https://github.com/101arrowz/fflate>). The
+build writes their licence texts to `dist/licenses.md` (Vite's `build.license`). Development tools
+(Vite, TypeScript, Vitest, Playwright) are not part of the site.
 
 ## Nintendo SDK (libultra) material
 

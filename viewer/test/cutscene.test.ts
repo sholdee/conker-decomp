@@ -92,7 +92,7 @@ describe('evaluation (cutscene_evalTracks and the path functions)', () => {
 });
 
 async function cutsceneAssets(ex: Explorer) {
-  return [...ex.assets.values()].filter((a) => a.format === 'cutscene' || a.format === 'cutscene-part');
+  return [...ex.assets.values()].filter((a) => a.format === 'cutscene');
 }
 
 for (const v of ALL) {
@@ -103,7 +103,7 @@ for (const v of ALL) {
       const heads = list.filter((a) => a.format === 'cutscene');
       expect(heads.length).toBeGreaterThan(v === 'ects' ? 300 : 400);
       // Everything in retail bank 06 is claimed (ECTS: the parts the table walk splits its uncompressed files into).
-      expect([...ex.assets.values()].filter((a) => a.bank === 0x06 && a.format !== 'cutscene' && a.format !== 'cutscene-part').map((a) => a.id)).toEqual([]);
+      expect([...ex.assets.values()].filter((a) => a.bank === 0x06 && a.format !== 'cutscene').map((a) => a.id)).toEqual([]);
       let bad = 0;
       for (const a of list) {
         const d = await ex.decode(a);

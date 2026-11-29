@@ -35,7 +35,8 @@ permissions: {}
 
 concurrency:
   group: viewer-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded PR runs only: a push to master must not cancel a Pages deploy in progress.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:

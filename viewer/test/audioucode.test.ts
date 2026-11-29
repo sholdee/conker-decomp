@@ -31,6 +31,11 @@ for (const v of ALL) {
         expect(u.part).toBe(a === boot ? 'boot' : 'text');
         expect(u.words).toBe((a.rom.end - a.rom.start) / 4);
         expect(d.covered).toEqual([]); // code: not decoded
+        // The RSP disassembly is part of the view (src/formats/code/space.ts plans the region).
+        const rsp = u.listing!.regions.filter((r) => r.kind === 'rsp');
+        expect(rsp.length).toBeGreaterThan(0);
+        expect(rsp.reduce((n, r) => n + r.end - r.start, 0)).toBe(a.rom.end - a.rom.start);
+        expect((await ex.export(a.id, 'asm'))[0].name.endsWith('.s')).toBe(true);
         structuredClone(d);
       }
 

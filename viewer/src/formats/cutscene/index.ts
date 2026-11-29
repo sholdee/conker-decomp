@@ -2,15 +2,12 @@
 // loaded by cutscene_loadFile -> rom_loadPathTable(&unused, 0, &size, 3, 6, map, cutscene).
 // src: src/game/Cutscene/Sequence/sequence.c:cutscene_loadFile, cutscene_start
 //
-// The ECTS prototype keeps the same files uncompressed in its bank 0x07 (retail 06). Because they are tables
-// themselves, the structural table walk splits each one into its entries; the first entry (the header)
-// gets the whole cutscene and the other entries are claimed by `cutscene-part`.
+// The ECTS prototype keeps the same files uncompressed in its bank 0x07 (retail 06). The pinned bank depths
+// (core/versions.ts) stop the table walk at the file, so each one is a single asset there too.
 
 import type { Asset, Decoded, ExportFile } from '../../core/asset.ts';
-import { mergeRanges, type Range } from '../../core/bytes.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
-import { pathId, type TableNode } from '../../core/romtable.ts';
 import { measureAll, pathPosition, type MeasuredPath } from './evaluate.ts';
 import { looksLikeSeqFile, parseSeqFile, type SeqFile } from './seqfile.ts';
 import { buildTimeline, EU_TIMING_NOTE, type CutsceneTimeline } from './timeline.ts';
@@ -28,29 +25,10 @@ export interface CutsceneValue {
   plots: ([number, number, number][] | null)[];
 }
 
-export interface CutscenePartValue {
-  root: string;
-  entry: number;
-}
-
-/** ECTS: the SeqFile root node for an asset below a cutscene file (retail bank 06), if that node holds a SeqFile. */
-function ectsRoot(a: Asset, ex: Explorer): TableNode | undefined {
-  if (a.bank !== 0x06 || !a.path || a.path.length < 4) return undefined;
-  const node = ex.node(a.path.slice(0, 3));
-  if (!node?.isTable) return undefined;
-  return looksLikeSeqFile(ex.rom.subarray(node.rom.start, node.rom.start + node.size)) ? node : undefined;
-}
-
-/** The bytes of the whole SeqFile for an asset, with the file's ROM start. */
-function seqBytes(a: Asset, bytes: Uint8Array, ex: Explorer): { buf: Uint8Array; level: number; cutscene: number; root?: TableNode } {
-  const root = ectsRoot(a, ex);
-  if (root) return { buf: ex.rom.subarray(root.rom.start, root.rom.start + root.size), level: a.path![1], cutscene: a.path![2], root };
-  return { buf: bytes, level: a.path![1], cutscene: a.path![2] };
-}
-
 function decodeCutscene(bytes: Uint8Array, a: Asset, ex: Explorer): Decoded<CutsceneValue> {
-  const { buf, level, cutscene, root } = seqBytes(a, bytes, ex);
-  const parsed = parseSeqFile(buf);
+  const level = a.path![1];
+  const cutscene = a.path![2];
+  const parsed = parseSeqFile(bytes);
   const file = parsed.file;
   // The part-set texture ids of the timeline are US pool ids (timeline.ts PART_SET_TEXTURES): linked in US only.
   const timeline = buildTimeline(file, {
@@ -67,14 +45,8 @@ function decodeCutscene(bytes: Uint8Array, a: Asset, ex: Explorer): Decoded<Cuts
   });
   const links = new Map<string, string>();
   for (const t of timeline.tracks) for (const e of t.events) for (const r of e.refs ?? []) links.set(r.id, r.rel);
-  let covered = parsed.covered;
-  let padding = parsed.padding;
-  if (root) {
-    // Only the part of the file inside this asset counts here; the rest belongs to the other parts.
-    const local = clip(parsed, root, a);
-    covered = local.covered;
-    padding = local.padding;
-  }
+  const covered = parsed.covered;
+  const padding = parsed.padding;
   return {
     value: { version: ex.version.id, level, cutscene, file, timeline, paths, plots },
     covered,
@@ -84,15 +56,6 @@ function decodeCutscene(bytes: Uint8Array, a: Asset, ex: Explorer): Decoded<Cuts
   };
 }
 
-/** Clips file-relative ranges to one ECTS part asset, made relative to that asset. */
-function clip(p: { covered: Range[]; padding: Range[] }, root: TableNode, a: Asset) {
-  const off = a.rom.start - root.rom.start;
-  const len = a.rom.end - a.rom.start;
-  const f = (rs: Range[]) =>
-    mergeRanges(rs.map((r) => ({ start: Math.max(0, r.start - off), end: Math.min(len, r.end - off) })).filter((r) => r.end > r.start));
-  return { covered: f(p.covered), padding: f(p.padding) };
-}
-
 const exportBase = (v: CutsceneValue) => `cutscene_${v.version}_${v.level}_${v.cutscene}`;
 
 export const cutscene: FormatModule<CutsceneValue> = {
@@ -100,10 +63,7 @@ export const cutscene: FormatModule<CutsceneValue> = {
   label: 'Cutscene (sequence)',
   category: 'cutscenes',
   match: (a, ex) => {
-    if (a.bank !== 0x06 || !a.path) return false;
-    const root = ectsRoot(a, ex);
-    if (root) return a.path.length === 4 && a.path[3] === 0;
-    if (a.path.length !== 3) return false;
+    if (a.bank !== 0x06 || !a.path || a.path.length !== 3) return false;
     // ECTS: with the pinned bank depths (core/romtable.ts) the walk stops at the file, so the whole
     // uncompressed SeqFile is one asset under its bank 07 (retail bank 06). Retail files are rzip-packed.
     return a.compressed || looksLikeSeqFile(ex.stored(a));
@@ -148,21 +108,4 @@ export const cutscene: FormatModule<CutsceneValue> = {
       run: (v) => vtt(v.timeline).map((s) => ({ name: `${exportBase(v)}${s.suffix}.vtt`, mime: 'text/vtt', data: s.text })),
     },
   ],
-};
-
-/** ECTS only: the other entries of a SeqFile the table walk split apart. */
-export const cutscenePart: FormatModule<CutscenePartValue> = {
-  id: 'cutscene-part',
-  label: 'Cutscene file entry',
-  // ROM structure, not a cutscene of its own: kept out of the Library (the ROM tree still shows it).
-  category: 'meta',
-  match: (a, ex) => !!ectsRoot(a, ex),
-  describe: (a) => ({ label: `Cutscene (ECTS bank 07) · ${a.path![1]} / ${a.path![2]} · entry ${a.path!.slice(3).join('/')}` }),
-  decode: (_b, a, ex) => {
-    const root = ectsRoot(a, ex)!;
-    const parsed = parseSeqFile(ex.rom.subarray(root.rom.start, root.rom.start + root.size));
-    const { covered, padding } = clip(parsed, root, a);
-    const id = pathId([...root.path, 0]);
-    return { value: { root: id, entry: a.path![3] }, covered, padding, links: [{ id, rel: 'cutscene' }] };
-  },
 };

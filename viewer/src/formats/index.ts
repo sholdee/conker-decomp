@@ -7,7 +7,7 @@ import { AUDIO_FORMATS } from './audio/index.ts';
 import { audioUcode } from './audio-ucode/index.ts';
 import { leftover, padding, raw } from './basic.ts';
 import { code, ucode } from './code/index.ts';
-import { cutscene, cutscenePart } from './cutscene/index.ts';
+import { cutscene } from './cutscene/index.ts';
 import { camshake } from './camshake/index.ts';
 import { fixedfont } from './fixedfont/index.ts';
 import { font } from './font/index.ts';
@@ -44,7 +44,6 @@ export const FORMATS: FormatModule[] = [
   levelScene as FormatModule,
   // cutscenes (bank 06)
   cutscene as FormatModule,
-  cutscenePart as FormatModule,
   // textures (texture pool, banks 00, 1D)
   ...TEXTURE_FORMATS,
   // audio bank and sequences (bank 17 entries 0-3), voice (bank 16, bank 17 entries 4-6)

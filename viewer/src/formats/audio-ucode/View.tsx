@@ -116,6 +116,9 @@ function SynthConsole(props: ViewProps<AudioUcode>) {
   );
 }
 
+import CodeView from '../code/View.tsx';
+import type { CodeListing } from '../code/types.ts';
+
 export default function AudioUcodeView(props: ViewProps<AudioUcode>) {
   const v = props.decoded.value;
   return (
@@ -190,6 +193,12 @@ export default function AudioUcodeView(props: ViewProps<AudioUcode>) {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {props.decoded.value.listing && (
+        <div class="gs-listing">
+          <h3>Disassembly</h3>
+          <CodeView {...(props as unknown as ViewProps<CodeListing>)} decoded={{ ...props.decoded, value: props.decoded.value.listing }} />
         </div>
       )}
     </div>

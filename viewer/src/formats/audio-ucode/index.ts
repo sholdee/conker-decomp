@@ -9,6 +9,9 @@ import type { Decoded } from '../../core/asset.ts';
 import { u16, u32 } from '../../core/bytes.ts';
 import type { FormatModule } from '../../core/format.ts';
 import { DISPATCH_OFFSET, type UcodeOverlay } from '../../audio/locate.ts';
+import { buildListing } from '../code/analyze.ts';
+import { exportS } from '../code/index.ts';
+import type { CodeListing } from '../code/types.ts';
 
 export interface AudioUcode {
   part: 'boot' | 'text' | 'data';
@@ -18,6 +21,8 @@ export interface AudioUcode {
   overlays?: UcodeOverlay[];
   /** Data: IMEM address of the handler of each of the 16 commands. */
   dispatch?: number[];
+  /** The RSP (or, for the data, hex and table) listing of the region, as the code view shows it. */
+  listing?: CodeListing;
 }
 
 /**
@@ -53,17 +58,27 @@ export const audioUcode: FormatModule<AudioUcode> = {
   id: 'audio-ucode',
   label: 'Audio microcode',
   match: (a) => a.id in PARTS,
-  decode(b, a): Decoded<AudioUcode> {
+  async decode(b, a, ex): Promise<Decoded<AudioUcode>> {
     const part = PARTS[a.id];
-    if (part !== 'data') return { value: { part, words: b.length >> 2 }, covered: [] };
+    // The disassembly, as the code view builds it for every code region (src/formats/code/space.ts plans
+    // these three parts of the init data block).
+    const listing = await buildListing(ex, a.id);
+    if (part !== 'data') return { value: { part, words: b.length >> 2, listing }, covered: [] };
     const overlays = [0, 8].map((o) => ({ offset: u32(b, o), size: u16(b, o + 4) + 1, address: u16(b, o + 6) }));
     const dispatch = Array.from({ length: 16 }, (_, i) => u16(b, DISPATCH_OFFSET + i * 2));
     const warnings = dispatch.every((x) => x >= 0x1080 && x < 0x2000 && (x & 3) === 0) ? undefined : ['dispatch table entries are not IMEM addresses'];
     return {
-      value: { part, overlays, dispatch },
+      value: { part, overlays, dispatch, listing },
       covered: [{ start: 0, end: 0x10 }, { start: DISPATCH_OFFSET, end: DISPATCH_OFFSET + 32 }],
       warnings,
       links: [{ id: 'fixed/audio_ucode', rel: 'microcode text' }],
     };
   },
+  exporters: [
+    {
+      id: 'asm',
+      label: 'Disassembly .s',
+      run: (v, a) => (v.listing ? exportS.run(v.listing, a) : []),
+    },
+  ],
 };

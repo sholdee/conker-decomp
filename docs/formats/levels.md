@@ -15,7 +15,8 @@ reads the other banks (`assemble.ts`) and returns plain data. The geometry is no
 each model asset that the scene names (`t/4/<level>`, `t/3/<id>`, `t/1/<type>`) one at a time in the worker.
 
 The US and EU ROMs have 67 scenes, and the debug ROM has 67 too. Levels 17 and 62 have no header
-(see [leveldata.md](leveldata.md)), so they have no scene. The ECTS banks are not mapped, so ECTS has no scenes.
+(see [leveldata.md](leveldata.md)), so they have no scene. ECTS has 69 scenes through its bank map
+([containers.md](containers.md)); six of its levels name a sky set that its sky bank does not hold.
 
 | piece | banks | read by |
 |---|---|---|

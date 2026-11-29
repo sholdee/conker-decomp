@@ -11,12 +11,14 @@ overlay tables).
 |---|---|---|---|
 | `fixed/boot` | IPL3 boot code | `0xA4000040` (SP DMEM) | ROM header |
 | `fixed/init` | init `.text` | `0x10001000` (TLB) in every version, plus its KSEG0 view at `0x80001000` | `conker.<ver>.yaml` `init` |
-| `fixed/init_data` | audio microcode, init `.data`/`.rodata` | `0x80000000` + ROM offset | `conker.us.yaml` `init_data` |
+| `fixed/rspboot` | RSP boot code (0xD0 bytes) | IMEM `0x04001000`; CPU `0x80000000` + ROM offset | `audiomgr.c` `rspbootTextStart` |
+| `fixed/audio_ucode` | audio microcode text (0x1930 bytes) | IMEM, placed by its overlay table | `audiomgr.c` `audio_handleFrame` |
+| `fixed/init_data` | init `.data`/`.rodata` | `0x80000000` + ROM offset | `conker.us.yaml` `init_data` |
+| `fixed/audio_ucode_data` | audio microcode data (0xB50 bytes, `D_8002C960` in US) | DMEM; CPU `0x80000000` + ROM offset | `audiomgr.c` `audio_handleFrame` |
 | `fixed/ucode/*` | RSP microcode parts (22: 8 table entries and 3 unreferenced microcodes, text and data each) | IMEM / DMEM | `sequence.c` `gUcodeRomTable` |
-| `game/code` | game `.text` (507 rzip pages) | `0x15000000` | `bootmain.c` `boot_mainThread`, `pagefault.s` |
-| `game/data` | game `.data`/`.rodata` | US `0x80082B20`, EU `0x80082EB0`, debug `0x8005B0F0` | `conker.<ver>.yaml` `game_data` |
+| `game/code` | game `.text` (507 rzip pages; ECTS: uncompressed) | `0x15000000` | `bootmain.c` `boot_mainThread`, `pagefault.s` |
+| `game/data` | game `.data`/`.rodata` | US `0x80082B20`, EU `0x80082EB0`, debug `0x8005B0F0`, ECTS `0x80068F90` | `conker.<ver>.yaml` `game_data` |
 | `fixed/debugger` | debugger `.text` + `.data`/`.rodata` | `0x16000000` | `debugger_VRAM` |
-| `game` (ECTS) | game code and data, stored flat | `0x15000000` (code) | `unpackGameCode` |
 
 The `game/code` and `game/data` assets unpack to the decompressed bytes (`Explorer.unpacked`), so the
 hex view and the raw export show the code itself.
@@ -32,7 +34,10 @@ evidence that follows the C:
   tests check that the first 0x1A00 bytes of `init_data` (rspboot and the audio microcode text) are
   the same in every version, and that the 0x13A60-byte microcode block is byte-identical too.
 
-| version | init | init_data | ucode |
+The table gives the whole init data block. It holds four assets: `fixed/rspboot`, `fixed/audio_ucode`,
+`fixed/init_data` and `fixed/audio_ucode_data` (`bootRegions` in `core/versions.ts`).
+
+| version | init | init data block | ucode |
 |---|---|---|---|
 | US | 0x1000–0x290D0 | 0x290D0–0x2D4B0 | 0x2D4B0–0x40F10 |
 | EU | 0x1000–0x29400 | 0x29400–0x2D810 | 0x2D810–0x41270 |
@@ -131,12 +136,13 @@ Microcode 1's text ends with 8 zero bytes after its last piece, and `A.text` end
 alignment gap before B. Both are shown as hex and labelled zero padding only after the bytes are
 checked to be zero (otherwise "meaning not known").
 
-### The audio microcode (`init_data`)
+### The audio microcode (the init data block)
 `audio_handleFrame` (`src/init/Audio/AudioMgr/audiomgr.c`) builds the audio task:
 `ucode_boot = rspbootTextStart` (0xD0 bytes, `rspbootTextEnd`), `ucode = rspbootTextStart + 0xD0`,
 `ucode_data = D_8002C960`, `ucode_data_size = SP_UCODE_DATA_SIZE` (0x800). The microcode block ends at
 `D_800290D0 + 0x1A00` (`D_1002AAD0`), so the audio text is 0x1930 bytes, which its overlay table
-confirms. `D_8002C960` is the last 0xB50 bytes of `init_data`; the task DMAs only its first 0x800.
+confirms. `D_8002C960` is the last 0xB50 bytes of the block; the task DMAs only its first 0x800. These
+three parts are their own assets, and the audio microcode view (`formats/audio-ucode`) shows their listing.
 
 ## Coverage
 Code assets keep the `code` byte status in the coverage meter. `Decoded.covered` lists the bytes that
