@@ -8,6 +8,7 @@ import type { Client } from './client.ts';
 import { safeName, saveBlob, saveFiles } from './download.ts';
 import { srcLink } from './links.ts';
 import { fmtBytes } from './Tree.tsx';
+import { UI_EXPORTERS } from './uiexport.ts';
 
 const h = (n: number) => '0x' + n.toString(16).toUpperCase();
 
@@ -23,6 +24,7 @@ export function Inspector(props: { client: Client; asset: AssetInfo; decoded: De
     saveBlob(`${safeName(a.id)}${which === 'stored' && a.compressed ? '.rzip' : ''}.bin`, b);
   };
   const run = async (x: string) => saveFiles(await client.export(a.id, x), `${safeName(a.id)}.zip`);
+  const uiExporters = UI_EXPORTERS[a.format] ?? [];
 
   return (
     <aside class="inspector">
@@ -66,6 +68,11 @@ export function Inspector(props: { client: Client; asset: AssetInfo; decoded: De
         <div class="btns">
           {a.exporters.map((x) => (
             <button class="btn small primary" onClick={() => run(x.id)} key={x.id}>
+              {x.label}
+            </button>
+          ))}
+          {uiExporters.map((x) => (
+            <button class="btn small primary" onClick={async () => saveFiles(await x.run(a, client), `${safeName(a.id)}.zip`)} key={'ui:' + x.id}>
               {x.label}
             </button>
           ))}
