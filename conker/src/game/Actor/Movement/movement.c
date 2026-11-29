@@ -1069,7 +1069,7 @@ void actor_updatePlayer(Actor *actor) {
             actor->mv->unk1B1 = 0;
             actor_fadeFogPulse(actor);
         }
-        if (((level == LEVEL_WMP_MAIN_WAR) || (level == LEVEL_WMP_BEACH_WAR) || (level == LEVEL_WMP_TUNNELS) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) && (gActorPressedButtons & 4) && !(gActorPressedButtons & 0xC000) && ((s32) actor->shad == 0) && (actor->yspd < 0.0f) && (actor->norun == 0) && (actor->lifting == 0) && (actor->mv->GrenadeThrowState == 0) && (actor->mv->rt_context_b == CONTEXT_B_NONE) && ((actor->mv->context_b & ~0x80) != 3) && (actor->mv->numGrenades != 0)) {
+        if (((level == LEVEL_WMP_MAIN_WAR) || (level == LEVEL_WMP_BEACH_WAR) || (level == LEVEL_WMP_TUNNELS) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) && (gActorPressedButtons & 4) && !(gActorPressedButtons & 0xC000) && ((s32) actor->shad == 0) && (actor->yspd < 0.0f) && (actor->norun == 0) && (actor->lifting == 0) && (actor->mv->GrenadeThrowState == 0) && (actor->mv->rt_context_b == CONTEXT_B_NONE) && ((actor->mv->context_b & ~0x80) != CONTEXT_B_PISS) && (actor->mv->numGrenades != 0)) {
             if ((actor->character_type == MODEL_WEASEL_PATTERNED_SHIRT) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) {
                 actor->mv->GrenadeThrowState = 5;
             } else {

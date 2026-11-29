@@ -395,7 +395,7 @@ u16 actor_pickRandomAnim(Actor *obj, u16 animA, u16 animB, u16 animC) {
 
 /* Handles the one-shot action requested in inst_context (then clears it), then the default B-button move; plays
  * the chosen animation unless `noPlay` is set. */
-/* Fact: it starts anims 337/334 (inst_context 3/4, the gas mask on/off) and the B move 70: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M9b7 (frames 3322, 3631); the moves chain on L0 (tools/dyntrace inputs, frame 4701). */
+/* Fact: it starts anims 337/334 (inst_context 3/4, the gas mask on/off) and the B move 70: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M9b7 (frames 3322, 3631); the moves chain on L0 (tools/dyntrace/dyntrace.sh --actions --shot-on-tag 235 --frames 9300 with the moves inputs, L0; frame 4701). */
 void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noPlay, s32 lockB) {
     s32 anim;
     f32 speed;

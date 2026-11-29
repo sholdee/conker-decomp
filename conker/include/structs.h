@@ -665,14 +665,16 @@ typedef struct {
 /*
  * ActorCtl.weapon_status (original name): the state of the item that the character takes out, holds and puts away
  * (the weapons, and the gas mask). actor_tryStartBAction sets 1 with a draw anim and 3 with a put-away anim; the
- * anim's event_createPartSet moves 1 to 2, and its event_removePartSet sets 0. Every interruption (stun, water, an
- * item change) sets 0. event_setWeaponStatus and actor command 0x8C set the value from data (seen: 1, 2, 3).
+ * grenade context also sets 3 with its throw anim. The anim's event_createPartSet moves 1 to 2, and its
+ * event_removePartSet sets 0. Most interruptions (stun, water, an item change) set 0; some keep 3 so the remove event
+ * still runs. event_setWeaponStatus and actor command 0x8C set the value from data (event 157 seen with 1, 2, 3).
  */
 enum WeaponStatus {
     WEAPON_STATUS_NONE = 0,         // nothing held and no change in progress
     WEAPON_STATUS_DRAWING = 1,      // the draw anim plays; its event_createPartSet attaches the item
     WEAPON_STATUS_READY = 2,        // the item is attached and usable (aim, fire, sniper view)
-    WEAPON_STATUS_PUTTING_AWAY = 3  // the put-away anim plays, B is masked; its event_removePartSet takes the item off
+    WEAPON_STATUS_PUTTING_AWAY = 3  // the item leaves the hand under an anim (put away, or a grenade thrown); B is masked;
+                                    // the anim's event_removePartSet takes the item off
 };
 
 /*
