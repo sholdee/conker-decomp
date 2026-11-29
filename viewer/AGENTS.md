@@ -12,7 +12,12 @@ directly.
 - **Research our own decomp only.** Do not read or use DevOldSchool/conkers-bfd-decomp,
   sylas94/conker-asset-viewer, LuaxY/conker.wtf or other third-party Conker extractors. Get each
   format from the C in `conker/src` and `conker/include`, and from ROM evidence. When you are stuck,
-  write this in your report. Do not search other sources.
+  write this in your report. Do not search other sources for Conker formats.
+- **Permitted general N64 code.** You can port code from magcius/noclip.website (MIT; see
+  `src/Common/N64/` and its Rare game folders `BanjoKazooie`, `BanjoTooie`, `DonkeyKong64`) and from
+  ares (ISC; the RSP in `ares/n64/rsp/`). Put a header comment on each ported file that names the
+  source path and the license, and add the project to `THIRD_PARTY.md`. Do not copy or closely read
+  GPL code (GLideN64, mupen64plus and others), because this repository is MIT.
 - **Cite the C.** Put `// src: <path under conker/>:<function>` next to each piece of decoding logic.
   Use the struct and field names from the headers. When you find the meaning of a field, put it in
   your report as a rename candidate. Do not change C unless the task tells you to.
