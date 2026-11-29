@@ -4200,7 +4200,7 @@ void event_hitReactSetYGravity(Actor *self, Actor *other, u8 *result) {
 
 /* gHitReactionProcs[30]; 0x53 is MODEL_RAPTOR (census: tools/dyntrace/dyntrace.sh --focus 0x53,0x54,0x59,0x64,0x65,0x69,0x6A --frames 3210 L20). */
 void event_hitReactImpactAndKillNonRaptor(Actor *self, Actor *other, u8 *result) {
-    if (other->character_type == MODEL_UGA_BUGA && self->ivehitit < 55) {
+    if (other->character_type == MODEL_UGA_BUGA_RED_TUNIC && self->ivehitit < 55) {
         self->speccnt += 3;
     }
     effect_hitReactJointImpactAndDrip(self, other, result);

@@ -281,7 +281,7 @@ void actor_moveToHost(Actor *actor) {
         if (movement_obj[hostIdx].animseq.uh == 0x1B1) {
             variant = 2;
         }
-    } else if (actor->character_type == MODEL_ALIEN) {
+    } else if (actor->character_type == MODEL_HEINRICH) {
         actor->basemtx = 9;
         animArg = 16.0f;
         attached = 1;
@@ -1103,7 +1103,7 @@ void actor_updateFloorAndWalls(Actor *actor, f32 prevY) {
         if ((x != actor->xpos) || (z != actor->zpos)) {
             actor->mvmt_control |= 0x10000;
             if (actor->wallHitScript != 0) {
-                if (actor->character_type == MODEL_PITCHFORK) {
+                if (actor->character_type == MODEL_FRANKY_PITCHFORK) {
                     particle_spawnMoveHitBurst(actor, x, z, 0xFF, 0);
                 }
                 actor->intelwalk = actor->wallHitScript;
@@ -1391,15 +1391,15 @@ void actor_attachToHost(Actor *actor, s32 hostIdx) {
     if (movement_obj[hostIdx].character_type == MODEL_BAT_BLACK) {
         variant = 2;
     }
-    if (actor->character_type == MODEL_ALIEN) {
+    if (actor->character_type == MODEL_HEINRICH) {
         variant = 3;
     }
-    if (actor->character_type == MODEL_BANKNOTE_BUNDLE) {
+    if (actor->character_type == MODEL_MONEY) {
         variant = 4;
         movement_obj[hostIdx].lifting = 0;
         movement_obj[hostIdx].angle = actor_getDirectionAngle(actor->xpos - movement_obj[hostIdx].xpos, movement_obj[hostIdx].zpos - actor->zpos, 0);
     }
-    if (actor->character_type == MODEL_BOMB_BLACK) {
+    if (actor->character_type == MODEL_BOMB) {
         variant = 5;
     }
     actor_playAnim(&movement_obj[hostIdx], gCarryHostAnims[variant], gCarryHostAnimSpeeds[variant], 0.0f, 0.0f, 0.0f, 0);
@@ -2326,7 +2326,7 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
                 if (other->character_type == MODEL_BEEHIVE_TURRET) {
                     v = 0xA;
                 }
-                if (other->character_type == MODEL_PITCHFORK) {
+                if (other->character_type == MODEL_FRANKY_PITCHFORK) {
                     v = 0xF;
                 }
                 if (v != 0) {
@@ -3347,9 +3347,9 @@ void actor_startAnimState(Actor *actor, u16 *animEntry, AnimInstance *state, s32
             case 0x92:
                 state->numFrames[0] = gLongAnimFrameCounts[actor->animseq.uh - 20];
                 break;
-            case MODEL_DOUBLE_BASS_PLAYER:
+            case MODEL_WEASEL_BAND_DOUBLE_BASS:
             case 0xB8:
-            case MODEL_DRUMMER:
+            case MODEL_WEASEL_BAND_DRUMMER:
                 state->numFrames[0] = 641.0f;
                 break;
             }
@@ -3516,7 +3516,7 @@ void actor_advanceReaction(s32 sourceIdx, Actor *actor) {
         if (actor->mv != NULL) {
             actor->mv->break_stun = 0;
         }
-        if ((actor->character_type == MODEL_ALIEN) && (actor->carried != 0)) {
+        if ((actor->character_type == MODEL_HEINRICH) && (actor->carried != 0)) {
             blend = 0.0f;
         }
         if (table[anim].sound != 0) {
@@ -4131,7 +4131,7 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
         }
     }
     }
-    if ((gIsMultiplayer == 0) && (prevJumpState != 0) && (actor->inwater == 0) && (actor->lifting < 0x65) && (actor->character_type != MODEL_CONKER_BLACK_OUTFIT)) {
+    if ((gIsMultiplayer == 0) && (prevJumpState != 0) && (actor->inwater == 0) && (actor->lifting < 0x65) && (actor->character_type != MODEL_CONKER_MATRIX_OUTFIT)) {
         jumpState = actor->mv->prop;
         if ((jumpState != 0) && (actor->mv->transport == 0)) {
             if (actor->mv->prop < 3) {
@@ -4253,7 +4253,7 @@ void actor_runPlayerAction(Actor *actor, s32 buttons, s32 pressed, f32 height, s
         case MODEL_MACHINE_GUN_TURRET:
             state = CONTEXT_B_TURRET;
             break;
-        case MODEL_PITCHFORK:
+        case MODEL_FRANKY_PITCHFORK:
             state = 8;
             break;
         case MODEL_TANK:
@@ -4833,7 +4833,7 @@ void actor_updateTypeAnims(void) {
                 D_800CC298.slowAngle += 360.0f;
             }
             done[2] = 1;
-        } else if ((id == MODEL_PAINT_TIN) && (done[3] == 0)) {
+        } else if ((id == MODEL_RON_THE_PAINTPOT) && (done[3] == 0)) {
             if (D_800CC298.sweepS >= 0x29) {
                 D_800CC298.sweepStep = -1;
             } else if (D_800CC298.sweepS <= 0) {
@@ -4890,7 +4890,7 @@ void actor_updateTypeAnims(void) {
                 val = val * 2 + 6;
             }
             movement_obj[i].swapTexture[0] = val;
-        } else if (id == MODEL_RODENT) {
+        } else if (id == MODEL_SHC_SOLDIER_RIFLE) {
             s32 v;
             s32 k;
 
@@ -4904,7 +4904,7 @@ void actor_updateTypeAnims(void) {
                 }
                 ((u8 *)&movement_obj[i])[0x68 + k] = v; // swapTexture[k]
             }
-        } else if (id == MODEL_CAVEMAN_LARGE) {
+        } else if (id == MODEL_BUGA_THE_KNUT) {
             f32 scale;
 
             if (movement_obj[i].taskint[2] != 0) {

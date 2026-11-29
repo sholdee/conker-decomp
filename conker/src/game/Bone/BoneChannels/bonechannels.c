@@ -40,9 +40,9 @@ GameCommand *bone_addLevelCommands(GameCommand *cmd, Actor *actor, s32 channel, 
         maxStep = 2;
     }
     switch (actor->character_type) {
-    case MODEL_CAVEWOMAN:
+    case MODEL_JUGGA:
     case 0x7C:
-    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM:
+    case MODEL_SHC_SERGEANT:
         jitter = 0;
         break;
     default:

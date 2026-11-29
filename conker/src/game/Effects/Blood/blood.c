@@ -68,7 +68,7 @@ const s32 *gBloodModelLists[20] = {
 /* Returns the blood profile index (0-19) for an actor's model, or BLOOD_PROFILE_NONE. */
 s32 blood_getProfile(Actor *actor) {
     switch (actor->character_type) {
-    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM:
+    case MODEL_SHC_SERGEANT:
     case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT:
         return 14;
     case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT:
@@ -78,7 +78,7 @@ s32 blood_getProfile(Actor *actor) {
     case MODEL_GREGG_THE_GRIM_REAPER_SCYTHE:
     case MODEL_GREGG_THE_GRIM_REAPER_HOODED:
         return 17;
-    case MODEL_UNKNOWN_171:
+    case MODEL_RAPTOR_EGG:
         return 18;
     case MODEL_ROCKMAN:
     case MODEL_ROCKMAN_BOW_TIE:
@@ -101,18 +101,18 @@ s32 blood_getProfile(Actor *actor) {
     case MODEL_TEDIZ_VARIANT_3:
         return 2;
     case MODEL_SHC_SOLDIER:
-    case MODEL_RODENT:
+    case MODEL_SHC_SOLDIER_RIFLE:
     case MODEL_SHC_SOLDIER_VARIANT:
         return 3;
     case MODEL_UGA_BUGA_BLUE_HEADGEAR:
-    case MODEL_UGA_BUGA:
+    case MODEL_UGA_BUGA_RED_TUNIC:
     case MODEL_UGA_BUGA_SUNGLASSES:
         return 4;
     case MODEL_VILLAGER_BROWN_HAT:
         return 5;
     case MODEL_VILLAGER_STRIPED_BONNET:
         return 6;
-    case MODEL_CONKER_BLACK_OUTFIT:
+    case MODEL_CONKER_MATRIX_OUTFIT:
         return 7;
     case MODEL_ZOMBIE_PURPLE_DRESS:
         return 8;
@@ -1432,7 +1432,7 @@ void blood_spawnActorImpact(Actor *actor, Vec3f *from, Vec3f *to,
             case 175:
                 mode = 3;
                 break;
-            case MODEL_RODENT:
+            case MODEL_SHC_SOLDIER_RIFLE:
             case MODEL_GREGG_THE_GRIM_REAPER_SCYTHE:
             case 166:
             case MODEL_GREGG_THE_GRIM_REAPER_HOODED:
@@ -2004,7 +2004,7 @@ const Vec3f D_800A4188[4] = {
 };
 const Vec3f D_800A41B8 = { -0.2532f, 47.663998f, -2.545f };
 
-/* Gore for blood profile 3 (MODEL_SHC_SOLDIER, MODEL_SHC_SOLDIER_VARIANT, MODEL_RODENT), 5 and 6 (MODEL_VILLAGER_BROWN_HAT,
+/* Gore for blood profile 3 (MODEL_SHC_SOLDIER, MODEL_SHC_SOLDIER_VARIANT, MODEL_SHC_SOLDIER_RIFLE), 5 and 6 (MODEL_VILLAGER_BROWN_HAT,
  * MODEL_VILLAGER_STRIPED_BONNET) actors: a random chunk set from D_800A4160 and, with extraSpray (profile 3), chunk model 0x48. */
 void blood_spawnSoldierAndVillagerGore(Actor *actor, Vec3f *origin, u8 extraSpray, CollisionHit *hit, u8 owner, s32 list) {
     u8 index;

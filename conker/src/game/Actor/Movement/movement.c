@@ -1906,7 +1906,7 @@ void actor_updatePlayer(Actor *actor) {
                     } else {
                         pushAnim = 0x18;
                     }
-                    if ((pushAnim != actor->animseq.uh) && (movement_obj[gPushedActorIndex].character_type != MODEL_COG)) {
+                    if ((pushAnim != actor->animseq.uh) && (movement_obj[gPushedActorIndex].character_type != MODEL_MR_BIG_COG)) {
                         gEventParam = 0xFF08012B;
                         pushAccel = 0.5f;
                         event_playSound1Range1800();
@@ -2915,7 +2915,7 @@ void actor_updatePathFollower(Actor *obj) {
     autoTilt = 1;
     heightMode = 0;
     // matching: the u32 compare (a no-op on a u8) steers IDO's register allocation
-    if ((obj->character_type == MODEL_MISSILE_WITH_FACE) && ((u32)obj->attach_char != 0) && (obj->ob_matrix_ptr != NULL)) {
+    if ((obj->character_type == MODEL_BALLISTIC_MISSILE) && ((u32)obj->attach_char != 0) && (obj->ob_matrix_ptr != NULL)) {
         obj->ypos = movement_obj[obj->attach_char].ypos + (movement_obj[obj->attach_char - 1].scale_y * 284.0f);
     }
     obj->noshove |= 0x10000;
@@ -2931,7 +2931,7 @@ void actor_updatePathFollower(Actor *obj) {
     if ((obj->moveMode == MOVE_MODE_CHASE_3D) || (obj->moveMode == MOVE_MODE_FOLLOW)) {
         targetY = movement_obj[obj->targetIndex].ypos - 40.0f;
     }
-    if ((obj->character_type == MODEL_MISSILE_WITH_FACE) || (obj->character_type == 0x83)) {
+    if ((obj->character_type == MODEL_BALLISTIC_MISSILE) || (obj->character_type == 0x83)) {
         if (obj->unk251 == 1) {
             autoTilt = 0;
             pitch = actor_getDirectionAngle(obj->speed, obj->yspd, 0);
@@ -3812,7 +3812,7 @@ void actor_updateWeaponProp(Actor *obj) {
 }
 
 void actor_updateCharacterSpecials(Actor *obj) {
-    if (obj->character_type == MODEL_PITCHFORK) {
+    if (obj->character_type == MODEL_FRANKY_PITCHFORK) {
         if ((dc_glbl_CharNum + 1) != movement_obj[obj->owner].attach_char) {
             if (obj->intelwalk == 18) {
                 actor_seatRider(obj, 50.0f, 0, 4, 0, 12, 0, 8, 0, 0);

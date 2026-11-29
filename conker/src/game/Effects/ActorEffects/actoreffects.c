@@ -139,16 +139,16 @@ s32 effect_getActorEffectSelector(Actor *actor) {
     case MODEL_CONKER_LOD2:
     case MODEL_CONKER_LOD3:
     case MODEL_CONKER_LOD4:
-    case MODEL_CONKER_BLACK_OUTFIT:
+    case MODEL_CONKER_MATRIX_OUTFIT:
         return 0;
     case MODEL_ROCKMAN:
     case MODEL_ROCKWOMAN:
         return 1;
-    case MODEL_STOVE:
+    case MODEL_THE_BOILER:
         return 2;
-    case MODEL_CAVEMAN_LARGE:
+    case MODEL_BUGA_THE_KNUT:
         return 5;
-    case MODEL_SMALL_PURPLE_DINOSAUR:
+    case MODEL_DINO_BABY:
     case MODEL_RAPTOR:
     case MODEL_RAPTOR_RED:
         return 6;

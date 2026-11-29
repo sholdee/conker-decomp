@@ -52,7 +52,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
     u8 found = 0;
 
     switch (obj->character_type) {
-    case MODEL_ALIEN:
+    case MODEL_HEINRICH:
         *idSlot = 25;
         found = 4;
         break;
@@ -65,7 +65,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 23;
         found = 4;
         break;
-    case MODEL_BARREL:
+    case MODEL_MR_BARREL:
         *idSlot = 22;
         found = 4;
         break;
@@ -73,7 +73,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 21;
         found = 4;
         break;
-    case MODEL_BOMB_BLACK:
+    case MODEL_BOMB:
     case 186:
         *idSlot = 20;
         found = 4;
@@ -82,7 +82,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 17;
         found = 4;
         break;
-    case MODEL_WEASEL_BLACK_SUIT:
+    case MODEL_DON_WEASO:
         *idSlot = 18;
         found = 4;
         break;
@@ -128,7 +128,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
     case MODEL_CONKER_LOD2:
     case MODEL_CONKER_LOD3:
     case MODEL_CONKER_LOD4:
-    case MODEL_CONKER_BLACK_OUTFIT:
+    case MODEL_CONKER_MATRIX_OUTFIT:
         *idSlot = 0;
         found = 4;
         break;

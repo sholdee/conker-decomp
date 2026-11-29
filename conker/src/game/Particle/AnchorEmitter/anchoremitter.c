@@ -341,7 +341,7 @@ void particle_launchAnchorParticle(EmitterParticle *particle, Vec3f *dest) {
 /* Maps an object id to its emitter kind; only variant 0 exists. Returns 0 for unknown ids. */
 s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
     switch (obj->character_type) {
-    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM:
+    case MODEL_SHC_SERGEANT:
     case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT:
         *kind = 13;
         if (variant > 0) {
@@ -373,7 +373,7 @@ s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
             return 0;
         }
         return 1;
-    case MODEL_CONKER_BLACK_OUTFIT:
+    case MODEL_CONKER_MATRIX_OUTFIT:
         *kind = 18;
         if (variant > 0) {
             return 0;
@@ -439,7 +439,7 @@ s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
             return 0;
         }
         return 1;
-    case MODEL_UGA_BUGA:
+    case MODEL_UGA_BUGA_RED_TUNIC:
     case MODEL_UGA_BUGA_SUNGLASSES:
         *kind = 8;
         if (variant > 0) {
@@ -480,7 +480,7 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
     const u8 *data;
 
     switch (obj->character_type) {
-    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM:
+    case MODEL_SHC_SERGEANT:
     case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT:
         data = D_800A7AFC;
         *found = 1;
@@ -502,7 +502,7 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
         data = D_800A7B0C;
         *found = 1;
         break;
-    case MODEL_CONKER_BLACK_OUTFIT:
+    case MODEL_CONKER_MATRIX_OUTFIT:
         data = D_800A7B10;
         *found = 1;
         break;
@@ -546,7 +546,7 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
         data = D_800A7AE4;
         *found = 1;
         break;
-    case MODEL_UGA_BUGA:
+    case MODEL_UGA_BUGA_RED_TUNIC:
     case MODEL_UGA_BUGA_SUNGLASSES:
         data = D_800A7AE8;
         *found = 1;

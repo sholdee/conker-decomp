@@ -435,7 +435,7 @@ s32 actor_runDeathEffect(Actor *actor) {
     void *handle;
 
     switch (actor->character_type) {
-    case MODEL_BARREL:
+    case MODEL_MR_BARREL:
         particle_spawnObjDebrisBurst(actor, 0xFF, 1);
         break;
     case MODEL_ROCKMAN:
@@ -525,7 +525,7 @@ s32 actor_runDeathEffect(Actor *actor) {
             effect_spawnCheeseBreakUp(actor);
         }
         break;
-    case MODEL_MISSILE_WITH_FACE:
+    case MODEL_BALLISTIC_MISSILE:
     case 0x83:
         func_151A6C90(actor, 0xFF, 1);
         break;

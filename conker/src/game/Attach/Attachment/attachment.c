@@ -1104,7 +1104,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             break;
         }
         break;
-    case MODEL_RODENT:
+    case MODEL_SHC_SOLDIER_RIFLE:
         animId = 0;
         break;
     case MODEL_TEDIZ:
@@ -1291,7 +1291,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             break;
         case 0x9A:
             switch (owner->character_type) {
-            case MODEL_SHC_SOLDIER_DECORATED_UNIFORM:
+            case MODEL_SHC_SERGEANT:
                 att->bone = 0x12;
                 switch (state) {
                 case 1:

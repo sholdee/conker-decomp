@@ -3725,7 +3725,7 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                     }
                     sound_playActorSound1Delayed(sound, attacker, 0x7D00, 0x258, 0x7D0, delay);
                 }
-            } else if ((attacker->character_type == MODEL_UGA_BUGA) && (victim->energy <= 0)) {
+            } else if ((attacker->character_type == MODEL_UGA_BUGA_RED_TUNIC) && (victim->energy <= 0)) {
                 if (cause == 0x34) {
                     if ((math_random() & 3) == 3) {
                         sound = 0x52A;

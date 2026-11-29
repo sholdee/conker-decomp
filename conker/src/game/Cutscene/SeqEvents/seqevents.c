@@ -1392,7 +1392,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                             case 0x71:
                                 link.kind = 1;
                                 break;
-                            case MODEL_CONKER_BLACK_OUTFIT:
+                            case MODEL_CONKER_MATRIX_OUTFIT:
                                 link.kind = 3;
                                 break;
                             default:
@@ -1741,13 +1741,13 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                                     }
                                 }
                                 break;
-                            case MODEL_WEASEL_BLACK_SUIT:
+                            case MODEL_DON_WEASO:
                                 effect_spawnBoneBeamAndDirParticle(obj, sceneTag, 1);
                                 break;
                             case 0x4A:
                                 effect_spawnSlotBoneBeam(obj, event->u.cmd.unk5, sceneTag, 1);
                                 break;
-                            case MODEL_FEMALE_SQUIRREL_BLACK_OUTFIT:
+                            case MODEL_BERRI_MATRIX_OUTFIT:
                                 effect_spawnCutsceneBoneBeam(obj, sceneTag, 1);
                                 break;
                             case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:

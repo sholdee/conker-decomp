@@ -102,13 +102,13 @@ void level_loadSpawnTable(s32 levelId) {
                 switch (type) {
                 case 0:
                     if (level == LEVEL_W5_BANK || level == LEVEL_W5_BANK_END || level == LEVEL_W5_END_ARENA) {
-                        gSpawnRecords[i].type = MODEL_CONKER_BLACK_OUTFIT;
+                        gSpawnRecords[i].type = MODEL_CONKER_MATRIX_OUTFIT;
                     } else {
                         gSpawnRecords[i].type = MODEL_CONKER;
                     }
                     break;
                 case 16:
-                    gSpawnRecords[i].type = MODEL_CONKER_BLACK_OUTFIT;
+                    gSpawnRecords[i].type = MODEL_CONKER_MATRIX_OUTFIT;
                     break;
                 case 1:
                     gSpawnRecords[i].type = MODEL_WEASEL_PATTERNED_SHIRT;
@@ -143,7 +143,7 @@ void level_loadSpawnTable(s32 levelId) {
                     gSpawnRecords[i].type = MODEL_ZOMBIE_PURPLE_DRESS;
                     break;
                 case 11:
-                    gSpawnRecords[i].type = MODEL_UGA_BUGA;
+                    gSpawnRecords[i].type = MODEL_UGA_BUGA_RED_TUNIC;
                     break;
                 case 35:
                     gSpawnRecords[i].type = MODEL_BAT_BLACK;

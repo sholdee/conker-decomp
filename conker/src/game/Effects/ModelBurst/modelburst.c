@@ -360,10 +360,10 @@ void func_15171BF4(Actor *obj, u8 owner) {
         trail_sprayFromRing(obj, owner);
         sound_playActorSound2(0x69, obj, 32000, 200, 2000);
         break;
-    case MODEL_METAL_CRATE_LARGE:
+    case MODEL_GIANT_FEMALE_BOX:
         effect_emitSquareEdgeSegmentTrails(obj, owner, 1);
         break;
-    case MODEL_CAVEMAN_LARGE:
+    case MODEL_BUGA_THE_KNUT:
         particle_spawnGroundEffects(obj, owner, 1);
         break;
     }

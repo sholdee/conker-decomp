@@ -211,7 +211,7 @@ void effect_updateSwingObject(SwingObject *obj) {
 }
 
 /* Moves bone 1 of the actor to its x/z position at a fixed height of 2706. */
-/* bone_updateObject case MODEL_HANGING_CRATE (census: tools/dyntrace/dyntrace.sh --focus 0x60 --focus-borrow --frames 1830 L4). */
+/* bone_updateObject case MODEL_HANGING_METAL_BOX (census: tools/dyntrace/dyntrace.sh --focus 0x60 --focus-borrow --frames 1830 L4). */
 void effect_pinHangingCrateBone1(Actor *actor) {
     f32 (*bone)[4] = actor->ob_matrix_ptr[1];
 

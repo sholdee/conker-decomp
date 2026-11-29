@@ -623,7 +623,7 @@ void actor_syncAnimToLinked(Actor *actor) {
 
     partner = &movement_obj[actor->attach_char - 1];
     anim = 0xF;
-    if (partner->character_type == MODEL_PITCHFORK) {
+    if (partner->character_type == MODEL_FRANKY_PITCHFORK) {
         anim = 0x5A;
         if (partner->animseq.uh == 0xC) {
             anim = 0x5B;
@@ -710,7 +710,7 @@ s32 actor_updateMoveAnim(Actor *actor, f32 vel, f32 arg2, s32 overrideAnim, f32 
                 anim = 0x14C;
                 speed = vel / 6.0f;
                 break;
-            case MODEL_BOMB_BLACK:
+            case MODEL_BOMB:
                 anim = 0x1FB;
                 speed = vel / 6.0f;
                 break;

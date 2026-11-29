@@ -22,7 +22,7 @@ void bone_buildCommands(GameCommand *commands, s32 index) {
         cursor = func_150341BC(commands, index);
     } else {
         switch (actor->character_type) {
-        case MODEL_STOVE:
+        case MODEL_THE_BOILER:
             cursor = attach_buildStoveCommands(commands, index);
             break;
         case MODEL_TANK:
@@ -196,7 +196,7 @@ void bone_updateObject(s32 index) {
         case 0x7B:
             func_150F1A00(&movement_obj[index]);
             break;
-        case MODEL_HANGING_CRATE:
+        case MODEL_HANGING_METAL_BOX:
             effect_pinHangingCrateBone1(&movement_obj[index]);
             break;
         }

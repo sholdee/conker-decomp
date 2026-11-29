@@ -31,7 +31,7 @@ typedef struct {
 
 /* Advances eye blinking: random open periods of 10-149 frames, closed for one frame. */
 void face_updateBlink(Actor *actor) {
-    if ((actor->character_type != MODEL_STOVE) && (gCutsceneStates[0] != 1)) {
+    if ((actor->character_type != MODEL_THE_BOILER) && (gCutsceneStates[0] != 1)) {
         if ((actor->playernumber != 0xFF) && (actor->mv->death_State != 0)) {
             actor->eyeClosed[0] = 1;
             actor->eyeClosed[1] = 1;
@@ -257,7 +257,7 @@ s32 face_getExpressionCount(Actor *actor) {
     s32 id;
 
     id = actor->character_type;
-    model = (id != MODEL_CONKER_BLACK_OUTFIT) ? collision_getModelId(actor) : id;
+    model = (id != MODEL_CONKER_MATRIX_OUTFIT) ? collision_getModelId(actor) : id;
     if (model == 0xFF) {
         return 0;
     }

@@ -906,7 +906,7 @@ RayBeam *particle_startObjRayBeam(Actor *obj, s16 lifetime, u8 kind, u8 aimed, u
     }
     switch (obj->character_type) {
         case MODEL_SHC_SOLDIER:
-        case MODEL_RODENT:
+        case MODEL_SHC_SOLDIER_RIFLE:
         case MODEL_SHC_SOLDIER_VARIANT:
             r = 0x32;
             g = 0xFF;
