@@ -33,6 +33,11 @@ The QA report, with what was checked in each browser, is [`docs/explorer-qa.md`]
   scripts: there the zip is written to the browser's private storage first and then downloaded.
 - In a private window the browser may give the page no storage. The ROM is then not kept, and you drop it
   again after a reload.
+A cutscene opens on its **Playback** tab: the level, the actors with their animations and faces, the
+cutscene camera, the subtitles in the ROM's font, the voice clips and the music through the game synth,
+on one clock at the game's frame rate (Space plays, `,` and `.` step a frame, `C` switches to a free
+camera, `L` loops). The **Timeline** tab shows the tracks, keys and events
+([`docs/formats/cutscene.md`](../docs/formats/cutscene.md)).
 
 ## Develop
 - `npm test`: unit tests plus full decodes of the local ROMs. It looks for `../baserom.<ver>.z64` or

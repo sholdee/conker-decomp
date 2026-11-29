@@ -22,6 +22,8 @@
   --cov-meta: #0ea5e9;
   --cov-undecoded: #f59e0b;
   --cov-unknown: #dc2626;
+  /* The game's own black (letterbox bars, the shadow under game text): the same in both themes. */
+  --game-black: #000;
   --mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
   --row: 24px;

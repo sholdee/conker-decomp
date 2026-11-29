@@ -85,3 +85,34 @@
 .cs-evrow { display: flex; gap: 6px; align-items: center; padding: 1px 0; }
 .cs-evrow .mono { min-width: 44px; text-align: right; color: var(--muted); }
 .cs-evrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ec, var(--muted)); flex: none; }
+
+/* Playback (PlaybackView.tsx). With the cutscene camera the stage keeps the game's 4:3 picture. The
+   letterbox bars and the subtitle ink are game colours drawn over the game image, not UI colours. */
+.cs-tabs { display: flex; padding: 6px 14px 0; border-bottom: 1px solid var(--line); background: var(--panel); }
+.cs-tabs button { border: 1px solid transparent; border-bottom: none; background: none; color: var(--muted); padding: 5px 14px; border-radius: 6px 6px 0 0; cursor: pointer; font: inherit; }
+.cs-tabs button[aria-selected='true'] { color: var(--text); background: var(--bg); border-color: var(--line); margin-bottom: -1px; }
+.csp { display: flex; min-height: 0; flex: 1; font-size: 13px; }
+.csp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.csp-stage { padding: 10px 14px 6px; background: var(--bg); }
+.csp-canvas { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.csp-stage.game .csp-canvas { aspect-ratio: 4 / 3; max-height: 70vh; margin: 0 auto; max-width: calc(70vh * 4 / 3); }
+.csp-stage.free .csp-canvas { height: 62vh; }
+.csp-lb { position: absolute; left: 0; right: 0; background: var(--game-black); pointer-events: none; z-index: 1; }
+.csp-lb.top { top: 0; }
+.csp-lb.bottom { bottom: 0; }
+.csp-subs { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.csp-sub { position: absolute; filter: drop-shadow(0 1px 1px var(--game-black)) drop-shadow(0 0 2px var(--game-black)); }
+.csp-loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; z-index: 3; }
+.csp-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 6px 14px; border-top: 1px solid var(--line); background: var(--panel); }
+.csp-transport label { display: inline-flex; align-items: center; gap: 4px; }
+.csp-scrub { flex: 1 1 240px; min-width: 160px; accent-color: var(--accent); }
+.csp-time { min-width: 230px; font-variant-numeric: tabular-nums; }
+.csp-side { width: 300px; flex: none; border-left: 1px solid var(--line); background: var(--panel); padding: 10px 14px; overflow: auto; max-height: calc(70vh + 130px); }
+.csp-side h3 { font-size: 12px; margin: 10px 0 4px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.csp-side h3:first-child { margin-top: 0; }
+.csp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.csp-list li { line-height: 1.35; }
+@media (max-width: 900px) {
+  .csp { flex-direction: column; }
+  .csp-side { width: auto; border-left: none; border-top: 1px solid var(--line); max-height: none; }
+}

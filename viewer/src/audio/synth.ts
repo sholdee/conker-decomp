@@ -201,9 +201,10 @@ export class GameSynth {
     this.set({ current: `sequence:${sequence}` });
   }
 
-  async playSound(index: number, opts: SoundOptions = {}): Promise<void> {
+  /** Plays sound `index`. With a `tag`, stopSound(tag) stops just that sound later. */
+  async playSound(index: number, opts: SoundOptions = {}, tag?: number): Promise<void> {
     await this.wake();
-    this.send({ t: 'playSound', index, opts });
+    this.send({ t: 'playSound', index, opts, tag });
     this.set({ current: `sound:${index}` });
   }
 
@@ -223,6 +224,16 @@ export class GameSynth {
 
   setOutputMode(mode: number): void {
     this.send({ t: 'outputMode', mode });
+  }
+
+  /** Stops the sound started with `tag` (if it still plays). */
+  stopSound(tag: number): void {
+    this.send({ t: 'stopSound', tag });
+  }
+
+  /** Stops sequence player `player` only; the sounds play on. */
+  stopSequence(player = 0): void {
+    this.send({ t: 'stopSequence', player });
   }
 
   /** Stops every sequence and sound. Notes end through their own release. */

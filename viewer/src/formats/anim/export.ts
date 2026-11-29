@@ -35,7 +35,7 @@ export interface ClipSource {
 const channel = (v: ClipSource, frame: number) => ({ h: v.header, frames: v.frames, numFrames: v.numFrames, frame });
 
 /** Column-major rotation (from the row-vector matrix rows) to a unit quaternion (x, y, z, w). */
-function quatFromRows(r: number[][]): [number, number, number, number] {
+export function quatFromRows(r: number[][]): [number, number, number, number] {
   // The game's rows are the images of the axes (v' = v * M); the column-vector rotation is the transpose.
   const m00 = r[0][0], m01 = r[1][0], m02 = r[2][0];
   const m10 = r[0][1], m11 = r[1][1], m12 = r[2][1];

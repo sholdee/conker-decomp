@@ -1,0 +1,542 @@
+// The cutscene stage: who and what a cutscene moves, resolved in the worker from the level's data, so the
+// playback view only has to load the models and clips it names. Pure (no DOM), structured-clone-able.
+//
+//  - Object tracks (SeqTrackInfo.type 2) bind an actor by its spawn id: cutscene_spawnTrackActor finds the
+//    SpawnRecord with that unique_id (collision_findSpawnById) in gSpawnRecords, which is the base records of
+//    the debugger segment (the single-player set, or the multiplayer set for the WMP levels) followed by the
+//    level's bank 0x0E records (level_loadSpawnTable). Its `type` is the actor's CharacterType (record 0, the
+//    player, rewritten as level_loadSpawnTable does): bank 01 model `t/1/<type>`, bank 0x11 ModelDef
+//    (rootOffsetY), anim table bank 0F and clips bank 02 of the type's anim group leader
+//    (model_getAnimGroupLeader, gModelAnimGroups).
+//  - World object tracks (type 3) bind a WorldObject by its unique_id (gfx_findObjectById over
+//    db_Object_array: bank 0x0B, then bank 0x0C entry 2).
+//  - Animation events (type 2), expressions (type 12) and eye codes (type 9) on those tracks become
+//    per-actor schedules with the timing the event handlers give them.
+//
+// src: src/game/Cutscene/Sequence/sequence.c:cutscene_spawnTrackActor, cutscene_applyTracks
+// src: src/game/Collision/Spawn/spawn.c:collision_findSpawnById
+// src: src/game/Level/SpawnTable/spawntable.c:level_loadSpawnTable
+// src: src/game/Gfx/WorldObject/worldobject.c:gfx_findObjectById
+
+import { s16, u16 } from '../../core/bytes.ts';
+import type { Explorer } from '../../core/explorer.ts';
+import { CHARACTER_TYPE, LEVEL_ID } from '../../gen/names.ts';
+import { frameCountFor, parseAnimHeader } from '../anim/header.ts';
+import { MODEL_ANIM_GROUPS } from '../anim/index.ts';
+import { ANIM_STOP, decodeAnimTable, type AnimTable } from '../anim/table.ts';
+import { newParts, readObjectSpawns, type ObjectSpawn } from '../leveldata/structs.ts';
+import { readSections } from '../model/common.ts';
+import { readSpawnRecord, SPAWN_RECORD_SIZE, type SpawnRecord } from '../spawn/decode.ts';
+import { parseStream } from '../voice/stream.ts';
+import type { SeqFile } from './seqfile.ts';
+import { findEvent, type CutsceneTimeline, type TimedEvent } from './timeline.ts';
+
+/** One stretch of an actor's animation, from an animation event to the next one of its track. */
+export interface StageAnim {
+  /** Track and event index of the event that starts it. */
+  track: number;
+  index: number;
+  start: number;
+  /** cutscene_findEvent: the next type-2 event of the track, else the scene's end. */
+  end: number;
+  /** The anim id (index into the model's anim table). */
+  anim: number;
+  /** Bank 02 header entry of the clip (`t/2/<leader>/<entry>`), or undefined when the table has none. */
+  clip?: string;
+  /** AnimInstance.numFrames of the clip. */
+  numFrames: number;
+  /** Frames per tick: speed numFrames / duration * 2, times gFrameDelta = ticks / 2 per frame. 0: held. */
+  rate: number;
+  /** flag8000: the clip stops on its last frame instead of wrapping (anim_advance). */
+  hold: boolean;
+  /** The frame at `start`: 0, or where the same clip was when it carries on (no restart). */
+  startFrame: number;
+  /** blendStep of the cross-fade from the previous clip (blendTimer 0x3FF down by blendStep per tick); 0: none. */
+  blendStep: number;
+  /** The table entry is >= 30000 (actor_stopAnim) or the anim is past the table. */
+  stops?: boolean;
+  /** Not an event: anim 0 held at frame 0, which cutscene_spawnTrackActor starts on the actors it spawns
+   *  (actor_playAnim(obj, 0, 0.0f, ...)), shown until the first animation event. track and index are -1. */
+  spawn?: boolean;
+}
+
+/** A face_requestExpression / face_setDefaultExpression call (event type 12). */
+export interface StageFace {
+  time: number;
+  /** Last tick of the expression (time + duration); undefined: until replaced (hold) or a default. */
+  end?: number;
+  expression: number;
+  morph: number;
+  setDefault: boolean;
+  /** A lip-sync cue of a voice stream (face_processMessages -> face_applyScriptedExpression), not an event. */
+  lip?: boolean;
+}
+
+/** Actor.eyeCode[eye] = value + 10 (event type 9). */
+export interface StageEye {
+  time: number;
+  eye: number;
+  code: number;
+}
+
+export interface StageSpawn {
+  /** Index in gSpawnRecords (base records first). */
+  index: number;
+  base: boolean;
+  type: number;
+  x: number;
+  y: number;
+  z: number;
+  angleDeg: number;
+  xzScale: number;
+  yScale: number;
+}
+
+export interface StageActor {
+  /** SpawnRecord.unique_id (SeqTrackInfo.targetId). */
+  id: number;
+  /** The object tracks bound to it, in track order (the last one applied wins each frame). */
+  tracks: number[];
+  spawn?: StageSpawn;
+  /** enum CharacterType. */
+  type?: number;
+  /** ModelDef.rootOffsetY (bank 0x11 +0x06): actor_emitModel lifts the root by scale_y * rootOffsetY. 0 for none. */
+  rootOffsetY: number;
+  typeName?: string;
+  /** Bank 01 model asset id. */
+  model?: string;
+  /** Anim group leader: bank 0F table and bank 02 clips. */
+  leader?: number;
+  animTable?: string;
+  anims: StageAnim[];
+  faces: StageFace[];
+  eyes: StageEye[];
+  notes: string[];
+}
+
+export interface StageObject {
+  track: number;
+  id: number;
+  /** The WorldObject spawn (bank 0x0B / 0x0C 2) whose id it is. */
+  spawn?: Pick<ObjectSpawn, 'index' | 'x' | 'y' | 'z' | 'rotX' | 'rotY' | 'rotZ' | 'scaleX' | 'scaleY' | 'scaleZ' | 'modelSource' | 'modelId'> & { list: 'ungrouped' | 'grouped' };
+  /** Model asset: `t/3/<modelId>`, or the level model table `t/4/<level>` with `part`. */
+  model?: string;
+  part?: number;
+  notes: string[];
+}
+
+export interface CutsceneStage {
+  /** enum LevelId: bank 06 [level] is the map cutscene_start loads it for. */
+  level: number;
+  levelName?: string;
+  /** Bank 04 level models (the TEMPORARY backdrop until the assembled level scene lands). */
+  backdrop: string | null;
+  /** LevelHeader.nearPlane / farPlane (bank 0x15), or the defaults. */
+  near: number;
+  far: number;
+  actors: StageActor[];
+  objects: StageObject[];
+  /** Command 0x3B: gLetterbox points at the track's unk28 (percent) from `start` to `end`. */
+  letterbox: { track: number; start: number; end: number }[];
+  /** Asset ids the stage links (models, tables). */
+  links: { id: string; rel: string }[];
+  notes: string[];
+}
+
+const DEFAULT_NEAR = 10;
+const DEFAULT_FAR = 10000;
+
+/** The anim group leader whose table and clips a model uses. src: src/game/Model/ModelLoad/modelload.c:model_getAnimGroupLeader */
+export function animLeader(type: number): number {
+  for (const g of MODEL_ANIM_GROUPS) if (g.includes(type)) return g[0];
+  return type;
+}
+
+/** The levels that load the multiplayer base set. src: spawntable.c:level_loadSpawnTable (the switch) */
+export const MULTIPLAYER_SPAWN_LEVELS = [26, 36, 43, 45, 48, 51, 52, 63]; // LEVEL_WMP_HEIST .. LEVEL_WMP_RAPTOR
+/** LEVEL_W5_BANK, LEVEL_W5_BANK_END, LEVEL_W5_END_ARENA: the player is MODEL_CONKER_MATRIX_OUTFIT there. */
+export const MATRIX_OUTFIT_LEVELS = [54, 58, 64];
+const MODEL_CONKER = 0;
+const MODEL_CONKER_MATRIX_OUTFIT = 150;
+
+/** The CharacterType level_loadSpawnTable gives gSpawnRecords[0] in a one-player game with
+ *  player_getStat(0, 1) == 0 (Conker). src: spawntable.c:level_loadSpawnTable (case 0) */
+export const playerType = (level: number): number => (MATRIX_OUTFIT_LEVELS.includes(level) ? MODEL_CONKER_MATRIX_OUTFIT : MODEL_CONKER);
+
+/** gSpawnRecords up to the level's own records: the base records of the debugger segment. The single-player
+ *  set is the 0xF0 bytes before the multiplayer set (0x300 bytes), which ends where the texture pool starts;
+ *  the WMP levels load the multiplayer set instead.
+ *  src: spawntable.c:level_loadSpawnTable (D_1A33F0 .. D_1A34E0, D_1A34E0 .. compressed_ROM_START) */
+export function baseSpawnRecords(ex: Explorer, level: number): SpawnRecord[] {
+  const multi = MULTIPLAYER_SPAWN_LEVELS.includes(level);
+  return ex.memo(`cutscene:baseSpawns:${multi ? 'mp' : 'sp'}`, (ex) => {
+    const mpEnd = ex.version.debugger.end;
+    const end = multi ? mpEnd : mpEnd - 0x300;
+    const start = multi ? mpEnd - 0x300 : end - 0xf0;
+    const out: SpawnRecord[] = [];
+    if (start < ex.version.debugger.start) return out;
+    for (let o = start, i = 0; o + SPAWN_RECORD_SIZE <= end; o += SPAWN_RECORD_SIZE, i++) out.push(readSpawnRecord(ex.rom, o, i));
+    // A plausible table: unique ids 1..n, zero pads (checked so another layout gives none rather than junk).
+    return out.length && out.every((r, i) => r.unique_id === i + 1 && r.unk5 === 0 && r.pad16 === 0 && r.pad1E === 0) ? out : [];
+  });
+}
+
+function levelSpawnRecords(ex: Explorer, level: number): SpawnRecord[] {
+  return ex.memo(`cutscene:spawns:${level}`, (ex) => {
+    const a = ex.retailAsset([0x0e, level]);
+    if (!a) return [];
+    const b = ex.unpacked(a);
+    const out: SpawnRecord[] = [];
+    for (let o = 0; o + SPAWN_RECORD_SIZE <= b.length; o += SPAWN_RECORD_SIZE) out.push(readSpawnRecord(b, o, out.length));
+    return out;
+  });
+}
+
+/** ModelDef.rootOffsetY of a character type (bank 0x11 [type], s16 at +0x06), 0 when it has none.
+ *  src: include/structs.h:ModelDef; spawn.c:collision_spawnObject (obj->rootOffsetY = gModelDefs[modelId]->rootOffsetY) */
+export function rootOffsetYOf(ex: Explorer, type: number): number {
+  return ex.memo(`cutscene:rootOffsetY:${type}`, (ex) => {
+    const a = ex.retailAsset([0x11, type]);
+    if (!a) return 0;
+    try {
+      const b = ex.unpacked(a);
+      const sec = readSections(b, 0, 2)[0];
+      if (sec.size < 8) return 0;
+      return s16(b, sec.offset + 6);
+    } catch {
+      return 0;
+    }
+  });
+}
+
+function levelObjects(ex: Explorer, level: number): (ObjectSpawn & { list: 'ungrouped' | 'grouped' })[] {
+  return ex.memo(`cutscene:objects:${level}`, (ex) => {
+    const out: (ObjectSpawn & { list: 'ungrouped' | 'grouped' })[] = [];
+    const read = (a: ReturnType<Explorer['retailAsset']>, list: 'ungrouped' | 'grouped') => {
+      if (!a) return;
+      try {
+        for (const s of readObjectSpawns(ex.unpacked(a), newParts(), list)) out.push({ ...s, list });
+      } catch {
+        // not an object list in this ROM
+      }
+    };
+    read(ex.retailAsset([0x0b, level]), 'ungrouped');
+    read(ex.retailAsset([0x0c, level, 2]), 'grouped');
+    return out;
+  });
+}
+
+function animTableOf(ex: Explorer, leader: number): AnimTable | null {
+  return ex.memo(`cutscene:animTable:${leader}`, (ex) => {
+    const a = ex.retailAsset([0x0f, leader]);
+    if (!a) return null;
+    try {
+      return decodeAnimTable(ex.unpacked(a)).table;
+    } catch {
+      return null;
+    }
+  });
+}
+
+/** numFrames of a bank 02 clip as actor_startAnimState sets it (header[3], or the long-anim counts). */
+function clipFrames(ex: Explorer, leader: number, entry: number, actorType: number, anim: number): number | undefined {
+  return ex.memo(`cutscene:clipFrames:${leader}:${entry}:${actorType}:${anim}`, (ex) => {
+    const a = ex.retailAsset([0x02, leader, entry]);
+    if (!a) return undefined;
+    try {
+      return frameCountFor(parseAnimHeader(ex.unpacked(a)), actorType, anim);
+    } catch {
+      return undefined;
+    }
+  });
+}
+
+const isMarker = (e: TimedEvent) => e.type === 0 && e.delta === 0;
+
+/**
+ * The animation schedule of one actor: every type-2 event of its tracks, as cutscene_handleEvent3 runs it.
+ * src: src/game/Cutscene/SeqEvents/seqevents.c:cutscene_handleEvent3 (event->type == 2)
+ * src: src/game/Actor/ActorMotion/actormotion.c:actor_playAnim, actor_startAnimState
+ * src: src/game/Anim/AnimPlayback/animplayback.c:anim_advance
+ */
+export function animSchedule(
+  events: { track: number; list: TimedEvent[] }[],
+  endTime: number,
+  startTime: number,
+  lookup: (anim: number) => { clip?: string; numFrames: number; stops?: boolean } | undefined,
+  initial?: StageAnim,
+): StageAnim[] {
+  const all = events
+    .flatMap(({ track, list }) => list.filter((e) => e.type === 2 && !isMarker(e)).map((e) => ({ track, e, list })))
+    .sort((a, b) => a.e.time - b.e.time || a.track - b.track || a.e.index - b.e.index);
+  const out: StageAnim[] = initial ? [initial] : [];
+  for (const { track, e, list } of all) {
+    if (e.a4 !== 0) continue; // an end marker: only decides the previous clip's flag8000
+    const found = findEvent(list, e.index, 2, {}, endTime);
+    const duration = found.time - e.time;
+    // loop (flag8000): the next event is an animation, or an end marker with unk5 1, or there is none.
+    const hold = found.event ? found.event.a4 === 0 || (found.event.a4 === 1 && found.event.a5 === 1) : true;
+    let blend = e.a6 > 0 ? e.a6 - 1 : 5;
+    if (e.time === startTime) blend = 0;
+    const info = lookup(e.value);
+    if (!info) continue; // gModelAnimCounts: past the table, the call is ignored
+    const prev = out.length ? out[out.length - 1] : undefined;
+    const changed = !prev || prev.anim !== e.value;
+    const numFrames = info.numFrames;
+    // speed = numFrames / duration * 2; anim_advance adds speed * gFrameDelta (ticks * 0.5) per frame.
+    const rate = duration > 0 && !e.a5 ? numFrames / duration : 0;
+    // Not changed: actor_startAnimState only sets the speed, and with flag8000 in a cutscene restarts at 0.
+    const startFrame = changed || hold ? 0 : framePlaying(prev!, e.time);
+    out.push({
+      track,
+      index: e.index,
+      start: e.time,
+      end: found.time,
+      anim: e.value,
+      clip: info.clip,
+      numFrames,
+      rate,
+      hold,
+      startFrame,
+      // src: actor_startAnimState: blendStep = 500 / (s16)blendFrames when blendFrames >= 1
+      blendStep: changed && prev && blend >= 1 ? Math.trunc(500 / Math.trunc(blend)) : 0,
+      stops: info.stops,
+    });
+  }
+  return out;
+}
+
+/** AnimInstance.frame[0] of a stretch at tick `t` (anim_advance with the stretch's speed and flag8000). */
+export function framePlaying(a: StageAnim, t: number): number {
+  const n = a.numFrames;
+  if (n <= 0) return 0;
+  let fr = a.startFrame + Math.max(0, t - a.start) * a.rate;
+  if (a.hold) return fr >= n - 1 ? Math.max(0, n - 1) : fr;
+  // Without flag8000 the frame wraps by numFrames (loopStart 0).
+  if (fr >= n) fr -= Math.floor(fr / n) * n;
+  return fr;
+}
+
+/** The face schedule of one actor (event types 12 and 9). src: seqevents.c:cutscene_handleEvent1 (types 9, 0xC) */
+export function faceSchedule(events: { track: number; list: TimedEvent[] }[], endTime: number): { faces: StageFace[]; eyes: StageEye[] } {
+  const faces: StageFace[] = [];
+  const eyes: StageEye[] = [];
+  for (const { list } of events) {
+    for (const e of list) {
+      if (isMarker(e)) continue;
+      if (e.type === 9) eyes.push({ time: e.time, eye: e.a4 & 1, code: e.value + 10 });
+      if (e.type === 12 && e.value !== 0) {
+        if (e.a6) faces.push({ time: e.time, expression: e.value, morph: e.a4, setDefault: true });
+        else {
+          // hold: duration 0xFFFF; else up to the next type-12 event of the track (face_requestExpression).
+          const end = e.a5 ? undefined : findEvent(list, e.index, 12, {}, endTime).time;
+          faces.push({ time: e.time, end, expression: e.value, morph: e.a4, setDefault: false });
+        }
+      }
+    }
+  }
+  faces.sort((a, b) => a.time - b.time);
+  eyes.sort((a, b) => a.time - b.time);
+  return { faces, eyes };
+}
+
+/** The expression cues of a voice stream (type 0x4C 'L' messages), seconds from the stream's start. */
+function voiceCues(ex: Explorer, mp3: number): { time: number; expression: number; morph: number }[] {
+  return ex.memo(`cutscene:voiceCues:${mp3}`, (ex) => {
+    const a = ex.retailAsset([0x16, mp3]);
+    if (!a) return [];
+    try {
+      return parseStream(ex.unpacked(a))
+        .cues.filter((c) => c.type === 0x4c && c.expression !== undefined)
+        .map((c) => ({ time: c.time, expression: c.expression!, morph: c.morphDuration ?? 20 }));
+    } catch {
+      return [];
+    }
+  });
+}
+
+/**
+ * Lip sync: while a voice stream plays, cutscene_advanceTime calls face_processMessages, which applies each
+ * 'L' cue of the stream as an expression of movement_obj[gExpressionTarget] (face_applyScriptedExpression:
+ * 0 reverts to the default, 1 starts the scripted mouth cycle, others face_setExpression). Command 0x7E sets
+ * gExpressionTarget to the track's object; it is 0 (the player, spawn id 1) until then.
+ * src: src/game/Face/ScriptedExpression/scriptedexpression.c:face_processMessages, face_applyScriptedExpression;
+ *      seqevents.c:cutscene_handleEvent2 (command 0x7E); src/game/Actor/ClearActors/clearactors.c
+ */
+function lipSync(ex: Explorer, timeline: CutsceneTimeline, actors: Map<number, StageActor>) {
+  const targets: { time: number; id: number }[] = [];
+  for (const t of timeline.tracks) {
+    if (t.info?.type !== 2) continue;
+    for (const e of t.events) if (e.type === 5 && e.value === 0x7e && !e.marker) targets.push({ time: e.time, id: t.info.targetId });
+  }
+  targets.sort((a, b) => a.time - b.time);
+  const targetAt = (tick: number) => {
+    let id = 1;
+    for (const x of targets) if (x.time <= tick) id = x.id;
+    return id;
+  };
+  const tps = timeline.ticksPerSecond;
+  for (const c of timeline.voice) {
+    for (const q of voiceCues(ex, c.mp3)) {
+      const time = Math.round(c.start + q.time * tps);
+      if (c.until !== undefined && time >= c.until) continue;
+      if (time > timeline.endTime) continue;
+      // Expression 1 (the scripted mouth cycle, gScriptedExpressionMode 2) is not modelled.
+      if (q.expression === 1) continue;
+      actors.get(targetAt(time))?.faces.push({ time, expression: q.expression, morph: q.morph, setDefault: false, lip: true });
+    }
+  }
+  for (const a of actors.values()) a.faces.sort((x, y) => x.time - y.time);
+}
+
+export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeline, level: number): CutsceneStage {
+  const notes: string[] = [];
+  const links = new Map<string, string>();
+  const retail = ex.version.id !== 'ects';
+  const geo = retail ? ex.retailAsset([0x04, level]) : undefined;
+  if (geo) links.set(geo.id, 'level geometry (backdrop)');
+  let near = DEFAULT_NEAR;
+  let far = DEFAULT_FAR;
+  const hdr = retail ? ex.retailAsset([0x15, level, 0]) : undefined;
+  if (hdr) {
+    try {
+      // src: include/structs.h:LevelHeader (farPlane at 0, nearPlane at 2: gDefaultFar, gDefaultNear)
+      const b = ex.unpacked(hdr);
+      if (b.length >= 4 && u16(b, 2) > 0 && u16(b, 0) > u16(b, 2)) [far, near] = [u16(b, 0), u16(b, 2)];
+    } catch {
+      // keep the defaults
+    }
+  } else notes.push('no level header: default near/far planes');
+  if (!retail) notes.push('ECTS: the bank map of the level data and models is not known yet, so the stage has no models');
+
+  const timed = timeline.tracks.map((t) => t.events as TimedEvent[]);
+  const base = retail ? baseSpawnRecords(ex, level) : [];
+  const own = retail ? levelSpawnRecords(ex, level) : [];
+  const records = [...base, ...own];
+
+  // ---- actors (type 2) ----
+  const byId = new Map<number, StageActor>();
+  file.infos.forEach((info, track) => {
+    if (info.type !== 2 || !file.paths[track]?.length) return;
+    let a = byId.get(info.targetId);
+    if (!a) {
+      a = { id: info.targetId, tracks: [], rootOffsetY: 0, anims: [], faces: [], eyes: [], notes: [] };
+      byId.set(info.targetId, a);
+    }
+    a.tracks.push(track);
+  });
+  for (const a of byId.values()) {
+    // src: spawn.c:collision_findSpawnById (id 0 never matches; the first record with the id wins)
+    const slot = a.id === 0 ? -1 : records.findIndex((r) => r.unique_id === a.id);
+    if (slot < 0) {
+      a.notes.push(a.id === 0 ? 'targetId 0: collision_findObjectById never matches it' : `no spawn record with unique_id ${a.id}`);
+    } else {
+      const r = records[slot];
+      // In a one-player game gPlayerCount is 1: level_loadSpawnTable rewrites record 0, the player, with the
+      // type player_getStat(0, 1) gives (0, Conker, unless a mode changes it): MODEL_CONKER_MATRIX_OUTFIT in
+      // the bank levels, MODEL_CONKER elsewhere. src: spawntable.c:level_loadSpawnTable
+      const type = slot === 0 && base.length ? playerType(level) : r.type;
+      a.spawn = { index: slot, base: slot < base.length, type, x: r.x, y: r.y, z: r.z, angleDeg: r.angleDeg, xzScale: r.xz_scale, yScale: r.y_scale };
+      // The first gPlayerCount base records are rewritten for the players (level_loadSpawnTable): in a one-player
+      // game record 0 is the player, whose type player_getStat gives (Conker unless a mode changes it).
+      a.type = type === 0xff ? undefined : type;
+      if (slot === 0 && base.length) a.notes.push(`base record 0: the player, ${CHARACTER_TYPE[type] ?? type} (level_loadSpawnTable, player_getStat(0, 1) = 0)`);
+    }
+    if (a.type !== undefined) {
+      a.typeName = CHARACTER_TYPE[a.type];
+      const model = ex.retailAsset([0x01, a.type]);
+      if (model) {
+        a.model = model.id;
+        links.set(model.id, `actor ${a.id} model`);
+      } else a.notes.push(`no bank 01 model ${a.type}`);
+      a.rootOffsetY = rootOffsetYOf(ex, a.type);
+      a.leader = animLeader(a.type);
+      const tab = ex.retailAsset([0x0f, a.leader]);
+      if (tab) a.animTable = tab.id;
+    }
+    const evs = a.tracks.map((track) => ({ track, list: timed[track] ?? [] }));
+    const table = a.leader !== undefined ? animTableOf(ex, a.leader) : null;
+    const type = a.type;
+    const leader = a.leader;
+    const lookup = (anim: number) => {
+      if (!table || type === undefined || leader === undefined) return undefined;
+      const entry = table.entries[anim];
+      if (!entry) return undefined;
+      if (entry.asset >= ANIM_STOP) return { numFrames: 0, stops: true };
+      const asset = ex.retailAsset([0x02, leader, entry.asset]);
+      const n = clipFrames(ex, leader, entry.asset, type, anim);
+      return asset && n !== undefined ? { clip: asset.id, numFrames: n } : { numFrames: 0, stops: true };
+    };
+    // cutscene_spawnTrackActor starts anim 0 at speed 0 on an actor it spawns (actor_playAnim(obj, 0, 0.0f, ...)).
+    // An actor already in the level keeps its gameplay animation, which the stage cannot know: it gets the same.
+    const a0 = a.spawn ? lookup(0) : undefined;
+    const initial: StageAnim | undefined =
+      a0 && a0.clip && !a0.stops
+        ? { track: -1, index: -1, start: timeline.startTime, end: timeline.endTime, anim: 0, clip: a0.clip, numFrames: a0.numFrames, rate: 0, hold: true, startFrame: 0, blendStep: 0, spawn: true }
+        : undefined;
+    a.anims = animSchedule(evs, timeline.endTime, timeline.startTime, lookup, initial);
+    if (initial && a.anims.length > 1) initial.end = a.anims[1].start;
+    const fs = faceSchedule(evs, timeline.endTime);
+    a.faces = fs.faces;
+    a.eyes = fs.eyes;
+  }
+
+  // ---- lip sync: the voice streams' 'L' cues go to gExpressionTarget ----
+  if (retail) lipSync(ex, timeline, byId);
+
+  // ---- world objects (type 3) ----
+  const objects: StageObject[] = [];
+  const objs = retail ? levelObjects(ex, level) : [];
+  file.infos.forEach((info, track) => {
+    if (info.type !== 3 || !file.paths[track]?.length) return;
+    const o: StageObject = { track, id: info.targetId, notes: [] };
+    // Ungrouped spawns with id 0 get a free id at load (level_findFreeObjectId): only records with an id match.
+    const s = info.targetId ? objs.find((x) => x.id === info.targetId) : undefined;
+    if (!s) o.notes.push(info.targetId ? `no object spawn with id ${info.targetId} (or it gets its id at load)` : 'targetId 0 never matches');
+    else {
+      o.spawn = { index: s.index, list: s.list, x: s.x, y: s.y, z: s.z, rotX: s.rotX, rotY: s.rotY, rotZ: s.rotZ, scaleX: s.scaleX, scaleY: s.scaleY, scaleZ: s.scaleZ, modelSource: s.modelSource, modelId: s.modelId };
+      if (s.modelSource === 'object') {
+        const m = ex.retailAsset([0x03, s.modelId]);
+        if (m) {
+          o.model = m.id;
+          links.set(m.id, `object ${info.targetId} model`);
+        } else o.notes.push(`no bank 03 model ${s.modelId}`);
+      } else if (s.modelSource === 'level' || s.modelSource === 'levelHidden') {
+        if (geo) {
+          o.model = geo.id;
+          o.part = s.modelId;
+        } else o.notes.push('level model, but the level has no model table');
+      }
+    }
+    objects.push(o);
+  });
+
+  // ---- letterbox (command 0x3B) ----
+  const letterbox: CutsceneStage['letterbox'] = [];
+  timeline.tracks.forEach((t) => {
+    let open: number | null = null;
+    for (const e of t.events) {
+      if (e.type !== 5 || e.value !== 0x3b || e.marker) continue;
+      if (e.a4 === 0) open ??= e.time;
+      else if (open !== null) {
+        letterbox.push({ track: t.index, start: open, end: e.time });
+        open = null;
+      }
+    }
+    if (open !== null) letterbox.push({ track: t.index, start: open, end: timeline.endTime });
+  });
+
+  const actors = [...byId.values()].sort((a, b) => a.tracks[0] - b.tracks[0]);
+  return {
+    level,
+    levelName: LEVEL_ID[level],
+    backdrop: geo?.id ?? null,
+    near,
+    far,
+    actors,
+    objects,
+    letterbox: letterbox.sort((a, b) => a.start - b.start),
+    links: [...links].map(([id, rel]) => ({ id, rel })),
+    notes,
+  };
+}

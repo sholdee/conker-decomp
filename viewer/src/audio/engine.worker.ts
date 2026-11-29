@@ -12,7 +12,8 @@ export type SynthRequest =
   | { t: 'playSequence'; sequence: number; opts: SequenceOptions }
   | { t: 'stopSequence'; player: number }
   | { t: 'channels'; mask: number; enabled: boolean; player: number }
-  | { t: 'playSound'; index: number; opts: SoundOptions }
+  | { t: 'playSound'; index: number; opts: SoundOptions; tag?: number }
+  | { t: 'stopSound'; tag: number }
   | { t: 'stopSounds' }
   | { t: 'noteOn'; program: number; key: number; velocity: number; channel: number }
   | { t: 'noteOff'; key: number; channel: number }
@@ -55,6 +56,8 @@ let engine: AudioEngine | undefined;
 let module: WebAssembly.Module | undefined;
 let pack: AudioPack | undefined;
 let outputMode = 2;
+/** The engine handles of the sounds the page started with a tag (GameSynth.playSound's `tag`). */
+const tagged = new Map<number, number>();
 
 const post = (r: SynthReply, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(r, transfer);
 
@@ -121,9 +124,19 @@ async function handle(m: SynthRequest): Promise<void> {
       return engine.stopSequence(m.player);
     case 'channels':
       return engine.setChannelsEnabled(m.mask, m.enabled, m.player);
-    case 'playSound':
-      return void engine.playSound(m.index, m.opts);
+    case 'playSound': {
+      const h = engine.playSound(m.index, m.opts);
+      if (m.tag !== undefined) tagged.set(m.tag, h);
+      return;
+    }
+    case 'stopSound': {
+      const h = tagged.get(m.tag);
+      tagged.delete(m.tag);
+      if (h !== undefined) engine.stopSound(h);
+      return;
+    }
     case 'stopSounds':
+      tagged.clear();
       return engine.stopAllSounds();
     case 'noteOn':
       return engine.noteOn(m.program, m.key, m.velocity, m.channel);
