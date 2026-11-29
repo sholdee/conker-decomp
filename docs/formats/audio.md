@@ -143,7 +143,8 @@ The sound player reuses key-map fields (`n_sndplayer.c`):
 | `keyMax & 0x10` | gets a voice even when the sound limit is reached (`unk53 & 0x10`) |
 | `keyMax & 0x20` | pitch ignores `detune`; `audio_postSoundPitch` runs instead |
 | `keyBase`, `detune` | pitch: ratio `alCents2Ratio(keyBase * 100 + detune - 6000)` of the output rate |
-| `velocityMin/Max` | 0 nearly everywhere |
+| `keyMax & 0xC0` | copied into `unk53` with 0x10 and 0x20, but no code tests 0x40 or 0x80 (every `unk53` test in `n_sndplayer.c` is of 0x01, 0x02, 0x04, 0x10, 0x12 or 0x20) |
+| `velocityMin/Max` | 0 nearly everywhere. Not read for sound effects: only `n_seqplayer.c` (instrument key maps) compares them |
 
 `envelope.decayTime == -1` marks a looping (sustained) sound effect. `dynamicsound.c` passes a
 further pitch ratio per call (`alCents2Ratio(cents)`), and rejects sound numbers ≥ 1763 and 0.
@@ -196,9 +197,20 @@ sequence). US sequences use programs 1–169 and never 0.
 
 Rare's controllers (`src/init/Audio/SeqCtrl/seqctrl.c:gCspCtrlHandlers`): 0x07 volume, 0x0A pan,
 0x10 priority, 0x1A/0x1B start an MP3 stream / pick its bank, 0x1E send a message to the game,
-0x20 bank, 0x21/0x22 low-pass gain/key, 0x23 (unnamed), 0x40 sustain, 0x41 (unnamed), 0x5B effect
-mix, 0x5C effect bus, 0xFC–0xFF fade set/time/step/to (controller numbers above 127: not legal
+0x20 bank, 0x21/0x22 low-pass gain/key, 0x23 aux-bus level, 0x40 sustain, 0x41 dry-signal invert, 0x5B
+effect mix, 0x5C effect bus, 0xFC–0xFF fade set/time/step/to (controller numbers above 127: not legal
 MIDI; none occur in US data). Controllers without a handler (0x0B and 0x5A occur) do nothing.
+
+What the two unnamed handlers do (`seqctrl.c`, C names `func_10019F98` and `func_1001A224`):
+- **0x23** stores the value in `chanState.unk16` and posts it to each voice of the channel as filter parameter 17
+  (`func_1001E350`). `n_alLoadParam` (`voicelowpass.c`) stores it in the voice's `unk99`; when a voice starts,
+  `n_env.c` sets the same byte from its start parameters (`ALStartParamAlt.unk14`, not the wave table's `unk14`). `n_alAuxBusPull` (`n_auxbus.c`) pulls a voice into its aux bus
+  only while that byte is 0x40 or more, and the largest value of the bus sets the bus's output gain
+  (`26755 / sqrt(max − 0x3E)`, or `65536 / (max − 0x3E)` below 7).
+- **0x41** sets bit 7 of the channel's `fxmix` (0x5B sets the low 7 bits and calls it). In `n_env.c` that bit goes
+  into bit 0 of `em_dryamt` only while surround output is on (`D_800428C0`, set by `audio_setOutputMode` mode 4):
+  the voice's dry signal is phase-inverted (`n_aSetVolume` gets the odd `dryamt`). In stereo, mono and headphones
+  the bit does nothing.
 
 ## Exports
 
