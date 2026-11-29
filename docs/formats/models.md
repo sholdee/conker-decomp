@@ -116,9 +116,12 @@ Two files have blocks that no display list loads. The game reads a model's norma
 rebases `ModelAsset.unk8` and keeps it for models 0-3 in the static `D_800B0E20`, which nothing reads.
 
 - `t/4/34`, models 4 and 5: each has a normals section (`unk8`, 64 bytes: one block, 2 bytes per vertex cache
-  slot), but their display lists have no `G_MOVEMEM` 14 and do not set `G_LIGHTING`. The blocks hold (0, 127),
-  straight up, for the 8 vertices of each model and zero for the other slots. The decoder reads them as normals
-  and reports a field that says the game never loads them (128 bytes, covered).
+  slot), but their display lists have no `G_MOVEMEM` 14 and do not set `G_LIGHTING`. Model 4 (8 vertices) has
+  (0, 127), straight up, in its first 8 slots and zero in the rest. Model 5 (30 vertices) has 30 non-zero pairs
+  of varied directions and lengths, one per vertex, and zero in the last 2 slots. The decoder reads both as
+  normals and reports a field per model (the count of non-zero slots) that says the game never loads them
+  (128 bytes, covered). It covers a section this way only when no `G_MOVEMEM` 14 read any byte of it and the
+  model's own display list has no `G_MOVEMEM` 14; otherwise the section stays uncovered, with a warning.
 - `t/4/58`, 0x5E20-0x6520 (0x700 bytes), between the display list of model 1 and the normals that model 1's
   `G_MOVEMEM` 14 commands load (0x6520 on): a byte-identical copy of model 0's normals (0x4300-0x4A00, 28
   blocks). No command points at it. It is counted as padding (checked unused) and named in a field.

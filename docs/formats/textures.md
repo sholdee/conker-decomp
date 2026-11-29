@@ -67,10 +67,18 @@ every byte of the file, with a mip chain when one is needed.
    and `HudSprite` `{texId, pad4, width, height, fmt, siz}`, in `src/game/Texture/TextureTables/texturetables.c`
    and elsewhere. They are found by scanning `.data` at 4-byte alignment. Because of the exact-size rule,
    chance matches are rare. A `TextureDesc` whose `addr` points into `.data` names a list of `frameCount`
-   frame ids; a `frameCount` of 0 is one frame (`sprite_loadTexture` uses frame 0 when `frames == 0`). The frame
-   lists of `texturetables.c` sit right before their desc, and a list can be longer than `frameCount`
-   (`D_8009169C[4]` for a frameCount of 3), so a list right before its desc is read up to the desc. A `HudSprite`
+   frame ids; a `frameCount` of 0 is one frame (`sprite_loadTexture` uses frame 0 when `frames == 0`). Lists
+   are read for `frameCount` ids only; the lists that code reads past it are code-cited (below). A `HudSprite`
    texture over 0x1000 bytes holds several w×h tiles stacked (`hud_drawSprite` streams them).
+   `texturetables.c` is a data-only unit of texture tables, so a `TextureDesc` there whose reading does not fit
+   the file is still recorded, as a **misfit**: the view lists it, and it decides nothing (not even through the
+   height-from-size rule below, which would otherwise let it outrank a display list that fits). Examples:
+   `gEffectTextures[32]` (IA8 64x64) names the 1-byte tex 0x4B8, `D_80091858` (I4 64x64, in the
+   `objectlist.c` list) names the 4096-byte tex 0xEBF. One exception decides: a **one-row** desc. A row is a run
+   of texels, so a shorter file is the start of the row. `gEffectTextures[120]` is I8 256x1, loaded with
+   `math_gfxLoadTextureFrame` by `charactertrail.c` and `ribbontrail.c`; its file tex 0xB39 holds 128 bytes,
+   read as I8 128x1 (the load reads the rest of the row from past the file). A desc with `addr` 0
+   (`gEffectTextures[94]`) names no texture.
    The code-cited ids (`codetex.ts`) are textures the code names itself and loads with its own
    `gDPSetTextureImage` / `gDPSetTile` / `gDPLoadBlock` / `gDPSetTileSize` calls. They are the link-time
    constants (`texture_getAddress((s32)&D_7FB, ...)`; `undefined_syms.us.txt` has `D_7FB = 0x7FB`), the
@@ -103,7 +111,10 @@ every byte of the file, with a mip chain when one is needed.
      in 15 frames is 60 files of 64x24, 64x64, 24x24 and 24x64.
    - **Id tables** of `texturetables.c` read by code with its own tile setup (`CODE_TEXTURE_TABLES`):
      `gBlobShadowTextures[3]` (`blobshadow.c:shadow_drawBlob`, I8 64x64) and `D_80091564[16]` (the motion trail
-     textures, `gTrailTexture` RGBA32 16x64). And `D_A48` (`overlay.c:screen_drawOverlay`, IA8 64x64).
+     textures, `gTrailTexture` RGBA32 16x64), and the four 4-word frame lists of `fontdraw.c:text_drawString`
+   (cases 0xB2-0xB5: `D_800916AC`, `D_800916C8`, `D_800916E4`, `D_80091700` say frameCount 3, but the code
+   sets `frame = (gTextAnimClock >> 8) & 3`, so frames 0-3 are drawn; RGBA16 16x16). And `D_A48`
+   (`overlay.c:screen_drawOverlay`, IA8 64x64).
 2. **Bank 1D ids** (see below), drawn through `gHudImagePanelSprite`, which is RGBA16 64x22 in stacked tiles.
 3. **Skybox tiles.** `gSkyTextureSets` (`src/game/Env/Sky/sky.c`) is 7 sets of 5 first-tile ids. Each face is
    a 6x12 grid of 64x32 tiles (`gSkyFaces` are 360x360, drawn as 60x30 quads). Each tile is CI8 (palette at
@@ -129,7 +140,8 @@ every byte of the file, with a mip chain when one is needed.
    the game binds there for that model. Each such texture gets the tile state of each segment image with offset
    0 (a non-zero offset is a mip level or sub-image) as a reading, made the same way as for a segment-0 load
    (`imageReading`; the texture's own palette is its last 0x200 / 0x20 bytes on the same segment, or the
-   linked palette segment). Bindings that count:
+   linked palette segment). The sweep only reads the display-list state and the slots, so it decodes the models
+   without texels (`n64/texprovider.ts:withoutTexels`; US: about 0.35 s for the whole index). Bindings that count:
    - characters, segments 6/7 and 10/11: every texture-table entry the eye codes and the expressions select
      (`objectupdate.c:actor_bindSwapTextures`, `face.ts:faceCandidates`). A reading must have the width the
      model's texture table (`ObjTexture {addr, id, width, height}`) records for the texture, and takes the
@@ -137,15 +149,28 @@ every byte of the file, with a mip chain when one is needed.
      as a taller image). Without that check the segment's other materials, drawn while other code binds other
      textures, would give wrong readings;
    - attachments, segment 6: the hook's textures (`attach.ts`), and `D_800902D0` / `D_800902D4` for the models
-     a Tediz holds. The cutscene table `D_80090214` is left out: cutscene data, not the model, picks it;
+     a Tediz holds. The cutscene table `D_80090214` is left out (`seqevents.c`: a part-set event sets
+     `att->seg6Id` / `seg7Id` to `D_80090214[texture]`; the cutscene data, not the model, picks the attachment).
+     That includes the stand-in an attachment with no hook id shows (the first cutscene choice): it is not
+     evidence either. A test checks that no segment-bound evidence cites `D_80090214`;
    - levels: the per-level binds (`level.ts`), the tumbling prop, and per **object model**: its own `gTexAnims`
      row (`prop_animateTexture`: a frame on segment 4, its 16-colour palette on 5), and texture 0x2C1 / 0x1C0 on
      segment 4 with the last 0x200 bytes on 5 for the level models that run behaviour 37
      (`pendulum.c:prop_rampTextureScroll`), found in the level's spawn lists (banks 0x0B and 0x0C/2);
-   - HUD models whose segments the HUD code binds (`CODE_BINDS`, US and EU numbering of bank 9): the clock
-     (`t/9/186` = 0xBA, segments 1-4 = `&D_11AD + digit`, `playeroverlay.c:hud_drawClock`) and the cash model
-     (`t/9/164` = 0xA4, segments 6 and 7 = `&D_507` or `&D_508`, `hudoverlay.c:hud_drawModel`). These walk the
-     file with `n64/texwalk.ts` and read each load from the segment (`dlEvidence` with a bound texture).
+   - bank 9 models whose segments the HUD and text code bind (`CODE_BINDS`): the clock (0xBA, segments 1-4 =
+     `&D_11AD + digit`, `playeroverlay.c:hud_drawClock`), the cash model (0xA4, segments 6 and 7 = `&D_507` or
+     `&D_508`, `hudoverlay.c:hud_drawModel`), the underwater surface (0xB9, `hud_updateWaterSurface` /
+     `hud_drawWaterSurface`: segments 6 and 7 = `D_80090258`, `D_80090264` or `D_80090260`, segments 10 and 11 =
+     `D_8009026C` or `D_80090270`, by intensity) and the cash amount effect (0xA5,
+     `amounttext.c:text_preDrawCashModel`: `particle_bindSegmentTexture(0xC3, 6 / 7)`, the first id of
+     `gEffectTextures[0xC3]`). These walk the file with `n64/texwalk.ts` and read each load from the segment
+     (`dlEvidence` with a bound texture). EU numbers bank 9 as US does; the debug prototype has these four
+     models one lower (0xA3, 0xA4, 0xB8, 0xB9: found by comparing the files, which have the same size and differ
+     in a few texture id bytes; a test checks it). ECTS is left out.
+   - Not ported: `modelparticle.c:particle_bindSegmentTexture` for the model particles (`gModelParticleDrawFuncs`,
+     index and segment from each spawner's particle data). Every texture it can bind is the first id of a
+     `gEffectTextures` entry, and those entries are all scanned as `TextureDesc`s (rank 1), so porting it would
+     only add readings to textures that a desc already names.
 6. **Texture-table segments** (`dl-table`, a rank of its own below the display lists). `actor_bindSwapTextures`
    is the only code that binds a character's texture table (`gModelTextures`, every entry loaded by
    `model_load`): entries go to segments 6, 7, 10 and 11, and nothing else reads the addresses. So an entry
@@ -167,9 +192,9 @@ that wraps, the leftover tile of a big image, or the letterbox edges above.
 only when they are zero fill. On US every described texture is read or zero padding to the last byte (22,071
 bytes of mip-row padding).
 
-**Guesses.** Some textures have no fitting evidence. On US this is 1000 of 7760: 2,301,317 of the 16,305,205
+**Guesses.** Some textures have no fitting evidence. On US this is 1000 of 7760: 2,302,725 of the 16,305,205
 unpacked texture bytes (14.1%; before the segment-bound and code sources: 1674 textures, 26.1%). The rest come
-from display lists (3116), segment-bound loads (203), texture-table segments (45), tables (428), code (442) and
+from display lists (3116), segment-bound loads (202), texture-table segments (45), tables (425), code (446) and
 sky tiles (2526). For a guess, the index proposes readings that use every byte: first up to six readings of described
 textures of the same size, then common shapes (power-of-two widths and the multiples of 8 that the game's tiles
 use, such as 24, 40, 44, 48, 96). `decode()` then picks the least noisy one: neighbour differences divided by
@@ -184,21 +209,22 @@ Deciding evidence per version (conflicting: entries whose deciding rank disagree
 
 | version | display lists | segment-bound | texture-table segments | tables | code | sky | guessed | conflicting | notes |
 |---|---|---|---|---|---|---|---|---|---|
-| US | 3116 | 203 | 45 | 428 | 442 | 2526 | 1000 | 44 | |
-| EU | 3116 | 203 | 45 | 428 | 444 | 2526 | 1000 | 44 | |
-| debug | 3122 | 188 | 46 | 385 | 439 | 2526 | 1102 | 44 | bank 1D is not a flat id list here; bank 9 numbered differently (no `CODE_BINDS`) |
-| ECTS | 3151 | 0 | 0 | 461 | 115 | 2520 | 2180 | 47 | banks mean other things; all are scanned for display lists; no retail model formats, so no segment-bound evidence |
+| US | 3116 | 202 | 45 | 425 | 446 | 2526 | 1000 | 44 | |
+| EU | 3116 | 202 | 45 | 425 | 448 | 2526 | 1000 | 44 | |
+| debug | 3122 | 198 | 45 | 382 | 443 | 2526 | 1092 | 44 | bank 1D is not a flat id list here; `CODE_BINDS` models one lower in bank 9 |
+| ECTS | 3151 | 0 | 0 | 457 | 115 | 2520 | 2184 | 47 | banks mean other things; all are scanned for display lists; no retail model formats, so no segment-bound evidence; `texturetables.c` is not found, so no code-cited id tables |
 
-**What is still guessed, and why** (US, 1000 textures, 2,301,317 bytes). None of them has any evidence at all: no
-display list of any bank loads them through segment 0, no segment binding above names them, and no `.data`
-struct or table the index reads names them.
+**What is still guessed, and why** (US, 1000 textures, 2,302,725 bytes). None of them has evidence that fits.
+Two have a misfit `TextureDesc` (below); the rest have no evidence at all.
 
 | group | textures | bytes | why |
 |---|---|---|---|
 | sky set 4, the two 72-tile blocks between its faces (`gSkyTextureSets[4][0] + 72..143` and `+ 216..287`) | 144 | 221,184 | 1536-byte files, not sky tiles (0xA00 / 0x420). `collision_initMapBackground` preloads (with an expansion pak) and `env_setSky` releases `gSkyTextureSets[set][0] + i` for i < 360, which spans them, but `env_drawSkybox` draws only the five faces: never drawn |
 | HUD and front-end id range (0x7BC-0x8B2, 0x96C-0xA31) | 63 | 236,544 | between the HUD grids above (for example 0x98A-0x9B1, 40 files right after the `D_800917F8` 5x6 grid); no `.data` word, constant or code arithmetic in the decomp names them |
-| named only by a `texturetables.c` word that no code reads | 13 | 23,937 | for example `D_800917BC[7]` (static, no reader), the unreferenced single words next to `D_80091520` |
-| other | 780 | 1,819,652 | next to model and level textures; nothing references them (4 of them are files under 64 bytes, such as the 1-byte tex 0x4B8) |
+| cutscene part-set textures, `D_80090214[0, 1, 2, 4]` (0x1063, 0x1065, 0x1064, 0x1C0C) | 4 | 6,688 | `seqevents.c` (event type 0xD, actions 2 and 3) sets `att->seg6Id` / `seg7Id` of the attachment of part set `value + 1` to `D_80090214[texture]`. Which attachment model draws them is cutscene data; that is not ported, so no tile state reads them. `D_80090214[3]` (0x1066) is decided by a segment-0 load |
+| named by a `TextureDesc` that does not fit the file | 2 | 4,097 | 0x4B8: `gEffectTextures[32]` (IA8 64x64) for a 1-byte file. 0xEBF: `D_80091858` (I4 64x64, `objectlist.c` lists it) for 4096 bytes, twice what the desc reads. The code proves the format of the first 2048 bytes only, so the file stays guessed |
+| `D_800917BC[7]` (0x14D-0x153) | 7 | 14,560 | a static array of `texturetables.c` that no code reads (`D_800917B8`, the word before it, is read by `uvwobble.c` and `levelsetupdinoarena.c`) |
+| other | 780 | 1,819,652 | no `texturetables.c` word names them, so no table-driven bind can reach them (the particle, water, cutscene, blob shadow and trail binds all read their ids there); no link-time texture constant of the C names them (every `&D_xxx` id is decided); no display list of any bank loads them. Four are 1-byte files (0x40B, 0x40C, 0xBF6, 0xFB2) |
 
 Unused-looking textures stay guessed: their format is not proven by another route.
 
@@ -248,14 +274,17 @@ vertex. The view flips the image so it stands upright.
 - Why are some mip chains cut short? 32x64 CI4 files stop at 2x4, but 64x32 CI4 files go down to 1x1.
 - Conker's microcode commands `0x10`–`0x1F` (and the vertex-colour-like words after them) are only treated as
   "draw here". Their encoding is not decoded.
-- The 1000 guessed textures on US (12.9% of the files) have no use at all (see above). The ones that sit in the
+- 994 of the 1000 guessed textures on US (12.9% of the files) have no use that the decomp shows (see above; the other 6 are the cutscene part-set textures and the two misfits). The ones that sit in the
   HUD id range could be drawn by code that computes ids the decomp does not show as constants; the rest look
   like left-over art. A `tools/dyntrace` run that logs `texture_getAddress` ids per level would settle it.
 - `dl-table` readings assume that the other writers of `Actor.swapTexture` (`actorexplode.c`, the multiplayer
   team colours, cutscene events) store texture-table indices, as `actor_bindSwapTextures` reads them. Porting
   those writers would turn these into `dl-runtime` evidence.
 - The 2D sprite sites (`sprite2dtex.ts`) and `CODE_BINDS` copy image sizes, frames and bank-9 model numbers from
-  the US C. The debug prototype numbers bank 9 differently, so the clock and the cash model are not read there.
+  the US C. The debug numbers of the `CODE_BINDS` models come from comparing files, not from debug code.
+- The cutscene part-set binds (`D_80090214`) could become evidence: the cutscene timeline already decodes the
+  events (`formats/cutscene/timeline.ts`, type 13), and `formats/anim/instance.ts` maps part sets to bank 9
+  models (`partsets.c`). Reading each event's model with its segment 6 / 7 tile state would decide 4 textures.
 - The tile of the last column of a 2D sprite with a border (`beam_showFadeSprite`) loads `w * h` texels while the
   render tile reads rows a whole word long; the files are stored at the rounded width, so the reading counts the
   whole file.
