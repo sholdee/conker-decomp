@@ -5,4 +5,5 @@ export const US_SYMBOLS = {
   gParticleTexInfos: 0x80095CE0,
   D_80084930: 0x80084930,
   D_800915DC: 0x800915DC,
+  gScriptStartHandlers: 0x80088420,
 } as const;

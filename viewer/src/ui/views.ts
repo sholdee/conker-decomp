@@ -41,6 +41,15 @@ export const VIEWS: Record<string, ViewLoader> = {
   fixedfont: () => import('../formats/fixedfont/View.tsx'),
   contexttext: () => import('../formats/text/View.tsx'),
   menutext: () => import('../formats/text/View.tsx'),
+  taskscript: () => import('../formats/script/View.tsx'),
+  tasktable: () => import('../formats/script/TableView.tsx'),
+  savedata: () => import('../formats/savedata/View.tsx'),
+  spawnrecords: () => import('../formats/spawn/RecordsView.tsx'),
+  spawnpaths: () => import('../formats/spawn/PathsView.tsx'),
+  spawnsounds: () => import('../formats/spawn/SoundsView.tsx'),
+  hudwater: () => import('../formats/hudwater/View.tsx'),
+  pathgraph: () => import('../formats/pathgraph/View.tsx'),
+  camshake: () => import('../formats/camshake/View.tsx'),
 };
 
 // Note for view authors: Preact 11 does not append "px" to numeric style values. Write `${n}px`.
