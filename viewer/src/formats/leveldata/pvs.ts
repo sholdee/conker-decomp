@@ -3,7 +3,9 @@
 // code table it is coded with. The matrix has one row per leaf of the map-0 collision quadtree and one bit per
 // quadtree node: for a camera in leaf L (gViewCameraZones, collision_updateCameraZone in
 // src/game/Collision/Floor/floor.c), func_150A6760 (src/game/Collision/PropBoxQuery/propboxquery.s) decodes row L
-// and copies bit j into the low bits of node j's minY, one bit per view.
+// and copies bit j into bit `view` of node j's first halfword (QuadNode.minY / ZoneNode.unk0, whose low bits
+// collision_collectBoxTris leaves clear). gfx_copyLevelDlCulled (src/game/Gfx/CullLevelDl/cullleveldl.s) skips a
+// node, and so its subtree, when that bit is set: a set bit hides node j from a camera in leaf L.
 //
 // Code table (entry 2*level+1):
 //   +0       u32  bytes to allocate for the decoding tree (6 bytes per node)

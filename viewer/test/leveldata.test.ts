@@ -140,6 +140,13 @@ for (const v of ALL) {
           if (d.header.skyMode === 4) expect(d.sky, `level ${level} sky`).not.toBeNull();
           // The bitmap's decoding tree fits the size the code table asks for.
           if (d.pvsCodes) expect(d.pvsCodes.treeNodes * 6).toBe(d.pvsCodes.treeBytes);
+          // The quadtree rebuilt from the level geometry has exactly as many leaves and nodes as the bitmap has
+          // rows and columns (the counts the bitmap decode infers from its stream).
+          if (d.pvs) {
+            expect(d.pvs.tree, `level ${level} quadtree`).not.toBeNull();
+            expect(d.pvs.tree!.cells.length, `level ${level} leaves`).toBe(d.pvs.leafCount);
+            expect(d.pvs.tree!.nodes.length, `level ${level} nodes`).toBe(d.pvs.nodeCount);
+          }
         }
       });
     }

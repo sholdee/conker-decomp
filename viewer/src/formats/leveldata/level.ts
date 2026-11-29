@@ -8,6 +8,7 @@
 import type { Explorer } from '../../core/explorer.ts';
 import { LEVEL_ID } from '../../gen/names.ts';
 import type { PvsBitmap, PvsCodes } from './pvs.ts';
+import type { QuadTree } from './quadtree.ts';
 import type { SkyData } from './sky.ts';
 import type {
   AimPointDef,
@@ -92,7 +93,8 @@ export interface LevelData {
   cylinderSets: BoundCylinderSet[];
   particleSlots: ParticleResource[];
   sky: SkyData | null;
-  pvs: PvsBitmap | null;
+  /** The quadtree node bitmap and, when the level geometry is available, the rebuilt map-0 quadtree it indexes. */
+  pvs: (PvsBitmap & { tree: QuadTree | null }) | null;
   pvsCodes: PvsCodes | null;
   warnings: string[];
 }
@@ -138,7 +140,7 @@ export async function loadLevelData(ex: Explorer, level: number): Promise<LevelD
     cylinderSets: (await get<BoundCylinderSet[]>(ids.cylinderSets)) ?? [],
     particleSlots: (await get<ParticleResource[]>(ids.particleSlots)) ?? [],
     sky,
-    pvs: await get<PvsBitmap>(ids.pvs),
+    pvs: await get<PvsBitmap & { tree: QuadTree | null }>(ids.pvs),
     pvsCodes: await get<PvsCodes>(ids.pvsCodes),
     warnings,
   };

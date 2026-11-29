@@ -88,7 +88,7 @@ function useLevelData(props: ViewProps<Part>, level: number): { data: LevelData;
     };
     (async () => {
       const header = await get<LevelHeader>(ids.header);
-      const pvs = await get<PvsBitmap & { tree?: QuadTree | null }>(ids.pvs);
+      const pvs = await get<PvsBitmap & { tree: QuadTree | null }>(ids.pvs);
       const data: LevelData = {
         ...emptyLevel(level),
         header,
@@ -125,6 +125,20 @@ function LevelView(props: ViewProps<Part> & { level: number }) {
   const [sel, setSel] = useState<{ layer: LayerId; index: number } | null>(null);
   useEffect(() => setTab(TAB_OF[props.decoded.value.part] ?? 'header'), [props.asset.id]);
   const items = useMemo(() => plotItems(data, tree?.cells ?? null), [data, tree]);
+  // With a cell selected: the leaves its bitmap row hides, by their own bit or an ancestor's (gfx_copyLevelDlCulled
+  // skips a hidden node's whole subtree).
+  const hidden = useMemo(() => {
+    const m = data.pvs;
+    if (!m || !tree || sel?.layer !== 'cells' || sel.index >= m.leafCount) return null;
+    const out = new Set<number>();
+    const byDepth: boolean[] = [];
+    for (const n of tree.nodes) {
+      const own = ((m.rows[sel.index * m.stride + (n.node >> 3)] >> (n.node & 7)) & 1) === 1;
+      byDepth[n.depth] = own || (n.depth > 0 && byDepth[n.depth - 1]);
+      if (n.leaf >= 0 && byDepth[n.depth]) out.add(n.leaf);
+    }
+    return out;
+  }, [data, tree, sel]);
   const counts = useMemo(() => {
     const c: Partial<Record<LayerId, number>> = {};
     for (const it of items) c[it.layer] = (c[it.layer] ?? 0) + 1;
@@ -146,7 +160,12 @@ function LevelView(props: ViewProps<Part> & { level: number }) {
           </label>
         ))}
       </div>
-      <Plot items={items} layers={layers} sel={sel} onSelect={(s) => { setSel(s); if (s) setTab(tabOfLayer(s.layer)); }} />
+      <Plot items={items} layers={layers} sel={sel} visible={hidden} onSelect={(s) => { setSel(s); if (s) setTab(tabOfLayer(s.layer)); }} />
+      {sel?.layer === 'cells' && hidden && (
+        <p class="fine ld-note">
+          Camera in leaf {sel.index}: its bitmap row hides the highlighted cells ({hidden.size} of {tree?.cells.length} leaves, by their own bit or an ancestor's).
+        </p>
+      )}
       <div class="ld-tabs seg">
         {TABS.map((t) => (
           <button key={t.id} aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
@@ -408,8 +427,9 @@ function PvsPanel(p: { pvs: PvsBitmap | null; codes: PvsCodes | null; tree: Quad
     <div>
       <p class="fine">
         {m.leafCount} leaves × {m.nodeCount} nodes (row stride {m.stride} bytes; the counts follow from the stream, see docs/formats/leveldata.md).
-        Row = the leaf the camera is in; column = quadtree node in tree order; a set bit marks the node for that leaf
-        (func_150A6760 copies it into the node). {p.codes ? `${p.codes.used} byte values coded, tree of ${p.codes.treeNodes} nodes.` : ''}
+        Row = the leaf the camera is in; column = quadtree node in tree order; a set bit (drawn in the text colour) hides that node and its
+        subtree from the camera (func_150A6760 copies the row into the nodes, gfx_copyLevelDlCulled skips them). Select
+        a cell on the plot to see what its row hides. {p.codes ? `${p.codes.used} byte values coded, tree of ${p.codes.treeNodes} nodes.` : ''}
         {m.rowPadSet ? ` ${m.rowPadSet} stale bits in the unread row padding.` : ''}
         {p.tree ? ` Rebuilt quadtree: ${p.tree.nodes.length} nodes, ${p.tree.cells.length} leaves.` : ' The quadtree itself is rebuilt from the level geometry (cells layer) when the geometry decoder is available.'}
       </p>
@@ -422,7 +442,7 @@ function PvsPanel(p: { pvs: PvsBitmap | null; codes: PvsCodes | null; tree: Quad
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
 
-function Plot(p: { items: PlotItem[]; layers: Record<LayerId, boolean>; sel: { layer: LayerId; index: number } | null; onSelect: (s: { layer: LayerId; index: number } | null) => void }) {
+function Plot(p: { items: PlotItem[]; layers: Record<LayerId, boolean>; sel: { layer: LayerId; index: number } | null; visible: Set<number> | null; onSelect: (s: { layer: LayerId; index: number } | null) => void }) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 800, h: 420 });
@@ -495,14 +515,15 @@ function Plot(p: { items: PlotItem[]; layers: Record<LayerId, boolean>; sel: { l
       for (const it of p.items) {
         if (it.layer !== l.id) continue;
         const on = (p.sel && p.sel.layer === it.layer && p.sel.index === it.index) || hovered.has(it);
-        drawItem(ctx, it, colors[l.id], on, toScreen, v.scale);
+        const lit = it.layer === 'cells' && !!p.visible?.has(it.index);
+        drawItem(ctx, it, lit ? colors.cylinders : colors[l.id], on || lit, toScreen, v.scale);
       }
     }
     // scale bar
     ctx.fillStyle = cssVar('--muted');
     ctx.font = '11px system-ui, sans-serif';
     ctx.fillText(`grid ${step} units · x → , z ↓`, 8, size.h - 8);
-  }, [p.items, p.layers, p.sel, hover, size, v, themeTick]);
+  }, [p.items, p.layers, p.sel, p.visible, hover, size, v, themeTick]);
 
   const pick = (sx: number, sy: number): PlotItem[] => {
     const [wx, wz] = toWorld(sx, sy);
@@ -571,7 +592,7 @@ function drawItem(ctx: CanvasRenderingContext2D, it: PlotItem, color: string, on
   ctx.fillStyle = color;
   ctx.lineWidth = on ? 2.5 : 1;
   ctx.setLineDash(it.dashed ? [4, 3] : []);
-  const fillAlpha = it.layer === 'cells' ? 0.04 : on ? 0.3 : 0.1;
+  const fillAlpha = it.layer === 'cells' ? (on ? 0.25 : 0.04) : on ? 0.3 : 0.1;
   if (s.kind === 'circle') {
     const [x, y] = toScreen(s.x, s.z);
     ctx.beginPath();

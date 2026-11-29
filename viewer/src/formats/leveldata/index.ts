@@ -15,6 +15,7 @@ import { u16 } from '../../core/bytes.ts';
 import { levelDataTables } from './datatables.ts';
 import { BANK, LEVEL_COUNT, levelAssetIds, levelName, loadLevelData, mapped, PLACEMENT, skyAssetId, type LevelPart } from './level.ts';
 import { decodePvs, readPvsCodes } from './pvs.ts';
+import { levelQuadTree } from './quadtree.ts';
 import { readSkyData } from './sky.ts';
 import {
   newParts,
@@ -304,7 +305,13 @@ export const quadPvs = piece({
   read: (b, p, a, ex) => {
     const codes = ex.asset(`t/${BANK.quadPvs}/${a.path![1] + 1}`);
     if (!codes) throw new Error('the code table (next entry) is missing');
-    return decodePvs(b, ex.unpacked(codes), p);
+    // The leaf count comes from the rebuilt quadtree when the level geometry is there, else from the stream; the
+    // two agree on every level of every ROM (test/leveldata.test.ts).
+    const tree = levelQuadTree(ex, a.path![1] >> 1);
+    const m = decodePvs(b, ex.unpacked(codes), p);
+    if (tree && tree.cells.length !== m.leafCount)
+      p.warnings.push(`rebuilt quadtree has ${tree.cells.length} leaves, the bitmap ${m.leafCount} rows`);
+    return { ...m, tree };
   },
   links: (_, level) => (level === null ? [] : [...levelLinks(level), { id: levelAssetIds(level).pvsCodes, rel: 'code table' }]),
 });

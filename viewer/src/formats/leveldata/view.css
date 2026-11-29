@@ -36,3 +36,4 @@
 }
 .ld-tile.f1 { background: var(--accent-soft); color: var(--text); }
 .ld-tile:hover { border-color: var(--accent); }
+.ld-note { margin: 6px 14px 0; }
