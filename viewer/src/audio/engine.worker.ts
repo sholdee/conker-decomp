@@ -70,8 +70,7 @@ function concat(chunks: Int16Array[]): Int16Array {
 
 function start(e: AudioEngine, what: RenderWhat): number {
   if ('sequence' in what) {
-    e.playSequence(what.sequence, { volume: what.volume });
-    if (what.mutedChannels) e.setChannelsEnabled(what.mutedChannels, false);
+    e.playSequence(what.sequence, { volume: what.volume, mutedChannels: what.mutedChannels });
     return 0;
   }
   if ('sound' in what) {

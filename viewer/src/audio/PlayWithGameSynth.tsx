@@ -47,15 +47,15 @@ export function PlayWithGameSynth(props: PlayWithGameSynthProps) {
 
   const play = () => {
     if (active) return synth.stop();
+    // A failed load rejects; the shared state shows the error, and the next click tries again.
+    const shown = () => undefined;
     if ('sequence' in what) {
-      void synth.playSequence(what.sequence, { volume: what.volume }).then(() => {
-        if (what.mutedChannels) synth.setChannelsEnabled(what.mutedChannels, false);
-      });
+      synth.playSequence(what.sequence, { volume: what.volume, mutedChannels: what.mutedChannels }).catch(shown);
     } else if ('sound' in what) {
-      void synth.playSound(what.sound, what.opts);
+      synth.playSound(what.sound, what.opts).catch(shown);
     } else {
       const n = what.note;
-      void synth.noteOn(n.program, n.key, n.velocity).then(() => setTimeout(() => synth.noteOff(n.key), n.seconds * 1000));
+      synth.noteOn(n.program, n.key, n.velocity).then(() => setTimeout(() => synth.noteOff(n.key), n.seconds * 1000), shown);
     }
   };
   const save = async () => {

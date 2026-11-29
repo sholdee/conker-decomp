@@ -6,8 +6,8 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { AudioEngine, SEQ_PLAYING, SEQ_STOPPED } from '../src/audio/engine.ts';
 import { loadAudioPack, locateAudio, type AudioPack } from '../src/audio/locate.ts';
-import { pcmToWav } from '../src/audio/wav.ts';
 import { s16, u16, u32 } from '../src/core/bytes.ts';
+import { writeWav } from '../src/formats/audio/wav.ts';
 import { ALL, hasRom, rom } from './roms.ts';
 import { hasWasm, wasmBytes } from './wasm.ts';
 import type { VersionId } from '../src/core/versions.ts';
@@ -186,6 +186,9 @@ describe.skipIf(!hasWasm() || !hasRom('us'))('audio engine: rendering (US)', () 
     const e = await engine('us');
     expect(e.sampleRate).toBe(22018); // osAiSetFrequency(22020) with the NTSC VI clock
     expect([e.sequenceCount, e.soundCount, e.instrumentCount]).toEqual([149, 1762, 170]);
+    // The audio heap after audio_init: 976 of 0x3E000 bytes free, as measured on the console
+    // (scripts/acmd-console.ts). The blocks are then at the console's offsets.
+    expect(e.audioHeap().length - e.stats().audioHeap).toBe(976);
     const sizes = new Map<number, number>();
     let total = 0;
     for (let i = 0; i < 900; i++) {
@@ -244,6 +247,46 @@ describe.skipIf(!hasWasm() || !hasRom('us'))('audio engine: rendering (US)', () 
       hashes[`sequence ${seq}, 4 s`] = sha1(pcm);
     }
     expect(hashes).toMatchSnapshot();
+  });
+
+  it('starts a sequence with channels muted, and keeps mutes set while the start is pending', async () => {
+    // audio_playSequence enables all 16 channels (seqchannel.c:audio_enableAllCspChannels), so the start
+    // mask has to be applied after it, as tune.c does with MusicTrack.tuneOffChannels.
+    const open = await engine('us');
+    open.playSequence(1);
+    const full = open.render(3);
+    expect(levels(full).rms).toBeGreaterThan(1000);
+
+    const muted = await engine('us');
+    muted.playSequence(1, { mutedChannels: 0xffff });
+    const silent = muted.render(3);
+    expect(sha1(silent)).not.toBe(sha1(full));
+    expect(levels(silent).peak).toBeLessThan(8);
+    expect(muted.sequenceState()).toBe(SEQ_PLAYING);
+
+    // setChannelsEnabled right after playSequence (the start has not happened yet) changes the start mask.
+    const late = await engine('us');
+    late.playSequence(1);
+    late.setChannelsEnabled(0xffff, false);
+    expect(sha1(late.render(3))).toBe(sha1(silent));
+
+    // A subset: quieter than everything, louder than nothing, and unmuting brings the rest back.
+    const some = await engine('us');
+    some.playSequence(1, { mutedChannels: 0xff00 });
+    const part = levels(some.render(3)).rms;
+    expect(part).toBeGreaterThan(50);
+    expect(part).toBeLessThan(levels(full).rms);
+    some.setChannelsEnabled(0xff00, true);
+    expect(levels(some.render(3)).rms).toBeGreaterThan(part);
+
+    // A switch from a playing sequence (the stop takes a few frames) keeps the mask too.
+    const sw = await engine('us');
+    sw.playSequence(2);
+    sw.render(1);
+    sw.playSequence(1, { mutedChannels: 0xffff });
+    sw.render(6); // sequence 2's release and reverb tail
+    expect(sw.sequenceState()).toBe(SEQ_PLAYING);
+    expect(levels(sw.render(2)).peak).toBeLessThan(8);
   });
 
   it('stops a sequence: the player returns to stopped and the output decays to silence', async () => {
@@ -318,10 +361,13 @@ describe.skipIf(!hasWasm() || !hasRom('us'))('audio engine: rendering (US)', () 
     const e = await engine('us');
     e.playSound(0);
     const pcm = e.render(0.25);
-    const wav = pcmToWav(pcm, e.sampleRate, 2);
+    const wav = writeWav(pcm, { rate: e.sampleRate, channels: 2 });
     const v = new DataView(wav.buffer);
     expect(String.fromCharCode(...wav.subarray(0, 4), ...wav.subarray(8, 12))).toBe('RIFFWAVE');
+    expect(v.getUint16(22, true)).toBe(2); // channels
     expect(v.getUint32(24, true)).toBe(22018);
+    expect(v.getUint32(28, true)).toBe(22018 * 4); // bytes per second
+    expect(v.getUint16(32, true)).toBe(4); // block align
     expect(v.getUint32(40, true)).toBe(pcm.byteLength);
     expect(wav.length).toBe(44 + pcm.byteLength);
   });

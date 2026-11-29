@@ -5,7 +5,7 @@
 import type { Client } from '../ui/client.ts';
 import { OUTPUT_STEREO, SEQ_STOPPED, type SequenceOptions, type SoundOptions } from './engine.ts';
 import type { RenderWhat, SynthInfo, SynthReply, SynthRequest, SynthStatus } from './engine.worker.ts';
-import { pcmToWav } from './wav.ts';
+import { writeWav } from '../formats/audio/wav.ts';
 
 export interface SynthState {
   phase: 'idle' | 'loading' | 'ready' | 'error';
@@ -107,8 +107,16 @@ export class GameSynth {
       this.set({ phase: 'ready', info });
       return info;
     })();
-    this.ready.catch((e) => this.fail(e as Error));
-    return this.ready;
+    const attempt = this.ready;
+    attempt.catch((e) => {
+      // A failed load is not kept: the next play or render tries again, for example after the module was
+      // built. The state keeps the error text until then.
+      if (this.ready === attempt) this.ready = undefined;
+      this.worker?.terminate();
+      this.worker = undefined;
+      this.fail(e as Error);
+    });
+    return attempt;
   }
 
   private fail(e: Error) {
@@ -239,6 +247,6 @@ export class GameSynth {
 
   async renderWav(what: RenderWhat, seconds: number): Promise<{ wav: Uint8Array; ms: number; seconds: number }> {
     const r = await this.render(what, seconds);
-    return { wav: pcmToWav(r.pcm, r.sampleRate, 2), ms: r.ms, seconds };
+    return { wav: writeWav(r.pcm, { rate: r.sampleRate, channels: 2 }), ms: r.ms, seconds };
   }
 }
