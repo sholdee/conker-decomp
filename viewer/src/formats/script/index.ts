@@ -50,26 +50,44 @@ export interface TaskScriptValue extends Disassembly {
 
 /** Asset a command refers to, by its class and opcode (see the handlers named in vm.ts CLASSES). */
 function commandLink(ex: Explorer, level: number | undefined, c: CallInfo): CallInfo['link'] {
-  if (c.id === undefined || c.name !== 'command') return undefined;
-  // src: src/game/Script/TaskCmd/taskcmd.c:script_taskCommand - `id` is a task id
+  if (c.id === undefined || (c.name !== 'command' && c.name !== 'query')) return undefined;
+  // src: src/game/Script/TaskCmd/taskcmd.c:script_taskCommand, script_taskQuery - `id` is a task id
+  // (script_findTask(id), ID_FLAG_BYTE(id))
   if (c.className === 'task') {
     const id = bankAssetId(ex, 0x14, c.id);
     return id ? { id, rel: `task ${c.id}` } : undefined;
   }
+  if (c.name !== 'command') return undefined;
   // src: src/game/Script/MusicCmd/musiccmd.c:script_streamCommand - opcode 0: mp3_startTrack(track) = bank 0x16 entry
   if (c.className === 'stream' && c.opcode === 0) {
     const id = bankAssetId(ex, 0x16, c.id);
     return id ? { id, rel: `voice stream ${c.id}` } : undefined;
   }
-  // src: src/game/Script/CutsceneCmd/cutscenecmd.c:script_cutsceneCommand - opcode 1 starts cutscene `id` of the
-  // current level (or a[0], when it is a level), opcode 4 of LEVEL_GENERIC_CUTSCENES
-  if (c.className === 'cutscene' && (c.opcode === 1 || c.opcode === 4)) {
-    let lvl = c.opcode === 4 ? LEVEL_GENERIC_CUTSCENES : level;
-    const a0 = c.values[2];
-    if (c.opcode === 1 && c.values.length === 3 && a0 !== null && (a0 & 0xf000) !== 0x2000) lvl = a0;
-    if (lvl === undefined) return undefined;
-    const id = bankAssetId(ex, 0x06, lvl, c.id);
-    return id ? { id, rel: `cutscene ${LEVEL_ID[lvl] ? prettyEnum(LEVEL_ID[lvl]) : lvl} / ${c.id}` } : undefined;
+  // src: src/game/Script/CutsceneCmd/cutscenecmd.c:script_cutsceneCommand - every opcode but 6 names cutscene `id`:
+  //   1  cutscene_start(level, id): a[0] overrides the level when there are 3 words and a[0] is not an object (0x2000)
+  //   2  gNextCutscene = id + 1, gNextCutsceneMap = level (sequence.c starts gNextCutscene - 1); same a[0] override
+  //   3  cutscene_start(level, id, callback a[0], a[1]): a[2] overrides the level when there are 5 words
+  //   4  cutscene_start(LEVEL_GENERIC_CUTSCENES, id)
+  //   5  gNextCutscene = id + 1, gNextCutsceneMap = LEVEL_GENERIC_CUTSCENES
+  // values[] holds the whole command: [packed id, opcode, a[0], a[1], ...]; gScriptCmdWordCount = values.length.
+  if (c.className === 'cutscene' && c.opcode !== undefined && c.opcode >= 1 && c.opcode <= 5) {
+    let lvl: number | null | undefined = c.opcode === 4 || c.opcode === 5 ? LEVEL_GENERIC_CUTSCENES : level;
+    if (c.opcode === 1 || c.opcode === 2) {
+      const a0 = c.values[2];
+      if (c.values.length === 3) {
+        if (a0 === null) lvl = undefined; // not constant: the level (or the anchor object) is only known at run time
+        else if ((a0 & 0xf000) !== 0x2000) lvl = a0;
+      }
+    } else if (c.opcode === 3 && c.values.length === 5) {
+      lvl = c.values[4];
+    }
+    if (lvl === undefined || lvl === null) return undefined;
+    // ECTS keeps each cutscene as a table of files one level deeper: link its first file.
+    const file = bankAssetId(ex, 0x06, lvl, c.id);
+    const id = file ?? bankAssetId(ex, 0x06, lvl, c.id, 0);
+    const verb = c.opcode === 2 || c.opcode === 5 ? 'chains cutscene' : 'cutscene';
+    const rel = `${verb} ${LEVEL_ID[lvl] ? prettyEnum(LEVEL_ID[lvl]) : lvl} / ${c.id}${file ? '' : ' (first file)'}`;
+    return id ? { id, rel } : undefined;
   }
   return undefined;
 }

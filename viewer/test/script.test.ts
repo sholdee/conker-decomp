@@ -108,20 +108,50 @@ for (const v of ALL) {
       }
     });
 
-    if (v !== 'ects') {
-      it('finds gTaskManifest and it agrees with the task bank', async () => {
-        const ex = await explorer(v);
-        const m = taskManifest(ex)!;
-        expect(m).toBeDefined();
-        expect(m.tasks.length).toBe({ us: 204, eu: 204, debug: 202 }[v as 'us']);
-        const tasks = [...ex.assets.values()].filter((a) => a.format === 'taskscript').length;
-        for (const t of m.tasks) {
-          expect(t.levelId).toBeLessThan(69);
-          for (const d of [...t.dependencies, ...t.relatedDependencies]) expect(d).toBeLessThan(m.tasks.length);
+    it('finds gTaskManifest and it agrees with the task bank', async () => {
+      const ex = await explorer(v);
+      const m = taskManifest(ex)!;
+      expect(m).toBeDefined();
+      expect(m.tasks.length).toBe({ us: 204, eu: 204, debug: 202, ects: 180 }[v]);
+      // ECTS: 0x1C-byte records; its game code loads the manifest address with lui/addiu (see manifest.ts)
+      if (v === 'ects') expect(m.vram).toBe(0x8006d40c);
+      const tasks = [...ex.assets.values()].filter((a) => a.format === 'taskscript').length;
+      for (const t of m.tasks) {
+        expect(t.levelId).toBeLessThan(69);
+        for (const d of [...t.dependencies, ...t.relatedDependencies]) expect(d).toBeLessThan(m.tasks.length);
+      }
+      expect(m.tasks.length).toBeGreaterThanOrEqual(tasks);
+    });
+
+    it('links every constant cutscene command (opcodes 1-5) and task command/query to its asset', async () => {
+      const ex = await explorer(v);
+      let cut = 0, cutLinked = 0, task = 0, taskLinked = 0;
+      for (const a of ex.assets.values()) {
+        if (a.format !== 'taskscript') continue;
+        const d = (await ex.decode(a)).value as ReturnType<typeof disassemble>;
+        for (const i of d.insns) {
+          const c = i.call;
+          if (!c || c.id === undefined) continue;
+          if (c.name === 'command' && c.className === 'cutscene' && c.opcode !== undefined && c.opcode >= 1 && c.opcode <= 5) {
+            // a non-constant a[0] (3 words, opcodes 1 and 2) or a[2] (5 words, opcode 3) names the level only at run time
+            const lvlArg = c.values.length === 3 && c.opcode <= 2 ? c.values[2] : c.values.length === 5 && c.opcode === 3 ? c.values[4] : 0;
+            if (lvlArg === null) continue;
+            cut++;
+            if (c.link) cutLinked++;
+          }
+          if ((c.name === 'command' || c.name === 'query') && c.className === 'task') {
+            task++;
+            if (c.link) taskLinked++;
+          }
         }
-        expect(m.tasks.length).toBeGreaterThanOrEqual(tasks);
-      });
-    }
+      }
+      expect(cut).toBeGreaterThan(0);
+      expect(task).toBeGreaterThan(0);
+      // An id past the level's cutscene table (or a task id past the bank) has no asset to link.
+      expect(cutLinked / cut, `${cutLinked}/${cut}`).toBeGreaterThan(0.95);
+      expect(taskLinked / task, `${taskLinked}/${task}`).toBeGreaterThan(0.95);
+      console.log(v, `cutscene ${cutLinked}/${cut}`, `task ${taskLinked}/${task}`);
+    });
 
     it('task tables: two one-halfword fixups per scene; the row counts match D_800AB804 (frontend.c)', async () => {
       const ex = await explorer(v);

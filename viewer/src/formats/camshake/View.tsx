@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ViewProps } from '../../ui/views.ts';
 import { Card, DataTable } from '../datakit/Table.tsx';
-import { groupColor, groupVar } from '../datakit/Plot.tsx';
+import { groupColor, groupVar, useThemeTick } from '../datakit/Plot.tsx';
 import '../datakit/datakit.css';
 import type { CamShake, CamOffset } from './index.ts';
 
@@ -20,6 +20,7 @@ function Chart(props: { frames: CamOffset[]; on: boolean[] }) {
   const cv = useRef<HTMLCanvasElement>(null);
   const [w, setW] = useState(800);
   const h = 260;
+  const theme = useThemeTick();
   useEffect(() => {
     const el = cv.current;
     if (!el) return;
@@ -66,7 +67,7 @@ function Chart(props: { frames: CamOffset[]; on: boolean[] }) {
       fr.forEach((f, i) => (i ? g.lineTo(X(i), Y(c.get(f))) : g.moveTo(X(i), Y(c.get(f)))));
       g.stroke();
     });
-  }, [props.frames, props.on, w]);
+  }, [props.frames, props.on, w, theme]);
   return <canvas ref={cv} style={{ width: '100%', height: `${h}px`, display: 'block' }} />;
 }
 

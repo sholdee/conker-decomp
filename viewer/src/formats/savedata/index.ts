@@ -5,6 +5,7 @@
 // The loader loads the bank's own table (depth 1) and skips its one 8-byte RomTableEntry, so the bytes start
 // at the bank's only file (t/7/0). save_writeSlot packs each level's entry MSB first in gSaveEntryBits[i]
 // bits after the fixed fields of the 0x80-byte save file; save_readFile unpacks them the same way.
+// Game quirk: save_writeSlot never writes the last partial byte, so the final totalBits % 8 bits are lost.
 
 import type { FormatModule } from '../../core/format.ts';
 import { LEVEL_ID } from '../../gen/names.ts';
@@ -35,7 +36,14 @@ export interface SaveEntry {
 export interface SaveLayout {
   entries: SaveEntry[];
   totalBits: number;
-  /** Save-file bytes the packed entries use (save_writeSlot clears 69). */
+  /** Bits save_writeSlot actually stores: it writes a byte only when the byte fills (`if (bit == 1) *p++ = byte`)
+   *  and never flushes the last partial byte, so this is floor(totalBits / 8) * 8. */
+  storedBits: number;
+  /** totalBits - storedBits: the trailing bits that are never written and always read back as 0. */
+  lostBits: number;
+  /** The entry bits that are lost: level and the bit of gPlayedCutscenes[level] (= the cutscene index). */
+  lost: { level: number; levelName?: string; bit: number }[];
+  /** Save-file bytes save_writeSlot writes for the packed entries (it clears 69). */
   packedBytes: number;
   /** The fixed fields of the save file and the packed area. */
   fields: SaveField[];
@@ -83,11 +91,20 @@ export const savedata: FormatModule<SaveLayout> = {
       });
       bit += bits;
     }
-    const packedBytes = Math.ceil(bit / 8);
+    // src: src/game/Save/SaveData/savedata.c:save_writeSlot - `if (bit == 1) { *p++ = byte; ... }`: a byte is
+    // stored only once it fills; the loop has no final flush, so the last totalBits % 8 bits are dropped.
+    const packedBytes = Math.floor(bit / 8);
+    const storedBits = packedBytes * 8;
+    const lost: SaveLayout['lost'] = [];
+    for (const e of entries)
+      for (let j = 0; j < e.bits; j++) {
+        // MSB first: entry bit j of the stream is gPlayedCutscenes bit (bits - 1 - j)
+        if (e.bitOffset + j >= storedBits) lost.push({ level: e.level, levelName: e.levelName, bit: e.bits - 1 - j });
+      }
     if (packedBytes > 69) warnings.push(`the entries need ${packedBytes} bytes; save_writeSlot clears only 69`);
     if (b.length !== 69) warnings.push(`expected LEVEL_COUNT (69) entries, found ${b.length}`);
     return {
-      value: { entries, totalBits: bit, packedBytes, fields: SAVE_FIELDS },
+      value: { entries, totalBits: bit, storedBits, lostBits: bit - storedBits, lost, packedBytes, fields: SAVE_FIELDS },
       covered: [{ start: 0, end: b.length }],
       warnings: warnings.length ? warnings : undefined,
     };

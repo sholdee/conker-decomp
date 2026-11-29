@@ -56,8 +56,9 @@ count of bank 0x0E (on every ROM the first path starts right after the table, at
 
 A path is `count` `PathPoint {s16 x, y, z; u16 param;}` (`include/structs.h`): point 0 is the centre of
 the path's area (`param` = radius / 8), the next points are waypoints (`param` = speed). Several records
-may share one path (the same offset). The file is zero-padded to 16 bytes; that padding is checked and
-counted as padding.
+may share one path (the same offset). The file is zero-padded to 16 bytes. The decoder counts as padding
+only the zero run after the last referenced byte, when it is shorter than 16 bytes and ends at the file end.
+It reports any other unreferenced range (zero or not) as a warning. On the local ROMs no such range exists.
 
 ## Bank 0x12: model sound tables, one file per model type
 

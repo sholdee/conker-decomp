@@ -58,7 +58,11 @@ export const OP = { JMP: 15, JZ: 16, JNZ: 17, PUSH: 24, CALL: 25, RETV: 26, ENTE
  *              the address. As operand 3 the interpreter does not read the halfword (it uses a stale register).
  *   3, 4, 6:   immediate, s16 or (bit 6, first immediate only) s32. The interpreter treats them alike; the
  *              compiler used 3 for code offsets (jump and call targets), 4 for numbers, 6 for builtin ids.
- *   5 result:  the result register D_800D3848 (the last builtin or retv value); takes a halfword that is ignored
+ *   5 result:  the result register D_800D3848 (the last builtin or retv value); takes a halfword that is ignored.
+ *              As operand 1 it is a destination only: .L150ADC58 sets the address (a2 = &D_800D3848) and skips
+ *              the halfword but never loads the value (t2), so as a source there (push, retv, jmp, jz/jnz) it
+ *              would read a stale register. Only operands 2 and 3 (.L150ADD04 / .L150ADDB4) load it. No file
+ *              uses that.
  */
 export type ModeKind = 'local' | 'bss' | 'data' | 'code' | 'imm' | 'result' | 'builtin' | 'bad';
 export const MODE_KIND: ModeKind[] = ['local', 'bss', 'data', 'code', 'imm', 'result', 'builtin', 'bad'];

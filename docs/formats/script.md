@@ -66,7 +66,7 @@ Each operand is one halfword after the word, or a word for the long immediate.
 | 1 | `s16` offset into the BSS | the word at `bss + off` (`bss[N]`) |
 | 2 | `s16` offset into the data | the offset itself; `push` pushes the address `data + off` (`data[N]`). As operand 3 the interpreter does not read the halfword (it uses a stale register); no file uses that |
 | 3, 4, 6 | immediate | the value. The interpreter treats the three alike. The compiler used 3 for code offsets (jump and call targets, relative to the task start), 4 for numbers and 6 for builtin numbers |
-| 5 | an ignored halfword (always 0) | the result register |
+| 5 | an ignored halfword (always 0) | the result register. As operand 1 it is a destination only: the handler (`.L150ADC58`) sets the address and skips the halfword but does not load the value, so as a source there (`push`, `retv`, `jmp`, `jz`/`jnz`) it would read a stale register. Operands 2 and 3 (`.L150ADD04`, `.L150ADDB4`) load it. No file uses result as a source in operand 1 |
 | 7 | — | past the end of the jump tables; never used |
 
 **Opcodes** (`D_80088628`; the mnemonics are the viewer's names for what each handler does; `d`, `a`,
@@ -138,11 +138,25 @@ The disassembler collects the `push` operands since the last `call` and shows th
 arguments. When `args[0]` and `args[1]` are constants it names the class, id, opcode and handler, and it
 links these commands to assets:
 
-- task `command` (class 5): the id is a task id → bank 0x14 (`taskcmd.c:script_taskCommand`).
+- task `command` and `query` (class 5): the id is a task id → bank 0x14 (`taskcmd.c:script_taskCommand`,
+  `script_taskQuery`: `script_findTask(id)`, `ID_FLAG_BYTE(id)`).
 - stream `command` opcode 0: `mp3_startTrack(id)` → bank 0x16 (`musiccmd.c`, `mp3stream.c`).
-- cutscene `command` opcode 1: cutscene `id` of the current level (the task's manifest level), or of
-  `a[0]` when the call has three words and `a[0]` is not an object; opcode 4: cutscene `id` of
-  `LEVEL_GENERIC_CUTSCENES` → bank 0x06 (`cutscenecmd.c`).
+- cutscene `command` → bank 0x06 (`cutscenecmd.c:script_cutsceneCommand`). The level is the current level
+  (the task's manifest level) unless the opcode says otherwise. "Words" is `gScriptCmdWordCount`, the
+  number of pushed arguments:
+  - opcode 1 starts cutscene `id`. With three words, `a[0]` is the level when it is not an object
+    (`(a[0] & 0xF000) != 0x2000`).
+  - opcode 2 chains cutscene `id` (`gNextCutscene = id + 1`, `gNextCutsceneMap` = the level;
+    `sequence.c` later starts `gNextCutscene - 1`). Same `a[0]` rule as opcode 1.
+  - opcode 3 starts cutscene `id` with a callback (`a[0]`, `a[1]`). With five words, `a[2]` is the level.
+  - opcode 4 starts cutscene `id` of `LEVEL_GENERIC_CUTSCENES`; opcode 5 chains it.
+  - opcode 6 (`gCutsceneNoSkip`) names no cutscene.
+  When the level argument is not a constant, there is no link. On ECTS a cutscene is a table of files
+  one level deeper; the link goes to its first file.
+
+Linked, of the constant calls: US and EU 275 of 278 cutscene commands, all 633 task commands and
+queries; debug 268/270 and 558/558; ECTS 221/224 and 455/455. The unlinked cutscene ids are past the
+level's cutscene table or name an empty entry.
 
 Many command words come from variables (an object id returned by `start`, kept in the BSS); the viewer
 does not track values, so those calls show only the builtin.
@@ -162,7 +176,28 @@ marks the related tasks done. The handler tables follow the manifest, so on US t
 records before `gScriptStartHandlers` (generated symbol). On other versions the decoder finds the four
 handler tables by their pattern of null entries, or the longest run of valid records. Found: US and EU
 204 records, debug 202 (from `game_data` VRAM `0x8005B0F0`, `conker.debug.yaml`; some debug lists are
-NULL). ECTS: not found (its `.data` VRAM is not known to the extractor).
+NULL), ECTS 180.
+
+**ECTS** (ROM evidence only). Its record layout differs, and `conker.ects.yaml`'s `game_data` VRAM
+(`0x8018C0E0`) does not fit. The records are 0x1C bytes:
+
+| offset | field |
+|---|---|
+| 0x00 | `char *name` |
+| 0x04 | `s32 packedId` |
+| 0x08 | `u16 levelId` |
+| 0x0A | `u16 packedSpawnPoint` |
+| 0x0C | `u16 unkC` (often equal to `levelId`) |
+| 0x0E | `u16 unkE` (0 or a packed spawn point) |
+| 0x10 | `u32 unk10` (0, 0x01000000 or 0x02000000) |
+| 0x14 | `u16 *dependencies` |
+| 0x18 | `u16 *relatedDependencies` (one record has NULL) |
+
+ECTS stores its game `.data` flat in the ROM at VRAM = ROM + 0x7FE59470. The evidence: six `lui`/`addiu`
+pairs in its game code load 0x8006D40C, which is ROM 0x213F9C + 0x7FE59470. A run of 180 such records
+starts there; ECTS's bank 0x15 has 180 tasks. With that mapping, every list pointer lands on a list that
+ends in 0xFFFF, and every name pointer lands on a string. For 101 of the 107 names that ECTS shares with
+US, `levelId` and `packedSpawnPoint` are equal to the US record's.
 
 The names are game text. The viewer shows them, but they are never written to the repository.
 
@@ -195,7 +230,7 @@ is itself a `RomTableEntry` table (offsets relative to the file, bit 31 of `info
 | US | 203 tasks, all decoded, no warnings | 9 | 204 records |
 | EU | 203 | 9 | 204 |
 | debug | 201 | 9 | 202 |
-| ECTS | 180 (its bank 0x15) | 9 (its bank 0x09) | not found |
+| ECTS | 180 (its bank 0x15) | 9 (its bank 0x09) | 180 records (0x1C bytes each) |
 
 The same instruction set decodes every task of every ROM. The bank numbers of debug and ECTS differ
 (`viewer/src/formats/datakit/bank.ts`).
@@ -209,4 +244,8 @@ The same instruction set decodes every task of every ROM. The bank numbers of de
   of the compiler's output, kept here because it makes the listing readable.
 - The `alwaysTrue` builtins are stubs in retail. Their arguments suggest debug print functions
   (`alwaysTrue2` = print string, `alwaysTrue1` = print value, `alwaysTrue13` = print string + value).
+- ECTS `ResourceDescriptor.unkC`, `unkE`, `unk10`: meaning unknown (no ECTS C). `unkC`/`unkE` look like a
+  second level and packed spawn point.
+- `conker.ects.yaml` gives `game_data` VRAM `0x8018C0E0`. The ROM evidence above gives VRAM = ROM +
+  0x7FE59470 for the manifest's region. The yaml's segment starts and VRAMs for ECTS need checking.
 - Opcode meanings for each command class (the handlers' `switch (opcode)` cases) are not named yet.

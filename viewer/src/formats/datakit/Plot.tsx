@@ -45,7 +45,8 @@ export function groupColor(g: number): string {
   return `var(${groupVar(g)})`;
 }
 
-function useThemeTick(): number {
+/** Bumps when the theme changes (data-theme or the OS scheme), so canvas views can re-read their CSS colours. */
+export function useThemeTick(): number {
   const [n, setN] = useState(0);
   useEffect(() => {
     const mo = new MutationObserver(() => setN((x) => x + 1));

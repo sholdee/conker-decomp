@@ -122,10 +122,20 @@ export const spawnPaths: FormatModule<SpawnPathsValue> = {
     const used: boolean[] = new Array(b.length).fill(false);
     const t = readSpawnPaths(b, count, used, warnings);
     const covered = runs(used);
-    // Unreferenced bytes: the files are padded to 16 bytes with zeros.
-    const padding = runs(used.map((u, i) => !u && b[i] === 0));
-    const stray = used.reduce((n, u, i) => n + (!u && b[i] !== 0 ? 1 : 0), 0);
-    if (stray) warnings.push(`${stray} unreferenced nonzero bytes`);
+    // Padding is only the zero fill after the last referenced byte, shorter than 16 bytes and ending at the
+    // file end (the files are padded to 16 bytes). Any other unreferenced range, zero or not, is a warning.
+    let last = used.lastIndexOf(true) + 1;
+    const padding: { start: number; end: number }[] = [];
+    if (last > 0 && b.length - last < 16 && b.subarray(last).every((x) => x === 0)) {
+      if (last < b.length) padding.push({ start: last, end: b.length });
+    } else last = b.length;
+    const gaps = runs(used.slice(0, last).map((u) => !u));
+    if (gaps.length)
+      warnings.push(
+        `${gaps.reduce((n, g) => n + g.end - g.start, 0)} unreferenced bytes (not tail padding): ` +
+          gaps.slice(0, 8).map((g) => `0x${g.start.toString(16)}-0x${g.end.toString(16)}`).join(', ') +
+          (gaps.length > 8 ? ', ...' : ''),
+      );
     const links = rid ? [{ id: rid, rel: 'spawn records (bank 0x0E)' }] : [];
     return {
       value: {

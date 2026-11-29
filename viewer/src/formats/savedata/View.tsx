@@ -15,8 +15,14 @@ export default function SaveDataView({ decoded }: ViewProps<SaveLayout>) {
           <b>{v.entries.length}</b> levels
         </span>
         <span>
-          <b>{v.totalBits}</b> bits = <b>{v.packedBytes}</b> bytes of the 69 save_writeSlot clears
+          <b>{v.totalBits}</b> bits; save_writeSlot stores <b>{v.packedBytes}</b> full bytes of the 69 it clears
         </span>
+        {v.lostBits > 0 && (
+          <span title="save_writeSlot writes a byte only when it fills and never flushes the last partial byte">
+            <b>{v.lostBits}</b> trailing bits never saved:{' '}
+            {v.lost.map((x) => `${x.levelName ? prettyEnum(x.levelName) : x.level} bit ${x.bit}`).join(', ')}
+          </span>
+        )}
       </div>
       <div class="dk-grid2">
         <Card title="gSaveEntryBits (per level)">

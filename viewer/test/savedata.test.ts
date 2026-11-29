@@ -16,6 +16,11 @@ for (const v of ALL) {
       const s = (await ex.decode(a)).value as SaveLayout;
       expect(s.entries).toHaveLength(69);
       expect(s.packedBytes).toBeLessThanOrEqual(69);
+      // save_writeSlot never flushes the last partial byte
+      expect(s.storedBits).toBe(Math.floor(s.totalBits / 8) * 8);
+      expect(s.lostBits).toBe(s.totalBits % 8);
+      expect(s.lost).toHaveLength(s.lostBits);
+      expect(s.lostBits).toBe({ us: 2, eu: 2, debug: 2, ects: 3 }[v as string]);
       for (const e of s.entries) {
         expect(e.bits).toBeLessThanOrEqual(64);
         // 1 + the index of the level's last cutscene (0 when the level has none)

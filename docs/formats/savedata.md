@@ -29,8 +29,23 @@ From the store order in `save_writeSlot` (and `save_readFile`), one 0x80-byte fi
 
 On every ROM, `gSaveEntryBits[level]` equals 1 + the index of the level's last cutscene in bank 0x06
 (0 when the level has none). So each bit of `gPlayedCutscenes[level]` marks one cutscene as played.
-The tests check this. The total is 546 bits = 69 bytes on US and EU, exactly the 69 bytes
-`save_writeSlot` clears (debug 514 bits, ECTS 435).
+The tests check this.
+
+## Game quirk: the last partial byte is never saved
+
+`save_writeSlot` clears 69 bytes at 0x33, then packs the entries MSB first. It stores a byte only when
+the byte fills (`if (bit == 1) { *p++ = byte; ... }`) and has no flush after the loop. So the final
+`totalBits % 8` bits are never written; they stay cleared and `save_readFile` reads them back as 0.
+They are the lowest bits (the first cutscenes) of the last non-empty level's entry.
+
+| version | total bits | stored (full bytes) | lost bits |
+|---|---|---|---|
+| US, EU | 546 | 544 (68 bytes) | 2 |
+| debug | 514 | 512 (64 bytes) | 2 |
+| ECTS | 435 | 432 (54 bytes) | 3 |
+
+The decoder reports `totalBits`, `storedBits` (= floor(totalBits / 8) * 8), `lostBits` and the lost
+level/bit pairs; the view shows them.
 
 ## Views and exports
 

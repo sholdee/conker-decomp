@@ -142,6 +142,14 @@ export default function TaskScriptView({ decoded, open }: ViewProps<TaskScriptVa
             <span class="mono">
               {hx(info.packedId, 8)} (id {info.id}, flags {info.idFlags})
             </span>
+            {info.unkC !== undefined && (
+              <>
+                <span class="dk-muted">ECTS unkC / unkE / unk10</span>
+                <span class="mono">
+                  {hx(info.unkC, 4)} / {hx(info.unkE ?? 0, 4)} / {hx(info.unk10 ?? 0, 8)}
+                </span>
+              </>
+            )}
           </div>
         </Card>
       )}
