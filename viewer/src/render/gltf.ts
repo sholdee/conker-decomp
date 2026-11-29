@@ -63,7 +63,12 @@ function n64Extras(m: DlMaterial, v: DecodedModel) {
   };
 }
 
-export async function exportGlb(v: DecodedModel, name: string): Promise<Uint8Array> {
+/**
+ * The glTF node tree of one decoded model (what exportGlb writes), for exports that place several models: the level
+ * scene export clones it per placement. `keepPart` drops the display lists it rejects; `dispose` frees the textures,
+ * materials and geometries once the export is written.
+ */
+export function gltfModelRoot(v: DecodedModel, name: string, keepPart: (part: number) => boolean = () => true): { root: THREE.Group; dispose(): void } {
   const mesh = v.mesh;
   const root = new THREE.Group();
   root.name = name;
@@ -125,6 +130,7 @@ export async function exportGlb(v: DecodedModel, name: string): Promise<Uint8Arr
 
   const partNames = new Map(v.parts.map((p) => [p.index, p.label]));
   for (const g of mesh.groups) {
+    if (!keepPart(g.part)) continue;
     const m = mesh.materials[g.material];
     const mat = material(g.material);
     const img = mat.map ? v.images[m.tiles[0].image] : null;
@@ -179,15 +185,25 @@ export async function exportGlb(v: DecodedModel, name: string): Promise<Uint8Arr
     root.add(obj);
   }
 
+  return {
+    root,
+    dispose() {
+      for (const t of textures) t.dispose();
+      for (const m of materials.values()) m.dispose();
+      root.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+    },
+  };
+}
+
+export async function exportGlb(v: DecodedModel, name: string): Promise<Uint8Array> {
+  const { root, dispose } = gltfModelRoot(v, name);
   const scene = new THREE.Scene();
   scene.add(root);
   try {
     const out = (await new GLTFExporter().parseAsync(scene, { binary: true })) as ArrayBuffer;
     return new Uint8Array(out);
   } finally {
-    for (const t of textures) t.dispose();
-    for (const m of materials.values()) m.dispose();
-    root.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+    dispose();
   }
 }
 

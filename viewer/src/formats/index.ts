@@ -13,6 +13,7 @@ import { fixedfont } from './fixedfont/index.ts';
 import { font } from './font/index.ts';
 import { hudwater } from './hudwater/index.ts';
 import { LEVELDATA_FORMATS } from './leveldata/index.ts';
+import { levelScene, withLevelScenes } from './level/index.ts';
 import { model } from './model/index.ts';
 import { anchorset, attachmodel, levelmodels, modelasset, swarmmodel } from './modelasset/index.ts';
 import { modeldef } from './modeldef/index.ts';
@@ -37,8 +38,9 @@ export const FORMATS: FormatModule[] = [
   attachmodel,
   // animation (banks 02, 0A, 0F, 13)
   ...ANIM_FORMATS,
-  // level data (banks 05, 0B, 0C, 0D, 15)
-  ...LEVELDATA_FORMATS,
+  // level data (banks 05, 0B, 0C, 0D, 15); the level headers derive the level scenes (lvl/<level>)
+  ...LEVELDATA_FORMATS.map(withLevelScenes),
+  levelScene as FormatModule,
   // cutscenes (bank 06)
   cutscene as FormatModule,
   cutscenePart as FormatModule,

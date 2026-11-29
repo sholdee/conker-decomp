@@ -27,6 +27,17 @@ const glb: UiExporter = {
 };
 
 export const UI_EXPORTERS: Record<string, UiExporter[]> = {
+  // The assembled level: meshes, placed objects and characters as nodes with their transforms, markers as empties.
+  levelscene: [
+    {
+      id: 'level-glb',
+      label: 'Assembled level (.glb)',
+      async run(asset, decoded, client) {
+        const { levelGlb } = await import('../formats/level/glb.ts');
+        return levelGlb(decoded.value as Parameters<typeof levelGlb>[0], client, safeName(asset.name ?? asset.id));
+      },
+    },
+  ],
   model: [glb],
   modelasset: [glb],
   levelmodels: [glb],
