@@ -3,5 +3,6 @@
 
 import type { FormatModule } from '../core/format.ts';
 import { leftover, padding, raw } from './basic.ts';
+import { mp3tables, voice } from './voice/index.ts';
 
-export const FORMATS: FormatModule[] = [padding, leftover, raw];
+export const FORMATS: FormatModule[] = [padding, leftover, voice, mp3tables, raw];
