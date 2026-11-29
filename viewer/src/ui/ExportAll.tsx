@@ -2,7 +2,6 @@
 // none, plus the stored .rzip on request) and streams the files into a zip on disk with fflate's streaming
 // Zip. Writes through showSaveFilePicker where the browser has it, otherwise collects the zip into a Blob.
 
-import { Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CATEGORY_LABELS, type Category, type ExportFile } from '../core/asset.ts';
 import type { Client } from './client.ts';
@@ -26,6 +25,24 @@ async function openSink(name: string): Promise<Sink> {
     const w = await handle.createWritable();
     return { write: (c) => w.write(c), close: () => w.close(), abort: () => w.abort() };
   }
+  // No picker (Firefox, Safari): stream the zip into a scratch file in OPFS and download that file, so a
+  // multi-hundred-MB export is on disk, not in memory. The file is overwritten by the next export (the download
+  // reads it after close() returns, so it cannot be deleted at once). Without OPFS, collect the zip in memory.
+  const tmp = await scratchFile();
+  if (tmp) {
+    const w = await tmp.handle.createWritable();
+    return {
+      write: (c) => w.write(c as Uint8Array<ArrayBuffer>),
+      close: async () => {
+        await w.close();
+        saveBlob(name, await tmp.handle.getFile(), 'application/zip');
+      },
+      abort: async () => {
+        await w.abort().catch(() => undefined);
+        await tmp.dir.removeEntry(SCRATCH).catch(() => undefined);
+      },
+    };
+  }
   const parts: Uint8Array[] = [];
   return {
     write: async (c) => void parts.push(c),
@@ -33,6 +50,20 @@ async function openSink(name: string): Promise<Sink> {
     abort: async () => void (parts.length = 0),
   };
 }
+
+const SCRATCH = 'export.zip.part';
+
+async function scratchFile(): Promise<{ dir: FileSystemDirectoryHandle; handle: FileSystemFileHandle } | null> {
+  try {
+    if (typeof FileSystemFileHandle === 'undefined' || !('createWritable' in FileSystemFileHandle.prototype)) return null;
+    const dir = await navigator.storage.getDirectory();
+    return { dir, handle: await dir.getFileHandle(SCRATCH, { create: true }) };
+  } catch {
+    return null; // no OPFS (private browsing)
+  }
+}
+
+const hasPicker = () => 'showSaveFilePicker' in globalThis;
 
 export interface ExportJob {
   /** null: every category. */
@@ -69,6 +100,8 @@ export function ExportAllDialog(props: { client: Client; job: ExportJob; romTag:
       if ((e as DOMException).name === 'AbortError') return; // picker dismissed
       return setState({ phase: 'error', message: (e as Error).message });
     }
+    // fflate loads with the first export, not with the page.
+    const { Zip, ZipDeflate, ZipPassThrough } = await import('fflate');
     const list = await props.client.assetList(props.job.category);
     let written = 0;
     let pending: Promise<void> = Promise.resolve();
@@ -151,7 +184,7 @@ export function ExportAllDialog(props: { client: Client; job: ExportJob; romTag:
                 Close
               </button>
               <button class="btn small primary" onClick={run}>
-                Choose file and export
+                {hasPicker() ? 'Choose file and export' : 'Export'}
               </button>
             </div>
           </>

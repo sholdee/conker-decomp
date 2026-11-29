@@ -1,6 +1,5 @@
 // Saving exports. One file downloads directly; several are zipped (fflate) first.
 
-import { zipSync } from 'fflate';
 import type { ExportFile } from '../core/asset.ts';
 
 const enc = new TextEncoder();
@@ -16,8 +15,10 @@ export function saveBlob(name: string, data: Uint8Array | Blob, mime = 'applicat
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function saveFiles(files: ExportFile[], zipName: string) {
+export async function saveFiles(files: ExportFile[], zipName: string): Promise<void> {
   if (files.length === 1) return saveBlob(files[0].name, bytesOf(files[0]), files[0].mime);
+  // fflate loads on the first zip, not with the page.
+  const { zipSync } = await import('fflate');
   const tree: Record<string, Uint8Array> = {};
   for (const f of files) tree[f.name] = bytesOf(f);
   saveBlob(zipName, zipSync(tree, { level: 6 }), 'application/zip');

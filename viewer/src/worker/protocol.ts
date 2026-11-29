@@ -14,8 +14,15 @@ export interface RomSummary {
   order: ByteOrder;
   assets: number;
   issues: string[];
-  /** Normalized (big-endian) ROM, returned once so the UI can cache it in OPFS. */
-  normalized?: Uint8Array;
+  /** True when open() was asked to keep the ROM and the worker saved it in OPFS (src/ui/romcache.ts). */
+  cached?: boolean;
+  /** Milliseconds per startup phase: normalize, sha1 (core/rom.ts), then Explorer.timings, total. */
+  timings: Record<string, number>;
+}
+
+/** What the worker holds (Explorer.stats) and the startup timings, for the e2e tour and the QA report. */
+export interface WorkerStats extends ReturnType<import('../core/explorer.ts').Explorer['stats']> {
+  timings: Record<string, number>;
 }
 
 export interface AssetInfo extends Asset {
@@ -26,7 +33,8 @@ export interface AssetInfo extends Asset {
 }
 
 export interface Api {
-  open(rom: Uint8Array): RomSummary;
+  /** Loads a ROM (transferred). With `save`, the worker also keeps it in OPFS for the next visit. */
+  open(rom: Uint8Array, save?: boolean): RomSummary;
   tree(kind: 'rom' | 'library'): TreeNode;
   asset(id: string): AssetInfo;
   bytes(id: string, which: 'stored' | 'unpacked', start: number, length: number): Uint8Array;
@@ -40,6 +48,8 @@ export interface Api {
   exportBundle(id: string, includeStored: boolean): ExportFile[];
   /** The ROM slices the game synth needs (src/audio/). Game data: stays in the browser. */
   audioPack(): AudioPack;
+  /** Memory held by the worker and the startup timings. */
+  stats(): WorkerStats;
 }
 
 export type Method = keyof Api;

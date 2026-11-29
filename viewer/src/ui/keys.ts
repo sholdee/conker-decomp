@@ -4,7 +4,7 @@
 // viewport) down to the app's own scope. A handler that returns false passes the key on.
 // Keys are ignored while the user types in an input, except the bindings marked `whileTyping`.
 
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 
 export type ActionId =
   | 'search'
@@ -258,7 +258,9 @@ export function useKeyScope(handlers: Handlers, enabled = true, modal = false): 
   const ref = useRef(handlers);
   ref.current = handlers;
   const scope = useRef<{ remove: () => void; promote: () => void } | null>(null);
-  useEffect(() => {
+  // A layout effect: the scope is live as soon as the component is in the DOM. With a plain effect (run after
+  // the next paint) an Esc pressed right after ? went to the app's scope, and the overlay stayed open.
+  useLayoutEffect(() => {
     if (!enabled) return;
     const s = pushScope(() => ref.current, modal);
     scope.current = s;

@@ -156,6 +156,7 @@ export function RuntimePanel(props: {
           <span class={`meta${sl.source === 'none' ? ' warn' : ''}`}>{SOURCE[sl.source]}</span>
           {sl.choices.length > 1 ? (
             <select
+              aria-label={`Texture for segment ${sl.segment} (${sl.name})`}
               value={String(s.slotOverride[sl.segment] ?? '')}
               onChange={(e) => {
                 const v = (e.target as HTMLSelectElement).value;

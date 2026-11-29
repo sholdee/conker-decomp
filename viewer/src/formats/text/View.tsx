@@ -148,7 +148,7 @@ function MenuView(props: { v: MenuTextValue; font: FontValue | null; codes: Text
   return (
     <div class="tx-page">
       <Bar languages={v.languages} lang={v.lang} open={props.open} colours={colours} setColours={setColours} zoom={zoom} setZoom={setZoom}>
-        <input class="search" style={{ maxWidth: '220px' }} placeholder="Filter strings…" value={filter} onInput={(e) => setFilter((e.target as HTMLInputElement).value)} />
+        <input class="search" style={{ maxWidth: '220px' }} aria-label="Filter strings" placeholder="Filter strings…" value={filter} onInput={(e) => setFilter((e.target as HTMLInputElement).value)} />
       </Bar>
       <p class="tx-note">
         {v.title} · file {v.file} · {v.strings.length} strings

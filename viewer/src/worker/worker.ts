@@ -5,9 +5,11 @@ import { loadRom } from '../core/rom.ts';
 import { FORMATS } from '../formats/index.ts';
 import type { ExportFile } from '../core/asset.ts';
 import { loadAudioPack } from '../audio/locate.ts';
+import { saveCachedRom } from '../ui/romcache.ts';
 import type { Api, AssetInfo, Request, Response, RomSummary } from './protocol.ts';
 
 let ex: Explorer | undefined;
+let startup: Record<string, number> = {};
 
 const need = (): Explorer => {
   if (!ex) throw new Error('no ROM loaded');
@@ -31,9 +33,14 @@ const FRESH = new Set(['bytes', 'open', 'audioPack']);
 type Impl = { [K in keyof Api]: (...args: Parameters<Api[K]>) => ReturnType<Api[K]> | Promise<ReturnType<Api[K]>> };
 
 const impl = (progress: (done: number, total: number) => void): Impl => ({
-  async open(rom) {
+  async open(rom, save) {
+    const t0 = performance.now();
     const loaded = await loadRom(rom);
     ex = new Explorer(loaded, FORMATS);
+    startup = { ...loaded.timings, ...ex.timings, total: performance.now() - t0 };
+    // Saved here, from the bytes the explorer keeps, so the page needs no copy of the ROM (romcache.ts).
+    const cached = save ? await saveCachedRom(loaded.bytes) : undefined;
+    if (save) startup.save = performance.now() - t0 - startup.total;
     const s: RomSummary = {
       version: loaded.version.id,
       versionName: loaded.version.name,
@@ -43,7 +50,8 @@ const impl = (progress: (done: number, total: number) => void): Impl => ({
       order: loaded.order,
       assets: ex.assets.size,
       issues: ex.issues,
-      normalized: loaded.bytes.slice(),
+      cached,
+      timings: startup,
     };
     return s;
   },
@@ -118,6 +126,7 @@ const impl = (progress: (done: number, total: number) => void): Impl => ({
     if (includeStored && a.compressed) files.push({ name: `${base}.rzip`, mime: 'application/octet-stream', data: e.stored(a).slice() });
     return files;
   },
+  stats: () => ({ ...need().stats(), timings: startup }),
   audioPack: () => loadAudioPack((start, length) => need().rom.slice(start, start + length), need().version.rootTable, need().version.id === 'eu'),
 });
 

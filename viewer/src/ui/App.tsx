@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { CoverageReport, Decoded, TreeNode } from '../core/asset.ts';
 import type { AssetInfo, RomSummary } from '../worker/protocol.ts';
 import { createClient, type Client } from './client.ts';
-import { forgetCachedRom, loadCachedRom, saveCachedRom } from './romcache.ts';
+import { forgetCachedRom, loadCachedRom } from './romcache.ts';
 import { applyTheme, getTheme, type ThemeChoice } from './theme.ts';
 import { Tree } from './Tree.tsx';
 import { DropScreen } from './DropScreen.tsx';
@@ -14,6 +14,7 @@ import { CATEGORY_LABELS, type Category } from '../core/asset.ts';
 import { assetRoute, parseHash } from './hashstate.ts';
 import { HelpOverlay } from './HelpOverlay.tsx';
 import { installKeymap, keyProps, useKeyScope } from './keys.ts';
+import { installSafariPinch } from './safaripinch.ts';
 
 type SideMode = 'library' | 'rom';
 const DEV_KEY = 'conker-explorer.dev';
@@ -48,6 +49,8 @@ export function App() {
   const search = useRef<HTMLInputElement>(null);
 
   useEffect(installKeymap, []);
+  // Safari sends a trackpad pinch as gesture events: turn them into the ctrl+wheel the viewports read.
+  useEffect(() => installSafariPinch(), []);
 
   useEffect(() => applyTheme(theme), [theme]);
   useEffect(() => localStorage.setItem(DEV_KEY, dev ? '1' : '0'), [dev]);
@@ -62,13 +65,13 @@ export function App() {
       setBusy('Reading ROM…');
       setError(null);
       try {
-        const s = await client.open(bytes);
-        const normalized = s.normalized;
-        delete s.normalized;
-        if (!fromCache && normalized) await saveCachedRom(normalized);
+        // The worker byteswaps the ROM in place and saves it in OPFS itself (romcache.ts).
+        const s = await client.open(bytes, !fromCache);
         const [lib, rom] = await Promise.all([client.tree('library'), client.tree('rom')]);
         setTrees({ library: lib, rom });
         setSummary(s);
+        // A handle for the devtools console and the e2e tour (scripts/e2e.ts): conker.client.stats() and so on.
+        (globalThis as { conker?: unknown }).conker = { client, summary: s };
         setCoverage(null);
       } catch (e) {
         if (fromCache) await forgetCachedRom();

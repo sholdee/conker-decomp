@@ -22,6 +22,10 @@ class Lru<V> {
   constructor(budget: number) {
     this.budget = budget;
   }
+  /** Entries and summed cost, for Explorer.stats(). */
+  get usage(): { entries: number; cost: number } {
+    return { entries: this.map.size, cost: this.total };
+  }
   get(k: string): V | undefined {
     const e = this.map.get(k);
     if (!e) return undefined;
@@ -61,6 +65,8 @@ export class Explorer {
   private memos = new Map<string, unknown>();
   /** Parent asset id -> ids of the assets derived from it (FormatModule.derive). */
   private derived = new Map<string, string[]>();
+  /** Milliseconds spent in each startup phase (shown by the e2e tour and docs/explorer-qa.md). */
+  readonly timings: Record<string, number> = {};
 
   constructor(loaded: LoadedRom, formats: FormatModule[]) {
     this.rom = loaded.bytes;
@@ -69,9 +75,17 @@ export class Explorer {
     this.formats = formats;
     for (const f of formats) this.byId.set(f.id, f);
     const v = this.version;
+    let t = performance.now();
+    const lap = (phase: string) => {
+      const now = performance.now();
+      this.timings[phase] = now - t;
+      t = now;
+    };
 
     this.game = unpackGameCode(this.rom, v);
+    lap('gameCode');
     this.tables = walkTables(this.rom, v.rootTable, { depth: bankDepths(v) });
+    lap('tables');
     if (this.tables.children!.length !== v.banks.length) {
       this.issues.push(`root table has ${this.tables.children!.length} banks, versions.ts lists ${v.banks.length}`);
     }
@@ -82,7 +96,23 @@ export class Explorer {
     }
     const uc = v.fixed.find((r) => r.id === 'ucode');
     if (uc) this.ucode = ucodeLayout(this.game, uc.end - uc.start, this.rom.subarray(uc.start, uc.end));
-    this.index();
+    lap('pool');
+    this.index(lap);
+  }
+
+  /** What the explorer holds in memory, in bytes (the worker's large allocations). */
+  stats(): { rom: number; gameCode: number; gameData: number; unpackedCache: number; unpackedEntries: number; decodedEntries: number; memos: number; assets: number } {
+    const u = this.unpackedCache.usage;
+    return {
+      rom: this.rom.byteLength,
+      gameCode: this.game.code.byteLength,
+      gameData: this.game.data?.byteLength ?? 0,
+      unpackedCache: u.cost,
+      unpackedEntries: u.entries,
+      decodedEntries: this.decodedCache.usage.entries,
+      memos: this.memos.size,
+      assets: this.assets.size,
+    };
   }
 
   // ---- indexing ---------------------------------------------------------------------------------
@@ -92,7 +122,7 @@ export class Explorer {
     this.assets.set(a.id, a);
   }
 
-  private index() {
+  private index(lap: (phase: string) => void = () => undefined) {
     const v = this.version;
     for (const r of v.fixed) {
       if (r.id === 'ucode' && this.ucode) {
@@ -211,6 +241,7 @@ export class Explorer {
       });
     }
     this.indexTail();
+    lap('index');
     // Claims, then descriptions.
     for (const a of this.assets.values()) {
       if (a.format === 'padding' || a.format === 'leftover') continue;
@@ -220,6 +251,7 @@ export class Explorer {
         if (f.category) a.category = f.category;
       }
     }
+    lap('match');
     // Derived assets (FormatModule.derive), then descriptions for everything.
     for (const a of [...this.assets.values()]) {
       const f = this.byId.get(a.format);
@@ -254,6 +286,7 @@ export class Explorer {
       const d = this.byId.get(a.format)?.describe?.(a, this);
       if (d) Object.assign(a, Object.fromEntries(Object.entries(d).filter(([, x]) => x !== undefined)));
     }
+    lap('derive+describe');
   }
 
   /**
