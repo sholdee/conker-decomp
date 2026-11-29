@@ -1,0 +1,450 @@
+// The 3D view shared by every model format: a viewport, and a panel that lists the display lists,
+// materials, textures, bones and runtime slots, with a switch per display list.
+
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { RENDER_MODE_TABLES } from '../../gen/rendermodes.ts';
+import { combineText, decodeCombine, decodeOtherModeH, decodeOtherModeL, FMT_NAMES, SIZ_BITS } from '../../n64/gbi.ts';
+import type { DlImage, DlMaterial, TextureRef } from '../../n64/dl.ts';
+import type { DecodedImage } from '../../n64/texprovider.ts';
+import { ModelViewer, type ViewerOptions } from '../../render/viewer.ts';
+import type { FilterMode } from '../../render/scene.ts';
+import { effectiveTheme } from '../../ui/theme.ts';
+import type { ViewProps } from '../../ui/views.ts';
+import type { DecodedModel } from './common.ts';
+
+const hex = (n: number, w = 0) => (n >>> 0).toString(16).toUpperCase().padStart(w, '0');
+
+function refText(r: TextureRef): string {
+  if (r.kind === 'pool') return `texture ${r.id}${r.palette ? ` (palette of ${r.palette})` : ''}`;
+  if (r.kind === 'slot') return `${r.slot}${r.offset ? ` + 0x${hex(r.offset)}` : ''}`;
+  return `file + 0x${hex(r.offset)}`;
+}
+
+/** Draws a decoded image on a small canvas. */
+function Thumb(props: { image: DecodedImage | null; size?: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const img = props.image;
+  useEffect(() => {
+    const c = ref.current;
+    if (!c || !img) return;
+    c.width = img.width;
+    c.height = img.height;
+    const data = new ImageData(new Uint8ClampedArray(img.rgba), img.width, img.height);
+    c.getContext('2d')!.putImageData(data, 0, 0);
+  }, [img]);
+  const s = props.size ?? 40;
+  if (!img) return <span class="mv-thumb mv-missing" style={{ width: `${s}px`, height: `${s}px` }} title="not available" />;
+  const k = s / Math.max(img.width, img.height);
+  return <canvas ref={ref} class="mv-thumb" style={{ width: `${Math.max(4, img.width * k)}px`, height: `${Math.max(4, img.height * k)}px` }} />;
+}
+
+const BLEND_P = ['pixel', 'memory', 'blend colour', 'fog colour'];
+const BLEND_A = ['pixel alpha', 'fog alpha', 'shade alpha', '0'];
+const BLEND_B = ['1 - A', 'memory coverage', '1', '0'];
+const ZMODE = ['opaque', 'interpenetrating', 'translucent', 'decal'];
+
+function MaterialDetail(props: { m: DlMaterial; images: DlImage[] }) {
+  const { m } = props;
+  const h = decodeOtherModeH(m.otherModeH);
+  const l = decodeOtherModeL(m.otherModeL);
+  const [c0, c1] = decodeCombine(m.combine.w0, m.combine.w1);
+  const two = h.cycleType === 1;
+  const cycles = two ? [c0, c1] : [c1];
+  const col = (c: { r: number; g: number; b: number; a: number }) => `${c.r}, ${c.g}, ${c.b}, ${c.a}`;
+  return (
+    <dl class="kv mv-detail">
+      <dt>Combine</dt>
+      <dd>
+        {cycles.map((c, i) => {
+          const t = combineText(c);
+          return (
+            <div key={i}>
+              <code>{t.rgb}</code>
+              <br />
+              <code>{t.alpha}</code>
+            </div>
+          );
+        })}
+        <span class="fine">
+          FC{hex(m.combine.w0, 6)} {hex(m.combine.w1, 8)} · {two ? 'two cycles' : h.cycleType === 0 ? 'one cycle' : `cycle type ${h.cycleType}`}
+        </span>
+      </dd>
+      <dt>Blender</dt>
+      <dd>
+        {(two ? [0, 1] : [0]).map((i) => {
+          const b = l.blend[i];
+          return (
+            <div key={i}>
+              <code>
+                {BLEND_P[b.p]} × {BLEND_A[b.a]} + {BLEND_P[b.m]} × {BLEND_B[b.b]}
+              </code>
+            </div>
+          );
+        })}
+        <span class="fine">
+          {ZMODE[l.zMode]}
+          {l.zCmp ? ', z compare' : ''}
+          {l.zUpd ? ', z update' : ''}
+          {l.forceBl ? ', force blend' : ''}
+          {l.cvgXAlpha ? ', coverage × alpha' : ''}
+          {l.alphaCvgSel ? ', alpha = coverage' : ''}
+          {l.alphaCompare ? `, alpha compare ${l.alphaCompare}` : ''}
+        </span>
+      </dd>
+      <dt>Other mode</dt>
+      <dd>
+        <code>
+          {hex(m.otherModeH, 6)} {hex(m.otherModeL, 8)}
+        </code>
+        {m.renderMode >= 0 && <span class="fine"> · render mode table entry {m.renderMode}</span>}
+        <br />
+        <span class="fine">
+          filter {['point', '1', 'bilinear (three-point)', 'average'][h.textFilt]}, palette {['none', '1', 'RGBA16', 'IA16'][h.textLut]}
+          {h.textLod ? ', mip-mapped' : ''}
+        </span>
+      </dd>
+      <dt>Geometry</dt>
+      <dd>
+        <code>{hex(m.geometryMode, 6)}</code>{' '}
+        <span class="fine">
+          {[
+            m.geometryMode & 0x20000 ? 'lighting' : 'vertex colours',
+            m.geometryMode & 0x40000 ? 'texture gen' : '',
+            m.geometryMode & 0x10000 ? 'fog' : '',
+            m.geometryMode & 0x400 ? 'cull back' : '',
+            m.geometryMode & 0x200 ? 'cull front' : '',
+            m.geometryMode & 0x400000 ? 'bit 0x400000' : '',
+          ]
+            .filter(Boolean)
+            .join(', ')}
+        </span>
+      </dd>
+      <dt>Colours</dt>
+      <dd class="fine">
+        prim {col(m.prim)} · env {col(m.env)} · fog {col(m.fog)} · blend {col(m.blend)}
+      </dd>
+      {m.texture.on &&
+        m.tiles.map((t, i) => {
+          const img = t.image >= 0 ? props.images[t.image] : undefined;
+          const cm = (c: number) => ['wrap', 'mirror', 'clamp', 'mirror + clamp'][c];
+          return (
+            <>
+              <dt>Tile {m.texture.tile + i}</dt>
+              <dd class="fine">
+                {img ? (
+                  <>
+                    {refText(img.ref)} · {img.tlut ? 'CI' : FMT_NAMES[t.fmt]}
+                    {SIZ_BITS[t.siz]} · {img.width}×{img.height}
+                    {img.tlut ? ` · palette: ${refText(img.tlut.ref)}` : ''}
+                  </>
+                ) : (
+                  'nothing loaded'
+                )}
+                <br />
+                s: {cm(t.cmS)}, mask {t.maskS}, shift {t.shiftS} · t: {cm(t.cmT)}, mask {t.maskT}, shift {t.shiftT} · size {t.uls / 4},{t.ult / 4} – {t.lrs / 4},{t.lrt / 4}
+              </dd>
+            </>
+          );
+        })}
+    </dl>
+  );
+}
+
+export default function ModelView(props: ViewProps<DecodedModel>) {
+  const v = props.decoded.value;
+  const host = useRef<HTMLDivElement>(null);
+  const viewer = useRef<ModelViewer | null>(null);
+  const [filter, setFilter] = useState<FilterMode>('n64');
+  const [lighting, setLighting] = useState(true);
+  const [wireframe, setWireframe] = useState(false);
+  const [skeleton, setSkeleton] = useState(false);
+  const [hidden, setHidden] = useState<Set<number>>(() => new Set(v.parts.filter((p) => p.hidden).map((p) => p.index)));
+  const [solo, setSolo] = useState(-1);
+  const [theme, setTheme] = useState(effectiveTheme());
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<'parts' | 'materials' | 'textures' | 'bones' | 'file'>('parts');
+
+  const options = (): ViewerOptions => ({
+    filter,
+    lighting,
+    wireframe,
+    skeleton,
+    hiddenParts: hidden,
+    soloMaterial: solo,
+    theme,
+    // The viewport takes the page background of the theme that is showing.
+    background: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || (theme === 'dark' ? '#141311' : '#f6f5f2'),
+  });
+
+  useEffect(() => {
+    const f = () => setTheme(effectiveTheme());
+    const mo = new MutationObserver(f);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', f);
+    return () => {
+      mo.disconnect();
+      mq.removeEventListener('change', f);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!host.current) return;
+    const h = new Set(v.parts.filter((p) => p.hidden).map((p) => p.index));
+    setHidden(h);
+    setSolo(-1);
+    try {
+      viewer.current = new ModelViewer(host.current, v.mesh, v.images, v.bones, { ...options(), hiddenParts: h, soloMaterial: -1 });
+      viewer.current.frameAll();
+      setError(null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    return () => {
+      viewer.current?.dispose();
+      viewer.current = null;
+    };
+  }, [v]);
+
+  useEffect(() => {
+    viewer.current?.setOptions(options());
+  }, [filter, lighting, wireframe, skeleton, hidden, solo, theme]);
+
+  const toggle = (i: number) => {
+    const n = new Set(hidden);
+    if (n.has(i)) n.delete(i);
+    else n.add(i);
+    setHidden(n);
+  };
+
+  const materialUse = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const g of v.mesh.groups) m.set(g.material, (m.get(g.material) ?? 0) + g.indices.length / 3);
+    return m;
+  }, [v]);
+  const poolIds = useMemo(() => {
+    const ids = new Map<number, number>();
+    v.mesh.images.forEach((im, i) => {
+      if (im.ref.kind === 'pool' && !ids.has(im.ref.id)) ids.set(im.ref.id, i);
+    });
+    return ids;
+  }, [v]);
+  const st = v.mesh.stats;
+
+  return (
+    <div class="mv">
+      <div class="mv-stage">
+        <div class="mv-bar">
+          <div class="seg" role="group" aria-label="Texture filter" title="Texture filter">
+            {(['n64', 'bilinear', 'nearest'] as FilterMode[]).map((f) => (
+              <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                {f === 'n64' ? 'N64 3-point' : f === 'bilinear' ? 'Bilinear' : 'Nearest'}
+              </button>
+            ))}
+          </div>
+          <button class="btn small" aria-pressed={lighting} onClick={() => setLighting(!lighting)} title="Light the vertex colours with the default lights">
+            Lighting
+          </button>
+          <button class="btn small" aria-pressed={wireframe} onClick={() => setWireframe(!wireframe)}>
+            Wireframe
+          </button>
+          {v.bones.length > 0 && (
+            <button class="btn small" aria-pressed={skeleton} onClick={() => setSkeleton(!skeleton)}>
+              Skeleton
+            </button>
+          )}
+          <button class="btn small" onClick={() => viewer.current?.frameAll()}>
+            Frame
+          </button>
+          <span class="spacer" />
+          <span class="fine">
+            {st.triangles.toLocaleString()} triangles · {v.mesh.vertexCount.toLocaleString()} vertices · {v.mesh.materials.length} materials
+          </span>
+        </div>
+        <div class="mv-canvas" ref={host}>
+          {error && <div class="empty error">WebGL: {error}</div>}
+        </div>
+      </div>
+      <aside class="mv-panel">
+        <div class="seg mv-tabs">
+          {(['parts', 'materials', 'textures', 'bones', 'file'] as const)
+            .filter((t) => t !== 'bones' || v.bones.length > 0)
+            .map((t) => (
+              <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
+                {t[0].toUpperCase() + t.slice(1)}
+              </button>
+            ))}
+        </div>
+        <div class="mv-scroll">
+          {tab === 'parts' && (
+            <>
+              {v.parts.map((p) => (
+                <label class="mv-row" key={p.index} title={p.note}>
+                  <input type="checkbox" checked={!hidden.has(p.index)} onChange={() => toggle(p.index)} />
+                  <span class="lbl">{p.label}</span>
+                  <span class="meta">
+                    {p.triangles} tris · 0x{hex(p.offset)}
+                  </span>
+                </label>
+              ))}
+              {v.mesh.slots.length > 0 && <h4>Runtime slots</h4>}
+              {v.mesh.slots.map((s) => (
+                <div class="mv-row mv-slot" key={s.segment + s.use} title={s.note}>
+                  <span class="lbl">
+                    segment {s.segment}: {s.name}
+                  </span>
+                  <span class={`meta${s.resolved ? '' : ' warn'}`}>
+                    {s.use} · {s.uses}× · {s.resolved ? 'default shown' : 'not bound'}
+                  </span>
+                </div>
+              ))}
+              {v.renderModeTables.length > 0 && (
+                <p class="fine">
+                  Render modes: <code>{v.renderModeTables[0]}</code> ({RENDER_MODE_TABLES[v.renderModeTables[0]]?.length} entries) is bound to segment 8.
+                  {v.renderModeTables.length > 1 && ` The game binds ${v.renderModeTables.slice(1).join(', ')} for a faded model.`}
+                </p>
+              )}
+              <p class="fine">
+                Prim, env, fog and blend colours and the lights come from game state. Shown: neutral tint, no fog, a default light.
+              </p>
+            </>
+          )}
+          {tab === 'materials' &&
+            v.mesh.materials.map((m, i) => (
+              <details class="mv-mat" key={i} open={solo === i}>
+                <summary>
+                  <Thumb image={m.texture.on && m.tiles[0].image >= 0 ? v.images[m.tiles[0].image] : null} size={28} />
+                  <span class="lbl">Material {i}</span>
+                  <span class="meta">{materialUse.get(i) ?? 0} tris</span>
+                  <button
+                    class="btn small"
+                    aria-pressed={solo === i}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setSolo(solo === i ? -1 : i);
+                    }}
+                  >
+                    Solo
+                  </button>
+                </summary>
+                <MaterialDetail m={m} images={v.mesh.images} />
+              </details>
+            ))}
+          {tab === 'textures' && (
+            <>
+              {[...poolIds].map(([id, i]) => (
+                <div class="mv-row" key={id}>
+                  <Thumb image={v.images[i]} />
+                  <a
+                    class="lbl"
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      props.open(`tex/${id}`);
+                    }}
+                  >
+                    Texture {id}
+                  </a>
+                  <span class="meta">
+                    {v.mesh.images[i].tlut ? 'CI' : FMT_NAMES[v.mesh.images[i].fmt]}
+                    {SIZ_BITS[v.mesh.images[i].siz]} {v.mesh.images[i].width}×{v.mesh.images[i].height}
+                  </span>
+                </div>
+              ))}
+              {v.textures.length > 0 && <h4>Texture table ({v.textures.length})</h4>}
+              {v.textures.map((t, i) => (
+                <div class="mv-row" key={i}>
+                  <span class="meta">{i}</span>
+                  <a
+                    class="lbl"
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      props.open(`tex/${t.id}`);
+                    }}
+                  >
+                    Texture {t.id}
+                  </a>
+                  <span class="meta">
+                    {t.width}×{t.height}
+                  </span>
+                </div>
+              ))}
+            </>
+          )}
+          {tab === 'bones' && (
+            <table class="mv-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Parent</th>
+                  <th>Matrix</th>
+                  <th>Channel</th>
+                  <th>Offset</th>
+                </tr>
+              </thead>
+              <tbody>
+                {v.bones.map((b) => (
+                  <tr key={b.index}>
+                    <td>{b.index}</td>
+                    <td>{b.parent === 0xff ? '–' : b.parent}</td>
+                    <td>{b.matrix}</td>
+                    <td>
+                      {b.channel}
+                      {b.flags ? ` (flags ${b.flags})` : ''}
+                    </td>
+                    <td>{b.offset.map((x) => x.toFixed(2)).join(', ')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {tab === 'file' && (
+            <>
+              <dl class="kv">
+                {v.fields.map((f) => (
+                  <>
+                    <dt title={f.note}>{f.name}</dt>
+                    <dd>{f.value}</dd>
+                  </>
+                ))}
+                <dt>Commands</dt>
+                <dd>{st.commands.toLocaleString()}</dd>
+                <dt>Skipped triangles</dt>
+                <dd>
+                  {st.degenerate} degenerate, {st.dropped} dropped
+                </dd>
+              </dl>
+              <h4>Sections</h4>
+              <table class="mv-table">
+                <tbody>
+                  {v.sections
+                    .filter((s) => s.size)
+                    .map((s) => (
+                      <tr key={s.name + s.offset} title={s.note}>
+                        <td>{s.name}</td>
+                        <td>0x{hex(s.offset)}</td>
+                        <td>{s.size.toLocaleString()} B</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+              <h4>Commands</h4>
+              <p class="fine mono">
+                {Object.entries(st.ops)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([k, n]) => `${k} ${n}`)
+                  .join(' · ')}
+              </p>
+              {v.def && (
+                <button class="btn small" onClick={() => props.open(v.def!)}>
+                  Model definition
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}

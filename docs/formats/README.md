@@ -4,3 +4,5 @@ One file per asset format, written alongside its decoder in `viewer/src/formats/
 comes from the decompiled C (the files cite their sources) and is checked against all four ROMs.
 
 - [containers.md](containers.md): the ROM layout, rzip, the game code block, the asset table tree and the texture pool.
+- [displaylist.md](displaylist.md): the display lists of Conker's F3DEX2-derived microcode: every difference from stock F3DEX2 with its evidence, the segments, the runtime slots and how RDP state becomes a shader.
+- [models.md](models.md): character models (bank 01), model definitions (bank 11), model assets and level geometry (banks 03, 04) and the attachment, particle, swarm and anchor files of bank 09.
