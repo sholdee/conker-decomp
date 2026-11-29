@@ -281,8 +281,8 @@ for (const v of ALL) {
         const covered = rangeBytes(d.covered);
         const cov = rangeBytes([...d.covered, ...(d.padding ?? [])]);
         byFormat[a.format] = (byFormat[a.format] ?? 0) + 1;
-        if (a.format === 'texture' && (d.value as { guess?: boolean }).guess) {
-          // A guessed reading is shown, not counted.
+        if (a.format === 'texture' && ((d.value as { guess?: boolean }).guess || (d.value as { uncounted?: string }).uncounted)) {
+          // A guessed reading, or one only weak evidence decides without a never-loaded proof, is shown, not counted.
           expect(covered, a.id).toBe(0);
           expect(d.warnings?.some((w) => /not counted as covered/.test(w))).toBe(true);
           guessed++;
@@ -295,7 +295,7 @@ for (const v of ALL) {
           unexplained += size - cov;
         }
       }
-      expect(guessed).toBe(textureIndex(ex).stats.guess ?? 0);
+      expect(guessed).toBe((textureIndex(ex).stats.guess ?? 0) + (textureIndex(ex).stats.uncounted ?? 0));
       // ECTS particle files 17 and 18 hold 1 and 3 whole frames (3520 bytes each) past the frameCount of their
       // gParticleTexInfos record; the game never draws them, so they stay uncovered (with a warning).
       expect(unexplained, 'bytes of described textures that are neither read nor zero fill').toBe(v === 'ects' ? 4 * 3520 : 0);
