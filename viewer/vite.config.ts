@@ -1,0 +1,24 @@
+import { defineConfig } from 'vite';
+import preact from '@preact/preset-vite';
+import { execSync } from 'node:child_process';
+
+const commit = (() => {
+  try {
+    return execSync('git rev-parse HEAD').toString().trim();
+  } catch {
+    return 'master';
+  }
+})();
+
+// base './' so the build works from any sub-path (GitHub Pages, a local static server).
+export default defineConfig({
+  base: './',
+  plugins: [preact()],
+  define: { __COMMIT__: JSON.stringify(commit) },
+  worker: { format: 'es' },
+  build: { target: 'es2023', sourcemap: true },
+  test: {
+    include: ['test/**/*.test.ts'],
+    testTimeout: 120_000,
+  },
+} as any);

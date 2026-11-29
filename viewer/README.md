@@ -1,0 +1,26 @@
+# Conker Explorer
+
+An in-browser viewer and extractor for the assets of Conker's Bad Fur Day. You bring your own ROM. It
+is read locally in your browser and is never uploaded.
+
+**Supported ROMs:** US and EU retail, the Oct 2000 debug prototype and the Aug 2000 ECTS prototype,
+in any byte order (.z64, .v64, .n64). The tool identifies the version by SHA-1.
+
+## Use
+```
+cd viewer
+npm install
+npm run dev        # http://localhost:5173
+```
+Drop the ROM onto the page. The browser keeps the ROM in its private storage (OPFS), so you do not
+have to drop it again after a reload. **Forget ROM** deletes it.
+
+## Develop
+- `npm test`: unit tests plus full decodes of the local ROMs. It looks for `../baserom.<ver>.z64` or
+  `$CONKER_ROM_DIR/baserom.<ver>.z64`. It skips a version when it does not find the ROM.
+- `npm run coverage`: decodes everything and writes `coverage.json`, which holds numbers only.
+- `npm run gen`: regenerates `src/gen/` from the decomp's headers and linker map.
+- `npm run build`: typechecks and builds the static site into `dist/`.
+
+How the code is organized, and the rules for adding a format, are in [AGENTS.md](AGENTS.md).
+Format specs are in [`docs/formats/`](../docs/formats/).

@@ -1,0 +1,98 @@
+{
+  "us": {
+    "identifiedPct": 3.4328,
+    "decodedPct": 0,
+    "bytes": {
+      "unknown": 0,
+      "undecoded": 64805177,
+      "decoded": 0,
+      "padding": 503976,
+      "code": 1695703,
+      "meta": 104008
+    },
+    "unknownRanges": 0,
+    "errors": 0,
+    "formats": {
+      "raw": {
+        "assets": 17512,
+        "stored": 64805177,
+        "decodedStored": 0,
+        "unpacked": 77359165,
+        "coveredUnpacked": 0,
+        "errors": 0
+      }
+    }
+  },
+  "eu": {
+    "identifiedPct": 3.0715,
+    "decodedPct": 0,
+    "bytes": {
+      "unknown": 244784,
+      "undecoded": 64802830,
+      "decoded": 0,
+      "padding": 526123,
+      "code": 1431119,
+      "meta": 104008
+    },
+    "unknownRanges": 170,
+    "errors": 0,
+    "formats": {
+      "raw": {
+        "assets": 17513,
+        "stored": 64802830,
+        "decodedStored": 0,
+        "unpacked": 77358075,
+        "coveredUnpacked": 0,
+        "errors": 0
+      }
+    }
+  },
+  "debug": {
+    "identifiedPct": 2.9451,
+    "decodedPct": 0,
+    "bytes": {
+      "unknown": 113475,
+      "undecoded": 65018943,
+      "decoded": 0,
+      "padding": 349866,
+      "code": 1522812,
+      "meta": 103768
+    },
+    "unknownRanges": 134,
+    "errors": 0,
+    "formats": {
+      "raw": {
+        "assets": 17607,
+        "stored": 65018943,
+        "decodedStored": 0,
+        "unpacked": 78171358,
+        "coveredUnpacked": 0,
+        "errors": 0
+      }
+    }
+  },
+  "ects": {
+    "identifiedPct": 14.2657,
+    "decodedPct": 0,
+    "bytes": {
+      "unknown": 130780,
+      "undecoded": 57404535,
+      "decoded": 0,
+      "padding": 7137365,
+      "code": 2235792,
+      "meta": 200392
+    },
+    "unknownRanges": 141,
+    "errors": 0,
+    "formats": {
+      "raw": {
+        "assets": 29125,
+        "stored": 57404535,
+        "decodedStored": 0,
+        "unpacked": 73333207,
+        "coveredUnpacked": 0,
+        "errors": 0
+      }
+    }
+  }
+}
