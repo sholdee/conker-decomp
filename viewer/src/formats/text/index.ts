@@ -22,17 +22,18 @@ import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import { fileTable, pathId } from '../../core/romtable.ts';
 import { nestedRzip } from '../../core/rzip.ts';
-import type { VersionId } from '../../core/versions.ts';
+import { physicalBank, VERSIONS, type VersionId } from '../../core/versions.ts';
 import { fontCharset } from '../font/glyphs.ts';
 import { languageName, markup, plainLine, splitPages, textCodes, tokenize, type TextCodes, type Token } from './codes.ts';
 
-/** Bank numbers per version. US/EU from the C; debug and ECTS by structure (ROM evidence, see docs). */
-export const TEXT_BANKS: Record<VersionId, { context: number; menu: number; voice: number }> = {
-  us: { context: 0x1a, menu: 0x1c, voice: 0x16 },
-  eu: { context: 0x1a, menu: 0x1c, voice: 0x16 },
-  debug: { context: 0x1b, menu: 0x1d, voice: 0x16 },
-  ects: { context: 0x1c, menu: 0x1e, voice: 0x17 },
-};
+/**
+ * This ROM's indices of the text banks: retail 0x1A (context text), 0x1C (menu strings) and 0x16 (voice), mapped
+ * by the version bank map (versions.ts `banks`). US/EU: 0x1A, 0x1C, 0x16; debug 0x1B, 0x1D, 0x16; ECTS 0x1C,
+ * 0x1E, 0x17.
+ */
+export const TEXT_BANKS: Record<VersionId, { context: number; menu: number; voice: number }> = Object.fromEntries(
+  Object.values(VERSIONS).map((v) => [v.id, { context: physicalBank(v, 0x1a)!, menu: physicalBank(v, 0x1c)!, voice: physicalBank(v, 0x16)! }]),
+) as Record<VersionId, { context: number; menu: number; voice: number }>;
 
 /** Context text ids the C treats specially (src: src/game/Text/ContextText/contexttext.c). */
 export const CONTEXT_TEXT_NOTES: Record<number, string> = {
@@ -176,9 +177,9 @@ export const contexttext: FormatModule<ContextTextValue> = {
   id: 'contexttext',
   label: 'Context (hint) text',
   category: 'text',
-  match(a, ex) {
+  match(a) {
     const p = a.path;
-    if (!p || p[0] !== banks(ex).context) return false;
+    if (!p || a.bank !== 0x1a) return false;
     return p.length === 3 || (p.length === 4 && p[3] <= 1);
   },
   describe(a, ex) {
@@ -414,7 +415,7 @@ export const menutext: FormatModule<MenuTextValue> = {
   id: 'menutext',
   label: 'Front-end string bank',
   category: 'text',
-  match: (a, ex) => !!a.path && a.path.length === 3 && a.path[0] === banks(ex).menu,
+  match: (a) => !!a.path && a.path.length === 3 && a.bank === 0x1c,
   describe(a, ex) {
     const [, lang, file] = a.path!;
     let first = '';

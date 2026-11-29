@@ -7,7 +7,7 @@ import { buildBoneMatrices, QUARTER_SINE, type Bone } from '../src/formats/anim/
 import { sampleClipTRS } from '../src/formats/anim/export.ts';
 import { parseAnimHeader } from '../src/formats/anim/header.ts';
 import type { AnimClipValue, AnimTableValue } from '../src/formats/anim/index.ts';
-import { INSTANCE_MODELS, instanceModels, instanceModelShift } from '../src/formats/anim/instance.ts';
+import { INSTANCE_MODELS, bank09Id, instanceModelId, instanceModels, usBank09Id } from '../src/formats/anim/instance.ts';
 import { attachSkeleton, characterSkeleton } from '../src/formats/anim/skeleton.ts';
 import { sineTable } from '../src/formats/anim/sine.ts';
 import { decodeAnimTable } from '../src/formats/anim/table.ts';
@@ -15,17 +15,24 @@ import { ALL, explorer, hasRom } from './roms.ts';
 
 const FORMATS = ['anim-clip', 'anim-table', 'vertex-morph'];
 const BANKS: Record<number, string> = { 0x02: 'anim-clip', 0x0a: 'anim-clip', 0x0f: 'anim-table', 0x13: 'vertex-morph' };
-/** Bytes the decoder cannot claim (docs/formats/anim.md, "Anomalies"): the game never reads them either. */
-const UNCOVERED_CLIPS: Record<string, number> = { 't/2/33/20': 2, 't/2/82/1': 1165, 't/2/83/37': 16 };
-/** The anim tables whose HitReaction pad +0x21 is not 0 (one byte each, never read). */
-const PAD21_TABLES: Record<string, number[]> = {
-  us: [0, 128],
-  eu: [0, 128],
-  debug: [0, 1, 2, 3, 4, 59, 117, 128, 130, 136, 144, 150, 152, 156, 157, 159, 160, 176, 177, 178, 180],
+/**
+ * Bytes the decoder cannot claim (docs/formats/anim.md, "Anomalies"): the game never reads them either. Retail paths
+ * [bank 02, character, entry]; ECTS has the 83 clip at entry 43 and four more short Conker entries (a non-zero
+ * header[9] and frames entries with more frames than the header plays).
+ */
+const UNCOVERED_CLIPS: [number, number, number, number][] = [[0x02, 33, 20, 2], [0x02, 82, 1, 1165]];
+const UNCOVERED_BY_VERSION: Record<string, [number, number, number, number][]> = {
+  us: [[0x02, 83, 37, 16]],
+  eu: [[0x02, 83, 37, 16]],
+  debug: [[0x02, 83, 37, 16]],
+  ects: [[0x02, 83, 43, 16], [0x02, 0, 310, 1], [0x02, 0, 311, 4226], [0x02, 0, 314, 1], [0x02, 0, 315, 6734]],
 };
-const uncovered = (v: string): Record<string, number> => ({
-  ...UNCOVERED_CLIPS,
-  ...Object.fromEntries((PAD21_TABLES[v] ?? []).map((t) => [`t/15/${t}`, 1])),
+/** The anim tables whose HitReaction pad +0x21 is not 0 (one byte each, never read). */
+const PAD21_DEBUG = [0, 1, 2, 3, 4, 59, 117, 128, 130, 136, 144, 150, 152, 156, 157, 159, 160, 176, 177, 178, 180];
+const PAD21_TABLES: Record<string, number[]> = { us: [0, 128], eu: [0, 128], debug: PAD21_DEBUG, ects: PAD21_DEBUG };
+const uncovered = (ex: Awaited<ReturnType<typeof explorer>>, v: string): Record<string, number> => ({
+  ...Object.fromEntries([...UNCOVERED_CLIPS, ...UNCOVERED_BY_VERSION[v]].map(([b, c, e, n]) => [ex.retailId([b, c, e])!, n])),
+  ...Object.fromEntries((PAD21_TABLES[v] ?? []).map((t) => [ex.retailId([0x0f, t])!, 1])),
 });
 
 const f32 = (bits: number) => {
@@ -36,16 +43,17 @@ const f32 = (bits: number) => {
 
 for (const v of ALL) {
   describe.skipIf(!hasRom(v))(`anim ${v}`, () => {
-    it(v === 'ects' ? 'claims nothing in the unmapped ECTS banks' : 'claims every asset of banks 02, 0A, 0F and 13', async () => {
+    it('claims every asset of retail banks 02, 0A, 0F and 13, and nothing else', async () => {
       const ex = await explorer(v);
       for (const a of ex.assets.values()) {
         if (!a.path) continue;
-        if (v === 'ects') expect(FORMATS).not.toContain(a.format);
-        else if (BANKS[a.path[0]]) expect(a.format, a.id).toBe(BANKS[a.path[0]]);
+        const want = typeof a.bank === 'number' ? BANKS[a.bank] : undefined;
+        if (want) expect(a.format, a.id).toBe(want);
+        else expect(FORMATS, a.id).not.toContain(a.format);
       }
     });
 
-    it.skipIf(v === 'ects')('decodes every asset with the expected coverage', { timeout: 240_000 }, async () => {
+    it('decodes every asset with the expected coverage', { timeout: 240_000 }, async () => {
       const ex = await explorer(v);
       const short: Record<string, number> = {};
       const count: Record<string, number> = {};
@@ -57,13 +65,13 @@ for (const v of ALL) {
         const c = rangeBytes(mergeRanges([...d.covered, ...(d.padding ?? [])].map((r) => ({ start: Math.max(0, r.start), end: Math.min(len, r.end) }))));
         if (c < len) short[a.id] = len - c;
       }
-      expect(short).toEqual(uncovered(v));
-      expect(count['anim-clip']).toBeGreaterThan(6000);
+      expect(short).toEqual(uncovered(ex, v));
+      expect(count['anim-clip']).toBeGreaterThan(v === 'ects' ? 5000 : 6000);
       expect(count['anim-table']).toBeGreaterThan(150);
       expect(count['vertex-morph']).toBe(69);
     });
 
-    it.skipIf(v === 'ects')('finds the quarter sine table in the game code', async () => {
+    it('finds the quarter sine table in the game code', async () => {
       const ex = await explorer(v);
       const t = sineTable(ex)!;
       expect(t).not.toBeNull();
@@ -75,49 +83,77 @@ for (const v of ALL) {
       expect(diff).toBe(12);
     });
 
-    it.skipIf(v === 'ects')('pairs each 0A set of the C with a model of the clips\' bone count', async () => {
+    it('pairs each 0A set of the C with a model of the clips\' bone count', async () => {
       const ex = await explorer(v);
-      expect(instanceModelShift(ex)).toBe(v === 'debug' ? -1 : 0);
+      // The prototypes number bank 09 differently (instance.ts BANK09_IDS).
+      expect(instanceModelId(ex, 0x83)).toBe({ us: 0x83, eu: 0x83, debug: 0x82, ects: 0x7c }[v]);
+      expect(instanceModelId(ex, 0xa3)).toBe({ us: 0xa3, eu: 0xa3, debug: 0xa2, ects: undefined }[v]);
       for (const set of Object.keys(INSTANCE_MODELS)) {
-        const models = instanceModels(ex, Number(set))!;
-        const t = ex.node([0x0a, Number(set)])!;
+        const models = instanceModels(ex, Number(set));
+        const t = ex.retailNode([0x0a, Number(set)]);
+        if (!t) continue;
+        expect(models, `set ${set}`).toBeDefined();
         const nbs = new Map<number, number>();
         for (let k = 0; k < t.children!.length; k += 2) {
           const n = t.children![k];
           if (!n.empty) nbs.set(ex.rom[n.rom.start + 1] - 1, (nbs.get(ex.rom[n.rom.start + 1] - 1) ?? 0) + 1);
         }
         const common = [...nbs.entries()].sort((x, y) => y[1] - x[1])[0][0];
-        for (const m of models) expect(attachSkeleton(ex, m)?.bones.length, `set ${set} model 0x${m.toString(16)}`).toBe(common);
+        for (const m of models!) expect(attachSkeleton(ex, m)?.bones.length, `set ${set} model 0x${m.toString(16)}`).toBe(common);
       }
     });
 
-    it.skipIf(v === 'ects')('reads the anim table that the player capture uses', async () => {
+    it.skipIf(v === 'us' || v === 'eu')('maps bank 09 ids one to one, to files with the same header (instance.ts BANK09_IDS)', async () => {
+      const us = await explorer('us');
       const ex = await explorer(v);
-      const d = await ex.decode('t/15/0');
+      const seen = new Map<number, number>();
+      let mapped = 0;
+      const differ: number[] = [];
+      for (let m = 0; us.retailAsset([0x09, m]); m++) {
+        const id = bank09Id(ex, m);
+        if (id === undefined) continue;
+        mapped++;
+        expect(seen.has(id), `ids 0x${m.toString(16)} and 0x${seen.get(id)?.toString(16)} both map to 0x${id.toString(16)}`).toBe(false);
+        seen.set(id, m);
+        expect(usBank09Id(ex, id)).toBe(m);
+        const a = us.unpacked(us.retailAsset([0x09, m])!);
+        const b = ex.unpacked(ex.retailAsset([0x09, id])!);
+        if (!(a.length === b.length && a.subarray(0, 0x20).every((x, i) => x === b[i]))) differ.push(m);
+      }
+      console.log(`${v}: ${mapped} bank 09 ids mapped; header differs for ${differ.map((m) => m.toString(16))}`);
+      // The pairs whose header differs are changed files paired by bone count (see instance.ts).
+      expect(mapped).toBe({ debug: 479, ects: 360 }[v as 'debug' | 'ects']);
+      expect(differ.length).toBe({ debug: 3, ects: 4 }[v as 'debug' | 'ects']);
+    });
+
+    it('reads the anim table that the player capture uses', async () => {
+      const ex = await explorer(v);
+      const d = await ex.decode(ex.retailId([0x0f, 0])!);
       const t = (d.value as AnimTableValue).table;
-      expect(t.entries.length).toBeGreaterThan(800);
+      expect(t.entries.length).toBe({ us: 857, eu: 857, debug: 849, ects: 670 }[v]);
       expect(d.warnings ?? []).toEqual(['hit 7: HitReaction pad +0x21 is not 0']);
-      // Every entry below 30000 names a header in bank 02 [0]; two of them (entries 569 and 846) have an empty frames
-      // entry after it.
+      // Every entry below 30000 names a header in bank 02 [0]; two of them (entries 569 and 846; ECTS: 569) have an
+      // empty frames entry after it.
       const noFrames: number[] = [];
       for (const [i, e] of t.entries.entries()) {
         if (e.asset >= 30000) continue;
-        expect(ex.asset(`t/2/0/${e.asset}`), `entry ${i}`).toBeDefined();
-        if (!ex.asset(`t/2/0/${e.asset + 1}`)) noFrames.push(i);
+        expect(ex.retailAsset([0x02, 0, e.asset]), `entry ${i}`).toBeDefined();
+        if (!ex.retailAsset([0x02, 0, e.asset + 1])) noFrames.push(i);
       }
-      expect(noFrames).toEqual([569, 846]);
+      expect(noFrames).toEqual(v === 'ects' ? [569] : [569, 846]);
     });
 
-    it.skipIf(v === 'ects')('exports a clip as JSON and as a glTF animation', async () => {
+    it('exports a clip as JSON and as a glTF animation', async () => {
       const ex = await explorer(v);
-      const files = await ex.export('t/2/0/0', 'clip-gltf');
+      const clip = ex.retailId([0x02, 0, 0])!;
+      const files = await ex.export(clip, 'clip-gltf');
       const g = JSON.parse(files[0].data as string);
       expect(g.nodes.length).toBe(28);
       expect(g.animations[0].channels.length).toBe(28 * 3);
       for (const acc of g.accessors) expect(acc.count).toBeGreaterThan(0);
-      const j = JSON.parse((await ex.export('t/2/0/0', 'clip-json'))[0].data as string);
+      const j = JSON.parse((await ex.export(clip, 'clip-json'))[0].data as string);
       expect(j.frames.length).toBe(j.numFrames);
-      const value = (await ex.decode('t/2/0/0')).value as AnimClipValue;
+      const value = (await ex.decode(clip)).value as AnimClipValue;
       const trs = sampleClipTRS(value, value.skeleton!.bones);
       for (const b of trs.bones) for (let i = 0; i < b.r.length; i += 4) expect(Math.hypot(b.r[i], b.r[i + 1], b.r[i + 2], b.r[i + 3])).toBeCloseTo(1, 5);
     });

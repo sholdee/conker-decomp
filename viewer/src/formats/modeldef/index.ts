@@ -8,7 +8,7 @@ import type { Range } from '../../core/bytes.ts';
 import { s16, s8, u16, u32 } from '../../core/bytes.ts';
 import type { FormatModule } from '../../core/format.ts';
 import { CHARACTER_TYPE } from '../../gen/names.ts';
-import { classifyRest, hasRetailBanks, readSections } from '../model/common.ts';
+import { classifyRest, readSections } from '../model/common.ts';
 
 export interface DefField {
   offset: number;
@@ -127,18 +127,18 @@ export function decodeModelDef(b: Uint8Array): { value: ModelDefValue; covered: 
 export const modeldef: FormatModule<ModelDefValue> = {
   id: 'modeldef',
   label: 'Model definition',
-  match: (a, ex) => hasRetailBanks(ex) && a.path?.length === 2 && a.path[0] === 0x11,
+  match: (a) => a.bank === 0x11 && a.path?.length === 2,
   describe: (a) => ({ note: `ModelDef of ${CHARACTER_TYPE[a.path![1]] ?? 'model ' + a.path![1]} (gModelDefs)` }),
   decode(b, a, ex) {
     const d = decodeModelDef(b);
-    const model = `t/1/${a.path![1]}`;
-    const has = !!ex.asset(model);
+    const model = ex.retailId([0x01, a.path![1]]);
+    const has = !!model;
     return {
       value: { ...d.value, model: has ? model : undefined },
       covered: d.covered,
       padding: d.padding,
       warnings: d.warnings.length ? d.warnings : undefined,
-      links: has ? [{ id: model, rel: 'model' }] : [],
+      links: model ? [{ id: model, rel: 'model' }] : [],
     };
   },
 };

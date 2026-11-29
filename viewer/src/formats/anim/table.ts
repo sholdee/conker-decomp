@@ -117,7 +117,9 @@ export function decodeAnimTable(b: Uint8Array): { table: AnimTable; covered: Ran
   }
   sections.push({ name: 'entries', start: T, end: o + 8 });
 
-  // Timed event lists (several entries can share one).
+  // Timed event lists (several entries can share one). The header's sections bound them: in two ECTS tables
+  // (prototype data) a list has no 999 entry before the reactions, and event_runTimedEvents would read on into them.
+  const bounds = [header.scripts, header.hits, header.reactions].filter((x) => x > 0);
   const lists = new Map<number, TimedEvent[]>();
   for (const e of entries) {
     if (!e.eventsAt) continue;
@@ -127,6 +129,10 @@ export function decodeAnimTable(b: Uint8Array): { table: AnimTable; covered: Ran
       let p = e.eventsAt;
       for (;;) {
         if (p + 12 > b.length) throw new Error(`event list at 0x${e.eventsAt.toString(16)} has no end`);
+        if (p > e.eventsAt && bounds.includes(p)) {
+          warnings.push(`event list at 0x${e.eventsAt.toString(16)} has no end entry (time >= 900) before the section at 0x${p.toString(16)}; the game reads on into it`);
+          break;
+        }
         const time = f32(b, p);
         list.push({ time, id: b[p + 7], parameter: s32(b, p + 8) });
         pads.push({ start: p + 4, end: p + 7 }); // TimedEvent.pad[3]

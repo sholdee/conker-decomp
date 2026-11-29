@@ -1,9 +1,11 @@
 // The .data tables the run-time state needs, read from the ROM's own game data. docs/formats/runtime.md.
 //
 // The texture id words (src/game/Texture/TextureTables/texturetables.c, a data-only unit) are read
-// relative to its first word D_80090150. The US address comes from the linker map (src/gen/symbols.us.ts);
-// in the other versions the unit is found by its shape (see findTextureTables). The other tables are
-// read in the US ROM only, by their symbols; the other versions fall back to labelled defaults.
+// relative to its first word D_80090150. The US address comes from the linker map (src/gen/symbols.us.ts),
+// the EU and debug ones from versions.ts (same layout; findTextureTables finds the unit by its shape). The ECTS
+// prototype lays the unit out differently: versions.ts `textureTables` maps runs of US words to its words.
+// The other tables are read by their symbols (versions.ts `symbols`); without one a version falls back to
+// labelled defaults.
 
 import { f32, u32 } from '../core/bytes.ts';
 import type { GameCode } from '../core/gamecode.ts';
@@ -35,9 +37,12 @@ export function findTextureTables(d: Uint8Array): number {
 /** The game tables a version provides. Structured-clone-able. */
 export interface GameTables {
   version: string;
-  /** Offset of D_80090150 in .data, or -1 when the unit was not found. */
+  /** Offset of D_80090150 in .data, or -1 when the unit was not found (or is relocated, see textureWords). */
   textureTablesAt: number;
-  /** The unit's words (a copy), so that the tables travel with a decoded value. */
+  /**
+   * The unit's words (a copy, in the US layout), so that the tables travel with a decoded value. For a version with
+   * `textureTables` runs, the words outside every run are 0 (no counterpart known).
+   */
   textureWords?: Uint32Array;
   /** gCosTable (65 floats, a quarter turn of 256 binary-angle steps), when known. */
   cosTable?: number[];
@@ -59,8 +64,17 @@ export function readGameTables(g: GameCode, v: VersionInfo): GameTables {
     const o = vram - g.dataVram;
     return o >= 0 && o < d.length ? o : -1;
   };
-  let t = at('D_80090150');
-  if (t < 0 || findTextureTables(d.subarray(t, t + 0xa0)) !== 0) t = findTextureTables(d);
+  if (v.textureTables && g.dataVram !== undefined) {
+    // A relocated unit: copy each run of US words from where this version keeps it.
+    const w = new Uint32Array(TEXTURE_TABLES_SIZE / 4);
+    for (const [usOff, len, vram] of v.textureTables) {
+      const o = vram - g.dataVram;
+      for (let k = 0; k < len; k += 4) if (o + k + 4 <= d.length && usOff + k < TEXTURE_TABLES_SIZE) w[(usOff + k) / 4] = u32(d, o + k);
+    }
+    out.textureWords = w;
+  }
+  let t = out.textureWords ? -1 : at('D_80090150');
+  if (!out.textureWords && (t < 0 || findTextureTables(d.subarray(t, t + 0xa0)) !== 0)) t = findTextureTables(d);
   if (t >= 0 && t + TEXTURE_TABLES_SIZE <= d.length) {
     out.textureTablesAt = t;
     const w = new Uint32Array(TEXTURE_TABLES_SIZE / 4);

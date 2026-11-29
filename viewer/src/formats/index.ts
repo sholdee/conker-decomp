@@ -18,6 +18,7 @@ import { model } from './model/index.ts';
 import { anchorset, attachmodel, levelmodels, modelasset, swarmmodel } from './modelasset/index.ts';
 import { modeldef } from './modeldef/index.ts';
 import { pathgraph } from './pathgraph/index.ts';
+import { PROTO_FORMATS } from './proto/index.ts';
 import { savedata } from './savedata/index.ts';
 import { taskScript, taskTable } from './script/index.ts';
 import { spawnPaths, spawnRecords, spawnSounds } from './spawn/index.ts';
@@ -65,6 +66,8 @@ export const FORMATS: FormatModule[] = [
   hudwater as FormatModule,
   pathgraph as FormatModule,
   camshake as FormatModule,
+  // the prototype-only banks (before00, after17)
+  ...PROTO_FORMATS,
   // the audio microcode regions (rspboot, text, data); the game synth runs it (src/audio/)
   audioUcode as FormatModule,
   // code and RSP microcode disassembly (fixed/init, game/code, game/data, debugger, ucode)

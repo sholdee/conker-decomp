@@ -20,13 +20,13 @@ import type { DecodedImage } from '../../n64/texprovider.ts';
 import type { ModelRuntime } from '../../runtime/model.ts';
 import { levelTileSizes, type LevelState } from '../../runtime/level.ts';
 import { assetRuntime, attachmentRuntime, levelRuntime, runtimeLinks } from '../model/runtime.ts';
+import { usBank09Id } from '../anim/instance.ts';
 import { G, GM, MV } from '../../n64/gbi.ts';
 import {
   ACTOR_STATE,
   LEVEL_STATE,
   WORLD_OBJECT_STATE,
   classifyRest,
-  hasRetailBanks,
   readBones,
   readSections,
   renderModeSegment,
@@ -264,7 +264,7 @@ function levelUnreadNormals(b: Uint8Array, sections: ModelSectionInfo[], covered
 // ---- ModelAsset (bank 3, bank 9) --------------------------------------------------------------------
 
 function decodeAsset(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedModel> {
-  const world = a.path![0] === 0x03;
+  const world = a.bank === 0x03; // the retail bank: ECTS keeps bank 03 at physical 04 (core/versions.ts)
   const p = readAsset(b, 0, b.length, '');
   const segments: (Segment | undefined)[] = [];
   segments[0] = { kind: 'data', bytes: b, base: 0, label: 'file', track: true };
@@ -285,7 +285,7 @@ function decodeAsset(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedMode
     tables,
     fields: [{ name: 'vertices', value: p.vertexCount }, ...(p.colorGroups ? [{ name: 'vertex colour groups', value: p.colorGroups }] : [])],
     materials: p.materials ? [{ part: 0, label: '', ...p.materials, header: false }] : [],
-    runtime: (mesh, images) => assetRuntime(ex, mesh, images, a.path![0], a.path![1]),
+    runtime: (mesh, images) => assetRuntime(ex, mesh, images, a.bank as number, a.path![1]),
   });
 }
 
@@ -300,9 +300,9 @@ export const modelasset: FormatModule<DecodedModel> = {
   id: 'modelasset',
   label: 'Model asset',
   match(a, ex) {
-    if (!hasRetailBanks(ex) || a.path?.length !== 2) return false;
-    if (a.path[0] === 0x03) return true;
-    if (a.path[0] !== 0x09) return false;
+    if (a.path?.length !== 2) return false;
+    if (a.bank === 0x03) return true;
+    if (a.bank !== 0x09) return false;
     try {
       return isAsset(ex.unpacked(a));
     } catch {
@@ -394,7 +394,7 @@ function decodeLevel(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedMode
 export const levelmodels: FormatModule<DecodedModel> = {
   id: 'levelmodels',
   label: 'Level geometry',
-  match: (a, ex) => hasRetailBanks(ex) && a.path?.length === 2 && a.path[0] === 0x04,
+  match: (a) => a.bank === 0x04 && a.path?.length === 2,
   decode: decodeLevel,
 };
 
@@ -450,7 +450,8 @@ function decodeAttach(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedMod
       { name: 'display lists', value: offsets.length },
       { name: 'bones', value: bones.length },
     ],
-    runtime: (mesh, images) => attachmentRuntime(ex, mesh, images, a.path![1]),
+    // The runtime knows the attachment models by their US ids (runtime/attach.ts).
+    runtime: (mesh, images) => attachmentRuntime(ex, mesh, images, usBank09Id(ex, a.path![1]) ?? -1),
   });
 }
 
@@ -465,7 +466,7 @@ export const attachmodel: FormatModule<DecodedModel> = {
   id: 'attachmodel',
   label: 'Attachment model',
   match(a, ex) {
-    if (!hasRetailBanks(ex) || a.path?.length !== 2 || a.path[0] !== 0x09) return false;
+    if (a.bank !== 0x09 || a.path?.length !== 2) return false;
     try {
       return isAttach(ex.unpacked(a));
     } catch {
@@ -528,7 +529,7 @@ export const swarmmodel: FormatModule<DecodedModel> = {
   id: 'swarmmodel',
   label: 'Swarm model',
   match(a, ex) {
-    if (!hasRetailBanks(ex) || a.path?.length !== 2 || a.path[0] !== 0x09) return false;
+    if (a.bank !== 0x09 || a.path?.length !== 2) return false;
     try {
       const b = ex.unpacked(a);
       return sectionCount(b) === 4 && u32(b, 0) === SWARM_HEADER;
@@ -569,7 +570,7 @@ export const anchorset: FormatModule<AnchorSet> = {
   label: 'Bone anchor set',
   category: 'data',
   match(a, ex) {
-    if (!hasRetailBanks(ex) || a.path?.length !== 2 || a.path[0] !== 0x09) return false;
+    if (a.bank !== 0x09 || a.path?.length !== 2) return false;
     try {
       return isAnchorSet(ex.unpacked(a));
     } catch {

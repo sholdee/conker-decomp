@@ -122,7 +122,7 @@ every byte of the file, with a mip chain when one is needed.
    apart: 0xA00 bytes or 0x420 bytes. The table is found by its shape: 7 pointers to the seven 20-byte arrays
    just before it. This also gives the VRAM base of `.data` for EU, debug and ECTS. `env_drawSkyFace` draws six
    more tiles in set 1, face 2, rows 4-6 of columns 2-3 once `D_800DBEAC` is set: `&D_1673[col * 3 + row - 10]`.
-4. **Display lists** in banks 01, 03, 04, 06, 09, 10 and 11 (all banks on ECTS), and the static `Gfx` lists in
+4. **Display lists** in retail banks 01, 03, 04, 06, 09, 10 and 11 (matched by `asset.bank` in every version), and the static `Gfx` lists in
    `.data`. `n64/gbi.ts` follows the RDP texture state through every 8-byte aligned command, and rejects
    commands whose reserved bits are set. These commands are used: `G_SETTIMG`, `G_SETTILE`, `G_LOADBLOCK`,
    `G_LOADTILE`, `G_LOADTLUT`, `G_SETTILESIZE`, the TLUT bits of `G_SETOTHERMODE_H` and `G_RDPSETOTHERMODE`.
@@ -293,4 +293,5 @@ vertex. The view flips the image so it stands upright.
   index reads such textures as linear, which may be wrong for them. `blockLoad` could simulate them.
 - `ringeffect.c` loads `gEffectTextures[67]` as a CI4 mip chain (tiles 1-5) under an IA4 render tile at TMEM
   0xBC. That texture is already decided by its `TextureDesc`; the mixed tile setup is not modelled.
-- The debug ROM's bank 1D and the ECTS bank meanings are not mapped.
+- ECTS particle files 17 and 18 hold 6 and 8 frames where `gParticleTexInfos` says 5. The decoder shows the extra
+  frames but leaves them uncovered, since `sprite_setupParticleSlot` draws only `frameCount` of them (14080 bytes).

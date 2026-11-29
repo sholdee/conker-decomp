@@ -237,7 +237,9 @@ for (const v of ALL) {
       expect(total).toBe(ex.pool!.items.filter((t) => !t.empty).length);
       // Most textures are read from the game's own descriptions.
       expect((idx.stats.guess ?? 0) / total).toBeLessThan(v === 'ects' ? 0.35 : 0.25);
-      if (v !== 'ects') expect(idx.particles?.length).toBeGreaterThanOrEqual(69);
+      expect(idx.particles?.length).toBeGreaterThanOrEqual(69);
+      // gParticleTexInfos is read where versions.ts puts it (ECTS: the fuzzy findTable match).
+      expect(ex.version.dataVram + idx.particleAt!).toBe(ex.version.symbols.gParticleTexInfos);
       // Every code-cited texture this version has is read from its call site.
       for (const c of CODE_TEXTURES) {
         const id = codeTextureId(v, c.id);
@@ -294,12 +296,12 @@ for (const v of ALL) {
         }
       }
       expect(guessed).toBe(textureIndex(ex).stats.guess ?? 0);
-      expect(unexplained, 'bytes of described textures that are neither read nor zero fill').toBe(0);
+      // ECTS particle files 17 and 18 hold 1 and 3 whole frames (3520 bytes each) past the frameCount of their
+      // gParticleTexInfos record; the game never draws them, so they stay uncovered (with a warning).
+      expect(unexplained, 'bytes of described textures that are neither read nor zero fill').toBe(v === 'ects' ? 4 * 3520 : 0);
       expect(byFormat.texture).toBe(ex.pool!.items.filter((t) => !t.empty).length);
-      if (v === 'us' || v === 'eu') {
-        expect(byFormat['particle-texture']).toBe(56);
-        expect(byFormat['hud-image-ids']).toBe(1);
-      }
+      expect(byFormat['particle-texture']).toBe(v === 'us' || v === 'eu' ? 56 : 60);
+      expect(byFormat['hud-image-ids']).toBe(1);
     });
 
     it('exports PNGs', async () => {

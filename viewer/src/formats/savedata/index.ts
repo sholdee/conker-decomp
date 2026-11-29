@@ -10,7 +10,7 @@
 import type { FormatModule } from '../../core/format.ts';
 import { LEVEL_ID } from '../../gen/names.ts';
 import { prettyEnum } from '../../core/banks.ts';
-import { inBank, versionBank } from '../datakit/bank.ts';
+import { inBank } from '../datakit/bank.ts';
 import { baseName, csvFile, jsonFile } from '../datakit/export.ts';
 
 /** One field of the 0x80-byte EEPROM save file (save_writeSlot order). */
@@ -81,7 +81,7 @@ export const savedata: FormatModule<SaveLayout> = {
       // src: src/game/Save/SaveData/savedata.c:save_readFile - mask = 1 << (gSaveEntryBits[i] - 1)
       const bits = b[i];
       if (bits > 64) warnings.push(`level ${i}: ${bits} bits is more than the s64 entry holds`);
-      const cut = ex.node([versionBank(ex.version.id, 0x06), i]);
+      const cut = ex.retailNode([0x06, i]);
       entries.push({
         level: i,
         levelName: LEVEL_ID[i],

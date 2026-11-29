@@ -178,7 +178,11 @@ EU decodes the same as US. The debug prototype has a few more files (995 in thes
 two undecoded blocks of bank 04. Its bank 09 ids are shifted: the swarm models are 0xAC-0xB6 and the
 anchor sets 0x1AE-0x1C2, and 0x1C3-0x1C4 are model assets; the layout matching finds all of them. One
 of its levels (`t/4/68`) has a level mesh `materials` section without the two leading words. The ECTS
-prototype numbers its banks differently, so the model formats do not claim anything there yet.
+prototype numbers its banks differently (every bank one higher); the modules match `asset.bank`, so they claim its
+files too, with the same layouts: 182 character models, 182 model definitions, 69 level files, 75 object models and
+422 bank 09 files (15 anchor sets, 11 swarm models). Six of its level files keep blocks of vertices that no display
+list reads (levels 4, 34, 57, 58, 60 and 61: 35,264 bytes; US has two of these, 1,920 bytes). Its `.data` has no copy
+of the two NoZ effect render mode tables.
 
 ## Export
 

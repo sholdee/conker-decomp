@@ -497,7 +497,7 @@ interface Counts {
   problems: string[];
 }
 
-describe.each(ALL.filter((v) => v !== 'ects'))('runtime sweep %s', (v) => {
+describe.each(ALL)('runtime sweep %s', (v) => {
   it.skipIf(!hasRom(v))('resolves every runtime slot to a texture or a labelled default', async () => {
     const ex = await explorer(v);
     const c: Counts = { models: 0, withSlots: 0, slots: 0, game: 0, fallback: 0, none: 0, bySource: {}, variants: 0, scrolls: {}, problems: [] };
@@ -544,9 +544,8 @@ describe.each(ALL.filter((v) => v !== 'ects'))('runtime sweep %s', (v) => {
     }
     console.log(`runtime ${v}: ${c.models} models, ${c.withSlots} with runtime texture slots; ${c.slots} slots: ${c.game} by game logic, ${c.fallback} labelled defaults, ${c.none} not bound (labelled); ${c.variants} variants; scrolls ${JSON.stringify(c.scrolls)}`);
     console.log(`runtime ${v} by format: ${JSON.stringify(c.bySource)}`);
-    if (v === 'us') {
-      expect(c.problems).toEqual([]);
-      expect(c.game).toBeGreaterThan(0);
-    } else expect(c.problems.filter((p) => p.includes('no runtime entry') || p.includes('no note'))).toEqual([]);
+    // Every version: the .data tables come from versions.ts (ECTS: the relocated texturetables.c runs).
+    expect(c.problems).toEqual([]);
+    expect(c.game).toBeGreaterThan(200);
   });
 });

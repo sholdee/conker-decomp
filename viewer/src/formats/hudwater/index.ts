@@ -10,6 +10,7 @@
 import type { FormatModule } from '../../core/format.ts';
 import { s16 } from '../../core/bytes.ts';
 import { bankAssetId, entryIndex, inBank } from '../datakit/bank.ts';
+import { bank09Id } from '../anim/instance.ts';
 import { baseName, csvFile, jsonFile, objFile } from '../datakit/export.ts';
 
 export interface WaterBase {
@@ -41,7 +42,9 @@ export const hudwater: FormatModule<WaterShape> = {
       const o = i * SIZE;
       verts.push({ ob: [s16(b, o), s16(b, o + 2), s16(b, o + 4)], cn: [b[o + 6], b[o + 7], b[o + 8], b[o + 9]] });
     }
-    const model = bankAssetId(ex, 0x09, MODEL);
+    // MODEL is a US id; the prototypes number bank 09 differently (anim/instance.ts bank09Id).
+    const id = bank09Id(ex, MODEL);
+    const model = id === undefined ? undefined : bankAssetId(ex, 0x09, id);
     return {
       value: { index: entryIndex(a), verts, model: MODEL },
       covered: [{ start: 0, end: n * SIZE }],

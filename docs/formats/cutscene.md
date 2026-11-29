@@ -22,10 +22,9 @@ In ECTS the explorer's table walk cannot tell a SeqFile from a ROM table, so it 
 The decoder claims the header entry `t/7/L/C/0` as the cutscene (the whole file is read from the parent
 node) and the other entries as `cutscene-part`.
 
-ECTS bank 06 is **not** cutscene data, although the explorer's bank table labels it "Cutscenes".
-Its 37 entries do not have the SeqFile shape (`looksLikeSeqFile` is false; many start with
-`0xFFFF…`, others with other data) and stay `raw`. Only ECTS bank 07 holds the cutscenes. What ECTS
-bank 06 holds is still to be identified, and its bank label is misleading for that version.
+ECTS bank 06 is retail bank 05 (the collision quadtree bitmaps and their code tables, [leveldata.md](leveldata.md)),
+by the bank map of [containers.md](containers.md). The decoders match `asset.bank`, so the cutscene module claims ECTS
+bank 07 and the quadtree formats claim bank 06.
 
 ## File layout (`cutscene_start`)
 ```
@@ -182,7 +181,6 @@ anchor) is a runtime step that a standalone view cannot do — without an anchor
   WebVTT export; SRT has no comment syntax).
 - `targetId` → spawn → `CharacterType`: resolve the object of a type-2 / type-3 track through the
   level's spawn list (bank 0x0B) once that decoder lands, and link the character and model.
-- ECTS bank 06 (37 entries, not SeqFiles): identify it.
 - The `interp` values other than 0 and 1, and the leftover bytes in the header events, may be tool
   leftovers; the game ignores them.
 - On a curved segment `cutscene_getTrackHeading` takes start − end of the arc sample, on a straight

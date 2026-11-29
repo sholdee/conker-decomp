@@ -63,7 +63,16 @@ export interface VersionInfo {
   fixed: FixedRegion[];
   /** Known .data addresses for this version (VRAM). US values are generated from the linker map. */
   symbols: Partial<Record<DataSymbol, number>>;
-  /** True once every decoder is verified against this version (UI shows a warning otherwise). */
+  /**
+   * texturetables.c (src/game/Texture/TextureTables) when this version lays it out differently from US: runs of
+   * [offset from US D_80090150, bytes, VRAM in this version]. A word of the US unit outside every run has no known
+   * counterpart. Absent: the unit has the US layout from `symbols.D_80090150` (or where findTextureTables finds it).
+   */
+  textureTables?: readonly (readonly [number, number, number])[];
+  /**
+   * True once every decoder is checked against this version (UI shows a warning otherwise). What "checked" means is in
+   * docs/formats/containers.md, "Verified versions"; test/versions.test.ts asserts the ROM-wide part of it.
+   */
   verified: boolean;
 }
 
@@ -78,6 +87,47 @@ const RETAIL_BANKS: readonly number[] = Array.from({ length: 0x1e }, (_, i) => i
 const DEBUG_BANKS: readonly BankKey[] = [...RETAIL_BANKS.slice(0, 0x18), 'after17', ...RETAIL_BANKS.slice(0x18)];
 /** ECTS: the `before00` bank first, then the debug layout. */
 const ECTS_BANKS: readonly BankKey[] = ['before00', ...DEBUG_BANKS];
+
+/** US D_80090150 and the size of texturetables.c (src/game/Texture/TextureTables/texturetables.c). */
+const TEX_UNIT_US = US_SYMBOLS.D_80090150;
+const TEX_UNIT_SIZE = 0x1820;
+const texUnitSymbols = (Object.keys(US_SYMBOLS) as DataSymbol[]).filter((k) => US_SYMBOLS[k] >= TEX_UNIT_US && US_SYMBOLS[k] < TEX_UNIT_US + TEX_UNIT_SIZE);
+
+/** The texturetables.c symbols of a version whose unit has the US layout, from the VRAM of its first word. */
+function texUnitAt(start: number): Partial<Record<DataSymbol, number>> {
+  return Object.fromEntries(texUnitSymbols.map((k) => [k, start + US_SYMBOLS[k] - TEX_UNIT_US]));
+}
+
+/** The texturetables.c symbols that lie in one of a relocated unit's runs (VersionInfo.textureTables). */
+function texUnitRuns(runs: readonly (readonly [number, number, number])[]): Partial<Record<DataSymbol, number>> {
+  const out: Partial<Record<DataSymbol, number>> = {};
+  for (const k of texUnitSymbols) {
+    const o = US_SYMBOLS[k] - TEX_UNIT_US;
+    const r = runs.find(([u, len]) => o >= u && o < u + len);
+    if (r) out[k] = r[2] + o - r[0];
+  }
+  return out;
+}
+
+/**
+ * ECTS texturetables.c (prototype only): runs [offset from US D_80090150, bytes, ECTS VRAM]. Found by aligning the
+ * US unit's words with ECTS .data 0x80077300-0x80079400, a US texture id matching where the ECTS word is the id of
+ * the byte-identical ECTS pool texture. Kept: the runs with no mismatching id and at least one matching id per 16
+ * words (36 runs, 848 of the 1544 US words, 493 of them matching ids). The unit's first 0x9C bytes (D_80090150 to
+ * D_800901F0, the ids of textures that changed) and most of its TextureDescs (US +0x9B4 to +0x1378) have no run.
+ * test/versions.test.ts re-checks every run.
+ */
+const ECTS_TEXTURE_TABLES: readonly (readonly [number, number, number])[] = [
+  [0x9c, 0x38, 0x800774ec], [0xe0, 0x3ac, 0x80077524], [0x48c, 0xc, 0x800778dc], [0x498, 0x180, 0x800778f4],
+  [0x618, 0x20, 0x80077ad4], [0x638, 0x4, 0x80077af8], [0x63c, 0x8c, 0x80077b08], [0x6c8, 0x8, 0x80077bac],
+  [0x6d0, 0x8, 0x80077bb8], [0x6d8, 0x4, 0x80077bc4], [0x6dc, 0x8, 0x80077bcc], [0x6e4, 0xc, 0x80077bd8],
+  [0x6f0, 0x10, 0x80077be8], [0x700, 0xc, 0x80077c08], [0x70c, 0x1c, 0x80077c18], [0x728, 0x4, 0x80077c38],
+  [0x72c, 0x4, 0x80077c40], [0x730, 0x4, 0x80077ccc], [0x734, 0xc, 0x80077d38], [0x740, 0x70, 0x80077d48],
+  [0x7b0, 0x14, 0x80077dbc], [0x7c4, 0x58, 0x80077ddc], [0x81c, 0x1c, 0x80077e38], [0x838, 0xc, 0x80077e58],
+  [0x844, 0xc0, 0x80077e68], [0x914, 0x90, 0x80077f28], [0x9a4, 0x10, 0x80077fd8], [0x1378, 0x60, 0x800789e0],
+  [0x13d8, 0x14, 0x80078a48], [0x13ec, 0x94, 0x80078a60], [0x1480, 0x8, 0x80078b1c], [0x1488, 0x90, 0x80078b54],
+  [0x154c, 0xac, 0x80078be4], [0x161c, 0x78, 0x80078c90], [0x1694, 0xc8, 0x80078d14], [0x175c, 0xb8, 0x80078de8],
+];
 
 /** The fixed regions in front of the game code. All four ROMs have the same six, at different offsets. */
 function bootRegions(r: { initData: number; ucode: number; font: number; game: number }): FixedRegion[] {
@@ -125,7 +175,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     banks: RETAIL_BANKS,
     fixed: bootRegions({ initData: 0x290d0, ucode: 0x2d4b0, font: 0x40f10, game: 0x42450 }),
     symbols: { ...US_SYMBOLS },
-    verified: false,
+    verified: true,
   },
   eu: {
     id: 'eu',
@@ -140,9 +190,26 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     rootTable: 0xab2240,
     banks: RETAIL_BANKS,
     fixed: bootRegions({ initData: 0x29400, ucode: 0x2d810, font: 0x41270, game: 0x427b0 }),
-    // Found by findTable (core/signature.ts) from the US tables; test/versions.test.ts repeats the search.
-    symbols: { gTextureRomSizes: 0x800920d0, gParticleTexInfos: 0x80096090 },
-    verified: false,
+    // How each address was found is in docs/formats/containers.md ("Tables in the .data of other versions");
+    // test/versions.test.ts repeats every search.
+    symbols: {
+      gTextureRomSizes: 0x800920d0,
+      gParticleTexInfos: 0x80096090,
+      D_80084930: 0x80084cc0,
+      D_800915DC: 0x8009198c,
+      gScriptStartHandlers: 0x800887c0,
+      ...texUnitAt(0x80090500),
+      gCosTable: 0x8009a5e0,
+      gTintPresets: 0x800a30a0,
+      gTintPresetSteps: 0x800a30b8,
+      gTintPresetAmps: 0x800a30bc,
+      gTintPresetTargets: 0x800a30d4,
+      gRandomState: 0x80088950,
+      gSkyTextureSets: 0x8008955c,
+      gLevelAssetLists: 0x80082eb0,
+      gGroupedObjectDefaults: 0x800a2a90,
+    },
+    verified: true,
   },
   debug: {
     id: 'debug',
@@ -157,8 +224,24 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     rootTable: 0xabbd00,
     banks: DEBUG_BANKS,
     fixed: bootRegions({ initData: 0xa4e0, ucode: 0xd2b0, font: 0x20d10, game: 0x22240 }),
-    symbols: { gTextureRomSizes: 0x8006b000, gParticleTexInfos: 0x8006ef60 },
-    verified: false,
+    symbols: {
+      gTextureRomSizes: 0x8006b000,
+      gParticleTexInfos: 0x8006ef60,
+      D_80084930: 0x8005cfc0,
+      D_800915DC: 0x8006a5cc,
+      gScriptStartHandlers: 0x80060ad0, // the dispatcher's address (manifest.ts findHandlerDispatcher); 8 zero bytes after the records
+      ...texUnitAt(0x80069140),
+      gCosTable: 0x800734c0,
+      gTintPresets: 0x8007bf30,
+      gTintPresetSteps: 0x8007bf48,
+      gTintPresetAmps: 0x8007bf4c,
+      gTintPresetTargets: 0x8007bf64,
+      gRandomState: 0x80060c60,
+      gSkyTextureSets: 0x800623bc,
+      gLevelAssetLists: 0x8005b0f0,
+      gGroupedObjectDefaults: 0x8007b930,
+    },
+    verified: true,
   },
   ects: {
     id: 'ects',
@@ -173,9 +256,28 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     rootTable: 0xb802e0,
     banks: ECTS_BANKS,
     fixed: bootRegions({ initData: 0x9db0, ucode: 0xcaf0, font: 0x20550, game: 0x21a30 }),
-    // gParticleTexInfos is a fuzzy match: 67 of the 69 US records are equal.
-    symbols: { gTextureRomSizes: 0x800794a0, gParticleTexInfos: 0x8007d8d0 },
-    verified: false,
+    // gParticleTexInfos and gGroupedObjectDefaults are fuzzy matches (67 of 69 and 102 of 114 US records equal).
+    // No gLevelAssetLists: the ECTS LevelHeader has no assetList (formats/leveldata/structs.ts).
+    // gScriptStartHandlers: where func_150AE0F8 loads it (manifest.ts findHandlerDispatcher); the tables do not follow
+    // the task records there (0x124 bytes of other data come between).
+    symbols: {
+      gTextureRomSizes: 0x800794a0,
+      gParticleTexInfos: 0x8007d8d0,
+      D_80084930: 0x8006ab00,
+      D_800915DC: 0x80078b58,
+      ...texUnitRuns(ECTS_TEXTURE_TABLES),
+      gCosTable: 0x800815e0,
+      gTintPresets: 0x800897f0,
+      gTintPresetSteps: 0x80089808,
+      gTintPresetAmps: 0x8008980c,
+      gTintPresetTargets: 0x80089824,
+      gRandomState: 0x8006ea70,
+      gSkyTextureSets: 0x8006fd54,
+      gGroupedObjectDefaults: 0x800892f0,
+      gScriptStartHandlers: 0x8006e8e0,
+    },
+    textureTables: ECTS_TEXTURE_TABLES,
+    verified: true,
   },
 };
 

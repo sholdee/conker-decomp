@@ -74,7 +74,7 @@ export interface LevelGeometrySource {
  */
 export const TEMP_LEVEL_GEOMETRY: LevelGeometrySource = {
   map0Model(ex, level) {
-    const a = ex.asset(`t/4/${level}`);
+    const a = ex.retailAsset([0x04, level]);
     if (!a) return null;
     const b = ex.unpacked(a);
     const e = fileTable(b)[0];

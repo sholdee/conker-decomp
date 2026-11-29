@@ -26,7 +26,7 @@ import { sineTable } from '../anim/sine.ts';
 import { characterSkeleton } from '../anim/skeleton.ts';
 import { decodeAnimTable } from '../anim/table.ts';
 import { bankAssetId } from '../datakit/bank.ts';
-import { loadLevelData, mapped } from '../leveldata/level.ts';
+import { loadLevelData } from '../leveldata/level.ts';
 import { collectDlTris, levelQuadTree } from '../leveldata/quadtree.ts';
 import type { ObjectSpawn } from '../leveldata/structs.ts';
 import { readSections } from '../model/common.ts';
@@ -201,9 +201,8 @@ function objectCollision(ex: Explorer, objects: PlacedObject[], geoFile: Uint8Ar
   return { triangles: new Float32Array(tris), objects: Uint16Array.from(owner) };
 }
 
-/** Assembles level `level`. Throws only for a ROM whose banks are not mapped (ECTS). */
+/** Assembles level `level` (every version: the level banks are found through the version bank maps). */
 export async function assembleLevel(ex: Explorer, level: number): Promise<LevelScene> {
-  if (!mapped(ex)) throw new Error('the level banks of this version are not mapped');
   const d = await loadLevelData(ex, level);
   const warnings = [...d.warnings];
   const h = d.header;

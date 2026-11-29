@@ -92,8 +92,11 @@ texture pool. An icon is drawn centred on its layout box. The pen moves by ¾ of
 because `x += dx` comes before the sprite and `x += dx / 2` after it. `text_measureString` counts the
 full width.
 
-ECTS: the chain of descs is not in its code block (no 32×32 RGBA32 desc pair is found). Its icons are
-drawn as outlined boxes. Open question.
+ECTS (prototype only, ROM evidence; [proto.md](proto.md)): its chain starts at 0x80078B58 and holds 17 descs, the US
+ones in the US order without the 10-frame 0xB1 desc and without the two after 0xB9, and its first two (US 0xA8, 0xA9)
+are RGBA16, not RGBA32 (which is why a search for the US first pair found nothing). Its `text_getIconSize` has 0x12
+cases (0xA8–0xB9). Which case draws which desc is not known; the codes are the US codes of the same positions
+(inferred).
 
 ### Exports
 - **PNG atlas + BMFont JSON** (`font.png`, `font.json`): a grid atlas that is white with alpha set to
@@ -120,4 +123,4 @@ Export: **PNG texture + JSON** (cell size, charset, cell positions).
 - Glyphs 83 and 91 are unreachable duplicates, and the charset pairs around them look like typos.
   Does their art show other letters (ë, û)?
 - `D_800CBD4C`, cleared by `func_15015910` in fontload.c: what is it for?
-- ECTS: where are the icon `TextureDesc`s, and what do codes 0xBA and 0xBC–0xBF do there?
+- ECTS: which text code draws which icon `TextureDesc`, and what do codes 0xBA and 0xBC–0xBF do there?

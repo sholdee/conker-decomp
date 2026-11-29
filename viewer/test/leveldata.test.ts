@@ -23,6 +23,28 @@ const KNOWN_MISSING = [
   't/11/17: links to t/4/17 (level models), which this ROM does not have',
   't/11/62: links to t/4/62 (level models), which this ROM does not have',
 ];
+/** ECTS (banks one higher): the same bitmap code table without its bitmap; levels 17 and 62 have their geometry. */
+const KNOWN_MISSING_ECTS = ['t/6/57: links to t/6/56 (bitmap), which this ROM does not have'];
+const knownMissing = (v: string) => (v === 'ects' ? KNOWN_MISSING_ECTS : KNOWN_MISSING);
+
+/** ECTS asset counts: its own data, with placement index 0 in three levels (docs/formats/proto.md). */
+const ECTS_COUNTS: Record<string, number> = {
+  levelheader: 69,
+  leveltasks: 56,
+  objectspawns: 89,
+  aimpoints: 21,
+  placement7: 44,
+  placement0: 3,
+  linkgroups: 39,
+  zones: 60,
+  spawnpoints: 65,
+  camposes: 31,
+  cylindersets: 21,
+  particleslots: 65,
+  skydata: 9,
+  quadpvs: 18,
+  quadpvscodes: 19,
+};
 
 /** Expected asset counts per format (US; EU and debug differ only where noted). */
 const US_COUNTS: Record<string, number> = {
@@ -153,26 +175,22 @@ for (const v of ALL) {
         missingAll.push(...missing);
       }
       expect(problems).toEqual([]);
-      expect(missingAll.sort()).toEqual(v === 'ects' ? [] : [...KNOWN_MISSING].sort());
-      if (v === 'ects') {
-        // ECTS banks are shifted and some layouts differ: not claimed yet.
-        expect(counts).toEqual({});
-        return;
-      }
-      if (v === 'us' || v === 'eu') expect(counts).toEqual(US_COUNTS);
+      expect(missingAll.sort()).toEqual([...knownMissing(v)].sort());
+      if (v === 'ects') expect(counts).toEqual(ECTS_COUNTS);
+      else if (v === 'us' || v === 'eu') expect(counts).toEqual(US_COUNTS);
       else expect(Object.keys(counts).sort()).toEqual(Object.keys(US_COUNTS).sort());
     });
 
-    if (v !== 'ects') {
-      it('claims every non-empty entry of banks 05, 0B, 0C, 0D and 15', async () => {
+    {
+      it('claims every non-empty entry of retail banks 05, 0B, 0C, 0D and 15', async () => {
         const ex = await explorer(v);
-        const raw = [...ex.assets.values()].filter((a) => a.path && BANKS.includes(a.path[0]) && !IDS.has(a.format)).map((a) => a.id);
+        const raw = [...ex.assets.values()].filter((a) => typeof a.bank === 'number' && BANKS.includes(a.bank) && !IDS.has(a.format)).map((a) => a.id);
         expect(raw).toEqual([]);
       });
 
       it('exports a whole level as JSON', async () => {
         const ex = await explorer(v);
-        const files = await ex.export('t/21/6/0', 'level-json');
+        const files = await ex.export(ex.retailId([0x15, 6, 0])!, 'level-json');
         expect(files.length).toBe(1);
         const d = JSON.parse(files[0].data as string);
         expect(d.level).toBe(6);
@@ -185,8 +203,13 @@ for (const v of ALL) {
         const t = levelDataTables(ex);
         expect(t.warnings).toEqual([]);
         expect(t.skyTextureSets?.length).toBe(7);
-        expect(t.levelAssetLists?.length).toBe(5);
-        expect(t.groupedObjectDefaults?.length).toBe(114);
+        // ECTS: no LevelHeader.assetList and no gLevelAssetLists (structs.ts, layout 'ects').
+        expect(t.levelAssetLists?.length).toBe(v === 'ects' ? undefined : 5);
+        // The prototypes' tables are shorter (datatables.ts groupedDefaultsCount).
+        expect(t.groupedObjectDefaults?.length).toBe({ us: 114, eu: 114, debug: 113, ects: 104 }[v]);
+        // Read at the address versions.ts records (found with findTable from the US table, test/versions.test.ts).
+        expect(t.at.gGroupedObjectDefaults).toBe(ex.version.symbols.gGroupedObjectDefaults);
+        expect(t.at.gSkyTextureSets).toBe(ex.version.symbols.gSkyTextureSets);
         if (v === 'eu' && hasRom('us')) expect(t.groupedObjectDefaults).toEqual(levelDataTables(await explorer('us')).groupedObjectDefaults);
       });
 
@@ -194,7 +217,7 @@ for (const v of ALL) {
         const ex = await explorer(v);
         for (let level = 0; level < 69; level++) {
           const d = await loadLevelData(ex, level);
-          expect(d.warnings.filter((w) => !KNOWN_MISSING.includes(w)), `level ${level}`).toEqual([]);
+          expect(d.warnings.filter((w) => !knownMissing(v).includes(w)), `level ${level}`).toEqual([]);
           if (!d.header) continue;
           // gLevelTaskIds holds LevelHeader.taskCount ids (collision_loadMapSettings).
           expect(d.taskIds.length, `level ${level} tasks`).toBe(d.header.taskCount);
@@ -222,8 +245,8 @@ for (const v of ALL) {
           for (const o of d.objects) expect(o.settingsFrom).toBe('record');
           // zone_loadObjects clears data3 of sound and tune channel zones.
           for (const z of d.zones) if (z.type === 2 || z.type === 7) expect(z.data3).toBe(0);
-          // Spawn point links stay inside the table.
-          for (const s of d.spawnPoints) expect(s.link, `level ${level} spawn link`).toBeLessThan(d.spawnPoints.length);
+          // Spawn point links stay inside the table (the ECTS layout has no link).
+          for (const s of d.spawnPoints) if (s.link !== null) expect(s.link, `level ${level} spawn link`).toBeLessThan(d.spawnPoints.length);
           // Textured skies have their sky data.
           if (d.header.skyMode === 4) expect(d.sky, `level ${level} sky`).not.toBeNull();
           // The bitmap's decoding tree fits the size the code table asks for.

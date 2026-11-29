@@ -405,6 +405,18 @@ function ParticleView(props: ViewProps<ParticleValue>) {
           </div>
         </div>
       )}
+      {!!v.extraFrames?.length && (
+        <div style={section}>
+          <div class="fine" style={{ marginBottom: '6px' }}>
+            Stored after frame {v.frames.length - 1}, never drawn ({v.extraFrames.length})
+          </div>
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+            {v.extraFrames.map((f, i) => (
+              <ImageCanvas key={i} img={f} zoom={2} title={`stored frame ${v.frames.length + i}`} />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

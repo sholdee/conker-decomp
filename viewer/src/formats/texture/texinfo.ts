@@ -141,7 +141,7 @@ export interface TextureIndex {
 
 export const TEXTURE_INDEX_KEY = 'texture-index';
 
-/** Banks whose files hold display lists (models, levels, attachments, ...). */
+/** Retail banks whose files hold display lists (models, levels, attachments, ...); matched by asset.bank. */
 export const DL_BANKS = [0x01, 0x03, 0x04, 0x06, 0x09, 0x10, 0x11];
 
 const TEX_INDEX_MASK = 0x3fffff; // texture_resolveDl: the low 22 bits of a segment-0 address are the index
@@ -257,10 +257,11 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
   }
   // src: game/Hud/HudOverlay/hudoverlay.c:hud_drawImagePanel - the ids of bank 1D are drawn through
   // gHudImagePanelSprite (RGBA16, 64x22) by hud_drawSprite, which streams a bigger texture as stacked 64x22 tiles.
-  const panel = ex.version.id === 'ects' ? undefined : ex.node([0x1d]);
-  if (panel && !panel.isTable && !panel.empty) {
+  const panel = ex.retailNode([0x1d]);
+  const panelAsset = ex.retailAsset([0x1d]);
+  if (panel && !panel.isTable && !panel.empty && panelAsset) {
     try {
-      const b = ex.unpacked(`t/${0x1d}`);
+      const b = ex.unpacked(panelAsset);
       for (let i = 0; i + 1 < b.length; i += 2) {
         const id = u16(b, i);
         const size = sizes.get(id);
@@ -347,10 +348,8 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     const r = dlEvidence(u, sizes);
     if (r) add(r.id, 'dl', `game .data+0x${at.toString(16).toUpperCase()}`, r.info, r.note);
   });
-  // The ECTS prototype numbers its banks differently: look through all of them there.
-  const allBanks = ex.version.id === 'ects';
   for (const a of ex.assets.values()) {
-    if (!a.path || (!allBanks && !DL_BANKS.includes(a.path[0]))) continue;
+    if (!a.path || typeof a.bank !== 'number' || !DL_BANKS.includes(a.bank)) continue;
     let buf: Uint8Array;
     try {
       buf = ex.unpacked(a);
@@ -391,7 +390,8 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
   // Segment-bound loads: the textures game code binds to a segment, read with the tile state of the display
   // lists that sample that segment (runtimetex.ts).
   let runtimeSkipped = 0;
-  if (!allBanks) {
+  // Every version: the retail formats run on all four ROMs through the version bank maps (asset.bank).
+  {
     try {
       for (const u of runtimeTextureUses(ex, sizes, issues)) {
         const r = imageReading(u.image, u.tile, u.ownPalette);
@@ -813,14 +813,16 @@ function scanDataTables(
 
 /**
  * gParticleTexInfos (game/Swarm/SwarmReset/swarmreset.c, 69 ParticleTexInfo of 10 bytes): found where every
- * non-empty bank-00 file is exactly frameSize * frameCount bytes (sprite_loadParticleTextures,
- * levelsprites.c: the file is decompressed into frameCount buffers of frameSize).
+ * non-empty bank-00 file holds whole frames of frameSize bytes, at least frameCount of them, and all but a few
+ * exactly frameCount (sprite_loadParticleTextures, levelsprites.c: the file is decompressed whole and its
+ * first frameCount frames of frameSize are drawn). In US, EU and debug every file is exact. ECTS files 17 and 18
+ * hold 6 and 8 frames where its table says 5 (the extra frames are never drawn).
  */
 function findParticleTexInfos(ex: Explorer, d: Uint8Array): { at: number; list: ParticleTexInfo[] } | undefined {
   const COUNT = 69;
   const files: { i: number; size: number }[] = [];
   for (const a of ex.assets.values()) {
-    if (a.path?.length === 2 && a.path[0] === 0) files.push({ i: a.path[1], size: a.compressed ? rzipSize(ex.rom, a.rom.start) : a.rom.end - a.rom.start });
+    if (a.path?.length === 2 && a.bank === 0) files.push({ i: a.path[1], size: a.compressed ? rzipSize(ex.rom, a.rom.start) : a.rom.end - a.rom.start });
   }
   if (!files.length) return undefined;
   const n = Math.max(COUNT, ...files.map((f) => f.i + 1));
@@ -829,10 +831,17 @@ function findParticleTexInfos(ex: Explorer, d: Uint8Array): { at: number; list: 
     return { flags: u8(d, o), frameCount: u8(d, o + 1), frameSize: u16(d, o + 2), scaleX: s16(d, o + 4), scaleY: s16(d, o + 6), width: u8(d, o + 8), unk9: u8(d, o + 9) };
   };
   const known = ex.version.symbols.gParticleTexInfos;
-  const tryAt = (at: number) => at >= 0 && at + n * 10 <= d.length && files.every((f) => {
-    const p = read(at, f.i);
-    return p.width > 0 && p.frameSize * p.frameCount === f.size;
-  });
+  const tryAt = (at: number) => {
+    if (at < 0 || at + n * 10 > d.length) return false;
+    let longer = 0;
+    for (const f of files) {
+      const p = read(at, f.i);
+      if (!(p.width > 0 && p.frameSize > 0 && p.frameCount > 0)) return false;
+      if (p.frameSize * p.frameCount === f.size) continue;
+      if (f.size % p.frameSize || f.size < p.frameSize * p.frameCount || ++longer > 4) return false;
+    }
+    return true;
+  };
   if (known !== undefined && ex.game.dataVram !== undefined && tryAt(known - ex.game.dataVram)) {
     const at = known - ex.game.dataVram;
     return { at, list: Array.from({ length: n }, (_, i) => read(at, i)) };

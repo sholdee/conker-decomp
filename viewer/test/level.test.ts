@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Explorer } from '../src/core/explorer.ts';
 import { FOG_PRESETS } from '../src/gen/levelscene.ts';
-import { assembleLevel, animGroupLeader, baseCharacterType, baseSpawnRecords } from '../src/formats/level/assemble.ts';
+import { animGroupLeader, baseCharacterType, baseSpawnRecords } from '../src/formats/level/assemble.ts';
 import { bankAssetId } from '../src/formats/datakit/bank.ts';
 import { OBJECT_SPAWN_SIZE } from '../src/formats/leveldata/structs.ts';
 import { SPAWN_RECORD_SIZE } from '../src/formats/spawn/decode.ts';
@@ -84,9 +84,11 @@ describe('environment', () => {
 const finite = (a: ArrayLike<number>) => Array.prototype.every.call(a, Number.isFinite);
 
 /** The warnings a scene may carry, by level (docs/formats/levels.md); any other warning fails the test. */
-const KNOWN_WARNINGS: { level: number; re: RegExp }[] = [
+const KNOWN_WARNINGS: { level: number; re: RegExp; ver?: string }[] = [
   // Level 28's quadtree code table names a bitmap entry that the ROM does not have (docs/formats/leveldata.md).
   { level: 28, re: /^t\/\d+\/\d+: links to t\/\d+\/\d+ \(bitmap\), which this ROM does not have$/ },
+  // ECTS prototype: these levels name a sky set that its bank 0D does not hold (sky set 7 and up).
+  ...[45, 48, 59, 60, 61, 65].map((level) => ({ level, re: /^sky set \d+: no sky data or no gSkyTextureSets in this ROM$/, ver: 'ects' })),
 ];
 
 /** Unpacked byte length of a bank entry, or 0. */
@@ -99,7 +101,7 @@ async function checkLevel(ex: Explorer, id: string): Promise<LevelScene> {
   const d = await ex.decode(id);
   const v = d.value as LevelScene;
   expect(d.covered).toEqual([]);
-  for (const w of v.warnings) expect(KNOWN_WARNINGS.some((k) => k.level === v.level && k.re.test(w)), `${id}: unexpected warning "${w}"`).toBe(true);
+  for (const w of v.warnings) expect(KNOWN_WARNINGS.some((k) => k.level === v.level && (!k.ver || k.ver === ex.version.id) && k.re.test(w)), `${id}: unexpected warning "${w}"`).toBe(true);
   // One placement per spawn record, in db_Object_array order; the counts are the raw bank sizes over the record
   // sizes, as level_spawnObjects (size / 0x44) and level_loadSpawnTable (size / sizeof(SpawnRecord)) take them.
   const data = await loadLevelData(ex, v.level);
@@ -155,12 +157,6 @@ for (const ver of ALL) {
       const ex = await explorer(ver);
       const ids = [...ex.assets.keys()].filter((k) => k.startsWith('lvl/'));
       expect(ex.issues.filter((i) => i.includes('lvl/'))).toEqual([]);
-      if (ver === 'ects') {
-        // The ECTS level banks are not mapped (docs/formats/leveldata.md): no scenes, and nothing throws.
-        expect(ids).toEqual([]);
-        await expect(assembleLevel(ex, 12)).rejects.toThrow(/not mapped/);
-        return;
-      }
       const headers = [...ex.assets.values()].filter((a) => a.format === 'levelheader');
       expect(ids.length).toBe(headers.length);
       const rows: string[] = [];

@@ -133,11 +133,12 @@ for (const v of ALL) {
     it('decodes every voice stream, accounting for every byte', async () => {
       const ex = await explorer(v);
       const bank = voiceBank(ex);
-      const inBank = [...ex.assets.values()].filter((a) => a.path?.[0] === bank && a.path.length === 2);
+      expect(bank).toBe(v === 'ects' ? 0x17 : 0x16);
+      const inBank = [...ex.assets.values()].filter((a) => a.bank === 0x16 && a.path!.length === 2);
       const streams = inBank.filter((a) => a.format === 'voice');
       expect(streams.length).toBe(v === 'ects' ? 377 : v === 'debug' ? 450 : 453);
-      // every asset of the bank is a stream on retail and debug
-      if (v !== 'ects') expect(streams.length).toBe(inBank.length);
+      // every asset of the bank is a stream
+      expect(streams.length).toBe(inBank.length);
       let cues = 0, unread = 0, mirrored = 0;
       for (const a of streams) {
         const d = await ex.decode(a);
@@ -179,7 +180,14 @@ for (const v of ALL) {
       expect(JSON.parse(cj.data as string).cues.length).toBe(d.cues.length);
     });
 
-    if (v !== 'ects') {
+    // ECTS has no decoder tables in its audio bank (retail 17 holds entries 0-3 only there).
+    if (v === 'ects') {
+      it('has no MP3 decoder tables in the audio bank', async () => {
+        const ex = await explorer(v);
+        expect(ex.retailNode([0x17])!.children!.length).toBe(4);
+        expect([...ex.assets.values()].filter((a) => a.format === 'mp3tables')).toEqual([]);
+      });
+    } else {
       it('decodes the decoder Huffman tables fully, matching the C code lists', async () => {
         const ex = await explorer(v);
         const parts = [...ex.assets.values()].filter((a) => a.format === 'mp3tables');

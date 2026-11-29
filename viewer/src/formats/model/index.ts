@@ -16,7 +16,6 @@ import { characterRuntime, runtimeLinks, type CharacterRuntimeInput } from './ru
 import {
   ACTOR_STATE,
   classifyRest,
-  hasRetailBanks,
   readBones,
   readSections,
   renderModeSegment,
@@ -45,9 +44,9 @@ const SECTION_NAMES: [string, string][] = [
 
 /** The model definition (bank 0x11) as the face code reads it, with the head turn limits. */
 function readFaceDef(ex: Explorer, index: number): { def?: CharacterRuntimeInput['def']; id?: string } {
-  const id = `t/17/${index}`;
-  const a = ex.asset(id);
+  const a = ex.retailAsset([0x11, index]);
   if (!a) return {};
+  const id = a.id;
   try {
     const b = ex.unpacked(a);
     const d = decodeModelDef(b).value;
@@ -205,7 +204,7 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
 export const model: FormatModule<DecodedModel> = {
   id: 'model',
   label: 'Character model',
-  match: (a, ex) => hasRetailBanks(ex) && a.path?.length === 2 && a.path[0] === 0x01,
+  match: (a) => a.bank === 0x01 && a.path?.length === 2,
   decode: (b, a, ex) => decodeCharacterModel(b, a.path![1], ex),
   // The .glb exporter needs a canvas, so it is a UI-side exporter: see src/ui/exporters.ts.
 };

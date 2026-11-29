@@ -17,9 +17,6 @@ import { attachSkeleton, characterSkeleton } from './skeleton.ts';
 import { sineTable } from './sine.ts';
 import { decodeAnimTable, type AnimTable } from './table.ts';
 
-/** The banks keep these meanings in the US, EU and debug ROMs; the ECTS prototype's banks differ (unmapped). */
-const mapped = (ex: Explorer) => ex.version.id !== 'ects';
-
 /** gModelAnimGroups: models that share the anim table (and clip bank) of the first one, as the C writes them. */
 // src: src/game/Model/ModelLoad/modelload.c:gModelAnimGroup0..4
 const GROUP_NAMES: (string | number)[][] = [
@@ -92,7 +89,7 @@ function tableOf(ex: Explorer, type: number): AnimTable | null {
   let m = tableCache.get(ex);
   if (!m) tableCache.set(ex, (m = new Map()));
   if (!m.has(type)) {
-    const a = ex.asset(`t/15/${type}`);
+    const a = ex.retailAsset([0x0f, type]);
     let t: AnimTable | null = null;
     try {
       t = a ? decodeAnimTable(ex.unpacked(a)).table : null;
@@ -153,7 +150,7 @@ function attachBoneCounts(ex: Explorer): Map<number, number[]> {
   let m = boneCountCache.get(ex);
   if (!m) {
     m = new Map();
-    const b9 = ex.node([9]);
+    const b9 = ex.retailNode([0x09]);
     for (let i = 0; i < (b9?.children?.length ?? 0); i++) {
       try {
         const s = attachSkeleton(ex, i);
@@ -171,9 +168,10 @@ export const animClip: FormatModule<AnimClipValue> = {
   id: 'anim-clip',
   label: 'Animation clip',
   category: 'animations',
-  match: (a, ex) => mapped(ex) && !!a.path && a.path.length === 3 && (a.path[0] === 0x02 || a.path[0] === 0x0a),
+  match: (a) => !!a.path && a.path.length === 3 && (a.bank === 0x02 || a.bank === 0x0a),
   describe: (a) => {
-    const [bank, owner, k] = a.path!;
+    const [, owner, k] = a.path!;
+    const bank = a.bank as number;
     const who = bank === 0x02 ? (CHARACTER_TYPE[owner] ? prettyEnum(CHARACTER_TYPE[owner]) : `model 0x${owner.toString(16).toUpperCase()}`) : `set ${owner}`;
     return {
       label: `${bank === 0x02 ? 'Anim' : 'Object anim'} · ${who} · clip ${k >> 1} · ${k & 1 ? 'frames' : 'header'}`,
@@ -181,10 +179,11 @@ export const animClip: FormatModule<AnimClipValue> = {
     };
   },
   decode(bytes, asset, ex): Decoded<AnimClipValue> {
-    const [bank, owner, k] = asset.path!;
+    const [, owner, k] = asset.path!;
+    const bank = asset.bank as number;
     const hk = k & ~1;
-    const ha = ex.asset(`t/${bank}/${owner}/${hk}`);
-    const fa = ex.asset(`t/${bank}/${owner}/${hk + 1}`);
+    const ha = ex.retailAsset([bank, owner, hk]);
+    const fa = ex.retailAsset([bank, owner, hk + 1]);
     if (!ha) throw new Error('the clip has no header entry');
     const hb = ex.unpacked(ha);
     const fb = fa ? ex.unpacked(fa) : new Uint8Array(0);
@@ -227,10 +226,10 @@ export const animClip: FormatModule<AnimClipValue> = {
     const animated = h.root.filter((c) => c.bits).length + h.rotations.reduce((n, c) => n + (c.bits ? 1 : 0) + (c.scale?.bits ? 1 : 0), 0);
     const total = 3 + h.rotations.length + h.rotations.filter((c) => c.scale).length;
     const links = [
-      { id: `t/${bank}/${owner}/${k & 1 ? hk : hk + 1}`, rel: k & 1 ? 'header' : 'frames' },
-      ...(bank === 0x02 ? [{ id: `t/15/${owner}`, rel: 'anim table' }] : []),
+      { id: ex.retailId([bank, owner, k & 1 ? hk : hk + 1]) ?? '', rel: k & 1 ? 'header' : 'frames' },
+      ...(bank === 0x02 ? [{ id: ex.retailId([0x0f, owner]) ?? '', rel: 'anim table' }] : []),
       ...(skeleton ? [{ id: skeleton.source, rel: 'skeleton model' }] : []),
-    ].filter((l) => ex.asset(l.id));
+    ].filter((l) => l.id && ex.asset(l.id));
     return {
       value: {
         role: k & 1 ? 'frames' : 'header',
@@ -278,12 +277,12 @@ export const animTable: FormatModule<AnimTableValue> = {
   id: 'anim-table',
   label: 'Model animation table',
   category: 'animations',
-  match: (a, ex) => mapped(ex) && !!a.path && a.path.length === 2 && a.path[0] === 0x0f,
+  match: (a) => a.bank === 0x0f && !!a.path && a.path.length === 2,
   describe: (a) => ({ label: `Anim table · ${CHARACTER_TYPE[a.path![1]] ? prettyEnum(CHARACTER_TYPE[a.path![1]]) : typeName(a.path![1])}`, name: CHARACTER_TYPE[a.path![1]] }),
   decode(bytes, asset, ex): Decoded<AnimTableValue> {
     const model = asset.path![1];
     const r = decodeAnimTable(bytes);
-    const clipIds = r.table.entries.map((e) => (e.asset < 30000 && ex.asset(`t/2/${model}/${e.asset}`) ? `t/2/${model}/${e.asset}` : ''));
+    const clipIds = r.table.entries.map((e) => (e.asset < 30000 ? (ex.retailId([0x02, model, e.asset]) ?? '') : ''));
     const uniq = [...new Set(clipIds.filter(Boolean))];
     // Names of the handlers the table indexes (only those used, to keep the value small).
     const pick = (names: readonly string[], idx: number[]) => {
@@ -311,7 +310,7 @@ export const animTable: FormatModule<AnimTableValue> = {
       padding: r.padding,
       warnings: r.warnings.length ? r.warnings : undefined,
       links: [
-        ...(ex.asset(`t/1/${model}`) ? [{ id: `t/1/${model}`, rel: 'model' }] : []),
+        ...(ex.retailId([0x01, model]) ? [{ id: ex.retailId([0x01, model])!, rel: 'model' }] : []),
         ...uniq.slice(0, 64).map((id) => ({ id, rel: 'clip' })),
       ],
     };
@@ -338,7 +337,7 @@ export const vertexMorph: FormatModule<MorphValue> = {
   id: 'vertex-morph',
   label: 'Vertex morph keyframe',
   category: 'animations',
-  match: (a, ex) => mapped(ex) && !!a.path && a.path.length === 4 && a.path[0] === 0x13,
+  match: (a) => a.bank === 0x13 && !!a.path && a.path.length === 4,
   describe: (a) => {
     const [, g, p, k] = a.path!;
     const grp = VTX_MORPH_GROUPS[g];
@@ -355,7 +354,7 @@ export const vertexMorph: FormatModule<MorphValue> = {
         keyframes.push(r.positions);
         continue;
       }
-      const a = ex.asset(`t/19/${g}/${p}/${i}`);
+      const a = ex.retailAsset([0x13, g, p, i]);
       try {
         keyframes.push(a ? decodeMorph(ex.unpacked(a), g, p).positions : null);
       } catch {
@@ -369,7 +368,7 @@ export const vertexMorph: FormatModule<MorphValue> = {
       covered: r.covered,
       padding: r.padding,
       warnings: r.warnings.length ? r.warnings : undefined,
-      links: grp && ex.asset(`t/1/${grp.kind}`) ? [{ id: `t/1/${grp.kind}`, rel: 'model' }] : [],
+      links: grp && ex.retailId([0x01, grp.kind]) ? [{ id: ex.retailId([0x01, grp.kind])!, rel: 'model' }] : [],
     };
   },
   exporters: [

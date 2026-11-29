@@ -317,6 +317,11 @@ export class Explorer {
     return p && this.assets.get(pathId(p));
   }
 
+  /** The id of the asset at a version-independent path (for links), or undefined when this ROM has none. */
+  retailId(path: [BankKey, ...number[]]): string | undefined {
+    return this.retailAsset(path)?.id;
+  }
+
   asset(id: string): Asset | undefined {
     return this.assets.get(id);
   }

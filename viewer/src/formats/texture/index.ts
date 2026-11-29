@@ -158,6 +158,8 @@ export interface ParticleValue {
   w: number;
   h: number;
   frames: Image[];
+  /** Whole frames stored after the frameCount that gParticleTexInfos gives (ECTS 17, 18): never drawn. */
+  extraFrames?: Image[];
   summary: string;
 }
 
@@ -184,13 +186,23 @@ function decodeParticle(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<
   }
   const warnings: string[] = [];
   const used = p.frameCount * p.frameSize;
+  // Whole frames past frameCount: decoded for the view, not counted as covered (the game never draws them).
+  const extraFrames: Image[] = [];
+  for (let f = p.frameCount; (f + 1) * p.frameSize <= bytes.length && bytes.length % p.frameSize === 0; f++) {
+    extraFrames.push(flipRows(decodeColourI4(blockLoad(bytes, f * p.frameSize, p.frameSize, w * 2), 0, w, h)));
+  }
+  if (extraFrames.length) {
+    warnings.push(
+      `${extraFrames.length} more whole frame(s) after the ${p.frameCount} that gParticleTexInfos gives; sprite_setupParticleSlot draws only those (the rest is left uncovered)`,
+    );
+  }
   // A few entries are stored without rzip (US: 40-45) although sprite_freeTypeTextures always inflates the file.
   if (!asset.compressed) warnings.push('stored uncompressed; the game passes every particle file to boot_decompress');
   if (bytes.length < used) warnings.push(`file is ${bytes.length} bytes, gParticleTexInfos says ${used}`);
   if (w * h * 2 + (w * h) / 2 !== p.frameSize) warnings.push(`frame size ${p.frameSize} is not 2.5 bytes per texel of ${w}x${h}`);
-  const acc = account(bytes, used, warnings);
+  const acc = extraFrames.length ? { covered: [{ start: 0, end: used }] } : account(bytes, used, warnings);
   return {
-    value: { id, info: p, w, h, frames, summary: `RGBA16+I4 ${w}x${h} x${p.frameCount} frames` },
+    value: { id, info: p, w, h, frames, ...(extraFrames.length ? { extraFrames } : {}), summary: `RGBA16+I4 ${w}x${h} x${p.frameCount} frames` },
     ...acc,
     warnings: warnings.length ? warnings : undefined,
   };
@@ -207,8 +219,7 @@ export const particleTexture: FormatModule<ParticleValue> = {
   id: 'particle-texture',
   label: 'Particle sprite texture',
   category: 'textures',
-  // The ECTS prototype's banks mean other things (docs/formats/containers.md).
-  match: (a, ex) => ex.version.id !== 'ects' && a.path?.length === 2 && a.path[0] === 0x00,
+  match: (a) => a.bank === 0x00 && a.path?.length === 2,
   describe: (a) => ({ label: `Particle sprite ${a.path![1]}` }),
   decode: decodeParticle,
   exporters: [{ id: 'png', label: 'PNG frames', run: (v, a) => texturePngs(`particle_${String(a.path![1]).padStart(2, '0')}`, v.frames, []) }],
@@ -251,7 +262,7 @@ function decodeHudIds(bytes: Uint8Array, _a: Asset, ex: Explorer): Decoded<HudIm
 export const hudImageIds: FormatModule<HudImageIdsValue> = {
   id: 'hud-image-ids',
   label: 'HUD image panel texture ids',
-  match: (a, ex) => ex.version.id !== 'ects' && a.path?.length === 1 && a.path[0] === 0x1d,
+  match: (a) => a.bank === 0x1d && a.path?.length === 1,
   describe: () => ({ label: 'HUD image panel texture ids' }),
   decode: decodeHudIds,
   exporters: [

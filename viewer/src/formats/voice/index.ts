@@ -12,9 +12,9 @@ import type { FormatModule } from '../../core/format.ts';
 import { decodeHuffSet, FAST_SIZE, OFFSETS_SIZE, type HuffPart, type HuffTablesValue } from './huffman.ts';
 import { cleanMp3, parseStream, SAMPLES_PER_FRAME, streamRanges, type Cue, type EndReason, type FrameHeader, type Id3v1, type MirrorRun } from './stream.ts';
 
-/** The bank that holds the voice streams: 0x16 on retail and debug, 0x17 on the ECTS prototype. */
+/** This ROM's index of the bank that holds the voice streams: retail bank 0x16 (0x17 in ECTS, versions.ts `banks`). */
 export function voiceBank(ex: Explorer): number {
-  return ex.version.id === 'ects' ? 0x17 : 0x16;
+  return ex.bank(0x16)!;
 }
 
 /** What the decomp says starts (or treats specially) a track id. Retail numbering (US/EU/debug). */
@@ -105,7 +105,7 @@ function decodeVoice(b: Uint8Array, asset: Asset, ex: Explorer): Decoded<VoiceVa
   const totalSamples = p.frames.length * SAMPLES_PER_FRAME;
   const links: { id: string; rel: string }[] = [];
   for (const i of [4, 5, 6]) {
-    const t = ex.asset(`t/23/${i}`);
+    const t = ex.retailAsset([0x17, i]);
     if (t && t.format === 'mp3tables') links.push({ id: t.id, rel: 'decoder Huffman tables' });
   }
   return {
@@ -143,7 +143,7 @@ export const voice: FormatModule<VoiceValue> = {
   label: 'MP3 voice stream',
   category: 'voice',
   match(a, ex) {
-    if (!a.path || a.path.length !== 2 || a.path[0] !== voiceBank(ex) || a.compressed) return false;
+    if (!a.path || a.path.length !== 2 || a.bank !== 0x16 || a.compressed) return false;
     const u = ex.stored(a);
     return u.length >= 4 && u[0] === 0xff && (u[1] & 0xf0) === 0xf0;
   },
@@ -195,7 +195,7 @@ export const voice: FormatModule<VoiceValue> = {
 
 /** Which part of the Huffman set an asset is, or null. */
 function huffPart(a: Asset, ex: Explorer): HuffPart | null {
-  if (!a.path || a.path.length !== 2 || a.path[0] !== 0x17 || ex.version.id === 'ects') return null;
+  if (!a.path || a.path.length !== 2 || a.bank !== 0x17) return null;
   const i = a.path[1];
   if (i === 4) {
     const u = ex.unpacked(a);
@@ -227,7 +227,7 @@ export const mp3tables: FormatModule<HuffTablesValue> = {
     const part = huffPart(a, ex);
     if (!part) throw new Error('not an MP3 table');
     const sib = (i: number) => {
-      const s = ex.asset(`t/23/${i}`);
+      const s = ex.retailAsset([0x17, i]);
       return s ? ex.unpacked(s) : null;
     };
     const d =
@@ -238,7 +238,7 @@ export const mp3tables: FormatModule<HuffTablesValue> = {
             part,
             'retail',
           );
-    const links = part === 'combined' ? [] : [4, 5, 6].filter((i) => i !== a.path![1]).map((i) => ({ id: `t/23/${i}`, rel: PART_LABEL[(['offsets', 'fast', 'trees'] as const)[i - 4]] }));
+    const links = part === 'combined' ? [] : [4, 5, 6].filter((i) => i !== a.path![1]).map((i) => ({ id: ex.retailId([0x17, i]) ?? `t/23/${i}`, rel: PART_LABEL[(['offsets', 'fast', 'trees'] as const)[i - 4]] }));
     return { value: d.value, covered: d.covered, padding: d.padding, warnings: d.warnings.length ? d.warnings : undefined, links };
   },
   exporters: [

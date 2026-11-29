@@ -202,11 +202,10 @@ for (const v of ALL) {
       expect(f.glyphs.length).toBe(v === 'ects' ? 94 : 95);
       expect(rangeBytes([...d.covered, ...(d.padding ?? [])])).toBe(ex.unpacked('fixed/font').length);
       for (const g of f.glyphs) expect(g.bitmap.length).toBe(g.w * g.h);
-      if (v !== 'ects') {
-        expect(d.warnings ?? []).toEqual([]);
-        expect(f.icons.length).toBe(20);
-        for (const ic of f.icons) expect(ic.frames.length).toBe(ic.tex.length);
-      }
+      expect(d.warnings ?? []).toEqual([]);
+      // ECTS: the US chain without 0xB1 and the two after 0xB9 (glyphs.ts ECTS_ICON_DESCS).
+      expect(f.icons.length).toBe(v === 'ects' ? 17 : 20);
+      for (const ic of f.icons) expect(ic.frames.length).toBe(ic.tex.length);
     });
 
     it('finds the fixed font in .data', async () => {
@@ -215,13 +214,13 @@ for (const v of ALL) {
       expect(a.format).toBe('fixedfont');
       const d = await ex.decode(a);
       expect(rangeBytes(d.covered)).toBe(4096);
-      if (v === 'us') {
-        // The signature search agrees with the linker map.
-        const bySig = locateFixedFont(ex.game, { ...ex.version, symbols: {} });
-        expect(bySig).toEqual(a.inData);
-        const icons = locateTextIcons(ex.game, ex.version)!;
-        expect(locateTextIcons(ex.game, { ...ex.version, symbols: {} })!.map((i) => i.at)).toEqual(icons.map((i) => i.at));
-      }
+      // The signature searches agree with the addresses the linker map (US) or versions.ts (the others) gives.
+      const bySig = locateFixedFont(ex.game, { ...ex.version, symbols: {} });
+      expect(bySig).toEqual(a.inData);
+      expect(ex.version.dataVram + a.inData!.start).toBe(ex.version.symbols.D_80084930);
+      const icons = locateTextIcons(ex.game, ex.version)!;
+      expect(locateTextIcons(ex.game, { ...ex.version, symbols: {} })!.map((i) => i.at)).toEqual(icons.map((i) => i.at));
+      expect(ex.version.dataVram + icons[0].at).toBe(ex.version.symbols.D_800915DC);
     });
 
     it('decodes every text asset with full coverage', async () => {

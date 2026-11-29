@@ -6,7 +6,6 @@ import { findBytes } from '../../core/dataassets.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { GameCode } from '../../core/gamecode.ts';
 import type { VersionInfo } from '../../core/versions.ts';
-import { textCodes } from '../text/codes.ts';
 
 export interface Glyph {
   /** Glyph number = index in gFontCharset. */
@@ -148,7 +147,8 @@ export function iconLayout(code: number): IconLayout {
  * frameCount, pad, width, height, fmt, siz}. `code` is the text_drawString case that draws it, and `anim`
  * how it picks the frame from gTextAnimClock.
  */
-const ICON_DESCS: { code: number; ids: number; frames: number; w: number; h: number; fmt: number; siz: number; anim?: { shift: number; mod: number } }[] = [
+type IconDescDef = { code: number; ids: number; frames: number; w: number; h: number; fmt: number; siz: number; anim?: { shift: number; mod: number } };
+const ICON_DESCS: IconDescDef[] = [
   { code: 0xa8, ids: 1, frames: 0, w: 32, h: 32, fmt: 0, siz: 3 },
   { code: 0xa9, ids: 1, frames: 0, w: 32, h: 32, fmt: 0, siz: 3 },
   { code: 0xae, ids: 1, frames: 0, w: 16, h: 32, fmt: 0, siz: 2 },
@@ -171,6 +171,20 @@ const ICON_DESCS: { code: number; ids: number; frames: number; w: number; h: num
   { code: 0xbb, ids: 2, frames: 2, w: 16, h: 16, fmt: 0, siz: 2, anim: { shift: 10, mod: 2 } },
 ];
 
+/**
+ * The ECTS prototype's chain (prototype only: no C exists for the build). ROM evidence: its .data holds 17 linked
+ * TextureDescs of the US shapes in the US order, without the 10-frame 32x32 one (US code 0xB1) and ending after the
+ * four single 16x16 ones (US 0xB6-0xB9); the first two (US 0xA8, 0xA9) are RGBA16 (siz 2) where US has RGBA32. Its
+ * text_getIconSize has 0x12 cases (0xA8-0xB9, text/codes.ts). Which case draws which TextureDesc is not known: the
+ * codes here are the US codes of the same positions (inferred).
+ */
+const ECTS_ICON_DESCS: IconDescDef[] = ICON_DESCS.filter((e) => e.code !== 0xb1 && (e.code < 0xba)).map((e) =>
+  e.code === 0xa8 || e.code === 0xa9 ? { ...e, siz: 2 } : e,
+);
+
+/** The icon chain of a version. */
+const iconDescs = (v: VersionInfo): IconDescDef[] => (v.id === 'ects' ? ECTS_ICON_DESCS : ICON_DESCS);
+
 export interface IconDesc {
   code: number;
   /** Texture pool ids, one per frame. */
@@ -189,9 +203,9 @@ export interface IconDesc {
  * Parses the icon chain starting at the first id array `p`. Returns the descs that match, in order, or
  * undefined when fewer than `min` do.
  */
-function parseIconChain(d: Uint8Array, p: number, base?: number, min = ICON_DESCS.length): IconDesc[] | undefined {
+function parseIconChain(d: Uint8Array, p: number, base: number | undefined, descs: IconDescDef[], min = descs.length): IconDesc[] | undefined {
   const out: IconDesc[] = [];
-  for (const e of ICON_DESCS) {
+  for (const e of descs) {
     const desc = p + e.ids * 4;
     if (desc + 12 > d.length) break;
     const addr = u32(d, desc);
@@ -207,20 +221,21 @@ function parseIconChain(d: Uint8Array, p: number, base?: number, min = ICON_DESC
 }
 
 /**
- * Finds the icon TextureDescs in .data: at D_800915DC when the version has the symbol, otherwise by
- * searching for the chain (array addresses, sizes and formats must all match). `count` is how many of
- * them the version's text_drawString has (ECTS: the first 0x12, see text/codes.ts).
+ * Finds the icon TextureDescs in .data: at D_800915DC (the first TextureDesc) when the version has the symbol,
+ * otherwise by searching for the chain (array addresses, sizes and formats must all match).
  */
-export function locateTextIcons(g: GameCode, v: VersionInfo, count = ICON_DESCS.length): IconDesc[] | undefined {
+export function locateTextIcons(g: GameCode, v: VersionInfo): IconDesc[] | undefined {
   const d = g.data;
   if (!d) return undefined;
+  const descs = iconDescs(v);
   const known = v.symbols.D_800915DC;
-  if (known !== undefined && g.dataVram !== undefined) return parseIconChain(d, known - g.dataVram - 4, g.dataVram, count)?.slice(0, count);
+  if (known !== undefined && g.dataVram !== undefined) return parseIconChain(d, known - g.dataVram - 4, g.dataVram, descs);
+  const first = descs[0];
   for (let p = 0; p + 16 <= d.length; p += 4) {
-    // Quick filter on the first TextureDesc's constant fields: 00 00 0020 0020 00 03.
-    if (u32(d, p + 8) !== 0x20 || u32(d, p + 12) !== 0x00200003) continue;
-    const r = parseIconChain(d, p, undefined, count);
-    if (r) return r.slice(0, count);
+    // Quick filter on the first TextureDesc's constant fields: 00 00 0020 0020 00 0<siz>.
+    if (u32(d, p + 8) !== first.w || u32(d, p + 12) !== ((first.h << 16) | (first.fmt << 8) | first.siz)) continue;
+    const r = parseIconChain(d, p, undefined, descs);
+    if (r) return r;
   }
   return undefined;
 }
@@ -262,8 +277,7 @@ export interface TextIcon extends IconDesc {
 export function loadTextIcons(ex: Explorer, warnings: string[]): TextIcon[] {
   let descs: IconDesc[] | undefined;
   try {
-    const codes = textCodes(ex.version.id);
-    descs = locateTextIcons(ex.game, ex.version, codes.icons[1] - codes.icons[0] + 1);
+    descs = locateTextIcons(ex.game, ex.version);
   } catch (e) {
     warnings.push(`text icons: ${(e as Error).message}`);
   }

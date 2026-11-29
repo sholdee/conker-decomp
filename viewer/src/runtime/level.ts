@@ -31,7 +31,8 @@ export interface LevelHeaderInfo {
 
 /** Reads the LevelHeader fields from a bank 0x15 entry 0 file (0x4C bytes). */
 export function readLevelHeader(b: Uint8Array): LevelHeaderInfo | undefined {
-  if (b.length < 0x4c) return undefined;
+  // The fields read here end at 0x45: the same offsets in every version (the ECTS header is 0x4B bytes).
+  if (b.length < 0x46) return undefined;
   return {
     setupCallback: b[0x0a],
     updateCallback: b[0x0b],

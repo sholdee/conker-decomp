@@ -100,7 +100,8 @@ export interface LevelHeader {
   fogPreset: number;
   preUpdateCallback: number;
   postUpdateCallback: number;
-  assetList: number;
+  /** null in the ECTS layout, which ends before it. */
+  assetList: number | null;
   /** Pad fields that hold non-zero bytes (no code reads them). */
   unread?: Unread;
 }
@@ -118,15 +119,25 @@ export const SKY_MODES = ['env_drawBackgroundFill', 'screen_drawStarSky', 'env_d
  * 'retail' is the US/EU layout of include/structs.h. The October 2000 debug build has no unk11: taskCount, unk13 and
  * hasCameraLimit are at 0x11-0x13 and 0x14-0x15 are pad (ROM evidence: its taskCount at 0x11 equals the length of
  * every level's task list, as 0x12 does in US/EU).
+ *
+ * 'ects' (prototype only, no C exists for the build): the debug layout without the last byte. Every ECTS header file
+ * is 0x4B bytes. The field values differ from debug in most levels (24 of the 67 headers equal the debug one), but the
+ * layout lines up: bytes 0x46-0x4A equal the debug ones with no shift in 66 of 67 levels, and taskCount at 0x11 equals
+ * the length of every level's task list. So assetList (0x4B, read by level_loadModels for gLevelAssetLists) is not
+ * there.
  */
-export type LevelHeaderLayout = 'retail' | 'debug';
+export type LevelHeaderLayout = 'retail' | 'debug' | 'ects';
 
 /** Offset of LevelHeader.taskCount. */
-export const taskCountOffset = (layout: LevelHeaderLayout): number => (layout === 'debug' ? 0x11 : 0x12);
+export const taskCountOffset = (layout: LevelHeaderLayout): number => (layout === 'retail' ? 0x12 : 0x11);
+
+/** Size of the LevelHeader file in each layout. */
+export const levelHeaderSize = (layout: LevelHeaderLayout): number => (layout === 'ects' ? 0x4b : LEVEL_HEADER_SIZE);
 
 export function readLevelHeader(b: Uint8Array, p: Parts, layout: LevelHeaderLayout = 'retail'): LevelHeader {
-  const d = layout === 'debug' ? -1 : 0;
-  if (b.length !== LEVEL_HEADER_SIZE) p.warnings.push(`LevelHeader is ${b.length} bytes, expected 0x4C`);
+  const d = layout === 'retail' ? 0 : -1;
+  const size = levelHeaderSize(layout);
+  if (b.length !== size) p.warnings.push(`LevelHeader is ${b.length} bytes, expected 0x${size.toString(16).toUpperCase()}`);
   const skyMode = u8(b, 0x08);
   const h: LevelHeader = {
     farPlane: u16(b, 0x00),
@@ -144,7 +155,7 @@ export function readLevelHeader(b: Uint8Array, p: Parts, layout: LevelHeaderLayo
     cameraSetupCallback: u8(b, 0x0e),
     hookCallback: u8(b, 0x0f),
     sunPosition: u8(b, 0x10),
-    unk11: layout === 'debug' ? null : s8(b, 0x11),
+    unk11: layout === 'retail' ? s8(b, 0x11) : null,
     taskCount: u8(b, 0x12 + d),
     unk13: u8(b, 0x13 + d),
     hasCameraLimit: u8(b, 0x14 + d),
@@ -176,13 +187,13 @@ export function readLevelHeader(b: Uint8Array, p: Parts, layout: LevelHeaderLayo
     fogPreset: s8(b, 0x46),
     preUpdateCallback: u8(b, 0x49),
     postUpdateCallback: u8(b, 0x4a),
-    assetList: u8(b, 0x4b),
+    assetList: layout === 'ects' ? null : u8(b, 0x4b),
   };
   // No code reads unk4, pad15, pad20, pad22[7] or pad47[2] (every gLevelHeader access in src/ checked; no .s file
   // uses gLevelHeader; collision_loadMapSettings reads LevelSettingsAsset.unk4, another struct). unk4 and pad22 are
   // not zero in any US level, pad20 in 5 and pad15 in 2.
-  const pad15: [number, number, string] = layout === 'debug' ? [0x14, 0x16, 'pad14'] : [0x15, 0x16, 'pad15'];
-  const unread = account(p, b, 0, LEVEL_HEADER_SIZE, [[0x04, 0x05, 'unk4'], pad15, [0x20, 0x21, 'pad20'], [0x22, 0x29, 'pad22'], [0x47, 0x49, 'pad47']]);
+  const pad15: [number, number, string] = layout === 'retail' ? [0x15, 0x16, 'pad15'] : [0x14, 0x16, 'pad14'];
+  const unread = account(p, b, 0, size, [[0x04, 0x05, 'unk4'], pad15, [0x20, 0x21, 'pad20'], [0x22, 0x29, 'pad22'], [0x47, 0x49, 'pad47']]);
   if (unread) h.unread = unread;
   return h;
 }
@@ -538,16 +549,51 @@ export interface SpawnPoint {
   /** facing in degrees (256 units per turn). */
   facingDeg: number;
   cameraEye: { x: number; y: number; z: number };
-  unk14: number;
+  /** null in the ECTS layout, which has no such field. */
+  unk14: number | null;
   doorWalkTime: number;
-  link: number;
+  /** null in the ECTS layout, which has no such field. */
+  link: number | null;
   unread?: Unread;
 }
 
 export const SPAWN_POINT_SIZE = 0x18;
 
+/**
+ * The ECTS prototype's SpawnPoint (prototype only: no C exists for the build), 0x10 bytes: s16 pos[3] (0x0), s16
+ * cameraEye[3] (0x6, whole units where retail has f32), u8 tilt (0xC), u8 facing (0xD), s8 doorWalkTime (0xE), one
+ * pad byte (0xF). ROM evidence: every ECTS file is a multiple of 0x10; of the 308 ECTS records whose pos equals a US
+ * record's, all 308 have the US tilt and facing at 0xC/0xD, 246 the US cameraEye rounded to s16, and every non-zero
+ * byte at 0xE is the US doorWalkTime (30, 60, 40, 20, 5, 42, 34) or near it; 0xF is 0 in all 363 records. Neither
+ * unk14 nor link (0x14, 0x16 in retail) has a place in it.
+ */
+export const ECTS_SPAWN_POINT_SIZE = 0x10;
+
+function readEctsSpawnPoints(b: Uint8Array, p: Parts): SpawnPoint[] {
+  const out: SpawnPoint[] = [];
+  if (b.length % ECTS_SPAWN_POINT_SIZE) p.warnings.push(`SpawnPoint (ECTS): ${b.length} bytes is not a multiple of 0x10`);
+  for (let o = 0; o + ECTS_SPAWN_POINT_SIZE <= b.length; o += ECTS_SPAWN_POINT_SIZE) {
+    const facing = u8(b, o + 0x0d);
+    out.push({
+      index: out.length,
+      pos: [s16(b, o), s16(b, o + 2), s16(b, o + 4)],
+      tilt: u8(b, o + 0x0c),
+      facing,
+      facingDeg: (facing * 360) / 256,
+      cameraEye: { x: s16(b, o + 6), y: s16(b, o + 8), z: s16(b, o + 0x0a) },
+      unk14: null,
+      doorWalkTime: s8(b, o + 0x0e),
+      link: null,
+    });
+    const unread = account(p, b, o, ECTS_SPAWN_POINT_SIZE, [[0x0f, 0x10, 'pad0F']]);
+    if (unread) out[out.length - 1].unread = unread;
+  }
+  return out;
+}
+
 // src: include/structs.h:SpawnPoint; read by src/game/Player/SpawnLoad/spawnload.c:player_loadSpawnPoints
-export function readSpawnPoints(b: Uint8Array, p: Parts): SpawnPoint[] {
+export function readSpawnPoints(b: Uint8Array, p: Parts, layout: 'retail' | 'ects' = 'retail'): SpawnPoint[] {
+  if (layout === 'ects') return readEctsSpawnPoints(b, p);
   const out: SpawnPoint[] = [];
   if (b.length % SPAWN_POINT_SIZE) p.warnings.push(`SpawnPoint: ${b.length} bytes is not a multiple of 0x18`);
   for (let o = 0; o + SPAWN_POINT_SIZE <= b.length; o += SPAWN_POINT_SIZE) {
@@ -565,6 +611,39 @@ export function readSpawnPoints(b: Uint8Array, p: Parts): SpawnPoint[] {
     });
     const unread = account(p, b, o, SPAWN_POINT_SIZE, [[0x17, 0x18, 'pad17']]);
     if (unread) out[out.length - 1].unread = unread;
+  }
+  return out;
+}
+
+// ---- bank 0x0C index 0 (ECTS only) ---------------------------------------------------------------------
+
+/**
+ * A record of placement index 0 in the ECTS prototype (prototype only: no C exists for the build; index 0 is empty
+ * in every retail and debug ROM and nothing in the decomp reads it). ROM evidence: three ECTS levels (11, 19, 23)
+ * have it, 144, 288 and 324 bytes = 4, 8 and 9 records of 0x24 bytes. Each record holds three s16 at 0x0, a u8 at 0x6
+ * (1 in every record) and 29 zero bytes. Every record's s16s are the x, y, z of one aim point of the same level (index
+ * 3; 21 of 21 records, all aim points of radius 300): level 11 has all 4 of its aim points here, level 23 all 9, level
+ * 19 its last 8 of 20. What the game did with them is not known.
+ */
+export interface EctsPlacement0 {
+  index: number;
+  pos: [number, number, number];
+  unk6: number;
+  unread?: Unread;
+}
+
+export const ECTS_PLACEMENT0_SIZE = 0x24;
+
+export function readEctsPlacement0(b: Uint8Array, p: Parts): EctsPlacement0[] {
+  const out: EctsPlacement0[] = [];
+  if (b.length % ECTS_PLACEMENT0_SIZE) p.warnings.push(`placement 0: ${b.length} bytes is not a multiple of 0x24`);
+  for (let o = 0; o + ECTS_PLACEMENT0_SIZE <= b.length; o += ECTS_PLACEMENT0_SIZE) {
+    out.push({ index: out.length, pos: [s16(b, o), s16(b, o + 2), s16(b, o + 4)], unk6: u8(b, o + 6) });
+    const unread = account(p, b, o, ECTS_PLACEMENT0_SIZE, [[0x07, 0x24, 'pad07']]);
+    if (unread) {
+      out[out.length - 1].unread = unread;
+      p.warnings.push(`placement 0 record ${out.length - 1}: bytes 0x07-0x23 are not zero`);
+    }
   }
   return out;
 }

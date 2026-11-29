@@ -13,6 +13,11 @@ import { findAll, findTable } from '../src/core/signature.ts';
 import { locateTextureSizes } from '../src/core/texpool.ts';
 import { physicalBank, VERSIONS, type BankKey, type VersionId } from '../src/core/versions.ts';
 import { leftover, padding, raw } from '../src/formats/basic.ts';
+import { locateTextIcons } from '../src/formats/font/glyphs.ts';
+import { levelDataTables } from '../src/formats/leveldata/datatables.ts';
+import { findHandlerDispatcher, taskManifest } from '../src/formats/script/manifest.ts';
+import { US_SYMBOLS } from '../src/gen/symbols.us.ts';
+import { findTextureTables } from '../src/runtime/tables.ts';
 import { ALL, explorer, hasRom, rom } from './roms.ts';
 
 const be32 = (...ws: number[]) => {
@@ -255,6 +260,17 @@ for (const v of ALL) {
       // The tail after the tables is declared, not left to the gap filler.
       expect(ex.asset('fixed/end-fill')!.rom.end).toBe(r.romSize);
     });
+
+    // docs/formats/containers.md, "Verified versions": the ROM-wide part of the check (the format tests do the rest).
+    it.skipIf(!info.verified)('a verified version: no indexing issue, no error, no unknown byte, nothing raw but two headers', async () => {
+      const ex = await explorer(v);
+      expect(ex.issues).toEqual([]);
+      const raw = [...ex.assets.values()].filter((a) => a.format === 'raw').map((a) => a.id);
+      expect(raw).toEqual(info.gameRaw ? ['fixed/header'] : ['fixed/header', 'game/header']);
+      const r = await ex.coverage();
+      expect(r.errors).toEqual([]);
+      expect(r.bytes.unknown).toBe(0);
+    }, 120_000);
 
     it('explorer bank accessors follow versions.ts `banks`', async () => {
       const ex = await explorer(v);
@@ -499,3 +515,117 @@ describe.skipIf(!hasRom('us'))('bank map by content', () => {
     expect(d.leaves[di].map((x) => x.hash).sort()).toEqual(e.leaves[ei].map((x) => x.hash).sort());
   });
 });
+
+// ---- the .data symbols of each version (versions.ts `symbols`, docs/formats/containers.md) ------------------------
+
+/** US pool id -> this version's id of the byte-identical texture (unique on both sides), hashed at test time. */
+const texMaps = new Map<VersionId, Promise<Map<number, number>>>();
+function textureIdMap(v: VersionId): Promise<Map<number, number>> {
+  if (!texMaps.has(v)) {
+    texMaps.set(
+      v,
+      (async () => {
+        const hashes = (ex: Explorer) => {
+          const m = new Map<string, number[]>();
+          for (const t of ex.pool!.items) {
+            if (t.empty) continue;
+            const k = createHash('sha1').update(ex.unpacked(`tex/${t.index}`)).digest('hex');
+            m.set(k, [...(m.get(k) ?? []), t.index]);
+          }
+          return m;
+        };
+        const hu = hashes(await explorer('us'));
+        const hv = hashes(await explorer(v));
+        const out = new Map<number, number>();
+        for (const [k, ids] of hu) {
+          const o = hv.get(k);
+          if (o?.length === 1 && ids.length === 1) out.set(ids[0], o[0]);
+        }
+        return out;
+      })(),
+    );
+  }
+  return texMaps.get(v)!;
+}
+
+type DataSymbolName = Parameters<Explorer['dataSymbol']>[0];
+/** Tables whose US bytes every version has unchanged: [symbol, length, findTable stride]. */
+const US_TABLES: [DataSymbolName, number, number][] = [
+  ['D_80084930', 0x1000, 8],
+  ['gCosTable', 0x104, 4],
+  ['gTintPresets', 21, 3],
+  ['gTintPresetSteps', 3, 3],
+  ['gTintPresetAmps', 21, 3],
+  ['gTintPresetTargets', 21, 3],
+  ['gRandomState', 8, 8],
+];
+
+for (const v of ALL.filter((x) => x !== 'us')) {
+  describe.skipIf(!hasRom(v) || !hasRom('us'))(`.data symbols ${v}`, () => {
+    it('findTable finds the US tables exactly at the recorded addresses', async () => {
+      const us = await explorer('us');
+      const ex = await explorer(v);
+      for (const [sym, len, stride] of US_TABLES) {
+        const at = us.dataSymbol(sym)!;
+        const m = findTable(ex.game.data!, us.game.data!.subarray(at, at + len), { stride, align: stride === 3 ? 1 : 4 });
+        expect(m, sym).toBeDefined();
+        expect(m!.exact, sym).toBe(true);
+        expect(m!.at, sym).toBe(ex.dataSymbol(sym));
+      }
+    });
+
+    it('findTable finds gGroupedObjectDefaults (fuzzy: the prototypes changed records) at the recorded address', async () => {
+      const us = await explorer('us');
+      const ex = await explorer(v);
+      const at = us.dataSymbol('gGroupedObjectDefaults')!;
+      const m = findTable(ex.game.data!, us.game.data!.subarray(at, at + 114 * 12), { stride: 12, align: 4 })!;
+      expect(m).toBeDefined();
+      expect(m.at).toBe(ex.dataSymbol('gGroupedObjectDefaults'));
+      expect([m.exact, m.score]).toEqual({ eu: [true, 114], debug: [false, 112], ects: [false, 102] }[v as 'eu' | 'debug' | 'ects']);
+    });
+
+    it('the shape searches find the recorded gSkyTextureSets, gLevelAssetLists, D_800915DC and gScriptStartHandlers', async () => {
+      const ex = await explorer(v);
+      const blind = { ...ex.version, symbols: {} };
+      expect(ex.version.dataVram + locateTextIcons(ex.game, blind)![0].at).toBe(ex.version.symbols.D_800915DC);
+      // The level tables of a ROM whose version knows no addresses: the shape searches alone.
+      const t = levelDataTables(new Explorer({ ...(await rom(v)), version: blind }, []));
+      expect(t.at.gSkyTextureSets).toBe(ex.version.symbols.gSkyTextureSets);
+      expect(t.at.gLevelAssetLists).toBe(ex.version.symbols.gLevelAssetLists);
+      const m = taskManifest(ex)!;
+      expect(m.handlersVram).toBe(ex.version.symbols.gScriptStartHandlers);
+      // The interpreter's dispatch loads the four handler tables, 15 words apart (cmdtables.c).
+      const h = findHandlerDispatcher(ex.game.code)!;
+      expect(h[0]).toBe(ex.version.symbols.gScriptStartHandlers ?? US_SYMBOLS.gScriptStartHandlers);
+      expect(h.map((x) => x - h[0])).toEqual([0, 0x3c, 0x78, 0xb4]);
+      // The task records end at the tables (US, EU), 8 bytes before them (debug), or elsewhere (ECTS).
+      expect(m.handlersVram - (m.vram + m.tasks.length * (v === 'ects' ? 0x1c : 0x14))).toBe({ us: 0, eu: 0, debug: 8, ects: 0x124 }[v]);
+    });
+
+    it('texturetables.c: every US texture id has the version id of the byte-identical texture at the mapped word', async () => {
+      const us = await explorer('us');
+      const ex = await explorer(v);
+      const map = await textureIdMap(v);
+      const ud = us.game.data!, vd = ex.game.data!;
+      const base = us.dataSymbol('D_80090150')!;
+      // EU, debug: one run, the whole unit from the recorded D_80090150 (findTextureTables agrees). ECTS: its runs.
+      const runs = ex.version.textureTables ?? [[0, 0x1820, ex.version.symbols.D_80090150!] as const];
+      if (!ex.version.textureTables) expect(findTextureTables(vd)).toBe(ex.dataSymbol('D_80090150'));
+      let total = 0;
+      for (const [usOff, len, vram] of runs) {
+        let anchors = 0;
+        for (let k = 0; k < len; k += 4) {
+          const id = u32(ud, base + usOff + k);
+          const want = id > 0 && id < us.version.texturePool.count ? map.get(id) : undefined;
+          if (want === undefined) continue;
+          expect(u32(vd, vram - ex.version.dataVram + k), `US +0x${(usOff + k).toString(16)}`).toBe(want);
+          anchors++;
+        }
+        // At least one matching id per 16 words of a run.
+        expect(anchors * 16, `run at US +0x${usOff.toString(16)}`).toBeGreaterThanOrEqual(len / 4);
+        total += anchors;
+      }
+      expect(total).toBe({ eu: 622, debug: 592, ects: 493 }[v as 'eu' | 'debug' | 'ects']);
+    });
+  });
+}

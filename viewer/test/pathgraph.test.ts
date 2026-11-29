@@ -16,7 +16,7 @@ describe('path graph decoder', () => {
     dv.setInt16(20, 30);
     b.set([0, 1, 20, 0, 0xff, 0xff, 0xff, 0xff, 3, 5], 26);
     const asset = { id: 't/25/0', path: [0x19, 0] } as Asset;
-    const fake = { asset: () => undefined, version: { id: 'us' } } as unknown as Explorer;
+    const fake = { asset: () => undefined, retailId: () => undefined, version: { id: 'us' } } as unknown as Explorer;
     const d = await pathgraph.decode(b, asset, fake);
     expect(d.warnings).toBeUndefined();
     expect(d.value.nodes[0]).toMatchObject({ x: -10, y: 5, z: 20, layer: 1, id: 0, unk8: 20, links: [1], type: 3, param: 4 });
