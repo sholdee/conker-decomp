@@ -4,5 +4,18 @@ One file per asset format, written alongside its decoder in `viewer/src/formats/
 comes from the decompiled C (the files cite their sources) and is checked against all four ROMs.
 
 - [containers.md](containers.md): the ROM layout, rzip, the game code block, the asset table tree and the texture pool.
+- [displaylist.md](displaylist.md): the display lists of Conker's F3DEX2-derived microcode: every difference from stock F3DEX2 with its evidence, the segments, the runtime slots and how RDP state becomes a shader.
+- [models.md](models.md): character models (bank 01), model definitions (bank 11), model assets and level geometry (banks 03, 04) and the attachment, particle, swarm and anchor files of bank 09.
+- [textures.md](textures.md): texture pool files (formats recovered from the game's tables, code-cited ids, skybox sets and display lists; guessed readings are shown but not counted), particle sprite frames (bank 00), HUD image panel ids (bank 1D), PNG and Export all.
+- [audio.md](audio.md): the sound bank (ALBankFile, Rare's ROM-reference instruments and sound effects), the VADPCM wave ROM and the compact MIDI sequences (bank 0x17).
+- [voice.md](voice.md): the streamed MP3 voice files (bank 0x16), their lip-sync cues, and the MP3 decoder's Huffman tables (bank 0x17 entries 4–6).
+- [font.md](font.md): the proportional font (`fixed/font`, formats `font`), its inline icons and the fixed-width font in `.data` (`game/data/fixedfont`, format `fixedfont`).
+- [text.md](text.md): the byte codes of game text, context text (bank 0x1A, format `contexttext`) and the front-end strings (bank 0x1C, format `menutext`).
+- [script.md](script.md): task scripts (bank 0x14, the bytecode VM of `scriptinterp.s`), task tables (bank 0x08) and gTaskManifest.
+- [savedata.md](savedata.md): the save data layout (bank 0x07, gSaveEntryBits) and the EEPROM save file.
+- [spawn.md](spawn.md): spawn records (bank 0x0E), spawn paths (bank 0x10) and model sound tables (bank 0x12).
+- [pathgraph.md](pathgraph.md): path graphs (bank 0x19).
+- [hudwater.md](hudwater.md): the HUD water-stage shape (bank 0x18).
+- [camshake.md](camshake.md): camera shake tables (bank 0x1B).
 - [audio-engine.md](audio-engine.md): the game-accurate audio engine (the game's audio C as WebAssembly, Rare's audio
   microcode on an RSP interpreter), its endianness strategy and the microcode's tables.

@@ -58,6 +58,19 @@ export interface Asset {
   /** Source references for the dev panel: 'src/game/Model/ModelLoad/modelload.c:model_load'. */
   src?: string[];
   note?: string;
+  /**
+   * Set on a derived ("virtual") asset: the id of the asset whose bytes contain it (see
+   * FormatModule.derive). `rom` then lies inside the parent's ROM range. Coverage skips derived
+   * assets: the parent's decoder accounts for their bytes.
+   */
+  parent?: string;
+  /**
+   * For an asset inside the game's .data (see core/dataassets.ts): its byte range in the decompressed
+   * .data (`ex.game.data`). Its `rom` is then an empty range at the start of the .data's ROM bytes,
+   * `compressed` is false, `ex.stored()` and `ex.unpacked()` both return the .data slice, and coverage
+   * paints no ROM bytes for it (they belong to the `game/data` code asset).
+   */
+  inData?: Range;
 }
 
 /** What a format decoder returns. `value` is format-specific and goes to the format's view. */

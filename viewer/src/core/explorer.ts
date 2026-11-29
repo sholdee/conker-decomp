@@ -4,6 +4,7 @@
 import type { Asset, CoverageReport, Decoded, ExportFile, TreeNode, ByteStatus } from './asset.ts';
 import { CATEGORY_LABELS } from './asset.ts';
 import { BANKS, enumNameOf, prettyEnum } from './banks.ts';
+import { DATA_ASSETS } from './dataassets.ts';
 import { hex, mergeRanges, type Range } from './bytes.ts';
 import type { FormatModule } from './format.ts';
 import { unpackGameCode, type GameCode } from './gamecode.ts';
@@ -54,6 +55,9 @@ export class Explorer {
   private byId = new Map<string, FormatModule>();
   private unpackedCache = new Lru<Uint8Array>(96 << 20);
   private decodedCache = new Lru<Decoded>(256);
+  private memos = new Map<string, unknown>();
+  /** Parent asset id -> ids of the assets derived from it (FormatModule.derive). */
+  private derived = new Map<string, string[]>();
 
   constructor(loaded: LoadedRom, formats: FormatModule[]) {
     this.rom = loaded.bytes;
@@ -102,6 +106,29 @@ export class Explorer {
         format: p.kind === 'padding' ? 'padding' : p.kind === 'leftover' ? 'leftover' : 'raw',
         rom: p.range,
         compressed: false,
+      });
+    }
+    // Assets inside the game's .data (core/dataassets.ts).
+    const dataPart = this.game.parts.find((p) => p.id === 'game/data');
+    const dataRom = dataPart?.range ?? v.gameRaw ?? { start: 0, end: 0 };
+    for (const def of DATA_ASSETS) {
+      let r;
+      try {
+        r = def.locate(this.game, v);
+      } catch (e) {
+        this.issues.push(`game/data/${def.id}: ${(e as Error).message}`);
+      }
+      if (!r) continue;
+      this.add({
+        id: `game/data/${def.id}`,
+        label: def.label,
+        category: def.category,
+        format: 'raw',
+        rom: { start: dataRom.start, end: dataRom.start },
+        compressed: false,
+        inData: r,
+        src: def.src,
+        note: def.note,
       });
     }
     this.add({
@@ -155,6 +182,36 @@ export class Explorer {
         if (f.category) a.category = f.category;
       }
     }
+    // Derived assets (FormatModule.derive), then descriptions for everything.
+    for (const a of [...this.assets.values()]) {
+      const f = this.byId.get(a.format);
+      if (!f?.derive) continue;
+      // A derived asset reads ROM bytes directly (stored()), so a compressed parent cannot have any.
+      if (a.compressed) {
+        this.issues.push(`${a.id}: derive skipped: the parent is compressed`);
+        continue;
+      }
+      let kids: Asset[];
+      try {
+        kids = f.derive(a, this);
+      } catch (e) {
+        this.issues.push(`${a.id}: derive: ${(e as Error).message}`);
+        continue;
+      }
+      for (const k of kids) {
+        if (k.compressed || k.rom.start < a.rom.start || k.rom.end > a.rom.end || !this.byId.has(k.format)) {
+          this.issues.push(`${a.id}: derived asset ${k.id} is compressed, outside its parent or has no format`);
+          continue;
+        }
+        if (this.assets.has(k.id)) {
+          this.issues.push(`${a.id}: derived asset ${k.id}: duplicate asset id`);
+          continue;
+        }
+        k.parent = a.id;
+        this.add(k);
+        (this.derived.get(a.id) ?? this.derived.set(a.id, []).get(a.id)!).push(k.id);
+      }
+    }
     for (const a of this.assets.values()) {
       const d = this.byId.get(a.format)?.describe?.(a, this);
       if (d) Object.assign(a, Object.fromEntries(Object.entries(d).filter(([, x]) => x !== undefined)));
@@ -171,13 +228,30 @@ export class Explorer {
     return this.byId.get(id);
   }
 
+  /** Ids of the assets derived from `id` (FormatModule.derive), in derive order. */
+  children(id: string): string[] {
+    return this.derived.get(id) ?? [];
+  }
+
+  /**
+   * Per-ROM memo for a structure several assets share (e.g. a sound bank that every derived sound
+   * reads). `fn` runs once per key; keep the value immutable. An error is not cached.
+   */
+  memo<T>(key: string, fn: (ex: Explorer) => T): T {
+    if (this.memos.has(key)) return this.memos.get(key) as T;
+    const v = fn(this);
+    this.memos.set(key, v);
+    return v;
+  }
+
   /** The ROM table node at `path` (rom_findPath), or undefined if missing. */
   node(path: number[]): TableNode | undefined {
     return findPath(this.tables, path);
   }
 
-  /** Stored bytes (a view into the ROM; do not mutate). */
+  /** Stored bytes (a view into the ROM; do not mutate). An asset inside .data is stored there. */
   stored(a: Asset): Uint8Array {
+    if (a.inData) return this.unpacked(a);
     return this.rom.subarray(a.rom.start, a.rom.end);
   }
 
@@ -185,6 +259,10 @@ export class Explorer {
   unpacked(a: Asset | string): Uint8Array {
     const asset = typeof a === 'string' ? this.assets.get(a) : a;
     if (!asset) throw new Error(`no asset ${a}`);
+    if (asset.inData) {
+      if (!this.game.data) throw new Error('game .data not available');
+      return this.game.data.subarray(asset.inData.start, asset.inData.end);
+    }
     if (!asset.compressed) return this.stored(asset);
     const hit = this.unpackedCache.get(asset.id);
     if (hit) return hit;
@@ -225,13 +303,21 @@ export class Explorer {
 
   /** The raw ROM structure, in ROM order. */
   romTree(): TreeNode {
-    const leaf = (a: Asset): TreeNode => ({ id: a.id, label: a.label, asset: a.id, bytes: a.rom.end - a.rom.start });
+    const leaf = (a: Asset): TreeNode => {
+      const kids = this.derived.get(a.id);
+      const n: TreeNode = { id: a.id, label: a.label, asset: a.id, bytes: a.rom.end - a.rom.start };
+      if (kids?.length) n.children = kids.map((k) => leaf(this.assets.get(k)!));
+      return n;
+    };
     const kids: TreeNode[] = [];
     for (const r of this.version.fixed) kids.push(leaf(this.assets.get(`fixed/${r.id}`)!));
     kids.push({
       id: 'grp/game',
       label: 'Game code block',
-      children: this.game.parts.map((p) => leaf(this.assets.get(p.id)!)),
+      children: [
+        ...this.game.parts.map((p) => leaf(this.assets.get(p.id)!)),
+        ...[...this.assets.values()].filter((a) => a.inData).map(leaf),
+      ],
     });
     kids.push(leaf(this.assets.get('fixed/debugger')!));
     if (this.pool) {
@@ -313,7 +399,10 @@ export class Explorer {
     paint({ start: 0, end: 0x40 }, S.meta);
 
     // 2. Assets.
-    const list = [...this.assets.values()].filter((a) => a.category !== 'code' && a.format !== 'padding' && a.format !== 'leftover');
+    // Derived assets are skipped: their parent's decoder accounts for their bytes.
+    const list = [...this.assets.values()].filter(
+      (a) => a.category !== 'code' && a.format !== 'padding' && a.format !== 'leftover' && !a.parent,
+    );
     let done = 0;
     for (const a of list) {
       const stored = a.rom.end - a.rom.start;
@@ -339,12 +428,16 @@ export class Explorer {
       const cov = covered.reduce((s, r) => s + r.end - r.start, 0);
       f.unpacked += unpackedLen;
       f.coveredUnpacked += cov;
-      paint(a.rom, S.undecoded);
-      if (a.compressed) {
+      // An asset inside .data has no ROM bytes of its own (they belong to the game/data code asset).
+      if (a.inData) {
+        // no ROM bytes to paint
+      } else if (a.compressed) {
+        paint(a.rom, S.undecoded);
         const k = unpackedLen ? Math.round((stored * cov) / unpackedLen) : 0;
         f.decodedStored += k;
         paint({ start: a.rom.start, end: a.rom.start + k }, S.decoded);
       } else {
+        paint(a.rom, S.undecoded);
         for (const r of covered) paint({ start: a.rom.start + r.start, end: a.rom.start + r.end }, S.decoded);
         f.decodedStored += cov;
       }

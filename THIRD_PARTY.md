@@ -133,6 +133,42 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Code adapted into the asset viewer (`viewer/`)
+
+### magcius/noclip.website (MIT)
+
+<https://github.com/magcius/noclip.website> is a viewer for the levels of many games. Its generic
+Nintendo 64 code was used as the model for parts of the Conker Explorer renderer. No Conker-specific
+code comes from it (it has none); every difference between Conker's microcode and stock F3DEX2 was
+worked out from this repository's C and from the ROM (`docs/formats/displaylist.md`).
+
+- `viewer/src/n64/combiner.ts`: the colour combiner input tables and cycle rules, the mapping from
+  the RDP blender to blend factors and depth state, and the three-point texture filter, adapted from
+  `src/Common/N64/RDP.ts` and `src/BanjoKazooie/render.ts` (`F3DEX_Program`).
+- `viewer/src/n64/texprovider.ts`: the texel decoding loops of the temporary decoder, written
+  against `src/Common/N64/Image.ts`.
+
+Each of those files names its source in its header comment. The licence notice:
+
+> MIT License
+>
+> Copyright (c) 2018 Jasper St. Pierre
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+> associated documentation files (the "Software"), to deal in the Software without restriction,
+> including without limitation the rights to use, copy, modify, merge, publish, distribute,
+> sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or
+> substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+> NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+> NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+> DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+> OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 ## Nintendo SDK (libultra) material
 
 | Path | Origin | Terms |

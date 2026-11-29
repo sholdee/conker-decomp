@@ -6,6 +6,7 @@ import { rangeBytes } from '../core/bytes.ts';
 import type { AssetInfo } from '../worker/protocol.ts';
 import type { Client } from './client.ts';
 import { safeName, saveBlob, saveFiles } from './download.ts';
+import { UI_EXPORTERS, type UiExporter } from './exporters.ts';
 import { srcLink } from './links.ts';
 import { fmtBytes } from './Tree.tsx';
 
@@ -23,6 +24,15 @@ export function Inspector(props: { client: Client; asset: AssetInfo; decoded: De
     saveBlob(`${safeName(a.id)}${which === 'stored' && a.compressed ? '.rzip' : ''}.bin`, b);
   };
   const run = async (x: string) => saveFiles(await client.export(a.id, x), `${safeName(a.id)}.zip`);
+  // Exports that need the browser (a canvas, ...) run here, on the decoded value: see exporters.ts.
+  const runUi = async (x: UiExporter) => {
+    if (!d) return;
+    try {
+      saveFiles(await x.run(a, d, client), `${safeName(a.id)}.zip`);
+    } catch (e) {
+      alert(`Export failed: ${(e as Error).message}`);
+    }
+  };
 
   return (
     <aside class="inspector">
@@ -45,6 +55,7 @@ export function Inspector(props: { client: Client; asset: AssetInfo; decoded: De
           <dd>
             {fmtBytes(a.unpackedSize)}
             {a.compressed ? ` (${fmtBytes(stored)} compressed)` : ''}
+            {a.inData ? ` in the game's .data at +${h(a.inData.start)}` : ''}
           </dd>
           {a.note && (
             <>
@@ -66,6 +77,11 @@ export function Inspector(props: { client: Client; asset: AssetInfo; decoded: De
         <div class="btns">
           {a.exporters.map((x) => (
             <button class="btn small primary" onClick={() => run(x.id)} key={x.id}>
+              {x.label}
+            </button>
+          ))}
+          {(UI_EXPORTERS[a.format] ?? []).map((x) => (
+            <button class="btn small primary" disabled={!d} onClick={() => runUi(x)} key={x.id} data-export={x.id}>
               {x.label}
             </button>
           ))}
@@ -107,16 +123,29 @@ export function Inspector(props: { client: Client; asset: AssetInfo; decoded: De
                 </dd>
               </>
             )}
-            <dt>ROM</dt>
-            <dd>
-              <code>
-                {h(a.rom.start)}–{h(a.rom.end)}
-              </code>
-            </dd>
-            <dt>Stored</dt>
-            <dd>
-              {stored.toLocaleString()} B{a.compressed ? ', rzip' : ''}
-            </dd>
+            {a.inData ? (
+              <>
+                <dt>.data</dt>
+                <dd>
+                  <code>
+                    +{h(a.inData.start)}–+{h(a.inData.end)}
+                  </code>
+                </dd>
+              </>
+            ) : (
+              <>
+                <dt>ROM</dt>
+                <dd>
+                  <code>
+                    {h(a.rom.start)}–{h(a.rom.end)}
+                  </code>
+                </dd>
+                <dt>Stored</dt>
+                <dd>
+                  {stored.toLocaleString()} B{a.compressed ? ', rzip' : ''}
+                </dd>
+              </>
+            )}
             <dt>Format</dt>
             <dd>
               <code>{a.format}</code>

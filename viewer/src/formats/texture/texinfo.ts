@@ -1,0 +1,657 @@
+// The texture-info index: the format, size and palette of every texture-pool item, recovered from the
+// game's own uses of it. A pool file is bare texels with the palette appended (CI8: last 0x200 bytes, CI4:
+// last 0x20 bytes); nothing in it says how to read it.
+//
+// Evidence, strongest first:
+//  1. .data tables that describe textures by asset id: TextureDesc, Texture and HudSprite structs
+//     (include/structs.h; game/Texture/TextureTables/texturetables.c and friends); and, ranked with them,
+//     the ids the code names itself and loads with its own tile setup (codetex.ts).
+//  2. The skybox tile sets gSkyTextureSets (game/Env/Sky/sky.c): 72 tiles of 64x32 per face, CI8 or CI4.
+//  3. Display lists in model files: every segment-0 G_SETTIMG names a texture (texture_resolveDl,
+//     game/Texture/TextureLoad/textureload.c), and the G_SETTILE / G_LOADBLOCK / G_SETTILESIZE /
+//     G_LOADTLUT around it give its format, row length, height and palette.
+// Each candidate must account for the file's exact unpacked size, or it is rejected. When the fitting
+// candidates of the deciding rank disagree, the reading with the most uses wins (ties: the smoother image),
+// and the entry is marked as conflicting. When no candidate survives, the index guesses from the size alone
+// and says so; guessed readings are shown but not counted as covered.
+
+import type { Explorer } from '../../core/explorer.ts';
+import { s16, u16, u32, u8 } from '../../core/bytes.ts';
+import { rzipSize } from '../../core/rzip.ts';
+import { walkTextureState, type TileUse } from '../../n64/texwalk.ts';
+import { FMT, SIZ, SIZ_BITS, formatName, paletteBytes, validFormat, type TlutType } from '../../n64/texels.ts';
+import { CODE_TEXTURES, codeTextureId } from './codetex.ts';
+import { decodeTexture, roughness } from './decode.ts';
+
+/** 'colour+i4': fmt 5 of TextureDesc/Texture, an RGBA16 image followed by an I4 image of the same size. */
+export type Layout = 'plain' | 'colour+i4';
+
+export interface TexInfo {
+  fmt: number;
+  siz: number;
+  w: number;
+  h: number;
+  /** Frames stored back to back in this one file (sprite_loadTexture steps by the frame size). */
+  frames: number;
+  /** Mipmap levels stored, the full-size one included (each level halves w and h, down to 1). */
+  mips: number;
+  layout: Layout;
+  /** Bytes from one texel row to the next. */
+  stride: number;
+  /** Odd rows stored word-swapped, ready for a dxt = 0 G_LOADBLOCK (see n64/texels.ts). */
+  interleaved: boolean;
+  /** CI only: the palette entry format. */
+  tlut?: TlutType;
+}
+
+/** A guessed reading; `prior` marks one that other textures of the same size are known to use. */
+export interface Candidate {
+  info: TexInfo;
+  why: string;
+  prior?: boolean;
+}
+
+export type EvidenceKind = 'table' | 'code' | 'sky' | 'dl' | 'size';
+
+/** Evidence ranks, strongest first; the kinds within one rank are weighed together. */
+export const EVIDENCE_RANKS: EvidenceKind[][] = [['table', 'code'], ['sky'], ['dl']];
+
+export interface Evidence {
+  kind: EvidenceKind;
+  /** Where it was found (the first use): 'TextureDesc @.data+0x1234', 't/4/12 @0x1A8', ... */
+  src: string;
+  info: TexInfo;
+  /** The candidate accounts for every byte of the file. */
+  fits: boolean;
+  /** How many uses of this kind gave this same reading. */
+  uses: number;
+  /** Extra detail, e.g. a tile that samples fewer columns than the stored rows hold. */
+  note?: string;
+}
+
+export interface TexIndexEntry {
+  index: number;
+  size: number;
+  info: TexInfo;
+  /** No evidence fits: info is a guess from the size. */
+  guess: boolean;
+  /** Fitting uses of the deciding rank disagree; info is the majority (or smoothest) reading. */
+  conflict?: string;
+  /** For guesses: readings that fit the size, most likely first (decode() scores them on the pixels). */
+  candidates?: Candidate[];
+  evidence: Evidence[];
+  notes: string[];
+}
+
+/** One entry of gParticleTexInfos (include/structs.h ParticleTexInfo). */
+export interface ParticleTexInfo {
+  flags: number;
+  frameCount: number;
+  frameSize: number;
+  scaleX: number;
+  scaleY: number;
+  width: number;
+  unk9: number;
+}
+
+export interface TextureIndex {
+  entries: Map<number, TexIndexEntry>;
+  /** VRAM of the game .data, when known or recovered from gSkyTextureSets. */
+  dataVram?: number;
+  /** .data offset of gSkyTextureSets, when found. */
+  skySetsAt?: number;
+  skySets?: number[][];
+  /** .data offset of gParticleTexInfos and its entries, when found. */
+  particleAt?: number;
+  particles?: ParticleTexInfo[];
+  /** Count of entries per deciding evidence kind (or 'guess'). */
+  stats: Record<string, number>;
+  /** Problems met while building (shown as decode warnings). */
+  issues: string[];
+}
+
+export const TEXTURE_INDEX_KEY = 'texture-index';
+
+/** Banks whose files hold display lists (models, levels, attachments, ...). */
+export const DL_BANKS = [0x01, 0x03, 0x04, 0x06, 0x09, 0x10, 0x11];
+
+const TEX_INDEX_MASK = 0x3fffff; // texture_resolveDl: the low 22 bits of a segment-0 address are the index
+
+/** Bytes per row once the TMEM rows are padded to whole 64-bit words (dxt = 0 loads copy TMEM rows as stored). */
+export const paddedRow = (siz: number, w: number): number => Math.ceil((w * SIZ_BITS[siz]) / 64) * 8;
+
+/** Bytes one frame of `i` takes. */
+export function frameBytes(i: TexInfo): number {
+  if (i.layout === 'colour+i4') return i.w * i.h * 2 + Math.ceil((i.w * i.h) / 2);
+  let n = i.stride * i.h;
+  for (let k = 1; k < i.mips; k++) n += paddedRow(i.siz, Math.max(1, i.w >> k)) * Math.max(1, i.h >> k);
+  return n;
+}
+
+/** Byte offset and size of mip level k within a frame. */
+export function mipLevel(i: TexInfo, k: number): { at: number; w: number; h: number; stride: number } {
+  let at = 0;
+  for (let j = 0; j < k; j++) at += j === 0 ? i.stride * i.h : paddedRow(i.siz, Math.max(1, i.w >> j)) * Math.max(1, i.h >> j);
+  const w = Math.max(1, i.w >> k), h = Math.max(1, i.h >> k);
+  return { at, w, h, stride: k === 0 ? i.stride : paddedRow(i.siz, w) };
+}
+
+/** The same reading with the number of mip levels that makes it fill `size` bytes, if any. */
+export function withMips(i: TexInfo, size: number): TexInfo | undefined {
+  if (i.layout !== 'plain' || i.frames !== 1) return infoBytes(i) === size ? i : undefined;
+  for (let m = 1; m <= 11; m++) {
+    const c = { ...i, mips: m };
+    const n = infoBytes(c);
+    if (n === size) return c;
+    if (n > size) break;
+  }
+  return undefined;
+}
+
+/** Bytes the whole file takes under `i`: the frames, then the palette for CI. */
+export const infoBytes = (i: TexInfo): number => i.frames * frameBytes(i) + (i.layout === 'plain' ? paletteBytes(i.fmt, i.siz) : 0);
+
+export function describeInfo(i: TexInfo): string {
+  const f = i.layout === 'colour+i4' ? 'RGBA16+I4' : formatName(i.fmt, i.siz);
+  return `${f} ${i.w}x${i.h}${i.mips > 1 ? ` +${i.mips - 1} mips` : ''}${i.frames > 1 ? ` x${i.frames} frames` : ''}${i.fmt === FMT.CI && i.tlut === 'ia16' ? ' (IA16 palette)' : ''}`;
+}
+
+export const sameInfo = (a: TexInfo, b: TexInfo): boolean =>
+  a.fmt === b.fmt && a.siz === b.siz && a.w === b.w && a.h === b.h && a.frames === b.frames && a.mips === b.mips && a.layout === b.layout &&
+  a.stride === b.stride && a.interleaved === b.interleaved && (a.tlut ?? '') === (b.tlut ?? '');
+
+function plainInfo(fmt: number, siz: number, w: number, h: number, frames = 1, tlut?: TlutType): TexInfo {
+  return { fmt, siz, w, h, frames, mips: 1, layout: 'plain', stride: paddedRow(siz, w), interleaved: true, tlut: fmt === FMT.CI ? tlut ?? 'rgba16' : undefined };
+}
+
+/** TextureDesc/Texture/HudSprite fmt (0-5) and siz as an info; fmt 5 is the colour image plus a 4-bit tile. */
+function tableInfo(fmt: number, siz: number, w: number, h: number, frames: number): TexInfo | undefined {
+  if (fmt === 5) return siz === SIZ.b16 ? { ...plainInfo(FMT.RGBA, SIZ.b16, w, h, frames), layout: 'colour+i4' } : undefined;
+  if (!validFormat(fmt, siz) || fmt === FMT.YUV) return undefined;
+  return plainInfo(fmt, siz, w, h, frames);
+}
+
+// ---- the build ------------------------------------------------------------------------------------
+
+export function buildTextureIndex(ex: Explorer): TextureIndex {
+  const issues: string[] = [];
+  const sizes = new Map<number, number>();
+  for (const t of ex.pool?.items ?? []) if (!t.empty) sizes.set(t.index, rzipSize(ex.rom, t.rom.start));
+  const ev = new Map<number, Evidence[]>();
+  const add = (id: number, kind: EvidenceKind, src: string, info: TexInfo, note?: string) => {
+    const size = sizes.get(id);
+    if (size === undefined || info.w <= 0 || info.h <= 0 || info.w > 1024 || info.h > 1024) return;
+    const list = ev.get(id) ?? ev.set(id, []).get(id)!;
+    // A width that does not fill whole 64-bit TMEM words (a 1-texel-wide RGBA16 Texture, say) still has its
+    // rows stored a TMEM row apart: read the whole stored row, so no stored texel goes unread.
+    if (info.layout === 'plain' && info.stride * 8 > info.w * SIZ_BITS[info.siz] && info.interleaved) {
+      const w = (info.stride * 8) / SIZ_BITS[info.siz];
+      note = [note, `the stored rows hold ${w} texels; ${src.split(' @')[0]} says ${info.w} wide`].filter(Boolean).join('; ');
+      info = { ...info, w };
+    }
+    // src: the mip chain follows the full-size image (the display lists load it with the base level in
+    // one G_LOADBLOCK and point render tiles 1.. at the smaller levels).
+    const fit = withMips(info, size);
+    const same = list.find((e) => e.kind === kind && sameInfo(e.info, fit ?? info));
+    if (same) {
+      same.uses++;
+      return;
+    }
+    if (list.length >= 24) return;
+    list.push({ kind, src, info: fit ?? info, fits: !!fit, uses: 1, note });
+  };
+
+  const data = ex.game.data;
+  let dataVram = ex.game.dataVram;
+  let skySetsAt: number | undefined;
+  let skySets: number[][] | undefined;
+  let particleAt: number | undefined;
+  let particles: ParticleTexInfo[] | undefined;
+  if (data) {
+    const sky = findSkySets(data, sizes);
+    if (sky) {
+      skySetsAt = sky.at;
+      skySets = sky.sets;
+      if (dataVram === undefined) dataVram = sky.vram;
+    }
+    try {
+      scanDataTables(data, dataVram, sizes, add);
+    } catch (e) {
+      issues.push(`.data texture tables: ${(e as Error).message}`);
+    }
+    const p = findParticleTexInfos(ex, data);
+    if (p) {
+      particleAt = p.at;
+      particles = p.list;
+    }
+  }
+  // src: game/Hud/HudOverlay/hudoverlay.c:hud_drawImagePanel - the ids of bank 1D are drawn through
+  // gHudImagePanelSprite (RGBA16, 64x22) by hud_drawSprite, which streams a bigger texture as stacked 64x22 tiles.
+  const panel = ex.version.id === 'ects' ? undefined : ex.node([0x1d]);
+  if (panel && !panel.isTable && !panel.empty) {
+    try {
+      const b = ex.unpacked(`t/${0x1d}`);
+      for (let i = 0; i + 1 < b.length; i += 2) {
+        const id = u16(b, i);
+        const size = sizes.get(id);
+        if (id && size && size % (64 * 22 * 2) === 0) add(id, 'table', `bank 1D entry ${i / 2} (gHudImagePanelSprite)`, plainInfo(FMT.RGBA, SIZ.b16, 64, size / 128));
+      }
+    } catch (e) {
+      issues.push(`bank 1D: ${(e as Error).message}`);
+    }
+  }
+
+  // The ids the code names itself (codetex.ts), each with the tile setup of its call site.
+  for (const c of CODE_TEXTURES) {
+    const first = codeTextureId(ex.version.id, c.id);
+    if (first === undefined) continue;
+    const one = plainInfo(c.fmt, c.siz, c.w, c.h);
+    if (!c.tiles) {
+      add(first, 'code', c.src, one);
+      continue;
+    }
+    // src: hudoverlay.c:hud_drawSprite - a file over 0x1000 bytes holds several tiles; then the next id.
+    const tile = infoBytes(one);
+    for (let n = 0, id = first; n < c.tiles; id++) {
+      const size = sizes.get(id);
+      const k = size && size % tile === 0 ? size / tile : 0;
+      if (!k) break;
+      add(id, 'code', `${c.src}, tile ${n}${k > 1 ? `-${n + k - 1}` : ''}`, { ...one, h: c.h * k });
+      n += k;
+    }
+  }
+
+  // src: game/Env/Sky/sky.c:env_drawSkybox - per face a 6 x 12 grid of 60x30 tiles (gSkyFaces 360x360), each
+  // drawn from a 64x32 texture: CI8 (palette at +0x800) or CI4 (palette at +0x400), RGBA16 TLUT (other
+  // mode 0x08AC0F), loaded with a dxt = 0 G_LOADBLOCK.
+  if (skySets) {
+    skySets.forEach((set, s) =>
+      set.forEach((first, face) => {
+        for (let k = 0; k < 72; k++) {
+          const id = first + k;
+          const size = sizes.get(id);
+          const src = `gSkyTextureSets[${s}][${face}] tile ${k}`;
+          if (size === 0xa00) add(id, 'sky', src, plainInfo(FMT.CI, SIZ.b8, 64, 32));
+          else if (size === 0x420) add(id, 'sky', src, plainInfo(FMT.CI, SIZ.b4, 64, 32));
+        }
+      }),
+    );
+  }
+
+  // src: game/Texture/TextureLoad/textureload.c:texture_resolveDl, applied to the display lists that
+  // modelload.c, levelmodels.c, attachment.c, ... resolve; also the static Gfx lists in the game's .data.
+  if (data) walkTextureState(data, (u, at) => {
+    const r = dlEvidence(u, sizes);
+    if (r) add(r.id, 'dl', `game .data+0x${at.toString(16).toUpperCase()}`, r.info, r.note);
+  });
+  // The ECTS prototype numbers its banks differently: look through all of them there.
+  const allBanks = ex.version.id === 'ects';
+  for (const a of ex.assets.values()) {
+    if (!a.path || (!allBanks && !DL_BANKS.includes(a.path[0]))) continue;
+    let buf: Uint8Array;
+    try {
+      buf = ex.unpacked(a);
+    } catch {
+      continue;
+    }
+    walkTextureState(buf, (u, at) => {
+      const r = dlEvidence(u, sizes);
+      if (r) add(r.id, 'dl', `${a.id} @0x${at.toString(16).toUpperCase()}`, r.info, r.note);
+    });
+  }
+
+  // Resolve.
+  const entries = new Map<number, TexIndexEntry>();
+  const stats: Record<string, number> = {};
+  const unresolved: number[] = [];
+  for (const [id, size] of sizes) {
+    const list = ev.get(id) ?? [];
+    const notes: string[] = [];
+    let pick: Evidence | undefined;
+    let conflict: string | undefined;
+    for (const rank of EVIDENCE_RANKS) {
+      const fitting = list.filter((e) => rank.includes(e.kind) && e.fits);
+      if (fitting.length) {
+        const r = decide(fitting, () => {
+          try {
+            return ex.unpacked(`tex/${id}`);
+          } catch {
+            return undefined;
+          }
+        });
+        pick = r.pick;
+        conflict = r.conflict;
+        break;
+      }
+      // Format and width known but the height disagrees (a partial tile of a big image, a tile size that
+      // wraps, a tile taller than the rows the game samples): take the height from the size.
+      for (const e of list.filter((x) => rank.includes(x.kind) && x.info.frames === 1)) {
+        const pal = e.info.layout === 'plain' ? paletteBytes(e.info.fmt, e.info.siz) : 0;
+        const per = frameBytes({ ...e.info, h: 1 });
+        if (per > 0 && size > pal && (size - pal) % per === 0) {
+          const info = { ...e.info, h: (size - pal) / per };
+          notes.push(`height ${info.h} taken from the file size (${e.src} says ${e.info.h})`);
+          pick = { ...e, info, fits: true };
+          break;
+        }
+      }
+      if (pick) break;
+    }
+    if (pick) {
+      if (pick.note) notes.push(pick.note);
+      const others = list.filter((e) => e.fits && !sameInfo(e.info, pick!.info));
+      if (others.length && !conflict)
+        notes.push(`weaker evidence also fits other readings: ${[...new Set(others.map((e) => `${describeInfo(e.info)} (${e.kind})`))].join(', ')}`);
+      const bad = list.filter((e) => !e.fits && e.kind === 'dl');
+      if (bad.length && !list.some((e) => e.fits && e.kind === 'dl'))
+        notes.push(`${bad.length} display-list use(s) do not fit the size (e.g. ${describeInfo(bad[0].info)} at ${bad[0].src})`);
+      entries.set(id, { index: id, size, info: pick.info, guess: false, conflict, evidence: list, notes });
+      stats[pick.kind] = (stats[pick.kind] ?? 0) + 1;
+      if (conflict) stats.conflict = (stats.conflict ?? 0) + 1;
+    } else unresolved.push(id);
+  }
+  // Guesses: the most common resolved readings of the same file size, then generic shapes.
+  const priors = sizePriors(entries.values());
+  for (const id of unresolved) {
+    const size = sizes.get(id)!;
+    const list = ev.get(id) ?? [];
+    const candidates = guessCandidates(size, priors.get(size));
+    const notes = [`no use of this texture was found that fits its ${size} bytes; the reading is a guess`];
+    if (list.length) notes.push(`uses that do not fit: ${[...new Set(list.map((e) => `${describeInfo(e.info)} (${e.src})`))].slice(0, 3).join('; ')}`);
+    entries.set(id, { index: id, size, info: candidates[0].info, guess: true, candidates, evidence: list, notes });
+    stats.guess = (stats.guess ?? 0) + 1;
+  }
+  return { entries, dataVram, skySetsAt, skySets, particleAt, particles, stats, issues };
+}
+
+export interface Prior {
+  info: TexInfo;
+  /** Resolved textures of this size read this way. */
+  n: number;
+}
+
+/** Per file size, the readings of resolved single-frame textures and how many use each. */
+export function sizePriors(entries: Iterable<TexIndexEntry>): Map<number, Prior[]> {
+  const m = new Map<number, Map<string, Prior>>();
+  for (const e of entries) {
+    if (e.guess || e.info.frames !== 1) continue;
+    const bySize = m.get(e.size) ?? m.set(e.size, new Map()).get(e.size)!;
+    const k = readingKey(e.info);
+    const c = bySize.get(k) ?? bySize.set(k, { info: e.info, n: 0 }).get(k)!;
+    c.n++;
+  }
+  return new Map([...m].map(([size, p]) => [size, [...p.values()].sort((a, b) => b.n - a.n)]));
+}
+
+const shapeCache = new Map<number, TexInfo[]>();
+
+/** Readings for a texture with no fitting evidence: up to 6 priors of its size, then the shapes that fit. */
+export function guessCandidates(size: number, priors: Prior[] = []): Candidate[] {
+  const candidates: Candidate[] = [];
+  for (const c of priors.slice(0, 6)) candidates.push({ info: c.info, why: `the reading of ${c.n} other texture(s) of ${size} bytes`, prior: true });
+  const shapes = shapeCache.get(size) ?? shapeCache.set(size, shapesFor(size)).get(size)!;
+  for (const info of shapes) if (!candidates.some((c) => sameInfo(c.info, info))) candidates.push({ info, why: 'a shape that uses every byte' });
+  if (!candidates.length) candidates.push({ info: genericGuess(size), why: 'no shape fits; bytes shown as I8' });
+  return candidates;
+}
+
+const readingKey = (i: TexInfo): string => `${describeInfo(i)}${i.interleaved ? '' : ' linear'} /${i.stride}`;
+
+/**
+ * Picks among fitting evidence of one rank: the reading with the most uses; on a tie, the one whose image is
+ * smoothest (roughness, decode.ts). Returns a description of the disagreement when there is one.
+ */
+export function decide(fitting: Evidence[], bytes: () => Uint8Array | undefined): { pick: Evidence; conflict?: string } {
+  const groups = new Map<string, { first: Evidence; uses: number; kinds: Set<string> }>();
+  for (const e of fitting) {
+    const k = readingKey(e.info);
+    const g = groups.get(k) ?? groups.set(k, { first: e, uses: 0, kinds: new Set() }).get(k)!;
+    g.uses += e.uses;
+    g.kinds.add(e.kind);
+  }
+  if (groups.size === 1) return { pick: fitting[0] };
+  // A block load that carries a whole mip chain makes a use without a tile height read as one tall image
+  // (32x43 for 32x32 + 16x16 + 8x8 + 4x4); a use that bounds the height and finds the chain explains the
+  // same bytes better. Count such uses for the mip reading.
+  for (const [k, g] of groups) {
+    if (g.first.info.mips !== 1) continue;
+    const m = [...groups.values()].find((x) => x.first.info.mips > 1 && sameInfo({ ...x.first.info, h: g.first.info.h, mips: 1 }, g.first.info));
+    if (m) {
+      m.uses += g.uses;
+      for (const kind of g.kinds) m.kinds.add(kind);
+      groups.delete(k);
+    }
+  }
+  if (groups.size === 1) return { pick: [...groups.values()][0].first };
+  const list = [...groups.values()].sort((a, b) => b.uses - a.uses);
+  const top = list.filter((g) => g.uses === list[0].uses);
+  let chosen = top[0];
+  let how = 'most uses';
+  if (top.length > 1) {
+    const b = bytes();
+    if (b) {
+      const score = (g: (typeof top)[0]) => roughness(decodeTexture(b, g.first.info).frames[0]);
+      const scored = top.map((g) => ({ g, s: score(g) })).sort((x, y) => x.s - y.s);
+      chosen = scored[0].g;
+      how = 'tied on uses; least noisy image';
+    } else how = 'tied on uses; first found';
+  }
+  const conflict = `conflicting evidence: ${list.map((g) => `${readingKey(g.first.info)} (${g.uses} use${g.uses > 1 ? 's' : ''}, ${[...g.kinds].join('+')})`).join(' vs ')}; picked ${readingKey(chosen.first.info)} (${how})`;
+  return { pick: chosen.first, conflict };
+}
+
+/** Widths tried for guesses: powers of two first, then other multiples of 8 that the game's tiles use. */
+export const GUESS_WIDTHS = [8, 16, 32, 64, 128, 256, 24, 40, 44, 48, 56, 80, 96, 112, 160, 192];
+
+/**
+ * Common texture shapes (the widths above, aspect up to 4:1, optional mip chain on power-of-two shapes) that
+ * use every byte of `size`, power-of-two shapes first.
+ */
+export function shapesFor(size: number): TexInfo[] {
+  const out: TexInfo[] = [];
+  const fmts: [number, number][] = [
+    [FMT.RGBA, SIZ.b16],
+    [FMT.CI, SIZ.b8],
+    [FMT.CI, SIZ.b4],
+    [FMT.RGBA, SIZ.b32],
+    [FMT.IA, SIZ.b8],
+    [FMT.IA, SIZ.b16],
+    [FMT.I, SIZ.b8],
+    [FMT.I, SIZ.b4],
+    [FMT.IA, SIZ.b4],
+  ];
+  const pow2: TexInfo[] = [];
+  for (const [fmt, siz] of fmts) {
+    for (const w of GUESS_WIDTHS) {
+      const p2w = (w & (w - 1)) === 0;
+      for (let mips = 1; mips <= (p2w ? 7 : 1); mips++) {
+        const one = { ...plainInfo(fmt, siz, w, 1), mips };
+        // Solve for h: bytes grow with h, so step until the size is reached.
+        for (let h = Math.max(1, w >> 2); h <= w * 4; h++) {
+          const n = infoBytes({ ...one, h });
+          if (n === size && (mips === 1 || (h & (h - 1)) === 0)) (p2w && (h & (h - 1)) === 0 ? pow2 : out).push({ ...one, h });
+          if (n >= size) break;
+        }
+      }
+    }
+  }
+  return [...pow2, ...out].slice(0, 32);
+}
+
+/** A reading for a file no shape fits: the bytes as I8 rows of 32. */
+export function genericGuess(size: number): TexInfo {
+  const w = size >= 32 ? 32 : Math.max(1, size);
+  return plainInfo(FMT.I, SIZ.b8, w, Math.max(1, Math.floor(size / w)));
+}
+
+/** What one draw says about the texture it loaded. */
+function dlEvidence(u: TileUse, sizes: Map<number, number>): { id: number; info: TexInfo; note?: string } | undefined {
+  const addr = u.load.image.addr;
+  // src: textureload.c:texture_resolveDl - only addresses below segment 6 are resolved; segment 0 means a
+  // texture index, flag bits 22+ pick a palette offset (1: size - 0x200, 2: size - 0x20).
+  if ((addr & 0x0f000000) !== 0 || addr >>> 22 !== 0 || (addr & 0xff000000) >= 0x06000000) return undefined;
+  const id = addr & TEX_INDEX_MASK;
+  if (!sizes.has(id)) return undefined;
+  const t = { ...u.tile };
+  // With a TLUT loaded, the RDP looks every 4/8-bit texel up in it whatever the tile's format says; Conker's
+  // models often set G_IM_FMT_RGBA 8b tiles that way. Count them as CI when this texture's own palette was
+  // loaded (a G_SETTIMG with palette flags on the same index).
+  const pal = u.tlut?.image.addr;
+  const ownPalette = pal !== undefined && (pal & 0x0f000000) === 0 && (pal & TEX_INDEX_MASK) === id && (pal >>> 22) & 3;
+  if (t.siz <= SIZ.b8 && t.fmt !== FMT.CI && ownPalette) t.fmt = FMT.CI;
+  if (!validFormat(t.fmt, t.siz) || t.fmt === FMT.YUV) return undefined;
+  // Texels per TMEM row: line words of 8 bytes; 32-bit texels keep red/green and blue/alpha in the two
+  // TMEM halves, so a row of them takes 2 bytes per texel of line. A dxt = 0 G_LOADBLOCK copies DRAM rows
+  // into TMEM as they are, so the stored rows are this long whatever part of them the tile samples.
+  const fullW = t.siz === SIZ.b32 ? t.line * 4 : (t.line * 64) / SIZ_BITS[t.siz];
+  let w = fullW;
+  let stride = paddedRow(t.siz, w);
+  let h: number;
+  if (u.load.kind === 'block') {
+    const bytes = (u.load.texels * SIZ_BITS[u.load.image.siz]) / 8;
+    h = Math.floor(bytes / stride);
+  } else if (u.load.kind === 'tile' && u.load.rect) {
+    // src: G_LOADTILE reads DRAM rows of the G_SETTIMG width (general GBI knowledge), unpadded and linear.
+    stride = (u.load.image.w * SIZ_BITS[u.load.image.siz]) / 8;
+    w = (stride * 8) / SIZ_BITS[t.siz];
+    if (!Number.isInteger(stride) || !Number.isInteger(w) || w <= 0) return undefined;
+    h = u.load.rect.h;
+  } else return undefined;
+  if (t.h > 0 && t.h < h) h = t.h;
+  const note = t.w > 0 && t.w < w ? `the tile samples ${t.w} of the ${w} stored columns (G_SETTILESIZE)` : undefined;
+  let tlut: TlutType | undefined;
+  if (t.fmt === FMT.CI) {
+    tlut = u.tt === 3 ? 'ia16' : 'rgba16';
+    if (ownPalette) {
+      const flags = pal! >>> 22;
+      if ((flags & 1 && t.siz !== SIZ.b8) || (flags & 2 && t.siz !== SIZ.b4)) return undefined;
+    }
+  }
+  const info = { ...plainInfo(t.fmt, t.siz, w, h, 1, tlut), stride };
+  info.interleaved = u.load.kind === 'block' && u.load.dxt === 0;
+  return { id, info, note };
+}
+
+/**
+ * gSkyTextureSets (game/Env/Sky/sky.c): 7 pointers to 5-entry s32 arrays of first tile ids, the arrays
+ * laid out just before the pointer table. Found by that shape, which also gives the .data VRAM base.
+ */
+function findSkySets(d: Uint8Array, sizes: Map<number, number>): { at: number; vram: number; sets: number[][] } | undefined {
+  const SETS = 7;
+  const arrBytes = SETS * 20;
+  for (let at = arrBytes; at + SETS * 4 <= d.length; at += 4) {
+    const ptrs: number[] = [];
+    for (let i = 0; i < SETS; i++) ptrs.push(u32(d, at + i * 4));
+    if (ptrs.some((p) => p < 0x80000000 || p >= 0x80800000)) continue;
+    const min = Math.min(...ptrs);
+    const vram = min - (at - arrBytes);
+    const offs = ptrs.map((p) => p - vram);
+    if (new Set(offs).size !== SETS) continue;
+    if (!offs.every((o) => o >= at - arrBytes && o < at && (o - (at - arrBytes)) % 20 === 0)) continue;
+    const sets = offs.map((o) => [0, 1, 2, 3, 4].map((k) => u32(d, o + k * 4)));
+    if (!sets.every((s) => s.every((id) => sizes.has(id) && sizes.has(id + 71)))) continue;
+    return { at, vram, sets };
+  }
+  return undefined;
+}
+
+/**
+ * Texture-describing structs anywhere in .data, at 4-byte alignment:
+ *   TextureDesc {u32 addr; u8 frameCount; u8 pad5; u16 width; u16 height; u8 fmt; u8 siz}
+ *   Texture     {u32 addr; u16 width; u16 height; u8 fmt; u8 siz; u8 frames; pad}
+ *   HudSprite   {void *texId; u16 pad4; u16 width; u16 height; u8 fmt; u8 siz}
+ * (include/structs.h). addr below 0x10000000 is an asset id; a TextureDesc addr may instead point to a list
+ * of frameCount ids. A match counts only when the texture's size agrees, which rules out chance hits.
+ */
+function scanDataTables(
+  d: Uint8Array,
+  vram: number | undefined,
+  sizes: Map<number, number>,
+  add: (id: number, kind: EvidenceKind, src: string, info: TexInfo) => void,
+) {
+  const fits = (id: number, i: TexInfo | undefined) => !!i && sizes.get(id) === infoBytes(i);
+  const ptrList = (p: number, n: number): number[] | undefined => {
+    if (vram === undefined || p < vram || p + n * 4 > vram + d.length || (p - vram) % 4) return undefined;
+    const ids: number[] = [];
+    for (let k = 0; k < n; k++) ids.push(u32(d, p - vram + k * 4));
+    return ids.every((id) => sizes.has(id)) ? ids : undefined;
+  };
+  for (let o = 0; o + 12 <= d.length; o += 4) {
+    const addr = u32(d, o);
+    const where = (s: string) => `${s} @.data+0x${o.toString(16).toUpperCase()}${vram !== undefined ? ` (0x${(vram + o).toString(16).toUpperCase()})` : ''}`;
+    // TextureDesc
+    {
+      const fc = u8(d, o + 4), pad = u8(d, o + 5), w = u16(d, o + 6), h = u16(d, o + 8), fmt = u8(d, o + 10), siz = u8(d, o + 11);
+      if (pad === 0 && fc >= 1 && fc <= 64 && w > 0 && h > 0 && w <= 512 && h <= 512) {
+        if (addr < 0x10000000 && sizes.has(addr)) {
+          // src: spritedraw.c:sprite_loadTexture - frames of one image step by the frame size in one file;
+          // sprite_drawImage instead steps the asset id per tile.
+          const one = tableInfo(fmt, siz, w, h, 1);
+          const many = fc > 1 ? tableInfo(fmt, siz, w, h, fc) : undefined;
+          if (fits(addr, one)) add(addr, 'table', where('TextureDesc'), one!);
+          else if (many && many.fmt !== FMT.CI && fits(addr, many)) add(addr, 'table', where('TextureDesc'), many);
+        } else {
+          const ids = ptrList(addr, fc);
+          const one = tableInfo(fmt, siz, w, h, 1);
+          if (ids && one && ids.some((id) => fits(id, one))) for (const id of ids) add(id, 'table', where('TextureDesc frame list'), one);
+        }
+      }
+    }
+    // Texture
+    if (addr < 0x10000000 && sizes.has(addr)) {
+      const w = u16(d, o + 4), h = u16(d, o + 6), fmt = u8(d, o + 8), siz = u8(d, o + 9), frames = u8(d, o + 10);
+      if (w > 0 && h > 0 && w <= 512 && h <= 512 && frames <= 64) {
+        const one = tableInfo(fmt, siz, w, h, 1);
+        const many = frames > 1 ? tableInfo(fmt, siz, w, h, frames) : undefined;
+        if (fits(addr, one)) add(addr, 'table', where('Texture'), one!);
+        else if (many && many.fmt !== FMT.CI && fits(addr, many)) add(addr, 'table', where('Texture'), many);
+      }
+      // HudSprite
+      const w2 = u16(d, o + 6), h2 = u16(d, o + 8), fmt2 = u8(d, o + 10), siz2 = u8(d, o + 11);
+      if (w2 > 0 && h2 > 0 && w2 <= 512 && h2 <= 512) {
+        const one = tableInfo(fmt2, siz2, w2, h2, 1);
+        if (fits(addr, one)) add(addr, 'table', where('HudSprite'), one!);
+        else if (one && one.layout === 'plain' && one.fmt !== FMT.CI) {
+          // src: hudoverlay.c:hud_drawSprite - a texture over 0x1000 bytes holds several w x h tiles stacked,
+          // drawn one row of the sprite grid after another.
+          const tile = infoBytes(one);
+          const size = sizes.get(addr)!;
+          if (size > 0x1000 && size % tile === 0) add(addr, 'table', where('HudSprite (stacked tiles)'), { ...one, h: (h2 * size) / tile });
+        }
+      }
+    }
+  }
+}
+
+/**
+ * gParticleTexInfos (game/Swarm/SwarmReset/swarmreset.c, 69 ParticleTexInfo of 10 bytes): found where every
+ * non-empty bank-00 file is exactly frameSize * frameCount bytes (sprite_loadParticleTextures,
+ * levelsprites.c: the file is decompressed into frameCount buffers of frameSize).
+ */
+function findParticleTexInfos(ex: Explorer, d: Uint8Array): { at: number; list: ParticleTexInfo[] } | undefined {
+  const COUNT = 69;
+  const files: { i: number; size: number }[] = [];
+  for (const a of ex.assets.values()) {
+    if (a.path?.length === 2 && a.path[0] === 0) files.push({ i: a.path[1], size: a.compressed ? rzipSize(ex.rom, a.rom.start) : a.rom.end - a.rom.start });
+  }
+  if (!files.length) return undefined;
+  const n = Math.max(COUNT, ...files.map((f) => f.i + 1));
+  const read = (at: number, i: number): ParticleTexInfo => {
+    const o = at + i * 10;
+    return { flags: u8(d, o), frameCount: u8(d, o + 1), frameSize: u16(d, o + 2), scaleX: s16(d, o + 4), scaleY: s16(d, o + 6), width: u8(d, o + 8), unk9: u8(d, o + 9) };
+  };
+  const known = ex.version.symbols.gParticleTexInfos;
+  const tryAt = (at: number) => at >= 0 && at + n * 10 <= d.length && files.every((f) => {
+    const p = read(at, f.i);
+    return p.width > 0 && p.frameSize * p.frameCount === f.size;
+  });
+  if (known !== undefined && ex.game.dataVram !== undefined && tryAt(known - ex.game.dataVram)) {
+    const at = known - ex.game.dataVram;
+    return { at, list: Array.from({ length: n }, (_, i) => read(at, i)) };
+  }
+  for (let at = 0; at + n * 10 <= d.length; at += 2) if (tryAt(at)) return { at, list: Array.from({ length: n }, (_, i) => read(at, i)) };
+  return undefined;
+}
+
+/** The index for this ROM (built on first use, then cached on the Explorer). */
+export const textureIndex = (ex: Explorer): TextureIndex => ex.memo(TEXTURE_INDEX_KEY, buildTextureIndex);

@@ -39,6 +39,14 @@ directly.
 - `src/formats/<id>/` holds one format: `index.ts` (a `FormatModule`, see `src/core/format.ts`),
   helpers and an optional `View.tsx`. Add the module to `src/formats/index.ts` above `raw`. The first
   `match()` that accepts an asset wins, so order is important. Add the view to `src/ui/views.ts`.
+- `src/n64/` holds the console-level code that formats share: `gbi.ts` (the microcode's commands and
+  mode words), `dl.ts` (the display-list interpreter: display list in, renderer-neutral mesh and
+  materials out), `combiner.ts` (RDP state to GLSL) and `texprovider.ts` (the `TextureProvider`
+  seam between the interpreter and the texel decoder). All of it is pure and runs in the worker.
+- `src/render/` holds the three.js side: `scene.ts` builds meshes and N64 materials from a `DlResult`,
+  `viewer.ts` is the viewport (orbit controls, framing, toggles), `gltf.ts` the .glb export. A format
+  that has geometry decodes to a `DecodedModel` (`src/formats/model/common.ts`) and reuses
+  `src/formats/model/View.tsx`.
 - `src/audio/` holds the game synth (see below). `viewer/wasm/` holds its C: shims and the RSP interpreter.
 - `src/ui/` holds the app shell. `client.ts` is the worker RPC. Views get `ViewProps` (asset,
   decoded, client, open).
@@ -76,6 +84,41 @@ Rare's audio microcode from the ROM on an RSP interpreter. The spec is `docs/for
   the table by a signature search, as `texpool.ts` does.
 - Return `links: [{ id, rel }]` (for example, the textures of a model). The inspector shows them as
   buttons that open the linked asset.
+- For an asset that is inside the game's `.data` (a texture or a table, not a ROM region), add an
+  entry to `DATA_ASSETS` in `src/core/dataassets.ts`. Its `locate()` returns the asset's byte range
+  in `ex.game.data`: from a `SYMBOLS` address for US, otherwise from a signature search. The
+  Explorer indexes the asset as `game/data/<id>` with `inData` set, an empty `rom` range and
+  `compressed: false`. `ex.unpacked()` and `ex.stored()` return the `.data` slice, coverage paints no
+  ROM bytes for it, and the UI shows its `.data` offset instead of a ROM address. Match the asset by
+  its id in your format module. Example: `game/data/fixedfont`.
+
+## Exports
+- An exporter normally runs in the worker: add it to `FormatModule.exporters`.
+- An export that needs browser APIs the worker does not have (a canvas, WebAudio) is a UI-side
+  exporter: add a `UiExporter` to `UI_EXPORTERS` in `src/ui/exporters.ts`, keyed by format id. It gets
+  the asset, its decoded value and the worker client, and returns `ExportFile`s. Import heavy
+  libraries inside `run()` so that they load only on use. The inspector shows both kinds of button.
+## Derived ("virtual") assets
+A format can make parts of an asset addressable as their own assets, for example each sound in the
+wave ROM (`snd/<k>`), each instrument blob (`inst/<n>`) or each sequence (`seq/<n>`).
+- Add `derive(asset, ex): Asset[]` to the format module. It runs once for each uncompressed asset
+  that the module claimed, after all claims and before `describe`.
+- The parent must be uncompressed. For a compressed parent the Explorer does not call `derive` and
+  records an issue. (A derived asset is a raw ROM range; slicing a parent's unpacked bytes is not
+  supported yet.)
+- Each derived asset must be uncompressed and lie inside its parent's ROM range. Its `id` must be
+  unique among all assets, including other modules' derived assets. It must name a registered
+  `format` directly: no `match()` pass is made for it. Give that format `match: () => false`. The
+  Explorer sets `parent` to the claimed asset's id, and records an issue (it does not add the
+  asset) when a rule is broken. A `derive` that throws also records an issue.
+- `ex.unpacked(derived)` returns the ROM bytes in that range, which are the parent's bytes because
+  the parent is uncompressed.
+- Coverage skips derived assets. The parent's `decode` must report the covered bytes. Do not count
+  them twice.
+- The ROM tree shows derived assets under their parent. The Library lists them by `category`.
+- `ex.children(id)` lists the ids derived from an asset.
+- `ex.memo(key, fn)` keeps one parsed structure per ROM that many assets share (for example
+  the sound bank). Use a key with your format's prefix (`'audio:bank'`).
 
 ## Working in a git worktree
 A worktree has no `node_modules`, no ROMs and no build output. Set them up first:
@@ -87,9 +130,18 @@ Do not add npm dependencies. When you think that you need one, write this in you
 Commit your work on your worktree branch with a clear message. End the message with the
 `Co-Authored-By` line that your session gives you.
 
+## Memory
+Many agents share one machine. The agents themselves use little memory, but each test or coverage
+run loads all four ROMs and can use several GB. Run every `vitest`, `npm run coverage` and
+`scripts/shot.ts` command through `scripts/heavy.sh`, for example
+`scripts/heavy.sh npx vitest run test/models.test.ts`. The wrapper waits for one of 4 machine-wide
+slots and stops the command if it uses more than 6 GB. Run only your own test files while you
+iterate. Do not use a RAM disk.
+
 ## Commands (run in `viewer/`)
 - `npx tsc --noEmit -p .` checks types. It must pass with no errors.
-- `npx vitest run` runs the tests. Add `test/<format>.test.ts`. It must decode **every** asset of
+- `npx vitest run` runs the tests (each test worker loads every local ROM, so the config keeps the
+  worker count at 2; while you iterate, run only your own file: `npx vitest run test/<format>.test.ts`). Add `test/<format>.test.ts`. It must decode **every** asset of
   your format on every local ROM with no errors and the expected coverage.
 - `npm run coverage -- us` prints the coverage of the full ROM for each format. Put the line for
   your format in your report.

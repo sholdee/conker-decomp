@@ -42,7 +42,15 @@ export interface VersionInfo {
 }
 
 /** .data tables the extractor reads out of the game's own data. */
-export type DataSymbol = 'gTextureRomSizes' | 'gParticleTexInfos';
+export type DataSymbol =
+  | 'gTextureRomSizes'
+  | 'gParticleTexInfos'
+  // the fixed font texture (game/Text/FixedFont/fixedfont.c) and the first text icon TextureDesc
+  // (game/Texture/TextureTables/texturetables.c, drawn by text_drawString)
+  | 'D_80084930'
+  | 'D_800915DC'
+  // the script start handler table (game/Script/, read by the script decoder)
+  | 'gScriptStartHandlers';
 
 const ROM_SIZE = 0x4000000;
 
@@ -78,6 +86,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     gameRzip: 0x427b0,
     debugger: { start: 0x19ede8, end: 0x1a3b40 },
     pageKey: 0x8039ccca,
+    dataVram: 0x80082eb0, // game_data vram, conker.eu.yaml
     texturePool: { start: 0x1a3b40, end: 0xab223e, count: 7764 },
     rootTable: 0xab2240,
     fixed: [
@@ -86,6 +95,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
       { id: 'rspboot', label: 'RSP boot microcode', start: 0x29400, end: 0x294d0, kind: 'code' },
       { id: 'audio_ucode', label: 'Audio microcode (text)', start: 0x294d0, end: 0x2ae00, kind: 'code' },
       { id: 'audio_ucode_data', label: 'Audio microcode (data)', start: 0x2ccc0, end: 0x2d4c0, kind: 'code' },
+      { id: 'font', label: 'Font glyphs', start: 0x41270, end: 0x427b0, kind: 'asset', note: 'text_loadFont (fontload.c); range from gFontRomRanges (.data+0x460)' },
     ],
     symbols: {},
     verified: false,
@@ -97,6 +107,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     gameRzip: 0x22240,
     debugger: { start: 0x189840, end: 0x199ba0 },
     pageKey: 0x8039ccca,
+    dataVram: 0x8005b0f0, // game_data vram, conker.debug.yaml
     texturePool: { start: 0x199ba0, end: 0xabbcfd, count: 7810 },
     rootTable: 0xabbd00,
     fixed: [
@@ -105,6 +116,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
       { id: 'rspboot', label: 'RSP boot microcode', start: 0xa4e0, end: 0xa5b0, kind: 'code' },
       { id: 'audio_ucode', label: 'Audio microcode (text)', start: 0xa5b0, end: 0xbee0, kind: 'code' },
       { id: 'audio_ucode_data', label: 'Audio microcode (data)', start: 0xc760, end: 0xcf60, kind: 'code' },
+      { id: 'font', label: 'Font glyphs', start: 0x20d10, end: 0x22240, kind: 'asset', note: 'text_loadFont (fontload.c); range from gFontRomRanges (.data+0x460)' },
     ],
     symbols: {},
     verified: false,
@@ -124,6 +136,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
       { id: 'rspboot', label: 'RSP boot microcode', start: 0x9db0, end: 0x9e80, kind: 'code' },
       { id: 'audio_ucode', label: 'Audio microcode (text)', start: 0x9e80, end: 0xb7b0, kind: 'code' },
       { id: 'audio_ucode_data', label: 'Audio microcode (data)', start: 0xbfa0, end: 0xc7a0, kind: 'code' },
+      { id: 'font', label: 'Font glyphs', start: 0x20550, end: 0x21a30, kind: 'asset', note: 'text_loadFont (fontload.c); range from gFontRomRanges (ROM 0x20FF20)' },
     ],
     symbols: {},
     verified: false,

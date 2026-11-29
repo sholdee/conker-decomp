@@ -1,0 +1,49 @@
+/* Text and font views. Colours come from the theme variables in ui/styles.css only. */
+
+.tx-page { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+.tx-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tx-bar .lbl { color: var(--muted); font-size: 12.5px; }
+.tx-note { color: var(--muted); font-size: 13px; margin: 0; }
+.tx-list { display: flex; flex-direction: column; gap: 10px; }
+.tx-item {
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 10px 12px;
+  display: grid; grid-template-columns: 44px 1fr; gap: 4px 12px; align-items: start;
+}
+.tx-item .idx { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.tx-item .body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tx-item .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tx-item.compact { padding: 6px 12px; align-items: center; }
+.tx-item.compact .body { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 20px; }
+.tx-item.compact .body > .tx-canvas { flex: 0 1 auto; }
+.tx-item.compact .body > .tx-markup { flex: 1 1 220px; }
+.tx-canvas { overflow-x: auto; padding: 2px 0; }
+.tx-canvas.game { background: transparent; }
+.tx-markup { font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.tok {
+  display: inline-block; font-family: var(--mono); font-size: 11px; line-height: 1.3; padding: 0 5px; margin: 0 1px;
+  border-radius: 4px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); vertical-align: 1px;
+}
+.tok.ctl { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.tok.icon { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); }
+.tok.page { color: var(--text); font-weight: 600; }
+.tok.raw { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
+.tok.fmt { color: var(--warn); }
+.tok.nl { color: var(--hex-off); border-style: dashed; }
+.tx-credits-title { color: var(--bad); font-weight: 600; }
+.tx-gap { color: var(--muted); font-size: 12px; font-style: italic; }
+
+.gl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.gl-cell {
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 6px; display: flex;
+  flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px;
+}
+.gl-cell .ch { font-size: 15px; font-weight: 600; }
+.gl-cell .mt { color: var(--muted); font-family: var(--mono); font-size: 10.5px; text-align: center; }
+.gl-cell.dup { opacity: 0.55; }
+.gl-sample { display: flex; flex-direction: column; gap: 8px; }
+.gl-sample textarea {
+  width: 100%; min-height: 54px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--bg); font-family: var(--mono); font-size: 12.5px; resize: vertical;
+}
+.gl-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+h3.tx-h { margin: 6px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }

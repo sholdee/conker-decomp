@@ -17,6 +17,8 @@ export function Tree(props: {
   onOpen: (node: TreeNode) => void;
   /** Ids to expand initially. */
   initiallyOpen?: string[];
+  /** An optional small button at the end of a row (e.g. "Export" on a Library category). */
+  rowAction?: (node: TreeNode) => { label: string; title?: string; run: () => void } | undefined;
 }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set(props.initiallyOpen ?? []));
   const [scroll, setScroll] = useState(0);
@@ -134,6 +136,24 @@ export function Tree(props: {
             <span class="lbl">{n.label}</span>
             {n.badge && <span class="meta">{n.badge}</span>}
             {!n.badge && n.bytes !== undefined && <span class="meta">{fmtBytes(n.bytes)}</span>}
+            {(() => {
+              const act = props.rowAction?.(n);
+              return (
+                act && (
+                  <button
+                    class="btn small"
+                    style={{ padding: '0 6px', fontSize: '11.5px', lineHeight: '18px' }}
+                    title={act.title}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      act.run();
+                    }}
+                  >
+                    {act.label}
+                  </button>
+                )
+              );
+            })()}
           </div>
         );
       })}
