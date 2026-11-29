@@ -1,16 +1,16 @@
 // Views for the texture formats: the pool texture (with format overrides), the particle sprite frames and the
 // HUD image-panel id list. Decoding happens in the worker; an override re-decodes the bytes here (small).
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { keyProps, usePlayPause } from '../../ui/keys.ts';
+import { Viewport2D, type Frame2D } from '../../ui/Viewport2D.tsx';
 import type { ViewProps } from '../../ui/views.ts';
 import { FMT, FMT_NAMES, SIZ, SIZ_BITS, paletteBytes, validFormat } from '../../n64/texels.ts';
 import type { Image } from './decode.ts';
 import { decodeTexture } from './decode.ts';
 import type { HudImageIdsValue, ParticleValue, TextureValue } from './index.ts';
 import { describeInfo, frameBytes, paddedRow, type TexInfo } from './texinfo.ts';
-
-const ZOOMS = [1, 2, 3, 4, 6, 8];
-const ZKEY = 'conker-explorer.texzoom';
 
 /** Checkerboard behind transparent pixels, from theme colours. */
 const checker = (cell: number): Record<string, string> => ({
@@ -50,34 +50,84 @@ export function ImageCanvas(props: { img: Image; zoom: number; title?: string; o
   );
 }
 
-function useZoom(): [number, (z: number) => void] {
-  const [z, setZ] = useState(() => {
-    try {
-      return Number(localStorage.getItem(ZKEY)) || 4;
-    } catch {
-      return 4;
-    }
-  });
-  const set = (v: number) => {
-    setZ(v);
-    try {
-      localStorage.setItem(ZKEY, String(v));
-    } catch {
-      /* private mode */
-    }
-  };
-  return [z, set];
+/** An image as a canvas that drawImage can scale (made once per image). */
+function toCanvas(img: Image): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, img.w);
+  c.height = Math.max(1, img.h);
+  if (img.w && img.h) {
+    const data = new ImageData(new Uint8ClampedArray(img.rgba.buffer, img.rgba.byteOffset, img.w * img.h * 4).slice(), img.w, img.h);
+    c.getContext('2d')!.putImageData(data, 0, 0);
+  }
+  return c;
 }
 
-function ZoomControl(props: { zoom: number; setZoom: (z: number) => void }) {
+/**
+ * The image and its mip levels in the shared 2D viewport (pan, zoom, Fit, 100%, PNG). The mips sit to
+ * the right of the image, bottom-aligned. Hovering shows the texel under the cursor.
+ */
+function TexelViewport(props: { assetId: string; images: Image[]; resetKey: unknown; tools?: ComponentChildren }) {
+  const [hover, setHover] = useState<string>('');
+  const layout = useMemo(() => {
+    const main = props.images[0];
+    const gap = main ? Math.max(2, Math.round(main.w / 16)) : 2;
+    let x = 0;
+    return props.images.map((img, i) => {
+      const at = { img, canvas: toCanvas(img), x, y: main ? main.h - img.h : 0, label: i ? `mip ${i}` : 'image' };
+      x += img.w + gap;
+      return at;
+    });
+  }, [props.images]);
+  const bounds = useMemo(() => {
+    if (!layout.length) return null;
+    const last = layout[layout.length - 1];
+    return { x0: 0, y0: 0, x1: last.x + last.img.w, y1: Math.max(...layout.map((l) => l.y + l.img.h)) };
+  }, [layout]);
+  const draw = (g: CanvasRenderingContext2D, f: Frame2D) => {
+    f.world(g);
+    for (const l of layout) g.drawImage(l.canvas, l.x, l.y);
+    // Outlines in screen pixels.
+    f.screen(g);
+    g.strokeStyle = f.css('--line');
+    g.lineWidth = 1;
+    for (const l of layout) {
+      const [x0, y0] = f.toScreen(l.x, l.y);
+      const [x1, y1] = f.toScreen(l.x + l.img.w, l.y + l.img.h);
+      g.strokeRect(Math.round(x0) - 0.5, Math.round(y0) - 0.5, Math.round(x1 - x0) + 1, Math.round(y1 - y0) + 1);
+    }
+  };
   return (
-    <div class="seg" role="group" aria-label="Zoom">
-      {ZOOMS.map((z) => (
-        <button key={z} aria-pressed={props.zoom === z} onClick={() => props.setZoom(z)}>
-          {z}x
-        </button>
-      ))}
-    </div>
+    <>
+      <Viewport2D
+        label={`Texture, ${props.images[0]?.w ?? 0} by ${props.images[0]?.h ?? 0} texels`}
+        bounds={bounds}
+        draw={draw}
+        pixelArt
+        background="checker"
+        height="clamp(220px, 55vh, 640px)"
+        maxFit={32}
+        hashKey="v"
+        assetId={props.assetId}
+        resetKey={props.resetKey}
+        shotName={props.assetId.replace(/[^A-Za-z0-9._-]+/g, '_')}
+        tools={props.tools}
+        onHover={(p) => {
+          if (!p) return setHover('');
+          for (const l of layout) {
+            const tx = Math.floor(p.wx - l.x);
+            const ty = Math.floor(p.wy - l.y);
+            if (tx < 0 || ty < 0 || tx >= l.img.w || ty >= l.img.h) continue;
+            const o = (ty * l.img.w + tx) * 4;
+            const [r, gg, b, a] = l.img.rgba.subarray(o, o + 4);
+            return setHover(`${l.label} · texel ${tx}, ${ty} · rgba ${r}, ${gg}, ${b}, ${a}`);
+          }
+          setHover('');
+        }}
+      />
+      <div class="fine" style={{ minHeight: '18px', marginTop: '4px' }} aria-live="off">
+        {hover || 'Drag to pan, wheel to zoom, F fits, 0 shows one texel per screen pixel. Hover a texel to read it.'}
+      </div>
+    </>
   );
 }
 
@@ -127,7 +177,6 @@ function fillHeight(size: number, c: (typeof FORMAT_CHOICES)[number], w: number)
 
 function TextureView(props: ViewProps<TextureValue>) {
   const v = props.decoded.value;
-  const [zoom, setZoom] = useZoom();
   const [frame, setFrame] = useState(0);
   const [override, setOverride] = useState<TexInfo | null>(null);
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
@@ -180,19 +229,8 @@ function TextureView(props: ViewProps<TextureValue>) {
           {v.size.toLocaleString()} bytes{fits !== v.size ? ` · reading uses ${fits.toLocaleString()}` : ''}
           {info.interleaved ? ' · odd rows TMEM-interleaved' : ''}
         </span>
-        <span class="spacer" />
-        <ZoomControl zoom={zoom} setZoom={setZoom} />
       </div>
-      <div style={{ ...section, display: 'flex', gap: '16px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-        {img && <ImageCanvas img={img} zoom={zoom} title={`${img.w}x${img.h}`} />}
-        {shown.mips.length > 0 && (
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }} title="Mip levels">
-            {shown.mips.map((m, i) => (
-              <ImageCanvas key={i} img={m} zoom={zoom} title={`mip ${i + 1}: ${m.w}x${m.h}`} />
-            ))}
-          </div>
-        )}
-      </div>
+      <div style={section}>{img && <TexelViewport assetId={props.asset.id} images={[img, ...shown.mips]} resetKey={`${props.asset.id}|${describeInfo(info)}`} />}</div>
       {shown.frames.length > 1 && (
         <div style={{ ...section }}>
           <div class="fine" style={{ marginBottom: '6px' }}>
@@ -200,7 +238,7 @@ function TextureView(props: ViewProps<TextureValue>) {
           </div>
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             {shown.frames.map((f, i) => (
-              <ImageCanvas key={i} img={f} zoom={Math.max(1, Math.min(2, zoom))} selected={i === frame} onClick={() => setFrame(i)} title={`frame ${i}`} />
+              <ImageCanvas key={i} img={f} zoom={2} selected={i === frame} onClick={() => setFrame(i)} title={`frame ${i}`} />
             ))}
           </div>
         </div>
@@ -326,9 +364,9 @@ function TextureView(props: ViewProps<TextureValue>) {
 
 function ParticleView(props: ViewProps<ParticleValue>) {
   const v = props.decoded.value;
-  const [zoom, setZoom] = useZoom();
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
+  usePlayPause(v.frames.length > 1 ? () => setPlaying((p) => !p) : undefined);
   useEffect(() => setFrame(0), [props.asset.id]);
   useEffect(() => {
     if (!playing || v.frames.length < 2) return;
@@ -346,13 +384,12 @@ function ParticleView(props: ViewProps<ParticleValue>) {
         </span>
         <span class="spacer" />
         {v.frames.length > 1 && (
-          <button class="btn small" aria-pressed={playing} onClick={() => setPlaying(!playing)}>
+          <button class="btn small" aria-pressed={playing} onClick={() => setPlaying(!playing)} {...keyProps('play', playing ? 'Pause the frames' : 'Play the frames')}>
             {playing ? 'Pause' : 'Play'}
           </button>
         )}
-        <ZoomControl zoom={zoom} setZoom={setZoom} />
       </div>
-      <div style={section}>{img && <ImageCanvas img={img} zoom={zoom} />}</div>
+      <div style={section}>{img && <TexelViewport assetId={props.asset.id} images={[img]} resetKey={props.asset.id} />}</div>
       {v.frames.length > 1 && (
         <div style={section}>
           <div class="fine" style={{ marginBottom: '6px' }}>

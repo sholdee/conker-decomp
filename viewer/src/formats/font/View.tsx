@@ -2,6 +2,7 @@
 // strings in (markup such as {red} or {icon A8} is accepted).
 
 import { useMemo, useState } from 'preact/hooks';
+import { RasterViewport } from '../../ui/RasterViewport.tsx';
 import type { ViewProps } from '../../ui/views.ts';
 import { parseMarkup, textCodes } from '../text/codes.ts';
 import type { FontValue } from './index.ts';
@@ -41,6 +42,33 @@ function iconRaster(f: Uint8Array, w: number, h: number, tint?: number[]): Raste
   return { width: w, height: h, rgba };
 }
 
+/** Every glyph (with its guides) on one sheet, 16 per row, for the 2D viewport. Unreachable glyphs are faded. */
+function glyphSheet(v: FontValue, ink: [number, number, number], guide: [number, number, number]): { raster: Raster; cw: number; ch: number; cols: number } {
+  const cells = v.glyphs.map((g) => glyphRaster(g, ink, guide));
+  const cw = Math.max(1, ...cells.map((c) => c.width)) + 2;
+  const ch = Math.max(1, ...cells.map((c) => c.height)) + 2;
+  const cols = 16;
+  const rows = Math.max(1, Math.ceil(cells.length / cols));
+  const W = cols * cw;
+  const H = rows * ch;
+  const rgba = new Uint8Array(W * H * 4);
+  cells.forEach((c, i) => {
+    const ox = (i % cols) * cw + 1;
+    const oy = Math.floor(i / cols) * ch + 1;
+    const fade = v.glyphs[i].reachable ? 1 : 0.45;
+    for (let y = 0; y < c.height; y++)
+      for (let x = 0; x < c.width; x++) {
+        const s = (y * c.width + x) * 4;
+        const d = ((oy + y) * W + ox + x) * 4;
+        rgba[d] = c.rgba[s];
+        rgba[d + 1] = c.rgba[s + 1];
+        rgba[d + 2] = c.rgba[s + 2];
+        rgba[d + 3] = c.rgba[s + 3] * fade;
+      }
+  });
+  return { raster: { width: W, height: H, rgba }, cw, ch, cols };
+}
+
 export default function FontView(props: ViewProps<FontValue>) {
   const v = props.decoded.value;
   const theme = useThemeName();
@@ -50,6 +78,9 @@ export default function FontView(props: ViewProps<FontValue>) {
   const guide = useMemo(() => themeAccent(), [theme]);
   const bytes = useMemo(() => parseMarkup(sample, codes), [sample, codes]);
   const reachable = v.glyphs.filter((g) => g.reachable).length;
+  const [mode, setMode] = useState<'sheet' | 'cells'>('sheet');
+  const [hover, setHover] = useState<FontValue['glyphs'][number] | null>(null);
+  const atlas = useMemo(() => glyphSheet(v, ink, guide), [v, ink, guide]);
   return (
     <div class="tx-page">
       <div class="gl-stats">
@@ -67,7 +98,39 @@ export default function FontView(props: ViewProps<FontValue>) {
         </div>
         <p class="tx-note">Lower-case letters fold to the capitals (text_findGlyph). Codes: {'{red} {green} {blue} {yellow} {reset} {wave} {flash} {icon XX} {XX}'}.</p>
       </div>
-      <h3 class="tx-h">Glyphs</h3>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <h3 class="tx-h">Glyphs</h3>
+        <div class="seg" role="group" aria-label="Glyph layout">
+          <button aria-pressed={mode === 'sheet'} onClick={() => setMode('sheet')} title="All glyphs on one sheet: pan and zoom, hover for metrics">
+            Sheet
+          </button>
+          <button aria-pressed={mode === 'cells'} onClick={() => setMode('cells')} title="One cell per glyph with its metrics">
+            Cells
+          </button>
+        </div>
+      </div>
+      {mode === 'sheet' && (
+        <div>
+          <RasterViewport
+            raster={atlas.raster}
+            label={`Glyph sheet, ${v.glyphs.length} glyphs`}
+            height="clamp(240px, 50vh, 560px)"
+            hashKey="v"
+            resetKey={props.asset.id}
+            shotName="font-glyphs"
+            onTexel={(t) => {
+              const i = t ? Math.floor(t.y / atlas.ch) * atlas.cols + Math.floor(t.x / atlas.cw) : -1;
+              setHover(v.glyphs[i] ?? null);
+            }}
+          />
+          <div class="fine" style={{ minHeight: '18px', marginTop: '4px' }}>
+            {hover
+              ? `'${hover.byte >= 0 ? String.fromCharCode(hover.byte) : '?'}' · #${hover.index} · 0x${hex2(hover.byte)} · ${hover.w}×${hover.h} x${hover.x} y${hover.y} adv ${hover.advance}${hover.reachable ? '' : ' · unreachable: an earlier charset entry has the same byte'}`
+              : 'Hover a glyph for its metrics. The lines mark the pen position and the advance; faded glyphs are unreachable.'}
+          </div>
+        </div>
+      )}
+      {mode === 'cells' && (
       <div class="gl-grid">
         {v.glyphs.map((g) => (
           <div class={`gl-cell${g.reachable ? '' : ' dup'}`} key={g.index} title={g.reachable ? '' : 'an earlier charset entry has the same byte, so text_findGlyph never returns this glyph'}>
@@ -81,6 +144,7 @@ export default function FontView(props: ViewProps<FontValue>) {
           </div>
         ))}
       </div>
+      )}
       {v.icons.length > 0 && (
         <>
           <h3 class="tx-h">Icons (text_drawString codes)</h3>

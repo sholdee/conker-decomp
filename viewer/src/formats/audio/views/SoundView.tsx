@@ -1,6 +1,7 @@
 // snd/<k>: one sound effect: waveform, loop, playback and its bank fields.
 
 import { useState } from 'preact/hooks';
+import { keyProps, usePlayPause } from '../../../ui/keys.ts';
 import type { ViewProps } from '../../../ui/views.ts';
 import type { SoundValue } from '../index.ts';
 import { loopOf, secs, SoundFacts, usePlayer, Waveform } from './common.tsx';
@@ -13,6 +14,8 @@ export default function SoundView({ decoded, open }: ViewProps<SoundValue>) {
   const { playing, toggle } = usePlayer();
   const lp = loopOf(s);
   const check = s.loopCheck;
+  const play = () => toggle('x', s, { loop: loop && !!lp, gamePitch: game });
+  usePlayPause(play);
   return (
     <div class="au">
       <div class="au-facts">
@@ -29,9 +32,9 @@ export default function SoundView({ decoded, open }: ViewProps<SoundValue>) {
           Loop<b>{lp ? `${lp.start}–${lp.end}` : 'none'}</b>
         </span>
       </div>
-      <Waveform pcm={s.pcm} loop={lp} playing={playing === 'x'} />
+      <Waveform pcm={s.pcm} loop={lp} playing={playing === 'x'} rate={s.rate} />
       <div class="au-tools">
-        <button class="btn primary au-play" onClick={() => toggle('x', s, { loop: loop && !!lp, gamePitch: game })}>
+        <button class="btn primary au-play" onClick={play} {...keyProps('play', playing === 'x' ? 'Stop' : 'Play')}>
           {playing === 'x' ? 'Stop' : 'Play'}
         </button>
         <button class="btn small" aria-pressed={loop} disabled={!lp} onClick={() => setLoop(!loop)}>

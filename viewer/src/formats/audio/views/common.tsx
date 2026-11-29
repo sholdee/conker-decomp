@@ -1,6 +1,7 @@
 // Pieces the audio views share: waveform canvas, play button, sound detail tables.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { TimelineTools, useTimeline } from '../../../ui/Timeline.tsx';
 import type { PlayableSound, SoundInfo } from '../index.ts';
 import { playheadSample, playPcm, stopAll } from './player.ts';
 import './audio.css';
@@ -28,10 +29,15 @@ export function onThemeChange(cb: () => void): () => void {
   };
 }
 
-/** Waveform of a whole sample with its loop shaded; a playhead while it plays. */
-export function Waveform(props: { pcm: Int16Array; loop?: { start: number; end: number }; mini?: boolean; playing?: boolean }) {
+/**
+ * Waveform of a sample with its loop shaded; a playhead while it plays. The time axis zooms and
+ * scrolls like every timeline (ui/Timeline.tsx); `mini` is a fixed overview.
+ */
+export function Waveform(props: { pcm: Int16Array; loop?: { start: number; end: number }; mini?: boolean; playing?: boolean; rate?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { pcm, loop } = props;
+  const tl = useTimeline(Math.max(1, pcm.length), { min: 32, keys: !props.mini });
+  const { t0, t1 } = tl.win;
   useEffect(() => {
     const c = ref.current;
     if (!c) return;
@@ -47,7 +53,7 @@ export function Waveform(props: { pcm: Int16Array; loop?: { start: number; end: 
       const g = c.getContext('2d')!;
       g.clearRect(0, 0, w, h);
       const n = pcm.length || 1;
-      const x = (s: number) => (s / n) * w;
+      const x = (s: number) => ((s - t0) / (t1 - t0)) * w;
       if (loop && loop.end > loop.start) {
         g.fillStyle = cssVar(c, '--accent-soft');
         g.fillRect(x(loop.start), 0, Math.max(1, x(loop.end) - x(loop.start)), h);
@@ -59,10 +65,11 @@ export function Waveform(props: { pcm: Int16Array; loop?: { start: number; end: 
       g.lineTo(w, h / 2);
       g.stroke();
       g.fillStyle = cssVar(c, '--accent');
-      const per = n / w;
+      const per = (t1 - t0) / w;
       for (let px = 0; px < w; px++) {
-        const a = Math.floor(px * per);
-        const b = Math.min(pcm.length, Math.max(a + 1, Math.floor((px + 1) * per)));
+        const a = Math.floor(t0 + px * per);
+        if (a >= pcm.length) break;
+        const b = Math.min(pcm.length, Math.max(a + 1, Math.floor(t0 + (px + 1) * per)));
         let lo = 0;
         let hi = 0;
         for (let i = a; i < b; i++) {
@@ -99,8 +106,15 @@ export function Waveform(props: { pcm: Int16Array; loop?: { start: number; end: 
       ro.disconnect();
       off();
     };
-  }, [pcm, loop?.start, loop?.end, props.playing]);
-  return <canvas ref={ref} class={props.mini ? 'au-wave mini' : 'au-wave'} aria-label="waveform" />;
+  }, [pcm, loop?.start, loop?.end, props.playing, t0, t1]);
+  if (props.mini) return <canvas ref={ref} class="au-wave mini" aria-label="waveform" />;
+  const rate = props.rate;
+  return (
+    <div>
+      <canvas ref={ref} class="au-wave" tabIndex={0} aria-label="Waveform. Wheel to zoom the time axis, drag to scroll." {...tl.bind} />
+      <TimelineTools tl={tl} format={(s) => (rate ? `${(s / rate).toFixed(3)} s` : `sample ${Math.round(s)}`)} label="Waveform controls" />
+    </div>
+  );
 }
 
 /** The loop of a sound if it fits its samples (decodeSound zero-pads an ADPCM loop that ends past the data). */

@@ -1,6 +1,7 @@
 // inst/<n>: an instrument: its key map across the keyboard, and each sound with waveform and play.
 
 import { useState } from 'preact/hooks';
+import { usePlayPause } from '../../../ui/keys.ts';
 import type { ViewProps } from '../../../ui/views.ts';
 import type { InstrumentValue } from '../index.ts';
 import { hex, KeyBar, loopOf, secs, SoundFacts, usePlayer, us, Waveform } from './common.tsx';
@@ -11,6 +12,8 @@ export default function InstrumentView({ decoded, open }: ViewProps<InstrumentVa
   const [sel, setSel] = useState(0);
   const { playing, toggle } = usePlayer();
   const cur = v.sounds[sel];
+  // Space plays the selected sound (as its Play button does).
+  usePlayPause(cur ? () => toggle(String(sel), cur, { loop: true, gamePitch: true }) : undefined);
   return (
     <div class="au">
       <div class="au-facts">
@@ -109,7 +112,7 @@ export default function InstrumentView({ decoded, open }: ViewProps<InstrumentVa
       {cur && (
         <div class="au-card">
           <h3>Sound {sel}</h3>
-          <Waveform pcm={cur.pcm} loop={loopOf(cur)} playing={playing === String(sel)} />
+          <Waveform pcm={cur.pcm} loop={loopOf(cur)} playing={playing === String(sel)} rate={cur.rate} />
           <SoundFacts s={cur} rate={cur.rate} sfx={false} />
         </div>
       )}

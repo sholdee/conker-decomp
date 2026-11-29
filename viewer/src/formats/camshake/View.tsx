@@ -1,6 +1,7 @@
 // Camera shake view: the six channels of the CamOffset table as a line chart over frames, and the table.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { TimelineTools, useTimeline } from '../../ui/Timeline.tsx';
 import type { ViewProps } from '../../ui/views.ts';
 import { Card, DataTable } from '../datakit/Table.tsx';
 import { groupColor, groupVar, useThemeTick } from '../datakit/Plot.tsx';
@@ -21,6 +22,8 @@ function Chart(props: { frames: CamOffset[]; on: boolean[] }) {
   const [w, setW] = useState(800);
   const h = 260;
   const theme = useThemeTick();
+  const tl = useTimeline(Math.max(1, props.frames.length - 1), { min: 4 });
+  const { t0, t1 } = tl.win;
   useEffect(() => {
     const el = cv.current;
     if (!el) return;
@@ -50,7 +53,7 @@ function Chart(props: { frames: CamOffset[]; on: boolean[] }) {
     });
     if (hi === lo) hi = lo + 1;
     const pad = 28;
-    const X = (i: number) => pad + (i / Math.max(1, fr.length - 1)) * (w - pad - 8);
+    const X = (i: number) => pad + ((i - t0) / Math.max(1e-9, t1 - t0)) * (w - pad - 8);
     const Y = (v: number) => 8 + (1 - (v - lo) / (hi - lo)) * (h - 30);
     g.strokeStyle = col('--line');
     g.fillStyle = col('--muted');
@@ -58,7 +61,12 @@ function Chart(props: { frames: CamOffset[]; on: boolean[] }) {
     g.beginPath(); g.moveTo(pad, Y(0) + 0.5); g.lineTo(w - 8, Y(0) + 0.5); g.stroke();
     g.fillText(hi.toFixed(2), 2, 14);
     g.fillText(lo.toFixed(2), 2, h - 24);
-    for (let i = 0; i < fr.length; i += 10) g.fillText(String(i), X(i) - 4, h - 6);
+    const every = Math.max(1, Math.ceil((t1 - t0) / 10 / 5) * 5);
+    for (let i = Math.ceil(t0 / every) * every; i <= t1; i += every) g.fillText(String(i), X(i) - 4, h - 6);
+    g.save();
+    g.beginPath();
+    g.rect(pad, 0, w - pad - 8, h);
+    g.clip();
     CHANNELS.forEach((c, k) => {
       if (!props.on[k]) return;
       g.strokeStyle = col(groupVar(k));
@@ -67,8 +75,14 @@ function Chart(props: { frames: CamOffset[]; on: boolean[] }) {
       fr.forEach((f, i) => (i ? g.lineTo(X(i), Y(c.get(f))) : g.moveTo(X(i), Y(c.get(f)))));
       g.stroke();
     });
-  }, [props.frames, props.on, w, theme]);
-  return <canvas ref={cv} style={{ width: '100%', height: `${h}px`, display: 'block' }} />;
+    g.restore();
+  }, [props.frames, props.on, w, theme, t0, t1]);
+  return (
+    <>
+      <canvas ref={cv} tabIndex={0} aria-label="Per-frame deltas. Wheel to zoom the frame axis, drag to scroll." {...tl.bind} style={{ width: '100%', height: `${h}px`, display: 'block', ...tl.bind.style }} />
+      <TimelineTools tl={tl} format={(t) => `frame ${Math.round(t)}`} label="Chart controls" />
+    </>
+  );
 }
 
 export default function CamShakeView({ decoded }: ViewProps<CamShake>) {

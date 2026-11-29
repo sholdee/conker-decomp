@@ -2,6 +2,8 @@
 // goes through the game's synthesizer once one is registered (synth.ts).
 
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { keyProps, usePlayPause } from '../../../ui/keys.ts';
+import { TimelineTools, useTimeline } from '../../../ui/Timeline.tsx';
 import type { ViewProps } from '../../../ui/views.ts';
 import type { SequenceValue } from '../index.ts';
 import { cssVar, onThemeChange } from './common.tsx';
@@ -24,6 +26,8 @@ function PianoRoll(props: { v: SequenceValue; track: number | null; onHover: (s:
   kmin = Math.max(0, kmin - 2);
   kmax = Math.min(127, kmax + 2);
   const len = Math.max(1, v.length);
+  const tl = useTimeline(len, { min: Math.max(1, v.division) });
+  const { t0, t1 } = tl.win;
   useEffect(() => {
     const c = ref.current;
     if (!c) return;
@@ -37,7 +41,7 @@ function PianoRoll(props: { v: SequenceValue; track: number | null; onHover: (s:
       g.clearRect(0, 0, w, h);
       const rows = kmax - kmin + 1;
       const rh = h / rows;
-      const x = (t: number) => (t / len) * w;
+      const x = (t: number) => ((t - t0) / (t1 - t0)) * w;
       // Octave lines (C) and bar lines every 4 quarters.
       g.fillStyle = cssVar(c, '--line');
       for (let k = kmin; k <= kmax; k++) if (k % 12 === 0) g.fillRect(0, h - (k - kmin + 1) * rh, w, Math.max(1, dpr));
@@ -45,7 +49,7 @@ function PianoRoll(props: { v: SequenceValue; track: number | null; onHover: (s:
       let bar = v.division * 4;
       while (bar > 0 && x(bar) < 24 * dpr) bar *= 2;
       g.globalAlpha = 0.6;
-      if (bar > 0) for (let t = bar; t < len; t += bar) g.fillRect(x(t), 0, Math.max(1, dpr * 0.5), h);
+      if (bar > 0) for (let t = Math.ceil(t0 / bar) * bar || bar; t < Math.min(len, t1); t += bar) g.fillRect(x(t), 0, Math.max(1, dpr * 0.5), h);
       g.globalAlpha = 1;
       const draw = (hi: boolean) => {
         g.fillStyle = cssVar(c, hi ? '--accent' : '--muted');
@@ -53,10 +57,11 @@ function PianoRoll(props: { v: SequenceValue; track: number | null; onHover: (s:
         for (let i = 0; i < v.notes.length; i += 5) {
           const tr = v.notes[i + 4];
           if ((track === tr) !== hi) continue;
-          const t0 = v.notes[i];
+          const n0 = v.notes[i];
           const d = v.notes[i + 1];
+          if (n0 > t1 || n0 + d < t0) continue;
           const k = v.notes[i + 2];
-          g.fillRect(x(t0), h - (k - kmin + 1) * rh, Math.max(dpr, x(t0 + d) - x(t0) - dpr), Math.max(dpr, rh - dpr));
+          g.fillRect(x(n0), h - (k - kmin + 1) * rh, Math.max(dpr, x(n0 + d) - x(n0) - dpr), Math.max(dpr, rh - dpr));
         }
         g.globalAlpha = 1;
       };
@@ -76,11 +81,11 @@ function PianoRoll(props: { v: SequenceValue; track: number | null; onHover: (s:
       ro.disconnect();
       off();
     };
-  }, [v, track]);
+  }, [v, track, t0, t1]);
   const hover = (e: MouseEvent) => {
     const c = ref.current!;
     const r = c.getBoundingClientRect();
-    const t = ((e.clientX - r.left) / r.width) * len;
+    const t = tl.t(e.clientX - r.left, r.width);
     const k = kmax - Math.floor(((e.clientY - r.top) / r.height) * (kmax - kmin + 1));
     let hit = '';
     for (let i = 0; i < v.notes.length; i += 5) {
@@ -92,7 +97,21 @@ function PianoRoll(props: { v: SequenceValue; track: number | null; onHover: (s:
     props.onHover(`tick ${Math.round(t)} (bar ${Math.floor(t / (v.division * 4)) + 1}), key ${k}${hit}`);
   };
   const height = Math.min(520, Math.max(220, (kmax - kmin + 1) * 6));
-  return <canvas ref={ref} class="au-roll" style={{ height: `${height}px` }} onMouseMove={hover} onMouseLeave={() => props.onHover('')} aria-label="piano roll" />;
+  return (
+    <>
+      <canvas
+        ref={ref}
+        class="au-roll"
+        tabIndex={0}
+        {...tl.bind}
+        style={{ height: `${height}px`, ...tl.bind.style }}
+        onMouseMove={hover}
+        onMouseLeave={() => props.onHover('')}
+        aria-label="Piano roll. Wheel to zoom the time axis, drag to scroll."
+      />
+      <TimelineTools tl={tl} format={(t) => `tick ${Math.round(t)}`} label="Piano roll controls" />
+    </>
+  );
 }
 
 export default function SequenceView({ decoded, client, asset, open }: ViewProps<SequenceValue>) {
@@ -106,6 +125,7 @@ export default function SequenceView({ decoded, client, asset, open }: ViewProps
   const t0 = v.tempos.find((t) => t.tick === 0);
   const bpm = t0 ? (60e6 / t0.usPerQuarter).toFixed(1) : (60e6 / (488 * v.division)).toFixed(1);
   const listing = track === null ? v.listing : v.listing.filter((e) => e.track === track);
+  usePlayPause(synth ? () => void play() : undefined);
   const play = async () => {
     if (handle) {
       handle.stop();
@@ -144,7 +164,7 @@ export default function SequenceView({ decoded, client, asset, open }: ViewProps
         </span>
       </div>
       <div class="au-tools">
-        <button class="btn primary au-play" disabled={!synth} onClick={play} title={synth ? `play through ${synth.name}` : ''}>
+        <button class="btn primary au-play" disabled={!synth} onClick={play} {...(synth ? keyProps('play', `Play through ${synth.name}`) : { title: '' })}>
           {handle ? 'Stop' : 'Play'}
         </button>
         <span class="au-note">

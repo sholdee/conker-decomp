@@ -44,7 +44,7 @@ export default function HudWaterView({ decoded, open }: ViewProps<WaterShape>) {
           <Plot points={front} sel={sel} onSel={setSel} legend={legend} axes={['X', 'Y']} up height={360} />
         </Card>
         <Card title="Top (X/Z)">
-          <Plot points={top} sel={sel} onSel={setSel} legend={legend} height={360} />
+          <Plot points={top} sel={sel} onSel={setSel} legend={legend} height={360} hashKey="v2" />
         </Card>
       </div>
       <Card title="WaterBase[]">

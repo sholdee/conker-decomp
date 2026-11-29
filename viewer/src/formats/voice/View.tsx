@@ -3,6 +3,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { effectiveTheme } from '../../ui/theme.ts';
+import { keyProps, usePlayPause } from '../../ui/keys.ts';
+import { TimelineTools, useTimeline } from '../../ui/Timeline.tsx';
 import type { ViewProps } from '../../ui/views.ts';
 import { cleanMp3Of, decodeMp3 } from './audio.ts';
 import type { VoiceValue } from './index.ts';
@@ -85,15 +87,22 @@ export default function VoiceView({ asset, decoded, client }: ViewProps<VoiceVal
     };
   }, [asset.id]);
 
-  // Peaks per pixel column.
+  const duration = buf ? buf.duration : v.duration;
+  // The time axis zooms and scrolls like every timeline (ui/Timeline.tsx).
+  const tl = useTimeline(duration, { min: 0.01 });
+  const { t0, t1 } = tl.win;
+  const tx = (t: number) => tl.x(t, width);
+
+  // Peaks per pixel column of the visible window.
   const peaks = useMemo(() => {
     if (!buf) return null;
     const d = buf.getChannelData(0);
     const out = new Float32Array(width * 2);
-    const per = d.length / width;
+    const per = ((t1 - t0) * buf.sampleRate) / width;
+    const first = t0 * buf.sampleRate;
     for (let x = 0; x < width; x++) {
       let lo = 0, hi = 0;
-      const s = Math.floor(x * per), e = Math.min(d.length, Math.floor((x + 1) * per) + 1);
+      const s = Math.floor(first + x * per), e = Math.min(d.length, Math.floor(first + (x + 1) * per) + 1);
       for (let i = s; i < e; i++) {
         const q = d[i];
         if (q < lo) lo = q;
@@ -103,10 +112,7 @@ export default function VoiceView({ asset, decoded, client }: ViewProps<VoiceVal
       out[2 * x + 1] = hi;
     }
     return out;
-  }, [buf, width]);
-
-  const duration = buf ? buf.duration : v.duration;
-  const tx = (t: number) => (t / duration) * width;
+  }, [buf, width, t0, t1]);
 
   useEffect(() => {
     const c = canvas.current;
@@ -140,6 +146,7 @@ export default function VoiceView({ asset, decoded, client }: ViewProps<VoiceVal
       const c = cues[i];
       const x0 = tx(c.time);
       const x1 = i + 1 < cues.length ? tx(cues[i + 1].time) : tx(c.time + (c.value ?? 0) / v.sampleRate);
+      if (x1 < 0 || x0 > width) continue;
       const e = c.expression ?? 0;
       g.fillStyle = css(CUE_VARS[e % CUE_VARS.length]);
       g.globalAlpha = c === hover ? 1 : 0.75;
@@ -158,7 +165,7 @@ export default function VoiceView({ asset, decoded, client }: ViewProps<VoiceVal
       g.fillStyle = css('--text');
       g.fillRect(tx(pos), 0, 1.5, H + LANE);
     }
-  }, [peaks, width, pos, hover, v, theme]);
+  }, [peaks, width, pos, hover, v, theme, t0, t1]);
 
   function stop() {
     const a = audio.current;
@@ -196,8 +203,11 @@ export default function VoiceView({ asset, decoded, client }: ViewProps<VoiceVal
     requestAnimationFrame(tick);
   }
 
+  const toggle = () => (playing ? stop() : play(pos >= duration ? 0 : pos));
+  usePlayPause(buf ? toggle : undefined);
+
   const cueAt = (x: number) => {
-    const t = (x / width) * duration;
+    const t = tl.t(x, width);
     let best: Cue | null = null;
     for (const c of v.cues) if (c.time <= t) best = c;
     return best;
@@ -213,7 +223,7 @@ export default function VoiceView({ asset, decoded, client }: ViewProps<VoiceVal
   return (
     <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-        <button class="btn primary" disabled={!buf} onClick={() => (playing ? stop() : play(pos >= duration ? 0 : pos))}>
+        <button class="btn primary" disabled={!buf} onClick={toggle} {...keyProps('play', playing ? 'Stop' : 'Play')}>
           {playing ? 'Stop' : 'Play'}
         </button>
         <button class="btn" disabled={!buf} onClick={() => { stop(); setPos(0); }}>
@@ -231,10 +241,14 @@ export default function VoiceView({ asset, decoded, client }: ViewProps<VoiceVal
       <div ref={wrap} style={{ width: '100%', position: 'relative' }}>
         <canvas
           ref={canvas}
-          style={{ width: `${width}px`, height: `${H + LANE}px`, display: 'block', borderRadius: '6px', border: '1px solid var(--line)', cursor: buf ? 'pointer' : 'default' }}
+          tabIndex={0}
+          aria-label="Waveform and lip-sync cues. Click to play from a point; wheel to zoom the time axis, drag to scroll."
+          {...tl.bind}
+          style={{ width: `${width}px`, height: `${H + LANE}px`, display: 'block', borderRadius: '6px', border: '1px solid var(--line)', cursor: buf ? 'pointer' : 'default', ...tl.bind.style }}
           onClick={(e) => {
+            if (tl.wasDrag()) return;
             const r = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
-            const t = ((e.clientX - r.left) / width) * duration;
+            const t = tl.t(e.clientX - r.left, width);
             setPos(t);
             play(t);
           }}
@@ -245,6 +259,7 @@ export default function VoiceView({ asset, decoded, client }: ViewProps<VoiceVal
           onMouseLeave={() => setHover(null)}
         />
         {!buf && !err && <div class="fine" style={{ position: 'absolute', left: '12px', top: '10px' }}>Decoding audio…</div>}
+        <TimelineTools tl={tl} format={fmtTime} label="Waveform controls" />
         <div class="fine" style={{ minHeight: '18px', marginTop: '4px' }}>
           {hover ? `frame ${hover.frame} · ${hover.time.toFixed(3)} s · ${cueMeaning(hover)} · value ${hover.value} samples` : v.cues.length ? 'Lane: lip-sync cues, coloured and numbered by expression index. Click the waveform to play from there.' : 'No lip-sync cues in this stream.'}
         </div>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CoverageReport, Decoded, TreeNode } from '../core/asset.ts';
 import type { AssetInfo, RomSummary } from '../worker/protocol.ts';
 import { createClient, type Client } from './client.ts';
@@ -11,13 +11,16 @@ import { Inspector } from './Inspector.tsx';
 import { CoveragePage, CoverageBar } from './Coverage.tsx';
 import { ExportAllDialog, type ExportJob } from './ExportAll.tsx';
 import { CATEGORY_LABELS, type Category } from '../core/asset.ts';
+import { assetRoute, parseHash } from './hashstate.ts';
+import { HelpOverlay } from './HelpOverlay.tsx';
+import { installKeymap, keyProps, useKeyScope } from './keys.ts';
 
 type SideMode = 'library' | 'rom';
 const DEV_KEY = 'conker-explorer.dev';
 
-/** Route from the URL hash: #/a/<asset id> or #/coverage. */
+/** Route from the URL hash: #/a/<asset id>[?view state] or #/coverage. The view state belongs to the views (ui/hashstate.ts). */
 function readHash(): { asset?: string; page?: 'coverage' } {
-  const h = decodeURIComponent(location.hash.slice(1));
+  const h = parseHash(location.hash).route;
   if (h.startsWith('/a/')) return { asset: h.slice(3) };
   if (h === '/coverage') return { page: 'coverage' };
   return {};
@@ -41,6 +44,10 @@ export function App() {
   const [coverage, setCoverage] = useState<CoverageReport | null>(null);
   const [covProgress, setCovProgress] = useState<number | null>(null);
   const [exportJob, setExportJob] = useState<ExportJob | null>(null);
+  const [help, setHelp] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+
+  useEffect(installKeymap, []);
 
   useEffect(() => applyTheme(theme), [theme]);
   useEffect(() => localStorage.setItem(DEV_KEY, dev ? '1' : '0'), [dev]);
@@ -115,7 +122,39 @@ export function App() {
     return () => clearTimeout(t);
   }, [query, summary]);
 
-  const openAsset = (id: string) => (location.hash = '#/a/' + encodeURIComponent(id).replace(/%2F/g, '/'));
+  const openAsset = (id: string) => (location.hash = '#' + assetRoute(id));
+
+  // The app's own keys (the bottom scope; views push theirs on top).
+  const focusTree = () => document.querySelector<HTMLElement>('.sidebar .tree')?.focus();
+  const tree = results ?? (summary ? trees[mode] : undefined);
+  const order = useMemo(() => {
+    const ids: string[] = [];
+    const walk = (n: TreeNode) => {
+      if (n.asset) ids.push(n.asset);
+      for (const c of n.children ?? []) walk(c);
+    };
+    if (tree) walk(tree);
+    return ids;
+  }, [tree]);
+  const step = (d: number) => {
+    if (!order.length) return;
+    const i = route.asset ? order.indexOf(route.asset) : -1;
+    const j = i < 0 ? (d > 0 ? 0 : order.length - 1) : Math.max(0, Math.min(order.length - 1, i + d));
+    if (order[j] !== route.asset) openAsset(order[j]);
+  };
+  useKeyScope({
+    search: () => {
+      search.current?.focus();
+      search.current?.select();
+    },
+    escape: () => {
+      if (query) setQuery('');
+      focusTree();
+    },
+    help: () => setHelp((h) => !h),
+    prev: () => step(-1),
+    next: () => step(1),
+  });
 
   const runCoverage = async () => {
     location.hash = '#/coverage';
@@ -137,8 +176,6 @@ export function App() {
   if (!summary) {
     return <DropScreen busy={busy} error={error} onFile={(b) => openRom(b, false)} theme={theme} setTheme={setTheme} />;
   }
-
-  const tree = results ?? trees[mode];
 
   return (
     <div class="shell">
@@ -184,6 +221,9 @@ export function App() {
         <button class="btn small" onClick={forget} title="Delete the ROM saved in this browser">
           Forget ROM
         </button>
+        <button class="btn small" {...keyProps('help', 'Keyboard shortcuts')} onClick={() => setHelp(true)}>
+          ?
+        </button>
       </header>
       <div class={`main${info && route.page !== 'coverage' ? '' : ' no-insp'}`}>
         <aside class="sidebar">
@@ -197,8 +237,11 @@ export function App() {
               </button>
             </div>
             <input
+              ref={search}
               class="search"
               type="search"
+              aria-label="Search assets"
+              title="Search assets (/)"
               placeholder="Search assets (name, id, format)"
               value={query}
               onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)}
@@ -247,6 +290,7 @@ export function App() {
           <Inspector client={client} asset={info} decoded={decoded} dev={dev} open={openAsset} />
         )}
       </div>
+      {help && <HelpOverlay onClose={() => setHelp(false)} />}
       {exportJob && <ExportAllDialog client={client} job={exportJob} romTag={summary.version} onClose={() => setExportJob(null)} />}
     </div>
   );
