@@ -209,7 +209,7 @@ Deciding evidence per version (conflicting: entries whose deciding rank disagree
 
 | version | display lists | segment-bound | texture-table segments | tables | code | sky | guessed | conflicting | notes |
 |---|---|---|---|---|---|---|---|---|---|
-| US | 3116 | 202 | 45 | 425 | 446 | 2526 | 1000 | 44 | |
+| US | 3116 | 202 | 45 | 425 | 446 | 2526 | 1000 | 44 | 25 of the 1000 are read by their mip-chain structure (`structure`, below) but stay uncounted, so the index's `guess` stat is 975 |
 | EU | 3116 | 202 | 45 | 425 | 448 | 2526 | 1000 | 44 | |
 | debug | 3122 | 198 | 45 | 382 | 443 | 2526 | 1092 | 44 | bank 1D is not a flat id list here; `CODE_BINDS` models one lower in bank 9 |
 | ECTS | 3151 | 0 | 0 | 457 | 115 | 2520 | 2184 | 47 | banks mean other things; all are scanned for display lists; no retail model formats, so no segment-bound evidence; `texturetables.c` is not found, so no code-cited id tables |
@@ -228,6 +228,47 @@ Two have a misfit `TextureDesc` (below); the rest have no evidence at all.
 | of "other": the mip-chain package (0x2-0x6, 0xB8, 0x111 ... 0x1E13; the list is `PACKAGE_US` in `test/texture-evidence-mipchain.test.ts`) | 84 | 141,824 | sizes that fit a base image plus a mip chain (44 of 1920 bytes). `evidence/mipchain.ts` reads **25** (45,920 bytes) by their own structure: every level is the 2x2 box average of the level above (method and controls: the header of `viewer/src/formats/texture/evidence/mipchain.ts`). They are decided by `structure` but stay **uncounted** until a `never-loaded` proof exists for them (load-census). The other 59 stay guessed: 6 have too few texels (the 120- and 88-byte files), 11 fit no chain reading (best ratio above 0.45: not a chain, or not one the candidates cover), 38 have a second texel layout within 2x, 4 a second meaning (palette type) within 1.5x |
 
 Unused-looking textures stay guessed: their format is not proven by another route.
+
+**Weak evidence kinds.** Three kinds rank below `dl-table`: `same-bytes` (a byte-identical twin of a decided
+texture), `prototype` (the same texture decided in the debug or ECTS ROM) and `structure` (the file's own layout).
+They say how a file reads, not that the game reads it (`WEAK_KINDS` in `texinfo.ts`). A texture decided only by
+one of them counts as covered only when an evidence module gives it a `never-loaded` or `loaded-never-drawn`
+status with a proof. Without one, the index sets `uncounted`: the view shows the reading with a "not proven loaded
+or unused" badge, and `decode()` reports no covered bytes. The modules live in `viewer/src/formats/texture/evidence/`
+and are listed in `EVIDENCE_MODULES` (`texinfo.ts`).
+
+**Mip chains as evidence.** A file that holds a mip chain checks its own reading. Each stored level is the 2x2 box
+average of the level above, taken in colour (through the palette for CI), then quantized. Measured on every decided
+chain of the four ROMs, the mean error per channel is 0.26 of 255 for RGBA32, 0.36 for I8, 3.7 for CI8, 6.1 for CI4
+and 3.9 for RGBA16; a point sample fits worse (RGBA32 10, I8 12.8, CI8 7.6). Under a wrong format, size, row layout
+or palette type the smaller levels become unrelated bytes. `evidence/mipchain.ts` scores every chain reading that
+fills the file exactly: the summed |box(level k-1) - level k| divided by the same sum expected for unrelated texels
+(about 1 for unrelated bytes, far below 1 for a true chain). It decides in two steps:
+
+1. The texel layout (texel size, width, height, chain length, odd-row swap): the best ratio is at most 0.45, and
+   every reading with another layout scores at least 2 times worse.
+2. What a texel means: for CI the other palette type, for RGBA16 the IA16 reading, scores at least 1.5 times
+   worse. 4- and 8-bit I/IA chains are never decided: ECTS tex 1649, a proven IA4 chain, scores 5.8 times
+   better read as I4.
+
+It abstains on flat images and when the smaller levels hold fewer than 64 texels. Controls (identical on US, EU
+and debug; ECTS in brackets), with "wrong" meaning a decision that differs from the game's reading:
+
+| controls | count | correct | abstain | wrong |
+|---|---|---|---|---|
+| decided chains | 410 [427] | 246 [245] | 164 [171] | 0 |
+| decided textures that are not chains | 6350 [6314] | 0 | all | 0 |
+| decided CI chains stored again as RGBA16 (US) | 395 | 214 | 181 | 0 |
+| ... as I8 (US) | 395 | 0 (I/IA is never decided) | 395 | 0 |
+| ... as IA16 (US) | 395 | 220 | 175 | 0 |
+| ... with an IA16 palette (US) | 395 | 250 | 145 | 0 |
+
+Before the thresholds, a wrong reading scores best on 8 of the 410 decided chains (5 wrong layouts, CI4 read as
+I4 with more levels; 3 wrong meanings); the rule abstains on all 8. The largest margin by which a wrong layout ever
+led is 1.35 (the threshold 2 leaves a factor 1.48), and by which a wrong meaning led 1.08 (1.5 leaves 1.39).
+`test/texture-evidence-mipchain.test.ts` runs these controls (except the I8 and IA16 copies) and derives the
+accepted readings again from the ROM. On US the module reads 25 of the 84 textures of the mip-chain package (the
+table above), kind `structure`; they count as covered only with a never-loaded proof.
 
 ## Particle sprite textures (bank 00)
 

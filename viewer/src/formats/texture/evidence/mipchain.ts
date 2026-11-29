@@ -21,7 +21,7 @@
 //     and as IA4 can both be consistent (ECTS tex 1649, a proven IA4 chain, scores 5.8 times better as I4).
 // It abstains on flat images and on files with too few texels in the smaller levels (MIN_TEXELS).
 //
-// Controls (test/texture-evidence-mipchain.test.ts; the full sweep in the doc): every decided texture of the four
+// Controls (test/texture-evidence-mipchain.test.ts; the table in docs/formats/textures.md, "Mip chains as evidence"): every decided texture of the four
 // ROMs, and each decided CI chain stored again as RGBA16, as I8, as IA16 and with an IA16 palette. No control is
 // read wrong. The largest margin by which a wrong layout ever led is 1.35 (CI4 read as I4 with more levels), so
 // MARGIN = 2 leaves a factor 1.48; the largest for a wrong meaning is 1.08 (CI palette type, RGBA16/IA16), so 1.5
@@ -231,7 +231,7 @@ export const layoutKey = (i: TexInfo): string => `${i.siz}/${i.w}x${i.h}/${i.mip
 
 /**
  * How many times worse the best other meaning of the same texel layout must score, by the winner's kind. 4- and
- * 8-bit I and IA are never decided: on ECTS a proven IA4 chain (tex 1649) scores 3.2 times better read as I4.
+ * 8-bit I and IA are never decided: on ECTS a proven IA4 chain (tex 1649) scores 5.8 times better read as I4.
  */
 export function interpMargin(i: TexInfo): number {
   if (i.fmt === FMT.CI) return TLUT_MARGIN;
