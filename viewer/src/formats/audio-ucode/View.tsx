@@ -132,6 +132,16 @@ export default function AudioUcodeView(props: ViewProps<AudioUcode>) {
           </p>
         </div>
       )}
+      {v.part === 'data' && (
+        <div class="gs-card">
+          <h3>Microcode data</h3>
+          <p>
+            {hex(props.asset.rom.end - props.asset.rom.start)} bytes, the same in every version of the game. rspboot copies the
+            first 0x0800 to DMEM: they start with the two tables below. Sequences and sounds render the same with the other
+            0x0350 bytes cleared, so only the MP3 commands can use those.
+          </p>
+        </div>
+      )}
       {v.overlays && (
         <div class="gs-card">
           <h3>Parts of the text</h3>

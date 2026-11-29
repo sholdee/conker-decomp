@@ -20,7 +20,7 @@ export interface AudioLayout {
   ucodeBoot: number;
   /** Length of the microcode text: both overlays (see UcodeOverlay). */
   ucodeTextSize: number;
-  /** ROM offset of the audio microcode data (0x800 bytes that rspboot loads; tables follow). */
+  /** ROM offset of the audio microcode data (DATA_TOTAL bytes; rspboot loads the first DATA_SIZE). */
   ucodeData: number;
   overlays: UcodeOverlay[];
   /** ROM offset and length of gMusicInfo (init/Audio/Tune/tune.c), when found. */
@@ -47,7 +47,7 @@ export interface AudioPack {
   slices: { start: number; bytes: Uint8Array }[];
   /** rspboot and the whole microcode text (at least 0xD0 + 0xF80 bytes: rspboot always copies 0xF80). */
   ucodeText: Uint8Array;
-  /** The microcode data and the tables after it (up to 0x1000 bytes). */
+  /** The microcode data: DATA_TOTAL bytes (what rspboot loads and the tables after it). */
   ucodeData: Uint8Array;
   /** PAL timing (EU): VI clock and field rate. */
   pal: boolean;
@@ -58,8 +58,13 @@ export interface AudioPack {
 export const BOOT_SIZE = 0xd0;
 /** What rspboot copies to IMEM 0x1080. */
 export const BOOT_COPY_SIZE = 0xf80;
-/** SP_UCODE_DATA_SIZE: what rspboot copies to DMEM. */
+/** SP_UCODE_DATA_SIZE: what rspboot copies to DMEM. src: init/Audio/AudioMgr/audiomgr.c:audio_handleFrame */
 export const DATA_SIZE = 0x800;
+/**
+ * The whole microcode data object: D_8002C960 is 0xB50 bytes in the US build (conker.us.yaml: the rodata
+ * slice 0x2C960-0x2D4B0), and the same 0xB50 bytes are in every version. rspboot loads the first 0x800.
+ */
+export const DATA_TOTAL = 0xb50;
 /** Dispatch table of the microcode: 16 handler addresses (IMEM), 16 bits each, from this data offset. */
 export const DISPATCH_OFFSET = 0x10;
 /** The init code and data are in the first megabyte of every version. */
@@ -74,7 +79,12 @@ interface Entry {
   compressed: boolean;
 }
 
-/** A RomTableEntry table at `base` (game/Rom/RomTable/romtable.c): {s32 offset; s32 info}. */
+/**
+ * A RomTableEntry table at `base`: {s32 offset; s32 info}. The first entry's offset is the size of the
+ * table, offsets are relative to the table, and info holds the size (28 bits) and the compression flag.
+ * src: game/Rom/RomTable/romtable.c:rom_getTableEntry (the entry), rom_relocateTable (offsets),
+ * rom_loadInto (the info word)
+ */
 async function readTable(read: RomReader, base: number, max = 64): Promise<Entry[]> {
   const head = await read(base, 8);
   const off0 = s32(head, 0);
@@ -90,6 +100,8 @@ async function readTable(read: RomReader, base: number, max = 64): Promise<Entry
 }
 
 /**
+ * src: init/Audio/AudioMgr/audiomgr.c:audio_handleFrame (ucode_boot = rspbootTextStart, 0xD0 bytes; the
+ * audio microcode text follows it).
  * The start of rspboot: the SDK's boot microcode begins `j <start>; addi $at, $zero, 0xFC0;
  * lw $v0, 0x10($at)` (the task header sits at DMEM 0xFC0). The first word's target differs between SDK
  * builds, so only the next two are matched.
@@ -103,6 +115,7 @@ function findBoot(code: Uint8Array, base: number): number[] {
 }
 
 /**
+ * src: init/Audio/AudioMgr/audiomgr.c:audio_handleFrame (ucode_data = D_8002C960).
  * The audio microcode data. It starts with a zero word and, from +0x10, the command dispatch table: IMEM
  * addresses of the handlers, 16 bits each. A candidate must have 16 entries that are word-aligned
  * addresses inside the microcode text (IMEM 0x1080-0x1FFF).
@@ -122,9 +135,10 @@ function findData(code: Uint8Array, base: number, after: number): number[] {
 }
 
 /**
- * gMusicInfo (init/Audio/Tune/tune.c): one 16-byte MusicInfo per sequence, {u16 volume; s32 flags;
- * void *update; u8 unkC}. Found as the longest run of records of that shape; `update` is 0 or a pointer
- * into the init or game code.
+ * gMusicInfo: one 16-byte MusicInfo per sequence, {u16 volume; s32 flags; void *update; u8 unkC}. Found
+ * as the longest run of records of that shape; `update` is 0 or a pointer into the init or game code.
+ * src: init/Audio/Tune/tune.c:MusicInfo (the struct), music_updateChannelVolume (volume is the n_alCSPSetVol
+ * volume of the sequence at full fade)
  */
 function findMusicInfo(code: Uint8Array, base: number): { start: number; count: number } | undefined {
   const isRecord = (o: number): boolean => {
@@ -147,7 +161,11 @@ function findMusicInfo(code: Uint8Array, base: number): { start: number; count: 
   return best;
 }
 
-/** Finds the audio bank and the audio microcode. `rootTable` is VersionInfo.rootTable. */
+/**
+ * Finds the audio bank and the audio microcode. `rootTable` is VersionInfo.rootTable.
+ * src: init/Audio/SeqPlayer/seqplayer.c:audio_init (files 0-3 of bank 0x17: the bank file, compressed;
+ * the instrument data; the wave table; the sequence table)
+ */
 export async function locateAudio(read: RomReader, rootTable: number): Promise<AudioLayout> {
   let found: { bank: number; files: Entry[] } | undefined;
   const banks = await readTable(read, rootTable);
@@ -195,7 +213,7 @@ export async function loadAudioPack(read: RomReader, rootTable: number, pal: boo
     bankFile: unrzip(await read(f0.start, f0.size)),
     slices,
     ucodeText: await read(layout.ucodeBoot, Math.min(0x2000, BOOT_SIZE + Math.max(BOOT_COPY_SIZE, layout.ucodeTextSize))),
-    ucodeData: await read(layout.ucodeData, 0x1000),
+    ucodeData: await read(layout.ucodeData, DATA_TOTAL),
     pal,
     musicVolumes,
   };
