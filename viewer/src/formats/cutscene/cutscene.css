@@ -1,0 +1,87 @@
+/* Cutscene view. Colours come only from the theme variables in src/ui/styles.css. */
+.cs { display: flex; flex-direction: column; min-height: 100%; font-size: 13px; }
+.cs-sum { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.cs-controls { display: flex; gap: 12px; align-items: center; padding: 6px 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.cs-controls input[type='range'] { flex: 0 1 420px; accent-color: var(--accent); }
+.cs-time { min-width: 120px; }
+
+.cs-tl { display: flex; border-bottom: 1px solid var(--line); background: var(--bg); }
+.cs-labels { flex: none; border-right: 1px solid var(--line); background: var(--panel); }
+.cs-scroll { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.cs-lanes { position: relative; }
+.cs-lab, .cs-lane { height: 22px; box-sizing: border-box; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.cs-lab { padding: 0 8px; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; }
+.cs-lab.track { cursor: pointer; color: var(--text); }
+.cs-lab.track:hover { background: var(--panel-2); }
+.cs-lab.track.sel { background: var(--sel); }
+.cs-lab .sw { width: 8px; height: 8px; border-radius: 2px; background: var(--tc); flex: none; }
+.cs-lab.ruler-lab, .cs-lane.ruler { height: 20px; }
+.cs-lane { position: relative; cursor: crosshair; }
+.cs-lane.track { height: 22px; }
+.cs-lane.ruler { border-bottom: 1px solid var(--line); background: var(--panel); }
+.cs-lane.ruler .tick { position: absolute; top: 3px; font-size: 10.5px; color: var(--muted); padding-left: 3px; border-left: 1px solid var(--line); height: 14px; line-height: 14px; font-variant-numeric: tabular-nums; }
+
+/* Track type colours. */
+.k-0 { --tc: var(--muted); }
+.k-1 { --tc: var(--accent); }
+.k-2 { --tc: var(--ok); }
+.k-3 { --tc: var(--cov-code); }
+.k-4 { --tc: var(--warn); }
+.k-5, .k-6, .k-7 { --tc: var(--cov-meta); }
+
+.blk { position: absolute; top: 2px; height: 16px; border-radius: 3px; font-size: 11px; line-height: 16px; padding: 0 4px; box-sizing: border-box;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; border: 1px solid transparent; }
+.blk.shot { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); color: var(--text); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.blk.shot.on { background: color-mix(in srgb, var(--accent) 34%, var(--panel)); }
+.blk.sub { background: var(--panel-2); color: var(--text); border-color: var(--line); }
+.blk.voice { background: color-mix(in srgb, var(--cov-code) 18%, var(--panel)); color: var(--text); border-color: color-mix(in srgb, var(--cov-code) 40%, transparent); }
+.blk.voice.missing { opacity: 0.5; border-style: dashed; }
+.blk.sel { border-color: var(--text); }
+
+.mark { position: absolute; top: 6px; width: 6px; height: 10px; margin-left: -3px; border-radius: 1px; cursor: pointer; }
+.mark.sound { background: var(--cov-meta); }
+.mark.music { background: var(--warn); top: 4px; height: 14px; }
+
+.cs-lane .span { position: absolute; top: 10px; height: 2px; background: color-mix(in srgb, var(--tc) 35%, transparent); }
+.cs-lane .key { position: absolute; width: 3px; height: 3px; margin-left: -1.5px; background: var(--tc); opacity: 0.8; cursor: pointer; }
+.cs-lane .key.curve { border-radius: 50%; }
+.cs-lane .key.sel { outline: 2px solid var(--text); }
+.cs-lane .ev { position: absolute; top: 12px; width: 7px; height: 7px; margin-left: -3.5px; transform: rotate(45deg); background: var(--ec, var(--muted)); cursor: pointer; }
+.cs-lane .ev.sel { outline: 2px solid var(--text); }
+.cs-lane .ebar { position: absolute; top: 15px; height: 2px; background: color-mix(in srgb, var(--ec, var(--muted)) 55%, transparent); pointer-events: none; }
+
+/* Event kind colours. */
+.e-anim { --ec: var(--ok); }
+.e-camera { --ec: var(--accent); }
+.e-command { --ec: var(--cov-code); }
+.e-sound { --ec: var(--cov-meta); }
+.e-music { --ec: var(--warn); }
+.e-voice { --ec: var(--cov-code); }
+.e-subtitle { --ec: var(--text); }
+.e-face, .e-eye, .e-morph { --ec: var(--cov-decoded); }
+.e-trackmode, .e-partset, .e-lod { --ec: var(--cov-padding); }
+.e-wait, .e-marker { --ec: var(--muted); }
+.e-unknown { --ec: var(--bad); }
+
+.playhead { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--accent); pointer-events: none; }
+
+.cs-bottom { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(300px, 1fr); flex: 1; min-height: 340px; }
+.cs-plot { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 320px; }
+.cs-plot-head { display: flex; justify-content: space-between; padding: 6px 12px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); }
+.cs-plot svg { flex: 1; width: 100%; min-height: 300px; background: var(--bg); }
+.cs-plot .p polyline { fill: none; stroke: var(--tc); opacity: 0.55; }
+.cs-plot .p.cam polyline { opacity: 0.9; stroke-dasharray: 6 3; }
+.cs-plot .p.sel polyline { opacity: 1; }
+.cs-plot .p .pk { fill: var(--panel); stroke: var(--tc); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.cs-plot .now circle { fill: var(--tc); stroke: var(--panel); stroke-width: 1.5px; vector-effect: non-scaling-stroke; cursor: pointer; }
+.cs-plot .now text { fill: var(--text); font-family: var(--sans); }
+.cs-plot .now .look { stroke: var(--accent); stroke-dasharray: 4 3; }
+.cs-plot .p { cursor: pointer; }
+
+.cs-details { padding: 12px 14px; overflow: auto; }
+.cs-details h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+.cs-text { white-space: pre-wrap; }
+.cs-evlist { margin-top: 10px; max-height: 260px; overflow: auto; font-size: 12px; border-top: 1px solid var(--line); padding-top: 6px; }
+.cs-evrow { display: flex; gap: 6px; align-items: center; padding: 1px 0; }
+.cs-evrow .mono { min-width: 44px; text-align: right; color: var(--muted); }
+.cs-evrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ec, var(--muted)); flex: none; }

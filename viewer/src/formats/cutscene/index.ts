@@ -151,7 +151,8 @@ export const cutscene: FormatModule<CutsceneValue> = {
 export const cutscenePart: FormatModule<CutscenePartValue> = {
   id: 'cutscene-part',
   label: 'Cutscene file entry',
-  category: 'cutscenes',
+  // ROM structure, not a cutscene of its own: kept out of the Library (the ROM tree still shows it).
+  category: 'meta',
   match: (a, ex) => !!ectsRoot(a, ex),
   describe: (a) => ({ label: `Cutscene (ECTS bank 07) · ${a.path![1]} / ${a.path![2]} · entry ${a.path!.slice(3).join('/')}` }),
   decode: (_b, a, ex) => {
