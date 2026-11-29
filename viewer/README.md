@@ -21,6 +21,11 @@ own logic (`src/runtime/`, spec in [`docs/formats/runtime.md`](../docs/formats/r
 tab has the controls (expression, eye state, blinking, look, alpha, render modes, lights, slot textures),
 and **Play** runs the game's per-frame logic.
 
+A character model also plays its animations: the **Anims** tab lists them (the model's anim table and its
+bank 02 clips), and the bar under the view plays, scrubs and slows them on the textured model (Space plays
+and pauses). **glTF with animations and morphs** exports the model with one skin, every clip at 30 Hz and the
+vertex morphs as morph targets ([`docs/formats/animation.md`](../docs/formats/animation.md)).
+
 ## Develop
 - `npm test`: unit tests plus full decodes of the local ROMs. It looks for `../baserom.<ver>.z64` or
   `$CONKER_ROM_DIR/baserom.<ver>.z64`. It skips a version when it does not find the ROM.

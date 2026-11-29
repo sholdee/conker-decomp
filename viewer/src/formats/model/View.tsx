@@ -18,6 +18,7 @@ import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, type ModelR
 import { withRenderModeTable } from '../../runtime/rendermode.ts';
 import { DEFAULT_LIGHTS } from '../../render/scene.ts';
 import { RuntimePanel, type LightMode } from './RuntimePanel.tsx';
+import { AnimList, AnimTransport, linkedAnim } from './AnimPlayer.tsx';
 
 /** The game's directional light follows the camera (light_easePlayerLight); shown from the viewer, a little above. */
 const GAME_LIGHT_DIR: [number, number, number] = [0, 0.35, 1];
@@ -201,7 +202,10 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
   const [solo, setSolo] = useState(() => linkSolo(v));
   const [theme, setTheme] = useState(effectiveTheme());
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<'parts' | 'materials' | 'textures' | 'bones' | 'file'>('parts');
+  const [clipKey, setClipKey] = useState<string | null>(() => linkedAnim(v));
+  const [tab, setTab] = useState<'parts' | 'anims' | 'materials' | 'textures' | 'bones' | 'file'>(() => (linkedAnim(v) ? 'anims' : 'parts'));
+  const hasAnims = !!v.anims?.anims.length;
+  const anim = useMemo(() => v.anims?.anims.find((a) => a.key === clipKey) ?? null, [v, clipKey]);
   const rt = v.runtime;
   // The run-time state, tagged with the ModelRuntime it belongs to: on the first render after the asset
   // changed, the old state must not be applied to the new model.
@@ -257,6 +261,7 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
     const s0 = v.runtime ? initialRuntimeState(v.runtime) : undefined;
     setRs(s0);
     setPlaying(false);
+    setClipKey(linkedAnim(v));
     builtTable.current = v.runtime?.renderModes.initial ?? '';
     try {
       viewer.current = new ModelViewer(host.current, v.mesh, v.images, v.bones, { ...options(), hiddenParts: h, soloMaterial: sm });
@@ -363,11 +368,12 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
           {error && <div class="empty error">WebGL: {error}</div>}
           <Viewport3DControls rig={rig} assetId={props.asset.id} shot={(k) => viewer.current!.screenshot(k)} shotName={props.asset.id.replace(/[^A-Za-z0-9._-]+/g, '_')} />
         </div>
+        {(hasAnims || v.morph) && <AnimTransport v={v} anim={anim} client={props.client} assetId={props.asset.id} viewer={() => viewer.current} />}
       </div>
       <aside class="mv-panel">
         <div class="seg mv-tabs">
-          {(['parts', 'materials', 'textures', 'bones', 'file'] as const)
-            .filter((t) => t !== 'bones' || v.bones.length > 0)
+          {(['parts', 'anims', 'materials', 'textures', 'bones', 'file'] as const)
+            .filter((t) => (t !== 'bones' || v.bones.length > 0) && (t !== 'anims' || hasAnims))
             .map((t) => (
               <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
                 {t[0].toUpperCase() + t.slice(1)}
@@ -411,6 +417,7 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
               )}
             </>
           )}
+          {tab === 'anims' && hasAnims && <AnimList v={v} selected={clipKey} select={setClipKey} open={props.open} />}
           {tab === 'materials' &&
             v.mesh.materials.map((m, i) => (
               <details class="mv-mat" key={i} open={solo === i}>

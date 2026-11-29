@@ -26,6 +26,7 @@ const glb: UiExporter = {
   },
 };
 
+// The character models (format 'model') export in the worker: see src/formats/model/index.ts.
 export const UI_EXPORTERS: Record<string, UiExporter[]> = {
   // The assembled level: meshes, placed objects and characters as nodes with their transforms, markers as empties.
   levelscene: [
@@ -38,7 +39,6 @@ export const UI_EXPORTERS: Record<string, UiExporter[]> = {
       },
     },
   ],
-  model: [glb],
   modelasset: [glb],
   levelmodels: [glb],
   attachmodel: [glb],

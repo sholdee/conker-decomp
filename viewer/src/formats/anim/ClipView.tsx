@@ -6,6 +6,8 @@ import { ANIM_FPS } from './export.ts';
 import { ANIM_FLAG_END_TURN, ANIM_FLAG_QUAT_LERP, ANIM_FLAG_ROOT_MOTION, ANIM_FLAG_TRANSLATIONS } from './header.ts';
 import type { AnimClipValue } from './index.ts';
 import { SkeletonPlayer } from './SkeletonPlayer.tsx';
+// The textured model on the skeleton (render/skinhook.ts fills the skinning hook).
+import '../../render/skinhook.ts';
 
 export const flagNames = (f: number) =>
   [

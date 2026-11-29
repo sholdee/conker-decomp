@@ -9,7 +9,10 @@ import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import type { Segment } from '../../n64/dl.ts';
 import { GM } from '../../n64/gbi.ts';
+import { characterAnims, characterGltfClips, characterMorphs, morphGroupOf } from '../anim/character.ts';
+import { VTX_MORPH_GROUPS } from '../anim/morph.ts';
 import { decodeModelDef } from '../modeldef/index.ts';
+import { modelGlb } from '../../render/gltf.ts';
 import type { FaceDef } from '../../runtime/face.ts';
 import { eyeTileSizes, headTurn, lookTextureIndex } from '../../runtime/look.ts';
 import { characterRuntime, runtimeLinks, type CharacterRuntimeInput } from './runtime.ts';
@@ -151,6 +154,15 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
   const runtime = characterRuntime(ex, run.mesh, run.images, { modelId: index, textures, def: faceDef.def, lookIndex: lookTex ? lookIndex : undefined });
   warnings.push(...run.warnings);
   const tris = trianglesByPart(run.mesh);
+  const mg = morphGroupOf(index);
+  let morph: DecodedModel['morph'];
+  if (mg >= 0) {
+    try {
+      morph = { group: mg, keyframes: VTX_MORPH_GROUPS[mg].frameCount, targets: characterMorphs(ex, index, run.mesh) };
+    } catch (e) {
+      warnings.push(`vertex morphs: ${(e as Error).message}`);
+    }
+  }
   for (const p of parts) p.triangles = tris.get(p.index) ?? 0;
   covered.push(...(run.mesh.ranges.file ?? []));
 
@@ -193,6 +205,8 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer)
       renderModeTables: ['gModelOpaRenderModes', 'gModelXluRenderModes'],
       def: slots.def,
       runtime,
+      anims: bones.length ? characterAnims(ex, index, bones.length) : undefined,
+      morph,
     },
     covered,
     padding: rest.padding,
@@ -206,5 +220,20 @@ export const model: FormatModule<DecodedModel> = {
   label: 'Character model',
   match: (a) => a.bank === 0x01 && a.path?.length === 2,
   decode: (b, a, ex) => decodeCharacterModel(b, a.path![1], ex),
-  // The .glb exporter needs a canvas, so it is a UI-side exporter: see src/ui/exporters.ts.
+  // The .glb writers are pure (src/render/gltf.ts), so they run here in the worker.
+  exporters: [
+    { id: 'glb', label: 'glTF (.glb, bind pose)', run: (v, a) => [{ name: `${glbName(a)}.glb`, mime: 'model/gltf-binary', data: modelGlb(v, glbName(a)) }] },
+    {
+      id: 'glb-anim',
+      label: 'glTF with animations and morphs (.glb)',
+      run: (v, a, ex) => {
+        const { clips, list } = characterGltfClips(ex, a.path![1], v.bones);
+        const morphs = v.morph?.targets ?? [];
+        const extras = { animTable: list.table ?? null, animGroupLeader: list.leader, clipBank: list.clipBank, skippedAnims: list.skipped, fps: 30 };
+        return [{ name: `${glbName(a)}_anims.glb`, mime: 'model/gltf-binary', data: modelGlb(v, glbName(a), { animations: clips, morphs, extras }) }];
+      },
+    },
+  ],
 };
+
+const glbName = (a: { name?: string; id: string }) => (a.name ?? a.id).replace(/[^A-Za-z0-9._-]+/g, '_');

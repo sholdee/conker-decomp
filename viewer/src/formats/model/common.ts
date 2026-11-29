@@ -8,6 +8,8 @@ import { DlInterpreter, type DlInitialState, type DlResult, type Mat4, type Segm
 import { GM } from '../../n64/gbi.ts';
 import { romTextureProvider, type DecodedImage } from '../../n64/texprovider.ts';
 import type { ModelRuntime } from '../../runtime/model.ts';
+import type { GltfMorph } from '../../render/gltf.ts';
+import type { CharacterAnims } from '../anim/character.ts';
 
 /** One (offset, size) pair of a file's leading table. src: src/game/Rom/RomTable/romtable.c:rom_relocateTable */
 export interface Section {
@@ -108,6 +110,13 @@ export interface DecodedModel {
   def?: string;
   /** The run-time state: what the game binds to the runtime slots, and the inputs of src/runtime/. */
   runtime?: ModelRuntime;
+  /** Character models: the animations the model can play (anim table and bank 02 clips; formats/anim/character.ts). */
+  anims?: CharacterAnims;
+  /**
+   * Character models with a vertex morph group: the bank 13 group index, its keyframe count, and per keyframe the
+   * offset of each mesh vertex to its morphed position (formats/anim/character.ts:characterMorphs).
+   */
+  morph?: { group: number; keyframes: number; targets: GltfMorph[] };
 }
 
 /** The bind pose: each matrix slot is a translation by the summed bone offsets. */

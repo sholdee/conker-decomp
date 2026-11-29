@@ -259,6 +259,14 @@ export interface DlResult {
   uvs: Float32Array;
   /** Matrix table index each vertex was loaded under, or -1. */
   matrixIds: Int16Array;
+  /**
+   * Where each vertex was read: the byte offset of its Vtx in the data segment named by `vtxSegments`
+   * (an index into `vtxSegmentLabels`). Vertex morphs use it to find the model vertex a mesh vertex
+   * comes from. Optional for DlResults made elsewhere.
+   */
+  vtxOffsets?: Int32Array;
+  vtxSegments?: Uint8Array;
+  vtxSegmentLabels?: string[];
   groups: DlGroup[];
   materials: DlMaterial[];
   images: DlImage[];
@@ -329,7 +337,7 @@ export function readMtx(b: Uint8Array, o: number): number[] {
   return m;
 }
 
-class Grow<T extends Float32Array | Uint8Array | Int16Array> {
+class Grow<T extends Float32Array | Uint8Array | Int16Array | Int32Array> {
   a: T;
   n = 0;
   private make: (n: number) => T;
@@ -401,6 +409,9 @@ export class DlInterpreter {
   private hasN = new Grow((n) => new Uint8Array(n));
   private uv = new Grow((n) => new Float32Array(n * 2));
   private mid = new Grow((n) => new Int16Array(n));
+  private vsrc = new Grow((n) => new Int32Array(n));
+  private vseg = new Grow((n) => new Uint8Array(n));
+  private vsegLabels: string[] = [];
   private vcount = 0;
   private vkeys = new Map<string, number>();
   private materials: DlMaterial[] = [];
@@ -960,6 +971,12 @@ export class DlInterpreter {
         this.unl.a[this.unl.n++] = b[o + 6] >> 7;
         this.mid.need(1);
         this.mid.a[this.mid.n++] = this.mtxId;
+        let li = this.vsegLabels.indexOf(d.s.label);
+        if (li < 0) li = this.vsegLabels.push(d.s.label) - 1;
+        this.vsrc.need(1);
+        this.vsrc.a[this.vsrc.n++] = o;
+        this.vseg.need(1);
+        this.vseg.a[this.vseg.n++] = li;
       }
       this.cache[v0 + k] = vi;
     }
@@ -1115,6 +1132,9 @@ export class DlInterpreter {
       colors: this.clr.done(),
       uvs: this.uv.done(),
       matrixIds: this.mid.done(),
+      vtxOffsets: this.vsrc.done(),
+      vtxSegments: this.vseg.done(),
+      vtxSegmentLabels: this.vsegLabels.slice(),
       groups: [...this.groups.values()].map((g) => ({ part: g.part, material: g.material, indices: Uint32Array.from(g.idx) })),
       materials: this.materials,
       images: this.images,
