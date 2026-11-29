@@ -22,6 +22,7 @@ import type { DlImage, DlResult, DlTile, TextureRef } from '../../n64/dl.ts';
 import type { ModelRuntime, RuntimeSlotInfo } from '../../runtime/model.ts';
 import { findTexAnim } from '../../runtime/objects.ts';
 import { textureWord } from '../../runtime/tables.ts';
+import { codeTextureId } from './codetex.ts';
 
 /** The model formats whose decoded value carries a display-list run and its run-time slots. */
 export const RUNTIME_MODEL_FORMATS = ['model', 'modelasset', 'levelmodels', 'attachmodel'];
@@ -70,6 +71,67 @@ function paletteOf(ref: TextureRef | undefined, seg: number, id: number, size: n
   return false;
 }
 
+/** Per level model (display list part) of a level file: segment -> the textures its behaviour binds there. */
+type PartBinds = Map<number, Map<number, { ids: { id: number; from: string }[]; palette?: { seg: number; entries: 16 | 256 } }>>;
+
+/**
+ * The object models of level `level` whose behaviour binds textures to segments 4 and 5:
+ *  - prop_animateTexture (src/game/Prop/TextureAnim/textureanim.c): the gTexAnims row of the level and model,
+ *    a frame on segment 4 and its 16-colour palette (the texture's last 0x20 bytes) on segment 5;
+ *  - prop_rampTextureScroll (src/game/Prop/Pendulum/pendulum.c, behaviour 37 of gObjectBehaviors,
+ *    src/game/Level/ObjectTables/objecttables.c): texture 0x2C1 (scroll modes 0, 2) or 0x1C0 (modes 1, 3) on
+ *    segment 4 and, when the display list has a second G_SETTIMG, its last 0x200 bytes on segment 5. The
+ *    object's model comes from the level's spawn lists (banks 0x0B and 0x0C/2, formats/leveldata).
+ */
+function levelPartBinds(ex: Explorer, level: number, parts: Iterable<number>, rt: ModelRuntime, pendulums: Map<number, Set<number>>): PartBinds {
+  const out: PartBinds = new Map();
+  for (const p of parts) {
+    if (p < 4) continue;
+    const row = findTexAnim(level, p);
+    if (row) {
+      const ids: { id: number; from: string }[] = [];
+      for (let k = 0; k < row.frameCount; k++) {
+        const id = textureWord(rt.tables, row.frames + k * 4);
+        if (id !== undefined && !ids.some((t) => t.id === id)) ids.push({ id, from: `gTexAnims ${row.framesName}[${k}] (level model ${p})` });
+      }
+      out.set(p, new Map([[4, { ids, palette: { seg: 5, entries: 16 } }]]));
+    } else if (pendulums.get(level)?.has(p)) {
+      const ids = (
+        [
+          [0x2c1, 'D_2C1 (modes 0, 2)'],
+          [0x1c0, 'D_1C0 (modes 1, 3)'],
+        ] as const
+      )
+        .map(([us, name]) => ({ id: codeTextureId(ex.version.id, us), from: `pendulum.c:prop_rampTextureScroll ${name} (level model ${p})` }))
+        .filter((t): t is { id: number; from: string } => t.id !== undefined);
+      out.set(p, new Map([[4, { ids, palette: { seg: 5, entries: 256 } }]]));
+    }
+  }
+  return out;
+}
+
+/** Level models that run behaviour 37 (prop_rampTextureScroll), by level, from the decoded spawn lists. */
+function pendulumModels(ex: Explorer): Map<number, Set<number>> {
+  const out = new Map<number, Set<number>>();
+  const f = ex.format('objectspawns');
+  if (!f) return out;
+  for (const a of ex.assets.values()) {
+    if (a.format !== 'objectspawns') continue;
+    try {
+      const d = f.decode(ex.unpacked(a), a, ex) as { value?: { level?: number; items?: { behaviorIndex?: number; modelSource?: string; modelId?: number }[] } };
+      const v = d?.value;
+      if (v?.level === undefined || !Array.isArray(v.items)) continue;
+      for (const o of v.items) {
+        // src: include/conker/level.h:ObjectSpawn - displayList 1 or 2: modelId is a level model of the level file
+        if (o.behaviorIndex === 37 && o.modelSource === 'level' && o.modelId !== undefined) (out.get(v.level) ?? out.set(v.level, new Set()).get(v.level)!).add(o.modelId);
+      }
+    } catch {
+      // a spawn list that does not decode names no model
+    }
+  }
+  return out;
+}
+
 /**
  * Every segment-bound image of the decoded models, once per texture the game binds to it. `sizes` holds the
  * unpacked size of each pool texture. Models that do not decode are skipped.
@@ -77,6 +139,7 @@ function paletteOf(ref: TextureRef | undefined, seg: number, id: number, size: n
 export function runtimeTextureUses(ex: Explorer, sizes: Map<number, number>, issues: string[]): RuntimeTextureUse[] {
   const out: RuntimeTextureUse[] = [];
   let failed = 0;
+  let pendulums: Map<number, Set<number>> | undefined;
   for (const a of ex.assets.values()) {
     if (!RUNTIME_MODEL_FORMATS.includes(a.format) || !a.path) continue;
     const f = ex.format(a.format);
@@ -98,6 +161,7 @@ export function runtimeTextureUses(ex: Explorer, sizes: Map<number, number>, iss
     const parts = new Map<number, Set<number>>();
     for (const g of mesh.groups) (parts.get(g.material) ?? parts.set(g.material, new Set()).get(g.material)!).add(g.part);
     const level = rt.level?.levelId;
+    const partBinds = level !== undefined ? levelPartBinds(ex, level, new Set(mesh.groups.map((g) => g.part)), rt, (pendulums ??= pendulumModels(ex))) : new Map();
     // src: include/structs.h:ObjTexture {addr, id, width, height}; objectupdate.c:actor_setTextureScroll sizes
     // the eye tiles from width and height, so they are the texture's own size.
     const tableSize = new Map<number, { w: number; h: number }>();
@@ -112,20 +176,19 @@ export function runtimeTextureUses(ex: Explorer, sizes: Map<number, number>, iss
         if (img.ref.kind !== 'slot' || img.ref.offset !== 0) continue;
         const seg = img.ref.id;
         const slot = bySeg.get(seg);
-        if (!slot || slot.palette) continue;
-        let textures = slotTextures(slot);
-        // src: src/game/Prop/TextureAnim/textureanim.c:prop_animateTexture - each object model runs its own
-        // gTexAnims row (the run-time slot shows the first animated object's row for all of them).
-        if (level !== undefined && rt.level?.objectAnim && (seg === 4 || seg === 5) && slot.note.includes('prop_animateTexture')) {
-          textures = [];
-          for (const p of parts.get(mi) ?? []) {
-            const row = p >= 4 ? findTexAnim(level, p) : undefined;
-            if (!row) continue;
-            for (let k = 0; k < row.frameCount; k++) {
-              const id = textureWord(rt.tables, row.frames + k * 4);
-              if (id !== undefined && !textures.some((t) => t.id === id)) textures.push({ id, from: `${row.framesName}[${k}] (object model ${p})` });
-            }
-          }
+        // The level models this material belongs to may bind the segment themselves (their behaviour).
+        const own = [...(parts.get(mi) ?? [])].map((p) => partBinds.get(p)?.get(seg)).filter((b) => b !== undefined);
+        let textures: { id: number; from: string }[];
+        let palBind: { seg: number; entries: 16 | 256 } | undefined;
+        if (own.length) {
+          textures = own.flatMap((b) => b.ids);
+          palBind = own[0].palette;
+        } else {
+          if (!slot || slot.palette) continue;
+          // A per-file texture animation slot stands for the first animated object only; other parts that
+          // sample the segment get nothing from it.
+          if (level !== undefined && (seg === 4 || seg === 5) && slot.note.includes('prop_animateTexture')) continue;
+          textures = slotTextures(slot);
         }
         for (const t of textures) {
           const size = sizes.get(t.id);
@@ -133,7 +196,9 @@ export function runtimeTextureUses(ex: Explorer, sizes: Map<number, number>, iss
           const key = `${tile.image}/${t.id}/${tile.lrs}/${tile.lrt}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          out.push({ id: t.id, image: img, tile, ownPalette: paletteOf(img.tlut?.ref, seg, t.id, size, bySeg), tableSize: tableSize.get(t.id), src: `${a.id} segment ${seg} (${t.from})` });
+          const r = img.tlut?.ref;
+          const pal = palBind && r?.kind === 'slot' && r.id === palBind.seg && r.offset === 0 ? palBind.entries : paletteOf(r, seg, t.id, size, bySeg);
+          out.push({ id: t.id, image: img, tile, ownPalette: pal, tableSize: tableSize.get(t.id), src: `${a.id} segment ${seg} (${t.from})` });
         }
       }
     });
@@ -141,3 +206,25 @@ export function runtimeTextureUses(ex: Explorer, sizes: Map<number, number>, iss
   if (failed) issues.push(`dl-runtime: ${failed} model(s) did not decode`);
   return out;
 }
+
+/** A model whose segments game code binds itself, outside the run-time ports. US texture ids. */
+export interface CodeBind {
+  bank: number;
+  index: number;
+  segs: number[];
+  ids: number[];
+  src: string;
+}
+
+/**
+ * Bank 9 HUD models whose segments the HUD code binds. The model numbers are US and EU ones (the debug
+ * prototype numbers bank 9 differently); the texture ids go through codeTextureId.
+ */
+export const CODE_BINDS: CodeBind[] = [
+  // src: src/game/Hud/PlayerOverlay/playeroverlay.c:hud_drawClock - gHudClockDl = attach_loadModelDl(0xBA);
+  // segments 4..1 get texture_getAddress(&D_11AD + digit) for the seconds and minutes
+  { bank: 9, index: 0xba, segs: [1, 2, 3, 4], ids: Array.from({ length: 10 }, (_, k) => 0x11ad + k), src: 'playeroverlay.c:hud_drawClock (&D_11AD + digit)' },
+  // src: src/game/Hud/HudOverlay/hudoverlay.c:hud_drawSinglePlayerHud, hud_drawModel - gHudCashModel =
+  // hud_loadModel(0xA4, ...); segments 6 and 7 get &D_507 (blink timer below 7) or &D_508
+  { bank: 9, index: 0xa4, segs: [6, 7], ids: [0x507, 0x508], src: 'hudoverlay.c:hud_drawModel (gHudCashModel, &D_507 / &D_508)' },
+];

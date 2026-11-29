@@ -24,7 +24,7 @@ import type { DlImage, DlTile } from '../../n64/dl.ts';
 import { CODE_TEXTURES, codeTextureId } from './codetex.ts';
 import { hudSpriteDraws } from './hudtex.ts';
 import { sprite2dTiles } from './sprite2dtex.ts';
-import { runtimeTextureUses } from './runtimetex.ts';
+import { CODE_BINDS, runtimeTextureUses } from './runtimetex.ts';
 import { decodeTexture, roughness } from './decode.ts';
 
 /** 'colour+i4': fmt 5 of TextureDesc/Texture, an RGBA16 image followed by an I4 image of the same size. */
@@ -299,6 +299,15 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
         }
       }),
     );
+    // src: sky.c:env_drawSkyFace - with D_800DBEAC set, set 1 face 2 draws &D_1673[col * 3 + row - 10] for rows
+    // 4-6 of columns 2-3: six more tiles, loaded the same way.
+    for (let k = 0; k < 6; k++) {
+      const id = codeTextureId(ex.version.id, 0x1673 + k);
+      const size = id === undefined ? undefined : sizes.get(id);
+      const src = `sky.c:env_drawSkyFace (&D_1673[${k}])`;
+      if (size === 0xa00) add(id!, 'sky', src, plainInfo(FMT.CI, SIZ.b8, 64, 32));
+      else if (size === 0x420) add(id!, 'sky', src, plainInfo(FMT.CI, SIZ.b4, 64, 32));
+    }
   }
 
   // src: game/Texture/TextureLoad/textureload.c:texture_resolveDl, applied to the display lists that
@@ -321,6 +330,29 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
       const r = dlEvidence(u, sizes);
       if (r) add(r.id, 'dl', `${a.id} @0x${at.toString(16).toUpperCase()}`, r.info, r.note);
     });
+  }
+
+  // Models whose segments the HUD code binds itself (runtimetex.ts CODE_BINDS): the tile state of each load
+  // from such a segment, for each texture bound there. US and EU numbering of bank 9 only.
+  if (ex.version.id === 'us' || ex.version.id === 'eu') {
+    for (const b of CODE_BINDS) {
+      const a = ex.retailAsset([b.bank, b.index]);
+      if (!a) continue;
+      let buf: Uint8Array;
+      try {
+        buf = ex.unpacked(a);
+      } catch {
+        continue;
+      }
+      const ids = b.ids.map((us) => codeTextureId(ex.version.id, us)).filter((x): x is number => x !== undefined);
+      walkTextureState(buf, (u, at) => {
+        for (const seg of b.segs)
+          for (const id of ids) {
+            const r = dlEvidence(u, sizes, { id, seg });
+            if (r) add(r.id, 'dl-runtime', `${a.id} @0x${at.toString(16).toUpperCase()} segment ${seg} (${b.src})`, r.info, r.note);
+          }
+      });
+    }
   }
 
   // Segment-bound loads: the textures game code binds to a segment, read with the tile state of the display
@@ -526,20 +558,46 @@ export function genericGuess(size: number): TexInfo {
   return plainInfo(FMT.I, SIZ.b8, w, Math.max(1, Math.floor(size / w)));
 }
 
-/** What one draw says about the texture it loaded. */
-function dlEvidence(u: TileUse, sizes: Map<number, number>): { id: number; info: TexInfo; note?: string } | undefined {
+/** A texture that game code binds to a segment: `seg` holds it, `palSeg` (when set) holds its last 0x200 or 0x20 bytes. */
+export interface SegmentBind {
+  id: number;
+  seg: number;
+  palSeg?: number;
+}
+
+/**
+ * What one draw says about the texture it loaded: a segment-0 texture index, or (with `bound`) the texture
+ * game code bound to the segment the load reads from offset 0.
+ */
+export function dlEvidence(u: TileUse, sizes: Map<number, number>, bound?: SegmentBind): { id: number; info: TexInfo; note?: string } | undefined {
   const addr = u.load.image.addr;
-  // src: textureload.c:texture_resolveDl - only addresses below segment 6 are resolved; segment 0 means a
-  // texture index, flag bits 22+ pick a palette offset (1: size - 0x200, 2: size - 0x20).
-  if ((addr & 0x0f000000) !== 0 || addr >>> 22 !== 0 || (addr & 0xff000000) >= 0x06000000) return undefined;
-  const id = addr & TEX_INDEX_MASK;
-  if (!sizes.has(id)) return undefined;
+  const pal = u.tlut?.image.addr;
+  let id: number;
+  let ownPalette: number | false;
+  if (bound) {
+    if (((addr >>> 24) & 0xf) !== bound.seg || (addr & 0xffffff) !== 0) return undefined;
+    id = bound.id;
+    const size = sizes.get(id);
+    if (size === undefined) return undefined;
+    const pseg = pal === undefined ? -1 : (pal >>> 24) & 0xf;
+    const poff = pal === undefined ? -1 : pal & 0xffffff;
+    // The palette at the texture's end: in the same segment, or on the palette segment from offset 0 (flag 1:
+    // 256 entries, flag 2: 16, as texture_resolveDl's palette flags).
+    if (pseg === bound.seg) ownPalette = poff === size - 0x200 ? 1 : poff === size - 0x20 ? 2 : false;
+    else if (bound.palSeg !== undefined && pseg === bound.palSeg && poff === 0) ownPalette = u.tile.siz === SIZ.b4 ? 2 : 1;
+    else ownPalette = false;
+  } else {
+    // src: textureload.c:texture_resolveDl - only addresses below segment 6 are resolved; segment 0 means a
+    // texture index, flag bits 22+ pick a palette offset (1: size - 0x200, 2: size - 0x20).
+    if ((addr & 0x0f000000) !== 0 || addr >>> 22 !== 0 || (addr & 0xff000000) >= 0x06000000) return undefined;
+    id = addr & TEX_INDEX_MASK;
+    if (!sizes.has(id)) return undefined;
+    ownPalette = pal !== undefined && (pal & 0x0f000000) === 0 && (pal & TEX_INDEX_MASK) === id && (pal >>> 22) & 3;
+  }
   const t = { ...u.tile };
   // With a TLUT loaded, the RDP looks every 4/8-bit texel up in it whatever the tile's format says; Conker's
   // models often set G_IM_FMT_RGBA 8b tiles that way. Count them as CI when this texture's own palette was
   // loaded (a G_SETTIMG with palette flags on the same index).
-  const pal = u.tlut?.image.addr;
-  const ownPalette = pal !== undefined && (pal & 0x0f000000) === 0 && (pal & TEX_INDEX_MASK) === id && (pal >>> 22) & 3;
   if (t.siz <= SIZ.b8 && t.fmt !== FMT.CI && ownPalette) t.fmt = FMT.CI;
   if (!validFormat(t.fmt, t.siz) || t.fmt === FMT.YUV) return undefined;
   // Texels per TMEM row: line words of 8 bytes; 32-bit texels keep red/green and blue/alpha in the two
@@ -565,7 +623,7 @@ function dlEvidence(u: TileUse, sizes: Map<number, number>): { id: number; info:
   if (t.fmt === FMT.CI) {
     tlut = u.tt === 3 ? 'ia16' : 'rgba16';
     if (ownPalette) {
-      const flags = pal! >>> 22;
+      const flags = ownPalette;
       if ((flags & 1 && t.siz !== SIZ.b8) || (flags & 2 && t.siz !== SIZ.b4)) return undefined;
     }
   }
@@ -652,7 +710,8 @@ function scanDataTables(
     // TextureDesc
     {
       const fc = u8(d, o + 4), pad = u8(d, o + 5), w = u16(d, o + 6), h = u16(d, o + 8), fmt = u8(d, o + 10), siz = u8(d, o + 11);
-      if (pad === 0 && fc >= 1 && fc <= 64 && w > 0 && h > 0 && w <= 512 && h <= 512) {
+      // A frameCount of 0 is one frame (src: spritedraw.c:sprite_loadTexture, frames == 0 -> frame 0).
+      if (pad === 0 && fc <= 64 && w > 0 && h > 0 && w <= 512 && h <= 512) {
         if (addr < 0x10000000 && sizes.has(addr)) {
           // src: spritedraw.c:sprite_loadTexture - frames of one image step by the frame size in one file;
           // sprite_drawImage instead steps the asset id per tile.
@@ -661,9 +720,14 @@ function scanDataTables(
           if (fits(addr, one)) add(addr, 'table', where('TextureDesc'), one!);
           else if (many && many.fmt !== FMT.CI && fits(addr, many)) add(addr, 'table', where('TextureDesc'), many);
         } else {
-          const ids = ptrList(addr, fc);
+          // The frame lists of texturetables.c sit right before their TextureDesc; a list there can hold more ids
+          // than frameCount (D_8009169C[4] for frameCount 3): its length runs up to the desc.
+          const p = vram === undefined ? -1 : addr - vram;
+          const upTo = p >= 0 && p < o && (o - p) % 4 === 0 && (o - p) / 4 > Math.max(1, fc) && (o - p) / 4 <= 64 ? (o - p) / 4 : 0;
+          const ids = (upTo ? ptrList(addr, upTo) : undefined) ?? ptrList(addr, Math.max(1, fc));
           const one = tableInfo(fmt, siz, w, h, 1);
-          if (ids && one && ids.some((id) => fits(id, one))) for (const id of ids) add(id, 'table', where('TextureDesc frame list'), one);
+          if (ids && one && ids.some((id) => fits(id, one)))
+            ids.forEach((id, k) => add(id, 'table', where(k >= Math.max(1, fc) ? `TextureDesc frame list (entry ${k}, past frameCount ${fc})` : 'TextureDesc frame list'), one));
         }
       }
     }
