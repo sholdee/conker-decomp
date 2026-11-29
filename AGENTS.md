@@ -17,9 +17,6 @@ The runbooks use these names. Commands run from the repository root unless they 
 - `$CONKER_RAM`: optional. A RAM directory for workspace `build/` trees, for example
   `/dev/shm/conker-build`. If it is not set, each workspace keeps its `build/` on disk inside the
   workspace. Set it for both `run.sh` and the tools; `$CONKER_RAM_MB` (default 10000) caps its size.
-- `$CONKER_REF`: optional. Your own clone of the independent decompilation
-  (`git clone https://github.com/DevOldSchool/conkers-bfd-decomp "$CONKER_REF"`). Some runbooks use it
-  as a read-only reference. Never run its scripts or build it.
 - `$CONKER_COAUTHOR`, default `Claude Opus 5.5 <noreply@anthropic.com>`: the `Co-Authored-By` trailer that
   `cw.py land` writes. Set it to the model that made the change.
 
@@ -75,7 +72,6 @@ with code that was really in another TU. To split `src/game_X.c` at ROM offsets 
    gets its own functions, and a prototype in place of each moved definition (what later callers saw);
 4. delete `conker/build/conker.us.bin`, rebuild, and check the sha1 (a stale bin passes silently).
 `split_tu.py transplant FUNC OLDFILE NEWFILE` moves an attempt written against the old layout.
-DevOldSchool/conkers-bfd-decomp's yaml was the source for the first 39 files (2026-11-16).
 
 ## libultra from ultralib (conker/ultralib.mk)
 

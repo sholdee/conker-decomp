@@ -9,8 +9,7 @@ pinned to an absolute address. The ROM must stay byte-identical. The whole-ROM s
 it trims the 16-byte IDO padding to the slice. For the open files, the `.rodata` of the object is not
 equal to its ROM slice yet.
 
-Commands run from the repository root. `$CONKER_WS` and `$CONKER_REF` are described in "Paths" in
-AGENTS.md.
+Commands run from the repository root. `$CONKER_WS` is described in "Paths" in AGENTS.md.
 
 ## Loop
 ```
@@ -85,11 +84,6 @@ with the literal, or define the data under that name.
 - A pointer in your const data (`&D_...` or a function pointer) becomes a relocation. That is correct,
   and it is the purpose of this work. If the ROM word is a number that is not an address, keep it as a
   number.
-- `$CONKER_REF` (your optional clone of DevOldSchool/conkers-bfd-decomp) is a reference that you only read. For many files,
-  `docs/evidence/data-layout/<file>_*.md` shows which ROM words belong to which unit. The files in
-  `config/symbols/*.txt` give the sizes of data symbols. Use these facts (addresses, sizes,
-  boundaries). Do not copy its code. In some places its unit boundaries are not the same as ours.
-  Thus, use them as hints only.
 - Do not edit `tools/` or the Makefile. In the yaml, change only the slice of your own file.
 - If a file cannot be done cleanly (for example, it needs a file split or a merge), stop. Write the
   reason in `$CONKER_WS/clean.<name>/notes.md`.

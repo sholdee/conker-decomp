@@ -61,7 +61,7 @@ void face_updateBlink(Actor *actor) {
     }
 }
 
-/* Models 0xF, 0x46 and 0x4C (Lady Cog per the other decomp): shows one eye part per eye. */
+/* Models 0xF, 0x46 and 0x4C: shows one eye part per eye. */
 void face_showEyeParts(Actor *actor) {
     s32 i;
     s32 eyePart[2];
