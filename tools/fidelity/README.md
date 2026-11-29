@@ -523,7 +523,7 @@ scripts/heavy.sh node scripts/fidelity/objects.ts --captures ../build/fidelity [
 scripts/heavy.sh node scripts/fidelity/silhouette.ts --captures ../build/fidelity [--only L6-orbit]
 ```
 `objects.ts` needs `symbols.txt` of the capture directory (the test ROM's symbol table): it reads the zone tree,
-`db_Object_array`, `movement_obj`, the view matrix and the frustum constants from RAM. Both print numbers only. The
+`db_Object_array`, view 0's draw list (`gViewDrawLists`), `movement_obj`, the view matrix and the frustum constants from RAM. Both print numbers only. The
 results and what they mean are in `docs/formats/levels.md`, "Visibility".
 
 ### Addressing a static table in a poke

@@ -312,7 +312,8 @@ function objectCullRadii(ex: Explorer, objects: PlacedObject[], geoFile: Uint8Ar
       const d = Math.trunc(f(f(z * z) + f(f(x * x) + f(y * y))));
       if (max < d) max = d;
     }
-    if (max !== 0) o.cullRadiusXZ = o.cullRadiusY = Math.trunc(f(Math.sqrt(max)));
+    // sqrtf(maxDistSq): the s32 converted to f32 first; radius (s32) into the u16 fields
+    if (max !== 0) o.cullRadiusXZ = o.cullRadiusY = Math.trunc(f(Math.sqrt(f(max)))) & 0xffff;
   }
 }
 

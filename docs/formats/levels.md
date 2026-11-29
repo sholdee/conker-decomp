@@ -257,7 +257,7 @@ decide which triangles of list 0 the game draws: the view does not cull the leve
 cullRadiusY, drawDistance)` (`src/game/View/CylinderInView/cylinderinview.s`, 0x150A6360). That test returns 0 when
 the cylinder is past the near plane (`gDefaultNear`), past `drawDistance` in depth, or outside one of the four side
 planes of `view_buildFrustumPlanes` (radius for the x planes, height for the y planes); otherwise the view depth,
-truncated. The object is out when the test gives 0 or a depth past the draw distance; it fades in the last 200 units
+rounded to the nearest integer (`cvt.w.s` in the FPU's default mode, ties to even; 1 when that is 0). The object is out when the test gives 0 or a depth past the draw distance; it fades in the last 200 units
 (`dst_fade_alpha = (drawDistance - depth) * 255 / 200`). A group (`state >> 4` more objects) goes into the draw list
 whole when any member passed, so a member that failed its own test is listed too, with the `dst_fade_alpha` it had.
 `gfx_drawObject` draws a listed object when its alpha is not 0.
@@ -287,6 +287,7 @@ stands, so it takes the slower branch), otherwise the base model.
 | the camera's leaf row | `gViewCameraZones[0]` | from `Camera.eye` | 0 |
 | view bits | second halfword, bit 0 | `zoneViews` | 0 |
 | objects in view 0's draw list | `viewFlags` bit 0 | `objectVisibility` with the RAM's objects | 0 of 1,136 |
+| their depths | `DrawEntry.distance` of `gViewDrawLists[0]` | `testCylinderInView` | 0 of 192 (a truncating port gets 108 wrong) |
 | the same, from the assembled scene | | `objectVisibility` with the scene's objects | 0 (left out: 14 cases of an object that a script moved or activated after the level loaded) |
 | cull radii | `db_Object_array` | `level_setObjectCullRadius` port | 0 |
 | actors culled (`cullMask` bit 0) | `movement_obj` | `actorVisibility` | 0 of 136 |

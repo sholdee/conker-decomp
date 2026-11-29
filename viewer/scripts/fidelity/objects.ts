@@ -5,6 +5,7 @@
 //   gViewCameraZones  the bitmap row of view 0 (collision_updateCameraZone)
 //   gViewMatrices[0], gFrustumSlopeX, gCullFarZ, gViews[0].frustumPlanes, gDefaultNear, gDefaultFar
 //   db_Object_array   each object's placement and flags, and viewFlags bit 0 (in view 0's draw list this frame)
+//   gViewDrawLists[0] the draw list's DrawEntry.distance (view_testCylinderInView's depth) of each listed object
 //
 // and compares (1) the tree rebuilt from the ROM with the tree in RAM, (2) the view bits of zoneViews with the RAM's,
 // (3) the draw list of objectVisibility with the RAM's, object by object, and (4) the objects of the assembled scene
@@ -148,7 +149,7 @@ const ex = new Explorer(await loadRom(new Uint8Array(readFileSync(romFile))), FO
 const scenes = new Map<number, LevelScene>();
 const runsDir = join(captures, 'runs');
 const rows: string[][] = [['capture', 'nodes', 'treeDiff', 'row', 'rowFromEye', 'viewsDiff', 'objects', 'listedGame', 'listedPort', 'listDiff', 'zoneFlag', 'zoneHiddenGame', 'zoneHiddenPort', 'sceneDiff', 'viewListDiff', 'runtime']];
-const totals = { captures: 0, listDiff: 0, viewsDiff: 0, objects: 0, zoneGame: 0, zonePort: 0, viewListDiff: 0, runtime: 0, actors: 0, actorDiff: 0, lods: 0, lodDiff: 0 };
+const totals = { depths: 0, depthDiff: 0, captures: 0, listDiff: 0, viewsDiff: 0, objects: 0, zoneGame: 0, zonePort: 0, viewListDiff: 0, runtime: 0, actors: 0, actorDiff: 0, lods: 0, lodDiff: 0 };
 const actorRows: string[][] = [['capture', 'actors', 'culledGame', 'cullDiff', 'withLods', 'lodDiff']];
 for (const run of readdirSync(runsDir).sort()) {
   if (onlyRuns && !onlyRuns.includes(run)) continue;
@@ -187,6 +188,20 @@ for (const run of readdirSync(runsDir).sort()) {
     const ramViews = Uint8Array.from(rt.map((n) => n.views & 1));
     const vis = objectVisibility(objs, cam, zt, ramViews, { zone: true, distance: true }, objs.map((o) => o.fade));
     let listDiff = 0;
+    // DrawEntry.distance (u16) of view 0's draw list against the port's depth (view_testCylinderInView's cvt.w.s)
+    const dl = r.u32(S('gViewDrawLists'));
+    const dn = r.u16(S('gViewDrawCounts'));
+    for (let k = 0; k < dn && k < 1024; k++) {
+      const idx = r.u16(dl + k * 4);
+      const dist = r.u16(dl + k * 4 + 2);
+      // (a member listed with its group without a test of its own keeps a stale stack slot)
+      if (!vis[idx] || vis[idx].depth === 0) continue;
+      totals.depths++;
+      if ((vis[idx].depth & 0xffff) !== dist) {
+        totals.depthDiff++;
+        if (verbose) console.log(`  ${id} object ${idx}: draw-list distance ${dist}, port ${vis[idx].depth}`);
+      }
+    }
     let zoneGame = 0;
     let zonePort = 0;
     const noZone = objectVisibility(objs, cam, zt, ramViews, { zone: false, distance: true }, objs.map((o) => o.fade));
@@ -308,4 +323,4 @@ for (const r of actorRows) console.log(r.map((x, k) => x.padStart(aw[k])).join('
 console.log(`actors: ${totals.actors} tested, ${totals.actorDiff} culling differences; ${totals.lods} with LODs, ${totals.lodDiff} LOD differences\n`);
 const w = rows[0].map((_, k) => Math.max(...rows.map((r) => r[k].length)));
 for (const r of rows) console.log(r.map((x, k) => x.padStart(w[k])).join('  '));
-console.log(`\n${totals.captures} captures, ${totals.objects} objects: ${totals.listDiff} draw-list differences, ${totals.viewsDiff} view-bit differences; zone culling hides ${totals.zoneGame} (game) / ${totals.zonePort} (port); the view's own scene: ${totals.viewListDiff} differences (+${totals.runtime} objects changed by the game since load)`);
+console.log(`\n${totals.captures} captures, ${totals.objects} objects: ${totals.listDiff} draw-list differences, ${totals.depthDiff} of ${totals.depths} draw-list distances differ, ${totals.viewsDiff} view-bit differences; zone culling hides ${totals.zoneGame} (game) / ${totals.zonePort} (port); the view's own scene: ${totals.viewListDiff} differences (+${totals.runtime} objects changed by the game since load)`);

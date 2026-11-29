@@ -47,6 +47,10 @@ describe('visibility rules', () => {
     expect(testCylinderInView(cam, 0, 0, 3000, 10, 10, 10000)).toBe(0); // behind the eye
     expect(testCylinderInView(cam, 5000, 0, 0, 10, 10, 10000)).toBe(0); // far to the right
     expect(testCylinderInView(cam, 0, 0, 0, 10, 10, 1000)).toBe(0); // past the far distance
+    // cvt.w.s rounds to nearest (ties to even), it does not truncate
+    expect(testCylinderInView(cam, 0, 0, -0.6, 10, 10, 10000)).toBe(-2001);
+    expect(testCylinderInView(cam, 0, 0, -0.5, 10, 10, 10000)).toBe(-2000);
+    expect(testCylinderInView(cam, 0, 0, -1.5, 10, 10, 10000)).toBe(-2002);
   });
   it('zone tree: leaves, rows, the frustum walk and zone_isPointHiddenFromView', () => {
     const zt = buildZoneTree(smallTree(), 6, { stride: 16, nodeCount: 5, rows: new Uint8Array(4 * 16) });

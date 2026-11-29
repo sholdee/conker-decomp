@@ -120,8 +120,8 @@ export interface PlacedCharacter {
   pose: CharacterPose;
   /**
    * The pose the actor settles in after its spawn animation (types.ts:CharacterPoseMode 'game'): anim 0 played to its
-   * last frame, then the follow-up anim its table entry's state handler starts (gAnimStateProcs), at its frame 0.
-   * Player 1 stands in the default idle (anim 0xF). Absent when it is the same as `pose`.
+   * last frame; when its table entry's state handler starts another anim (gAnimStateProcs), the last anim of that chain
+   * at its last frame. Player 1 stands in the default idle (anim 0xF, frame 0). Absent when there is no anim pose.
    */
   gamePose?: CharacterPose;
   /** What actor_updateCulling reads (ModelDef and Actor fields at spawn), for the view's culling (visibility.ts). */

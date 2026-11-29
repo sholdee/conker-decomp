@@ -19,6 +19,12 @@ import type { QuadTree } from '../leveldata/quadtree.ts';
 
 const f = Math.fround;
 
+/** f32 -> s32 with the FPU's default rounding (round to nearest, ties to even): cvt.w.s. */
+function cvtW(x: number): number {
+  const r = Math.round(x);
+  return (Math.abs(x % 1) === 0.5 && r % 2 !== 0 ? r - 1 : r) | 0;
+}
+
 /** The zone tree (gCurMapQuadTree): the map-0 quadtree in node (pre-)order, with the links the game threads. */
 export interface ZoneTree {
   x: Int16Array;
@@ -234,7 +240,9 @@ export function isPointHiddenFromView(zt: ZoneTree, views: Uint8Array, x: number
 
 /**
  * view_testCylinderInView: 0 when the cylinder at (x, y, z) of `radius` (the x planes and the near and far planes) and
- * `height` (the y planes) is outside the view, else its view depth truncated (a negative number, or 1 for 0).
+ * `height` (the y planes) is outside the view, else its view depth as an integer (a negative number, or 1 for 0). The
+ * asm converts with cvt.w.s (0x150A6494), which uses the FCSR rounding mode: round to nearest, ties to even
+ * (__osSetFpcCsr leaves the RM bits 0), not the C cast's truncation.
  */
 export function testCylinderInView(cam: ViewCamera, x: number, y: number, z: number, radius: number, height: number, far: number): number {
   const m = cam.view;
@@ -245,7 +253,7 @@ export function testCylinderInView(cam: ViewCamera, x: number, y: number, z: num
   for (const [nx, nz] of cam.planes.x) if (f(f(vx * nx) + f(vz * nz)) < -radius) return 0;
   const vy = f(f(f(m[1] * x) + f(m[5] * y)) + f(f(m[9] * z) + m[13]));
   for (const [ny, nz] of cam.planes.y) if (f(f(vy * ny) + f(vz * nz)) < -height) return 0;
-  const d = Math.trunc(vz);
+  const d = cvtW(vz);
   return d !== 0 ? d : 1;
 }
 
