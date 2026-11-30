@@ -134,6 +134,62 @@ podman exec -w "$PWD" conker-tc bash -c 'make VERSION=debug extract && make VERS
   only and print which version they skipped; CI gates every version.
 - `cw.py check` builds EU in the workspace too and says `MISMATCH` if only EU changed.
 
+## Matching an object for another version
+How to take an object off `conker/unmatched.eu.txt` (CONTRIBUTING.md, "Versions", has the rules for `#if`).
+The tree must have EU extracted (section "Versions"). Commands run from the repository root.
+
+1. **Try the line first.** Some listed objects already build EU's bytes. Delete the line in a cw workspace
+   and check (step 3). If it matches, land it with no source change.
+2. **Compare the object.** Build the shared C for EU and disassemble it next to EU's ROM asm of the object:
+   ```
+   o=game/Screen/Fade/fade        # the object's yaml name
+   mkdir -p conker/build/eu/src/$(dirname $o)
+   podman exec -w "$PWD/conker" conker-tc make VERSION=eu build/eu/src/$o.c.o
+   dis() { podman exec -w "$PWD/conker" conker-tc mips-linux-gnu-objdump -dr --no-show-raw-insn -j .text "$1" |
+           sed -E 's/^ *[0-9a-f]+:\s+//; s/\.L(eu_)?[0-9A-F]+/.L/g'; }
+   dis build/eu/src/$o.c.o > /tmp/shared.txt; dis build/eu/asm/eu/$o.s.o > /tmp/rom.txt
+   diff /tmp/shared.txt /tmp/rom.txt
+   ```
+   The object's data is in `conker/asm/eu/data/$o.{data,rodata,bss}.s`; compare its sizes with the US yaml
+   entries (the next entry's start or vram).
+3. **Change the source and check both versions.** `python3 tools/cw.py new src/$o.c` (if other agents use
+   cw too, set `CONKER_WS` to a directory of your own; without a `.tcd.sock` there, the tools use
+   `podman exec`). In the workspace, edit the C file and delete the object's line from
+   `conker/unmatched.eu.txt`. `cw.py check` runs the EU extract again (the list is a splat input), builds
+   US and EU, and on an EU mismatch names the EU functions whose bytes differ, those of your object first.
+   `cw.py land NAME -m "EU: match <object>"` lands it with the gate of every version.
+4. **Before the pull request**, run the CI checks on a clean build: the US and EU code bins and ROMs,
+   `make VERSION=debug` and `VERSION=ects`, `tools/accounting.py`, `tools/accounting.py --version eu --base
+   <master's conker/>`, `tools/warncheck.py` for both logs and limits, `tools/devicecheck.py` and
+   `tools/listcheck.py <master's conker/> conker`.
+
+Reading the differences:
+- **Labels are not differences.** EU asm names an address `D_eu_<addr>` where the US object has `sym + n`
+  (`D_eu_800CCA0C` is `movement_obj[0].mv`), so `lw v1,0(v1)` with `R:D_eu_...` equals `lw v1,796(v1)` with
+  `R:movement_obj`. Look the address up in `conker/build/eu/conker.eu.map`. Branch offsets after an inserted
+  instruction move too.
+- **Seen in EU so far:** PAL timing (frame counts 5/6 of US: 60 to 50, 15 to 12, 180 to 150, 300 to 250; samples
+  per frame 367 to 441; seconds times 50, not 60); a zone or asset id that moved; an array that grew (two more
+  textures: `gTexUseCounts[7764]`); a struct field of another type (`StreamVoice.em_first` is a byte); extra
+  conditions; another anti-tamper sum; a float constant that went to `.rodata` (275.0f needs lui/ori).
+
+Pitfalls:
+- A file that tests `VERSION` includes `version.h` itself. Without it `VERSION == VERSION_EU` is `0 == 0`,
+  true in every version (warncheck fails it).
+- `conker/symbol_addrs.eu.txt` is `tools/vermap.py`'s map, and a few addresses are wrong where a layout
+  differs (`func_151B5E8C` was 8 bytes early; the texture `.bss` after `gTexUseCounts`). Correct them in the
+  same change: the asm of the other listed objects then uses the names.
+- New lines in a `-O2 -g3` function move its line numbers: check US as well (cw does).
+- An EU addition can change IDO's register choice in code that did not change, mostly where the US form
+  rests on a matching device (`actor_updateFollower`). Do not add a device: leave the object listed and
+  write down the residue.
+- EU-only `.rodata` can be an unnamed `rodata` entry of `conker/conker.eu.yaml`; the object owns it when
+  the entry becomes the object's `.rodata` entry.
+- `.s` files are not preprocessed. Where a hand-written number is a link-time value, use the symbol
+  (`init_data_BSS_SIZE` in `entrypoint.s`) and guard a lui/ori pair with a link `ASSERT`.
+- `make VERSION=eu build/eu/src/<obj>.c.o` needs its directory first; splat never deletes old files in
+  `conker/asm/eu/`.
+
 ## Translation-unit splits (tools/split_tu.py)
 IDO carries state across a file, so a function can be unmatchable only because it shares a file
 with code that was really in another TU. Split only where the evidence shows a boundary (ACCOUNTING.md,
