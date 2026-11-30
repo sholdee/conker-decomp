@@ -612,7 +612,7 @@ const ECTS: ProtoCensus = {
     [0x151c7858, 'p', 11, 11, 'save_updateTeamPage'],
     [0x151c7988, 'p', 1, 4, 'save_updateTeamPage: gRoster[i] + 1, behind a bltzl on it'],
     [0x151c79d0, 'p', 5, 5, 'save_updateTeamPage'],
-    [0x151c8e50, 'p', 15, 22, 'fn_151C88F0 (the option menu): gSettings[9, 20 or 21] minus the kind byte of its descriptor (-19, -17, -16); each setting is within one step of its range'],
+    [0x151c8e50, 'p', 15, 22, 'fn_151C88F0 (the option menu): gSettings[9, 20 or 21] minus the kind byte of its descriptor (-19, -17, -16); each setting is within one step of its range (cold boot)'],
     [0x151c9518, 'a', 26, 26, 'fn_151C88F0'],
     [0x151c953c, 'a', 26, 26, 'fn_151C88F0'],
     [0x151c9af0, 'a', 33, 34, 'save_updateResultsScreen'],

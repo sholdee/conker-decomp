@@ -19,8 +19,9 @@ import { censusId, numTextures } from '../src/formats/texture/evidence/census.ts
 import { findHudIcons } from '../src/formats/texture/hudtex.ts';
 import { decode } from '../src/n64/mips.ts';
 import { pairCode, unexplainedDiffs, usSymbol, usSymbols, type CodePairing, type DiffRules, type UsSym } from './codepair.ts';
-import { iconArgs, pairingView, printCalls, type IconArg, type IconLeaf } from './iconargs.ts';
-import { stateWriters } from './statewriters.ts';
+import { iconArgs, liveReader, pairingView, printCalls, type IconArg, type IconLeaf } from './iconargs.ts';
+import { Machine } from './mipsrun.ts';
+import { stateWriters, unexplainedEscapes } from './statewriters.ts';
 import { explorer, hasRom } from './roms.ts';
 
 const hex = (n: number) => `0x${(n >>> 0).toString(16).toUpperCase()}`;
@@ -417,6 +418,22 @@ describe.skipIf(!ready)('the icon and stop indices on EU, read from the EU code'
     const s8 = (a: number) => (d[a - dv] << 24) >> 24;
     const view = pairingView(cp, 'other');
     const w = stateWriters(view, { bytes: d, vram: dv }, { base: SETTINGS, size: 28 });
+    // The pass follows the pointers that a pair builds inside the 28 bytes (no margin). Two limits, pinned here so
+    // that they stay in view (docs/formats/textures.md, "What is not checked on EU"):
+    //  - Other objects lie next to the settings: arrays from 0x800E1030, just past them, and objects at 0x800E1000 to
+    //    0x800E100F. A store with an index through a pointer to one of them that leaves its object can reach the
+    //    settings, and is not read. With a margin of 0x10 the pass finds such stores in six more functions.
+    //  - Two places where a pointer into the settings leaves a function are not explained (unexplainedEscapes).
+    const own = new Set(w.stores.map((x) => x.fn));
+    const near = stateWriters(view, { bytes: d, vram: dv }, { base: SETTINGS, size: 28, margin: 0x10 });
+    expect([...new Set(near.stores.filter((x) => x.indexed).map((x) => x.fn))].filter((f) => !own.has(f)).sort()).toEqual([
+      'save_addPartnerPlayers', 'save_updateCpuPlayersPage', 'save_updateJoinPage', 'save_updateMenuPages', 'save_updateResultsScreen', 'save_updateTeamPage',
+    ]);
+    const open = unexplainedEscapes(view, { bytes: d, vram: dv }, w.escapes, liveReader(view, eu));
+    expect(open.map((e) => [e.fn, hex(e.at), e.why])).toEqual([
+      ['save_updateSettingsAndCodesPage', '0x151DFD04', 'the pointer is the return value'],
+      ['save_checkMatchOver', '0x151E6288', 'the pointer is in $6 at a call'],
+    ]);
     const byFn = (fn: string) => w.stores.filter((x) => x.fn === fn);
     // Every EU function that stores to gSettings (no .data word holds an address inside it).
     expect([...new Set(w.stores.map((x) => x.fn))].sort()).toEqual([
@@ -426,7 +443,8 @@ describe.skipIf(!ready)('the icon and stop indices on EU, read from the EU code'
     for (let o = 0; o + 4 <= d.length; o += 4) expect(u32(d, o) >= SETTINGS && u32(d, o) < SETTINGS + 28, `.data word ${hex(dv + o)}`).toBe(false);
     // save_validateSettings (EU 0x151DDF6C): one loop over 28 entries, four per round. Each entry that is below its
     // minimum or above its maximum gets its default. The instructions are pinned: the loop bound, and for each of the
-    // four entries the two comparisons and the store of the default.
+    // four entries the two comparisons and the store of the default. The branches are shown by running the function
+    // (below).
     const v = cp.byName.get('save_validateSettings')!;
     expect(v.at).toBe(0x151ddf6c);
     const text = (a: number) => cp.insn('other', a).replace(/\s+/g, ' ');
@@ -474,6 +492,27 @@ describe.skipIf(!ready)('the icon and stop indices on EU, read from the EU code'
     }
     // every default is inside its range, so after save_validateSettings all 28 entries are
     for (let k = 0; k < 28; k++) expect(s8(DEFAULTS + k) >= s8(MINS + k) && s8(DEFAULTS + k) <= s8(MAXES + k), `default of setting ${k}`).toBe(true);
+    // The branches: run the EU function itself (test/mipsrun.ts) on the EU .data, for every byte value in every entry
+    // and for mixed entries. It stores only defaults, only to gSettings, and leaves exactly the entries in range.
+    // A load of any other memory, a read of a register that it did not set, or a call stops the run.
+    const mins = Array.from({ length: 28 }, (_, k) => s8(MINS + k)), maxes = Array.from({ length: 28 }, (_, k) => s8(MAXES + k));
+    const defaults = Array.from({ length: 28 }, (_, k) => s8(DEFAULTS + k));
+    const validate = (settings: number[]) => {
+      const m = new Machine({ view, read: (a) => (a >= dv && a < dv + d.length ? d[a - dv] : undefined) });
+      m.setR(31, -1);
+      settings.forEach((x, k) => m.poke(SETTINGS + k, 1, x & 0xff));
+      m.run(v.at, (pc) => pc >>> 0 === 0xffffffff);
+      expect(m.stores.every((s) => s.width === 1 && s.addr >= SETTINGS && s.addr < SETTINGS + 28 && (s.value << 24) >> 24 === defaults[s.addr - SETTINGS])).toBe(true);
+      return Array.from({ length: 28 }, (_, k) => (m.load(SETTINGS + k, 1) << 24) >> 24);
+    };
+    const kept = (s: number[]) => s.map((x, k) => (x >= mins[k] && x <= maxes[k] ? x : defaults[k]));
+    for (let x = -128; x < 128; x++) expect(validate(new Array(28).fill(x)), `all ${x}`).toEqual(kept(new Array(28).fill(x)));
+    let seed = 12345;
+    const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) | 0), ((seed >>> 16) & 0xff) - 128);
+    for (let r = 0; r < 300; r++) {
+      const s = Array.from({ length: 28 }, (_, k) => (r % 3 === 0 ? rnd() : mins[k] + (((rnd() + 128) % (maxes[k] - mins[k] + 3)) - 1)));
+      expect(validate(s)).toEqual(kept(s));
+    }
     // The EU settings screen (save_updateSettingsAndCodesPage) stores to gSettings[23], [24], [26] and [27] only, each
     // by its own %hi/%lo pair (no index).
     const screen = byFn('save_updateSettingsAndCodesPage');

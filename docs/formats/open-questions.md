@@ -112,6 +112,16 @@ other 2048 are never read: identified dead data ([textures.md](textures.md), "Lo
 ### T6. The `#` icon bounds of the prototypes
 **(d)**, about two days of reading for ECTS and more for debug. The first estimate, half a day, was too low.
 
+**PARKED (2026-11-29).** The census bound stays 254 (`ICON_INDEX_MAX`), and no texture status changes. The work
+below stays in the code and the tests. Three things stop the rest:
+- A warm boot (the reset button) keeps the `.bss`: the init code clears it on a cold boot only. So the settings
+  and the menu state keep their last values, also from the middle of a function, and every bound that reads
+  `.bss` state holds from a cold boot only.
+- The invariant of the menu state, which the ECTS mode name and the language need. The match-score stores of
+  fn_151CB09C (one has an upper test only) and nine places where the menu state pointer leaves a function stop it.
+- The loader of the menu text (0x151CB938) is not checked: the file index, the size of the pointer table, and the
+  table entries after the strings of the file.
+
 The census of the prototypes proves little today ([textures.md](textures.md), "Load census of the prototypes").
 It needs a bound of the icon index of `text_drawQueue` from the prototype code. `node->icon` is a u8. So the census counts the
 `gHudIcons` records 0 to 254. The `.data` after the table (92 records on debug, 51 on ECTS), read as records,
@@ -135,11 +145,12 @@ Done (2026-11-29, in code and tests. See [textures.md](textures.md), "The `#` ca
 - The slot counter + 1 of `hud_drawModeMenuOverlay` (one call for each ROM) is 1 to 4. The loop ends at the slot
   count, a byte of the frame that is 2 or 4.
 - When every `hashCalls` entry has an interval and `iconOpen` is empty, `protoIconIndexMax` gives the bound to
-  the reachable set. Today it gives 254 on both ROMs.
-- The value icon of the ECTS option menu (0x151C8E50) is 15 to 22 (2026-11-30). The test runs the ECTS code
-  (`test/mipsrun.ts`): the descriptor walk gives settings 9, 20 and 21 a value icon, and every store to the settings
-  keeps them in their range plus or minus one. See [textures.md](textures.md), "The `#` calls". So 32 of the 33 ECTS
-  calls are bounded.
+  the reachable set. Today it gives 254 on both ROMs. It does not look at `variableFormats` (below).
+- The value icon of the ECTS option menu (0x151C8E50) is 15 to 22 (cold boot) (2026-11-29). The test runs the ECTS
+  code (`test/mipsrun.ts`): the descriptor walk gives settings 9, 20 and 21 a value icon, and every store to the
+  settings keeps them in their range plus or minus one. The settings start as 0 after a cold boot, which is in that
+  range for the three; a warm boot keeps them (above). See [textures.md](textures.md), "The `#` calls". So 32 of
+  the 33 ECTS calls are bounded.
 
 Open on ECTS (one call and the formats). Both need one invariant of the menu state (0x800D0BA8, 0x90 bytes, behind
 the pointer 0x80077128). The test pins the stores named below and proves no bound from them.
@@ -160,7 +171,7 @@ the pointer 0x80077128). The test pins the stores named below and proves no boun
     at 0x2E to 0x3D too, because an index of 4 reaches `menu`.
   - `unexplainedEscapes` leaves nine escapes of the menu state pointer: two calls of 0x10006870 with the pointer in
     `$a0`, and functions that return through the handler table at 0x80077140.
-  - Read since (2026-11-30): `displayedStop` 0 leaves the page at once, and 1 to 7 gives the mode records 0 to 12
+  - Read since (2026-11-29): `displayedStop` 0 leaves the page at once, and 1 to 7 gives the mode records 0 to 12
     (the counts at 0x80077234 are 1, 1, 1, 5, 1, 2, 2). The largest name is 47, and the name + 1 is 48. The proof
     that is left is the invariant: `menu` is 0 or 1, `currentStop` is 0 to 8 and at most 7 while `stepSpeed` is not
     0, so `displayedStop` is 0 to 7 (the byte table at 0x80091200 maps 0 to 7 to 0 to 7). Every store with a fixed
@@ -183,7 +194,7 @@ the pointer 0x80077128). The test pins the stores named below and proves no boun
       button the two bytes keep their last values, also from the middle of the camera function (where
       `displayedStop` can be 8 or 9 for a moment). The camera function is called from 0x1511A89C, not from the
       menu pages, so the order of the two in a frame is one more thing to read.
-- **The language** (`gSettings[10]`). Shown since (2026-11-30) by a run of the end of the option menu with every
+- **The language** (`gSettings[10]`). Shown since (2026-11-29) by a run of the end of the option menu with every
   mask of its two callers: the only stores that can change it are the steps of the option menu under its cursor
   (0x800771CC), and the cursor that a call leaves is 0 to 21 and on an option of the mask. One caller passes
   0x300200 or 0x308200 (0x151C4F08). The other (`save_updateOptionsPage`, 0x151C63CC) passes a word of the table at
@@ -232,8 +243,9 @@ Open on debug (six calls and the formats):
 
 The tools for the rest are in `test/iconargs.ts` (`valueReader`, `defReader`, `liveReader`),
 `test/statewriters.ts` (`stateWriters`, `unexplainedEscapes`) and `test/mipsrun.ts` (`Machine`: runs a block of
-the build's code on a chosen state). To close a ROM, clear its `iconOpen` and fill the
-intervals in `hashCalls`. The census takes the bound from there.
+the build's code on a chosen state). To close a ROM, first show that no format in `variableFormats` holds a `#`
+(`protoIconIndexMax` does not check them), then clear its `iconOpen` and fill the intervals in `hashCalls`. The
+census takes the bound from there.
 
 ### T7. The 10 US character texture-table entries
 **(d)**. 0x3B0, 0x792, 0x7B5, 0xC1D, 0x1006, 0x1109, 0x11F7, 0x1E25, 0x1E34 and 0x1E37 (EU: the same files at the EU
@@ -248,10 +260,13 @@ they stay uncounted.
 - EU option menu: the per-option steps (EU 0x151E4428-0x151E443C, `$s0`/`$s7` at 0x151E43D8/43E0) are read but not pinned,
   and the fade value stored to 0x8B($sp) (from EU 0x800E0EB4 or `gSettings[sel]`) is not bounded.
 - `gSettings` range, on EU: read and pinned (2026-11-29; [textures.md](textures.md), "The settings, read from the EU
-  code"). `save_validateSettings` resets every one of the 28 entries that is out of range, the EU settings screen
-  stores only to `gSettings[23, 24, 26, 27]`, and the four settings with a value icon (9, 20, 21, 25) get no store
-  with a fixed offset. Still not read: the option menu's steps of the selected setting, and the source of the copy
-  in `save_initMenu`. On US it is a C reading that no test shows (the US control skips the option menu).
+  code"). `save_validateSettings` resets every one of the 28 entries that is out of range (run on the EU code for
+  every byte value), the EU settings screen stores only to `gSettings[23, 24, 26, 27]`, and the four settings with
+  a value icon (9, 20, 21, 25) get no store with a fixed offset. Still not read: the option menu's steps of the
+  selected setting, the source of the copy in `save_initMenu`, the indexed stores of six functions into the objects
+  next to the settings (from 0x800E1030, and 0x800E1000 to 0x800E100F), and two places where a settings pointer
+  leaves a function (0x151DFD04, 0x151E6288). On US it is a C reading that no test shows (the US control skips the
+  option menu).
 - Format pointers held in `.data`: narrowed. `printCalls` (`test/iconargs.ts`) now lists every call of `text_print`
   and `text_printAt` on US and EU and resolves the format from the call: it finds the same 53 and 59 `#` calls as
   the reading from the strings, 40 calls with a constant format without a `#`, and 29 whose format is a word load

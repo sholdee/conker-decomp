@@ -660,7 +660,8 @@ ROMs and the linker map (`src/gen/map.us.ts`). `src/core/codemap.ts` and `test/c
   functions store to it. The two recompiled ones are read and pinned:
   - `save_validateSettings` (EU 0x151DDF6C) is one loop over all 28 entries, four per round. An entry below its
     minimum or above its maximum gets its default, and every default is inside its range. So after it every entry
-    is in range.
+    is in range. Its loads, comparisons and stores are pinned, and its branches are shown by a run of the EU code
+    (`test/mipsrun.ts`) for every byte value in every entry and for 300 mixed records.
   - The EU settings screen (`save_updateSettingsAndCodesPage`) stores to `gSettings[23]`, `[24]`, `[26]` and `[27]`
     only, each by its own address. None of them has a value icon.
 
@@ -670,7 +671,14 @@ ROMs and the linker map (`src/gen/map.us.ts`). `src/core/codemap.ts` and `test/c
 - **What is not checked on EU.** The option menu's own stores to the selected setting (its steps, EU
   0x151E44C8-0x151E4698) are not read: the census relies on the clamp of the same function, which the test pins,
   and on the value that the fade shows being the selected setting's value from before the step. The source of the
-  28-byte copy of `save_initMenu` is not pinned. The bounds of the carried state above (`gRoster` 0 to 3,
+  28-byte copy of `save_initMenu` is not pinned. The list of stores covers the stores by name and through a
+  pointer that the pass follows from a pair inside the 28 bytes. It does not cover a store through a pointer of
+  another object. Other objects lie next to the settings: arrays from 0x800E1030, just past them, and objects at
+  0x800E1000 to 0x800E100F. An indexed store into one of them whose index leaves the object can reach the settings.
+  With a margin of 0x10 bytes the pass finds indexed stores of that kind in six more functions (the test pins the
+  list); their indices are not read. Two places where a pointer into the settings leaves a function are not
+  explained either: the return of `save_updateSettingsAndCodesPage` (0x151DFD04) and a call in
+  `save_checkMatchOver` (0x151E6288, the pointer in `$a2`). The test pins both. The bounds of the carried state above (`gRoster` 0 to 3,
   `gMenuListCategory` 0 to 8, the mode index, the slot counter, `currentStop`) come from the US C, through functions
   that are the US code relinked.
 - **The clock.** `gHudClockTime` has the same three writers and readers (`script_miscCommand`,
@@ -811,7 +819,7 @@ returns). The same reading on US finds the 53 calls of the C (the control, in th
 | `#` calls that read `gPauseConfirm` (0 or 1) | 2 | 2 |
 | `#` calls that read a roster byte behind its sign branch (icon 1 to 4) | 2 | 2 |
 | `#` call with the slot counter + 1 (icon 1 to 4) | 1 | 1 |
-| `#` call with a setting of the option menu minus its kind byte (icon 15 to 22) | 0 | 1 |
+| `#` call with a setting of the option menu minus its kind byte (icon 15 to 22, from a cold boot) | 0 | 1 |
 | `#` calls that are not bounded yet | 6 | 1 |
 | `gHudIcons` records | 92 | 51 |
 
@@ -838,8 +846,13 @@ the slot count, a byte of the frame that the function stores as 2 or 4 before th
 counter + 1, is 1 to 4.
 
 The option menu of ECTS (0x151C88F0) lines up with no US function, so the test reads it by running it:
-`test/mipsrun.ts` is a small interpreter that runs a block of a build's code on a chosen state, and stops at an
-instruction or a load that it does not know.
+`test/mipsrun.ts` is a small interpreter that runs a block of a build's code on a chosen state. It stops at an
+instruction that it does not know, at a load of a byte that is not `.data` and that the test did not set, and at a
+read of a register that nothing set (every register but `$zero` starts unknown). The option menu runs start with
+`$sp`, the option mask in `$fp`, and `$f16` = 0.0: every write of `$f16` in the function is `mtc1 $zero, $f16`, and
+the one in the option loop (0x151C8FE0, after its print call) is skipped on the path of an option that is not
+enabled. A call is not followed: it makes the caller-saved registers unknown, and nothing more (see "What is not
+checked on the prototypes").
 - One loop walks the 22 options. For each it loads a kind byte from a descriptor table (0x800912E8). For a kind below
   -1 it prints the icon `gSettings[i] - kind`. The walk, run on the ECTS code, gives three such options: settings 9,
   20 and 21, with the kinds -19, -17 and -16. Nothing stores to the tables that the walk reads.
@@ -849,14 +862,19 @@ instruction or a load that it does not know.
   setting under the new cursor wraps. When two buttons are down in one frame (a step and a cursor move), the stepped
   setting keeps a value one outside its range until the next call clamps it. The print of the next call comes before
   that clamp. So a setting is in its range plus or minus one when the loop reads it, and no more: the run of every
-  cursor byte, every combination of the four buttons, both layouts, scrolling or not (22,016 runs) shows it.
+  cursor from 0 to 21, every combination of the four buttons, both layouts, scrolling or not, from five patterns of
+  settings (7,040 runs) shows it. The cursor stays 0 to 21: it is a `.data` byte that starts as 0, its other store
+  stores 0, and the end of the option menu, run with every mask of its two callers, stores a cursor of 0 to 21
+  from a cursor of 0 to 21. A larger cursor would read past the 22 settings (0x151C92D4), and the run stops there.
 - The other stores to the settings store values inside the range: `save_resetSettings` and `save_initMenu` copy the
   defaults, `save_validateSettings` gives a setting outside its range its default (run for every byte value), and
   `save_readSettings` ends with it. The stores with a fixed offset (two functions) reach none of the three settings.
   One pointer into the settings is left in `$a3` at a call; the callee names `$a3` nowhere.
 - No function that the option menu's calls can reach calls the option menu, so nothing steps a setting between
   the clamp and the steps of one call.
-- The icons are 18 to 22 (setting 9), 16 to 19 (setting 20) and 15 to 17 (setting 21): 15 to 22.
+- The settings are `.bss`. A cold boot clears them, so they are 0 until the first copy of the defaults, and 0 is
+  inside the range plus or minus one of the three settings (the test checks it). A warm boot keeps them (below).
+- The icons are 18 to 22 (setting 9), 16 to 19 (setting 20) and 15 to 17 (setting 21): 15 to 22 (cold boot).
 
 Not bounded yet (`iconOpen` in `protocensus.ts`; [open-questions.md](open-questions.md), T6):
 - The mode name (both): `lh` of a record of the mode table, or the name + 1. The records are those of the stop that
@@ -922,6 +940,12 @@ on a cold boot only, so after the reset button the settings keep their last valu
 function. The `.data` state (the roster, `gPauseConfirm`) is loaded again at every boot.
 The roster bound takes an indexed load or store through a pointer into the roster to stay inside its 16 bytes: the
 loops that copy roster bytes are not read for that.
+The runs of the ECTS option menu (`test/mipsrun.ts`) do not follow a call. A call makes the registers that the callee
+may change unknown (a later read of one stops the run), and it is taken to write no memory that the run reads later.
+That is not shown: in the sweep of the steps, 0x150FBBD4 is called from 0x151C92B8 3,300 times. The registers that a
+run starts with are chosen by the test (`$sp`, the option mask, and `$f16` = 0.0 from the function's own
+`mtc1 $zero, $f16`); every other register starts unknown, so a run that ends read no register that the test did
+not set.
 The indices of the three HUD menu image
 tables: not bounded from the prototype code either, so the set counts the word + 0 to + 5 of every word that an
 index of -256 to 255 reaches from each table base (above); an index beyond that, or one that leaves `.data`, is not

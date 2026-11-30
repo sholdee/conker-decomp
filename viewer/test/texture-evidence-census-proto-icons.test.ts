@@ -98,6 +98,8 @@ const OPTION_MENU = {
   menuPointer: 0x80077128,
   menuState: 0x800d0ba8,
   ticks: 0x800a6794,
+  /** The writes of $f16 in the function: each is `mtc1 $zero, $f16` (0x151C8FE0 is the one in the option loop). */
+  f16Zero: [0x151c8978, 0x151c89ac, 0x151c8be4, 0x151c8fe0, 0x151c92c0],
   valueIcons: [[9, -19], [20, -17], [21, -16]] as [number, number][],
   kind: [-19, -16] as [number, number],
   setting: [-1, 3] as [number, number],
@@ -501,14 +503,20 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
     });
 
     // ---- ECTS: the option menu ----
-    // The state of a run of ECTS code (test/mipsrun.ts): the .data of the ROM, and 0 for a byte of the game's .bss
-    // that the test did not set (the .bss ends where the init code's warm-boot clear starts, 0x800DE630).
-    const machine = () => {
+    // The state of a run of ECTS code (test/mipsrun.ts): the .data of the ROM, and what the test pokes. A load of
+    // any other byte (the .bss, the stack) stops the run, and so does a read of a register that the test did not set.
+    // A call is not followed: clobberCall makes the registers that the callee may change unknown, and takes the
+    // callee to write no memory that the run reads later (test/mipsrun.ts). `calls` counts the calls by site and target.
+    const machine = (calls?: Map<string, number>) => {
       const d = ex.game.data!, dv = ex.game.dataVram!;
       return new Machine({
         view: pp.view,
-        read: (a) => (a >= dv && a < dv + d.length ? d[a - dv] : a >= dv + d.length && a < 0x800de630 ? 0 : undefined),
-        call: (_target, m) => clobberCall(m),
+        read: (a) => (a >= dv && a < dv + d.length ? d[a - dv] : undefined),
+        call: (target, m) => {
+          const k = `${hex(m.pc)} -> ${hex(target)}`;
+          calls?.set(k, (calls.get(k) ?? 0) + 1);
+          clobberCall(m);
+        },
       });
     };
     const SP = 0x803f0000;
@@ -522,11 +530,15 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
       return Array.from({ length: n }, (_, k) => (d[at - dv + k] << 24) >> 24);
     };
     /** The option menu from the start of its option loop, with no option enabled (so that it prints nothing). */
-    const optionRun = (settings: number[], cursor: number, buttons: number, horizontal: number, scroll: number) => {
+    const optionRun = (settings: number[], cursor: number, buttons: number, horizontal: number, scroll: number, calls?: Map<string, number>) => {
       const O = OPTION_MENU;
-      const m = machine();
-      m.r[29] = SP;
-      m.r[30] = 0; // $fp: the option mask
+      const m = machine(calls);
+      m.setR(29, SP);
+      m.setR(30, 0); // $fp: the option mask
+      // $f16 is 0.0: the function writes it only by `mtc1 $zero, $f16` (OPTION_MENU.f16Zero, pinned in the walk test),
+      // and the loop sets it again at 0x151C8FE0, after its print call. A path with no option enabled skips that
+      // mtc1, so the run starts with the value.
+      m.setF(16, 0);
       m.poke(SP + 0x13c, 4, horizontal);
       settings.forEach((x, i) => m.poke(O.settings + i, 1, x & 0xff));
       m.poke(O.cursor, 1, cursor);
@@ -564,12 +576,22 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
       }
       const h = calls.find((c) => c.call === O.call)!.hashes[0];
       expect(h.leaves.map((l) => l.at).sort()).toEqual([O.kindLoad, O.settingLoad]);
+      // $f16, which the runs start as 0.0 (optionRun): every instruction of the function that writes it is
+      // `mtc1 $zero, $f16`; the one in the option loop is at 0x151C8FE0, after the print call at 0x151C8FD0
+      const f16: number[] = [];
+      for (let a = f.start; a < f.end; a += 4) {
+        const t = text(a);
+        if (!/^c\./.test(t) && /^(mtc1 \S+, \$f16$|lwc1 \$f16,|\S+\.[sdwl] \$f16,)/.test(t)) f16.push(a);
+      }
+      expect(f16).toEqual(O.f16Zero);
+      for (const a of O.f16Zero) expect(text(a), hex(a)).toBe('mtc1 $zero, $f16');
+      expect(text(0x151c8fd0)).toBe('jal 0x1503EF3C');
       // The walk, run on the ECTS code itself with no option enabled: at each option, the setting pointer ($s1) and
       // the kind that the code loads. 22 options, settings 0 to 21 in order.
       const min = table(O.min, 22), max = table(O.max, 22);
       const m = optionRun(table(O.defaults, 22), 0, 0, 0, 0);
       const walk: [number, number][] = [];
-      for (resume(m, O.kindLoad + 4, O.steps); m.pc !== O.steps; resume(m, O.kindLoad + 4, O.steps)) walk.push([(m.r[17] >>> 0) - O.settings, m.r[21]]);
+      for (resume(m, O.kindLoad + 4, O.steps); m.pc !== O.steps; resume(m, O.kindLoad + 4, O.steps)) walk.push([(m.reg(17) >>> 0) - O.settings, m.reg(21)]);
       expect(walk.map((x) => x[0])).toEqual(Array.from({ length: 22 }, (_, i) => i));
       expect(walk.filter((x) => x[1] < -1)).toEqual(O.valueIcons);
       // The part that prints (skipped in that run) cannot change the walk: in the loop, only these instructions
@@ -617,6 +639,12 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
       const data = { bytes: d, vram: dv };
       const min = table(O.min, 22), max = table(O.max, 22), def = table(O.defaults, 22);
       for (let i = 0; i < 22; i++) expect(min[i] <= def[i] && def[i] <= max[i], `setting ${i}`).toBe(true);
+      // The start: the settings are .bss, which a cold boot clears, so each is 0 until the first copy of the defaults
+      // (2. below). 0 is inside min - 1 .. max + 1 for the three settings with a value icon. A warm boot keeps the
+      // .bss (the two clears of the init code are pinned in the test 'ECTS: what picks the option mask'); this test
+      // does not cover that start, so the bound holds from a cold boot.
+      expect(O.settings >= dv + d.length && O.settings > 0x80017f90 && O.settings + 24 <= 0x800de630).toBe(true);
+      for (const [i] of O.valueIcons) expect(min[i] - 1 <= 0 && 0 <= max[i] + 1, `setting ${i} at a cold boot`).toBe(true);
       const settingsOf = (m: Machine) => Array.from({ length: 22 }, (_, i) => (m.load(O.settings + i, 1) << 24) >> 24);
       const inSettings = (m: Machine) => m.stores.filter((s) => s.addr >= O.settings && s.addr < O.settings + 24);
       // 1. The functions that store to the 24 settings, and the pointers that leave them.
@@ -647,8 +675,8 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
       // 2. save_resetSettings and the start of save_initMenu copy the 22 defaults, each to its own setting.
       for (const [from, to] of [[RESET, 0xffffffff], [INIT_MENU, 0x151ca058]]) {
         const m = machine();
-        m.r[29] = SP;
-        m.r[31] = -1;
+        m.setR(29, SP);
+        m.setR(31, -1);
         for (let i = 0; i < 24; i++) m.poke(O.settings + i, 1, 0x55);
         m.run(from, (pc) => pc >>> 0 === to);
         expect(settingsOf(m), hex(from)).toEqual(def);
@@ -660,7 +688,7 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
       // byte value in every setting, and for mixed settings.
       const validate = (settings: number[]) => {
         const m = machine();
-        m.r[31] = -1;
+        m.setR(31, -1);
         settings.forEach((x, i) => m.poke(O.settings + i, 1, x & 0xff));
         m.run(VALIDATE, (pc) => pc >>> 0 === 0xffffffff);
         expect(m.stores.every((s) => s.addr >= O.settings && s.addr < O.settings + 22 && (s.value << 24) >> 24 === def[s.addr - O.settings])).toBe(true);
@@ -677,17 +705,20 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
       // it leaves defaults. The two other functions store with fixed offsets only (above).
       // 4. The option menu. Its loop clamps each of the 22 settings to its range, whatever the mask is. Then, when the
       // list does not scroll, the buttons step the setting under the cursor by one, and the setting under the new
-      // cursor wraps. Run for every cursor byte, every combination of the four buttons, both layouts, scrolling or
-      // not, from settings inside and outside their ranges.
+      // cursor wraps. Run for every cursor 0 to 21, every combination of the four buttons, both layouts, scrolling or
+      // not, from settings inside and outside their ranges. The cursor stays 0 to 21: it starts as 0, and the end of
+      // this function stores a cursor of 0 to 21 from one of 0 to 21 (the test 'ECTS: what picks the option mask'
+      // below). A larger cursor reads past the 22 settings (from 0x151C92D4), and the run stops there.
       const stepStores = new Set<number>(), clampStores = new Set<number>();
+      const calls = new Map<string, number>();
       let runs = 0;
       const patterns: [string, number[]][] = [['min', min], ['max', max], ['default', def], ['low', min.map((_, i) => -128 + i)], ['high', max.map((_, i) => 127 - i)]];
       for (const [name, start] of patterns)
         for (const horizontal of [0, 1])
           for (const scroll of [0, 0.5])
-            for (let cursor = 0; cursor < (name === 'default' ? 256 : 22); cursor++)
+            for (let cursor = 0; cursor < 22; cursor++)
               for (let buttons = 0; buttons < 16; buttons++) {
-                const m = optionRun(start, cursor, buttons, horizontal, scroll);
+                const m = optionRun(start, cursor, buttons, horizontal, scroll, calls);
                 m.run(O.loop, (pc) => pc === O.steps);
                 const clamped = settingsOf(m);
                 if (clamped.some((x, i) => x !== Math.min(Math.max(start[i], min[i]), max[i]))) expect(clamped, name).toEqual(start.map((x, i) => Math.min(Math.max(x, min[i]), max[i])));
@@ -701,7 +732,10 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
                 for (const s of m.stores.slice(n)) if (s.addr >= O.settings && s.addr < O.settings + 24) stepStores.add(s.pc);
                 runs++;
               }
-      expect(runs).toBe(22016);
+      expect(runs).toBe(5 * 2 * 2 * 22 * 16);
+      // The calls that the sweep did not follow (clobberCall): the callee is taken to write no memory that the run
+      // reads later, which is not shown (docs/formats/textures.md, "What is not checked on the prototypes").
+      expect([...calls]).toEqual([['0x151C92B8 -> 0x150FBBD4', 3300]]);
       // every store of the function to the settings ran in the sweep; none is after the steps
       const own = w.stores.filter((s) => fnOf(s.at) === O.fn).map((s) => s.at);
       expect([...clampStores, ...stepStores].sort((x, y) => x - y)).toEqual(own);
@@ -806,6 +840,9 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
       // The cursor of the option menu: its two stores (0, and the option menu's own at its end).
       expect(stateWriters(pp.view, data, { base: O.cursor, size: 1 }).stores.map((s) => s.at)).toEqual([0x151c4d10, 0x151c9444]);
       pinned([[0x151c4d10, 'sb $zero, 0x71CC($at)', O.cursor], [0x151c90c8, 'move $s2, $a0'], [0x151c9444, 'sb $s2, 0x71CC($at)', O.cursor]]);
+      // (the cursor is a byte of .data, loaded at every boot, and it starts as 0; no .data word holds its address)
+      expect(O.cursor >= dv && O.cursor < dv + d.length && d[O.cursor - dv] === 0).toBe(true);
+      for (let o = 0; o + 4 <= d.length; o += 4) expect(u32(d, o) === O.cursor, `.data word ${hex(dv + o)}`).toBe(false);
       // The end of the option menu, run on the ECTS code from its steps to that store, with each mask of the two
       // callers: from a cursor of 0 to 21 it stores a cursor of 0 to 21 whose option is in the mask, and it steps
       // no setting but the one under the cursor it started with (and setting 3, which it clears).
@@ -821,8 +858,8 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
                 const m = optionRun(max.map((x, i) => (buttons & 1 ? x : min[i])), cursor, buttons, horizontal, scroll);
                 m.poke(O.scrollSpeed, 4, floatToBits(speed));
                 m.poke(SP + 0x140, 4, 0);
-                m.r[30] = mask;
-                m.r[4] = cursor;
+                m.setR(30, mask);
+                m.setR(4, cursor);
                 const before = Array.from({ length: 22 }, (_, i) => m.load(O.settings + i, 1));
                 m.run(O.steps, (pc) => pc === 0x151c9448);
                 const out = m.load(O.cursor, 1);

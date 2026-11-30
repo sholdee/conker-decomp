@@ -143,7 +143,8 @@ Rare's audio microcode from the ROM on an RSP interpreter. The spec is `docs/for
   function. `pairProto` (`test/protopair.ts`) says which prototype function is a US function, instruction for
   instruction. `test/texture-evidence-census-proto-icons.test.ts` uses all three. When a function is too long to
   read that way, run it: `Machine` (`test/mipsrun.ts`) runs a block of a build's code on a state that you choose,
-  and records every store.
+  and records every store. Every register starts unknown: set what the path needs with `setR` and `setF`, because
+  a read of another register, or a load of memory that the state does not give, stops the run.
 - Return `links: [{ id, rel }]` (for example, the textures of a model). The inspector shows them as
   buttons that open the linked asset.
 - For an asset that is inside the game's `.data` (a texture or a table, not a ROM region), add an
