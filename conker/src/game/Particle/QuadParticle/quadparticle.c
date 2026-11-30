@@ -843,7 +843,7 @@ s32 particle_computeQuadAxes(ParticleAxes *axes, s16 angle, f32 width, f32 heigh
         }
         return 1;
     }
-end: // matching: an unused label keeps the final return 1 in its own basic block
+end: // matching: an unused label keeps the final return 1 in its own basic block. Tried: no return 1 in the else branch; return 1 at the end of each branch
     return 1;
 }
 

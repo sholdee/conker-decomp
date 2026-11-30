@@ -614,7 +614,7 @@ void swarm_updatePercher(SwarmActor *actor) {
                             return;
                         }
                         actor->yawStep = 0.0f;
-                    // matching: an unused label stops IDO from merging this return's branch
+                    // matching: an unused label stops IDO from merging this return's branch. Tried: if/else with one return, a return in each branch
                     unmerged:
                         return;
                     }

@@ -419,7 +419,9 @@ void actor_finishDeath(s32 slot) {
     actor = &movement_obj[slot];
     state = actor->mv;
     if (state->bot == 0) {
-        // matching: the volatile store and load make IDO reload mv after the decrement, as the original does
+        // matching: the volatile store and load make IDO reload mv after the decrement, as the original does.
+        // Tried: actor->mv read at both uses (IDO reuses the first load); only the store volatile (the reload
+        // moves above the store)
         *(volatile s8 *)&gHumansRemaining = gHumansRemaining - 1;
         state = *(ActorCtl *volatile *)&actor->mv;
     }

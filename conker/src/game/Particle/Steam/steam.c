@@ -701,7 +701,8 @@ s32 particle_splashSpray(Splash *splash, f32 x, f32 y, f32 z, f32 floorY, Collis
 
 
 /* Spawns a squash-and-stretch effect of kind `kind` at `pos`. */
-// matching: volatile lit (and the non-volatile byte read of it below) make IDO reload it from its stack slot
+// matching: volatile lit (and the non-volatile byte read of it below) make IDO reload it from its stack slot.
+// Tried: a K&R definition (cfe rejects it: f32 size is not compatible with the prototype after promotion)
 void particle_spawnSquash(u8 kind, f32 size, u8 alpha, Vec3f *pos, volatile u8 lit, u8 owner, s32 list) {
     void *effect;
     ParticleDef desc;

@@ -1838,7 +1838,7 @@ void hud_initCodeEntry(void) {
                 cmd = (dl->words.w0 >> 24) & 0xFF;
                 if (cmd == 1) {
                     dl->words.w1 += (s32)data;
-                    vtx = (Vtx *)(((volatile Gfx *)dl)->words.w1 | 0x80000000); // matching: volatile forces the reload of w1 after the store
+                    vtx = (Vtx *)(((volatile Gfx *)dl)->words.w1 | 0x80000000); // matching: volatile forces the reload of w1 after the store (a plain read of words.w1 or dma.addr reuses the stored value)
                     vtx->v.cn[0] = 0;
                     vtx->v.cn[1] = 0;
                     vtx->v.cn[2] = 0;

@@ -343,7 +343,7 @@ void flare_moveGlowAttachment(GlowObj *obj) {
     GlowParams *params;
 
     if (obj->params.shape.attach != NULL) {
-    // matching: these two labels (block boundaries) make IDO reload attach after the test
+    // matching: these two labels (block boundaries) make IDO reload attach after the test. Tried: params set before the if (the add moves above the branch)
     attached:
         params = &obj->params;
     copy:
