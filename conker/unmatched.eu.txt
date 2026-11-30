@@ -43,7 +43,6 @@ game/Mp/MpGame/mpgame
 game/Mp/Race/race
 game/Particle/ActorEmitter/actoremitter
 game/Particle/AnchorEmitter/anchoremitter
-game/Particle/BoneGlow/boneglow
 game/Particle/MoveHitBurst/movehitburst
 game/Particle/RegionEmitter/regionemitter
 game/Particle/SideDust/sidedust
