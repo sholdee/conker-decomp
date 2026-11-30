@@ -234,6 +234,8 @@ def main():
     ap.add_argument("--tsv", help="the manifest to write (default: tools/accounting.tsv of the tree; none for "
                                   "another version)")
     ap.add_argument("--version", default="us", help="the build to check (default us)")
+    ap.add_argument("--base", help="conker/ of the base branch (CI: the trusted checkout): another version's asm is "
+                                   "checked against the names that its symbol_addrs file had there (default: the tree's)")
     a = ap.parse_args()
     global REPO, M, VERSION
     VERSION = a.version
@@ -250,7 +252,7 @@ def main():
             listed.setdefault(f, []).append((rule, ev))
 
     problems, pads = source_asm(M)
-    unmatched, us_funcs = set(), {}
+    unmatched, us_funcs, base_names = set(), {}, {}
     if VERSION != "us":
         # another version: its ROM asm must be exactly the objects of its list (tools/unmatched.py)
         lp = M / f"unmatched.{VERSION}.txt"
@@ -260,11 +262,19 @@ def main():
             m = re.match(r"^ \.\w+\s+0x[0-9a-f]+\s+0x([0-9a-f]+) (\S+)", line)
             if m and int(m.group(1), 16):
                 linked.add(m.group(2))
-        # the US functions of each object, from the US manifest (CI's US job checks it against the build)
-        for line in (REPO / "tools/accounting.tsv").read_text().splitlines():
+        # the US functions of each object, from the manifest next to this script (CI: the trusted one)
+        for line in (Path(__file__).resolve().parent / "accounting.tsv").read_text().splitlines():
             f = line.split("\t")
             if len(f) > 6 and not line.startswith("#"):
                 us_funcs.setdefault(re.sub(r"^build/src/|\.[cs]\.o$", "", f[6]), set()).add(f[0])
+        # the names of the base branch's symbol_addrs, by address: a rename in the change cannot make a
+        # foreign function look like one of the object's own
+        bp = Path(a.base) / f"symbol_addrs.{VERSION}.txt" if a.base else M / f"symbol_addrs.{VERSION}.txt"
+        if bp.exists():
+            for line in bp.read_text().splitlines():
+                m = re.match(r"\s*(\w+)\s*=\s*0x([0-9A-Fa-f]+);", line)
+                if m:
+                    base_names[int(m.group(2), 16)] = m.group(1)
         for n in sorted(unmatched):
             shared = [o for o in (f"{build_dir()}/src/{n}.c.o", f"{build_dir()}/src/{n}.s.o") if o in linked]
             if shared:
@@ -329,8 +339,8 @@ def main():
             elif o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")] not in unmatched:
                 problems.append(f"{VERSION.upper()} asm of an object that unmatched.{VERSION}.txt does not list: "
                                 f"{name} in {o}")
-            elif not (name in us_funcs.get(o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")], ())
-                      or name.startswith(f"func_{VERSION}_")):
+            elif not (base_names.get(start, name) in us_funcs.get(o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")], ())
+                      or base_names.get(start, name).startswith(f"func_{VERSION}_")):
                 # a listed object's asm holds its own functions (their US names) and this version's own
                 # code (func_<v>_<addr>), never another object's: its yaml entry must not reach into one
                 problems.append(f"{VERSION.upper()} asm of {o} holds {name}, which is not a US function of that "
@@ -381,9 +391,16 @@ def main():
             if out:
                 out.write(f"{name}\t0x{start:08X}\t{size}\t{seg}\t{kind}\t{','.join(sorted(rules))}\t{o}\n")
 
+    # every byte of each code segment is in the accounting: the code that the build links must span the
+    # segment's code in the yaml (a segment that splat read as something else links no .text)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import listcheck
+    spans = listcheck.code_bytes((M / f"conker.{VERSION}.yaml").read_text(), f"conker.{VERSION}.yaml")
     for seg in CODE_SEGS:
         c = byseg[seg]
         tot = c["c"] + c["hasm"] + c["asm"] + c["pad"]
+        if tot != spans[seg]:
+            problems.append(f"segment {seg}: the linked code is {tot:,d} bytes, the yaml's code {spans[seg]:,d}")
         if VERSION == "us":
             other = f"other {c['asm'] + c['hasm_NONE']:,d}"
         else:

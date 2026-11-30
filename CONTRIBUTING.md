@@ -242,10 +242,12 @@ builds byte-identically from the first day:
   always fine. A renamed file counts as the same object only when it is a real move, as
   `tools/mvfile.py` makes it: the US yaml has the new name at the old name's start, and in `conker/src`
   the old file is gone and the new one exists. A `c` entry may turn `hasm` only where the US yaml does
-  too. The check reads the yaml line by line, so the segment lists keep the exact entry forms they
-  have now; any other line fails it. If an object really has to go back to that ROM's asm, ask the
+  too. Each code segment keeps its code bytes, and a version's list and yaml cannot be deleted. The
+  check reads the yaml line by line, so the segment lists keep the exact entry and key forms they have
+  now, each key once; any other line fails it. If an object really has to go back to that ROM's asm, ask the
   maintainer first: the check has no limit file to raise. `tools/accounting.py --version` also fails
-  when a listed object's asm holds a function of another object.
+  when a listed object's asm holds a function of another object (by the base branch's names), or when
+  the linked code of a segment does not span the yaml's.
 - **A change to shared source must keep every version matching.** `cw.py land`, `mw.py land`,
   `rename.py` and `mvfile.py` gate every version that your tree has extracted (`make VERSION=eu
   extract`). Without that ROM they gate US only, and CI gates the rest. If a cleanup changes the bytes of

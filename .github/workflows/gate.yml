@@ -139,6 +139,7 @@ jobs:
           docker run --rm --network none --user "$(id -u):$(id -g)" --env VERSION \
             --volume "$GITHUB_WORKSPACE/test:/conker" --workdir /conker \
             --volume "$GITHUB_WORKSPACE/trusted/tools:/trusted-tools:ro" \
+            --volume "$GITHUB_WORKSPACE/trusted/conker:/trusted-conker:ro" \
             --volume "$RUNNER_TEMP/scratch:/scratch" "$IMAGE" \
             bash -euo pipefail -c '
               python3 tools/toolchain/patch_splat.py
@@ -157,7 +158,7 @@ jobs:
                 make -C conker VERSION=eu -j"$(nproc)" 2>&1 | tee build-inner.log
                 make -C conker VERSION=eu replace
                 make VERSION=eu -j"$(nproc)"
-                python3 -I /trusted-tools/accounting.py --repo /conker --version eu;;
+                python3 -I /trusted-tools/accounting.py --repo /conker --version eu --base /trusted-conker;;
               *)  # no source split yet: extract the segments and link them again
                 make VERSION="$VERSION" extract
                 make VERSION="$VERSION" -j"$(nproc)";;

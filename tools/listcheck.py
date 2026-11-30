@@ -15,7 +15,9 @@ yaml and list, without a build:
 A file that tools/mvfile.py renamed keeps its place only as a real move: the US yaml (conker.us.yaml) has
 the new name at the old name's start, the old name is gone from the US yaml and from conker/src, and the
 new source file exists. Any other disappearance counts as a loss. A version whose list is new in the
-change is not compared (it starts its ratchet). A c entry may become hasm (or back) only where the US
+change is not compared (it starts its ratchet); a list or yaml that the base has may not be deleted, and
+each code segment (init, game, debugger) keeps its code bytes: one `type: code` segment each, every key
+once (YAML keeps the last of two equal keys). A c entry may become hasm (or back) only where the US
 yaml makes the same change. The yamls are read line by line in the strict forms that they use: any other
 line in a segment list fails (it could mean something else to splat's YAML loader). There is no limit to raise: shared code that has to go
 back to asm needs the maintainer (CONTRIBUTING.md, "Versions").
@@ -33,13 +35,13 @@ HEX = r"0x[0-9A-Fa-f]+"
 FORMS = [
     ("segment", re.compile(r"^  - name:\s+(\w+)$")),
     ("end", re.compile(rf"^  - \[({HEX})\]$")),
-    ("start", re.compile(rf"^    start:\s+({HEX})$")),
-    ("key", re.compile(r"^    type:\s+(?:code|bin|header)$")),
-    ("key", re.compile(rf"^    vram:\s+{HEX}$")),
-    ("key", re.compile(r"^    vram_symbol:\s+\([\w +]+\)$")),
-    ("key", re.compile(r"^    (?:subalign|align):\s+\d+$")),
-    ("key", re.compile(rf"^    bss_size:\s+{HEX}$")),
-    ("key", re.compile(r"^    subsegments:$")),
+    ("start", re.compile(rf"^    (start):\s+({HEX})$")),
+    ("key", re.compile(r"^    (type):\s+(code|bin|header)$")),
+    ("key", re.compile(rf"^    (vram):\s+({HEX})$")),
+    ("key", re.compile(r"^    (vram_symbol):\s+(\([\w +]+\))$")),
+    ("key", re.compile(r"^    (subalign|align):\s+(\d+)$")),
+    ("key", re.compile(rf"^    (bss_size):\s+({HEX})$")),
+    ("key", re.compile(r"^    (subsegments):()$")),
     ("entry", re.compile(rf"^      - \[({HEX}), (c|hasm|asm|\.data|\.rodata|data|rodata|bss)(?:, ([\w/]+))?\]$")),
     ("entry", re.compile(rf"^      - \{{start: ({HEX}), type: (\.bss|bss), vram: {HEX}, name: ([\w/]+)\}}$")),
     ("entry", re.compile(rf"^      - \{{start: ({HEX}), type: (\.data), name: ([\w/]+), linker_section_order: \.rodata\}}$")),
@@ -85,14 +87,18 @@ def segments(text, label):
         if kind == "segment":
             if end is not None:
                 sys.exit(f"{label}:{k}: a segment after the end marker")
-            cur = [m.group(1), None, []]
+            cur = [m.group(1), None, [], {}]
             segs.append(cur)
         elif kind == "end":
             end, cur = int(m.group(1), 16), None
         elif cur is None:
             sys.exit(f"{label}:{k}: outside a segment")
-        elif kind == "start":
-            cur[1] = int(m.group(1), 16)
+        elif kind in ("start", "key"):
+            if m.group(1) in cur[3]:  # YAML keeps the last of two equal keys: splat would see another segment
+                sys.exit(f"{label}:{k}: a second '{m.group(1)}' in segment {cur[0]}")
+            cur[3][m.group(1)] = m.group(2)
+            if kind == "start":
+                cur[1] = int(m.group(2), 16)
         elif kind == "entry":
             a, typ, n = int(m.group(1), 16), m.group(2), m.group(3)
             prev = [x[0] for x in cur[2] if x[1] not in ("bss", ".bss")]
@@ -101,7 +107,23 @@ def segments(text, label):
             cur[2].append((a, typ, n))
     if end is None:
         sys.exit(f"{label}: no end marker")
-    return segs, end
+    seen = [x[0] for x in segs]
+    for name in CODE_SEGS:
+        if seen.count(name) != 1 or next(x for x in segs if x[0] == name)[3].get("type") != "code":
+            sys.exit(f"{label}: needs exactly one segment {name} of type code")
+    return [x[:3] for x in segs], end
+
+
+def code_bytes(text, label):
+    """{code segment: its code bytes}: from the segment's start to its first data entry (or its end)."""
+    segs, end = segments(text, label)
+    starts = sorted(s[1] for s in segs if s[1] is not None) + [end]
+    out = {}
+    for name, start, subs in segs:
+        if name in CODE_SEGS:
+            nxt = min([x for x in starts if x > start] or [start])
+            out[name] = min([a for a, typ, _ in subs if typ not in ("c", "hasm", "asm")] + [nxt]) - start
+    return out
 
 
 def code_entries(text, label):
@@ -151,16 +173,24 @@ def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     base, head = Path(sys.argv[1]), Path(sys.argv[2])
-    us_moved, bu, hu = moves(base, head)
     bad = []
-    for lp in sorted(head.glob("unmatched.*.txt")):
-        ver = lp.name.split(".")[1]
-        bl, by, hy = base / lp.name, base / f"conker.{ver}.yaml", head / f"conker.{ver}.yaml"
+    us_moved, bu, hu = moves(base, head)
+    vers = sorted({p.name.split(".")[1] for d in (base, head) for p in d.glob("unmatched.*.txt")})
+    for ver in vers:
+        bl, by = base / f"unmatched.{ver}.txt", base / f"conker.{ver}.yaml"
+        lp, hy = head / f"unmatched.{ver}.txt", head / f"conker.{ver}.yaml"
+        if not lp.exists() or not hy.exists():
+            bad.append(f"{ver}: the change deletes unmatched.{ver}.txt or conker.{ver}.yaml")
+            continue
         h_code = code_entries(read(hy), hy.name)
         if not bl.exists() or not by.exists():
             print(f"{ver}: new in this change, not compared")
             continue
         b_code = code_entries(read(by), f"base {by.name}")
+        # the code of a version is fixed by its ROM: its segments keep their code bytes
+        b_tot, h_tot = code_bytes(read(by), f"base {by.name}"), code_bytes(read(hy), hy.name)
+        if b_tot != h_tot:
+            bad.append(f"{ver}: the code segments' bytes change: {h_tot} (base {b_tot})")
         # a move counts in this version only if the new name is new to its yaml too
         moved = {o: n for o, n in us_moved.items() if n not in b_code}
         old_list, new_list = set(names(read(bl))), names(read(lp))
