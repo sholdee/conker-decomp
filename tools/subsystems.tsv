@@ -456,6 +456,7 @@ src/game/Model/PartsReset/partsreset.c	model	object parts state reset and per-le
 src/game/Model/Reflection/reflection.c	model	reflections: mirrored model matrices queue and draw
 src/game/Model/VertexColour/vertexcolour.c	model	model vertex colour copy
 src/game/Mp/MpGame/mpgame.c	mp	split from game_B4080.c; same subsystem
+src/game/Mp/LinkGroupOps/linkgroupops.c	mp	link groups: find a linked entry, clear a group, fire a group
 src/game/Mp/Race/race.c	mp	multiplayer game state, zones, racers
 src/game/Os/ContInit/continit.c	os	osContInit copy
 src/game/Os/EepromLongRead/eepromlongread.c	os	EEPROM long read loop

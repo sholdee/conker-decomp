@@ -2306,9 +2306,9 @@ mp_takeOverPlayer	0x1508E89C	756	game	c		build/src/game/Mp/MpGame/mpgame.c.o
 mp_sendPlayerCommand	0x1508EB90	104	game	c		build/src/game/Mp/MpGame/mpgame.c.o
 mp_sendPlayerCommand14	0x1508EBF8	100	game	c		build/src/game/Mp/MpGame/mpgame.c.o
 mp_sendPlayerCommand61	0x1508EC5C	100	game	c		build/src/game/Mp/MpGame/mpgame.c.o
-mp_findLinkedEntry	0x1508ECC0	252	game	c		build/src/game/Mp/MpGame/mpgame.c.o
-mp_clearLinkGroup	0x1508EDBC	80	game	c		build/src/game/Mp/MpGame/mpgame.c.o
-mp_fireLinkGroup	0x1508EE0C	372	game	c		build/src/game/Mp/MpGame/mpgame.c.o
+mp_findLinkedEntry	0x1508ECC0	252	game	c		build/src/game/Mp/LinkGroupOps/linkgroupops.c.o
+mp_clearLinkGroup	0x1508EDBC	80	game	c		build/src/game/Mp/LinkGroupOps/linkgroupops.c.o
+mp_fireLinkGroup	0x1508EE0C	372	game	c		build/src/game/Mp/LinkGroupOps/linkgroupops.c.o
 math_rotateAroundY	0x1508EF80	224	game	c		build/src/game/Math/RotateAroundY/rotatearoundy.c.o
 hud_resetBubbles	0x1508F060	68	game	c		build/src/game/Hud/PlayerOverlay/playeroverlay.c.o
 hud_updateOverlay	0x1508F0A4	48	game	c		build/src/game/Hud/PlayerOverlay/playeroverlay.c.o

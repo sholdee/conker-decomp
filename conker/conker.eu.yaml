@@ -526,6 +526,7 @@ segments:
       - [0xB37F0, c, game/Path/PathGraph/pathgraph]
       - [0xB4850, c, game/Mp/Race/race]
       - [0xB7840, c, game/Mp/MpGame/mpgame]
+      - [0xBC930, c, game/Mp/LinkGroupOps/linkgroupops]
       - [0xBCBF0, c, game/Math/RotateAroundY/rotatearoundy]
       - [0xBCCD0, c, game/Hud/PlayerOverlay/playeroverlay]
       - [0xC24E0, c, game/Sprite/PointGroup/pointgroup]

@@ -4,10 +4,12 @@
 #include "conker/math.h"
 
 /*
- * This unit's .data and .bss, by their place between game/Mp/MpGame/mpgame's and game/Hud/PlayerOverlay/playeroverlay's: no function
- * here reads them. gScriptOperandSlots is read by the hand-written script_runTask (game/Script/ScriptInterp/scriptinterp.s);
- * gLinkGroupCount and gLinkGroups by the link-group functions at the end of game/Mp/MpGame/mpgame (player_loadLinkGroups
- * in game/Player/LinkGroups/linkgroups fills them).
+ * This unit's .data and .bss, by their place between game/Mp/MpGame/mpgame's and
+ * game/Hud/PlayerOverlay/playeroverlay's (game/Mp/LinkGroupOps/linkgroupops, the object just before
+ * this one, has no data): no function here reads them. gScriptOperandSlots is read by the hand-written
+ * script_runTask (game/Script/ScriptInterp/scriptinterp.s); gLinkGroupCount and gLinkGroups by the
+ * link-group functions of game/Mp/LinkGroupOps/linkgroupops (player_loadLinkGroups in
+ * game/Player/LinkGroups/linkgroups fills them).
  */
 u8 D_80087350[5] = { 0, 2, 4, 6, 8 }; /* not referenced */
 /* 40 bytes: gLinkGroupCount follows at 0x80087380 */
