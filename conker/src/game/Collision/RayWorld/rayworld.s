@@ -238,7 +238,7 @@ glabel collision_castRayWorld
     /* DA1A0 150ACCF0 24010004 */   addiu     $at, $zero, 0x4
     /* DA1A4 150ACCF4 1181FFC0 */  beq        $t4, $at, func_150ACBF8
     /* DA1A8 150ACCF8 00000000 */   nop
-    /* DA1AC 150ACCFC 0D42B4D9 */  jal        func_150AD364
+    /* DA1AC 150ACCFC 0D42B4D9 */  jal        collision_testRayMapTri
     /* DA1B0 150ACD00 00000000 */   nop
     /* DA1B4 150ACD04 0942B2FE */  j          func_150ACBF8
     /* DA1B8 150ACD08 00000000 */   nop
@@ -562,7 +562,7 @@ glabel collision_castRayWorld
     /* DA640 150AD190 24010004 */   addiu     $at, $zero, 0x4
     /* DA644 150AD194 11810007 */  beq        $t4, $at, .L150AD1B4
     /* DA648 150AD198 00000000 */   nop
-    /* DA64C 150AD19C 0D42B4D9 */  jal        func_150AD364
+    /* DA64C 150AD19C 0D42B4D9 */  jal        collision_testRayMapTri
     /* DA650 150AD1A0 00000000 */   nop
     /* DA654 150AD1A4 10400003 */  beqz       $v0, .L150AD1B4
     /* DA658 150AD1A8 00000000 */   nop
@@ -694,7 +694,7 @@ glabel collision_castRayWorld
     /* DA80C 150AD35C 03E00008 */  jr         $ra
     /* DA810 150AD360 00000000 */   nop
 
-glabel func_150AD364
+glabel collision_testRayMapTri
     /* DA814 150AD364 440CD000 */  mfc1       $t4, $f26
     /* DA818 150AD368 3C08800E */  lui        $t0, %hi(gCurMapTris)
     /* DA81C 150AD36C 8D08BE3C */  lw         $t0, %lo(gCurMapTris)($t0)

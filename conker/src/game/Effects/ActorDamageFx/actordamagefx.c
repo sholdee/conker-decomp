@@ -255,7 +255,7 @@ s32 effect_spawnSmallYawColorSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, s
 }
 
 /* Effect 0 at the ground below the actor's bone on `side` when strength is at least 115, then
-   effect D_8008FD04[0]() there. */
+   effect gKindSplatTexturePickers[0]() there. */
 void effect_spawnKind0FootprintAndSplash(s32 actor, s32 side, s32 strength) {
     Vec3f pos;
     CollisionHit hit;
@@ -265,13 +265,13 @@ void effect_spawnKind0FootprintAndSplash(s32 actor, s32 side, s32 strength) {
             if (strength >= 115) {
                 effect_spawnSplashSpray(0, &pos, hit.material, 1.0f, 1.0f);
             }
-            effect_spawnFootprint(D_8008FD04[0](), &hit, strength * (1.0f / 130.0f),
+            effect_spawnFootprint(gKindSplatTexturePickers[0](), &hit, strength * (1.0f / 130.0f),
                           (u32)(((Actor *)actor)->theta * (256.0f / 360.0f)), &pos, side);
         }
     }
 }
 
-/* Effect D_8008FD04[6]() at the ground below the actor's bone on `side`, plus effect 6 there when
+/* Effect gKindSplatTexturePickers[6]() at the ground below the actor's bone on `side`, plus effect 6 there when
    strength is at least 115. */
 void effect_spawnKind6FootprintAndSplash(s32 actor, s32 side, s32 strength) {
     Vec3f pos;
@@ -279,7 +279,7 @@ void effect_spawnKind6FootprintAndSplash(s32 actor, s32 side, s32 strength) {
 
     if (((Actor *)actor)->ob_matrix_ptr != NULL) {
         if (effect_getFootPos(&pos, (Actor *)actor, &hit, side) != 0) {
-            effect_spawnFootprint(D_8008FD04[6](), &hit, strength * (1.0f / 130.0f),
+            effect_spawnFootprint(gKindSplatTexturePickers[6](), &hit, strength * (1.0f / 130.0f),
                           (u32)(((Actor *)actor)->theta * (256.0f / 360.0f)), &pos, side);
             if (strength >= 115) {
                 effect_spawnSplashSpray(6, &pos, hit.material, 1.0f, 1.0f);
@@ -288,7 +288,7 @@ void effect_spawnKind6FootprintAndSplash(s32 actor, s32 side, s32 strength) {
     }
 }
 
-/* Effect D_8008FD04[11]() at the ground below the actor's bone on `side`, plus effect 0xB there when
+/* Effect gKindSplatTexturePickers[11]() at the ground below the actor's bone on `side`, plus effect 0xB there when
    strength is at least 115. */
 void effect_spawnKind11FootprintAndSplash(s32 actor, s32 side, s32 strength) {
     Vec3f pos;
@@ -296,7 +296,7 @@ void effect_spawnKind11FootprintAndSplash(s32 actor, s32 side, s32 strength) {
 
     if (((Actor *)actor)->ob_matrix_ptr != NULL) {
         if (effect_getFootPos(&pos, (Actor *)actor, &hit, side) != 0) {
-            effect_spawnFootprint(D_8008FD04[11](), &hit, strength * (1.0f / 130.0f),
+            effect_spawnFootprint(gKindSplatTexturePickers[11](), &hit, strength * (1.0f / 130.0f),
                           (u32)(((Actor *)actor)->theta * (256.0f / 360.0f)), &pos, side);
             if (strength >= 115) {
                 effect_spawnSplashSpray(0xB, &pos, hit.material, 1.0f, 1.0f);

@@ -1,7 +1,7 @@
 # Texture-format evidence for the named stragglers (viewer/src/formats/texture/evidence/named.ts).
 # Each row counts distinct events (tag uNNN): one row per distinct (level, tag, values) in OUT/tally/distinct.tsv.
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/tex100-named.tsv --out <dir outside the repo> --input walk --frames 4600 L20
-# 210: every texture id the game asks texture_getAddress for, with the caller (D_800917B8 = 0x14C is the dino
+# 210: every texture id the game asks texture_getAddress for, with the caller (gUvWobbleTexId = 0x14C is the dino
 #      arena's UV wobble texture; D_800917BC[7] = 0x14D-0x153 follow it in texturetables.c).
 texture_getAddress	entry	u210	index; dyn_caller()
 # 211: the texture-table entries actor_bindSwapTextures puts on segments 6, 7 (texIndex) and 10, 11 (swapTexture):

@@ -44,7 +44,7 @@ static u8 gHudSlotAlphas[4]; /* alpha of each player slot */
 /* Per-mode (gFrontEndState) overlay drawers, called by hud_drawModeOverlay. */
 Gfx *(*gHudModeOverlayDrawers[13])(Gfx *) = {
     hud_drawSinglePlayerHud, NULL, NULL, hud_drawMenuOverlay, NULL, NULL, hud_drawResults,
-    NULL, NULL, NULL, NULL, func_151EBB50, NULL,
+    NULL, NULL, NULL, NULL, hud_drawStartupScene, NULL,
 };
 
 /* Per-mode (gFrontEndState) HUD drawers, called by hud_drawMain. */
@@ -1055,7 +1055,7 @@ Gfx *hud_drawFadingMessage(Gfx *gfx) {
 }
 
 /* Draws a timed full-screen sequence over black: a growing title, a page of text lines, then an image. */
-Gfx *func_151EBB50(Gfx *gfx) {
+Gfx *hud_drawStartupScene(Gfx *gfx) {
     s32 alpha;
     f32 scale;
 
@@ -1214,10 +1214,10 @@ Gfx *hud_drawDemoScreen(Gfx *gfx) {
     }
 
     gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, 0xFF);
-    gfx = hud_drawSprite(gfx, &D_80091804, 0x92, 0xCB, 5, 2, 1.0f, 0);
+    gfx = hud_drawSprite(gfx, &gDemoScreenSprite, 0x92, 0xCB, 5, 2, 1.0f, 0);
     gDPSetCombine(gfx++, 0xFFD3FF, 0xFFA6FF7F);
     gDPSetEnvColor(gfx++, 0x20, 0xFF, 0x20, gMenuPulse);
-    gfx = hud_drawSprite(gfx, &D_80091810, 0x92, 0xCB, 5, 2, 1.0f, 0);
+    gfx = hud_drawSprite(gfx, &gDemoScreenPulseSprite, 0x92, 0xCB, 5, 2, 1.0f, 0);
     gfx = sprite_endDraw(gfx);
 
     alpha = 0x1EA - gDemoInputIndex;
@@ -1292,11 +1292,11 @@ Gfx *hud_drawMenuOverlay(Gfx *gfx) {
 
 /* Draws the multi-page screen selected by gMenuState: page images, a rotating list, or per-slot panels. */
 Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
-    static u8 *D_800900D8[8] = {
+    static u8 *gModeMenuPageImages[8] = {
         (u8 *)0x831, (u8 *)0x884, (u8 *)0x8A4, (u8 *)0x80B, (u8 *)0x7BC, (u8 *)0x7B9, (u8 *)0x822, (u8 *)0x808,
     };
-    static s8 D_800900F8 = 0;
-    static u8 *D_800900FC[5] = { (u8 *)0x7C0, (u8 *)0x7C6, (u8 *)0x7CF, (u8 *)0x825, (u8 *)0x81C };
+    static s8 gModeMenuShownPage = 0;
+    static u8 *gModeMenuListImages[5] = { (u8 *)0x7C0, (u8 *)0x7C6, (u8 *)0x7CF, (u8 *)0x825, (u8 *)0x81C };
     s32 fadeAlpha;
     s32 alpha;
     s32 pad; // matching: stack slot
@@ -1330,11 +1330,11 @@ Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
     progress = state->pathProgress;
     if (0.0f == state->pathProgress && 0.0f == state->pathSpeed) {
         page = state->displayedStop;
-        D_800900F8 = page;
+        gModeMenuShownPage = page;
     } else {
         page = state->displayedStop;
         if (page == 0 && state->pathSpeed < 0.0f) {
-            D_800900F8 = 4;
+            gModeMenuShownPage = 4;
         }
     }
     if (page == 0) {
@@ -1342,7 +1342,7 @@ Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
         alpha = 0xFF - (s32)(progress * 300.0f);
     } else {
         alpha = fadeAlpha;
-        if (D_800900F8 == 4) {
+        if (gModeMenuShownPage == 4) {
             sc = 68.0f;
         } else {
             sc = 76.0f;
@@ -1350,16 +1350,16 @@ Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
         y = 0x6A - (s32)(progress * sc);
     }
     if (state->prevPage != 3) {
-        if (alpha > 0 && *(image = &D_800900D8[D_800900F8]) != NULL) {
+        if (alpha > 0 && *(image = &gModeMenuPageImages[gModeMenuShownPage]) != NULL) {
             gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, alpha);
             diff = 2;
-            if (D_800900F8 == 4) {
+            if (gModeMenuShownPage == 4) {
                 scale = 0.8000000119f;
                 v = 2;
             } else {
                 scale = 1.0f;
                 v = 1;
-                if (D_800900F8 != 0) {
+                if (gModeMenuShownPage != 0) {
                     diff = 3;
                 }
             }
@@ -1405,7 +1405,7 @@ Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
                     gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, listAlpha);
                     mid = (diff >> 1) + prev;
                     sc = diff / 32.0f;
-                    gHudSprite.texId = D_800900FC[j];
+                    gHudSprite.texId = gModeMenuListImages[j];
                     gfx = hud_drawSprite(gfx, &gHudSprite, 0x53, mid, 2, 1, sc, -1);
                     if (D_8008FDE8 == 0.0f && i == 5 && gPauseCursor == 0) {
                         v = (gTotalTicks * 2) & 0x7F;
@@ -1417,7 +1417,7 @@ Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
                             v = 0xFF;
                         }
                         gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, v);
-                        gHudSprite.texId = D_800900FC[j] + 2;
+                        gHudSprite.texId = gModeMenuListImages[j] + 2;
                         gfx = hud_drawSprite(gfx, &gHudSprite, 0x53, mid, 2, 1, sc, -1);
                     }
                 }

@@ -182,7 +182,7 @@ The game builds a collision quadtree of map 0 (level model 0's triangles) at loa
 leaves in the same order (`collision_getZoneLeafIndex`).
 
 The bitmap has one row per leaf and one bit per node. When the camera enters leaf L
-(`collision_updateCameraZone`), `func_150A6760` decodes row L and stores bit j in bit `view` of node j's first
+(`collision_updateCameraZone`), `collision_applyCameraZoneVisibility` decodes row L and stores bit j in bit `view` of node j's first
 halfword; `gfx_copyLevelDlCulled` skips a node, with its subtree, when that bit is set. So a set bit hides node
 j from a camera in leaf L. The view bits of the nodes, the frustum test of their boxes and the zone culling of the
 objects and actors that read them are in [levels.md](levels.md), "Visibility".

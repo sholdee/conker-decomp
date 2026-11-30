@@ -493,7 +493,7 @@ s32 effect_spawnCheeseFallBreakUp(Actor *actor) {
 }
 
 /* Actor id 0x20: sometimes spawns one 0x29E9 particle moving forward or backward along unk76. */
-s32 func_150BCBBC(Actor *actor) {
+s32 effect_throwCheeseParticle(Actor *actor) {
     f32 width;
     f32 height;
     s32 count;

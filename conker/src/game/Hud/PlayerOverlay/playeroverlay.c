@@ -545,7 +545,7 @@ Gfx *hud_drawBubbles(Gfx *gfx) {
     for (i = 0; i < 6; i++) {
         if (gHudBubbles[i].state == 1 || gHudBubbles[i].state == 2) {
             if (first) {
-                texture_getAddress(D_80091840.addr, &tex, 3, 0);
+                texture_getAddress(gHudBubbleTexture.addr, &tex, 3, 0);
                 first = FALSE;
                 gfx = sprite_loadDescFrame(gfx, &D_800903D4, 0, &sprite, 0, 0, 0, 2, 3);
             }
@@ -575,7 +575,7 @@ Gfx *hud_drawBubbles(Gfx *gfx) {
             sprite.flags = flags;
             if (first) {
                 first = FALSE;
-                gfx = sprite_loadDescFrame(gfx, &D_80091840, 0, &sprite, 0, 0, 0, 2, 3);
+                gfx = sprite_loadDescFrame(gfx, &gHudBubbleTexture, 0, &sprite, 0, 0, 0, 2, 3);
             }
             gfx = sprite_drawScreen(gfx, &sprite, x, y);
             timer = gHudBubbles[i].timer;

@@ -573,7 +573,7 @@ s32 collision_findMeshFloorNear(s32 x, s32 y, s32 z, s32 *outTri) {
 }
 
 /*
- * Updates the current zone for camera `index` from its position, calling func_150A6760 when it
+ * Updates the current zone for camera `index` from its position, calling collision_applyCameraZoneVisibility when it
  * entered a different zone.
  */
 void collision_updateCameraZone(s32 index) {
@@ -598,10 +598,10 @@ void collision_updateCameraZone(s32 index) {
     cameraZone = &gViewCameraZones[index];
     if (zone != *cameraZone) {
         *cameraZone = zone;
-        func_150A6760(index);
+        collision_applyCameraZoneVisibility(index);
     }
     if (level == LEVEL_W3_HAUNTED_HOUSE) {
-        func_150F33F8(index);
+        particle_updateHauntedHouseHiddenZone(index);
     }
 }
 

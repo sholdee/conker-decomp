@@ -18,7 +18,7 @@ struct AnchoredTrail;
 static s32 (*gAnchorUpdateProcs[])(AnchoredTrailEmitter *) = { trail_updateBoneAnchor };
 static void (*gAnchorMessageProcs[])(AnchoredTrailEmitter *, TrailBoneLink *, u8) = { trail_onBoneAnchorMessage };
 /* The extra checks of a bone link (TrailBoneLink.condition). */
-static s32 (*gAnchorConditionProcs[])(AnchoredTrailEmitter *) = { func_151D7724, func_151D7770, trail_checkAnchorInWater };
+static s32 (*gAnchorConditionProcs[])(AnchoredTrailEmitter *) = { trail_checkCarlAndQuentinAnchor, trail_checkDonWeasoAnchor, trail_checkAnchorInWater };
 
 /* Per TrailBoneLink.bone: the anchor point in the bone's space, and the bone matrix it is on. */
 static const Vec3f gTrailBoneAnchors[7] = {
@@ -186,7 +186,7 @@ s32 trail_updateBoneAnchor(AnchoredTrailEmitter *emitter) {
 }
 
 /* Condition 0: the anchor is invalid while hiddenParts bit 1 is set or unk84 is 4, 10 or 12. */
-s32 func_151D7724(AnchoredTrailEmitter *emitter) {
+s32 trail_checkCarlAndQuentinAnchor(AnchoredTrailEmitter *emitter) {
     Actor *actor = emitter->link.actor;
     TrailAnchor *anchor = &emitter->anchor;
 
@@ -197,7 +197,7 @@ s32 func_151D7724(AnchoredTrailEmitter *emitter) {
 }
 
 /* Condition 1: the anchor is invalid while the actor's unk84 is 0. */
-s32 func_151D7770(AnchoredTrailEmitter *emitter) {
+s32 trail_checkDonWeasoAnchor(AnchoredTrailEmitter *emitter) {
     TrailAnchor *anchor = &emitter->anchor;
     Actor *actor = emitter->link.actor;
 

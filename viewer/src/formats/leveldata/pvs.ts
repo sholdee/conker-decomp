@@ -2,8 +2,8 @@
 // src/game/Collision/QuadTree/quadtree.c). Entry 2*level is a Huffman-coded bit matrix, entry 2*level+1 the
 // code table it is coded with. The matrix has one row per leaf of the map-0 collision quadtree and one bit per
 // quadtree node: for a camera in leaf L (gViewCameraZones, collision_updateCameraZone in
-// src/game/Collision/Floor/floor.c), func_150A6760 (src/game/Collision/PropBoxQuery/propboxquery.s) decodes row L
-// and copies bit j into bit `view` of node j's first halfword (QuadNode.minY / ZoneNode.unk0, whose low bits
+// src/game/Collision/Floor/floor.c), collision_applyCameraZoneVisibility (src/game/Collision/PropBoxQuery/propboxquery.s) decodes row L
+// and copies bit j into bit `view` of node j's first halfword (QuadNode.minY / ZoneNode.hiddenViews, whose low bits
 // collision_collectBoxTris leaves clear). gfx_copyLevelDlCulled (src/game/Gfx/CullLevelDl/cullleveldl.s) skips a
 // node, and so its subtree, when that bit is set: a set bit hides node j from a camera in leaf L.
 //
@@ -153,7 +153,7 @@ export const pvsStride = (nodeCount: number): number => ((((nodeCount + 7) / 8) 
  * Decodes the bitmap. Without the quadtree the row count is found from the stream: the largest leaf count whose
  * rows fit, which must leave fewer than 8 bits (the last byte's padding) or a run of zero bits that no code starts.
  */
-// src: src/game/Zone/CodeTree/codetree.s:func_150183D0 (row index), src/game/Collision/PropBoxQuery/propboxquery.s:func_150A6760 (row decode)
+// src: src/game/Zone/CodeTree/codetree.s:func_150183D0 (row index), src/game/Collision/PropBoxQuery/propboxquery.s:collision_applyCameraZoneVisibility (row decode)
 export function decodePvs(bitmap: Uint8Array, codesFile: Uint8Array, p: Parts, leafCountHint?: number): PvsBitmap {
   const codes = readPvsCodes(codesFile, newParts());
   const tree = buildCodeTree(codes.codes);
@@ -207,7 +207,7 @@ export function decodePvs(bitmap: Uint8Array, codesFile: Uint8Array, p: Parts, l
   for (let i = 0; i < used; i++) rows[i] = symbols[i];
   const rowBits: number[] = [];
   const rowSetCounts: number[] = [];
-  // func_150A6760 stops after nodeCount bits, so the rest of each row is never looked at. The bits up to the next
+  // collision_applyCameraZoneVisibility stops after nodeCount bits, so the rest of each row is never looked at. The bits up to the next
   // byte boundary are zero in every ROM (a check on nodeCount); the whole bytes after that hold stale encoder
   // bytes in a few levels (rowPadSet counts their set bits).
   let partialSet = 0;

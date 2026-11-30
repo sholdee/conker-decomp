@@ -259,84 +259,84 @@ Gfx *text_drawString(Gfx *gfx, f32 x, f32 y, u8 *str, u8 r, u8 g, u8 b, u8 a, f3
                 gTextWaveOn = 1;
                 break;
             case 0xA8:
-                tex = &D_800915DC;
+                tex = &gTextIconA8Texture;
                 frame = 0;
                 break;
             case 0xA9:
-                tex = &D_800915EC;
+                tex = &gTextIconA9Texture;
                 frame = 0;
                 break;
             case 0xAE:
-                tex = &D_800915FC;
+                tex = &gTextIconAETexture;
                 frame = 0;
                 break;
             case 0xAF:
-                tex = &D_8009160C;
+                tex = &gTextIconAFTexture;
                 frame = 0;
                 break;
             case 0xB0:
-                tex = &D_8009161C;
+                tex = &gTextIconB0Texture;
                 frame = 0;
                 break;
             case 0xAA:
-                tex = &D_8009162C;
+                tex = &gTextIconAATexture;
                 frame = 0;
                 break;
             case 0xAB:
-                tex = &D_8009163C;
+                tex = &gTextIconABTexture;
                 frame = 0;
                 break;
             case 0xAC:
-                tex = &D_8009164C;
+                tex = &gTextIconACTexture;
                 frame = 0;
                 break;
             case 0xAD:
-                tex = &D_8009165C;
+                tex = &gTextIconADTexture;
                 frame = 0;
                 break;
             case 0xB2:
-                tex = &D_800916AC;
+                tex = &gTextIconB2Texture;
                 frame = (gTextAnimClock >> 8) & 3;
                 break;
             case 0xB4:
-                tex = &D_800916C8;
+                tex = &gTextIconB4Texture;
                 frame = (gTextAnimClock >> 8) & 3;
                 break;
             case 0xB3:
-                tex = &D_800916E4;
+                tex = &gTextIconB3Texture;
                 frame = (gTextAnimClock >> 8) & 3;
                 break;
             case 0xB5:
-                tex = &D_80091700;
+                tex = &gTextIconB5Texture;
                 frame = (gTextAnimClock >> 8) & 3;
                 break;
             case 0xB6:
-                tex = &D_80091710;
+                tex = &gTextIconB6Texture;
                 frame = 0;
                 break;
             case 0xB7:
-                tex = &D_80091720;
+                tex = &gTextIconB7Texture;
                 frame = 0;
                 break;
             case 0xB8:
-                tex = &D_80091730;
+                tex = &gTextIconB8Texture;
                 frame = 0;
                 break;
             case 0xB9:
-                tex = &D_80091740;
+                tex = &gTextIconB9Texture;
                 frame = 0;
                 break;
             case 0xBA:
-                tex = &D_80091750;
+                tex = &gTextIconBATexture;
                 frame = 0;
                 break;
             case 0xBB:
-                tex = &D_80091764;
+                tex = &gTextIconBBTexture;
                 frame = (gTextAnimClock >> 10) & 1;
                 break;
             case 0xB1:
                 frame = (gTextAnimClock >> 8) % 10;
-                tex = &D_80091690;
+                tex = &gTextIconB1Texture;
                 break;
         }
         gDPPipeSync(gfx++);

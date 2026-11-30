@@ -475,8 +475,9 @@ scripts' 4772 query and command calls with a constant class and opcode, 4653 sho
 because the code does not show what they mean. The US call counts are in brackets.
 - Class 1 cutscene, query 6 (6): the same body as query 3. Nothing tells why there are two.
 - Class 2 actor, commands 0x0D (the case of 0x0C) and 0x52, 0x5E (one empty case): a shared or empty case has no name of
-  its own. Commands 0x1A, 0x22, 0x29, 0x58, 0x70, 0x75 (16), 0x7B: they write a field that has no name
-  (`unk20A`, `unk2D8`, `unk251`, `unk140`, `mv->unk128`, `unk2F8`, `mv->unk1AF`). Commands 0x6A, 0x6B: bits of
+  its own. Commands 0x22, 0x29, 0x58, 0x70, 0x75 (16): they write a field that has no name
+  (`unk2D8`, `unk251`, `unk140`, `mv->unk128`, `unk2F8`). Commands 0x1A and 0x7B write the newly named
+  `widenAmount` and `mv->touchRadiusScale`; their opcodes have no names yet. Commands 0x6A, 0x6B: bits of
   `unk101`. Commands 0x6C (9), 0x6D (2): they call `func_15063404`, `func_15063570` and `func_150634E4`, which
   have no names. Command 0x78 (8): a switch on `a[0]` with six unrelated actions.
 - Class 2 actor, queries 0xA2 (1), 0xAD, 0xD1, 0xD2, 0xD9 (1), 0xF3 (2): they read a field that has no name
@@ -485,7 +486,7 @@ because the code does not show what they mean. The US call counts are in bracket
   with `lifting` and no `- 100`, maybe an original bug.
 - Class 3 object, query 22 (1): `object_status & 4`. The code does not show how it differs from query 19.
 - Class 4 zone, queries 8 (4) and 9 (2): `data2` has no single meaning across the zone types.
-- Class 5 task, command 13 (2): `D_800DDE38 = 1`, a global with no name. Command 21 (1): calls `func_151E4DC4`.
+- Class 5 task, command 13 (2): `gLevelOpeningMode = 1`, a global with no name. Command 21 (1): calls `func_151E4DC4`.
   Query 29 (16): a mask of the players whose `gDefaultCharacters[j]` is not 10; the meaning of character value 10
   is not known. Query 37 (2): an unnamed bit of `gMatchFlags`. Query 41 (6): `gFrontEndState == 2`; the front-end
   states have no names.
@@ -608,5 +609,5 @@ the 0xBC escape's argument is drawn as a glyph by `text_drawString` and skipped 
 icon chain ([font.md](font.md)); the shared ECTS bank map (`versions.ts` `banks`); the part sets and attachment
 matrices ([models.md](models.md)); cutscene targets to character types ([cutscene.md](cutscene.md), Playback).
 
-Rename candidates that the docs listed as questions (`D_800DD2EA`/`D_800DD2EE` in `fog.c`, `Actor.unk1F4`/`unk1F8`/`unk1FC`)
+Rename candidates that the docs listed as questions (`D_800DD2EA`/`D_800DD2EE` in `fog.c`, `Actor.unk1F4`/`unk1FC`; `unk1F8` is now `rootMotionPos`)
 belong to the rename pass, not here (`gFogStart`, `gFogEnd` and `ExpressionRecord.morphTarget` are applied).

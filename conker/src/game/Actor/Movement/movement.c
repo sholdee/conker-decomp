@@ -104,11 +104,11 @@ void (*gActorUpdateHandlers[])(Actor *) = {
     actor_updateProjectile, actor_updateInert, func_15052458, func_150B12FC,
     actor_updateFadingOut, actor_updateFlyer, func_150B19E0, func_150B17DC,
     actor_updatePathFollower, actor_updateDeathEffect, NULL, func_15052EF0,
-    actor_updateWhirlpool, actor_updateCommon, func_150548E4, func_150C3994,
+    actor_updateWhirlpool, actor_updateCommon, actor_triggerOwnerWhenStoodOn, func_150C3994,
     func_150C3994, player_updateFlying, NULL, NULL,
-    particle_updateRolling, actor_removeIfDead, func_150E0BE0, actor_removeAtAnimEnd,
+    particle_updateRolling, actor_removeIfDead, effect_updatePushableActor, actor_removeAtAnimEnd,
     actor_updateWeaponProp, NULL, weapon_updateTank, actor_updateMount,
-    func_150D7928, actor_updateAnimProjectile, NULL, weapon_updateHidden,
+    effect_updateRideableActor, actor_updateAnimProjectile, NULL, weapon_updateHidden,
     actor_updateFollower, weapon_releaseTankCamera, particle_updateBomb, actor_updateFrozenRemoval,
     actor_updateSpinDown, actor_updateOverEdge, actor_updateSinkAway,
 };
@@ -3649,7 +3649,7 @@ void actor_updateProjectile(Actor *obj) {
 void actor_updateInert(Actor *obj) {
 }
 
-void func_150548E4(Actor *obj) {
+void actor_triggerOwnerWhenStoodOn(Actor *obj) {
     Actor *owner;
     s32 sfx;
     s32 i;

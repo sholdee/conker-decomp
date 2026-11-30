@@ -134,12 +134,12 @@ void light_applyZone(s32 index) {
  * `id` is the callback's own index in the table; some use it to pick an entry of a small local table.
  */
 
-void func_150095D8(PointLight *light, s32 id) {
-    func_1516127C(light, 255, 1);
+void light_cbPulseBase50(PointLight *light, s32 id) {
+    light_createPulseBase50(light, 255, 1);
 }
 
-void func_15009600(PointLight *light, s32 id) {
-    func_15161334(light, 255, 1);
+void light_cbJitterMid20(PointLight *light, s32 id) {
+    light_createJitterMid20(light, 255, 1);
 }
 
 void func_15009628(PointLight *light, s32 id) {
@@ -154,7 +154,7 @@ void func_15009628(PointLight *light, s32 id) {
     light_createEffect(&header, light, 0, 255, 1);
 }
 
-void func_1500969C(PointLight *light, s32 id) {
+void light_cbMounted(PointLight *light, s32 id) {
     light_createMounted(light, 255, 1);
 }
 
@@ -170,19 +170,19 @@ void func_150096C4(PointLight *light, s32 id) {
     light_createEffect(&header, light, 0, 255, 1);
 }
 
-void func_15009740(PointLight *light, s32 id) {
-    func_15161494(light, 255, 1);
+void light_cbPulseBase127(PointLight *light, s32 id) {
+    light_createPulseBase127(light, 255, 1);
 }
 
 void light_cbFlicker0(PointLight *light, s32 id) {
     light_createFlicker(light, 0, 0, 14, 255, 1);
 }
 
-void func_150097A4(PointLight *light, s32 id) {
-    func_15161540(light, 255, 1);
+void light_cbPulseBase28(PointLight *light, s32 id) {
+    light_createPulseBase28(light, 255, 1);
 }
 
-void func_150097CC(PointLight *light, s32 id) {
+void light_cbFlicker2AlphaModel(PointLight *light, s32 id) {
     LightEffect *effect = light_createFlicker(light, 0, 2, 14, 255, 1);
 
     if (effect != NULL) {
@@ -206,8 +206,8 @@ void light_cbFlickerSound0(PointLight *light, s32 id) {
     light_createFlicker(light, 1, 0, 14, 255, 1);
 }
 
-void func_150098D0(PointLight *light, s32 id) {
-    func_15162034(light, 255, 1);
+void light_cbJitterMid22(PointLight *light, s32 id) {
+    light_createJitterMid22(light, 255, 1);
 }
 
 void light_cbColourCycle1(PointLight *light, s32 id) {
@@ -261,7 +261,7 @@ void light_cbJitter3(PointLight *light, s32 id) {
     light_createJitter(light, 3, 6, 0, 300, 2, 255, 1);
 }
 
-void func_15009BD0(PointLight *light, s32 id) {
+void light_cbColourAnimFollow90(PointLight *light, s32 id) {
     LightEffect *effect;
     LightFollow params;
 
@@ -274,7 +274,7 @@ void func_15009BD0(PointLight *light, s32 id) {
     }
 }
 
-void func_15009C7C(PointLight *light, s32 id) {
+void light_cbColourAnimFollow50(PointLight *light, s32 id) {
     LightEffect *effect;
     LightFollow params;
 
@@ -323,7 +323,7 @@ void light_cbPulse4(PointLight *light, s32 id) {
     light_createPulse(light, 4, 36, 300, 0, 0, 255, 1);
 }
 
-void func_15009F74(PointLight *light, s32 id) {
+void light_cbColourAnimFollow60(PointLight *light, s32 id) {
     LightEffect *effect;
     LightFollow params;
 
@@ -437,7 +437,7 @@ void light_cbJitter21(PointLight *light, s32 id) {
 }
 
 /** Attaches the light to the level object picked by `id` (and by whether level is 6). */
-void func_1500A6D8(PointLight *light, s32 id) {
+void light_cbSwingOnObjectByLevel(PointLight *light, s32 id) {
     LightEffectHeader header;
     LightSwing attachment;
     s32 variant;
@@ -496,17 +496,17 @@ void light_cbFlickerSoundById(PointLight *light, s32 id) {
 
 /* The light callbacks by id (light_runCallback). */
 static void (*gLightCallbacks[89])(PointLight *light, s32 id) = {
-    NULL, func_150095D8, func_15009600, func_15009628,
-    func_15009628, func_15009628, func_15009628, func_1500969C,
+    NULL, light_cbPulseBase50, light_cbJitterMid20, func_15009628,
+    func_15009628, func_15009628, func_15009628, light_cbMounted,
     func_150096C4, func_150096C4, func_150096C4, func_150096C4,
-    func_150096C4, func_15009740, light_cbFlicker0, func_150097A4,
-    func_150097CC, light_cbLampParticle0, light_cbLampParticle1, light_cbSwingingLamps,
-    light_cbFlickerSound0, func_150098D0, light_cbColourCycle1, light_cbJitter1,
+    func_150096C4, light_cbPulseBase127, light_cbFlicker0, light_cbPulseBase28,
+    light_cbFlicker2AlphaModel, light_cbLampParticle0, light_cbLampParticle1, light_cbSwingingLamps,
+    light_cbFlickerSound0, light_cbJitterMid22, light_cbColourCycle1, light_cbJitter1,
     light_cbObjectCycle, light_cbObjectCycle, light_cbObjectCycle, light_cbObjectCycle,
-    light_cbLightning1, light_cbJitter2, light_cbJitter3, func_15009BD0,
-    func_15009C7C, light_cbPulse1, light_cbPulse2, light_cbJitter4,
+    light_cbLightning1, light_cbJitter2, light_cbJitter3, light_cbColourAnimFollow90,
+    light_cbColourAnimFollow50, light_cbPulse1, light_cbPulse2, light_cbJitter4,
     light_cbJitter5, light_cbFlickerSound1, light_cbPulse3, light_cbEmptyEffect,
-    light_cbFlickerSound3, light_cbPulse4, func_15009F74, light_cbPulse5,
+    light_cbFlickerSound3, light_cbPulse4, light_cbColourAnimFollow60, light_cbPulse5,
     light_cbPulse6, light_cbJitter7, light_cbJitter9, light_cbJitter10,
     light_cbJitter11, light_cbFlickerSound4, light_cbPulse7, light_cbLampParticleById,
     light_cbLampParticleById, light_cbLampParticleById, light_cbLampParticleById, light_cbLightning2,
@@ -514,7 +514,7 @@ static void (*gLightCallbacks[89])(PointLight *light, s32 id) = {
     light_cbJitter15, light_cbPulse10, light_cbFlicker5, light_cbPulse11,
     light_cbPulse12, func_1500A55C, light_cbJitter17, light_cbJitter18,
     light_cbJitter19, func_15009A38, func_15009A38, func_15009A38,
-    func_15009A38, func_1500A6D8, func_1500A6D8, func_1500A6D8,
+    func_15009A38, light_cbSwingOnObjectByLevel, light_cbSwingOnObjectByLevel, light_cbSwingOnObjectByLevel,
     light_cbJitter20, light_cbPulse13, light_cbJitter21, light_cbJitter22,
     light_cbSwingOnObject, light_cbSwingOnObject, light_cbSwingOnObject, light_cbSwingOnObject,
     light_cbSwingOnObject, light_cbSwingOnObject, light_cbFlicker6, light_cbFlickerSoundById,

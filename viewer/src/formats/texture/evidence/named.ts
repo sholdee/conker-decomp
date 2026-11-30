@@ -31,7 +31,7 @@ import { isCensusVersion, reachableIdsOnce, unitWordWhy } from './census.ts';
 
 /** US addresses of the texturetables.c words this module reads (read from each ROM with textureWord). */
 export const gCutsceneAttachTexIds_US = 0x80090214;
-export const D_800917B8_US = 0x800917b8;
+export const gUvWobbleTexId_US = 0x800917b8;
 export const D_800917BC_US = 0x800917bc;
 /** gPartSets: 175 PartSet {const PartDef *parts; u8 count} (src/game/Collision/PartSets/partsets.c). */
 export const PART_SET_COUNT = 175;
@@ -420,7 +420,7 @@ function statuses(ctx: EvidenceCtx): LoadStatus[] {
         `att->seg6Id / seg7Id = gCutsceneAttachTexIds[u.partSet.texture])${eu}, and no event of the ${new Set([...picked]).size ? 'cutscene files picks it (they pick ' + [...picked].sort((a, b) => a - b).join(', ') + ')' : 'cutscene files picks any'}`,
     });
   }
-  // D_800917BC[7]: static in texturetables.c (a data-only unit), after D_800917B8 = the dino arena's UV wobble texture.
+  // D_800917BC[7]: static in texturetables.c (a data-only unit), after gUvWobbleTexId = the dino arena's UV wobble texture.
   const vram = ctx.dataVram !== undefined && ctx.tables.textureTablesAt >= 0 ? ctx.dataVram + ctx.tables.textureTablesAt + (D_800917BC_US - 0x80090150) : undefined;
   const ptrs = vram === undefined ? undefined : pointersInto(ctx.ex, vram, 7 * 4);
   if (ptrs === 0)
@@ -432,7 +432,7 @@ function statuses(ctx: EvidenceCtx): LoadStatus[] {
         status: 'never-loaded',
         proof:
           `D_800917BC[${k}] is the only texturetables.c word that names it, and no other source of ids gives it (census.ts); D_800917BC is static in that data-only unit, no .data word points ` +
-          `into it, and the code reads only D_800917B8 before it, by value (uvwobble.c:texture_addUvWobble, levelsetupdinoarena.c)${eu}`,
+          `into it, and the code reads only gUvWobbleTexId before it, by value (uvwobble.c:texture_addUvWobble, levelsetupdinoarena.c)${eu}`,
       });
     }
   return out;

@@ -161,7 +161,7 @@ export function AnimTransport(props: { v: DecodedModel; anim: CharacterAnim | nu
         s.dirty = false;
         if (clip && anim) {
           const r = buildBoneMatrices({ h: clip.header, frames: clip.frames, numFrames: n, frame: s.frame }, bones, { sine: clip.sine ?? undefined });
-          // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_computeBones (D_80088554 / 32768: the actor moves)
+          // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_computeBones (gAnimRootMotion / 32768: the actor moves)
           const dz = s.rootMotion && r.rootMotion && clip.header.rootMotionEnd ? r.rootMotion.value / 32768 : 0;
           vw.setPose(r.matrices, morph.current, [0, 0, dz], { anim: anim.anim, frame: s.frame });
         } else vw.setPose(null, morph.current, [0, 0, 0], { anim: null, frame: 0 });

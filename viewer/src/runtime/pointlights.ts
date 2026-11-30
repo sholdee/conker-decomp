@@ -51,7 +51,7 @@ export interface LightFxInfo {
 
 const T = LIGHT_TABLES;
 
-/** light_createPulse and its fixed-parameter twins (func_1516127C, func_15161494, func_15161540). */
+/** light_createPulse and its fixed-parameter twins (light_createPulseBase50, light_createPulseBase127, light_createPulseBase28). */
 function newPulse(base: number, amplitude: number, phase: number | 'random', speed: number, rng: GameRandom): LightFx {
   return { kind: 'pulse', base: f(base), amplitude: f(amplitude), phase: phase === 'random' ? f(randomFloat(rng) * f(6.283185482)) : f(phase), speed: f(speed) };
 }
@@ -116,7 +116,7 @@ export function createCallbackFx(id: number, rng: GameRandom): { fx: LightFx | n
       // src: light.c:light_createFlash, light_updateFlash: the level starts at 0 and only event 0x33 relights it
       return ported({ kind: 'flash', level: 0 }, 'flash: radius 0 until an event relights it (events are not sent)');
     case 'follow': {
-      // src: levellights.c (func_15009BD0 and the like: LightFollow with effect_newColorAnim), light.c:light_updateColourAnimFollow,
+      // src: levellights.c (light_cbColourAnimFollow90 and the like: LightFollow with effect_newColorAnim), light.c:light_updateColourAnimFollow,
       //      src/game/Effects/ColorAnim/coloranim.c (a new slot starts with blend 0 and phase 0)
       const w = def.follow;
       if (w.animType !== 0 && w.animType !== 1) break;

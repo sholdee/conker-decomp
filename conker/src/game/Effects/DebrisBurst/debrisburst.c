@@ -7,7 +7,7 @@
 
 
 /* Spawns a debris burst plus the follow-up effects at the object's position. */
-void func_151A6C90(Actor *obj, u8 owner, s32 list) {
+void effect_spawnMissileExplosion(Actor *obj, u8 owner, s32 list) {
     Vec3f pos;
     DebrisEmitter emitter;
 

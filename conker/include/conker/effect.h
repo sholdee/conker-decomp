@@ -288,7 +288,7 @@ s32 effect_spawnJointPiece(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 origin
 s32 effect_spawnCheeseParticle(Actor *actor);
 s32 effect_spawnCheeseBreakUp(Actor *actor);
 s32 effect_spawnCheeseFallBreakUp(Actor *actor);
-s32 func_150BCBBC(Actor *actor);
+s32 effect_throwCheeseParticle(Actor *actor);
 s32 effect_bounceOnGround(ModelParticle *obj, f32 x, f32 y, f32 z, f32 floorY);
 void func_150BD070(u8 owner, s32 list);
 
@@ -499,7 +499,7 @@ void effect_handleTintMessageGreenOnly(TintedObject *obj, u8 *state, u8 msg);
 void effect_advanceTexAnimClock(s32 arg0);
 Gfx *effect_bindAnimatedTextures(Gfx *gdl);
 void effect_useHeldItem(Actor *obj, s32 action);
-void func_150D7928(Actor *obj);
+void effect_updateRideableActor(Actor *obj);
 
 /* game/Effects/PuffTimer/pufftimer.c */
 typedef struct PuffTimer PuffTimer;
@@ -569,7 +569,7 @@ void effect_spawnSlotBoneBeam(Actor *actor, u8 slot, u8 arg2, s32 arg3);
 
 /* game/Effects/SplashBurst/splashburst.c */
 void effect_spawnScorchExplosion(Actor *obj, u8 owner, s32 list);
-void func_150E0BE0(Actor *obj);
+void effect_updatePushableActor(Actor *obj);
 
 /* game/Effects/PropEmitter/propemitter.c */
 typedef struct PropEmitterEffect PropEmitterEffect;
@@ -622,7 +622,7 @@ void *effect_attachDriftEmitter(Actor *owner, s16 lifetime, u8 fxOwner, s32 fxLi
 void effect_spawnDriftParticle(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz);
 void effect_levelUpdateDistantTracers(s32 unused);
 void effect_onProjectileHitObject(Vec3f *pos, s32 index);
-void func_150EA944(WorldObject *prop);
+void effect_updateFastFadingTumblingProp(WorldObject *prop);
 
 /* game/Effects/GroundFlash/groundflash.c */
 /* Spawner state (spawned by level_spawnMissileZone, game/Level/ZoneSpawn/zonespawn.c): flashes run between a
@@ -651,9 +651,9 @@ s32 effect_selectAltFootEffect(s32 kind, Actor *actor);
 void effect_spawnFootprintAtAltFoot(s32 actor, s32 side, s32 strength);
 
 /* game/Effects/ActorExplosion/actorexplosion.c */
-void func_150F1A00(Actor *actor);
-GameCommand *func_150F1B48(GameCommand *cmd, s32 index);
-void func_150F1CB0(Actor *actor);
+void effect_pulseReaganBone62(Actor *actor);
+GameCommand *effect_buildReaganCommands(GameCommand *cmd, s32 index);
+void effect_setReaganSwapTextures(Actor *actor);
 void effect_spawnActorExplosion(Actor *actor, u8 arg1, s32 arg2);
 void effect_levelUpdateRandomSounds(s32 index);
 void effect_spawnImpactBurstNearBone(Actor *actor, s32 arg1, s32 arg2);
@@ -1031,20 +1031,20 @@ void effect_hidePart1(Actor *obj);
 void effect_hideParts4And8To10(Actor *obj);
 void effect_attachArmyHelmet(Actor *obj);
 void effect_attachGasMask(Actor *obj);
-void func_1514DD2C(Actor *obj);
-void func_1514DD4C(Actor *obj);
-void func_1514DD6C(Actor *obj);
-void func_1514DD8C(Actor *obj);
-void func_1514DDAC(Actor *obj);
-void func_1514DDCC(Actor *obj);
-void func_1514DDEC(Actor *obj);
-void func_1514DE0C(Actor *obj);
+void effect_attachArmyHelmetInLiftTunnel(Actor *obj);
+void effect_attachArmyHelmetInFlameTunnel(Actor *obj);
+void effect_attachArmyHelmetInMachineGunNest(Actor *obj);
+void effect_attachArmyHelmetInCanyon(Actor *obj);
+void effect_attachArmyHelmetInTankFactory(Actor *obj);
+void effect_attachArmyHelmetInTankTunnel(Actor *obj);
+void effect_attachArmyHelmetInWarBoss(Actor *obj);
+void effect_attachArmyHelmetInLab(Actor *obj);
 void func_1514DE2C(Actor *obj);
 void func_1514DE38(Actor *obj);
 void func_1514DE44(Actor *obj);
-void func_1514DE50(Actor *obj);
+void effect_attachArmyHelmetOutsideMolehole(Actor *obj);
 void func_1514DE88(Actor *obj);
-void func_1514DE94(Actor *obj);
+void effect_attachHelmetLamp(Actor *obj);
 void effect_linkToObjectId9(Actor *obj);
 void effect_attachBone6GlowAndBone5Trail(Actor *obj);
 void effect_attachNarrowBone6GlowAndBone5Trail(Actor *obj);
@@ -1516,7 +1516,7 @@ void particle_hitActorWithFireInZone(Actor *target, TriggerZone *zone);
 ZoneEffect *effect_findZoneEffect(TriggerZone *zone);
 
 /* game/Effects/DebrisBurst/debrisburst.c */
-void func_151A6C90(Actor *obj, u8 owner, s32 list);
+void effect_spawnMissileExplosion(Actor *obj, u8 owner, s32 list);
 
 /* game/Effects/ActorTasks/actortasks.c */
 struct SurfaceTrailOwner;
@@ -1560,7 +1560,7 @@ void effect_destroyLoopSound(LoopSoundFx *fx);
 void effect_freeLoopSound(LoopSoundFx *fx);
 void effect_watcherStartFootSplashes(ActorTask *task);
 void effect_startPlayerDripEmitter(ActorTask *task);
-void func_151AB920(Actor *actor, s32 unused);
+void effect_emptyWadeStepHook(Actor *actor, s32 step);
 void effect_spawnSparkEmitterTask(Actor *actor);
 void effect_updateSparkEmitterTask(EmitterTask *task);
 void effect_emitterTaskMessage(EmitterTask *task, ActorMsg *msg, u8 msgId);
@@ -1634,7 +1634,7 @@ void effect_freeJointEmitterTask(JointEmitterTask *task);
 
 /* game/Effects/SpawnEmitterHook/spawnemitterhook.c */
 /* (Actor *spawner, Actor *spawned); declared without a prototype: game/Event/TimedEvent/timedevent.c also passes an angle */
-void func_151B5BA0();
+void effect_attachRaptorPreyDrip();
 
 /* game/Effects/Trail/RibbonTrail/ribbontrail.c */
 void effect_destroyRibbonParticle(EffectObj *effect);

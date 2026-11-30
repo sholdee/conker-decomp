@@ -420,7 +420,7 @@ typedef struct {
     /* 0x08 */ s32     maxSounds;  /* N_ALSndPlayer.maxSounds */
     /* 0x0C */ ALHeap *heap;
     /* 0x10 */ void   *waveRom;    /* ROM base of the wave data */
-    /* 0x14 */ u16     maxVolumes; /* entries of the volume table D_800428B8 */
+    /* 0x14 */ u16     maxVolumes; /* entries of the volume table gSoundGroupVolumes */
 } SndPlayerConfig;
 void     n_alSndpNew(SndPlayerConfig *c);
 void     n_alSndpDelete(void);
@@ -445,8 +445,8 @@ void     n_alSndpSetSound(ALSndId id);
  */
 /* bnkf.c: the SDK's static functions (Rare's _bnkfPatchBank takes a fourth argument), and two of Rare's */
 void    _bnkfPatchBank(ALBank *bank, s32 offset, s32 table, s32 arg3);
-void    func_10012B84(ALInstrument *inst, s32 arg1);
-void    func_10012BD0(ALInstrument *inst, s32 arg1);
+void    audio_patchPercussionSound(ALInstrument *inst, s32 romBase);
+void    audio_patchInstSounds(ALInstrument *inst, s32 romBase);
 void    _bnkfPatchSound(ALSound *sound, s32 offset, s32 table);
 void    _bnkfPatchWaveTable(WaveTable *wave, s32 offset, s32 table);
 /* osc.c: the sequence players' oscillators (tremolo and vibrato), with the names of the SDK's demo code */

@@ -1410,7 +1410,7 @@ void prop_pulseUntilTouched(WorldObject *obj) {
             dist = (obj->x - character->xpos) * (obj->x - character->xpos) + (obj->z - character->zpos) * (obj->z - character->zpos);
             data = (u8 *)character->mv;
             radius = 100.0f;
-            scale = (((ActorCtl *)data)->unk1AF & 0xFF) * 0.015625f;
+            scale = (((ActorCtl *)data)->touchRadiusScale & 0xFF) * 0.015625f;
             if (((ActorCtl *)data)->bot != 0) {
                 scale *= 1.399999976f;
             }

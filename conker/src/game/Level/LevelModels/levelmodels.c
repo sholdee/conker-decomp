@@ -27,7 +27,7 @@ s8 gTextureLifetimes[NUM_TEXTURES];
 #include "conker/texture.h"
 
 /* Per level (LevelHeader.assetList, 0 = none): a zero-terminated list of asset ids to load. */
-s32 *gLevelAssetLists[] = { NULL, D_8009016C, D_80090184, D_800901C4, D_80090150 };
+s32 *gLevelAssetLists[] = { NULL, gLevelAssetList1, gLevelAssetList2, gLevelAssetList3, gLevelAssetList4 };
 
 /* Per texture: the size of its compressed data in ROM. */
 const u16 gTextureRomSizes[NUM_TEXTURES] = {

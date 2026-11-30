@@ -171,9 +171,9 @@ as the needle; "shape" is the decoder's own search, which the test runs with no 
 | `gTextureRomSizes` | 0x80091D20 | 0x800920D0 | 0x8006B000 | 0x800794A0 | the only u16 run that sums to the pool (see "Texture pool" above) |
 | `gParticleTexInfos` (`swarmreset.c`, 69 × 0xA) | 0x80095CE0 | 0x80096090 | 0x8006EF60 | 0x8007D8D0 | exact; ECTS 67 of 69 records |
 | `gFixedFontTexture` (fixed font, 0x1000) | 0x80084930 | 0x80084CC0 | 0x8005CFC0 | 0x8006AB00 | exact, and the charset shape search agrees |
-| `D_800915DC` (first text icon TextureDesc) | 0x800915DC | 0x8009198C | 0x8006A5CC | 0x80078B58 | shape (the linked TextureDesc chain; ECTS has its own, [proto.md](proto.md)) |
+| `gTextIconA8Texture` (first text icon TextureDesc) | 0x800915DC | 0x8009198C | 0x8006A5CC | 0x80078B58 | shape (the linked TextureDesc chain; ECTS has its own, [proto.md](proto.md)) |
 | `gScriptStartHandlers` | 0x80088420 | 0x800887C0 | 0x80060AD0 | 0x8006E8E0 | code shape: the four lui/addiu pairs of the dispatcher `script_callStartHandler` (`scriptinterp.s`; `findHandlerDispatcher` in `manifest.ts`). The task records end at the tables in US and EU, 8 zero bytes before them in debug, and 0x124 bytes before them in ECTS |
-| `D_80090150` … `D_80090324` (`texturetables.c`) | 0x80090150 | 0x80090500 | 0x80069140 | runs | the unit's US words aligned with the version's (below) |
+| `gLevelAssetList4` … `D_80090324` (`texturetables.c`) | 0x80090150 | 0x80090500 | 0x80069140 | runs | the unit's US words aligned with the version's (below) |
 | `gCosTable` (65 f32) | 0x8009A220 | 0x8009A5E0 | 0x800734C0 | 0x800815E0 | exact |
 | `gTintPresets`, `…Steps`, `…Amps`, `…Targets` | 0x800A2CD0, CE8, CEC, D04 | 0x800A30A0, 0B8, 0BC, 0D4 | 0x8007BF30, F48, F4C, F64 | 0x800897F0, 808, 80C, 824 | exact |
 | `gRandomState` (8 bytes) | 0x800885B0 | 0x80088950 | 0x80060C60 | 0x8006EA70 | exact |
@@ -190,18 +190,18 @@ equal at their own index) fixes the address; the decoders read the recorded one.
 **`texturetables.c`.** The runtime reads texture ids from this data-only unit by their US addresses
 (`src/runtime/tables.ts` `textureWord`). To check a version's layout, `test/versions.test.ts` maps each US pool id to
 the id of the byte-identical pool texture of the version (where both are unique), and compares the unit's words.
-EU and debug have the US layout: from the recorded `D_80090150` every one of the 622 (EU) and 592 (debug) translatable
+EU and debug have the US layout: from the recorded `gLevelAssetList4` every one of the 622 (EU) and 592 (debug) translatable
 ids matches, and `findTextureTables` finds the same start by its shape. ECTS has another layout: a global alignment of
 the 1544 US words with ECTS `.data` 0x80077300–0x80079400 gives runs of words with a constant offset. `versions.ts`
 `textureTables` keeps the 36 runs with no mismatching id and at least one matching id per 16 words: 848 US words, 493
-matching ids. The unit's first 0x9C bytes (`D_80090150` to `D_800901F0`) and most of its TextureDescs (US +0x9B4 to
+matching ids. The unit's first 0x9C bytes (`gLevelAssetList4` to `D_800901F0`) and most of its TextureDescs (US +0x9B4 to
 +0x1378) have no run, so those words have no ECTS value (the runtime then uses its labelled defaults). The
 `texturetables.c` symbols in the runs are recorded for ECTS.
 
 ECTS symbols with no address, and why:
-- `D_80090150`, `D_8009016C`, `D_80090184`, `D_800901C4` (the first 0x9C bytes): the lists of `gLevelAssetLists`
+- `gLevelAssetList4`, `gLevelAssetList1`, `gLevelAssetList2`, `gLevelAssetList3` (the first 0x9C bytes): the lists of `gLevelAssetLists`
   (`levelmodels.c`). The ECTS `LevelHeader` has no `assetList`, so ECTS has no `gLevelAssetLists` either. Only the
-  texture id base is taken from `D_80090150`; for ECTS the runs give every word directly.
+  texture id base is taken from `gLevelAssetList4`; for ECTS the runs give every word directly.
 - `gAttachCashLowTexId`, `gAttachCashHighTexId` (the cash textures of `attach_applyOwnerEffects`, case 0x8D): the ECTS unit goes from the
   US word at +0xD4 straight to the one at +0xE0, and the ECTS game code has no `player_getStat(0, 6) < 100` test
   (`li $a1, 6` before `slti $at, $v0, 0x64` and two lui/lw loads, which US and debug have). So the model 0x8D slot

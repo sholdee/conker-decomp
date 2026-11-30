@@ -85,7 +85,7 @@ glabel math_mtxRotScaleF
     /* D70E0 150A9C30 E48C0024 */  swc1       $f12, 0x24($a0)
     /* D70E4 150A9C34 01E00008 */  jr         $t7
     /* D70E8 150A9C38 E4910028 */   swc1      $f17, 0x28($a0)
-  glabel D_150A9C3C
+  glabel gQuarterSineTableStart
     /* D70EC 150A9C3C 00000000 */  nop
 
 .section .rodata

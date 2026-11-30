@@ -4,7 +4,7 @@
 //
 // src: src/game/Actor/ActorMotion/actormotion.c:actor_startAnimState (loads the header, header[3], [5], [7], [8], [0xB])
 // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_loadAnimFrames (which stored frames it DMAs)
-// src: src/game/Anim/BoneMtxEval/bonemtxeval.s:func_150A8A18 (the header descriptors and the frame bit stream)
+// src: src/game/Anim/BoneMtxEval/bonemtxeval.s:anim_decodeChannel (the header descriptors and the frame bit stream)
 
 import { s16, s8, u16, isFill, type Range } from '../../core/bytes.ts';
 
@@ -40,7 +40,7 @@ export interface AnimHeader {
   flags: number;
   /** Root translation: base = (s8)header[0/2/4] << 12, then the packed value << 5 (units of 1/1024). */
   root: [PackedChannel, PackedChannel, PackedChannel];
-  /** s16 at 0xA when ANIM_FLAG_ROOT_MOTION: the root Z the clip ends at (D_80088558). */
+  /** s16 at 0xA when ANIM_FLAG_ROOT_MOTION: the root Z the clip ends at (gAnimRootMotionEnd). */
   rootMotionEnd?: number;
   /** header[0xB] when ANIM_FLAG_END_TURN: Actor.animEndTurn (the actor turns by it << 8 at the end). */
   endTurn?: number;
@@ -93,7 +93,7 @@ export function parseAnimHeader(b: Uint8Array): AnimHeader {
 
 function parseLayout(b: Uint8Array, layout: 'retail' | 'early'): AnimHeader {
   if (b.length < 0xa) throw new Error(`anim header too short (${b.length} bytes)`);
-  // src: src/game/Anim/BoneMtxEval/bonemtxeval.s:func_150A8A18 (t6 = header[1]; t3 = header + 0xA)
+  // src: src/game/Anim/BoneMtxEval/bonemtxeval.s:anim_decodeChannel (t6 = header[1]; t3 = header + 0xA)
   const numBones = b[1] - 1;
   const flags = b[7];
   const descStart = layout === 'retail' ? 0xa : 0x8;
@@ -103,7 +103,7 @@ function parseLayout(b: Uint8Array, layout: 'retail' | 'early'): AnimHeader {
   let rootMotionEnd: number | undefined;
   let endTurn: number | undefined;
   if (flags & ANIM_FLAG_ROOT_MOTION) {
-    rootMotionEnd = s16(b, descStart); // src: bonemtxeval.s (lh 0xA(a3) -> D_80088558)
+    rootMotionEnd = s16(b, descStart); // src: bonemtxeval.s (lh 0xA(a3) -> gAnimRootMotionEnd)
     o += 2;
   }
   if (flags & ANIM_FLAG_END_TURN) {
@@ -209,7 +209,7 @@ export interface RawFrame {
   scales: number[];
 }
 
-/** MSB-first bit reader over a frame (the 64-bit window of func_150A8A18 reads the same bits in the same order). */
+/** MSB-first bit reader over a frame (the 64-bit window of anim_decodeChannel reads the same bits in the same order). */
 class BitReader {
   private pos = 0;
   private b: Uint8Array;

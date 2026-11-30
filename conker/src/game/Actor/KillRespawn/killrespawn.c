@@ -308,14 +308,14 @@ void actor_respawn(Actor *actor) {
     s8 player;
     s8 saved1B0;
     s8 saved328;
-    s8 saved1AF;
+    s8 savedTouchRadiusScale;
     s32 choice;
     s32 slot;
 
     saved1AA = actor->mv->shotsfired;
     saved1B0 = actor->mv->lastSpawnIndex;
     saved328 = actor->radarColor;
-    saved1AF = actor->mv->unk1AF;
+    savedTouchRadiusScale = actor->mv->touchRadiusScale;
     if (gIsMultiplayer != 0) {
         player = actor->mv->spawnIndex;
     } else {
@@ -339,7 +339,7 @@ void actor_respawn(Actor *actor) {
     gRespawnPending = 1;
     collision_spawnObject(&gSpawnRecords[slot], slot, 0, 0, 0);
     actor->mv->lastSpawnIndex = saved1B0;
-    actor->mv->unk1AF = saved1AF;
+    actor->mv->touchRadiusScale = savedTouchRadiusScale;
     actor->radarColor = saved328;
     if (gScreenLayout >= slot) {
         camera_resetView(&camera_global_Cameras[slot], slot, level, player);
@@ -527,7 +527,7 @@ s32 actor_runDeathEffect(Actor *actor) {
         break;
     case MODEL_TEDIFUNKIN_U47_ICBM:
     case 0x83:
-        func_151A6C90(actor, 0xFF, 1);
+        effect_spawnMissileExplosion(actor, 0xFF, 1);
         break;
     case MODEL_TNT_IMP:
         effect_spawnScorchExplosion(actor, 0xFF, 1);

@@ -84,7 +84,7 @@ export const OBJECT_BEHAVIORS: readonly { moveProc: string; onContact: string; c
   { moveProc: 'prop_spinX', onContact: '', contactNonPlayers: 0 },
   { moveProc: 'prop_bendWaveChainMesh', onContact: '', contactNonPlayers: 1 },
   { moveProc: 'prop_bobAndSway', onContact: '', contactNonPlayers: 0 },
-  { moveProc: 'func_150EA944', onContact: '', contactNonPlayers: 0 },
+  { moveProc: 'effect_updateFastFadingTumblingProp', onContact: '', contactNonPlayers: 0 },
   { moveProc: 'prop_pinToLinkedObject', onContact: '', contactNonPlayers: 0 },
   { moveProc: 'prop_rotateTexture', onContact: '', contactNonPlayers: 0 },
   { moveProc: 'prop_fadeOutAfterDelay', onContact: '', contactNonPlayers: 0 },

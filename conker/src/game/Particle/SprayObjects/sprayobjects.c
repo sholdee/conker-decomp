@@ -265,7 +265,7 @@ void func_150C3994(Actor *obj) {
     obj->vtilt += obj->unk148;
     obj->unk148 *= 0.96f;
     if (((obj->shad == 0.0f) && (obj->count5 >= 0x15) && (obj->heightOffset == 0)) || (obj->ivehitit != 0) || (obj->energy == 0)) {
-        func_150C3D5C(obj);
+        particle_spawnLavaBallBurst(obj);
         sound_playActorUntracked(0x93, obj, 0x7D00, 0xC8, 0x9C4);
         actor_remove(obj, 1);
     }
@@ -277,7 +277,7 @@ s32 particle_decodeTamperAddress(s32 value) {
 
 /* Spawns a falling emitter, scattered models, a style burst, a sprite emitter and a light at obj. Called by
  * func_150C3994 and func_151711C4. It also runs an anti-tamper check (below). */
-void func_150C3D5C(Actor *obj) {
+void particle_spawnLavaBallBurst(Actor *obj) {
     Struct150C3D5CLocals locals;
 
     particle_newFallingEmitter(0x2F, 1, obj->xpos, obj->ypos,

@@ -2,14 +2,15 @@
 #include "conker/blood.h"
 #include "conker/effect.h"
 
-/* When actor 0x53 spawns a 0x16 actor, attaches an emitter (func_151B4FE0) to it. */
-void func_151B5BA0(spawner, spawned)
-    Actor *spawner;
-    Actor *spawned;
+/* Called when an actor's target is attached to the actor's bone (event_attachTargetToBoneAndSetState): when a raptor
+ * (MODEL_RAPTOR) holds a MODEL_UGA_BUGA_BLUE_HEADGEAR actor, attaches the drip emitter blood_attachPreyDrip to it. */
+void effect_attachRaptorPreyDrip(grabber, prey)
+    Actor *grabber;
+    Actor *prey;
 {
-    if (spawner->character_type == MODEL_RAPTOR) {
-        if (spawned->character_type == MODEL_UGA_BUGA_BLUE_HEADGEAR) {
-            func_151B4FE0(spawned, 0xFF, 1);
+    if (grabber->character_type == MODEL_RAPTOR) {
+        if (prey->character_type == MODEL_UGA_BUGA_BLUE_HEADGEAR) {
+            blood_attachPreyDrip(prey, 0xFF, 1);
         }
     }
 }

@@ -637,7 +637,7 @@ s32 particle_updateStylePulse(StyleParticle *particle) {
 }
 
 
-void func_1516ED68(s32 object, s32 duration, u8 owner, s32 list) {
+void particle_spawnFireImpEmitter(s32 object, s32 duration, u8 owner, s32 list) {
     u8 id;
 
     id = movement_obj[object].character_type;

@@ -126,8 +126,8 @@ in the slot is removed first, `text_removeBox`). Pages are split at the page bre
 game-text decoder of `formats/text` (`textPages`: `text_splitPages`, then the tokens `text_drawString`
 reads). The cue's `content` is the page as plain text (`plainText`); the stage draws the page's bytes.
 Action 2 goes to the next
-page, for either `unk5`: `unk5` 0 calls `text_closeBoxAfterPage`, `unk5` ≠ 0 calls `text_closeBoxNow`.
-Both set `TEXTBOX_CLOSE`; `text_closeBoxNow` also sets `TEXTBOX_SKIP_ANIM`. In `text_updateBox` the
+page, for either `unk5`: `unk5` 0 calls `text_advancePage`, `unk5` ≠ 0 calls `text_advancePageNow`.
+Both set `TEXTBOX_CLOSE`; `text_advancePageNow` also sets `TEXTBOX_SKIP_ANIM`. In `text_updateBox` the
 `TEXTBOX_STATE_SHOW` state turns `TEXTBOX_CLOSE` into a page advance: `TEXT_OUT`, then `page++`, then
 the next page (with `SKIP_ANIM` the fades take no time). Only when no page is left does the box shrink
 away. Action 1 releases the slot: `unk5` 0 calls `text_closeBoxSkipPages` (it sets `page = numPages`,

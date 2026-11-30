@@ -1,0 +1,15 @@
+# PR #84 (names: runtime evidence), A1-render: the entry hooks of the reviewer's attract run, the evidence of
+# view_setFrustumSlopes and hud_drawStartupScene (report.tsv: hits, ticks, callers). Function names only.
+# run: tools/dyntrace/dyntrace.sh --funcs tools/dyntrace/names-rt/a1-render-funcs.txt --frames 6000 --jobs 1 --out OUT attract
+hud_drawStartupScene
+func_151EC178
+func_151ED09C
+hud_drawDemoScreen
+func_150B7484
+func_150B7560
+func_150B765C
+func_150B77A8
+func_150B768C
+func_150B791C
+view_setFrustumSlopes
+save_updateStartupScene

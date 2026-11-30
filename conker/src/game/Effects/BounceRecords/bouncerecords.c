@@ -11,7 +11,7 @@
 #define POS_LIMIT 0x500
 
 /* This file's .data. */
-static TextureFrameTables gBounceRecordFrameTables = { { D_80090230, D_80090244 } };
+static TextureFrameTables gBounceRecordFrameTables = { { gTexFrameTable0, gTexFrameTable1 } };
 
 
 /* Ease every record's speed towards its target, then advance pos, bouncing at 0 and POS_LIMIT. */

@@ -99,7 +99,7 @@ every byte of the file, with a mip chain when one is needed.
    the code reading only where its own code draws the texture: `test/texture-evidence-census-proto.test.ts` finds the
    link-time constant (or the `.data` word that the drawing function reads) of every entry in that ROM's code, and
    the tile setup words after the US constant around it. ECTS has the bytes of US 0x7FB (ECTS 0x7F5) and 0x89C (ECTS
-   0x848) but no such draw: no `hud_drawImagePanel` and no `func_151EBB50` (`CODE_TEXTURES_NOT_DRAWN`), so those two
+   0x848) but no such draw: no `hud_drawImagePanel` and no `hud_drawStartupScene` (`CODE_TEXTURES_NOT_DRAWN`), so those two
    readings would be weak there. ECTS code of its own draws `0x848 + ((gTotalTicks >> 2) & 7)` at 0x151CD598 with
    `G_IM_FMT_RGBA`, `G_IM_SIZ_32b`, a `G_LOADBLOCK` of 256 texels and a 16x16 tile: ECTS 0x848-0x84F are RGBA32
    16x16, kind `code` (`PROTO_CODE_TEXTURES`; the test checks the words).
@@ -110,10 +110,10 @@ every byte of the file, with a mip chain when one is needed.
      `.data`: `gHudIcons` (`src/game/Text/TextQueue/textqueue.c`, `HudIcon {u8 width, height, scale, flags; u8
      *image}`: width × height tiles of `gHudSprite`, RGBA32 32x32, or 16x16 with flag 2; icon 25 adds a pulse
      frame 0-5), found by its shape (the longest run of at least 40 such records); the function statics of
-     `hud_drawMenuOverlay` and `hud_drawModeMenuOverlay` (`gMenuStopImages[6]` 3x1, `D_800900D8[8]` 2x1 / 3x1 /
-     2x2, `D_800900FC[5]` and `+ 2`, 2x1), found after `gPlaceValues` = {1, 10, ..., 1000000} at +0x20, +0x3C and
+     `hud_drawMenuOverlay` and `hud_drawModeMenuOverlay` (`gMenuStopImages[6]` 3x1, `gModeMenuPageImages[8]` 2x1 / 3x1 /
+     2x2, `gModeMenuListImages[5]` and `+ 2`, 2x1), found after `gPlaceValues` = {1, 10, ..., 1000000} at +0x20, +0x3C and
      +0x60; and the `HudSprite` structs of `texturetables.c` with the grids their callers draw (`D_800917F8` 5x6,
-     `D_80091804` / `D_80091810` 5x2, `D_8009181C` / `D_80091828` 8x3, `D_800917EC` 2x1). ECTS draws neither the
+     `gDemoScreenSprite` / `gDemoScreenPulseSprite` 5x2, `D_8009181C` / `D_80091828` 8x3, `D_800917EC` 2x1). ECTS draws neither the
      menu statics of the US layout (its tables have another layout; `hudfront.ts` reads the one draw its code makes)
      nor `D_800917EC`, so those give no reading there (`hudtex.ts` `HUD_US_MENU_LAYOUT`, `HUD_SPRITES_NOT_DRAWN`).
    - **2D screen sprites** (`sprite2dtex.ts`). `sprite_drawImage` cuts a width × height image into tiles of its
@@ -125,9 +125,9 @@ every byte of the file, with a mip chain when one is needed.
      the image sizes and frames; the descs are read from the ROM. Example: `D_800918DC` (IA8 64x64) drawn 88x88
      in 15 frames is 60 files of 64x24, 64x64, 24x24 and 24x64.
    - **Id tables** of `texturetables.c` read by code with its own tile setup (`CODE_TEXTURE_TABLES`):
-     `gBlobShadowTextures[3]` (`blobshadow.c:shadow_drawBlob`, I8 64x64) and `D_80091564[16]` (the motion trail
+     `gBlobShadowTextures[3]` (`blobshadow.c:shadow_drawBlob`, I8 64x64) and `gTrailTexIds[16]` (the motion trail
      textures, `gTrailTexture` RGBA32 16x64), and the four 4-word frame lists of `fontdraw.c:text_drawString`
-   (cases 0xB2-0xB5: `D_800916AC`, `D_800916C8`, `D_800916E4`, `D_80091700` say frameCount 3, but the code
+   (cases 0xB2-0xB5: `gTextIconB2Texture`, `gTextIconB4Texture`, `gTextIconB3Texture`, `gTextIconB5Texture` say frameCount 3, but the code
    sets `frame = (gTextAnimClock >> 8) & 3`, so frames 0-3 are drawn; RGBA16 16x16). And `D_A48`
    (`overlay.c:screen_drawOverlay`, IA8 64x64).
 2. **Bank 1D ids** (see below), drawn through `gHudImagePanelSprite`, which is RGBA16 64x22 in stacked tiles. Not on
@@ -509,7 +509,7 @@ no asm source names it, and no code takes a pointer to it. `CALL_SITES` lists th
   - The script interpreter sends a command to handler class `(word >> 12) & 0xF`, and class 15 is
     `script_miscCommand`. Three script calls have a constant class-15 word and opcode 2. All are in task 163
     (War Boss Countdown). They send `bss[0]`. The task stores only 3600, 8100 and 30 there, and the result of
-    the `countDown` builtin for a non-zero `bss[0]`. `countDown` (`scriptinterp.s:func_150AE234`) returns 1
+    the `countDown` builtin for a non-zero `bss[0]`. `countDown` (`scriptinterp.s:script_builtinCountDown`) returns 1
     when the count falls below 2 from 2 or more, and 0 from 1. So from 1 or more it never goes below 0. The
     task's BSS starts zeroed (`taskset.c:script_allocTaskBss`).
   - 22 calls have a variable command word and opcode 2, or a variable opcode (`CLOCK_VARIABLE_CALLS`). Each
@@ -528,9 +528,9 @@ no asm source names it, and no code takes a pointer to it. `CALL_SITES` lists th
   by call (`hudSpriteCalls`). Every call sets `gHudSprite.texId` on its own path just before the draw, so no
   draw uses an id from another site. The calls are:
   - `&D_891` 3x1 and `&D_7F6` 1x1 (`hud_drawSinglePlayerHud`).
-  - `&D_89C` 1x1 and `&D_85D` 3x1 (`func_151EBB50`).
+  - `&D_89C` 1x1 and `&D_85D` 3x1 (`hud_drawStartupScene`).
   - `gMenuStopImages[stop]` 3x1 (`hud_drawMenuOverlay`).
-  - `D_800900D8[page]` 2x2, 2x1 or 3x1, `&D_88C` 3x1, `D_800900FC[j]` and `D_800900FC[j] + 2` 2x1 each,
+  - `gModeMenuPageImages[page]` 2x2, 2x1 or 3x1, `&D_88C` 3x1, `gModeMenuListImages[j]` and `gModeMenuListImages[j] + 2` 2x1 each,
     `&D_89C + 2` 1x1 with frames 0 and 1, and `&D_87B` 1x1 (`hud_drawModeMenuOverlay`).
   - `gHudIcons[icon]` with the grid of that icon (`text_drawQueue`). Icon 25 adds a pulse of 0-5.
 
@@ -555,7 +555,7 @@ pass constants or bounded state: `gModeEntries[].nameText` + 1, `-gOptionDescrip
 `gSettingMaxes`, `gMenuListCategory` + 0x42, `gRoster[i]` + 1, `gTeamColorIds` + 0x4C or 0x59, and
 `gPauseConfirm`. All are within 1-92. `test/texture-evidence-census-eu-icons.test.ts` reads the same from the US code as
 the control of its EU reading ("The census on EU"): it finds the 53 calls, and the 49 without a path condition
-resolve to icons within 1-92, with the bounds above for the state they read. The stop index stays inside `gMenuStopImages` and `D_800900D8`:
+resolve to icons within 1-92, with the bounds above for the state they read. The stop index stays inside `gMenuStopImages` and `gModeMenuPageImages`:
 `frontend.c` wraps `displayedStop` to the node count of the menu (6 or 8) and maps it through `D_800AB570`
 (0-7 onto 0-7).
 
@@ -608,7 +608,7 @@ ROMs and the linker map (`src/gen/map.us.ts`). `src/core/codemap.ts` and `test/c
   `.data` word or code pair builds their address in either build.
 - **The paths.** Each function of the load paths (the callers of those functions, and every function that reads one
   of the census's tables: `gTextureRomSizes`, `gExpansionPak`, `gCutsceneAttachTexIds`, `gHudSprite`, `gHudDigitTextures`,
-  `gSkyTextureSets`, `gHudImagePanelSprite`, `D_800917B8` and `D_800917BC[7]`, `gPlaceValues` with the HUD menu
+  `gSkyTextureSets`, `gHudImagePanelSprite`, `gUvWobbleTexId` and `D_800917BC[7]`, `gPlaceValues` with the HUD menu
   statics after it, `gHudIcons`) is the US function relinked: every difference is a call to the EU copy of the
   callee, the EU address of the same data, or a texture id moved past the insert. The exceptions are the six
   functions of `EU_CODE_CHANGES`, below. Each table is read on EU from the address the EU code builds, by the same
@@ -697,7 +697,7 @@ The EU code differences on the load paths (`EU_CODE_CHANGES`; the test counts th
 | `texture_getAddress` | the two `NUM_TEXTURES` bounds, 0x1E52 to 0x1E54 | the bound moves with the inserted files |
 | `hud_drawClock` | divides the clock time by 25 frames a second, not 30 (PAL) | the same `&D_11AD + value % 10` (EU `&D_11AF`) |
 | `hud_drawRadar` | one alignment `nop` less | none |
-| `func_151EBB50` | PAL frame counts (240, 300, 540, 600 become 200, 250, 450, 500), one branch reordered | the same four `hud_drawSprite` calls with `&D_89C` and `&D_85D` |
+| `hud_drawStartupScene` | PAL frame counts (240, 300, 540, 600 become 200, 250, 450, 500), one branch reordered | the same four `hud_drawSprite` calls with `&D_89C` and `&D_85D` |
 | `hud_drawMenuOverlay` | one more test: on menu 0, stop 1, a new EU byte (0x800902A8) skips the stop image | fewer draws; the same calls and the same `gMenuStopImages` |
 | `cutscene_handleEvent1` | PAL time conversions, another order of the event switch | the two `gCutsceneAttachTexIds[u.partSet.texture]` loads, the 12 instructions before each and the 8 after it are unchanged |
 
@@ -763,7 +763,7 @@ kind of every call site.
 - **C, a computed id.** The 72 tiles of each sky face, the sky preload (below), the tiles of each `hud_drawSprite`
   call, the tiles of each `sprite_drawImage` image, and the offsets of the constants above.
   - `hud_drawSprite`: `gHudSprite` is named by 12 `%hi`/`%lo` pairs in each prototype, in the counterparts of
-    the US functions that write it (`text_drawQueue`, `hud_drawSinglePlayerHud`, `func_151EBB50`,
+    the US functions that write it (`text_drawQueue`, `hud_drawSinglePlayerHud`, `hud_drawStartupScene`,
     `hud_drawMenuOverlay`, `hud_drawModeMenuOverlay`). Every call site has its grid in `hudSites`. The debug menu
     tables have the US layout, but its two menu functions are not the US code (148 of 152 and 658 of 661 instructions
     match), and the ECTS tables differ (`gMenuStopImages` is indexed by the stop plus a second byte). The indices

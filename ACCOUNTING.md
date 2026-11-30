@@ -62,13 +62,13 @@ from `tools/hasm_proofs.tsv`.
 IDO 5.3 emits `ld`, `sd` and `d*` instructions for `long long` code (`libultra/ll.c` is built that way).
 Nine functions have no evidence other than 64-bit instructions: `math_mtxIdentity`, `math_mtxScale`,
 `math_mtxTranslate`, `anim_copyRootMtx`, `math_random`, `math_randomFloat`, `math_seedRandom`,
-`func_150AE1C0` and `func_150AE1DC`. Each one was compiled from several C variants with `-mips3` at
+`script_builtinFixMul` and `script_builtinFixDiv`. Each one was compiled from several C variants with `-mips3` at
 `-O1`, `-O2`, `-O3` and with `-g3`, and none of them matched. Seven of the nine show code that IDO does
 not produce:
 
 - Dead stores (`math_mtxScale`, `math_mtxTranslate`, `math_seedRandom`).
-- A `dmult` and a variable shift where IDO uses `dmultu` and a constant shift (`func_150AE1C0`).
-- A 64-bit return in `$v0` alone, and `ddiv` with no divide checks (`func_150AE1C0`, `func_150AE1DC`).
+- A `dmult` and a variable shift where IDO uses `dmultu` and a constant shift (`script_builtinFixMul`).
+- A 64-bit return in `$v0` alone, and `ddiv` with no divide checks (`script_builtinFixMul`, `script_builtinFixDiv`).
 - An empty loop delay slot together with no stack frame (`anim_copyRootMtx`).
 
 `math_random` and `math_randomFloat` share one object with `math_seedRandom` (they meet at addresses
@@ -144,7 +144,7 @@ The table gives what remains specific to each function.
 | math_cross3        | 80 | Cross product. Every `mul.s` alternates with another instruction. As one block, IDO's assembler changes the ROM's instruction order at all 54 settings, and no order in a sample of 74,683 (of 18,655,520) gives it |
 | math_dot3          | 48 | Dot product accumulating in place in `$f0`. As one block, none of the 19,200 orders of its instructions gives this schedule in IDO's assembler (54 settings) |
 | math_length3       | 48 | Vector length. As one block, IDO's assembler gives this schedule only with `-mips1 -r4300_mul`, and with `-mips1` the compiler does not emit `sqrt.s` (0 in 40,178 compiled functions; it calls `sqrtf`) |
-| func_150AE1B0 | 16 | IDO `-O1` gives these 4 instructions but in `$t6`. This one uses `$t2`, like its asm neighbours in game_DAFA0 |
+| script_builtinFrameSteps | 16 | IDO `-O1` gives these 4 instructions but in `$t6`. This one uses `$t2`, like its asm neighbours in game_DAFA0 |
 
 The sweep scripts and raw results are not part of the repository; the text above describes what was tried.
 "54 settings" means `-mips1`, `-mips2` or `-mips3`, with `-O1`, `-O2` or `-O3`, with and without `-r4300_mul`,

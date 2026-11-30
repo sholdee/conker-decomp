@@ -56,7 +56,7 @@ export function cosf(x: number): number {
   return x !== x ? NaN : 0;
 }
 
-// sincos.s: gCosHalfPi, D_8009F714-D_8009F720 (and the same at D_8009F730), gSinInvPi, gSinPiHi, gSinPiLo
+// sincos.s: gCosHalfPi, gSinCoef9-gSinCoef3 (and the same at gSinReducedCoef9), gSinInvPi, gSinPiHi, gSinPiLo
 const HALF_PI = fromBits(0x3fc90fdb);
 const S4 = fromBits(0x362edef8), S3 = fromBits(0xb94fb7ff | 0), S2 = fromBits(0x3c08876a), S1 = fromBits(0xbe2aaaa6 | 0);
 const INV_PI = fromBits(0x3ea2f983), PI_HI = fromBits(0x40490fdb), PI_LO = fromBits(0x330885a3);

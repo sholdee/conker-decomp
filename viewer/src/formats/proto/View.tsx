@@ -34,8 +34,8 @@ function ViewsView({ decoded }: ViewProps<ProtoViewsValue>) {
             { key: 'i', label: 'record', get: (r: { i: number }) => r.i, num: true },
             { key: 'fovX', label: 'fovX (deg)', get: (r: ProtoViewsValue['views'][number]) => r.fovX, num: true },
             { key: 'fovY', label: 'fovY (deg)', get: (r: ProtoViewsValue['views'][number]) => r.fovY, num: true },
-            { key: 'unk8', label: 'unk8 (as RenderView.unk64?)', get: (r: ProtoViewsValue['views'][number]) => r.unk8, num: true },
-            { key: 'unkC', label: 'unkC (as RenderView.unk68?)', get: (r: ProtoViewsValue['views'][number]) => r.unkC, num: true },
+            { key: 'unk8', label: 'unk8 (as RenderView.frustumSlopeX?)', get: (r: ProtoViewsValue['views'][number]) => r.unk8, num: true },
+            { key: 'unkC', label: 'unkC (as RenderView.frustumSlopeY?)', get: (r: ProtoViewsValue['views'][number]) => r.unkC, num: true },
           ]}
           rows={v.views.map((r, i) => ({ ...r, i }))}
         />

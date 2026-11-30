@@ -238,7 +238,7 @@ void particle_spawnSlidingSprites(s16 player) {
         data.stretch = ((math_randomFloat() * 301.0f) + 94.0f) * 0.009999999776f;
         info.x = (math_randomFloat() * 200.0f) + -100.0f;
         info.y = (math_randomFloat() * 148.0f) + -100.0f;
-        info.texture = D_8008FD04[particle_getContextEffectKind()]();
+        info.texture = gKindSplatTexturePickers[particle_getContextEffectKind()]();
         info.timer = (math_random() % 51U) + 50;
         info.color1.alpha = (math_random() % 101U) + 100;
         if (math_random() & 1) {

@@ -44,15 +44,15 @@ Source: `src/game/Script/ScriptInterp/scriptinterp.s:script_runTask` (hand-writt
 tables.
 
 Registers: `s0` the task, `s1` pc, `s2` BSS (`task + BssOffset`), `s3` data (`task + DataOffset`),
-`s4` frame pointer, `s5` stack pointer. The stack is `D_800D3860`, 0x1800 bytes, used from
-`+0x17FC` downwards. `gScriptResult` is the *result* register, `D_800D3844` counts the words pushed for a
+`s4` frame pointer, `s5` stack pointer. The stack is `gScriptStack`, 0x1800 bytes, used from
+`+0x17FC` downwards. `gScriptResult` is the *result* register, `gScriptPushCount` counts the words pushed for a
 call.
 
 **Instruction word** (`u16` at pc):
 
 | bits | meaning |
 |---|---|
-| 0-5 | opcode; `D_80087358[op]` (`src/game/Math/RotateAroundY/rotatearoundy.c`) = 1 + operand count |
+| 0-5 | opcode; `gScriptOperandSlots[op]` (`src/game/Math/RotateAroundY/rotatearoundy.c`) = 1 + operand count |
 | 6 | the first *immediate* operand is 32-bit (read with `lwl/lwr`); all others are 16-bit |
 | 13-15, 10-12, 7-9 | addressing mode of operands 1, 2, 3 |
 
@@ -69,7 +69,7 @@ Each operand is one halfword after the word, or a word for the long immediate.
 | 5 | an ignored halfword (always 0) | the result register. As operand 1 it is a destination only: the handler (`.L150ADC58`) sets the address and skips the halfword but does not load the value, so as a source there (`push`, `retv`, `jmp`, `jz`/`jnz`) it would read a stale register. Operands 2 and 3 (`.L150ADD04`, `.L150ADDB4`) load it. No file uses result as a source in operand 1 |
 | 7 | — | past the end of the jump tables; never used |
 
-**Opcodes** (`D_80088628`; the mnemonics are the viewer's names for what each handler does; `d`, `a`,
+**Opcodes** (`gScriptOpHandlers`; the mnemonics are the viewer's names for what each handler does; `d`, `a`,
 `b` are operands 1-3):
 
 | op | name | effect | op | name | effect |
@@ -91,12 +91,12 @@ Each operand is one halfword after the word, or a word for the long immediate.
 | 14 | `mov` | `d = a` | 30 | `stx` | `(&a)[b] = d` (word index) |
 | 15 | `jmp` | jump to `d` | | | |
 
-Jumps and calls set `pc = task + target`. `call` with a mode-6 operand calls builtin `D_800886A4[n]`
+Jumps and calls set `pc = task + target`. `call` with a mode-6 operand calls builtin `gScriptBuiltins[n]`
 with `a0` = the stack pointer, stores its return value in the result register and resets the push
 count. With any other mode it pushes the return pc and jumps (a script function; it starts with
 `enter`). Every entry point is a function: `enter N ... ret`.
 
-**Builtins** (`D_800886A4`). `args[0]` is the *last* word pushed:
+**Builtins** (`gScriptBuiltins`). `args[0]` is the *last* word pushed:
 
 | n | name | what it does (source) |
 |---|---|---|
@@ -105,12 +105,12 @@ count. With any other mode it pushes the return pc and jumps (a script function;
 | 4 | `end` | `gScriptEndHandlers[class](id, args)` |
 | 5 | `query` | `gScriptQueryHandlers[class](id, args[1], args)` |
 | 6 | `command` | `gScriptCommandHandlers[class](id, args[1], args)` |
-| 7 | `random` | `math_random() % args[0]` (`func_150AE194`) |
-| 8 | `frameSteps` | `gFrameSteps` (`func_150AE1B0`) |
-| 9 | `countUp` | `t = args[0] + gFrameSteps`; 0 when `t` crosses from below 0, 1 when `args[0]` is 0, else `t` (`func_150AE1F4`) |
-| 10 | `countDown` | `t = args[0] - gFrameSteps`; 1 when it falls below 2, 0 when `args[0]` is 1, else `t` (`func_150AE234`) |
-| 11 | `fixMul` | `(args[0] * args[1]) >> 16` (`func_150AE1C0`) |
-| 12 | `fixDiv` | `(args[0] << 16) / args[1]` (`func_150AE1DC`) |
+| 7 | `random` | `math_random() % args[0]` (`script_builtinRandom`) |
+| 8 | `frameSteps` | `gFrameSteps` (`script_builtinFrameSteps`) |
+| 9 | `countUp` | `t = args[0] + gFrameSteps`; 0 when `t` crosses from below 0, 1 when `args[0]` is 0, else `t` (`script_builtinCountUp`) |
+| 10 | `countDown` | `t = args[0] - gFrameSteps`; 1 when it falls below 2, 0 when `args[0]` is 1, else `t` (`script_builtinCountDown`) |
+| 11 | `fixMul` | `(args[0] * args[1]) >> 16` (`script_builtinFixMul`) |
+| 12 | `fixDiv` | `(args[0] << 16) / args[1]` (`script_builtinFixDiv`) |
 | 14 | `.null` | 0 in the table; never used |
 
 **Commands.** For builtins 3-6, `args[0]` is a command word: bits 12-15 select the class (table entry
@@ -272,7 +272,7 @@ is itself a `RomTableEntry` table (offsets relative to the file, bit 31 of `info
   returns `dependencies[0]` and `unk0[0]`. `save_startListSelection` (`frontend.c`) starts
   `dependencies[0]` at its manifest level and spawn point and sets `unk0[0]` as player stat 9 and
   `gSavedScore` (the score).
-- The slot count of each category matches `D_800AB804` (`frontend.c`, rows per category) on US, EU and
+- The slot count of each category matches `gMenuListCategorySizes` (`frontend.c`, rows per category) on US, EU and
   debug (not checked on ECTS).
 - The gaps between blocks are zero fill (8-byte alignment).
 

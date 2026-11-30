@@ -77,7 +77,7 @@ interface RamNode {
   z: number;
 }
 
-/** The zone tree in RAM, in pre-order (child first, then the threaded next), as func_150A6760 walks it. */
+/** The zone tree in RAM, in pre-order (child first, then the threaded next), as collision_applyCameraZoneVisibility walks it. */
 function ramTree(r: Ram): RamNode[] {
   const out: RamNode[] = [];
   // gMapQuadTrees[0]: gCurMapQuadTree is the current map's, which collision_selectMap changes during a frame

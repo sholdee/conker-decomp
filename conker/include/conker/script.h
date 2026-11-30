@@ -879,7 +879,7 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd);
 s32 script_taskQuery(s32 id, s32 opcode, ScriptCmd *cmd);
 
 /* The opcodes of the script commands of class 5 (command word 0x5000 | task id; script_taskCommand). The done
- * bit of a task is its bit of gTaskDoneBits. These stay numbers: 13 (D_800DDE38 has no name) and 21
+ * bit of a task is its bit of gTaskDoneBits. These stay numbers: 13 (it sets gLevelOpeningMode to 1) and 21
  * (func_151E4DC4 has no name). */
 enum TaskCmd {
     TASK_CMD_SET_DONE = 1,              // sets the done bit (autosave), then as 3; does nothing, and clears the

@@ -22,9 +22,9 @@ level data layouts). Test: `viewer/test/proto.test.ts`.
 
 Evidence for section 2: record 0 starts with fovX 60.6 and fovY 50.0, the values that the US `view_setupView`
 (`src/game/View/Views/views.c`) sets for a one-player view, and record 1 has a wider fovX, as the two-player layout
-has there. `view_setupView` also sets `RenderView.unk64` per layout from `D_80082FA8[layout]` and `unk68` to one
+has there. `view_setupView` also sets `RenderView.frustumSlopeX` per layout from `gLayoutFrustumSlopesX[layout]` and `frustumSlopeY` to one
 constant; in the records unk8 varies by record and unkC is the same in all four. So the records are read as one per
-screen layout, with unk8 and unkC in the roles of unk64 and unk68 (inferred). Section 1 is empty and section 3 is the
+screen layout, with unk8 and unkC in the roles of frustumSlopeX and frustumSlopeY (inferred). Section 1 is empty and section 3 is the
 end marker. Every byte is accounted for: the table and both sections are covered and the gap is zero.
 
 ## Bank `after17`: attract-demo input (debug bank 18, ECTS bank 19, format `protoinput`)
@@ -97,7 +97,7 @@ level or a character.
 | placement index 0 (bank 0C `[level][0]`) | ECTS | records of 0x24 bytes: three s16 (0x0), u8 (0x6, always 1), 29 zero bytes | levels 11, 19 and 23 only (4, 8, 9 records); index 0 is empty in every retail and debug ROM and no C reads it. Each record's s16s are the x, y, z of one of the level's aim points (21 of 21; all of radius 300): all 4 of level 11, all 9 of level 23, the last 8 of level 19's 20. What used them is unknown |
 | particle files (bank 00) | ECTS | files 17 and 18 hold 6 and 8 frames where the ECTS `gParticleTexInfos` (0x8007D8D0) says 5; the US table says 6 and 8 | both are whole multiples of frameSize (3520). No ECTS level's particle slot list (retail bank 0C `[level][10]`, ECTS bank 0D) names 17 or 18, and the only ECTS read of the particle bank is `rom_findPath(&size, 2, 1, id)` with an id from that list. So the game never loads either file, and the 4 extra frames (14,080 bytes) count as padding (proven-unused bytes whose content is known). The proof is in [textures.md](textures.md), "ECTS files 17 and 18" |
 | `gGroupedObjectDefaults` | debug, ECTS | 113 and 104 records (US 114) | the records after them are f32 data (see [containers.md](containers.md)) |
-| text icon chain (`D_800915DC`) | ECTS | 17 TextureDescs: the US chain without the 10-frame 0xB1 one and the two after 0xB9; 0xA8, 0xA9 are RGBA16 | the TextureDescs link to their id arrays as in US; `text_getIconSize` has 0x12 cases (0xA8-0xB9). Which case draws which desc is inferred (US order) |
+| text icon chain (`gTextIconA8Texture`) | ECTS | 17 TextureDescs: the US chain without the 10-frame 0xB1 one and the two after 0xB9; 0xA8, 0xA9 are RGBA16 | the TextureDescs link to their id arrays as in US; `text_getIconSize` has 0x12 cases (0xA8-0xB9). Which case draws which desc is inferred (US order) |
 | `texturetables.c` | ECTS | a different layout: 36 runs map US words to ECTS words | see "Tables in the .data of other versions" in [containers.md](containers.md) |
 | bank 09 model ids | debug, ECTS | shifted (debug -1 from 0x83, -2 from 0xE6; ECTS -4 to +4 below 0x77, -7 to -11 from 0x83, -6 to -8 from 0xAD, -45/-46 from 0x10D, -55/-56 from 0x1AA, with gaps) | identical files, or the same size and header, and the bone counts of the 0A sets; see [anim.md](anim.md), "Versions" |
 | clip headers (bank 02) | all; ECTS has more | 2/82/0 in every ROM, and in ECTS also 2/0/310, 312, 314, 2/21/4, 2/24/4 and 2/30/4, have an early header with no bytes 8-9 (step 1, descriptors from 0x8) | under the retail layout their descriptors run 2 bytes past the entry; from 0x8 they end at its data, a frame's bits fill header[5] exactly, and the frames entries hold the header's frame count at step 1. No anim table plays them. See [anim.md](anim.md), "Early header layout" |

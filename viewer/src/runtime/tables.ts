@@ -1,7 +1,7 @@
 // The .data tables the run-time state needs, read from the ROM's own game data. docs/formats/runtime.md.
 //
 // The texture id words (src/game/Texture/TextureTables/texturetables.c, a data-only unit) are read
-// relative to its first word D_80090150. The US address comes from the linker map (src/gen/symbols.us.ts),
+// relative to its first word gLevelAssetList4. The US address comes from the linker map (src/gen/symbols.us.ts),
 // the EU and debug ones from versions.ts (same layout; findTextureTables finds the unit by its shape). The ECTS
 // prototype lays the unit out differently: versions.ts `textureTables` maps runs of US words to its words.
 // The other tables are read by their symbols (versions.ts `symbols`); without one a version falls back to
@@ -13,15 +13,15 @@ import type { VersionInfo } from '../core/versions.ts';
 import { US_SYMBOLS } from '../gen/symbols.us.ts';
 
 /** First word of texturetables.c in the US ROM: every texture table address is taken relative to it. */
-export const TEXTURE_TABLES_US = US_SYMBOLS.D_80090150;
+export const TEXTURE_TABLES_US = US_SYMBOLS.gLevelAssetList4;
 /** Size of the unit (0x80090150..0x80091970 in the US ROM). src: texturetables.c (file comment) */
 export const TEXTURE_TABLES_SIZE = 0x1820;
 
 /**
- * Finds texturetables.c in a .data blob by its shape, which holds in every version: D_80090150[7],
- * D_8009016C[6], D_80090184[16] and D_800901C4[11] each end with a 0 word; D_8009016C[0..4] equals
- * D_80090184[0..4] and D_80090184[5..14] equals D_800901C4[0..9] (the lists of gLevelAssetLists
- * share their entries). Returns the offset of D_80090150 in the blob, or -1.
+ * Finds texturetables.c in a .data blob by its shape, which holds in every version: gLevelAssetList4[7],
+ * gLevelAssetList1[6], gLevelAssetList2[16] and gLevelAssetList3[11] each end with a 0 word; gLevelAssetList1[0..4] equals
+ * gLevelAssetList2[0..4] and gLevelAssetList2[5..14] equals gLevelAssetList3[0..9] (the lists of gLevelAssetLists
+ * share their entries). Returns the offset of gLevelAssetList4 in the blob, or -1.
  */
 export function findTextureTables(d: Uint8Array): number {
   for (let o = 0; o + 0xa0 <= d.length; o += 4) {
@@ -37,7 +37,7 @@ export function findTextureTables(d: Uint8Array): number {
 /** The game tables a version provides. Structured-clone-able. */
 export interface GameTables {
   version: string;
-  /** Offset of D_80090150 in .data, or -1 when the unit was not found (or is relocated, see textureWords). */
+  /** Offset of gLevelAssetList4 in .data, or -1 when the unit was not found (or is relocated, see textureWords). */
   textureTablesAt: number;
   /**
    * The unit's words (a copy, in the US layout), so that the tables travel with a decoded value. For a version with
@@ -73,7 +73,7 @@ export function readGameTables(g: GameCode, v: VersionInfo): GameTables {
     }
     out.textureWords = w;
   }
-  let t = out.textureWords ? -1 : at('D_80090150');
+  let t = out.textureWords ? -1 : at('gLevelAssetList4');
   if (!out.textureWords && (t < 0 || findTextureTables(d.subarray(t, t + 0xa0)) !== 0)) t = findTextureTables(d);
   if (t >= 0 && t + TEXTURE_TABLES_SIZE <= d.length) {
     out.textureTablesAt = t;

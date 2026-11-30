@@ -328,7 +328,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
         break;
     case 0x1A:
-        obj->unk20A = cmd->a[0].w;
+        obj->widenAmount = cmd->a[0].w;
         break;
     case ACTOR_CMD_CHANGE_HIDDEN_BONES:
         if (cmd->a[0].w == 1) {
@@ -830,7 +830,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
             break;
         case 1:
-            func_1514DE94(obj);
+            effect_attachHelmetLamp(obj);
             break;
         case 2:
             obj->mv->env_suit = 1;
@@ -876,7 +876,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         break;
     }
     case 0x7B:
-        obj->mv->unk1AF = cmd->a[0].w;
+        obj->mv->touchRadiusScale = cmd->a[0].w;
         break;
     case ACTOR_CMD_SET_ARRIVE_RANGE:
         obj->arriveRange = cmd->a[0].w;

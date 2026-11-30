@@ -196,7 +196,7 @@ export function disassemble(b: Uint8Array, link?: (c: CallInfo) => CallInfo['lin
         stats[call.name] = (stats[call.name] ?? 0) + 1;
         if (call.className) stats[`${call.name}:${call.className}`] = (stats[`${call.name}:${call.className}`] ?? 0) + 1;
       } else stats.subroutine = (stats.subroutine ?? 0) + 1;
-      // src: scriptinterp.s:.L150ADFBC - the argument count D_800D3844 resets at every call
+      // src: scriptinterp.s:.L150ADFBC - the argument count gScriptPushCount resets at every call
       pushes = [];
     }
     if (i.op === OP.RET || i.op === OP.RETV) pushes = [];

@@ -14,10 +14,10 @@ void alSeqFileNew(ALSeqFile *arg0, u8 *base) {
 }
 
 /* Rare's alBnkfNew takes a third argument. */
-void alBnkfNew(ALBankFile *file, u8 *table, s32 arg2) {
+void alBnkfNew(ALBankFile *file, u8 *table, s32 romBase) {
     s32 offset = (s32)file;
     s32 woffset = (s32)table;
-    s32 sp1C = arg2;
+    s32 sp1C = romBase;
 
     s32 i;
 
@@ -33,7 +33,7 @@ void alBnkfNew(ALBankFile *file, u8 *table, s32 arg2) {
 
 /* Conker's _bnkfPatchBank: relocates the percussion and instrument 0 by the bank file offset, the other
  * instruments by the wave table offset. */
-void _bnkfPatchBank(ALBank *bank, s32 offset, s32 table, s32 arg3) {
+void _bnkfPatchBank(ALBank *bank, s32 offset, s32 table, s32 romBase) {
     s32 i;
     s32 tmp;
 
@@ -45,16 +45,16 @@ void _bnkfPatchBank(ALBank *bank, s32 offset, s32 table, s32 arg3) {
 
     if (bank->percussion != NULL) {
         bank->percussion = (ALInstrument *)((u8 *)bank->percussion + offset);
-        func_10012B84(bank->percussion, arg3);
+        audio_patchPercussionSound(bank->percussion, romBase);
     }
 
     for (i = 0; i < bank->instCount; i ++) {
         if (bank->instArray[i] != NULL) {
             if (i == 0) {
                 bank->instArray[i] = (ALInstrument *)((u8 *)bank->instArray[i] + offset);
-                func_10012BD0(bank->instArray[i], arg3);
+                audio_patchInstSounds(bank->instArray[i], romBase);
             } else {
-                tmp = (arg3 & -8) << 5;
+                tmp = (romBase & -8) << 5;
                 bank->instArray[i] = (ALInstrument *)((u8 *)bank->instArray[i] + tmp);
             }
         }
@@ -62,17 +62,17 @@ void _bnkfPatchBank(ALBank *bank, s32 offset, s32 table, s32 arg3) {
 }
 
 /* Relocates the first sound of a percussion instrument. */
-void func_10012B84(ALInstrument *inst, s32 arg1) {
+void audio_patchPercussionSound(ALInstrument *inst, s32 romBase) {
     if (inst->flags) {
         return;
     }
     inst->flags = 1;
-    arg1 = (0xFFFFFFF8 & arg1) << 5;
-    inst->soundArray[0] = (ALSound *)((u8 *)inst->soundArray[0] + arg1);
+    romBase = (0xFFFFFFF8 & romBase) << 5;
+    inst->soundArray[0] = (ALSound *)((u8 *)inst->soundArray[0] + romBase);
 }
 
 /* Relocates every sound of an instrument. */
-void func_10012BD0(ALInstrument *inst, s32 arg1) {
+void audio_patchInstSounds(ALInstrument *inst, s32 romBase) {
     s32 i;
 
     if (inst->flags != 0) {
@@ -80,11 +80,11 @@ void func_10012BD0(ALInstrument *inst, s32 arg1) {
     }
     inst->flags = 1;
 
-    arg1 = (arg1 & -8) << 5;
+    romBase = (romBase & -8) << 5;
 
     for (i = 0; i < inst->soundCount; i++)
     {
-        inst->soundArray[i] = (ALSound *)((u8 *)inst->soundArray[i] + arg1);
+        inst->soundArray[i] = (ALSound *)((u8 *)inst->soundArray[i] + romBase);
     }
 }
 

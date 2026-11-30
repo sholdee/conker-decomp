@@ -236,7 +236,7 @@ describe('level start (levellights.c, light.c, zonespawn.c)', () => {
     const s = levelLightSetup(cat(zone(22, 0x4dd68914, 0x97b480dd)), undefined, { level: LEVEL('LEVEL_W5_END_ARENA'), objects: [] });
     expect(s.points.map((p) => p.colour)).toEqual(Array(6).fill([255, 0, 0]));
   });
-  it('callbacks 73-75 hang the light under the objects of func_1500A6D8 (other ids in the windmill)', () => {
+  it('callbacks 73-75 hang the light under the objects of light_cbSwingOnObjectByLevel (other ids in the windmill)', () => {
     const objs = [object({ id: 7, pos: [100, 0, 0], moveProc: 'prop_swingHinge', data: 0xb0000 }), object({ id: 8, pos: [200, 0, 0], moveProc: 'prop_swingHinge', data: 0xb0000 })];
     const zones = cat(zone(9, 0x03ffffff, 0x4000, 73));
     const a = levelLightSetup(zones, undefined, { level: 59, objects: objs }).points[0].attach;

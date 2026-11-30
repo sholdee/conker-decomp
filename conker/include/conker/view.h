@@ -95,7 +95,7 @@ void view_reapplyClipPlanes(void);
 void view_buildProjection(s32 viewIndex, u16 *perspNorm, f32 fovy, f32 aspect, f32 near, f32 far, f32 scale);
 void view_updateMatrices(void);
 Gfx *view_emitRspSetup(Gfx *gfx, s32 view);
-void func_1510B958(s32 view);
+void view_setFrustumSlopes(s32 view);
 Gfx *view_buildWorldDisplayList(Gfx *gfx, s16 view);
 
 #endif

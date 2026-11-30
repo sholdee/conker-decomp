@@ -18,8 +18,8 @@ export interface ClipTRS {
   /** Per bone (record order): translation xyz, rotation quaternion xyzw (glTF order) and scale xyz, per sample. */
   bones: { t: Float32Array; r: Float32Array; s: Float32Array }[];
   /**
-   * ANIM_FLAG_ROOT_MOTION clips: the root Z the actor has moved by at each sample, in model units (D_80088554 /
-   * 32768, as actor_computeBones turns it into Actor.unk1F8). The pose itself leaves the root Z out.
+   * ANIM_FLAG_ROOT_MOTION clips: the root Z the actor has moved by at each sample, in model units (gAnimRootMotion /
+   * 32768, as actor_computeBones turns it into Actor.rootMotionPos). The pose itself leaves the root Z out.
    */
   rootMotion?: Float32Array;
 }
@@ -74,19 +74,19 @@ export function quatFromRows(r: number[][]): [number, number, number, number] {
 /**
  * Samples every whole frame of the clip into local TRS per bone (the root translation goes into the first bone).
  * With `closeLoop`, one more sample at numFrames / 30 s holds the pose the clip blends to after its last frame:
- * frame 0 (actor_loadAnimFrames loads frame 0 as the next frame there), and the root motion's end (D_80088558).
+ * frame 0 (actor_loadAnimFrames loads frame 0 as the next frame there), and the root motion's end (gAnimRootMotionEnd).
  */
 export function sampleClipTRS(v: ClipSource, bones: Bone[], opts: { closeLoop?: boolean } = {}): ClipTRS {
   const frames = Math.max(1, Math.trunc(v.numFrames));
   const n = frames + (opts.closeLoop ? 1 : 0);
   const times = new Float32Array(n);
   const out = bones.map(() => ({ t: new Float32Array(n * 3), r: new Float32Array(n * 4), s: new Float32Array(n * 3) }));
-  // actor_computeBones moves the actor only when D_80088558 (the end) is not 0.
+  // actor_computeBones moves the actor only when gAnimRootMotionEnd (the end) is not 0.
   const rm = v.header.flags & ANIM_FLAG_ROOT_MOTION && v.header.rootMotionEnd ? new Float32Array(n) : undefined;
   for (let fr = 0; fr < frames; fr++) {
     times[fr] = fr / ANIM_FPS;
     const res = buildBoneMatrices(channel(v, fr), bones, { sine: v.sine ?? undefined });
-    // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_computeBones (value = D_80088554 / 32768.0f)
+    // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_computeBones (value = gAnimRootMotion / 32768.0f)
     if (rm && res.rootMotion) rm[fr] = res.rootMotion.value / 32768;
     bones.forEach((b, i) => {
       const o = b.matrix * 16;

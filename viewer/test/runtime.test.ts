@@ -69,17 +69,17 @@ describe('texture tables', () => {
     const dv = new DataView(d.buffer);
     const at = 0x40;
     const put = (o: number, v: number) => dv.setUint32(at + o, v);
-    for (let k = 0; k < 6; k++) put(k * 4, 10 + k); // D_80090150[0..5], [6] = 0
-    for (let k = 0; k < 5; k++) put(0x1c + k * 4, 20 + k), put(0x34 + k * 4, 20 + k); // shared with D_80090184
-    for (let k = 0; k < 10; k++) put(0x48 + k * 4, 30 + k), put(0x74 + k * 4, 30 + k); // shared with D_800901C4
+    for (let k = 0; k < 6; k++) put(k * 4, 10 + k); // gLevelAssetList4[0..5], [6] = 0
+    for (let k = 0; k < 5; k++) put(0x1c + k * 4, 20 + k), put(0x34 + k * 4, 20 + k); // shared with gLevelAssetList2
+    for (let k = 0; k < 10; k++) put(0x48 + k * 4, 30 + k), put(0x74 + k * 4, 30 + k); // shared with gLevelAssetList3
     put(0x9c + 4, 1);
     expect(findTextureTables(d)).toBe(at);
     expect(findTextureTables(new Uint8Array(0x400))).toBe(-1);
   });
-  it('reads ids relative to D_80090150 and rejects non-ids', () => {
+  it('reads ids relative to gLevelAssetList4 and rejects non-ids', () => {
     const t = tables();
     expect(textureWord(t, US_SYMBOLS.D_80090324)).toBe(wordAt(US_SYMBOLS.D_80090324));
-    expect(textureWord(t, US_SYMBOLS.D_80090150 - 4)).toBeUndefined();
+    expect(textureWord(t, US_SYMBOLS.gLevelAssetList4 - 4)).toBeUndefined();
     expect(textureWord({ ...t, poolCount: 10 }, US_SYMBOLS.D_80090324)).toBeUndefined();
   });
   it('math_cosBinAngle has the quadrant signs', () => {
@@ -334,8 +334,8 @@ describe('level binds', () => {
     let s = initialLevelState(LEVEL_W1_DINO_ARENA, rng);
     expect(s.bounce).toHaveLength(10);
     const b = levelBindings(LEVEL_W1_DINO_ARENA, s, t);
-    expect(b[1].texture).toBe(wordAt(US_SYMBOLS.D_80090230));
-    expect(b[10].texture).toBe(wordAt(US_SYMBOLS.D_80090244));
+    expect(b[1].texture).toBe(wordAt(US_SYMBOLS.gTexFrameTable0));
+    expect(b[10].texture).toBe(wordAt(US_SYMBOLS.gTexFrameTable1));
     for (let i = 0; i < 300; i++) s = stepLevel(LEVEL_W1_DINO_ARENA, 9, s, 2, rng);
     for (const r of s.bounce) {
       expect(r.pos).toBeGreaterThanOrEqual(0);
@@ -368,8 +368,8 @@ describe('level binds', () => {
     let s = initialLevelState(LEVEL_WMP_VOLCANO_RACE, new GameRandom());
     for (let i = 0; i < 2; i++) s = stepLevel(LEVEL_WMP_VOLCANO_RACE, 24, s, 2, new GameRandom());
     expect(s.texAnimClock).toBe(256);
-    expect(levelBindings(LEVEL_WMP_VOLCANO_RACE, s, t)[2].texture).toBe(wordAt(US_SYMBOLS.D_80090230 + 4));
-    expect(levelBindings(LEVEL_WMP_VOLCANO_RACE, s, t)[7].texture).toBe(wordAt(US_SYMBOLS.D_80090244 + ((1 + 65) % 5) * 4));
+    expect(levelBindings(LEVEL_WMP_VOLCANO_RACE, s, t)[2].texture).toBe(wordAt(US_SYMBOLS.gTexFrameTable0 + 4));
+    expect(levelBindings(LEVEL_WMP_VOLCANO_RACE, s, t)[7].texture).toBe(wordAt(US_SYMBOLS.gTexFrameTable1 + ((1 + 65) % 5) * 4));
     let p = initialLevelState(LEVEL_W1_POO_BOSS, new GameRandom());
     for (let i = 0; i < 10; i++) p = stepLevel(LEVEL_W1_POO_BOSS, 20, p, 2, new GameRandom());
     expect(p.tileScroll).toEqual([520, -560, -560]);
@@ -478,9 +478,9 @@ describe('lights', () => {
       { pos: [1, 2, 3], radius: 0x10, colour: [255, 255, 255], mask: 2, disabled: true, callback: 0, group: 0, source: 'zone 1' },
       { pos: [4, 5, 6], radius: 0x10, colour: [255, 255, 255], mask: 1, disabled: false, callback: 0, group: 0, source: 'zone 2' },
     ]);
-    // Callback 0x2a is gLightCallbacks[42], func_15009F74: a radius that follows a sine colour animation.
+    // Callback 0x2a is gLightCallbacks[42], light_cbColourAnimFollow60: a radius that follows a sine colour animation.
     expect(s.points[0].driver).toMatchObject({ status: 'ported' });
-    expect(s.points[0].driver?.fn).toContain('func_15009F74');
+    expect(s.points[0].driver?.fn).toContain('light_cbColourAnimFollow60');
     // The world pick (level meshes, world objects): mask bit 0 and switched on.
     expect(worldPointLights(s).map((p) => p.pos)).toEqual([[-100, 200, 300], [4, 5, 6]]);
   });

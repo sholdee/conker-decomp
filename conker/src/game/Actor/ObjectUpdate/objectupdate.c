@@ -919,16 +919,16 @@ void actor_computeBones(MtxF mtx, s32 index) {
                 anim_buildBoneMatrices(&gBonePoolCursor, mtx, actor->anim, gModelBones[id], count, cmd, remap, scale);
             }
             actor->mod_angle = gAnimModAngle;
-            moved = D_80088558;
+            moved = gAnimRootMotionEnd;
             if (moved != 0) {
                 f32 value;
 
-                value = D_80088554 / 32768.0f;
+                value = gAnimRootMotion / 32768.0f;
                 if (actor->unk1FC & 4) {
-                    actor->unk1F8 -= moved * 0.03125f;
+                    actor->rootMotionPos -= moved * 0.03125f;
                 }
-                actor->unk1F4 = value - actor->unk1F8;
-                actor->unk1F8 = value;
+                actor->unk1F4 = value - actor->rootMotionPos;
+                actor->rootMotionPos = value;
                 if (actor->unk1FC & 2) {
                     actor->unk1FC &= ~3;
                     actor->unk1F4 = actor->speed;

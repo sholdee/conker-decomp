@@ -142,8 +142,8 @@ export function iconLayout(code: number): IconLayout {
 }
 
 /**
- * The icon TextureDescs in .data order (src: src/game/Texture/TextureTables/texturetables.c, D_800915D8 ..
- * D_80091764): each is a static array of `ids` texture ids followed by its TextureDesc {addr = the array,
+ * The icon TextureDescs in .data order (src: src/game/Texture/TextureTables/texturetables.c, gTextIconA8TextureIds ..
+ * gTextIconBBTexture): each is a static array of `ids` texture ids followed by its TextureDesc {addr = the array,
  * frameCount, pad, width, height, fmt, siz}. `code` is the text_drawString case that draws it, and `anim`
  * how it picks the frame from gTextAnimClock.
  */
@@ -221,14 +221,14 @@ function parseIconChain(d: Uint8Array, p: number, base: number | undefined, desc
 }
 
 /**
- * Finds the icon TextureDescs in .data: at D_800915DC (the first TextureDesc) when the version has the symbol,
+ * Finds the icon TextureDescs in .data: at gTextIconA8Texture (the first TextureDesc) when the version has the symbol,
  * otherwise by searching for the chain (array addresses, sizes and formats must all match).
  */
 export function locateTextIcons(g: GameCode, v: VersionInfo): IconDesc[] | undefined {
   const d = g.data;
   if (!d) return undefined;
   const descs = iconDescs(v);
-  const known = v.symbols.D_800915DC;
+  const known = v.symbols.gTextIconA8Texture;
   if (known !== undefined && g.dataVram !== undefined) return parseIconChain(d, known - g.dataVram - 4, g.dataVram, descs);
   const first = descs[0];
   for (let p = 0; p + 16 <= d.length; p += 4) {

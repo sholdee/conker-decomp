@@ -51,7 +51,7 @@ interface Capture {
   root: string;
   commands: number[];
   remapBones: number[][];
-  /** gAnimModAngle, D_80088554 and D_80088558 after the call. */
+  /** gAnimModAngle, gAnimRootMotion and gAnimRootMotionEnd after the call. */
   modAngle: number;
   rootMotion: [number, number];
   /** numParts bone hashes (boneHash), 8 hex digits each, by matrix slot. */

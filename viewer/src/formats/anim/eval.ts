@@ -1,15 +1,15 @@
 // Bone matrices from an animation frame: a port of the game's hand-written evaluator.
 //
 // src: src/game/Anim/BoneMatrices/bonematrices.s:anim_buildBoneMatrices (set-up, the blend of two poses, quaternions)
-// src: src/game/Anim/BoneMtxEval/bonemtxeval.s:func_150A8A18 (decodes one channel), func_150A8918 (half-angle
+// src: src/game/Anim/BoneMtxEval/bonemtxeval.s:anim_decodeChannel (decodes one channel), anim_halfAngleTerms (half-angle
 //      quaternion terms), .L150A9000 (Euler matrices when nothing blends), func_150A9400 (the bone hierarchy)
-// src: src/game/Math/TriBoxFace/triboxface.s:gQuarterSineTable (the sine table, from D_150A9C3C = 0.0f)
+// src: src/game/Math/TriBoxFace/triboxface.s:gQuarterSineTable (the sine table, from gQuarterSineTableStart = 0.0f)
 // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_loadAnimFrames (which stored frames are loaded)
 //
 // Every float step is rounded to f32 (Math.fround) in the order of the original instructions, and integer steps use
 // 32-bit arithmetic, so the result can match the game's matrices bit for bit. The bone commands (cmd, the s16 list
 // that bone_buildCommands makes for head turns and the like) and the bone remap handlers (aim and others, called
-// through D_80088580) are runtime state: this port takes the commands as an optional list and runs no handlers.
+// through gAnimQuatLerpFrac) are runtime state: this port takes the commands as an optional list and runs no handlers.
 
 import type { AnimHeader } from './header.ts';
 import { ANIM_FLAG_QUAT_LERP, ANIM_FLAG_ROOT_MOTION, ANIM_FLAG_TRANSLATIONS } from './header.ts';
@@ -17,7 +17,7 @@ import { ANIM_FLAG_QUAT_LERP, ANIM_FLAG_ROOT_MOTION, ANIM_FLAG_TRANSLATIONS } fr
 const f = Math.fround;
 
 /**
- * sin(i * pi / 1024) for i = 0..512, rounded to 6 decimals as the game's table is (D_150A9C3C = 0.0f, then
+ * sin(i * pi / 1024) for i = 0..512, rounded to 6 decimals as the game's table is (gQuarterSineTableStart = 0.0f, then
  * gQuarterSineTable: 0.003068, 0.006136, ...). A fallback only: 12 entries of the game's table differ from it by
  * 1e-6, so decoders pass the ROM's own table (sineTable in index.ts) as EvalOptions.sine.
  */
@@ -74,7 +74,7 @@ export interface EvalResult {
   rootTranslation: [number, number, number];
   /** gAnimModAngle: bone 0's Y angle (u16 as s16) when the clip has ANIM_FLAG_END_TURN, else 0. */
   modAngle: number;
-  /** ANIM_FLAG_ROOT_MOTION: D_80088554 (the root Z travelled so far, * 1024 / 32 units) and D_80088558 (the end). */
+  /** ANIM_FLAG_ROOT_MOTION: gAnimRootMotion (the root Z travelled so far, * 1024 / 32 units) and gAnimRootMotionEnd (the end). */
   rootMotion?: { value: number; end: number; atEnd: boolean };
 }
 
@@ -115,23 +115,23 @@ function bitsAt(b: Uint8Array, base: number, pos: number, n: number): number {
 
 const rdS16 = (b: Uint8Array, o: number) => ((((b[o] ?? 0) << 24) >> 16) | (b[o + 1] ?? 0));
 
-/** The result of func_150A8A18 for one channel. */
+/** The result of anim_decodeChannel for one channel. */
 interface Decoded {
   rot: Uint16Array; // A: numBones * 3 angles (u16, 0x10000 = 360 degrees)
   scl: Uint16Array; // B: numBones * 3 row scales (u16 * 2^-14, 0 = 1)
   trans: Int16Array | null; // C: numBones * 3 translation offsets (s16 / 16), or none
   root: [number, number, number]; // t7 of X, Y, Z (units of 1/1024)
-  frac: number; // D_80088580 when ANIM_FLAG_QUAT_LERP
+  frac: number; // gAnimQuatLerpFrac when ANIM_FLAG_QUAT_LERP
 }
 
 interface Globals {
-  rootMotionValue: number; // D_80088554
-  rootMotionEnd: number; // D_80088558
-  rootMotionAtEnd: number; // D_80088560
+  rootMotionValue: number; // gAnimRootMotion
+  rootMotionEnd: number; // gAnimRootMotionEnd
+  rootMotionAtEnd: number; // gAnimRootMotionAtEnd
 }
 
 /**
- * func_150A8A18: decodes channel `ch` of the AnimInstance at its frame. `first` is D_80088550 == 0 (channel 0);
+ * anim_decodeChannel: decodes channel `ch` of the AnimInstance at its frame. `first` is gAnimChannelOffset == 0 (channel 0);
  * `override` replaces the loaded frame pair (the second pass of the quaternion blend passes next/next).
  */
 function decodeChannel(ch: AnimChannel, first: boolean, scale: number, g: Globals, override?: { cur: number; next: number }, n = ch.h.numBones): Decoded {
@@ -143,7 +143,7 @@ function decodeChannel(ch: AnimChannel, first: boolean, scale: number, g: Global
   let trans: Int16Array | null = null;
   const fr = override ?? loadFrames(ch);
   const data = ch.frames;
-  // No frame data: t4 = D_80088570 (the output array). Such clips have no packed bits, so nothing is read.
+  // No frame data: t4 = gAnimBoneAngles (the output array). Such clips have no packed bits, so nothing is read.
   let t4 = fr ? fr.cur : -1;
   let s4 = fr ? fr.next : -1;
   const read = (o: number) => (o < 0 ? new Uint8Array(0) : data);
@@ -168,7 +168,7 @@ function decodeChannel(ch: AnimChannel, first: boolean, scale: number, g: Global
   let t9 = cvtW(f(f8b * 1024));
   let frac = 0;
   if (h.flags & ANIM_FLAG_QUAT_LERP) {
-    // func_150A8A00: D_80088580 = t9; s4 = t4; t9 = 0 (decode this frame exactly)
+    // func_150A8A00: gAnimQuatLerpFrac = t9; s4 = t4; t9 = 0 (decode this frame exactly)
     frac = t9;
     s4 = t4;
     t9 = 0;
@@ -283,7 +283,7 @@ function fullAngle(T: ArrayLike<number>, u: number): [number, number] {
   return [T[i], f(0 - T[512 - i])];
 }
 
-/** cos/sin of half a u16 angle, read as s16 (func_150A8918). */
+/** cos/sin of half a u16 angle, read as s16 (anim_halfAngleTerms). */
 function halfAngle(T: ArrayLike<number>, u: number): [number, number] {
   const s = (u << 16) >> 16;
   const i = (s >>> 6) & 0x1ff;
@@ -291,7 +291,7 @@ function halfAngle(T: ArrayLike<number>, u: number): [number, number] {
   return [f(0 - T[i]), T[512 - i]];
 }
 
-/** The quaternion (w, x, y, z) of a bone's Euler angles (func_150A8918 and the terms after each call). */
+/** The quaternion (w, x, y, z) of a bone's Euler angles (anim_halfAngleTerms and the terms after each call). */
 function quat(T: ArrayLike<number>, rot: Uint16Array, c: number): [number, number, number, number] {
   const [f0, f1] = halfAngle(T, rot[c]);
   const [f2, f3] = halfAngle(T, rot[c + 1]);

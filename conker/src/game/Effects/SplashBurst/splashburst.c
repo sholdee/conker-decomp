@@ -61,7 +61,7 @@ void effect_spawnScorchExplosion(Actor *obj, u8 owner, s32 list) {
 
 
 /* Per-frame update for obj: steps its unk83 counter while unk87 is set, moves it, then stores its x/z displacement since last frame. */
-void func_150E0BE0(Actor *obj) {
+void effect_updatePushableActor(Actor *obj) {
     s32 counter;
 
     obj->floatDepth = 15;

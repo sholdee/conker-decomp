@@ -143,7 +143,7 @@ export interface BankFile {
  * instrument, 0 a sound. The offset is relative to entry 1: alBnkfNew adds
  * `(bankAddress & ~7) << 5`, and audio_fetchBank DMAs from `(value >> 5) & ~7`.
  */
-// src: src/libultra/audio/bnkf.c:_bnkfPatchBank (and func_10012B84, func_10012BD0)
+// src: src/libultra/audio/bnkf.c:_bnkfPatchBank (and audio_patchPercussionSound, audio_patchInstSounds)
 // src: src/init/Audio/AudioMgr/audiomgr.c:audio_fetchBank
 export function romRef(value: number, mode: 0 | 1): { offset: number; size: number } | null {
   if (!(value & 1)) return null;
@@ -372,7 +372,7 @@ export function parseBankFile(e0: Uint8Array, e1: Uint8Array): BankFile {
       const bank: Bank = { at: bo, instCount, flags: u8(e0, bo + 2), sampleRate: s32(e0, bo + 4), percussion: null, instruments: [] };
 
       // The percussion: in the file; only soundArray[0] is a ROM reference.
-      // src: src/libultra/audio/bnkf.c:func_10012B84
+      // src: src/libultra/audio/bnkf.c:audio_patchPercussionSound
       const perc = u32(e0, bo + 8);
       if (perc) {
         try {
@@ -398,7 +398,7 @@ export function parseBankFile(e0: Uint8Array, e1: Uint8Array): BankFile {
         try {
           if (i === 0) {
             // Instrument 0 lives in the file; each sound slot is a mode-0 ROM reference.
-            // src: src/libultra/audio/bnkf.c:func_10012BD0
+            // src: src/libultra/audio/bnkf.c:audio_patchInstSounds
             const inst = readInstHeader(e0, slot, 0, 'file', c0);
             inst.soundBlobs = [];
             for (let k = 0; k < inst.sounds.length; k++) {

@@ -237,7 +237,7 @@ then `next`, visits the nodes in pre-order.
 **The view bits.** Each frame, for each view:
 
 1. `collision_updateCameraZone` finds the leaf under the camera eye (`collision_findZoneLeaf`, bounds included, the eye
-   truncated to s32) and numbers it with `collision_getZoneLeafIndex`. When the leaf changes, `func_150A6760`
+   truncated to s32) and numbers it with `collision_getZoneLeafIndex`. When the leaf changes, `collision_applyCameraZoneVisibility`
    (`src/game/Collision/PropBoxQuery/propboxquery.s`, 0x150A6760) decodes that leaf's row of the quadtree node bitmap
    (bank 0x05) and stores node j's bit in bit `view` of its first halfword. A set bit hides the node from the camera's
    leaf. A level without a bitmap (48 of the 67 US level scenes) has `D_800BE5D0` = 0 and stores nothing.
@@ -247,8 +247,8 @@ then `next`, visits the nodes in pre-order.
    two halfwords) a clip code against the view: 0x10 beyond `gCullFarZ` (100 - `gDefaultFar`), 0x20 behind the eye,
    2 or 8 when `|x'| * gFrustumSlopeX` is past the view depth, 1 or 4 the same in y with the next word. When all 8
    codes share a bit, the node and its subtree are skipped. Otherwise the node gets its view bit; when all 8 codes
-   are 0, its subtree gets the bit without a test. The slopes are `func_1510B958`'s: `RenderView.unk64` (1.66 for one
-   view) and `unk68` (2.0), moved by `1 - frustumFov / fov` when a view widens its field of view.
+   are 0, its subtree gets the bit without a test. The slopes are `view_setFrustumSlopes`'s: `RenderView.frustumSlopeX` (1.66 for one
+   view) and `frustumSlopeY` (2.0), moved by `1 - frustumFov / fov` when a view widens its field of view.
 3. `view_buildWorldDisplayList` does not call `gfx_copyLevelDlCulled` in `LEVEL_W1_DINO_ARENA`,
    `LEVEL_WMP_VOLCANO_RACE`, `LEVEL_W1_VOLCANO_RACE` (it draws list 0 whole) or `LEVEL_INTRO_CUTSCENE`. There the view
    bits stay as `collision_collectBoxTris` left them: set, except in nodes without triangles (y range 0, 0).

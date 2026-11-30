@@ -140,7 +140,7 @@ void (*gAnimCommandProcs[])(s32) = {
     event_spawnSide1StepEffects, event_spawnBone25StreakBurst, NULL, event_stopFlamethrowerJets,
     event_spawnBone1Tracer, event_spawnJetPreset5, event_queueTrailPair, event_spawnGroundMark0,
     event_spawnGroundMark1, event_spawnGroundMark0Alt, event_spawnGroundMark1Alt, event_spawnGroundMark2,
-    event_spawnGroundMark3, func_1506FEF8, func_1506FF24, event_spawnSparkEmitterTask,
+    event_spawnGroundMark3, event_callEmptyWadeStepHook0, event_callEmptyWadeStepHook1, event_spawnSparkEmitterTask,
     event_spawnBoneGroundBurst0, event_spawnBoneGroundBurst1, event_spawnBoneGroundBurst2, event_spawnImpactRing,
     event_spawnJointImpact, event_spawnLandingBurst, event_spawnBloodGroundBurst, event_spawnJetPreset6,
     event_stopFlamethrowerJets, event_spawnBoneModelBurst, event_attachBloodStrip, event_fireBullet,
@@ -217,7 +217,7 @@ static EventHandler *gTimedEventProcs[] = {
     func_15073A50, event_setAfterimageHiddenParts, event_setRopeSwing, func_15073C50,
     event_attachTargetToBone, event_playSound1Range3000, event_clearRaptorScriptTimer, event_playSound1Range4000,
     event_playSound2Range4000, event_playSound2Range1300, event_playSound1Range1300, event_setBodyRadius,
-    event_detachObjectById, func_15073DA4, func_1506B82C, event_setBouncePercent,
+    event_detachObjectById, event_throwKnife, func_1506B82C, event_setBouncePercent,
     event_clearNoShove, func_15073F78, event_startMp3TrackRange1800, event_spawnThrownItem,
     event_dealDamage, event_setWeaponStatus, event_setWearingGasMask, event_setOwnerState,
     event_addShotsFired, event_skipEventsOnTaskBit, func_15073E2C, func_15073EA4,
@@ -1946,7 +1946,7 @@ void event_spawnCheeseParticle(s32 cmd) {
 }
 
 void func_1506F004(s32 cmd) {
-    func_150BCBBC(gCurrentActor);
+    effect_throwCheeseParticle(gCurrentActor);
 }
 
 void event_attachOwnerEmitter(s32 cmd) {
@@ -2257,12 +2257,12 @@ void event_spawnGroundMark3(s32 cmd) {
     effect_spawnBoneGroundMark(gCurrentActor, 3);
 }
 
-void func_1506FEF8(s32 cmd) {
-    func_151AB920(gCurrentActor, 0);
+void event_callEmptyWadeStepHook0(s32 cmd) {
+    effect_emptyWadeStepHook(gCurrentActor, 0);
 }
 
-void func_1506FF24(s32 cmd) {
-    func_151AB920(gCurrentActor, 1);
+void event_callEmptyWadeStepHook1(s32 cmd) {
+    effect_emptyWadeStepHook(gCurrentActor, 1);
 }
 
 void event_spawnSparkEmitterTask(s32 cmd) {
@@ -3188,7 +3188,7 @@ void event_attachTargetToBoneAndSetState(void) {
     obj->bodyHeightOverRadius = 1.0f;
     obj->hitRadiusOverHeight = 1.0f;
     obj->hitHeightOverRadius = 1.0f;
-    func_151B5BA0(&movement_obj[dc_glbl_CharNum], obj, bone);
+    effect_attachRaptorPreyDrip(&movement_obj[dc_glbl_CharNum], obj, bone);
 }
 
 void event_attachTargetToBone(void) {
@@ -3693,7 +3693,7 @@ void event_detachObjectById(void) {
     }
 }
 
-void func_15073DA4(void) {
+void event_throwKnife(void) {
     s32 kind;
 
     if (gEventParam != 0) {

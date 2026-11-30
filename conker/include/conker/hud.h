@@ -89,7 +89,7 @@ Gfx *hud_drawNumber(Gfx *gfx, s32 x, s32 y, s32 value);
 Gfx *hud_drawSinglePlayerHud(Gfx *gfx);
 Gfx *hud_drawResults(Gfx *gfx);
 Gfx *hud_drawFadingMessage(Gfx *gfx);
-Gfx *func_151EBB50(Gfx *gfx);
+Gfx *hud_drawStartupScene(Gfx *gfx);
 Gfx *func_151EC178(Gfx *gfx);
 Gfx *hud_drawDemoScreen(Gfx *gfx);
 Gfx *hud_drawMenuOverlay(Gfx *gfx);

@@ -24,19 +24,19 @@ glabel math_sin
     /* DAC58 150AD7A8 1420003C */  bnez       $at, math_sinReturn
     /* DAC5C 150AD7AC 46006006 */   mov.s     $f0, $f12
     /* DAC60 150AD7B0 460C6402 */  mul.s      $f16, $f12, $f12
-    /* DAC64 150AD7B4 3C01800A */  lui        $at, %hi(D_8009F714)
-    /* DAC68 150AD7B8 C432F714 */  lwc1       $f18, %lo(D_8009F714)($at)
+    /* DAC64 150AD7B4 3C01800A */  lui        $at, %hi(gSinCoef9)
+    /* DAC68 150AD7B8 C432F714 */  lwc1       $f18, %lo(gSinCoef9)($at)
     /* DAC6C 150AD7BC 46109482 */  mul.s      $f18, $f18, $f16
-    /* DAC70 150AD7C0 3C01800A */  lui        $at, %hi(D_8009F718)
-    /* DAC74 150AD7C4 C42AF718 */  lwc1       $f10, %lo(D_8009F718)($at)
+    /* DAC70 150AD7C0 3C01800A */  lui        $at, %hi(gSinCoef7)
+    /* DAC74 150AD7C4 C42AF718 */  lwc1       $f10, %lo(gSinCoef7)($at)
     /* DAC78 150AD7C8 46125480 */  add.s      $f18, $f10, $f18
     /* DAC7C 150AD7CC 46109482 */  mul.s      $f18, $f18, $f16
-    /* DAC80 150AD7D0 3C01800A */  lui        $at, %hi(D_8009F71C)
-    /* DAC84 150AD7D4 C42AF71C */  lwc1       $f10, %lo(D_8009F71C)($at)
+    /* DAC80 150AD7D0 3C01800A */  lui        $at, %hi(gSinCoef5)
+    /* DAC84 150AD7D4 C42AF71C */  lwc1       $f10, %lo(gSinCoef5)($at)
     /* DAC88 150AD7D8 46125480 */  add.s      $f18, $f10, $f18
     /* DAC8C 150AD7DC 46109482 */  mul.s      $f18, $f18, $f16
-    /* DAC90 150AD7E0 3C01800A */  lui        $at, %hi(D_8009F720)
-    /* DAC94 150AD7E4 C42AF720 */  lwc1       $f10, %lo(D_8009F720)($at)
+    /* DAC90 150AD7E0 3C01800A */  lui        $at, %hi(gSinCoef3)
+    /* DAC94 150AD7E4 C42AF720 */  lwc1       $f10, %lo(gSinCoef3)($at)
     /* DAC98 150AD7E8 46125480 */  add.s      $f18, $f10, $f18
     /* DAC9C 150AD7EC 460C8282 */  mul.s      $f10, $f16, $f12
     /* DACA0 150AD7F0 00000000 */  nop
@@ -62,19 +62,19 @@ glabel math_sin
     /* DACEC 150AD83C 46109482 */  mul.s      $f18, $f18, $f16
     /* DACF0 150AD840 46126301 */  sub.s      $f12, $f12, $f18
     /* DACF4 150AD844 460C6402 */  mul.s      $f16, $f12, $f12
-    /* DACF8 150AD848 3C01800A */  lui        $at, %hi(D_8009F730)
-    /* DACFC 150AD84C C432F730 */  lwc1       $f18, %lo(D_8009F730)($at)
+    /* DACF8 150AD848 3C01800A */  lui        $at, %hi(gSinReducedCoef9)
+    /* DACFC 150AD84C C432F730 */  lwc1       $f18, %lo(gSinReducedCoef9)($at)
     /* DAD00 150AD850 46109482 */  mul.s      $f18, $f18, $f16
-    /* DAD04 150AD854 3C01800A */  lui        $at, %hi(D_8009F734)
-    /* DAD08 150AD858 C42AF734 */  lwc1       $f10, %lo(D_8009F734)($at)
+    /* DAD04 150AD854 3C01800A */  lui        $at, %hi(gSinReducedCoef7)
+    /* DAD08 150AD858 C42AF734 */  lwc1       $f10, %lo(gSinReducedCoef7)($at)
     /* DAD0C 150AD85C 46125480 */  add.s      $f18, $f10, $f18
     /* DAD10 150AD860 46109482 */  mul.s      $f18, $f18, $f16
-    /* DAD14 150AD864 3C01800A */  lui        $at, %hi(D_8009F738)
-    /* DAD18 150AD868 C42AF738 */  lwc1       $f10, %lo(D_8009F738)($at)
+    /* DAD14 150AD864 3C01800A */  lui        $at, %hi(gSinReducedCoef5)
+    /* DAD18 150AD868 C42AF738 */  lwc1       $f10, %lo(gSinReducedCoef5)($at)
     /* DAD1C 150AD86C 46125480 */  add.s      $f18, $f10, $f18
     /* DAD20 150AD870 46109482 */  mul.s      $f18, $f18, $f16
-    /* DAD24 150AD874 3C01800A */  lui        $at, %hi(D_8009F73C)
-    /* DAD28 150AD878 C42AF73C */  lwc1       $f10, %lo(D_8009F73C)($at)
+    /* DAD24 150AD874 3C01800A */  lui        $at, %hi(gSinReducedCoef3)
+    /* DAD28 150AD878 C42AF73C */  lwc1       $f10, %lo(gSinReducedCoef3)($at)
     /* DAD2C 150AD87C 46125480 */  add.s      $f18, $f10, $f18
     /* DAD30 150AD880 46109482 */  mul.s      $f18, $f18, $f16
     /* DAD34 150AD884 00000000 */  nop
@@ -95,13 +95,13 @@ glabel math_sin
 /* Constants of cosf and sinf. */
 glabel gCosHalfPi
     .word 0x3FC90FDB /* 1.5707964f (pi/2): cosf(x) = sinf(x + pi/2) */
-glabel D_8009F714
+glabel gSinCoef9
     .word 0x362EDEF8 /* sine polynomial coefficients (math_sin) */
-glabel D_8009F718
+glabel gSinCoef7
     .word 0xB94FB7FF
-glabel D_8009F71C
+glabel gSinCoef5
     .word 0x3C08876A
-glabel D_8009F720
+glabel gSinCoef3
     .word 0xBE2AAAA6
 glabel gSinInvPi
     .word 0x3EA2F983 /* 0.31830987f (1/pi) */
@@ -109,12 +109,12 @@ glabel gSinPiHi
     .word 0x40490FDB /* 3.1415927f (pi) */
 glabel gSinPiLo
     .word 0x330885A3 /* 3.1786509e-08f */
-glabel D_8009F730
+glabel gSinReducedCoef9
     .word 0x362EDEF8
-glabel D_8009F734
+glabel gSinReducedCoef7
     .word 0xB94FB7FF
-glabel D_8009F738
+glabel gSinReducedCoef5
     .word 0x3C08876A
-glabel D_8009F73C
+glabel gSinReducedCoef3
     .word 0xBE2AAAA6
     .balign 16

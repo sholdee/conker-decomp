@@ -49,8 +49,8 @@ export interface ProtoViewsValue {
  *  - section 2 (0x40, 64 bytes): four records of four f32. Record 0 starts {60.6, 50.0}: the fovX and fovY that
  *    view_setupView (src: src/game/View/Views/views.c) gives a one-player view, and record 1 has a wider fovX, as the
  *    two-player layout has there. So the records are read here as per screen layout {fovX, fovY, unk8, unkC}: unk8
- *    varies by layout like RenderView.unk64 (D_80082FA8[layout]) and unkC is the same in every record, like
- *    RenderView.unk68. This is inferred: no code that reads the bank is known.
+ *    varies by layout like RenderView.frustumSlopeX (gLayoutFrustumSlopesX[layout]) and unkC is the same in every record, like
+ *    RenderView.frustumSlopeY. This is inferred: no code that reads the bank is known.
  */
 function decodeProtoViews(b: Uint8Array, index: number): { value: ProtoViewsValue; covered: Range[]; padding: Range[]; warnings: string[] } {
   const warnings: string[] = [];

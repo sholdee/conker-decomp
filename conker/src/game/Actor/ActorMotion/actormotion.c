@@ -3428,7 +3428,7 @@ void actor_playAnim(Actor *actor, u16 anim, f32 speed, f32 blend, f32 startFrame
         return;
     }
     if (anim < gModelAnimCounts[idx]) {
-        if (animTable[0].unk0 != 999) {
+        if (animTable[0].assetId != 999) {
             entry = ((u16 (*)[4])animTable)[anim]; // matching: indexing a u16[4] row view puts the base first in the addu
             animTable = NULL; // matching: dead store and do-while(0) shape the block like the original
             do {
@@ -4954,7 +4954,7 @@ void actor_updateTypeAnims(void) {
                 movement_obj[i].swapTexture[0] = 0xD;
             }
         } else if (id == MODEL_REAGAN) {
-            func_150F1CB0(&movement_obj[i]);
+            effect_setReaganSwapTextures(&movement_obj[i]);
         } else if ((id == MODEL_MIGHTY_POO) && (done[9] == 0)) {
             actor_scrollTypeTexture(id, 4, 0, -2, 0, 0);
             actor_scrollTypeTexture(id, 0x13B, 0, -2, 0, 0);

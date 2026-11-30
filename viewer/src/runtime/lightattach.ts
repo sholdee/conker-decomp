@@ -2,12 +2,12 @@
 // a swinging lamp particle (17, 18, 51-54), the two swinging lamp models (19) and the disco ball zone (type 22).
 // runtime/pointlights.ts runs them with the other light effects; docs/formats/runtime.md, "Lights".
 //
-// src: src/game/Lighting/LevelLights/levellights.c (func_1500969C, func_1500A6D8, light_cbSwingOnObject, the lamp callbacks)
+// src: src/game/Lighting/LevelLights/levellights.c (light_cbMounted, light_cbSwingOnObjectByLevel, light_cbSwingOnObject, the lamp callbacks)
 // src: src/game/Effects/Light/light.c:light_createMounted, light_updateMounted, light_updateSwing, light_placeSwing
 // src: src/game/Prop/PropUpdates/propupdates.c:prop_sway, prop_swingHinge (the objects' rotations)
 // src: src/game/Effects/LampParticle/lampparticle.c, src/game/Effects/SwingingLamp/swinginglamp.c
 // src: src/game/Level/ZoneSpawn/zonespawn.c:level_spawnDiscoBallZone, src/game/Effects/RaySpinner/rayspinner.c
-// src: src/game/Collision/RayWorld/rayworld.s:collision_castRayWorld (the triangle test, func_150AD364)
+// src: src/game/Collision/RayWorld/rayworld.s:collision_castRayWorld (the triangle test, collision_testRayMapTri)
 
 import { LIGHT_ATTACH } from '../gen/lighttables.ts';
 import { mathCos, mathSin, sinf } from './gamemath.ts';
@@ -140,7 +140,7 @@ export function stepObject(o: LightObject, r: ObjectRecord, frameTicks: number, 
 /**
  * collision_castRayWorld against collision map 0 (the level mesh's triangles, 9 numbers each): the ray from `o` along
  * `d` (any length: the routine scales it to 65536 units), the nearest hit and its distance, with the routine's triangle
- * test (func_150AD364). Two differences from the routine, src/game/Collision/RayWorld/rayworld.s:
+ * test (collision_testRayMapTri). Two differences from the routine, src/game/Collision/RayWorld/rayworld.s:
  * - It walks the quadtree cells of map 0 along the ray's ground plan and stops after the first cell that has a hit
  *   (`bnez s0` at .L150ACD0C), keeping the nearest hit of that cell's triangles. A triangle of that cell hit beyond
  *   the cell can then win over a nearer hit whose triangle is only in a later cell; the viewer takes the nearest hit of

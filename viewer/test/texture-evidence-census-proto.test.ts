@@ -318,7 +318,7 @@ for (const v of PROTOS) {
           expect(best, `${v} ${id.toString(16)} @${k.at.toString(16)} (US ${t.id.toString(16)})`).toBe(0);
         }
       }
-      // func_151EBB50's &D_89C is a 16x16 gHudSprite: the prototype sets width and height to 0x10 around its constant too.
+      // hud_drawStartupScene's &D_89C is a 16x16 gHudSprite: the prototype sets width and height to 0x10 around its constant too.
       const k89c = p.constants.find((k) => k.hud && k.why.includes('&D_89C'));
       if (k89c) {
         const kk = (k89c.at - c.vram) >> 2;
@@ -358,7 +358,7 @@ for (const v of PROTOS) {
       for (const e of ix.entries.values())
         for (const x of e.evidence) {
           if (!p.imagePanel) expect(/bank 1D|hud_drawImagePanel/.test(x.src), `${v} ${e.index.toString(16)}: ${x.src}`).toBe(false);
-          if (p.menuImages !== 'us') expect(/gMenuStopImages|D_800900D8|D_800900FC|func_151EBB50 \(D_800917EC/.test(x.src), `${v} ${e.index.toString(16)}: ${x.src}`).toBe(false);
+          if (p.menuImages !== 'us') expect(/gMenuStopImages|gModeMenuPageImages|gModeMenuListImages|hud_drawStartupScene \(D_800917EC/.test(x.src), `${v} ${e.index.toString(16)}: ${x.src}`).toBe(false);
         }
     });
 

@@ -656,7 +656,7 @@ typedef struct {
     /* 0x1AC */ u8  on_fire;
     /* 0x1AD */ u8  headShot;
     /* 0x1AE */ s8  ammo_count;
-    /* 0x1AF */ s8  unk1AF;
+    /* 0x1AF */ s8  touchRadiusScale; // in 1/64: prop_pulseUntilTouched's touch radius is 100 * touchRadiusScale / 64
     /* 0x1B0 */ s8  lastSpawnIndex;   // last multiplayer spawn point used
     /* 0x1B1 */ u8  unk1B1;
     /* 0x1B2 */ u8  unk1B2;
@@ -863,9 +863,9 @@ typedef struct AnimInstance {
     /* 0x3F6 */ u8  partMtxReady;   // set once the part matrices have been built
 } AnimInstance; // size 0x3F8
 
-/* One animation of a model's animation table (gModelAnimTables[id]); unk0 == 999 ends the table. */
+/* One animation of a model's animation table (gModelAnimTables[id]); assetId == 999 ends the table. */
 typedef struct ActorAnim {
-    /* 0x0 */ u16 unk0;
+    /* 0x0 */ u16 assetId; // the clip's entry in its bank; >= 30000 stops the anim
     /* 0x4 */ s32 offset; // relative to the table until model_relocateAnimTable relocates it
 } ActorAnim; // size 0x8
 
@@ -1353,7 +1353,7 @@ struct Actor {
     /* 0x08B */ u8  pad8B;
     /* 0x08C */ u16 soundHandle1; /* sound handle of slot 1 (sound_playActorSound1) */
     /* 0x08E */ u16 soundHandle2; /* sound handle of slot 2 (sound_playActorSound2) */
-    /* 0x090 */ s16 unk90;    // set from SpawnRecord.unk14 (collision_spawnObject); func_150D7928 saves bodyRadius here and restores it
+    /* 0x090 */ s16 unk90;    // set from SpawnRecord.unk14 (collision_spawnObject); effect_updateRideableActor saves bodyRadius here and restores it
     /* 0x092 */ u16 attachedObject;
     /* 0x094 */ s32 hiddenParts;
     /* 0x098 */ s32 unk98;     // blacked-out display-list mask
@@ -1504,7 +1504,7 @@ struct Actor {
     /* 0x1EE */ u8  pad1EE[0x2];
     /* 0x1F0 */ u32 pad1F0;
     /* 0x1F4 */ f32 unk1F4;
-    /* 0x1F8 */ f32 unk1F8;
+    /* 0x1F8 */ f32 rootMotionPos; // the root-motion distance so far (gAnimRootMotion / 32768)
     /* 0x1FC */ u8  unk1FC;
     /* 0x1FD */ u8  animEndTurn;
     /* 0x1FE */ u8  level;       // 0..255, moved by levelStep each update (bone_addLevelCommands)
@@ -1518,7 +1518,7 @@ struct Actor {
     /* 0x207 */ u8  level2Timer;
     /* 0x208 */ s8  level2Range;
     /* 0x209 */ s8  level2Step;
-    /* 0x20A */ u8  unk20A;
+    /* 0x20A */ u8  widenAmount; // in 1/64: aim_widenMouse scales a bone by 1 + widenAmount / 64
     /* 0x20B */ u8  visibleWith[4]; // unique_ids of actors whose visibility makes this one visible (command 0x59)
     /* 0x20F */ u8  pathNode;
     /* 0x210 */ u8  prevPathNode;
@@ -1799,7 +1799,7 @@ typedef struct CamCmd {
 
 /* Four-byte entry of a game command stream (an opcode and its value), as written by the bone command
  * builders (game/Bone/BoneCommands/bonecommands.c, bone_buildTankCommands, bone_addLevelCommands) and their per-actor helpers (effect_emitFacingCommand,
- * func_150F1B48). An opcode of 0x1000 ends the stream. */
+ * effect_buildReaganCommands). An opcode of 0x1000 ends the stream. */
 typedef struct GameCommand {
     /* 0x0 */ s16 opcode;
     /* 0x2 */ s16 value;
@@ -2609,29 +2609,29 @@ typedef struct RopeSpawn {
 typedef struct StreamVoice {
     /* 0x00 */ s32  romAddr;        // ROM address of the stream (read at romAddr + streamPos)
     /* 0x04 */ struct Mp3Decoder *decoder;
-    /* 0x08 */ void *unk8;          // 0x50-byte heap block
+    /* 0x08 */ void *em_state;      // ENVMIX_STATE: 0x50-byte heap block
     /* 0x0C */ s16  em_pan;
     /* 0x0E */ s16  em_volume;
     /* 0x10 */ s16  em_cvolL;
     /* 0x12 */ s16  em_cvolR;
-    /* 0x14 */ s16  unk14;
-    /* 0x16 */ s16  unk16;
+    /* 0x14 */ s16  em_dryamt;
+    /* 0x16 */ s16  em_wetamt;
     /* 0x18 */ u16  em_lratl;
     /* 0x1A */ s16  em_lratm;
     /* 0x1C */ s16  em_ltgt;
     /* 0x1E */ u16  em_rratl;
     /* 0x20 */ s16  em_rratm;
     /* 0x22 */ s16  em_rtgt;
-    /* 0x24 */ s16  unk24;          // nonzero: program the envmixer on the next frame
+    /* 0x24 */ s16  em_first;       // nonzero: program the envmixer on the next frame
     /* 0x26 */ u8   pad26[0x2];
     /* 0x28 */ s32  em_delta;
     /* 0x2C */ s32  em_segEnd;
-    /* 0x30 */ s16  unk30;          // the low-pass filter (passed to audio_updateLowPassCoefs as a LowPass): fc
-    /* 0x32 */ s16  unk32;          // fgain; the filter runs while it is > 0
+    /* 0x30 */ s16  fc;             // the low-pass filter (passed to audio_updateLowPassCoefs as a LowPass)
+    /* 0x32 */ s16  fgain;          // the filter runs while it is > 0
     /* 0x34 */ u8   pad34[0x4];
-    /* 0x38 */ s16  unk38[16];      // the coefficient vector (its physical address goes in an acmd)
-    /* 0x58 */ s32  unk58;          // first: 2 after fc/fgain change, cleared once loaded
-    /* 0x5C */ void *unk5C;         // fstate: 8-byte heap block
+    /* 0x38 */ s16  fccoef[16];     // the coefficient vector (its physical address goes in an acmd)
+    /* 0x58 */ s32  first;          // 2 after fc/fgain change, cleared once loaded (not em_first)
+    /* 0x5C */ void *fstate;        // 8-byte heap block
     /* 0x60 */ s32  streamSize;     // the stream's length in bytes
     /* 0x64 */ s32  streamPos;      // the next byte to read
     /* 0x68 */ u8  *pcm;            // the decoded buffers of the current block
@@ -2643,13 +2643,13 @@ typedef struct StreamVoice {
     /* 0x7C */ s32 (*read)(s32 handle, void *dst, s32 size, s32 seekPos); // Mp3ReadFn
     /* 0x80 */ void (*tagCallback)(s32, void *, s32); // gets each MP3 frame's copyright tag
     /* 0x84 */ s32  playState;      // player state: 1 running, 2/6 paused, 3 stopping, 4/5 opening, 7 resuming
-    /* 0x88 */ s32  unk88;          // target volume
+    /* 0x88 */ s32  targetVolume;
     /* 0x8C */ u8   pad8C[0x4];
-    /* 0x90 */ u32  unk90;          // ramp length in samples
-    /* 0x94 */ s16  unk94;          // pan, slewed towards unk96
-    /* 0x96 */ s16  unk96;          // target pan
-    /* 0x98 */ u8   unk98;          // frames to wait before opening or resuming
-    /* 0x99 */ u8   unk99;          // nonzero: the stream is stereo
+    /* 0x90 */ u32  rampLength;     // the volume ramp's length in samples
+    /* 0x94 */ s16  pan;            // the requested pan, slewed towards targetPan (em_pan is the mixed pan)
+    /* 0x96 */ s16  targetPan;
+    /* 0x98 */ u8   waitFrames;     // frames to wait before opening or resuming
+    /* 0x99 */ u8   stereo;         // nonzero: the stream is stereo
     /* 0x9A */ u8   unk9A;
     /* 0x9B */ u8   pad9B[0x5];
 } StreamVoice; // size 0xA0
@@ -3256,8 +3256,8 @@ typedef struct RenderView {
     /* 0x03C */ u8  pad3C[4];
     /* 0x040 */ Vp  viewports[2]; // indexed by the framebuffer index gDrawBufferIndex
     /* 0x060 */ f32 aspect;
-    /* 0x064 */ f32 unk64;
-    /* 0x068 */ f32 unk68;
+    /* 0x064 */ f32 frustumSlopeX; // added to (1 - frustumFovX / fovX) to give gFrustumSlopeX (view_setFrustumSlopes)
+    /* 0x068 */ f32 frustumSlopeY; // the same for gFrustumSlopeY
     /* 0x06C */ f32 fovX; // degrees
     /* 0x070 */ f32 fovY; // degrees
     /* 0x074 */ f32 frustumFovX;
@@ -3606,8 +3606,8 @@ typedef struct {
         } sound;     /* types 6 (plays to its end) and 10 (stops at its end event or the scene's end) */
         struct {
             /* 0x4 */ s8 action;  /* 0 open, 1 release, else close */
-            /* 0x5 */ s8 unk5;    /* open: colour index; release: remove now; close: != 0: text_closeBoxNow (adds
-                                  TEXTBOX_SKIP_ANIM), 0: text_closeBoxAfterPage */
+            /* 0x5 */ s8 unk5;    /* open: colour index; release: remove now; close: != 0: text_advancePageNow (adds
+                                  TEXTBOX_SKIP_ANIM), 0: text_advancePage */
             /* 0x6 */ s16 closeColor; /* close: colour index + 1 to switch to; 0 = keep */
         } subtitle;  /* types 7, 0xE, 0xF, 0x10, 0x12 (one per gTextLanguage); `value` indexes gSeqTextLists */
         struct {
@@ -3662,7 +3662,9 @@ typedef struct DrawEntry {
  * leaf that contains a point; effects keep it to skip work in zones that no view can see.
  */
 typedef struct ZoneNode {
-    /* 0x0 */ s16 unk0;
+    /* 0x0 */ s16 hiddenViews; // also QuadNode.minY (quadtree.c): minY, a multiple of 2 << gScreenLayout, in the high
+                               // bits; the per-view bits in the low bits that it leaves clear. Bit i set: hidden from
+                               // view i (gfx_copyLevelDlCulled skips the subtree, cullleveldl.s)
     /* 0x2 */ s16 views;    // bit i set: the zone is visible from view i
     /* 0x4 */ s16 next;     // byte offset to the next sibling, 0 = last
     /* 0x6 */ u16 halfSize; // half the region's side length

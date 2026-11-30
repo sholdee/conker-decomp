@@ -189,8 +189,8 @@ export function levelLightSetup(zones: Uint8Array | undefined, setupRoutine?: st
 
 /**
  * The callbacks that hang the light under something: what each attaches, from the C, or why the viewer cannot.
- * src: levellights.c:func_1500969C (7), light_cbLampParticle0/1 (17, 18), light_cbSwingingLamps (19),
- *      light_cbLampParticleById (51-54), func_1500A6D8 (73-75), light_cbSwingOnObject (80-85)
+ * src: levellights.c:light_cbMounted (7), light_cbLampParticle0/1 (17, 18), light_cbSwingingLamps (19),
+ *      light_cbLampParticleById (51-54), light_cbSwingOnObjectByLevel (73-75), light_cbSwingOnObject (80-85)
  */
 function attachCallback(p: LevelPointLight, ctx: LightContext | undefined, objectIndex: (o: LightObject) => number) {
   const id = p.callback;
@@ -209,7 +209,7 @@ function attachCallback(p: LevelPointLight, ctx: LightContext | undefined, objec
     p.driver = { fn: 'light_cbSwingingLamps (light_spawnSwingingLamps)', status: 'ported', note: 'where a ray down the swinging lamp model meets collision map 0 (light_updateLampLight; map 2, the objects, is not tested)' };
     return;
   }
-  const fn = id === 7 ? 'func_1500969C (light_createMounted)' : id <= 75 ? 'func_1500A6D8 (particle_initLightSwingOnObject)' : 'light_cbSwingOnObject';
+  const fn = id === 7 ? 'light_cbMounted (light_createMounted)' : id <= 75 ? 'light_cbSwingOnObjectByLevel (particle_initLightSwingOnObject)' : 'light_cbSwingOnObject';
   const objectId = id === 7 ? 249 : id <= 75 ? A.swingObjects73[ctx?.level === LEVEL_THE_WINDMILL ? 1 : 0][id - 73] : A.swingObjects80[id - 80];
   if (!ctx) {
     p.driver = { fn, status: 'not ported', note: `follows world object ${objectId}: the level's objects were not given` };
