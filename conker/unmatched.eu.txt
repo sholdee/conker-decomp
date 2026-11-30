@@ -21,7 +21,6 @@ game/Cutscene/Sequence/sequence
 game/Event/TimedEvent/timedevent
 game/Game/MainLoop/mainloop
 game/Hud/HudOverlay/hudoverlay
-game/Hud/PlayerOverlay/playeroverlay
 game/Particle/ActorEmitter/actoremitter
 game/Particle/AnchorEmitter/anchoremitter
 game/Particle/MoveHitBurst/movehitburst
