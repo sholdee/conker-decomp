@@ -18,37 +18,37 @@ void camera_levelHook15(Camera *camera) {
     }
 
     if (level == LEVEL_WMP_TUNNELS) {
-        if (script_query(1, 0x406D, 6, queryFlags) != 0) {
+        if (script_query(1, 0x406D, ZONE_QUERY_CONTAINS, queryFlags) != 0) {
             camera->AvailableModes |= 0x200;
         } else {
             camera->AvailableModes &= ~0x200;
         }
     } else if (level == LEVEL_WMP_BEACH_WAR) {
-        if (script_query(1, 0x403C, 6, queryFlags) != 0 ||
-            script_query(1, 0x403D, 6, queryFlags) != 0) {
+        if (script_query(1, 0x403C, ZONE_QUERY_CONTAINS, queryFlags) != 0 ||
+            script_query(1, 0x403D, ZONE_QUERY_CONTAINS, queryFlags) != 0) {
             camera->AvailableModes |= 0x200;
         } else {
             camera->AvailableModes &= ~0x200;
         }
     } else if (level == LEVEL_WMP_MAIN_WAR) {
-        if (script_query(1, 0x4053, 6, queryFlags) != 0 ||
-            script_query(1, 0x4054, 6, queryFlags) != 0 ||
-            script_query(1, 0x4056, 6, queryFlags) != 0 ||
-            script_query(1, 0x4057, 6, queryFlags) != 0) {
+        if (script_query(1, 0x4053, ZONE_QUERY_CONTAINS, queryFlags) != 0 ||
+            script_query(1, 0x4054, ZONE_QUERY_CONTAINS, queryFlags) != 0 ||
+            script_query(1, 0x4056, ZONE_QUERY_CONTAINS, queryFlags) != 0 ||
+            script_query(1, 0x4057, ZONE_QUERY_CONTAINS, queryFlags) != 0) {
             camera->AvailableModes |= 0x20000000;
         } else {
             camera->AvailableModes &= ~0x20000000;
         }
 
-        if (script_query(1, 0x4058, 6, 0x9000) != 0 ||
-            script_query(1, 0x4059, 6, 0x9000) != 0) {
+        if (script_query(1, 0x4058, ZONE_QUERY_CONTAINS, 0x9000) != 0 ||
+            script_query(1, 0x4059, ZONE_QUERY_CONTAINS, 0x9000) != 0) {
             camera->AvailableModes |= 0x80000000;
         } else {
             camera->AvailableModes &= ~0x80000000;
         }
     } else if (level == LEVEL_WMP_TUNNELS) {
         // Unreachable (0x34 is handled above), but the original code has this check.
-        if (script_query(1, 0x406E, 6, queryFlags) != 0) {
+        if (script_query(1, 0x406E, ZONE_QUERY_CONTAINS, queryFlags) != 0) {
             camera->AvailableModes |= 0x20000000;
         } else {
             camera->AvailableModes &= ~0x20000000;

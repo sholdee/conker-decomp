@@ -5,22 +5,22 @@
 
 
 void camera_levelHookDogFish(Camera *camera) {
-    if (script_query(1, 0x403F, 6, 0x2000)) {
+    if (script_query(1, 0x403F, ZONE_QUERY_CONTAINS, 0x2000)) {
         camera->AvailableModes |= 0x1000000;
     } else {
         camera->AvailableModes &= 0xFEFFFFFF;
     }
-    if (script_query(1, 0x4019, 6, 0x2000)) {
-        script_command(1, 0x9000, 0x10, 0xA0);
+    if (script_query(1, 0x4019, ZONE_QUERY_CONTAINS, 0x2000)) {
+        script_command(1, 0x9000, CAMERA_CMD_SET_Y_OFFSET, 0xA0);
         return;
     }
-    if (script_query(1, 0x4044, 6, 0x2000)) {
-        script_command(1, 0x9000, 0x10, 0);
+    if (script_query(1, 0x4044, ZONE_QUERY_CONTAINS, 0x2000)) {
+        script_command(1, 0x9000, CAMERA_CMD_SET_Y_OFFSET, 0);
         return;
     }
-    if (script_query(4, 0x2000, 0xAC, 0x401B, 0x401C, 0x401D, 0x401E)) {
-        script_command(1, 0x9000, 0x10, -0x96);
+    if (script_query(4, 0x2000, ACTOR_QUERY_FIND_ZONE, 0x401B, 0x401C, 0x401D, 0x401E)) {
+        script_command(1, 0x9000, CAMERA_CMD_SET_Y_OFFSET, -0x96);
         return;
     }
-    script_command(1, 0x9000, 0x10, 0);
+    script_command(1, 0x9000, CAMERA_CMD_SET_Y_OFFSET, 0);
 }

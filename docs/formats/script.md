@@ -135,22 +135,24 @@ class − 1; class 0 returns 0), bits 0-11 are the id passed to the handler. The
 | 15 | misc | `script_initSpringValue` / `script_emptyMiscEnd` | `script_miscQuery` / `script_miscCommand` |
 
 The disassembler collects the `push` operands since the last `call` and shows them as the call's
-arguments. When `args[0]` and `args[1]` are constants it names the class, id, opcode and handler, and it
-links these commands to assets:
+arguments. When `args[0]` and `args[1]` are constants it names the class, id, opcode and handler (see
+"Opcode names" below), and it links these commands to assets:
 
 - task `command` and `query` (class 5): the id is a task id → bank 0x14 (`taskcmd.c:script_taskCommand`,
   `script_taskQuery`: `script_findTask(id)`, `ID_FLAG_BYTE(id)`).
-- stream `command` opcode 0: `mp3_startTrack(id)` → bank 0x16 (`musiccmd.c`, `mp3stream.c`).
+- stream `command` `STREAM_CMD_START` (0): `mp3_startTrack(id)` → bank 0x16 (`musiccmd.c`, `mp3stream.c`).
 - cutscene `command` → bank 0x06 (`cutscenecmd.c:script_cutsceneCommand`). The level is the current level
   (the task's manifest level) unless the opcode says otherwise. "Words" is `gScriptCmdWordCount`, the
   number of pushed arguments:
-  - opcode 1 starts cutscene `id`. With three words, `a[0]` is the level when it is not an object
-    (`(a[0] & 0xF000) != 0x2000`).
-  - opcode 2 chains cutscene `id` (`gNextCutscene = id + 1`, `gNextCutsceneMap` = the level;
-    `sequence.c` later starts `gNextCutscene - 1`). Same `a[0]` rule as opcode 1.
-  - opcode 3 starts cutscene `id` with a callback (`a[0]`, `a[1]`). With five words, `a[2]` is the level.
-  - opcode 4 starts cutscene `id` of `LEVEL_GENERIC_CUTSCENES`; opcode 5 chains it.
-  - opcode 6 (`gCutsceneNoSkip`) names no cutscene.
+  - `CUTSCENE_CMD_START` (1) starts cutscene `id`. With three words, `a[0]` is the level when it is not an
+    object (`(a[0] & 0xF000) != 0x2000`).
+  - `CUTSCENE_CMD_CHAIN` (2) chains cutscene `id` (`gNextCutscene = id + 1`, `gNextCutsceneMap` = the level;
+    `sequence.c` later starts `gNextCutscene - 1`). The same `a[0]` rule as opcode 1.
+  - `CUTSCENE_CMD_START_WITH_CALLBACK` (3) starts cutscene `id` with a callback (`a[0]`, `a[1]`). With five
+    words, `a[2]` is the level.
+  - `CUTSCENE_CMD_START_GENERIC` (4) starts cutscene `id` of `LEVEL_GENERIC_CUTSCENES`, and
+    `CUTSCENE_CMD_CHAIN_GENERIC` (5) chains it.
+  - `CUTSCENE_CMD_SET_NO_SKIP` (6, `gCutsceneNoSkip`) names no cutscene.
   When the level argument is not a constant, there is no link. On ECTS a cutscene is a table of files
   one level deeper; the link goes to its first file.
 
@@ -160,6 +162,51 @@ level's cutscene table or name an empty entry.
 
 Many command words come from variables (an object id returned by `start`, kept in the BSS); the viewer
 does not track values, so those calls show only the builtin.
+
+### Opcode names
+
+The second argument of a `query` or `command` call (`args[1]`) is the handler's opcode. Each query and command
+handler switches on it, and each opcode has its own meaning. The names come from the C:
+
+- `conker/include/conker/script.h` has one enum per handler, next to the handler's prototype: `CutsceneCmd`,
+  `CutsceneQuery`, `ActorCmd`, `ActorQuery`, `ObjectCmd`, `ObjectQuery`, `ZoneCmd`, `ZoneQuery`,
+  `TaskCmd`, `TaskQuery`, `StreamCmd`, `StreamQuery`, `ActorSoundCmd`, `SwarmCmd`, `SwarmQuery`,
+  `CameraCmd`, `CameraQuery`, `MusicCmd`, `MusicQuery`, `TimerCmd`, `TimerQuery`, `MiscCmd` and
+  `MiscQuery`. Each member has an explicit value and a comment that says what its case does. The handlers'
+  `case` labels and the C callers of `script_query` / `script_command` use the names.
+- A name says what the case body does: the fields it writes or reads, or the function it calls. A reviewer
+  read each case before a name was accepted. When the code does not show what a value means (an unnamed field
+  or callee, or two cases with the same body), the value stays a number. The enum comment lists these values.
+- `viewer/scripts/gen.ts` reads the enums into `viewer/src/gen/scriptops.ts`. The class of each enum is the
+  index + 1 of its handler in `gScriptQueryHandlers` or `gScriptCommandHandlers` (`cmdtables.c`).
+  `opcodeName(cls, kind, opcode)` (`vm.ts`) looks a name up, and `SCRIPT_OP` gives code the values by name.
+- The listing shows the name and keeps the number: `zone#0x026 ZONE_CMD_ENABLE (op 0) -> script_zoneCommand`.
+  An opcode without a name shows as before: `zone#0x026 op 8 -> script_zoneQuery`.
+- `viewer/test/script.test.ts` reads each handler's C and checks that every name is a `case` of its
+  `switch (opcode)` (or an `opcode ==` test), and that no numbered case has a name.
+
+| class | enums | named |
+|---|---|---|
+| 1 cutscene | `CutsceneCmd`, `CutsceneQuery` | 6, 5 |
+| 2 actor | `ActorCmd`, `ActorQuery` | 127, 90 |
+| 3 object | `ObjectCmd`, `ObjectQuery` | 19, 16 |
+| 4 zone | `ZoneCmd`, `ZoneQuery` | 6, 11 |
+| 5 task | `TaskCmd`, `TaskQuery` | 21, 17 |
+| 6 stream | `StreamCmd`, `StreamQuery` | 3, 1 |
+| 7 sound | `ActorSoundCmd` | 3 (the query always returns 0) |
+| 8 swarm | `SwarmCmd`, `SwarmQuery` | 2, 1 |
+| 9 camera | `CameraCmd`, `CameraQuery` | 25, 5 |
+| 10 music | `MusicCmd`, `MusicQuery` | 7, 1 |
+| 11 timer | `TimerCmd`, `TimerQuery` | 3, 1 |
+| 12 trap | none | no opcodes: the query returns 0, the command traps |
+| 14 effect | none | no opcodes: the second argument is a phase that each effect id reads in its own way |
+| 15 misc | `MiscCmd`, `MiscQuery` | 26, 18 |
+
+That is 414 names. Of the US scripts' 4772 query and command calls with a constant class and opcode, 4653 get a
+name. The values that stay numbers are listed in [open-questions.md](open-questions.md#s1-script-opcode-meanings).
+
+The camera opcodes (class 9) are not the `CamCmd` types of `Camera.cmd`, which the zone cameras run
+(`camera_runCommand`).
 
 **Data.** The data holds what mode-2 operands point at. In the retail ROMs it is only debug strings
 (NUL-terminated, some with ANSI colour escapes), padded with zeros to the file end. The decoder splits

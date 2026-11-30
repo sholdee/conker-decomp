@@ -12,22 +12,22 @@ s32 script_zoneCommand(s32 zone, u32 opcode, ScriptCmd *cmd) {
     s32 mode;
 
     switch (opcode) {
-    case 0:
+    case ZONE_CMD_ENABLE:
         zone_setDisabled(zone, 0);
         return 1;
-    case 1:
+    case ZONE_CMD_DISABLE:
         zone_setDisabled(zone, 1);
         return 1;
-    case 2:
+    case ZONE_CMD_SET_DATA1:
         zone_setData1(zone, cmd->a[0].w, cmd->a[1].w);
         return 1;
-    case 3:
+    case ZONE_CMD_SET_POSITION:
         zone_setPosition(zone, cmd->a[0].w, cmd->a[1].w, cmd->a[2].w);
         break;
-    case 4:
+    case ZONE_CMD_SET_PARAMS:
         zone_setParams(zone, cmd->a[0].w, cmd->a[1].w, cmd->a[2].w, cmd->a[3].w, cmd->a[4].w);
         break;
-    case 5:
+    case ZONE_CMD_SET_SIGHT_BEAMS:
         // matching: `== 0` would compile to sltiu; the inverted test keeps the branchy form
         mode = (cmd->a[0].w == 999) ? 2 : (cmd->a[0].w != 0) ? 0 : 1;
         sight_sendBeamCommand(mode, &zones[zone]);
@@ -41,7 +41,7 @@ s32 script_zoneCommand(s32 zone, u32 opcode, ScriptCmd *cmd) {
  * movement_obj (looked up by actor_findOnPath), 0x9000 a zones record. */
 s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
     switch (opcode) {
-    case 6:
+    case ZONE_QUERY_CONTAINS:
         {
             s32 pad; // matching: unused stack slot keeps `result` at the original sp offset
             s32 id;
@@ -99,7 +99,7 @@ s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
             }
             break;
         }
-    case 10:
+    case ZONE_QUERY_GET_POSITION_XZ:
         {
             TriggerZone *rec;
             s32 x;
@@ -111,14 +111,14 @@ s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
             z = rec->z;
             return (x << 16) | (z & 0xFFFF);
         }
-    case 11:
-    case 12:
+    case ZONE_QUERY_FIND_ACTOR_OF_TYPE:
+    case ZONE_QUERY_FIND_ACTOR_ID_OF_TYPE:
         {
             s32 i;
 
             for (i = 0; i < 25; i++) {
                 if (movement_obj[i].type == cmd->a[0].w && zone_isActorOutsideId(i, zone) == 0) {
-                    if (opcode == 11) {
+                    if (opcode == ZONE_QUERY_FIND_ACTOR_OF_TYPE) {
                         return movement_obj[i].listpos | 0x2000;
                     }
                     return movement_obj[i].unique_id;
@@ -126,9 +126,9 @@ s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
             }
             return 0;
         }
-    case 7:
+    case ZONE_QUERY_IS_DISABLED:
         return zones[zone].inactive;
-    case 13:
+    case ZONE_QUERY_IS_BEHIND_GATE:
         {
             s32 pad; // matching: unused stack slot; removing it shifts the frame layout
             s32 id;
@@ -147,14 +147,14 @@ s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
             }
             return result;
         }
-    case 14:
+    case ZONE_QUERY_GET_Y:
         return zones[zone].y;
-    case 15:
+    case ZONE_QUERY_HAS_ACTOR:
         if (zone_findActorInZone(zone) == -1) {
             return 0;
         }
         return 1;
-    case 16:
+    case ZONE_QUERY_HAS_ACTOR_OR_CAMERA:
         if (zone_findActorInZone(zone) == -1) {
             s32 i;
 
@@ -175,7 +175,7 @@ s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
             return 0;
         }
         return 1;
-    case 17:
+    case ZONE_QUERY_GET_PARAM:
         {
             s32 which;
 
@@ -191,7 +191,7 @@ s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
             }
             break;
         }
-    case 18:
+    case ZONE_QUERY_GET_YAW:
         return zones[zone].yaw;
     }
     return 0;

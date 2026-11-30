@@ -2,7 +2,7 @@
 // See vm.ts for the instruction set and docs/formats/script.md for the file layout.
 
 import { u16, u32 } from '../../core/bytes.ts';
-import { BUILTIN, BUILTINS, CLASSES, decodeInsn, OP, OPCODES, operandText, type Insn, type Operand } from './vm.ts';
+import { BUILTIN, BUILTINS, CLASSES, decodeInsn, OP, OPCODES, opcodeName, operandText, type Insn, type Operand } from './vm.ts';
 
 // src: include/structs.h:IdRecord (0x20 bytes) and the TaskID flag defines next to it
 export const TASK_FLAG_NAMES: [number, string][] = [
@@ -52,6 +52,8 @@ export interface CallInfo {
   id?: number;
   /** args[1], the handler's opcode, when constant. */
   opcode?: number;
+  /** The opcode's name (vm.ts opcodeName), when it has one. */
+  opcodeName?: string;
   handler?: string;
   /** Asset this command refers to (a task, a voice stream, a cutscene). */
   link?: { id: string; rel: string };
@@ -219,9 +221,18 @@ function describeCall(builtin: number, pushes: Operand[], labels: Map<number, st
     call.id = w & 0xfff;
     const kind = builtin === BUILTIN.START ? 'start' : builtin === BUILTIN.END ? 'end' : builtin === BUILTIN.QUERY ? 'query' : 'command';
     call.handler = cls ? CLASSES[cls]?.[kind] ?? '(null handler)' : '(class 0: returns 0)';
-    if (builtin >= BUILTIN.QUERY && args[1] && isConst(args[1])) call.opcode = args[1].value;
+    if (builtin >= BUILTIN.QUERY && args[1] && isConst(args[1])) {
+      call.opcode = args[1].value;
+      call.opcodeName = opcodeName(cls, builtin === BUILTIN.QUERY ? 'query' : 'command', call.opcode);
+    }
   }
   return call;
+}
+
+/** The opcode of a command or query call: its name with the number (`ZONE_CMD_ENABLE (op 0)`), or `op 8`. */
+export function opcodeText(c: CallInfo): string | undefined {
+  if (c.opcode === undefined) return undefined;
+  return c.opcodeName ? `${c.opcodeName} (op ${c.opcode})` : `op ${c.opcode}`;
 }
 
 const isConst = (o: Operand) => o.kind === 'imm' || o.kind === 'code' || o.kind === 'builtin';
@@ -271,7 +282,8 @@ export function listing(d: Disassembly, title: string[]): string {
     let line = `  ${h(i.off)}  ${i.hex.padEnd(16)} ${i.mnem.padEnd(6)} ${i.ops.map((o) => o.text).join(', ')}`;
     if (i.call) {
       const c = i.call;
-      const what = c.className !== undefined ? `${c.className}#0x${h(c.id!, 3)}${c.opcode !== undefined ? ` op ${c.opcode}` : ''} -> ${c.handler}` : c.name;
+      const op = opcodeText(c);
+      const what = c.className !== undefined ? `${c.className}#0x${h(c.id!, 3)}${op ? ` ${op}` : ''} -> ${c.handler}` : c.name;
       line = line.padEnd(64) + `; ${what}(${c.args.join(', ')})`;
     }
     out.push(line);

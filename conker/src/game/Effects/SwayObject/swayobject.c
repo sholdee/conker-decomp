@@ -178,17 +178,17 @@ void effect_levelHookW3HauntedHouse(Camera *actor) {
             effect_setZonesDisabledForTransport(actor, FALSE);
         }
     }
-    if (script_query(1, 0x405A, 6, 0x9000) != 0) {
+    if (script_query(1, 0x405A, ZONE_QUERY_CONTAINS, 0x9000) != 0) {
         actor->AvailableModes |= 0x80000000;
     } else {
         actor->AvailableModes &= ~0x80000000;
     }
-    if (script_query(1, 0x405E, 6, 0x9000) != 0) {
+    if (script_query(1, 0x405E, ZONE_QUERY_CONTAINS, 0x9000) != 0) {
         actor->AvailableModes |= 0x10000;
     } else {
         actor->AvailableModes &= ~0x10000;
     }
-    if (script_query(1, 0x405F, 6, 0x2000) != 0) {
+    if (script_query(1, 0x405F, ZONE_QUERY_CONTAINS, 0x2000) != 0) {
         actor->AvailableModes |= 0x10;
     } else {
         actor->AvailableModes &= ~0x10;

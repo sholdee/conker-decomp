@@ -35,7 +35,7 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
     s32 i;
 
     switch (opcode) {
-    case 2:
+    case TASK_CMD_CLEAR_DONE:
         node2 = script_findTask(id);
         ID_FLAG_BYTE(id) &= 7 & ID_FLAG_BIT(id);
         gLevelTasksDirty = 1;
@@ -45,7 +45,7 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
         }
         node2->TaskID |= TASK_FINISHED;
         return 1;
-    case 1:
+    case TASK_CMD_SET_DONE:
         if (D_80087410.unk1) {
             D_80087410.unk1 = 0;
             // matching: the block keeps IDO from hoisting 'move v0,zero' above the branch
@@ -58,7 +58,7 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
         gLevelTasksDirty = 1;
         gAutoSavePending = 1;
         // fallthrough
-    case 3:
+    case TASK_CMD_FINISH:
         node3 = script_findTask(id);
         if (node3 == NULL) {
             return 0;
@@ -69,36 +69,36 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
             return 0;
         }
         return 1;
-    case 5:
+    case TASK_CMD_CLEAR_BSS:
         node5 = script_findTask(id);
         if (node5 == NULL) {
             return 0;
         }
         bzero((u8 *)node5 + node5->BssOffset, node5->BSSSize);
         return 0;
-    case 4:
+    case TASK_CMD_RERUN_INIT:
         node4 = script_findTask(id);
         if (node4 != NULL) {
             node4->TaskID |= TASK_INIT_PENDING;
             return 1;
         }
         break;
-    case 6:
+    case TASK_CMD_LOAD:
         script_getTask(id, 0);
         return 0;
-    case 7:
+    case TASK_CMD_CHANGE_LEVEL:
         if (gScriptCmdWordCount == 4) {
             game_requestLevelChange(2, cmd->a[0].w, cmd->a[1].w, 0, 0);
             return 0;
         }
         break;
-    case 8:
+    case TASK_CMD_WARP_PLAYER:
         if (gScriptCmdWordCount == 4) {
             player_startWarp(movement_obj, cmd->a[0].w & 0xFFF, cmd->a[1].w & 0xFFF);
             return 0;
         }
         break;
-    case 9:
+    case TASK_CMD_SET_SEEN_TEXT_BIT:
         gSeenTextChanged = 1;
         if (cmd->a[0].w) {
             gSeenTextBits[cmd->a[1].w >> 3] |= 1 << (cmd->a[1].w & 7);
@@ -107,10 +107,10 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
         }
         gAutoSavePending = 1;
         break;
-    case 10:
+    case TASK_CMD_END_MATCH:
         save_endMatch(cmd->a[0].w);
         return 0;
-    case 11:
+    case TASK_CMD_SET_DONE_END_MATCH:
         node11 = script_findTask(id);
         ID_FLAG_BYTE(id) |= ID_FLAG_BIT(id);
         gLevelTasksDirty = 1;
@@ -122,7 +122,7 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
         save_endMatch(0);
         script_exitTask();
         return 0;
-    case 12:
+    case TASK_CMD_TIMER_LAP:
         if (cmd->a[0].w < 0) {
             count = osGetCount();
             gTaskTimerLap = count;
@@ -135,47 +135,47 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
     case 13:
         D_800DDE38 = 1;
         break;
-    case 14:
+    case TASK_CMD_SET_CODE_FLAGS:
         D_800E9D00 |= cmd->a[0].w;
         break;
-    case 15:
+    case TASK_CMD_DISABLE_SPAWN:
         if (cmd->a[1].w == 0) {
             gTeam0SpawnMask &= ~(1 << cmd->a[0].w);
         } else {
             gTeam1SpawnMask &= ~(1 << cmd->a[0].w);
         }
         break;
-    case 16:
+    case TASK_CMD_ENABLE_SPAWN:
         if (cmd->a[1].w == 0) {
             gTeam0SpawnMask |= 1 << cmd->a[0].w;
         } else {
             gTeam1SpawnMask |= 1 << cmd->a[0].w;
         }
         break;
-    case 17:
+    case TASK_CMD_CUT_TO_BLACK:
         screen_startViewFade(0, 0, 0, 0, 1, 0);
         return 0;
-    case 18:
+    case TASK_CMD_FADE_VIEWS:
         for (i = 0; i <= gScreenLayout; i++) {
             screen_startViewFade(cmd->a[0].w, cmd->a[1].w, cmd->a[2].w, cmd->a[3].w, cmd->a[4].w, i);
         }
         break;
-    case 19:
+    case TASK_CMD_SET_CHECKPOINT:
         gCheckpointLevel = cmd->a[0].w;
         // matching: the redundant '& 0xFF' uses up a temp register that the case 19/23 allocation needs
         gCheckpointSpawn = cmd->a[1].w & 0xFF;
         gNextLevel = gCheckpointLevel;
         break;
-    case 20:
+    case TASK_CMD_START_CREDITS:
         save_startCredits();
         return 0;
     case 21:
         func_151E4DC4();
         return 0;
-    case 22:
+    case TASK_CMD_PRINT_NUMBER:
         text_print("%d", cmd->a[0].w);
         return 0;
-    case 23:
+    case TASK_CMD_SET_AUTOSAVE_DISABLED:
         if (cmd->a[0].w) {
             gAutoSaveDisabled = 1;
         } else {
@@ -200,11 +200,11 @@ s32 script_taskQuery(s32 id, s32 opcode, ScriptCmd *cmd) {
     IdRecord *node;
 
     switch (opcode) {
-    case 26:
+    case TASK_QUERY_IS_DONE:
         return ID_FLAG_BYTE(id) & ID_FLAG_BIT(id);
-    case 27:
+    case TASK_QUERY_LOAD_SECTION:
         return script_findTask(id)->LoadSection;
-    case 28:
+    case TASK_QUERY_LEVEL:
         return level;
     case 29:
         mask = 0;
@@ -215,15 +215,15 @@ s32 script_taskQuery(s32 id, s32 opcode, ScriptCmd *cmd) {
         }
         mask &= ~gEliminatedPlayers;
         return mask;
-    case 30:
+    case TASK_QUERY_PLAYER_TEAM:
         return save_getTeam(cmd->a[0].w);
-    case 31:
+    case TASK_QUERY_PREV_LEVEL:
         return gPrevLevel;
-    case 32:
+    case TASK_QUERY_CHECKPOINT_LEVEL:
         return gCheckpointLevel;
-    case 33:
+    case TASK_QUERY_CHECKPOINT_SPAWN:
         return gCheckpointSpawn;
-    case 34:
+    case TASK_QUERY_WEIGHTED_RANDOM:
         /* Weighted pick: index of the first nonzero weight whose running total reaches math_randomFloat() * total. */
         sum = 0;
         for (i = 0; i < cmd->a[0].w; i++) {
@@ -238,31 +238,31 @@ s32 script_taskQuery(s32 id, s32 opcode, ScriptCmd *cmd) {
             }
         }
         return cmd->a[0].w - 1;
-    case 35:
+    case TASK_QUERY_HUMAN_COUNT:
         return gHumanCount;
-    case 36:
+    case TASK_QUERY_TEAM_SIZE:
         return gTeamSize;
     case 37:
         return gMatchFlags & 0x10;
-    case 38:
+    case TASK_QUERY_PLAYER_COUNT:
         return gPlayerCount;
-    case 39:
+    case TASK_QUERY_BUTTONS_PRESSED:
         return gMenuButtonsPressed[cmd->a[0].w];
-    case 40:
+    case TASK_QUERY_BUTTONS_HELD:
         return gMenuPads[cmd->a[0].w].button;
     case 41:
         return gFrontEndState == 2;
-    case 42:
+    case TASK_QUERY_CODE_FLAGS:
         return cmd->a[0].w & D_800E9D00;
-    case 43:
+    case TASK_QUERY_RUNS_IN_ALL_SECTIONS:
         node = script_findTask(id);
         if (node != NULL) {
             return (node->TaskID & SUSPEND_BETWEEN_SECTIONS) == 0;
         }
         return 0;
-    case 44:
+    case TASK_QUERY_IS_FADED_OUT:
         return screen_isViewFadedOut(gScriptCmdWordCount == 3 ? cmd->a[0].w : 0);
-    case 45:
+    case TASK_QUERY_STARTED_FROM_LIST:
         return gStartedFromListSelection;
     }
     return 0;

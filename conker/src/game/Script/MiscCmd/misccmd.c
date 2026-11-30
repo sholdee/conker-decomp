@@ -42,45 +42,45 @@ s32 script_miscCommand(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
     f32 scale;
 
     switch (opcode) {
-    case 0:
+    case MISC_CMD_START_OPENING:
         screen_startOpening(0);
         return 0;
-    case 1:
+    case MISC_CMD_PRINT_SECONDS:
         text_setColor(255, 255, 255, 255);
         text_printAt(150, 86, 1, "%d", (cmd->a[0].w + 59) / 60);
         gMatchFlags |= 0x80;
         break;
-    case 2:
+    case MISC_CMD_SET_CLOCK_TIME:
         gHudClockTime = cmd->a[0].w;
         break;
-    case 3:
+    case MISC_CMD_SET_CLOCK_ENABLED:
         hud_setClockEnabled(cmd->a[0].w);
         return 0;
-    case 4:
+    case MISC_CMD_MP_LOAD_GAME:
         return mp_loadGame();
-    case 5:
+    case MISC_CMD_MP_UPDATE_TARGET_LIST:
         return mp_updateTargetList();
-    case 6:
+    case MISC_CMD_MP_UPDATE:
         return mp_update();
-    case 7:
+    case MISC_CMD_MP_PICK_TEAM_OPPONENTS:
         return mp_pickTeamOpponents();
     case 8:
         return func_1508C194(cmd->a[0].w);
-    case 9:
+    case MISC_CMD_MP_AIM_BOT:
         return mp_aimBot(cmd->a[0].w, cmd->a[1].w, cmd->a[2].w, cmd->a[3].w, 0, 0);
-    case 10:
+    case MISC_CMD_MP_RESET_SLOTS:
         return mp_resetSlots();
-    case 11:
+    case MISC_CMD_MP_UPDATE_PICKUPS:
         return mp_updatePickups();
-    case 12:
+    case MISC_CMD_MP_RELEASE_SLOT:
         return mp_releaseSlot(cmd->a[0].w, cmd->a[1].w);
-    case 13:
+    case MISC_CMD_MP_PICK_OPPONENT_BY_PATH:
         return mp_pickOpponentByPath();
-    case 14:
+    case MISC_CMD_MP_UPDATE_BOT_ATTACK:
         return mp_updateBotAttack(cmd->a[0].w);
-    case 15:
+    case MISC_CMD_MP_TAKE_OVER_PLAYER:
         return mp_takeOverPlayer(cmd->a[0].w, cmd->a[1].w);
-    case 16:
+    case MISC_CMD_MP_ADD_ZONE_AT_NODE:
         node = mp_findNodeById(cmd->a[0].w);
         if (node != 255) {
             mp_getNodePos(node, &x, &y, &z);
@@ -88,27 +88,27 @@ s32 script_miscCommand(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
             return 0;
         }
         break;
-    case 17:
+    case MISC_CMD_MP_INIT_RACERS:
         mp_initRacers(cmd->a[0].w, cmd->a[1].w, cmd->a[2].w);
         return 0;
-    case 18:
+    case MISC_CMD_MP_UPDATE_RACER:
         mp_updateRacer(cmd->a[0].w, cmd->a[1].w, 0.1f);
         return 0;
-    case 19:
+    case MISC_CMD_MP_SET_RACER_ROUTE:
         mp_setRacerRoute(cmd->a[0].w, cmd->a[1].w);
         return 0;
-    case 20:
+    case MISC_CMD_MP_SET_RACER_LATERAL:
         mp_setRacerLateral(cmd->a[0].w, cmd->a[1].w);
         return 0;
-    case 21:
+    case MISC_CMD_MP_BIND_RACER:
         mp_bindRacer(cmd->a[0].w, cmd->a[1].w);
         return 0;
-    case 22:
+    case MISC_CMD_MP_CROSS_FINISH_LINE:
         return mp_crossFinishLine(cmd->a[0].w, cmd->a[1].w);
-    case 23:
+    case MISC_CMD_MP_CLEAR_TEAM_KILLS:
         mp_clearTeamKills(cmd->a[0].w);
         return 0;
-    case 25:
+    case MISC_CMD_SPRING_TO:
         // matching: a function-scope scale plus a nested block makes IDO hoist the constant load
         scale = 1.0f / 65536.0f;
         {
@@ -117,7 +117,7 @@ s32 script_miscCommand(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
                       cmd->a[2].w * scale, cmd->a[3].w * scale, cam->SpringTime);
         return gScriptSpringValues[cmd->a[0].w] * 65536.0f;
         }
-    case 26:
+    case MISC_CMD_SPRING_ANGLE_TO:
         // matching: a function-scope scale plus a nested block makes IDO hoist the constant load
         scale = 1.0f / 65536.0f;
         {
@@ -126,7 +126,7 @@ s32 script_miscCommand(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
                       cmd->a[2].w * scale, cmd->a[3].w * scale, cam->SpringTime);
         return gScriptSpringValues[cmd->a[0].w] * 65536.0f;
         }
-    case 24:
+    case MISC_CMD_REMOVE_OBJECT:
         obj = collision_findObjectById(cmd->a[0].w);
         if (obj != NULL) {
             actor_remove(obj, 0);
@@ -144,48 +144,48 @@ s32 script_miscQuery(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
     s32 z;
 
     switch (opcode) {
-    case 0:
+    case MISC_QUERY_ROTATING_ZONE_ANGLE:
         return effect_getAngleAroundRotatingZonePivot(cmd->a[0].w, cmd->a[1].w);
-    case 1:
+    case MISC_QUERY_DISTANCE_2D:
         x = cmd->a[0].w - cmd->a[2].w;
         z = cmd->a[1].w - cmd->a[3].w;
         return sqrtf(x * x + z * z);
-    case 2:
+    case MISC_QUERY_MP_NEXT_HUMAN:
         return mp_nextHuman();
-    case 3:
+    case MISC_QUERY_MP_NEXT_BOT:
         return mp_nextBot();
-    case 4:
+    case MISC_QUERY_MP_UPDATE_LINE_OF_SIGHT:
         return mp_updateLineOfSight(cmd->a[0].w, cmd->a[1].w);
-    case 5:
+    case MISC_QUERY_BOT_DIFFICULTY:
         return gBotDifficulty;
-    case 6:
+    case MISC_QUERY_MP_PICK_OPPONENT_IN_RANGE:
         return mp_pickOpponentInRange(cmd->a[0].w);
     case 7:
         return func_1508E6D0(cmd->a[0].w);
     case 8:
         return 0;
-    case 9:
+    case MISC_QUERY_MP_RACER_LATERAL:
         return mp_getRacerLateral(cmd->a[0].w);
-    case 10:
+    case MISC_QUERY_MP_RACER_DISTANCE:
         return mp_getRacerDistance(cmd->a[0].w);
-    case 11:
+    case MISC_QUERY_MP_RACER_SPEED:
         return mp_getRacerSpeed(cmd->a[0].w);
-    case 12:
+    case MISC_QUERY_MP_RACER_LAP:
         return mp_getRacerLap(cmd->a[0].w);
-    case 13:
+    case MISC_QUERY_MP_FIND_RACER_BY_RANK:
         return mp_findRacerByRank(cmd->a[0].w, cmd->a[1].w);
-    case 14:
+    case MISC_QUERY_MP_IS_FLY_THROUGH_ENDING:
         return mp_isFlyThroughEnding();
     case 15:
         return gMatchFlags & 0x40;
-    case 16:
+    case MISC_QUERY_SETTING:
         return gSettings[cmd->a[0].w];
-    case 17:
+    case MISC_QUERY_MP_TEAM_KILLS:
         return mp_getTeamKills(cmd->a[0].w);
-    case 20:
+    case MISC_QUERY_SPRING_VALUE:
     case 21:
         return gScriptSpringValues[cmd->a[0].w] * 65536.0f;
-    case 18: {
+    case MISC_QUERY_OBJECT_XZ: {
         Actor *obj = collision_findObjectById(cmd->a[0].w);
 
         if (obj != NULL) {
@@ -195,7 +195,7 @@ s32 script_miscQuery(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
         }
         return 0;
     }
-    case 19: {
+    case MISC_QUERY_OBJECT_Y: {
         Actor *obj = collision_findObjectById(cmd->a[0].w);
 
         if (obj != NULL) {

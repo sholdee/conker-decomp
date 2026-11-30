@@ -31,7 +31,7 @@ static const u8 gEmitterPropIds[2] = { 0xF7, 0xF6 };
 void effect_levelHook12(Camera *camera) {
     if (camera->CharContext == 9) {
         if (level == LEVEL_W2_FLAMETUNNEL) {
-            script_command(0, 0x4044, 1);
+            script_command(0, 0x4044, ZONE_CMD_DISABLE);
         }
         if ((camera->Mode != 0x100) && (camera->cmdRunning == 0)) {
             if (camera_pushMode(camera, 8, 0, 0, CAMERA_MODE_NORMAL) != 0) {
@@ -55,18 +55,18 @@ void effect_levelHook12(Camera *camera) {
             camera->IdealTripodMagnitude = 300.0f;
         }
         if (level == LEVEL_W2_FLAMETUNNEL) {
-            script_command(0, 0x4044, 0);
+            script_command(0, 0x4044, ZONE_CMD_ENABLE);
         }
     }
     if (level == LEVEL_W2_LAB) {
         camera->AvailableModes &= 0x7FFFFFFF;
     } else if (level == LEVEL_W2_FLAMETUNNEL) {
-        if (script_query(1, 0x4042, 6, 0x9000) != 0) {
+        if (script_query(1, 0x4042, ZONE_QUERY_CONTAINS, 0x9000) != 0) {
             camera->AvailableModes &= 0x7FFFFFFF;
         } else {
             camera->AvailableModes |= 0x80000000;
         }
-        if (script_query(1, 0x4044, 6, 0x2000) != 0) {
+        if (script_query(1, 0x4044, ZONE_QUERY_CONTAINS, 0x2000) != 0) {
             camera->AvailableModes |= 0x20001010;
             camera->AvailableModes &= ~8;
         } else {
@@ -75,12 +75,12 @@ void effect_levelHook12(Camera *camera) {
         }
     }
     if (level == LEVEL_W2_LIFTTUNNEL) {
-        if (script_query(1, 0x406E, 6, 0x9000) != 0) {
+        if (script_query(1, 0x406E, ZONE_QUERY_CONTAINS, 0x9000) != 0) {
             camera->AvailableModes |= 0x200;
         } else {
             camera->AvailableModes &= ~0x200;
         }
-        if (script_query(1, 0x406F, 6, 0x9000) != 0) {
+        if (script_query(1, 0x406F, ZONE_QUERY_CONTAINS, 0x9000) != 0) {
             camera->AvailableModes |= 0x80000000;
         } else {
             camera->AvailableModes &= 0x7FFFFFFF;

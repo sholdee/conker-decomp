@@ -5,7 +5,7 @@
 
 void camera_levelHookHorrorIntro(Camera *camera) {
     if (camera->CharContext == 0x3B) {
-        script_command(0, 0x405C, 1);
+        script_command(0, 0x405C, ZONE_CMD_DISABLE);
         if (camera->Mode != 0x100 && camera->cmdRunning == 0) {
             if (camera_pushMode(camera, 8, 0, 0, CAMERA_MODE_NORMAL) != 0) {
                 camera->AvailableModes |= 0x300000;
@@ -25,11 +25,11 @@ void camera_levelHookHorrorIntro(Camera *camera) {
     } else if (camera->Mode == 8) {
         if (camera->cmdRunning == 0) {
             camera_popMode(camera, CAMERA_MODE_NORMAL);
-            script_command(0, 0x405C, 0);
+            script_command(0, 0x405C, ZONE_CMD_ENABLE);
         }
     }
 
-    if (script_query(1, 0x4054, 6, 0x9000) != 0 && script_query(1, 0x405E, 6, 0x9000) == 0) {
+    if (script_query(1, 0x4054, ZONE_QUERY_CONTAINS, 0x9000) != 0 && script_query(1, 0x405E, ZONE_QUERY_CONTAINS, 0x9000) == 0) {
         camera->AvailableModes |= 0x80000000;
     } else {
         camera->AvailableModes &= ~0x80000000;

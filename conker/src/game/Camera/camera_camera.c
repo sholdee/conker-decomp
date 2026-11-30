@@ -1176,9 +1176,9 @@ void camera_forceZoneRTrigger(Camera *camera) {
     if (active) {
         if (camera->DelayOneFrame == 0) {
             if (level42) {
-                script_command(3, 0x9000, 0x18, (s32)camera->CharPtr->theta, 0, 250);
+                script_command(3, 0x9000, CAMERA_CMD_SET_AIM_OVERRIDE, (s32)camera->CharPtr->theta, 0, 250);
             } else if (zone == 0x1A) {
-                script_command(3, 0x9000, 0x18, 0, 0, 250);
+                script_command(3, 0x9000, CAMERA_CMD_SET_AIM_OVERRIDE, 0, 0, 250);
             }
             camera->SpecialFlags |= 2;
             camera->PadPtr->button |= R_TRIG;
@@ -1187,8 +1187,8 @@ void camera_forceZoneRTrigger(Camera *camera) {
         }
     } else {
         if ((camera->SpecialFlags & 2) && !active) {
-            script_command(1, 0x9000, 0x10, 0);
-            script_command(1, 0x9000, 0xF, 0);
+            script_command(1, 0x9000, CAMERA_CMD_SET_Y_OFFSET, 0);
+            script_command(1, 0x9000, CAMERA_CMD_SET_XZ_OFFSET, 0);
             camera->SpecialFlags &= ~2;
         }
         camera->DelayOneFrame = 2;
@@ -1210,7 +1210,7 @@ void camera_filterButtons(Camera *camera) {
         if ((zone == 2) || (zone == 0x12) || (zone == 0x13) || (zone == 0xA) ||
             (zone == 0x34) || (zone == 0x10) || (zone == 0xF)) {
             if (zone == 0xF) {
-                script_command(3, 0x9000, 0x18, 0x25, 0x13, 480);
+                script_command(3, 0x9000, CAMERA_CMD_SET_AIM_OVERRIDE, 0x25, 0x13, 480);
             }
             camera->PadPtr->button |= R_TRIG;
             camera->CameraButtons |= R_TRIG;

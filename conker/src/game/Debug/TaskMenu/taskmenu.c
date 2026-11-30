@@ -1,4 +1,12 @@
 #include <ultra64.h>
+
+/* This file's .bss, before the headers: after them, its order would change with the number of declarations in them. */
+/* Not referenced: the 0x50 bytes of .bss before gTaskMenuScrollOffset. The .bss of game/Zone/ZoneTree/zonetree ends with
+ * unit padding at 0x800C6800, and no unit lies between that one and this one. The debug prototype has the same
+ * block before this file's .bss, also without a reference. */
+static u8 D_800C6800[0x50];
+static f32 gTaskMenuScrollOffset; // the scroll animation offset of debug_drawTaskMenu, +-11 at the end of a step
+
 #include <math.h>
 #include "conker/cont.h"
 #include "conker/debug.h"
@@ -10,12 +18,6 @@
 #include "libc/string.h"
 
 s16 D_80084480 = 0; // the first word of this file's .data; read by game/Camera/camera_camera.c and game/Game/MainLoop/mainloop.c
-
-/* Not referenced: the 0x50 bytes of .bss before gTaskMenuScrollOffset. The .bss of game/Zone/ZoneTree/zonetree ends with
- * unit padding at 0x800C6800, and no unit lies between that one and this one. The debug prototype has the same
- * block before this file's .bss, also without a reference. */
-static u8 D_800C6800[0x50];
-
 
 #define STICK_DEADZONE 20
 
@@ -55,7 +57,6 @@ void debug_getStickRepeat(s16 controller, s16 *dirX, s16 *dirY) {
 
 /* State of the task list menu drawn by debug_drawTaskMenu. */
 static s32 gTaskMenuScrollDir = 0; // scroll in progress: 1 = up, -1 = down, 0 = idle
-static f32 gTaskMenuScrollOffset;     // scroll animation offset, +-11 at the end of a step
 static s32 gTaskMenuResetTimer = 0; // frames left showing "RESETTING ALL TASKS"
 static s8 gTaskMenuBlinkTimer = 0;  // frames until the selection blink toggles
 static u8 gTaskMenuBlinkPhase = 0;  // blink phase

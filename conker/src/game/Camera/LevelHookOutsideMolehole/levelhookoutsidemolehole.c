@@ -19,7 +19,7 @@ void camera_levelHookOutsideMolehole(Camera *camera) {
     flag = 0;
     camera->AvailableModes |= 0x10;
     for (i = 0; i < 4; i++) {
-        if (script_query(1, gOutsideMoleholeQueryIds[i], 6, 0x9000) != 0) {
+        if (script_query(1, gOutsideMoleholeQueryIds[i], ZONE_QUERY_CONTAINS, 0x9000) != 0) {
             gOutsideMoleholeTargets[i] = 192.0f;
             camera->AvailableModes |= 0x80021010;
             flag = 1;
@@ -27,12 +27,12 @@ void camera_levelHookOutsideMolehole(Camera *camera) {
             gOutsideMoleholeTargets[i] = 255.0f;
         }
         math_springTo(&gOutsideMoleholeValues[i], gOutsideMoleholeTargets[i], &gOutsideMoleholeVelocities[i], 4.0f, 6.0f, camera->SpringTime);
-        script_command(1, gOutsideMoleholeTargetIds[i], 0x12, (u8)gOutsideMoleholeValues[i]);
+        script_command(1, gOutsideMoleholeTargetIds[i], OBJECT_CMD_SET_ALPHA, (u8)gOutsideMoleholeValues[i]);
     }
     if (flag == 0) {
         camera->AvailableModes &= ~0x80021000;
     }
-    if (script_query(1, 0x403D, 6, 0x2000) != 0) {
+    if (script_query(1, 0x403D, ZONE_QUERY_CONTAINS, 0x2000) != 0) {
         camera->AvailableModes &= ~0x80000000;
     } else {
         camera->AvailableModes |= 0x80000000;

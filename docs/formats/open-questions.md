@@ -30,7 +30,7 @@ Ranked by what they change in the explorer's correctness or coverage.
 | 5 | [Block loads with a dxt that does not fit the tile](#t2-block-loads-with-a-foreign-dxt) | d | 16 US display-list textures may be read with the wrong row order |
 | 6 | [World fog](#r2-world-fog) | d | the fog range of every level object drawn with `G_FOG` is not known |
 | 7 | [Angle conventions of camera poses and spawn headings](#l1-angle-conventions) | c | the camera-pose glyphs, spawn heading ticks and the horror-intro sky may be mirrored |
-| 8 | [Script opcode meanings](#s1-script-opcode-meanings) | d | the script listings show numbers, not names, for most commands |
+| 8 | [Script opcode meanings](#s1-script-opcode-meanings) | d | 40 handler opcodes and the effect class still show numbers; 414 have names (119 of the US scripts' 4772 constant calls stay numbers) |
 | 9 | [Weak readings on debug and ECTS](#t3-weak-readings-on-the-prototypes) | d | 378 debug and 316 ECTS readings are shown but not counted, because the prototype census proves few textures unused until the icon index is bounded (T6) |
 
 ## Textures
@@ -469,10 +469,36 @@ of motion fixes the heading convention; the eye-target vector fixes the pose's.
 ## Scripts and tasks
 
 ### S1. Script opcode meanings
-**(d)**, several days. The handlers' `switch (opcode)` cases of each command class are not named, apart from the
-cutscene, stream and task opcodes used for links ([script.md](script.md)).
-Next: name the cases class by class from `cmdtables.c`'s handler tables, starting with the most used opcodes of the
-ROM's scripts.
+**(d)**, a few hours per item. 414 opcodes of the query and command handlers have names: the enums of
+`conker/include/conker/script.h`, which the listing shows ([script.md](script.md), "Opcode names"). Of the US
+scripts' 4772 query and command calls with a constant class and opcode, 4653 show a name. The rest stay numbers,
+because the code does not show what they mean. The US call counts are in brackets.
+- Class 1 cutscene, query 6 (6): the same body as query 3. Nothing tells why there are two.
+- Class 2 actor, commands 0x0D (the case of 0x0C) and 0x52, 0x5E (one empty case): a shared or empty case has no name of
+  its own. Commands 0x1A, 0x22, 0x29, 0x58, 0x70, 0x75 (16), 0x7B: they write a field that has no name
+  (`unk20A`, `unk2D8`, `unk251`, `unk140`, `mv->unk128`, `unk2F8`, `mv->unk1AF`). Commands 0x6A, 0x6B: bits of
+  `unk101`. Commands 0x6C (9), 0x6D (2): they call `func_15063404`, `func_15063570` and `func_150634E4`, which
+  have no names. Command 0x78 (8): a switch on `a[0]` with six unrelated actions.
+- Class 2 actor, queries 0xA2 (1), 0xAD, 0xD1, 0xD2, 0xD9 (1), 0xF3 (2): they read a field that has no name
+  (`mv->unk57`, `unk251`, bits of `unk22C`, `unkA9`). 0xCF: what `path_search` picks from the node list is not
+  clear. 0xD3: it groups `context_b` values into 0-3 with no clear meaning. 0xF2 (1): it indexes `movement_obj`
+  with `lifting` and no `- 100`, maybe an original bug.
+- Class 3 object, query 22 (1): `object_status & 4`. The code does not show how it differs from query 19.
+- Class 4 zone, queries 8 (4) and 9 (2): `data2` has no single meaning across the zone types.
+- Class 5 task, command 13 (2): `D_800DDE38 = 1`, a global with no name. Command 21 (1): calls `func_151E4DC4`.
+  Query 29 (16): a mask of the players whose `gDefaultCharacters[j]` is not 10; the meaning of character value 10
+  is not known. Query 37 (2): an unnamed bit of `gMatchFlags`. Query 41 (6): `gFrontEndState == 2`; the front-end
+  states have no names.
+- Class 9 camera, command 13: an empty case.
+- Class 10 music, query 7 (5): it returns `func_1000E0F8(tune)`, which is TRUE for a tune that plays or is queued
+  to start and FALSE for one that is being stopped or replaced. Name that function first.
+- Class 15 misc, command 8 and query 7 (10): they call `func_1508C194` and `func_1508E6D0`, which have no names.
+  Query 8 (1) returns 0 and reads nothing. Query 15 (1): an unnamed bit of `gMatchFlags`. Query 21: the same body as
+  query 20.
+- Class 14 effect (22 calls): the second argument is a phase that each effect id reads in its own way, so there is
+  no opcode to name.
+
+Next: name the fields and functions above (a later naming wave), then name the opcodes that use them.
 
 ### S2. Other script questions
 - **(d)** ECTS `ResourceDescriptor` `unkC`, `unkE`, `unk10` (0, 0x01000000 or 0x02000000). `unkC`/`unkE` look like a

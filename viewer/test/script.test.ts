@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { disassemble } from '../src/formats/script/disasm.ts';
+import { SCRIPT_OPCODE_ENUMS } from '../src/gen/scriptops.ts';
+import { disassemble, listing } from '../src/formats/script/disasm.ts';
 import { taskManifest } from '../src/formats/script/manifest.ts';
 import { readTaskTable } from '../src/formats/script/tasktable.ts';
-import { decodeInsn, OPERAND_SLOTS, OPCODES, operandText } from '../src/formats/script/vm.ts';
+import { CLASSES, decodeInsn, opcodeName, OPERAND_SLOTS, OPCODES, operandText } from '../src/formats/script/vm.ts';
 import { checkAll } from './fullcover.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
@@ -63,6 +66,44 @@ describe('script VM', () => {
     expect(d.insns.find((i) => i.call?.name === 'alwaysTrue2')!.call!.args).toEqual([JSON.stringify('Hi\n')]);
     expect(d.labels.map(([, n]) => n)).toContain('L_44');
     expect(d.data).toEqual([{ off: dataAt, dataOff: 0, len: 4, kind: 'string', text: 'Hi\n', pad: 2 }]);
+  });
+
+  it('names the opcodes of command and query calls from the generated table, with the number', () => {
+    // start: enter #0; push #0; push #0x4026; call command; push #8; push #0x4026; call query; ret
+    const code = be16(0x801b, 0, 0x8018, 0, 0x8018, 0x4026, 0xc019, 6, 0x8018, 8, 0x8018, 0x4026, 0xc019, 5, 0x001c);
+    const size = 0x20 + code.length;
+    const b = new Uint8Array([...be16(0, 0, size, 0, 0, 0, 0, 0x20, 0x20, 0x20, 0x20, 0, 0, 0, 0, 0), ...code]);
+    const d = disassemble(b);
+    expect(d.warnings).toEqual([]);
+    const [cmd, query] = d.insns.filter((i) => i.call).map((i) => i.call!);
+    const zone = (kind: string) => SCRIPT_OPCODE_ENUMS.find((e) => e.cls === 4 && e.kind === kind)!;
+    // zone command 0 has a name in the table; zone query 8 has none, so it stays a number
+    expect(cmd).toMatchObject({ className: 'zone', opcode: 0, opcodeName: zone('command').names[0] });
+    expect(zone('query').names[8]).toBeUndefined();
+    expect(query.opcodeName).toBeUndefined();
+    const txt = listing(d, []);
+    expect(txt).toContain(`; zone#0x026 ${zone('command').names[0]} (op 0) -> script_zoneCommand(`);
+    expect(txt).toContain('; zone#0x026 op 8 -> script_zoneQuery(');
+  });
+
+  it('has one opcode enum per handler, and every name is a case of its handler (read the C)', () => {
+    const conker = resolve(import.meta.dirname, '../../conker');
+    for (const e of SCRIPT_OPCODE_ENUMS) {
+      const where = `${e.enumName} (${e.handler})`;
+      expect(CLASSES[e.cls][e.kind], where).toBe(e.handler);
+      const labels = opcodeLabels(readFileSync(resolve(conker, e.file), 'utf8'), e.handler);
+      const names = new Set(Object.values(e.names));
+      // every name is a case label (or an `opcode ==` test) of the handler's `switch (opcode)`
+      for (const n of names) expect(labels.includes(n), `${where}: ${n}`).toBe(true);
+      // the cases that stay numbers are the values without a name; no name is unknown to the enum
+      for (const l of labels) {
+        if (/^-?(0x[0-9a-f]+|\d+)$/i.test(l)) expect(e.names[Number(l)], `${where}: case ${l} has a name`).toBeUndefined();
+        else expect(names.has(l), `${where}: ${l}`).toBe(true);
+      }
+      for (const [v, n] of Object.entries(e.names)) expect(opcodeName(e.cls, e.kind, Number(v))).toBe(n);
+    }
+    // no two enums for one handler
+    expect(new Set(SCRIPT_OPCODE_ENUMS.map((e) => `${e.cls}:${e.kind}`)).size).toBe(SCRIPT_OPCODE_ENUMS.length);
   });
 
   it('reads a task table: title, fixups, start task and score', () => {
@@ -166,4 +207,33 @@ for (const v of ALL) {
       }
     });
   });
+}
+
+/**
+ * The case labels of the `switch (opcode)` of C function `fn` (not those of a nested switch on another value), and
+ * the right sides of its `opcode == X` tests.
+ */
+function opcodeLabels(src: string, fn: string): string[] {
+  const start = new RegExp(`^s32 ${fn}\\([^)]*\\)\\s*\\{`, 'm').exec(src);
+  if (!start) throw new Error(`${fn} not found`);
+  const out: string[] = [];
+  const switches: { depth: number; opcode: boolean }[] = [];
+  let depth = 0;
+  const tok = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|switch\s*\(([^{]*)\)\s*\{|case\s+([-\w]+)\s*:|\bopcode\s*==\s*(\w+)|[{}]/g;
+  tok.lastIndex = start.index + start[0].length - 1;
+  for (let m = tok.exec(src); m; m = tok.exec(src)) {
+    if (m[1] !== undefined) {
+      switches.push({ depth: ++depth, opcode: m[1].trim() === 'opcode' });
+    } else if (m[2] !== undefined) {
+      if (switches.at(-1)?.opcode) out.push(m[2]);
+    } else if (m[3] !== undefined) {
+      out.push(m[3]);
+    } else if (m[0] === '{') {
+      depth++;
+    } else if (m[0] === '}') {
+      if (switches.at(-1)?.depth === depth) switches.pop();
+      if (--depth === 0) return out;
+    }
+  }
+  throw new Error(`${fn}: no end`);
 }

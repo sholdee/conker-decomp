@@ -269,7 +269,7 @@ void script_runTasks(s32 mode) {
 
     node = gTaskWorkingSet.head;
     script_updatePoseCommands();
-    if (!gIsMultiplayer && level != LEVEL_W1_VOLCANO_RACE && !script_query(0, 0x2000, 0x93) && mode == TASK_ENTRY_RUN) {
+    if (!gIsMultiplayer && level != LEVEL_W1_VOLCANO_RACE && !script_query(0, 0x2000, ACTOR_QUERY_ENERGY) && mode == TASK_ENTRY_RUN) {
         return;
     }
     script_updateDiveLock();
@@ -418,10 +418,10 @@ void script_reallocTaskDoneBits(void) {
 
 void script_updateDiveLock(void) {
     if ((gSeenTextBits[8] & 8) || ID_FLAG(120)) {
-        script_command(2, 0x2000, 0x36, 0, 1);
+        script_command(2, 0x2000, ACTOR_CMD_CHANGE_WATER_ATTRIBS, 0, 1);
         return;
     }
-    script_command(2, 0x2000, 0x36, 1, 1);
+    script_command(2, 0x2000, ACTOR_CMD_CHANGE_WATER_ATTRIBS, 1, 1);
 }
 
 /* Returns 0 when level is one of the listed values or gAutoSaveDisabled is set, else 1. */
