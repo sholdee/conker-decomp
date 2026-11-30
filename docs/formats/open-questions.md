@@ -356,7 +356,7 @@ vertices) can be compared.
 rows), the actor facing (`theta` = yaw + 180 through `math_mtxRotScaleF`), the subtitle box position when the
 track's pitch and yaw are 0, the heading on a curved segment (`cutscene_getTrackHeading` takes start − end there, end
 − start on a straight one), and the game's ticks per frame (2 to 20, `sched_startGfxTask`; the playback shows 2; on EU
-a frame of 2 PAL retraces moves the file time by 2.4 ticks, see [cutscene.md](cutscene.md), Clock).
+a frame of 2 PAL retraces moves the file time by 2 or 3 ticks (2.4 on average), see [cutscene.md](cutscene.md), Clock).
 Next: one cutscene with probes on `cutscene_applyObjectTrack` (entry: `target->theta; target->xpos; target->zpos`)
 and on `sched_startGfxTask` (`gSchedRetraceCount`), plus the view matrix from `camera_buildViewMatrix`; replay the
 same ticks in the stage and compare.
@@ -506,7 +506,7 @@ ROM's scripts.
 - **(c)** The console check ran in an emulator: the AI_LEN_REG values that steer the frame length come from it.
   A run on hardware would confirm them; an emulator cannot.
 - **(d)** Whether the EU build computes its frame length differently (736 samples per 1/25 s is not enough for 22,020
-  Hz). Needs the EU audio manager's code; about 2 hours. A hint: the EU lip-sync code converts cue positions with 441
+  Hz). Needs the EU audio manager's code; about 2 hours. A hint: the EU lip-sync code computes cue lengths with 441
   samples a tick at 50 ticks a second (22,050 Hz), where US uses 367 at 60 (22,020 Hz) (`face_processMessages`).
 - **(d)** The record layout of `gMusicInfo` in the debug and ECTS builds (not found, so sequences play at full
   volume there). About 2 hours of signature search.

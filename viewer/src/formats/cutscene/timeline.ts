@@ -1,7 +1,6 @@
 // Builds a clean timeline from a parsed SeqFile: event times, what each event does, spans, subtitles,
-// voice clips, sounds, music and camera cuts. Times are in game ticks (VI retraces, 60 per second on
-// NTSC: cutscene_advanceTime adds gRawFrameTicks = gSchedRetraceCount, and command 0x7A converts
-// seconds with `* 60`).
+// voice clips, sounds, music and camera cuts. Times are in game ticks (VI retraces, 1/60 s on every
+// version: see TICKS_PER_SECOND; EU counts PAL retraces and converts, docs/formats/cutscene.md).
 
 import {
   CHANNEL_FIELDS,

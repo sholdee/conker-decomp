@@ -106,8 +106,8 @@ constants). `[3].value` (0, or -1 in 2 lists on US, EU and debug and 15 on ECTS)
 **Timing** (`cutscene_dispatchEvents`, `cutscene_findEvent`): the clock starts at `[0].value`. An event
 with type 0 and delta 0 is a time marker: it sets the clock to its value. Every other event fires at
 the clock and then adds its `delta` (a `u8`); delta 0 chains events at the same time. Times are in
-ticks of 1/60 s on every version: `cutscene_advanceTime` adds `gRawFrameTicks` (VI retraces), and command
-0x7A converts seconds with `* 60`. EU counts PAL retraces and converts (see Clock, "EU").
+ticks of 1/60 s on every version: `cutscene_advanceTime` adds `gRawFrameTicks` (VI retraces), and US command
+0x7A converts seconds with `* 60` (EU: `* 50`, onto its clock). EU counts PAL retraces and converts (see Clock, "EU").
 
 **Types** (handlers in `seqevents.c`): 0 marker / wait, 1 LOD, 2 animation, 3 camera cut (value =
 camera track), 4 morph, 5 command (value = command; 132 values have a handler branch, named in `commands.ts`), 6 sound to its
@@ -221,7 +221,7 @@ cutscene code converts between the two. The US C has none of these conversions:
 So a file tick is 1/60 s on EU too, and the cutscenes play at the US speed. The EU game itself runs in PAL
 retraces: `game_updateFrameTiming` makes 0.6 game steps a retrace (`gStepTicks` + ticks × 614, then `>> 10`:
 30 steps a second), and it divides `gFrameDeltaInv` by 1.2. A game frame of 2 PAL retraces moves the file time
-by 2.4 ticks (the EU code rounds `retraces × 60 / 50` down). The playback keeps the grid of 2 ticks a frame for
+by 2 or 3 ticks, 2.4 on average (the EU code rounds `retraces × 60 / 50` down). The playback keeps the grid of 2 ticks a frame for
 EU too. The tracks are functions of the tick, so this changes only which ticks a step shows.
 
 ### Actors (object tracks, type 2)
