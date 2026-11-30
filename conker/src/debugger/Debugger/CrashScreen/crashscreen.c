@@ -4,6 +4,7 @@
 #include "conker/collision.h"
 #include "conker/debugger.h"
 #include "conker/sched.h"
+#include "version.h"
 
 /* Extra bits debugger_run ORs into the held-button mask for the analog stick. */
 #define STICK_LEFT  0x10000
@@ -216,10 +217,19 @@ void debugger_drawMainMenu(void) {
     }
     debugger_setTextColor(255, 255, 255);
     debugger_printText(611, "Version");
+#if VERSION == VERSION_EU
+    debugger_printValue(619, PRINT_DEC, 19);
+#else
     debugger_printValue(619, PRINT_DEC, 163);
+#endif
     debugger_printText(643, "Built");
+#if VERSION == VERSION_EU
+    debugger_printText(651, "Jan 31 2001");
+    debugger_printText(663, "13:29:42");
+#else
     debugger_printText(651, "Dec 19 2000");
     debugger_printText(663, "09:57:42");
+#endif
 }
 
 /* SCREEN_MAIN_MENU input: stick up/down moves the selection, A picks it. */
