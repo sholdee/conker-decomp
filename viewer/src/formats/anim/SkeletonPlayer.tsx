@@ -76,7 +76,7 @@ export function SkeletonPlayer({ clip, bones, client, source }: Props) {
     const pose = (fr: number) => {
       const r = buildBoneMatrices({ h: clip.header, frames: clip.frames, numFrames: clip.numFrames, frame: fr }, bones, { sine: clip.sine ?? undefined });
       if (state.current.rootMotion && r.rootMotion) {
-        const dz = r.rootMotion.value / 32768; // actor_computeBones: D_80088554 / 32768
+        const dz = r.rootMotion.value / 32768; // actor_computeBones: gAnimRootMotion / 32768
         for (const b of bones) r.matrices[b.matrix * 16 + 14] += dz;
       }
       return r.matrices;

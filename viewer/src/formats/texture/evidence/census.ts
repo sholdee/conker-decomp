@@ -74,7 +74,7 @@ export const EU_CODE_CHANGES: { fn: string; differ: number; what: string; path: 
   { fn: 'texture_getAddress', differ: 4, what: 'NUM_TEXTURES 0x1E52 -> 0x1E54 in the two bound checks (`slti $at, $s0, ...`)', path: 'the bound moves with the two inserted textures; nothing else changes' },
   { fn: 'hud_drawClock', differ: 2, what: 'the clock divides gHudClockTime by 25 frames a second instead of 30 (PAL)', path: 'still &D_11AD + value % 10 (EU &D_11AF): the same ten ids (gHudClockTime is never negative on EU either: CLOCK_NOT_NEGATIVE)' },
   { fn: 'hud_drawRadar', differ: 1, what: 'one alignment nop less at the end', path: 'none' },
-  { fn: 'func_151EBB50', differ: 16, what: 'PAL frame counts (thresholds 240, 300, 540, 600 become 200, 250, 450, 500) and one reordered branch', path: 'the same four hud_drawSprite calls with &D_89C and &D_85D' },
+  { fn: 'hud_drawStartupScene', differ: 16, what: 'PAL frame counts (thresholds 240, 300, 540, 600 become 200, 250, 450, 500) and one reordered branch', path: 'the same four hud_drawSprite calls with &D_89C and &D_85D' },
   {
     fn: 'hud_drawMenuOverlay',
     differ: 160,
@@ -92,7 +92,7 @@ export const EU_CODE_CHANGES: { fn: string; differ: number; what: string; path: 
 /** How a call site gets its id: the domain that reachableIds() computes for it. */
 export type Provenance =
   | 'dl' // a segment-0 G_SETTIMG of a display list passed to texture_resolveDl
-  | 'unit' // an s32 word of texturetables.c (D_80090150..0x80091970), read by name, through a TextureDesc or a pointer
+  | 'unit' // an s32 word of texturetables.c (gLevelAssetList4..0x80091970), read by name, through a TextureDesc or a pointer
   | 'const' // a link-time id constant (&D_xxx, with the arithmetic shown)
   | 'hud-sprite' // hud_drawSprite: sprite->texId + frame, then at most one more id per tile (hudTileIds)
   | 'sprite2d' // sprite_drawImage: desc->addr + frame * cols * rows + column * rows + row
@@ -131,21 +131,21 @@ export const CALL_SITES: CallSite[] = [
   { at: 'Attach/Attachment/attachment.c:attach_draw', arg: 'att->seg6Id, att->seg7Id: gAttachCashLowTexId, gAttachCashHighTexId, gAttachCycleTexIds[step], D_800902D0, D_800902D4, gAttachToggleTexIds[k], D_80090298[6, 7, 27, 28], gBeamFrameTexIds[frame] (texturescroll.c, modelbeam.c), gCutsceneAttachTexIds[texture] (seqevents.c)', via: ['unit', 'cutscene'] },
   { at: 'Actor/KillRespawn/killrespawn.c:actor_drawEliminatedSquare', arg: '&D_D0F', via: ['const'] },
   { at: 'Collision/MapBackground/mapbackground.c:collision_initMapBackground', arg: 'gSkyTextureSets[skyTextureSet][0] + i, i < 360', via: [], dead: EXPANSION_PAK_DEAD },
-  { at: 'Effects/BounceRecords/bouncerecords.c:effect_bindBounceRecordFrames', arg: 'gBounceRecordFrameTables (D_80090230, D_80090244)', via: ['unit'] },
+  { at: 'Effects/BounceRecords/bouncerecords.c:effect_bindBounceRecordFrames', arg: 'gBounceRecordFrameTables (gTexFrameTable0, gTexFrameTable1)', via: ['unit'] },
   { at: 'Effects/DynModel/dynmodel.c:effect_newDynModel', arg: 'texture_resolveDl(obj->displayList): desc->assetTable is 9 at every caller', via: ['dl'] },
   { at: 'Effects/FlagLights/flaglights.c', arg: 'D_80090324[frame % 3], [frame + 1 % 3], [state + 3]', via: ['unit'] },
   { at: 'Effects/MaterialScroll/materialscroll.c:effect_bindMaterialTextures', arg: 'D_80090324[8], D_80090324[9 + gLevelTexFrame] (past the 5 words: D_80090338.. of the unit)', via: ['unit'] },
   { at: 'Effects/RingEffect/ringeffect.c', arg: '*(s32 *)gEffectTextures[67].addr', via: ['unit'] },
-  { at: 'Effects/TintedObject/tintedobject.c:effect_bindAnimatedTextures', arg: 'gTexAnimFrameTables (D_80090230, D_80090244)', via: ['unit'] },
+  { at: 'Effects/TintedObject/tintedobject.c:effect_bindAnimatedTextures', arg: 'gTexAnimFrameTables (gTexFrameTable0, gTexFrameTable1)', via: ['unit'] },
   { at: 'Effects/ZonePairEmitter/zonepairemitter.c', arg: 'gTumblingPropTexIds[a][0..1]', via: ['unit'] },
   { at: 'Env/Sky/sky.c:env_drawSkyFace', arg: 'colIdx * nRows + firstTex + rowIdx (a face of gSkyTextureSets), or &D_1673[colIdx * 3 + rowIdx - 10]', via: ['sky', 'const'] },
   { at: 'Hud/HudOverlay/hudoverlay.c', arg: '&D_D14, &D_D16 (+1), &D_D10 (+1, +2), &D_843, &D_887, &D_888, &D_7FB, &D_507, &D_508, gHudDigitTextures[digit]; the preloads &D_7D3, &D_7D4, &D_7FC (+1), &D_7F1, &D_7F2, &D_82F, &D_830, &D_80E (+1)', via: ['const'] },
   { at: 'Hud/HudOverlay/hudoverlay.c:hud_drawSprite', arg: 'sprite->texId + frame, then texId++ after each tile of a file of at most 0x1000 bytes: every caller with its sprite, grid and frame is in hudSpriteCalls (gHudSprite), UNIT_HUD_SPRITES and bank 1D', via: ['hud-sprite', 'bank1d'] },
   { at: 'Hud/HudOverlay/hudoverlay.c:hud_initCodeEntry', arg: 'texture_resolveDl(gCodeEntryKeys[j].dl): bank 9 models 0x1C5..0x1E2', via: ['dl'] },
-  { at: 'Hud/PlayerOverlay/playeroverlay.c', arg: 'D_80091840.addr, gHudWaterStage.tex[0..3] (gHudWaterTexIdLow, gHudWaterTexIdHigh, gHudWaterTexIdMid, gHudWaterSecondTexIdLow, gHudWaterSecondTexIdHigh)', via: ['unit'] },
+  { at: 'Hud/PlayerOverlay/playeroverlay.c', arg: 'gHudBubbleTexture.addr, gHudWaterStage.tex[0..3] (gHudWaterTexIdLow, gHudWaterTexIdHigh, gHudWaterTexIdMid, gHudWaterSecondTexIdLow, gHudWaterSecondTexIdHigh)', via: ['unit'] },
   { at: 'Hud/PlayerOverlay/playeroverlay.c', arg: '&D_D16 + sheet (sheet 0, 1), &D_D14, &D_D13, &D_CF1, &D_CF2 (+1), &D_11AD + value % 10', via: ['const'] },
   { at: 'Level/LevelObjects/levelobjects.c:level_spawnObjects', arg: 'texture_resolveDl(obj->displayList): a bank 3 model, or a model of the bank 4 level file (gLevelModels)', via: ['dl'] },
-  { at: 'Level/LevelModels/levelmodels.c:level_loadModels', arg: 'texture_resolveDl(gLevelDisplayLists[i]): models 0-3 of the bank 4 level file; gLevelAssetLists[n] (D_8009016C, D_80090184, D_800901C4, D_80090150)', via: ['dl', 'unit'] },
+  { at: 'Level/LevelModels/levelmodels.c:level_loadModels', arg: 'texture_resolveDl(gLevelDisplayLists[i]): models 0-3 of the bank 4 level file; gLevelAssetLists[n] (gLevelAssetList1, gLevelAssetList2, gLevelAssetList3, gLevelAssetList4)', via: ['dl', 'unit'] },
   { at: 'Model/ModelLoad/modelload.c:model_load, model_loadForActor', arg: 'texture_resolveDl(gModelDlParts[id][i]): each display-list part of a bank 1 model (ModelHeader.dlists), walked exactly', via: ['dl'] },
   { at: 'Model/ModelLoad/modelload.c:model_loadTextures', arg: 'gModelTextures[id][i].id: the ObjTexture table of the bank 1 model', via: ['model-textures'] },
   { at: 'Particle/ModelParticle/modelparticle.c:particle_loadModel', arg: 'texture_resolveDl(*node->resource): bank 9 models (gParticleModelIds)', via: ['dl'] },
@@ -155,10 +155,10 @@ export const CALL_SITES: CallSite[] = [
   { at: 'Screen/Overlay/overlay.c:screen_drawOverlay', arg: 'D_A48', via: ['const'] },
   { at: 'Screen/ViewEffects/vieweffects.c', arg: 'D_80090298[1, 2, 3 + frame], gBarTopEdgeTexId, gBarBottomEdgeTexId', via: ['unit'] },
   { at: 'Shadow/BlobShadow/blobshadow.c:shadow_drawBlob', arg: 'gBlobShadowTextures[shadow->texture]', via: ['unit'] },
-  { at: 'Sprite/SpriteDraw/spritedraw.c:sprite_loadTexture', arg: 'tex->addr: a Texture or TextureDesc of texturetables.c (gSpriteSharedTexture from desc->addr or ((u32 *)desc->addr)[frame >> 8]; gTrailTexture.addr = D_80091564[k]; characterflamethrower.c copies D_800915B0.addr)', via: ['unit'] },
+  { at: 'Sprite/SpriteDraw/spritedraw.c:sprite_loadTexture', arg: 'tex->addr: a Texture or TextureDesc of texturetables.c (gSpriteSharedTexture from desc->addr or ((u32 *)desc->addr)[frame >> 8]; gTrailTexture.addr = gTrailTexIds[k]; characterflamethrower.c copies gFlameJetTexture.addr)', via: ['unit'] },
   { at: 'Sprite/SpriteDraw/spritedraw.c:sprite_drawImage', arg: 'tile.addr = desc->addr + frame * cols * rows, then ++ per tile', via: ['sprite2d'] },
   { at: 'Swarm/ModelSlots/modelslots.c:swarm_loadModel', arg: 'texture_resolveDl(res->secondDisplayList): bank 9 models 0xAD + slot', via: ['dl'] },
-  { at: 'Texture/UvWobble/uvwobble.c:texture_findTexVerts', arg: 'tex: D_800917B8 (levelsetupdinoarena.c)', via: ['unit'] },
+  { at: 'Texture/UvWobble/uvwobble.c:texture_findTexVerts', arg: 'tex: gUvWobbleTexId (levelsetupdinoarena.c)', via: ['unit'] },
   { at: 'Texture/TextureLoad/textureload.c:texture_resolveDl', arg: 'every G_SETTIMG whose address has segment 0 (top byte 0): index = address & 0x3FFFFF', via: ['dl'] },
 ];
 
@@ -185,7 +185,7 @@ const CONST_IDS: [number, string][] = [
  * and 270 (cutsceneClockValues). The script calls (clockScriptCalls; the interpreter sends a command to handler class
  * (word >> 12) & 0xF, so script_miscCommand needs a word of class 15): the three calls with a constant class-15 word
  * and opcode 2 are in task 163 (War Boss Countdown) and send bss[0], which holds only 3600, 8100, 30 (all constant
- * stores) and the countDown builtin's result for a non-zero bss[0] (scriptinterp.s:func_150AE234: 1 when the count
+ * stores) and the countDown builtin's result for a non-zero bss[0] (scriptinterp.s:script_builtinCountDown: 1 when the count
  * falls below 2 from 2 or more, 0 from 1, so never below 0 from a value of 1 or more); the BSS starts zeroed
  * (taskset.c:script_allocTaskBss). The 22 calls with a variable command word and opcode 2 (or a variable opcode)
  * send either a non-negative constant a[0] or a word whose class is not 15 (cutscene ids 0x1005, 0x100B, 0x100F,
@@ -241,14 +241,14 @@ export interface HudSpriteCall {
  * preceded on its own path by `gHudSprite.texId = ...` (hud_drawSinglePlayerHud sets &D_891 before both of its
  * 3 x 1 draws and &D_7F6 before the 1 x 1 one), so no draw uses a texId that another site left behind. The
  * initializer `gHudSprite = { 0x7BC, ... }` is never drawn as such; it is listed with the largest grid of
- * hudoverlay.c (2 x 2), the same ids as D_800900D8[4].
+ * hudoverlay.c (2 x 2), the same ids as gModeMenuPageImages[4].
  */
 const HUD_SPRITE_CONST_CALLS: HudSpriteCall[] = [
   { texId: 0x7bc, tiles: 4, frames: [0], why: 'gHudSprite initializer (0x7BC), 2x2' },
   { texId: 0x891, tiles: 3, frames: [0], why: 'hud_drawSinglePlayerHud (&D_891, 3x1)' },
   { texId: 0x7f6, tiles: 1, frames: [0], why: 'hud_drawSinglePlayerHud (&D_7F6, 1x1)' },
-  { texId: 0x89c, tiles: 1, frames: [0], why: 'func_151EBB50 (&D_89C, 1x1, 16x16)' },
-  { texId: 0x85d, tiles: 3, frames: [0], why: 'func_151EBB50 (&D_85D, 3x1, I8 64x64)' },
+  { texId: 0x89c, tiles: 1, frames: [0], why: 'hud_drawStartupScene (&D_89C, 1x1, 16x16)' },
+  { texId: 0x85d, tiles: 3, frames: [0], why: 'hud_drawStartupScene (&D_85D, 3x1, I8 64x64)' },
   { texId: 0x88c, tiles: 3, frames: [0], why: 'hud_drawModeMenuOverlay (&D_88C, 3x1)' },
   { texId: 0x89e, tiles: 1, frames: [0, 1], why: 'hud_drawModeMenuOverlay (&D_89C + 2, 1x1, frames 0 and 1)' },
   { texId: 0x87b, tiles: 1, frames: [0], why: 'hud_drawModeMenuOverlay (&D_87B, 1x1)' },
@@ -332,7 +332,7 @@ export function modelDlParts(b: Uint8Array): number[] | undefined {
 /**
  * Every hud_drawSprite call that draws with gHudSprite, with the texId its path sets (US).
  * src: hudoverlay.c - hud_drawMenuOverlay: gMenuStopImages[displayedStop], 3 x 1. hud_drawModeMenuOverlay:
- * D_800900D8[D_800900F8] as 2 x 2 (entry 4), 2 x 1 (entry 0) or 3 x 1; D_800900FC[j] and D_800900FC[j] + 2, 2 x 1
+ * gModeMenuPageImages[gModeMenuShownPage] as 2 x 2 (entry 4), 2 x 1 (entry 0) or 3 x 1; gModeMenuListImages[j] and gModeMenuListImages[j] + 2, 2 x 1
  * each, frame -1 (frame 0). textqueue.c:text_drawQueue: gHudIcons[icon].image as width x height tiles (flags & 1
  * draws gHudIcons[icon - 1] first, with that icon's own grid; icon 25 adds a pulse of 0..5 to the id).
  * The table ids are read from the ROM.
@@ -343,7 +343,7 @@ export function modelDlParts(b: Uint8Array): number[] | undefined {
  * state: gModeEntries[].nameText (+1) <= 48, -gOptionDescriptors[] <= 65, gOptionDescriptors kind and a setting
  * value <= 21, gMenuListCategory (0..8) + 0x42, gRoster[i] (>= 0, a controller) + 1, gTeamColorIds + 0x4C or 0x59
  * (<= 92), gPauseConfirm (0, 1). The stop index stays inside gMenuStopImages (menu 0 has 6 stops) and
- * D_800900D8 (menu 1 has 8): frontend.c wraps displayedStop to the menu's node count. EU: the same calls, and six more
+ * gModeMenuPageImages (menu 1 has 8): frontend.c wraps displayedStop to the menu's node count. EU: the same calls, and six more
  * '#' calls in save_updateSettingsAndCodesPage with the constants 0x1A, 0x3B, 0x3C, 0x3E, 0x5D and 0x5E (icons 92 and
  * 93 are the two EU-only images). Some of the EU functions are recompiled, so test/texture-evidence-census-eu-icons.test.ts
  * reads every '#' icon from the EU code (test/iconargs.ts; the same reading of the US code is its control), the option
@@ -359,11 +359,11 @@ export function hudSpriteCalls(ctx: EvidenceCtx): HudSpriteCall[] {
     for (let k = 0; k < 6; k++) out.push({ texId: u32(d, pv + 0x20 + k * 4), tiles: 3, frames: [0], why: `hud_drawMenuOverlay (gMenuStopImages[${k}], 3x1)` });
     for (let k = 0; k < 8; k++) {
       const tiles = k === 4 ? 4 : k === 0 ? 2 : 3;
-      out.push({ texId: u32(d, pv + 0x3c + k * 4), tiles, frames: [0], why: `hud_drawModeMenuOverlay (D_800900D8[${k}], ${tiles} tiles)` });
+      out.push({ texId: u32(d, pv + 0x3c + k * 4), tiles, frames: [0], why: `hud_drawModeMenuOverlay (gModeMenuPageImages[${k}], ${tiles} tiles)` });
     }
     for (let k = 0; k < 5; k++) {
-      out.push({ texId: u32(d, pv + 0x60 + k * 4), tiles: 2, frames: [-1], why: `hud_drawModeMenuOverlay (D_800900FC[${k}], 2x1)` });
-      out.push({ texId: u32(d, pv + 0x60 + k * 4) + 2, tiles: 2, frames: [-1], why: `hud_drawModeMenuOverlay (D_800900FC[${k}] + 2, 2x1)` });
+      out.push({ texId: u32(d, pv + 0x60 + k * 4), tiles: 2, frames: [-1], why: `hud_drawModeMenuOverlay (gModeMenuListImages[${k}], 2x1)` });
+      out.push({ texId: u32(d, pv + 0x60 + k * 4) + 2, tiles: 2, frames: [-1], why: `hud_drawModeMenuOverlay (gModeMenuListImages[${k}] + 2, 2x1)` });
     }
   }
   const icons = findHudIcons(d, (id) => ctx.sizes.has(id));

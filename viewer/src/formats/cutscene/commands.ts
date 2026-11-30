@@ -77,7 +77,7 @@ export const COMMANDS: Record<number, string> = {
   0x2c: 'no-op',
   0x2d: 'afterimage',
   0x2e: 'effects func_150C1F60',
-  0x2f: 'effect func_1516ED68',
+  0x2f: 'effect particle_spawnFireImpEmitter',
   0x30: 'attachment message',
   0x31: 'bone quad',
   0x32: 'linked quad',

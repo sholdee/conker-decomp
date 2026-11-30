@@ -110,7 +110,7 @@ quietly breaks something, and the game crashes or misbehaves later. The matching
 | `effect_spawnImpactRing` | `Effects/ImpactRing/impactring.c` | the bone-matrix pool: `gBonePoolSize` becomes 0 |
 | `particle_spawnMoveHitBurst` | `Particle/MoveHitBurst/movehitburst.c` | player 1's controller: `gPlayerChannels[0]` becomes 0xFF |
 | `particle_spawnSoundPulse` | `Particle/SoundPulse/soundpulse.c` | the save slot: `gCurrentSaveSlot` becomes -1 |
-| `func_150C3D5C` | `Particle/SprayObjects/sprayobjects.c` | `heap_free`: it becomes an empty function (this check reads ROM offset 0x340) |
+| `particle_spawnLavaBallBurst` | `Particle/SprayObjects/sprayobjects.c` | `heap_free`: it becomes an empty function (this check reads ROM offset 0x340) |
 
 `save_checkCodeTamper` is named for its check. The other six checks are inside effect functions. Each
 check has a comment that starts with "Anti-tamper check:" and gives the range, the constant and the
@@ -121,7 +121,7 @@ the six code checks fail, and a level crashes in its first frames. The attract m
 checks. A modified build in which code moves must switch off the six code checks.
 `tools/dyntrace/levelpatch.py` does this in a copy of the tree, for dyntrace and for the shift test's
 level runs (`--levels`). It finds each comparison by its constant (`TAMPER_SUMS`) and changes
-`if (sum != C)` to `if (0 && sum != C)`. It also switches off the ROM check in `func_150C3D5C`,
+`if (sum != C)` to `if (0 && sum != C)`. It also switches off the ROM check in `particle_spawnLavaBallBurst`,
 although the boot code that it reads does not move.
 Do not change these comparisons or constants, or `levelpatch.py` cannot find them.
 

@@ -220,7 +220,7 @@ for (const v of ALL) {
       expect(ex.version.dataVram + a.inData!.start).toBe(ex.version.symbols.gFixedFontTexture);
       const icons = locateTextIcons(ex.game, ex.version)!;
       expect(locateTextIcons(ex.game, { ...ex.version, symbols: {} })!.map((i) => i.at)).toEqual(icons.map((i) => i.at));
-      expect(ex.version.dataVram + icons[0].at).toBe(ex.version.symbols.D_800915DC);
+      expect(ex.version.dataVram + icons[0].at).toBe(ex.version.symbols.gTextIconA8Texture);
     });
 
     it('decodes every text asset with full coverage', async () => {

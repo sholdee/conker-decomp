@@ -31,10 +31,10 @@ Every slot carries a source:
 ## The .data tables
 
 The texture ids live in `src/game/Texture/TextureTables/texturetables.c`, a data-only unit. The viewer
-reads them from the ROM's game data relative to its first word `D_80090150`. In the US ROM the address
+reads them from the ROM's game data relative to its first word `gLevelAssetList4`. In the US ROM the address
 comes from the linker map (`viewer/scripts/gen.ts` SYMBOLS), in the others from `versions.ts` `symbols`. The
-unit can also be found by its shape (`viewer/src/runtime/tables.ts:findTextureTables`): `D_80090150[7]`,
-`D_8009016C[6]`, `D_80090184[16]` and `D_800901C4[11]` each end with a zero word, and the four lists share
+unit can also be found by its shape (`viewer/src/runtime/tables.ts:findTextureTables`): `gLevelAssetList4[7]`,
+`gLevelAssetList1[6]`, `gLevelAssetList2[16]` and `gLevelAssetList3[11]` each end with a zero word, and the four lists share
 entries. That finds it in US (0x80090150), EU (0x80090500) and the debug prototype (0x80069140), once in each,
 and there the unit has the US layout: every US texture id with a byte-identical texture in the version names
 that texture's id at the same offset. The ids differ between versions (`D_80090324[4]` names another pool
@@ -142,10 +142,10 @@ The world draw (`src/game/View/Projection/projection.c:view_buildWorldDisplayLis
 
 | level | function | segments |
 |---|---|---|
-| `LEVEL_W1_DINO_ARENA` | `effect_bindBounceRecordFrames` | 1-10: frame `pos >> 8` of record i, from `D_80090230` (records 0-4) or `D_80090244` (5-9) |
+| `LEVEL_W1_DINO_ARENA` | `effect_bindBounceRecordFrames` | 1-10: frame `pos >> 8` of record i, from `gTexFrameTable0` (records 0-4) or `gTexFrameTable1` (5-9) |
 | `LEVEL_WMP_HEIST` | `effect_bindFlagLightTextures` | 2, 3: `D_80090324[(gLevelTexFrame >> 2) % 3]` and the next; 4-8: `D_80090324[3 + flag]` |
 | `LEVEL_W2_HARBOUR` | `effect_bindMaterialTextures` | 2-4: `D_80090324[8]`, or `[9 + gLevelTexFrame]` while the material zone is active (gameplay state: inactive by default) |
-| `LEVEL_WMP_VOLCANO_RACE` | `effect_bindAnimatedTextures` | 2-7: frame `(gTexAnimClock >> 8) + 13 i` mod 5 of `D_80090230` (2-5) or `D_80090244` (6, 7) |
+| `LEVEL_WMP_VOLCANO_RACE` | `effect_bindAnimatedTextures` | 2-7: frame `(gTexAnimClock >> 8) + 13 i` mod 5 of `gTexFrameTable0` (2-5) or `gTexFrameTable1` (6, 7) |
 | `LEVEL_W1_POO_BOSS` | `effect_setScrolledTileSizes` | no texture: tile 0 and 1 sizes, before lists 0 and 1 |
 
 The level update hooks (`LevelHeader.updateCallback`, `gLevelUpdateHooks` in
@@ -247,7 +247,7 @@ spawn (`actor_clearSlot`). The probe runs for an actor whose update handler (`gA
 the spawn record's `interaction_state`) reaches it: `actor_updatePlayer` (type 1; skipped with `noshove` 0x8000) and,
 through `actor_updatePhysics` or directly, `actor_updateFloorAndWalls` (types 2 and 17 `actor_updateCommon`, 12
 `actor_updatePathFollower`, 4 and 33 the projectiles, 7, 9 and 10 the hover updates, 19 and 20 `func_150C3994`, 21
-`player_updateFlying`, 24 `particle_updateRolling`, 26 `func_150E0BE0`, 32 `func_150D7928`, 38 `particle_updateBomb`),
+`player_updateFlying`, 24 `particle_updateRolling`, 26 `effect_updatePushableActor`, 32 `effect_updateRideableActor`, 38 `particle_updateBomb`),
 which returns before the probe with `noshove` 0x8000 (no floor)
 or 0x200000 (a fixed floor height). `noshove` is the spawn record's `objFlags`. The other handlers of
 `gActorUpdateHandlers` do not reach it. A cutscene track probes the floor of each actor it moves
@@ -349,7 +349,7 @@ behave as in the game but not at the same moments):
 | colour animation follow (`light_updateColourAnimFollow`) | 31, 32, 42 | `base + scale * blend`; 31 and 32 have a static animation whose blend stays 0 (until `effect_setColorAnimBlend`), 42 a sine |
 | no update (update -1) | 3-6, 8-12, 22, 39, 65, 69-72 | the zone's; an event starts them |
 | mount (`light_updateMounted`) | 7 | the zone's; the light hangs at (0, -415, 0) in the frame of world object 249 (`math_mtxRotateRPYF(t, u, v)`) |
-| swing (`light_updateSwing`) | 73-75 (`func_1500A6D8`, `particle_initLightSwingOnObject`: offset -150, scale 4.5), 80-85 (`light_cbSwingOnObject`: -400, 4) | the zone's; (0, offset, 0) rotated by (t * scale, 0, v * scale) about the object |
+| swing (`light_updateSwing`) | 73-75 (`light_cbSwingOnObjectByLevel`, `particle_initLightSwingOnObject`: offset -150, scale 4.5), 80-85 (`light_cbSwingOnObject`: -400, 4) | the zone's; (0, offset, 0) rotated by (t * scale, 0, v * scale) about the object |
 | lamp particle (`light_updateLampParticleLight`) | 17, 18, 51-54 | the zone's; 150 * size under a lamp at `gLampPositions[kind]` that rolls by 17.3 sin(phase), random start phase |
 | swinging lamps (`light_updateLampLight`) | 19 | the zone's; where a ray down the first lamp model (swung by 7.1 degrees) meets the floor |
 
@@ -363,7 +363,7 @@ tick; state bit 2, so they update every frame). `prop_sway` objects update only 
 (`gfx_flagObjectUpdates`); the viewer updates them always. The lamp particles (object type 25) update before the light
 effects (type 53) of the same list, the swinging lamp models (type 84) after them, so that light reads the swing of
 the frame before. A ray (the swinging lamps, the disco ball below) is the triangle test of
-`collision_castRayWorld` (`src/game/Collision/RayWorld/rayworld.s`, `func_150AD364`: the plane hit, the triangle's
+`collision_castRayWorld` (`src/game/Collision/RayWorld/rayworld.s`, `collision_testRayMapTri`: the plane hit, the triangle's
 bounds, the nearest distance, an inside test that rejects a point exactly on an edge) over every triangle of
 collision map 0. The routine walks the map's quadtree cells along the ray and stops after the first cell with a hit,
 so a triangle of that cell hit beyond it can win over a nearer hit in a later cell, where the viewer takes the nearest

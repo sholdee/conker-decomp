@@ -2,22 +2,22 @@
 //
 // src: src/game/Script/ScriptInterp/scriptinterp.s:script_runTask (hand-written)
 //   registers: s0 = the task (IdRecord), s1 = pc, s2 = BSS (task + BssOffset), s3 = data (task + DataOffset),
-//              s4 = frame pointer, s5 = stack pointer (stack D_800D3860, top at +0x17FC, grows down)
+//              s4 = frame pointer, s5 = stack pointer (stack gScriptStack, top at +0x17FC, grows down)
 //   entry:     pc = task + 0x20 (TASK_ENTRY_START) or + InitOffset / RunOffset / PurgeOffset / DoneOffset (jtbl_800885C0)
-//   loop:      w = *(u16 *)pc; pc += 2; op = w & 0x3F; n = D_80087358[op] (1 + operand count)
+//   loop:      w = *(u16 *)pc; pc += 2; op = w & 0x3F; n = gScriptOperandSlots[op] (1 + operand count)
 //              operand k (k = 0..n-2) takes its addressing mode from w bits 13-15 / 10-12 / 7-9
 //              bit 6 makes the first immediate operand 32-bit (lwl/lwr), every other operand is 16-bit
-//              handler = D_80088628[op]; every handler but CALL/RET jumps back to the loop
-// src: src/game/Math/RotateAroundY/rotatearoundy.c:D_80087358 (the operand-count table)
+//              handler = gScriptOpHandlers[op]; every handler but CALL/RET jumps back to the loop
+// src: src/game/Math/RotateAroundY/rotatearoundy.c:gScriptOperandSlots (the operand-count table)
 
 import { SCRIPT_OPCODE_ENUMS } from '../../gen/scriptops.ts';
 
-/** D_80087358: 1 + the number of operands, per opcode (31 opcodes; the rest of the 40 bytes are 0). */
+/** gScriptOperandSlots: 1 + the number of operands, per opcode (31 opcodes; the rest of the 40 bytes are 0). */
 export const OPERAND_SLOTS = [1, 4, 4, 4, 4, 4, 3, 3, 3, 4, 4, 4, 4, 4, 3, 2, 3, 3, 4, 4, 4, 4, 4, 4, 2, 2, 2, 2, 1, 4, 4];
 
-/** Mnemonics, named after the handlers of D_80088628 (labels .L150ADE24 ...). `d` is operand 1, `a`/`b` 2 and 3. */
+/** Mnemonics, named after the handlers of gScriptOpHandlers (labels .L150ADE24 ...). `d` is operand 1, `a`/`b` 2 and 3. */
 export const OPCODES: { mnem: string; what: string }[] = [
-  { mnem: '.null', what: 'no handler (D_80088628[0] is 0)' },
+  { mnem: '.null', what: 'no handler (gScriptOpHandlers[0] is 0)' },
   { mnem: 'add', what: 'd = a + b' },
   { mnem: 'sub', what: 'd = a - b' },
   { mnem: 'mul', what: 'd = a * b' },
@@ -70,7 +70,7 @@ export type ModeKind = 'local' | 'bss' | 'data' | 'code' | 'imm' | 'result' | 'b
 export const MODE_KIND: ModeKind[] = ['local', 'bss', 'data', 'code', 'imm', 'result', 'builtin', 'bad'];
 
 /**
- * The builtins of `call` with a mode-6 operand (D_800886A4). The callee gets a0 = the stack pointer: args[0] is
+ * The builtins of `call` with a mode-6 operand (gScriptBuiltins). The callee gets a0 = the stack pointer: args[0] is
  * the last word pushed.
  */
 export const BUILTINS: { name: string; what: string; src: string }[] = [
@@ -81,14 +81,14 @@ export const BUILTINS: { name: string; what: string; src: string }[] = [
   { name: 'end', what: 'gScriptEndHandlers[class](id, args)', src: 'src/game/Script/ScriptInterp/scriptinterp.s:.L150AE108' },
   { name: 'query', what: 'gScriptQueryHandlers[class](id, args[1], args)', src: 'src/game/Script/ScriptInterp/scriptinterp.s:.L150AE118' },
   { name: 'command', what: 'gScriptCommandHandlers[class](id, args[1], args)', src: 'src/game/Script/ScriptInterp/scriptinterp.s:.L150AE12C' },
-  { name: 'random', what: 'math_random() % args[0]', src: 'src/game/Script/ScriptInterp/scriptinterp.s:func_150AE194' },
-  { name: 'frameSteps', what: 'gFrameSteps', src: 'src/game/Script/ScriptInterp/scriptinterp.s:func_150AE1B0' },
-  { name: 'countUp', what: 't = args[0] + gFrameSteps: 0 when it crosses from below 0; 1 when args[0] is 0; else t', src: 'src/game/Script/ScriptInterp/scriptinterp.s:func_150AE1F4' },
-  { name: 'countDown', what: 't = args[0] - gFrameSteps: 1 when it falls below 2 from 2 or more; 0 when args[0] is 1; else t', src: 'src/game/Script/ScriptInterp/scriptinterp.s:func_150AE234' },
-  { name: 'fixMul', what: '(args[0] * args[1]) >> 16 (16.16)', src: 'src/game/Script/ScriptInterp/scriptinterp.s:func_150AE1C0' },
-  { name: 'fixDiv', what: '(args[0] << 16) / args[1] (16.16)', src: 'src/game/Script/ScriptInterp/scriptinterp.s:func_150AE1DC' },
+  { name: 'random', what: 'math_random() % args[0]', src: 'src/game/Script/ScriptInterp/scriptinterp.s:script_builtinRandom' },
+  { name: 'frameSteps', what: 'gFrameSteps', src: 'src/game/Script/ScriptInterp/scriptinterp.s:script_builtinFrameSteps' },
+  { name: 'countUp', what: 't = args[0] + gFrameSteps: 0 when it crosses from below 0; 1 when args[0] is 0; else t', src: 'src/game/Script/ScriptInterp/scriptinterp.s:script_builtinCountUp' },
+  { name: 'countDown', what: 't = args[0] - gFrameSteps: 1 when it falls below 2 from 2 or more; 0 when args[0] is 1; else t', src: 'src/game/Script/ScriptInterp/scriptinterp.s:script_builtinCountDown' },
+  { name: 'fixMul', what: '(args[0] * args[1]) >> 16 (16.16)', src: 'src/game/Script/ScriptInterp/scriptinterp.s:script_builtinFixMul' },
+  { name: 'fixDiv', what: '(args[0] << 16) / args[1] (16.16)', src: 'src/game/Script/ScriptInterp/scriptinterp.s:script_builtinFixDiv' },
   { name: 'alwaysTrue13', what: 'returns 1 (a stub)', src: 'src/game/Script/SwarmCmd/swarmcmd.c:script_alwaysTrue13' },
-  { name: '.null', what: 'no function (D_800886A4[14] is 0)', src: 'src/game/Script/ScriptInterp/scriptinterp.s:D_800886A4' },
+  { name: '.null', what: 'no function (gScriptBuiltins[14] is 0)', src: 'src/game/Script/ScriptInterp/scriptinterp.s:gScriptBuiltins' },
 ];
 export const BUILTIN = { START: 3, END: 4, QUERY: 5, COMMAND: 6 } as const;
 
@@ -151,7 +151,7 @@ export function decodeInsn(b: Uint8Array, off: number, end: number): Insn {
   if (off + 2 > end) throw new Error(`instruction at 0x${off.toString(16)} runs past 0x${end.toString(16)}`);
   const word = (b[off] << 8) | b[off + 1];
   const op = word & 0x3f;
-  // Opcodes past the table read 0 from D_80087358 and decode three operands (n is neither 1, 2 nor 3).
+  // Opcodes past the table read 0 from gScriptOperandSlots and decode three operands (n is neither 1, 2 nor 3).
   const slots = OPERAND_SLOTS[op] ?? 0;
   const count = slots === 0 ? 3 : slots - 1;
   let long = (word & 0x40) !== 0;

@@ -72,9 +72,9 @@ returns plain `w × h` rows without the border and without the swap.
 
 ### Inline icons
 `text_drawString` draws codes 0xA8–0xBB as sprites from `TextureDesc`s in `.data`
-(`game/Texture/TextureTables/texturetables.c`, `D_800915D8`…`D_80091764`). Each `TextureDesc` follows
+(`game/Texture/TextureTables/texturetables.c`, `gTextIconA8TextureIds`…`gTextIconBBTexture`). Each `TextureDesc` follows
 its static array of texture-pool ids. `text_getIconSize` gives the layout box, the vertical offset
-and the scale. The font decoder finds the 20 descs with the US linker map (`D_800915DC`), or by
+and the scale. The font decoder finds the 20 descs with the US linker map (`gTextIconA8Texture`), or by
 searching for the whole chain. It decodes the textures, so the text renderer can draw the icons:
 
 | code | frames | texture | anim | layout (w×h, scale) | combiner |

@@ -52,9 +52,9 @@ function censusData(syms: UsSym[], us: Explorer): [string, number, number][] {
     s('gHudDigitTextures', 0x28),
     s('gSkyTextureSets', 0x1c),
     s('gHudImagePanelSprite', 0x14),
-    // D_800917B8 (the dino arena's UV wobble texture) and the static D_800917BC[7] after it
-    s('D_800917B8', 0x20),
-    // gPlaceValues, then the function statics gMenuStopImages[6], D_800900D8[8], D_800900F8, D_800900FC[5]
+    // gUvWobbleTexId (the dino arena's UV wobble texture) and the static D_800917BC[7] after it
+    s('gUvWobbleTexId', 0x20),
+    // gPlaceValues, then the function statics gMenuStopImages[6], gModeMenuPageImages[8], gModeMenuShownPage, gModeMenuListImages[5]
     ['gPlaceValues and the HUD menu statics', dv + pv, 0x74],
     ['gHudIcons', dv + icons.at, icons.count * 8],
   ];
@@ -329,6 +329,6 @@ describe.skipIf(!ready)('the load census on EU', () => {
 });
 
 function readUnitAt(ex: Explorer): number {
-  // src/runtime/tables.ts: the offset of D_80090150 in this ROM's .data
-  return ex.dataSymbol('D_80090150')!;
+  // src/runtime/tables.ts: the offset of gLevelAssetList4 in this ROM's .data
+  return ex.dataSymbol('gLevelAssetList4')!;
 }

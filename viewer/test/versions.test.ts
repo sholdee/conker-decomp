@@ -592,10 +592,10 @@ for (const v of ALL.filter((x) => x !== 'us')) {
       expect(f.count).toBe({ eu: 175, debug: 174, ects: 157 }[v as 'eu' | 'debug' | 'ects']);
     });
 
-    it('the shape searches find the recorded gSkyTextureSets, gLevelAssetLists, D_800915DC and gScriptStartHandlers', async () => {
+    it('the shape searches find the recorded gSkyTextureSets, gLevelAssetLists, gTextIconA8Texture and gScriptStartHandlers', async () => {
       const ex = await explorer(v);
       const blind = { ...ex.version, symbols: {} };
-      expect(ex.version.dataVram + locateTextIcons(ex.game, blind)![0].at).toBe(ex.version.symbols.D_800915DC);
+      expect(ex.version.dataVram + locateTextIcons(ex.game, blind)![0].at).toBe(ex.version.symbols.gTextIconA8Texture);
       // The level tables of a ROM whose version knows no addresses: the shape searches alone.
       const t = levelDataTables(new Explorer({ ...(await rom(v)), version: blind }, []));
       expect(t.at.gSkyTextureSets).toBe(ex.version.symbols.gSkyTextureSets);
@@ -615,10 +615,10 @@ for (const v of ALL.filter((x) => x !== 'us')) {
       const ex = await explorer(v);
       const map = await textureIdMap(v);
       const ud = us.game.data!, vd = ex.game.data!;
-      const base = us.dataSymbol('D_80090150')!;
-      // EU, debug: one run, the whole unit from the recorded D_80090150 (findTextureTables agrees). ECTS: its runs.
-      const runs = ex.version.textureTables ?? [[0, 0x1820, ex.version.symbols.D_80090150!] as const];
-      if (!ex.version.textureTables) expect(findTextureTables(vd)).toBe(ex.dataSymbol('D_80090150'));
+      const base = us.dataSymbol('gLevelAssetList4')!;
+      // EU, debug: one run, the whole unit from the recorded gLevelAssetList4 (findTextureTables agrees). ECTS: its runs.
+      const runs = ex.version.textureTables ?? [[0, 0x1820, ex.version.symbols.gLevelAssetList4!] as const];
+      if (!ex.version.textureTables) expect(findTextureTables(vd)).toBe(ex.dataSymbol('gLevelAssetList4'));
       let total = 0;
       for (const [usOff, len, vram] of runs) {
         let anchors = 0;

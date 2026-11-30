@@ -50,8 +50,8 @@ export function findHudIcons(d: Uint8Array, valid: (id: number) => boolean): { a
 
 /**
  * gPlaceValues (hudoverlay.c) = {1, 10, ..., 1000000}; the function statics of hud_drawMenuOverlay and
- * hud_drawModeMenuOverlay follow it in .data: gMenuStopImages[6] at +0x20 (after a zero word), gMenuOverlayFadeIn, D_800900D8[8]
- * at +0x3C, D_800900F8, D_800900FC[5] at +0x60 (US 0x8009009C, 0x800900BC, 0x800900D8, 0x800900FC).
+ * hud_drawModeMenuOverlay follow it in .data: gMenuStopImages[6] at +0x20 (after a zero word), gMenuOverlayFadeIn, gModeMenuPageImages[8]
+ * at +0x3C, gModeMenuShownPage, gModeMenuListImages[5] at +0x60 (US 0x8009009C, 0x800900BC, 0x800900D8, 0x800900FC).
  */
 export function findPlaceValues(d: Uint8Array): number | undefined {
   const want = [1, 10, 100, 1000, 10000, 100000, 1000000];
@@ -95,30 +95,30 @@ export function hudSpriteDraws(ex: Explorer, valid: (id: number) => boolean): Hu
     const word = (o: number) => u32(d, pv + o);
     // src: hudoverlay.c:hud_drawMenuOverlay - gMenuStopImages[displayedStop], 3 x 1
     for (let k = 0; k < 6; k++) push(word(0x20 + k * 4), 3, 1, `hudoverlay.c:hud_drawMenuOverlay (gMenuStopImages[${k}], 3x1)`);
-    // src: hudoverlay.c:hud_drawModeMenuOverlay - D_800900D8[page]: 2 x 2 for page 4, 2 x 1 for page 0, else 3 x 1
+    // src: hudoverlay.c:hud_drawModeMenuOverlay - gModeMenuPageImages[page]: 2 x 2 for page 4, 2 x 1 for page 0, else 3 x 1
     for (let k = 0; k < 8; k++) {
       const [c, r] = k === 4 ? [2, 2] : k === 0 ? [2, 1] : [3, 1];
-      push(word(0x3c + k * 4), c, r, `hudoverlay.c:hud_drawModeMenuOverlay (D_800900D8[${k}], ${c}x${r})`);
+      push(word(0x3c + k * 4), c, r, `hudoverlay.c:hud_drawModeMenuOverlay (gModeMenuPageImages[${k}], ${c}x${r})`);
     }
-    // src: hudoverlay.c:hud_drawModeMenuOverlay - D_800900FC[j] and D_800900FC[j] + 2, 2 x 1 each
+    // src: hudoverlay.c:hud_drawModeMenuOverlay - gModeMenuListImages[j] and gModeMenuListImages[j] + 2, 2 x 1 each
     for (let k = 0; k < 5; k++) {
-      push(word(0x60 + k * 4), 2, 1, `hudoverlay.c:hud_drawModeMenuOverlay (D_800900FC[${k}], 2x1)`);
-      push(word(0x60 + k * 4) + 2, 2, 1, `hudoverlay.c:hud_drawModeMenuOverlay (D_800900FC[${k}] + 2, 2x1)`);
+      push(word(0x60 + k * 4), 2, 1, `hudoverlay.c:hud_drawModeMenuOverlay (gModeMenuListImages[${k}], 2x1)`);
+      push(word(0x60 + k * 4) + 2, 2, 1, `hudoverlay.c:hud_drawModeMenuOverlay (gModeMenuListImages[${k}] + 2, 2x1)`);
     }
   }
 
   // The HudSprite structs of texturetables.c, with the grids their callers draw. Read relative to the unit's
   // first word, as the other texture tables are (src/runtime/tables.ts).
-  // src: hudoverlay.c:func_151EBB50 (D_800917F8 5x6, D_800917EC 2x1), hud_drawDemoScreen (D_800917F8 5x6,
-  //      D_80091804 5x2, D_80091810 5x2), func_151ED09C (D_8009181C 8x3, D_80091828 8x3)
+  // src: hudoverlay.c:hud_drawStartupScene (D_800917F8 5x6, D_800917EC 2x1), hud_drawDemoScreen (D_800917F8 5x6,
+  //      gDemoScreenSprite 5x2, gDemoScreenPulseSprite 5x2), func_151ED09C (D_8009181C 8x3, D_80091828 8x3)
   const tables = readGameTables(ex.game, ex.version);
   const words = tables.textureWords;
   if (words) {
     const sprites: [number, string, number, number, string][] = [
-      [0x800917ec, 'D_800917EC', 2, 1, 'hudoverlay.c:func_151EBB50'],
-      [0x800917f8, 'D_800917F8', 5, 6, 'hudoverlay.c:func_151EBB50, hud_drawDemoScreen'],
-      [0x80091804, 'D_80091804', 5, 2, 'hudoverlay.c:hud_drawDemoScreen'],
-      [0x80091810, 'D_80091810', 5, 2, 'hudoverlay.c:hud_drawDemoScreen'],
+      [0x800917ec, 'D_800917EC', 2, 1, 'hudoverlay.c:hud_drawStartupScene'],
+      [0x800917f8, 'D_800917F8', 5, 6, 'hudoverlay.c:hud_drawStartupScene, hud_drawDemoScreen'],
+      [0x80091804, 'gDemoScreenSprite', 5, 2, 'hudoverlay.c:hud_drawDemoScreen'],
+      [0x80091810, 'gDemoScreenPulseSprite', 5, 2, 'hudoverlay.c:hud_drawDemoScreen'],
       [0x8009181c, 'D_8009181C', 8, 3, 'hudoverlay.c:func_151ED09C'],
       [0x80091828, 'D_80091828', 8, 3, 'hudoverlay.c:func_151ED09C'],
     ];

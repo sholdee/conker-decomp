@@ -95,16 +95,16 @@ and the player show the clips without them.
 
 ## Root motion
 
-A clip with flag 0x40 does not pose its root Z. `anim_buildBoneMatrices` writes it to `D_80088554` (the Z the clip has
-moved by so far, the packed value << 10) and the root Z of the end to `D_80088558` (header 0xA). `actor_computeBones`
-(`game/Actor/ObjectUpdate/objectupdate.c`), when `D_80088558` is not 0, turns them into `Actor.unk1F8` (the distance so
-far, `D_80088554 / 32768.0f`) and `Actor.unk1F4` (the distance since the last frame), and `actormotion.c` makes the
+A clip with flag 0x40 does not pose its root Z. `anim_buildBoneMatrices` writes it to `gAnimRootMotion` (the Z the clip has
+moved by so far, the packed value << 10) and the root Z of the end to `gAnimRootMotionEnd` (header 0xA). `actor_computeBones`
+(`game/Actor/ObjectUpdate/objectupdate.c`), when `gAnimRootMotionEnd` is not 0, turns them into `Actor.rootMotionPos` (the distance so
+far, `gAnimRootMotion / 32768.0f`) and `Actor.unk1F4` (the distance since the last frame), and `actormotion.c` makes the
 actor's speed from it: `speed = 2 * unk1F4 * scale_xz / gActorTimeStep`, along the actor's heading. The distance is
 in model units (the actor's `scale_xz` turns it into world units).
 
 The export does the same: the bones stay where the game poses them (no root Z), and the model's root node (node 0, the
-parent of the joints) gets a translation track `(0, 0, D_80088554 / 32768)`, with the last sample at the end
-(`D_80088558 / 32`). A player that applies the root node's motion moves the model forward as the game moves the actor;
+parent of the joints) gets a translation track `(0, 0, gAnimRootMotion / 32768)`, with the last sample at the end
+(`gAnimRootMotionEnd / 32`). A player that applies the root node's motion moves the model forward as the game moves the actor;
 a tool that extracts root motion finds it on one node. When a file has any root-motion clip, every other clip has a
 one-key `(0, 0, 0)` track on the root node, so that switching clips resets it. Clips with flag 0x40 and an end of 0
 do not move (the game skips them too).

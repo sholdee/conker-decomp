@@ -159,7 +159,7 @@ Rare's audio microcode from the ROM on an RSP interpreter. The spec is `docs/for
 - A runtime slot needs a source: `game` (ported logic), `default` (a labelled stand-in for gameplay
   state) or `none` (with a note that says why). `test/runtime.test.ts` sweeps every model and prints
   the counts; it fails when a used texture segment has no entry or a resolved one names no pool texture.
-- Texture ids in .data are always read from the ROM, relative to `D_80090150`
+- Texture ids in .data are always read from the ROM, relative to `gLevelAssetList4`, the first word of `texturetables.c`
   (`src/runtime/tables.ts`), never copied from the C: they differ between versions.
 - Code constants (scroll speeds, the static `gTexAnims` table) are copied from the C by `scripts/gen.ts`
   into `src/gen/levelscroll.ts`.

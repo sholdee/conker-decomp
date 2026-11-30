@@ -89,7 +89,7 @@ victim, the source) and `actor_runHitHandler` (the `gActorHitHandlers` index). `
 (`actions.tsv`) the anims that the players start (with the `gAnimStateProcs` entry and the previous anim), the
 changes of a player's `rt_context_b`, `weapon_status`, `Actor.type` and `character_type`, the timed events
 (`gTimedEventProcs`), the anim commands, the script ops (`gObjScriptHandlers`), `effect_spawnFootprint` and the
-13 texture pickers of `D_8008FD04`. Most tables also give the caller of the probed function (`dyn_caller()`), so
+13 texture pickers of `gKindSplatTexturePickers`. Most tables also give the caller of the probed function (`dyn_caller()`), so
 a reader sees every call path: `hits_apply`, `hits_resolve`, `hits_scripted`, `hits_handler`, `anims`,
 `animcmds`, `footprints` and `pickers`. `hits_source`, `hits_rule`, `states`, `events` (the timed events) and
 `scriptops` have no caller column: their probe runs inside one dispatcher (or once per frame), so the caller

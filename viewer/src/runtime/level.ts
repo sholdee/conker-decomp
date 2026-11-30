@@ -237,11 +237,11 @@ export function levelBindings(levelId: number, s: LevelState, t: GameTables): Re
   const out: Record<number, Binding> = {};
   switch (levelProgram(levelId)) {
     case 'bounceRecords': {
-      // src: bouncerecords.c:effect_bindBounceRecordFrames (gBounceRecordFrameTables = D_80090230, D_80090244)
+      // src: bouncerecords.c:effect_bindBounceRecordFrames (gBounceRecordFrameTables = gTexFrameTable0, gTexFrameTable1)
       s.bounce.forEach((r, i) => {
         const frame = Math.max(0, Math.min(4, r.pos >> 8));
         const table = r.table >= 2 ? 0 : r.table;
-        out[i + 1] = table ? word(t, US_SYMBOLS.D_80090244, frame, 'D_80090244') : word(t, US_SYMBOLS.D_80090230, frame, 'D_80090230');
+        out[i + 1] = table ? word(t, US_SYMBOLS.gTexFrameTable1, frame, 'gTexFrameTable1') : word(t, US_SYMBOLS.gTexFrameTable0, frame, 'gTexFrameTable0');
       });
       break;
     }
@@ -259,11 +259,11 @@ export function levelBindings(levelId: number, s: LevelState, t: GameTables): Re
       break;
     }
     case 'animatedTextures': {
-      // src: tintedobject.c:effect_bindAnimatedTextures (gTexAnimFrameTables = D_80090230, D_80090244)
+      // src: tintedobject.c:effect_bindAnimatedTextures (gTexAnimFrameTables = gTexFrameTable0, gTexFrameTable1)
       const frame = s.texAnimClock >> 8;
       for (let i = 0; i < 6; i++) {
         const k = (frame + i * 13) % 5;
-        out[i + 2] = i >= 4 ? word(t, US_SYMBOLS.D_80090244, k, 'D_80090244') : word(t, US_SYMBOLS.D_80090230, k, 'D_80090230');
+        out[i + 2] = i >= 4 ? word(t, US_SYMBOLS.gTexFrameTable1, k, 'gTexFrameTable1') : word(t, US_SYMBOLS.gTexFrameTable0, k, 'gTexFrameTable0');
       }
       break;
     }
@@ -302,7 +302,7 @@ export function levelCandidates(levelId: number, t: GameTables): Record<number, 
   };
   switch (levelProgram(levelId)) {
     case 'bounceRecords':
-      for (let i = 0; i < 10; i++) for (let f = 0; f < 5; f++) add(i + 1, i >= 5 ? word(t, US_SYMBOLS.D_80090244, f, 'D_80090244') : word(t, US_SYMBOLS.D_80090230, f, 'D_80090230'));
+      for (let i = 0; i < 10; i++) for (let f = 0; f < 5; f++) add(i + 1, i >= 5 ? word(t, US_SYMBOLS.gTexFrameTable1, f, 'gTexFrameTable1') : word(t, US_SYMBOLS.gTexFrameTable0, f, 'gTexFrameTable0'));
       break;
     case 'flagLights':
       for (const seg of [2, 3]) for (let f = 0; f < 3; f++) add(seg, word(t, US_SYMBOLS.D_80090324, f, 'D_80090324'));
@@ -312,7 +312,7 @@ export function levelCandidates(levelId: number, t: GameTables): Record<number, 
       for (let i = 0; i < 3; i++) for (let f = 8; f <= 12; f++) add(i + 2, word(t, US_SYMBOLS.D_80090324, f, 'D_80090324'));
       break;
     case 'animatedTextures':
-      for (let i = 0; i < 6; i++) for (let f = 0; f < 5; f++) add(i + 2, i >= 4 ? word(t, US_SYMBOLS.D_80090244, f, 'D_80090244') : word(t, US_SYMBOLS.D_80090230, f, 'D_80090230'));
+      for (let i = 0; i < 6; i++) for (let f = 0; f < 5; f++) add(i + 2, i >= 4 ? word(t, US_SYMBOLS.gTexFrameTable1, f, 'gTexFrameTable1') : word(t, US_SYMBOLS.gTexFrameTable0, f, 'gTexFrameTable0'));
       break;
   }
   return out;

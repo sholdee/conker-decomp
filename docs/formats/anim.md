@@ -62,7 +62,7 @@ and the frames (the next entry; `frameRom`). The header goes into `AnimInstance.
 | offset | type | meaning |
 |---|---|---|
 | 0x0 | s8 | root X base: `base << 12`, in 1/1024 units |
-| 0x1 | u8 | bones + 1 (`func_150A8A18` decodes header[1] - 1 bones; `actor_stopAnim` writes `gModelBoneCounts + 1`) |
+| 0x1 | u8 | bones + 1 (`anim_decodeChannel` decodes header[1] - 1 bones; `actor_stopAnim` writes `gModelBoneCounts + 1`) |
 | 0x2 | s8 | root Y base |
 | 0x3 | u8 | frame count (`numFrames`). 0xFF: see below |
 | 0x4 | s8 | root Z base |
@@ -71,7 +71,7 @@ and the frames (the next entry; `frameRom`). The header goes into `AnimInstance.
 | 0x7 | u8 | flags (high nibble) and the bits of the root Z channel (low nibble) |
 | 0x8 | u8 | step - 1: one frame is stored every `step` frames |
 | 0x9 | u8 | 0 in every clip of this layout; no code reads it |
-| 0xA | s16 | flag 0x40: the root Z at which the clip ends (`D_80088558`) |
+| 0xA | s16 | flag 0x40: the root Z at which the clip ends (`gAnimRootMotionEnd`) |
 | | s16 | flag 0x20: the turn at the end; `actor_startAnimState` reads only its low byte (header[0xB]) into `Actor.animEndTurn` (u8). In all 31 clips with 0x20 but not 0x40, header[0xA] is the sign extension of header[0xB]; the decoder checks that, and leaves a byte that is not uncovered |
 | | u16[] | flag 0x80: one bit per bone (MSB first) for the bones with a translation track, `(bones + 15) / 16` words |
 | | u16[] | one descriptor per bone and axis (X, Y, Z): bits 0-3 the channel width, bit 4 "a scale descriptor follows", bits 5-15 the base. A scale descriptor has the same form |
@@ -81,7 +81,7 @@ The descriptors end before the entry does; the rest of the entry is zero up to a
 | flag | meaning |
 |---|---|
 | 0x80 | each frame starts with s16 x, y, z translation offsets for the masked bones (1/16 units) |
-| 0x40 | root motion: the root Z is not posed; it goes to `D_80088554`, and `actor_computeBones` moves the actor by it |
+| 0x40 | root motion: the root Z is not posed; it goes to `gAnimRootMotion`, and `actor_computeBones` moves the actor by it |
 | 0x20 | end turn (above); `gAnimModAngle` is set from bone 0's Y angle |
 | 0x10 | the frames are decoded whole and blended as quaternions (`gAnimQuatLerpNext`), not interpolated in packed form |
 
@@ -91,9 +91,9 @@ end-turn reader (`header[0][0xB]`) both read 0xA-0xB, so the 2 bytes at 0xC (not
 data and count as padding. The same holds for header[0xA] of a 0x20-only clip, which only the 0x40 path loads.
 
 Which header bytes the game reads: the asm loads bytes 0, 1, 2, 4, 6, 7 and 8 and the s16 at 0xA off `$a3`, the header
-(`bonemtxeval.s`, `func_150A8A18` on), then the flag words and descriptors from `t3`; the C reads `header[i][1]`, `[3]`,
+(`bonemtxeval.s`, `anim_decodeChannel` on), then the flag words and descriptors from `t3`; the C reads `header[i][1]`, `[3]`,
 `[5]`, `[7]`, `[8]` and `[0xB]` (`actormotion.c`, `objectupdate.c`, `attachment.c`). Nothing reads header[9]. The debug
-and ECTS `func_150A8A18` (0x150A7FD8, 0x150A3578) are the US code word for word, apart from addresses.
+and ECTS `anim_decodeChannel` (0x150A7FD8, 0x150A3578) are the US code word for word, apart from addresses.
 
 ### Early header layout
 
@@ -143,7 +143,7 @@ The bone matrix code is hand-written asm: `game/Anim/BoneMatrices/bonematrices.s
 and `game/Anim/BoneMtxState/bonemtxstate.s`. `viewer/src/formats/anim/eval.ts` ports it with every f32 operation in
 the original order. The steps:
 
-- **Fraction** (`func_150A8A18`): `t = frame / step` (past the last full step, `(frame - s) / (numFrames - 1 - s)`
+- **Fraction** (`anim_decodeChannel`): `t = frame / step` (past the last full step, `(frame - s) / (numFrames - 1 - s)`
   where `s` is the last multiple of the step below `numFrames - 1`), and `t9 = round(frac(t) * 1024)`.
   Between the last frame and `numFrames` the clip blends back to frame 0 (`actor_loadAnimFrames` loads frame 0 as
   the next frame).
@@ -161,15 +161,15 @@ the original order. The steps:
     `(sx sy cz - cx sz, sx sy sz + cx cz, sx cy)`, row 2 = `(cx sy cz + sx sz, cx sy sz - sx cz, cx cy)`. sin and
     cos come from the quarter sine table, indexed by `angle >> 5`.
   - two poses (a blend with the previous clip while `blendTimer > 0`, weight `blendTimer / 1024`; or flag 0x10,
-    weight `t9`): each pose becomes a quaternion from half-angles (`angle >> 6`, `func_150A8918`), they are blended
+    weight `t9`): each pose becomes a quaternion from half-angles (`angle >> 6`, `anim_halfAngleTerms`), they are blended
     linearly (the second negated when the dot product is negative), and `s = 2 / |q|^2` builds the matrix. Scales
     blend with 0 read as 0x4000, translations and the root linearly.
   - each row is scaled by its row scale; row 3 is the bone offset plus the translation.
 - **Hierarchy** (`func_150A9400`): the root transform's translation moves by the root translation; the first bone
   record is multiplied by it, every later one by its parent's world matrix, in record order, in place.
-  After a bone with a remap value (`gBoneRemapLists`), the handler of `D_80088580` runs (head turns, aiming).
+  After a bone with a remap value (`gBoneRemapLists`), the handler of `gAnimQuatLerpFrac` runs (head turns, aiming).
 
-The quarter sine table is 513 f32 from `D_150A9C3C` (0.0f) on: `sin(i * pi / 1024)` rounded to 6 decimals. 12
+The quarter sine table is 513 f32 from `gQuarterSineTableStart` (0.0f) on: `sin(i * pi / 1024)` rounded to 6 decimals. 12
 entries differ from that by 1e-6, so the decoders read the table from the game code (`sine.ts`, by signature).
 
 Animation time: `anim_advance` adds `speed * gFrameDelta` per frame, and `gFrameDelta` = 60 Hz ticks * 0.5, so
@@ -241,8 +241,8 @@ in every version ([containers.md](containers.md), "Bank map").
 `viewer/scripts/anim-capture/capture.sh` runs `tools/dyntrace` three times (about 3 minutes) with the probes of
 `probes.tsv`. One probe follows the `anim_buildBoneMatrices` call of `actor_computeBones` (bank 02 clips), the other the
 call of `anim_updateInstance` (bank 0A clips). A probe logs the inputs of the call (the AnimInstance state, the root
-transform, the bone commands, the remap bones, the height scale), the globals it leaves (`gAnimModAngle`, `D_80088554`,
-`D_80088558`) and the matrices it wrote. It logs the player every 64th frame, and every actor or AnimInstance model
+transform, the bone commands, the remap bones, the height scale), the globals it leaves (`gAnimModAngle`, `gAnimRootMotion`,
+`gAnimRootMotionEnd`) and the matrices it wrote. It logs the player every 64th frame, and every actor or AnimInstance model
 whose clip has flag 0x80, 0x20 or 0x10 once per clip quarter. The runs:
 
 - `walk`: level 4, the `walk` input, 4600 frames;

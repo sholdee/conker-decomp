@@ -12,7 +12,7 @@
 # 233 script_runActor, before the gObjScriptHandlers call: a = op | actor << 8; b = the 4 argument bytes;
 #     c = the script (intelwalk)
 # 235 effect_spawnFootprint: a = kind (the texture); b = the hit's material; c = gCurrentActor; d = the caller
-# 236 the D_8008FD04 texture pickers (steam.c): a = the table index (7 for 7 and 8); b = the caller;
+# 236 the gKindSplatTexturePickers texture pickers (steam.c): a = the table index (7 for 7 and 8); b = the caller;
 #     c = gLevelEffectKind
 actor_updateAll	after:gActorUpdateParity ^= 1;	-	dyn_actionsFrame()
 actor_playAnim	before:actor_startAnimState(actor, entry, data	-	dyn_playerAnim(actor, anim, entry, dyn_caller())
@@ -20,15 +20,15 @@ event_runTimedEvents	before:gTimedEventProcs[id]();	-	dyn_timedEvent(obj, id)
 event_runAnimCommand	entry	u232	gEventParam; dyn_actorKey(gCurrentActor); dyn_anim(gCurrentActor); dyn_caller()
 script_runActor	before:gObjScriptHandlers[obj->scriptCmd->op]();	-	dyn_scriptOp(obj)
 effect_spawnFootprint	entry	u235	kind; src->material; dyn_actorKey(gCurrentActor); dyn_caller()
-func_151D97A8	entry	u236	0; dyn_caller(); gLevelEffectKind; 0
-func_151D9878	entry	u236	1; dyn_caller(); gLevelEffectKind; 0
-func_151D98D0	entry	u236	2; dyn_caller(); gLevelEffectKind; 0
-func_151D9820	entry	u236	3; dyn_caller(); gLevelEffectKind; 0
-func_151D9918	entry	u236	4; dyn_caller(); gLevelEffectKind; 0
-func_151D9960	entry	u236	5; dyn_caller(); gLevelEffectKind; 0
-func_151D99C8	entry	u236	6; dyn_caller(); gLevelEffectKind; 0
-func_151D9A20	entry	u236	7; dyn_caller(); gLevelEffectKind; 0
-func_151D9A68	entry	u236	9; dyn_caller(); gLevelEffectKind; 0
-func_151D9AC0	entry	u236	10; dyn_caller(); gLevelEffectKind; 0
-func_151D9ADC	entry	u236	11; dyn_caller(); gLevelEffectKind; 0
-func_151D9B34	entry	u236	12; dyn_caller(); gLevelEffectKind; 0
+particle_pickKind0SplatTexture	entry	u236	0; dyn_caller(); gLevelEffectKind; 0
+particle_pickKind1SplatTexture	entry	u236	1; dyn_caller(); gLevelEffectKind; 0
+particle_pickKind2SplatTexture	entry	u236	2; dyn_caller(); gLevelEffectKind; 0
+particle_pickKind3SplatTexture	entry	u236	3; dyn_caller(); gLevelEffectKind; 0
+particle_pickKind4SplatTexture	entry	u236	4; dyn_caller(); gLevelEffectKind; 0
+particle_pickKind5SplatTexture	entry	u236	5; dyn_caller(); gLevelEffectKind; 0
+particle_pickKind6SplatTexture	entry	u236	6; dyn_caller(); gLevelEffectKind; 0
+particle_pickKind7SplatTexture	entry	u236	7; dyn_caller(); gLevelEffectKind; 0
+particle_pickKind9SplatTexture	entry	u236	9; dyn_caller(); gLevelEffectKind; 0
+particle_pickKind10SplatTexture	entry	u236	10; dyn_caller(); gLevelEffectKind; 0
+particle_pickKind11SplatTexture	entry	u236	11; dyn_caller(); gLevelEffectKind; 0
+particle_pickKind12SplatTexture	entry	u236	12; dyn_caller(); gLevelEffectKind; 0

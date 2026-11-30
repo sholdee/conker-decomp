@@ -12,7 +12,7 @@ import { ALL, explorer, hasRom } from './roms.ts';
 const be16 = (...xs: number[]) => xs.flatMap((x) => [(x >> 8) & 0xff, x & 0xff]);
 
 describe('script VM', () => {
-  it('has one mnemonic per D_80087358 entry', () => {
+  it('has one mnemonic per gScriptOperandSlots entry', () => {
     expect(OPCODES.length).toBe(OPERAND_SLOTS.length);
   });
 
@@ -194,9 +194,9 @@ for (const v of ALL) {
       console.log(v, `cutscene ${cutLinked}/${cut}`, `task ${taskLinked}/${task}`);
     });
 
-    it('task tables: two one-halfword fixups per scene; the row counts match D_800AB804 (frontend.c)', async () => {
+    it('task tables: two one-halfword fixups per scene; the row counts match gMenuListCategorySizes (frontend.c)', async () => {
       const ex = await explorer(v);
-      // src: src/game/Save/FrontEnd/frontend.c:D_800AB804 - rows per category, the title slot included
+      // src: src/game/Save/FrontEnd/frontend.c:gMenuListCategorySizes - rows per category, the title slot included
       const rows = [4, 9, 10, 9, 5, 10, 5, 14, 5];
       for (const a of ex.assets.values()) {
         if (a.format !== 'tasktable') continue;

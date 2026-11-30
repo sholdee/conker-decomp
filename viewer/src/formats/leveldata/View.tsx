@@ -455,7 +455,7 @@ function PvsPanel(p: { pvs: (PvsBitmap & { treeError?: string }) | null; codes: 
       <p class="fine">
         {m.leafCount} leaves × {m.nodeCount} nodes (row stride {m.stride} bytes; the counts follow from the stream, see docs/formats/leveldata.md).
         Row = the leaf the camera is in; column = quadtree node in tree order; a set bit (drawn in the text colour) hides that node and its
-        subtree from the camera (func_150A6760 copies the row into the nodes, gfx_copyLevelDlCulled skips them). Select
+        subtree from the camera (collision_applyCameraZoneVisibility copies the row into the nodes, gfx_copyLevelDlCulled skips them). Select
         a cell on the plot to see what its row hides. {p.codes ? `${p.codes.used} byte values coded, tree of ${p.codes.treeNodes} nodes.` : ''}
         {m.rowPadSet ? ` ${m.rowPadSet} stale bits in the unread row padding.` : ''}
         {p.tree ? ` Rebuilt quadtree: ${p.tree.nodes.length} nodes, ${p.tree.cells.length} leaves.` : m.treeError ? ` No rebuilt quadtree: ${m.treeError}.` : ' The quadtree itself is rebuilt from the level geometry (cells layer) when the geometry decoder is available.'}

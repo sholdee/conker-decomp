@@ -65,8 +65,8 @@ export interface VersionInfo {
   symbols: Partial<Record<DataSymbol, number>>;
   /**
    * texturetables.c (src/game/Texture/TextureTables) when this version lays it out differently from US: runs of
-   * [offset from US D_80090150, bytes, VRAM in this version]. A word of the US unit outside every run has no known
-   * counterpart. Absent: the unit has the US layout from `symbols.D_80090150` (or where findTextureTables finds it).
+   * [offset from US gLevelAssetList4, bytes, VRAM in this version]. A word of the US unit outside every run has no known
+   * counterpart. Absent: the unit has the US layout from `symbols.gLevelAssetList4` (or where findTextureTables finds it).
    */
   textureTables?: readonly (readonly [number, number, number])[];
   /**
@@ -88,8 +88,8 @@ const DEBUG_BANKS: readonly BankKey[] = [...RETAIL_BANKS.slice(0, 0x18), 'after1
 /** ECTS: the `before00` bank first, then the debug layout. */
 const ECTS_BANKS: readonly BankKey[] = ['before00', ...DEBUG_BANKS];
 
-/** US D_80090150 and the size of texturetables.c (src/game/Texture/TextureTables/texturetables.c). */
-const TEX_UNIT_US = US_SYMBOLS.D_80090150;
+/** US gLevelAssetList4 and the size of texturetables.c (src/game/Texture/TextureTables/texturetables.c). */
+const TEX_UNIT_US = US_SYMBOLS.gLevelAssetList4;
 const TEX_UNIT_SIZE = 0x1820;
 const texUnitSymbols = (Object.keys(US_SYMBOLS) as DataSymbol[]).filter((k) => US_SYMBOLS[k] >= TEX_UNIT_US && US_SYMBOLS[k] < TEX_UNIT_US + TEX_UNIT_SIZE);
 
@@ -110,10 +110,10 @@ function texUnitRuns(runs: readonly (readonly [number, number, number])[]): Part
 }
 
 /**
- * ECTS texturetables.c (prototype only): runs [offset from US D_80090150, bytes, ECTS VRAM]. Found by aligning the
+ * ECTS texturetables.c (prototype only): runs [offset from US gLevelAssetList4, bytes, ECTS VRAM]. Found by aligning the
  * US unit's words with ECTS .data 0x80077300-0x80079400, a US texture id matching where the ECTS word is the id of
  * the byte-identical ECTS pool texture. Kept: the runs with no mismatching id and at least one matching id per 16
- * words (36 runs, 848 of the 1544 US words, 493 of them matching ids). The unit's first 0x9C bytes (D_80090150 to
+ * words (36 runs, 848 of the 1544 US words, 493 of them matching ids). The unit's first 0x9C bytes (gLevelAssetList4 to
  * D_800901F0, the ids of textures that changed) and most of its TextureDescs (US +0x9B4 to +0x1378) have no run.
  * test/versions.test.ts re-checks every run.
  */
@@ -196,7 +196,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
       gTextureRomSizes: 0x800920d0,
       gParticleTexInfos: 0x80096090,
       gFixedFontTexture: 0x80084cc0,
-      D_800915DC: 0x8009198c,
+      gTextIconA8Texture: 0x8009198c,
       gScriptStartHandlers: 0x800887c0,
       ...texUnitAt(0x80090500),
       gCosTable: 0x8009a5e0,
@@ -229,7 +229,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
       gTextureRomSizes: 0x8006b000,
       gParticleTexInfos: 0x8006ef60,
       gFixedFontTexture: 0x8005cfc0,
-      D_800915DC: 0x8006a5cc,
+      gTextIconA8Texture: 0x8006a5cc,
       gScriptStartHandlers: 0x80060ad0, // the dispatcher's address (manifest.ts findHandlerDispatcher); 8 zero bytes after the records
       ...texUnitAt(0x80069140),
       gCosTable: 0x800734c0,
@@ -266,7 +266,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
       gTextureRomSizes: 0x800794a0,
       gParticleTexInfos: 0x8007d8d0,
       gFixedFontTexture: 0x8006ab00,
-      D_800915DC: 0x80078b58,
+      gTextIconA8Texture: 0x80078b58,
       ...texUnitRuns(ECTS_TEXTURE_TABLES),
       gCosTable: 0x800815e0,
       gTintPresets: 0x800897f0,

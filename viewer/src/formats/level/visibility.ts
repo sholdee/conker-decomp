@@ -5,13 +5,13 @@
 //
 // src: src/game/Collision/QuadTree/quadtree.c:collision_buildQuadNode, collision_collectBoxTris, collision_threadQuadTree
 // src: src/game/Collision/Floor/floor.c:collision_updateCameraZone, collision_findZoneLeaf, collision_getZoneLeafIndex
-// src: src/game/Collision/PropBoxQuery/propboxquery.s:func_150A6760 (0x150A6760: the bitmap row into each node's first halfword)
+// src: src/game/Collision/PropBoxQuery/propboxquery.s:collision_applyCameraZoneVisibility (0x150A6760: the bitmap row into each node's first halfword)
 // src: src/game/Gfx/CullLevelDl/cullleveldl.s:gfx_copyLevelDlCulled (0x150A5378: the tree walk that sets ZoneNode.views),
 //      gfx_clipCodePoint (0x150A5AB8)
 // src: src/game/Zone/ZoneTree/zonetree.c:zone_isPointHiddenFromView, zone_isActorHiddenFromView
 // src: src/game/Gfx/WorldObject/worldobject.c:gfx_buildDrawLists, gfx_drawObject
 // src: src/game/View/CylinderInView/cylinderinview.s:view_testCylinderInView (0x150A6360)
-// src: src/game/View/Views/views.c:view_buildFrustumPlanes, view_setupView; src/game/View/Projection/projection.c:func_1510B958,
+// src: src/game/View/Views/views.c:view_buildFrustumPlanes, view_setupView; src/game/View/Projection/projection.c:view_setFrustumSlopes,
 //      view_initDefaultProjection (gCullFarZ), view_buildWorldDisplayList (which levels cull list 0)
 // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_updateCulling (the function at objectupdate.c:1100), actor_selectLod
 
@@ -122,7 +122,7 @@ export function cameraZoneRow(zt: ZoneTree, eyeX: number, eyeZ: number): number 
 export interface ViewCamera {
   /** gViewMatrices[view]: world to view, N64 order (row vectors, m[row * 4 + col]); the camera looks down -z. */
   view: ArrayLike<number>;
-  /** gFrustumSlopeX and the word after it (D_800D35E4): func_1510B958. */
+  /** gFrustumSlopeX and gFrustumSlopeY, the word after it: view_setFrustumSlopes. */
   slopeX: number;
   slopeY: number;
   /** gCullFarZ = 100 - gDefaultFar (view_initDefaultProjection). */
@@ -133,11 +133,11 @@ export interface ViewCamera {
   near: number;
 }
 
-/** The single-player view's field of view and frustum constants (view_setupView: fovX 60.6, fovY 50; unk64 1.66, unk68 2). */
+/** The single-player view's field of view and frustum constants (view_setupView: fovX 60.6, fovY 50; frustumSlopeX 1.66, frustumSlopeY 2). */
 export const GAME_FOV = { x: 60.6, y: 50, slopeX: 1.66, slopeY: 2 };
 
 /**
- * A ViewCamera for a camera of another field of view: func_1510B958 moves the slopes by 1 - frustumFov / fov, and
+ * A ViewCamera for a camera of another field of view: view_setFrustumSlopes moves the slopes by 1 - frustumFov / fov, and
  * view_buildFrustumPlanes builds the planes from the frustum FOV (degrees). The game camera is frustumFov = fov.
  */
 export function viewCamera(view: ArrayLike<number>, frustumFovX: number, frustumFovY: number, near: number, far: number): ViewCamera {
@@ -171,7 +171,7 @@ function clipCode(cam: ViewCamera, x: number, y: number, z: number): number {
 
 /**
  * The view bits of every node for one view, as gfx_copyLevelDlCulled leaves them: a node is visible when its bitmap
- * bit (row `row`, func_150A6760) is clear and its box [x +- half] x [minY, maxY] x [z +- half] is not outside one
+ * bit (row `row`, collision_applyCameraZoneVisibility) is clear and its box [x +- half] x [minY, maxY] x [z +- half] is not outside one
  * plane with all 8 corners; a hidden node hides its subtree, and a box with all corners inside lets its subtree in
  * without a test. Returns 1 per visible node.
  */

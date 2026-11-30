@@ -362,7 +362,7 @@ export function buildTimeline(file: SeqFile, ctx: TimelineContext): CutsceneTime
 }
 
 /** Subtitle pages, as the text box shows them. Open (action 0) creates the box on page 0. A close
- *  (action 2) sets TEXTBOX_CLOSE: text_closeBoxAfterPage (unk5 0) with the fade, text_closeBoxNow
+ *  (action 2) sets TEXTBOX_CLOSE: text_advancePage (unk5 0) with the fade, text_advancePageNow
  *  (unk5 != 0) with TEXTBOX_SKIP_ANIM as well. Both make text_updateBox leave TEXTBOX_STATE_SHOW, go
  *  through TEXT_OUT and page++, so the next page shows (at once with SKIP_ANIM); only when no page is
  *  left does the box shrink away. Release (action 1) ends the box after the current page
@@ -370,8 +370,8 @@ export function buildTimeline(file: SeqFile, ctx: TimelineContext): CutsceneTime
  *  removes the old box; the scene's end destroys it (cutsceneOnly). The pages left unshown at a box end
  *  are never shown, so each cue is exactly one page.
  *  src: seqevents.c:cutscene_handleEvent1 (subtitle types), sequence.c:cutscene_getSubtitleSlot,
- *  cutscene_releaseSubtitle; Text/TextBox/textbox.c:text_updateBox, text_closeBoxAfterPage,
- *  text_closeBoxNow, text_closeBoxSkipPages, text_removeBox. */
+ *  cutscene_releaseSubtitle; Text/TextBox/textbox.c:text_updateBox, text_advancePage,
+ *  text_advancePageNow, text_closeBoxSkipPages, text_removeBox. */
 export function subtitleCues(evs: TimedEvent[], track: number, texts: (Pick<CutsceneText, 'pages'> | null)[], endTime: number): SubtitleCue[] {
   const out: SubtitleCue[] = [];
   type Open = { e: TimedEvent; page: number; start: number; color: number };

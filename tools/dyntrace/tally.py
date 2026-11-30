@@ -142,7 +142,7 @@ def decoders(n):
         235: ("footprints.tsv", "texture\tmaterial\tcurrent\tcaller",
               lambda a, b, c, d: ["0x%X" % a, "0x%X" % b, n.actor(c), n.caller(d)]),
         236: ("pickers.tsv", "picker\tcaller\tlevel_effect_kind",
-              lambda a, b, c, d: ["D_8008FD04[%d]" % a, n.caller(b), str(c)]),
+              lambda a, b, c, d: ["gKindSplatTexturePickers[%d]" % a, n.caller(b), str(c)]),
     }
 
 

@@ -219,11 +219,11 @@ function setupScrolls(): { names: string[]; calls: Record<number, ScrollCall[]> 
 }
 
 // .data symbols the extractor reads. The texture id words of
-// src/game/Texture/TextureTables/texturetables.c are read relative to D_80090150, the first word of
+// src/game/Texture/TextureTables/texturetables.c are read relative to gLevelAssetList4, the first word of
 // that data-only unit (src/runtime/tables.ts finds the unit in the other versions).
 const SYMBOLS = [
-  'gTextureRomSizes', 'gParticleTexInfos', 'gFixedFontTexture', 'D_800915DC', 'gScriptStartHandlers',
-  'D_80090150', 'gTumblingPropTexIds', 'gCutsceneAttachTexIds', 'gAttachCashLowTexId', 'gAttachCashHighTexId', 'D_80090230', 'D_80090244', 'gBeamFrameTexIds', 'D_80090298',
+  'gTextureRomSizes', 'gParticleTexInfos', 'gFixedFontTexture', 'gTextIconA8Texture', 'gScriptStartHandlers',
+  'gLevelAssetList4', 'gTumblingPropTexIds', 'gCutsceneAttachTexIds', 'gAttachCashLowTexId', 'gAttachCashHighTexId', 'gTexFrameTable0', 'gTexFrameTable1', 'gBeamFrameTexIds', 'D_80090298',
   'gAttachCycleTexIds', 'D_800902D0', 'D_800902D4', 'gAttachToggleTexIds', 'D_80090324',
   'gCosTable', 'gTintPresets', 'gTintPresetSteps', 'gTintPresetAmps', 'gTintPresetTargets', 'gRandomState',
   // level data (formats/leveldata)
@@ -372,7 +372,7 @@ function genLightTables(): string {
     return undefined;
   };
 
-  // The light effect wrappers of light.c that take no table index (func_1516127C and the like): their payload
+  // The light effect wrappers of light.c that take no table index (light_createPulseBase50 and the like): their payload
   // fields, a literal or a random phase.
   const wrapper = (name: string): string | undefined => {
     const b = body(light, name);
@@ -503,7 +503,7 @@ function genLightTables(): string {
   }
 
   // The lights that follow something: the callbacks that hang a light under a world object (light_createMounted,
-  // func_1500A6D8, light_cbSwingOnObject), the lamp particles (light_spawnLampParticle), the disco ball zone
+  // light_cbSwingOnObjectByLevel, light_cbSwingOnObject), the lamp particles (light_spawnLampParticle), the disco ball zone
   // (level_spawnDiscoBallZone, effect_updateRaySpinner) and the daylight switch at level start (light_setDaylight).
   {
     const rows = (src: string, name: string, n: number): number[][] => {
@@ -537,13 +537,13 @@ function genLightTables(): string {
     const night = dayTables.get('gDaylightOffAmbient');
     const dayBg = dayTables.get('gDaylightOnBackground');
     if (!day || !night || !dayBg) throw new Error(`lighttables: gDaylightOnAmbient, gDaylightOffAmbient or gDaylightOnBackground not found in ${dayFile}`);
-    const byLevel = local('func_1500A6D8', 'objects');
+    const byLevel = local('light_cbSwingOnObjectByLevel', 'objects');
     const colours = arrays(ray).get('gRaySpinnerChildColors');
     if (!colours) throw new Error(`lighttables: gRaySpinnerChildColors not found in ${rayFile}`);
     s += `/** The tables of the lights that follow something (${levelFile}, ${lightFile}, ${lampFile}, ${smokeFile}, ${rayFile}, ${dayFile}). */\n`;
     s += 'export const LIGHT_ATTACH = {\n';
     s += `  /** light_updateMounted: the point under the mount (gLightMountOffset). */\n  mountOffset: [${table(light, 'gLightMountOffset').join(', ')}],\n`;
-    s += `  /** func_1500A6D8 (callbacks 73-75): the object ids, [0] in other levels, [1] in LEVEL_THE_WINDMILL; particle_initLightSwingOnObject's offset and scale. */\n`;
+    s += `  /** light_cbSwingOnObjectByLevel (callbacks 73-75): the object ids, [0] in other levels, [1] in LEVEL_THE_WINDMILL; particle_initLightSwingOnObject's offset and scale. */\n`;
     s += `  swingObjects73: [[${byLevel.slice(0, 3).join(', ')}], [${byLevel.slice(3, 6).join(', ')}]], swing73: { offset: ${lit(initSwing, /out->offset = ([-\d.]+f);/, 'swing offset')}, scale: ${lit(initSwing, /out->scale = ([-\d.]+f);/, 'swing scale')} },\n`;
     s += `  /** light_cbSwingOnObject (callbacks 80-85): the object ids, the offset and the scale. */\n`;
     s += `  swingObjects80: [${local('light_cbSwingOnObject', 'objects').join(', ')}], swing80: { offset: ${lit(onObject, /attachment\.offset = ([-\d.]+f);/, 'offset')}, scale: ${lit(onObject, /attachment\.scale = ([-\d.]+f);/, 'scale')} },\n`;

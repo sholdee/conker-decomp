@@ -1,6 +1,6 @@
-// The game's quarter sine table, read from the game code: D_150A9C3C (0.0f, the last word of
+// The game's quarter sine table, read from the game code: gQuarterSineTableStart (0.0f, the last word of
 // src/game/Math/MtxRotScaleF/mtxrotscalef.s) and gQuarterSineTable (src/game/Math/TriBoxFace/triboxface.s), 513 f32
-// in all. The bone evaluator (bonemtxeval.s, bonematrices.s) indexes it from D_150A9C3C.
+// in all. The bone evaluator (bonemtxeval.s, bonematrices.s) indexes it from gQuarterSineTableStart.
 // Found by signature (its first words), so it works for every version; cached per Explorer.
 
 import { u32 } from '../../core/bytes.ts';

@@ -5,7 +5,7 @@
 // What was checked (docs/formats/textures.md, "HUD and front-end id range"):
 //  - Every way the US code computes a HUD texture id: the hud_drawSprite grids (texId + tile, + frame), the
 //    gHudIcons table (all 92 records; flags & 1 draws icon - 1; icon 25 adds pulse frames 0-5), the menu statics
-//    gMenuStopImages[6], D_800900D8[8], D_800900FC[5] (and + 2), the link-time constants (&D_87B, &D_88C, &D_891,
+//    gMenuStopImages[6], gModeMenuPageImages[8], gModeMenuListImages[5] (and + 2), the link-time constants (&D_87B, &D_88C, &D_891,
 //    &D_89C + 2, &D_85D, ...), the HudSprite structs of texturetables.c, sprite_drawImage tiles and frames
 //    (sprite_loadTexture steps frames inside one file, not across ids). None of them reaches these ids.
 //  - A dyntrace run of the game's own code (probes: tools/dyntrace/hudfront-probes.tsv) in attract mode, the front
@@ -48,8 +48,8 @@ export const HUD_PROTOTYPE_DRAWS: HudPrototypeDraw[] = [
     w: 32,
     h: 32,
     ectsWord: 0x80077488,
-    // ECTS code (no decomp): 0x151D07C4 reads the page byte (0x80077490, US D_800900F8) and the word table at
-    // 0x80077470 (US D_800900D8); for a page other than 4 it stores the entry in gHudSprite.texId (0x800773F8:
+    // ECTS code (no decomp): 0x151D07C4 reads the page byte (0x80077490, US gModeMenuShownPage) and the word table at
+    // 0x80077470 (US gModeMenuPageImages); for a page other than 4 it stores the entry in gHudSprite.texId (0x800773F8:
     // {texId, 0x100, 32, 32, G_IM_FMT_RGBA, G_IM_SIZ_32b}) and calls hud_drawSprite (0x151D1370) at 0x151D0854
     // with 3 columns, 1 row. hud_drawSprite loads texId + tile with texture_getAddress, as US does.
     src: 'ECTS prototype hud_drawModeMenuOverlay (page-image table 0x80077470[6] = tex 0x81E, 3x1 of gHudSprite RGBA32 32x32; call 0x151D0854)',
@@ -75,7 +75,7 @@ export interface HudTraceDraw {
 
 // prettier-ignore
 export const HUD_TRACE_DRAWS: HudTraceDraw[] = [
-  { texId: 0x6db, w: 32, h: 32, fmt: 0, siz: 3, columns: 2, rows: 1, frame: 0, site: 'hudoverlay.c:func_151EBB50' },
+  { texId: 0x6db, w: 32, h: 32, fmt: 0, siz: 3, columns: 2, rows: 1, frame: 0, site: 'hudoverlay.c:hud_drawStartupScene' },
   { texId: 0x7bc, w: 32, h: 32, fmt: 0, siz: 3, columns: 2, rows: 2, frame: 0, site: 'hudoverlay.c:hud_drawModeMenuOverlay' },
   { texId: 0x7c0, w: 32, h: 32, fmt: 0, siz: 3, columns: 2, rows: 1, frame: -1, site: 'hudoverlay.c:hud_drawModeMenuOverlay' },
   { texId: 0x7c2, w: 32, h: 32, fmt: 0, siz: 3, columns: 2, rows: 1, frame: -1, site: 'hudoverlay.c:hud_drawModeMenuOverlay' },
@@ -110,7 +110,7 @@ export const HUD_TRACE_DRAWS: HudTraceDraw[] = [
   { texId: 0x827, w: 32, h: 32, fmt: 0, siz: 3, columns: 2, rows: 1, frame: -1, site: 'hudoverlay.c:hud_drawModeMenuOverlay' },
   { texId: 0x83c, w: 32, h: 32, fmt: 0, siz: 3, columns: 3, rows: 1, frame: 0, site: 'textqueue.c:text_drawQueue' },
   { texId: 0x85b, w: 32, h: 32, fmt: 0, siz: 3, columns: 2, rows: 1, frame: 0, site: 'textqueue.c:text_drawQueue' },
-  { texId: 0x85d, w: 64, h: 64, fmt: 4, siz: 1, columns: 3, rows: 1, frame: 0, site: 'hudoverlay.c:func_151EBB50' },
+  { texId: 0x85d, w: 64, h: 64, fmt: 4, siz: 1, columns: 3, rows: 1, frame: 0, site: 'hudoverlay.c:hud_drawStartupScene' },
   { texId: 0x86d, w: 32, h: 32, fmt: 0, siz: 3, columns: 2, rows: 1, frame: 0, site: 'textqueue.c:text_drawQueue' },
   { texId: 0x872, w: 32, h: 32, fmt: 0, siz: 3, columns: 2, rows: 1, frame: 0, site: 'textqueue.c:text_drawQueue' },
   { texId: 0x87b, w: 32, h: 32, fmt: 0, siz: 3, columns: 1, rows: 1, frame: 0, site: 'hudoverlay.c:hud_drawModeMenuOverlay' },
@@ -122,10 +122,10 @@ export const HUD_TRACE_DRAWS: HudTraceDraw[] = [
   { texId: 0x895, w: 32, h: 32, fmt: 0, siz: 3, columns: 1, rows: 1, frame: 0, site: 'textqueue.c:text_drawQueue' },
   { texId: 0x896, w: 32, h: 32, fmt: 0, siz: 3, columns: 1, rows: 1, frame: 0, site: 'textqueue.c:text_drawQueue' },
   { texId: 0x897, w: 32, h: 32, fmt: 0, siz: 3, columns: 1, rows: 1, frame: 0, site: 'textqueue.c:text_drawQueue' },
-  { texId: 0x89c, w: 16, h: 16, fmt: 0, siz: 3, columns: 1, rows: 1, frame: 0, site: 'hudoverlay.c:func_151EBB50' },
+  { texId: 0x89c, w: 16, h: 16, fmt: 0, siz: 3, columns: 1, rows: 1, frame: 0, site: 'hudoverlay.c:hud_drawStartupScene' },
   { texId: 0x89e, w: 32, h: 32, fmt: 0, siz: 3, columns: 1, rows: 1, frame: 0, site: 'hudoverlay.c:hud_drawModeMenuOverlay' },
   { texId: 0x89e, w: 32, h: 32, fmt: 0, siz: 3, columns: 1, rows: 1, frame: 1, site: 'hudoverlay.c:hud_drawModeMenuOverlay' },
-  { texId: 0x96c, w: 32, h: 32, fmt: 0, siz: 3, columns: 5, rows: 6, frame: 0, site: 'hudoverlay.c:func_151EBB50' },
+  { texId: 0x96c, w: 32, h: 32, fmt: 0, siz: 3, columns: 5, rows: 6, frame: 0, site: 'hudoverlay.c:hud_drawStartupScene' },
 ];
 
 /** The scenarios of the sweep and what they loaded (probe u201: texture_getAddress of an id 0x7B0-0xA3F). */

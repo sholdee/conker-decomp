@@ -59,9 +59,9 @@ extern u32 gEngineFrame;
  * heap is at the console's offset (0x4A0 bytes in all; scripts/acmd-console.ts measures the same).
  * src: init/Audio/Mp3Stream/mp3stream.c:mp3_initStream, game/Audio/Mp3Voice/mp3voice.c:mp3_initVoice */
 void mp3_initStream(ALHeap *heap) {
-    gStreamVoice.unk8 = alHeapDBAlloc(NULL, 0, heap, 1, 0x50);
+    gStreamVoice.em_state = alHeapDBAlloc(NULL, 0, heap, 1, 0x50);
     gStreamVoice.unk74[0] = alHeapDBAlloc(NULL, 0, heap, 1, 0x440);
-    gStreamVoice.unk5C = alHeapDBAlloc(NULL, 0, heap, 1, 8);
+    gStreamVoice.fstate = alHeapDBAlloc(NULL, 0, heap, 1, 8);
 }
 
 s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {

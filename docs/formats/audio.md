@@ -24,7 +24,7 @@ the sequence players (`n_csplayer.c`).
 - `percussion` and `instArray[0]` by the file address (they live in entry 0);
 - every other `instArray[i]` by `(bankAddress & ~7) << 5` (it stays a "ROM reference");
 - the percussion's `soundArray[0]` and every `soundArray[k]` of instrument 0, likewise
-  (`func_10012B84`, `func_10012BD0`).
+  (`audio_patchPercussionSound`, `audio_patchInstSounds`).
 
 A ROM reference has bit 0 set. `audio_fetchBank` (`src/init/Audio/AudioMgr/audiomgr.c`) DMAs
 from `(value >> 5) & ~7` and the size comes from the low byte:
@@ -138,7 +138,7 @@ The sound player reuses key-map fields (`n_sndplayer.c`):
 
 | field | meaning for a sound effect |
 |---|---|
-| `keyMin & 0x1F` | volume group: index into `D_800428B8[]` (the group volumes) |
+| `keyMin & 0x1F` | volume group: index into `gSoundGroupVolumes[]` (the group volumes) |
 | `keyMax & 0x0F` | added to the effect send (`<< 3`) |
 | `keyMax & 0x10` | gets a voice even when the sound limit is reached (`unk53 & 0x10`) |
 | `keyMax & 0x20` | pitch ignores `detune`; `audio_postSoundPitch` runs instead |
@@ -201,7 +201,7 @@ Rare's controllers (`src/init/Audio/SeqCtrl/seqctrl.c:gCspCtrlHandlers`): 0x07 v
 effect mix, 0x5C effect bus, 0xFC–0xFF fade set/time/step/to (controller numbers above 127: not legal
 MIDI; none occur in US data). Controllers without a handler (0x0B and 0x5A occur) do nothing.
 
-What the two unnamed handlers do (`seqctrl.c`, C names `func_10019F98` and `func_1001A224`):
+What the two unnamed handlers do (`seqctrl.c`, C names `func_10019F98` and `audio_ctrlFxMixTopBit`):
 - **0x23** stores the value in `chanState.unk16` and posts it to each voice of the channel as filter parameter 17
   (`func_1001E350`). `n_alLoadParam` (`voicelowpass.c`) stores it in the voice's `unk99`; when a voice starts,
   `n_env.c` sets the same byte from its start parameters (`ALStartParamAlt.unk14`, not the wave table's `unk14`). `n_alAuxBusPull` (`n_auxbus.c`) pulls a voice into its aux bus

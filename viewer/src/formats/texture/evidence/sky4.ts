@@ -1,6 +1,6 @@
 // Texture evidence module 'sky4': the two 72-file blocks that follow faces 0 and 1 of sky texture set 4.
 //
-// src: conker/src/game/Env/Sky/sky.c - D_80089180 = gSkyTextureSets[4] = { [0], [1], [2], [3], [4] } with
+// src: conker/src/game/Env/Sky/sky.c - gSkyTextureSet4 = gSkyTextureSets[4] = { [0], [1], [2], [3], [4] } with
 // [1] - [0] = 144, where the six other sets have 72: a 72-file block follows face 0 and another follows face 1
 // (US 0x14C3-0x150A and 0x1553-0x159A, 1536 bytes each). Every version has the same layout.
 //

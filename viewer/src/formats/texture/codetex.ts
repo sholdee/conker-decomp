@@ -62,9 +62,9 @@ export const CODE_TEXTURES: CodeTexture[] = [
   // src: game/Hud/HudOverlay/hudoverlay.c:hud_drawSinglePlayerHud - gHudSprite drawn 3 x 1 and 1 x 1
   { id: 0x891, ...HUD_SPRITE, tiles: 3, src: 'hudoverlay.c:hud_drawSinglePlayerHud (gHudSprite.texId = &D_891, 3x1 tiles)' },
   { id: 0x7f6, ...HUD_SPRITE, src: 'hudoverlay.c:hud_drawSinglePlayerHud (gHudSprite.texId = &D_7F6)' },
-  // src: game/Hud/HudOverlay/hudoverlay.c:func_151EBB50 - width and height set to 0x10; fmt 4 siz 1 at 0x40 x 0x40 for D_85D
-  { id: 0x89c, fmt: FMT.RGBA, siz: SIZ.b32, w: 16, h: 16, src: 'hudoverlay.c:func_151EBB50 (gHudSprite.texId = &D_89C, 16x16)' },
-  { id: 0x85d, fmt: FMT.I, siz: SIZ.b8, w: 64, h: 64, tiles: 3, src: 'hudoverlay.c:func_151EBB50 (gHudSprite.texId = &D_85D, I8 64x64, 3x1 tiles)' },
+  // src: game/Hud/HudOverlay/hudoverlay.c:hud_drawStartupScene - width and height set to 0x10; fmt 4 siz 1 at 0x40 x 0x40 for D_85D
+  { id: 0x89c, fmt: FMT.RGBA, siz: SIZ.b32, w: 16, h: 16, src: 'hudoverlay.c:hud_drawStartupScene (gHudSprite.texId = &D_89C, 16x16)' },
+  { id: 0x85d, fmt: FMT.I, siz: SIZ.b8, w: 64, h: 64, tiles: 3, src: 'hudoverlay.c:hud_drawStartupScene (gHudSprite.texId = &D_85D, I8 64x64, 3x1 tiles)' },
   // src: game/Hud/HudOverlay/hudoverlay.c:hud_drawModeMenuOverlay - frame 0 and frame 1 of &D_89C + 2
   { id: 0x88c, ...HUD_SPRITE, tiles: 3, src: 'hudoverlay.c:hud_drawModeMenuOverlay (gHudSprite.texId = &D_88C, 3x1 tiles)' },
   { id: 0x89e, ...HUD_SPRITE, src: 'hudoverlay.c:hud_drawModeMenuOverlay (gHudSprite.texId = &D_89C + 2)' },
@@ -116,18 +116,18 @@ export const CODE_TEXTURE_TABLES: CodeTextureTable[] = [
   // src: game/Shadow/BlobShadow/blobshadow.c:shadow_drawBlob - gBlobShadowTextures[shadow->texture], LoadBlock 0x800 of
   // I 16b; gBlobShadowSetupDl's render tile is I 8b, line 8, tile 63 x 63
   { vram: 0x80091770, name: 'gBlobShadowTextures', count: 3, fmt: FMT.I, siz: SIZ.b8, w: 64, h: 64, src: 'blobshadow.c:shadow_drawBlob' },
-  // src: game/Effects/Trail/MotionTrail/motiontrail.c - gTrailTexture.addr = D_80091564[params->motion.texture], loaded by
+  // src: game/Effects/Trail/MotionTrail/motiontrail.c - gTrailTexture.addr = gTrailTexIds[params->motion.texture], loaded by
   // sprite_loadTexture: gTrailTexture is { 0, 16, 64, G_IM_FMT_RGBA, G_IM_SIZ_32b, 1 } (texturetables.c)
-  { vram: 0x80091564, name: 'D_80091564', count: 16, fmt: FMT.RGBA, siz: SIZ.b32, w: 16, h: 64, src: 'motiontrail.c (gTrailTexture)' },
-  // src: game/Text/FontDraw/fontdraw.c:text_drawString, cases 0xB2-0xB5 - tex = &D_800916AC (0xB2), &D_800916C8 (0xB4),
-  // &D_800916E4 (0xB3), &D_80091700 (0xB5), frame = (gTextAnimClock >> 8) & 3, then sprite_loadDescFrame(tex, frame << 8):
+  { vram: 0x80091564, name: 'gTrailTexIds', count: 16, fmt: FMT.RGBA, siz: SIZ.b32, w: 16, h: 64, src: 'motiontrail.c (gTrailTexture)' },
+  // src: game/Text/FontDraw/fontdraw.c:text_drawString, cases 0xB2-0xB5 - tex = &gTextIconB2Texture (0xB2), &gTextIconB4Texture (0xB4),
+  // &gTextIconB3Texture (0xB3), &gTextIconB5Texture (0xB5), frame = (gTextAnimClock >> 8) & 3, then sprite_loadDescFrame(tex, frame << 8):
   // frames 0-3 of each 4-word list, although each desc says frameCount 3. The descs are RGBA16 16x16 (texturetables.c).
   ...(
     [
-      [0x8009169c, 'D_8009169C', 'case 0xB2, D_800916AC'],
-      [0x800916b8, 'D_800916B8', 'case 0xB4, D_800916C8'],
-      [0x800916d4, 'D_800916D4', 'case 0xB3, D_800916E4'],
-      [0x800916f0, 'D_800916F0', 'case 0xB5, D_80091700'],
+      [0x8009169c, 'gTextIconB2TextureIds', 'case 0xB2, gTextIconB2Texture'],
+      [0x800916b8, 'gTextIconB4TextureIds', 'case 0xB4, gTextIconB4Texture'],
+      [0x800916d4, 'gTextIconB3TextureIds', 'case 0xB3, gTextIconB3Texture'],
+      [0x800916f0, 'gTextIconB5TextureIds', 'case 0xB5, gTextIconB5Texture'],
     ] as const
   ).map(([vram, name, at]) => ({ vram, name, count: 4, fmt: FMT.RGBA, siz: SIZ.b16, w: 16, h: 16, src: `fontdraw.c:text_drawString (${at}, frame = (gTextAnimClock >> 8) & 3)` })),
 ];
@@ -176,7 +176,7 @@ export const codeTextureId = (v: VersionId, id: number): number | undefined => (
 export const CODE_TEXTURES_NOT_DRAWN: Partial<Record<VersionId, Record<number, string>>> = {
   ects: {
     0x7fb: 'ECTS has no hud_drawImagePanel draw and no link-time constant 0x7F5',
-    0x89c: 'ECTS has no func_151EBB50 draw of gHudSprite with this id; ECTS 0x848 is drawn by its own code (PROTO_CODE_TEXTURES)',
+    0x89c: 'ECTS has no hud_drawStartupScene draw of gHudSprite with this id; ECTS 0x848 is drawn by its own code (PROTO_CODE_TEXTURES)',
   },
 };
 

@@ -54,8 +54,8 @@ const PROBING_TYPES: Record<number, string> = {
   20: 'func_150C3994 (sprayobjects.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
   21: 'player_updateFlying (flycontrol.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
   24: 'particle_updateRolling (sprayobjects.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
-  26: 'func_150E0BE0 (splashburst.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
-  32: 'func_150D7928 (tintedobject.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
+  26: 'effect_updatePushableActor (splashburst.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
+  32: 'effect_updateRideableActor (tintedobject.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
   38: 'particle_updateBomb (sprayobjects.c) -> actor_updateFloorAndWalls',
 };
 

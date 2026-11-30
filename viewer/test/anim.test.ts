@@ -348,13 +348,13 @@ describe.skipIf(!hasRom('us') || !existsSync(fixture))('anim: the game\'s bone m
         expect(diff.length, k).toBe(diff[diff.length - 1] - diff[0] + 1);
         mismatched[k] = (mismatched[k] ?? 0) + 1;
       }
-      // The globals the call leaves for actor_computeBones: gAnimModAngle and the root motion (D_80088554/8).
+      // The globals the call leaves for actor_computeBones: gAnimModAngle and the root motion (gAnimRootMotion/8).
       const last = blend ? prev!.h : ch0.h;
-      // gAnimModAngle is 0 after a call without flag 0x20; D_80088558 is 0 without flag 0x40 (D_80088554 keeps its
+      // gAnimModAngle is 0 after a call without flag 0x20; gAnimRootMotionEnd is 0 without flag 0x40 (gAnimRootMotion keeps its
       // last value then, so only the end is compared).
       expect(res.modAngle, `${where}: gAnimModAngle`).toBe(c.modAngle);
       if (c.kind === 'actor' && c.flags & 0x40) expect([res.rootMotion?.value, res.rootMotion?.end], `${where}: root motion`).toEqual(c.rootMotion);
-      else if (c.kind === 'actor') expect(c.rootMotion[1], `${where}: D_80088558`).toBe(0);
+      else if (c.kind === 'actor') expect(c.rootMotion[1], `${where}: gAnimRootMotionEnd`).toBe(0);
       // Which evaluator paths the captures went through.
       const quat = !blend && (c.flags & 0x10) !== 0;
       tally(c.kind);
