@@ -237,9 +237,24 @@ directional light. The level's TriggerZone table (bank 0x0C entry 5, 0x34-byte r
 colour (`data1`), its amount (`data2 >> 24`), the ambient tint (`data2`) and amount (`data1 >> 24`). The
 colour bytes are little-end first: red is `data1 & 0xFF`. For an actor `light_pickLights` mixes them:
 directional `= colour * (amb + (255 - amb) * amount / 256) / 256`, ambient
-`= tint * (amb + (255 - amb) * ambientAmount / 256) / 256`. World objects and level meshes get the
-ambient and no directional colour. Local ambient and directional zones (15, 24) depend on the position
-and are not applied (no level of the fidelity scenes has one).
+`= tint * (amb + (255 - amb) * ambientAmount / 256) / 256`, where `amb` is the ambient dimmed by the actor's floor:
+`light_getAmbientAt` takes `gAmbientColour * (256 - 64 * ((floorMaterial >> 5) & 3)) / 256` (`Actor.floorMaterial`,
+the material word of the floor triangle). 422 of the 97,071 collision map 0 triangles of the US levels have those bits
+(levels 1, 6, 10, 12, 25 and 59). The assembled level takes the material of the map 0 triangle under each placement
+(`viewer/src/formats/level/assemble.ts:floorMaterialAt`: the highest at most 50 units above it; the game's floor probe,
+`collision_findFloorEx`, also tests the objects). In the fidelity captures Conker of `L1` stands on material 0x26
+(bit 5: the ambient times 3/4, in the RAM copy and at his placement), and the `level` variant of `L1-conker` went
+from 15.47 to 9.71 with it; the placement of `L12-actor3` is on 0x4B (half the ambient) but the captured actor has
+walked 353 units off it, onto a floor of material 0, so that row got worse (8.49 to 20.21: the placement is not where
+the actor is). World objects and level meshes get the
+ambient and no directional colour (the world pick passes 0). Local ambient and directional zones (15, 24) depend on
+the position and are not applied (no level of the fidelity scenes has one).
+
+**Daylight.** After the setup routine, `game_initLevelSubsystems` calls `light_setDaylight(!(gTaskDoneBits[4] &
+0x80))` (`src/game/Game/LevelInit/levelinit.c`, `src/game/Effects/Light/light.c`). The viewer takes a new game (the
+bit clear, daylight on): in `LEVEL_THE_WINDMILL` `light_setGroupDisabled(10, 1)` turns its five zone lights (group 10)
+off, and there and in `LEVEL_W5_BANK_ENTRANCE` the ambient becomes `gDaylightOnAmbient` (white). The `L6` captures have
+the five lights off.
 
 **The directional light** comes from the camera. `light_easePlayerLight` (`playerlight.c`) eases
 `gPlayerLightDirs` by 3 % a frame (10 % or at once in some camera modes) towards the camera's pitch and yaw, keeps
@@ -247,6 +262,12 @@ it within 90 degrees of the camera yaw, and `light_pickLights` puts it in every 
 the camera's target to its eye: in all eight level captures of `tools/fidelity` the direction of the light table and
 `eye - target` of the view matrix agree to two decimals. The viewer therefore puts it at the viewer
 (`viewer/src/formats/model/applyframe.ts:GAME_LIGHT_DIR`, +z in view space; before, it was a guess "slightly above").
+The capture code moves the view matrix, not `Camera.CameraPitch` and `TrueCameraAngle`, so in the actor captures
+the light comes from the game's own camera; `viewer/scripts/fidelity/scenes.ts:gameLightDir` reads the two fields
+from the RAM copy for the `level` variant (`L4-conker` 19.31 to 2.72, the `state` number). In three captures the
+camera turned in the frames before (`L12-actor2`, `L12-actor3`, `L1-actor1`): `gPlayerLightDirs` is 30 to 90 degrees
+behind the fields there, and the eased value gives the `state` numbers (`FIDELITY_LIGHT_DIR=eased`). The viewer has no
+camera history and puts the light at rest.
 The "viewer preview" light of earlier versions stays as an option; for a level file it is a white ambient, because
 the level meshes' microcode has no directional term ([gfx-ucode.md](gfx-ucode.md), rule 6) and the preview would
 only dim them.
@@ -303,9 +324,27 @@ behave as in the game but not at the same moments):
 | flash (`light_updateFlash`) | 56, 57 | 0 until event 0x33 relights it (no events are sent) |
 | colour animation follow (`light_updateColourAnimFollow`) | 31, 32, 42 | `base + scale * blend`; 31 and 32 have a static animation whose blend stays 0 (until `effect_setColorAnimBlend`), 42 a sine |
 | no update (update -1) | 3-6, 8-12, 22, 39, 65, 69-72 | the zone's; an event starts them |
-| not ported | 7 (hangs under world object 249), 17-19, 51-54 (lamp particles, swinging lamps), 73-75, 80-85 (swing with a world object) | the zone's (labelled) |
+| mount (`light_updateMounted`) | 7 | the zone's; the light hangs at (0, -415, 0) in the frame of world object 249 (`math_mtxRotateRPYF(t, u, v)`) |
+| swing (`light_updateSwing`) | 73-75 (`func_1500A6D8`, `particle_initLightSwingOnObject`: offset -150, scale 4.5), 80-85 (`light_cbSwingOnObject`: -400, 4) | the zone's; (0, offset, 0) rotated by (t * scale, 0, v * scale) about the object |
+| lamp particle (`light_updateLampParticleLight`) | 17, 18, 51-54 | the zone's; 150 * size under a lamp at `gLampPositions[kind]` that rolls by 17.3 sin(phase), random start phase |
+| swinging lamps (`light_updateLampLight`) | 19 | the zone's; where a ray down the first lamp model (swung by 7.1 degrees) meets the floor |
 
-Of the 204 zone lights with a callback in the US ROM, 156 run a ported effect. The jitter lights start at 127, so
+The objects come from the level's spawn lists (`viewer/src/formats/model/lightcontext.ts`, `gfx_findObjectById`:
+the first object with that `unique_id`; callbacks 73-75 take objects 7-9, or 8-10 in `LEVEL_THE_WINDMILL`, 80-85
+objects 2-7). Their rotations run on the level clock before the light effects, as `game_updateFrame` runs
+`gfx_runObjectUpdates` before `effect_updateObjects` (`viewer/src/runtime/lightattach.ts`): object 249 of
+`LEVEL_W2_BOILERROOM` has `prop_sway` (t and v 16 sin of phases that start at 0), the hinge objects of the windmill,
+the exploded windmill and `LEVEL_W3_HORROR_INTRO` `prop_swingHinge` variant 11 (v 10 sin(phase), the phase 0.04 a
+tick; state bit 2, so they update every frame). `prop_sway` objects update only while a view draws them
+(`gfx_flagObjectUpdates`); the viewer updates them always. The lamp particles (object type 25) update before the light
+effects (type 53) of the same list, the swinging lamp models (type 84) after them, so that light reads the swing of
+the frame before. A ray (the swinging lamps, the disco ball below) is the triangle test of
+`collision_castRayWorld` (`src/game/Collision/RayWorld/rayworld.s`, `func_150AD364`: the plane hit, the triangle's
+bounds, the nearest distance, an inside test that rejects a point exactly on an edge) over every triangle of
+collision map 0; the routine also tests the objects of map 2, which the viewer leaves out.
+
+Of the 204 zone lights with a callback in the US ROM, 176 run a ported effect; the other 28 have an effect without an
+update (an event starts it). The jitter lights start at 127, so
 the first frames of a level are brighter; they settle in about a second. In `LEVEL_W2_LAB` and `LEVEL_W5_BANK` the
 captured radii are the ones these effects give (the integrator's "zone 11, frame 70" is the flicker light at its
 peak; 21 and 24 are jitter 20 lights, 3 to 18; 17 is pulse 13, 5 to 30; in the bank 24 is pulse 8, 1 to 41).
@@ -317,7 +356,11 @@ peak; 21 and 24 are jitter 20 lights, 3 to 18; 17 is pulse 13, 5 to 30; in the b
   (update 22, `effect_placeSwayLight`, `src/game/Effects/SwayObject/swayobject.c`) hangs it 495 units under the
   model, swung by three times the model's sway (`effect_updateSway`: amplitudes 2 to 5.8 degrees, random phases and
   speeds from `osGetCount() * math_random()`). Ported (`pointlights.ts:labLights`): these are the three white lights
-  of radius 12 in the captures.
+  of radius 12 in the captures. The models update first: `effect_updateObjects` runs the object types in order, and
+  the models (model particles, type 25) and the lights (type 53) are both in list 1. A `tools/dyntrace` run of
+  `LEVEL_W2_LAB` with entry probes on `effect_updateSway` and `effect_placeSwayLight` agrees: in each of the 451
+  frames it traced (1049 to 1499) the six sway updates come before the three light placements. The viewer does the
+  same (the light reads the sway of its own frame).
 - `LEVEL_W2_OUTSIDE_MOLEHOLE`: the two lights of colour 255, 232, 178 and radius 7 come from zone 24, type 21
   (`level_spawnMissileZone`, `src/game/Level/ZoneSpawn/zonespawn.c`): a spawner (timed effect 0x2C,
   `effect_spawnGroundFlashes`, `src/game/Effects/GroundFlash/groundflash.c`) that sends lights of the zone's colour
@@ -325,10 +368,20 @@ peak; 21 and 24 are jitter 20 lights, 3 to 18; 17 is pulse 13, 5 to 30; in the b
   probe). The white lights of radius 70 to 100 are flak bursts: the type-19 zones (`level_spawnFlackZone`, timed
   effect 0x29) fire `particle_spawnImpactBurst`, whose light (`src/game/Particle/ImpactBurst/impactburst.c`) lives 8
   to 20 frames with radius `math_random() % 31 + 70`. Both are random in time and place: not ported (labelled here).
+- The disco ball zone (type 22, `LEVEL_W1_ROCK_SOLID` and `LEVEL_W5_END_ARENA`): `level_spawnDiscoBallZone`
+  (`src/game/Level/ZoneSpawn/zonespawn.c`, after the setup routine) makes six lights of radius 5 and mask 0xFF at the
+  zone, coloured `gRaySpinnerChildColors` (all red in the end arena), and a ray spinner (`effect_updateRaySpinner`,
+  `src/game/Effects/RaySpinner/rayspinner.c`) that turns by `data1 & 0xFFFF`, `data1 >> 16` and `data2 & 0xFFFF` times
+  0.152587890625 / 1000 degrees a frame unit and puts each light where one of its six axis rays meets a wall (radius
+  `(data2 >> 16) * 0.457763671875e-6` times the length of the ray; off when the ray meets nothing). Ported, with the
+  ray test above; the start rotation is random (`osGetCount() * math_random()`: the viewer's own generator stands for
+  it, as for the lab).
+- `level_setupThroneRoom` makes four flare glows (`flare_spawnGlow` with the quad particle update `flare_glowFlicker`,
+  a sprite size flicker) and `level_setupHarbour` sets the work of world object 0xF6 and clears `gMaterialGlowLevels`:
+  neither makes a point light.
 - Other makers of point lights, all gameplay (not ported): actor attachments and weapons (`actorattachments.c`,
   `aimedbeam.c`, `characterflamethrower.c`), impact and spark particles, the player marker of multiplayer
-  (`playermarker.c`), cutscene tracks (`light_createSeqTrack`, `seqevents.c`), `level_setupThroneRoom`,
-  `level_setupHarbour` and the disco ball zone (type 22).
+  (`playermarker.c`), cutscene tracks (`light_createSeqTrack`, `seqevents.c`).
 
 ### The light record and the lighting formula
 
@@ -367,9 +420,8 @@ game's frame by a mean of 3.1 of 255; before the renderer lit the level meshes t
 
 - Gameplay-driven states: actor explosions and multiplayer team colours on `swapTexture`, cutscene
   textures, the attachment hooks' later states (offered as manual choices), the point lights that effects and
-  gameplay make (ground flashes, flak bursts, attachments; see "Lights no zone makes"), the light callbacks listed
-  as not ported, light events (switches, flashes), the floor material's ambient dimming (`light_getAmbientAt` arg5)
-  and local light zones, the camera-distance fog, texture UV wobbles (`texture_updateUvWobbles`), the haunted house
+  gameplay make (ground flashes, flak bursts, attachments; see "Lights no zone makes"), light events (switches,
+  flashes: event 0x33) and local light zones, the camera-distance fog, texture UV wobbles (`texture_updateUvWobbles`), the haunted house
   scroll speeds, the object scrolls of the prop behaviours (`scenery.c`, `scrollbob.c`, `propupdates.c`).
 - Bank 09 effect and HUD model textures, and bank 03 object textures that depend on the spawn data.
 
