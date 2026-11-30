@@ -42,7 +42,7 @@ export type Provenance =
   | 'dl' // a segment-0 G_SETTIMG of a display list passed to texture_resolveDl
   | 'unit' // an s32 word of texturetables.c (D_80090150..0x80091970), read by name, through a TextureDesc or a pointer
   | 'const' // a link-time id constant (&D_xxx, with the arithmetic shown)
-  | 'hud-sprite' // hud_drawSprite: sprite->texId + frame, then one more id per tile when a file holds one tile
+  | 'hud-sprite' // hud_drawSprite: sprite->texId + frame, then at most one more id per tile (hudTileIds)
   | 'sprite2d' // sprite_drawImage: desc->addr + frame * cols * rows + column * rows + row
   | 'sky' // gSkyTextureSets[set][face] + tile
   | 'model-textures' // gModelTextures: the ObjTexture table of a bank 1 model
@@ -117,6 +117,9 @@ const CONST_IDS: [number, string][] = [
   ...[0x7d3, 0x7d4, 0x7fc, 0x7fd, 0x7f1, 0x7f2, 0x82f, 0x830, 0x80e, 0x80f].map((id): [number, string] => [id, 'hudoverlay.c (preload of the menu textures)']),
   ...[0xd13, 0xcf1, 0xcf2, 0xcf3].map((id): [number, string] => [id, 'playeroverlay.c (code constant)']),
   ...Array.from({ length: 10 }, (_, k): [number, string] => [0x11ad + k, 'playeroverlay.c:hud_drawClock (&D_11AD + value % 10)']),
+  // value is (gHudClockTime / 30) % 60 or / 60, and C's % keeps the sign: nothing bounds gHudClockTime below 0 (a script
+  // word, misccmd.c command 2, or a cutscene s16 * 30, seqevents.c event 0x81), so value % 10 can be -9..-1.
+  ...Array.from({ length: 9 }, (_, k): [number, string] => [0x11a4 + k, 'playeroverlay.c:hud_drawClock (&D_11AD + value % 10, a negative gHudClockTime)']),
   [0x2c1, 'pendulum.c (&D_2C1)'],
   [0x1c0, 'pendulum.c (&D_1C0)'],
   ...Array.from({ length: 6 }, (_, k): [number, string] => [0x1673 + k, 'sky.c:env_drawSkyFace (&D_1673[colIdx * 3 + rowIdx - 10], rows 4-6, columns 2-3)']),
@@ -166,6 +169,9 @@ export const UNIT_HUD_SPRITES: [number, number][] = [
 
 const hex = (n: number) => `0x${n.toString(16).toUpperCase().padStart(4, '0')}`;
 
+/** The reachableIds source of the texturetables.c word at US address `vram`. */
+export const unitWordWhy = (vram: number): string => `unit: texturetables.c word @${hex(vram)}`;
+
 /** Segment-0 G_SETTIMG ids met by texture_resolveDl's walk from `start`: 8-byte steps up to the first G_ENDDL. */
 export function resolveScan(b: Uint8Array, start: number, end = b.length): number[] {
   const out: number[] = [];
@@ -181,27 +187,15 @@ export function resolveScan(b: Uint8Array, start: number, end = b.length): numbe
 }
 
 /**
- * The ids one hud_drawSprite call loads. src: hudoverlay.c:hud_drawSprite - the first tile loads texId (sprite->texId
- * + frame) and keeps `remaining` = the file's size; after each tile, while more than 0x1000 bytes remain the next
- * tile comes from the same file (remaining -= the tile's bytes), else texId++ and the next tile loads that id.
+ * The ids one hud_drawSprite call can load: texId .. texId + tiles - 1. src: hudoverlay.c:hud_drawSprite - the first
+ * tile loads texId (sprite->texId + frame) and keeps `remaining` = the file's size (texture_getAddress's sizeOut);
+ * after each tile, while more than 0x1000 bytes remain the next tile comes from the same file, else texId++ and the
+ * next tile loads that id. So texId grows by at most one per tile. The file sizes alone do not bound it more
+ * tightly: a load that fails (heap_alloc returns NULL) leaves `remaining` as the last tile left it (or unset), so the
+ * id can step on where the sizes say the file goes on.
  */
-export function hudStream(first: number, tiles: number, tileBytes: number, sizes: ReadonlyMap<number, number>): number[] {
-  const out: number[] = [];
-  let id = first, mid = false, remaining = 0;
-  for (let t = 0; t < tiles; t++) {
-    if (!mid) {
-      out.push(id);
-      remaining = sizes.get(id) ?? 0;
-    }
-    if (remaining > 0x1000) {
-      mid = true;
-      remaining -= tileBytes;
-    } else {
-      mid = false;
-      id++;
-    }
-  }
-  return out;
+export function hudTileIds(first: number, tiles: number): number[] {
+  return Array.from({ length: Math.max(tiles, 0) }, (_, k) => first + k);
 }
 
 /** Every 4-aligned word pair that would be a segment-0 G_SETTIMG, wherever a scan starts: a superset of resolveScan. */
@@ -275,6 +269,9 @@ export function hudSpriteCalls(ctx: EvidenceCtx): HudSpriteCall[] {
   return out;
 }
 
+/** reachableIds, computed once per ROM (the census and named.ts both read it). */
+export const reachableIdsOnce = (ctx: EvidenceCtx): Map<number, Set<string>> => ctx.ex.memo('texture-census:reach', () => reachableIds(ctx));
+
 /** Every id a call site can pass to texture_getAddress, with the sources that give it (US). */
 export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
   const { ex } = ctx;
@@ -340,7 +337,7 @@ export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
   if (d && unitAt >= 0) {
     // 'unit': every s32 word of texturetables.c. The code reads ids from it by name, through TextureDesc.addr (an id
     // or a pointer to an id list in the unit) and through tables of pointers to its TextureDescs.
-    for (let o = unitAt; o + 4 <= unitAt + TEXTURE_TABLES_SIZE && o + 4 <= d.length; o += 4) add(u32(d, o), `unit: texturetables.c word @${hex(US.unit + o - unitAt)}`);
+    for (let o = unitAt; o + 4 <= unitAt + TEXTURE_TABLES_SIZE && o + 4 <= d.length; o += 4) add(u32(d, o), unitWordWhy(US.unit + o - unitAt));
     // 'cutscene': seqevents.c reads D_80090214[event->u.partSet.texture] (an s8) for part-set events 2 and 3; the
     // index can leave the 5 words, so read the word each event of bank 6 selects.
     for (const a of ex.assets.values()) {
@@ -375,23 +372,15 @@ export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
     for (let k = 0; k < 10 && o >= 0; k++) add(u32(d, o + k * 4), `const: hudoverlay.c:hud_drawNumber (gHudDigitTextures[${k}])`);
   }
 
-  // 'hud-sprite': src: hudoverlay.c:hud_drawSprite - see hudStream. The gHudSprite draws, call by call
-  // (hudSpriteCalls), each streamed with every tile size that the writes to gHudSprite allow (hudoverlay.c,
-  // textqueue.c: 16x16, 32x32 or 64x64; RGBA32 or I8): the size only matters for a file over 0x1000 bytes.
+  // 'hud-sprite': src: hudoverlay.c:hud_drawSprite - see hudTileIds. The gHudSprite draws, call by call
+  // (hudSpriteCalls), then the HudSprite structs of texturetables.c with their callers' grids (frame 0).
   if (d) {
-    const tileBytes = [16 * 16, 32 * 32, 64 * 64].flatMap((n) => [n, n * 4]);
     for (const c of hudSpriteCalls(ctx))
       for (const frame of c.frames)
-        for (const t of tileBytes)
-          for (const id of hudStream(c.texId + Math.max(frame, 0), c.tiles, t, ctx.sizes)) add(id, `hud-sprite: ${c.why}${frame > 0 ? `, frame ${frame}` : ''} (gHudSprite)`);
-    // The HudSprite structs of texturetables.c, with their callers' grids (frame 0) and their own tile size.
+        for (const id of hudTileIds(c.texId + Math.max(frame, 0), c.tiles)) add(id, `hud-sprite: ${c.why}${frame > 0 ? `, frame ${frame}` : ''} (gHudSprite)`);
     if (unitAt >= 0)
-      for (const [vram, tiles] of UNIT_HUD_SPRITES) {
-        const o = unitAt + vram - US.unit;
-        // src: include/structs.h:HudSprite {texId, pad4, u16 width, u16 height, u8 fmt, u8 siz}
-        const w = u16(d, o + 6), h = u16(d, o + 8), siz = d[o + 11];
-        for (const id of hudStream(u32(d, o), tiles, (w * h * (4 << siz)) >> 3, ctx.sizes)) add(id, `hud-sprite: HudSprite @${hex(vram)}, ${tiles} tiles`);
-      }
+      for (const [vram, tiles] of UNIT_HUD_SPRITES)
+        for (const id of hudTileIds(u32(d, unitAt + vram - US.unit), tiles)) add(id, `hud-sprite: HudSprite @${hex(vram)}, ${tiles} tiles`);
   }
   // 'bank1d': hudoverlay.c:hud_drawImagePanel - gHudImagePanelSprite.texId = table[index] of bank 1D (id 0: not
   // drawn), RGBA16 64x22, drawn 1 x 2
@@ -402,7 +391,7 @@ export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
         const b = ex.unpacked(a);
         for (let i = 0; i + 1 < b.length; i += 2) {
           const id = u16(b, i);
-          if (id) for (const x of hudStream(id, 2, 64 * 22 * 2, ctx.sizes)) add(x, `bank1d: bank 1D entry ${i / 2} (${hex(id)}), hud_drawImagePanel`);
+          if (id) for (const x of hudTileIds(id, 2)) add(x, `bank1d: bank 1D entry ${i / 2} (${hex(id)}), hud_drawImagePanel`);
         }
       } catch {
         // no bank 1D
@@ -439,19 +428,19 @@ export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
 
 /**
  * Whether any game text the game can pass to text_parseFormat as a format holds a '#' (an icon mark): the strings of
- * the text banks (bank 1C, frontend.c:save_loadTextBank) and the texts of the cutscene files (bank 6,
- * sequence.c gSeqTextLists). src: textqueue.c:text_parseFormat - `ch == '#'` takes the next argument as the icon.
+ * the text banks (bank 1C, frontend.c:save_loadTextBank), the context texts (bank 1A, contexttext.c, shown through
+ * textlines.c:text_printAt) and the texts of the cutscene files (bank 6, sequence.c gSeqTextLists). src: textqueue.c:text_parseFormat - `ch == '#'` takes the next argument as the icon.
  */
 export function gameTextHasIconMarks(ex: EvidenceCtx['ex']): boolean {
   for (const a of ex.assets.values()) {
-    if (!a.path || (a.bank !== 0x1c && a.bank !== 0x06)) continue;
+    if (!a.path || (a.bank !== 0x1c && a.bank !== 0x1a && a.bank !== 0x06)) continue;
     let b: Uint8Array;
     try {
       b = ex.unpacked(a);
     } catch {
       continue;
     }
-    if (a.bank === 0x1c) {
+    if (a.bank !== 0x06) {
       if (b.includes(0x23)) return true;
       continue;
     }
@@ -545,7 +534,7 @@ export function parseIdRanges(s: string): Set<number> {
 /** The load status of every US pool texture that the trace saw loaded or that no call site can load. */
 function census_status(ctx: EvidenceCtx): LoadStatus[] {
   if (ctx.ex.version.id !== 'us') return [];
-  const reach = reachableIds(ctx);
+  const reach = reachableIdsOnce(ctx);
   const loaded = parseIdRanges(LOADED_US);
   const out: LoadStatus[] = [];
   const sites = CALL_SITES.length;

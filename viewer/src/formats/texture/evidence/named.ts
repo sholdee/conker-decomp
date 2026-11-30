@@ -27,6 +27,7 @@ import { textureWord, type GameTables } from '../../../runtime/tables.ts';
 import { parseSeqFile } from '../../cutscene/seqfile.ts';
 import type { TexInfo } from '../texinfo.ts';
 import { paddedRowBytes, type EvidenceCtx, type EvidenceModule, type LoadStatus, type Reading } from './types.ts';
+import { reachableIdsOnce, unitWordWhy } from './census.ts';
 
 /** US addresses of the texturetables.c words this module reads (read from each ROM with textureWord). */
 export const D_80090214_US = 0x80090214;
@@ -396,16 +397,23 @@ function statuses(ctx: EvidenceCtx): LoadStatus[] {
   const words = ctx.tables.textureWords;
   if (!words) return out;
   const uses = (id: number) => words.reduce((n, w) => n + (w === id ? 1 : 0), 0);
+  // The proofs below exclude only the readers of one texturetables.c word. Every other source of an id (display
+  // lists, code constants, HUD sprites, sky faces, model texture tables: census.ts reachableIds) must give none.
+  const reach = reachableIdsOnce(ctx);
+  const onlyFrom = (id: number, vram: number) => {
+    const why = reach.get(id);
+    return why?.size === 1 && why.has(unitWordWhy(vram));
+  };
   // D_80090214: only seqevents.c reads it (event 0xD actions 2 / 3, index u.partSet.texture).
   const picked = partSetPicks(ctx.ex);
   for (let k = 0; k < 5; k++) {
     const id = textureWord(ctx.tables, D_80090214_US + k * 4);
-    if (id === undefined || picked.has(k) || uses(id) !== 1) continue;
+    if (id === undefined || picked.has(k) || uses(id) !== 1 || !onlyFrom(id, D_80090214_US + k * 4)) continue;
     out.push({
       id,
       status: 'never-loaded',
       proof:
-        `D_80090214[${k}] is the only texturetables.c word that names it; only seqevents.c reads D_80090214 (event 0xD actions 2 and 3, ` +
+        `D_80090214[${k}] is the only texturetables.c word that names it, and no other source of ids gives it (census.ts); only seqevents.c reads D_80090214 (event 0xD actions 2 and 3, ` +
         `att->seg6Id / seg7Id = D_80090214[u.partSet.texture]), and no event of the ${new Set([...picked]).size ? 'cutscene files picks it (they pick ' + [...picked].sort((a, b) => a - b).join(', ') + ')' : 'cutscene files picks any'}`,
     });
   }
@@ -415,12 +423,12 @@ function statuses(ctx: EvidenceCtx): LoadStatus[] {
   if (ptrs === 0)
     for (let k = 0; k < 7; k++) {
       const id = textureWord(ctx.tables, D_800917BC_US + k * 4);
-      if (id === undefined || uses(id) !== 1) continue;
+      if (id === undefined || uses(id) !== 1 || !onlyFrom(id, D_800917BC_US + k * 4)) continue;
       out.push({
         id,
         status: 'never-loaded',
         proof:
-          `D_800917BC[${k}] is the only texturetables.c word that names it; D_800917BC is static in that data-only unit, no .data word points ` +
+          `D_800917BC[${k}] is the only texturetables.c word that names it, and no other source of ids gives it (census.ts); D_800917BC is static in that data-only unit, no .data word points ` +
           `into it, and the code reads only D_800917B8 before it, by value (uvwobble.c:texture_addUvWobble, levelsetupdinoarena.c)`,
       });
     }

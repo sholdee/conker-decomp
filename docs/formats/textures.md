@@ -296,18 +296,21 @@ a prototype or the structure of the file decides. Conflicting: entries whose dec
 
 | version | display lists | segment-bound | texture-table segments | tables | code | sky | weak, counted | weak, not counted | guessed | conflicting | notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| US | 3117 | 218 | 34 | 425 | 447 | 2526 | 494 | 3 | 496 | 44 | the only version with load proofs |
+| US | 3117 | 218 | 34 | 425 | 447 | 2526 | 493 | 4 | 496 | 44 | the only version with load proofs |
 | EU | 3117 | 218 | 34 | 425 | 449 | 2526 | 0 | 381 | 612 | 44 |  |
 | debug | 3123 | 216 | 34 | 425 | 444 | 2526 | 0 | 392 | 648 | 44 | `CODE_BINDS` models one lower in bank 9. No `gPartSets` (no part-set readings) |
 | ECTS | 3152 | 197 | 48 | 483 | 338 | 2520 | 0 | 454 | 1235 | 47 | banks mean other things, and all are scanned for display lists. No `gPartSets` |
 
-`npm run coverage` gives the share of the unpacked texture bytes that count as covered: US 92.17%, EU 86.02%,
+`npm run coverage` gives the share of the unpacked texture bytes that count as covered: US 92.15%, EU 86.02%,
 debug 85.46%, ECTS 80.99%. Before the evidence modules the shares were 85.88%, 85.88%, 85.34% and 80.83%.
 
 **What is still guessed or not counted, and why.** On US, 496 textures are guessed (1,269,349
-bytes). 3 more are read but not counted (7,744 bytes). The groups are those of the
+bytes). 4 more are read but not counted (10,304 bytes). The groups are those of the
 1000 textures that were guessed before the evidence modules. No use by the game fits any of them. "Never
-loaded" means that the load census or `named.ts` proves it.
+loaded" means that the load census or `named.ts` proves it. Four textures of these groups are loadable, so they
+have no proof: 0x11AA-0x11AC (`hud_drawClock` with a negative clock time, see "Load census"; the structure test
+reads 0x11AA as CI8 32x64, and that reading is shown and not counted) and 0xBB8 (the id after bank 1D entry
+0xBB7).
 
 | group | textures | bytes | why |
 |---|---|---|---|
@@ -328,13 +331,13 @@ What the evidence modules decided of the 1000, by group ("decided by" gives the 
 |---|---|---|---|---|
 | the sky set 4 blocks | 144 | 144 | 221,184 | structure 144 |
 | twins | 167 | 157 | 321,024 | prototype 135, same-bytes 21, structure 1 |
-| CI-sized files | 379 | 159 | 389,088 | structure 159 |
+| CI-sized files | 379 | 158 | 386,528 | structure 158 |
 | mip chains | 84 | 25 | 45,920 | structure 25 |
 | the HUD range | 63 | 3 | 12,288 | prototype 3 |
 | named stragglers | 31 | 12 | 28,064 | dl 1, dl-runtime 5, structure 6 |
 | other | 132 | 1 | 8,064 | code 1 |
 
-Together 501 of the 1000 are counted now (1,025,632 bytes).
+Together 500 of the 1000 are counted now (1,023,072 bytes).
 
 On the other versions the same files are guessed, or read and not counted (see the table of versions). The
 never-loaded proofs exist for US only.
@@ -343,9 +346,9 @@ never-loaded proofs exist for US only.
 
 The census says for every US pool texture whether the game can load it (`TexIndexEntry.load`). The status is
 `loaded` for the 4655 ids that the dyntrace sweep saw (`LOADED_US`, numbers only). The status is
-`never-loaded` for the 972 ids that no call site can give. The other 2133 ids have no status: a call
+`never-loaded` for the 968 ids that no call site can give. The other 2137 ids have no status: a call
 site can give the id, and no run did. 993 textures have no use by the game that explains them. Of these,
-972 are never loaded and 16 are loadable. For 9 of the loadable ones, `named.ts` proves that the game never loads them. Five are loaded: 0x7B5, 0xC1D,
+968 are never loaded and 20 are loadable. For 9 of the loadable ones, `named.ts` proves that the game never loads them. Five are loaded: 0x7B5, 0xC1D,
 0x1109, 0x1E34 and 0x1E37. `model_loadTextures` loads all five from the texture table of a character.
 
 *The static proof.* `texture_getAddress` is the only reader of the pool (`gTextureRomSizes`, `texture_getRomAddress`,
@@ -366,8 +369,13 @@ no asm source names it, and no code takes a pointer to it. `CALL_SITES` lists th
 - Every s32 word of `texturetables.c`. The code reads those ids by name, through `TextureDesc.addr`, through
   frame lists and through pointer tables. The cutscene part-set index `D_80090214[texture]` is read for each
   event of bank 6.
-- The link-time constants (`&D_xxx` and their arithmetic) and `gHudDigitTextures`.
-- `hud_drawSprite` streams, simulated with the file sizes. The draws of the global `gHudSprite` are listed call
+- The link-time constants (`&D_xxx` and their arithmetic) and `gHudDigitTextures`. `hud_drawClock` loads
+  `&D_11AD + value % 10`, and C's `%` keeps the sign of `value`. Nothing keeps `gHudClockTime` at 0 or above (a
+  script word sets it, `misccmd.c` command 2, or a cutscene `s16` times 30, `seqevents.c` event 0x81), so the
+  nine ids below 0x11AD count too.
+- `hud_drawSprite` draws: `texId` .. `texId` + tiles - 1 for each call (`hudTileIds`). The id grows by at most
+  one per tile. The file sizes alone do not bound it more tightly: a load that fails (no heap) leaves `remaining`
+  as the tile before left it, so the id can step on where the sizes say that the file goes on. The draws of the global `gHudSprite` are listed call
   by call (`hudSpriteCalls`). Every call sets `gHudSprite.texId` on its own path just before the draw, so no
   draw uses an id from another site. The calls are:
   - `&D_891` 3x1 and `&D_7F6` 1x1 (`hud_drawSinglePlayerHud`).
@@ -377,7 +385,7 @@ no asm source names it, and no code takes a pointer to it. `CALL_SITES` lists th
     `&D_89C + 2` 1x1 with frames 0 and 1, and `&D_87B` 1x1 (`hud_drawModeMenuOverlay`).
   - `gHudIcons[icon]` with the grid of that icon (`text_drawQueue`). Icon 25 adds a pulse of 0-5.
 
-  Each call is streamed with every tile size that the writes to `gHudSprite` allow. The `HudSprite` structs of
+  The `HudSprite` structs of
   `texturetables.c` follow, with the grids of their callers, and then bank 1D (1 x 2 tiles). Every
   `hud_drawSprite` call of the hudfront trace is one of these calls, with the same grid and frame. A test
   compares them.
@@ -393,7 +401,7 @@ One call is dead and gives no id: the sky preload of `collision_initMapBackgroun
 72 other textures after face 4. 43 of these 144 textures have no other path to a load.
 
 The icon index stays inside `gHudIcons` (92 entries). `text_parseFormat` takes it from the argument after a `#`.
-No game text (bank 1C, the cutscene texts) holds a `#`, and a test makes sure of that. The `"#"` calls of the C
+No game text (bank 1C, the context texts of bank 1A, the cutscene texts) holds a `#`, and a test makes sure of that. The `"#"` calls of the C
 pass constants or bounded state: `gModeEntries[].nameText` + 1, `-gOptionDescriptors[]`, a setting value within
 `gSettingMaxes`, `gMenuListCategory` + 0x42, `gRoster[i]` + 1, `gTeamColorIds` + 0x4C or 0x59, and
 `gPauseConfirm`. All are within 1-92. The stop index stays inside `gMenuStopImages` and `D_800900D8`:

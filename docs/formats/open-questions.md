@@ -39,7 +39,7 @@ Ranked by what they change in the explorer's correctness or coverage.
 ### T1. The guessed textures
 **(d)**. The load census (`evidence/census.ts`, [textures.md](textures.md), "Load census") did the dyntrace run that
 this item asked for, over every level, the front end, the pause menu and the matches. With the evidence modules,
-501 of the 1000 guessed US textures are counted now. 496 are still guessed (1,269,349 bytes); 485 of them are proven
+500 of the 1000 guessed US textures are counted now. 496 are still guessed (1,269,349 bytes); 482 of them are proven
 never loaded and have no reading. The structure tests read only CI images and mip chains.
 Next: a structure test for the other formats (RGBA16, RGBA32, IA, I), with its own calibration on the textures that
 the game describes. A byte-identical copy in a version that is not checked yet is another route.

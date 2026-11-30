@@ -8,7 +8,7 @@ import {
   CALL_SITES,
   gameTextHasIconMarks,
   hudSpriteCalls,
-  hudStream,
+  hudTileIds,
   LOADED_US,
   modelDlParts,
   NUM_TEXTURES,
@@ -42,16 +42,10 @@ describe('census walks', () => {
     expect(settimgSuperset(b)).toEqual([0x123, 0x456, 0x789]);
   });
 
-  it('streams HUD sprite tiles as hud_drawSprite does', () => {
-    const sizes = new Map([
-      [10, 0x1000], // one 4096-byte tile per file
-      [11, 0x1000],
-      [20, 0x1600], // two 2816-byte tiles in one file
-      [21, 0x1600],
-    ]);
-    expect(hudStream(10, 3, 0x1000, sizes)).toEqual([10, 11, 12]);
-    expect(hudStream(20, 2, 0xb00, sizes)).toEqual([20]);
-    expect(hudStream(20, 4, 0xb00, sizes)).toEqual([20, 21]);
+  it('bounds the ids of a hud_drawSprite call: at most one more per tile', () => {
+    expect(hudTileIds(10, 3)).toEqual([10, 11, 12]);
+    expect(hudTileIds(20, 1)).toEqual([20]);
+    expect(hudTileIds(20, 0)).toEqual([]);
   });
 
   it('parses the id list', () => {
@@ -138,9 +132,13 @@ describe.skipIf(!hasRom('us'))('census on the US ROM', () => {
     const st = (id: number) => censusOf(ix.entries.get(id)!);
     const own = [...OWN];
     const count = (s: string | undefined) => own.filter((id) => st(id) === s).length;
-    // All but 0xBCA (bank 1D entry 6, which hud_drawImagePanel can load) are never loaded.
-    expect({ never: count('never-loaded'), loaded: count('loaded'), none: count(undefined) }).toEqual({ never: 131, loaded: 0, none: 1 });
+    // All but 0xBCA (bank 1D entry 6, which hud_drawImagePanel can load) and 0xBB8 (the id after bank 1D entry 0xBB7,
+    // which a failed load can step to) are never loaded.
+    expect({ never: count('never-loaded'), loaded: count('loaded'), none: count(undefined) }).toEqual({ never: 130, loaded: 0, none: 2 });
     expect(st(0x0bca)).toBeUndefined();
+    expect(st(0x0bb8)).toBeUndefined();
+    // The clock digits below &D_11AD: hud_drawClock reaches them with a negative gHudClockTime.
+    for (const id of [0x11aa, 0x11ab, 0x11ac]) expect(st(id)).toBeUndefined();
     // Never loaded and so still guessed: the runs before the TextureDesc list and the mode-menu icons.
     for (const id of [0x0083, 0x008e, 0x0305, 0x0c5b, 0x1267, 0x07b6]) {
       expect(st(id)).toBe('never-loaded');
@@ -164,9 +162,9 @@ describe.skipIf(!hasRom('us'))('census on the US ROM', () => {
     const tally = { unexplained: unexplained.length, never: g('never-loaded'), loaded: g('loaded'), none: g(undefined) };
     console.log(`census on US: ${JSON.stringify(tally)}`);
     expect(tally.never + tally.loaded + tally.none).toBe(tally.unexplained);
-    expect(tally).toEqual({ unexplained: 993, never: 972, loaded: 5, none: 16 });
+    expect(tally).toEqual({ unexplained: 993, never: 968, loaded: 5, none: 20 });
     // No texture has contradicting statuses.
     expect([...ix.entries.values()].filter((e) => loadVerdict(e.load).contradiction).map((e) => e.index)).toEqual([]);
-    expect(census.status!(ctxOf(ex)).filter((s) => s.status === 'never-loaded').length).toBe(972);
+    expect(census.status!(ctxOf(ex)).filter((s) => s.status === 'never-loaded').length).toBe(968);
   });
 });
