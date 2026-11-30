@@ -160,14 +160,15 @@ they stay uncounted.
 Mostly answered. The ten-nearest pick (`light_pickLights`), every light callback (`levellights.c:light_runCallback`:
 pulse, jitter, flicker, cycle, lightning, flash, colour animation follow, and the lights that hang under a world object
 or a lamp: 7, 17-19, 51-54, 73-75, 80-85), the lab's sway lights (`level_setupLab`), the disco ball zone (type 22),
-the level start's `light_setDaylight(1)` and the floor material's dimming of an actor's ambient
-(`light_getAmbientAt` arg5) are ported and run on the level clock ([runtime.md](runtime.md), "Lights"). 176 of the 204
+`light_setDaylight` (day or night: `RuntimeState.daylight`, day by default, a new game; the sky part is not ported) and
+the floor material's dimming of an actor's ambient (`light_getAmbientAt` arg5, for the actors whose update runs the
+floor probe) are ported and run on the level clock ([runtime.md](runtime.md), "Lights"). 176 of the 204
 US zone lights with a callback run an effect; the other 28 have an effect without an update, which an event starts.
 `level_setupThroneRoom` and `level_setupHarbour` make no point light (flare glows; a world object's work). The lab's
 models update before their lights in a frame (the C's object type order, and a `tools/dyntrace` run: answered). The
 fidelity `level` variant of the actor scenes takes the directional light from the game's camera (`Camera.CameraPitch`,
-`TrueCameraAngle` in the RAM copy): `L4-conker` 19.31 to 2.72, the `state` number; the mean of the nine actor scenes
-32.94 to 18.76 (`tools/fidelity/README.md`, "Run-time lights: the game's camera and the lights that follow"). What is
+`TrueCameraAngle` in the RAM copy): `L4-conker` 19.31 to 2.73, the `state` number; the mean of the nine actor scenes
+32.94 to 17.46 (`tools/fidelity/README.md`, "Run-time lights: the game's camera and the lights that follow"). What is
 left:
 
 - **(e)** Lights that effects make at random: in `LEVEL_W2_OUTSIDE_MOLEHOLE` the ground flashes of zone type 21
@@ -179,16 +180,22 @@ left:
   cannot match one session's random moments; the evidence is the `view` rows of `L4`, `L47` and `L54` (too dark by 1
   to 9: `tools/fidelity/README.md`, "What is left").
 - **(e)** The directional light is eased 3 % a frame towards the camera: after a camera turn `gPlayerLightDirs` lags
-  30 to 90 degrees (`L12-actor2`, `L12-actor3`, `L1-actor1`; with the eased value of the RAM copy these rows give the
-  `state` numbers). The viewer has no camera history and puts the light at rest.
+  behind it (`L12-actor2`, `L12-actor3`, `L1-actor1`, `L1-conker`; with the eased value of the RAM copy these rows are
+  within 0.4 of `state`). The viewer has no camera history and puts the light at rest.
 - **(d)** Light events: event 0x33 (the flash lights, callbacks 56 and 57), the switch events 0x17, 0x18 and 0x1F of
   `light_handleEffectEvent`, `light_setGroupDisabled` from scripts, the swinging lamps' toggle (message 0x1E) and the
   disco ball's spin presets (message 0x32). None falls out of the ports: they need the scripts and cutscenes that send
   them.
-- **(d)** What the follow lights take from gameplay: the ray test leaves out collision map 2 (the objects;
-  `collision_castRayWorld` tests them after map 0), the floor under a placement is map 0's (`collision_findFloorEx`
-  also tests the objects, and an actor walks off its placement: `L12-actor3`), and a `prop_sway` object (light
-  callback 7) moves only while a view draws it, which the viewer does not track. About half a day for map 2.
+- **(d)** What the follow lights and the floor dimming take from gameplay: the ray test leaves out collision map 2
+  (the objects; `collision_castRayWorld` tests them after map 0) and takes the nearest hit of all of map 0 where the
+  routine stops at the first quadtree cell with a hit; the floor under a placement is map 0's (`collision_findFloorEx`
+  also tests the objects, with `gFloorQueryReach`, and an actor moves off its placement); which actors probe the floor
+  is traced for the update handlers of `Actor.type` 1, 2, 4, 12, 17 and 33 only (the others are taken as not
+  probing; `viewer/src/formats/level/floor.ts`); a `prop_sway` object (light callback 7) moves only while a view
+  draws it, which the viewer does not track. About half a day for map 2, about 2 hours for the other handlers.
+- **(d)** `light_setDaylight`'s sky: `env_setSky` (4 by day, 6 or the stars at night) and the header's background
+  colour in the windmill, cog land, the dog fish, the barn outside, the bank entrance and the training level. The
+  assembled level builds the sky once from the header. About 2 hours.
 - **(d)** Local ambient and directional zones (types 15 and 24, `light_findZone`): not applied (no fidelity level has
   one). About 2 hours.
 - **(e)** In the orbit captures `L1` and `L4` the port takes the same ten lights in another order (the capture code

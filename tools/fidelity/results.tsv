@@ -67,8 +67,8 @@ L12-actor1	state-nearest	covered	1560	5.83	-0.7	-1.8	-0.1	25.94	33.38	0.929	2.5	
 L12-actor1	state-nearest	interior	1265	3.82	0.5	0.7	-0.0	31.37	37.25	0.984	0.3	
 L12-actor2	view	covered	15025	30.55	47.8	33.8	3.6	15.28	15.64	0.846	71.5	iou=0.439 gameOnly=25.3% explorerOnly=5.1%
 L12-actor2	view	interior	14303	30.28	49.4	34.9	4.3	15.34	15.53	0.852	71.6	
-L12-actor2	level	covered	15025	16.54	-25.7	-17.4	-0.9	20.55	21.52	0.914	50.4	iou=0.439 gameOnly=25.3% explorerOnly=5.1%
-L12-actor2	level	interior	14303	15.56	-24.7	-16.6	-0.3	21.35	21.91	0.921	48.6	
+L12-actor2	level	covered	15025	16.20	-25.1	-17.0	-0.9	20.72	21.73	0.916	49.1	iou=0.439 gameOnly=25.3% explorerOnly=5.1%
+L12-actor2	level	interior	14303	15.23	-24.1	-16.2	-0.3	21.55	22.13	0.923	47.3	
 L12-actor2	state	covered	15025	5.22	-1.0	-0.8	-0.6	26.70	32.80	0.961	2.2	iou=0.439 gameOnly=25.3% explorerOnly=5.1% bestShift=0,0 maeAtBestShift=4.05
 L12-actor2	state	interior	14303	4.05	0.2	0.1	0.1	30.89	38.09	0.970	0.4	
 L12-actor2	state-bilinear	covered	15033	5.48	-1.0	-0.8	-0.6	26.51	32.72	0.956	2.3	iou=0.439 gameOnly=25.3% explorerOnly=5.1%
@@ -77,8 +77,8 @@ L12-actor2	state-nearest	covered	14857	7.04	-0.7	-0.3	-0.3	24.88	30.55	0.921	4.7
 L12-actor2	state-nearest	interior	14063	5.89	0.8	0.6	0.3	26.84	32.65	0.929	2.7	
 L12-actor3	view	covered	16462	29.83	40.8	35.9	12.1	17.39	17.48	0.692	83.9	iou=0.561 gameOnly=19.4% explorerOnly=1.0%
 L12-actor3	view	interior	15986	29.88	41.0	36.1	12.4	17.38	17.45	0.693	84.0	
-L12-actor3	level	covered	16462	20.47	-15.1	-13.4	-32.8	20.43	20.58	0.762	76.9	iou=0.561 gameOnly=19.4% explorerOnly=1.0%
-L12-actor3	level	interior	15986	20.21	-14.8	-13.2	-32.4	20.55	20.68	0.767	76.3	
+L12-actor3	level	covered	16462	8.58	8.1	7.3	5.0	26.89	27.51	0.877	9.4	iou=0.561 gameOnly=19.4% explorerOnly=1.0%
+L12-actor3	level	interior	15986	8.46	8.4	7.5	5.3	27.07	27.52	0.887	9.3	
 L12-actor3	state	covered	16462	3.05	-0.2	-0.2	-0.3	35.33	43.18	0.919	0.0	iou=0.561 gameOnly=19.4% explorerOnly=1.0% bestShift=0.25,0 maeAtBestShift=2.81
 L12-actor3	state	interior	15986	2.86	-0.0	-0.0	-0.0	37.00	46.57	0.926	0.0	
 L12-actor3	state-bilinear	covered	16462	3.10	-0.2	-0.2	-0.4	35.23	43.02	0.917	0.0	iou=0.561 gameOnly=19.4% explorerOnly=1.0%
@@ -105,8 +105,8 @@ L1-orbit	state-nearest	interior	34625	5.02	0.1	-0.1	0.2	30.71	34.89	0.830	0.8
 L1-orbit	(game) full frame vs level only	frame	63072	28.08	-7.1	-18.9	-25.4	12.58	12.67	0.615	38.0	otherLayers=47.5%
 L1-conker	view	covered	10253	40.73	36.9	33.1	49.2	12.12	12.31	0.701	81.3	iou=0.172 gameOnly=78.0% explorerOnly=0.0%
 L1-conker	view	interior	9553	39.86	37.4	32.8	47.7	12.25	12.36	0.731	80.1	
-L1-conker	level	covered	10253	10.40	5.4	2.8	2.4	23.43	24.85	0.897	25.9	iou=0.172 gameOnly=78.0% explorerOnly=0.0%
-L1-conker	level	interior	9553	9.71	6.6	3.5	2.5	24.33	25.22	0.896	24.8	
+L1-conker	level	covered	10253	10.69	5.6	3.0	2.5	23.24	24.61	0.894	27.6	iou=0.172 gameOnly=78.0% explorerOnly=0.0%
+L1-conker	level	interior	9553	10.01	6.8	3.7	2.6	24.10	24.95	0.893	26.5	
 L1-conker	state	covered	10253	3.88	-0.9	-0.7	-0.1	28.13	33.77	0.940	2.4	iou=0.172 gameOnly=78.0% explorerOnly=0.0% bestShift=0,0 maeAtBestShift=2.99
 L1-conker	state	interior	9553	2.99	-0.1	-0.2	-0.1	30.98	36.70	0.936	0.9	
 L1-conker	state-bilinear	covered	10253	3.92	-0.9	-0.7	-0.1	28.07	33.68	0.939	2.4	iou=0.172 gameOnly=78.0% explorerOnly=0.0%
@@ -115,8 +115,8 @@ L1-conker	state-nearest	covered	10253	4.01	-0.9	-0.7	-0.1	27.89	33.56	0.937	2.5	
 L1-conker	state-nearest	interior	9553	3.11	-0.1	-0.3	-0.1	30.63	36.45	0.935	0.9	
 L1-actor1	view	covered	1559	68.89	37.9	53.3	110.9	8.99	9.20	0.508	91.3	iou=0.034 gameOnly=69.7% explorerOnly=1.4%
 L1-actor1	view	interior	1332	69.42	39.4	54.3	114.1	8.96	9.12	0.546	90.9	
-L1-actor1	level	covered	1559	9.98	-0.0	0.2	0.5	23.45	25.52	0.887	13.5	iou=0.034 gameOnly=69.7% explorerOnly=1.4%
-L1-actor1	level	interior	1332	8.86	1.2	1.2	1.3	25.26	26.04	0.892	12.5	
+L1-actor1	level	covered	1559	10.03	-0.0	0.3	0.6	23.43	25.50	0.886	13.6	iou=0.034 gameOnly=69.7% explorerOnly=1.4%
+L1-actor1	level	interior	1332	8.91	1.2	1.3	1.4	25.23	26.01	0.891	12.6	
 L1-actor1	state	covered	1559	4.60	-1.5	-1.3	-1.1	26.98	33.06	0.948	1.9	iou=0.034 gameOnly=69.7% explorerOnly=1.4% bestShift=0.25,0 maeAtBestShift=3.00
 L1-actor1	state	interior	1332	3.04	-0.5	-0.4	-0.3	33.13	39.07	0.976	0.3	
 L1-actor1	state-bilinear	covered	1559	4.61	-1.4	-1.3	-1.1	26.99	33.08	0.948	1.9	iou=0.034 gameOnly=69.7% explorerOnly=1.4%
@@ -143,8 +143,8 @@ L4-orbit	state-nearest	interior	59124	3.63	0.2	0.1	0.2	34.61	39.92	0.839	0.0
 L4-orbit	(game) full frame vs level only	frame	63072	6.53	-1.1	0.7	1.2	25.93	27.14	0.796	7.3	otherLayers=17.5%
 L4-conker	view	covered	14124	76.61	114.7	67.5	46.0	7.98	8.05	0.298	99.7	iou=0.975 gameOnly=0.5% explorerOnly=0.0%
 L4-conker	view	interior	13097	76.98	117.7	67.5	44.7	7.93	7.98	0.295	99.8	
-L4-conker	level	covered	14124	3.39	-2.1	-1.3	-0.7	30.47	34.64	0.903	2.0	iou=0.975 gameOnly=0.5% explorerOnly=0.0%
-L4-conker	level	interior	13097	2.72	-1.2	-0.7	-0.4	33.27	36.98	0.913	1.3	
+L4-conker	level	covered	14124	3.40	-2.2	-1.3	-0.8	30.46	34.62	0.903	2.0	iou=0.975 gameOnly=0.5% explorerOnly=0.0%
+L4-conker	level	interior	13097	2.73	-1.3	-0.7	-0.4	33.25	36.94	0.913	1.3	
 L4-conker	state	covered	14124	3.39	-2.0	-1.3	-0.8	30.47	34.65	0.903	2.0	iou=0.975 gameOnly=0.5% explorerOnly=0.0% bestShift=0,0 maeAtBestShift=2.72
 L4-conker	state	interior	13097	2.72	-1.1	-0.7	-0.4	33.27	36.98	0.913	1.3	
 L4-conker	state-bilinear	covered	14124	3.40	-2.0	-1.3	-0.8	30.47	34.65	0.903	2.0	iou=0.975 gameOnly=0.5% explorerOnly=0.0%
@@ -189,8 +189,8 @@ L54-orbit	state-nearest	interior	61763	3.05	0.0	0.0	0.1	36.38	45.77	0.915	0.0
 L54-orbit	(game) full frame vs level only	frame	63072	5.44	2.3	2.2	2.0	23.74	24.38	0.875	6.5	otherLayers=9.0%
 L54-conker	view	covered	5888	42.39	50.1	43.9	27.7	12.24	12.49	0.562	48.9	iou=0.981 gameOnly=0.2% explorerOnly=0.0%
 L54-conker	view	interior	5259	43.87	52.4	46.5	29.6	12.02	12.16	0.557	49.2	
-L54-conker	level	covered	5888	5.59	1.3	1.2	0.8	25.91	31.17	0.896	2.4	iou=0.981 gameOnly=0.2% explorerOnly=0.0%
-L54-conker	level	interior	5259	4.68	2.1	2.1	1.8	27.67	32.46	0.931	1.2	
+L54-conker	level	covered	5888	5.60	1.3	1.2	0.9	25.91	31.17	0.896	2.4	iou=0.981 gameOnly=0.2% explorerOnly=0.0%
+L54-conker	level	interior	5259	4.69	2.1	2.1	1.8	27.67	32.46	0.931	1.2	
 L54-conker	state	covered	5888	4.63	-1.0	-1.0	-1.0	26.22	31.92	0.897	2.5	iou=0.981 gameOnly=0.2% explorerOnly=0.0% bestShift=0,0 maeAtBestShift=3.57
 L54-conker	state	interior	5259	3.57	-0.3	-0.3	-0.2	28.35	34.54	0.934	1.3	
 L54-conker	state-bilinear	covered	5888	4.64	-1.0	-1.0	-1.0	26.23	31.92	0.897	2.5	iou=0.981 gameOnly=0.2% explorerOnly=0.0%

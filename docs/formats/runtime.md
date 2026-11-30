@@ -240,21 +240,43 @@ directional `= colour * (amb + (255 - amb) * amount / 256) / 256`, ambient
 `= tint * (amb + (255 - amb) * ambientAmount / 256) / 256`, where `amb` is the ambient dimmed by the actor's floor:
 `light_getAmbientAt` takes `gAmbientColour * (256 - 64 * ((floorMaterial >> 5) & 3)) / 256` (`Actor.floorMaterial`,
 the material word of the floor triangle). 422 of the 97,071 collision map 0 triangles of the US levels have those bits
-(levels 1, 6, 10, 12, 25 and 59). The assembled level takes the material of the map 0 triangle under each placement
-(`viewer/src/formats/level/assemble.ts:floorMaterialAt`: the highest at most 50 units above it; the game's floor probe,
-`collision_findFloorEx`, also tests the objects). In the fidelity captures Conker of `L1` stands on material 0x26
-(bit 5: the ambient times 3/4, in the RAM copy and at his placement), and the `level` variant of `L1-conker` went
-from 15.47 to 9.71 with it; the placement of `L12-actor3` is on 0x4B (half the ambient) but the captured actor has
-walked 353 units off it, onto a floor of material 0, so that row got worse (8.49 to 20.21: the placement is not where
-the actor is). World objects and level meshes get the
-ambient and no directional colour (the world pick passes 0). Local ambient and directional zones (15, 24) depend on
-the position and are not applied (no level of the fidelity scenes has one).
+(levels 1, 6, 10, 12, 25 and 59).
+
+Only the floor probe writes `Actor.floorMaterial` (`collision_findFloorEx`, `collision_findFloorInRange`); it is 0 at
+spawn (`actor_clearSlot`). The probe runs for an actor whose update handler (`gActorUpdateHandlers` by `Actor.type`,
+the spawn record's `interaction_state`) reaches it: `actor_updatePlayer` (type 1; skipped with `noshove` 0x8000) and,
+through `actor_updatePhysics` or directly, `actor_updateFloorAndWalls` (types 2 and 17 `actor_updateCommon`, 12
+`actor_updatePathFollower`, 4 and 33 the projectiles), which returns before the probe with `noshove` 0x8000 (no floor)
+or 0x200000 (a fixed floor height). `noshove` is the spawn record's `objFlags`. The other handlers were not traced; the
+viewer takes their actors as not probing. A cutscene track probes the floor of each actor it moves
+(`cutscene_applyObjectTrack`). The assembled level takes, for a probing placement, the material of the map 0 triangle
+under it: the highest at most `gFloorQueryReach` above it (`viewer/src/formats/level/floor.ts`; 150 in levels 50 and
+51, 85 in a multiplayer game, else 50: `quadtree.c:collision_setFloorReach`). The game's probe also tests the objects
+of map 2, and an actor moves off its placement. The RAM copies of `tools/fidelity` agree: Conker of `L1` (type 1)
+stands on material 0x26 (bit 5: the ambient times 3/4) and the viewer finds it at his placement (`L1-conker` `level`
+15.47 to 9.71); the actor of `L12-actor3` (type 2, `noshove` 0x200C001) stands on the floor of material 0x4B of its
+placement, but with 0x8000 it has no probe, `floorMaterial` 0 and `floorY` -10000, and the viewer does not dim it.
+World objects and level meshes get the ambient and no directional colour (the world pick passes 0). Local ambient and
+directional zones (15, 24) depend on the position and are not applied (no level of the fidelity scenes has one).
 
 **Daylight.** After the setup routine, `game_initLevelSubsystems` calls `light_setDaylight(!(gTaskDoneBits[4] &
-0x80))` (`src/game/Game/LevelInit/levelinit.c`, `src/game/Effects/Light/light.c`). The viewer takes a new game (the
-bit clear, daylight on): in `LEVEL_THE_WINDMILL` `light_setGroupDisabled(10, 1)` turns its five zone lights (group 10)
-off, and there and in `LEVEL_W5_BANK_ENTRANCE` the ambient becomes `gDaylightOnAmbient` (white). The `L6` captures have
-the five lights off.
+0x80))` (`src/game/Game/LevelInit/levelinit.c`, `src/game/Effects/Light/light.c`): a task bit of the story, so day or
+night. `RuntimeState.daylight` chooses; the default is day, a new game (the model view's "Daylight" switch, the
+assembled level's "Daylight" button). The viewer ports the lights (`viewer/src/runtime/lights.ts:lightSetupAt`,
+`model.ts:withDaylight`):
+
+| level | day (`light_setDaylight(1)`) | night (`light_setDaylight(0)`) |
+|---|---|---|
+| `LEVEL_THE_WINDMILL` | group 10 off (`light_setGroupDisabled(10, 1)`), ambient `gDaylightOnAmbient` (white) | group 10 on, ambient `gDaylightOffAmbient` (48, 56, 95) |
+| `LEVEL_W5_BANK_ENTRANCE` | ambient white | ambient 48, 56, 95 |
+| `LEVEL_W1_DOG_FISH`, `LEVEL_W1_BARN_OUTSIDE` | nothing | ambient 48, 56, 95 |
+
+Not ported (they change the sky, which the assembled level builds once from the header): `env_setSky(4)` by day in
+`LEVEL_W1_COG_LAND` and the windmill, `env_setSky(6)` at night in the windmill, the dog fish, the barn outside, the bank
+entrance and cog land, `env_setSky(1)` (the stars) at night in `LEVEL_W1_TRAINING` (`src/game/Env/Sky/sky.c`: a skybox
+level, `skyMode` 4, loads that sky texture set), and the header's background colour, which becomes
+`gDaylightOnBackground` (white) by day in the windmill and the bank entrance and white at night in the four night
+levels. The `L6` captures (a new game) have the windmill's five zone lights off.
 
 **The directional light** comes from the camera. `light_easePlayerLight` (`playerlight.c`) eases
 `gPlayerLightDirs` by 3 % a frame (10 % or at once in some camera modes) towards the camera's pitch and yaw, keeps
@@ -264,10 +286,10 @@ the camera's target to its eye: in all eight level captures of `tools/fidelity` 
 (`viewer/src/formats/model/applyframe.ts:GAME_LIGHT_DIR`, +z in view space; before, it was a guess "slightly above").
 The capture code moves the view matrix, not `Camera.CameraPitch` and `TrueCameraAngle`, so in the actor captures
 the light comes from the game's own camera; `viewer/scripts/fidelity/scenes.ts:gameLightDir` reads the two fields
-from the RAM copy for the `level` variant (`L4-conker` 19.31 to 2.72, the `state` number). In three captures the
-camera turned in the frames before (`L12-actor2`, `L12-actor3`, `L1-actor1`): `gPlayerLightDirs` is 30 to 90 degrees
-behind the fields there, and the eased value gives the `state` numbers (`FIDELITY_LIGHT_DIR=eased`). The viewer has no
-camera history and puts the light at rest.
+from the RAM copy for the `level` variant (`L4-conker` 19.31 to 2.73, the `state` number). In four captures the
+camera turned in the frames before (`L12-actor2`, `L12-actor3`, `L1-actor1`, `L1-conker`): `gPlayerLightDirs` lags
+behind the fields there (30 to 90 degrees in the first three), and the eased value gives the `state` numbers to within
+0.4 (`FIDELITY_LIGHT_DIR=eased`). The viewer has no camera history and puts the light at rest.
 The "viewer preview" light of earlier versions stays as an option; for a level file it is a white ambient, because
 the level meshes' microcode has no directional term ([gfx-ucode.md](gfx-ucode.md), rule 6) and the preview would
 only dim them.
@@ -341,7 +363,11 @@ effects (type 53) of the same list, the swinging lamp models (type 84) after the
 the frame before. A ray (the swinging lamps, the disco ball below) is the triangle test of
 `collision_castRayWorld` (`src/game/Collision/RayWorld/rayworld.s`, `func_150AD364`: the plane hit, the triangle's
 bounds, the nearest distance, an inside test that rejects a point exactly on an edge) over every triangle of
-collision map 0; the routine also tests the objects of map 2, which the viewer leaves out.
+collision map 0. The routine walks the map's quadtree cells along the ray and stops after the first cell with a hit,
+so a triangle of that cell hit beyond it can win over a nearer hit in a later cell, where the viewer takes the nearest
+of all; it then tests the objects of map 2, which the viewer leaves out. Sines and cosines are the game's (libultra
+`sinf` where the C calls it, `math_sin` and `math_cos` of `sincos.s` in `math_mtxRotateRPYF`:
+`viewer/src/runtime/gamemath.ts`), and `math_transformPoint` adds in the order of `transformpoint.s`.
 
 Of the 204 zone lights with a callback in the US ROM, 176 run a ported effect; the other 28 have an effect without an
 update (an event starts it). The jitter lights start at 127, so

@@ -434,38 +434,38 @@ Three changes of 2026-11-29 (R1 of `docs/formats/open-questions.md`; `docs/forma
 
 - The `level` variant of an actor scene takes the directional light from the game's own camera:
   `scenes.ts:gameLightDir` reads `Camera.CameraPitch` and `TrueCameraAngle` of `camera_global_Cameras[0]` from the RAM
-  copy and gives the light the direction `light_easePlayerLight` gives them at rest (`FIDELITY_LIGHT_DIR=view` takes
-  the capture's camera as before; `=eased` takes `gPlayerLightDirs` of the RAM copy). `info.json` has the fields
-  (`gameCamera`).
-- The level start's `light_setDaylight(1)` (a new game): the five zone lights of `LEVEL_THE_WINDMILL` are off, as in the
-  `L6` captures.
-- The floor material's dimming of an actor's ambient (`light_getAmbientAt`): Conker of `L1` stands on material 0x26.
+  copy and gives the light the direction `light_easePlayerLight` gives them at rest, stored as an s8 vector as
+  `gPlayerLightDirs` is (`FIDELITY_LIGHT_DIR=view` takes the capture's camera as before; `=eased` takes
+  `gPlayerLightDirs` of the RAM copy). `info.json` has the fields (`gameCamera`).
+- The level start's `light_setDaylight(1)` (a new game, the default of `RuntimeState.daylight`): the five zone lights
+  of `LEVEL_THE_WINDMILL` are off, as in the `L6` captures.
+- The floor material's dimming of an actor's ambient (`light_getAmbientAt`), for the actors whose update runs the
+  floor probe (`viewer/src/formats/level/floor.ts`): Conker of `L1` stands on material 0x26 (dimmed); the actor of
+  `L12-actor3` stands on 0x4B but has `noshove` 0x8000, no probe and `floorMaterial` 0 (not dimmed).
 
 The light callbacks that follow a world object or a lamp, and the disco ball zone, are ported too, but no level of the
 scene set has one that is on (the windmill's are off by daylight), so no row moved by them.
 
 The `level` variant, `interior` `mae` (no other row moved: the `state` mean stays 3.30, the `view` mean 20.84):
 
-| Scene | before | game camera | all three | `level` with `=eased` | `state` |
+| Scene | before | game camera only | all three | all three, `=eased` | `state` |
 | --- | --- | --- | --- | --- | --- |
-| `L4-conker` | 19.31 | 2.72 | 2.72 | | 2.72 |
-| `L12-actor1` | 13.75 | 3.52 | 3.52 | | 3.52 |
-| `L6-conker` | 23.03 | 8.81 | 3.69 | 8.81 (before the daylight) | 3.69 |
-| `L54-conker` | 21.73 | 4.68 | 4.68 | 4.69 | 3.57 |
-| `L1-actor1` | 41.42 | 8.86 | 8.86 | 3.32 | 3.04 |
-| `L1-conker` | 18.27 | 15.47 | 9.71 | 10.60 (before the floor) | 2.99 |
-| `L12-actor2` | 28.44 | 15.56 | 15.56 | 4.39 | 4.05 |
-| `L12-actor3` | 25.79 | 8.49 | 20.21 | 2.86 (before the floor) | 2.86 |
-| `L6-conker-fog` | 104.73 | 99.87 | 99.87 | | 2.42 |
+| `L4-conker` | 19.31 | 2.72 | 2.73 | 2.73 | 2.72 |
+| `L12-actor1` | 13.75 | 3.52 | 3.52 | 3.52 | 3.52 |
+| `L6-conker` | 23.03 | 8.81 | 3.69 | 3.69 | 3.69 |
+| `L54-conker` | 21.73 | 4.68 | 4.69 | 4.69 | 3.57 |
+| `L1-actor1` | 41.42 | 8.86 | 8.91 | 3.32 | 3.04 |
+| `L1-conker` | 18.27 | 15.47 | 10.01 | 3.12 | 2.99 |
+| `L12-actor2` | 28.44 | 15.56 | 15.23 | 4.39 | 4.05 |
+| `L12-actor3` | 25.79 | 8.49 | 8.46 | 2.86 | 2.86 |
+| `L6-conker-fog` | 104.73 | 99.87 | 99.87 | 99.87 | 2.42 |
 
-The mean of the nine went from 32.94 to 18.76. What is left:
+The mean of the nine went from 32.94 to 17.46 (14.24 with `=eased`). What is left:
 
-- `L12-actor2`, `L12-actor3` and `L1-actor1`: the game's camera turned in the frames before the capture, and the light,
-  eased 3 % a frame, is 30 to 90 degrees behind it (`gPlayerLightDirs`). With the eased direction these rows are at
-  `state`; the viewer has no camera history.
-- `L12-actor3`: its placement is on material 0x4B (half the ambient), but the captured actor walked 353 units off it,
-  onto material 0. The `level` variant lights the placement, not the actor.
-- `L1-conker`: two of its four point lights are jitter lights in another phase (random, R1(e)).
+- `L12-actor2`, `L12-actor3`, `L1-actor1` and `L1-conker`: the game's camera turned in the frames before the capture,
+  and the light, eased 3 % a frame, is behind it (`gPlayerLightDirs`). With the eased direction these rows are within
+  0.4 of `state`; the viewer has no camera history.
+- `L54-conker`: 1.1 above `state` with either direction (not studied).
 - `L6-conker-fog`: the forced fog of the scene is in the capture only.
 
 ### What the tool found, and what is fixed
@@ -654,8 +654,9 @@ others 3.78.
    +2.9 out of the renderer, made them darker still: with `--clip 0 --rdp-math 0` they are at the numbers of
    "Run-time lights" (`L4-level` 3.99, `L47-level` 9.29, `L54-level` 5.17). The actor scenes' `level` variant takes
    the directional light from the game's camera now ("Run-time lights: the game's camera and the lights that
-   follow"): `L4-conker` and `L12-actor1` are at `state`; the rest is the light's easing after a camera turn, a
-   placement the actor has walked off, and random light phases. The model view itself has no place in a level:
+   follow"): `L4-conker`, `L6-conker` and `L12-actor1` are at `state`; nearly all the rest is the light's easing
+   after a camera turn (with `gPlayerLightDirs` of the RAM copy the rows are within 0.4 of `state`, but `L54-conker`
+   1.1). The model view itself has no place in a level:
    its `view` rows stay at 22 to 107. Open items: `docs/formats/open-questions.md`, R1.
 2. Objects and actors are not in the level geometry view (missing objects). Evidence: `otherLayers` is 5 %
    to 75 % of the frame. The assembled level view will cover this.
