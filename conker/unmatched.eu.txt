@@ -35,7 +35,6 @@ game/Script/CutsceneCmd/cutscenecmd
 game/Script/MiscCmd/misccmd
 game/Swarm/SwarmCentre/swarmcentre
 game/Text/TextQueue/textqueue
-game/Zone/ZoneState/zonestate
 init/Audio/AdpcmLoad/adpcmload
 init/Audio/AudioMgr/audiomgr
 init/Audio/SeqPlayer/seqplayer

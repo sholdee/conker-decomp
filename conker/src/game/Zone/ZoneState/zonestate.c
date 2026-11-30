@@ -38,6 +38,7 @@ static u8 D_800D3280[0x80];   /* not referenced; neither this build nor the Octo
 #include "conker/view.h"
 #include "conker/zone.h"
 #include "piint.h"
+#include "version.h"
 
 
 
@@ -702,11 +703,19 @@ void zone_applyEffect(TriggerZone *zone, Actor *actor, s32 unk127, s64 prevBits)
     case 6: {
         u8 *timer = &gEffectZoneTimer;
         if (!(prevBits & 1)) {
+#if VERSION == VERSION_EU
+            *timer = 25; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
             *timer = 30;
+#endif
             sound_playActorSound1(0x66F, actor, 0x5DC0, 0x190, 0x1F4);
         }
         *timer += gFrameTicks;
+#if VERSION == VERSION_EU
+        if (*timer >= 26) {
+#else
         if (*timer >= 31) {
+#endif
             if (actor->underwaterTime > 1440) {
                 actor->underwaterTime = 1200;
             } else if (actor->underwaterTime < 241) {
