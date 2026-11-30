@@ -85,11 +85,16 @@ export interface Decoded<T = unknown> {
   value: T;
   /** Byte ranges of the (decompressed) data the decoder accounts for. */
   covered: Range[];
-  /** Identified-but-unused ranges (padding, dead data). Count as covered for "100%". */
+  /**
+   * Filler or proven-unused bytes whose content is known (zero fill, records no code reads). Merged into covered: they
+   * count as decoded. Not the same as `dead`.
+   */
   padding?: Range[];
   /**
-   * Proven dead data whose content is not decoded: bytes the game provably never uses, whose own format no evidence
-   * fixes (for example a texture file the game never loads). Counts as identified, never as decoded.
+   * Identified dead data: bytes with a proof that the game never uses them (for textures, a never-drawn load verdict)
+   * and a reading that is guessed or not counted, so no evidence fixes their content (for example a texture file the
+   * game never loads). Counts as identified, never as decoded. Only under this rule (docs/formats/textures.md,
+   * "Guesses"); the proofs exist for US only.
    */
   dead?: Range[];
   warnings?: string[];

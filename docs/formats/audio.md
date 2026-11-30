@@ -77,7 +77,7 @@ The sound player does the same for a sound effect with `_bnkfPatchSound(snd, snd
 `s16 book[npredictors][order][8]`. `ALADPCMloop` (0x2C): `u32 start, end, count`
 (0xFFFFFFFF = forever, the only value used), `s16 state[16]`.
 
-### The `unk14` list (dead data)
+### The `unk14` list (never read)
 
 25 US wave tables (24 on ECTS; all sound effects 1331–1630) have `unk14 != 0`. It points (blob
 relative) at a list of 6-byte entries `{u16 sample, u16 0x4200, u16 flag}` ended by `u16 0xFFFF`

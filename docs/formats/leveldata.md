@@ -157,7 +157,7 @@ value in `unread` (10 such zones on US).
   sprite texture), 0xFF = unused; `flags & 0xFF7F` is the slot's kind rows, bit 0x80 its parity phase.
 - **Index 7** is present in 10 US levels, always one 0x18-byte record, and nothing reads it. Its bytes have the
   AimPointDef shape (a position, then the same radius-like values in every level that has one, and a zero word);
-  the decoder shows them that way and counts them as padding (dead data).
+  the decoder shows them that way and counts them as padding (proven-unused bytes whose content is known).
 
 ## Sky data (bank 0x0D)
 

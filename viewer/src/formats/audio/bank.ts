@@ -203,7 +203,7 @@ function readWave(b: Uint8Array, rel: number, o: number, c: Claims): Wave {
   const w: Wave = { base, len, type, used: 0, samples: 0 };
   if (type === AL_ADPCM_WAVE) {
     if (extOff) {
-      // src: src/libultra/audio/bnkf.c:_bnkfPatchWaveTable (wave->unk14 = 0: dead data)
+      // src: src/libultra/audio/bnkf.c:_bnkfPatchWaveTable (wave->unk14 = 0: never read, padding)
       const xo = rel + extOff;
       const entries: { sample: number; word: number; flag: number }[] = [];
       let p = xo;

@@ -185,7 +185,7 @@ export function parseSeqFile(buf: Uint8Array): ParsedSeqFile {
         // +4 and [3] is only an address (&events[3]). Every type / delta is a constant (type -j,
         // delta 0, checked here), so bytes 0-1 count as covered as checked constants and bytes 2-3 of
         // [0..2] as read values. [3].value (0, or -1 in 2 US lists) and all u.args bytes 4-7 are never
-        // read: dead data, kept as padding.
+        // read: proven unused, kept as padding.
         // src: seqevents.c:cutscene_findEvent, cutscene_dispatchEvents; sequence.c:cutscene_computeEndTime
         const h = list[j];
         if (h.type !== -j || h.delta !== 0 || (j === 3 && h.value !== 0 && h.value !== -1))

@@ -260,7 +260,7 @@ export interface FramesLayout {
   covered: Range[];
   padding: Range[];
   warnings: string[];
-  /** Facts about proven dead bytes (counted as padding), for the view. */
+  /** Facts about proven-unused bytes (counted as padding), for the view. */
   notes: string[];
 }
 
@@ -295,7 +295,7 @@ export function framesLayout(h: AnimHeader, frames: Uint8Array, numFrames: numbe
     const s = i * h.frameSize;
     if (isFill(frames, s, s + h.frameSize, 0)) padding.push({ start: s, end: s + h.frameSize });
   }
-  // The tail of a frame past frameBytes is dead data: actor_loadAnimFrames copies header[5] bytes per stored frame (the
+  // The tail of a frame past frameBytes is never read (padding): actor_loadAnimFrames copies header[5] bytes per stored frame (the
   // only reader of frameRom), but the asm consumes exactly the 6-byte translations and the header's channel widths:
   // src: bonemtxeval.s:func_150A8B00 (t4 += 6 per translated bone) and func_150A8BEC on (each channel shifts the 64-bit
   // window left by its width, dsllv; bits past the last channel are never shifted into a value). So the tail counts as
@@ -313,7 +313,7 @@ export function framesLayout(h: AnimHeader, frames: Uint8Array, numFrames: numbe
     }
   }
   if (unread) warnings.push(`${unread} frames have non-zero bytes past the ${h.frameBytes} the decoder reads`);
-  else if (tails) notes.push(`${tails} frames have non-zero bytes past the ${h.frameBytes} that the game's bit reader consumes (dead data)`);
+  else if (tails) notes.push(`${tails} frames have non-zero bytes past the ${h.frameBytes} that the game's bit reader consumes (never read, counted as padding)`);
   const end = stored * h.frameSize;
   if (end < frames.length) {
     if (isFill(frames, end, frames.length, 0)) padding.push({ start: end, end: frames.length });
