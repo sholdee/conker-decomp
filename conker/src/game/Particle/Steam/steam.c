@@ -226,7 +226,7 @@ s32 particle_wobbleSteamSize(SteamParticle *particle, Vec3f *prevPos) {
  * and either bounces (WOBBLE_FLAG_BOUNCE) or bursts into smaller effects. Returns 0 when the particle is gone.
  */
 u8 particle_steamFloorHit(SteamParticle *particle, Vec3f *prevPos) {
-    volatile u8 alive; // matching: IDO keeps the result in its stack slot and reloads it after each call
+    u8 alive;
     Vec3f point;
     SteamWobble *wobble;
     f32 avgScale;

@@ -316,7 +316,6 @@ void hud_updateBubbles(void) {
             {
                 s32 size;
                 s32 j;
-                s32 y;
 
                 dt = gFrameTicks;
                 j = 0;
@@ -328,11 +327,14 @@ void hud_updateBubbles(void) {
                     }
                     p->accel = v;
                 }
-                y = p->y;
-                y -= (dt * p->accel) >> 4;
-                // matching: volatile keeps the size load after the y store
-                *(volatile s16 *)&p->y = y;
-                size = *(volatile s16 *)&p->size;
+                {
+                    s32 y;
+
+                    y = p->y;
+                    y -= (dt * p->accel) >> 4;
+                    p->y = y;
+                }
+                size = p->size;
                 if (dt > 0) {
                     do {
                         j++;
