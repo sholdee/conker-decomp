@@ -53,6 +53,7 @@ f32 *gCutsceneIrisY;          // cutscene iris: hole y, percent of the view heig
 #include "conker/texture.h"
 #include "conker/view.h"
 #include "libc/string.h"
+#include "version.h"
 
 // matching: IDO orders the index addu as the original only when indexing through this (no-op) cast
 #define gRenderViews ((RenderView *)gViews) // matching: the no-op cast changes the code; plain gViews mismatches
@@ -747,7 +748,11 @@ void screen_updateIrises(void) {
                 } else {
                     gIrisClosures[i] = 0.9f;
                     gIrisTracking[i] = 3;
+#if VERSION == VERSION_EU
+                    gIrisHoldFrames[i] = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
                     gIrisHoldFrames[i] = 60;
+#endif
                 }
             } else if (gIrisTracking[i] == 3) {
                 if (gFrameTicks < gIrisHoldFrames[i]) {

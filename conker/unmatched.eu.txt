@@ -29,7 +29,6 @@ game/Particle/RegionEmitter/regionemitter
 game/Particle/SideDust/sidedust
 game/Path/PathGraph/pathgraph
 game/Save/FrontEnd/frontend
-game/Screen/ViewEffects/vieweffects
 game/Script/CutsceneCmd/cutscenecmd
 game/Script/MiscCmd/misccmd
 game/Swarm/SwarmCentre/swarmcentre
