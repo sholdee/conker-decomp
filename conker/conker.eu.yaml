@@ -1047,7 +1047,7 @@ segments:
       - {start: 0x22B730, type: .data, name: game/Actor/MovementHit/movementhit, linker_section_order: .rodata}
       - {start: 0x22B770, type: .data, name: game/Event/TimedEvent/timedevent, linker_section_order: .rodata}
       - {start: 0x22BD50, type: .data, name: game/Script/ObjScript/objscript, linker_section_order: .rodata}
-      - {start: 0x22C0C0, type: .data, name: game/Anim/AnimPlayback/animplayback, linker_section_order: .rodata}
+      - {start: 0x22C0C0, type: .data, name: game_22B560, linker_section_order: .rodata}
       - {start: 0x22C1A0, type: .data, name: game/Actor/KillRespawn/killrespawn, linker_section_order: .rodata}
       - {start: 0x22C1C0, type: .data, name: game/Anim/IdleAnim/idleanim, linker_section_order: .rodata}
       - {start: 0x22C280, type: .data, name: game/Collision/HitSphere/hitsphere, linker_section_order: .rodata}
@@ -1290,8 +1290,8 @@ segments:
       - [0x23F050, .rodata, game/Actor/MovementHit/movementhit]
       - [0x23F070, .rodata, game/Event/TimedEvent/timedevent]
       - [0x23F760, .rodata, game/Script/ObjScript/objscript]
-      - [0x23F850, .rodata, game/Anim/AnimPlayback/animplayback]
-      - [0x240AE0, rodata]  # 0x10 bytes that no US object has
+      - [0x23F850, .rodata, game_22B560]
+      - [0x240AE0, .rodata, game/Anim/AnimPlayback/animplayback]
       - [0x240AF0, .rodata, game/Actor/ObjectSize/objectsize]
       - [0x240CE0, .rodata, game/Actor/KillRespawn/killrespawn]
       - [0x240EF0, .rodata, game/Face/Expression/expression]

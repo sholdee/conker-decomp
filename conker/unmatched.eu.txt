@@ -4,7 +4,6 @@
 # The list only shrinks: CONTRIBUTING.md, "Versions".
 game/Actor/Follower/follower
 game/Actor/Movement/movement
-game/Anim/AnimPlayback/animplayback
 game/Anim/IdleAnim/idleanim
 game/Collision/Spawn/spawn
 game/Cutscene/SeqEvents/seqevents

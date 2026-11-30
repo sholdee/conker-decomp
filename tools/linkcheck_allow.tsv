@@ -14,10 +14,6 @@ build/asm/data/2C960.rodata.s.o	.rodata	0x978	0x10042A1F	RSP microcode (extracte
 build/asm/header.s.o	.data	0x8	0x80001000	ROM header: the boot entry point (init is always at ROM 0x1000)
 build/src/game/Actor/Movement/movement.c.o	.rodata	0xC4	0x8000A000	byte table or packed constant
 build/src/game/Aim/AimUpdate/aimupdate.c.o	.data	0x88	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Anim/AnimPlayback/animplayback.c.o	.rodata	0x4	0x80014000	byte table or packed constant
-build/src/game/Anim/AnimPlayback/animplayback.c.o	.rodata	0xC	0x8000C001	byte table or packed constant
-build/src/game/Anim/AnimPlayback/animplayback.c.o	.rodata	0x888	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Anim/AnimPlayback/animplayback.c.o	.rodata	0xFC0	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
 build/src/game_22B560.c.o	.rodata	0x4	0x80014000	byte table or packed constant
 build/src/game_22B560.c.o	.rodata	0xC	0x8000C001	byte table or packed constant
 build/src/game_22B560.c.o	.rodata	0x888	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
