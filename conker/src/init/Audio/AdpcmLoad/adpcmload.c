@@ -1,13 +1,14 @@
 #include "n_synthInternals.h"
 #include <R4300.h>
 #include "conker/boot.h"
+#include "version.h"
 
 #define ADPCMFBYTES 9
 #define LFSAMPLES 4
 
 static Acmd *_decodeChunk(Acmd *p, N_PVoice *f, s32 nframes, s32 nbytes, s16 dmemOut, s16 dmemIn, s32 flags);
 
-/* n_alAdpcmPull, with Rare's no-wavetable silence path and a debug trap on a
+/* n_alAdpcmPull, with Rare's no-wavetable silence path and a debug trap (EU: silence) on a
  * codebook outside the first 8MB of RDRAM. */
 Acmd *n_alAdpcmPull(N_PVoice *f, s16 *outp, s32 outCount, Acmd *p) {
     Acmd *ptr = p;
@@ -37,8 +38,13 @@ Acmd *n_alAdpcmPull(N_PVoice *f, s16 *outp, s32 outCount, Acmd *p) {
     }
 
     if (K0_TO_PHYS(e->dc_table->waveInfo.adpcmWave.book->book) > 0x800000) {
+#if VERSION == VERSION_EU
+        aClearBuffer(ptr++, *outp, outCount << 1); /* EU outputs silence instead of the debug trap */
+        return ptr;
+#else
         gDebugStatusCode = 0xF000003;
         boot_debugTrap();
+#endif
     }
 
     n_aLoadADPCM(ptr++, e->dc_bookSize, K0_TO_PHYS(e->dc_table->waveInfo.adpcmWave.book->book));
