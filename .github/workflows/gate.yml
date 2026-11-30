@@ -26,8 +26,9 @@
 #   isolated mode from a read-only mount. linkcheck fails if an address-named symbol is not at its address (the sha1 cannot
 #   see .bss), on pinned addresses, and on pointers or jumps written as numbers.
 # - tools/assetids.py --check also runs from the trusted checkout. Only if it fails and the change
-#   modifies the script does the change's own copy check the committed outputs, inside the toolchain
-#   container with `--network none` and read-only mounts, and the job prints a notice for the reviewer.
+#   modifies the script (since its merge base, found before the build) does the change's own copy check
+#   the committed outputs, inside the toolchain container with `--network none` and read-only mounts,
+#   and the job prints a notice for the reviewer.
 # - The build itself (Makefiles, splat and its extensions, the compression tools, the submodules) runs
 #   from the pull request. The summary lists every such file the pull request changes, for review by
 #   hand; `tools/**` covers all of the build scripts and the submodule pointers.
@@ -170,6 +171,33 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Runs before the build, so that nothing the build writes can change what host-side git reads here.
+      - name: Find whether the change modifies tools/assetids.py
+        if: github.event_name == 'pull_request_target' && matrix.version == 'us'
+        # "Modifies" is decided against the merge base of the pull request, not the base branch's newest
+        # commit: a branch need not be up to date to merge, and a copy that differs only because the base
+        # branch's script moved on is not a change to the script. The merge base comes from the compare
+        # API (read-only token), the blobs from git. The result is a file that the asset-id step reads.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REPO: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/assetids-own"
+          merge_base=$(gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" --jq .merge_base_commit.sha) || merge_base=
+          if [ -z "$merge_base" ] || ! git -C test fetch --quiet --no-tags --depth=1 "$BASE_REPO" "$merge_base"; then
+            echo "::warning::Could not find the merge base; the asset-id check uses the base branch's script only."
+            exit 0
+          fi
+          old=$(git -C test rev-parse --verify --quiet "$merge_base:tools/assetids.py") || old=none
+          new=$(git -C test rev-parse --verify --quiet "HEAD:tools/assetids.py") || new=none
+          echo "tools/assetids.py: merge base $merge_base has $old, the change has $new"
+          if [ "$new" != none ] && [ "$new" != "$old" ]; then
+            git -C test show "HEAD:tools/assetids.py" > "$RUNNER_TEMP/assetids-own/assetids.py"
+          fi
+
       - name: Build offline
         run: |
           cp "$RUNNER_TEMP"/baserom.*.z64 test/
@@ -267,7 +295,8 @@ jobs:
         # writes from the change's config/ (compressed.<v>.yaml, assetids.txt), and every id in symbol form
         # must be used in conker/src. The check starts once the base branch has the script.
         # A change to the generator changes what it writes, so the trusted script cannot pass it. Only then,
-        # if the trusted check fails and the change modifies tools/assetids.py, the change's own script
+        # if the trusted check fails and the change modifies tools/assetids.py (since its merge base, found
+        # before the build), the change's own script
         # checks its committed outputs. It is code under test, so it runs only in the toolchain container
         # with --network none, on a read-only copy of the committed blobs, and with no secrets. The notice
         # tells the reviewer to read the generator's diff (CONTRIBUTING.md, "Asset ids").
@@ -280,9 +309,8 @@ jobs:
             if python3 -I trusted/tools/assetids.py --repo "$RUNNER_TEMP/assetids" --check; then
               exit 0
             fi
-            mkdir -p "$RUNNER_TEMP/assetids-own"
-            if ! git -C test show HEAD:tools/assetids.py > "$RUNNER_TEMP/assetids-own/assetids.py" \
-                || cmp -s "$RUNNER_TEMP/assetids-own/assetids.py" trusted/tools/assetids.py; then
+            # written before the build, only for a pull request that modifies the script since its merge base
+            if [ ! -f "$RUNNER_TEMP/assetids-own/assetids.py" ]; then
               echo "::error::The asset-id files are not what the base branch's tools/assetids.py writes; run it."
               exit 1
             fi
@@ -290,7 +318,9 @@ jobs:
             docker run --rm --network none --user "$(id -u):$(id -g)" \
               --volume "$RUNNER_TEMP/assetids:/repo:ro" --volume "$RUNNER_TEMP/assetids-own:/own:ro" \
               "$IMAGE" python3 -I /own/assetids.py --repo /repo --check
-            echo "::notice title=Asset-id generator changed::This change modifies tools/assetids.py and its outputs. The base branch's script does not accept them; the change's own script does. Review the generator's diff by hand."
+            msg="This change modifies tools/assetids.py and its outputs. The base branch's script does not accept them; the change's own script does. Review the generator's diff by hand."
+            echo "::notice title=Asset-id generator changed::$msg"
+            { echo "### Asset-id generator changed"; echo "$msg"; } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::notice::The base branch has no tools/assetids.py yet; this check starts after it merges."
           fi

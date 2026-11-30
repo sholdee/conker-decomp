@@ -40,9 +40,12 @@ succeeds only when every version's job succeeds; it is the check that a pull req
 
 CI uses the check scripts of the base branch, not the copies in your change. If you change a check,
 the new version applies only after it is merged. There is one exception. If your change modifies
-`tools/assetids.py` and the base branch's copy rejects the outputs, CI runs your copy in the sandboxed
+`tools/assetids.py` (compared with the merge base of your pull request) and the base branch's copy
+rejects the outputs, CI runs your copy in the sandboxed
 container. The check passes if your copy accepts the outputs that you committed. CI then prints a
-notice, so the reviewer reads the generator's diff.
+notice in the job summary, so the reviewer reads the generator's diff. A branch whose copy differs only
+because the base branch's script changed after the branch started gets no such exception: update the
+branch.
 
 Run the same build locally before you open a pull request. [README.md](README.md) has the commands.
 The IDO warning count is correct only after a clean build of the objects.
