@@ -3641,18 +3641,14 @@ void func_15073A50(void) {
 
 /* Unpacks gEventParam into mv->ropeSwingForce (low half, as f32), ropeSwingAngle and ropeSwingTimer (top bytes). */
 void event_setRopeSwing(void) {
-    s32 *param;
-    Actor **objp;
     f32 force;
     f32 swingAngle;
 
-    param = &gEventParam; // matching: both globals are accessed through pointer locals
-    objp = &gCurrentActor;
-    force = *param & 0xFFFF;
-    (*objp)->mv->ropeSwingForce = force;
-    swingAngle = (*param >> 16) & 0xFF;
-    (*objp)->mv->ropeSwingAngle = swingAngle;
-    (*objp)->mv->ropeSwingTimer = (*param >> 24) & 0xFF;
+    force = gEventParam & 0xFFFF;
+    gCurrentActor->mv->ropeSwingForce = force;
+    swingAngle = (gEventParam >> 16) & 0xFF;
+    gCurrentActor->mv->ropeSwingAngle = swingAngle;
+    gCurrentActor->mv->ropeSwingTimer = (gEventParam >> 24) & 0xFF;
 }
 
 void event_updateIdle(void) {
