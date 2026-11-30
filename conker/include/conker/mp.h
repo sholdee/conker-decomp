@@ -9,6 +9,7 @@
  * that these files define, grouped by file in address order:
  *   game/Mp/Race/race.c
  *   game/Mp/MpGame/mpgame.c
+ *   game/Mp/LinkGroupOps/linkgroupops.c
  */
 
 /* A circular area registered with mp_addZone. */
@@ -193,9 +194,6 @@ s32 mp_takeOverPlayer(s32 player, s32 source);
 void mp_sendPlayerCommand(s32 player, s32 id, s32 param);
 void mp_sendPlayerCommand14(s32 player, s32 param);
 void mp_sendPlayerCommand61(s32 player, s32 param);
-s32 mp_findLinkedEntry(u16 type, u16 id, u16 kind);
-void mp_clearLinkGroup(s32 index);
-void mp_fireLinkGroup(u16 type, u16 id);
 extern f32 gBotTargetDistScales[5];
 extern s16 gBotAimTimeLimits[5]; /* aim time limit, -1 = none */
 extern s8 gBotAttackIntervals[5];
@@ -206,5 +204,10 @@ extern s8 D_800872F0[5];
 extern f32 gBotAimRates[5]; /* aim rate */
 extern f32 D_8008730C[5]; /* not referenced by any code */
 extern s16 gBotAttackTimeLimits[5][3]; /* [level][range] attack timer limit */
+
+/* game/Mp/LinkGroupOps/linkgroupops.c */
+s32 mp_findLinkedEntry(u16 type, u16 id, u16 kind);
+void mp_clearLinkGroup(s32 index);
+void mp_fireLinkGroup(u16 type, u16 id);
 
 #endif

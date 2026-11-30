@@ -5,6 +5,7 @@
 #include "conker/gfx.h"
 #include "conker/prop.h"
 #include "conker/save.h"
+#include "version.h"
 
 
 /* Behaviour scratch state (WorldObject.touch) of the swinging object. */
@@ -37,25 +38,47 @@ void prop_updateClock(WorldObject *minuteHand) {
     s32 second;
     f32 hourAngle;
 
+    // The time (moveData.word) counts frames: 50 a second in EU, 60 in US (presumably for PAL's 50 Hz).
+#if VERSION == VERSION_EU
+    oldMinute = minuteHand->moveData.word / 3000 % 60;
+#else
     oldMinute = minuteHand->moveData.word / 3600 % 60;
+#endif
     if (!CLOCK_WORK(minuteHand)->synced && gSavedScore != 0) {
         CLOCK_WORK(minuteHand)->synced = 1;
         minuteHand->moveData.word = gSavedScore * 180 % (12 * 60 * 60);
-        minuteHand->moveData.word *= 60; // matching: a separate statement (one expression mismatches)
+        // matching: a separate statement (one expression mismatches)
+#if VERSION == VERSION_EU
+        minuteHand->moveData.word *= 50;
+        oldMinute = minuteHand->moveData.word / 3000 % 60;
+#else
+        minuteHand->moveData.word *= 60;
         oldMinute = minuteHand->moveData.word / 3600 % 60;
+#endif
     }
     if (oldMinute < 0) {
         oldMinute += 60;
     }
     minuteHand->moveData.word += gFrameTicks;
+#if VERSION == VERSION_EU
+    if (minuteHand->moveData.word >= 12 * 60 * 60 * 50) {
+        minuteHand->moveData.word -= 12 * 60 * 60 * 50;
+    }
+    second = minuteHand->moveData.word / 50;
+#else
     if (minuteHand->moveData.word >= 12 * 60 * 60 * 60) {
         minuteHand->moveData.word -= 12 * 60 * 60 * 60;
     }
     second = minuteHand->moveData.word / 60;
+#endif
     minute = second / 60;
     hourAngle = (second / 300) * 2.5f;
     if (hourAngle > 360.0f) {
+#if VERSION == VERSION_EU
+        minuteHand->moveData.word -= 12 * 60 * 60 * 50;
+#else
         minuteHand->moveData.word -= 12 * 60 * 60 * 60;
+#endif
     }
     minute = minute % 60;
     if (minute < 0) {
@@ -87,7 +110,11 @@ void prop_updateClock(WorldObject *minuteHand) {
 void prop_swingClockPendulum(WorldObject *obj) {
     f32 rot;
 
+#if VERSION == VERSION_EU
+    SWING_WORK(obj)->phase += (3.1415927f * gFrameTicks) / 50.0f; /* the same period at PAL's 50 Hz, presumably */
+#else
     SWING_WORK(obj)->phase += (3.1415927f * gFrameTicks) / 60.0f;
+#endif
     rot = cosf(SWING_WORK(obj)->phase) * 10.0f;
     obj->spinX = obj->t - rot;
     obj->t = rot;
@@ -103,44 +130,4 @@ void prop_swingClockPendulum(WorldObject *obj) {
             gfx_playObjectSound(obj, 0x4CB, 12000, 200, 1000, 4);
         }
     }
-}
-
-/*
- * Tests the point (x, y, z) against a view frustum given by the view matrix `mtx`: depth must lie in
- * [nearZ, farZ] and the projected offsets within depth * slopeX / slopeY. Returns 1 when outside, else 0
- * and (optionally) how far inside the frustum the point lies horizontally / vertically.
- */
-s32 prop_isOutsideFrustum(MtxF mtx, f32 x, f32 y, f32 z, f32 nearZ, f32 farZ, f32 slopeX, f32 slopeY,
-                  f32 *marginX, f32 *marginY) {
-    f32 offsetY;
-    f32 offsetX;
-    f32 depth;
-
-    depth = -((mtx[0][2] * x) + (mtx[1][2] * y) + (mtx[2][2] * z) + mtx[3][2]);
-    if (depth < nearZ) {
-        return 1;
-    }
-    if (farZ < depth) {
-        return 1;
-    }
-
-    offsetX = (mtx[0][0] * x) + (mtx[1][0] * y) + (mtx[2][0] * z) + mtx[3][0];
-    offsetX = fabsf(offsetX) * slopeX;
-    if (depth < offsetX) {
-        return 1;
-    }
-
-    offsetY = (mtx[0][1] * x) + (mtx[1][1] * y) + (mtx[2][1] * z) + mtx[3][1];
-    offsetY = fabsf(offsetY) * slopeY;
-    if (depth < offsetY) {
-        return 1;
-    }
-
-    if (marginX != NULL) {
-        *marginX = 1.0f - (offsetX / depth);
-    }
-    if (marginY != NULL) {
-        *marginY = 1.0f - (offsetY / depth);
-    }
-    return 0;
 }

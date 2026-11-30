@@ -14,6 +14,7 @@ WaveSample *gWaveChainSamples[8];
 #include "conker/gfx.h"
 #include "conker/prop.h"
 #include "conker/sound.h"
+#include "version.h"
 
 /* The static parameters of each wave chain (game/Prop/WaveChainStart/wavechainstart starts a chain with one of them); scale is 1 / minZ. */
 WavePreset gWaveChainPresets[4] = {
@@ -84,7 +85,12 @@ void prop_updateWaveChains(void) {
                 gWaveChainPresets[gWaveChainPresetIds[chain]].soundTimer = 0;
             }
             if (falling && gWaveChainPresets[gWaveChainPresetIds[chain]].soundTimer == 0) {
+#if VERSION == VERSION_EU
+                /* 5/6 of US, presumably for PAL's 50 Hz */
+                gWaveChainPresets[gWaveChainPresetIds[chain]].soundTimer = (math_random() & 0x3F) + 150;
+#else
                 gWaveChainPresets[gWaveChainPresetIds[chain]].soundTimer = (math_random() & 0x3F) + 180;
+#endif
                 if (gWaveChainPresetIds[chain] == 2 || gWaveChainPresetIds[chain] == 3) {
                     sound_playAt((math_random() & 8) + 0x507, 0x5DC0, 0, 0, 0,
                                   movement_obj[lastActor - 1].xpos, movement_obj[lastActor - 1].ypos,

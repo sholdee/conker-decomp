@@ -18,6 +18,7 @@
 #include "conker/text.h"
 #include "conker/trail.h"
 #include "conker/view.h"
+#include "version.h"
 
 // matching: IDO orders the index addu as the original only when indexing through this (no-op) cast
 #define VIEWS ((RenderView *)gViews)
@@ -508,7 +509,12 @@ s32 mp_update(void) {
         for (j = 0; j <= gScreenLayout; j++) {
             if (movement_obj[j].team == 0) {
                 vp = &VIEWS[j];
+#if VERSION == VERSION_EU
+                /* frames to seconds at PAL's 50 Hz, presumably */
+                text_printAt(vp->left + half, vp->top + 6.0f, 1, "%d", countdowns[j] / 50);
+#else
                 text_printAt(vp->left + half, vp->top + 6.0f, 1, "%d", countdowns[j] / 60);
+#endif
             }
         }
 
@@ -1528,7 +1534,11 @@ s32 mp_releaseSlot(s32 player, s32 mode) {
             gMpGame->slotSpawn[slot] = -1;
             next = gMpGame->respawnDelay;
             if (mode == 1) {
+#if VERSION == VERSION_EU
+                gMpGame->slotDropTimer[slot] = 250; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
                 gMpGame->slotDropTimer[slot] = 300;
+#endif
                 obj = &movement_obj[player];
                 next = 4;
                 gMpGame->slotDropX[slot] = obj->xpos;
@@ -1650,9 +1660,17 @@ s32 mp_updatePickups(void) {
                 }
                 movement_obj[i].mv->tankFlags = cur;
                 if (cur == 1) {
+#if VERSION == VERSION_EU
+                    movement_obj[i].mv->itemRemaining = 500; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
                     movement_obj[i].mv->itemRemaining = 600;
+#endif
                 } else if (cur == 0x80) {
+#if VERSION == VERSION_EU
+                    movement_obj[i].mv->itemRemaining = 1500;
+#else
                     movement_obj[i].mv->itemRemaining = 1800;
+#endif
                     actor_startFogPulse(&movement_obj[i], 0, 0, 0xFF, 0xBF, 4);
                 } else if (cur == 0x10) {
                     movement_obj[i].mv->itemRemaining = 3;
@@ -1823,9 +1841,17 @@ s32 mp_updatePickups(void) {
                 if (kind == 0xB8) {
                     if (items[i] == (pp = movement_obj[j].mv->tankFlags)) { // matching: the u16 temporary
                         if (items[i] == 1) {
+#if VERSION == VERSION_EU
+                            movement_obj[j].mv->itemRemaining = 500; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
                             movement_obj[j].mv->itemRemaining = 600;
+#endif
                         } else if (items[i] == 0x80) {
+#if VERSION == VERSION_EU
+                            movement_obj[j].mv->itemRemaining = 1500;
+#else
                             movement_obj[j].mv->itemRemaining = 1800;
+#endif
                         } else if (items[i] == 0x10) {
                             movement_obj[j].mv->itemRemaining = 3;
                         }
@@ -2018,65 +2044,4 @@ void mp_sendPlayerCommand14(s32 player, s32 param) {
 void mp_sendPlayerCommand61(s32 player, s32 param) {
     s32 temp = movement_obj[player].listpos;
     script_command(1, temp | 0x2000, ACTOR_CMD_PRESS_BUTTONS, param);
-}
-
-/* Finds the entry of kind `kind` linked to (type, id); returns its id or -1. */
-s32 mp_findLinkedEntry(u16 type, u16 id, u16 kind) {
-    u32 i;
-    u32 j;
-    u32 k;
-    u16 key;
-
-    key = (type << 12) + id;
-    for (i = 0; i < gLinkGroupCount; i++) {
-        for (j = 0; j < gLinkGroups[i].count; j++) {
-            if (key == gLinkGroups[i].members[j]) {
-                for (k = 0; k < gLinkGroups[i].count; k++) {
-                    if (kind == (gLinkGroups[i].members[k] >> 12) && k != j) {
-                        return gLinkGroups[i].members[k] & 0xFFF;
-                    }
-                }
-                return -1;
-            }
-        }
-    }
-    return -1;
-}
-
-/* Clears link group `index`. */
-void mp_clearLinkGroup(s32 index) {
-    if (index < gLinkGroupCount) {
-        gLinkGroups[index].count = 0;
-        gLinkGroups[index].unk4 = 0;
-        gLinkGroups[index].unk0 = 0;
-    }
-}
-
-/* Fires every entry of the link group containing (type, id), then clears the group. */
-void mp_fireLinkGroup(u16 type, u16 id) {
-    u32 i;
-    u32 j;
-    s32 operand;
-    u16 key;
-
-    key = (type << 12) + id;
-    for (i = 0; i < gLinkGroupCount; i++) {
-        for (j = 0; j < gLinkGroups[i].count; j++) {
-            if (gLinkGroups[i].members[j] == key) {
-                for (j = 0; j < gLinkGroups[i].count; j++) {
-                    operand = gLinkGroups[i].members[j] & 0xFFF;
-                    switch (gLinkGroups[i].members[j] >> 12) {
-                    case 2:
-                        gfx_removeObject(operand);
-                        break;
-                    case 3:
-                        aim_removePoint(operand);
-                        break;
-                    }
-                }
-                mp_clearLinkGroup(i);
-                return;
-            }
-        }
-    }
 }

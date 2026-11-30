@@ -14,6 +14,7 @@
  *   game/Prop/LinkedToggle/linkedtoggle.c
  *   game/Prop/MoverSwing/moverswing.c
  *   game/Prop/Clock/clock.c
+ *   game/Prop/FrustumTest/frustumtest.c
  *   game/Prop/ShakeSink/shakesink.c
  *   game/Prop/Seesaw/seesaw.c
  *   game/Prop/ScrollBob/scrollbob.c
@@ -127,6 +128,8 @@ void prop_spawnCylinderBurst(TriggerZone *gate, u8 owner, s32 kind);
 void prop_levelUpdateRainOnly(s32 unused);
 void prop_updateClock(WorldObject *minuteHand);
 void prop_swingClockPendulum(WorldObject *obj);
+
+/* game/Prop/FrustumTest/frustumtest.c */
 s32 prop_isOutsideFrustum(MtxF mtx, f32 x, f32 y, f32 z, f32 nearZ, f32 farZ, f32 slopeX, f32 slopeY, f32 *marginX,
                   f32 *marginY);
 
