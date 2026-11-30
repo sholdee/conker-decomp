@@ -22,7 +22,6 @@ game/Script/CutsceneCmd/cutscenecmd
 game/Script/MiscCmd/misccmd
 game/Swarm/SwarmCentre/swarmcentre
 init/Audio/AdpcmLoad/adpcmload
-init/Audio/AudioMgr/audiomgr
 init/Boot/BootMain/bootmain
 init/Boot/ScreenInit/screeninit
 init/Sched/SchedInit/schedinit
