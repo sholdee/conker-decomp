@@ -6,6 +6,7 @@
 #include "conker/particle.h"
 #include "conker/save.h"
 #include "conker/sound.h"
+#include "version.h"
 
 
 /* Spawns a pulsing particle of the given size at pos (fading out over 0x100 >> fadeShift frames at the end
@@ -53,8 +54,9 @@ PulseParticle *particle_spawnSoundPulse(Vec3f *pos, Vec3f *vel, f32 size, Vec3f 
         s32 sum;
 
         /* Anti-tamper check: sums (add, then shift) the code of collision_loadMapSettings, up to the empty
-           marker collision_loadMapSettingsChecksumEnd, expects 0x80D2D760; on a mismatch it sets
-           gCurrentSaveSlot to -1 (no save slot). If what it calls or reads moves, the sum changes (tools/dyntrace switches it off). */
+           marker collision_loadMapSettingsChecksumEnd, expects 0x80D2D760 (EU 0x648AD760: the code there
+           calls and reads other addresses); on a mismatch it sets gCurrentSaveSlot to -1 (no save slot).
+           If what it calls or reads moves, the sum changes (tools/dyntrace switches it off). */
         sum = 0;
         p = (u32 *)collision_loadMapSettings;
         end = (u32 *)collision_loadMapSettingsChecksumEnd;
@@ -62,7 +64,11 @@ PulseParticle *particle_spawnSoundPulse(Vec3f *pos, Vec3f *vel, f32 size, Vec3f 
             sum += *p;
             sum <<= 1;
         }
+#if VERSION == VERSION_EU
+        if (sum != 0x648AD760) {
+#else
         if (sum != 0x80D2D760) {
+#endif
             gCurrentSaveSlot = -1;
         }
     }

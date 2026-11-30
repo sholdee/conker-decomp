@@ -46,7 +46,6 @@ game/Particle/AnchorEmitter/anchoremitter
 game/Particle/MoveHitBurst/movehitburst
 game/Particle/RegionEmitter/regionemitter
 game/Particle/SideDust/sidedust
-game/Particle/SoundPulse/soundpulse
 game/Path/PathGraph/pathgraph
 game/Prop/Clock/clock
 game/Prop/Pickup/pickup
