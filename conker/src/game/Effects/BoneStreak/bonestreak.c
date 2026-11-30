@@ -9,7 +9,7 @@
 static const Vec3f D_8009FBC0 = { 58.0f, -30.0f, 0.0f }; // a point in bone space
 
 /* Spawns an effect at bone 25 of obj, plus a camera event (type 1, 12-27 long) and a particle_spawnLightFlash at the same point. */
-void effect_spawnBone25StreakBurst(Actor *obj, u8 arg1) {
+void effect_spawnBone25StreakBurst(Actor *obj, u8 owner) {
     s16 yaw;
     Vec3f pos;
     RumbleParams event;
@@ -18,17 +18,16 @@ void effect_spawnBone25StreakBurst(Actor *obj, u8 arg1) {
         camera_startEnvelope(&camera_global_Cameras[gLastPlayerIndex], 6, 1);
         yaw = (obj->langle >> 8) + 0x40;
         math_transformOffset(&D_8009FBC0, &pos, obj->ob_matrix_ptr + 25);
-        // matching: *(u8 *)&arg1 re-reads arg1 from its stack slot at each use (plain or K&R arg1 stays in a register)
         particle_emitOnRandomArc(pos.x, pos.y, pos.z, 10.0f, yaw, 0, 0xFF,
-                      (math_random() % 31U) + 40, 8, 0, 0.0f, 0, *(u8 *)&arg1);
+                      (math_random() % 31U) + 40, 8, 0, 0.0f, 0, owner);
 
         event.flags = 1;
         event.duration = (math_random() & 0xF) + 12;
         event.strength = (math_random() & 3) + 5;
         event.updateKind = -1;
         event.playerMask = 1;
-        cont_spawnRumble(&event, 0, *(u8 *)&arg1, 0);
-        particle_spawnLightFlash(&pos, *(u8 *)&arg1, 0);
+        cont_spawnRumble(&event, 0, owner, 0);
+        particle_spawnLightFlash(&pos, owner, 0);
     }
 }
 

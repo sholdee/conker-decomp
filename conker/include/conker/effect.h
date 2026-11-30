@@ -230,7 +230,7 @@ void effect_perimeterEmitterMessage(FixedEmitter *effect, s32 event, u8 eventTyp
 void effect_updatePerimeterEmitter(FixedEmitter *effect);
 
 /* game/Effects/BoneStreak/bonestreak.c */
-void effect_spawnBone25StreakBurst(Actor *obj, u8 arg1);
+void effect_spawnBone25StreakBurst(Actor *obj, u8 owner);
 s32 effect_spawnPitchYawStreak(s32 shape, s16 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 pitch, s32 yaw,
                   f32 radius, s32 arg11, f32 arg12, void *data, u8 owner);
 

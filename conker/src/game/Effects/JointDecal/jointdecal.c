@@ -14,7 +14,6 @@ struct Queue *gGroundDecalQueue = NULL; /* ground decals (effect_spawnJointStepE
  * Spawns the effects for one of obj's joints (side 0: joint 0x11, side 1: joint 0x1A): a sound,
  * two particle bursts and, when the ground below is found, a ground decal.
  */
-// matching: each `*(u8 *)&owner` reloads owner from its stack slot; plain or K&R owner is kept in a register
 void effect_spawnJointStepEffects(Actor *obj, u8 side, u8 owner) {
     Vec3f pos;
     s32 joint;
@@ -48,9 +47,9 @@ void effect_spawnJointStepEffects(Actor *obj, u8 side, u8 owner) {
     math_getBoneTranslation((s32)obj->ob_matrix_ptr, joint, &pos);
     pos.y = obj->floorY;
     math_shakeIfPlayerInZone(5, 0x4022);
-    effect_spawnQuadEffect(-1, pos.x, pos.y + 6.0f, pos.z, 25, 18, 0, *(u8 *)&owner, 1);
+    effect_spawnQuadEffect(-1, pos.x, pos.y + 6.0f, pos.z, 25, 18, 0, owner, 1);
     particle_emitOnRandomCircle(pos.x, pos.y, pos.z, math_randomFloat() * 50.0f + 40.0f, yaw + 60, yaw - 60,
-                  math_random() % 11U + 30, 5, 0, 0.0f, 0, *(u8 *)&owner);
+                  math_random() % 11U + 30, 5, 0, 0.0f, 0, owner);
     collision_initHitFromObject(&ground, obj);
     probe.x = pos.x;
     probe.y = pos.y + 100.0f;
@@ -75,13 +74,13 @@ void effect_spawnJointStepEffects(Actor *obj, u8 side, u8 owner) {
         desc.material = 0;
         desc.renderModes = 0x170002;
         decal = particle_spawnSurfaceQuadSpriteNoModel(&desc, 0, 0, &ground.tri, pos.x, ground.height, pos.z, size, size,
-                              math_random() & 0xFF, (math_random() & 1) * 2 + (math_random() & 1), 4, *(u8 *)&owner, 0);
+                              math_random() & 0xFF, (math_random() & 1) * 2 + (math_random() & 1), 4, owner, 0);
         if (decal != NULL && effect_pushQueue(gGroundDecalQueue, decal, 1) == 0) {
             effect_destroyObject(&decal->header);
         }
     }
     particle_emitOnRandomCircle(pos.x, pos.y, pos.z, math_randomFloat() * 40.0f + 60.0f, yaw + 60, yaw - 60,
-                  math_random() % 7U + 6, 6, 0, 0.0f, 0, *(u8 *)&owner);
+                  math_random() % 7U + 6, 6, 0, 0.0f, 0, owner);
 }
 
 /* Spawns one particle at (x, y, z) flying off along `yaw` at a random pitch; it slows down by 0.95 per frame. */
