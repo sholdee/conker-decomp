@@ -5,6 +5,7 @@
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/particle.h"
+#include "version.h"
 
 /* Object spawned by particle_newOwnedSpriteParticle from a ParticleDesc packet. */
 struct ParticleObject {
@@ -61,15 +62,20 @@ void effect_spawnImpactRing(Actor *actor) {
             pos.y = actor->floorY;
         }
         /* Anti-tamper check: sums (XOR of the inverted words) the code of effect_spawnHitSplash, up to
-           effect_hitReactSplash, expects 0x79844C6B; on a mismatch it sets gBonePoolSize to 0 (no bone
-           matrices). If what it calls or reads moves, the sum changes (tools/dyntrace switches it off).
+           effect_hitReactSplash, expects 0x79844C6B (EU 0x79844967: the code there calls and reads other
+           addresses); on a mismatch it sets gBonePoolSize to 0 (no bone matrices). If what it calls or
+           reads moves, the sum changes (tools/dyntrace switches it off).
            The range holds the anti-tamper check in effect_spawnHitSplash. */
         sum = 0;
         end = (u32)effect_hitReactSplash;
         for (addr = (u32)effect_spawnHitSplash; addr < end; addr += 4) {
             sum ^= ~*(s32 *)addr;
         }
+#if VERSION == VERSION_EU
+        if (sum != 0x79844967) {
+#else
         if (sum != 0x79844C6B) {
+#endif
             gBonePoolSize = 0;
         }
         particle_getDepthTint(pos.z, &r, &g, &b);
