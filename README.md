@@ -6,7 +6,7 @@
 ![struct fields named](../../raw/progress/badge-fields.svg)
 ![data symbols named](../../raw/progress/badge-datasyms.svg)
 ![data in source, excluding assets](../../raw/progress/badge-data.svg)
-[![Conker Explorer: share of the US ROM identified](../../raw/progress/badge-explorer.svg)](https://sholdee.github.io/conker-decomp/)
+[![ROM data identified by Conker Explorer (US)](../../raw/progress/badge-explorer.svg)](https://sholdee.github.io/conker-decomp/)
 
 A decompilation of the CPU code of *Conker's Bad Fur Day* (Nintendo 64, US release). The build
 reproduces the original US ROM byte for byte, and it is fully linked: code and data can move.

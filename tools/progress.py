@@ -514,7 +514,7 @@ def main():
     d = fig["data_in_source_pct"]
     (out / "badge-data.svg").write_text(badge("data in source (excl. assets)", f"{d:g}%", pct_colour(d)))
     if explorer is not None:
-        (out / "badge-explorer.svg").write_text(badge("Conker Explorer", f"US {explorer:g}% identified",
+        (out / "badge-explorer.svg").write_text(badge("ROM data identified", f"{explorer:g}% (US)",
                                                       pct_colour(explorer)))
     print(json.dumps({k: fig[k] for k in ("matched_pct", "named_pct", "fields_named_pct", "data_named_pct",
                                           "data_in_source_pct", "linked")}))
