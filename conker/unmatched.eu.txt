@@ -33,7 +33,6 @@ game/Screen/ViewEffects/vieweffects
 game/Script/CutsceneCmd/cutscenecmd
 game/Script/MiscCmd/misccmd
 game/Swarm/SwarmCentre/swarmcentre
-game/Text/TextQueue/textqueue
 init/Audio/AdpcmLoad/adpcmload
 init/Audio/AudioMgr/audiomgr
 init/Audio/SeqPlayer/seqplayer
