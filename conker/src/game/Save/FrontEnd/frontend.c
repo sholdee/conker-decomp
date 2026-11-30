@@ -694,7 +694,8 @@ s8 D_eu_800902A8 = 0;
 /* Menu frame update: turns the pads into MENU_* input bits, then runs the active menu page. */
 void save_updateMenuPages(void) {
 #if VERSION == VERSION_EU
-    static s16 messageTimer = 200; /* EU's message times are 5/6 of US's, presumably for PAL's 50 Hz */
+    /* EU's message times are shorter, presumably for PAL's 50 Hz: most are 5/6 of US's, but the clamp once fully shown is 120 (US 140) */
+    static s16 messageTimer = 200;
 #else
     static s16 messageTimer = 240;
 #endif
@@ -808,14 +809,15 @@ void save_updateMenuPages(void) {
         messageTimer -= gFrameTicks;
 #if VERSION == VERSION_EU
         if (messageTimer > 50) {
+#else
+        if (messageTimer > 60) {
+#endif
             s32 alpha;
 
+#if VERSION == VERSION_EU
             if (messageTimer > 150) {
                 alpha = 0xFF - ((messageTimer - 150) << 3);
 #else
-        if (messageTimer > 60) {
-            s32 alpha;
-
             if (messageTimer > 180) {
                 alpha = 0xFF - ((messageTimer - 180) << 3);
 #endif
@@ -3422,7 +3424,7 @@ void save_updateFrontEnd(void) {
         // matching: the two statements on one line. With -g3, a line of its own fixes each statement's
         // place in as1's schedule, and the shifts come out x first; on one line, as1 moves y's shift
         // first, as EU has it. Compact code like this is plausibly Rare's own style (owner-approved form;
-        // other forms and a permuter run: permuter-results/frontend/save_updateFrontEnd).
+        // other forms and a permuter run: $CONKER_WS/permuter-results/frontend/save_updateFrontEnd).
         x *= 2; y *= 2;
         func_eu_10003C10(x, y, scaleX, scaleY);
     }

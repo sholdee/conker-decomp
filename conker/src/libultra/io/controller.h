@@ -179,6 +179,8 @@ extern OSPifRam __osContPifRam;
 extern OSPifRam __osPfsPifRam;
 extern u8 __osMaxControllers;
 extern s32 __osContinitialized;
+extern OSPifRam _MotorStopData[MAXCONTROLLERS]; // init/Cont/Motor/motor.c, per channel: the PIF command block that stops the motor
+extern OSPifRam _MotorStartData[MAXCONTROLLERS]; // init/Cont/Motor/motor.c, per channel: the PIF command block that starts the motor
 
 //some version of this almost certainly existed since there's plenty of times where it's used right before a return 0
 #define ERRCK(fn) \
