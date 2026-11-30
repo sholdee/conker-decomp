@@ -7,6 +7,7 @@ import type { FormatModule } from '../../core/format.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { Range } from '../../core/bytes.ts';
 import { LEVEL_ID } from '../../gen/names.ts';
+import { SCRIPT_OP } from '../../gen/scriptops.ts';
 import { prettyEnum } from '../../core/banks.ts';
 import { bankAssetId, entryIndex, inBank } from '../datakit/bank.ts';
 import { baseName, jsonFile } from '../datakit/export.ts';
@@ -58,34 +59,40 @@ function commandLink(ex: Explorer, level: number | undefined, c: CallInfo): Call
     return id ? { id, rel: `task ${c.id}` } : undefined;
   }
   if (c.name !== 'command') return undefined;
-  // src: src/game/Script/MusicCmd/musiccmd.c:script_streamCommand - opcode 0: mp3_startTrack(track) = bank 0x16 entry
-  if (c.className === 'stream' && c.opcode === 0) {
+  // src: src/game/Script/MusicCmd/musiccmd.c:script_streamCommand - STREAM_CMD_START: mp3_startTrack(track) = bank 0x16 entry
+  if (c.className === 'stream' && c.opcode === SCRIPT_OP.STREAM_CMD_START) {
     const id = bankAssetId(ex, 0x16, c.id);
     return id ? { id, rel: `voice stream ${c.id}` } : undefined;
   }
-  // src: src/game/Script/CutsceneCmd/cutscenecmd.c:script_cutsceneCommand - every opcode but 6 names cutscene `id`:
-  //   1  cutscene_start(level, id): a[0] overrides the level when there are 3 words and a[0] is not an object (0x2000)
-  //   2  gNextCutscene = id + 1, gNextCutsceneMap = level (sequence.c starts gNextCutscene - 1); same a[0] override
-  //   3  cutscene_start(level, id, callback a[0], a[1]): a[2] overrides the level when there are 5 words
-  //   4  cutscene_start(LEVEL_GENERIC_CUTSCENES, id)
-  //   5  gNextCutscene = id + 1, gNextCutsceneMap = LEVEL_GENERIC_CUTSCENES
+  // src: src/game/Script/CutsceneCmd/cutscenecmd.c:script_cutsceneCommand - every opcode but SET_NO_SKIP names cutscene `id`:
+  //   START                cutscene_start(level, id): a[0] overrides the level when there are 3 words and a[0] is
+  //                        not an object (0x2000)
+  //   CHAIN                gNextCutscene = id + 1, gNextCutsceneMap = level (sequence.c starts gNextCutscene - 1);
+  //                        the same a[0] override
+  //   START_WITH_CALLBACK  cutscene_start(level, id, callback a[0], a[1]): a[2] overrides the level when there are 5 words
+  //   START_GENERIC        cutscene_start(LEVEL_GENERIC_CUTSCENES, id)
+  //   CHAIN_GENERIC        gNextCutscene = id + 1, gNextCutsceneMap = LEVEL_GENERIC_CUTSCENES
   // values[] holds the whole command: [packed id, opcode, a[0], a[1], ...]; gScriptCmdWordCount = values.length.
-  if (c.className === 'cutscene' && c.opcode !== undefined && c.opcode >= 1 && c.opcode <= 5) {
-    let lvl: number | null | undefined = c.opcode === 4 || c.opcode === 5 ? LEVEL_GENERIC_CUTSCENES : level;
-    if (c.opcode === 1 || c.opcode === 2) {
+  const op = c.opcode;
+  const generic = op === SCRIPT_OP.CUTSCENE_CMD_START_GENERIC || op === SCRIPT_OP.CUTSCENE_CMD_CHAIN_GENERIC;
+  const chain = op === SCRIPT_OP.CUTSCENE_CMD_CHAIN || op === SCRIPT_OP.CUTSCENE_CMD_CHAIN_GENERIC;
+  const start = op === SCRIPT_OP.CUTSCENE_CMD_START || op === SCRIPT_OP.CUTSCENE_CMD_START_WITH_CALLBACK;
+  if (c.className === 'cutscene' && (generic || chain || start)) {
+    let lvl: number | null | undefined = generic ? LEVEL_GENERIC_CUTSCENES : level;
+    if (op === SCRIPT_OP.CUTSCENE_CMD_START || op === SCRIPT_OP.CUTSCENE_CMD_CHAIN) {
       const a0 = c.values[2];
       if (c.values.length === 3) {
         if (a0 === null) lvl = undefined; // not constant: the level (or the anchor object) is only known at run time
         else if ((a0 & 0xf000) !== 0x2000) lvl = a0;
       }
-    } else if (c.opcode === 3 && c.values.length === 5) {
+    } else if (op === SCRIPT_OP.CUTSCENE_CMD_START_WITH_CALLBACK && c.values.length === 5) {
       lvl = c.values[4];
     }
     if (lvl === undefined || lvl === null) return undefined;
     // ECTS keeps each cutscene as a table of files one level deeper: link its first file.
     const file = bankAssetId(ex, 0x06, lvl, c.id);
     const id = file ?? bankAssetId(ex, 0x06, lvl, c.id, 0);
-    const verb = c.opcode === 2 || c.opcode === 5 ? 'chains cutscene' : 'cutscene';
+    const verb = chain ? 'chains cutscene' : 'cutscene';
     const rel = `${verb} ${LEVEL_ID[lvl] ? prettyEnum(LEVEL_ID[lvl]) : lvl} / ${c.id}${file ? '' : ' (first file)'}`;
     return id ? { id, rel } : undefined;
   }

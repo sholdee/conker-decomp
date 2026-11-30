@@ -7,7 +7,7 @@ import { prettyEnum } from '../../core/banks.ts';
 import { Card, hx } from '../datakit/Table.tsx';
 import '../datakit/datakit.css';
 import type { TaskScriptValue, TaskRef } from './index.ts';
-import type { InsnRow } from './disasm.ts';
+import { opcodeText, type InsnRow } from './disasm.ts';
 import { OP } from './vm.ts';
 
 const ROW = 20;
@@ -225,7 +225,7 @@ export default function TaskScriptView({ decoded, open }: ViewProps<TaskScriptVa
                           <>
                             <span class="cls">
                               {c.className}#{hx(c.id!, 3)}
-                              {c.opcode !== undefined ? ` op ${c.opcode}` : ''}
+                              {c.opcode !== undefined ? ` ${opcodeText(c)}` : ''}
                             </span>{' '}
                             {c.handler}
                           </>
