@@ -128,7 +128,7 @@ def entry_points(pieces, insns):
         t = int(m.group(1), 16)
         if t in starts and (op == "jal" or obj_at.get(a) != starts[t]):
             entries.add(t)
-    dump = run("mips-linux-gnu-objdump -s -j .init_data -j .game_data -j .debugger build/conker.us.elf")
+    dump = run(f"mips-linux-gnu-objdump -s -j .init_data -j .game_data -j .debugger {build_dir()}/conker.{VERSION}.elf")
     for line in dump.splitlines():
         m = re.match(r"^ ([0-9a-f]{8}) ((?:[0-9a-f]{8} ?){1,4})", line)
         if not m:
