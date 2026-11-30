@@ -15,6 +15,7 @@ static u8 gHudImagePanelImage; /* not referenced */
 static u8 gHudSlotAlphas[4]; /* alpha of each player slot */
 
 #include <math.h>
+#include "assetids.h"
 #include "conker/actor.h"
 #include "conker/anim.h"
 #include "conker/boot.h"
@@ -65,7 +66,7 @@ Gfx gHudSpriteDl[] = {
 
 HudModel *gHudCashModel = NULL;
 HudModel *D_8009005C = NULL;
-HudSprite gHudSprite = { (void *)0x7BC, 0x100, 32, 32, G_IM_FMT_RGBA, G_IM_SIZ_32b };
+HudSprite gHudSprite = { (void *)ASSET_07BC, 0x100, 32, 32, G_IM_FMT_RGBA, G_IM_SIZ_32b };
 /* texture_getAddress returns this instead of a texture address when it fails. */
 #define TEXTURE_NOT_LOADED ((s32)0x80000000)
 
@@ -784,7 +785,7 @@ Gfx *hud_drawResultsTable(Gfx *gfx, s32 topY, s32 alpha, s32 live) {
 
 /* Texture ids of the digits 0-9. */
 s32 gHudDigitTextures[10] = {
-    0x8B2, 0x890, 0x8AB, 0x8A8, 0x882, 0x881, 0x8A2, 0x8A1, 0x880, 0x88F,
+    ASSET_08B2, ASSET_0890, ASSET_08AB, ASSET_08A8, ASSET_0882, ASSET_0881, ASSET_08A2, ASSET_08A1, ASSET_0880, ASSET_088F,
 };
 PlaceValueTable gPlaceValues = { { 1, 10, 100, 1000, 10000, 100000, 1000000 } };
 
@@ -1237,7 +1238,7 @@ Gfx *hud_drawDemoScreen(Gfx *gfx) {
 
 /* Draws the fading image picked by gMenuState->displayedStop (or the hud_drawModeMenuOverlay / hud_updateCodeEntry screens). */
 Gfx *hud_drawMenuOverlay(Gfx *gfx) {
-    static void *gMenuStopImages[6] = { (void *)0x88C, (void *)0x7F3, (void *)0x7CA, (void *)0x7E1, (void *)0x7DE, (void *)0x7DB };
+    static void *gMenuStopImages[6] = { (void *)ASSET_088C, (void *)ASSET_07F3, (void *)ASSET_07CA, (void *)ASSET_07E1, (void *)ASSET_07DE, (void *)ASSET_07DB };
     static u8 gMenuOverlayFadeIn = 0;
     s32 alpha;
 
@@ -1293,10 +1294,10 @@ Gfx *hud_drawMenuOverlay(Gfx *gfx) {
 /* Draws the multi-page screen selected by gMenuState: page images, a rotating list, or per-slot panels. */
 Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
     static u8 *gModeMenuPageImages[8] = {
-        (u8 *)0x831, (u8 *)0x884, (u8 *)0x8A4, (u8 *)0x80B, (u8 *)0x7BC, (u8 *)0x7B9, (u8 *)0x822, (u8 *)0x808,
+        (u8 *)ASSET_0831, (u8 *)ASSET_0884, (u8 *)ASSET_08A4, (u8 *)ASSET_080B, (u8 *)ASSET_07BC, (u8 *)ASSET_07B9, (u8 *)ASSET_0822, (u8 *)ASSET_0808,
     };
     static s8 gModeMenuShownPage = 0;
-    static u8 *gModeMenuListImages[5] = { (u8 *)0x7C0, (u8 *)0x7C6, (u8 *)0x7CF, (u8 *)0x825, (u8 *)0x81C };
+    static u8 *gModeMenuListImages[5] = { (u8 *)ASSET_07C0, (u8 *)ASSET_07C6, (u8 *)ASSET_07CF, (u8 *)ASSET_0825, (u8 *)ASSET_081C };
     s32 fadeAlpha;
     s32 alpha;
     s32 pad; // matching: stack slot

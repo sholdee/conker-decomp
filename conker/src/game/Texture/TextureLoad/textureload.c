@@ -9,6 +9,7 @@ u8 gTintLevels[4][3];  // current level
 u8 gTintDefaultTargets[3];     // default target level
 u8 gTintTargetOverrides[4][3];  // override target level ([0] != 0: use it for this frame)
 
+#include "assetids.h"
 #include "conker/boot.h"
 #include "conker/camera.h"
 #include "conker/collision.h"

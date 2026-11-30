@@ -9,6 +9,7 @@ u8 gSkyReplaceTiles;
 Mtx *gSkyMatrices;       // sky projection matrices, 2 per view
 
 #include <math.h>
+#include "assetids.h"
 #include "conker/camera.h"
 #include "conker/collision.h"
 #include "conker/cutscene.h"
@@ -32,13 +33,13 @@ Mtx *gSkyMatrices;       // sky projection matrices, 2 per view
 typedef Gfx *(*SkyDrawFunc)(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw, f32 roll, s32 extent);
 
 /* The textures of each textured sky set (gLevelHeader->skyTextureSet), five per set. */
-static s32 gSkyTextureSet0[5] = { 0x17E1, 0x1829, 0x1799, 0x1871, 0x18B9 };
-static s32 gSkyTextureSet1[5] = { 0x1679, 0x16C1, 0x162B, 0x1709, 0x1751 };
-static s32 gSkyTextureSet2[5] = { 0x1CCB, 0x1D13, 0x1C83, 0x1D5B, 0x1DA3 };
-static s32 gSkyTextureSet3[5] = { 0x1949, 0x1991, 0x1901, 0x19D9, 0x1A21 };
-static s32 gSkyTextureSet4[5] = { 0x147B, 0x150B, 0x12CB, 0x159B, 0x15E3 };
-static s32 gSkyTextureSet6[5] = { 0x135B, 0x13A3, 0x1313, 0x13EB, 0x1433 };
-static s32 gSkyTextureSet5[5] = { 0x1AB1, 0x1AF9, 0x1A69, 0x1B41, 0x1B89 };
+static s32 gSkyTextureSet0[5] = { ASSET_17E1, ASSET_1829, ASSET_1799, ASSET_1871, ASSET_18B9 };
+static s32 gSkyTextureSet1[5] = { ASSET_1679, ASSET_16C1, ASSET_162B, ASSET_1709, ASSET_1751 };
+static s32 gSkyTextureSet2[5] = { ASSET_1CCB, ASSET_1D13, ASSET_1C83, ASSET_1D5B, ASSET_1DA3 };
+static s32 gSkyTextureSet3[5] = { ASSET_1949, ASSET_1991, ASSET_1901, ASSET_19D9, ASSET_1A21 };
+static s32 gSkyTextureSet4[5] = { ASSET_147B, ASSET_150B, ASSET_12CB, ASSET_159B, ASSET_15E3 };
+static s32 gSkyTextureSet6[5] = { ASSET_135B, ASSET_13A3, ASSET_1313, ASSET_13EB, ASSET_1433 };
+static s32 gSkyTextureSet5[5] = { ASSET_1AB1, ASSET_1AF9, ASSET_1A69, ASSET_1B41, ASSET_1B89 };
 s32 *gSkyTextureSets[] = { gSkyTextureSet0, gSkyTextureSet1, gSkyTextureSet2, gSkyTextureSet3, gSkyTextureSet4, gSkyTextureSet5, gSkyTextureSet6 };
 
 /*
