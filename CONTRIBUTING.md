@@ -256,8 +256,15 @@ builds byte-identically from the first day:
 - **Warnings.** The EU build has its own warning limit, `tools/warnings_max.eu.txt`: it counts the
   objects that EU links with their EU code. The same ratchet rules apply as for `warnings_max.txt`.
 - **Names.** A shared symbol keeps its US name in every version ([tools/RENAMING.md](tools/RENAMING.md)).
-  An address name must be true in the version that uses it: where EU's value differs (an asset id that
-  moved), EU uses a name with its own value under `#if`, as `overlay.c` does with `D_A4A`.
+  An address name must be true in the version that uses it.
+- **Asset ids.** Write a texture asset id with its name from `include/assetids.h`, never as a number,
+  and an array with one entry per id as `[ASSET_COUNT]`. The enum lists every file of the texture pool
+  in ROM order, and a file that only some versions have is under `#if` there, so the name gives each
+  version's value by itself: `ASSET_0909` is 0x909 in US and 0x90B in EU, which has two files of its own
+  before it. Where the code loads an id as a symbol address (a `lui`/`addiu` pair with relocations, which
+  a constant does not give), use its symbol form `AssetSym_<n>` (`(s32)AssetSym_0A48`): its value comes
+  from the generated linker script `conker/assetsyms.<v>.txt`, so it needs no `#if` either. Both are
+  generated (`tools/assetids.py`; AGENTS.md, "Asset ids"; names: tools/RENAMING.md, "Asset ids").
 
 ## Hand-written assembly
 

@@ -6,6 +6,7 @@
 u8 D_800D98C0[16]; /* not referenced */
 EffectHeader *gLevelSprayEffects[4];
 
+#include "assetids.h"
 #include "conker/cutscene.h"
 #include "conker/effect.h"
 #include "conker/game.h"
@@ -103,11 +104,11 @@ void prop_rampTextureScroll(WorldObject *obj) {
     } else {
         scroll = WORK(obj)->scroll.state;
     }
-    // matching: the texture index is loaded as a symbol address (lui/addiu), not as a literal
+    // the texture's asset id, loaded as a symbol address (include/assetids.h, AssetSym_)
     if (mode == TASK_FLAG_OFF || mode == TASK_FLAG_GOING_ON) {
-        texture = (s32)&D_2C1;
+        texture = (s32)AssetSym_02C1;
     } else {
-        texture = (s32)&D_1C0;
+        texture = (s32)AssetSym_01C0;
     }
     if (mode == TASK_FLAG_OFF || mode == TASK_FLAG_ON) {
         scroll->speed = 0.0f;

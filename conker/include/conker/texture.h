@@ -2,8 +2,8 @@
 #define CONKER_TEXTURE_H
 
 #include <ultra64.h>
+#include "assetids.h"
 #include "structs.h"
-#include "version.h"
 
 /*
  * Subsystem "texture": prototypes of the non-static functions and declarations of the globals
@@ -62,11 +62,7 @@ void texture_releaseId(s32 id);
 extern s32 gTexAgeFirst;
 extern s32 gTexAgeLast;
 extern u8 gTexAgeThrottle;
-#if VERSION == VERSION_EU
-extern u8 gTexUseCounts[7764];
-#else
-extern u8 gTexUseCounts[7762];
-#endif
+extern u8 gTexUseCounts[ASSET_COUNT];
 extern u8 gTexLoadCooldown;
 extern s32 gTexLastFreed;
 void texture_dropUse(s32 index);

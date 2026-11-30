@@ -187,6 +187,7 @@ The tool uses these facts:
 | Evidence | Meaning |
 |----------|---------|
 | `padding-us` | Zero words after the return of the last function of the left object, before the first function of the right object, in US |
+| `padding-eu` | Zero words between the same two functions in EU, which builds the same objects: the functions are next to each other at their EU addresses (`conker/symbol_addrs.eu.txt`, and EU's own functions from `conker/asm/eu/`), in `conker/conker.eu.bin`. A boundary that is 16-aligned in US can show its padding only in EU |
 | `padding-ects`, `padding-debug` | In that build, the partners of the functions next to the boundary are in two objects: there is padding between them. The build has them in the US order, with no other paired function between them |
 | `data-edge` | Two C objects: the block of the right object directly follows the block of the left object, in `.data` or `.rodata`. It starts on a 16-aligned address |
 | `flags-change` | The two objects have different `-O` or `-mips` flags in `conker/Makefile`, or one is C and the other hand-written asm. If the asm function next to the boundary has only search evidence (ACCOUNTING.md, "Search tier"), this is not a proof |
@@ -194,7 +195,7 @@ The tool uses these facts:
 
 The grades:
 
-- **proven**: between two C objects, `padding-us`, or `padding-ects` or `padding-debug` that is pinned
+- **proven**: between two C objects, `padding-us` or `padding-eu`, or `padding-ects` or `padding-debug` that is pinned
   and that the other old build does not contradict. Also `flags-change`, and `rare-name` that is pinned.
   Pinned means that the paired functions are the two functions next to the boundary. US joins (starts
   that are not 16-aligned) can also tie them to those functions. If the evidence is not pinned, the
@@ -214,8 +215,9 @@ that starts on an address that is not 16-aligned gives a merge candidate. But if
 objects there, the note says "data split suspect" instead: then our data split is the likely error. A
 candidate is not a decision. Read the code before you change the layout.
 
-To make the tables again, you need `conker/conker.us.bin` (from `make -C conker extract`). For the
-evidence of the old builds, you also need the two prerelease ROMs and the files that pair their functions
+To make the tables again, you need `conker/conker.us.bin` (from `make -C conker extract`). For
+`padding-eu`, you need `conker/conker.eu.bin` and `conker/asm/eu/` (`make VERSION=eu extract` and
+`make -C conker VERSION=eu extract`). For the evidence of the old builds, you also need the two prerelease ROMs and the files that pair their functions
 with the US functions. They stay outside the repository.
 
 ```

@@ -210,6 +210,22 @@ jobs:
             echo "::notice::The base branch has no device limits yet; this check starts after it merges."
           fi
 
+      - name: Check the generated asset-id files
+        if: matrix.version == 'us'  # it reads only committed files: once is enough
+        # conker/include/assetids.h and conker/assetsyms.<v>.txt must be what the trusted tools/assetids.py
+        # writes from the change's config/ (compressed.<v>.yaml, assetids.txt), and every id in symbol form
+        # must be used in conker/src. The check starts once the base branch has the script.
+        run: |
+          if [ -f trusted/tools/assetids.py ]; then
+            # the committed blobs, not the tree that the build could write to
+            mkdir -p "$RUNNER_TEMP/assetids"
+            git -C test archive HEAD -- config conker/include/assetids.h 'conker/assetsyms.*.txt' conker/src \
+              | tar -x -C "$RUNNER_TEMP/assetids"
+            python3 -I trusted/tools/assetids.py --repo "$RUNNER_TEMP/assetids" --check
+          else
+            echo "::notice::The base branch has no tools/assetids.py yet; this check starts after it merges."
+          fi
+
       - name: Check that no shared code goes back to a version's ROM asm
         # per version: no object that the base builds from the shared source is EU asm in the change, no
         # shared code bytes are lost, and unmatched.<v>.txt gains no name (tools/listcheck.py, CONTRIBUTING.md

@@ -48,6 +48,9 @@ The facts it uses (IDO 5.3):
 
 Evidence kinds for a boundary between objects L and R (X = last function of L, Y = first function of R):
   padding-us     zero words between X and Y in US.
+  padding-eu     zero words between X and Y in EU, which builds the same objects: X and Y are next to each other
+                 at their EU addresses (conker/symbol_addrs.eu.txt, and EU's own functions from the asm of
+                 conker/asm/eu/), and the EU code is conker/conker.eu.bin (make VERSION=eu extract).
   padding-ects   the ECTS partners of the functions next to the boundary are in two objects there
   padding-debug  (padding between them), in the US order. "Pinned" when the paired functions are X and
                  Y, or are tied to X and Y by US joins; otherwise the boundary could be a function away.
@@ -55,7 +58,7 @@ Evidence kinds for a boundary between objects L and R (X = last function of L, Y
                  16-aligned.
   flags-change   L and R have other -O or -mips flags, or one is C and the other hand-written asm.
   rare-name      functions of L and of R use two different source path strings (in any build).
-Grades: proven = between two C objects, padding-us, or pinned padding-ects/padding-debug that the other old
+Grades: proven = between two C objects, padding-us or padding-eu, or pinned padding-ects/padding-debug that the other old
 build does not contradict; flags-change (not when the asm side has only search evidence); pinned
 rare-name. likely = any other evidence. unproven = none.
 Contradictions (the two sides are one object somewhere) go into the note and the merge candidates. A C
@@ -907,6 +910,8 @@ def main():
     ap.add_argument("--debug-functions", help="debug_functions.tsv")
     ap.add_argument("--us-bin", default=str(REPO / "conker" / "conker.us.bin"),
                     help="the US code bin from `make extract` (default conker/conker.us.bin)")
+    ap.add_argument("--eu-bin", default=str(REPO / "conker" / "conker.eu.bin"),
+                    help="the EU code bin (make VERSION=eu extract); padding-eu is not checked without it")
     ap.add_argument("--out", default=str(REPO / "docs" / "file-boundaries.tsv"))
     ap.add_argument("--candidates", default=str(REPO / "docs" / "file-boundary-candidates.tsv"))
     args = ap.parse_args()
@@ -940,6 +945,42 @@ def main():
     for f in real_funcs:
         obj_funcs.setdefault(f[6], []).append(f[0])
 
+    # ---- EU: the same objects at EU addresses (padding-eu)
+    missing = []
+    eu = None
+    eub = Path(args.eu_bin)
+    eu_yaml = REPO / "conker" / "conker.eu.yaml"
+    if eub.exists() and eu_yaml.exists():
+        eu_cfg, eu_seginfo, _, _ = load_layout(eu_yaml)
+        eu_bytes = eub.read_bytes()
+        if sha1(eu_bytes) != eu_cfg["sha1"]:
+            sys.exit("boundaries.py: %s does not have the sha1 of conker.eu.yaml" % eub)
+        eu_addr = {}
+        for line in (REPO / "conker" / "symbol_addrs.eu.txt").read_text().splitlines():
+            m = re.match(r"^(\w+) = (0x[0-9A-Fa-f]+);.*type:func", line)
+            if m:
+                eu_addr[m.group(1)] = int(m.group(2), 16)
+        eu_code = {}
+        for seg in CODE_SEGMENTS:
+            rom, vram = eu_seginfo[seg]
+            nxt = min([r for r, _ in eu_seginfo.values() if r > rom] + [len(eu_bytes)])
+            eu_code[seg] = (eu_bytes[rom:nxt], vram)
+        # EU's own functions (func_eu_<addr>) are only in the asm of the objects that EU takes from its ROM
+        own = set()
+        for sf in (REPO / "conker" / "asm" / "eu").glob("*/**/*.s"):
+            if "data" in sf.relative_to(REPO / "conker" / "asm" / "eu").parts[:1]:
+                continue
+            own |= {int(m, 16) for m in re.findall(r"glabel func_eu_([0-9A-F]{8})\b", sf.read_text())}
+        eu_starts = sorted({(a, SEG_OF_VRAM[a >> 24]) for a in list(eu_addr.values()) + sorted(own)
+                            if (a >> 24) in SEG_OF_VRAM})
+        eu = Build("eu", eu_starts, eu_code, exact_starts=True)
+        for f in real_funcs:
+            if f[2] in eu_addr:
+                eu.partner[f[0]] = eu_addr[f[2]]
+    else:
+        missing.append("EU")
+        note("EU code bin not found (%s, from make VERSION=eu extract): padding-eu is not checked" % eub)
+
     # US path strings: every data segment of the yaml maps ROM to vram linearly
     us_strings = {}
     for name, (rom, vram) in seginfo.items():
@@ -950,7 +991,6 @@ def main():
             us_strings[vram + o] = p
 
     # ---- old builds
-    missing = []
     olds = []
     forms = {}
     if args.ects and args.ects_pairs:
@@ -1050,6 +1090,14 @@ def main():
                 asm = {0: "", 1: "asm on one side", 2: "asm on both sides"}[(t1 == "hasm") + (t2 == "hasm")]
                 contra.append("us: R starts at a non-16-aligned address after L%s" % (" (%s)" % asm if asm else ""))
                 us_merge = (X, Y, asm)
+            # EU code: X and Y next to each other at their EU addresses, X with its US size
+            if eu is not None and X in eu.partner and Y in eu.partner:
+                ex, ey = eu.partner[X], eu.partner[Y]
+                ix, iy = eu.index.get(ex), eu.index.get(ey)
+                ej = eu.join[iy] if iy is not None else None
+                if ix is not None and iy == ix + 1 and ej and ej[0] == "pad":
+                    ev.append("padding-eu")
+                    notes.append("eu: %d zero bytes before %s" % (ej[1], h(ej[2])))
             # flags
             flags_proof = False
             both_c = t1 == "c" and t2 == "c"       # padding is proof only between two C objects
@@ -1115,7 +1163,7 @@ def main():
                                                                         asm_note) if x)))
             # data edge: C objects only (hand-written asm data is 4-aligned), .data and .rodata only (the
             # linker script places the sections with SUBALIGN(4), and .bss blocks need not be 16-aligned)
-            code_proof = (both_c and ("padding-us" in ev or proven_old)) or flags_proof
+            code_proof = (both_c and ("padding-us" in ev or "padding-eu" in ev or proven_old)) or flags_proof
             for (group, kind), bl in sorted(dsec.items()):
                 if group != seg or kind == "bss" or not both_c:
                     continue
@@ -1177,7 +1225,8 @@ def main():
             # grade
             if contra and any(c.startswith("us:") for c in contra):
                 grade = "unproven"
-            elif (both_c and ("padding-us" in ev or proven_old)) or flags_proof or (pinned_name and pinned_name[0]):
+            elif (both_c and ("padding-us" in ev or "padding-eu" in ev or proven_old)) or flags_proof or \
+                    (pinned_name and pinned_name[0]):
                 grade = "proven"
             elif ev:
                 grade = "likely"
@@ -1187,7 +1236,7 @@ def main():
                 notes.append("padding next to hand-written asm is not a proof (asm can hold .align, data and nops)")
             if contra:
                 notes.append("against: " + "; ".join(contra))
-            order = ["padding-us", "padding-ects", "padding-debug", "data-edge", "flags-change", "rare-name"]
+            order = ["padding-us", "padding-eu", "padding-ects", "padding-debug", "data-edge", "flags-change", "rare-name"]
             evs = ",".join(k for k in order if k in ev) or "none"
             rows.append((va2, L, R, grade, evs, "; ".join(notes)))
 
@@ -1205,6 +1254,19 @@ def main():
                                         "%d zero bytes before %s" % (j[1], h(j[2])),
                                         order="n.a.", al=yn(fl[k] % 16 == 0), other="n.a.", us="padding",
                                         extra=""))
+        # EU padding inside the object: two adjacent US functions that are adjacent in EU too
+        if eu is not None:
+            for k in range(1, len(fl)):
+                x, y = fl[k - 1], fl[k]
+                if x not in eu.partner or y not in eu.partner:
+                    continue
+                ix, iy = eu.index.get(eu.partner[x]), eu.index.get(eu.partner[y])
+                ej = eu.join[iy] if iy is not None else None
+                if ix is None or iy != ix + 1 or not ej or ej[0] != "pad":
+                    continue
+                cands.append(split_cand(y, obj, x, y, "eu", "eu: %d zero bytes before %s" % (ej[1], h(ej[2])),
+                                        order="yes", al=yn(y % 16 == 0), other="n.a.",
+                                        us=us_shows(us_join(y)), extra=""))
         for bld, _ in olds:
             paired = [k for k, a in enumerate(fl) if a in bld.partner]
             for k1, k2 in zip(paired, paired[1:]):
@@ -1246,8 +1308,9 @@ def main():
         lines = ["# %s. Made by tools/boundaries.py; do not edit by hand." % what,
                  "# Command: " + cmd,
                  "# Builds used: %s. Missing: %s." % (
-                     ", ".join("%s %s" % ("ECTS" if k == "ects" else k, "ROM" if f == "rom" else "game segment only")
-                               for k, f in forms.items()) or "none", ", ".join(missing) or "none"),
+                     ", ".join(["%s %s" % ("ECTS" if k == "ects" else k, "ROM" if f == "rom" else "game segment only")
+                                for k, f in forms.items()] + (["EU code bin"] if eu is not None else [])) or "none",
+                     ", ".join(missing) or "none"),
                  "# Addresses are US vram. No ROM bytes. See ACCOUNTING.md, \"File boundaries\"."]
         return "\n".join(lines) + "\n"
 

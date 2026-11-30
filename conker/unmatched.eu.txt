@@ -33,12 +33,10 @@ game/Effects/PropEmitter/propemitter
 game/Effects/Trail/PissTrail/pisstrail
 game/Effects/Trail/SurfaceTrail/surfacetrail
 game/Effects/TumblingPiece/tumblingpiece
-game/Env/Sky/sky
 game/Event/TimedEvent/timedevent
 game/Game/MainLoop/mainloop
 game/Hud/HudOverlay/hudoverlay
 game/Hud/PlayerOverlay/playeroverlay
-game/Level/LevelModels/levelmodels
 game/Mp/MpGame/mpgame
 game/Mp/Race/race
 game/Particle/ActorEmitter/actoremitter
@@ -57,8 +55,6 @@ game/Script/CutsceneCmd/cutscenecmd
 game/Script/MiscCmd/misccmd
 game/Swarm/SwarmCentre/swarmcentre
 game/Text/TextQueue/textqueue
-game/Texture/TextureLoad/textureload
-game/Texture/TextureTables/texturetables
 game/Zone/ZoneState/zonestate
 init/Audio/AdpcmLoad/adpcmload
 init/Audio/AudioMgr/audiomgr

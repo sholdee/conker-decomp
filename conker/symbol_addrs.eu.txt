@@ -7223,6 +7223,7 @@ gVtxColorSetCount = 0x800B1248;
 gLevelVertexCounts = 0x800B1250;
 gLevelModels = 0x800B1260;
 gTextureAddrs = 0x800B1268;
+gTextureSizes = 0x800B8BB8;
 gTextureLifetimes = 0x800BC860;
 gScanBestFlagCount = 0x800BE7FC;
 D_800BE3DE = 0x800BE7FE;

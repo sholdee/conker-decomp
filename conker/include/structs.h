@@ -3394,7 +3394,7 @@ typedef struct ModeSettings {
 
 /* A HUD image drawn by hud_drawSprite: a texture id (split into 4KB chunks of consecutive ids) and its format.
  * The record of a TextureDesc (pad4 is frameCount 1 and pad5), declared for the HUD code: that code stores the
- * addresses of link-time symbols here (&D_891 compiles to a lui/addiu pair with relocations, not to a constant),
+ * addresses of link-time symbols here (AssetSym_0891 compiles to a lui/addiu pair with relocations, not to a constant),
  * while the texture code reads TextureDesc.addr as an integer (s32 id tables, compares with 0x10000000). One
  * type would need casts on one side, so both declarations stay. */
 typedef struct {

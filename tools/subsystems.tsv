@@ -380,6 +380,7 @@ src/game/Level/HeightCheck/heightcheck.c	level	water height query
 src/game/Level/LevelHookUBend/levelhookubend.c	level	level logic: channel easing, scroll counters, prop kills
 src/game/Level/LevelHooks/levelhooks.c	level	per-level hook dispatch
 src/game/Level/LevelModels/levelmodels.c	level	level model loading/rebasing, vertex colour groups, texture size table
+src/game/Level/MeshMaterials/meshmaterials.c	level	the world mesh's triangle materials (gMeshTriMaterials); an empty per-level hook
 src/game/Level/LevelObjects/levelobjects.c	level	level object placements: spawning objects from the level's object lists
 src/game/Level/LevelSetupHarbour/levelsetupharbour.c	level	per-level setup: material glow reset and a bolt emitter effect
 src/game/Level/LevelSetupBoilerRoom/levelsetupboilerroom.c	level	per-level setup: clears the script command 2 flag and its two tables

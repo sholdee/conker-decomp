@@ -9,6 +9,7 @@ u8 gTintLevels[4][3];  // current level
 u8 gTintDefaultTargets[3];     // default target level
 u8 gTintTargetOverrides[4][3];  // override target level ([0] != 0: use it for this frame)
 
+#include "assetids.h"
 #include "conker/boot.h"
 #include "conker/camera.h"
 #include "conker/collision.h"
@@ -228,7 +229,7 @@ s32 texture_getAddress(s32 index, s32 *sizeOut, s32 lifetime, s32 countUse) {
     if (gTexAgeLast < index) {
         gTexAgeLast = index;
     }
-    if (index >= 0x1E52 || index < 0) {
+    if (index >= ASSET_COUNT || index < 0) {
         return 0x80000000;
     }
     packedSize = gTextureRomSizes[index];
@@ -322,7 +323,7 @@ void texture_updateAging(void) {
     end = gTexAgeLast;
     gTexAgeFirst = 0xFFFF;
     gTexAgeLast = -1;
-    if (start < 0 || end >= 0x1E53) {
+    if (start < 0 || end > ASSET_COUNT) {
         gDebugStatusCode = 0x0C000046;
         debug_fatalTrap();
     }
