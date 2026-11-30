@@ -18,6 +18,7 @@
 #include "conker/text.h"
 #include "conker/trail.h"
 #include "conker/view.h"
+#include "version.h"
 
 // matching: IDO orders the index addu as the original only when indexing through this (no-op) cast
 #define VIEWS ((RenderView *)gViews)
@@ -508,7 +509,12 @@ s32 mp_update(void) {
         for (j = 0; j <= gScreenLayout; j++) {
             if (movement_obj[j].team == 0) {
                 vp = &VIEWS[j];
+#if VERSION == VERSION_EU
+                /* frames to seconds at PAL's 50 Hz, presumably */
+                text_printAt(vp->left + half, vp->top + 6.0f, 1, "%d", countdowns[j] / 50);
+#else
                 text_printAt(vp->left + half, vp->top + 6.0f, 1, "%d", countdowns[j] / 60);
+#endif
             }
         }
 
@@ -1528,7 +1534,11 @@ s32 mp_releaseSlot(s32 player, s32 mode) {
             gMpGame->slotSpawn[slot] = -1;
             next = gMpGame->respawnDelay;
             if (mode == 1) {
+#if VERSION == VERSION_EU
+                gMpGame->slotDropTimer[slot] = 250; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
                 gMpGame->slotDropTimer[slot] = 300;
+#endif
                 obj = &movement_obj[player];
                 next = 4;
                 gMpGame->slotDropX[slot] = obj->xpos;
@@ -1650,9 +1660,17 @@ s32 mp_updatePickups(void) {
                 }
                 movement_obj[i].mv->tankFlags = cur;
                 if (cur == 1) {
+#if VERSION == VERSION_EU
+                    movement_obj[i].mv->itemRemaining = 500; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
                     movement_obj[i].mv->itemRemaining = 600;
+#endif
                 } else if (cur == 0x80) {
+#if VERSION == VERSION_EU
+                    movement_obj[i].mv->itemRemaining = 1500;
+#else
                     movement_obj[i].mv->itemRemaining = 1800;
+#endif
                     actor_startFogPulse(&movement_obj[i], 0, 0, 0xFF, 0xBF, 4);
                 } else if (cur == 0x10) {
                     movement_obj[i].mv->itemRemaining = 3;
@@ -1823,9 +1841,17 @@ s32 mp_updatePickups(void) {
                 if (kind == 0xB8) {
                     if (items[i] == (pp = movement_obj[j].mv->tankFlags)) { // matching: the u16 temporary
                         if (items[i] == 1) {
+#if VERSION == VERSION_EU
+                            movement_obj[j].mv->itemRemaining = 500; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
                             movement_obj[j].mv->itemRemaining = 600;
+#endif
                         } else if (items[i] == 0x80) {
+#if VERSION == VERSION_EU
+                            movement_obj[j].mv->itemRemaining = 1500;
+#else
                             movement_obj[j].mv->itemRemaining = 1800;
+#endif
                         } else if (items[i] == 0x10) {
                             movement_obj[j].mv->itemRemaining = 3;
                         }
