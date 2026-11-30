@@ -15,7 +15,6 @@ game/Audio/ObjectSound/objectsound
 game/Beam/BoltRain/boltrain
 game/Camera/AimCamera/aimcamera
 game/Camera/CameraOcclusion/cameraocclusion
-game/Camera/CameraViews/cameraviews
 game/Camera/camera_camera
 game/Collision/HitSphere/hitsphere
 game/Collision/Spawn/spawn

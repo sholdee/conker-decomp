@@ -11,6 +11,7 @@
 #include "conker/player.h"
 #include "conker/rom.h"
 #include "conker/view.h"
+#include "version.h"
 
 static u16 *gCameraZRowBuffers[4]; // per camera: a row buffer of gScreenWidth u16 (HitsZBufferHoriDataPtr)
 
@@ -124,7 +125,11 @@ void camera_resetView(Camera *view, s32 index, s16 resource, s32 mode) {
     gSpawnCutsceneActive = 0;
     gSavedSniperStates[view->CNumber] = 0;
     gSavedAimStates[view->CNumber] = 0;
+#if VERSION == VERSION_EU
+    view->boxedInTimer = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
     view->boxedInTimer = 60;
+#endif
     view->Snap = 1;
 }
 
