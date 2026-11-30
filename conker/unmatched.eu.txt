@@ -48,7 +48,6 @@ game/Particle/RegionEmitter/regionemitter
 game/Particle/SideDust/sidedust
 game/Path/PathGraph/pathgraph
 game/Prop/Clock/clock
-game/Prop/Pickup/pickup
 game/Prop/PropMotions/propmotions
 game/Prop/PropUpdates/propupdates
 game/Prop/WaveChain/wavechain
