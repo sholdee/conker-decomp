@@ -4699,29 +4699,28 @@ void actor_updateFade(Actor *actor) {
             }
             mask <<= 1;
         }
-        /* matching: byte indexing (7: alpha, 8: targetAlpha, 9: fadeStep, 0xA: fadeMode); field access loads in another order */
-        if (((u8 *)actor)[0xA] != 0) {
-            if (((u8 *)actor)[8] != ((u8 *)actor)[7]) {
-                if (((u8 *)actor)[7] < ((u8 *)actor)[8]) {
-                    value = ((u8 *)actor)[9] + ((u8 *)actor)[7];
-                    if (((u8 *)actor)[8] < value) {
-                        value = ((u8 *)actor)[8];
+        if (actor->fadeMode != 0) {
+            if (actor->alpha != actor->targetAlpha) {
+                if (actor->alpha < actor->targetAlpha) {
+                    value = actor->alpha + actor->fadeStep;
+                    if (actor->targetAlpha < value) {
+                        value = actor->targetAlpha;
                     }
                 } else {
-                    value = ((u8 *)actor)[7] - ((u8 *)actor)[9];
-                    if (value < ((u8 *)actor)[8]) {
-                        value = ((u8 *)actor)[8];
+                    value = actor->alpha - actor->fadeStep;
+                    if (value < actor->targetAlpha) {
+                        value = actor->targetAlpha;
                     }
                 }
-                ((u8 *)actor)[7] = value;
+                actor->alpha = value;
             }
-            if (((u8 *)actor)[8] == ((u8 *)actor)[7]) {
-                if (((u8 *)actor)[0xA] == 6) {
+            if (actor->alpha == actor->targetAlpha) {
+                if (actor->fadeMode == 6) {
                     actor_remove(actor, 1);
-                } else if (((u8 *)actor)[0xA] == 5) {
+                } else if (actor->fadeMode == 5) {
                     actor_remove(actor, 2);
                 } else {
-                    ((u8 *)actor)[0xA] = 0;
+                    actor->fadeMode = 0;
                 }
             }
         }
