@@ -154,9 +154,30 @@ def new_tree(a):
 
 
 YAML = "conker.us.yaml"
-# splat's inputs: a workspace may change them (e.g. to link a file's own .rodata, or to label bss)
-SPLAT_INPUTS = (YAML, "symbol_addrs.us.txt", "undefined_syms.us.txt", "undefined_funcs.us.txt")
+# splat's inputs: a workspace may change them (e.g. to link a file's own .rodata, or to label bss).
+# Each other version has its own (mw.version_inputs); main's copies are merged like the US ones.
+US_SPLAT_INPUTS = (YAML, "symbol_addrs.us.txt", "undefined_syms.us.txt", "undefined_funcs.us.txt")
+SPLAT_INPUTS = US_SPLAT_INPUTS + tuple(n for v in mw.OTHER_VERSIONS for n in mw.version_inputs(v)
+                                       if (MAIN / n).exists())
+SPLAT_OUTPUTS = ("conker.ld", "undefined_syms_auto.txt", "undefined_funcs_auto.txt") + \
+    tuple(n for v in mw.OTHER_VERSIONS for n in mw.version_outputs(v) + (f"build/{v}/split.stamp",))
 SPLAT = "python3 ../tools/n64splat/split.py conker.us.yaml >/dev/null 2>&1 && python3 ../tools/filter_auto_syms.py . >/dev/null"
+
+
+def splat_versions(changed):
+    """The other versions whose splat inputs are among `changed` (file names relative to conker/)."""
+    return [v for v in mw.OTHER_VERSIONS if set(changed) & set(mw.version_inputs(v))]
+
+
+def other_versions_check(wc):
+    """Gate the other versions in tree wc. Returns the failures as text lines (empty: all match)."""
+    lines = []
+    for v, ok, tail in mw.gate_versions(wc, jobs=8):
+        if not ok:
+            errs = [l for l in tail.splitlines() if "rror" in l or "undefined reference" in l]
+            lines.append(f"{v.upper()}: the shared source does not build {v.upper()}'s bytes any more"
+                         + ("" if not errs else ":\n" + "\n".join(errs[-10:])))
+    return lines
 
 
 def splat_changes(ws):
@@ -231,7 +252,7 @@ def build(ws):
     if not yaml_changed(ws) and not stamp.exists() and (wc / "asm").is_symlink():
         # this workspace does not change splat's inputs, but main may have (another land): its asm/ is
         # main's through the symlink, so take main's matching splat outputs too, then rebuild fully
-        stale = [n for n in SPLAT_INPUTS + ("conker.ld", "undefined_syms_auto.txt", "undefined_funcs_auto.txt")
+        stale = [n for n in SPLAT_INPUTS + SPLAT_OUTPUTS
                  if (MAIN / n).exists() and (not (wc / n).exists() or not filecmp.cmp(MAIN / n, wc / n, shallow=False))]
         if stale:
             for n in stale:
@@ -247,6 +268,8 @@ def build(ws):
                 (wc / "asm").unlink()
                 subprocess.run(["cp", "-a", "--reflink=auto", str(MAIN / "asm"), str(wc / "asm")], check=True)
             run(SPLAT, wc, timeout=1800)  # the yaml changed: regenerate asm/ and the linker script
+            for v in splat_versions(splat_changes(ws)):
+                run(f"make VERSION={v} extract >/dev/null 2>&1", wc, timeout=1800)
             stamp.write_bytes(cur)
             return wc, run("make -B -j8 2>&1", wc, timeout=1800)
     # The Makefile has no header dependencies: after any include/ change, rebuild everything (~15 s),
@@ -276,7 +299,15 @@ def cmd_check(a):
         log(ws, "BUILD-FAIL")
         return 2
     if sha1(wc / BIN) == INNER_SHA:
-        print("RESULT: MATCH   (whole ROM byte-identical; land with cw.py land)")
+        other = other_versions_check(wc)
+        if other:
+            print("\n".join(other))
+            print("RESULT: MISMATCH (US matches; another version does not: CONTRIBUTING.md, \"Versions\")")
+            log(ws, "MISMATCH-VERSION")
+            return 1
+        skipped = mw.skipped_versions(wc)
+        note = f"; not gated here: {', '.join(v.upper() for v in skipped)} (no extracted ROM; CI gates it)" if skipped else ""
+        print(f"RESULT: MATCH   (whole ROM byte-identical in every version{note}; land with cw.py land)")
         log(ws, "MATCH")
         return 0
     got, want = (wc / BIN).read_bytes(), TARGET_BIN.read_bytes()
@@ -366,11 +397,18 @@ def cmd_land(a):
         for f in deleted:
             backup.setdefault(f, (MAIN / f).read_bytes() if (MAIN / f).exists() else None)
             (MAIN / f).unlink(missing_ok=True)
+        vsplat = splat_versions(splat_changes(ws))
         if ychanged:
             run(SPLAT, MAIN, timeout=1800)
         (MAIN / BIN).unlink(missing_ok=True)
         r = run("make -B -j16 2>&1", MAIN)  # full rebuild: no header deps in the Makefile
-        if not (MAIN / BIN).exists() or sha1(MAIN / BIN) != INNER_SHA:
+        other = []
+        if (MAIN / BIN).exists() and sha1(MAIN / BIN) == INNER_SHA:
+            # every other version that this tree has extracted must still match too
+            other = [(v, tail) for v, ok, tail in mw.gate_versions(MAIN, splat=vsplat) if not ok]
+            if other:
+                r.stdout = other[0][1]
+        if not (MAIN / BIN).exists() or sha1(MAIN / BIN) != INNER_SHA or other:
             for f, data in backup.items():
                 if data is None:
                     (MAIN / f).unlink(missing_ok=True)
@@ -381,8 +419,10 @@ def cmd_land(a):
                 for n, data in autos.items():
                     (MAIN / n).write_bytes(data)
             run("make -B -j16 2>&1", MAIN)
+            mw.gate_versions(MAIN, splat=vsplat)
             print(r.stdout[-2500:])
-            sys.exit("LAND-FAIL: main build does not match after merge; reverted")
+            which = ", ".join(v.upper() for v, _ in other) if other else "US"
+            sys.exit(f"LAND-FAIL: the {which} build does not match after merge; reverted")
         if not refresh_accounting():
             sys.exit("LAND-FAIL: tools/accounting.py fails after this change (main is matching but uncommitted: fix and land again)")
         git("add", *rels, "tools/accounting.tsv")

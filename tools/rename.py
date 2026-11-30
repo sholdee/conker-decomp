@@ -6,10 +6,15 @@
 FILE.tsv has one `old<TAB>new` pair per line (# comments allowed). The whole batch is applied at once:
   1. validate: old names exist; new names are valid identifiers, unique, and unused anywhere in the tree;
   2. under the land lock: rewrite symbol_addrs.us.txt (the splat name source), replace every whole-word
-     occurrence in conker/src (.c/.h/.s), conker/include, the linker symbol files, the tools/ files that
-     name symbols and the viewer's audio engine shims (viewer/wasm);
+     occurrence in conker/src (.c/.h/.s), conker/include, the linker symbol files, the symbol_addrs files
+     of the other versions (a shared symbol keeps its US name there), the tools/ files that name symbols
+     and the viewer's audio engine shims (viewer/wasm);
   3. re-run splat (regenerates asm/ with the new names), restore the auto symbol files, rebuild with make -B;
-  4. commit only if the whole-ROM sha1 still matches; otherwise restore everything exactly.
+     then the same for every other version that the tree has extracted (EU: asm/eu, build/eu);
+  4. commit only if the whole-ROM sha1 still matches in every version; otherwise restore everything exactly.
+
+An old name may also be a tagged address name of another version, func_eu_XXXXXXXX or D_eu_XXXXXXXX:
+code that only that version has. Its new name is added to that version's symbol_addrs file.
 """
 import argparse, fcntl, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -22,11 +27,18 @@ import mw  # noqa: E402
 M, REPO = mw.MAIN, mw.REPO
 SYMS = M / "symbol_addrs.us.txt"
 ID = re.compile(r"^[A-Za-z_]\w*$")
+# the tracked symbol files of every version (the git pathspecs that a rename may change)
+SYM_FILES = sorted(str(p.relative_to(REPO)) for g in ("symbol_addrs.*.txt", "undefined_syms.*.txt", "undefined_funcs.*.txt")
+                   for p in M.glob(g) if not p.name.startswith("undefined_") or "_auto" not in p.name)
 ALLOW_USED = set()
 TEXT_GLOBS = ["src/**/*.c", "src/**/*.h", "src/**/*.s", "include/**/*.h",
-              "undefined_syms.us.txt", "undefined_funcs.us.txt",
-              "undefined_syms_auto.txt", "undefined_funcs_auto.txt"]
-AUTO = ("undefined_funcs_auto.txt", "undefined_syms_auto.txt")
+              "undefined_syms.*.txt", "undefined_funcs.*.txt",
+              "undefined_syms_auto.txt", "undefined_funcs_auto.txt",
+              "undefined_syms_auto.*.txt", "undefined_funcs_auto.*.txt",
+              "symbol_addrs.*.txt"]  # symbol_addrs.us.txt is rewritten in place by apply(); the word pass skips it
+AUTO = ("undefined_funcs_auto.txt", "undefined_syms_auto.txt") + \
+    tuple(f"undefined_{k}_auto.{v}.txt" for v in mw.OTHER_VERSIONS for k in ("funcs", "syms"))
+TAGGED = re.compile(r"^(?:func|D)_([a-z]+)_([0-9A-Fa-f]{8})$")   # func_eu_15041140: only that version has it
 
 
 def load_pairs(path):
@@ -53,6 +65,9 @@ def address_of(name, table):
     m = re.fullmatch(r"(?:func|D)_([0-9A-Fa-f]{1,8})", name)
     if m:
         return int(m.group(1), 16)
+    m = TAGGED.match(name)
+    if m and m.group(1) in mw.OTHER_VERSIONS:
+        return int(m.group(2), 16)
     return table.get(name)
 
 
@@ -79,7 +94,7 @@ def viewer_paths():
 def files():
     out = []
     for g in TEXT_GLOBS:
-        out += [p for p in M.glob(g) if p.is_file()]
+        out += [p for p in M.glob(g) if p.is_file() and p != SYMS]
     # the hand-written asm proofs are keyed by function name: tools/accounting.py fails if they go stale
     out += [REPO / f for f in TOOL_FILES]
     for g in VIEWER_GLOBS:
@@ -136,6 +151,14 @@ def apply(pairs, table):
         changed.append(SYMS)
     lines = []
     for o, n in pairs:
+        t = TAGGED.match(o)
+        if t:  # a symbol that only another version has: name it in that version's file
+            vf = M / f"symbol_addrs.{t.group(1)}.txt"
+            if not re.search(rf"^\s*{re.escape(n)}\s*=", vf.read_text(), re.M):
+                kind = " // type:func" if o.startswith("func_") else ""
+                vf.write_text(vf.read_text().rstrip("\n") + f"\n{n} = 0x{int(t.group(2), 16):08X};{kind}\n")
+                changed.append(vf)
+            continue
         if n in have or o in have:
             continue
         a = address_of(o, table)
@@ -169,34 +192,51 @@ def main():
         if a.dry_run:
             print(f"ok: {len(pairs)} renames validate")
             return
-        dirty = mw.git("status", "--porcelain", "--", "conker/src", "conker/include", "conker/symbol_addrs.us.txt",
+        dirty = mw.git("status", "--porcelain", "--", "conker/src", "conker/include", *SYM_FILES,
                        *TOOL_FILES, *viewer_paths()).strip()
         if dirty:
             sys.exit(f"main has uncommitted edits: {dirty}")
         tmp, orig = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
         for f in AUTO:
-            shutil.copy(M / f, orig / f)
+            if (M / f).exists():
+                shutil.copy(M / f, orig / f)
         changed = apply(pairs, table)
         # the auto files are restored after splat (it drops entries); keep the renamed copies
         for f in AUTO:
-            shutil.copy(M / f, tmp / f)
+            if (M / f).exists():
+                shutil.copy(M / f, tmp / f)
+        versions = mw.gated_versions()
         sp = mw.run("python3 ../tools/n64splat/split.py conker.us.yaml 2>&1", M, timeout=3600)
         splat_error = [l for l in sp.stdout.splitlines() if "error" in l.lower() or "Duplicate symbol" in l]
+        for v in versions:  # each other version's asm takes its names from its own symbol_addrs file
+            vs = mw.run(f"python3 ../tools/unmatched.py split {v} && python3 ../tools/n64splat/split.py "
+                        f"build/{v}/split.yaml 2>&1", M, timeout=3600)
+            splat_error += [l for l in vs.stdout.splitlines() if "error" in l.lower() or "Duplicate symbol" in l]
         for f in AUTO:
-            shutil.copy(tmp / f, M / f)
+            if (tmp / f).exists():
+                shutil.copy(tmp / f, M / f)
+        for v in versions:  # the tagged names that its asm needs (filter_auto_syms adds them)
+            mw.run(f"python3 ../tools/filter_auto_syms.py . --version {v} >/dev/null", M, timeout=600)
         (M / mw.BIN).unlink(missing_ok=True)
         r = mw.run("make -B -j16 2>&1", M, timeout=3600) if not splat_error else sp
         ok = not splat_error and (M / mw.BIN).exists() and mw.sha1(M / mw.BIN) == mw.INNER_SHA
+        failed = "US"
+        if ok:
+            bad = [(v, tail) for v, good, tail in mw.gate_versions(M) if not good]
+            if bad:
+                ok, failed = False, ", ".join(v.upper() for v, _ in bad)
+                r.stdout = bad[0][1]
         if not ok:
             errs = [l for l in r.stdout.splitlines() if "rror" in l or "undefined reference" in l][:20]
-            mw.git("checkout", "--", "conker/src", "conker/include", "conker/symbol_addrs.us.txt",
-                   "conker/undefined_syms.us.txt", "conker/undefined_funcs.us.txt", *TOOL_FILES, *viewer_paths())
+            mw.git("checkout", "--", "conker/src", "conker/include", *SYM_FILES, *TOOL_FILES, *viewer_paths())
             for f in AUTO:  # untracked: put the pre-rename copies back
-                shutil.copy(orig / f, M / f)
+                if (orig / f).exists():
+                    shutil.copy(orig / f, M / f)
             mw.run("python3 ../tools/n64splat/split.py conker.us.yaml >/dev/null 2>&1", M, timeout=3600)
             mw.run("make -B -j16 2>&1", M, timeout=3600)
+            mw.gate_versions(M, splat=True)
             print("\n".join(errs) or r.stdout[-2000:])
-            sys.exit("RENAME-FAIL: ROM mismatch or build error; everything restored")
+            sys.exit(f"RENAME-FAIL: ROM mismatch or build error ({failed}); everything restored")
         rels = [str(p.relative_to(REPO)) for p in changed if p.name not in AUTO]  # the auto files are gitignored
         r = subprocess.run([sys.executable, str(REPO / "tools" / "accounting.py")], capture_output=True, text=True)
         if r.returncode:

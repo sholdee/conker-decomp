@@ -1,0 +1,5 @@
+# The most IDO warnings that the EU build of conker/ may have (tools/warncheck.py, the EU job of the gate).
+# It compiles only the shared objects that EU links, with VERSION=VERSION_EU, so it counts the warnings of
+# EU-only #if code that the US count (warnings_max.txt) cannot see. Lower it when you remove warnings; a
+# change that adds EU objects or EU code may raise it only as warnings_max.txt is raised (CONTRIBUTING.md).
+535

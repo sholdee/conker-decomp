@@ -10,7 +10,9 @@ so a pull request can lower the limit but not raise it.
 
 CODE_DIR is the code tree (conker/). With it, every .c and .h file under its src/ and include/ must
 include the headers that it uses: functions.h, variables.h and subsystems.h, which included every
-subsystem header, are gone (tools/HEADERS.md).
+subsystem header, are gone (tools/HEADERS.md). And a file that tests the version macro (`#if VERSION
+...`, VERSION_US...) must include version.h itself: without it every VERSION_ name is 0 to the
+preprocessor, and the test is quietly the same in every version (CONTRIBUTING.md, "Versions").
 
 Most remaining warnings are intended. They show the original source's form, for example handler
 tables whose entries take their own object types (see the comment at ObjType in include/structs.h),
@@ -38,6 +40,23 @@ def umbrella_includes(code_dir):
     return hits
 
 
+VERSION_TEST = re.compile(r"^\s*#\s*(?:if|elif|ifdef|ifndef)\b.*\bVERSION(?:_ECTS|_DEBUG|_US|_EU)?\b", re.M)
+VERSION_H = re.compile(r'^\s*#\s*include\s*"version\.h"', re.M)
+
+
+def version_tests_without_header(code_dir):
+    """Files under code_dir/src and code_dir/include that test VERSION but do not include version.h."""
+    hits = []
+    for top in ("src", "include"):
+        for path in sorted((code_dir / top).rglob("*")):
+            if path.suffix not in (".c", ".h") or not path.is_file() or path.name == "version.h":
+                continue
+            text = re.sub(r"(\\|\?\?/)\r?\n", "", path.read_text(errors="replace"))
+            if VERSION_TEST.search(text) and not VERSION_H.search(text):
+                hits.append(path.relative_to(code_dir))
+    return hits
+
+
 def main():
     if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
@@ -49,17 +68,23 @@ def main():
         if hits:
             sys.exit(f"FAIL: {len(hits)} includes of removed umbrella headers. Include the subsystem headers "
                      "that the file uses instead (tools/HEADERS.md).")
+        missing = version_tests_without_header(Path(sys.argv[3]))
+        for path in missing:
+            print(f"{path}: tests VERSION but does not include version.h")
+        if missing:
+            sys.exit(f"FAIL: {len(missing)} files test VERSION without including version.h (CONTRIBUTING.md, "
+                     "\"Versions\").")
     codes = collections.Counter(m.group(1) for line in log.read_text(errors="replace").splitlines()
                                 if (m := WARNING.search(line)))
     count = sum(codes.values())
     limit = int(next(l for l in limit_file.read_text().splitlines() if l.strip() and not l.startswith("#")))
     detail = ", ".join(f"{n} x {c}" for c, n in codes.most_common())
-    print(f"IDO warnings: {count} (limit {limit}){': ' + detail if detail else ''}")
+    print(f"IDO warnings: {count} (limit {limit}, {limit_file.name}){': ' + detail if detail else ''}")
     if count > limit:
         sys.exit(f"FAIL: {count - limit} more warnings than the limit. Fix the types (tools/CASTS.md); "
                  "do not add casts to hide them.")
     if count < limit:
-        print(f"The build has {limit - count} fewer warnings than the limit: lower tools/warnings_max.txt "
+        print(f"The build has {limit - count} fewer warnings than the limit: lower tools/{limit_file.name} "
               f"to {count} in this change.")
 
 

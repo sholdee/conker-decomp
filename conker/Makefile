@@ -1,6 +1,5 @@
 BASENAME := conker
 
-BUILD_DIR = build
 VERSION   := us
 
 ### Split configuration
@@ -11,21 +10,31 @@ DATA_SECTION_LENGTH := 92000
 
 ### Version differences
 
+# One shared source tree (src/) for every version. -DVERSION=VERSION_<V> selects the version's code
+# under #if (include/version.h orders the versions by build date). US builds in build/ from
+# conker.us.yaml. Every other version builds in build/<v>/ from build/<v>/split.yaml, which
+# tools/unmatched.py writes from conker.<v>.yaml and unmatched.<v>.txt: the objects on that list are
+# that ROM's asm (asm/<v>/), all the others are the shared C and hasm.
+VERSION_ID := $(shell echo $(VERSION) | tr a-z A-Z)
+SRC_DIR    := src
+
 ifeq ($(VERSION),us)
-SRC_DIR  := src
+BUILD_DIR  = build
+LD_SCRIPT  = $(BASENAME).ld
+SPLIT_YAML = $(BASENAME).$(VERSION).yaml
+AUTO       = auto
+OUTER_ASSETS = ../assets
 else
-ifeq ($(VERSION),eu)
-SRC_DIR := src_eu
-else
-ifeq ($(VERSION),ects)
-SRC_DIR := src_ects
-else
-SRC_DIR := src_debug
+BUILD_DIR  = build/$(VERSION)
+LD_SCRIPT  = $(BASENAME).$(VERSION).ld
+SPLIT_YAML = $(BUILD_DIR)/split.yaml
+AUTO       = auto.$(VERSION)
+OUTER_ASSETS = ../assets/$(VERSION)
+endif
+ifeq ($(VERSION),debug)
 OFFSETS_LENGTH      := 2112
 TEXT_SECTION_LENGTH := 1380000
 COMPRESS_DIR_ARGS   := --num-offsets 528 --total-size 1380000
-endif
-endif
 endif
 
 ### Directories
@@ -41,7 +50,7 @@ SPLIT_DIR := $(BUILD_DIR)/split
 # Every directory under src/: source files may live in nested directories (src/game/<Area>/<Name>/).
 SRC_DIRS := $(shell find $(SRC_DIR) -type d)
 
-
+ifeq ($(VERSION),us)
 S_FILES   = $(foreach dir,$(ASM_DIRS),$(wildcard $(dir)/*.s)) \
             $(foreach dir,$(SRC_DIRS),$(wildcard $(dir)/*.s))   # hand-written asm (hasm) sources
 C_FILES   = $(foreach dir,$(SRC_DIRS),$(wildcard $(dir)/*.c))
@@ -51,10 +60,12 @@ BIN_FILES = $(foreach dir,$(BIN_DIRS),$(wildcard $(dir)/*.bin))
 O_FILES := $(foreach file,$(S_FILES),$(BUILD_DIR)/$(file:.s=.s.o)) \
            $(foreach file,$(C_FILES),$(BUILD_DIR)/$(file:.c=.c.o)) \
            $(foreach file,$(BIN_FILES),$(BUILD_DIR)/$(file:.bin=.bin.o))
+else
+# The objects that the linker script names: the shared C and hasm that this version uses, and its asm.
+O_FILES := $(sort $(shell grep -o '$(BUILD_DIR)/[^ ()]*\.o' $(LD_SCRIPT) 2>/dev/null))
+endif
 
 TARGET = $(BUILD_DIR)/$(BASENAME).$(VERSION)
-
-LD_SCRIPT = $(BASENAME).ld
 
 # IDO 5.3 (static recomp); the toolchain image installs it here
 IDO    ?= /opt/ido/5.3
@@ -82,29 +93,32 @@ RODATA_EXTERN = $(PYTHON) ../tools/rodata_extern.py $(BASENAME).$(VERSION).bin $
 
 ifeq ($(VERSION),ects)
 TARGET_GAME_BIN = $(TARGET).game.bin
-TARGET_ROOT_GAME_BIN = ../assets/game.$(VERSION).bin
+TARGET_ROOT_GAME_BIN = $(OUTER_ASSETS)/game.$(VERSION).bin
 else
 TARGET_GAME_BIN = $(TARGET).game.rzip.bin
-TARGET_ROOT_GAME_BIN = ../assets/game.$(VERSION).rzip.bin
+TARGET_ROOT_GAME_BIN = $(OUTER_ASSETS)/game.$(VERSION).rzip.bin
 endif
 
 # Files requiring pre/post-processing
 GREP := grep -rl
 GLOBAL_ASM_C_FILES := $(shell $(GREP) GLOBAL_ASM $(SRC_DIR) </dev/null)
 GLOBAL_ASM_O_FILES := $(foreach file,$(GLOBAL_ASM_C_FILES),$(BUILD_DIR)/$(file:.c=.c.o))
+ifneq ($(VERSION),us)
+GLOBAL_ASM_O_FILES := $(filter $(O_FILES),$(GLOBAL_ASM_O_FILES))   # only the shared C that this version links
+endif
 
 INCLUDE_CFLAGS := -I . -I include -I include/2.0L -I include/2.0L/PR -I include/libc -I src/libultra/os -I src/libultra/audio -I src/libultra/io -I src
 
 ASFLAGS = -EB -mtune=vr4300 -march=vr4300 -mabi=32 -no-pad-sections -I include
 
 CFLAGS := -G 0 -Xfullwarn -Xcpluscomm -signed -nostdinc -non_shared -Wab,-r4300_mul
-CFLAGS += -D_LANGUAGE_C -D_FINALROM -DF3DEX_GBI_2 -D_MIPS_SZLONG=32
+CFLAGS += -D_LANGUAGE_C -D_FINALROM -DF3DEX_GBI_2 -D_MIPS_SZLONG=32 -DVERSION=VERSION_$(VERSION_ID)
 # ignore compiler warnings about anonymous structs
 CFLAGS += -woff 649,838
 CFLAGS += $(INCLUDE_CFLAGS)
 
 # game_us_rzip_SIZE: the ROM size of the compressed game segment (undefined_syms derives the ROM positions after it)
-LDFLAGS = --defsym game_us_rzip_SIZE=$(TEXT_SECTION_LENGTH)+$(DATA_SECTION_LENGTH) -T $(BUILD_DIR)/$(LD_SCRIPT) -Map $(TARGET).map -T undefined_syms.$(VERSION).txt -T undefined_funcs.$(VERSION).txt -T undefined_syms_auto.txt -T undefined_funcs_auto.txt --no-check-sections
+LDFLAGS = --defsym game_us_rzip_SIZE=$(TEXT_SECTION_LENGTH)+$(DATA_SECTION_LENGTH) -T $(BUILD_DIR)/$(LD_SCRIPT) -Map $(TARGET).map -T undefined_syms.$(VERSION).txt -T undefined_funcs.$(VERSION).txt -T undefined_syms_$(AUTO).txt -T undefined_funcs_$(AUTO).txt --no-check-sections
 
 ### Overrides
 
@@ -164,6 +178,7 @@ $(BUILD_DIR)/$(SRC_DIR)/game/Os/MtxCatF/mtxcatf.c.o: OPT_FLAGS := -O3
 # with ultralib's own flags for that version: os/ and io/ at -O1, libc/ and gu/ at -O3.
 ULTRA_CFLAGS := -G 0 -nostdinc -non_shared -Xcpluscomm -fullwarn -woff 516,649,838,712 -Wab,-r4300_mul \
                 -D_MIPS_SZLONG=32 -D_FINALROM -DNDEBUG -DBUILD_VERSION=VERSION_G -DBUILD_VERSION_STRING=\"2.0G\" \
+                -DVERSION=VERSION_$(VERSION_ID) \
                 -I lib/ultralib/include -I lib/ultralib/include/compiler/ido -I lib/ultralib/include/PR \
                 -I lib/ultralib/src/gu -I lib/ultralib/src/libc
 ULTRALIB_SRCS :=
@@ -200,6 +215,7 @@ all: dirs $(TARGET).bin $(VERIFY)
 
 dirs:
 	$(foreach dir,$(SRC_DIRS) $(ASM_DIRS) $(BIN_DIRS) ,$(shell mkdir -p build/$(dir)))
+	$(foreach dir,$(sort $(dir $(O_FILES))),$(shell mkdir -p $(dir)))
 
 clean:
 	rm -rf build
@@ -209,7 +225,7 @@ really-clean: clean
 	rm -rf bin
 	rm -rf assets
 	rm -rf $(BASENAME).*.ok
-	rm -f *auto.txt
+	rm -f *auto.txt *auto.*.txt $(BASENAME).*.ld
 	rm -rf conker.us.bin conker.eu.bin conker.ects.bin conker.debug.bin
 
 extract: $(BUILD_DIR)/splat
@@ -222,10 +238,10 @@ verify: $(TARGET).ok
 
 # replace original binaries
 replace: $(VERIFY) $(TARGET).header.bin $(TARGET).boot.bin $(TARGET).init.bin $(TARGET_GAME_BIN) $(TARGET).debugger.bin
-	cp $(TARGET).header.bin ../assets/header.$(VERSION).bin
-	cp $(TARGET).boot.bin ../assets/boot.$(VERSION).bin
-	cp $(TARGET).init.bin ../assets/init.$(VERSION).bin
-	cp $(TARGET).debugger.bin ../assets/debugger.$(VERSION).bin
+	cp $(TARGET).header.bin $(OUTER_ASSETS)/header.$(VERSION).bin
+	cp $(TARGET).boot.bin $(OUTER_ASSETS)/boot.$(VERSION).bin
+	cp $(TARGET).init.bin $(OUTER_ASSETS)/init.$(VERSION).bin
+	cp $(TARGET).debugger.bin $(OUTER_ASSETS)/debugger.$(VERSION).bin
 	cp $(TARGET_GAME_BIN) $(TARGET_ROOT_GAME_BIN)
 
 
@@ -236,7 +252,10 @@ $(BUILD_DIR)/$(LD_SCRIPT): $(LD_SCRIPT)
 
 # filter_auto_syms --linked: drop splat's absolute auto entry for every global a linked section defines
 $(TARGET).elf: $(O_FILES) $(BUILD_DIR)/$(LD_SCRIPT) $(GLOBAL_ASM_O_FILES) undefined_syms.$(VERSION).txt undefined_funcs.$(VERSION).txt
-	@$(PYTHON) ../tools/filter_auto_syms.py . --linked >/dev/null
+ifneq ($(VERSION),us)
+	@$(PYTHON) ../tools/unmatched.py fresh $(VERSION)
+endif
+	@$(PYTHON) ../tools/filter_auto_syms.py . --linked --version $(VERSION) >/dev/null
 	$(LD) $(LDFLAGS) -o $@
 
 ifndef PERMUTER
@@ -264,16 +283,24 @@ $(TARGET).bin: $(TARGET).elf
 	$(OBJCOPY) $(OBJCOPYFLAGS) -O binary $< $@
 
 # extract
-$(BUILD_DIR)/splat: check $(BASENAME).$(VERSION).yaml
-	$(PYTHON) ../tools/n64splat/split.py $(BASENAME).$(VERSION).yaml
-	$(PYTHON) ../tools/filter_auto_syms.py
+ifneq ($(VERSION),us)
+$(SPLIT_YAML): $(BASENAME).$(VERSION).yaml unmatched.$(VERSION).txt
+	$(PYTHON) ../tools/unmatched.py split $(VERSION)
+endif
+
+$(BUILD_DIR)/splat: check $(SPLIT_YAML)
+	$(PYTHON) ../tools/n64splat/split.py $(SPLIT_YAML)
+	$(PYTHON) ../tools/filter_auto_syms.py . --version $(VERSION)
+ifneq ($(VERSION),us)
+	$(PYTHON) ../tools/unmatched.py stamp $(VERSION)
+endif
 
 %.ok: %.bin
 	@echo "$$(cat $(BASENAME).$(VERSION).sha1)  $<" | sha1sum --check
 	@touch $@
 
 conker.$(VERSION).bin:
-	make extract -C ..
+	make extract -C .. VERSION=$(VERSION)
 
 # dump sections
 $(TARGET).header.bin: $(TARGET).elf
@@ -331,7 +358,7 @@ $(TARGET).game.data.rzip.bin: $(TARGET).game.data.bin
 # The game segment has a fixed size (offsets + code = TEXT_SECTION_LENGTH, data = DATA_SECTION_LENGTH),
 # so everything after it keeps its ROM address. pad_to.py fails if a part outgrows its reservation.
 $(TARGET).game.code.padding.bin: $(SPLIT_DIR)/offsets.bin $(TARGET).game.code.rzip.bin
-	$(PYTHON) ../tools/pad_to.py ../assets/game/code_padding.bin $$(($(TEXT_SECTION_LENGTH)-$$(wc -c <$(SPLIT_DIR)/offsets.bin)-$$(wc -c <$(TARGET).game.code.rzip.bin))) $@
+	$(PYTHON) ../tools/pad_to.py $(OUTER_ASSETS)/game/code_padding.bin $$(($(TEXT_SECTION_LENGTH)-$$(wc -c <$(SPLIT_DIR)/offsets.bin)-$$(wc -c <$(TARGET).game.code.rzip.bin))) $@
 
 $(TARGET).game.data.padding.bin: $(TARGET).game.data.rzip.bin
 	$(PYTHON) ../tools/pad_to.py /dev/null $$(($(DATA_SECTION_LENGTH)-$$(wc -c <$<))) $@

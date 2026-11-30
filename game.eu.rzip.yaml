@@ -1,7 +1,9 @@
 options:
-  target_path: assets/game.eu.rzip.bin
+  basename: game
+  platform: n64
+  target_path: assets/eu/game.eu.rzip.bin
   base_path: .
-  asset_path: assets/game
+  asset_path: assets/eu/game
   extensions_path: tools/splat_ext
 segments:
   - name:  code

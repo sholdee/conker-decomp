@@ -9,11 +9,13 @@ asm unit (`.s`) moves the same way. The batch:
   1. validates: each old file exists; each new path is free; new file names (the last part) are unique in
      the tree; path parts are lowercase-or-CamelCase identifiers;
   2. under the land lock: git-moves the files, then rewrites every reference: the yaml entries (code and
-     data slices), per-file Makefile flags, tools/subsystems.tsv, tools/hasm_proofs.tsv,
+     data slices) of every version, the unmatched lists of the other versions, per-file Makefile flags,
+     tools/subsystems.tsv, tools/hasm_proofs.tsv,
      tools/linkcheck_allow.tsv, and mentions of the
      old name in conker/src and conker/include (header group comments, `game_X.c` in comments);
   3. re-runs splat (the yaml changed), rebuilds with make -B, and commits only if the whole-ROM sha1 still
-     matches (also regenerating tools/accounting.tsv); otherwise it restores everything exactly.
+     matches in every version that the tree has extracted (also regenerating tools/accounting.tsv);
+     otherwise it restores everything exactly.
 """
 import argparse
 import fcntl
@@ -88,9 +90,14 @@ def ordered(moves):
     return out
 
 
+YAMLS = ["conker.us.yaml"] + [f"conker.{v}.yaml" for v in mw.OTHER_VERSIONS]
+LISTS = [f"unmatched.{v}.txt" for v in mw.OTHER_VERSIONS]
+
+
 def yaml_mentions(name):
-    """True if the yaml still has `name` as a whole path (a subsegment that the rewrite did not reach)."""
-    return re.search(rf"(?<![\w/]){re.escape(name)}(?![\w/])", (M / "conker.us.yaml").read_text()) is not None
+    """True if a yaml still has `name` as a whole path (a subsegment that the rewrite did not reach)."""
+    return any(re.search(rf"(?<![\w/]){re.escape(name)}(?![\w/])", (M / y).read_text()) is not None
+               for y in YAMLS if (M / y).exists())
 
 
 def rewrite(moves):
@@ -109,9 +116,13 @@ def rewrite(moves):
     for old, new in moves:
         o = re.escape(old)
         # yaml: [0x.., c|hasm|.rodata|.data|.bss, old] and {..., name: old, ...}; any spacing, any hex case
-        edit(M / "conker.us.yaml", lambda s: re.sub(
-            rf"(\[\s*0x[0-9A-Fa-f]+\s*,\s*(?:c|hasm|asm|\.rodata|\.data|\.bss)\s*,\s*){o}(\s*\])", rf"\g<1>{new}\g<2>",
-            re.sub(rf"(name:\s*){o}([,}}\s])", rf"\g<1>{new}\g<2>", s)))
+        for y in YAMLS:
+            edit(M / y, lambda s: re.sub(
+                rf"(\[\s*0x[0-9A-Fa-f]+\s*,\s*(?:c|hasm|asm|\.rodata|\.data|\.bss)\s*,\s*){o}(\s*\])", rf"\g<1>{new}\g<2>",
+                re.sub(rf"(name:\s*){o}([,}}\s])", rf"\g<1>{new}\g<2>", s)))
+        # the other versions' lists of objects built from their ROM's asm (kept sorted)
+        for li in LISTS:
+            edit(M / li, lambda s: relist(s, old, new))
         # Makefile per-file flags
         edit(M / "Makefile", lambda s: re.sub(rf"(\$\(SRC_DIR\)/){o}(\.[cs]\.o)", rf"\g<1>{new}\g<2>", s))
         # subsystem map and proofs
@@ -126,6 +137,21 @@ def rewrite(moves):
         # the reviewed exceptions of tools/linkcheck.py name the object: build/src/<path>.c.o
         edit(REPO / "tools" / "linkcheck_allow.tsv", lambda s: re.sub(rf"^(build/src/){o}(\.[cs]\.o\t)", rf"\g<1>{new}\g<2>", s, flags=re.M))
     return changed
+
+
+def relist(text, old, new):
+    """An unmatched list with `old` renamed to `new` in place. Comment and blank lines stay where they
+    are; each run of names between them is sorted again (tools/unmatched.py wants sorted names)."""
+    out, run = [], []
+    for line in text.splitlines() + ["#"]:
+        name = line.split("#", 1)[0].strip()
+        if name and line.lstrip() == line:
+            run.append(new if name == old else line.rstrip())
+            continue
+        out += sorted(run)
+        run = []
+        out.append(line)
+    return "\n".join(out[:-1]) + "\n"
 
 
 def git(*a, check=True):
@@ -167,6 +193,11 @@ def main():
             (M / mw.BIN).unlink(missing_ok=True)
             r = mw.run("make -B -j16 2>&1", M, timeout=3600)
             ok = (M / mw.BIN).exists() and mw.sha1(M / mw.BIN) == mw.INNER_SHA
+        if ok:  # the other versions name the same objects (their asm files take the new paths)
+            bad = [(v, tail) for v, good, tail in mw.gate_versions(M, splat=True) if not good]
+            if bad:
+                ok = False
+                r.stdout = f"the {', '.join(v.upper() for v, _ in bad)} build does not match:\n" + bad[0][1]
         if ok:
             acc = subprocess.run([sys.executable, str(REPO / "tools" / "accounting.py")], capture_output=True, text=True)
             ok = acc.returncode == 0
@@ -183,6 +214,7 @@ def main():
                     d = d.parent
             mw.run(SPLAT, M, timeout=1800)
             mw.run("make -B -j16 2>&1", M, timeout=3600)
+            mw.gate_versions(M, splat=True)
             if missed:
                 sys.exit("MOVE-FAIL: the yaml still names " + ", ".join(missed) + " (an entry in a form that the "
                          "rewrite does not know); everything is restored")
@@ -193,7 +225,8 @@ def main():
             while d != SRC and d.exists() and not any(d.iterdir()):
                 d.rmdir()
                 d = d.parent
-        git("add", "-A", "--", "conker/src", "conker/include", "conker/conker.us.yaml", "conker/Makefile",
+        git("add", "-A", "--", "conker/src", "conker/include", *[f"conker/{y}" for y in YAMLS + LISTS if (M / y).exists()],
+            "conker/Makefile",
             "tools/subsystems.tsv", "tools/hasm_proofs.tsv", "tools/linkcheck_allow.tsv", "tools/accounting.tsv")
         msg = a.message or "move: " + ", ".join(f"{o} -> {n}" for o, n in moves[:4]) + (" ..." if len(moves) > 4 else "")
         git("commit", "-q", "-m", msg + "\n\nCo-Authored-By: " + COAUTHOR)

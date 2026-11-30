@@ -2,11 +2,17 @@
 
 ## Current phase
 All US code matches: every function is byte-matching C (IDO 5.3, mostly `-O2 -g3`) or hand-written
-asm with a recorded proof (ACCOUNTING.md). No stubs remain. The work now is readability: names, types
-and layout. The rules that matter most:
-- **Every change is byte-identical.** The gate is the ROM sha1 (inner `conker/build/conker.us.bin` =
-  `842e3d34…`, outer `build/conker.us.z64` = `4cbadd3c…`) plus `tools/accounting.py`. Locally
-  `cw.py land`, `rename.py` and `mvfile.py` enforce it; on GitHub the `Matching gate` workflow does.
+asm with a recorded proof (ACCOUNTING.md). No stubs remain. Readability work (names, types, layout)
+goes on. The multi-version phase has started, EU first: the shared source builds the EU ROM too, and
+EU's not-yet-matched objects are built from the EU ROM's asm (section "Versions"). The rules that
+matter most:
+- **Every change is byte-identical, in every version.** The gate is the ROM sha1 (inner
+  `conker/build/conker.us.bin` = `842e3d34…`, outer `build/conker.us.z64` = `4cbadd3c…`; EU inner
+  `conker/build/eu/conker.eu.bin` = `c3904f30…`, outer `build/conker.eu.z64` = `ee7bc665…`) plus
+  `tools/accounting.py`. Locally `cw.py land`, `rename.py` and `mvfile.py` enforce it for every version
+  that the tree has extracted; on GitHub the `Matching gate` workflow does, one job per version.
+- **Version differences are `#if VERSION ...`** on the one ordered macro of `include/version.h`, and
+  `conker/unmatched.<v>.txt` lists what is not matched yet (CONTRIBUTING.md, "Versions").
 - **Code that exists only to match** gets a `matching:` comment at the site (CONTRIBUTING.md, "Code
   that exists only to match"). The device counts may only go down: `tools/devicecheck.py` and
   `tools/devices_max.txt` (CONTRIBUTING.md, "Matching devices").
@@ -87,7 +93,46 @@ tools/toolchain/run.sh                                   # image + conker-tc con
 cp <rom> baserom.us.z64                                  # sha1 4cbadd3c…
 podman exec -w "$PWD" conker-tc bash -c 'make extract && make -C conker extract && make -C conker -j32 && make -C conker replace && make -j16'
 mkdir -p conker/expected && cp -r conker/build conker/expected/   # golden objects for asm-differ
+cp <eu rom> baserom.eu.z64                               # sha1 ee7bc665…; then the EU commands of "Versions"
 ```
+
+## Versions
+One shared source tree builds every ROM. `make VERSION=<v>` selects the version (default `us`); the
+other versions use their own directories, so all of them can be built side by side in one tree:
+
+| Version | ROM (sha1) | Code split | Outputs |
+|---------|------------|------------|---------|
+| us | `baserom.us.z64` (`4cbadd3c…`) | `conker/conker.us.yaml`, all C and hasm | `assets/`, `conker/asm/`, `conker/build/`, `build/conker.us.z64` |
+| eu | `baserom.eu.z64` (`ee7bc665…`) | `conker/conker.eu.yaml` and `conker/unmatched.eu.txt` | `assets/eu/`, `conker/asm/eu/`, `conker/build/eu/`, `build/conker.eu.z64` |
+| debug | `baserom.debug.z64` (`3b99222e…`) | none yet: the segments are extracted and linked again | `assets/debug/`, `build/conker.debug.z64` |
+| ects | `baserom.ects.z64` (`06597dc9…`) | none yet, as debug | `assets/ects/`, `build/conker.ects.z64` |
+
+```
+podman exec -w "$PWD" conker-tc bash -c 'make VERSION=eu extract && make -C conker VERSION=eu extract &&
+  make -C conker VERSION=eu -j32 && make -C conker VERSION=eu replace && make VERSION=eu -j16'
+podman exec -w "$PWD" conker-tc bash -c 'make VERSION=debug extract && make VERSION=debug -j16'   # or ects
+```
+- `conker/conker.eu.yaml` is EU's final split: the US objects at their EU addresses and in EU link order
+  (`c`, `hasm`, `.data`, `.rodata`, `.bss`, as in the US yaml), plus what only EU has: `osDpSetStatus`
+  (ultralib's `io/dpsetstat.c`, linked by EU only) and unnamed `rodata` entries. `tools/vermap.py eu` wrote it from the US build and the EU bin (it matches every
+  section with relocations masked); later changes are made by hand, like the US yaml.
+- `conker/unmatched.eu.txt` lists the objects whose shared source does not build EU's bytes yet.
+  `tools/unmatched.py split eu` (run by `make -C conker VERSION=eu extract`) writes
+  `conker/build/eu/split.yaml`, in which those objects are `asm`/`data`/`rodata`/`bss` from the EU ROM.
+  To match an object for EU, make its source build EU's bytes too (`#if VERSION ...`), remove its line,
+  run the EU extract again, and check both versions. The EU link refuses to run while the yaml, the list
+  or `symbol_addrs.eu.txt` differ from what the last extract read (`build/eu/split.stamp`).
+- `conker/symbol_addrs.eu.txt` gives each shared symbol its US name at its EU address. EU's own symbols
+  are `func_eu_<addr>` and `D_eu_<addr>` until named (tools/RENAMING.md).
+- `tools/accounting.py --version eu` checks the EU build and prints how much of it is shared C or hasm.
+  EU asm is allowed only for the objects of `unmatched.eu.txt`, a listed object must not link its
+  shared source, and its asm may hold only its own US functions and `func_eu_` code.
+  Only US has a committed manifest; `tools/progress.py` adds a per-version summary to `progress.json`.
+- `tools/linkcheck.py` checks US only: an address name is at its US address, not at its EU one.
+- The land tools gate EU whenever `conker/conker.eu.bin` and `conker/conker.eu.ld` exist (after
+  `make VERSION=eu extract` and `make -C conker VERSION=eu extract`). Without the EU ROM, they gate US
+  only and print which version they skipped; CI gates every version.
+- `cw.py check` builds EU in the workspace too and says `MISMATCH` if only EU changed.
 
 ## Translation-unit splits (tools/split_tu.py)
 IDO carries state across a file, so a function can be unmatchable only because it shares a file

@@ -55,7 +55,7 @@ def flat_segments(yaml_path):
     key = f"{yp}:{st.st_size}:{st.st_mtime_ns}"
     if key in _FLAT:
         return _FLAT[key]
-    cache = yp.parent / "build" / ".flat_segments.json"
+    cache = yp.parent / "build" / f".flat_segments.{yp.stem}.json"   # one per yaml: versions build side by side
     try:
         c = json.loads(cache.read_text())
         if c.get("key") == key:
@@ -96,7 +96,7 @@ def _flat_segments_parse(yaml_path):
 
 
 def obj_name(obj):
-    return re.sub(r"^.*?build/src/|\.c\.o$", "", obj)
+    return re.sub(r"^.*?build/(?:\w+/)?src/|\.c\.o$", "", obj)   # build/src/X.c.o or build/<version>/src/X.c.o
 
 
 class Rom:

@@ -4,6 +4,7 @@
 #include <ultra64.h>
 #include "structs.h"
 #include "effects.h"
+#include "version.h"
 
 /*
  * Subsystem "screen": prototypes of the non-static functions and declarations of the globals
@@ -231,7 +232,11 @@ ScreenOverlay *screen_spawnOverlay(s16 id);
 void screen_fadeOutOverlays(s16 id);
 void screen_updateOverlay(ScreenOverlay *overlay);
 Gfx *screen_drawOverlay(Gfx *gfx, ScreenOverlay *overlay, s16 id);
+#if VERSION == VERSION_EU
+extern u8 D_A4A[]; // EU's asset id of the overlay texture: EU adds two files before it (undefined_syms.eu.txt)
+#else
 extern u8 D_A48[]; // asset id of the overlay texture (linker-defined, undefined_syms.us.txt)
+#endif
 
 /* game/Screen/FrameImage/frameimage.c */
 Gfx *screen_drawImage(Gfx *gfx, void *img, s32 arg2, s32 arg3);
