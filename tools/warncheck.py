@@ -79,12 +79,12 @@ def main():
     count = sum(codes.values())
     limit = int(next(l for l in limit_file.read_text().splitlines() if l.strip() and not l.startswith("#")))
     detail = ", ".join(f"{n} x {c}" for c, n in codes.most_common())
-    print(f"IDO warnings: {count} (limit {limit}){': ' + detail if detail else ''}")
+    print(f"IDO warnings: {count} (limit {limit}, {limit_file.name}){': ' + detail if detail else ''}")
     if count > limit:
         sys.exit(f"FAIL: {count - limit} more warnings than the limit. Fix the types (tools/CASTS.md); "
                  "do not add casts to hide them.")
     if count < limit:
-        print(f"The build has {limit - count} fewer warnings than the limit: lower tools/warnings_max.txt "
+        print(f"The build has {limit - count} fewer warnings than the limit: lower tools/{limit_file.name} "
               f"to {count} in this change.")
 
 

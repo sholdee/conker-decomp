@@ -114,6 +114,9 @@ jobs:
           : "${STORAGE_OBJECT:?the GATE_STORAGE_OBJECT secret is not set}"
           # every ROM is in the same place as the US ROM, named baserom.<version>.z64
           object="${STORAGE_OBJECT%/*}/baserom.${VERSION}.z64"
+          # the derived URIs are not registered secrets: mask them before anything can print them
+          echo "::add-mask::${STORAGE_OBJECT%/*}"
+          echo "::add-mask::$object"
           aws s3 cp "$object" "$RUNNER_TEMP/baserom.${VERSION}.z64" \
             --endpoint-url "$STORAGE_ENDPOINT" --only-show-errors
           echo "${OUTER_SHA1}  ${RUNNER_TEMP}/baserom.${VERSION}.z64" | sha1sum --check --quiet
@@ -206,9 +209,10 @@ jobs:
             echo "::notice::The base branch has no device limits yet; this check starts after it merges."
           fi
 
-      - name: Check that the not-yet-matched lists only shrink
-        # each conker/unmatched.<v>.txt may lose objects, never gain one (tools/listcheck.py, CONTRIBUTING.md
-        # "Versions"); it reads only the committed lists and yamls, so it runs once
+      - name: Check that no shared code goes back to a version's ROM asm
+        # per version: no object that the base builds from the shared source is EU asm in the change, no
+        # shared code bytes are lost, and unmatched.<v>.txt gains no name (tools/listcheck.py, CONTRIBUTING.md
+        # "Versions"); it reads only the committed yamls, lists and file names, so it runs once
         if: matrix.version == 'us'
         run: |
           if [ -f trusted/tools/listcheck.py ]; then

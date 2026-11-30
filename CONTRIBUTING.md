@@ -33,7 +33,7 @@ these checks. All of them must pass:
 | `tools/linkcheck.py` | The code and data can move. There is no pinned address, no pointer written as a number in data, no address built from numbers in code, and no jump without a relocation. An address name (`func_XXXXXXXX`, `D_XXXXXXXX`) is at its own address. Reviewed exceptions are listed in `tools/linkcheck_allow.tsv` |
 | `tools/warncheck.py` | The number of IDO warnings is not above the limit in `tools/warnings_max.txt`. If you remove warnings, lower the limit in the same change. A file that tests `VERSION` includes `version.h` |
 | `tools/devicecheck.py` | No class of matching device has more sites than its limit in `tools/devices_max.txt`, and a count that went down has its new limit in your change (see "Matching devices") |
-| `tools/listcheck.py` | No `conker/unmatched.<v>.txt` gains an object (see "Versions") |
+| `tools/listcheck.py` | No shared object of another version goes back to that ROM's asm, and no `conker/unmatched.<v>.txt` gains a name (see "Versions") |
 | Other versions | One job for each other version: the EU code bin and ROM (shared source plus the ROM asm of `conker/unmatched.eu.txt`), `tools/accounting.py --version eu` (EU asm only for the listed objects), and the EU build's IDO warnings against `tools/warnings_max.eu.txt`; the debug and ECTS ROMs, extracted and linked again |
 
 CI uses the check scripts of the base branch, not the copies in your change. If you change a check,
@@ -235,10 +235,14 @@ builds byte-identically from the first day:
   is the unit because IDO lays out a file's `.rodata`, `.data` and `.bss` as a whole. There are no stubs
   in the C files. To match an object for a version, make its source build both versions' bytes, then
   remove its line.
-- **The list only gets shorter.** CI fails a change whose list adds an object that the base branch's
-  list does not have (`tools/listcheck.py`, run from the base branch like `devicecheck.py`). Removing a
-  line is always fine, and a file moved with `tools/mvfile.py` keeps its place. If an object really has
-  to go back to that ROM's asm, ask the maintainer first: the check has no limit file to raise.
+- **Shared code never goes back to asm.** `tools/listcheck.py` (run from the base branch, like
+  `devicecheck.py`) compares each version's yaml and list with the base branch's. It fails if an object
+  that the base builds from the shared source is not shared in the change, if a shared object's code
+  shrinks, if the version's shared code bytes go down, or if the list gains a name. Removing a line is
+  always fine. A renamed file counts as the same object only when it is a real move, as
+  `tools/mvfile.py` makes it: the US yaml has the new name at the old name's start, and in `conker/src`
+  the old file is gone and the new one exists. If an object really has to go back to that ROM's asm,
+  ask the maintainer first: the check has no limit file to raise.
 - **A change to shared source must keep every version matching.** `cw.py land`, `mw.py land`,
   `rename.py` and `mvfile.py` gate every version that your tree has extracted (`make VERSION=eu
   extract`). Without that ROM they gate US only, and CI gates the rest. If a cleanup changes the bytes of
