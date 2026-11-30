@@ -50,6 +50,7 @@ static u8 D_800D28A0[0x380]; /* not referenced */
 #include "conker/text.h"
 #include "conker/texture.h"
 #include "conker/view.h"
+#include "version.h"
 
 /* This file's .rodata: the block positions and the stack's base, then the race time formats. */
 static const s16 gHudBlockOffsets[6][3] = {
@@ -881,18 +882,31 @@ void hud_printRaceTime(s32 x, s32 y, s32 frames, s32 style) {
     s32 seconds;
     s32 hundredths;
 
+    /* EU counts 50 frames a second, presumably for PAL's 50 Hz */
+#if VERSION == VERSION_EU
+    if (frames >= 99 * 60 * 50) {
+        frames = 99 * 60 * 50;
+    }
+
+    hundredths = ((frames % 50) * 100) / 50;
+#else
     if (frames >= 99 * 60 * 60) {
         frames = 99 * 60 * 60;
     }
 
     hundredths = ((frames % 60) * 100) / 60;
+#endif
     if (hundredths >= 100) {
         hundredths = 99;
     }
 
     x -= 8;
     if (frames >= 0) {
+#if VERSION == VERSION_EU
+        seconds = frames / 50;
+#else
         seconds = frames / 60;
+#endif
         text_printAt((x - (((seconds / 60) >= 10) ? 5 : 0)) - 8, y, style, "%d", seconds / 60);
         text_printAt(x, y, style, ":%02d", seconds % 60);
         text_printAt(x + 16, y, style, ":%02d", hundredths);
@@ -1394,8 +1408,9 @@ void hud_loadClock(void) {
     gHudClockMtx = allocate_memory(2 * sizeof(Mtx), 1, 1, 0);
 }
 
-/* Draws the clock: the four digits of gHudClockTime (frame count, 30 per second) as minutes and
- * seconds go into segments 1-4 as digit textures from ASSET_11AD, then the clock model. */
+/* Draws the clock: the four digits of gHudClockTime (frame count, 30 per second; 25 in EU, presumably
+ * for PAL's 50 Hz) as minutes and seconds go into segments 1-4 as digit textures from ASSET_11AD,
+ * then the clock model. */
 Gfx *hud_drawClock(Gfx *gfx) {
     s32 x = 120;
     s32 y = 129;
@@ -1404,7 +1419,11 @@ Gfx *hud_drawClock(Gfx *gfx) {
     s32 value;
     s32 tex;
 
+#if VERSION == VERSION_EU
+    value = (gHudClockTime / 25) % 60;
+#else
     value = (gHudClockTime / 30) % 60;
+#endif
     segment = 4;
     do {
         tex = texture_getAddress((s32)AssetSym_11AD + (value % 10), 0, 3, 0);
@@ -1413,7 +1432,11 @@ Gfx *hud_drawClock(Gfx *gfx) {
         }
         gSPSegment(gfx++, segment, tex);
         if (segment == 3) {
+#if VERSION == VERSION_EU
+            value = (gHudClockTime / 25) / 60;
+#else
             value = (gHudClockTime / 30) / 60;
+#endif
         } else {
             value = value / 10;
         }

@@ -20,8 +20,6 @@ game/Cutscene/SeqEvents/seqevents
 game/Cutscene/Sequence/sequence
 game/Event/TimedEvent/timedevent
 game/Game/MainLoop/mainloop
-game/Hud/HudOverlay/hudoverlay
-game/Hud/PlayerOverlay/playeroverlay
 game/Particle/ActorEmitter/actoremitter
 game/Particle/AnchorEmitter/anchoremitter
 game/Particle/MoveHitBurst/movehitburst
@@ -29,11 +27,9 @@ game/Particle/RegionEmitter/regionemitter
 game/Particle/SideDust/sidedust
 game/Path/PathGraph/pathgraph
 game/Save/FrontEnd/frontend
-game/Screen/ViewEffects/vieweffects
 game/Script/CutsceneCmd/cutscenecmd
 game/Script/MiscCmd/misccmd
 game/Swarm/SwarmCentre/swarmcentre
-game/Text/TextQueue/textqueue
 init/Audio/AdpcmLoad/adpcmload
 init/Audio/AudioMgr/audiomgr
 init/Audio/SeqPlayer/seqplayer

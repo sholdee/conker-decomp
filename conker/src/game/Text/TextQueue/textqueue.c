@@ -34,6 +34,7 @@ static f32 gQueuedTextScale;    // scale
 #include "conker/text.h"
 #include "conker/view.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* One queued line of HUD text (or, when `icon` is nonzero, one icon), freed after drawing. */
 typedef struct TextQueueNode {
@@ -177,6 +178,10 @@ static HudIcon gHudIcons[] = {
     { 2, 1, 0x55, 0, (u8 *)ASSET_0851 },
     { 3, 1, 0x55, 0, (u8 *)ASSET_0858 },
     { 3, 1, 0x55, 0, (u8 *)ASSET_086F },
+#if VERSION == VERSION_EU
+    { 1, 1, 0x80, 2, (u8 *)ASSET_EU_08B3 },
+    { 1, 1, 0x80, 2, (u8 *)ASSET_EU_08B2 },
+#endif
 };
 
 static u8 D_80085CC0[4] = "%s%s"; /* deliberately unterminated: runs on into the spec buffer below */
