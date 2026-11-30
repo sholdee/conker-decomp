@@ -905,8 +905,8 @@ void effect_startPlayerDripEmitter(ActorTask *task) {
     }
 }
 
-/* Empty callback. */
-void effect_emptyWadeStepHook(Actor *actor, s32 unused) {
+/* Empty callback of the two wading steps (anim commands 41 and 42 pass step 0 and 1). */
+void effect_emptyWadeStepHook(Actor *actor, s32 step) {
 }
 
 /* Payload at +0x28 of the spark emitter task spawned by effect_spawnSparkEmitterTask. */

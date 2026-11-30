@@ -300,7 +300,7 @@ void swarm_spawnRing(s32 count, s32 group, s32 x, s32 y, s32 z, s32 maxRadius,
     }
 }
 
-#define D_800D35E4 ((&gCullVtxFlags)[-1])
+#define gFrustumSlopeY ((&gCullVtxFlags)[-1])
 
 /* Common per-frame flight update for a swarm actor: fading, wandering inside its home ring,
  * pitch/yaw/roll easing, wing-frame swapping and movement. Frees the actor when its model
@@ -563,9 +563,9 @@ void swarm_updateFlight(SwarmActor *actor) {
         gSwarmGroupSoundTimers[actor->group] = (math_random() & 0x3F) + 30;
     }
     if ((actor->flags & 2) &&
-        prop_isOutsideFrustum(gViewMatrices[0], actor->x, actor->y, actor->z, gDefaultNear, gDefaultFar, gFrustumSlopeX, D_800D35E4, NULL, NULL) != 0 &&
+        prop_isOutsideFrustum(gViewMatrices[0], actor->x, actor->y, actor->z, gDefaultNear, gDefaultFar, gFrustumSlopeX, gFrustumSlopeY, NULL, NULL) != 0 &&
         (gMatchState.mode != 1 ||
-         prop_isOutsideFrustum(gViewMatrices[1], actor->x, actor->y, actor->z, gDefaultNear, gDefaultFar, gFrustumSlopeX, D_800D35E4, NULL, NULL) != 0)) {
+         prop_isOutsideFrustum(gViewMatrices[1], actor->x, actor->y, actor->z, gDefaultNear, gDefaultFar, gFrustumSlopeX, gFrustumSlopeY, NULL, NULL) != 0)) {
         effect_destroyObject(&actor->header);
     }
 }
@@ -774,7 +774,7 @@ Gfx *swarm_drawActor(Gfx *gdl, SwarmActor *actor, s16 camera) {
     s32 culled;
 
     culled = prop_isOutsideFrustum(gViewMatrices[camera], actor->x, actor->y, actor->z,
-                           gDefaultNear, 4000.0f, gFrustumSlopeX, D_800D35E4, NULL, NULL);
+                           gDefaultNear, 4000.0f, gFrustumSlopeX, gFrustumSlopeY, NULL, NULL);
     if (culled == 0) {
         switch (actor->state) {
         case 0:

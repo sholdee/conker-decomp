@@ -3428,7 +3428,7 @@ void actor_playAnim(Actor *actor, u16 anim, f32 speed, f32 blend, f32 startFrame
         return;
     }
     if (anim < gModelAnimCounts[idx]) {
-        if (animTable[0].unk0 != 999) {
+        if (animTable[0].assetId != 999) {
             entry = ((u16 (*)[4])animTable)[anim]; // matching: indexing a u16[4] row view puts the base first in the addu
             animTable = NULL; // matching: dead store and do-while(0) shape the block like the original
             do {

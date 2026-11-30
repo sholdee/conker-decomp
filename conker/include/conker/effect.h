@@ -1560,7 +1560,7 @@ void effect_destroyLoopSound(LoopSoundFx *fx);
 void effect_freeLoopSound(LoopSoundFx *fx);
 void effect_watcherStartFootSplashes(ActorTask *task);
 void effect_startPlayerDripEmitter(ActorTask *task);
-void effect_emptyWadeStepHook(Actor *actor, s32 unused);
+void effect_emptyWadeStepHook(Actor *actor, s32 step);
 void effect_spawnSparkEmitterTask(Actor *actor);
 void effect_updateSparkEmitterTask(EmitterTask *task);
 void effect_emitterTaskMessage(EmitterTask *task, ActorMsg *msg, u8 msgId);

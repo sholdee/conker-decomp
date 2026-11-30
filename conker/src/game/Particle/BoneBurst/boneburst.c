@@ -226,13 +226,13 @@ void particle_cullObjectByCameraZ(WorldObject *obj) {
     obj->object_status = (obj->object_status & ~1) | 1; // matching: a bitfield-style insert; a plain |= 1 allocates other temps
 }
 
-/* While camera_global_Cameras[player].eye.z is below -2100, mirrors (unk2FC > 840) into bit `player` of gHauntedHouseHiddenZone->unk0. */
+/* While camera_global_Cameras[player].eye.z is below -2100, sets bit `player` of gHauntedHouseHiddenZone->hiddenViews when eye.y > 840 and clears it otherwise. */
 void particle_updateHauntedHouseHiddenZone(s32 player) {
     if (camera_global_Cameras[player].eye.z < -2100.0f) {
         if (camera_global_Cameras[player].eye.y > 840.0f) {
-            gHauntedHouseHiddenZone->unk0 |= 1 << player;
+            gHauntedHouseHiddenZone->hiddenViews |= 1 << player;
             return;
         }
-        gHauntedHouseHiddenZone->unk0 &= ~(1 << player);
+        gHauntedHouseHiddenZone->hiddenViews &= ~(1 << player);
     }
 }

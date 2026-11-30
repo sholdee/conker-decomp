@@ -11,6 +11,7 @@
  */
 u8 D_80087350[5] = { 0, 2, 4, 6, 8 }; /* not referenced */
 /* 40 bytes: gLinkGroupCount follows at 0x80087380 */
+/* per opcode: 1 + the number of operands that script_runTask reads before it dispatches (3 at most) */
 u8 gScriptOperandSlots[40] = {
     1, 4, 4, 4, 4, 4, 3, 3, 3, 4, 4, 4, 4, 4, 3, 2, 3, 3, 4, 4, 4, 4, 4, 4, 2, 2, 2, 2, 1, 4, 4,
 };

@@ -961,7 +961,7 @@ s32 particle_updateBoneBurstParticle(BoneBurstParticle *particle);
 void particle_buildBoneBurstQuad(BoneBurstParticle *particle, s16 viewport);
 void particle_cullObjectByCameraZ(WorldObject *obj);
 void particle_updateHauntedHouseHiddenZone(s32 player);
-extern ZoneNode *gHauntedHouseHiddenZone; // zone at (0x1500, 0x700); particle_updateHauntedHouseHiddenZone sets its unk0 bits per player
+extern ZoneNode *gHauntedHouseHiddenZone; // zone at (0x1500, 0x700); particle_updateHauntedHouseHiddenZone sets its hiddenViews bit per view
 
 /* game/Player/FlyControl/flycontrol.c */
 f32 player_getFlyingAnimSpeed(Actor *obj, f32 pitch);

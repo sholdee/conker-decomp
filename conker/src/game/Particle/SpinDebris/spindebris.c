@@ -146,14 +146,14 @@ Gfx *particle_emptySpinDebrisDrawHook(Gfx *gfx) {
     return gfx;
 }
 
-#define D_800D35E4 ((&gCullVtxFlags)[-1])
+#define gFrustumSlopeY ((&gCullVtxFlags)[-1])
 
 /* Draw callback: culls the particle against view `view` (types 0xC and 0x59 are never culled), then emits its
  * texture, matrix, primitive alpha and render mode, and the shared particle display list gSpinDebrisDl. */
 Gfx *particle_drawSpinDebris(Gfx *gfx, SpinDebrisParticle *particle, s16 view) {
     if (particle->header.type != 0xC && particle->header.type != 0x59 &&
         prop_isOutsideFrustum(gViewMatrices[view], particle->x, particle->y, particle->z, gDefaultNear, gDefaultFar,
-                      gFrustumSlopeX, D_800D35E4, NULL, NULL) != 0) {
+                      gFrustumSlopeX, gFrustumSlopeY, NULL, NULL) != 0) {
         if (particle->header.type == 8 && (particle->viewFlags & (1 << view))) {
             particle->viewFlags |= 0x10 << view;
         }

@@ -77,8 +77,8 @@ void mp3_playStream(s32 romAddr, s32 size) {
     gStreamVoice.romAddr = romAddr;
     gStreamVoice.streamSize = size;
     gStreamVoice.streamPos = 0;
-    gStreamVoice.unk90 = 0;
-    gStreamVoice.unk98 = 5;
+    gStreamVoice.rampLength = 0;
+    gStreamVoice.waitFrames = 5;
     gStreamVoice.playState = 5;
 }
 
@@ -104,10 +104,10 @@ void mp3_pause(void) {
 void mp3_resume(void) {
     u32 mask = osSetIntMask(1);
     if (gStreamVoice.playState == 2) {
-        gStreamVoice.unk98 = 5;
+        gStreamVoice.waitFrames = 5;
         gStreamVoice.playState = 7;
     } else if (gStreamVoice.playState == 6) {
-        gStreamVoice.unk98 = 5;
+        gStreamVoice.waitFrames = 5;
         gStreamVoice.playState = 5;
     }
     osSetIntMask(mask);
@@ -130,13 +130,13 @@ s32 mp3_getPlayState(void) {
 void mp3_setVolume(s32 arg0, s32 arg1) {
     u32 mask = osSetIntMask(1);
     if (arg0 < 0) {
-        gStreamVoice.unk88 = 0;
+        gStreamVoice.targetVolume = 0;
     } else if (arg0 >= 0x8000) {
-        gStreamVoice.unk88 = 0x7FFF;
+        gStreamVoice.targetVolume = 0x7FFF;
     } else {
-        gStreamVoice.unk88 = arg0;
+        gStreamVoice.targetVolume = arg0;
     }
-    gStreamVoice.unk90 = arg1;
+    gStreamVoice.rampLength = arg1;
     osSetIntMask(mask);
 }
 
@@ -149,18 +149,18 @@ void mp3_setPan(s32 arg0, s32 arg1) {
             arg0 = 0;
         }
     }
-    gStreamVoice.unk96 = arg0;
+    gStreamVoice.targetPan = arg0;
     if (arg1 != 0) {
-        gStreamVoice.unk94 =  gStreamVoice.unk96;
+        gStreamVoice.pan =  gStreamVoice.targetPan;
     }
 }
 
 /* The gain and the cutoff of the stream's low-pass (0, 0 is off). */
 void mp3_setLowPass(s32 arg0, s32 arg1) {
-    gStreamVoice.unk32 = arg0;
-    gStreamVoice.unk30 = arg1;
-    if (gStreamVoice.unk58 == 0) {
-        gStreamVoice.unk58 = 2;
+    gStreamVoice.fgain = arg0;
+    gStreamVoice.fc = arg1;
+    if (gStreamVoice.first == 0) {
+        gStreamVoice.first = 2;
     }
 }
 
@@ -182,32 +182,32 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
     s32 dmemL = 0x4E0;
     s32 dmemR = 0x650;
 
-    /* master volume slews towards gStreamVoice.unk96 two units at a time */
-    if (gStreamVoice.unk94 != gStreamVoice.unk96) {
-        diff = gStreamVoice.unk96 - gStreamVoice.unk94;
+    /* the pan slews towards gStreamVoice.targetPan two units at a time */
+    if (gStreamVoice.pan != gStreamVoice.targetPan) {
+        diff = gStreamVoice.targetPan - gStreamVoice.pan;
         if ((diff >= -2) && (diff < 3)) {
-            gStreamVoice.unk94 = gStreamVoice.unk94 + diff;
+            gStreamVoice.pan = gStreamVoice.pan + diff;
         } else if (diff >= 3) {
-            gStreamVoice.unk94 = gStreamVoice.unk94 + 2;
+            gStreamVoice.pan = gStreamVoice.pan + 2;
         } else {
-            gStreamVoice.unk94 = gStreamVoice.unk94 - 2;
+            gStreamVoice.pan = gStreamVoice.pan - 2;
         }
     }
 
     if (gStreamVoice.playState == 5) {
         mp3_prefetchStream();
-        if (gStreamVoice.unk98 == 0) {
+        if (gStreamVoice.waitFrames == 0) {
             gStreamVoice.decoder = mp3_open(0, gStreamVoice.read, gStreamVoice.streamSize);
             if (gStreamVoice.decoder == 0) {
                 gStreamVoice.streamPos = 0;
-                gStreamVoice.unk90 = 0;
-                gStreamVoice.unk98 = 5;
+                gStreamVoice.rampLength = 0;
+                gStreamVoice.waitFrames = 5;
                 mp3_prefetchStream();
                 gStreamVoice.playState = 5;
                 return 0;
             } else {
                 gStreamVoice.playState = 1;
-                gStreamVoice.unk24 = 1;
+                gStreamVoice.em_first = 1;
                 gStreamVoice.pcm = 0;
                 gStreamVoice.pcmCount = 0;
                 gStreamVoice.pcmPos = 0;
@@ -215,16 +215,16 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                 bzero(gStreamVoice.unk74[0], 0x440);
             }
         } else {
-            gStreamVoice.unk98 = gStreamVoice.unk98 - 1;
+            gStreamVoice.waitFrames = gStreamVoice.waitFrames - 1;
         }
     }
 
     if (gStreamVoice.playState == 7) {
         mp3_prefetchStream();
-        if (gStreamVoice.unk98 == 0) {
+        if (gStreamVoice.waitFrames == 0) {
             gStreamVoice.playState = 1;
         } else {
-            gStreamVoice.unk98 = gStreamVoice.unk98 - 1;
+            gStreamVoice.waitFrames = gStreamVoice.waitFrames - 1;
         }
     }
 
@@ -255,7 +255,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                 }
                 gStreamVoice.unk78 = (gStreamVoice.unk78 - 0x24) & 0x1E;
                 gStreamVoice.pcmCount = 0x240;
-                gStreamVoice.unk99 = (count == 2);
+                gStreamVoice.stereo = (count == 2);
             } else {
                 /*
                  * Empty on purpose.  IDO emits the `b` at 0x151F326C (ROM 0x22071C) only for a
@@ -266,7 +266,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
             }
         }
         mp3_prefetchStream();
-        if (gStreamVoice.unk99 == 0) {
+        if (gStreamVoice.stereo == 0) {
             dmemL = 0;
         }
         /* leftovers from the previous block, if any */
@@ -276,7 +276,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                 _a->words.w0 = 0x04000000 | (((len + len) & 0xFFF) << 12) | (dmemL & 0xFFF);
                 _a->words.w1 = osVirtualToPhysical(buf);
             }
-            if (gStreamVoice.unk99 != 0) {
+            if (gStreamVoice.stereo != 0) {
                 buf += 0x488;
                 {
                     Acmd *_a = (*cmdList)++;
@@ -295,7 +295,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                 _a->words.w0 = 0x04000000 | (((nSamples + nSamples) & 0xFFF) << 12) | (dmemL & 0xFFF);
                 _a->words.w1 = osVirtualToPhysical(buf);
             }
-            if (gStreamVoice.unk99 != 0) {
+            if (gStreamVoice.stereo != 0) {
                 buf += 0x488;
                 {
                     Acmd *_a = (*cmdList)++;
@@ -306,7 +306,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
             gStreamVoice.pcmPos = gStreamVoice.pcmPos + nSamples;
         }
         mp3_updateVolumeRamp(&gStreamVoice);
-        if (gStreamVoice.unk99 == 0) {
+        if (gStreamVoice.stereo == 0) {
             {
                 Acmd *_a = (*cmdList)++;
                 _a->words.w0 = 0x020004E0;
@@ -317,28 +317,28 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                 _a->words.w0 = 0x020007C0;
                 _a->words.w1 = 0x2E0;
             }
-            if (gStreamVoice.unk32 > 0) {
-                if (gStreamVoice.unk58 != 0) {
-                    audio_updateLowPassCoefs((LowPass *)&gStreamVoice.unk30, 22020.0f);
+            if (gStreamVoice.fgain > 0) {
+                if (gStreamVoice.first != 0) {
+                    audio_updateLowPassCoefs((LowPass *)&gStreamVoice.fc, 22020.0f);
                 }
                 {
                     Acmd *_a = (*cmdList)++;
                     _a->words.w0 = 0x0B000020;
-                    _a->words.w1 = osVirtualToPhysical(gStreamVoice.unk38) & 0xFFFFFF;
+                    _a->words.w1 = osVirtualToPhysical(gStreamVoice.fccoef) & 0xFFFFFF;
                 }
-                if (gStreamVoice.unk58 == 2) {
-                    gStreamVoice.unk58 = 0;
+                if (gStreamVoice.first == 2) {
+                    gStreamVoice.first = 0;
                 }
                 {
                     Acmd *_a = (*cmdList)++;
-                    _a->words.w0 = 0x0E000000 | ((gStreamVoice.unk58 & 0xFF) << 16);
+                    _a->words.w0 = 0x0E000000 | ((gStreamVoice.first & 0xFF) << 16);
                     /* the outer mask is redundant but is in the ROM: two `and`s at 0x151F3620 */
-                    _a->words.w1 = (osVirtualToPhysical(gStreamVoice.unk5C) & 0xFFFFFF) & 0xFFFFFF;
+                    _a->words.w1 = (osVirtualToPhysical(gStreamVoice.fstate) & 0xFFFFFF) & 0xFFFFFF;
                 }
-                gStreamVoice.unk58 = 0;
+                gStreamVoice.first = 0;
             }
-            if (gStreamVoice.unk24 != 0) {
-                gStreamVoice.unk24 = 0;
+            if (gStreamVoice.em_first != 0) {
+                gStreamVoice.em_first = 0;
                 gStreamVoice.em_ltgt = (n_eqpower[gStreamVoice.em_pan] * gStreamVoice.em_volume) >> 15;
                 gStreamVoice.em_lratm = _getRate(gStreamVoice.em_cvolL, gStreamVoice.em_ltgt, gStreamVoice.em_segEnd,
                                       &gStreamVoice.em_lratl);
@@ -348,7 +348,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                 {
                     Acmd *_a = (*cmdList)++;
                     _a->words.w0 = 0x09060000 | (gStreamVoice.em_cvolL & 0xFFFF);
-                    _a->words.w1 = ((gStreamVoice.unk14 & 0xFFFF) << 16) | (gStreamVoice.unk16 & 0xFFFF);
+                    _a->words.w1 = ((gStreamVoice.em_dryamt & 0xFFFF) << 16) | (gStreamVoice.em_wetamt & 0xFFFF);
                 }
                 {
                     Acmd *_a = (*cmdList)++;
@@ -363,13 +363,13 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                 {
                     Acmd *_a = (*cmdList)++;
                     _a->words.w0 = 0x03010000 | (gStreamVoice.em_cvolR & 0xFFFF);
-                    _a->words.w1 = osVirtualToPhysical(gStreamVoice.unk8);
+                    _a->words.w1 = osVirtualToPhysical(gStreamVoice.em_state);
                 }
             } else {
                 {
                     Acmd *_a = (*cmdList)++;
                     _a->words.w0 = 0x03000000;
-                    _a->words.w1 = osVirtualToPhysical(gStreamVoice.unk8);
+                    _a->words.w1 = osVirtualToPhysical(gStreamVoice.em_state);
                 }
             }
             gStreamVoice.em_delta = gStreamVoice.em_delta + 0xB8;
@@ -403,7 +403,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
  * narrow-pan output modes -- and start a fresh segment rounded up to a whole 184-sample frame.
  */
 void mp3_updateVolumeRamp(StreamVoice *v) {
-    if ((v->em_volume != v->unk88) || (v->em_pan != v->unk94)) {
+    if ((v->em_volume != v->targetVolume) || (v->em_pan != v->pan)) {
         if (v->em_delta >= v->em_segEnd) {
             v->em_ltgt  = (n_eqpower[v->em_pan] * v->em_volume) >> 15;
             v->em_rtgt  = (n_eqpower[127 - v->em_pan] * v->em_volume) >> 15;
@@ -420,22 +420,22 @@ void mp3_updateVolumeRamp(StreamVoice *v) {
         if (v->em_cvolR == 0) {
             v->em_cvolR = 1;
         }
-        v->em_volume = v->unk88;
-        if ((v->em_volume == 0) && (v->unk90 != 0)) {
+        v->em_volume = v->targetVolume;
+        if ((v->em_volume == 0) && (v->rampLength != 0)) {
             mp3_stop();
         }
-        if (v->em_pan != v->unk94) {
+        if (v->em_pan != v->pan) {
             if (gOutputNarrowPan != 0) {
-                v->em_pan = (v->unk94 >> 1) + 0x20;
+                v->em_pan = (v->pan >> 1) + 0x20;
             } else if (gOutputMono != 0) {
                 v->em_pan = 0x40;
             } else {
-                v->em_pan = v->unk94;
+                v->em_pan = v->pan;
             }
         }
         v->em_delta  = 0;
-        v->em_segEnd = ((v->unk90 + 0xB7) / 0xB8) * 0xB8;
-        v->unk24     = 1;
+        v->em_segEnd = ((v->rampLength + 0xB7) / 0xB8) * 0xB8;
+        v->em_first     = 1;
     }
 }
 

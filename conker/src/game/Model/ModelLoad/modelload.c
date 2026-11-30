@@ -215,7 +215,7 @@ typedef struct AnimHeaderRaw {
 void model_relocateAnimTable(ActorAnim *anim, s32 id) {
     ActorAnim *anims = anim;
 
-    while (anim->unk0 != 999) {
+    while (anim->assetId != 999) {
         if (anim->offset != 0) {
             model_relocateOffset(&anim->offset, (s32)anims);
         }

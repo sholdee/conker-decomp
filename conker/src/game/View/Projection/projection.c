@@ -153,9 +153,9 @@ void view_buildProjection(s32 viewIndex, u16 *perspNorm, f32 fovy, f32 aspect, f
 // matching: IDO orders the index addu as the original only when indexing through this (no-op) cast
 #define gRenderViews ((RenderView *)gViews)
 
-// matching: 0x800D35E4 has no symbol; addressing it as gFrustumSlopeX[1] lets IDO share one %hi, the original doesn't
+// matching: gFrustumSlopeY (0x800D35E4) has no symbol; addressing it as gFrustumSlopeX[1] lets IDO share one %hi, the original doesn't
 
-#define D_800D35E4 ((&gCullVtxFlags)[-1])
+#define gFrustumSlopeY ((&gCullVtxFlags)[-1])
 
 /* Rebuilds every view's float view matrix and its view * projection product for this frame. */
 void view_updateMatrices(void) {
@@ -189,13 +189,13 @@ Gfx *view_emitRspSetup(Gfx *gfx, s32 view) {
     return gfx;
 }
 
-/* Sets gFrustumSlopeX/E4 to unk64/unk68 offset by how far the frustum FOV is below the view FOV (1 - frustum/fov). */
+/* Sets gFrustumSlopeX/Y to frustumSlopeX/Y offset by how far the frustum FOV is below the view FOV (1 - frustum/fov). */
 void view_setFrustumSlopes(s32 view) {
     RenderView *rv;
 
     rv = &gRenderViews[view];
-    gFrustumSlopeX = (rv->frustumFovX / rv->fovX - 1.0f) * -1.0f + rv->unk64;
-    D_800D35E4 = (rv->frustumFovY / rv->fovY - 1.0f) * -1.0f + rv->unk68;
+    gFrustumSlopeX = (rv->frustumFovX / rv->fovX - 1.0f) * -1.0f + rv->frustumSlopeX;
+    gFrustumSlopeY = (rv->frustumFovY / rv->fovY - 1.0f) * -1.0f + rv->frustumSlopeY;
 }
 
 /* Builds the world display list for one view. */

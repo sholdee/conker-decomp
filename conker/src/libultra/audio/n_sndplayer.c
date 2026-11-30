@@ -765,7 +765,7 @@ void audio_postSoundEvent(SndState *state, s16 type, s32 arg) {
 
 /* Sets the volume of sound group `arg0` in the volume table and posts the volume event (0x800) for each sound
  * of the group. */
-void audio_setSoundGroupVolume(u8 arg0, u16 arg1) {
+void audio_setSoundGroupVolume(u8 group, u16 volume) {
     s32 mask;
     SndState *ptr;
     s32 count;
@@ -773,11 +773,11 @@ void audio_setSoundGroupVolume(u8 arg0, u16 arg1) {
 
     mask = osSetIntMask(1);
     ptr = gSndStateHead;
-    gSoundGroupVolumes[arg0] = arg1;
+    gSoundGroupVolumes[group] = volume;
     for (count = 0; ptr != 0; count++, ptr = ptr->next) {
         // The low 5 bits of the sound's
         // key map's keyMin select the sound's group, which indexes gSoundGroupVolumes.
-        if ((ptr->snd != NULL) && ((ptr->snd->keyMap->keyMin & 0x1F) == arg0)) {
+        if ((ptr->snd != NULL) && ((ptr->snd->keyMap->keyMin & 0x1F) == group)) {
             event.type = 0x800;
             event.msg.unknown1.unk0 = ptr;
             n_alEvtqPostEvent(&gSndPlayer->evtq, &event, 0, 2);

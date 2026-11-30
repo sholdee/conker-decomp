@@ -90,7 +90,7 @@ extern s32 gGroupedObjectCount; // grouped objects, kept at the end of db_Object
 
 /* game/Gfx/CullDl/culldl.s */
 extern f32 gFrustumSlopeX;
-extern f32 gCullVtxFlags; /* 0x800D35E4 == (&gCullVtxFlags)[-1]; it has no symbol of its own */
+extern f32 gCullVtxFlags; /* gFrustumSlopeY (0x800D35E4) == (&gCullVtxFlags)[-1]; it has no symbol of its own (a macro in projection.c, spindebris.c, swarmactor.c) */
 extern u8 *gShadowFaceFlags; // per-face shadow flag table
 extern u8 *gShadowFaceFlagsEnd; // end of gShadowFaceFlags
 extern f32 gCullFarZ;

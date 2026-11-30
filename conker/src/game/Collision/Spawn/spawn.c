@@ -253,7 +253,7 @@ s32 collision_spawnObject(SpawnRecord *spawn, s32 spawnIdx, s32 arg2, s32 arg3, 
         if (obj->playernumber != 0xFF) {
             obj->team = save_getTeam(obj->playernumber);
             obj->mv->numGrenades = gSpawnGrenadeCount;
-            obj->mv->unk1AF = 0x40;
+            obj->mv->touchRadiusScale = 0x40;
             obj->mv->lastSpawnIndex = -1;
         }
     }

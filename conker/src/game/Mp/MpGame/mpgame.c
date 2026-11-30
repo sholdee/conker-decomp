@@ -1994,7 +1994,7 @@ s32 mp_takeOverPlayer(s32 player, s32 source) {
             obj->mv->bot = 0;
             obj->imune = 90;
             obj->mv->shotsfired = savedRot;
-            obj->mv->unk1AF = 0x40;
+            obj->mv->touchRadiusScale = 0x40;
             camera_placeAtObject(obj->CameraPtr, obj);
             gHumansRemaining++;
         }

@@ -139,7 +139,7 @@ void audio_stopSound(SndState *arg0);
 void audio_stopAllSounds(void);
 void audio_stopLoopingSounds(void);
 void audio_postSoundEvent(SndState *state, s16 type, s32 arg);
-void audio_setSoundGroupVolume(u8 arg0, u16 arg1);
+void audio_setSoundGroupVolume(u8 group, u16 volume);
 
 
 #endif

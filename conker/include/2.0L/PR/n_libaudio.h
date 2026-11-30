@@ -445,8 +445,8 @@ void     n_alSndpSetSound(ALSndId id);
  */
 /* bnkf.c: the SDK's static functions (Rare's _bnkfPatchBank takes a fourth argument), and two of Rare's */
 void    _bnkfPatchBank(ALBank *bank, s32 offset, s32 table, s32 arg3);
-void    audio_patchPercussionSound(ALInstrument *inst, s32 arg1);
-void    audio_patchInstSounds(ALInstrument *inst, s32 arg1);
+void    audio_patchPercussionSound(ALInstrument *inst, s32 romBase);
+void    audio_patchInstSounds(ALInstrument *inst, s32 romBase);
 void    _bnkfPatchSound(ALSound *sound, s32 offset, s32 table);
 void    _bnkfPatchWaveTable(WaveTable *wave, s32 offset, s32 table);
 /* osc.c: the sequence players' oscillators (tremolo and vibrato), with the names of the SDK's demo code */
