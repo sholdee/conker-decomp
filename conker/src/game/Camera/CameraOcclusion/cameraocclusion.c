@@ -7,6 +7,7 @@
 #include "conker/game.h"
 #include "conker/math.h"
 #include "conker/view.h"
+#include "version.h"
 
 /* Z-buffer scan parameters (gZScanParams[player][DistIndex], copied from gDefaultZScanParams by camera_resetZScans). */
 typedef struct {
@@ -297,7 +298,11 @@ void camera_updateOcclusion(Camera *camera) {
         }
         camera->SideHitsClear = 1;
         camera->SHitsOffLastFrame = 2;
+#if VERSION == VERSION_EU
+        camera->boxedInTimer = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
         camera->boxedInTimer = 60;
+#endif
     }
 }
 
@@ -469,7 +474,11 @@ s32 camera_getOcclusionOffset(Camera *camera, f32 *offset, f32 *unused) {
             }
         } else {
             camera->SHitsPIPOutTimer = 0;
+#if VERSION == VERSION_EU
+            camera->boxedInTimer = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
             camera->boxedInTimer = 60;
+#endif
             // matching: the unk23C tests below have identical branches in the original
             if (gZScanSets[camera->CNumber].scan[0].state == 2) {
                 if (camera->Snap != 0) {
@@ -494,7 +503,11 @@ s32 camera_getOcclusionOffset(Camera *camera, f32 *offset, f32 *unused) {
         gZScanSets[camera->CNumber].scan[0].state = 4;
         gZScanSets[camera->CNumber].scan[1].state = 4;
         *offset -= *offset * 0.1000000015f;
+#if VERSION == VERSION_EU
+        camera->boxedInTimer = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
         camera->boxedInTimer = 60;
+#endif
     }
     if (camera->SHitsPIPOutTimer != 0) {
         camera->SHitsPIPOutTimer -= gFrameTicks;
