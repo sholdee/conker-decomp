@@ -1,0 +1,11 @@
+# Round 2 (names: runtime evidence), B1-effects: effect_isActorInBloodPool in LEVEL_W2_OUTSIDE_MOLEHOLE. effect_selectPlayerFootEffect asks it
+# for surface variant 1 (surface type 11) in that level: 1 (the actor is in one of the zones 0x402E-0x4033) gives gActorEffects[6]
+# (effect_spawnKind0FootprintAndSplash), 0 gives gActorEffects[3] (effect_spawnFootprintAtFoot).
+# 171: the actor in a zone (return 6): x, z, surface type, the frame
+# 172: the actor outside the zones (return 3): x, z, surface type, the frame
+# 173: effect_spawnKind0FootprintAndSplash: x, z, side, strength
+# The screenshots follow the first three events of tag 171 (--shot-on-tag 171).
+# run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/b1-effects-r2-walk.tsv --input walk --frames 4600 --shot-on-tag 171 --jobs 1 --out OUT L4
+effect_selectPlayerFootEffect	before:return 6;	171	(s32)actor->xpos; (s32)actor->zpos; actor->floorMaterial & 0x1F; *(volatile u32 *)0x8040003C
+effect_selectPlayerFootEffect	before:return 3;	172	(s32)actor->xpos; (s32)actor->zpos; actor->floorMaterial & 0x1F; *(volatile u32 *)0x8040003C
+effect_spawnKind0FootprintAndSplash	entry	173	(s32)((Actor *)actor)->xpos; (s32)((Actor *)actor)->zpos; side; strength

@@ -1,0 +1,9 @@
+# names-rt2 review of O1: the generic object-script writers of Actor.unk22C, to see whether a script sets bit 0x100 or
+# 0x200 (the bits that queries 0xD1 and 0xD2 read and clear) other than actor_respawn and player_moveToSpawn.
+# u170 func_15076E10 (unk22C |= arg1): the actor, arg1, arg0, unk22C before
+# u171 func_1507A808 (unk22C = (unk22C & arg0) | arg1): the actor, arg0, arg1, unk22C before
+# u172 script_actorQuery 0xD1/0xD2: opcode | slot << 16, the actor, unk22C before the case
+# run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/rv-unk22c-probes.tsv --input mpfight --frames 6000 --jobs 1 --out OUT M1b3 M9b7 L4 L12 L20 L47
+func_15076E10	entry	u170	dyn_actorKey(gCurrentActor); gScriptArg1; gScriptArg0; gCurrentActor->unk22C
+func_1507A808	entry	u171	dyn_actorKey(gCurrentActor); gScriptArg0; gScriptArg1; gCurrentActor->unk22C
+script_actorQuery	after:obj = actor_findOnPath(objId);	u172	(opcode == 0xD1 || opcode == 0xD2) ? opcode : -1; (opcode == 0xD1 || opcode == 0xD2) && obj != NULL ? dyn_actorKey(obj) : -1; (opcode == 0xD1 || opcode == 0xD2) && obj != NULL ? obj->unk22C : -1; 0

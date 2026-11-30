@@ -25,7 +25,7 @@ func_1516F1C0
 func_1516F2F8
 func_1516F548
 func_1516FA88
-func_1516FE1C
+particle_spawnActorSmokeEmitters
 func_15170500
 func_1513C804
 func_1513E134
@@ -33,8 +33,8 @@ func_1513E2A4
 func_151B5E8C
 func_150C3994
 particle_spawnLavaBallBurst
-func_15133C58
-func_15133D20
+particle_floorSettleExplosionDebris
+particle_floorSettleGorePiece
 func_151A0E40
 func_151A0F28
 func_151A1010

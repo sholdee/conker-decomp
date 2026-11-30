@@ -1,0 +1,12 @@
+# Round 2 (names: runtime evidence), B3b-timedevent idle run: the player-anim candidates of b3b-timedevent-probes1.tsv
+# (same tags; helpers in b3b-timedevent-rt.c: a = gCurrentActor | its anim << 16, b, c, d = the caller) with --actions, so
+# OUT/tally/anims.tsv gives the player anims (tag 230) next to them. Long idle runs in levels and a 7-bot match (deaths).
+# run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/b3b-timedevent-probes2.tsv --append tools/dyntrace/names-rt2/b3b-timedevent-rt.c --actions --frames 9000 --jobs 2 --out OUT L4 L39 L46 L60 L7 M3b7
+# anim commands (gAnimCommandProcs 1, 15, 16, 107, 109); 143 b: movement_obj[0].stunned, c: its energy
+func_15071A64	entry	-	dyn_b3bCur(143, movement_obj[0].stunned, movement_obj[0].energy | ((gCurrentActor - movement_obj) << 16), dyn_caller())
+# anim states 35 and 57 (b: the ActorCtl state, c: energy; 146 b: mv->unk1A9 before the ++)
+func_15071F14	entry	-	dyn_b3bCur(145, dyn_ctx(gCurrentActor), gCurrentActor->energy, 0)
+func_15072A7C	entry	-	dyn_b3bCur(146, gCurrentActor->mv != NULL ? gCurrentActor->mv->unk1A9 : 0xFFFF, gCurrentActor->energy, 0)
+event_moveMouthForTicks	entry	-	dyn_b3bCur(147, gEventParam, gCurrentActor->levelMode, 0)
+event_setBone7TargetAim	entry	-	dyn_b3bCur(148, gEventParam, dyn_ctx(gCurrentActor), 0)
+event_lightHelmetLamp	entry	-	dyn_b3bCur(154, dyn_b3bAtt60(), 0, 0)

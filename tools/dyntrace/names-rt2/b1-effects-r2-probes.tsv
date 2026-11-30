@@ -1,0 +1,34 @@
+# Round 2 (names: runtime evidence), B1-effects. The first probe calls dyn_inject (b1-effects-r2-inject.c, --append) once per
+# frame; at fixed frames it calls one candidate on the player (tag 150: step, frame). The other probes log what each call spawns,
+# as distinct events (uNNN: one row per distinct (level, tag, values) in OUT/tally/distinct.tsv; a caller column is decoded to
+# function+offset). The --shots frames are 20-60 frames after each step.
+# u151: particle_spawnSteamParticle: kind, the texture id its kind picker chose, caller, 0
+# u152: particle_spawnSplash: kind, caller
+# u153: blood_spawnDrip: emitter, bone, handlerSet, caller
+# u154: blood_spawnTrail: emitter, mode, caller
+# u155: light_createTracking: light type, update, caller
+# u157: effect_spawnFootprint: texture id, caller
+# u158: effect_spawnSplashSpray: kind, caller
+# u159: particle_newModelParticle: model, variant, caller
+# u160: effect_newModelEffect: model, bank, unk38 (variant id), caller
+# u161: particle_spawnDebrisBurst: first model id, variant count, caller
+# u162: particle_startRandomEmitter: caller
+# u163: blood_spawnHitEffects: caller
+# u164-u166: the drip emitters 6, 10 and 9 (gBloodDripEmitters), with the emitter's owner byte
+# run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/b1-effects-r2-probes.tsv --append tools/dyntrace/names-rt2/b1-effects-r2-inject.c --frames 3900 --shots 1420,1450,1480,1640,1700,1800,2020,2060,2150,2360,2380,2420,2660,2680,2960,2980,3280,3350,3560,3580,3620 --jobs 1 --out OUT L4
+actor_updateAll	entry	-	dyn_inject()
+particle_spawnSteamParticle	after:desc.texture = gKindParticleTexturePickers	u151	kind; desc.texture; dyn_caller(); 0
+particle_spawnSplash	entry	u152	kind; dyn_caller(); 0; 0
+blood_spawnDrip	entry	u153	desc->emitter; desc->bone; desc->handlerSet; dyn_caller()
+blood_spawnTrail	entry	u154	desc->emitter; desc->mode; dyn_caller(); 0
+light_createTracking	entry	u155	header->lightType; header->update; dyn_caller(); 0
+effect_spawnFootprint	entry	u157	kind; dyn_caller(); 0; 0
+effect_spawnSplashSpray	entry	u158	kind; dyn_caller(); 0; 0
+particle_newModelParticle	entry	u159	spawn->model; spawn->variant; dyn_caller(); 0
+effect_newModelEffect	entry	u160	params->model; params->bank; params->unk38; dyn_caller()
+particle_spawnDebrisBurst	entry	u161	variantIds[0]; variantCount; dyn_caller(); 0
+particle_startRandomEmitter	entry	u162	dyn_caller(); 0; 0; 0
+blood_spawnHitEffects	entry	u163	dyn_caller(); 0; 0; 0
+blood_emitSprayDripParticle	entry	u164	emitter[0xC]; 0; 0; 0
+blood_emitImpactDrop	entry	u165	emitter->owner; 0; 0; 0
+blood_emitPreyDrop	entry	u166	emitter->header.owner; 0; 0; 0

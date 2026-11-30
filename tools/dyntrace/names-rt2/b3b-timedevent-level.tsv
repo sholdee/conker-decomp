@@ -1,0 +1,4 @@
+# Round 2 (names: runtime evidence), B3b-timedevent: what the player's level channel moves (see b3b-timedevent-level.c).
+# 170 (at frames 1400 and 1460): the player (Actor.type << 8 | character_type), its level channels (channel | channel2 << 8), the held level, the gallery set.
+# run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/b3b-timedevent-level.tsv --append tools/dyntrace/names-rt2/b3b-timedevent-level.c --gallery 60-60 --frames 1520 --jobs 2 --out OUT L4 L0
+bone_addLevelCommands	entry	-	dyn_b3bLevel(actor, channel, channel2)
