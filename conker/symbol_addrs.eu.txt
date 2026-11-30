@@ -5971,6 +5971,7 @@ mp3_setVolume = 0x151F352C; // type:func
 mp3_setPan = 0x151F35BC; // type:func
 mp3_setLowPass = 0x151F360C; // type:func
 mp3_pullFrame = 0x151F3648; // type:func
+mp3_updateVolumeRamp = 0x151F41D0; // type:func
 mp3_setTagCallback = 0x151F4408; // type:func
 mp3_setReadFn = 0x151F4420; // type:func
 mp3_readStream = 0x151F4438; // type:func

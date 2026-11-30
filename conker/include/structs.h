@@ -2627,7 +2627,7 @@ typedef struct StreamVoice {
     /* 0x22 */ s16  em_rtgt;
 #if VERSION == VERSION_EU
     /* 0x24 */ u8   em_first;       // nonzero: program the envmixer on the next frame
-    /* 0x25 */ u8   unk25;          // EU only: set and read by game/Audio/Mp3Player/mp3player
+    /* 0x25 */ u8   unk25;          // EU only: mp3_pullFrame sets it when mp3_open succeeds, then skips the filter and envmixer for one frame and clears it
 #else
     /* 0x24 */ s16  em_first;       // nonzero: program the envmixer on the next frame
 #endif
