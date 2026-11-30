@@ -281,8 +281,8 @@ void effect_spawnBreakUpParticle(Vec3f *center, f32 *height, f32 *radius, u8 arg
     spawn.brightness = 0xFF;
     spawn.primColorMode = 3;
     spawn.envColorMode = 3;
-    spawn.width = *radius * 20.0f;
-    spawn.height = *height * 20.0f;
+    spawn.size.width = *radius * 20.0f;
+    spawn.size.height = *height * 20.0f;
     spawn.pos = *center;
     spawn.offset.x = 0.0f;
     spawn.offset.y = 0.0f;
@@ -329,7 +329,7 @@ s32 effect_spawnBreakUpGroundParticle(s32 shape, s32 index, f32 x, f32 y, f32 z,
     spawn.brightness = 0xFF;
     spawn.primColorMode = 3;
     spawn.envColorMode = 3;
-    spawn.width = spawn.height = ((math_randomFloat() * 15738.0f) + 24699.0f) * 0.01f;
+    spawn.size.width = spawn.size.height = ((math_randomFloat() * 15738.0f) + 24699.0f) * 0.01f;
     spawn.pos.x = x;
     spawn.pos.y = y;
     spawn.pos.z = z;

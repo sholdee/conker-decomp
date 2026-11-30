@@ -121,7 +121,7 @@ void particle_spawnSideDust(Actor *actor, s32 side, s32 arg2) {
         desc.rgba[1] = 0xFF;
         desc.rgba[2] = 0xFF;
         desc.rgba[3] = 0xFF;
-        desc.width = desc.height = ((math_randomFloat() * 50.0f) + 325.0f) * 0.001f;
+        desc.size.width = desc.size.height = ((math_randomFloat() * 50.0f) + 325.0f) * 0.001f;
         desc.pos.x = pos.x;
         desc.pos.y = ground.height + 10.0f;
         desc.pos.z = pos.z;
@@ -135,7 +135,7 @@ void particle_spawnSideDust(Actor *actor, s32 side, s32 arg2) {
         desc.alpha = (math_random() % 51U) + 160;
         desc.colorLevel = 0xFF;
         growth.growTime = (math_random() & 3) + 7;
-        growth.growRate = (((math_randomFloat() * 30.0f) + 30.0f) * desc.width) * 0.001f;
+        growth.growRate = (((math_randomFloat() * 30.0f) + 30.0f) * desc.size.width) * 0.001f;
         desc.primMode = 0;
         desc.envMode = 6;
         angleOffset = (side == 1) ? -8 : 8;
@@ -278,8 +278,8 @@ s32 particle_spawnYawSpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 origin
     desc.primColorMode = 3;
     desc.envColorMode = 3;
     size = (math_randomFloat() * 401.0f) + 300.0f;
-    desc.width = size;
-    desc.height = size;
+    desc.size.width = size;
+    desc.size.height = size;
     desc.pos.x = x;
     desc.pos.y = y;
     desc.pos.z = z;

@@ -161,8 +161,8 @@ DustParticle *particle_spawnDustParticle(Vec3f *position, Vec3f *velocity, f32 g
     dust.phase[0] = math_random() & 0xFF;
     dust.phase[1] = math_random() & 0xFF;
     desc.texture = gKindParticleTexturePickers[kind]();
-    desc.height = size;
-    desc.width = size;
+    desc.size.height = size;
+    desc.size.width = size;
     dust.baseSize = size;
     dust.phaseStep[0] = math_random() % 6U + 5;
     dust.phaseStep[1] = math_random() % 6U + 5;
@@ -181,7 +181,7 @@ DustParticle *particle_spawnDustParticle(Vec3f *position, Vec3f *velocity, f32 g
 /* Particle update: pulses the dust particle's width and height around its base size. */
 u8 particle_pulseDust(DustParticle *particle, Vec3f *prevPos) {
     particle_wobblePair(particle->dust.phase, particle->dust.phaseStep, particle->dust.baseSize,
-                  particle->dust.amplitude, &particle->head.desc.width, &particle->head.desc.height);
+                  particle->dust.amplitude, &particle->head.desc.size.width, &particle->head.desc.size.height);
     return TRUE;
 }
 

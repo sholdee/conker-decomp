@@ -143,8 +143,7 @@ void effect_levelHookW3HauntedHouse(Camera *actor) {
             actor->IdealTripodMagnitude = 200.0f;
             actor->YOffsetTget = -19.0f;
             if (actor->TonyHitsClear == 0) {
-                // matching: the no-op (f32 *) cast changes how IDO schedules the distance load
-                if (0.5f * actor->IdealTripodMagnitude < *(f32 *)&actor->TripodMagnitude - actor->IdealTripodMagnitude) {
+                if (actor->TripodMagnitude - actor->IdealTripodMagnitude > 0.5f * actor->IdealTripodMagnitude) {
                     camera_placeAtObject(actor, actor->CharPtr);
                 }
             }

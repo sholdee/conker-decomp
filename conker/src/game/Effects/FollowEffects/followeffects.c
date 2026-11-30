@@ -1332,7 +1332,7 @@ void effect_emitBloodStripParticle(Vec3f *pointA, Vec3f *pointB, Vec3f *velA, Ve
         desc.alpha = (math_random() % 156U) + 100;
         desc.brightness = 255;
         desc.timer = (math_random() % 18U) + 25;
-        desc.width = desc.height = (math_randomFloat() * 53.0f) + 49.0f;
+        desc.size.width = desc.size.height = (math_randomFloat() * 53.0f) + 49.0f;
         desc.vel.x = (pointB->x - pointA->x) * strip->power;
         desc.vel.y = (pointB->y - pointA->y) * strip->power;
         desc.vel.z = (pointB->z - pointA->z) * strip->power;
@@ -1420,8 +1420,8 @@ void effect_spawnBoneBurst(Actor *actor, u8 owner, s32 list) {
             spark.widthTimer = 0.0f;
             spark.heightTimer = 0.0f;
             spark.alphaTimer = 0.0f;
-            sparkEffect.width = 0.0f;
-            sparkEffect.height = 0.0f;
+            sparkEffect.size.width = 0.0f;
+            sparkEffect.size.height = 0.0f;
             spark.alpha = 0.0f;
             spark.beamWidthTarget = 1.0f;
             spark.beamWidth = 1.0f;
@@ -1512,8 +1512,8 @@ void effect_spawnBoneBurst(Actor *actor, u8 owner, s32 list) {
             glowEffect.rgba[1] = 0xFF;
             glowEffect.rgba[2] = 0xFF;
             glowEffect.rgba[3] = 0xFF;
-            glowEffect.width = 100.0f;
-            glowEffect.height = 100.0f;
+            glowEffect.size.width = 100.0f;
+            glowEffect.size.height = 100.0f;
             glowEffect.pos = gZeroVec3f;
             glowEffect.rot = gZeroVec3f;
             glowEffect.scale.x = 1.0f;
@@ -1691,7 +1691,7 @@ s32 effect_updateBurstSpark(BurstSpark *spark) {
         data->widthTimer = math_randomFloat() * 4.0f;
         data->widthTarget = math_randomFloat() * data->widthRange + data->widthBase;
     }
-    spark->head.def.width += (data->widthTarget - spark->head.def.width) * 0.35f;
+    spark->head.def.size.width += (data->widthTarget - spark->head.def.size.width) * 0.35f;
     data->heightTimer -= gFrameDelta;
     if (data->heightTimer < 0.0f) {
         data->heightTimer = math_randomFloat() * 9.0f;
@@ -1701,7 +1701,7 @@ s32 effect_updateBurstSpark(BurstSpark *spark) {
             data->heightTarget = math_randomFloat() * data->heightRange2 + data->heightBase;
         }
     }
-    spark->head.def.height += (data->heightTarget - spark->head.def.height) * 0.4f;
+    spark->head.def.size.height += (data->heightTarget - spark->head.def.size.height) * 0.4f;
     data->alphaTimer -= gFrameDelta;
     if (data->alphaTimer < 0.0f) {
         data->alphaTimer = math_randomFloat() * 10.0f;

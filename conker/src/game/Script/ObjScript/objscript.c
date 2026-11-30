@@ -1810,7 +1810,9 @@ void script_steerByPlayerStick(void) {
 void script_setWaypointCoord(void) {
     s32 value = ((s8)gScriptArg2 << 8) | gScriptArg3;
 
-    ((s16 *)&(gSpawnPaths[gCurrentActor->listpos] + 1)[gScriptArg0])[gScriptArg1] = value; // matching: waypoints start one point past the centre
+    // matching: indexes past .x into y and z (no s16[3] in the waypoint type); the waypoints start one
+    // point past the centre
+    (&gSpawnPaths[gCurrentActor->listpos][gScriptArg0 + 1].x)[gScriptArg1] = value;
 }
 
 /* Sets the speed to object 0's speed plus (s8)arg2, clamped to [arg1, arg0]. */

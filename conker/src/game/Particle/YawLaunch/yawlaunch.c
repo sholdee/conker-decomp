@@ -57,8 +57,8 @@ s32 particle_spawnYawColorSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 
     desc.primColorMode = 3;
     desc.envColorMode = 3;
     size = (math_randomFloat() * 401.0f) + 404.0f;
-    desc.width = size;
-    desc.height = size;
+    desc.size.width = size;
+    desc.size.height = size;
     desc.pos.x = x;
     desc.pos.y = y;
     desc.pos.z = z;

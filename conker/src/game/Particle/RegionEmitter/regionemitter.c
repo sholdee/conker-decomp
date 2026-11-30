@@ -13,7 +13,7 @@
  * Per-frame update of a particle emitter effect: accumulates rate * scale * gFrameDelta and spawns one
  * particle per whole unit at a random point of the emitter's region, optionally snapped to the ground.
  */
-void particle_updateRegionEmitter(u8 *effect) {
+void particle_updateRegionEmitter(RegionEmitter *effect) {
     RegionEmitterState *emitter;
     ParticleEmitterDesc particle;
     f32 low;
@@ -21,9 +21,9 @@ void particle_updateRegionEmitter(u8 *effect) {
     f32 xScale;
     f32 yScale;
 
-    emitter = (RegionEmitterState *)(effect + 0x28);
+    emitter = &effect->data;
     if (emitter->region == NULL) {
-        *(s16 *)(effect + 0xE) = -1;
+        effect->base.header.state = -1;
         return;
     }
     if (emitter->region->inactive == 1) {
@@ -129,38 +129,30 @@ void particle_updateRegionEmitter(u8 *effect) {
             particle.shrinkRate = math_randomFloat() * emitter->shrinkRateRange + emitter->shrinkRateBase;
             particle.growRate = math_randomFloat() * emitter->growRateRange + emitter->growRateBase;
             particle.alpha = math_random() % (emitter->alphaRange + 1) + emitter->alphaBase;
-            particle_spawnChannelParticle(&particle, 10, 0, 0, effect[0xC], effect[1]);
+            particle_spawnChannelParticle(&particle, 10, 0, 0, effect->base.header.owner, effect->base.header.kind);
             emitter->pending -= 1.0f;
         } while (emitter->pending > 1.0f);
     }
 }
 
-/* Effect state embedded at offset 0x58 of the TimedEffect passed to the two functions below. */
-typedef struct {
-    u8 pad0[0x14];
-    /* 0x14 */ u16 soundHandle;
-} EffectSoundState;
-
 /* Releases the effect's sound (if any), then hands the effect to effect_defaultDestroyTimedEffect. */
-void particle_destroyRegionEmitter(TimedEffect *effect) {
-    EffectSoundState *state = (EffectSoundState *)((u8 *)effect + 0x58);
+void particle_destroyRegionEmitter(RegionEmitter *effect) {
+    RegionEmitterState *emitter = &effect->data;
 
-    // matching: the test reads through effect and the call through state, so IDO loads the handle twice
-    if (*(u16 *)((u8 *)effect + 0x6C) != 0) {
-        particle_stopEffectSound(state->soundHandle);
+    if (emitter->soundHandle != 0) {
+        particle_stopEffectSound(emitter->soundHandle);
     }
-    effect_defaultDestroyTimedEffect(effect);
+    effect_defaultDestroyTimedEffect(&effect->base);
 }
 
 /* Releases the effect's sound (if any), then hands the effect to effect_defaultFreeTimedEffect. */
-void particle_freeRegionEmitter(TimedEffect *effect) {
-    EffectSoundState *state = (EffectSoundState *)((u8 *)effect + 0x58);
+void particle_freeRegionEmitter(RegionEmitter *effect) {
+    RegionEmitterState *emitter = &effect->data;
 
-    // matching: the test reads through effect and the call through state, so IDO loads the handle twice
-    if (*(u16 *)((u8 *)effect + 0x6C) != 0) {
-        particle_stopEffectSound(state->soundHandle);
+    if (emitter->soundHandle != 0) {
+        particle_stopEffectSound(emitter->soundHandle);
     }
-    effect_defaultFreeTimedEffect(effect);
+    effect_defaultFreeTimedEffect(&effect->base);
 }
 
 /* Releases a sound handle. */
@@ -270,8 +262,8 @@ void particle_fireRegionEmitter(TriggerZone *emitter, ZoneNode *zone, u8 playSou
     spawn.rgba[1] = 0xFF;
     spawn.rgba[2] = 0xFF;
     spawn.rgba[3] = 0xFF;
-    spawn.width = emitter->xSize;
-    spawn.height = emitter->ySize;
+    spawn.size.width = emitter->xSize;
+    spawn.size.height = emitter->ySize;
     spawn.pos.x = emitter->x;
     spawn.pos.y = emitter->y;
     spawn.pos.z = emitter->z;
@@ -336,8 +328,8 @@ Vtx *particle_buildYawedVerticalQuad(ZoneEmitter *owner, s16 index) {
         s16 tMax = 0x7C0;
         sStart = owner->state.texScroll;
         sEnd = owner->state.texScroll + owner->state.texSpan;
-        dz = gCameraAngleSines[index] * owner->head.def.width;
-        dx = gCameraAngleCosines[index] * owner->head.def.width;
+        dz = gCameraAngleSines[index] * owner->head.def.size.width;
+        dx = gCameraAngleCosines[index] * owner->head.def.size.width;
         vertices->v.ob[0] = owner->head.def.pos.x + dx;
         vertices->v.ob[1] = owner->head.def.pos.y;
         vertices->v.ob[2] = owner->head.def.pos.z - dz;
@@ -355,13 +347,13 @@ Vtx *particle_buildYawedVerticalQuad(ZoneEmitter *owner, s16 index) {
         vertices->v.flag = 0;
         vertices++;
         vertices->v.ob[0] = owner->head.def.pos.x - dx;
-        vertices->v.ob[1] = owner->head.def.pos.y + owner->head.def.height;
+        vertices->v.ob[1] = owner->head.def.pos.y + owner->head.def.size.height;
         vertices->v.ob[2] = owner->head.def.pos.z + dz;
         vertices->v.tc[0] = sEnd;
         vertices->v.tc[1] = 0, vertices->v.cn[3] = 0, vertices->v.flag = 0;
         vertices++;
         vertices->v.ob[0] = owner->head.def.pos.x + dx;
-        vertices->v.ob[1] = owner->head.def.pos.y + owner->head.def.height;
+        vertices->v.ob[1] = owner->head.def.pos.y + owner->head.def.size.height;
         vertices->v.ob[2] = owner->head.def.pos.z - dz;
         vertices->v.tc[0] = sEnd;
         vertices->v.tc[1] = tMax;
@@ -423,7 +415,7 @@ s32 particle_updateZoneEmitter(ZoneEmitter *obj) {
                 spawn.pos.z += state->region->z;
                 spawn.timer = (math_random() & 0xF) + 25;
                 spawn.alpha = math_random() % 101U + 100;
-                spawn.width = spawn.height = math_randomFloat() * 205.0f + 98.0f;
+                spawn.size.width = spawn.size.height = math_randomFloat() * 205.0f + 98.0f;
                 math_dirFromBinAngles((u8)math_random(), math_random() % 35U - 64, math_randomFloat() * 10.0f + 10.0f,
                               &spawn.vel);
                 // matching: `+ -x` (a subtraction emits sub.s instead of add.s)

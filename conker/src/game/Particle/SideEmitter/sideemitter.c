@@ -73,7 +73,7 @@ void particle_updateSideEmitter(FixedEmitter *effect) {
             side = math_random() & 1;
             desc.timer = (math_random() % 31U) + 20;
             desc.alpha = (math_random() % 156U) + 100;
-            desc.width = desc.height = (math_randomFloat() * 150.0f) + 100.0f;
+            desc.size.width = desc.size.height = (math_randomFloat() * 150.0f) + 100.0f;
             math_dirFromBinAngleXZ(data->object->langle >> 8, side ? 20.0f : -20.0f, &desc.pos.x, &desc.pos.z);
             desc.pos.x += data->object->xpos;
             desc.pos.z += data->object->zpos;
@@ -176,7 +176,7 @@ void particle_updateBoneSideEmitter(FixedEmitter *effect) {
                 }
                 desc.timer = (math_random() % 11U) + 30;
                 desc.alpha = (math_random() % 101U) + 100;
-                desc.width = desc.height = (math_randomFloat() * 150.0f) + 100.0f;
+                desc.size.width = desc.size.height = (math_randomFloat() * 150.0f) + 100.0f;
                 math_transformOffset(&offset, &desc.pos, data->object->ob_matrix_ptr + 1);
                 rand = math_random();
                 math_dirFromBinAngles(yaw, (rand % 28U) - 25, math_randomFloat() * 3998.0f * 0.001f, &desc.vel);

@@ -34,7 +34,7 @@ const Vec3f gAttachedGunFlashPoints[2][6] = { /* two random sets of flash points
 };
 
 /* Fires a shot from the gun attachment (set 0x82) of `obj`, with muzzle effects when it has bones. */
-void weapon_fireAttachedGun(Actor *obj, s32 fxOwner, s32 fxList) {
+void weapon_fireAttachedGun(Actor *obj, u8 fxOwner, s32 fxList) {
     Vec3f position;
     Vec3f endpoint;
     Vec3f direction;
@@ -85,19 +85,18 @@ void weapon_fireAttachedGun(Actor *obj, s32 fxOwner, s32 fxList) {
             filter = -1;
         }
 
-        // matching: lbu of fxOwner from its arg slot at each use (a u8 param gets spilled to a new slot)
         weapon_spawnProjectile(&endpoint, &direction, value0, value1, 1, 0, 300.0f, 0.003333333414f,
                       (random0 * 10.0f) + 25.0f, (random1 * 200.0f) + 600.0f,
                       50.0f, (randomWord % 156U) + 100, obj, 99, 1, 1, 1,
                       0, 1, 0, kind, 0.0f, 0xFF, filter, 0,
-                      ((u8 *)&fxOwner)[3], fxList);
+                      fxOwner, fxList);
 
         if (valid) {
-            particle_spawnShortLightFlash(&position, ((u8 *)&fxOwner)[3], fxList);
+            particle_spawnShortLightFlash(&position, fxOwner, fxList);
             /* byte 2 of an attachment is the owner bone it follows */
             particle_spawnBoneDirParticle(&hit, &normal, obj->ob_matrix_ptr[gun->bone], obj, 1.0f,
-                          ((u8 *)&fxOwner)[3], fxList);
-            weapon_spawnMuzzleFlashes(&position, points, ((u8 *)&fxOwner)[3], fxList);
+                          fxOwner, fxList);
+            weapon_spawnMuzzleFlashes(&position, points, fxOwner, fxList);
         }
     }
 }
@@ -252,8 +251,8 @@ void weapon_spawnMuzzleFlashes(Vec3f *position, Vec3f *points, u8 fxOwner, s32 f
     spawn.zone = NULL;
     spawn.lifetime = (math_random() & 3) + 3;
     for (i = 0; i < 6; i++) {
-        spawn.width = (math_randomFloat() * 11.10000038f) + 5.0f;
-        spawn.height = (math_randomFloat() * 0.9990000725f) + 2.48300004f;
+        spawn.size.width = (math_randomFloat() * 11.10000038f) + 5.0f;
+        spawn.size.height = (math_randomFloat() * 0.9990000725f) + 2.48300004f;
         spawn.rot = points[i];
         spawn.alpha = (math_random() % 156U) + 100;
         variant = (math_random() & 1) ? 2 : 0;

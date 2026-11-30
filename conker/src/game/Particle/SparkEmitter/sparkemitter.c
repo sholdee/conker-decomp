@@ -79,7 +79,7 @@ void particle_updateSparkEmitter(SparkEffect *obj) {
         spawn.rgba[1] = emitter->color[1];
         spawn.rgba[2] = emitter->color[2];
         spawn.rgba[3] = 0xFF;
-        spawn.height = 1.0f;
+        spawn.size.height = 1.0f;
         spawn.pos.x = record->x;
         spawn.pos.y = record->y;
         spawn.pos.z = record->z;
@@ -100,7 +100,7 @@ void particle_updateSparkEmitter(SparkEffect *obj) {
                 math_dirFromAngleXZ(emitter->angle, record->xSize, &point.x, &point.z);
                 point.y = record->ySize;
                 math_transformPoint(emitter->matrix, point.x, point.y, point.z, &spawn.rot.x, &spawn.rot.y, &spawn.rot.z);
-                spawn.width = math_randomFloat() * 25.0f + 50.0f;
+                spawn.size.width = math_randomFloat() * 25.0f + 50.0f;
                 motion.posX = motion.baseX = math_randomFloat() * 1024.0f + -2560.0f + 2048.0f;
                 motion.baseY = math_randomFloat() * 1024.0f + 1536.0f + 2048.0f;
                 motion.posY = motion.baseY;
@@ -123,7 +123,7 @@ void particle_updateSparkEmitter(SparkEffect *obj) {
 
 /*
  * Vertex function 0x1F of the ring sparks: builds the spark's camera-facing quad (head.def.pos to head.def.rot,
- * head.def.width to each side) in this frame's vertex buffer, filling a fresh buffer from the template first. Returns the
+ * head.def.size.width to each side) in this frame's vertex buffer, filling a fresh buffer from the template first. Returns the
  * vertices, or NULL.
  */
 Vtx *particle_buildSparkBeamQuad(RingSparkParticle *beam, s16 index) {
@@ -167,7 +167,7 @@ Vtx *particle_buildSparkBeamQuad(RingSparkParticle *beam, s16 index) {
     math_cross3(&delta.x, &view.x, &side.x);
     lengthSquared = side.x * side.x + side.y * side.y + side.z * side.z;
     if (lengthSquared != 0.0f) {
-        f32 scale = beam->head.def.width / sqrtf(lengthSquared);
+        f32 scale = beam->head.def.size.width / sqrtf(lengthSquared);
 
         side.x = side.x * scale;
         side.y = side.y * scale;

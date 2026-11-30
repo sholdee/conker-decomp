@@ -499,7 +499,7 @@ void trail_emitBurst(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, EffectHe
     spawn.scaleStart = 1;
     spawn.scaleRate = 1.0f;
 
-    spawn.width = spawn.height = math_randomFloat() * 50.0f + 500.0f;
+    spawn.size.width = spawn.size.height = math_randomFloat() * 50.0f + 500.0f;
     spawn.pos.x = x;
     spawn.pos.y = y;
     spawn.pos.z = z;
@@ -551,8 +551,8 @@ s32 trail_updateBurstParticle(SpriteParticle *particle, Vec3f *prevPos) {
         {
             f32 sizeStep = params->growRate * gFrameTicks;
 
-            particle->head.desc.width += sizeStep;
-            particle->head.desc.height += sizeStep;
+            particle->head.desc.size.width += sizeStep;
+            particle->head.desc.size.height += sizeStep;
         }
         age = particle->head.desc.timer;
     }
@@ -580,8 +580,8 @@ s32 trail_updateBurstParticleTint(SpriteParticle *particle, Vec3f *prevPos) {
         {
             f32 sizeStep = params->growRate * gFrameTicks;
 
-            particle->head.desc.width += sizeStep;
-            particle->head.desc.height += sizeStep;
+            particle->head.desc.size.width += sizeStep;
+            particle->head.desc.size.height += sizeStep;
         }
         age = particle->head.desc.timer;
     }

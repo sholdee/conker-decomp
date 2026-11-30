@@ -34,7 +34,7 @@ Vtx *beam_fillMotionVerts(MotionBeam *beam, s16 cam) {
     } else {
         return NULL;
     }
-    progress = beam->head.def.height;
+    progress = beam->head.def.size.height;
     dx = beam->head.def.rot.x - beam->head.def.pos.x;
     dy = beam->head.def.rot.y - beam->head.def.pos.y;
     dz = beam->head.def.rot.z - beam->head.def.pos.z;
@@ -57,7 +57,7 @@ Vtx *beam_fillMotionVerts(MotionBeam *beam, s16 cam) {
         ny = 0.0f;
         nz = 0.0f;
     } else {
-        scale = beam->head.def.width / sqrtf(lengthSquared);
+        scale = beam->head.def.size.width / sqrtf(lengthSquared);
         nx *= scale;
         ny *= scale;
         nz *= scale;
@@ -87,7 +87,7 @@ Vtx *beam_fillMotionVerts(MotionBeam *beam, s16 cam) {
         ny = 0.0f;
         nz = 0.0f;
     } else {
-        scale = beam->head.def.width / sqrtf(lengthSquared);
+        scale = beam->head.def.size.width / sqrtf(lengthSquared);
         nx *= scale;
         ny *= scale;
         nz *= scale;
@@ -153,8 +153,8 @@ s32 beam_updateMotion(MotionBeam *beam) {
 
 /* Shrinks the beam's width and progress; sets alpha from lifetime while lifetime < motion.fadeStart. */
 s32 beam_shrinkMotion(MotionBeam *beam) {
-    beam->head.def.height -= beam->head.def.height * beam->motion.shrinkRate;
-    beam->head.def.width -= beam->head.def.width * beam->motion.shrinkRate;
+    beam->head.def.size.height -= beam->head.def.size.height * beam->motion.shrinkRate;
+    beam->head.def.size.width -= beam->head.def.size.width * beam->motion.shrinkRate;
     if (beam->head.def.lifetime < beam->motion.fadeStart) {
         beam->head.def.alpha = beam->head.def.lifetime * beam->motion.fadeRate;
     }
@@ -163,7 +163,7 @@ s32 beam_shrinkMotion(MotionBeam *beam) {
 
 /* Like beam_shrinkMotion, but shrinks only the beam's progress. */
 s32 beam_shrinkMotionProgress(MotionBeam *beam) {
-    beam->head.def.height -= beam->head.def.height * beam->motion.shrinkRate;
+    beam->head.def.size.height -= beam->head.def.size.height * beam->motion.shrinkRate;
     if (beam->head.def.lifetime < beam->motion.fadeStart) {
         beam->head.def.alpha = beam->head.def.lifetime * beam->motion.fadeRate;
     }

@@ -99,7 +99,7 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
         obj->floorHitAttrib = base[i].material;
         obj->touch.floor.unk7C = 0;
         obj->touch.floor.tri = 0;
-        *(s32 *)&obj->touch.floor.y = 0; // matching: an integer zero store, not 0.0f
+        obj->touch.i.c = 0;
         obj->sound_id = 0;
         obj->attach = 0;
         obj->effectFlags = 0;

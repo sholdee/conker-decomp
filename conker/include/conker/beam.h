@@ -139,8 +139,8 @@ typedef struct {
     f32 *alpha;
 } LinkedQuad;
 
-/* Quad particle created by particle_newQuadParticleWhite with this file's motion after it. Its head.def.width and
- * head.def.height are the half width and half height of the quad, head.def.rot its direction; each of head.vtxBuffers
+/* Quad particle created by particle_newQuadParticleWhite with this file's motion after it. Its head.def.size.width and
+ * head.def.size.height are the half width and half height of the quad, head.def.rot its direction; each of head.vtxBuffers
  * holds two copies of the 4-vertex quad. */
 typedef struct {
     /* 0x000 */ DefParticleHead head;
@@ -455,7 +455,7 @@ typedef struct {
     /* 0x84 */ f32 alphaTimer;
     /* 0x88 */ f32 alphaTimerRange;
     /* 0x8C */ f32 alphaBlend;
-    /* 0x90 */ s16 sound; // sound_play handle
+    /* 0x90 */ u16 sound; // sound_play handle
     /* 0x92 */ u8 pad92[2];
 } RayBeamData; /* size 0x94 */
 
@@ -538,8 +538,8 @@ typedef struct MotionBeamState {
     /* 0x4C */ f32 blend;
 } MotionBeamState;
 
-/* A quad particle drawn as a beam from head.def.pos (its start) toward head.def.rot (its end): head.def.width is its
- * width and head.def.height the fraction of the way to the end that is drawn (its progress). Moved by
+/* A quad particle drawn as a beam from head.def.pos (its start) toward head.def.rot (its end): head.def.size.width is its
+ * width and head.def.size.height the fraction of the way to the end that is drawn (its progress). Moved by
  * gQuadParticleUpdate1Funcs[7]/[8] (beam_updateMotionPull / beam_updateMotion), shrunk by gQuadParticleUpdate2Funcs[7]
  * (beam_shrinkMotion), drawn by gQuadParticleVertexFuncs[6] (beam_fillMotionVerts). Not BeamMotion, which is the
  * motion of beamquad.c's BeamQuad. */
@@ -663,8 +663,8 @@ Gfx *beam_drawTracer(Gfx *gfx, Tracer *effect, s16 view);
 s32 func_150E2DA4(s32 arg0, s32 arg1);
 void beam_spawnBoneTracer(Actor *owner, u8 ownerId, s16 bone, s32 ownerTag, f32 startX, f32 startY, f32 startZ, f32 endX,
                    f32 endY, f32 endZ, s16 onTime, s16 offTime, u16 lifetime, u8 hitsObjects);
-void beam_spawnBoneTracerEx(Actor *owner, s32 ownerId, s32 bone, s32 ownerTag, f32 startX, f32 startY, f32 startZ, f32 endX,
-                   f32 endY, f32 endZ, s32 onTime, s32 offTime, s32 lifetime, f32 halfWidth, f32 length, s32 hitsObjects,
+void beam_spawnBoneTracerEx(Actor *owner, u8 ownerId, s16 bone, s32 ownerTag, f32 startX, f32 startY, f32 startZ, f32 endX,
+                   f32 endY, f32 endZ, s16 onTime, s16 offTime, u16 lifetime, f32 halfWidth, f32 length, u8 hitsObjects,
                    f32 speed);
 s32 beam_endTracerDraw(s32 gfx, s32 type, s16 view);
 void beam_tracerSwapMessage(Tracer *effect, ActorSwapMsg *swap, u8 msg);

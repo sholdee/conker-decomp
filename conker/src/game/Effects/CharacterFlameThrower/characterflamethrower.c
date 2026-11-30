@@ -1266,8 +1266,8 @@ s32 flamethrower_fadeJetLine(SceneParticle *p) {
     s16 life;
 
     life = p->head.def.lifetime;
-    p->head.def.height = p->head.def.height - (p->head.def.height * p->data.jet.shrinkRate);
-    p->head.def.width = p->head.def.width - (p->head.def.width * p->data.jet.shrinkRate);
+    p->head.def.size.height = p->head.def.size.height - (p->head.def.size.height * p->data.jet.shrinkRate);
+    p->head.def.size.width = p->head.def.size.width - (p->head.def.size.width * p->data.jet.shrinkRate);
     if (life < p->data.jet.fadeStart) {
         p->head.def.alpha = life * p->data.jet.alphaPerLife;
     }
@@ -1300,7 +1300,7 @@ void *flamethrower_buildJetLineQuad(SceneParticle *beam, s16 view) {
     } else {
         return NULL;
     }
-    progress = beam->head.def.height;
+    progress = beam->head.def.size.height;
     dx = beam->head.def.rot.x - beam->head.def.pos.x;
     dy = beam->head.def.rot.y - beam->head.def.pos.y;
     dz = beam->head.def.rot.z - beam->head.def.pos.z;
@@ -1323,7 +1323,7 @@ void *flamethrower_buildJetLineQuad(SceneParticle *beam, s16 view) {
         ny = 0.0f;
         nz = 0.0f;
     } else {
-        scale = beam->head.def.width / sqrtf(lengthSquared);
+        scale = beam->head.def.size.width / sqrtf(lengthSquared);
         nx *= scale;
         ny *= scale;
         nz *= scale;
@@ -1353,7 +1353,7 @@ void *flamethrower_buildJetLineQuad(SceneParticle *beam, s16 view) {
         ny = 0.0f;
         nz = 0.0f;
     } else {
-        scale = beam->head.def.width / sqrtf(lengthSquared);
+        scale = beam->head.def.size.width / sqrtf(lengthSquared);
         nx *= scale;
         ny *= scale;
         nz *= scale;
@@ -1444,8 +1444,8 @@ void flamethrower_shedJetLines(CharacterFlamethrowerActor *actor, s32 index) {
         data.unk0 = preset->sizeScale * 30.09054375f;
         data.unk4 = preset->sizeScale * 18.35523224f;
         data.unk1C = 0;
-        spawn.width = (data.unk0 + data.unk4) * 0.5f;
-        data.unk8 = spawn.width;
+        spawn.size.width = (data.unk0 + data.unk4) * 0.5f;
+        data.unk8 = spawn.size.width;
         data.unkC = preset->heightScale * 3.961740017f;
         data.unk10 = preset->heightScale * 2.919177055f;
         data.unk14 = preset->heightScale * 8.116548538f;
@@ -1455,8 +1455,8 @@ void flamethrower_shedJetLines(CharacterFlamethrowerActor *actor, s32 index) {
         spawn.flags = 0x40000001;
         spawn.alpha = 255;
         spawn.colorLevel = 255;
-        spawn.height = (data.unkC + data.unk10) * 0.5f;
-        data.unk18 = spawn.height;
+        spawn.size.height = (data.unkC + data.unk10) * 0.5f;
+        data.unk18 = spawn.size.height;
         spawn.scale.y = 0.0f;
         if (math_random() & 1) {
             spawn.texture = 0x13;
@@ -2370,7 +2370,7 @@ s32 flamethrower_emitFlame(CharacterFlamethrowerActor *actor) {
             do {
                 part.timer = (math_random() % (flame->emit.lifeRange + 1)) + flame->emit.lifeMin;
                 part.alpha = (math_random() % (flame->emit.alphaRange + 1)) + flame->emit.alphaMin;
-                part.width = part.height = math_randomFloat() * flame->emit.sizeRange + flame->emit.sizeMin;
+                part.size.width = part.size.height = math_randomFloat() * flame->emit.sizeRange + flame->emit.sizeMin;
                 {
                     Vec3f delta;
                     Vec3f axisA;
@@ -2666,8 +2666,8 @@ s32 flamethrower_shapeFlame(CharacterFlamethrowerActor *actor) {
                 r1 = math_randomFloat() * flame->line.widthRange + flame->line.widthMin;
                 r2 = math_randomFloat() * flame->line.heightRange + flame->line.heightMin;
                 r3 = math_randomFloat() * flame->line.speedRange + flame->line.speedMin;
-                spawn.width = 24.22288895f * r1;
-                spawn.height = 3.440458536f * r2;
+                spawn.size.width = 24.22288895f * r1;
+                spawn.size.height = 3.440458536f * r2;
                 lineData.velA.x = b->vel.x * r3;
                 lineData.velA.y = b->vel.y * r3;
                 lineData.velA.z = b->vel.z * r3;
@@ -3129,8 +3129,8 @@ s32 flamethrower_fadeFlameLine(SceneParticle *beam) {
     FlameLineData *p = &beam->data.line;
 
     for (i = gFrameTicks; i > 0; i--) {
-        beam->head.def.width = beam->head.def.width - beam->head.def.width * p->shrinkRate;
-        beam->head.def.height = beam->head.def.height - beam->head.def.height * p->shrinkRate;
+        beam->head.def.size.width = beam->head.def.size.width - beam->head.def.size.width * p->shrinkRate;
+        beam->head.def.size.height = beam->head.def.size.height - beam->head.def.size.height * p->shrinkRate;
     }
     if (beam->head.def.lifetime < p->fadeStart) {
         s32 alpha = beam->head.def.lifetime * p->alphaPerLife;
@@ -3169,9 +3169,9 @@ void *flamethrower_buildFlameLineQuad(SceneParticle *beam, s16 view) {
     dir.x = beam->head.def.rot.x - beam->head.def.pos.x;
     dir.y = beam->head.def.rot.y - beam->head.def.pos.y;
     dir.z = beam->head.def.rot.z - beam->head.def.pos.z;
-    mid.x = beam->head.def.pos.x + dir.x * beam->head.def.height;
-    mid.y = beam->head.def.pos.y + dir.y * beam->head.def.height;
-    mid.z = beam->head.def.pos.z + dir.z * beam->head.def.height;
+    mid.x = beam->head.def.pos.x + dir.x * beam->head.def.size.height;
+    mid.y = beam->head.def.pos.y + dir.y * beam->head.def.size.height;
+    mid.z = beam->head.def.pos.z + dir.z * beam->head.def.size.height;
     dir.x = mid.x - beam->head.def.pos.x;
     dir.y = mid.y - beam->head.def.pos.y;
     dir.z = mid.z - beam->head.def.pos.z;
@@ -3184,7 +3184,7 @@ void *flamethrower_buildFlameLineQuad(SceneParticle *beam, s16 view) {
     nz = dir.x * dy - dx * dir.y;
     lengthSquared = nx * nx + ny * ny + nz * nz;
     if (lengthSquared != 0.0f) {
-        f32 scale = beam->head.def.width / sqrtf(lengthSquared);
+        f32 scale = beam->head.def.size.width / sqrtf(lengthSquared);
 
         nx *= scale;
         ny *= scale;

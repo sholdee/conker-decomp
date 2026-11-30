@@ -158,7 +158,7 @@ void particle_spawnWatcherParticle(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz, 
     }
     burst.timer = math_random() % 51U + 106;
     burst.alpha = math_random() % 101U + 100;
-    motion.baseSize = burst.width = burst.height = math_randomFloat() * 62.0f + 41.0f;
+    motion.baseSize = burst.size.width = burst.size.height = math_randomFloat() * 62.0f + 41.0f;
     motion.widthPhaseStep = math_random() % 5U + 4;
     motion.heightPhaseStep = math_random() % 5U + 4;
     motion.widthWobble = (math_randomFloat() * 0.25f + 0.15f) * motion.baseSize;

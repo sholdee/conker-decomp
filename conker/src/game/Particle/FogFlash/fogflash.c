@@ -92,7 +92,7 @@ void particle_updateSourceEmitter(EmitterEffect *effect) {
             spawn.flags |= ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0);
             spawn.alpha = math_random() % 101U + 100;
             spawn.timer = math_random() % 51U + 80;
-            spawn.width = spawn.height = math_randomFloat() * 80.0f + 92.0f;
+            spawn.size.width = spawn.size.height = math_randomFloat() * 80.0f + 92.0f;
             particle = particle_newSpriteParticleWithFloor(&spawn, 0, 0, 0x10, effect->base.header.owner, effect->base.header.kind);
             if (particle != NULL) {
                 memcpy(&particle->data.wobble, &data, sizeof(data));

@@ -461,7 +461,7 @@ void trail_spawnParticleAtTarget(Actor *target, u8 owner, s32 list) {
     spawn.offset.z = 0.0f;
     spawn.alpha = math_random() % 56U + 200;
     spawn.timer = math_random() % 10U + 30;
-    spawn.width = spawn.height = math_randomFloat() * 50.0f + 89.0f;
+    spawn.size.width = spawn.size.height = math_randomFloat() * 50.0f + 89.0f;
     spawn.vel.x = 0.0f;
     spawn.vel.y = 0.0f;
     spawn.vel.z = 0.0f;
@@ -529,7 +529,7 @@ EffectObj *trail_spawnRibbon(void *args, u8 selector, s32 argsSize, u8 owner, s3
         particle.b2 = 0xFF;
         particle.alpha = 0xFF;
         particle.brightness = 0xFF;
-        particle.width = particle.height = math_randomFloat() * 800.0f + 1700.0f;
+        particle.size.width = particle.size.height = math_randomFloat() * 800.0f + 1700.0f;
         particle.pos = spawn.pos;
         particle.offset = gZeroVec3f;
         particle.vel = gZeroVec3f;

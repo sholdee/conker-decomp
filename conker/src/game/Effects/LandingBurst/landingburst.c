@@ -405,8 +405,8 @@ void effect_updateJointEmitterTask(JointEmitterTask *task) {
                     desc.rot.z = 0.0f;
                     motion.kind = emitter->profileFlag;
                     motion.checkGround = math_random() & 1;
-                    desc.width = 0.0f;
-                    desc.height = 0.0f;
+                    desc.size.width = 0.0f;
+                    desc.size.height = 0.0f;
                     motion.baseWidth = 5.0f;
                     motion.baseHeight = 25.0f;
                     motion.swingWidth = 2.0f;
@@ -492,9 +492,9 @@ s32 effect_moveReleasedParticle(JointEmitterParticle *particle) {
     particle->head.def.rot.z = particle->head.def.pos.z + (particle->head.def.rot.z - particle->head.def.pos.z) * 0.706000030f;
     if (motion->checkGround) {
         probe.x = particle->head.def.pos.x;
-        probe.y = oldY - particle->head.def.height;
+        probe.y = oldY - particle->head.def.size.height;
         probe.z = particle->head.def.pos.z;
-        if (collision_probeFloorSurfABSet0Cached(&probe, 0, particle->head.def.pos.y - particle->head.def.height, &particle->head.ground)) {
+        if (collision_probeFloorSurfABSet0Cached(&probe, 0, particle->head.def.pos.y - particle->head.def.size.height, &particle->head.ground)) {
             splat.x = probe.x;
             splat.y = particle->head.ground.height + 5.0f;
             splat.z = probe.z;
@@ -568,10 +568,10 @@ Vtx *effect_buildJointParticleQuad(JointEmitterParticle *particle, s16 view) {
     t *= sign;
     sine = sinf(t);
     t = cosf(t);
-    widthCos = particle->head.def.width * t;
-    widthSin = particle->head.def.width * sine;
-    heightCos = particle->head.def.height * t;
-    heightSin = particle->head.def.height * sine;
+    widthCos = particle->head.def.size.width * t;
+    widthSin = particle->head.def.size.width * sine;
+    heightCos = particle->head.def.size.height * t;
+    heightSin = particle->head.def.size.height * sine;
 
     quad[0].v.ob[0] = (*camX * -widthCos) + particle->head.def.pos.x;
     quad[0].v.ob[1] = particle->head.def.pos.y + widthSin;
@@ -609,8 +609,8 @@ s32 effect_swingParticleSize(JointEmitterParticle *arg0) {
     motion->phaseHeight += motion->phaseSpeedHeight * gFrameTicks;
     swingW = math_cosBinAngleMasked(motion->phaseWidth - 0x40);
     swingH = math_cosBinAngleMasked(motion->phaseHeight - 0x40);
-    particle->head.def.width += (motion->baseWidth + motion->swingWidth * swingW - particle->head.def.width) * 0.5f;
-    particle->head.def.height += (motion->baseHeight + motion->swingHeight * swingH - particle->head.def.height) * 0.5f;
+    particle->head.def.size.width += (motion->baseWidth + motion->swingWidth * swingW - particle->head.def.size.width) * 0.5f;
+    particle->head.def.size.height += (motion->baseHeight + motion->swingHeight * swingH - particle->head.def.size.height) * 0.5f;
     return 1;
 }
 

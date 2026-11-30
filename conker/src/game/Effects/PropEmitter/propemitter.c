@@ -136,7 +136,7 @@ void effect_updatePropEmitter(PropEmitterEffect *effect) {
     s32 flip80;
     s32 flip40;
     f32 speed;
-    TimedEffect *particle;
+    SpriteParticle *particle;
 
     emitter = &effect->emitter;
     emitter->accum += (204.0f + (math_randomFloat() * 159.0f)) * 0.001f * gFrameDelta;
@@ -199,14 +199,14 @@ void effect_updatePropEmitter(PropEmitterEffect *effect) {
             args.offset.z = 0.0f;
             args.alpha = 0xFF;
             args.timer = (math_random() % 17U) + 50;
-            args.width = args.height = (math_randomFloat() * 165.0f) + 357.0f;
+            args.size.width = args.size.height = (math_randomFloat() * 165.0f) + 357.0f;
             speed = ((math_randomFloat() * 195.0f) + 356.0f) * 0.001f;
             args.vel.x = dir[0] * speed;
             args.vel.y = dir[1] * speed;
             args.vel.z = dir[2] * speed;
             particle = particle_newOwnedSpriteParticle(&args, 1, sizeof(extra), effect->base.header.owner, effect->base.header.kind);
             if (particle != NULL) {
-                memcpy((u8 *)particle + 0xA8, &extra, sizeof(extra));
+                memcpy(&particle->data.drag, &extra, sizeof(extra));
             }
             emitter->accum -= 1.0f;
         } while (emitter->accum > 1.0f);

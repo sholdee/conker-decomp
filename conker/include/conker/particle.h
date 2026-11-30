@@ -714,7 +714,7 @@ typedef struct {
 
 /* The particle object spawned by particle_spawnImpactStreak (kind 0x41). */
 typedef struct {
-    /* 0x00 */ DefParticleHead head; /* head.def.height: length, head.def.rot: direction, head.def.scale.y: speed, head.def.unk44: alpha */
+    /* 0x00 */ DefParticleHead head; /* head.def.size.height: length, head.def.rot: direction, head.def.scale.y: speed, head.def.unk44: alpha */
     /* 0x110 */ StreakImpact impact;
 } Streak;
 
@@ -2536,9 +2536,15 @@ typedef struct RegionEmitterState {
     /* 0x6C */ ZoneNode *zone;
 } RegionEmitterState; // size 0x70
 
-void particle_updateRegionEmitter(u8 *effect);
-void particle_destroyRegionEmitter(TimedEffect *effect);
-void particle_freeRegionEmitter(TimedEffect *effect);
+/* The region emitter effect object: a TimedEffect with a RegionEmitterState as its data. */
+typedef struct RegionEmitter {
+    /* 0x00 */ TimedEffect base;
+    /* 0x28 */ RegionEmitterState data;
+} RegionEmitter; // size 0x98
+
+void particle_updateRegionEmitter(RegionEmitter *effect);
+void particle_destroyRegionEmitter(RegionEmitter *effect);
+void particle_freeRegionEmitter(RegionEmitter *effect);
 void particle_stopEffectSound(u16 soundHandle);
 QuadSprite *particle_spawnSurfaceMark(f32 size, u8 alpha, CollisionTri *surface, Vec3f *pos, s16 duration, u8 lit, u8 arg6,
                           u8 owner, s32 list);

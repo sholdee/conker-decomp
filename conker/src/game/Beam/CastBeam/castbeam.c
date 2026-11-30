@@ -49,7 +49,7 @@ BeamObj *beam_spawnCastBeam(Actor *owner) {
             spawn.b = 0xFF;
             spawn.a = 0xFF;
             spawn.brightness = 0xFF;
-            spawn.width = spawn.height = 1511.0f;
+            spawn.size.width = spawn.size.height = 1511.0f;
             spawn.pos = gZeroVec3f;
             spawn.offset = gZeroVec3f;
             spawn.vel = gZeroVec3f;

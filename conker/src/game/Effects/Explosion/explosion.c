@@ -119,17 +119,16 @@ void effect_spawnExplosion(Vec3f *pos, u8 owner, s32 kind) {
             } else {
                 spawn.model = 0xC5;
             }
-            // matching: *(u8 *)&owner re-reads owner from its stack slot at every use (a K&R u8 gets CSE'd)
-            particle_newModelParticleWithFloor(&spawn, 3, 0xFF, 0, 0, *(u8 *)&owner, kind);
+            particle_newModelParticleWithFloor(&spawn, 3, 0xFF, 0, 0, owner, kind);
         }
     }
-    effect_spawnQuadEffect(-1, pos->x, pos->y, pos->z, 30, 50, 0, *(u8 *)&owner, kind);
-    particle_startPlayerRumbles(pos, 506.0f, 1013.0f, 0.0009871668881f, 15, 20, *(u8 *)&owner, kind);
-    particle_startPlayerCameraWobbles(pos, 506.0f, 1013.0f, 0.0009871668881f, 5, *(u8 *)&owner, kind);
-    particle_spawnBlastSpray(pos, *(u8 *)&owner, kind);
-    particle_spawnLightFlash(pos, *(u8 *)&owner, kind);
+    effect_spawnQuadEffect(-1, pos->x, pos->y, pos->z, 30, 50, 0, owner, kind);
+    particle_startPlayerRumbles(pos, 506.0f, 1013.0f, 0.0009871668881f, 15, 20, owner, kind);
+    particle_startPlayerCameraWobbles(pos, 506.0f, 1013.0f, 0.0009871668881f, 5, owner, kind);
+    particle_spawnBlastSpray(pos, owner, kind);
+    particle_spawnLightFlash(pos, owner, kind);
     particle_spawnGrowFade(pos, math_randomFloat() * 4.0f + 12.0f, 1.6409999f,
-                  math_random() % 56U + 200, 0.0f, *(u8 *)&owner, kind);
+                  math_random() % 56U + 200, 0.0f, owner, kind);
     {
         DebrisEmitter debris;
 
@@ -158,14 +157,14 @@ void effect_spawnExplosion(Vec3f *pos, u8 owner, s32 kind) {
         debris.gravityBase = -0.6999999881f;
         debris.gravityRange = -0.6200000048f;
         debris.spinBase = -5.0f;
-        blood_spawnDebris(&debris, 0, *(u8 *)&owner, kind);
+        blood_spawnDebris(&debris, 0, owner, kind);
     }
     {
         TimedEffect *effect;
         Vec3f effectPos;
 
         effectPos = *pos;
-        effect = effect_newTimedEffect(15, 8, -1, -1, 1, 0, sizeof(effectPos), *(u8 *)&owner, kind);
+        effect = effect_newTimedEffect(15, 8, -1, -1, 1, 0, sizeof(effectPos), owner, kind);
         if (effect != NULL) {
             memcpy(&((PointEffect *)effect)->pos, &effectPos, sizeof(effectPos));
         }

@@ -161,7 +161,7 @@ void particle_updatePoolEmitter(PoolEmitter *emitter) {
                     spawn.g = 0x6B;
                     spawn.b = 0x97;
                     spawn.alpha = math_random() % 121U + 80;
-                    spawn.width = spawn.height = math_randomFloat() * 17.0f + 67.0f;
+                    spawn.size.width = spawn.size.height = math_randomFloat() * 17.0f + 67.0f;
                     spawn.pos = pos;
                     spawn.offset.x = speed * sinA;
                     spawn.offset.y = 0.0f;

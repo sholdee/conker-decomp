@@ -147,8 +147,8 @@ void light_spawnLampParticle(PointLight *light, u8 kind, u8 owner, s32 list) {
                     desc.rgba[1] = 255;
                     desc.rgba[2] = 255;
                     desc.rgba[3] = 255;
-                    desc.width = 100.0f;
-                    desc.height = 100.0f;
+                    desc.size.width = 100.0f;
+                    desc.size.height = 100.0f;
                     desc.pos = spawn.pos;
                     desc.rot.x = spawn.pos.x;
                     desc.rot.y = spawn.pos.y - 500.0f;

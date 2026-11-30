@@ -452,12 +452,12 @@ void particle_updateActorEmitter(ActorEmitterProcess *emitter) {
                     data.wobble.hi0 = tmpl->widthHi * self->scale;
                     data.wobble.lo0 = tmpl->widthLo * self->scale;
                     data.wobble.timer0 = 0;
-                    data.wobble.target0 = spawn.width = reset ? (data.wobble.hi0 + data.wobble.lo0) * 0.5f : 0.0f;
+                    data.wobble.target0 = spawn.size.width = reset ? (data.wobble.hi0 + data.wobble.lo0) * 0.5f : 0.0f;
                     data.wobble.hi1 = tmpl->heightHi * self->scale;
                     data.wobble.lo1 = tmpl->heightLo * self->scale;
                     data.wobble.peak1 = tmpl->heightPeak * self->scale;
                     data.wobble.timer1 = 0;
-                    data.wobble.target1 = spawn.height = reset ? (data.wobble.hi1 + data.wobble.lo1) * 0.5f : 0.0f;
+                    data.wobble.target1 = spawn.size.height = reset ? (data.wobble.hi1 + data.wobble.lo1) * 0.5f : 0.0f;
                     data.tmpl = tmpl;
                     spawn.scale.x = 1.0f;
                     spawn.scale.y = 0.0f;
@@ -739,10 +739,10 @@ Vtx *particle_buildActorEmitterQuad(ActorEmitterParticle *p, s16 vp) {
         sinAngle = math_sinBinAngle(angle256);
         cosAngle = math_cosBinAngle(angle256);
     }
-    halfWidthCos = p->head.def.width * cosAngle;
-    halfWidthSin = p->head.def.width * sinAngle;
-    heightSin = p->head.def.height * sinAngle;
-    heightCos = p->head.def.height * cosAngle;
+    halfWidthCos = p->head.def.size.width * cosAngle;
+    halfWidthSin = p->head.def.size.width * sinAngle;
+    heightSin = p->head.def.size.height * sinAngle;
+    heightCos = p->head.def.size.height * cosAngle;
     vtx[0].v.ob[0] = p->head.def.pos.x + halfWidthCos * viewX;
     vtx[0].v.ob[1] = p->head.def.pos.y + halfWidthSin;
     vtx[0].v.ob[2] = p->head.def.pos.z - halfWidthCos * viewZ;

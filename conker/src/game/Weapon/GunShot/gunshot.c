@@ -192,7 +192,7 @@ void weapon_spawnFannedParticles(Vec3f *position, Vec3f *direction, u8 fxOwner, 
         spawn.texture = ids.texture[math_random() & 3];
         spawn.timer = math_random() % 13U + 10;
         spawn.alpha = math_random() % 101U + 155;
-        spawn.width = spawn.height = math_randomFloat() * 155.0f + 75.0f;
+        spawn.size.width = spawn.size.height = math_randomFloat() * 155.0f + 75.0f;
         random0 = math_random();
         random1 = math_random();
         math_dirFromBinAngles(random0 % 21U + baseYaw, random1 % 21U + basePitch, math_randomFloat() * 20.0f + 20.0f,

@@ -28,8 +28,8 @@ void *particle_spawnImpactStreak(Vec3f *start, Vec3f *dir, f32 scale, f32 width,
     info.rgba[3] = 0xFF;
     info.alpha = alpha;
     info.colorLevel = 0xFF;
-    info.width = width;
-    info.height = height;
+    info.size.width = width;
+    info.size.height = height;
     info.pos = *start;
     info.rot = *dir;
     info.scale.x = 0.0f;
@@ -142,7 +142,7 @@ void *particle_buildImpactStreakQuad(Streak *streak, s16 viewIdx) {
         return NULL;
     }
     eye = &camera_global_Cameras[viewIdx].eye;
-    length = streak->head.def.height;
+    length = streak->head.def.size.height;
     start = streak->head.def.pos;
     do { // matching: a do/while(0) (a VEC3 macro body) splits uopt's block so length's f0 is reused for dx; { } does not
         end.x = streak->head.def.pos.x - streak->head.def.rot.x * length;
@@ -164,7 +164,7 @@ void *particle_buildImpactStreakQuad(Streak *streak, s16 viewIdx) {
         ny = 0.0f;
         nz = 0.0f;
     } else {
-        scale = streak->head.def.width / sqrtf(lengthSquared);
+        scale = streak->head.def.size.width / sqrtf(lengthSquared);
         nx *= scale;
         ny *= scale;
         nz *= scale;

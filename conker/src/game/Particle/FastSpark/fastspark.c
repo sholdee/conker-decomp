@@ -84,10 +84,10 @@ s32 particle_spawnFastSpark(s32 shape, s16 index, f32 x, f32 y, f32 z, f32 origi
     spark.y = y;
     spark.z = z;
     /* all three fractions come from x in the original */
-    // matching: a u8 conversion stored through an s8 lvalue fixes the store schedule
-    *(s8 *)&spark.subX = (u8)(s32)(x * 256.0f);
-    *(s8 *)&spark.subZ = (u8)(s32)(x * 256.0f);
-    *(s8 *)&spark.subY = (u8)(s32)(x * 256.0f);
+    /* matching: the fields are u8; (u16) is the narrowing that IDO needs here ((s32) and (u8)(s32) differ) */
+    spark.subX = (u16)(s32)(x * 256.0f);
+    spark.subZ = (u16)(s32)(x * 256.0f);
+    spark.subY = (u16)(s32)(x * 256.0f);
     spark.envR = 0;
     spark.envG = 0;
     spark.envB = 0;

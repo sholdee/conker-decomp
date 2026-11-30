@@ -94,7 +94,7 @@ BoltObj *beam_newBolt(BoltDesc *desc, s32 extraSize, u8 fxOwner, s32 fxList) {
         spawn.gravity = 0.0f;
         spawn.scaleRate = 1.0f;
         spawn.maxSize = 1000000.0f;
-        spawn.width = spawn.height = desc->width * 0.07692307979f * 200.0f;
+        spawn.size.width = spawn.size.height = desc->width * 0.07692307979f * 200.0f;
         for (i = 0; i < 2; i++) {
             spawn.pos = desc->ctrl[(i == 0) ? 0 : 3];
             spawn.flags = (math_random() ? 0x40 : 0) | (math_random() ? 0x80 : 0);

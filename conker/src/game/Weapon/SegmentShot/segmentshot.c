@@ -232,8 +232,8 @@ void weapon_spawnHitBurst(Vec3f *from, Vec3f *to, Vec3f *direction, u8 doForward
                 spawn.alpha = math_random() % 66U + 190;
                 spawn.timer = math_random() % 45U + 44;
                 f2 = math_randomFloat() * 122.0f + 77.0f;
-                spawn.width = f2;
-                spawn.height = f2;
+                spawn.size.width = f2;
+                spawn.size.height = f2;
                 particle = particle_newSpriteParticleWithFloor(&spawn, 1, 0, sizeof(f32), fxOwner, fxList);
                 if (particle != NULL) {
                     memcpy(&particle->data.drag, &drag, sizeof(drag));
@@ -321,8 +321,8 @@ SpriteParticle *weapon_spawnDragSprite(Vec3f *pos, Vec3f *vel, f32 gravity, f32 
     } else {
         spawn.timer = timer;
     }
-    spawn.height = size;
-    spawn.width = size;
+    spawn.size.height = size;
+    spawn.size.width = size;
     particle = particle_newSpriteParticleWithFloor(&spawn, 1, ground, sizeof(particle->data.dragBounce), fxOwner, fxList);
     if (particle != NULL) {
         memcpy(&particle->data.dragBounce.drag, &dragValue, sizeof(dragValue));

@@ -69,7 +69,7 @@ void event_playSoundCommand(void);
 void event_playDeferredSound(void);
 void event_stopSound1(void);
 void event_stopSound2(void);
-u8 *event_spawnProjectile(f32 yaw, f32 speed, f32 yVelocity, f32 gravity, s32 count5, s32 kind, f32 minHeight,
+u8 *event_spawnProjectile(f32 yaw, f32 speed, f32 yVelocity, f32 gravity, u8 count5, s32 kind, f32 minHeight,
                   f32 scale, f32 *pos, s32 flags, s32 sweep);
 void event_fireProjectile(void);
 void event_spawnObjectAhead(void);

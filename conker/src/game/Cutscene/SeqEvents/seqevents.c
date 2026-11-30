@@ -1012,7 +1012,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     movement_obj->speed = 0.0f;
                     FS16(movement_obj->mv, 0x18) = 0;
                     actor_attachToHost(obj, 0);
-                    *(u32 *) &obj->basemtx = 9; // matching: an unsigned store
+                    obj->basemtx = 9;
                     obj->attach_char = 1;
                     obj->unk101 |= 4;
                 } else if (event->u.cmd.unk4 == 4) {
@@ -1407,14 +1407,14 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         break;
                     case 11: {
                         s16 data[2];
-                        void *fx;
+                        TimedEffect *fx;
 
                         particle_startGreyscaleScreen(duration, sceneTag, 1);
                         data[0] = 0;
                         data[1] = 0;
                         fx = effect_newTimedEffect(duration, -1, 0x4B, -1, 1, 0, 4, sceneTag, 1);
                         if (fx != NULL) {
-                            memcpy((u8 *)fx + 0x28, data, 4);
+                            memcpy(fx + 1, data, 4);
                         }
                         break;
                     }

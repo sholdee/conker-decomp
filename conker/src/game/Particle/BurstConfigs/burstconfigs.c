@@ -262,7 +262,7 @@ void particle_spawnDebrisScatter(DebrisScatter *config, AngleRange *angles, u8 o
         spawn.pos.z += config->origin.z;
         {
         u32 variant;
-        void *piece;
+        ModelParticle *piece;
         variant = math_random() % config->variantCount;
         spawn.model = config->variantIds[variant];
         spawn.sizeY = (config->scaleBase + (math_randomFloat() * config->scaleRange)) * config->variantScales[variant];
@@ -270,7 +270,7 @@ void particle_spawnDebrisScatter(DebrisScatter *config, AngleRange *angles, u8 o
         spawn.radius = config->radiusScale * spawn.sizeXZ;
         piece = particle_newModelParticleWithFloor(&spawn, (config->flags & 1) ? 3 : 0, 0xFF, config->floor, config->extraSize, owner, list);
         if (config->extraSize > 0 && piece != NULL) {
-            memcpy((u8 *)piece + 0x170, config->extraData, config->extraSize);
+            memcpy(piece + 1, config->extraData, config->extraSize);
         }
         }
         count--;
@@ -365,7 +365,7 @@ void particle_spawnDebrisSpray(DebrisSpray *config, const s32 *variantIds, const
             spawn.sizeXZ = spawn.sizeY;
             used[slot] = TRUE;
             {
-            void *piece;
+            ModelParticle *piece;
             if (math_randomFloat() < config->floorHitChance) {
                 spawn.flags |= 1;
                 spawn.floorHitFn = config->floorHitFn;
@@ -377,7 +377,7 @@ void particle_spawnDebrisSpray(DebrisSpray *config, const s32 *variantIds, const
             }
             piece = particle_newModelParticleWithFloor(&spawn, 3, 0xFF, floor, extraSize, owner, list);
             if (extraData != NULL && piece != NULL) {
-                memcpy((u8 *)piece + 0x170, extraData, extraSize);
+                memcpy(piece + 1, extraData, extraSize);
             }
             }
 
@@ -466,7 +466,7 @@ void particle_spawnSurfaceBurst(SurfaceBurst *config, u8 owner, s32 list) {
     f32 speed;
     f32 second;
     f32 first;
-    void *object;
+    DefParticleHead *object;
 
     desc.fadeStart = config->fadeStart;
     desc.fadeRate = config->fadeRate;
@@ -506,7 +506,7 @@ void particle_spawnSurfaceBurst(SurfaceBurst *config, u8 owner, s32 list) {
             math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * config->spread, &first, &second);
             speed = (math_randomFloat() * config->speedRange) + config->speedBase;
             desc.lifetime = (math_randomFloat() * config->lifetimeRange) + config->lifetimeBase;
-            desc.width = desc.height = (math_randomFloat() * config->scaleRange) + config->scaleBase;
+            desc.size.width = desc.size.height = (math_randomFloat() * config->scaleRange) + config->scaleBase;
             desc.rot.x = math_randomFloat() * 360.0f;
             desc.rot.y = math_randomFloat() * 360.0f;
             desc.rot.z = math_randomFloat() * 360.0f;
@@ -521,7 +521,7 @@ void particle_spawnSurfaceBurst(SurfaceBurst *config, u8 owner, s32 list) {
             object = particle_newQuadParticle(&desc, (0, &gWhiteVtxColors), 25, 0, 0, 23, ((math_random() & 1) * 2) + (math_random() & 1),
                                    config->maxLights, config->lightMask, 32, owner, list);
             if (object != NULL) {
-                memcpy((u8 *)object + 0x110, &extra, sizeof(extra));
+                memcpy(object + 1, &extra, sizeof(extra));
             }
             count--;
         }
@@ -1062,7 +1062,7 @@ void particle_spawnSpriteBurst(SpriteBurst *config, u8 views, u8 owner, s32 list
     f32 sinPitch;
     f32 cosYaw;
     f32 horizontal;
-    void *object;
+    SpriteParticle *object;
 
     count = (math_random() % (config->countRange + 1)) + config->countBase;
     extra = config->extra;
@@ -1101,7 +1101,7 @@ void particle_spawnSpriteBurst(SpriteBurst *config, u8 views, u8 owner, s32 list
         spawn.timer = (math_random() % (config->timerRange + 1)) + config->timerBase;
         spawn.frameRate = (math_random() % (config->frameRateRange + 1)) + config->frameRateBase;
         horizontal = speed * cosPitch;
-        spawn.width = spawn.height = (math_randomFloat() * config->sizeRange) + config->sizeBase;
+        spawn.size.width = spawn.size.height = (math_randomFloat() * config->sizeRange) + config->sizeBase;
         spawn.vel.x = horizontal * sinYaw;
         spawn.vel.y = -speed * sinPitch;
         spawn.vel.z = horizontal * cosYaw;
@@ -1109,7 +1109,7 @@ void particle_spawnSpriteBurst(SpriteBurst *config, u8 views, u8 owner, s32 list
         spawn.alpha = (math_random() % (config->alphaRange + 1)) + config->alphaBase;
         object = particle_newSpriteParticleWithFloor(&spawn, config->kind, 0, 4, owner, list);
         if (object != NULL) {
-            memcpy((u8 *)object + 0xA8, &extra, sizeof(extra));
+            memcpy(&object->data.drag, &extra, sizeof(extra));
         }
         count--;
     }

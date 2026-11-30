@@ -82,7 +82,7 @@ void particle_updateOwnerSideTask(FixedEmitter *task) {
                     spawn.timer = (math_random() % 41U) + 30;
                     spawn.alpha = (math_random() % 156U) + 100;
                     size = (math_randomFloat() * 104.0f) + 199.0f;
-                    spawn.height = spawn.width = size;
+                    spawn.size.height = spawn.size.width = size;
                     origin = (math_random() & 1) ? &emitPointA : &emitPointB;
                     baseAngle = (data->object->langle >> 8) + 0x40;
                     angle = (math_random() % 100U) + baseAngle - 49;

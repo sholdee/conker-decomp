@@ -251,7 +251,7 @@ u16 gMatchFlags = 0;
 u16 gMatchHudFlags = 0;
 s8 D_8008FDC4 = 0;
 s8 gFreeForAll = 0;
-s16 gMenuFadeInAlpha = 0; /* save_updatePauseMenu reads its low byte */
+s16 gMenuFadeInAlpha = 0;
 f32 D_8008FDD0 = 1.0f;
 MenuState *gMenuState = NULL;
 s32 gTextBank2 = 0; // the loaded text bank 2; an integer, as gTextBank
@@ -449,7 +449,7 @@ void save_updatePauseMenu(void) {
         }
         D_8008FEF4 = stickX & 0xFF; // matching: the masked temp fixes the t-register rotation
         D_800E0A85 = stickY;
-        text_setColor(0xFF, 0xFF, 0xFF, ((u8 *)&gMenuFadeInAlpha)[1]);
+        text_setColor(0xFF, 0xFF, 0xFF, gMenuFadeInAlpha);
         if (reducedMenu != 0) {
             textY = menuY + 115;
             gPauseCursor = 0;
@@ -1228,7 +1228,7 @@ draw_rows: // matching: unused label splits the basic block for as1
         if ((gMenuState->input & MENU_ACCEPT) && (gMenuListSelection != 0xFF)) {
             gFrontEndState = 7;
             gPendingTransition = save_startListSelection;
-            *(u8 *)&gFrontEndFadeStep = 3; // matching: a u8 view of the s8 (same sb) keeps IDO's schedule
+            gFrontEndFadeStep = 3;
             sfx = 0x500;
         }
     }

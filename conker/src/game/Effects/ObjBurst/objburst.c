@@ -202,7 +202,7 @@ void effect_spawnObjBurstParticle(Vec3f *pos, u8 owner, s32 kind) {
     spawn.b2 = 0xFF;
     spawn.alpha = 0xFF;
     spawn.brightness = 0xFF;
-    spawn.width = spawn.height = math_randomFloat() * 500.0f + 500.0f;
+    spawn.size.width = spawn.size.height = math_randomFloat() * 500.0f + 500.0f;
     spawn.pos = *pos;
     spawn.fadeStart = 3;
     spawn.fadeRate = 0x55;

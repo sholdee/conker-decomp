@@ -602,8 +602,8 @@ void trail_updateRandomPointEmitter(RandomPointEmitter *object) {
                 // matching: `+ -1308.0f` (add.s); `- 1308.0f` emits sub.s
                 packet.rot.x = (math_randomFloat() * 409.0f + -1308.0f) * 0.001f;
                 packet.scale.x = (math_randomFloat() * 121.0f + 23.0f) * 0.001f;
-                packet.width = math_randomFloat() * 25.0f + 10.0f;
-                packet.height = math_randomFloat() * 60.0f + 60.0f;
+                packet.size.width = math_randomFloat() * 25.0f + 10.0f;
+                packet.size.height = math_randomFloat() * 60.0f + 60.0f;
                 math_randomZoneFootprintPoint(effect->shape, &packet.pos.x, &packet.pos.z, &upperHeight, &packet.pos.y);
                 if (collision_probeCeilingSet0Cached(&packet.pos, upperHeight, &effect->floor) != 0) {
                     packet.pos.y = effect->floor.height;
@@ -1571,8 +1571,8 @@ void trail_emitLineBursts(Actor *obj, u8 owner, s32 list) {
             spawn.viewMask = 0;
             spawn.views = 0xFF;
             spawn.minSize = 0;
-            spawn.height = 0.0f;
-            spawn.width = 0.0f;
+            spawn.size.height = 0.0f;
+            spawn.size.width = 0.0f;
             spawn.maxSize = 10000.0f;
             while (count != 0) {
                 particle_getRandomConeDir(&shape, (math_randomFloat() * 0.03999999911f) + 0.04999999702f, &spawn.vel);

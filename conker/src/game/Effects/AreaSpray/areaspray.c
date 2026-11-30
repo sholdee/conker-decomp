@@ -231,8 +231,8 @@ void effect_spawnActorBeam(Actor *obj, u8 arg1, s32 arg2) {
     def.rgba[2] = 0;
     def.rgba[3] = 0xFF;
     def.alpha = 0xFF;
-    def.width = 0.0f;
-    def.height = 1500.0f;
+    def.size.width = 0.0f;
+    def.size.height = 1500.0f;
     def.pos = pos;
     def.rot = gZeroVec3f;
     def.scale.x = 1.0f;
@@ -278,8 +278,8 @@ void effect_spawnActorBeam(Actor *obj, u8 arg1, s32 arg2) {
             groundDef.rgba[2] = 0;
             groundDef.rgba[3] = 0xFF;
             groundDef.alpha = 0xFF;
-            groundDef.width = 1.0f;
-            groundDef.height = 1.0f;
+            groundDef.size.width = 1.0f;
+            groundDef.size.height = 1.0f;
             groundDef.pos.x = pos.x;
             groundDef.pos.y = pos.y + 5.0f;
             groundDef.pos.z = pos.z;
@@ -336,11 +336,11 @@ s32 effect_updateActorBeam(ActorBeamParticle *particle) {
         }
     }
     if (ext->timer > 20.0f) {
-        particle->head.def.width = (50.0f - ext->timer) * 0.033333335f * ext->maxWidth;
+        particle->head.def.size.width = (50.0f - ext->timer) * 0.033333335f * ext->maxWidth;
     } else if (ext->timer > 10.0f) {
-        particle->head.def.width = ext->maxWidth;
+        particle->head.def.size.width = ext->maxWidth;
     } else {
-        particle->head.def.width = ext->timer * 0.1f * ext->maxWidth;
+        particle->head.def.size.width = ext->timer * 0.1f * ext->maxWidth;
         if (ext->burstDone == 0) {
             if (owner != NULL) {
                 actor_hitScripted(owner, 0x16, owner->langle, -1);
@@ -369,7 +369,7 @@ s32 effect_updateActorBeam(ActorBeamParticle *particle) {
     ext->texS0 = math_sin(ext->texPhase0) * 1666.0f + -4633.0f;
     ext->texS1 = math_sin(ext->texPhase1) * 1192.0f + 1242.0f;
     if (ext->groundParticle != NULL) {
-        ext->groundParticle->def.width = ext->groundParticle->def.height = particle->head.def.width * 0.02f;
+        ext->groundParticle->def.size.width = ext->groundParticle->def.size.height = particle->head.def.size.width * 0.02f;
         ext->groundParticle->def.alpha = particle->head.def.alpha;
         ext->groundParticle->def.pos.x = x;
         ext->groundParticle->def.pos.z = z;

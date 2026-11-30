@@ -78,8 +78,8 @@ ChannelParticle *particle_spawnChannelParticle(ParticleEmitterDesc *emitter, u8 
     motion.growRate = emitter->growRate;
     spawn.frame = 0;
     spawn.frameSpeed = (motion.maxC + motion.minC) >> 1;
-    spawn.width = 0.0f;
-    spawn.height = 0.0f;
+    spawn.size.width = 0.0f;
+    spawn.size.height = 0.0f;
     motion.effect = emitter->effect;
     motion.maxHeight = emitter->maxHeight;
 
@@ -106,7 +106,7 @@ s32 particle_flickerChannelParticle(ChannelParticle *particle) {
         motion->timerA = math_random() % motion->periodA;
         motion->targetA = math_randomFloat() * (motion->maxA - motion->minA) + motion->minA;
     }
-    particle->head.def.width += (motion->targetA - particle->head.def.width) * motion->rateA;
+    particle->head.def.size.width += (motion->targetA - particle->head.def.size.width) * motion->rateA;
 
     motion->timerB -= gFrameTicks;
     if (motion->timerB < 0) {
@@ -117,7 +117,7 @@ s32 particle_flickerChannelParticle(ChannelParticle *particle) {
             motion->targetB = math_randomFloat() * (motion->altB - motion->maxB) + motion->maxB;
         }
     }
-    particle->head.def.height += (motion->targetB - particle->head.def.height) * motion->rateB;
+    particle->head.def.size.height += (motion->targetB - particle->head.def.size.height) * motion->rateB;
 
     motion->timerC -= gFrameTicks;
     if (motion->timerC < 0) {
@@ -142,8 +142,8 @@ s32 particle_growChannelParticle(ChannelParticle *particle) {
     s32 grown = TRUE;
 
     if (!(flags & 2)) {
-        particle->head.def.width += (motion->targetA - particle->head.def.width) * motion->growRate;
-        if (motion->targetA * 0.95f < particle->head.def.width) {
+        particle->head.def.size.width += (motion->targetA - particle->head.def.size.width) * motion->growRate;
+        if (motion->targetA * 0.95f < particle->head.def.size.width) {
             flags = particle->head.growFlags |= 2;
         } else {
             grown = FALSE;
@@ -151,8 +151,8 @@ s32 particle_growChannelParticle(ChannelParticle *particle) {
         }
     }
     if (!(flags & 8)) {
-        particle->head.def.height += (motion->targetB - particle->head.def.height) * motion->growRate;
-        if (motion->targetB * 0.95f < particle->head.def.height) {
+        particle->head.def.size.height += (motion->targetB - particle->head.def.size.height) * motion->growRate;
+        if (motion->targetB * 0.95f < particle->head.def.size.height) {
             particle->head.growFlags |= 8;
         } else {
             grown = FALSE;
@@ -171,9 +171,9 @@ s32 particle_growChannelParticle(ChannelParticle *particle) {
 
 /* Shrinks the particle; returns 0 (kill) once either side is below 2 units. */
 s32 particle_shrinkChannelParticle(ChannelParticle *particle) {
-    particle->head.def.width -= particle->head.def.width * particle->motion.shrinkRate;
-    particle->head.def.height -= particle->head.def.height * particle->motion.shrinkRate;
-    if (particle->head.def.width < 2.0f || particle->head.def.height < 2.0f) {
+    particle->head.def.size.width -= particle->head.def.size.width * particle->motion.shrinkRate;
+    particle->head.def.size.height -= particle->head.def.size.height * particle->motion.shrinkRate;
+    if (particle->head.def.size.width < 2.0f || particle->head.def.size.height < 2.0f) {
         return 0;
     }
     return 1;
@@ -182,14 +182,14 @@ s32 particle_shrinkChannelParticle(ChannelParticle *particle) {
 /* Shrinks the particle while it accelerates upwards; returns 0 (kill) once it rises past
  * maxHeight or either side drops below 4 units. */
 s32 particle_shrinkRisingChannelParticle(ChannelParticle *particle) {
-    particle->head.def.width -= particle->head.def.width * particle->motion.shrinkRate;
-    particle->head.def.height -= particle->head.def.height * particle->motion.shrinkRate;
+    particle->head.def.size.width -= particle->head.def.size.width * particle->motion.shrinkRate;
+    particle->head.def.size.height -= particle->head.def.size.height * particle->motion.shrinkRate;
     particle->head.def.scale.y += particle->head.def.scale.x * gFrameDelta;
     particle->head.def.pos.y += particle->head.def.scale.y * gFrameDelta;
     if (particle->motion.maxHeight < particle->head.def.pos.y) {
         return 0;
     }
-    if (particle->head.def.width < 4.0f || particle->head.def.height < 4.0f) {
+    if (particle->head.def.size.width < 4.0f || particle->head.def.size.height < 4.0f) {
         return 0;
     }
     return 1;
@@ -216,14 +216,14 @@ Vtx *particle_buildChannelQuad(ChannelParticle *particle, s16 index) {
         return NULL;
     }
 
-    dz = gCameraAngleSines[index] * particle->head.def.width;
-    dx = gCameraAngleCosines[index] * particle->head.def.width;
+    dz = gCameraAngleSines[index] * particle->head.def.size.width;
+    dx = gCameraAngleCosines[index] * particle->head.def.size.width;
 
     vtx[0].v.ob[0] = vtx[3].v.ob[0] = particle->head.def.pos.x + dx;
     vtx[0].v.ob[1] = vtx[1].v.ob[1] = particle->head.def.pos.y;
     vtx[0].v.ob[2] = vtx[3].v.ob[2] = particle->head.def.pos.z - dz;
     vtx[1].v.ob[0] = vtx[2].v.ob[0] = particle->head.def.pos.x - dx;
-    vtx[2].v.ob[1] = vtx[3].v.ob[1] = particle->head.def.pos.y + particle->head.def.height;
+    vtx[2].v.ob[1] = vtx[3].v.ob[1] = particle->head.def.pos.y + particle->head.def.size.height;
     vtx[1].v.ob[2] = vtx[2].v.ob[2] = particle->head.def.pos.z + dz;
 
     return result;

@@ -171,9 +171,9 @@ SteamParticle *particle_spawnSteamParticle(Vec3f *pos, const Vec3f *vel, u8 kind
     wobble.phaseX = math_random() & 0xFF;
     wobble.phaseY = math_random() & 0xFF;
     if (desc.texture == 0x40 || desc.texture == 0x67) {
-        wobble.size = desc.width = desc.height = size * 0.7f;
+        wobble.size = desc.size.width = desc.size.height = size * 0.7f;
     } else {
-        wobble.size = desc.width = desc.height = size;
+        wobble.size = desc.size.width = desc.size.height = size;
     }
     wobble.stepX = (math_random() % 6U) + 5;
     wobble.stepY = (math_random() % 6U) + 5;
@@ -216,8 +216,8 @@ s32 particle_wobbleSteamSize(SteamParticle *particle, Vec3f *prevPos) {
     }
     wobble->phaseX = wobble->phaseX + wobble->stepX * gFrameTicks;
     wobble->phaseY = wobble->phaseY + wobble->stepY * gFrameTicks;
-    particle->head.desc.width = wobble->amplitudeX * math_cosBinAngleMasked(wobble->phaseX - 0x40) + wobble->size;
-    particle->head.desc.height = wobble->amplitudeY * math_cosBinAngleMasked(wobble->phaseY - 0x40) + wobble->size;
+    particle->head.desc.size.width = wobble->amplitudeX * math_cosBinAngleMasked(wobble->phaseX - 0x40) + wobble->size;
+    particle->head.desc.size.height = wobble->amplitudeY * math_cosBinAngleMasked(wobble->phaseY - 0x40) + wobble->size;
     return 1;
 }
 
@@ -243,7 +243,7 @@ u8 particle_steamFloorHit(SteamParticle *particle, Vec3f *prevPos) {
  particle->head.desc.pos.y, &particle->head.floor) != 0) {
             point.y = particle->head.floor.height + 2.0f;
             if (particle->data.wobble.flags & WOBBLE_FLAG_BOUNCE) {
-                particle->head.desc.pos.y = (particle->head.desc.height * 0.060000002f) + point.y;
+                particle->head.desc.pos.y = (particle->head.desc.size.height * 0.060000002f) + point.y;
                 particle->head.desc.vel.x *= 0.39900002f;
                 particle->head.desc.vel.y *= -0.39900002f;
                 particle->head.desc.vel.z *= 0.39900002f;
@@ -257,7 +257,7 @@ u8 particle_steamFloorHit(SteamParticle *particle, Vec3f *prevPos) {
             } else {
                 alive = 0;
                 wobble = &particle->data.wobble;
-                avgScale = (particle->head.desc.width + particle->head.desc.height) * 0.5f;
+                avgScale = (particle->head.desc.size.width + particle->head.desc.size.height) * 0.5f;
                 if (particle->head.floor.source == 3) {
                     particle_spawnKindSplash(wobble->kind, wobble->altBurstScale * avgScale, particle->head.desc.alpha,
                                   &particle->head.floor.tri, &point, particle->head.header.owner, particle->head.header.kind);
@@ -463,8 +463,8 @@ SteamEffect *particle_startSteamEffect(u8 kind, f32 size, f32 shrink, u8 alpha, 
     desc.rgba[1] = 0;
     desc.rgba[2] = 0;
     desc.rgba[3] = 0xFF;
-    desc.height = size;
-    desc.width = size;
+    desc.size.height = size;
+    desc.size.width = size;
     desc.pos = *pos;
     desc.flags = 0x0CDC0008;
     desc.scale.x = 1.0f;
@@ -525,24 +525,24 @@ s32 particle_updateSteamEffect(SteamEffect *effect) {
     steam = &effect->steam;
     steam->phaseX = steam->phaseX + steam->stepX * gFrameTicks;
     steam->phaseY = steam->phaseY + steam->stepY * gFrameTicks;
-    effect->head.def.width = math_cosBinAngleMasked(steam->phaseX - 0x40) * steam->amplitudeX + steam->size;
-    effect->head.def.height = math_cosBinAngleMasked(steam->phaseY - 0x40) * steam->amplitudeY + steam->size;
+    effect->head.def.size.width = math_cosBinAngleMasked(steam->phaseX - 0x40) * steam->amplitudeX + steam->size;
+    effect->head.def.size.height = math_cosBinAngleMasked(steam->phaseY - 0x40) * steam->amplitudeY + steam->size;
     {
         f32 avgScale;
         s16 angle;
 
         steam->spawnCredit += (0.15f + math_randomFloat() * 0.1f) * gFrameDelta;
-        avgScale = (effect->head.def.width + effect->head.def.height) * 0.5f;
+        avgScale = (effect->head.def.size.width + effect->head.def.size.height) * 0.5f;
         if (steam->spawnCredit > 1.0f) {
             radius = avgScale * 500.0f;
             do {
                 angle = math_random() & 0xFF;
                 dist = math_randomFloat() * radius;
                 c = math_cosBinAngleMasked(angle - 0x40);
-                // matching: indexing the position as an array orders the add's operands like the target
+                // matching: x is read through an f32 array view; pos.x swaps the FPRs of the mul and the load
                 pos[0] = math_cosBinAngleMasked(angle) * dist + ((f32 *)&effect->head.def.pos)[0];
-                pos[1] = ((f32 *)&effect->head.def.pos)[1] + -3.5f;
-                pos[2] = ((f32 *)&effect->head.def.pos)[2] + c * dist;
+                pos[1] = effect->head.def.pos.y + -3.5f;
+                pos[2] = effect->head.def.pos.z + c * dist;
                 {
                     s16 life;
 
@@ -732,8 +732,8 @@ void particle_spawnSquash(u8 kind, f32 size, u8 alpha, Vec3f *pos, volatile u8 l
     desc.scale.z = 1.0f;
     desc.frame = 0;
     desc.frameSpeed = 0;
-    desc.height = size;
-    desc.width = size;
+    desc.size.height = size;
+    desc.size.width = size;
     desc.primMode = 0;
     desc.envMode = 7;
     squash.phase = 0;
@@ -793,8 +793,8 @@ Vtx *particle_buildSquashQuad(DefParticleHead *effect, s16 view) {
         return NULL;
     }
 
-    halfWidth = effect->def.width * effect->def.scale.x;
-    height = effect->def.height * effect->def.scale.y;
+    halfWidth = effect->def.size.width * effect->def.scale.x;
+    height = effect->def.size.height * effect->def.scale.y;
     dz = gCameraAngleSines[view] * halfWidth;
     dx = gCameraAngleCosines[view] * halfWidth;
 
@@ -965,7 +965,7 @@ SteamParticle *particle_spawnKindSprite(s32 kind, f32 *pos, f32 *vel, f32 size, 
     desc.frame = 0;
     desc.frameRate = 0;
     desc.a = 0xFF;
-    desc.width = desc.height = size;
+    desc.size.width = desc.size.height = size;
     desc.alpha = alpha;
     desc.brightness = 0xFF;
     desc.pos = *(Vec3f *)pos;
@@ -1132,8 +1132,8 @@ void particle_startKindEffect(u8 kind, f32 size, f32 scaleX, s16 lifetime, Vec3f
     desc.frame = 0;
     desc.frameSpeed = 0x4000;
     desc.rgba[0] = gKindColors[kind].r;
-    desc.width = 1.0f;
-    desc.height = 1.0f;
+    desc.size.width = 1.0f;
+    desc.size.height = 1.0f;
     desc.rgba[1] = gKindColors[kind].g;
     desc.rgba[2] = gKindColors[kind].b;
     desc.rgba[3] = 0xFF;
@@ -1185,8 +1185,8 @@ void particle_spawnKindPlainSprite(Vec3f *pos, f32 size, u8 alpha, s16 lifetime,
     desc.b2 = 0xFF;
     desc.alpha = alpha;
     desc.brightness = 0xFF;
-    desc.height = size;
-    desc.width = size;
+    desc.size.height = size;
+    desc.size.width = size;
     desc.pos = *pos;
     desc.offset = gZeroVec3f;
     desc.vel = gZeroVec3f;

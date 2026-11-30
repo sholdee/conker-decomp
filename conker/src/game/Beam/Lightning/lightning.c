@@ -125,7 +125,7 @@ void beam_updateLightning(Bolt *bolt) {
 }
 
 /*
- * Draws the bolt as one camera-facing quad (two triangles) per segment, def.width wide, with
+ * Draws the bolt as one camera-facing quad (two triangles) per segment, def.size.width wide, with
  * vertices from the bolt's vertex buffer for this view.
  */
 Gfx *beam_drawLightning(Gfx *gdl, Bolt *bolt, s16 view) {

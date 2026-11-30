@@ -369,7 +369,7 @@ void effect_ringEmitDarkParticle(RadialEffect *effect, Vec3f *pos, u8 heading, f
     packet.b2 = 0;
     packet.alpha = (math_random() % 156U) + 100;
     packet.brightness = 0xFF;
-    packet.width = packet.height = (math_randomFloat() * 500.0f) + 500.0f;
+    packet.size.width = packet.size.height = (math_randomFloat() * 500.0f) + 500.0f;
     packet.pos = *pos;
     packet.offset.x = 0.0f;
     packet.offset.y = 0.0f;

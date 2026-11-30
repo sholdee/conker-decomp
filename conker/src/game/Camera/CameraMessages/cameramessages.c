@@ -152,7 +152,7 @@ void camera_processMessages(Camera *cam) {
                 } else {
                     cam->PadPtr = gPadTable[cam->CNumber];
                     cam->CameraButtons = gButtonsPressed[cam->CNumber];
-                    camera_startTransition(cam, gCutsceneEndTransitionTime, *(s32 *)&gCutsceneEndTransitionYaw); // matching: the f32 is passed as raw bits (callee ignores it)
+                    camera_startTransition(cam, gCutsceneEndTransitionTime, gCutsceneEndTransitionYaw);
                     cam->Snap = 0;
                 }
             }

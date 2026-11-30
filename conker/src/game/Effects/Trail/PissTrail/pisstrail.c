@@ -745,7 +745,7 @@ void trail_spawnPissImpact(PissTrail *trail, RayHit *hit, f32 *dir) {
                     spawn.flags |= ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0);
                     spawn.alpha = (math_random() % 101U) + 100;
                     spawn.timer = (math_random() % 11U) + 70;
-                    spawn.width = spawn.height = math_randomFloat() * 116.0f + 131.0f;
+                    spawn.size.width = spawn.size.height = math_randomFloat() * 116.0f + 131.0f;
                     spark = particle_newSpriteParticleWithFloor(&spawn, 1, 0, 0x10, trail->head.header.owner, trail->head.header.kind);
                     if (spark != NULL) {
                         memcpy(&spark->data.wobble, &sub, sizeof(sub));

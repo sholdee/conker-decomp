@@ -184,11 +184,11 @@ void particle_spawnSideEffect(Actor *obj, u8 side, f32 timeOffset, u8 skipTarget
         SightPanelMsg cameraArg;
 
         if (side) {
-            effect.x = -59.0f;
+            effect.pos.x = -59.0f;
         } else {
-            effect.x = 59.0f;
+            effect.pos.x = 59.0f;
         }
-        effect.y = 68.0f;
+        effect.pos.y = 68.0f;
         effect.halfWidth = (math_randomFloat() * 20.0f) + 40.0f;
         effect.halfHeight = (math_randomFloat() * 20.0f) + 80.0f;
         effect.texture = 0x80;

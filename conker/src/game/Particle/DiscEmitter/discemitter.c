@@ -122,11 +122,11 @@ void particle_updateOriginRingEmitter(OriginRingEmitter *emitter) {
     }
 }
 s32 particle_shrinkBallisticChannelParticle(ChannelParticle *particle) {
-    particle->head.def.width -= particle->head.def.width * particle->motion.shrinkRate;
-    particle->head.def.height -= particle->head.def.height * particle->motion.shrinkRate;
+    particle->head.def.size.width -= particle->head.def.size.width * particle->motion.shrinkRate;
+    particle->head.def.size.height -= particle->head.def.size.height * particle->motion.shrinkRate;
     particle->head.def.pos.y += (particle->head.def.scale.y * gFrameDelta) + (0.5f * particle->head.def.scale.x * gFrameDelta * gFrameDelta);
     particle->head.def.scale.y += particle->head.def.scale.x * gFrameDelta;
-    if ((particle->head.def.width < 10.0f) || (particle->head.def.height < 10.0f)) {
+    if ((particle->head.def.size.width < 10.0f) || (particle->head.def.size.height < 10.0f)) {
         return 0;
     }
     return 1;

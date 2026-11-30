@@ -128,12 +128,12 @@ AimedBeam *beam_spawnAimed(Actor *actor, u8 slot, u8 fxOwner, s32 fxList) {
     spawn.rgba[2] = 0xFF;
     spawn.rgba[3] = 0xFF;
     init.inverse = 1.0f;
-    spawn.height = 1.0f;
+    spawn.size.height = 1.0f;
     init.distance = 0.0f;
     spawn.scale.x = 0.0f;
     spawn.scale.y = 0.0f;
     spawn.scale.z = 0.0f;
-    spawn.width = 100.0f;
+    spawn.size.width = 100.0f;
     spawn.pos = gZeroVec3f;
     spawn.rot = gZeroVec3f;
     spawn.flags = 0x046C0008;
@@ -241,7 +241,7 @@ s32 beam_updateAimed(AimedBeam *beam) {
     link->widthPhase += 0.1600000113f * gFrameDelta;
     angle = math_wrapRadians(link->widthPhase);
     link->widthPhase = angle;
-    beam->head.def.width = sinf(angle) * 5.0f + 16.0f;
+    beam->head.def.size.width = sinf(angle) * 5.0f + 16.0f;
     link->alphaPhase += 0.1600000113f * gFrameDelta;
     angle = math_wrapRadians(link->alphaPhase);
     link->alphaPhase = angle;
@@ -495,8 +495,8 @@ Glow *beam_spawnGlow(Actor *actor, u8 slot, u8 r, u8 g, u8 b, AimedBeam *beam, u
     spawn.rgba[1] = g;
     spawn.rgba[2] = b;
     spawn.rgba[3] = 0xFF;
-    spawn.height = 100.0f;
-    spawn.width = 100.0f;
+    spawn.size.height = 100.0f;
+    spawn.size.width = 100.0f;
     spawn.pos.x = 0.0f;
     spawn.pos.y = 0.0f;
     spawn.pos.z = 0.0f;
@@ -864,8 +864,8 @@ void beam_spawnFollowParticle(Actor *actor) {
     spawn.b2 = 0xA0;
     spawn.alpha = 0xFF;
     spawn.brightness = 0xFF;
-    spawn.height = 250.0f;
-    spawn.width = 250.0f;
+    spawn.size.height = 250.0f;
+    spawn.size.width = 250.0f;
     spawn.pos.x = actor->xpos;
     spawn.pos.y = actor->ypos;
     spawn.pos.z = actor->zpos;
@@ -928,8 +928,8 @@ s32 beam_updateFollowParticle(AttachedSpriteParticle *particle, s32 prevPos) {
     link->phase[0] = math_wrapRadians(link->phase[0]);
     link->phase[1] = math_wrapRadians(link->phase[1]);
     link->phase[2] = math_wrapRadians(link->phase[2]);
-    particle->head.desc.width = (sinf(link->phase[0]) * 243.0f) + 780.0f;
-    particle->head.desc.height = (sinf(link->phase[1]) * 243.0f) + 780.0f;
+    particle->head.desc.size.width = (sinf(link->phase[0]) * 243.0f) + 780.0f;
+    particle->head.desc.size.height = (sinf(link->phase[1]) * 243.0f) + 780.0f;
     particle->head.desc.alpha = (sinf(link->phase[2]) * 50.0f) + 200.0f;
     return 1;
 }
@@ -1062,7 +1062,7 @@ void beam_updateTrailEmitter(ActorTrailEmitter *emitter) {
             spawn.flags |= ((math_random() & 1) ? 0x40 : 0) | flipY;
             spawn.alpha = (math_random() % 71U) + 80;
             spawn.timer = (math_random() % 31U) + 60;
-            spawn.width = spawn.height = math_randomFloat() * 514.0f + 404.0f;
+            spawn.size.width = spawn.size.height = math_randomFloat() * 514.0f + 404.0f;
             particle = particle_newSpriteParticleWithFloor(&spawn, 1, 0, 0x10, emitter->base.header.owner, emitter->base.header.kind);
             if (particle != NULL) {
                 memcpy(&particle->link.trail, &ext, sizeof(ext));

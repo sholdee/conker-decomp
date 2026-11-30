@@ -177,7 +177,7 @@ void particle_emitAlongDir(SegmentEmitter *effect, Vec3f *point, Vec3f *start, V
     spawn.b2 = 0xFF;
     spawn.alpha = 0xFF;
     spawn.brightness = 0xFF;
-    spawn.width = spawn.height = math_randomFloat() * 25.0f + 35.0f;
+    spawn.size.width = spawn.size.height = math_randomFloat() * 25.0f + 35.0f;
     spawn.pos = *point;
     spawn.offset.x = 0.0f;
     spawn.offset.y = 0.0f;
@@ -512,7 +512,7 @@ void particle_updatePointPairEmitter(SegmentEmitter *effect) {
             side = math_random() & 1;
             speed = (math_randomFloat() * 203.0f + 96.0f) * 0.001f;
             spawn.timer = (math_random() & 0xF) + 20;
-            spawn.width = spawn.height = math_randomFloat() * 60.0f + 60.0f;
+            spawn.size.width = spawn.size.height = math_randomFloat() * 60.0f + 60.0f;
             spawn.pos = points[side];
             spawn.vel.x = dirs[side].x * speed;
             spawn.vel.y = dirs[side].y * speed;
