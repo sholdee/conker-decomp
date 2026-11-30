@@ -5,7 +5,15 @@ BUILD_DIR  = build
 TARGET     = $(BUILD_DIR)/$(BASENAME).$(VERSION)
 GAME_DIR   = $(BASENAME)
 
+# US extracts to assets/ and links with conker.ld; every other version uses assets/<v>/ and conker.<v>.ld,
+# so that the versions can be built side by side in one tree.
+ifeq ($(VERSION),us)
 BIN_DIR    = assets
+LD_SCRIPT  = $(BASENAME).ld
+else
+BIN_DIR    = assets/$(VERSION)
+LD_SCRIPT  = $(BASENAME).$(VERSION).ld
+endif
 
 ifeq ($(VERSION),ects)
 BIN_FILES  = $(wildcard $(BIN_DIR)/*.bin)
@@ -27,7 +35,6 @@ LD      = $(CROSS)ld
 OBJCOPY = $(CROSS)objcopy
 PYTHON  = python3
 
-LD_SCRIPT = $(BASENAME).ld
 LDFLAGS   = -T $(BUILD_DIR)/$(LD_SCRIPT) -Map $(TARGET).map --no-check-sections
 
 ifeq ($(NON_MATCHING),1)

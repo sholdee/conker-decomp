@@ -1,10 +1,14 @@
+sha1: ee7bc6656fd1e1d9ffb3d19add759f28b88df710
+
 options:
+  platform: n64
   basename: conker
   target_path: baserom.eu.z64
   base_path: .
+  asset_path: assets/eu
+  ld_script_path: conker.eu.ld
   compiler: IDO
   extensions_path: tools/splat_ext
-  sha1: ee7bc6656fd1e1d9ffb3d19add759f28b88df710
 segments:
   - name:  header.eu
     type:  bin

@@ -18,6 +18,7 @@
 *.ok
 *.ld
 *_auto.txt
+*_auto.*.txt
 __pycache__/
 
 # Local maintainer state and tools
