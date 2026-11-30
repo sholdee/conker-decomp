@@ -147,9 +147,9 @@ build made from your ROM.
   was tried, go in that comment too. `grep -rn "matching:" conker/src` lists the marked devices.
   `tools/devicecheck.py` counts the devices and keeps their numbers from growing (see "Matching
   devices"). Natural C that matches in their place is welcome. A block that only scopes real locals
-  to the code that uses them is natural C, not a device, and needs no comment. Before you add a dead label, try such a block:
-  with `-g3`, the start and end of a block that declares a local stop as1's reordering just as a
-  label does.
+  to the code that uses them is natural C, not a device, and needs no comment. Before you add a dead
+  label, try such a block: with `-g3`, the start and end of a block that declares a local stop as1's
+  reordering just as a label does.
 - **One declaration for each symbol.** A function or global that other files use is declared once,
   in the subsystem header of the file that owns it (`conker/include/conker/<subsystem>.h`). IDO
   rejects a second declaration that does not agree. A local declaration in a C file is allowed only
