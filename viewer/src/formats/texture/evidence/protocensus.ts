@@ -34,6 +34,8 @@
 // of the 968 never-loaded textures) but cannot miss a table. The C ranges come from reading each site, as on US.
 // Not checked on the prototypes: that a table index stays inside its table (the D set covers the whole .data,
 // so only an index that leaves .data could escape), and the dyntrace sweep, which has no prototype build.
+// The icon index of text_drawQueue is not bounded from the prototype code either, so the set holds every
+// gHudIcons record a u8 index reaches (ICON_INDEX_MAX), not only the records of the table.
 
 import { u16, u32 } from '../../../core/bytes.ts';
 import { readSections } from '../../model/common.ts';
@@ -444,6 +446,9 @@ export const protoCensusOf = (version: string): ProtoCensus | undefined => (vers
 
 const hex = (n: number) => `0x${n.toString(16).toUpperCase().padStart(4, '0')}`;
 
+/** The largest gHudIcons index text_drawQueue can use: node->icon is a u8, and the index is icon - 1. */
+export const ICON_INDEX_MAX = 254;
+
 /** Every 4-aligned word pair that would be a segment-0 G_SETTIMG (census.ts settimgSuperset, kept local: census.ts imports this file). */
 function settimgWords(b: Uint8Array, out: (id: number) => void): void {
   for (let o = 0; o + 8 <= b.length; o += 4) if (b[o] === 0xfd && b[o + 4] === 0) out(u32(b, o + 4) & 0x3fffff);
@@ -471,9 +476,11 @@ export const protoReachableIdsOnce = (ctx: EvidenceCtx): Map<number, Set<string>
 
 /**
  * Every id a call of texture_getAddress can get in a prototype, with the sources that give it. Undefined for a
- * version with no table here, or when the .data it must read is missing.
+ * version with no table here, or when the .data it must read is missing. `iconIndexMax` is the largest gHudIcons
+ * index counted (default: every index a u8 reaches); the test passes the table's last index to check the
+ * enumeration against the index without the records past the table.
  */
-export function protoReachableIds(ctx: EvidenceCtx): Map<number, Set<string>> | undefined {
+export function protoReachableIds(ctx: EvidenceCtx, iconIndexMax = ICON_INDEX_MAX): Map<number, Set<string>> | undefined {
   const { ex } = ctx;
   const p = protoCensusOf(ex.version.id);
   const d = ex.game.data;
@@ -552,13 +559,23 @@ export function protoReachableIds(ctx: EvidenceCtx): Map<number, Set<string>> | 
       if (id) for (let t = 0; t < 6; t++) add(id + t, `hud-sprite: menu image table @${hex(vram)}, the word or the word + 2, at most 4 tiles`);
     }
   }
-  // src: textqueue.c:text_drawQueue - gHudIcons[icon].image as width x height tiles; one record adds a pulse of 0..5
+  // src: textqueue.c:text_drawQueue - gHudIcons[icon - 1].image as width x height tiles (flags & 1: the record
+  // before it too, with its own grid); one record adds a pulse of 0..5. node->icon is a u8 (`lbu 0x9` in both
+  // prototypes), set by text_parseFormat from the argument after a '#' of the format. On US the census bounds those
+  // arguments from the C (census.ts hudSpriteCalls). In the prototypes they are not bounded yet: several come from
+  // state that other code writes (the roster, the mode and option tables), and ECTS has 51 records where US has 92.
+  // So every record a u8 can index counts, records 0 to 254, and record -1 when record 0 has flag 1. That costs
+  // most of the proofs (debug 820, ECTS 547 ids): docs/formats/open-questions.md says what would bound the index.
   const icons = findHudIcons(d, (id) => ctx.sizes.has(id));
   if (icons) {
-    for (let i = 0; i < icons.count; i++) {
+    const first = d[icons.at + 3] & 1 ? -1 : 0;
+    for (let i = first; i <= iconIndexMax; i++) {
       const o = icons.at + i * 8;
+      if (o < 0 || o + 8 > d.length) continue;
       const pulse = dataVram + o === p.pulseIcon ? 5 : 0;
-      for (let n = 0; n <= pulse; n++) for (let t = 0; t < d[o] * d[o + 1]; t++) add(u32(d, o + 4) + n + t, `hud-sprite: gHudIcons[${i}], ${d[o]}x${d[o + 1]}`);
+      const what = i < icons.count ? `gHudIcons[${i}]` : `gHudIcons[${i}] (past the ${icons.count} records: an icon index the code does not bound yet)`;
+      // the id is an s32 (hud_drawSprite: texId = (s32)sprite->texId + frame): a negative word can reach ids >= 0
+      for (let n = 0; n <= pulse; n++) for (let t = 0; t < d[o] * d[o + 1]; t++) add((u32(d, o + 4) | 0) + n + t, `hud-sprite: ${what}, ${d[o]}x${d[o + 1]}`);
     }
   }
 
@@ -597,6 +614,6 @@ export function protoNeverLoadedProof(p: ProtoCensus, id: number): string {
     'texture_resolveDl are every call (no other code region calls them and nothing holds their address; evidence/protocensus.ts), and the id is ' +
     `none of the ${consts} link-time constants of the code (with the offsets their code adds), no 4-aligned word of the game .data, the init data or ` +
     'the debugger segment, no segment-0 G_SETTIMG of any file of any bank, no ObjTexture of a bank 1 model, no bank 1D id, and not a tile of a ' +
-    `hud_drawSprite call, a 2D sprite image or a sky face${p.skyPreload.live ? ' or of the sky preload, which runs in this version' : ' (the sky preload never runs: gExpansionPak always ends as 0)'}`
+    `hud_drawSprite call (with every gHudIcons record a u8 icon index reaches, 0 to ${ICON_INDEX_MAX}), a 2D sprite image or a sky face${p.skyPreload.live ? ' or of the sky preload, which runs in this version' : ' (the sky preload never runs: gExpansionPak always ends as 0)'}`
   );
 }

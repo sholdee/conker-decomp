@@ -59,7 +59,9 @@ describe.skipIf(!hasRom('us'))('weak readings on US', () => {
 describe('weak readings on the other versions', () => {
   // EU has no load census, so nothing proves that its game never draws a texture. The two prototypes have their
   // own census (evidence/protocensus.ts): a weak reading counts there with a never-loaded status of that version.
-  const COUNTED: Record<string, number> = { eu: 0, debug: 357, ects: 153 };
+  // The prototype counts are small: their census counts every gHudIcons record a u8 index reaches (protocensus.ts
+  // ICON_INDEX_MAX), and those records reach most ids.
+  const COUNTED: Record<string, number> = { eu: 0, debug: 14, ects: 11 };
   for (const v of ALL) {
     if (v === 'us') continue;
     it.skipIf(!hasRom(v))(`${v}: counted only with a load proof of that version`, async () => {

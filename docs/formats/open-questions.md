@@ -32,7 +32,7 @@ Ranked by what they change in the explorer's correctness or coverage.
 | 7 | [World fog](#r2-world-fog) | d | the fog range of every level object drawn with `G_FOG` is not known |
 | 8 | [Angle conventions of camera poses and spawn headings](#l1-angle-conventions) | c | the camera-pose glyphs, spawn heading ticks and the horror-intro sky may be mirrored |
 | 9 | [Script opcode meanings](#s1-script-opcode-meanings) | d | the script listings show numbers, not names, for most commands |
-| 10 | [Weak readings on EU, debug and ECTS](#t3-weak-readings-on-the-other-versions) | d | 380 to 454 readings per version are shown but not counted, because the load proofs exist for US only |
+| 10 | [Weak readings on EU, debug and ECTS](#t3-weak-readings-on-the-other-versions) | d | 316 to 381 readings per version are shown but not counted: EU has no load proofs, and the prototype census needs the icon index bounded (T5) |
 
 ## Textures
 
@@ -53,8 +53,10 @@ fix changes pixels, not coverage; add a test that pins one of the 16.
 
 ### T3. Weak readings on the other versions
 **(d)**, about a day. A reading that only a twin, a prototype or a structure test decides counts only with a proof
-that the game never draws the texture. The census proves that from the US decomp and US traces, so EU, debug and
-ECTS show such readings and count none (EU 381, debug 392, ECTS 454). The EU code is close to the US code.
+that the game never draws the texture. The census proves that from the US decomp and US traces. Debug and ECTS
+have a census of their own code now, which counts 14 and 11 such readings: it proves little until the icon index
+of `text_drawQueue` is bounded in their code (T5). EU shows such readings and counts none (EU 381, debug 378 not
+counted, ECTS 316). The EU code is close to the US code.
 Next: compare the two code blocks function by function to carry the call-site list to EU, then give the census the
 EU ids of the code constants (`CODE_TEXTURE_IDS` has most of them).
 
@@ -68,7 +70,27 @@ Next: find the effect that draws entry 62 and log its load: a probe on `sprite_l
 - **(c)** Ten character texture-table entries are loaded or loadable, and no tile reads them ([textures.md](textures.md),
   the table of what is still guessed). A dyntrace probe on the display list of the actor that binds them can give
   the tile (kind `trace`).
-- **(c)** The census of the prototypes ([textures.md](textures.md), "Load census of the prototypes") leaves these:
+- **(d)**, about half a day. The census of the prototypes ([textures.md](textures.md), "Load census of the prototypes") proves little
+  until the icon index of `text_drawQueue` is bounded in the prototype code. `node->icon` is a u8, so the census
+  counts the `gHudIcons` records 0 to 254, and the `.data` past the table (92 records on debug, 51 on ECTS) read as
+  records reaches most ids: never loaded are 59 of 1040 unexplained debug textures and 53 of 969 ECTS ones. With
+  the index bounded to the table they would be 879 and 599. To bound it, list every `#` format of the prototype
+  (the `"#"` literals and the `.data` pointers to `#` strings that reach `text_print` or `text_printAt`; game text
+  holds none once the ECTS menu files are unpacked twice) and bound the argument after each `#`, as `census.ts`
+  `hudSpriteCalls` does for US. Already read in review (2026-11-29), not yet in code or tests:
+  - debug has 49 references to `"#"` literals, ECTS 36 (and 20 to `#define` strings, which go to a print stub at
+    ECTS 0x15130EA8 that returns at once). The constant arguments are at most 88 on debug (92 records) and 51 on
+    ECTS (51 records). Most others are a boolean plus a constant (`sltiu`/`xori` then `addiu`), at most 0x22.
+  - ECTS: `0x1F + x` and `0x1E - x` with x the byte at 0x800770F0, which starts as 0 and is only set to 1 or to
+    `1 - x`. The mode names (the counterpart of `gModeEntries[].nameText`, 10-byte records at 0x80091324): 13
+    records, the largest name 0x2F, so the icon is at most 0x30.
+  - Not bounded yet: the roster bytes + 1 (ECTS 0x800771DC: 30 references, most of them through pointers), the
+    option-descriptor values (debug `negu`, `subu`; ECTS `subu $a1, $t4, $s5` at 0x151C8E54), the `+ 1` of
+    `hud_drawSinglePlayerHud` (ECTS 0x151D0F54, debug 0x151EE88C and 0x151EE900), the `gMenuListCategory + 0x42`
+    of debug, and the `.data` pointers to `"#"` (debug 0x80076290, 0x8007F0CC and `"#\f"` 0x80076060; ECTS
+    0x8008C49C and `"#\t"` 0x80083F98).
+  Then pass the bound as `iconIndexMax` (`protocensus.ts`) and repeat the reading in the test.
+- **(c)** The census of the prototypes also leaves these:
   - EU has no census. Its code is the US code with other addresses, so the US call list can be carried over with
     `core/codesig.ts` as it was for debug. Then the 381 weak readings and the dead data of EU can count.
   - ECTS: the 144 files of the two sky blocks of set 6 are loaded by the sky preload and drawn by no face. The proof
@@ -78,8 +100,6 @@ Next: find the effect that draws entry 62 and log its load: a probe on `sprite_l
     own code does not have should give a `prototype` reading there. `linkConstants()` can tell.
   - The two prototypes get no twin readings: `evidence/twins.ts` has a table for US only. With a table per
     version, more of their dead data can get a reading.
-  - Not read in the prototype code: the bounds of the icon index of `text_drawQueue`, and the writers of the
-    16-bit ids of `gHudWaterStage`.
 - **(c)** The menu runs of the census sweep use the container command by hand. An `--input` for the `attract`
   scenario of `dyntrace.sh` can replace that.
 - **Answered:** the cutscene part-set binds (`D_80090214`) are evidence now (`evidence/named.ts`): 0x1063 and 0x1C0C

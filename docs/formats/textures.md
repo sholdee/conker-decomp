@@ -300,16 +300,17 @@ a prototype or the structure of the file decides. Conflicting: entries whose dec
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | US | 3117 | 218 | 34 | 425 | 447 | 2526 | 493 | 4 | 496 (482 dead) | 44 | load proofs from the decomp and the traces |
 | EU | 3117 | 218 | 34 | 425 | 449 | 2526 | 0 | 381 | 612 | 44 | no load proofs |
-| debug | 3123 | 216 | 34 | 425 | 444 | 2526 | 357 | 35 | 648 (522 dead) | 44 | load proofs from its own code. `CODE_BINDS` models one lower in bank 9. No `gPartSets` (no part-set readings). No twin table, so the weak readings are structure readings |
-| ECTS | 3152 | 208 | 37 | 483 | 338 | 3240 | 153 | 174 | 642 (446 dead) | 47 | load proofs from its own code. 9 sky sets. Banks mean other things, and all are scanned for display lists. No `gPartSets`. The cutscene eye codes (`named.ts`) read the ECTS cutscene files that explorer-3 decodes, so 11 texture-table segments are `dl-runtime` |
+| debug | 3123 | 216 | 34 | 425 | 444 | 2526 | 14 | 378 | 648 (45 dead) | 44 | load proofs from its own code (few: the icon index is not bounded yet). `CODE_BINDS` models one lower in bank 9. No `gPartSets` (no part-set readings). No twin table, so the weak readings are structure readings |
+| ECTS | 3152 | 208 | 37 | 483 | 338 | 3240 | 11 | 316 | 642 (42 dead) | 47 | load proofs from its own code (few: the icon index is not bounded yet). 9 sky sets. Banks mean other things, and all are scanned for display lists. No `gPartSets`. The cutscene eye codes (`named.ts`) read the ECTS cutscene files that explorer-3 decodes, so 11 texture-table segments are `dl-runtime` |
 
 "Dead" in the guessed column counts the guessed textures that the game provably never draws: identified dead
 data. `npm run coverage` gives the share of the unpacked texture bytes that count as covered, and the share that
-is identified dead data: US 92.15% and 7.67%, EU 86.02% and none, debug 90.00% and 7.85%, ECTS 90.00% and 6.10%.
-Before the census of the prototypes, debug had 85.46% and ECTS 80.99%, both with no dead data. The 4.54 points
-of debug are weak readings that count now (745,248 bytes). Of the 9.01 points of ECTS, 7.12 are its two more sky
-sets (720 textures, 1,413,056 bytes) and 1.89 are weak readings that count now (375,232 bytes). Before the evidence modules the shares were 85.88%, 85.88%,
-85.34% and 80.83%.
+is identified dead data: US 92.15% and 7.67%, EU 86.02% and none, debug 85.68% and 0.75%, ECTS 88.25% and 0.59%.
+Before the census of the prototypes, debug had 85.46% and ECTS 80.99%, both with no dead data. The 0.22 points
+of debug are weak readings that count now (35,840 bytes). Of the 7.26 points of ECTS, 7.12 are its two more sky
+sets (720 textures, 1,413,056 bytes) and 0.14 are weak readings that count now (28,160 bytes). The prototype
+census proves little yet, because the icon index of `text_drawQueue` is not bounded in their code ("Load census of
+the prototypes"). Before the evidence modules the shares were 85.88%, 85.88%, 85.34% and 80.83%.
 
 **What is still guessed or not counted, and why.** On US, 496 textures are guessed (1,269,349
 bytes). 4 more are read but not counted (10,304 bytes). The groups are those of the
@@ -503,6 +504,12 @@ kind of every call site.
     (`gMenuStopImages` is indexed by the stop and a second byte), so every word of the three ECTS tables counts,
     with the word + 2, as up to 4 tiles. One `gHudIcons` record gets the pulse of 0 to 5: `text_drawQueue` compares
     the record with one address, record 25 in every version.
+  - `text_drawQueue` draws `gHudIcons[node->icon - 1]` as width x height tiles. `node->icon` is a u8 (`lbu` of
+    offset 0x9 in both prototypes; the test checks it), and `text_parseFormat` takes it from the argument after a
+    `#` of the format. The US census bounds those arguments from the C. In the prototypes they are not bounded yet,
+    so the set holds every record a u8 reaches: records 0 to 254 (`ICON_INDEX_MAX`), which read the `.data` after
+    the table (92 records on debug, 51 on ECTS) as records. Some of those "records" have large grids from id 0
+    (debug record 195 is 63 x 93 tiles from id 0), so they reach most ids. See "What is not checked" below.
   - `sprite_drawImage`: the functions that create the 2D sprites are the same instructions as on US (the image
     sizes are plain immediates, so they are equal too), and both prototypes create a sprite at the same 5 and 11
     call sites. The `TextureDesc` addresses are the ones those functions build.
@@ -522,41 +529,45 @@ looked for seven and took only part of the table. It now takes the largest count
 tiles of the two more sets are read as sky tiles (`findSkySets`, and `datatables.ts` for the level view).
 
 *The check on the enumeration.* No trace exists for a prototype. The control is the index itself: every texture
-that a display list, a table, code or the sky decides must be in the reachable set. On debug all 6768 are. On
+that a display list, a table, code or the sky decides must be in the reachable set. The check uses the set with the
+icon records of the table only, because the records past the table reach so much that they would hide a missed
+source. On debug all 6768 are. On
 ECTS 7457 of 7458 are. The one outside is ECTS 0x7F5: its `code` reading is the US `hud_drawImagePanel` constant
 (`&D_7FB`), carried to ECTS by its bytes (`CODE_TEXTURE_IDS`). The ECTS code has no such constant and no such
 draw, so that reading is right about the bytes and wrong about the kind: on ECTS it is a prototype reading.
 
 *What it costs and what it proves.* The D and F sets are supersets. On US the same two supersets would drop 116
 of the 968 never-loaded textures, nearly all with ids below 0x440, where ids look like small numbers. On debug 3
-of the 144 files of the sky set 4 blocks are lost that way (0x1500, 0x1506 and 0x1580 are also the value of a
-`.data` word).
+of the 144 files of the sky set 4 blocks would be lost that way (0x1500, 0x1506 and 0x1580 are also the value of a
+`.data` word). The icon records past the table cost far more: with the table's records only, debug would have 879
+never-loaded textures and ECTS 600; the records past it make 820 and 547 of them loadable.
 
 | | debug | ECTS |
 |---|---|---|
 | textures | 7808 | 8427 |
-| loadable (in the reachable set) | 6929 | 7827 |
-| never loaded | 879 | 600 |
+| loadable (in the reachable set) | 7749 | 8374 |
+| never loaded | 59 | 53 |
 | textures that no use by the game explains | 1040 | 969 |
-| of these: never loaded | 879 (84.5%) | 599 (61.8%) |
-| ... read by a weak kind and counted now | 357 | 153 |
-| ... guessed, now identified dead data | 522 | 446 |
-| of these: loadable, so not proven | 161 | 370 |
-| ... of them read by a weak kind, not counted | 35 | 174 |
+| of these: never loaded | 59 (5.7%; 159,440 of 2,387,173 bytes) | 53 (5.5%; 146,064 of 2,359,818 bytes) |
+| ... read by a weak kind and counted now | 14 | 11 |
+| ... guessed, now identified dead data | 45 | 42 |
+| of these: loadable, so not proven | 981 | 916 |
+| ... of them read by a weak kind, not counted | 378 | 316 |
 
-The loadable ones, by source (a texture can have several). ECTS: 144 are the two sky blocks of its set 6, which
-the preload loads. No face draws them, but that is not proven for ECTS: a proof needs every reader of
-`gTextureAddrs` in the ECTS code. 145 are the value of a `.data` word, 47 a tile of a `hud_drawSprite` call, 26 a
-link-time constant or its offsets (HUD images that the ECTS code loads and no index source reads), 23 a
-`G_SETTIMG`-shaped word pair of a file, 9 an `ObjTexture` of a model. Debug: 142 the value of a `.data` word, 26 a
-`G_SETTIMG`-shaped word pair, 9 an `ObjTexture`, 3 a constant.
+With the icon index bounded to the table, the same rows would be 879 (84.5%), 357, 522, 161 and 35 on debug, and
+599 (61.8%), 153, 446, 370 and 174 on ECTS. ECTS has a second limit: the 144 files of the two sky blocks of its
+set 6 are loaded by the sky preload, and no face draws them, but that is not proven for ECTS: a proof needs every
+reader of `gTextureAddrs` in the ECTS code.
 
 *What is not checked on the prototypes.* A table index that leaves `.data` (the D set covers an index that stays
-in it). The icon index of `text_drawQueue`: the set holds every record of `gHudIcons`, and the bounds that the US
-census takes from the C were not read again in the prototype code. The 16-bit ids of the two structs that the
+in it). The icon index of `text_drawQueue`: the bounds that the US census takes from the C are not read in the
+prototype code, so the set counts every record a u8 index reaches (above). What a bound needs is in
+[open-questions.md](open-questions.md). The 16-bit ids of the two structs that the
 code fills from tables (`att->seg6Id` and `seg7Id`, the HUD water stage): the stores to offsets 0x18 and 0x1A
 that load a `.data` word are the counterparts of the US ones (`D_80090214`, `D_80090228`, `D_800902BC`,
-`D_800902D0`, `D_800902FC`, `D_80090274`); the others store positions, colours and sizes of other structs. EU has
+`D_800902D0`, `D_800902FC`, `D_80090274`); the others store positions, colours and sizes of other structs. The HUD
+water stage ids are the low halves (`lhu`) of `.data` words whose high halves are 0, in `hud_updateWaterSurface`
+(debug 0x15090A2C-0x15090AC4, ECTS 0x1508D0CC-0x1508D164), as on US. EU has
 no census: its code was not read.
 
 ### Twins (`evidence/twins.ts`)
@@ -595,9 +606,10 @@ tests:
   seams. Top-bottom seams cannot tell readings apart, because every row-major width keeps the same row bytes.
   They are not used.
 
-On debug the census of that version proves that the game never loads the blocks, so 141 of the 144 count there
-(3 ids are also the value of a `.data` word). On ECTS the sky preload runs and loads them, so they are shown and
-not counted. Two proofs say that US never loads the blocks. The first is from this module. `env_drawSkyFace` loads only
+On debug the sky preload never runs either, but the census of that version does not prove the blocks unused yet:
+the `gHudIcons` records that a u8 icon index reaches past the table reach their ids ("Load census of the
+prototypes"). With the index bounded to the table, 141 of the 144 would count (3 ids are also the value of a
+`.data` word). On ECTS the sky preload runs and loads them. On both they are shown and not counted. Two proofs say that US never loads the blocks. The first is from this module. `env_drawSkyFace` loads only
 `[face] + 0..71`. The preload of `collision_initMapBackground` and the release of `env_setSky` run only with
 `gExpansionPak`, which is only cleared. A dyntrace run on the six set-4 levels
 (`viewer/scripts/sky4-trace/probes.tsv`) saw `gExpansionPak` 0 and no `texture_getAddress` of these ids. The

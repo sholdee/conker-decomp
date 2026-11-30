@@ -10,7 +10,7 @@ import { rzipSize } from '../src/core/rzip.ts';
 import type { Explorer } from '../src/core/explorer.ts';
 import type { VersionId } from '../src/core/versions.ts';
 import { codeSpace } from '../src/formats/code/space.ts';
-import { PROTO_CENSUS, protoDataRegions, protoReachableIds, type ProtoId } from '../src/formats/texture/evidence/protocensus.ts';
+import { ICON_INDEX_MAX, PROTO_CENSUS, protoDataRegions, protoReachableIds, type ProtoId } from '../src/formats/texture/evidence/protocensus.ts';
 import type { EvidenceCtx } from '../src/formats/texture/evidence/types.ts';
 import { findHudIcons } from '../src/formats/texture/hudtex.ts';
 import { SPRITE2D_SITES } from '../src/formats/texture/sprite2dtex.ts';
@@ -166,6 +166,18 @@ for (const v of PROTOS) {
       expect(vram + icons.at).toBe(p.gHudIcons);
       expect(p.pulseIcon).toBe(p.gHudIcons + 25 * 8);
       expect(addressRefs(c, p.pulseIcon).length).toBe(1);
+      // the index is a u8 minus 1: text_drawQueue loads node->icon with `lbu rX, 0x9(node)` next to the address of
+      // gHudIcons and indexes with `addiu rY, rX, -1` (so ICON_INDEX_MAX, 254, bounds it)
+      const iconLoad = addressRefs(c, p.gHudIcons).some((at) => {
+        const k = (at - c.vram) >> 2;
+        const ws = [...c.words.subarray(k - 4, k + 4)];
+        const lbu = ws.find((w) => w >>> 26 === 0x24 && (w & 0xffff) === 9);
+        if (lbu === undefined) return false;
+        const rt = (lbu >>> 16) & 31;
+        return ws.some((w) => w >>> 26 === 0x09 && (w & 0xffff) === 0xffff && ((w >>> 21) & 31) === rt);
+      });
+      expect(iconLoad).toBe(true);
+      expect(ICON_INDEX_MAX).toBe(254);
       // the HudSprite structs and the sprite descs are named by the code at the recorded addresses
       for (const [at] of p.unitHudSprites) expect(addressRefs(c, at).length, at.toString(16)).toBeGreaterThan(0);
       expect(p.spriteDescs.map(([us]) => us)).toEqual(SPRITE2D_SITES.map((s) => s.desc));
@@ -229,12 +241,17 @@ for (const v of PROTOS) {
       const reach = protoReachableIds(ctx)!;
       const ix = textureIndex(ex);
       const all = [...ix.entries.values()];
-      // The check on the enumeration: a texture that a display list, a table or code decides must be loadable.
+      // The check on the enumeration: a texture that a display list, a table or code decides must be loadable. It
+      // uses the set with the icon records of the table only: the records past it (ICON_INDEX_MAX) reach so much
+      // that they would hide a missed source.
       const used = all.filter((e) => !e.guess && !WEAK_KINDS.includes(e.decidedBy!));
-      const outside = used.filter((e) => !reach.has(e.index)).map((e) => e.index);
+      const icons = findHudIcons(ex.game.data!, (id) => ctx.sizes.has(id))!;
+      const inTable = protoReachableIds(ctx, icons.count - 1)!;
+      const outside = used.filter((e) => !inTable.has(e.index)).map((e) => e.index);
       // ECTS 0x7F5: its 'code' reading is the US hud_drawImagePanel constant (&D_7FB), carried over by its bytes
       // (CODE_TEXTURE_IDS). The ECTS code has no such constant and no hud_drawImagePanel draw.
       expect(outside).toEqual(v === 'ects' ? [0x7f5] : []);
+      for (const id of inTable.keys()) expect(reach.has(id)).toBe(true);
       const never = (e: TexIndexEntry) => loadVerdict(e.load).status === 'never-loaded';
       expect(all.filter((e) => loadVerdict(e.load).contradiction)).toEqual([]);
       expect(all.filter((e) => never(e) !== !reach.has(e.index)).map((e) => e.index)).toEqual([]);
@@ -256,6 +273,6 @@ for (const v of PROTOS) {
 }
 
 const EXPECTED: Record<ProtoId, Record<string, number>> = {
-  debug: { textures: 7808, reachable: 6929, unexplained: 1040, never: 879, weakCounted: 357, weakNotCounted: 35, guessed: 648, guessedDead: 522 },
-  ects: { textures: 8427, reachable: 7827, unexplained: 969, never: 599, weakCounted: 153, weakNotCounted: 174, guessed: 642, guessedDead: 446 },
+  debug: { textures: 7808, reachable: 7749, unexplained: 1040, never: 59, weakCounted: 14, weakNotCounted: 378, guessed: 648, guessedDead: 45 },
+  ects: { textures: 8427, reachable: 8374, unexplained: 969, never: 53, weakCounted: 11, weakNotCounted: 316, guessed: 642, guessedDead: 42 },
 };
