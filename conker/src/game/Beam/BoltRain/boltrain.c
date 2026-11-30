@@ -10,6 +10,7 @@
 #include "conker/particle.h"
 #include "conker/sound.h"
 #include "conker/trail.h"
+#include "version.h"
 #include "conker/weapon.h"
 
 /* Arrival callback of a level prop (db_Object_array entry): finds the first active player in the prop's
@@ -127,12 +128,16 @@ void beam_updateBoltRain(BoltRainObj *obj) {
     }
 }
 
-/* Message handler: on 0x38 while the region is idle, restarts the rain for 300 frames with its sound. */
+/* Message handler: on 0x38 while the region is idle, restarts the rain for 300 frames (EU 250) with its sound. */
 void beam_boltRainMessage(BoltRainObj *obj, s32 data, u8 msg) {
     BoltRainState *state = &obj->state;
 
     if (msg == 0x38 && state->region->inactive == 1) {
+#if VERSION == VERSION_EU
+        state->timer = 250; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
         state->timer = 300;
+#endif
         // matching: the (s32) copy keeps IDO from sharing one register for region across the call
         sound_stopByCallback(sound_stopWhenSilentCallback, (void *)(s32)state->region, 0);
         sound_addDynamicSound(0x236, state->region->x, state->region->y, state->region->z, 0x4000, 1500, 1000,
@@ -211,13 +216,17 @@ void beam_destroyOnMessage4B(EffectHeader *obj, s32 data, u8 msg) {
     }
 }
 
-/* Message handler: on 0x38 while the region is idle, restarts the arcs for 300 frames. */
+/* Message handler: on 0x38 while the region is idle, restarts the arcs for 300 frames (EU 250). */
 void beam_boltArcMessage(BoltArcObj *obj, struct Actor **player, u8 msg) {
     BoltArcState *state = &obj->state;
 
     if (msg == 0x38 && state->region->inactive == 1) {
         state->actor = *player;
+#if VERSION == VERSION_EU
+        state->timer = 250; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
         state->timer = 300;
+#endif
     }
 }
 
