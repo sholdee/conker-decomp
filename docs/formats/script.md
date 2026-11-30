@@ -169,9 +169,9 @@ The second argument of a `query` or `command` call (`args[1]`) is the handler's 
 handler switches on it, and each opcode has its own meaning. The names come from the C:
 
 - `conker/include/conker/script.h` has one enum per handler, next to the handler's prototype: `CutsceneCmd`,
-  `CutsceneQuery`, `ActorCommand`, `ActorQuery`, `ObjectCommand`, `ObjectQuery`, `ZoneCommand`, `ZoneQuery`,
-  `TaskCmd`, `TaskQuery`, `StreamCommand`, `StreamQuery`, `ActorSoundCommand`, `SwarmCommand`, `SwarmQuery`,
-  `CameraCommand`, `CameraQuery`, `MusicCommand`, `MusicQuery`, `TimerCmd`, `TimerQuery`, `MiscCmd` and
+  `CutsceneQuery`, `ActorCmd`, `ActorQuery`, `ObjectCmd`, `ObjectQuery`, `ZoneCmd`, `ZoneQuery`,
+  `TaskCmd`, `TaskQuery`, `StreamCmd`, `StreamQuery`, `ActorSoundCmd`, `SwarmCmd`, `SwarmQuery`,
+  `CameraCmd`, `CameraQuery`, `MusicCmd`, `MusicQuery`, `TimerCmd`, `TimerQuery`, `MiscCmd` and
   `MiscQuery`. Each member has an explicit value and a comment that says what its case does. The handlers'
   `case` labels and the C callers of `script_query` / `script_command` use the names.
 - A name says what the case body does: the fields it writes or reads, or the function it calls. A reviewer
@@ -188,15 +188,15 @@ handler switches on it, and each opcode has its own meaning. The names come from
 | class | enums | named |
 |---|---|---|
 | 1 cutscene | `CutsceneCmd`, `CutsceneQuery` | 6, 5 |
-| 2 actor | `ActorCommand`, `ActorQuery` | 130, 90 |
-| 3 object | `ObjectCommand`, `ObjectQuery` | 19, 16 |
-| 4 zone | `ZoneCommand`, `ZoneQuery` | 6, 11 |
+| 2 actor | `ActorCmd`, `ActorQuery` | 130, 90 |
+| 3 object | `ObjectCmd`, `ObjectQuery` | 19, 16 |
+| 4 zone | `ZoneCmd`, `ZoneQuery` | 6, 11 |
 | 5 task | `TaskCmd`, `TaskQuery` | 21, 17 |
-| 6 stream | `StreamCommand`, `StreamQuery` | 3, 1 |
-| 7 sound | `ActorSoundCommand` | 3 (the query always returns 0) |
-| 8 swarm | `SwarmCommand`, `SwarmQuery` | 2, 1 |
-| 9 camera | `CameraCommand`, `CameraQuery` | 25, 5 |
-| 10 music | `MusicCommand`, `MusicQuery` | 7, 1 |
+| 6 stream | `StreamCmd`, `StreamQuery` | 3, 1 |
+| 7 sound | `ActorSoundCmd` | 3 (the query always returns 0) |
+| 8 swarm | `SwarmCmd`, `SwarmQuery` | 2, 1 |
+| 9 camera | `CameraCmd`, `CameraQuery` | 25, 5 |
+| 10 music | `MusicCmd`, `MusicQuery` | 7, 1 |
 | 11 timer | `TimerCmd`, `TimerQuery` | 3, 1 |
 | 12 trap | none | no opcodes: the query returns 0, the command traps |
 | 14 effect | none | no opcodes: the second argument is a phase that each effect id reads in its own way |

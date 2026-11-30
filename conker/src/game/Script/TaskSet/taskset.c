@@ -418,10 +418,10 @@ void script_reallocTaskDoneBits(void) {
 
 void script_updateDiveLock(void) {
     if ((gSeenTextBits[8] & 8) || ID_FLAG(120)) {
-        script_command(2, 0x2000, ACTOR_COMMAND_CHANGE_WATER_ATTRIBS, 0, 1);
+        script_command(2, 0x2000, ACTOR_CMD_CHANGE_WATER_ATTRIBS, 0, 1);
         return;
     }
-    script_command(2, 0x2000, ACTOR_COMMAND_CHANGE_WATER_ATTRIBS, 1, 1);
+    script_command(2, 0x2000, ACTOR_CMD_CHANGE_WATER_ATTRIBS, 1, 1);
 }
 
 /* Returns 0 when level is one of the listed values or gAutoSaveDisabled is set, else 1. */

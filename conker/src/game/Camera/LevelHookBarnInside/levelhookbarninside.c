@@ -50,7 +50,7 @@ void camera_levelHookBarnInside(Camera *camera) {
         }
         for (i = 0; i < 3; i++) {
             if (script_query(1, i + 0x400C, ZONE_QUERY_CONTAINS, 0x2000) || script_query(1, 0x4014, ZONE_QUERY_CONTAINS, 0x2000)) {
-                script_command(1, 0x2000, ACTOR_COMMAND_ADD_WALK_ATTRIB, 2);
+                script_command(1, 0x2000, ACTOR_CMD_ADD_WALK_ATTRIB, 2);
             }
         }
         if (script_query(1, 0x4000, ZONE_QUERY_CONTAINS, 0x2000)) {

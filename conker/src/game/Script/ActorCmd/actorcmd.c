@@ -100,40 +100,40 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         return 0;
     }
     switch (opcode) {
-    case ACTOR_COMMAND_CHANGE_TASK_ATTRIB:
+    case ACTOR_CMD_CHANGE_TASK_ATTRIB:
         if (cmd->a[0].w != 0) {
             obj->task_attrib |= cmd->a[1].w;
         } else {
             obj->task_attrib &= ~cmd->a[1].w;
         }
         return 1;
-    case ACTOR_COMMAND_EMPTY_82:
-    case ACTOR_COMMAND_EMPTY_94:
+    case ACTOR_CMD_EMPTY_82:
+    case ACTOR_CMD_EMPTY_94:
         break;
-    case ACTOR_COMMAND_DROP_LIFTED_OBJECT:
+    case ACTOR_CMD_DROP_LIFTED_OBJECT:
         gCurrentActor = obj;
         actor_dropLiftedObject(gCurrentActor);
         break;
-    case ACTOR_COMMAND_SET_TASK_ATTRIB_BIT_3:
+    case ACTOR_CMD_SET_TASK_ATTRIB_BIT_3:
         obj->task_attrib |= 8;
         return 1;
-    case ACTOR_COMMAND_CLEAR_TASK_ATTRIB_BIT_3:
+    case ACTOR_CMD_CLEAR_TASK_ATTRIB_BIT_3:
         obj->task_attrib &= ~8;
         return 1;
-    case ACTOR_COMMAND_SET_TASK_ATTRIB_BIT_4:
+    case ACTOR_CMD_SET_TASK_ATTRIB_BIT_4:
         obj->task_attrib |= 0x10;
         return 1;
-    case ACTOR_COMMAND_CLEAR_TASK_ATTRIB_BIT_2:
+    case ACTOR_CMD_CLEAR_TASK_ATTRIB_BIT_2:
         obj->task_attrib &= ~4;
         break;
-    case ACTOR_COMMAND_SET_TASK_ATTRIB_BIT_2_CLEAR_BIT_0:
+    case ACTOR_CMD_SET_TASK_ATTRIB_BIT_2_CLEAR_BIT_0:
         obj->task_attrib |= 4;
         obj->task_attrib &= ~1;
         return 1;
-    case ACTOR_COMMAND_SET_TASK_ATTRIB_BIT_0:
+    case ACTOR_CMD_SET_TASK_ATTRIB_BIT_0:
         obj->task_attrib |= 1;
         return 1;
-    case ACTOR_COMMAND_SET_POSITION:
+    case ACTOR_CMD_SET_POSITION:
         if (cmd->a[0].w != 0x7FFFFFFF) {
             obj->xpos = cmd->a[0].w;
         }
@@ -144,7 +144,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             obj->zpos = cmd->a[2].w;
         }
         break;
-    case ACTOR_COMMAND_SET_POSITION_TO_NODE: {
+    case ACTOR_CMD_SET_POSITION_TO_NODE: {
         s32 node;
 
         node = mp_findNodeById(cmd->a[0].w);
@@ -153,36 +153,36 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
         return 1;
     }
-    case ACTOR_COMMAND_SET_SPEED:
-    case ACTOR_COMMAND_SET_SPEED_ALT:
+    case ACTOR_CMD_SET_SPEED:
+    case ACTOR_CMD_SET_SPEED_ALT:
         obj->speed = cmd->a[0].w * 1.52587890625e-05f;
         break;
-    case ACTOR_COMMAND_SET_Y_SPEED:
+    case ACTOR_CMD_SET_Y_SPEED:
         obj->yspd = cmd->a[0].w * 1.52587890625e-05f;
         break;
-    case ACTOR_COMMAND_SET_GRAVITY:
+    case ACTOR_CMD_SET_GRAVITY:
         obj->ygrav = cmd->a[0].w * 1.52587890625e-05f;
         break;
-    case ACTOR_COMMAND_SET_ANGLE_DEGREES:
+    case ACTOR_CMD_SET_ANGLE_DEGREES:
         obj->angle = obj->langle = (u16)(cmd->a[0].w * 1.52587890625e-05f * 182.04444885f) - 0x4000;
         break;
-    case ACTOR_COMMAND_SET_ANGLE:
+    case ACTOR_CMD_SET_ANGLE:
         obj->angle = obj->langle = cmd->a[0].w * 0.00390625f;
         break;
-    case ACTOR_COMMAND_SET_FANGLE:
+    case ACTOR_CMD_SET_FANGLE:
         obj->fangle = cmd->a[0].w * 0.00390625f;
         break;
-    case ACTOR_COMMAND_SET_IMMUNE:
+    case ACTOR_CMD_SET_IMMUNE:
         obj->imune = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SWITCH_SCRIPT:
+    case ACTOR_CMD_SWITCH_SCRIPT:
         obj->intelwalk = cmd->a[0].w;
         gCurrentActor = obj;
         dc_glbl_CharNum = OBJ_INDEX(gCurrentActor);
         obj->scriptCmd = script_getScript(0, obj->intelwalk);
         obj->scriptTimer = 0;
         break;
-    case ACTOR_COMMAND_PRESS_BUTTONS: {
+    case ACTOR_CMD_PRESS_BUTTONS: {
         s32 buttons;
 
         buttons = cmd->a[0].w;
@@ -203,10 +203,10 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
     }
         break;
-    case ACTOR_COMMAND_SET_TEXT_ANCHOR:
+    case ACTOR_CMD_SET_TEXT_ANCHOR:
         text_setAnchor(obj, cmd->a[0].w);
         break;
-    case ACTOR_COMMAND_SET_TEXT_QUADRANT: {
+    case ACTOR_CMD_SET_TEXT_QUADRANT: {
         s32 quadrant;
 
         quadrant = cmd->a[0].w;
@@ -219,7 +219,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
         break;
     }
-    case ACTOR_COMMAND_ADD_SCORE: {
+    case ACTOR_CMD_ADD_SCORE: {
         s32 pad;
 
         if (OBJ_INDEX(obj) >= 0 && OBJ_INDEX(obj) < gPlayerCount) {
@@ -228,7 +228,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         gSavedScore = player_getStat(OBJ_INDEX(obj), 6);
     }
         break;
-    case ACTOR_COMMAND_SET_SCORE: {
+    case ACTOR_CMD_SET_SCORE: {
         s32 pad;
 
         if (OBJ_INDEX(obj) >= 0 && OBJ_INDEX(obj) < gPlayerCount) {
@@ -237,7 +237,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         gSavedScore = player_getStat(OBJ_INDEX(obj), 6);
     }
         break;
-    case ACTOR_COMMAND_SET_LIVES: {
+    case ACTOR_CMD_SET_LIVES: {
         s32 value;
 
         value = cmd->a[0].w;
@@ -249,17 +249,17 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
         break;
     }
-    case ACTOR_COMMAND_ADD_LIVES:
+    case ACTOR_CMD_ADD_LIVES:
         if (OBJ_INDEX(obj) >= 0 && OBJ_INDEX(obj) < gPlayerCount) {
             player_setStat(OBJ_INDEX(obj), 3, cmd->a[0].w);
         }
         break;
-    case ACTOR_COMMAND_LIMIT_STICK_SPEED:
+    case ACTOR_CMD_LIMIT_STICK_SPEED:
         if (cmd->a[0].w < obj->stickspeed) {
             obj->stickspeed = cmd->a[0].w;
         }
         break;
-    case ACTOR_COMMAND_SET_PATH_GOAL_AND_SCRIPT:
+    case ACTOR_CMD_SET_PATH_GOAL_AND_SCRIPT:
         if (cmd->a[0].w < 0) {
             obj->pathGoal = 0xFF;
         } else {
@@ -273,54 +273,54 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         obj->scriptCmd = script_getScript(0, obj->intelwalk);
         obj->scriptTimer = 0;
         break;
-    case ACTOR_COMMAND_SET_PATH_GOAL:
+    case ACTOR_CMD_SET_PATH_GOAL:
         if (cmd->a[0].w < 0) {
             obj->pathGoal = 0xFF;
         } else {
             obj->pathGoal = mp_findNodeById(cmd->a[0].w);
         }
         break;
-    case ACTOR_COMMAND_SET_PATH_NODE:
+    case ACTOR_CMD_SET_PATH_NODE:
         if (cmd->a[0].w < 0) {
             obj->pathNode = 0xFF;
         } else {
             obj->pathNode = mp_findNodeById(cmd->a[0].w);
         }
         break;
-    case ACTOR_COMMAND_SET_PATH_AVOID:
+    case ACTOR_CMD_SET_PATH_AVOID:
         if (cmd->a[0].w < 0) {
             obj->pathAvoid = 0xFF;
         } else {
             obj->pathAvoid = mp_findNodeById(cmd->a[0].w);
         }
         break;
-    case ACTOR_COMMAND_SET_CARRIED:
+    case ACTOR_CMD_SET_CARRIED:
         obj->carried = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_VTILT:
+    case ACTOR_CMD_SET_VTILT:
         obj->vtilt = cmd->a[0].w * 1.52587890625e-05f;
         break;
-    case ACTOR_COMMAND_SET_SPEEDUP:
+    case ACTOR_CMD_SET_SPEEDUP:
         obj->speedup = cmd->a[0].w * 1.52587890625e-05f;
         break;
-    case ACTOR_COMMAND_SET_TRAIL:
+    case ACTOR_CMD_SET_TRAIL:
         if (cmd->a[0].w != 0) {
             trail_getActorEmitter(obj, 0xFF, 0);
         } else {
             trail_destroyAllEmitters(obj);
         }
         break;
-    case ACTOR_COMMAND_SET_TARGET_INDEX:
+    case ACTOR_CMD_SET_TARGET_INDEX:
         if (obj->mv != NULL) {
             obj->mv->targetIndex = cmd->a[0].w;
         } else {
             obj->targetIndex = cmd->a[0].w;
         }
         break;
-    case ACTOR_COMMAND_SET_INTEL_ACCEL:
+    case ACTOR_CMD_SET_INTEL_ACCEL:
         obj->intel_accel = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_TARGET:
+    case ACTOR_CMD_SET_TARGET:
         if (cmd->a[0].w < 0) {
             obj->targetIndex = cmd->a[0].w;
         } else if (collision_findSlotBySpawnIndex(cmd->a[0].w & 0xFFFF0FFF) != -1) {
@@ -330,39 +330,39 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case 0x1A:
         obj->unk20A = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_CHANGE_HIDDEN_BONES:
+    case ACTOR_CMD_CHANGE_HIDDEN_BONES:
         if (cmd->a[0].w == 1) {
             obj->hiddenBones |= cmd->a[1].w;
         } else {
             obj->hiddenBones &= ~cmd->a[1].w;
         }
         break;
-    case ACTOR_COMMAND_SCALE_TO:
+    case ACTOR_CMD_SCALE_TO:
         obj->targetScaleXz = cmd->a[0].w * 1.52587890625e-05f;
         obj->targetScaleY = cmd->a[1].w * 1.52587890625e-05f;
         obj->scaleStep = cmd->a[2].w * 1.52587890625e-05f;
         break;
-    case ACTOR_COMMAND_CHANGE_ACTIVE_FLAGS_BIT_7:
+    case ACTOR_CMD_CHANGE_ACTIVE_FLAGS_BIT_7:
         if (cmd->a[0].w != 0) {
             obj->activeFlags |= 0x80;
         } else {
             obj->activeFlags &= ~0x80;
         }
         break;
-    case ACTOR_COMMAND_SET_PLAYER_SPAWN_INDEX:
+    case ACTOR_CMD_SET_PLAYER_SPAWN_INDEX:
         player_setSpawnIndex(obj, cmd->a[0].w & 0xFFF);
         break;
-    case ACTOR_COMMAND_RESPAWN_AT_SPAWN_POINT:
+    case ACTOR_CMD_RESPAWN_AT_SPAWN_POINT:
         player_respawnAt(obj, -1);
         break;
-    case ACTOR_COMMAND_SET_ENERGY:
+    case ACTOR_CMD_SET_ENERGY:
         obj->energy = cmd->a[0].w;
         if (gScriptCmdWordCount == 4) {
             gHudBlockCount = obj->energy;
             gHudBlockTarget = gHudBlockCount;
         }
         break;
-    case ACTOR_COMMAND_SET_NORUN_NOJUMP:
+    case ACTOR_CMD_SET_NORUN_NOJUMP:
         if (cmd->a[0].w != 0) {
             obj->norun = 0xFF;
             obj->nojump = 0xFF;
@@ -373,10 +373,10 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             obj->count5 = 0;
         }
         break;
-    case ACTOR_COMMAND_SET_NORUN:
+    case ACTOR_CMD_SET_NORUN:
         obj->norun = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_PLAYER_STAT:
+    case ACTOR_CMD_SET_PLAYER_STAT:
         player_setStat(objId, cmd->a[0].w, cmd->a[1].w);
         break;
     case 0x22: {
@@ -389,7 +389,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
         break;
     }
-    case ACTOR_COMMAND_SET_TASKINTS: {
+    case ACTOR_CMD_SET_TASKINTS: {
         s32 j;
 
         for (j = 0; j < gScriptCmdWordCount - 2; j++) {
@@ -399,11 +399,11 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
         break;
     }
-    case ACTOR_COMMAND_SET_PISSED_UP:
+    case ACTOR_CMD_SET_PISSED_UP:
         obj->mv->pissed_up = cmd->a[0].w;
         obj->mv->pissed_walk = 0xA6;
         break;
-    case ACTOR_COMMAND_SET_PISSED_STATE:
+    case ACTOR_CMD_SET_PISSED_STATE:
         if (cmd->a[0].w == 0) {
             face_resetDefaultExpression(obj);
             obj->mv->pissed_up = 0;
@@ -418,10 +418,10 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             }
         }
         break;
-    case ACTOR_COMMAND_LOCK_CONTEXT_A:
+    case ACTOR_CMD_LOCK_CONTEXT_A:
         text_lockObjectText(objId, 0, cmd->a[0].w, 0);
         break;
-    case ACTOR_COMMAND_LOCK_CONTEXT_B:
+    case ACTOR_CMD_LOCK_CONTEXT_B:
         text_lockObjectText(objId, 1, cmd->a[0].w, 0);
         if (gScriptCmdWordCount == 3 && cmd->a[0].w == 0) {
             obj->mv->rt_context_b = CONTEXT_B_NONE;
@@ -434,32 +434,32 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             obj->mv->unk128 |= cmd->a[0].w;
         }
         break;
-    case ACTOR_COMMAND_SET_CONTEXT_Z:
+    case ACTOR_CMD_SET_CONTEXT_Z:
         obj->mv->context_z = cmd->a[0].w;
         break;
     case 0x29:
         obj->unk251 = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_HIT:
+    case ACTOR_CMD_HIT:
         actor_hitScripted(obj, cmd->a[0].w, cmd->a[1].w, -1);
         break;
-    case ACTOR_COMMAND_HIT_FROM:
+    case ACTOR_CMD_HIT_FROM:
         actor_hitScripted(obj, cmd->a[0].w, cmd->a[1].w, cmd->a[2].w);
         break;
-    case ACTOR_COMMAND_RUN_ATTACK_AT:
+    case ACTOR_CMD_RUN_ATTACK_AT:
         actor_runAttackAt(cmd->a[1].w, cmd->a[2].w, cmd->a[3].w, cmd->a[0].w, cmd->a[4].w, cmd->a[5].w, 0, 0);
         break;
-    case ACTOR_COMMAND_SET_WAYPOINT:
+    case ACTOR_CMD_SET_WAYPOINT:
         obj->waypoint = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_PAD_BUTTONS:
+    case ACTOR_CMD_SET_PAD_BUTTONS:
         gButtonsPressed[cmd->a[0].w] = cmd->a[1].w;
         gPadTable[cmd->a[0].w]->button = cmd->a[1].w;
         break;
-    case ACTOR_COMMAND_SET_ATTACH_CHAR:
+    case ACTOR_CMD_SET_ATTACH_CHAR:
         obj->attach_char = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_COMMAND_OWNED_OBJECT: {
+    case ACTOR_CMD_COMMAND_OWNED_OBJECT: {
         Actor *other;
 
         other = event_getOwnedObject(obj, cmd->a[0].w);
@@ -479,19 +479,19 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
     }
         break;
-    case ACTOR_COMMAND_SET_STUNNED:
+    case ACTOR_CMD_SET_STUNNED:
         obj->stunned = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_HIT_ROUTE:
+    case ACTOR_CMD_SET_HIT_ROUTE:
         obj->intelhitroute = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_LAST_ATTACKER:
+    case ACTOR_CMD_SET_LAST_ATTACKER:
         obj->lastAttacker = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_SCRIPT_SPEEDUP:
+    case ACTOR_CMD_SET_SCRIPT_SPEEDUP:
         gScriptSpeedups[cmd->a[0].w] = cmd->a[1].w * 1.52587890625e-05f;
         break;
-    case ACTOR_COMMAND_PLACE_NEAR_CAMERA: {
+    case ACTOR_CMD_PLACE_NEAR_CAMERA: {
         s32 x;
         s32 z;
         f32 y;
@@ -519,49 +519,49 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         obj->zpos = z;
     }
         break;
-    case ACTOR_COMMAND_START_SCRIPT:
+    case ACTOR_CMD_START_SCRIPT:
         gCurrentActor = obj;
         dc_glbl_CharNum = OBJ_INDEX(gCurrentActor);
         obj->scriptCmd = script_getScript(0, cmd->a[0].w);
         obj->scriptTimer = 0;
         break;
-    case ACTOR_COMMAND_CHANGE_WATER_ATTRIBS:
+    case ACTOR_CMD_CHANGE_WATER_ATTRIBS:
         if (cmd->a[0].w != 0) {
             obj->mv->water_attribs |= cmd->a[1].w;
         } else {
             obj->mv->water_attribs &= ~cmd->a[1].w;
         }
         break;
-    case ACTOR_COMMAND_SET_FAMILY:
+    case ACTOR_CMD_SET_FAMILY:
         obj->family = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_INTELWALK:
+    case ACTOR_CMD_SET_INTELWALK:
         obj->intelwalk = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_WAYPOINT_STEP:
+    case ACTOR_CMD_SET_WAYPOINT_STEP:
         obj->waypointStep = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_SCALE: {
+    case ACTOR_CMD_SET_SCALE: {
         f32 scale;
 
         scale = cmd->a[0].w * 1.52587890625e-05f;
         actor_setScale(obj, scale, scale);
         break;
     }
-    case ACTOR_COMMAND_ADD_WALK_ATTRIB:
+    case ACTOR_CMD_ADD_WALK_ATTRIB:
         obj->mv->walk_attrib |= cmd->a[0].w;
         if (gScriptCmdWordCount == 4) {
             obj->mv->lockAngle = cmd->a[1].w;
         }
         break;
-    case ACTOR_COMMAND_SET_INJURED:
+    case ACTOR_CMD_SET_INJURED:
         if (cmd->a[0].w != 0) {
             obj->mv->injured = 1;
         } else {
             obj->mv->injured = 0;
         }
         break;
-    case ACTOR_COMMAND_SET_PART_VISIBILITY:
+    case ACTOR_CMD_SET_PART_VISIBILITY:
         if (cmd->a[0].w == 0) {
             obj->hiddenParts = ~(cmd->a[1].w | 1);
         } else if (cmd->a[0].w == 1) {
@@ -570,32 +570,32 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             obj->hiddenParts |= cmd->a[1].w;
         }
         break;
-    case ACTOR_COMMAND_BREAK_INTO_PARTS:
+    case ACTOR_CMD_BREAK_INTO_PARTS:
         model_breakIntoParts(obj, cmd->a[0].w, cmd->a[1].w);
         break;
-    case ACTOR_COMMAND_SET_NOJUMP:
+    case ACTOR_CMD_SET_NOJUMP:
         obj->nojump = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_CHANGE_NOSHOVE:
+    case ACTOR_CMD_CHANGE_NOSHOVE:
         if (cmd->a[0].w != 0) {
             obj->noshove |= cmd->a[1].w;
         } else {
             obj->noshove &= ~cmd->a[1].w;
         }
         break;
-    case ACTOR_COMMAND_SET_FALL_START_Y:
+    case ACTOR_CMD_SET_FALL_START_Y:
         obj->fallStartY = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_ANIM_SPEED:
+    case ACTOR_CMD_SET_ANIM_SPEED:
         obj->intel_animspd = cmd->a[0].w >> 8;
         obj->animSpeedFrac = cmd->a[0].w & 0xFF;
         break;
-    case ACTOR_COMMAND_SET_WAYPOINT_POS:
+    case ACTOR_CMD_SET_WAYPOINT_POS:
         gSpawnPaths[obj->listpos][cmd->a[0].w + 1].x = cmd->a[1].w;
         gSpawnPaths[obj->listpos][cmd->a[0].w + 1].y = cmd->a[2].w;
         gSpawnPaths[obj->listpos][cmd->a[0].w + 1].z = cmd->a[3].w;
         break;
-    case ACTOR_COMMAND_SET_WAYPOINT_TO_NODE: {
+    case ACTOR_CMD_SET_WAYPOINT_TO_NODE: {
         f32 px;
         f32 py;
         f32 pz;
@@ -609,35 +609,35 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
         break;
     }
-    case ACTOR_COMMAND_SET_INST_CONTEXT:
+    case ACTOR_CMD_SET_INST_CONTEXT:
         obj->mv->inst_context = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_NEAR_SCRIPT:
+    case ACTOR_CMD_SET_NEAR_SCRIPT:
         obj->nearScript = cmd->a[0].w;
         obj->nearRange = cmd->a[1].w;
         obj->nearCone = cmd->a[2].w;
         break;
-    case ACTOR_COMMAND_SET_IND_CNT:
+    case ACTOR_CMD_SET_IND_CNT:
         obj->mv->ind_cnt = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_DOING_HIT:
+    case ACTOR_CMD_SET_DOING_HIT:
         obj->doing_hit = cmd->a[0].w;
         obj->doingHitTimer = cmd->a[1].w;
         break;
-    case ACTOR_COMMAND_SET_FORCED_LOD:
+    case ACTOR_CMD_SET_FORCED_LOD:
         obj->forced_lod = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_DEFAULT_EXPRESSION:
+    case ACTOR_CMD_SET_DEFAULT_EXPRESSION:
         face_setDefaultExpression(obj, cmd->a[0].w);
         break;
-    case ACTOR_COMMAND_CREATE_PART_SET: {
+    case ACTOR_CMD_CREATE_PART_SET: {
         s32 setId;
 
         setId = cmd->a[0].w;
         collision_createPartSet(obj, setId, 0.0f, 0);
         break;
     }
-    case ACTOR_COMMAND_REMOVE_PART_SET:
+    case ACTOR_CMD_REMOVE_PART_SET:
     {
         s32 setId;
 
@@ -645,7 +645,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         collision_removePartSet(obj, setId);
         break;
     }
-    case ACTOR_COMMAND_SET_ATTACHMENT_HOOK_STATE: {
+    case ACTOR_CMD_SET_ATTACHMENT_HOOK_STATE: {
         ModelAttachment *attachment;
         s32 setId;
         s32 index;
@@ -658,7 +658,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
     }
         break;
-    case ACTOR_COMMAND_ATTACH_TO_OBJECT: {
+    case ACTOR_CMD_ATTACH_TO_OBJECT: {
         Actor *other;
         s32 pad;
 
@@ -672,16 +672,16 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
         break;
     }
-    case ACTOR_COMMAND_SET_UNIQUE_ID:
+    case ACTOR_CMD_SET_UNIQUE_ID:
         obj->unique_id = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_CULL_MASK:
+    case ACTOR_CMD_SET_CULL_MASK:
         obj->cullMask = (obj->cullMask & ~cmd->a[1].w) | cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_CHASED:
+    case ACTOR_CMD_SET_CHASED:
         obj->mv->chased = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_RUN_FADE_COMMAND: {
+    case ACTOR_CMD_RUN_FADE_COMMAND: {
         s32 fadeCmd;
         s32 step;
         s32 value;
@@ -697,13 +697,13 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         actor_fadeCommand(obj, fadeCmd, value, step, 0);
         break;
     }
-    case ACTOR_COMMAND_SET_SCRIPT_TIMER:
+    case ACTOR_CMD_SET_SCRIPT_TIMER:
         obj->scriptTimer = cmd->a[0].w;
         break;
     case 0x58:
         obj->unk140 = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_PRESS_B_BUTTON: {
+    case ACTOR_CMD_PRESS_B_BUTTON: {
         s32 pad;
         s32 idx;
 
@@ -714,13 +714,13 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
     }
         break;
-    case ACTOR_COMMAND_SET_VISIBLE_WITH:
+    case ACTOR_CMD_SET_VISIBLE_WITH:
         obj->visibleWith[cmd->a[1].w] = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_CULL_DISTANCE:
+    case ACTOR_CMD_SET_CULL_DISTANCE:
         obj->cullDistance = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_ADD_IDLE_REQUEST:
+    case ACTOR_CMD_ADD_IDLE_REQUEST:
         gIdleRequestFlags |= cmd->a[0].w;
         break;
     case 0x6C:
@@ -749,7 +749,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             obj->unk101 &= ~cmd->a[1].w;
         }
         break;
-    case ACTOR_COMMAND_SET_EYE_CODE: {
+    case ACTOR_CMD_SET_EYE_CODE: {
         s32 idx;
         s32 val;
 
@@ -758,7 +758,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         obj->eyeCode[idx] = val + 10;
     }
         break;
-    case ACTOR_COMMAND_SET_SWAP_TEXTURE: {
+    case ACTOR_CMD_SET_SWAP_TEXTURE: {
         s32 idx;
         s32 val;
 
@@ -767,7 +767,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         obj->swapTexture[idx] = val;
     }
         break;
-    case ACTOR_COMMAND_PLACE_RANDOMLY_AROUND: {
+    case ACTOR_CMD_PLACE_RANDOMLY_AROUND: {
         s32 angle;
         s32 dist;
         s32 lo;
@@ -793,10 +793,10 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         obj->zpos = cmd->a[1].w + cosf(angle * 0.01745329238f) * -(f32)dist;
     }
         break;
-    case ACTOR_COMMAND_SET_TYPE:
+    case ACTOR_CMD_SET_TYPE:
         obj->type = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_PROP:
+    case ACTOR_CMD_SET_PROP:
         obj->mv->prop = cmd->a[0].w;
         break;
     case 0x75:
@@ -806,12 +806,12 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             obj->unk2F8 &= ~cmd->a[1].w;
         }
         break;
-    case ACTOR_COMMAND_SET_AMMO_COUNT:
+    case ACTOR_CMD_SET_AMMO_COUNT:
         if (obj->mv != NULL) {
             obj->mv->ammo_count = cmd->a[0].w;
         }
         break;
-    case ACTOR_COMMAND_SET_AIM_FIXED_POINT:
+    case ACTOR_CMD_SET_AIM_FIXED_POINT:
         gAimFixedPoint[0] = cmd->a[0].w;
         gAimFixedPoint[1] = cmd->a[1].w;
         gAimFixedPoint[2] = cmd->a[2].w;
@@ -856,14 +856,14 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             break;
         }
         break;
-    case ACTOR_COMMAND_SET_MATRIX_PHYSICS:
+    case ACTOR_CMD_SET_MATRIX_PHYSICS:
         if (cmd->a[0].w != 0) {
             obj->mv->matrix_physics = 1;
         } else {
             obj->mv->matrix_physics = 0;
         }
         break;
-    case ACTOR_COMMAND_LIFT_OBJECT: {
+    case ACTOR_CMD_LIFT_OBJECT: {
         Actor *other;
         s32 pad;
 
@@ -878,19 +878,19 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case 0x7B:
         obj->mv->unk1AF = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_ARRIVE_RANGE:
+    case ACTOR_CMD_SET_ARRIVE_RANGE:
         obj->arriveRange = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_RADAR_COLOR:
+    case ACTOR_CMD_SET_RADAR_COLOR:
         obj->radarColor = cmd->a[0].w + 1;
         break;
-    case ACTOR_COMMAND_SET_DEFAULT_CONTEXT:
+    case ACTOR_CMD_SET_DEFAULT_CONTEXT:
         obj->mv->defaultContext = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_SPAWN_FLAGS:
+    case ACTOR_CMD_SET_SPAWN_FLAGS:
         obj->listpos_ptr->flags = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_RESPAWN_IN_PLACE:
+    case ACTOR_CMD_RESPAWN_IN_PLACE:
         {
             f32 scale;
 
@@ -898,10 +898,10 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             actor_respawnInPlace(obj, cmd->a[0].w, cmd->a[1].w, scale);
         }
         break;
-    case ACTOR_COMMAND_SET_TOUCHING_CHAR:
+    case ACTOR_CMD_SET_TOUCHING_CHAR:
         obj->touching_char = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_RESPAWN: {
+    case ACTOR_CMD_RESPAWN: {
         u16 saved;
 
         saved = gMatchFlags;
@@ -910,43 +910,43 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         gMatchFlags = saved;
     }
         break;
-    case ACTOR_COMMAND_SET_STUN_END_SCRIPT:
+    case ACTOR_CMD_SET_STUN_END_SCRIPT:
         obj->stunEndScript = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_TRANSPORT:
+    case ACTOR_CMD_SET_TRANSPORT:
         obj->mv->transport = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_FINISH_DEATH:
+    case ACTOR_CMD_FINISH_DEATH:
         actor_finishDeath(OBJ_INDEX(obj));
         break;
-    case ACTOR_COMMAND_SET_SIGHT_RANGE:
+    case ACTOR_CMD_SET_SIGHT_RANGE:
         obj->sightRange = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_KILL_CAUSE_15:
+    case ACTOR_CMD_KILL_CAUSE_15:
         actor_kill(obj, 0xF);
         break;
-    case ACTOR_COMMAND_KILL_CAUSE_9:
+    case ACTOR_CMD_KILL_CAUSE_9:
         actor_kill(obj, 9);
         break;
-    case ACTOR_COMMAND_SET_ALERT_COOLDOWN:
+    case ACTOR_CMD_SET_ALERT_COOLDOWN:
         obj->alertCooldown = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_SET_FOG:
+    case ACTOR_CMD_SET_FOG:
         obj->fogMode = cmd->a[0].w;
         obj->fogLevel = cmd->a[1].w;
         obj->fogRate = cmd->a[2].w;
         obj->fogColor = cmd->a[3].w;
         obj->fogFade = cmd->a[4].w;
         break;
-    case ACTOR_COMMAND_SET_WEAPON_STATUS:
+    case ACTOR_CMD_SET_WEAPON_STATUS:
         obj->mv->weapon_status = cmd->a[0].w;
         break;
-    case ACTOR_COMMAND_START_VIEW_FADE:
+    case ACTOR_CMD_START_VIEW_FADE:
         if (OBJ_INDEX(obj) <= gScreenLayout) {
             screen_startViewFade(cmd->a[0].w, cmd->a[1].w, cmd->a[2].w, cmd->a[3].w, cmd->a[4].w, OBJ_INDEX(obj));
         }
         break;
-    case ACTOR_COMMAND_REMOVE_OWNED_DRAWTYPE_5:
+    case ACTOR_CMD_REMOVE_OWNED_DRAWTYPE_5:
         for (i = 0; i < 25; i++) {
             if (movement_obj[i].type != ACTOR_TYPE_NONE && OBJ_INDEX(obj) + 1 == movement_obj[i].owner &&
                 movement_obj[i].drawtype == 5) {
@@ -954,7 +954,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             }
         }
         break;
-    case ACTOR_COMMAND_SET_FLOOR_Y:
+    case ACTOR_CMD_SET_FLOOR_Y:
         obj->floorY = cmd->a[0].w;
         break;
     default:
