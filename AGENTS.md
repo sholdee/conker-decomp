@@ -235,7 +235,12 @@ Its inputs are `config/compressed.<v>.yaml` and `config/assetids.txt` (its heade
 - `name`: descriptive names (none yet).
 
 Run the script after a change to its inputs and commit its outputs with them. The gate's US job runs the
-base branch's script with `--check` on the change.
+base branch's script with `--check` on the change. A change to the script itself usually changes its
+outputs, so the base branch's script fails on them. In that case, if the change modifies
+`tools/assetids.py`, the gate runs the change's own script with `--check` in the sandboxed toolchain
+container (no network, no secrets), and passes if that succeeds. It then prints a notice that the
+generator changed, so the reviewer reads the script's diff. Keep a change to the generator in a pull
+request with its regenerated outputs and nothing that depends on them.
 
 ## Translation-unit splits (tools/split_tu.py)
 IDO carries state across a file, so a function can be unmatchable only because it shares a file

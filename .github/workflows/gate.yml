@@ -25,6 +25,9 @@
 #   tools/listcheck.py and the warning limits come from the trusted checkout; the scripts run in Python's
 #   isolated mode from a read-only mount. linkcheck fails if an address-named symbol is not at its address (the sha1 cannot
 #   see .bss), on pinned addresses, and on pointers or jumps written as numbers.
+# - tools/assetids.py --check also runs from the trusted checkout. Only if it fails and the change
+#   modifies the script does the change's own copy check the committed outputs, inside the toolchain
+#   container with `--network none` and read-only mounts, and the job prints a notice for the reviewer.
 # - The build itself (Makefiles, splat and its extensions, the compression tools, the submodules) runs
 #   from the pull request. The summary lists every such file the pull request changes, for review by
 #   hand; `tools/**` covers all of the build scripts and the submodule pointers.
@@ -263,13 +266,31 @@ jobs:
         # conker/include/assetids.h and conker/assetsyms.<v>.txt must be what the trusted tools/assetids.py
         # writes from the change's config/ (compressed.<v>.yaml, assetids.txt), and every id in symbol form
         # must be used in conker/src. The check starts once the base branch has the script.
+        # A change to the generator changes what it writes, so the trusted script cannot pass it. Only then,
+        # if the trusted check fails and the change modifies tools/assetids.py, the change's own script
+        # checks its committed outputs. It is code under test, so it runs only in the toolchain container
+        # with --network none, on a read-only copy of the committed blobs, and with no secrets. The notice
+        # tells the reviewer to read the generator's diff (CONTRIBUTING.md, "Asset ids").
         run: |
           if [ -f trusted/tools/assetids.py ]; then
             # the committed blobs, not the tree that the build could write to
             mkdir -p "$RUNNER_TEMP/assetids"
             git -C test archive HEAD -- config conker/include/assetids.h 'conker/assetsyms.*.txt' conker/src \
               | tar -x -C "$RUNNER_TEMP/assetids"
-            python3 -I trusted/tools/assetids.py --repo "$RUNNER_TEMP/assetids" --check
+            if python3 -I trusted/tools/assetids.py --repo "$RUNNER_TEMP/assetids" --check; then
+              exit 0
+            fi
+            mkdir -p "$RUNNER_TEMP/assetids-own"
+            if ! git -C test show HEAD:tools/assetids.py > "$RUNNER_TEMP/assetids-own/assetids.py" \
+                || cmp -s "$RUNNER_TEMP/assetids-own/assetids.py" trusted/tools/assetids.py; then
+              echo "::error::The asset-id files are not what the base branch's tools/assetids.py writes; run it."
+              exit 1
+            fi
+            echo "The trusted check failed and this change modifies tools/assetids.py: checking with the change's own script."
+            docker run --rm --network none --user "$(id -u):$(id -g)" \
+              --volume "$RUNNER_TEMP/assetids:/repo:ro" --volume "$RUNNER_TEMP/assetids-own:/own:ro" \
+              "$IMAGE" python3 -I /own/assetids.py --repo /repo --check
+            echo "::notice title=Asset-id generator changed::This change modifies tools/assetids.py and its outputs. The base branch's script does not accept them; the change's own script does. Review the generator's diff by hand."
           else
             echo "::notice::The base branch has no tools/assetids.py yet; this check starts after it merges."
           fi
