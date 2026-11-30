@@ -4922,7 +4922,6 @@ void actor_updateTypeAnims(void) {
             model_rampVertexGroupColours(&movement_obj[i], &scale, 0);
         } else if (id == MODEL_MACHINE_GUN_TURRET) {
             s32 delta;
-            s32 pad;
 
             if (level != LEVEL_WMP_BEACH_WAR) {
                 if (movement_obj[i].animseq.uh == 1) {

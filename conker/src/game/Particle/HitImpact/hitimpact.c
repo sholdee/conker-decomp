@@ -451,7 +451,7 @@ void particle_attachPointEmitter(obj, posFunc, lifetime, owner, list)
 
     effect = effect_newTimedEffect(lifetime, -1, 0x41, -1, 1, 0x35, 0x20, owner, list);
     if (effect != NULL) {
-        memcpy((u8 *)effect + 0x28, &emitter, sizeof(ObjEmitter));
+        memcpy(effect + 1, &emitter, sizeof(ObjEmitter));
     }
 }
 

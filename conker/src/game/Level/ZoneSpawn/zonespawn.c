@@ -311,7 +311,7 @@ s32 level_spawnZoneBeam(TriggerZone *obj) {
         packet.velocity.z *= inverse;
         effect = effect_newTimedEffect(300, -1, 0x19, -1, 0, 0x17, sizeof(packet), 0xFF, 0);
         if (effect != NULL) {
-            memcpy((u8 *)effect + 0x28, &packet, sizeof(packet));
+            memcpy(effect + 1, &packet, sizeof(packet));
         }
         height = obj->ySize;
         sound_addDynamicSound(0x67C, obj->x, obj->y + height, obj->z,
@@ -427,7 +427,7 @@ s32 level_spawnZoneAreaEffect(TriggerZone *obj, s32 index) {
 
     effect = effect_newTimedEffectNoDraw(300, -1, 6, 0, 10, sizeof(data), 0xFF, 0);
     if (effect != NULL) {
-        memcpy((u8 *)effect + 0x28, &data, sizeof(data));
+        memcpy(effect + 1, &data, sizeof(data));
     }
     return 1;
 }
@@ -608,7 +608,7 @@ s32 level_spawnRandomPointZone(TriggerZone *obj) {
 
     effect = effect_newTimedEffect(300, -1, 0x21, -1, 0, 0, sizeof(data), 0xFF, 1);
     if (effect != NULL) {
-        memcpy((u8 *)effect + 0x28, &data, sizeof(data));
+        memcpy(effect + 1, &data, sizeof(data));
     }
 }
 
@@ -643,7 +643,7 @@ s32 level_spawnAreaEmitterZone(TriggerZone *obj) {
 
     effect = effect_newTimedEffect(300, -1, 0x26, -1, 0, 0x24, sizeof(data), 0xFF, 0);
     if (effect != NULL) {
-        memcpy((u8 *)effect + 0x28, &data, sizeof(data));
+        memcpy(effect + 1, &data, sizeof(data));
     }
     return 1;
 }
@@ -696,7 +696,7 @@ s32 level_spawnFlackZone(TriggerZone *obj) {
 
     effect = effect_newTimedEffect(300, -1, 0x29, -1, 0, 0, sizeof(data), 0xFF, 0);
     if (effect != NULL) {
-        memcpy((u8 *)effect + 0x28, &data, sizeof(data));
+        memcpy(effect + 1, &data, sizeof(data));
     }
     return 1;
 }
@@ -783,7 +783,7 @@ s32 level_spawnMissileZone(TriggerZone *obj) {
     packet.colour[3] = (obj->data1 >> 24) & 0xFF;
     effect = effect_newTimedEffect(300, -1, 0x2C, -1, 0, 0, sizeof(packet), 0xFF, 0);
     if (effect != NULL) {
-        memcpy((u8 *)effect + 0x28, &packet, sizeof(packet));
+        memcpy(effect + 1, &packet, sizeof(packet));
     }
     return 1;
 }
@@ -832,7 +832,7 @@ s32 level_spawnDiscoBallZone(TriggerZone *obj) {
     }
     effect = effect_newTimedEffect(300, -1, 0x2E, -1, 0, 0x29, sizeof(packet), 0xFF, 0);
     if (effect != NULL) {
-        memcpy((u8 *)effect + 0x28, &packet, sizeof(packet));
+        memcpy(effect + 1, &packet, sizeof(packet));
         return 1;
     }
     for (i = 0; i < 6; i++) {
@@ -865,7 +865,7 @@ s32 level_spawnLaserTubeZone(TriggerZone *obj) {
 
     effect = effect_newTimedEffect(300, -1, 0x31, -1, 0, 0x2A, sizeof(data), 0xFF, 0);
     if (effect != NULL) {
-        memcpy((u8 *)effect + 0x28, &data, sizeof(data));
+        memcpy(effect + 1, &data, sizeof(data));
     }
     return 1;
 }
@@ -934,7 +934,7 @@ s32 level_spawnBoltRainZone(TriggerZone *obj) {
 
     effect = effect_newTimedEffect(300, -1, 0x3C, -1, 0, 0x2D, sizeof(data), 0xFF, 0);
     if (effect != NULL) {
-        memcpy((u8 *)effect + 0x28, &data, sizeof(data));
+        memcpy(effect + 1, &data, sizeof(data));
     }
     return 1;
 }
@@ -1043,7 +1043,7 @@ s32 level_spawnSparkRegionZone(TriggerZone *obj) {
 
     effect = effect_newTimedEffect(300, -1, 0x44, -1, 0, 0x2F, sizeof(data), 0xFF, 0);
     if (effect != NULL) {
-        memcpy((u8 *)effect + 0x28, &data, sizeof(data));
+        memcpy(effect + 1, &data, sizeof(data));
     }
     return 1;
 }

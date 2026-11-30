@@ -8,7 +8,7 @@
 s32 func_151DD3A0(OSMesgQueue *mq, u8 address, u8 *buffer, int length) {
     s32 ret = 0;
 
-    while (save_pollEepromWrite(1) != 0) {};
+    while (save_pollEepromWrite(1) != 0) {}
 
     while (length > 0) {
         ret = osEepromRead(mq, address, buffer);

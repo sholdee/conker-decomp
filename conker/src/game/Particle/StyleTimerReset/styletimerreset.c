@@ -6,7 +6,7 @@
 void particle_resetStyleEmitterTimers(void) {
     u8 tmp = -1;
     gStyleEmitterTimers[0] = tmp;
-    if (0) {};
+    if (0) {}
     gStyleEmitterTimers[1] = tmp;
     gStyleEmitterTimers[2] = tmp;
     gStyleEmitterTimers[3] = tmp;

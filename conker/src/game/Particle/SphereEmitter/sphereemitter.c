@@ -265,7 +265,7 @@ void particle_startHoverEmitter(EffectSpawner *spawner) {
 
     effect = effect_newTimedEffectNoDraw(spawner->lifetime, -1, 3, 1, 0, 0x20, spawner->base.header.owner, spawner->base.header.kind);
     if (effect != NULL) {
-        memcpy((u8 *)effect + 0x28, &data, sizeof(data));
+        memcpy(effect + 1, &data, sizeof(data));
     }
 }
 
@@ -423,7 +423,7 @@ void particle_startSwellEmitter(EffectSpawner *spawner) {
 
     effect = effect_newTimedEffectNoDraw(spawner->lifetime, -1, 4, 1, 0, 0x24, spawner->base.header.owner, spawner->base.header.kind);
     if (effect != NULL) {
-        memcpy((u8 *)effect + 0x28, &data, sizeof(data));
+        memcpy(effect + 1, &data, sizeof(data));
     }
 }
 
