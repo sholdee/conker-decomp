@@ -68,6 +68,18 @@ Next: find the effect that draws entry 62 and log its load: a probe on `sprite_l
 - **(c)** Ten character texture-table entries are loaded or loadable, and no tile reads them ([textures.md](textures.md),
   the table of what is still guessed). A dyntrace probe on the display list of the actor that binds them can give
   the tile (kind `trace`).
+- **(c)** The census of the prototypes ([textures.md](textures.md), "Load census of the prototypes") leaves these:
+  - EU has no census. Its code is the US code with other addresses, so the US call list can be carried over with
+    `core/codesig.ts` as it was for debug. Then the 381 weak readings and the dead data of EU can count.
+  - ECTS: the 144 files of the two sky blocks of set 6 are loaded by the sky preload and drawn by no face. The proof
+    that nothing draws them needs every reader of `gTextureAddrs` in the ECTS code.
+  - ECTS 0x7F5 has a `code` reading from the US `hud_drawImagePanel` constant, but the ECTS code never loads it.
+    `CODE_TEXTURE_IDS` carries US constants to the other versions by their bytes. A constant that the version's
+    own code does not have should give a `prototype` reading there. `linkConstants()` can tell.
+  - The two prototypes get no twin readings: `evidence/twins.ts` has a table for US only. With a table per
+    version, more of their dead data can get a reading.
+  - Not read in the prototype code: the bounds of the icon index of `text_drawQueue`, and the writers of the
+    16-bit ids of `gHudWaterStage`.
 - **(c)** The menu runs of the census sweep use the container command by hand. An `--input` for the `attract`
   scenario of `dyntrace.sh` can replace that.
 - **Answered:** the cutscene part-set binds (`D_80090214`) are evidence now (`evidence/named.ts`): 0x1063 and 0x1C0C

@@ -118,6 +118,11 @@ Rare's audio microcode from the ROM on an RSP interpreter. The spec is `docs/for
   the table with `findTable` (`core/signature.ts`) from the US table, record the address in
   `versions.ts` `symbols`, and add the search to `test/versions.test.ts`. Read it with
   `ex.dataSymbol(sym)`.
+- For a function in the game code of another version, use `matchFunction` (`core/codesig.ts`): it finds a US
+  function (address and size from `src/gen/map.us.ts`) in that version and lines the two up instruction by
+  instruction. `callSites`, `addressRefs` and `linkConstants` list calls, address pairs and link-time constants.
+  Record what you find where you use it, and repeat the search in a test, as
+  `test/texture-evidence-census-proto.test.ts` does.
 - Return `links: [{ id, rel }]` (for example, the textures of a model). The inspector shows them as
   buttons that open the linked asset.
 - For an asset that is inside the game's `.data` (a texture or a table, not a ROM region), add an

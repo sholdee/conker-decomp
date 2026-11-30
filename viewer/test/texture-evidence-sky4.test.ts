@@ -198,7 +198,7 @@ for (const v of ALL) {
       }
     });
 
-    it('decides the 144 files as CI8 32x32 by structure, counted only with the US load proof', async () => {
+    it('decides the 144 files as CI8 32x32 by structure, counted only with a load proof (US, debug)', async () => {
       const ex = await explorer(v);
       const idx = textureIndex(ex);
       const sizes = new Map([...idx.entries.values()].map((e) => [e.index, e.size]));
@@ -216,7 +216,13 @@ for (const v of ALL) {
             expect(e.load?.map((s) => `${s.by}:${s.status}`).sort()).toEqual(['census:never-loaded', 'sky4:never-loaded']);
             expect(e.uncounted).toBeUndefined();
             expect(e.unused).toBeTruthy();
-          } else expect(e.uncounted).toBeDefined();
+          } else if (v === 'debug' && ![0x1500, 0x1506, 0x1580].includes(e.index)) {
+            // The debug census proves the same: its sky preload never runs (protocensus.ts skyPreload). Three ids
+            // of the blocks are also the value of a .data word, and the prototype census counts every such word
+            // as loadable, so those three stay uncounted.
+            expect(e.load?.map((s) => `${s.by}:${s.status}`)).toEqual(['census:never-loaded']);
+            expect(e.uncounted).toBeUndefined();
+          } else expect(e.uncounted).toBeDefined(); // EU has no census; the ECTS preload loads the blocks
           n++;
         }
       expect(n).toBe(144);

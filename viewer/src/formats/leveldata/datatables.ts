@@ -105,6 +105,15 @@ function locate(ex: Explorer): LevelDataTables {
       const p = u32(d, skyAt + s * 4) - base;
       sets.push(Array.from({ length: SKY_FACES }, (_, i) => u32(d, p + i * 4)));
     }
+    // ECTS has nine sets: its table goes on with two more pointers to arrays that lie before it, like the seven
+    // (docs/formats/textures.md, "Load census of the prototypes"). Read the pointers that follow while they do.
+    for (let s = SKY_SETS; skyAt + s * 4 + 4 <= d.length; s++) {
+      const p = u32(d, skyAt + s * 4) - base;
+      if (p < 0 || p + SKY_FACES * 4 > skyAt || (skyAt - p) % (SKY_FACES * 4)) break;
+      const set = Array.from({ length: SKY_FACES }, (_, i) => u32(d, p + i * 4));
+      if (!set.every(isTex)) break;
+      sets.push(set);
+    }
     if (sets.flat().every(isTex)) {
       out.skyTextureSets = sets;
       out.at.gSkyTextureSets = base + skyAt;

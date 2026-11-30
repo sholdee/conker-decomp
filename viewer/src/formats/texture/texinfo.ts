@@ -805,24 +805,28 @@ export function imageReading(img: DlImage, tile: DlTile | undefined, ownPalette:
 }
 
 /**
- * gSkyTextureSets (game/Env/Sky/sky.c): 7 pointers to 5-entry s32 arrays of first tile ids, the arrays
- * laid out just before the pointer table. Found by that shape, which also gives the .data VRAM base.
+ * gSkyTextureSets (game/Env/Sky/sky.c): pointers to 5-entry s32 arrays of first tile ids, the arrays laid out
+ * just before the pointer table. Found by that shape, which also gives the .data VRAM base. US, EU and debug have
+ * 7 sets. ECTS has 9: its collision_initMapBackground and env_drawSkybox index the table at 0x8006FD54 with
+ * LevelHeader.skyTextureSet, and nine pointers to nine arrays lie there (evidence/protocensus.ts). The largest
+ * count that has the shape wins: a search for seven takes only part of the ECTS table.
  */
 function findSkySets(d: Uint8Array, sizes: Map<number, number>): { at: number; vram: number; sets: number[][] } | undefined {
-  const SETS = 7;
-  const arrBytes = SETS * 20;
-  for (let at = arrBytes; at + SETS * 4 <= d.length; at += 4) {
-    const ptrs: number[] = [];
-    for (let i = 0; i < SETS; i++) ptrs.push(u32(d, at + i * 4));
-    if (ptrs.some((p) => p < 0x80000000 || p >= 0x80800000)) continue;
-    const min = Math.min(...ptrs);
-    const vram = min - (at - arrBytes);
-    const offs = ptrs.map((p) => p - vram);
-    if (new Set(offs).size !== SETS) continue;
-    if (!offs.every((o) => o >= at - arrBytes && o < at && (o - (at - arrBytes)) % 20 === 0)) continue;
-    const sets = offs.map((o) => [0, 1, 2, 3, 4].map((k) => u32(d, o + k * 4)));
-    if (!sets.every((s) => s.every((id) => sizes.has(id) && sizes.has(id + 71)))) continue;
-    return { at, vram, sets };
+  for (let SETS = 12; SETS >= 7; SETS--) {
+    const arrBytes = SETS * 20;
+    for (let at = arrBytes; at + SETS * 4 <= d.length; at += 4) {
+      const ptrs: number[] = [];
+      for (let i = 0; i < SETS; i++) ptrs.push(u32(d, at + i * 4));
+      if (ptrs.some((p) => p < 0x80000000 || p >= 0x80800000)) continue;
+      const min = Math.min(...ptrs);
+      const vram = min - (at - arrBytes);
+      const offs = ptrs.map((p) => p - vram);
+      if (new Set(offs).size !== SETS) continue;
+      if (!offs.every((o) => o >= at - arrBytes && o < at && (o - (at - arrBytes)) % 20 === 0)) continue;
+      const sets = offs.map((o) => [0, 1, 2, 3, 4].map((k) => u32(d, o + k * 4)));
+      if (!sets.every((s) => s.every((id) => sizes.has(id) && sizes.has(id + 71)))) continue;
+      return { at, vram, sets };
+    }
   }
   return undefined;
 }

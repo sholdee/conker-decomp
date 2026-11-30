@@ -59,7 +59,7 @@ export interface Sky4Block {
 
 /**
  * The two blocks of this ROM: the one sky set whose face 1 starts 144 ids after face 0 (US, EU and debug: set 4;
- * the ECTS table, read as seven sets, has it at index 6), when all 144 files are 1536 bytes.
+ * the ECTS table has nine sets, and it is set 6 there), when all 144 files are 1536 bytes.
  */
 export function sky4Blocks(ex: Explorer, sizes: ReadonlyMap<number, number>): Sky4Block[] | undefined {
   const sets = levelDataTables(ex).skyTextureSets ?? [];

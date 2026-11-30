@@ -23,7 +23,8 @@
 // The statuses feed the counting rule of the texture index (types.ts): a texture that only a twin, a prototype or
 // its own structure reads counts as covered only when this module (or another) proves that the game never loads it.
 //
-// US only: the code constants below are US link-time ids, and the trace ran on the US ROM.
+// The code constants below are US link-time ids, and the trace ran on the US ROM. The two prototypes (debug and
+// ECTS) have their own tables, read from their own code: protocensus.ts. EU has none, so it gets no status.
 
 import { u16, u32 } from '../../../core/bytes.ts';
 import { fileTable } from '../../../core/romtable.ts';
@@ -32,6 +33,7 @@ import { parseSeqFile, looksLikeSeqFile } from '../../cutscene/seqfile.ts';
 import { TEXTURE_TABLES_SIZE } from '../../../runtime/tables.ts';
 import { findHudIcons, findPlaceValues } from '../hudtex.ts';
 import { sprite2dTiles } from '../sprite2dtex.ts';
+import { protoCensusOf, protoNeverLoadedProof, protoReachableIdsOnce } from './protocensus.ts';
 import type { EvidenceCtx, EvidenceModule, LoadStatus, Reading } from './types.ts';
 
 /** NUM_TEXTURES (include/conker/level.h): texture_getAddress returns 0x80000000 for an index at or above 0x1E52. */
@@ -531,9 +533,22 @@ export function parseIdRanges(s: string): Set<number> {
   return out;
 }
 
+/**
+ * The never-loaded statuses of a prototype: the textures that no call of that version's code can load
+ * (protocensus.ts). No trace ran on a prototype, so there is no 'loaded' status.
+ */
+function proto_status(ctx: EvidenceCtx): LoadStatus[] {
+  const p = protoCensusOf(ctx.ex.version.id);
+  const reach = p && protoReachableIdsOnce(ctx);
+  if (!p || !reach) return [];
+  const out: LoadStatus[] = [];
+  for (const id of ctx.sizes.keys()) if (!reach.has(id)) out.push({ id, status: 'never-loaded', proof: protoNeverLoadedProof(p, id) });
+  return out;
+}
+
 /** The load status of every US pool texture that the trace saw loaded or that no call site can load. */
 function census_status(ctx: EvidenceCtx): LoadStatus[] {
-  if (ctx.ex.version.id !== 'us') return [];
+  if (ctx.ex.version.id !== 'us') return proto_status(ctx);
   const reach = reachableIdsOnce(ctx);
   const loaded = parseIdRanges(LOADED_US);
   const out: LoadStatus[] = [];

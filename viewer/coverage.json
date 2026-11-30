@@ -934,14 +934,14 @@
     }
   },
   "debug": {
-    "identifiedPct": 97.8391,
-    "decodedPct": 94.733,
+    "identifiedPct": 99.6589,
+    "decodedPct": 95.483,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1450142,
-      "decoded": 63574225,
+      "undecoded": 228910,
+      "decoded": 64077557,
       "padding": 327597,
-      "dead": 0,
+      "dead": 717900,
       "code": 1653132,
       "meta": 103768
     },
@@ -996,10 +996,10 @@
       "texture": {
         "assets": 7808,
         "stored": 9576797,
-        "decodedStored": 8126739,
+        "decodedStored": 8630071,
         "unpacked": 16422677,
-        "coveredUnpacked": 14035504,
-        "deadUnpacked": 0,
+        "coveredUnpacked": 14780752,
+        "deadUnpacked": 1288692,
         "errors": 0
       },
       "particle-texture": {
@@ -1410,14 +1410,14 @@
     }
   },
   "ects": {
-    "identifiedPct": 97.3361,
-    "decodedPct": 83.0504,
+    "identifiedPct": 99.3152,
+    "decodedPct": 84.0417,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1787705,
-      "decoded": 55734150,
+      "undecoded": 459583,
+      "decoded": 56399461,
       "padding": 7113953,
-      "dead": 0,
+      "dead": 662811,
       "code": 2382064,
       "meta": 90992
     },
@@ -1463,10 +1463,10 @@
       "texture": {
         "assets": 8427,
         "stored": 9671887,
-        "decodedStored": 7884290,
+        "decodedStored": 8549601,
         "unpacked": 19848186,
-        "coveredUnpacked": 16075312,
-        "deadUnpacked": 0,
+        "coveredUnpacked": 17863600,
+        "deadUnpacked": 1210901,
         "errors": 0
       },
       "protoviews": {

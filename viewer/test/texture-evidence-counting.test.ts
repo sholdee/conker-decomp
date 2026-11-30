@@ -57,15 +57,24 @@ describe.skipIf(!hasRom('us'))('weak readings on US', () => {
 });
 
 describe('weak readings on the other versions', () => {
+  // EU has no load census, so nothing proves that its game never draws a texture. The two prototypes have their
+  // own census (evidence/protocensus.ts): a weak reading counts there with a never-loaded status of that version.
+  const COUNTED: Record<string, number> = { eu: 0, debug: 357, ects: 153 };
   for (const v of ALL) {
     if (v === 'us') continue;
-    it.skipIf(!hasRom(v))(`${v}: shown, never counted (the load proofs are about the US code)`, async () => {
+    it.skipIf(!hasRom(v))(`${v}: counted only with a load proof of that version`, async () => {
       const idx = textureIndex(await explorer(v));
       const all = [...idx.entries.values()].filter(weak);
       expect(all.length).toBeGreaterThan(300);
-      expect(all.filter((e) => e.unused).length).toBe(0);
-      expect(all.filter((e) => !e.uncounted).length).toBe(0);
-      expect([...idx.entries.values()].filter((e) => e.load?.length).length).toBe(0);
+      const counted = all.filter((e) => !e.uncounted);
+      expect(counted.length).toBe(COUNTED[v]);
+      expect(all.filter((e) => e.unused).length).toBe(COUNTED[v]);
+      // Every counted one has the census's never-loaded status, and no status says the game loads it.
+      for (const e of counted) expect(e.load?.map((s) => `${s.by}:${s.status}`), `tex ${e.index}`).toEqual(['census:never-loaded']);
+      const statuses = [...idx.entries.values()].filter((e) => e.load?.length);
+      if (v === 'eu') expect(statuses.length).toBe(0);
+      else expect(statuses.every((e) => e.load!.every((s) => s.by === 'census' && s.status === 'never-loaded'))).toBe(true);
+      expect(idx.issues.filter((x) => x.includes('contradict'))).toEqual([]);
     });
   }
 });
