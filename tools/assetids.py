@@ -3,7 +3,8 @@
 
     assetids.py [--repo DIR]           write the header and conker/assetsyms.<v>.txt
     assetids.py [--repo DIR] --check   fail if a committed file differs from what the inputs give, or if
-                                       an id in symbol form is not used in conker/src
+                                       the code of conker/src does not use an id in symbol form (a
+                                       mention in a comment or a string literal is not a use)
 
 DIR is the repository to read and write (default: the one this script is in). CI runs the base branch's
 copy of this script on the change's tree.
@@ -25,8 +26,15 @@ only with evidence (tools/RENAMING.md, "Asset ids").
 Inputs: config/compressed.<v>.yaml (only the order of the files, and their sizes to check the alignment
 of two lists) and config/assetids.txt (empty slots, version edits, the ids in symbol form, descriptive
 names; its header has the line forms). Nothing here reads the ROM. The versions are those of
-conker/include/version.h, oldest first. A version other than US is described only when its code is
-split (EU today); a version with no lines takes the US list unchanged.
+conker/include/version.h, oldest first. A version other than US is described once config/assetids.txt
+has a line for it (`empty`, `insert`, `drop` or `changed`), which is done when its code is split (EU
+today). The pool of a version that is not described is not known here, so the header stops its build
+with an #error (debug and ECTS today: their yaml lists have 7808 and 8427 files, US 7760), and there is
+no conker/assetsyms.<v>.txt for it. Their builds link no C today. In the enum's #if tests, a version
+that is not described counts as one that has every US file and no other.
+
+The text of the header's opening comment that names ids (the empty slots, each version's own files
+and the shift they give, the versions that are not described) is generated from config/assetids.txt.
 
 To describe another version (debug, ECTS):
 1. Add its lines to config/assetids.txt: `empty` (its empty slots, by its own ids), and its edits
@@ -34,7 +42,8 @@ To describe another version (debug, ECTS):
    `drop V US_ID N` for N US files from US_ID on that it does not have, and `changed V US_ID` for a US
    file whose bytes differ in that version (same id, other sizes).
 2. Run this script. It fails unless every pair of aligned files has the same compressed and
-   uncompressed sizes in the two yaml lists (or is marked changed) and the counts add up.
+   uncompressed sizes in the two yaml lists (or is marked changed) and the counts add up. The #error
+   for that version goes away.
 3. Check the values against that version's game (its gTextureRomSizes and the ids its code uses).
 A file that only some versions have goes under an #if on the ordered VERSION of version.h: an
 unbroken range of versions gives `VERSION >= VERSION_X`, `VERSION <= VERSION_X`, `VERSION == VERSION_X`
@@ -72,6 +81,8 @@ def read_inputs():
         try:
             if w[0] == "empty" and w[1] in VERSIONS and len(w) > 2:
                 EMPTY.setdefault(w[1], []).extend(int(x, 16) for x in w[2:])
+                if w[1] != "us":
+                    VERSION_LISTS.setdefault(w[1], {"edits": []})
             elif w[0] in ("insert", "drop") and w[1] in VERSIONS and w[1] != "us" and len(w) == 4:
                 VERSION_LISTS.setdefault(w[1], {"edits": []})["edits"].append((w[0], int(w[2], 16), int(w[3])))
             elif w[0] == "changed" and w[1] in VERSIONS and w[1] != "us" and len(w) == 3:
@@ -251,6 +262,95 @@ def described_versions():
     return [v for v in VERSIONS if v == "us" or v in VERSION_LISTS]
 
 
+NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve".split()
+
+
+def number(n):
+    return NUMBERS[n] if n < len(NUMBERS) else str(n)
+
+
+def names_of(keys):
+    keys = [name(k) for k in keys]
+    return keys[0] if len(keys) == 1 else ", ".join(keys[:-1]) + " and " + keys[-1]
+
+
+def head_text(rows):
+    """The paragraphs of the header's opening comment that follow from config/assetids.txt."""
+    empty = EMPTY.get("us", [])
+    first = (f"{number(len(empty)).capitalize()} {'id has' if len(empty) == 1 else 'ids have'} no file in US "
+             f"(size 0: {names_of(f'{i:04X}' for i in sorted(empty))}); the yaml lists have no line for "
+             f"{'it' if len(empty) == 1 else 'them'}, and {'it keeps its' if len(empty) == 1 else 'they keep their'} "
+             "place here.")
+    for v in VERSIONS:
+        if v in VERSION_LISTS and sorted(EMPTY.get(v, [])) != sorted(empty):
+            ids = ", ".join(f"0x{i:X}" for i in sorted(EMPTY.get(v, []))) or "none"
+            first += f" The empty slots of {v.upper()} are its ids {ids}."
+    later = ["The number in a name is the US file number, NOT the value in another version: a value follows "
+             "from the order alone."]
+    us_keys = [row[0] for row in rows if "us" in row[1]]
+    for v in [v for v in VERSIONS if v in VERSION_LISTS]:
+        own = [row[0] for row in rows if row[1] == {v}]
+        steps, shift = [], 0
+        for e in sorted((e for e in VERSION_LISTS[v]["edits"] if e[0] != "changed"), key=lambda e: e[1]):
+            shift += e[2] if e[0] == "insert" else -e[2]
+            steps.append((e[1] + (e[2] if e[0] == "drop" else 0), e[1], shift))  # (first US id it shifts, edit, shift)
+        parts = []
+        if own:
+            parts.append(f"{v.upper()} has {number(len(own))} file{'s' if len(own) > 1 else ''} of its own, "
+                         f"{names_of(own)} (named by {'their' if len(own) > 1 else 'its'} {v.upper()} "
+                         f"number{'s' if len(own) > 1 else ''})")
+        for e in sorted(e for e in VERSION_LISTS[v]["edits"] if e[0] == "drop"):
+            span = [f"{i:04X}" for i in range(e[1], e[1] + e[2])]
+            parts.append(f"{v.upper()} does not have {names_of(span) if len(span) <= 2 else f'{name(span[0])} to {name(span[-1])}'}")
+        changed = [f"{e[1]:04X}" for e in VERSION_LISTS[v]["edits"] if e[0] == "changed"]
+        if changed:
+            parts.append(f"{names_of(changed)} {'has' if len(changed) == 1 else 'have'} other bytes in {v.upper()} "
+                         "(the same file, the same place)")
+        if not steps:
+            if parts:
+                later.append("; ".join(parts) + ".")
+            continue
+        ranges = []
+        for k, (at, _, sh) in enumerate(steps):
+            word = "higher" if sh > 0 else "lower"
+            if k + 1 < len(steps):
+                end = f"{steps[k + 1][1] - 1:04X}"
+                where = f"from {name(f'{at:04X}')} to {name(end)}" if at < steps[k + 1][1] else None
+            else:
+                where = f"from {name(f'{at:04X}')} on" if at < len(us_keys) else None
+            if where and sh:
+                ranges.append(f"every id {where} is {abs(sh)} {word} than its US number")
+        sentence = "; ".join(parts)
+        if ranges:
+            sentence += (", so in " if sentence else f"In ") + f"{v.upper()} " + ", and ".join(ranges)
+        later.append(sentence + ".")
+    later.append("Write an asset id with its name, never as a number. A descriptive name extends the neutral one "
+                 "(ASSET_0A48_<TYPE>_<NAME>) and needs evidence (tools/RENAMING.md, \"Asset ids\").")
+    missing = [v if v == "debug" else v.upper() for v in VERSIONS if v not in described_versions()]
+    if missing:
+        later.append(f"config/assetids.txt does not describe {names_list(missing)} yet, so this header stops "
+                     f"{'its build' if len(missing) == 1 else 'their builds'} with #error (tools/assetids.py "
+                     "says how to add a version).")
+    return first, " ".join(later)
+
+
+def names_list(words):
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def wrap(text, width=101):
+    """The comment lines (" * ...") of a paragraph."""
+    out, line = [], ""
+    for word in text.split():
+        if line and len(line) + 1 + len(word) > width:
+            out.append(line)
+            line = word
+        else:
+            line = f"{line} {word}" if line else word
+    out.append(line)
+    return "".join(f" * {l}\n" for l in out)
+
+
 def values(rows, version):
     """{key: value in `version`}: the index of the id among the ids that version has."""
     out, n = {}, 0
@@ -266,24 +366,18 @@ HEAD = """\
  * The asset ids: one name for each file of the texture pool, in ROM order. The pool is the rzip files
  * packed back to back from compressed_ROM_START (game/Texture/TextureLoad/textureload.c); an id is the
  * index of its file, and gTextureRomSizes (game/Level/LevelModels/levelmodels.c) has one size per id.
- * Two ids have no file (size 0); the yaml lists have no line for them, and they keep their place here.
- *
+{first} *
  * Generated by tools/assetids.py from config/compressed.<v>.yaml and config/assetids.txt: do not edit
  * by hand.
  *
- * The number in a name is the US file number, NOT the value in another version: a value follows from
- * the order alone. EU has two files of its own, ASSET_EU_08B2 and ASSET_EU_08B3 (named by their EU
- * numbers), so in EU every id from ASSET_08B2 on is 2 higher than its US number. Write an asset id with
- * its name, never as a number. A descriptive name extends the neutral one (ASSET_0A48_<TYPE>_<NAME>) and
- * needs evidence (tools/RENAMING.md, "Asset ids").
- */
+{later} */
 #ifndef ASSETIDS_H
 #define ASSETIDS_H
 
 #include <ultra64.h>
 #include "version.h"
-
-enum AssetId {
+{error}
+enum AssetId {{
 """
 
 SYMS_HEAD = """\
@@ -327,7 +421,13 @@ def with_conditions(items, lines, fmt):
 def render():
     """{path relative to the repository: text} of every file this script writes."""
     rows = entries()
-    lines = [HEAD]
+    first, later = head_text(rows)
+    missing = set(VERSIONS) - set(described_versions())
+    error = ""
+    if missing:
+        error = (f"\n#if {condition(missing)}\n#error \"assetids.h does not describe this version yet: add its lines "
+                 "to config/assetids.txt (tools/assetids.py)\"\n#endif\n")
+    lines = [HEAD.format(first=wrap(first), later=wrap(later), error=error)]
     with_conditions([((key, comment), have) for key, have, comment in rows], lines,
                     lambda it: f"    {name(it[0])},{f' /* {it[1]} */' if it[1] else ''}\n")
     lines.append(SYMS_HEAD)
@@ -347,6 +447,14 @@ def render():
     return out
 
 
+COMMENT_OR_LITERAL = re.compile(r'//[^\n]*|/\*.*?(?:\*/|$)|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
+
+
+def code_only(text):
+    """The C text without its comments and string and character literals: a name there is not a use."""
+    return COMMENT_OR_LITERAL.sub(" ", text)
+
+
 def main():
     global REPO
     args = sys.argv[1:]
@@ -359,12 +467,14 @@ def main():
         bad = [p for p, t in files.items() if not (REPO / p).exists() or (REPO / p).read_text() != t]
         used = set()
         for f in sorted((REPO / "conker" / "src").rglob("*.[ch]")):
-            used |= set(re.findall(r"\bAssetSym_(\w+)", f.read_text(errors="replace")))
+            used |= set(re.findall(r"\bAssetSym_(\w+)", code_only(f.read_text(errors="replace"))))
         unused = [k for k in SYMBOLS if name(k, "") not in used]
+        fails = [f"{', '.join(bad)} differ from what tools/assetids.py writes; run it"] if bad else []
         if unused:
-            bad.append(f"{INPUTS} (ids in symbol form that conker/src does not use: {', '.join(unused)})")
-        if bad:
-            sys.exit(f"FAIL: {', '.join(bad)} differ from what tools/assetids.py writes; run it")
+            fails.append(f"{INPUTS} lists ids in symbol form that the code of conker/src does not use (a "
+                         f"comment or string is not a use): {', '.join(unused)}")
+        if fails:
+            sys.exit("FAIL: " + "\nFAIL: ".join(fails))
         print(f"OK: {', '.join(files)} are up to date")
     elif args:
         sys.exit(__doc__)
@@ -372,6 +482,10 @@ def main():
         for p, t in files.items():
             (REPO / p).write_text(t)
             print(f"wrote {p}")
+        missing = [v for v in VERSIONS if v not in described_versions()]
+        if missing:
+            print(f"NOTE: {INPUTS} does not describe {', '.join(missing)}: {HEADER} stops "
+                  f"{'its build' if len(missing) == 1 else 'their builds'} with #error")
 
 
 if __name__ == "__main__":

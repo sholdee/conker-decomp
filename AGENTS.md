@@ -227,11 +227,12 @@ Its inputs are `config/compressed.<v>.yaml` and `config/assetids.txt` (its heade
 - `insert`, `drop`, `changed`: each other version with a code split, relative to the US list. The script
   checks that the aligned files have the same sizes in both yaml lists. EU has one insert: two files
   before US file 0x8B2. A file that only some versions have goes under an `#if` on the ordered
-  `VERSION`. Debug and ECTS have no lines yet (their code has no split): add them when their code is
-  split, as the script's docstring says, and check the values against that version's
-  `gTextureRomSizes` and code.
+  `VERSION`. Debug and ECTS have no lines yet (their code has no split), so the header stops their
+  builds with `#error`: their pools differ from the US one (7808 and 8427 files in their yaml lists,
+  7760 in US). Add their lines when their code is split, as the script's docstring says, and check the
+  values against that version's `gTextureRomSizes` and code.
 - `symbol`: the ids in symbol form. Add one when code loads it with `lui`/`addiu`; `--check` fails on one
-  that `conker/src` does not use.
+  that the code of `conker/src` does not use (a mention in a comment or a string is not a use).
 - `name`: descriptive names (none yet).
 
 Run the script after a change to its inputs and commit its outputs with them. The gate's US job runs the
