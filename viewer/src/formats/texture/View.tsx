@@ -230,8 +230,8 @@ function TextureView(props: ViewProps<TextureValue>) {
         {override ? (
           <span class="badge warn">override</span>
         ) : v.deadData ? (
-          <span class="badge" title={`Identified dead texture data: the game never draws it (${v.load?.proof ?? ''}). The format is not proven; the reading shown is the best guess.`}>
-            dead data · format guessed
+          <span class="badge" title={`Identified dead texture data: the game never draws it (${v.load?.proof ?? ''}). The format is not proven; ${v.guess ? 'the reading shown is the best guess' : `the reading shown is not counted: ${v.uncounted ?? ''}`}.`}>
+            dead data · format not proven
           </span>
         ) : v.guess ? (
           <span class="badge warn" title="No use found in the game fits this file; not counted as covered">guessed</span>
@@ -251,6 +251,16 @@ function TextureView(props: ViewProps<TextureValue>) {
           </span>
         )}
         {!override && !v.guess && v.decidedBy && <span class="fine">decided by {v.decidedBy}</span>}
+        {!override && v.unreadTail && (
+          <span class="badge" title={`Bytes ${v.unreadTail.at.toLocaleString()} to the end are never read by the game: ${v.unreadTail.proof}`}>
+            dead tail from byte {v.unreadTail.at.toLocaleString()}
+          </span>
+        )}
+        {!override && v.unreadRows && (
+          <span class="badge" title={v.unreadRows.why}>
+            bytes {v.unreadRows.start.toLocaleString()}-{(v.unreadRows.end - 1).toLocaleString()} not counted
+          </span>
+        )}
         {v.load && (
           <span class="fine" title={v.load.proof}>
             {v.load.status === 'loaded' ? 'loaded by the game' : v.load.status === 'never-loaded' ? 'never loaded by the game' : 'loaded, never drawn'}
@@ -437,7 +447,7 @@ function ParticleView(props: ViewProps<ParticleValue>) {
         <div style={section}>
           <div class="fine" style={{ marginBottom: '6px' }}>
             Stored after frame {v.frames.length - 1}, past the table's frame count ({v.extraFrames.length})
-            {v.inUse ? '' : '; no level loads this file, so they are dead data'}
+            {v.inUse ? '' : '; no level loads this file, so they are never drawn (counted as padding)'}
           </div>
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             {v.extraFrames.map((f, i) => (

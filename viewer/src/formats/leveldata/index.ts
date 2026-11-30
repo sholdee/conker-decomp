@@ -273,7 +273,7 @@ export const unread7 = piece({
   title: 'Unread record 7',
   src: 'src/game/Aim/AimPoints/aimpoints.c:aim_loadPoints',
   claims: isPlacement(PLACEMENT.unread7),
-  // No code reads index 7 (no rom_load* call passes it): dead data. Its records have the AimPointDef shape (four
+  // No code reads index 7 (no rom_load* call passes it): never read, padding. Its records have the AimPointDef shape (four
   // floats, a fifth, a zero word), so they are shown as such, and counted as padding.
   read: (b, p) => {
     const q = newParts();

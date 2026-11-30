@@ -229,7 +229,7 @@ function InputView({ decoded }: ViewProps<ProtoInputValue>) {
         <DataTable maxHeight={420} cols={recordCols(true)} rows={rows} />
       </Card>
       {!!unread.length && (
-        <Card title={`Stored after record ${DEMO_RECORDS - 1}, never read (${unread.length}; dead data: the replay stops at record ${DEMO_RECORDS - 1}, counted as padding)`}>
+        <Card title={`Stored after record ${DEMO_RECORDS - 1}, never read (${unread.length}; the replay stops at record ${DEMO_RECORDS - 1}, counted as padding)`}>
           <DataTable maxHeight={300} cols={recordCols(false)} rows={unread} />
         </Card>
       )}

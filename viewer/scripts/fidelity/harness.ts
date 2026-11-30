@@ -151,8 +151,9 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
     const fileRects = v.mesh.materials.flatMap((m) => m.tiles.map((t) => ({ uls: t.uls, ult: t.ult, lrs: t.lrs, lrt: t.lrt })));
     const ticks = texScrollClock(scrolled, fileRects, spec.clock.tileSizes.map(rect), spec.clock.frames * 2);
     clockTicks = ticks;
-    // (runtimeFrame takes the scroll phase from frame * frameTicks)
-    if (ticks !== undefined) s0 = { ...s0, frame: ticks, frameTicks: 1 };
+    // (runtimeFrame takes the scroll phase from scrollTicks when it is set. The frame stays the frame count: the level
+    // tint counts frames, textureload.c:texture_updateTint)
+    if (ticks !== undefined) s0 = { ...s0, scrollTicks: ticks };
     else if (scrolled.length) warnings.push('clock: no tick count gives the tile sizes of the frame');
   }
   // The camera as light_pickLights reads it: the eye and a point ahead of it, from the game's view matrix (an N64

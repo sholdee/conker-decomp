@@ -23,7 +23,13 @@
 // The statuses feed the counting rule of the texture index (types.ts): a texture that only a twin, a prototype or
 // its own structure reads counts as covered only when this module (or another) proves that the game never loads it.
 //
-// US only: the code constants below are US link-time ids, and the trace ran on the US ROM.
+// US and EU. The code constants below are US link-time ids, and the trace ran on the US ROM. The EU code is the US
+// code relinked, with the differences of EU_CODE_CHANGES (none adds an id): test/texture-evidence-census-eu.test.ts
+// pairs every function of the two builds and checks each call site, each id source and each constant. EU numbers
+// the pool as US with two textures inserted at 0x8B2 (EU_POOL_INSERT), so the EU ids of the constants are the US
+// ids moved past the insert. The EU statuses rest on that static enumeration alone: no trace ran on EU.
+//
+// The two prototypes (debug and ECTS) have their own tables, read from their own code: protocensus.ts.
 
 import { u16, u32 } from '../../../core/bytes.ts';
 import { fileTable } from '../../../core/romtable.ts';
@@ -32,10 +38,56 @@ import { parseSeqFile, looksLikeSeqFile } from '../../cutscene/seqfile.ts';
 import { TEXTURE_TABLES_SIZE } from '../../../runtime/tables.ts';
 import { findHudIcons, findPlaceValues } from '../hudtex.ts';
 import { sprite2dTiles } from '../sprite2dtex.ts';
+import type { VersionId } from '../../../core/versions.ts';
+import { drawsImagePanel, protoCensusOf, protoNeverLoadedProof, protoReachableIdsOnce } from './protocensus.ts';
 import type { EvidenceCtx, EvidenceModule, LoadStatus, Reading } from './types.ts';
 
 /** NUM_TEXTURES (include/conker/level.h): texture_getAddress returns 0x80000000 for an index at or above 0x1E52. */
 export const NUM_TEXTURES = 0x1e52;
+
+/** The versions whose code the census enumerates: US (the decomp) and EU (the US code relinked, see the header). */
+export type CensusVersion = 'us' | 'eu';
+export const isCensusVersion = (v: VersionId): v is CensusVersion => v === 'us' || v === 'eu';
+
+/**
+ * The EU pool is the US pool with two files inserted at 0x8B2 (EU tex 0x8B2 and 0x8B3, the images of the EU-only
+ * HUD icons gHudIcons[93] and [92]): US file N is byte-identical to EU file N below 0x8B2 and to EU file N + 2 from
+ * 0x8B2 on (test/texture-evidence-census-eu.test.ts compares all 7760). EU NUM_TEXTURES is 0x1E54
+ * (texture_getAddress: `slti $at, $s0, 0x1E54`).
+ */
+export const EU_POOL_INSERT = { at: 0x8b2, count: 2 } as const;
+
+/** The id of US texture `id` in version `v` (the same bytes). */
+export const censusId = (v: CensusVersion, id: number): number => (v === 'eu' && id >= EU_POOL_INSERT.at ? id + EU_POOL_INSERT.count : id);
+
+/** NUM_TEXTURES of the version. */
+export const numTextures = (v: CensusVersion): number => (v === 'eu' ? NUM_TEXTURES + EU_POOL_INSERT.count : NUM_TEXTURES);
+
+/**
+ * The EU code differences in the functions of the load paths (every function that calls a loader or the draw
+ * functions that load, or reads one of the census's id tables): what changed and what it does to the path. The
+ * test finds every difference of those functions that is not a relocation (a call to the EU copy of the callee, an
+ * address the EU code builds for the same data, a texture id moved past EU_POOL_INSERT) and checks that it is in a
+ * function of this list, with this many instructions. Numbers and code-derived names only.
+ */
+export const EU_CODE_CHANGES: { fn: string; differ: number; what: string; path: string }[] = [
+  { fn: 'texture_getAddress', differ: 4, what: 'NUM_TEXTURES 0x1E52 -> 0x1E54 in the two bound checks (`slti $at, $s0, ...`)', path: 'the bound moves with the two inserted textures; nothing else changes' },
+  { fn: 'hud_drawClock', differ: 2, what: 'the clock divides gHudClockTime by 25 frames a second instead of 30 (PAL)', path: 'still &D_11AD + value % 10 (EU &D_11AF): the same ten ids (gHudClockTime is never negative on EU either: CLOCK_NOT_NEGATIVE)' },
+  { fn: 'hud_drawRadar', differ: 1, what: 'one alignment nop less at the end', path: 'none' },
+  { fn: 'func_151EBB50', differ: 16, what: 'PAL frame counts (thresholds 240, 300, 540, 600 become 200, 250, 450, 500) and one reordered branch', path: 'the same four hud_drawSprite calls with &D_89C and &D_85D' },
+  {
+    fn: 'hud_drawMenuOverlay',
+    differ: 160,
+    what: 'recompiled with one more test: menu 0, stop 1 and a new EU byte (0x800902A8) skip the stop image',
+    path: 'one fewer case draws gMenuStopImages[stop] (3 x 1); the same calls (hud_drawModeMenuOverlay, hud_updateCodeEntry, hud_drawSprite, hud_drawImagePanel), no new id',
+  },
+  {
+    fn: 'cutscene_handleEvent1',
+    differ: 83,
+    what: 'two time conversions use the PAL frame rate (a shift-and-add sequence instead of a multu), and the compiler orders the compare chain of the event switch differently',
+    path: 'the two gCutsceneAttachTexIds[u.partSet.texture] loads of event 0xD and the instructions around them are unchanged (the test checks them)',
+  },
+];
 
 /** How a call site gets its id: the domain that reachableIds() computes for it. */
 export type Provenance =
@@ -116,14 +168,62 @@ const CONST_IDS: [number, string][] = [
   ...[0xd14, 0xd16, 0xd17, 0xd10, 0xd11, 0xd12, 0x843, 0x887, 0x888, 0x7fb, 0x507, 0x508].map((id): [number, string] => [id, 'hudoverlay.c (code constant)']),
   ...[0x7d3, 0x7d4, 0x7fc, 0x7fd, 0x7f1, 0x7f2, 0x82f, 0x830, 0x80e, 0x80f].map((id): [number, string] => [id, 'hudoverlay.c (preload of the menu textures)']),
   ...[0xd13, 0xcf1, 0xcf2, 0xcf3].map((id): [number, string] => [id, 'playeroverlay.c (code constant)']),
+  // value is (gHudClockTime / 30) % 60 or / 60. C's % keeps the sign, but gHudClockTime is never negative
+  // (CLOCK_NOT_NEGATIVE), so value % 10 is 0..9: the nine ids below &D_11AD are not reached.
   ...Array.from({ length: 10 }, (_, k): [number, string] => [0x11ad + k, 'playeroverlay.c:hud_drawClock (&D_11AD + value % 10)']),
-  // value is (gHudClockTime / 30) % 60 or / 60, and C's % keeps the sign: nothing bounds gHudClockTime below 0 (a script
-  // word, misccmd.c command 2, or a cutscene s16 * 30, seqevents.c event 0x81), so value % 10 can be -9..-1.
-  ...Array.from({ length: 9 }, (_, k): [number, string] => [0x11a4 + k, 'playeroverlay.c:hud_drawClock (&D_11AD + value % 10, a negative gHudClockTime)']),
   [0x2c1, 'pendulum.c (&D_2C1)'],
   [0x1c0, 'pendulum.c (&D_1C0)'],
   ...Array.from({ length: 6 }, (_, k): [number, string] => [0x1673 + k, 'sky.c:env_drawSkyFace (&D_1673[colIdx * 3 + rowIdx - 10], rows 4-6, columns 2-3)']),
   [0xa48, 'overlay.c:screen_drawOverlay (D_A48)'],
+];
+
+/**
+ * Why hud_drawClock never loads the nine ids below &D_11AD. src: hud_drawClock (playeroverlay.c) loads &D_11AD +
+ * value % 10 with value = (gHudClockTime / 30) % 60, then / 60; a negative gHudClockTime would give -9..-1. Only two
+ * places write gHudClockTime (no .s file names it): misccmd.c:script_miscCommand opcode 2 (gHudClockTime = a[0]) and
+ * seqevents.c event 0x81 of type 5 (gHudClockTime = u.cmd.unk6 * 30, unk6 an s16). The cutscene events give 0-16
+ * and 270 (cutsceneClockValues). The script calls (clockScriptCalls; the interpreter sends a command to handler class
+ * (word >> 12) & 0xF, so script_miscCommand needs a word of class 15): the three calls with a constant class-15 word
+ * and opcode 2 are in task 163 (War Boss Countdown) and send bss[0], which holds only 3600, 8100, 30 (all constant
+ * stores) and the countDown builtin's result for a non-zero bss[0] (scriptinterp.s:func_150AE234: 1 when the count
+ * falls below 2 from 2 or more, 0 from 1, so never below 0 from a value of 1 or more); the BSS starts zeroed
+ * (taskset.c:script_allocTaskBss). The 22 calls with a variable command word and opcode 2 (or a variable opcode)
+ * send either a non-negative constant a[0] or a word whose class is not 15 (cutscene ids 0x1005, 0x100B, 0x100F,
+ * 0x101A, or 0x30FC-0x30FF in task 190), listed in CLOCK_VARIABLE_CALLS. The C callers of script_command pass
+ * classes 2, 3, 4 and 9 (0x2000 and 0x2000 | listpos with a u8 listpos, killrespawn.c and taskset.c; 0x30E4-0x30E7
+ * and 0x30F3-0x30FA, fogflash.c, levelhookoutsidemolehole.c and levelhookubend.c; 0x40xx; 0x9000), never 15.
+ * EU: the same calls at the same offsets of the same tasks (the census test runs the scan on both ROMs); its task 163
+ * stores the PAL counts 3000, 6750 and 25 in bss[0] instead, and its cutscenes give the same 0-16 and 270 seconds.
+ * The writers and the C callers of script_command are the US functions relinked (test/texture-evidence-census-eu.test.ts).
+ */
+export const CLOCK_NOT_NEGATIVE =
+  'gHudClockTime is never negative: its only writers are script_miscCommand opcode 2 (task 163 sends 3600, 8100, 30 and a countDown of a ' +
+  'positive count, which stops at 0; EU: 3000, 6750, 25; no other script call can reach that handler with a negative value) and cutscene ' +
+  'event 0x81 (0-16 and 270 seconds)';
+
+/**
+ * The script calls that can reach script_miscCommand with opcode 2 although their command word is a variable (asset,
+ * offset of the call, and why the clock cannot go negative). Reviewed by hand from the listings (formats/script); the
+ * census test checks that the ROM has exactly these calls.
+ */
+export const CLOCK_VARIABLE_CALLS: [string, number, string][] = [
+  ...[0x94, 0x368, 0x68c, 0x7d6, 0xb14, 0xb24, 0xb34].map((o): [string, number, string] => ['t/20/10', o, 'a[0] = 0x2000']),
+  ['t/20/27', 0x22c, 'the word is 0x100B or 0x101A (class 1); no a[0]'],
+  ...[0x452, 0x816, 0x9de, 0xb6e, 0xc84, 0xc94, 0xca4].map((o): [string, number, string] => ['t/20/44', o, 'a[0] = 0x2000']),
+  ['t/20/163', 0x8a, 'the word is bss[0x30][0..2] = 0, 0x1005, 0x100F (class 0 or 1)'],
+  ['t/20/163', 0x4b2, 'the word is bss[0x24][0..2] = 0x1005, 0, 0x1005 (class 0 or 1)'],
+  ['t/20/163', 0x4fc, 'the word is bss[0x30][0..2] (class 0 or 1); no a[0]'],
+  ['t/20/183', 0x3a7a, 'a[0] = 0x2000'],
+  ['t/20/187', 0x426e, 'a[0] = 0x2000'],
+  ['t/20/190', 0x457e, 'a[0] = 0x2000'],
+  ['t/20/190', 0x488e, 'the word is (0xFF - bss[0x24F8]) | 0x3000 with bss[0x24F8] = 0..3 (class 3)'],
+];
+
+/** The calls with a constant class-15 command word and opcode 2 (gHudClockTime = a[0]): task 163 only. */
+export const CLOCK_CONSTANT_CALLS: [string, number][] = [
+  ['t/20/163', 0x124],
+  ['t/20/163', 0x15e],
+  ['t/20/163', 0x33e],
 ];
 
 /** One hud_drawSprite call with gHudSprite: the texId its path sets, the tiles it draws and its frame arguments. */
@@ -155,7 +255,10 @@ const HUD_SPRITE_CONST_CALLS: HudSpriteCall[] = [
 ];
 
 /** US .data addresses. src: conker/build/conker.us.map */
-const US = { gHudDigitTextures: 0x80090074, gSkyTextureSets: 0x800891bc, gCutsceneAttachTexIds: 0x80090214, unit: 0x80090150 };
+const US = { gHudDigitTextures: 0x80090074, gPlaceValues: 0x8009009c, gCutsceneAttachTexIds: 0x80090214, unit: 0x80090150 };
+
+/** gHudDigitTextures ends where gPlaceValues starts (hudoverlay.c .data). */
+export const US_DIGITS_BEFORE_PLACE_VALUES = US.gPlaceValues - US.gHudDigitTextures;
 
 /** The HudSprite structs of texturetables.c (US addresses) and the grids their callers draw (hudoverlay.c, see hudtex.ts). */
 export const UNIT_HUD_SPRITES: [number, number][] = [
@@ -234,17 +337,22 @@ export function modelDlParts(b: Uint8Array): number[] | undefined {
  * draws gHudIcons[icon - 1] first, with that icon's own grid; icon 25 adds a pulse of 0..5 to the id).
  * The table ids are read from the ROM.
  *
- * The icon index stays inside gHudIcons (92 entries): textqueue.c:text_parseFormat takes it from the argument
+ * The icon index stays inside gHudIcons (92 entries, EU 94): textqueue.c:text_parseFormat takes it from the argument
  * after a '#' of the format. Game text holds no '#' (gameTextHasIconMarks below; the test checks it), so the
  * formats are the C literals "#" of frontend.c and hudoverlay.c, and their arguments are constants or bounded
  * state: gModeEntries[].nameText (+1) <= 48, -gOptionDescriptors[] <= 65, gOptionDescriptors kind and a setting
  * value <= 21, gMenuListCategory (0..8) + 0x42, gRoster[i] (>= 0, a controller) + 1, gTeamColorIds + 0x4C or 0x59
  * (<= 92), gPauseConfirm (0, 1). The stop index stays inside gMenuStopImages (menu 0 has 6 stops) and
- * D_800900D8 (menu 1 has 8): frontend.c wraps displayedStop to the menu's node count.
+ * D_800900D8 (menu 1 has 8): frontend.c wraps displayedStop to the menu's node count. EU: the same calls, and six more
+ * '#' calls in save_updateSettingsAndCodesPage with the constants 0x1A, 0x3B, 0x3C, 0x3E, 0x5D and 0x5E (icons 92 and
+ * 93 are the two EU-only images). Some of the EU functions are recompiled, so test/texture-evidence-census-eu-icons.test.ts
+ * reads every '#' icon from the EU code (test/iconargs.ts; the same reading of the US code is its control), the option
+ * menu's descriptor walk from the EU instructions and tables, and the stop map of the EU save_initMenu.
  */
 export function hudSpriteCalls(ctx: EvidenceCtx): HudSpriteCall[] {
   const d = ctx.ex.game.data;
-  const out: HudSpriteCall[] = [...HUD_SPRITE_CONST_CALLS];
+  const v = versionOf(ctx);
+  const out: HudSpriteCall[] = HUD_SPRITE_CONST_CALLS.map((c) => ({ ...c, texId: censusId(v, c.texId) }));
   if (!d) return out;
   const pv = findPlaceValues(d);
   if (pv !== undefined) {
@@ -269,15 +377,19 @@ export function hudSpriteCalls(ctx: EvidenceCtx): HudSpriteCall[] {
   return out;
 }
 
+/** The census version of the ROM; other versions get the US reading of everything (their statuses are never used). */
+const versionOf = (ctx: EvidenceCtx): CensusVersion => (isCensusVersion(ctx.ex.version.id) ? ctx.ex.version.id : 'us');
+
 /** reachableIds, computed once per ROM (the census and named.ts both read it). */
 export const reachableIdsOnce = (ctx: EvidenceCtx): Map<number, Set<string>> => ctx.ex.memo('texture-census:reach', () => reachableIds(ctx));
 
-/** Every id a call site can pass to texture_getAddress, with the sources that give it (US). */
+/** Every id a call site can pass to texture_getAddress, with the sources that give it (US and EU). */
 export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
   const { ex } = ctx;
+  const v = versionOf(ctx);
   const out = new Map<number, Set<string>>();
   const add = (id: number, why: string) => {
-    if (id < 0 || id >= NUM_TEXTURES) return;
+    if (id < 0 || id >= numTextures(v)) return;
     (out.get(id) ?? out.set(id, new Set()).get(id)!).add(why);
   };
   const d = ex.game.data;
@@ -359,16 +471,19 @@ export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
         for (const e of list ?? []) {
           // src: include/structs.h SeqEvent u.partSet {s8 action @4; s8 texture @5}, type 0xD
           if (e.type !== 0xd || (e.a4 !== 2 && e.a4 !== 3)) continue;
-          const o = at(US.gCutsceneAttachTexIds) + e.a5 * 4;
+          const o = unitAt + (US.gCutsceneAttachTexIds - US.unit) + e.a5 * 4;
           if (o >= 0 && o + 4 <= d.length) add(u32(d, o), `cutscene: ${a.id} part-set event, gCutsceneAttachTexIds[${e.a5}]`);
         }
     }
   }
 
   // 'const'
-  for (const [id, why] of CONST_IDS) add(id, `const: ${why}`);
+  for (const [id, why] of CONST_IDS) add(censusId(v, id), `const: ${why}${v === 'us' ? '' : ` (US id ${hex(id)})`}`);
   if (d) {
-    const o = at(US.gHudDigitTextures);
+    // gHudDigitTextures[10] is the hudoverlay.c word array right before gPlaceValues (US 0x80090074 and 0x8009009C;
+    // EU 0x80090424, the address EU hud_drawNumber builds), which findPlaceValues finds by its values.
+    const pv = findPlaceValues(d);
+    const o = pv === undefined ? -1 : pv - US_DIGITS_BEFORE_PLACE_VALUES;
     for (let k = 0; k < 10 && o >= 0; k++) add(u32(d, o + k * 4), `const: hudoverlay.c:hud_drawNumber (gHudDigitTextures[${k}])`);
   }
 
@@ -404,7 +519,7 @@ export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
   // + firstTex + rowIdx, 6 columns of 12 rows). The preload of mapbackground.c (gSkyTextureSets[set][0] + 0..359) is
   // dead (EXPANSION_PAK_DEAD) and gives no id.
   if (d) {
-    const o = at(US.gSkyTextureSets);
+    const o = ex.dataSymbol('gSkyTextureSets') ?? -1;
     for (let s = 0; s < 7 && o >= 0; s++) {
       const p = at(u32(d, o + s * 4));
       if (p < 0 || p + 20 > d.length) continue;
@@ -531,13 +646,34 @@ export function parseIdRanges(s: string): Set<number> {
   return out;
 }
 
-/** The load status of every US pool texture that the trace saw loaded or that no call site can load. */
+/**
+ * The never-loaded statuses of a prototype: the textures that no call of that version's code can load
+ * (protocensus.ts). No trace ran on a prototype, so there is no 'loaded' status.
+ */
+function proto_status(ctx: EvidenceCtx): LoadStatus[] {
+  const p = protoCensusOf(ctx.ex.version.id);
+  const reach = p && protoReachableIdsOnce(ctx);
+  if (!p || !reach) return [];
+  const out: LoadStatus[] = [];
+  for (const id of ctx.sizes.keys()) if (!reach.has(id)) out.push({ id, status: 'never-loaded', proof: protoNeverLoadedProof(p, id) });
+  return out;
+}
+
+/** The load status of every pool texture that the US trace saw loaded or that no call site can load (US and EU). */
 function census_status(ctx: EvidenceCtx): LoadStatus[] {
-  if (ctx.ex.version.id !== 'us') return [];
+  const v = ctx.ex.version.id;
+  if (!isCensusVersion(v)) return proto_status(ctx);
   const reach = reachableIdsOnce(ctx);
-  const loaded = parseIdRanges(LOADED_US);
+  const loaded = v === 'us' ? parseIdRanges(LOADED_US) : new Set<number>();
   const out: LoadStatus[] = [];
   const sites = CALL_SITES.length;
+  const sources =
+    'take their ids from display lists of banks 1, 3, 4 and 9, the words of texturetables.c, ' +
+    'code constants, the hud_drawSprite calls, 2D sprite tiles, the 72 tiles of each sky face, the bank 1 model texture tables and ' +
+    'bank 1D, and none gives it (the sky preload of collision_initMapBackground never runs: gExpansionPak is only ever cleared)';
+  // The nine ids below &D_11AD (EU &D_11AF): hud_drawClock would reach them only with a negative gHudClockTime.
+  const digits = censusId(v, 0x11ad);
+  const clock = (id: number) => (id >= digits - 9 && id < digits ? `hud_drawClock loads &D_11AD + value % 10 only for value 0..9 (${CLOCK_NOT_NEGATIVE}); ` : '');
   for (const id of ctx.sizes.keys()) {
     if (loaded.has(id)) out.push({ id, status: 'loaded', proof: `seen loaded by texture_getAddress in the dyntrace sweep (${SWEEP})` });
     else if (!reach.has(id))
@@ -545,24 +681,45 @@ function census_status(ctx: EvidenceCtx): LoadStatus[] {
         id,
         status: 'never-loaded',
         proof:
-          `no call of texture_getAddress can pass ${hex(id)}: the ${sites} call sites of texture_getAddress and texture_resolveDl ` +
-          '(evidence/census.ts CALL_SITES) take their ids from display lists of banks 1, 3, 4 and 9, the words of texturetables.c, ' +
-          'code constants, the hud_drawSprite calls, 2D sprite tiles, the 72 tiles of each sky face, the bank 1 model texture tables and ' +
-          'bank 1D, and none gives it (the sky preload of collision_initMapBackground never runs: gExpansionPak is only ever cleared); ' +
-          `not seen in the dyntrace sweep either (${SWEEP})`,
+          v === 'us'
+            ? `no call of texture_getAddress can pass ${hex(id)}: the ${sites} call sites of texture_getAddress and texture_resolveDl ` +
+              `(evidence/census.ts CALL_SITES) ${sources}; ${clock(id)}not seen in the dyntrace sweep either (${SWEEP})`
+            : `no call of the EU texture_getAddress can pass ${hex(id)}: the EU code has the ${sites} call sites of the US code ` +
+              '(evidence/census.ts CALL_SITES; the same functions relinked, and the EU code changes of EU_CODE_CHANGES add no id: ' +
+              `test/texture-evidence-census-eu.test.ts), which read this ROM's banks and .data: they ${sources}${clock(id) ? `; ${clock(id).slice(0, -2)}` : ''}`,
       });
   }
   return out;
 }
 
 /**
+ * Single-id TextureDescs of texturetables.c whose file holds more than the desc's image. Every load of a TextureDesc
+ * goes through spritedraw.c:sprite_setSharedTexture (called only by sprite_loadDescFrame and sprite_loadDescFrameAt;
+ * math_gfxLoadTextureFrame and quadfxdraw.s call those), which takes `addr` itself as the id when it is below
+ * 0x10000000 whatever the frame, and then sprite_loadTexture(.., frame 0, ..): one G_LOADBLOCK of the desc's
+ * width x height texels from the start of the file. So the bytes after that image are never read, when the desc is
+ * the only load path of the id (reachableIds gives just its addr word). US addresses (conker.us.map).
+ */
+export const SINGLE_ID_DESC_TAILS: { vram: number; name: string; via: string }[] = [
+  // src: texturetables.c:D_80091858 = { 0xEBF, 1, 0, 64, 64, 4, 0 } (I4 64x64); its only pointer is
+  // objectlist.c:gEffectAnimTextures[66] (one .word in the .rodata of objectlist.c)
+  { vram: 0x80091858, name: 'D_80091858', via: 'gEffectAnimTextures[66]' },
+];
+
+/**
+ * The readings of the census: the bank 1D images whose size is not whole tiles, the id after a bank 1D entry
+ * that only the image panel's second tile reaches, and the single-id TextureDescs whose files are longer than their
+ * image (SINGLE_ID_DESC_TAILS).
+ *
  * hud_drawImagePanel draws its bank 1D image as two 64x22 RGBA16 tiles (gHudImagePanelSprite). texinfo.ts reads the
  * entries whose size is whole tiles; this adds the others: a file of more than 0x1000 bytes gives both tiles, so the
  * game reads it as RGBA16 64 wide (the index takes the height from the size and notes it).
  */
 function census_readings(ctx: EvidenceCtx): Reading[] {
   const out: Reading[] = [];
-  const a = ctx.ex.retailAsset([0x1d]);
+  if (isCensusVersion(ctx.ex.version.id)) out.push(...solePathReadings(ctx));
+  // ECTS has no hud_drawImagePanel draw (protocensus.ts imagePanel): there bank 1D names no use.
+  const a = drawsImagePanel(ctx.ex.version.id) ? ctx.ex.retailAsset([0x1d]) : undefined;
   if (!a) return out;
   let b: Uint8Array;
   try {
@@ -571,22 +728,118 @@ function census_readings(ctx: EvidenceCtx): Reading[] {
     return out;
   }
   const tile = 64 * 22 * 2;
+  const reach = isCensusVersion(ctx.ex.version.id) ? reachableIdsOnce(ctx) : protoReachableIdsOnce(ctx);
   for (let i = 0; i + 1 < b.length; i += 2) {
     const id = u16(b, i);
     const size = ctx.sizes.get(id);
     if (!id || !size || size % tile === 0) continue;
     // hud_drawSprite: the second tile comes from the same file when more than 0x1000 bytes remain after the first
     const tiles = size > 0x1000 ? 2 : 1;
+    const rows = 22 * tiles, at = rows * 128;
     // src: hudoverlay.c:hud_drawImagePanel - gHudImagePanelSprite = { texId, 0x100, 64, 22, G_IM_FMT_RGBA, G_IM_SIZ_16b },
     // hud_drawSprite(.., 1, 2, ..): one dxt = 0 G_LOADBLOCK of 64 * 22 texels per tile, line 16 words
+    const src = `hudoverlay.c:hud_drawImagePanel (bank 1D entry ${i / 2}, gHudImagePanelSprite RGBA16 64x22, ${tiles} tile${tiles > 1 ? 's' : ''} from this file)`;
+    // The unread-tail rule (as for SINGLE_ID_DESC_TAILS): when the image panel is the only load path of the id (every
+    // source the census finds is a bank 1D entry), no load reads past these rows: as the entry's first tile it gives
+    // rows 0-21 and then, from a file over 0x1000 bytes, rows 22-43; as the second tile of the entry before it, rows
+    // 0-21. Otherwise the reading covers these rows, and the texture index leaves the rest out (an unread end).
+    const sole = !!reach && at < size && [...(reach.get(id) ?? [])].every((w) => w.startsWith('bank1d: ')) && (reach.get(id)?.size ?? 0) > 0;
     out.push({
       id,
       kind: 'code',
-      src: `hudoverlay.c:hud_drawImagePanel (bank 1D entry ${i / 2}, gHudImagePanelSprite RGBA16 64x22, ${tiles} tile${tiles > 1 ? 's' : ''} from this file)`,
-      info: ctx.plain(0, 2, 64, 22 * tiles),
-      note: `hud_drawImagePanel draws the first ${22 * tiles} rows`,
+      src,
+      info: ctx.plain(0, 2, 64, rows),
+      note: `hud_drawImagePanel draws the first ${rows} rows`,
+      tail: sole
+        ? {
+            at,
+            proof:
+              `the bank 1D image panel is the only load path of ${hex(id)} (every source the census finds is a bank 1D entry), and hud_drawSprite reads ` +
+              `at most ${rows} rows of 64 RGBA16 texels (${at} bytes) from it: two tiles from the file as an entry, one tile as the second tile of the entry before`,
+          }
+        : undefined,
     });
   }
+  return out;
+}
+
+/**
+ * Readings of textures whose every load path the census enumerates and whose every draw uses one tile (US and EU:
+ * the paths are those of the US code, and EU has the same load paths, see the header).
+ *  - The id after a bank 1D entry, reached only by hud_drawSprite's second tile of gHudImagePanelSprite: the first
+ *    file is over 0x1000 bytes (so the second tile normally comes from it), but a failed load of the first tile
+ *    (texture_getAddress returns 0x80000000 and leaves `remaining` unset) can step texId on to the next id, which the
+ *    second tile then loads and draws as RGBA16 64x22 (rows 0-21). The reading is those rows, RGBA16 64x22; the rest of
+ *    a longer file is an unread tail (Reading.tail: no load reads it).
+ *  - SINGLE_ID_DESC_TAILS: the desc's image from the start of the file; the rest is never read.
+ */
+export function solePathReadings(ctx: EvidenceCtx): Reading[] {
+  const out: Reading[] = [];
+  const reach = reachableIdsOnce(ctx);
+  const only = (id: number, test: (why: string) => boolean) => {
+    const w = reach.get(id);
+    return !!w && w.size > 0 && [...w].every(test);
+  };
+  const a = ctx.ex.retailAsset([0x1d]);
+  if (a) {
+    let b: Uint8Array | undefined;
+    try {
+      b = ctx.ex.unpacked(a);
+    } catch {
+      b = undefined;
+    }
+    const entries = new Set<number>();
+    for (let i = 0; b && i + 1 < b.length; i += 2) if (u16(b, i)) entries.add(u16(b, i));
+    for (const first of entries) {
+      const id = first + 1;
+      const size = ctx.sizes.get(id);
+      if (entries.has(id) || !size || size % 128 || !only(id, (w) => w.startsWith('bank1d: '))) continue;
+      // The one tile reads 64 x 22 texels (2816 bytes) from the start of the file; a longer file has an unread tail.
+      const tile = 64 * 22 * 2;
+      out.push({
+        id,
+        kind: 'code',
+        src: `hudoverlay.c:hud_drawImagePanel (the second tile of gHudImagePanelSprite RGBA16 64x22 after bank 1D image ${hex(first)}, hud_drawSprite)`,
+        info: ctx.plain(0, 2, 64, size > tile ? 22 : size / 128),
+        note: `the only load path of this id: hud_drawSprite's second tile steps to it when the load of ${hex(first)} fails; it draws rows 0-21`,
+        tail:
+          size > tile
+            ? {
+                at: tile,
+                proof:
+                  `the second tile of the image panel after bank 1D image ${hex(first)} is the only load path of ${hex(id)} (every source the census finds is that ` +
+                  `bank 1D entry), and it is one G_LOADBLOCK of 64 x 22 RGBA16 texels (${tile} bytes) from the start of the file`,
+              }
+            : undefined,
+      });
+    }
+  }
+  const d = ctx.ex.game.data;
+  const unitAt = ctx.tables.textureTablesAt;
+  if (d && unitAt >= 0)
+    for (const t of SINGLE_ID_DESC_TAILS) {
+      const o = unitAt + t.vram - US.unit;
+      if (o < 0 || o + 12 > d.length) continue;
+      // src: include/structs.h TextureDesc {u32 addr; u8 frameCount; u8 pad5; u16 width; u16 height; u8 fmt; u8 siz}
+      const id = u32(d, o), fc = d[o + 4], w = u16(d, o + 6), h = u16(d, o + 8), fmt = d[o + 10], siz = d[o + 11];
+      const size = ctx.sizes.get(id);
+      if (!size || fc > 1 || fmt > 4 || siz > 3 || !only(id, (why) => why === unitWordWhy(t.vram))) continue;
+      const info = ctx.plain(fmt, siz, w, h);
+      const at = (w * h * [4, 8, 16, 32][siz]) / 8;
+      if (fmt === 2 || at >= size) continue;
+      out.push({
+        id,
+        kind: 'table',
+        src: `texturetables.c:${t.name} (TextureDesc, ${t.via}), frame 0`,
+        info,
+        tail: {
+          at,
+          proof:
+            `${t.name} is the only load path of ${hex(id)} (its addr word is the only source the census finds), and every TextureDesc load ` +
+            `(sprite_setSharedTexture, then sprite_loadTexture with frame 0) reads ${at} bytes from the start of the file`,
+        },
+      });
+    }
   return out;
 }
 

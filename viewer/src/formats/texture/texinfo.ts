@@ -24,13 +24,13 @@ import { rzipSize } from '../../core/rzip.ts';
 import { walkTextureState, type TileUse } from '../../n64/texwalk.ts';
 import { FMT, SIZ, SIZ_BITS, formatName, paletteBytes, validFormat, type TlutType } from '../../n64/texels.ts';
 import type { DlImage, DlTile } from '../../n64/dl.ts';
-import { CODE_TEXTURE_TABLES, CODE_TEXTURES, codeTextureId } from './codetex.ts';
+import { CODE_TEXTURE_TABLES, CODE_TEXTURES, codeReadingId, codeTextureId, PROTO_CODE_TEXTURES } from './codetex.ts';
 import { readGameTables, TEXTURE_TABLES_SIZE, textureWord } from '../../runtime/tables.ts';
 import { hudSpriteDraws } from './hudtex.ts';
 import { sprite2dTiles } from './sprite2dtex.ts';
 import { CODE_BINDS, codeBindIds, codeBindModel, runtimeTextureUses } from './runtimetex.ts';
 import { decodeTexture, roughness } from './decode.ts';
-import { loadVerdict, provenNotDrawn, WEAK_KINDS, type Doubt, type EvidenceCtx, type EvidenceModule, type LoadStatus } from './evidence/types.ts';
+import { loadVerdict, provenNotDrawn, WEAK_KINDS, type Doubt, type EvidenceCtx, type EvidenceModule, type LoadStatus, type UnreadTail } from './evidence/types.ts';
 import { sky4 } from './evidence/sky4.ts';
 import { hudfront } from './evidence/hudfront.ts';
 import { named } from './evidence/named.ts';
@@ -38,6 +38,7 @@ import { twins } from './evidence/twins.ts';
 import { mipchain } from './evidence/mipchain.ts';
 import { ciplain } from './evidence/ciplain.ts';
 import { census } from './evidence/census.ts';
+import { drawsImagePanel } from './evidence/protocensus.ts';
 
 /**
  * The evidence modules (evidence/*.ts), run after the sources below and before the readings are resolved. One line
@@ -142,6 +143,8 @@ export interface Evidence {
    * to decide it (not even by taking the height from the size).
    */
   misfit?: boolean;
+  /** The reading covers the first `tail.at` bytes; no load of the game reads the rest (evidence/types.ts Reading.tail). */
+  tail?: UnreadTail;
 }
 
 export interface TexIndexEntry {
@@ -172,6 +175,13 @@ export interface TexIndexEntry {
    * (loadVerdict), so that no draw can read it another way.
    */
   unused?: string;
+  /** The deciding reading covers the first `at` bytes; the rest is never read by the game (identified dead data). */
+  unreadTail?: UnreadTail;
+  /**
+   * Bytes of the reading that no use found reads (the height came from the file size, and the uses of the deciding
+   * rank load fewer rows): not counted as covered, and not dead data (nothing proves that no load reads them).
+   */
+  unreadRows?: { start: number; end: number; why: string };
 }
 
 /** One entry of gParticleTexInfos (include/structs.h ParticleTexInfo). */
@@ -269,10 +279,16 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
   const sizes = new Map<number, number>();
   for (const t of ex.pool?.items ?? []) if (!t.empty) sizes.set(t.index, rzipSize(ex.rom, t.rom.start));
   const ev = new Map<number, Evidence[]>();
-  const add = (id: number, kind: EvidenceKind, src: string, info: TexInfo, note?: string, misfit?: boolean) => {
+  const add = (id: number, kind: EvidenceKind, src: string, info: TexInfo, note?: string, misfit?: boolean, tail?: UnreadTail) => {
     const size = sizes.get(id);
     if (size === undefined || info.w <= 0 || info.h <= 0 || info.w > 1024 || info.h > 1024) return;
     const list = ev.get(id) ?? ev.set(id, []).get(id)!;
+    // A reading with an unread tail fits when it takes exactly the bytes before the tail (no mip chain is added).
+    if (tail) {
+      const fits = tail.at > 0 && tail.at < size && infoBytes(info) === tail.at;
+      if (list.length < 24) list.push({ kind, src, info, fits, uses: 1, note, tail: fits ? tail : undefined });
+      return;
+    }
     // A width that does not fill whole 64-bit TMEM words (a 1-texel-wide RGBA16 Texture, say) still has its
     // rows stored a TMEM row apart: read the whole stored row, so no stored texel goes unread.
     if (info.layout === 'plain' && info.stride * 8 > info.w * SIZ_BITS[info.siz] && info.interleaved) {
@@ -319,9 +335,10 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
   }
   // src: game/Hud/HudOverlay/hudoverlay.c:hud_drawImagePanel - the ids of bank 1D are drawn through
   // gHudImagePanelSprite (RGBA16, 64x22) by hud_drawSprite, which streams a bigger texture as stacked 64x22 tiles.
+  // ECTS has no hud_drawImagePanel draw (evidence/protocensus.ts imagePanel), so there bank 1D names no use.
   const panel = ex.retailNode([0x1d]);
   const panelAsset = ex.retailAsset([0x1d]);
-  if (panel && !panel.isTable && !panel.empty && panelAsset) {
+  if (panel && !panel.isTable && !panel.empty && panelAsset && drawsImagePanel(ex.version.id)) {
     try {
       const b = ex.unpacked(panelAsset);
       for (let i = 0; i + 1 < b.length; i += 2) {
@@ -347,13 +364,17 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     }
   };
   // The ids the code names itself (codetex.ts), each with the tile setup of its call site.
+  // A prototype gets the reading only where its own code draws the texture (codetex.ts CODE_TEXTURES_NOT_DRAWN).
   for (const c of CODE_TEXTURES) {
-    const first = codeTextureId(ex.version.id, c.id);
+    const first = codeReadingId(ex.version.id, c.id);
     if (first === undefined) continue;
     const one = plainInfo(c.fmt, c.siz, c.w, c.h);
     if (!c.tiles) add(first, 'code', c.src, one);
     else addTiles(first, one, c.tiles, c.src);
   }
+  // The textures that only a prototype's own code draws, with its tile setup (codetex.ts PROTO_CODE_TEXTURES).
+  for (const c of PROTO_CODE_TEXTURES[ex.version.id] ?? [])
+    for (let k = 0; k < c.count; k++) add(c.id + k, 'code', `${c.src} (frame ${k})`, plainInfo(c.fmt, c.siz, c.w, c.h));
   // Id words of texturetables.c that code loads with its own tile setup.
   {
     const tables = readGameTables(ex.game, ex.version);
@@ -485,7 +506,7 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     const ctx: EvidenceCtx = { ex, sizes, tables: readGameTables(ex.game, ex.version), dataVram, plain: plainInfo };
     for (const m of EVIDENCE_MODULES) {
       try {
-        for (const r of m.readings(ctx)) add(r.id, r.kind, r.src, r.info, r.note);
+        for (const r of m.readings(ctx)) add(r.id, r.kind, r.src, r.info, r.note, undefined, r.tail);
         for (const s of m.status?.(ctx) ?? []) if (sizes.has(s.id)) (loads.get(s.id) ?? loads.set(s.id, []).get(s.id)!).push({ ...s, by: m.key });
         for (const d of m.doubts?.(ctx) ?? []) if (sizes.has(d.id)) (doubts.get(d.id) ?? doubts.set(d.id, []).get(d.id)!).push({ ...d, by: m.key });
       } catch (e) {
@@ -507,6 +528,7 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     const notes: string[] = [];
     let pick: Evidence | undefined;
     let conflict: string | undefined;
+    let unreadRows: TexIndexEntry['unreadRows'];
     for (const rank of EVIDENCE_RANKS) {
       const fitting = list.filter((e) => rank.includes(e.kind) && e.fits);
       if (fitting.length) {
@@ -529,6 +551,16 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
         if (per > 0 && size > pal && (size - pal) % per === 0) {
           const info = { ...e.info, h: (size - pal) / per };
           notes.push(`height ${info.h} taken from the file size (${e.src} says ${e.info.h})`);
+          // The unread-tail rule: a use reads only its rows. When every use of this shape reads fewer rows than the
+          // file holds, the rows after them are read by no use found. They are not counted (no proof says that no
+          // load reads them, so they are not dead data either).
+          const same = list.filter((x) => !WEAK_KINDS.includes(x.kind) && x.info.frames === 1 && x.info.fmt === e.info.fmt && x.info.siz === e.info.siz && x.info.w === e.info.w && x.info.stride === e.info.stride && x.info.layout === e.info.layout);
+          const drawn = same.length ? Math.max(...same.map((x) => x.info.h)) : info.h;
+          if (drawn < info.h) {
+            const why = `the uses read rows 0-${drawn - 1} (${drawn * per} bytes${pal ? ' and the palette' : ''}); no use found reads rows ${drawn}-${info.h - 1} (bytes ${drawn * per}-${info.h * per - 1}): not counted`;
+            unreadRows = { start: drawn * per, end: info.h * per, why };
+            notes.push(why);
+          }
           pick = { ...e, info, fits: true };
           break;
         }
@@ -558,7 +590,8 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
         else if (doubt?.length) uncounted = `${label}, and the reading is in doubt (${doubt.map((d) => d.why).join('; ')}): not counted as covered`;
         else unused = v.why;
       }
-      entries.set(id, { index: id, size, info: pick.info, guess: false, conflict, decidedBy: pick.kind, evidence: list, notes, load, doubts: doubt, uncounted, unused });
+      if (pick.tail) notes.push(`bytes ${pick.tail.at}-${size - 1} are never read by the game: ${pick.tail.proof}`);
+      entries.set(id, { index: id, size, info: pick.info, guess: false, conflict, decidedBy: pick.kind, evidence: list, notes, load, doubts: doubt, uncounted, unused, unreadTail: pick.tail, unreadRows });
       stats[pick.kind] = (stats[pick.kind] ?? 0) + 1;
       if (uncounted) stats.uncounted = (stats.uncounted ?? 0) + 1;
       if (conflict) stats.conflict = (stats.conflict ?? 0) + 1;
@@ -805,24 +838,28 @@ export function imageReading(img: DlImage, tile: DlTile | undefined, ownPalette:
 }
 
 /**
- * gSkyTextureSets (game/Env/Sky/sky.c): 7 pointers to 5-entry s32 arrays of first tile ids, the arrays
- * laid out just before the pointer table. Found by that shape, which also gives the .data VRAM base.
+ * gSkyTextureSets (game/Env/Sky/sky.c): pointers to 5-entry s32 arrays of first tile ids, the arrays laid out
+ * just before the pointer table. Found by that shape, which also gives the .data VRAM base. US, EU and debug have
+ * 7 sets. ECTS has 9: its collision_initMapBackground and env_drawSkybox index the table at 0x8006FD54 with
+ * LevelHeader.skyTextureSet, and nine pointers to nine arrays lie there (evidence/protocensus.ts). The largest
+ * count that has the shape wins: a search for seven takes only part of the ECTS table.
  */
 function findSkySets(d: Uint8Array, sizes: Map<number, number>): { at: number; vram: number; sets: number[][] } | undefined {
-  const SETS = 7;
-  const arrBytes = SETS * 20;
-  for (let at = arrBytes; at + SETS * 4 <= d.length; at += 4) {
-    const ptrs: number[] = [];
-    for (let i = 0; i < SETS; i++) ptrs.push(u32(d, at + i * 4));
-    if (ptrs.some((p) => p < 0x80000000 || p >= 0x80800000)) continue;
-    const min = Math.min(...ptrs);
-    const vram = min - (at - arrBytes);
-    const offs = ptrs.map((p) => p - vram);
-    if (new Set(offs).size !== SETS) continue;
-    if (!offs.every((o) => o >= at - arrBytes && o < at && (o - (at - arrBytes)) % 20 === 0)) continue;
-    const sets = offs.map((o) => [0, 1, 2, 3, 4].map((k) => u32(d, o + k * 4)));
-    if (!sets.every((s) => s.every((id) => sizes.has(id) && sizes.has(id + 71)))) continue;
-    return { at, vram, sets };
+  for (let SETS = 12; SETS >= 7; SETS--) {
+    const arrBytes = SETS * 20;
+    for (let at = arrBytes; at + SETS * 4 <= d.length; at += 4) {
+      const ptrs: number[] = [];
+      for (let i = 0; i < SETS; i++) ptrs.push(u32(d, at + i * 4));
+      if (ptrs.some((p) => p < 0x80000000 || p >= 0x80800000)) continue;
+      const min = Math.min(...ptrs);
+      const vram = min - (at - arrBytes);
+      const offs = ptrs.map((p) => p - vram);
+      if (new Set(offs).size !== SETS) continue;
+      if (!offs.every((o) => o >= at - arrBytes && o < at && (o - (at - arrBytes)) % 20 === 0)) continue;
+      const sets = offs.map((o) => [0, 1, 2, 3, 4].map((k) => u32(d, o + k * 4)));
+      if (!sets.every((s) => s.every((id) => sizes.has(id) && sizes.has(id + 71)))) continue;
+      return { at, vram, sets };
+    }
   }
   return undefined;
 }
@@ -853,10 +890,19 @@ function scanDataTables(
     // A one-row texture (gEffectTextures[120], 0xB39: I8 256x1 for a 128-byte file, loaded with
     // math_gfxLoadTextureFrame by charactertrail.c and ribbontrail.c) is a run of texels, so the file is the
     // start of that row, read as the desc says; the load reads the rest of the row from past the file.
+    // The same holds for a file shorter than the first row of a taller image (gEffectTextures[32], 0x4B8: IA8
+    // 64x64 for a 1-byte file): every texel of the file is in row 0, whatever the row length, so the reading
+    // does not depend on the width. The load reads the rest of the image from past the file.
     const size = sizes.get(id)!;
+    const bits = SIZ_BITS[one.siz];
+    const rowBytes = (one.w * bits) / 8;
     if (one.h === 1 && one.layout === 'plain' && one.fmt !== FMT.CI && size < infoBytes(one) && size % 8 === 0) {
-      const n = (size * 8) / SIZ_BITS[one.siz];
+      const n = (size * 8) / bits;
       add(id, 'table', `${src} (one row of ${one.w} texels; the file holds the first ${n})`, plainInfo(one.fmt, one.siz, n, 1));
+    } else if (one.h > 1 && one.layout === 'plain' && one.fmt !== FMT.CI && size < rowBytes && (size * 8) % bits === 0) {
+      const n = (size * 8) / bits;
+      // One stored row of exactly the file's bytes (stride = size: no TMEM padding to read, the file ends first).
+      add(id, 'table', `${src} (row 0 of ${one.w} texels; the file holds the first ${n})`, { ...plainInfo(one.fmt, one.siz, n, 1), stride: size });
     }
   };
   const ptrList = (p: number, n: number): number[] | undefined => {

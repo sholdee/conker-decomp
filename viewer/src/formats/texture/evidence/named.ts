@@ -27,10 +27,10 @@ import { textureWord, type GameTables } from '../../../runtime/tables.ts';
 import { parseSeqFile } from '../../cutscene/seqfile.ts';
 import type { TexInfo } from '../texinfo.ts';
 import { paddedRowBytes, type EvidenceCtx, type EvidenceModule, type LoadStatus, type Reading } from './types.ts';
-import { reachableIdsOnce, unitWordWhy } from './census.ts';
+import { isCensusVersion, reachableIdsOnce, unitWordWhy } from './census.ts';
 
 /** US addresses of the texturetables.c words this module reads (read from each ROM with textureWord). */
-export const D_80090214_US = 0x80090214;
+export const gCutsceneAttachTexIds_US = 0x80090214;
 export const D_800917B8_US = 0x800917b8;
 export const D_800917BC_US = 0x800917bc;
 /** gPartSets: 175 PartSet {const PartDef *parts; u8 count} (src/game/Collision/PartSets/partsets.c). */
@@ -253,7 +253,7 @@ function findCutsceneBinds(ex: Explorer, tables: GameTables, models: Map<string,
           if (!att) continue;
           const model = `t/9/${att.model}`;
           const retail = ex.retailAsset([0x09, att.model]);
-          out.push({ cutscene: a.id, track: t, kind: 'partset', seg: e.a4 === 2 ? 6 : 7, index: e.a5, set, model: retail?.id ?? model, id: textureWord(tables, D_80090214_US + e.a5 * 4) });
+          out.push({ cutscene: a.id, track: t, kind: 'partset', seg: e.a4 === 2 ? 6 : 7, index: e.a5, set, model: retail?.id ?? model, id: textureWord(tables, gCutsceneAttachTexIds_US + e.a5 * 4) });
         }
       }
     }
@@ -391,9 +391,12 @@ export function partSetPicks(ex: Explorer): Set<number> {
 
 function statuses(ctx: EvidenceCtx): LoadStatus[] {
   const out: LoadStatus[] = [];
-  // The proofs below are about the US code (the decomp): which functions read gCutsceneAttachTexIds and D_800917BC. The other
-  // versions have no decomp to check that against, so they get no status.
-  if (ctx.ex.version.id !== 'us') return out;
+  // The proofs below are about the US code (the decomp): which functions read gCutsceneAttachTexIds and D_800917BC. EU has the
+  // same readers (the US functions relinked: test/texture-evidence-census-eu.test.ts). The prototypes have no
+  // decomp to check that against, so they get no status.
+  const v = ctx.ex.version.id;
+  if (!isCensusVersion(v)) return out;
+  const eu = v === 'eu' ? ' (EU: the same code, relinked; test/texture-evidence-census-eu.test.ts)' : '';
   const words = ctx.tables.textureWords;
   if (!words) return out;
   const uses = (id: number) => words.reduce((n, w) => n + (w === id ? 1 : 0), 0);
@@ -407,14 +410,14 @@ function statuses(ctx: EvidenceCtx): LoadStatus[] {
   // gCutsceneAttachTexIds: only seqevents.c reads it (event 0xD actions 2 / 3, index u.partSet.texture).
   const picked = partSetPicks(ctx.ex);
   for (let k = 0; k < 5; k++) {
-    const id = textureWord(ctx.tables, D_80090214_US + k * 4);
-    if (id === undefined || picked.has(k) || uses(id) !== 1 || !onlyFrom(id, D_80090214_US + k * 4)) continue;
+    const id = textureWord(ctx.tables, gCutsceneAttachTexIds_US + k * 4);
+    if (id === undefined || picked.has(k) || uses(id) !== 1 || !onlyFrom(id, gCutsceneAttachTexIds_US + k * 4)) continue;
     out.push({
       id,
       status: 'never-loaded',
       proof:
         `gCutsceneAttachTexIds[${k}] is the only texturetables.c word that names it, and no other source of ids gives it (census.ts); only seqevents.c reads gCutsceneAttachTexIds (event 0xD actions 2 and 3, ` +
-        `att->seg6Id / seg7Id = gCutsceneAttachTexIds[u.partSet.texture]), and no event of the ${new Set([...picked]).size ? 'cutscene files picks it (they pick ' + [...picked].sort((a, b) => a - b).join(', ') + ')' : 'cutscene files picks any'}`,
+        `att->seg6Id / seg7Id = gCutsceneAttachTexIds[u.partSet.texture])${eu}, and no event of the ${new Set([...picked]).size ? 'cutscene files picks it (they pick ' + [...picked].sort((a, b) => a - b).join(', ') + ')' : 'cutscene files picks any'}`,
     });
   }
   // D_800917BC[7]: static in texturetables.c (a data-only unit), after D_800917B8 = the dino arena's UV wobble texture.
@@ -429,7 +432,7 @@ function statuses(ctx: EvidenceCtx): LoadStatus[] {
         status: 'never-loaded',
         proof:
           `D_800917BC[${k}] is the only texturetables.c word that names it, and no other source of ids gives it (census.ts); D_800917BC is static in that data-only unit, no .data word points ` +
-          `into it, and the code reads only D_800917B8 before it, by value (uvwobble.c:texture_addUvWobble, levelsetupdinoarena.c)`,
+          `into it, and the code reads only D_800917B8 before it, by value (uvwobble.c:texture_addUvWobble, levelsetupdinoarena.c)${eu}`,
       });
     }
   return out;

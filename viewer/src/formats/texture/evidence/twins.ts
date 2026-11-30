@@ -20,9 +20,12 @@
 // counted as covered only when a load status proves the US game never draws it (texinfo.ts WEAK_KINDS): a copy
 // that the US game loaded through a path that is not found yet could be read with another tile.
 //
-// The US rows only: the other ROMs decide their own copies.
+// US and EU: the EU pool holds every US file, at the US id or 2 past it (census.ts EU_POOL_INSERT), so each row
+// reads the EU file with the US id moved the same way, and a US twin is an EU twin moved the same way (the EU game
+// decides it with the same reading: test/texture-evidence-twins.test.ts). The prototypes decide their own copies.
 
 import type { EvidenceKind } from '../texinfo.ts';
+import { censusId, isCensusVersion } from './census.ts';
 import { hexId4 as hexId, type Doubt, type EvidenceModule, type Reading } from './types.ts';
 
 /** The decoded format names the rows use, as [G_IM_FMT, G_IM_SIZ]. */
@@ -235,7 +238,9 @@ export const NEAR_TWINS: { id: number; twin: number; kind: EvidenceKind; format:
 export const twins: EvidenceModule = {
   key: 'twins',
   readings(ctx) {
-    if (ctx.ex.version.id !== 'us') return [];
+    const v = ctx.ex.version.id;
+    if (!isCensusVersion(v)) return [];
+    const here = (id: number) => censusId(v, id);
     const out: Reading[] = [];
     const bytes = (id: number) => {
       try {
@@ -244,7 +249,9 @@ export const twins: EvidenceModule = {
         return undefined;
       }
     };
-    for (const [id, rom, twin, kind, format, w, h, mips, src] of TWINS) {
+    for (const [usId, rom, usTwin, kind, format, w, h, mips, src] of TWINS) {
+      const id = here(usId);
+      const twin = rom === 'us' ? here(usTwin) : usTwin;
       const size = ctx.sizes.get(id);
       const [fmt, siz] = FORMATS[format];
       if (size === undefined) continue;
@@ -256,12 +263,16 @@ export const twins: EvidenceModule = {
       out.push({
         id,
         kind: rom === 'us' ? 'same-bytes' : 'prototype',
-        src: `${ROM_NAMES[rom]} tex ${hexId(twin)} (byte-identical), decided by ${kind}: ${src}${rom === 'us' ? '' : ` (${ROM_NAMES[rom]} numbering)`}`,
+        src:
+          rom === 'us' && v === 'eu'
+            ? `EU tex ${hexId(twin)} (byte-identical; US tex ${hexId(usTwin)}), decided by ${kind}: ${src} (US numbering)`
+            : `${ROM_NAMES[rom]} tex ${hexId(twin)} (byte-identical), decided by ${kind}: ${src}${rom === 'us' ? '' : ` (${ROM_NAMES[rom]} numbering)`}`,
         info: { ...ctx.plain(fmt, siz, w, h), mips },
       });
     }
     for (const n of NEAR_TWINS) {
-      const a = bytes(n.id), b = bytes(n.twin);
+      const id = here(n.id), twin = here(n.twin);
+      const a = bytes(id), b = bytes(twin);
       const [fmt, siz] = FORMATS[n.format];
       const pal = siz === 1 ? 0x200 : 0x20;
       if (!a || !b || a.length !== b.length || a.length <= pal) continue;
@@ -269,9 +280,9 @@ export const twins: EvidenceModule = {
       for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) differ += k < a.length - pal ? 1 : Infinity;
       if (differ > n.differ) continue;
       out.push({
-        id: n.id,
+        id,
         kind: 'structure',
-        src: `the palette and all but ${n.differ} texel bytes of US tex ${hexId(n.twin)} (decided by ${n.kind}: ${n.src}); the interleave test passes at width ${n.w} and fails at ${n.failsAt}`,
+        src: `the palette and all but ${n.differ} texel bytes of ${v === 'us' ? 'US' : 'EU'} tex ${hexId(twin)} (decided by ${n.kind}: ${n.src}${v === 'us' ? '' : ', US numbering'}); the interleave test passes at width ${n.w} and fails at ${n.failsAt}`,
         info: ctx.plain(fmt, siz, n.w, n.h),
       });
     }
@@ -280,7 +291,8 @@ export const twins: EvidenceModule = {
   // A dropped id has byte-identical copies that a ROM reads in two ways. Whatever another module reads from the
   // file's structure, the game's own uses of these bytes disagree: such a reading is not counted (types.ts).
   doubts(ctx): Doubt[] {
-    if (ctx.ex.version.id !== 'us') return [];
-    return TWINS_DROPPED.map(([id, why]) => ({ id, why: `a byte-identical twin is read in two ways: ${why}` }));
+    const v = ctx.ex.version.id;
+    if (!isCensusVersion(v)) return [];
+    return TWINS_DROPPED.map(([id, why]) => ({ id: censusId(v, id), why: `a byte-identical twin is read in two ways: ${why}` }));
   },
 };

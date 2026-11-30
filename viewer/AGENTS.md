@@ -21,9 +21,22 @@ directly.
 - **Cite the C.** Put `// src: <path under conker/>:<function>` next to each piece of decoding logic.
   Use the struct and field names from the headers. When you find the meaning of a field, put it in
   your report as a rename candidate. Do not change C unless the task tells you to.
-- **Report coverage honestly.** `Decoded.covered` lists only the bytes that your decoder interprets.
-  Use `padding` only for bytes that you checked are filler or unused. A false number makes the 100%
-  goal worthless.
+- **Report coverage honestly.** A `Decoded` has three byte lists. A false number makes the 100% goal
+  worthless.
+  - `covered`: only the bytes that your decoder interprets. They count as decoded.
+  - `padding`: filler or proven-unused bytes whose content is known (zero fill that you checked, records
+    that no code reads but that you decode). They are merged into covered and count as decoded.
+  - `dead`: identified dead data. Use it only when both are true: a proof that the game never draws or
+    uses the bytes (for textures, `loadVerdict(...).notDrawn`), and a reading that is guessed or not
+    counted, so that the content is not known. The unread tail of a texture follows the same never-read rule:
+    when every load path of a file reads only a prefix of it, with a proof (`Reading.tail`), the reading
+    covers the prefix and the rest is dead. Rows of a reading that no use found reads, without such a
+    proof, are in no list (`TexIndexEntry.unreadRows`). Dead bytes count as identified, never as decoded. The
+    proofs come from the load census of each version (US and EU from the decomp, debug and ECTS from
+    their own code), so each version has the dead data its proofs reach (`test/deaddata.test.ts`). The rule is in
+    `docs/formats/textures.md`, "Guesses". Do not use it for any other case without the maintainer's
+    decision.
+  Bytes that you cannot explain stay out of all three lists.
 - **Pure decoders.** `decode()` takes unpacked bytes and returns a structured-clone-able value. It
   does not use the DOM or globals. It runs in a Web Worker, and in Node for tests and coverage.
 
@@ -118,6 +131,11 @@ Rare's audio microcode from the ROM on an RSP interpreter. The spec is `docs/for
   the table with `findTable` (`core/signature.ts`) from the US table, record the address in
   `versions.ts` `symbols`, and add the search to `test/versions.test.ts`. Read it with
   `ex.dataSymbol(sym)`.
+- For a function in the game code of another version, use `matchFunction` (`core/codesig.ts`): it finds a US
+  function (address and size from `src/gen/map.us.ts`) in that version and lines the two up instruction by
+  instruction. `callSites`, `addressRefs` and `linkConstants` list calls, address pairs and link-time constants.
+  Record what you find where you use it, and repeat the search in a test, as
+  `test/texture-evidence-census-proto.test.ts` does.
 - Return `links: [{ id, rel }]` (for example, the textures of a model). The inspector shows them as
   buttons that open the linked asset.
 - For an asset that is inside the game's `.data` (a texture or a table, not a ROM region), add an
@@ -185,6 +203,12 @@ run loads all four ROMs and can use several GB. Run every `vitest`, `npm run cov
 `scripts/heavy.sh npx vitest run test/models.test.ts`. The wrapper waits for one of 4 machine-wide
 slots and stops the command if it uses more than 6 GB. Run only your own test files while you
 iterate. Do not use a RAM disk.
+
+## Large outputs
+The session scratchpad and `/tmp` are a RAM-backed tmpfs on this machine. Keep them for small notes, screenshots and
+reports. Write anything large (dyntrace runs and their builds, fidelity captures and comparison images, index dumps,
+glb exports, more than about 100 MB in total) to disk: under `/home/ethan/conker-ws/<task>/` or a gitignored `build/`
+folder of your worktree. Delete it when your task is done, unless the report names it as an artifact to keep.
 
 ## Commands (run in `viewer/`)
 - `npx tsc --noEmit -p .` checks types. It must pass with no errors.

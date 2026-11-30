@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { u8 } from '../src/core/bytes.ts';
 import { describeInfo, dlEvidence, sameInfo, textureIndex, withMips, WEAK_KINDS, type TexIndexEntry } from '../src/formats/texture/texinfo.ts';
-import { cutsceneBinds, named, partSetPicks, readPartSets, swarmFirst, D_800917BC_US, D_80090214_US } from '../src/formats/texture/evidence/named.ts';
+import { cutsceneBinds, named, partSetPicks, readPartSets, swarmFirst, D_800917BC_US, gCutsceneAttachTexIds_US } from '../src/formats/texture/evidence/named.ts';
 import { readGameTables, textureWord } from '../src/runtime/tables.ts';
 import { walkTextureState } from '../src/n64/texwalk.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
@@ -18,18 +18,18 @@ const PACKAGE = [
   0x1063, 0x1064, 0x1065, 0x1109, 0x11f7, 0x1c0c, 0x1e25, 0x1e34, 0x1e37,
 ];
 /** One-byte files: empty placeholders (no texels). */
-const ONE_BYTE = [0x40b, 0x40c, 0x4b8, 0xbf6, 0xfb2];
+const ONE_BYTE = [0x40b, 0x40c, 0xbf6, 0xfb2];
 const fromNamed = (src: string) => /\(cutscene t\/6\/|swarm slot \d+'s second display list/.test(src);
 
 describe.skipIf(!hasRom('us'))('named stragglers (US)', () => {
-  it('decides six of the 31 and pins their readings', async () => {
+  it('decides eight of the 31 and pins their readings', async () => {
     const ex = await explorer('us');
     const idx = textureIndex(ex);
     const e = (id: number) => idx.entries.get(id)!;
     expect(PACKAGE.length).toBe(31);
     // Decided by a use the game makes of the texture (not by the file's structure alone).
     const decided = PACKAGE.filter((id) => !e(id).guess && !WEAK_KINDS.includes(e(id).decidedBy!));
-    expect(decided.map((id) => id.toString(16))).toEqual(['514', '515', 'a38', 'cde', '1063', '1c0c']);
+    expect(decided.map((id) => id.toString(16)).sort()).toEqual(['1063', '1c0c', '4b8', '514', '515', 'a38', 'cde', 'ebf']);
     const reading = (id: number) => `${e(id).decidedBy} ${describeInfo(e(id).info)} /${e(id).info.stride}`;
     // 44x44 eye textures: a 44-texel CI8 row is stored 48 bytes long (64-bit TMEM rows).
     expect(reading(0x514)).toBe('dl-runtime CI8 48x44 /48');
@@ -41,6 +41,12 @@ describe.skipIf(!hasRom('us'))('named stragglers (US)', () => {
     expect(e(0x1063).evidence.some((x) => x.src.startsWith('t/9/47 segment 6 (cutscene t/6/4/9 '))).toBe(true);
     expect(reading(0x1c0c)).toBe('dl-runtime CI4 64x64 /32');
     expect(e(0x1c0c).evidence.some((x) => x.src.startsWith('t/9/141 segment 6 (cutscene t/6/37/9 '))).toBe(true);
+    // gEffectTextures[32] (IA8 64x64) names the 1-byte 0x4B8: the byte is texel 0 of row 0 whatever the width.
+    expect(reading(0x4b8)).toBe('table IA8 1x1 /1');
+    // D_80091858 (I4 64x64, gEffectAnimTextures[66]) is the only load path of 0xEBF, and every TextureDesc load reads
+    // frame 0: the first 2048 bytes are the image, the other 2048 are never read (identified dead data).
+    expect(reading(0xebf)).toBe('table I4 64x64 /32');
+    expect(e(0xebf).unreadTail?.at).toBe(2048);
     // The swarm pair: model 182's material list drawn by model 181's display list.
     expect(reading(0xcde)).toBe('dl RGBA16 64x32 /128');
     expect(e(0xcde).evidence.some((x) => x.fits && x.src.startsWith('t/9/182 @0x300 '))).toBe(true);
@@ -66,7 +72,7 @@ describe.skipIf(!hasRom('us'))('named stragglers (US)', () => {
     expect(binds.filter((b) => b.kind === 'partset').map((b) => `${b.cutscene} ${b.set} ${b.seg} ${b.index}`).sort()).toEqual(
       ['t/6/20/4 59 6 6', 't/6/37/9 172 6 4', 't/6/4/9 74 6 0', 't/6/4/9 74 6 3', 't/6/4/9 74 7 0', 't/6/4/9 74 7 3', 't/6/6/38 59 6 5'],
     );
-    expect(textureWord(tables, D_80090214_US + 5 * 4)).toBe(0x1c0d); // gAttachCashLowTexId, read past the 5 entries
+    expect(textureWord(tables, gCutsceneAttachTexIds_US + 5 * 4)).toBe(0x1c0d); // gAttachCashLowTexId, read past the 5 entries
   });
 
   it('records the never-loaded proofs and keeps those textures guessed', async () => {
@@ -94,16 +100,20 @@ describe.skipIf(!hasRom('us'))('named stragglers (US)', () => {
     expect(hits).toBe(0);
   });
 
-  it('gives load statuses on US only: the proofs are about the US code', async () => {
+  it('gives load statuses on US and EU only: the proofs are about the US code, which EU relinks', async () => {
+    const counts: Record<string, number> = {};
     for (const v of ALL) {
-      if (v === 'us' || !hasRom(v)) continue;
+      if (!hasRom(v)) continue;
       const idx = textureIndex(await explorer(v));
-      expect([...idx.entries.values()].filter((e) => e.load?.some((l) => l.by === 'named')).length, v).toBe(0);
+      counts[v] = [...idx.entries.values()].filter((e) => e.load?.some((l) => l.by === 'named')).length;
     }
+    for (const v of ['debug', 'ects']) if (v in counts) expect(counts[v], v).toBe(0);
+    // EU: the same 9 ids (test/texture-evidence-census-eu.test.ts checks that EU has the readers of the US code)
+    if ('eu' in counts) expect(counts.eu).toBe(counts.us);
     expect(named.status).toBeDefined();
   });
 
-  it('leaves the one-byte placeholders and the half-read 0xEBF guessed', async () => {
+  it('leaves the one-byte placeholders guessed, and reads the half-read 0xEBF to its unread tail', async () => {
     const ex = await explorer('us');
     const idx = textureIndex(ex);
     for (const id of ONE_BYTE) {
@@ -113,11 +123,20 @@ describe.skipIf(!hasRom('us'))('named stragglers (US)', () => {
       expect(e.guess).toBe(true);
     }
     // gEffectAnimTextures[66] = D_80091858 {0xEBF, I4 64x64}: sprite_loadDescFrame loads frame 0 only, 2048 of the
-    // file's 4096 bytes, so the desc is a misfit and decides nothing.
+    // file's 4096 bytes. The scan records the desc as a misfit; the census reads the first 2048 bytes with it and marks
+    // the rest as never read (census.ts SINGLE_ID_DESC_TAILS).
     const ebf = idx.entries.get(0xebf)!;
     expect(ebf.size).toBe(4096);
-    expect(ebf.guess).toBe(true);
-    expect(ebf.evidence.every((x) => x.misfit && describeInfo(x.info) === 'I4 64x64')).toBe(true);
+    expect(ebf.guess).toBe(false);
+    expect(ebf.evidence.filter((x) => x.misfit).map((x) => describeInfo(x.info))).toEqual(['I4 64x64']);
+    expect(ebf.evidence.filter((x) => x.fits).map((x) => `${x.kind} ${describeInfo(x.info)} ${x.tail?.at}`)).toEqual(['table I4 64x64 2048']);
+    const d = await ex.decode('tex/3775');
+    expect(d.dead).toEqual([{ start: 2048, end: 4096 }]);
+    expect(d.covered?.reduce((n, r) => n + r.end - r.start, 0)).toBe(2048);
+    // 0x4B8 (one zero byte) is the first texel of gEffectTextures[32]'s IA8 image.
+    const b8 = idx.entries.get(0x4b8)!;
+    expect(b8.size).toBe(1);
+    expect(b8.guess).toBe(false);
   });
 
   it('finds no other material-only list in any bank', async () => {

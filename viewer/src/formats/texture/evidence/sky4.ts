@@ -4,7 +4,7 @@
 // [1] - [0] = 144, where the six other sets have 72: a 72-file block follows face 0 and another follows face 1
 // (US 0x14C3-0x150A and 0x1553-0x159A, 1536 bytes each). Every version has the same layout.
 //
-// Never loaded (US; the proof is in `status`):
+// Never loaded (US and EU; the proof is in `status`):
 //  - texture_getAddress (game/Texture/TextureLoad/textureload.c) is the only loader of pool files: texture_resolveDl
 //    calls it, and texture_getRomAddress has no other caller. (levelmodels.c:level_readTextureSizes reads the 4-byte
 //    size header of every pool file, not its texels.)
@@ -59,7 +59,7 @@ export interface Sky4Block {
 
 /**
  * The two blocks of this ROM: the one sky set whose face 1 starts 144 ids after face 0 (US, EU and debug: set 4;
- * the ECTS table, read as seven sets, has it at index 6), when all 144 files are 1536 bytes.
+ * the ECTS table has nine sets, and it is set 6 there), when all 144 files are 1536 bytes.
  */
 export function sky4Blocks(ex: Explorer, sizes: ReadonlyMap<number, number>): Sky4Block[] | undefined {
   const sets = levelDataTables(ex).skyTextureSets ?? [];
@@ -185,8 +185,10 @@ export const sky4: EvidenceModule = {
     return out;
   },
   status(ctx): LoadStatus[] {
-    // The proof is for the US code (the decomp) and a US dyntrace run.
-    if (ctx.ex.version.id !== 'us') return [];
+    // The proof is for the US code (the decomp) and a US dyntrace run. EU has the same sky code and the same
+    // gExpansionPak writer (the US functions relinked: test/texture-evidence-census-eu.test.ts); no trace ran on EU.
+    const v = ctx.ex.version.id;
+    if (v !== 'us' && v !== 'eu') return [];
     const blocks = sky4Blocks(ctx.ex, ctx.sizes);
     if (!blocks) return [];
     const out: LoadStatus[] = [];
@@ -194,8 +196,10 @@ export const sky4: EvidenceModule = {
       const proof =
         `gSkyTextureSets[4][${b.face}] + 72..143 (${hex(b.first)}-${hex(b.first + SKY4_TILES - 1)}): env_drawSkyFace loads only [face] + 0..71; ` +
         'the only paths to these ids are the gExpansionPak loops of collision_initMapBackground and env_setSky, and gExpansionPak is only ever set to 0 ' +
-        '(heap_clearExpansionPak); no .data word, code immediate or G_SETTIMG names them; dyntrace (viewer/scripts/sky4-trace/probes.tsv) on the six ' +
-        'set-4 levels: gExpansionPak 0 at every sky setup, no texture_getAddress of these ids';
+        '(heap_clearExpansionPak); no .data word, code immediate or G_SETTIMG names them; ' +
+        (v === 'us'
+          ? 'dyntrace (viewer/scripts/sky4-trace/probes.tsv) on the six set-4 levels: gExpansionPak 0 at every sky setup, no texture_getAddress of these ids'
+          : 'EU: the same code, relinked (test/texture-evidence-census-eu.test.ts); no trace ran on EU');
       for (let k = 0; k < SKY4_TILES; k++) out.push({ id: b.first + k, status: 'never-loaded', proof });
     }
     return out;

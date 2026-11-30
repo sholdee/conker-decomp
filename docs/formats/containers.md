@@ -137,6 +137,20 @@ The extractor checks that the array at the recorded address sums to the pool len
 address, it searches `.data` for `count` u16s whose sum is exactly the pool length. The test checks that
 this search finds the recorded address in every version.
 
+The EU pool is the US pool with two files inserted at index 0x8B2 (the images of two EU-only HUD icons): US texture
+N is byte-identical to EU texture N below 0x8B2 and to EU texture N + 2 from 0x8B2 on, for all 7760 US files
+(`EU_POOL_INSERT` in `viewer/src/formats/texture/evidence/census.ts`, checked by
+`viewer/test/texture-evidence-census-eu.test.ts`).
+
+## Pairing the US and EU code (`viewer/src/core/codemap.ts`)
+The EU game code is the US code relinked, with some changes (PAL frame rates, an EU settings screen). The tests that
+carry a US code proof to EU pair the two builds (`viewer/test/codepair.ts`): each US function of the linker map is
+found in the EU code by its instruction words with the relocated fields masked (jal targets, lui immediates, the low
+halves of addresses and link-time constants), and the instructions of the two copies are paired. Of the 6101 US
+functions of the init and game code, 4969 occur exactly once, 958 short ones repeat and take the address of their
+neighbours, and 174 differ (a longest common subsequence pairs them). The pairs give the EU address of each US
+`%hi/%lo` address. [textures.md](textures.md#the-census-on-eu) uses this for the texture load census.
+
 ## Tables in the `.data` of other versions (`viewer/src/core/signature.ts`)
 Each version moves the `.data` tables, and the prototypes change some records. `findTable(hay, needle,
 {stride})` looks for a US table in the `.data` of another version. It tries an exact match first. Then it
@@ -163,7 +177,7 @@ as the needle; "shape" is the decoder's own search, which the test runs with no 
 | `gCosTable` (65 f32) | 0x8009A220 | 0x8009A5E0 | 0x800734C0 | 0x800815E0 | exact |
 | `gTintPresets`, `…Steps`, `…Amps`, `…Targets` | 0x800A2CD0, CE8, CEC, D04 | 0x800A30A0, 0B8, 0BC, 0D4 | 0x8007BF30, F48, F4C, F64 | 0x800897F0, 808, 80C, 824 | exact |
 | `gRandomState` (8 bytes) | 0x800885B0 | 0x80088950 | 0x80060C60 | 0x8006EA70 | exact |
-| `gSkyTextureSets` | 0x800891BC | 0x8008955C | 0x800623BC | 0x8006FD54 | shape (seven pointers to the five-id arrays before them) |
+| `gSkyTextureSets` | 0x800891BC | 0x8008955C | 0x800623BC | 0x8006FD54 | shape (seven pointers to the five-id arrays before them; ECTS has nine) |
 | `gLevelAssetLists` | 0x80082B20 | 0x80082EB0 | 0x8005B0F0 | none | shape, at the start of `.data`; the ECTS `LevelHeader` has no assetList |
 | `gGroupedObjectDefaults` (12-byte records) | 0x800A26C0 | 0x800A2A90 | 0x8007B930 | 0x800892F0 | exact; debug 112, ECTS 102 of 114 records. Debug has 113 records, ECTS 104 (`datatables.ts`) |
 | `gUcodeRomTable` (static, not in the map) | `.data`+0x1558 | +0x1558 | +0x1618 | +0x12B8 | its first row |
@@ -193,6 +207,27 @@ ECTS symbols with no address, and why:
   (`li $a1, 6` before `slti $at, $v0, 0x64` and two lui/lw loads, which US and debug have). So the model 0x8D slot
   keeps its labelled default on ECTS.
 - The TextureDescs at US +0x9B4 to +0x1378 (changed in ECTS): the slots that read them keep their defaults.
+
+## Functions in the code of other versions (`viewer/src/core/codesig.ts`)
+Only the US code has a decomp. The other versions hold mostly the same C, compiled by the same compiler, at other
+addresses. Two compilations of one function differ only in what the linker fills in: the target of a `jal`, the two
+halves of an address (`lui` and the `%lo` of an `addiu`, a load or a store), and stack offsets when a local changed
+size. `maskCode()` zeroes those bits. `locateCode()` finds where a run of US instructions lies in another version:
+each window of 6 masked instructions votes for a displacement. `alignCode()` is the longest common subsequence of
+the masked words of two ranges. `matchFunction()` does both for one function and says how many of its instructions
+have an equal one in the other version; when all have, the two are the same C. A changed function still lines up
+around its changes, so a call site or a constant of the US function has a known counterpart.
+
+Over the game code, 4663 of the 5529 US functions line up with debug (2667 with every instruction equal) and 4020
+with ECTS (1811 with every instruction equal).
+
+`linkConstants()` lists the link-time absolute symbols the code names: every `%hi`/`%lo` pair whose high half is
+`lui rX, 0`. The game's texture ids are such symbols. `callSites()` and `addressRefs()` list the calls of a function
+and the pairs that build an address.
+
+The first user is the load census of the prototypes ([textures.md](textures.md), "Load census of the prototypes").
+The addresses it finds are recorded in `formats/texture/evidence/protocensus.ts`, and
+`test/texture-evidence-census-proto.test.ts` repeats each search on the local ROMs.
 
 ## Asset table tree (`game/Rom/RomTable/romtable.c`, `include/conker/rom.h`)
 A table is an array of `RomTableEntry {s32 offset; s32 info;}`:
@@ -349,7 +384,7 @@ An id depends only on the structure of the ROM, so a new decoder or a corrected 
 
 All four versions are verified. "Checked" is not "understood": some prototype fields are inferred or unknown
 ([proto.md](proto.md), "Open questions"), and every version keeps the US-level gaps (guessed texture readings,
-unreferenced vertices, and bytes that are proven dead and counted as padding: clip frame tails, the `after17` records
+unreferenced vertices, and bytes that are proven unused and counted as padding: clip frame tails, the `after17` records
 the replay never reads, the ECTS particle frames no level loads). Known
 ECTS gaps that do not stop a decoder: the `.data` words above with no address, and the 61 ECTS bank 09 models with
 no US id ([anim.md](anim.md), "Versions"), which get no game-logic runtime.

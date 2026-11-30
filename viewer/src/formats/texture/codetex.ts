@@ -166,3 +166,42 @@ export const CODE_TEXTURE_IDS: Partial<Record<VersionId, Record<number, number>>
 
 /** This version's id for US texture `id`, if known. */
 export const codeTextureId = (v: VersionId, id: number): number | undefined => (v === 'us' ? id : CODE_TEXTURE_IDS[v]?.[id]);
+
+/**
+ * US code textures whose byte-identical copy a prototype has, but whose draw that prototype's own code does not
+ * make: the copy is no use there, so it gets no `code` reading (only the weak readings of the normal rule).
+ * test/texture-evidence-census-proto.test.ts checks that every other CODE_TEXTURE_IDS entry of a prototype is named
+ * by its own code (a link-time constant, or a .data word that the drawing function reads), and that these are not.
+ */
+export const CODE_TEXTURES_NOT_DRAWN: Partial<Record<VersionId, Record<number, string>>> = {
+  ects: {
+    0x7fb: 'ECTS has no hud_drawImagePanel draw and no link-time constant 0x7F5',
+    0x89c: 'ECTS has no func_151EBB50 draw of gHudSprite with this id; ECTS 0x848 is drawn by its own code (PROTO_CODE_TEXTURES)',
+  },
+};
+
+/** This version's id for the code reading of US texture `id`: the byte-identical copy, if this version's code draws it. */
+export const codeReadingId = (v: VersionId, id: number): number | undefined => (CODE_TEXTURES_NOT_DRAWN[v]?.[id] ? undefined : codeTextureId(v, id));
+
+/** A texture that only a prototype's code draws, with that code's tile setup: ids `id` .. `id + count - 1`. */
+export interface ProtoCodeTexture {
+  id: number;
+  count: number;
+  fmt: number;
+  siz: number;
+  w: number;
+  h: number;
+  /** The jal to texture_getAddress. */
+  at: number;
+  src: string;
+}
+
+export const PROTO_CODE_TEXTURES: Partial<Record<VersionId, ProtoCodeTexture[]>> = {
+  ects: [
+    // ECTS 0x151CD4F8 (no US counterpart; its HUD frame function): texture_getAddress(0x848 + ((gTotalTicks >> 2) & 7))
+    // at 0x151CD598, then gDPSetTextureImage(G_IM_FMT_RGBA, G_IM_SIZ_32b) (0xFD180000), a load tile and
+    // G_LOADBLOCK of 256 texels (0xF3000000 0x070FF000), render tile line 4 (0xF5180800) and G_SETTILESIZE 0x3C x 0x3C
+    // (0xF2000000 0x0003C03C): RGBA32 16x16, one id per frame. The test checks these words.
+    { id: 0x848, count: 8, fmt: FMT.RGBA, siz: SIZ.b32, w: 16, h: 16, at: 0x151cd598, src: 'ECTS 0x151CD598: 0x848 + ((gTotalTicks >> 2) & 7), RGBA32 16x16' },
+  ],
+};

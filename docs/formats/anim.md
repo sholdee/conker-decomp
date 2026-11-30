@@ -134,8 +134,8 @@ bytes per stored frame (two for the current and next frame, or the last frame an
 The evaluator reads the stream through a 64-bit window that it refills at byte boundaries (`ldl`/`ldr`); that reads
 the same bits as a plain sequential reader. It consumes 6 bytes per translated bone (`addiu $t4, $t4, 0x6`) and then
 exactly the channel widths (each read shifts the window left by its width, `dsllv`). So when header[5] is larger than
-the bytes a frame needs, the tail of every frame is copied but never used: dead data, which counts as padding whatever
-it holds (only when the descriptors do not run past the entry; otherwise the widths are not defined).
+the bytes a frame needs, the tail of every frame is copied but never used: proven-unused bytes, which count as padding whatever
+they hold (only when the descriptors do not run past the entry; otherwise the widths are not defined).
 
 ## Evaluation (`anim_buildBoneMatrices`)
 
@@ -233,7 +233,7 @@ in every version ([containers.md](containers.md), "Bank map").
   and 0x1C0-0x1E2 have no ECTS file of the same header, and the ECTS files between the runs have none), so those models
   get no game-logic runtime. US 0x39, 0x9C, 0x9F, 0xA3 and 0xA5 have no ECTS model, so INSTANCE_MODELS sets 8, 23 and
   25 lose one of their models and set 28 its only one on ECTS.
-- **Coverage**: every byte of banks 02, 0A, 0F and 13 is decoded or proven dead in all four ROMs. ECTS has six more
+- **Coverage**: every byte of banks 02, 0A, 0F and 13 is decoded or proven unused (padding) in all four ROMs. ECTS has six more
   early-layout clips (above) and the raptor clip of 2/83/36 at 2/83/42.
 
 ## Validation
@@ -282,7 +282,7 @@ it), and the clips of the 0A sets other than 9, 13, 14 and 25.
   are decoded whole.
 - 2/83/36 (`MODEL_RAPTOR`; ECTS 2/83/42): no anim table entry plays this clip. Frames are 61 bytes; the descriptors
   read 59 (471 bits), and the 2 bytes at the end of each frame are not zero. The header has no overrun, so the reading
-  is defined, and the bit reader never consumes those 2 bytes (see "The frames"): 16 bytes of dead data, counted as
+  is defined, and the bit reader never consumes those 2 bytes (see "The frames"): 16 proven-unused bytes, counted as
   padding. The frames read rough under this header (mean step between stored frames 22% of a channel's range, against
   15% for other clips at step 4), and no other reading was found: 16 more bits before any one channel (for example a
   16-bit root Z, whose width would not fit the low nibble of header[7]) gives 18% at best.

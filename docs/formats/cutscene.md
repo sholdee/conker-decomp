@@ -38,7 +38,7 @@ next numTexts               NUL-terminated texts                       -> gSeqTe
 - The game uses the first track-info entry as the whole `SeqTrackInfo` array. That works only because
   the per-track entries are contiguous; this is true in every file of every version.
 - Only lists below `numTracks` are read (`gSeqTrackCounts` bounds every loop). 3 US files have more
-  channel lists and 2 have more event lists than tracks; the extra lists are dead data.
+  channel lists and 2 have more event lists than tracks; the extra lists are never read.
 - Bytes that no entry points at (alignment between entries, the end of the file) are zero in every
   file (2784 bytes in US).
 
@@ -101,7 +101,7 @@ angle %.
 `[3].value`, not the `u` bytes. The decoder checks that the types are 0, -1, -2, -3 and the deltas 0
 (true in every file of every version) and warns otherwise; it counts those bytes as covered (checked
 constants). `[3].value` (0, or -1 in 2 lists on US, EU and debug and 15 on ECTS) and the `u` bytes
-(non-zero leftovers) are dead data: padding.
+(non-zero leftovers) are never read: padding (proven-unused bytes whose content is known).
 
 **Timing** (`cutscene_dispatchEvents`, `cutscene_findEvent`): the clock starts at `[0].value`. An event
 with type 0 and delta 0 is a time marker: it sets the clock to its value. Every other event fires at

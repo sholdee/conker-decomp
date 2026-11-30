@@ -61,7 +61,7 @@ export interface HitReaction {
   yVelocity: number;
   gravity: number;
   unk20: number;
-  /** HitReaction.pad21: never read (proven dead; counted as padding whatever it holds). */
+  /** HitReaction.pad21: never read (proven unused; counted as padding whatever it holds). */
   pad21: number;
   immunity: number;
   flags: number;

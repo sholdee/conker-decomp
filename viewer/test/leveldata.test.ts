@@ -202,7 +202,7 @@ for (const v of ALL) {
         const ex = await explorer(v);
         const t = levelDataTables(ex);
         expect(t.warnings).toEqual([]);
-        expect(t.skyTextureSets?.length).toBe(7);
+        expect(t.skyTextureSets?.length).toBe(v === 'ects' ? 9 : 7); // ECTS has nine sky sets (datatables.ts)
         // ECTS: no LevelHeader.assetList and no gLevelAssetLists (structs.ts, layout 'ects').
         expect(t.levelAssetLists?.length).toBe(v === 'ects' ? undefined : 5);
         // The prototypes' tables are shorter (datatables.ts groupedDefaultsCount).

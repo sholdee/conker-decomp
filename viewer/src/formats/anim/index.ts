@@ -239,7 +239,7 @@ export const animClip: FormatModule<AnimClipValue> = {
       // descStart..used, without the bytes that no code reads: those are padding when 0, else uncovered.
       let at = h.descStart;
       // h.unread lists header bytes that no reader reaches (header.ts: the skipped word of a 0x40 + 0x20 header, a
-      // 0x20 high byte): proven dead, so padding whatever they hold.
+      // 0x20 high byte): proven unused, so padding whatever they hold.
       for (const r of h.unread) {
         if (r.start > at) covered.push({ start: at, end: r.start });
         padding.push(r);

@@ -146,7 +146,7 @@ export interface ProtoInputValue {
   records: DemoInput[];
   /**
    * Whole records stored after those (files 0-2: 100 each). The replay of the build that holds the bank never reads
-   * them (DEMO_REPLAY), so they are dead data: shown here, counted as padding.
+   * them (DEMO_REPLAY), so they are proven unused: shown here, counted as padding.
    */
   unread: DemoInput[];
   /** Sum of the read records' time: the demo's length in VI ticks. */
@@ -187,7 +187,7 @@ function readDemoInput(b: Uint8Array, o: number): DemoInput {
  * hudoverlay.c fading the screen out at 0x1EA - gDemoInputIndex and mainloop.c / gamemain.c seeding the RNG with
  * 0x81280783 for state 2. Nothing in US sets gDemoInput: retail dropped the bank and kept the replay code.
  * The replay reads records 0-499, in US and in the debug and ECTS builds' own code (DEMO_REPLAY). Files 0-2 store 600: the
- * last 100 are whole records that no code of the build reads, so they are dead data, decoded (`unread`) and counted as
+ * last 100 are whole records that no code of the build reads, so they are proven unused, decoded (`unread`) and counted as
  * padding with that proof. Files 3-5 store 500 and 8 zero bytes (checked zero padding).
  */
 function decodeProtoInput(b: Uint8Array, index: number) {
@@ -203,7 +203,7 @@ function decodeProtoInput(b: Uint8Array, index: number) {
   if (end < b.length) {
     if (isFill(b, end, b.length, 0)) padding.push({ start: end, end: b.length });
     else {
-      // Dead data: os_playDemoInput never reads a record past 0x1F3 (DEMO_REPLAY: the bound in the prototypes' own
+      // Proven unused (padding): os_playDemoInput never reads a record past 0x1F3 (DEMO_REPLAY: the bound in the prototypes' own
       // code, and no other reader of gDemoInput). src: eepromwrite.c:os_playDemoInput
       for (let o = end; o + RECORD <= b.length; o += RECORD) unread.push(readDemoInput(b, o));
       padding.push({ start: end, end: end + unread.length * RECORD });

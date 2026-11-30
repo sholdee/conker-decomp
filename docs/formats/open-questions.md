@@ -23,7 +23,7 @@ Ranked by what they change in the explorer's correctness or coverage.
 
 | # | item | class | effect |
 |---|---|---|---|
-| 1 | [Guessed textures](#t1-the-guessed-textures) | d | 496 US texture files (6.4%) are shown with a guessed format and count as not covered |
+| 1 | [Guessed textures](#t1-the-guessed-textures) | d | 493 US texture files (6.4%) are shown with a guessed format and count as not decoded. 484 of them (and 2 readings that are not counted) are proven never drawn, so they count as identified dead data |
 | 2 | [Level lights that effects make at random, and the callbacks not ported](#r1-level-lights) | e, d, c | the level views of `L47` are still 8.6 to 9.6 (of 255) away from the game's frames, against 3.5 to 3.7 with the frame's own lights |
 | 3 | [EU tick rate](#c1-eu-tick-rate) | d | every EU cutscene time, subtitle export and playback may be 1.2 times too short |
 | 4 | [Clips with another bone count](#a1-clips-with-another-bone-count) | d | 31 US and EU anim table entries, 3 props and the debug boxes are skipped or stand in the bind pose |
@@ -32,15 +32,19 @@ Ranked by what they change in the explorer's correctness or coverage.
 | 7 | [World fog](#r2-world-fog) | d | the fog range of every level object drawn with `G_FOG` is not known |
 | 8 | [Angle conventions of camera poses and spawn headings](#l1-angle-conventions) | c | the camera-pose glyphs, spawn heading ticks and the horror-intro sky may be mirrored |
 | 9 | [Script opcode meanings](#s1-script-opcode-meanings) | d | the script listings show numbers, not names, for most commands |
-| 10 | [Weak readings on EU, debug and ECTS](#t3-weak-readings-on-the-other-versions) | d | 380 to 454 readings per version are shown but not counted, because the load proofs exist for US only |
+| 10 | [Weak readings on debug and ECTS](#t3-weak-readings-on-the-prototypes) | d | 378 debug and 316 ECTS readings are shown but not counted, because the prototype census proves few textures unused until the icon index is bounded (T6) |
 
 ## Textures
 
 ### T1. The guessed textures
 **(d)**. The load census (`evidence/census.ts`, [textures.md](textures.md), "Load census") did the dyntrace run that
 this item asked for, over every level, the front end, the pause menu and the matches. With the evidence modules,
-500 of the 1000 guessed US textures are counted now. 496 are still guessed (1,269,349 bytes); 482 of them are proven
-never loaded and have no reading. The structure tests read only CI images and mip chains.
+504 of the 1000 guessed US textures are counted now. 493 are still guessed (1,259,620 bytes). All of them but the
+10 character texture-table entries (T7) are proven never drawn, so they are identified dead data (486 textures with
+2 of the 3 readings that are not counted, 1,252,836 bytes): they count as identified and never as decoded
+([textures.md](textures.md), "Identified dead data"). EU has the same at its ids. What stays open is their format,
+which changes the decoded figure and the picture, not the identified figure. The structure tests read only CI images
+and mip chains.
 Next: a structure test for the other formats (RGBA16, RGBA32, IA, I), with its own calibration on the textures that
 the game describes. A byte-identical copy in a version that is not checked yet is another route.
 
@@ -51,23 +55,30 @@ The index reads these textures as linear. `blockLoad` (used for the particles) a
 Next: run the 16 loads through `blockLoad` and the tile read, and compare the two readings by their noise score. A
 fix changes pixels, not coverage; add a test that pins one of the 16.
 
-### T3. Weak readings on the other versions
-**(d)**, about a day. A reading that only a twin, a prototype or a structure test decides counts only with a proof
-that the game never draws the texture. The census proves that from the US decomp and US traces, so EU, debug and
-ECTS show such readings and count none (EU 381, debug 392, ECTS 454). The EU code is close to the US code.
-Next: compare the two code blocks function by function to carry the call-site list to EU, then give the census the
-EU ids of the code constants (`CODE_TEXTURE_IDS` has most of them).
+### T3. Weak readings on the prototypes
+**(d)**. A reading that only a twin, a prototype or a structure test decides counts only with a proof that the game
+never draws the texture. US has that proof from the decomp and the traces, and EU from the US code relinked
+([textures.md](textures.md), "The census on EU"): both count 494 such readings and leave 3. The debug and ECTS
+prototypes have a census of their own code ([textures.md](textures.md), "Load census of the prototypes"). It counts
+14 and 11 such readings and leaves 378 and 316, and it makes 45 and 42 guesses dead data. It proves little until the
+icon index of `text_drawQueue` is bounded in their code (T6). It also leaves these:
+- ECTS: the 144 files of the two sky blocks of set 6 are loaded by the sky preload and drawn by no face. The proof
+  that nothing draws them needs every reader of `gTextureAddrs` in the ECTS code.
+- ECTS 0x7F5 has a `code` reading from the US `hud_drawImagePanel` constant, but the ECTS code never loads it.
+  `CODE_TEXTURE_IDS` carries US constants to the other versions by their bytes. A constant that the version's own
+  code does not have should give a `prototype` reading there. `linkConstants()` can tell.
+- The two prototypes get no twin readings: `evidence/twins.ts` has a table for US (and EU, at its ids) only. With a
+  table per version, more of their dead data can get a reading.
+- The prototypes keep the nine ids below their `&D_11AD` reachable: the proof that `gHudClockTime` is never negative
+  (`census.ts` `CLOCK_NOT_NEGATIVE`) reads the US and EU scripts and code only.
 
 ### T4. 0xEBF: half a file
-**(c)**. `D_80091858 = {0xEBF, 1, 0, 64, 64, I4}` (`texturetables.c`) reads 2048 bytes; the file holds 4096. It is
-`gEffectAnimTextures[62]` (`objectlist.c`). The code proves only the first half, so the file stays guessed.
-Next: find the effect that draws entry 62 and log its load: a probe on `sprite_loadDescFrame` with
-`tex == &D_80091858` (tag `u901`, values: frame, the tile's width and height).
+**Answered** (2026-11-29). `D_80091858 = {0xEBF, 1, 0, 64, 64, I4}` (`texturetables.c`, `gEffectAnimTextures[66]`)
+is the only load path of 0xEBF, and every `TextureDesc` load reads frame 0 of a single-id desc
+(`sprite_setSharedTexture`, then `sprite_loadTexture` with frame 0). So the first 2048 bytes are I4 64x64, and the
+other 2048 are never read: identified dead data ([textures.md](textures.md), "Load census").
 
 ### T5. Other texture questions
-- **(c)** Ten character texture-table entries are loaded or loadable, and no tile reads them ([textures.md](textures.md),
-  the table of what is still guessed). A dyntrace probe on the display list of the actor that binds them can give
-  the tile (kind `trace`).
 - **(c)** The menu runs of the census sweep use the container command by hand. An `--input` for the `attract`
   scenario of `dyntrace.sh` can replace that.
 - **Answered:** the cutscene part-set binds (`gCutsceneAttachTexIds`) are evidence now (`evidence/named.ts`): 0x1063 and 0x1C0C
@@ -86,15 +97,62 @@ Next: find the effect that draws entry 62 and log its load: a probe on `sprite_l
   decides the texture already; the mixed tile setup changes only how a ring would sample it.
 - **(e)** Real ambiguities such as tex 1645 (CI8 32x66 twice, 48x44 once): the pick follows the use counts and is
   flagged. A T1 run would settle them as a side effect.
-- **(e)** A separate coverage figure for guessed bytes needs a field in core `Decoded`; it would change the report,
-  not the knowledge. Decide when the coverage report is redesigned.
+- **Answered:** a separate coverage figure for the guessed bytes that the game never draws. Core `Decoded` has the field
+  `dead`, and the coverage report has the status `dead` (identified dead data: identified, never decoded). See
+  [textures.md](textures.md), "Guesses".
 - **Answered:** ECTS particle files 17 and 18 hold 6 and 8 frames where its `gParticleTexInfos` says 5. No ECTS level
-  loads either file, so the extra frames are proven dead data ([textures.md](textures.md), "ECTS files 17 and 18").
+  loads either file, so the extra frames are proven unused and count as padding ([textures.md](textures.md), "ECTS files
+  17 and 18").
 - **(e)** The last column of a 2D sprite with a border (`beam_showFadeSprite`) loads `w * h` texels while the render
   tile reads rows a whole word long. The files are stored at the rounded width, so the reading counts the whole file;
   nothing is left to find.
 - **(e)** Particle segment binds (`modelparticle.c:particle_bindSegmentTexture`) are not ported: they can bind only
   first ids of `gEffectTextures` entries, which the desc scan already decides.
+
+### T6. The `#` icon bounds of the prototypes
+**(d)**, about half a day. The census of the prototypes ([textures.md](textures.md), "Load census of the prototypes")
+proves little until the icon index of `text_drawQueue` is bounded in the prototype code. `node->icon` is a u8, so the census
+counts the `gHudIcons` records 0 to 254, and the `.data` past the table (92 records on debug, 51 on ECTS) read as
+records reaches most ids: never loaded are 59 of 1039 unexplained debug textures and 53 of 969 ECTS ones. With
+the index bounded to the table they would be 879 and 599. To bound it, list every `#` format of the prototype
+(the `"#"` literals and the `.data` pointers to `#` strings that reach `text_print` or `text_printAt`; game text
+holds none once the ECTS menu files are unpacked twice) and bound the argument after each `#`, as `census.ts`
+`hudSpriteCalls` does for US. Already read in review (2026-11-29), not yet in code or tests:
+- debug has 49 references to `"#"` literals, ECTS 36 (and 20 to `#define` strings, which go to a print stub at
+  ECTS 0x15130EA8 that returns at once). The constant arguments are at most 88 on debug (92 records) and 51 on
+  ECTS (51 records). Most others are a boolean plus a constant (`sltiu`/`xori` then `addiu`), at most 0x22.
+- ECTS: `0x1F + x` and `0x1E - x` with x the byte at 0x800770F0, which starts as 0 and is only set to 1 or to
+  `1 - x`. The mode names (the counterpart of `gModeEntries[].nameText`, 10-byte records at 0x80091324): 13
+  records, the largest name 0x2F, so the icon is at most 0x30.
+- Not bounded yet: the roster bytes + 1 (ECTS 0x800771DC: 30 references, most of them through pointers), the
+  option-descriptor values (debug `negu`, `subu`; ECTS `subu $a1, $t4, $s5` at 0x151C8E54), the `+ 1` of
+  `hud_drawSinglePlayerHud` (ECTS 0x151D0F54, debug 0x151EE88C and 0x151EE900), the `gMenuListCategory + 0x42`
+  of debug, and the `.data` pointers to `"#"` (debug 0x80076290, 0x8007F0CC and `"#\f"` 0x80076060; ECTS
+  0x8008C49C and `"#\t"` 0x80083F98).
+
+Then pass the bound as `iconIndexMax` (`protocensus.ts`) and repeat the reading in the test.
+
+### T7. The 10 US character texture-table entries
+**(d)**. 0x3B0, 0x792, 0x7B5, 0xC1D, 0x1006, 0x1109, 0x11F7, 0x1E25, 0x1E34 and 0x1E37 (EU: the same files at the EU
+ids) are loaded or loadable, and no tile reads them ([textures.md](textures.md), "Character texture-table entries").
+They are the only US and EU textures that are neither decoded nor identified (14,528 bytes). The bind sweep
+(`tools/dyntrace/texbind.tsv`) saw no bind of any of them, so a probe at the draw has nothing to log. What is left is
+a `loaded-never-drawn` proof (every writer of `Actor.eyeCode`, `swapTexture` and `expression` for the owning models,
+the scripts with variable arguments, and the segments that later models inherit), or the maintainer's decision that
+they stay uncounted.
+
+### T8. Checks that are still loose (PR #77 re-review)
+- EU option menu: the per-option steps (EU 0x151E4428-0x151E443C, `$s0`/`$s7` at 0x151E43D8/43E0) are read but not pinned,
+  and the fade value stored to 0x8B($sp) (from EU 0x800E0EB4 or `gSettings[sel]`) is not bounded.
+- `gSettings` range: the recompiled EU `save_validateSettings` clamps all 28 entries, and the EU settings screen stores
+  only to `gSettings[23, 24, 26, 27]`. Reading both would close the assumption on EU. On US it is a C reading that no
+  test shows (the US control skips the option menu).
+- `test/iconargs.ts` finds formats only through %hi/%lo pairs. US 0x80086E0C (in gPartSets) and 0x8008ABD4 (in
+  gAttachSpawnSlotLists), and their EU counterparts, are `.data` words that point at `"#"` strings. They look
+  coincidental, but no test rules out a format pointer held in `.data`. The header comment about indirect jumps is
+  out of date.
+- The prototype menu test accepts the index registers by name (`$s1`, `$a1`). The range of `j` is not shown.
+- `drawsImagePanel(v) === p.imagePanel` compares a value with itself. It could check `p.hudSites` instead.
 
 ## Rendering
 
@@ -132,12 +190,6 @@ from 19.1 to 8.6 in `L47-orbit` (`tools/fidelity/README.md`, "Run-time lights").
   sets the camera inside `camera_buildViewMatrix`, so the game's pick probably reads `Camera.eye` and `target`).
   The microcode sums the lights, so the order changes nothing in the picture.
 
-- **(d)** The level mesh is not zone-culled: `gfx_copyLevelDlCulled` copies only the list-0 triangles of the leaves the
-  camera's leaf can see (`gShadowFaceFlags`); the view draws list 0 whole. Objects are zone-culled exactly
-  ([levels.md](levels.md)). About half a day.
-- **(d)** What an actor's behaviour plays after its spawn anim (`script_runActor`, `actor_playMoveAnim`). The level view's
-  "After spawn" pose is the end of anim 0 or of the chain its state handler starts.
-
 ### R2. World fog
 **(d)**, about 2 hours. `gfx_drawObject` sets `G_FOG`, but no C sets `G_MW_FOG` (no `gSPFogPosition`; the only
 `gMoveWd` calls are in `pointlight.c`). `fog.c` computes `gFogNear`, `gFogFar` and the colour.
@@ -154,6 +206,9 @@ vertices) can be compared.
 - **(d)** `G_BRANCH_Z`, `G_CULLDL`, `G_MODIFYVTX` and texture rectangles were not compared with the microcode. No
   model display list uses them. About half a day with `scripts/gfx-ucode.ts`. `G_TD_SHARPEN` is never used by a US
   model display list, so it stays unexercised.
+- **(d)** A material with the LOD bit and one level ([displaylist.md](displaylist.md), "Mip-mapped textures": 34 US
+  materials have the LOD bit with `G_TEXTURE` level 0) was not checked against a frame: the fidelity frames do not
+  show one where it is minified. Next: a fidelity scene with such a material far from the camera.
 - **(d)** What microcodes A, B and C of the code block are for (text 0x1718, 0x1710, 0x1730 bytes). No C references
   them below `gUcodeRomTable`'s offsets ([code.md](code.md)). Running them on the RSP harness would show what
   commands they take. About a day.
@@ -261,8 +316,15 @@ of motion fixes the heading convention; the eye-target vector fixes the pose's.
 - **(d)** Base record 4 of the single-player table (type 0x35, interaction state 2, removed 1, at the origin): which
   task spawns it, and what model 0x35 is (`CHARACTER_TYPE` has no name for 53). Search the scripts for spawns of
   type 0x35. About an hour.
-- **(d)** `zone_isPointHiddenFromView` is not ported; the level view could hide zone-culled objects as the game does.
-  It needs the zone-tree leaf of a camera position. About a day.
+- **Answered:** `zone_isPointHiddenFromView` is ported (`viewer/src/formats/level/visibility.ts`, with the zone-tree
+  leaf of the camera and the view bits of `gfx_copyLevelDlCulled`'s walk). The level view's "Zone culling" option hides
+  the zone-culled objects and characters as the game does ([levels.md](levels.md), "Visibility").
+- **(d)** The level mesh is not zone-culled: `gfx_copyLevelDlCulled` copies only the list-0 triangles of the leaves the
+  camera's leaf can see (`gShadowFaceFlags`); the view draws list 0 whole. Objects are zone-culled exactly
+  ([levels.md](levels.md), "Visibility"), and `visibility.ts` already gives the view bits of every node. About half a
+  day.
+- **(d)** What an actor's behaviour plays after its spawn anim (`script_runActor`, `actor_playMoveAnim`). The level view's
+  "After spawn" pose is the end of anim 0 or of the chain its state handler starts.
 - **(d)** The base records in the debugger segment (`D_1A33F0`) are not decoded. About half a day.
 - **(d)** The spawn record fields `flags`, `unk10`, `unk12`, `unk14`, `family`, `intelwalk` beyond the header notes.
 - **(c)** `removed` is 1 in 861 of the 962 US records; it seems to mean "spawned only when a task asks"

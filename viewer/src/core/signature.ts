@@ -5,6 +5,8 @@
 // The needle is bytes the caller already has (in the tests: the US ROM's table). The browser has only one ROM,
 // so the addresses this finds are recorded in versions.ts `symbols`, and test/versions.test.ts repeats the
 // search on every local ROM to check them. No table bytes are stored in the repository.
+//
+// For a function in the game code of another version, see codesig.ts.
 
 export interface TableMatch {
   /** Offset of the best match in the haystack. */

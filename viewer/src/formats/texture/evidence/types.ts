@@ -43,6 +43,18 @@ export interface Reading {
   src: string;
   info: TexInfo;
   note?: string;
+  /**
+   * The reading covers the file's first `at` bytes only, and the bytes from `at` to the end are never read by any
+   * load of the game (`proof` says why: every load path of the file and how far each one reads). Such a reading
+   * fits when the info takes exactly `at` bytes; the tail counts as identified dead data, never as decoded.
+   */
+  tail?: UnreadTail;
+}
+
+/** The end of a file that no load of the game reads (Reading.tail, TexIndexEntry.unreadTail). */
+export interface UnreadTail {
+  at: number;
+  proof: string;
 }
 
 /**

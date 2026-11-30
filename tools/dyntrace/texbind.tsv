@@ -1,0 +1,10 @@
+# The texture-table binds of characters (docs/formats/textures.md, "Character texture-table entries").
+# u210: actor_bindSwapTextures (objectupdate.c), just before it binds: Actor.character_type; the four texture-table indices it
+#       puts on segments 6, 7, 10 and 11 (texIndex[0], texIndex[1], swapTexture[0], swapTexture[1], one byte each from the low
+#       byte); Actor.eyeCode[0], eyeCode[1] and expression (one byte each); the caller.
+# u211: texture_getAddress of the ten character texture-table entries that no tile reads and of the other ids of the
+#       2026-11-29 review (any other id logs -1, so the table stays small), with the caller.
+# run: the sweep of "Load census" without the spawn-point and menu runs: L0-L68 with --input walk and with --input combat (4600
+#      frames, in chunks of 17 levels), M0-M12 with mpfight (6000 frames) and attract (30000 frames), --probes this file.
+actor_bindSwapTextures	before:tex = gModelTextures	u210	actor->character_type; texIndex[0] | (texIndex[1] << 8) | (actor->swapTexture[0] << 16) | (actor->swapTexture[1] << 24); actor->eyeCode[0] | (actor->eyeCode[1] << 8) | (actor->expression << 16); dyn_caller()
+texture_getAddress	entry	u211	(index == 0x3B0 || index == 0x792 || index == 0x7B5 || index == 0xC1D || index == 0x1006 || index == 0x1109 || index == 0x11F7 || index == 0x1E25 || index == 0x1E34 || index == 0x1E37 || index == 0x4B8 || index == 0xEBF || index == 0xBB8 || (index >= 0x11A4 && index <= 0x11AC)) ? index : -1; dyn_caller()

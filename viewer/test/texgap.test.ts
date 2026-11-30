@@ -130,7 +130,11 @@ for (const v of ALL) {
         const d = await ex.decode(`tex/${e.index}`);
         const size = ex.unpacked(`tex/${e.index}`).length;
         expect((d.value as { guess: boolean }).guess).toBe(false);
-        expect(rangeBytes([...d.covered, ...(d.padding ?? [])]), `tex ${e.index}`).toBe(size);
+        // An unread tail (dead: no load reads it) and unread rows (no use found reads them; not counted) are the only
+        // bytes left out (docs/formats/textures.md, the unread-tail rule).
+        const left = (e.unreadTail ? size - e.unreadTail.at : 0) + (e.unreadRows ? e.unreadRows.end - e.unreadRows.start : 0);
+        expect(rangeBytes([...d.covered, ...(d.padding ?? [])]), `tex ${e.index}`).toBe(size - left);
+        if (e.unreadTail) expect(d.dead, `tex ${e.index}`).toEqual([{ start: e.unreadTail.at, end: size }]);
       }
       if (v !== 'ects') expect(n).toBeGreaterThan(300);
     });
@@ -218,14 +222,15 @@ for (const v of ALL) {
       expect(between.length).toBe(144);
       expect(between.every((e) => e.decidedBy === 'structure' && !e.uncounted && !!e.unused)).toBe(true);
       // The guesses that a texturetables.c word names: the two cutscene part-set textures no event picks
-      // (gCutsceneAttachTexIds[1], [2]; evidence/named.ts), the two misfit descs and the unread D_800917BC[7]. Every other guess
+      // (gCutsceneAttachTexIds[1], [2]; evidence/named.ts) and the unread D_800917BC[7]. The two misfit descs now decide their
+      // files (0x4B8: the file is texel 0 of row 0; 0xEBF: frame 0, and the rest is never read). Every other guess
       // is named by no word, so no table-driven bind reaches it.
       const words = new Set(readGameTables(ex.game, ex.version).textureWords);
       const named = guessed.filter((e) => words.has(e.index) && !between.includes(e));
-      expect(named.length).toBe(11);
+      expect(named.length).toBe(9);
       const cutscene = [0, 1, 2, 3, 4].map((k) => textureWord(readGameTables(ex.game, ex.version), 0x80090214 + k * 4)!);
       expect(named.filter((e) => cutscene.includes(e.index)).length).toBe(2);
-      expect(named.filter((e) => e.evidence.some((x) => x.misfit)).length).toBe(2);
+      expect(named.filter((e) => e.evidence.some((x) => x.misfit)).length).toBe(0);
       expect(guessed.length).toBeLessThanOrEqual(1000);
       const count = (list: typeof guessed) => `${list.length} (${list.reduce((s, e) => s + e.size, 0)} bytes)`;
       console.log(`US: ${count(guessed)} textures no use explains: ${count(guessed.filter((e) => e.guess))} guessed, ${count(guessed.filter((e) => e.uncounted))} read by weak evidence but not counted, ${count(guessed.filter((e) => e.unused))} read and counted (proven never drawn)`);

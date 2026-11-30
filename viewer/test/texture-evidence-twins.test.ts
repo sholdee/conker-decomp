@@ -10,6 +10,7 @@ import type { Explorer } from '../src/core/explorer.ts';
 import type { VersionId } from '../src/core/versions.ts';
 import { decodeTexture, roughness } from '../src/formats/texture/decode.ts';
 import { NEAR_TWINS, TWINS, TWINS_DROPPED } from '../src/formats/texture/evidence/twins.ts';
+import { censusId } from '../src/formats/texture/evidence/census.ts';
 import { describeInfo, provenNotDrawn, sameInfo, textureIndex, WEAK_KINDS, type TexIndexEntry, type TexInfo } from '../src/formats/texture/texinfo.ts';
 import { FMT, SIZ } from '../src/n64/texels.ts';
 import { explorer, hasRom } from './roms.ts';
@@ -140,6 +141,31 @@ const PROTOS: VersionId[] = ['debug', 'ects'];
  * reading from that draw).
  */
 const OTHER_PACKAGE = new Set([0x09a6, 0x09a9, 0x0829, 0x082a, 0x082b]);
+
+describe.skipIf(!hasRom('us') || !hasRom('eu'))('twins on EU', () => {
+  it('reads the same files the same way: the EU ids are the US ids moved past the pool insert', async () => {
+    const us = await explorer('us'), eu = await explorer('eu');
+    const ui = textureIndex(us), ei = textureIndex(eu);
+    const kinds: Record<string, number> = {};
+    for (const [id, rom, twin, kind, format, w, h, mips] of TWINS) {
+      const e = ei.entries.get(censusId('eu', id))!, u = ui.entries.get(id)!;
+      expect(describeInfo(e.info), hex(id)).toBe(`${format} ${w}x${h}${mips > 1 ? ` +${mips - 1} mips` : ''}`);
+      expect(e.decidedBy, hex(id)).toBe(u.decidedBy);
+      expect(!!e.uncounted, hex(id)).toBe(!!u.uncounted);
+      kinds[e.decidedBy!] = (kinds[e.decidedBy!] ?? 0) + 1;
+      // A US twin: the EU game decides its EU copy itself, with the row's reading and kind.
+      if (rom === 'us') {
+        const t = ei.entries.get(censusId('eu', twin))!;
+        expect(!t.guess && !t.conflict && !WEAK_KINDS.includes(t.decidedBy!), hex(twin)).toBe(true);
+        expect(t.decidedBy, hex(twin)).toBe(kind);
+        expect(sameInfo(t.info, e.info), hex(twin)).toBe(true);
+      }
+    }
+    expect(kinds).toEqual({ 'same-bytes': 21, prototype: 135 });
+    for (const [id] of TWINS_DROPPED) expect(ei.entries.get(censusId('eu', id))!.doubts?.map((d) => d.by), hex(id)).toEqual(['twins']);
+    for (const n of NEAR_TWINS) expect(describeInfo(ei.entries.get(censusId('eu', n.id))!.info)).toBe(`${n.format} ${n.w}x${n.h}`);
+  });
+});
 describe.skipIf(!hasRom('us') || !PROTOS.every(hasRom))('twins table recomputed from the ROMs', () => {
   it('every pair, reading and citation; complete; dropped ids disagree', async () => {
     const sha = (b: Uint8Array) => createHash('sha1').update(b).digest('hex');
@@ -199,6 +225,9 @@ describe.skipIf(!hasRom('us') || !PROTOS.every(hasRom))('twins table recomputed 
     for (const e of usIdx.entries.values()) {
       if (!e.guess && !WEAK_KINDS.includes(e.decidedBy!)) continue;
       if (OTHER_PACKAGE.has(e.index)) continue;
+      // A file of less than one TMEM word says nothing by its bytes: the one-byte placeholders hold the same zero byte
+      // as 0x4B8, which only its TextureDesc decides (the file is texel 0 of that desc's image).
+      if (e.size < 8) continue;
       const { out, anyConflict } = twinsOf(e.index);
       if (!out.length && !anyConflict) continue;
       candidates++;
