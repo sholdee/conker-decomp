@@ -6,8 +6,9 @@
 # Security model (zizmor reviewed):
 # - The base ROMs are never stored in this repository. The gate fetches each from private storage whose
 #   location and credentials are environment secrets. GATE_STORAGE_OBJECT is the URI of the US ROM; the
-#   other ROMs are next to it, named baserom.<version>.z64 like it. The sha1 check after the download
-#   proves that each job has the right ROM.
+#   other ROMs are next to it, named baserom.<version>.z64 like it. The EU job fetches the US ROM too:
+#   its warning check builds US as well. The sha1 check after each download proves that the job has the
+#   right ROM.
 # - pull_request_target is used so that pull requests from forks can be gated at all: plain
 #   pull_request runs from forks never receive secrets.
 # - Fork pull requests run in the `gate-fork` environment, which needs a maintainer's approval.
@@ -56,8 +57,10 @@ jobs:
           # inner: the code bin that the build checks (debug and ECTS: the extracted one); outer: the ROM
           - {version: us, label: US, inner_bin: conker/build/conker.us.bin,
              inner: 842e3d348e3c8ae0039e2ab367ad492f9b5266d8, outer: 4cbadd3c4e0729dec46af64ad018050eada4f47a}
+          # us_outer: the US ROM, for the US build that EU's warning check compares with
           - {version: eu, label: EU, inner_bin: conker/build/eu/conker.eu.bin,
-             inner: c3904f30d9248dae6cb1cd946207a13c1dc96a96, outer: ee7bc6656fd1e1d9ffb3d19add759f28b88df710}
+             inner: c3904f30d9248dae6cb1cd946207a13c1dc96a96, outer: ee7bc6656fd1e1d9ffb3d19add759f28b88df710,
+             us_outer: 4cbadd3c4e0729dec46af64ad018050eada4f47a}
           - {version: debug, label: debug, inner_bin: conker/conker.debug.bin,
              inner: 3902ce173a62b73d855cf6819e67d615d97728f5, outer: 3b99222ee76f6277a963142cd807b3df25d5174f}
           - {version: ects, label: ECTS, inner_bin: conker/conker.ects.bin,
@@ -67,6 +70,7 @@ jobs:
       INNER_BIN: ${{ matrix.inner_bin }}
       INNER_SHA1: ${{ matrix.inner }}
       OUTER_SHA1: ${{ matrix.outer }}
+      US_OUTER_SHA1: ${{ matrix.us_outer }}
       IMAGE: conker-toolchain
     steps:
       - name: Check out the trusted tree
@@ -112,14 +116,18 @@ jobs:
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
         run: |
           : "${STORAGE_OBJECT:?the GATE_STORAGE_OBJECT secret is not set}"
-          # every ROM is in the same place as the US ROM, named baserom.<version>.z64
-          object="${STORAGE_OBJECT%/*}/baserom.${VERSION}.z64"
           # the derived URIs are not registered secrets: mask them before anything can print them
           echo "::add-mask::${STORAGE_OBJECT%/*}"
-          echo "::add-mask::$object"
-          aws s3 cp "$object" "$RUNNER_TEMP/baserom.${VERSION}.z64" \
-            --endpoint-url "$STORAGE_ENDPOINT" --only-show-errors
-          echo "${OUTER_SHA1}  ${RUNNER_TEMP}/baserom.${VERSION}.z64" | sha1sum --check --quiet
+          fetch() {  # version, sha1
+            # every ROM is in the same place as the US ROM, named baserom.<version>.z64
+            object="${STORAGE_OBJECT%/*}/baserom.$1.z64"
+            echo "::add-mask::$object"
+            aws s3 cp "$object" "$RUNNER_TEMP/baserom.$1.z64" \
+              --endpoint-url "$STORAGE_ENDPOINT" --only-show-errors
+            echo "$2  ${RUNNER_TEMP}/baserom.$1.z64" | sha1sum --check --quiet
+          }
+          fetch "$VERSION" "$OUTER_SHA1"
+          if [ -n "$US_OUTER_SHA1" ]; then fetch us "$US_OUTER_SHA1"; fi
 
       - name: Check out the code under test
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -132,7 +140,7 @@ jobs:
 
       - name: Build offline
         run: |
-          cp "$RUNNER_TEMP/baserom.${VERSION}.z64" "test/baserom.${VERSION}.z64"
+          cp "$RUNNER_TEMP"/baserom.*.z64 test/
           mkdir -p "$RUNNER_TEMP/scratch"
           # The checks run from a read-only mount of the trusted checkout, in Python's isolated mode (-I), so
           # nothing in the tree under test (a tools/collections.py, say) can be imported in their place.
@@ -158,7 +166,11 @@ jobs:
                 make -C conker VERSION=eu -j"$(nproc)" 2>&1 | tee build-inner.log
                 make -C conker VERSION=eu replace
                 make VERSION=eu -j"$(nproc)"
-                python3 -I /trusted-tools/accounting.py --repo /conker --version eu --base /trusted-conker;;
+                python3 -I /trusted-tools/accounting.py --repo /conker --version eu --base /trusted-conker
+                # the US build of the same tree: the EU warning check counts only the warnings that US does not have
+                make extract
+                make -C conker extract
+                make -C conker -j"$(nproc)" 2>&1 | tee build-inner.us.log;;
               *)  # no source split yet: extract the segments and link them again
                 make VERSION="$VERSION" extract
                 make VERSION="$VERSION" -j"$(nproc)";;
@@ -184,13 +196,19 @@ jobs:
           fi
 
       - name: Check the IDO warning count (trusted limit) and the includes
-        # US: every source file, and the include rules. EU: the objects that EU links, with its #if code,
-        # against its own limit (tools/warnings_max.eu.txt).
+        # US: every source file, and the include rules. EU: the warnings of the objects that EU links that the
+        # US build of the same tree does not have (EU's #if code and layouts), against its own limit
+        # (tools/warnings_max.eu.txt). This workflow and the checker always come from the same trusted
+        # commit (pull_request_target runs the base branch's workflow), so they agree on the arguments.
         if: matrix.version == 'us' || matrix.version == 'eu'
         run: |
-          if [ "$VERSION" = us ]; then limit=warnings_max.txt; code=test/conker; else limit="warnings_max.${VERSION}.txt"; code=; fi
+          if [ "$VERSION" = us ]; then
+            limit=warnings_max.txt; extra=(test/conker)
+          else
+            limit="warnings_max.${VERSION}.txt"; extra=(--us-log test/build-inner.us.log)
+          fi
           if [ -f trusted/tools/warncheck.py ] && [ -f "trusted/tools/$limit" ]; then
-            python3 -I trusted/tools/warncheck.py test/build-inner.log "trusted/tools/$limit" $code
+            python3 -I trusted/tools/warncheck.py test/build-inner.log "trusted/tools/$limit" "${extra[@]}"
           else
             echo "::notice::The base branch has no $limit yet; this check starts after it merges."
           fi
