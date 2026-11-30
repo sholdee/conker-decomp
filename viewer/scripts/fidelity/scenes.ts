@@ -106,6 +106,51 @@ function loadCapture(dir: string, c: Capture, frameStep?: number): { ram: Uint8A
 }
 
 const Z_CLEAR = 0xfffc;
+
+/** The test ROM's symbol table (DIR/symbols.txt), by name. */
+const symbolCache = new Map<string, Map<string, number>>();
+function symbols(capturesDir: string): Map<string, number> {
+  let m = symbolCache.get(capturesDir);
+  if (!m) {
+    m = new Map();
+    for (const line of readFileSync(join(capturesDir, 'symbols.txt'), 'utf8').split('\n')) {
+      const [addr, , name] = line.split(' ');
+      if (name) m.set(name, parseInt(addr, 16));
+    }
+    symbolCache.set(capturesDir, m);
+  }
+  return m;
+}
+
+/**
+ * The direction of player 0's directional light as light_easePlayerLight puts it at rest for the game's own camera:
+ * Camera.CameraPitch (0x388) and Camera.TrueCameraAngle (0x380) of camera_global_Cameras[0] (a pointer), in degrees,
+ * as the unit vector (sin yaw cos pitch, -sin pitch, cos yaw cos pitch). The capture code moves the view matrix, not
+ * these fields, so this is the light the game gives an actor in the capture (eased 3 % a frame: a camera that turned
+ * just before the capture leaves gPlayerLightDirs behind it, which `eased` gives for comparison).
+ * src: src/game/Lighting/PlayerLight/playerlight.c:light_easePlayerLight, include/structs.h:Camera
+ */
+export function gameLightDir(capturesDir: string, ram: Uint8Array): { dir: number[]; pitch: number; yaw: number; eased: number[] } {
+  const sym = symbols(capturesDir);
+  const at = (name: string) => {
+    const a = sym.get(name);
+    if (a === undefined) throw new Error(`no symbol ${name} in symbols.txt`);
+    return a & 0x7fffff;
+  };
+  const dv = new DataView(ram.buffer, ram.byteOffset, ram.byteLength);
+  const cam = dv.getUint32(at('camera_global_Cameras')) & 0x7fffff;
+  let pitch = dv.getFloat32(cam + 0x388);
+  const yaw = dv.getFloat32(cam + 0x380);
+  if (pitch < 0) pitch += 360;
+  else if (pitch >= 360) pitch -= 360;
+  if (pitch > 180) pitch -= 360;
+  const d2r = Math.fround(0.01745329238);
+  const p = Math.fround(pitch * d2r);
+  const y = Math.fround(yaw * d2r);
+  const horiz = Math.cos(p);
+  const l = at('gPlayerLightDirs');
+  return { dir: [Math.sin(y) * horiz, -Math.sin(p), Math.cos(y) * horiz], pitch, yaw, eased: [dv.getInt8(l) / 127, dv.getInt8(l + 1) / 127, dv.getInt8(l + 2) / 127] };
+}
 const unit = (c: number[]) => c.map((x) => x / 255);
 
 /**
@@ -237,6 +282,7 @@ export function buildScene(capturesDir: string, def: SceneDef, ss: number, frame
   const base = { asset: `t/1/${cap.focus.characterType}`, ...baseSpec(cap, st, ss), pose, parts };
   const lights = gameLights(st);
   const table = renderModeTableAt(main.ram, st.segments[8]);
+  const light = gameLightDir(capturesDir, main.ram);
   const job: SceneJob = {
     def,
     width: cap.width,
@@ -247,8 +293,17 @@ export function buildScene(capturesDir: string, def: SceneDef, ss: number, frame
     variants: {
       // the model view's state, in the capture's pose
       view: base,
-      // lit as the assembled level lights the character's placement (formats/level/lights3d.ts), at the capture's clock
-      level: { ...base, clock: { frames: viewClock(cap) }, placement: { level: cap.level, type: cap.focus.characterType, pos: cap.focus.pos, player: cap.focus.addr === cap.player?.addr } },
+      // lit as the assembled level lights the character's placement (formats/level/lights3d.ts), at the capture's clock,
+      // with the directional light from the game's own camera at rest (FIDELITY_LIGHT_DIR=view: from the capture's
+      // camera; =eased: gPlayerLightDirs of the capture, the eased state, to tell what the easing leaves)
+      level: {
+        ...base,
+        clock: { frames: viewClock(cap) },
+        placement: {
+          level: cap.level, type: cap.focus.characterType, pos: cap.focus.pos, player: cap.focus.addr === cap.player?.addr,
+          lightDir: process.env.FIDELITY_LIGHT_DIR === 'view' ? undefined : process.env.FIDELITY_LIGHT_DIR === 'eased' ? light.eased : light.dir,
+        },
+      },
       state: {
         ...base,
         renderModeTable: table,
@@ -267,6 +322,8 @@ export function buildScene(capturesDir: string, def: SceneDef, ss: number, frame
       renderModeTable: table ?? 'unknown',
       segments: { 6: st.segments[6], 7: st.segments[7], 10: st.segments[10], 11: st.segments[11] },
       tileSizes: { 4: st.tileSizes[4], 5: st.tileSizes[5] },
+      // the camera fields light_easePlayerLight reads, the light direction at rest for them and gPlayerLightDirs[0]
+      gameCamera: { pitch: light.pitch, yaw: light.yaw, lightDir: light.dir, eased: light.eased },
       ...stateInfo(st),
     },
   };
