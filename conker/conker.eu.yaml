@@ -762,6 +762,7 @@ segments:
       - [0x1371A0, c, game/Particle/SegmentEmitter/segmentemitter]
       - [0x1386C0, c, game/Sprite/FadeSprite/fadesprite]
       - [0x1387B0, c, game/Prop/Clock/clock]
+      - [0x138C70, c, game/Prop/FrustumTest/frustumtest]
       - [0x138E00, c, game/View/Projection/projection]
       - [0x139CF0, c, game/Texture/UvWobble/uvwobble]
       - [0x13A8A0, c, game/Texture/TextureLoad/textureload]

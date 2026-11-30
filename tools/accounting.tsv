@@ -3605,7 +3605,7 @@ sprite_showFadeSprite	0x1510A930	240	game	c		build/src/game/Sprite/FadeSprite/fa
 prop_levelUpdateRainOnly	0x1510AA20	36	game	c		build/src/game/Prop/Clock/clock.c.o
 prop_updateClock	0x1510AA44	916	game	c		build/src/game/Prop/Clock/clock.c.o
 prop_swingClockPendulum	0x1510ADD8	264	game	c		build/src/game/Prop/Clock/clock.c.o
-prop_isOutsideFrustum	0x1510AEE0	400	game	c		build/src/game/Prop/Clock/clock.c.o
+prop_isOutsideFrustum	0x1510AEE0	400	game	c		build/src/game/Prop/FrustumTest/frustumtest.c.o
 view_initDefaultProjection	0x1510B070	184	game	c		build/src/game/View/Projection/projection.c.o
 view_widenFov	0x1510B128	516	game	c		build/src/game/View/Projection/projection.c.o
 view_recordFovChange	0x1510B32C	132	game	c		build/src/game/View/Projection/projection.c.o
