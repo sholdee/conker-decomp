@@ -10,7 +10,6 @@ game/Actor/Movement/movement
 game/Anim/AnimPlayback/animplayback
 game/Anim/IdleAnim/idleanim
 game/Attach/Attachment/attachment
-game/Attach/FlashingLight/flashinglight
 game/Audio/Mp3Player/mp3player
 game/Audio/ObjectSound/objectsound
 game/Beam/BoltRain/boltrain
