@@ -9,7 +9,7 @@ import type { Explorer } from '../../core/explorer.ts';
 import { OBJECT_BEHAVIORS } from '../../gen/levelscene.ts';
 import type { LightContext, LightObject } from '../../runtime/lights.ts';
 import { levelDataTables } from '../leveldata/datatables.ts';
-import { collectDlTris } from '../leveldata/quadtree.ts';
+import { dlTriangles } from '../leveldata/quadtree.ts';
 import { newParts, readObjectSpawns, spawnsSetStateBit2, type ObjectSpawn } from '../leveldata/structs.ts';
 import { levelModelBytes } from '../modelasset/index.ts';
 
@@ -48,10 +48,7 @@ function mapTris(ex: Explorer, level: number): Float32Array | undefined {
   const geo = unpacked(ex, [0x04, level]);
   const model = geo ? levelModelBytes(geo, 0) : null;
   if (!model || model.length < 0x28) return undefined;
-  const tris = collectDlTris(model);
-  const out = new Float32Array(tris.length * 9);
-  tris.forEach((t, i) => t.v.forEach((v, k) => out.set(v, i * 9 + k * 3)));
-  return out;
+  return dlTriangles(model);
 }
 
 export function levelLightContext(ex: Explorer, level: number): LightContext {

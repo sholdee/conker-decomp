@@ -151,6 +151,7 @@ export const LIGHT_ATTACH = {
   /** effect_updateRaySpinner: the six ray directions (gRaySpinnerDirections) and level_spawnDiscoBallZone's light colours (gRaySpinnerChildColors). */
   rayDirections: [[0, 10, 0], [0, -10, 0], [10, 0, 0], [-10, 0, 0], [0, 0, 10], [0, 0, -10]] as [number, number, number][],
   rayColours: [[255, 0, 0], [255, 0, 0], [0, 255, 0], [0, 255, 0], [0, 0, 255], [0, 0, 255], [0, 0, 255], [0, 0, 255], [0, 0, 255], [255, 255, 255], [255, 255, 255], [255, 0, 255], [255, 0, 0]] as [number, number, number][],
-  /** light_setDaylight(1): gAmbientColour with the daylight on. */
-  daylightOnAmbient: [255, 255, 255] as [number, number, number],
+  /** light_setDaylight: gAmbientColour with the daylight on and off, and the level's background colour with it on. */
+  daylightOnAmbient: [255, 255, 255] as [number, number, number], daylightOffAmbient: [48, 56, 95] as [number, number, number],
+  daylightOnBackground: [255, 255, 255] as [number, number, number],
 };

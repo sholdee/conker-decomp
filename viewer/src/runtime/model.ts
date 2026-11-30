@@ -8,7 +8,7 @@ import type { DecodedImage } from '../n64/texprovider.ts';
 import { actorColours, levelColours, levelTint, worldObjectColours, NO_TINT, type DrawColours } from './colours.ts';
 import { bindFaceTextures, eyePartsHidden, showExpression, spawnFace, stepFace, type FaceDef, type FaceState } from './face.ts';
 import { levelBindings, levelTileSizes, materialTileSizes, stepLevel, initialLevelState, type LevelHeaderInfo, type LevelState } from './level.ts';
-import { actorLights, worldPointLights, type LevelLightSetup } from './lights.ts';
+import { actorLights, lightSetupAt, worldPointLights, type LevelLightSetup } from './lights.ts';
 import { cloneLights, initialLights, pickedLights, stepLights, worldPick, type LightsState, type PickCamera } from './pointlights.ts';
 import { eyeTileSizes, headTurn, type HeadLimits, type TileSize } from './look.ts';
 import { GameRandom } from './random.ts';
@@ -134,10 +134,16 @@ export interface RuntimeState {
   slotOverride: Record<number, number>;
   /** Level meshes: the point lights as their effects leave them at `frame` (runtime/pointlights.ts). */
   lights?: LightsState;
+  /**
+   * light_setDaylight at level start: day (default: a new game, gTaskDoneBits[4] bit 7 clear) or night (story
+   * progress). Only levels with LevelLightSetup.daylight change with it.
+   */
+  daylight: boolean;
   seed: bigint;
 }
 
-export function initialRuntimeState(rt: ModelRuntime): RuntimeState {
+export function initialRuntimeState(rt: ModelRuntime, opts: { daylight?: boolean } = {}): RuntimeState {
+  const daylight = opts.daylight ?? true;
   const seed = rt.tables.seed ?? 1n;
   const rng = new GameRandom(seed);
   return {
@@ -148,7 +154,8 @@ export function initialRuntimeState(rt: ModelRuntime): RuntimeState {
     eyeState: -1,
     look: { yaw: 0, pitch: 0 },
     level: rt.level ? initialLevelState(rt.level.levelId, rng) : undefined,
-    lights: rt.draw === 'level' ? initialLights(rt.lights, rng) : undefined,
+    lights: rt.draw === 'level' ? initialLights(lightSetupAt(rt.lights, daylight), rng) : undefined,
+    daylight,
     texAnim: { tick: 0, direction: 0 },
     zonesActive: [false, false, false],
     alpha: 255,
@@ -160,6 +167,22 @@ export function initialRuntimeState(rt: ModelRuntime): RuntimeState {
     slotOverride: {},
     seed: rng.state,
   };
+}
+
+/**
+ * light_setDaylight(day) on a running state (as a script would call it): the ambient follows s.daylight, and
+ * light_setGroupDisabled switches the group's lights. src: src/game/Effects/Light/light.c:light_setDaylight
+ */
+export function withDaylight(rt: ModelRuntime, s: RuntimeState, day: boolean): RuntimeState {
+  const group = rt.lights.daylight?.group;
+  let lights = s.lights;
+  if (lights && group !== undefined) {
+    lights = cloneLights(lights);
+    rt.lights.points.forEach((p, i) => {
+      if (p.group === group) lights!.lights[i].disabled = day;
+    });
+  }
+  return { ...s, daylight: day, lights };
 }
 
 /** Shows an expression (index 0 reverts to the default). */
@@ -269,7 +292,7 @@ export function runtimeFrame(rt: ModelRuntime, s: RuntimeState, opts: { camera?:
         : rt.draw === 'effect'
           ? actorColours(NO_TINT, 0xff, 0xff)
           : worldObjectColours(tint, s.alpha);
-  const l = actorLights(rt.lights, rt.draw === 'actor');
+  const l = actorLights(lightSetupAt(rt.lights, s.daylight), rt.draw === 'actor');
   const renderMode = rt.draw === 'level' ? '' : s.renderModeOverride || renderModeTable(rt.draw, { alpha: s.alpha, mode: s.drawMode });
   // Only a level file is shown where its lights are: the other models have no place in a level here.
   let points: RuntimeFrame['lights']['points'] = [];
@@ -281,7 +304,7 @@ export function runtimeFrame(rt: ModelRuntime, s: RuntimeState, opts: { camera?:
     } else if (s.lights) {
       picked = rt.lights.points.flatMap((p, i) => (p.mask & 1 && !s.lights!.lights[i].disabled && s.lights!.lights[i].radius > 0 ? [i] : []));
       points = pickedLights(s.lights, picked);
-    } else points = worldPointLights(rt.lights).map((p) => ({ pos: p.pos, radius: p.radius, color: unit(p.colour) }));
+    } else points = worldPointLights(lightSetupAt(rt.lights, s.daylight)).map((p) => ({ pos: p.pos, radius: p.radius, color: unit(p.colour) }));
   }
   return { textures, tileOffsets, colours, lights: { ambient: unit(l.ambient), directional: unit(l.directional), points, picked }, renderModeTable: renderMode, eyeParts };
 }

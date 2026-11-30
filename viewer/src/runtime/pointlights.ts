@@ -13,7 +13,8 @@
 // the same moments as in a given game session.
 
 import { LAB_LIGHTS, LIGHT_CALLBACKS, LIGHT_TABLES, type LightCallbackDef } from '../gen/lighttables.ts';
-import { createAttachFx, discoRotation, initialObject, randomFloat, stepAttachFx, stepObject, toS16, toU8, wrapRadians, type AttachFx, type ObjectRecord, type Vec3 } from './lightattach.ts';
+import { sinf } from './gamemath.ts';
+import { createAttachFx, discoRotation, initialObject, randomFloat, rotateRPY, stepAttachFx, stepObject, toS16, toU8, transformPoint, wrapRadians, type AttachFx, type ObjectRecord, type Vec3 } from './lightattach.ts';
 import type { LevelLightSetup, LevelPointLight, Rgb } from './lights.ts';
 import type { GameRandom } from './random.ts';
 
@@ -156,7 +157,7 @@ function stepFx(fx: LightFx, l: LightRecord, frameTicks: number, rng: GameRandom
       return;
     case 'pulse':
       // src: light.c:light_applyPulse
-      l.radius = toU8(f(fx.base + f(fx.amplitude * f(Math.sin(fx.phase)))));
+      l.radius = toU8(f(fx.base + f(fx.amplitude * f(sinf(fx.phase)))));
       fx.phase = wrapRadians(f(fx.phase + f(fx.speed * delta)));
       return;
     case 'jitter':
@@ -234,7 +235,7 @@ function stepFx(fx: LightFx, l: LightRecord, frameTicks: number, rng: GameRandom
     case 'follow':
       // src: coloranim.c:effect_updateColorAnims (COLOR_ANIM_PULSE), then light.c:light_updateColourAnimFollow
       if (fx.animType === 1) {
-        fx.blend = f(f(f(Math.sin(fx.phase)) + 1) * 0.5);
+        fx.blend = f(f(f(sinf(fx.phase)) + 1) * 0.5);
         fx.phase = f(f(fx.animRate * delta) + fx.phase);
         if (fx.phase >= f(6.283185482)) fx.phase = f(fx.phase - f(6.283185482));
       }
@@ -242,8 +243,8 @@ function stepFx(fx: LightFx, l: LightRecord, frameTicks: number, rng: GameRandom
       return;
     case 'sway': {
       // The model: src: swayobject.c:effect_updateSway (the model particle's update 0x10, modelparticle.c).
-      fx.rotX = f(fx.amplitudeX * f(Math.sin(fx.phaseX)));
-      fx.rotZ = f(fx.amplitudeZ * f(Math.sin(fx.phaseZ)));
+      fx.rotX = f(fx.amplitudeX * f(sinf(fx.phaseX)));
+      fx.rotZ = f(fx.amplitudeZ * f(sinf(fx.phaseZ)));
       fx.phaseX = wrapRadians(f(fx.phaseX + f(fx.speedX * delta)));
       fx.phaseZ = wrapRadians(f(fx.phaseZ + f(fx.speedZ * delta)));
       l.pos = swayLightPos(fx);
@@ -258,15 +259,9 @@ function stepFx(fx: LightFx, l: LightRecord, frameTicks: number, rng: GameRandom
  * cos x cos z, sin x)), moved to the model.
  */
 function swayLightPos(fx: Extract<LightFx, { kind: 'sway' }>): Vec3 {
-  const d2r = f(0.017453292);
-  const ax = f(f(fx.rotX * LAB_LIGHTS.angleScale[0]) * d2r);
-  const az = f(f(fx.rotZ * LAB_LIGHTS.angleScale[1]) * d2r);
-  const sa = Math.sin(ax);
-  const ca = Math.cos(ax);
-  const sc = Math.sin(az);
-  const cc = Math.cos(az);
-  const h = LAB_LIGHTS.hang;
-  return [toS16(fx.pivot[0] + h * f(-ca * sc)), toS16(fx.pivot[1] + h * f(ca * cc)), toS16(fx.pivot[2] + h * sa)];
+  const m = rotateRPY(f(fx.rotX * LAB_LIGHTS.angleScale[0]), 0, f(fx.rotZ * LAB_LIGHTS.angleScale[1]));
+  const q = transformPoint(m, fx.pivot, 0, LAB_LIGHTS.hang, 0);
+  return [toS16(q[0]), toS16(q[1]), toS16(q[2])];
 }
 
 // ---- the lights ----------------------------------------------------------------------------------------------------

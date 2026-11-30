@@ -467,8 +467,11 @@ function genLightTables(): string {
     const rayFile = 'src/game/Effects/RaySpinner/rayspinner.c';
     const ray = read(rayFile);
     const dayFile = 'src/game_22D1B0.c';
-    const day = arrays(read(dayFile)).get('gDaylightOnAmbient');
-    if (!day) throw new Error(`lighttables: gDaylightOnAmbient not found in ${dayFile}`);
+    const dayTables = arrays(read(dayFile));
+    const day = dayTables.get('gDaylightOnAmbient');
+    const night = dayTables.get('gDaylightOffAmbient');
+    const dayBg = dayTables.get('gDaylightOnBackground');
+    if (!day || !night || !dayBg) throw new Error(`lighttables: gDaylightOnAmbient, gDaylightOffAmbient or gDaylightOnBackground not found in ${dayFile}`);
     const byLevel = local('func_1500A6D8', 'objects');
     const colours = arrays(ray).get('gRaySpinnerChildColors');
     if (!colours) throw new Error(`lighttables: gRaySpinnerChildColors not found in ${rayFile}`);
@@ -486,7 +489,9 @@ function genLightTables(): string {
     s += `  /** effect_updateRaySpinner: the six ray directions (gRaySpinnerDirections) and level_spawnDiscoBallZone's light colours (gRaySpinnerChildColors). */\n`;
     s += `  rayDirections: [${rows(ray, 'gRaySpinnerDirections', 3).map((r) => `[${r.join(', ')}]`).join(', ')}] as [number, number, number][],\n`;
     s += `  rayColours: [${Array.from({ length: colours.length / 3 }, (_, i) => `[${colours.slice(i * 3, i * 3 + 3).join(', ')}]`).join(', ')}] as [number, number, number][],\n`;
-    s += `  /** light_setDaylight(1): gAmbientColour with the daylight on. */\n  daylightOnAmbient: [${day.join(', ')}] as [number, number, number],\n`;
+    s += `  /** light_setDaylight: gAmbientColour with the daylight on and off, and the level's background colour with it on. */\n`;
+    s += `  daylightOnAmbient: [${day.join(', ')}] as [number, number, number], daylightOffAmbient: [${night.join(', ')}] as [number, number, number],\n`;
+    s += `  daylightOnBackground: [${dayBg.join(', ')}] as [number, number, number],\n`;
     s += '};\n';
   }
   return s;

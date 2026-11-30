@@ -1,7 +1,7 @@
 // The run-time state controls of the model view: eyes, expressions, look, level state, render mode
 // table, colours and lights, and the runtime texture slots with what fills them.
 
-import { withExpression, type ModelRuntime, type RuntimeState } from '../../runtime/model.ts';
+import { withDaylight, withExpression, type ModelRuntime, type RuntimeState } from '../../runtime/model.ts';
 import type { RuntimeFrame } from '../../runtime/model.ts';
 import { lightDrivers } from '../../runtime/pointlights.ts';
 
@@ -145,6 +145,16 @@ export function RuntimePanel(props: {
           <option value="viewer">viewer preview</option>
         </select>
       </label>
+      {rt.draw === 'level' && rt.lights.daylight && (
+        <label
+          class="mv-row"
+          title={`light_setDaylight at level start follows a task bit of the story: day for a new game (the default), night later. Here it sets ${[rt.lights.daylight.dayAmbient || rt.lights.daylight.nightAmbient ? 'the ambient' : '', rt.lights.daylight.group !== undefined ? `light group ${rt.lights.daylight.group} (off by day)` : ''].filter(Boolean).join(' and ') || 'only the sky'}. Not shown: ${rt.lights.daylight.notPorted.join('; ')}.`}
+        >
+          <input type="checkbox" checked={s.daylight} disabled={props.lightMode !== 'game'} onChange={() => set(withDaylight(rt, s, !s.daylight))} />
+          <span class="lbl">Daylight</span>
+          <span class="meta">{s.daylight ? 'day (default: a new game)' : 'night'}</span>
+        </label>
+      )}
       {rt.draw === 'level' && rt.lights.points.length > 0 && (
         <>
           <label

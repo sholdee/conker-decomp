@@ -113,6 +113,14 @@ export function collectDlTris(model: Uint8Array): MapTri[] {
   return out;
 }
 
+/** collectDlTris as 9 numbers a triangle (a collision map's triangles). */
+export function dlTriangles(model: Uint8Array): Float32Array {
+  const tris = collectDlTris(model);
+  const out = new Float32Array(tris.length * 9);
+  tris.forEach((t, i) => t.v.forEach((v, k) => out.set(v, i * 9 + k * 3)));
+  return out;
+}
+
 // ---- triangle-box overlap ---------------------------------------------------------------------------------------
 
 /** True when triangle `t` (already relative to the box centre) overlaps the box of half extents hx, hy, hz. */

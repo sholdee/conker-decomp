@@ -10,6 +10,7 @@
 // src: src/game/Collision/RayWorld/rayworld.s:collision_castRayWorld (the triangle test, func_150AD364)
 
 import { LIGHT_ATTACH } from '../gen/lighttables.ts';
+import { mathCos, mathSin, sinf } from './gamemath.ts';
 import type { GameRandom } from './random.ts';
 
 export type Vec3 = [number, number, number];
@@ -42,9 +43,9 @@ export function rotateRPY(x: number, y: number, z: number): [Vec3, Vec3, Vec3] {
   const ax = f(x * d2r);
   const ay = f(y * d2r);
   const az = f(z * d2r);
-  const cx = f(Math.cos(ax)), sx = f(Math.sin(ax));
-  const cy = f(Math.cos(ay)), sy = f(Math.sin(ay));
-  const cz = f(Math.cos(az)), sz = f(Math.sin(az));
+  const cx = mathCos(ax), sx = mathSin(ax);
+  const cy = mathCos(ay), sy = mathSin(ay);
+  const cz = mathCos(az), sz = mathSin(az);
   const sxsy = f(sx * sy);
   const cxsy = f(cx * sy);
   return [
@@ -54,10 +55,13 @@ export function rotateRPY(x: number, y: number, z: number): [Vec3, Vec3, Vec3] {
   ];
 }
 
-/** math_transformPoint of (x, y, z) by the rows `m` and the translation `t`: x m0 + y m1 + z m2 + t. */
+/**
+ * math_transformPoint of (x, y, z) by the rows `m` and the translation `t`: (x m0 + y m1) + (z m2 + t), in the order
+ * of the f32 adds of src/game/Math/TransformPoint/transformpoint.s.
+ */
 export function transformPoint(m: [Vec3, Vec3, Vec3], t: Vec3, x: number, y: number, z: number): Vec3 {
   const out: Vec3 = [0, 0, 0];
-  for (let k = 0; k < 3; k++) out[k] = f(f(f(f(x * m[0][k]) + f(y * m[1][k])) + f(z * m[2][k])) + t[k]);
+  for (let k = 0; k < 3; k++) out[k] = f(f(f(m[0][k] * x) + f(m[1][k] * y)) + f(f(m[2][k] * z) + t[k]));
   return out;
 }
 
@@ -90,7 +94,7 @@ export function objectMotion(o: LightObject): { ported: boolean; note: string } 
     if (variant >= 10 && variant <= 13) return { ported: true, note: `prop_swingHinge variant ${variant}: v rocks on a sine of 10 degrees` };
     return { ported: true, note: `prop_swingHinge variant ${variant}: stays at its home rotation until triggered (no trigger is sent)` };
   }
-  return { ported: false, note: `${o.moveProc || 'no moveProc'}: the object keeps its spawn rotation` };
+  return { ported: false, note: `${o.moveProc || 'no moveProc'}: not ported, the object keeps its spawn rotation` };
 }
 
 /** The WorldObject fields the moveProcs change, and their work state (PropUpdateWork, WorldObject.touch, zero at spawn). */
@@ -110,8 +114,8 @@ export function stepObject(o: LightObject, r: ObjectRecord, frameTicks: number, 
   const delta = f(frameTicks * 0.5); // gFrameDelta
   if (o.moveProc === 'prop_sway') {
     // src: propupdates.c:prop_sway
-    r.t = f(f(Math.sin(r.phaseX)) * 16);
-    r.v = f(f(Math.sin(r.phaseZ)) * 16);
+    r.t = f(f(sinf(r.phaseX)) * 16);
+    r.v = f(f(sinf(r.phaseZ)) * 16);
     r.phaseX = wrapRadians(f(r.phaseX + f(f(0.07299999893) * delta)));
     r.phaseZ = wrapRadians(f(r.phaseZ + f(f(0.06499999762) * delta)));
     if (r.v === 0 && r.phaseZ === 0) {
@@ -125,9 +129,9 @@ export function stepObject(o: LightObject, r: ObjectRecord, frameTicks: number, 
     if (variant === 10 || variant === 12) r.phaseZ = f(r.phaseZ + f(0.00999999977648));
     r.phaseZ = f(r.phaseZ + f(f(0.0399999991059) * frameTicks));
     if (variant <= 11) {
-      r.v = f(f(Math.sin(r.phaseZ)) * 10);
+      r.v = f(f(sinf(r.phaseZ)) * 10);
       if (r.phaseZ > f(12.5663709641)) r.phaseZ = f(r.phaseZ - f(f(12.5663709641) * (((rng.next() >>> 0) & 4) + 1)));
-    } else r.v = f(180.0 - f(f(Math.sin(r.phaseZ)) * 10)); // (computed in double: 180.0, not 180.0f)
+    } else r.v = f(180.0 - f(f(sinf(r.phaseZ)) * 10)); // (computed in double: 180.0, not 180.0f)
   }
 }
 
@@ -135,9 +139,13 @@ export function stepObject(o: LightObject, r: ObjectRecord, frameTicks: number, 
 
 /**
  * collision_castRayWorld against collision map 0 (the level mesh's triangles, 9 numbers each): the ray from `o` along
- * `d` (any length: the routine scales it to 65536 units), the nearest hit and its distance. The routine walks the map's
- * quadtree cells along the ray and then tests the objects of map 2; the viewer tests every triangle of map 0 with the
- * same triangle test (func_150AD364) and leaves map 2 out. src: src/game/Collision/RayWorld/rayworld.s
+ * `d` (any length: the routine scales it to 65536 units), the nearest hit and its distance, with the routine's triangle
+ * test (func_150AD364). Two differences from the routine, src/game/Collision/RayWorld/rayworld.s:
+ * - It walks the quadtree cells of map 0 along the ray's ground plan and stops after the first cell that has a hit
+ *   (`bnez s0` at .L150ACD0C), keeping the nearest hit of that cell's triangles. A triangle of that cell hit beyond
+ *   the cell can then win over a nearer hit whose triangle is only in a later cell; the viewer takes the nearest hit of
+ *   all of map 0.
+ * - It then tests the objects of map 2 (collision_transformPropTris); the viewer leaves them out.
  */
 export function castRayWorld(tris: Float32Array, o: Vec3, d: Vec3): { hit: Vec3; dist: number } | null {
   const len = f(Math.sqrt(f(f(f(d[0] * d[0]) + f(d[1] * d[1])) + f(d[2] * d[2]))));
@@ -273,7 +281,7 @@ export function stepAttachFx(fx: AttachFx, l: AttachTarget, frameTicks: number, 
       // The lamp first (a model particle, object type 25, updates before the light effects, type 53, in the same list):
       // src: lampparticle.c:light_updateLampParticle
       fx.phase = wrapRadians(f(fx.phase + f(fx.speed * delta)));
-      fx.out = f(f(Math.sin(fx.phase)) * fx.amp);
+      fx.out = f(f(sinf(fx.phase)) * fx.amp);
       if (fx.timer > 0) {
         fx.timer = f(fx.timer - delta);
         fx.speed = f(fx.speed + f(fx.speedRate * delta));
@@ -302,8 +310,8 @@ export function stepAttachFx(fx: AttachFx, l: AttachTarget, frameTicks: number, 
       // src: swinginglamp.c:light_updateLampModel (update function 0 of the first lamp model)
       fx.phaseX = wrapRadians(f(fx.phaseX + f(f(0.0857) * delta)));
       fx.phaseZ = wrapRadians(f(fx.phaseZ + f(f(0.0783) * delta)));
-      fx.swingX = f(f(Math.sin(fx.phaseX)) * f(7.1050005));
-      fx.swingZ = f(f(Math.sin(fx.phaseZ)) * f(7.1050005));
+      fx.swingX = f(f(sinf(fx.phaseX)) * f(7.1050005));
+      fx.swingZ = f(f(sinf(fx.phaseZ)) * f(7.1050005));
       fx.height = 226; // light_updateLampHeight: no sequence track
       return;
     }

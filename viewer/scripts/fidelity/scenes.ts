@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RENDER_MODE_TABLES } from '../../src/gen/rendermodes.ts';
+import { cosf, sinf } from '../../src/runtime/gamemath.ts';
 import { readMtx } from '../../src/n64/dl.ts';
 import { GM } from '../../src/n64/gbi.ts';
 import { walkFrame, type Draw, type FrameState, type FrameWalk } from './framedl.ts';
@@ -125,7 +126,7 @@ function symbols(capturesDir: string): Map<string, number> {
 /**
  * The direction of player 0's directional light as light_easePlayerLight puts it at rest for the game's own camera:
  * Camera.CameraPitch (0x388) and Camera.TrueCameraAngle (0x380) of camera_global_Cameras[0] (a pointer), in degrees,
- * as the unit vector (sin yaw cos pitch, -sin pitch, cos yaw cos pitch). The capture code moves the view matrix, not
+ * as the s8 vector (sin yaw cos pitch, -sin pitch, cos yaw cos pitch) * 127, truncated. The capture code moves the view matrix, not
  * these fields, so this is the light the game gives an actor in the capture (eased 3 % a frame: a camera that turned
  * just before the capture leaves gPlayerLightDirs behind it, which `eased` gives for comparison).
  * src: src/game/Lighting/PlayerLight/playerlight.c:light_easePlayerLight, include/structs.h:Camera
@@ -144,12 +145,16 @@ export function gameLightDir(capturesDir: string, ram: Uint8Array): { dir: numbe
   if (pitch < 0) pitch += 360;
   else if (pitch >= 360) pitch -= 360;
   if (pitch > 180) pitch -= 360;
-  const d2r = Math.fround(0.01745329238);
-  const p = Math.fround(pitch * d2r);
-  const y = Math.fround(yaw * d2r);
-  const horiz = Math.cos(p);
+  // (sinf and cosf of libultra; the s8 store of gPlayerLightDirs truncates x * 127)
+  const f = Math.fround;
+  const d2r = f(0.01745329238);
+  const p = f(pitch * d2r);
+  const y = f(yaw * d2r);
+  const horiz = cosf(p);
+  const s8 = (v: number) => (Math.trunc(f(v * 127)) << 24) >> 24;
+  const dir = [s8(f(sinf(y) * horiz)), s8(-sinf(p)), s8(f(cosf(y) * horiz))].map((v) => v / 127);
   const l = at('gPlayerLightDirs');
-  return { dir: [Math.sin(y) * horiz, -Math.sin(p), Math.cos(y) * horiz], pitch, yaw, eased: [dv.getInt8(l) / 127, dv.getInt8(l + 1) / 127, dv.getInt8(l + 2) / 127] };
+  return { dir, pitch, yaw, eased: [dv.getInt8(l) / 127, dv.getInt8(l + 1) / 127, dv.getInt8(l + 2) / 127] };
 }
 const unit = (c: number[]) => c.map((x) => x / 255);
 

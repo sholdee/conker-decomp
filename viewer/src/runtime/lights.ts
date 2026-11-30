@@ -68,6 +68,26 @@ export interface LevelLightSetup {
   objects?: LightObject[];
   /** Collision map 0 (9 numbers a triangle) for the lights that cast a ray (the swinging lamps, the disco ball). */
   rayTris?: Float32Array;
+  /**
+   * What light_setDaylight does in this level, when it does something to the lights (the ambient, light group 10).
+   * The zone values above are before it: lightSetupAt applies it.
+   */
+  daylight?: DaylightSwitch;
+}
+
+/**
+ * light_setDaylight in one level. game_initLevelSubsystems calls light_setDaylight(!(gTaskDoneBits[4] & 0x80)) at level
+ * start: a task bit of the story, so day (a new game) or night. Scripts and cutscenes call it too (effectcmd.c,
+ * seqevents.c). src: src/game/Effects/Light/light.c:light_setDaylight
+ */
+export interface DaylightSwitch {
+  /** gAmbientColour by day (gDaylightOnAmbient) and by night (gDaylightOffAmbient); absent: the zone's stays. */
+  dayAmbient?: Rgb;
+  nightAmbient?: Rgb;
+  /** light_setGroupDisabled(group, day): the lights of this group are off by day and on at night. */
+  group?: number;
+  /** What light_setDaylight does here that the viewer does not show (the sky, the background colour). */
+  notPorted: string[];
 }
 
 /** What levelLightSetup needs besides the zones for the lights that follow something. */
@@ -95,6 +115,10 @@ const levelByName = new Map(Object.entries(LEVEL_ID).map(([v, n]) => [n, Number(
 const LEVEL_THE_WINDMILL = levelByName.get('LEVEL_THE_WINDMILL');
 const LEVEL_W5_BANK_ENTRANCE = levelByName.get('LEVEL_W5_BANK_ENTRANCE');
 const LEVEL_W5_END_ARENA = levelByName.get('LEVEL_W5_END_ARENA');
+const LEVEL_W1_COG_LAND = levelByName.get('LEVEL_W1_COG_LAND');
+const LEVEL_W1_DOG_FISH = levelByName.get('LEVEL_W1_DOG_FISH');
+const LEVEL_W1_BARN_OUTSIDE = levelByName.get('LEVEL_W1_BARN_OUTSIDE');
+const LEVEL_W1_TRAINING = levelByName.get('LEVEL_W1_TRAINING');
 
 /** The callbacks that make a light follow something (LevelPointLight.attach). */
 const ATTACH_CALLBACKS = new Set([7, 17, 18, 19, 51, 52, 53, 54, 73, 74, 75, 80, 81, 82, 83, 84, 85]);
@@ -156,7 +180,7 @@ export function levelLightSetup(zones: Uint8Array | undefined, setupRoutine?: st
     }
   }
   withSetupLights(s, setupRoutine);
-  if (ctx) withDaylight(s, ctx.level);
+  if (ctx) s.daylight = daylightSwitch(ctx.level);
   if (zones) for (const o of discoZones) discoLights(s, zones, o, ctx);
   if (objects.length) s.objects = objects;
   if (ctx?.rayTris && s.points.some((p) => p.attach?.kind === 'swingLamp' || p.attach?.kind === 'disco')) s.rayTris = ctx.rayTris();
@@ -203,14 +227,14 @@ function attachCallback(p: LevelPointLight, ctx: LightContext | undefined, objec
   if (id === 7) {
     // src: light.c:light_createMounted (update 3, light_updateMounted)
     p.attach = { kind: 'mount', object, offset: [A.mountOffset[0], A.mountOffset[1], A.mountOffset[2]] };
-    p.driver = { fn, status: 'ported', note: `hangs ${-A.mountOffset[1]} units under world object ${objectId} in its rotated frame; ${motion.note}` };
+    p.driver = { fn, status: motion.ported ? 'ported' : 'not ported', note: `hangs ${-A.mountOffset[1]} units under world object ${objectId} in its rotated frame; ${motion.note}` };
     return;
   }
   // src: smokeemitter.c:particle_initLightSwingOnObject (offset -150, scale 4.5), levellights.c:light_cbSwingOnObject
   // (offset -400, scale 4): the pivot is the object's position (update 23, light_updateSwing)
   const w = id <= 75 ? A.swing73 : A.swing80;
   p.attach = { kind: 'swing', object, offset: w.offset, scale: w.scale, pivot: [...obj.pos] as Vec3 };
-  p.driver = { fn, status: 'ported', note: `hangs ${-w.offset} units under world object ${objectId}, swung by ${w.scale} times its rotation; ${motion.note}` };
+  p.driver = { fn, status: motion.ported ? 'ported' : 'not ported', note: `hangs ${-w.offset} units under world object ${objectId}, swung by ${w.scale} times its rotation; ${motion.note}` };
 }
 
 /**
@@ -225,20 +249,57 @@ function withSetupLights(s: LevelLightSetup, setupRoutine: string | undefined): 
 }
 
 /**
- * game_initLevelSubsystems calls light_setDaylight(!(gTaskDoneBits[4] & 0x80)) after the setup routine. The viewer takes
- * a new game (the bit clear: daylight on): in LEVEL_THE_WINDMILL light_setGroupDisabled(10, 1) turns the lights of group
- * 10 off, and there and in LEVEL_W5_BANK_ENTRANCE gAmbientColour becomes gDaylightOnAmbient.
- * src: src/game/Effects/Light/light.c:light_setDaylight
+ * What light_setDaylight(day) does in `level`, or undefined where it does nothing to the lights or the sky.
+ * Day: LEVEL_THE_WINDMILL light_setGroupDisabled(10, 1) and env_setSky(4); LEVEL_W1_COG_LAND env_setSky(4); the windmill
+ * and LEVEL_W5_BANK_ENTRANCE gAmbientColour = gDaylightOnAmbient and the header's background = gDaylightOnBackground.
+ * Night: the windmill light_setGroupDisabled(10, 0); the windmill, LEVEL_W1_DOG_FISH, LEVEL_W1_BARN_OUTSIDE and
+ * LEVEL_W5_BANK_ENTRANCE env_setSky(6), gAmbientColour = gDaylightOffAmbient and the background white;
+ * LEVEL_W1_COG_LAND env_setSky(6); LEVEL_W1_TRAINING env_setSky(1).
+ * src: src/game/Effects/Light/light.c:light_setDaylight, src/game/Env/Sky/sky.c:env_setSky
  */
-function withDaylight(s: LevelLightSetup, level: number) {
-  if (level === LEVEL_THE_WINDMILL) {
-    for (const p of s.points) if (p.group === 10) p.disabled = true;
+function daylightSwitch(level: number): DaylightSwitch | undefined {
+  const A = LIGHT_ATTACH;
+  const sky = (day: number | undefined, night: number | undefined) => {
+    const out: string[] = [];
+    if (day !== undefined) out.push(`by day env_setSky(${day}) (a skybox level, skyMode 4, loads sky texture set ${day})`);
+    if (night !== undefined) out.push(night === 1 ? 'at night env_setSky(1) (skyMode 1: the stars)' : `at night env_setSky(${night}) (a skybox level loads sky texture set ${night})`);
+    return out;
+  };
+  const bg = (day: boolean) => `${day ? 'by day' : 'at night'} the header's background colour becomes ${(day ? A.daylightOnBackground : [255, 255, 255]).join(', ')}`;
+  switch (level) {
+    case LEVEL_THE_WINDMILL:
+      return { dayAmbient: [...A.daylightOnAmbient], nightAmbient: [...A.daylightOffAmbient], group: 10, notPorted: [...sky(4, 6), bg(true), bg(false)] };
+    case LEVEL_W5_BANK_ENTRANCE:
+      return { dayAmbient: [...A.daylightOnAmbient], nightAmbient: [...A.daylightOffAmbient], notPorted: [...sky(undefined, 6), bg(true), bg(false)] };
+    case LEVEL_W1_DOG_FISH:
+    case LEVEL_W1_BARN_OUTSIDE:
+      return { nightAmbient: [...A.daylightOffAmbient], notPorted: [...sky(undefined, 6), bg(false)] };
+    case LEVEL_W1_COG_LAND:
+      return { notPorted: sky(4, 6) };
+    case LEVEL_W1_TRAINING:
+      return { notPorted: sky(undefined, 1) };
   }
-  if (level === LEVEL_THE_WINDMILL || level === LEVEL_W5_BANK_ENTRANCE) {
-    s.ambient = [...LIGHT_ATTACH.daylightOnAmbient];
-    s.from.push('light_setDaylight(1) at level start (a new game)');
-  }
+  return undefined;
 }
+
+/**
+ * The setup with light_setDaylight(day) applied: the ambient and the lights of the switched group (off by day, on at
+ * night: light_setGroupDisabled sets them whatever the zone said). `day` true is the default: a new game.
+ */
+export function lightSetupAt(s: LevelLightSetup, day: boolean): LevelLightSetup {
+  const d = s.daylight;
+  if (!d) return s;
+  const ambient = day ? d.dayAmbient : d.nightAmbient;
+  const points = d.group === undefined ? s.points : s.points.map((p) => (p.group === d.group ? { ...p, disabled: day } : p));
+  return { ...s, ambient: ambient ? [...ambient] : s.ambient, points, from: ambient ? [...s.from, `light_setDaylight(${day ? 1 : 0})`] : s.from };
+}
+
+/**
+ * gFloorQueryReach, how far above an actor the floor probe takes a floor: 150 in levels 50 and 51, 85 in a
+ * multiplayer game, else 50. src: src/game/Collision/QuadTree/quadtree.c:collision_setFloorReach,
+ * src/game/Collision/Floor/floor.c:collision_findFloorCore (an actor's probe: gFloorQueryReach)
+ */
+export const floorReach = (level: number, multiplayer: boolean): number => (level === 50 || level === 51 ? 150 : multiplayer ? 85 : 50);
 
 /**
  * level_spawnDiscoBallZone: six white-masked lights of radius 5 at the zone, coloured gRaySpinnerChildColors[i] (all

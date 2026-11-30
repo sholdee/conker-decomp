@@ -6,15 +6,17 @@
 import { describe, expect, it } from 'vitest';
 import { LIGHT_ATTACH } from '../src/gen/lighttables.ts';
 import { castRayWorld, createAttachFx, initialObject, rotateRPY, stepAttachFx, stepObject, transformPoint, type LightObject, type Vec3 } from '../src/runtime/lightattach.ts';
-import { actorLights, defaultLightSetup, levelLightSetup, type LevelLightSetup, type LevelPointLight } from '../src/runtime/lights.ts';
+import { actorLights, defaultLightSetup, floorReach, levelLightSetup, lightSetupAt, type LevelLightSetup, type LevelPointLight } from '../src/runtime/lights.ts';
+import { LEVEL_ID } from '../src/gen/names.ts';
 import { initialLights, stepLights } from '../src/runtime/pointlights.ts';
 import { GameRandom } from '../src/runtime/random.ts';
-import { floorMaterialAt } from '../src/formats/level/assemble.ts';
+import { floorMaterialAt, floorProbe } from '../src/formats/level/floor.ts';
 import type { DecodedModel } from '../src/formats/model/common.ts';
-import { initialRuntimeState, stepRuntime } from '../src/runtime/model.ts';
+import { initialRuntimeState, stepRuntime, withDaylight } from '../src/runtime/model.ts';
 import { explorer, hasRom } from './roms.ts';
 
 const f = Math.fround;
+const LEVEL = (name: string) => Number(Object.entries(LEVEL_ID).find(([, n]) => n === name)![0]);
 const close = (a: number[], b: number[], eps = 1e-4) => a.forEach((x, i) => expect(Math.abs(x - b[i])).toBeLessThan(eps));
 const object = (o: Partial<LightObject>): LightObject => ({ id: 1, index: 0, pos: [0, 0, 0], rot: [0, 0, 0], moveProc: '', data: 0, alwaysUpdates: true, ...o });
 const target = () => ({ pos: [0, 0, 0] as Vec3, radius: 5, disabled: false });
@@ -43,6 +45,15 @@ describe('math_mtxRotateRPYF and math_transformPoint', () => {
     close(rotateRPY(0, 0, 90)[1], [-1, 0, 0]);
     // y = 90: row 0 = (0, 0, -1)
     close(rotateRPY(0, 90, 0)[0], [0, 0, -1]);
+  });
+  it('composes x, then y, then z (row vectors): Rx(x) Ry(y) Rz(z)', () => {
+    const d = Math.PI / 180;
+    const rx = (a: number) => [[1, 0, 0], [0, Math.cos(a * d), Math.sin(a * d)], [0, -Math.sin(a * d), Math.cos(a * d)]];
+    const ry = (a: number) => [[Math.cos(a * d), 0, -Math.sin(a * d)], [0, 1, 0], [Math.sin(a * d), 0, Math.cos(a * d)]];
+    const rz = (a: number) => [[Math.cos(a * d), Math.sin(a * d), 0], [-Math.sin(a * d), Math.cos(a * d), 0], [0, 0, 1]];
+    const mul = (a: number[][], b: number[][]) => a.map((r) => [0, 1, 2].map((k) => r[0] * b[0][k] + r[1] * b[1][k] + r[2] * b[2][k]));
+    close(rotateRPY(20, 35, -50).flat(), mul(mul(rx(20), ry(35)), rz(-50)).flat(), 1e-6);
+    close(rotateRPY(-130, 75, 10).flat(), mul(mul(rx(-130), ry(75)), rz(10)).flat(), 1e-6);
   });
   it('transforms row vectors: x m0 + y m1 + z m2 + t', () => {
     close(transformPoint(rotateRPY(0, 0, 90), [10, 20, 30], 0, -150, 0), [160, 20, 30]);
@@ -129,11 +140,13 @@ describe('the lights that follow (light.c, lampparticle.c, swinginglamp.c, raysp
       const before = { x: fx.swingX, z: fx.swingZ };
       stepAttachFx(fx, l, 2, [], () => [0, 0, 0], floor);
       expect(Math.abs(l.pos[1] + 2000)).toBeLessThanOrEqual(1); // (the f32 hit, truncated)
-      // the ray along -(row 1) of the lamp frame from (0, 226, 0), down to y = -2000
-      const m = rotateRPY(before.x, 0, before.z);
-      const t = (226 + 2000) / m[1][1];
-      expect(Math.abs(l.pos[0] - Math.trunc(-m[1][0] * t))).toBeLessThanOrEqual(1);
-      expect(Math.abs(l.pos[2] - Math.trunc(-m[1][2] * t))).toBeLessThanOrEqual(1);
+      // the ray along -(row 1) of the lamp frame, -(-cos x sin z, cos x cos z, sin x), from (0, 226, 0) down to y = -2000
+      const ax = (before.x * Math.PI) / 180;
+      const az = (before.z * Math.PI) / 180;
+      const row1 = [-Math.cos(ax) * Math.sin(az), Math.cos(ax) * Math.cos(az), Math.sin(ax)];
+      const t = (226 + 2000) / row1[1];
+      expect(Math.abs(l.pos[0] - Math.trunc(-row1[0] * t))).toBeLessThanOrEqual(1);
+      expect(Math.abs(l.pos[2] - Math.trunc(-row1[2] * t))).toBeLessThanOrEqual(1);
     }
     expect(fx.swingX).toBeCloseTo(Math.sin(0.0857 * 40) * 7.105, 3);
   });
@@ -168,7 +181,7 @@ describe('collision_castRayWorld (the triangle test of rayworld.s)', () => {
     expect(castRayWorld(t, [0, 0, 0], [0, 1, 0])?.hit).toEqual([0, 30, 0]);
     expect(castRayWorld(new Float32Array(tri(-50)), [0, 0, 0], [0, 1, 0])).toBeNull();
   });
-  it('misses outside the triangle, from either side of it', () => {
+  it('misses outside the triangle, and hits it from below as from above (no back-face cull)', () => {
     const t = new Float32Array(tri(-50));
     expect(castRayWorld(t, [90, 0, 90], [0, -1, 0])).toBeNull();
     expect(castRayWorld(t, [0, -100, 0], [0, 1, 0])?.hit).toEqual([0, -50, 0]);
@@ -191,14 +204,34 @@ describe('level start (levellights.c, light.c, zonespawn.c)', () => {
     z.forEach((b, i) => out.set(b, i * 0x34));
     return out;
   };
-  it('light_setDaylight(1): the windmill turns group 10 off and its ambient white', () => {
-    const zones = cat(zone(10, 0x102030), zone(9, 0x03ffffff, 0x4000, (10 << 16) | 0), zone(9, 0x03ffffff, 0x4000, (3 << 16) | 0));
+  it('light_setDaylight: the windmill turns group 10 off by day and on at night, its ambient white by day', () => {
+    // the second light starts off (bit 31): light_setGroupDisabled(10, 0) turns it on at night all the same
+    const zones = cat(zone(10, 0x102030), zone(9, 0x03ffffff, 0x4000, (10 << 16) | 0), zone(9, 0x83ffffff, 0x4000, (10 << 16) | 0), zone(9, 0x03ffffff, 0x4000, (3 << 16) | 0));
     const windmill = levelLightSetup(zones, undefined, { level: 6, objects: [] });
-    expect(windmill.points.map((p) => p.disabled)).toEqual([true, false]);
-    expect(windmill.ambient).toEqual([255, 255, 255]);
-    const other = levelLightSetup(zones, undefined, { level: 12, objects: [] });
-    expect(other.points.map((p) => p.disabled)).toEqual([false, false]);
-    expect(other.ambient).toEqual([0x30, 0x20, 0x10]);
+    expect(windmill.points.map((p) => p.disabled)).toEqual([false, true, false]);
+    const day = lightSetupAt(windmill, true);
+    expect(day.points.map((p) => p.disabled)).toEqual([true, true, false]);
+    expect(day.ambient).toEqual([255, 255, 255]);
+    const night = lightSetupAt(windmill, false);
+    expect(night.points.map((p) => p.disabled)).toEqual([false, false, false]);
+    expect(night.ambient).toEqual([48, 56, 95]);
+    // a level light_setDaylight leaves alone
+    const other = levelLightSetup(zones, undefined, { level: LEVEL('LEVEL_W2_LAB'), objects: [] });
+    expect(lightSetupAt(other, true)).toBe(other);
+  });
+  it('light_setDaylight: the bank entrance is white by day and gDaylightOffAmbient at night; dog fish only at night', () => {
+    const zones = cat(zone(10, 0x102030));
+    const bank = levelLightSetup(zones, undefined, { level: LEVEL('LEVEL_W5_BANK_ENTRANCE'), objects: [] });
+    expect(lightSetupAt(bank, true).ambient).toEqual([255, 255, 255]);
+    expect(lightSetupAt(bank, false).ambient).toEqual([48, 56, 95]);
+    const fish = levelLightSetup(zones, undefined, { level: LEVEL('LEVEL_W1_DOG_FISH'), objects: [] });
+    expect(lightSetupAt(fish, true).ambient).toEqual([0x30, 0x20, 0x10]);
+    expect(lightSetupAt(fish, false).ambient).toEqual([48, 56, 95]);
+    expect(fish.daylight?.notPorted.join(' ')).toContain('env_setSky(6)');
+  });
+  it('the disco ball of LEVEL_W5_END_ARENA is all red', () => {
+    const s = levelLightSetup(cat(zone(22, 0x4dd68914, 0x97b480dd)), undefined, { level: LEVEL('LEVEL_W5_END_ARENA'), objects: [] });
+    expect(s.points.map((p) => p.colour)).toEqual(Array(6).fill([255, 0, 0]));
   });
   it('callbacks 73-75 hang the light under the objects of func_1500A6D8 (other ids in the windmill)', () => {
     const objs = [object({ id: 7, pos: [100, 0, 0], moveProc: 'prop_swingHinge', data: 0xb0000 }), object({ id: 8, pos: [200, 0, 0], moveProc: 'prop_swingHinge', data: 0xb0000 })];
@@ -243,12 +276,30 @@ describe('level start (levellights.c, light.c, zonespawn.c)', () => {
     // the world (arg5 = 0, no flags & 2) is not dimmed
     expect(actorLights(s, false, 3 << 5).ambient).toEqual([200, 100, 40]);
   });
-  it('the floor under a placement: the highest triangle at most 50 above it', () => {
+  it('the floor under a placement: the highest triangle at most gFloorQueryReach above it', () => {
     const t = new Float32Array([-100, 0, -100, 100, 0, -100, 0, 0, 100, -100, 40, -100, 100, 40, -100, 0, 40, 100, -100, 500, -100, 100, 500, -100, 0, 500, 100]);
     const map = { triangles: t, materials: new Uint32Array([1, 2 << 5, 3]) };
     expect(floorMaterialAt(map, [0, 0, 0])).toBe(2 << 5);
     expect(floorMaterialAt(map, [0, -20, 0])).toBe(1);
     expect(floorMaterialAt(map, [500, 0, 0])).toBe(0);
+    // collision_setFloorReach: 150 in levels 50 and 51
+    expect(floorReach(50, false)).toBe(150);
+    expect(floorReach(51, false)).toBe(150);
+    expect(floorReach(12, false)).toBe(50);
+    expect(floorReach(12, true)).toBe(85);
+    expect(floorMaterialAt(map, [0, 380, 0], floorReach(50, false))).toBe(3);
+    expect(floorMaterialAt(map, [0, 380, 0], floorReach(12, false))).toBe(2 << 5);
+  });
+  it('only the actors whose update runs the floor probe get a floor material', () => {
+    // the RAM copies of tools/fidelity: L12's actor of noshove 0x200C001 has floorMaterial 0 on a floor of 0x4B,
+    // the one of 0x2004003 has its floor's 6; the players (type 1, noshove 0x44 or 0x46) have their floor's
+    expect(floorProbe(2, 0x200c001).runs).toBe(false);
+    expect(floorProbe(2, 0x2200063).runs).toBe(false);
+    expect(floorProbe(2, 0x8063).runs).toBe(false);
+    expect(floorProbe(2, 0x2004003).runs).toBe(true);
+    expect(floorProbe(1, 0x44).runs).toBe(true);
+    expect(floorProbe(1, 0x200044).runs).toBe(true);
+    expect(floorProbe(5, 0).runs).toBe(false);
   });
 });
 
@@ -261,9 +312,14 @@ describe.skipIf(!hasRom('us'))('the lights that follow, in the US levels', () =>
   it('the windmill: three lights swing 150 under hinge objects 8, 9 and 10, off by daylight', async () => {
     const rt = await geometry(6);
     const l = followed(rt);
-    expect(l.map((p) => [p.callback, p.disabled, p.driver?.status])).toEqual([[75, true, 'ported'], [73, true, 'ported'], [74, true, 'ported']]);
-    expect(rt.lights.points.every((p) => p.group !== 10 || p.disabled)).toBe(true);
+    expect(l.map((p) => [p.callback, p.driver?.status])).toEqual([[75, 'ported'], [73, 'ported'], [74, 'ported']]);
+    expect(rt.lights.daylight?.group).toBe(10);
     let s = initialRuntimeState(rt);
+    // day by default (a new game): group 10 off; at night on
+    expect(rt.lights.points.every((p, i) => p.group !== 10 || s.lights!.lights[i].disabled)).toBe(true);
+    const night = withDaylight(rt, s, false);
+    expect(rt.lights.points.every((p, i) => p.group !== 10 || !night.lights!.lights[i].disabled)).toBe(true);
+    expect(initialRuntimeState(rt, { daylight: false }).lights!.lights.filter((l) => !l.disabled).length).toBe(night.lights!.lights.filter((l) => !l.disabled).length);
     for (let i = 0; i < 100; i++) s = stepRuntime(rt, s);
     rt.lights.points.forEach((p, i) => {
       if (p.attach?.kind !== 'swing') return;

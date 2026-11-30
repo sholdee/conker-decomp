@@ -10,6 +10,7 @@ import type { SceneLights } from '../../render/scene.ts';
 import type { ModelRuntime, RuntimeState } from '../../runtime/model.ts';
 import { actorPick, pickedLights, worldPick, type PickCamera, type Vec3 } from '../../runtime/pointlights.ts';
 import { GAME_LIGHT_DIR } from '../model/applyframe.ts';
+import { floorMaterialAt } from './floor.ts';
 import type { LevelScene } from './types.ts';
 
 const unit = (c: number[]) => c.map((x) => x / 255) as Vec3;
@@ -31,12 +32,22 @@ export interface LevelLightFrame {
  * world light that is on.
  */
 export function levelLightFrame(v: LevelScene, rt: ModelRuntime | undefined, s: RuntimeState | undefined, camera: PickCamera | undefined): LevelLightFrame {
-  const L = v.lights;
+  // light_setDaylight: the night colours when the clock state says night (RuntimeState.daylight)
+  const L = s && !s.daylight && v.lights.night ? { ...v.lights, ...v.lights.night } : v.lights;
   const ambient = unit(L.ambient);
   const actor = { ambient: unit(L.actorAmbient), color: unit(L.actorDirectional), direction: GAME_LIGHT_DIR };
+  // light_getAmbientAt's floor dimming: the colours for a floor material (bits 5-6)
+  const onFloor = (floorMaterial: number) => {
+    const shade = L.actorByFloorShade?.[(floorMaterial >>> 5) & 3];
+    return shade ? { ...actor, ambient: unit(shade.ambient), color: unit(shade.directional) } : actor;
+  };
+  const charBase = (i: number) => onFloor(v.characters[i]?.floorMaterial ?? 0);
+  // A cutscene's actors: cutscene_applyObjectTrack probes the floor of every actor a track moves
+  // (collision_findFloorInRange, src/game/Cutscene/Sequence/sequence.c), so their floor is the one under them.
+  const atBase = (pos: Vec3) => (v.collision.map0 ? onFloor(floorMaterialAt(v.collision.map0, pos, L.floorReach ?? 50)) : actor);
   const st = s?.lights;
   if (!rt || !st || rt.draw !== 'level') {
-    return { world: [], object: { ambient, color: [0, 0, 0], direction: GAME_LIGHT_DIR }, character: () => actor, at: () => actor };
+    return { world: [], object: { ambient, color: [0, 0, 0], direction: GAME_LIGHT_DIR }, character: charBase, at: (pos) => atBase(pos) };
   }
   const setup = rt.lights;
   const world = camera
@@ -44,7 +55,7 @@ export function levelLightFrame(v: LevelScene, rt: ModelRuntime | undefined, s: 
     : setup.points.flatMap((p, i) => (p.mask & 1 && !st.lights[i].disabled && st.lights[i].radius > 0 ? [i] : []));
   const picked = new Set(world);
   const cache = new Map<number, SceneLights>();
-  const at = (pos: Vec3, maxLights: number): SceneLights => ({ ...actor, points: pickedLights(st, actorPick(setup, st, pos, maxLights, picked), pos) });
+  const points = (pos: Vec3, maxLights: number) => pickedLights(st, actorPick(setup, st, pos, maxLights, picked), pos);
   return {
     world,
     object: { ambient, color: [0, 0, 0], direction: GAME_LIGHT_DIR, points: pickedLights(st, world) },
@@ -52,13 +63,11 @@ export function levelLightFrame(v: LevelScene, rt: ModelRuntime | undefined, s: 
       let l = cache.get(i);
       if (!l) {
         const c = v.characters[i];
-        const shade = L.actorByFloorShade?.[((c?.floorMaterial ?? 0) >>> 5) & 3];
-        const base = shade ? { ...actor, ambient: unit(shade.ambient), color: unit(shade.directional) } : actor;
-        l = c ? { ...base, points: at(c.pos, c.maxLights ?? 3).points } : actor;
+        l = c ? { ...charBase(i), points: points(c.pos, c.maxLights ?? 3) } : actor;
         cache.set(i, l);
       }
       return l;
     },
-    at,
+    at: (pos, maxLights) => ({ ...atBase(pos), points: points(pos, maxLights) }),
   };
 }

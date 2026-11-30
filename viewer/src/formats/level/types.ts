@@ -5,7 +5,7 @@
 // docs/formats/levels.md is the spec.
 
 import type { ResolvedParts } from '../../runtime/attachments.ts';
-import type { Rgb } from '../../runtime/lights.ts';
+import type { DaylightSwitch, Rgb } from '../../runtime/lights.ts';
 import type { ZoneTree } from './visibility.ts';
 
 /** A 4x4 matrix in the game's MtxF order: m[row * 4 + col], points are row vectors (v' = v * M). */
@@ -119,8 +119,13 @@ export interface PlacedCharacter {
   flags: number;
   /** Actor.maxLights: light_pickLights gives the actor maxLights - 1 point lights (runtime/pointlights.ts:actorPick). */
   maxLights?: number;
-  /** The material word of the collision map 0 floor under it (assemble.ts:floorMaterialAt): bits 5-6 dim its ambient. */
+  /**
+   * Actor.floorMaterial: the material word of the collision map 0 floor under it (floor.ts:floorMaterialAt) when the
+   * game runs its floor probe (`floorProbe`), else 0. Bits 5-6 dim its ambient.
+   */
   floorMaterial?: number;
+  /** Whether the actor's update runs the floor probe that sets Actor.floorMaterial, and why (floor.ts:floorProbe). */
+  floorProbe?: { runs: boolean; why: string };
   pose: CharacterPose;
   /**
    * The pose the actor settles in after its spawn animation (types.ts:CharacterPoseMode 'game'): anim 0 played to its
@@ -240,6 +245,12 @@ export interface LevelScene {
     from: string[];
     /** The actor colours on a floor whose material has (bits 5-6) = 0, 1, 2, 3 (light_getAmbientAt dims the ambient). */
     actorByFloorShade?: { ambient: Rgb; directional: Rgb }[];
+    /** gFloorQueryReach of the level (runtime/lights.ts:floorReach), for floor.ts:floorMaterialAt. */
+    floorReach?: number;
+    /** The colours above with light_setDaylight(0) (RuntimeState.daylight false), where it changes them. */
+    night?: { ambient: Rgb; actorAmbient: Rgb; actorDirectional: Rgb; actorByFloorShade: { ambient: Rgb; directional: Rgb }[] };
+    /** What light_setDaylight does in this level (runtime/lights.ts:DaylightSwitch). */
+    daylight?: DaylightSwitch;
   };
   sky: SkyInfo | null;
   objects: PlacedObject[];
