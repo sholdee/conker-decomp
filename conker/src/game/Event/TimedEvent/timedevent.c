@@ -1,6 +1,7 @@
 #include <ultra64.h>
 
 #include "structs.h"
+#include "version.h"
 
 /* This file's .bss (0x800D1580-0x800D188F), defined in address order before the headers declare it
    (see game/Actor/Movement/movement.c). */
@@ -3716,7 +3717,12 @@ void event_lightHelmetLamp(void) {
     ModelAttachment *att = attach_find(gCurrentActor, 60, 0);
 
     if (att != NULL) {
+        // EU 2000 (US 2400): presumably frames at PAL's 50 Hz
+#if VERSION == VERSION_EU
+        att->hookState = 2000;
+#else
         att->hookState = 2400;
+#endif
     }
 }
 
@@ -3812,7 +3818,12 @@ void event_spawnThrownItem(void) {
                 zeroSpeed = (gEventParam >> 16) & 1;
                 obj->ygrav = 4.0; // matching: double literal
                 player = gCurrentActor;
+                // EU 200 (US 240): presumably the grenade fuse in frames at PAL's 50 Hz
+#if VERSION == VERSION_EU
+                speed = ((200 - player->mv->GrenadeTimer) * 60.0f) / 200.0f;
+#else
                 speed = ((0xF0 - player->mv->GrenadeTimer) * 60.0f) / 240.0f;
+#endif
                 speed += 40.0f;
                 if (zeroSpeed) {
                     speed = 0.0f;

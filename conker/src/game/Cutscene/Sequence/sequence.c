@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include <PR/sched.h>
 #include "structs.h"
+#include "version.h"
 
 /* Cutscene ("sequence") data is kept per scene slot (0/1) and per track (up to 30 tracks). */
 
@@ -87,6 +88,9 @@ CamShot gCamShot; // scripted camera shot
 u8 gCutsceneActorLock;
 u8 gSeqTrackCounts[2]; /* track count */
 s32 gCutsceneEndTimes[2]; /* end time */
+#if VERSION == VERSION_EU
+s32 D_eu_800C3A68; // the last end time in the script's 60 Hz units (cutscene_computeEndTime)
+#endif
 f32 gViewFovOffset; // added to both FOVs of every view
 f32 gNearPlaneOverride; // near-plane override when non-zero
 f32 gFarPlaneOverride; // far-plane override when non-zero
@@ -315,11 +319,21 @@ void cutscene_computeEndTime(s32 scene) {
     u16 numKeys;
 
     gCutsceneEndTimes[scene] = 0;
+    /* EU keeps the end time of the script (60 Hz keys) in D_eu_800C3A68 and converts gCutsceneEndTimes to
+       its 50 Hz frames (5/6): presumably for PAL. */
+#if VERSION == VERSION_EU
+    D_eu_800C3A68 = 0;
+#endif
     if (gSeqTrackCounts[scene] != 0) {
         if (gSeqTrackEventCounts[scene][0] >= 4) {
             length = gSeqEventTracks[scene][0][2].value;
             if (length != -9999) {
+#if VERSION == VERSION_EU
+                D_eu_800C3A68 = length;
+                gCutsceneEndTimes[scene] = (D_eu_800C3A68 * 50) / 60;
+#else
                 gCutsceneEndTimes[scene] = length;
+#endif
                 return;
             }
         }
@@ -332,18 +346,27 @@ void cutscene_computeEndTime(s32 scene) {
                 }
             }
         }
-        if (found == 0) {
-            for (i = 0; i < gSeqTrackCounts[scene]; i++) {
-                if (gSeqPathKeyCounts[scene][i] != 0) {
-                    numKeys = gSeqChannelKeyCounts[scene][i];
-                    if (numKeys) {
-                        if (gCutsceneEndTimes[scene] < gSeqChannelKeys[scene][i][numKeys - 1].time) {
-                            gCutsceneEndTimes[scene] = gSeqChannelKeys[scene][i][numKeys - 1].time;
-                        }
+        if (found != 0) {
+#if VERSION == VERSION_EU
+            D_eu_800C3A68 = gCutsceneEndTimes[scene];
+            gCutsceneEndTimes[scene] = (D_eu_800C3A68 * 50) / 60;
+#endif
+            return;
+        }
+        for (i = 0; i < gSeqTrackCounts[scene]; i++) {
+            if (gSeqPathKeyCounts[scene][i] != 0) {
+                numKeys = gSeqChannelKeyCounts[scene][i];
+                if (numKeys) {
+                    if (gCutsceneEndTimes[scene] < gSeqChannelKeys[scene][i][numKeys - 1].time) {
+                        gCutsceneEndTimes[scene] = gSeqChannelKeys[scene][i][numKeys - 1].time;
                     }
                 }
             }
         }
+#if VERSION == VERSION_EU
+        D_eu_800C3A68 = gCutsceneEndTimes[scene];
+        gCutsceneEndTimes[scene] = (D_eu_800C3A68 * 50) / 60;
+#endif
     }
 }
 
@@ -701,7 +724,11 @@ void cutscene_skip(s32 scene) {
         }
     }
     if (gCutsceneChangesLevel == 0 && gCutsceneFadeToColor != 1 && gCutsceneNoSkipFadeIn == 0) {
+#if VERSION == VERSION_EU
+        screen_startViewFade(0, 0, 0, 25, 0, 0); /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
         screen_startViewFade(0, 0, 0, 0x1E, 0, 0);
+#endif
     }
     for (i = 0; i < 25; i++) {
         if (movement_obj[i].type != ACTOR_TYPE_NONE) {
@@ -738,7 +765,12 @@ s32 cutscene_canSkip(s32 scene) {
     }
 
     if (map == LEVEL_WFRONTEND_TABLE) {
+#if VERSION == VERSION_EU
+        /* 251 = 5/6 of US's 301 (presumably `> 250` for PAL's 50 Hz) */
+        if ((gButtonsPressed[0] & 0x1000) && (D_8000030C == 1) && (gCutsceneTimes[0] >= 251)) {
+#else
         if ((gButtonsPressed[0] & 0x1000) && (D_8000030C == 1) && (gCutsceneTimes[0] >= 301)) {
+#endif
             return 1;
         }
         return 0;
@@ -750,7 +782,12 @@ s32 cutscene_canSkip(s32 scene) {
                 return 1;
             }
             if (cutscene_isPlayed(map, gCutsceneIds[scene]) != 0) {
+#if VERSION == VERSION_EU
+                /* 25 = 5/6 of US's 30, presumably for PAL's 50 Hz */
+                if ((gCutsceneChained != 0) || ((gCutsceneTimes[scene] + 25) < gCutsceneEndTimes[scene])) {
+#else
                 if ((gCutsceneChained != 0) || ((gCutsceneTimes[scene] + 30) < gCutsceneEndTimes[scene])) {
+#endif
                     return 1;
                 }
             }
@@ -760,7 +797,8 @@ s32 cutscene_canSkip(s32 scene) {
 }
 
 /* Cutscene skip state machine (gCutsceneSkipState): 0 = waiting for a skip request (needs at least 91
-   ticks left), 1 = fading out for 30 ticks (gCutsceneSkipFadeTimer), 2 = skipping (cutscene_skip). */
+   ticks left), 1 = fading out for 30 ticks (gCutsceneSkipFadeTimer), 2 = skipping (cutscene_skip).
+   EU: 76 and 25 ticks. */
 void cutscene_updateSkip(s32 scene) {
     if (gCutsceneSkipState == 0) {
         if (gCutsceneStates[scene] != 1) {
@@ -770,12 +808,22 @@ void cutscene_updateSkip(s32 scene) {
             return;
         }
         D_8008FD84[0] = 0;
+        // EU 76 and 25 (US 91 and 30): presumably frames at PAL's 50 Hz, as in cutscene_skip and cutscene_canSkip
+#if VERSION == VERSION_EU
+        if (gCutsceneEndTimes[scene] - gCutsceneTimes[scene] < 76) {
+            return;
+        }
+        gCutsceneSkipState = 1;
+        gCutsceneSkipFadeTimer = 25;
+        screen_startViewFade(0, 0, 0, 25, 1, 0);
+#else
         if (gCutsceneEndTimes[scene] - gCutsceneTimes[scene] < 91) {
             return;
         }
         gCutsceneSkipState = 1;
         gCutsceneSkipFadeTimer = 30;
         screen_startViewFade(0, 0, 0, 0x1E, 1, 0);
+#endif
         func_1000E17C();
         if ((mp3_getPlayState() == 1) || (mp3_getPlayState() == 2)) {
             mp3_setVolume(0, 0x2B02);
@@ -950,7 +998,11 @@ void cutscene_finish(s32 skipped, s32 scene) {
             return;
         }
         if (gCutsceneFadeInAtEnd != 0) {
+#if VERSION == VERSION_EU
+            screen_startViewFade(0, 0, 0, 25, 0, 0); /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
             screen_startViewFade(0, 0, 0, 0x1E, 0, 0);
+#endif
         }
         D_8008FD84[0] = 0;
         gCutsceneIgnorePlayed = 0;
@@ -1032,6 +1084,9 @@ void cutscene_evalTracks(s32 scene) {
     s32 track;
     f32 t;
     s32 mask;
+#if VERSION == VERSION_EU
+    s32 time; // the scene time in the script's 60 Hz units
+#endif
     s32 found;
     s32 keyIdx;
     f32 points[4];
@@ -1045,6 +1100,14 @@ void cutscene_evalTracks(s32 scene) {
 
     // matching: indexing through &gCutsceneStates[0] rather than the array changes register allocation
     if ((&gCutsceneStates[0])[scene] == 1) {
+        // EU converts the scene time from 50 Hz frames to the keys' 60 Hz units (see cutscene_computeEndTime)
+#if VERSION == VERSION_EU
+        if (gCutsceneTimes[scene] >= gCutsceneEndTimes[scene]) {
+            time = D_eu_800C3A68;
+        } else {
+            time = (gCutsceneTimes[scene] * 60) / 50;
+        }
+#endif
         gCutsceneActorLock = 0;
         for (track = 0; track < gSeqTrackCounts[scene]; track++) {
             if (gSeqPathKeyCounts[scene][track] != 0) {
@@ -1110,7 +1173,11 @@ void cutscene_evalTracks(s32 scene) {
                     key = &gSeqChannelKeys[scene][track][j];
                     channel = key->channel;
                     if (nextKey[channel] == -9999) {
+#if VERSION == VERSION_EU
+                        if (key->time >= time) {
+#else
                         if (key->time >= gCutsceneTimes[scene]) {
+#endif
                             nextKey[channel] = numKeys[channel];
                             nextTime[channel] = key->time;
                         } else {
@@ -1134,7 +1201,11 @@ void cutscene_evalTracks(s32 scene) {
                     } else if (nextTime[j] == -9999) {
                         value[j] = lastValue[j];
                     } else {
+#if VERSION == VERSION_EU
+                        t = (f32)(time - prevTime[j]) / (nextTime[j] - prevTime[j]);
+#else
                         t = (f32)(gCutsceneTimes[scene] - prevTime[j]) / (nextTime[j] - prevTime[j]);
+#endif
                         mask = 6;
                         found = -1;
                         if (prevInterp[j] == 0) {
@@ -2555,6 +2626,9 @@ s32 cutscene_releasePlayer(s32 scene) {
             obj->headEffectOffset[1][0] = (u8)zero;
             obj->headEffectOffset[0][1] = (u8)zero;
             obj->headEffectOffset[0][0] = (u8)zero;
+#if VERSION == VERSION_EU
+            obj->mv->prop = 0; /* EU also clears the movement's prop link */
+#endif
             return zero;
         }
     }
