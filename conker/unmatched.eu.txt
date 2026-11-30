@@ -58,7 +58,6 @@ game/Script/MiscCmd/misccmd
 game/Swarm/SwarmCentre/swarmcentre
 game/Text/TextQueue/textqueue
 game/Texture/TextureLoad/textureload
-game/Texture/TextureTables/texturetables
 game/Zone/ZoneState/zonestate
 init/Audio/AdpcmLoad/adpcmload
 init/Audio/AudioMgr/audiomgr
