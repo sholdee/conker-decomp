@@ -20,7 +20,6 @@ game/Cutscene/SeqEvents/seqevents
 game/Cutscene/Sequence/sequence
 game/Event/TimedEvent/timedevent
 game/Game/MainLoop/mainloop
-game/Hud/HudOverlay/hudoverlay
 game/Particle/ActorEmitter/actoremitter
 game/Particle/AnchorEmitter/anchoremitter
 game/Particle/MoveHitBurst/movehitburst

@@ -41,6 +41,7 @@ static u8 gHudSlotAlphas[4]; /* alpha of each player slot */
 #include "conker/text.h"
 #include "conker/texture.h"
 #include "conker/view.h"
+#include "version.h"
 
 /* Per-mode (gFrontEndState) overlay drawers, called by hud_drawModeOverlay. */
 Gfx *(*gHudModeOverlayDrawers[13])(Gfx *) = {
@@ -81,7 +82,11 @@ Gfx *hud_drawMain(Gfx *gfx) {
         gfx = gHudModeDrawers[gFrontEndState](gfx);
     }
 
+#if VERSION == VERSION_EU
+    if (D_80000300 == 0) { /* osTvType: EU shows the message on PAL (0), US on NTSC and MPAL */
+#else
     if (D_80000300 != 0) {
+#endif
         if (gIsMultiplayer != 0 && gHumanCount >= 2) {
             if ((gConnectedPads & 0xF) == 0) {
                 if (gTextBankId == 1) {
@@ -996,7 +1001,8 @@ Gfx *hud_drawResults(Gfx *gfx) {
 }
 
 
-/* Draws the current message, a run of text lines ended by a "*" line, fading in and out. */
+/* Draws the current message, a run of text lines ended by a "*" line, fading in and out.
+ * EU's times are 5/6 of US's, presumably for PAL's 50 Hz. */
 Gfx *hud_drawFadingMessage(Gfx *gfx) {
     s32 pad; // matching: stack slot
     s16 alpha;
@@ -1010,13 +1016,21 @@ Gfx *hud_drawFadingMessage(Gfx *gfx) {
     if (gCreditsLine < 0) {
         return gfx;
     }
+#if VERSION == VERSION_EU
+    if (gFrontEndTimer < 0x12C) {
+#else
     if (gFrontEndTimer < 0x168) {
+#endif
         alpha = gFrontEndTimer << 2;
         if (alpha >= 0x100) {
             alpha = 0xFF;
         }
     } else {
+#if VERSION == VERSION_EU
+        alpha = 0x15E - gFrontEndTimer;
+#else
         alpha = 0x1A9 - gFrontEndTimer;
+#endif
         alpha <<= 2;
         if (alpha < 0) {
             alpha = 0;
@@ -1055,12 +1069,17 @@ Gfx *hud_drawFadingMessage(Gfx *gfx) {
     return gfx;
 }
 
-/* Draws a timed full-screen sequence over black: a growing title, a page of text lines, then an image. */
+/* Draws a timed full-screen sequence over black: a growing title, a page of text lines, then an image.
+ * EU's times are 5/6 of US's, presumably for PAL's 50 Hz. */
 Gfx *hud_drawStartupScene(Gfx *gfx) {
     s32 alpha;
     f32 scale;
 
+#if VERSION == VERSION_EU
+    alpha = 0xFF - ((gFrontEndTimer - 0xC8) << 3);
+#else
     alpha = 0xFF - ((gFrontEndTimer - 0xF0) << 3);
+#endif
     if (alpha < 0) {
         alpha = 0;
     }
@@ -1073,12 +1092,21 @@ Gfx *hud_drawStartupScene(Gfx *gfx) {
     gDPSetCombine(gfx++, 0xFFFFFF, 0xFFFEFB7D);
     gDPSetEnvColor(gfx++, 0, 0, 0, 0xFF);
     gfx = view_fillRect(gfx, 0, 0, gScreenWidth, gScreenHeight);
+#if VERSION == VERSION_EU
+    if (D_80000300 != 0) { /* osTvType: EU shows the scene on PAL (0), US on NTSC and MPAL */
+#else
     if (D_80000300 == 0) {
+#endif
         return gfx;
     }
     gSPDisplayList(gfx++, gHudSpriteDl);
+#if VERSION == VERSION_EU
+    if (gFrontEndTimer < 0xC8) {
+        alpha = 0xFF - ((gFrontEndTimer - 0x96) << 3);
+#else
     if (gFrontEndTimer < 0xF0) {
         alpha = 0xFF - ((gFrontEndTimer - 0xB4) << 3);
+#endif
         if (alpha < 0) {
             alpha = 0;
         }
@@ -1093,14 +1121,24 @@ Gfx *hud_drawStartupScene(Gfx *gfx) {
         text_setColor(0xFF, 0, 0, alpha);
         text_printAt(0x94, 0x69, 1, (char *)gTextStrings[0x8E]);
         text_setScale(1.0f);
+#if VERSION == VERSION_EU
+    } else if (gFrontEndTimer < 0x1C2) {
+        if (gFrontEndTimer < 0xFA) {
+            alpha = (gFrontEndTimer - 0xC8) << 3;
+#else
     } else if (gFrontEndTimer < 0x21C) {
         if (gFrontEndTimer < 0x12C) {
             alpha = (gFrontEndTimer - 0xF0) << 3;
+#endif
             if (alpha >= 0x100) {
                 alpha = 0xFF;
             }
         } else {
+#if VERSION == VERSION_EU
+            alpha = 0xFF - ((gFrontEndTimer - 0x190) << 3);
+#else
             alpha = 0xFF - ((gFrontEndTimer - 0x1E0) << 3);
+#endif
             if (alpha < 0) {
                 alpha = 0;
             }
@@ -1139,13 +1177,22 @@ Gfx *hud_drawStartupScene(Gfx *gfx) {
         gHudSprite.width = 0x20;
         gHudSprite.height = 0x20;
     } else {
+#if VERSION == VERSION_EU
+        if (gFrontEndTimer < 0x1F4) {
+            alpha = (gFrontEndTimer - 0x1C2) << 3;
+#else
         if (gFrontEndTimer < 0x258) {
             alpha = (gFrontEndTimer - 0x21C) << 3;
+#endif
             if (alpha >= 0x100) {
                 alpha = 0xFF;
             }
         } else {
+#if VERSION == VERSION_EU
+            alpha = 0xFF - ((gFrontEndTimer - 0x28A) << 3);
+#else
             alpha = 0xFF - ((gFrontEndTimer - 0x30C) << 3);
+#endif
             if (alpha < 0) {
                 alpha = 0;
             }
@@ -1258,6 +1305,10 @@ Gfx *hud_drawMenuOverlay(Gfx *gfx) {
     if (gMenuState->menu == 0) {
         if (gMenuState->displayedStop == 1 && D_8008FEF8 != 0) {
             gfx = hud_updateCodeEntry(gfx);
+#if VERSION == VERSION_EU
+        } else if (gMenuState->displayedStop == 1 && D_eu_800902A8 != 0) {
+            /* EU: nothing here while stop 1 shows its EU-only page (frontend.c toggles D_eu_800902A8) */
+#endif
         } else {
             alpha = (gMenuState->stepProgress - 0.5f) * 512.0f;
             if (alpha < 0) {

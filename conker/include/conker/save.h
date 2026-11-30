@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * Subsystem "save": prototypes of the non-static functions and declarations of the globals
@@ -170,6 +171,9 @@ extern const u8 gTeamColorsRGB[10][3]; /* team colours (RGB) */
 extern s8 gPauseInputDelay;
 extern s8 gUnpauseDelay;
 extern s8 D_8008FEF8;
+#if VERSION == VERSION_EU
+extern s8 D_eu_800902A8;
+#endif
 extern s8 gMenuListCategory;
 extern u8 gMenuListSelection;
 extern u8 D_8008FF08[28];
