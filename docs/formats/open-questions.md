@@ -190,9 +190,8 @@ left:
   (the objects; `collision_castRayWorld` tests them after map 0) and takes the nearest hit of all of map 0 where the
   routine stops at the first quadtree cell with a hit; the floor under a placement is map 0's (`collision_findFloorEx`
   also tests the objects, with `gFloorQueryReach`, and an actor moves off its placement); which actors probe the floor
-  is traced for the update handlers of `Actor.type` 1, 2, 4, 12, 17 and 33 only (the others are taken as not
-  probing; `viewer/src/formats/level/floor.ts`); a `prop_sway` object (light callback 7) moves only while a view
-  draws it, which the viewer does not track. About half a day for map 2, about 2 hours for the other handlers.
+  follows every update handler of `gActorUpdateHandlers` (`viewer/src/formats/level/floor.ts`); a `prop_sway` object (light callback 7) moves only while a view
+  draws it, which the viewer does not track. About half a day for map 2.
 - **(d)** `light_setDaylight`'s sky: `env_setSky` (4 by day, 6 or the stars at night) and the header's background
   colour in the windmill, cog land, the dog fish, the barn outside, the bank entrance and the training level. The
   assembled level builds the sky once from the header. About 2 hours.

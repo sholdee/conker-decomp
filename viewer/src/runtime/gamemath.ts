@@ -76,7 +76,9 @@ export function mathSin(x: number): number {
   const k = f(n);
   let y = f(x - f(PI_HI * k));
   y = f(y - f(PI_LO * k));
-  const r = poly(y, f(y * y), S1, S2, S3, S4);
+  // The reduced path multiplies in another order than the small one: ((r * y^2) * y) + y (sincos.s 0x150AD880-88).
+  const ysq = f(y * y);
+  const r = f(f(f(f(f(f(f(f(f(S4 * ysq) + S3) * ysq) + S2) * ysq) + S1) * ysq) * y) + y);
   return n & 1 ? -r : r;
 }
 

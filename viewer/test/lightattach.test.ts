@@ -4,6 +4,9 @@
 // (docs/formats/runtime.md, "Lights"); those are game data and stay out of the tests.
 
 import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { LIGHT_ATTACH } from '../src/gen/lighttables.ts';
 import { castRayWorld, createAttachFx, initialObject, rotateRPY, stepAttachFx, stepObject, transformPoint, type LightObject, type Vec3 } from '../src/runtime/lightattach.ts';
 import { actorLights, defaultLightSetup, floorReach, levelLightSetup, lightSetupAt, type LevelLightSetup, type LevelPointLight } from '../src/runtime/lights.ts';
@@ -289,6 +292,26 @@ describe('level start (levellights.c, light.c, zonespawn.c)', () => {
     expect(floorReach(12, true)).toBe(85);
     expect(floorMaterialAt(map, [0, 380, 0], floorReach(50, false))).toBe(3);
     expect(floorMaterialAt(map, [0, 380, 0], floorReach(12, false))).toBe(2 << 5);
+  });
+  it('the probing actor types are the gActorUpdateHandlers entries that call the probe (movement.c)', () => {
+    // read off the C: each handler of the table and whether its body calls actor_updatePhysics,
+    // actor_updateFloorAndWalls or collision_findFloorEx
+    const src = resolve(dirname(fileURLToPath(import.meta.url)), '../../conker/src');
+    const files = readdirSync(src, { recursive: true }).map(String).filter((f) => f.endsWith('.c')).map((f) => readFileSync(resolve(src, f), 'utf8'));
+    const all = files.join('\n');
+    const table = /gActorUpdateHandlers\[\]\)\(Actor \*\) = \{([^}]*)\}/.exec(all)![1].split(',').map((x) => x.trim()).filter(Boolean);
+    const lines = all.split('\n');
+    const body = (fn: string) => {
+      // the definition: a line at column 0 that names fn( and does not end in ';' (a prototype)
+      const at = lines.findIndex((l) => /^[A-Za-z]/.test(l) && l.includes(`${fn}(`) && !l.trimEnd().endsWith(';'));
+      if (at < 0) return '';
+      const end = lines.findIndex((l, k) => k > at && l.startsWith('}'));
+      return lines.slice(at, end + 1).join('\n');
+    };
+    table.forEach((fn, type) => {
+      const calls = fn !== 'NULL' && /\b(actor_updatePhysics|actor_updateFloorAndWalls|collision_findFloorEx)\(/.test(body(fn));
+      expect(floorProbe(type, 0).runs, `type ${type} ${fn}`).toBe(calls);
+    });
   });
   it('only the actors whose update runs the floor probe get a floor material', () => {
     // the RAM copies of tools/fidelity: L12's actor of noshove 0x200C001 has floorMaterial 0 on a floor of 0x4B,

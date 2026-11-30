@@ -46,6 +46,17 @@ const PROBING_TYPES: Record<number, string> = {
   12: 'actor_updatePathFollower -> actor_updatePhysics -> actor_updateFloorAndWalls',
   17: 'actor_updateCommon -> actor_updatePhysics -> actor_updateFloorAndWalls',
   33: 'actor_updateAnimProjectile -> actor_updateFloorAndWalls',
+  // traced in the review of the light port (2026-11-29): these handlers reach the probe as well
+  7: 'func_150B12FC (hoverupdates.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
+  9: 'actor_updateFlyer (hoverupdates.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
+  10: 'func_150B19E0 (hoverupdates.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
+  19: 'func_150C3994 (sprayobjects.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
+  20: 'func_150C3994 (sprayobjects.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
+  21: 'player_updateFlying (flycontrol.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
+  24: 'particle_updateRolling (sprayobjects.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
+  26: 'func_150E0BE0 (splashburst.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
+  32: 'func_150D7928 (tintedobject.c) -> actor_updatePhysics -> actor_updateFloorAndWalls',
+  38: 'particle_updateBomb (sprayobjects.c) -> actor_updateFloorAndWalls',
 };
 
 /**
@@ -53,7 +64,7 @@ const PROBING_TYPES: Record<number, string> = {
  * (SpawnRecord.interaction_state) and Actor.noshove `objFlags` (SpawnRecord.objFlags). Actor.floorMaterial is 0 at
  * spawn (actor_clearSlot) and only collision_findFloorEx and collision_findFloorInRange write it: actor_updateFloorAndWalls
  * returns before the probe with noshove 0x8000 (no floor) or 0x200000 (a fixed floor height), actor_updatePlayer
- * skips it with 0x8000. The other update handlers were not traced: their actors are taken as not probing (labelled).
+ * skips it with 0x8000. The other update handlers do not reach the probe as far as traced: their actors are taken as not probing (labelled).
  */
 export function floorProbe(actorType: number, objFlags: number): { runs: boolean; why: string } {
   const path = PROBING_TYPES[actorType];

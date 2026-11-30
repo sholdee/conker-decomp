@@ -246,9 +246,11 @@ Only the floor probe writes `Actor.floorMaterial` (`collision_findFloorEx`, `col
 spawn (`actor_clearSlot`). The probe runs for an actor whose update handler (`gActorUpdateHandlers` by `Actor.type`,
 the spawn record's `interaction_state`) reaches it: `actor_updatePlayer` (type 1; skipped with `noshove` 0x8000) and,
 through `actor_updatePhysics` or directly, `actor_updateFloorAndWalls` (types 2 and 17 `actor_updateCommon`, 12
-`actor_updatePathFollower`, 4 and 33 the projectiles), which returns before the probe with `noshove` 0x8000 (no floor)
-or 0x200000 (a fixed floor height). `noshove` is the spawn record's `objFlags`. The other handlers were not traced; the
-viewer takes their actors as not probing. A cutscene track probes the floor of each actor it moves
+`actor_updatePathFollower`, 4 and 33 the projectiles, 7, 9 and 10 the hover updates, 19 and 20 `func_150C3994`, 21
+`player_updateFlying`, 24 `particle_updateRolling`, 26 `func_150E0BE0`, 32 `func_150D7928`, 38 `particle_updateBomb`),
+which returns before the probe with `noshove` 0x8000 (no floor)
+or 0x200000 (a fixed floor height). `noshove` is the spawn record's `objFlags`. The other handlers of
+`gActorUpdateHandlers` do not reach it. A cutscene track probes the floor of each actor it moves
 (`cutscene_applyObjectTrack`). The assembled level takes, for a probing placement, the material of the map 0 triangle
 under it: the highest at most `gFloorQueryReach` above it (`viewer/src/formats/level/floor.ts`; 150 in levels 50 and
 51, 85 in a multiplayer game, else 50: `quadtree.c:collision_setFloorReach`). The game's probe also tests the objects
