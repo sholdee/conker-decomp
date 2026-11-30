@@ -12,6 +12,7 @@
 #include "conker/sprite.h"
 #include "conker/trail.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* Spawn callbacks by slot (see effect_spawnAttachments); slot 0 is empty. One table: the slot lists of
  * game/Effects/AttachmentTables/attachmenttables.c and gAttachSpawnSlotsById index it up to 57. */
@@ -851,7 +852,11 @@ void effect_attachHelmetLamp(Actor *obj) {
                   0xFF, 0xFF, 0xFF, 0xFF, 0, 1, 1, 0xFF, 1);
     part = collision_createPartSet(obj, 0x3C, 1.0f, 0);
     if (gLevelLoadState == 0) {
+#if VERSION == VERSION_EU
+        part->hookState = 2000; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
         part->hookState = 2400;
+#endif
     }
     effect_attach(light_createAttached(obj, 0, &gBone0LightOffset, 2, 300, 11, 0xFF, 0xFF, 0xFF, 2, 0, -1, 0, 0, 0xFF, 1), obj, 0x19);
 }

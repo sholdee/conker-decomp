@@ -22,7 +22,6 @@ game/Collision/Spawn/spawn
 game/Cont/PadRead/padread
 game/Cutscene/SeqEvents/seqevents
 game/Cutscene/Sequence/sequence
-game/Effects/ActorAttachments/actorattachments
 game/Effects/Blood/blood
 game/Event/TimedEvent/timedevent
 game/Game/MainLoop/mainloop
