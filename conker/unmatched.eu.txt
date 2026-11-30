@@ -62,7 +62,6 @@ game/Prop/PropMotions/propmotions
 game/Prop/PropUpdates/propupdates
 game/Prop/WaveChain/wavechain
 game/Save/FrontEnd/frontend
-game/Screen/Fade/fade
 game/Screen/ViewEffects/vieweffects
 game/Script/CutsceneCmd/cutscenecmd
 game/Script/MiscCmd/misccmd
