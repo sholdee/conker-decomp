@@ -38,12 +38,12 @@ s32 script_destroySwarm(s32 tag, ScriptCmd *cmd) {
 /* Script handler: makes the swarm with the given tag follow an object (opcode 0) or head for a fixed point (opcode 1). */
 s32 script_swarmCommand(s32 tag, s32 opcode, SwarmTargetCmd *cmd) {
     switch (opcode) {
-    case 0: {
+    case SWARM_COMMAND_FOLLOW_OBJECT: {
         s32 mask = ~0x2000; // matching: the inline constant schedules differently
         swarm_setTarget(tag & 0xFF, &movement_obj[collision_findSlotBySpawnIndex(cmd->target & mask)].xpos, cmd->argC.follow.yOffset);
         return 1;
     }
-    case 1:
+    case SWARM_COMMAND_HEAD_FOR_POINT:
         swarm_setTargetPoint(tag & 0xFF, cmd->target, cmd->argC.y, cmd->z, cmd->yOffset);
         return 1;
     }
@@ -52,7 +52,7 @@ s32 script_swarmCommand(s32 tag, s32 opcode, SwarmTargetCmd *cmd) {
 
 /* Script query: returns the distance from the swarm with the given tag to the command's object (opcode 0). */
 s32 script_swarmQuery(s32 tag, s32 opcode, SwarmTargetCmd *cmd) {
-    if (opcode == 0) {
+    if (opcode == SWARM_QUERY_DISTANCE_TO_OBJECT) {
         s32 mask = ~0x2000; // matching: the inline constant schedules differently
         return swarm_getDistanceToActor(tag & 0xFF, collision_findSlotBySpawnIndex(cmd->target & mask));
     }

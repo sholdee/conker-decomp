@@ -908,7 +908,7 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
             if (value == 0x7D00) {
                 value = 1000000;
             }
-            if (script_query(0, 0x5082, 0x1A) && !script_query(0, 0x5083, 0x1A)) {
+            if (script_query(0, 0x5082, TASK_QUERY_IS_DONE) && !script_query(0, 0x5083, TASK_QUERY_IS_DONE)) {
                 Struct1509B570 *entry = script_getTaskBss(0x83);
                 if (entry != NULL) {
                     if (entry->unk64 == 0) {

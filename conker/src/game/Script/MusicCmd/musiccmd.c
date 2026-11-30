@@ -8,7 +8,7 @@
  * Returns 1 when the opcode is handled. */
 s32 script_streamCommand(s32 track, s32 opcode, ScriptCmd *cmd) {
     switch (opcode) {
-    case 0: {
+    case STREAM_CMD_START: {
         s32 volume = 0x7FFF;
 
         if (gScriptCmdWordCount >= 3) {
@@ -17,14 +17,14 @@ s32 script_streamCommand(s32 track, s32 opcode, ScriptCmd *cmd) {
         mp3_startTrack(track, volume, 64);
         return 1;
     }
-    case 1:
+    case STREAM_CMD_SET_VOLUME:
         if (gScriptCmdWordCount == 4) {
             mp3_setVolume(cmd->a[0].w, cmd->a[1].w);
         } else {
             mp3_setVolume(cmd->a[0].w, 0);
         }
         return 1;
-    case 2:
+    case STREAM_CMD_STOP:
         mp3_stop();
         return 1;
     }
@@ -33,7 +33,7 @@ s32 script_streamCommand(s32 track, s32 opcode, ScriptCmd *cmd) {
 
 /* Script query handler (gScriptQueryHandlers[5]): opcode 3 returns whether mp3_getPlayState() == 1, else 0. */
 s32 script_streamQuery(s32 track, s32 opcode, ScriptCmd *cmd) {
-    if (opcode == 3) {
+    if (opcode == STREAM_QUERY_IS_PLAYING) {
         return mp3_getPlayState() == 1;
     }
     return 0;
@@ -46,29 +46,29 @@ s32 script_musicCommand(s32 tune, u32 opcode, ScriptCmd *cmd) {
     s32 mode;
 
     switch (opcode) {
-    case 0:
+    case MUSIC_CMD_PLAY:
         music_playTune(tune & 0xFFF, cmd->a[0].w, cmd->a[1].w);
         return 1;
-    case 2:
+    case MUSIC_CMD_SET_FADE:
         music_setFade(tune & 0xFFF, cmd->a[0].w, 0);
         return 1;
-    case 5:
+    case MUSIC_CMD_SET_FADE_NOW:
         music_setFade(tune & 0xFFF, cmd->a[0].w, 1);
         return 1;
-    case 1:
+    case MUSIC_CMD_STOP:
         music_stopTune(tune & 0xFFF, cmd->a[0].w);
         return 1;
-    case 3:
+    case MUSIC_CMD_FADE_CHANNEL_VOLUME:
         if (gScriptCmdWordCount == 5) {
             return music_fadeChannelVolume(tune & 0xFFF, cmd->a[0].w, cmd->a[1].w, cmd->a[2].w);
         }
         return music_fadeChannelVolume(tune & 0xFFF, cmd->a[0].w, cmd->a[1].w, 60);
-    case 4:
+    case MUSIC_CMD_JUMP_TO_MARKER:
         if (gScriptCmdWordCount == 5) {
             return music_jumpToMarker(tune & 0xFFF, cmd->a[0].w, cmd->a[1].w, cmd->a[2].w & 0xFFF);
         }
         return music_jumpToMarker(tune & 0xFFF, cmd->a[0].w, cmd->a[1].w, tune & 0xFFF);
-    case 6:
+    case MUSIC_CMD_PAUSE:
         mode = 1;
         if (gScriptCmdWordCount == 3) {
             mode = cmd->a[0].w;
@@ -89,7 +89,7 @@ s32 script_musicQuery(s32 tune, s32 opcode, ScriptCmd *cmd) {
     switch (opcode) {
     case 7:
         return func_1000E0F8(tune);
-    case 8:
+    case MUSIC_QUERY_MARKERS:
         return music_getMarkers(tune);
     }
     return 0;

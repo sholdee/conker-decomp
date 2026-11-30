@@ -165,22 +165,22 @@ void particle_levelHookWarboss(Camera *obj) {
     s32 value9A;
     s32 half;
 
-    if (script_query(1, 0x403B, 6, 0x2000) != 0) {
+    if (script_query(1, 0x403B, ZONE_QUERY_CONTAINS, 0x2000) != 0) {
         s32 mode;
 
-        script_command(0, 0x4031, 1);
-        script_command(0, 0x4032, 1);
-        script_command(0, 0x4033, 1);
+        script_command(0, 0x4031, ZONE_CMD_DISABLE);
+        script_command(0, 0x4032, ZONE_CMD_DISABLE);
+        script_command(0, 0x4033, ZONE_CMD_DISABLE);
         obj->AvailableModes |= 0x80021200;
-        if (script_query(1, 0x4038, 6, 0x2000) != 0) {
+        if (script_query(1, 0x4038, ZONE_QUERY_CONTAINS, 0x2000) != 0) {
             gEasedColorTargetR = 128.0f;
             gEasedColorTargetG = 255.0f;
             gEasedColorTargetB = 255.0f;
-        } else if (script_query(1, 0x4039, 6, 0x2000) != 0) {
+        } else if (script_query(1, 0x4039, ZONE_QUERY_CONTAINS, 0x2000) != 0) {
             gEasedColorTargetR = 255.0f;
             gEasedColorTargetG = 128.0f;
             gEasedColorTargetB = 255.0f;
-        } else if (script_query(1, 0x403A, 6, 0x2000) != 0) {
+        } else if (script_query(1, 0x403A, ZONE_QUERY_CONTAINS, 0x2000) != 0) {
             gEasedColorTargetR = 255.0f;
             gEasedColorTargetG = 255.0f;
             gEasedColorTargetB = 128.0f;
@@ -189,8 +189,8 @@ void particle_levelHookWarboss(Camera *obj) {
             gEasedColorTargetG = 255.0f;
             gEasedColorTargetB = 255.0f;
         }
-        mode = script_query(0, 0x2007, 0xB7) | 0x2000;
-        if (script_query(1, 0x4010, 6, 0x2000) == 0) {
+        mode = script_query(0, 0x2007, ACTOR_QUERY_FIND_SPAWN) | 0x2000;
+        if (script_query(1, 0x4010, ZONE_QUERY_CONTAINS, 0x2000) == 0) {
             obj->Tightness = 0;
             obj->YOffsetTget = 0.0f;
             return;
@@ -200,9 +200,9 @@ void particle_levelHookWarboss(Camera *obj) {
             return;
         }
         obj->Tightness = 1;
-        value9C = script_query(1, mode, 0x9C, 0x2000);
-        script_command(1, 0x9000, 0x17, value9C);
-        value9A = script_query(1, mode, 0x9A, 0x2000);
+        value9C = script_query(1, mode, ACTOR_QUERY_ANGLE_TO, 0x2000);
+        script_command(1, 0x9000, CAMERA_CMD_SET_CENTRE_BIAS, value9C);
+        value9A = script_query(1, mode, ACTOR_QUERY_DISTANCE, 0x2000);
         half = value9A >> 1;
         if (value9A < 900) {
             value9A = 900;
@@ -214,22 +214,22 @@ void particle_levelHookWarboss(Camera *obj) {
         } else if (half > 231) {
             half = 231;
         }
-        script_command(2, 0x9000, 8, value9A, half);
+        script_command(2, 0x9000, CAMERA_CMD_SET_DISTANCE_AND_HEIGHT, value9A, half);
         obj->YOffsetTget = 220.0f;
     } else {
         gEasedColorTargetR = 255.0f;
         gEasedColorTargetG = 255.0f;
         gEasedColorTargetB = 255.0f;
-        script_command(0, 0x4031, 0);
-        script_command(0, 0x4032, 0);
-        script_command(0, 0x4033, 0);
+        script_command(0, 0x4031, ZONE_CMD_ENABLE);
+        script_command(0, 0x4032, ZONE_CMD_ENABLE);
+        script_command(0, 0x4033, ZONE_CMD_ENABLE);
         obj->AvailableModes &= ~0x80021200;
         obj->AvailableModes |= 8;
     }
     math_springTo(&gEasedColorR, gEasedColorTargetR, &gEasedColorVelR, 4.0f, 6.0f, obj->SpringTime);
     math_springTo(&gEasedColorG, gEasedColorTargetG, &gEasedColorVelG, 4.0f, 6.0f, obj->SpringTime);
     math_springTo(&gEasedColorB, gEasedColorTargetB, &gEasedColorVelB, 4.0f, 6.0f, obj->SpringTime);
-    script_command(1, 0x30F3, 0x12, (u8)gEasedColorR);
-    script_command(1, 0x30F4, 0x12, (u8)gEasedColorG);
-    script_command(1, 0x30F5, 0x12, (u8)gEasedColorB);
+    script_command(1, 0x30F3, OBJECT_CMD_SET_ALPHA, (u8)gEasedColorR);
+    script_command(1, 0x30F4, OBJECT_CMD_SET_ALPHA, (u8)gEasedColorG);
+    script_command(1, 0x30F5, OBJECT_CMD_SET_ALPHA, (u8)gEasedColorB);
 }

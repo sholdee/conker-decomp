@@ -20,7 +20,7 @@ void camera_levelHookRaptor(Camera *camera) {
     } else {
         camera->SpecialFlags &= ~0x800;
     }
-    if (script_query(1, 0x401A, 6, 0x9000) || script_query(1, 0x401B, 6, 0x9000)) {
+    if (script_query(1, 0x401A, ZONE_QUERY_CONTAINS, 0x9000) || script_query(1, 0x401B, ZONE_QUERY_CONTAINS, 0x9000)) {
         camera->AvailableModes |= 0x10000;
     } else {
         camera->AvailableModes &= 0xFFFEFFFF;

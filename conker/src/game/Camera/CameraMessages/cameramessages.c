@@ -34,7 +34,7 @@ void camera_processMessages(Camera *cam) {
 
     cam->cmdState.cmdReceived = 0;
     if (cam->LastMagsZone != 0 && camera_isQueueEmpty(cam)) {
-        if (script_query(1, cam->LastMagsZone, 6, 0x9000) && cam->LastMagsZoneConsider) {
+        if (script_query(1, cam->LastMagsZone, ZONE_QUERY_CONTAINS, 0x9000) && cam->LastMagsZoneConsider) {
             camera_queueMessage(cam, 1, &zones[cam->LastMagsZone & 0xFFF]);
             cam->cmd.id = cam->LastMagsZone & 0xFFF;
         } else {

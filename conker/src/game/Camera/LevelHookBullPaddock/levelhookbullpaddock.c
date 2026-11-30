@@ -9,10 +9,10 @@ void camera_levelHookBullPaddock(Camera *camera) {
     s32 flagValue;
     s32 flagSet;
 
-    flagSet = script_query(0, script_query(0, 0x2006, 0xB7) | 0x2000, 0xBC);
-    flagValue = script_query(0, 0x2000, 0xBB);
+    flagSet = script_query(0, script_query(0, 0x2006, ACTOR_QUERY_FIND_SPAWN) | 0x2000, ACTOR_QUERY_LIFTING);
+    flagValue = script_query(0, 0x2000, ACTOR_QUERY_ATTACHED_TO_SPAWN);
     if (flagSet && flagValue != -1) {
-        script_command(0, 0x400E, 1);
+        script_command(0, 0x400E, ZONE_CMD_DISABLE);
         if (camera->Mode != 8) {
             camera_reset(camera);
         }
@@ -31,6 +31,6 @@ void camera_levelHookBullPaddock(Camera *camera) {
     } else if (camera_popMode(camera, CAMERA_MODE_TRANSPORT)) {
         camera_attachToObject(camera, 0);
         camera->CharTrackingSpeedTarget = 0.0f;
-        script_command(0, 0x400E, 0);
+        script_command(0, 0x400E, ZONE_CMD_ENABLE);
     }
 }

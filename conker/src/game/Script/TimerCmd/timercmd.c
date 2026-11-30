@@ -70,13 +70,13 @@ s32 script_startTimer(s32 timer, ScriptCmd *cmd) {
 /* Command handler (gScriptCommandHandlers): 0 runs the timer, 1 stops it, 2 sets its count to cmd->a[0]. */
 s32 script_timerCommand(s32 timer, s32 opcode, ScriptCmd *cmd) {
     switch (opcode) {
-    case 0:
+    case TIMER_CMD_RUN:
         gScriptTimers[timer].running = 1;
         return 1;
-    case 1:
+    case TIMER_CMD_STOP:
         gScriptTimers[timer].running = 0;
         return 1;
-    case 2:
+    case TIMER_CMD_SET_COUNT:
         gScriptTimers[timer].count = cmd->a[0].w;
         return 1;
     }
@@ -84,7 +84,7 @@ s32 script_timerCommand(s32 timer, s32 opcode, ScriptCmd *cmd) {
 }
 
 s32 script_timerQuery(s32 timer, s32 opcode, s32 cmd) {
-    if (opcode == 3) {
+    if (opcode == TIMER_QUERY_COUNT) {
         return gScriptTimers[timer].count;
     }
     return 0;

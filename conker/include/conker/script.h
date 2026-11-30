@@ -279,11 +279,294 @@ s32 script_cameraCommand(s32 camIndex, s32 opcode, s32 *cmd);
 s32 script_cameraQuery(s32 camIndex, s32 opcode, s32 *cmd);
 void script_dollyPoseCamera(s32 camIndex);
 
+/*
+ * The opcodes of the script commands and queries of class 9 (command word 0x9000 | camera; the handlers of
+ * gScriptCommandHandlers[8] and gScriptQueryHandlers[8]). They are not the CamCmd types of Camera.cmd, which the
+ * zone cameras run (camera_runCommand). Each name says what the case of script_cameraCommand or
+ * script_cameraQuery does. Only commands 4-9 and a started 17 return 1. Command 13 (an empty case) and the
+ * values without a case stay numbers.
+ */
+enum CameraCommand {
+    CAMERA_CMD_SET_EYE = 2,                 // eye = a[0..2]; also unk358 = eye.y and camera_updateFloorHeights
+    CAMERA_CMD_SET_FOCUS = 3,               // focus = a[0..2], nothing else
+    CAMERA_CMD_PUSH_MODE = 4,               // camera_pushMode(mode a[0], motion a[1], tightness a[2], CAMERA_MODE_TASK)
+    CAMERA_CMD_POP_MODE = 5,                // camera_popMode(CAMERA_MODE_TASK): restores what command 4 saved
+    CAMERA_CMD_SET_AVAILABLE_MODES = 6,     // a[0] != 0 sets, else clears, the bits a[1] of AvailableModes
+    CAMERA_CMD_SET_DISTANCE_PRESETS = 7,    // DistMask = a[0], DistIndex = a[1] (no camera_loadDistancePreset)
+    CAMERA_CMD_SET_DISTANCE_AND_HEIGHT = 8, // IdealTripodMagnitude = a[0], idealHeight = height = a[1]; only while alive
+    CAMERA_CMD_SET_TIGHTNESS = 9,           // Tightness = a[0]
+    CAMERA_CMD_START_POSE_SHOT = 10,        // gCamShot from gCameraPoses[a[0]]; enters cutscene mode (camera messages 5 and 7)
+    CAMERA_CMD_END_POSE_SHOT = 11,          // undoes command 10: camera message 6 leaves cutscene mode
+    CAMERA_CMD_START_POSE_COMMAND = 12,     // fills gPoseCommands[a[0]] (pose a[1], timer a[2], flags a[3], scale a[4] 16.16)
+    CAMERA_CMD_SET_FOCUS_AND_EYE = 14,      // focus = target = a[0..2], eye = a[3..5] (target is set too)
+    CAMERA_CMD_SET_XZ_OFFSET = 15,          // XZOffsetTget = a[0]; with 4 words also XZOffset = a[1] at once
+    CAMERA_CMD_SET_Y_OFFSET = 16,           // YOffsetTget = a[0]; with 4 words also YOffset = a[1] at once
+    CAMERA_CMD_START_ENVELOPE = 17,         // camera_startEnvelope(a[0], a[1]) when idle or a[2] != 0; returns 1 if it starts
+    CAMERA_CMD_ATTACH_TO_OBJECT = 18,       // camera_attachToObject(object a[0]); a missing object is not checked
+    CAMERA_CMD_SET_PAIR_OBJECT = 19,        // camera_setPairObject(object a[0]): keeps it in frame with the player
+    CAMERA_CMD_SET_FOV = 20,                // TgetFOVX/Y = a[0], a[1] (16.16); with a[2] != 0 also FOVX/Y at once
+    CAMERA_CMD_SET_POSE_POSITION = 21,      // gCameraPoses[a[0]].x/y/z = a[1..3]; the angles stay
+    CAMERA_CMD_SNAP = 22,                   // Snap = 1: jump to the targets instead of easing
+    CAMERA_CMD_SET_CENTRE_BIAS = 23,        // CentreBiasTarget = a[0] (16.16)
+    CAMERA_CMD_SET_AIM_OVERRIDE = 24,       // with 5 words: aim override yaw offset a[0], pitch a[1], distance a[2]; else off
+    CAMERA_CMD_SET_CUTBACK_ANGLE = 25,      // CutbackAngle = gPendingCutbackAngle = a[0] (16.16)
+    CAMERA_CMD_RESET = 26,                  // camera_reset: the defaults, attached to the player
+    CAMERA_CMD_SET_CUTSCENE_EXIT_SKIPS = 27 // gCameraCutsceneExitSkips = a[0] - 1
+};
+
+enum CameraQuery {
+    CAMERA_QUERY_POSE_COMMAND_STATE = 29, // gPoseCommands[a[0]].state: 0 idle, 1 start pending, 2 running
+    CAMERA_QUERY_ANGLE = 30,              // CameraAngle in 16.16 degrees
+    CAMERA_QUERY_CHAR_REL_ANGLE = 31,     // CharRelAngle in 16.16
+    CAMERA_QUERY_POSE_DISTANCE = 32,      // XZ distance from the eye to gCameraPoses[a[0]], in whole units (not 16.16)
+    CAMERA_QUERY_OBJECT_SIDE = 33         // -1 or 1: the side of the view that object a[0] is on (-1 when it is missing)
+};
+
 /* game/Script/ActorCmd/actorcmd.c */
 s32 script_spawnActor(s32 scriptId, s32 cmd);
 s32 script_removeActor(s32 objId, ScriptCmd *cmd);
 s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd);
 s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd);
+
+/*
+ * The opcodes of the script commands of class 2 (command word 0x2000 | spawn index; script_actorCommand).
+ * Each name says what the case does, with the Actor and ActorCtl (mv) field names. The bit suffixes are bit
+ * numbers. Notes: 0x17 off destroys every trail emitter of the game (trail_destroyAllEmitters, whose owner test
+ * always passes); 0x1D also sets count5; 0x2F sub-op 0 scales the actor itself, not the owned object. These stay
+ * numbers, because the field or the callee has no name or the case has no single meaning: 0x1A, 0x22, 0x29,
+ * 0x58, 0x6A-0x6D, 0x70, 0x75, 0x78 and 0x7B.
+ */
+enum ActorCommand {
+    ACTOR_COMMAND_CHANGE_TASK_ATTRIB = 0x01,                // a[0] != 0 sets, else clears, the bits a[1] of task_attrib
+    ACTOR_COMMAND_SET_TASK_ATTRIB_BIT_3 = 0x02,             // task_attrib |= 8
+    ACTOR_COMMAND_CLEAR_TASK_ATTRIB_BIT_3 = 0x03,           // task_attrib &= ~8
+    ACTOR_COMMAND_SET_TASK_ATTRIB_BIT_4 = 0x04,             // task_attrib |= 0x10 (actor_applyTaskAttrib clears it)
+    ACTOR_COMMAND_SET_TASK_ATTRIB_BIT_0 = 0x05,             // task_attrib |= 1
+    ACTOR_COMMAND_SET_TASK_ATTRIB_BIT_2_CLEAR_BIT_0 = 0x06, // task_attrib |= 4, then &= ~1
+    ACTOR_COMMAND_DROP_LIFTED_OBJECT = 0x07,                // actor_dropLiftedObject
+    ACTOR_COMMAND_SET_POSITION = 0x08,                      // xpos, ypos, zpos = a[0..2]; 0x7FFFFFFF keeps that coordinate
+    ACTOR_COMMAND_SET_POSITION_TO_NODE = 0x09,              // the position of path node a[0] (mp_findNodeById), if found
+    ACTOR_COMMAND_CLEAR_TASK_ATTRIB_BIT_2 = 0x0A,           // task_attrib &= ~4
+    ACTOR_COMMAND_SET_CARRIED = 0x0B,                       // carried = a[0]
+    ACTOR_COMMAND_SET_SPEED = 0x0C,                         // speed = a[0] (16.16)
+    ACTOR_COMMAND_SET_SPEED_ALT = 0x0D,                     // the same case as 0x0C
+    ACTOR_COMMAND_SET_Y_SPEED = 0x0E,                       // yspd = a[0] (16.16)
+    ACTOR_COMMAND_SET_GRAVITY = 0x0F,                       // ygrav = a[0] (16.16)
+    ACTOR_COMMAND_SET_ANGLE_DEGREES = 0x10,                 // angle = langle = a[0] (16.16 degrees) as a binary angle, - 0x4000
+    ACTOR_COMMAND_SET_ANGLE = 0x11,                         // angle = langle = a[0] / 256
+    ACTOR_COMMAND_SET_FANGLE = 0x12,                        // fangle = a[0] / 256
+    ACTOR_COMMAND_SET_IMMUNE = 0x13,                        // imune = a[0]
+    ACTOR_COMMAND_SWITCH_SCRIPT = 0x14,                     // intelwalk = a[0] and restarts that script (scriptCmd, scriptTimer = 0)
+    ACTOR_COMMAND_SET_VTILT = 0x15,                         // vtilt = a[0] (16.16)
+    ACTOR_COMMAND_SET_SPEEDUP = 0x16,                       // speedup = a[0] (16.16)
+    ACTOR_COMMAND_SET_TRAIL = 0x17,                         // a[0] != 0: trail_getActorEmitter; else trail_destroyAllEmitters (all of them)
+    ACTOR_COMMAND_SET_INTEL_ACCEL = 0x18,                   // intel_accel = a[0]
+    ACTOR_COMMAND_SET_TARGET = 0x19,                        // targetIndex = a[0] when < 0, else the slot of object a[0]
+    ACTOR_COMMAND_CHANGE_HIDDEN_BONES = 0x1B,               // a[0] == 1 sets, else clears, the bits a[1] of hiddenBones
+    ACTOR_COMMAND_SCALE_TO = 0x1C,                          // targetScaleXz, targetScaleY, scaleStep = a[0..2] (16.16)
+    ACTOR_COMMAND_SET_NORUN_NOJUMP = 0x1D,                  // norun = nojump = count5 = 0xFF when a[0] != 0, else 0
+    ACTOR_COMMAND_CHANGE_ACTIVE_FLAGS_BIT_7 = 0x1E,         // a[0] != 0 sets, else clears, activeFlags bit 0x80
+    ACTOR_COMMAND_SET_PLAYER_SPAWN_INDEX = 0x1F,            // player_setSpawnIndex(a[0] & 0xFFF)
+    ACTOR_COMMAND_SET_ENERGY = 0x20,                        // energy = a[0]; with 4 words also gHudBlockCount = gHudBlockTarget
+    ACTOR_COMMAND_SET_PLAYER_STAT = 0x21,                   // player_setStat(objId, a[0], a[1])
+    ACTOR_COMMAND_SET_TASKINTS = 0x23,                      // taskint[j] = a[j] for each argument, unless 0x7FFFFFFF
+    ACTOR_COMMAND_SET_PISSED_STATE = 0x24,                  // a[0] 0 sober, 1 pissed_up, 2 pissed_up and pissed_hangover (query 0xAF)
+    ACTOR_COMMAND_SET_PISSED_UP = 0x25,                     // mv->pissed_up = a[0], mv->pissed_walk = 0xA6
+    ACTOR_COMMAND_LOCK_CONTEXT_A = 0x26,                    // text_lockObjectText(objId, 0, a[0], 0)
+    ACTOR_COMMAND_LOCK_CONTEXT_B = 0x27,                    // text_lockObjectText(objId, 1, a[0], 0); 3 words and a[0] == 0: CONTEXT_B_NONE
+    ACTOR_COMMAND_SET_CONTEXT_Z = 0x28,                     // mv->context_z = a[0]
+    ACTOR_COMMAND_HIT = 0x2A,                               // actor_hitScripted(a[0], a[1], no source)
+    ACTOR_COMMAND_HIT_FROM = 0x2B,                          // actor_hitScripted(a[0], a[1], source slot a[2])
+    ACTOR_COMMAND_RUN_ATTACK_AT = 0x2C,                     // actor_runAttackAt(a[1], a[2], a[3], a[0], a[4], a[5])
+    ACTOR_COMMAND_SET_WAYPOINT = 0x2D,                      // waypoint = a[0]
+    ACTOR_COMMAND_SET_PAD_BUTTONS = 0x2E,                   // gButtonsPressed[a[0]] = gPadTable[a[0]]->button = a[1]
+    ACTOR_COMMAND_COMMAND_OWNED_OBJECT = 0x2F,              // owned object a[0], sub-op a[1]: 0 scale (of this actor), 1 anim, 2 script a[2]
+    ACTOR_COMMAND_SET_STUNNED = 0x30,                       // stunned = a[0]
+    ACTOR_COMMAND_SET_HIT_ROUTE = 0x31,                     // intelhitroute = a[0]
+    ACTOR_COMMAND_SET_LAST_ATTACKER = 0x32,                 // lastAttacker = a[0]
+    ACTOR_COMMAND_SET_SCRIPT_SPEEDUP = 0x33,                // gScriptSpeedups[a[0]] = a[1] (16.16)
+    ACTOR_COMMAND_PLACE_NEAR_CAMERA = 0x34,                 // 1800 ahead of the camera eye, +-400 random, kept in box a[0..3], y floor + a[4]
+    ACTOR_COMMAND_START_SCRIPT = 0x35,                      // runs script a[0] from its start; intelwalk stays (compare 0x14)
+    ACTOR_COMMAND_CHANGE_WATER_ATTRIBS = 0x36,              // a[0] != 0 sets, else clears, the bits a[1] of mv->water_attribs
+    ACTOR_COMMAND_SET_FAMILY = 0x37,                        // family = a[0]
+    ACTOR_COMMAND_SET_INTELWALK = 0x38,                     // intelwalk = a[0], no restart
+    ACTOR_COMMAND_SET_WAYPOINT_STEP = 0x39,                 // waypointStep = a[0]
+    ACTOR_COMMAND_SET_SCALE = 0x3A,                         // actor_setScale(a[0], a[0]) (16.16)
+    ACTOR_COMMAND_ADD_WALK_ATTRIB = 0x3B,                   // mv->walk_attrib |= a[0]; with 4 words mv->lockAngle = a[1]
+    ACTOR_COMMAND_SET_INJURED = 0x3C,                       // mv->injured = a[0] != 0
+    ACTOR_COMMAND_SET_PART_VISIBILITY = 0x3D,               // a[0] 0: show only the parts a[1] (and part 0); 1: show a[1]; else hide a[1]
+    ACTOR_COMMAND_BREAK_INTO_PARTS = 0x3E,                  // model_breakIntoParts(a[0], a[1])
+    ACTOR_COMMAND_SET_NOJUMP = 0x3F,                        // nojump = a[0]
+    ACTOR_COMMAND_CHANGE_NOSHOVE = 0x40,                    // a[0] != 0 sets, else clears, the bits a[1] of noshove
+    ACTOR_COMMAND_SET_FALL_START_Y = 0x41,                  // fallStartY = a[0]
+    ACTOR_COMMAND_SET_ANIM_SPEED = 0x42,                    // intel_animspd = a[0] >> 8, animSpeedFrac = a[0] & 0xFF
+    ACTOR_COMMAND_SET_WAYPOINT_POS = 0x43,                  // gSpawnPaths[listpos][a[0] + 1] = (a[1], a[2], a[3])
+    ACTOR_COMMAND_SET_WAYPOINT_TO_NODE = 0x44,              // gSpawnPaths[listpos][a[0] + 1] = the position of path node a[1]
+    ACTOR_COMMAND_SET_INST_CONTEXT = 0x45,                  // mv->inst_context = a[0]
+    ACTOR_COMMAND_SET_NEAR_SCRIPT = 0x46,                   // nearScript, nearRange, nearCone = a[0..2]
+    ACTOR_COMMAND_SET_IND_CNT = 0x47,                       // mv->ind_cnt = a[0]
+    ACTOR_COMMAND_SET_DOING_HIT = 0x48,                     // doing_hit = a[0], doingHitTimer = a[1]
+    ACTOR_COMMAND_SET_FORCED_LOD = 0x49,                    // forced_lod = a[0]
+    ACTOR_COMMAND_SET_DEFAULT_EXPRESSION = 0x4A,            // face_setDefaultExpression(a[0])
+    ACTOR_COMMAND_CREATE_PART_SET = 0x4B,                   // collision_createPartSet(a[0])
+    ACTOR_COMMAND_REMOVE_PART_SET = 0x4C,                   // collision_removePartSet(a[0])
+    ACTOR_COMMAND_SET_ATTACHMENT_HOOK_STATE = 0x4D,         // attach_find(a[0], a[1])->hookState = a[2]
+    ACTOR_COMMAND_ATTACH_TO_OBJECT = 0x4E,                  // attach_char = slot of object a[0] + 1, basemtx = a[1]
+    ACTOR_COMMAND_SET_UNIQUE_ID = 0x4F,                     // unique_id = a[0]
+    ACTOR_COMMAND_SET_CULL_MASK = 0x50,                     // cullMask = (cullMask & ~a[1]) | a[0]
+    ACTOR_COMMAND_SET_CHASED = 0x51,                        // mv->chased = a[0]
+    ACTOR_COMMAND_EMPTY_82 = 0x52,                          // does nothing (shares its case with 0x5E)
+    ACTOR_COMMAND_SET_NORUN = 0x53,                         // norun = a[0]
+    ACTOR_COMMAND_RUN_FADE_COMMAND = 0x54,                  // actor_fadeCommand: 3 words (1, a[0]), else (2, a[0], a[1])
+    ACTOR_COMMAND_PRESS_B_BUTTON = 0x55,                    // B_BUTTON pressed and held on the four pads
+    ACTOR_COMMAND_SET_ATTACH_CHAR = 0x56,                   // attach_char = a[0]
+    ACTOR_COMMAND_SET_SCRIPT_TIMER = 0x57,                  // scriptTimer = a[0]
+    ACTOR_COMMAND_SET_VISIBLE_WITH = 0x59,                  // visibleWith[a[1]] = a[0]
+    ACTOR_COMMAND_RESPAWN_AT_SPAWN_POINT = 0x5A,            // player_respawnAt(-1)
+    ACTOR_COMMAND_SET_PATH_GOAL = 0x5B,                     // pathGoal = path node a[0] (0xFF when a[0] < 0)
+    ACTOR_COMMAND_SET_PATH_NODE = 0x5C,                     // pathNode = path node a[0] (0xFF when a[0] < 0)
+    ACTOR_COMMAND_SET_PATH_AVOID = 0x5D,                    // pathAvoid = path node a[0] (0xFF when a[0] < 0)
+    ACTOR_COMMAND_EMPTY_94 = 0x5E,                          // does nothing (shares its case with 0x52)
+    ACTOR_COMMAND_LIMIT_STICK_SPEED = 0x5F,                 // stickspeed = a[0] if a[0] is lower
+    ACTOR_COMMAND_SET_PATH_GOAL_AND_SCRIPT = 0x60,          // pathGoal = node a[0], pathNode = 0xFF, clears 0x800; runs script a[1]
+    ACTOR_COMMAND_PRESS_BUTTONS = 0x61,                     // mv->pressedButtons = a[0] (-1: 0x8000); some values also hold mv->buttons
+    ACTOR_COMMAND_ADD_SCORE = 0x62,                         // player stat 10 (score += a[0]); gSavedScore = the score
+    ACTOR_COMMAND_SET_SCORE = 0x63,                         // player stat 9 (score = a[0]); gSavedScore = the score
+    ACTOR_COMMAND_SET_LIVES = 0x64,                         // player stat 2 (lives = a[0]; 0x33 in single player with D_800E9D00 & 0x200)
+    ACTOR_COMMAND_ADD_LIVES = 0x65,                         // player stat 3 (lives += a[0], at most 100)
+    ACTOR_COMMAND_SET_TEXT_ANCHOR = 0x66,                   // text_setAnchor(a[0]): the next queued text is drawn above the actor
+    ACTOR_COMMAND_SET_TEXT_QUADRANT = 0x67,                 // in split screen: text_setPosition of quadrant a[0] (2 x 2)
+    ACTOR_COMMAND_SET_CULL_DISTANCE = 0x68,                 // cullDistance = a[0]
+    ACTOR_COMMAND_ADD_IDLE_REQUEST = 0x69,                  // gIdleRequestFlags |= a[0]
+    ACTOR_COMMAND_SET_EYE_CODE = 0x6E,                      // eyeCode[a[0]] = a[1] + 10
+    ACTOR_COMMAND_SET_SWAP_TEXTURE = 0x6F,                  // swapTexture[a[0]] = a[1]
+    ACTOR_COMMAND_PLACE_RANDOMLY_AROUND = 0x71,             // around (a[0], a[1]) at a random distance a[2]..a[3] and angle a[4]..a[5]
+    ACTOR_COMMAND_SET_TARGET_INDEX = 0x72,                  // targetIndex (mv's when there is one) = a[0], a raw slot (compare 0x19)
+    ACTOR_COMMAND_SET_TYPE = 0x73,                          // type = a[0] (enum ActorType)
+    ACTOR_COMMAND_SET_PROP = 0x74,                          // mv->prop = a[0]
+    ACTOR_COMMAND_SET_AMMO_COUNT = 0x76,                    // mv->ammo_count = a[0]
+    ACTOR_COMMAND_SET_AIM_FIXED_POINT = 0x77,               // gAimFixedPoint = a[0..2]
+    ACTOR_COMMAND_SET_MATRIX_PHYSICS = 0x79,                // mv->matrix_physics = a[0] != 0
+    ACTOR_COMMAND_LIFT_OBJECT = 0x7A,                       // lifts object a[0]: lifting = its slot + 100, actor_attachToHost
+    ACTOR_COMMAND_SET_ARRIVE_RANGE = 0x7C,                  // arriveRange = a[0]
+    ACTOR_COMMAND_SET_RADAR_COLOR = 0x7D,                   // radarColor = a[0] + 1
+    ACTOR_COMMAND_SET_DEFAULT_CONTEXT = 0x7E,               // mv->defaultContext = a[0]
+    ACTOR_COMMAND_SET_SPAWN_FLAGS = 0x7F,                   // listpos_ptr->flags = a[0] (the spawn record)
+    ACTOR_COMMAND_RESPAWN_IN_PLACE = 0x80,                  // actor_respawnInPlace(a[0], a[1], a[2] / 100)
+    ACTOR_COMMAND_SET_TOUCHING_CHAR = 0x81,                 // touching_char = a[0]
+    ACTOR_COMMAND_RESPAWN = 0x82,                           // actor_respawn, with gMatchFlags cleared around it
+    ACTOR_COMMAND_SET_STUN_END_SCRIPT = 0x83,               // stunEndScript = a[0]
+    ACTOR_COMMAND_SET_TRANSPORT = 0x84,                     // mv->transport = a[0]
+    ACTOR_COMMAND_FINISH_DEATH = 0x85,                      // actor_finishDeath
+    ACTOR_COMMAND_SET_SIGHT_RANGE = 0x86,                   // sightRange = a[0]
+    ACTOR_COMMAND_KILL_CAUSE_15 = 0x87,                     // actor_kill(cause 15)
+    ACTOR_COMMAND_KILL_CAUSE_9 = 0x88,                      // actor_kill(cause 9)
+    ACTOR_COMMAND_SET_ALERT_COOLDOWN = 0x89,                // alertCooldown = a[0]
+    ACTOR_COMMAND_SET_FOG = 0x8A,                           // fogMode, fogLevel, fogRate, fogColor, fogFade = a[0..4]
+    ACTOR_COMMAND_START_VIEW_FADE = 0x8B,                   // screen_startViewFade(a[0..4]) of this player's view
+    ACTOR_COMMAND_SET_WEAPON_STATUS = 0x8C,                 // mv->weapon_status = a[0]
+    ACTOR_COMMAND_REMOVE_OWNED_DRAWTYPE_5 = 0x8D,           // removes the actors this one owns that have drawtype 5
+    ACTOR_COMMAND_SET_FLOOR_Y = 0x8E                        // floorY = a[0]
+};
+
+/*
+ * The opcodes of the script queries of class 2 (script_actorQuery). They continue the numbering of the commands.
+ * Queries 0x99, 0x9C, 0xBD, 0xCD, 0xCE and 0xE7 do not check that the object a[0] exists. 0xC7 returns 0x800,
+ * not 1, when it is true. These stay numbers, because the field has no name or the result has no clear meaning:
+ * 0xA2, 0xAD, 0xCF, 0xD1-0xD3, 0xD9, 0xF2 and 0xF3.
+ */
+enum ActorQuery {
+    ACTOR_QUERY_INTELWALK = 0x91,                 // intelwalk
+    ACTOR_QUERY_SCRIPT_TIMER = 0x92,              // scriptTimer
+    ACTOR_QUERY_ENERGY = 0x93,                    // energy
+    ACTOR_QUERY_IS_CARRIED = 0x94,                // carried != 0
+    ACTOR_QUERY_IS_LIFTING = 0x95,                // whether it lifts object a[0]
+    ACTOR_QUERY_IS_IN_WATER = 0x96,               // inwater == 1
+    ACTOR_QUERY_POS_XZ = 0x97,                    // (xpos << 16) | (zpos & 0xFFFF)
+    ACTOR_QUERY_POS_Y = 0x98,                     // (s16)ypos
+    ACTOR_QUERY_IS_NEAR = 0x99,                   // XZ distance to object a[0] < a[1]
+    ACTOR_QUERY_DISTANCE = 0x9A,                  // XZ distance to object a[0], 32000 when it is missing
+    ACTOR_QUERY_DISTANCE_TO_POINT = 0x9B,         // XZ distance to (a[0], a[1])
+    ACTOR_QUERY_ANGLE_TO = 0x9C,                  // the angle to object a[0], 16.16 degrees
+    ACTOR_QUERY_ANGLE_TO_POINT = 0x9D,            // the angle to (a[0], a[1]), 16.16 degrees (its offset sign differs from 0x9C)
+    ACTOR_QUERY_IS_NEAR_POINT = 0x9E,             // XZ distance to (a[0], a[1]) < a[2]
+    ACTOR_QUERY_SPEEDUP = 0x9F,                   // speedup
+    ACTOR_QUERY_MOVE_MODE = 0xA0,                 // moveMode (enum MoveMode)
+    ACTOR_QUERY_NEAR_SCRIPT = 0xA1,               // nearScript
+    ACTOR_QUERY_TASK_ATTRIB_BIT_6 = 0xA3,         // task_attrib & 0x40
+    ACTOR_QUERY_LANGLE = 0xA4,                    // langle
+    ACTOR_QUERY_PLAYER_STAT = 0xA5,               // player_getStat(objId, a[0])
+    ACTOR_QUERY_HAS_FALLEN_150 = 0xA6,            // fallStartY - ypos > 150
+    ACTOR_QUERY_PLAYER_SPAWN_INDEX = 0xA7,        // player_getSpawnIndex | 0xD000
+    ACTOR_QUERY_IS_STUNNED = 0xA8,                // stunned != 0
+    ACTOR_QUERY_RT_CONTEXT_A = 0xA9,              // mv->rt_context_a
+    ACTOR_QUERY_RT_CONTEXT_B = 0xAA,              // mv->rt_context_b (no check of mv; compare 0xD4)
+    ACTOR_QUERY_RT_CONTEXT_Z = 0xAB,              // mv->rt_context_z
+    ACTOR_QUERY_FIND_ZONE = 0xAC,                 // the first of the zones a[...] that the actor is in, | 0x4000; 0 when none
+    ACTOR_QUERY_SPEED = 0xAE,                     // speed
+    ACTOR_QUERY_PISSED_STATE = 0xAF,              // 2 pissed_hangover, 1 pissed_up, else 0 (the states of command 0x24)
+    ACTOR_QUERY_IS_MISSING = 0xB0,                // actor_findOnPath finds no actor
+    ACTOR_QUERY_IS_MISSING_OR_FADING = 0xB1,      // no actor, or ACTOR_TYPE_FADING_OUT / ACTOR_TYPE_FROZEN_UNTIL_REMOVAL
+    ACTOR_QUERY_TASKINT = 0xB2,                   // taskint[a[0]]
+    ACTOR_QUERY_THETA = 0xB3,                     // theta (16.16)
+    ACTOR_QUERY_LAST_ATTACKER = 0xB4,             // lastAttacker (slot | 0x80)
+    ACTOR_QUERY_LAST_ATTACKER_TYPE = 0xB5,        // the type of the last attacker, 0xFFFF when none
+    ACTOR_QUERY_TAKE_LAST_ATTACKER = 0xB6,        // gLastAttackers[slot], and clears its bit 7 (fresh)
+    ACTOR_QUERY_FIND_SPAWN = 0xB7,                // collision_findSpawnById(objId)
+    ACTOR_QUERY_LOOK_YAW = 0xB8,                  // lookYaw
+    ACTOR_QUERY_PATH_POINT_XZ = 0xB9,             // gSpawnPaths[listpos][a[0]], (x << 16) | (z & 0xFFFF)
+    ACTOR_QUERY_PATH_POINT_Y = 0xBA,              // gSpawnPaths[listpos][a[0]].y
+    ACTOR_QUERY_ATTACHED_TO_SPAWN = 0xBB,         // the listpos of the object it is attached to, -1 when none
+    ACTOR_QUERY_LIFTING = 0xBC,                   // lifting (slot + 100, 0 = none)
+    ACTOR_QUERY_DISTANCE_UNCHECKED = 0xBD,        // as 0x9A, without the check of object a[0]
+    ACTOR_QUERY_Y_SPEED = 0xBE,                   // yspd
+    ACTOR_QUERY_SHAD = 0xBF,                      // shad (16.16)
+    ACTOR_QUERY_IND_CNT = 0xC0,                   // mv->ind_cnt
+    ACTOR_QUERY_TRANSPORT = 0xC1,                 // mv->transport
+    ACTOR_QUERY_UNIQUE_ID = 0xC2,                 // unique_id
+    ACTOR_QUERY_MVMT_CONTROL = 0xC3,              // mvmt_control
+    ACTOR_QUERY_TASK_ATTRIB = 0xC4,               // task_attrib
+    ACTOR_QUERY_NORUN = 0xC5,                     // norun
+    ACTOR_QUERY_SCORE = 0xC6,                     // player stat 6 (score); 0 for other actors
+    ACTOR_QUERY_IS_AT_PATH_GOAL = 0xC7,           // 1 without a goal, else task_attrib & 0x800 (the arrival bit)
+    ACTOR_QUERY_PATH_DISTANCE = 0xC8,             // pathDistance + the distance to pathNode, or the straight distance to the goal
+    ACTOR_QUERY_PATH_LAYER = 0xC9,                // path_getLayerAt(ypos)
+    ACTOR_QUERY_PATH_NODE_OR_NEAREST_NODE = 0xCA, // the id of pathNode, or of the nearest node when it is unset
+    ACTOR_QUERY_LINE_OF_SIGHT_DISTANCE = 0xCB,    // 3D distance to object a[0] when nothing blocks the ray, else 0
+    ACTOR_QUERY_FIND_NEUTRAL_ZONE_11 = 0xCC,      // the index of the ZONE_TYPE_NEUTRAL zone of subtype 11 here, -1 when none
+    ACTOR_QUERY_ANGLE_OFF_FACING = 0xCD,          // theta - the bearing to object a[0], -180..180 (a[1] == 1: absolute)
+    ACTOR_QUERY_PITCH_TO = 0xCE,                  // the pitch to object a[0], -180..180 (a[1] == 1: absolute)
+    ACTOR_QUERY_DISTANCE_TO_NODE = 0xD0,          // XZ distance to path node a[0], 30000 without a position
+    ACTOR_QUERY_RT_CONTEXT_B_CHECKED = 0xD4,      // mv->rt_context_b, 0 without mv
+    ACTOR_QUERY_IS_FREE_FOR_ALL = 0xD5,           // save_isFreeForAll()
+    ACTOR_QUERY_IS_MATCH_OVER = 0xD6,             // save_checkMatchOver()
+    ACTOR_QUERY_HAS_FALLEN_600_NO_WATER = 0xD7,   // fallStartY - ypos > 600 and no water (waterHeight == -10000)
+    ACTOR_QUERY_IN_WATER = 0xD8,                  // inwater (compare 0x96)
+    ACTOR_QUERY_FLOOR_Y = 0xDA,                   // floorY
+    ACTOR_QUERY_PATH_NODE_OR_GOAL_ID = 0xDB,      // a[0] == 1: the id of pathNode, else of pathGoal; 0xFF when unset
+    ACTOR_QUERY_BEING_SNIPED_CHAR = 0xDC,         // mv->being_s_char | 0x80 while mv->being_sniped, else 0
+    ACTOR_QUERY_DOOR_WALK_TIME = 0xDD,            // mv->door_walkf_time, 0 without mv
+    ACTOR_QUERY_SLOT = 0xDE,                      // the movement_obj slot
+    ACTOR_QUERY_AMMO_COUNT = 0xDF,                // mv->ammo_count, 0 without mv
+    ACTOR_QUERY_SCALE_Y = 0xE0,                   // scale_y (16.16)
+    ACTOR_QUERY_IMMUNE = 0xE1,                    // imune
+    ACTOR_QUERY_MATRIX_PHYSICS = 0xE2,            // mv->matrix_physics
+    ACTOR_QUERY_LAST_DEATH_KIND = 0xE3,           // gLastDeathKind
+    ACTOR_QUERY_RESPAWN_PENDING = 0xE4,           // gRespawnPending
+    ACTOR_QUERY_TOUCHING_CHAR = 0xE5,             // touching_char (slot + 1)
+    ACTOR_QUERY_TAKE_TOUCHED_BY_MODEL = 0xE6,     // clears touching_char and returns whether the toucher's model is a[0]
+    ACTOR_QUERY_NEAREST_PATH_POINT = 0xE7,        // the gSpawnPaths point nearest object a[0] (a[1] min, a[2] max), -1 when none
+    ACTOR_QUERY_ANIMSEQ = 0xE8,                   // animseq
+    ACTOR_QUERY_LAND_FLOOR = 0xE9,                // mv->land_floor
+    ACTOR_QUERY_ATTACHMENT_HOOK_STATE = 0xEA,     // attach_find(a[0], a[1])->hookState, 0 when none (command 0x4D)
+    ACTOR_QUERY_POS_CLAMPED_TO_CIRCLE = 0xEB,     // the position clamped into circle (a[0], a[1]) radius a[2], packed XZ
+    ACTOR_QUERY_LADDER = 0xEC,                    // mv->ladder
+    ACTOR_QUERY_PAD_BUTTONS = 0xED,               // gButtonsPressed[objId]
+    ACTOR_QUERY_POS_BEHIND = 0xEE,                // the point a[0] behind the actor (langle + 0x8000), packed XZ
+    ACTOR_QUERY_TYPE = 0xEF,                      // type (enum ActorType)
+    ACTOR_QUERY_TEAM_RANK = 0xF0,                 // gPlayerRanks[team]
+    ACTOR_QUERY_IS_CULLED_FOR_ALL = 0xF1          // (cullMask & 0xF) == 0xF: culled in every player's view
+};
 
 /* game/Script/TaskSet/taskset.c */
 typedef struct {
@@ -331,6 +614,30 @@ extern s32 gScriptCmdBuffer[16];
 s32 script_cutsceneCommand(s32 cutscene, s32 opcode, ScriptCmd *cmd);
 s32 script_cutsceneQuery(s32 cutscene, s32 opcode, s32 cmd);
 void script_setAnchorAtObject(s32 ref, s32 alt);
+
+/*
+ * The opcodes of the script commands of class 1 (command word 0x1000 | cutscene; script_cutsceneCommand). With
+ * 6 words (8 for opcode 3) the arguments also give an anchor position and a 16.16 angle; with 3 words a[0] is an
+ * object (0x2nnn) to anchor at, or the level.
+ */
+enum CutsceneCmd {
+    CUTSCENE_CMD_START = 1,               // cutscene_start when none is playing; returns 1 if it starts
+    CUTSCENE_CMD_CHAIN = 2,               // plays the cutscene after this one (gNextCutscene) and sets gCutsceneChained (a skip runs on)
+    CUTSCENE_CMD_START_WITH_CALLBACK = 3, // as 1, with gCutsceneCallback = a[0] and its argument a[1]
+    CUTSCENE_CMD_START_GENERIC = 4,       // as 1, in LEVEL_GENERIC_CUTSCENES
+    CUTSCENE_CMD_CHAIN_GENERIC = 5,       // as 2, in LEVEL_GENERIC_CUTSCENES, but leaves gCutsceneChained alone
+    CUTSCENE_CMD_SET_NO_SKIP = 6          // gCutsceneNoSkip = 1: the running cutscene cannot be skipped
+};
+
+/* The opcodes of the script queries of class 1 (script_cutsceneQuery). Query 6 has the same body as query 3, and
+ * nothing tells why there are two, so it stays a number. */
+enum CutsceneQuery {
+    CUTSCENE_QUERY_IS_CHAIN_DONE = 1,    // 0 while the chain that cutscene id started (gLastCutscene) plays or is pending
+    CUTSCENE_QUERY_IS_CHAIN_PLAYING = 2, // a cutscene plays and id started its chain (gLastCutscene)
+    CUTSCENE_QUERY_IS_PLAYING = 3,       // cutscene id itself plays (gCutsceneIds[0])
+    CUTSCENE_QUERY_NONE_PLAYING = 4,     // no cutscene plays (id is ignored; between chained cutscenes counts as none)
+    CUTSCENE_QUERY_WAS_SKIPPED = 5       // gCutsceneSkipped
+};
 
 /* The resource manifest gTaskManifest (game/Script/CmdTables/cmdtables.c). Its dependency lists and names
  * (.rodata 0x242F30) stay data extracted from the ROM: the names are game text, which stays out of the
@@ -390,17 +697,108 @@ s32 script_destroySwarm(s32 tag, ScriptCmd *cmd);
 s32 script_swarmCommand(s32 tag, s32 opcode, SwarmTargetCmd *cmd);
 s32 script_swarmQuery(s32 tag, s32 opcode, SwarmTargetCmd *cmd);
 
+/* The opcodes of the script commands and queries of class 8 (command word 0x8000 | swarm tag). */
+enum SwarmCommand {
+    SWARM_COMMAND_FOLLOW_OBJECT = 0, // swarm_setTarget: follows the live position of the object
+    SWARM_COMMAND_HEAD_FOR_POINT = 1 // swarm_setTargetPoint: heads for a fixed point
+};
+
+enum SwarmQuery {
+    SWARM_QUERY_DISTANCE_TO_OBJECT = 0 // swarm_getDistanceToActor of the object
+};
+
 /* game/Script/MiscCmd/misccmd.c */
 s32 script_initSpringValue(s32 cmdId, ScriptCmd *cmd);
 s32 script_emptyMiscEnd(s32 cmdId, ScriptCmd *cmd);
 s32 script_miscCommand(s32 cmdId, s32 opcode, ScriptCmd *cmd);
 s32 script_miscQuery(s32 cmdId, s32 opcode, ScriptCmd *cmd);
 
+/* The opcodes of the script commands of class 15 (script_miscCommand). Command 8 calls func_1508C194, which has
+ * no name, so it stays a number. MP_ is for the functions of the multiplayer bots (game/Mp). */
+enum MiscCmd {
+    MISC_CMD_START_OPENING = 0,             // screen_startOpening(0)
+    MISC_CMD_PRINT_SECONDS = 1,             // prints a[0] frames as seconds, rounded up; also sets gMatchFlags 0x80 (holds respawns that frame)
+    MISC_CMD_SET_CLOCK_TIME = 2,            // gHudClockTime = a[0] (frames)
+    MISC_CMD_SET_CLOCK_ENABLED = 3,         // hud_setClockEnabled(a[0])
+    MISC_CMD_MP_LOAD_GAME = 4,              // mp_loadGame()
+    MISC_CMD_MP_UPDATE_TARGET_LIST = 5,     // mp_updateTargetList()
+    MISC_CMD_MP_UPDATE = 6,                 // mp_update()
+    MISC_CMD_MP_PICK_TEAM_OPPONENTS = 7,    // mp_pickTeamOpponents()
+    MISC_CMD_MP_AIM_BOT = 9,                // mp_aimBot(a[0..3])
+    MISC_CMD_MP_RESET_SLOTS = 10,           // mp_resetSlots()
+    MISC_CMD_MP_UPDATE_PICKUPS = 11,        // mp_updatePickups()
+    MISC_CMD_MP_RELEASE_SLOT = 12,          // mp_releaseSlot(a[0], a[1])
+    MISC_CMD_MP_PICK_OPPONENT_BY_PATH = 13, // mp_pickOpponentByPath()
+    MISC_CMD_MP_UPDATE_BOT_ATTACK = 14,     // mp_updateBotAttack(a[0])
+    MISC_CMD_MP_TAKE_OVER_PLAYER = 15,      // mp_takeOverPlayer(a[0], a[1])
+    MISC_CMD_MP_ADD_ZONE_AT_NODE = 16,      // mp_addZone at the position of path node a[0], with a[1]
+    MISC_CMD_MP_INIT_RACERS = 17,           // mp_initRacers(a[0..2])
+    MISC_CMD_MP_UPDATE_RACER = 18,          // mp_updateRacer(a[0], a[1], 0.1f)
+    MISC_CMD_MP_SET_RACER_ROUTE = 19,       // mp_setRacerRoute(a[0], a[1])
+    MISC_CMD_MP_SET_RACER_LATERAL = 20,     // mp_setRacerLateral(a[0], a[1])
+    MISC_CMD_MP_BIND_RACER = 21,            // mp_bindRacer(a[0], a[1])
+    MISC_CMD_MP_CROSS_FINISH_LINE = 22,     // mp_crossFinishLine(a[0], a[1])
+    MISC_CMD_MP_CLEAR_TEAM_KILLS = 23,      // mp_clearTeamKills(a[0])
+    MISC_CMD_REMOVE_OBJECT = 24,            // actor_remove of object a[0]
+    MISC_CMD_SPRING_TO = 25,                // math_springTo of gScriptSpringValues[a[0]] toward a[1]; returns the value (all 16.16)
+    MISC_CMD_SPRING_ANGLE_TO = 26           // as 25, with math_springAngleTo
+};
+
+/* The opcodes of the script queries of class 15 (script_miscQuery). These stay numbers: 7 (func_1508E6D0 has no
+ * name), 8 (returns 0), 15 (an unnamed bit of gMatchFlags) and 21 (the same body as 20). */
+enum MiscQuery {
+    MISC_QUERY_ROTATING_ZONE_ANGLE = 0,       // effect_getAngleAroundRotatingZonePivot(a[0], a[1])
+    MISC_QUERY_DISTANCE_2D = 1,               // the distance from (a[0], a[1]) to (a[2], a[3])
+    MISC_QUERY_MP_NEXT_HUMAN = 2,             // mp_nextHuman()
+    MISC_QUERY_MP_NEXT_BOT = 3,               // mp_nextBot()
+    MISC_QUERY_MP_UPDATE_LINE_OF_SIGHT = 4,   // mp_updateLineOfSight(a[0], a[1])
+    MISC_QUERY_BOT_DIFFICULTY = 5,            // gBotDifficulty
+    MISC_QUERY_MP_PICK_OPPONENT_IN_RANGE = 6, // mp_pickOpponentInRange(a[0])
+    MISC_QUERY_MP_RACER_LATERAL = 9,          // mp_getRacerLateral(a[0])
+    MISC_QUERY_MP_RACER_DISTANCE = 10,        // mp_getRacerDistance(a[0])
+    MISC_QUERY_MP_RACER_SPEED = 11,           // mp_getRacerSpeed(a[0])
+    MISC_QUERY_MP_RACER_LAP = 12,             // mp_getRacerLap(a[0])
+    MISC_QUERY_MP_FIND_RACER_BY_RANK = 13,    // mp_findRacerByRank(a[0], a[1])
+    MISC_QUERY_MP_IS_FLY_THROUGH_ENDING = 14, // mp_isFlyThroughEnding()
+    MISC_QUERY_SETTING = 16,                  // gSettings[a[0]]
+    MISC_QUERY_MP_TEAM_KILLS = 17,            // mp_getTeamKills(a[0])
+    MISC_QUERY_OBJECT_XZ = 18,                // (xpos << 16) | (zpos & 0xFFFF) of object a[0], 0 when it is missing
+    MISC_QUERY_OBJECT_Y = 19,                 // (s16)ypos of object a[0], 0 when it is missing
+    MISC_QUERY_SPRING_VALUE = 20              // gScriptSpringValues[a[0]] (16.16), the value that commands 25 and 26 move
+};
+
 /* game/Script/MusicCmd/musiccmd.c */
 s32 script_streamCommand(s32 track, s32 opcode, ScriptCmd *cmd);
 s32 script_streamQuery(s32 track, s32 opcode, ScriptCmd *cmd);
 s32 script_musicCommand(s32 tune, u32 opcode, ScriptCmd *cmd);
 s32 script_musicQuery(s32 tune, s32 opcode, ScriptCmd *cmd);
+
+/* The opcodes of the script commands and queries of class 6 (command word 0x6000 | track; the streamed MP3). */
+enum StreamCommand {
+    STREAM_CMD_START = 0,      // mp3_startTrack(track, volume a[0] or 0x7FFF)
+    STREAM_CMD_SET_VOLUME = 1, // mp3_setVolume(a[0], ramp a[1] or 0); a ramp to 0 stops the stream
+    STREAM_CMD_STOP = 2        // mp3_stop()
+};
+
+enum StreamQuery {
+    STREAM_QUERY_IS_PLAYING = 3 // mp3_getPlayState() == 1 (running)
+};
+
+/* The opcodes of the script commands and queries of class 10 (command word 0xA000 | tune). Query 7 calls
+ * func_1000E0F8, which has no name, so it stays a number. */
+enum MusicCommand {
+    MUSIC_CMD_PLAY = 0,                // music_playTune(tune, replacing a[0], transition a[1])
+    MUSIC_CMD_STOP = 1,                // music_stopTune(tune, transition a[0])
+    MUSIC_CMD_SET_FADE = 2,            // music_setFade(tune, a[0], 0): fades at the default rate
+    MUSIC_CMD_FADE_CHANNEL_VOLUME = 3, // music_fadeChannelVolume(tune, percent a[0], mask a[1], frames a[2] or 60)
+    MUSIC_CMD_JUMP_TO_MARKER = 4,      // music_jumpToMarker(tune, marker a[0], waitMask a[1], sync tune a[2] or tune)
+    MUSIC_CMD_SET_FADE_NOW = 5,        // music_setFade(tune, a[0], 1): sets the volume at once
+    MUSIC_CMD_PAUSE = 6                // music_pauseTune(tune, a[0] or 1): 0 resumes
+};
+
+enum MusicQuery {
+    MUSIC_QUERY_MARKERS = 8 // music_getMarkers(tune): the marker bits raised this frame
+};
 
 /* game/Script/ObjectCmd/objectcmd.c */
 s32 script_worldObjectCommand(s32 objId, s32 opcode, s32 *cmd);
@@ -421,9 +819,115 @@ void script_moveSoundToActor(s32 handle, s32 path, s32 cents, s32 nearDistance, 
 s32 script_emptyQuery12(s32 cmdId, s32 opcode, s32 cmd);
 s32 script_trapCommand12(s32 cmdId, s32 opcode, s32 cmd);
 
+/*
+ * The opcodes of the script commands of class 3 (command word 0x3000 | WorldObject.unique_id;
+ * script_worldObjectCommand). "Touch" means two things: SET_TOUCH_* and GET_TOUCH_* are the scratch words of
+ * the field WorldObject.touch, IS_TOUCHED* is an actor in contact with the object (gfx_isObjectTouchedBy).
+ * 0x7FFFFFFF in a coordinate argument keeps that coordinate.
+ */
+enum ObjectCommand {
+    OBJECT_CMD_ACTIVATE = 0,                 // inactive = 0; with a moveProc also visible in views 0-3
+    OBJECT_CMD_DEACTIVATE = 1,               // inactive = 1
+    OBJECT_CMD_SET_POSITION = 2,             // x, y, z = a[0..2]
+    OBJECT_CMD_SET_TOUCH_FLOAT = 3,          // touch.f.a/b/c = a[0..2] (16.16; 0x78000000 keeps one)
+    OBJECT_CMD_SET_TOUCH_INT = 4,            // touch.i.a/b/c = a[0..2]
+    OBJECT_CMD_SET_MOVE_DATA = 5,            // moveData.word = a[0]
+    OBJECT_CMD_SET_TASK_STATE = 6,           // the TASK_FLAG_STATE bits of task_flag = a[0]
+    OBJECT_CMD_SET_LOCKED = 7,               // a[0] != 0 sets, else clears, TASK_FLAG_LOCKED
+    OBJECT_CMD_SET_MOVE_DATA_HI_TOUCH_A = 8, // moveData.half.hi = a[0], touch.i.a = a[1]
+    OBJECT_CMD_SPAWN_SURFACE_IMPACT = 9,     // effect_spawnGroundImpactsUnder: one material impact on the object's own top surface
+    OBJECT_CMD_SET_BEHAVIOR = 10,            // moveProc, onContact, contactNonPlayers from gObjectBehaviors[a[0]]
+    OBJECT_CMD_FADE_VTX_COLOURS = 11,        // env_fadePropVtxColours(blend a[0], group a[1], unique_id)
+    OBJECT_CMD_MOVE_TO_PATH_NODE = 12,       // x, z = path node a[0], y = its y + a[1] (no check that the node exists)
+    OBJECT_CMD_SET_STATUS_BITS = 13,         // object_status = (object_status & ~a[1]) | a[0]
+    OBJECT_CMD_SET_MOVE = 14,                // moveX, moveY, moveZ = a[0..2] (the translation per frame)
+    OBJECT_CMD_SET_SPIN = 15,                // spinX, spinY, spinZ = a[0..2] (the rotation per frame, degrees)
+    OBJECT_CMD_SET_ROTATION = 16,            // t, u, v = a[0..2] (degrees)
+    OBJECT_CMD_SET_FADE_DISTANCE = 17,       // fadeDistance = a[0]
+    OBJECT_CMD_SET_ALPHA = 18                // alpha = a[0]
+};
+
+/* The opcodes of the script queries of class 3 (script_worldObjectQuery). They continue the numbering of the
+ * commands. Query 22 (object_status & 4) stays a number: the code does not show how it differs from 19. */
+enum ObjectQuery {
+    OBJECT_QUERY_IS_TOUCHED = 19,          // an actor touches the object this frame (object_status & 0x80)
+    OBJECT_QUERY_IS_TOUCHED_BY_ACTOR = 20, // object a[0] touches it (a missing object answers for any actor)
+    OBJECT_QUERY_IS_TOUCHED_BY_TYPE = 21,  // an actor of type a[0] (enum ActorType) touches it
+    OBJECT_QUERY_GET_TOUCHING_ACTOR = 23,  // the slot of the touching actor | 0x2000 (0x2000 also when none)
+    OBJECT_QUERY_GET_STATUS = 24,          // object_status
+    OBJECT_QUERY_IS_TOUCH_C_EQUAL_A = 25,  // touch.i.c == touch.i.a
+    OBJECT_QUERY_GET_MOVE_DATA = 26,       // moveData.word
+    OBJECT_QUERY_GET_TASK_STATE = 27,      // task_flag & TASK_FLAG_STATE
+    OBJECT_QUERY_IS_ACTIVE = 28,           // inactive == 0
+    OBJECT_QUERY_GET_X = 29,               // x
+    OBJECT_QUERY_GET_Y = 30,               // y
+    OBJECT_QUERY_GET_Z = 31,               // z
+    OBJECT_QUERY_GET_ROTATION_Z = 32,      // v (z rotation, degrees)
+    OBJECT_QUERY_GET_TOUCH_INT = 33,       // touch.i.a/b/c by a[0] (0-2)
+    OBJECT_QUERY_GET_TOUCH_FLOAT = 34,     // touch.f.a/b/c by a[0] (0-2), truncated, not 16.16
+    OBJECT_QUERY_IS_LOCKED = 35            // task_flag & TASK_FLAG_LOCKED
+};
+
+/* The opcodes of the script commands of class 7 (script_actorSoundCommand). The command word is the value that
+ * script_playSound returned ((handle << 16) | 0x7000); a[0] is the actor's spawn index. */
+enum ActorSoundCommand {
+    ACTOR_SOUND_CMD_STOP_SLOT1 = 0,   // sound_stopActorSound1 (soundHandle1)
+    ACTOR_SOUND_CMD_STOP_SLOT2 = 1,   // sound_stopActorSound2 (soundHandle2)
+    ACTOR_SOUND_CMD_MOVE_TO_ACTOR = 2 // script_moveSoundToActor(handle, a[0], cents a[1], near a[2], far a[3])
+};
+
 /* game/Script/TaskCmd/taskcmd.c */
 s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd);
 s32 script_taskQuery(s32 id, s32 opcode, ScriptCmd *cmd);
+
+/* The opcodes of the script commands of class 5 (command word 0x5000 | task id; script_taskCommand). The done
+ * bit of a task is its bit of gTaskDoneBits. These stay numbers: 13 (D_800DDE38 has no name) and 21
+ * (func_151E4DC4 has no name). */
+enum TaskCmd {
+    TASK_CMD_SET_DONE = 1,              // sets the done bit (autosave), then as 3
+    TASK_CMD_CLEAR_DONE = 2,            // byte &= 7 & bit, as the game does: bit 0-2 clears the other 7 tasks, 3-7 the whole byte
+    TASK_CMD_FINISH = 3,                // TASK_FINISHED; script_exitTask when it is the calling task
+    TASK_CMD_RERUN_INIT = 4,            // TASK_INIT_PENDING: script_runTasks runs TASK_ENTRY_INIT again
+    TASK_CMD_CLEAR_BSS = 5,             // zeroes the task's BSS
+    TASK_CMD_LOAD = 6,                  // script_getTask(id, 0): loads and starts it unless it is done
+    TASK_CMD_CHANGE_LEVEL = 7,          // game_requestLevelChange to level a[0], spawn point a[1]
+    TASK_CMD_WARP_PLAYER = 8,           // player_startWarp of player 0 to level a[0], spawn point a[1]
+    TASK_CMD_SET_SEEN_TEXT_BIT = 9,     // a[0] != 0 sets, else clears (same &= 7 & bit form), bit a[1] of gSeenTextBits
+    TASK_CMD_END_MATCH = 10,            // save_endMatch(a[0])
+    TASK_CMD_SET_DONE_END_MATCH = 11,   // sets the done bit, TASK_FINISHED, save_endMatch(0), script_exitTask
+    TASK_CMD_TIMER_LAP = 12,            // gTaskTimerLap = osGetCount(); a[0] < 0 also restarts gTaskTimerStart
+    TASK_CMD_SET_CODE_FLAGS = 14,       // D_800E9D00 |= a[0] (the code flags of hud_updateCodeEntry)
+    TASK_CMD_DISABLE_SPAWN = 15,        // clears bit a[0] of gTeam0SpawnMask (a[1] == 0) or gTeam1SpawnMask
+    TASK_CMD_ENABLE_SPAWN = 16,         // sets bit a[0] of gTeam0SpawnMask (a[1] == 0) or gTeam1SpawnMask
+    TASK_CMD_CUT_TO_BLACK = 17,         // view 0 goes black at once (screen_startViewFade, duration 0)
+    TASK_CMD_FADE_VIEWS = 18,           // screen_startViewFade(r, g, b, duration, toColor = a[0..4]) of every view
+    TASK_CMD_SET_CHECKPOINT = 19,       // gCheckpointLevel = gNextLevel = a[0], gCheckpointSpawn = a[1]
+    TASK_CMD_START_CREDITS = 20,        // save_startCredits()
+    TASK_CMD_PRINT_NUMBER = 22,         // text_print("%d", a[0])
+    TASK_CMD_SET_AUTOSAVE_DISABLED = 23 // gAutoSaveDisabled = a[0] != 0
+};
+
+/* The opcodes of the script queries of class 5 (script_taskQuery). These stay numbers: 29 (character value 10
+ * has no known meaning), 37 (an unnamed bit of gMatchFlags) and 41 (the gFrontEndState values have no names). */
+enum TaskQuery {
+    TASK_QUERY_IS_DONE = 26,              // the done bit of task id
+    TASK_QUERY_LOAD_SECTION = 27,         // LoadSection of the loaded task (not checked)
+    TASK_QUERY_LEVEL = 28,                // level
+    TASK_QUERY_PLAYER_TEAM = 30,          // save_getTeam(a[0])
+    TASK_QUERY_PREV_LEVEL = 31,           // gPrevLevel
+    TASK_QUERY_CHECKPOINT_LEVEL = 32,     // gCheckpointLevel
+    TASK_QUERY_CHECKPOINT_SPAWN = 33,     // gCheckpointSpawn
+    TASK_QUERY_WEIGHTED_RANDOM = 34,      // a random index below a[0], weighted by a[1..a[0]]
+    TASK_QUERY_HUMAN_COUNT = 35,          // gHumanCount
+    TASK_QUERY_TEAM_SIZE = 36,            // gTeamSize
+    TASK_QUERY_PLAYER_COUNT = 38,         // gPlayerCount
+    TASK_QUERY_BUTTONS_PRESSED = 39,      // gMenuButtonsPressed[a[0]]
+    TASK_QUERY_BUTTONS_HELD = 40,         // gMenuPads[a[0]].button
+    TASK_QUERY_CODE_FLAGS = 42,           // a[0] & D_800E9D00 (command 14)
+    TASK_QUERY_RUNS_IN_ALL_SECTIONS = 43, // the loaded task lacks SUSPEND_BETWEEN_SECTIONS; 0 when not loaded
+    TASK_QUERY_IS_FADED_OUT = 44,         // screen_isViewFadedOut(view a[0] with 3 words, else 0)
+    TASK_QUERY_STARTED_FROM_LIST = 45     // gStartedFromListSelection
+};
 
 /* game/Script/TimerCmd/timercmd.c */
 void script_resetTimers(void);
@@ -432,9 +936,48 @@ s32 script_startTimer(s32 timer, ScriptCmd *cmd);
 s32 script_timerCommand(s32 timer, s32 opcode, ScriptCmd *cmd);
 s32 script_timerQuery(s32 timer, s32 opcode, s32 cmd);
 
+/* The opcodes of the script commands and queries of class 11 (command word 0xB000 | timer). The start handler
+ * script_startTimer claims a timer stopped; TIMER_CMD_RUN starts its count. */
+enum TimerCmd {
+    TIMER_CMD_RUN = 0,      // running = 1 (script_updateTimers counts it)
+    TIMER_CMD_STOP = 1,     // running = 0
+    TIMER_CMD_SET_COUNT = 2 // count = a[0]
+};
+
+enum TimerQuery {
+    TIMER_QUERY_COUNT = 3 // count
+};
+
 /* game/Script/ZoneCmd/zonecmd.c */
 s32 script_zoneCommand(s32 zone, u32 opcode, ScriptCmd *cmd);
 s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd);
+
+/* The opcodes of the script commands of class 4 (command word 0x4000 | zone index; script_zoneCommand). */
+enum ZoneCommand {
+    ZONE_CMD_ENABLE = 0,         // zone_setDisabled(0)
+    ZONE_CMD_DISABLE = 1,        // zone_setDisabled(1): also clears its bit in gActorZoneBits
+    ZONE_CMD_SET_DATA1 = 2,      // zone_setData1(a[0], a[1]): data1, subTypeData (-1 keeps), data2 = 0
+    ZONE_CMD_SET_POSITION = 3,   // zone_setPosition(a[0..2])
+    ZONE_CMD_SET_PARAMS = 4,     // zone_setParams(mask a[0], a[1..4]): 1 subTypeData, 2 data1, 4 data2, 8 data3
+    ZONE_CMD_SET_SIGHT_BEAMS = 5 // the sight beams of this zone: a[0] != 0 on, 0 off, 999 break (sight_sendBeamCommand)
+};
+
+/* The opcodes of the script queries of class 4 (script_zoneQuery). They continue the numbering of the commands.
+ * An id argument is an object (0x2nnn) or a camera (0x9nnn). Queries 8 and 9 stay numbers: data2 has no single
+ * meaning across zone types. */
+enum ZoneQuery {
+    ZONE_QUERY_CONTAINS = 6,               // object or camera a[0] is inside the zone
+    ZONE_QUERY_IS_DISABLED = 7,            // inactive
+    ZONE_QUERY_GET_POSITION_XZ = 10,       // (x << 16) | (z & 0xFFFF)
+    ZONE_QUERY_FIND_ACTOR_OF_TYPE = 11,    // listpos | 0x2000 of the first actor of type a[0] inside, 0 when none
+    ZONE_QUERY_FIND_ACTOR_ID_OF_TYPE = 12, // as 11, its unique_id
+    ZONE_QUERY_IS_BEHIND_GATE = 13,        // object or camera a[0] is behind a ZONE_AREA_GATE zone
+    ZONE_QUERY_GET_Y = 14,                 // y
+    ZONE_QUERY_HAS_ACTOR = 15,             // zone_findActorInZone finds an actor
+    ZONE_QUERY_HAS_ACTOR_OR_CAMERA = 16,   // an actor or a player camera is inside (a[1] != 0: that camera also in zone a[0])
+    ZONE_QUERY_GET_PARAM = 17,             // subTypeData, data1, data2 or data3 by a[0] (0-3)
+    ZONE_QUERY_GET_YAW = 18                // yaw (degrees)
+};
 
 /* game/Script/ScriptInterp/scriptinterp.s */
 extern s32 gScriptCmdWordCount;

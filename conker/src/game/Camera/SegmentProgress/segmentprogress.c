@@ -28,7 +28,7 @@ void camera_levelHookBank(Camera *camera) {
     f32 projection;
     f32 clamped;
 
-    if (script_query(1, 0x4003, 6, 0x2000) && camera->CharPtr->energy) {
+    if (script_query(1, 0x4003, ZONE_QUERY_CONTAINS, 0x2000) && camera->CharPtr->energy) {
         camera->AvailableModes |= 0xC0001000;
         math_vec3Diff(&gSegmentProgressStart, &camera->focus, &offset);
         math_vec3Diff(&gSegmentProgressStart, &gSegmentProgressEnd, &direction);
@@ -42,10 +42,10 @@ void camera_levelHookBank(Camera *camera) {
             clamped = (projection > 1.0f) ? 1.0f : projection;
             blend = clamped;
         }
-        if (script_query(4, 0x2000, 0xAC, 0x4040, 0x4041, 0x4042, 0x4043)) {
+        if (script_query(4, 0x2000, ACTOR_QUERY_FIND_ZONE, 0x4040, 0x4041, 0x4042, 0x4043)) {
             lateral = LERP(-900.0f, -900.0f, blend);
             camera->IdealTripodMagnitude = 220.0f;
-        } else if (script_query(4, 0x2000, 0xAC, 0x4047, 0x4046, 0x4045, 0x4044)) {
+        } else if (script_query(4, 0x2000, ACTOR_QUERY_FIND_ZONE, 0x4047, 0x4046, 0x4045, 0x4044)) {
             lateral = LERP(900.0f, 900.0f, blend);
             camera->IdealTripodMagnitude = 220.0f;
         } else {
@@ -53,7 +53,7 @@ void camera_levelHookBank(Camera *camera) {
             lateral = LERP(0.0f, 0.0f, blend);
         }
         vertical = -20.0f;
-        script_command(3, 0x4003, 3, (s32)lateral, (s32)vertical, (s32)LERP(-5530.0f, 1198.0f, blend)); // z of the segment ends
+        script_command(3, 0x4003, ZONE_CMD_SET_POSITION, (s32)lateral, (s32)vertical, (s32)LERP(-5530.0f, 1198.0f, blend)); // z of the segment ends
         math_springAngleTo(&camera->CameraAngle, math_vec3Heading(&gLastBeamDir) - 180.0f, &camera->AutoBehindAngleVel, 8.0f, 10.0f, camera->SpringTime);
         camera->CameraAngleRad = camera->CameraAngle * 0.01745329238f; // degrees to radians
     } else {

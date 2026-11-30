@@ -18,10 +18,10 @@ void camera_levelHookDinoArena(Camera *camera)
   f32 blend;
   Actor *target;
   Actor *actor;
-  queryBC = script_query(0, script_query(0, 0x2010, 0xB7) | 0x2000, 0xBC);
-  globalBB = script_query(0, 0x2000, 0xBB);
-  queryBB = script_query(0, script_query(0, 0x2010, 0xB7) | 0x2000, 0xBB);
-  if (script_query(0, 0x5071, 0x1A) == 0)
+  queryBC = script_query(0, script_query(0, 0x2010, ACTOR_QUERY_FIND_SPAWN) | 0x2000, ACTOR_QUERY_LIFTING);
+  globalBB = script_query(0, 0x2000, ACTOR_QUERY_ATTACHED_TO_SPAWN);
+  queryBB = script_query(0, script_query(0, 0x2010, ACTOR_QUERY_FIND_SPAWN) | 0x2000, ACTOR_QUERY_ATTACHED_TO_SPAWN);
+  if (script_query(0, 0x5071, TASK_QUERY_IS_DONE) == 0)
   {
     if ((globalBB != -1) && (queryBC == 0))
     {
@@ -71,19 +71,19 @@ void camera_levelHookDinoArena(Camera *camera)
   }
   else
   {
-    if (script_query(0, 0x5072, 0x1A) == 0)
+    if (script_query(0, 0x5072, TASK_QUERY_IS_DONE) == 0)
     {
       if (camera->PadPtr->button & 4)
       {
         camera->YOffsetTget = 20.0f;
       }
-      if (script_query(0, 0x2000, 0x93) == 0)
+      if (script_query(0, 0x2000, ACTOR_QUERY_ENERGY) == 0)
       {
         camera->YOffsetTget = 0.0f;
         return;
       }
-      script_command(1, 0x9000, 0x17, script_query(1, script_query(0, 0x2011, 0xB7) | 0x2000, 0x9C, 0x2000));
-      t = (script_query(1, script_query(0, 0x2011, 0xB7) | 0x2000, 0x9A, 0x2000) - 300.0f) / 900.0f;
+      script_command(1, 0x9000, CAMERA_CMD_SET_CENTRE_BIAS, script_query(1, script_query(0, 0x2011, ACTOR_QUERY_FIND_SPAWN) | 0x2000, ACTOR_QUERY_ANGLE_TO, 0x2000));
+      t = (script_query(1, script_query(0, 0x2011, ACTOR_QUERY_FIND_SPAWN) | 0x2000, ACTOR_QUERY_DISTANCE, 0x2000) - 300.0f) / 900.0f;
       blend = (t < 0.0f) ? 0.0f : (t > 1.0f) ? 1.0f : t;
       if (queryBC == 0)
       {
@@ -96,8 +96,8 @@ void camera_levelHookDinoArena(Camera *camera)
         camera->IdealTripodMagnitude = (224.0f * blend) + 750.0f;
         camera->height = camera->idealHeight = 231.0f * blend;
       }
-      script_command(2, 0x9000, 6, 1, 0x20000);
-      script_command(2, 0x9000, 6, 0, 4);
+      script_command(2, 0x9000, CAMERA_CMD_SET_AVAILABLE_MODES, 1, 0x20000);
+      script_command(2, 0x9000, CAMERA_CMD_SET_AVAILABLE_MODES, 0, 4);
       if (queryBB != -1)
       {
         camera->CharTrackingSpeed = 0.0f;

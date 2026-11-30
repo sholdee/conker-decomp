@@ -11,13 +11,13 @@
 void particle_levelHookWindmillExploded(Camera *camera) {
     Actor *target;
 
-    if (script_query(1, 0x4054, 6, 0x9000)) {
+    if (script_query(1, 0x4054, ZONE_QUERY_CONTAINS, 0x9000)) {
         camera->AvailableModes |= 0x10000;
     } else {
         camera->AvailableModes &= ~0x10000;
     }
-    if (!script_query(1, 0x405C, 6, 0x9000)) {
-        if (script_query(1, 0x405B, 6, 0x2000) && camera->Mode != 0x40) {
+    if (!script_query(1, 0x405C, ZONE_QUERY_CONTAINS, 0x9000)) {
+        if (script_query(1, 0x405B, ZONE_QUERY_CONTAINS, 0x2000) && camera->Mode != 0x40) {
             target = camera->CharPtr;
             target->ceilingY = target->floorY + 10.0f;
         }
@@ -111,16 +111,16 @@ void particle_levelHookBarnArena(Camera *camera) {
     s32 flagBC;
     s32 flagBB;
 
-    flagBC = script_query(0, script_query(0, 0x2007, 0xB7) | 0x2000, 0xBC);
-    flagBB = script_query(0, 0x2000, 0xBB);
+    flagBC = script_query(0, script_query(0, 0x2007, ACTOR_QUERY_FIND_SPAWN) | 0x2000, ACTOR_QUERY_LIFTING);
+    flagBB = script_query(0, 0x2000, ACTOR_QUERY_ATTACHED_TO_SPAWN);
 
-    if (script_query(0, 0x5043, 0x1A)) {
-        if (script_query(0, 0x5045, 0x1A)) {
+    if (script_query(0, 0x5043, TASK_QUERY_IS_DONE)) {
+        if (script_query(0, 0x5045, TASK_QUERY_IS_DONE)) {
             camera->AvailableModes |= 0x4000;
         }
         camera->AvailableModes |= 0x400000;
         camera->YOffsetTget = 0.0f;
-    } else if (script_query(1, 0x4030, 6, 0x2000)) {
+    } else if (script_query(1, 0x4030, ZONE_QUERY_CONTAINS, 0x2000)) {
         camera->YOffsetTget = 235.0f;
     } else {
         camera->height = 114.0f;

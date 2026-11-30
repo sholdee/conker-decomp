@@ -14,14 +14,14 @@ void camera_levelHookTankFactory(Camera *camera)
     s32 firstResult;
     s32 secondResult;
 
-    firstResult = script_query(0, script_query(0, 0x2006, 0xB7) | 0x2000, 0xBC);
-    secondResult = script_query(0, 0x2000, 0xBB);
+    firstResult = script_query(0, script_query(0, 0x2006, ACTOR_QUERY_FIND_SPAWN) | 0x2000, ACTOR_QUERY_LIFTING);
+    secondResult = script_query(0, 0x2000, ACTOR_QUERY_ATTACHED_TO_SPAWN);
     if (firstResult != 0 && secondResult != 0) {
-        script_command(0, 0x405D, 1);
-        script_command(0, 0x405E, 1);
-        script_command(0, 0x405F, 1);
-        script_command(0, 0x4060, 1);
-        script_command(0, 0x4061, 1);
+        script_command(0, 0x405D, ZONE_CMD_DISABLE);
+        script_command(0, 0x405E, ZONE_CMD_DISABLE);
+        script_command(0, 0x405F, ZONE_CMD_DISABLE);
+        script_command(0, 0x4060, ZONE_CMD_DISABLE);
+        script_command(0, 0x4061, ZONE_CMD_DISABLE);
         if (camera->Mode != 0x100 && camera->cmdRunning == 0) {
             if (camera_pushMode(camera, 8, 0, 0, CAMERA_MODE_TRANSPORT)) {
                 camera->AvailableModes |= 0x01100004;
@@ -35,7 +35,7 @@ void camera_levelHookTankFactory(Camera *camera)
             camera->height = camera->idealHeight = 320.0f;
             camera->YOffsetTget = 180.0f;
             gTankFactoryTransportOn = 1;
-            script_command(0, 0x405C, 0);
+            script_command(0, 0x405C, ZONE_CMD_ENABLE);
         }
     } else {
         if (camera_popMode(camera, CAMERA_MODE_TRANSPORT)) {
@@ -45,13 +45,13 @@ void camera_levelHookTankFactory(Camera *camera)
             camera->CharTrackingSpeedTarget = 0.0f;
             gTankFactoryTransportOn = 0;
         }
-        script_command(0, 0x405C, 1);
-        script_command(0, 0x405D, 0);
-        script_command(0, 0x405E, 0);
-        script_command(0, 0x405F, 0);
-        script_command(0, 0x4060, 0);
-        script_command(0, 0x4061, 0);
-        if (script_query(1, 0x4040, 6, 0x9000)) {
+        script_command(0, 0x405C, ZONE_CMD_DISABLE);
+        script_command(0, 0x405D, ZONE_CMD_ENABLE);
+        script_command(0, 0x405E, ZONE_CMD_ENABLE);
+        script_command(0, 0x405F, ZONE_CMD_ENABLE);
+        script_command(0, 0x4060, ZONE_CMD_ENABLE);
+        script_command(0, 0x4061, ZONE_CMD_ENABLE);
+        if (script_query(1, 0x4040, ZONE_QUERY_CONTAINS, 0x9000)) {
             camera->AvailableModes |= 0x80;
         } else {
             camera->AvailableModes &= ~0x80;

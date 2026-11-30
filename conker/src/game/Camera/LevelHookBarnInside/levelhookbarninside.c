@@ -14,7 +14,7 @@ void camera_levelHookBarnInside(Camera *camera) {
     s32 resultBB;
     s32 i;
 
-    if (!script_query(0, 0x503C, 0x1A)) {
+    if (!script_query(0, 0x503C, TASK_QUERY_IS_DONE)) {
         if (camera_pushMode(camera, camera->Mode, 0, 0, CAMERA_MODE_NORMAL)) {
             camera->AvailableModes |= 0x20000;
             camera->AvailableModes &= ~4;
@@ -26,18 +26,18 @@ void camera_levelHookBarnInside(Camera *camera) {
         camera->height = 450.0f;
         camera->idealHeight = 450.0f;
     } else {
-        script_command(0, 0x4000, 0);
+        script_command(0, 0x4000, ZONE_CMD_ENABLE);
         if (camera->Mode == 1 && camera_popMode(camera, CAMERA_MODE_NORMAL)) {
             camera->DistIndex = 2;
             camera_loadDistancePreset(camera);
         }
-        if (script_query(1, 0x4024, 6, 0x2000)) {
+        if (script_query(1, 0x4024, ZONE_QUERY_CONTAINS, 0x2000)) {
             D_80088710 = 0x9003;
-        } else if (script_query(1, 0x4025, 6, 0x2000)) {
+        } else if (script_query(1, 0x4025, ZONE_QUERY_CONTAINS, 0x2000)) {
             D_80088710 = 0x9009;
-        } else if (script_query(1, 0x4026, 6, 0x2000)) {
+        } else if (script_query(1, 0x4026, ZONE_QUERY_CONTAINS, 0x2000)) {
             D_80088710 = 0x900A;
-        } else if (script_query(1, 0x4027, 6, 0x2000)) {
+        } else if (script_query(1, 0x4027, ZONE_QUERY_CONTAINS, 0x2000)) {
             D_80088710 = 0x900B;
         }
         {
@@ -45,24 +45,24 @@ void camera_levelHookBarnInside(Camera *camera) {
             s32 *p = &D_80088710;
 
             if (*p != 999) {
-                script_command(5, 0x4000, 4, 2, 0, *p & 0xFFF, 0, 0);
+                script_command(5, 0x4000, ZONE_CMD_SET_PARAMS, 2, 0, *p & 0xFFF, 0, 0);
             }
         }
         for (i = 0; i < 3; i++) {
-            if (script_query(1, i + 0x400C, 6, 0x2000) || script_query(1, 0x4014, 6, 0x2000)) {
-                script_command(1, 0x2000, 0x3B, 2);
+            if (script_query(1, i + 0x400C, ZONE_QUERY_CONTAINS, 0x2000) || script_query(1, 0x4014, ZONE_QUERY_CONTAINS, 0x2000)) {
+                script_command(1, 0x2000, ACTOR_COMMAND_ADD_WALK_ATTRIB, 2);
             }
         }
-        if (script_query(1, 0x4000, 6, 0x2000)) {
-            script_command(2, 0x9000, 6, 1, 0x80000);
-            script_command(1, 0x9000, 0x10, 0x55);
+        if (script_query(1, 0x4000, ZONE_QUERY_CONTAINS, 0x2000)) {
+            script_command(2, 0x9000, CAMERA_CMD_SET_AVAILABLE_MODES, 1, 0x80000);
+            script_command(1, 0x9000, CAMERA_CMD_SET_Y_OFFSET, 0x55);
         } else {
-            script_command(2, 0x9000, 6, 0, 0x80000);
-            script_command(1, 0x9000, 0x10, 0);
+            script_command(2, 0x9000, CAMERA_CMD_SET_AVAILABLE_MODES, 0, 0x80000);
+            script_command(1, 0x9000, CAMERA_CMD_SET_Y_OFFSET, 0);
         }
     }
-    resultBC = script_query(0, script_query(0, 0x200A, 0xB7) | 0x2000, 0xBC);
-    resultBB = script_query(0, 0x2000, 0xBB);
+    resultBC = script_query(0, script_query(0, 0x200A, ACTOR_QUERY_FIND_SPAWN) | 0x2000, ACTOR_QUERY_LIFTING);
+    resultBB = script_query(0, 0x2000, ACTOR_QUERY_ATTACHED_TO_SPAWN);
     if (resultBC != 0 && resultBB != -1) {
         camera->SpecialFlags |= 0x100;
     } else {

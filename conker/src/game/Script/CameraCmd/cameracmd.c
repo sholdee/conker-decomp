@@ -143,7 +143,7 @@ s32 script_cameraCommand(s32 camIndex, s32 opcode, s32 *cmd) {
         return 0;
     }
     switch (opcode) {
-    case 12:
+    case CAMERA_CMD_START_POSE_COMMAND:
         gPoseCommands[cmd[2]].savedCameraAngle = cam->CameraAngle;
         gPoseCommands[cmd[2]].actor = camIndex;
         gPoseCommands[cmd[2]].poseIndex = cmd[3];
@@ -163,34 +163,34 @@ s32 script_cameraCommand(s32 camIndex, s32 opcode, s32 *cmd) {
             script_updatePoseCommand(cmd[2]);
         }
         break;
-    case 4:
+    case CAMERA_CMD_PUSH_MODE:
         camera_pushMode(cam, cmd[2], cmd[3], cmd[4], CAMERA_MODE_TASK);
         return 1;
-    case 5:
+    case CAMERA_CMD_POP_MODE:
         camera_popMode(cam, CAMERA_MODE_TASK);
         return 1;
-    case 6:
+    case CAMERA_CMD_SET_AVAILABLE_MODES:
         if (cmd[2] != 0) {
             cam->AvailableModes |= cmd[3];
         } else {
             cam->AvailableModes &= ~cmd[3];
         }
         return 1;
-    case 8:
+    case CAMERA_CMD_SET_DISTANCE_AND_HEIGHT:
         if (cam->mv->death_State == 0) {
             cam->IdealTripodMagnitude = cmd[2];
             cam->idealHeight = cmd[3];
             cam->height = cmd[3];
         }
         return 1;
-    case 7:
+    case CAMERA_CMD_SET_DISTANCE_PRESETS:
         cam->DistMask = cmd[2];
         cam->DistIndex = cmd[3];
         return 1;
-    case 9:
+    case CAMERA_CMD_SET_TIGHTNESS:
         cam->Tightness = cmd[2];
         return 1;
-    case 10: {
+    case CAMERA_CMD_START_POSE_SHOT: {
         CamPose *pose;
 
         pose = gCameraPoses;
@@ -212,12 +212,12 @@ s32 script_cameraCommand(s32 camIndex, s32 opcode, s32 *cmd) {
         movement_obj[0].task_attrib |= 0x200;
     }
         break;
-    case 11:
+    case CAMERA_CMD_END_POSE_SHOT:
         camera_queueMessage(cam, 6, NULL);
         gPoseCommandRunning = 0;
         movement_obj[0].task_attrib &= ~0x200;
         break;
-    case 14:
+    case CAMERA_CMD_SET_FOCUS_AND_EYE:
         cam->focus.x = cmd[2];
         cam->focus.y = cmd[3];
         cam->focus.z = cmd[4];
@@ -230,31 +230,31 @@ s32 script_cameraCommand(s32 camIndex, s32 opcode, s32 *cmd) {
         cam->unk358 = cam->eye.y;
         camera_updateFloorHeights(cam);
         break;
-    case 2:
+    case CAMERA_CMD_SET_EYE:
         cam->eye.x = cmd[2];
         cam->eye.y = cmd[3];
         cam->eye.z = cmd[4];
         cam->unk358 = cam->eye.y;
         camera_updateFloorHeights(cam);
         break;
-    case 3:
+    case CAMERA_CMD_SET_FOCUS:
         cam->focus.x = cmd[2];
         cam->focus.y = cmd[3];
         cam->focus.z = cmd[4];
         break;
-    case 15:
+    case CAMERA_CMD_SET_XZ_OFFSET:
         cam->XZOffsetTget = cmd[2];
         if (gScriptCmdWordCount == 4) {
             cam->XZOffset = cmd[3];
         }
         break;
-    case 16:
+    case CAMERA_CMD_SET_Y_OFFSET:
         cam->YOffsetTget = cmd[2];
         if (gScriptCmdWordCount == 4) {
             cam->YOffset = cmd[3];
         }
         break;
-    case 17:
+    case CAMERA_CMD_START_ENVELOPE:
         if (gScriptCmdWordCount == 5 && cmd[4] != 0) {
             camera_startEnvelope(cam, cmd[2], cmd[3]);
             return 1;
@@ -264,13 +264,13 @@ s32 script_cameraCommand(s32 camIndex, s32 opcode, s32 *cmd) {
             return 1;
         }
         return 0;
-    case 18:
+    case CAMERA_CMD_ATTACH_TO_OBJECT:
         camera_attachToObject(cam, collision_findSlotBySpawnIndex(cmd[2] & 0xFFF));
         break;
-    case 19:
+    case CAMERA_CMD_SET_PAIR_OBJECT:
         camera_setPairObject(cam, collision_findSlotBySpawnIndex(cmd[2] & 0xFFF));
         break;
-    case 20:
+    case CAMERA_CMD_SET_FOV:
         cam->TgetFOVX = cmd[2] * (1.0f / 65536.0f);
         cam->TgetFOVY = cmd[3] * (1.0f / 65536.0f);
         if (gScriptCmdWordCount == 5 && cmd[4] != 0) {
@@ -278,7 +278,7 @@ s32 script_cameraCommand(s32 camIndex, s32 opcode, s32 *cmd) {
             cam->FOVY = cam->TgetFOVY;
         }
         break;
-    case 21: {
+    case CAMERA_CMD_SET_POSE_POSITION: {
         CamPose *pose;
 
         pose = gCameraPoses;
@@ -288,13 +288,13 @@ s32 script_cameraCommand(s32 camIndex, s32 opcode, s32 *cmd) {
         pose->z = cmd[5];
     }
         break;
-    case 22:
+    case CAMERA_CMD_SNAP:
         cam->Snap = 1;
         break;
-    case 23:
+    case CAMERA_CMD_SET_CENTRE_BIAS:
         cam->CentreBiasTarget = cmd[2] * (1.0f / 65536.0f);
         break;
-    case 24:
+    case CAMERA_CMD_SET_AIM_OVERRIDE:
         if (gScriptCmdWordCount == 5) {
             cam->aim.useOverride = 1;
             cam->aim.overrideYawOffset = cmd[2];
@@ -304,14 +304,14 @@ s32 script_cameraCommand(s32 camIndex, s32 opcode, s32 *cmd) {
             cam->aim.useOverride = 0;
         }
         break;
-    case 25:
+    case CAMERA_CMD_SET_CUTBACK_ANGLE:
         cam->CutbackAngle = cmd[2] * (1.0f / 65536.0f);
         gPendingCutbackAngle = cam->CutbackAngle;
         break;
-    case 26:
+    case CAMERA_CMD_RESET:
         camera_reset(cam);
         break;
-    case 27:
+    case CAMERA_CMD_SET_CUTSCENE_EXIT_SKIPS:
         gCameraCutsceneExitSkips = cmd[2] - 1;
         break;
     case 13:
@@ -343,20 +343,20 @@ s32 script_cameraQuery(s32 camIndex, s32 opcode, s32 *cmd) {
         return 0;
     }
     switch (opcode) {
-    case 31:
+    case CAMERA_QUERY_CHAR_REL_ANGLE:
         return cam->CharRelAngle * 65536.0f;
-    case 30:
+    case CAMERA_QUERY_ANGLE:
         return cam->CameraAngle * 65536.0f;
-    case 29:
+    case CAMERA_QUERY_POSE_COMMAND_STATE:
         return gPoseCommands[cmd[2]].state;
-    case 32:
+    case CAMERA_QUERY_POSE_DISTANCE:
         // Horizontal distance from the actor to a pose.
         pose = gCameraPoses;
         pose = &pose[cmd[2] & 0xFFF];
         dx = cam->eye.x - pose->x;
         dz = cam->eye.z - pose->z;
         return sqrtf(dx * dx + dz * dz);
-    case 33:
+    case CAMERA_QUERY_OBJECT_SIDE:
         // Which side of the actor's facing direction a path object is on: -1 or 1 (-1 if not found).
         target = actor_findOnPath(cmd[2] & 0xFFF);
         if (target == NULL) {

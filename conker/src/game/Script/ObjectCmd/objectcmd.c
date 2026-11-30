@@ -31,16 +31,16 @@ s32 script_worldObjectCommand(s32 objId, s32 opcode, s32 *cmd) {
         return 0;
     }
     switch (opcode) {
-    case 0:
+    case OBJECT_CMD_ACTIVATE:
         obj->inactive = 0;
         if (obj->moveProc != NULL) {
             obj->viewFlags |= 0xF;
         }
         return 1;
-    case 1:
+    case OBJECT_CMD_DEACTIVATE:
         obj->inactive = 1;
         return 1;
-    case 2:
+    case OBJECT_CMD_SET_POSITION:
         if (cmd[2] != ARG_KEEP) {
             obj->x = cmd[2];
         }
@@ -51,7 +51,7 @@ s32 script_worldObjectCommand(s32 objId, s32 opcode, s32 *cmd) {
             obj->z = cmd[4];
         }
         return 1;
-    case 12: {
+    case OBJECT_CMD_MOVE_TO_PATH_NODE: {
         f32 x;
         f32 y;
         f32 z;
@@ -67,7 +67,7 @@ s32 script_worldObjectCommand(s32 objId, s32 opcode, s32 *cmd) {
         }
         return 1;
     }
-    case 3:
+    case OBJECT_CMD_SET_TOUCH_FLOAT:
         /* 16.16 fixed-point operands; 0x78000000 means "unchanged" */
         if (cmd[2] != 2013265920.0f) {
             WORK(obj)[0].f = cmd[2] / 65536.0f;
@@ -79,7 +79,7 @@ s32 script_worldObjectCommand(s32 objId, s32 opcode, s32 *cmd) {
             WORK(obj)[2].f = cmd[4] / 65536.0f;
         }
         return 1;
-    case 4:
+    case OBJECT_CMD_SET_TOUCH_INT:
         if (cmd[2] != ARG_KEEP) {
             WORK(obj)[0].i = cmd[2];
         }
@@ -90,40 +90,40 @@ s32 script_worldObjectCommand(s32 objId, s32 opcode, s32 *cmd) {
             WORK(obj)[2].i = cmd[4];
         }
         return 1;
-    case 5:
+    case OBJECT_CMD_SET_MOVE_DATA:
         obj->moveData.word = cmd[2];
         return 1;
-    case 6:
+    case OBJECT_CMD_SET_TASK_STATE:
         obj->task_flag &= ~TASK_FLAG_STATE;
         obj->task_flag |= cmd[2] & TASK_FLAG_STATE;
         return 1;
-    case 7:
+    case OBJECT_CMD_SET_LOCKED:
         if (cmd[2] != 0) {
             obj->task_flag |= TASK_FLAG_LOCKED;
         } else {
             obj->task_flag &= ~TASK_FLAG_LOCKED;
         }
         return 1;
-    case 8:
+    case OBJECT_CMD_SET_MOVE_DATA_HI_TOUCH_A:
         obj->moveData.word &= 0xFFFF;
         obj->moveData.word |= cmd[2] << 16;
         WORK(obj)[0].i = cmd[3];
         return 1;
-    case 9:
+    case OBJECT_CMD_SPAWN_SURFACE_IMPACT:
         effect_spawnGroundImpactsUnder(obj);
         break;
-    case 10:
+    case OBJECT_CMD_SET_BEHAVIOR:
         obj->moveProc = gObjectBehaviors[cmd[2]].moveProc;
         obj->onContact = gObjectBehaviors[cmd[2]].onContact;
         obj->contactNonPlayers = gObjectBehaviors[cmd[2]].contactNonPlayers;
         break;
-    case 11:
+    case OBJECT_CMD_FADE_VTX_COLOURS:
         env_fadePropVtxColours(cmd[2], cmd[3], obj->unique_id);
         break;
-    case 13:
+    case OBJECT_CMD_SET_STATUS_BITS:
         obj->object_status = (obj->object_status & ~cmd[3]) | cmd[2];
         break;
-    case 14:
+    case OBJECT_CMD_SET_MOVE:
         if (cmd[2] != ARG_KEEP) {
             obj->moveX = cmd[2];
         }
@@ -134,7 +134,7 @@ s32 script_worldObjectCommand(s32 objId, s32 opcode, s32 *cmd) {
             obj->moveZ = cmd[4];
         }
         break;
-    case 15:
+    case OBJECT_CMD_SET_SPIN:
         if (cmd[2] != ARG_KEEP) {
             obj->spinX = cmd[2];
         }
@@ -145,7 +145,7 @@ s32 script_worldObjectCommand(s32 objId, s32 opcode, s32 *cmd) {
             obj->spinZ = cmd[4];
         }
         break;
-    case 16:
+    case OBJECT_CMD_SET_ROTATION:
         if (cmd[2] != ARG_KEEP) {
             obj->t = cmd[2];
         }
@@ -156,10 +156,10 @@ s32 script_worldObjectCommand(s32 objId, s32 opcode, s32 *cmd) {
             obj->v = cmd[4];
         }
         break;
-    case 17:
+    case OBJECT_CMD_SET_FADE_DISTANCE:
         obj->fadeDistance = cmd[2];
         break;
-    case 18:
+    case OBJECT_CMD_SET_ALPHA:
         obj->alpha = cmd[2];
         break;
     }
@@ -178,11 +178,11 @@ s32 script_worldObjectQuery(s32 objId, s32 opcode, s32 *cmd) {
         return 0;
     }
     switch (opcode) {
-    case 19:
+    case OBJECT_QUERY_IS_TOUCHED:
         return gfx_isObjectTouchedBy(obj, -1);
-    case 20:
+    case OBJECT_QUERY_IS_TOUCHED_BY_ACTOR:
         return gfx_isObjectTouchedBy(obj, collision_findSlotBySpawnIndex(cmd[2] & 0xFFFF0FFF));
-    case 21:
+    case OBJECT_QUERY_IS_TOUCHED_BY_TYPE:
         for (i = 0; i < 25; i++) {
             if (movement_obj[i].type == cmd[2] && gfx_isObjectTouchedBy(obj, i)) {
                 return 1;
@@ -194,34 +194,34 @@ s32 script_worldObjectQuery(s32 objId, s32 opcode, s32 *cmd) {
             return 1;
         }
         return 0;
-    case 23:
+    case OBJECT_QUERY_GET_TOUCHING_ACTOR:
         result = gfx_getTouchingActor(obj);
         if (result < 0) {
             return 0;
         }
         return result | 0x2000;
-    case 24:
+    case OBJECT_QUERY_GET_STATUS:
         return obj->object_status;
-    case 25:
+    case OBJECT_QUERY_IS_TOUCH_C_EQUAL_A:
         if (WORK(obj)[2].i == WORK(obj)[0].i) {
             return 1;
         }
         return 0;
-    case 26:
+    case OBJECT_QUERY_GET_MOVE_DATA:
         return obj->moveData.word;
-    case 27:
+    case OBJECT_QUERY_GET_TASK_STATE:
         return obj->task_flag & TASK_FLAG_STATE;
-    case 28:
+    case OBJECT_QUERY_IS_ACTIVE:
         return obj->inactive == 0;
-    case 29:
+    case OBJECT_QUERY_GET_X:
         return obj->x;
-    case 30:
+    case OBJECT_QUERY_GET_Y:
         return obj->y;
-    case 31:
+    case OBJECT_QUERY_GET_Z:
         return obj->z;
-    case 32:
+    case OBJECT_QUERY_GET_ROTATION_Z:
         return obj->v;
-    case 33:
+    case OBJECT_QUERY_GET_TOUCH_INT:
         if (cmd[2] == 0) {
             return WORK(obj)[0].i;
         }
@@ -232,7 +232,7 @@ s32 script_worldObjectQuery(s32 objId, s32 opcode, s32 *cmd) {
             return WORK(obj)[2].i;
         }
         break;
-    case 34:
+    case OBJECT_QUERY_GET_TOUCH_FLOAT:
         if (cmd[2] == 0) {
             return WORK(obj)[0].f;
         }
@@ -243,7 +243,7 @@ s32 script_worldObjectQuery(s32 objId, s32 opcode, s32 *cmd) {
             return WORK(obj)[2].f;
         }
         break;
-    case 35:
+    case OBJECT_QUERY_IS_LOCKED:
         return (obj->task_flag & TASK_FLAG_LOCKED) != 0;
     }
     return 0;
@@ -330,13 +330,13 @@ s32 script_stopSound(s32 cmdId, u32 *cmd) {
 /* Script actor-sound handler: stops (opcode 0/1) or moves (opcode 2) the sound of the actor on path cmd[2]. */
 s32 script_actorSoundCommand(s32 cmdId, s32 opcode, u32 *cmd) {
     switch (opcode) {
-    case 1:
+    case ACTOR_SOUND_CMD_STOP_SLOT2:
         script_stopActorSound(cmd[2] & 0xFFF, FALSE);
         return 1;
-    case 0:
+    case ACTOR_SOUND_CMD_STOP_SLOT1:
         script_stopActorSound(cmd[2] & 0xFFF, TRUE);
         return 1;
-    case 2:
+    case ACTOR_SOUND_CMD_MOVE_TO_ACTOR:
         script_moveSoundToActor((cmd[0] & 0xFFFF0000) >> 16, cmd[2] & 0xFFF, cmd[3], cmd[4], cmd[5]);
         return 1;
     }

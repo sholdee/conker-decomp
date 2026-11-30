@@ -5,16 +5,16 @@
 
 
 void camera_levelHookCogLand(Camera *camera) {
-    if (script_query(3, 0x2000, 0xAC, 0x401B, 0x401C, 0x401D) != 0) {
-        script_command(1, 0x2000, 0x3B, 2);
+    if (script_query(3, 0x2000, ACTOR_QUERY_FIND_ZONE, 0x401B, 0x401C, 0x401D) != 0) {
+        script_command(1, 0x2000, ACTOR_COMMAND_ADD_WALK_ATTRIB, 2);
     }
-    if (script_query(1, 0x4006, 6, 0x2000) != 0) {
+    if (script_query(1, 0x4006, ZONE_QUERY_CONTAINS, 0x2000) != 0) {
         camera->AvailableModes |= 0x400000;
     } else {
         camera->AvailableModes &= 0xFFBFFFFF;
     }
     camera->AvailableModes |= 0x400000;
-    if (script_query(1, 0x4030, 6, 0x2000) != 0) {
+    if (script_query(1, 0x4030, ZONE_QUERY_CONTAINS, 0x2000) != 0) {
         camera->AvailableModes |= 0x1000000;
     } else {
         camera->AvailableModes &= 0xFEFFFFFF;

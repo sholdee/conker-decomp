@@ -22,7 +22,7 @@ s32 script_cutsceneCommand(s32 cutscene, s32 opcode, ScriptCmd *cmd) {
     s32 callbackArg;
 
     switch (opcode) {
-    case 1:
+    case CUTSCENE_CMD_START:
         if (gCutsceneStates[0] == 0) {
             value = level;
             if (gScriptCmdWordCount == 6) {
@@ -39,7 +39,7 @@ s32 script_cutsceneCommand(s32 cutscene, s32 opcode, ScriptCmd *cmd) {
             return 1;
         }
         return 0;
-    case 4:
+    case CUTSCENE_CMD_START_GENERIC:
         if (gCutsceneStates[0] == 0) {
             if (gScriptCmdWordCount == 6) {
                 cutscene_setAnchor(cmd->a[0].w, cmd->a[1].w, cmd->a[2].w, cmd->a[3].w * FIX16_TO_F32);
@@ -52,7 +52,7 @@ s32 script_cutsceneCommand(s32 cutscene, s32 opcode, ScriptCmd *cmd) {
             return 1;
         }
         return 0;
-    case 3:
+    case CUTSCENE_CMD_START_WITH_CALLBACK:
         if (gCutsceneStates[0] == 0) {
             callback = cmd->a[0].w;
             callbackArg = cmd->a[1].w;
@@ -66,7 +66,7 @@ s32 script_cutsceneCommand(s32 cutscene, s32 opcode, ScriptCmd *cmd) {
             return 1;
         }
         return 0;
-    case 2: {
+    case CUTSCENE_CMD_CHAIN: {
         s32 current = level;
 
         gNextCutscene = cutscene + 1;
@@ -82,14 +82,14 @@ s32 script_cutsceneCommand(s32 cutscene, s32 opcode, ScriptCmd *cmd) {
             }
         }
     } break; // matching: the block must close before the break (line steers as1)
-    case 5:
+    case CUTSCENE_CMD_CHAIN_GENERIC:
         gNextCutscene = cutscene + 1;
         gNextCutsceneMap = 0x25;
         if (gScriptCmdWordCount == 6) {
             cutscene_setNextAnchor(cmd->a[0].w, cmd->a[1].w, cmd->a[2].w, cmd->a[3].w * FIX16_TO_F32);
         }
         break;
-    case 6:
+    case CUTSCENE_CMD_SET_NO_SKIP:
         gCutsceneNoSkip = 1;
         break;
     }
@@ -100,7 +100,7 @@ s32 script_cutsceneCommand(s32 cutscene, s32 opcode, ScriptCmd *cmd) {
 /* Condition check per opcode about `cutscene`; its table entry (80088498) sits near script_cutsceneCommand's (800884D4). */
 s32 script_cutsceneQuery(s32 cutscene, s32 opcode, s32 cmd) {
     switch (opcode) {
-    case 1:
+    case CUTSCENE_QUERY_IS_CHAIN_DONE:
         if (gPendingCutscene != 0) {
             return 0;
         }
@@ -111,19 +111,19 @@ s32 script_cutsceneQuery(s32 cutscene, s32 opcode, s32 cmd) {
             return 0;
         }
         return 1;
-    case 2:
+    case CUTSCENE_QUERY_IS_CHAIN_PLAYING:
         if ((gCutsceneStates[0] == 1) && (cutscene == gLastCutscene)) {
             return 1;
         }
         return 0;
-    case 3:
+    case CUTSCENE_QUERY_IS_PLAYING:
         if ((gCutsceneStates[0] == 1) && (cutscene == gCutsceneIds[0])) {
             return 1;
         }
         return 0;
-    case 4:
+    case CUTSCENE_QUERY_NONE_PLAYING:
         return gCutsceneStates[0] != 1;
-    case 5:
+    case CUTSCENE_QUERY_WAS_SKIPPED:
         return gCutsceneSkipped;
     case 6:
         if ((gCutsceneStates[0] == 1) && (cutscene == gCutsceneIds[0])) {

@@ -2011,13 +2011,13 @@ void mp_sendPlayerCommand(s32 player, s32 id, s32 param) {
 /* mp_sendPlayerCommand(player, 0x14, param). */
 void mp_sendPlayerCommand14(s32 player, s32 param) {
     s32 temp = movement_obj[player].listpos;
-    script_command(1, temp | 0x2000, 0x14, param);
+    script_command(1, temp | 0x2000, ACTOR_COMMAND_SWITCH_SCRIPT, param);
 }
 
 /* mp_sendPlayerCommand(player, 0x61, param). */
 void mp_sendPlayerCommand61(s32 player, s32 param) {
     s32 temp = movement_obj[player].listpos;
-    script_command(1, temp | 0x2000, 0x61, param);
+    script_command(1, temp | 0x2000, ACTOR_COMMAND_PRESS_BUTTONS, param);
 }
 
 /* Finds the entry of kind `kind` linked to (type, id); returns its id or -1. */
