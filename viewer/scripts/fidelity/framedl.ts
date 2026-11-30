@@ -91,6 +91,8 @@ export interface FrameWalk {
   ops: Record<string, number>;
   /** G_LOAD_UCODE targets in order. */
   ucodes: number[];
+  /** Every G_SETTILESIZE of the frame, in order: tile, uls, ult, lrs, lrt (10.2). */
+  tileSizeCmds: number[][];
   warnings: string[];
 }
 
@@ -129,7 +131,7 @@ export function walkFrame(ram: Uint8Array, start: number, end = 0): FrameWalk {
     tileSizes: Array.from({ length: 8 }, () => [0, 0, 0, 0]),
     colorImage: 0,
   };
-  const out: FrameWalk = { commands: 0, triangles: 0, draws: [], ops: {}, ucodes: [], warnings: [] };
+  const out: FrameWalk = { commands: 0, triangles: 0, draws: [], ops: {}, ucodes: [], tileSizeCmds: [], warnings: [] };
   const phys = (addr: number) => (st.segments[(addr >>> 24) & 0xf] + (addr & 0xffffff)) & 0x7fffff;
   const mvStack: number[][] = [];
   const stack: number[] = [];
@@ -323,6 +325,7 @@ export function walkFrame(ram: Uint8Array, start: number, end = 0): FrameWalk {
         break;
       case G.SETTILESIZE:
         st.tileSizes[(w1 >>> 24) & 7] = [(w0 >>> 12) & 0xfff, w0 & 0xfff, (w1 >>> 12) & 0xfff, w1 & 0xfff];
+        out.tileSizeCmds.push([(w1 >>> 24) & 7, (w0 >>> 12) & 0xfff, w0 & 0xfff, (w1 >>> 12) & 0xfff, w1 & 0xfff]);
         break;
       case G.SETSCISSOR:
         st.scissor = { ulx: ((w0 >>> 12) & 0xfff) / 4, uly: (w0 & 0xfff) / 4, lrx: ((w1 >>> 12) & 0xfff) / 4, lry: (w1 & 0xfff) / 4 };

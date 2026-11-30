@@ -22,7 +22,7 @@ import { eyeTileSizes, headTurn, lookTextureIndex } from '../src/runtime/look.ts
 import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, withColours, withExpression, type ModelRuntime } from '../src/runtime/model.ts';
 import { GameRandom } from '../src/runtime/random.ts';
 import { renderModeTable, withRenderModeTable } from '../src/runtime/rendermode.ts';
-import { newTexScroll, texScrollAfter, texScrollTile, tileOffset } from '../src/runtime/scroll.ts';
+import { newTexScroll, texScrollAfter, texScrollClock, texScrollTile, tileOffset } from '../src/runtime/scroll.ts';
 import { cosBinAngle, findTextureTables, textureWord, TEXTURE_TABLES_US, type GameTables } from '../src/runtime/tables.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
@@ -285,6 +285,31 @@ describe('texture scrolls', () => {
     expect(texScrollTile(a, 1).uls).toBe(Math.trunc((80 / 8 + 2) / 2));
     // Wraps around a full period.
     expect(texScrollAfter(s, 252 * 8 / 8, 2).scrollS).toBe(0);
+  });
+  it('finds the level clock that gives the tile sizes of a frame, nearest to the frames counted', () => {
+    // A mip-mapped scrolled texture: the second tile is level 1 of the first tile's scroll (half its position,
+    // with the first tile's size as the period), not a scroll of its own.
+    const t0 = { uls: 0, ult: 0, lrs: 252, lrt: 252 };
+    const t1 = { uls: 0, ult: 0, lrs: 124, lrt: 124 };
+    const tiles = [
+      { mip: 0, file: t0, doubled: false, speedS: 0, speedT: -8 },
+      { mip: 1, file: t1, base: t0, doubled: false, speedS: 0, speedT: -8 },
+    ];
+    const at = (ticks: number) =>
+      tiles.map((s) => {
+        const now = texScrollTile(texScrollAfter(newTexScroll(s.base ?? s.file, s.doubled, s.speedS, s.speedT), ticks, 1), s.mip);
+        return { ...now, lrs: s.file.lrs, lrt: s.file.lrt };
+      });
+    // Level 1 follows level 0: 300 ticks at -8 is ult (254 * 8 - 2400 + 2032) / 8 + 2 = 210, and half of it.
+    expect(at(300).map((r) => r.ult)).toEqual([210, 105]);
+    const file = [t0, t1, { uls: 0, ult: 0, lrs: 60, lrt: 60 }];
+    // The frame has the two scrolled commands and one the file has too. The period is 254 ticks: of the clocks
+    // that fit, the one nearest to the hint.
+    const frame = [...at(300), file[2]];
+    expect(texScrollClock(tiles, file, frame, 290)).toBe(300);
+    expect(texScrollClock(tiles, file, frame, 560)).toBe(554);
+    // Nothing moved: no answer.
+    expect(texScrollClock(tiles, file, file, 290)).toBeUndefined();
   });
   it('the generator copied every level setup scroll', () => {
     expect(LEVEL_SETUP_FUNCS[12]).toBe('level_setupDinoArena');

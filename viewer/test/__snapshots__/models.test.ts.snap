@@ -2,14 +2,14 @@
 
 exports[`models us > matches the interpreter output snapshot 1`] = `
 {
-  "t/1/0": "913 vertices, 811 triangles, 24 materials, 31 images, sha1 6bd93ba6e4522dbf61ffc14830f3df7521007009",
-  "t/1/40": "552 vertices, 343 triangles, 19 materials, 29 images, sha1 e5f620d77aca6f9f55c38dfb65768ca5eb881d4d",
+  "t/1/0": "913 vertices, 811 triangles, 24 materials, 46 images, sha1 e6feb51f0ac88af71ada1287e65d6042351957ae",
+  "t/1/40": "552 vertices, 343 triangles, 19 materials, 37 images, sha1 629ebcc29c658967ac1e3c1f6f34ef88236b8d92",
   "t/1/7": "408 vertices, 454 triangles, 9 materials, 7 images, sha1 4e950f1edc9568a5ed8734d7b505634cdccd793f",
-  "t/3/1": "116 vertices, 62 triangles, 8 materials, 13 images, sha1 ba666b75c130a81bfea7c5dd7b1d54981c49f099",
-  "t/4/1": "3559 vertices, 2251 triangles, 63 materials, 79 images, sha1 75c1a0a732dc2a488f3392463b1413afb3115120",
+  "t/3/1": "116 vertices, 62 triangles, 8 materials, 16 images, sha1 dacdff051a003310d6cdcfc3bdd563f0e2964367",
+  "t/4/1": "3559 vertices, 2251 triangles, 63 materials, 132 images, sha1 e701b9bdc812ccae47693946eda9fa2f12b1ca96",
   "t/9/13": "127 vertices, 78 triangles, 2 materials, 2 images, sha1 c23509f5547cdcff1fea19cd35b2802ece77eb01",
   "t/9/131": "132 vertices, 72 triangles, 4 materials, 4 images, sha1 760d3f9657d1c0a185dc5adfa42e7230fd40992e",
   "t/9/175": "8 vertices, 4 triangles, 1 materials, 1 images, sha1 4356889f0e4fbadc2d24c6aa8891815879173798",
-  "t/9/200": "16 vertices, 8 triangles, 2 materials, 3 images, sha1 ea00ea778204c02c97d55c73fe6488b9c5c65270",
+  "t/9/200": "16 vertices, 8 triangles, 2 materials, 6 images, sha1 887b42d1779d44753c87652a0f00d9d830a966bc",
 }
 `;

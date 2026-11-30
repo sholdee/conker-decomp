@@ -120,8 +120,12 @@ vertices) can be compared.
 ### R3. Other rendering questions
 - **(d)** Local ambient and directional zones (types 15, 24) are not applied to actors; an actor's lights depend on
   where it stands (`light_pickLights` with mask 2). Exact for the level meshes. Part of R1.
-- **(d)** The clipper, `G_BRANCH_Z`, `G_CULLDL`, `G_MODIFYVTX` and texture rectangles were not compared with the
-  microcode. No model display list uses the last five. About half a day with `scripts/gfx-ucode.ts`.
+- **Answered:** the clipper. The .NoN microcodes cut at w = 0, the far plane and a 3x guard band, and the renderer
+  follows it (`n64/clip.ts`, checked against the microcode's RDP triangles in `test/gfxucode.test.ts`). Its texture
+  coordinates were not compared separately; they are mixed by the same instructions as the colour.
+- **(d)** `G_BRANCH_Z`, `G_CULLDL`, `G_MODIFYVTX` and texture rectangles were not compared with the microcode. No
+  model display list uses them. About half a day with `scripts/gfx-ucode.ts`. `G_TD_SHARPEN` is never used by a US
+  model display list, so it stays unexercised.
 - **(d)** What microcodes A, B and C of the code block are for (text 0x1718, 0x1710, 0x1730 bytes). No C references
   them below `gUcodeRomTable`'s offsets ([code.md](code.md)). Running them on the RSP harness would show what
   commands they take. About a day.

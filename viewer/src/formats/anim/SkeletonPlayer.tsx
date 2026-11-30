@@ -11,6 +11,7 @@ import { buildBoneMatrices, type Bone } from './eval.ts';
 import { ANIM_FPS } from './export.ts';
 import { ANIM_FLAG_ROOT_MOTION } from './header.ts';
 import type { AnimClipValue } from './index.ts';
+import { installN64Clip } from '../../render/n64clip.ts';
 import { loadSkinnedModel, type SkinnedModelHandle } from '../../render/skinned.ts';
 
 export const S = {
@@ -54,6 +55,7 @@ export function SkeletonPlayer({ clip, bones, client, source }: Props) {
     renderer.domElement.setAttribute('role', 'img');
     renderer.domElement.setAttribute('aria-label', 'Skeleton animation in 3D. Drag to rotate, wheel to zoom.');
     const scene = new THREE.Scene();
+    const n64clip = installN64Clip(scene);
     const camera = new THREE.PerspectiveCamera(40, 1, 1, 20000);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -176,6 +178,7 @@ export function SkeletonPlayer({ clip, bones, client, source }: Props) {
       ro.disconnect();
       mo.disconnect();
       mq.removeEventListener('change', applyTheme);
+      n64clip.dispose();
       skinned?.dispose();
       controls.dispose();
       lineGeo.dispose();

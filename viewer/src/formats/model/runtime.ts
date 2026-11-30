@@ -359,7 +359,16 @@ export function levelRuntime(ex: Explorer, mesh: DlResult, images: (DecodedImage
       m.tiles.forEach((t, k) => {
         const img = t.image >= 0 ? mesh.images[t.image] : undefined;
         if (!img || img.ref.kind !== 'pool' || img.ref.id !== id || img.ref.palette) return;
-        scrolls.push({ kind: 'texScroll', material: i, tile: k as 0 | 1, mip: k && m.texture.level > 0 ? 1 : 0, file: { uls: t.uls, ult: t.ult, lrs: t.lrs, lrt: t.lrt }, doubled: !!c.doubled, speedS: c.speedS, speedT: c.speedT, src: `${c.src}:${c.fn}` });
+        const rect = (x: typeof t) => ({ uls: x.uls, ult: x.ult, lrs: x.lrs, lrt: x.lrt });
+        // The second tile of a mip-mapped texture is level 1 of the same TexScroll: half the position of the first
+        // tile's scroll, which has the first tile's size as its period (flamethrower_updateTexScrolls).
+        const mip = k && m.texture.level > 0 ? 1 : 0;
+        // Without mip levels the scroll has one G_SETTILESIZE, the first tile's (flamethrower_findTileSizeCmd counts
+        // the tile commands that follow the G_SETTIMG: one, in every such material of the 13 US levels with
+        // scrolls). The second tile is then what an earlier material left, and the game does not move it: the
+        // captured frame of LEVEL_THE_WINDMILL has its file values.
+        if (k && !mip) return;
+        scrolls.push({ kind: 'texScroll', material: i, tile: k as 0 | 1, mip, file: rect(t), base: mip ? rect(m.tiles[0]) : undefined, doubled: !!c.doubled, speedS: c.speedS, speedT: c.speedT, src: `${c.src}:${c.fn}` });
       });
       break;
     }

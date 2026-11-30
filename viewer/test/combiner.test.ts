@@ -110,12 +110,14 @@ describe('combiner', () => {
     expect(plain.vertex).not.toContain('litShade');
     expect(plain.vertex).not.toContain('texgenSt');
     const lit = buildShader(material({ geometryMode: GM.LIGHTING | GM.TEXTURE_GEN | GM.FOG, texture: { on: true, tile: 0, level: 0, scaleS: 0x0800, scaleT: 0x0800 } }));
-    // A vertex with the unlit flag keeps its colour.
-    expect(lit.vertex).toContain('if (aUnlit < 0.5) shade.rgb = mix(shade.rgb, litShade(aColor.rgb, wn, wp), uLighting);');
+    // A vertex with the unlit flag keeps its colour. The lit colour is kept as bytes, as the microcode keeps it.
+    expect(lit.vertex).toContain('vec3 lit = litShade(colour.rgb, wn, wp);');
+    expect(lit.vertex).toContain('if (uRdpMath > 0.5) lit = floor(lit * 255.0 + 0.002) / 255.0;');
+    expect(lit.vertex).toContain('if (unlit < 0.5) shade.rgb = mix(shade.rgb, lit, uLighting);');
     // The point lights: colour * min(1, radius * 2048 / distance squared) (uPointPos.w holds radius * 2048).
     expect(lit.vertex).toContain('min(1.0, uPointPos[i].w / max(dot(d, d), 1e-6))');
     // A scale of 0x0800 makes the generated coordinates span 32 texels.
-    expect(lit.vertex).toContain('vUv = texgenSt(wn) * vec2(32.0, 32.0);');
+    expect(lit.vertex).toContain('st = texgenSt(wn) * vec2(32.0, 32.0);');
     // G_FOG: the fog factor from clip z / w and the G_MW_FOG multiplier and offset.
     expect(lit.vertex).toContain('uFogParams.x + uFogParams.y');
     expect(plain.vertex).not.toContain('shade.a =');
@@ -138,12 +140,69 @@ describe('combiner', () => {
     const bg = buildShader(material({ geometryMode: GM.LIGHTING | GM.TEXTURE_GEN | GM.RARE_400000, ucode: 4, texture: tex })).vertex;
     expect(bg).not.toContain('uLightColor * nl');
     expect(bg).not.toContain('strength *=');
-    expect(bg).toContain('vUv = texgenSt(colourNormal(aColor.rgb))');
+    expect(bg).toContain('st = texgenSt(colourNormal(colour.rgb))');
     // The "BS" microcodes add the lights to colour * ambient: the main one only with the bit clear.
     const additive = 'return min(vec3(1.0), colour * uAmbient * (255.0 / 256.0) + added);';
     expect(buildShader(material({ geometryMode: GM.LIGHTING, ucode: 1 })).vertex).toContain(additive);
     expect(buildShader(material({ geometryMode: GM.LIGHTING | GM.RARE_400000, ucode: 1 })).vertex).not.toContain(additive);
     expect(buildShader(material({ geometryMode: GM.LIGHTING | GM.RARE_400000, ucode: 5 })).vertex).toContain(additive);
+  });
+
+  it('computes the combiner, the filter and the blender on bytes, as the RDP does', () => {
+    const one = buildShader(material());
+    // (A - B) * C + D with the factor in 256ths, rounded: ((A - B) * C + D * 256 + 128) >> 8 on bytes.
+    expect(one.fragment).toContain('return floor(((a - b) * c * 65025.0 + d * 65280.0 + 128.5) / 256.0) / 255.0;');
+    expect(one.fragment).toContain('return vec4(cc(t0.rgb, vec3(0.0), shade.rgb, vec3(0.0)), cc(t0.a, 0.0, shade.a, 0.0));');
+    // The shade colour of a pixel is a whole byte; the three-point filter has 5 bits of each fraction.
+    expect(one.fragment).toContain('shade = floor(shade * 255.0 + 0.5) / 255.0;');
+    expect(one.fragment).toContain('vec2 f5 = floor(fr * 32.0);');
+    // The input "1" is the RDP's 0x100.
+    const ones = buildShader(material({ combine: { w0: (6 << 20) | (31 << 15), w1: (6 << 28) | (15 << 24) | (7 << 6) | 1 } }));
+    expect(ones.fragment).toContain('vec3(ONE)');
+    // uRdpMath 0 gives the arithmetic with real numbers, for comparison.
+    expect(one.fragment).toContain('if (uRdpMath < 0.5) return (a - b) * c + d;');
+  });
+
+  it('has a second vertex shader for the corners of clipped triangles, and drops flagged triangles in the first', () => {
+    const s = buildShader(material({ geometryMode: GM.LIGHTING, ucode: 4 }));
+    // The plain shader marks a vertex that sends its triangles to the microcode's clipper; the fragment shader drops them.
+    expect(s.vertex).toContain('vClipped = uN64Clip > 0.0 && n64Flagged(clip) ? 1.0 : 0.0;');
+    expect(s.vertex).toContain('return c.z >= c.w || max(abs(c.x), abs(c.y)) >= uN64Clip * c.w;');
+    expect(s.fragment).toContain('if (vClipped > 0.0) discard;');
+    // The clipped pass lights the triangle's three vertices and mixes them with the corner's weights.
+    expect(s.vertexClipped).toContain('n64Vertex(aP0.xyz, aN0.xyz, aC0, aUv0, aP0.w, s0, t0, c0);');
+    expect(s.vertexClipped).toContain('vec3 k = vec3(aN0.w, aN1.w, aN2.w);');
+    expect(s.vertexClipped).toContain('if (uN64Clip > 0.0 && (n64Flagged(c0) || n64Flagged(c1) || n64Flagged(c2))) n64Out(shade, c0 * k.x + c1 * k.y + c2 * k.z);');
+    // No near plane: a vertex nearer than the near plane keeps the depth of the plane.
+    expect(s.vertex).toContain('gl_Position.z = max(clip.z, -clip.w);');
+    // 12 attributes of its own, so that the program stays within 16 with the three three.js declares.
+    expect((s.vertexClipped.match(/^in /gm) ?? []).length).toBe(12);
+  });
+
+  it('samples the mip levels after the second by the level of detail', () => {
+    const lod = { otherModeH: 0x192c3f, otherModeL: 0x04d12078, texture: { on: true, tile: 0, level: 3, scaleS: 0xffff, scaleT: 0xffff } };
+    // Two-cycle, (TEXEL1 - TEXEL0) * LOD_FRACTION + TEXEL0, then modulate.
+    const combine = pack([2, 1, 13, 1], [7, 7, 7, 1], [0, 15, 4, 7], [7, 7, 7, 0]);
+    const mips = [{ ...TILE, shiftS: 2, shiftT: 2, image: 2 }, { ...TILE, shiftS: 3, shiftT: 3, image: 3 }];
+    const s = buildShader(material({ ...lod, combine, tiles: [TILE, { ...TILE, shiftS: 1, shiftT: 1, image: 1 }], mips }));
+    expect(s.mipTextures).toBe(2);
+    // The level is the whole part of log2(lod), up to the last one (3); the fraction is the rest.
+    expect(s.fragment).toContain('lodTile = lodMagnified ? 0 : min(int(floor(log2(lod))), 3);');
+    expect(s.fragment).toContain('lodDistant = lod >= 8.0;');
+    expect(s.fragment).toContain('lodFrac = lodMagnified ? clamp(lod - 1.0, 0.0, 1.0) : lodDistant ? 1.0 : lod / exp2(float(lodTile)) - 1.0;');
+    // TEXEL0 is that level, TEXEL1 the next (the same from the last level on).
+    expect(s.fragment).toContain('vec4 tex0 = mipTexel(lodTile, vUv);');
+    expect(s.fragment).toContain('vec4 tex1 = mipTexel(lodDistant ? lodTile : lodTile + 1, vUv);');
+    expect(s.fragment).toContain('if (i == 2) return tile2Sample(uTex2, uSize2, st);');
+    expect(s.fragment).toContain('return tile3Sample(uTex3, uSize3, st);');
+    // G_TD_DETAIL: the first tile is the detail texture, the pyramid starts on the second.
+    const d = buildShader(material({ ...lod, otherModeH: 0x192c3f | (2 << 17), combine, tiles: [TILE, { ...TILE, image: 1 }], mips }));
+    expect(d.fragment).toContain('vec4 tex0 = mipTexel(lodMagnified ? 0 : 1 + lodTile, vUv);');
+    expect(d.fragment).toContain('lodTile = lodMagnified ? 0 : min(int(floor(log2(lod))), 2);');
+    // Without further levels the two tiles are sampled as before.
+    const two = buildShader(material({ ...lod, combine, tiles: [TILE, { ...TILE, shiftS: 1, shiftT: 1, image: 1 }] }));
+    expect(two.mipTextures).toBe(0);
+    expect(two.fragment).toContain('vec4 tex0 = tile0Sample(uTex0, uSize0, vUv);');
   });
 
   it('leaves out a texel without a loaded image', () => {

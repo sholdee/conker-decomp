@@ -3,6 +3,7 @@
 // free CameraRig). The per-frame values come from playback.ts; this file only turns them into objects and draws.
 
 import * as THREE from 'three';
+import { installN64Clip } from '../../render/n64clip.ts';
 import { buildScene, DEFAULT_LIGHTS, type BuiltScene, type SceneLights } from '../../render/scene.ts';
 import { CameraRig } from '../../render/camera.ts';
 import { initialRuntimeState, runtimeFrame, withExpression, type RuntimeState } from '../../runtime/model.ts';
@@ -155,6 +156,8 @@ export type CameraMode = 'cutscene' | 'free';
 export class CutsceneStage3D {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
+  /** The triangles the microcode's clipper cuts, as it draws them (render/n64clip.ts). */
+  private n64clip = installN64Clip(this.scene);
   readonly gameCam = new THREE.PerspectiveCamera(50, 4 / 3, 10, 10000);
   readonly rig: CameraRig;
   mode: CameraMode = 'cutscene';
@@ -537,6 +540,7 @@ export class CutsceneStage3D {
     cancelAnimationFrame(this.raf);
     this.observer.disconnect();
     this.rig.dispose();
+    this.n64clip.dispose();
     this.backdrop?.dispose();
     for (const a of this.actors.values()) a.dispose();
     for (const o of this.objects.values()) o.dispose();

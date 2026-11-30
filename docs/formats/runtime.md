@@ -173,6 +173,20 @@ of the texture) into `src/gen/levelscroll.ts`. Each `G_SETTIMG` of the texture i
 halved per mip level) into the `G_SETTILESIZE` after it, then adds `speed * gFrameTicks`. The haunted
 house registers its scrolls with speed 0; its scripts set them later (not ported).
 
+Which tile commands a scroll rewrites: `flamethrower_findTileSizeCmd` takes the first `G_SETTILESIZE`
+after the `G_SETTIMG` and counts the `G_SETTILE`, `G_SETTILESIZE` pairs that follow it directly. Those are
+the mip levels of the texture: level i gets the position of level 0 divided by 2^i, and level 0's size is
+the period for all of them (`ScrollTarget.base`). A material without mip levels has one such command. Its
+second tile is what an earlier material left on that tile, and the game does not move it: in each such
+material of the 13 US levels with scrolls the count is 1, and a captured frame of `LEVEL_THE_WINDMILL` has
+the file's values on the second tile. The renderer gives the levels after the second half of the offset of
+the level before.
+
+The scrolls depend on the level clock: the sum of `gFrameTicks` since the setup routine ran. The level
+views count it from 0. `viewer/src/runtime/scroll.ts:texScrollClock` goes the other way: from the
+`G_SETTILESIZE` commands of a frame to the clock that gives them. `tools/fidelity` uses it to render a
+captured frame at the capture's own time.
+
 **Tint.** `texture_updateTint` (`src/game/Texture/TextureLoad/textureload.c`) runs only while the camera
 is under water (`Camera.SpecialFlags` bit 0); otherwise `env_drawSky` clears the tint to 0 every frame.
 Under water each channel is `amp * cos(phase) + target - 127`: positive into the prim colour, negative

@@ -154,8 +154,12 @@ interpreter takes "is it a palette texture" from the other mode.
 Materials with a `G_TEXTURE` level of 1 to 5 put the mip levels of one texture in the tiles after
 the first (TMEM 0x20 to 0xE7, shifts 1 to 4) and call a render mode entry with the LOD bit (entries 12-23). One
 `G_LOADBLOCK` loads all levels; a level's image starts at its tile's TMEM address inside that load.
-The renderer blends the first two levels by the level of detail of each pixel ("From RDP state to a
-shader"); the levels after the second are not sampled.
+The interpreter gives a material its first two tiles (`DlMaterial.tiles`) and, with the LOD bit, the tiles
+of the further levels (`DlMaterial.mips`). In the US models 1,237 materials have a `G_TEXTURE` level of 2,
+3 or 4 (99, 336 and 802 materials: three to five levels); 34 have the LOD bit with level 0 and one has it
+with level 1. A `G_TD_DETAIL` material (34 of them, all with level 4) has its detail texture on the first
+tile and the levels on the tiles after it. No material has `G_TD_SHARPEN`.
+The renderer picks two neighbouring levels for each pixel ("From RDP state to a shader").
 
 ## Segments
 
@@ -228,14 +232,35 @@ two tile descriptors with their images.
   settings and `TEXEL1` reads the same texel as `TEXEL0`. In two-cycle mode the second cycle sees
   `TEXEL0` and `TEXEL1` exchanged. `COMBINED` in the first cycle is 0. `NOISE` is a screen-space hash,
   the key inputs are 0.
+- **The RDP's arithmetic.** A cycle `(A - B) * C + D` is computed on bytes, as the RDP does it:
+  `((A - B) * C + D * 256 + 128) >> 8`. The factor counts 256ths, so a factor of 255 (a white shade colour,
+  K5) is not 1, and the input "1" is 0x100. The shade colour of a pixel is a whole byte (the microcode gives
+  the RDP each vertex colour plus one half, and the RDP uses the whole part). The three-point filter has 5
+  bits of each fraction and rounds. The uniform `uRdpMath` set to 0 gives real-number arithmetic for
+  comparison. Measured on frames of the real RDP: `tools/fidelity/README.md`, "The RDP's arithmetic".
 - **Level of detail.** With `G_TL_LOD`, `LOD_FRACTION` comes from the size of a texel on the screen
   (`lod`: texels of the unshifted tile per pixel). A `G_TD_DETAIL` material has a detail texture on its
   first tile and the texture itself on the second: where the texture is magnified the fraction is `lod`,
   not below the minimum level of the prim colour, and from `lod` 1 on it is 1. A `G_TD_CLAMP` material
   shows its first tile where it is magnified and blends its first two mip levels between `lod` 1 and 2.
-  Without `G_TL_LOD` the fraction is 0.
+  Without `G_TL_LOD` the fraction is 0. The RDP's fraction has 8 bits (255 of 256 at most).
+- **Mip levels.** A material with further levels (`DlMaterial.mips`) takes the level from the whole part
+  of log2(`lod`): `TEXEL0` is level l, `TEXEL1` level l + 1 and the fraction is `lod / 2^l - 1`. From the
+  last level on both texels are the last level. With `G_TD_DETAIL` the levels start on the second tile.
+  A scrolled texture moves each level by half of the level before it.
 - **Shade.** The shade colour is interpolated across the screen in equal steps, without perspective
-  correction, as the RDP does it. A triangle that crosses the near plane is an approximation.
+  correction, as the RDP does it.
+- **Clipping.** The game's microcodes have no near plane. They cut a triangle at w = 0, at the far plane
+  and at the guard band (three times the view) into a fan, and each triangle of the fan gets its own plane
+  for the shade ([gfx-ucode.md](gfx-ucode.md), "The clipper"). The renderer does the same for each camera:
+  the vertex shader marks the vertices that send a triangle to the clipper (`n64Flagged`), the fragment
+  shader drops those triangles, and `viewer/src/render/n64clip.ts` clips them on the CPU with
+  `viewer/src/n64/clip.ts` and draws the fans. Their vertex shader (`ShaderSource.vertexClipped`) lights
+  the triangle's three vertices and mixes shade, texture coordinates and position with the corner's
+  weights. A vertex nearer than the camera's near plane keeps the depth of that plane, so the surface is
+  drawn and not cut away. A scene gets this with `installN64Clip(scene)`; without it, and with an
+  orthographic camera or in wireframe, the materials draw every triangle whole, with the earlier
+  approximation at the near plane.
 - **Tiles.** Per texel, as the RDP does it: shift, subtract the tile origin, clamp (when the tile
   asks for it or has no mask), mirror on the mask bit, mask. GL cannot clamp and then mask, so the
   shader does it with `texelFetch`.
@@ -243,7 +268,9 @@ two tile descriptors with their images.
   the N64's three-point filter for `G_TF_BILERP` (and for `G_TF_AVERAGE`, which is not emulated).
   Every asset material uses `G_TF_BILERP`. Plain bilinear and nearest are there for comparison.
 - **Blender.** A first cycle that does not read the frame buffer runs in the shader. Its mix `P * A + M
-  * (1 - A)` uses 5 bits of A, as the RDP does: `(P * a + M * (32 - a)) / 32`. The last cycle
+  * (1 - A)` uses 5 bits of A, as the RDP does: `(P * a + M * (32 - a)) / 32`, and the result is a whole
+  byte (the fraction is dropped). A cycle with B = 1 is, in every model display list of the US ROM, the
+  pass cycle (P and M the pixel, A = 0): it leaves the pixel as it is. The last cycle
   becomes GL blending when `FORCE_BL` is set and it reads the frame buffer, and runs in the shader
   when `FORCE_BL` is set and it does not. Without `FORCE_BL` the last cycle blends only the
   anti-aliased edges, so the surface is opaque and gets the cycle's P input (normally the pixel). Depth compare, depth update and decal
@@ -260,12 +287,13 @@ two tile descriptors with their images.
   plus its offset (stock F3DEX2; not compared with the microcode). No frame of 20 levels of the US
   ROM uses `G_FOG`, so the default range is no fog.
 
-Not emulated: coverage and anti-aliasing, dithering, the mip levels after the second, chroma key, YUV
-conversion.
+Not emulated: coverage and anti-aliasing, dithering, chroma key, YUV conversion.
 
-`tools/fidelity` compares the renderer with frames of the real game. With the lights and colours of a
-captured frame, the mean absolute difference is 2.4 to 5.8 of 255 in 23 of its 25 scenes
-(`tools/fidelity/results.tsv`). Its README lists what is left.
+`tools/fidelity` compares the renderer with frames of the real game. With the lights, the colours and the
+level clock of a captured frame, the mean absolute difference is 2.4 to 4.5 of 255 in its 25 scenes
+(`tools/fidelity/results.tsv`); the 5-bit frame buffer and its dither alone give 2.6. In the places of a
+frame where the dither gives the RDP's 8-bit value away, the renderer is 0.07 above it in the mean. Its
+README lists what is left.
 
 ## Open questions
 
