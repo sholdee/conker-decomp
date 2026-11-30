@@ -15,7 +15,6 @@ game/Collision/Spawn/spawn
 game/Cont/PadRead/padread
 game/Cutscene/SeqEvents/seqevents
 game/Cutscene/Sequence/sequence
-game/Event/TimedEvent/timedevent
 game/Game/MainLoop/mainloop
 game/Particle/ActorEmitter/actoremitter
 game/Particle/AnchorEmitter/anchoremitter
