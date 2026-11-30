@@ -192,6 +192,23 @@ Pitfalls:
 - `make VERSION=eu build/eu/src/<obj>.c.o` needs its directory first; splat never deletes old files in
   `conker/asm/eu/`.
 
+Permuter results (any matching work, not only versions):
+- decomp-permuter is not part of the repository. `.gitignore` lists `tools/decomp-permuter/`, so clone it
+  there or use a local copy. Run it only on a function whose structure already matches, with only
+  register or order residue left.
+- **Clean up every improvement.** Permuter output is rarely natural C. Start from its best result and work
+  back toward natural C. Keep the change that moved the codegen (a statement order, a temp that stands for
+  real logic, a type), drop the noise, and check after each step. If the cleaned form still matches and
+  reads as natural C, land it (CONTRIBUTING.md, "Code that exists only to match"). Otherwise land
+  nothing and leave the C as it was.
+- **Save every improvement**, matched or not, outside the repository, because permuter output is the
+  kind of code that the tree removes. Use `$CONKER_WS/permuter-results/<object>/<function>/`: the best
+  output, its score against the starting score, and the cleanup attempts with their results. A later pass
+  starts from there, not from a new run. Never commit permuter output or the results folder. Name the
+  folder in the pull request. Where a device stays, its
+  `matching:` comment can say what the permuter found, for example "permuter 340 -> 40 with a reordered
+  temp, not natural, see permuter-results/<object>/<function>".
+
 ## Asset ids (tools/assetids.py)
 `conker/include/assetids.h` names every file of the texture pool in ROM order: `enum AssetId`
 (`ASSET_<US number>`, `ASSET_COUNT`) and, for the ids that code loads as a symbol address, `extern u8
