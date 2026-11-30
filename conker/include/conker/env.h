@@ -37,13 +37,10 @@ extern void *gSkyData;
 extern Vtx *gSkyQuadVtx[4][2];
 extern u8 gBackgroundColour[3];
 extern u8 D_800DBEAB;
-extern u8 gSkyReplaceTiles; /* nonzero: sky set 1, face 2, rows 4-6 of cols 2-3 draw the D_1673 replacement tiles */
+extern u8 gSkyReplaceTiles; /* nonzero: sky set 1, face 2, rows 4-6 of cols 2-3 draw the replacement tiles from ASSET_1673 on */
 extern Mtx *gSkyMatrices;
 extern s32 *gSkyTextureSets[];
 Gfx *env_drawSky(Gfx *gfx, s32 levelId);
-/* Texture asset ids of the sky's replacement tiles: a link-time symbol whose address is the first id, ASSET_1673 (EU: 0x1675)
- * (undefined_syms.us.txt). The code adds the address with a lui/addiu pair, which an enum constant does not give. */
-extern u8 D_1673[];
 void env_buildCameraRotation(MtxF mtx, f32 pitch, f32 yaw, f32 roll);
 void env_buildViewProj(s32 viewIndex, MtxF mtx, f32 pitch, f32 yaw, f32 roll);
 Gfx *env_drawBackgroundFill(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw, f32 roll, s32 extent);

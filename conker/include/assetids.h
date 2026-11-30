@@ -14,6 +14,7 @@
 #ifndef ASSETIDS_H
 #define ASSETIDS_H
 
+#include <ultra64.h>
 #include "version.h"
 
 enum AssetId {
@@ -7785,5 +7786,52 @@ enum AssetId {
     ASSET_1E51,
     ASSET_COUNT /* the number of ids: the size of the texture tables */
 };
+
+/*
+ * The ids that code loads as a symbol address. In the ROM, code that passes one of these ids builds it
+ * with a lui/addiu pair that has relocations (screen_drawOverlay: lui a0,%hi(id); addiu a0,a0,%lo(id)),
+ * where a constant compiles to one li. So Rare's code took these ids as the addresses of link-time
+ * symbols, and the code here does the same: (s32)AssetSym_0A48 is id ASSET_0A48. The decompilations of
+ * Banjo-Kazooie, Perfect Dark, Diddy Kong Racing and Donkey Kong 64 write ids as enums or #defines and
+ * needed no such symbols. tools/assetids.py writes their values for each version into
+ * conker/assetsyms.<v>.txt, which the link reads; it declares only the ids that code uses (SYMBOLS).
+ * Tables and other constants use the enum.
+ */
+extern u8 AssetSym_01C0[];
+extern u8 AssetSym_02C1[];
+extern u8 AssetSym_0507[];
+extern u8 AssetSym_0508[];
+extern u8 AssetSym_07D3[];
+extern u8 AssetSym_07D4[];
+extern u8 AssetSym_07F1[];
+extern u8 AssetSym_07F2[];
+extern u8 AssetSym_07F6[];
+extern u8 AssetSym_07FB[];
+extern u8 AssetSym_07FC[];
+extern u8 AssetSym_080E[];
+extern u8 AssetSym_082F[];
+extern u8 AssetSym_0830[];
+extern u8 AssetSym_0843[];
+extern u8 AssetSym_085D[];
+extern u8 AssetSym_087B[];
+extern u8 AssetSym_0887[];
+extern u8 AssetSym_0888[];
+extern u8 AssetSym_088C[];
+extern u8 AssetSym_0891[];
+extern u8 AssetSym_089C[];
+extern u8 AssetSym_0A48[];
+extern u8 AssetSym_0CF1[];
+extern u8 AssetSym_0CF2[];
+extern u8 AssetSym_0D0F[];
+extern u8 AssetSym_0D10[];
+extern u8 AssetSym_0D13[];
+extern u8 AssetSym_0D14[];
+extern u8 AssetSym_0D16[];
+extern u8 AssetSym_11AD[];
+extern u8 AssetSym_1647[];
+extern u8 AssetSym_1648[];
+extern u8 AssetSym_1653[];
+extern u8 AssetSym_1654[];
+extern u8 AssetSym_1673[];
 
 #endif

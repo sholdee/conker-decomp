@@ -250,7 +250,7 @@ Gfx *hud_drawTeamScores(Gfx *gfx, s32 unused, s32 alpha) {
     }
     image = 0;
     if (gMatchHudFlags & 9) {
-        image = texture_getAddress((s32)&D_D14, 0, 3, 0);
+        image = texture_getAddress((s32)AssetSym_0D14, 0, 3, 0);
         if (image != TEXTURE_NOT_LOADED) {
             gDPSetTextureImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 1, image);
             gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 0, 0, G_TX_LOADTILE, 0, G_TX_CLAMP, 5, 0, G_TX_CLAMP, 5, 0);
@@ -301,9 +301,9 @@ Gfx *hud_drawTeamScores(Gfx *gfx, s32 unused, s32 alpha) {
     }
     if (nearTarget || (team != -1)) {
         if (gMatchHudFlags & 0x4000) {
-            i = (s32)(&D_D16 + 1); // matching: the loop counter doubles as the texture id
+            i = (s32)(AssetSym_0D16 + 1); // matching: the loop counter doubles as the texture id
         } else {
-            i = (s32)&D_D16;
+            i = (s32)AssetSym_0D16;
         }
         image = texture_getAddress(i, 0, 3, 0);
         if (image != TEXTURE_NOT_LOADED) {
@@ -341,10 +341,10 @@ Gfx *hud_drawTeamScores(Gfx *gfx, s32 unused, s32 alpha) {
     width = 0x20;
     if (flags) {
         if (flags & 4) {
-            i = (s32)(&D_D10 + 1);
+            i = (s32)(AssetSym_0D10 + 1);
             width = 0x10;
         } else {
-            i = (s32)&D_D10;
+            i = (s32)AssetSym_0D10;
         }
         image = texture_getAddress(i, 0, 3, 0);
         if (image != TEXTURE_NOT_LOADED) {
@@ -393,7 +393,7 @@ Gfx *hud_drawScorePips(Gfx *gfx, s32 y, s32 extraPipTeam, s8 loadTexture, u8 ref
 
     inactiveTeams = 0;
     if (loadTexture != 0) {
-        image = texture_getAddress((s32)&D_D14, 0, 3, 0);
+        image = texture_getAddress((s32)AssetSym_0D14, 0, 3, 0);
         if (image == TEXTURE_NOT_LOADED) {
             return gfx;
         }
@@ -450,7 +450,7 @@ Gfx *hud_drawScorePips(Gfx *gfx, s32 y, s32 extraPipTeam, s8 loadTexture, u8 ref
         x += spacing;
     }
     if (inactiveTeams) {
-        image = texture_getAddress((s32)&D_D16 + 1, 0, 3, 0);
+        image = texture_getAddress((s32)AssetSym_0D16 + 1, 0, 3, 0);
         if (image == TEXTURE_NOT_LOADED) {
             return gfx;
         }
@@ -499,12 +499,12 @@ Gfx *hud_drawTeamTotals(Gfx *gfx, s32 rowY, s32 refresh) {
 
     y = rowY - 0x10;
     if ((gMatchHudFlags & 0x4000) || (gMenuState->selection == 8)) {
-        tex = (s32)((gMenuState->selection == 8) ? &D_D10 + 2 : &D_D10 + 1);
+        tex = (s32)((gMenuState->selection == 8) ? AssetSym_0D10 + 2 : AssetSym_0D10 + 1);
         width = 0x10;
         leftIconS = 0;
         rightIconT = 0x200;
     } else {
-        tex = (s32)&D_D10;
+        tex = (s32)AssetSym_0D10;
         width = 0x20;
         leftIconS = 0x200;
         rightIconT = 0;
@@ -600,7 +600,7 @@ Gfx *hud_drawResultsTable(Gfx *gfx, s32 topY, s32 alpha, s32 live) {
         gDPPipeSync(gfx++);
         gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, alpha);
         gDPSetCombine(gfx++, 0x12D225, 0xFFA7FFFF);
-        image = texture_getAddress((s32)&D_843, 0, 3, 0);
+        image = texture_getAddress((s32)AssetSym_0843, 0, 3, 0);
         if (image == TEXTURE_NOT_LOADED) {
             return gfx;
         }
@@ -662,7 +662,7 @@ Gfx *hud_drawResultsTable(Gfx *gfx, s32 topY, s32 alpha, s32 live) {
         team = gRosterTeams[i];
         if (team != 0 || (team == 0 && showTeam0)) { // matching: redundant team == 0 test is in the original
             if (texturesLoaded == 0) {
-                image = texture_getAddress((s32)&D_887, 0, 3, 0);
+                image = texture_getAddress((s32)AssetSym_0887, 0, 3, 0);
                 if (image == TEXTURE_NOT_LOADED) {
                     return gfx;
                 }
@@ -690,7 +690,7 @@ Gfx *hud_drawResultsTable(Gfx *gfx, s32 topY, s32 alpha, s32 live) {
                     x += 0x78;
                 }
                 gDPPipeSync(gfx++);
-                image = texture_getAddress((s32)&D_888, 0, 3, 0);
+                image = texture_getAddress((s32)AssetSym_0888, 0, 3, 0);
                 if (image == TEXTURE_NOT_LOADED) {
                     return gfx;
                 }
@@ -710,7 +710,7 @@ Gfx *hud_drawResultsTable(Gfx *gfx, s32 topY, s32 alpha, s32 live) {
                     gfx = hud_texRectScaled(gfx, x, iconY, x + 0x80, iconBottom, 0, 0, 0x200, 0x400, 0x400);
                 }
                 gDPPipeSync(gfx++);
-                image = texture_getAddress((s32)&D_843, 0, 3, 0);
+                image = texture_getAddress((s32)AssetSym_0843, 0, 3, 0);
                 if (image == TEXTURE_NOT_LOADED) {
                     return gfx;
                 }
@@ -864,8 +864,8 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
             s32 id;
             id = gSkyTextureSets[gLevelHeader->skyTextureSet][2];
             for (i = 0; i < 0x48; i++, id++) {
-                if (id != (s32)&D_1647 && id != (s32)&D_1648 && id != (s32)(&D_1648 + 1) &&
-                    id != (s32)&D_1653 && id != (s32)&D_1654 && id != (s32)(&D_1654 + 1)) {
+                if (id != (s32)AssetSym_1647 && id != (s32)AssetSym_1648 && id != (s32)(AssetSym_1648 + 1) &&
+                    id != (s32)AssetSym_1653 && id != (s32)AssetSym_1654 && id != (s32)(AssetSym_1654 + 1)) {
                     texture_releaseId(id);
                 }
             }
@@ -887,21 +887,21 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
     }
     gSPDisplayList(gfx++, gHudSpriteDl);
     gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, gMenuFadeInAlpha);
-    gHudSprite.texId = &D_891;
+    gHudSprite.texId = AssetSym_0891;
     {
         s32 remaining;
         s32 pad; // matching: stack slot
-        texture_getAddress((s32)&D_7D3, &remaining, 3, 0);
-        texture_getAddress((s32)&D_7D4, &remaining, 3, 0);
-        texture_getAddress((s32)&D_7FC, &remaining, 3, 0);
-        texture_getAddress((s32)(&D_7FC + 1), &remaining, 3, 0);
-        texture_getAddress((s32)&D_7F1, &remaining, 3, 0);
-        texture_getAddress((s32)&D_7F2, &remaining, 3, 0);
-        texture_getAddress((s32)&D_82F, &remaining, 3, 0);
-        texture_getAddress((s32)&D_830, &remaining, 3, 0);
+        texture_getAddress((s32)AssetSym_07D3, &remaining, 3, 0);
+        texture_getAddress((s32)AssetSym_07D4, &remaining, 3, 0);
+        texture_getAddress((s32)AssetSym_07FC, &remaining, 3, 0);
+        texture_getAddress((s32)(AssetSym_07FC + 1), &remaining, 3, 0);
+        texture_getAddress((s32)AssetSym_07F1, &remaining, 3, 0);
+        texture_getAddress((s32)AssetSym_07F2, &remaining, 3, 0);
+        texture_getAddress((s32)AssetSym_082F, &remaining, 3, 0);
+        texture_getAddress((s32)AssetSym_0830, &remaining, 3, 0);
         if (gIsMultiplayer) {
-            texture_getAddress((s32)&D_80E, &remaining, 3, 0);
-            texture_getAddress((s32)(&D_80E + 1), &remaining, 3, 0);
+            texture_getAddress((s32)AssetSym_080E, &remaining, 3, 0);
+            texture_getAddress((s32)(AssetSym_080E + 1), &remaining, 3, 0);
         }
         if (!gIsMultiplayer) {
             f32 halfWidth;
@@ -976,7 +976,7 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
                 s32 pad4; // matching: stack slot
                 gDPPipeSync(gfx++);
                 gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, gMenuFadeInAlpha);
-                gHudSprite.texId = &D_7F6;
+                gHudSprite.texId = AssetSym_07F6;
                 gfx = hud_drawNumber(hud_drawSprite(gfx, &gHudSprite, x + 0xA5, 0xAA, 1, 1, 1.0f, 0), x + 0xAD, 0x9B, value);
             }
         } else {
@@ -1132,7 +1132,7 @@ Gfx *hud_drawStartupScene(Gfx *gfx) {
         text_setScale(1.0f);
         gDPPipeSync(gfx++);
         gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, alpha);
-        gHudSprite.texId = &D_89C;
+        gHudSprite.texId = AssetSym_089C;
         gHudSprite.width = 0x10;
         gHudSprite.height = 0x10;
         gfx = hud_drawSprite(gfx, &gHudSprite, 0xC7, 0xB0, 1, 1, 1.0f, 0);
@@ -1156,7 +1156,7 @@ Gfx *hud_drawStartupScene(Gfx *gfx) {
         gDPSetEnvColor(gfx++, 0xFF, 0, 0, alpha);
         gHudSprite.fmt = 4;
         gHudSprite.siz = 1;
-        gHudSprite.texId = &D_85D;
+        gHudSprite.texId = AssetSym_085D;
         gHudSprite.width = 0x40;
         gHudSprite.height = 0x40;
         gfx = hud_drawSprite(gfx, &gHudSprite, 0x94, 0x69, 3, 1, 1.0f, 0);
@@ -1374,7 +1374,7 @@ Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
         if (alpha > 0) {
             gDPPipeSync(gfx++);
             gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, alpha);
-            gHudSprite.texId = &D_88C;
+            gHudSprite.texId = AssetSym_088C;
             gfx = hud_drawSprite(gfx, &gHudSprite, 0x94, 0x1E, 3, 1, 1.0f, 0);
             state = gMenuState;
         }
@@ -1485,7 +1485,7 @@ Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
             gHudSlotAlphas[slot] = alpha;
             gDPPipeSync(gfx++);
             gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, gMenuPageFade);
-            gHudSprite.texId = &D_89C + 2;
+            gHudSprite.texId = AssetSym_089C + 2;
             y = 0x8C - (s32)(alpha * 0.1428571492f);
             gfx = hud_drawSprite(gfx, &gHudSprite, x, y, 1, 1, 1.0f, 0);
             if (alpha > 0) {
@@ -1500,7 +1500,7 @@ Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
                     alpha = 0xFF;
                 }
                 gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, alpha);
-                gHudSprite.texId = &D_87B;
+                gHudSprite.texId = AssetSym_087B;
                 gfx = hud_drawSprite(gfx, &gHudSprite, x, 0x82, 1, 1, 1.0f, 0);
             }
             text_setColor(0xFF, 0xFF, 0xFF, gMenuPageFade);
@@ -1789,9 +1789,9 @@ Gfx *hud_drawModel(Gfx *gfx, HudModel *model, f32 x, f32 y, f32 scale) {
             model->blinkTimer = (math_random() & 0x7F) + 0xF;
         }
         if (model->blinkTimer < 7) {
-            tex = (s32)&D_507;
+            tex = (s32)AssetSym_0507;
         } else {
-            tex = (s32)&D_508;
+            tex = (s32)AssetSym_0508;
         }
         image = texture_getAddress(tex, 0, 3, 0);
         if (image == TEXTURE_NOT_LOADED) {
@@ -2123,7 +2123,7 @@ Gfx *hud_drawImagePanel(Gfx *gfx, s32 index) {
 
     gDPPipeSync(gfx++);
     gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, gMenuBrightness);
-    image = texture_getAddress((s32)&D_7FB, 0, 3, 0);
+    image = texture_getAddress((s32)AssetSym_07FB, 0, 3, 0);
     if (image != TEXTURE_NOT_LOADED) {
         gDPSetTextureImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, image);
         gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_MIRROR, 5, 0, G_TX_CLAMP, 6, 0);
@@ -2138,7 +2138,7 @@ Gfx *hud_drawImagePanel(Gfx *gfx, s32 index) {
     }
 
     gDPPipeSync(gfx++);
-    image = texture_getAddress((s32)&D_887, 0, 3, 0);
+    image = texture_getAddress((s32)AssetSym_0887, 0, 3, 0);
     if (image != TEXTURE_NOT_LOADED) {
         gDPSetTextureImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 1, image);
         gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 0, 0, G_TX_LOADTILE, 0, G_TX_CLAMP, 5, 0, G_TX_CLAMP, 5, 0);

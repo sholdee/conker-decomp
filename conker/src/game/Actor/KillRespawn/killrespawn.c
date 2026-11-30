@@ -7,6 +7,7 @@ u8 gEliminatedSquareSizes[4]; // per player: half-size of the square, minus 4
 u8 gRespawnPending;
 u8 gLastDeathKind;
 
+#include "assetids.h"
 #include "conker/actor.h"
 #include "conker/attach.h"
 #include "conker/blood.h"
@@ -575,7 +576,7 @@ Gfx *actor_drawEliminatedSquare(Gfx *gfx, s32 player) {
     s32 scale;
 
     gSPDisplayList(gfx++, gEliminatedSquareDl);
-    texture = texture_getAddress((s32)&D_D0F, NULL, 3, 0);
+    texture = texture_getAddress((s32)AssetSym_0D0F, NULL, 3, 0);
     gDPSetTextureImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 1, texture);
     gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 0, 0, G_TX_LOADTILE, 0, G_TX_CLAMP, 0, 0, G_TX_CLAMP, 0, 0);
     gDPLoadSync(gfx++);

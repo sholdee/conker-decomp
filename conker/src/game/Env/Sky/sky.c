@@ -473,7 +473,7 @@ Gfx *env_drawSkyFace(Gfx *gfx, Vtx **vtxBufPtr, s32 firstTex, Vtx *quad, s32 unu
                 texIndex = colIdx * nRows + firstTex + rowIdx;
                 if (gSkyReplaceTiles && gLevelHeader->skyTextureSet == 1 && texSet == 2 && rowIdx >= 4 && rowIdx < 7 &&
                     colIdx >= 2 && colIdx < 4) {
-                    texIndex = (s32)&D_1673[colIdx * 3 + rowIdx - 10];
+                    texIndex = (s32)&AssetSym_1673[colIdx * 3 + rowIdx - 10];
                 }
                 texAddr = texture_getAddress(texIndex, 0, 3, 0);
                 if (!D_800DBEAB || rowIdx < limit) {

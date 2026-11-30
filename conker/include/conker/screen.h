@@ -4,7 +4,6 @@
 #include <ultra64.h>
 #include "structs.h"
 #include "effects.h"
-#include "version.h"
 
 /*
  * Subsystem "screen": prototypes of the non-static functions and declarations of the globals
@@ -232,13 +231,6 @@ ScreenOverlay *screen_spawnOverlay(s16 id);
 void screen_fadeOutOverlays(s16 id);
 void screen_updateOverlay(ScreenOverlay *overlay);
 Gfx *screen_drawOverlay(Gfx *gfx, ScreenOverlay *overlay, s16 id);
-/* The asset id of the overlay texture, ASSET_0A48 (EU: 0xA4A), as a link-time symbol whose address is the id: the code
- * loads it with a lui/addiu pair, which an enum constant (one li) does not give. */
-#if VERSION == VERSION_EU
-extern u8 D_A4A[]; // undefined_syms.eu.txt
-#else
-extern u8 D_A48[]; // undefined_syms.us.txt
-#endif
 
 /* game/Screen/FrameImage/frameimage.c */
 Gfx *screen_drawImage(Gfx *gfx, void *img, s32 arg2, s32 arg3);

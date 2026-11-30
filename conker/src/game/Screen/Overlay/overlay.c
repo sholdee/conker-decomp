@@ -1,9 +1,9 @@
 #include <ultra64.h>
+#include "assetids.h"
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/screen.h"
 #include "conker/texture.h"
-#include "version.h"
 
 /* Spawns an overlay for the given id. */
 ScreenOverlay *screen_spawnOverlay(s16 id) {
@@ -60,7 +60,7 @@ void screen_updateOverlay(ScreenOverlay *overlay) {
 }
 
 /*
- * Draws the overlay if it belongs to the given id: the 64x64 IA8 texture D_A48 (EU: D_A4A) tiled over the whole
+ * Draws the overlay if it belongs to the given id: the 64x64 IA8 texture ASSET_0A48 tiled over the whole
  * 320x240 screen twice, scrolling horizontally: green at full alpha, then red at half alpha and 2x scale.
  */
 Gfx *screen_drawOverlay(Gfx *gfx, ScreenOverlay *overlay, s16 id) {
@@ -76,11 +76,7 @@ Gfx *screen_drawOverlay(Gfx *gfx, ScreenOverlay *overlay, s16 id) {
                       TEXEL0, 0, ENVIRONMENT, 0, ENVIRONMENT, 0, TEXEL0, 0);
     gDPSetOtherMode(gfx++, 0x002C3F, G_RM_XLU_SURF | G_RM_XLU_SURF2 | G_ZS_PRIM);
 
-#if VERSION == VERSION_EU
-    texture = texture_getAddress((s32)D_A4A, NULL, 3, 0);
-#else
-    texture = texture_getAddress((s32)D_A48, NULL, 3, 0);
-#endif
+    texture = texture_getAddress((s32)AssetSym_0A48, NULL, 3, 0);
 
     gDPLoadTextureBlockS(gfx++, texture, G_IM_FMT_IA, G_IM_SIZ_8b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR,
                          G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD);

@@ -28,6 +28,7 @@ f32 gHudBlockStackWobbleVel[3];         // the stack's wobble velocity
 static u8 D_800D28A0[0x380]; /* not referenced */
 
 #include <math.h>
+#include "assetids.h"
 #include "conker/actor.h"
 #include "conker/attach.h"
 #include "conker/camera.h"
@@ -846,13 +847,13 @@ Gfx *hud_drawWaterSurface(Gfx *gfx) {
     return gfx;
 }
 
-/* Loads HUD icon sheet D_D16 + `sheet` (a 64x64 CI4 texture with its palette after it).
+/* Loads HUD icon sheet ASSET_0D16 + `sheet` (a 64x64 CI4 texture with its palette after it).
  * Sets *loaded when the texture was available. */
 Gfx *hud_loadIconSheet(Gfx *gfx, s32 sheet, u8 *loaded) {
     s32 tex;
 
     *loaded = FALSE;
-    tex = texture_getAddress(sheet + (s32)&D_D16, 0, 3, 0);
+    tex = texture_getAddress(sheet + (s32)AssetSym_0D16, 0, 3, 0);
 
     if (tex != 0x80000000) {
         gDPSetTextureImage(gfx++, G_IM_FMT_CI, G_IM_SIZ_16b, 1, tex);
@@ -966,7 +967,7 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                 y = gViews[i].top + scaled[6];
                 if (gMatchHudFlags & 2) {
                     if (!texLoaded) {
-                        n = texture_getAddress((s32)&D_D14, 0, 3, 0);
+                        n = texture_getAddress((s32)AssetSym_0D14, 0, 3, 0);
                         texLoaded = 1;
                         if (n != 0x80000000) {
                             gDPSetTextureImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 1, n);
@@ -1243,7 +1244,7 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
         s32 cellW;
         // matching: the original keeps the pipe-sync command word in a variable (cellW, reused below)
         cellW = G_RDPPIPESYNC << 24;
-        j = texture_getAddress((s32)&D_D13, 0, 3, 0);
+        j = texture_getAddress((s32)AssetSym_0D13, 0, 3, 0);
         gDPSetTextureImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, j);
         gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP, 5, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, 5, G_TX_NOLOD);
         gDPLoadSync(gfx++);
@@ -1327,7 +1328,7 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
             shift = 4;
             size = 64;
         }
-        k = (gMatchFlags & 0x40) ? (s32)&D_CF2 : (s32)&D_CF1;
+        k = (gMatchFlags & 0x40) ? (s32)AssetSym_0CF2 : (s32)AssetSym_0CF1;
         vpRight = texture_getAddress(k, 0, 3, 0);
         gDPSetTextureImage(gfx++, G_IM_FMT_IA, G_IM_SIZ_16b, 1, vpRight);
         gDPSetTile(gfx++, G_IM_FMT_IA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP, 6, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, 6, G_TX_NOLOD);
@@ -1394,7 +1395,7 @@ void hud_loadClock(void) {
 }
 
 /* Draws the clock: the four digits of gHudClockTime (frame count, 30 per second) as minutes and
- * seconds go into segments 1-4 as digit textures from D_11AD, then the clock model. */
+ * seconds go into segments 1-4 as digit textures from ASSET_11AD, then the clock model. */
 Gfx *hud_drawClock(Gfx *gfx) {
     s32 x = 120;
     s32 y = 129;
@@ -1406,7 +1407,7 @@ Gfx *hud_drawClock(Gfx *gfx) {
     value = (gHudClockTime / 30) % 60;
     segment = 4;
     do {
-        tex = texture_getAddress((s32)&D_11AD + (value % 10), 0, 3, 0);
+        tex = texture_getAddress((s32)AssetSym_11AD + (value % 10), 0, 3, 0);
         if (tex == 0x80000000) {
             return gfx;
         }
@@ -1467,7 +1468,7 @@ Gfx *hud_drawRadar(Gfx *gfx, s32 step, s16 *scaled, s32 renderMode, u8 large) {
     scale *= gHudScaleX;
     dotSize = (gHudScaleX == 1.0f) ? 4 : 6;
     radiusSq *= gHudScaleX;
-    tex = texture_getAddress((s32)(&D_CF2 + 1), 0, 3, 0);
+    tex = texture_getAddress((s32)(AssetSym_0CF2 + 1), 0, 3, 0);
     if (tex == 0x80000000) {
         return gfx;
     }

@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """assetids.py — write conker/include/assetids.h, the enum of every asset id, from the asset lists.
 
-    assetids.py           write the header
-    assetids.py --check   fail if the committed header differs from what the lists give
+    assetids.py           write the header and conker/assetsyms.<v>.txt
+    assetids.py --check   fail if a committed file differs from what the lists give
+
+Also writes the symbol form of the ids that code loads as a symbol address (SYMBOLS): the header
+declares `extern u8 AssetSym_<key>[];`, and conker/assetsyms.<v>.txt (one per version with a code
+split, a linker script that conker/Makefile passes with -T) gives each its value in that version.
 
 An asset id is the index of a file in the texture pool: the rzip files packed back to back from
 compressed_ROM_START (game/Texture/TextureLoad/textureload.c), whose stored sizes are gTextureRomSizes
@@ -11,8 +15,8 @@ enum names every id in that order, so each value follows from the order alone, i
 
 Names: ASSET_<US id>, 4 upper-case hex digits (ASSET_0909 is US file 0x909). A file that US does not
 have is named after the newest version that has it, with that version's id: ASSET_EU_08B2 is EU file
-0x8B2. A descriptive name (NAMES below) replaces the neutral one only with evidence (tools/RENAMING.md,
-"Asset ids").
+0x8B2. A descriptive name (NAMES below) extends the neutral one and keeps the number,
+ASSET_0A48_<TYPE>_<NAME>, only with evidence (tools/RENAMING.md, "Asset ids").
 
 Inputs: only the names and the order of the files, and the yaml's sizes to check the alignment of two
 lists. Nothing here reads the ROM. The versions are those of conker/include/version.h, oldest first.
@@ -39,6 +43,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 HEADER = REPO / "conker" / "include" / "assetids.h"
+SYMFILE = "conker/assetsyms.{}.txt"   # per version with a code split (US and the VERSION_LISTS versions)
 
 # The versions of conker/include/version.h, in its order (oldest first).
 VERSIONS = ["ects", "debug", "us", "eu"]
@@ -56,9 +61,25 @@ VERSION_LISTS = {
     },
 }
 
-# Descriptive names, by neutral name: {"ASSET_0909": "ASSET_<WORDS>"}. Each needs Conker Explorer evidence
-# (tools/RENAMING.md, "Asset ids"); none yet. After a change, run this script and tools/rename.py over the code.
+# Descriptive names extend the neutral one, which keeps the US number: {"0A48": "TEX_<NAME>"} names the id
+# ASSET_0A48_TEX_<NAME> and its symbol AssetSym_0A48_TEX_<NAME>; a version-only file's key is "EU_08B2". Each
+# needs Conker Explorer evidence (tools/RENAMING.md, "Asset ids"); none yet. After a change, run this script
+# and rename the uses in the same change.
 NAMES = {}
+
+# The ids that code loads as a symbol address (lui/addiu with relocations), by key as in NAMES. The header
+# declares `extern u8 AssetSym_<key>[];` for each, and conker/assetsyms.<v>.txt gives each one its value
+# in version v. Add an id here when code needs it in that form; list only ids that code uses.
+SYMBOLS = [
+    "01C0", "02C1",                                           # game/Prop/Pendulum/pendulum.c
+    "0507", "0508", "07D3", "07D4", "07F1", "07F2", "07F6", "07FB", "07FC", "080E", "082F", "0830",
+    "0843", "085D", "087B", "0887", "0888", "088C", "0891", "089C", "0D10", "0D14", "0D16",
+    "1647", "1648", "1653", "1654",                           # game/Hud/HudOverlay/hudoverlay.c
+    "0CF1", "0CF2", "0D13", "11AD",                           # game/Hud/PlayerOverlay/playeroverlay.c (and 0D14, 0D16)
+    "0A48",                                                   # game/Screen/Overlay/overlay.c
+    "0D0F",                                                   # game/Actor/KillRespawn/killrespawn.c
+    "1673",                                                   # game/Env/Sky/sky.c
+]
 
 ENTRY = re.compile(r"^- compressed: (\d+)$")
 FIELD = re.compile(r"^  (start|uncompressed): (\d+)$")
@@ -176,7 +197,7 @@ def entries():
     undescribed = [v for v in VERSIONS if v not in described]
     # One ordered list of US ids and version-only files; a version-only file sits before the US id
     # that follows it in that version.
-    rows = [[f"ASSET_{i:04X}", {"us"} | set(undescribed), "no file: size 0 in gTextureRomSizes" if f is None else ""]
+    rows = [[f"{i:04X}", {"us"} | set(undescribed), "no file: size 0 in gTextureRomSizes" if f is None else ""]
             for i, f in enumerate(us_pool)]
     # inserted[us_id] = rows of version-only files that come before rows[us_id]
     inserted = {}
@@ -191,22 +212,43 @@ def entries():
             if pending:
                 group = inserted.setdefault(uid, [])
                 for p in pending:
-                    group.append([f"ASSET_{version.upper()}_{p:04X}", {version}, ""])
+                    group.append([f"{version.upper()}_{p:04X}", {version}, ""])
                 pending = []
         if pending:
             group = inserted.setdefault(len(us_pool), [])
             for p in pending:
-                group.append([f"ASSET_{version.upper()}_{p:04X}", {version}, ""])
+                group.append([f"{version.upper()}_{p:04X}", {version}, ""])
     out = []
     for uid in range(len(rows) + 1):
         out.extend(inserted.get(uid, []))
         if uid < len(rows):
             out.append(rows[uid])
-    unknown = set(NAMES) - {row[0] for row in out}
-    if unknown:
-        sys.exit(f"NAMES has entries for ids that do not exist: {sorted(unknown)}")
-    for row in out:
-        row[0] = NAMES.get(row[0], row[0])
+    keys = {row[0] for row in out}
+    for what, table in (("NAMES", NAMES), ("SYMBOLS", SYMBOLS)):
+        unknown = set(table) - keys
+        if unknown:
+            sys.exit(f"{what} has entries for ids that do not exist: {sorted(unknown)}")
+    if len(set(SYMBOLS)) != len(SYMBOLS):
+        sys.exit("SYMBOLS lists an id twice")
+    return out
+
+
+def name(key, prefix="ASSET_"):
+    """The name of id `key` ("0A48", "EU_08B2"): neutral, or extended by its descriptive part."""
+    return prefix + key + (f"_{NAMES[key]}" if key in NAMES else "")
+
+
+def described_versions():
+    return [v for v in VERSIONS if v == "us" or v in VERSION_LISTS]
+
+
+def values(rows, version):
+    """{key: value in `version`}: the index of the id among the ids that version has."""
+    out, n = {}, 0
+    for key, have, _ in rows:
+        if version in have:
+            out[key] = n
+            n += 1
     return out
 
 
@@ -227,23 +269,38 @@ HEAD = """\
 #ifndef ASSETIDS_H
 #define ASSETIDS_H
 
+#include <ultra64.h>
 #include "version.h"
 
 enum AssetId {
 """
 
-TAIL = """\
+SYMS_HEAD = """\
     ASSET_COUNT /* the number of ids: the size of the texture tables */
 };
+
+/*
+ * The ids that code loads as a symbol address. In the ROM, code that passes one of these ids builds it
+ * with a lui/addiu pair that has relocations (screen_drawOverlay: lui a0,%hi(id); addiu a0,a0,%lo(id)),
+ * where a constant compiles to one li. So Rare's code took these ids as the addresses of link-time
+ * symbols, and the code here does the same: (s32)AssetSym_0A48 is id ASSET_0A48. The decompilations of
+ * Banjo-Kazooie, Perfect Dark, Diddy Kong Racing and Donkey Kong 64 write ids as enums or #defines and
+ * needed no such symbols. tools/assetids.py writes their values for each version into
+ * conker/assetsyms.<v>.txt, which the link reads; it declares only the ids that code uses (SYMBOLS).
+ * Tables and other constants use the enum.
+ */
+"""
+
+TAIL = """\
 
 #endif
 """
 
 
-def render():
-    lines = [HEAD]
+def with_conditions(items, lines, fmt):
+    """Append fmt(item) for each (item, versions) of items, each run of one #if condition under it."""
     cond = None
-    for name, have, comment in entries():
+    for item, have in items:
         c = condition(have)
         if c != cond:
             if cond is not None:
@@ -251,24 +308,47 @@ def render():
             if c is not None:
                 lines.append(f"#if {c}\n")
             cond = c
-        lines.append(f"    {name},{f' /* {comment} */' if comment else ''}\n")
+        lines.append(fmt(item))
     if cond is not None:
         lines.append("#endif\n")
+
+
+def render():
+    """{path relative to the repository: text} of every file this script writes."""
+    rows = entries()
+    lines = [HEAD]
+    with_conditions([((key, comment), have) for key, have, comment in rows], lines,
+                    lambda it: f"    {name(it[0])},{f' /* {it[1]} */' if it[1] else ''}\n")
+    lines.append(SYMS_HEAD)
+    syms = set(SYMBOLS)
+    with_conditions([(key, have) for key, have, _ in rows if key in syms], lines,
+                    lambda key: f"extern u8 {name(key, 'AssetSym_')}[];\n")
     lines.append(TAIL)
-    return "".join(lines)
+    out = {str(HEADER.relative_to(REPO)): "".join(lines)}
+    for v in described_versions():
+        vals = values(rows, v)
+        text = [f"/* The values of the asset id symbols of include/assetids.h in {v.upper()} (the id's place in "
+                f"{v.upper()}'s pool).\n   Generated by tools/assetids.py: do not edit by hand. */\n"]
+        for key, have, _ in rows:
+            if key in syms and v in have:
+                text.append(f"{name(key, 'AssetSym_')} = 0x{vals[key]:X};\n")
+        out[SYMFILE.format(v)] = "".join(text)
+    return out
 
 
 def main():
-    text = render()
+    files = render()
     if sys.argv[1:] == ["--check"]:
-        if not HEADER.exists() or HEADER.read_text() != text:
-            sys.exit(f"FAIL: {HEADER.relative_to(REPO)} differs from what tools/assetids.py writes; run it")
-        print(f"OK: {HEADER.relative_to(REPO)} is up to date")
+        bad = [p for p, t in files.items() if not (REPO / p).exists() or (REPO / p).read_text() != t]
+        if bad:
+            sys.exit(f"FAIL: {', '.join(bad)} differ from what tools/assetids.py writes; run it")
+        print(f"OK: {', '.join(files)} are up to date")
     elif sys.argv[1:]:
         sys.exit(__doc__)
     else:
-        HEADER.write_text(text)
-        print(f"wrote {HEADER.relative_to(REPO)}")
+        for p, t in files.items():
+            (REPO / p).write_text(t)
+            print(f"wrote {p}")
 
 
 if __name__ == "__main__":
