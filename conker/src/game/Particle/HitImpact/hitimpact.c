@@ -206,7 +206,7 @@ void particle_spawnHitImpact(Vec3f *pos, Vec3f *dir, CollisionTri *surface, u8 k
             }
         } else {
             BobMotion wobble;
-            void *obj;
+            WobbleParticle *obj;
 
             wobble.timer = (math_random() & 0xF) + 20;
             wobble.phase = 0.0f;
@@ -223,7 +223,7 @@ void particle_spawnHitImpact(Vec3f *pos, Vec3f *dir, CollisionTri *surface, u8 k
             p.gravity = 0;
             obj = particle_newModelParticle(&p, 3, 255, sizeof(BobMotion), owner, list);
             if (obj != NULL) {
-                memcpy((u8 *)obj + 0x170, &wobble, sizeof(BobMotion));
+                memcpy(&obj->wobble, &wobble, sizeof(BobMotion));
             }
         }
     }
@@ -486,7 +486,7 @@ void particle_updatePointSmoke(ObjEmitterEffect *effect) {
         if (emitter->spawnTimer > 1.0f) {
             ParticleDesc spawn;
             WobbleData extra;
-            void *ret;
+            SpriteParticle *ret;
 
             extra.drag = 0.9156860113f;
             spawn.texture = 108;
@@ -542,7 +542,7 @@ void particle_updatePointSmoke(ObjEmitterEffect *effect) {
                 spawn.width = spawn.height = math_randomFloat() * 40.0f + 40.0f;
                 ret = particle_newSpriteParticleWithFloor(&spawn, 1, 0, sizeof(extra), effect->base.header.owner, effect->base.header.kind);
                 if (ret != NULL) {
-                    memcpy((u8 *)ret + 0xA8, &extra, sizeof(extra));
+                    memcpy(&ret->data.wobble, &extra, sizeof(extra));
                 }
                 emitter->spawnTimer -= 1.0f;
             } while (emitter->spawnTimer > 1.0f);
@@ -720,7 +720,7 @@ void particle_startPlayerRumbles(Vec3f *pos, f32 radius, f32 fadeRange, f32 invF
         u8 pad1C[4];
     } params; // matching: the original stack slot is 0x20 bytes; only the falloff (0x1C) is copied
     RumbleParams header;
-    void *effect;
+    RumbleObj *effect;
     s32 i;
 
     params.falloff.pos = *pos;
@@ -737,7 +737,7 @@ void particle_startPlayerRumbles(Vec3f *pos, f32 radius, f32 fadeRange, f32 invF
         params.falloff.view = i;
         effect = cont_spawnRumble(&header, 0x1C, 255, 0);
         if (effect != NULL) {
-            memcpy((u8 *)effect + 0x18, &params.falloff, sizeof(params.falloff)); /* RumbleFalloffObj.falloff */
+            memcpy(effect + 1, &params.falloff, sizeof(params.falloff)); /* the falloff follows the object */
         }
     }
 }
