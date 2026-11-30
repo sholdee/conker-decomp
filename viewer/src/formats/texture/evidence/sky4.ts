@@ -10,7 +10,7 @@
 //    size header of every pool file, not its texels.)
 //  - sky.c:env_drawSkybox passes texList[texSet] (texSet = i == 5 ? 0 : i, faces 0-4) to env_drawSkyFace, which
 //    loads texIndex = colIdx * nRows + firstTex + rowIdx with nCols = 360 / 60 = 6 and nRows = 360 / 30 = 12: only
-//    [face] + 0..71. Its one override (&D_1673[...]) is for set 1.
+//    [face] + 0..71. Its one override (&AssetSym_1673[...]) is for set 1.
 //  - The only paths that reach [0] + 72..143 and [1] + 72..143 are the preload loop of
 //    game/Collision/MapBackground/mapbackground.c:collision_initMapBackground (texture_getAddress([0] + i), i < 360)
 //    and the release loop of sky.c:env_setSky. Both run only when gExpansionPak != 0, and the only store to

@@ -87,8 +87,8 @@ every byte of the file, with a mip chain when one is needed.
    are never read). A desc with `addr` 0 (`gEffectTextures[94]`) names no texture.
    The code-cited ids (`codetex.ts`) are textures the code names itself and loads with its own
    `gDPSetTextureImage` / `gDPSetTile` / `gDPLoadBlock` / `gDPSetTileSize` calls. They are the link-time
-   constants (`texture_getAddress((s32)&D_7FB, ...)`; `undefined_syms.us.txt` has `D_7FB = 0x7FB`), the
-   `gHudSprite.texId = &D_891` sites drawn by `hud_drawSprite`, and the s32 id words read by code that sets
+   constants (`texture_getAddress((s32)AssetSym_07FB, ...)`; `conker/assetsyms.us.txt` has `AssetSym_07FB = 0x7FB`), the
+   `gHudSprite.texId = AssetSym_0891` sites drawn by `hud_drawSprite`, and the s32 id words read by code that sets
    the tile (`gHudDigitTextures`, `gBarTopEdgeTexId`, `gBarBottomEdgeTexId`, `D_80090298`). Examples: tex 0x7FB is
    RGBA16 48x32 (`hud_drawImagePanel`: line 12, tile 0xBC x 0x7C), 0xD14 is RGBA32 32x32 (`hud_drawTeamScores`),
    0xD16 and 0xD17 are CI4 64x64 with a 16-entry palette at +0x800 (`hud_loadIconSheet`), 0x7A4 and 0x7A5 are
@@ -128,7 +128,7 @@ every byte of the file, with a mip chain when one is needed.
      `gBlobShadowTextures[3]` (`blobshadow.c:shadow_drawBlob`, I8 64x64) and `gTrailTexIds[16]` (the motion trail
      textures, `gTrailTexture` RGBA32 16x64), and the four 4-word frame lists of `fontdraw.c:text_drawString`
    (cases 0xB2-0xB5: `gTextIconB2Texture`, `gTextIconB4Texture`, `gTextIconB3Texture`, `gTextIconB5Texture` say frameCount 3, but the code
-   sets `frame = (gTextAnimClock >> 8) & 3`, so frames 0-3 are drawn; RGBA16 16x16). And `D_A48`
+   sets `frame = (gTextAnimClock >> 8) & 3`, so frames 0-3 are drawn; RGBA16 16x16). And `AssetSym_0A48`
    (`overlay.c:screen_drawOverlay`, IA8 64x64).
 2. **Bank 1D ids** (see below), drawn through `gHudImagePanelSprite`, which is RGBA16 64x22 in stacked tiles. Not on
    ECTS: its code has no `hud_drawImagePanel` draw (`protocensus.ts` `drawsImagePanel`), so there bank 1D names no use.
@@ -138,7 +138,7 @@ every byte of the file, with a mip chain when one is needed.
    +0x800) or CI4 (palette at +0x400), with an RGBA16 TLUT (other mode `0x08AC0F`). The size tells the two
    apart: 0xA00 bytes or 0x420 bytes. The table is found by its shape: pointers to the 20-byte arrays just
    before it, 7 of them or more (the largest count that has the shape). This also gives the VRAM base of `.data` for EU, debug and ECTS. `env_drawSkyFace` draws six
-   more tiles in set 1, face 2, rows 4-6 of columns 2-3 once `gSkyReplaceTiles` is set: `&D_1673[col * 3 + row - 10]`.
+   more tiles in set 1, face 2, rows 4-6 of columns 2-3 once `gSkyReplaceTiles` is set: `&AssetSym_1673[col * 3 + row - 10]`.
 4. **Display lists** in retail banks 01, 03, 04, 06, 09, 10 and 11 (matched by `asset.bank` in every version), and the static `Gfx` lists in
    `.data`. `n64/gbi.ts` follows the RDP texture state through every 8-byte aligned command, and rejects
    commands whose reserved bits are set. These commands are used: `G_SETTIMG`, `G_SETTILE`, `G_LOADBLOCK`,
@@ -175,8 +175,8 @@ every byte of the file, with a mip chain when one is needed.
      segment 4 with the last 0x200 bytes on 5 for the level models that run behaviour 37
      (`pendulum.c:prop_rampTextureScroll`), found in the level's spawn lists (banks 0x0B and 0x0C/2);
    - bank 9 models whose segments the HUD and text code bind (`CODE_BINDS`): the clock (0xBA, segments 1-4 =
-     `&D_11AD + digit`, `playeroverlay.c:hud_drawClock`), the cash model (0xA4, segments 6 and 7 = `&D_507` or
-     `&D_508`, `hudoverlay.c:hud_drawModel`), the underwater surface (0xB9, `hud_updateWaterSurface` /
+     `AssetSym_11AD + digit`, `playeroverlay.c:hud_drawClock`), the cash model (0xA4, segments 6 and 7 = `AssetSym_0507` or
+     `AssetSym_0508`, `hudoverlay.c:hud_drawModel`), the underwater surface (0xB9, `hud_updateWaterSurface` /
      `hud_drawWaterSurface`: segments 6 and 7 = `gHudWaterTexIdLow`, `gHudWaterTexIdMid` or `gHudWaterTexIdHigh`, segments 10 and 11 =
      `gHudWaterSecondTexIdLow` or `gHudWaterSecondTexIdHigh`, by intensity) and the cash amount effect (0xA5,
      `amounttext.c:text_preDrawCashModel`: `particle_bindSegmentTexture(0xC3, 6 / 7)`, the first id of
@@ -500,8 +500,8 @@ no asm source names it, and no code takes a pointer to it. `CALL_SITES` lists th
 - Every s32 word of `texturetables.c`. The code reads those ids by name, through `TextureDesc.addr`, through
   frame lists and through pointer tables. The cutscene part-set index `gCutsceneAttachTexIds[texture]` is read for each
   event of bank 6.
-- The link-time constants (`&D_xxx` and their arithmetic) and `gHudDigitTextures`. `hud_drawClock` loads
-  `&D_11AD + value % 10`. C's `%` keeps the sign of `value`, but `gHudClockTime` is never negative
+- The link-time constants (`AssetSym_xxxx` and their arithmetic) and `gHudDigitTextures`. `hud_drawClock` loads
+  `AssetSym_11AD + value % 10`. C's `%` keeps the sign of `value`, but `gHudClockTime` is never negative
   (`CLOCK_NOT_NEGATIVE`), so the nine ids below 0x11AD are not reached. The proof:
   - Two places write `gHudClockTime`, and no `.s` file names it. `misccmd.c:script_miscCommand` opcode 2 sets
     it to `a[0]`. `seqevents.c` event 0x81 of type 5 sets it to `u.cmd.unk6 * 30` (`unk6` is an `s16`).
@@ -527,11 +527,11 @@ no asm source names it, and no code takes a pointer to it. `CALL_SITES` lists th
   as the tile before left it, so the id can step on where the sizes say that the file goes on. The draws of the global `gHudSprite` are listed call
   by call (`hudSpriteCalls`). Every call sets `gHudSprite.texId` on its own path just before the draw, so no
   draw uses an id from another site. The calls are:
-  - `&D_891` 3x1 and `&D_7F6` 1x1 (`hud_drawSinglePlayerHud`).
-  - `&D_89C` 1x1 and `&D_85D` 3x1 (`hud_drawStartupScene`).
+  - `AssetSym_0891` 3x1 and `AssetSym_07F6` 1x1 (`hud_drawSinglePlayerHud`).
+  - `AssetSym_089C` 1x1 and `AssetSym_085D` 3x1 (`hud_drawStartupScene`).
   - `gMenuStopImages[stop]` 3x1 (`hud_drawMenuOverlay`).
-  - `gModeMenuPageImages[page]` 2x2, 2x1 or 3x1, `&D_88C` 3x1, `gModeMenuListImages[j]` and `gModeMenuListImages[j] + 2` 2x1 each,
-    `&D_89C + 2` 1x1 with frames 0 and 1, and `&D_87B` 1x1 (`hud_drawModeMenuOverlay`).
+  - `gModeMenuPageImages[page]` 2x2, 2x1 or 3x1, `AssetSym_088C` 3x1, `gModeMenuListImages[j]` and `gModeMenuListImages[j] + 2` 2x1 each,
+    `AssetSym_089C + 2` 1x1 with frames 0 and 1, and `AssetSym_087B` 1x1 (`hud_drawModeMenuOverlay`).
   - `gHudIcons[icon]` with the grid of that icon (`text_drawQueue`). Icon 25 adds a pulse of 0-5.
 
   The `HudSprite` structs of
@@ -613,8 +613,8 @@ ROMs and the linker map (`src/gen/map.us.ts`). `src/core/codemap.ts` and `test/c
   callee, the EU address of the same data, or a texture id moved past the insert. The exceptions are the six
   functions of `EU_CODE_CHANGES`, below. Each table is read on EU from the address the EU code builds, by the same
   functions as on US.
-- **The constants.** All 53 link-time constants of the US code (`&D_7FB` and the others, below 0x8000) are in the
-  same EU functions, moved past the insert: `&D_D0F` is 0xD11 on EU, `&D_11AD` is 0x11AF, `&D_7FB` stays 0x7FB.
+- **The constants.** All 53 link-time constants of the US code (`AssetSym_07FB` and the others, below 0x8000) are in the
+  same EU functions, moved past the insert (`conker/assetsyms.eu.txt`): `AssetSym_0D0F` is 0xD11 on EU, `AssetSym_11AD` is 0x11AF, `AssetSym_07FB` stays 0x7FB.
 - **gExpansionPak.** The EU variable (0x800383E0) has the same readers, one store (`sb $zero`, in
   `heap_clearExpansionPak`), and no `.data` word holds its address.
 - **Icons, read from the EU code.** Some functions with `'#'` calls are recompiled on EU (`save_drawOptionMenu` has
@@ -695,9 +695,9 @@ The EU code differences on the load paths (`EU_CODE_CHANGES`; the test counts th
 | function | what changed | effect on the path |
 |---|---|---|
 | `texture_getAddress` | the two `NUM_TEXTURES` bounds, 0x1E52 to 0x1E54 | the bound moves with the inserted files |
-| `hud_drawClock` | divides the clock time by 25 frames a second, not 30 (PAL) | the same `&D_11AD + value % 10` (EU `&D_11AF`) |
+| `hud_drawClock` | divides the clock time by 25 frames a second, not 30 (PAL) | the same `AssetSym_11AD + value % 10` (0x11AF on EU) |
 | `hud_drawRadar` | one alignment `nop` less | none |
-| `hud_drawStartupScene` | PAL frame counts (240, 300, 540, 600 become 200, 250, 450, 500), one branch reordered | the same four `hud_drawSprite` calls with `&D_89C` and `&D_85D` |
+| `hud_drawStartupScene` | PAL frame counts (240, 300, 540, 600 become 200, 250, 450, 500), one branch reordered | the same four `hud_drawSprite` calls with `AssetSym_089C` and `AssetSym_085D` |
 | `hud_drawMenuOverlay` | one more test: on menu 0, stop 1, a new EU byte (0x800902A8) skips the stop image | fewer draws; the same calls and the same `gMenuStopImages` |
 | `cutscene_handleEvent1` | PAL time conversions, another order of the event switch | the two `gCutsceneAttachTexIds[u.partSet.texture]` loads, the 12 instructions before each and the 8 after it are unchanged |
 
@@ -735,7 +735,7 @@ the address of either, and no data word holds it, so there is no call through a 
 | `hud_drawSprite` call sites | 23 | 22 | 18 |
 
 Every debug call site is the counterpart of a US call site. The debug build lacks the ten menu preloads of
-`hud_drawSinglePlayerHud` and the `&D_85D` draw, and has no call that US lacks: no debug menu and no part of the
+`hud_drawSinglePlayerHud` and the `AssetSym_085D` draw, and has no call that US lacks: no debug menu and no part of the
 debugger loads a texture. ECTS has the same kinds of call. It lacks the `gLevelAssetLists` load, the
 `hud_drawImagePanel` draws and the six sky replacement tiles. It has three loads that US lacks: two `.data` words
 (0x80077674, 0x80077678), a `.data` table indexed by `gLevelTexFrame` (0x8007762C), and one HUD image of 8 frames
@@ -744,11 +744,11 @@ debugger loads a texture. ECTS has the same kinds of call. It lacks the `gLevelA
 *The ids.* An id that reaches one of the calls comes from one of four kinds of source. `protocensus.ts` gives the
 kind of every call site.
 
-- **K, a link-time constant.** The C names a texture as `&D_D0F`, a symbol of the linker
-  (`undefined_syms.us.txt`). The compiler builds the address of a symbol in two halves, and the high half of a
+- **K, a link-time constant.** The C names a texture as `AssetSym_0D0F`, a symbol of the linker
+  (declared in `include/assetids.h`; `conker/assetsyms.<v>.txt` gives its value in each version). The compiler builds the address of a symbol in two halves, and the high half of a
   small symbol is `lui rX, 0`. A plain number gets one `addiu`. So `linkConstants()` lists every such symbol the
   code names, wherever the code sends it. On US it finds 53 pairs with 45 values: the ids of `CONST_IDS` and
-  `HUD_SPRITE_CONST_CALLS`, and six that the C only compares (`&D_1647` ...). The prototypes have 36 and 28 pairs.
+  `HUD_SPRITE_CONST_CALLS`, and six that the C only compares (`AssetSym_1647` ...). The prototypes have 36 and 28 pairs.
   The init code and the debugger have none below the texture count. Each constant is recorded with the offsets its code adds: the icon
   sheet (+0, +1), the clock digits (`+ value % 10`, -9 to 9 as on US), the debug sky replacement tiles (+0 to +5),
   one `+ 1`, and the ECTS image of 8 frames.
@@ -904,7 +904,7 @@ Not bounded yet (`iconOpen` in `protocensus.ts`; [open-questions.md](open-questi
 that a display list, a table, code or the sky decides must be in the reachable set. The check uses the set with the
 icon records of the table only, because the records past the table reach so much that they would hide a missed
 source. On debug all 6769 are, and on ECTS all 7437. (Before the review, ECTS 0x7F5 was outside: its `code` reading
-was the US `hud_drawImagePanel` constant `&D_7FB`, carried to ECTS by its bytes. The ECTS code has no such constant
+was the US `hud_drawImagePanel` constant `AssetSym_07FB`, carried to ECTS by its bytes. The ECTS code has no such constant
 and no such draw, so it no longer gets that reading: `CODE_TEXTURES_NOT_DRAWN`.)
 
 *What it costs and what it proves.* The D and F sets are supersets. On US the same two supersets would drop 116
@@ -956,7 +956,7 @@ that load a `.data` word are the counterparts of the US ones (`gCutsceneAttachTe
 `D_800902D0`, `gAttachToggleTexIds`, `gBeamFrameTexIds`); the others store positions, colours and sizes of other structs. The HUD
 water stage ids are the low halves (`lhu`) of `.data` words whose high halves are 0, in `hud_updateWaterSurface`
 (debug 0x15090A2C-0x15090AC4, ECTS 0x1508D0CC-0x1508D164), as on US. The clock: the prototypes keep the nine
-ids below their `&D_11AD` reachable (`value % 10` from -9 to 9). The US proof that `gHudClockTime` is never negative
+ids below their `AssetSym_11AD` reachable (`value % 10` from -9 to 9). The US proof that `gHudClockTime` is never negative
 reads the US and EU scripts and code, and it was not made for the prototypes.
 
 ### Twins (`evidence/twins.ts`)

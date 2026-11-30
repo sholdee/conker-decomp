@@ -261,9 +261,9 @@ for (const v of ALL) {
       const want: [number, string][] = [
         [0x7fb, 'RGBA16 48x32'], // hud_drawImagePanel
         [0xd14, 'RGBA32 32x32'], // hud_drawTeamScores, hud_drawMultiplayerHud
-        [0xd17, 'CI4 64x64'], // &D_D16 + 1: hud_drawScorePips
+        [0xd17, 'CI4 64x64'], // AssetSym_0D16 + 1: hud_drawScorePips
         [0x7a4, 'I4 128x16'], // gBarTopEdgeTexId: screen_drawLetterbox, 16 rows stored
-        [0xd11, 'RGBA32 16x32'], // &D_D10 + 1: hud_drawTeamTotals
+        [0xd11, 'RGBA32 16x32'], // AssetSym_0D10 + 1: hud_drawTeamTotals
       ];
       for (const [us, summary] of want) {
         const id = codeReadingId(v, us);

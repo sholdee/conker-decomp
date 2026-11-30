@@ -10,7 +10,8 @@
 # name KEY SUFFIX             descriptive name ASSET_KEY_SUFFIX / AssetSym_KEY_SUFFIX (needs Conker Explorer
 #                             evidence: tools/RENAMING.md, "Asset ids")
 # KEY is the neutral part of a name: the US id in 4 digits ("0A48"), or "EU_08B2" for a version's own file.
-# A version other than US is described once it has a code split; one with no line takes the US list.
+# A version other than US is described once it has a code split. Until it has a line here, include/assetids.h
+# stops its build with #error (debug and ECTS today).
 
 empty us 06E7 06E8
 empty eu 06E7 06E8

@@ -318,7 +318,7 @@ for (const v of PROTOS) {
           expect(best, `${v} ${id.toString(16)} @${k.at.toString(16)} (US ${t.id.toString(16)})`).toBe(0);
         }
       }
-      // hud_drawStartupScene's &D_89C is a 16x16 gHudSprite: the prototype sets width and height to 0x10 around its constant too.
+      // hud_drawStartupScene's AssetSym_089C is a 16x16 gHudSprite: the prototype sets width and height to 0x10 around its constant too.
       const k89c = p.constants.find((k) => k.hud && k.why.includes('&D_89C'));
       if (k89c) {
         const kk = (k89c.at - c.vram) >> 2;
@@ -393,7 +393,7 @@ for (const v of PROTOS) {
       const icons = findHudIcons(ex.game.data!, (id) => ctx.sizes.has(id))!;
       const inTable = protoReachableIds(ctx, icons.count - 1)!;
       const outside = used.filter((e) => !inTable.has(e.index)).map((e) => e.index);
-      // (ECTS 0x7F5, the bytes of the US hud_drawImagePanel constant &D_7FB, has no code reading: CODE_TEXTURES_NOT_DRAWN.)
+      // (ECTS 0x7F5, the bytes of the US hud_drawImagePanel constant AssetSym_07FB, has no code reading: CODE_TEXTURES_NOT_DRAWN.)
       expect(outside).toEqual([]);
       for (const id of inTable.keys()) expect(reach.has(id)).toBe(true);
       const never = (e: TexIndexEntry) => loadVerdict(e.load).status === 'never-loaded';

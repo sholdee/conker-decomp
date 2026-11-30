@@ -1,6 +1,6 @@
 // Textures whose id the game code names directly and loads with its own tile setup: link-time constants
-// (`texture_getAddress((s32)&D_7FB, ...)`, `gHudSprite.texId = &D_891`; undefined_syms.us.txt gives
-// D_7FB = 0x7FB) and s32 id words in .data whose readers set the tile. Each entry is read off the
+// (`texture_getAddress((s32)AssetSym_07FB, ...)`, `gHudSprite.texId = AssetSym_0891`; conker/assetsyms.us.txt
+// gives AssetSym_07FB = 0x7FB) and s32 id words in .data whose readers set the tile. Each entry is read off the
 // gDPSetTextureImage / gDPSetTile / gDPLoadBlock / gDPSetTileSize calls at the cited site. Every load here is a
 // dxt = 0 G_LOADBLOCK, so the data is stored interleaved.
 //
@@ -62,10 +62,10 @@ export const CODE_TEXTURES: CodeTexture[] = [
   // src: game/Hud/HudOverlay/hudoverlay.c:hud_drawSinglePlayerHud - gHudSprite drawn 3 x 1 and 1 x 1
   { id: 0x891, ...HUD_SPRITE, tiles: 3, src: 'hudoverlay.c:hud_drawSinglePlayerHud (gHudSprite.texId = &D_891, 3x1 tiles)' },
   { id: 0x7f6, ...HUD_SPRITE, src: 'hudoverlay.c:hud_drawSinglePlayerHud (gHudSprite.texId = &D_7F6)' },
-  // src: game/Hud/HudOverlay/hudoverlay.c:hud_drawStartupScene - width and height set to 0x10; fmt 4 siz 1 at 0x40 x 0x40 for D_85D
+  // src: game/Hud/HudOverlay/hudoverlay.c:hud_drawStartupScene - width and height set to 0x10; fmt 4 siz 1 at 0x40 x 0x40 for AssetSym_085D
   { id: 0x89c, fmt: FMT.RGBA, siz: SIZ.b32, w: 16, h: 16, src: 'hudoverlay.c:hud_drawStartupScene (gHudSprite.texId = &D_89C, 16x16)' },
   { id: 0x85d, fmt: FMT.I, siz: SIZ.b8, w: 64, h: 64, tiles: 3, src: 'hudoverlay.c:hud_drawStartupScene (gHudSprite.texId = &D_85D, I8 64x64, 3x1 tiles)' },
-  // src: game/Hud/HudOverlay/hudoverlay.c:hud_drawModeMenuOverlay - frame 0 and frame 1 of &D_89C + 2
+  // src: game/Hud/HudOverlay/hudoverlay.c:hud_drawModeMenuOverlay - frame 0 and frame 1 of AssetSym_089C + 2
   { id: 0x88c, ...HUD_SPRITE, tiles: 3, src: 'hudoverlay.c:hud_drawModeMenuOverlay (gHudSprite.texId = &D_88C, 3x1 tiles)' },
   { id: 0x89e, ...HUD_SPRITE, src: 'hudoverlay.c:hud_drawModeMenuOverlay (gHudSprite.texId = &D_89C + 2)' },
   { id: 0x89f, ...HUD_SPRITE, src: 'hudoverlay.c:hud_drawModeMenuOverlay (&D_89C + 2, frame 1)' },
@@ -82,15 +82,15 @@ export const CODE_TEXTURES: CodeTexture[] = [
   { id: 0x7b0, fmt: FMT.I, siz: SIZ.b8, w: 64, h: 64, src: 'vieweffects.c:screen_drawIris (D_80090298[1])' },
   { id: 0x1141, fmt: FMT.IA, siz: SIZ.b8, w: 64, h: 64, src: 'vieweffects.c:screen_drawIris (D_80090298[2])' },
   ...[0x113e, 0x113f, 0x1140].map((id, k) => ({ id, fmt: FMT.RGBA, siz: SIZ.b16, w: 32, h: 32, src: `vieweffects.c:screen_drawIris (D_80090298[${k + 3}])` })),
-  // src: game/Screen/Overlay/overlay.c:screen_drawOverlay - gDPLoadTextureBlockS(D_A48, G_IM_FMT_IA, G_IM_SIZ_8b, 64, 64)
+  // src: game/Screen/Overlay/overlay.c:screen_drawOverlay - gDPLoadTextureBlockS(AssetSym_0A48, G_IM_FMT_IA, G_IM_SIZ_8b, 64, 64)
   { id: 0xa48, fmt: FMT.IA, siz: SIZ.b8, w: 64, h: 64, src: 'overlay.c:screen_drawOverlay (D_A48)' },
 ];
 
 /**
  * Other US ids the code names (link-time constants) whose tile setup comes from elsewhere: the clock digits
- * (playeroverlay.c:hud_drawClock, &D_11AD + n), the cash model textures (hudoverlay.c, &D_507 / &D_508), the
- * pendulum textures (pendulum.c:prop_rampTextureScroll, &D_2C1 / &D_1C0) and the sky override tiles
- * (sky.c:env_drawSkyFace, &D_1673[k]). They are listed so that CODE_TEXTURE_IDS maps them too.
+ * (playeroverlay.c:hud_drawClock, AssetSym_11AD + n), the cash model textures (hudoverlay.c, AssetSym_0507 / AssetSym_0508), the
+ * pendulum textures (pendulum.c:prop_rampTextureScroll, AssetSym_02C1 / AssetSym_01C0) and the sky override tiles
+ * (sky.c:env_drawSkyFace, &AssetSym_1673[k]). They are listed so that CODE_TEXTURE_IDS maps them too.
  */
 export const OTHER_CODE_IDS: number[] = [
   ...Array.from({ length: 10 }, (_, k) => 0x11ad + k), 0x507, 0x508, 0x2c1, 0x1c0, ...Array.from({ length: 6 }, (_, k) => 0x1673 + k),

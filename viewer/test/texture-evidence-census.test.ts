@@ -147,7 +147,7 @@ describe.skipIf(!hasRom('us'))('census on the US ROM', () => {
     const bb8 = ix.entries.get(0x0bb8)!;
     expect(`${bb8.decidedBy} ${describeInfo(bb8.info)}`).toBe('code RGBA16 64x22');
     expect(bb8.unreadTail?.at).toBe(2816);
-    // The clock digits below &D_11AD: gHudClockTime is never negative, so hud_drawClock never loads them.
+    // The clock digits below AssetSym_11AD: gHudClockTime is never negative, so hud_drawClock never loads them.
     for (const id of [0x11aa, 0x11ab, 0x11ac]) expect(st(id)).toBe('never-loaded');
     // Never loaded and so still guessed: the runs before the TextureDesc list and the mode-menu icons.
     for (const id of [0x0083, 0x008e, 0x0305, 0x0c5b, 0x1267, 0x07b6]) {

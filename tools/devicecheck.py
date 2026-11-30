@@ -16,9 +16,19 @@ What is read: every .c and .h file under CODE_DIR/src and CODE_DIR/include, libu
 (src/libultra) too. Not read: include/2.0L, the SDK's headers, whose typedefs and macros are the
 SDK's own (the `volatile` hardware types vu8..vs64, the address arithmetic of OS_K0_TO_PHYSICAL and
 gSPLookAt), and CODE_DIR/lib, upstream ultralib's headers as they are (AGENTS.md, "libultra from
-ultralib"). Comments, string literals and character literals are not code. Of a preprocessor
-conditional only the first branch is read, except that the branch of an `#if 0` is skipped and its
-`#else` is read; so each line is read once and braces stay balanced. Macro bodies are read for the
+ultralib"). Comments, string literals and character literals are not code.
+
+Preprocessor conditionals. A version conditional is an `#if` that tests VERSION (`#if VERSION ==
+VERSION_EU`, `#if VERSION >= VERSION_US`), with its `#elif` and `#else` branches. A file that has one
+is read once for each version of include/version.h (VERSION_ECTS, VERSION_DEBUG, VERSION_US,
+VERSION_EU): each read takes the branches that the version compiles, so every branch of a version
+conditional is read (a branch that no version compiles is dead code and is not). The test may span
+continuation lines; it is evaluated with C's rules, and a test that the checker cannot read (anything
+but integers, VERSION names, parentheses, !, comparisons, && and ||) fails the check. A site counts once,
+however many of the reads find it: a device in a branch is a device in the source, and a device on a
+line that all versions share is not counted four times. Of every other conditional only the first
+branch is read, except that the branch of an `#if 0` is skipped and its `#else` is read. Each read
+follows one path through the conditionals, so its braces stay balanced. Macro bodies are read for the
 expression classes (raw_offset, byte_pun, cast_view, volatile), not for the statement classes
 (pad_uncommented, empty_stmt): `do {} while (0)` is the macro idiom.
 
@@ -142,8 +152,79 @@ def strip(text):
     return "".join(out), comments
 
 
-def preprocess(code):
-    """Blank the preprocessor directives and the conditional branches that are not read.
+VERSION_TEST = re.compile(r"(?:el)?if\b.*\bVERSION\b")
+
+
+def version_values(code_dir):
+    """The VERSION_<V> values that include/version.h defines, {name: value}."""
+    path = code_dir / "include" / "version.h"
+    values = {m.group(1): int(m.group(2), 0) for m in
+              re.finditer(r"^\s*#\s*define\s+(VERSION_\w+)\s+(\w+)", path.read_text(encoding="latin-1"), re.M)}
+    if not values:
+        sys.exit(f"FAIL: {path} defines no VERSION_<V> values.")
+    return values
+
+
+def version_test(directive, word, version, values, where):
+    """Evaluate the condition of the version conditional `#if`/`#elif` directive for VERSION = version, as
+    the C preprocessor does: integers, VERSION and VERSION_<V> names (an unknown name is 0), parentheses,
+    `!`, the comparisons, `&&` and `||`, with C's precedence. Anything else fails the check."""
+    toks = re.findall(r"\d+|\w+|&&|\|\||[<>=!]=|[<>()!]|\S", directive[len(word):])
+    pos = 0
+
+    def fail():
+        sys.exit(f"FAIL: {where}: cannot read the version conditional `#{directive}`; devicecheck.py reads "
+                 "only VERSION, VERSION_<V> names, integers, parentheses, !, comparisons, && and ||.")
+
+    def peek():
+        return toks[pos] if pos < len(toks) else None
+
+    def take():
+        nonlocal pos
+        pos += 1
+        return toks[pos - 1]
+
+    def unary():
+        t = take() if peek() is not None else fail()
+        if t == "!":
+            return int(not unary())
+        if t == "(":
+            v = binary(0)
+            if peek() != ")":
+                fail()
+            take()
+            return v
+        if t.isdigit():
+            return int(t)
+        if t == "VERSION":
+            return version
+        if re.fullmatch(r"VERSION_\w+", t):
+            return values.get(t, 0)
+        fail()
+
+    levels = (("||",), ("&&",), ("==", "!="), ("<", ">", "<=", ">="))
+    ops = {"||": lambda a, b: int(bool(a or b)), "&&": lambda a, b: int(bool(a and b)),
+           "==": lambda a, b: int(a == b), "!=": lambda a, b: int(a != b), "<": lambda a, b: int(a < b),
+           ">": lambda a, b: int(a > b), "<=": lambda a, b: int(a <= b), ">=": lambda a, b: int(a >= b)}
+
+    def binary(level):
+        if level == len(levels):
+            return unary()
+        v = binary(level + 1)
+        while peek() in levels[level]:
+            op = take()
+            v = ops[op](v, binary(level + 1))
+        return v
+
+    result = binary(0)
+    if pos != len(toks):
+        fail()
+    return bool(result)
+
+
+def preprocess(code, version=None, values=None, where=""):
+    """Blank the preprocessor directives and the conditional branches that are not read. With a version,
+    the branches of a version conditional that that version compiles are read; without one, its first.
     Return (code, the set of 1-based line numbers that are not read, [(offset, #define body)])."""
     lines = code.split("\n")
     starts = [0]
@@ -167,9 +248,17 @@ def preprocess(code):
             j += 1
         directive = " ".join(l.rstrip().rstrip("\\") for l in lines[i:j + 1]).strip()[1:].strip()
         word = re.match(r"\w*", directive).group(0)
+        versioned = version is not None and word in ("if", "elif") and VERSION_TEST.match(directive)
         if word in ("if", "ifdef", "ifndef"):
-            zero = word == "if" and re.fullmatch(r"if\s*\(?\s*0\s*\)?", directive) is not None
-            stack.append([not zero, not zero])
+            if versioned:
+                take = version_test(directive, word, version, values, f"{where}:{i + 1}")
+            else:
+                take = not (word == "if" and re.fullmatch(r"if\s*\(?\s*0\s*\)?", directive) is not None)
+            stack.append([take, take])
+        elif word == "elif" and versioned and stack:
+            take = not stack[-1][1] and version_test(directive, word, version, values, f"{where}:{i + 1}")
+            stack[-1][0] = take
+            stack[-1][1] = stack[-1][1] or take
         elif word in ("elif", "else") and stack:
             stack[-1][0] = not stack[-1][1]
             stack[-1][1] = True
@@ -513,12 +602,14 @@ def declarators(toks, i, end):
 
 
 class Source:
-    def __init__(self, path, rel):
+    """One read of a file: for a version (a VERSION_<V> value), or for none (the first branch of each
+    conditional)."""
+
+    def __init__(self, rel, text, stripped, version=None, values=None):
         self.rel = rel
-        text = path.read_text(encoding="latin-1")
         self.line_starts = [0] + [m.end() for m in re.finditer("\n", text)]
-        code, comments = strip(text)
-        self.code, unread, self.macros = preprocess(code)
+        code, comments = stripped
+        self.code, unread, self.macros = preprocess(code, version, values, rel)
         self.code_lines = self.code.split("\n")
         self.comments = [c for c in comments if self.line(c[0]) not in unread]
         self.comment_lines = {}
@@ -535,26 +626,27 @@ class Source:
         return any("matching:" in c for c in self.comment_lines.get(ln, []))
 
     def sites(self):
-        """Yield (class, line) for every site."""
+        """Yield (class, line, key) for every site. The key (a file offset, and the token's index in a
+        macro body) is the same in every read of the file, so a site that several reads find counts once."""
         for s, e, txt in self.comments:
             for m in re.finditer("matching:", txt):
-                yield "matching_comments", self.line(s + m.start())
+                yield "matching_comments", self.line(s + m.start()), s + m.start()
         for cls, i in expression_sites(self.toks):
-            yield cls, self.line(self.toks[i].pos)
+            yield cls, self.line(self.toks[i].pos), self.toks[i].pos
         for t in self.toks:
             if t.text == "volatile":
-                yield "volatile", self.line(t.pos)
+                yield "volatile", self.line(t.pos), t.pos
         for off, body in self.macros:
             btoks = tokenize(body, off)
             for cls, i in expression_sites(btoks):
-                yield cls, self.line(off)
-            for t in btoks:
+                yield cls, self.line(off), (off, i)
+            for i, t in enumerate(btoks):
                 if t.text == "volatile":
-                    yield "volatile", self.line(off)
-        for ln in self.pad_sites():
-            yield "pad_uncommented", ln
+                    yield "volatile", self.line(off), (off, i)
+        for ln, pos in self.pad_sites():
+            yield "pad_uncommented", ln, pos
         for i in empty_sites(self.toks, self.st):
-            yield "empty_stmt", self.line(self.toks[i].pos)
+            yield "empty_stmt", self.line(self.toks[i].pos), self.toks[i].pos
 
     def pad_sites(self):
         toks, st = self.toks, self.st
@@ -573,7 +665,7 @@ class Source:
             for name in declarators(toks, i, end) or ():
                 if PAD_NAME.match(toks[name].text) and self.is_unused(name, end) \
                         and not self.pad_is_covered(i, end, toks[name].text):
-                    yield self.line(toks[name].pos)
+                    yield self.line(toks[name].pos), toks[name].pos
 
     def is_unused(self, name, end):
         """Is the local declared at toks[name] never named again in its scope?"""
@@ -650,8 +742,23 @@ def looks_like_decl(code):
     return bool(first) and first.group(0) not in KEYWORDS and DECL_LINE.match(code) is not None
 
 
+def file_sites(path, rel, values):
+    """Return [(class, line)] for the file: the sites of one read, or of a read for each version if the
+    file has a version conditional, each site once."""
+    text = path.read_text(encoding="latin-1")
+    stripped = strip(text)
+    joined = stripped[0].replace("\\\n", " ")  # a directive's continuation lines
+    versioned = any(VERSION_TEST.match(m.group(1)) for m in re.finditer(r"^[ \t]*#[ \t]*(.*)$", joined, re.M))
+    found = {}
+    for version in sorted(set(values.values())) if versioned else (None,):
+        for cls, ln, key in Source(rel, text, stripped, version, values).sites():
+            found.setdefault((cls, key), ln)
+    return [(cls, ln) for (cls, _), ln in found.items()]
+
+
 def scan(code_dir):
     """Return [(class, path relative to code_dir, line)]."""
+    values = version_values(code_dir)
     sites = []
     for top in ("src", "include"):
         for path in sorted((code_dir / top).rglob("*")):
@@ -661,7 +768,7 @@ def scan(code_dir):
                 continue
             rel = path.relative_to(code_dir).as_posix()
             if path.is_file() and not rel.startswith(SKIPPED):
-                sites += [(cls, rel, ln) for cls, ln in Source(path, rel).sites()]
+                sites += [(cls, rel, ln) for cls, ln in file_sites(path, rel, values)]
     return sites
 
 

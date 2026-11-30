@@ -219,8 +219,8 @@ export interface LinkConstant {
 /**
  * The link-time absolute symbols the code names: every %hi/%lo pair whose high half is `lui rX, 0`. The compiler
  * loads a small number with one `addiu rX, $zero, N`; only the address of a symbol gets the two halves, and a
- * symbol below 0x8000 gets a zero high half. The game's texture ids are such symbols (`&D_D0F`,
- * undefined_syms.us.txt has `D_D0F = 0xD0F`). A pair whose low half sits behind a branch of the lui is found too:
+ * symbol below 0x8000 gets a zero high half. The game's texture ids are such symbols (`AssetSym_0D0F` of
+ * include/assetids.h; conker/assetsyms.us.txt has `AssetSym_0D0F = 0xD0F`). A pair whose low half sits behind a branch of the lui is found too:
  * the scan follows the register for `window` instructions, until something else writes it.
  */
 export function linkConstants(c: MaskedCode, window = 16): LinkConstant[] {
