@@ -38,7 +38,6 @@ game/Event/TimedEvent/timedevent
 game/Game/MainLoop/mainloop
 game/Hud/HudOverlay/hudoverlay
 game/Hud/PlayerOverlay/playeroverlay
-game/Level/LevelModels/levelmodels
 game/Mp/MpGame/mpgame
 game/Mp/Race/race
 game/Particle/ActorEmitter/actoremitter

@@ -902,14 +902,3 @@ s32 level_findTextureByAddr(s32 addr) {
     }
     return -1;
 }
-
-void func_150039B0(s32 levelId) {
-}
-
-/* Sets gMeshTriMaterials to 8 bytes past `materials` (past the material block's header), or to NULL when `materials` is NULL. */
-void level_setMeshTriMaterials(s32 *materials) {
-    gMeshTriMaterials = (u32 *)materials;
-    if (gMeshTriMaterials != NULL) {
-        gMeshTriMaterials += 2;
-    }
-}

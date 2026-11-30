@@ -11,6 +11,7 @@
  * that these files define, grouped by file in address order:
  *   game/Level/LevelTints/leveltints.c
  *   game/Level/LevelModels/levelmodels.c
+ *   game/Level/MeshMaterials/meshmaterials.c
  *   game/Level/LevelObjects/levelobjects.c
  *   game/Level/ZoneSpray/zonespray.c
  *   game/Level/LevelSetupReset/levelsetupreset.c
@@ -148,6 +149,8 @@ void level_readTextureSizes(void);
 void level_buildCollisionTris(s32 unused);
 void level_buildCollisionQuadTrees(void);
 s32 level_findTextureByAddr(s32 addr);
+
+/* game/Level/MeshMaterials/meshmaterials.c */
 void func_150039B0(s32 levelId);
 void level_setMeshTriMaterials(s32 *materials);
 

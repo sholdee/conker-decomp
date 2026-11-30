@@ -588,8 +588,8 @@ level_readTextureSizes	0x15003570	248	game	c		build/src/game/Level/LevelModels/l
 level_buildCollisionTris	0x15003668	568	game	c		build/src/game/Level/LevelModels/levelmodels.c.o
 level_buildCollisionQuadTrees	0x150038A0	108	game	c		build/src/game/Level/LevelModels/levelmodels.c.o
 level_findTextureByAddr	0x1500390C	164	game	c		build/src/game/Level/LevelModels/levelmodels.c.o
-func_150039B0	0x150039B0	12	game	c		build/src/game/Level/LevelModels/levelmodels.c.o
-level_setMeshTriMaterials	0x150039BC	36	game	c		build/src/game/Level/LevelModels/levelmodels.c.o
+func_150039B0	0x150039B0	12	game	c		build/src/game/Level/MeshMaterials/meshmaterials.c.o
+level_setMeshTriMaterials	0x150039BC	36	game	c		build/src/game/Level/MeshMaterials/meshmaterials.c.o
 level_spawnObjects	0x150039E0	2964	game	c		build/src/game/Level/LevelObjects/levelobjects.c.o
 func_15004574	0x15004574	72	game	c		build/src/game/Level/LevelObjects/levelobjects.c.o
 func_150045BC	0x150045BC	8	game	c		build/src/game/Level/LevelObjects/levelobjects.c.o

@@ -338,6 +338,7 @@ segments:
       - [0x2DF70, c, game/Collision/MapBackground/mapbackground]
       - [0x2E910, c, game/Collision/QuadTree/quadtree]
       - [0x305D0, c, game/Level/LevelModels/levelmodels]
+      - [0x30E60, c, game/Level/MeshMaterials/meshmaterials]
       - [0x30E90, c, game/Level/LevelObjects/levelobjects]
       - [0x32200, c, game/Model/ActorQuadAlloc/actorquadalloc]
       - [0x322B0, c, game/Model/PartsReset/partsreset]
