@@ -37,7 +37,7 @@ extern void *gSkyData;
 extern Vtx *gSkyQuadVtx[4][2];
 extern u8 gBackgroundColour[3];
 extern u8 D_800DBEAB;
-extern u8 D_800DBEAC;
+extern u8 gSkyReplaceTiles;
 extern Mtx *gSkyMatrices;
 extern s32 *gSkyTextureSets[];
 Gfx *env_drawSky(Gfx *gfx, s32 levelId);
@@ -61,9 +61,9 @@ Gfx *env_drawSkybox(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw, f32 roll,
 /* game/Env/Fog/fog.c */
 extern s8 gHasLevelFogPreset;     /* 1 when the level has its own fog preset */
 extern u8 gFogColour[4];  /* the active fog: colour */
-extern u16 D_800DD2E8;
+extern u16 gFogEnd;
 extern u16 D_800DD2EA;
-extern u16 D_800DD2EC;
+extern u16 gFogStart;
 extern u16 D_800DD2EE;
 extern s16 gFogBlend;    /* blend of the last env_blendFog call */
 extern s16 gFogNear;    /* near plane */

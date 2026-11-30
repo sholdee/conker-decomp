@@ -49,7 +49,7 @@ typedef struct SeqFileEntry {
 u64 *gAltUcodeData;
 OSScTask *gCurGfxTask;
 OSScTask gGfxTasks[2];
-s32 D_800BEB98;
+s32 gUcodeNearClip;
 u64 *gUcodeData; // RSP ucode data, right after its text in gUcodeText
 u8 gStartWithMainUcode;
 s32 gDisplayListLimit;
@@ -277,7 +277,7 @@ void cutscene_loadMicrocodes(void) {
     } else {
         altOffset = 4;
     }
-    if (D_800BEB98 == 1) {
+    if (gUcodeNearClip == 1) {
         ucode += 2;
     }
     if ((ucode != gLoadedUcode) || (altOffset != gLoadedAltUcodeOffset)) {

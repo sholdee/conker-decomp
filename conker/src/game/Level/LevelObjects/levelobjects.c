@@ -231,7 +231,7 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
         }
         if (!found) {
             texture_resolveDl(obj->displayList, 0, 1, 0x3F, 0);
-            level_rebaseDlMatrices((DlCommand *)obj->displayList, (u32)model);
+            level_rebaseDlNormals((DlCommand *)obj->displayList, (u32)model);
         }
     }
     for (i = 0; i < gWorldObjectCount; i++) {
@@ -488,7 +488,7 @@ s32 level_findFreeObjectId(s32 fromTop) {
     return id;
 }
 /* Rebases the segment-relative (below 0x80000000) matrix addresses of a display list's G_MOVEMEMs by `base`. */
-void level_rebaseDlMatrices(DlCommand *dl, u32 base) {
+void level_rebaseDlNormals(DlCommand *dl, u32 base) {
     s32 i = 0;
     DlCommand *p = dl;
     s8 cmd;

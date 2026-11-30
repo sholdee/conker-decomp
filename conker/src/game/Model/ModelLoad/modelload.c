@@ -10,10 +10,10 @@ s32 *gModelVtxIndices[187];                 // per model: first vertex of each p
 u16 gModelVtxIndexCounts[187];                  // per model: part count
 Gfx **gModelDlParts[187];                // per model: display-list parts (ModelHeader dlists)
 u16 gModelDlPartCounts[187];                  // per model: display-list part count
-Gfx **D_800C48F0[187];                // per model: display list table (ModelHeader dlists2)
+Gfx **gModelShadowDlParts[187];                // per model: display list table (ModelHeader dlists2)
 void *gModelBones[187];                // per model: bone table (16-byte entries)
 u16 gModelBoneCounts[187];                  // per model: bone count
-void *D_800C5048[187];                // per model: ModelHeader unk20
+void *gModelNormals[187];                // per model: ModelHeader unk20
 ObjTexture *gModelTextures[187];          // per model: texture table
 u16 gModelTextureCounts[187];                  // per model: texture count
 u16 gModelVertexCounts[187];                  // per model: vertex count
@@ -45,9 +45,9 @@ typedef struct ModelHeader {
     /* 0x14 */ u32 bonesSize;
     /* 0x18 */ ObjTexture *textures; // gModelTextures
     /* 0x1C */ u32 texturesSize;
-    /* 0x20 */ void *unk20; // D_800C5048
+    /* 0x20 */ void *unk20; // gModelNormals
     /* 0x24 */ u32 unk24;
-    /* 0x28 */ Gfx **dlists2; // D_800C48F0
+    /* 0x28 */ Gfx **dlists2; // gModelShadowDlParts
     /* 0x2C */ u32 dlists2Size;
     /* 0x30 */ u8 *levelChannels; // per model: the bone channels of bone_addLevelCommands (entries 0 and 1), read by model_getLevelChannel
     /* 0x34 */ u32 levelChannelsSize;
@@ -92,10 +92,10 @@ s32 model_load(s32 id, s32 arg1, SpawnRecord *def, s32 loadTextures, s32 flags) 
     gModelData[id] = (u8 *)(hdr + 1);
     gModelVtxIndices[id] = hdr->vtxIndices;
     gModelDlParts[id] = hdr->dlists;
-    D_800C48F0[id] = hdr->dlists2;
+    gModelShadowDlParts[id] = hdr->dlists2;
     gModelBones[id] = hdr->bones;
     gModelTextures[id] = hdr->textures;
-    D_800C5048[id] = hdr->unk20;
+    gModelNormals[id] = hdr->unk20;
     gModelVtxIndexCounts[id] = hdr->vtxIndicesSize / sizeof(s32);
     // the vertices run up to the next section present
     if (gModelVtxIndices[id] != NULL) {
@@ -111,8 +111,8 @@ s32 model_load(s32 id, s32 arg1, SpawnRecord *def, s32 loadTextures, s32 flags) 
     }
     n = hdr->dlists2Size / sizeof(Gfx *);
     for (i = 0; i < n; i++) {
-        model_relocateOffset((s32 *)&D_800C48F0[id][i], (s32)hdr);
-        model_relocateDisplayList((s8 *)D_800C48F0[id][i], (s32)hdr);
+        model_relocateOffset((s32 *)&gModelShadowDlParts[id][i], (s32)hdr);
+        model_relocateDisplayList((s8 *)gModelShadowDlParts[id][i], (s32)hdr);
     }
     gModelTextureCounts[id] = hdr->texturesSize / sizeof(ObjTexture);
     gModelBoneCounts[id] = hdr->bonesSize / 16;

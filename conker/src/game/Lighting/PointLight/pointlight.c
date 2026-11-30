@@ -82,7 +82,7 @@ PointLight *light_allocPointLight(void) {
 }
 
 /* Wrapper for light_createPointLight. */
-PointLight *func_1515D5AC(s32 x, s32 y, s32 z, s32 radius, s32 r, s32 g, s32 b, s32 arg7, s32 disabled, u8 group) {
+PointLight *light_createZonePointLight(s32 x, s32 y, s32 z, s32 radius, s32 r, s32 g, s32 b, s32 arg7, s32 disabled, u8 group) {
     return light_createPointLight(x, y, z, radius, r, g, b, arg7, disabled, group);
 }
 

@@ -12,7 +12,7 @@
 
 u32 gEngineFrame;
 
-extern u8 D_8002C960[];
+extern u8 gAudioUcodeData[];
 extern s32 gMp3Requests[16][4];
 extern u32 gMp3RequestCount;
 s32 audiomgr_loadedBanks(void);
@@ -31,7 +31,7 @@ EXPORT("ae_ucodeText") u8 *ae_ucodeText(void) {
 
 /* Where the host writes the microcode data (up to 0x1000 bytes) before ae_init. */
 EXPORT("ae_ucodeData") u8 *ae_ucodeData(void) {
-    return D_8002C960;
+    return gAudioUcodeData;
 }
 
 /* viClock: VI_NTSC_CLOCK or VI_PAL_CLOCK. fieldsPerKilosecond: 59940 (NTSC) or 50000 (PAL). */

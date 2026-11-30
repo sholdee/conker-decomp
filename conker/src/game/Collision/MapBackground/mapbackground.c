@@ -263,8 +263,8 @@ void collision_initMapBackground(s32 levelId) {
         env_initStars();
     }
     if (gTaskDoneBits[0x14] & 1) {
-        D_800DBEAC = 1;
+        gSkyReplaceTiles = 1;
     } else {
-        D_800DBEAC = 0;
+        gSkyReplaceTiles = 0;
     }
 }

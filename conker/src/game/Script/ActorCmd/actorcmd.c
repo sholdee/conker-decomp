@@ -225,7 +225,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         if (OBJ_INDEX(obj) >= 0 && OBJ_INDEX(obj) < gPlayerCount) {
             player_setStat(OBJ_INDEX(obj), 10, cmd->a[0].w);
         }
-        D_800BE3E4 = player_getStat(OBJ_INDEX(obj), 6);
+        gSavedScore = player_getStat(OBJ_INDEX(obj), 6);
     }
         break;
     case 0x63: {
@@ -234,7 +234,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         if (OBJ_INDEX(obj) >= 0 && OBJ_INDEX(obj) < gPlayerCount) {
             player_setStat(OBJ_INDEX(obj), 9, cmd->a[0].w);
         }
-        D_800BE3E4 = player_getStat(OBJ_INDEX(obj), 6);
+        gSavedScore = player_getStat(OBJ_INDEX(obj), 6);
     }
         break;
     case 0x64: {

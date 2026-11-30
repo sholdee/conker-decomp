@@ -133,10 +133,10 @@ extern u16 gMp3LastTrack; /* the track last started */
 /* game/Audio/Mp3Voice/mp3voice.c */
 void mp3_initVoice(ALHeap *arg0);
 
-/* game/Audio/Mp3Player/mp3player.c: the streaming music player (StreamVoice D_800E0D80) */
-extern StreamVoice D_800E0D80; /* the streaming music player's voice */
-extern s32 *D_800E0E20;        /* Huffman table pointers, relocated by D_800E0E28 */
-extern void *D_800E0E28;       /* the Huffman table data */
+/* game/Audio/Mp3Player/mp3player.c: the streaming music player (StreamVoice gStreamVoice) */
+extern StreamVoice gStreamVoice; /* the streaming music player's voice */
+extern s32 *gMp3HuffTreeRoots;        /* Huffman table pointers, relocated by gMp3HuffTrees */
+extern void *gMp3HuffTrees;       /* the Huffman table data */
 void mp3_playStream(s32 data, s32 size);
 void mp3_stop(void);
 void mp3_pause(void);

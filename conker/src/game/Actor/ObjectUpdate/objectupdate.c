@@ -589,9 +589,9 @@ Gfx *actor_emitModel(Gfx *gdl, s32 index, s32 player, void *model, s32 alpha, s3
     actor_getDrawColours(actor, player, alpha, colour, &primR, &primG, &primB, &envR, &envG, &envB, &fogR, &fogG, &fogB,
                   &fogA);
     if (mode == 5) {
-        gSPSegment(gdl++, 8, D_800832C0);
+        gSPSegment(gdl++, 8, gModelShadowRenderModes);
     } else if (mode == 3) {
-        gSPSegment(gdl++, 8, D_800832C0);
+        gSPSegment(gdl++, 8, gModelShadowRenderModes);
     } else if (alpha < 0xFF) {
         gSPSegment(gdl++, 8, gModelXluRenderModes);
     } else {
@@ -653,8 +653,8 @@ Gfx *actor_emitModel(Gfx *gdl, s32 index, s32 player, void *model, s32 alpha, s3
                 colourSet = 1;
             }
             if (mode == 3) {
-                if (D_800C48F0[id] != NULL) {
-                    gSPDisplayList(gdl++, D_800C48F0[id][i]);
+                if (gModelShadowDlParts[id] != NULL) {
+                    gSPDisplayList(gdl++, gModelShadowDlParts[id][i]);
                     continue;
                 }
             } else {
@@ -725,8 +725,8 @@ void actor_getFogAlpha(actor, colour, player)
         last = 0.001000000047f;
     }
     step = (first - last) * 0.001000000047f;
-    near = D_800DD2E8 * step + last;
-    far = D_800DD2EC * step + last;
+    near = gFogEnd * step + last;
+    far = gFogStart * step + last;
     math_transformPointW(gSpriteViewMtx[player], actor->xpos, actor->ypos, actor->zpos, &x, &y, &z, &w);
     w = (w != 0.0f) ? 1.0f / w : 0.001000000047f;
     if (w < 0) { // matching: integer zeros here; 0.0f literals share the 1.0f register differently

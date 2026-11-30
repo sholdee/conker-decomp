@@ -2180,7 +2180,7 @@ typedef struct {
 /* Summary of one of the three save files the player can pick. */
 typedef struct SaveSlotInfo {
     /* 0x00 */ s32 playTime;   /* gPlayTime, in seconds */
-    /* 0x04 */ u32 score;      /* D_800BE3E4, the player's score as saved */
+    /* 0x04 */ u32 score;      /* gSavedScore, the player's score as saved */
     /* 0x08 */ s32 sequence;   /* incremented on every save, -1 when the slot is empty */
     /* 0x0C */ u8 checkpointLevel; /* gCheckpointLevel */
     /* 0x0D */ u8 flagCount;   /* number of bits set in the 27 bytes at gTaskDoneBits */
@@ -2549,7 +2549,7 @@ typedef struct RopeSpawn {
     /* 0x21 */ u8 pad21[3];
 } RopeSpawn; /* size 0x24 */
 
-/* The streaming music player's voice (D_800E0D80; set up by game/Audio/Mp3Voice/mp3voice, run by
+/* The streaming music player's voice (gStreamVoice; set up by game/Audio/Mp3Voice/mp3voice, run by
  * game/Audio/Mp3Player/mp3player). It carries its own copy of the libaudio envmixer parameter block
  * at the offsets N_PVoice uses for em_state onwards (pan at 0x0C, volume at 0x0E, cvolL/cvolR,
  * the two rate pairs, the two targets), and from 0x30 a low-pass filter laid out as LowPass is up
@@ -3582,7 +3582,7 @@ typedef struct {
         } face;      /* type 0xC */
         struct {
             /* 0x4 */ s8 action;  /* 0 create, 1 remove, 2 set seg6Id, 3 set seg7Id */
-            /* 0x5 */ s8 texture; /* actions 2 and 3: index into D_80090214 (texture ids) */
+            /* 0x5 */ s8 texture; /* actions 2 and 3: index into gCutsceneAttachTexIds (texture ids) */
             /* 0x6 */ s16 unk6;
         } partSet;   /* type 0xD */
         struct {

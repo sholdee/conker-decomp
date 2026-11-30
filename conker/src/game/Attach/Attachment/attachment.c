@@ -906,9 +906,9 @@ void attach_applyOwnerEffects(ModelAttachment *att, Actor *owner) {
         break;
     case 0x8D:
         if (player_getStat(0, 6) < 100) {
-            att->seg6Id = D_80090228;
+            att->seg6Id = gAttachCashLowTexId;
         } else {
-            att->seg6Id = D_8009022C;
+            att->seg6Id = gAttachCashHighTexId;
         }
         break;
     case 0x82:
@@ -990,7 +990,7 @@ void attach_undoOwnerEffects(ModelAttachment *att) {
     }
 }
 
-/* Hook: cycles seg6Id back and forth through the three D_800902BC entries, one step per call. */
+/* Hook: cycles seg6Id back and forth through the three gAttachCycleTexIds entries, one step per call. */
 s32 attach_hookCycleTexture(ModelAttachment *att, Actor *owner) {
     s32 step;
 
@@ -998,7 +998,7 @@ s32 attach_hookCycleTexture(ModelAttachment *att, Actor *owner) {
     if (step >= 3) {
         step = 5 - step;
     }
-    att->seg6Id = D_800902BC[step];
+    att->seg6Id = gAttachCycleTexIds[step];
     att->hookState++;
     if (att->hookState >= 6) {
         att->hookState = 0;
@@ -2518,14 +2518,14 @@ s32 func_1503378C(ModelAttachment *att, Actor *owner) {
 }
 
 
-/* Hook: toggles seg6Id between the two D_800902FC entries every 16 ticks. */
+/* Hook: toggles seg6Id between the two gAttachToggleTexIds entries every 16 ticks. */
 s32 attach_hookToggleTexture(ModelAttachment *att, Actor *owner) {
     att->hookState += gFrameTicks;
     if (att->hookState >= 16) {
         att->hookState = 0;
         att->hookState2 ^= 1;
     }
-    att->seg6Id = D_800902FC[att->hookState2];
+    att->seg6Id = gAttachToggleTexIds[att->hookState2];
     return 0;
 }
 

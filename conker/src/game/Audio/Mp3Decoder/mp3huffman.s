@@ -111,10 +111,10 @@ glabel mp3_decodeBigValues
     /* 225E74 151F89C4 AFBF002C */  sw         $ra, 0x2C($sp)
     /* 225E78 151F89C8 8CA80000 */  lw         $t0, 0x0($a1)
     /* 225E7C 151F89CC 00068080 */  sll        $s0, $a2, 2
-    /* 225E80 151F89D0 3C09800E */  lui        $t1, %hi(D_800E0E20)
-    /* 225E84 151F89D4 8D290E20 */  lw         $t1, %lo(D_800E0E20)($t1)
-    /* 225E88 151F89D8 3C15800E */  lui        $s5, %hi(D_800E0E24)
-    /* 225E8C 151F89DC 8EB50E24 */  lw         $s5, %lo(D_800E0E24)($s5)
+    /* 225E80 151F89D0 3C09800E */  lui        $t1, %hi(gMp3HuffTreeRoots)
+    /* 225E84 151F89D4 8D290E20 */  lw         $t1, %lo(gMp3HuffTreeRoots)($t1)
+    /* 225E88 151F89D8 3C15800E */  lui        $s5, %hi(gMp3HuffLookup)
+    /* 225E8C 151F89DC 8EB50E24 */  lw         $s5, %lo(gMp3HuffLookup)($s5)
     /* 225E90 151F89E0 02098020 */  add        $s0, $s0, $t1 /* handwritten instruction */
     /* 225E94 151F89E4 8E100000 */  lw         $s0, 0x0($s0)
     /* 225E98 151F89E8 8FB10040 */  lw         $s1, 0x40($sp)
@@ -230,10 +230,10 @@ glabel mp3_decodeCount1
     /* 22602C 151F8B7C AFBF002C */  sw         $ra, 0x2C($sp)
     /* 226030 151F8B80 8CA80000 */  lw         $t0, 0x0($a1)
     /* 226034 151F8B84 00068080 */  sll        $s0, $a2, 2
-    /* 226038 151F8B88 3C09800E */  lui        $t1, %hi(D_800E0E20)
-    /* 22603C 151F8B8C 8D290E20 */  lw         $t1, %lo(D_800E0E20)($t1)
-    /* 226040 151F8B90 3C15800E */  lui        $s5, %hi(D_800E0E24)
-    /* 226044 151F8B94 8EB50E24 */  lw         $s5, %lo(D_800E0E24)($s5)
+    /* 226038 151F8B88 3C09800E */  lui        $t1, %hi(gMp3HuffTreeRoots)
+    /* 22603C 151F8B8C 8D290E20 */  lw         $t1, %lo(gMp3HuffTreeRoots)($t1)
+    /* 226040 151F8B90 3C15800E */  lui        $s5, %hi(gMp3HuffLookup)
+    /* 226044 151F8B94 8EB50E24 */  lw         $s5, %lo(gMp3HuffLookup)($s5)
     /* 226048 151F8B98 02098020 */  add        $s0, $s0, $t1 /* handwritten instruction */
     /* 22604C 151F8B9C 8E100000 */  lw         $s0, 0x0($s0)
     /* 226050 151F8BA0 8FB20040 */  lw         $s2, 0x40($sp)

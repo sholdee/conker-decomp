@@ -52,7 +52,7 @@ extern s16 gLayoutViewCentres[4][5][2]; // the centre (x, y) of each view, by sc
 extern f32 gTwoPlayerWidthScale; // the width scale of the two-player layout
 extern Gfx gModelXluRenderModes[24][2]; // render mode tables for segment 8
 extern Gfx gModelOpaRenderModes[24][2];
-extern Gfx D_800832C0[24][2];
+extern Gfx gModelShadowRenderModes[24][2];
 extern Gfx gModelXluNoZRenderModes[24][2];
 extern Gfx gModelOpaNoZRenderModes[24][2];
 extern Gfx gEffectXluRenderModes[24][2];

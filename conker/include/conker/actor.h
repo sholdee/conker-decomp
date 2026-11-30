@@ -366,8 +366,8 @@ void func_1507DB34(void);
 void func_1507DB3C(void);
 void actor_breakIntoParts(Actor *actor, s32 kind);
 void func_1507DB64(void);
-Gfx *func_1507DB6C(Gfx *gfx, s32 player);
-extern u8 D_D0F; // texture id 0xD0F as a symbol (undefined_syms.us.txt): func_1507DB6C passes its address
+Gfx *actor_drawEliminatedSquare(Gfx *gfx, s32 player);
+extern u8 D_D0F; // texture id 0xD0F as a symbol (undefined_syms.us.txt): actor_drawEliminatedSquare passes its address
 void actor_applyHeadShot(Actor *actor);
 void actor_applyPartHit(Actor *actor, s32 part);
 void actor_startSpawnCutscene(s32 resource, s32 arg1);

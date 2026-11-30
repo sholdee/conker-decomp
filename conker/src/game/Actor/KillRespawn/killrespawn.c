@@ -552,7 +552,7 @@ void actor_breakIntoParts(Actor *actor, s32 kind) {
 void func_1507DB64(void) {
 }
 
-/* Sets up the textured square of func_1507DB6C. */
+/* Sets up the textured square of actor_drawEliminatedSquare. */
 static Gfx gEliminatedSquareDl[] = {
     gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),
     gsDPPipeSync(),
@@ -565,7 +565,7 @@ static Gfx gEliminatedSquareDl[] = {
  * player's gTakeoverPlayers bit is set the square shrinks each frame and, once gone, the bit is cleared; otherwise it
  * grows back to its full size.
  */
-Gfx *func_1507DB6C(Gfx *gfx, s32 player) {
+Gfx *actor_drawEliminatedSquare(Gfx *gfx, s32 player) {
     s32 texture;
     s32 size;
     RenderView *view;

@@ -3,9 +3,9 @@
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c); conker/env.h describes it. */
 s8 gHasLevelFogPreset;
 u8 gFogColour[4];
-u16 D_800DD2E8;
+u16 gFogEnd;
 u16 D_800DD2EA;
-u16 D_800DD2EC;
+u16 gFogStart;
 u16 D_800DD2EE;
 s16 gFogBlend;
 s16 gFogNear;
@@ -95,9 +95,9 @@ void env_blendFog(s32 from, s32 to, s32 levelId, s32 blend, s32 dest) {
     gFogBlend = blend;
     if (dest == -1) {
         outColour = gFogColour;
-        out4 = &D_800DD2EC;
+        out4 = &gFogStart;
         out6 = &D_800DD2EE;
-        out8 = &D_800DD2E8;
+        out8 = &gFogEnd;
         outA = &D_800DD2EA;
         outC = &gFogNear;
         outE = &gFogFar;

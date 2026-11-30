@@ -208,7 +208,7 @@ void *light_allocAmbients(void);
 void *light_allocGfxLights(s32 count);
 void light_setAmbient(s32 r, s32 g, s32 b, u8 priority);
 PointLight *light_allocPointLight(void);
-PointLight *func_1515D5AC(s32 x, s32 y, s32 z, s32 radius, s32 r, s32 g, s32 b, s32 arg7, s32 disabled, u8 group);
+PointLight *light_createZonePointLight(s32 x, s32 y, s32 z, s32 radius, s32 r, s32 g, s32 b, s32 arg7, s32 disabled, u8 group);
 PointLight *light_createPointLight(s32 x, s32 y, s32 z, s32 radius, s32 r, s32 g, s32 b, s32 arg7, s32 disabled, u8 group); /* light_freePointLight frees it */
 void light_clearPlayerMasks(void);
 void func_1515D6C8(void);

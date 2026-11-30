@@ -72,13 +72,13 @@ Acmd *n_alEnvmixerPull(N_PVoice *f, s32 sampleOffset, Acmd *p) {
                 e->em_volume = startVol;
                 e->em_pan = startParam->pan;
                 e->em_dryamt = n_eqpower[startParam->fxMix & 0x7F] & 0xFFFC;
-                if (D_800428C0 != 0) {
+                if (gOutputSurround != 0) {
                     e->em_dryamt |= startParam->fxMix >> 7;
                 }
                 e->em_wetamt = n_eqpower[127 - (startParam->fxMix & 0x7F)] & 0xFFFC;
-                if (D_800428C2 != 0) {
+                if (gOutputNarrowPan != 0) {
                     e->em_pan = (e->em_pan >> 1) + 32;
-                } else if (D_800428C1 != 0) {
+                } else if (gOutputMono != 0) {
                     e->em_pan = AL_PAN_CENTER;
                 }
                 if (startParam->samples != 0) {
@@ -117,9 +117,9 @@ Acmd *n_alEnvmixerPull(N_PVoice *f, s32 sampleOffset, Acmd *p) {
                     e->em_cvolR = 1;
                 }
                 if (e->em_ctrlList->type == AL_FILTER_SET_PAN) {
-                    if (D_800428C2 != 0) {
+                    if (gOutputNarrowPan != 0) {
                         e->em_pan = ((s16)e->em_ctrlList->data.i >> 1) + 32;
-                    } else if (D_800428C1 != 0) {
+                    } else if (gOutputMono != 0) {
                         e->em_pan = AL_PAN_CENTER;
                     } else {
                         e->em_pan = e->em_ctrlList->data.i;
@@ -135,7 +135,7 @@ Acmd *n_alEnvmixerPull(N_PVoice *f, s32 sampleOffset, Acmd *p) {
                 if (e->em_ctrlList->type == AL_FILTER_SET_FXAMT) {
                     if (((e->em_dryamt & 1) ^ (e->em_wetamt & 1) ^
                          ((e->em_ctrlList->data.i + 1) >> 7)) != 0) {
-                        if (D_800428C0 != 0) {
+                        if (gOutputSurround != 0) {
                             if (e->em_pan > AL_PAN_CENTER) {
                                 e->em_dryamt ^= 1;
                                 if (e->em_pan < 111) {

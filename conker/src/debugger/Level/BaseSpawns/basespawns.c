@@ -14,7 +14,7 @@
  */
 
 /* The base records of most levels: ROM D_1A33F0 .. D_1A34E0. */
-const SpawnRecord D_16004968[5] = {
+const SpawnRecord gBaseSpawnRecords[5] = {
     { 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0xB8, 0, 0, 0, 0, { 0 },
       0x44, 0xFF, 0xFF, { 0 }, 0.5f, 0.5f, 1, 0, 0, 0, 0xFF, 0 },
     { 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0xB8, 0, 0, 0, 0, { 0 },

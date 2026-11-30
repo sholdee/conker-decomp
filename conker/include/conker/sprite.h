@@ -268,7 +268,7 @@ extern u8 gBillboardAnimCounter; /* billboard animation counter */
 extern s32 gLevelSpriteCount; /* number of sprites in gLevelSprites */
 s32 sprite_animJitterHeight(LevelSprite *pos, Vtx *vtx, s32 *phase, u8 *alpha);
 s32 sprite_animFadeOffset(LevelSprite *pos, Vtx *vtx, s32 *phase, u8 *alpha);
-s32 func_1517B7A8(LevelSprite *pos, Vtx *vtx, s32 *phase, u8 *alpha);
+s32 sprite_animHoldFrame3(LevelSprite *pos, Vtx *vtx, s32 *phase, u8 *alpha);
 s32 sprite_animHop(LevelSprite *pos, Vtx *vtx, s32 *phase, u8 *alpha);
 void sprite_sortLevelSprites(s32 first, s32 last);
 void sprite_buildLevelSprites(s32 x, s32 y, s32 z, s32 radius, f32 angle, s32 fadeX, s32 fadeY, s32 fadeZ);

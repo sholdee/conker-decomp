@@ -15,7 +15,7 @@
 /* ---- memory that the linker script provides on the console ---------------------------------------- */
 
 /* The audio heap's memory (src: init/Audio/SeqPlayer/seqplayer.c:audio_init, alHeapInit). */
-u8 D_80044B20[0x3E000] __attribute__((aligned(16)));
+u8 gAudioHeapMemory[0x3E000] __attribute__((aligned(16)));
 
 /* rspboot (0xD0 bytes) and the audio microcode text right after it, as in ROM. audiomgr.c points the task
  * at both (see audiomgr_unit.c). The text is longer than IMEM: rspboot loads its first 0xF80 bytes, and
@@ -25,7 +25,7 @@ u8 gUcodeImage[0x2000] __attribute__((aligned(16)));
 
 /* The audio microcode data, as in ROM: SP_UCODE_DATA_SIZE bytes that rspboot loads, then tables that the
  * second part of the microcode loads itself. */
-u8 D_8002C960[0x1000] __attribute__((aligned(16)));
+u8 gAudioUcodeData[0x1000] __attribute__((aligned(16)));
 
 /* ---- scheduler and debugger ------------------------------------------------------------------------ */
 
@@ -46,10 +46,10 @@ void debug_fatalTrap(void) {
 
 /* ---- the MP3 player (game/Audio/Mp3Player, init/Audio/Mp3Stream): not part of this build -----------
  * TEMPORARY stand-in. The voice/MP3 worker owns that code. n_alMainBusPull asks mp3_pullFrame for a frame
- * only while D_800E0D80.unk84 is not 0, and it stays 0 here. A sequence can start an MP3 track
+ * only while gStreamVoice.unk84 is not 0, and it stays 0 here. A sequence can start an MP3 track
  * (init/Audio/SeqCtrl/seqctrl.c); the request is recorded so a host can play the track itself. */
 
-StreamVoice D_800E0D80;
+StreamVoice gStreamVoice;
 
 s32 gMp3Requests[16][4]; /* id, volume, pan, audio frame */
 u32 gMp3RequestCount;
@@ -59,9 +59,9 @@ extern u32 gEngineFrame;
  * heap is at the console's offset (0x4A0 bytes in all; scripts/acmd-console.ts measures the same).
  * src: init/Audio/Mp3Stream/mp3stream.c:mp3_initStream, game/Audio/Mp3Voice/mp3voice.c:mp3_initVoice */
 void mp3_initStream(ALHeap *heap) {
-    D_800E0D80.unk8 = alHeapDBAlloc(NULL, 0, heap, 1, 0x50);
-    D_800E0D80.unk74[0] = alHeapDBAlloc(NULL, 0, heap, 1, 0x440);
-    D_800E0D80.unk5C = alHeapDBAlloc(NULL, 0, heap, 1, 8);
+    gStreamVoice.unk8 = alHeapDBAlloc(NULL, 0, heap, 1, 0x50);
+    gStreamVoice.unk74[0] = alHeapDBAlloc(NULL, 0, heap, 1, 0x440);
+    gStreamVoice.unk5C = alHeapDBAlloc(NULL, 0, heap, 1, 8);
 }
 
 s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {

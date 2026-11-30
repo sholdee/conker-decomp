@@ -380,7 +380,7 @@ s32 audio_handleFrame(AudioInfo *info, AudioInfo *lastInfo) {
     t->list.t.ucode_boot_size = (s32)rspbootTextEnd - (s32)rspbootTextStart;
     t->list.t.flags = 0;
     t->list.t.ucode = (u64 *)((u8 *)rspbootTextStart + 0xD0); /* aspMain text follows rspboot */
-    t->list.t.ucode_data = (u64 *)D_8002C960;
+    t->list.t.ucode_data = (u64 *)gAudioUcodeData;
     t->list.t.ucode_data_size = SP_UCODE_DATA_SIZE;
     t->list.t.yield_data_ptr = NULL;
     t->list.t.yield_data_size = OS_YIELD_AUDIO_SIZE;

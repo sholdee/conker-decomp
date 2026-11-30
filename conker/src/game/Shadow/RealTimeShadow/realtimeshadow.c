@@ -871,7 +871,7 @@ Gfx *shadow_drawRealTime(Gfx *gfx, s32 view) {
             modelId = movement_obj[i].character_type;
             modelSub = 0;
         }
-        if (D_800C48F0[modelId] == NULL) {
+        if (gModelShadowDlParts[modelId] == NULL) {
             continue;
         }
         if (shadow_getObjectBounds(i, view, &halfX, &halfY, &halfZ) == 0) {

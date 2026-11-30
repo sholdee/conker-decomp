@@ -155,7 +155,7 @@ void level_relocateDl(DlCommand *dl, s32 offset, s32 matrixOffset);
 void level_clearObjectBlocks(void);
 void level_setObjectCullRadius(WorldObject *obj, ObjectSpawn *spawn);
 s32 level_findFreeObjectId(s32 fromTop);
-void level_rebaseDlMatrices(DlCommand *dl, u32 base);
+void level_rebaseDlNormals(DlCommand *dl, u32 base);
 
 /* game/Level/ZoneSpray/zonespray.c */
 s32 level_spawnZoneSpray(TriggerZone *zone);

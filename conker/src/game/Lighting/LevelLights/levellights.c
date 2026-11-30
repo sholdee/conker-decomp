@@ -96,7 +96,7 @@ void light_applyZone(s32 index) {
                     enabled = (zones[index].data1 >> 31) & 1;
                     callback = zones[index].data3 & 0xFFFF;
                     duration = (zones[index].data3 >> 16) & 0xFFFF;
-                    light = func_1515D5AC(x, y, z, settings, red, green, blue, strength, enabled, duration);
+                    light = light_createZonePointLight(x, y, z, settings, red, green, blue, strength, enabled, duration);
                     if (light != 0 && callback != 0) {
                         light_runCallback(light, callback);
                     }
