@@ -1,7 +1,7 @@
 #include <ultra64.h>
+#include "assetids.h"
 #include "structs.h"
-
-#define NUM_TEXTURES 7762
+#include "version.h"
 
 /* This file's .bss, defined before the headers declare the globals: IDO lays out .bss in the order
  * it first sees each name, and the static gLevelNormals lies between gLevelVertices and gVtxColorGroups. */
@@ -13,9 +13,9 @@ u8 *gVtxColorGroupCounts;
 u8 gVtxColorSetCount;
 s32 gLevelVertexCounts[4];
 LevelModelEntry *gLevelModels;
-s32 gTextureAddrs[NUM_TEXTURES];
-u16 gTextureSizes[NUM_TEXTURES];
-s8 gTextureLifetimes[NUM_TEXTURES];
+s32 gTextureAddrs[ASSET_COUNT];
+u16 gTextureSizes[ASSET_COUNT];
+s8 gTextureLifetimes[ASSET_COUNT];
 
 #include "conker/collision.h"
 #include "conker/game.h"
@@ -29,8 +29,8 @@ s8 gTextureLifetimes[NUM_TEXTURES];
 /* Per level (LevelHeader.assetList, 0 = none): a zero-terminated list of asset ids to load. */
 s32 *gLevelAssetLists[] = { NULL, gLevelAssetList1, gLevelAssetList2, gLevelAssetList3, gLevelAssetList4 };
 
-/* Per texture: the size of its compressed data in ROM. */
-const u16 gTextureRomSizes[NUM_TEXTURES] = {
+/* Per asset id: the size of its compressed data in ROM (0: no file). */
+const u16 gTextureRomSizes[ASSET_COUNT] = {
       137,  2202,    97,    96,   100,    98,    94,  2299,  2372,   549,   533,   522,
       522,   560,   526,   555,   549,   542,   531,   536,   538,   533,   515,   525,
       532,   538,   551,   544,   547,   542,   545,   542,   548,   522,   527,  1899,
@@ -216,7 +216,11 @@ const u16 gTextureRomSizes[NUM_TEXTURES] = {
      2511,  2108,  2710,  2487,  1928,  2651,  2241,  1878,  1789,  2902,  2908,  2694,
      2212,  2395,  2297,  2298,   314,   380,  2677,  2462,   821,  2336,  1586,  1944,
      2525,  1792,  1717,  2106,  2520,  2678,  2358,  1920,  1670,   255,  2179,  1698,
-     2002,   216,  2528,   336,   721,   702,  2125,  1403,  2261,  2046,  2070,  1759,
+     2002,   216,  2528,   336,   721,   702,
+#if VERSION == VERSION_EU
+      722,   715, /* EU's own files ASSET_EU_08B2 and ASSET_EU_08B3 */
+#endif
+     2125,  1403,  2261,  2046,  2070,  1759,
      1780,  1672,   563,   408,   563,   370,   336,   400,   839,   955,   813,  1515,
      1573,  1548,   425,   832,  1533,   839,  2337,  1479,  1846,  1935,  1755,  1753,
      1180,  1262,  1148,  1583,   550,  1598,  1560,   367,   572,   695,   789,   368,
@@ -772,7 +776,7 @@ void level_loadModels(s32 levelId) {
 s32 level_resetTextureTable(void) {
     s32 i;
 
-    for (i = 0; i < NUM_TEXTURES; i++) {
+    for (i = 0; i < ASSET_COUNT; i++) {
         gTextureAddrs[i] = -1;
         gTextureLifetimes[i] = 0;
     }
@@ -798,7 +802,7 @@ void level_readTextureSizes(void) {
 
     buf = allocate_memory(16, 1, 2, 0);
     romAddr = (u32)compressed_ROM_START;
-    for (i = 0; i < NUM_TEXTURES; i++) {
+    for (i = 0; i < ASSET_COUNT; i++) {
         if (romAddr & 1) {
             romAddr--;
             odd = 1;
@@ -891,7 +895,7 @@ void level_buildCollisionQuadTrees(void) {
 s32 level_findTextureByAddr(s32 addr) {
     s32 i;
 
-    for (i = 0; i < NUM_TEXTURES; i++) {
+    for (i = 0; i < ASSET_COUNT; i++) {
         if (addr == gTextureAddrs[i]) {
             return i;
         }

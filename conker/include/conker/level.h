@@ -2,6 +2,7 @@
 #define CONKER_LEVEL_H
 
 #include <ultra64.h>
+#include "assetids.h"
 #include "structs.h"
 #include "effects.h"
 
@@ -129,7 +130,7 @@ void level_initTintWaves();
 /* game/Level/LevelModels/levelmodels.c */
 extern s32 *gLevelAssetLists[]; // per level (LevelHeader.assetList): zero-terminated asset id list. The segment
                           // starts here; init/Boot/BootMain/bootmain first DMAs its 16-byte header in (word 0: compressed data offset).
-extern const u16 gTextureRomSizes[7762]; // per texture: compressed size
+extern const u16 gTextureRomSizes[ASSET_COUNT]; // per asset id: compressed size
 extern Gfx *gLevelDisplayLists[4]; // level display lists
 extern Vtx *gLevelVertices[4]; // level mesh vertices of the four level models (each display list follows its vertices)
 extern VtxColorGroup **gVtxColorGroups; // groups of each vertex color set
@@ -137,9 +138,9 @@ extern u8 *gVtxColorGroupCounts; // group count of each vertex color set
 extern u8 gVtxColorSetCount;
 extern s32 gLevelVertexCounts[4];
 extern LevelModelEntry *gLevelModels; // the current level's models
-extern s32 gTextureAddrs[7762]; // per texture: its address once loaded, or -1
-extern u16 gTextureSizes[7762]; // per texture: size
-extern s8 gTextureLifetimes[7762]; // per texture: frames left before it is freed (0 = not loaded)
+extern s32 gTextureAddrs[ASSET_COUNT]; // per texture: its address once loaded, or -1
+extern u16 gTextureSizes[ASSET_COUNT]; // per texture: size
+extern s8 gTextureLifetimes[ASSET_COUNT]; // per texture: frames left before it is freed (0 = not loaded)
 void level_rebaseVtxColorSet(s32 index, s32 base, s32 list);
 void level_loadModels(s32 levelId);
 s32 level_resetTextureTable(void);
