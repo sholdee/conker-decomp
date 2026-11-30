@@ -12,6 +12,7 @@
 #include "conker/screen.h"
 #include "conker/weapon.h"
 #include "conker/zone.h"
+#include "version.h"
 
 // Spawns one of several effects at the point gHitPointX, picked by obj's id. The splash hit reactions
 // (effect_hitReactSplash, effect_hitReactSmallSplash) call it. It also runs an anti-tamper check (below).
@@ -26,8 +27,9 @@ void effect_spawnHitSplash(Actor *obj, u8 small, u8 owner, s32 list) {
     pos.z = gHitPointZ;
     {
         /* Anti-tamper check: sums (XOR) the code of zone_updateActor, up to zone_isOutside, expects
-           0xA3C35D52; on a mismatch it writes a random value at a random offset from gPageSlots (the TLB
-           slot table that maps the game code). If what it calls or reads moves, the sum changes (tools/dyntrace switches it off).
+           0xA3C35D52 (EU 0xA3C3636E: the code there calls and reads other addresses); on a mismatch it
+           writes a random value at a random offset from gPageSlots (the TLB slot table that maps the game
+           code). If what it calls or reads moves, the sum changes (tools/dyntrace switches it off).
            effect_spawnImpactRing checksums this function. */
         u32 addr;
         u32 sum;
@@ -40,7 +42,11 @@ void effect_spawnHitSplash(Actor *obj, u8 small, u8 owner, s32 list) {
         for (; addr < end; addr += 4) {
             sum ^= *(u32 *)addr;
         }
+#if VERSION == VERSION_EU
+        if (sum != 0xA3C3636E) {
+#else
         if (sum != 0xA3C35D52) {
+#endif
             addr = (u32)&gPageSlots[(osGetCount() & 0xFF) * 8]; // matching: reuses addr's register
             *(s32 *)addr = osGetCount() & 0x3FFFF7;
         }
@@ -290,7 +296,11 @@ void effect_hitReactNone(Actor *self, Actor *other, u8 *result) {
 void effect_spawnHitScreenFade(s32 mode, Actor *self, Actor *other) {
     if (gHumanCount == 1 && self->playernumber == 0 && (D_800E9D00 & 8) && self->mv->unk1A0 == 0) {
         screen_spawnFade(mode, self, other);
+#if VERSION == VERSION_EU
+        self->mv->unk1A0 = 1000; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
         self->mv->unk1A0 = 1200;
+#endif
     }
 }
 
@@ -388,7 +398,11 @@ void effect_hitReactKill(Actor *self, Actor *other, u8 *result) {
         func_15145A50(other);
         actor_kill(other, 6);
         if (other->mv != NULL && other->mv->GrenadeThrowState != 0) {
+#if VERSION == VERSION_EU
+            actor_throwGrenade(other, 0);
+#else
             actor_throwGrenade(other);
+#endif
         }
         break;
     }

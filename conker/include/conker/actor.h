@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * Subsystem "actor": prototypes of the non-static functions and declarations of the globals
@@ -319,7 +320,11 @@ void actor_markRayTargetSniped(Actor *actor);
 void actor_runPending(void);
 s32 actor_getWaistOffsetToLinked(Actor *actor);
 s32 actor_turnWaist(Actor *actor, s32 buttons, s32 mask);
+#if VERSION == VERSION_EU
+void actor_throwGrenade(Actor *actor, s32 force);
+#else
 void actor_throwGrenade(Actor *actor);
+#endif
 Actor *actor_findLinked(Actor *actor, s32 id);
 s32 actor_tryStartBAction(Actor *actor, u16 anim, u16 flags, s32 action, s32 buttons);
 void actor_fireShot(Actor *actor, s32 kind);
