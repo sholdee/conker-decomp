@@ -1520,7 +1520,7 @@ s32 math_closestPointOnLine(Vec3f *start, Vec3f *dir, Vec3f *point, Vec3f *out, 
 void math_getActorAim(Actor *actor, Vec3f *target, Vec3f *dir, Vec3f *offsetDir, f32 pitchOffset) {
     s16 yaw;
     s16 pitch;
-    volatile f32 angle;
+    volatile f32 angle; // matching: see the round trip below
     f32 offsetPitchRad;
     f32 horizontal[1];
     f32 pitchDeg;

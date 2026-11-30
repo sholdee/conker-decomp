@@ -51,7 +51,7 @@ s16 *collision_buildTransformedUprightQuad(UprightQuad *particle, s16 viewport) 
     f32 z;
     f32 y;
     f32 x;
-    f32 pad84[2];
+    f32 pad84[2]; // matching: unused locals; removing them changes the code
     MtxF mtx;
     u8 fresh;
 

@@ -1210,7 +1210,7 @@ EffectMotionParticle *effect_spawnDriftMotionParticle(Vec3f *pos, Vec3f *velocit
 s32 effect_updateDriftParticle(EffectMotionParticle *particle, Vec3f *prevPos);
 u8 effect_updateLandingDriftParticle(EffectMotionParticle *particle, Vec3f *prevPos);
 s32 effect_getWatcherFloorHit(Actor *chr, CollisionHit **out);
-void effect_spawnRiseZoneEmitter(SpawnerSource *volatile src, s32 kind);
+void effect_spawnRiseZoneEmitter(SpawnerSource *volatile src, s32 kind); // matching: volatile as in the definition
 void effect_spawnRiseEmitter(Spawner *spawner, Vec3f *pos, f32 ceiling, s32 noGround);
 void effect_updateRiseEmitter(RiseEmitterObject *obj);
 
@@ -1470,7 +1470,7 @@ s32 effect_getSurfaceHandlerGroup(Actor *obj, s32 *group);
 
 /* game/Effects/FallingObject/fallingobject.c */
 typedef struct FallingObject FallingObject;
-void effect_dropFallingObject(ObjectEmitter *volatile emitter);
+void effect_dropFallingObject(ObjectEmitter *volatile emitter); // matching: volatile as in the definition
 void effect_updateFallingObject(FallingObject *obj);
 
 /* game/Effects/ContactEffects/contacteffects.c */

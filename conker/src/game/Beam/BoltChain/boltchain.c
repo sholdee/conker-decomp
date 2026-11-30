@@ -646,7 +646,7 @@ BoltObj *beam_spawnBoundsBolt(Actor *actor, s16 yaw, s16 pitch, s16 life, s32 se
 
 /* gBoltMsgHandlers handler for kind 2. */
 void beam_boundsBoltMessage(BoltObj *bolt, s32 event, u8 eventType) {
-    effect_handleOwnerActorEvent(event, eventType, bolt->userData, (u8 *)bolt->userData + 4, bolt);
+    effect_handleOwnerActorEvent(event, eventType, bolt->userData, &((BoltAnchor *)bolt->userData)->ownerId, bolt);
 }
 
 /* updateKind 0: keeps a kind-2 bolt's start on its owner; returns 0 once the owner is gone. */
@@ -813,5 +813,5 @@ void beam_transformBoneLocal(Actor *actor, u8 bone, const Vec3f *localPos, Vec3f
 
 /* gBoltMsgHandlers handler for kind 3. */
 void beam_boneBoltMessage(BoltObj *bolt, s32 event, u8 eventType) {
-    effect_handleOwnerActorEvent(event, eventType, bolt->userData, (u8 *)bolt->userData + 4, bolt);
+    effect_handleOwnerActorEvent(event, eventType, bolt->userData, &((BoltBoneAnchor *)bolt->userData)->ownerId, bolt);
 }

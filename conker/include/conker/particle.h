@@ -2979,7 +2979,7 @@ Splash *particle_spawnSplash(Vec3f *pos, Vec3f *vel, f32 size, s16 lifetime, u8 
                       s32 material, u8 owner, s32 list);
 s32 particle_splashBurst(Splash *splash, f32 x, f32 y, f32 z, f32 floorY, CollisionTri *surface);
 s32 particle_splashSpray(Splash *splash, f32 x, f32 y, f32 z, f32 floorY, CollisionTri *surface);
-void particle_spawnSquash(u8 kind, f32 size, u8 alpha, Vec3f *pos, volatile u8 lit, u8 owner, s32 list);
+void particle_spawnSquash(u8 kind, f32 size, u8 alpha, Vec3f *pos, volatile u8 lit, u8 owner, s32 list); // matching: volatile as in the definition
 s32 particle_updateSquashEffect(SquashEffect *effect);
 Vtx *particle_buildSquashQuad(DefParticleHead *effect, s16 view);
 void particle_setKind0Colors(ParticleDesc *desc);

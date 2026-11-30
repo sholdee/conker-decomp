@@ -48,6 +48,8 @@ python3 tools/cw.py land  clean.<name> -m "what you cleaned"   # merge into main
    - If nothing idiomatic matches, **keep the minimal hack and add a one-line comment** saying which IDO
      behaviour it steers, e.g. `// matching: IDO keeps 0x82 in a register only with a 2nd use`.
    - Block scopes, declaration order and `register` placement are normal IDO idioms; they need no comment.
+   - When you remove devices, run `python3 tools/devicecheck.py` and lower the limits it names in
+     `tools/devices_max.txt` in the same change (CONTRIBUTING.md, "Matching devices").
 
 ## Lessons from earlier waves (use them)
 - **K&R definitions.** Callers sometimes pass a u8/s16 parameter that the function reloads from the stack and

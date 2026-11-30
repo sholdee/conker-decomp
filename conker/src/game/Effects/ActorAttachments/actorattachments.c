@@ -1518,7 +1518,7 @@ void effect_spawnActorEmitter(Actor *obj) {
     // the seventh argument is the payload size
     spawned = effect_newTimedEffect(300, -1, 0x3A, -1, 0, 0x2B, sizeof(payload), 0xFF, 1);
     if (spawned != NULL) {
-        memcpy((u8 *)spawned + 0x28, &payload, sizeof(payload));
+        memcpy(spawned + 1, &payload, sizeof(payload));
     }
 }
 

@@ -185,7 +185,7 @@ void func_1515FB70(Actor *obj, TriggerZone *zone) {
 
     if (obj->unique_id == 1) {
         idx = zone->data2;
-        if (idx >= 0 && idx < 0) {
+        if (idx >= 0 && idx < 0) { // matching: the dead range test; removing it changes the code
         }
     }
 }

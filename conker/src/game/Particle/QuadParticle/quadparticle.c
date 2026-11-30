@@ -1089,7 +1089,7 @@ s32 particle_layQuadSpriteOnSurface(QuadSprite *sprite, Vec3s **triPtrs, Collisi
     f32 riseZ;
     f32 scaleZ;
     f32 scaleX;
-    f32 unused;
+    f32 unused; // matching: unused local; removing it changes the code
     Vtx_t *v;
 
     vtx = &sprite->vtx[0].v;

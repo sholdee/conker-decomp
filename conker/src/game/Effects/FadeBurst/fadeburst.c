@@ -166,16 +166,13 @@ Gfx *effect_drawFadeBurst(Gfx *gdl, FadeBurstEffect *burst, s32 view) {
             guMtxF2L(mtx, &burst->pieces[i].mtx[gDrawBufferIndex]);
             alpha = (burst->pieces[i].duration - burst->pieces[i].elapsed) * 255 / burst->pieces[i].duration;
             // matching: gDPSetPrimColor/gSPMatrix written out via named pointers (see the dead stores above);
-            // each block's pad takes the stack slot of the macro's _g, and one line per command lets as1
+            // the block's pad takes the stack slot of the macro's _g, and one line per command lets as1
             // schedule the w0/w1 stores freely (-g3 line numbers)
             {
                 s32 pad;
                 primCmd = gdl++; primCmd->words.w0 = _SHIFTL(G_SETPRIMCOLOR, 24, 8) | _SHIFTL(1, 8, 8) | _SHIFTL(0, 0, 8); primCmd->words.w1 = _SHIFTL(255, 24, 8) | _SHIFTL(255, 16, 8) | _SHIFTL(255, 8, 8) | _SHIFTL(alpha, 0, 8);
             }
-            {
-                s32 pad;
-                mtxCmd = gdl++; mtxCmd->words.w0 = _SHIFTL(G_MTX, 24, 8) | _SHIFTL((sizeof(Mtx) - 1) / 8, 19, 5) | _SHIFTL((G_MTX_NOPUSH | G_MTX_MUL | G_MTX_MODELVIEW) ^ G_MTX_PUSH, 0, 8); mtxCmd->words.w1 = (u32)&burst->pieces[i].mtx[gDrawBufferIndex];
-            }
+            mtxCmd = gdl++; mtxCmd->words.w0 = _SHIFTL(G_MTX, 24, 8) | _SHIFTL((sizeof(Mtx) - 1) / 8, 19, 5) | _SHIFTL((G_MTX_NOPUSH | G_MTX_MUL | G_MTX_MODELVIEW) ^ G_MTX_PUSH, 0, 8); mtxCmd->words.w1 = (u32)&burst->pieces[i].mtx[gDrawBufferIndex];
             gSPVertex(gdl++, gFadeBurstPieceVtx, 4, 0);
             gSP1Triangle(gdl++, 0, 1, 2, 0);
             gSP1Triangle(gdl++, 0, 1, 3, 0);

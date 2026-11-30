@@ -151,6 +151,20 @@ jobs:
             echo "::notice::The base branch has no warning limit yet; this check starts after it merges."
           fi
 
+      - name: Check the matching-device counts (trusted limits)
+        # The trusted checker and limits bound each count; the change's own committed limit file must give
+        # every count that went down (tools/devicecheck.py, CONTRIBUTING.md "Matching devices").
+        run: |
+          if [ -f trusted/tools/devicecheck.py ] && [ -f trusted/tools/devices_max.txt ]; then
+            if ! git -C test show HEAD:tools/devices_max.txt > "$RUNNER_TEMP/devices_max.committed.txt"; then
+              cp trusted/tools/devices_max.txt "$RUNNER_TEMP/devices_max.committed.txt"
+            fi
+            python3 -I trusted/tools/devicecheck.py test/conker "$RUNNER_TEMP/devices_max.committed.txt" \
+              --base trusted/tools/devices_max.txt
+          else
+            echo "::notice::The base branch has no device limits yet; this check starts after it merges."
+          fi
+
       - name: List gate files the change touches
         if: github.event_name == 'pull_request_target'
         env:

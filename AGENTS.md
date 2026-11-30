@@ -8,7 +8,8 @@ and layout. The rules that matter most:
   `842e3d34…`, outer `build/conker.us.z64` = `4cbadd3c…`) plus `tools/accounting.py`. Locally
   `cw.py land`, `rename.py` and `mvfile.py` enforce it; on GitHub the `Matching gate` workflow does.
 - **Code that exists only to match** gets a `matching:` comment at the site (CONTRIBUTING.md, "Code
-  that exists only to match").
+  that exists only to match"). The device counts may only go down: `tools/devicecheck.py` and
+  `tools/devices_max.txt` (CONTRIBUTING.md, "Matching devices").
 - **A wrong name is worse than none.** Names follow the conventions and evidence order in
   `tools/RENAMING.md`. Without clear evidence, the address name stays.
 - **Character and model names** need evidence that a reviewer can reproduce: a `tools/dyntrace` run,

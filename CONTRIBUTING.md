@@ -32,6 +32,7 @@ these checks. All of them must pass:
 | `tools/accounting.py` | Each function is matched C, or hand-written assembly with a recorded proof |
 | `tools/linkcheck.py` | The code and data can move. There is no pinned address, no pointer written as a number in data, no address built from numbers in code, and no jump without a relocation. An address name (`func_XXXXXXXX`, `D_XXXXXXXX`) is at its own address. Reviewed exceptions are listed in `tools/linkcheck_allow.tsv` |
 | `tools/warncheck.py` | The number of IDO warnings is not above the limit in `tools/warnings_max.txt`. If you remove warnings, lower the limit in the same change |
+| `tools/devicecheck.py` | No class of matching device has more sites than its limit in `tools/devices_max.txt`, and a count that went down has its new limit in your change (see "Matching devices") |
 
 CI uses the check scripts of the base branch, not the copies in your change. If you change a check,
 the new version applies only after it is merged.
@@ -144,11 +145,11 @@ build made from your ROM.
   local view of a function compiled with another prototype, an unused stack slot. Give each such
   device a `matching:` comment at the site that says what it does. Longer notes, for example what
   was tried, go in that comment too. `grep -rn "matching:" conker/src` lists the marked devices.
-  Some older devices, mostly unused `pad` locals, are not marked yet. Natural C that matches in
-  their place is welcome. A block that only scopes real locals to the code that uses them is
-  natural C, not a device, and needs no comment. Before you add a dead label, try such a block:
-  with `-g3`, the start and end of a block that declares a local stop as1's reordering just as a
-  label does.
+  `tools/devicecheck.py` counts the devices and keeps their numbers from growing (see "Matching
+  devices"). Natural C that matches in their place is welcome. A block that only scopes real locals
+  to the code that uses them is natural C, not a device, and needs no comment. Before you add a dead
+  label, try such a block: with `-g3`, the start and end of a block that declares a local stop as1's
+  reordering just as a label does.
 - **One declaration for each symbol.** A function or global that other files use is declared once,
   in the subsystem header of the file that owns it (`conker/include/conker/<subsystem>.h`). IDO
   rejects a second declaration that does not agree. A local declaration in a C file is allowed only
@@ -170,6 +171,43 @@ build made from your ROM.
   - The ROM is 64 MB. When the linked ROM is larger, the build fails.
 - **Casts and types.** [tools/CASTS.md](tools/CASTS.md) and [tools/HEADERS.md](tools/HEADERS.md) give
   the rules.
+
+## Matching devices
+
+The C must read like the code that Rare wrote, so the number of matching devices may only go down.
+`tools/devicecheck.py` counts them in `conker/src` and `conker/include` and compares each count with
+its limit in `tools/devices_max.txt`:
+
+| Class | What it counts |
+|---|---|
+| `matching_comments` | each `matching:` in a comment |
+| `raw_offset` | a byte pointer plus a constant: `(u8 *)p + 0x24`, `*(s16 *)((u8 *)p + 8)` |
+| `byte_pun` | a read or write through a cast of `&x`: `*(u8 *)&x`, `((u8 *)&x)[3]`, `*(s32 *)&f` |
+| `cast_view` | a cast pointer read at a constant index: `((s16 *)mtx)[12]`, `*((s32 *)p + 2)` |
+| `pad_uncommented` | an unused local named `pad*`, `unused*` or `dummy*` without a `matching:` comment |
+| `volatile` | each `volatile` keyword |
+| `empty_stmt` | `if (1)`, `if (0)`, `if (x) {}`, an empty `else`, `while (0)`, a bare `;`, an empty `{}` |
+
+The docstring of `tools/devicecheck.py` gives the exact rules, and the hits that are not devices (the
+SDK's own code in `conker/src/libultra`, and a few idioms). The check reads only the source, so you
+can run it without a build:
+
+```sh
+python3 tools/devicecheck.py                     # counts and limits; fails as CI does
+python3 tools/devicecheck.py --list byte_pun     # every site of one class (--list alone: all classes)
+```
+
+The rules:
+- If your change removes devices, lower each limit that went down to the new count, in the same
+  change. CI fails if a count is below the base branch's limit and your `tools/devices_max.txt` does
+  not give the new count.
+- If your change needs a new device, its count goes up, and so does `matching_comments`, because the
+  device needs its comment. First open a pull request that only raises those limits and says why.
+  When it is merged, your change can pass. CI reads the limits from the base branch, so the higher
+  limit must be on the base branch first. CI also fails if your limit file sets a limit below the
+  count, or raises a limit in a change that removes devices. Raising the warning limit works in the
+  same way.
+- An unused pad local always has a `matching:` comment, so `pad_uncommented` stays at 0.
 
 ## Hand-written assembly
 
