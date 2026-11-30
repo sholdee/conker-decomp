@@ -21,7 +21,6 @@ game/Particle/MoveHitBurst/movehitburst
 game/Particle/RegionEmitter/regionemitter
 game/Particle/SideDust/sidedust
 game/Path/PathGraph/pathgraph
-game/Save/FrontEnd/frontend
 game/Script/CutsceneCmd/cutscenecmd
 game/Script/MiscCmd/misccmd
 game/Swarm/SwarmCentre/swarmcentre

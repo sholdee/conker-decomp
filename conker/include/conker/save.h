@@ -160,9 +160,15 @@ extern f32 D_8008FE38;
 extern f32 D_8008FE3C;
 extern s8 gRosterSize; /* number of players in gRoster */
 extern s8 gRoster[16]; /* controller of each player; -2: extra slot, -1: unused */
-extern s8 gSettingDefaults[23]; /* settings defaults */
-extern s8 gSettingMins[23]; /* settings minimums */
-extern s8 gSettingMaxes[23]; /* settings maximums */
+/* entries of the settings tables (gSettingDefaults, gSettingMins, gSettingMaxes): EU has five more */
+#if VERSION == VERSION_EU
+#define SETTING_COUNT 28
+#else
+#define SETTING_COUNT 23
+#endif
+extern s8 gSettingDefaults[SETTING_COUNT]; /* settings defaults */
+extern s8 gSettingMins[SETTING_COUNT]; /* settings minimums */
+extern s8 gSettingMaxes[SETTING_COUNT]; /* settings maximums */
 extern s8 D_8008FE9C[8];
 extern u32 D_8008FEA4[8];
 extern s8 D_8008FEC4[32];
