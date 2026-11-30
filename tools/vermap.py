@@ -579,6 +579,8 @@ class Mapper:
         i = idx[0]
         if found[i] is not None:
             return self.ot.vram(e["seg"], found[i])
+        if i == 0 and fs[0][1] == e["vram"]:
+            return self.ot.vram(e["seg"], gap[0])  # the object's first function starts where the object does
         # bounded by equal neighbours (or the object's ends)
         start = gap[0] if i == 0 else (found[i - 1] + fs[i - 1][2] if found[i - 1] is not None else None)
         end = gap[1] if i == len(fs) - 1 else found[i + 1]

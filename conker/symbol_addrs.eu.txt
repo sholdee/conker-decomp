@@ -1,5 +1,6 @@
 // The US names at their EU addresses (tools/vermap.py eu; kept by hand after).
 // A shared function or global keeps its US name, even an address name (func_/D_): see tools/RENAMING.md.
+boot_romEntry = 0x10001000; // type:func
 boot_entry = 0x10001050; // type:func
 boot_clearPageSlots = 0x100014B0; // type:func
 boot_resetPaging = 0x100014D4; // type:func
@@ -26,6 +27,7 @@ func_1000390C = 0x1000399C; // type:func
 heap_clearExpansionPak = 0x100039B0; // type:func
 heap_initMemoryLayout = 0x100039C0; // type:func
 func_100039B0 = 0x10003A40; // type:func
+boot_initScreen = 0x10003A50; // type:func
 boot_clearFramebuffers = 0x10003B10; // type:func
 heap_init = 0x10003E20; // type:func
 allocate_memory = 0x10003E90; // type:func
@@ -3490,6 +3492,7 @@ sound_followDelayedCameraCallback = 0x15103E90; // type:func
 sound_followDelayedCallback = 0x15104020; // type:func
 sound_playWithCooldown = 0x15104194; // type:func
 effect_spawnImpactBlast = 0x151043C0; // type:func
+screen_spawnFade = 0x151046F0; // type:func
 screen_updateFade = 0x15104764; // type:func
 screen_drawFade = 0x15104A0C; // type:func
 screen_getPlayer0MatrixPhysics = 0x15104A74; // type:func
