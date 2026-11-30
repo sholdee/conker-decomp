@@ -6,34 +6,21 @@
 // src: src/game/Lighting/LevelLights/levellights.c:light_applyZone, light_runCallback (gLightCallbacks)
 // src: src/game/Effects/Light/light.c (the creators and the updates of gLightEffectUpdates)
 // src: src/game/Level/LevelSetupLab/levelsetuplab.c:level_setupLab, src/game/Effects/SwayObject/swayobject.c
+// The lights that follow a world object, a lamp or the disco ball: runtime/lightattach.ts.
 //
 // The effects draw from the game's random generator (math_random, math_randomFloat). The viewer runs its own
 // copy from the initial gRandomState, so a light that jitters or flickers does it as the game does, but not at
 // the same moments as in a given game session.
 
 import { LAB_LIGHTS, LIGHT_CALLBACKS, LIGHT_TABLES, type LightCallbackDef } from '../gen/lighttables.ts';
+import { createAttachFx, discoRotation, initialObject, randomFloat, stepAttachFx, stepObject, toS16, toU8, wrapRadians, type AttachFx, type ObjectRecord, type Vec3 } from './lightattach.ts';
 import type { LevelLightSetup, LevelPointLight, Rgb } from './lights.ts';
 import type { GameRandom } from './random.ts';
 
-export type Vec3 = [number, number, number];
+export type { Vec3 } from './lightattach.ts';
+export { randomFloat } from './lightattach.ts';
 
 const f = Math.fround;
-const TWO_PI = f(6.2831855);
-/** f32 to u8 the way IDO stores it: trunc.w.s, then the low byte. */
-const toU8 = (x: number) => Math.trunc(x) & 0xff;
-/** f32 to s16: trunc.w.s, then the low half. */
-const toS16 = (x: number) => (Math.trunc(x) << 16) >> 16;
-
-/** math_randomFloat: the low 16 bits of the next math_random value times 1/65535. src: src/game/Math/Rand64/rand64.s */
-export const randomFloat = (rng: GameRandom) => f((rng.next() & 0xffff) * f(1.5259022e-5));
-
-/** math_wrapRadians. src: src/game/Math/MathUtil/mathutil.c */
-function wrapRadians(a: number): number {
-  let v = f(a);
-  while (TWO_PI < v) v = f(v - TWO_PI);
-  while (v < 0) v = f(v + TWO_PI);
-  return v;
-}
 
 // ---- the effects -------------------------------------------------------------------------------------------------
 
@@ -48,7 +35,9 @@ export type LightFx =
   /** light_updateColourAnimFollow: radius = base + scale * the blend of its colour animation (type 0 static, 1 a sine). */
   | { kind: 'follow'; base: number; scale: number; animType: number; animRate: number; blend: number; phase: number }
   /** level_setupLab: the light hangs under a swaying model (effect_updateSway on the model, effect_placeSwayLight on the light). */
-  | { kind: 'sway'; pivot: Vec3; phaseX: number; phaseZ: number; amplitudeX: number; amplitudeZ: number; speedX: number; speedZ: number; rotX: number; rotZ: number };
+  | { kind: 'sway'; pivot: Vec3; phaseX: number; phaseZ: number; amplitudeX: number; amplitudeZ: number; speedX: number; speedZ: number; rotX: number; rotZ: number }
+  /** A light that follows a world object, a lamp or the disco ball (runtime/lightattach.ts). */
+  | AttachFx;
 
 /** What the viewer does with a light's callback or effect. */
 export interface LightFxInfo {
@@ -140,23 +129,31 @@ export function createCallbackFx(id: number, rng: GameRandom): { fx: LightFx | n
     case 'colourCycle':
     case 'effect':
       if (def.update === -1) return { fx: null, info: { fn, status: 'static', note: 'the effect has no update until an event starts it (events are not sent)' } };
-      return { fx: null, info: { fn, status: 'not ported', note: def.update === 23 ? 'the light swings with a world object (light_updateSwing)' : `update ${def.update}` } };
+      return { fx: null, info: { fn, status: 'not ported', note: def.update === 23 ? 'the light swings with a world object (light_updateSwing; needs the level\'s objects)' : `update ${def.update}` } };
     case 'other':
       break;
   }
+  // (with the level's objects, runtime/lights.ts:levelLightSetup gives these lights an `attach` that pointlights.ts runs)
   const notes: Record<string, string> = {
-    light_createMounted: 'the light hangs under world object 249 (light_updateMounted)',
-    light_spawnLampParticle: 'the light follows a lamp particle',
-    light_spawnSwingingLamps: 'the light follows swinging lamp models',
+    light_createMounted: 'the light hangs under world object 249 (light_updateMounted; needs the level\'s objects)',
+    light_spawnLampParticle: 'the light follows a lamp particle (needs the level)',
+    light_spawnSwingingLamps: 'the light follows swinging lamp models (needs the level)',
     light_createSizedEffect: 'the radius follows a colour animation (light_updateColourAnimFollow)',
   };
   return { fx: null, info: { fn, status: 'not ported', note: notes[def.call] ?? 'not ported' } };
 }
 
 /** One light effect update (light_updateEffect calls gLightEffectUpdates[update] once a game frame). */
-function stepFx(fx: LightFx, l: LightRecord, frameTicks: number, rng: GameRandom) {
+function stepFx(fx: LightFx, l: LightRecord, frameTicks: number, rng: GameRandom, st: LightsState, setup: LevelLightSetup | undefined) {
   const delta = f(frameTicks * 0.5); // gFrameDelta: half the ticks of the frame (src: src/game/Actor/Movement/movement.c)
   switch (fx.kind) {
+    case 'mount':
+    case 'swing':
+    case 'lamp':
+    case 'swingLamp':
+    case 'disco':
+      stepAttachFx(fx, l, frameTicks, st.objects ?? [], (i) => setup?.objects?.[i].pos ?? [0, 0, 0], setup?.rayTris);
+      return;
     case 'pulse':
       // src: light.c:light_applyPulse
       l.radius = toU8(f(fx.base + f(fx.amplitude * f(Math.sin(fx.phase)))));
@@ -288,6 +285,8 @@ export interface LightRecord {
 export interface LightsState {
   lights: LightRecord[];
   fx: (LightFx | null)[];
+  /** The world objects the lights follow (LevelLightSetup.objects): their rotations as the moveProcs leave them. */
+  objects?: ObjectRecord[];
 }
 
 /** What drives each light of the level (for the panel and the docs). */
@@ -302,7 +301,16 @@ export function lightDrivers(setup: LevelLightSetup): LightFxInfo[] {
 export function initialLights(setup: LevelLightSetup, rng: GameRandom, frameTicks = 2): LightsState {
   const lights: LightRecord[] = [];
   const fx: (LightFx | null)[] = [];
+  const disco = new Map<number, Vec3>();
   for (const p of setup.points) {
+    if (p.attach) {
+      lights.push({ pos: [...p.pos], radius: p.radius, colour: [...p.colour], disabled: p.disabled });
+      // the disco ball draws its start rotation once, before its six lights (level_spawnDiscoBallZone)
+      const a = p.attach;
+      if (a.kind === 'disco' && !disco.has(a.zone)) disco.set(a.zone, discoRotation(rng));
+      fx.push(createAttachFx(a, rng, a.kind === 'disco' ? disco.get(a.zone) : undefined));
+      continue;
+    }
     lights.push({ pos: [...p.pos], radius: p.radius, colour: [...p.colour], disabled: p.disabled });
     if (p.sway) {
       // src: levelsetuplab.c:level_setupLab: six draws of (osGetCount() * math_random()) & 0xFFFF per model, in the
@@ -313,19 +321,28 @@ export function initialLights(setup: LevelLightSetup, rng: GameRandom, frameTick
       fx.push({ kind: 'sway', pivot: [...p.sway.pivot], phaseX: v.phaseX, phaseZ: v.phaseZ, amplitudeX: v.amplitudeX, amplitudeZ: v.amplitudeZ, speedX: v.speedX, speedZ: v.speedZ, rotX: 0, rotZ: 0 });
     } else fx.push(p.callback ? createCallbackFx(p.callback, rng).fx : null);
   }
-  const st = { lights, fx };
-  stepLights(st, frameTicks, rng);
+  const st: LightsState = { lights, fx, objects: setup.objects?.map(initialObject) };
+  stepLights(st, frameTicks, rng, setup);
   return st;
 }
 
-/** One game frame of the light effects. Mutates and returns `st`. */
-export function stepLights(st: LightsState, frameTicks: number, rng: GameRandom): LightsState {
-  st.fx.forEach((x, i) => x && stepFx(x, st.lights[i], frameTicks, rng));
+/**
+ * One game frame: the world objects' moveProcs (gfx_runObjectUpdates), then the light effects (effect_updateObjects).
+ * `setup` gives the objects and the collision map of the lights that follow something. Mutates and returns `st`.
+ * src: src/game/Game/MainLoop/mainloop.c:game_updateFrame
+ */
+export function stepLights(st: LightsState, frameTicks: number, rng: GameRandom, setup?: LevelLightSetup): LightsState {
+  if (st.objects && setup?.objects) st.objects.forEach((r, i) => stepObject(setup.objects![i], r, frameTicks, rng));
+  st.fx.forEach((x, i) => x && stepFx(x, st.lights[i], frameTicks, rng, st, setup));
   return st;
 }
 
 export function cloneLights(st: LightsState): LightsState {
-  return { lights: st.lights.map((l) => ({ pos: [...l.pos], radius: l.radius, colour: [...l.colour], disabled: l.disabled })), fx: st.fx.map((x) => (x ? (structuredClone(x) as LightFx) : null)) };
+  return {
+    lights: st.lights.map((l) => ({ pos: [...l.pos], radius: l.radius, colour: [...l.colour], disabled: l.disabled })),
+    fx: st.fx.map((x) => (x ? (structuredClone(x) as LightFx) : null)),
+    objects: st.objects?.map((o) => ({ ...o })),
+  };
 }
 
 /** The lights level_setupLab adds (LevelHeader.setupCallback names level_setupLab). */

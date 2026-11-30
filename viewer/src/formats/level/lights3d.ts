@@ -52,7 +52,9 @@ export function levelLightFrame(v: LevelScene, rt: ModelRuntime | undefined, s: 
       let l = cache.get(i);
       if (!l) {
         const c = v.characters[i];
-        l = c ? at(c.pos, c.maxLights ?? 3) : actor;
+        const shade = L.actorByFloorShade?.[((c?.floorMaterial ?? 0) >>> 5) & 3];
+        const base = shade ? { ...actor, ambient: unit(shade.ambient), color: unit(shade.directional) } : actor;
+        l = c ? { ...base, points: at(c.pos, c.maxLights ?? 3).points } : actor;
         cache.set(i, l);
       }
       return l;

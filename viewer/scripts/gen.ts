@@ -434,6 +434,59 @@ function genLightTables(): string {
     s += `  radius: ${num(c[1])}, colour: [${num(c[2])}, ${num(c[3])}, ${num(c[4])}] as [number, number, number], mask: ${num(c[5])}, disabled: ${num(c[6])}, update: ${num(upd[1])},\n`;
     s += `  sway: [${sway.map((w) => `{ field: '${w.field}', scale: ${w.scale}, offset: ${w.offset} }`).join(', ')}],\n`;
     s += `  angleScale: [${num(hang[1])}, ${num(hang[2])}], hang: ${num(hang[3])},\n`;
+    s += '};\n\n';
+  }
+
+  // The lights that follow something: the callbacks that hang a light under a world object (light_createMounted,
+  // func_1500A6D8, light_cbSwingOnObject), the lamp particles (light_spawnLampParticle), the disco ball zone
+  // (level_spawnDiscoBallZone, effect_updateRaySpinner) and the daylight switch at level start (light_setDaylight).
+  {
+    const rows = (src: string, name: string, n: number): number[][] => {
+      const m = new RegExp(`${name}\\[(\\d+)\\] = \\{([\\s\\S]*?)\\};`).exec(src);
+      if (!m) throw new Error(`lighttables: ${name} not found`);
+      const r = [...m[2].matchAll(/\{([^}]*)\}/g)].map((x) => x[1].split(',').map(num));
+      if (r.length !== Number(m[1]) || r.some((x) => x.length !== n)) throw new Error(`lighttables: ${name}`);
+      return r;
+    };
+    const local = (fn: string, name: string): number[] => {
+      const b = body(level, fn);
+      const v = b && arrays(b).get(name);
+      if (!v) throw new Error(`lighttables: ${fn}: no ${name}`);
+      return v;
+    };
+    const lit = (src: string | undefined, re: RegExp, what: string): number => {
+      const m = src && re.exec(src);
+      if (!m) throw new Error(`lighttables: ${what}`);
+      return num(m[1]);
+    };
+    const lampFile = 'src/game/Effects/LampParticle/lampparticle.c';
+    const lamp = read(lampFile);
+    const smokeFile = 'src/game/Particle/SmokeEmitter/smokeemitter.c';
+    const initSwing = body(read(smokeFile).replace(/^(s32 particle_initLightSwingOnObject)\(id, out\)\s*u8 id;\s*LightSwing \*out;\s*\{/m, '$1(id, out) {'), 'particle_initLightSwingOnObject');
+    const onObject = body(level, 'light_cbSwingOnObject');
+    const rayFile = 'src/game/Effects/RaySpinner/rayspinner.c';
+    const ray = read(rayFile);
+    const dayFile = 'src/game_22D1B0.c';
+    const day = arrays(read(dayFile)).get('gDaylightOnAmbient');
+    if (!day) throw new Error(`lighttables: gDaylightOnAmbient not found in ${dayFile}`);
+    const byLevel = local('func_1500A6D8', 'objects');
+    const colours = arrays(ray).get('gRaySpinnerChildColors');
+    if (!colours) throw new Error(`lighttables: gRaySpinnerChildColors not found in ${rayFile}`);
+    s += `/** The tables of the lights that follow something (${levelFile}, ${lightFile}, ${lampFile}, ${smokeFile}, ${rayFile}, ${dayFile}). */\n`;
+    s += 'export const LIGHT_ATTACH = {\n';
+    s += `  /** light_updateMounted: the point under the mount (gLightMountOffset). */\n  mountOffset: [${table(light, 'gLightMountOffset').join(', ')}],\n`;
+    s += `  /** func_1500A6D8 (callbacks 73-75): the object ids, [0] in other levels, [1] in LEVEL_THE_WINDMILL; particle_initLightSwingOnObject's offset and scale. */\n`;
+    s += `  swingObjects73: [[${byLevel.slice(0, 3).join(', ')}], [${byLevel.slice(3, 6).join(', ')}]], swing73: { offset: ${lit(initSwing, /out->offset = ([-\d.]+f);/, 'swing offset')}, scale: ${lit(initSwing, /out->scale = ([-\d.]+f);/, 'swing scale')} },\n`;
+    s += `  /** light_cbSwingOnObject (callbacks 80-85): the object ids, the offset and the scale. */\n`;
+    s += `  swingObjects80: [${local('light_cbSwingOnObject', 'objects').join(', ')}], swing80: { offset: ${lit(onObject, /attachment\.offset = ([-\d.]+f);/, 'offset')}, scale: ${lit(onObject, /attachment\.scale = ([-\d.]+f);/, 'scale')} },\n`;
+    s += `  /** light_cbLampParticleById (callbacks 51-54): the lamp kinds. */\n  lampKinds51: [${local('light_cbLampParticleById', 'kinds').join(', ')}],\n`;
+    s += `  /** light_spawnLampParticle: the lamp position and size by kind (gLampPositions, gLampSizes). */\n`;
+    s += `  lampPositions: [${rows(lamp, 'gLampPositions', 3).map((r) => `[${r.join(', ')}]`).join(', ')}] as [number, number, number][],\n`;
+    s += `  lampSizes: [${table(lamp, 'gLampSizes').join(', ')}],\n`;
+    s += `  /** effect_updateRaySpinner: the six ray directions (gRaySpinnerDirections) and level_spawnDiscoBallZone's light colours (gRaySpinnerChildColors). */\n`;
+    s += `  rayDirections: [${rows(ray, 'gRaySpinnerDirections', 3).map((r) => `[${r.join(', ')}]`).join(', ')}] as [number, number, number][],\n`;
+    s += `  rayColours: [${Array.from({ length: colours.length / 3 }, (_, i) => `[${colours.slice(i * 3, i * 3 + 3).join(', ')}]`).join(', ')}] as [number, number, number][],\n`;
+    s += `  /** light_setDaylight(1): gAmbientColour with the daylight on. */\n  daylightOnAmbient: [${day.join(', ')}] as [number, number, number],\n`;
     s += '};\n';
   }
   return s;

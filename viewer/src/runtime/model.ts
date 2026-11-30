@@ -176,7 +176,7 @@ export function stepRuntime(rt: ModelRuntime, s: RuntimeState): RuntimeState {
   let level = s.level;
   if (level && rt.level) level = stepLevel(rt.level.levelId, rt.level.header?.updateCallback ?? 0, { ...level, zonesActive: [...s.zonesActive] }, s.frameTicks, rng);
   const texAnim = rt.level?.objectAnim ? stepTexAnim(rt.level.objectAnim.row, s.texAnim).state : s.texAnim;
-  const lights = s.lights ? stepLights(cloneLights(s.lights), s.frameTicks, rng) : undefined;
+  const lights = s.lights ? stepLights(cloneLights(s.lights), s.frameTicks, rng, rt.lights) : undefined;
   return { ...s, frame: s.frame + 1, face, level, texAnim, lights, seed: rng.state };
 }
 

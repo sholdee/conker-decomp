@@ -134,3 +134,23 @@ export const LAB_LIGHTS = {
   sway: [{ field: 'phaseX', scale: 6.283185482, offset: 0 }, { field: 'phaseZ', scale: 6.283185482, offset: 0 }, { field: 'amplitudeX', scale: 3.800000191, offset: 2 }, { field: 'amplitudeZ', scale: 3.800000191, offset: 2 }, { field: 'speedX', scale: 0.1100000069, offset: 0.05000000075 }, { field: 'speedZ', scale: 0.1100000069, offset: 0.05000000075 }],
   angleScale: [3, 3], hang: -495,
 };
+
+/** The tables of the lights that follow something (src/game/Lighting/LevelLights/levellights.c, src/game/Effects/Light/light.c, src/game/Effects/LampParticle/lampparticle.c, src/game/Particle/SmokeEmitter/smokeemitter.c, src/game/Effects/RaySpinner/rayspinner.c, src/game_22D1B0.c). */
+export const LIGHT_ATTACH = {
+  /** light_updateMounted: the point under the mount (gLightMountOffset). */
+  mountOffset: [0, -415, 0],
+  /** func_1500A6D8 (callbacks 73-75): the object ids, [0] in other levels, [1] in LEVEL_THE_WINDMILL; particle_initLightSwingOnObject's offset and scale. */
+  swingObjects73: [[7, 8, 9], [8, 9, 10]], swing73: { offset: -150, scale: 4.5 },
+  /** light_cbSwingOnObject (callbacks 80-85): the object ids, the offset and the scale. */
+  swingObjects80: [2, 3, 4, 5, 6, 7], swing80: { offset: -400, scale: 4 },
+  /** light_cbLampParticleById (callbacks 51-54): the lamp kinds. */
+  lampKinds51: [2, 3, 4, 5],
+  /** light_spawnLampParticle: the lamp position and size by kind (gLampPositions, gLampSizes). */
+  lampPositions: [[1993, 367, 7294], [1993, 367, 6183], [695, 737, -2], [-453, 737, -2], [-1860, 737, 1650], [-1830, 737, 3017]] as [number, number, number][],
+  lampSizes: [1, 1, 2, 2, 2, 2],
+  /** effect_updateRaySpinner: the six ray directions (gRaySpinnerDirections) and level_spawnDiscoBallZone's light colours (gRaySpinnerChildColors). */
+  rayDirections: [[0, 10, 0], [0, -10, 0], [10, 0, 0], [-10, 0, 0], [0, 0, 10], [0, 0, -10]] as [number, number, number][],
+  rayColours: [[255, 0, 0], [255, 0, 0], [0, 255, 0], [0, 255, 0], [0, 0, 255], [0, 0, 255], [0, 0, 255], [0, 0, 255], [0, 0, 255], [255, 255, 255], [255, 255, 255], [255, 0, 255], [255, 0, 0]] as [number, number, number][],
+  /** light_setDaylight(1): gAmbientColour with the daylight on. */
+  daylightOnAmbient: [255, 255, 255] as [number, number, number],
+};

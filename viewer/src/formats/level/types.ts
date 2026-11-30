@@ -119,6 +119,8 @@ export interface PlacedCharacter {
   flags: number;
   /** Actor.maxLights: light_pickLights gives the actor maxLights - 1 point lights (runtime/pointlights.ts:actorPick). */
   maxLights?: number;
+  /** The material word of the collision map 0 floor under it (assemble.ts:floorMaterialAt): bits 5-6 dim its ambient. */
+  floorMaterial?: number;
   pose: CharacterPose;
   /**
    * The pose the actor settles in after its spawn animation (types.ts:CharacterPoseMode 'game'): anim 0 played to its
@@ -231,7 +233,14 @@ export interface LevelScene {
     updateCallback: number;
   } | null;
   fog: FogState | null;
-  lights: { ambient: Rgb; actorAmbient: Rgb; actorDirectional: Rgb; from: string[] };
+  lights: {
+    ambient: Rgb;
+    actorAmbient: Rgb;
+    actorDirectional: Rgb;
+    from: string[];
+    /** The actor colours on a floor whose material has (bits 5-6) = 0, 1, 2, 3 (light_getAmbientAt dims the ambient). */
+    actorByFloorShade?: { ambient: Rgb; directional: Rgb }[];
+  };
   sky: SkyInfo | null;
   objects: PlacedObject[];
   characters: PlacedCharacter[];

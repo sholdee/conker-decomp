@@ -10,6 +10,7 @@ import { attachSeg6, cutsceneAttachTextures, HELD_PROP_MODELS, tedizHeldPropText
 import { expressionName, faceCandidates, type FaceDef } from '../../runtime/face.ts';
 import { initialLevelState, levelBindings, levelCandidates, levelProgram, levelScrollCalls, readLevelHeader, scrollTexture, setupRoutine, type LevelHeaderInfo } from '../../runtime/level.ts';
 import { levelLightSetup, defaultLightSetup } from '../../runtime/lights.ts';
+import { levelLightContext } from './lightcontext.ts';
 import { GameRandom } from '../../runtime/random.ts';
 import { RENDER_MODE_CHOICES, type DrawKind } from '../../runtime/rendermode.ts';
 import type { ModelRuntime, RuntimeSlotInfo, ScrollTarget, SlotChoice, SlotVariant } from '../../runtime/model.ts';
@@ -383,7 +384,7 @@ export function levelRuntime(ex: Explorer, mesh: DlResult, images: (DecodedImage
     if (program === 'materialScroll' && ps.has(0) && img0?.ref.kind === 'slot' && img0.ref.id >= 2 && img0.ref.id <= 4 && !img0.ref.offset)
       scrolls.push({ kind: 'material', material: i, tile: 0, segment: img0.ref.id, file: { uls: m.tiles[0].uls, ult: m.tiles[0].ult } });
   });
-  const lights = levelLightSetup(levelZones(ex, levelId), setupRoutine(header?.setupCallback));
+  const lights = levelLightSetup(levelZones(ex, levelId), setupRoutine(header?.setupCallback), levelLightContext(ex, levelId));
   return {
     draw: 'level', slots, variants, level: { levelId, header, objectAnim: anim ? { row: anim, ids: animIds } : undefined }, scrolls,
     renderModes: { choices: [], initial: '' },

@@ -17,6 +17,7 @@ import { OBJECT_BEHAVIORS, SUB_MODEL_LISTS } from '../../gen/levelscene.ts';
 import { ACTOR_TYPE, CHARACTER_TYPE, LEVEL_ID, ZONE_AREA_TYPE } from '../../gen/names.ts';
 import { resolveParts } from '../../runtime/attachments.ts';
 import { actorLights, levelLightSetup } from '../../runtime/lights.ts';
+import { levelLightContext } from '../model/lightcontext.ts';
 import { setupRoutine } from '../../runtime/level.ts';
 import { readGameTables } from '../../runtime/tables.ts';
 import { buildBoneMatrices } from '../anim/eval.ts';
@@ -111,6 +112,33 @@ function collisionMap(model: Uint8Array | null, withMaterials: boolean, warnings
     }
   }
   return { triangles, materials };
+}
+
+/**
+ * The material word of the collision map 0 triangle under `pos`: of the triangles whose ground plan holds (x, z), the
+ * highest at most 50 units above the position (an actor stands on its floor). Actor.floorMaterial comes from the
+ * floor probe (collision_findFloorEx, src/game/Collision/Floor/floor.c), which also tests the objects of map 2 and
+ * steps with the actor; this takes map 0 at the placement. 0 when no triangle is under it.
+ */
+export function floorMaterialAt(map: CollisionMap, pos: readonly number[]): number {
+  const t = map.triangles;
+  const [x, y, z] = pos;
+  let best = -Infinity;
+  let material = 0;
+  for (let i = 0, k = 0; i + 9 <= t.length; i += 9, k++) {
+    const ax = t[i], az = t[i + 2], bx = t[i + 3], bz = t[i + 5], cx = t[i + 6], cz = t[i + 8];
+    const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (!d) continue;
+    const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d;
+    const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+    if (u < 0 || v < 0 || u + v > 1) continue;
+    const fy = u * t[i + 1] + v * t[i + 4] + (1 - u - v) * t[i + 7];
+    if (fy <= y + 50 && fy > best) {
+      best = fy;
+      material = map.materials?.[k] ?? 0;
+    }
+  }
+  return material;
 }
 
 /** The bones of a character type and its anim table (bank 0x0F at model_getAnimGroupLeader), or why there are none. */
@@ -617,7 +645,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
       return undefined;
     }
   })();
-  const setup = levelLightSetup(zoneBytes, setupRoutine(h?.setupCallback));
+  const setup = levelLightSetup(zoneBytes, setupRoutine(h?.setupCallback), levelLightContext(ex, level));
   const world = actorLights(setup, false);
   const actor = actorLights(setup, true);
   const tables = (() => {
@@ -637,6 +665,9 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
         }
       }, warnings)
     : null;
+
+  // The floor material under each character (Actor.floorMaterial), for its ambient (runtime/lights.ts:actorLights).
+  if (map0?.materials) for (const c of characters) c.floorMaterial = floorMaterialAt(map0, c.pos);
 
   // ---- bounds and the start camera -------------------------------------------------------------------------------
   const min: [number, number, number] = [Infinity, Infinity, Infinity];
@@ -692,7 +723,11 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
         }
       : null,
     fog,
-    lights: { ambient: world.ambient, actorAmbient: actor.ambient, actorDirectional: actor.directional, from: setup.from },
+    lights: {
+      ambient: world.ambient, actorAmbient: actor.ambient, actorDirectional: actor.directional, from: setup.from,
+      // light_getAmbientAt dims the ambient by bits 5-6 of the actor's floor material: the colours for each of the four
+      actorByFloorShade: [0, 1, 2, 3].map((k) => actorLights(setup, true, k << 5)),
+    },
     sky,
     objects,
     characters,
