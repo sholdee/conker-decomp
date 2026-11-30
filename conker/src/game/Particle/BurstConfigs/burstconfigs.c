@@ -506,7 +506,7 @@ void particle_spawnSurfaceBurst(SurfaceBurst *config, u8 owner, s32 list) {
             math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * config->spread, &first, &second);
             speed = (math_randomFloat() * config->speedRange) + config->speedBase;
             desc.lifetime = (math_randomFloat() * config->lifetimeRange) + config->lifetimeBase;
-            desc.width = desc.height = (math_randomFloat() * config->scaleRange) + config->scaleBase;
+            desc.size.width = desc.size.height = (math_randomFloat() * config->scaleRange) + config->scaleBase;
             desc.rot.x = math_randomFloat() * 360.0f;
             desc.rot.y = math_randomFloat() * 360.0f;
             desc.rot.z = math_randomFloat() * 360.0f;
@@ -1101,7 +1101,7 @@ void particle_spawnSpriteBurst(SpriteBurst *config, u8 views, u8 owner, s32 list
         spawn.timer = (math_random() % (config->timerRange + 1)) + config->timerBase;
         spawn.frameRate = (math_random() % (config->frameRateRange + 1)) + config->frameRateBase;
         horizontal = speed * cosPitch;
-        spawn.width = spawn.height = (math_randomFloat() * config->sizeRange) + config->sizeBase;
+        spawn.size.width = spawn.size.height = (math_randomFloat() * config->sizeRange) + config->sizeBase;
         spawn.vel.x = horizontal * sinYaw;
         spawn.vel.y = -speed * sinPitch;
         spawn.vel.z = horizontal * cosYaw;

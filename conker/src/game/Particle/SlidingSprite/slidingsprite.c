@@ -151,9 +151,9 @@ void particle_updateUnderwaterRiseEmitter(EmitterObject *obj) {
             desc.timer = (math_random() % 152U) + 150;
             desc.alpha = (math_random() % 151U) + 55;
             size = (math_randomFloat() * 200.0f) + 100.0f;
-            desc.width = size;
+            desc.size.width = size;
             extra.baseSize = size;
-            desc.height = size;
+            desc.size.height = size;
             extra.widthPhaseStep = (math_random() % 5U) + 4;
             extra.heightPhaseStep = (math_random() % 5U) + 4;
             extra.widthWobble = ((math_randomFloat() * 0.25f) + 0.150000006f) * extra.baseSize;

@@ -262,8 +262,8 @@ void particle_fireRegionEmitter(TriggerZone *emitter, ZoneNode *zone, u8 playSou
     spawn.rgba[1] = 0xFF;
     spawn.rgba[2] = 0xFF;
     spawn.rgba[3] = 0xFF;
-    spawn.width = emitter->xSize;
-    spawn.height = emitter->ySize;
+    spawn.size.width = emitter->xSize;
+    spawn.size.height = emitter->ySize;
     spawn.pos.x = emitter->x;
     spawn.pos.y = emitter->y;
     spawn.pos.z = emitter->z;
@@ -328,8 +328,8 @@ Vtx *particle_buildYawedVerticalQuad(ZoneEmitter *owner, s16 index) {
         s16 tMax = 0x7C0;
         sStart = owner->state.texScroll;
         sEnd = owner->state.texScroll + owner->state.texSpan;
-        dz = gCameraAngleSines[index] * owner->head.def.width;
-        dx = gCameraAngleCosines[index] * owner->head.def.width;
+        dz = gCameraAngleSines[index] * owner->head.def.size.width;
+        dx = gCameraAngleCosines[index] * owner->head.def.size.width;
         vertices->v.ob[0] = owner->head.def.pos.x + dx;
         vertices->v.ob[1] = owner->head.def.pos.y;
         vertices->v.ob[2] = owner->head.def.pos.z - dz;
@@ -347,13 +347,13 @@ Vtx *particle_buildYawedVerticalQuad(ZoneEmitter *owner, s16 index) {
         vertices->v.flag = 0;
         vertices++;
         vertices->v.ob[0] = owner->head.def.pos.x - dx;
-        vertices->v.ob[1] = owner->head.def.pos.y + owner->head.def.height;
+        vertices->v.ob[1] = owner->head.def.pos.y + owner->head.def.size.height;
         vertices->v.ob[2] = owner->head.def.pos.z + dz;
         vertices->v.tc[0] = sEnd;
         vertices->v.tc[1] = 0, vertices->v.cn[3] = 0, vertices->v.flag = 0;
         vertices++;
         vertices->v.ob[0] = owner->head.def.pos.x + dx;
-        vertices->v.ob[1] = owner->head.def.pos.y + owner->head.def.height;
+        vertices->v.ob[1] = owner->head.def.pos.y + owner->head.def.size.height;
         vertices->v.ob[2] = owner->head.def.pos.z - dz;
         vertices->v.tc[0] = sEnd;
         vertices->v.tc[1] = tMax;
@@ -415,7 +415,7 @@ s32 particle_updateZoneEmitter(ZoneEmitter *obj) {
                 spawn.pos.z += state->region->z;
                 spawn.timer = (math_random() & 0xF) + 25;
                 spawn.alpha = math_random() % 101U + 100;
-                spawn.width = spawn.height = math_randomFloat() * 205.0f + 98.0f;
+                spawn.size.width = spawn.size.height = math_randomFloat() * 205.0f + 98.0f;
                 math_dirFromBinAngles((u8)math_random(), math_random() % 35U - 64, math_randomFloat() * 10.0f + 10.0f,
                               &spawn.vel);
                 // matching: `+ -x` (a subtraction emits sub.s instead of add.s)

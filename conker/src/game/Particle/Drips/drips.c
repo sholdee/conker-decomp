@@ -166,8 +166,8 @@ void particle_updateDripEmitter(DripEmitter *emitter) {
                         }
                         index = head - emitter->slots;
                         def.alpha = math_random() % 101U + 100;
-                        def.width = 0.0f;
-                        def.height = 0.0f;
+                        def.size.width = 0.0f;
+                        def.size.height = 0.0f;
                         motion.baseSize = newKind->baseSize;
                         motion.wobble = newKind->wobble;
                         motion.phaseSpeed[0] = math_random() % 5U + 4;
@@ -226,8 +226,8 @@ s32 particle_wobbleDrip(DripParticle *drop) {
     motion->phase[1] += motion->phaseSpeed[1] * gFrameTicks;
     widthWave = math_cosBinAngleMasked(motion->phase[0] - 0x40);
     heightWave = math_cosBinAngleMasked(motion->phase[1] - 0x40);
-    p->head.def.width += (motion->baseSize.width + motion->wobble.width * widthWave - p->head.def.width) * 0.5f;
-    p->head.def.height += (motion->baseSize.height + motion->wobble.height * heightWave - p->head.def.height) * 0.5f;
+    p->head.def.size.width += (motion->baseSize.width + motion->wobble.width * widthWave - p->head.def.size.width) * 0.5f;
+    p->head.def.size.height += (motion->baseSize.height + motion->wobble.height * heightWave - p->head.def.size.height) * 0.5f;
     return 1;
 }
 
@@ -278,10 +278,10 @@ Vtx *particle_buildDripQuad(DripParticle *drop, s16 vp) {
     angle = angle * sign;
     sinAngle = sinf(angle);
     angle = cosf(angle);
-    halfWidthCos = drop->head.def.width * angle;
-    halfWidthSin = drop->head.def.width * sinAngle;
-    heightCos = drop->head.def.height * angle;
-    heightSin = drop->head.def.height * sinAngle;
+    halfWidthCos = drop->head.def.size.width * angle;
+    halfWidthSin = drop->head.def.size.width * sinAngle;
+    heightCos = drop->head.def.size.height * angle;
+    heightSin = drop->head.def.size.height * sinAngle;
 
     vtx[0].v.ob[0] = (*viewX * -halfWidthCos) + drop->head.def.pos.x;
     vtx[0].v.ob[1] = drop->head.def.pos.y + halfWidthSin;
@@ -368,22 +368,22 @@ s8 particle_fallDrip(DripParticle *drop) {
         Vec3f probe;
 
         probe.x = drop->head.def.pos.x;
-        probe.y = oldY - drop->head.def.height;
+        probe.y = oldY - drop->head.def.size.height;
         probe.z = drop->head.def.pos.z;
         if (math_isInWorldBounds(&probe) == 0) {
             return 0;
         }
-        if (collision_probeFloorSurfABSet0Cached(&probe, 0, drop->head.def.pos.y - drop->head.def.height, &motion->ground) != 0) {
+        if (collision_probeFloorSurfABSet0Cached(&probe, 0, drop->head.def.pos.y - drop->head.def.size.height, &motion->ground) != 0) {
             probe.y = motion->ground.height;
             if (motion->ground.source == 3) {
-                particle_spawnKindMark(motion->kind, drop->head.def.width * drop->head.def.height * 0.25f, drop->head.def.alpha,
+                particle_spawnKindMark(motion->kind, drop->head.def.size.width * drop->head.def.size.height * 0.25f, drop->head.def.alpha,
                               &motion->ground.tri, &probe, drop->head.header.owner, drop->head.header.kind);
             } else if (math_random() & 1) {
-                particle_spawnKindEmitter(motion->kind, drop->head.def.width * drop->head.def.height * 0.150000006f, drop->head.def.alpha,
+                particle_spawnKindEmitter(motion->kind, drop->head.def.size.width * drop->head.def.size.height * 0.150000006f, drop->head.def.alpha,
                               &motion->ground.tri, &probe, math_random() % 41U + 80, 1, 1, 0,
                               drop->head.header.owner, drop->head.header.kind);
             } else {
-                particle_spawnSquash(motion->kind, drop->head.def.width * drop->head.def.height * 0.05000000075f, drop->head.def.alpha,
+                particle_spawnSquash(motion->kind, drop->head.def.size.width * drop->head.def.size.height * 0.05000000075f, drop->head.def.alpha,
                               &probe, 1, drop->head.header.owner, drop->head.header.kind);
             }
             alive = 0;

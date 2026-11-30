@@ -117,7 +117,7 @@ s32 effect_spawnJointSpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 origin
     desc.brightness = 0xFF;
     desc.primColorMode = 3;
     desc.envColorMode = 3;
-    desc.width = desc.height = math_randomFloat() * 165.0f + 800.0f;
+    desc.size.width = desc.size.height = math_randomFloat() * 165.0f + 800.0f;
     desc.pos.x = x;
     desc.pos.y = y;
     desc.pos.z = z;

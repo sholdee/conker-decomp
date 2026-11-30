@@ -217,7 +217,7 @@ s32 effect_spawnDampedParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 or
     packet.primColorMode = 3;
     packet.envColorMode = 3;
 
-    packet.width = packet.height = (math_randomFloat() * 401.0f) + 800.0f;
+    packet.size.width = packet.size.height = (math_randomFloat() * 401.0f) + 800.0f;
     packet.pos.x = x;
     packet.pos.y = y;
     packet.pos.z = z;

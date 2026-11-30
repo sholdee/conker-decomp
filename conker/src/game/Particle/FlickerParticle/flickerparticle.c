@@ -27,8 +27,8 @@ Vtx *particle_buildFlickerQuad(FlickerParticle *effect, s16 index) {
         return NULL;
     }
 
-    offsetZ = gCameraAngleSines[index] * effect->head.def.width;
-    offsetX = gCameraAngleCosines[index] * effect->head.def.width;
+    offsetZ = gCameraAngleSines[index] * effect->head.def.size.width;
+    offsetX = gCameraAngleCosines[index] * effect->head.def.size.width;
 
     vtx[0].v.flag = 0;
     vtx[1].v.flag = 0;
@@ -38,7 +38,7 @@ Vtx *particle_buildFlickerQuad(FlickerParticle *effect, s16 index) {
     vtx[0].v.ob[1] = vtx[1].v.ob[1] = effect->head.def.pos.y;
     vtx[0].v.ob[2] = vtx[3].v.ob[2] = effect->head.def.pos.z - offsetZ;
     vtx[1].v.ob[0] = vtx[2].v.ob[0] = effect->head.def.pos.x - offsetX;
-    vtx[2].v.ob[1] = vtx[3].v.ob[1] = effect->head.def.pos.y + effect->head.def.height;
+    vtx[2].v.ob[1] = vtx[3].v.ob[1] = effect->head.def.pos.y + effect->head.def.size.height;
     vtx[1].v.ob[2] = vtx[2].v.ob[2] = effect->head.def.pos.z + offsetZ;
 
     return ret;
@@ -59,14 +59,14 @@ s32 particle_flickerSize(FlickerParticle *effect) {
             params->heightTarget = math_randomFloat() * (params->heightMax - params->heightMid) + params->heightMid;
         }
     }
-    effect->head.def.height += (params->heightTarget - effect->head.def.height) * 0.359f;
+    effect->head.def.size.height += (params->heightTarget - effect->head.def.size.height) * 0.359f;
 
     params->widthTimer -= gFrameTicks;
     if (params->widthTimer < 0) {
         params->widthTimer = math_random() % 17U;
         params->widthTarget = math_randomFloat() * (params->widthMax - params->widthMin) + params->widthMin;
     }
-    effect->head.def.width += (params->widthTarget - effect->head.def.width) * 0.186f;
+    effect->head.def.size.width += (params->widthTarget - effect->head.def.size.width) * 0.186f;
 
     params->frameSpeedTimer -= gFrameTicks;
     if (params->frameSpeedTimer < 0) {
@@ -85,16 +85,16 @@ s32 particle_growFlickerParticle(FlickerParticle *effect) {
     done = TRUE;
     params = &effect->params;
     if (!(effect->head.growFlags & EFFECT_WIDTH_GROWN)) {
-        effect->head.def.width += (params->widthTarget - effect->head.def.width) * 0.7f;
-        if (params->widthTarget * 0.95f < effect->head.def.width) {
+        effect->head.def.size.width += (params->widthTarget - effect->head.def.size.width) * 0.7f;
+        if (params->widthTarget * 0.95f < effect->head.def.size.width) {
             effect->head.growFlags |= EFFECT_WIDTH_GROWN;
         } else {
             done = FALSE;
         }
     }
     if (!(effect->head.growFlags & EFFECT_HEIGHT_GROWN)) {
-        effect->head.def.height += (params->heightTarget - effect->head.def.height) * 0.7f;
-        if (params->heightTarget * 0.95f < effect->head.def.height) {
+        effect->head.def.size.height += (params->heightTarget - effect->head.def.size.height) * 0.7f;
+        if (params->heightTarget * 0.95f < effect->head.def.size.height) {
             effect->head.growFlags |= EFFECT_HEIGHT_GROWN;
         } else {
             done = FALSE;
@@ -108,8 +108,8 @@ s32 particle_growFlickerParticle(FlickerParticle *effect) {
 
 /* Shrinks width and height by shrinkRate; while lifetime < fadeStart, sets the alpha to lifetime * fadeRate. */
 s32 particle_shrinkFlickerParticle(FlickerParticle *effect) {
-    effect->head.def.height -= effect->head.def.height * effect->params.shrinkRate;
-    effect->head.def.width -= effect->head.def.width * effect->params.shrinkRate;
+    effect->head.def.size.height -= effect->head.def.size.height * effect->params.shrinkRate;
+    effect->head.def.size.width -= effect->head.def.size.width * effect->params.shrinkRate;
     if (effect->head.def.lifetime < effect->params.fadeStart) {
         effect->head.def.alpha = effect->head.def.lifetime * effect->params.fadeRate;
     }

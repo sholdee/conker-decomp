@@ -1229,14 +1229,14 @@ Vtx *particle_buildRotatedQuad(DefParticleHead *particle, s16 viewport) {
     {
         s16 pad; // matching: -g3 scope; its .bgnb splits the &mtx init from the first load
 
-        corners[0][0] = particle->def.width;
-        corners[0][1] = particle->def.height;
-        corners[1][0] = -particle->def.width;
-        corners[1][1] = particle->def.height;
-        corners[2][0] = -particle->def.width;
-        corners[2][1] = -particle->def.height;
-        corners[3][0] = particle->def.width;
-        corners[3][1] = -particle->def.height;
+        corners[0][0] = particle->def.size.width;
+        corners[0][1] = particle->def.size.height;
+        corners[1][0] = -particle->def.size.width;
+        corners[1][1] = particle->def.size.height;
+        corners[2][0] = -particle->def.size.width;
+        corners[2][1] = -particle->def.size.height;
+        corners[3][0] = particle->def.size.width;
+        corners[3][1] = -particle->def.size.height;
         math_mtxRotateRPYF(mtx, particle->def.rot.x, particle->def.rot.y, particle->def.rot.z);
         mtx[3][0] = particle->def.pos.x;
         mtx[3][1] = particle->def.pos.y;
@@ -1289,10 +1289,10 @@ Vtx *particle_buildUprightQuad(particle, reversed, viewport)
     } else {
         return NULL;
     }
-    offsetZ = gCameraAngleSines[viewport] * particle->def.width;
-    offsetX = gCameraAngleCosines[viewport] * particle->def.width;
-    heightScale = particle->def.scale.y * particle->def.height;
-    heightDelta = particle->def.height - heightScale;
+    offsetZ = gCameraAngleSines[viewport] * particle->def.size.width;
+    offsetX = gCameraAngleCosines[viewport] * particle->def.size.width;
+    heightScale = particle->def.scale.y * particle->def.size.height;
+    heightDelta = particle->def.size.height - heightScale;
     vertices[0].v.flag = 0;
     vertices[1].v.flag = 0;
     vertices[2].v.flag = 0;
@@ -1364,14 +1364,14 @@ Vtx *particle_buildRotatedRectQuadUnrolled(DefParticleHead *particle, s16 viewpo
     mtx[3][0] = particle->def.pos.x;
     mtx[3][1] = particle->def.pos.y;
     mtx[3][2] = particle->def.pos.z;
-    corners[0][0] = particle->def.width;
-    corners[0][1] = particle->def.height;
-    corners[1][0] = -particle->def.width;
-    corners[1][1] = particle->def.height;
-    corners[2][0] = -particle->def.width;
-    corners[2][1] = -particle->def.height;
-    corners[3][0] = particle->def.width;
-    corners[3][1] = -particle->def.height;
+    corners[0][0] = particle->def.size.width;
+    corners[0][1] = particle->def.size.height;
+    corners[1][0] = -particle->def.size.width;
+    corners[1][1] = particle->def.size.height;
+    corners[2][0] = -particle->def.size.width;
+    corners[2][1] = -particle->def.size.height;
+    corners[3][0] = particle->def.size.width;
+    corners[3][1] = -particle->def.size.height;
     math_transformPoint(mtx, corners[0][0], corners[0][1], 0.0f, &out[0][0], &out[0][1], &out[0][2]);
     math_transformPoint(mtx, corners[1][0], corners[1][1], 0.0f, &out[1][0], &out[1][1], &out[1][2]);
     math_transformPoint(mtx, corners[2][0], corners[2][1], 0.0f, &out[2][0], &out[2][1], &out[2][2]);
@@ -1435,8 +1435,8 @@ Vtx *particle_buildBendingQuad(DefParticleHead *particle, s16 viewport) {
     { // matching: this -g3 block scope steers the scheduler
         sinDir = gCameraAngleSines[viewport];
         cosDir = gCameraAngleCosines[viewport];
-        bottom = -(particle->def.scale.y * particle->def.height);
-        top = particle->def.height + bottom;
+        bottom = -(particle->def.scale.y * particle->def.size.height);
+        top = particle->def.size.height + bottom;
         dist = (((particle->def.rot.x - particle->def.pos.x) * cosDir) -
                 (sinDir * (particle->def.rot.z - particle->def.pos.z))) * gFrameDeltaInv;
         sign = -1.0f;
@@ -1451,8 +1451,8 @@ Vtx *particle_buildBendingQuad(DefParticleHead *particle, s16 viewport) {
         angle *= sign;
         s = sinf(angle);
         c = cosf(angle);
-        wc = particle->def.width * c;
-        ws = particle->def.width * s;
+        wc = particle->def.size.width * c;
+        ws = particle->def.size.width * s;
         ts = top * s;
         tc = top * c;
         bs = bottom * s;
@@ -1624,8 +1624,8 @@ void particle_setQuadSpriteFuncs(QuadSprite *sprite, u8 updateFn, u8 expireFn) {
 s32 particle_updateGrowMotion(DefParticleHead *particle) {
     f32 rate = PARTICLE_MOTION(particle)->grow.rate;
 
-    particle->def.width += rate * gFrameDelta;
-    particle->def.height += rate * gFrameDelta;
+    particle->def.size.width += rate * gFrameDelta;
+    particle->def.size.height += rate * gFrameDelta;
     return 1;
 }
 
@@ -1681,7 +1681,7 @@ void particle_buildBeamQuadRev(DefParticleHead *particle, s16 viewport) {
 }
 
 /*
- * Beam from def.pos towards def.rot (its length scaled by def.height * scale->length), def.width *
+ * Beam from def.pos towards def.rot (its length scaled by def.size.height * scale->length), def.size.width *
  * scale->width wide and turned to face the viewport's camera; reversed rotates the corner order.
  */
 Vtx *particle_buildBeamQuad(DefParticleHead *particle, u8 reversed, BeamScale *scale, s16 viewport) {
@@ -1709,8 +1709,8 @@ Vtx *particle_buildBeamQuad(DefParticleHead *particle, u8 reversed, BeamScale *s
         return NULL;
     }
     camera = math_getCameraPos(viewport);
-    width = particle->def.width * scale->width;
-    length = particle->def.height * scale->length;
+    width = particle->def.size.width * scale->width;
+    length = particle->def.size.height * scale->length;
     delta.x = particle->def.rot.x - particle->def.pos.x;
     delta.y = particle->def.rot.y - particle->def.pos.y;
     delta.z = particle->def.rot.z - particle->def.pos.z;
@@ -1871,17 +1871,17 @@ Vtx *particle_buildRotatedRectQuad(DefParticleHead *particle, s16 viewport) {
     {
         s16 pad; // matching: -g3 scope
 
-        corners[0][0] = particle->def.width;
-        corners[0][1] = particle->def.height;
+        corners[0][0] = particle->def.size.width;
+        corners[0][1] = particle->def.size.height;
         corners[0][2] = 0.0f;
-        corners[1][0] = -particle->def.width;
-        corners[1][1] = particle->def.height;
+        corners[1][0] = -particle->def.size.width;
+        corners[1][1] = particle->def.size.height;
         corners[1][2] = 0.0f;
-        corners[2][0] = -particle->def.width;
-        corners[2][1] = -particle->def.height;
+        corners[2][0] = -particle->def.size.width;
+        corners[2][1] = -particle->def.size.height;
         corners[2][2] = 0.0f;
-        corners[3][0] = particle->def.width;
-        corners[3][1] = -particle->def.height;
+        corners[3][0] = particle->def.size.width;
+        corners[3][1] = -particle->def.size.height;
         corners[3][2] = 0.0f;
         math_mtxRotateRPYF(mtx, particle->def.rot.x, particle->def.rot.y, particle->def.rot.z);
         mtx[3][0] = particle->def.pos.x;
@@ -1933,12 +1933,12 @@ Vtx *particle_buildQuadFromAxes(DefParticleHead *particle, Vec3f *axisU, Vec3f *
             return NULL;
         }
     }
-    ux = axisU->x * particle->def.width;
-    uy = axisU->y * particle->def.width;
-    uz = axisU->z * particle->def.width;
-    vx = axisV->x * particle->def.height;
-    vy = axisV->y * particle->def.height;
-    vz = axisV->z * particle->def.height;
+    ux = axisU->x * particle->def.size.width;
+    uy = axisU->y * particle->def.size.width;
+    uz = axisU->z * particle->def.size.width;
+    vx = axisV->x * particle->def.size.height;
+    vy = axisV->y * particle->def.size.height;
+    vz = axisV->z * particle->def.size.height;
     vertices[0].v.ob[0] = particle->def.pos.x + ux + vx;
     vertices[0].v.ob[1] = particle->def.pos.y + uy + vy;
     vertices[0].v.ob[2] = particle->def.pos.z + uz + vz;

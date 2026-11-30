@@ -329,7 +329,7 @@ void effect_advanceStage(StageObj *obj) {
 
                 flare.timer = math_random() % 21U + 30;
                 flare.alpha = math_random() % 156U + 100;
-                flare.width = flare.height = math_randomFloat() * 110.0f + 70.0f;
+                flare.size.width = flare.size.height = math_randomFloat() * 110.0f + 70.0f;
                 flare.flags &= ~0xC0;
                 flip = (math_random() & 1) ? 0x80 : 0;
                 flare.flags |= ((math_random() & 1) ? 0x40 : 0) | flip;

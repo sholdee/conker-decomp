@@ -43,7 +43,7 @@ s32 particle_floorShatter(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floo
             def.rgba[1] = 0xFF;
             def.rgba[2] = 0xFF;
             def.rgba[3] = 0xFF;
-            def.width = def.height = ((math_randomFloat() * 25.0f) + 25.0f) * 0.001f;
+            def.size.width = def.size.height = ((math_randomFloat() * 25.0f) + 25.0f) * 0.001f;
             def.flags = 0x0C5C0001;
             def.alpha = 0xFF;
             def.colorLevel = 0xFF;
@@ -182,7 +182,7 @@ s32 particle_wallShatter(ModelParticle *particle, CollisionProbe *probe, f32 x, 
                     def.rgba[1] = 0xFF;
                     def.rgba[2] = 0xFF;
                     def.rgba[3] = 0xFF;
-                    def.width = def.height = (math_randomFloat() * 25.0f + 25.0f) * 0.001f;
+                    def.size.width = def.size.height = (math_randomFloat() * 25.0f + 25.0f) * 0.001f;
                     def.pos = hit;
                     def.flags = 0x0C5C0001;
                     def.alpha = 0xFF;
@@ -293,10 +293,10 @@ s32 particle_fallAndGrow(FallGrowParticle *particle) {
 
     if (particle->head.def.lifetime >= 115) {
         scale = 1.35f;
-        particle->head.def.width *= scale;
-        particle->head.def.height *= scale;
+        particle->head.def.size.width *= scale;
+        particle->head.def.size.height *= scale;
     } else if (particle->head.def.lifetime < 65) {
-        particle->head.def.height += 1.2f;
+        particle->head.def.size.height += 1.2f;
     }
 
     return 1;
@@ -387,7 +387,7 @@ s32 particle_updateKickable(ModelParticle *particle) {
                     def.rgba[1] = 0xFF;
                     def.rgba[2] = 0xFF;
                     def.rgba[3] = 0xFF;
-                    def.width = def.height = ((math_randomFloat() * 25.0f) + 25.0f) * 0.001f;
+                    def.size.width = def.size.height = ((math_randomFloat() * 25.0f) + 25.0f) * 0.001f;
                     def.pos = pos;
                     def.flags = 0x0C5C0001;
                     def.alpha = 0xFF;

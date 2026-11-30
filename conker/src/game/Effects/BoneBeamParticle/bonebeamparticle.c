@@ -120,7 +120,7 @@ BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec
     def.rgba[1] = 0xFF;
     def.rgba[2] = 0xFF;
     def.rgba[3] = 0xFF;
-    *(ParticleSize *)&def.width = *size; // matching: width and height are copied as one struct
+    def.size = *size;
     def.pos = *start;
     def.rot = *end;
     def.flags = 0x40CC0009;
@@ -192,8 +192,8 @@ s32 effect_updateBoneBeamParticle(BoneBeamParticle *particle) {
     return 1;
 }
 
-/* Vertex function: builds the beam's quad for `viewport`, from its start to def.height of the way to its end,
- * def.width wide and facing the viewport's camera. */
+/* Vertex function: builds the beam's quad for `viewport`, from its start to def.size.height of the way to its end,
+ * def.size.width wide and facing the viewport's camera. */
 Vtx *effect_buildBoneBeamQuad(BoneBeamParticle *particle, s16 viewport) {
     Vec3f *camera;
     Vec3f mid;
@@ -225,9 +225,9 @@ Vtx *effect_buildBoneBeamQuad(BoneBeamParticle *particle, s16 viewport) {
     } else {
         return NULL;
     }
-    mid.x = beam->start.x + (beam->end.x - beam->start.x) * particle->head.def.height;
-    mid.y = beam->start.y + (beam->end.y - beam->start.y) * particle->head.def.height;
-    mid.z = beam->start.z + (beam->end.z - beam->start.z) * particle->head.def.height;
+    mid.x = beam->start.x + (beam->end.x - beam->start.x) * particle->head.def.size.height;
+    mid.y = beam->start.y + (beam->end.y - beam->start.y) * particle->head.def.size.height;
+    mid.z = beam->start.z + (beam->end.z - beam->start.z) * particle->head.def.size.height;
     dir.x = mid.x - beam->start.x;
     dir.y = mid.y - beam->start.y;
     dir.z = mid.z - beam->start.z;
@@ -244,7 +244,7 @@ Vtx *effect_buildBoneBeamQuad(BoneBeamParticle *particle, s16 viewport) {
         ny = 0.0f;
         nz = 0.0f;
     } else {
-        scale = particle->head.def.width / sqrtf(lengthSquared);
+        scale = particle->head.def.size.width / sqrtf(lengthSquared);
         nx *= scale;
         ny *= scale;
         nz *= scale;
@@ -293,8 +293,8 @@ void effect_spawnFlashParticle(s16 lifetime, u8 alpha, f32 size, Vec3f *pos, u8 
     desc.b2 = 0xFF;
     desc.alpha = alpha;
     desc.brightness = 0xFF;
-    desc.height = size;
-    desc.width = size;
+    desc.size.height = size;
+    desc.size.width = size;
     desc.pos = *pos;
     desc.fadeStart = 3;
     desc.fadeRate = 0x55;

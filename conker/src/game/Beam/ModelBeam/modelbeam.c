@@ -330,7 +330,7 @@ void beam_updateBoneSparks(BoneSparkEffect *effect) {
                 spawn.fadeStart = spawn.timer;
                 spawn.fadeRate = 0xFF / spawn.timer;
                 spawn.alpha = math_random() % 26U + 8;
-                spawn.width = spawn.height = math_randomFloat() * 70.0f + 148.0f;
+                spawn.size.width = spawn.size.height = math_randomFloat() * 70.0f + 148.0f;
                 spawn.gravity = math_randomFloat() * 0.2190000117f + 0.08600000292f;
                 speed = math_randomFloat() * 0.04100000113f + 0.07800000161f;
                 spawn.vel.x = dx * speed;

@@ -221,7 +221,7 @@ s32 effect_spawnSmallYawColorSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, s
     desc.primColorMode = 3;
     desc.envColorMode = 3;
 
-    desc.width = desc.height = math_randomFloat() * 95.0f + 101.0f;
+    desc.size.width = desc.size.height = math_randomFloat() * 95.0f + 101.0f;
     desc.pos.x = x;
     desc.pos.y = y;
     desc.pos.z = z;

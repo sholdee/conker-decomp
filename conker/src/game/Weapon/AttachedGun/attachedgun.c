@@ -251,8 +251,8 @@ void weapon_spawnMuzzleFlashes(Vec3f *position, Vec3f *points, u8 fxOwner, s32 f
     spawn.zone = NULL;
     spawn.lifetime = (math_random() & 3) + 3;
     for (i = 0; i < 6; i++) {
-        spawn.width = (math_randomFloat() * 11.10000038f) + 5.0f;
-        spawn.height = (math_randomFloat() * 0.9990000725f) + 2.48300004f;
+        spawn.size.width = (math_randomFloat() * 11.10000038f) + 5.0f;
+        spawn.size.height = (math_randomFloat() * 0.9990000725f) + 2.48300004f;
         spawn.rot = points[i];
         spawn.alpha = (math_random() % 156U) + 100;
         variant = (math_random() & 1) ? 2 : 0;

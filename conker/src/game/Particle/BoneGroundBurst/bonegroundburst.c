@@ -100,7 +100,7 @@ lbl: // matching: unused label ends the basic block so the pos.y store stays out
         spawn.rgba[1] = 0xFF;
         spawn.rgba[2] = 0xFF;
         spawn.rgba[3] = 0xFF;
-        spawn.width = spawn.height = (math_randomFloat() * def->sizeRange) + def->sizeMin;
+        spawn.size.width = spawn.size.height = (math_randomFloat() * def->sizeRange) + def->sizeMin;
         spawn.pos.x = pos.x;
         spawn.pos.y = pos.y + 10.0f;
         spawn.pos.z = pos.z;
@@ -116,7 +116,7 @@ lbl: // matching: unused label ends the basic block so the pos.y store stays out
         spawn.primMode = 0;
         spawn.envMode = 6;
         extra.growDelay = (spawn.lifetime - (math_random() % (def->growDelayRange + 1))) - def->growDelayMin;
-        extra.growRate = ((math_randomFloat() * def->growRateRange) + def->growRateMin) * spawn.width;
+        extra.growRate = ((math_randomFloat() * def->growRateRange) + def->growRateMin) * spawn.size.width;
         particle = particle_spawnAxisQuadParticleNoModel(&spawn, colors, 0, 0x18, 0, 0, (owner->langle >> 8) + def->yawOffset,
                                  500.0f, 500.0f, NULL, &ground.tri, 1, 8, fxOwner, fxList);
         if (particle != NULL) {
@@ -219,8 +219,8 @@ s32 particle_spawnYawDampedSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, f32
     spawn.envColorMode = 3;
 
     size = (math_randomFloat() * 401.0f) + 300.0f;
-    spawn.width = size;
-    spawn.height = size;
+    spawn.size.width = size;
+    spawn.size.height = size;
     spawn.pos.x = x;
     spawn.pos.y = y;
     spawn.pos.z = z;

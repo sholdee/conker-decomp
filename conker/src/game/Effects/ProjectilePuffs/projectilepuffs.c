@@ -236,8 +236,8 @@ s8 effect_updateProjectile(ProjectileParticle *obj) {
             spawn.rgba[1] = 0xFF;
             spawn.rgba[2] = 0xFF;
             spawn.rgba[3] = 0xFF;
-            spawn.width = 0.0f;
-            spawn.height = 0.0f;
+            spawn.size.width = 0.0f;
+            spawn.size.height = 0.0f;
             puffState.phaseSpeed = 0.4670000076f;
             spawn.rot = gZeroVec3f;
             spawn.scale.x = 1.0f;
@@ -281,8 +281,8 @@ s32 effect_updateTrailPuff(TrailPuff *obj) {
     state = &obj->state;
     obj->head.def.alpha = state->timeLeft * 6.481481552f;
     size = (sinf(state->phase) * state->sizeAmplitude) + state->sizeBase;
-    obj->head.def.height = size;
-    obj->head.def.width = size;
+    obj->head.def.size.height = size;
+    obj->head.def.size.width = size;
     state->phase = math_wrapRadians(state->phase + (state->phaseSpeed * gFrameDelta));
     state->timeLeft -= gFrameDelta;
     if (state->timeLeft < 0.0f) {
@@ -414,8 +414,8 @@ s32 effect_updatePuffFollower(ProjectileParticle *obj) {
                 spawn.rgba[1] = 0xFF;
                 spawn.rgba[2] = 0xFF;
                 spawn.rgba[3] = 0xFF;
-                spawn.height = 0.0f;
-                spawn.width = 0.0f;
+                spawn.size.height = 0.0f;
+                spawn.size.width = 0.0f;
                 spawn.rot = gZeroVec3f;
                 spawn.scale.x = 1.0f;
                 spawn.scale.y = 1.0f;

@@ -58,8 +58,8 @@ void particle_updateAreaEmitter(AreaEmitter *emitter) {
                 extra.life = extra.lifetime = math_randomFloat() * 20.0f + 30.0f;
                 extra.frame1Time = extra.life * 0.15f;
                 extra.frame0Time = extra.frame1Time * 0.5f;
-                desc.width = math_randomFloat() * 500.0f + 600.0f;
-                desc.height = desc.width * 0.5f;
+                desc.size.width = math_randomFloat() * 500.0f + 600.0f;
+                desc.size.height = desc.size.width * 0.5f;
                 math_dirFromAngleXZ(math_randomFloat() * 3.1415927f * 2.0f, data->area->xSize, &desc.pos.x, &desc.pos.z);
                 desc.pos.x += data->area->x;
                 desc.pos.z += data->area->z;

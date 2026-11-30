@@ -642,8 +642,8 @@ s32 particle_spawnDragFadeSprite(Vec3f *pos, Vec3f *offset, Vec3f *vel, f32 drag
     desc.b2 = 255;
     desc.alpha = alpha;
     desc.brightness = 255;
-    desc.height = size;
-    desc.width = size;
+    desc.size.height = size;
+    desc.size.width = size;
     desc.pos = *pos;
     desc.offset = *offset;
     desc.vel = *vel;
@@ -794,8 +794,8 @@ void particle_spawnTrailBurstAtSprite(SpriteParticle *particle) {
         config.pos.y += particle->head.desc.offset.y;
         config.pos.z += particle->head.desc.offset.z;
     }
-    config.sizeBase = (particle->head.desc.width + particle->head.desc.height) * 0.5f * 0.01999999955f;
-    config.sizeRange = (particle->head.desc.width + particle->head.desc.height) * 0.5f * 0.03529999778f;
+    config.sizeBase = (particle->head.desc.size.width + particle->head.desc.size.height) * 0.5f * 0.01999999955f;
+    config.sizeRange = (particle->head.desc.size.width + particle->head.desc.size.height) * 0.5f * 0.03529999778f;
     config.gravityBase = -0.2680000067f;
     config.gravityRange = 0.0f;
     config.speedBase = 8.0f;
@@ -859,8 +859,8 @@ void particle_spawnHeavyTrailBurstAtSprite(SpriteParticle *particle) {
         config.pos.y += particle->head.desc.offset.y;
         config.pos.z += particle->head.desc.offset.z;
     }
-    config.sizeBase = (particle->head.desc.width + particle->head.desc.height) * 0.5f * 0.02119999938f;
-    config.sizeRange = (particle->head.desc.width + particle->head.desc.height) * 0.5f * 0.05319999903f;
+    config.sizeBase = (particle->head.desc.size.width + particle->head.desc.size.height) * 0.5f * 0.02119999938f;
+    config.sizeRange = (particle->head.desc.size.width + particle->head.desc.size.height) * 0.5f * 0.05319999903f;
     config.gravityBase = -1.031000018f;
     config.gravityRange = 0.0f;
     config.speedBase = 8.0f;

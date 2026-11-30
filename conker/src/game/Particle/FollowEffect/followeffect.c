@@ -112,7 +112,7 @@ void particle_updateFollowEffect(FollowEffect *effect) {
                 spawn.vel.z = (right ? speed : -speed) * rightZ - refVel->z * 0.564f;
                 spawn.timer = math_random() % 10U + 31;
                 spawn.alpha = math_random() % 76U + 180;
-                spawn.width = spawn.height = math_randomFloat() * 364.0f + 111.0f;
+                spawn.size.width = spawn.size.height = math_randomFloat() * 364.0f + 111.0f;
                 spawn.gravity = math_randomFloat() * 0.1570000052f + -2.111000061f;
                 spawn.flags &= ~0xC0;
                 right = (math_random() & 1) ? 0x80 : 0; // matching: reuses the u8 local for the 0x80 flag
@@ -477,7 +477,7 @@ void particle_spawnFollowDrift(Actor *obj, u8 owner, s32 list) {
     do {
         spawn.alpha = math_random() % 156U + 100;
         spawn.scaleStart = spawn.timer = math_random() % 14U + 8;
-        spawn.width = spawn.height = math_randomFloat() * 207.0f + 238.0f;
+        spawn.size.width = spawn.size.height = math_randomFloat() * 207.0f + 238.0f;
         r1 = math_random();
         r2 = math_random();
         math_dirFromBinAngles(r1 & 0xFF, r2 % 36U - 25, math_randomFloat() * 30.0f + 25.0f, &spawn.vel);
@@ -537,8 +537,8 @@ void particle_spawnFollowDrift(Actor *obj, u8 owner, s32 list) {
         growSpawn.views = 0xFF;
         growSpawn.vel = gZeroVec3f;
         growSpawn.timer = 300;
-        growSpawn.height = 0.0f;
-        growSpawn.width = 0.0f;
+        growSpawn.size.height = 0.0f;
+        growSpawn.size.width = 0.0f;
         growSpawn.gravity = 0.0f;
         particle = particle_newSpriteParticleWithFloor(&growSpawn, 1, 0, 0x1C, owner, list);
         if (particle != NULL) {
@@ -627,8 +627,8 @@ s32 particle_updateFollowGrow(FollowParticle *particle, Vec3f *prevPos) {
     particle_getPointAboveObj(owner, &particle->head.desc.pos);
 
     size = sqrtf(data->time) * data->growth;
-    particle->head.desc.height = size;
-    particle->head.desc.width = size;
+    particle->head.desc.size.height = size;
+    particle->head.desc.size.width = size;
 
     particle->head.desc.alpha = data->fadeStart - data->fadeRate * data->time * data->time;
     data->time += gFrameDelta;

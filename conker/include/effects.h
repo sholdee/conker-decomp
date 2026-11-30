@@ -53,6 +53,12 @@ typedef union ActorMsg {
 #define PARTICLE_MAX_SIZE          0x200000
 #define PARTICLE_MIN_SIZE          0x400000
 
+/* A particle's width and height. */
+typedef struct ParticleSize {
+    /* 0x0 */ f32 width;
+    /* 0x4 */ f32 height;
+} ParticleSize;
+
 /* Spawn parameters of a sprite particle; particle_newSpriteParticleWithFloor / particle_newOwnedSpriteParticle / particle_newSpriteParticle
  * (game/Particle/SpriteParticle/spriteparticle.c) copy them to DescParticleHead.desc. */
 typedef struct ParticleDesc {
@@ -76,8 +82,7 @@ typedef struct ParticleDesc {
     /* 0x20 */ s16 fadeRate;
     /* 0x22 */ s16 scaleStart;
     /* 0x24 */ f32 scaleRate;
-    /* 0x28 */ f32 width;
-    /* 0x2C */ f32 height;
+    /* 0x28 */ ParticleSize size;
     /* 0x30 */ Vec3f pos;
     /* 0x3C */ Vec3f offset;
     /* 0x48 */ Vec3f vel;
@@ -132,8 +137,7 @@ typedef struct ParticleDesc64 {
     /* 0x20 */ s16 fadeRate;
     /* 0x22 */ s16 scaleStart;
     /* 0x24 */ f32 scaleRate;
-    /* 0x28 */ f32 width;
-    /* 0x2C */ f32 height;
+    /* 0x28 */ ParticleSize size;
     /* 0x30 */ Vec3f pos;
     /* 0x3C */ Vec3f offset;
     /* 0x48 */ Vec3f vel;
@@ -168,8 +172,7 @@ typedef struct ParticleDesc68 {
     /* 0x20 */ s16 fadeRate;
     /* 0x22 */ s16 scaleStart;
     /* 0x24 */ f32 scaleRate;
-    /* 0x28 */ f32 width;
-    /* 0x2C */ f32 height;
+    /* 0x28 */ ParticleSize size;
     /* 0x30 */ Vec3f pos;
     /* 0x3C */ Vec3f offset;
     /* 0x48 */ Vec3f vel;
@@ -208,8 +211,7 @@ typedef struct ParticleDesc6C {
     /* 0x20 */ s16 fadeRate;
     /* 0x22 */ s16 scaleStart;
     /* 0x24 */ f32 scaleRate;
-    /* 0x28 */ f32 width;
-    /* 0x2C */ f32 height;
+    /* 0x28 */ ParticleSize size;
     /* 0x30 */ Vec3f pos;
     /* 0x3C */ Vec3f offset;
     /* 0x48 */ Vec3f vel;
@@ -412,12 +414,6 @@ typedef struct Bullet {
     /* 0x170 */ BulletState state;
 } Bullet; /* size 0x240 */
 
-/* A particle's width and height, copied as one struct by some callers. */
-typedef struct ParticleSize {
-    /* 0x0 */ f32 width;
-    /* 0x4 */ f32 height;
-} ParticleSize;
-
 /* Spawn template of a particle, particle_newQuadParticle / particle_newQuadParticleNoModel / particle_newQuadParticleWhite / particle_spawnAxisQuadParticle
  * (game/Particle/QuadParticle/quadparticle.c) copy it to DefParticleHead.def. */
 typedef struct ParticleDef {
@@ -429,8 +425,7 @@ typedef struct ParticleDef {
     /* 0x08 */ s32 frame;       /* 16.16 animation frame */
     /* 0x0C */ s32 frameSpeed;
     /* 0x10 */ u8 rgba[4];
-    /* 0x14 */ f32 width;
-    /* 0x18 */ f32 height;
+    /* 0x14 */ ParticleSize size;
     /* 0x1C */ Vec3f pos;
     /* 0x28 */ Vec3f rot;      /* or a point: particle_buildBendingQuad bend target, beam end, game/Effects/LandingBurst/landingburst previous position */
     /* 0x34 */ Vec3f scale;
@@ -457,8 +452,7 @@ typedef struct ParticleDef48 {
     /* 0x08 */ s32 frame;       /* 16.16 animation frame */
     /* 0x0C */ s32 frameSpeed;
     /* 0x10 */ u8 rgba[4];
-    /* 0x14 */ f32 width;
-    /* 0x18 */ f32 height;
+    /* 0x14 */ ParticleSize size;
     /* 0x1C */ Vec3f pos;
     /* 0x28 */ Vec3f rot;      /* or a point: particle_buildBendingQuad bend target, beam end, game/Effects/LandingBurst/landingburst previous position */
     /* 0x34 */ Vec3f scale;
@@ -479,8 +473,7 @@ typedef struct ParticleDef4C {
     /* 0x08 */ s32 frame;       /* 16.16 animation frame */
     /* 0x0C */ s32 frameSpeed;
     /* 0x10 */ u8 rgba[4];
-    /* 0x14 */ f32 width;
-    /* 0x18 */ f32 height;
+    /* 0x14 */ ParticleSize size;
     /* 0x1C */ Vec3f pos;
     /* 0x28 */ Vec3f rot;      /* or a point: particle_buildBendingQuad bend target, beam end, game/Effects/LandingBurst/landingburst previous position */
     /* 0x34 */ Vec3f scale;
@@ -502,8 +495,7 @@ typedef struct ParticleDef50 {
     /* 0x08 */ s32 frame;       /* 16.16 animation frame */
     /* 0x0C */ s32 frameSpeed;
     /* 0x10 */ u8 rgba[4];
-    /* 0x14 */ f32 width;
-    /* 0x18 */ f32 height;
+    /* 0x14 */ ParticleSize size;
     /* 0x1C */ Vec3f pos;
     /* 0x28 */ Vec3f rot;      /* or a point: particle_buildBendingQuad bend target, beam end, game/Effects/LandingBurst/landingburst previous position */
     /* 0x34 */ Vec3f scale;
@@ -527,8 +519,7 @@ typedef struct ParticleDef54 {
     /* 0x08 */ s32 frame;       /* 16.16 animation frame */
     /* 0x0C */ s32 frameSpeed;
     /* 0x10 */ u8 rgba[4];
-    /* 0x14 */ f32 width;
-    /* 0x18 */ f32 height;
+    /* 0x14 */ ParticleSize size;
     /* 0x1C */ Vec3f pos;
     /* 0x28 */ Vec3f rot;      /* or a point: particle_buildBendingQuad bend target, beam end, game/Effects/LandingBurst/landingburst previous position */
     /* 0x34 */ Vec3f scale;
@@ -2562,7 +2553,7 @@ typedef struct RiseParticle {
 } RiseParticle; /* size 0xD0 */
 
 /* Particle data at 0x110 of a DefParticleHead particle animated by particle_updateJitter (written by particle_spawnJitterParticle,
- * game/Particle/GroundCluster/groundcluster.c): def.width, def.height and def.frameSpeed each ease toward a random target that is re-picked
+ * game/Particle/GroundCluster/groundcluster.c): def.size.width, def.size.height and def.frameSpeed each ease toward a random target that is re-picked
  * when its countdown (in frames) runs out. */
 typedef struct ParticleJitter {
     /* 0x00 */ f32 widthBase;

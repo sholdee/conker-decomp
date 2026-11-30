@@ -71,7 +71,7 @@ void particle_spawnPlacementRing(WorldObject *placement, u8 owner, s32 list) {
             spawn.flags |= ((math_random() & 1) ? PARTICLE_FLIP_S : 0) | flipT;
             speed = (math_randomFloat() * 202.0f + 250.0f) * 0.001000000047f;
             spawn.scaleStart = spawn.timer = math_random() % 26U + 25;
-            spawn.width = spawn.height = math_randomFloat() * 105.0f + 150.0f;
+            spawn.size.width = spawn.size.height = math_randomFloat() * 105.0f + 150.0f;
             spawn.pos = points[i];
             spawn.vel.x = (points[i].x - points[count].x) * speed;
             spawn.vel.y = (points[i].y - points[count].y) * speed;

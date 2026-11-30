@@ -98,7 +98,7 @@ void particle_updateSmokeEmitter(SmokeEmitter *emitter) {
             spawn.flags |= ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0);
             spawn.alpha = math_random() % 101U + 100;
             spawn.timer = math_random() % 51U + 80;
-            spawn.width = spawn.height = math_randomFloat() * 71.0f + 80.0f;
+            spawn.size.width = spawn.size.height = math_randomFloat() * 71.0f + 80.0f;
             particle = particle_newSpriteParticleWithFloor(&spawn, 0, 0, 0x10, emitter->base.header.owner, emitter->base.header.kind);
             if (particle != NULL) {
                 memcpy(&particle->data.wobble, &wobble, sizeof(wobble));

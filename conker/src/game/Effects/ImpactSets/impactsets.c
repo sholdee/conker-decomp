@@ -358,8 +358,8 @@ Vtx *particle_buildQuadParticleBillboard(DefParticleHead *particle, s16 view) {
         return NULL;
     }
 
-    width = particle->def.width * particle->def.scale.x;
-    height = particle->def.height * particle->def.scale.y;
+    width = particle->def.size.width * particle->def.scale.x;
+    height = particle->def.size.height * particle->def.scale.y;
     offsetZ = gCameraAngleSines[view] * width;
     offsetX = gCameraAngleCosines[view] * width;
 
@@ -381,8 +381,8 @@ Vtx *particle_buildQuadParticleBillboard(DefParticleHead *particle, s16 view) {
 s32 particle_growQuadParticle(DefParticleHead *particle) {
     f32 growth = particle->def.scale.x * gFrameDelta;
 
-    particle->def.width += growth;
-    particle->def.height += growth;
+    particle->def.size.width += growth;
+    particle->def.size.height += growth;
     return 1;
 }
 

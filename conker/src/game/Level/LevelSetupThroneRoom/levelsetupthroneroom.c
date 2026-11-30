@@ -32,8 +32,8 @@ void level_setupThroneRoom(void) {
     packet.rgba[1] = 100;
     packet.rgba[2] = 0;
     packet.rgba[3] = 255;
-    packet.width = 100.0f;
-    packet.height = 100.0f;
+    packet.size.width = 100.0f;
+    packet.size.height = 100.0f;
     packet.pos.x = 520.0f;
     packet.pos.y = 72.0f;
     packet.pos.z = 2337.0f;
@@ -136,8 +136,8 @@ void level_spawnModelBeam(Actor *owner, u8 fxOwner, s32 list) {
             motion.widthTimer = 0.0f;
             motion.heightTimer = 0.0f;
             motion.alphaTimer = 0.0f;
-            packet.width = 0.0f;
-            packet.height = 0.0f;
+            packet.size.width = 0.0f;
+            packet.size.height = 0.0f;
             motion.alpha = 0.0f;
             motion.beamWidthTarget = 1.0f;
             motion.beamWidth = 1.0f;

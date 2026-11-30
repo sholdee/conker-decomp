@@ -714,7 +714,7 @@ typedef struct {
 
 /* The particle object spawned by particle_spawnImpactStreak (kind 0x41). */
 typedef struct {
-    /* 0x00 */ DefParticleHead head; /* head.def.height: length, head.def.rot: direction, head.def.scale.y: speed, head.def.unk44: alpha */
+    /* 0x00 */ DefParticleHead head; /* head.def.size.height: length, head.def.rot: direction, head.def.scale.y: speed, head.def.unk44: alpha */
     /* 0x110 */ StreakImpact impact;
 } Streak;
 

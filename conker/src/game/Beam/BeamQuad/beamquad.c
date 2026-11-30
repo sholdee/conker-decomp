@@ -104,8 +104,8 @@ s32 beam_updateQuad(BeamQuad *effect) {
         beam->scaleYRate = -beam->scaleYRate;
     }
     beam->size += beam->sizeRate * gFrameDelta;
-    effect->head.def.width = beam->size * beam->scaleX;
-    effect->head.def.height = beam->size * beam->scaleY;
+    effect->head.def.size.width = beam->size * beam->scaleX;
+    effect->head.def.size.height = beam->size * beam->scaleY;
     alpha -= beam->fadeRate;
     if (alpha < 0) {
         effect->head.def.alpha = 0;
@@ -135,23 +135,23 @@ Vtx_t *beam_drawQuad(BeamQuad *effect, s16 bufferIndex) {
         return NULL;
     }
 
-    offsetX = effect->head.def.width * effect->head.def.rot.x;
-    offsetZ = -effect->head.def.width * effect->head.def.rot.z;
+    offsetX = effect->head.def.size.width * effect->head.def.rot.x;
+    offsetZ = -effect->head.def.size.width * effect->head.def.rot.z;
 
     vertices[0].ob[0] = effect->head.def.pos.x + offsetX;
-    vertices[0].ob[1] = effect->head.def.pos.y + effect->head.def.height;
+    vertices[0].ob[1] = effect->head.def.pos.y + effect->head.def.size.height;
     vertices[0].ob[2] = effect->head.def.pos.z + offsetZ;
     vertices[0].flag = 0;
     vertices[1].ob[0] = effect->head.def.pos.x + offsetX;
-    vertices[1].ob[1] = effect->head.def.pos.y - effect->head.def.height;
+    vertices[1].ob[1] = effect->head.def.pos.y - effect->head.def.size.height;
     vertices[1].ob[2] = effect->head.def.pos.z + offsetZ;
     vertices[1].flag = 0;
     vertices[2].ob[0] = effect->head.def.pos.x - offsetX;
-    vertices[2].ob[1] = effect->head.def.pos.y - effect->head.def.height;
+    vertices[2].ob[1] = effect->head.def.pos.y - effect->head.def.size.height;
     vertices[2].ob[2] = effect->head.def.pos.z - offsetZ;
     vertices[2].flag = 0;
     vertices[3].ob[0] = effect->head.def.pos.x - offsetX;
-    vertices[3].ob[1] = effect->head.def.pos.y + effect->head.def.height;
+    vertices[3].ob[1] = effect->head.def.pos.y + effect->head.def.size.height;
     vertices[3].ob[2] = effect->head.def.pos.z - offsetZ;
     vertices[3].flag = 0;
 

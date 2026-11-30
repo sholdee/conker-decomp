@@ -1417,8 +1417,8 @@ void effect_attachBone1RedLightAndGlow(Actor *obj) {
         spawn.rot.y = 0.0f;
         spawn.rot.z = 0.0f;
         spawn.type = 3;
-        spawn.height = 100.0f;
-        spawn.width = 100.0f;
+        spawn.size.height = 100.0f;
+        spawn.size.width = 100.0f;
         spawn.scale.x = 1.0f;
         spawn.scale.y = 1.0f;
         spawn.scale.z = 1.0f;

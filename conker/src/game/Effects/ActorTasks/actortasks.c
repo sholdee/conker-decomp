@@ -456,7 +456,7 @@ void effect_emitStripRiseParticle(Vec3f *from, Vec3f *to, Vec3f *velocityA, Vec3
 
     burst.timer = (math_random() % 51U) + 50;
     burst.alpha = (math_random() % 101U) + 100;
-    payload.baseSize = burst.width = burst.height = (math_randomFloat() * 39.0f) + 31.0f;
+    payload.baseSize = burst.size.width = burst.size.height = (math_randomFloat() * 39.0f) + 31.0f;
     payload.widthPhaseStep = (math_random() % 5U) + 4;
     payload.heightPhaseStep = (math_random() % 5U) + 4;
     payload.widthWobble = ((math_randomFloat() * 0.25f) + 0.150000006f) * payload.baseSize;
@@ -815,7 +815,7 @@ void effect_emitDriftRiseParticle(f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz, L
     }
     burst.timer = (math_random() % 51U) + 106;
     burst.alpha = (math_random() % 101U) + 100;
-    payload.baseSize = burst.width = burst.height = (math_randomFloat() * 62.0f) + 41.0f;
+    payload.baseSize = burst.size.width = burst.size.height = (math_randomFloat() * 62.0f) + 41.0f;
     payload.widthPhaseStep = (math_random() % 5U) + 4;
     payload.heightPhaseStep = (math_random() % 5U) + 4;
     payload.widthWobble = ((math_randomFloat() * 0.25f) + 0.150000006f) * payload.baseSize;

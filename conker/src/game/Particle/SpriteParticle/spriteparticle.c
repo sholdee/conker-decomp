@@ -132,24 +132,24 @@ void particle_updateSpriteParticle(SpriteParticle *p) {
             i = gFrameTicks;
             if (p->head.desc.flags & PARTICLE_SCALE_WIDTH_ONLY) {
                 for (; i != 0; i--) {
-                    p->head.desc.width *= p->head.desc.scaleRate;
+                    p->head.desc.size.width *= p->head.desc.scaleRate;
                 }
             } else if (p->head.desc.flags & PARTICLE_SCALE_HEIGHT_ONLY) {
                 for (; i != 0; i--) {
-                    p->head.desc.height *= p->head.desc.scaleRate;
+                    p->head.desc.size.height *= p->head.desc.scaleRate;
                 }
             } else {
                 for (; i != 0; i--) {
-                    p->head.desc.width *= p->head.desc.scaleRate;
-                    p->head.desc.height *= p->head.desc.scaleRate;
+                    p->head.desc.size.width *= p->head.desc.scaleRate;
+                    p->head.desc.size.height *= p->head.desc.scaleRate;
                 }
             }
         } else {
             if (!(p->head.desc.flags & PARTICLE_SCALE_WIDTH_ONLY)) {
-                p->head.desc.height += p->head.desc.scaleRate * gFrameTicks;
+                p->head.desc.size.height += p->head.desc.scaleRate * gFrameTicks;
             }
             if (!(p->head.desc.flags & PARTICLE_SCALE_HEIGHT_ONLY)) {
-                p->head.desc.width += p->head.desc.scaleRate * gFrameTicks;
+                p->head.desc.size.width += p->head.desc.scaleRate * gFrameTicks;
             }
         }
     }
@@ -263,8 +263,8 @@ Gfx *particle_drawSpriteParticle(Gfx *gfx, SpriteParticle *p, s16 viewIdx) {
 
         // matching: byte-offset form; &gViews[viewIdx] schedules differently
         view = &gViews[viewIdx];
-        sizeX = p->head.desc.width * scale * view->projScaleX * 16.94900131f;
-        sizeY = p->head.desc.height * scale * view->projScaleY * 16.94900131f;
+        sizeX = p->head.desc.size.width * scale * view->projScaleX * 16.94900131f;
+        sizeY = p->head.desc.size.height * scale * view->projScaleY * 16.94900131f;
         if (p->head.desc.flags & PARTICLE_MAX_SIZE) {
             if (p->head.desc.maxSize < sizeX) {
                 sizeX = p->head.desc.maxSize;
@@ -584,7 +584,7 @@ s32 particle_checkSpriteFloor(SpriteParticle *p, Vec3f *prevPos, ParticleBounce 
         if (math_isInWorldBounds(&probe) == 0) {
             return FALSE;
         }
-        if (collision_probeFloorSurfABSet0Cached(&probe, 0, p->head.desc.pos.y - p->head.desc.height * 0.06000000238f, &p->head.floor) != 0) {
+        if (collision_probeFloorSurfABSet0Cached(&probe, 0, p->head.desc.pos.y - p->head.desc.size.height * 0.06000000238f, &p->head.floor) != 0) {
             f32 hit[3];
 
             hit[0] = probe.x;
@@ -612,7 +612,7 @@ s32 particle_updateDragXZFloorBounce(SpriteParticle *p, Vec3f *prevPos) {
 /* Floor hit func: bounces the particle off the floor, and stops it once the bounce is small. */
 // matching: hit is indexed as f32[3]; vertex access swaps IDO's add.s operands
 s32 particle_bounceOffFloor(SpriteParticle *p, Vec3f *prevPos, f32 *hit, ParticleBounce *bounce) {
-    p->head.desc.pos.y = p->head.desc.height * 0.06000000238f + hit[1];
+    p->head.desc.pos.y = p->head.desc.size.height * 0.06000000238f + hit[1];
     p->head.desc.vel.x *= bounce->restitution;
     p->head.desc.vel.y *= -bounce->restitution;
     p->head.desc.vel.z *= bounce->restitution;
@@ -665,7 +665,7 @@ void particle_broadcastToSprites(s32 event, u8 eventType) {
 
 /* Particle update func: pulses the particle's width and height (p->data.pulse). */
 s32 particle_updatePulse(SpriteParticle *p, Vec3f *prevPos) {
-    particle_wobblePair(p->data.pulse.phase, p->data.pulse.phaseStep, p->data.pulse.baseSize, p->data.pulse.amplitude, &p->head.desc.width, &p->head.desc.height);
+    particle_wobblePair(p->data.pulse.phase, p->data.pulse.phaseStep, p->data.pulse.baseSize, p->data.pulse.amplitude, &p->head.desc.size.width, &p->head.desc.size.height);
     return TRUE;
 }
 
@@ -676,8 +676,8 @@ s32 particle_updateFlash(SpriteParticle *p, Vec3f *prevPos) {
 
     elapsed = p->data.flash.elapsed;
     size = p->data.flash.growth * sqrtf(elapsed);
-    p->head.desc.height = size;
-    p->head.desc.width = size;
+    p->head.desc.size.height = size;
+    p->head.desc.size.width = size;
 
     p->head.desc.alpha = (u32)(p->data.flash.startAlpha - p->data.flash.alphaDecay * elapsed * elapsed);
     p->data.flash.elapsed = elapsed + gFrameDelta;
@@ -737,8 +737,8 @@ SpriteParticle *particle_spawnFlash(Vec3f *pos, f32 size, u8 owner, s32 list) {
     desc.views = 0xFF;
     desc.vel = gZeroVec3f;
     desc.timer = 300;
-    desc.width = 0.0f;
-    desc.height = 0.0f;
+    desc.size.width = 0.0f;
+    desc.size.height = 0.0f;
     desc.gravity = 0.0f;
 
     particle = particle_newSpriteParticleWithFloor(&desc, 1, NULL, sizeof(flash), owner, list);

@@ -539,7 +539,7 @@ void particle_updatePointSmoke(ObjEmitterEffect *effect) {
                 spawn.flags |= ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0);
                 spawn.alpha = math_random() % 61U + 60;
                 spawn.timer = math_random() % 11U + 70;
-                spawn.width = spawn.height = math_randomFloat() * 40.0f + 40.0f;
+                spawn.size.width = spawn.size.height = math_randomFloat() * 40.0f + 40.0f;
                 ret = particle_newSpriteParticleWithFloor(&spawn, 1, 0, sizeof(extra), effect->base.header.owner, effect->base.header.kind);
                 if (ret != NULL) {
                     memcpy(&ret->data.wobble, &extra, sizeof(extra));

@@ -69,8 +69,8 @@ s16 *collision_buildTransformedUprightQuad(UprightQuad *particle, s16 viewport) 
     math_mtxFRotScaleXZ(mtx, particle->parent->sizeXZ, particle->parent->sizeY, particle->parent->rot.x, particle->parent->rot.y, particle->parent->rot.z, particle->parent->pos.x, particle->parent->pos.y, particle->parent->pos.z);
     math_transformPoint(mtx, particle->head.def.pos.x, particle->head.def.pos.y, particle->head.def.pos.z, &x, &y, &z);
 
-    offsetX = gCameraAngleCosines[viewport] * particle->head.def.width;
-    offsetZ = gCameraAngleSines[viewport] * particle->head.def.width;
+    offsetX = gCameraAngleCosines[viewport] * particle->head.def.size.width;
+    offsetZ = gCameraAngleSines[viewport] * particle->head.def.size.width;
 
     vertices[3] = 0;
     vertices[0xB] = 0;
@@ -80,7 +80,7 @@ s16 *collision_buildTransformedUprightQuad(UprightQuad *particle, s16 viewport) 
     vertices[1] = vertices[9] = y;
     vertices[2] = vertices[0x1A] = z - offsetZ;
     vertices[8] = vertices[0x10] = x - offsetX;
-    vertices[0x11] = vertices[0x19] = y + particle->head.def.height;
+    vertices[0x11] = vertices[0x19] = y + particle->head.def.size.height;
     vertices[0xA] = vertices[0x12] = z + offsetZ;
 
     return ret;

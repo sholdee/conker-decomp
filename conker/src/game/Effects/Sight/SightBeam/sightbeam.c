@@ -194,8 +194,8 @@ SightBeamObject *sight_spawnBeam(Vec3f *start, CollisionTri *startTri, Vec3f *en
     spawn.rgba[1] = green;
     spawn.rgba[2] = blue;
     spawn.rgba[3] = 0xFF;
-    spawn.width = 0.0f;
-    spawn.height = 20.0f;
+    spawn.size.width = 0.0f;
+    spawn.size.height = 20.0f;
     spawn.pos = *start;
     spawn.rot = *end;
     spawn.flags = (level == LEVEL_W5_BANK ? 0 : 0x02000000) | 0x6C0000 | 0x40000000;
@@ -296,7 +296,7 @@ void *sight_buildBeamQuad(SightBeamObject *obj, s16 view) {
         ny = 0.0f;
         nz = 0.0f;
     } else {
-        scale = obj->head.def.height / sqrtf(lengthSquared);
+        scale = obj->head.def.size.height / sqrtf(lengthSquared);
         nx *= scale;
         ny *= scale;
         nz *= scale;
@@ -622,8 +622,8 @@ SightExtension *sight_spawnExtension(SightBeamObject *owner, Vec3f *start, Vec3f
     desc.rgba[1] = green;
     desc.rgba[2] = blue;
     desc.rgba[3] = 0xFF;
-    desc.width = 0.0f;
-    desc.height = 0.0f;
+    desc.size.width = 0.0f;
+    desc.size.height = 0.0f;
     desc.scale.x = 1.0f;
     desc.scale.y = 1.0f;
     desc.scale.z = 1.0f;

@@ -703,7 +703,7 @@ void particle_updateRandomEmitter(RandomEmitterEffect *effect) {
             arg.flags |= ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0);
             arg.alpha = math_random() % 156 + 100;
             arg.timer = math_random() % 34 + 141;
-            arg.width = arg.height = math_randomFloat() * 71.0f + 80.0f;
+            arg.size.width = arg.size.height = math_randomFloat() * 71.0f + 80.0f;
             particle = particle_newSpriteParticleWithFloor(&arg, 1, 0, sizeof(extra), effect->base.header.owner, effect->base.header.kind);
             if (particle != NULL) {
                 memcpy(&particle->data.wobble, &extra, sizeof(extra));
@@ -870,7 +870,7 @@ void particle_updateFallingDustSpawner(FallingSpawnerEffect *effect) {
                 arg.scaleStart = arg.timer = (math_random() & 0xF) + 40;
                 arg.alpha = (math_random() % 119) + 100;
                 size = (math_randomFloat() * 59.0f) + 80.0f;
-                arg.height = arg.width = size;
+                arg.size.height = arg.size.width = size;
                 arg.scaleRate = ((math_randomFloat() * 3727.0f) + 99979.0f) * 9.999999747e-06f;
                 arg.flags &= ~0xC0;
                 if (math_random() & 1) {

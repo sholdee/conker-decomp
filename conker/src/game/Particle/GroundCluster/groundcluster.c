@@ -7,7 +7,7 @@
 #include "conker/particle.h"
 
 /* Builds the four camera-facing vertices of a beam quad (gQuadParticleVertexFuncs[4]): from def.pos (its start) toward
- * def.rot (its end), def.width wide, drawn def.height of the way to the end (its progress); within def.scale.x of the start
+ * def.rot (its end), def.size.width wide, drawn def.size.height of the way to the end (its progress); within def.scale.x of the start
  * the drawn part is stretched. */
 Vtx *particle_buildCameraFacingBeamQuad(DefParticleHead *beam, s16 cam) {
     Vtx *vertices;
@@ -35,9 +35,9 @@ Vtx *particle_buildCameraFacingBeamQuad(DefParticleHead *beam, s16 cam) {
     dx = beam->def.rot.x - beam->def.pos.x;
     dy = beam->def.rot.y - beam->def.pos.y;
     dz = beam->def.rot.z - beam->def.pos.z;
-    tip.x = beam->def.pos.x + dx * beam->def.height;
-    tip.y = beam->def.pos.y + dy * beam->def.height;
-    tip.z = beam->def.pos.z + dz * beam->def.height;
+    tip.x = beam->def.pos.x + dx * beam->def.size.height;
+    tip.y = beam->def.pos.y + dy * beam->def.size.height;
+    tip.z = beam->def.pos.z + dz * beam->def.size.height;
     eye = &camera_global_Cameras[cam].eye;
     dx = tip.x - beam->def.pos.x;
     dy = tip.y - beam->def.pos.y;
@@ -63,7 +63,7 @@ Vtx *particle_buildCameraFacingBeamQuad(DefParticleHead *beam, s16 cam) {
         ny = 0.0f;
         nz = 0.0f;
     } else {
-        f32 scale = beam->def.width / sqrtf(lengthSquared);
+        f32 scale = beam->def.size.width / sqrtf(lengthSquared);
 
         nx *= scale;
         ny *= scale;
@@ -94,7 +94,7 @@ Vtx *particle_buildCameraFacingBeamQuad(DefParticleHead *beam, s16 cam) {
         ny = 0.0f;
         nz = 0.0f;
     } else {
-        f32 scale = beam->def.width / sqrtf(lengthSquared);
+        f32 scale = beam->def.size.width / sqrtf(lengthSquared);
 
         nx *= scale;
         ny *= scale;
@@ -204,11 +204,11 @@ void particle_spawnRandomChannelParticle(Vec3f *pos, u8 owner, s32 list) {
  * acceleration unk4C over one frame. Returns 0 once either size drops below 10.
  */
 s32 particle_shrinkBallisticQuad(Particle177B50 *p) {
-    p->head.def.width -= p->head.def.width * p->shrinkFraction;
-    p->head.def.height -= p->head.def.height * p->shrinkFraction;
+    p->head.def.size.width -= p->head.def.size.width * p->shrinkFraction;
+    p->head.def.size.height -= p->head.def.size.height * p->shrinkFraction;
     p->head.def.pos.y += p->head.def.scale.y * gFrameDelta + 0.5f * p->head.def.scale.x * gFrameDelta * gFrameDelta;
     p->head.def.scale.y += p->head.def.scale.x * gFrameDelta;
-    if (p->head.def.width < 10.0f || p->head.def.height < 10.0f) {
+    if (p->head.def.size.width < 10.0f || p->head.def.size.height < 10.0f) {
         return 0;
     }
     return 1;
@@ -381,8 +381,8 @@ void particle_spawnGroundCluster(Vec3f *position, CollisionHit *ground, u8 owner
         desc.frame = 0;
         desc.frameSpeed = 0x6666;
         desc.rgba[3] = 0xFF;
-        desc.width = 1.0f;
-        desc.height = 1.0f;
+        desc.size.width = 1.0f;
+        desc.size.height = 1.0f;
         desc.pos.x = pos.x;
         desc.pos.y = pos.y + 10.0f;
         desc.pos.z = pos.z;
@@ -419,13 +419,13 @@ s32 particle_fadeTrailByLife(MotionTrail *trail) {
     return 1;
 }
 
-/* Quad particle update (gQuadParticleUpdate1Funcs[18]): grows def.width and def.height by the one rate def.scale.x, times
+/* Quad particle update (gQuadParticleUpdate1Funcs[18]): grows def.size.width and def.size.height by the one rate def.scale.x, times
  * gFrameDelta (effect_growQuadAtRates has a rate for each). */
 s32 particle_growQuadAtRate(Particle177B50 *p) {
     f32 growth = p->head.def.scale.x * gFrameDelta;
 
-    p->head.def.width += growth;
-    p->head.def.height += growth;
+    p->head.def.size.width += growth;
+    p->head.def.size.height += growth;
     return 1;
 }
 
@@ -470,12 +470,12 @@ void *particle_spawnJitterParticle(Vec3f *pos, ParticleSize *scale, s16 life, u8
     state.widthBase = scale->width * 15.045272f;
     state.widthRange = scale->width * 5.8676558f;
     state.widthTarget = scale->width * 12.111444f;
-    desc.width = 0.0f;
+    desc.size.width = 0.0f;
     state.heightBase = scale->height * 0.396174f;
     state.heightRangeA = scale->height * 0.1042563f;
     state.heightRangeB = scale->height * 0.5197371f;
     state.heightTarget = scale->height * 0.34404588f;
-    desc.height = 0.0f;
+    desc.size.height = 0.0f;
     desc.texture = texture;
     desc.type = 0;
     desc.renderModes = 0x2203;
@@ -517,7 +517,7 @@ void *particle_spawnJitterParticle(Vec3f *pos, ParticleSize *scale, s16 life, u8
 }
 
 /*
- * Eases def.width, def.height and def.frameSpeed toward random targets, picking a new target for each when its
+ * Eases def.size.width, def.size.height and def.frameSpeed toward random targets, picking a new target for each when its
  * countdown timer (decremented by the frame delta) runs out.
  */
 s32 particle_updateJitter(JitterParticle *p, ParticleJitter *w) {
@@ -526,7 +526,7 @@ s32 particle_updateJitter(JitterParticle *p, ParticleJitter *w) {
         w->widthTimer = math_randomFloat() * 4.0f;
         w->widthTarget = math_randomFloat() * w->widthRange + w->widthBase;
     }
-    p->head.def.width += (w->widthTarget - p->head.def.width) * 0.35f;
+    p->head.def.size.width += (w->widthTarget - p->head.def.size.width) * 0.35f;
     w->heightTimer -= gFrameDelta;
     if (w->heightTimer < 0.0f) {
         w->heightTimer = math_randomFloat() * 9.0f;
@@ -536,7 +536,7 @@ s32 particle_updateJitter(JitterParticle *p, ParticleJitter *w) {
             w->heightTarget = math_randomFloat() * w->heightRangeB + w->heightBase;
         }
     }
-    p->head.def.height += (w->heightTarget - p->head.def.height) * 0.4f;
+    p->head.def.size.height += (w->heightTarget - p->head.def.size.height) * 0.4f;
     w->speedTimer -= gFrameDelta;
     if (w->speedTimer < 0.0f) {
         w->speedTimer = math_randomFloat() * 7.0f;

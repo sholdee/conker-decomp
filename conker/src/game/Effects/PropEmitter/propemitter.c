@@ -199,7 +199,7 @@ void effect_updatePropEmitter(PropEmitterEffect *effect) {
             args.offset.z = 0.0f;
             args.alpha = 0xFF;
             args.timer = (math_random() % 17U) + 50;
-            args.width = args.height = (math_randomFloat() * 165.0f) + 357.0f;
+            args.size.width = args.size.height = (math_randomFloat() * 165.0f) + 357.0f;
             speed = ((math_randomFloat() * 195.0f) + 356.0f) * 0.001f;
             args.vel.x = dir[0] * speed;
             args.vel.y = dir[1] * speed;

@@ -1102,8 +1102,8 @@ GrowingBloodParticle *blood_spawnGrowingParticle(f32 size, f32 growth, u8 alpha,
     desc.rgba[1] = 0;
     desc.rgba[2] = 0;
     desc.rgba[3] = 255;
-    desc.height = size;
-    desc.width = size;
+    desc.size.height = size;
+    desc.size.width = size;
     desc.pos = *position;
     desc.flags = 0;
     desc.rot.x = 0.0f;
@@ -1150,8 +1150,8 @@ s32 blood_updateGrowingParticle(GrowingBloodParticle *particle) {
             particle->head.def.alpha = alpha;
         }
     }
-    particle->head.def.width += *growth * gFrameDelta;
-    particle->head.def.height += *growth * gFrameDelta;
+    particle->head.def.size.width += *growth * gFrameDelta;
+    particle->head.def.size.height += *growth * gFrameDelta;
     return 1;
 }
 

@@ -139,8 +139,8 @@ typedef struct {
     f32 *alpha;
 } LinkedQuad;
 
-/* Quad particle created by particle_newQuadParticleWhite with this file's motion after it. Its head.def.width and
- * head.def.height are the half width and half height of the quad, head.def.rot its direction; each of head.vtxBuffers
+/* Quad particle created by particle_newQuadParticleWhite with this file's motion after it. Its head.def.size.width and
+ * head.def.size.height are the half width and half height of the quad, head.def.rot its direction; each of head.vtxBuffers
  * holds two copies of the 4-vertex quad. */
 typedef struct {
     /* 0x000 */ DefParticleHead head;
@@ -538,8 +538,8 @@ typedef struct MotionBeamState {
     /* 0x4C */ f32 blend;
 } MotionBeamState;
 
-/* A quad particle drawn as a beam from head.def.pos (its start) toward head.def.rot (its end): head.def.width is its
- * width and head.def.height the fraction of the way to the end that is drawn (its progress). Moved by
+/* A quad particle drawn as a beam from head.def.pos (its start) toward head.def.rot (its end): head.def.size.width is its
+ * width and head.def.size.height the fraction of the way to the end that is drawn (its progress). Moved by
  * gQuadParticleUpdate1Funcs[7]/[8] (beam_updateMotionPull / beam_updateMotion), shrunk by gQuadParticleUpdate2Funcs[7]
  * (beam_shrinkMotion), drawn by gQuadParticleVertexFuncs[6] (beam_fillMotionVerts). Not BeamMotion, which is the
  * motion of beamquad.c's BeamQuad. */

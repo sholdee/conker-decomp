@@ -31,7 +31,7 @@ DriftQuad *particle_spawnDriftQuad(DriftSpawn *spawn, u8 owner, u8 list) {
     packet.rgba[1] = spawn->color.green;
     packet.rgba[2] = spawn->color.blue;
     packet.rgba[3] = 0xFF;
-    *(ParticleSize *)&packet.width = spawn->size; // matching: copied whole (lw/sw); two f32 assignments move through FPRs
+    packet.size = spawn->size;
     packet.pos = spawn->pos;
     packet.rot.x = math_randomFloat() * 360.0f;
     packet.rot.y = math_randomFloat() * 360.0f;

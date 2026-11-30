@@ -119,7 +119,7 @@ void particle_spawnSideSpray(Actor *actor, s32 side, s32 arg2) {
     desc.rgba[1] = 0xFF;
     desc.rgba[2] = 0xFF;
     desc.rgba[3] = 0xFF;
-    desc.width = desc.height = ((math_randomFloat() * 21.0f) + 91.0f) * 0.001f;
+    desc.size.width = desc.size.height = ((math_randomFloat() * 21.0f) + 91.0f) * 0.001f;
     desc.pos.x = pos.x;
     desc.pos.y = ground.height;
     desc.pos.z = pos.z;
@@ -133,7 +133,7 @@ void particle_spawnSideSpray(Actor *actor, s32 side, s32 arg2) {
     desc.alpha = (math_random() % 41U) + 80;
     desc.colorLevel = 0xFF;
     growth.growEndTimer = (desc.lifetime - (math_random() % 6U)) - 8;
-    growth.growRate = (((math_randomFloat() * 40.0f) + 51.0f) * desc.width) * 0.001f;
+    growth.growRate = (((math_randomFloat() * 40.0f) + 51.0f) * desc.size.width) * 0.001f;
     desc.primMode = 0;
     desc.envMode = 6;
     particle = particle_spawnAxisQuadParticleNoModel(&desc, colors, 0, 0x16, 0, 0, (actor->langle >> 8) - ((side == 1) ? -10 : 10),
@@ -183,8 +183,8 @@ s32 particle_updateSpray(SprayParticle *spray) {
         if (growth->growEndTimer < spray->head.def.lifetime) {
             f32 grow = growth->growRate * gFrameDelta;
 
-            spray->head.def.width = spray->head.def.width + grow;
-            spray->head.def.height = spray->head.def.height + grow;
+            spray->head.def.size.width = spray->head.def.size.width + grow;
+            spray->head.def.size.height = spray->head.def.size.height + grow;
         }
     }
     return 1;
@@ -219,7 +219,7 @@ s32 particle_spawnYawSpraySpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 o
     desc.brightness = 0xFF;
     desc.primColorMode = 3;
     desc.envColorMode = 3;
-    desc.width = desc.height = (math_randomFloat() * 202.0f) + 101.0f;
+    desc.size.width = desc.size.height = (math_randomFloat() * 202.0f) + 101.0f;
     desc.pos.x = x;
     desc.pos.y = y;
     desc.pos.z = z;

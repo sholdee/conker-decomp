@@ -201,8 +201,8 @@ void effect_updateZonePairEmitter(ZonePairEffect *emitter) {
         def.rgba[2] = 0xFF;
         def.rgba[3] = 0xFF;
         math_randomFloat();
-        def.height = 706.0f;
-        def.width = 706.0f;
+        def.size.height = 706.0f;
+        def.size.width = 706.0f;
         def.rot = gZeroVec3f;
         def.flags = 0x065C0000;
         def.alpha = 0xFF;

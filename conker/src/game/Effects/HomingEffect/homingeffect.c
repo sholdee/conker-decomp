@@ -403,10 +403,10 @@ void effect_spawnHitEffectsOnExpire(WeaponProjectile *trail) {
     weapon_spawnHitEffects(trail, 0.352000028f, 0.701000035f, 0.566000044f, 0.228000015f, 0xFF, 0xFF, 0xFF);
 }
 
-/* Quad particle update (gQuadParticleUpdate1Funcs[34]): grows def.width by the rate def.scale.x and def.height by the rate
+/* Quad particle update (gQuadParticleUpdate1Funcs[34]): grows def.size.width by the rate def.scale.x and def.size.height by the rate
  * def.scale.z, times gFrameDelta (particle_growQuadAtRate has one rate for both). */
 s32 effect_growQuadAtRates(DefParticleHead *p) {
-    p->def.width += p->def.scale.x * gFrameDelta;
-    p->def.height += p->def.scale.z * gFrameDelta;
+    p->def.size.width += p->def.scale.x * gFrameDelta;
+    p->def.size.height += p->def.scale.z * gFrameDelta;
     return 1;
 }
