@@ -3,7 +3,7 @@
  * player. From frame 1350 the player's anim is frozen (Actor.animsp and its AnimInstance speed 0), and its level is
  * held at 0 in the gallery's first round (no part set) and at 255 in the next round (part set 60, on bone 12), so the
  * two rounds of OUT/tally/gallery/ differ only by the level and the part.
- * run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/b3b-timedevent-level.tsv --append tools/dyntrace/names-rt2/b3b-timedevent-level.c --gallery 60-60 --frames 1520 --jobs 2 --out OUT L4 L0 */
+ * # run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/b3b-timedevent-level.tsv --append tools/dyntrace/names-rt2/b3b-timedevent-level.c --gallery 60-60 --frames 1520 --jobs 2 --out OUT L4 L0 */
 s32 dyn_b3bLevel(Actor *actor, s32 channel, s32 channel2) {
     if (actor == &movement_obj[0] && DYN_FRAME_NOW >= 1350) {
         actor->animsp = 0.0f;

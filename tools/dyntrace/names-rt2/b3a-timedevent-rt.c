@@ -1,6 +1,6 @@
 /* names-rt2 B3a-timedevent: the --append file of b3a-timedevent-probes2.tsv (and of the proposer's first set, which
  * is not committed: it backs no name).
- * run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/b3a-timedevent-probes2.tsv --append tools/dyntrace/names-rt2/b3a-timedevent-rt.c --input 1450-1453:B,2450-2453:B,2750-2753:B --frames 3300 --shots 1480,1530,1560,2100,2140,2560,2800 --jobs 1 --out OUT L41
+ * # run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/b3a-timedevent-probes2.tsv --append tools/dyntrace/names-rt2/b3a-timedevent-rt.c --input 1450-1453:B,2450-2453:B,2750-2753:B --frames 3300 --shots 1480,1530,1560,2100,2140,2560,2800 --jobs 1 --out OUT L41
  * dyn_b3 logs a distinct event (dyn_logu) whose first value is the current actor and its anim:
  * dyn_actorKey(gCurrentActor) | Actor.animseq << 16. One call per probe keeps the probed functions small. */
 s32 dyn_b3(s32 tag, s32 b, s32 c, s32 d) {

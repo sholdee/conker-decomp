@@ -69,21 +69,22 @@ describe('script VM', () => {
   });
 
   it('names the opcodes of command and query calls from the generated table, with the number', () => {
-    // start: enter #0; push #0; push #0x4026; call command; push #8; push #0x4026; call query; ret
-    const code = be16(0x801b, 0, 0x8018, 0, 0x8018, 0x4026, 0xc019, 6, 0x8018, 8, 0x8018, 0x4026, 0xc019, 5, 0x001c);
+    // start: enter #0; push #0; push #0x4026; call command; push #22; push #0x3026; call query; ret
+    const code = be16(0x801b, 0, 0x8018, 0, 0x8018, 0x4026, 0xc019, 6, 0x8018, 22, 0x8018, 0x3026, 0xc019, 5, 0x001c);
     const size = 0x20 + code.length;
     const b = new Uint8Array([...be16(0, 0, size, 0, 0, 0, 0, 0x20, 0x20, 0x20, 0x20, 0, 0, 0, 0, 0), ...code]);
     const d = disassemble(b);
     expect(d.warnings).toEqual([]);
     const [cmd, query] = d.insns.filter((i) => i.call).map((i) => i.call!);
-    const zone = (kind: string) => SCRIPT_OPCODE_ENUMS.find((e) => e.cls === 4 && e.kind === kind)!;
-    // zone command 0 has a name in the table; zone query 8 has none, so it stays a number
-    expect(cmd).toMatchObject({ className: 'zone', opcode: 0, opcodeName: zone('command').names[0] });
-    expect(zone('query').names[8]).toBeUndefined();
+    const opEnum = (cls: number, kind: string) => SCRIPT_OPCODE_ENUMS.find((e) => e.cls === cls && e.kind === kind)!;
+    // zone command 0 has a name in the table; object query 22 has none, so it stays a number
+    expect(cmd).toMatchObject({ className: 'zone', opcode: 0, opcodeName: opEnum(4, 'command').names[0] });
+    expect(opEnum(3, 'query').names[22]).toBeUndefined();
+    expect(query).toMatchObject({ className: 'object', opcode: 22 });
     expect(query.opcodeName).toBeUndefined();
     const txt = listing(d, []);
-    expect(txt).toContain(`; zone#0x026 ${zone('command').names[0]} (op 0) -> script_zoneCommand(`);
-    expect(txt).toContain('; zone#0x026 op 8 -> script_zoneQuery(');
+    expect(txt).toContain(`; zone#0x026 ${opEnum(4, 'command').names[0]} (op 0) -> script_zoneCommand(`);
+    expect(txt).toContain('; object#0x026 op 22 -> script_worldObjectQuery(');
   });
 
   it('has one opcode enum per handler, and every name is a case of its handler (read the C)', () => {

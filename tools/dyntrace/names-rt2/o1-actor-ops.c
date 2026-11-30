@@ -1,6 +1,6 @@
 /* names-rt2, O1-actor-opcodes: the --append file of o1-actor-probes.tsv (script opcodes of class 2).
- * run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/o1-actor-probes.tsv --append tools/dyntrace/names-rt2/o1-actor-ops.c --input walk --frames 4600 --jobs 1 --out OUT L12 L12s5 L4s1 L47 L20 L10 L39 L2s7
- * run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/o1-actor-probes.tsv --append tools/dyntrace/names-rt2/o1-actor-ops.c --input mpfight --frames 6000 --jobs 1 --out OUT M1b3 M9b7
+ * # run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/o1-actor-probes.tsv --append tools/dyntrace/names-rt2/o1-actor-ops.c --input walk --frames 4600 --jobs 1 --out OUT L12 L12s5 L4s1 L47 L20 L10 L39 L2s7
+ * # run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/o1-actor-probes.tsv --append tools/dyntrace/names-rt2/o1-actor-ops.c --input mpfight --frames 6000 --jobs 1 --out OUT M1b3 M9b7
  * The script_actorCommand / script_actorQuery calls of the opcodes that open-questions.md S1 lists, as distinct
  * events, with the field that each case writes or reads. No tables, no switch, no float literals (README). */
 extern PathNode *gPathNodes;

@@ -1,6 +1,6 @@
 /* Round 2 (names: runtime evidence), B3b-timedevent: the --append file of b3b-timedevent-probes2.tsv (and of the
  * proposer's first set, which is not committed: it backs no name).
- * run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/b3b-timedevent-probes2.tsv --append tools/dyntrace/names-rt2/b3b-timedevent-rt.c --actions --frames 9000 --jobs 2 --out OUT L4 L39 L46 L60 L7 M3b7
+ * # run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/b3b-timedevent-probes2.tsv --append tools/dyntrace/names-rt2/b3b-timedevent-rt.c --actions --frames 9000 --jobs 2 --out OUT L4 L39 L46 L60 L7 M3b7
  * One helper per probe kind keeps the probed functions small (the game code has little room). */
 extern u8 dc_glbl_CharNum;
 ModelAttachment *attach_find(Actor *owner, s32 setId, s32 index);

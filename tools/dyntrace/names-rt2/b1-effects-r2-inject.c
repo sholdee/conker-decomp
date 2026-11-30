@@ -1,5 +1,5 @@
 /* Round 2 (names: runtime evidence), B1-effects: the --append file of b1-effects-r2-probes.tsv.
- * run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/b1-effects-r2-probes.tsv --append tools/dyntrace/names-rt2/b1-effects-r2-inject.c --frames 3900 --shots 1420,1450,1480,1640,1700,1800,2020,2060,2150,2360,2380,2420,2660,2680,2960,2980,3280,3350,3560,3580,3620 --jobs 1 --out OUT L4
+ * # run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/b1-effects-r2-probes.tsv --append tools/dyntrace/names-rt2/b1-effects-r2-inject.c --frames 3900 --shots 1420,1450,1480,1640,1700,1800,2020,2060,2150,2360,2380,2420,2660,2680,2960,2980,3280,3350,3560,3580,3620 --jobs 1 --out OUT L4
  * dyn_inject runs once per frame (the actor_updateAll probe). At fixed frames it calls one candidate on the player
  * (movement_obj[0]), so the probes and the screenshots show what that candidate spawns. It calls each one once. */
 void *blood_attachSprayDrip(Actor *actor, f32 rate, s16 lifetime, u8 owner, s32 list);

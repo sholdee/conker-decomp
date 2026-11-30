@@ -4,7 +4,7 @@
  * u171 (frame 1420): the zone's y, ySize, the player's y, xSize | flags << 16.
  * u170 (each frame from 1400): the player's context_b | rt_context_b << 8, unkA9, shad != 0 (in the air), the zone's subTypeData.
  * u152: actor query 0xA2 (as in o1-actor-ops.c): 0xA2 | slot << 16, the actor, ActorCtl.unk57, 0.
- * run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/o1-warp-probes.tsv --append tools/dyntrace/names-rt2/o1-warp.c --input 1450-1456:B*20/70 --shot-on-tag 168 --frames 3000 --jobs 1 --out OUT L12 */
+ * # run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/o1-warp-probes.tsv --append tools/dyntrace/names-rt2/o1-warp.c --input 1450-1456:B*20/70 --shot-on-tag 168 --frames 3000 --jobs 1 --out OUT L12 */
 extern TriggerZone *zones;
 WorldObject *gfx_findObjectById(u8 id);
 

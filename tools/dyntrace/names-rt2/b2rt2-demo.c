@@ -3,7 +3,7 @@
  * level 12: 1400 func_1516F1C0, 1700 func_1516F2F8, 2000 particle_spawnActorSmokeEmitters, 2300 func_1516FA88 (isAlt 0), 2600 func_1516FA88 (isAlt 1);
  * level 10: 1400 func_1516F548 with the arguments of cutscene 8 (command 0x1B), 1700 particle_spawnActorSmokeEmitters;
  * level 7: 1400 func_15170500 (isParticle 0). Tag 80 logs each call: level, which (1-7), frame.
- * run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --out OUT --probes tools/dyntrace/names-rt2/b2rt2-demo-probes.tsv --append tools/dyntrace/names-rt2/b2rt2-demo.c --shots 1404,1412,1430,1460,1500,1704,1712,1730,1760,1800,2004,2012,2030,2060,2304,2312,2330,2360,2604,2612,2630,2660 --frames 2700 --jobs 1 L12 L10 L7 */
+ * # run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --out OUT --probes tools/dyntrace/names-rt2/b2rt2-demo-probes.tsv --append tools/dyntrace/names-rt2/b2rt2-demo.c --shots 1404,1412,1430,1460,1500,1704,1712,1730,1760,1800,2004,2012,2030,2060,2304,2312,2330,2360,2604,2612,2630,2660 --frames 2700 --jobs 1 L12 L10 L7 */
 void func_1516F1C0(s32 object, s32 duration, u8 owner, s32 list);
 void func_1516F2F8();
 void particle_spawnActorSmokeEmitters(s32 object, s32 duration, u8 owner, s32 list);
