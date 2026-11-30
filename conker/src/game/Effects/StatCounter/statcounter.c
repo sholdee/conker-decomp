@@ -47,7 +47,7 @@ struct StatPickupEffect {
  * The callers also pass the usual effect owner and list, which it does not use.
  */
 void *effect_spawnStatPickup(Vec3f *pos, f32 angle, u8 count, u8 altObjectType, u8 variant, u8 owner, s32 list) {
-    void *fx;
+    ModelEffect *fx;
     ZoneNode *zone;
     EffectParams params;
     StatPickupData extra;
@@ -112,7 +112,7 @@ void *effect_spawnStatPickup(Vec3f *pos, f32 angle, u8 count, u8 altObjectType, 
         fx = effect_newModelEffect(&params, 0, 1.0f, 3, 0xFF, 0x18, 0xFF, 1);
         if (fx != NULL) {
             // copies the whole 0x18-byte extension (extraSize above); a 0x18-byte StatPickupData grows the frame
-            memcpy((u8 *)fx + 0x120, &extra, 0x18);
+            memcpy(&fx->extra, &extra, 0x18);
         }
     } else {
         fx = func_151BEEE0(angle, pos, 3, 0xFF, variant, altObjectType, zone, 0xFF, 1);

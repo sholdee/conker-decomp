@@ -1407,14 +1407,14 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         break;
                     case 11: {
                         s16 data[2];
-                        void *fx;
+                        TimedEffect *fx;
 
                         particle_startGreyscaleScreen(duration, sceneTag, 1);
                         data[0] = 0;
                         data[1] = 0;
                         fx = effect_newTimedEffect(duration, -1, 0x4B, -1, 1, 0, 4, sceneTag, 1);
                         if (fx != NULL) {
-                            memcpy((u8 *)fx + 0x28, data, 4);
+                            memcpy(fx + 1, data, 4);
                         }
                         break;
                     }
