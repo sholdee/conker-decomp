@@ -6055,6 +6055,7 @@ gFramebuffers = 0x8002AE1C;
 __osPiDevMgr = 0x8002AE90;
 __osPiTable = 0x8002AEAC;
 __osViDevMgr = 0x8002AEB0;
+gViModePal = 0x8002AF20;
 gResetPending = 0x8002AF9C;
 D_8002AC60 = 0x8002AFA0;
 D_8002AC64 = 0x8002AFA4;

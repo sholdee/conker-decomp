@@ -21,6 +21,5 @@ game/Script/CutsceneCmd/cutscenecmd
 game/Script/MiscCmd/misccmd
 game/Swarm/SwarmCentre/swarmcentre
 init/Boot/BootMain/bootmain
-init/Boot/ScreenInit/screeninit
 init/Sched/SchedInit/schedinit
 init/Sched/Scheduler/scheduler
