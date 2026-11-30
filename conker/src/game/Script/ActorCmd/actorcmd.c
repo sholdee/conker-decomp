@@ -725,14 +725,14 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         break;
     case 0x6C:
         if (cmd->a[0].w == 9) {
-            func_15063404(obj);
+            actor_equipContext9Weapon(obj);
         } else if (cmd->a[0].w == 0x3B) {
-            func_15063570(obj);
+            actor_equipContext3BWeapon(obj);
         }
         break;
     case 0x6D:
         if (cmd->a[0].w == 9) {
-            func_150634E4(obj);
+            actor_unequipContext9Weapon(obj);
         }
         break;
     case 0x6A:

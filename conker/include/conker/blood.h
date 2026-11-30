@@ -290,14 +290,14 @@ void blood_billboardFadeGrowTint(BillboardParticle *particle);
 void blood_destroyDebris(BloodDebrisParticle *particle);
 
 /* game/Effects/BloodDrip/blooddrip.c */
-void *func_151AE7B0(Actor *actor, f32 rate, s16 lifetime, u8 owner, s32 list);
-void func_151AE890(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, u8 *emitter);
-void func_151AE984(Vec3f *pos, f32 dirX, f32 dirY, f32 dirZ, s32 hitsFloor, u8 owner);
-void func_151AEAB4(Vec3f *pos, u8 hitsFloor, u8 owner);
+void *blood_attachSprayDrip(Actor *actor, f32 rate, s16 lifetime, u8 owner, s32 list);
+void blood_emitSprayDripParticle(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, u8 *emitter);
+void blood_spawnSprayDripDrop(Vec3f *pos, f32 dirX, f32 dirY, f32 dirZ, s32 hitsFloor, u8 owner);
+void blood_spawnSprayDripSplash(Vec3f *pos, u8 hitsFloor, u8 owner);
 void blood_spawnGroundBurst(Actor *obj, u8 owner, s32 list);
-void *func_151AF270(Actor *actor, u8 owner, s32 list);
-void func_151AF338(f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz, EffectHeader *emitter);
-void func_151AF388(Vec3f *position, f32 dx, f32 dy, f32 dz, u8 owner);
+void *blood_attachImpactDrip(Actor *actor, u8 owner, s32 list);
+void blood_emitImpactDrop(f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz, EffectHeader *emitter);
+void blood_spawnImpactDrop(Vec3f *position, f32 dx, f32 dy, f32 dz, u8 owner);
 
 /* game/Effects/BloodSpray/bloodspray.c */
 void blood_sprayFromBone(Actor *, u8, u8, s32);
@@ -307,7 +307,7 @@ BloodDrip *blood_attachBleedDrip(Actor *actor, u8 owner, s32 list);
 void blood_emitBleedDrop(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, BloodDrip *emitter);
 void blood_spawnBleedDrop(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 kind, u8 owner);
 BloodDrip *blood_attachPreyDrip(Actor *actor, u8 owner, s32 list);
-void func_151B50A4(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, BloodDrip *emitter);
-void func_151B50F4(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 owner);
+void blood_emitPreyDrop(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, BloodDrip *emitter);
+void blood_spawnPreyDrop(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 owner);
 
 #endif

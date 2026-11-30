@@ -988,7 +988,7 @@ s32 particle_updateStyleAccelY(StyleParticle *particle) {
     return 0;
 }
 
-void func_1516FE1C(s32 object, s32 duration, u8 owner, s32 list) {
+void particle_spawnActorSmokeEmitters(s32 object, s32 duration, u8 owner, s32 list) {
     s32 bone;
     s16 posHigh;
     s16 posLow;

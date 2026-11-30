@@ -7,7 +7,7 @@
 # frames and counts can differ a little, because the build differs.
 # The ablation of effect_attachArmyHelmetInLiftTunnel (army helmet) is the L27 and L27+stub pair of the 4600-frame command.
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub effect_attachArmyHelmetInLiftTunnel --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L4: the player never entered the zones)
-func_151420F8	entry	1	zone_findActorZone(actor - movement_obj, 6, (s32 *)&D_800A5200, actor); actor->xpos; actor->zpos; actor->ypos
+effect_isActorInBloodPool	entry	1	zone_findActorZone(actor - movement_obj, 6, (s32 *)&gBloodPoolZoneIds, actor); actor->xpos; actor->zpos; actor->ypos
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub effect_attachArmyHelmetInLiftTunnel --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L0, L27, L40)
 func_15146BB8	entry	2	((Actor *)actor)->floorMaterial; ((Actor *)actor)->character_type; side; strength
 # run: tools/dyntrace/dyntrace.sh --probes tools/dyntrace/probes.tsv --stub effect_attachArmyHelmetInLiftTunnel --input walk --frames 4600 --shots 1400 --raw 1400 --jobs 8 L27 L27+stub L1 L11 L23 L40 L4 L0 L10 L15   (L4)

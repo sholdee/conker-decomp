@@ -286,12 +286,12 @@ void effect_spawnFootprint(u8 kind, CollisionHit *src, f32 scale, u8 arg3, Vec3f
 }
 
 /* Zone ids copied onto the stack for zone_findActorZone. */
-const IdList6 D_800A5200 = { { 0x402E, 0x402F, 0x4030, 0x4031, 0x4032, 0x4033 } };
+const IdList6 gBloodPoolZoneIds = { { 0x402E, 0x402F, 0x4030, 0x4031, 0x4032, 0x4033 } };
 
-s32 func_151420F8(Actor *actor) {
+s32 effect_isActorInBloodPool(Actor *actor) {
     IdList6 args;
 
-    args = D_800A5200;
+    args = gBloodPoolZoneIds;
     if (zone_findActorZone(actor - movement_obj, 6, &args, actor) == -1) {
         return 0;
     }

@@ -2909,7 +2909,7 @@ typedef union LightEffectData {
     struct {
         /* 0x00 */ LightTrack track;
         /* 0x10 */ LightActorRef ref;
-    } trackActor;     // func_151BC104 (game/Effects/FollowEffects/followeffects.c)
+    } trackActor;     // effect_spawnBloodTrailRibbonAndLight (game/Effects/FollowEffects/followeffects.c)
     struct {
         /* 0x00 */ LightCycle cycle;
         /* 0x2C */ u8 pad2C[4];

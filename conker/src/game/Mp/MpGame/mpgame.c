@@ -1841,7 +1841,7 @@ void func_1508E6C8(void) {
 }
 
 /* Per item `type` value (100000 by default). */
-s32 func_1508E6D0(s32 type) {
+s32 mp_getItemRange(s32 type) {
     switch (type) {
     case 0x3F:
         return 1800;

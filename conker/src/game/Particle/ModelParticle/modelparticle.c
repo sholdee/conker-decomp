@@ -61,8 +61,8 @@ static s32 (*gModelParticleUpdate2Funcs[])() = {
 static ParticleFloorHitFn gModelParticleFloorFuncs[] = {
     NULL, particle_floorShatter, effect_bounceOnGround, effect_bounceOffTriangle,
     blood_onDebrisFloorHit, pipeexplode_onChunkFloorHit, particle_floorBounce, particle_floorStop,
-    blood_onChunkLand, blood_onGorePartLand, particle_floorBounceSettle, func_15133D20,
-    func_15133C58, prop_burstPieceOnFloor, prop_onPieceFloorHit,
+    blood_onChunkLand, blood_onGorePartLand, particle_floorBounceSettle, particle_floorSettleGorePiece,
+    particle_floorSettleExplosionDebris, prop_burstPieceOnFloor, prop_onPieceFloorHit,
 };
 static ParticleFloorType3Fn gModelParticleFloorType3Funcs[] = { NULL };
 static ParticleWallHitFn gModelParticleWallFuncs[] = { NULL, particle_wallShatter };
@@ -773,7 +773,7 @@ s32 particle_floorBounceSettle(ModelParticle *particle, f32 x, f32 y, f32 z, f32
 }
 
 /* Floor handler: particle_floorBounceSettle, plus (half the time) a random sound 0x2DE..0x2E6 at the hit position. */
-s32 func_15133C58(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface) {
+s32 particle_floorSettleExplosionDebris(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface) {
     particle_floorBounceSettle(particle, x, y, z, floorHeight, surface);
     if (math_random() & 1) {
         sound_playAt((math_random() % 9U) + 0x2DE, 12000, 0, 0, 0, x, y, z, 500, 1000);
@@ -782,7 +782,7 @@ s32 func_15133C58(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight,
 }
 
 /* Floor handler: particle_floorBounceSettle, plus (half the time) a random sound 0x1B8..0x1C1 at the hit position. */
-s32 func_15133D20(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface) {
+s32 particle_floorSettleGorePiece(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface) {
     particle_floorBounceSettle(particle, x, y, z, floorHeight, surface);
     if (math_random() & 1) {
         sound_playAt((math_random() % 10U) + 0x1B8, 24000, 0, 0, 0, x, y, z, 500, 1000);

@@ -819,7 +819,7 @@ s32 effect_nullSoundCallback(struct SoundRecord *record, s32 *active, u32 *volum
 void effect_spawnImpactBlast(Actor *owner, Actor *obj, Vec3f *pos, u8 variant, s32 arg4, u8 fxOwner, s32 fxList);
 
 /* game/Effects/DebrisEffect/debriseffect.c */
-void func_15108120(Actor *obj, u8 owner, s32 list);
+void effect_spawnBodyPartsBurst(Actor *obj, u8 owner, s32 list);
 
 /* game/Effects/DynModel/dynmodel.c */
 extern Gfx gDynModelRenderSetupDl[]; /* render setup (object type table gObjectTypes) */
@@ -850,11 +850,11 @@ s32 effect_getSurfaceEffectVariant(u32 type);
 void effect_tryAttachActorEffect(void *actor, s32 selector, s32 handler);
 void effect_attachActorEffect(Actor *actor, s32 handler);
 void effect_spawnFootprint(u8 kind, CollisionHit *src, f32 scale, u8 arg3, Vec3f *pos, u8 arg5);
-s32 func_151420F8(Actor *actor);
+s32 effect_isActorInBloodPool(Actor *actor);
 void effect_spawnSplashSpray(u8 kind, Vec3f *pos, s32 arg2, f32 scaleA, f32 scaleB);
 extern void (*gProbeVisibleCallbacks[])(void *probe, s32 r, s32 g, s32 b); /* probe visible callbacks of game/Flare/VisProbe/visprobe.c */
 extern ActorEffectDef gActorEffects[20];
-extern const IdList6 D_800A5200;
+extern const IdList6 gBloodPoolZoneIds;
 
 /* game/Math/MathUtil/mathutil.c */
 s32 math_debugTunableRange(s32 id, const char *name, s32 min, s32 max, const char *file, s32 line);
@@ -1018,7 +1018,7 @@ void effect_attachRedBoneGlowsAndLight(Actor *obj);
 void func_1514D96C(Actor *obj);
 void effect_attachSurfaceTrailWatcher(Actor *obj);
 void effect_attachWatcherAndRopeRider(Actor *obj);
-void func_1514DA38(Actor *obj);
+void effect_attachBullfishBruteWatcher(Actor *obj);
 void effect_hidePart1AndAttachEmitterWatcher(Actor *obj);
 void effect_attachCharacterWatcher(Actor *obj);
 void func_1514DB58(Actor *obj);
@@ -1369,7 +1369,7 @@ typedef struct ModelBurstPiece ModelBurstPiece;
 void effect_spawnModelBurst(WorldObject *actor, s32 modelId, s32 kind, s32 mode, u8 owner, s32 list);
 void effect_spawnLevelModelBurst(WorldObject *actor, u8 owner, s32 list);
 void effect_throwBurstPieces(WorldObject *actor, u8 owner, s32 list);
-void func_151711C4(Actor *obj);
+void effect_removeActorWithLavaBallBurst(Actor *obj);
 void effect_scatterModels(s32 count, s32 modelId, f32 x, f32 y, f32 z, f32 speed, f32 minScale, f32 maxScale, f32 radius,
                    s32 kind, s32 life, f32 bounce, u8 owner, s32 list);
 void effect_spawnObjectRectangleParticles(WorldObject *actor, u8 owner, s32 list);
@@ -1655,7 +1655,7 @@ void effect_spawnMidpointImpact(Actor *obj, f32 *a, f32 *b, u8 owner, s32 list);
 void effect_spawnImpactLight(Vec3f *pos, u8 owner, s32 list);
 void effect_spawnRandomImpactMark(CollisionTri *surf, Vec3f *pos, s32 owner, s32 list);
 void effect_attachTankHeadlightBeam(Actor *obj);
-void func_151BC104(Actor *obj, u8 fxOwner, s32 fxList);
+void effect_spawnBloodTrailRibbonAndLight(Actor *obj, u8 fxOwner, s32 fxList);
 void effect_emitBloodDropSpray(f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz, EffectHeader *effect);
 s32 effect_isBloodTrailOwnerActive(OwnedEffect40 *effect);
 void effect_bloodTrailOwnerMessage(OwnedEffect40 *effect, ActorMsg *msg, u8 msgId);

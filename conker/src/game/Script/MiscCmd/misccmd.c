@@ -161,7 +161,7 @@ s32 script_miscQuery(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
     case MISC_QUERY_MP_PICK_OPPONENT_IN_RANGE:
         return mp_pickOpponentInRange(cmd->a[0].w);
     case 7:
-        return func_1508E6D0(cmd->a[0].w);
+        return mp_getItemRange(cmd->a[0].w);
     case 8:
         return 0;
     case MISC_QUERY_MP_RACER_LATERAL:

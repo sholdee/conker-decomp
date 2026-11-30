@@ -1573,7 +1573,7 @@ void music_pauseTune(s32 id, s32 pause) {
 }
 
 /* Returns whether sequence `id` exists with nothing queued behind it. */
-s32 func_1000E0F8(s32 id) {
+s32 music_isTuneActive(s32 id) {
     MusicTrack *track;
 
     id &= 0xFFF;

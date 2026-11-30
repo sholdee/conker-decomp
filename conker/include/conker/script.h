@@ -742,7 +742,7 @@ enum MiscCmd {
     MISC_CMD_SPRING_ANGLE_TO = 26           // as 25, with math_springAngleTo
 };
 
-/* The opcodes of the script queries of class 15 (script_miscQuery). These stay numbers: 7 (func_1508E6D0 has no
+/* The opcodes of the script queries of class 15 (script_miscQuery). These stay numbers: 7 (mp_getItemRange has no
  * name), 8 (returns 0), 15 (an unnamed bit of gMatchFlags) and 21 (the same body as 20). */
 enum MiscQuery {
     MISC_QUERY_ROTATING_ZONE_ANGLE = 0,       // effect_getAngleAroundRotatingZonePivot(a[0], a[1])
@@ -783,7 +783,7 @@ enum StreamQuery {
 };
 
 /* The opcodes of the script commands and queries of class 10 (command word 0xA000 | tune). Query 7 calls
- * func_1000E0F8, which has no name, so it stays a number. */
+ * music_isTuneActive, which has no name, so it stays a number. */
 enum MusicCmd {
     MUSIC_CMD_PLAY = 0,                // music_playTune(tune, replacing a[0], transition a[1])
     MUSIC_CMD_STOP = 1,                // music_stopTune(tune, transition a[0])

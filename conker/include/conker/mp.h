@@ -187,7 +187,7 @@ s32 mp_resetSlots(void);
 s32 mp_releaseSlot(s32 player, s32 mode);
 s32 mp_updatePickups(void);
 void func_1508E6C8(void);
-s32 func_1508E6D0(s32 type);
+s32 mp_getItemRange(s32 type);
 s32 mp_getItemAttachSet(s32 type);
 s32 mp_takeOverPlayer(s32 player, s32 source);
 void mp_sendPlayerCommand(s32 player, s32 id, s32 param);
