@@ -12,7 +12,6 @@ game/Collision/Spawn/spawn
 game/Cutscene/SeqEvents/seqevents
 game/Particle/AnchorEmitter/anchoremitter
 game/Particle/MoveHitBurst/movehitburst
-game/Particle/RegionEmitter/regionemitter
 game/Particle/SideDust/sidedust
 game/Path/PathGraph/pathgraph
 game/Script/MiscCmd/misccmd

@@ -8,6 +8,7 @@
 #include "conker/mp.h"
 #include "conker/particle.h"
 #include "conker/sound.h"
+#include "version.h"
 
 /*
  * Per-frame update of a particle emitter effect: accumulates rate * scale * gFrameDelta and spawns one
@@ -255,7 +256,11 @@ void particle_fireRegionEmitter(TriggerZone *emitter, ZoneNode *zone, u8 playSou
     spawn.texture = 0x6B;
     spawn.type = 10;
     spawn.renderModes = 0x4C03;
+#if VERSION == VERSION_EU
+    spawn.lifetime = 200; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
     spawn.lifetime = 240;
+#endif
     spawn.frame = 0;
     spawn.frameSpeed = 0;
     spawn.rgba[0] = 0xFF;
