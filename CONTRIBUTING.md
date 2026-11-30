@@ -34,11 +34,18 @@ succeeds only when every version's job succeeds; it is the check that a pull req
 | `tools/linkcheck.py` | The code and data can move. There is no pinned address, no pointer written as a number in data, no address built from numbers in code, and no jump without a relocation. An address name (`func_XXXXXXXX`, `D_XXXXXXXX`) is at its own address. Reviewed exceptions are listed in `tools/linkcheck_allow.tsv` |
 | `tools/warncheck.py` | The number of IDO warnings is not above the limit in `tools/warnings_max.txt`. If you remove warnings, lower the limit in the same change. A file that tests `VERSION` includes `version.h` |
 | `tools/devicecheck.py` | No class of matching device has more sites than its limit in `tools/devices_max.txt`, and a count that went down has its new limit in your change (see "Matching devices") |
+| `tools/assetids.py --check` | `conker/include/assetids.h` and `conker/assetsyms.<v>.txt` are what the script writes from `config/`, and every id in symbol form is used in `conker/src` (AGENTS.md, "Asset ids") |
 | `tools/listcheck.py` | No shared object of another version goes back to that ROM's asm, and no `conker/unmatched.<v>.txt` gains a name (see "Versions") |
 | Other versions | One job for each other version: the EU code bin and ROM (shared source plus the ROM asm of `conker/unmatched.eu.txt`), `tools/accounting.py --version eu` (EU asm only for the listed objects), and the IDO warnings that the EU build has and the US build does not, against `tools/warnings_max.eu.txt`; the debug and ECTS ROMs, extracted and linked again |
 
 CI uses the check scripts of the base branch, not the copies in your change. If you change a check,
-the new version applies only after it is merged.
+the new version applies only after it is merged. There is one exception. If your change modifies
+`tools/assetids.py` (compared with the merge base of your pull request) and the base branch's copy
+rejects the outputs, CI runs your copy in the sandboxed
+container. The check passes if your copy accepts the outputs that you committed. CI then prints a
+notice in the job summary, so the reviewer reads the generator's diff. A branch whose copy differs only
+because the base branch's script changed after the branch started gets no such exception: update the
+branch.
 
 Run the same build locally before you open a pull request. [README.md](README.md) has the commands.
 The IDO warning count is correct only after a clean build of the objects.
