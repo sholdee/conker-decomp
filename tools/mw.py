@@ -105,6 +105,10 @@ def gate_versions(root, splat=(), jobs=16):
     for v in gated_versions(root):
         # splat again when asked, or when the split inputs changed since the tree's last extract
         if splat is True or v in splat or not unmatched.is_fresh(v, root):
+            if (root / "asm").is_symlink():
+                # a workspace shares main's asm/ through a symlink: splat must never write through it
+                (root / "asm").unlink()
+                subprocess.run(["cp", "-a", "--reflink=auto", str(MAIN / "asm"), str(root / "asm")], check=True)
             run(f"make VERSION={v} extract 2>&1", root, timeout=1800)
         (root / version_bin(v)).unlink(missing_ok=True)
         r = run(f"make VERSION={v} -B -j{jobs} 2>&1", root, timeout=3600)

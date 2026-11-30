@@ -160,7 +160,7 @@ US_SPLAT_INPUTS = (YAML, "symbol_addrs.us.txt", "undefined_syms.us.txt", "undefi
 SPLAT_INPUTS = US_SPLAT_INPUTS + tuple(n for v in mw.OTHER_VERSIONS for n in mw.version_inputs(v)
                                        if (MAIN / n).exists())
 SPLAT_OUTPUTS = ("conker.ld", "undefined_syms_auto.txt", "undefined_funcs_auto.txt") + \
-    tuple(n for v in mw.OTHER_VERSIONS for n in mw.version_outputs(v))
+    tuple(n for v in mw.OTHER_VERSIONS for n in mw.version_outputs(v) + (f"build/{v}/split.stamp",))
 SPLAT = "python3 ../tools/n64splat/split.py conker.us.yaml >/dev/null 2>&1 && python3 ../tools/filter_auto_syms.py . >/dev/null"
 
 

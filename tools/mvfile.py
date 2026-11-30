@@ -140,11 +140,18 @@ def rewrite(moves):
 
 
 def relist(text, old, new):
-    """An unmatched list with `old` renamed to `new`, the names sorted again under the comment head."""
-    lines = text.splitlines()
-    head = [l for l in lines if l.startswith("#") or not l.strip()]
-    names = sorted(new if l.strip() == old else l.strip() for l in lines if l.strip() and not l.startswith("#"))
-    return "\n".join(head + names) + "\n"
+    """An unmatched list with `old` renamed to `new` in place. Comment and blank lines stay where they
+    are; each run of names between them is sorted again (tools/unmatched.py wants sorted names)."""
+    out, run = [], []
+    for line in text.splitlines() + ["#"]:
+        name = line.split("#", 1)[0].strip()
+        if name and line.lstrip() == line:
+            run.append(new if name == old else line.rstrip())
+            continue
+        out += sorted(run)
+        run = []
+        out.append(line)
+    return "\n".join(out[:-1]) + "\n"
 
 
 def git(*a, check=True):

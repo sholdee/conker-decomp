@@ -94,8 +94,16 @@ def main():
     if missing:
         sys.exit(f"unmatched.{ver}.txt names objects that conker.{ver}.yaml does not have: {', '.join(missing)}")
     names = listed(ver)
-    if names != sorted(set(names)):
-        sys.exit(f"unmatched.{ver}.txt: keep the names sorted and unique")
+    runs, run = [], []
+    for line in (M / f"unmatched.{ver}.txt").read_text().splitlines():
+        name = line.split("#", 1)[0].strip()
+        if name:
+            run.append(name)
+        else:  # a comment or blank line starts a new group
+            runs.append(run)
+            run = []
+    if len(set(names)) != len(names) or any(r != sorted(r) for r in runs + [run]):
+        sys.exit(f"unmatched.{ver}.txt: keep the names unique, and sorted between comment lines")
     if cmd == "split":
         out = M / "build" / ver / "split.yaml"
         out.parent.mkdir(parents=True, exist_ok=True)

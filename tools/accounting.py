@@ -250,6 +250,20 @@ def main():
             listed.setdefault(f, []).append((rule, ev))
 
     problems, pads = source_asm(M)
+    unmatched = set()
+    if VERSION != "us":
+        # another version: its ROM asm must be exactly the objects of its list (tools/unmatched.py)
+        lp = M / f"unmatched.{VERSION}.txt"
+        unmatched = {l.split("#", 1)[0].strip() for l in lp.read_text().splitlines()} - {""}
+        linked = set()
+        for line in open(M / build_dir() / f"conker.{VERSION}.map"):
+            m = re.match(r"^ \.\w+\s+0x[0-9a-f]+\s+0x([0-9a-f]+) (\S+)", line)
+            if m and int(m.group(1), 16):
+                linked.add(m.group(2))
+        for n in sorted(unmatched):
+            shared = [o for o in (f"{build_dir()}/src/{n}.c.o", f"{build_dir()}/src/{n}.s.o") if o in linked]
+            if shared:
+                problems.append(f"unmatched.{VERSION}.txt lists {n}, but the build links the shared {shared[0]}")
 
     rows, byseg = [], collections.defaultdict(collections.Counter)
     proven = {}
@@ -307,6 +321,9 @@ def main():
             kind = "asm"
             if VERSION == "us" or not o.startswith(f"{build_dir()}/asm/{VERSION}/"):
                 problems.append(f"asm outside src/: {name} in {o}")
+            elif o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")] not in unmatched:
+                problems.append(f"{VERSION.upper()} asm of an object that unmatched.{VERSION}.txt does not list: "
+                                f"{name} in {o}")
         else:
             continue
         rules = set(run_rules[run_of[start]]) if kind == "hasm" else set()
