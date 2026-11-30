@@ -7,6 +7,7 @@
 #include "conker/math.h"
 #include "conker/sight.h"
 #include "conker/text.h"
+#include "version.h"
 
 /*
  * Aim camera: the camera mode that swings behind the player (camera_enterAim enters it, camera_updateAim
@@ -29,7 +30,11 @@ void camera_enterAim(Camera *camera) {
 
     aim = &camera->aim;
     zone = camera->CharContext;
+#if VERSION == VERSION_EU
+    camera->AimTimeOuts = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
     camera->AimTimeOuts = 60;
+#endif
     if ((camera->SpecialFlags & 2) || (camera->CharContext == 9) || (camera->CharContext == 0x38) || (camera->CharContext == 0x39) ||
         (camera->CharContext == 0x37) || (camera->CharContext == 0x3B)) {
         // matching: the original stores 0 then 1; IDO drops the dead store unless it is volatile
@@ -546,9 +551,17 @@ void camera_leaveAim(Camera *camera) {
         }
         camera->mv->AimState = 0;
         camera->DoingAim = 0;
+#if VERSION == VERSION_EU
+        camera->AimTimeOuts = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
         camera->AimTimeOuts = 60;
+#endif
     } else {
+#if VERSION == VERSION_EU
+        camera->AimTimeOuts = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
         camera->AimTimeOuts = 60;
+#endif
         camera->DoingAim = 3;
     }
     camera->IdealTripodMagnitude = 200.0f;
