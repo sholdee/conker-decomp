@@ -28,7 +28,6 @@ game/Effects/CharacterFlameThrower/characterflamethrower
 game/Effects/ContactEffects/contacteffects
 game/Effects/PropEmitter/propemitter
 game/Effects/Trail/PissTrail/pisstrail
-game/Effects/Trail/SurfaceTrail/surfacetrail
 game/Event/TimedEvent/timedevent
 game/Game/MainLoop/mainloop
 game/Hud/HudOverlay/hudoverlay
