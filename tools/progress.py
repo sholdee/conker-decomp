@@ -15,8 +15,9 @@ ROM and no build are needed. Writes into OUTDIR:
 
 progress.json also has a "versions" entry: for each other version with a split (conker/conker.<v>.yaml),
 the code bytes that are shared C or hasm and the bytes that are still that ROM's asm (an object in
-conker/unmatched.<v>.txt, or code that no US object has), from the committed yaml and list. The badges and
-the treemap are US only.
+conker/unmatched.<v>.txt, or code that no US object has), and its data figures by the US method, in which
+the data of a listed object counts as asm (data_unmatched_bytes), from the committed yaml and list. The
+badges and the treemap are US only.
 """
 import argparse
 import json
@@ -29,20 +30,38 @@ import yaml
 REPO = Path(__file__).resolve().parent.parent
 # an address name: func_XXXXXXXX, an asm label D_XXXXXXXX, or a name that only adds a word to an address
 ADDR_NAME = re.compile(r"^(?:func|D)_[0-9A-F]{8}$|_[0-9A-F]{8}$")
-# Data that stays extracted on purpose (assets and game text, see tools/PERFILE.md rule 5), by ROM start
+# Data that stays extracted on purpose (assets and game text, see tools/PERFILE.md rule 5), by ROM start,
+# per version. EU has the same pieces, with the same bytes, at its own positions (conker/conker.eu.yaml).
 ASSET_DATA = {
-    0x290D0: "rspboot and audio microcode text",
-    0x2AC84: "crash screen font",
-    0x2C960: "audio microcode data",
-    0x2293F0: "font texture",
-    0x259560: "debugger font",
-    0x242F30: "resource manifest lists and names",
+    "us": {
+        0x290D0: "rspboot and audio microcode text",
+        0x2AC84: "crash screen font",
+        0x2C960: "audio microcode data",
+        0x2293F0: "font texture",
+        0x259560: "debugger font",
+        0x242F30: "resource manifest lists and names",
+    },
+    "eu": {
+        0x29400: "rspboot and audio microcode text",
+        0x2AFD4: "crash screen font",
+        0x2CCC0: "audio microcode data",
+        0x229F40: "font texture",
+        0x25A130: "debugger font",
+        0x243AC0: "resource manifest lists and names",
+    },
 }
-# Gaps that are padding, not data (reviewed): ROM start for .data/.rodata, address for .bss
+# Gaps that are padding, not data (reviewed): ROM start for .data/.rodata, address for .bss. EU's .bss gap
+# after the schedinit unit (0x8003BF88, 0x48 bytes) is not padding: schedinit's EU code uses two words of it.
 PADDING_DATA = {
-    0x24CAC8: "unit padding at the end of the actoremitter unit's .rodata",
-    0x25A1E0: "ROM fill between the debugger code and the 8-aligned spawn tables",
-    0x8003BC28: "unit padding in the .bss of the scheduler unit",
+    "us": {
+        0x24CAC8: "unit padding at the end of the actoremitter unit's .rodata",
+        0x25A1E0: "ROM fill between the debugger code and the 8-aligned spawn tables",
+        0x8003BC28: "unit padding in the .bss of the scheduler unit",
+    },
+    "eu": {
+        0x24D668: "unit padding at the end of the actoremitter unit's .rodata",
+        0x25ADB0: "ROM fill between the debugger code and the 8-aligned spawn tables",
+    },
 }
 COLOURS = {"c": "#3fb950", "hasm": "#388bfd"}
 
@@ -52,7 +71,8 @@ CODE_SEGS = ("init", "game", "debugger")
 
 
 def version_figures():
-    """{version: figures} of the code split of every other version, from conker.<v>.yaml and unmatched.<v>.txt."""
+    """{version: figures} of the code split and the data of every other version, from conker.<v>.yaml and
+    unmatched.<v>.txt."""
     out = {}
     for yp in sorted((REPO / "conker").glob("conker.*.yaml")):
         ver = yp.name.split(".")[1]
@@ -86,6 +106,10 @@ def version_figures():
                     fig["asm_bytes"] += size
                 fig["objects"] += 1
         fig["shared_pct"] = round(100 * fig["shared_bytes"] / fig["code_bytes"], 2) if fig["code_bytes"] else 0.0
+        data = data_figures(ver, listed)
+        fig.update(data)
+        denom = data["data_in_source_bytes"] + data["data_asm_bytes"]
+        fig["data_in_source_pct"] = round(100 * data["data_in_source_bytes"] / denom, 2) if denom else 100.0
         out[ver] = fig
     return out
 
@@ -109,12 +133,24 @@ def code_figures():
     }
 
 
-def data_figures():
-    """Sizes of the data slices in the init_data, game_data and debugger segments of the yaml."""
-    y = yaml.safe_load((REPO / "conker" / "conker.us.yaml").read_text())
+def data_figures(ver="us", listed=frozenset()):
+    """Sizes of the data slices in the init_data, game_data and debugger segments of conker.<ver>.yaml. The
+    data of an object in `listed` (unmatched.<ver>.txt) is that ROM's asm: it counts as asm, and also as
+    data_unmatched_bytes."""
+    y = yaml.safe_load((REPO / "conker" / f"conker.{ver}.yaml").read_text())
     segs = y["segments"]
     starts = [s["start"] if isinstance(s, dict) else s[0] for s in segs]
-    out = {"in_source": 0, "asm": 0, "asset": 0, "padding": 0}
+    assets, padding = ASSET_DATA[ver], PADDING_DATA[ver]
+    out = {"in_source": 0, "asm": 0, "asset": 0, "padding": 0, "unmatched": 0}
+
+    def owned(typ, name, size):
+        """'in_source' or 'asm' for a slice that is not an asset or padding"""
+        if not str(typ).startswith("."):
+            return "asm"
+        if name in listed:
+            out["unmatched"] += size
+            return "asm"
+        return "in_source"
     for i, s in enumerate(segs):
         if not isinstance(s, dict) or "subsegments" not in s:
             continue
@@ -135,20 +171,22 @@ def data_figures():
             nxt = next((a for a in all_starts if a > start), None)
             if nxt is None:
                 continue
-            kind = "asset" if start in ASSET_DATA else "padding" if start in PADDING_DATA else (
-                "in_source" if str(typ).startswith(".") else "asm")
+            kind = "asset" if start in assets else "padding" if start in padding else owned(typ, _name, nxt - start)
             out[kind] += nxt - start
         # .bss: a slice runs to the next bss vram, the last one to vram + bss_size
         if bss and "bss_size" in s:
             vram0 = s["vram"] + (rom_end - s["start"])
             end = vram0 + s["bss_size"]
             vrams = sorted(x[2] for x in bss)
-            for _start, typ, vram, _name in bss:
+            for _start, typ, vram, name in bss:
                 nxt = next((v for v in vrams if v > vram), end)
-                out["padding" if vram in PADDING_DATA else "in_source" if str(typ).startswith(".") else "asm"] += nxt - vram
+                out["padding" if vram in padding else owned(typ, name, nxt - vram)] += nxt - vram
     total = out["in_source"] + out["asm"]
-    return {"data_bytes": total + out["asset"] + out["padding"], "data_in_source_bytes": out["in_source"],
-            "data_asm_bytes": out["asm"], "data_asset_bytes": out["asset"], "data_padding_bytes": out["padding"]}
+    fig = {"data_bytes": total + out["asset"] + out["padding"], "data_in_source_bytes": out["in_source"],
+           "data_asm_bytes": out["asm"], "data_asset_bytes": out["asset"], "data_padding_bytes": out["padding"]}
+    if ver != "us":
+        fig["data_unmatched_bytes"] = out["unmatched"]
+    return fig
 
 
 # ---------------------------------------------------------------- names of fields and data
