@@ -29,6 +29,21 @@ Use the first kind of evidence that exists:
 The cleaned code, its comments and the git log are also sources of facts. Earlier waves left many
 naming hints there, for example "func_150AD960 is a 2D distance".
 
+## Runtime evidence (the owner's decision of 2026-11-30)
+A function, global or field name can rest on what the code does at runtime. One of these must show it:
+- (a) A `tools/dyntrace` run: its exact command, and the probe output or the frame that shows the
+  behaviour.
+- (b) A Conker Explorer port of the code (`viewer/src`). A test or the fidelity check
+  (`tools/fidelity`) compares the port with the game's own frames or RAM.
+
+The rules:
+- The code must agree with the name. Runtime evidence picks between readings that the code allows. It
+  never overrides the code.
+- A reviewer reruns the trace or the check before accepting the name.
+- Without runtime evidence, the static rules above apply unchanged.
+- Put the evidence in the commit message: the `tools/dyntrace` command and the output that it showed,
+  or the test or fidelity command and its result. Never commit screenshots, RAM dumps or game text.
+
 ## Character and model names
 Model ids (`Actor.character_type`) get their names in `enum CharacterType` in `include/structs.h`.
 The census of 2026-11-28 took screenshots of the models with `tools/dyntrace --focus`. The maintainer
