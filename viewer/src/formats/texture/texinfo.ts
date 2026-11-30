@@ -555,7 +555,7 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
           // file holds, the rows after them are read by no use found. They are not counted (no proof says that no
           // load reads them, so they are not dead data either).
           const same = list.filter((x) => !WEAK_KINDS.includes(x.kind) && x.info.frames === 1 && x.info.fmt === e.info.fmt && x.info.siz === e.info.siz && x.info.w === e.info.w && x.info.stride === e.info.stride && x.info.layout === e.info.layout);
-          const drawn = Math.max(...same.map((x) => x.info.h));
+          const drawn = same.length ? Math.max(...same.map((x) => x.info.h)) : info.h;
           if (drawn < info.h) {
             const why = `the uses read rows 0-${drawn - 1} (${drawn * per} bytes${pal ? ' and the palette' : ''}); no use found reads rows ${drawn}-${info.h - 1} (bytes ${drawn * per}-${info.h * per - 1}): not counted`;
             unreadRows = { start: drawn * per, end: info.h * per, why };

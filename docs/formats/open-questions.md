@@ -141,6 +141,19 @@ a `loaded-never-drawn` proof (every writer of `Actor.eyeCode`, `swapTexture` and
 the scripts with variable arguments, and the segments that later models inherit), or the maintainer's decision that
 they stay uncounted.
 
+### T8. Checks that are still loose (PR #77 re-review)
+- EU option menu: the per-option steps (EU 0x151E4428-0x151E443C, `$s0`/`$s7` at 0x151E43D8/43E0) are read but not pinned,
+  and the fade value stored to 0x8B($sp) (from EU 0x800E0EB4 or `gSettings[sel]`) is not bounded.
+- `gSettings` range: the recompiled EU `save_validateSettings` clamps all 28 entries, and the EU settings screen stores
+  only to `gSettings[23, 24, 26, 27]`. Reading both would close the assumption on EU. On US it is a C reading that no
+  test shows (the US control skips the option menu).
+- `test/iconargs.ts` finds formats only through %hi/%lo pairs. US 0x80086E0C (in gPartSets) and 0x8008ABD4 (in
+  gAttachSpawnSlotLists), and their EU counterparts, are `.data` words that point at `"#"` strings. They look
+  coincidental, but no test rules out a format pointer held in `.data`. The header comment about indirect jumps is
+  out of date.
+- The prototype menu test accepts the index registers by name (`$s1`, `$a1`). The range of `j` is not shown.
+- `drawsImagePanel(v) === p.imagePanel` compares a value with itself. It could check `p.hudSites` instead.
+
 ## Rendering
 
 ### R1. Level lights

@@ -332,6 +332,21 @@ for (const v of PROTOS) {
       for (const q of protoOwn) {
         expect(callSites(c, p.getAddress)).toContain(q.at);
         expect(p.constants.some((k) => k.id === q.id && k.span?.[0] === 0 && k.span?.[1] === q.count - 1 && q.at - k.at < 0x40 && q.at > k.at)).toBe(true);
+        // The frame range is read off the code: the constant's addiu rC, rC, id and an addu $a0, rF, rC before the
+        // call, where rF = andi (x, count - 1) (ECTS: (gTotalTicks >> 2) & 7, so frames 0-7 are drawn).
+        const kq = p.constants.find((k) => k.id === q.id && q.at > k.at && q.at - k.at < 0x40)!;
+        const insn = (a: number) => c.words[(a - c.vram) >> 2];
+        const kw = insn(kq.at);
+        expect(kw >>> 26, `${v} ${q.id.toString(16)}: addiu at the constant`).toBe(0x09);
+        const rc = (kw >>> 16) & 31;
+        const win: number[] = [];
+        for (let a = kq.at - 0x20; a < q.at; a += 4) win.push(insn(a));
+        const addu = win.find((w) => w >>> 26 === 0 && (w & 0x3f) === 0x21 && ((w >>> 11) & 31) === 4 && [(w >>> 21) & 31, (w >>> 16) & 31].includes(rc));
+        expect(addu, `${v} ${q.id.toString(16)}: addu $a0, rF, rC`).toBeDefined();
+        const rf = ((addu! >>> 21) & 31) === rc ? (addu! >>> 16) & 31 : (addu! >>> 21) & 31;
+        const andi = win.filter((w) => w >>> 26 === 0x0c && ((w >>> 16) & 31) === rf);
+        expect(andi.length, `${v} ${q.id.toString(16)}: one andi into the frame register`).toBe(1);
+        expect((andi[0] & 0xffff) + 1, `${v} ${q.id.toString(16)}: frame count from the andi mask`).toBe(q.count);
         const s = setup(c, q.at, q.at + 0x200);
         for (const w of [0xfd180000, 0xf3000000, 0x070ff000, 0xf5180800, 0xf2000000, 0x0003c03c]) expect(s.has(w), `${v} ${q.id.toString(16)}: ${w.toString(16)}`).toBe(true);
       }
