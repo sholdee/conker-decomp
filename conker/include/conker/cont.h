@@ -4,7 +4,6 @@
 #include <ultra64.h>
 #include "structs.h"
 #include "effects.h"
-#include "controller.h"
 
 /*
  * Subsystem "cont": prototypes of the non-static functions and declarations of the globals
@@ -59,8 +58,7 @@ typedef struct {
 /* init/Cont/Motor/motor.c */
 s32 osMotorStop(OSPfs *device);
 s32 osMotorStart(OSPfs *device);
-extern OSPifRam _MotorStopData[MAXCONTROLLERS]; // per channel: the PIF command block that stops the motor
-extern OSPifRam _MotorStartData[MAXCONTROLLERS]; // per channel: the PIF command block that starts the motor
+/* _MotorStopData and _MotorStartData (OSPifRam, an SDK-internal type) are declared by libultra's controller.h. */
 
 /* init/Cont/MotorInit/motorinit.c: osMotorInit is declared by PR/os_motor.h. */
 
