@@ -290,6 +290,6 @@ emulator has 8 MB. `runtime.c` describes the layout.
 | `tally.py` | writes `OUT/tally/` from the distinct events and the gallery screenshots |
 | `census.py` | writes `OUT/census/` from the census and focus runs |
 | `animtables.py` | the models and anim entries of each anim-state proc, from the ROM's anim tables |
-| `candidates.txt` | the functions that static review left unnamed |
+| `candidates.txt` | the default `--funcs` set: the 174 functions that static review left unnamed on 2026-11-28 (some are named since) |
 | `probes.tsv` | the probes of the pilot |
 | `Containerfile` | the emulator image |

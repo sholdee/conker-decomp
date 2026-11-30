@@ -1,4 +1,6 @@
-# The 174 functions that static review kept unnamed (2026-11-28), for tools/dyntrace/dyntrace.sh --funcs.
+# The 174 functions that static review kept unnamed on 2026-11-28: the default set of tools/dyntrace/dyntrace.sh --funcs.
+# Later naming waves named some of them (75 by 2026-11-30). The list keeps them under their new names, so the
+# pilot's commands (probes.tsv, README.md) still hook the same 174 functions.
 func_1514D96C  # game/Effects/ActorAttachments/actorattachments.c
 func_1514DA38  # game/Effects/ActorAttachments/actorattachments.c
 func_1514DB58  # game/Effects/ActorAttachments/actorattachments.c
