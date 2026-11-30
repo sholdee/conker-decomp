@@ -16,6 +16,9 @@
 # - The storage credentials exist only in the fetch step's environment. Everything from the code
 #   under test (Makefiles, splat, compilers, scripts) runs inside the toolchain container with
 #   `--network none`, so it can neither reach the credentials nor send the ROM anywhere.
+#   It sees the checkout's .git read-only, and every host-side git command that needs to write .git (the
+#   fetch of the base commit) runs before the build, so no build output can change what host git reads or
+#   runs (a forged HEAD, or a git config that runs a command).
 # - The container image is built from the trusted checkout's Containerfile, never from the code
 #   under test, and only pushes save it to the cache.
 # - The expected sha1s, the sha1 check, tools/accounting.py, tools/linkcheck.py, tools/warncheck.py,
@@ -138,6 +141,32 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      # Runs before the build: the build container must never be able to change what host-side git reads.
+      # It mounts test/.git read-only as well, so the later steps that read HEAD (git show/archive/diff)
+      # see the commit under test, not a HEAD or a git config that the build wrote.
+      - name: List gate files the change touches
+        if: github.event_name == 'pull_request_target' && matrix.version == 'us'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REPO: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          {
+            echo "### Gate files changed by this pull request"
+            if git -C test fetch --quiet --no-tags --depth=1 "$BASE_REPO" "$BASE_SHA"; then
+              changed=$(git -C test diff --name-only "$BASE_SHA" HEAD -- \
+                'Makefile' '**/Makefile' '*.mk' '*.yaml' '*.ld' '*.sha1' 'tools/**' '.gitmodules' \
+                'conker/include/**' 'conker/*.txt' '.github/**')
+              if [ -n "$changed" ]; then
+                echo "Review these by hand: the build runs the pull request's own versions of them."
+                echo '```'; echo "$changed"; echo '```'
+              else
+                echo "None."
+              fi
+            else
+              echo "Could not fetch the base commit; review the diff by hand."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Build offline
         run: |
           cp "$RUNNER_TEMP"/baserom.*.z64 test/
@@ -146,6 +175,7 @@ jobs:
           # nothing in the tree under test (a tools/collections.py, say) can be imported in their place.
           docker run --rm --network none --user "$(id -u):$(id -g)" --env VERSION \
             --volume "$GITHUB_WORKSPACE/test:/conker" --workdir /conker \
+            --volume "$GITHUB_WORKSPACE/test/.git:/conker/.git:ro" \
             --volume "$GITHUB_WORKSPACE/trusted/tools:/trusted-tools:ro" \
             --volume "$GITHUB_WORKSPACE/trusted/conker:/trusted-conker:ro" \
             --volume "$RUNNER_TEMP/scratch:/scratch" "$IMAGE" \
@@ -259,29 +289,6 @@ jobs:
           else
             echo "::notice::The base branch has no list check yet; this check starts after it merges."
           fi
-
-      - name: List gate files the change touches
-        if: github.event_name == 'pull_request_target' && matrix.version == 'us'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          BASE_REPO: ${{ github.server_url }}/${{ github.repository }}
-        run: |
-          {
-            echo "### Gate files changed by this pull request"
-            if git -C test fetch --quiet --no-tags --depth=1 "$BASE_REPO" "$BASE_SHA"; then
-              changed=$(git -C test diff --name-only "$BASE_SHA" HEAD -- \
-                'Makefile' '**/Makefile' '*.mk' '*.yaml' '*.ld' '*.sha1' 'tools/**' '.gitmodules' \
-                'conker/include/**' 'conker/*.txt' '.github/**')
-              if [ -n "$changed" ]; then
-                echo "Review these by hand: the build runs the pull request's own versions of them."
-                echo '```'; echo "$changed"; echo '```'
-              else
-                echo "None."
-              fi
-            else
-              echo "Could not fetch the base commit; review the diff by hand."
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
 
   # The one check that branch rules require: it passes only when every version's job above succeeded.
   # `always()` makes it run (and fail) when the matrix fails, is cancelled, or is skipped (a fork pull
