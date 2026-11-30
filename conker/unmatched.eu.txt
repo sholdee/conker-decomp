@@ -26,4 +26,3 @@ init/Boot/BootMain/bootmain
 init/Boot/ScreenInit/screeninit
 init/Sched/SchedInit/schedinit
 init/Sched/Scheduler/scheduler
-libultra/io/leointerrupt
