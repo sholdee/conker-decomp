@@ -106,8 +106,8 @@ constants). `[3].value` (0, or -1 in 2 lists on US, EU and debug and 15 on ECTS)
 **Timing** (`cutscene_dispatchEvents`, `cutscene_findEvent`): the clock starts at `[0].value`. An event
 with type 0 and delta 0 is a time marker: it sets the clock to its value. Every other event fires at
 the clock and then adds its `delta` (a `u8`); delta 0 chains events at the same time. Times are in
-ticks: `cutscene_advanceTime` adds `gRawFrameTicks` (VI retraces), and command 0x7A converts seconds
-with `* 60`.
+ticks of 1/60 s on every version: `cutscene_advanceTime` adds `gRawFrameTicks` (VI retraces), and US command
+0x7A converts seconds with `* 60` (EU: `* 50`, onto its clock). EU counts PAL retraces and converts (see Clock, "EU").
 
 **Types** (handlers in `seqevents.c`): 0 marker / wait, 1 LOD, 2 animation, 3 camera cut (value =
 camera track), 4 morph, 5 command (value = command; 132 values have a handler branch, named in `commands.ts`), 6 sound to its
@@ -185,8 +185,44 @@ game's frames are not all that long. `sched_startGfxTask` (`src/init/Sched/Sched
 `gSchedRetraceCount` to 2 only when it is 255, or when it is 11 or more and (21 or more, or no cutscene
 plays). So under load one cutscene frame can carry 2 to 20 ticks. The tracks are functions of the tick,
 so a slow frame only skips ticks; the grid shows every second tick. The scrub bar and the frame step move by game
-frames. The link keeps the tick (`?tk=`). For EU, the stage keeps 60 ticks a second and shows the
-`timingNote` (see Open questions).
+frames. The link keeps the tick (`?tk=`). The stage uses 60 ticks a second for every version.
+
+**The rate per version.** `test/cutscenetiming.test.ts` reads each build's code and pins these instructions.
+
+| version | VI mode (`osViSetMode`) | clock | file tick |
+|---|---|---|---|
+| US | `gViModeNtsc` (type 0, NTSC) or `gViModeMpal` (type 28), 525 lines: 60 retraces a second | retraces | 1/60 s |
+| EU | the mode at 0x8002AF20: type 14 (`OS_VI_PAL_LPN1`), 625 lines: 50 retraces a second | retraces | 1/60 s (converted) |
+| debug | the four entries of the table at 0x8005B5DC are one mode: type 0, 525 lines | retraces | 1/60 s |
+| ECTS | the four entries of the table at 0x8006941C are one mode: type 0, 525 lines | retraces | 1/60 s |
+
+Every version calls `osViSetEvent(&queue, 0, 1)`: one message every retrace. The scheduler adds 1 to
+`gSchedRetraceCount` for each message, and `sched_startGfxTask` copies the count to `gFrameTicks`.
+`game_updateFrameTiming` copies `gFrameTicks` to `gRawFrameTicks` without a change. So the clock counts retraces
+in every version.
+
+**EU.** The EU clock counts 50 a second, but the EU files hold the US times (all 483 end times are equal). The EU
+cutscene code converts between the two. The US C has none of these conversions:
+- `cutscene_computeEndTime` (EU 0x1501CE34): `gCutsceneEndTimes[scene]` = the file's end time × 50 / 60, on each of
+  its three paths (for example 0x1501CEB0-0x1501CEC8: `sll`, `subu`, `sll`, `addu`, `sll` make × 50, then
+  `div` by 60). A new EU word, 0x800C3A68, keeps the file's end time.
+- `cutscene_dispatchEvents` (EU 0x1502457C) and `cutscene_evalTracks` (EU 0x1501ECA4): the clock × 60 / 50
+  (0x15024668-0x15024678, 0x150246C4-0x150246D0, 0x1501ED14-0x1501ED40), or 0x800C3A68 at the end. The event
+  times and the track keys of the file are compared with that value.
+- `cutscene_findEvent` (EU 0x15023C60): the time that it returns (a span end, on the clock) is the file's time ×
+  50 / 60 (0x15023D7C-0x15023D94, 0x15023E48-0x15023E60).
+- The tick counts of the skip and end code are 5/6 of the US ones: a skip needs the clock at 251, not 301
+  (`cutscene_canSkip`); 25, not 30, in `cutscene_canSkip`, `cutscene_updateSkip`, `cutscene_skip`,
+  `cutscene_finish` and `cutscene_updateSound`; 76, not 91, in `cutscene_updateSkip`. Command 0x7A sets
+  `gCutsceneEndTransitionTime` = `unk5` × 50 (0x15026610-0x15026624), and command 0x81 sets `gHudClockTime` =
+  `unk6` × 25. The MP3 fade of type 11 action 1 divides by 50, not 60 (`cutscene_handleEvent2`). The lip-sync
+  cue length is in samples / 441, not / 367, with a default of 16, not 20 (`face_processMessages`).
+
+So a file tick is 1/60 s on EU too, and the cutscenes play at the US speed. The EU game itself runs in PAL
+retraces: `game_updateFrameTiming` makes 0.6 game steps a retrace (`gStepTicks` + ticks × 614, then `>> 10`:
+30 steps a second), and it divides `gFrameDeltaInv` by 1.2. A game frame of 2 PAL retraces moves the file time
+by 2 or 3 ticks, 2.4 on average (the EU code rounds `retraces × 60 / 50` down). The playback keeps the grid of 2 ticks a frame for
+EU too. The tracks are functions of the tick, so this changes only which ticks a step shows.
 
 ### Actors (object tracks, type 2)
 `cutscene_spawnTrackActor` finds the `SpawnRecord` whose `unique_id` is `targetId`. It uses
@@ -411,8 +447,14 @@ node per bone:
 - The single-player and multiplayer base spawn sets (5 and 16 records).
 - The .glb of three files per ROM.
 
+`viewer/test/cutscenetiming.test.ts` reads the VI mode, the retrace counting and the EU conversions of each version
+from its code (Clock, "The rate per version").
+
 ## Versions
-- US and EU decode to the same structure (EU: 4 fewer type-6 events and one fewer type-0 event).
+- US and EU decode to the same structure (EU: 4 fewer type-6 events and one fewer type-0 event). The times are
+  1/60 s in both: the EU code converts them for its PAL clock (Clock, "EU").
+- debug and ECTS run an NTSC VI and count retraces. Their `sched_startGfxTask` resets the count to 2 at 255 or at
+  11 and more, also in a cutscene (retail lets a cutscene frame have up to 20).
 - debug has 475 files, otherwise the same layout.
 - ECTS: same layout, uncompressed, in bank 07, 398 files. Its stage resolves through the bank map like the others
   (`ex.retailAsset`): 1,098 of its 1,101 actors get a model, 48 scenes get a level backdrop, and 24 spawn clips are

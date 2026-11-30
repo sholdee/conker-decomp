@@ -145,7 +145,7 @@ for (const v of ALL) {
           const page = t.texts[c.text]?.pages[c.page];
           expect(c.content).toBe(page ? plainText(page.tokens) : '');
         }
-        if (v === 'eu') expect(t.timingNote).toBeDefined();
+        expect(t.ticksPerSecond).toBe(60);
         for (const c of t.voice) expect(c.exists ? !!ex.asset(c.asset) : !ex.retailNode([0x16, c.mp3])).toBe(true);
         subs += t.subtitles.length;
         voice += t.voice.length;
