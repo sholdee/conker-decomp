@@ -512,11 +512,10 @@ s32 collision_probeCeilingInSurfA(Vec3f *pos, f32 top, s32 *set, CollisionHit *h
         }
         hit->flags |= 6;
         {
-            CollisionHit *alias; // matching: this alias and re-reading candidate->owner make IDO reload both
+            u32 owner = candidate->owner;
 
-            if ((db_Object_array[surface = candidate->owner].viewFlags & 0x80) == 0x80) {
-                alias = hit;
-                alias->flags |= 1;
+            if ((db_Object_array[owner].viewFlags & 0x80) == 0x80) {
+                hit->flags |= 1;
             }
         }
         hit->source = 2;
@@ -576,11 +575,10 @@ s32 collision_probeFloorInSurfA(Vec3f *pos, f32 bottom, s32 *set, CollisionHit *
         }
         hit->flags |= 6;
         {
-            CollisionHit *alias; // matching: this alias and re-reading candidate->owner make IDO reload both
+            u32 owner = candidate->owner;
 
-            if ((db_Object_array[surface = candidate->owner].viewFlags & 0x80) == 0x80) {
-                alias = hit;
-                alias->flags |= 1;
+            if ((db_Object_array[owner].viewFlags & 0x80) == 0x80) {
+                hit->flags |= 1;
             }
         }
         hit->source = 2;
