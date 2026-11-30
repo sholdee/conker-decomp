@@ -444,7 +444,7 @@ s32 particle_capQuadAlphaByLife(Particle177B50 *p) {
 void *particle_spawnJitterParticle(Vec3f *pos, ParticleSize *scale, s16 life, u8 alpha, const Vec3f *velocity,
                     f32 gravity, f32 drag, f32 easeFactor, u8 updateFn1, u8 updateFn2, u8 expireFn, s32 texture, u8 flags,
                     s16 fadeStart, s16 fadeRate, s32 extraSize, u8 owner, s32 list) {
-    void *particle;
+    JitterParticle *particle;
     ParticleDef desc;
     ParticleJitter state;
     s32 flag;
@@ -511,7 +511,7 @@ void *particle_spawnJitterParticle(Vec3f *pos, ParticleSize *scale, s16 life, u8
     }
     particle = particle_newQuadParticle(&desc, &gWhiteVtxColors, updateFn1, updateFn2, expireFn, 28, flag | 2, 0, 0, extraSize + 80, owner, list);
     if (particle != NULL) {
-        memcpy((u8 *)particle + 0x110, &state, sizeof(state));
+        memcpy(&particle->jitter, &state, sizeof(state));
     }
     return particle;
 }

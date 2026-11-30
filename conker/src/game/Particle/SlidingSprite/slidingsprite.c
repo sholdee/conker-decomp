@@ -22,7 +22,7 @@ typedef struct {
  */
 void particle_spawnUnderwaterRiseEmitter(s16 player) {
     if (!(math_random() & 0xF)) {
-        void *particle;
+        TimedEffect *particle;
         GroundParticle effect;
         Vec3f *eye;
         s32 yaw;
@@ -84,7 +84,7 @@ void particle_spawnUnderwaterRiseEmitter(s16 player) {
         if (valid) {
             particle = effect_newTimedEffectNoDraw((math_random() % 61U) + 5, -1, 12, 1, 7, 0x18, 0xFF, 0);
             if (particle != NULL) {
-                memcpy((u8 *)particle + 0x28, &effect, sizeof(effect));
+                memcpy(particle + 1, &effect, sizeof(effect));
             }
         }
     }
@@ -93,7 +93,7 @@ void particle_spawnUnderwaterRiseEmitter(s16 player) {
 /* Effect update: accumulates rate * gFrameDelta and spawns one particle_newSpriteParticle particle per whole unit. */
 void particle_updateUnderwaterRiseEmitter(EmitterObject *obj) {
     RiseEmitterState *emitter;
-    void *particle;
+    RiseParticle *particle;
     ParticleDesc6C desc;
     RiseMotion extra;
 
@@ -166,7 +166,7 @@ void particle_updateUnderwaterRiseEmitter(EmitterObject *obj) {
 
             particle = particle_newSpriteParticle(&desc, 2, 0x28);
             if (particle != NULL) {
-                memcpy((u8 *)particle + 0xA8, &extra, sizeof(extra));
+                memcpy(&particle->motion, &extra, sizeof(extra));
             }
             emitter->accumulator -= 1.0f;
         } while (emitter->accumulator > 1.0f);

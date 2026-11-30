@@ -403,7 +403,7 @@ s32 effect_restartTaskPulse(PulseFx *fx) {
 /* Spawns a particle burst moving from `from` toward `to`, advanced by `t` frames. */
 void effect_emitStripRiseParticle(Vec3f *from, Vec3f *to, Vec3f *velocityA, Vec3f *velocityB, f32 t, BloodStrip *obj) {
     ParticleDesc burst;
-    void *spawned;
+    RiseParticle *spawned;
     RiseMotion payload;
 
     burst.texture = 0x2F;
@@ -469,7 +469,7 @@ void effect_emitStripRiseParticle(Vec3f *from, Vec3f *to, Vec3f *velocityA, Vec3
 
     spawned = particle_newSpriteParticle(&burst, 2, sizeof(payload));
     if (spawned != NULL) {
-        memcpy((u8 *)spawned + 0xA8, &payload, sizeof(payload));
+        memcpy(&spawned->motion, &payload, sizeof(payload));
     }
 }
 
@@ -765,7 +765,7 @@ LoopSoundFx *effect_spawnTaskLoopSound(Actor *actor, ActorTask *task) {
 /* Spawns a particle burst at (x, y, z) drifting against (dx, dz). */
 void effect_emitDriftRiseParticle(f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz, LoopSoundFx *obj) {
     ParticleDesc burst;
-    void *spawned;
+    RiseParticle *spawned;
     RiseMotion payload;
 
     burst.texture = 0x2F;
@@ -827,7 +827,7 @@ void effect_emitDriftRiseParticle(f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz, L
     burst.gravity = ((math_randomFloat() * 60.0f) + 21.0f) * 0.001000000047f;
     spawned = particle_newSpriteParticle(&burst, 2, sizeof(payload));
     if (spawned != NULL) {
-        memcpy((u8 *)spawned + 0xA8, &payload, sizeof(payload));
+        memcpy(&spawned->motion, &payload, sizeof(payload));
     }
 }
 

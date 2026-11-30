@@ -829,7 +829,7 @@ void particle_updateDustRegionSpawner(RegionSpawnerEffect *effect) {
 /* Spawns particle_newOwnedSpriteParticle particles within 20 units of the spawner's position. */
 void particle_updateFallingDustSpawner(FallingSpawnerEffect *effect) {
     FallingSpawner *spawner;
-    TimedEffect *particle;
+    SpriteParticle *particle;
     s32 flip80;
     s32 flip40;
     ParticleDesc64 arg;
@@ -898,7 +898,7 @@ void particle_updateFallingDustSpawner(FallingSpawnerEffect *effect) {
                 arg.vel.y = ((math_randomFloat() * 471.0f) + -1242.0f) * 0.009999999776f;
                 particle = particle_newOwnedSpriteParticle(&arg, 0, sizeof(extra), effect->base.header.owner, effect->base.header.kind);
                 if (particle != NULL) {
-                    memcpy((u8 *)particle + 0xA8, &extra, sizeof(extra));
+                    memcpy(&particle->data.drag, &extra, sizeof(extra));
                 }
                 spawner->accum -= 1.0f;
             } while (spawner->accum > 1.0f);

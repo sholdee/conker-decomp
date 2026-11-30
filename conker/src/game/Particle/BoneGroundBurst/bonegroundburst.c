@@ -191,7 +191,7 @@ s32 particle_fadeInGrow(GrowParticle *p) {
 s32 particle_spawnYawDampedSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX,
                   f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius, s32 arg11,
                   s32 arg12, void *data, u8 owner) {
-    TimedEffect *particle;
+    DecayParticle *particle;
     ParticleDesc spawn;
     f32 size;
     f32 decay;
@@ -250,7 +250,7 @@ s32 particle_spawnYawDampedSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, f32
 
     particle = particle_newOwnedSpriteParticle(&spawn, 1, 4, owner, 1);
     if (particle != NULL) {
-        memcpy((u8 *)particle + 0xA8, &decay, sizeof(decay));
+        memcpy(&particle->decay, &decay, sizeof(decay));
     }
 
     return 1;
