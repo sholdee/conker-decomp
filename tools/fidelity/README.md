@@ -629,6 +629,19 @@ others 3.78.
 | `viewer/scripts/fidelity/scenes.ts` | builds the reference, the mask and the explorer scene of each scene |
 | `viewer/scripts/fidelity/harness.html`, `harness.ts` | the page that renders one scene with the explorer's decoders and renderer |
 | `viewer/scripts/fidelity/lib.ts` | PNG files, frame buffer conversion, the metrics |
+| `viewer/scripts/fidelity/objects.ts` | the level view's culling against the game's draw lists, object by object, from the RDRAM copies |
+| `viewer/scripts/fidelity/silhouette.ts` | the assembled level's objects (with and without the game's culling) against the pixels the game drew in front of its level mesh |
+
+### Objects and actors in the level scenes
+The `level` scenes compare the level mesh only. Two more scripts check what the assembled level view
+(`lvl/<level>`) shows of the placed objects and actors, with the game's camera of each capture:
+```
+scripts/heavy.sh node scripts/fidelity/objects.ts --captures ../build/fidelity [--verbose 1]
+scripts/heavy.sh node scripts/fidelity/silhouette.ts --captures ../build/fidelity [--only L6-orbit]
+```
+`objects.ts` needs `symbols.txt` of the capture directory (the test ROM's symbol table): it reads the zone tree,
+`db_Object_array`, view 0's draw list (`gViewDrawLists`), `movement_obj`, the view matrix and the frustum constants from RAM. Both print numbers only. The
+results and what they mean are in `docs/formats/levels.md`, "Visibility".
 
 ### Addressing a static table in a poke
 IDO writes no symbol for a file-`static` table, so a poke cannot name one. The fog scenes write the static

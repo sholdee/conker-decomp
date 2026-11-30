@@ -110,6 +110,12 @@ their maker: `light_allocPointLight` is the allocator (`light.h`; `light_createP
 the `light_create*` effects call it). Probe `light_createPointLight` and `func_1515D5AC` at entry, tag `u902`, values
 `dyn_caller(); radius; r; g`, in `L` runs of the two levels.
 
+- **(d)** The level mesh is not zone-culled: `gfx_copyLevelDlCulled` copies only the list-0 triangles of the leaves the
+  camera's leaf can see (`gShadowFaceFlags`); the view draws list 0 whole. Objects are zone-culled exactly
+  ([levels.md](levels.md)). About half a day.
+- **(d)** What an actor's behaviour plays after its spawn anim (`script_runActor`, `actor_playMoveAnim`). The level view's
+  "After spawn" pose is the end of anim 0 or of the chain its state handler starts.
+
 ### R2. World fog
 **(d)**, about 2 hours. `gfx_drawObject` sets `G_FOG`, but no C sets `G_MW_FOG` (no `gSPFogPosition`; the only
 `gMoveWd` calls are in `pointlight.c`). `fog.c` computes `gFogNear`, `gFogFar` and the colour.

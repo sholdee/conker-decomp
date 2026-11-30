@@ -13,7 +13,7 @@
 
 import type { Explorer } from '../../core/explorer.ts';
 import { fileTable } from '../../core/romtable.ts';
-import { OBJECT_BEHAVIORS } from '../../gen/levelscene.ts';
+import { OBJECT_BEHAVIORS, SUB_MODEL_LISTS } from '../../gen/levelscene.ts';
 import { ACTOR_TYPE, CHARACTER_TYPE, LEVEL_ID, ZONE_AREA_TYPE } from '../../gen/names.ts';
 import { resolveParts } from '../../runtime/attachments.ts';
 import { actorLights, levelLightSetup } from '../../runtime/lights.ts';
@@ -37,6 +37,7 @@ import type { PathGraph } from '../pathgraph/index.ts';
 import { readSpawnRecord, SPAWN_RECORD_SIZE, type SpawnRecord } from '../spawn/decode.ts';
 import type { SpawnRecordsValue } from '../spawn/index.ts';
 import { levelFog, levelSky } from './env.ts';
+import { buildZoneTree } from './visibility.ts';
 import { actorRootMtx, finiteMtx, objectModelMtx, transformPoint } from './transforms.ts';
 import type { CharacterPose, CollisionMap, LevelScene, Mtx, ObjectCollisionMap, PlacedCharacter, PlacedObject, SceneSummary } from './types.ts';
 
@@ -52,6 +53,7 @@ const MP_BASE_LEVELS = [
   'LEVEL_WMP_RAPTOR',
 ].map((n) => levelByName.get(n));
 const LEVEL_INTRO_CUTSCENE = levelByName.get('LEVEL_INTRO_CUTSCENE')!;
+const LEVEL_FRONTEND = levelByName.get('LEVEL_FRONTEND')!;
 const ACTOR_TYPE_PLAYER = Number(Object.entries(ACTOR_TYPE).find(([, n]) => n === 'ACTOR_TYPE_PLAYER')![0]);
 /** The two base tables: 5 single-player records (D_1A33F0) and 16 multiplayer records (D_1A34E0). */
 const BASE_SP = 5;
@@ -104,44 +106,135 @@ function collisionMap(model: Uint8Array | null, withMaterials: boolean, warnings
   return { triangles, materials };
 }
 
+/** The bones of a character type and its anim table (bank 0x0F at model_getAnimGroupLeader), or why there are none. */
+type AnimSource =
+  | { skel: NonNullable<ReturnType<typeof characterSkeleton>>; table: ReturnType<typeof decodeAnimTable>['table']; base: number }
+  | { note: string };
+
+function animSource(ex: Explorer, type: number): AnimSource {
+  let skel: ReturnType<typeof characterSkeleton>;
+  try {
+    skel = characterSkeleton(ex, type);
+  } catch {
+    skel = undefined;
+  }
+  if (!skel || !skel.bones.length) return { note: 'no bone table: the model is drawn as stored' };
+  const leader = animGroupLeader(type);
+  const ta = ex.retailAsset([0x0f, leader]);
+  if (!ta) return { note: `no anim table (bank 0x0F entry ${leader}): bind pose` };
+  try {
+    return { skel, table: decodeAnimTable(ex.unpacked(ta)).table, base: baseCharacterType(type) };
+  } catch (err) {
+    return { note: `the anim table could not be read (${(err as Error).message}): bind pose` };
+  }
+}
+
+/** Anim `anim` of the table at `frame` ('last': its last frame), as buildBoneMatrices gives it with an identity root. */
+function animPose(ex: Explorer, src: AnimSource, anim: number, frame: number | 'last', what: string): CharacterPose {
+  if ('note' in src) return { kind: 'bind', note: src.note };
+  const e = src.table.entries[anim];
+  if (!e || e.asset >= 30000) return { kind: 'bind', note: `${what}anim ${anim} stops the animation: bind pose` };
+  const ha = ex.retailAsset([0x02, src.base, e.asset]);
+  const fa = ex.retailAsset([0x02, src.base, e.asset + 1]);
+  if (!ha) return { kind: 'bind', note: `${what}anim ${anim} names clip entry ${e.asset} of bank 0x02 [${src.base}], which is missing: bind pose` };
+  try {
+    const h = parseAnimHeader(ex.unpacked(ha));
+    const frames = fa ? ex.unpacked(fa) : new Uint8Array(0);
+    const numFrames = frameCountFor(h, src.base, anim);
+    const at = frame === 'last' ? Math.max(0, numFrames - 1) : frame;
+    const r = buildBoneMatrices({ h, frames, numFrames, frame: at }, src.skel.bones, { sine: sineTable(ex) ?? undefined });
+    if (!r.matrices.every(Number.isFinite)) return { kind: 'bind', note: `${what}the clip gives non-finite matrices: bind pose` };
+    return {
+      kind: 'anim',
+      anim,
+      clip: ha.id,
+      matrices: r.matrices,
+      note: `${what}anim ${anim} (clip ${e.asset >> 1} of ${typeName(src.base)}), frame ${at}${h.numBones !== src.skel.bones.length ? `; the clip has ${h.numBones} bones, the model ${src.skel.bones.length}` : ''}`,
+    };
+  } catch (err) {
+    return { kind: 'bind', note: `${what}anim ${anim} could not be evaluated (${(err as Error).message}): bind pose` };
+  }
+}
+
 /** The anim 0 pose of a character at frame 0 (collision_allocAnimState plays anim 0 when the actor spawns). */
 function spawnPose(ex: Explorer, type: number, cache: Map<number, CharacterPose>): CharacterPose {
   const hit = cache.get(type);
   if (hit) return hit;
-  const done = (p: CharacterPose) => (cache.set(type, p), p);
-  const skel = (() => {
-    try {
-      return characterSkeleton(ex, type);
-    } catch {
-      return undefined;
+  const p = animPose(ex, animSource(ex, type), 0, 0, '');
+  cache.set(type, p);
+  return p;
+}
+
+/**
+ * The anim state handlers (gAnimStateProcs, timedevent.c) that start another anim of the table when an anim reaches its
+ * last frame, and the anim they start ('+1': the next one). The others do nothing, or depend on run-time state.
+ */
+// src: src/game/Event/TimedEvent/timedevent.c:event_playNextAnim (8), event_playNextAnimHoldLastFrame (9),
+//      event_playNextAnimDefaultSpeed (16), event_playDefaultIdleAnim (12: 0xF), event_playFallAnim (2: 0x38),
+//      func_1506AFE0 (3: 0x48), func_1506B020 (4: 0x39), event_playSwimIdleAnim (6: 0xD1), event_continueDiveAnim
+//      (10: 0x3C), func_1506B228 (11: 0x54), event_returnToContextHoldAnim (13: 0x3E)
+const STATE_NEXT: Record<number, number | '+1'> = { 8: '+1', 9: '+1', 16: '+1', 12: 0xf, 2: 0x38, 3: 0x48, 4: 0x39, 6: 0xd1, 10: 0x3c, 11: 0x54, 13: 0x3e };
+
+/** event_playDefaultIdleAnim: the default idle anim (anim_updateIdle falls back to it too). */
+const DEFAULT_IDLE_ANIM = 0xf;
+
+/**
+ * The pose a character settles in after it spawned: anim 0 (collision_allocAnimState) runs to its last frame, where
+ * anim_advance calls the entry's state handler; a handler of STATE_NEXT starts another anim, which runs the same way.
+ * The pose is the last anim of that chain at its last frame. Player 1 stands in the default idle (anim 0xF, frame 0).
+ */
+// src: src/game/Anim/AnimPlayback/animplayback.c (the state callback at numFrames - 1), src/game/Actor/ActorMotion/actormotion.c:actor_startAnimState
+// src: src/game/Anim/IdleAnim/idleanim.c:anim_updateIdle (the player's idle falls back to anim 0xF)
+function settledPose(ex: Explorer, type: number, player: boolean, cache: Map<string, CharacterPose | null>): CharacterPose | undefined {
+  const key = `${type}:${player ? 1 : 0}`;
+  if (cache.has(key)) return cache.get(key) ?? undefined;
+  const src = animSource(ex, type);
+  let p: CharacterPose | null = null;
+  if (!('note' in src)) {
+    if (player && src.table.entries[DEFAULT_IDLE_ANIM]) {
+      p = animPose(ex, src, DEFAULT_IDLE_ANIM, 0, 'idle (event_playDefaultIdleAnim): ');
+    } else {
+      const chain = [0];
+      for (let k = 0; k < 8; k++) {
+        const cur = chain[chain.length - 1];
+        const nx = STATE_NEXT[src.table.entries[cur]?.state ?? -1];
+        if (nx === undefined) break;
+        const to = nx === '+1' ? cur + 1 : nx;
+        const e = src.table.entries[to];
+        if (chain.includes(to) || !e || e.asset >= 30000) break;
+        chain.push(to);
+      }
+      const last = chain[chain.length - 1];
+      p = animPose(ex, src, last, 'last', chain.length > 1 ? `after spawn (anims ${chain.join(' > ')}): ` : 'after spawn (anim 0 played through): ');
     }
-  })();
-  if (!skel || !skel.bones.length) return done({ kind: 'bind', note: 'no bone table: the model is drawn as stored' });
-  const leader = animGroupLeader(type);
-  const base = baseCharacterType(type);
-  const ta = ex.retailAsset([0x0f, leader]);
-  if (!ta) return done({ kind: 'bind', note: `no anim table (bank 0x0F entry ${leader}): bind pose` });
+    if (p.kind !== 'anim') p = null;
+  }
+  cache.set(key, p);
+  return p ?? undefined;
+}
+
+/** What actor_updateCulling reads of a character at spawn. src: spawn.c:collision_applyModelDefaults, actormotion.c:actor_setScale */
+function actorCull(ex: Explorer, type: number, level: number, spawnCull: number, objFlags: number, scaleXz: number): PlacedCharacter['cull'] {
+  const a = ex.retailAsset([0x11, type]);
+  if (!a) return undefined;
   try {
-    const table = decodeAnimTable(ex.unpacked(ta)).table;
-    const e = table.entries[0];
-    if (!e || e.asset >= 30000) return done({ kind: 'bind', note: 'anim 0 stops the animation: bind pose' });
-    const ha = ex.retailAsset([0x02, base, e.asset]);
-    const fa = ex.retailAsset([0x02, base, e.asset + 1]);
-    if (!ha) return done({ kind: 'bind', note: `anim 0 names clip entry ${e.asset} of bank 0x02 [${base}], which is missing: bind pose` });
-    const h = parseAnimHeader(ex.unpacked(ha));
-    const frames = fa ? ex.unpacked(fa) : new Uint8Array(0);
-    const numFrames = frameCountFor(h, base, 0);
-    const r = buildBoneMatrices({ h, frames, numFrames, frame: 0 }, skel.bones, { sine: sineTable(ex) ?? undefined });
-    if (!r.matrices.every(Number.isFinite)) return done({ kind: 'bind', note: 'the clip gives non-finite matrices: bind pose' });
-    return done({
-      kind: 'anim',
-      anim: 0,
-      clip: ha.id,
-      matrices: r.matrices,
-      note: `anim 0 (clip ${e.asset >> 1} of ${typeName(base)}), frame 0${h.numBones !== skel.bones.length ? `; the clip has ${h.numBones} bones, the model ${skel.bones.length}` : ''}`,
-    });
-  } catch (err) {
-    return done({ kind: 'bind', note: `anim 0 could not be evaluated (${(err as Error).message}): bind pose` });
+    const b = ex.unpacked(a);
+    const sec = readSections(b, 0, 2)[0];
+    if (sec.size < 0x40) return undefined;
+    const o = sec.offset;
+    const u16 = (k: number) => (b[o + k] << 8) | b[o + k + 1];
+    const s16 = (k: number) => (u16(k) << 16) >> 16;
+    let cullDistance = spawnCull === 0 ? u16(0x2a) : spawnCull === 1 ? 0 : spawnCull;
+    if (level === LEVEL_FRONTEND) cullDistance = 1000;
+    const near = u16(0x3e);
+    // ModelDef.cullDistance: 0 = Actor.bodyRadius (ModelDef.unk1A * scale_xz, actor_setScale), 1 = 0, else * scale_xz
+    const nearCull = near === 0 ? s16(0x1a) * scaleXz : near === 1 ? 0 : near * scaleXz;
+    // ModelDef.subModelCount / subModelList: Actor.modelIds = gSubModelLists[subModelList], the first subModelCount are LODs
+    const lodCount = b[o + 4];
+    const lods = lodCount ? (SUB_MODEL_LISTS[b[o + 5]] ?? []).slice(0, lodCount) : [type];
+    return { bodyRadius: u16(0x0e), bodyHeight: s16(0x10), cullDistance, nearCull, zoneCulled: (objFlags & 0x800000) !== 0, lods };
+  } catch {
+    return undefined;
   }
 }
 
@@ -178,6 +271,50 @@ function objectCollision(ex: Explorer, objects: PlacedObject[], geoFile: Uint8Ar
   }
   if (!owner.length) return null;
   return { triangles: new Float32Array(tris), objects: Uint16Array.from(owner) };
+}
+
+/**
+ * level_setObjectCullRadius: an object without a cull radius in its record gets the distance of its farthest vertex
+ * (scaled by the object's scale) as cullRadiusXZ and cullRadiusY, which gfx_buildDrawLists' frustum test uses. The
+ * vertices are the model's (ModelAsset: from +0x28 up to its display list; numVertices = (displayList - vertices) / 16).
+ */
+// src: src/game/Level/LevelObjects/levelobjects.c:level_setObjectCullRadius, level_spawnObjects (numVertices)
+function objectCullRadii(ex: Explorer, objects: PlacedObject[], geoFile: Uint8Array | null, warnings: string[]) {
+  const f = Math.fround;
+  const verts = new Map<string, Int16Array | null>();
+  for (const o of objects) {
+    if (o.skipped || o.cullRadiusXZ !== 0) continue;
+    const key = o.model.kind === 'object' ? `o${o.model.id}` : `l${o.model.part}`;
+    let v = verts.get(key);
+    if (v === undefined) {
+      v = null;
+      try {
+        const b = o.model.kind === 'object' ? (o.model.asset ? ex.unpacked(o.model.asset) : null) : geoFile ? levelModelBytes(geoFile, o.model.part) : null;
+        if (b && b.length >= 0x28) {
+          const dl = ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) >>> 0;
+          const n = dl > 0x28 && dl <= b.length ? (dl - 0x28) >> 4 : 0;
+          v = new Int16Array(n * 3);
+          for (let k = 0; k < n; k++) for (let c = 0; c < 3; c++) v[k * 3 + c] = ((b[0x28 + k * 16 + c * 2] << 24) >> 16) | b[0x28 + k * 16 + c * 2 + 1];
+        }
+      } catch (e) {
+        warnings.push(`object ${o.index}: cull radius: ${(e as Error).message}`);
+      }
+      verts.set(key, v);
+    }
+    if (!v) continue;
+    let max = 0;
+    const [sx, sy, sz] = o.scale.map(f);
+    for (let k = 0; k < v.length; k += 3) {
+      const z = f(v[k + 2] * sz);
+      const x = f(v[k] * sx);
+      const y = f(v[k + 1] * sy);
+      // distSq = z * z + (x * x + y * y), into an s32
+      const d = Math.trunc(f(f(z * z) + f(f(x * x) + f(y * y))));
+      if (max < d) max = d;
+    }
+    // sqrtf(maxDistSq): the s32 converted to f32 first; radius (s32) into the u16 fields
+    if (max !== 0) o.cullRadiusXZ = o.cullRadiusY = Math.trunc(f(Math.sqrt(f(max)))) & 0xffff;
+  }
 }
 
 /** Assembles level `level` (every version: the level banks are found through the version bank maps). */
@@ -290,11 +427,13 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     if (skipped) count(objReasons, skipped);
     else if (hidden) count(objReasons, hidden);
   });
+  objectCullRadii(ex, objects, geoFile, warnings);
 
   // ---- characters (the spawn table) ---------------------------------------------------------------------------
   const characters: PlacedCharacter[] = [];
   const charReasons: Record<string, number> = {};
   const poses = new Map<number, CharacterPose>();
+  const settled = new Map<string, CharacterPose | null>();
   const recId = bankAssetId(ex, 0x0e, level);
   let recs: SpawnRecordsValue | null = null;
   if (recId) {
@@ -322,15 +461,33 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     const ps = partSets;
     return resolveParts(ps.table, [set], { type, drawtype: ps.drawTypes[type] ?? 0, anim: 0 }, { usModel: (m) => ps.usIds[m] });
   };
-  const place = (c: Omit<PlacedCharacter, 'asset' | 'pose' | 'matrix' | 'typeName'> & { vtilt: number }): PlacedCharacter => {
+  const place = (c: Omit<PlacedCharacter, 'asset' | 'pose' | 'matrix' | 'typeName'> & { vtilt: number; spawnCull: number; objFlags: number }): PlacedCharacter => {
     const asset = c.type === 0xff ? null : (ex.retailAsset([0x01, c.type])?.id ?? null);
     const pose = asset ? spawnPose(ex, c.type, poses) : { kind: 'bind' as const, note: 'no model' };
+    const gamePose = asset ? settledPose(ex, c.type, c.player === 1, settled) : undefined;
+    const cull = asset ? actorCull(ex, c.type, level, c.spawnCull, c.objFlags, c.scale[0]) : undefined;
     const matrix = actorRootMtx(c.pos[0], c.pos[1], c.pos[2], c.vtilt, c.theta, 0, c.scale[0], c.scale[1], asset ? rootOffsetYOf(ex, c.type) : 0);
     if (!finiteMtx(matrix)) warnings.push(`character ${c.record}: non-finite transform`);
-    const { vtilt: _v, ...rest } = c;
+    const { vtilt: _v, spawnCull: _c, objFlags: _f, ...rest } = c;
     const parts = asset ? partsOf(c.type, c.partSet) : undefined;
     if (parts?.missing.length) warnings.push(`character ${c.record}: part set ${parts.missing.join(', ')} is not in gPartSets`);
-    return { ...rest, typeName: typeName(c.type), asset, pose, matrix, parts, skipped: asset ? undefined : c.type === 0xff ? 'type 0xFF: no model (drawtype 3)' : `bank 0x01 has no model ${c.type}` };
+    // The LOD models other than the type itself (actor_selectLod: collision_setObjectModel(index, modelIds[lod], 0)
+    // swaps the model, with its own bones and root offset; the anim keeps running).
+    const lodModels =
+      cull && new Set(cull.lods).size > 1
+        ? cull.lods.map((t) => {
+            const id = ex.retailAsset([0x01, t])?.id ?? null;
+            if (t === c.type || !id) return null;
+            return {
+              type: t,
+              asset: id,
+              matrix: actorRootMtx(c.pos[0], c.pos[1], c.pos[2], c.vtilt, c.theta, 0, c.scale[0], c.scale[1], rootOffsetYOf(ex, t)),
+              pose: spawnPose(ex, t, poses),
+              gamePose: settledPose(ex, t, c.player === 1, settled),
+            };
+          })
+        : undefined;
+    return { ...rest, typeName: typeName(c.type), asset, pose, gamePose, cull, lodModels, matrix, parts, skipped: asset ? undefined : c.type === 0xff ? 'type 0xFF: no model (drawtype 3)' : `bank 0x01 has no model ${c.type}` };
   };
   // Player 1 at spawn point 0: base record 0 (level_loadSpawnTable gives player type 0 Conker's model and clears
   // `removed`; collision_spawnObject copies its scales), moved by player_moveToSpawn.
@@ -348,6 +505,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
         record: -1, base: 0, player: 1, type, pos: [...sp0.pos], theta, vtilt, scale: [b0.xz_scale, b0.y_scale], atLoad: true,
         why: `player 1 at spawn point 0 (the spawn point depends on how the level is entered); record 0 of the ${baseWhere}`,
         interaction: b0.interactionName ?? `${b0.interaction_state}`, partSet: b0.partSet, partSetName: b0.partSetName ?? '', uniqueId: b0.unique_id, flags: b0.flags,
+        spawnCull: b0.cullDistance, objFlags: b0.objFlags,
       }),
     );
   }
@@ -360,6 +518,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
       scale: [b.xz_scale, b.y_scale], atLoad: b.removed !== 1 && b.x !== 0x7fff,
       why: `record ${b.index} of the ${baseWhere}; ${b.removed === 1 ? 'removed = 1: spawned when a task asks (script_spawnActor)' : 'spawned at load'}`,
       interaction: b.interactionName ?? `${b.interaction_state}`, partSet: b.partSet, partSetName: b.partSetName ?? '', uniqueId: b.unique_id, flags: b.flags,
+      spawnCull: b.cullDistance, objFlags: b.objFlags,
     });
     characters.push(c);
     count(charReasons, c.skipped ?? (c.atLoad ? 'spawned at load (collision_trySpawnRecords)' : 'removed = 1: spawned when a task asks (script_spawnActor)'));
@@ -384,7 +543,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     const c = place({
       record: r.index, type: r.type, pos: [r.x, r.y, r.z], theta, vtilt: 0, scale: [r.xz_scale, r.y_scale], atLoad, why,
       interaction: r.interactionName ?? ACTOR_TYPE[r.interaction_state] ?? `${r.interaction_state}`, partSet: r.partSet, partSetName: r.partSetName ?? '',
-      uniqueId: r.unique_id, flags: r.flags,
+      uniqueId: r.unique_id, flags: r.flags, spawnCull: r.cullDistance, objFlags: r.objFlags,
     });
     characters.push(c);
     count(charReasons, c.skipped ?? why);
@@ -436,6 +595,8 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
   const map2 = objectCollision(ex, objects, geoFile, warnings);
   const tree = d.pvs?.tree ?? (geoFile ? levelQuadTree(ex, level) : null);
   const cells = (tree?.cells ?? []).map((c) => ({ x: c.x, z: c.z, half: c.half, minY: c.minY, maxY: c.maxY, tris: c.tris }));
+  // src: floor.c, zonetree.c, cullleveldl.s (visibility.ts): the zone tree is this quadtree, with the bitmap's rows
+  const zoneTree = tree ? buildZoneTree(tree, level, d.pvs?.tree ? d.pvs : null) : null;
 
   // ---- lights, sky --------------------------------------------------------------------------------------------
   const zoneBytes = (() => {
@@ -534,6 +695,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     pathGraph,
     spawnPaths,
     collision: { map0, map1, map2, cells },
+    zoneTree,
     bounds,
     startCamera,
     summary,

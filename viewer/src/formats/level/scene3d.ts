@@ -17,9 +17,10 @@ import { bindMatrices } from '../../render/viewer.ts';
 import type { Client } from '../../ui/client.ts';
 import { PART_SETS_ASSET, type PartSetsValue } from '../partsets/index.ts';
 import { buildOverlays, disposeGroup, type OverlayId } from './overlays.ts';
-import { poseMesh } from './pose.ts';
+import { characterPose, poseMesh } from './pose.ts';
 import { buildSky, type SkyPass } from './sky3d.ts';
-import type { LevelScene, PlacedCharacter, PlacedObject } from './types.ts';
+import type { CharacterPoseMode, LevelScene, PlacedCharacter, PlacedObject } from './types.ts';
+import { actorLod, actorVisibility, cameraZoneRow, objectVisibility, viewCamera, zoneViews, type ViewCamera } from './visibility.ts';
 
 
 export type LayerId = 'geometry' | 'objects' | 'hiddenObjects' | 'characters' | 'scripted' | 'sky' | 'parts';
@@ -38,6 +39,11 @@ export interface LevelViewOptions {
   lighting: boolean;
   /** Objects beyond their draw distance and geometry beyond the far plane are not drawn (gfx_buildDrawLists, gDefaultFar). */
   drawDistance: boolean;
+  /** Objects with effectFlags 0x100 and characters with objFlags 0x800000 are hidden as the zone tree hides them
+   *  from the camera (zone_isPointHiddenFromView; visibility.ts). Default off. */
+  zoneCulling?: boolean;
+  /** The characters' pose (default 'game': after the spawn anim). */
+  pose?: CharacterPoseMode;
   /** Most meshes drawn per frame; the farthest go first. */
   budget: number;
   /** CSS colour behind everything when the sky is off. */
@@ -68,9 +74,13 @@ export interface DrawStats {
   culled: number;
   budgetCut: number;
   distanceCut: number;
+  /** Meshes the zone culling hid (LevelViewOptions.zoneCulling). */
+  zoneCut?: number;
 }
 
 const mtx = (m: number[]) => new THREE.Matrix4().fromArray(m);
+/** CharacterType MODEL_TEDIZ: actor_selectLod never gives it LOD 0. */
+const MODEL_TEDIZ = 0x5a;
 const unit = (c: number[]) => c.map((x) => x / 255) as [number, number, number];
 
 /**
@@ -118,6 +128,10 @@ export function levelModelJobs(v: LevelScene, c: LevelContent, opts: { character
   const types = new Map<number, string>();
   for (const ch of v.characters) if (ch.asset && !ch.skipped) types.set(ch.type, ch.asset);
   for (const [type, id] of types) jobs.push({ id, add: (m) => c.addCharacterModel(type, m, v.characters) });
+  // The LOD models (actor_selectLod), drawn instead of the type's own model under the game's draw distances.
+  const lods = new Map<number, string>();
+  for (const ch of v.characters) for (const l of ch.lodModels ?? []) if (l && !ch.skipped && !types.has(l.type)) lods.set(l.type, l.asset);
+  for (const [type, id] of lods) jobs.push({ id, add: (m) => c.addLodModel(type, m) });
   return jobs;
 }
 
@@ -158,7 +172,9 @@ export class LevelContent {
   private vis: LevelVisibility;
   private geometry?: { built: BuiltScene; model: DecodedModel; state?: RuntimeState; frame: number };
   private objectModels = new Map<string, { built: BuiltScene; model: DecodedModel }>();
-  private characterModels = new Map<number, BuiltScene>();
+  /** Posed character models by type, pose and collapsed bones (posedModel). */
+  private characterModels = new Map<string, BuiltScene>();
+  private poseMode: CharacterPoseMode = 'game';
   private objectInstances = new Map<number, Instance>();
   private characterInstances = new Map<number, Instance>();
   /** The parts of the characters with a part set (render/parts.ts), by character index. */
@@ -166,6 +182,9 @@ export class LevelContent {
   private partLoader?: PartLoader;
   private partsPending: Promise<unknown>[] = [];
   private loadedCharacters = new Map<number, DecodedModel>();
+  /** LOD models by type, and each character's LOD instances by LOD index (LevelContent.addLodModel). */
+  private lodLoaded = new Map<number, DecodedModel>();
+  private lodInstances = new Map<number, Map<number, THREE.Mesh[]>>();
   private disposed = false;
   private objectsByIndex: Map<number, PlacedObject>;
   private frustum = new THREE.Frustum();
@@ -280,50 +299,122 @@ export class LevelContent {
     }
   }
 
-  /** A character model (bank 0x01), posed with its spawn pose, for every character of that type. */
-  addCharacterModel(type: number, model: DecodedModel, chars: PlacedCharacter[]) {
-    if (this.characterModels.has(type)) return;
-    const pose = chars.find((c) => c.type === type && c.pose.matrices)?.pose;
-    let mesh = model.mesh;
-    if (pose?.matrices && model.bones.length) {
-      const p = poseMesh(model.mesh, model.bones, pose.matrices);
-      mesh = { ...model.mesh, positions: p.positions, normals: p.normals };
-    }
-    const built = buildScene(mesh, model.images);
-    built.setOptions(this.options());
-    applyRuntime(built, model, undefined, levelLights(this.v).actor);
-    this.characterModels.set(type, built);
+  /** A character model (bank 0x01), posed with each character's pose (setPoseMode), for every character of that type. */
+  addCharacterModel(type: number, model: DecodedModel, _chars?: PlacedCharacter[]) {
+    if (this.loadedCharacters.has(type)) return;
     this.loadedCharacters.set(type, model);
+    this.placeCharacters(type);
+    this.addParts(type);
+    this.applyVisibility();
+  }
+
+  /**
+   * The bone matrices a character is drawn with: 'game' its gamePose (after its spawn anim; types.ts), 'spawn' anim 0
+   * at frame 0 (collision_allocAnimState), 'bind' none. A pose without matrices falls back to the spawn pose, then bind.
+   */
+  poseOf(c: PlacedCharacter): { key: string; matrices: Float32Array | null } {
+    const p = characterPose(c, this.poseMode);
+    return p?.matrices ? { key: `${p.anim}:${p.note}`, matrices: p.matrices } : { key: 'bind', matrices: null };
+  }
+
+  /** Builds the instances of every character of `type` with its pose. */
+  private placeCharacters(type: number) {
+    const model = this.loadedCharacters.get(type);
+    if (!model) return;
     const hiddenParts = new Set(model.parts.filter((p) => p.hidden).map((p) => p.index));
     this.v.characters.forEach((c, i) => {
       if (c.type !== type || c.skipped) return;
       const inst = this.characterInstances.get(i);
       if (!inst) return;
       // A part that hides owner bones (attach_applyOwnerEffects) needs its owner posed with them collapsed.
-      const hb = c.parts?.ownerHiddenBones ?? 0;
-      const own = hb ? this.collapsedModel(type, model, c, hb) : built;
+      const own = this.posedModel(type, model, this.poseOf(c), c.parts?.ownerHiddenBones ?? 0);
       inst.meshes = this.instanceMeshes(own, (p) => !hiddenParts.has(p), c.matrix, { kind: 'character', index: i });
+      const lod = c.lodModels ? Math.max(0, c.cull?.lods.indexOf(c.type) ?? 0) : undefined;
       for (const m of inst.meshes) {
         m.updateMatrixWorld(true);
+        if (lod !== undefined) m.userData.lod = lod;
         this.groups.characters.add(m);
       }
     });
-    this.addParts(type);
+    for (const t of this.lodLoaded.keys()) this.placeLods(t);
+  }
+
+  /** A LOD model (bank 0x01) of some characters' cull.lods: their instances for that LOD, posed like them. */
+  addLodModel(type: number, model: DecodedModel) {
+    if (this.lodLoaded.has(type)) return;
+    this.lodLoaded.set(type, model);
+    this.placeLods(type);
     this.applyVisibility();
   }
 
-  /** The model of `type` in `c`'s spawn pose with Actor.hiddenBones `mask` collapsed (bone_collapseMaskedBones). */
-  private collapsedModel(type: number, model: DecodedModel, c: PlacedCharacter, mask: number): BuiltScene {
-    const key = type * 0x100000000 + mask;
+  private placeLods(type: number) {
+    const model = this.lodLoaded.get(type);
+    if (!model) return;
+    const hiddenParts = new Set(model.parts.filter((p) => p.hidden).map((p) => p.index));
+    this.v.characters.forEach((c, i) => {
+      if (c.skipped || !this.characterInstances.has(i)) return;
+      c.lodModels?.forEach((l, k) => {
+        if (!l || l.type !== type) return;
+        let byLod = this.lodInstances.get(i);
+        if (!byLod) this.lodInstances.set(i, (byLod = new Map()));
+        if (byLod.has(k)) return;
+        const p = characterPose(l, this.poseMode);
+        const built = this.posedModel(type, model, p?.matrices ? { key: `${p.anim}:${p.note}`, matrices: p.matrices } : { key: 'bind', matrices: null }, c.parts?.ownerHiddenBones ?? 0);
+        const meshes = this.instanceMeshes(built, (q) => !hiddenParts.has(q), l.matrix, { kind: 'character', index: i });
+        for (const m of meshes) {
+          m.updateMatrixWorld(true);
+          m.userData.lod = k;
+          this.groups.characters.add(m);
+        }
+        byLod.set(k, meshes);
+      });
+    });
+  }
+
+  /** The model of `type` posed with `pose` and Actor.hiddenBones `mask` collapsed (bone_collapseMaskedBones), once per key. */
+  private posedModel(type: number, model: DecodedModel, pose: { key: string; matrices: Float32Array | null }, mask: number): BuiltScene {
+    const key = `${type}|${pose.key}|${mask}`;
     const have = this.characterModels.get(key);
     if (have) return have;
-    const full = c.pose.matrices ?? bindMatrices(model.bones);
-    const p = poseMesh(model.mesh, model.bones, collapseHiddenBones(full, mask));
-    const built = buildScene({ ...model.mesh, positions: p.positions, normals: p.normals }, model.images);
+    let mesh = model.mesh;
+    if ((pose.matrices || mask) && model.bones.length) {
+      const full = pose.matrices ?? bindMatrices(model.bones);
+      const p = poseMesh(model.mesh, model.bones, mask ? collapseHiddenBones(full, mask) : full);
+      mesh = { ...model.mesh, positions: p.positions, normals: p.normals };
+    }
+    const built = buildScene(mesh, model.images);
     built.setOptions(this.options());
     applyRuntime(built, model, undefined, levelLights(this.v).actor);
     this.characterModels.set(key, built);
     return built;
+  }
+
+  /** Poses every character again (types.ts:CharacterPoseMode); their parts follow. */
+  setPoseMode(mode: CharacterPoseMode) {
+    if (mode === this.poseMode) return;
+    this.poseMode = mode;
+    for (const m of [...this.groups.characters.children]) this.groups.characters.remove(m);
+    for (const b of this.characterModels.values()) b.dispose();
+    this.characterModels.clear();
+    for (const inst of this.characterInstances.values()) inst.meshes = [];
+    this.lodInstances.clear();
+    for (const type of this.loadedCharacters.keys()) this.placeCharacters(type);
+    for (const [i, rig] of this.partRigs) {
+      const c = this.v.characters[i];
+      const model = this.loadedCharacters.get(c.type);
+      if (model && rig.root.parent) this.poseRig(rig, c, model);
+    }
+    this.applyVisibility();
+  }
+
+  get pose(): CharacterPoseMode {
+    return this.poseMode;
+  }
+
+  /** A part rig on its character's current pose, in world space. */
+  private poseRig(rig: PartRig, c: PlacedCharacter, model: DecodedModel) {
+    const owner = mulSlots(this.poseOf(c).matrices ?? bindMatrices(model.bones), c.matrix);
+    rig.pose({ owner, hiddenBones: c.parts?.ownerHiddenBones ?? 0, ownerFrame: 0, ownerScale: c.scale, age: () => 0 });
   }
 
   /**
@@ -368,12 +459,11 @@ export class LevelContent {
       rig.root.userData = { character: i };
       rig.setOptions(this.options());
       rig.setLights(levelLights(this.v).actor);
-      const owner = mulSlots(c.pose.matrices ?? bindMatrices(model.bones), c.matrix);
       const parts = c.parts;
       this.partsPending.push(
         rig.setParts(parts.parts).then(() => {
           if (this.disposed || this.partRigs.get(i) !== rig) return;
-          rig.pose({ owner, hiddenBones: parts.ownerHiddenBones, ownerFrame: 0, ownerScale: c.scale, age: () => 0 });
+          this.poseRig(rig, c, model);
           for (const m of rig.meshes()) m.userData.pick = { kind: 'character', index: i };
           this.groups.parts.add(rig.root);
           this.applyVisibility();
@@ -474,7 +564,7 @@ export class LevelContent {
    * Frustum, draw distance and budget: the instance and level meshes that pass. three.js culls by the frustum too;
    * this does it first so the budget counts only what would be drawn.
    */
-  cull(cam: THREE.Camera, o: { drawDistance: boolean; budget: number }): DrawStats {
+  cull(cam: THREE.Camera, o: { drawDistance: boolean; budget: number; zoneCulling?: boolean }): DrawStats {
     cam.updateMatrixWorld();
     this.projScreen.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.projScreen);
@@ -484,14 +574,40 @@ export class LevelContent {
     const cand: { m: THREE.Mesh; d: number }[] = [];
     let culled = 0;
     let distanceCut = 0;
+    let zoneCut = 0;
+    // The game's own rules (visibility.ts) for the objects and characters: why each instance is left out, if it is.
+    const gameCut = this.gameCulling(cam, eye, { distance: dd, zone: !!o.zoneCulling });
+    // actor_selectLod under the game's draw distances; otherwise every character shows its own model.
+    const lodOf = new Map<number, number>();
+    this.v.characters.forEach((c, i) => {
+      if (!c.lodModels || !c.cull) return;
+      const own = Math.max(0, c.cull.lods.indexOf(c.type));
+      const lod = dd ? actorLod(eye.distanceTo(new THREE.Vector3(...c.pos)), c.cull.lods.length, c.cull.lods[0] === MODEL_TEDIZ) : own;
+      // (a LOD whose model has not arrived yet: the character's own model meanwhile)
+      lodOf.set(i, lod === own || this.lodInstances.get(i)?.has(lod) ? lod : own);
+    });
     const visit = (group: THREE.Group, inst?: Map<number, Instance>) => {
       if (!group.visible) return;
-      const distOf = new Map<THREE.Mesh, number>();
-      if (inst) for (const i of inst.values()) for (const m of i.meshes) distOf.set(m, i.at.distanceTo(eye) > i.drawDistance ? Infinity : 0);
+      // Per instance (a mesh's pick index names it, LOD meshes included): out past its draw distance, or zone-culled.
+      const past = new Map<Instance, boolean>();
+      const pastOf = (i: Instance) => {
+        let p = past.get(i);
+        if (p === undefined) {
+          const why = gameCut?.get(i);
+          past.set(i, (p = gameCut ? why === 'distance' || why === 'frustum' : i.at.distanceTo(eye) > i.drawDistance));
+        }
+        return p;
+      };
       for (const c of group.children) {
         const m = c as THREE.Mesh;
-        if (!m.userData.wanted) {
+        if (!m.userData.wanted || (m.userData.lod !== undefined && (lodOf.get(m.userData.pick.index) ?? m.userData.lod) !== m.userData.lod)) {
           m.visible = false;
+          continue;
+        }
+        const owner = inst?.get(m.userData.pick?.index);
+        if (owner && gameCut?.get(owner) === 'zone') {
+          m.visible = false;
+          zoneCut++;
           continue;
         }
         const bs = m.geometry.boundingSphere;
@@ -507,7 +623,7 @@ export class LevelContent {
         }
         const d = Math.max(0, this.sphere.center.distanceTo(eye) - this.sphere.radius);
         // gfx_buildDrawLists: an object past its draw distance is not drawn; the far plane clips the level meshes.
-        if (dd && ((inst && distOf.get(m) === Infinity) || (!inst && d > far))) {
+        if ((dd || gameCut) && ((owner && pastOf(owner)) || (dd && !inst && d > far))) {
           m.visible = false;
           distanceCut++;
           continue;
@@ -526,7 +642,53 @@ export class LevelContent {
       cand.length = o.budget;
     }
     for (const c of cand) c.m.visible = true;
-    return { drawn: cand.length, culled, budgetCut, distanceCut };
+    return { drawn: cand.length, culled, budgetCut, distanceCut, zoneCut };
+  }
+
+  /**
+   * The game's culling of the placed objects (gfx_buildDrawLists) and characters (actor_updateCulling) from a
+   * perspective camera, by instance: 'distance' past a draw distance (or the game's own frustum test with its cull
+   * radii), 'zone' hidden by the zone tree. Null when neither option is on or the camera is not a perspective one.
+   */
+  private gameCulling(cam: THREE.Camera, eye: THREE.Vector3, o: { distance: boolean; zone: boolean }): Map<Instance, 'distance' | 'frustum' | 'zone'> | null {
+    if (!o.distance && !o.zone) return null;
+    const vc = this.viewCameraOf(cam);
+    if (!vc) return null;
+    const zt = o.zone ? this.v.zoneTree ?? null : null;
+    const views = zt ? zoneViews(zt, vc, cameraZoneRow(zt, eye.x, eye.z)) : null;
+    const out = new Map<Instance, 'distance' | 'frustum' | 'zone'>();
+    // With the draw distances off, only the zone culling: the other reasons are not applied.
+    const vis = objectVisibility(this.v.objects, vc, zt, views, { zone: o.zone, distance: o.distance });
+    for (const ob of this.v.objects) {
+      const r = vis[ob.index];
+      const inst = this.objectInstances.get(ob.index);
+      if (!inst || !r || r.drawn || r.reason === 'hidden') continue;
+      if (r.reason === 'zone') out.set(inst, 'zone');
+      else if (o.distance) out.set(inst, r.reason === 'frustum' || r.reason === 'group' ? 'frustum' : 'distance');
+    }
+    this.v.characters.forEach((c, i) => {
+      const inst = this.characterInstances.get(i);
+      if (!inst || !c.cull) return;
+      const r = actorVisibility({ ...c.cull, pos: c.pos, scale: c.scale, player: c.player === 1 }, vc, zt, views, { zone: o.zone, distance: o.distance });
+      if (r.drawn) return;
+      if (r.reason === 'zone') out.set(inst, 'zone');
+      else if (o.distance) out.set(inst, r.reason === 'frustum' ? 'frustum' : 'distance');
+    });
+    return out;
+  }
+
+  /**
+   * The culling camera of a three.js camera: its view matrix (the N64 order is three.js's own array) and its fields of
+   * view, from the projection matrix (the cotangents of the half angles on its diagonal). Null for an orthographic one.
+   */
+  viewCameraOf(cam: THREE.Camera): ViewCamera | null {
+    const p = cam.projectionMatrix.elements;
+    // (a projection scaled as a whole, guPerspectiveF's `scale`, has -scale where three.js has -1)
+    if (!(p[11] < 0) || !p[0] || !p[5]) return null;
+    const fovX = (2 * Math.atan(-p[11] / p[0]) * 180) / Math.PI;
+    const fovY = (2 * Math.atan(-p[11] / p[5]) * 180) / Math.PI;
+    const near = this.v.fog?.near ?? this.v.header?.nearPlane ?? 10;
+    return viewCamera(cam.matrixWorldInverse.elements, fovX, fovY, near, this.farPlane ?? 10000);
   }
 
   /** Clears the current render target (with the sky's clear colour, else `background`) and draws the sky pass. */
@@ -669,6 +831,7 @@ export class LevelViewer {
   setOptions(o: LevelViewOptions) {
     this.opts = o;
     this.content.setRender({ filter: o.filter, lighting: o.lighting });
+    this.content.setPoseMode(o.pose ?? 'game');
     this.content.setVisibility(this.visibility(o));
     for (const [id, g] of Object.entries(this.overlays)) g.visible = o.overlays.has(id as OverlayId);
     this.requestRender();
@@ -775,9 +938,9 @@ export class LevelViewer {
   /** One frame into the canvas, or into `target`. */
   private draw(target: THREE.WebGLRenderTarget | null) {
     const cam = this.rig.camera;
-    const s = this.content.cull(cam, { drawDistance: this.opts.drawDistance, budget: this.opts.budget });
+    const s = this.content.cull(cam, { drawDistance: this.opts.drawDistance, budget: this.opts.budget, zoneCulling: this.opts.zoneCulling });
     const l = this.lastStats;
-    if (s.drawn !== l.drawn || s.culled !== l.culled || s.budgetCut !== l.budgetCut || s.distanceCut !== l.distanceCut) {
+    if (s.drawn !== l.drawn || s.culled !== l.culled || s.budgetCut !== l.budgetCut || s.distanceCut !== l.distanceCut || s.zoneCut !== l.zoneCut) {
       this.lastStats = s;
       for (const f of this.statsListeners) f(s);
     }

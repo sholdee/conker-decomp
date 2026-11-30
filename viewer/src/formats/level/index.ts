@@ -61,7 +61,13 @@ export function sceneJson(v: LevelScene): unknown {
       ...('stars' in v.sky ? { stars: `${v.sky.stars.length / 3} stars`, brightness: undefined } : {}),
       ...('gradient' in v.sky ? { gradient: Array.from(v.sky.gradient) } : {}),
     },
-    characters: v.characters.map((c) => ({ ...c, pose: { ...c.pose, matrices: c.pose.matrices ? `${c.pose.matrices.length / 16} matrices` : undefined } })),
+    characters: v.characters.map((c) => ({
+      ...c,
+      pose: { ...c.pose, matrices: c.pose.matrices ? `${c.pose.matrices.length / 16} matrices` : undefined },
+      gamePose: c.gamePose && { ...c.gamePose, matrices: c.gamePose.matrices ? `${c.gamePose.matrices.length / 16} matrices` : undefined },
+      lodModels: c.lodModels?.map((l) => l && { type: l.type, asset: l.asset, matrix: l.matrix }),
+    })),
+    zoneTree: v.zoneTree && { nodes: v.zoneTree.x.length, leaves: v.zoneTree.leafNode.length, bitmap: !!v.zoneTree.pvs, culled: v.zoneTree.culled },
     collision: {
       map0: v.collision.map0 && { triangles: v.collision.map0.triangles.length / 9 },
       map1: v.collision.map1 && { triangles: v.collision.map1.triangles.length / 9 },
