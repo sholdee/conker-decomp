@@ -10,8 +10,8 @@
 #include "conker/particle.h"
 #include "conker/sound.h"
 #include "conker/trail.h"
-#include "version.h"
 #include "conker/weapon.h"
+#include "version.h"
 
 /* Arrival callback of a level prop (db_Object_array entry): finds the first active player in the prop's
  * player mask and sends message 0x35 with a 9-entry list chosen by the prop's id (0xF7-0xF9),

@@ -12,7 +12,7 @@ PathNode *gPathNodes; // the level path graph nodes (path_load)
 s32 gPathDistance;       // distance to the node found by path_findNearestNode, route length of path_search
 static u8 gPathBandCount;      /* number of used height bands */
 static f32 gPathBandTops[7];  /* upper y bound of each used band */
-#if VERSION != VERSION_EU
+#if VERSION < VERSION_EU
 static u8 gPathBandLayers[6];   /* layer index of each used band */
 #endif
 

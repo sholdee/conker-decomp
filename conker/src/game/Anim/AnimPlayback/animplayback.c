@@ -71,7 +71,8 @@ void anim_advance(AnimInstance *anim, f32 rate, Actor *obj, s32 mode) {
             if (gCutsceneStates[0] == 0) {
                 anim->callback();
 #if VERSION == VERSION_EU
-                if ((obj != NULL) && (obj->type == ACTOR_TYPE_NONE)) { /* EU only: the callback freed the actor */
+                /* EU only: presumably the callback freed the actor */
+                if ((obj != NULL) && (obj->type == ACTOR_TYPE_NONE)) {
                     return;
                 }
 #endif
