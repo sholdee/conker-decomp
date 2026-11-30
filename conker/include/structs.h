@@ -3662,7 +3662,9 @@ typedef struct DrawEntry {
  * leaf that contains a point; effects keep it to skip work in zones that no view can see.
  */
 typedef struct ZoneNode {
-    /* 0x0 */ s16 hiddenViews; // bit i set: hidden from view i (gfx_copyLevelDlCulled skips the subtree, cullleveldl.s)
+    /* 0x0 */ s16 hiddenViews; // also QuadNode.minY (quadtree.c): minY, a multiple of 2 << gScreenLayout, in the high
+                               // bits; the per-view bits in the low bits that it leaves clear. Bit i set: hidden from
+                               // view i (gfx_copyLevelDlCulled skips the subtree, cullleveldl.s)
     /* 0x2 */ s16 views;    // bit i set: the zone is visible from view i
     /* 0x4 */ s16 next;     // byte offset to the next sibling, 0 = last
     /* 0x6 */ u16 halfSize; // half the region's side length
