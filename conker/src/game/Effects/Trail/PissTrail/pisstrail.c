@@ -11,6 +11,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/trail.h"
+#include "version.h"
 
 /* Trail anchor point: 20 units above the actor. */
 void trail_getPissAnchor(Actor *actor, Vec3f *out) {
@@ -52,8 +53,19 @@ void trail_spawnPissTrail(Actor *actor) {
         trail_getPissLaunchDir(actor, &data.lastVel);
 
         data.speedScale = 0.01724099927f;
+#if VERSION == VERSION_EU
+        /* EU plays the sound with a range of 1500, not 5000, in LEVEL_WMP_TUNNELS */
+        if (level == LEVEL_WMP_TUNNELS) {
+            variant = math_rand() % 2;
+            data.sound = sound_playAt(variant + 0x1B6, 0x7FFF, 0, 0, 0, 0, 0, 0, 500, 1500);
+        } else {
+            variant = math_rand() % 2;
+            data.sound = sound_playAt(variant + 0x1B6, 0x7FFF, 0, 0, 0, 0, 0, 0, 500, 5000);
+        }
+#else
         variant = math_rand() % 2;
         data.sound = sound_playAt(variant + 0x1B6, 0x7FFF, 0, 0, 0, 0, 0, 0, 500, 5000);
+#endif
         data.pending = 0.0f;
         data.time = 0.0f;
         data.surfaceAccum = 0.0f;
@@ -130,7 +142,12 @@ s32 trail_movePissPoints(PissTrail *trail) {
     }
 
     data->timer += gFrameTicks;
+    /* counts a shot about once a second: after 60 ticks, EU 50 (presumably for PAL's 50 Hz) */
+#if VERSION == VERSION_EU
+    if (data->timer >= 51) {
+#else
     if (data->timer >= 61) {
+#endif
         if (data->owner != NULL && data->owner->mv != NULL) {
             data->owner->mv->shotsfired++;
         }

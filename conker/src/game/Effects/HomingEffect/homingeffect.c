@@ -8,6 +8,7 @@
 #include "conker/music.h"
 #include "conker/sound.h"
 #include "conker/weapon.h"
+#include "version.h"
 
 /*
  * Object type 0x27: moves from pos toward target (a fixed point, a Actor or a followed f32[3]) at
@@ -260,7 +261,11 @@ void effect_updateHomingEffect(HomingEffect *arg0) {
         if (effect->lingerTimer == 0) {
             if (dist <= move) {
                 if (effect->targetObj != NULL) {
+#if VERSION == VERSION_EU
+                    effect->lingerTimer = 25; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
                     effect->lingerTimer = 30;
+#endif
                     effect->targetObj = NULL;
                     effect->target.x += delta.x * 500.0f;
                     effect->target.y += delta.y * 500.0f;

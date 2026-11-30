@@ -1,11 +1,9 @@
 #include <ultra64.h>
-#include "conker/camera.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/gfx.h"
 #include "conker/particle.h"
-#include "conker/script.h"
 #include "conker/view.h"
 
 /* Data of the effect effect_spawnPropEmitter spawns and effect_updatePropEmitter updates. */
@@ -25,68 +23,6 @@ struct PropEmitterEffect {
 /* The two emitter props. */
 static const u8 gEmitterPropIds[2] = { 0xF7, 0xF6 };
 
-
-/* Sets camera distances when camera->CharContext is 9 (else when unk2C is 8), and flag bits in unk84
- * from script_query queries for the maps LEVEL_W2_FLAMETUNNEL, LEVEL_W2_LIFTTUNNEL and LEVEL_W2_LAB. */
-void effect_levelHook12(Camera *camera) {
-    if (camera->CharContext == 9) {
-        if (level == LEVEL_W2_FLAMETUNNEL) {
-            script_command(0, 0x4044, ZONE_CMD_DISABLE);
-        }
-        if ((camera->Mode != 0x100) && (camera->cmdRunning == 0)) {
-            if (camera_pushMode(camera, 8, 0, 0, CAMERA_MODE_NORMAL) != 0) {
-                camera->AvailableModes |= 0x300000;
-                camera->AvailableModes &= ~4;
-                camera->DistIndex = 1;
-                camera->DistMask = 3;
-                camera_loadDistancePreset(camera);
-            }
-            camera->height = 125.0f;
-            camera->idealHeight = 125.0f;
-            camera->IdealTripodMagnitude = 220.0f;
-            camera->YOffsetTget = 30.0f;
-        } else {
-            camera->YOffsetTget = 0.0f;
-        }
-    } else {
-        if ((camera->Mode == 8) && (camera->cmdRunning == 0) && (camera_popMode(camera, CAMERA_MODE_NORMAL) != 0)) {
-            camera->idealHeight = 110.0f;
-            camera->height = 110.0f;
-            camera->IdealTripodMagnitude = 300.0f;
-        }
-        if (level == LEVEL_W2_FLAMETUNNEL) {
-            script_command(0, 0x4044, ZONE_CMD_ENABLE);
-        }
-    }
-    if (level == LEVEL_W2_LAB) {
-        camera->AvailableModes &= 0x7FFFFFFF;
-    } else if (level == LEVEL_W2_FLAMETUNNEL) {
-        if (script_query(1, 0x4042, ZONE_QUERY_CONTAINS, 0x9000) != 0) {
-            camera->AvailableModes &= 0x7FFFFFFF;
-        } else {
-            camera->AvailableModes |= 0x80000000;
-        }
-        if (script_query(1, 0x4044, ZONE_QUERY_CONTAINS, 0x2000) != 0) {
-            camera->AvailableModes |= 0x20001010;
-            camera->AvailableModes &= ~8;
-        } else {
-            camera->AvailableModes &= 0xDFFFEFEF;
-            camera->AvailableModes |= 8;
-        }
-    }
-    if (level == LEVEL_W2_LIFTTUNNEL) {
-        if (script_query(1, 0x406E, ZONE_QUERY_CONTAINS, 0x9000) != 0) {
-            camera->AvailableModes |= 0x200;
-        } else {
-            camera->AvailableModes &= ~0x200;
-        }
-        if (script_query(1, 0x406F, ZONE_QUERY_CONTAINS, 0x9000) != 0) {
-            camera->AvailableModes |= 0x80000000;
-        } else {
-            camera->AvailableModes &= 0x7FFFFFFF;
-        }
-    }
-}
 
 /* Spawns the emitter effect for prop gEmitterPropIds[index] (index 0 or 1); returns it, or NULL. */
 TimedEffect *effect_spawnPropEmitter(u8 index, u8 owner, s32 kind) {

@@ -22,17 +22,6 @@ game/Collision/Spawn/spawn
 game/Cont/PadRead/padread
 game/Cutscene/SeqEvents/seqevents
 game/Cutscene/Sequence/sequence
-game/Effects/ActorAttachments/actorattachments
-game/Effects/AttachedBurst/attachedburst
-game/Effects/Blood/blood
-game/Effects/CharacterFlameThrower/characterflamethrower
-game/Effects/ContactEffects/contacteffects
-game/Effects/HomingEffect/homingeffect
-game/Effects/ImpactRing/impactring
-game/Effects/PropEmitter/propemitter
-game/Effects/Trail/PissTrail/pisstrail
-game/Effects/Trail/SurfaceTrail/surfacetrail
-game/Effects/TumblingPiece/tumblingpiece
 game/Event/TimedEvent/timedevent
 game/Game/MainLoop/mainloop
 game/Hud/HudOverlay/hudoverlay

@@ -4,6 +4,7 @@
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/trail.h"
+#include "version.h"
 
 /* Link from an effect to the actor it is attached to. */
 typedef struct {
@@ -159,8 +160,9 @@ void effect_spawnAttachedBursts(Actor *actor) {
     idx = 0;
     if (actor != NULL) {
         /* Anti-tamper check: sums (XOR, then shift) the code of collision_allocQuadTree, up to the empty
-           marker collision_allocQuadTreeChecksumEnd, expects 0xB4E42D60; on a mismatch it empties object
-           list 35 (gObjectLists[0][35] and gObjectLists[1][35]).
+           marker collision_allocQuadTreeChecksumEnd, expects 0xB4E42D60 (EU 0x1B61AF60: the code there
+           calls and reads other addresses); on a mismatch it empties object list 35 (gObjectLists[0][35]
+           and gObjectLists[1][35]).
            If what it calls or reads moves, the sum changes (tools/dyntrace switches it off). */
         sum = 0;
         end = (u32)collision_allocQuadTreeChecksumEnd;
@@ -168,7 +170,11 @@ void effect_spawnAttachedBursts(Actor *actor) {
             sum ^= *p;
             sum <<= 1;
         }
+#if VERSION == VERSION_EU
+        if (sum != 0x1B61AF60) {
+#else
         if (sum != 0xB4E42D60) {
+#endif
             gObjectLists[0][35] = NULL;
             gObjectLists[1][35] = NULL;
         }

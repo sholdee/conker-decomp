@@ -7,6 +7,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/trail.h"
+#include "version.h"
 
 /*
  * Trails left behind an actor, following the surface below it. A SurfaceTrailOwner keeps one trail per
@@ -758,7 +759,7 @@ void trail_unlinkSurfaceSpawner(TrailSpawner *spawner) {
     }
 }
 
-/* Event handler for a trail: event 10 about its owner's actor detaches the trail. */
+/* Event handler for a trail: event 10 about its owner's actor detaches the trail (EU: event 0 too). */
 void trail_onSurfaceTrailEvent(SurfaceTrail *trail, ActorRef *event, u8 type) {
     SurfaceTrailOwner *owner;
     SurfaceTrailConfig *config = trail->config;
@@ -772,6 +773,16 @@ void trail_onSurfaceTrailEvent(SurfaceTrail *trail, ActorRef *event, u8 type) {
                 trail_detachSurfaceTrail(trail);
             }
         }
+#if VERSION == VERSION_EU
+    } else if (type == 0) {
+        owner = config->owner;
+        if (owner != NULL) {
+            actor = owner->watcher.character;
+            if (event->actor == actor) {
+                trail_detachSurfaceTrail(trail);
+            }
+        }
+#endif
     }
 }
 

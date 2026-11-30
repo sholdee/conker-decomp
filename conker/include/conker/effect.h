@@ -50,6 +50,7 @@
  *   game/Effects/Explosion/explosion.c
  *   game/Effects/MaterialScroll/materialscroll.c
  *   game/Effects/SplashBurst/splashburst.c
+ *   game/Effects/LevelHook12/levelhook12.c
  *   game/Effects/PropEmitter/propemitter.c
  *   game/Effects/HomingEffect/homingeffect.c
  *   game/Effects/GroundHits/groundhits.c
@@ -571,9 +572,11 @@ void effect_spawnSlotBoneBeam(Actor *actor, u8 slot, u8 arg2, s32 arg3);
 void effect_spawnScorchExplosion(Actor *obj, u8 owner, s32 list);
 void effect_updatePushableActor(Actor *obj);
 
+/* game/Effects/LevelHook12/levelhook12.c */
+void effect_levelHook12(Camera *camera);
+
 /* game/Effects/PropEmitter/propemitter.c */
 typedef struct PropEmitterEffect PropEmitterEffect;
-void effect_levelHook12(Camera *camera);
 TimedEffect *effect_spawnPropEmitter(u8 index, u8 owner, s32 kind);
 void effect_updatePropEmitter(PropEmitterEffect *effect);
 

@@ -104,7 +104,6 @@ split	0x150BEF7C	game/Prop/Scenery/scenery	game/Prop/Scenery/scenery	prop_emptyL
 split	0x150D149C	game/Effects/LevelActorHooks/levelactorhooks	game/Effects/LevelActorHooks/levelactorhooks	effect_postUpdateDeactivateObject	effect_updateAmbientPulse	ects	ects: 4 zero bytes before 0x150C1EF0	yes	no	contradicts	join	
 split	0x150D20B0	game/Effects/RaySpinner/rayspinner	game/Effects/RaySpinner/rayspinner	effect_updateRaySpinner	effect_destroyRaySpinner	ects	ects: 8 zero bytes before 0x150C2740	no	yes	silent	flush	
 split	0x150E0BE0	game/Effects/SplashBurst/splashburst	game/Effects/SplashBurst/splashburst	effect_spawnScorchExplosion	effect_updatePushableActor	debug	debug: 4 zero bytes before 0x150DEFD0	yes	yes	silent	flush	
-split	0x150E1060	game/Effects/PropEmitter/propemitter	game/Effects/PropEmitter/propemitter	effect_levelHook12	effect_spawnPropEmitter	eu	eu: 8 zero bytes before 0x150E15E0	yes	yes	n.a.	flush	
 split	0x150FDBA0	game/Effects/AreaSpray/areaspray	game/Effects/AreaSpray/areaspray	effect_levelUpdateSprayCooldowns	effect_freeActorBeam	ects	ects: 12 zero bytes before 0x150E3760	yes	yes	silent	flush	
 split	0x1510AEE0	game/Prop/Clock/clock	game/Prop/Clock/clock	prop_swingClockPendulum	prop_isOutsideFrustum	eu	eu: 12 zero bytes before 0x1510B460	yes	yes	n.a.	flush	
 split	0x1510CE60	game/Texture/TextureLoad/textureload	game/Texture/TextureLoad/textureload	texture_setTintColors	texture_resolveDl	ects	ects: 8 zero bytes before 0x150FAC40	yes	yes	silent	flush	

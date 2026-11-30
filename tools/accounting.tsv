@@ -3162,7 +3162,7 @@ effect_fadeByCameraDistance	0x150E05F8	224	game	c		build/src/game/Effects/Materi
 effect_spawnSlotBoneBeam	0x150E06D8	408	game	c		build/src/game/Effects/MaterialScroll/materialscroll.c.o
 effect_spawnScorchExplosion	0x150E0870	880	game	c		build/src/game/Effects/SplashBurst/splashburst.c.o
 effect_updatePushableActor	0x150E0BE0	432	game	c		build/src/game/Effects/SplashBurst/splashburst.c.o
-effect_levelHook12	0x150E0D90	720	game	c		build/src/game/Effects/PropEmitter/propemitter.c.o
+effect_levelHook12	0x150E0D90	720	game	c		build/src/game/Effects/LevelHook12/levelhook12.c.o
 effect_spawnPropEmitter	0x150E1060	236	game	c		build/src/game/Effects/PropEmitter/propemitter.c.o
 effect_updatePropEmitter	0x150E114C	1060	game	c		build/src/game/Effects/PropEmitter/propemitter.c.o
 collision_castRayAtObjects	0x150E1570	656	game	c		build/src/game/Collision/ObjectRay/objectray.c.o

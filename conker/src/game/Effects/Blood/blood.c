@@ -15,6 +15,7 @@
 #include "conker/trail.h"
 #include "conker/weapon.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* Scale factors passed to blood_spawnProfileBurst (all 1.0f). */
 const f32 gBloodBurstScales[15] = {
@@ -1708,10 +1709,19 @@ void blood_startBleeding(Actor *actor, s32 kind, u8 arg2) {
         desc.offsetB.x = 0.0f;
         desc.offsetB.z = 0.0f;
         desc.offsetB.y = 20.0f;
+        /* EU's lifetimes and sound fade are 5/6 of US's, presumably for PAL's 50 Hz */
         if ((gZombieDressBloodProfiles == &gBloodProfiles[kind]) || (gZombieSuitBloodProfiles == &gBloodProfiles[kind])) {
+#if VERSION == VERSION_EU
+            desc.lifetime = (actor->hiddenParts & 0xE) ? 100 : 200;
+#else
             desc.lifetime = (actor->hiddenParts & 0xE) ? 120 : 240;
+#endif
         } else {
+#if VERSION == VERSION_EU
+            desc.lifetime = 500;
+#else
             desc.lifetime = 600;
+#endif
         }
         desc.sampleCallback = 5;
         if (gBloodProfiles[kind].bloodKind == 0) {
@@ -1723,11 +1733,19 @@ void blood_startBleeding(Actor *actor, s32 kind, u8 arg2) {
         desc.mode = 0;
         desc.updateCallback = -1;
         desc.rate = 1.0f;
+#if VERSION == VERSION_EU
+        desc.sound = sound_addDynamicSound(0x4FE, (s32)actor->xpos,
+                                   (s32)actor->ypos,
+                                   (s32)actor->zpos, 0x5DC0,
+                                   600, 300, (SoundRecordCallback)sound_fadeOutCallback,
+                                   (void *)100, 0, 0, 0);
+#else
         desc.sound = sound_addDynamicSound(0x4FE, (s32)actor->xpos,
                                    (s32)actor->ypos,
                                    (s32)actor->zpos, 0x5DC0,
                                    600, 300, (SoundRecordCallback)sound_fadeOutCallback,
                                    (void *)120, 0, 0, 0);
+#endif
         blood_spawnStrip(&desc, 0);
     }
 }
@@ -2493,8 +2511,13 @@ void blood_spawnProfileBurst(Vec3f *position, const s32 *table, const f32 *scale
     config.pos = *position;
     config.angles.yawBase = 0;
     config.angles.yawRange = 255;
+#if VERSION == VERSION_EU
+    config.lifeBase = 400; /* 5/6 of US, presumably for PAL's 50 Hz */
+    config.lifeRange = 200;
+#else
     config.lifeBase = 480;
     config.lifeRange = 240;
+#endif
     config.scaleBase = 1 * scale;
     config.scaleRange = 0 * scale;
     config.floorHitFn = floorHitFn;

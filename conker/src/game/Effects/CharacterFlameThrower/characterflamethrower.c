@@ -36,6 +36,7 @@ TriggerZone *gFlamethrowerZones[6];
 #include "conker/trail.h"
 #include "conker/view.h"
 #include "libc/string.h"
+#include "version.h"
 
 
 
@@ -2398,7 +2399,12 @@ s32 flamethrower_emitFlame(CharacterFlamethrowerActor *actor) {
         }
     }
     flame->timer151 += gFrameTicks;
-    if (flame->timer151 >= 0x3D) {
+    /* counts a shot about once a second: after 60 ticks, EU 50 (presumably for PAL's 50 Hz) */
+#if VERSION == VERSION_EU
+    if (flame->timer151 >= 51) {
+#else
+    if (flame->timer151 >= 61) {
+#endif
         if (flame->seed.owner != NULL && flame->seed.owner->mv != NULL) {
             flame->seed.owner->mv->shotsfired++;
         }
