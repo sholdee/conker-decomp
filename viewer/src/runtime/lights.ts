@@ -83,7 +83,7 @@ export function levelLightSetup(zones: Uint8Array | undefined, setupRoutine?: st
     const d1 = u32(zones, o + 0x18);
     const d2 = u32(zones, o + 0x1c);
     if (type === ZONE_TYPE_LIGHT_SETUP) {
-      // src: light_applyZone: func_1515D5AC(x, y, z, (data2 >> 8) & 0xFF, red, green, blue,
+      // src: light_applyZone: light_createZonePointLight(x, y, z, (data2 >> 8) & 0xFF, red, green, blue,
       //      (data1 >> 24) & 0x7F, (data1 >> 31) & 1, (data3 >> 16) & 0xFFFF); callback = data3 & 0xFFFF
       const s16 = (at: number) => ((zones[at] << 24) >> 16) | zones[at + 1];
       const d3 = u32(zones, o + 0x20);

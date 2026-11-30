@@ -147,7 +147,7 @@ function bootRegions(r: { initData: number; ucode: number; font: number; game: n
       kind: 'code',
       note: `VRAM 0x${(0x80000000 + r.initData + 0xd0 + 0x1930).toString(16).toUpperCase()}; the init .bss follows the init data (boot_romEntry clears it)`,
     },
-    { id: 'audio_ucode_data', label: 'Audio microcode (data)', start: r.ucode - 0xb50, end: r.ucode, kind: 'code', note: 'D_8002C960 in US (audiomgr.c): 0xB50 bytes, the same in every version' },
+    { id: 'audio_ucode_data', label: 'Audio microcode (data)', start: r.ucode - 0xb50, end: r.ucode, kind: 'code', note: 'gAudioUcodeData in US (audiomgr.c): 0xB50 bytes, the same in every version' },
     {
       id: 'ucode',
       label: 'RSP microcode',
@@ -195,7 +195,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     symbols: {
       gTextureRomSizes: 0x800920d0,
       gParticleTexInfos: 0x80096090,
-      D_80084930: 0x80084cc0,
+      gFixedFontTexture: 0x80084cc0,
       D_800915DC: 0x8009198c,
       gScriptStartHandlers: 0x800887c0,
       ...texUnitAt(0x80090500),
@@ -228,7 +228,7 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     symbols: {
       gTextureRomSizes: 0x8006b000,
       gParticleTexInfos: 0x8006ef60,
-      D_80084930: 0x8005cfc0,
+      gFixedFontTexture: 0x8005cfc0,
       D_800915DC: 0x8006a5cc,
       gScriptStartHandlers: 0x80060ad0, // the dispatcher's address (manifest.ts findHandlerDispatcher); 8 zero bytes after the records
       ...texUnitAt(0x80069140),
@@ -260,12 +260,12 @@ export const VERSIONS: Record<VersionId, VersionInfo> = {
     fixed: bootRegions({ initData: 0x9db0, ucode: 0xcaf0, font: 0x20550, game: 0x21a30 }),
     // gParticleTexInfos and gGroupedObjectDefaults are fuzzy matches (67 of 69 and 102 of 114 US records equal).
     // No gLevelAssetLists: the ECTS LevelHeader has no assetList (formats/leveldata/structs.ts).
-    // gScriptStartHandlers: where func_150AE0F8 loads it (manifest.ts findHandlerDispatcher); the tables do not follow
+    // gScriptStartHandlers: where script_callStartHandler loads it (manifest.ts findHandlerDispatcher); the tables do not follow
     // the task records there (0x124 bytes of other data come between).
     symbols: {
       gTextureRomSizes: 0x800794a0,
       gParticleTexInfos: 0x8007d8d0,
-      D_80084930: 0x8006ab00,
+      gFixedFontTexture: 0x8006ab00,
       D_800915DC: 0x80078b58,
       ...texUnitRuns(ECTS_TEXTURE_TABLES),
       gCosTable: 0x800815e0,

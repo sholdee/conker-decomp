@@ -14,7 +14,7 @@ overlay tables).
 | `fixed/rspboot` | RSP boot code (0xD0 bytes) | IMEM `0x04001000`; CPU `0x80000000` + ROM offset | `audiomgr.c` `rspbootTextStart` |
 | `fixed/audio_ucode` | audio microcode text (0x1930 bytes) | IMEM, placed by its overlay table | `audiomgr.c` `audio_handleFrame` |
 | `fixed/init_data` | init `.data`/`.rodata` | `0x80000000` + ROM offset | `conker.us.yaml` `init_data` |
-| `fixed/audio_ucode_data` | audio microcode data (0xB50 bytes, `D_8002C960` in US) | DMEM; CPU `0x80000000` + ROM offset | `audiomgr.c` `audio_handleFrame` |
+| `fixed/audio_ucode_data` | audio microcode data (0xB50 bytes, `gAudioUcodeData` in US) | DMEM; CPU `0x80000000` + ROM offset | `audiomgr.c` `audio_handleFrame` |
 | `fixed/ucode/*` | RSP microcode parts (22: 8 table entries and 3 unreferenced microcodes, text and data each) | IMEM / DMEM | `sequence.c` `gUcodeRomTable` |
 | `game/code` | game `.text` (507 rzip pages; ECTS: uncompressed) | `0x15000000` | `bootmain.c` `boot_mainThread`, `pagefault.s` |
 | `game/data` | game `.data`/`.rodata` | US `0x80082B20`, EU `0x80082EB0`, debug `0x8005B0F0`, ECTS `0x80068F90` | `conker.<ver>.yaml` `game_data` |
@@ -52,7 +52,7 @@ of its TLB setup before the TLB maps `0x10000000`.
 The game `.data` VRAM (`dataVram` in `versions.ts`) comes from `game_data` in `conker.<ver>.yaml`. The
 tests check it for each version: a `%hi`/`%lo` pair in the game code builds the address of
 `gUcodeRomTable` (found in `.data` by its shape), which `cutscene_loadMicrocodes` reads. For a version
-with no `dataVram`, the extractor derives `init .bss end + 0xFE0 (gPageSlots) + 0x3E000 (D_80044B20)`,
+with no `dataVram`, the extractor derives `init .bss end + 0xFE0 (gPageSlots) + 0x3E000 (gAudioHeapMemory)`,
 as in `undefined_syms.us.txt`, and keeps it only when that exact check passes. (The derived address is
 right for EU but 0xC0 too low for debug, so the yaml value is used.) ECTS stores code and data flat;
 its `.text` ends after the last `jr $ra` (16-byte aligned), and its data has no VRAM: the yaml's ECTS
@@ -132,7 +132,7 @@ the text, when no entry covers it, runs at IMEM 0x080 (rspboot loads it there).
 | microcode | text pieces (offset → IMEM) |
 |---|---|
 | graphics 0–7 | 0x0 → 0x1080 (0xF80), 0xF80 → 0x1000, 0x1018 → 0x1000, 0x1188 → 0x12D8 (microcode 0: two entries at DMEM 0x500, the third at 0x6A8) |
-| audio (`init_data`) | 0x0 → 0x1080 (0xF70), 0xF70 → 0x1238 (table at DMEM 0x0 of `D_8002C960`) |
+| audio (`init_data`) | 0x0 → 0x1080 (0xF70), 0xF70 → 0x1238 (table at DMEM 0x0 of `gAudioUcodeData`) |
 | unreferenced A, B, C | 0x1718, 0x1710 and 0x1730 bytes, each with a 0x800-byte data part whose table starts at DMEM 0x0 |
 
 Microcode 1's text ends with 8 zero bytes after its last piece, and `A.text` ends with the 8-byte
@@ -142,9 +142,9 @@ checked to be zero (otherwise "meaning not known").
 ### The audio microcode (the init data block)
 `audio_handleFrame` (`src/init/Audio/AudioMgr/audiomgr.c`) builds the audio task:
 `ucode_boot = rspbootTextStart` (0xD0 bytes, `rspbootTextEnd`), `ucode = rspbootTextStart + 0xD0`,
-`ucode_data = D_8002C960`, `ucode_data_size = SP_UCODE_DATA_SIZE` (0x800). The microcode block ends at
+`ucode_data = gAudioUcodeData`, `ucode_data_size = SP_UCODE_DATA_SIZE` (0x800). The microcode block ends at
 `D_800290D0 + 0x1A00` (`D_1002AAD0`), so the audio text is 0x1930 bytes, which its overlay table
-confirms. `D_8002C960` is the last 0xB50 bytes of the block; the task DMAs only its first 0x800. These
+confirms. `gAudioUcodeData` is the last 0xB50 bytes of the block; the task DMAs only its first 0x800. These
 three parts are their own assets, and the audio microcode view (`formats/audio-ucode`) shows their listing.
 
 ## Coverage
@@ -153,7 +153,7 @@ the listing interprets: MIPS instructions, RSP text, the RSP overlay tables, and
 bytes inside the extent of a linker-map symbol (US only; a symbol's extent runs to the next symbol or
 the end of its input section). Not covered, but shown as word or hex rows: `.data` bytes before the
 first symbol of their input section (about 29 KB of the US game `.data`), all `.data` of the versions
-without a map, RSP data, `D_8002C960` (the audio microcode data) apart from its overlay table, and
+without a map, RSP data, `gAudioUcodeData` (the audio microcode data) apart from its overlay table, and
 blobs with no known meaning. The tests check that every listing has exactly one row for each byte of
 its asset.
 
@@ -163,4 +163,4 @@ microcode assets 2,492,076/2,547,704.
 
 ## Open questions
 
-Microcodes A, B and C: [open-questions.md](open-questions.md#r3-other-rendering-questions). The tail of `D_8002C960`: [open-questions.md](open-questions.md#audio-and-voice). The ECTS `.data` VRAM: [open-questions.md](open-questions.md#s2-other-script-questions).
+Microcodes A, B and C: [open-questions.md](open-questions.md#r3-other-rendering-questions). The tail of `gAudioUcodeData`: [open-questions.md](open-questions.md#audio-and-voice). The ECTS `.data` VRAM: [open-questions.md](open-questions.md#s2-other-script-questions).

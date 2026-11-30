@@ -11,7 +11,7 @@
 // src: tasktable.c:script_areResourceDepsLoaded - the row is selectable when every dependency's done bit is set;
 //      it returns dependencies[0] and unk0[0].
 // src: src/game/Save/FrontEnd/frontend.c:save_startListSelection - dependencies[0] is the task to start
-//      (its level and spawn point from gTaskManifest), unk0[0] the score set as player stat 9 and D_800BE3E4.
+//      (its level and spawn point from gTaskManifest), unk0[0] the score set as player stat 9 and gSavedScore.
 // What slot 0 holds in the file is not read by the game (slot 0's info is overwritten): it is a NUL-terminated
 // string, the category's title.
 

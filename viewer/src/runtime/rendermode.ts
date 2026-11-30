@@ -10,7 +10,7 @@ export type DrawKind = 'actor' | 'worldObject' | 'effect';
 export interface RenderModeInput {
   /** Alpha the object is drawn with (0-255). */
   alpha: number;
-  /** actor_emitModel's draw mode: 0 normal, 3 the real-time shadow, 5 (also D_800832C0). */
+  /** actor_emitModel's draw mode: 0 normal, 3 the real-time shadow, 5 (also gModelShadowRenderModes). */
   mode?: number;
   /** Effect models: ModelEffect flags bit 0x40 (no depth test). */
   noZ?: boolean;
@@ -18,7 +18,7 @@ export interface RenderModeInput {
 
 /** The tables a draw path can bind, in the order the UI offers them. */
 export const RENDER_MODE_CHOICES: Record<DrawKind, string[]> = {
-  actor: ['gModelOpaRenderModes', 'gModelXluRenderModes', 'D_800832C0'],
+  actor: ['gModelOpaRenderModes', 'gModelXluRenderModes', 'gModelShadowRenderModes'],
   worldObject: ['gWorldObjectOpaRenderModes', 'gWorldObjectXluRenderModes'],
   effect: ['gEffectOpaRenderModes', 'gEffectXluRenderModes', 'gEffectOpaNoZRenderModes', 'gEffectXluNoZRenderModes'],
 };
@@ -28,7 +28,7 @@ export function renderModeTable(kind: DrawKind, s: RenderModeInput): string {
   switch (kind) {
     case 'actor':
       // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_emitModel
-      if (s.mode === 3 || s.mode === 5) return 'D_800832C0';
+      if (s.mode === 3 || s.mode === 5) return 'gModelShadowRenderModes';
       return s.alpha < 0xff ? 'gModelXluRenderModes' : 'gModelOpaRenderModes';
     case 'worldObject':
       // src: src/game/Gfx/WorldObject/worldobject.c:gfx_drawObject

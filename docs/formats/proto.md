@@ -45,10 +45,10 @@ the previous state) is 2, the attract demo. Each call copies record `gDemoInputI
 advances the index, which stops at 0x1F3. So the replay reads records 0-499 (the C comment on `gDemoInput` says 500
 frames), and one record is one game frame. `hudoverlay.c` fades the screen out at `0x1EA - gDemoInputIndex`;
 `mainloop.c` and `gamemain.c` reseed the random generator with 0x81280783 in state 2, so a replay is deterministic;
-`levelstart.c` and `frontend.c` take the spawn point from `D_800E0BD1` in demo mode. Nothing in US sets `gDemoInput`:
-retail kept the code and dropped the bank. Nothing in US writes the demo's scene either: `D_800E0BD1` (the spawn
+`levelstart.c` and `frontend.c` take the spawn point from `gDemoSpawnPoint` in demo mode. Nothing in US sets `gDemoInput`:
+retail kept the code and dropped the bank. Nothing in US writes the demo's scene either: `gDemoSpawnPoint` (the spawn
 point), `D_8008FDB4` (2 = demo; `save_startListSelection` then takes resource `D_8008FDAC`) and `D_8008FDAC` have
-only loads in the build (`viewer/scripts/triage/xref.ts ../conker/build D_800E0BD1 D_8008FDB4 D_8008FDAC`), so they
+only loads in the build (`viewer/scripts/triage/xref.ts ../conker/build gDemoSpawnPoint D_8008FDB4 D_8008FDAC`), so they
 keep their initial 0. The level and character of each recording are therefore not in the US code; the debug build's
 code (not decompiled) is where the writer would be.
 
@@ -72,7 +72,7 @@ variable. The ECTS loader (0x151CA2FC) sets `gDemoInputIndex = 0` and `gDemoInpu
 0x800D0D35. That byte is set at 0x151CA738 to a random demo that has not played yet, `(random >> 3) % 5`, with a
 mask of the demos not yet played at 0x800D0B70 (refilled with 0x1F when it is 0); so ECTS plays files 0-4. Two 5-byte `.data` tables indexed by
 the demo number (0x800912BC, 0x800912C4) give the values for 0x80077100 and 0x800D0D36 (the place of the US
-`D_800E0BD1`, the demo spawn point); their meaning is not checked. ECTS also ends the demo when the index reaches 0x1F3
+`gDemoSpawnPoint`, the demo spawn point); their meaning is not checked. ECTS also ends the demo when the index reaches 0x1F3
 (0x151C44AC: `lw` the index, `addiu $at, $zero, 0x1F3`, `bne`, then `jal 0x151CA64C`, which sets `gFrontEndState` to
 7). The debug build stores to `gDemoInput` nowhere, so it never loads the bank.
 

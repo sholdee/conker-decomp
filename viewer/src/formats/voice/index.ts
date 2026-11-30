@@ -221,7 +221,7 @@ export const mp3tables: FormatModule<HuffTablesValue> = {
   match: (a, ex) => huffPart(a, ex) !== null,
   describe(a, ex) {
     const p = huffPart(a, ex)!;
-    return { label: PART_LABEL[p], name: ['D_800E0E20', 'D_800E0E24', 'D_800E0E28'][a.path![1] - 4] };
+    return { label: PART_LABEL[p], name: ['gMp3HuffTreeRoots', 'gMp3HuffLookup', 'gMp3HuffTrees'][a.path![1] - 4] };
   },
   decode(b, a, ex) {
     const part = huffPart(a, ex);

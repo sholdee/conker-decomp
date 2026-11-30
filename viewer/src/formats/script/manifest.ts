@@ -167,10 +167,10 @@ function readManifest(ex: Explorer): TaskManifest | undefined {
 }
 
 /**
- * Finds func_150AE0F8, the script interpreter's handler dispatch, in the game code and returns the four table
+ * Finds script_callStartHandler, the script interpreter's handler dispatch, in the game code and returns the four table
  * addresses its lui/addiu pairs load: gScriptStartHandlers, gScriptEndHandlers, gScriptQueryHandlers,
  * gScriptCommandHandlers. The shape is the same in all four ROMs.
- * src: src/game/Script/ScriptInterp/scriptinterp.s:func_150AE0F8 (.L150AE108, .L150AE118, .L150AE12C, .L150AE140)
+ * src: src/game/Script/ScriptInterp/scriptinterp.s:script_callStartHandler (.L150AE108, .L150AE118, .L150AE12C, .L150AE140)
  */
 export function findHandlerDispatcher(code: Uint8Array): [number, number, number, number] | undefined {
   // .L150AE140: or $s7,$ra,$zero; lw $t2,0($a0); andi $t3,$t2,0xF000; srl $t3,$t3,12

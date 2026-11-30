@@ -46,7 +46,7 @@ void debug_fatalTrap(void) {
 
 /* ---- the MP3 player (game/Audio/Mp3Player, init/Audio/Mp3Stream): not part of this build -----------
  * TEMPORARY stand-in. The voice/MP3 worker owns that code. n_alMainBusPull asks mp3_pullFrame for a frame
- * only while gStreamVoice.unk84 is not 0, and it stays 0 here. A sequence can start an MP3 track
+ * only while gStreamVoice.playState is not 0, and it stays 0 here. A sequence can start an MP3 track
  * (init/Audio/SeqCtrl/seqctrl.c); the request is recorded so a host can play the track itself. */
 
 StreamVoice gStreamVoice;

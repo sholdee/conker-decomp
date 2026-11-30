@@ -70,7 +70,7 @@ Next: find the effect that draws entry 62 and log its load: a probe on `sprite_l
   the tile (kind `trace`).
 - **(c)** The menu runs of the census sweep use the container command by hand. An `--input` for the `attract`
   scenario of `dyntrace.sh` can replace that.
-- **Answered:** the cutscene part-set binds (`D_80090214`) are evidence now (`evidence/named.ts`): 0x1063 and 0x1C0C
+- **Answered:** the cutscene part-set binds (`gCutsceneAttachTexIds`) are evidence now (`evidence/named.ts`): 0x1063 and 0x1C0C
   are `dl-runtime`, and 0x1064 and 0x1065 are proven never loaded.
 - **(d)** The other writers of `Actor.swapTexture` (`actorexplode.c`, the multiplayer team colours, the cutscene
   events) are assumed to store texture-table indices, as `actor_bindSwapTextures` reads them. Porting them would turn
@@ -234,7 +234,7 @@ to the anim test.
   through `$t0` either, so the parent walk uses another register: trace it (about an hour) before calling byte 3
   unused.
 - **(d)** The two undecoded blocks of bank 04. About half a day.
-- **(e)** `ModelAttachment.unk15` (from `PartDef.unk4`) is written by `attach_add` and never read (`attachment.c`).
+- **(e)** `ModelAttachment.unk15` (from `PartDef.modelLoadFlags`) is written by `attach_add` and never read (`attachment.c`).
 - **(e)** The usage score of the model sheet counts a base-table record once for each level that loads the table, so
   0x35 comes first. That is a presentation choice (`usageScore` in `facts.ts`). (0x35's own record in
   `LEVEL_GENERIC_CUTSCENES`, which `frontend.c` loads as a level, is listed as a level record.)
@@ -323,7 +323,7 @@ ROM's scripts.
 - **(d)** The record layout of `gMusicInfo` in the debug and ECTS builds (not found, so sequences play at full
   volume there). About 2 hours of signature search.
 - **(d)** What command 0 of the audio microcode computes on the RSP (the handler was not disassembled), and what reads
-  the last 0x350 bytes of `D_8002C960` (0x800-0xB50, not in the task's DMA; only the MP3 commands 7 and 8 can use them,
+  the last 0x350 bytes of `gAudioUcodeData` (0x800-0xB50, not in the task's DMA; only the MP3 commands 7 and 8 can use them,
   since sequences and sounds render the same with them cleared). About half a day with the RSP interpreter.
 - **(d)** The 4 loops whose stored ADPCM state differs from the decode by 1-3: encoder rounding, or a difference
   between our saturation and the RSP's. Decode those loops on the RSP interpreter. About an hour.
@@ -380,7 +380,7 @@ Answered by the triage, with the evidence in the doc named:
 | Bank 0x1C file 2, pointers 71-79 | never drawn: the list page's highest index is 70 | [text.md](text.md) |
 | `packedId` bits 29-31, spawn point bits 12-15 | bit 31 is the debug task menu's group mark; the others are never read | [script.md](script.md) |
 | Uncompressed particle files 40-45 | no level loads them (43 of 69 files are never loaded on US) | [textures.md](textures.md) |
-| Who sets the demo spawn point `D_800E0BD1` | nothing in US (nor `D_8008FDB4`, `D_8008FDAC`) | [proto.md](proto.md) |
+| Who sets the demo spawn point `gDemoSpawnPoint` | nothing in US (nor `D_8008FDB4`, `D_8008FDAC`) | [proto.md](proto.md) |
 | `drawtype` 5 | a projectile that only its part set draws; no `ModelDef` uses it | [models.md](models.md) |
 | Controllers 0x23 and 0x41 | aux-bus level of the channel's voices; inverted dry signal in surround | [audio.md](audio.md) |
 | `keyMax` bits 0x40/0x80, sound-effect velocities | never read | [audio.md](audio.md) |
@@ -388,9 +388,9 @@ Answered by the triage, with the evidence in the doc named:
 Already answered elsewhere (the stale notes were removed): ECTS bank 06 is retail bank 05 ([cutscene.md](cutscene.md));
 the 0xBC escape's argument is drawn as a glyph by `text_drawString` and skipped by `text_measureString`
 ([text.md](text.md)); `ALSound`/`ALInstrument`/`ALBank.flags` are the relocation flags ([audio.md](audio.md));
-`PartDef.unk4`/`unk5` ([models.md](models.md), part table); `ParticleTexInfo.unk9` is not read (`structs.h`); the ECTS
+`PartDef.modelLoadFlags`/`unk5` ([models.md](models.md), part table); `ParticleTexInfo.unk9` is not read (`structs.h`); the ECTS
 icon chain ([font.md](font.md)); the shared ECTS bank map (`versions.ts` `banks`); the part sets and attachment
 matrices ([models.md](models.md)); cutscene targets to character types ([cutscene.md](cutscene.md), Playback).
 
-Rename candidates that the docs listed as questions (`D_800DD2E8`-`D_800DD2EE` in `fog.c`, `ExpressionRecord.unk2`,
-`Actor.unk1F4`/`unk1F8`/`unk1FC`) belong to the rename pass, not here.
+Rename candidates that the docs listed as questions (`D_800DD2EA`/`D_800DD2EE` in `fog.c`, `Actor.unk1F4`/`unk1F8`/`unk1FC`)
+belong to the rename pass, not here (`gFogStart`, `gFogEnd` and `ExpressionRecord.morphTarget` are applied).

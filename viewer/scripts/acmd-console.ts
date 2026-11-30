@@ -106,7 +106,7 @@ function probes(sequence: number, volume: number, startCall: number): string {
     ['audio_handleFrame', 'before:outBuffer = (s16 *)osVirtualToPhysical(info->data);', entry],
     ['audio_handleFrame', 'after:cmdp = n_alAudioFrame(', capture],
     ['audio_playSound', 'before:result = NULL;', 'if (1) { return NULL; }'],
-    ['n_alMainBusPull', 'before:p = cmdList;', `{ ${h} h[${H_MP3_SEEN}] |= gStreamVoice.unk84; gStreamVoice.unk84 = 0; }`],
+    ['n_alMainBusPull', 'before:p = cmdList;', `{ ${h} h[${H_MP3_SEEN}] |= gStreamVoice.playState; gStreamVoice.playState = 0; }`],
   ];
   return (
     `# Made by viewer/scripts/acmd-console.ts (probes ${sequence}): see that file. Statement rows (tag -).\n` +

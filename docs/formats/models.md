@@ -26,11 +26,11 @@ table of 7 entries (`ModelHeader`, 0x38 bytes). The file, in the order the data 
 | vertices | | `Vtx` from 0x38 up to the next section present (`gModelVertexCounts`) |
 | `vtxIndices` | 0 (0x00) | `s32` each: the first vertex of each vertex group, for vertex morphs (`src/game/Anim/VertexMorph/vertexmorph.c`) and UV animation (`model_saveTexCoords`, `actor_rotateModelTexCoords`). Present in 8 models |
 | `dlists` | 1 (0x08) | `u32` offsets of the display lists, one per model part. `actor_emitModel` calls them in order and skips parts hidden by `Actor.hiddenParts` |
-| `dlists2` | 5 (0x28) | `u32` offsets of the shadow display lists, one per part. Present in 31 models |
+| `shadowDlists` | 5 (0x28) | `u32` offsets of the shadow display lists, one per part. Present in 31 models |
 | `bones` | 2 (0x10) | 16-byte bone records |
 | `textures` | 3 (0x18) | `ObjTexture`, 12 bytes: `u32 addr`, `s32 id`, `u16 width`, `u16 height`. In ROM `addr` equals `id`; the loader replaces it with the loaded address |
-| display lists | | the lists that `dlists` and `dlists2` point to |
-| normals | 4 (0x20) | `ModelHeader.unk20`: 64-byte blocks, 2 bytes (x, y) per vertex cache slot, one block per `G_MOVEMEM` 14. Unused slots are 0 or stale |
+| display lists | | the lists that `dlists` and `shadowDlists` point to |
+| normals | 4 (0x20) | `ModelHeader.normals`: 64-byte blocks, 2 bytes (x, y) per vertex cache slot, one block per `G_MOVEMEM` 14. Unused slots are 0 or stale |
 | `levelChannels` | 6 (0x30) | `u8` each, read by `model_getLevelChannel` |
 
 Display list and vertex addresses in the lists are offsets from the start of the file;
@@ -57,7 +57,7 @@ Animation (bank 02) comes later.
 
 ### Shadow display lists
 
-`actor_emitModel` calls `dlists2[part]` in draw mode 3, with the `D_800832C0` render modes and with
+`actor_emitModel` calls `shadowDlists[part]` in draw mode 3, with the `gModelShadowRenderModes` render modes and with
 lighting off; `src/game/Shadow/RealTimeShadow/realtimeshadow.c` skips models that have none. The
 viewer lists them as hidden parts.
 
@@ -73,7 +73,7 @@ One per character model id. Loaded by `model_loadDef` with a table of 2 entries:
 `face_getExpressionRecord` reaches the records through the table entry that lies 8 bytes before the
 `ModelDef`. The decoder gives every `ModelDef` byte a field, with the names of the header. The fields
 that matter for drawing are `texture[2][3]` (0x08: the texture table index of each eye slot for the
-three eye states) and `eyeDefault[2]` (0x3B: the default swap textures). The model view uses them as
+three eye states) and `swapTextureDefault[2]` (0x3B: the default swap textures). The model view uses them as
 the defaults of the runtime texture slots.
 
 ## Model assets (`modelasset`): bank 03, bank 09, and inside bank 04
@@ -89,7 +89,7 @@ the defaults of the runtime texture slots.
 | 4 (0x20) | `rangeList` | `VtxColorGroup[]` (`Color24 *colors; u16 *vertexIndices; s32 count;`), ended by a null entry; the colour and index arrays lie before it (`level_rebaseVtxColorSet`) |
 
 `G_VTX` addresses are segment 1 offsets from the first vertex. `G_MOVEMEM` 14 addresses are offsets
-from the start of the asset (`src/game/Level/LevelObjects/levelobjects.c:level_rebaseDlMatrices`).
+from the start of the asset (`src/game/Level/LevelObjects/levelobjects.c:level_rebaseDlNormals`).
 
 - **Bank 03** holds the models of level objects (`level_spawnObjects`).
 - **Bank 09** model assets are particle models (`modelparticle.c`), dynamic models (`dynmodel.c`) and
@@ -115,7 +115,7 @@ inside the file. Offsets inside an asset are from the asset's own start.
 
 Two files have blocks that no display list loads. The game reads a model's normals only through the
 `G_MOVEMEM` 14 commands of its display list; `level_loadModels` (`src/game/Level/LevelModels/levelmodels.c`)
-rebases `ModelAsset.unk8` and keeps it for models 0-3 in the static `D_800B0E20`, which nothing reads.
+rebases `ModelAsset.normals` and keeps it for models 0-3 in the static `gLevelNormals`, which nothing reads.
 
 - `t/4/34`, models 4 and 5: each has a normals section (`unk8`, 64 bytes: one block, 2 bytes per vertex cache
   slot), but their display lists have no `G_MOVEMEM` 14 and do not set `G_LIGHTING`. Model 4 (8 vertices) has
@@ -182,7 +182,7 @@ the ROM gives each set to a character, and the asset ids the viewers need.
 
 **Where a character gets a set.** `collision_spawnObject` creates `SpawnRecord.partSet` after it starts anim 0. A
 cutscene event of type 0xD creates (action 0) or removes (action 1) set `value + 1` on its track's actor, or sets
-`seg6Id` / `seg7Id` of the set's first attachment to `D_80090214[texture]` (actions 2 and 3,
+`seg6Id` / `seg7Id` of the set's first attachment to `gCutsceneAttachTexIds[texture]` (actions 2 and 3,
 `src/game/Cutscene/SeqEvents/seqevents.c`). An anim's timed events `event_createPartSet` and `event_removePartSet`
 (`src/game/Event/TimedEvent/timedevent.c`) do the same with the event's parameter. `collision_applyCharacterVariant`
 gives the multiplayer characters 13 to 15 sets 0x76 to 0x78, and the player's actions (`actoractions.c`, its items) and

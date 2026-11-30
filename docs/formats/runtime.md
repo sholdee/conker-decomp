@@ -52,10 +52,10 @@ id, and its slot falls back to the labelled default.
 Several reads run past their declared arrays, and the viewer reads the words they hit:
 
 - `D_80090298` is declared `[8]` but is one table of 30 words: `[0x14]` (`levelsetuppoocabin.c`) is
-  `D_800902E8`, `[27]` and `[28]` (`attach_hookScrollTexV`) are `D_800902FC[2]` and `[3]`.
+  `D_800902E8`, `[27]` and `[28]` (`attach_hookScrollTexV`) are `gAttachToggleTexIds[2]` and `[3]`.
 - `D_80090324` is declared `[5]`; `effect_bindMaterialTextures` reads `[8]` to `[12]`, the words of
   `D_80090338`.
-- `D_80090214[5]` (cutscene attachment textures) is followed by `D_80090228` and `D_8009022C`.
+- `gCutsceneAttachTexIds[5]` (cutscene attachment textures) is followed by `gAttachCashLowTexId` and `gAttachCashHighTexId`.
 
 ## Characters (bank 01): segments 6, 7, 10, 11
 
@@ -66,9 +66,9 @@ Several reads run past their declared arrays, and the viewer reads the words the
   (an expression set it), else `ModelDef.texture[i][eyeCode[i]]` (0 open, 1 half, 2 closed). With a
   non-default expression and an eye code below 10, the expression's eye texture replaces the open eye,
   and always when it equals the model's closed texture.
-- segment 10 and 11: `Actor.swapTexture[0..1]`: `ModelDef.eyeDefault` at spawn
+- segment 10 and 11: `Actor.swapTexture[0..1]`: `ModelDef.swapTextureDefault` at spawn
   (`src/game/Collision/Spawn/spawn.c`), then whatever `face_applyExpression` sets: the record's
-  `unk8`/`unk9`, or `eyeDefault` for 0. Other code sets them too (actor explosions, multiplayer team
+  `swapTexture[0..1]`, or `swapTextureDefault` for 0. Other code sets them too (actor explosions, multiplayer team
   colours, cutscene events); those are offered as manual choices only when an expression uses the
   texture.
 
@@ -114,19 +114,19 @@ texture instead (`particle_setProgressTextureScroll`, not ported).
 | model | part set, handler | segment 6 at the first draw | other states |
 |---|---|---|---|
 | 0x13 | 0x09, 1 `attach_hookScrollTexH` | `D_80090298[6]` | `[7]` during owner action 13, frames 23-40 |
-| 0x19 | 0x15, 2 `attach_hookCycleTexture` | `D_800902BC[0]` | steps 0 1 2 2 1 0, one per frame |
-| 0x31 | 0x4C, 4 `beam_hookFrameTexture` | `D_80090274[6]` | `[0..8]` in owner state 0xAE |
+| 0x19 | 0x15, 2 `attach_hookCycleTexture` | `gAttachCycleTexIds[0]` | steps 0 1 2 2 1 0, one per frame |
+| 0x31 | 0x4C, 4 `beam_hookFrameTexture` | `gBeamFrameTexIds[6]` | `[0..8]` in owner state 0xAE |
 | 0x50 | 0x66, 19 `attach_hookScrollTexV` | `D_80090298[27]` | `[28]` once owner action 0x18D reaches frame 46 |
-| 0x99 | 0x1A, 15 `attach_hookToggleTexture` | `D_800902FC[0]` | `[1]` every other 16 ticks |
-| 0x8D | 0x3B and 0xAC, `attach_applyOwnerEffects` | `D_80090228` (cash below 100: a new game; labelled default) | `D_8009022C` |
+| 0x99 | 0x1A, 15 `attach_hookToggleTexture` | `gAttachToggleTexIds[0]` | `[1]` every other 16 ticks |
+| 0x8D | 0x3B and 0xAC, `attach_applyOwnerEffects` | `gAttachCashLowTexId` (cash below 100: a new game; labelled default) | `gAttachCashHighTexId` |
 
 Handler 5 (`attach_hookHeldProp`) sets `D_800902D0` (or `D_800902D4` when `taskint[1]` is set) for any
 model held by a Tediz. Which part set a Tediz carries comes from the level spawn data, so the held-prop
 models show `D_800902D0` as a labelled default in their own view. Where the owner is known (the parts of the level
 scene, the model view and the cutscene playback, [models.md](models.md), "Part sets and attachments"), the resolver
-runs the hook and binds what it picks; the cutscene events' `seg6Id` / `seg7Id` (`D_80090214[i]`) are bound too. Every other attachment keeps the segment of an earlier
+runs the hook and binds what it picks; the cutscene events' `seg6Id` / `seg7Id` (`gCutsceneAttachTexIds[i]`) are bound too. Every other attachment keeps the segment of an earlier
 draw: attachments are drawn after the actors, so they see the last actor's eye and swap textures
-(segments 10 and 11 too). The viewer offers the cutscene table `D_80090214` as choices.
+(segments 10 and 11 too). The viewer offers the cutscene table `gCutsceneAttachTexIds` as choices.
 
 ## World objects (bank 03) and bank 09 effect models
 
@@ -161,7 +161,7 @@ hook 24 `gTexAnimClock`.
 palette at its end. `viewer/scripts/gen.ts` copies the table from the C into `src/gen/levelscroll.ts`
 (the frame lists by address). The animation plays back and forth from frame 1. The slot map is per file,
 so the first animated object of a level stands for all of them (exact where all rows of a level share
-one list, as in the windmill levels). `effect_updateTumblingProp` binds `D_80090204[0]` to segments 4-7 of
+one list, as in the windmill levels). `effect_updateTumblingProp` binds `gTumblingPropTexIds[0]` to segments 4-7 of
 level model 0xC (the canyon).
 
 **Texture scrolls.** The level setup routine (`LevelHeader.setupCallback`, `gLevelSetupFuncs` in
@@ -197,7 +197,7 @@ The viewer offers it as a toggle.
 
 | draw path | rule |
 |---|---|
-| characters (`actor_emitModel`) | draw mode 3 or 5: `D_800832C0`; alpha below 255: `gModelXluRenderModes`; else `gModelOpaRenderModes` |
+| characters (`actor_emitModel`) | draw mode 3 or 5: `gModelShadowRenderModes`; alpha below 255: `gModelXluRenderModes`; else `gModelOpaRenderModes` |
 | attachments (`attach_draw`) | the attachment's alpha times the owner's below 255: `gModelXluRenderModes`; else `gModelOpaRenderModes` |
 | world objects (`gfx_drawObject`) | alpha below 255: `gWorldObjectXluRenderModes`, else `gWorldObjectOpaRenderModes` |
 | effect models (`modeleffect.c`) | either colour alpha below 255: Xlu, else Opa; flag 0x40: the NoZ tables |

@@ -204,7 +204,7 @@ export interface FogState {
   /** gFogNear / gFogFar: the near and far planes (gDefaultNear, gDefaultFar). */
   near: number;
   far: number;
-  /** D_800DD2EC and D_800DD2E8: where actor fog starts and ends, 0 (near plane) to 1000 (far plane) in inverse depth. */
+  /** gFogStart and gFogEnd: where actor fog starts and ends, 0 (near plane) to 1000 (far plane) in inverse depth. */
   start: number;
   end: number;
   /** LevelHeader.fogEnd != 0: actors are fogged (actor_getFogAlpha). */

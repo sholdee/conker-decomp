@@ -189,11 +189,11 @@ for (const v of ALL) {
       }
     });
 
-    it('takes evidence from the cutscene attachment table D_80090214 only with the event that picks the entry', async () => {
+    it('takes evidence from the cutscene attachment table gCutsceneAttachTexIds only with the event that picks the entry', async () => {
       const ex = await explorer(v);
       for (const e of textureIndex(ex).entries.values())
         for (const x of e.evidence)
-          if (x.kind === 'dl-runtime' || x.kind === 'dl-table') if (!/\(cutscene t\/6\/[0-9/]+ track \d+: part set \d+ seg[67]Id = D_80090214\[\d\]/.test(x.src)) expect(x.src, `tex ${e.index}`).not.toContain('D_80090214');
+          if (x.kind === 'dl-runtime' || x.kind === 'dl-table') if (!/\(cutscene t\/6\/[0-9/]+ track \d+: part set \d+ seg[67]Id = gCutsceneAttachTexIds\[\d\]/.test(x.src)) expect(x.src, `tex ${e.index}`).not.toContain('gCutsceneAttachTexIds');
     });
 
     it.skipIf(v !== 'us')('leaves what no use explains guessed, and says why', async () => {
@@ -218,7 +218,7 @@ for (const v of ALL) {
       expect(between.length).toBe(144);
       expect(between.every((e) => e.decidedBy === 'structure' && !e.uncounted && !!e.unused)).toBe(true);
       // The guesses that a texturetables.c word names: the two cutscene part-set textures no event picks
-      // (D_80090214[1], [2]; evidence/named.ts), the two misfit descs and the unread D_800917BC[7]. Every other guess
+      // (gCutsceneAttachTexIds[1], [2]; evidence/named.ts), the two misfit descs and the unread D_800917BC[7]. Every other guess
       // is named by no word, so no table-driven bind reaches it.
       const words = new Set(readGameTables(ex.game, ex.version).textureWords);
       const named = guessed.filter((e) => words.has(e.index) && !between.includes(e));

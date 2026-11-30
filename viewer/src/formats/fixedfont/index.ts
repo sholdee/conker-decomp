@@ -1,4 +1,4 @@
-// The fixed-width font: D_80084930, a 64x128 I4 texture in the game's .data that text_setupFixedFont loads
+// The fixed-width font: gFixedFontTexture, a 64x128 I4 texture in the game's .data that text_setupFixedFont loads
 // whole into TMEM and text_drawFixedGlyph draws from in 8x12 cells, 8 cells per row
 // (src: src/game/Text/FixedFont/fixedfont.c). Exposed as the derived asset game/data/fixedfont
 // (core/dataassets.ts).

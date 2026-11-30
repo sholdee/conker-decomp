@@ -330,7 +330,7 @@ export function buildBoneMatrices(ch0: AnimChannel, bones: Bone[], opt: EvalOpti
   for (const b of bones) maxCh = Math.max(maxCh, b.channel + 1, b.matrix + 1);
   const n = Math.max(maxCh, numParts);
 
-  const quatLerp = blendTimer <= 0 && (ch0.h.flags & ANIM_FLAG_QUAT_LERP) !== 0; // D_80088564
+  const quatLerp = blendTimer <= 0 && (ch0.h.flags & ANIM_FLAG_QUAT_LERP) !== 0; // gAnimQuatLerpNext
   const p = decodeChannel(ch0, true, scale, g, undefined, n);
   applyCommands(p, opt.commands);
   let modAngle = 0;
@@ -380,7 +380,7 @@ export function buildBoneMatrices(ch0: AnimChannel, bones: Bone[], opt: EvalOpti
     let q: Decoded;
     let t6: number;
     if (quatLerp) {
-      const v0 = g.rootMotionValue; // D_8008855C
+      const v0 = g.rootMotionValue; // gAnimRootMotionCur
       const fr = loadFrames(ch0);
       const nextOnly = fr ? { cur: fr.next, next: fr.next } : undefined;
       q = decodeChannel(ch0, true, scale, g, nextOnly, n);

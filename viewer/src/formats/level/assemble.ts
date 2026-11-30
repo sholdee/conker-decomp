@@ -71,7 +71,7 @@ const BASE_MP = 16;
  * level's own records (bank 0x0E). They are the last bytes before compressed_ROM_START (the texture pool) on every
  * version: D_1A33F0 .. D_1A34E0 for most levels, D_1A34E0 .. compressed_ROM_START for the 8 WMP levels.
  */
-// src: src/game/Level/SpawnTable/spawntable.c:level_loadSpawnTable; src/debugger/Level/BaseSpawns/basespawns.c (D_16004968, D_16004A58)
+// src: src/game/Level/SpawnTable/spawntable.c:level_loadSpawnTable; src/debugger/Level/BaseSpawns/basespawns.c (gBaseSpawnRecords, D_16004A58)
 export function baseSpawnRecords(ex: Explorer, level: number): { records: SpawnRecord[]; table: 'single' | 'multi'; rom: number } {
   const end = ex.version.texturePool.start; // compressed_ROM_START
   const multi = MP_BASE_LEVELS.includes(level);

@@ -41,14 +41,14 @@ export const FIXED_FONT_CHARSET = 'abcdefhiuvsnorm.klxz4321567890_!gjpqytw,EFGHK
 
 /**
  * src: src/game/Text/FixedFont/fixedfont.c (.data order): the static charset string, then the unused
- * one-command display list D_80084928 (gsSPEndDisplayList), then the 64x128 I4 texture D_80084930.
+ * one-command display list D_80084928 (gsSPEndDisplayList), then the 64x128 I4 texture gFixedFontTexture.
  * Returns the offset of the texture in .data, checking the end-DL command right before it.
  */
 export function locateFixedFont(g: GameCode, v: VersionInfo): Range | undefined {
   const d = g.data;
   if (!d) return undefined;
   const size = (64 * 128) / 2;
-  const known = v.symbols.D_80084930;
+  const known = v.symbols.gFixedFontTexture;
   let at: number;
   if (known !== undefined && g.dataVram !== undefined) {
     at = known - g.dataVram;
@@ -68,7 +68,7 @@ export const DATA_ASSETS: DataAssetDef[] = [
     label: 'Fixed font (8×12, I4)',
     category: 'fonts',
     src: ['src/game/Text/FixedFont/fixedfont.c:text_setupFixedFont'],
-    note: 'D_80084930: the 64x128 I4 texture of the fixed-width debug font',
+    note: 'gFixedFontTexture: the 64x128 I4 texture of the fixed-width debug font',
     locate: locateFixedFont,
   },
   {

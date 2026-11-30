@@ -393,7 +393,7 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
         }
       }),
     );
-    // src: sky.c:env_drawSkyFace - with D_800DBEAC set, set 1 face 2 draws &D_1673[col * 3 + row - 10] for rows
+    // src: sky.c:env_drawSkyFace - with gSkyReplaceTiles set, set 1 face 2 draws &D_1673[col * 3 + row - 10] for rows
     // 4-6 of columns 2-3: six more tiles, loaded the same way.
     for (let k = 0; k < 6; k++) {
       const id = codeTextureId(ex.version.id, 0x1673 + k);

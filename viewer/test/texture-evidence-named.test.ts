@@ -1,6 +1,6 @@
 // Evidence module 'named' (src/formats/texture/evidence/named.ts): the named stragglers of the texture gap. The
 // cutscene eye codes and part-set textures, the swarm model pair, the padded rows of a texture-table width, and the
-// load statuses of the D_80090214 entries no cutscene picks and of D_800917BC[7]. Holds no game data: ids, sizes
+// load statuses of the gCutsceneAttachTexIds entries no cutscene picks and of D_800917BC[7]. Holds no game data: ids, sizes
 // and readings only.
 
 import { describe, expect, it } from 'vitest';
@@ -66,7 +66,7 @@ describe.skipIf(!hasRom('us'))('named stragglers (US)', () => {
     expect(binds.filter((b) => b.kind === 'partset').map((b) => `${b.cutscene} ${b.set} ${b.seg} ${b.index}`).sort()).toEqual(
       ['t/6/20/4 59 6 6', 't/6/37/9 172 6 4', 't/6/4/9 74 6 0', 't/6/4/9 74 6 3', 't/6/4/9 74 7 0', 't/6/4/9 74 7 3', 't/6/6/38 59 6 5'],
     );
-    expect(textureWord(tables, D_80090214_US + 5 * 4)).toBe(0x1c0d); // D_80090228, read past the 5 entries
+    expect(textureWord(tables, D_80090214_US + 5 * 4)).toBe(0x1c0d); // gAttachCashLowTexId, read past the 5 entries
   });
 
   it('records the never-loaded proofs and keeps those textures guessed', async () => {
