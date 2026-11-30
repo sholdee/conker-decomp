@@ -512,7 +512,7 @@ s32 collision_probeCeilingInSurfA(Vec3f *pos, f32 top, s32 *set, CollisionHit *h
         }
         hit->flags |= 6;
         {
-            u32 owner = candidate->owner;
+            u32 owner = candidate->owner; // matching: re-read, though surface holds it (surface mismatches)
 
             if ((db_Object_array[owner].viewFlags & 0x80) == 0x80) {
                 hit->flags |= 1;
@@ -575,7 +575,7 @@ s32 collision_probeFloorInSurfA(Vec3f *pos, f32 bottom, s32 *set, CollisionHit *
         }
         hit->flags |= 6;
         {
-            u32 owner = candidate->owner;
+            u32 owner = candidate->owner; // matching: re-read, though surface holds it (surface mismatches)
 
             if ((db_Object_array[owner].viewFlags & 0x80) == 0x80) {
                 hit->flags |= 1;
@@ -1069,7 +1069,7 @@ void collision_initHitFromRay(CollisionHit *hit, RayHit *src) {
     hit->tri = src->tri;
     hit->material = src->material;
     valid = src->hitType;
-    inRange = (src->hitType == 1) ? 2 : 0;
+    inRange = (src->hitType == 1) ? 2 : 0; // matching: re-reads hitType (valid == 1 mismatches)
     flag1 = (one == valid) ? one : 0;
     hasTri = (one == valid) ? 4 : 0;
     hit->flags = hasTri | flag1 | inRange;

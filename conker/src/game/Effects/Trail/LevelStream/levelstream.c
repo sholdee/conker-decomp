@@ -70,8 +70,8 @@ void trail_onStreamTaskEvent(StreamTask *task, s32 *id, u8 event) {
     if (event == STREAM_EVENT_START) {
         if (spawner->id == *id) {
             if (spawner->emitter == NULL) {
-                // matching: 12 unreferenced bytes of the frame (probably this block's locals); the block
-                // end lets as1 fill the exit branch's delay slot with the ra reload
+                // matching: 12 unreferenced bytes of the frame; declaring them in this block lets as1 fill
+                // the exit branch's delay slot with the ra reload
                 s32 unused[3];
 
                 spawner->emitter = trail_createStreamEmitter(spawner->source, spawner->textureIndex, spawner->id, task->base.header.owner, task->base.header.kind);

@@ -157,8 +157,8 @@ void camera_updateFloorHeights(Camera *camera) {
         }
     }
     if ((camera->SpecialFlags & 0x40) && (camera->CharPtr->ledgeState == 0)) {
-        // matching: 4 unused bytes of the frame, probably a local of this block; the block end keeps as1
-        // from filling the branch delay slot
+        // matching: 4 unused bytes of the frame; declaring them in this block keeps as1 from filling the
+        // branch delay slot
         f32 pad64;
 
         if (camera->focus.y - camera->lastPlayerPos.y < -5.0f) {
