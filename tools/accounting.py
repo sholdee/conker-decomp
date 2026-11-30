@@ -2,6 +2,9 @@
 """accounting.py — prove that every byte of US CPU code is matched C or hand-written asm.
 
     accounting.py [--tsv OUT]      (run after a build; needs build/conker.us.map and build/conker.us.elf)
+    accounting.py --version V [--tsv OUT]   another version (build/V/conker.V.map and .elf): the same
+                                   check and figures, where an object that is still that ROM's asm
+                                   (conker/unmatched.V.txt) counts as "asm", not as a problem
 
 For every function in the init, game and debugger code segments it determines the origin:
   c     compiled from a C file in conker/src
@@ -29,6 +32,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 M = REPO / "conker"
 CODE_SEGS = ("init", "game", "debugger")
+VERSION = "us"          # --version: the build that is checked
+
+
+def build_dir():
+    return "build" if VERSION == "us" else f"build/{VERSION}"
 
 HARD = {"mtc0", "mfc0", "tlbr", "tlbwi", "tlbwr", "tlbp", "eret", "cache", "sync", "syscall", "ld", "sd", "ldl",
         "ldr", "sdl", "sdr", "dsll", "dsrl", "dsra", "dsll32", "dsrl32", "dsra32", "daddiu", "daddu", "dsubu",
@@ -50,7 +58,7 @@ def run(cmd):
 def objects():
     """[(start, end, object path)] for every input .text section, from the link map."""
     out = []
-    for line in open(M / "build/conker.us.map"):
+    for line in open(M / build_dir() / f"conker.{VERSION}.map"):
         m = re.match(r"^ \.text\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S+)", line)
         if m and int(m.group(2), 16):
             out.append((int(m.group(1), 16), int(m.group(1), 16) + int(m.group(2), 16), m.group(3)))
@@ -59,7 +67,7 @@ def objects():
 
 def disassembly():
     """{addr: (op, args)} and {addr: symbol name} for the whole ELF."""
-    dis = run("mips-linux-gnu-objdump -d -M no-aliases --no-show-raw-insn -z build/conker.us.elf")
+    dis = run(f"mips-linux-gnu-objdump -d -M no-aliases --no-show-raw-insn -z {build_dir()}/conker.{VERSION}.elf")
     insns, syms = {}, {}
     for line in dis.splitlines():
         m = re.match(r"^([0-9a-f]{8}) <([^>]+)>:", line)
@@ -71,7 +79,7 @@ def disassembly():
             insns[int(m.group(1), 16)] = (m.group(2), m.group(3).strip().replace(" ", ""))
     # a static function that IDO declared before defining it leaves no symbol in the ELF; symbol_addrs
     # still names its start, so the manifest keeps one row for each function
-    for line in (M / "symbol_addrs.us.txt").read_text().splitlines():
+    for line in (M / f"symbol_addrs.{VERSION}.txt").read_text().splitlines():
         m = re.match(r"\s*(\w+)\s*=\s*0x([0-9A-Fa-f]+);.*type:func", line)
         if m and int(m.group(2), 16) in insns:
             syms.setdefault(int(m.group(2), 16), m.group(1))
@@ -223,13 +231,17 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", help="the tree to check (default: the one this script is in). CI runs the trusted "
                                    "copy of this script on the tree under test.")
-    ap.add_argument("--tsv", help="the manifest to write (default: tools/accounting.tsv of the tree)")
+    ap.add_argument("--tsv", help="the manifest to write (default: tools/accounting.tsv of the tree; none for "
+                                  "another version)")
+    ap.add_argument("--version", default="us", help="the build to check (default us)")
     a = ap.parse_args()
-    global REPO, M
+    global REPO, M, VERSION
+    VERSION = a.version
     if a.repo:
         REPO = Path(a.repo).resolve()
         M = REPO / "conker"
-    a.tsv = a.tsv or str(REPO / "tools/accounting.tsv")
+    if VERSION == "us":
+        a.tsv = a.tsv or str(REPO / "tools/accounting.tsv")
 
     listed = {}
     for line in (REPO / "tools/hasm_proofs.tsv").read_text().splitlines():
@@ -249,10 +261,12 @@ def main():
     # or by splitting it across .s files, stays one run, and its pieces cannot prove each other (g, d, k).
     entries = entry_points(pieces, insns)
 
+    src_prefix = build_dir() + "/src/"   # shared sources: build/src/ (US) or build/<v>/src/
+
     def kind_of(name, o):
         if name in pads:
             return "pad"
-        return "c" if o.endswith(".c.o") else "hasm" if o.endswith(".s.o") and o.startswith("build/src/") else "other"
+        return "c" if o.endswith(".c.o") else "hasm" if o.endswith(".s.o") and o.startswith(src_prefix) else "other"
     def ends_routine(ins):
         """The code before ends in a return or an unconditional jump (with its delay slot)."""
         ins = list(ins)
@@ -287,11 +301,12 @@ def main():
                 problems.append(f"padding block contains code: {name}")
         elif o.endswith(".c.o"):
             kind = "c"
-        elif o.endswith(".s.o") and o.startswith("build/src/"):
+        elif o.endswith(".s.o") and o.startswith(src_prefix):
             kind = "hasm"
         elif o.endswith(".s.o"):
             kind = "asm"
-            problems.append(f"asm outside src/: {name} in {o}")
+            if VERSION == "us" or not o.startswith(f"{build_dir()}/asm/{VERSION}/"):
+                problems.append(f"asm outside src/: {name} in {o}")
         else:
             continue
         rules = set(run_rules[run_of[start]]) if kind == "hasm" else set()
@@ -302,7 +317,7 @@ def main():
 
     # a proof row must name a hand-written function: a row left behind by a rename silently stops counting
     hasm_names = {r[0] for r in rows if r[4] == "hasm"}
-    for name in sorted(set(listed) - hasm_names):
+    for name in sorted(set(listed) - hasm_names if VERSION == "us" else ()):  # another version uses only some
         problems.append(f"tools/hasm_proofs.tsv: {name} is not a hand-written function (renamed or moved to C?)")
 
     # k: same object as a proven function across a non-16-aligned boundary (both directions, to a fixpoint)
@@ -322,8 +337,10 @@ def main():
                         changed = True
                         break
 
-    with open(a.tsv, "w") as out:
-        out.write("# func\taddr\tbytes\tsegment\torigin\tproof\tobject   (generated by tools/accounting.py)\n")
+    import contextlib
+    with (open(a.tsv, "w") if a.tsv else contextlib.nullcontext(None)) as out:
+        if out:
+            out.write("# func\taddr\tbytes\tsegment\torigin\tproof\tobject   (generated by tools/accounting.py)\n")
         for name, start, size, seg, kind, rules, o in rows:
             byseg[seg][kind] += size
             byseg[seg][kind + "_n"] += 1
@@ -333,18 +350,31 @@ def main():
                 byseg[seg]["hasm_" + tier + "_n"] += 1
                 if tier == "NONE":
                     problems.append(f"hasm without proof: {name} ({o})")
-            out.write(f"{name}\t0x{start:08X}\t{size}\t{seg}\t{kind}\t{','.join(sorted(rules))}\t{o}\n")
+            if out:
+                out.write(f"{name}\t0x{start:08X}\t{size}\t{seg}\t{kind}\t{','.join(sorted(rules))}\t{o}\n")
 
     for seg in CODE_SEGS:
         c = byseg[seg]
         tot = c["c"] + c["hasm"] + c["asm"] + c["pad"]
+        if VERSION == "us":
+            other = f"other {c['asm'] + c['hasm_NONE']:,d}"
+        else:
+            other = f"{VERSION.upper()} asm (not yet matched) {c['asm']:,d} ({c['asm_n']})  other {c['hasm_NONE']:,d}"
         print(f"{seg:9s} {tot:9,d} B  C {c['c']:9,d} ({c['c_n']} funcs)  hasm proven {c['hasm_proven']:7,d} "
               f"({c['hasm_proven_n']})  hasm search {c['hasm_search']:5,d} ({c['hasm_search_n']})  "
-              f"nop pad {c['pad']:3d}  other {c['asm'] + c['hasm_NONE']:,d}")
+              f"nop pad {c['pad']:3d}  {other}")
+    if VERSION != "us":
+        tot = sum(byseg[g][k] for g in CODE_SEGS for k in ("c", "hasm", "asm", "pad"))
+        done = sum(byseg[g][k] for g in CODE_SEGS for k in ("c", "hasm"))
+        print(f"{VERSION.upper()}: {done:,d} of {tot:,d} code bytes ({100 * done / tot:.2f}%) are shared C or hasm")
     if problems:
         print("\n".join(problems))
         sys.exit(f"NOT fully accounted: {len(problems)} problem(s)")
-    print("OK: every function is matched C or hand-written asm with a recorded proof")
+    if VERSION == "us":
+        print("OK: every function is matched C or hand-written asm with a recorded proof")
+    else:
+        print(f"OK: every {VERSION.upper()} function is shared C, hand-written asm with a recorded proof, or "
+              f"{VERSION.upper()} asm of an object in unmatched.{VERSION}.txt")
 
 
 if __name__ == "__main__":

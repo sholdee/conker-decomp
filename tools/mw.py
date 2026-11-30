@@ -60,6 +60,55 @@ BIN = "build/conker.us.bin"
 
 TCD_SOCK = WS_ROOT / ".tcd.sock"
 
+# ---- the other versions (AGENTS.md, "Versions") ----
+# US is the main build (BIN above). Each other version with its own split of the code builds the same
+# shared sources in build/<v>/ (conker/Makefile). The land tools gate every one of them that this tree has
+# extracted: a contributor without that ROM gates US only, and CI gates them all.
+OTHER_VERSIONS = ("eu",)
+
+
+def version_bin(v):
+    return f"build/{v}/conker.{v}.bin"
+
+
+def version_sha(v, root=None):
+    return ((root or MAIN) / f"conker.{v}.sha1").read_text().split()[0]
+
+
+def version_inputs(v):
+    """The files of version v that splat reads (a change to them needs `make VERSION=v extract`)."""
+    return (f"conker.{v}.yaml", f"symbol_addrs.{v}.txt", f"unmatched.{v}.txt", f"undefined_syms.{v}.txt",
+            f"undefined_funcs.{v}.txt")
+
+
+def version_outputs(v):
+    """What `make VERSION=v extract` writes besides asm/<v>/ (gitignored; workspaces copy them)."""
+    return (f"conker.{v}.ld", f"undefined_syms_auto.{v}.txt", f"undefined_funcs_auto.{v}.txt")
+
+
+def gated_versions(root=None):
+    """The other versions that tree root can gate: their code bin is extracted and split."""
+    root = root or MAIN
+    return [v for v in OTHER_VERSIONS if (root / f"conker.{v}.bin").exists() and (root / f"conker.{v}.ld").exists()]
+
+
+def skipped_versions(root=None):
+    return [v for v in OTHER_VERSIONS if v not in gated_versions(root)]
+
+
+def gate_versions(root, splat=(), jobs=16):
+    """Rebuild every gated other version in tree root from scratch (splat first for the versions in
+    `splat`). Returns [(version, matches, output tail)]."""
+    out = []
+    for v in gated_versions(root):
+        if v in splat or splat is True:
+            run(f"make VERSION={v} extract 2>&1", root, timeout=1800)
+        (root / version_bin(v)).unlink(missing_ok=True)
+        r = run(f"make VERSION={v} -B -j{jobs} 2>&1", root, timeout=3600)
+        ok = sha1(root / version_bin(v)) == version_sha(v, root)
+        out.append((v, ok, r.stdout[-2500:]))
+    return out
+
 
 def clone_tree(src, dst):
     """Lean private copy of a conker/ tree: read-only dirs are symlinks to main, sources are
@@ -685,6 +734,13 @@ def cmd_land(a):
             restore()
             print(r.stdout[-3000:])
             sys.exit(f"LAND-FAIL: {', '.join(targets)} — main build does not match after merge; reverted")
+        bad = [(v, tail) for v, ok, tail in gate_versions(MAIN) if not ok]
+        if bad:
+            restore()
+            gate_versions(MAIN)
+            print(bad[0][1])
+            sys.exit(f"LAND-FAIL: {', '.join(targets)} — the {', '.join(v.upper() for v, _ in bad)} build does not "
+                     "match after merge (shared source: see CONTRIBUTING.md, \"Versions\"); reverted")
         total = sum(sizes[f] for f in landed)
         acc = subprocess.run([sys.executable, str(REPO / "tools" / "accounting.py")], capture_output=True, text=True)
         if acc.returncode:
