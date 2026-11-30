@@ -27,7 +27,8 @@ export interface TaskInfo {
   packedId: number;
   /** (packedId & 0x1FFFFFFF) + 1, the id script_findTaskIndex matches. */
   id: number;
-  /** packedId bits 29-31 (meaning unknown). */
+  /** packedId bits 29-31. Bit 31 (4): the debug task menu draws a "." line above the task
+   *  (src: game/Debug/TaskMenu/taskmenu.c, the only caller of script_getTaskPackedId). Bits 29-30 are never read. */
   idFlags: number;
   levelId: number;
   packedSpawnPoint: number;

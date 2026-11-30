@@ -4,6 +4,7 @@
 // t/3/<id>, t/1/<type>) with its own decode, so the scene stays small and the models load lazily.
 // docs/formats/levels.md is the spec.
 
+import type { ResolvedParts } from '../../runtime/attachments.ts';
 import type { Rgb } from '../../runtime/lights.ts';
 
 /** A 4x4 matrix in the game's MtxF order: m[row * 4 + col], points are row vectors (v' = v * M). */
@@ -108,6 +109,11 @@ export interface PlacedCharacter {
   interaction: string;
   partSet: number;
   partSetName: string;
+  /**
+   * collision_createPartSet(obj, spawn->partSet, 1.0f, 0) at spawn: the parts, resolved for the spawn state (anim 0)
+   * by runtime/attachments.ts. Absent without a part set.
+   */
+  parts?: ResolvedParts;
   uniqueId: number;
   flags: number;
   pose: CharacterPose;
@@ -219,4 +225,6 @@ export interface SceneSummary {
   objects: { total: number; drawn: number; hidden: number; skipped: number; reasons: Record<string, number> };
   /** records: the level's own (bank 0x0E); base: the non-player base records listed. */
   characters: { records: number; base: number; atLoad: number; scripted: number; skipped: number; reasons: Record<string, number> };
+  /** The parts of the part sets of the characters: characters with a set, parts shown at spawn, attachments, child objects, removed. */
+  parts: { characters: number; shown: number; attachments: number; children: number; removed: number };
 }

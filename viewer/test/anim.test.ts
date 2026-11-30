@@ -16,24 +16,25 @@ import { ALL, explorer, hasRom } from './roms.ts';
 const FORMATS = ['anim-clip', 'anim-table', 'vertex-morph'];
 const BANKS: Record<number, string> = { 0x02: 'anim-clip', 0x0a: 'anim-clip', 0x0f: 'anim-table', 0x13: 'vertex-morph' };
 /**
- * Bytes the decoder cannot claim (docs/formats/anim.md, "Anomalies"): the game never reads them either. Retail paths
- * [bank 02, character, entry]; ECTS has the 83 clip at entry 43 and four more short Conker entries (a non-zero
- * header[9] and frames entries with more frames than the header plays).
+ * The tables whose HitReaction pad +0x21 is not 0 (one byte each). The byte is dead (table.ts, docs/formats/anim.md
+ * "Anomalies") and counts as padding.
  */
-const UNCOVERED_CLIPS: [number, number, number, number][] = [[0x02, 33, 20, 2], [0x02, 82, 1, 1165]];
-const UNCOVERED_BY_VERSION: Record<string, [number, number, number, number][]> = {
-  us: [[0x02, 83, 37, 16]],
-  eu: [[0x02, 83, 37, 16]],
-  debug: [[0x02, 83, 37, 16]],
-  ects: [[0x02, 83, 43, 16], [0x02, 0, 310, 1], [0x02, 0, 311, 4226], [0x02, 0, 314, 1], [0x02, 0, 315, 6734]],
-};
-/** The anim tables whose HitReaction pad +0x21 is not 0 (one byte each, never read). */
 const PAD21_DEBUG = [0, 1, 2, 3, 4, 59, 117, 128, 130, 136, 144, 150, 152, 156, 157, 159, 160, 176, 177, 178, 180];
 const PAD21_TABLES: Record<string, number[]> = { us: [0, 128], eu: [0, 128], debug: PAD21_DEBUG, ects: PAD21_DEBUG };
-const uncovered = (ex: Awaited<ReturnType<typeof explorer>>, v: string): Record<string, number> => ({
-  ...Object.fromEntries([...UNCOVERED_CLIPS, ...UNCOVERED_BY_VERSION[v]].map(([b, c, e, n]) => [ex.retailId([b, c, e])!, n])),
-  ...Object.fromEntries((PAD21_TABLES[v] ?? []).map((t) => [ex.retailId([0x0f, t])!, 1])),
-});
+/** Clips with the early header layout (header.ts parseAnimHeader), as retail [bank 02, character, header entry]. */
+const EARLY_CLIPS: Record<string, [number, number][]> = {
+  us: [[82, 0]],
+  eu: [[82, 0]],
+  debug: [[82, 0]],
+  ects: [[0, 310], [0, 312], [0, 314], [21, 4], [24, 4], [30, 4], [82, 0]],
+};
+/** Clips with proven dead bytes (docs/formats/anim.md, "Anomalies"): the raptor clip's frame tails, 2/33/20's 0xC-0xD. */
+const DEAD_CLIPS: Record<string, [number, number, string][]> = {
+  us: [[83, 37, '8 frames have non-zero bytes past the 59'], [33, 20, 'header bytes 0xC-0xD are not 0']],
+  ects: [[83, 43, '8 frames have non-zero bytes past the 59'], [33, 20, 'header bytes 0xC-0xD are not 0']],
+};
+DEAD_CLIPS.eu = DEAD_CLIPS.us;
+DEAD_CLIPS.debug = DEAD_CLIPS.us;
 
 const f32 = (bits: number) => {
   const d = new DataView(new ArrayBuffer(4));
@@ -65,10 +66,50 @@ for (const v of ALL) {
         const c = rangeBytes(mergeRanges([...d.covered, ...(d.padding ?? [])].map((r) => ({ start: Math.max(0, r.start), end: Math.min(len, r.end) }))));
         if (c < len) short[a.id] = len - c;
       }
-      expect(short).toEqual(uncovered(ex, v));
+      // Every byte of every clip, table and morph is decoded or proven padding.
+      expect(short).toEqual({});
       expect(count['anim-clip']).toBeGreaterThan(v === 'ects' ? 5000 : 6000);
       expect(count['anim-table']).toBeGreaterThan(150);
       expect(count['vertex-morph']).toBe(69);
+    });
+
+    it('counts the dead bytes as padding only where they are proven dead', async () => {
+      const ex = await explorer(v);
+      for (const t of PAD21_TABLES[v]) {
+        const d = await ex.decode(ex.retailId([0x0f, t])!);
+        const hits = (d.value as AnimTableValue).table.hits;
+        expect(hits.filter((h) => h.pad21 !== 0).length, `table ${t}`).toBeGreaterThan(0);
+      }
+      for (const [c, e, what] of DEAD_CLIPS[v]) {
+        const d = await ex.decode(ex.retailId([0x02, c, e])!);
+        expect((d.value as AnimClipValue).dead.join('; '), `2/${c}/${e}`).toContain(what);
+      }
+    });
+
+    it('decodes the early-layout clips whole: step 1, descriptors from 0x8, every stored frame', async () => {
+      const ex = await explorer(v);
+      const early: string[] = [];
+      for (const a of ex.assets.values()) {
+        if (a.format !== 'anim-clip' || a.path![2] & 1) continue;
+        if (parseAnimHeader(ex.unpacked(a)).layout === 'early') early.push(a.id);
+      }
+      expect(early.sort()).toEqual(EARLY_CLIPS[v].map(([c, e]) => ex.retailId([0x02, c, e])!).sort());
+      for (const [c, e] of EARLY_CLIPS[v]) {
+        const d = await ex.decode(ex.retailId([0x02, c, e])!);
+        const cv = d.value as AnimClipValue;
+        expect(cv.header.layout).toBe('early');
+        expect(cv.header.step).toBe(1);
+        expect(cv.header.overrun).toBe(0);
+        expect(cv.header.frameBytes).toBe(cv.header.frameSize);
+        // Every frame the header counts is in the entry (the rest of it is zero fill), and the game would read them all.
+        if (cv.header.frameSize) {
+          expect(cv.playedFrames, `2/${c}/${e}`).toBe(cv.numFrames);
+          expect(cv.storedFrames - cv.numFrames).toBeLessThanOrEqual(1);
+        }
+        expect(d.warnings?.some((w) => w.startsWith('frames entry'))).toBeFalsy();
+        // No anim table of the ROM plays these clips.
+        expect(cv.uses).toEqual([]);
+      }
     });
 
     it('finds the quarter sine table in the game code', async () => {
@@ -131,7 +172,7 @@ for (const v of ALL) {
       const d = await ex.decode(ex.retailId([0x0f, 0])!);
       const t = (d.value as AnimTableValue).table;
       expect(t.entries.length).toBe({ us: 857, eu: 857, debug: 849, ects: 670 }[v]);
-      expect(d.warnings ?? []).toEqual(['hit 7: HitReaction pad +0x21 is not 0']);
+      expect(d.warnings ?? []).toEqual([]);
       // Every entry below 30000 names a header in bank 02 [0]; two of them (entries 569 and 846; ECTS: 569) have an
       // empty frames entry after it.
       const noFrames: number[] = [];

@@ -25,6 +25,7 @@ const LAYERS: { id: LayerId; label: string; title: string; dflt: boolean }[] = [
   { id: 'characters', label: 'Characters', title: 'Characters the spawn table creates at load (bank 0x0E), and player 1', dflt: true },
   { id: 'scripted', label: 'Scripted characters', title: 'Spawn records with removed = 1: a task spawns them later', dflt: false },
   { id: 'sky', label: 'Sky', title: 'The level\'s sky (LevelHeader.skyMode, bank 0x0D)', dflt: true },
+  { id: 'parts', label: 'Parts', title: 'The part sets of the characters (SpawnRecord.partSet): held props, hats, guns as attach_add and collision_createChildObject place them', dflt: true },
 ];
 const DEFAULT_OVERLAYS: OverlayId[] = [];
 const FILTERS: FilterMode[] = ['n64', 'bilinear', 'nearest'];
@@ -92,9 +93,13 @@ export default function LevelView(props: ViewProps<LevelScene>) {
     restoreCamera(vw.rig);
     setRig(vw.rig);
     const offStats = vw.onStats(setStats);
+    // The characters' part sets (formats/partsets): the rigs load their own models once the table is in.
+    void vw.content.loadParts(props.client).then((err) => {
+      if (err && alive) setLoading((l) => ({ ...l, errors: [...l.errors, err] }));
+    });
     if (init.selection) vw.select(init.selection);
-    // Each model goes through the viewer, which asks for a frame.
-    const jobs = levelModelJobs(v, vw.content).map((j) => ({ id: j.id, add: (m: DecodedModel) => (j.add(m), vw.requestRender()) }));
+    // Each model goes through the viewer, which asks for a frame (and outlines the selection again).
+    const jobs = levelModelJobs(v, vw.content).map((j) => ({ id: j.id, add: (m: DecodedModel) => (j.add(m), vw.contentChanged()) }));
     setLoading({ done: 0, total: jobs.length, errors: [] });
     loadLevelModels(props.client, jobs, () => alive, (done, errors) => setLoading({ done, total: jobs.length, errors: [...errors] }));
     return () => {
@@ -209,6 +214,7 @@ export default function LevelView(props: ViewProps<LevelScene>) {
     hiddenObjects: S.objects.hidden,
     characters: v.characters.filter((c) => c.atLoad && !c.skipped).length,
     scripted: S.characters.scripted,
+    parts: S.parts?.shown ?? 0,
     zones: v.zones.length,
     aim: v.aimPoints.length,
     links: v.linkGroups.length,

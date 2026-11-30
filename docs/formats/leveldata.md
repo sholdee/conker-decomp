@@ -252,7 +252,4 @@ none of the handlers read so far uses them as a character type.
 
 ## Open questions
 
-- `LevelHeader.unk4`/`pad20`/`pad22` and `CamPose.pad6` hold data that no US code reads. The debug and ECTS builds may
-  read them.
-- The meaning of TriggerZone data1-3 per zone type, and of `unk*` fields, beyond what the readers above show.
-- Placement index 7: written by the tools for 10 levels with identical contents, read by nothing.
+See [open-questions.md](open-questions.md#l2-other-level-questions).

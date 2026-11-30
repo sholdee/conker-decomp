@@ -245,7 +245,8 @@ export function cutsceneText(bytes: number[], codes: TextCodes, charset: number[
 
 /** EU runs the VI in PAL mode (osViModePalLan1, 50 retraces per second) but its bank 06 timing values
  *  equal the US ones in all 483 files. Unless EU code rescales gRawFrameTicks (not checked: the C in
- *  this repo is the US build), a tick there is 1/50 s and the 60/s seconds below are 20 % short. */
+ *  this repo is the US build), a tick there is 1/50 s and the 60/s seconds below are 20 % short.
+ *  See docs/formats/open-questions.md, C1. */
 export const EU_TIMING_NOTE =
   'assumes 60 ticks/s (unverified on EU: PAL VI retraces at 50/s and the tick values equal US; if gRawFrameTicks is not rescaled, real times are 1.2x longer)';
 

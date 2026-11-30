@@ -271,7 +271,8 @@ otherwise keeps the decoder's hidden parts (the shadow parts) hidden.
 **Lip sync.** While a voice stream plays, `cutscene_advanceTime` calls `face_processMessages`. This
 function applies each `L` cue of the stream (`docs/formats/voice.md`) to
 `movement_obj[gExpressionTarget]` through `face_applyScriptedExpression`. Cue 0 reverts the face, cue 1
-starts the scripted mouth cycle, and other cues call `face_setExpression`. Command 0x7E sets
+freezes it (the scripted mouth cycle that it starts never steps, see [voice.md](voice.md)), and other cues call
+`face_setExpression`. Command 0x7E sets
 `gExpressionTarget` to the object of its track. Before that, the target is 0, which is the player (spawn
 id 1). The stage puts each cue at `clip start + cue seconds × 60` and shows it as an expression of the
 target actor. These parts are not modelled:
@@ -373,6 +374,18 @@ Characters and objects are not drawn twice. `levelVisibilityAt` (`playback.ts`) 
 - Command 0x6D (`gCutsceneHideWorld`) hides the level display lists (`view_buildWorldDisplayList`).
 The commands are steps in time (`StageWorld`); the view lists the active ones under the stage.
 
+### Part sets
+An actor has its spawn record's part set from the start (`collision_spawnObject`), and the type 0xD events of its
+tracks create (action 0) and remove (action 1) sets, or set `seg6Id` / `seg7Id` of a set's first attachment to
+`D_80090214[texture]` (actions 2 and 3). `StageActor.partSets` holds both; `stage.ts:activePartSets` gives the sets at a
+tick and the tick each was created. Each frame the stage resolves them for the anim the actor plays
+(`runtime/attachments.ts`, with `gCutsceneStates[0] == 1`: the water and weapon hooks keep their parts) and poses
+them on the actor's bone matrices (`formats/partsets/pose.ts`): a held prop takes its anim from the actor's and its
+frame from the actor's frame (`attach_hookHeldProp`), another animated part runs from its creation tick (frames =
+ticks / ticks per frame). The parts that hide owner bones (Conker's hand models 0x8F and 0x90) collapse those bones of the actor.
+See [models.md](models.md), "Part sets and attachments". On US the cutscenes create 486 sets; Conker's hands (sets
+0x40 and 0x41) come in 105 cutscenes.
+
 ### Export: camera and actor motion (.glb)
 `gltf.ts` samples every game frame. The file has a camera node and, for each actor, a root node with one
 node per bone:
@@ -391,7 +404,7 @@ node per bone:
 - On every local ROM, every cutscene builds its stage. At the time of every channel key, the sampled
   state equals the key (29 199 keys on US). Every actor's `rootOffsetY` is its type's, the player record
   has the type `level_loadSpawnTable` gives it, and `shotAt` does not depend on what was asked before.
-- On US, EU and debug, at the start, the middle, the end and the start of every animation stretch, every
+- On every ROM, at the start, the middle, the end and the start of every animation stretch, every
   actor with a clip for its skeleton gets a pose, with the decoded model's bones as the view uses
   (17 274 poses on US), its root sits `scale_y × rootOffsetY` above its position, and it skins. Every
   world-object model decodes, every level part is in the level's model table, and every backdrop decodes.
@@ -401,33 +414,10 @@ node per bone:
 ## Versions
 - US and EU decode to the same structure (EU: 4 fewer type-6 events and one fewer type-0 event).
 - debug has 475 files, otherwise the same layout.
-- ECTS: same layout, uncompressed, in bank 07, 398 files.
+- ECTS: same layout, uncompressed, in bank 07, 398 files. Its stage resolves through the bank map like the others
+  (`ex.retailAsset`): 1,098 of its 1,101 actors get a model, 48 scenes get a level backdrop, and 24 spawn clips are
+  for another skeleton (the beehive, the boxes of level 12, the aerial bomb and two Conker clips of level 41).
 
 ## Open questions
-- Language numbers 0–4 (`gTextLanguage`): the C does not name them. EU has only language-0 subtitles
-  in this bank.
-- EU tick rate. EU sets a PAL VI mode (`osViModePalLan1` in `symbol_addrs.eu.txt`, 50 retraces per
-  second), and the end times of all 483 EU files equal the US ones. If EU code does not rescale
-  `gRawFrameTicks`, a tick on EU is 1/50 s and EU scenes run 1.2 times longer than the 60 ticks/s
-  times. The C in this repo is the US build, so this is not checked. The EU timeline keeps 60 ticks/s
-  and carries a `timingNote` (shown in the view, written in the JSON export and as a `NOTE` in the
-  WebVTT export; SRT has no comment syntax).
-- Playback: the game's ticks per frame in a cutscene (the playback shows the idealised 2; the game's
-  frames vary with load, 2 to 20 ticks, see `scheduler.c:sched_startGfxTask` under Clock), the sign of `math_mtxRotateRPY`'s
-  roll (taken from the asm's rows), the subtitle box position when the track's pitch and yaw are 0, and
-  the actor facing (`theta` = yaw + 180 through `math_mtxRotScaleF`) are not checked against a run of the
-  game. A dyntrace capture of `gCamShot`, `Actor.theta`, `AnimInstance.frame` and the view matrix in one
-  cutscene would settle them.
-- Playback does not model the vertex morphs (event type 4, lip-sync `morphTarget`), the scripted mouth
-  cycle, LODs, part sets, the type-5 effect commands (fades, particles, fog, iris), lights (type 4) or
-  billboards (type 5), the gameplay animation of an actor that was already in the level (anim 0 stands
-  in), `heightOffset`, and player types other than stat 0.
-- The debug ROM: in `t/6/12/8` the boxes (`MODEL_METAL_BOX`, `MODEL_GIANT_FEMALE_BOX`) play clip
-  `t/2/21/10`, which has 4 bones, on 5-bone models, so they stand in the bind pose there.
-- ECTS bank 06 (37 entries, not SeqFiles): identify it.
-- The `interp` values other than 0 and 1, and the leftover bytes in the header events, may be tool
-  leftovers; the game ignores them.
-- On a curved segment `cutscene_getTrackHeading` takes start − end of the arc sample, on a straight
-  one end − start. The port keeps this; it may be balanced by the `+ 180` in
-  `cutscene_applyObjectTrack`.
-- Types 5 and 6 of `SeqTrackInfo` do not occur, so their channel meanings come only from the C.
+
+See [open-questions.md](open-questions.md#cutscenes).

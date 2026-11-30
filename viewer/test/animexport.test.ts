@@ -158,6 +158,7 @@ for (const ver of ALL) {
         expect(users.every((n) => n.skin === 0)).toBe(true);
         if (users.length) skinned++;
         expect(finite(glb, j), a.id).toBe(true);
+        expect(normalError(glb, j), `${a.id}: NORMAL accessors must be unit length`).toBeLessThan(0.01);
         // The animated export, once per distinct skeleton (anim table, clip bank and bone table).
         if (!users.length || !v.anims) continue;
         const key = skeletonKey(v);
@@ -288,6 +289,7 @@ describe.skipIf(!hasRom('us'))('glTF normals (US)', () => {
     const ex = await explorer('us');
     for (const id of ['t/4/0', 't/4/1', 't/9/25']) {
       const a = ex.asset(id);
+      expect(a, id).toBeDefined();
       if (!a) continue;
       const v = (await ex.decode(a)).value as DecodedModel;
       const glb = modelGlb(v, id);

@@ -921,7 +921,7 @@ function scanDataTables(
  * non-empty bank-00 file holds whole frames of frameSize bytes, at least frameCount of them, and all but a few
  * exactly frameCount (sprite_loadParticleTextures, levelsprites.c: the file is decompressed whole and its
  * first frameCount frames of frameSize are drawn). In US, EU and debug every file is exact. ECTS files 17 and 18
- * hold 6 and 8 frames where its table says 5 (the extra frames are never drawn).
+ * hold 6 and 8 frames where its table says 5 (no ECTS level loads either file; see decodeParticle).
  */
 function findParticleTexInfos(ex: Explorer, d: Uint8Array): { at: number; list: ParticleTexInfo[] } | undefined {
   const COUNT = 69;

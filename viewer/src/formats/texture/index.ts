@@ -175,7 +175,29 @@ export interface ParticleValue {
   frames: Image[];
   /** Whole frames stored after the frameCount that gParticleTexInfos gives (ECTS 17, 18): never drawn. */
   extraFrames?: Image[];
+  /** False when no level's particle slot list names this file, so the game never loads it. */
+  inUse: boolean;
   summary: string;
+}
+
+/**
+ * The bank 00 ids that some level's particle slot list (bank 0C [level][10]) names.
+ * src: game/Sprite/LevelSpriteSetup/levelspritesetup.c:sprite_initParticleSlots (rom_loadPathInto of 15
+ * ParticleResource into gParticleSlotResources) and sprite_loadParticleTextures: rom_findPath(&size, 2, 0, id) with
+ * id = gParticleSlotResources[i].id is the only read of bank 00 in the game (docs/formats/textures.md, "Particle
+ * sprites").
+ */
+function particleIdsInUse(ex: Explorer): Set<number> {
+  return ex.memo('particle:idsInUse', () => {
+    const ids = new Set<number>();
+    for (const a of ex.assets.values()) {
+      if (a.bank !== 0x0c || a.path?.length !== 3 || a.path[2] !== 10) continue;
+      const b = ex.unpacked(a);
+      // rom_loadPathInto(gParticleSlotResources, 0x3C, ...): at most 15 records are read.
+      for (let o = 0; o + 4 <= Math.min(b.length, 0x3c); o += 4) if (u16(b, o) !== 0xff) ids.add(u16(b, o));
+    }
+    return ids;
+  });
 }
 
 /**
@@ -201,23 +223,30 @@ function decodeParticle(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<
   }
   const warnings: string[] = [];
   const used = p.frameCount * p.frameSize;
-  // Whole frames past frameCount: decoded for the view, not counted as covered (the game never draws them).
+  const inUse = particleIdsInUse(ex).has(id);
+  // Whole frames past frameCount (ECTS 17 and 18): decoded for the view. They are dead data only when no level's
+  // slot list names the file: then sprite_loadParticleTextures never loads it. A loaded file could show them, because
+  // sprite_scatterParticles87 / 8 / 33 replace the slot's frame count (levelspritesetup.c), so a used file with
+  // extra frames stays uncovered with a warning.
   const extraFrames: Image[] = [];
   for (let f = p.frameCount; (f + 1) * p.frameSize <= bytes.length && bytes.length % p.frameSize === 0; f++) {
     extraFrames.push(flipRows(decodeColourI4(blockLoad(bytes, f * p.frameSize, p.frameSize, w * 2), 0, w, h)));
   }
-  if (extraFrames.length) {
+  let deadFrames: Range[] | undefined;
+  if (extraFrames.length && !inUse) {
+    deadFrames = [{ start: used, end: used + extraFrames.length * p.frameSize }];
+  } else if (extraFrames.length) {
     warnings.push(
-      `${extraFrames.length} more whole frame(s) after the ${p.frameCount} that gParticleTexInfos gives; sprite_setupParticleSlot draws only those (the rest is left uncovered)`,
+      `${extraFrames.length} more whole frame(s) after the ${p.frameCount} that gParticleTexInfos gives, in a file that a level uses (left uncovered)`,
     );
   }
   // A few entries are stored without rzip (US: 40-45) although sprite_freeTypeTextures always inflates the file.
   if (!asset.compressed) warnings.push('stored uncompressed; the game passes every particle file to boot_decompress');
   if (bytes.length < used) warnings.push(`file is ${bytes.length} bytes, gParticleTexInfos says ${used}`);
   if (w * h * 2 + (w * h) / 2 !== p.frameSize) warnings.push(`frame size ${p.frameSize} is not 2.5 bytes per texel of ${w}x${h}`);
-  const acc = extraFrames.length ? { covered: [{ start: 0, end: used }] } : account(bytes, used, warnings);
+  const acc = extraFrames.length ? { covered: [{ start: 0, end: used }], ...(deadFrames ? { padding: deadFrames } : {}) } : account(bytes, used, warnings);
   return {
-    value: { id, info: p, w, h, frames, ...(extraFrames.length ? { extraFrames } : {}), summary: `RGBA16+I4 ${w}x${h} x${p.frameCount} frames` },
+    value: { id, info: p, w, h, frames, ...(extraFrames.length ? { extraFrames } : {}), inUse, summary: `RGBA16+I4 ${w}x${h} x${p.frameCount} frames` },
     ...acc,
     warnings: warnings.length ? warnings : undefined,
   };

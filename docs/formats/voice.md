@@ -94,11 +94,13 @@ Every cue in the ROMs is 8 bytes plus the NUL:
 - expression 0: ends the scripted mode and sets expression 0 over 10 ticks;
 - expression 1: freezes `expressionTimer` (0xFFFE) and sets mode 2. In mode 2 `face_updateScripted`
   steps the actor's `morphTarget` in order through `gScriptedExpressionCycle` {0, 1, 2, 3, 4}, each
-  for a random 4–10 ticks, but only while `D_800427F0 > 1000` (which nothing seems to set, see the
-  open questions);
+  for a random 4–10 ticks, but only while `D_800427F0 > 1000`. Nothing sets it, so mode 2 never steps:
+  the only accesses to `D_800427F0` in the US build are the two reads and the clear in
+  `face_updateScripted` (`viewer/scripts/triage/xref.ts ../conker/build D_800427F0`: two `lw`, one `sw`, all in
+  `scriptedexpression.c.o`; `mp3stream.c` only defines it);
 - expression ≥ 2: `face_setExpression(actor, expression, d)` with `d` clamped to 1–20;
 - an actor with no expression table: mode 1 when the expression is not 0 (`levelMode` follows
-  `D_800427F0 < 1000`), off otherwise.
+  `D_800427F0 < 1000`, so it is always 0), off otherwise.
 
 The expression index is into the speaking character's expression table (`ExpressionRecord[]` in front
 of the model definition, `face_getExpressionRecord`, `game/Face/Expression/expression.c`). The
@@ -227,14 +229,4 @@ Proposals only; the C is not changed here.
 
 ## Open questions
 
-- Who writes `D_800427F0` (read and cleared in `scriptedexpression.c`, compared with 1000)? No C or
-  `.s` file writes it; perhaps nothing does, and modes 1 and 2 never trigger.
-- Cue byte 2 (1 or 2) and byte 1 (`:`) are not read by the C. Byte 2 may tell two speakers apart.
-  In US it is 2 only in tracks 4, 9 and 10 (19 cues), the same three tracks that hold all 7
-  expression-1 (byte 3 = 2) cues; 6 of those 7 have byte 2 = 2.
-- The meaning of the expression numbers per character (the model definitions' expression tables).
-- How ECTS maps track ids to bank 0x17.
-- How the tool made the stream tails: why a byte-reversed copy, why its source often starts 2,040
-  bytes before the end of the file, and what the few unmatched bytes are.
-- Whether ECTS really decoded from the `gMp3HuffCodes` lists in its game block (no ECTS code is
-  decompiled).
+See [open-questions.md](open-questions.md#audio-and-voice).

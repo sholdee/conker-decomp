@@ -18,7 +18,9 @@ import { model } from './model/index.ts';
 import { anchorset, attachmodel, levelmodels, modelasset, swarmmodel } from './modelasset/index.ts';
 import { modeldef } from './modeldef/index.ts';
 import { pathgraph } from './pathgraph/index.ts';
+import { partsets } from './partsets/index.ts';
 import { PROTO_FORMATS } from './proto/index.ts';
+import { pagetable, romheader } from './rom/index.ts';
 import { savedata } from './savedata/index.ts';
 import { taskScript, taskTable } from './script/index.ts';
 import { spawnPaths, spawnRecords, spawnSounds } from './spawn/index.ts';
@@ -53,6 +55,7 @@ export const FORMATS: FormatModule[] = [
   // fonts and text (font region, game .data font, banks 1A, 1C)
   font as FormatModule,
   fixedfont as FormatModule,
+  partsets as FormatModule,
   contexttext as FormatModule,
   menutext as FormatModule,
   // scripts and the small data banks (07, 08, 0E, 10, 12, 14, 18, 19, 1B)
@@ -72,5 +75,8 @@ export const FORMATS: FormatModule[] = [
   // code and RSP microcode disassembly (fixed/init, game/code, game/data, debugger, ucode)
   code as FormatModule,
   ucode as FormatModule,
+  // the cartridge header (fixed/header) and the game code page table (game/header)
+  romheader as FormatModule,
+  pagetable as FormatModule,
   raw,
 ];

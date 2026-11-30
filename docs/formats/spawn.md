@@ -90,8 +90,4 @@ All four ROMs decode with full coverage and no warnings (69 + 69 + 17 files). EC
 
 ## Open questions
 
-- `removed` is 1 in most records of the files (861 of 962 on US). It seems to mean "spawned only when a
-  task asks" (`script_spawnActor` clears it). Not confirmed at run time.
-- `flags`, `unk10`, `unk12`, `unk14`, `family`, `intelwalk` meanings beyond the header notes.
-- The heading tick assumes angle 0 faces +Z and grows towards +X; not checked against the movement code.
-- The base records in the debugger segment (`D_1A33F0`) are not decoded here.
+See [open-questions.md](open-questions.md#l2-other-level-questions) and, for the heading tick, [open-questions.md](open-questions.md#l1-angle-conventions).

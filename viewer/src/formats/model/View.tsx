@@ -19,10 +19,11 @@ import { withRenderModeTable } from '../../runtime/rendermode.ts';
 import { applyRuntimeFrame } from './applyframe.ts';
 import { RuntimePanel, type LightMode } from './RuntimePanel.tsx';
 import { AnimList, AnimTransport, linkedAnim } from './AnimPlayer.tsx';
+import { PartsPanel } from './PartsPanel.tsx';
 
 /** Pushes a run-time frame into the viewport: slot textures, tile offsets, colours and lights. */
 function applyFrame(viewer: ModelViewer, v: DecodedModel, f: RuntimeFrame, lightMode: LightMode) {
-  applyRuntimeFrame(viewer.built, v, f, lightMode);
+  applyRuntimeFrame(viewer.built, v, f, lightMode, (l) => viewer.setLights(l));
   viewer.requestRender();
 }
 
@@ -366,6 +367,10 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
             ))}
         </div>
         <div class="mv-scroll">
+          {/* Always mounted: its rig draws the parts whatever tab is open. */}
+          {v.kind === 'character' && props.asset.path && (
+            <PartsPanel v={v} type={props.asset.path[1]} client={props.client} assetId={props.asset.id} viewer={() => viewer.current} ready={rig} open={props.open} visible={tab === 'parts'} />
+          )}
           {tab === 'parts' && (
             <>
               {v.parts.map((p) => (

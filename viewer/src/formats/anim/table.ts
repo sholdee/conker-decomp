@@ -61,6 +61,8 @@ export interface HitReaction {
   yVelocity: number;
   gravity: number;
   unk20: number;
+  /** HitReaction.pad21: never read (proven dead; counted as padding whatever it holds). */
+  pad21: number;
   immunity: number;
   flags: number;
 }
@@ -197,10 +199,19 @@ export function decodeAnimTable(b: Uint8Array): { table: AnimTable; covered: Ran
         yVelocity: f32(b, p + 0x18),
         gravity: f32(b, p + 0x1c),
         unk20: b[p + 0x20],
+        pad21: b[p + 0x21],
         immunity: b[p + 0x22],
         flags: u16(b, p + 0x24),
       });
-      for (const [s, e] of [[1, 4], [0xb, 0xc], [0x11, 0x14], [0x21, 0x22], [0x23, 0x24], [0x26, 0x28]]) {
+      // HitReaction.pad21 (include/structs.h: u8 unk20 at 0x20, u8 pad21, u8 immunity at 0x22) is dead whatever it holds:
+      // no C names it, and the readers (actormotion.c: actor_applyHit, actor_resolveHit, actor_testAttack,
+      // actor_hitScripted, actor_startKnockback; the handlers get only the u8 reaction kind) load 0x20, 0x22 and 0x24 but
+      // never 0x21. In the game code from 0x15059000 to 0x15060000 (the actor code of every version) the only loads at
+      // offset 0x21 are the US ones of actor_moveHorizontal and actor_updatePlayerControls (fields of Actor.mv, an ActorCtl) and
+      // their debug and ECTS counterparts (docs/formats/anim.md, "Anomalies"). The other pads count as padding when 0.
+      pads.push({ start: p + 0x21, end: p + 0x22 });
+      padding.push({ start: p + 0x21, end: p + 0x22 });
+      for (const [s, e] of [[1, 4], [0xb, 0xc], [0x11, 0x14], [0x23, 0x24], [0x26, 0x28]]) {
         pads.push({ start: p + s, end: p + e });
         if (!isFill(b, p + s, p + e, 0)) warnings.push(`hit ${i}: HitReaction pad +0x${s.toString(16)} is not 0`);
       }

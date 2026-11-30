@@ -1,0 +1,364 @@
+# Open questions
+
+This is the one list of what is still not known about the formats and the run-time state that Conker Explorer shows.
+It replaces the "Open questions" sections of the format docs and the open questions in the workers' findings
+(triage of 2026-11-29). Each item has a class, the evidence so far and the next step:
+
+- **(c) experiment**: a run of the game settles it. The step is a `tools/dyntrace` run (probe rows are in the format
+  of `tools/dyntrace/probes.tsv`: function, where, tag, expressions).
+- **(d) research**: it needs more reading of the decomp, a disassembly of a version that has no C (EU, debug, ECTS),
+  or new code in the explorer. The effort is an estimate.
+- **(e) closed**: it cannot be answered from our evidence, or the answer would change nothing in the explorer. The
+  reason is given.
+
+Evidence comes only from this repository's decomp, the ROMs and runs of the game. Two scripts help:
+`viewer/scripts/triage/xref.ts` lists the relocations of the build's objects that name a symbol (who loads, stores or
+calls it), and the other scripts in `viewer/scripts/triage/` measure the ROMs (run them through `scripts/heavy.sh`).
+
+The answers that the triage found are in the format docs. They are listed at the end, under "Answered".
+
+## The ten that matter most
+
+Ranked by what they change in the explorer's correctness or coverage.
+
+| # | item | class | effect |
+|---|---|---|---|
+| 1 | [Guessed textures](#t1-the-guessed-textures) | d | 496 US texture files (6.4%) are shown with a guessed format and count as not covered |
+| 2 | [Level lights that the zone table does not give](#r1-level-lights) | d, c | level scenes are 10 to 22 (of 255) away from the game's frames in two of the three fidelity scenes |
+| 3 | [EU tick rate](#c1-eu-tick-rate) | d | every EU cutscene time, subtitle export and playback may be 1.2 times too short |
+| 4 | [Clips with another bone count](#a1-clips-with-another-bone-count) | d | 31 US and EU anim table entries, 3 props and the debug boxes are skipped or stand in the bind pose |
+| 5 | [Cutscene camera and actor conventions](#c2-cutscene-conventions) | c | roll sign, actor facing, subtitle box and ticks per frame of the playback are not checked |
+| 6 | [Block loads with a dxt that does not fit the tile](#t2-block-loads-with-a-foreign-dxt) | d | 16 US display-list textures may be read with the wrong row order |
+| 7 | [World fog](#r2-world-fog) | d | the fog range of every level object drawn with `G_FOG` is not known |
+| 8 | [Angle conventions of camera poses and spawn headings](#l1-angle-conventions) | c | the camera-pose glyphs, spawn heading ticks and the horror-intro sky may be mirrored |
+| 9 | [Script opcode meanings](#s1-script-opcode-meanings) | d | the script listings show numbers, not names, for most commands |
+| 10 | [Weak readings on EU, debug and ECTS](#t3-weak-readings-on-the-other-versions) | d | 380 to 454 readings per version are shown but not counted, because the load proofs exist for US only |
+
+## Textures
+
+### T1. The guessed textures
+**(d)**. The load census (`evidence/census.ts`, [textures.md](textures.md), "Load census") did the dyntrace run that
+this item asked for, over every level, the front end, the pause menu and the matches. With the evidence modules,
+501 of the 1000 guessed US textures are counted now. 496 are still guessed (1,269,349 bytes); 485 of them are proven
+never loaded and have no reading. The structure tests read only CI images and mip chains.
+Next: a structure test for the other formats (RGBA16, RGBA32, IA, I), with its own calibration on the textures that
+the game describes. A byte-identical copy in a version that is not checked yet is another route.
+
+### T2. Block loads with a foreign dxt
+**(d)**, about 2 hours. 16 US display-list block loads have a non-zero dxt that does not match the tile's line (for
+example dxt 132, about 15.5 words, with a 4-word line), so the RDP swaps odd *load* lines that are not tile rows.
+The index reads these textures as linear. `blockLoad` (used for the particles) already simulates such a load.
+Next: run the 16 loads through `blockLoad` and the tile read, and compare the two readings by their noise score. A
+fix changes pixels, not coverage; add a test that pins one of the 16.
+
+### T3. Weak readings on the other versions
+**(d)**, about a day. A reading that only a twin, a prototype or a structure test decides counts only with a proof
+that the game never draws the texture. The census proves that from the US decomp and US traces, so EU, debug and
+ECTS show such readings and count none (EU 381, debug 392, ECTS 454). The EU code is close to the US code.
+Next: compare the two code blocks function by function to carry the call-site list to EU, then give the census the
+EU ids of the code constants (`CODE_TEXTURE_IDS` has most of them).
+
+### T4. 0xEBF: half a file
+**(c)**. `D_80091858 = {0xEBF, 1, 0, 64, 64, I4}` (`texturetables.c`) reads 2048 bytes; the file holds 4096. It is
+`gEffectAnimTextures[62]` (`objectlist.c`). The code proves only the first half, so the file stays guessed.
+Next: find the effect that draws entry 62 and log its load: a probe on `sprite_loadDescFrame` with
+`tex == &D_80091858` (tag `u901`, values: frame, the tile's width and height).
+
+### T5. Other texture questions
+- **(c)** Ten character texture-table entries are loaded or loadable, and no tile reads them ([textures.md](textures.md),
+  the table of what is still guessed). A dyntrace probe on the display list of the actor that binds them can give
+  the tile (kind `trace`).
+- **(c)** The menu runs of the census sweep use the container command by hand. An `--input` for the `attract`
+  scenario of `dyntrace.sh` can replace that.
+- **Answered:** the cutscene part-set binds (`D_80090214`) are evidence now (`evidence/named.ts`): 0x1063 and 0x1C0C
+  are `dl-runtime`, and 0x1064 and 0x1065 are proven never loaded.
+- **(d)** The other writers of `Actor.swapTexture` (`actorexplode.c`, the multiplayer team colours, the cutscene
+  events) are assumed to store texture-table indices, as `actor_bindSwapTextures` reads them. Porting them would turn
+  `dl-table` readings into `dl-runtime` evidence. About 3 hours.
+- **(d)** Debug and ECTS: the bank-9 numbers of the `CODE_BINDS` models come from comparing files, not from code;
+  ECTS has no `texturetables.c` layout that the C explains ([containers.md](containers.md)). Needs a disassembly of
+  the debug build's texture binds. About a day.
+- **(d)** Conker's microcode commands 0x10-0x1F (and the vertex-colour-like words after them) are treated as "draw
+  here"; their encoding is not decoded. The microcode harness (`src/gfxrsp/`) can run them; about a day.
+- **(e)** Why some mip chains stop early (32x64 CI4 at 2x4, 64x32 CI4 at 1x1): a property of Rare's tools. The
+  decoder reads what the tiles load.
+- **(e)** `ringeffect.c` loads `gEffectTextures[67]` as a CI4 mip chain under an IA4 render tile. Its `TextureDesc`
+  decides the texture already; the mixed tile setup changes only how a ring would sample it.
+- **(e)** Real ambiguities such as tex 1645 (CI8 32x66 twice, 48x44 once): the pick follows the use counts and is
+  flagged. A T1 run would settle them as a side effect.
+- **(e)** A separate coverage figure for guessed bytes needs a field in core `Decoded`; it would change the report,
+  not the knowledge. Decide when the coverage report is redesigned.
+- **Answered:** ECTS particle files 17 and 18 hold 6 and 8 frames where its `gParticleTexInfos` says 5. No ECTS level
+  loads either file, so the extra frames are proven dead data ([textures.md](textures.md), "ECTS files 17 and 18").
+- **(e)** The last column of a 2D sprite with a border (`beam_showFadeSprite`) loads `w * h` texels while the render
+  tile reads rows a whole word long. The files are stored at the rounded width, so the reading counts the whole file;
+  nothing is left to find.
+- **(e)** Particle segment binds (`modelparticle.c:particle_bindSegmentTexture`) are not ported: they can bind only
+  first ids of `gEffectTextures` entries, which the desc scan already decides.
+
+## Rendering
+
+### R1. Level lights
+**(d)** about 2 days, then **(c)**. The level view gives every vertex all the level's world lights; the game gives a
+mesh and each object the ten nearest to the camera's target (`light_pickLights`). Light callbacks
+(`levellights.c:light_runCallback`: flicker, pulse) are not run, script-switched lights are not made, and some point
+lights are not in the zone table at all: three white lights of radius 12 in `LEVEL_W2_LAB`, and in
+`LEVEL_W2_OUTSIDE_MOLEHOLE` a moving white light of radius 79-88 and two of colour 255, 232, 178, radius 7
+([gfx-ucode.md](gfx-ucode.md), [runtime.md](runtime.md), `tools/fidelity/README.md`, "What is left").
+Next: port the ten-nearest pick and `light_runCallback` (read the callbacks first). For the missing lights, find
+their maker: `light_allocPointLight` is the allocator (`light.h`; `light_createPointLight`, `func_1515D5AC` and
+the `light_create*` effects call it). Probe `light_createPointLight` and `func_1515D5AC` at entry, tag `u902`, values
+`dyn_caller(); radius; r; g`, in `L` runs of the two levels.
+
+### R2. World fog
+**(d)**, about 2 hours. `gfx_drawObject` sets `G_FOG`, but no C sets `G_MW_FOG` (no `gSPFogPosition`; the only
+`gMoveWd` calls are in `pointlight.c`). `fog.c` computes `gFogNear`, `gFogFar` and the colour.
+Next: count `G_MOVEWORD` index 8 in every ROM display list (the `dl.ts` statistics), and read the microcode's default
+fog words in DMEM with the `src/gfxrsp/` harness. Then the fog factor that the stock code puts in alpha (442
+vertices) can be compared.
+
+### R3. Other rendering questions
+- **(d)** Local ambient and directional zones (types 15, 24) are not applied to actors; an actor's lights depend on
+  where it stands (`light_pickLights` with mask 2). Exact for the level meshes. Part of R1.
+- **(d)** The clipper, `G_BRANCH_Z`, `G_CULLDL`, `G_MODIFYVTX` and texture rectangles were not compared with the
+  microcode. No model display list uses the last five. About half a day with `scripts/gfx-ucode.ts`.
+- **(d)** What microcodes A, B and C of the code block are for (text 0x1718, 0x1710, 0x1730 bytes). No C references
+  them below `gUcodeRomTable`'s offsets ([code.md](code.md)). Running them on the RSP harness would show what
+  commands they take. About a day.
+- **(e)** Stale normals: a lit display list without `G_MOVEMEM` 14 takes x and y of its normals from the draw
+  before it. It shows only on objects with status bit 2 near a point light; the renderer follows the microcode.
+- **(e)** The model view has no level around a character, so it shows the default lights. That is a choice of the
+  view, not a gap in the knowledge.
+
+## Cutscenes
+
+### C1. EU tick rate
+**(d)**, about 3 hours. EU sets a PAL VI mode (`osViModePalLan1`, 50 retraces a second) and the end times of all 483
+EU files equal the US ones. US `gFrameTicks` is the raw retrace count (`scheduler.c:sched_startGfxTask`, then
+`mainloop.c:game_updateFrameTiming`). If EU does not rescale it, an EU tick is 1/50 s. The EU timeline keeps 60
+ticks/s and carries a `timingNote`.
+Next: find EU's `sched_startGfxTask` and `game_updateFrameTiming` by signature in the EU code (the US bytes with the
+addresses masked) and compare the constants and the retrace counting.
+
+### C2. Cutscene conventions
+**(c)**, about 3 hours. Not checked against a run: the sign of `math_mtxRotateRPY`'s roll (taken from the asm's
+rows), the actor facing (`theta` = yaw + 180 through `math_mtxRotScaleF`), the subtitle box position when the
+track's pitch and yaw are 0, the heading on a curved segment (`cutscene_getTrackHeading` takes start − end there, end
+− start on a straight one), and the game's ticks per frame (2 to 20, `sched_startGfxTask`; the playback shows 2).
+Next: one cutscene with probes on `cutscene_applyObjectTrack` (entry: `target->theta; target->xpos; target->zpos`)
+and on `sched_startGfxTask` (`gSchedRetraceCount`), plus the view matrix from `camera_buildViewMatrix`; replay the
+same ticks in the stage and compare.
+
+### C3. Other cutscene questions
+- **(c)** An actor that is already in the level at the start (`actor_findOnPath != NULL`) keeps its gameplay
+  animation; the stage shows anim 0 at frame 0. Log `AnimInstance` of those actors at the cutscene start.
+- **(d)** Not modelled in playback: the vertex morphs (event type 4, lip-sync `morphTarget`), LODs, the type-5
+  effect commands (fades, particles, fog, iris), lights (type 4), billboards (type 5), `heightOffset`. Each is a port
+  of a few hundred lines of C.
+- **(d)** One type-2 track on US (two on ECTS) matches no spawn record; it probably names an actor spawned at run
+  time. Find it by listing the track's `targetId` against `script_spawnActor` calls of that scene.
+- **(d)** The language numbers 0-4 (`gTextLanguage`, `gSettings[10]`) are not named in the C. The debug ROM has all
+  five languages; reading its language menu text would name them (half an hour; no text goes into git).
+- **(e)** WMP levels: the player's character comes from the multiplayer setup (`player_getStat`); the stage assumes
+  stat 0. Correct for the single-player scenes, and the multiplayer setup is a choice, not data.
+- **(e)** Two closes before the box shows again would merge into one page advance (`TEXTBOX_CLOSE` is one bit). The
+  event spacing in the data makes this unlikely; nothing in the explorer depends on it.
+- **(e)** The `interp` values other than 0 and 1 and the leftover bytes of the header events: the game ignores them
+  (tool leftovers).
+- **(e)** `SeqTrackInfo` types 5 and 6 do not occur in any ROM; their channel meanings come from the C.
+
+## Animation
+
+### A1. Clips with another bone count
+**(d)**, about 2 hours. The game sizes the matrices from the model (`objectupdate.c:actor_updateObject`:
+`count = actor_getBoneMatrixCount(id)`, then `anim_buildBoneMatrices(..., gModelBones[id], count, ...)`), not from the
+clip. The explorer skips a clip whose bone count differs: 31 entries on US and EU (Conker's `anim 0x144` plays a
+32-bone clip on 28 bones), the one-bone props 0x13, 0x4D and 0x83 (clips of 4, 8 and 6 bones), and on debug
+`t/6/12/8`, where the boxes play the 4-bone clip `t/2/21/10` on 5-bone models.
+Next: read how `actor_loadAnimFrames` fills the frame buffer when the clip has more or fewer bones than the model
+(what the extra bones read). If the game is well defined, evaluate those clips with the model's count and add them
+to the anim test.
+
+### A2. Other animation questions
+- **(c)** The 0x10 + 0x80 path of the anim table (only clip 2/22/18, `MODEL_UGA_BUGA_BLUE_HEADGEAR`) is checked only
+  by reading. Force that actor's anim in a level where it spawns and log `AnimInstance` (a probe on a non-player
+  actor index).
+- **(d)** Names for anim ids: the C has only literal ids at its call sites (`timedevent.c` 0x38, `movement.c` 0xD6).
+  A table for the player is possible from the call sites (about a day); for the other models it would be a guess.
+- **(e)** Debug model 0x68 has an anim table (0F [0x68]) but no clip bank (02 [0x68]): a dropped character whose clips
+  were left out of that build. Nothing can play it.
+- **(e)** `spawn.c` loads `animBankTable` only when `gModelAnimCounts[baseCharacterType] != 0` (the base type's count,
+  not the model's). The base type's table is always loaded first in practice, so the explorer does not model it.
+
+## Models and part sets
+
+- **(d)** Which code gives which actor a part set by number (the player's items in `actoractions.c`, `movement.c`)
+  is not tabled. The model view lists every set; a table would say which ones the game uses for a character. About
+  half a day of reading call sites of `collision_createPartSet`.
+- **(d)** `ModelAsset.unk18`, the two leading `materials` words of a level mesh and the meaning of a material word.
+  Start from the collision code that reads `materials` (`floorMaterial`). About half a day.
+- **(d)** Bone record byte 3 ([models.md](models.md), "Bones"). Neither `bonematrices.s` nor `bonemtxeval.s` loads
+  offset 3 through the record pointer `$t0` (they load bytes 1 and 2 and the offset at 4-0xC). Byte 0 is not loaded
+  through `$t0` either, so the parent walk uses another register: trace it (about an hour) before calling byte 3
+  unused.
+- **(d)** The two undecoded blocks of bank 04. About half a day.
+- **(e)** `ModelAttachment.unk15` (from `PartDef.unk4`) is written by `attach_add` and never read (`attachment.c`).
+- **(e)** The usage score of the model sheet counts a base-table record once for each level that loads the table, so
+  0x35 comes first. That is a presentation choice (`usageScore` in `facts.ts`). (0x35's own record in
+  `LEVEL_GENERIC_CUTSCENES`, which `frontend.c` loads as a level, is listed as a level record.)
+- **(e)** ECTS bank 09: 61 of its 422 models have no US id (`instance.ts` `BANK09_IDS`), so an attachment among them
+  gets no game-logic runtime; US 0x39, 0x9C, 0x9F, 0xA3 and 0xA5 have no ECTS model. Without ECTS code the ids
+  cannot be mapped further.
+
+## Levels, level data, spawns and paths
+
+### L1. Angle conventions
+**(c)**, about 2 hours. The camera-pose glyph draws `CamPose` yaw about +Y from +Z and pitch about the local x axis
+(`level/overlays.ts`); the spawn heading tick assumes angle 0 faces +Z and grows towards +X ([spawn.md](spawn.md));
+the horror-intro sky turns by +119 degrees about +Y. `spawn.c` sets `theta = (angle + 0x4000) * 360 / 65536`.
+Next: in one level, log `cameracommands.c` eye and target for a known `CamPose` and the position and `theta` of a
+walking actor over a few frames (`actor_updateObject` entry: `actor->xpos; actor->zpos; actor->theta`). The direction
+of motion fixes the heading convention; the eye-target vector fixes the pose's.
+
+### L2. Other level questions
+- **(d)** `TriggerZone` data1-3 per zone type, and the `unk*` fields beyond what the handlers show. Read each zone
+  type's handler. Until then it is not proven that no zone type stores a `CharacterType` (none of the handlers read so
+  far does). About a day.
+- **(d)** `LevelHeader.unk4`, `pad20`, `pad22` and `CamPose.pad6` hold data that no US code reads. The debug and ECTS
+  builds may read them; that needs their disassembly.
+- **(d)** Base record 4 of the single-player table (type 0x35, interaction state 2, removed 1, at the origin): which
+  task spawns it, and what model 0x35 is (`CHARACTER_TYPE` has no name for 53). Search the scripts for spawns of
+  type 0x35. About an hour.
+- **(d)** `zone_isPointHiddenFromView` is not ported; the level view could hide zone-culled objects as the game does.
+  It needs the zone-tree leaf of a camera position. About a day.
+- **(d)** The base records in the debugger segment (`D_1A33F0`) are not decoded. About half a day.
+- **(d)** The spawn record fields `flags`, `unk10`, `unk12`, `unk14`, `family`, `intelwalk` beyond the header notes.
+- **(c)** `removed` is 1 in 861 of the 962 US records; it seems to mean "spawned only when a task asks"
+  (`script_spawnActor` clears it). Log `script_spawnActor` entry (`scriptId; cmd`) in a few levels.
+- **(d)** Path graph `type` and `param` values are named only by their uses. The 0xFD links of the machine-gun-nest
+  graph would make `path_search` read past the node array: find whether that level's scripts call it (the callers are
+  `actorcmd.c` and `objscript.c`).
+- **(d)** Debug `gGroupedObjectDefaults` is found only by shape (one run of 114 records; 54 differ from US). A
+  reference in the debug code would confirm it.
+- **(e)** Levels 17 and 62 have spawn files of level models but no level model table or header (level 28's code table
+  has no bitmap): leftovers of cut levels. Nothing loads them.
+- **(e)** Placement index 7: the same contents in 10 levels, read by nothing.
+- **(e)** Whether `setStateBit2` being sticky across objects is an original bug: the decoder copies the C either way.
+- **(e)** Path graph `unk2`: `path_load` copies it into the file-static `D_80087294` (`pathgraph.c`), and nothing in
+  that file reads it.
+
+## Scripts and tasks
+
+### S1. Script opcode meanings
+**(d)**, several days. The handlers' `switch (opcode)` cases of each command class are not named, apart from the
+cutscene, stream and task opcodes used for links ([script.md](script.md)).
+Next: name the cases class by class from `cmdtables.c`'s handler tables, starting with the most used opcodes of the
+ROM's scripts.
+
+### S2. Other script questions
+- **(d)** ECTS `ResourceDescriptor` `unkC`, `unkE`, `unk10` (0, 0x01000000 or 0x02000000). `unkC`/`unkE` look like a
+  second level and packed spawn point. Needs the ECTS code that reads the manifest.
+- **(d)** `conker.ects.yaml` gives `game_data` VRAM 0x8018C0E0, but the ROM gives VRAM = ROM + 0x7FE59470 for the
+  manifest's region, and no `%hi`/`%lo` pair reaches `gUcodeRomTable` there ([code.md](code.md)). The ECTS segment
+  starts and VRAMs need checking against its code. About half a day.
+- **(e)** `IdRecord.unkC` and `unk16` are 0 in every file; no C file that uses `IdRecord` reads them.
+- **(e)** The `alwaysTrue` builtins are stubs in retail; their arguments suggest debug prints. Nothing more can be
+  learned from a stub.
+- **(e)** Modes 3, 4 and 6 are the same to the interpreter; the split is the compiler's and is kept for readability.
+
+## Text and font
+
+- **(d)** ECTS: does its `save_loadTextBank` (or `rom_loadPath`) inflate the twice-packed files of languages 1-4 a
+  second time? If not, the game prints the packed bytes for them. Bank 0x0A ids 221 and 224 (not text) are also packed
+  twice and stay `raw`. Needs the ECTS machine code of the loader. About 2 hours.
+- **(d)** ECTS: which text code draws which icon `TextureDesc`, and what codes 0xBA and 0xBC-0xBF do. Its icon chain is
+  found ([font.md](font.md)); the code-to-desc map is the US order, inferred. The ECTS `text_drawString` switch (its
+  jump table) gives the map. About 2 hours.
+- **(d)** Uncompressed context resources are walked as ROM tables because the bank depth is pinned at 3, so each is
+  two assets. A per-bank "file is a table" flag in `romtable.ts` would make each one asset. About 2 hours.
+- **(e)** Glyphs 83 and 91 are unreachable duplicates; whether their art shows other letters (ë, û) would change
+  nothing, since no charset entry reaches them.
+
+## Audio and voice
+
+- **(c)** Not checked on the console: sound effects (`audio_playSound`) and the note API, the MP3 voice in the mix,
+  the other three versions, and what `tune.c` does for a level (channel masks, fades, markers). Extend
+  `scripts/acmd-console.ts` with runs that play a sound and a voice track ([audio-engine.md](audio-engine.md)).
+- **(c)** The console check ran in an emulator: the AI_LEN_REG values that steer the frame length come from it.
+  A run on hardware would confirm them; an emulator cannot.
+- **(d)** Whether the EU build computes its frame length differently (736 samples per 1/25 s is not enough for 22,020
+  Hz). Needs the EU audio manager's code; about 2 hours, with C1.
+- **(d)** The record layout of `gMusicInfo` in the debug and ECTS builds (not found, so sequences play at full
+  volume there). About 2 hours of signature search.
+- **(d)** What command 0 of the audio microcode computes on the RSP (the handler was not disassembled), and what reads
+  the last 0x350 bytes of `D_8002C960` (0x800-0xB50, not in the task's DMA; only the MP3 commands 7 and 8 can use them,
+  since sequences and sounds render the same with them cleared). About half a day with the RSP interpreter.
+- **(d)** The 4 loops whose stored ADPCM state differs from the decode by 1-3: encoder rounding, or a difference
+  between our saturation and the RSP's. Decode those loops on the RSP interpreter. About an hour.
+- **(d)** How ECTS maps track ids to bank 0x17 (the file index is assumed); whether ECTS decoded from the
+  `gMp3HuffCodes` lists in its game block. Needs ECTS code.
+- **(d)** The meaning of the expression numbers per character (the model definitions' expression tables): view the
+  morph targets of each table in the model view. About half a day per group of characters.
+- **(e)** The MIDI export approximates the game's polyphony on one key with one MIDI voice. The game synth plays the
+  exact behaviour; MIDI cannot express it.
+- **(e)** The `unk14` lists of sound effects 1331-1630 and their constant 0x4200: `_bnkfPatchWaveTable` clears
+  `unk14` while relocating, so the game never reads them ([audio.md](audio.md)).
+- **(e)** Voice cue byte 1 (always `:`) and byte 2 (1 or 2): the C reads neither. Byte 2 is 2 only in US tracks 4, 9
+  and 10, which hold all 7 expression-1 cues, so it may tell two speakers apart; nothing in the game depends on it.
+- **(e)** How the encoding tool made the stream tails (a byte-reversed copy, often from 2,040 bytes before the end):
+  a property of Rare's tool.
+
+## Prototype banks
+
+- **(d)** Which level and character each `after17` recording plays. (Files 0-2 store 100 records more than the
+  replay reads: those records are proven never read, because the prototypes' `os_playDemoInput` keeps the US bound
+  0x1F3; [proto.md](proto.md).) The US code cannot tell: nothing writes the demo scene variables ([proto.md](proto.md)). Needs the
+  debug build's front end. About half a day.
+- **(d)** What reads `before00`, and what section 0's u16 words mean (one of them, 4, may be the record count of
+  section 2). Needs the debug or ECTS code.
+- **(d)** ECTS placement index 0: s16 copies of some of the level's aim points with a flag of 1. Needs ECTS code.
+- **(d)** ECTS: the 0x124 bytes between the task records and the handler tables (words such as 0xD0000000 to
+  0xD0040000).
+
+## Explorer code
+
+- **(d)** Some controls are still mouse-only: cutscene lane blocks and marks, plot points, the code view's symbol
+  header rows. Other controls reach the same results from the keyboard. Each needs `rowNav` or key handlers; about
+  half a day.
+- **(e)** Each sortable datakit column header is its own tab stop. Acceptable; a single sort control per table is a
+  design choice for the user.
+- **(e)** Derived assets of a compressed parent are refused. No format needs them yet; when one does, a derived asset
+  needs an offset into the parent's unpacked bytes.
+- **(d)** `tools/rename.py` now also rewrites `viewer/wasm`, `build-wasm.sh` and `acmd-console.ts`. It was tested with
+  `--dry-run` and its own `apply()`, not with a full run under the land lock, and its failure path (the `git checkout`
+  of the added paths) was not exercised. Test both at the next rename pass. About an hour.
+- **(e)** Whether workers or the merge update `viewer/coverage.json`: a process question for the merge owner, not a
+  format question.
+- **(e)** `onThemeChange()` lives in `formats/audio/views/common.tsx`; moving it to `ui/theme.ts` is housekeeping.
+
+## Answered
+
+Answered by the triage, with the evidence in the doc named:
+
+| question | answer | where |
+|---|---|---|
+| Which event uses which camera shake table | 0 and 1 from `actoractions.c` (shots, ray hits, the sniper reload); 2 and 3 never | [camshake.md](camshake.md) |
+| Who writes `D_800427F0` | nothing: scripted expression modes 1 and 2 are inert | [voice.md](voice.md) |
+| What `D_800CBD4C` is for | nothing reads it | [font.md](font.md) |
+| Bank 0x1C file 2, pointers 71-79 | never drawn: the list page's highest index is 70 | [text.md](text.md) |
+| `packedId` bits 29-31, spawn point bits 12-15 | bit 31 is the debug task menu's group mark; the others are never read | [script.md](script.md) |
+| Uncompressed particle files 40-45 | no level loads them (43 of 69 files are never loaded on US) | [textures.md](textures.md) |
+| Who sets the demo spawn point `D_800E0BD1` | nothing in US (nor `D_8008FDB4`, `D_8008FDAC`) | [proto.md](proto.md) |
+| `drawtype` 5 | a projectile that only its part set draws; no `ModelDef` uses it | [models.md](models.md) |
+| Controllers 0x23 and 0x41 | aux-bus level of the channel's voices; inverted dry signal in surround | [audio.md](audio.md) |
+| `keyMax` bits 0x40/0x80, sound-effect velocities | never read | [audio.md](audio.md) |
+
+Already answered elsewhere (the stale notes were removed): ECTS bank 06 is retail bank 05 ([cutscene.md](cutscene.md));
+the 0xBC escape's argument is drawn as a glyph by `text_drawString` and skipped by `text_measureString`
+([text.md](text.md)); `ALSound`/`ALInstrument`/`ALBank.flags` are the relocation flags ([audio.md](audio.md));
+`PartDef.unk4`/`unk5` ([models.md](models.md), part table); `ParticleTexInfo.unk9` is not read (`structs.h`); the ECTS
+icon chain ([font.md](font.md)); the shared ECTS bank map (`versions.ts` `banks`); the part sets and attachment
+matrices ([models.md](models.md)); cutscene targets to character types ([cutscene.md](cutscene.md), Playback).
+
+Rename candidates that the docs listed as questions (`D_800DD2E8`-`D_800DD2EE` in `fog.c`, `ExpressionRecord.unk2`,
+`Actor.unk1F4`/`unk1F8`/`unk1FC`) belong to the rename pass, not here.

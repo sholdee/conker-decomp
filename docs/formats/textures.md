@@ -582,6 +582,43 @@ vertex. The view flips the image so it stands upright.
 `gParticleTexInfos` is found by its shape: the offset where every bank-00 file is exactly
 `frameSize * frameCount` bytes. On US the known address is checked first.
 
+Which files the game loads: only the ids of a level's slot table. `sprite_initParticleSlots` reads 15
+`ParticleResource {u16 id; u16 flags}` from `0x0C [level][10]`, and `sprite_loadParticleTextures` loads `rom_findPath(2,
+0, id)` for each id that is not 0xFF; no other C loads bank 00. Over all levels (`viewer/scripts/triage/particle-slots.ts`),
+US, EU and debug pick the same 26 ids (0, 1, 3, 4, 12, 14-16, 18, 19, 26-28, 30-36, 38, 50, 51, 54, 65, 67); ECTS picks 19
+of them. The other 43 files (on US) are never loaded. Among them are the six files stored without rzip (US 40-45), so
+`sprite_freeTypeTextures` never passes an unpacked file to `boot_decompress`. The decoder still shows every file.
+
+The ids come only from the level's particle slot list: `sprite_initParticleSlots` loads bank 0C
+`[level][10]` (15 `ParticleResource {u16 id; u16 flags}`) into `gParticleSlotResources`, and
+`sprite_loadParticleTextures` passes `gParticleSlotResources[i].id` to `rom_findPath`. The US C has no other read
+of bank 00. The frames that are drawn are `frameCount` (one fewer with flag 0x10), except that
+`sprite_scatterParticles87`, `…8` and `…33` replace the slot's count (87, 8 and 33), and their anim callbacks then
+clamp the phase (`sprite_animFadeOffset` to frame 6, `func_1517B7A8` to frame 5, `sprite_animHop` to frame 4).
+
+### ECTS files 17 and 18
+
+The ECTS files 17 and 18 hold 6 and 8 frames of 3520 bytes. The ECTS `gParticleTexInfos` (0x8007D8D0) gives 5 for
+both. Its other 67 records equal the US records, and the US records for 17 and 18 give 6 and 8, so the files were
+updated before the table. The 4 extra frames (14,080 bytes) are counted as dead data (padding), for these reasons:
+
+- **No ECTS level names either file.** No ECTS slot list (bank 0D `[level][10]`) has id 17 or 18. The decoder
+  checks this for each file (`particleIdsInUse`). Frames past `frameCount` in a file that a level uses would stay
+  uncovered with a warning. In US and debug, id 18 is used only by level 65, and 17 by no level.
+- **The ECTS code reads bank 00 the same way.** The ECTS `sprite_initParticleSlots` (0x150098A0) calls
+  `rom_loadPathInto(gParticleSlotResources = 0x800A5980, 0x3C, 3, 0x0D, level, 10)`. Bank 0x0D is the ECTS number of
+  retail 0C. `gParticleSlotResources` has the same 4 references as in US: the bzero, the load, the read in
+  `sprite_loadParticleTextures` and the read in `sprite_buildLevelParticles`. Nothing else writes it.
+- **There is only one ECTS reader of the ECTS particle bank (01).** A scan of every call of the root-path walkers
+  (`rom_findPath`, `rom_loadPath`, `rom_loadPathTable`, `rom_loadPathTo`, `rom_loadPathInto`, `rom_getPathSize`)
+  found one call with bank 1: `rom_findPath(&size, 2, 1, id)` at 0x150099B0 in `sprite_loadParticleTextures`.
+  Five calls take the bank from data. One passes 0 (`before00`). Three read a 198-record path table at 0x80070A80,
+  and every one of its paths starts with bank 10 (retail 09). The last one is the `effect_newDynModel` load, whose
+  bank is `DynModelDesc.assetTable` and which reads a `ModelAsset`.
+- **The table has the same readers.** The ECTS code reads its `gParticleTexInfos` at the same 6 places as US:
+  `sprite_loadParticleTextures`, `sprite_setupParticleSlot`, `sprite_addLevelParticle`, `sprite_animJitterHeight`
+  and twice in `sprite_buildLevelSprites`. `gSpriteTypeFrameCounts` also has the same 8 references as in US.
+
 ## HUD image panel ids (bank 1D)
 
 `hud_drawImagePanel` (`src/game/Hud/HudOverlay/hudoverlay.c`) loads `rom_loadPathTo(&table, 1, 0x1D)` as a
@@ -602,35 +639,4 @@ vertex. The view flips the image so it stands upright.
 
 ## Open questions
 
-- US bank-00 entries 40–45 are stored without rzip, but `sprite_freeTypeTextures` passes every particle file
-  to `boot_decompress`. Are those resources never used, or does another path load them?
-- `ParticleTexInfo.unk9` is 5 for the two 16-pixel-wide resources (7 and 63) and 0 elsewhere. It may be a
-  `TextureDesc`-style fmt (5 = colour plus I4), but the code does not read it.
-- Why are some mip chains cut short? 32x64 CI4 files stop at 2x4, but 64x32 CI4 files go down to 1x1.
-- Conker's microcode commands `0x10`–`0x1F` (and the vertex-colour-like words after them) are only treated as
-  "draw here". Their encoding is not decoded.
-- On US, 485 guessed textures are proven never loaded and have no reading. The structure tests read only CI
-  images and mip chains. A test for the other formats (RGBA16, RGBA32, IA, I) needs its own calibration. A
-  byte-identical copy in a version that is not checked yet is another route.
-- The load proofs exist for US only, so EU, debug and ECTS count no weak reading. The EU code is close to the US
-  code. A comparison of the two code blocks, function by function, can carry the call-site list to EU. The
-  census then needs the EU ids of the code constants (`CODE_TEXTURE_IDS` has most of them).
-- Ten character texture-table entries are loaded or loadable, and no tile reads them (the table above). A
-  dyntrace probe on the display list of the actor that binds them can give the tile (kind `trace`).
-- The menu runs of the census sweep use the container command by hand. An `--input` for the `attract`
-  scenario of `dyntrace.sh` can replace that.
-- `dl-table` readings assume that the other writers of `Actor.swapTexture` (`actorexplode.c`, the multiplayer
-  team colours, cutscene events) store texture-table indices, as `actor_bindSwapTextures` reads them. Porting
-  those writers would turn these into `dl-runtime` evidence.
-- The 2D sprite sites (`sprite2dtex.ts`) and `CODE_BINDS` copy image sizes, frames and bank-9 model numbers from
-  the US C. The debug numbers of the `CODE_BINDS` models come from comparing files, not from debug code.
-- The tile of the last column of a 2D sprite with a border (`beam_showFadeSprite`) loads `w * h` texels while the
-  render tile reads rows a whole word long; the files are stored at the rounded width, so the reading counts the
-  whole file.
-- 16 display-list block loads on US have a non-zero dxt that does not match the tile's line (for example dxt
-  132, about 15.5 words, with a 4-word line). The RDP then swaps odd *load* lines that are not tile rows. The
-  index reads such textures as linear, which may be wrong for them. `blockLoad` could simulate them.
-- `ringeffect.c` loads `gEffectTextures[67]` as a CI4 mip chain (tiles 1-5) under an IA4 render tile at TMEM
-  0xBC. That texture is already decided by its `TextureDesc`; the mixed tile setup is not modelled.
-- ECTS particle files 17 and 18 hold 6 and 8 frames where `gParticleTexInfos` says 5. The decoder shows the extra
-  frames but leaves them uncovered, since `sprite_setupParticleSlot` draws only `frameCount` of them (14080 bytes).
+See [open-questions.md](open-questions.md#textures).
