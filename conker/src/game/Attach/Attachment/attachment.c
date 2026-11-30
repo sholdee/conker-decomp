@@ -22,6 +22,7 @@
 #include "conker/texture.h"
 #include "conker/trail.h"
 #include "conker/view.h"
+#include "version.h"
 
 ModelAttachment *gAttachments; // head of the model attachment list
 
@@ -2339,7 +2340,11 @@ s32 attach_hookRemoveWhenDry(ModelAttachment *att, Actor *owner) {
             }
         }
     }
+#if VERSION == VERSION_EU
+    att->hookState = 25; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
     att->hookState = 30;
+#endif
     return 0;
 }
 
@@ -2605,7 +2610,11 @@ s32 attach_hookDelayedSound(ModelAttachment *att, Actor *owner) {
         mp_addZone(owner->xpos, owner->ypos, owner->zpos, 900.0f);
     }
     if (att->hookState == 0) {
+#if VERSION == VERSION_EU
+        if (att->hookState2 < 25) { /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
         if (att->hookState2 < 30) {
+#endif
             att->hookState2 += gFrameTicks;
         } else {
             att->hookState2 = sound_addDynamicSound(0x513, owner->xpos, owner->ypos, owner->zpos, 32000, 1000,
@@ -2648,7 +2657,11 @@ s32 attach_soundCallback(SoundRecord *record, s32 *active, u32 *volume, s32 *pan
             } else {
                 unk = owner->mv;
                 if (unk != NULL) {
+#if VERSION == VERSION_EU
+                    if (unk->GrenadeTimer < 100) { /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
                     if (unk->GrenadeTimer < 120) {
+#endif
                         if (att->hookState == 0x513) {
                             att->hookState = 0x3A1;
                             att->hookState2 = sound_addDynamicSound(0x3A1, owner->xpos, owner->ypos,

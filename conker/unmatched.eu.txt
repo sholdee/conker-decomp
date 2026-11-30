@@ -6,7 +6,6 @@ game/Actor/Follower/follower
 game/Actor/Movement/movement
 game/Anim/AnimPlayback/animplayback
 game/Anim/IdleAnim/idleanim
-game/Attach/Attachment/attachment
 game/Collision/Spawn/spawn
 game/Cutscene/SeqEvents/seqevents
 init/Boot/BootMain/bootmain
