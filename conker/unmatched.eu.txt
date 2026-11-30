@@ -8,7 +8,6 @@ game/Anim/AnimPlayback/animplayback
 game/Anim/IdleAnim/idleanim
 game/Attach/Attachment/attachment
 game/Beam/BoltRain/boltrain
-game/Collision/HitSphere/hitsphere
 game/Collision/Spawn/spawn
 game/Cutscene/SeqEvents/seqevents
 game/Particle/ActorEmitter/actoremitter
