@@ -1002,7 +1002,7 @@ Gfx *hud_drawResults(Gfx *gfx) {
 
 
 /* Draws the current message, a run of text lines ended by a "*" line, fading in and out.
- * EU's times are 5/6 of US's, presumably for PAL's 50 Hz. */
+ * EU's times are shorter, most of them 5/6 of US's (presumably for PAL's 50 Hz); 0x1A9 becomes 0x15E. */
 Gfx *hud_drawFadingMessage(Gfx *gfx) {
     s32 pad; // matching: stack slot
     s16 alpha;
@@ -1307,7 +1307,7 @@ Gfx *hud_drawMenuOverlay(Gfx *gfx) {
             gfx = hud_updateCodeEntry(gfx);
 #if VERSION == VERSION_EU
         } else if (gMenuState->displayedStop == 1 && D_eu_800902A8 != 0) {
-            /* EU: nothing here while stop 1 shows its EU-only page (frontend.c toggles D_eu_800902A8) */
+            /* EU: nothing here while D_eu_800902A8 is set (frontend toggles it, presumably while stop 1 shows an EU-only page) */
 #endif
         } else {
             alpha = (gMenuState->stepProgress - 0.5f) * 512.0f;
