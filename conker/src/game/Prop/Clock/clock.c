@@ -5,6 +5,7 @@
 #include "conker/gfx.h"
 #include "conker/prop.h"
 #include "conker/save.h"
+#include "version.h"
 
 
 /* Behaviour scratch state (WorldObject.touch) of the swinging object. */
@@ -37,25 +38,47 @@ void prop_updateClock(WorldObject *minuteHand) {
     s32 second;
     f32 hourAngle;
 
+    // The time (moveData.word) counts frames: 50 a second in EU, 60 in US (presumably for PAL's 50 Hz).
+#if VERSION == VERSION_EU
+    oldMinute = minuteHand->moveData.word / 3000 % 60;
+#else
     oldMinute = minuteHand->moveData.word / 3600 % 60;
+#endif
     if (!CLOCK_WORK(minuteHand)->synced && gSavedScore != 0) {
         CLOCK_WORK(minuteHand)->synced = 1;
         minuteHand->moveData.word = gSavedScore * 180 % (12 * 60 * 60);
-        minuteHand->moveData.word *= 60; // matching: a separate statement (one expression mismatches)
+        // matching: a separate statement (one expression mismatches)
+#if VERSION == VERSION_EU
+        minuteHand->moveData.word *= 50;
+        oldMinute = minuteHand->moveData.word / 3000 % 60;
+#else
+        minuteHand->moveData.word *= 60;
         oldMinute = minuteHand->moveData.word / 3600 % 60;
+#endif
     }
     if (oldMinute < 0) {
         oldMinute += 60;
     }
     minuteHand->moveData.word += gFrameTicks;
+#if VERSION == VERSION_EU
+    if (minuteHand->moveData.word >= 12 * 60 * 60 * 50) {
+        minuteHand->moveData.word -= 12 * 60 * 60 * 50;
+    }
+    second = minuteHand->moveData.word / 50;
+#else
     if (minuteHand->moveData.word >= 12 * 60 * 60 * 60) {
         minuteHand->moveData.word -= 12 * 60 * 60 * 60;
     }
     second = minuteHand->moveData.word / 60;
+#endif
     minute = second / 60;
     hourAngle = (second / 300) * 2.5f;
     if (hourAngle > 360.0f) {
+#if VERSION == VERSION_EU
+        minuteHand->moveData.word -= 12 * 60 * 60 * 50;
+#else
         minuteHand->moveData.word -= 12 * 60 * 60 * 60;
+#endif
     }
     minute = minute % 60;
     if (minute < 0) {
@@ -87,7 +110,11 @@ void prop_updateClock(WorldObject *minuteHand) {
 void prop_swingClockPendulum(WorldObject *obj) {
     f32 rot;
 
+#if VERSION == VERSION_EU
+    SWING_WORK(obj)->phase += (3.1415927f * gFrameTicks) / 50.0f; /* the same period at PAL's 50 Hz, presumably */
+#else
     SWING_WORK(obj)->phase += (3.1415927f * gFrameTicks) / 60.0f;
+#endif
     rot = cosf(SWING_WORK(obj)->phase) * 10.0f;
     obj->spinX = obj->t - rot;
     obj->t = rot;

@@ -29,7 +29,6 @@ game/Particle/MoveHitBurst/movehitburst
 game/Particle/RegionEmitter/regionemitter
 game/Particle/SideDust/sidedust
 game/Path/PathGraph/pathgraph
-game/Prop/Clock/clock
 game/Prop/PropMotions/propmotions
 game/Prop/PropUpdates/propupdates
 game/Save/FrontEnd/frontend
