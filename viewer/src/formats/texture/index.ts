@@ -7,7 +7,7 @@ import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import { encodePng } from '../../core/png.ts';
 import { blockLoad, decodeColourI4, decodeTexture, pickReading, type Image } from './decode.ts';
-import { describeInfo, EVIDENCE_LABELS, textureIndex, type Candidate, type ParticleTexInfo, type TexInfo } from './texinfo.ts';
+import { describeInfo, EVIDENCE_LABELS, loadVerdict, textureIndex, type Candidate, type ParticleTexInfo, type TexInfo } from './texinfo.ts';
 
 export interface TextureValue {
   index: number;
@@ -20,6 +20,15 @@ export interface TextureValue {
   conflict?: string;
   /** What decided the reading (EVIDENCE_LABELS), when not guessed. */
   decidedBy?: string;
+  /**
+   * Decided only by weak evidence (a twin, a prototype, the file's structure) and not counted as covered: why
+   * (texinfo.ts TexIndexEntry.uncounted).
+   */
+  uncounted?: string;
+  /** Decided only by weak evidence and counted: the proof that the game never draws the texture. */
+  unused?: string;
+  /** Whether the game loads this texture (the evidence modules' load statuses together), with the proof. */
+  load?: { status: string; proof: string };
   /** For guesses: the readings considered, in the order the index proposed them, and their noise scores. */
   candidates?: { summary: string; why: string; score: number; info: TexInfo }[];
   /** Where the reading comes from (the deciding evidence first). */
@@ -86,9 +95,12 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
     warnings.push('a guessed reading is shown but its bytes are not counted as covered');
   }
   if (e.conflict) warnings.push(e.conflict);
+  if (e.uncounted) warnings.push(e.uncounted);
   const d = decodeTexture(bytes, info, true);
   for (const n of e.notes) if (!e.guess) warnings.push(n);
-  const acc = e.guess ? { covered: [] } : accountRead(bytes, d.read!, d.used, warnings);
+  // A guess, or a reading that only weak evidence decides without the proofs it needs, is shown, not counted.
+  const acc = e.guess || e.uncounted ? { covered: [] } : accountRead(bytes, d.read!, d.used, warnings);
+  const verdict = e.load?.length ? loadVerdict(e.load) : undefined;
   const evidence = e.evidence
     .filter((x) => x.fits)
     .map((x) => `${x.kind}: ${describeInfo(x.info)}${x.uses > 1 ? ` (${x.uses} uses)` : ''} - ${x.src}`)
@@ -109,6 +121,9 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
       guess: e.guess,
       conflict: e.conflict,
       decidedBy: e.decidedBy ? EVIDENCE_LABELS[e.decidedBy] : undefined,
+      uncounted: e.uncounted,
+      unused: e.unused,
+      load: verdict?.status ? { status: verdict.status, proof: verdict.proof ?? verdict.why } : undefined,
       candidates,
       evidence,
       notes: e.notes,

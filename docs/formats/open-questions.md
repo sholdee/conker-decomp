@@ -23,7 +23,7 @@ Ranked by what they change in the explorer's correctness or coverage.
 
 | # | item | class | effect |
 |---|---|---|---|
-| 1 | [Guessed textures](#t1-the-guessed-textures) | c | 1000 US texture files (12.9%) are shown with a guessed format and count as not covered |
+| 1 | [Guessed textures](#t1-the-guessed-textures) | d | 496 US texture files (6.4%) are shown with a guessed format and count as not covered |
 | 2 | [Level lights that the zone table does not give](#r1-level-lights) | d, c | level scenes are 10 to 22 (of 255) away from the game's frames in two of the three fidelity scenes |
 | 3 | [EU tick rate](#c1-eu-tick-rate) | d | every EU cutscene time, subtitle export and playback may be 1.2 times too short |
 | 4 | [Clips with another bone count](#a1-clips-with-another-bone-count) | d | 31 US and EU anim table entries, 3 props and the debug boxes are skipped or stand in the bind pose |
@@ -32,20 +32,17 @@ Ranked by what they change in the explorer's correctness or coverage.
 | 7 | [World fog](#r2-world-fog) | d | the fog range of every level object drawn with `G_FOG` is not known |
 | 8 | [Angle conventions of camera poses and spawn headings](#l1-angle-conventions) | c | the camera-pose glyphs, spawn heading ticks and the horror-intro sky may be mirrored |
 | 9 | [Script opcode meanings](#s1-script-opcode-meanings) | d | the script listings show numbers, not names, for most commands |
-| 10 | [Cutscene part-set texture binds](#t3-cutscene-part-set-binds) | d | 4 textures stay guessed although the cutscene stage already reads the events that bind them |
+| 10 | [Weak readings on EU, debug and ECTS](#t3-weak-readings-on-the-other-versions) | d | 380 to 454 readings per version are shown but not counted, because the load proofs exist for US only |
 
 ## Textures
 
 ### T1. The guessed textures
-**(c)**, about half a day. 994 of the 1000 guessed US textures have no use that the decomp shows
-([textures.md](textures.md), "Coverage"). Those in the HUD id range could be drawn by code that computes the id; the
-rest may be unused art. The code binds of segments 1-7 (`flaglights.c`, `bouncerecords.c`, `tintedobject.c`,
-`materialscroll.c`, `levelmodels.c`, `attachment.c`, the clock digits, the cash model) are ported where the decomp
-shows them.
-Next: log every id that the game asks for, in every level, and match the ids with the guessed list:
-`texture_getAddress	entry	u900	index; *sizeOut` (with `--frames 6000` over the single-player levels and the
-attract run). A logged id with a known `TextureDesc` or tile decides that texture; an id that never appears is
-evidence that the file is unused.
+**(d)**. The load census (`evidence/census.ts`, [textures.md](textures.md), "Load census") did the dyntrace run that
+this item asked for, over every level, the front end, the pause menu and the matches. With the evidence modules,
+500 of the 1000 guessed US textures are counted now. 496 are still guessed (1,269,349 bytes); 482 of them are proven
+never loaded and have no reading. The structure tests read only CI images and mip chains.
+Next: a structure test for the other formats (RGBA16, RGBA32, IA, I), with its own calibration on the textures that
+the game describes. A byte-identical copy in a version that is not checked yet is another route.
 
 ### T2. Block loads with a foreign dxt
 **(d)**, about 2 hours. 16 US display-list block loads have a non-zero dxt that does not match the tile's line (for
@@ -54,12 +51,12 @@ The index reads these textures as linear. `blockLoad` (used for the particles) a
 Next: run the 16 loads through `blockLoad` and the tile read, and compare the two readings by their noise score. A
 fix changes pixels, not coverage; add a test that pins one of the 16.
 
-### T3. Cutscene part-set binds
-**(d)**, about 2 hours. `seqevents.c` binds `D_80090214[texture]` (0x1063, 0x1065, 0x1064, 0x1066, 0x1C0C) to segment
-6 or 7 of a part set's first attachment (type 0xD events, actions 2 and 3). `formats/cutscene/stage.ts` decodes the
-events and the sets, but the texture index does not use them, so four of these textures stay guessed.
-Next: feed each event's attachment model and its segment 6/7 tile state into `texinfo.ts` as `dl-runtime` evidence.
-This changes the texture coverage, so it needs its own test.
+### T3. Weak readings on the other versions
+**(d)**, about a day. A reading that only a twin, a prototype or a structure test decides counts only with a proof
+that the game never draws the texture. The census proves that from the US decomp and US traces, so EU, debug and
+ECTS show such readings and count none (EU 381, debug 392, ECTS 454). The EU code is close to the US code.
+Next: compare the two code blocks function by function to carry the call-site list to EU, then give the census the
+EU ids of the code constants (`CODE_TEXTURE_IDS` has most of them).
 
 ### T4. 0xEBF: half a file
 **(c)**. `D_80091858 = {0xEBF, 1, 0, 64, 64, I4}` (`texturetables.c`) reads 2048 bytes; the file holds 4096. It is
@@ -68,6 +65,13 @@ Next: find the effect that draws entry 62 and log its load: a probe on `sprite_l
 `tex == &D_80091858` (tag `u901`, values: frame, the tile's width and height).
 
 ### T5. Other texture questions
+- **(c)** Ten character texture-table entries are loaded or loadable, and no tile reads them ([textures.md](textures.md),
+  the table of what is still guessed). A dyntrace probe on the display list of the actor that binds them can give
+  the tile (kind `trace`).
+- **(c)** The menu runs of the census sweep use the container command by hand. An `--input` for the `attract`
+  scenario of `dyntrace.sh` can replace that.
+- **Answered:** the cutscene part-set binds (`D_80090214`) are evidence now (`evidence/named.ts`): 0x1063 and 0x1C0C
+  are `dl-runtime`, and 0x1064 and 0x1065 are proven never loaded.
 - **(d)** The other writers of `Actor.swapTexture` (`actorexplode.c`, the multiplayer team colours, the cutscene
   events) are assumed to store texture-table indices, as `actor_bindSwapTextures` reads them. Porting them would turn
   `dl-table` readings into `dl-runtime` evidence. About 3 hours.

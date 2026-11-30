@@ -1,0 +1,19 @@
+# The texture load census (viewer/src/formats/texture/evidence/census.ts): every texture id the game loads, with the caller.
+# u200: texture_getAddress(index) and its caller; u201: the ids texture_resolveDl resolves, with the caller of texture_resolveDl.
+# run: see docs/formats/textures.md, "Load census" (the sweep commands)
+#
+# The menu runs of the sweep boot the ROM of OUT without the warp and with button holds. dyntrace.sh passes --input
+# only to L and M scenarios, so these runs use the container command of run() in dyntrace.sh, with the --hold items
+# below (inputs.py syntax), 7000 frames each. The same method is in hudfront-probes.tsv.
+#   fe1: 1600-1606:RIGHT*8/200                                   (every stop of the first menu, to the right)
+#   fe2: 1600-1606:RIGHT 1800-1806:A 2100-2106:DOWN*6/80 2700-2706:A*6/300   (multiplayer menus into a match)
+#   fe3: 1600-1606:RIGHT*2/200 2100-2106:A 2400-2406:DOWN*6/80 3000-3006:A 3300-3306:B 3500-3506:DOWN*4/100 4000-4006:A (options)
+#   fe4: 1600-1606:RIGHT*3/200 2200-2206:A 2500-2506:DOWN*5/80 3000-3006:A 3300-3306:B*2/200 3800-3806:LEFT*3/200 4500-4506:A*4/250 (chapters, new game)
+#   fe5: 1600-1606:RIGHT 1800-1806:A 2100-2106:A 2300-2306:DOWN*4/100 2800-2806:A 3000-3006:DOWN*3/100 3400-3406:A 3700-3706:B*3/250 4600-4606:DOWN*2/100 4900-4906:A*3/300 (mode list)
+#   fe6: 1600-1606:LEFT*8/200                                    (every stop, to the left)
+#   fe7: 1600-1606:LEFT*2/200 2100-2106:A 2400-2406:DOWN*3/100 2800-2806:A 3100-3106:UP*2/100 3400-3406:A 3700-3706:B*2/250 4300-4306:LEFT*2/200 4800-4806:A 5100-5106:DOWN*3/100 5500-5506:A
+#   fe8: 1600-1606:RIGHT*4/200 2500-2506:A 2800-2806:DOWN*4/100 3300-3306:A 3600-3606:A 3900-3906:B*3/250 4800-4806:RIGHT*2/200 5300-5306:A 5600-5606:DOWN*2/100 5900-5906:A*2/300
+#   pause4: the L4 warp pokes, 1500-1506:START 1600-1606:DOWN*5/60 2000-2006:A 2300-2306:B 2600-2606:START
+#   pause28: the L28 warp pokes, the holds of pause4, then 3000-3006:START 3100-3106:UP*4/60 3500-3506:A
+texture_getAddress	entry	u200	index; dyn_caller()
+texture_resolveDl	before:texAddr = texture_getAddress(dram	u201	dram; dyn_caller()

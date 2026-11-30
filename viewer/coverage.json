@@ -1,11 +1,11 @@
 {
   "us": {
-    "identifiedPct": 97.9135,
-    "decodedPct": 94.4807,
+    "identifiedPct": 98.9228,
+    "decodedPct": 95.49,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1400242,
-      "decoded": 63404935,
+      "undecoded": 722925,
+      "decoded": 64082252,
       "padding": 503976,
       "code": 1695703,
       "meta": 104008
@@ -56,9 +56,9 @@
       "texture": {
         "assets": 7760,
         "stored": 9494881,
-        "decodedStored": 8094723,
+        "decodedStored": 8772040,
         "unpacked": 16305205,
-        "coveredUnpacked": 14002480,
+        "coveredUnpacked": 15025552,
         "errors": 0
       },
       "particle-texture": {
@@ -416,12 +416,12 @@
     }
   },
   "eu": {
-    "identifiedPct": 97.9135,
-    "decodedPct": 94.4853,
+    "identifiedPct": 97.9353,
+    "decodedPct": 94.5071,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1400242,
-      "decoded": 63408028,
+      "undecoded": 1385615,
+      "decoded": 63422655,
       "padding": 502699,
       "code": 1693887,
       "meta": 104008
@@ -472,9 +472,9 @@
       "texture": {
         "assets": 7762,
         "stored": 9496318,
-        "decodedStored": 8096160,
+        "decodedStored": 8110787,
         "unpacked": 16307253,
-        "coveredUnpacked": 14004528,
+        "coveredUnpacked": 14028176,
         "errors": 0
       },
       "particle-texture": {
@@ -832,12 +832,12 @@
     }
   },
   "debug": {
-    "identifiedPct": 97.8206,
-    "decodedPct": 94.7144,
+    "identifiedPct": 97.8391,
+    "decodedPct": 94.733,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1462583,
-      "decoded": 63561784,
+      "undecoded": 1450142,
+      "decoded": 63574225,
       "padding": 327597,
       "code": 1653132,
       "meta": 103768
@@ -888,9 +888,9 @@
       "texture": {
         "assets": 7808,
         "stored": 9576797,
-        "decodedStored": 8114298,
+        "decodedStored": 8126739,
         "unpacked": 16422677,
-        "coveredUnpacked": 14015472,
+        "coveredUnpacked": 14035504,
         "errors": 0
       },
       "particle-texture": {
@@ -1256,12 +1256,12 @@
     }
   },
   "ects": {
-    "identifiedPct": 97.3055,
-    "decodedPct": 83.0197,
+    "identifiedPct": 97.3361,
+    "decodedPct": 83.0504,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1808249,
-      "decoded": 55713606,
+      "undecoded": 1787705,
+      "decoded": 55734150,
       "padding": 7113953,
       "code": 2382064,
       "meta": 90992
@@ -1304,9 +1304,9 @@
       "texture": {
         "assets": 8427,
         "stored": 9671887,
-        "decodedStored": 7863746,
+        "decodedStored": 7884290,
         "unpacked": 19848186,
-        "coveredUnpacked": 16042992,
+        "coveredUnpacked": 16075312,
         "errors": 0
       },
       "protoviews": {
