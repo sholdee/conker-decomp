@@ -267,6 +267,13 @@ def main():
             f = line.split("\t")
             if len(f) > 6 and not line.startswith("#"):
                 us_funcs.setdefault(re.sub(r"^build/src/|\.[cs]\.o$", "", f[6]), set()).add(f[0])
+        # a file that tools/mvfile.py really moved (listcheck.moves) has its base name in that manifest
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import listcheck
+        if a.base and (Path(a.base) / "conker.us.yaml").exists():
+            for old, new in listcheck.moves(Path(a.base), M)[0].items():
+                if old in us_funcs:
+                    us_funcs[new] = us_funcs[old]
         # the names of the base branch's symbol_addrs, by address: a rename in the change cannot make a
         # foreign function look like one of the object's own
         bp = Path(a.base) / f"symbol_addrs.{VERSION}.txt" if a.base else M / f"symbol_addrs.{VERSION}.txt"
@@ -394,7 +401,7 @@ def main():
     # every byte of each code segment is in the accounting: the code that the build links must span the
     # segment's code in the yaml (a segment that splat read as something else links no .text)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import listcheck
+    import listcheck  # noqa: F811 (also imported above for another version)
     spans = listcheck.code_bytes((M / f"conker.{VERSION}.yaml").read_text(), f"conker.{VERSION}.yaml")
     for seg in CODE_SEGS:
         c = byseg[seg]
