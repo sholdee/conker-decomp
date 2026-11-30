@@ -9,7 +9,6 @@ game/Anim/IdleAnim/idleanim
 game/Attach/Attachment/attachment
 game/Collision/Spawn/spawn
 game/Cutscene/SeqEvents/seqevents
-game/Script/MiscCmd/misccmd
 init/Boot/BootMain/bootmain
 init/Sched/SchedInit/schedinit
 init/Sched/Scheduler/scheduler

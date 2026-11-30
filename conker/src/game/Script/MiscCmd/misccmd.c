@@ -11,6 +11,7 @@
 #include "conker/screen.h"
 #include "conker/script.h"
 #include "conker/text.h"
+#include "version.h"
 
 /* Five spring-eased script values (math_springTo / math_springAngleTo). */
 static f32 gScriptSpringVelocities[5]; // velocity
@@ -203,6 +204,19 @@ s32 script_miscQuery(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
         }
         return 0;
     }
+#if VERSION == VERSION_EU
+    case 20: { /* EU only: the number of actors whose character type is a[0] */
+        s32 i;
+        s32 count = 0;
+
+        for (i = 0; i < 25; i++) {
+            if ((movement_obj[i].type != ACTOR_TYPE_NONE) && (movement_obj[i].character_type == cmd->a[0].w)) {
+                count++;
+            }
+        }
+        return count;
+    }
+#endif
     }
     return 0;
 }
