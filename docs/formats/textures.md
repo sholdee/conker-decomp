@@ -215,7 +215,8 @@ every byte of the file, with a mip chain when one is needed.
      only loads 0xCDE (RGBA16, 2048 texels), sets the tile (64x32) and ends. The triangles of slot 8 draw it.
      Kind `dl`. A sweep of every bank finds no other list that ends with a load pending
      (`test/texture-evidence-named.test.ts`).
-   - *Load statuses* (US only, because the proofs are about the US code). `D_80090214[1, 2]`: only
+   - *Load statuses* (US and EU: the proofs are about the US code, and EU has the same readers, see "The census
+     on EU"). `D_80090214[1, 2]`: only
      `seqevents.c` reads the table, and no part-set event of a cutscene file picks these entries.
      `partSetPicks` reads every event list. `D_800917BC[7]` (0x14D-0x153): the array is static in
      `texturetables.c`, no code reads it, and no `.data` word points into it. The `gTexAnims` frame lists
@@ -231,7 +232,7 @@ every byte of the file, with a mip chain when one is needed.
    That is kind `code` on ECTS. The same bytes are US and EU 0x829-0x82B and debug 0x846-0x848. No code
    draws them there, so the kind is `prototype` (below).
 
-   **Load census** (`evidence/census.ts`, more below). It gives the load statuses of every US texture. It has
+   **Load census** (`evidence/census.ts`, more below). It gives the load statuses of every US and EU texture. It has
    one reading, of kind `code`: bank 1D entry 6 (US 0xBCA). `hud_drawImagePanel` draws it with
    `gHudImagePanelSprite` (RGBA16 64x22, 1 x 2 tiles). The file is over 0x1000 bytes, so the two tiles come
    from it. The reading is RGBA16, 64 wide. The height (63) comes from the size. The game draws rows 0-43.
@@ -272,8 +273,9 @@ With the two proofs, the entry holds the proof text (`TexIndexEntry.unused`) and
 game". Without them, the entry holds the reason (`uncounted`), the view shows a "not counted" badge, and
 `decode()` reports no covered bytes. A reading that only a weak kind decides is never a prior for the guesses
 of other files (`sizePriors`). That is true for counted and for uncounted readings: priors are readings that the
-game describes. The load statuses are proofs about the US code (the decomp) and US traces. So on EU, debug and
-ECTS the index shows a weak reading and never counts it.
+game describes. The load statuses are proofs about the US code (the decomp) and US traces. EU gets the static ones:
+its code is the US code relinked (see "The census on EU"). So on debug and ECTS the index shows a weak reading and
+never counts it.
 
 **Coverage.** `covered` is the bytes the decode reads: texels, palette. Bytes that it does not read are padding only for zero fill. On US every described texture is read or zero padding to the last byte (22,071
 bytes of mip-row padding).
@@ -296,13 +298,15 @@ a prototype or the structure of the file decides. Conflicting: entries whose dec
 
 | version | display lists | segment-bound | texture-table segments | tables | code | sky | weak, counted | weak, not counted | guessed | conflicting | notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| US | 3117 | 218 | 34 | 425 | 447 | 2526 | 493 | 4 | 496 | 44 | the only version with load proofs |
-| EU | 3117 | 218 | 34 | 425 | 449 | 2526 | 0 | 381 | 612 | 44 |  |
+| US | 3117 | 218 | 34 | 425 | 447 | 2526 | 493 | 4 | 496 | 44 | load proofs from the decomp and the dyntrace sweep |
+| EU | 3117 | 218 | 34 | 425 | 449 | 2526 | 493 | 4 | 496 | 44 | the US load proofs carried to the EU code ("The census on EU"); code +2: the two EU-only HUD icons (EU tex 0x8B2, 0x8B3) |
 | debug | 3123 | 216 | 34 | 425 | 444 | 2526 | 0 | 392 | 648 | 44 | `CODE_BINDS` models one lower in bank 9. No `gPartSets` (no part-set readings) |
 | ECTS | 3152 | 208 | 37 | 483 | 338 | 2520 | 0 | 454 | 1235 | 47 | banks mean other things, and all are scanned for display lists. No `gPartSets`. The cutscene eye codes (`named.ts`) read the ECTS cutscene files that explorer-3 decodes, so 11 texture-table segments are `dl-runtime` |
 
-`npm run coverage` gives the share of the unpacked texture bytes that count as covered: US 92.15%, EU 86.02%,
-debug 85.46%, ECTS 80.99%. Before the evidence modules the shares were 85.88%, 85.88%, 85.34% and 80.83%.
+`npm run coverage` gives the share of the unpacked texture bytes that count as covered: US 92.15%, EU 92.15%,
+debug 85.46%, ECTS 80.99%. Before the evidence modules the shares were 85.88%, 85.88%, 85.34% and 80.83%. The
+textures that the game provably never draws and whose format nothing proves are identified dead data (`Decoded.dead`):
+7.67% of the US texture bytes and 7.66% of the EU ones.
 
 **What is still guessed or not counted, and why.** On US, 496 textures are guessed (1,269,349
 bytes). 4 more are read but not counted (10,304 bytes). The groups are those of the
@@ -339,8 +343,9 @@ What the evidence modules decided of the 1000, by group ("decided by" gives the 
 
 Together 500 of the 1000 are counted now (1,023,072 bytes).
 
-On the other versions the same files are guessed, or read and not counted (see the table of versions). The
-never-loaded proofs exist for US only.
+EU has the same groups with the same counts, at the EU ids (the US id, or the US id + 2 from 0x8B2 on). On debug
+and ECTS the same files are guessed, or read and not counted (see the table of versions). The never-loaded proofs
+exist for US and EU only.
 
 ### Load census (`evidence/census.ts`)
 
@@ -437,6 +442,58 @@ of sprites. A use by the game decides every one of the 503. Every id that the sw
 texture that has a `never-loaded` status. The test levels L3, L9, L17, L21, L31 and L62 stall at the warp, and L22
 stops the emulator. The other levels ran to the end. No call came from `collision_initMapBackground`.
 
+### The census on EU
+
+EU (PAL retail) runs the US code, relinked. `test/texture-evidence-census-eu.test.ts` shows it, with the US and EU
+ROMs and the linker map (`src/gen/map.us.ts`). `src/core/codemap.ts` and `test/codepair.ts` pair the two builds:
+
+- **Functions.** Every US function of the map (init and game code, 6101) is found in the EU code by its masked
+  words: jal targets, lui immediates and the low halves of addresses are masked, `li` constants, `slti` bounds,
+  registers and branch offsets are not. 4969 match exactly once. The others take the address their neighbours give
+  (958 short functions whose words repeat) or the range between them (174 changed ones), and a longest common
+  subsequence pairs their instructions. The pairs give an address map: the EU address that each US `%hi/%lo`
+  address becomes. It is unambiguous for every table the census reads.
+- **The pool.** EU inserts two files at 0x8B2 (`EU_POOL_INSERT`): EU tex 0x8B2 and 0x8B3, the images of the EU-only
+  HUD icons `gHudIcons[93]` and `[92]` (RGBA32 16x16). Every one of the 7760 US files is byte-identical to the EU file
+  at the same id below 0x8B2 and at id + 2 from 0x8B2 on. EU `NUM_TEXTURES` is 0x1E54.
+- **The call sites.** For `texture_getAddress`, `texture_resolveDl`, `texture_getRomAddress`, `hud_drawSprite`,
+  `hud_drawImagePanel`, `sprite_loadTexture`, `sprite_loadDescFrame`, `sprite_drawImage`,
+  `particle_bindSegmentTexture` and `text_parseFormat`, the EU code has the same calls, function by function, and no
+  `.data` word or code pair builds their address in either build.
+- **The paths.** Each function of the load paths (the callers of those functions, and every function that reads one
+  of the census's tables: `gTextureRomSizes`, `gExpansionPak`, `D_80090214`, `gHudSprite`, `gHudDigitTextures`,
+  `gSkyTextureSets`, `gHudImagePanelSprite`, `D_800917B8` and `D_800917BC[7]`, `gPlaceValues` with the HUD menu
+  statics after it, `gHudIcons`) is the US function relinked: every difference is a call to the EU copy of the
+  callee, the EU address of the same data, or a texture id moved past the insert. The exceptions are the six
+  functions of `EU_CODE_CHANGES`, below. Each table is read on EU from the address the EU code builds, by the same
+  functions as on US.
+- **The constants.** All 53 link-time constants of the US code (`&D_7FB` and the others, below 0x8000) are in the
+  same EU functions, moved past the insert: `&D_D0F` is 0xD11 on EU, `&D_11AD` is 0x11AF, `&D_7FB` stays 0x7FB.
+- **gExpansionPak.** The EU variable (0x800383E0) has the same readers, one store (`sb $zero`, in
+  `heap_clearExpansionPak`), and no `.data` word holds its address.
+- **Icons.** The `'#'` format calls are the US ones, function by function, plus six in `save_updateSettingsAndCodesPage`
+  (an EU settings screen) with the constant icons 0x1A, 0x3B, 0x3C, 0x3E, 0x5D and 0x5E. EU `gHudIcons` has 94
+  entries, so the index stays inside the table.
+
+The EU code differences on the load paths (`EU_CODE_CHANGES`; the test counts the instructions that differ):
+
+| function | what changed | effect on the path |
+|---|---|---|
+| `texture_getAddress` | the two `NUM_TEXTURES` bounds, 0x1E52 to 0x1E54 | the bound moves with the inserted files |
+| `hud_drawClock` | divides the clock time by 25 frames a second, not 30 (PAL) | the same `&D_11AD + value % 10` (EU `&D_11AF`), negative times included |
+| `hud_drawRadar` | one alignment `nop` less | none |
+| `func_151EBB50` | PAL frame counts (240, 300, 540, 600 become 200, 250, 450, 500), one branch reordered | the same four `hud_drawSprite` calls with `&D_89C` and `&D_85D` |
+| `hud_drawMenuOverlay` | one more test: on menu 0, stop 1, a new EU byte (0x800902A8) skips the stop image | fewer draws; the same calls and the same `gMenuStopImages` |
+| `cutscene_handleEvent1` | PAL time conversions, another order of the event switch | the two `D_80090214[u.partSet.texture]` loads, the 12 instructions before each and the 8 after it are unchanged |
+
+So the census reads each EU source from the EU ROM: the EU display lists, the EU unit words, the EU cutscene
+files, the code constants moved past the insert, the EU HUD tables (`gHudDigitTextures` just before
+`gPlaceValues`), the EU sky sets and bank 1D. No trace ran on EU, so EU has no `loaded` statuses. The test also
+checks the result: the EU never-loaded set (977 ids, with `named.ts` and `sky4.ts`) is the US set moved past the
+insert, and the counted weak readings, the uncounted ones, the guesses and the dead data are the same in number.
+`twins.ts` and `mipchain.ts` read the EU files with the moved ids. A US twin is an EU twin (the EU game decides its
+EU copy with the same reading and kind: `test/texture-evidence-twins.test.ts`).
+
 ### Twins (`evidence/twins.ts`)
 
 Some pool files are byte-identical to a texture that the US game, or a prototype ROM, loads with a known tile.
@@ -473,12 +530,12 @@ tests:
   seams. Top-bottom seams cannot tell readings apart, because every row-major width keeps the same row bytes.
   They are not used.
 
-Two proofs say that US never loads the blocks. The first is from this module. `env_drawSkyFace` loads only
+Two proofs say that US and EU never load the blocks. The first is from this module. `env_drawSkyFace` loads only
 `[face] + 0..71`. The preload of `collision_initMapBackground` and the release of `env_setSky` run only with
 `gExpansionPak`, which is only cleared. A dyntrace run on the six set-4 levels
 (`viewer/scripts/sky4-trace/probes.tsv`) saw `gExpansionPak` 0 and no `texture_getAddress` of these ids. The
-second proof is from the census: no call site gives the ids. With a preload that runs, the game loads the files, and still no face draws
-them.
+second proof is from the census: no call site gives the ids. EU has the same code (the census on EU), and no trace
+ran on EU. With a preload that runs, the game loads the files, and still no face draws them.
 
 ### Mip chains as evidence (`evidence/mipchain.ts`)
 

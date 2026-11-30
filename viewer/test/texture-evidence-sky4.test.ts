@@ -198,7 +198,7 @@ for (const v of ALL) {
       }
     });
 
-    it('decides the 144 files as CI8 32x32 by structure, counted only with the US load proof', async () => {
+    it('decides the 144 files as CI8 32x32 by structure, counted only with the load proof (US, and EU: the same code)', async () => {
       const ex = await explorer(v);
       const idx = textureIndex(ex);
       const sizes = new Map([...idx.entries.values()].map((e) => [e.index, e.size]));
@@ -211,8 +211,9 @@ for (const v of ALL) {
           expect(describeInfo(e.info)).toBe('CI8 32x32');
           expect(e.info.interleaved).toBe(true);
           expect(e.info.tlut).toBe('rgba16');
-          if (v === 'us') {
-            // Two proofs: this module's (the sky code and the sky4 trace) and the load census (no call site gives the id).
+          if (v === 'us' || v === 'eu') {
+            // Two proofs: this module's (the sky code, and on US the sky4 trace) and the load census (no call site gives
+            // the id). EU has the same code (test/texture-evidence-census-eu.test.ts).
             expect(e.load?.map((s) => `${s.by}:${s.status}`).sort()).toEqual(['census:never-loaded', 'sky4:never-loaded']);
             expect(e.uncounted).toBeUndefined();
             expect(e.unused).toBeTruthy();
