@@ -1,0 +1,8 @@
+# PR #84 (names: runtime evidence), A3-cutscene-anim-audio: gAnimRootMotionEnd and gAnimChannelOffset.
+# The first probe makes the player play six anims, 360 frames each from frame 1400; the second logs, per anim,
+# u60: anim id, gAnimRootMotionAtEnd, gAnimRootMotionEnd, at the last frame (only when gAnimRootMotionEnd != 0)
+# u61: blending, gAnimChannelOffset, header flag 0x10. Results: OUT/tally/distinct.tsv.
+# dyn_rmAtEnd and dyn_chanOfs are in a3-anim-rm.c (--append).
+# run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt/a3-anim-probes.tsv --append tools/dyntrace/names-rt/a3-anim-rm.c --input stand --frames 3800 --jobs 1 --out OUT L4
+actor_computeBones	before:bone_buildCommands(	-	{ u32 dfr = *(volatile u32 *)0x8040003C; if (index == 0 && dfr >= 1400 && dfr < 3560) { s32 dq = (dfr - 1400) / 360; actor_playAnim(actor, dq == 0 ? 61 : dq == 1 ? 65 : dq == 2 ? 167 : dq == 3 ? 217 : dq == 4 ? 275 : 382, 1.0f, 8.0f, 0.0f, 0.0f, 0); } }
+actor_computeBones	after:anim_buildBoneMatrices(&gBonePoolCursor	-	{ AnimInstance *da = actor->anim; if (index == 0 && da != NULL) { if (gAnimRootMotionEnd != 0) dyn_logu(60, da->anim[0] & 0x7FFF, dyn_rmAtEnd(), gAnimRootMotionEnd, da->frame[0] > da->numFrames[0] - 1.0f); dyn_logu(61, da->blendTimer > 0, dyn_chanOfs(), (da->header[0][7] & 0x10) != 0, 0); } }

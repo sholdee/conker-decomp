@@ -292,4 +292,5 @@ emulator has 8 MB. `runtime.c` describes the layout.
 | `animtables.py` | the models and anim entries of each anim-state proc, from the ROM's anim tables |
 | `candidates.txt` | the default `--funcs` set: the 174 functions that static review left unnamed on 2026-11-28 (some are named since) |
 | `probes.tsv` | the probes of the pilot |
+| `names-rt/` | the probe, funcs and `--append` files of the runtime-evidence commands of PR #84, each with its `# run:` command |
 | `Containerfile` | the emulator image |

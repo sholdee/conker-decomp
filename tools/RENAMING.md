@@ -46,6 +46,9 @@ The rules:
 - Without runtime evidence, the static rules above apply unchanged.
 - Put the evidence in the commit message: the `tools/dyntrace` command and the output that it showed,
   or the test or fidelity command and its result. Never commit screenshots, RAM dumps or game text.
+- Commit the probe, funcs and `--append` files of a `tools/dyntrace` command under `tools/dyntrace/`
+  (for example `tools/dyntrace/names-rt/`), with the command in a `# run:` line, or quote them in the
+  commit message. They hold probes and function names only, never game data.
 
 ## Character and model names
 Model ids (`Actor.character_type`) get their names in `enum CharacterType` in `include/structs.h`.

@@ -1,0 +1,9 @@
+# PR #84 (names: runtime evidence), B2-particle r2: what the gKindSplatTexturePickers textures look like, and who
+# spawns the kind emitter
+# run: tools/dyntrace/dyntrace.sh --out OUT/r2 --probes tools/dyntrace/names-rt/b2-particle-probes2.tsv --shot-on-tag 40 --input walk --frames 3200 --jobs 2 L66 L0
+particle_pickKind2SplatTexture	entry	40	2; dyn_caller(); gLevelEffectKind; 0
+particle_pickKind5SplatTexture	entry	40	5; dyn_caller(); gLevelEffectKind; 0
+particle_pickKind6SplatTexture	entry	40	6; dyn_caller(); gLevelEffectKind; 0
+particle_spawnKindEmitter	entry	u41	kind; dyn_caller(); lifetime; withDrip
+func_150C3994	entry	u10	obj->type; obj->character_type; obj->taskint[0]; dyn_caller()
+particle_spawnLavaBallBurst	entry	u11	obj->type; obj->character_type; dyn_caller(); 0
