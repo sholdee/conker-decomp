@@ -41,13 +41,13 @@ s32 player_getSpawnPoint(s32 playerIndex, s32 spawnIndex, s32 useLink, s16 *outP
 void player_setSpawnIndex(Actor *obj, s32 spawnIndex);
 u8 player_getSpawnIndex(Actor *obj);
 void player_moveToSpawn(Actor *obj, s32 spawnIndex, s32 unused);
-extern const u8 D_8009D920[];
-extern const u8 D_8009D938[];
-extern const u8 D_8009D940[];
-extern const u8 D_8009D944[];
-extern const u8 D_8009D948[];
-extern const u8 D_8009D94C[];
-extern const u8 D_8009D950[];
+extern const u8 gCharacterTypeGroupConker[];
+extern const u8 gCharacterTypeGroupTediz[];
+extern const u8 gCharacterTypeGroupFireImp[];
+extern const u8 gCharacterTypeGroupBat[];
+extern const u8 gCharacterTypeGroupRockman[];
+extern const u8 gCharacterTypeGroupRaptor[];
+extern const u8 gCharacterTypeGroupWasp[];
 extern const u8 gCharacterTypeGroupLengths[12];
 extern s32 gTeam0SpawnMask;         /* team 0 spawn mask (bit per spawn point) */
 extern s32 gTeam1SpawnMask;         /* team 1 spawn mask */

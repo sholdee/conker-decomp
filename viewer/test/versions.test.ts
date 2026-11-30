@@ -552,7 +552,7 @@ function textureIdMap(v: VersionId): Promise<Map<number, number>> {
 type DataSymbolName = Parameters<Explorer['dataSymbol']>[0];
 /** Tables whose US bytes every version has unchanged: [symbol, length, findTable stride]. */
 const US_TABLES: [DataSymbolName, number, number][] = [
-  ['D_80084930', 0x1000, 8],
+  ['gFixedFontTexture', 0x1000, 8],
   ['gCosTable', 0x104, 4],
   ['gTintPresets', 21, 3],
   ['gTintPresetSteps', 3, 3],

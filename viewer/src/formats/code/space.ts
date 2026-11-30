@@ -8,7 +8,7 @@
 //   init .bss   cleared by boot_romEntry (src/init/Boot/EntryPoint/entrypoint.s): start in $t0, size in $t1
 //   game code   VRAM 0x15000000 (GAME_CODE_VRAM, paged in by pagefault.s)
 //   game .data  game_data_VRAM (versions.ts, from conker.<ver>.yaml). Fallback: init .bss end + 0xFE0
-//               (gPageSlots) + 0x3E000 (D_80044B20), per undefined_syms.us.txt, kept only when the game
+//               (gPageSlots) + 0x3E000 (gAudioHeapMemory), per undefined_syms.us.txt, kept only when the game
 //               code's %hi/%lo pairs build the address of gUcodeRomTable there
 //   debugger    VRAM 0x16000000 (debugger_VRAM)
 //   IPL3        runs from SP DMEM at 0xA4000040
@@ -27,7 +27,7 @@ export const IPL3_VRAM = 0xa4000040;
 /** The audio microcode block at the start of init_data: rspboot then aspMain text (undefined_syms.us.txt). */
 export const RSPBOOT_SIZE = 0xd0; // rspbootTextEnd = rspbootTextStart + 0xD0
 export const UCODE_BLOCK_SIZE = 0x1a00; // D_1002AAD0 = D_800290D0 + 0x1A00: the end of the microcode block
-/** D_8002C960 (the audio microcode data, audiomgr.c) is the last 0xB50 bytes of init_data (linker map). */
+/** gAudioUcodeData (the audio microcode data, audiomgr.c) is the last 0xB50 bytes of init_data (linker map). */
 export const ASP_DATA_SIZE = 0xb50;
 export const SP_UCODE_DATA_SIZE = 0x800; // libultra sptask.h: what the audio task DMAs to DMEM
 
@@ -210,9 +210,9 @@ async function buildSpace(ex: Explorer): Promise<Space> {
       });
     }
     regions.push({ kind: 'data', start: UCODE_BLOCK_SIZE, end: aspData, vram: vram + UCODE_BLOCK_SIZE, label: 'init .data / .rodata', known: mapped });
-    regions.push(...rspData(aspData, SP_UCODE_DATA_SIZE, aspTable, 'audio microcode data (D_8002C960: the DMEM image, SP_UCODE_DATA_SIZE bytes)', true, src));
-    // Shown as hex like the rest of D_8002C960: its contents are not decoded.
-    regions.push({ kind: 'hex', start: aspData + SP_UCODE_DATA_SIZE, end: len, vram: vram + aspData + SP_UCODE_DATA_SIZE, label: 'rest of D_8002C960 (not part of the DMA; meaning not known)', known: false });
+    regions.push(...rspData(aspData, SP_UCODE_DATA_SIZE, aspTable, 'audio microcode data (gAudioUcodeData: the DMEM image, SP_UCODE_DATA_SIZE bytes)', true, src));
+    // Shown as hex like the rest of gAudioUcodeData: its contents are not decoded.
+    regions.push({ kind: 'hex', start: aspData + SP_UCODE_DATA_SIZE, end: len, vram: vram + aspData + SP_UCODE_DATA_SIZE, label: 'rest of gAudioUcodeData (not part of the DMA; meaning not known)', known: false });
     for (const r of regions) r.cpu = vram + r.start;
     // One plan per asset: the regions inside it, made relative to its start.
     const parts = rboot && adata

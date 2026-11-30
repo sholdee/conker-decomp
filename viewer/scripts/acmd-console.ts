@@ -70,14 +70,14 @@ const H_VOLUME = 19;
 const H_AUDIO_MAGIC = 20;
 
 // Per-frame flag bits.
-const F_BUS0_SECOND = 1; // D_800428C4[0]
-const F_BUS1_SECOND = 2; // D_800428C4[1]
-const F_BUS0_INVERT = 4; // D_800428C6[0]
-const F_BUS1_INVERT = 8; // D_800428C6[1]
+const F_BUS0_SECOND = 1; // gBusStereoReverbs[0]
+const F_BUS1_SECOND = 2; // gBusStereoReverbs[1]
+const F_BUS0_INVERT = 4; // gBusInvertFeeds[0]
+const F_BUS1_INVERT = 8; // gBusInvertFeeds[1]
 const F_ALIGNED = 0x10; // info->alignedData != info->data
 const F_EMPTY = 0x20; // cmdLen == 0
-const F_SURROUND = 0x40; // D_800428C0
-const F_MONO = 0x80; // D_800428C1
+const F_SURROUND = 0x40; // gOutputSurround
+const F_MONO = 0x80; // gOutputMono
 
 function probes(sequence: number, volume: number, startCall: number): string {
   const h = `volatile u32 *h = (volatile u32 *)0x${AREA.toString(16).toUpperCase()};`;
@@ -93,8 +93,8 @@ function probes(sequence: number, volume: number, startCall: number): string {
   const capture =
     `{ ${h} u32 idx = h[${H_FRAMES}]; u32 rel = idx - h[${H_START_FRAME}]; u32 *list = (u32 *)gAudioMgr.ACMDList[gAcmdListIndex]; ` +
     `u32 nb = (u32)((u8 *)cmdp - (u8 *)list); u32 k; volatile u32 *c; ` +
-    `u32 fl = D_800428C4[0] | D_800428C4[1] << 1 | D_800428C6[0] << 2 | D_800428C6[1] << 3 | (info->alignedData != info->data ? ${F_ALIGNED} : 0) | ` +
-    `(cmdLen == 0 ? ${F_EMPTY} : 0) | (D_800428C0 ? ${F_SURROUND} : 0) | (D_800428C1 ? ${F_MONO} : 0); ` +
+    `u32 fl = gBusStereoReverbs[0] | gBusStereoReverbs[1] << 1 | gBusInvertFeeds[0] << 2 | gBusInvertFeeds[1] << 3 | (info->alignedData != info->data ? ${F_ALIGNED} : 0) | ` +
+    `(cmdLen == 0 ? ${F_EMPTY} : 0) | (gOutputSurround ? ${F_SURROUND} : 0) | (gOutputMono ? ${F_MONO} : 0); ` +
     `if (idx < ${AI_LOG_FRAMES}) { ((volatile u16 *)(${base} + ${AI_LOG}))[idx] = samplesLeft > 0xFFFF ? 0xFFFF : samplesLeft; } ` +
     `if (idx < ${FLAG_LOG_FRAMES}) { ((volatile u8 *)(${base} + ${FLAG_LOG}))[idx] = fl; } ` +
     `if (cmdLen != 0 && (h[${H_STATE}] == 2 ? (rel < 6 || (rel & (rel - 1)) == 0 || rel % 50 == 0) : idx < 8) && h[${H_LIST_BYTES}] + nb + ${RECORD_HEAD} <= ${LISTS_SIZE}) { ` +
@@ -106,7 +106,7 @@ function probes(sequence: number, volume: number, startCall: number): string {
     ['audio_handleFrame', 'before:outBuffer = (s16 *)osVirtualToPhysical(info->data);', entry],
     ['audio_handleFrame', 'after:cmdp = n_alAudioFrame(', capture],
     ['audio_playSound', 'before:result = NULL;', 'if (1) { return NULL; }'],
-    ['n_alMainBusPull', 'before:p = cmdList;', `{ ${h} h[${H_MP3_SEEN}] |= D_800E0D80.unk84; D_800E0D80.unk84 = 0; }`],
+    ['n_alMainBusPull', 'before:p = cmdList;', `{ ${h} h[${H_MP3_SEEN}] |= gStreamVoice.playState; gStreamVoice.playState = 0; }`],
   ];
   return (
     `# Made by viewer/scripts/acmd-console.ts (probes ${sequence}): see that file. Statement rows (tag -).\n` +

@@ -8,8 +8,8 @@
 /* Conker's variant of the libultra reverb/chorus effect (n_reverb.c): the FX pull,
  * its parameter handler, and the delay-line load/save/filter/modulation helpers.
  *
- * D_800428C4[bus] is the bus's stereo-routing flag (0: one delay line, 1: a second
- * line for the other channel); D_800428C6[bus] inverts the feed coefficients and
+ * gBusStereoReverbs[bus] is the bus's stereo-routing flag (0: one delay line, 1: a second
+ * line for the other channel); gBusInvertFeeds[bus] inverts the feed coefficients and
  * picks the alternative output buffer when routing is on.
  */
 
@@ -90,22 +90,22 @@ Acmd *n_alFxPull(s32 sampleOffset, Acmd *p, s32 bus) {
     output = N_AL_AUX_R_OUT;
     buff1 = N_AL_TEMP_0;
     buff2 = N_AL_TEMP_1;
-    if (D_800428C4[bus] == 0) {
+    if (gBusStereoReverbs[bus] == 0) {
         aMix(ptr++, 0, 0xC000, N_AL_AUX_L_OUT, input);
         aMix(ptr++, 0, 0x4000, N_AL_AUX_R_OUT, input);
     }
     /* write the mixed input into the delay line at its write head */
     ptr = _n_saveBuffer(fx, 0, fx->input[0], input, ptr);
-    if (D_800428C4[bus] != 0) {
+    if (gBusStereoReverbs[bus] != 0) {
         ptr = _n_saveBuffer(fx, 1, fx->input[1], N_AL_AUX_R_OUT, ptr);
     }
-    for (j = 0; j <= D_800428C4[bus]; j++) {
+    for (j = 0; j <= gBusStereoReverbs[bus]; j++) {
         aClearBuffer(ptr++, output, SAMPLES * 2);
         for (i = 0; i < fx->section_count; i++) {
             d = &fx->delay[i];
             inPtr = &fx->input[j][-d->input];
             outPtr = &fx->input[j][-d->output];
-            if (D_800428C6[bus] && D_800428C4[bus]) {
+            if (gBusInvertFeeds[bus] && gBusStereoReverbs[bus]) {
                 d->ffcoef = -d->ffcoef;
                 d->fbcoef = -d->fbcoef;
             }
@@ -134,7 +134,7 @@ Acmd *n_alFxPull(s32 sampleOffset, Acmd *p, s32 bus) {
                 ptr = _n_saveBuffer(fx, j, outPtr, buff2, ptr);
             }
             if (d->gain != 0) {
-                if (D_800428C4[bus] != 0) {
+                if (gBusStereoReverbs[bus] != 0) {
                     aMix(ptr++, 0, (u16)d->gain, buff2, output);
                 } else {
                     u32 gain = d->gain * 1.4142f;
@@ -147,9 +147,9 @@ Acmd *n_alFxPull(s32 sampleOffset, Acmd *p, s32 bus) {
             }
             prevOutPtr = &fx->input[j][d->output];
         }
-        if (D_800428C4[bus] != 0 && j == 0) {
+        if (gBusStereoReverbs[bus] != 0 && j == 0) {
             ptr = _n_loadBuffer(fx, 1, fx->input[1], input, SAMPLES, ptr);
-            if (D_800428C6[bus]) {
+            if (gBusInvertFeeds[bus]) {
                 aMix(ptr++, 0, 0x5A82, output, N_AL_MAIN_R_OUT);
             } else {
                 aMix(ptr++, 0, 0x5A82, output, N_AL_MAIN_L_OUT);

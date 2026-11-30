@@ -3,9 +3,9 @@
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c); conker/env.h describes it. */
 s8 gHasLevelFogPreset;
 u8 gFogColour[4];
-u16 D_800DD2E8;
+u16 gFogEnd;
 u16 D_800DD2EA;
-u16 D_800DD2EC;
+u16 gFogStart;
 u16 D_800DD2EE;
 s16 gFogBlend;
 s16 gFogNear;
@@ -84,32 +84,32 @@ void env_blendFog(s32 from, s32 to, s32 levelId, s32 blend, s32 dest) {
     s16 fromValue;
     s16 toValue;
     u8 *outColour;
-    u16 *out4;
+    u16 *outFogStart;
     u16 *out6;
-    u16 *out8;
+    u16 *outFogEnd;
     u16 *outA;
-    s16 *outC;
-    s16 *outE;
+    s16 *outNearPlane;
+    s16 *outFarPlane;
     FogPreset *preset;
 
     gFogBlend = blend;
     if (dest == -1) {
         outColour = gFogColour;
-        out4 = &D_800DD2EC;
+        outFogStart = &gFogStart;
         out6 = &D_800DD2EE;
-        out8 = &D_800DD2E8;
+        outFogEnd = &gFogEnd;
         outA = &D_800DD2EA;
-        outC = &gFogNear;
-        outE = &gFogFar;
+        outNearPlane = &gFogNear;
+        outFarPlane = &gFogFar;
     } else {
         preset = &gFogPresets[dest];
         outColour = preset->colour;
-        out4 = &preset->fogStart;
+        outFogStart = &preset->fogStart;
         out6 = &preset->unk6;
-        out8 = &preset->fogEnd;
+        outFogEnd = &preset->fogEnd;
         outA = &preset->unkA;
-        outC = &preset->nearPlane;
-        outE = &preset->farPlane;
+        outNearPlane = &preset->nearPlane;
+        outFarPlane = &preset->farPlane;
     }
     for (i = 0; i < 2; i++) {
         if (i == 0) {
@@ -137,16 +137,16 @@ void env_blendFog(s32 from, s32 to, s32 levelId, s32 blend, s32 dest) {
         toByte = gFogPresets[to].colour[i];
         outColour[i] = (toByte - fromByte) * blend / 4096 + fromByte;
     }
-    *out4 = (gFogPresets[to].fogStart - gFogPresets[from].fogStart) * blend / 4096 + gFogPresets[from].fogStart;
+    *outFogStart = (gFogPresets[to].fogStart - gFogPresets[from].fogStart) * blend / 4096 + gFogPresets[from].fogStart;
     *out6 = (gFogPresets[to].unk6 - gFogPresets[from].unk6) * blend / 4096 + gFogPresets[from].unk6;
-    *out8 = (gFogPresets[to].fogEnd - gFogPresets[from].fogEnd) * blend / 4096 + gFogPresets[from].fogEnd;
+    *outFogEnd = (gFogPresets[to].fogEnd - gFogPresets[from].fogEnd) * blend / 4096 + gFogPresets[from].fogEnd;
     *outA = (gFogPresets[to].unkA - gFogPresets[from].unkA) * blend / 4096 + gFogPresets[from].unkA;
     fromValue = (gFogPresets[from].nearPlane == -1) ? gLevelHeader->nearPlane : gFogPresets[from].nearPlane;
     toValue = (gFogPresets[to].nearPlane == -1) ? gLevelHeader->nearPlane : gFogPresets[to].nearPlane;
-    *outC = (toValue - fromValue) * blend / 4096 + fromValue;
+    *outNearPlane = (toValue - fromValue) * blend / 4096 + fromValue;
     fromValue = (gFogPresets[from].farPlane == -1) ? gLevelHeader->farPlane : gFogPresets[from].farPlane;
     toValue = (gFogPresets[to].farPlane == -1) ? gLevelHeader->farPlane : gFogPresets[to].farPlane;
-    *outE = (toValue - fromValue) * blend / 4096 + fromValue;
+    *outFarPlane = (toValue - fromValue) * blend / 4096 + fromValue;
 }
 
 /* With no level fog preset, re-applies preset 6 (if camera_global_Cameras->SpecialFlags bit 0 is set) or preset 0. */

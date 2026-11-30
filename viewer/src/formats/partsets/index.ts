@@ -167,9 +167,9 @@ export function decodePartSets(ex: Explorer): PartSetsValue {
   const t = gameTables(ex);
   const words: Record<string, number | undefined> = {};
   for (const w of ['D_800902D0', 'D_800902D4'] as const) words[w] = textureWord(t, US_SYMBOLS[w]);
-  // The cutscene events' table (seqevents.c: att->seg6Id / seg7Id = D_80090214[texture]); [5] and [6] run into
-  // D_80090228 and D_8009022C (runtime.md).
-  for (let i = 0; i < 7; i++) words[`D_80090214[${i}]`] = textureWord(t, US_SYMBOLS.D_80090214 + i * 4);
+  // The cutscene events' table (seqevents.c: att->seg6Id / seg7Id = gCutsceneAttachTexIds[texture]); [5] and [6] run into
+  // gAttachCashLowTexId and gAttachCashHighTexId (runtime.md).
+  for (let i = 0; i < 7; i++) words[`gCutsceneAttachTexIds[${i}]`] = textureWord(t, US_SYMBOLS.gCutsceneAttachTexIds + i * 4);
   const names: Record<number, string> = {};
   for (const [k, v] of Object.entries(PART_SET_ID)) names[Number(k)] = v;
   return { table, names, uses: partSetUses(ex), attachAssets, usIds, childAssets, animSets, childClips, drawTypes: drawTypes(ex), words };

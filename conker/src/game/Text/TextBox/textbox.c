@@ -24,7 +24,7 @@
 #define TEXTBOX_INPUT_CHECK     0x20    /* ... but only while mp3_getPlayState() returns 0 */
 #define TEXTBOX_NO_B_SKIP       0x40    /* B does not skip to the end */
 #define TEXTBOX_B_RESTARTS      0x80    /* B on the last page restarts from the first */
-#define TEXTBOX_CLOSE           0x100   /* request: close after the current page */
+#define TEXTBOX_CLOSE           0x100   /* request: leave the current page (the box closes if it was the last) */
 #define TEXTBOX_HOLD            0x200   /* keep the current page open */
 #define TEXTBOX_SKIP_ANIM       0x400   /* skip every timed transition */
 #define TEXTBOX_CB_CLOSED       0x1000  /* set while the callback runs: box closed */
@@ -683,7 +683,7 @@ void text_closeBoxSkipPages(TextBox *box) {
     }
 }
 
-/* Asks a text box to close after its current page; returns it, or NULL if it isn't one. */
+/* Asks a text box to leave its current page (it closes if that was the last); returns it, or NULL if it isn't one. */
 TextBox *text_closeBoxAfterPage(TextBox *box) {
     if (box != NULL && box->type == OBJTYPE_TEXTBOX) {
         box->config->flags |= TEXTBOX_CLOSE;
@@ -693,7 +693,8 @@ TextBox *text_closeBoxAfterPage(TextBox *box) {
     return NULL;
 }
 
-/* Asks a text box to close at once; returns it, or NULL if it isn't one. */
+/* Asks a text box to leave its current page (it closes if that was the last) with TEXTBOX_SKIP_ANIM (no timed
+   transitions); returns it, or NULL if it isn't one. */
 TextBox *text_closeBoxNow(TextBox *box) {
     if (box != NULL && box->type == OBJTYPE_TEXTBOX) {
         box->config->flags |= TEXTBOX_CLOSE | TEXTBOX_SKIP_ANIM;

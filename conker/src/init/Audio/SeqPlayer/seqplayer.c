@@ -35,7 +35,7 @@ void audio_init(void) {
     u8 *waveBase;
     s32 i;
 
-    alHeapInit(&gAudioHeap, D_80044B20, 0x3E000);
+    alHeapInit(&gAudioHeap, gAudioHeapMemory, 0x3E000);
     driverConfig.maxVVoices = 44;
     driverConfig.maxPVoices = 40;
     driverConfig.maxUpdates = 64;

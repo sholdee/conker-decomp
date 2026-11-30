@@ -526,7 +526,7 @@ Gfx *game_drawViewOverlays(Gfx *gfx, s32 player) {
     gfx = screen_drawViewFade(gfx, player);
     gfx = screen_drawIris(gfx, player);
     if ((gEliminatedPlayers & (1 << player)) || (gTakeoverPlayers & (1 << player))) {
-        gfx = func_1507DB6C(gfx, player);
+        gfx = actor_drawEliminatedSquare(gfx, player);
     }
     gfx = effect_drawObjectGroup(gfx, 4, player, 0);
     return effect_drawObjectGroup(gfx, 4, player, 1);

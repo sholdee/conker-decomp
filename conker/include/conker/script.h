@@ -372,7 +372,7 @@ void script_propagateTasksDone(s32 index);
 void script_markTasksDone(const u16 *list, void (*callback)(s32));
 s32 script_loadResourceTable(s32 category, s32 *countOut);
 void script_freeResourceTable(void);
-s32 script_areResourceDepsLoaded(s32 category, s32 index, s32 *firstDepOut, s32 *unk0Out);
+s32 script_areResourceDepsLoaded(s32 category, s32 index, s32 *firstDepOut, s32 *startScoreOut);
 
 /* game/Script/EffectCmd/effectcmd.c */
 s32 script_startEffect(s32 cmdId, ScriptCmd *cmd);

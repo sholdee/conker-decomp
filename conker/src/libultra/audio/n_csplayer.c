@@ -7,7 +7,7 @@
 #include "cseq.h"
 #include "n_cseqp.h"
 
-static ALMicroTime    D_80042810[16];   /* per-channel note-off delta */
+static ALMicroTime    gNoteOffDeltas[16];   /* per-channel note-off delta */
 
 
 
@@ -417,7 +417,7 @@ static void __n_CSPHandleMIDIMsg(N_ALCSPlayer *seqp, N_ALEvent *event)
                         evt.msg.midi.byte1 = key;
                         evt.msg.midi.byte2 = 0;
                         deltaTime = seqp->uspt * midi->duration;
-                        D_80042810[chan] = deltaTime;
+                        gNoteOffDeltas[chan] = deltaTime;
                         n_alEvtqPostEvent(&seqp->evtq, &evt, deltaTime, 0);
                     }
                     break;
@@ -574,11 +574,11 @@ static void __n_CSPHandleMIDIMsg(N_ALCSPlayer *seqp, N_ALEvent *event)
                     evt.msg.midi.byte1 = key;
                     evt.msg.midi.byte2 = 0;
                     deltaTime = seqp->uspt * midi->duration;
-                    D_80042810[chan] = deltaTime;
+                    gNoteOffDeltas[chan] = deltaTime;
                     n_alEvtqPostEvent(&seqp->evtq, &evt, deltaTime, 0);
                 }
                 if ((cs->noteMesg & 1) && seqp->msgQueue) {
-                    osSendMesg(seqp->msgQueue, (OSMesg)((D_80042810[chan] & ~0xFF) | (cs->noteMesg >> 2)), OS_MESG_NOBLOCK);
+                    osSendMesg(seqp->msgQueue, (OSMesg)((gNoteOffDeltas[chan] & ~0xFF) | (cs->noteMesg >> 2)), OS_MESG_NOBLOCK);
                 }
                 break;
             }

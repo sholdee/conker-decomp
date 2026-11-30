@@ -220,7 +220,7 @@ const baseUidsAt = (b: Uint8Array, o: number) => {
 };
 
 /**
- * The two base spawn tables, read from the ROM. src: src/debugger/Level/BaseSpawns/basespawns.c (D_16004968,
+ * The two base spawn tables, read from the ROM. src: src/debugger/Level/BaseSpawns/basespawns.c (gBaseSpawnRecords,
  * D_16004A58), read by spawntable.c:level_loadSpawnTable with rom_read(D_1A33F0 or D_1A34E0). In all four local ROMs
  * they are the last 0x3F0 bytes before the compressed assets (the end of the debugger range); else the debugger
  * range is searched for their unique_id run.
@@ -551,7 +551,7 @@ export function scanC(root: string, ids: number[]): Map<number, CRef[]> {
 
 // ---- everything for one model -----------------------------------------------------------------------------------
 
-// src: src/game/Player/SpawnPoint/spawnpoint.c:gCharacterTypeGroups (rows D_8009D920 .. D_8009D950)
+// src: src/game/Player/SpawnPoint/spawnpoint.c:gCharacterTypeGroups (rows gCharacterTypeGroupConker .. gCharacterTypeGroupWasp)
 const CHARACTER_TYPE_GROUP_NAMES: (string | number)[][] = [
   ['MODEL_CONKER', 'MODEL_CONKER_LOD1', 'MODEL_CONKER_LOD2', 'MODEL_CONKER_LOD3', 'MODEL_CONKER_LOD4',
     'MODEL_WEASEL_PATTERNED_SHIRT', 'MODEL_TEDIZ_VARIANT_2', 'MODEL_SHC_SOLDIER_VARIANT', 'MODEL_CONKER_MECH_SUIT',

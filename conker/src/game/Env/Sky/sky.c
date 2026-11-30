@@ -5,7 +5,7 @@ void *gSkyData;      // the current sky data (star field, tile formats or gradie
 Vtx *gSkyQuadVtx[4][2]; // per view, per framebuffer
 u8 gBackgroundColour[3];      // background colour
 u8 D_800DBEAB;
-u8 D_800DBEAC;
+u8 gSkyReplaceTiles;
 Mtx *gSkyMatrices;       // sky projection matrices, 2 per view
 
 #include <math.h>
@@ -470,7 +470,7 @@ Gfx *env_drawSkyFace(Gfx *gfx, Vtx **vtxBufPtr, s32 firstTex, Vtx *quad, s32 unu
             if (view_getQuadViewDepth(mtx, (x0 + x1) >> 1, (y0 + y1) >> 1, (z0 + z1) >> 1, tileW8, tileH8, 20000.0f) &&
                 (D_800DBEAB || rowIdx < limit)) {
                 texIndex = colIdx * nRows + firstTex + rowIdx;
-                if (D_800DBEAC && gLevelHeader->skyTextureSet == 1 && texSet == 2 && rowIdx >= 4 && rowIdx < 7 &&
+                if (gSkyReplaceTiles && gLevelHeader->skyTextureSet == 1 && texSet == 2 && rowIdx >= 4 && rowIdx < 7 &&
                     colIdx >= 2 && colIdx < 4) {
                     texIndex = (s32)&D_1673[colIdx * 3 + rowIdx - 10];
                 }

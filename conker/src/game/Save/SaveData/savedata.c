@@ -10,7 +10,7 @@ s16 gScanBestFlagCount;
 u8 D_800BE3DE;
 s8 gCheckpointLevel;
 u8 gCheckpointSpawn;
-u32 D_800BE3E4; // the player's score as saved (stat 6; 2 bytes in the save file)
+u32 gSavedScore; // the player's score as saved (stat 6; 2 bytes in the save file)
 s32 gPlayTime; // play time (seconds)
 s8 gEepromRequestArg; // argument of the pending EEPROM request gEepromRequest
 u8 *gSaveEntryBits; /* bit width of each of the 69 gPlayedCutscenes entries in a save file */
@@ -134,9 +134,9 @@ void save_readFile(s32 eepromSlot) {
         }
         gCheckpointLevel = *p++;
         gCheckpointSpawn = *p++;
-        D_800BE3E4 = *p++ << 8;
-        D_800BE3E4 |= *p++;
-        player_setStat(0, 9, D_800BE3E4);
+        gSavedScore = *p++ << 8;
+        gSavedScore |= *p++;
+        player_setStat(0, 9, gSavedScore);
         value = *p++ << 24;
         value |= *p++ << 16;
         value |= *p++ << 8;
@@ -176,7 +176,7 @@ void save_readFile(s32 eepromSlot) {
                 gSaveSlots[saveSlot].playTime = gPlayTime;
                 gSaveSlots[saveSlot].flagCount = flagCount;
                 gSaveSlots[saveSlot].checkpointLevel = gCheckpointLevel;
-                gSaveSlots[saveSlot].score = D_800BE3E4;
+                gSaveSlots[saveSlot].score = gSavedScore;
                 gSaveSlots[saveSlot].sequence = sequence;
                 gSaveSlots[saveSlot].eepromSlot = eepromSlot;
                 if ((u8)flagCount >= gScanBestFlagCount) {
@@ -204,7 +204,7 @@ void save_readFile(s32 eepromSlot) {
  * Writes the game state as save slot `saveSlot` (0-2). The save goes to an EEPROM save file that no
  * other slot uses. Its last block is overwritten with 0xFE first, so an interrupted write fails the
  * checksum. Layout: checksum, slot, sequence, the gTaskDoneBits/gSeenTextBits/gCheckpointLevel/gCheckpointSpawn/
- * D_800BE3E4/gPlayTime values, then each gPlayedCutscenes entry packed MSB-first in gSaveEntryBits[i] bits.
+ * gSavedScore/gPlayTime values, then each gPlayedCutscenes entry packed MSB-first in gSaveEntryBits[i] bits.
  */
 void save_writeSlot(s32 saveSlot) {
     u64 mask;
@@ -251,9 +251,9 @@ void save_writeSlot(s32 saveSlot) {
     for (i = 0; i < 9; i++) { *p++ = gSeenTextBits[i]; }
     *p++ = gCheckpointLevel; // matching: original loads it signed (lb)
     *p++ = gCheckpointSpawn;
-    D_800BE3E4 = player_getStat(0, 6);
-    *p++ = (D_800BE3E4 >> 8) & 0xFF;
-    *p++ = D_800BE3E4 & 0xFF;
+    gSavedScore = player_getStat(0, 6);
+    *p++ = (gSavedScore >> 8) & 0xFF;
+    *p++ = gSavedScore & 0xFF;
     *p++ = ((u32)gPlayTime >> 24) & 0xFF;
     *p++ = ((u32)gPlayTime >> 16) & 0xFF;
     *p++ = ((u32)gPlayTime >> 8) & 0xFF;

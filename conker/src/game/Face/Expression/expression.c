@@ -132,8 +132,8 @@ void face_applyExpression(Actor *actor, s32 morphDuration) {
     record = face_getExpressionRecord(actor, actor->expression);
     if (record != NULL) {
         face_startAction(actor, record->action, record->actionParam);
-        if (actor->morphTarget != record->unk2) {
-            actor->morphTarget = record->unk2;
+        if (actor->morphTarget != record->morphTarget) {
+            actor->morphTarget = record->morphTarget;
             if (morphDuration == 0) {
                 actor->morphDuration = record->morphDuration;
             } else {
@@ -142,15 +142,15 @@ void face_applyExpression(Actor *actor, s32 morphDuration) {
         }
         actor->eyeCode[0] = record->eyeCode[0] + 10;
         actor->eyeCode[1] = record->eyeCode[1] + 10;
-        if (record->unk8 != 0) {
-            actor->swapTexture[0] = record->unk8;
+        if (record->swapTexture[0] != 0) {
+            actor->swapTexture[0] = record->swapTexture[0];
         } else {
-            actor->swapTexture[0] = gModelDefs[actor->character_type]->eyeDefault[0];
+            actor->swapTexture[0] = gModelDefs[actor->character_type]->swapTextureDefault[0];
         }
-        if (record->unk9 != 0) {
-            actor->swapTexture[1] = record->unk9;
+        if (record->swapTexture[1] != 0) {
+            actor->swapTexture[1] = record->swapTexture[1];
         } else {
-            actor->swapTexture[1] = gModelDefs[actor->character_type]->eyeDefault[1];
+            actor->swapTexture[1] = gModelDefs[actor->character_type]->swapTextureDefault[1];
         }
     }
 }

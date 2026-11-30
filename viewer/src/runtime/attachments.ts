@@ -98,7 +98,7 @@ export interface ResolvedPart {
   hiddenDLists: number;
   /** seg6Id the hook sets: a .data word name (PartSetsValue.words holds its texture id), or undefined for none. */
   seg6?: string;
-  /** seg7Id: only cutscene events set it (seqevents.c, D_80090214[i]). */
+  /** seg7Id: only cutscene events set it (seqevents.c, gCutsceneAttachTexIds[i]). */
   seg7?: string;
   /** False when the hook or ownerStates removes the part in this state (the game frees it on its first update). */
   shown: boolean;
@@ -202,8 +202,8 @@ export function resolveParts(table: PartSetTable, sets: readonly number[], owner
 }
 
 function childPart(set: number, index: number, d: PartDef, owner: PartOwner): ResolvedPart {
-  // collision_createChildObject(parent, bone, model, 0, handler, unk4, unk5, unk6, speed): Actor.type = handler,
-  // modelLoadFlags = unk4, unk101 = inheritScale = unk5, anim = unk6 (flag8000 when modelLoadFlags & 2).
+  // collision_createChildObject(parent, bone, model, 0, handler, modelLoadFlags, unk5, unk6, speed): Actor.type = handler,
+  // Actor.modelLoadFlags = modelLoadFlags, unk101 = inheritScale = unk5, anim = unk6 (flag8000 when modelLoadFlags & 2).
   const inherit = d.unk5;
   const notes: string[] = [];
   let mode: PartMatrixMode = 'scaled';
@@ -216,8 +216,8 @@ function childPart(set: number, index: number, d: PartDef, owner: PartOwner): Re
   if (!(inherit & 0x20) && inherit & 0x10) notes.push('actor_updateAttachedPosition copies the parent\'s theta each frame unless unk101 & 0x20');
   return {
     set, index, kind: 'child', model: d.model, bone: d.bone, mode, scale: [1, 1], rotZ: 0, local: ident(),
-    anim: { bank: 0x02, set: d.model, id: d.unk6, clock: 'free', speed: 1, hold: (d.unk4 & 2) !== 0 },
-    hiddenDLists: 0, shown: owner.type !== 0xff, notes, hidesOwnerBones: 0, flags: d.unk4, handler: d.handler,
+    anim: { bank: 0x02, set: d.model, id: d.unk6, clock: 'free', speed: 1, hold: (d.modelLoadFlags & 2) !== 0 },
+    hiddenDLists: 0, shown: owner.type !== 0xff, notes, hidesOwnerBones: 0, flags: d.modelLoadFlags, handler: d.handler,
     handlerName: `Actor.type ${d.handler}`, translucent: false, def: d,
   };
 }
@@ -323,12 +323,12 @@ function attachPart(set: number, index: number, d: PartDef, owner: PartOwner, us
   }
   if (hook === 10) notes.push(HANDLER_NOTES[10]);
   // attach_updateAll: ownerStates[0] != 0 keeps it only while the owner plays one of them.
-  if (d.data[0] && shown) {
-    const ok = state !== undefined && d.data.some((s) => s !== 0 && s === state);
+  if (d.ownerStates[0] && shown) {
+    const ok = state !== undefined && d.ownerStates.some((s) => s !== 0 && s === state);
     if (!ok) {
       shown = false;
-      notes.push(`kept only while the owner plays anim ${d.data.filter(Boolean).map((s) => `0x${s.toString(16)}`).join(', ')} (ownerStates)`);
-    } else notes.push(`kept while the owner plays anim ${d.data.filter(Boolean).map((s) => `0x${s.toString(16)}`).join(', ')} (ownerStates)`);
+      notes.push(`kept only while the owner plays anim ${d.ownerStates.filter(Boolean).map((s) => `0x${s.toString(16)}`).join(', ')} (ownerStates)`);
+    } else notes.push(`kept while the owner plays anim ${d.ownerStates.filter(Boolean).map((s) => `0x${s.toString(16)}`).join(', ')} (ownerStates)`);
   }
   if (us === undefined) notes.push('no US id known for this bank 09 model: its hooks are not applied');
   const mode: PartMatrixMode = att.parentSet ? 'follow' : d.unk5 === 4 ? 'unscaled' : own ? 'own' : 'bone';

@@ -42,8 +42,8 @@ const SECTION_NAMES: [string, string][] = [
   ['dlists', 'display list offsets, one per model part'],
   ['bones', '16-byte bone records'],
   ['textures', 'ObjTexture records (12 bytes): the textures the model can bind'],
-  ['normals', 'vertex normals: x and y, 2 bytes per vertex cache slot (ModelHeader.unk20)'],
-  ['dlists2', 'shadow display list offsets, one per part (ModelHeader.dlists2)'],
+  ['normals', 'vertex normals: x and y, 2 bytes per vertex cache slot (ModelHeader.normals)'],
+  ['dlists2', 'shadow display list offsets, one per part (ModelHeader.shadowDlists)'],
   ['levelChannels', 'bone channel numbers for model_getLevelChannel (u8 each)'],
 ];
 
@@ -59,7 +59,7 @@ function readFaceDef(ex: Explorer, index: number): { def?: CharacterRuntimeInput
     const face: FaceDef = {
       model: index,
       eyeTextures: [d.eyeTextures[0].slice(), d.eyeTextures[1].slice()],
-      eyeDefault: [d.swapDefaults[0], d.swapDefaults[1]],
+      swapTextureDefault: [d.swapDefaults[0], d.swapDefaults[1]],
       expressions: d.expressions.map((e) => ({ eyeCode: [e.eyeCode[0], e.eyeCode[1]], unk2: e.unk2, morphDuration: e.morphDuration, action: e.action, swapTexture: [e.swapTexture[0], e.swapTexture[1]] })),
     };
     // src: include/structs.h:ModelDef (headYaw at 0x2C, headPitch at 0x2E, s8 each)
@@ -182,7 +182,7 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer,
     lists.push({ index: i, address: o });
     parts.push({ index: i, label: `Part ${i}`, offset: o, triangles: 0 });
   });
-  // The shadow pass (draw mode 3) calls dlists2 with the D_800832C0 render modes and no lighting.
+  // The shadow pass (draw mode 3) calls dlists2 with the gModelShadowRenderModes render modes and no lighting.
   // src: actor_emitModel (mode == 3), src/game/Shadow/RealTimeShadow/realtimeshadow.c
   shadowOffsets.forEach((o, i) => {
     if (!o) return;
@@ -190,7 +190,7 @@ export function decodeCharacterModel(b: Uint8Array, index: number, ex: Explorer,
       index: SHADOW_PART + i,
       address: o,
       reset: i === 0,
-      segments: i === 0 ? { 8: renderModeSegment('D_800832C0') } : undefined,
+      segments: i === 0 ? { 8: renderModeSegment('gModelShadowRenderModes') } : undefined,
       initial: i === 0 ? { ...initial, geometryMode: ACTOR_STATE.geometryMode! & ~(GM.LIGHTING | GM.RARE_400000) } : undefined,
     });
     parts.push({ index: SHADOW_PART + i, label: `Shadow part ${i}`, offset: o, triangles: 0, hidden: true, note: 'drawn only into the real-time shadow' });

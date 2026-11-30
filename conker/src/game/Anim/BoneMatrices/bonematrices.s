@@ -16,8 +16,8 @@ glabel anim_buildBoneMatrices
     /* D5690 150A81E0 AC248540 */  sw         $a0, %lo(gAnimMtxCursor)($at)
     /* D5694 150A81E4 3C018009 */  lui        $at, %hi(D_80088558)
     /* D5698 150A81E8 AC208558 */  sw         $zero, %lo(D_80088558)($at)
-    /* D569C 150A81EC 3C018009 */  lui        $at, %hi(D_80088564)
-    /* D56A0 150A81F0 AC208564 */  sw         $zero, %lo(D_80088564)($at)
+    /* D569C 150A81EC 3C018009 */  lui        $at, %hi(gAnimQuatLerpNext)
+    /* D56A0 150A81F0 AC208564 */  sw         $zero, %lo(gAnimQuatLerpNext)($at)
     /* D56A4 150A81F4 3C018009 */  lui        $at, %hi(D_80088560)
     /* D56A8 150A81F8 AC208560 */  sw         $zero, %lo(D_80088560)($at)
     /* D56AC 150A81FC 10C0FFE8 */  beqz       $a2, anim_copyRootMtx
@@ -27,8 +27,8 @@ glabel anim_buildBoneMatrices
     /* D56BC 150A820C 00000000 */   nop
     /* D56C0 150A8210 90CB0047 */  lbu        $t3, 0x47($a2)
     /* D56C4 150A8214 316B0010 */  andi       $t3, $t3, 0x10
-    /* D56C8 150A8218 3C018009 */  lui        $at, %hi(D_80088564)
-    /* D56CC 150A821C AC2B8564 */  sw         $t3, %lo(D_80088564)($at)
+    /* D56C8 150A8218 3C018009 */  lui        $at, %hi(gAnimQuatLerpNext)
+    /* D56CC 150A821C AC2B8564 */  sw         $t3, %lo(gAnimQuatLerpNext)($at)
   .L150A8220:
     /* D56D0 150A8220 90C90041 */  lbu        $t1, 0x41($a2)
     /* D56D4 150A8224 27BDFFD8 */  addiu      $sp, $sp, -0x28
@@ -86,14 +86,14 @@ glabel anim_buildBoneMatrices
     /* D57A4 150A82F4 00004025 */  or         $t0, $zero, $zero
     /* D57A8 150A82F8 0D42A286 */  jal        func_150A8A18
     /* D57AC 150A82FC 00000000 */   nop
-    /* D57B0 150A8300 3C0B8009 */  lui        $t3, %hi(D_80088564)
-    /* D57B4 150A8304 8D6B8564 */  lw         $t3, %lo(D_80088564)($t3)
+    /* D57B0 150A8300 3C0B8009 */  lui        $t3, %hi(gAnimQuatLerpNext)
+    /* D57B4 150A8304 8D6B8564 */  lw         $t3, %lo(gAnimQuatLerpNext)($t3)
     /* D57B8 150A8308 11600030 */  beqz       $t3, .L150A83CC
     /* D57BC 150A830C 00000000 */   nop
     /* D57C0 150A8310 3C0C8009 */  lui        $t4, %hi(D_80088554)
     /* D57C4 150A8314 8D8C8554 */  lw         $t4, %lo(D_80088554)($t4)
-    /* D57C8 150A8318 3C018009 */  lui        $at, %hi(D_8008855C)
-    /* D57CC 150A831C AC2C855C */  sw         $t4, %lo(D_8008855C)($at)
+    /* D57C8 150A8318 3C018009 */  lui        $at, %hi(gAnimRootMotionCur)
+    /* D57CC 150A831C AC2C855C */  sw         $t4, %lo(gAnimRootMotionCur)($at)
     /* D57D0 150A8320 4600B286 */  mov.s      $f10, $f22
     /* D57D4 150A8324 4600BAC6 */  mov.s      $f11, $f23
     /* D57D8 150A8328 4600C306 */  mov.s      $f12, $f24
@@ -116,16 +116,16 @@ glabel anim_buildBoneMatrices
     /* D581C 150A836C 8EB58558 */  lw         $s5, %lo(D_80088558)($s5)
     /* D5820 150A8370 12A00028 */  beqz       $s5, func_150A8414
     /* D5824 150A8374 00000000 */   nop
-    /* D5828 150A8378 3C158009 */  lui        $s5, %hi(D_8008855C)
-    /* D582C 150A837C 8EB5855C */  lw         $s5, %lo(D_8008855C)($s5)
+    /* D5828 150A8378 3C158009 */  lui        $s5, %hi(gAnimRootMotionCur)
+    /* D582C 150A837C 8EB5855C */  lw         $s5, %lo(gAnimRootMotionCur)($s5)
     /* D5830 150A8380 3C088009 */  lui        $t0, %hi(D_80088560)
     /* D5834 150A8384 8D088560 */  lw         $t0, %lo(D_80088560)($t0)
     /* D5838 150A8388 1500000C */  bnez       $t0, .L150A83BC
     /* D583C 150A838C 00000000 */   nop
     /* D5840 150A8390 3C158009 */  lui        $s5, %hi(D_80088554)
     /* D5844 150A8394 8EB58554 */  lw         $s5, %lo(D_80088554)($s5)
-    /* D5848 150A8398 3C088009 */  lui        $t0, %hi(D_8008855C)
-    /* D584C 150A839C 8D08855C */  lw         $t0, %lo(D_8008855C)($t0)
+    /* D5848 150A8398 3C088009 */  lui        $t0, %hi(gAnimRootMotionCur)
+    /* D584C 150A839C 8D08855C */  lw         $t0, %lo(gAnimRootMotionCur)($t0)
     /* D5850 150A83A0 02A8A823 */  subu       $s5, $s5, $t0
     /* D5854 150A83A4 02AE0018 */  mult       $s5, $t6
     /* D5858 150A83A8 0000A812 */  mflo       $s5
@@ -503,7 +503,8 @@ glabel anim_buildBoneMatrices
 
 .section .data
 
-/* D_80088580: game/Anim/BoneMatrices/bonematrices.s reads it and game/Anim/BoneMtxEval/bonemtxeval.s writes it; a table of handlers follows */
+/* D_80088580: the frame fraction (0..1023) that game/Anim/BoneMtxEval/bonemtxeval.s:func_150A8A00 stores for 0x10 clips;
+   anim_buildBoneMatrices uses it as the blend weight of the next frame. It is not a handler: the handler table starts at the next word */
 glabel D_80088580
     /* 22D040 80088580 00000000 */ .word 0x00000000
     /* 22D044 80088584 15036CE8 */ .word func_15036CE8

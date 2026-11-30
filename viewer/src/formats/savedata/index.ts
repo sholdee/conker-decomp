@@ -59,7 +59,7 @@ export const SAVE_FIELDS: SaveField[] = [
   { offset: 0x22, size: 9, name: 'gSeenTextBits', what: 'seen text ids; [8] also holds flags' },
   { offset: 0x2b, size: 1, name: 'gCheckpointLevel', what: 'enum LevelId' },
   { offset: 0x2c, size: 1, name: 'gCheckpointSpawn', what: 'spawn point' },
-  { offset: 0x2d, size: 2, name: 'D_800BE3E4', what: 'score (player stat 6 on write, stat 9 on read)' },
+  { offset: 0x2d, size: 2, name: 'gSavedScore', what: 'score (player stat 6 on write, stat 9 on read)' },
   { offset: 0x2f, size: 4, name: 'gPlayTime', what: 'play time, seconds' },
   { offset: PACKED_AT, size: 69, name: 'gPlayedCutscenes', what: 'per level, gSaveEntryBits[i] bits, MSB first' },
 ];

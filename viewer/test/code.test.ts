@@ -201,9 +201,9 @@ for (const v of ALL) {
         for (const r of dcov) {
           for (let o = r.start; o < r.end; o += 0x40) expect(mapSyms.some((s) => o >= s.offset && o < s.offset + s.size), `0x${o.toString(16)}`).toBe(true);
         }
-        // D_8002C960 (the audio microcode data) is shown as hex: only its overlay table is covered.
+        // gAudioUcodeData (the audio microcode data) is shown as hex: only its overlay table is covered.
         const icov = covered(il);
-        const asp = il.local.find((s) => s.name === 'D_8002C960');
+        const asp = il.local.find((s) => s.name === 'gAudioUcodeData');
         if (asp) {
           const n = icov.reduce((t, r) => t + Math.max(0, Math.min(r.end, asp.offset + asp.size) - Math.max(r.start, asp.offset)), 0);
           expect(n).toBeLessThan(0x100);

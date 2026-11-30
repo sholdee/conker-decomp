@@ -22,8 +22,8 @@ export interface PartDef {
   handler: number;
   /** +0x03: 0 child object (collision_createChildObject), 1 attachment, 2 attachment with an AnimInstance (bank 0A set unk6). */
   type: number;
-  /** +0x04: child: modelLoadFlags; attachment: ModelAttachment.unk15. */
-  unk4: number;
+  /** +0x04: child: Actor.modelLoadFlags; attachment: ModelAttachment.unk15 (never read). */
+  modelLoadFlags: number;
   /** +0x05: child: inheritScale (Actor.unk101); attachment: ModelAttachment.unk16 (4: own matrix rescaled to `scale`). */
   unk5: number;
   /** +0x06: child: the anim it plays; type 2: the bank 0A animation set (ModelAttachment.animBank). */
@@ -31,7 +31,7 @@ export interface PartDef {
   /** +0x07: ModelAttachment.flags (1 lit, 2 translucent pass, 4 own matrix, 8 duplicates allowed, 0x10 shared vertices). */
   flags: number;
   /** +0x08: ModelAttachment.ownerStates: when [0] is set, kept only while the owner plays one of these anim ids. */
-  data: [number, number, number];
+  ownerStates: [number, number, number];
   /** +0x0E: ModelAttachment.parentSet: nonzero, it follows a matrix of that set's first attachment. */
   parentSet: number;
   /** +0x0F: ModelAttachment.parentMtx: the matrix of the parent set it follows. */
@@ -70,11 +70,11 @@ function readPart(d: Uint8Array, o: number): PartDef {
     bone: d[o + 1],
     handler: d[o + 2],
     type: d[o + 3],
-    unk4: d[o + 4],
+    modelLoadFlags: d[o + 4],
     unk5: d[o + 5],
     unk6: d[o + 6],
     flags: d[o + 7],
-    data: [u16(d, o + 8), u16(d, o + 10), u16(d, o + 12)],
+    ownerStates: [u16(d, o + 8), u16(d, o + 10), u16(d, o + 12)],
     parentSet: d[o + 14],
     parentMtx: d[o + 15],
   };

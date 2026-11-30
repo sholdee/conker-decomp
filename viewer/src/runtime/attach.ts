@@ -37,24 +37,24 @@ export function attachSeg6(model: number, t: GameTables): AttachTexture | undefi
     case 0x19:
       // Part set 0x15, handler 2. src: attachment.c:attach_hookCycleTexture (one step per update: 0 1 2 2 1 0)
       return {
-        texture: w(t, 'D_800902BC', 0), from: 'D_800902BC[0]', note: 'attach_hookCycleTexture (handler 2): cycles one step per frame',
-        others: [1, 2].map((i) => ({ texture: w(t, 'D_800902BC', i), from: `D_800902BC[${i}]`, when: 'cycle step' })),
+        texture: w(t, 'gAttachCycleTexIds', 0), from: 'gAttachCycleTexIds[0]', note: 'attach_hookCycleTexture (handler 2): cycles one step per frame',
+        others: [1, 2].map((i) => ({ texture: w(t, 'gAttachCycleTexIds', i), from: `gAttachCycleTexIds[${i}]`, when: 'cycle step' })),
       };
     case 0x31:
       // Part set 0x4C, handler 4. src: src/game/Beam/ModelBeam/modelbeam.c:beam_hookFrameTexture (frame 6 by default)
       return {
-        texture: w(t, 'D_80090274', 6), from: 'D_80090274[6]', note: 'beam_hookFrameTexture (handler 4): frame 6 outside owner state 0xAE',
-        others: [0, 1, 2, 3, 4, 5, 7, 8].map((i) => ({ texture: w(t, 'D_80090274', i), from: `D_80090274[${i}]`, when: 'owner state 0xAE, frames 36-150' })),
+        texture: w(t, 'gBeamFrameTexIds', 6), from: 'gBeamFrameTexIds[6]', note: 'beam_hookFrameTexture (handler 4): frame 6 outside owner state 0xAE',
+        others: [0, 1, 2, 3, 4, 5, 7, 8].map((i) => ({ texture: w(t, 'gBeamFrameTexIds', i), from: `gBeamFrameTexIds[${i}]`, when: 'owner state 0xAE, frames 36-150' })),
       };
     case 0x99:
       // Part set 0x1A, handler 15. src: attachment.c:attach_hookToggleTexture (every 16 ticks)
       return {
-        texture: w(t, 'D_800902FC', 0), from: 'D_800902FC[0]', note: 'attach_hookToggleTexture (handler 15): toggles every 16 ticks',
-        others: [{ texture: w(t, 'D_800902FC', 1), from: 'D_800902FC[1]', when: 'every other 16 ticks' }],
+        texture: w(t, 'gAttachToggleTexIds', 0), from: 'gAttachToggleTexIds[0]', note: 'attach_hookToggleTexture (handler 15): toggles every 16 ticks',
+        others: [{ texture: w(t, 'gAttachToggleTexIds', 1), from: 'gAttachToggleTexIds[1]', when: 'every other 16 ticks' }],
       };
     case 0x50:
       // Part set 0x66, handler 19. src: texturescroll.c:attach_hookScrollTexV. Its D_80090298[27] and
-      // [28] are past the declared [8]: they are the words of D_800902FC[2] and [3].
+      // [28] are past the declared [8]: they are the words of gAttachToggleTexIds[2] and [3].
       return {
         texture: w(t, 'D_80090298', 27), from: 'D_80090298[27]', note: 'attach_hookScrollTexV (handler 19), phase 0',
         others: [{ texture: w(t, 'D_80090298', 28), from: 'D_80090298[28]', when: 'once owner action 0x18D reaches frame 46' }],
@@ -63,8 +63,8 @@ export function attachSeg6(model: number, t: GameTables): AttachTexture | undefi
       // Part sets 0x3B and 0xAC. src: attachment.c:attach_applyOwnerEffects, case 0x8D: by
       // player_getStat(0, 6) (the cash), checked once when attached. A new game has no cash.
       return {
-        texture: w(t, 'D_80090228', 0), from: 'D_80090228', note: 'attach_applyOwnerEffects: cash below 100 (gameplay default: a new game)',
-        others: [{ texture: w(t, 'D_8009022C', 0), from: 'D_8009022C', when: 'cash 100 or more' }],
+        texture: w(t, 'gAttachCashLowTexId', 0), from: 'gAttachCashLowTexId', note: 'attach_applyOwnerEffects: cash below 100 (gameplay default: a new game)',
+        others: [{ texture: w(t, 'gAttachCashHighTexId', 0), from: 'gAttachCashHighTexId', when: 'cash 100 or more' }],
       };
   }
   return undefined;
@@ -85,7 +85,7 @@ export function tedizHeldPropTextures(t: GameTables): { texture: number | undefi
   ];
 }
 
-/** The cutscene table seqevents.c indexes for seg6Id / seg7Id (D_80090214, 5 words; 5 and 6 run into D_80090228/C). */
+/** The cutscene table seqevents.c indexes for seg6Id / seg7Id (gCutsceneAttachTexIds, 5 words; 5 and 6 run into gAttachCashLowTexId/C). */
 export function cutsceneAttachTextures(t: GameTables): { texture: number | undefined; from: string; when: string }[] {
-  return [0, 1, 2, 3, 4].map((i) => ({ texture: w(t, 'D_80090214', i), from: `D_80090214[${i}]`, when: 'cutscene event (action 2 or 3)' }));
+  return [0, 1, 2, 3, 4].map((i) => ({ texture: w(t, 'gCutsceneAttachTexIds', i), from: `gCutsceneAttachTexIds[${i}]`, when: 'cutscene event (action 2 or 3)' }));
 }

@@ -86,7 +86,7 @@ describe('attach_hookHeldProp (generated from the C)', () => {
     expect(heldPropChoice(owner, att(), 5).animId).toBe(0);
   });
   it('the hook does nothing to a prop without an AnimInstance (attach_hookHeldProp: att->anim == NULL returns 0)', () => {
-    const table = { addr: 0, sets: [{ id: 1, addr: 0, parts: [{ model: 0x9b, bone: 3, handler: 5, type: 1, unk4: 0, unk5: 0, unk6: 0, flags: 0, data: [0, 0, 0] as [number, number, number], parentSet: 0, parentMtx: 0 }] }] };
+    const table = { addr: 0, sets: [{ id: 1, addr: 0, parts: [{ model: 0x9b, bone: 3, handler: 5, type: 1, modelLoadFlags: 0, unk5: 0, unk6: 0, flags: 0, ownerStates: [0, 0, 0] as [number, number, number], parentSet: 0, parentMtx: 0 }] }] };
     // MODEL_SHC_SOLDIER moves model 0x9B to bone 0x12 when the prop has an AnimInstance.
     const [p] = resolveParts(table, [1], { type: 0x58, drawtype: 0, anim: 39 }).parts;
     expect(p.bone).toBe(3);

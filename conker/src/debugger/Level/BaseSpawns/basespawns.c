@@ -8,13 +8,13 @@
  * one of them from the ROM into the start of gSpawnRecords, before the level's own records. This project
  * links them at the end of the debugger segment; nothing uses their addresses there.
  *
- * Each record: { flags, removed, interaction_state, type, unk5, x, y, z, angle, unkD, unkE, turnRate, unk10,
+ * Each record: { flags, removed, interaction_state, type, unk5, x, y, z, angle, unkD, unkE, turnRate, drawFlags,
  * unk11, unk12, unk13, unk14, pad, objFlags, unk1C, unk1D, pad, xz_scale, y_scale, unique_id, partSet, unk2A, unk2C,
  * keepTime, unk2F }.
  */
 
 /* The base records of most levels: ROM D_1A33F0 .. D_1A34E0. */
-const SpawnRecord D_16004968[5] = {
+const SpawnRecord gBaseSpawnRecords[5] = {
     { 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0xB8, 0, 0, 0, 0, { 0 },
       0x44, 0xFF, 0xFF, { 0 }, 0.5f, 0.5f, 1, 0, 0, 0, 0xFF, 0 },
     { 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0xB8, 0, 0, 0, 0, { 0 },
@@ -27,7 +27,8 @@ const SpawnRecord D_16004968[5] = {
       0x400044, 0xFF, 0xFF, { 0 }, 0.5f, 0.5f, 5, 0, 0, 0, 0, 0 },
 };
 
-/* The base records of levels 26, 36, 43, 45, 48, 51, 52 and 63: ROM D_1A34E0 .. compressed_ROM_START. */
+/* The base records of levels 26, 36, 43, 45, 48, 51, 52 and 63: ROM D_1A34E0 .. compressed_ROM_START. LEVEL_WMP_ARENA (42)
+   and LEVEL__WMP_HAUNTED_HOUSE (62) use the default table, gBaseSpawnRecords. */
 const SpawnRecord D_16004A58[16] = {
     { 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0xA8, 0, 0, 0, 0, { 0 },
       0x44, 0xFF, 0xFF, { 0 }, 0.5f, 0.5f, 1, 0, 0, 0, 0, 0 },

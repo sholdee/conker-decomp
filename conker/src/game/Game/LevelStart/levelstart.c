@@ -121,7 +121,7 @@ void game_loadLevel(void) {
     resource = gPlayerSpawnPoints[0];
     slot = actor_resumeAtCheckpoint(&resource);
     if (gFrontEndState == 2) {
-        resource = D_800E0BD1;
+        resource = gDemoSpawnPoint;
     }
     gPrevLevel = level;
     level = gNextLevel;
@@ -209,7 +209,7 @@ void game_loadLevel(void) {
     model_allocActorQuadVtx();
     game_startPendingCutscene();
     if (gIsMultiplayer == 0) {
-        player_setStat(0, 9, D_800BE3E4);
+        player_setStat(0, 9, gSavedScore);
     }
     if (script_canAutoSave() != 0) {
         gCheckpointSpawn = resource & 0xFF;

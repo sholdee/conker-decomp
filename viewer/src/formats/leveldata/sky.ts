@@ -9,7 +9,7 @@
 //   gSkyData[col * 12 + row + face * 72]  for faces 0..4 (360 bytes)
 // Format 0 is CI8 (palette at +0x800, 256 colours), format 1 CI4 (palette at +0x400, 16 colours): gSkyFormatSizes,
 // gSkyFormatPalOffsets, gSkyFormatTlutCounts and gSkyFormatTiles in src/game/Env/Sky/sky.c.
-// One run-time override: with D_800DBEAC set (task done bit 0x14 & 1 at load, or seq event 0x7F), sky texture set 1
+// One run-time override: with gSkyReplaceTiles set (task done bit 0x14 & 1 at load, or seq event 0x7F), sky texture set 1
 // face 2 draws texture D_1673 + col * 3 + row - 10 for rows 4-6 of columns 2-3 instead (env_drawSkyFace).
 // D_1673 is an undefined symbol at 0x1673 (undefined_syms.us.txt).
 

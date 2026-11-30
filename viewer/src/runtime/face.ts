@@ -14,7 +14,7 @@ export interface FaceExpression {
   unk2: number;
   morphDuration: number;
   action: number;
-  /** ExpressionRecord.unk8, unk9: the swap textures, 0 = the model's default. */
+  /** ExpressionRecord.swapTexture[2]: the swap textures, 0 = the model's default. */
   swapTexture: [number, number];
 }
 
@@ -24,8 +24,8 @@ export interface FaceDef {
   model: number;
   /** ModelDef.texture[slot][eye state]: texture table indices. */
   eyeTextures: [number[], number[]];
-  /** ModelDef.eyeDefault[2]: the default Actor.swapTexture. */
-  eyeDefault: [number, number];
+  /** ModelDef.swapTextureDefault[2]: the default Actor.swapTexture. */
+  swapTextureDefault: [number, number];
   expressions: FaceExpression[];
 }
 
@@ -80,12 +80,12 @@ export function expressionName(def: Pick<FaceDef, 'model'>, index: number): stri
 /**
  * The state of a freshly spawned actor: expression 0 with no expression applied, eyes open, the
  * model's default swap textures, the first blink in 50-99 ticks.
- * src: src/game/Collision/Spawn/spawn.c (swapTexture = def->eyeDefault),
+ * src: src/game/Collision/Spawn/spawn.c (swapTexture = def->swapTextureDefault),
  *      src/game/Actor/ActorMotion/actormotion.c (blinkTimer = math_random() % 50 + 50)
  */
 export function spawnFace(def: FaceDef, rng?: GameRandom): FaceState {
   return {
-    swapTexture: [def.eyeDefault[0], def.eyeDefault[1]],
+    swapTexture: [def.swapTextureDefault[0], def.swapTextureDefault[1]],
     eyeClosed: [0, 0],
     eyeCode: [0, 0],
     blinkTimer: rng ? (rng.next() % 50) + 50 : 50,
@@ -103,7 +103,7 @@ export function applyExpression(def: FaceDef, s: FaceState): FaceState {
   return {
     ...s,
     eyeCode: [(r.eyeCode[0] + 10) & 0xff, (r.eyeCode[1] + 10) & 0xff],
-    swapTexture: [r.swapTexture[0] || def.eyeDefault[0], r.swapTexture[1] || def.eyeDefault[1]],
+    swapTexture: [r.swapTexture[0] || def.swapTextureDefault[0], r.swapTexture[1] || def.swapTextureDefault[1]],
   };
 }
 
@@ -244,11 +244,11 @@ export function eyePartsHidden(def: Pick<FaceDef, 'model'>, s: FaceState): numbe
 /** The texture table indices the face code can bind on a slot, over every state and expression. */
 export function faceCandidates(def: FaceDef): { eye: [Set<number>, Set<number>]; swap: [Set<number>, Set<number>] } {
   const eye: [Set<number>, Set<number>] = [new Set(def.eyeTextures[0]), new Set(def.eyeTextures[1])];
-  const swap: [Set<number>, Set<number>] = [new Set([def.eyeDefault[0]]), new Set([def.eyeDefault[1]])];
+  const swap: [Set<number>, Set<number>] = [new Set([def.swapTextureDefault[0]]), new Set([def.swapTextureDefault[1]])];
   for (const r of def.expressions) {
     for (const i of [0, 1]) {
       eye[i].add(r.eyeCode[i]);
-      swap[i].add(r.swapTexture[i] || def.eyeDefault[i]);
+      swap[i].add(r.swapTexture[i] || def.swapTextureDefault[i]);
     }
   }
   return { eye, swap };

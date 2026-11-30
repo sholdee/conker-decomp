@@ -77,7 +77,7 @@ typedef struct {
     /* 0x0 */ u16 volume;
     /* 0x4 */ s32 flags; /* low nibble (with 0xF0 masked off) is the sequence kind */
     /* 0x8 */ void *update; /* a MusicCallback; the callbacks take different parameter types */
-    /* 0xC */ u8 unkC;
+    /* 0xC */ u8 markerCount; /* loop markers to find (audio_findSeqLoopMarkers); 0 = none */
 } MusicInfo; /* size 0x10 */
 
 /* This file's .data. */
@@ -1167,8 +1167,8 @@ void music_updateChannel(s32 index, f32 x, f32 y, f32 z) {
                             *(s32 *)((u8 *)gLastMarkerPos + offset) = 0;
                             *(s32 *)((u8 *)D_80041880 + offset) = 0;
                             track = *slot;
-                            if (gMusicInfo[track->seq_number].unkC != 0) {
-                                audio_findSeqLoopMarkers(channel, gMusicInfo[track->seq_number].unkC, 100);
+                            if (gMusicInfo[track->seq_number].markerCount != 0) {
+                                audio_findSeqLoopMarkers(channel, gMusicInfo[track->seq_number].markerCount, 100);
                                 track = *slot;
                             }
                             if (track->jumpPoint != 0) {

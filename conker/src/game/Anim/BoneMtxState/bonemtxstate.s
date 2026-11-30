@@ -47,13 +47,13 @@ glabel D_80088554
 glabel D_80088558
     /* 22D018 80088558 00000000 */ .word 0x00000000
 
-glabel D_8008855C
+glabel gAnimRootMotionCur
     /* 22D01C 8008855C 00000000 */ .word 0x00000000
 
 glabel D_80088560
     /* 22D020 80088560 00000000 */ .word 0x00000000
 
-glabel D_80088564
+glabel gAnimQuatLerpNext
     /* 22D024 80088564 00000000 */ .word 0x00000000
 
 glabel D_80088568

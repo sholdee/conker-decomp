@@ -473,9 +473,9 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             att = attach_find(obj, event->value + 1, 0);
             if (att != NULL) {
                 if (event->u.partSet.action == 2) {
-                    att->seg6Id = D_80090214[event->u.partSet.texture];
+                    att->seg6Id = gCutsceneAttachTexIds[event->u.partSet.texture];
                 } else if (event->u.partSet.action == 3) {
-                    att->seg7Id = D_80090214[event->u.partSet.texture];
+                    att->seg7Id = gCutsceneAttachTexIds[event->u.partSet.texture];
                 }
             }
         }
@@ -1065,7 +1065,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                 gExpressionTarget = obj - movement_obj;
             }
         } else if (event->value == 0x7F) {
-            D_800DBEAC = 1;
+            gSkyReplaceTiles = 1;
         } else if (event->value == 0x80) {
             gClearToWhite = event->u.cmd.unk4;
         } else if (event->value == 0x81) {

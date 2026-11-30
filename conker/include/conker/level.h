@@ -83,7 +83,11 @@ typedef struct {
     /* 0xA */ u16 effectFlags;
 } GroupedObjectDefaults;
 
-/* A level object placement as stored in the level's object lists (0x44 bytes each). */
+/* A level object placement as stored in the level's object lists (0x44 bytes each). For a grouped-list object
+ * (i >= gUngroupedObjectCount) with displayList NULL, hasShadow, shadowSize, cullRadiusXZ, cullRadiusY, flags, state
+ * and drawDistance come from gGroupedObjectDefaults[modelId], and so does WorldObject.effectFlags. The spawn's own
+ * effectFlags is read only for displayList 1 or 2; an ungrouped object with displayList NULL keeps effectFlags 0
+ * (level_spawnObjects). */
 typedef struct {
     /* 0x00 */ s16 x;
     /* 0x02 */ s16 y;
@@ -155,7 +159,7 @@ void level_relocateDl(DlCommand *dl, s32 offset, s32 matrixOffset);
 void level_clearObjectBlocks(void);
 void level_setObjectCullRadius(WorldObject *obj, ObjectSpawn *spawn);
 s32 level_findFreeObjectId(s32 fromTop);
-void level_rebaseDlMatrices(DlCommand *dl, u32 base);
+void level_rebaseDlNormals(DlCommand *dl, u32 base);
 
 /* game/Level/ZoneSpray/zonespray.c */
 s32 level_spawnZoneSpray(TriggerZone *zone);

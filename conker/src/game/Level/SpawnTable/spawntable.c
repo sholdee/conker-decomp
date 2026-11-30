@@ -50,7 +50,9 @@ void level_collectSpawnModelTypes(void) {
 }
 
 /* Loads the spawn table for `levelId` (base entries from ROM plus the level's own), then fills in one
- * entry per player slot (the first gPlayerCount) from the type player_getStat reports and the slot's object. */
+ * entry per player slot (the first gPlayerCount) from the type player_getStat reports and the slot's object.
+ * Eight WMP levels take the 16-record table D_16004A58; every other level, LEVEL_WMP_ARENA and
+ * LEVEL__WMP_HAUNTED_HOUSE among them, takes gBaseSpawnRecords. */
 void level_loadSpawnTable(s32 levelId) {
     s32 j;
     u8 *romEnd;
@@ -189,7 +191,7 @@ void level_loadSpawnTable(s32 levelId) {
                 case 8:
                     gSpawnRecords[i].type = MODEL_TANK_LARGE;
                     gSpawnRecords[i].interaction_state = ACTOR_TYPE_TANK;
-                    gSpawnRecords[i].unk10 = 0xAA;
+                    gSpawnRecords[i].drawFlags = 0xAA;
                     if (i >= gHumanCount) {
                         gSpawnRecords[i].intelwalk = 3;
                     } else {
@@ -201,14 +203,14 @@ void level_loadSpawnTable(s32 levelId) {
                 case 10:
                     gSpawnRecords[i].type = MODEL_TANK_LARGE;
                     gSpawnRecords[i].interaction_state = 0x25;
-                    gSpawnRecords[i].unk10 = 0xA8;
+                    gSpawnRecords[i].drawFlags = 0xA8;
                     gSpawnRecords[i].intelwalk = 3;
                     gSpawnRecords[i].objFlags |= 0x100000;
                     break;
                 case 9:
                     gSpawnRecords[i].type = MODEL_RAPTOR;
                     gSpawnRecords[i].interaction_state = ACTOR_TYPE_MOUNT;
-                    gSpawnRecords[i].unk10 = 0xA8;
+                    gSpawnRecords[i].drawFlags = 0xA8;
                     gSpawnRecords[i].intelwalk = 2;
                     gSpawnRecords[i].xz_scale = 0.6999999881f;
                     gSpawnRecords[i].y_scale = 0.6999999881f;

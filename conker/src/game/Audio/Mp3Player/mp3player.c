@@ -4,11 +4,11 @@
 
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
 u8 D_800E0D30[0x50]; /* not referenced */
-StreamVoice D_800E0D80; /* the streaming music player's voice */
-s32 *D_800E0E20;        /* Huffman table pointers, relocated by D_800E0E28 */
-void *D_800E0E24;
-void *D_800E0E28;       /* the Huffman table data */
-u8 D_800E0E2C;          /* nonzero: the decoder tables are loaded */
+StreamVoice gStreamVoice; /* the streaming music player's voice */
+s32 *gMp3HuffTreeRoots;        /* Huffman table pointers, relocated by gMp3HuffTrees */
+void *gMp3HuffLookup;
+void *gMp3HuffTrees;       /* the Huffman table data */
+u8 gMp3TablesLoaded;          /* nonzero: the decoder tables are loaded */
 
 #include "conker/audio.h"
 #include "conker/game.h"
@@ -32,70 +32,70 @@ typedef struct {
 
 extern s16 _getVol(s16 ivol, s32 samples, s16 ratem, u16 ratel);
 
-/* Starts the stream of `arg1` bytes at ROM address `arg0` (state 5). The first call loads the decoder's tables. */
-void mp3_playStream(s32 arg0, s32 arg1) {
-    if (D_800E0D80.read == 0) {
+/* Starts the stream of `size` bytes at ROM address `romAddr` (state 5). The first call loads the decoder's tables. */
+void mp3_playStream(s32 romAddr, s32 size) {
+    if (gStreamVoice.read == 0) {
         return;
     }
-    D_800E0D80.unk84 = 4;
-    if (D_800E0E2C == 0) {
-      D_800E0E2C = 1;
+    gStreamVoice.playState = 4;
+    if (gMp3TablesLoaded == 0) {
+      gMp3TablesLoaded = 1;
         gMp3Pow43Buffer = allocate_memory(0x8000, 0xFF, 2, 1);
         if (gMp3Pow43Buffer == 0) {
-            D_800E0E2C = 0;
+            gMp3TablesLoaded = 0;
             return;
         }
-        D_800E0E20 = rom_loadPath(0, 2, 0x17, 4);
-        if (D_800E0E20 != 0) {
-            heap_setTag(D_800E0E20, 0xFF);
+        gMp3HuffTreeRoots = rom_loadPath(0, 2, 0x17, 4);
+        if (gMp3HuffTreeRoots != 0) {
+            heap_setTag(gMp3HuffTreeRoots, 0xFF);
         }
-        D_800E0E24 = rom_loadPath(0, 2, 0x17, 5);
-        if (D_800E0E24 != 0) {
-            heap_setTag(D_800E0E24, 0xFF);
+        gMp3HuffLookup = rom_loadPath(0, 2, 0x17, 5);
+        if (gMp3HuffLookup != 0) {
+            heap_setTag(gMp3HuffLookup, 0xFF);
         }
-        D_800E0E28 = rom_loadPath(0, 2, 0x17, 6);
-        if (D_800E0E28 != 0) {
-            heap_setTag(D_800E0E28, 0xFF);
+        gMp3HuffTrees = rom_loadPath(0, 2, 0x17, 6);
+        if (gMp3HuffTrees != 0) {
+            heap_setTag(gMp3HuffTrees, 0xFF);
         }
-        if ((D_800E0E20 == 0) || (D_800E0E24 == 0) || (D_800E0E28 == 0)) {
-            if (D_800E0E20 != 0) {
-                heap_free(D_800E0E20);
+        if ((gMp3HuffTreeRoots == 0) || (gMp3HuffLookup == 0) || (gMp3HuffTrees == 0)) {
+            if (gMp3HuffTreeRoots != 0) {
+                heap_free(gMp3HuffTreeRoots);
             }
-            if (D_800E0E24 != 0) {
-                heap_free(D_800E0E24);
+            if (gMp3HuffLookup != 0) {
+                heap_free(gMp3HuffLookup);
             }
-            if (D_800E0E28 != 0) {
-                heap_free(D_800E0E28);
+            if (gMp3HuffTrees != 0) {
+                heap_free(gMp3HuffTrees);
             }
             heap_free(gMp3Pow43Buffer);
             gMp3Pow43Buffer = NULL;
-            D_800E0E2C = 0;
+            gMp3TablesLoaded = 0;
             return;
         }
         mp3_initTables();
     }
-    D_800E0D80.romAddr = arg0;
-    D_800E0D80.streamSize = arg1;
-    D_800E0D80.streamPos = 0;
-    D_800E0D80.unk90 = 0;
-    D_800E0D80.unk98 = 5;
-    D_800E0D80.unk84 = 5;
+    gStreamVoice.romAddr = romAddr;
+    gStreamVoice.streamSize = size;
+    gStreamVoice.streamPos = 0;
+    gStreamVoice.unk90 = 0;
+    gStreamVoice.unk98 = 5;
+    gStreamVoice.playState = 5;
 }
 
 /* State 3: mp3_pullFrame shuts the stream down. */
 void mp3_stop(void) {
     u32 mask = osSetIntMask(1);
-    D_800E0D80.unk84 = 3;
+    gStreamVoice.playState = 3;
     osSetIntMask(mask);
 }
 
 /* Pauses: a stream that is still opening (5) waits in state 6, any other goes to state 2. */
 void mp3_pause(void) {
     u32 mask = osSetIntMask(1);
-    if (D_800E0D80.unk84 == 5) {
-        D_800E0D80.unk84 = 6;
+    if (gStreamVoice.playState == 5) {
+        gStreamVoice.playState = 6;
     } else {
-        D_800E0D80.unk84 = 2;
+        gStreamVoice.playState = 2;
     }
     osSetIntMask(mask);
 }
@@ -103,12 +103,12 @@ void mp3_pause(void) {
 /* Ends a pause: state 2 restarts (7), state 6 opens again (5). */
 void mp3_resume(void) {
     u32 mask = osSetIntMask(1);
-    if (D_800E0D80.unk84 == 2) {
-        D_800E0D80.unk98 = 5;
-        D_800E0D80.unk84 = 7;
-    } else if (D_800E0D80.unk84 == 6) {
-        D_800E0D80.unk98 = 5;
-        D_800E0D80.unk84 = 5;
+    if (gStreamVoice.playState == 2) {
+        gStreamVoice.unk98 = 5;
+        gStreamVoice.playState = 7;
+    } else if (gStreamVoice.playState == 6) {
+        gStreamVoice.unk98 = 5;
+        gStreamVoice.playState = 5;
     }
     osSetIntMask(mask);
 }
@@ -118,8 +118,8 @@ s32 mp3_getPlayState(void) {
     s32 ret = 0;
     u32 mask = osSetIntMask(1);
 
-    if ((D_800E0D80.unk84 == 1) || (D_800E0D80.unk84 == 5) || (D_800E0D80.unk84 == 6) || (D_800E0D80.unk84 == 7) || (D_800E0D80.unk84 == 2)) {
-        ret = D_800E0D80.unk84;
+    if ((gStreamVoice.playState == 1) || (gStreamVoice.playState == 5) || (gStreamVoice.playState == 6) || (gStreamVoice.playState == 7) || (gStreamVoice.playState == 2)) {
+        ret = gStreamVoice.playState;
     }
     osSetIntMask(mask);
     return ret;
@@ -130,13 +130,13 @@ s32 mp3_getPlayState(void) {
 void mp3_setVolume(s32 arg0, s32 arg1) {
     u32 mask = osSetIntMask(1);
     if (arg0 < 0) {
-        D_800E0D80.unk88 = 0;
+        gStreamVoice.unk88 = 0;
     } else if (arg0 >= 0x8000) {
-        D_800E0D80.unk88 = 0x7FFF;
+        gStreamVoice.unk88 = 0x7FFF;
     } else {
-        D_800E0D80.unk88 = arg0;
+        gStreamVoice.unk88 = arg0;
     }
-    D_800E0D80.unk90 = arg1;
+    gStreamVoice.unk90 = arg1;
     osSetIntMask(mask);
 }
 
@@ -149,24 +149,24 @@ void mp3_setPan(s32 arg0, s32 arg1) {
             arg0 = 0;
         }
     }
-    D_800E0D80.unk96 = arg0;
+    gStreamVoice.unk96 = arg0;
     if (arg1 != 0) {
-        D_800E0D80.unk94 =  D_800E0D80.unk96;
+        gStreamVoice.unk94 =  gStreamVoice.unk96;
     }
 }
 
 /* The gain and the cutoff of the stream's low-pass (0, 0 is off). */
 void mp3_setLowPass(s32 arg0, s32 arg1) {
-    D_800E0D80.unk32 = arg0;
-    D_800E0D80.unk30 = arg1;
-    if (D_800E0D80.unk58 == 0) {
-        D_800E0D80.unk58 = 2;
+    gStreamVoice.unk32 = arg0;
+    gStreamVoice.unk30 = arg1;
+    if (gStreamVoice.unk58 == 0) {
+        gStreamVoice.unk58 = 2;
     }
 }
 
 /*
  * One audio frame of the streaming player: ramp the master volume towards its target, service
- * the state machine on D_800E0D80.unk84 (5 = opening / 7 = restarting / 1 = running / 3 = shutting
+ * the state machine on gStreamVoice.playState (5 = opening / 7 = restarting / 1 = running / 3 = shutting
  * down), and, while running, append the acmds that DMA the decoded stream into DMEM, clear the
  * two output halves, program the envmixer and finally mix.  `nSamples` is how many samples the
  * caller wants this frame; `cmdList` is the audio command pointer, advanced in place.
@@ -182,80 +182,80 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
     s32 dmemL = 0x4E0;
     s32 dmemR = 0x650;
 
-    /* master volume slews towards D_800E0D80.unk96 two units at a time */
-    if (D_800E0D80.unk94 != D_800E0D80.unk96) {
-        diff = D_800E0D80.unk96 - D_800E0D80.unk94;
+    /* master volume slews towards gStreamVoice.unk96 two units at a time */
+    if (gStreamVoice.unk94 != gStreamVoice.unk96) {
+        diff = gStreamVoice.unk96 - gStreamVoice.unk94;
         if ((diff >= -2) && (diff < 3)) {
-            D_800E0D80.unk94 = D_800E0D80.unk94 + diff;
+            gStreamVoice.unk94 = gStreamVoice.unk94 + diff;
         } else if (diff >= 3) {
-            D_800E0D80.unk94 = D_800E0D80.unk94 + 2;
+            gStreamVoice.unk94 = gStreamVoice.unk94 + 2;
         } else {
-            D_800E0D80.unk94 = D_800E0D80.unk94 - 2;
+            gStreamVoice.unk94 = gStreamVoice.unk94 - 2;
         }
     }
 
-    if (D_800E0D80.unk84 == 5) {
+    if (gStreamVoice.playState == 5) {
         mp3_prefetchStream();
-        if (D_800E0D80.unk98 == 0) {
-            D_800E0D80.decoder = mp3_open(0, D_800E0D80.read, D_800E0D80.streamSize);
-            if (D_800E0D80.decoder == 0) {
-                D_800E0D80.streamPos = 0;
-                D_800E0D80.unk90 = 0;
-                D_800E0D80.unk98 = 5;
+        if (gStreamVoice.unk98 == 0) {
+            gStreamVoice.decoder = mp3_open(0, gStreamVoice.read, gStreamVoice.streamSize);
+            if (gStreamVoice.decoder == 0) {
+                gStreamVoice.streamPos = 0;
+                gStreamVoice.unk90 = 0;
+                gStreamVoice.unk98 = 5;
                 mp3_prefetchStream();
-                D_800E0D80.unk84 = 5;
+                gStreamVoice.playState = 5;
                 return 0;
             } else {
-                D_800E0D80.unk84 = 1;
-                D_800E0D80.unk24 = 1;
-                D_800E0D80.pcm = 0;
-                D_800E0D80.pcmCount = 0;
-                D_800E0D80.pcmPos = 0;
-                D_800E0D80.unk78 = 0;
-                bzero(D_800E0D80.unk74[0], 0x440);
+                gStreamVoice.playState = 1;
+                gStreamVoice.unk24 = 1;
+                gStreamVoice.pcm = 0;
+                gStreamVoice.pcmCount = 0;
+                gStreamVoice.pcmPos = 0;
+                gStreamVoice.unk78 = 0;
+                bzero(gStreamVoice.unk74[0], 0x440);
             }
         } else {
-            D_800E0D80.unk98 = D_800E0D80.unk98 - 1;
+            gStreamVoice.unk98 = gStreamVoice.unk98 - 1;
         }
     }
 
-    if (D_800E0D80.unk84 == 7) {
+    if (gStreamVoice.playState == 7) {
         mp3_prefetchStream();
-        if (D_800E0D80.unk98 == 0) {
-            D_800E0D80.unk84 = 1;
+        if (gStreamVoice.unk98 == 0) {
+            gStreamVoice.playState = 1;
         } else {
-            D_800E0D80.unk98 = D_800E0D80.unk98 - 1;
+            gStreamVoice.unk98 = gStreamVoice.unk98 - 1;
         }
     }
 
-    if (D_800E0D80.unk84 == 1) {
+    if (gStreamVoice.playState == 1) {
         /* out of decoded samples: pull the next block of decoded buffers from the decoder */
-        if (nSamples + D_800E0D80.pcmPos > D_800E0D80.pcmCount) {
-            D_800E0D80.pcmCount = D_800E0D80.pcmCount - D_800E0D80.pcmPos;
-            if ((D_800E0D80.pcmCount != 0) && (D_800E0D80.pcm != 0)) {
-                buf = D_800E0D80.pcmPos * 2 + D_800E0D80.pcm;
-                len = D_800E0D80.pcmCount;
+        if (nSamples + gStreamVoice.pcmPos > gStreamVoice.pcmCount) {
+            gStreamVoice.pcmCount = gStreamVoice.pcmCount - gStreamVoice.pcmPos;
+            if ((gStreamVoice.pcmCount != 0) && (gStreamVoice.pcm != 0)) {
+                buf = gStreamVoice.pcmPos * 2 + gStreamVoice.pcm;
+                len = gStreamVoice.pcmCount;
             }
-            D_800E0D80.pcmPos = 0;
-            D_800E0D80.pcmCount = 0;
-            if (mp3_decodeFrame(D_800E0D80.decoder, &ptr, &count) != 0) {
-                D_800E0D80.pcm = ptr;
+            gStreamVoice.pcmPos = 0;
+            gStreamVoice.pcmCount = 0;
+            if (mp3_decodeFrame(gStreamVoice.decoder, &ptr, &count) != 0) {
+                gStreamVoice.pcm = ptr;
                 for (i = 0; i < count; i++) {
                     {
                         Acmd *_a = (*cmdList)++;
                         _a->words.w0 = 0x08000000;
-                        _a->words.w1 = osVirtualToPhysical(D_800E0D80.unk74[i]);
+                        _a->words.w1 = osVirtualToPhysical(gStreamVoice.unk74[i]);
                     }
                     {
                         Acmd *_a = (*cmdList)++;
-                        _a->words.w0 = 0x07000000 | (D_800E0D80.unk78 & 0xFFFF);
+                        _a->words.w0 = 0x07000000 | (gStreamVoice.unk78 & 0xFFFF);
                         _a->words.w1 = osVirtualToPhysical(ptr);
                     }
                     ptr += 0x488;
                 }
-                D_800E0D80.unk78 = (D_800E0D80.unk78 - 0x24) & 0x1E;
-                D_800E0D80.pcmCount = 0x240;
-                D_800E0D80.unk99 = (count == 2);
+                gStreamVoice.unk78 = (gStreamVoice.unk78 - 0x24) & 0x1E;
+                gStreamVoice.pcmCount = 0x240;
+                gStreamVoice.unk99 = (count == 2);
             } else {
                 /*
                  * Empty on purpose.  IDO emits the `b` at 0x151F326C (ROM 0x22071C) only for a
@@ -266,7 +266,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
             }
         }
         mp3_prefetchStream();
-        if (D_800E0D80.unk99 == 0) {
+        if (gStreamVoice.unk99 == 0) {
             dmemL = 0;
         }
         /* leftovers from the previous block, if any */
@@ -276,7 +276,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                 _a->words.w0 = 0x04000000 | (((len + len) & 0xFFF) << 12) | (dmemL & 0xFFF);
                 _a->words.w1 = osVirtualToPhysical(buf);
             }
-            if (D_800E0D80.unk99 != 0) {
+            if (gStreamVoice.unk99 != 0) {
                 buf += 0x488;
                 {
                     Acmd *_a = (*cmdList)++;
@@ -288,14 +288,14 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
             dmemR += len + len;
             nSamples = nSamples - len;
         }
-        if ((nSamples > 0) && (D_800E0D80.pcm != 0)) {
-            buf = D_800E0D80.pcmPos * 2 + D_800E0D80.pcm;
+        if ((nSamples > 0) && (gStreamVoice.pcm != 0)) {
+            buf = gStreamVoice.pcmPos * 2 + gStreamVoice.pcm;
             {
                 Acmd *_a = (*cmdList)++;
                 _a->words.w0 = 0x04000000 | (((nSamples + nSamples) & 0xFFF) << 12) | (dmemL & 0xFFF);
                 _a->words.w1 = osVirtualToPhysical(buf);
             }
-            if (D_800E0D80.unk99 != 0) {
+            if (gStreamVoice.unk99 != 0) {
                 buf += 0x488;
                 {
                     Acmd *_a = (*cmdList)++;
@@ -303,10 +303,10 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                     _a->words.w1 = osVirtualToPhysical(buf);
                 }
             }
-            D_800E0D80.pcmPos = D_800E0D80.pcmPos + nSamples;
+            gStreamVoice.pcmPos = gStreamVoice.pcmPos + nSamples;
         }
-        mp3_updateVolumeRamp(&D_800E0D80);
-        if (D_800E0D80.unk99 == 0) {
+        mp3_updateVolumeRamp(&gStreamVoice);
+        if (gStreamVoice.unk99 == 0) {
             {
                 Acmd *_a = (*cmdList)++;
                 _a->words.w0 = 0x020004E0;
@@ -317,78 +317,78 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                 _a->words.w0 = 0x020007C0;
                 _a->words.w1 = 0x2E0;
             }
-            if (D_800E0D80.unk32 > 0) {
-                if (D_800E0D80.unk58 != 0) {
-                    audio_updateLowPassCoefs((LowPass *)&D_800E0D80.unk30, 22020.0f);
+            if (gStreamVoice.unk32 > 0) {
+                if (gStreamVoice.unk58 != 0) {
+                    audio_updateLowPassCoefs((LowPass *)&gStreamVoice.unk30, 22020.0f);
                 }
                 {
                     Acmd *_a = (*cmdList)++;
                     _a->words.w0 = 0x0B000020;
-                    _a->words.w1 = osVirtualToPhysical(D_800E0D80.unk38) & 0xFFFFFF;
+                    _a->words.w1 = osVirtualToPhysical(gStreamVoice.unk38) & 0xFFFFFF;
                 }
-                if (D_800E0D80.unk58 == 2) {
-                    D_800E0D80.unk58 = 0;
+                if (gStreamVoice.unk58 == 2) {
+                    gStreamVoice.unk58 = 0;
                 }
                 {
                     Acmd *_a = (*cmdList)++;
-                    _a->words.w0 = 0x0E000000 | ((D_800E0D80.unk58 & 0xFF) << 16);
+                    _a->words.w0 = 0x0E000000 | ((gStreamVoice.unk58 & 0xFF) << 16);
                     /* the outer mask is redundant but is in the ROM: two `and`s at 0x151F3620 */
-                    _a->words.w1 = (osVirtualToPhysical(D_800E0D80.unk5C) & 0xFFFFFF) & 0xFFFFFF;
+                    _a->words.w1 = (osVirtualToPhysical(gStreamVoice.unk5C) & 0xFFFFFF) & 0xFFFFFF;
                 }
-                D_800E0D80.unk58 = 0;
+                gStreamVoice.unk58 = 0;
             }
-            if (D_800E0D80.unk24 != 0) {
-                D_800E0D80.unk24 = 0;
-                D_800E0D80.em_ltgt = (n_eqpower[D_800E0D80.em_pan] * D_800E0D80.em_volume) >> 15;
-                D_800E0D80.em_lratm = _getRate(D_800E0D80.em_cvolL, D_800E0D80.em_ltgt, D_800E0D80.em_segEnd,
-                                      &D_800E0D80.em_lratl);
-                D_800E0D80.em_rtgt = (n_eqpower[127 - D_800E0D80.em_pan] * D_800E0D80.em_volume) >> 15;
-                D_800E0D80.em_rratm = _getRate(D_800E0D80.em_cvolR, D_800E0D80.em_rtgt, D_800E0D80.em_segEnd,
-                                      &D_800E0D80.em_rratl);
+            if (gStreamVoice.unk24 != 0) {
+                gStreamVoice.unk24 = 0;
+                gStreamVoice.em_ltgt = (n_eqpower[gStreamVoice.em_pan] * gStreamVoice.em_volume) >> 15;
+                gStreamVoice.em_lratm = _getRate(gStreamVoice.em_cvolL, gStreamVoice.em_ltgt, gStreamVoice.em_segEnd,
+                                      &gStreamVoice.em_lratl);
+                gStreamVoice.em_rtgt = (n_eqpower[127 - gStreamVoice.em_pan] * gStreamVoice.em_volume) >> 15;
+                gStreamVoice.em_rratm = _getRate(gStreamVoice.em_cvolR, gStreamVoice.em_rtgt, gStreamVoice.em_segEnd,
+                                      &gStreamVoice.em_rratl);
                 {
                     Acmd *_a = (*cmdList)++;
-                    _a->words.w0 = 0x09060000 | (D_800E0D80.em_cvolL & 0xFFFF);
-                    _a->words.w1 = ((D_800E0D80.unk14 & 0xFFFF) << 16) | (D_800E0D80.unk16 & 0xFFFF);
+                    _a->words.w0 = 0x09060000 | (gStreamVoice.em_cvolL & 0xFFFF);
+                    _a->words.w1 = ((gStreamVoice.unk14 & 0xFFFF) << 16) | (gStreamVoice.unk16 & 0xFFFF);
                 }
                 {
                     Acmd *_a = (*cmdList)++;
-                    _a->words.w0 = 0x09040000 | (D_800E0D80.em_rtgt & 0xFFFF);
-                    _a->words.w1 = ((D_800E0D80.em_rratm & 0xFFFF) << 16) | (D_800E0D80.em_rratl & 0xFFFF);
+                    _a->words.w0 = 0x09040000 | (gStreamVoice.em_rtgt & 0xFFFF);
+                    _a->words.w1 = ((gStreamVoice.em_rratm & 0xFFFF) << 16) | (gStreamVoice.em_rratl & 0xFFFF);
                 }
                 {
                     Acmd *_a = (*cmdList)++;
-                    _a->words.w0 = 0x09000000 | (D_800E0D80.em_ltgt & 0xFFFF);
-                    _a->words.w1 = ((D_800E0D80.em_lratm & 0xFFFF) << 16) | (D_800E0D80.em_lratl & 0xFFFF);
+                    _a->words.w0 = 0x09000000 | (gStreamVoice.em_ltgt & 0xFFFF);
+                    _a->words.w1 = ((gStreamVoice.em_lratm & 0xFFFF) << 16) | (gStreamVoice.em_lratl & 0xFFFF);
                 }
                 {
                     Acmd *_a = (*cmdList)++;
-                    _a->words.w0 = 0x03010000 | (D_800E0D80.em_cvolR & 0xFFFF);
-                    _a->words.w1 = osVirtualToPhysical(D_800E0D80.unk8);
+                    _a->words.w0 = 0x03010000 | (gStreamVoice.em_cvolR & 0xFFFF);
+                    _a->words.w1 = osVirtualToPhysical(gStreamVoice.unk8);
                 }
             } else {
                 {
                     Acmd *_a = (*cmdList)++;
                     _a->words.w0 = 0x03000000;
-                    _a->words.w1 = osVirtualToPhysical(D_800E0D80.unk8);
+                    _a->words.w1 = osVirtualToPhysical(gStreamVoice.unk8);
                 }
             }
-            D_800E0D80.em_delta = D_800E0D80.em_delta + 0xB8;
-            if (D_800E0D80.em_delta > D_800E0D80.em_segEnd) {
-                D_800E0D80.em_delta = D_800E0D80.em_segEnd;
+            gStreamVoice.em_delta = gStreamVoice.em_delta + 0xB8;
+            if (gStreamVoice.em_delta > gStreamVoice.em_segEnd) {
+                gStreamVoice.em_delta = gStreamVoice.em_segEnd;
             }
         }
-    } else if ((D_800E0D80.unk84 == 3) && (level != 0x35)) {
-        if (D_800E0E2C != 0) {
-            heap_free(D_800E0E20);
-            heap_free(D_800E0E24);
-            heap_free(D_800E0E28);
-            D_800E0E2C = 0;
+    } else if ((gStreamVoice.playState == 3) && (level != 0x35)) {
+        if (gMp3TablesLoaded != 0) {
+            heap_free(gMp3HuffTreeRoots);
+            heap_free(gMp3HuffLookup);
+            heap_free(gMp3HuffTrees);
+            gMp3TablesLoaded = 0;
         }
         if (gMp3Pow43Buffer != 0) {
             heap_free(gMp3Pow43Buffer);
             gMp3Pow43Buffer = NULL;
         }
-        D_800E0D80.unk84 = 0;
+        gStreamVoice.playState = 0;
         return 0;
     } else {
         return 0;
@@ -400,7 +400,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
  * Re-arm the streaming voice's pan/volume ramp whenever the requested volume or pan has
  * changed: finish (or snap) the ramp that is running, force a non-zero current volume so the
  * envmixer keeps mixing, latch the new volume/pan -- remapping the pan for the mono and
- * headphone output modes -- and start a fresh segment rounded up to a whole 184-sample frame.
+ * narrow-pan output modes -- and start a fresh segment rounded up to a whole 184-sample frame.
  */
 void mp3_updateVolumeRamp(StreamVoice *v) {
     if ((v->em_volume != v->unk88) || (v->em_pan != v->unk94)) {
@@ -425,9 +425,9 @@ void mp3_updateVolumeRamp(StreamVoice *v) {
             mp3_stop();
         }
         if (v->em_pan != v->unk94) {
-            if (D_800428C2 != 0) {
+            if (gOutputNarrowPan != 0) {
                 v->em_pan = (v->unk94 >> 1) + 0x20;
-            } else if (D_800428C1 != 0) {
+            } else if (gOutputMono != 0) {
                 v->em_pan = 0x40;
             } else {
                 v->em_pan = v->unk94;
@@ -441,14 +441,14 @@ void mp3_updateVolumeRamp(StreamVoice *v) {
 
 /* The function that gets the stream's message tags (init/Audio/Mp3Stream/mp3stream.c: mp3_pushMessage). */
 void mp3_setTagCallback(void (*callback)(s32, void *, s32)) {
-    D_800E0D80.tagCallback = callback;
+    gStreamVoice.tagCallback = callback;
 }
 
 /* The function that reads the stream's bytes (mp3_readStream). */
 void mp3_setReadFn(read)
     Mp3ReadFn read;
 {
-    D_800E0D80.read = read;
+    gStreamVoice.read = read;
 }
 
 /*
@@ -461,20 +461,20 @@ s32 mp3_readStream(s32 arg0, void *dst, s32 len, s32 offset) {
     ALDMAproc dma;
 
     if (offset != -1) {
-        D_800E0D80.streamPos = offset;
+        gStreamVoice.streamPos = offset;
     }
-    if (D_800E0D80.streamPos + len > D_800E0D80.streamSize) {
-        len = D_800E0D80.streamSize - D_800E0D80.streamPos;
+    if (gStreamVoice.streamPos + len > gStreamVoice.streamSize) {
+        len = gStreamVoice.streamSize - gStreamVoice.streamPos;
     }
     dma  = ((StreamSynth *) n_syn)->dmaNew(&addr);
-    addr = dma(D_800E0D80.romAddr + D_800E0D80.streamPos, len, 0);
+    addr = dma(gStreamVoice.romAddr + gStreamVoice.streamPos, len, 0);
     if (addr == 0) {
         return 0;
     }
     addr += 0x80000000;
     osInvalDCache((void *) addr, len);
     bcopy((void *) addr, dst, len);
-    D_800E0D80.streamPos += len;
+    gStreamVoice.streamPos += len;
     return len;
 }
 
@@ -485,5 +485,5 @@ void mp3_prefetchStream(void) {
     ALDMAproc dma;
 
     dma = ((StreamSynth *) n_syn)->dmaNew(&addr);
-    dma(D_800E0D80.romAddr + D_800E0D80.streamPos, 0x810, 0);
+    dma(gStreamVoice.romAddr + gStreamVoice.streamPos, 0x810, 0);
 }

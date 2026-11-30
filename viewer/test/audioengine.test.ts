@@ -45,7 +45,7 @@ describe.skipIf(!hasWasm())('audio engine: ROM layout', () => {
       // The two parts of the microcode text, from the table at the start of its data.
       expect(l.overlays).toEqual([{ offset: 0, size: 0xf70, address: 0x1080 }, { offset: 0xf70, size: 0x9c0, address: 0x1238 }]);
       if (v === 'us') {
-        // conker.us.yaml: rspbootTextStart (symbol_addrs.us.txt) and the rodata slice D_8002C960.
+        // conker.us.yaml: rspbootTextStart (symbol_addrs.us.txt) and the rodata slice gAudioUcodeData.
         expect(l.ucodeBoot).toBe(0x290d0);
         expect(l.ucodeData).toBe(0x2c960);
         // gMusicInfo[150] (init/Audio/Tune/tune.c) follows D_8002B070 in tune.c's .data at 0x2B070.

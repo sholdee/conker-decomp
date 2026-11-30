@@ -28,7 +28,7 @@ ModelAttachment *gAttachments; // head of the model attachment list
 
 
 /* Loads (or reuses) attachment model `model` and returns its display lists and vertex data. */
-s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *arg4, void **bones, s32 *numParts) {
+s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *normals, void **bones, s32 *numParts) {
     AttachModelHeader *header;
     s32 i;
 
@@ -52,8 +52,8 @@ s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *ar
     }
     gAttachModelRefCounts[model]++;
     *data = header->data;
-    if (arg4 != NULL) {
-        *arg4 = header->unk10;
+    if (normals != NULL) {
+        *normals = header->normals;
     }
     if (bones != NULL) {
         *bones = header->bones;
@@ -76,18 +76,18 @@ s32 attach_initModel(ModelAttachment *att, Actor *owner) {
 
     if (att->dlists == NULL) {
         if (att->animBank == -1) {
-            if (attach_loadModel(att->model, &att->dlists, &att->numDLists, &data, &att->unk30, NULL, NULL) != 0) {
+            if (attach_loadModel(att->model, &att->dlists, &att->numDLists, &data, &att->normals, NULL, NULL) != 0) {
                 return 1;
             }
         } else {
-            if (anim_createInstance(att->model, att->animBank, &att->dlists, &att->numDLists, &data, &att->unk30, &att->anim) != 0) {
+            if (anim_createInstance(att->model, att->animBank, &att->dlists, &att->numDLists, &data, &att->normals, &att->anim) != 0) {
                 return 1;
             }
         }
 
-        mode = owner->unk66 & 0xC;
+        mode = owner->drawFlags & 0xC;
         size = (u8 *)att->dlists - data;
-        if (!(att->flags & 0x10) && (mode == 8) && (att->unk30 != 0)) {
+        if (!(att->flags & 0x10) && (mode == 8) && (att->normals != 0)) {
             att->vtx[0] = allocate_memory(size, 1, 2, 2);
             if (att->vtx[0] == NULL) {
                 return 1;
@@ -497,7 +497,7 @@ ModelAttachment *attach_add(Actor *owner, s32 model, s32 bone, s32 flags, s32 un
     att->dlists = NULL;
     att->vtx[0] = NULL;
     att->vtx[1] = NULL;
-    att->unk30 = 0;
+    att->normals = 0;
     att->alpha = 0xFF;
     att->offset = NULL;
     att->flags = flags;
@@ -719,10 +719,10 @@ Gfx *attach_draw(Gfx *gdl, ModelAttachment *att, Actor *owner, s32 view, s32 ref
                   &fogA);
     lit = TRUE;
     fogOverride = gLevelHeader->fogEnd;
-    if ((owner->unk66 & 0xC) == 0xC) {
+    if ((owner->drawFlags & 0xC) == 0xC) {
         gSPSetGeometryMode(gdl++, G_LIGHTING);
         gSPClearGeometryMode(gdl++, 0x400000);
-    } else if (((owner->unk66 & 0xC) != 8) && !(att->flags & 1)) {
+    } else if (((owner->drawFlags & 0xC) != 8) && !(att->flags & 1)) {
         gSPClearGeometryMode(gdl++, G_LIGHTING | 0x400000);
         lit = FALSE;
     } else if (gLightingEnabled != 0) {
@@ -744,7 +744,7 @@ Gfx *attach_draw(Gfx *gdl, ModelAttachment *att, Actor *owner, s32 view, s32 ref
             } else {
                 v = 2;
             }
-            if ((owner->drawtype != 5) && (owner->lightCount != 0) && (owner->unk66 & 0xC) && !i) {
+            if ((owner->drawtype != 5) && (owner->lightCount != 0) && (owner->drawFlags & 0xC) && !i) {
                 gdl = light_reemitLights(gdl, owner->gfxLights[view], owner->maxLights, owner->lightCount,
                                     &owner->ambients[gDrawBufferIndex]);
             } else {
@@ -906,9 +906,9 @@ void attach_applyOwnerEffects(ModelAttachment *att, Actor *owner) {
         break;
     case 0x8D:
         if (player_getStat(0, 6) < 100) {
-            att->seg6Id = D_80090228;
+            att->seg6Id = gAttachCashLowTexId;
         } else {
-            att->seg6Id = D_8009022C;
+            att->seg6Id = gAttachCashHighTexId;
         }
         break;
     case 0x82:
@@ -990,7 +990,7 @@ void attach_undoOwnerEffects(ModelAttachment *att) {
     }
 }
 
-/* Hook: cycles seg6Id back and forth through the three D_800902BC entries, one step per call. */
+/* Hook: cycles seg6Id back and forth through the three gAttachCycleTexIds entries, one step per call. */
 s32 attach_hookCycleTexture(ModelAttachment *att, Actor *owner) {
     s32 step;
 
@@ -998,7 +998,7 @@ s32 attach_hookCycleTexture(ModelAttachment *att, Actor *owner) {
     if (step >= 3) {
         step = 5 - step;
     }
-    att->seg6Id = D_800902BC[step];
+    att->seg6Id = gAttachCycleTexIds[step];
     att->hookState++;
     if (att->hookState >= 6) {
         att->hookState = 0;
@@ -2365,7 +2365,7 @@ s32 attach_hookRemoveInWater(ModelAttachment *att, Actor *owner) {
     return 0;
 }
 
-/* Hook: while the owner's unk5 is 5, moves models 0x27/0x35/0x29 to bone 0 (spinning 0x27/0x35). */
+/* Hook: while the owner's drawtype is 5, moves models 0x27/0x35/0x29 to bone 0 (spinning 0x27/0x35). */
 s32 func_15033440(ModelAttachment *att, Actor *owner) {
     switch (att->model) {
     case 0x27:
@@ -2504,7 +2504,8 @@ ModelAttachment *attach_attachInPlace(Actor *obj, Actor *target, s32 setId, s32 
     return NULL;
 }
 
-/* Hook: model 0x11 is removed unless its owner is in one of a few states. */
+/* Hook: returns 1 (remove) for every model other than 0x11; model 0x11 is kept only while owner->animseq is 0x3D, 0x3E,
+   0x41, 0xD9, 0x138 or 0x139. */
 s32 func_1503378C(ModelAttachment *att, Actor *owner) {
     u16 state = owner->animseq.uh;
 
@@ -2518,14 +2519,14 @@ s32 func_1503378C(ModelAttachment *att, Actor *owner) {
 }
 
 
-/* Hook: toggles seg6Id between the two D_800902FC entries every 16 ticks. */
+/* Hook: toggles seg6Id between the two gAttachToggleTexIds entries every 16 ticks. */
 s32 attach_hookToggleTexture(ModelAttachment *att, Actor *owner) {
     att->hookState += gFrameTicks;
     if (att->hookState >= 16) {
         att->hookState = 0;
         att->hookState2 ^= 1;
     }
-    att->seg6Id = D_800902FC[att->hookState2];
+    att->seg6Id = gAttachToggleTexIds[att->hookState2];
     return 0;
 }
 

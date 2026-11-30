@@ -598,7 +598,7 @@ level_relocateDl	0x150049A4	168	game	c		build/src/game/Level/LevelObjects/levelo
 level_clearObjectBlocks	0x15004A4C	96	game	c		build/src/game/Level/LevelObjects/levelobjects.c.o
 level_setObjectCullRadius	0x15004AAC	324	game	c		build/src/game/Level/LevelObjects/levelobjects.c.o
 level_findFreeObjectId	0x15004BF0	240	game	c		build/src/game/Level/LevelObjects/levelobjects.c.o
-level_rebaseDlMatrices	0x15004CE0	112	game	c		build/src/game/Level/LevelObjects/levelobjects.c.o
+level_rebaseDlNormals	0x15004CE0	112	game	c		build/src/game/Level/LevelObjects/levelobjects.c.o
 model_allocActorQuadVtx	0x15004D50	176	game	c		build/src/game/Model/ActorQuadAlloc/actorquadalloc.c.o
 model_resetParts	0x15004E00	128	game	c		build/src/game/Model/PartsReset/partsreset.c.o
 model_allocBonePools	0x15004E80	128	game	c		build/src/game/Model/PartsReset/partsreset.c.o
@@ -2140,7 +2140,7 @@ func_1507DB34	0x1507DB34	8	game	c		build/src/game/Actor/KillRespawn/killrespawn.
 func_1507DB3C	0x1507DB3C	8	game	c		build/src/game/Actor/KillRespawn/killrespawn.c.o
 actor_breakIntoParts	0x1507DB44	32	game	c		build/src/game/Actor/KillRespawn/killrespawn.c.o
 func_1507DB64	0x1507DB64	8	game	c		build/src/game/Actor/KillRespawn/killrespawn.c.o
-func_1507DB6C	0x1507DB6C	736	game	c		build/src/game/Actor/KillRespawn/killrespawn.c.o
+actor_drawEliminatedSquare	0x1507DB6C	736	game	c		build/src/game/Actor/KillRespawn/killrespawn.c.o
 actor_applyHeadShot	0x1507DE4C	196	game	c		build/src/game/Actor/KillRespawn/killrespawn.c.o
 actor_applyPartHit	0x1507DF10	212	game	c		build/src/game/Actor/KillRespawn/killrespawn.c.o
 actor_startSpawnCutscene	0x1507DFE4	304	game	c		build/src/game/Actor/KillRespawn/killrespawn.c.o
@@ -2665,7 +2665,7 @@ math_random	0x150ADA20	72	game	hasm	b	build/src/game/Math/Rand64/rand64.s.o
 math_randomFloat	0x150ADA68	100	game	hasm	b	build/src/game/Math/Rand64/rand64.s.o
 math_seedRandom	0x150ADACC	36	game	hasm	b	build/src/game/Math/Rand64/rand64.s.o
 script_runTask	0x150ADAF0	1544	game	hasm	b	build/src/game/Script/ScriptInterp/scriptinterp.s.o
-func_150AE0F8	0x150AE0F8	156	game	hasm	k	build/src/game/Script/ScriptInterp/scriptinterp.s.o
+script_callStartHandler	0x150AE0F8	156	game	hasm	k	build/src/game/Script/ScriptInterp/scriptinterp.s.o
 func_150AE194	0x150AE194	28	game	hasm	h	build/src/game/Script/ScriptInterp/scriptinterp.s.o
 func_150AE1B0	0x150AE1B0	16	game	hasm	s	build/src/game/Script/ScriptInterp/scriptinterp.s.o
 func_150AE1C0	0x150AE1C0	28	game	hasm	b	build/src/game/Script/ScriptInterp/scriptinterp.s.o
@@ -4492,7 +4492,7 @@ light_allocAmbients	0x1515D440	64	game	c		build/src/game/Lighting/PointLight/poi
 light_allocGfxLights	0x1515D480	84	game	c		build/src/game/Lighting/PointLight/pointlight.c.o
 light_setAmbient	0x1515D4D4	76	game	c		build/src/game/Lighting/PointLight/pointlight.c.o
 light_allocPointLight	0x1515D520	140	game	c		build/src/game/Lighting/PointLight/pointlight.c.o
-func_1515D5AC	0x1515D5AC	76	game	c		build/src/game/Lighting/PointLight/pointlight.c.o
+light_createZonePointLight	0x1515D5AC	76	game	c		build/src/game/Lighting/PointLight/pointlight.c.o
 light_createPointLight	0x1515D5F8	164	game	c		build/src/game/Lighting/PointLight/pointlight.c.o
 light_clearPlayerMasks	0x1515D69C	44	game	c		build/src/game/Lighting/PointLight/pointlight.c.o
 func_1515D6C8	0x1515D6C8	8	game	c		build/src/game/Lighting/PointLight/pointlight.c.o
@@ -4807,7 +4807,7 @@ anim_ageMorphCache	0x1517ABB0	336	game	c		build/src/game/Anim/VertexMorph/vertex
 anim_morphVertices	0x1517AD00	2048	game	c		build/src/game/Anim/VertexMorph/vertexmorph.c.o
 sprite_animJitterHeight	0x1517B500	488	game	c		build/src/game/Sprite/LevelSprites/levelsprites.c.o
 sprite_animFadeOffset	0x1517B6E8	192	game	c		build/src/game/Sprite/LevelSprites/levelsprites.c.o
-func_1517B7A8	0x1517B7A8	80	game	c		build/src/game/Sprite/LevelSprites/levelsprites.c.o
+sprite_animHoldFrame3	0x1517B7A8	80	game	c		build/src/game/Sprite/LevelSprites/levelsprites.c.o
 sprite_animHop	0x1517B7F8	164	game	c		build/src/game/Sprite/LevelSprites/levelsprites.c.o
 sprite_sortLevelSprites	0x1517B89C	784	game	c		build/src/game/Sprite/LevelSprites/levelsprites.c.o
 sprite_buildLevelSprites	0x1517BBAC	5144	game	c		build/src/game/Sprite/LevelSprites/levelsprites.c.o

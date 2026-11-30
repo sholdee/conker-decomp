@@ -64,7 +64,7 @@ SpriteKind gSpriteKinds[6] = {
     { sprite_scatterParticles, NULL, 0 },
     { sprite_placeCentreParticle, sprite_animJitterHeight, 0 },
     { sprite_scatterParticles87, sprite_animFadeOffset, 0 },
-    { sprite_scatterParticles8, func_1517B7A8, 0 },
+    { sprite_scatterParticles8, sprite_animHoldFrame3, 0 },
     { sprite_placeParticlePattern, NULL, 0 },
     { sprite_scatterParticles33, sprite_animHop, 0 },
 };
@@ -149,8 +149,9 @@ s32 sprite_animFadeOffset(LevelSprite *pos, Vtx *vtx, s32 *phase, u8 *alpha) {
 }
 
 
-/* Pulls a phase above 0x500 back by 0x200 and clamps 0x300..0x500 to 0x300. */
-s32 func_1517B7A8(LevelSprite *pos, Vtx *vtx, s32 *phase, u8 *alpha) {
+/* Pulls a phase above 0x500 back by 0x200 and clamps 0x300..0x500 to 0x300, so frame 3 shows for three frame slots
+ * (phases 0x300-0x5FF), then frames 4 and up follow. */
+s32 sprite_animHoldFrame3(LevelSprite *pos, Vtx *vtx, s32 *phase, u8 *alpha) {
     s32 cur = *phase;
 
     if (cur >= 0x300) {

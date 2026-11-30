@@ -15,9 +15,9 @@ export default function TablesView({ asset, decoded, open }: ViewProps<HuffTable
   const t = v.tables[sel];
   const showLookup = tab === 'lookup' && !!t.fast;
   const PART: Record<string, string> = {
-    offsets: 's32 tree offsets, one per table (D_800E0E20, relocated by mp3_initTables)',
-    fast: '8-bit lookup: value (y << 4 | x) and code length per table and next 8 bits (D_800E0E24)',
-    trees: '4-byte tree nodes {child0, child1, x, y}, walked bit by bit for codes over 8 bits (D_800E0E28)',
+    offsets: 's32 tree offsets, one per table (gMp3HuffTreeRoots, relocated by mp3_initTables)',
+    fast: '8-bit lookup: value (y << 4 | x) and code length per table and next 8 bits (gMp3HuffLookup)',
+    trees: '4-byte tree nodes {child0, child1, x, y}, walked bit by bit for codes over 8 bits (gMp3HuffTrees)',
     combined: 'offsets (0x0), 8-bit lookup (0x88) and trees (0x4488) in one file',
   };
   return (

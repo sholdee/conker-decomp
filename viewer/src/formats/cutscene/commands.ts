@@ -155,7 +155,7 @@ export const COMMANDS: Record<number, string> = {
   0x7c: 'hide sky',
   0x7d: 'draw type 1',
   0x7e: 'expression target',
-  0x7f: 'flag D_800DBEAC',
+  0x7f: 'flag gSkyReplaceTiles',
   0x80: 'clear to white',
   0x81: 'HUD clock',
   0x82: 'chain bob scale',
@@ -236,5 +236,5 @@ export const TRACK_TYPES: Record<number, string> = {
   7: 'anchor turn',
 };
 
-/** Texture ids that part-set events 2/3 select (u.partSet.texture). src: src/game/Texture/TextureTables/texturetables.c:D_80090214 */
+/** Texture ids that part-set events 2/3 select (u.partSet.texture). src: src/game/Texture/TextureTables/texturetables.c:gCutsceneAttachTexIds */
 export const PART_SET_TEXTURES = [0x1063, 0x1065, 0x1064, 0x1066, 0x1c0c];

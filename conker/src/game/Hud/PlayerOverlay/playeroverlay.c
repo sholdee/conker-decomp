@@ -605,9 +605,9 @@ void hud_updateWaterSurface(void) {
     Gfx **dlists;
     u8 numDLists;
     WaterVtx *vtxStart;
-    s32 unkOut1;
-    void *unkOut2;
-    s32 unkOut3;
+    s32 normals;
+    void *bones;
+    s32 numParts;
     s32 fade;
     s32 r;
     s32 g;
@@ -663,7 +663,7 @@ void hud_updateWaterSurface(void) {
         }
     }
     if (gHudWaterStage.dl == 0) {
-        attach_loadModel(0xB9, &dlists, &numDLists, &vtxStart, &unkOut1, &unkOut2, &unkOut3);
+        attach_loadModel(0xB9, &dlists, &numDLists, &vtxStart, &normals, &bones, &numParts);
         gHudWaterStage.dl = *dlists;
         gHudWaterStage.count = ((u32)dlists - (u32)vtxStart) >> 4;
         gHudWaterStage.vtx[0] = vtxStart;
@@ -695,31 +695,31 @@ void hud_updateWaterSurface(void) {
         dst[i].ob[2] = base[i].ob[2] + ((f32)target[i].ob[2] - (f32)base[i].ob[2]) * blend;
     }
     if (intensity < 480) {
-        tex = D_8009026C;
+        tex = gHudWaterSecondTexIdLow;
         gHudWaterStage.tex[3] = tex;
         gHudWaterStage.tex[2] = tex;
-        tex = D_80090258;
+        tex = gHudWaterTexIdLow;
         gHudWaterStage.tex[1] = tex;
         gHudWaterStage.tex[0] = tex;
     } else if (intensity < 960) {
-        tex = D_80090270;
+        tex = gHudWaterSecondTexIdHigh;
         gHudWaterStage.tex[3] = tex;
         gHudWaterStage.tex[2] = tex;
-        tex = D_80090258;
+        tex = gHudWaterTexIdLow;
         gHudWaterStage.tex[1] = tex;
         gHudWaterStage.tex[0] = tex;
     } else if (intensity < 1200) {
-        tex = D_80090270;
+        tex = gHudWaterSecondTexIdHigh;
         gHudWaterStage.tex[3] = tex;
         gHudWaterStage.tex[2] = tex;
-        tex = D_80090264;
+        tex = gHudWaterTexIdMid;
         gHudWaterStage.tex[1] = tex;
         gHudWaterStage.tex[0] = tex;
     } else {
-        tex = D_80090270;
+        tex = gHudWaterSecondTexIdHigh;
         gHudWaterStage.tex[3] = tex;
         gHudWaterStage.tex[2] = tex;
-        tex = D_80090260;
+        tex = gHudWaterTexIdHigh;
         gHudWaterStage.tex[1] = tex;
         gHudWaterStage.tex[0] = tex;
     }

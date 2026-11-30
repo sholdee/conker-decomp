@@ -109,7 +109,7 @@ cases (0xA8–0xB9). Which case draws which desc is not known; the codes are the
 - **Icons**: one PNG per icon frame, plus `icons.json` with the layout values.
 
 ## Fixed-width font (`game/data/fixedfont`)
-`D_80084930` in `.data` (`game/Text/FixedFont/fixedfont.c`): a 64×128 **I4** texture, 4096 bytes,
+`gFixedFontTexture` in `.data` (`game/Text/FixedFont/fixedfont.c`): a 64×128 **I4** texture, 4096 bytes,
 two texels per byte with the high nibble first. `text_setupFixedFont` loads the whole texture
 (`gDPLoadTextureBlock_4b`). `text_drawFixedGlyph` draws glyph *g* from the 8×12 cell at column
 `g % 8`, row `g / 8`. `text_findFixedGlyph` maps a character through `gFixedFontCharset` (80

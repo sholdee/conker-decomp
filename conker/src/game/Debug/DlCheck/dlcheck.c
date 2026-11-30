@@ -125,7 +125,7 @@ void debug_walkCheckDl(void *dl, u32 end, Gfx *parent) {
                 gDlCheckDrawn = 0;
                 break;
             case (s8)G_TEXRECT: case (s8)G_TEXRECTFLIP: case (s8)G_FILLRECT: case G_TRI2: case G_QUAD:
-            // raw RDP triangle commands
+            // Rare's four-triangle commands (docs/formats/displaylist.md)
             case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x17:
             case 0x18: case 0x19: case 0x1A: case 0x1B: case 0x1C: case 0x1D: case 0x1E: case 0x1F:
                 gDlCheckDrawn = 1;

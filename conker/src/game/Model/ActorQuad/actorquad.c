@@ -131,9 +131,9 @@ Gfx *model_drawActorQuad(Gfx *gfx, s32 index, s32 view) {
     gSPDisplayList(gfx++, gActorQuadDl);
     gfx = light_reemitLights(gfx, movement_obj[index].gfxLights[view], movement_obj[index].maxLights,
                         movement_obj[index].lightCount, &movement_obj[index].ambients[gDrawBufferIndex]);
-    if ((movement_obj[index].unk66 & 0xC) == 0xC) {
+    if ((movement_obj[index].drawFlags & 0xC) == 0xC) {
         gSPClearGeometryMode(gfx++, G_LIGHTING);
-    } else if ((movement_obj[index].unk66 & 0xC) != 8 && !(attachment->flags & 1)) {
+    } else if ((movement_obj[index].drawFlags & 0xC) != 8 && !(attachment->flags & 1)) {
         gSPClearGeometryMode(gfx++, G_LIGHTING);
     } else if (gLightingEnabled != 0) {
         gSPSetGeometryMode(gfx++, G_LIGHTING);
