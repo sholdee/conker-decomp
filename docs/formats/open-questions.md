@@ -23,7 +23,7 @@ Ranked by what they change in the explorer's correctness or coverage.
 
 | # | item | class | effect |
 |---|---|---|---|
-| 1 | [Guessed textures](#t1-the-guessed-textures) | d | 496 US texture files (6.4%) are shown with a guessed format and count as not covered |
+| 1 | [Guessed textures](#t1-the-guessed-textures) | d | 496 US texture files (6.4%) are shown with a guessed format and count as not decoded. 482 of them (and 2 readings that are not counted) are proven never drawn, so they count as identified dead data |
 | 2 | [Level lights that effects make at random, and the callbacks not ported](#r1-level-lights) | e, d, c | the level views of `L47` are still 8.6 to 9.6 (of 255) away from the game's frames, against 3.5 to 3.7 with the frame's own lights |
 | 3 | [EU tick rate](#c1-eu-tick-rate) | d | every EU cutscene time, subtitle export and playback may be 1.2 times too short |
 | 4 | [Clips with another bone count](#a1-clips-with-another-bone-count) | d | 31 US and EU anim table entries, 3 props and the debug boxes are skipped or stand in the bind pose |
@@ -41,6 +41,10 @@ Ranked by what they change in the explorer's correctness or coverage.
 this item asked for, over every level, the front end, the pause menu and the matches. With the evidence modules,
 500 of the 1000 guessed US textures are counted now. 496 are still guessed (1,269,349 bytes); 482 of them are proven
 never loaded and have no reading. The structure tests read only CI images and mip chains.
+Those 482, and 2 of the 4 readings that are not counted, are identified dead data now (484 textures, 1,249,860
+bytes): the game provably never draws them, so they count as identified and never as decoded ([textures.md](textures.md),
+"Guesses"). What stays open is their format, which changes the decoded figure and the picture, not the identified
+figure. The other 16 (29,793 bytes: 5 loaded, 11 without a load status) are not identified.
 Next: a structure test for the other formats (RGBA16, RGBA32, IA, I), with its own calibration on the textures that
 the game describes. A byte-identical copy in a version that is not checked yet is another route.
 
@@ -86,10 +90,12 @@ Next: find the effect that draws entry 62 and log its load: a probe on `sprite_l
   decides the texture already; the mixed tile setup changes only how a ring would sample it.
 - **(e)** Real ambiguities such as tex 1645 (CI8 32x66 twice, 48x44 once): the pick follows the use counts and is
   flagged. A T1 run would settle them as a side effect.
-- **(e)** A separate coverage figure for guessed bytes needs a field in core `Decoded`; it would change the report,
-  not the knowledge. Decide when the coverage report is redesigned.
+- **Answered:** a separate coverage figure for the guessed bytes that the game never draws. Core `Decoded` has the field
+  `dead`, and the coverage report has the status `dead` (identified dead data: identified, never decoded). See
+  [textures.md](textures.md), "Guesses".
 - **Answered:** ECTS particle files 17 and 18 hold 6 and 8 frames where its `gParticleTexInfos` says 5. No ECTS level
-  loads either file, so the extra frames are proven dead data ([textures.md](textures.md), "ECTS files 17 and 18").
+  loads either file, so the extra frames are proven unused and count as padding ([textures.md](textures.md), "ECTS files
+  17 and 18").
 - **(e)** The last column of a 2D sprite with a border (`beam_showFadeSprite`) loads `w * h` texels while the render
   tile reads rows a whole word long. The files are stored at the rounded width, so the reading counts the whole file;
   nothing is left to find.
@@ -132,12 +138,6 @@ from 19.1 to 8.6 in `L47-orbit` (`tools/fidelity/README.md`, "Run-time lights").
   sets the camera inside `camera_buildViewMatrix`, so the game's pick probably reads `Camera.eye` and `target`).
   The microcode sums the lights, so the order changes nothing in the picture.
 
-- **(d)** The level mesh is not zone-culled: `gfx_copyLevelDlCulled` copies only the list-0 triangles of the leaves the
-  camera's leaf can see (`gShadowFaceFlags`); the view draws list 0 whole. Objects are zone-culled exactly
-  ([levels.md](levels.md)). About half a day.
-- **(d)** What an actor's behaviour plays after its spawn anim (`script_runActor`, `actor_playMoveAnim`). The level view's
-  "After spawn" pose is the end of anim 0 or of the chain its state handler starts.
-
 ### R2. World fog
 **(d)**, about 2 hours. `gfx_drawObject` sets `G_FOG`, but no C sets `G_MW_FOG` (no `gSPFogPosition`; the only
 `gMoveWd` calls are in `pointlight.c`). `fog.c` computes `gFogNear`, `gFogFar` and the colour.
@@ -154,6 +154,9 @@ vertices) can be compared.
 - **(d)** `G_BRANCH_Z`, `G_CULLDL`, `G_MODIFYVTX` and texture rectangles were not compared with the microcode. No
   model display list uses them. About half a day with `scripts/gfx-ucode.ts`. `G_TD_SHARPEN` is never used by a US
   model display list, so it stays unexercised.
+- **(d)** A material with the LOD bit and one level ([displaylist.md](displaylist.md), "Mip-mapped textures": 34 US
+  materials have the LOD bit with `G_TEXTURE` level 0) was not checked against a frame: the fidelity frames do not
+  show one where it is minified. Next: a fidelity scene with such a material far from the camera.
 - **(d)** What microcodes A, B and C of the code block are for (text 0x1718, 0x1710, 0x1730 bytes). No C references
   them below `gUcodeRomTable`'s offsets ([code.md](code.md)). Running them on the RSP harness would show what
   commands they take. About a day.
@@ -261,8 +264,15 @@ of motion fixes the heading convention; the eye-target vector fixes the pose's.
 - **(d)** Base record 4 of the single-player table (type 0x35, interaction state 2, removed 1, at the origin): which
   task spawns it, and what model 0x35 is (`CHARACTER_TYPE` has no name for 53). Search the scripts for spawns of
   type 0x35. About an hour.
-- **(d)** `zone_isPointHiddenFromView` is not ported; the level view could hide zone-culled objects as the game does.
-  It needs the zone-tree leaf of a camera position. About a day.
+- **Answered:** `zone_isPointHiddenFromView` is ported (`viewer/src/formats/level/visibility.ts`, with the zone-tree
+  leaf of the camera and the view bits of `gfx_copyLevelDlCulled`'s walk). The level view's "Zone culling" option hides
+  the zone-culled objects and characters as the game does ([levels.md](levels.md), "Visibility").
+- **(d)** The level mesh is not zone-culled: `gfx_copyLevelDlCulled` copies only the list-0 triangles of the leaves the
+  camera's leaf can see (`gShadowFaceFlags`); the view draws list 0 whole. Objects are zone-culled exactly
+  ([levels.md](levels.md), "Visibility"), and `visibility.ts` already gives the view bits of every node. About half a
+  day.
+- **(d)** What an actor's behaviour plays after its spawn anim (`script_runActor`, `actor_playMoveAnim`). The level view's
+  "After spawn" pose is the end of anim 0 or of the chain its state handler starts.
 - **(d)** The base records in the debugger segment (`D_1A33F0`) are not decoded. About half a day.
 - **(d)** The spawn record fields `flags`, `unk10`, `unk12`, `unk14`, `family`, `intelwalk` beyond the header notes.
 - **(c)** `removed` is 1 in 861 of the 962 US records; it seems to mean "spawned only when a task asks"

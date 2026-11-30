@@ -291,6 +291,23 @@ again, with the vote of that texture taken out of the priors. 723 of 840 (86.1%)
 reads them, and 86.9% have the right format. One guess in seven is wrong, so guessed readings are **not
 counted as covered**. The view shows them with a "guessed" badge and lists the other readings with their scores.
 
+**Identified dead data** (the owner's decision of 2026-11-29). A texture counts as identified dead data when both of
+these are true:
+
+1. Its load statuses prove that the game never draws it (`loadVerdict(...).notDrawn`: a `never-loaded` or
+   `loaded-never-drawn` status with a proof, and no contradiction).
+2. Its reading is guessed, or read and not counted (`uncounted`): no evidence fixes its format.
+
+The decoder then reports the whole file in `Decoded.dead`, and the coverage report gives those bytes the status
+`dead`. Dead data counts as **identified, never as decoded**: the reading that the view shows stays a guess, and the
+view gives the badge "dead data · format not proven". It is not padding: padding is filler or proven-unused bytes
+whose content is known, and it counts as decoded. Use `dead` only under this rule: proven-unused bytes whose
+content is known are padding, and a wider use of `dead` needs the maintainer's decision first. The
+never-drawn proofs exist for US only, so only US has dead data (`test/deaddata.test.ts` checks both directions, and
+that EU, debug and ECTS have none). On US, 484 textures (1,249,860 bytes) are dead data: 482 of the 496 guessed
+textures and 2 of the 4 that are read and not counted. All 484 are proven never loaded. The other 16 (29,793 bytes)
+have no proof: 5 are loaded, and 11 have no load status.
+
 The table gives the deciding evidence for each version. The "weak" columns count the textures that only a twin,
 a prototype or the structure of the file decides. Conflicting: entries whose deciding rank disagreed.
 
@@ -301,8 +318,10 @@ a prototype or the structure of the file decides. Conflicting: entries whose dec
 | debug | 3123 | 216 | 34 | 425 | 444 | 2526 | 0 | 392 | 648 | 44 | `CODE_BINDS` models one lower in bank 9. No `gPartSets` (no part-set readings) |
 | ECTS | 3152 | 208 | 37 | 483 | 338 | 2520 | 0 | 454 | 1235 | 47 | banks mean other things, and all are scanned for display lists. No `gPartSets`. The cutscene eye codes (`named.ts`) read the ECTS cutscene files that explorer-3 decodes, so 11 texture-table segments are `dl-runtime` |
 
-`npm run coverage` gives the share of the unpacked texture bytes that count as covered: US 92.15%, EU 86.02%,
-debug 85.46%, ECTS 80.99%. Before the evidence modules the shares were 85.88%, 85.88%, 85.34% and 80.83%.
+`npm run coverage` gives the share of the unpacked texture bytes that count as covered (decoded): US 92.15%, EU
+86.02%, debug 85.46%, ECTS 80.99%. Before the evidence modules the shares were 85.88%, 85.88%, 85.34% and 80.83%. It
+gives the identified dead data apart, after the covered share: US 7.67% (`+ dead data 7.67%`), so 99.82% of the US
+texture bytes are identified. The other versions have no dead data.
 
 **What is still guessed or not counted, and why.** On US, 496 textures are guessed (1,269,349
 bytes). 4 more are read but not counted (10,304 bytes). The groups are those of the
@@ -590,25 +609,23 @@ vertex. The view flips the image so it stands upright.
 `gParticleTexInfos` is found by its shape: the offset where every bank-00 file is exactly
 `frameSize * frameCount` bytes. On US the known address is checked first.
 
-Which files the game loads: only the ids of a level's slot table. `sprite_initParticleSlots` reads 15
-`ParticleResource {u16 id; u16 flags}` from `0x0C [level][10]`, and `sprite_loadParticleTextures` loads `rom_findPath(2,
-0, id)` for each id that is not 0xFF; no other C loads bank 00. Over all levels (`viewer/scripts/triage/particle-slots.ts`),
-US, EU and debug pick the same 26 ids (0, 1, 3, 4, 12, 14-16, 18, 19, 26-28, 30-36, 38, 50, 51, 54, 65, 67); ECTS picks 19
-of them. The other 43 files (on US) are never loaded. Among them are the six files stored without rzip (US 40-45), so
-`sprite_freeTypeTextures` never passes an unpacked file to `boot_decompress`. The decoder still shows every file.
-
-The ids come only from the level's particle slot list: `sprite_initParticleSlots` loads bank 0C
+Which files the game loads: only the ids of a level's particle slot list. `sprite_initParticleSlots` loads bank 0C
 `[level][10]` (15 `ParticleResource {u16 id; u16 flags}`) into `gParticleSlotResources`, and
-`sprite_loadParticleTextures` passes `gParticleSlotResources[i].id` to `rom_findPath`. The US C has no other read
-of bank 00. The frames that are drawn are `frameCount` (one fewer with flag 0x10), except that
-`sprite_scatterParticles87`, `…8` and `…33` replace the slot's count (87, 8 and 33), and their anim callbacks then
-clamp the phase (`sprite_animFadeOffset` to frame 6, `func_1517B7A8` to frame 5, `sprite_animHop` to frame 4).
+`sprite_loadParticleTextures` passes `gParticleSlotResources[i].id` to `rom_findPath(2, 0, id)` for each id that is not
+0xFF. The US C has no other read of bank 00. Over all levels (`viewer/scripts/triage/particle-slots.ts`), US, EU and
+debug pick the same 26 ids (0, 1, 3, 4, 12, 14-16, 18, 19, 26-28, 30-36, 38, 50, 51, 54, 65, 67); ECTS picks 19 of
+them. The other 43 files (on US) are never loaded. Among them are the six files stored without rzip (US 40-45), so
+`sprite_freeTypeTextures` never passes an unpacked file to `boot_decompress`. The decoder still shows every file. The
+frames that are drawn are `frameCount` (one fewer with flag 0x10), except that `sprite_scatterParticles87`, `…8` and
+`…33` replace the slot's count (87, 8 and 33), and their anim callbacks then clamp the phase (`sprite_animFadeOffset`
+to frame 6, `func_1517B7A8` to frame 5, `sprite_animHop` to frame 4).
 
 ### ECTS files 17 and 18
 
 The ECTS files 17 and 18 hold 6 and 8 frames of 3520 bytes. The ECTS `gParticleTexInfos` (0x8007D8D0) gives 5 for
 both. Its other 67 records equal the US records, and the US records for 17 and 18 give 6 and 8, so the files were
-updated before the table. The 4 extra frames (14,080 bytes) are counted as dead data (padding), for these reasons:
+updated before the table. The 4 extra frames (14,080 bytes) are counted as padding (proven-unused bytes whose content
+is known: the decoder reads them as frames), for these reasons:
 
 - **No ECTS level names either file.** No ECTS slot list (bank 0D `[level][10]`) has id 17 or 18. The decoder
   checks this for each file (`particleIdsInUse`). Frames past `frameCount` in a file that a level uses would stay

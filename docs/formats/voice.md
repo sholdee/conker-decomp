@@ -24,7 +24,7 @@ code lists: the `Mp3HuffCode` lists `gMp3HuffCodes1 …` (`mp3decoder.c`; the by
 `{0,0,1,0x1},{0,1,3,0x4},{1,0,2,0x2}` as 8-byte records) are at offset 0x2126E0 of its flat game
 block. US, EU and debug have the same lists in game `.data` (US: `.data` + 0x29000), where no code
 refers to them. So ECTS most likely decoded from these lists at run time, and retail switched to the
-ROM tables and left the lists behind as dead data (ECTS code is not decompiled, so this is not
+ROM tables and left the lists behind unused (ECTS code is not decompiled, so this is not
 proven). The ECTS track numbering is assumed to be the file index; we have no ECTS code to confirm
 it.
 

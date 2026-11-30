@@ -104,6 +104,11 @@ export interface RuntimeState {
   frame: number;
   /** gFrameTicks per game frame (2: 30 frames a second). */
   frameTicks: number;
+  /**
+   * The texture scrolls' tick count, when it is set apart from `frame * frameTicks` (the fidelity harness: the game's
+   * ticks per frame vary). The scrolls advance by ticks; the level tint advances by frames, so it keeps `frame`.
+   */
+  scrollTicks?: number;
   face?: FaceState;
   /** Let the game's blink logic run. */
   blink: boolean;
@@ -243,11 +248,14 @@ export function runtimeFrame(rt: ModelRuntime, s: RuntimeState, opts: { camera?:
     else if (t.kind === 'levelTile' && levelTiles?.[t.tileNo]) put(t.material, t.tile, tileOffset(t.file, levelTiles[t.tileNo]));
     else if (t.kind === 'material' && matTiles?.[t.segment]) put(t.material, t.tile, tileOffset(t.file, matTiles[t.segment]));
     else if (t.kind === 'texScroll') {
-      const sc = texScrollAfter(newTexScroll(t.base ?? t.file, t.doubled, t.speedS, t.speedT), s.frame, s.frameTicks);
+      const scroll = newTexScroll(t.base ?? t.file, t.doubled, t.speedS, t.speedT);
+      const sc = s.scrollTicks !== undefined ? texScrollAfter(scroll, s.scrollTicks, 1) : texScrollAfter(scroll, s.frame, s.frameTicks);
       put(t.material, t.tile, tileOffset(t.file, texScrollTile(sc, t.mip)));
     }
   }
 
+  // src: textureload.c:texture_updateTint: the wave phase steps once a call, and projection.c calls it once a frame
+  // for each view, so the tint counts frames (gFrameTicks moves only the levels toward their targets).
   const tint = rt.tintPreset !== undefined ? (levelTint(rt.tables, rt.tintPreset, s.frame, s.underwater) ?? NO_TINT) : NO_TINT;
   // Effect models take prim and env from their particle parameters (math_pickPrimColour,
   // math_pickEnvColour in src/game/Effects/ModelEffect/modeleffect.c:effect_drawModelEffect), not from

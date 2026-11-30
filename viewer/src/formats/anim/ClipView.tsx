@@ -58,7 +58,7 @@ export function ClipSummary({ v }: { v: AnimClipValue }) {
       )}
       {v.dead.length > 0 && (
         <>
-          <dt>Dead data</dt>
+          <dt>Never read (padding)</dt>
           <dd>{v.dead.join('; ')}</dd>
         </>
       )}

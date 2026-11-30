@@ -230,8 +230,8 @@ function TextureView(props: ViewProps<TextureValue>) {
         {override ? (
           <span class="badge warn">override</span>
         ) : v.deadData ? (
-          <span class="badge" title={`Identified dead texture data: the game never draws it (${v.load?.proof ?? ''}). The format is not proven; the reading shown is the best guess.`}>
-            dead data · format guessed
+          <span class="badge" title={`Identified dead texture data: the game never draws it (${v.load?.proof ?? ''}). The format is not proven; ${v.guess ? 'the reading shown is the best guess' : `the reading shown is not counted: ${v.uncounted ?? ''}`}.`}>
+            dead data · format not proven
           </span>
         ) : v.guess ? (
           <span class="badge warn" title="No use found in the game fits this file; not counted as covered">guessed</span>
@@ -437,7 +437,7 @@ function ParticleView(props: ViewProps<ParticleValue>) {
         <div style={section}>
           <div class="fine" style={{ marginBottom: '6px' }}>
             Stored after frame {v.frames.length - 1}, past the table's frame count ({v.extraFrames.length})
-            {v.inUse ? '' : '; no level loads this file, so they are dead data'}
+            {v.inUse ? '' : '; no level loads this file, so they are never drawn (counted as padding)'}
           </div>
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             {v.extraFrames.map((f, i) => (

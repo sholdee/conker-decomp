@@ -32,8 +32,9 @@ export function CoveragePage(props: { report: CoverageReport | null; progress: n
       <div class="cov-page">
         <h2 style={{ marginTop: '0' }}>ROM coverage</h2>
         <p class="fine">
-          Every byte of the ROM is decoded asset data, code, table structure, padding, a known asset that isn&rsquo;t decoded
-          yet, or unknown. The goal is 100% identified.
+          Every byte of the ROM is decoded asset data, code, table structure, padding, dead data (proven never used, its
+          format not proven: identified, not decoded), a known asset that isn&rsquo;t decoded yet, or unknown. The goal is
+          100% identified.
         </p>
         {props.progress !== null && <p>Decoding every asset… {Math.round(props.progress * 100)}%</p>}
         {!r && props.progress === null && (

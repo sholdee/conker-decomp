@@ -21,9 +21,18 @@ directly.
 - **Cite the C.** Put `// src: <path under conker/>:<function>` next to each piece of decoding logic.
   Use the struct and field names from the headers. When you find the meaning of a field, put it in
   your report as a rename candidate. Do not change C unless the task tells you to.
-- **Report coverage honestly.** `Decoded.covered` lists only the bytes that your decoder interprets.
-  Use `padding` only for bytes that you checked are filler or unused. A false number makes the 100%
-  goal worthless.
+- **Report coverage honestly.** A `Decoded` has three byte lists. A false number makes the 100% goal
+  worthless.
+  - `covered`: only the bytes that your decoder interprets. They count as decoded.
+  - `padding`: filler or proven-unused bytes whose content is known (zero fill that you checked, records
+    that no code reads but that you decode). They are merged into covered and count as decoded.
+  - `dead`: identified dead data. Use it only when both are true: a proof that the game never draws or
+    uses the bytes (for textures, `loadVerdict(...).notDrawn`), and a reading that is guessed or not
+    counted, so that the content is not known. Dead bytes count as identified, never as decoded. The
+    proofs exist for US only, so only US has dead data (`test/deaddata.test.ts`). The rule is in
+    `docs/formats/textures.md`, "Guesses". Do not use it for any other case without the maintainer's
+    decision.
+  Bytes that you cannot explain stay out of all three lists.
 - **Pure decoders.** `decode()` takes unpacked bytes and returns a structured-clone-able value. It
   does not use the DOM or globals. It runs in a Web Worker, and in Node for tests and coverage.
 

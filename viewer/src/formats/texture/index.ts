@@ -232,7 +232,7 @@ function decodeParticle(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<
   const warnings: string[] = [];
   const used = p.frameCount * p.frameSize;
   const inUse = particleIdsInUse(ex).has(id);
-  // Whole frames past frameCount (ECTS 17 and 18): decoded for the view. They are dead data only when no level's
+  // Whole frames past frameCount (ECTS 17 and 18): decoded for the view. They are padding (proven unused) only when no level's
   // slot list names the file: then sprite_loadParticleTextures never loads it. A loaded file could show them, because
   // sprite_scatterParticles87 / 8 / 33 replace the slot's frame count (levelspritesetup.c), so a used file with
   // extra frames stays uncovered with a warning.

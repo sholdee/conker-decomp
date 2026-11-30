@@ -349,7 +349,7 @@ An id depends only on the structure of the ROM, so a new decoder or a corrected 
 
 All four versions are verified. "Checked" is not "understood": some prototype fields are inferred or unknown
 ([proto.md](proto.md), "Open questions"), and every version keeps the US-level gaps (guessed texture readings,
-unreferenced vertices, and bytes that are proven dead and counted as padding: clip frame tails, the `after17` records
+unreferenced vertices, and bytes that are proven unused and counted as padding: clip frame tails, the `after17` records
 the replay never reads, the ECTS particle frames no level loads). Known
 ECTS gaps that do not stop a decoder: the `.data` words above with no address, and the 61 ECTS bank 09 models with
 no US id ([anim.md](anim.md), "Versions"), which get no game-logic runtime.
