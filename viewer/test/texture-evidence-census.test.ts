@@ -142,9 +142,11 @@ describe.skipIf(!hasRom('us'))('census on the US ROM', () => {
     expect({ never: count('never-loaded'), loaded: count('loaded'), none: count(undefined) }).toEqual({ never: 130, loaded: 0, none: 2 });
     expect(st(0x0bca)).toBeUndefined();
     expect(st(0x0bb8)).toBeUndefined();
-    // 0xBB8: the second tile of the image panel is its only load path, so the game reads it as RGBA16 64 wide.
+    // 0xBB8: the second tile of the image panel is its only load path, so the game reads rows 0-21 as RGBA16 64 wide
+    // (one tile, 2816 bytes); the other 2816 bytes are an unread tail.
     const bb8 = ix.entries.get(0x0bb8)!;
-    expect(`${bb8.decidedBy} ${describeInfo(bb8.info)}`).toBe('code RGBA16 64x44');
+    expect(`${bb8.decidedBy} ${describeInfo(bb8.info)}`).toBe('code RGBA16 64x22');
+    expect(bb8.unreadTail?.at).toBe(2816);
     // The clock digits below &D_11AD: gHudClockTime is never negative, so hud_drawClock never loads them.
     for (const id of [0x11aa, 0x11ab, 0x11ac]) expect(st(id)).toBe('never-loaded');
     // Never loaded and so still guessed: the runs before the TextureDesc list and the mode-menu icons.
@@ -157,11 +159,13 @@ describe.skipIf(!hasRom('us'))('census on the US ROM', () => {
       expect(st(id)).toBe('never-loaded');
       expect(ix.entries.get(id)!.guess).toBe(true);
     }
-    // Bank 1D entry 6: hud_drawImagePanel reads it as RGBA16, 64 wide; the height comes from the size.
+    // Bank 1D entry 6: hud_drawImagePanel reads its rows 0-43 as RGBA16, 64 wide (two tiles); the image panel is its
+    // only load path, so bytes 5632-8063 are an unread tail.
     const bca = ix.entries.get(0x0bca)!;
     expect(bca.guess).toBe(false);
     expect(bca.decidedBy).toBe('code');
-    expect(describeInfo(bca.info)).toBe('RGBA16 64x63');
+    expect(describeInfo(bca.info)).toBe('RGBA16 64x44');
+    expect(bca.unreadTail?.at).toBe(5632);
     // A guessed texture the game loads: a model texture table entry (model_loadTextures).
     expect(st(0x07b5)).toBe('loaded');
     // Over the whole pool: the textures no use by the game explains (guessed, or read only by weak evidence).
@@ -210,18 +214,28 @@ for (const ver of ['us', 'eu'] as const)
       expect(variable.sort()).toEqual(CLOCK_VARIABLE_CALLS.map(([id, o]) => `${id} ${o.toString(16)}`).sort());
       // Cutscene event 0x81 of type 5: gHudClockTime = unk6 (s16) * 30, never negative.
       const values: number[] = [];
+      // Every file of bank 6 is a cutscene file that parses: a file the scan skipped could hold another clock event.
+      let files = 0;
+      const skipped: string[] = [];
       for (const a of ex.assets.values()) {
         if (a.bank !== 0x06 || !a.path) continue;
+        files++;
         let events;
         try {
           const b = ex.unpacked(a);
-          if (!looksLikeSeqFile(b)) continue;
+          if (!looksLikeSeqFile(b)) {
+            skipped.push(`${a.id}: not a cutscene file`);
+            continue;
+          }
           events = parseSeqFile(b).file.events;
-        } catch {
+        } catch (e) {
+          skipped.push(`${a.id}: ${(e as Error).message}`);
           continue;
         }
         for (const list of events) for (const e of list ?? []) if (e.type === 5 && e.value === 0x81) values.push(e.a6 << 16 >> 16);
       }
+      expect(files).toBe(483);
+      expect(skipped).toEqual([]);
       expect(values.length).toBe(18);
       expect(Math.min(...values)).toBe(0);
       expect(Math.max(...values)).toBe(270);

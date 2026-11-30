@@ -30,7 +30,7 @@ import { paddedRowBytes, type EvidenceCtx, type EvidenceModule, type LoadStatus,
 import { isCensusVersion, reachableIdsOnce, unitWordWhy } from './census.ts';
 
 /** US addresses of the texturetables.c words this module reads (read from each ROM with textureWord). */
-export const D_80090214_US = 0x80090214;
+export const gCutsceneAttachTexIds_US = 0x80090214;
 export const D_800917B8_US = 0x800917b8;
 export const D_800917BC_US = 0x800917bc;
 /** gPartSets: 175 PartSet {const PartDef *parts; u8 count} (src/game/Collision/PartSets/partsets.c). */
@@ -253,7 +253,7 @@ function findCutsceneBinds(ex: Explorer, tables: GameTables, models: Map<string,
           if (!att) continue;
           const model = `t/9/${att.model}`;
           const retail = ex.retailAsset([0x09, att.model]);
-          out.push({ cutscene: a.id, track: t, kind: 'partset', seg: e.a4 === 2 ? 6 : 7, index: e.a5, set, model: retail?.id ?? model, id: textureWord(tables, D_80090214_US + e.a5 * 4) });
+          out.push({ cutscene: a.id, track: t, kind: 'partset', seg: e.a4 === 2 ? 6 : 7, index: e.a5, set, model: retail?.id ?? model, id: textureWord(tables, gCutsceneAttachTexIds_US + e.a5 * 4) });
         }
       }
     }
@@ -410,8 +410,8 @@ function statuses(ctx: EvidenceCtx): LoadStatus[] {
   // gCutsceneAttachTexIds: only seqevents.c reads it (event 0xD actions 2 / 3, index u.partSet.texture).
   const picked = partSetPicks(ctx.ex);
   for (let k = 0; k < 5; k++) {
-    const id = textureWord(ctx.tables, D_80090214_US + k * 4);
-    if (id === undefined || picked.has(k) || uses(id) !== 1 || !onlyFrom(id, D_80090214_US + k * 4)) continue;
+    const id = textureWord(ctx.tables, gCutsceneAttachTexIds_US + k * 4);
+    if (id === undefined || picked.has(k) || uses(id) !== 1 || !onlyFrom(id, gCutsceneAttachTexIds_US + k * 4)) continue;
     out.push({
       id,
       status: 'never-loaded',

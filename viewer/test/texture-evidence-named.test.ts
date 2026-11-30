@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { u8 } from '../src/core/bytes.ts';
 import { describeInfo, dlEvidence, sameInfo, textureIndex, withMips, WEAK_KINDS, type TexIndexEntry } from '../src/formats/texture/texinfo.ts';
-import { cutsceneBinds, named, partSetPicks, readPartSets, swarmFirst, D_800917BC_US, D_80090214_US } from '../src/formats/texture/evidence/named.ts';
+import { cutsceneBinds, named, partSetPicks, readPartSets, swarmFirst, D_800917BC_US, gCutsceneAttachTexIds_US } from '../src/formats/texture/evidence/named.ts';
 import { readGameTables, textureWord } from '../src/runtime/tables.ts';
 import { walkTextureState } from '../src/n64/texwalk.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
@@ -72,7 +72,7 @@ describe.skipIf(!hasRom('us'))('named stragglers (US)', () => {
     expect(binds.filter((b) => b.kind === 'partset').map((b) => `${b.cutscene} ${b.set} ${b.seg} ${b.index}`).sort()).toEqual(
       ['t/6/20/4 59 6 6', 't/6/37/9 172 6 4', 't/6/4/9 74 6 0', 't/6/4/9 74 6 3', 't/6/4/9 74 7 0', 't/6/4/9 74 7 3', 't/6/6/38 59 6 5'],
     );
-    expect(textureWord(tables, D_80090214_US + 5 * 4)).toBe(0x1c0d); // gAttachCashLowTexId, read past the 5 entries
+    expect(textureWord(tables, gCutsceneAttachTexIds_US + 5 * 4)).toBe(0x1c0d); // gAttachCashLowTexId, read past the 5 entries
   });
 
   it('records the never-loaded proofs and keeps those textures guessed', async () => {

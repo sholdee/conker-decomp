@@ -28,7 +28,10 @@ directly.
     that no code reads but that you decode). They are merged into covered and count as decoded.
   - `dead`: identified dead data. Use it only when both are true: a proof that the game never draws or
     uses the bytes (for textures, `loadVerdict(...).notDrawn`), and a reading that is guessed or not
-    counted, so that the content is not known. Dead bytes count as identified, never as decoded. The
+    counted, so that the content is not known. The unread tail of a texture follows the same never-read rule:
+    when every load path of a file reads only a prefix of it, with a proof (`Reading.tail`), the reading
+    covers the prefix and the rest is dead. Rows of a reading that no use found reads, without such a
+    proof, are in no list (`TexIndexEntry.unreadRows`). Dead bytes count as identified, never as decoded. The
     proofs come from the load census of each version (US and EU from the decomp, debug and ECTS from
     their own code), so each version has the dead data its proofs reach (`test/deaddata.test.ts`). The rule is in
     `docs/formats/textures.md`, "Guesses". Do not use it for any other case without the maintainer's

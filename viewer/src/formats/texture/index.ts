@@ -33,6 +33,8 @@ export interface TextureValue {
   deadData?: boolean;
   /** The reading covers the first `at` bytes; the game never reads the rest (identified dead data). */
   unreadTail?: { at: number; proof: string };
+  /** Bytes of the reading that no use found reads: not counted (TexIndexEntry.unreadRows). */
+  unreadRows?: { start: number; end: number; why: string };
   /** For guesses: the readings considered, in the order the index proposed them, and their noise scores. */
   candidates?: { summary: string; why: string; score: number; info: TexInfo }[];
   /** Where the reading comes from (the deciding evidence first). */
@@ -73,6 +75,19 @@ function accountRead(b: Uint8Array, read: Range[], used: number, warnings: strin
   return { covered: read, padding: padding.length ? padding : undefined };
 }
 
+/** The ranges with the bytes of `cut` taken out. */
+function cutRange(rs: Range[], cut: Range): Range[] {
+  const out: Range[] = [];
+  for (const r of rs) {
+    if (r.end <= cut.start || r.start >= cut.end) out.push(r);
+    else {
+      if (r.start < cut.start) out.push({ start: r.start, end: cut.start });
+      if (r.end > cut.end) out.push({ start: cut.end, end: r.end });
+    }
+  }
+  return out;
+}
+
 /** Covered/padding/warnings for a file of `size` bytes whose reading uses the first `used`. */
 function account(b: Uint8Array, used: number, warnings: string[]): { covered: Range[]; padding?: Range[] } {
   const covered = [{ start: 0, end: Math.min(used, b.length) }];
@@ -106,7 +121,10 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
   // A reading with an unread tail (TexIndexEntry.unreadTail): the reading accounts for the bytes before it, and the
   // tail is identified dead data (no load of the game reads it).
   const tail = !e.guess && !e.uncounted ? e.unreadTail : undefined;
-  const acc = e.guess || e.uncounted ? { covered: [] } : accountRead(tail ? bytes.subarray(0, tail.at) : bytes, d.read!, d.used, warnings);
+  const acc0 = e.guess || e.uncounted ? { covered: [] } : accountRead(tail ? bytes.subarray(0, tail.at) : bytes, d.read!, d.used, warnings);
+  // Rows of the reading that no use found reads (TexIndexEntry.unreadRows) count neither as covered nor as padding.
+  const unread = !e.guess && !e.uncounted ? e.unreadRows : undefined;
+  const acc = unread ? { covered: cutRange(acc0.covered, unread), padding: acc0.padding && cutRange(acc0.padding, unread) } : acc0;
   const verdict = e.load?.length ? loadVerdict(e.load) : undefined;
   // The owner's decision (2026-11-29): a texture the game provably never draws, whose format no evidence fixes, is
   // identified dead texture data. Its bytes count as identified, never as decoded; the reading above stays a guess.
@@ -145,6 +163,7 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
       read: d.read!.reduce((n, r) => n + r.end - r.start, 0),
       deadData,
       unreadTail: tail,
+      unreadRows: unread,
     },
     ...acc,
     dead: deadData ? [{ start: 0, end: bytes.length }] : tail ? [{ start: tail.at, end: bytes.length }] : undefined,

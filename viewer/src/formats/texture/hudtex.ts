@@ -59,6 +59,14 @@ export function findPlaceValues(d: Uint8Array): number | undefined {
   return undefined;
 }
 
+/**
+ * Where a prototype's own code does not make a draw of the US layout, that draw gives no reading there. ECTS: its
+ * menu image tables have another layout (evidence/protocensus.ts menuTableRefs; hudfront.ts reads the one draw its
+ * code makes), and its code draws no HudSprite D_800917EC (protocensus.ts hudSites; the test checks both lists).
+ */
+export const HUD_US_MENU_LAYOUT = (v: string): boolean => v !== 'ects';
+export const HUD_SPRITES_NOT_DRAWN: Record<string, number[]> = { ects: [0x800917ec] };
+
 /** Every hud_drawSprite draw whose ids come from a .data table. `valid` says whether an id is a pool texture. */
 export function hudSpriteDraws(ex: Explorer, valid: (id: number) => boolean): HudDraw[] {
   const d = ex.game.data;
@@ -83,7 +91,7 @@ export function hudSpriteDraws(ex: Explorer, valid: (id: number) => boolean): Hu
   }
 
   const pv = findPlaceValues(d);
-  if (pv !== undefined) {
+  if (pv !== undefined && HUD_US_MENU_LAYOUT(ex.version.id)) {
     const word = (o: number) => u32(d, pv + o);
     // src: hudoverlay.c:hud_drawMenuOverlay - gMenuStopImages[displayedStop], 3 x 1
     for (let k = 0; k < 6; k++) push(word(0x20 + k * 4), 3, 1, `hudoverlay.c:hud_drawMenuOverlay (gMenuStopImages[${k}], 3x1)`);
@@ -115,6 +123,7 @@ export function hudSpriteDraws(ex: Explorer, valid: (id: number) => boolean): Hu
       [0x80091828, 'D_80091828', 8, 3, 'hudoverlay.c:func_151ED09C'],
     ];
     for (const [vram, name, c, r, where] of sprites) {
+      if (HUD_SPRITES_NOT_DRAWN[ex.version.id]?.includes(vram)) continue;
       const i = (vram - TEXTURE_TABLES_US) / 4;
       if (i + 3 > words.length) continue;
       const id = words[i];

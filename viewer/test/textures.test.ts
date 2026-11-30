@@ -20,8 +20,8 @@ import {
   type Evidence,
   type TexInfo,
 } from '../src/formats/texture/texinfo.ts';
-import { CODE_TEXTURES, CODE_TEXTURE_IDS, codeTextureId } from '../src/formats/texture/codetex.ts';
-import type { ParticleValue } from '../src/formats/texture/index.ts';
+import { CODE_TEXTURES, CODE_TEXTURE_IDS, codeReadingId } from '../src/formats/texture/codetex.ts';
+import type { ParticleValue, TextureValue } from '../src/formats/texture/index.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
 const px = (rgba: Uint8Array, i: number) => [...rgba.subarray(i * 4, i * 4 + 4)];
@@ -245,9 +245,9 @@ for (const v of ALL) {
       expect(idx.particles?.length).toBeGreaterThanOrEqual(69);
       // gParticleTexInfos is read where versions.ts puts it (ECTS: the fuzzy findTable match).
       expect(ex.version.dataVram + idx.particleAt!).toBe(ex.version.symbols.gParticleTexInfos);
-      // Every code-cited texture this version has is read from its call site.
+      // Every code-cited texture this version has, and draws (codetex.ts CODE_TEXTURES_NOT_DRAWN), is read from its call site.
       for (const c of CODE_TEXTURES) {
-        const id = codeTextureId(v, c.id);
+        const id = codeReadingId(v, c.id);
         if (id === undefined) continue;
         const e = idx.entries.get(id)!;
         expect(e.guess, `tex ${id} (${c.src})`).toBe(false);
@@ -266,7 +266,7 @@ for (const v of ALL) {
         [0xd11, 'RGBA32 16x32'], // &D_D10 + 1: hud_drawTeamTotals
       ];
       for (const [us, summary] of want) {
-        const id = codeTextureId(v, us);
+        const id = codeReadingId(v, us);
         if (id === undefined) continue;
         const d = (await ex.decode(`tex/${id}`)) as { value: { summary: string; guess: boolean } };
         expect(d.value.summary, `tex ${id} (US ${us.toString(16)})`).toBe(summary);
@@ -278,7 +278,7 @@ for (const v of ALL) {
     it('decodes every texture-format asset, covering every byte the reading reads', async () => {
       const ex = await explorer(v);
       const byFormat: Record<string, number> = {};
-      let guessed = 0, uncounted = 0, unexplained = 0;
+      let guessed = 0, uncounted = 0, unexplained = 0, unreadRows = 0;
       for (const a of ex.assets.values()) {
         if (!['texture', 'particle-texture', 'hud-image-ids'].includes(a.format)) continue;
         const d = await ex.decode(a);
@@ -304,11 +304,21 @@ for (const v of ALL) {
         // Padding is only ever zero fill, apart from the dead particle frames (below).
         if (a.format !== 'particle-texture' || !(d.value as ParticleValue).extraFrames)
           for (const r of d.padding ?? []) expect(ex.unpacked(a).subarray(r.start, r.end).every((x) => x === 0), `${a.id} padding`).toBe(true);
-        if (cov !== size) {
+        // Rows of a reading that no use found reads (texinfo.ts unreadRows) are left out on purpose: counted apart.
+        const ur = a.format === 'texture' ? (d.value as TextureValue).unreadRows : undefined;
+        if (ur) {
+          expect(rangeBytes([...d.covered, ...(d.padding ?? [])].filter((r) => r.start < ur.end && r.end > ur.start)), `${a.id} unread rows`).toBe(0);
+          unreadRows += ur.end - ur.start;
+        }
+        if (cov + (ur ? ur.end - ur.start : 0) !== size) {
           expect(d.warnings?.length, `${a.id} leaves ${size - cov} bytes without a warning`).toBeGreaterThan(0);
-          unexplained += size - cov;
+          unexplained += size - cov - (ur ? ur.end - ur.start : 0);
         }
       }
+      // The readings whose height came from the file size while their uses read fewer rows (docs/formats/textures.md,
+      // the unread-tail rule): US/EU tex 0, 0x475, 0xA81 (EU 0xA83), 0xAAD (0xAAF), 0xDC5 (0xDC7); debug adds 0x1C94 and
+      // bank 1D entry 6 (0xBED); ECTS adds 0xA3E.
+      expect(unreadRows, 'bytes of readings that no use found reads').toBe({ us: 4256, eu: 4256, debug: 10784, ects: 5792 }[v]);
       expect(guessed).toBe(textureIndex(ex).stats.guess ?? 0);
       expect(uncounted).toBe(textureIndex(ex).stats.uncounted ?? 0);
       expect(unexplained, 'bytes of described textures that are neither read nor zero fill').toBe(0);

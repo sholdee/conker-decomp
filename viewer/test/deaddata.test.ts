@@ -10,12 +10,17 @@ import type { VersionId } from '../src/core/versions.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
 /**
- * The least dead-data count each version must keep (a drop means a proof was lost). Now: US and EU 486, debug 45,
- * ECTS 42 (the prototype census proves little while the icon index of text_drawQueue is not bounded).
+ * The least dead-data count each version must keep (a drop means a proof was lost). Now: US and EU 486, debug 43,
+ * ECTS 37 (the prototype census proves little while the icon index of text_drawQueue and the HUD menu table indices
+ * are not bounded; the menu indices cost debug 2 and ECTS 5).
  */
-const MIN_DEAD: Record<VersionId, number> = { us: 400, eu: 400, debug: 40, ects: 40 };
-/** Files whose only load path reads a prefix, so that the rest is dead (census.ts SINGLE_ID_DESC_TAILS: 0xEBF, EU 0xEC1). */
-const TAILS: Record<VersionId, number> = { us: 1, eu: 1, debug: 0, ects: 0 };
+const MIN_DEAD: Record<VersionId, number> = { us: 486, eu: 486, debug: 43, ects: 37 };
+/**
+ * Files whose only load path reads a prefix, so that the rest is dead: census.ts SINGLE_ID_DESC_TAILS (0xEBF, EU
+ * 0xEC1), the id after a bank 1D image (0xBB8, EU 0xBBA: one 64x22 tile) and bank 1D entry 6 (0xBCA, EU 0xBCC: two
+ * tiles). Debug 0xBED (its entry 6) has another source in the reachable set, so its rows past 44 are only not counted.
+ */
+const TAILS: Record<VersionId, number> = { us: 3, eu: 3, debug: 0, ects: 0 };
 
 for (const v of ALL)
   describe.skipIf(!hasRom(v))(`dead texture data (${v})`, () => {

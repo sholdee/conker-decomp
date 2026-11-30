@@ -256,6 +256,11 @@ function TextureView(props: ViewProps<TextureValue>) {
             dead tail from byte {v.unreadTail.at.toLocaleString()}
           </span>
         )}
+        {!override && v.unreadRows && (
+          <span class="badge" title={v.unreadRows.why}>
+            bytes {v.unreadRows.start.toLocaleString()}-{(v.unreadRows.end - 1).toLocaleString()} not counted
+          </span>
+        )}
         {v.load && (
           <span class="fine" title={v.load.proof}>
             {v.load.status === 'loaded' ? 'loaded by the game' : v.load.status === 'never-loaded' ? 'never loaded by the game' : 'loaded, never drawn'}

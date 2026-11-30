@@ -95,7 +95,14 @@ every byte of the file, with a mip chain when one is needed.
    I4 128 wide (`screen_drawLetterbox`; the files hold the 16 rows that the 30-pixel bar samples). Those ids are
    US ids. The other versions number their pools differently, so `CODE_TEXTURE_IDS` maps each one to the
    byte-identical texture of that version. The map was made by comparing the ROMs, and a test checks it. A
-   texture that a prototype changed has no entry there (debug: 0x85D-0x85F; ECTS: 16 of the ids).
+   texture that a prototype changed has no entry there (debug: 0x85D-0x85F; ECTS: 16 of the ids). A prototype gets
+   the code reading only where its own code draws the texture: `test/texture-evidence-census-proto.test.ts` finds the
+   link-time constant (or the `.data` word that the drawing function reads) of every entry in that ROM's code, and
+   the tile setup words after the US constant around it. ECTS has the bytes of US 0x7FB (ECTS 0x7F5) and 0x89C (ECTS
+   0x848) but no such draw: no `hud_drawImagePanel` and no `func_151EBB50` (`CODE_TEXTURES_NOT_DRAWN`), so those two
+   readings would be weak there. ECTS code of its own draws `0x848 + ((gTotalTicks >> 2) & 7)` at 0x151CD598 with
+   `G_IM_FMT_RGBA`, `G_IM_SIZ_32b`, a `G_LOADBLOCK` of 256 texels and a 16x16 tile: ECTS 0x848-0x84F are RGBA32
+   16x16, kind `code` (`PROTO_CODE_TEXTURES`; the test checks the words).
    Ranked with them (all `code` evidence):
    - **HUD sprite grids** (`hudtex.ts`). `hud_drawSprite` draws a columns × rows grid of the sprite's w×h tiles
      from the first id on (a file over 0x1000 bytes holds several tiles; then the next id), with one dxt-0 block
@@ -106,7 +113,9 @@ every byte of the file, with a mip chain when one is needed.
      `hud_drawMenuOverlay` and `hud_drawModeMenuOverlay` (`gMenuStopImages[6]` 3x1, `D_800900D8[8]` 2x1 / 3x1 /
      2x2, `D_800900FC[5]` and `+ 2`, 2x1), found after `gPlaceValues` = {1, 10, ..., 1000000} at +0x20, +0x3C and
      +0x60; and the `HudSprite` structs of `texturetables.c` with the grids their callers draw (`D_800917F8` 5x6,
-     `D_80091804` / `D_80091810` 5x2, `D_8009181C` / `D_80091828` 8x3, `D_800917EC` 2x1).
+     `D_80091804` / `D_80091810` 5x2, `D_8009181C` / `D_80091828` 8x3, `D_800917EC` 2x1). ECTS draws neither the
+     menu statics of the US layout (its tables have another layout; `hudfront.ts` reads the one draw its code makes)
+     nor `D_800917EC`, so those give no reading there (`hudtex.ts` `HUD_US_MENU_LAYOUT`, `HUD_SPRITES_NOT_DRAWN`).
    - **2D screen sprites** (`sprite2dtex.ts`). `sprite_drawImage` cuts a width × height image into tiles of its
      `TextureDesc`'s size, **one texture id per tile**: tile (column i, row j) of frame f is `addr + f * cols *
      rows + i * rows + j`. The last column is narrower and the first row of each column shorter; such a tile is
@@ -121,7 +130,8 @@ every byte of the file, with a mip chain when one is needed.
    (cases 0xB2-0xB5: `D_800916AC`, `D_800916C8`, `D_800916E4`, `D_80091700` say frameCount 3, but the code
    sets `frame = (gTextAnimClock >> 8) & 3`, so frames 0-3 are drawn; RGBA16 16x16). And `D_A48`
    (`overlay.c:screen_drawOverlay`, IA8 64x64).
-2. **Bank 1D ids** (see below), drawn through `gHudImagePanelSprite`, which is RGBA16 64x22 in stacked tiles.
+2. **Bank 1D ids** (see below), drawn through `gHudImagePanelSprite`, which is RGBA16 64x22 in stacked tiles. Not on
+   ECTS: its code has no `hud_drawImagePanel` draw (`protocensus.ts` `drawsImagePanel`), so there bank 1D names no use.
 3. **Skybox tiles.** `gSkyTextureSets` (`src/game/Env/Sky/sky.c`) is 7 sets of 5 first-tile ids (9 sets in ECTS,
    see "Load census of the prototypes"). Each face is
    a 6x12 grid of 64x32 tiles (`gSkyFaces` are 360x360, drawn as 60x30 quads). Each tile is CI8 (palette at
@@ -244,14 +254,17 @@ every byte of the file, with a mip chain when one is needed.
    **Load census** (`evidence/census.ts`, more below). It gives the load statuses of every US and EU texture. It
    has three readings (EU ids: 0xBCC, 0xBBA, 0xEC1). They are for textures whose every load path the census lists, where every path draws the
    texture with one tile:
-   - Bank 1D entry 6 (US 0xBCA), kind `code`. `hud_drawImagePanel` draws it with `gHudImagePanelSprite`
-     (RGBA16 64x22, 1 x 2 tiles). The file is over 0x1000 bytes, so the two tiles come from it. The reading is
-     RGBA16, 64 wide. The height (63) comes from the size. The game draws rows 0-43.
-   - Tex 0xBB8, kind `code`. Only the image panel reaches it: it is the id after bank 1D entries 41 and 46
-     (0xBB7). 0xBB7 is over 0x1000 bytes, so the second tile normally comes from 0xBB7 itself. But when the load
-     of the first tile fails, `texture_getAddress` returns 0x80000000 and does not write `remaining`, so
+   - Bank 1D entry 6 (US 0xBCA), kind `code`, with an **unread tail**. `hud_drawImagePanel` draws it with
+     `gHudImagePanelSprite` (RGBA16 64x22, 1 x 2 tiles). The file is over 0x1000 bytes, so the two tiles come from
+     it: rows 0-43. As the second tile of the entry before it (a failed load, below) it gives rows 0-21. The census
+     finds no other source of the id, so no load reads bytes 5632-8063 of the 8064: the reading is RGBA16 64x44, and
+     the rest is dead. Where the reachable set has another source of the id (debug 0xBED: a `.data` word or a
+     G_SETTIMG of the supersets), the rows after 44 are only not counted (the unread-tail rule, below).
+   - Tex 0xBB8, kind `code`, with an **unread tail**. Only the image panel reaches it: it is the id after bank 1D
+     entries 41 and 46 (0xBB7). 0xBB7 is over 0x1000 bytes, so the second tile normally comes from 0xBB7 itself. But
+     when the load of the first tile fails, `texture_getAddress` returns 0x80000000 and does not write `remaining`, so
      `hud_drawSprite` can step `texId` on. Then the second tile loads 0xBB8 and draws it as RGBA16 64x22 (rows
-     0-21). The reading is RGBA16 64x44: the file is two such tiles, as 0xBB7 is.
+     0-21): one `G_LOADBLOCK` of 2816 bytes. The reading is RGBA16 64x22, and bytes 2816-5631 are dead.
    - Tex 0xEBF, kind `table`, with an **unread tail** (`Reading.tail`). Its only load path is `D_80091858` =
      {0xEBF, frameCount 1, I4 64x64}, and its only pointer is `gEffectAnimTextures[66]`. Every `TextureDesc`
      load goes through `spritedraw.c:sprite_setSharedTexture`. That function takes `addr` itself as the id
@@ -280,6 +293,17 @@ and the decode warnings say what each reading had (US: 44 entries, mostly CI8 64
 different models). Sometimes a candidate of a rank has the right format and width but the wrong height, and nothing in that
 rank fits. Then the height comes from the file size, and a note says so. Examples are a tile size
 that wraps, the leftover tile of a big image, or the letterbox edges above.
+
+**The unread-tail rule.** A use reads only the rows that its load reads. When the height comes from the file size
+and every use of that shape (format, width, row length) reads fewer rows than the file holds, the rows after them
+are read by no use found (`TexIndexEntry.unreadRows`). They are not counted as decoded, and they are not dead data
+either, because nothing proves that no load reads them; the view shows a "not counted" badge with the byte range.
+Where a proof exists that every load path reads only a prefix (the census readings above, `Reading.tail`), the
+prefix counts and the tail is identified dead data. On US and EU five readings have unread rows (4,256 bytes):
+tex 0 (CI8 32x32, a load of rows 0-4), 0x475 and 0xDC5 (CI4 32x126, rows 0-63), 0xA81 (CI8 32x52, rows 0-31) and
+0xAAD (RGBA32 32x22, rows 0-15), at the EU ids 0, 0x475, 0xA83, 0xAAF and 0xDC7. Debug has the same five, 0x1C94
+(IA8 64x128, rows 0-63) and its bank 1D entry 6, 0xBED (10,784 bytes); ECTS the same five and 0xA3E (CI8 32x80,
+rows 0-31; 5,792 bytes). `test/textures.test.ts` checks the totals.
 
 **The counting rule for weak kinds.** Some textures are decided only by a weak kind. Such a texture is counted
 as covered only with these two proofs (`texinfo.ts`, and `loadVerdict` in `evidence/types.ts`):
@@ -332,10 +356,11 @@ whose content is known, and it counts as decoded. Use `dead` only under this rul
 content is known are padding, and a wider use of `dead` needs the maintainer's decision first. The same holds for
 the **unread tail** of a file whose only load path reads a prefix of it (`Reading.tail`, `TexIndexEntry.unreadTail`:
 the reading covers the prefix and counts as decoded, the decode reports the tail as dead, and the view shows a
-"dead tail" badge). A texture that the game loads, or may load, is never dead data because no use was found: it
+"dead tail" badge). Rows that no use found reads, without such a proof, are in no list (the unread-tail rule above). A texture that the game loads, or may load, is never dead data because no use was found: it
 needs a proof that no draw reads it. `test/deaddata.test.ts` checks both directions on every version. On US and on
 EU, 486 textures (1,252,836 bytes) are dead data: 484 of the 493 guessed textures and 2 of the 3 that are read and
-not counted. All 486 are proven never loaded. The 2,048-byte tail of 0xEBF (EU 0xEC1) is dead too. The other 10
+not counted. All 486 are proven never loaded. Three unread tails are dead too (7,296 bytes): 0xEBF after its
+2,048 bytes, 0xBB8 after 2,816 and 0xBCA after 5,632 (EU 0xEC1, 0xBBA, 0xBCC). The other 10
 (14,528 bytes) are the character texture-table entries: 5 are loaded, and 5 have no load status.
 
 The table gives the deciding evidence for each version. The "weak" columns count the textures that only a twin,
@@ -345,8 +370,8 @@ a prototype or the structure of the file decides. Conflicting: entries whose dec
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | US | 3117 | 218 | 34 | 427 | 448 | 2526 | 494 | 3 | 493 (484 dead) | 44 | load proofs from the decomp and the dyntrace sweep |
 | EU | 3117 | 218 | 34 | 427 | 450 | 2526 | 494 | 3 | 493 (484 dead) | 44 | the US load proofs carried to the EU code ("The census on EU"); code +2: the two EU-only HUD icons (EU tex 0x8B2, 0x8B3) |
-| debug | 3123 | 216 | 34 | 426 | 444 | 2526 | 14 | 378 | 647 (45 dead) | 44 | load proofs from its own code (few: the icon index is not bounded yet). `CODE_BINDS` models one lower in bank 9. No `gPartSets` (no part-set readings). No twin table, so the weak readings are structure readings |
-| ECTS | 3152 | 208 | 37 | 483 | 338 | 3240 | 11 | 316 | 642 (42 dead) | 47 | load proofs from its own code (few: the icon index is not bounded yet). 9 sky sets. Banks mean other things, and all are scanned for display lists. No `gPartSets`. The cutscene eye codes (`named.ts`) read the ECTS cutscene files that explorer-3 decodes, so 11 texture-table segments are `dl-runtime` |
+| debug | 3123 | 216 | 34 | 426 | 444 | 2526 | 14 | 378 | 647 (43 dead) | 44 | load proofs from its own code (few: the icon index and the menu table indices are not bounded yet). `CODE_BINDS` models one lower in bank 9. No `gPartSets` (no part-set readings). No twin table, so the weak readings are structure readings |
+| ECTS | 3152 | 208 | 37 | 457 | 343 | 3240 | 11 | 316 | 663 (37 dead) | 47 | load proofs from its own code (few: the icon index and the menu table indices are not bounded yet). 9 sky sets. Banks mean other things, and all are scanned for display lists. No `gPartSets`. The cutscene eye codes (`named.ts`) read the ECTS cutscene files that explorer-3 decodes, so 11 texture-table segments are `dl-runtime`. No `hud_drawImagePanel`: bank 1D gives no reading (26 fewer `table` readings). Code readings only where its own code draws (0x7F5 is not one; 0x848-0x84F come from its own setup) |
 
 "Dead" in the guessed column counts the guessed textures that the game provably never draws: identified dead
 data. On US and EU, 2 of the 3 readings that are not counted are dead data too (486 in all). `npm run coverage`
@@ -354,13 +379,18 @@ gives these shares (texture bytes: of the unpacked bytes of the pool):
 
 | version | texture bytes decoded | texture bytes dead | texture bytes identified | whole ROM identified | whole ROM decoded |
 |---|---|---|---|---|---|
-| US | 92.21% | 7.70% | 99.91% | 99.99% | 95.50% |
-| EU | 92.22% | 7.70% | 99.91% | 99.99% | 95.50% |
-| debug | 85.68% | 0.75% | 86.44% | 97.99% | 94.77% |
-| ECTS | 88.25% | 0.59% | 88.85% | 98.08% | 83.68% |
+| US | 92.16% | 7.73% | 99.88% | 99.98% | 95.49% |
+| EU | 92.16% | 7.73% | 99.88% | 99.98% | 95.49% |
+| debug | 85.62% | 0.73% | 86.35% | 97.98% | 94.76% |
+| ECTS | 87.47% | 0.53% | 88.00% | 97.92% | 83.54% |
 
-On US and EU, 0.09% of the texture bytes (14,528 bytes, the 10 character texture-table entries) are neither decoded
-nor identified. Before the census of the prototypes, debug had 85.46% decoded and ECTS 80.99%, both with no dead
+On US and EU, 0.12% of the texture bytes (18,784 bytes: the 10 character texture-table entries, 14,528 bytes, and the
+unread rows of five readings, 4,256 bytes) are neither decoded nor identified. The review of PR #77 moved these
+shares: the unread tails of 0xBB8 and 0xBCA (5,248 bytes from decoded to dead) and the unread rows (US and EU
+4,256 bytes, debug 10,784, ECTS 5,792 bytes no longer decoded); on the prototypes the menu table indices that their
+code does not bound (debug 2 and ECTS 5 textures no longer proven never loaded, 3,456 and 11,776 bytes); on ECTS
+the readings that no ECTS draw makes (bank 1D, 0x7F5, 0xB81: 157,568 bytes; 0x849-0x84F are now read from ECTS's
+own code, 7,168 bytes). Before the census of the prototypes, debug had 85.46% decoded and ECTS 80.99%, both with no dead
 data. The 0.22 points of debug are weak readings that count now (35,840 bytes). Of the 7.26 points of ECTS, 7.12
 are its two more sky sets (720 textures, 1,413,056 bytes) and 0.14 are weak readings that count now (28,160
 bytes). The prototype census proves little yet, because the icon index of `text_drawQueue` is not bounded in their
@@ -407,7 +437,7 @@ What was found:
   One tile has the shape of 0xC1D: t/1/1 samples segment 10 as 4-bit 16x32 with a mip chain (16x32 + 3 mips is
   480 bytes), with the TLUT on and the TLUT loaded from segment 10 + 0x400, which is past that file. But nothing
   puts entry 22 on segment 10 (below), so this is no use either.
-- What binds which entry: `ModelDef.texture` (the eyes) and `eyeDefault` (the swap textures) name none of them.
+- What binds which entry: `ModelDef.texture` (the eyes) and `swapTextureDefault` (the swap textures) name none of them.
   The expression records of models 1-4 select entry 22 (record 1) and entry 5 (records 24-29) for the eyes, but
   `face_getExpressionRecord` reads them only for an actor whose `forced_lod` picks that model, and then the
   segment 6 and 7 tiles above read them. No cutscene event 0x6F (`Actor.swapTexture`), no cutscene eye code
@@ -523,7 +553,9 @@ The icon index stays inside `gHudIcons` (92 entries). `text_parseFormat` takes i
 No game text (bank 1C, the context texts of bank 1A, the cutscene texts) holds a `#`, and a test makes sure of that. The `"#"` calls of the C
 pass constants or bounded state: `gModeEntries[].nameText` + 1, `-gOptionDescriptors[]`, a setting value within
 `gSettingMaxes`, `gMenuListCategory` + 0x42, `gRoster[i]` + 1, `gTeamColorIds` + 0x4C or 0x59, and
-`gPauseConfirm`. All are within 1-92. The stop index stays inside `gMenuStopImages` and `D_800900D8`:
+`gPauseConfirm`. All are within 1-92. `test/texture-evidence-census-eu-icons.test.ts` reads the same from the US code as
+the control of its EU reading ("The census on EU"): it finds the 53 calls, and the 49 without a path condition
+resolve to icons within 1-92, with the bounds above for the state they read. The stop index stays inside `gMenuStopImages` and `D_800900D8`:
 `frontend.c` wraps `displayedStop` to the node count of the menu (6 or 8) and maps it through `D_800AB570`
 (0-7 onto 0-7).
 
@@ -585,9 +617,44 @@ ROMs and the linker map (`src/gen/map.us.ts`). `src/core/codemap.ts` and `test/c
   same EU functions, moved past the insert: `&D_D0F` is 0xD11 on EU, `&D_11AD` is 0x11AF, `&D_7FB` stays 0x7FB.
 - **gExpansionPak.** The EU variable (0x800383E0) has the same readers, one store (`sb $zero`, in
   `heap_clearExpansionPak`), and no `.data` word holds its address.
-- **Icons.** The `'#'` format calls are the US ones, function by function, plus six in `save_updateSettingsAndCodesPage`
-  (an EU settings screen) with the constant icons 0x1A, 0x3B, 0x3C, 0x3E, 0x5D and 0x5E. EU `gHudIcons` has 94
-  entries, so the index stays inside the table.
+- **Icons, read from the EU code.** Some functions with `'#'` calls are recompiled on EU (`save_drawOptionMenu` has
+  598 instructions that the pairing does not explain, `save_updateSettingsAndCodesPage` 418), so the US bounds are not
+  carried by function. `test/texture-evidence-census-eu-icons.test.ts` reads every icon from the EU instructions
+  (`test/iconargs.ts`): it finds every `'#'` call (the %hi/%lo pairs of a `"#"` string, and the low halves whose lui
+  is in another block), follows the control flow of the function over every path, and evaluates the icon argument
+  as an interval: constants, comparisons plus a constant, sums. The same reading of the US code is the control: its
+  53 calls (the 53 of the C) give icons within the 92 US records, apart from four whose icon depends on a path
+  condition (the option menu's two, the team colour and the overlay's slot), which the US census reads from the C. On
+  EU the calls are the US ones, function by function, plus six in `save_updateSettingsAndCodesPage` (an EU settings
+  screen) with the constant icons 0x1A, 0x3B, 0x3C, 0x3E, 0x5D and 0x5E; 48 of the 59 give a constant (or a
+  comparison plus a constant). The others read state, each bounded in the test:
+  - `gPauseConfirm` + 0x1F and 0x1E - `gPauseConfirm`: its EU stores are `sb $zero` and `sb (1 - gPauseConfirm)`, it
+    starts as 0, and no `.data` word holds its address, so it is 0 or 1.
+  - The option menu: the label icon `-gOptionDescriptors[descOff]` and the value icon `value - kind`. The EU walk is
+    read from the EU instructions (pinned in the test): 28 options, kinds 0x79-0x7F (0x79 is new on EU) advance
+    `descOff` by 2 through a jump table, other negative kinds by 2, other kinds by `gSettingMaxes[k] + 2`. Walked over
+    the EU tables (`gOptionDescriptors` at 0x800ABA2C, `gSettingMins` and `gSettingMaxes` at 0x80090210 and 0x8009022C),
+    the icons are the labels 6 and 53-65 and the values 16-21 and 62, all within the 94 records. The tables are never
+    stored to. The value of a setting is taken within its `gSettingMins`..`gSettingMaxes` range, as on US (below).
+  - `gTeamColorIds[i]` + (`< 4` ? 0x59 : 0x4C) on the team page (pinned) and + 0x4C on the results screen, with a team
+    colour of the `gTeamSetups` records (-1 to 9); `gRoster[i]` + 1 behind a `bltz` on it (0 to 3);
+    `gMenuListCategory` + 0x42 (0 to 8); `gModeEntries[].nameText` (+ 1; 22 to 47); and the overlay's slot + 1. The
+    functions that write this state (every function that names it, the same in both builds) are the US functions
+    relinked: their EU code changes are explained one by one (`unexplainedDiffs` in `test/codepair.ts`: the address of
+    `gMenuPendingPage`, which the new EU byte of `hud_drawMenuOverlay` makes ambiguous in the address map; PAL frame
+    counts; the time limit of `save_setupMatch`, minutes x 3000 frames instead of 3600; the store that clears the new
+    EU byte), and `gModeEntries` and `gTeamSetups` are the US bytes.
+- **The stop index.** The EU `save_initMenu` is recompiled (its settings copy covers 28 bytes, not 23), so the test
+  reads its stop map from the EU code: `displayedStop = D_800AB570[displayedStop]` when the menu is 1, from the EU
+  table at 0x800AB950, which is the US table (0-7 onto 0-7). The other writers of the byte (`func_151DE85C`,
+  `save_updateMenuCamera`) are the US functions with no change, and the functions with a byte store at offset 0x2C are
+  the same in both builds.
+- **What is not checked on EU.** As on US, the census takes a setting value (`gSettings[k]`) within its
+  `gSettingMins`..`gSettingMaxes` range: the option menu clamps each setting after it draws it (the test checks those
+  EU instructions), and `save_validateSettings` checks the record that `save_readSettings` loads, but not every
+  writer of `gSettings` is read (the EU settings screen and `save_validateSettings` are recompiled). The bounds of the
+  carried state above (`gRoster` 0 to 3, `gMenuListCategory` 0 to 8, the mode index, the slot counter, `currentStop`)
+  come from the US C, through functions that are the US code relinked.
 - **The clock.** `gHudClockTime` has the same three writers and readers (`script_miscCommand`,
   `cutscene_handleEvent1`, `hud_drawClock`), and the 21 C callers of `script_command` are the US functions
   relinked, except `effect_levelHook12`, whose camera mode masks after a `script_query` differ (its two
@@ -672,9 +739,13 @@ kind of every call site.
   - `hud_drawSprite`: `gHudSprite` is named by 12 `%hi`/`%lo` pairs in each prototype, in the counterparts of
     the US functions that write it (`text_drawQueue`, `hud_drawSinglePlayerHud`, `func_151EBB50`,
     `hud_drawMenuOverlay`, `hud_drawModeMenuOverlay`). Every call site has its grid in `hudSites`. The debug menu
-    tables have the US layout, and its two menu functions are the US code. The ECTS menu tables differ
-    (`gMenuStopImages` is indexed by the stop and a second byte), so every word of the three ECTS tables counts,
-    with the word + 2, as up to 4 tiles. One `gHudIcons` record gets the pulse of 0 to 5: `text_drawQueue` compares
+    tables have the US layout, but its two menu functions are not the US code (148 of 152 and 658 of 661 instructions
+    match), and the ECTS tables differ (`gMenuStopImages` is indexed by the stop plus a second byte). The indices
+    are signed bytes (`lb` of `displayedStop` and of the page byte; ECTS adds a second `lb`) or a loop counter, and
+    their code does not bound them (`menuTableRefs`; the test checks every reference to the three table bases). So
+    every word that an index of -256 to 255 reaches from each table base counts, as long as it is in `.data`, with
+    the word + 0 to + 5 (the word or the word + 2, at most 4 tiles; `MENU_INDEX_RANGE`). That costs debug 2 and ECTS
+    5 never-loaded textures (debug 0x1C3C and 0x1C50). One `gHudIcons` record gets the pulse of 0 to 5: `text_drawQueue` compares
     the record with one address, record 25 in every version.
   - `text_drawQueue` draws `gHudIcons[node->icon - 1]` as width x height tiles. `node->icon` is a u8 (`lbu` of
     offset 0x9 in both prototypes; the test checks it), and `text_parseFormat` takes it from the argument after a
@@ -703,37 +774,39 @@ tiles of the two more sets are read as sky tiles (`findSkySets`, and `datatables
 *The check on the enumeration.* No trace exists for a prototype. The control is the index itself: every texture
 that a display list, a table, code or the sky decides must be in the reachable set. The check uses the set with the
 icon records of the table only, because the records past the table reach so much that they would hide a missed
-source. On debug all 6768 are. On
-ECTS 7457 of 7458 are. The one outside is ECTS 0x7F5: its `code` reading is the US `hud_drawImagePanel` constant
-(`&D_7FB`), carried to ECTS by its bytes (`CODE_TEXTURE_IDS`). The ECTS code has no such constant and no such
-draw, so that reading is right about the bytes and wrong about the kind: on ECTS it is a prototype reading.
+source. On debug all 6769 are, and on ECTS all 7437. (Before the review, ECTS 0x7F5 was outside: its `code` reading
+was the US `hud_drawImagePanel` constant `&D_7FB`, carried to ECTS by its bytes. The ECTS code has no such constant
+and no such draw, so it no longer gets that reading: `CODE_TEXTURES_NOT_DRAWN`.)
 
 *What it costs and what it proves.* The D and F sets are supersets. On US the same two supersets would drop 116
 of the 968 never-loaded textures (measured before the clock proof added three), nearly all with ids below 0x440, where ids look like small numbers. On debug 3
 of the 144 files of the sky set 4 blocks would be lost that way (0x1500, 0x1506 and 0x1580 are also the value of a
-`.data` word). The icon records past the table cost far more: with the table's records only, debug would have 879
-never-loaded textures and ECTS 600; the records past it make 820 and 547 of them loadable.
+`.data` word). The icon records past the table cost far more: with the table's records only, debug would have 826
+never-loaded textures and ECTS 564; the records past it make 769 and 516 of them loadable.
 
 | | debug | ECTS |
 |---|---|---|
 | textures | 7808 | 8427 |
-| loadable (in the reachable set) | 7749 | 8374 |
-| never loaded | 59 | 53 |
-| textures that no use by the game explains | 1039 | 969 |
-| of these: never loaded | 59 (5.7%; 159,440 of 2,387,172 bytes) | 53 (5.5%; 146,064 of 2,359,818 bytes) |
+| loadable (in the reachable set) | 7751 | 8379 |
+| never loaded | 57 | 48 |
+| textures that no use by the game explains | 1039 | 990 |
+| of these: never loaded | 57 (5.5%; 155,984 of 2,387,172 bytes) | 48 (4.8%; 134,288 of 2,510,218 bytes) |
 | ... read by a weak kind and counted now | 14 | 11 |
-| ... guessed, now identified dead data | 45 | 42 |
-| of these: loadable, so not proven | 980 | 916 |
+| ... guessed, now identified dead data | 43 | 37 |
+| of these: loadable, so not proven | 982 | 942 |
 | ... of them read by a weak kind, not counted | 378 | 316 |
 
-With the icon index bounded to the table, the same rows would be 879 (84.6%), 357, 522, 160 and 35 on debug, and
-599 (61.8%), 153, 446, 370 and 174 on ECTS. ECTS has a second limit: the 144 files of the two sky blocks of its
+With the icon index bounded to the table, the same rows would be 826 (79.5%), 351, 475, 213 and 41 on debug, and
+564 (57.0%), 148, 416, 426 and 179 on ECTS. ECTS has a second limit: the 144 files of the two sky blocks of its
 set 6 are loaded by the sky preload, and no face draws them, but that is not proven for ECTS: a proof needs every
 reader of `gTextureAddrs` in the ECTS code ([open-questions.md](open-questions.md), T3).
 
 *What is not checked on the prototypes.* A table index that leaves `.data` (the D set covers an index that stays
 in it). The icon index of `text_drawQueue`: the bounds that the US census takes from the C are not read in the
-prototype code, so the set counts every record a u8 index reaches (above). What a bound needs is in
+prototype code, so the set counts every record a u8 index reaches (above). The indices of the three HUD menu image
+tables: not bounded from the prototype code either, so the set counts the word + 0 to + 5 of every word that an
+index of -256 to 255 reaches from each table base (above); an index beyond that, or one that leaves `.data`, is not
+covered. What a bound needs is in
 [open-questions.md](open-questions.md). The 16-bit ids of the two structs that the
 code fills from tables (`att->seg6Id` and `seg7Id`, the HUD water stage): the stores to offsets 0x18 and 0x1A
 that load a `.data` word are the counterparts of the US ones (`gCutsceneAttachTexIds`, `gAttachCashLowTexId`, `gAttachCycleTexIds`,
@@ -939,7 +1012,8 @@ is known: the decoder reads them as frames), for these reasons:
 
 `hud_drawImagePanel` (`src/game/Hud/HudOverlay/hudoverlay.c`) loads `rom_loadPathTo(&table, 1, 0x1D)` as a
 `u16` array. Image `index` is texture `table[index]` when `index < size / 2`. Id 0 leaves
-`gHudImagePanelSprite.texId` NULL, so nothing is drawn. US has 72 entries.
+`gHudImagePanelSprite.texId` NULL, so nothing is drawn. US has 72 entries. The ECTS code has no `hud_drawImagePanel`
+draw, so on ECTS the ids of bank 1D give no texture reading.
 
 ## Exports
 

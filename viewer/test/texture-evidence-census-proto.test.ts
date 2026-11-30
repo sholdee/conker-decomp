@@ -10,9 +10,10 @@ import { rzipSize } from '../src/core/rzip.ts';
 import type { Explorer } from '../src/core/explorer.ts';
 import type { VersionId } from '../src/core/versions.ts';
 import { codeSpace } from '../src/formats/code/space.ts';
-import { ICON_INDEX_MAX, PROTO_CENSUS, protoDataRegions, protoReachableIds, type ProtoId } from '../src/formats/texture/evidence/protocensus.ts';
+import { drawsImagePanel, ICON_INDEX_MAX, MENU_INDEX_RANGE, menuTableBases, PROTO_CENSUS, protoDataRegions, protoReachableIds, type ProtoConstant, type ProtoId } from '../src/formats/texture/evidence/protocensus.ts';
+import { CODE_TEXTURE_IDS, CODE_TEXTURES, CODE_TEXTURES_NOT_DRAWN, codeReadingId, PROTO_CODE_TEXTURES } from '../src/formats/texture/codetex.ts';
 import type { EvidenceCtx } from '../src/formats/texture/evidence/types.ts';
-import { findHudIcons } from '../src/formats/texture/hudtex.ts';
+import { findHudIcons, HUD_SPRITES_NOT_DRAWN, HUD_US_MENU_LAYOUT } from '../src/formats/texture/hudtex.ts';
 import { SPRITE2D_SITES } from '../src/formats/texture/sprite2dtex.ts';
 import { loadVerdict, textureIndex, WEAK_KINDS, type TexIndexEntry } from '../src/formats/texture/texinfo.ts';
 import { readGameTables } from '../src/runtime/tables.ts';
@@ -217,6 +218,135 @@ for (const v of PROTOS) {
       }
     });
 
+    it.skipIf(!hasRom('us'))('indexes the menu image tables only at the listed sites, with a byte or a loop counter', async () => {
+      const ex = await explorer(v);
+      const us = await gameCode('us');
+      const c = await gameCode(v);
+      const bases = menuTableBases(p, ex.game.data!, ex.game.dataVram!);
+      expect(bases.length).toBe(3);
+      // The two menu functions of this ROM (found from the US code; not the same instructions, see protocensus.ts).
+      const fns = ['hud_drawMenuOverlay', 'hud_drawModeMenuOverlay'].map((n) => {
+        const f = US_FUNCS.get(n)!;
+        const m = matchFunction(us, f.vram, f.size, c)!;
+        expect(m.equal, n).toBeLessThan(m.length);
+        return [m.vram, m.vram + m.length * 4 + 0x100] as const;
+      });
+      const byBase = new Map<number, number[]>();
+      for (const [b, at] of p.menuTableRefs) {
+        const base = typeof b === 'number' ? b : bases[['pv+0x20', 'pv+0x3c', 'pv+0x60'].indexOf(b)];
+        (byBase.get(base) ?? byBase.set(base, []).get(base)!).push(at);
+      }
+      for (const base of bases) {
+        // every %hi/%lo of the base is a listed site, in one of the two functions
+        expect(addressRefs(c, base), base.toString(16)).toEqual(byBase.get(base));
+        for (const at of byBase.get(base)!) {
+          expect(fns.some(([a, b]) => at >= a && at < b), at.toString(16)).toBe(true);
+          // the index: `sll rI, rX, 2` just before, with rX a signed byte (lb) loaded in the same window or the loop
+          // counter $s1; ECTS adds a second lb * 4 to the stop
+          const k = (at - c.vram) >> 2;
+          const win = [...c.words.subarray(k - 16, k + 4)];
+          const shifts = win.filter((w) => w >>> 26 === 0 && (w & 0x3f) === 0 && ((w >>> 6) & 31) === 2 && ((w >>> 16) & 31) !== 0);
+          expect(shifts.length, at.toString(16)).toBeGreaterThan(0);
+          for (const s of shifts) {
+            const rx = (s >>> 16) & 31;
+            const byte = win.some((w) => w >>> 26 === 0x20 && ((w >>> 16) & 31) === rx);
+            expect(byte || rx === 17 || rx === 5, `${at.toString(16)}: index register ${rx}`).toBe(true);
+          }
+        }
+      }
+      expect(MENU_INDEX_RANGE).toEqual([-256, 255]);
+    });
+
+    it.skipIf(!hasRom('us'))('reads a code texture only where its own code draws it, with the same tile setup', async () => {
+      const ex = await explorer(v);
+      const us = await gameCode('us');
+      const c = await gameCode(v);
+      const d = ex.game.data!, dv = ex.game.dataVram!;
+      // The ids this ROM's own code names: its link-time constants (with the offsets their code adds; a gHudSprite id
+      // with its frames and tiles), and the .data words that its hud_drawNumber, screen_drawIris and
+      // screen_drawLetterbox read (the %hi/%lo pairs before each of those calls).
+      const own = new Map<number, ProtoConstant[]>();
+      const put = (id: number, k: ProtoConstant) => (own.get(id) ?? own.set(id, []).get(id)!).push(k);
+      for (const k of p.constants) {
+        if (k.hud) for (const f of k.hud.frames) for (let t = 0; t < k.hud.tiles; t++) put(k.id + f + t, k);
+        else for (let n = (k.span ?? [0, 0])[0]; n <= (k.span ?? [0, 0])[1]; n++) put(k.id + n, k);
+      }
+      const words = new Set<number>();
+      for (const [at, via, arg] of p.getAddressSites) {
+        if (via !== 'D' || !/hud_drawNumber|screen_drawIris|screen_drawLetterbox/.test(arg)) continue;
+        const k0 = (at - c.vram) >> 2;
+        for (let k = k0 - 40; k <= k0; k++) {
+          const a = c.resolved[k];
+          if (a >= dv && a + 0x28 <= dv + d.length) for (let o = 0; o < 0x28; o += 4) words.add(new DataView(d.buffer, d.byteOffset + a - dv + o, 4).getUint32(0));
+        }
+      }
+      const notDrawn = CODE_TEXTURES_NOT_DRAWN[v] ?? {};
+      const protoOwn = PROTO_CODE_TEXTURES[v] ?? [];
+      for (const [u, id] of Object.entries(CODE_TEXTURE_IDS[v]!)) {
+        const us0 = Number(u);
+        const srcs = own.get(id) ?? [];
+        if (notDrawn[us0]) {
+          // no constant of a draw of this texture (a gHudSprite id, or the US function's constant) and no table word:
+          // at most the constant of a draw of this ROM's own (PROTO_CODE_TEXTURES)
+          expect(words.has(id), `${v} ${id.toString(16)}`).toBe(false);
+          for (const k of srcs) expect(!k.hud && protoOwn.some((q) => q.id === k.id), `${v} ${id.toString(16)}: ${k.why}`).toBe(true);
+          continue;
+        }
+        expect(srcs.length > 0 || words.has(id), `${v}: US ${us0.toString(16)} -> ${id.toString(16)} is named by this ROM's code`).toBe(true);
+      }
+      // The tile setup: the display-list words (lui/ori immediates of the texture commands and their w1 words) that
+      // follow the US constant of a code texture also appear around the prototype's constant (IDO can hoist one).
+      const usK = linkConstants(us);
+      const setup = (m: MaskedCode, from: number, to: number) => {
+        const out = new Set<number>();
+        const hi = new Map<number, number>();
+        for (let a = from; a < to; a += 4) {
+          const w = m.words[(a - m.vram) >> 2];
+          let x: number | undefined;
+          if (w >>> 26 === 0x0f) hi.set((w >>> 16) & 31, (w & 0xffff) << 16), (x = ((w & 0xffff) << 16) >>> 0);
+          else if (w >>> 26 === 0x0d && hi.has((w >>> 21) & 31)) x = (hi.get((w >>> 21) & 31)! | (w & 0xffff)) >>> 0;
+          if (x !== undefined && x !== 0 && ([0xfd, 0xf5, 0xf4, 0xf3, 0xf2, 0xf0].includes(x >>> 24) || x >>> 24 <= 0x0f)) out.add(x);
+        }
+        return out;
+      };
+      for (const t of CODE_TEXTURES) {
+        const id = codeReadingId(v, t.id);
+        if (id === undefined) continue;
+        for (const k of (own.get(id) ?? []).filter((x) => !x.hud)) {
+          const pw = setup(c, k.at - 1200, k.at + 400);
+          const best = Math.min(...usK.filter((x) => x.value === t.id).map((x) => [...setup(us, x.at, x.at + 320)].filter((w) => !pw.has(w)).length));
+          expect(best, `${v} ${id.toString(16)} @${k.at.toString(16)} (US ${t.id.toString(16)})`).toBe(0);
+        }
+      }
+      // func_151EBB50's &D_89C is a 16x16 gHudSprite: the prototype sets width and height to 0x10 around its constant too.
+      const k89c = p.constants.find((k) => k.hud && k.why.includes('&D_89C'));
+      if (k89c) {
+        const kk = (k89c.at - c.vram) >> 2;
+        const win = [...c.words.subarray(kk - 16, kk + 8)];
+        const t0 = win.find((w) => (w & 0xffe0ffff) >>> 0 === 0x24000010);
+        expect(t0, 'addiu rX, $zero, 0x10').toBeDefined();
+        const r = (t0! >>> 16) & 31;
+        expect(win.filter((w) => w >>> 26 === 0x29 && ((w >>> 16) & 31) === r && [6, 8].includes(w & 0xffff)).length).toBe(2);
+      }
+      // A texture only this ROM's code draws: the call, the constant and the setup words read off the code.
+      for (const q of protoOwn) {
+        expect(callSites(c, p.getAddress)).toContain(q.at);
+        expect(p.constants.some((k) => k.id === q.id && k.span?.[0] === 0 && k.span?.[1] === q.count - 1 && q.at - k.at < 0x40 && q.at > k.at)).toBe(true);
+        const s = setup(c, q.at, q.at + 0x200);
+        for (const w of [0xfd180000, 0xf3000000, 0x070ff000, 0xf5180800, 0xf2000000, 0x0003c03c]) expect(s.has(w), `${v} ${q.id.toString(16)}: ${w.toString(16)}`).toBe(true);
+      }
+      // ECTS has no hud_drawImagePanel draw, and draws neither D_800917EC nor the US menu tables: no reading cites them.
+      expect(drawsImagePanel(v)).toBe(p.imagePanel);
+      expect(HUD_US_MENU_LAYOUT(v)).toBe(p.menuImages === 'us');
+      expect((HUD_SPRITES_NOT_DRAWN[v] ?? []).length === 0).toBe(p.hudSites.some((s) => s[1] === 'D_800917EC'));
+      const ix = textureIndex(ex);
+      for (const e of ix.entries.values())
+        for (const x of e.evidence) {
+          if (!p.imagePanel) expect(/bank 1D|hud_drawImagePanel/.test(x.src), `${v} ${e.index.toString(16)}: ${x.src}`).toBe(false);
+          if (p.menuImages !== 'us') expect(/gMenuStopImages|D_800900D8|D_800900FC|func_151EBB50 \(D_800917EC/.test(x.src), `${v} ${e.index.toString(16)}: ${x.src}`).toBe(false);
+        }
+    });
+
     it.skipIf(!hasRom('us'))('lines the callers up with the US functions it names', async () => {
       const us = await gameCode('us');
       const c = await gameCode(v);
@@ -248,9 +378,8 @@ for (const v of PROTOS) {
       const icons = findHudIcons(ex.game.data!, (id) => ctx.sizes.has(id))!;
       const inTable = protoReachableIds(ctx, icons.count - 1)!;
       const outside = used.filter((e) => !inTable.has(e.index)).map((e) => e.index);
-      // ECTS 0x7F5: its 'code' reading is the US hud_drawImagePanel constant (&D_7FB), carried over by its bytes
-      // (CODE_TEXTURE_IDS). The ECTS code has no such constant and no hud_drawImagePanel draw.
-      expect(outside).toEqual(v === 'ects' ? [0x7f5] : []);
+      // (ECTS 0x7F5, the bytes of the US hud_drawImagePanel constant &D_7FB, has no code reading: CODE_TEXTURES_NOT_DRAWN.)
+      expect(outside).toEqual([]);
       for (const id of inTable.keys()) expect(reach.has(id)).toBe(true);
       const never = (e: TexIndexEntry) => loadVerdict(e.load).status === 'never-loaded';
       expect(all.filter((e) => loadVerdict(e.load).contradiction)).toEqual([]);
@@ -273,7 +402,10 @@ for (const v of PROTOS) {
 }
 
 const EXPECTED: Record<ProtoId, Record<string, number>> = {
-  // debug: 1039 and 647 with the one-byte TextureDesc reading of texinfo.ts (debug 0x4C9, the counterpart of US 0x4B8)
-  debug: { textures: 7808, reachable: 7749, unexplained: 1039, never: 59, weakCounted: 14, weakNotCounted: 378, guessed: 647, guessedDead: 45 },
-  ects: { textures: 8427, reachable: 8374, unexplained: 969, never: 53, weakCounted: 11, weakNotCounted: 316, guessed: 642, guessedDead: 42 },
+  // debug: 1039 and 647 with the one-byte TextureDesc reading of texinfo.ts (debug 0x4C9, the counterpart of US 0x4B8).
+  // The menu table indices are not bounded (MENU_INDEX_RANGE): debug 2 and ECTS 5 never-loaded textures fewer.
+  // ECTS: no code reading where its own code draws nothing (bank 1D, 0x7F5, D_800917EC; 0x848-0x84F read from its
+  // own setup instead): 21 more textures guessed.
+  debug: { textures: 7808, reachable: 7751, unexplained: 1039, never: 57, weakCounted: 14, weakNotCounted: 378, guessed: 647, guessedDead: 43 },
+  ects: { textures: 8427, reachable: 8379, unexplained: 990, never: 48, weakCounted: 11, weakNotCounted: 316, guessed: 663, guessedDead: 37 },
 };

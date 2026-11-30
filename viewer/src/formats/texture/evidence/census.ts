@@ -39,7 +39,7 @@ import { TEXTURE_TABLES_SIZE } from '../../../runtime/tables.ts';
 import { findHudIcons, findPlaceValues } from '../hudtex.ts';
 import { sprite2dTiles } from '../sprite2dtex.ts';
 import type { VersionId } from '../../../core/versions.ts';
-import { protoCensusOf, protoNeverLoadedProof, protoReachableIdsOnce } from './protocensus.ts';
+import { drawsImagePanel, protoCensusOf, protoNeverLoadedProof, protoReachableIdsOnce } from './protocensus.ts';
 import type { EvidenceCtx, EvidenceModule, LoadStatus, Reading } from './types.ts';
 
 /** NUM_TEXTURES (include/conker/level.h): texture_getAddress returns 0x80000000 for an index at or above 0x1E52. */
@@ -345,7 +345,9 @@ export function modelDlParts(b: Uint8Array): number[] | undefined {
  * (<= 92), gPauseConfirm (0, 1). The stop index stays inside gMenuStopImages (menu 0 has 6 stops) and
  * D_800900D8 (menu 1 has 8): frontend.c wraps displayedStop to the menu's node count. EU: the same calls, and six more
  * '#' calls in save_updateSettingsAndCodesPage with the constants 0x1A, 0x3B, 0x3C, 0x3E, 0x5D and 0x5E (icons 92 and
- * 93 are the two EU-only images); the test checks both.
+ * 93 are the two EU-only images). Some of the EU functions are recompiled, so test/texture-evidence-census-eu-icons.test.ts
+ * reads every '#' icon from the EU code (test/iconargs.ts; the same reading of the US code is its control), the option
+ * menu's descriptor walk from the EU instructions and tables, and the stop map of the EU save_initMenu.
  */
 export function hudSpriteCalls(ctx: EvidenceCtx): HudSpriteCall[] {
   const d = ctx.ex.game.data;
@@ -716,7 +718,8 @@ export const SINGLE_ID_DESC_TAILS: { vram: number; name: string; via: string }[]
 function census_readings(ctx: EvidenceCtx): Reading[] {
   const out: Reading[] = [];
   if (isCensusVersion(ctx.ex.version.id)) out.push(...solePathReadings(ctx));
-  const a = ctx.ex.retailAsset([0x1d]);
+  // ECTS has no hud_drawImagePanel draw (protocensus.ts imagePanel): there bank 1D names no use.
+  const a = drawsImagePanel(ctx.ex.version.id) ? ctx.ex.retailAsset([0x1d]) : undefined;
   if (!a) return out;
   let b: Uint8Array;
   try {
@@ -725,20 +728,36 @@ function census_readings(ctx: EvidenceCtx): Reading[] {
     return out;
   }
   const tile = 64 * 22 * 2;
+  const reach = isCensusVersion(ctx.ex.version.id) ? reachableIdsOnce(ctx) : protoReachableIdsOnce(ctx);
   for (let i = 0; i + 1 < b.length; i += 2) {
     const id = u16(b, i);
     const size = ctx.sizes.get(id);
     if (!id || !size || size % tile === 0) continue;
     // hud_drawSprite: the second tile comes from the same file when more than 0x1000 bytes remain after the first
     const tiles = size > 0x1000 ? 2 : 1;
+    const rows = 22 * tiles, at = rows * 128;
     // src: hudoverlay.c:hud_drawImagePanel - gHudImagePanelSprite = { texId, 0x100, 64, 22, G_IM_FMT_RGBA, G_IM_SIZ_16b },
     // hud_drawSprite(.., 1, 2, ..): one dxt = 0 G_LOADBLOCK of 64 * 22 texels per tile, line 16 words
+    const src = `hudoverlay.c:hud_drawImagePanel (bank 1D entry ${i / 2}, gHudImagePanelSprite RGBA16 64x22, ${tiles} tile${tiles > 1 ? 's' : ''} from this file)`;
+    // The unread-tail rule (as for SINGLE_ID_DESC_TAILS): when the image panel is the only load path of the id (every
+    // source the census finds is a bank 1D entry), no load reads past these rows: as the entry's first tile it gives
+    // rows 0-21 and then, from a file over 0x1000 bytes, rows 22-43; as the second tile of the entry before it, rows
+    // 0-21. Otherwise the reading covers these rows, and the texture index leaves the rest out (an unread end).
+    const sole = !!reach && at < size && [...(reach.get(id) ?? [])].every((w) => w.startsWith('bank1d: ')) && (reach.get(id)?.size ?? 0) > 0;
     out.push({
       id,
       kind: 'code',
-      src: `hudoverlay.c:hud_drawImagePanel (bank 1D entry ${i / 2}, gHudImagePanelSprite RGBA16 64x22, ${tiles} tile${tiles > 1 ? 's' : ''} from this file)`,
-      info: ctx.plain(0, 2, 64, 22 * tiles),
-      note: `hud_drawImagePanel draws the first ${22 * tiles} rows`,
+      src,
+      info: ctx.plain(0, 2, 64, rows),
+      note: `hud_drawImagePanel draws the first ${rows} rows`,
+      tail: sole
+        ? {
+            at,
+            proof:
+              `the bank 1D image panel is the only load path of ${hex(id)} (every source the census finds is a bank 1D entry), and hud_drawSprite reads ` +
+              `at most ${rows} rows of 64 RGBA16 texels (${at} bytes) from it: two tiles from the file as an entry, one tile as the second tile of the entry before`,
+          }
+        : undefined,
     });
   }
   return out;
@@ -750,8 +769,8 @@ function census_readings(ctx: EvidenceCtx): Reading[] {
  *  - The id after a bank 1D entry, reached only by hud_drawSprite's second tile of gHudImagePanelSprite: the first
  *    file is over 0x1000 bytes (so the second tile normally comes from it), but a failed load of the first tile
  *    (texture_getAddress returns 0x80000000 and leaves `remaining` unset) can step texId on to the next id, which the
- *    second tile then loads and draws as RGBA16 64x22 (rows 0-21). The reading is RGBA16 64 wide over the whole file
- *    when its size is whole rows (as for the bank 1D images themselves).
+ *    second tile then loads and draws as RGBA16 64x22 (rows 0-21). The reading is those rows, RGBA16 64x22; the rest of
+ *    a longer file is an unread tail (Reading.tail: no load reads it).
  *  - SINGLE_ID_DESC_TAILS: the desc's image from the start of the file; the rest is never read.
  */
 export function solePathReadings(ctx: EvidenceCtx): Reading[] {
@@ -775,12 +794,23 @@ export function solePathReadings(ctx: EvidenceCtx): Reading[] {
       const id = first + 1;
       const size = ctx.sizes.get(id);
       if (entries.has(id) || !size || size % 128 || !only(id, (w) => w.startsWith('bank1d: '))) continue;
+      // The one tile reads 64 x 22 texels (2816 bytes) from the start of the file; a longer file has an unread tail.
+      const tile = 64 * 22 * 2;
       out.push({
         id,
         kind: 'code',
         src: `hudoverlay.c:hud_drawImagePanel (the second tile of gHudImagePanelSprite RGBA16 64x22 after bank 1D image ${hex(first)}, hud_drawSprite)`,
-        info: ctx.plain(0, 2, 64, size / 128),
+        info: ctx.plain(0, 2, 64, size > tile ? 22 : size / 128),
         note: `the only load path of this id: hud_drawSprite's second tile steps to it when the load of ${hex(first)} fails; it draws rows 0-21`,
+        tail:
+          size > tile
+            ? {
+                at: tile,
+                proof:
+                  `the second tile of the image panel after bank 1D image ${hex(first)} is the only load path of ${hex(id)} (every source the census finds is that ` +
+                  `bank 1D entry), and it is one G_LOADBLOCK of 64 x 22 RGBA16 texels (${tile} bytes) from the start of the file`,
+              }
+            : undefined,
       });
     }
   }

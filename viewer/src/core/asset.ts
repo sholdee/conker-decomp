@@ -94,7 +94,7 @@ export interface Decoded<T = unknown> {
    * Identified dead data: bytes with a proof that the game never uses them (for textures, a never-drawn load verdict)
    * and a reading that is guessed or not counted, so no evidence fixes their content (for example a texture file the
    * game never loads). Counts as identified, never as decoded. Only under this rule (docs/formats/textures.md,
-   * "Guesses"); the proofs exist for US only.
+   * "Guesses"); each version has the proofs of its own load census.
    */
   dead?: Range[];
   warnings?: string[];

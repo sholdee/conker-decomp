@@ -273,3 +273,77 @@ export function diffFunction(cp: CodePairing, m: FuncMatch, constant: (us: numbe
   }
   return out;
 }
+
+/** The explanations of the code changes of one function (unexplainedDiffs). */
+export interface DiffRules {
+  /** [US address, EU address] of one object that the address map does not pair unambiguously (checked by the caller). */
+  reloc?: [number, number][];
+  /** [US, EU] 16-bit immediates that change (PAL frame counts and rates). */
+  imm?: [number, number][];
+  /** [US target, EU target] of a jal whose EU callee the function map does not pair (checked by the caller). */
+  calls?: [number, number][];
+  /** Instruction words that only one build has, in this function (US first, EU second), with the reason. */
+  only?: { us?: number[]; eu?: number[]; why: string }[];
+}
+
+const imm16 = (w: number) => w & 0xffff;
+const sameButImm = (a: number, b: number) => (a & 0xffff0000) === (b & 0xffff0000);
+
+/**
+ * The code changes of a function that `rules` does not explain. The diffs of diffFunction, then: an address diff whose
+ * two halves are a `reloc` pair; a call to a `calls` target; a word changed only in its immediate by an `imm` pair (in
+ * place, or an instruction that one build has where the other has the same instruction with that immediate, in the
+ * same run of changes); an instruction moved within a run of changes (the same word on both sides); and `only` words.
+ */
+export function unexplainedDiffs(cp: CodePairing, m: FuncMatch, constant: (us: number) => number, rules: DiffRules): { from?: number; to?: number; insn: string }[] {
+  const bad = new Set(diffFunction(cp, m, constant).filter((d) => d.kind === 'other' || (d.kind !== 'frame' && !d.ok)).map((d) => `${d.from}:${d.to}`));
+  const relocOk = (wu: number, wo: number, la?: number, lb?: number) =>
+    (rules.reloc ?? []).some(([u, e]) => (la === u && lb === e) || (sameButImm(wu, wo) && imm16(wu) === (u & 0xffff) && imm16(wo) === (e & 0xffff)));
+  const immOk = (wu: number, wo: number) => sameButImm(wu, wo) && (rules.imm ?? []).some(([u, e]) => imm16(wu) === (u & 0xffff) && imm16(wo) === (e & 0xffff));
+  const target = (w: number, a: number) => (((w & 0x3ffffff) << 2) | (a & 0xf0000000)) >>> 0;
+  const out: { from?: number; to?: number; insn: string }[] = [];
+  const onlyUs = (rules.only ?? []).flatMap((o) => o.us ?? []), onlyEu = (rules.only ?? []).flatMap((o) => o.eu ?? []);
+  let run: InsnPair[] = [];
+  const flush = () => {
+    const us: { a: number; w: number }[] = [], eu: { a: number; w: number }[] = [];
+    for (const p of run) {
+      if (p.from !== undefined && p.to !== undefined) {
+        const wu = cp.word('us', p.from), wo = cp.word('other', p.to);
+        const call = (wu >>> 26 === 3 || wu >>> 26 === 2) && (rules.calls ?? []).some(([u, e]) => target(wu, p.from!) === u && target(wo, p.to!) === e);
+        if (call || relocOk(wu, wo, cp.usLo.get(p.from), cp.otherLo.get(p.to)) || immOk(wu, wo)) continue;
+        us.push({ a: p.from, w: wu });
+        eu.push({ a: p.to, w: wo });
+      } else if (p.from !== undefined) us.push({ a: p.from, w: cp.word('us', p.from) });
+      else if (p.to !== undefined) eu.push({ a: p.to, w: cp.word('other', p.to) });
+    }
+    // The US words of the run against its EU words: the same word (moved), or the word with an imm or reloc change.
+    const used = new Set<number>();
+    const left: { a: number; w: number }[] = [];
+    for (const x of us) {
+      const k = eu.findIndex((y, i) => !used.has(i) && (y.w === x.w || immOk(x.w, y.w) || relocOk(x.w, y.w, cp.usLo.get(x.a), cp.otherLo.get(y.a))));
+      if (k >= 0) used.add(k);
+      else left.push(x);
+    }
+    for (const x of left) {
+      const k = onlyUs.indexOf(x.w);
+      if (k >= 0) onlyUs.splice(k, 1);
+      else out.push({ from: x.a, insn: `US ${cp.insn('us', x.a)}` });
+    }
+    eu.forEach((y, i) => {
+      if (used.has(i)) return;
+      const k = onlyEu.indexOf(y.w);
+      if (k >= 0) onlyEu.splice(k, 1);
+      else out.push({ to: y.a, insn: `EU ${cp.insn('other', y.a)}` });
+    });
+    run = [];
+  };
+  for (const p of cp.pairs(m)) {
+    if (bad.has(`${p.from}:${p.to}`)) run.push(p);
+    else if (run.length) flush();
+  }
+  if (run.length) flush();
+  // every `only` word must be used: a rule that explains nothing is a stale rule
+  for (const w of onlyUs) out.push({ insn: `unused US rule word ${w.toString(16)}` });
+  for (const w of onlyEu) out.push({ insn: `unused EU rule word ${w.toString(16)}` });
+  return out;
+}

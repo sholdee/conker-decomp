@@ -24,7 +24,7 @@ import { rzipSize } from '../../core/rzip.ts';
 import { walkTextureState, type TileUse } from '../../n64/texwalk.ts';
 import { FMT, SIZ, SIZ_BITS, formatName, paletteBytes, validFormat, type TlutType } from '../../n64/texels.ts';
 import type { DlImage, DlTile } from '../../n64/dl.ts';
-import { CODE_TEXTURE_TABLES, CODE_TEXTURES, codeTextureId } from './codetex.ts';
+import { CODE_TEXTURE_TABLES, CODE_TEXTURES, codeReadingId, codeTextureId, PROTO_CODE_TEXTURES } from './codetex.ts';
 import { readGameTables, TEXTURE_TABLES_SIZE, textureWord } from '../../runtime/tables.ts';
 import { hudSpriteDraws } from './hudtex.ts';
 import { sprite2dTiles } from './sprite2dtex.ts';
@@ -38,6 +38,7 @@ import { twins } from './evidence/twins.ts';
 import { mipchain } from './evidence/mipchain.ts';
 import { ciplain } from './evidence/ciplain.ts';
 import { census } from './evidence/census.ts';
+import { drawsImagePanel } from './evidence/protocensus.ts';
 
 /**
  * The evidence modules (evidence/*.ts), run after the sources below and before the readings are resolved. One line
@@ -176,6 +177,11 @@ export interface TexIndexEntry {
   unused?: string;
   /** The deciding reading covers the first `at` bytes; the rest is never read by the game (identified dead data). */
   unreadTail?: UnreadTail;
+  /**
+   * Bytes of the reading that no use found reads (the height came from the file size, and the uses of the deciding
+   * rank load fewer rows): not counted as covered, and not dead data (nothing proves that no load reads them).
+   */
+  unreadRows?: { start: number; end: number; why: string };
 }
 
 /** One entry of gParticleTexInfos (include/structs.h ParticleTexInfo). */
@@ -329,9 +335,10 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
   }
   // src: game/Hud/HudOverlay/hudoverlay.c:hud_drawImagePanel - the ids of bank 1D are drawn through
   // gHudImagePanelSprite (RGBA16, 64x22) by hud_drawSprite, which streams a bigger texture as stacked 64x22 tiles.
+  // ECTS has no hud_drawImagePanel draw (evidence/protocensus.ts imagePanel), so there bank 1D names no use.
   const panel = ex.retailNode([0x1d]);
   const panelAsset = ex.retailAsset([0x1d]);
-  if (panel && !panel.isTable && !panel.empty && panelAsset) {
+  if (panel && !panel.isTable && !panel.empty && panelAsset && drawsImagePanel(ex.version.id)) {
     try {
       const b = ex.unpacked(panelAsset);
       for (let i = 0; i + 1 < b.length; i += 2) {
@@ -357,13 +364,17 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     }
   };
   // The ids the code names itself (codetex.ts), each with the tile setup of its call site.
+  // A prototype gets the reading only where its own code draws the texture (codetex.ts CODE_TEXTURES_NOT_DRAWN).
   for (const c of CODE_TEXTURES) {
-    const first = codeTextureId(ex.version.id, c.id);
+    const first = codeReadingId(ex.version.id, c.id);
     if (first === undefined) continue;
     const one = plainInfo(c.fmt, c.siz, c.w, c.h);
     if (!c.tiles) add(first, 'code', c.src, one);
     else addTiles(first, one, c.tiles, c.src);
   }
+  // The textures that only a prototype's own code draws, with its tile setup (codetex.ts PROTO_CODE_TEXTURES).
+  for (const c of PROTO_CODE_TEXTURES[ex.version.id] ?? [])
+    for (let k = 0; k < c.count; k++) add(c.id + k, 'code', `${c.src} (frame ${k})`, plainInfo(c.fmt, c.siz, c.w, c.h));
   // Id words of texturetables.c that code loads with its own tile setup.
   {
     const tables = readGameTables(ex.game, ex.version);
@@ -517,6 +528,7 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     const notes: string[] = [];
     let pick: Evidence | undefined;
     let conflict: string | undefined;
+    let unreadRows: TexIndexEntry['unreadRows'];
     for (const rank of EVIDENCE_RANKS) {
       const fitting = list.filter((e) => rank.includes(e.kind) && e.fits);
       if (fitting.length) {
@@ -539,6 +551,16 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
         if (per > 0 && size > pal && (size - pal) % per === 0) {
           const info = { ...e.info, h: (size - pal) / per };
           notes.push(`height ${info.h} taken from the file size (${e.src} says ${e.info.h})`);
+          // The unread-tail rule: a use reads only its rows. When every use of this shape reads fewer rows than the
+          // file holds, the rows after them are read by no use found. They are not counted (no proof says that no
+          // load reads them, so they are not dead data either).
+          const same = list.filter((x) => !WEAK_KINDS.includes(x.kind) && x.info.frames === 1 && x.info.fmt === e.info.fmt && x.info.siz === e.info.siz && x.info.w === e.info.w && x.info.stride === e.info.stride && x.info.layout === e.info.layout);
+          const drawn = Math.max(...same.map((x) => x.info.h));
+          if (drawn < info.h) {
+            const why = `the uses read rows 0-${drawn - 1} (${drawn * per} bytes${pal ? ' and the palette' : ''}); no use found reads rows ${drawn}-${info.h - 1} (bytes ${drawn * per}-${info.h * per - 1}): not counted`;
+            unreadRows = { start: drawn * per, end: info.h * per, why };
+            notes.push(why);
+          }
           pick = { ...e, info, fits: true };
           break;
         }
@@ -569,7 +591,7 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
         else unused = v.why;
       }
       if (pick.tail) notes.push(`bytes ${pick.tail.at}-${size - 1} are never read by the game: ${pick.tail.proof}`);
-      entries.set(id, { index: id, size, info: pick.info, guess: false, conflict, decidedBy: pick.kind, evidence: list, notes, load, doubts: doubt, uncounted, unused, unreadTail: pick.tail });
+      entries.set(id, { index: id, size, info: pick.info, guess: false, conflict, decidedBy: pick.kind, evidence: list, notes, load, doubts: doubt, uncounted, unused, unreadTail: pick.tail, unreadRows });
       stats[pick.kind] = (stats[pick.kind] ?? 0) + 1;
       if (uncounted) stats.uncounted = (stats.uncounted ?? 0) + 1;
       if (conflict) stats.conflict = (stats.conflict ?? 0) + 1;

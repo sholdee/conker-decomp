@@ -130,7 +130,11 @@ for (const v of ALL) {
         const d = await ex.decode(`tex/${e.index}`);
         const size = ex.unpacked(`tex/${e.index}`).length;
         expect((d.value as { guess: boolean }).guess).toBe(false);
-        expect(rangeBytes([...d.covered, ...(d.padding ?? [])]), `tex ${e.index}`).toBe(size);
+        // An unread tail (dead: no load reads it) and unread rows (no use found reads them; not counted) are the only
+        // bytes left out (docs/formats/textures.md, the unread-tail rule).
+        const left = (e.unreadTail ? size - e.unreadTail.at : 0) + (e.unreadRows ? e.unreadRows.end - e.unreadRows.start : 0);
+        expect(rangeBytes([...d.covered, ...(d.padding ?? [])]), `tex ${e.index}`).toBe(size - left);
+        if (e.unreadTail) expect(d.dead, `tex ${e.index}`).toEqual([{ start: e.unreadTail.at, end: size }]);
       }
       if (v !== 'ects') expect(n).toBeGreaterThan(300);
     });

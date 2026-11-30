@@ -35,7 +35,9 @@
 // Not checked on the prototypes: that a table index stays inside its table (the D set covers the whole .data,
 // so only an index that leaves .data could escape), and the dyntrace sweep, which has no prototype build.
 // The icon index of text_drawQueue is not bounded from the prototype code either, so the set holds every
-// gHudIcons record a u8 index reaches (ICON_INDEX_MAX), not only the records of the table.
+// gHudIcons record a u8 index reaches (ICON_INDEX_MAX), not only the records of the table. Nor are the indices of
+// the three HUD menu image tables (signed bytes and a loop counter): the set holds the word + 0..5 of every word
+// an index of MENU_INDEX_RANGE reaches from each table base in .data.
 
 import { u16, u32 } from '../../../core/bytes.ts';
 import { readSections } from '../../model/common.ts';
@@ -84,6 +86,12 @@ export interface ProtoCensus {
    * the word + 2, is drawn 2x2, 3x1 or 2x1.
    */
   menuImages: 'us' | [number, number];
+  /**
+   * The three menu image tables as VRAM bases (stop images, page images, pair images; 'us': after gPlaceValues), and
+   * the code that indexes each: [the instruction that names the base, how the index is computed]. The reachable set
+   * takes every word that an index of MENU_INDEX_RANGE reaches from each base.
+   */
+  menuTableRefs: [base: number | 'pv+0x20' | 'pv+0x3c' | 'pv+0x60', at: number, index: string][];
   /** gHudIcons and the record whose image text_drawQueue pulses (`image + 0..5`). */
   gHudIcons: number;
   pulseIcon: number;
@@ -249,6 +257,11 @@ const DEBUG: ProtoCensus = {
   gHudSprite: 0x80069050,
   gHudSpriteRefs: 12,
   menuImages: 'us',
+  menuTableRefs: [
+    ['pv+0x20', 0x151ede94, 'hud_drawMenuOverlay: lb 0x2C (displayedStop) * 4'],
+    ['pv+0x3c', 0x151ee0d4, 'hud_drawModeMenuOverlay: lb of the page byte (D_800900F8) * 4'],
+    ['pv+0x60', 0x151ee344, 'hud_drawModeMenuOverlay: the loop counter j ($s1) * 4'],
+  ],
   gHudIcons: 0x8005e070,
   pulseIcon: 0x8005e138,
   unitHudSprites: [
@@ -405,6 +418,12 @@ const ECTS: ProtoCensus = {
   // gMenuStopImages (0x80077448, indexed by the stop and a second byte), the page images (0x80077470) and the
   // pair images (0x80077498), up to the display list that follows them.
   menuImages: [0x80077448, 0x800774b0],
+  menuTableRefs: [
+    [0x80077448, 0x151d05bc, 'hud_drawMenuOverlay: (lb 0x2C (displayedStop) + lb 0x8007728C) * 4, when displayedStop >= 3'],
+    [0x80077448, 0x151d05d8, 'hud_drawMenuOverlay: lb 0x2C (displayedStop) * 4, when displayedStop < 3'],
+    [0x80077470, 0x151d07cc, 'hud_drawModeMenuOverlay: lb 0x80077490 (the page byte) * 4'],
+    [0x80077498, 0x151d0a34, 'hud_drawModeMenuOverlay: the loop counter j ($s1) * 4'],
+  ],
   gHudIcons: 0x8006bbb0,
   pulseIcon: 0x8006bc78,
   unitHudSprites: [
@@ -445,10 +464,39 @@ export const PROTO_CENSUS: Record<ProtoId, ProtoCensus> = { debug: DEBUG, ects: 
 
 export const protoCensusOf = (version: string): ProtoCensus | undefined => (version === 'debug' || version === 'ects' ? PROTO_CENSUS[version] : undefined);
 
+/**
+ * Whether this version's code draws the bank 1D images (hud_drawImagePanel): US, EU and debug do, ECTS has no such
+ * draw. Where it does not, bank 1D names no use: no reading comes from it.
+ */
+export const drawsImagePanel = (version: string): boolean => protoCensusOf(version)?.imagePanel ?? true;
+
 const hex = (n: number) => `0x${n.toString(16).toUpperCase().padStart(4, '0')}`;
 
 /** The largest gHudIcons index text_drawQueue can use: node->icon is a u8, and the index is icon - 1. */
 export const ICON_INDEX_MAX = 254;
+
+/**
+ * The menu table indices the reachable set counts, in words from each table base: a sum of up to two signed bytes
+ * (-256..254), an unsigned byte (0..255) or a small loop counter. The prototype code does not bound them further.
+ */
+export const MENU_INDEX_RANGE: [number, number] = [-256, 255];
+
+/** The VRAM bases of the three menu image tables (ProtoCensus.menuTableRefs). */
+export function menuTableBases(p: ProtoCensus, d: Uint8Array, dataVram: number): number[] {
+  const pv = findPlaceValues(d);
+  const out: number[] = [];
+  for (const [b] of p.menuTableRefs) {
+    const at = typeof b === 'number' ? b : pv === undefined ? undefined : dataVram + pv + parseInt(b.slice(3), 16);
+    if (at !== undefined && !out.includes(at)) out.push(at);
+  }
+  return out;
+}
+
+/** The number of entries of a menu table: up to the next table base, at most 8 (US: 6, 8 and 5). */
+function menuTableLength(p: ProtoCensus, d: Uint8Array, dataVram: number, base: number): number {
+  const next = menuTableBases(p, d, dataVram).filter((b) => b > base).sort((a, b) => a - b)[0];
+  return Math.min(8, next === undefined ? 8 : (next - base) / 4);
+}
 
 /** Every 4-aligned word pair that would be a segment-0 G_SETTIMG (census.ts settimgSuperset, kept local: census.ts imports this file). */
 function settimgWords(b: Uint8Array, out: (id: number) => void): void {
@@ -545,21 +593,25 @@ export function protoReachableIds(ctx: EvidenceCtx, iconIndexMax = ICON_INDEX_MA
     const id = word(vram);
     if (id !== undefined) for (let t = 0; t < tiles; t++) add(id + t, `hud-sprite: HudSprite @${hex(vram)}, ${tiles} tiles`);
   }
-  if (p.menuImages === 'us') {
-    // src: hudoverlay.c:hud_drawMenuOverlay, hud_drawModeMenuOverlay (the same code as US: the test lines them up)
-    const pv = findPlaceValues(d);
-    if (pv !== undefined) {
-      for (let i = 0; i < 6; i++) for (let t = 0; t < 3; t++) add(u32(d, pv + 0x20 + i * 4) + t, `hud-sprite: gMenuStopImages[${i}], 3x1`);
-      for (let i = 0; i < 8; i++) for (let t = 0; t < (i === 4 ? 4 : i === 0 ? 2 : 3); t++) add(u32(d, pv + 0x3c + i * 4) + t, `hud-sprite: D_800900D8[${i}]`);
-      for (let i = 0; i < 5; i++) for (let t = 0; t < 4; t++) add(u32(d, pv + 0x60 + i * 4) + t, `hud-sprite: D_800900FC[${i}] and + 2, 2x1 each`);
+  // src: hudoverlay.c:hud_drawMenuOverlay, hud_drawModeMenuOverlay - gHudSprite.texId = table[index] (or + 2), drawn
+  // 2x2, 3x1 or 2x1: at most the word + 5. The prototypes' copies of the two functions are not the US code (debug
+  // 148/152 and 658/661 instructions match, ECTS 78/152 and 328/661), and the index is not bounded from their code:
+  // it is a signed byte (`lb` of displayedStop, of the page byte; ECTS adds a second signed byte to the stop) or a
+  // loop counter (menuTableRefs, checked by the test). So every word an index of -256..255 reaches from each table
+  // base counts, as long as it lies in .data (MENU_INDEX_RANGE; an index that leaves .data is not covered).
+  for (const base of menuTableBases(p, d, dataVram))
+    for (let k = MENU_INDEX_RANGE[0]; k <= MENU_INDEX_RANGE[1]; k++) {
+      const id = word(base + k * 4);
+      if (id === undefined) continue;
+      const what = k >= 0 && k < menuTableLength(p, d, dataVram, base) ? `${hex(base)}[${k}]` : `${hex(base)}[${k}] (outside the table: an index the code does not bound)`;
+      for (let t = 0; t < 6; t++) add(id + t, `hud-sprite: menu image table ${what}, the word or the word + 2, at most 4 tiles`);
     }
-  } else {
+  if (p.menuImages !== 'us')
     for (let vram = p.menuImages[0]; vram < p.menuImages[1]; vram += 4) {
       const id = word(vram);
       // the word, or the word + 2, drawn 2x2, 3x1 or 2x1: at most the word + 5
       if (id) for (let t = 0; t < 6; t++) add(id + t, `hud-sprite: menu image table @${hex(vram)}, the word or the word + 2, at most 4 tiles`);
     }
-  }
   // src: textqueue.c:text_drawQueue - gHudIcons[icon - 1].image as width x height tiles (flags & 1: the record
   // before it too, with its own grid); one record adds a pulse of 0..5. node->icon is a u8 (`lbu 0x9` in both
   // prototypes), set by text_parseFormat from the argument after a '#' of the format. On US the census bounds those
@@ -615,6 +667,7 @@ export function protoNeverLoadedProof(p: ProtoCensus, id: number): string {
     'texture_resolveDl are every call (no other code region calls them and nothing holds their address; evidence/protocensus.ts), and the id is ' +
     `none of the ${consts} link-time constants of the code (with the offsets their code adds), no 4-aligned word of the game .data, the init data or ` +
     'the debugger segment, no segment-0 G_SETTIMG of any file of any bank, no ObjTexture of a bank 1 model, no bank 1D id, and not a tile of a ' +
-    `hud_drawSprite call (with every gHudIcons record a u8 icon index reaches, 0 to ${ICON_INDEX_MAX}), a 2D sprite image or a sky face${p.skyPreload.live ? ' or of the sky preload, which runs in this version' : ' (the sky preload never runs: gExpansionPak always ends as 0)'}`
+    `hud_drawSprite call (with every gHudIcons record a u8 icon index reaches, 0 to ${ICON_INDEX_MAX}, and every word a menu table index of ` +
+    `${MENU_INDEX_RANGE[0]} to ${MENU_INDEX_RANGE[1]} reaches in .data), a 2D sprite image or a sky face${p.skyPreload.live ? ' or of the sky preload, which runs in this version' : ' (the sky preload never runs: gExpansionPak always ends as 0)'}`
   );
 }
