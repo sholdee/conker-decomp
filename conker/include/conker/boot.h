@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * Subsystem "boot": prototypes of the non-static functions and declarations of the globals
@@ -55,6 +56,9 @@ void func_100039B0(void);
 
 /* init/Boot/ScreenInit/screeninit.c */
 void boot_initScreen(void);
+#if VERSION == VERSION_EU
+void func_eu_10003C10(s32 arg0, s32 arg1, f32 arg2, f32 arg3);
+#endif
 void boot_clearFramebuffers(s32 red, s32 green, s32 blue);
 extern f32 gScreenScaleX; // screen width / 292
 extern f32 gScreenScaleY; // screen height / 216

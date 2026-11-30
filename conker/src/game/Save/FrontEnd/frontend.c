@@ -58,7 +58,7 @@ s32 gTextBank; // the loaded text bank; an integer as in the original (save_load
 u8 **gTextStrings; // text strings of the current language ([8 + n]: player names)
 u8 D_800E0BDC;
 /*
- * Settings record (option values, see save_drawOptionMenu): 23 entries used here, 0x1C saved to EEPROM by game/Save/SaveData/savedata.c.
+ * Settings record (option values, see save_drawOptionMenu): SETTING_COUNT entries used here, 0x1C saved to EEPROM by game/Save/SaveData/savedata.c.
  * Defaults and valid [min, max] ranges are gSettingDefaults/gSettingMins/gSettingMaxes.
  */
 // matching: defined here, not extern; IDO then knows the copy loop's stores can't alias the source
@@ -95,6 +95,7 @@ s8 gMatchResult;
 #include "conker/text.h"
 #include "conker/view.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /*
  * .rodata front-end data, linked at 0x800AB570 in this order (before the format strings of the functions).
@@ -167,13 +168,23 @@ const u8 gTeamColorsRGB[10][3] = {
     { 0xFF, 0xFF, 0xFF },
     { 0xFF, 0xFF, 0xFF },
 };
-/* option descriptors of save_drawOptionMenu (indexed by descOff) */
+/* option descriptors of save_drawOptionMenu (indexed by descOff); EU's describe its own settings too */
+#if VERSION == VERSION_EU
+static const s8 gOptionDescriptors[68] = {
+    2, 3, 4, 5, 6, 127, -53, 123, -61, 125, -64, 126, 10, 126, -55, 122,
+    -54, 126, -62, 121, -1, -19, 21, 22, 25, 23, 24, 26, 27, 127, 2, 28,
+    4, 29, 9, 124, -56, 127, 31, 32, 33, -6, 35, 36, 37, 38, 39, -57,
+    127, -65, 122, -62, 43, 44, -1, -17, -1, -16, -63, 127, 13, 121, 13, 121,
+    -1, -62, 0, 0,
+};
+#else
 static const s8 gOptionDescriptors[64] = {
     2, 3, 4, 5, 6, 127, -53, 123, -61, 125, -64, 126, 10, 126, -55, 122,
     -54, 126, 13, 14, 15, -1, -19, 21, 22, 25, 23, 24, 26, 27, 127, 2,
     28, 4, 29, 9, 124, -56, 127, 31, 32, 33, -6, 35, 36, 37, 38, 39,
     -57, 127, -65, 122, -62, 43, 44, -1, -17, -1, -16, -63, 127, 0, 0, 0,
 };
+#endif
 /* multiplayer game-mode table */
 static const ModeEntry gModeEntries[13] = {
     { 22, 26, 0, 0, 0, 0, 1, 0 },
@@ -275,9 +286,27 @@ f32 D_8008FE38 = 0.0f;
 f32 D_8008FE3C = 0.0f;
 s8 gRosterSize = 1; /* number of players in gRoster */
 s8 gRoster[16] = { 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }; /* controller of each player; -2: extra slot, -1: unused */
-s8 gSettingDefaults[23] = { 0, 0, 3, 10, 3, 0, 0, 5, 0, 0, 0, 0, 0, 5, 0, 0, 2, 1, 20, 0, 1, 0, 1 }; /* settings defaults */
-s8 gSettingMins[23] = { 0, 0, 1, 2, 1, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0 }; /* settings minimums */
-s8 gSettingMaxes[23] = { 2, 1, 5, 10, 5, 4, 10, 20, 1, 2, 4, 1, 2, 20, 1, 1, 4, 1, 40, 1, 1, 0, 1 }; /* settings maximums */
+/* settings defaults */
+s8 gSettingDefaults[SETTING_COUNT] = {
+    0, 0, 3, 10, 3, 0, 0, 5, 0, 0, 0, 0, 0, 5, 0, 0, 2, 1, 20, 0, 1, 0, 1,
+#if VERSION == VERSION_EU
+    16, 8, 0, 0, 0,
+#endif
+};
+/* settings minimums */
+s8 gSettingMins[SETTING_COUNT] = {
+    0, 0, 1, 2, 1, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0,
+#if VERSION == VERSION_EU
+    0, 0, 0, 0, 0,
+#endif
+};
+/* settings maximums */
+s8 gSettingMaxes[SETTING_COUNT] = {
+    2, 1, 5, 10, 5, 4, 10, 20, 1, 2, 4, 1, 2, 20, 1, 1, 4, 1, 40, 1, 1, 0, 1,
+#if VERSION == VERSION_EU
+    32, 16, 0, 16, 16,
+#endif
+};
 s8 D_8008FE9C[8] = { 1, 1, 1, 5, 1, 2, 2, 0 };
 u32 D_8008FEA4[8] = { 0x815, 0x815, 0x815, 0x831, 0x5C0, 0x4380, 0x23800, 0 };
 /* [preset][4] team per player; a 2D declaration mismatches */
@@ -292,7 +321,7 @@ s8 gUnpauseDelay = 0;
 void save_resetSettings(void) {
     s32 i;
 
-    for (i = 0; i < 23; i++) {
+    for (i = 0; i < SETTING_COUNT; i++) {
         gSettings[i] = gSettingDefaults[i];
     }
 }
@@ -301,7 +330,7 @@ void save_resetSettings(void) {
 void save_validateSettings(void) {
     s32 i;
 
-    for (i = 0; i < 23; i++) {
+    for (i = 0; i < SETTING_COUNT; i++) {
         if (gSettings[i] < gSettingMins[i] || gSettings[i] > gSettingMaxes[i]) {
             gSettings[i] = gSettingDefaults[i];
         }
@@ -389,8 +418,13 @@ void save_updatePauseMenu(void) {
     }
     if ((gPaused == 0) && (gCurrentTaskId != 0xC7)) {
         D_800E0A99 += gFrameTicks;
+#if VERSION == VERSION_EU
+        if (D_800E0A99 >= 50) { /* EU counts 50 frames a second, presumably for PAL's 50 Hz */
+            D_800E0A99 -= 50;
+#else
         if (D_800E0A99 >= 60) {
             D_800E0A99 -= 60;
+#endif
             gPlayTime++;
         }
     }
@@ -402,7 +436,11 @@ void save_updatePauseMenu(void) {
         } else {
             gMatchTimeLeft = 0;
         }
+#if VERSION == VERSION_EU
+        seconds = gMatchTimeLeft / 50;
+#else
         seconds = gMatchTimeLeft / 60;
+#endif
         text_setColor(0xFF, 0xFF, 0xFF, 0xFF);
         text_printAt(135, timerY, 0x80, "%d:%02d", seconds / 60, seconds % 60);
     }
@@ -549,7 +587,11 @@ void save_updatePauseMenu(void) {
 void func_151DE6CC(void) {
 }
 
-/* Per-frame update of a timed sequence: A skips ahead to frame 480 and later 720; at frame 841 it hands over (game_requestLevelChange(6, 0x21, ...)). */
+/*
+ * Per-frame update of a timed sequence: A skips ahead to frame 480 and later 720; at frame 841 it hands over
+ * (game_requestLevelChange(6, 0x21, ...)). EU's times are shorter (400, 600 and 711, presumably for PAL's
+ * 50 Hz), and EU restarts the timer on NTSC and MPAL, US on PAL.
+ */
 void save_updateStartupScene(void) {
     s32 timer;
 
@@ -557,11 +599,27 @@ void save_updateStartupScene(void) {
     movement_obj[0].task_attrib |= 0x200;
     movement_obj[0].ypos = 1000.0f;
 
+#if VERSION == VERSION_EU
+    if (D_80000300 != OS_TV_PAL) { /* D_80000300 is osTvType */
+#else
     if (D_80000300 == OS_TV_PAL) { /* D_80000300 is osTvType */
+#endif
         gFrontEndTimer = 0;
     }
 
     timer = gFrontEndTimer;
+#if VERSION == VERSION_EU
+    if ((timer >= 281) && (gFrontEndButtons & A_BUTTON)) {
+        if (timer < 400) {
+            timer = gFrontEndTimer = 400;
+        }
+        if ((timer >= 501) && (timer < 600)) {
+            timer = gFrontEndTimer = 600;
+        }
+    }
+
+    if (timer >= 711) {
+#else
     if ((timer >= 331) && (gFrontEndButtons & A_BUTTON)) {
         if (timer < 480) {
             timer = gFrontEndTimer = 480;
@@ -572,6 +630,7 @@ void save_updateStartupScene(void) {
     }
 
     if (timer >= 841) {
+#endif
         gFrontEndInputDelay = 2;
         gFrontEndState = 1;
         gStartedFromListSelection = 0;
@@ -628,10 +687,17 @@ void func_151DE8E8(void) {
 
 
 s8 D_8008FEF8 = 0;
+#if VERSION == VERSION_EU
+s8 D_eu_800902A8 = 0;
+#endif
 
 /* Menu frame update: turns the pads into MENU_* input bits, then runs the active menu page. */
 void save_updateMenuPages(void) {
+#if VERSION == VERSION_EU
+    static s16 messageTimer = 200; /* EU's message times are 5/6 of US's, presumably for PAL's 50 Hz */
+#else
     static s16 messageTimer = 240;
+#endif
     s32 i;
     s32 j;
     s16 unused; // matching: unused stack slot sets IDO's frame layout
@@ -740,26 +806,48 @@ void save_updateMenuPages(void) {
     }
     if (messageTimer > 0) {
         messageTimer -= gFrameTicks;
+#if VERSION == VERSION_EU
+        if (messageTimer > 50) {
+            s32 alpha;
+
+            if (messageTimer > 150) {
+                alpha = 0xFF - ((messageTimer - 150) << 3);
+#else
         if (messageTimer > 60) {
             s32 alpha;
 
             if (messageTimer > 180) {
                 alpha = 0xFF - ((messageTimer - 180) << 3);
+#endif
                 if (alpha < 0) {
                     alpha = 0;
                 }
             } else {
+#if VERSION == VERSION_EU
+                alpha = (messageTimer - 50) << 3;
+#else
                 alpha = (messageTimer - 60) << 3;
+#endif
                 if (alpha > 0xFF) {
                     alpha = 0xFF;
                 }
                 if (alpha == 0xFF) {
+#if VERSION == VERSION_EU
+                    if (messageTimer > 100) {
+                        messageTimer = 120;
+                    }
+#else
                     if (messageTimer > 120) {
                         messageTimer = 140;
                     }
+#endif
                 }
                 if (gMenuState->input & MENU_ACCEPT) {
+#if VERSION == VERSION_EU
+                    messageTimer = 100;
+#else
                     messageTimer = 120;
+#endif
                 }
             }
             text_setColor(0xFF, 0x32, 0x32, alpha - (alpha >> 2));
@@ -791,6 +879,9 @@ void save_updateMenuPages(void) {
             case 0:
                 if (gMenuState->displayedStop != 1) {
                     D_8008FEF8 = 0;
+#if VERSION == VERSION_EU
+                    D_eu_800902A8 = 0;
+#endif
                 }
                 switch (gMenuState->displayedStop) {
                     case 1:
@@ -855,7 +946,11 @@ void save_updateMenuPages(void) {
 }
 
 
-/* Menu page for displayedStop == 1: fades in and out, toggling D_8008FEF8 and object 9's animation (0xE/0xF) each fade-out. */
+/*
+ * Menu page for displayedStop == 1: fades in and out, toggling D_8008FEF8 and object 9's animation (0xE/0xF) each fade-out.
+ * EU adds a second page (D_eu_800902A8, gMenuPendingPage 2, option 25) that sets the screen position (gSettings[23],
+ * [24], with the d-pad) and size (gSettings[26], [27], with the C buttons).
+ */
 void save_updateSettingsAndCodesPage(void) {
     u16 unused; // matching: unused stack slot sets IDO's frame layout
     s32 alpha;
@@ -867,6 +962,9 @@ void save_updateSettingsAndCodesPage(void) {
         alpha = gMenuPageFade - (gFrameTicks << 5);
         if (alpha <= 0) {
             alpha = 0;
+#if VERSION == VERSION_EU
+            if (gMenuPendingPage != 2) {
+#endif
             D_8008FEF8 = D_8008FEF8 == 0;
             if (D_8008FEF8 == 0) {
                 anim = 0xE;
@@ -883,6 +981,11 @@ void save_updateSettingsAndCodesPage(void) {
                 obj->scriptTimer = 0;
                 obj->levelRange = 0x14;
             }
+#if VERSION == VERSION_EU
+            } else {
+                D_eu_800902A8 = D_eu_800902A8 == 0;
+            }
+#endif
             gMenuPendingPage = -1;
         }
         gMenuState->input &= ~(MENU_ACCEPT | MENU_BACK);
@@ -897,13 +1000,32 @@ void save_updateSettingsAndCodesPage(void) {
     if (alpha >= 0xFE) {
         alpha = 0xFF;
     }
+#if VERSION == VERSION_EU
+    if (D_8008FEF8 == 0 && D_eu_800902A8 == 0) {
+        save_drawOptionMenu(0x2200200, 0, 1, alpha, 1);
+#else
     if (D_8008FEF8 == 0) {
         save_drawOptionMenu(0x200200, 0, 1, alpha, 1);
+#endif
         if ((D_8008FE34 == 9) && (gMenuState->input & (MENU_LEFT | MENU_RIGHT))) {
             save_applySoundMode();
             music_stopTune(gMenuTune, 0);
             gMenuTune = func_1000EA94(gSettings[9]);
         }
+#if VERSION == VERSION_EU
+        if ((gMenuState->input & MENU_ACCEPT) && (D_8008FDE8 == 0.0f)) {
+            if (D_8008FE34 == 21) {
+                gMenuPendingPage = 1;
+                gMenuState->input &= ~(MENU_ACCEPT | MENU_BACK);
+            } else if (D_8008FE34 == 25) {
+                gMenuPendingPage = 2;
+                gMenuState->input &= ~(MENU_ACCEPT | MENU_BACK);
+            }
+        }
+        if (gMenuState->input & MENU_BACK) {
+            save_requestWriteSettings();
+        }
+#else
         {
             s32 input;
 
@@ -917,6 +1039,7 @@ void save_updateSettingsAndCodesPage(void) {
                 save_requestWriteSettings();
             }
         }
+#endif
     }
     if (obj != NULL) {
         if (mp3_getPlayState() == 1) {
@@ -944,6 +1067,58 @@ void save_updateSettingsAndCodesPage(void) {
             D_800BE9EC = 2;
         }
     }
+#if VERSION == VERSION_EU
+    else if (D_eu_800902A8 != 0) {
+        s8 x;
+        s8 y;
+        s8 scaleX;
+        s8 scaleY;
+
+        x = gSettings[23];
+        y = gSettings[24];
+        scaleX = gSettings[26];
+        scaleY = gSettings[27];
+        text_setColor(0xFF, 0, 0, alpha);
+        text_printAt(0x94, 0x28, 0x81, "#", 0x3E);
+        text_printAt(0x94, 0x64, 0x81, "#", 0x1A);
+        text_printAt(0x7B, 0x64, 0x81, "#", 0x3B);
+        text_printAt(0xAD, 0x64, 0x81, "#", 0x3C);
+        text_printAt(0x94, 0x4B, 0x81, "#", 0x5D);
+        text_printAt(0x94, 0x7D, 0x81, "#", 0x5E);
+        if ((gMenuState->input & MENU_LEFT) && x > 0) {
+            x--;
+        }
+        if ((gMenuState->input & MENU_RIGHT) && x < 32) {
+            x++;
+        }
+        if ((gMenuState->input & MENU_UP) && y > 0) {
+            y--;
+        }
+        if ((gMenuState->input & MENU_DOWN) && y < 16) {
+            y++;
+        }
+        if ((gMenuButtonsPressed[0] & L_CBUTTONS) && scaleX > 0) {
+            scaleX--;
+        }
+        if ((gMenuButtonsPressed[0] & R_CBUTTONS) && scaleX < 16) {
+            scaleX++;
+        }
+        if ((gMenuButtonsPressed[0] & U_CBUTTONS) && scaleY > 0) {
+            scaleY--;
+        }
+        if ((gMenuButtonsPressed[0] & D_CBUTTONS) && scaleY < 16) {
+            scaleY++;
+        }
+        gSettings[26] = scaleX;
+        gSettings[27] = scaleY;
+        gSettings[23] = x;
+        gSettings[24] = y;
+        if (gMenuState->input & MENU_BACK) {
+            gMenuPendingPage = 2;
+        }
+        gMenuState->input &= ~MENU_BACK;
+    }
+#endif
 }
 
 /* per row of the save_updateListPage list: its number of entries */
@@ -2280,7 +2455,11 @@ void save_setupMatch(void) {
         gRaceDirection = 0;
     }
     if (flags & 8) {
+#if VERSION == VERSION_EU
+        gMatchTimeLeft = gSettings[3] * 3000; /* minutes of 50 frames a second, presumably for PAL's 50 Hz */
+#else
         gMatchTimeLeft = gSettings[3] * 3600;
+#endif
     } else {
         gMatchTimeLeft = 0;
     }
@@ -2537,7 +2716,7 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
     kind = gOptionDescriptors[descOff + 1];
     arrowX = alpha;
     count = 0;
-    for (i = 0, j = 1; i < 23; i = j++) { // matching: j = i + 1 induction var, as in the draw loop
+    for (i = 0, j = 1; i < SETTING_COUNT; i = j++) { // matching: j = i + 1 induction var, as in the draw loop
         if ((1 << i) & optionMask) {
             count++;
         }
@@ -2590,7 +2769,7 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
         ys[count + 2] = ys[2];
         scrollT = sinf(D_8008FE38 * 3.141590118f - 1.570795059f) * 0.5f + 0.5f;
         slot = 0;
-        for (i = 0; i < 23; i++) {
+        for (i = 0; i < SETTING_COUNT; i++) {
             if (i < D_8008FE34 && ((1 << i) & optionMask)) {
                 slot++;
             }
@@ -2625,7 +2804,7 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
     selRow = 0;
     descOff = 0;
     row = 0;
-    for (i = 0, j = 1, k = 0; i < 23; i = j++, k++) { // matching: k (== i) is IDO's separate index var
+    for (i = 0, j = 1, k = 0; i < SETTING_COUNT; i = j++, k++) { // matching: k (== i) is IDO's separate index var
         kind = gOptionDescriptors[descOff + 1];
         if ((1 << i) & optionMask) {
             value = gSettings[k];
@@ -2669,6 +2848,10 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
                 }
             } else {
                 switch (kind) {
+#if VERSION == VERSION_EU
+                    case 0x79: /* no value text */
+                        break;
+#endif
                     case 0x7F:
                         text_print((char *)gTextStrings[value != 0]);
                         break;
@@ -2707,6 +2890,9 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
             row++;
         }
         switch (kind) {
+#if VERSION == VERSION_EU
+            case 0x79:
+#endif
             case 0x7A:
             case 0x7B:
             case 0x7C:
@@ -2755,7 +2941,7 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
             } else if (gMenuState->input & 4) {
                 descOff--;
                 if (descOff < 0) {
-                    descOff += 23;
+                    descOff += SETTING_COUNT;
                 }
                 D_8008FE3C = -0.07500000298f;
                 forward = 0;
@@ -2778,7 +2964,7 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
             } else if (gMenuState->input & 1) {
                 descOff--;
                 if (descOff < 0) {
-                    descOff += 23;
+                    descOff += SETTING_COUNT;
                 }
                 forward = 0;
                 D_8008FE38 = 0.0f;
@@ -2802,8 +2988,8 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
     D_8008FE38 += D_8008FE3C * gFrameTicks;
     if (D_8008FE38 >= 1.0f) {
         descOff++;
-        if (descOff >= 23) {
-            descOff -= 23;
+        if (descOff >= SETTING_COUNT) {
+            descOff -= SETTING_COUNT;
         }
         D_8008FE3C = 0.0f;
         D_8008FE38 = 0.0f;
@@ -2813,14 +2999,14 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
     }
     while (forward && !((1 << descOff) & optionMask)) {
         descOff++;
-        if (descOff >= 23) {
-            descOff -= 23;
+        if (descOff >= SETTING_COUNT) {
+            descOff -= SETTING_COUNT;
         }
     }
     while (!forward && !((1 << descOff) & optionMask)) {
         descOff--;
         if (descOff < 0) {
-            descOff += 23;
+            descOff += SETTING_COUNT;
         }
     }
     if (descOff == prevSel && prevValue != gSettings[descOff]) {
@@ -2856,7 +3042,11 @@ void save_updateModeIntro(void) {
     save_updateFadeIn();
     if ((gFrontEndButtons != 0) || (gCutsceneStates[0] != 1)) {
         if ((gCutsceneStates[0] == 1) && (mp3_getPlayState() == 1)) {
+#if VERSION == VERSION_EU
+            mp3_setVolume(0, 0x370C);
+#else
             mp3_setVolume(0, 0x2DE0);
+#endif
         }
         gFrontEndState = 7;
         gPendingTransition = save_setupMatch;
@@ -2992,11 +3182,23 @@ void save_updateResultsScreen(void) {
             text_printAt(83, 180, 1, "#", (gPauseCursor == 0) + 0x21);
             text_printAt(213, 180, 1, "#", (gPauseCursor == 1) + 0xE);
             text_printAt(148, 180, 1, "#", 0x1A);
+#if VERSION == VERSION_EU
+            if ((gFrontEndButtons & 0x8000) || gFrontEndTimer > 2000) { /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
             if ((gFrontEndButtons & 0x8000) || gFrontEndTimer > 2400) {
+#endif
                 if (gCutsceneStates[0] == 1 && mp3_getPlayState() == 1) {
+#if VERSION == VERSION_EU
+                    mp3_setVolume(0, 0x370C);
+#else
                     mp3_setVolume(0, 0x2DE0);
+#endif
                 }
+#if VERSION == VERSION_EU
+                if (gFrontEndTimer > 2000) {
+#else
                 if (gFrontEndTimer > 2400) {
+#endif
                     gPauseCursor = 1;
                 }
                 gFrontEndState = 7;
@@ -3105,11 +3307,15 @@ void save_returnToFrontEnd(void) {
     game_requestLevelChange(6, LEVEL_FRONTEND, 0, 0, 1);
 }
 
-/* Waits for input (or 1200 frames) and then fades out into save_returnToFrontEnd. */
+/* Waits for input (or 1200 frames; 1000 in EU) and then fades out into save_returnToFrontEnd. */
 void func_151E4E64(void) {
     save_updateFadeIn();
     save_updatePulse();
+#if VERSION == VERSION_EU
+    if (gFrontEndTimer > 1000) { /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
     if (gFrontEndTimer > 1200) {
+#endif
         gFrontEndButtons |= 0x8000;
     }
     if (gFrontEndButtons != 0) {
@@ -3178,7 +3384,7 @@ void save_resetMenuState(void) {
 void save_initMenu(void) {
     s32 i;
 
-    for (i = 0; i < 23; i++) gSettings[i] = gSettingDefaults[i]; // matching: one line (-g3 line numbers steer as1)
+    for (i = 0; i < SETTING_COUNT; i++) gSettings[i] = gSettingDefaults[i]; // matching: one line (-g3 line numbers steer as1)
     gFrontEndTimer = 0;
     save_forgetTextBanks();
     if (gMenuState == NULL) {
@@ -3201,6 +3407,26 @@ void save_updateFrontEnd(void) {
     s32 timer;
 
     prevState = gFrontEndState;
+#if VERSION == VERSION_EU
+    /* the screen settings that EU adds (gSettings[23], [24], [26], [27]) */
+    {
+        s32 x;
+        s32 y;
+        f32 scaleX;
+        f32 scaleY;
+
+        x = gSettings[23] - 16;
+        y = gSettings[24] - 8;
+        scaleX = gSettings[26] * 0.0125f + 1.0f;
+        scaleY = gSettings[27] * 0.0125f + 1.0f;
+        // matching: the two statements on one line. With -g3, a line of its own fixes each statement's
+        // place in as1's schedule, and the shifts come out x first; on one line, as1 moves y's shift
+        // first, as EU has it. Compact code like this is plausibly Rare's own style (owner-approved form;
+        // other forms and a permuter run: permuter-results/frontend/save_updateFrontEnd).
+        x *= 2; y *= 2;
+        func_eu_10003C10(x, y, scaleX, scaleY);
+    }
+#endif
     gDebugStatusCode = 0x08000000;
     D_800E0BDC = 0xFF;
     text_setFlags(0x81);
@@ -3547,6 +3773,7 @@ s8 save_getScreenCount(void) {
 /*
  * Records a hit by source (or the player owning it) on victim: per-player hit/kill tallies in gMenuState,
  * then picks a character-specific voice line for the attacker.
+ * EU's voice-line delays are 5/6 of US's (25 and 50 frames, not 30 and 60), presumably for PAL's 50 Hz.
  */
 void save_recordHit(Actor *source, Actor *victim, s32 cause) {
     Actor *attacker;
@@ -3644,10 +3871,18 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                     if ((cause != 0x21) && ((victim->energy <= 0) || ((math_random() & 3) == 3))) {
                         variants = 4;
                         sound = 0x582;
+#if VERSION == VERSION_EU
+                        delay = 0x19;
+#else
                         delay = 0x1E;
+#endif
                     }
                 } else if (cause == 0x2E) {
+#if VERSION == VERSION_EU
+                    delay = 0x19;
+#else
                     delay = 0x1E;
+#endif
                     if ((attacker->mv->rt_context_b == 0x23) && ((math_random() & 3) == 0)) {
                         sound = 0x587;
                     } else {
@@ -3657,17 +3892,29 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                 } else if (cause == 0x2F) {
                     if (math_random() & 1) {
                         sound = 0x588;
+#if VERSION == VERSION_EU
+                        delay = 0x19;
+#else
                         delay = 0x1E;
+#endif
                     }
                 } else if (cause == 0x2C) {
                     sound = 0x56D;
                     variants = 7;
+#if VERSION == VERSION_EU
+                    delay = 0x32;
+#else
                     delay = 0x3C;
+#endif
                 } else if (((cause == 0x21) || (cause == 0x20) || (cause == 0x31)) &&
                            ((victim->energy <= 0) || ((math_random() & 7) == 3))) {
                     sound = 0x571;
                     variants = 3;
+#if VERSION == VERSION_EU
+                    delay = 0x19;
+#else
                     delay = 0x1E;
+#endif
                 }
                 if (sound != 0) {
                     if (variants != 0) {
@@ -3688,26 +3935,46 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                 } else if (cause == 0x2E) {
                     sound = 0x52F;
                     variants = 3;
+#if VERSION == VERSION_EU
+                    delay = 0x19;
+#else
                     delay = 0x1E;
+#endif
                 } else if ((cause == 0x2C) || (cause == 0x2F)) {
                     sound = 0x540;
                     variants = 2;
+#if VERSION == VERSION_EU
+                    delay = 0x32;
+#else
                     delay = 0x3C;
+#endif
                 } else if ((cause == 0x25) || (cause == 0x26)) {
                     health = victim->energy;
                     if (attackerIdx & 1) {
                         if (health >= 2) {
                             sound = 0x55F - health;
+#if VERSION == VERSION_EU
+                            delay = 0x19;
+#else
                             delay = 0x1E;
+#endif
                         }
                     } else {
                         sound = 0x565 - health;
+#if VERSION == VERSION_EU
+                        delay = 0x19;
+#else
                         delay = 0x1E;
+#endif
                     }
                 } else if (cause == 0x21) {
                     if ((math_random() & 3) == 3) {
                         sound = 0x52C;
+#if VERSION == VERSION_EU
+                        delay = 0x19;
+#else
                         delay = 0x1E;
+#endif
                     }
                 } else if (cause == 0x20) {
                     roll = math_random() & 0xF;
@@ -3716,7 +3983,11 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                     }
                     if (roll < 4) {
                         sound = roll + 0x52B;
+#if VERSION == VERSION_EU
+                        delay = 0x19;
+#else
                         delay = 0x1E;
+#endif
                     }
                 }
                 if (sound != 0) {
@@ -3734,7 +4005,11 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                     sound = 0x41A;
                 } else {
                     sound = 0x415;
+#if VERSION == VERSION_EU
+                    delay = 0x19;
+#else
                     delay = 0x1E;
+#endif
                     variants = 5;
                 }
                 if (sound != 0) {
@@ -4275,8 +4550,9 @@ void save_applySoundMode(void) {
 /*
  * Applies the sound mode, then runs an anti-tamper check.
  * Anti-tamper check: sums the code from save_updatePauseMenu up to func_151DE7D4 (save_updatePauseMenu,
- * func_151DE6CC and save_updateStartupScene), expects 0xBFC924E3; on a mismatch it writes 0 over the first
- * instruction of osSpTaskLoad (its stack-frame setup), which breaks every RSP task start.
+ * func_151DE6CC and save_updateStartupScene), expects 0xBFC924E3 (EU: 0xBB9FE01C);
+ * on a mismatch it writes 0 over the first instruction of osSpTaskLoad (its stack-frame setup), which breaks
+ * every RSP task start.
  * If what it calls or reads moves, the sum changes (tools/dyntrace switches it off).
  * Called by save_readSettings, save_setupMatch, save_startListSelection and save_startSavedGame.
  * particle_spawnMoveHitBurst checksums this function.
@@ -4293,7 +4569,11 @@ void save_checkCodeTamper(void) {
     for (; word < end; word++) {
         sum += *word;
     }
+#if VERSION == VERSION_EU
+    if (sum != 0xBB9FE01C) {
+#else
     if (sum != 0xBFC924E3) {
+#endif
         *(s32 *)osSpTaskLoad = 0;
     }
 }
@@ -4391,7 +4671,7 @@ void save_startCredits(void) {
 }
 
 /*
- * Pages through the text bank: every 445 frames gCreditsLine skips past the next line starting with '*';
+ * Pages through the text bank: every 445 frames (370 in EU) gCreditsLine skips past the next line starting with '*';
  * a line starting with '=' ends paging, and 120 frames later the menu switches to state 9.
  */
 void save_updateCredits(void) {
@@ -4410,7 +4690,11 @@ void save_updateCredits(void) {
         gCreditsLine = 0;
     }
 
+#if VERSION == VERSION_EU
+    if (gFrontEndTimer > 370) { /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
     if (gFrontEndTimer > 445) {
+#endif
         if (gCreditsLine >= 0) {
             while (gTextStrings[gCreditsLine][0] != '*') {
                 gCreditsLine++;
