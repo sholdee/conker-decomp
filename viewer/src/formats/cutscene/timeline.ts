@@ -1,7 +1,6 @@
 // Builds a clean timeline from a parsed SeqFile: event times, what each event does, spans, subtitles,
-// voice clips, sounds, music and camera cuts. Times are in game ticks (VI retraces, 60 per second on
-// NTSC: cutscene_advanceTime adds gRawFrameTicks = gSchedRetraceCount, and command 0x7A converts
-// seconds with `* 60`).
+// voice clips, sounds, music and camera cuts. Times are in game ticks (VI retraces, 1/60 s on every
+// version: see TICKS_PER_SECOND; EU counts PAL retraces and converts, docs/formats/cutscene.md).
 
 import {
   CHANNEL_FIELDS,
@@ -19,6 +18,11 @@ import { US_FONT_CHARSET } from '../font/glyphs.ts';
 import { plainText, textCodes, type TextCodes } from '../text/codes.ts';
 import { textPages, type TextPage } from '../text/index.ts';
 
+/** The unit of every time in a cutscene file, on every version: 1/60 s. US, debug and ECTS run an NTSC VI (60
+ *  retraces a second) and the clock counts retraces. EU runs a PAL VI (50 a second) and its clock counts those, but
+ *  the EU cutscene code converts the file times x 50 / 60 onto the clock and the clock x 60 / 50 back
+ *  (cutscene_computeEndTime, cutscene_dispatchEvents, cutscene_evalTracks, cutscene_findEvent), so a file tick is
+ *  1/60 s there too. test/cutscenetiming.test.ts pins the instructions; docs/formats/cutscene.md, Clock. */
 export const TICKS_PER_SECOND = 60;
 
 export interface TimedEvent extends RawEvent {
@@ -122,8 +126,6 @@ export interface TextRef {
 
 export interface CutsceneTimeline {
   ticksPerSecond: number;
-  /** Set when ticksPerSecond is an assumption (EU: PAL VI, see TimelineContext.timingNote). */
-  timingNote?: string;
   /** gCutsceneEndTimes (cutscene_computeEndTime). */
   endTime: number;
   /** gCutsceneStartTime: the time of the first command 0x77 (cutscene_prescanEvents), else 0. */
@@ -222,8 +224,6 @@ export interface TimelineContext {
   bank?: (retail: number) => number;
   /** Ticks per second, when not 60. */
   ticksPerSecond?: number;
-  /** Why ticksPerSecond is unverified, when it is. */
-  timingNote?: string;
   /** This ROM's text codes and font charset (default: the US ones). */
   text?: { codes: TextCodes; charset: number[] };
 }
@@ -242,13 +242,6 @@ export function cutsceneText(bytes: number[], codes: TextCodes, charset: number[
   const style = bytes[0] === 0xbe ? 'BE' : bytes[0] === 0xbf ? 'BF' : undefined;
   return { style, pages: textPages(style ? bytes.slice(1) : bytes, codes, charset) };
 }
-
-/** EU runs the VI in PAL mode (osViModePalLan1, 50 retraces per second) but its bank 06 timing values
- *  equal the US ones in all 483 files. Unless EU code rescales gRawFrameTicks (not checked: the C in
- *  this repo is the US build), a tick there is 1/50 s and the 60/s seconds below are 20 % short.
- *  See docs/formats/open-questions.md, C1. */
-export const EU_TIMING_NOTE =
-  'assumes 60 ticks/s (unverified on EU: PAL VI retraces at 50/s and the tick values equal US; if gRawFrameTicks is not rescaled, real times are 1.2x longer)';
 
 // src: src/init/Audio/Mp3Stream/mp3stream.c:mp3_startTrack (rom_findPath(&size, 2, 22, id)); level geometry: bank 4
 const voiceAssetId = (ctx: TimelineContext, n: number) => `t/${(ctx.bank ?? ((k: number) => k))(0x16)}/${n}`;
@@ -346,7 +339,6 @@ export function buildTimeline(file: SeqFile, ctx: TimelineContext): CutsceneTime
   const unused = (n: number) => Array.from({ length: Math.max(0, n - file.numTracks) }, (_, j) => file.numTracks + j);
   return {
     ticksPerSecond: ctx.ticksPerSecond ?? TICKS_PER_SECOND,
-    ...(ctx.timingNote ? { timingNote: ctx.timingNote } : {}),
     endTime,
     startTime,
     flags,

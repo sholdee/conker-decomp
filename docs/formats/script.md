@@ -188,7 +188,7 @@ handler switches on it, and each opcode has its own meaning. The names come from
 | class | enums | named |
 |---|---|---|
 | 1 cutscene | `CutsceneCmd`, `CutsceneQuery` | 6, 5 |
-| 2 actor | `ActorCmd`, `ActorQuery` | 130, 90 |
+| 2 actor | `ActorCmd`, `ActorQuery` | 127, 90 |
 | 3 object | `ObjectCmd`, `ObjectQuery` | 19, 16 |
 | 4 zone | `ZoneCmd`, `ZoneQuery` | 6, 11 |
 | 5 task | `TaskCmd`, `TaskQuery` | 21, 17 |
@@ -202,7 +202,7 @@ handler switches on it, and each opcode has its own meaning. The names come from
 | 14 effect | none | no opcodes: the second argument is a phase that each effect id reads in its own way |
 | 15 misc | `MiscCmd`, `MiscQuery` | 26, 18 |
 
-That is 417 names. Of the US scripts' 4772 query and command calls with a constant class and opcode, 4653 get a
+That is 414 names. Of the US scripts' 4772 query and command calls with a constant class and opcode, 4653 get a
 name. The values that stay numbers are listed in [open-questions.md](open-questions.md#s1-script-opcode-meanings).
 
 The camera opcodes (class 9) are not the `CamCmd` types of `Camera.cmd`, which the zone cameras run

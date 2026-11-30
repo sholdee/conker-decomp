@@ -107,8 +107,8 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             obj->task_attrib &= ~cmd->a[1].w;
         }
         return 1;
-    case ACTOR_CMD_EMPTY_82:
-    case ACTOR_CMD_EMPTY_94:
+    case 0x52:
+    case 0x5E:
         break;
     case ACTOR_CMD_DROP_LIFTED_OBJECT:
         gCurrentActor = obj;
@@ -154,7 +154,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         return 1;
     }
     case ACTOR_CMD_SET_SPEED:
-    case ACTOR_CMD_SET_SPEED_ALT:
+    case 0x0D:
         obj->speed = cmd->a[0].w * 1.52587890625e-05f;
         break;
     case ACTOR_CMD_SET_Y_SPEED:

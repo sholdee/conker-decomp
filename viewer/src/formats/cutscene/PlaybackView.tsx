@@ -258,7 +258,7 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
             aria-label="Game frame"
             onInput={(e) => seek(tickOfFrame(clock, Number((e.currentTarget as HTMLInputElement).value)))}
           />
-          <span class="mono csp-time" title={`tick ${tick}; ${clock.ticksPerFrame} ticks per game frame, ${tps} ticks a second${v.timeline.timingNote ? ` (${v.timeline.timingNote})` : ''}`}>
+          <span class="mono csp-time" title={`tick ${tick}; ${clock.ticksPerFrame} ticks per game frame, ${tps} ticks a second`}>
             {secondsAt(clock, tick).toFixed(2)} / {secondsAt(clock, clock.end).toFixed(2)} s · frame {fi} · tick {tick}
           </span>
           <label class="fine">

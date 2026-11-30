@@ -249,7 +249,7 @@ export async function cutsceneGlb(v: CutsceneValue, a: Asset, ex: Explorer): Pro
     bufferViews: bin.views,
     accessors: bin.accessors,
     animations: [{ name: 'cutscene', samplers, channels }],
-    extras: { ticksPerSecond: clock.ticksPerSecond, ticksPerFrame: clock.ticksPerFrame, startTick: clock.start, level: v.stage.level, timingNote: v.timeline.timingNote },
+    extras: { ticksPerSecond: clock.ticksPerSecond, ticksPerFrame: clock.ticksPerFrame, startTick: clock.start, level: v.stage.level },
   };
   return [{ name: `${a.id.replace(/\//g, '_')}_motion.glb`, mime: 'model/gltf-binary', data: glb(json, bin.bytes()) }];
 }

@@ -334,7 +334,8 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd);
  * numbers. Notes: 0x17 off destroys every trail emitter of the game (trail_destroyAllEmitters, whose owner test
  * always passes); 0x1D also sets count5; 0x2F sub-op 0 scales the actor itself, not the owned object. These stay
  * numbers, because the field or the callee has no name or the case has no single meaning: 0x1A, 0x22, 0x29,
- * 0x58, 0x6A-0x6D, 0x70, 0x75, 0x78 and 0x7B.
+ * 0x58, 0x6A-0x6D, 0x70, 0x75, 0x78 and 0x7B. 0x0D (the case of 0x0C), and 0x52 and 0x5E (one empty case) also stay
+ * numbers: a case shared with another value, or an empty one, has no name of its own.
  */
 enum ActorCmd {
     ACTOR_CMD_CHANGE_TASK_ATTRIB = 0x01,                // a[0] != 0 sets, else clears, the bits a[1] of task_attrib
@@ -349,7 +350,6 @@ enum ActorCmd {
     ACTOR_CMD_CLEAR_TASK_ATTRIB_BIT_2 = 0x0A,           // task_attrib &= ~4
     ACTOR_CMD_SET_CARRIED = 0x0B,                       // carried = a[0]
     ACTOR_CMD_SET_SPEED = 0x0C,                         // speed = a[0] (16.16)
-    ACTOR_CMD_SET_SPEED_ALT = 0x0D,                     // the same case as 0x0C
     ACTOR_CMD_SET_Y_SPEED = 0x0E,                       // yspd = a[0] (16.16)
     ACTOR_CMD_SET_GRAVITY = 0x0F,                       // ygrav = a[0] (16.16)
     ACTOR_CMD_SET_ANGLE_DEGREES = 0x10,                 // angle = langle = a[0] (16.16 degrees) as a binary angle, - 0x4000
@@ -415,10 +415,9 @@ enum ActorCmd {
     ACTOR_CMD_SET_UNIQUE_ID = 0x4F,                     // unique_id = a[0]
     ACTOR_CMD_SET_CULL_MASK = 0x50,                     // cullMask = (cullMask & ~a[1]) | a[0]
     ACTOR_CMD_SET_CHASED = 0x51,                        // mv->chased = a[0]
-    ACTOR_CMD_EMPTY_82 = 0x52,                          // does nothing (shares its case with 0x5E)
     ACTOR_CMD_SET_NORUN = 0x53,                         // norun = a[0]
     ACTOR_CMD_RUN_FADE_COMMAND = 0x54,                  // actor_fadeCommand: 3 words (1, a[0]), else (2, a[0], a[1])
-    ACTOR_CMD_PRESS_B_BUTTON = 0x55,                    // B_BUTTON pressed and held on the four pads
+    ACTOR_CMD_PRESS_B_BUTTON = 0x55,                    // B_BUTTON pressed and held on this actor's own pad (index < 4)
     ACTOR_CMD_SET_ATTACH_CHAR = 0x56,                   // attach_char = a[0]
     ACTOR_CMD_SET_SCRIPT_TIMER = 0x57,                  // scriptTimer = a[0]
     ACTOR_CMD_SET_VISIBLE_WITH = 0x59,                  // visibleWith[a[1]] = a[0]
@@ -426,7 +425,6 @@ enum ActorCmd {
     ACTOR_CMD_SET_PATH_GOAL = 0x5B,                     // pathGoal = path node a[0] (0xFF when a[0] < 0)
     ACTOR_CMD_SET_PATH_NODE = 0x5C,                     // pathNode = path node a[0] (0xFF when a[0] < 0)
     ACTOR_CMD_SET_PATH_AVOID = 0x5D,                    // pathAvoid = path node a[0] (0xFF when a[0] < 0)
-    ACTOR_CMD_EMPTY_94 = 0x5E,                          // does nothing (shares its case with 0x52)
     ACTOR_CMD_LIMIT_STICK_SPEED = 0x5F,                 // stickspeed = a[0] if a[0] is lower
     ACTOR_CMD_SET_PATH_GOAL_AND_SCRIPT = 0x60,          // pathGoal = node a[0], pathNode = 0xFF, clears 0x800; runs script a[1]
     ACTOR_CMD_PRESS_BUTTONS = 0x61,                     // mv->pressedButtons = a[0] (-1: 0x8000); some values also hold mv->buttons
@@ -884,7 +882,8 @@ s32 script_taskQuery(s32 id, s32 opcode, ScriptCmd *cmd);
  * bit of a task is its bit of gTaskDoneBits. These stay numbers: 13 (D_800DDE38 has no name) and 21
  * (func_151E4DC4 has no name). */
 enum TaskCmd {
-    TASK_CMD_SET_DONE = 1,              // sets the done bit (autosave), then as 3
+    TASK_CMD_SET_DONE = 1,              // sets the done bit (autosave), then as 3; does nothing, and clears the
+                                        // flag, while D_80087410.unk1 is set
     TASK_CMD_CLEAR_DONE = 2,            // byte &= 7 & bit, as the game does: bit 0-2 clears the other 7 tasks, 3-7 the whole byte
     TASK_CMD_FINISH = 3,                // TASK_FINISHED; script_exitTask when it is the calling task
     TASK_CMD_RERUN_INIT = 4,            // TASK_INIT_PENDING: script_runTasks runs TASK_ENTRY_INIT again
