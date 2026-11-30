@@ -29,6 +29,7 @@ f32 gCameraTransitionHeight; // camera transition height
 #include "conker/sound.h"
 #include "conker/text.h"
 #include "conker/view.h"
+#include "version.h"
 
 
 #define CAM_C_BUTTONS (U_CBUTTONS | D_CBUTTONS | L_CBUTTONS | R_CBUTTONS)
@@ -54,7 +55,11 @@ void camera_updateAll(void) {
     s16 i;
     f32 dt;
 
+#if VERSION == VERSION_EU
+    dt = gRawFrameTicks * (1.0f / 50.0f); /* seconds per frame at PAL's 50 Hz, presumably */
+#else
     dt = gRawFrameTicks * (1.0f / 60.0f);
+#endif
 
     for (i = 0; i <= gScreenLayout; i++) {
         camera = &camera_global_Cameras[i];
@@ -426,7 +431,11 @@ void camera_updateFollow(Camera *camera) {
             if (camera->Mode & 0x403) {
                 if (camera->CameraButtons & D_CBUTTONS) {
                     camera->DoingAlignBehind = 1;
+#if VERSION == VERSION_EU
+                    camera->AlignBehindTimeOut = 150; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
                     camera->AlignBehindTimeOut = 180;
+#endif
                     camera->AlignBehindAngleVel = 0.0f;
                 } else if ((camera->PadPtr->button & D_CBUTTONS) || camera->DoingAlignBehind) {
                     if (camera->DoingAlignBehind && (camera->PadPtr->button & D_CBUTTONS)) {
@@ -471,8 +480,13 @@ void camera_updateFollow(Camera *camera) {
         }
         angle = camera->CameraAngleRad;
         if (gFrameRateDivider != 0) {
-            // matching: only the (f32)1 factor matches (dropping it or writing 1.0f changes the code)
+            // matching: in US only the (f32)1 factor matches (dropping it or writing 1.0f changes the code).
+            // EU's factor is 1.2f, 6/5 of US: the same turn per second at PAL's 50 Hz, presumably
+#if VERSION == VERSION_EU
+            camera->CameraAngle += 1.2f * camera->MatrixEffectDirection * gRawFrameTicks;
+#else
             camera->CameraAngle += (f32)1 * camera->MatrixEffectDirection * gRawFrameTicks;
+#endif
             camera->CameraAngleRad = camera->CameraAngle * DEG2RAD;
             angle = camera->CameraAngleRad;
         } else if (math_random() & 1) {
@@ -1718,7 +1732,11 @@ s32 camera_updateObjectAim(Actor *obj, OSContPad *contPad) {
 
     ext = obj->mv;
     zone = ext->rt_context_b;
+#if VERSION == VERSION_EU
+    dt = gFrameTicks * (1.0f / 50.0f); /* seconds per frame at PAL's 50 Hz, presumably */
+#else
     dt = gFrameTicks * (1.0f / 60.0f);
+#endif
     if ((zone == 0xC) || (zone == 0x1B)) {
         contPad->button |= R_TRIG;
     }
@@ -1958,7 +1976,11 @@ void camera_endUpdate(Camera *camera) {
     }
     if (camera->AvailableModes & 8) {
         if (camera->boxedInTimer <= 0) {
+#if VERSION == VERSION_EU
+            camera->boxedInTimer = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
             camera->boxedInTimer = 60;
+#endif
             camera_placeAtObject(camera, camera->CharPtr);
         }
     }
