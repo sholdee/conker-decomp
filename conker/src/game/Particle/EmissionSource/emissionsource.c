@@ -336,8 +336,7 @@ void particle_spawnScreenSprite(Vec2f *position, f32 size, s16 timer, u8 flags, 
     ScreenSpriteInfo info;
     u8 id[1] = { 0x44 };
 
-    // matching: x and y are copied as one Vec2f
-    *(Vec2f *)&info.x = *position;
+    info.pos = *position;
     info.halfWidth = size;
     info.halfHeight = size;
     info.texture = id[0];
@@ -409,14 +408,14 @@ void particle_spawnScreenEdgeSprite(f32 size, s16 timer, u8 flags, u8 alpha, u8 
             s32 sideIds[3] = { 0x48, 0x49, 0x4A };
 
             info.texture = sideIds[math_random() % 3];
-            info.y = (math_randomFloat() * 160.0f) + -80.0f;
+            info.pos.y = (math_randomFloat() * 160.0f) + -80.0f;
             switch (edge) {
             case 0:
                 info.flags |= 2;
-                info.x = 145.0f - size;
+                info.pos.x = 145.0f - size;
                 break;
             case 1:
-                info.x = size - 145.0f;
+                info.pos.x = size - 145.0f;
                 break;
             }
         }
@@ -427,14 +426,14 @@ void particle_spawnScreenEdgeSprite(f32 size, s16 timer, u8 flags, u8 alpha, u8 
             s32 topIds[3] = { 0x45, 0x46, 0x47 };
 
             info.texture = topIds[math_random() % 3];
-            info.x = (math_randomFloat() * 260.0f) + -130.0f;
+            info.pos.x = (math_randomFloat() * 260.0f) + -130.0f;
             switch (edge) {
             case 2:
                 info.flags |= 4;
-                info.y = 110.0f - size;
+                info.pos.y = 110.0f - size;
                 break;
             case 3:
-                info.y = size - 110.0f;
+                info.pos.y = size - 110.0f;
                 break;
             }
         }

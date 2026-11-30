@@ -236,8 +236,8 @@ void particle_spawnSlidingSprites(s16 player) {
         info.halfHeight = info.halfWidth = data.baseHalfHeight =
             ((math_randomFloat() * 1579.0f) + 489.0f) * 0.009999999776f;
         data.stretch = ((math_randomFloat() * 301.0f) + 94.0f) * 0.009999999776f;
-        info.x = (math_randomFloat() * 200.0f) + -100.0f;
-        info.y = (math_randomFloat() * 148.0f) + -100.0f;
+        info.pos.x = (math_randomFloat() * 200.0f) + -100.0f;
+        info.pos.y = (math_randomFloat() * 148.0f) + -100.0f;
         info.texture = gKindSplatTexturePickers[particle_getContextEffectKind()]();
         info.timer = (math_random() % 51U) + 50;
         info.color1.alpha = (math_random() % 101U) + 100;
@@ -262,7 +262,7 @@ s32 particle_updateSlidingSprite(SlidingSprite *sprite) {
     f32 previous;
 
     previous = sprite->data.velocity;
-    sprite->info.y += previous * gFrameDelta + 0.5f * sprite->data.acceleration * gFrameDelta;
+    sprite->info.pos.y += previous * gFrameDelta + 0.5f * sprite->data.acceleration * gFrameDelta;
     sprite->data.velocity = sprite->data.velocity + sprite->data.acceleration * gFrameDelta;
     sprite->info.halfHeight =
         sprite->data.baseHalfHeight + sprite->data.stretch * (sprite->data.velocity + previous) * 0.5f;

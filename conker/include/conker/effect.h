@@ -145,7 +145,7 @@ typedef struct {
     /* 0x0C */ u8   flags;
     /* 0x0D */ u8   kind;   /* SightSpritePayload.kind */
     /* 0x0E */ u8   padE[0x2];
-    /* 0x10 */ f32  ySpeed; /* added to sprite.info.y per frame (effect_updateFallingScreenSprite) */
+    /* 0x10 */ f32  ySpeed; /* added to sprite.info.pos.y per frame (effect_updateFallingScreenSprite) */
     /* 0x14 */ u8   pad14[0x44];
 } BeeCavernSpritePayload;
 

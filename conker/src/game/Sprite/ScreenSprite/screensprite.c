@@ -148,8 +148,8 @@ Gfx *sprite_drawScreenSprite(Gfx *gfx, ScreenSprite *sprite, s16 viewport) {
     gfx = math_gfxSetOtherMode(gfx, sprite->info.render.otherModeH | gSpriteTlutMode | G_TF_BILERP | G_TC_FILT |
                             sprite->info.render.colorDither | sprite->info.render.alphaDither,
                         gEffectRenderModes[sprite->info.render.renderMode].cycle1 | gEffectRenderModes[sprite->info.render.renderMode].cycle2, &update);
-    x = vp->centerX + sprite->info.x * vp->scaleX;
-    y = vp->centerY + sprite->info.y * vp->scaleY;
+    x = vp->centerX + sprite->info.pos.x * vp->scaleX;
+    y = vp->centerY + sprite->info.pos.y * vp->scaleY;
     while (0) {}  // matching: block boundary; without it IDO keeps vp in a different register
     halfWidth = sprite->info.halfWidth * vp->scaleX;
     halfHeight = sprite->info.halfHeight * vp->scaleY;
@@ -206,7 +206,7 @@ void *sprite_newScreenSprite(ScreenSpriteInfo *info, u8 flags, s32 *kinds, s32 k
     if ((kinds != NULL) && (kindCount > 0)) {
         halfSize[0] = info->halfWidth;
         halfSize[1] = info->halfHeight;
-        if (sprite_overlapsScreenSprite(&info->x, halfSize, kinds, kindCount) != 0) {
+        if (sprite_overlapsScreenSprite(&info->pos.x, halfSize, kinds, kindCount) != 0) {
             return NULL;
         }
     }
@@ -263,8 +263,8 @@ s32 sprite_overlapsScreenSprite(f32 *center, f32 *halfSize, s32 *kinds, s32 kind
                     // matching: indexing from halfWidth (as an array) keeps the original load order
                     w = halfSize[0] + (&sprite->info.halfWidth)[0];
                     h = halfSize[1] + (&sprite->info.halfWidth)[1];
-                    if (center[0] - w <= sprite->info.x && sprite->info.x <= center[0] + w &&
-                        center[1] - h <= sprite->info.y && sprite->info.y <= center[1] + h) {
+                    if (center[0] - w <= sprite->info.pos.x && sprite->info.pos.x <= center[0] + w &&
+                        center[1] - h <= sprite->info.pos.y && sprite->info.pos.y <= center[1] + h) {
                         return 1;
                     }
                 }

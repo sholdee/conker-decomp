@@ -566,7 +566,7 @@ void effect_spawnScreenCash(s16 duration, u8 owner, s32 kind) {
             u8 i;
             const s16 kinds[8] = { 0xCE, 0xC5, 0xC4, 0xC4, 0xC4, 0xC4, 0xC4, 0xC4 };
 
-            sprite.y = 62.0f;
+            sprite.pos.y = 62.0f;
             sprite.timer = duration;
             sprite.flags = 0x29;
             sprite.fadeStart = 10;
@@ -598,7 +598,7 @@ void effect_spawnScreenCash(s16 duration, u8 owner, s32 kind) {
             sprite.offsetS = 0.0f;
             sprite.offsetT = 0.0f;
             for (i = 0; i < 8; i++) {
-                sprite.x = -65.0f + i * 24.75f;
+                sprite.pos.x = -65.0f + i * 24.75f;
                 sprite.texture = kinds[i];
                 spawned = sprite_newScreenSprite(&sprite, 14, 0, 0, 2, owner, kind);
                 if (spawned != NULL) {

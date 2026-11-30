@@ -750,8 +750,7 @@ typedef struct TrailRender {
 
 /* Spawn parameters of a screen sprite, copied to ScreenSprite.info by sprite_newScreenSprite (game/Sprite/ScreenSprite/screensprite.c). */
 typedef struct ScreenSpriteInfo {
-    /* 0x00 */ f32 x;           /* centre, in viewport units */
-    /* 0x04 */ f32 y;
+    /* 0x00 */ Vec2f pos;       /* centre, in viewport units */
     /* 0x08 */ f32 halfWidth;
     /* 0x0C */ f32 halfHeight;
     /* 0x10 */ u8 texture;    /* index into gEffectTextures, 0xFF = none */
