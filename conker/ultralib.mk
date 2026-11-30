@@ -12,6 +12,7 @@ ULTRALIB_SRCS += \
     io/contreaddata \
     io/contreaddata2 \
     io/controller \
+    io/dpsetstat \
     io/epirawdma \
     io/leodiskinit \
     io/leointerrupt \

@@ -188,7 +188,7 @@ segments:
       - [0x25250, c, libultra/io/viswapbuf]
       - [0x252A0, hasm, libultra/os/writebackdcacheall]
       - [0x252D0, c, libultra/os/gettime]
-      - [0x25360, asm, libultra/io/dpsetstat]  # 0x10 bytes that no US object has
+      - [0x25360, c, libultra/io/dpsetstat]  # only EU links it (ultralib's io/dpsetstat.c)
       - [0x25370, c, libultra/io/pfsisplug]
       - [0x256E0, c, libultra/io/controller]
       - [0x25AA0, c, libultra/io/siacs]
