@@ -229,6 +229,10 @@ function TextureView(props: ViewProps<TextureValue>) {
         <strong>{describeInfo(info)}</strong>
         {override ? (
           <span class="badge warn">override</span>
+        ) : v.deadData ? (
+          <span class="badge" title={`Identified dead texture data: the game never draws it (${v.load?.proof ?? ''}). The format is not proven; the reading shown is the best guess.`}>
+            dead data · format guessed
+          </span>
         ) : v.guess ? (
           <span class="badge warn" title="No use found in the game fits this file; not counted as covered">guessed</span>
         ) : v.uncounted ? (

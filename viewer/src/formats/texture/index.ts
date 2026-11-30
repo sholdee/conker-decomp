@@ -29,6 +29,8 @@ export interface TextureValue {
   unused?: string;
   /** Whether the game loads this texture (the evidence modules' load statuses together), with the proof. */
   load?: { status: string; proof: string };
+  /** Proven never drawn and the format not proven: identified dead texture data (counts as identified, not decoded). */
+  deadData?: boolean;
   /** For guesses: the readings considered, in the order the index proposed them, and their noise scores. */
   candidates?: { summary: string; why: string; score: number; info: TexInfo }[];
   /** Where the reading comes from (the deciding evidence first). */
@@ -101,6 +103,10 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
   // A guess, or a reading that only weak evidence decides without the proofs it needs, is shown, not counted.
   const acc = e.guess || e.uncounted ? { covered: [] } : accountRead(bytes, d.read!, d.used, warnings);
   const verdict = e.load?.length ? loadVerdict(e.load) : undefined;
+  // The owner's decision (2026-11-29): a texture the game provably never draws, whose format no evidence fixes, is
+  // identified dead texture data. Its bytes count as identified, never as decoded; the reading above stays a guess.
+  const deadData = (e.guess || !!e.uncounted) && !!verdict?.notDrawn;
+  if (deadData) warnings.push(`identified dead texture data: the game never draws it (${verdict!.proof ?? verdict!.why}); its format is not proven`);
   const evidence = e.evidence
     .filter((x) => x.fits)
     .map((x) => `${x.kind}: ${describeInfo(x.info)}${x.uses > 1 ? ` (${x.uses} uses)` : ''} - ${x.src}`)
@@ -132,8 +138,10 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
       palette: d.palette,
       used: d.used,
       read: d.read!.reduce((n, r) => n + r.end - r.start, 0),
+      deadData,
     },
     ...acc,
+    dead: deadData ? [{ start: 0, end: bytes.length }] : undefined,
     warnings: warnings.length ? warnings : undefined,
     links: links.slice(0, 40),
   };

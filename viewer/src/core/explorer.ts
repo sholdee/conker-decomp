@@ -536,7 +536,7 @@ export class Explorer {
    * their covered ranges exactly onto ROM bytes; compressed ones count stored bytes in proportion.
    */
   async coverage(onProgress?: (done: number, total: number) => void): Promise<CoverageReport> {
-    const S: Record<ByteStatus, number> = { unknown: 0, undecoded: 1, decoded: 2, padding: 3, code: 4, meta: 5 };
+    const S: Record<ByteStatus, number> = { unknown: 0, undecoded: 1, decoded: 2, padding: 3, code: 4, meta: 5, dead: 6 };
     const map = new Uint8Array(this.rom.length); // all unknown
     const paint = (r: Range, s: number) => map.fill(s, r.start, r.end);
     const formats: CoverageReport['formats'] = {};
@@ -563,10 +563,11 @@ export class Explorer {
     let done = 0;
     for (const a of list) {
       const stored = a.rom.end - a.rom.start;
-      const f = (formats[a.format] ??= { assets: 0, stored: 0, decodedStored: 0, unpacked: 0, coveredUnpacked: 0, errors: 0 });
+      const f = (formats[a.format] ??= { assets: 0, stored: 0, decodedStored: 0, unpacked: 0, coveredUnpacked: 0, deadUnpacked: 0, errors: 0 });
       f.assets++;
       f.stored += stored;
       let covered: Range[] = [];
+      let dead: Range[] = [];
       let unpackedLen = stored;
       try {
         const bytes = this.unpacked(a);
@@ -577,14 +578,17 @@ export class Explorer {
             start: Math.max(0, r.start),
             end: Math.min(unpackedLen, r.end),
           })));
+          dead = mergeRanges((d.dead ?? []).map((r) => ({ start: Math.max(0, r.start), end: Math.min(unpackedLen, r.end) })));
         }
       } catch (e) {
         f.errors++;
         errors.push({ id: a.id, message: (e as Error).message });
       }
       const cov = covered.reduce((s, r) => s + r.end - r.start, 0);
+      const deadLen = dead.reduce((s, r) => s + r.end - r.start, 0);
       f.unpacked += unpackedLen;
       f.coveredUnpacked += cov;
+      f.deadUnpacked += deadLen;
       // An asset inside .data has no ROM bytes of its own (they belong to the game/data code asset).
       if (a.inData) {
         // no ROM bytes to paint
@@ -593,8 +597,12 @@ export class Explorer {
         const k = unpackedLen ? Math.round((stored * cov) / unpackedLen) : 0;
         f.decodedStored += k;
         paint({ start: a.rom.start, end: a.rom.start + k }, S.decoded);
+        // Dead data takes the stored bytes after the decoded share, in proportion.
+        const kd = unpackedLen ? Math.round((stored * deadLen) / unpackedLen) : 0;
+        paint({ start: a.rom.start + k, end: Math.min(a.rom.end, a.rom.start + k + kd) }, S.dead);
       } else {
         paint(a.rom, S.undecoded);
+        for (const r of dead) paint({ start: a.rom.start + r.start, end: a.rom.start + r.end }, S.dead);
         for (const r of covered) paint({ start: a.rom.start + r.start, end: a.rom.start + r.end }, S.decoded);
         f.decodedStored += cov;
       }
@@ -628,9 +636,9 @@ export class Explorer {
       }
       i = j;
     }
-    const bytes: Record<ByteStatus, number> = { unknown: 0, undecoded: 0, decoded: 0, padding: 0, code: 0, meta: 0 };
+    const bytes: Record<ByteStatus, number> = { unknown: 0, undecoded: 0, decoded: 0, padding: 0, dead: 0, code: 0, meta: 0 };
     const names = Object.keys(S) as ByteStatus[];
-    const counts = new Array(6).fill(0);
+    const counts = new Array(7).fill(0);
     for (let i = 0; i < map.length; i++) counts[map[i]]++;
     names.forEach((n) => (bytes[n] = counts[S[n]]));
     return {

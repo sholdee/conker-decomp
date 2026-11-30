@@ -30,14 +30,15 @@ for (const v of want) {
   const ex = new Explorer(await loadRom(new Uint8Array(readFileSync(path))), FORMATS);
   const r: CoverageReport = await ex.coverage();
   const b = r.bytes;
-  const identified = b.decoded + b.padding + b.code + b.meta;
+  const identified = b.decoded + b.padding + (b.dead ?? 0) + b.code + b.meta;
   console.log(
-    `${v}: identified ${pct(identified, r.romSize)}  decoded ${pct(b.decoded, r.romSize)}  ` +
+    `${v}: identified ${pct(identified, r.romSize)}  decoded ${pct(b.decoded, r.romSize)}  dead ${pct(b.dead ?? 0, r.romSize)}  ` +
       `undecoded ${pct(b.undecoded, r.romSize)}  unknown ${b.unknown} bytes in ${r.unknown.length} ranges  ` +
       `errors ${r.errors.length}  (${((performance.now() - t0) / 1000).toFixed(1)} s)`,
   );
   for (const [id, f] of Object.entries(r.formats).sort((x, y) => y[1].stored - x[1].stored)) {
-    console.log(`   ${id.padEnd(24)} ${String(f.assets).padStart(6)} assets  ${pct(f.coveredUnpacked, f.unpacked).padStart(8)} of ${f.unpacked} unpacked bytes${f.errors ? `  ${f.errors} errors` : ''}`);
+    const dead = f.deadUnpacked ? `  + dead data ${pct(f.deadUnpacked, f.unpacked)}` : '';
+    console.log(`   ${id.padEnd(24)} ${String(f.assets).padStart(6)} assets  ${pct(f.coveredUnpacked, f.unpacked).padStart(8)} of ${f.unpacked} unpacked bytes${dead}${f.errors ? `  ${f.errors} errors` : ''}`);
   }
   for (const e of r.errors.slice(0, 10)) console.log(`   ! ${e.id}: ${e.message}`);
   out[v] = {

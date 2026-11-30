@@ -7,6 +7,7 @@ const ORDER: { s: ByteStatus; label: string; color: string }[] = [
   { s: 'code', label: 'Code', color: 'var(--cov-code)' },
   { s: 'meta', label: 'Tables & headers', color: 'var(--cov-meta)' },
   { s: 'padding', label: 'Padding', color: 'var(--cov-padding)' },
+  { s: 'dead', label: 'Dead data (proven unused, not decoded)', color: 'var(--cov-dead)' },
   { s: 'undecoded', label: 'Not decoded yet', color: 'var(--cov-undecoded)' },
   { s: 'unknown', label: 'Unknown', color: 'var(--cov-unknown)' },
 ];
@@ -59,6 +60,7 @@ export function CoveragePage(props: { report: CoverageReport | null; progress: n
                   <th class="num">Stored</th>
                   <th class="num">Unpacked</th>
                   <th class="num">Decoded</th>
+                  <th class="num">Dead data</th>
                   <th class="num">Errors</th>
                 </tr>
               </thead>
@@ -74,6 +76,7 @@ export function CoveragePage(props: { report: CoverageReport | null; progress: n
                       <td class="num">{f.stored.toLocaleString()}</td>
                       <td class="num">{f.unpacked.toLocaleString()}</td>
                       <td class="num">{pct(f.coveredUnpacked, f.unpacked)}</td>
+                      <td class="num">{f.deadUnpacked ? pct(f.deadUnpacked, f.unpacked) : ''}</td>
                       <td class="num">{f.errors || ''}</td>
                     </tr>
                   ))}
