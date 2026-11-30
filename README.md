@@ -6,7 +6,7 @@
 ![struct fields named](../../raw/progress/badge-fields.svg)
 ![data symbols named](../../raw/progress/badge-datasyms.svg)
 ![data in source, excluding assets](../../raw/progress/badge-data.svg)
-[![Conker Explorer: share of the US ROM identified](../../raw/progress/badge-explorer.svg)](https://sholdee.github.io/conker-decomp/)
+[![Share of the whole US ROM that Conker Explorer identifies: assets, code, boot and padding](../../raw/progress/badge-explorer.svg)](https://sholdee.github.io/conker-decomp/)
 
 A decompilation of the CPU code of *Conker's Bad Fur Day* (Nintendo 64, US release). The build
 reproduces the original US ROM byte for byte, and it is fully linked: code and data can move.
@@ -28,13 +28,8 @@ drop in your own ROM (US, EU, or the debug and ECTS prototypes), and it never le
 ![The US code by source file](../../raw/progress/treemap.svg)
 
 The map shows every source file, sized by its code. Green is C and blue is hand-written assembly. CI
-redraws the maps and the badges after each merge to `master` (`tools/progress.py`).
+redraws the map and the badges after each merge to `master` (`tools/progress.py`).
 [progress.json](../../blob/progress/progress.json) has the figures behind them.
-
-![The share of named functions in each US source file](../../raw/progress/naming.svg)
-
-This map has the same layout, and shades each file by the share of its functions that have a name: the
-lighter the file, the more of its functions are named.
 
 - All the game's CPU code is matched. Each function in the init, game and debugger segments is C that
   compiles to the original bytes, or hand-written assembly.
@@ -56,8 +51,8 @@ lighter the file, the more of its functions are named.
 - The files follow the pattern of Rare's own source paths, for example
   `src/game/Effects/PipeExplode/pipeexplode.c`. A few files have Rare's exact path, from path strings in
   the ROM and in prerelease builds. The other names are descriptive.
-- Naming is the main open work. The badges and the naming map show how many functions, struct fields
-  and data symbols have a name. The others keep names made from their address or offset
+- Naming is the main open work. The badges and the line above the map show how many functions, struct
+  fields and data symbols have a name. The others keep names made from their address or offset
   (`func_XXXXXXXX`, `D_XXXXXXXX`, `unk1C`), because no evidence shows yet what they do.
   [tools/RENAMING.md](tools/RENAMING.md) gives the rules. For a model name, a Conker Explorer view link
   to the model is accepted as evidence. Other open work is the five data-only C files that
