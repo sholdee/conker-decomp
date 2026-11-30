@@ -10,7 +10,7 @@ import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import { measureAll, pathPosition, type MeasuredPath } from './evaluate.ts';
 import { looksLikeSeqFile, parseSeqFile, type SeqFile } from './seqfile.ts';
-import { buildTimeline, EU_TIMING_NOTE, type CutsceneTimeline } from './timeline.ts';
+import { buildTimeline, type CutsceneTimeline } from './timeline.ts';
 import { srt, vtt } from './subtitles.ts';
 import { buildStage, type CutsceneStage } from './stage.ts';
 import { cutsceneGlb } from './gltf.ts';
@@ -40,7 +40,6 @@ function decodeCutscene(bytes: Uint8Array, a: Asset, ex: Explorer): Decoded<Cuts
   const timeline = buildTimeline(file, {
     has: (id) => (!id.startsWith('tex/') || ex.version.id === 'us') && !!ex.asset(id),
     bank: (k) => ex.bank(k) ?? k,
-    timingNote: ex.version.id === 'eu' ? EU_TIMING_NOTE : undefined,
     text: { codes: textCodes(ex.version.id), charset: fontCharset(ex) },
   });
   const paths = measureAll(file);

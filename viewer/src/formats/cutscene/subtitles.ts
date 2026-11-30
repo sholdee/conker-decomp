@@ -32,7 +32,6 @@ export function vtt(t: CutsceneTimeline): { suffix: string; text: string }[] {
     suffix,
     text:
       'WEBVTT\n\n' +
-      (t.timingNote ? `NOTE ${t.timingNote.replace(/-->/g, '- ->')}\n\n` : '') +
       cues
         .map((c) => `${stamp(c.start - t.startTime, t.ticksPerSecond, '.')} --> ${stamp(c.end - t.startTime, t.ticksPerSecond, '.')}\n${c.content.trim().replace(/-->/g, '- ->')}\n`)
         .join('\n'),

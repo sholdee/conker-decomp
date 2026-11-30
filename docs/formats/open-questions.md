@@ -17,7 +17,7 @@ calls it), and the other scripts in `viewer/scripts/triage/` measure the ROMs (r
 
 The answers that the triage found are in the format docs. They are listed at the end, under "Answered".
 
-## The ten that matter most
+## The nine that matter most
 
 Ranked by what they change in the explorer's correctness or coverage.
 
@@ -25,14 +25,13 @@ Ranked by what they change in the explorer's correctness or coverage.
 |---|---|---|---|
 | 1 | [Guessed textures](#t1-the-guessed-textures) | d | 493 US texture files (6.4%) are shown with a guessed format and count as not decoded. 484 of them (and 2 readings that are not counted) are proven never drawn, so they count as identified dead data |
 | 2 | [Level lights that effects make at random, and light events](#r1-level-lights) | e, d | the level views of `L47` are still 8.6 to 9.6 (of 255) away from the game's frames, against 3.5 to 3.7 with the frame's own lights |
-| 3 | [EU tick rate](#c1-eu-tick-rate) | d | every EU cutscene time, subtitle export and playback may be 1.2 times too short |
-| 4 | [Clips with another bone count](#a1-clips-with-another-bone-count) | d | 31 US and EU anim table entries, 3 props and the debug boxes are skipped or stand in the bind pose |
-| 5 | [Cutscene camera and actor conventions](#c2-cutscene-conventions) | c | roll sign, actor facing, subtitle box and ticks per frame of the playback are not checked |
-| 6 | [Block loads with a dxt that does not fit the tile](#t2-block-loads-with-a-foreign-dxt) | d | 16 US display-list textures may be read with the wrong row order |
-| 7 | [World fog](#r2-world-fog) | d | the fog range of every level object drawn with `G_FOG` is not known |
-| 8 | [Angle conventions of camera poses and spawn headings](#l1-angle-conventions) | c | the camera-pose glyphs, spawn heading ticks and the horror-intro sky may be mirrored |
-| 9 | [Script opcode meanings](#s1-script-opcode-meanings) | d | the script listings show numbers, not names, for most commands |
-| 10 | [Weak readings on debug and ECTS](#t3-weak-readings-on-the-prototypes) | d | 378 debug and 316 ECTS readings are shown but not counted, because the prototype census proves few textures unused until the icon index is bounded (T6) |
+| 3 | [Clips with another bone count](#a1-clips-with-another-bone-count) | d | 31 US and EU anim table entries, 3 props and the debug boxes are skipped or stand in the bind pose |
+| 4 | [Cutscene camera and actor conventions](#c2-cutscene-conventions) | c | roll sign, actor facing, subtitle box and ticks per frame of the playback are not checked |
+| 5 | [Block loads with a dxt that does not fit the tile](#t2-block-loads-with-a-foreign-dxt) | d | 16 US display-list textures may be read with the wrong row order |
+| 6 | [World fog](#r2-world-fog) | d | the fog range of every level object drawn with `G_FOG` is not known |
+| 7 | [Angle conventions of camera poses and spawn headings](#l1-angle-conventions) | c | the camera-pose glyphs, spawn heading ticks and the horror-intro sky may be mirrored |
+| 8 | [Script opcode meanings](#s1-script-opcode-meanings) | d | the script listings show numbers, not names, for most commands |
+| 9 | [Weak readings on debug and ECTS](#t3-weak-readings-on-the-prototypes) | d | 378 debug and 316 ECTS readings are shown but not counted, because the prototype census proves few textures unused until the icon index is bounded (T6) |
 
 ## Textures
 
@@ -352,19 +351,12 @@ vertices) can be compared.
 
 ## Cutscenes
 
-### C1. EU tick rate
-**(d)**, about 3 hours. EU sets a PAL VI mode (`osViModePalLan1`, 50 retraces a second) and the end times of all 483
-EU files equal the US ones. US `gFrameTicks` is the raw retrace count (`scheduler.c:sched_startGfxTask`, then
-`mainloop.c:game_updateFrameTiming`). If EU does not rescale it, an EU tick is 1/50 s. The EU timeline keeps 60
-ticks/s and carries a `timingNote`.
-Next: find EU's `sched_startGfxTask` and `game_updateFrameTiming` by signature in the EU code (the US bytes with the
-addresses masked) and compare the constants and the retrace counting.
-
 ### C2. Cutscene conventions
 **(c)**, about 3 hours. Not checked against a run: the sign of `math_mtxRotateRPY`'s roll (taken from the asm's
 rows), the actor facing (`theta` = yaw + 180 through `math_mtxRotScaleF`), the subtitle box position when the
 track's pitch and yaw are 0, the heading on a curved segment (`cutscene_getTrackHeading` takes start − end there, end
-− start on a straight one), and the game's ticks per frame (2 to 20, `sched_startGfxTask`; the playback shows 2).
+− start on a straight one), and the game's ticks per frame (2 to 20, `sched_startGfxTask`; the playback shows 2; on EU
+a frame of 2 PAL retraces moves the file time by 2.4 ticks, see [cutscene.md](cutscene.md), Clock).
 Next: one cutscene with probes on `cutscene_applyObjectTrack` (entry: `target->theta; target->xpos; target->zpos`)
 and on `sched_startGfxTask` (`gSchedRetraceCount`), plus the view matrix from `camera_buildViewMatrix`; replay the
 same ticks in the stage and compare.
@@ -514,7 +506,8 @@ ROM's scripts.
 - **(c)** The console check ran in an emulator: the AI_LEN_REG values that steer the frame length come from it.
   A run on hardware would confirm them; an emulator cannot.
 - **(d)** Whether the EU build computes its frame length differently (736 samples per 1/25 s is not enough for 22,020
-  Hz). Needs the EU audio manager's code; about 2 hours, with C1.
+  Hz). Needs the EU audio manager's code; about 2 hours. A hint: the EU lip-sync code converts cue positions with 441
+  samples a tick at 50 ticks a second (22,050 Hz), where US uses 367 at 60 (22,020 Hz) (`face_processMessages`).
 - **(d)** The record layout of `gMusicInfo` in the debug and ECTS builds (not found, so sequences play at full
   volume there). About 2 hours of signature search.
 - **(d)** What command 0 of the audio microcode computes on the RSP (the handler was not disassembled), and what reads
@@ -579,6 +572,7 @@ Answered by the triage, with the evidence in the doc named:
 | `drawtype` 5 | a projectile that only its part set draws; no `ModelDef` uses it | [models.md](models.md) |
 | Controllers 0x23 and 0x41 | aux-bus level of the channel's voices; inverted dry signal in surround | [audio.md](audio.md) |
 | `keyMax` bits 0x40/0x80, sound-effect velocities | never read | [audio.md](audio.md) |
+| EU tick rate (C1) | a file tick is 1/60 s on every version. EU runs a PAL VI and its clock counts 50 retraces a second, but its cutscene code converts the file times × 50 / 60 onto the clock and back; debug and ECTS run NTSC. The `timingNote` is gone; `test/cutscenetiming.test.ts` pins the instructions | [cutscene.md](cutscene.md), Clock |
 | The order of the lab's light effects and model particles in a frame (R1) | the models first: object type 25 before 53 in `effect_updateObjects`; a dyntrace run of `LEVEL_W2_LAB` agrees in 451 frames | [runtime.md](runtime.md) |
 
 Already answered elsewhere (the stale notes were removed): ECTS bank 06 is retail bank 05 ([cutscene.md](cutscene.md));
