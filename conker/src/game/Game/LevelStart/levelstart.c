@@ -222,10 +222,10 @@ void game_loadLevel(void) {
         actor_startSpawnCutscene(resource, slot - 1);
     }
     func_151E562C();
-    if ((D_800E0B99 != 0) || (D_800DDE38 == 2)) {
+    if ((D_800E0B99 != 0) || (gLevelOpeningMode == 2)) {
         s32 enabled = 1;
 
-        if ((gCutsceneStates[0] == 1) || (D_800DDE38 == 1)) {
+        if ((gCutsceneStates[0] == 1) || (gLevelOpeningMode == 1)) {
             enabled = 0;
         }
         if (enabled) {

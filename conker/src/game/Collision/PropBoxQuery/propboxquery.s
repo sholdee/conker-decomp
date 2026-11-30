@@ -139,7 +139,7 @@ glabel collision_findPropsInBox
     /* D3C04 150A6754 00000000 */  nop
     /* D3C08 150A6758 03E00008 */  jr         $ra
     /* D3C0C 150A675C 00000000 */   nop
-  glabel func_150A6760
+  glabel collision_applyCameraZoneVisibility
     /* D3C10 150A6760 3C08800C */  lui        $t0, %hi(D_800BE5D0)
     /* D3C14 150A6764 8D08E5D0 */  lw         $t0, %lo(D_800BE5D0)($t0)
     /* D3C18 150A6768 11000039 */  beqz       $t0, .L150A6850

@@ -28,9 +28,9 @@ u8 (*gKindParticleTexturePickers[13])(void) = {
     particle_pickKind0Texture, particle_pickKind1Texture, particle_pickKind2Texture, particle_pickKind3Texture, particle_pickKind4Texture, particle_pickKind5Texture, particle_pickKind6Texture,
     particle_pickKind7Texture, particle_pickKind7Texture, particle_pickKind9Texture, particle_pickKind10Texture, particle_pickKind11Texture, particle_pickKind12Texture,
 };
-u8 (*D_8008FD04[13])(void) = {
-    func_151D97A8, func_151D9878, func_151D98D0, func_151D9820, func_151D9918, func_151D9960, func_151D99C8,
-    func_151D9A20, func_151D9A20, func_151D9A68, func_151D9AC0, func_151D9ADC, func_151D9B34,
+u8 (*gKindSplatTexturePickers[13])(void) = {
+    particle_pickKind0SplatTexture, particle_pickKind1SplatTexture, particle_pickKind2SplatTexture, particle_pickKind3SplatTexture, particle_pickKind4SplatTexture, particle_pickKind5SplatTexture, particle_pickKind6SplatTexture,
+    particle_pickKind7SplatTexture, particle_pickKind7SplatTexture, particle_pickKind9SplatTexture, particle_pickKind10SplatTexture, particle_pickKind11SplatTexture, particle_pickKind12SplatTexture,
 };
 /* Per effect kind: the colour setters of particle_spawnKindSprite's particles. */
 static void (*gEffectKindColorFuncs[13])(ParticleDesc *) = {
@@ -274,74 +274,74 @@ u8 particle_steamFloorHit(SteamParticle *particle, Vec3f *prevPos) {
     return alive;
 }
 
-/* Id picker for effect kind 0 in the D_8008FD04 table. */
-u8 func_151D97A8(void) {
+/* Id picker for effect kind 0 in the gKindSplatTexturePickers table. */
+u8 particle_pickKind0SplatTexture(void) {
     const s32 ids[7] = { 0, 1, 2, 58, 59, 60, 61 };
     return ids[math_random() % 7U];
 }
 
-/* Id picker for effect kind 3 in the D_8008FD04 table. */
-u8 func_151D9820(void) {
+/* Id picker for effect kind 3 in the gKindSplatTexturePickers table. */
+u8 particle_pickKind3SplatTexture(void) {
     const s32 ids[3] = { 15, 16, 17 };
     return ids[math_random() % 3U];
 }
 
-/* Id picker for effect kind 1 in the D_8008FD04 table. */
-u8 func_151D9878(void) {
+/* Id picker for effect kind 1 in the gKindSplatTexturePickers table. */
+u8 particle_pickKind1SplatTexture(void) {
     const s32 ids[3] = { 143, 144, 145 };
     return ids[math_random() % 3U];
 }
 
-/* Id picker for effect kind 2 in the D_8008FD04 table. */
-u8 func_151D98D0(void) {
+/* Id picker for effect kind 2 in the gKindSplatTexturePickers table. */
+u8 particle_pickKind2SplatTexture(void) {
     const s32 ids[2] = { 29, 30 };
     return ids[math_random() & 1];
 }
 
-/* Id picker for effect kind 4 in the D_8008FD04 table. */
-u8 func_151D9918(void) {
+/* Id picker for effect kind 4 in the gKindSplatTexturePickers table. */
+u8 particle_pickKind4SplatTexture(void) {
     const s32 ids[2] = { 8, 9 };
     return ids[math_random() & 1];
 }
 
-/* Id picker for effect kind 5 in the D_8008FD04 table. */
-u8 func_151D9960(void) {
+/* Id picker for effect kind 5 in the gKindSplatTexturePickers table. */
+u8 particle_pickKind5SplatTexture(void) {
     const s32 ids[5] = { 49, 50, 51, 13, 14 };
     return ids[math_random() % 5U];
 }
 
-/* Id picker for effect kind 6 in the D_8008FD04 table. */
-u8 func_151D99C8(void) {
+/* Id picker for effect kind 6 in the gKindSplatTexturePickers table. */
+u8 particle_pickKind6SplatTexture(void) {
     const s32 ids[3] = { 150, 151, 152 };
     return ids[math_random() % 3U];
 }
 
-/* Id picker for effect kinds 7 and 8 in the D_8008FD04 table. */
-u8 func_151D9A20(void) {
+/* Id picker for effect kinds 7 and 8 in the gKindSplatTexturePickers table. */
+u8 particle_pickKind7SplatTexture(void) {
     const s32 ids[2] = { 27, 28 };
     return ids[math_random() & 1];
 }
 
-/* Id picker for effect kind 9 in the D_8008FD04 table. */
-u8 func_151D9A68(void) {
+/* Id picker for effect kind 9 in the gKindSplatTexturePickers table. */
+u8 particle_pickKind9SplatTexture(void) {
     const s32 ids[3] = { 160, 161, 162 };
     return ids[math_random() % 3U];
 }
 
-/* Id picker for effect kind 10 in the D_8008FD04 table. */
-u8 func_151D9AC0(void) {
+/* Id picker for effect kind 10 in the gKindSplatTexturePickers table. */
+u8 particle_pickKind10SplatTexture(void) {
     const s32 ids[1] = { 179 };
     return ids[0];
 }
 
-/* Id picker for effect kind 11 in the D_8008FD04 table. */
-u8 func_151D9ADC(void) {
+/* Id picker for effect kind 11 in the gKindSplatTexturePickers table. */
+u8 particle_pickKind11SplatTexture(void) {
     const s32 ids[3] = { 185, 186, 187 };
     return ids[math_random() % 3U];
 }
 
-/* Id picker for effect kind 12 in the D_8008FD04 table. */
-u8 func_151D9B34(void) {
+/* Id picker for effect kind 12 in the gKindSplatTexturePickers table. */
+u8 particle_pickKind12SplatTexture(void) {
     const s32 ids[4] = { 96, 97, 98, 99 };
     return ids[math_random() & 3];
 }
@@ -364,7 +364,7 @@ void particle_spawnKindEmitter(u8 kind, f32 size, u8 alpha, void *tri, Vec3f *po
 
     desc.fadeStart = 32;
     desc.fadeRate = 7;
-    desc.texture = D_8008FD04[kind]();
+    desc.texture = gKindSplatTexturePickers[kind]();
     desc.flags = ((lifetime == -1) ? 0 : 1) | (D_800AB330[kind] ? 0x20000 : 0) | 0x100 | 0x200 | 0x400 | 0x1000 |
                  0x2000 | 0x4000 | 0x8000;
     if (lifetime == -1) {
@@ -455,7 +455,7 @@ SteamEffect *particle_startSteamEffect(u8 kind, f32 size, f32 shrink, u8 alpha, 
     steam.amplitudeY = ((math_randomFloat() * 0.2f) + 0.1f) * steam.size;
     steam.kind = kind;
     steam.spawnCredit = 0.0f;
-    desc.texture = D_8008FD04[kind]();
+    desc.texture = gKindSplatTexturePickers[kind]();
     desc.renderModes = 3;
     desc.frame = 0;
     desc.frameSpeed = 0;

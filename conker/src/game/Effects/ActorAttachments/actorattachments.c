@@ -18,12 +18,12 @@
 static void (*gAttachSpawnFuncs[])(Actor *) = {
     NULL,           effect_attachBone6GlowAndBone5Trail, effect_attachNarrowBone6GlowAndBone5Trail, effect_attachBone12GlowAndLight, effect_attachCharacterEffectMinus1, effect_attachCharacterEffect1,
     effect_attachCharacterEffect0,  effect_attachCharacterEffect2, effect_attachCharacterEffect3, func_1514E824, effect_attachWatcherAndRopeRider, func_1514D96C,
-    effect_attachRedBoneGlowsAndLight,  func_1514DB58, func_1514DE50, effect_linkToObjectId9, effect_attachFixedPointStripToBone6, func_1514DA38,
+    effect_attachRedBoneGlowsAndLight,  func_1514DB58, effect_attachArmyHelmetOutsideMolehole, effect_linkToObjectId9, effect_attachFixedPointStripToBone6, func_1514DA38,
     effect_hidePart1AndAttachEmitterWatcher,  effect_attachCharacterWatcher, effect_spawnRopeTieInDinoArena, func_1514DE88, effect_attachEffectsToLargeTank,
     /* 23: runs for every object first */
-    effect_attachActorTracker, func_1514DD2C, func_1514DD4C, func_1514DD6C, func_1514DD8C, effect_attachBone1RedLightAndGlow,
-    effect_attachEffectsToTank, beam_attachActorLights, func_1514DDAC, func_1514DDCC, func_1514DDEC, func_1514DE38,
-    func_1514DE44, effect_attachBone5LightBeam, func_1514DE0C, effect_hidePart1, effect_spawnActorEmitter, func_1514DE2C,
+    effect_attachActorTracker, effect_attachArmyHelmetInLiftTunnel, effect_attachArmyHelmetInFlameTunnel, effect_attachArmyHelmetInMachineGunNest, effect_attachArmyHelmetInCanyon, effect_attachBone1RedLightAndGlow,
+    effect_attachEffectsToTank, beam_attachActorLights, effect_attachArmyHelmetInTankFactory, effect_attachArmyHelmetInTankTunnel, effect_attachArmyHelmetInWarBoss, func_1514DE38,
+    func_1514DE44, effect_attachBone5LightBeam, effect_attachArmyHelmetInLab, effect_hidePart1, effect_spawnActorEmitter, func_1514DE2C,
     effect_hideParts4And8To10, effect_attachObjBurst, effect_attachBone2Light, effect_attachFrontendFireImpEffect, level_spawnBoltEmitter, effect_attachTrailToBone1,
     effect_attachTrailToBone2, effect_attachTrailToBone3, effect_attachPulseEffect, effect_attachModelBeamAndFlashBurst, effect_attachPerimeterEmitter, effect_spawnActorPoolEmitter,
     particle_spawnBoneBurstEmitter, level_attachDripEmitter, effect_spawnFloorPointTracker, effect_attachTrailToBone4, effect_attachSurfaceTrailWatcher,
@@ -778,7 +778,7 @@ void effect_hideParts4And8To10(Actor *obj) {
 }
 
 /** Sets obj->hiddenBones to 0x6000 and spawns PART_SET_ARMY_HELMET and PART_SET_CIGAR on `obj`.
- * With func_1514DD2C on, the player in LEVEL_W2_LIFTTUNNEL wears a green army helmet; stubbed, he has his own head (tools/dyntrace --stub func_1514DD2C, L27 vs L27+stub). Part set 0x44 (model 0x1D) is a cigar in the mouth (tools/dyntrace --gallery 55-75 L4, set 68). */
+ * With effect_attachArmyHelmetInLiftTunnel on, the player in LEVEL_W2_LIFTTUNNEL wears a green army helmet; stubbed, he has his own head (tools/dyntrace --stub effect_attachArmyHelmetInLiftTunnel, L27 vs L27+stub). Part set 0x44 (model 0x1D) is a cigar in the mouth (tools/dyntrace --gallery 55-75 L4, set 68). */
 void effect_attachArmyHelmet(Actor *obj) {
     obj->hiddenBones = 0x6000;
     collision_createPartSet(obj, PART_SET_ARMY_HELMET, 1.0f, 0);
@@ -794,35 +794,35 @@ void effect_attachGasMask(Actor *obj) {
     collision_createPartSet(obj, PART_SET_GAS_MASK, 1.0f, 0);
 }
 
-void func_1514DD2C(Actor *obj) {
+void effect_attachArmyHelmetInLiftTunnel(Actor *obj) {
     effect_attachArmyHelmet(obj);
 }
 
-void func_1514DD4C(Actor *obj) {
+void effect_attachArmyHelmetInFlameTunnel(Actor *obj) {
     effect_attachArmyHelmet(obj);
 }
 
-void func_1514DD6C(Actor *obj) {
+void effect_attachArmyHelmetInMachineGunNest(Actor *obj) {
     effect_attachArmyHelmet(obj);
 }
 
-void func_1514DD8C(Actor *obj) {
+void effect_attachArmyHelmetInCanyon(Actor *obj) {
     effect_attachArmyHelmet(obj);
 }
 
-void func_1514DDAC(Actor *obj) {
+void effect_attachArmyHelmetInTankFactory(Actor *obj) {
     effect_attachArmyHelmet(obj);
 }
 
-void func_1514DDCC(Actor *obj) {
+void effect_attachArmyHelmetInTankTunnel(Actor *obj) {
     effect_attachArmyHelmet(obj);
 }
 
-void func_1514DDEC(Actor *obj) {
+void effect_attachArmyHelmetInWarBoss(Actor *obj) {
     effect_attachArmyHelmet(obj);
 }
 
-void func_1514DE0C(Actor *obj) {
+void effect_attachArmyHelmetInLab(Actor *obj) {
     effect_attachArmyHelmet(obj);
 }
 
@@ -835,7 +835,7 @@ void func_1514DE38(Actor *obj) {
 void func_1514DE44(Actor *obj) {
 }
 
-void func_1514DE50(Actor *obj) {
+void effect_attachArmyHelmetOutsideMolehole(Actor *obj) {
     if (gTaskDoneBits[0x11] & 8) { // low byte of gTaskDoneBits[0x10]
         effect_attachArmyHelmet(obj);
     }
@@ -844,7 +844,7 @@ void func_1514DE50(Actor *obj) {
 void func_1514DE88(Actor *obj) {
 }
 
-void func_1514DE94(Actor *obj) {
+void effect_attachHelmetLamp(Actor *obj) {
     ModelAttachment *part;
 
     light_createBeam(obj, 12, &gBone12BeamStart, &gBone12BeamEnd, 0.008333000354f, 2, 300,

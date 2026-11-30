@@ -5,13 +5,13 @@
 
 /*
  * This unit's .data and .bss, by their place between game/Mp/MpGame/mpgame's and game/Hud/PlayerOverlay/playeroverlay's: no function
- * here reads them. D_80087358 is read by the hand-written script_runTask (game/Script/ScriptInterp/scriptinterp.s);
+ * here reads them. gScriptOperandSlots is read by the hand-written script_runTask (game/Script/ScriptInterp/scriptinterp.s);
  * gLinkGroupCount and gLinkGroups by the link-group functions at the end of game/Mp/MpGame/mpgame (player_loadLinkGroups
  * in game/Player/LinkGroups/linkgroups fills them).
  */
 u8 D_80087350[5] = { 0, 2, 4, 6, 8 }; /* not referenced */
 /* 40 bytes: gLinkGroupCount follows at 0x80087380 */
-u8 D_80087358[40] = {
+u8 gScriptOperandSlots[40] = {
     1, 4, 4, 4, 4, 4, 3, 3, 3, 4, 4, 4, 4, 4, 3, 2, 3, 3, 4, 4, 4, 4, 4, 4, 2, 2, 2, 2, 1, 4, 4,
 };
 u32 gLinkGroupCount = 0;  /* number of groups in gLinkGroups */

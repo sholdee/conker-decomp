@@ -830,7 +830,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
             break;
         case 1:
-            func_1514DE94(obj);
+            effect_attachHelmetLamp(obj);
             break;
         case 2:
             obj->mv->env_suit = 1;

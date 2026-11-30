@@ -30,5 +30,5 @@ void screen_resetEffects(void) {
         gIrisTracking[i] = 0;
     }
     gLetterbox = NULL;
-    D_800DDE38 = 0;
+    gLevelOpeningMode = 0;
 }

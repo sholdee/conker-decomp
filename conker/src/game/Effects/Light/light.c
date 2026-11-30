@@ -500,7 +500,7 @@ s32 light_isActorLive(Actor *actor, Actor *exclude) {
     return 1;
 }
 
-LightEffect *func_1516127C(PointLight *light, u8 owner, s32 list) {
+LightEffect *light_createPulseBase50(PointLight *light, u8 owner, s32 list) {
     LightEffect *effect;
     LightEffectHeader header;
     LightPulse pulse;
@@ -523,7 +523,7 @@ LightEffect *func_1516127C(PointLight *light, u8 owner, s32 list) {
     return effect;
 }
 
-LightEffect *func_15161334(PointLight *light, u8 owner, s32 list) {
+LightEffect *light_createJitterMid20(PointLight *light, u8 owner, s32 list) {
     LightEffect *effect;
     LightEffectHeader header;
     LightJitter jitter;
@@ -569,7 +569,7 @@ LightEffect *light_createMounted(PointLight *light, u8 owner, s32 list) {
     return effect;
 }
 
-LightEffect *func_15161494(PointLight *light, u8 owner, s32 list) {
+LightEffect *light_createPulseBase127(PointLight *light, u8 owner, s32 list) {
     LightEffect *effect;
     LightEffectHeader header;
     LightPulse pulse;
@@ -591,7 +591,7 @@ LightEffect *func_15161494(PointLight *light, u8 owner, s32 list) {
     return effect;
 }
 
-LightEffect *func_15161540(PointLight *light, u8 owner, s32 list) {
+LightEffect *light_createPulseBase28(PointLight *light, u8 owner, s32 list) {
     LightEffect *effect;
     LightEffectHeader header;
     LightPulse pulse;
@@ -879,7 +879,7 @@ void light_handleActorEvent(LightEffect *effect, ActorEvent *event, u8 eventId) 
     }
 }
 
-LightEffect *func_15162034(PointLight *light, u8 owner, s32 list) {
+LightEffect *light_createJitterMid22(PointLight *light, u8 owner, s32 list) {
     LightEffect *effect;
     LightEffectHeader header;
     LightJitter jitter;

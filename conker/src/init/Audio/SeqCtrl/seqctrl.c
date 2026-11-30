@@ -127,7 +127,7 @@ void audio_ctrlSustain(N_ALCSPlayer *seqp, N_ALEvent *event, s32 chan, s32 arg3)
 }
 
 /* Controller 0x41: the top bit of the channel's fxmix. */
-void func_1001A224(N_ALCSPlayer *seqp, N_ALEvent *event, s32 chan, s32 arg3) {
+void audio_ctrlFxMixTopBit(N_ALCSPlayer *seqp, N_ALEvent *event, s32 chan, s32 arg3) {
     N_ALVoiceState *vs;
 
     seqp->chanState[chan].fxmix = (seqp->chanState[chan].fxmix & 0x7F) | (arg3 << 7);
@@ -142,7 +142,7 @@ void func_1001A224(N_ALCSPlayer *seqp, N_ALEvent *event, s32 chan, s32 arg3) {
 void audio_ctrlFxMix(N_ALCSPlayer *seqp, N_ALEvent *event, s32 chan, s32 arg3) {
     arg3 = arg3 & 0x7F;
     seqp->chanState[chan].fxmix = (seqp->chanState[chan].fxmix & 0x80) | arg3;
-    func_1001A224(seqp, event, chan, seqp->chanState[chan].fxmix >> 7);
+    audio_ctrlFxMixTopBit(seqp, event, chan, seqp->chanState[chan].fxmix >> 7);
 }
 
 /* Controller 0x5C: the aux bus of the channel's new voices. */
@@ -293,7 +293,7 @@ CSPCtrlHandler gCspCtrlHandlers[0x5D + 4] = {
     /* 0x34 */ NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
     /* 0x3C */ NULL, NULL, NULL, NULL,
     /* 0x40 */ audio_ctrlSustain,
-    /* 0x41 */ func_1001A224,
+    /* 0x41 */ audio_ctrlFxMixTopBit,
     /* 0x42 */ NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
     /* 0x4A */ NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
     /* 0x52 */ NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,

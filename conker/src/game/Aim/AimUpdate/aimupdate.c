@@ -1677,7 +1677,7 @@ static u8 gAimPassScaleBones[] = { 1, 4, 14, 18, 22 }; /* per aim pass: the bone
  * For object type 0x22: scales bone gAimPassScaleBones[gAimPass] by 1 + unk20A / 64 in x and z (the inverse for
  * every pass after the first), keeping its translation.
  */
-/* Aim callback [3] of the handler table after D_80088580; 0x22 is MODEL_MARVIN_THE_MOUSE (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
+/* Aim callback [3] of the handler table after gAnimQuatLerpFrac; 0x22 is MODEL_MARVIN_THE_MOUSE (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
 void aim_widenMouse(void) {
     Actor *obj;
     f32 (*bone)[4];

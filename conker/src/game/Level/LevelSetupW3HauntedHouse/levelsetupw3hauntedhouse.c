@@ -18,5 +18,5 @@ void level_setupW3HauntedHouse(void) {
     gW3HauntedHouseTexScrolls[2] = flamethrower_addObjectTexScroll(gfx_findObjectById(250), D_80090310, 1, -1, 0, 0, 0);
     gW3HauntedHouseTexScrolls[3] = flamethrower_addObjectTexScroll(gfx_findObjectById(249), D_80090310, 1, -1, 0, 0, 0);
     collision_selectMap(0);
-    D_800D9A40 = collision_findZoneLeaf(0x1500, 0x700);
+    gHauntedHouseHiddenZone = collision_findZoneLeaf(0x1500, 0x700);
 }

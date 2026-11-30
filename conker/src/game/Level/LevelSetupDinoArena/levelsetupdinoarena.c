@@ -28,7 +28,7 @@ void level_initBounceRecords(void) {
 }
 
 void level_addUvWobbleDinoArena(void) {
-    texture_addUvWobble(D_800917B8, 0, 0xAD, 0x75);
+    texture_addUvWobble(gUvWobbleTexId, 0, 0xAD, 0x75);
 }
 
 void level_setupDinoArena(void) {

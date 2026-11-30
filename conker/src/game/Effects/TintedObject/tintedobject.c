@@ -114,7 +114,7 @@ void effect_advanceTexAnimClock(s32 arg0) {
     }
 }
 
-static TextureFrameTables gTexAnimFrameTables = { D_80090230, D_80090244 };
+static TextureFrameTables gTexAnimFrameTables = { gTexFrameTable0, gTexFrameTable1 };
 
 /* Binds six animated textures to segments 2-7, texture i showing frame (clock + 13 * i) % 5;
  * the last two come from the second frame table. */
@@ -201,7 +201,7 @@ void effect_useHeldItem(Actor *obj, s32 action) {
  * spent more than 10 frames over 75 units high, it dies when the player lands or it is in water. Finally it
  * plays its movement sound and runs actor_checkDeath.
  */
-void func_150D7928(Actor *obj) {
+void effect_updateRideableActor(Actor *obj) {
     f32 angleOffset;
     u8 playerIndex;
     f32 speed;

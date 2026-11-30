@@ -527,7 +527,7 @@ s32 actor_runDeathEffect(Actor *actor) {
         break;
     case MODEL_TEDIFUNKIN_U47_ICBM:
     case 0x83:
-        func_151A6C90(actor, 0xFF, 1);
+        effect_spawnMissileExplosion(actor, 0xFF, 1);
         break;
     case MODEL_TNT_IMP:
         effect_spawnScorchExplosion(actor, 0xFF, 1);

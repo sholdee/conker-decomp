@@ -182,7 +182,7 @@ extern f32 *gLetterbox;
 extern u8 gIrisStyles[4];
 extern u8 gIrisScripted[4];
 extern s32 gFadeDurations[4];
-extern u8 D_800DDE38;
+extern u8 gLevelOpeningMode;
 extern u8 gIrisTracking[4];
 extern u8 gCutsceneIrisOn;
 extern f32 *gCutsceneIrisClosure;

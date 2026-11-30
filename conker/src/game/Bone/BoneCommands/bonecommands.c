@@ -33,7 +33,7 @@ void bone_buildCommands(GameCommand *commands, s32 index) {
             cursor = effect_emitFacingCommand(commands, index);
             break;
         case MODEL_REAGAN:
-            cursor = func_150F1B48(commands, index);
+            cursor = effect_buildReaganCommands(commands, index);
             break;
         case MODEL_MACHINE_GUN_TURRET:
             cursor = bone_buildMachineGunTurretCommands(commands, index);
@@ -194,7 +194,7 @@ void bone_updateObject(s32 index) {
             bone_lowerBones(&movement_obj[index], 10, 11);
             break;
         case MODEL_REAGAN:
-            func_150F1A00(&movement_obj[index]);
+            effect_pulseReaganBone62(&movement_obj[index]);
             break;
         case MODEL_HANGING_METAL_BOX:
             effect_pinHangingCrateBone1(&movement_obj[index]);

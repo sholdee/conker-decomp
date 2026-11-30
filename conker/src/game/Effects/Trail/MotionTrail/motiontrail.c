@@ -158,7 +158,7 @@ Gfx *trail_drawMotionTrail(MotionTrail *trail, Gfx *gfx, s16 view) {
             points = trail->points;
             tex = math_getTextureFrameId(0, params->motion.texture, 0, 2);
             if (tex != gCachedTextureId) {
-                gTrailTexture.addr = D_80091564[params->motion.texture];
+                gTrailTexture.addr = gTrailTexIds[params->motion.texture];
                 gfx = sprite_loadTexture(gfx, &gTrailTexture, 0, 0, 0, 0, 2, 0x100, 0x100, (params->motion.flags & 0x80) ? 0x3E : 3);
                 gCachedTextureId = tex;
             }

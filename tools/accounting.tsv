@@ -271,8 +271,8 @@ alHeapDBAlloc	0x10012844	140	init	c		build/src/libultra/audio/heap.c.o
 alSeqFileNew	0x100128D0	100	init	c		build/src/libultra/audio/bnkf.c.o
 alBnkfNew	0x10012934	244	init	c		build/src/libultra/audio/bnkf.c.o
 _bnkfPatchBank	0x10012A28	348	init	c		build/src/libultra/audio/bnkf.c.o
-func_10012B84	0x10012B84	76	init	c		build/src/libultra/audio/bnkf.c.o
-func_10012BD0	0x10012BD0	140	init	c		build/src/libultra/audio/bnkf.c.o
+audio_patchPercussionSound	0x10012B84	76	init	c		build/src/libultra/audio/bnkf.c.o
+audio_patchInstSounds	0x10012BD0	140	init	c		build/src/libultra/audio/bnkf.c.o
 _bnkfPatchSound	0x10012C5C	160	init	c		build/src/libultra/audio/bnkf.c.o
 _bnkfPatchWaveTable	0x10012CFC	132	init	c		build/src/libultra/audio/bnkf.c.o
 _depth2Cents	0x10012D80	132	init	c		build/src/libultra/audio/osc.c.o
@@ -351,7 +351,7 @@ audio_ctrlLowPassGain	0x10019ED8	96	init	c		build/src/init/Audio/SeqCtrl/seqctrl
 audio_ctrlLowPassKey	0x10019F38	96	init	c		build/src/init/Audio/SeqCtrl/seqctrl.c.o
 func_10019F98	0x10019F98	152	init	c		build/src/init/Audio/SeqCtrl/seqctrl.c.o
 audio_ctrlSustain	0x1001A030	500	init	c		build/src/init/Audio/SeqCtrl/seqctrl.c.o
-func_1001A224	0x1001A224	212	init	c		build/src/init/Audio/SeqCtrl/seqctrl.c.o
+audio_ctrlFxMixTopBit	0x1001A224	212	init	c		build/src/init/Audio/SeqCtrl/seqctrl.c.o
 audio_ctrlFxMix	0x1001A2F8	164	init	c		build/src/init/Audio/SeqCtrl/seqctrl.c.o
 audio_ctrlFxBus	0x1001A39C	68	init	c		build/src/init/Audio/SeqCtrl/seqctrl.c.o
 audio_ctrlMp3Bank	0x1001A3E0	28	init	c		build/src/init/Audio/SeqCtrl/seqctrl.c.o
@@ -683,20 +683,20 @@ flare_resetFlares	0x15009150	128	game	c		build/src/game/Flare/FlareReset/flarere
 light_reset	0x150091D0	268	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_applyZones	0x150092DC	88	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_applyZone	0x15009334	676	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
-func_150095D8	0x150095D8	40	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
-func_15009600	0x15009600	40	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
+light_cbPulseBase50	0x150095D8	40	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
+light_cbJitterMid20	0x15009600	40	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 func_15009628	0x15009628	116	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
-func_1500969C	0x1500969C	40	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
+light_cbMounted	0x1500969C	40	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 func_150096C4	0x150096C4	124	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
-func_15009740	0x15009740	40	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
+light_cbPulseBase127	0x15009740	40	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbFlicker0	0x15009768	60	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
-func_150097A4	0x150097A4	40	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
-func_150097CC	0x150097CC	76	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
+light_cbPulseBase28	0x150097A4	40	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
+light_cbFlicker2AlphaModel	0x150097CC	76	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbLampParticle0	0x15009818	44	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbLampParticle1	0x15009844	44	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbSwingingLamps	0x15009870	36	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbFlickerSound0	0x15009894	60	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
-func_150098D0	0x150098D0	40	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
+light_cbJitterMid22	0x150098D0	40	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbColourCycle1	0x150098F8	76	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbJitter1	0x15009944	76	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbObjectCycle	0x15009990	168	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
@@ -705,8 +705,8 @@ light_cbLightning1	0x15009AA0	76	game	c		build/src/game/Lighting/LevelLights/lev
 light_cbJitter2	0x15009AEC	76	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbJitter20	0x15009B38	76	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbJitter3	0x15009B84	76	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
-func_15009BD0	0x15009BD0	172	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
-func_15009C7C	0x15009C7C	172	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
+light_cbColourAnimFollow90	0x15009BD0	172	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
+light_cbColourAnimFollow50	0x15009C7C	172	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbPulse1	0x15009D28	68	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbPulse2	0x15009D6C	68	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbJitter4	0x15009DB0	76	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
@@ -716,7 +716,7 @@ light_cbPulse3	0x15009E84	68	game	c		build/src/game/Lighting/LevelLights/levelli
 light_cbEmptyEffect	0x15009EC8	44	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbFlickerSound3	0x15009EF4	60	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbPulse4	0x15009F30	68	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
-func_15009F74	0x15009F74	180	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
+light_cbColourAnimFollow60	0x15009F74	180	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbPulse5	0x1500A028	68	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbPulse6	0x1500A06C	68	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbJitter7	0x1500A0B0	76	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
@@ -741,7 +741,7 @@ light_cbJitter17	0x1500A5A8	76	game	c		build/src/game/Lighting/LevelLights/level
 light_cbJitter18	0x1500A5F4	76	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbJitter19	0x1500A640	76	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbJitter21	0x1500A68C	76	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
-func_1500A6D8	0x1500A6D8	196	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
+light_cbSwingOnObjectByLevel	0x1500A6D8	196	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbJitter22	0x1500A79C	76	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbSwingOnObject	0x1500A7E8	224	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
 light_cbFlicker6	0x1500A8C8	60	game	c		build/src/game/Lighting/LevelLights/levellights.c.o
@@ -1445,7 +1445,7 @@ actor_stepScale	0x15053750	324	game	c		build/src/game/Actor/Movement/movement.c.
 func_15053894	0x15053894	56	game	c		build/src/game/Actor/Movement/movement.c.o
 actor_updateProjectile	0x150538CC	4108	game	c		build/src/game/Actor/Movement/movement.c.o
 actor_updateInert	0x150548D8	12	game	c		build/src/game/Actor/Movement/movement.c.o
-func_150548E4	0x150548E4	296	game	c		build/src/game/Actor/Movement/movement.c.o
+actor_triggerOwnerWhenStoodOn	0x150548E4	296	game	c		build/src/game/Actor/Movement/movement.c.o
 actor_removeAtAnimEnd	0x15054A0C	80	game	c		build/src/game/Actor/Movement/movement.c.o
 actor_removeWeaponProp	0x15054A5C	56	game	c		build/src/game/Actor/Movement/movement.c.o
 actor_updateWeaponProp	0x15054A94	1248	game	c		build/src/game/Actor/Movement/movement.c.o
@@ -1746,8 +1746,8 @@ event_spawnGroundMark0Alt	0x1506FE48	44	game	c		build/src/game/Event/TimedEvent/
 event_spawnGroundMark1Alt	0x1506FE74	44	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_spawnGroundMark2	0x1506FEA0	44	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_spawnGroundMark3	0x1506FECC	44	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
-func_1506FEF8	0x1506FEF8	44	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
-func_1506FF24	0x1506FF24	44	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
+event_callEmptyWadeStepHook0	0x1506FEF8	44	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
+event_callEmptyWadeStepHook1	0x1506FF24	44	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_spawnSparkEmitterTask	0x1506FF50	40	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_spawnBoneGroundBurst0	0x1506FF78	52	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_spawnBoneGroundBurst1	0x1506FFAC	52	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
@@ -1875,7 +1875,7 @@ event_clearRaptorScriptTimer	0x15073CB8	60	game	c		build/src/game/Event/TimedEve
 event_setBodyRadius	0x15073CF4	64	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_setBodyHeight	0x15073D34	64	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 event_detachObjectById	0x15073D74	48	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
-func_15073DA4	0x15073DA4	136	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
+event_throwKnife	0x15073DA4	136	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 func_15073E2C	0x15073E2C	120	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 func_15073EA4	0x15073EA4	120	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
 func_15073F1C	0x15073F1C	56	game	c		build/src/game/Event/TimedEvent/timedevent.c.o
@@ -2521,7 +2521,7 @@ collision_findPropsAt	0x150A6500	56	game	hasm	k	build/src/game/Collision/PropQue
 func_150A6538	0x150A6538	48	game	hasm	k	build/src/game/Collision/PropQuery/propquery.s.o
 collision_findPropsInBox	0x150A6568	404	game	hasm	d	build/src/game/Collision/PropBoxQuery/propboxquery.s.o
 func_150A66FC	0x150A66FC	100	game	hasm	d	build/src/game/Collision/PropBoxQuery/propboxquery.s.o
-func_150A6760	0x150A6760	112	game	hasm	d	build/src/game/Collision/PropBoxQuery/propboxquery.s.o
+collision_applyCameraZoneVisibility	0x150A6760	112	game	hasm	d	build/src/game/Collision/PropBoxQuery/propboxquery.s.o
 func_150A67D0	0x150A67D0	144	game	hasm	d	build/src/game/Collision/PropBoxQuery/propboxquery.s.o
 effect_drawQuadFx	0x150A6860	508	game	hasm	b,d,e,h	build/src/game/Effects/ObjectList/quadfxdraw.s.o
 effect_drawQuadFxVertices	0x150A6A5C	992	game	hasm	b,d,e,h	build/src/game/Effects/ObjectList/quadfxdraw.s.o
@@ -2567,12 +2567,12 @@ func_150A851C	0x150A851C	28	game	hasm	d,f,h	build/src/game/Anim/BoneMatrices/bon
 func_150A8538	0x150A8538	232	game	hasm	d,f,h	build/src/game/Anim/BoneMatrices/bonematrices.s.o
 func_150A8620	0x150A8620	488	game	hasm	d,f,h	build/src/game/Anim/BoneMatrices/bonematrices.s.o
 func_150A8808	0x150A8808	272	game	hasm	d,f,h	build/src/game/Anim/BoneMatrices/bonematrices.s.o
-func_150A8918	0x150A8918	60	game	hasm	c,d,h	build/src/game/Anim/BoneMtxEval/bonemtxeval.s.o
+anim_halfAngleTerms	0x150A8918	60	game	hasm	c,d,h	build/src/game/Anim/BoneMtxEval/bonemtxeval.s.o
 func_150A8954	0x150A8954	60	game	hasm	d,h	build/src/game/Anim/BoneMtxEval/bonemtxeval.s.o
 func_150A8990	0x150A8990	76	game	hasm	d,h	build/src/game/Anim/BoneMtxEval/bonemtxeval.s.o
 func_150A89DC	0x150A89DC	36	game	hasm	d,h	build/src/game/Anim/BoneMtxEval/bonemtxeval.s.o
 func_150A8A00	0x150A8A00	24	game	hasm	d,h	build/src/game/Anim/BoneMtxEval/bonemtxeval.s.o
-func_150A8A18	0x150A8A18	232	game	hasm	b,c,d,e,h	build/src/game/Anim/BoneMtxEval/bonemtxeval.s.o
+anim_decodeChannel	0x150A8A18	232	game	hasm	b,c,d,e,h	build/src/game/Anim/BoneMtxEval/bonemtxeval.s.o
 func_150A8B00	0x150A8B00	236	game	hasm	b,d,e,h	build/src/game/Anim/BoneMtxEval/bonemtxeval.s.o
 func_150A8BEC	0x150A8BEC	472	game	hasm	b,d,e,h	build/src/game/Anim/BoneMtxEval/bonemtxeval.s.o
 func_150A8DC4	0x150A8DC4	32	game	hasm	b,d,e,h	build/src/game/Anim/BoneMtxEval/bonemtxeval.s.o
@@ -2589,7 +2589,7 @@ func_150A956C	0x150A956C	368	game	hasm	d,h	build/src/game/Anim/BoneMtxEval/bonem
 func_150A96DC	0x150A96DC	680	game	hasm	d,h	build/src/game/Anim/BoneMtxEval/bonemtxeval.s.o
 math_mtxFToLInPlace	0x150A9984	392	game	hasm	e,h	build/src/game/Math/MtxFToL/mtxftol.s.o
 math_mtxRotScaleF	0x150A9B0C	304	game	hasm	h	build/src/game/Math/MtxRotScaleF/mtxrotscalef.s.o
-D_150A9C3C	0x150A9C3C	4	game	hasm	h	build/src/game/Math/MtxRotScaleF/mtxrotscalef.s.o
+gQuarterSineTableStart	0x150A9C3C	4	game	hasm	h	build/src/game/Math/MtxRotScaleF/mtxrotscalef.s.o
 gQuarterSineTable	0x150A9C40	2096	game	hasm	b,g	build/src/game/Math/TriBoxFace/triboxface.s.o
 math_triBoxFacePlane	0x150AA470	96	game	hasm	h	build/src/game/Math/TriBoxFace/triboxface.s.o
 math_triBoxBevel2D	0x150AA4D0	216	game	hasm	c,h	build/src/game/Math/TriBoxBevel/triboxbevel.s.o
@@ -2648,7 +2648,7 @@ func_150ACE08	0x150ACE08	188	game	hasm	b,d,h	build/src/game/Collision/RayWorld/r
 func_150ACEC4	0x150ACEC4	928	game	hasm	b,d,h	build/src/game/Collision/RayWorld/rayworld.s.o
 func_150AD264	0x150AD264	144	game	hasm	b,d,h	build/src/game/Collision/RayWorld/rayworld.s.o
 func_150AD2F4	0x150AD2F4	112	game	hasm	b,d,h	build/src/game/Collision/RayWorld/rayworld.s.o
-func_150AD364	0x150AD364	900	game	hasm	c,d,h	build/src/game/Collision/RayWorld/rayworld.s.o
+collision_testRayMapTri	0x150AD364	900	game	hasm	c,d,h	build/src/game/Collision/RayWorld/rayworld.s.o
 func_150AD6E8	0x150AD6E8	104	game	hasm	d,h	build/src/game/Collision/RayWorld/rayworld.s.o
 func_150AD750	0x150AD750	32	game	hasm	d,h	build/src/game/Collision/RayWorld/rayworld.s.o
 debug_fatalTrap	0x150AD770	16	game	hasm	b,g	build/src/game/Debug/FatalTrap/fataltrap.s.o
@@ -2666,12 +2666,12 @@ math_randomFloat	0x150ADA68	100	game	hasm	b	build/src/game/Math/Rand64/rand64.s.
 math_seedRandom	0x150ADACC	36	game	hasm	b	build/src/game/Math/Rand64/rand64.s.o
 script_runTask	0x150ADAF0	1544	game	hasm	b	build/src/game/Script/ScriptInterp/scriptinterp.s.o
 script_callStartHandler	0x150AE0F8	156	game	hasm	k	build/src/game/Script/ScriptInterp/scriptinterp.s.o
-func_150AE194	0x150AE194	28	game	hasm	h	build/src/game/Script/ScriptInterp/scriptinterp.s.o
-func_150AE1B0	0x150AE1B0	16	game	hasm	s	build/src/game/Script/ScriptInterp/scriptinterp.s.o
-func_150AE1C0	0x150AE1C0	28	game	hasm	b	build/src/game/Script/ScriptInterp/scriptinterp.s.o
-func_150AE1DC	0x150AE1DC	24	game	hasm	b	build/src/game/Script/ScriptInterp/scriptinterp.s.o
-func_150AE1F4	0x150AE1F4	64	game	hasm	b	build/src/game/Script/ScriptInterp/scriptinterp.s.o
-func_150AE234	0x150AE234	76	game	hasm	b	build/src/game/Script/ScriptInterp/scriptinterp.s.o
+script_builtinRandom	0x150AE194	28	game	hasm	h	build/src/game/Script/ScriptInterp/scriptinterp.s.o
+script_builtinFrameSteps	0x150AE1B0	16	game	hasm	s	build/src/game/Script/ScriptInterp/scriptinterp.s.o
+script_builtinFixMul	0x150AE1C0	28	game	hasm	b	build/src/game/Script/ScriptInterp/scriptinterp.s.o
+script_builtinFixDiv	0x150AE1DC	24	game	hasm	b	build/src/game/Script/ScriptInterp/scriptinterp.s.o
+script_builtinCountUp	0x150AE1F4	64	game	hasm	b	build/src/game/Script/ScriptInterp/scriptinterp.s.o
+script_builtinCountDown	0x150AE234	76	game	hasm	b	build/src/game/Script/ScriptInterp/scriptinterp.s.o
 script_exitTask	0x150AE280	32	game	hasm	d,g	build/src/game/Script/TaskExit/taskexit.s.o
 collision_updateWobble	0x150AE2A0	188	game	c		build/src/game/Collision/WobbleQuad/wobblequad.c.o
 func_150AE35C	0x150AE35C	16	game	c		build/src/game/Collision/WobbleQuad/wobblequad.c.o
@@ -2809,7 +2809,7 @@ camera_levelHookBarnOutside	0x150BB700	96	game	c		build/src/game/Camera/LevelHoo
 effect_spawnCheeseParticle	0x150BB760	1020	game	c		build/src/game/Effects/ParticleBursts/particlebursts.c.o
 effect_spawnCheeseBreakUp	0x150BBB5C	2348	game	c		build/src/game/Effects/ParticleBursts/particlebursts.c.o
 effect_spawnCheeseFallBreakUp	0x150BC488	1844	game	c		build/src/game/Effects/ParticleBursts/particlebursts.c.o
-func_150BCBBC	0x150BCBBC	1020	game	c		build/src/game/Effects/ParticleBursts/particlebursts.c.o
+effect_throwCheeseParticle	0x150BCBBC	1020	game	c		build/src/game/Effects/ParticleBursts/particlebursts.c.o
 effect_bounceOnGround	0x150BCFB8	184	game	c		build/src/game/Effects/ParticleBursts/particlebursts.c.o
 func_150BD070	0x150BD070	1744	game	c		build/src/game/Effects/ParticleBursts/particlebursts.c.o
 effect_emitSquareEdgeSegmentTrails	0x150BD740	532	game	c		build/src/game/Effects/SegmentTrail/segmenttrail.c.o
@@ -2874,7 +2874,7 @@ particle_updateBomb	0x150C3230	836	game	c		build/src/game/Particle/SprayObjects/
 particle_updateRolling	0x150C3574	1056	game	c		build/src/game/Particle/SprayObjects/sprayobjects.c.o
 func_150C3994	0x150C3994	948	game	c		build/src/game/Particle/SprayObjects/sprayobjects.c.o
 particle_decodeTamperAddress	0x150C3D48	20	game	c		build/src/game/Particle/SprayObjects/sprayobjects.c.o
-func_150C3D5C	0x150C3D5C	964	game	c		build/src/game/Particle/SprayObjects/sprayobjects.c.o
+particle_spawnLavaBallBurst	0x150C3D5C	964	game	c		build/src/game/Particle/SprayObjects/sprayobjects.c.o
 effect_spawnPulseEffect	0x150C4120	900	game	c		build/src/game/Effects/PulseEffect/pulseeffect.c.o
 effect_updatePulseEffect	0x150C44A4	1588	game	c		build/src/game/Effects/PulseEffect/pulseeffect.c.o
 effect_freePulseParticle	0x150C4AD8	48	game	c		build/src/game/Effects/PulseEffect/pulseeffect.c.o
@@ -3088,7 +3088,7 @@ effect_handleTintMessageGreenOnly	0x150D758C	164	game	c		build/src/game/Effects/
 effect_advanceTexAnimClock	0x150D7630	44	game	c		build/src/game/Effects/TintedObject/tintedobject.c.o
 effect_bindAnimatedTextures	0x150D765C	308	game	c		build/src/game/Effects/TintedObject/tintedobject.c.o
 effect_useHeldItem	0x150D7790	408	game	c		build/src/game/Effects/TintedObject/tintedobject.c.o
-func_150D7928	0x150D7928	2440	game	c		build/src/game/Effects/TintedObject/tintedobject.c.o
+effect_updateRideableActor	0x150D7928	2440	game	c		build/src/game/Effects/TintedObject/tintedobject.c.o
 attach_emptyLevelUpdateHookBoilerRoom	0x150D82B0	12	game	c		build/src/game/Attach/TextureScroll/texturescroll.c.o
 attach_hookScrollTexH	0x150D82BC	284	game	c		build/src/game/Attach/TextureScroll/texturescroll.c.o
 attach_hookScrollTexV	0x150D83D8	440	game	c		build/src/game/Attach/TextureScroll/texturescroll.c.o
@@ -3161,7 +3161,7 @@ effect_spawnDripDrop	0x150E03F8	512	game	c		build/src/game/Effects/MaterialScrol
 effect_fadeByCameraDistance	0x150E05F8	224	game	c		build/src/game/Effects/MaterialScroll/materialscroll.c.o
 effect_spawnSlotBoneBeam	0x150E06D8	408	game	c		build/src/game/Effects/MaterialScroll/materialscroll.c.o
 effect_spawnScorchExplosion	0x150E0870	880	game	c		build/src/game/Effects/SplashBurst/splashburst.c.o
-func_150E0BE0	0x150E0BE0	432	game	c		build/src/game/Effects/SplashBurst/splashburst.c.o
+effect_updatePushableActor	0x150E0BE0	432	game	c		build/src/game/Effects/SplashBurst/splashburst.c.o
 effect_levelHook12	0x150E0D90	720	game	c		build/src/game/Effects/PropEmitter/propemitter.c.o
 effect_spawnPropEmitter	0x150E1060	236	game	c		build/src/game/Effects/PropEmitter/propemitter.c.o
 effect_updatePropEmitter	0x150E114C	1060	game	c		build/src/game/Effects/PropEmitter/propemitter.c.o
@@ -3243,7 +3243,7 @@ effect_attachDriftEmitter	0x150EA500	204	game	c		build/src/game/Effects/Oscillat
 effect_spawnDriftParticle	0x150EA5CC	788	game	c		build/src/game/Effects/Oscillator/oscillator.c.o
 effect_levelUpdateDistantTracers	0x150EA8E0	36	game	c		build/src/game/Effects/Oscillator/oscillator.c.o
 effect_onProjectileHitObject	0x150EA904	64	game	c		build/src/game/Effects/Oscillator/oscillator.c.o
-func_150EA944	0x150EA944	460	game	c		build/src/game/Effects/Oscillator/oscillator.c.o
+effect_updateFastFadingTumblingProp	0x150EA944	460	game	c		build/src/game/Effects/Oscillator/oscillator.c.o
 effect_spawnGroundFlashes	0x150EAB10	788	game	c		build/src/game/Effects/GroundFlash/groundflash.c.o
 effect_updateGroundFlash	0x150EAE24	300	game	c		build/src/game/Effects/GroundFlash/groundflash.c.o
 effect_getAltFootPos	0x150EAF50	224	game	c		build/src/game/Effects/BoneGroundHit/bonegroundhit.c.o
@@ -3312,9 +3312,9 @@ beam_updateTrailEmitter	0x150F1170	1160	game	c		build/src/game/Beam/AimedBeam/ai
 beam_trailEmitterMessage	0x150F15F8	140	game	c		build/src/game/Beam/AimedBeam/aimedbeam.c.o
 beam_actorBoundMessage	0x150F1684	88	game	c		build/src/game/Beam/AimedBeam/aimedbeam.c.o
 beam_spawnMuzzleBurst	0x150F16DC	804	game	c		build/src/game/Beam/AimedBeam/aimedbeam.c.o
-func_150F1A00	0x150F1A00	328	game	c		build/src/game/Effects/ActorExplosion/actorexplosion.c.o
-func_150F1B48	0x150F1B48	360	game	c		build/src/game/Effects/ActorExplosion/actorexplosion.c.o
-func_150F1CB0	0x150F1CB0	96	game	c		build/src/game/Effects/ActorExplosion/actorexplosion.c.o
+effect_pulseReaganBone62	0x150F1A00	328	game	c		build/src/game/Effects/ActorExplosion/actorexplosion.c.o
+effect_buildReaganCommands	0x150F1B48	360	game	c		build/src/game/Effects/ActorExplosion/actorexplosion.c.o
+effect_setReaganSwapTextures	0x150F1CB0	96	game	c		build/src/game/Effects/ActorExplosion/actorexplosion.c.o
 effect_spawnActorExplosion	0x150F1D10	992	game	c		build/src/game/Effects/ActorExplosion/actorexplosion.c.o
 effect_levelUpdateRandomSounds	0x150F20F0	320	game	c		build/src/game/Effects/ActorExplosion/actorexplosion.c.o
 effect_spawnImpactBurstNearBone	0x150F2230	160	game	c		build/src/game/Effects/ActorExplosion/actorexplosion.c.o
@@ -3335,7 +3335,7 @@ particle_onBoneBurstParticleEvent	0x150F31D4	64	game	c		build/src/game/Particle/
 particle_updateBoneBurstParticle	0x150F3214	360	game	c		build/src/game/Particle/BoneBurst/boneburst.c.o
 particle_buildBoneBurstQuad	0x150F337C	52	game	c		build/src/game/Particle/BoneBurst/boneburst.c.o
 particle_cullObjectByCameraZ	0x150F33B0	72	game	c		build/src/game/Particle/BoneBurst/boneburst.c.o
-func_150F33F8	0x150F33F8	168	game	c		build/src/game/Particle/BoneBurst/boneburst.c.o
+particle_updateHauntedHouseHiddenZone	0x150F33F8	168	game	c		build/src/game/Particle/BoneBurst/boneburst.c.o
 player_getFlyingAnimSpeed	0x150F34A0	84	game	c		build/src/game/Player/FlyControl/flycontrol.c.o
 player_updateFlying	0x150F34F4	3836	game	c		build/src/game/Player/FlyControl/flycontrol.c.o
 camera_levelHookHorrorIntro	0x150F43F0	384	game	c		build/src/game/Camera/LevelHookHorrorIntro/levelhookhorrorintro.c.o
@@ -3615,7 +3615,7 @@ view_reapplyClipPlanes	0x1510B51C	220	game	c		build/src/game/View/Projection/pro
 view_buildProjection	0x1510B5F8	152	game	c		build/src/game/View/Projection/projection.c.o
 view_updateMatrices	0x1510B690	292	game	c		build/src/game/View/Projection/projection.c.o
 view_emitRspSetup	0x1510B7B4	420	game	c		build/src/game/View/Projection/projection.c.o
-func_1510B958	0x1510B958	120	game	c		build/src/game/View/Projection/projection.c.o
+view_setFrustumSlopes	0x1510B958	120	game	c		build/src/game/View/Projection/projection.c.o
 view_buildWorldDisplayList	0x1510B9D0	1424	game	c		build/src/game/View/Projection/projection.c.o
 texture_findTexVerts	0x1510BF60	1356	game	c		build/src/game/Texture/UvWobble/uvwobble.c.o
 texture_addUvWobble	0x1510C4AC	1020	game	c		build/src/game/Texture/UvWobble/uvwobble.c.o
@@ -4288,20 +4288,20 @@ effect_hidePart1	0x1514DC84	20	game	c		build/src/game/Effects/ActorAttachments/a
 effect_hideParts4And8To10	0x1514DC98	20	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 effect_attachArmyHelmet	0x1514DCAC	72	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 effect_attachGasMask	0x1514DCF4	56	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
-func_1514DD2C	0x1514DD2C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
-func_1514DD4C	0x1514DD4C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
-func_1514DD6C	0x1514DD6C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
-func_1514DD8C	0x1514DD8C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
-func_1514DDAC	0x1514DDAC	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
-func_1514DDCC	0x1514DDCC	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
-func_1514DDEC	0x1514DDEC	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
-func_1514DE0C	0x1514DE0C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
+effect_attachArmyHelmetInLiftTunnel	0x1514DD2C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
+effect_attachArmyHelmetInFlameTunnel	0x1514DD4C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
+effect_attachArmyHelmetInMachineGunNest	0x1514DD6C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
+effect_attachArmyHelmetInCanyon	0x1514DD8C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
+effect_attachArmyHelmetInTankFactory	0x1514DDAC	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
+effect_attachArmyHelmetInTankTunnel	0x1514DDCC	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
+effect_attachArmyHelmetInWarBoss	0x1514DDEC	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
+effect_attachArmyHelmetInLab	0x1514DE0C	32	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 func_1514DE2C	0x1514DE2C	12	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 func_1514DE38	0x1514DE38	12	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 func_1514DE44	0x1514DE44	12	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
-func_1514DE50	0x1514DE50	56	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
+effect_attachArmyHelmetOutsideMolehole	0x1514DE50	56	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 func_1514DE88	0x1514DE88	12	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
-func_1514DE94	0x1514DE94	316	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
+effect_attachHelmetLamp	0x1514DE94	316	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 effect_linkToObjectId9	0x1514DFD0	60	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 effect_attachBone6GlowAndBone5Trail	0x1514E00C	392	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
 effect_attachNarrowBone6GlowAndBone5Trail	0x1514E194	392	game	c		build/src/game/Effects/ActorAttachments/actorattachments.c.o
@@ -4544,11 +4544,11 @@ light_followActor	0x15160B74	360	game	c		build/src/game/Effects/Light/light.c.o
 light_createBeam	0x15160CDC	340	game	c		build/src/game/Effects/Light/light.c.o
 light_updateBeam	0x15160E30	1032	game	c		build/src/game/Effects/Light/light.c.o
 light_isActorLive	0x15161238	68	game	c		build/src/game/Effects/Light/light.c.o
-func_1516127C	0x1516127C	184	game	c		build/src/game/Effects/Light/light.c.o
-func_15161334	0x15161334	212	game	c		build/src/game/Effects/Light/light.c.o
+light_createPulseBase50	0x1516127C	184	game	c		build/src/game/Effects/Light/light.c.o
+light_createJitterMid20	0x15161334	212	game	c		build/src/game/Effects/Light/light.c.o
 light_createMounted	0x15161408	140	game	c		build/src/game/Effects/Light/light.c.o
-func_15161494	0x15161494	172	game	c		build/src/game/Effects/Light/light.c.o
-func_15161540	0x15161540	184	game	c		build/src/game/Effects/Light/light.c.o
+light_createPulseBase127	0x15161494	172	game	c		build/src/game/Effects/Light/light.c.o
+light_createPulseBase28	0x15161540	184	game	c		build/src/game/Effects/Light/light.c.o
 light_createFlicker	0x151615F8	216	game	c		build/src/game/Effects/Light/light.c.o
 light_sendEvent	0x151616D0	68	game	c		build/src/game/Effects/Light/light.c.o
 light_destroyAttached	0x15161714	44	game	c		build/src/game/Effects/Light/light.c.o
@@ -4565,7 +4565,7 @@ light_updateSeqTrack	0x15161A68	956	game	c		build/src/game/Effects/Light/light.c
 light_createAtActor	0x15161E24	264	game	c		build/src/game/Effects/Light/light.c.o
 light_updateAtActor	0x15161F2C	32	game	c		build/src/game/Effects/Light/light.c.o
 light_handleActorEvent	0x15161F4C	232	game	c		build/src/game/Effects/Light/light.c.o
-func_15162034	0x15162034	220	game	c		build/src/game/Effects/Light/light.c.o
+light_createJitterMid22	0x15162034	220	game	c		build/src/game/Effects/Light/light.c.o
 light_startColourCycle	0x15162110	168	game	c		build/src/game/Effects/Light/light.c.o
 light_updateColourCycle	0x151621B8	572	game	c		build/src/game/Effects/Light/light.c.o
 light_createColourCycle	0x151623F4	284	game	c		build/src/game/Effects/Light/light.c.o
@@ -4689,8 +4689,8 @@ text_clampBoxToView	0x1516D0CC	524	game	c		build/src/game/Text/TextBox/textbox.c
 func_1516D2D8	0x1516D2D8	8	game	c		build/src/game/Text/TextBox/textbox.c.o
 text_removeBox	0x1516D2E0	72	game	c		build/src/game/Text/TextBox/textbox.c.o
 text_closeBoxSkipPages	0x1516D328	80	game	c		build/src/game/Text/TextBox/textbox.c.o
-text_closeBoxAfterPage	0x1516D378	76	game	c		build/src/game/Text/TextBox/textbox.c.o
-text_closeBoxNow	0x1516D3C4	60	game	c		build/src/game/Text/TextBox/textbox.c.o
+text_advancePage	0x1516D378	76	game	c		build/src/game/Text/TextBox/textbox.c.o
+text_advancePageNow	0x1516D3C4	60	game	c		build/src/game/Text/TextBox/textbox.c.o
 particle_tickStyleEmitterTimers	0x1516D400	232	game	c		build/src/game/Particle/StyleParticle/styleparticle.c.o
 particle_newStyleParticle	0x1516D4E8	400	game	c		build/src/game/Particle/StyleParticle/styleparticle.c.o
 particle_updateStyleParticle	0x1516D678	192	game	c		build/src/game/Particle/StyleParticle/styleparticle.c.o
@@ -4700,7 +4700,7 @@ particle_updateSpriteEmitter	0x1516DB90	3048	game	c		build/src/game/Particle/Sty
 particle_spawnEmitterFollowingPos	0x1516E778	340	game	c		build/src/game/Particle/StyleParticle/styleparticle.c.o
 particle_updateStyleColorRamp	0x1516E8CC	992	game	c		build/src/game/Particle/StyleParticle/styleparticle.c.o
 particle_updateStylePulse	0x1516ECAC	188	game	c		build/src/game/Particle/StyleParticle/styleparticle.c.o
-func_1516ED68	0x1516ED68	364	game	c		build/src/game/Particle/StyleParticle/styleparticle.c.o
+particle_spawnFireImpEmitter	0x1516ED68	364	game	c		build/src/game/Particle/StyleParticle/styleparticle.c.o
 particle_spawnThrottledEmitter	0x1516EED4	336	game	c		build/src/game/Particle/StyleParticle/styleparticle.c.o
 particle_updateStyleDrift	0x1516F024	412	game	c		build/src/game/Particle/StyleParticle/styleparticle.c.o
 func_1516F1C0	0x1516F1C0	312	game	c		build/src/game/Particle/StyleParticle/styleparticle.c.o
@@ -5246,7 +5246,7 @@ effect_destroyZoneEmitter	0x151A6B10	44	game	c		build/src/game/Particle/RegionEm
 effect_freeZoneEmitter	0x151A6B3C	44	game	c		build/src/game/Particle/RegionEmitter/regionemitter.c.o
 particle_hitActorWithFireInZone	0x151A6B68	112	game	c		build/src/game/Particle/RegionEmitter/regionemitter.c.o
 effect_findZoneEffect	0x151A6BD8	184	game	c		build/src/game/Particle/RegionEmitter/regionemitter.c.o
-func_151A6C90	0x151A6C90	624	game	c		build/src/game/Effects/DebrisBurst/debrisburst.c.o
+effect_spawnMissileExplosion	0x151A6C90	624	game	c		build/src/game/Effects/DebrisBurst/debrisburst.c.o
 blood_spawnDebris	0x151A6F00	1260	game	c		build/src/game/Effects/BloodDebris/blooddebris.c.o
 blood_dropDebrisTrail	0x151A73EC	80	game	c		build/src/game/Effects/BloodDebris/blooddebris.c.o
 blood_onDebrisFloorHit	0x151A743C	468	game	c		build/src/game/Effects/BloodDebris/blooddebris.c.o
@@ -5313,7 +5313,7 @@ effect_destroyLoopSound	0x151AB788	80	game	c		build/src/game/Effects/ActorTasks/
 effect_freeLoopSound	0x151AB7D8	80	game	c		build/src/game/Effects/ActorTasks/actortasks.c.o
 effect_watcherStartFootSplashes	0x151AB828	44	game	c		build/src/game/Effects/ActorTasks/actortasks.c.o
 effect_startPlayerDripEmitter	0x151AB854	204	game	c		build/src/game/Effects/ActorTasks/actortasks.c.o
-func_151AB920	0x151AB920	16	game	c		build/src/game/Effects/ActorTasks/actortasks.c.o
+effect_emptyWadeStepHook	0x151AB920	16	game	c		build/src/game/Effects/ActorTasks/actortasks.c.o
 effect_spawnSparkEmitterTask	0x151AB930	152	game	c		build/src/game/Effects/ActorTasks/actortasks.c.o
 effect_updateSparkEmitterTask	0x151AB9C8	908	game	c		build/src/game/Effects/ActorTasks/actortasks.c.o
 effect_emitterTaskMessage	0x151ABD54	172	game	c		build/src/game/Effects/ActorTasks/actortasks.c.o
@@ -5412,13 +5412,13 @@ rope_freeEffect	0x151B4C98	56	game	c		build/src/game/Effects/HoltenRope/holtenro
 blood_attachBleedDrip	0x151B4CD0	380	game	c		build/src/game/Effects/BloodEmitters/bloodemitters.c.o
 blood_emitBleedDrop	0x151B4E4C	88	game	c		build/src/game/Effects/BloodEmitters/bloodemitters.c.o
 blood_spawnBleedDrop	0x151B4EA4	316	game	c		build/src/game/Effects/BloodEmitters/bloodemitters.c.o
-func_151B4FE0	0x151B4FE0	196	game	c		build/src/game/Effects/BloodEmitters/bloodemitters.c.o
+blood_attachPreyDrip	0x151B4FE0	196	game	c		build/src/game/Effects/BloodEmitters/bloodemitters.c.o
 func_151B50A4	0x151B50A4	80	game	c		build/src/game/Effects/BloodEmitters/bloodemitters.c.o
 func_151B50F4	0x151B50F4	332	game	c		build/src/game/Effects/BloodEmitters/bloodemitters.c.o
 beam_spawnWavyBeam	0x151B5240	232	game	c		build/src/game/Beam/WavyBeam/wavybeam.c.o
 beam_drawWavyBeam	0x151B5328	1908	game	c		build/src/game/Beam/WavyBeam/wavybeam.c.o
 beam_wavyBeamMessage	0x151B5A9C	260	game	c		build/src/game/Beam/WavyBeam/wavybeam.c.o
-func_151B5BA0	0x151B5BA0	80	game	c		build/src/game/Effects/SpawnEmitterHook/spawnemitterhook.c.o
+effect_attachRaptorPreyDrip	0x151B5BA0	80	game	c		build/src/game/Effects/SpawnEmitterHook/spawnemitterhook.c.o
 particle_spawnSoundPulse	0x151B5BF0	668	game	c		build/src/game/Particle/SoundPulse/soundpulse.c.o
 func_151B5E8C	0x151B5E8C	8	game	c		build/src/game/Particle/SoundPulse/soundpulse.c.o
 particle_updateSoundPulse	0x151B5E94	312	game	c		build/src/game/Particle/SoundPulse/soundpulse.c.o
@@ -5749,8 +5749,8 @@ trail_broadcastActorGone	0x151D747C	52	game	c		build/src/game/Effects/Trail/Anch
 trail_attachToBone	0x151D74B0	136	game	c		build/src/game/Effects/Trail/AnchoredTrail/anchoredtrail.c.o
 trail_onBoneAnchorMessage	0x151D7538	140	game	c		build/src/game/Effects/Trail/AnchoredTrail/anchoredtrail.c.o
 trail_updateBoneAnchor	0x151D75C4	352	game	c		build/src/game/Effects/Trail/AnchoredTrail/anchoredtrail.c.o
-func_151D7724	0x151D7724	76	game	c		build/src/game/Effects/Trail/AnchoredTrail/anchoredtrail.c.o
-func_151D7770	0x151D7770	44	game	c		build/src/game/Effects/Trail/AnchoredTrail/anchoredtrail.c.o
+trail_checkCarlAndQuentinAnchor	0x151D7724	76	game	c		build/src/game/Effects/Trail/AnchoredTrail/anchoredtrail.c.o
+trail_checkDonWeasoAnchor	0x151D7770	44	game	c		build/src/game/Effects/Trail/AnchoredTrail/anchoredtrail.c.o
 trail_checkAnchorInWater	0x151D779C	44	game	c		build/src/game/Effects/Trail/AnchoredTrail/anchoredtrail.c.o
 trail_detachAnchoredTrail	0x151D77C8	104	game	c		build/src/game/Effects/Trail/AnchoredTrail/anchoredtrail.c.o
 trail_spawnAnchoredTrail	0x151D7830	252	game	c		build/src/game/Effects/Trail/AnchoredTrail/anchoredtrail.c.o
@@ -5790,18 +5790,18 @@ particle_spawnSteamParticle	0x151D9014	992	game	c		build/src/game/Particle/Steam
 particle_updateSteamParticle	0x151D93F4	92	game	c		build/src/game/Particle/Steam/steam.c.o
 particle_wobbleSteamSize	0x151D9450	228	game	c		build/src/game/Particle/Steam/steam.c.o
 particle_steamFloorHit	0x151D9534	628	game	c		build/src/game/Particle/Steam/steam.c.o
-func_151D97A8	0x151D97A8	120	game	c		build/src/game/Particle/Steam/steam.c.o
-func_151D9820	0x151D9820	88	game	c		build/src/game/Particle/Steam/steam.c.o
-func_151D9878	0x151D9878	88	game	c		build/src/game/Particle/Steam/steam.c.o
-func_151D98D0	0x151D98D0	72	game	c		build/src/game/Particle/Steam/steam.c.o
-func_151D9918	0x151D9918	72	game	c		build/src/game/Particle/Steam/steam.c.o
-func_151D9960	0x151D9960	104	game	c		build/src/game/Particle/Steam/steam.c.o
-func_151D99C8	0x151D99C8	88	game	c		build/src/game/Particle/Steam/steam.c.o
-func_151D9A20	0x151D9A20	72	game	c		build/src/game/Particle/Steam/steam.c.o
-func_151D9A68	0x151D9A68	88	game	c		build/src/game/Particle/Steam/steam.c.o
-func_151D9AC0	0x151D9AC0	28	game	c		build/src/game/Particle/Steam/steam.c.o
-func_151D9ADC	0x151D9ADC	88	game	c		build/src/game/Particle/Steam/steam.c.o
-func_151D9B34	0x151D9B34	88	game	c		build/src/game/Particle/Steam/steam.c.o
+particle_pickKind0SplatTexture	0x151D97A8	120	game	c		build/src/game/Particle/Steam/steam.c.o
+particle_pickKind3SplatTexture	0x151D9820	88	game	c		build/src/game/Particle/Steam/steam.c.o
+particle_pickKind1SplatTexture	0x151D9878	88	game	c		build/src/game/Particle/Steam/steam.c.o
+particle_pickKind2SplatTexture	0x151D98D0	72	game	c		build/src/game/Particle/Steam/steam.c.o
+particle_pickKind4SplatTexture	0x151D9918	72	game	c		build/src/game/Particle/Steam/steam.c.o
+particle_pickKind5SplatTexture	0x151D9960	104	game	c		build/src/game/Particle/Steam/steam.c.o
+particle_pickKind6SplatTexture	0x151D99C8	88	game	c		build/src/game/Particle/Steam/steam.c.o
+particle_pickKind7SplatTexture	0x151D9A20	72	game	c		build/src/game/Particle/Steam/steam.c.o
+particle_pickKind9SplatTexture	0x151D9A68	88	game	c		build/src/game/Particle/Steam/steam.c.o
+particle_pickKind10SplatTexture	0x151D9AC0	28	game	c		build/src/game/Particle/Steam/steam.c.o
+particle_pickKind11SplatTexture	0x151D9ADC	88	game	c		build/src/game/Particle/Steam/steam.c.o
+particle_pickKind12SplatTexture	0x151D9B34	88	game	c		build/src/game/Particle/Steam/steam.c.o
 particle_spawnKindEmitter	0x151D9B8C	804	game	c		build/src/game/Particle/Steam/steam.c.o
 particle_updateDripEffect	0x151D9EB0	272	game	c		build/src/game/Particle/Steam/steam.c.o
 particle_spawnKindSplash	0x151D9FC0	204	game	c		build/src/game/Particle/Steam/steam.c.o
@@ -5921,7 +5921,7 @@ hud_drawNumber	0x151EADFC	624	game	c		build/src/game/Hud/HudOverlay/hudoverlay.c
 hud_drawSinglePlayerHud	0x151EB06C	2244	game	c		build/src/game/Hud/HudOverlay/hudoverlay.c.o
 hud_drawResults	0x151EB930	60	game	c		build/src/game/Hud/HudOverlay/hudoverlay.c.o
 hud_drawFadingMessage	0x151EB96C	484	game	c		build/src/game/Hud/HudOverlay/hudoverlay.c.o
-func_151EBB50	0x151EBB50	1576	game	c		build/src/game/Hud/HudOverlay/hudoverlay.c.o
+hud_drawStartupScene	0x151EBB50	1576	game	c		build/src/game/Hud/HudOverlay/hudoverlay.c.o
 func_151EC178	0x151EC178	120	game	c		build/src/game/Hud/HudOverlay/hudoverlay.c.o
 hud_drawDemoScreen	0x151EC1F0	504	game	c		build/src/game/Hud/HudOverlay/hudoverlay.c.o
 hud_drawMenuOverlay	0x151EC3E8	608	game	c		build/src/game/Hud/HudOverlay/hudoverlay.c.o

@@ -399,7 +399,7 @@ void particle_updateBomb(Actor *obj);
 void particle_updateRolling(Actor *obj);
 void func_150C3994(Actor *obj);
 s32 particle_decodeTamperAddress(s32 value);
-void func_150C3D5C(Actor *obj);
+void particle_spawnLavaBallBurst(Actor *obj);
 
 /* game/Particle/WatcherEmitter/watcheremitter.c */
 /* The objects an emitter keeps alive; each clears its own slot when it is destroyed. */
@@ -960,8 +960,8 @@ void particle_onBoneBurstParticleEvent(BoneBurstParticle *particle, s32 event, u
 s32 particle_updateBoneBurstParticle(BoneBurstParticle *particle);
 void particle_buildBoneBurstQuad(BoneBurstParticle *particle, s16 viewport);
 void particle_cullObjectByCameraZ(WorldObject *obj);
-void func_150F33F8(s32 player);
-extern ZoneNode *D_800D9A40; // zone at (0x1500, 0x700); func_150F33F8 sets its unk0 bits per player
+void particle_updateHauntedHouseHiddenZone(s32 player);
+extern ZoneNode *gHauntedHouseHiddenZone; // zone at (0x1500, 0x700); particle_updateHauntedHouseHiddenZone sets its unk0 bits per player
 
 /* game/Player/FlyControl/flycontrol.c */
 f32 player_getFlyingAnimSpeed(Actor *obj, f32 pitch);
@@ -1925,7 +1925,7 @@ void particle_updateSpriteEmitter(SpriteEmitter *obj);
    game/Cutscene/SeqEvents/seqevents.c, which was compiled with an s8 texture. */
 s32 particle_updateStyleColorRamp(StyleParticle *particle);
 s32 particle_updateStylePulse(StyleParticle *particle);
-void func_1516ED68(s32 object, s32 duration, u8 owner, s32 list);
+void particle_spawnFireImpEmitter(s32 object, s32 duration, u8 owner, s32 list);
 void particle_spawnThrottledEmitter(s32 object, s32 threshold, u8 owner, s32 list);
 s32 particle_updateStyleDrift(StyleParticle *particle);
 void func_1516F1C0(s32 object, s32 duration, u8 owner, s32 list);
@@ -2865,7 +2865,7 @@ void particle_freeViewBuffers(void *slots);
 /* game/Particle/Steam/steam.c */
 extern u8 gLevelEffectKind;              /* the effect kind of the current context (particle_getContextEffectKind) */
 extern u8 (*gKindParticleTexturePickers[13])(void); /* texture id pickers by effect kind */
-extern u8 (*D_8008FD04[13])(void); /* a second picker table by effect kind */
+extern u8 (*gKindSplatTexturePickers[13])(void); /* a second picker table by effect kind */
 /* Data of a particle_startSteamEffect effect: wobbles its scale and keeps spawning particle_spawnKindSprite particles. */
 typedef struct {
     u8 phaseX;
@@ -2954,18 +2954,18 @@ u8 particle_pickKind12Texture(void);
 s32 particle_updateSteamParticle(SteamParticle *particle, Vec3f *prevPos);
 s32 particle_wobbleSteamSize(SteamParticle *particle, Vec3f *prevPos);
 u8 particle_steamFloorHit(SteamParticle *particle, Vec3f *prevPos);
-u8 func_151D97A8(void);
-u8 func_151D9820(void);
-u8 func_151D9878(void);
-u8 func_151D98D0(void);
-u8 func_151D9918(void);
-u8 func_151D9960(void);
-u8 func_151D99C8(void);
-u8 func_151D9A20(void);
-u8 func_151D9A68(void);
-u8 func_151D9AC0(void);
-u8 func_151D9ADC(void);
-u8 func_151D9B34(void);
+u8 particle_pickKind0SplatTexture(void);
+u8 particle_pickKind3SplatTexture(void);
+u8 particle_pickKind1SplatTexture(void);
+u8 particle_pickKind2SplatTexture(void);
+u8 particle_pickKind4SplatTexture(void);
+u8 particle_pickKind5SplatTexture(void);
+u8 particle_pickKind6SplatTexture(void);
+u8 particle_pickKind7SplatTexture(void);
+u8 particle_pickKind9SplatTexture(void);
+u8 particle_pickKind10SplatTexture(void);
+u8 particle_pickKind11SplatTexture(void);
+u8 particle_pickKind12SplatTexture(void);
 void particle_spawnKindEmitter(u8 kind, f32 size, u8 alpha, void *tri, Vec3f *pos, s16 lifetime, u8 arg6, u8 lit, u8 withDrip, u8 owner,
                    s32 list);
 void particle_updateDripEffect(DripEffect *effect);

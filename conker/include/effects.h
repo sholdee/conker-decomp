@@ -1825,7 +1825,7 @@ typedef struct TrailMotion {
     /* 0x10 */ f32 gravity;
     /* 0x14 */ f32 unk14;
     /* 0x18 */ u8 flags;
-    /* 0x19 */ u8 texture;          /* index into D_80091564 */
+    /* 0x19 */ u8 texture;          /* index into gTrailTexIds */
     /* 0x1A */ u8 shade;            /* passed with alpha to math_pickPrimColour / math_pickEnvColour */
     /* 0x1B */ u8 alpha;            /* faded by trail_fadeKind2Trail */
     /* 0x1C */ s16 fadeStart;       /* (flags & 0x40) once the trail's life is below this, alpha = min(alpha, life * fadeRate) */

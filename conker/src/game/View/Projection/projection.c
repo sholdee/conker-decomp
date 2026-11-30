@@ -190,7 +190,7 @@ Gfx *view_emitRspSetup(Gfx *gfx, s32 view) {
 }
 
 /* Sets gFrustumSlopeX/E4 to unk64/unk68 offset by how far the frustum FOV is below the view FOV (1 - frustum/fov). */
-void func_1510B958(s32 view) {
+void view_setFrustumSlopes(s32 view) {
     RenderView *rv;
 
     rv = &gRenderViews[view];

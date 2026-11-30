@@ -169,7 +169,7 @@ s32 player_getSpawnPoint(s32 playerIndex, s32 spawnIndex, s32 useLink, s16 *outP
                 }
             }
         } else if (useLink && gSpawnPoints[spawnIndex].link == 0) {
-            D_800DDE38 = 2;
+            gLevelOpeningMode = 2;
         }
         outCameraEye->x = gSpawnPoints[j].cameraEye.x;
         outCameraEye->y = gSpawnPoints[j].cameraEye.y;

@@ -4954,7 +4954,7 @@ void actor_updateTypeAnims(void) {
                 movement_obj[i].swapTexture[0] = 0xD;
             }
         } else if (id == MODEL_REAGAN) {
-            func_150F1CB0(&movement_obj[i]);
+            effect_setReaganSwapTextures(&movement_obj[i]);
         } else if ((id == MODEL_MIGHTY_POO) && (done[9] == 0)) {
             actor_scrollTypeTexture(id, 4, 0, -2, 0, 0);
             actor_scrollTypeTexture(id, 0x13B, 0, -2, 0, 0);

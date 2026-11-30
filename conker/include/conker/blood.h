@@ -306,7 +306,7 @@ void blood_sprayFromBone(Actor *, u8, u8, s32);
 BloodDrip *blood_attachBleedDrip(Actor *actor, u8 owner, s32 list);
 void blood_emitBleedDrop(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, BloodDrip *emitter);
 void blood_spawnBleedDrop(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 kind, u8 owner);
-BloodDrip *func_151B4FE0(Actor *actor, u8 owner, s32 list);
+BloodDrip *blood_attachPreyDrip(Actor *actor, u8 owner, s32 list);
 void func_151B50A4(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, BloodDrip *emitter);
 void func_151B50F4(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 owner);
 

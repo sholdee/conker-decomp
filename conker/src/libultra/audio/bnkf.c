@@ -45,14 +45,14 @@ void _bnkfPatchBank(ALBank *bank, s32 offset, s32 table, s32 arg3) {
 
     if (bank->percussion != NULL) {
         bank->percussion = (ALInstrument *)((u8 *)bank->percussion + offset);
-        func_10012B84(bank->percussion, arg3);
+        audio_patchPercussionSound(bank->percussion, arg3);
     }
 
     for (i = 0; i < bank->instCount; i ++) {
         if (bank->instArray[i] != NULL) {
             if (i == 0) {
                 bank->instArray[i] = (ALInstrument *)((u8 *)bank->instArray[i] + offset);
-                func_10012BD0(bank->instArray[i], arg3);
+                audio_patchInstSounds(bank->instArray[i], arg3);
             } else {
                 tmp = (arg3 & -8) << 5;
                 bank->instArray[i] = (ALInstrument *)((u8 *)bank->instArray[i] + tmp);
@@ -62,7 +62,7 @@ void _bnkfPatchBank(ALBank *bank, s32 offset, s32 table, s32 arg3) {
 }
 
 /* Relocates the first sound of a percussion instrument. */
-void func_10012B84(ALInstrument *inst, s32 arg1) {
+void audio_patchPercussionSound(ALInstrument *inst, s32 arg1) {
     if (inst->flags) {
         return;
     }
@@ -72,7 +72,7 @@ void func_10012B84(ALInstrument *inst, s32 arg1) {
 }
 
 /* Relocates every sound of an instrument. */
-void func_10012BD0(ALInstrument *inst, s32 arg1) {
+void audio_patchInstSounds(ALInstrument *inst, s32 arg1) {
     s32 i;
 
     if (inst->flags != 0) {

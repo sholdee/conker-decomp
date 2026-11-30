@@ -25,8 +25,8 @@ glabel script_runTask
     /* DAFD0 150ADB20 E7BE0040 */  swc1       $f30, 0x40($sp)
     /* DAFD4 150ADB24 00808025 */  or         $s0, $a0, $zero
     /* DAFD8 150ADB28 AFB50018 */  sw         $s5, 0x18($sp)
-    /* DAFDC 150ADB2C 3C03800D */  lui        $v1, %hi(D_800D3860)
-    /* DAFE0 150ADB30 24633860 */  addiu      $v1, $v1, %lo(D_800D3860)
+    /* DAFDC 150ADB2C 3C03800D */  lui        $v1, %hi(gScriptStack)
+    /* DAFE0 150ADB30 24633860 */  addiu      $v1, $v1, %lo(gScriptStack)
     /* DAFE4 150ADB34 AFB40014 */  sw         $s4, 0x14($sp)
     /* DAFE8 150ADB38 247517FC */  addiu      $s5, $v1, 0x17FC
     /* DAFEC 150ADB3C AFB2000C */  sw         $s2, 0xC($sp)
@@ -46,8 +46,8 @@ glabel script_runTask
     /* DB024 150ADB74 8C630000 */  lw         $v1, 0x0($v1)
     /* DB028 150ADB78 3C01800D */  lui        $at, %hi(gScriptCmdWordCount)
     /* DB02C 150ADB7C AC203840 */  sw         $zero, %lo(gScriptCmdWordCount)($at)
-    /* DB030 150ADB80 3C09800D */  lui        $t1, %hi(D_800D3844)
-    /* DB034 150ADB84 25293844 */  addiu      $t1, $t1, %lo(D_800D3844)
+    /* DB030 150ADB80 3C09800D */  lui        $t1, %hi(gScriptPushCount)
+    /* DB034 150ADB84 25293844 */  addiu      $t1, $t1, %lo(gScriptPushCount)
     /* DB038 150ADB88 00600008 */  jr         $v1
     /* DB03C 150ADB8C AD200000 */   sw        $zero, 0x0($t1)
   glabel .L150ADB90_game_data
@@ -70,8 +70,8 @@ glabel script_runTask
     /* DB070 150ADBC0 01448821 */  addu       $s1, $t2, $a0
   .L150ADBC4:
     /* DB074 150ADBC4 96240000 */  lhu        $a0, 0x0($s1)
-    /* DB078 150ADBC8 3C038008 */  lui        $v1, %hi(D_80087358)
-    /* DB07C 150ADBCC 24637358 */  addiu      $v1, $v1, %lo(D_80087358)
+    /* DB078 150ADBC8 3C038008 */  lui        $v1, %hi(gScriptOperandSlots)
+    /* DB07C 150ADBCC 24637358 */  addiu      $v1, $v1, %lo(gScriptOperandSlots)
     /* DB080 150ADBD0 26310002 */  addiu      $s1, $s1, 0x2
     /* DB084 150ADBD4 00807825 */  or         $t7, $a0, $zero
     /* DB088 150ADBD8 3084003F */  andi       $a0, $a0, 0x3F
@@ -236,8 +236,8 @@ glabel script_runTask
   .L150ADE04:
     /* DB2B4 150ADE04 00042080 */  sll        $a0, $a0, 2
   .L150ADE08:
-    /* DB2B8 150ADE08 3C038009 */  lui        $v1, %hi(D_80088628)
-    /* DB2BC 150ADE0C 24638628 */  addiu      $v1, $v1, %lo(D_80088628)
+    /* DB2B8 150ADE08 3C038009 */  lui        $v1, %hi(gScriptOpHandlers)
+    /* DB2BC 150ADE0C 24638628 */  addiu      $v1, $v1, %lo(gScriptOpHandlers)
     /* DB2C0 150ADE10 00641821 */  addu       $v1, $v1, $a0
     /* DB2C4 150ADE14 8C630000 */  lw         $v1, 0x0($v1)
     /* DB2C8 150ADE18 96240000 */  lhu        $a0, 0x0($s1)
@@ -385,11 +385,11 @@ glabel script_runTask
   .globl .L150ADF88  /* a data table (jump table of the interpreter) points here */
   .L150ADF88:
     /* DB438 150ADF88 22B5FFFC */  addi       $s5, $s5, -0x4 /* handwritten instruction */
-    /* DB43C 150ADF8C 3C0B800D */  lui        $t3, %hi(D_800D3844)
-    /* DB440 150ADF90 8D6B3844 */  lw         $t3, %lo(D_800D3844)($t3)
+    /* DB43C 150ADF8C 3C0B800D */  lui        $t3, %hi(gScriptPushCount)
+    /* DB440 150ADF90 8D6B3844 */  lw         $t3, %lo(gScriptPushCount)($t3)
     /* DB444 150ADF94 256B0001 */  addiu      $t3, $t3, 0x1
-    /* DB448 150ADF98 3C01800D */  lui        $at, %hi(D_800D3844)
-    /* DB44C 150ADF9C AC2B3844 */  sw         $t3, %lo(D_800D3844)($at)
+    /* DB448 150ADF98 3C01800D */  lui        $at, %hi(gScriptPushCount)
+    /* DB44C 150ADF9C AC2B3844 */  sw         $t3, %lo(gScriptPushCount)($at)
     /* DB450 150ADFA0 24010002 */  addiu      $at, $zero, 0x2
     /* DB454 150ADFA4 14A10003 */  bne        $a1, $at, .L150ADFB4
     /* DB458 150ADFA8 00000000 */   nop
@@ -400,21 +400,21 @@ glabel script_runTask
     /* DB468 150ADFB8 AEAA0000 */   sw        $t2, 0x0($s5)
   .globl .L150ADFBC  /* a data table (jump table of the interpreter) points here */
   .L150ADFBC:
-    /* DB46C 150ADFBC 3C0B800D */  lui        $t3, %hi(D_800D3844)
-    /* DB470 150ADFC0 8D6B3844 */  lw         $t3, %lo(D_800D3844)($t3)
+    /* DB46C 150ADFBC 3C0B800D */  lui        $t3, %hi(gScriptPushCount)
+    /* DB470 150ADFC0 8D6B3844 */  lw         $t3, %lo(gScriptPushCount)($t3)
     /* DB474 150ADFC4 3C01800D */  lui        $at, %hi(gScriptCmdWordCount)
     /* DB478 150ADFC8 AC2B3840 */  sw         $t3, %lo(gScriptCmdWordCount)($at)
     /* DB47C 150ADFCC 24010006 */  addiu      $at, $zero, 0x6
     /* DB480 150ADFD0 54A10015 */  bnel       $a1, $at, .L150AE028
     /* DB484 150ADFD4 22B5FFFC */   addi      $s5, $s5, -0x4 /* handwritten instruction */
     /* DB488 150ADFD8 02A02025 */  or         $a0, $s5, $zero
-    /* DB48C 150ADFDC 3C038009 */  lui        $v1, %hi(D_800886A4)
-    /* DB490 150ADFE0 246386A4 */  addiu      $v1, $v1, %lo(D_800886A4)
+    /* DB48C 150ADFDC 3C038009 */  lui        $v1, %hi(gScriptBuiltins)
+    /* DB490 150ADFE0 246386A4 */  addiu      $v1, $v1, %lo(gScriptBuiltins)
     /* DB494 150ADFE4 000A5080 */  sll        $t2, $t2, 2
     /* DB498 150ADFE8 006A1821 */  addu       $v1, $v1, $t2
     /* DB49C 150ADFEC 8C630000 */  lw         $v1, 0x0($v1)
-    /* DB4A0 150ADFF0 3C09800D */  lui        $t1, %hi(D_800D3844)
-    /* DB4A4 150ADFF4 25293844 */  addiu      $t1, $t1, %lo(D_800D3844)
+    /* DB4A0 150ADFF0 3C09800D */  lui        $t1, %hi(gScriptPushCount)
+    /* DB4A4 150ADFF4 25293844 */  addiu      $t1, $t1, %lo(gScriptPushCount)
     /* DB4A8 150ADFF8 27BDFFF8 */  addiu      $sp, $sp, -0x8
     /* DB4AC 150ADFFC 0060F809 */  jalr       $v1
     /* DB4B0 150AE000 AD200000 */   sw        $zero, 0x0($t1)
@@ -429,8 +429,8 @@ glabel script_runTask
     /* DB4D4 150AE024 AD2D0000 */   sw        $t5, 0x0($t1)
   .L150AE028:
     /* DB4D8 150AE028 AEB10000 */  sw         $s1, 0x0($s5)
-    /* DB4DC 150AE02C 3C01800D */  lui        $at, %hi(D_800D3844)
-    /* DB4E0 150AE030 AC203844 */  sw         $zero, %lo(D_800D3844)($at)
+    /* DB4DC 150AE02C 3C01800D */  lui        $at, %hi(gScriptPushCount)
+    /* DB4E0 150AE030 AC203844 */  sw         $zero, %lo(gScriptPushCount)($at)
     /* DB4E4 150AE034 01408825 */  or         $s1, $t2, $zero
     /* DB4E8 150AE038 1000FEE2 */  b          .L150ADBC4
     /* DB4EC 150AE03C 02308821 */   addu      $s1, $s1, $s0
@@ -457,13 +457,13 @@ glabel script_runTask
     /* DB528 150AE078 22B50004 */  addi       $s5, $s5, 0x4 /* handwritten instruction */
     /* DB52C 150AE07C 8EB10000 */  lw         $s1, 0x0($s5)
     /* DB530 150AE080 22B50004 */  addi       $s5, $s5, 0x4 /* handwritten instruction */
-    /* DB534 150AE084 3C03800D */  lui        $v1, %hi(D_800D3860)
-    /* DB538 150AE088 24633860 */  addiu      $v1, $v1, %lo(D_800D3860)
+    /* DB534 150AE084 3C03800D */  lui        $v1, %hi(gScriptStack)
+    /* DB538 150AE088 24633860 */  addiu      $v1, $v1, %lo(gScriptStack)
     /* DB53C 150AE08C 3C01800D */  lui        $at, %hi(gScriptCmdWordCount)
     /* DB540 150AE090 AC203840 */  sw         $zero, %lo(gScriptCmdWordCount)($at)
     /* DB544 150AE094 246917FC */  addiu      $t1, $v1, 0x17FC
-    /* DB548 150AE098 3C03800D */  lui        $v1, %hi(D_800D3844)
-    /* DB54C 150AE09C 24633844 */  addiu      $v1, $v1, %lo(D_800D3844)
+    /* DB548 150AE098 3C03800D */  lui        $v1, %hi(gScriptPushCount)
+    /* DB54C 150AE09C 24633844 */  addiu      $v1, $v1, %lo(gScriptPushCount)
     /* DB550 150AE0A0 02A9082A */  slt        $at, $s5, $t1
     /* DB554 150AE0A4 1420FEC7 */  bnez       $at, .L150ADBC4
     /* DB558 150AE0A8 AC600000 */   sw        $zero, 0x0($v1)
@@ -538,7 +538,7 @@ glabel script_callStartHandler
     /* DB63C 150AE18C 03E00008 */  jr         $ra
     /* DB640 150AE190 27BD0010 */   addiu     $sp, $sp, 0x10
 
-glabel func_150AE194
+glabel script_builtinRandom
     /* DB644 150AE194 03E0B825 */  or         $s7, $ra, $zero
     /* DB648 150AE198 0D42B688 */  jal        math_random
     /* DB64C 150AE19C 8C8A0000 */   lw        $t2, 0x0($a0)
@@ -547,13 +547,13 @@ glabel func_150AE194
     /* DB658 150AE1A8 03E00008 */  jr         $ra
     /* DB65C 150AE1AC 00001010 */   mfhi      $v0
 
-glabel func_150AE1B0
+glabel script_builtinFrameSteps
     /* DB660 150AE1B0 3C0A800C */  lui        $t2, %hi(gFrameSteps)
     /* DB664 150AE1B4 254AE9A0 */  addiu      $t2, $t2, %lo(gFrameSteps)
     /* DB668 150AE1B8 03E00008 */  jr         $ra
     /* DB66C 150AE1BC 91420000 */   lbu       $v0, 0x0($t2)
 
-glabel func_150AE1C0
+glabel script_builtinFixMul
     /* DB670 150AE1C0 8C8A0000 */  lw         $t2, 0x0($a0)
     /* DB674 150AE1C4 8C8B0004 */  lw         $t3, 0x4($a0)
     /* DB678 150AE1C8 014B001C */  dmult      $t2, $t3
@@ -562,7 +562,7 @@ glabel func_150AE1C0
     /* DB684 150AE1D4 03E00008 */  jr         $ra
     /* DB688 150AE1D8 016A1016 */   dsrlv     $v0, $t2, $t3
 
-glabel func_150AE1DC
+glabel script_builtinFixDiv
     /* DB68C 150AE1DC 8C8A0000 */  lw         $t2, 0x0($a0)
     /* DB690 150AE1E0 8C8B0004 */  lw         $t3, 0x4($a0)
     /* DB694 150AE1E4 000A5438 */  dsll       $t2, $t2, 16
@@ -571,7 +571,7 @@ glabel func_150AE1DC
     /* DB6A0 150AE1F0 00001012 */   mflo      $v0
 
 /* Handwritten function */
-glabel func_150AE1F4
+glabel script_builtinCountUp
     /* DB6A4 150AE1F4 8C8A0000 */  lw         $t2, 0x0($a0)
     /* DB6A8 150AE1F8 01405825 */  or         $t3, $t2, $zero
     /* DB6AC 150AE1FC 3C0C800C */  lui        $t4, %hi(gFrameSteps)
@@ -592,7 +592,7 @@ glabel func_150AE1F4
     /* DB6E0 150AE230 01601025 */   or        $v0, $t3, $zero
 
 /* Handwritten function */
-glabel func_150AE234
+glabel script_builtinCountDown
     /* DB6E4 150AE234 8C8A0000 */  lw         $t2, 0x0($a0)
     /* DB6E8 150AE238 01405825 */  or         $t3, $t2, $zero
     /* DB6EC 150AE23C 3C0C800C */  lui        $t4, %hi(gFrameSteps)
@@ -652,7 +652,7 @@ glabel jtbl_8008860C
     /* 22D0E0 80088620 150ADDB4 */ .word .L150ADDB4_game_data
     /* 22D0E4 80088624 150ADD88 */ .word .L150ADD88_game_data
 
-glabel D_80088628
+glabel gScriptOpHandlers
     /* 22D0E8 80088628 00000000 */ .word 0x00000000
     /* 22D0EC 8008862C 150ADE24 */ .word .L150ADE24
     /* 22D0F0 80088630 150ADE30 */ .word .L150ADE30
@@ -685,7 +685,7 @@ glabel D_80088628
     /* 22D15C 8008869C 150ADED0 */ .word .L150ADED0
     /* 22D160 800886A0 150ADEE4 */ .word .L150ADEE4
 
-glabel D_800886A4
+glabel gScriptBuiltins
     /* 22D164 800886A4 1509DD10 */ .word script_alwaysTrue0
     /* 22D168 800886A8 1509DD20 */ .word script_alwaysTrue1
     /* 22D16C 800886AC 1509DD30 */ .word script_alwaysTrue2
@@ -693,12 +693,12 @@ glabel D_800886A4
     /* 22D174 800886B4 150AE108 */ .word .L150AE108
     /* 22D178 800886B8 150AE118 */ .word .L150AE118
     /* 22D17C 800886BC 150AE12C */ .word .L150AE12C
-    /* 22D180 800886C0 150AE194 */ .word func_150AE194
-    /* 22D184 800886C4 150AE1B0 */ .word func_150AE1B0
-    /* 22D188 800886C8 150AE1F4 */ .word func_150AE1F4
-    /* 22D18C 800886CC 150AE234 */ .word func_150AE234
-    /* 22D190 800886D0 150AE1C0 */ .word func_150AE1C0
-    /* 22D194 800886D4 150AE1DC */ .word func_150AE1DC
+    /* 22D180 800886C0 150AE194 */ .word script_builtinRandom
+    /* 22D184 800886C4 150AE1B0 */ .word script_builtinFrameSteps
+    /* 22D188 800886C8 150AE1F4 */ .word script_builtinCountUp
+    /* 22D18C 800886CC 150AE234 */ .word script_builtinCountDown
+    /* 22D190 800886D0 150AE1C0 */ .word script_builtinFixMul
+    /* 22D194 800886D4 150AE1DC */ .word script_builtinFixDiv
     /* 22D198 800886D8 1509DD40 */ .word script_alwaysTrue13
     /* 22D19C 800886DC 00000000 */ .word 0x00000000
 
@@ -706,7 +706,7 @@ glabel D_800886A4
 
 glabel gScriptCmdWordCount
     /* 800D3840 */ .space 0x4
-glabel D_800D3844
+glabel gScriptPushCount
     /* 800D3844 */ .space 0x4
 glabel gScriptResult
     /* 800D3848 */ .space 0x4
@@ -714,6 +714,6 @@ glabel D_800D384C
     /* 800D384C */ .space 0xC
 glabel gScriptSavedSp
     /* 800D3858 */ .space 0x8
-glabel D_800D3860
+glabel gScriptStack
     /* 800D3860 */ .space 0x6000
     .balign 16

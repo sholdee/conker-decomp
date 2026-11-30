@@ -14,12 +14,12 @@ glabel anim_buildBoneMatrices
     /* D5688 150A81D8 8C840000 */  lw         $a0, 0x0($a0)
     /* D568C 150A81DC 3C018009 */  lui        $at, %hi(gAnimMtxCursor)
     /* D5690 150A81E0 AC248540 */  sw         $a0, %lo(gAnimMtxCursor)($at)
-    /* D5694 150A81E4 3C018009 */  lui        $at, %hi(D_80088558)
-    /* D5698 150A81E8 AC208558 */  sw         $zero, %lo(D_80088558)($at)
+    /* D5694 150A81E4 3C018009 */  lui        $at, %hi(gAnimRootMotionEnd)
+    /* D5698 150A81E8 AC208558 */  sw         $zero, %lo(gAnimRootMotionEnd)($at)
     /* D569C 150A81EC 3C018009 */  lui        $at, %hi(gAnimQuatLerpNext)
     /* D56A0 150A81F0 AC208564 */  sw         $zero, %lo(gAnimQuatLerpNext)($at)
-    /* D56A4 150A81F4 3C018009 */  lui        $at, %hi(D_80088560)
-    /* D56A8 150A81F8 AC208560 */  sw         $zero, %lo(D_80088560)($at)
+    /* D56A4 150A81F4 3C018009 */  lui        $at, %hi(gAnimRootMotionAtEnd)
+    /* D56A8 150A81F8 AC208560 */  sw         $zero, %lo(gAnimRootMotionAtEnd)($at)
     /* D56AC 150A81FC 10C0FFE8 */  beqz       $a2, anim_copyRootMtx
     /* D56B0 150A8200 00000000 */   nop
     /* D56B4 150A8204 84CB003C */  lh         $t3, 0x3C($a2)
@@ -61,37 +61,37 @@ glabel anim_buildBoneMatrices
     /* D5740 150A8290 01695821 */  addu       $t3, $t3, $t1
     /* D5744 150A8294 27A9FF00 */  addiu      $t1, $sp, -0x100
     /* D5748 150A8298 012B4823 */  subu       $t1, $t1, $t3
-    /* D574C 150A829C 3C018009 */  lui        $at, %hi(D_80088570)
-    /* D5750 150A82A0 AC298570 */  sw         $t1, %lo(D_80088570)($at)
+    /* D574C 150A829C 3C018009 */  lui        $at, %hi(gAnimBoneAngles)
+    /* D5750 150A82A0 AC298570 */  sw         $t1, %lo(gAnimBoneAngles)($at)
     /* D5754 150A82A4 012B4823 */  subu       $t1, $t1, $t3
-    /* D5758 150A82A8 3C018009 */  lui        $at, %hi(D_80088574)
-    /* D575C 150A82AC AC298574 */  sw         $t1, %lo(D_80088574)($at)
+    /* D5758 150A82A8 3C018009 */  lui        $at, %hi(gAnimBoneScales)
+    /* D575C 150A82AC AC298574 */  sw         $t1, %lo(gAnimBoneScales)($at)
     /* D5760 150A82B0 012B4823 */  subu       $t1, $t1, $t3
-    /* D5764 150A82B4 3C018009 */  lui        $at, %hi(D_80088578)
-    /* D5768 150A82B8 AC298578 */  sw         $t1, %lo(D_80088578)($at)
-    /* D576C 150A82BC 3C018009 */  lui        $at, %hi(D_80088568)
-    /* D5770 150A82C0 AC298568 */  sw         $t1, %lo(D_80088568)($at)
-    /* D5774 150A82C4 3C018009 */  lui        $at, %hi(D_80088548)
-    /* D5778 150A82C8 AC278548 */  sw         $a3, %lo(D_80088548)($at)
+    /* D5764 150A82B4 3C018009 */  lui        $at, %hi(gAnimBoneTranslations)
+    /* D5768 150A82B8 AC298578 */  sw         $t1, %lo(gAnimBoneTranslations)($at)
+    /* D576C 150A82BC 3C018009 */  lui        $at, %hi(gAnimTranslationCursor)
+    /* D5770 150A82C0 AC298568 */  sw         $t1, %lo(gAnimTranslationCursor)($at)
+    /* D5774 150A82C4 3C018009 */  lui        $at, %hi(gAnimBoneTable)
+    /* D5778 150A82C8 AC278548 */  sw         $a3, %lo(gAnimBoneTable)($at)
     /* D577C 150A82CC 4480F000 */  mtc1       $zero, $f30
     /* D5780 150A82D0 00000000 */  nop
     /* D5784 150A82D4 24C70040 */  addiu      $a3, $a2, 0x40
-    /* D5788 150A82D8 3C098009 */  lui        $t1, %hi(D_80088574)
-    /* D578C 150A82DC 8D298574 */  lw         $t1, %lo(D_80088574)($t1)
-    /* D5790 150A82E0 3C0D8009 */  lui        $t5, %hi(D_80088570)
-    /* D5794 150A82E4 8DAD8570 */  lw         $t5, %lo(D_80088570)($t5)
+    /* D5788 150A82D8 3C098009 */  lui        $t1, %hi(gAnimBoneScales)
+    /* D578C 150A82DC 8D298574 */  lw         $t1, %lo(gAnimBoneScales)($t1)
+    /* D5790 150A82E0 3C0D8009 */  lui        $t5, %hi(gAnimBoneAngles)
+    /* D5794 150A82E4 8DAD8570 */  lw         $t5, %lo(gAnimBoneAngles)($t5)
     /* D5798 150A82E8 8CCC0030 */  lw         $t4, 0x30($a2)
     /* D579C 150A82EC 90D40038 */  lbu        $s4, 0x38($a2)
     /* D57A0 150A82F0 C4C40008 */  lwc1       $f4, 0x8($a2)
     /* D57A4 150A82F4 00004025 */  or         $t0, $zero, $zero
-    /* D57A8 150A82F8 0D42A286 */  jal        func_150A8A18
+    /* D57A8 150A82F8 0D42A286 */  jal        anim_decodeChannel
     /* D57AC 150A82FC 00000000 */   nop
     /* D57B0 150A8300 3C0B8009 */  lui        $t3, %hi(gAnimQuatLerpNext)
     /* D57B4 150A8304 8D6B8564 */  lw         $t3, %lo(gAnimQuatLerpNext)($t3)
     /* D57B8 150A8308 11600030 */  beqz       $t3, .L150A83CC
     /* D57BC 150A830C 00000000 */   nop
-    /* D57C0 150A8310 3C0C8009 */  lui        $t4, %hi(D_80088554)
-    /* D57C4 150A8314 8D8C8554 */  lw         $t4, %lo(D_80088554)($t4)
+    /* D57C0 150A8310 3C0C8009 */  lui        $t4, %hi(gAnimRootMotion)
+    /* D57C4 150A8314 8D8C8554 */  lw         $t4, %lo(gAnimRootMotion)($t4)
     /* D57C8 150A8318 3C018009 */  lui        $at, %hi(gAnimRootMotionCur)
     /* D57CC 150A831C AC2C855C */  sw         $t4, %lo(gAnimRootMotionCur)($at)
     /* D57D0 150A8320 4600B286 */  mov.s      $f10, $f22
@@ -108,22 +108,22 @@ glabel anim_buildBoneMatrices
     /* D57FC 150A834C 00004025 */  or         $t0, $zero, $zero
     /* D5800 150A8350 028C6021 */  addu       $t4, $s4, $t4
     /* D5804 150A8354 0000A025 */  or         $s4, $zero, $zero
-    /* D5808 150A8358 0D42A286 */  jal        func_150A8A18
+    /* D5808 150A8358 0D42A286 */  jal        anim_decodeChannel
     /* D580C 150A835C 00000000 */   nop
-    /* D5810 150A8360 3C0E8009 */  lui        $t6, %hi(D_80088580)
-    /* D5814 150A8364 8DCE8580 */  lw         $t6, %lo(D_80088580)($t6)
-    /* D5818 150A8368 3C158009 */  lui        $s5, %hi(D_80088558)
-    /* D581C 150A836C 8EB58558 */  lw         $s5, %lo(D_80088558)($s5)
+    /* D5810 150A8360 3C0E8009 */  lui        $t6, %hi(gAnimQuatLerpFrac)
+    /* D5814 150A8364 8DCE8580 */  lw         $t6, %lo(gAnimQuatLerpFrac)($t6)
+    /* D5818 150A8368 3C158009 */  lui        $s5, %hi(gAnimRootMotionEnd)
+    /* D581C 150A836C 8EB58558 */  lw         $s5, %lo(gAnimRootMotionEnd)($s5)
     /* D5820 150A8370 12A00028 */  beqz       $s5, func_150A8414
     /* D5824 150A8374 00000000 */   nop
     /* D5828 150A8378 3C158009 */  lui        $s5, %hi(gAnimRootMotionCur)
     /* D582C 150A837C 8EB5855C */  lw         $s5, %lo(gAnimRootMotionCur)($s5)
-    /* D5830 150A8380 3C088009 */  lui        $t0, %hi(D_80088560)
-    /* D5834 150A8384 8D088560 */  lw         $t0, %lo(D_80088560)($t0)
+    /* D5830 150A8380 3C088009 */  lui        $t0, %hi(gAnimRootMotionAtEnd)
+    /* D5834 150A8384 8D088560 */  lw         $t0, %lo(gAnimRootMotionAtEnd)($t0)
     /* D5838 150A8388 1500000C */  bnez       $t0, .L150A83BC
     /* D583C 150A838C 00000000 */   nop
-    /* D5840 150A8390 3C158009 */  lui        $s5, %hi(D_80088554)
-    /* D5844 150A8394 8EB58554 */  lw         $s5, %lo(D_80088554)($s5)
+    /* D5840 150A8390 3C158009 */  lui        $s5, %hi(gAnimRootMotion)
+    /* D5844 150A8394 8EB58554 */  lw         $s5, %lo(gAnimRootMotion)($s5)
     /* D5848 150A8398 3C088009 */  lui        $t0, %hi(gAnimRootMotionCur)
     /* D584C 150A839C 8D08855C */  lw         $t0, %lo(gAnimRootMotionCur)($t0)
     /* D5850 150A83A0 02A8A823 */  subu       $s5, $s5, $t0
@@ -134,8 +134,8 @@ glabel anim_buildBoneMatrices
     /* D5864 150A83B4 0015AA83 */  sra        $s5, $s5, 10
     /* D5868 150A83B8 02A8A821 */  addu       $s5, $s5, $t0
   .L150A83BC:
-    /* D586C 150A83BC 3C018009 */  lui        $at, %hi(D_80088554)
-    /* D5870 150A83C0 AC358554 */  sw         $s5, %lo(D_80088554)($at)
+    /* D586C 150A83BC 3C018009 */  lui        $at, %hi(gAnimRootMotion)
+    /* D5870 150A83C0 AC358554 */  sw         $s5, %lo(gAnimRootMotion)($at)
     /* D5874 150A83C4 0942A105 */  j          func_150A8414
     /* D5878 150A83C8 00000000 */   nop
   .L150A83CC:
@@ -154,16 +154,16 @@ glabel anim_buildBoneMatrices
     /* D58AC 150A83FC 90D40039 */  lbu        $s4, 0x39($a2)
     /* D58B0 150A8400 C4C4000C */  lwc1       $f4, 0xC($a2)
     /* D58B4 150A8404 24080004 */  addiu      $t0, $zero, 0x4
-    /* D58B8 150A8408 0D42A286 */  jal        func_150A8A18
+    /* D58B8 150A8408 0D42A286 */  jal        anim_decodeChannel
     /* D58BC 150A840C 00000000 */   nop
     /* D58C0 150A8410 84CE003C */  lh         $t6, 0x3C($a2)
   glabel func_150A8414
-    /* D58C4 150A8414 3C158009 */  lui        $s5, %hi(D_80088574)
-    /* D58C8 150A8418 8EB58574 */  lw         $s5, %lo(D_80088574)($s5)
-    /* D58CC 150A841C 3C088009 */  lui        $t0, %hi(D_80088548)
-    /* D58D0 150A8420 8D088548 */  lw         $t0, %lo(D_80088548)($t0)
-    /* D58D4 150A8424 3C0D8009 */  lui        $t5, %hi(D_80088570)
-    /* D58D8 150A8428 8DAD8570 */  lw         $t5, %lo(D_80088570)($t5)
+    /* D58C4 150A8414 3C158009 */  lui        $s5, %hi(gAnimBoneScales)
+    /* D58C8 150A8418 8EB58574 */  lw         $s5, %lo(gAnimBoneScales)($s5)
+    /* D58CC 150A841C 3C088009 */  lui        $t0, %hi(gAnimBoneTable)
+    /* D58D0 150A8420 8D088548 */  lw         $t0, %lo(gAnimBoneTable)($t0)
+    /* D58D4 150A8424 3C0D8009 */  lui        $t5, %hi(gAnimBoneAngles)
+    /* D58D8 150A8428 8DAD8570 */  lw         $t5, %lo(gAnimBoneAngles)($t5)
     /* D58DC 150A842C 44177000 */  mfc1       $s7, $f14
     /* D58E0 150A8430 00000000 */  nop
     /* D58E4 150A8434 440C6800 */  mfc1       $t4, $f13
@@ -179,8 +179,8 @@ glabel anim_buildBoneMatrices
     /* D5908 150A8458 8FA90070 */  lw         $t1, 0x70($sp)
     /* D590C 150A845C 448EA000 */  mtc1       $t6, $f20
     /* D5910 150A8460 00000000 */  nop
-    /* D5914 150A8464 3C12150B */  lui        $s2, %hi(D_150A9C3C)
-    /* D5918 150A8468 26529C3C */  addiu      $s2, $s2, %lo(D_150A9C3C)
+    /* D5914 150A8464 3C12150B */  lui        $s2, %hi(gQuarterSineTableStart)
+    /* D5918 150A8468 26529C3C */  addiu      $s2, $s2, %lo(gQuarterSineTableStart)
     /* D591C 150A846C 4680A520 */  cvt.s.w    $f20, $f20
     /* D5920 150A8470 3C014480 */  lui        $at, (0x44800000 >> 16)
     /* D5924 150A8474 4481A800 */  mtc1       $at, $f21
@@ -237,17 +237,17 @@ glabel anim_buildBoneMatrices
     /* D59E0 150A8530 1697FFEA */  bne        $s4, $s7, .L150A84DC
     /* D59E4 150A8534 A6AAFFFE */   sh        $t2, -0x2($s5)
   glabel func_150A8538
-    /* D59E8 150A8538 3C158009 */  lui        $s5, %hi(D_80088578)
-    /* D59EC 150A853C 8EB58578 */  lw         $s5, %lo(D_80088578)($s5)
+    /* D59E8 150A8538 3C158009 */  lui        $s5, %hi(gAnimBoneTranslations)
+    /* D59EC 150A853C 8EB58578 */  lw         $s5, %lo(gAnimBoneTranslations)($s5)
     /* D59F0 150A8540 02A0C025 */  or         $t8, $s5, $zero
     /* D59F4 150A8544 0019C840 */  sll        $t9, $t9, 1
     /* D59F8 150A8548 0338C821 */  addu       $t9, $t9, $t8
-    /* D59FC 150A854C 3C178009 */  lui        $s7, %hi(D_80088568)
-    /* D5A00 150A8550 8EF78568 */  lw         $s7, %lo(D_80088568)($s7)
+    /* D59FC 150A854C 3C178009 */  lui        $s7, %hi(gAnimTranslationCursor)
+    /* D5A00 150A8550 8EF78568 */  lw         $s7, %lo(gAnimTranslationCursor)($s7)
     /* D5A04 150A8554 16B70011 */  bne        $s5, $s7, .L150A859C
     /* D5A08 150A8558 00000000 */   nop
-    /* D5A0C 150A855C 3C178009 */  lui        $s7, %hi(D_8008854C)
-    /* D5A10 150A8560 8EF7854C */  lw         $s7, %lo(D_8008854C)($s7)
+    /* D5A0C 150A855C 3C178009 */  lui        $s7, %hi(gAnimChannelTranslations)
+    /* D5A10 150A8560 8EF7854C */  lw         $s7, %lo(gAnimChannelTranslations)($s7)
     /* D5A14 150A8564 12E00030 */  beqz       $s7, .L150A8628
     /* D5A18 150A8568 00000000 */   nop
   .L150A856C:
@@ -264,8 +264,8 @@ glabel anim_buildBoneMatrices
     /* D5A44 150A8594 0942A188 */  j          func_150A8620
     /* D5A48 150A8598 00000000 */   nop
   .L150A859C:
-    /* D5A4C 150A859C 3C178009 */  lui        $s7, %hi(D_8008854C)
-    /* D5A50 150A85A0 8EF7854C */  lw         $s7, %lo(D_8008854C)($s7)
+    /* D5A4C 150A859C 3C178009 */  lui        $s7, %hi(gAnimChannelTranslations)
+    /* D5A50 150A85A0 8EF7854C */  lw         $s7, %lo(gAnimChannelTranslations)($s7)
     /* D5A54 150A85A4 16E0000F */  bnez       $s7, .L150A85E4
     /* D5A58 150A85A8 00000000 */   nop
   .L150A85AC:
@@ -300,11 +300,11 @@ glabel anim_buildBoneMatrices
     /* D5AC8 150A8618 1738FFF2 */  bne        $t9, $t8, .L150A85E4
     /* D5ACC 150A861C 00000000 */   nop
   glabel func_150A8620
-    /* D5AD0 150A8620 3C178009 */  lui        $s7, %hi(D_80088578)
-    /* D5AD4 150A8624 8EF78578 */  lw         $s7, %lo(D_80088578)($s7)
+    /* D5AD0 150A8620 3C178009 */  lui        $s7, %hi(gAnimBoneTranslations)
+    /* D5AD4 150A8624 8EF78578 */  lw         $s7, %lo(gAnimBoneTranslations)($s7)
   .L150A8628:
-    /* D5AD8 150A8628 3C158009 */  lui        $s5, %hi(D_80088574)
-    /* D5ADC 150A862C 8EB58574 */  lw         $s5, %lo(D_80088574)($s5)
+    /* D5AD8 150A8628 3C158009 */  lui        $s5, %hi(gAnimBoneScales)
+    /* D5ADC 150A862C 8EB58574 */  lw         $s5, %lo(gAnimBoneScales)($s5)
     /* D5AE0 150A8630 46166D80 */  add.s      $f22, $f13, $f22
     /* D5AE4 150A8634 461775C0 */  add.s      $f23, $f14, $f23
     /* D5AE8 150A8638 46187E00 */  add.s      $f24, $f15, $f24
@@ -315,7 +315,7 @@ glabel anim_buildBoneMatrices
     /* D5AF8 150A8648 00118840 */  sll        $s1, $s1, 1
     /* D5AFC 150A864C 02B1C821 */  addu       $t9, $s5, $s1
     /* D5B00 150A8650 02F1C021 */  addu       $t8, $s7, $s1
-    /* D5B04 150A8654 0D42A246 */  jal        func_150A8918
+    /* D5B04 150A8654 0D42A246 */  jal        anim_halfAngleTerms
     /* D5B08 150A8658 022D8021 */   addu      $s0, $s1, $t5
     /* D5B0C 150A865C 46123B82 */  mul.s      $f14, $f7, $f18
     /* D5B10 150A8660 460B5500 */  add.s      $f20, $f10, $f11
@@ -324,7 +324,7 @@ glabel anim_buildBoneMatrices
     /* D5B1C 150A866C 46133402 */  mul.s      $f16, $f6, $f19
     /* D5B20 150A8670 460F7640 */  add.s      $f25, $f14, $f15
     /* D5B24 150A8674 46124C42 */  mul.s      $f17, $f9, $f18
-    /* D5B28 150A8678 0D42A246 */  jal        func_150A8918
+    /* D5B28 150A8678 0D42A246 */  jal        anim_halfAngleTerms
     /* D5B2C 150A867C 46118681 */   sub.s     $f26, $f16, $f17
     /* D5B30 150A8680 46123B82 */  mul.s      $f14, $f7, $f18
     /* D5B34 150A8684 460B5100 */  add.s      $f4, $f10, $f11
@@ -503,9 +503,9 @@ glabel anim_buildBoneMatrices
 
 .section .data
 
-/* D_80088580: the frame fraction (0..1023) that game/Anim/BoneMtxEval/bonemtxeval.s:func_150A8A00 stores for 0x10 clips;
+/* gAnimQuatLerpFrac: the frame fraction (0..1023) that game/Anim/BoneMtxEval/bonemtxeval.s:func_150A8A00 stores for 0x10 clips;
    anim_buildBoneMatrices uses it as the blend weight of the next frame. It is not a handler: the handler table starts at the next word */
-glabel D_80088580
+glabel gAnimQuatLerpFrac
     /* 22D040 80088580 00000000 */ .word 0x00000000
     /* 22D044 80088584 15036CE8 */ .word func_15036CE8
     /* 22D048 80088588 00000001 */ .word 0x00000001

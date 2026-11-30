@@ -74,7 +74,7 @@ ObjectBehavior gObjectBehaviors[89] = {
     /* 57 */ { prop_spinX, NULL, 0 },
     /* 58 */ { prop_bendWaveChainMesh, NULL, 1 },
     /* 59 */ { prop_bobAndSway, NULL, 0 },
-    /* 60 */ { func_150EA944, NULL, 0 },
+    /* 60 */ { effect_updateFastFadingTumblingProp, NULL, 0 },
     /* 61 */ { prop_pinToLinkedObject, NULL, 0 },
     /* 62 */ { prop_rotateTexture, NULL, 0 },
     /* 63 */ { prop_fadeOutAfterDelay, NULL, 0 },

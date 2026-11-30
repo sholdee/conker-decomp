@@ -19,7 +19,7 @@ static const s32 gExplosionBurstModels[2] = { 0x2D, 0x2E };
 static const f32 gExplosionBurstScales[2] = { 1.0f, 1.0f };
 
 /* Pulses the scale of bone matrix 62 of `actor`, faster as bit pairs of actor->taskint[0] are set. */
-void func_150F1A00(Actor *actor) {
+void effect_pulseReaganBone62(Actor *actor) {
     f32 (*mtx)[4];
     u16 rates[3] = { 720, 2000, 3000 };
     s32 idx;
@@ -50,7 +50,7 @@ void func_150F1A00(Actor *actor) {
 
 /* Eases D_800CC298's tilt toward its lower limit while actor `index` is in state 0x21 and toward
  * its upper limit otherwise, then emits it as commands 0xB2, 0xB8, ... 0xD0 at `cmd`. */
-GameCommand *func_150F1B48(GameCommand *cmd, s32 index) {
+GameCommand *effect_buildReaganCommands(GameCommand *cmd, s32 index) {
     s32 down;
     s32 step;
     s32 tilt;
@@ -82,7 +82,7 @@ GameCommand *func_150F1B48(GameCommand *cmd, s32 index) {
 }
 
 /* Picks actor->swapTexture[0] by state (0x14 or not) and actor->swapTexture[1] by the bit pairs of actor->taskint[0]. */
-void func_150F1CB0(Actor *actor) {
+void effect_setReaganSwapTextures(Actor *actor) {
     if (actor->animseq.uh == 0x14) {
         actor->swapTexture[0] = 0x1B;
     } else {

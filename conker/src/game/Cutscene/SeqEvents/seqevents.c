@@ -425,9 +425,9 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                 cutscene_releaseSubtitle(sub, event->u.subtitle.unk5);
             } else {
                 if (event->u.subtitle.unk5 == 0) {
-                    sub->handle = text_closeBoxAfterPage(sub->handle);
+                    sub->handle = text_advancePage(sub->handle);
                 } else {
-                    sub->handle = text_closeBoxNow(sub->handle);
+                    sub->handle = text_advancePageNow(sub->handle);
                 }
                 if (event->u.subtitle.closeColor != 0) {
                     s32 color = event->u.subtitle.closeColor - 1;
@@ -2164,7 +2164,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             }
             if (event->u.cmd.unk4 == 0) {
                 duration = cutscene_findEvent(event, event->type, track, &found, 1, event->value, 0, 0, 0, 0, scene) - eventTime;
-                func_1516ED68(obj - movement_obj, duration, sceneTag, 0);
+                particle_spawnFireImpEmitter(obj - movement_obj, duration, sceneTag, 0);
             }
         } else if (event->value == 0x39) {
             s32 duration;

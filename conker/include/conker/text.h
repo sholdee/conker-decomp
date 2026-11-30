@@ -111,8 +111,8 @@ void text_clampBoxToView(TextBox *box, f32 *x, f32 *y, f32 *angle);
 void func_1516D2D8(void);
 void text_removeBox(TextBox *box);
 void text_closeBoxSkipPages(TextBox *box);
-TextBox *text_closeBoxAfterPage(TextBox *box);
-TextBox *text_closeBoxNow(TextBox *box);
+TextBox *text_advancePage(TextBox *box);
+TextBox *text_advancePageNow(TextBox *box);
 
 /* game/Text/AmountText/amounttext.c */
 void text_spawnVolcanoRaceTouchDrift(Actor *character, void *obj);

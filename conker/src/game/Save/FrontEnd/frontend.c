@@ -947,7 +947,7 @@ void save_updateSettingsAndCodesPage(void) {
 }
 
 /* per row of the save_updateListPage list: its number of entries */
-static const s8 D_800AB804[9] = { 4, 9, 10, 9, 5, 10, 5, 14, 5 };
+static const s8 gMenuListCategorySizes[9] = { 4, 9, 10, 9, 5, 10, 5, 14, 5 };
 
 s8 gMenuListCategory = 0;
 u8 gMenuListSelection = 0;
@@ -1011,7 +1011,7 @@ void save_updateListPage(void) {
             mask = 0;
             count = 0;
             for (; i < gMenuListCategory; i++) {
-                offset += D_800AB804[i];
+                offset += gMenuListCategorySizes[i];
             }
             if (D_800E9D00 & 0x8000) {
                 mask = -1;
@@ -1042,7 +1042,7 @@ void save_updateListPage(void) {
                 mask |= 1;
             }
             if (rowAlpha) {
-                for (i = 0; i < D_800AB804[gMenuListCategory] - 1; i++) {
+                for (i = 0; i < gMenuListCategorySizes[gMenuListCategory] - 1; i++) {
                     if (script_areResourceDepsLoaded(gMenuListCategory, i, &j, NULL)) {
                         mask |= 1 << i;
                     }

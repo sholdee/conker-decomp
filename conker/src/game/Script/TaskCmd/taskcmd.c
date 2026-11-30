@@ -133,7 +133,7 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
         gTaskTimerLap = osGetCount();
         return 0;
     case 13:
-        D_800DDE38 = 1;
+        gLevelOpeningMode = 1;
         break;
     case TASK_CMD_SET_CODE_FLAGS:
         D_800E9D00 |= cmd->a[0].w;

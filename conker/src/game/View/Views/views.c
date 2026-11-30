@@ -31,7 +31,7 @@ s32 gScreenLayout = 0;
 /* The view being drawn. Callers that take an s16 view read its low half. */
 s32 gCurrentView = 0;
 /* The unk64 value of each screen layout's views. */
-static f32 D_80082FA8[6] = { 1.659999967f, 0.8299999833f, 1.679999948f, 1.679999948f, 1.659999967f, 0.0f };
+static f32 gLayoutFrustumSlopesX[6] = { 1.659999967f, 0.8299999833f, 1.679999948f, 1.679999948f, 1.659999967f, 0.0f };
 
 /* A one-command display list that sets the other modes (high and low words). */
 #define RENDER_MODE(hi, lo) { gsDPSetOtherMode(hi, lo), gsSPEndDisplayList() }
@@ -364,7 +364,7 @@ void view_setupView(s32 view, s32 layout, s32 zRange, s16 arg3) {
         RENDER_VIEWS[view].width -= 2.0f;
         RENDER_VIEWS[view].height -= 2.0f;
     }
-    RENDER_VIEWS[view].unk64 = D_80082FA8[layout];
+    RENDER_VIEWS[view].unk64 = gLayoutFrustumSlopesX[layout];
     RENDER_VIEWS[view].unk68 = 2.0f;
     if (layout == 1) {
         RENDER_VIEWS[view].width *= gTwoPlayerWidthScale;

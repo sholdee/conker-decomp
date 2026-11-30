@@ -32,43 +32,43 @@ glabel gAnimMtxCursor
 glabel gAnimMtxCursorPtr
     /* 22D004 80088544 00000000 */ .word 0x00000000
 
-glabel D_80088548
+glabel gAnimBoneTable
     /* 22D008 80088548 00000000 */ .word 0x00000000
 
-glabel D_8008854C
+glabel gAnimChannelTranslations
     /* 22D00C 8008854C 00000000 */ .word 0x00000000
 
-glabel D_80088550
+glabel gAnimChannelOffset
     /* 22D010 80088550 00000000 */ .word 0x00000000
 
-glabel D_80088554
+glabel gAnimRootMotion
     /* 22D014 80088554 00000000 */ .word 0x00000000
 
-glabel D_80088558
+glabel gAnimRootMotionEnd
     /* 22D018 80088558 00000000 */ .word 0x00000000
 
 glabel gAnimRootMotionCur
     /* 22D01C 8008855C 00000000 */ .word 0x00000000
 
-glabel D_80088560
+glabel gAnimRootMotionAtEnd
     /* 22D020 80088560 00000000 */ .word 0x00000000
 
 glabel gAnimQuatLerpNext
     /* 22D024 80088564 00000000 */ .word 0x00000000
 
-glabel D_80088568
+glabel gAnimTranslationCursor
     /* 22D028 80088568 00000000 */ .word 0x00000000
 
-glabel D_8008856C
+glabel gAnimChannelScales
     /* 22D02C 8008856C 00000000 */ .word 0x00000000
 
-glabel D_80088570
+glabel gAnimBoneAngles
     /* 22D030 80088570 00000000 */ .word 0x00000000
 
-glabel D_80088574
+glabel gAnimBoneScales
     /* 22D034 80088574 00000000 */ .word 0x00000000
 
-glabel D_80088578
+glabel gAnimBoneTranslations
     /* 22D038 80088578 00000000 */ .word 0x00000000
 
 glabel gAnimModAngle

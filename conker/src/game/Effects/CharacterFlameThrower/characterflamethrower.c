@@ -1014,13 +1014,13 @@ Gfx *flamethrower_drawJet(CharacterFlamethrowerActor *actor, Gfx *gfx, s16 view)
             {
                 OneFrameTextureDesc tex;
 
-                tex.frame = D_800915B0.addr;
+                tex.frame = gFlameJetTexture.addr;
                 tex.desc.addr = (u32)&tex.frame;
-                tex.desc.frameCount = D_800915B0.frames;
-                tex.desc.width = D_800915B0.width;
-                tex.desc.height = D_800915B0.height;
-                tex.desc.fmt = D_800915B0.fmt;
-                tex.desc.siz = D_800915B0.siz;
+                tex.desc.frameCount = gFlameJetTexture.frames;
+                tex.desc.width = gFlameJetTexture.width;
+                tex.desc.height = gFlameJetTexture.height;
+                tex.desc.fmt = gFlameJetTexture.fmt;
+                tex.desc.siz = gFlameJetTexture.siz;
                 gfx = math_gfxLoadTextureFrame(gfx, &tex.desc, 0, 0, 0x100, 0x100, 0, 4, 0, &flag, 3);
                 gfx = math_gfxSetEnvColor(gfx, jet->shade, jet->shade, jet->shade, 0xFF, &flag);
                 gfx = math_gfxUpdateGeometryMode(gfx, 1, 0x160600);

@@ -1353,7 +1353,7 @@ struct Actor {
     /* 0x08B */ u8  pad8B;
     /* 0x08C */ u16 soundHandle1; /* sound handle of slot 1 (sound_playActorSound1) */
     /* 0x08E */ u16 soundHandle2; /* sound handle of slot 2 (sound_playActorSound2) */
-    /* 0x090 */ s16 unk90;    // set from SpawnRecord.unk14 (collision_spawnObject); func_150D7928 saves bodyRadius here and restores it
+    /* 0x090 */ s16 unk90;    // set from SpawnRecord.unk14 (collision_spawnObject); effect_updateRideableActor saves bodyRadius here and restores it
     /* 0x092 */ u16 attachedObject;
     /* 0x094 */ s32 hiddenParts;
     /* 0x098 */ s32 unk98;     // blacked-out display-list mask
@@ -1799,7 +1799,7 @@ typedef struct CamCmd {
 
 /* Four-byte entry of a game command stream (an opcode and its value), as written by the bone command
  * builders (game/Bone/BoneCommands/bonecommands.c, bone_buildTankCommands, bone_addLevelCommands) and their per-actor helpers (effect_emitFacingCommand,
- * func_150F1B48). An opcode of 0x1000 ends the stream. */
+ * effect_buildReaganCommands). An opcode of 0x1000 ends the stream. */
 typedef struct GameCommand {
     /* 0x0 */ s16 opcode;
     /* 0x2 */ s16 value;
@@ -3606,8 +3606,8 @@ typedef struct {
         } sound;     /* types 6 (plays to its end) and 10 (stops at its end event or the scene's end) */
         struct {
             /* 0x4 */ s8 action;  /* 0 open, 1 release, else close */
-            /* 0x5 */ s8 unk5;    /* open: colour index; release: remove now; close: != 0: text_closeBoxNow (adds
-                                  TEXTBOX_SKIP_ANIM), 0: text_closeBoxAfterPage */
+            /* 0x5 */ s8 unk5;    /* open: colour index; release: remove now; close: != 0: text_advancePageNow (adds
+                                  TEXTBOX_SKIP_ANIM), 0: text_advancePage */
             /* 0x6 */ s16 closeColor; /* close: colour index + 1 to switch to; 0 = keep */
         } subtitle;  /* types 7, 0xE, 0xF, 0x10, 0x12 (one per gTextLanguage); `value` indexes gSeqTextLists */
         struct {

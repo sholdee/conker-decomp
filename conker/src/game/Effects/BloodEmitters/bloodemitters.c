@@ -100,7 +100,7 @@ void blood_spawnBleedDrop(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 kind
 }
 
 /* Attaches emitter 9 (func_151B50A4) to bone 2 of `actor`. */
-BloodDrip *func_151B4FE0(Actor *actor, u8 owner, s32 list) {
+BloodDrip *blood_attachPreyDrip(Actor *actor, u8 owner, s32 list) {
     BloodDrip *emitter;
     BloodDripDesc desc;
 

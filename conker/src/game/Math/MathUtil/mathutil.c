@@ -394,13 +394,13 @@ s16 func_15143044(u8 arg0, s32 arg1) {
 
 
 /* The asset id of frame `frame` that math_gfxLoadTextureFrame compares with the cached one: by `mode`, a fixed texture, the
- * id `texture` itself or from D_80091564, frame of `desc`, or (the default) frame of gEffectTextures[texture]. */
+ * id `texture` itself or from gTrailTexIds, frame of `desc`, or (the default) frame of gEffectTextures[texture]. */
 s32 math_getTextureFrameId(TextureDesc *desc, s32 texture, s32 frame, u8 mode) {
     s32 ret;
 
     switch (mode) {
         case 4:
-            ret = D_800915B0.addr;
+            ret = gFlameJetTexture.addr;
             break;
         case 3:
             ret = D_80091514.addr;
@@ -409,7 +409,7 @@ s32 math_getTextureFrameId(TextureDesc *desc, s32 texture, s32 frame, u8 mode) {
             ret = 0;
             break;
         case 2:
-            ret = D_80091564[texture];
+            ret = gTrailTexIds[texture];
             break;
         case 5:
             ret = texture;

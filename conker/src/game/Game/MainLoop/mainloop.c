@@ -412,7 +412,7 @@ void game_updateAfterMainPass(void) {
 
 /* Sets up player's viewport and draws the first pass of their scene. */
 Gfx *game_drawWorldPass(Gfx *gfx, s16 player) {
-    func_1510B958(player);
+    view_setFrustumSlopes(player);
     gSPViewport(gfx++, &gViews[player].viewports[gDrawBufferIndex]);
     gfx = view_setScissor(gfx, player, 0, 0, 0, 0);
     if (gPaused != 0) {
@@ -444,7 +444,7 @@ Gfx *game_drawMainPass(Gfx *gfx, s16 player) {
     }
     if (gScreenLayout > 0) {
         gfx = light_beginView(view_emitRspSetup(gfx, player), player);
-        func_1510B958(player);
+        view_setFrustumSlopes(player);
         gSPViewport(gfx++, &gViews[player].viewports[gDrawBufferIndex]);
         gfx = view_setScissor(gfx, player, 0, 0, 0, 0);
     }

@@ -16,7 +16,7 @@
 static const Vec3f gBoneBurstStartOffset = { 0.0f, 24.0f, 11.0f };
 static const Vec3f gBoneBurstDirOffset = { 0.0f, 71.0f, 9.0f };
 
-ZoneNode *D_800D9A40;
+ZoneNode *gHauntedHouseHiddenZone;
 
 
 /* While movement_obj[0] has mv: if entry 0xFA or 0xF9 of db_Object_array has its gWorldObjectContacts bit 0 set, runs
@@ -226,13 +226,13 @@ void particle_cullObjectByCameraZ(WorldObject *obj) {
     obj->object_status = (obj->object_status & ~1) | 1; // matching: a bitfield-style insert; a plain |= 1 allocates other temps
 }
 
-/* While camera_global_Cameras[player].eye.z is below -2100, mirrors (unk2FC > 840) into bit `player` of D_800D9A40->unk0. */
-void func_150F33F8(s32 player) {
+/* While camera_global_Cameras[player].eye.z is below -2100, mirrors (unk2FC > 840) into bit `player` of gHauntedHouseHiddenZone->unk0. */
+void particle_updateHauntedHouseHiddenZone(s32 player) {
     if (camera_global_Cameras[player].eye.z < -2100.0f) {
         if (camera_global_Cameras[player].eye.y > 840.0f) {
-            D_800D9A40->unk0 |= 1 << player;
+            gHauntedHouseHiddenZone->unk0 |= 1 << player;
             return;
         }
-        D_800D9A40->unk0 &= ~(1 << player);
+        gHauntedHouseHiddenZone->unk0 &= ~(1 << player);
     }
 }

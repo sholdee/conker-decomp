@@ -684,7 +684,7 @@ void text_closeBoxSkipPages(TextBox *box) {
 }
 
 /* Asks a text box to leave its current page (it closes if that was the last); returns it, or NULL if it isn't one. */
-TextBox *text_closeBoxAfterPage(TextBox *box) {
+TextBox *text_advancePage(TextBox *box) {
     if (box != NULL && box->type == OBJTYPE_TEXTBOX) {
         box->config->flags |= TEXTBOX_CLOSE;
         box->config->flags &= ~TEXTBOX_SKIP_ANIM;
@@ -695,7 +695,7 @@ TextBox *text_closeBoxAfterPage(TextBox *box) {
 
 /* Asks a text box to leave its current page (it closes if that was the last) with TEXTBOX_SKIP_ANIM (no timed
    transitions); returns it, or NULL if it isn't one. */
-TextBox *text_closeBoxNow(TextBox *box) {
+TextBox *text_advancePageNow(TextBox *box) {
     if (box != NULL && box->type == OBJTYPE_TEXTBOX) {
         box->config->flags |= TEXTBOX_CLOSE | TEXTBOX_SKIP_ANIM;
         return box;

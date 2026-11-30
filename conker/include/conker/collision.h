@@ -274,7 +274,7 @@ s32 collision_findPropsAt(s16 x, s16 z, s32 *groups, u16 mask);
 
 /* game/Collision/PropBoxQuery/propboxquery.s */
 s32 collision_findPropsInBox(s16 x, s16 z, s32 *groups, u16 group, s32 ix, s32 iz, s32 minY, s32 maxY);
-void func_150A6760(s32 index);
+void collision_applyCameraZoneVisibility(s32 index);
 
 /* game/Prop/WaveVertices/wavevertices.s: wave deformers of vertex lists */
 void prop_waveVerticesWeighted(Vtx *dst, u16 count, WaveParams *params, s8 *phase, f32 *weight, Vtx *src);
@@ -308,8 +308,8 @@ void math_mtxRotateRPY(Mtx *m, f32 rx, f32 ry, f32 rz);
 void math_mtxRotateRPYF(MtxF mtx, f32 rx, f32 ry, f32 rz);
 
 /* game/Anim/BoneMtxState/bonemtxstate.s */
-extern s32 D_80088554;
-extern s32 D_80088558;
+extern s32 gAnimRootMotion;
+extern s32 gAnimRootMotionEnd;
 extern s32 gAnimModAngle;
 
 /* game/Anim/BoneMatrices/bonematrices.s */

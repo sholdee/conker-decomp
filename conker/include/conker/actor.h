@@ -153,7 +153,7 @@ void actor_stepScale(Actor *obj);
 void func_15053894(Actor *obj);
 void actor_updateProjectile(Actor *obj);
 void actor_updateInert(Actor *obj);
-void func_150548E4(Actor *obj);
+void actor_triggerOwnerWhenStoodOn(Actor *obj);
 void actor_removeAtAnimEnd(Actor *obj);
 void actor_removeWeaponProp(Actor *obj, Actor *other);
 void actor_updateWeaponProp(Actor *obj);

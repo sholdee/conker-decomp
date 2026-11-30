@@ -35,7 +35,7 @@ f32 *gLetterbox;          // letterbox amount in percent, or NULL when off
 u8 gIrisStyles[4];         // iris: style
 u8 gIrisScripted[4];         // iris: scripted
 s32 gFadeDurations[4];        // fade: duration
-u8 D_800DDE38;
+u8 gLevelOpeningMode;
 u8 gIrisTracking[4];         // iris: tracking the player
 u8 gCutsceneIrisOn;            // nonzero: iris driven by the cutscene tracks
 f32 *gCutsceneIrisClosure;          // cutscene iris: closure, percent

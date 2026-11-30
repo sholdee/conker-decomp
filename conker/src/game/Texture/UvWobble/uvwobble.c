@@ -156,7 +156,7 @@ s32 texture_findTexVerts(Gfx *dl, s32 tex, Vtx **outVtx, s32 skip) {
     return count;
 }
 
-/* Registers a UV wobble for mesh 0 vertices drawn with texture `tex` and mesh 1 ones drawn with D_800917B8. */
+/* Registers a UV wobble for mesh 0 vertices drawn with texture `tex` and mesh 1 ones drawn with gUvWobbleTexId. */
 UvWobble *texture_addUvWobble(s32 tex, s32 disabled, s32 rate, s32 amplitude) {
     Vtx *vtx;
     s32 count;
@@ -191,7 +191,7 @@ UvWobble *texture_addUvWobble(s32 tex, s32 disabled, s32 rate, s32 amplitude) {
         }
     }
 
-    count = texture_findTexVerts(gLevelDisplayLists[1], D_800917B8, &vtx, 0);
+    count = texture_findTexVerts(gLevelDisplayLists[1], gUvWobbleTexId, &vtx, 0);
     if (count != 0) {
         wob->secondaryCount = count;
         wob->secondaryIndex = vtx - gLevelVertices[1];
