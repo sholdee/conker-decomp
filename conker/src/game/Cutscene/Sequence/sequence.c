@@ -725,7 +725,7 @@ void cutscene_skip(s32 scene) {
     }
     if (gCutsceneChangesLevel == 0 && gCutsceneFadeToColor != 1 && gCutsceneNoSkipFadeIn == 0) {
 #if VERSION == VERSION_EU
-        screen_startViewFade(0, 0, 0, 25, 0, 0);
+        screen_startViewFade(0, 0, 0, 25, 0, 0); /* 5/6 of US, presumably for PAL's 50 Hz */
 #else
         screen_startViewFade(0, 0, 0, 0x1E, 0, 0);
 #endif
@@ -766,6 +766,7 @@ s32 cutscene_canSkip(s32 scene) {
 
     if (map == LEVEL_WFRONTEND_TABLE) {
 #if VERSION == VERSION_EU
+        /* 251 = 5/6 of US's 301 (presumably `> 250` for PAL's 50 Hz) */
         if ((gButtonsPressed[0] & 0x1000) && (D_8000030C == 1) && (gCutsceneTimes[0] >= 251)) {
 #else
         if ((gButtonsPressed[0] & 0x1000) && (D_8000030C == 1) && (gCutsceneTimes[0] >= 301)) {
@@ -782,6 +783,7 @@ s32 cutscene_canSkip(s32 scene) {
             }
             if (cutscene_isPlayed(map, gCutsceneIds[scene]) != 0) {
 #if VERSION == VERSION_EU
+                /* 25 = 5/6 of US's 30, presumably for PAL's 50 Hz */
                 if ((gCutsceneChained != 0) || ((gCutsceneTimes[scene] + 25) < gCutsceneEndTimes[scene])) {
 #else
                 if ((gCutsceneChained != 0) || ((gCutsceneTimes[scene] + 30) < gCutsceneEndTimes[scene])) {
@@ -997,7 +999,7 @@ void cutscene_finish(s32 skipped, s32 scene) {
         }
         if (gCutsceneFadeInAtEnd != 0) {
 #if VERSION == VERSION_EU
-            screen_startViewFade(0, 0, 0, 25, 0, 0);
+            screen_startViewFade(0, 0, 0, 25, 0, 0); /* 5/6 of US, presumably for PAL's 50 Hz */
 #else
             screen_startViewFade(0, 0, 0, 0x1E, 0, 0);
 #endif
@@ -2625,7 +2627,7 @@ s32 cutscene_releasePlayer(s32 scene) {
             obj->headEffectOffset[0][1] = (u8)zero;
             obj->headEffectOffset[0][0] = (u8)zero;
 #if VERSION == VERSION_EU
-            obj->mv->prop = 0;
+            obj->mv->prop = 0; /* EU also clears the movement's prop link */
 #endif
             return zero;
         }
