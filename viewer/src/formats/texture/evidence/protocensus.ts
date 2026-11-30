@@ -321,8 +321,8 @@ const DEBUG: ProtoCensus = {
   textPrint: 0x150435cc,
   plainFormatCalls: 60,
   // 52 '#' calls, all with the format "#" (one '#', the first argument word). 41 pass a constant or a comparison
-  // plus a constant, at most 88 (the table has 92 records). Two read gPauseConfirm, which is bounded. Nine read
-  // state whose writers are not read yet (iconOpen).
+  // plus a constant, at most 88 (the table has 92 records). Five read state that is bounded from its stores
+  // (gPauseConfirm, the roster, the slot counter). Six read state whose writers are not read yet (iconOpen).
   hashCalls: [
     [0x151e05f4, 'a', 26, 26, 'save_updatePauseMenu'],
     [0x151e0630, 'a', 12, 13, 'save_updatePauseMenu'],
@@ -405,7 +405,7 @@ const DEBUG: ProtoCensus = {
     'the mode name (0x151E2878): the index into the mode table comes from displayedStop (a signed byte of the menu state), whose stores in the menu camera function wrap it by the node count; they are not read',
     'gTeamColorIds[i] + 0x4C or 0x59 (0x151E4068, 0x151E684C): copied from a team setup record that the menu selection picks; not read',
     'the option menu (0x151E598C, 0x151E5A5C): the descriptor walk and the stores to the settings are not read',
-    'the 21 variable formats: that each is a string of a text bank file, or a buffer that gets no 0x23 byte, is not shown from this ROM (a format with a # takes an argument word that the caller did not pass)',
+    'the 21 variable formats: that each is a string of a menu text file (none of them holds a 0x23 byte in this ROM), a text box line, or a buffer that gets no 0x23 byte, is not shown from the code (a format with a # takes an argument word that the caller did not pass)',
   ],
 };
 
@@ -583,7 +583,8 @@ const ECTS: ProtoCensus = {
   textPrint: 0x1503ef3c,
   plainFormatCalls: 33,
   // 33 '#' calls, all with the format "#". 26 pass a constant or a comparison plus a constant, at most 51 (the table
-  // has 51 records). Two read gPauseConfirm, which is bounded. Five read state whose writers are not read yet.
+  // has 51 records). Five read state that is bounded from its stores (gPauseConfirm, the roster, the slot counter).
+  // Two read state whose writers are not read yet (iconOpen).
   hashCalls: [
     [0x151c3fdc, 'a', 26, 26, 'save_updatePauseMenu'],
     [0x151c4018, 'a', 12, 13, 'save_updatePauseMenu'],
@@ -635,7 +636,7 @@ const ECTS: ProtoCensus = {
   iconOpen: [
     'the mode name (0x151C6088): the index into the mode table comes from displayedStop (a signed byte of the menu state), whose stores in the menu camera function wrap it by the node count; they are not read',
     'the option menu (0x151C8E50): the descriptor walk and the stores to the settings are not read',
-    'the 11 variable formats: that each is a string of a text bank file, or a buffer that gets no 0x23 byte, is not shown from this ROM (a format with a # takes an argument word that the caller did not pass)',
+    'the 11 variable formats: most are entries of the text pointer tables, which the loader (0x151CB938) fills from the menu text file of language gSettings[10]. The files of languages 1 to 4 are packed twice in this ROM, so the game reads packed bytes as strings, with 0x23 bytes among them; language 0 holds none. The saved record does not set the language (save_readSettings fills the settings with -1 on every path), so what is left to read is the option menu: that its steps never reach setting 10. The pointer variables and the text entry buffer are not read either',
   ],
 };
 

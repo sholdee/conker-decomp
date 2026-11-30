@@ -809,7 +809,9 @@ returns). The same reading on US finds the 53 calls of the C (the control, in th
 | ... format that is not a constant | 21 | 11 |
 | `#` calls with a constant, or a comparison plus a constant | 41 (largest icon 88) | 26 (largest icon 51) |
 | `#` calls that read `gPauseConfirm` (0 or 1) | 2 | 2 |
-| `#` calls that are not bounded yet | 9 | 5 |
+| `#` calls that read a roster byte behind its sign branch (icon 1 to 4) | 2 | 2 |
+| `#` call with the slot counter + 1 (icon 1 to 4) | 1 | 1 |
+| `#` calls that are not bounded yet | 6 | 2 |
 | `gHudIcons` records | 92 | 51 |
 
 ECTS has 23 strings that start with `#define`. Each is an argument word of a call to one function (0x15130EA8),
@@ -820,19 +822,38 @@ such string.
 and their values are 0 and `1 - gPauseConfirm` on debug, 1 and `1 - gPauseConfirm` on ECTS. It starts as 0, and no
 `.data` word holds its address. Every bounded icon is inside the table.
 
+The roster (`gRoster`, 16 signed bytes; debug 0x80068E40, ECTS 0x800771DC) holds -2 to 3. The test reads every
+store that the code makes through a pointer into it (25 on debug, 24 on ECTS) and evaluates what each stores, with
+the loads of roster bytes taken as -2 to 3: -2, -1, 0, another roster byte, or a loop counter. The two loop
+counters are below 4 by the test of their loop (`slti $at, r, 4` and a branch; `test/iconargs.ts` checks that the
+side that the counter takes at 4 or more cannot come back to the store). Five calls or returns on debug and four
+on ECTS leave a register that can hold a pointer into the roster: at each call the callee writes the register
+before it reads it, and nothing reads `$v0` after the return (`unexplainedEscapes`). The roster starts as 0 and
+fifteen times -1, and no `.data` word holds an address in it. The two `#` calls of each ROM load a roster byte and
+branch on its sign; only the path with a byte that is not negative reaches the call, so the icon is 1 to 4.
+
+The slot counter of `hud_drawModeMenuOverlay` starts at 0, and the loop goes on while the counter + 1 differs from
+the slot count, a byte of the frame that the function stores as 2 or 4 before the loop. So the icon, the
+counter + 1, is 1 to 4.
+
 Not bounded yet (`iconOpen` in `protocensus.ts`; [open-questions.md](open-questions.md), T6):
 - The mode name (both): `lh` of a record of the mode table, or the name + 1. The index comes from `displayedStop`,
   a signed byte of the menu state. The menu camera function wraps it by the node count. Its stores are not read.
   The type alone bounds nothing: with any signed byte the index leaves the table.
-- `gRoster[i] + 1` behind a branch on its sign (both, two calls each). 23 of the 25 stores to the roster on debug
-  (22 of 24 on ECTS) store -2, -1, 0 or another roster byte. Two store a loop counter. Five calls or returns on
-  debug (four on ECTS) leave a register that can hold a pointer into the roster. The test pins these counts.
-- The option menu (debug: the label and the value icon; ECTS: the value icon), and the slot counter + 1 of
-  `hud_drawModeMenuOverlay` (both).
+- The option menu (debug: the label and the value icon; ECTS: the value icon).
 - Debug only: `gMenuListCategory + 0x42`, and `gTeamColorIds[i] + 0x4C` or `+ 0x59` (two calls).
 - The formats that are not constants. Each is a word load (an entry of a text pointer table, a text box line, the
   text entry buffer) or a buffer on the stack. A format with a `#` takes an argument word that its caller did not
-  pass. That each of these strings holds no `#` is not shown from the prototype's code.
+  pass. That each of these strings holds no `#` is not shown from the prototype's code. The test records what is
+  known about the menu text files, which the pointer tables point into:
+  - debug: no menu text file of any language holds a 0x23 byte.
+  - ECTS: the files of language 0 hold none. Files 0 and 2 of languages 1 to 4 are packed twice in this ROM. The
+    game unpacks once, so it reads packed bytes as strings, and 0x23 bytes are among them (4 in each file 0, 1 in
+    each file 2). The loader (0x151CB938) takes the language from `gSettings[10]`, whose range is 0 to 4 and whose
+    default is 0. The saved record does not set it: the ECTS `save_readSettings` fills all the settings with -1
+    again on every path and then calls `save_validateSettings`. So the formats are free of `#` only while no store
+    of the game sets `gSettings[10]`; the stores that can reach it are the option menu's steps of the selected
+    setting, which are not read.
 
 *The check on the enumeration.* No trace exists for a prototype. The control is the index itself: every texture
 that a display list, a table, code or the sky decides must be in the reachable set. The check uses the set with the
@@ -865,8 +886,10 @@ set 6 are loaded by the sky preload, and no face draws them, but that is not pro
 reader of `gTextureAddrs` in the ECTS code ([open-questions.md](open-questions.md), T3).
 
 *What is not checked on the prototypes.* A table index that leaves `.data` (the D set covers an index that stays
-in it). The icon index of `text_drawQueue`: nine `#` arguments of debug and five of ECTS, and the formats that are
+in it). The icon index of `text_drawQueue`: six `#` arguments of debug and two of ECTS, and the formats that are
 not constants, are not bounded from the prototype code (above), so the set counts every record a u8 index reaches.
+The roster bound takes an indexed load or store through a pointer into the roster to stay inside its 16 bytes: the
+loops that copy roster bytes are not read for that.
 The indices of the three HUD menu image
 tables: not bounded from the prototype code either, so the set counts the word + 0 to + 5 of every word that an
 index of -256 to 255 reaches from each table base (above); an index beyond that, or one that leaves `.data`, is not

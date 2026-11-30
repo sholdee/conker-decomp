@@ -222,6 +222,92 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
       for (let o = 0; o + 4 <= d.length; o += 4) expect(strings.includes(u32(d, o)), `.data word ${hex(dv + o)}`).toBe(false);
     });
 
+    it('the menu text files: which hold a 0x23 byte as the game loads them, and what picks the language', () => {
+      // A format that is not a constant is, for most calls, an entry of a text pointer table. The loader fills the
+      // table with pointers into a menu text file (retail bank 0x1C, [language][file]), so a 0x23 byte in such a file
+      // is a '#' of a format. Open (protocensus.ts iconOpen): this is the reading so far.
+      const withHash: string[] = [];
+      let files = 0;
+      for (const a of ex.assets.values()) {
+        if (!a.path || a.bank !== 0x1c) continue;
+        files++;
+        const n = ex.unpacked(a).reduce((s, x) => s + (x === 0x23 ? 1 : 0), 0);
+        if (n) withHash.push(`${a.path.slice(1).join('/')}: ${n}`);
+      }
+      expect(files).toBeGreaterThan(10);
+      if (v === 'debug') {
+        // debug: no menu text file of any language holds one
+        expect(withHash).toEqual([]);
+        return;
+      }
+      // ECTS: the files of language 0 hold none. Files 0 and 2 of languages 1 to 4 are packed twice in this ROM
+      // (formats/text decodeMenu), so the game, which unpacks once, reads packed bytes as strings, and 0x23 bytes
+      // are among them.
+      expect(withHash).toEqual(['1/0: 4', '1/2: 1', '2/0: 4', '2/2: 1', '3/0: 4', '3/2: 1', '4/0: 4', '4/2: 1']);
+      const insn = (a: number) => decode(pp.code.words[(a - pp.code.vram) >> 2], a);
+      const init = pp.view.segs[0];
+      const text = (a: number) => {
+        const s = pp.view.segs.find((x) => a >= x.base && a < x.base + x.code.length)!;
+        return formatInsn(decode(u32(s.code, a - s.base), a)).replace(/\s+/g, ' ');
+      };
+      const pins = (rows: [number, string, number?][]) => {
+        for (const [a, t, addr] of rows) {
+          expect(text(a), hex(a)).toBe(t);
+          if (addr !== undefined) expect(pp.view.lo.get(a), hex(a)).toBe(addr);
+        }
+      };
+      // The loader (0x151CB938) takes the language from gSettings[10] (0x800D0FA0 + 10), loads the file with the
+      // generic loader, and stores a pointer to each string of the buffer in the table at 0x800D0D40.
+      const SETTINGS = 0x800d0fa0;
+      pins([
+        [0x151cb950, 'lb $v0, 0xFAA($v0)', SETTINGS + 10],
+        [0x151cb940, 'addiu $t2, $t2, 0x685B', 0x800a685b],
+        [0x151cb968, 'sb $v0, 0x0($t2)'],
+        [0x151cba00, 'addiu $a1, $zero, 0x3'],
+        [0x151cba04, 'addiu $a2, $zero, 0x1E'],
+        [0x151cba14, 'jal 0x150280D4'],
+        [0x151cba18, 'lbu $a3, 0x0($t2)'],
+        [0x151cba38, 'addiu $a0, $a0, 0xD40', 0x800d0d40],
+        [0x151cba40, 'sw $v1, 0x0($a0)'],
+        [0x151cba84, 'sw $v1, 0x0($a0)'],
+      ]);
+      expect(insn(0x151cb950).op).toBe('lb');
+      // The language setting: its range in the tables that save_validateSettings (0x151C3888) uses is 0 to 4, and its
+      // default is 0.
+      pins([
+        [0x151c3890, 'lb $t6, 0x7204($t6)', 0x80077204], // the minimums
+        [0x151c38b0, 'lb $t7, 0x721C($t7)', 0x8007721c], // the maximums
+        [0x151c38c0, 'lb $v0, 0x71EC($v0)', 0x800771ec], // the defaults
+      ]);
+      const d = ex.game.data!, dv = ex.game.dataVram!;
+      expect([d[0x800771ec + 10 - dv], d[0x80077204 + 10 - dv], d[0x8007721c + 10 - dv]]).toEqual([0, 0, 4]);
+      // The saved record does not set it: save_readSettings (init code, 0x15006564 on) copies the record into
+      // gSettings and then, on every path, fills all 28 bytes with -1 again, restores entry 16 and calls
+      // save_validateSettings, which gives every entry its default.
+      expect(init.base).toBeLessThan(0x15006518);
+      pins([
+        [0x1500655c, 'b 0x150065AC'],
+        [0x150065a0, 'bne $v0, $a0, 0x1500657C'],
+        [0x150065a8, 'addiu $v1, $zero, -0x1'],
+        [0x150065b4, 'addiu $a0, $a0, 0xFBC', SETTINGS + 28],
+        [0x150065b8, 'addiu $v0, $v0, 0xFA0', SETTINGS],
+        [0x150065bc, 'addiu $v0, $v0, 0x4'],
+        [0x150065c0, 'sb $v1, -0x4($v0)'],
+        [0x150065c4, 'sb $v1, -0x3($v0)'],
+        [0x150065c8, 'sb $v1, -0x2($v0)'],
+        [0x150065cc, 'bne $v0, $a0, 0x150065BC'],
+        [0x150065d0, 'sb $v1, -0x1($v0)'],
+        [0x150065d4, 'jal 0x151C3888'],
+        [0x150065d8, 'sb $a1, 0x10($a2)'],
+      ]);
+      // So the language is 0 unless a store of the game's own sets gSettings[10]. Besides the copies of defaults, the
+      // stores that can reach it are the option menu's steps of the selected setting (fn_151C88F0): not read yet.
+      const w = stateWriters(pp.view, { bytes: d, vram: dv }, { base: SETTINGS, size: 24 });
+      const reach = w.stores.filter((x) => x.indexed || x.offsets.includes(10));
+      expect(reach.filter((x) => !x.indexed)).toEqual([]);
+      expect([...new Set(reach.map((x) => pp.view.fnAt(x.at)!.start))].sort((a, b) => a - b).map(hex)).toEqual(['0x150064BC', '0x151C3820', '0x151C3888', '0x151C88F0', '0x151C9FEC']);
+    });
+
     it('gPauseConfirm is 0 or 1: every store to it, read from the code', () => {
       const at = STATE[v].pauseConfirm;
       const d = ex.game.data!, dv = ex.game.dataVram!;

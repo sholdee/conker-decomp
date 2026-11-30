@@ -110,56 +110,88 @@ other 2048 are never read: identified dead data ([textures.md](textures.md), "Lo
   first ids of `gEffectTextures` entries, which the desc scan already decides.
 
 ### T6. The `#` icon bounds of the prototypes
-**(d)**, two to three days of reading for both ROMs (the first estimate, half a day, was too low). The census of
-the prototypes ([textures.md](textures.md), "Load census of the prototypes") proves little until the icon index of
-`text_drawQueue` is bounded in the prototype code. `node->icon` is a u8, so the census counts the `gHudIcons`
-records 0 to 254, and the `.data` past the table (92 records on debug, 51 on ECTS) read as records reaches most
-ids: never loaded are 57 of 1039 unexplained debug textures and 48 of 990 ECTS ones. With the index bounded to
-the table they would be 826 and 564.
+**(d)**, about two days of reading for ECTS and more for debug. The first estimate, half a day, was too low.
 
-Done (2026-11-29, in code and tests; [textures.md](textures.md), "The `#` calls"):
+The census of the prototypes proves little today ([textures.md](textures.md), "Load census of the prototypes").
+It needs a bound of the icon index of `text_drawQueue` from the prototype code. `node->icon` is a u8. So the census counts the
+`gHudIcons` records 0 to 254. The `.data` after the table (92 records on debug, 51 on ECTS), read as records,
+reaches most ids. Today 57 of 1039 unexplained debug textures and 48 of 990 ECTS ones are never loaded. With the
+index inside the table the numbers are 826 and 564.
+
+Done (2026-11-29, in code and tests. See [textures.md](textures.md), "The `#` calls"):
 - Every call of `text_print` and `text_printAt` is listed with its format (`test/iconargs.ts` `printCalls`,
-  `protocensus.ts` `hashCalls` and `variableFormats`): debug has 52 `#` calls and ECTS 33, all with the format `"#"`.
-  The reading starts from the calls. So the `.data` words that point at bytes starting with 0x23 (debug 0x8005F48C,
-  0x8005F7C4 and 0x80063DA4, which hold 0x80076290, 0x80076060 and 0x8007F0CC; ECTS 0x80072414 and 0x8006CE2C,
-  which hold 0x8008C49C and 0x80083F98) can be a format only through one of the formats that are not constants
-  (open, below). The 23 `#define` strings of ECTS are argument words of calls to one function (0x15130EA8) that
-  stores its argument registers and returns; the test pins its seven instructions.
-- 41 debug and 26 ECTS arguments are a constant or a comparison plus a constant, at most 88 and 51. Both are inside
-  the tables.
+  `protocensus.ts` `hashCalls` and `variableFormats`). Debug has 52 `#` calls and ECTS 33, all with the format `"#"`.
+- The reading starts from the calls. Some `.data` words point at bytes that start with 0x23: debug 0x8005F48C,
+  0x8005F7C4 and 0x80063DA4, and ECTS 0x80072414 and 0x8006CE2C. Such a word can be a format only through one of
+  the formats that are not constants (open, below).
+- The 23 `#define` strings of ECTS are argument words of calls to one function (0x15130EA8). That function stores
+  its argument registers and returns. The test pins its seven instructions.
+- 41 debug and 26 ECTS arguments are a constant or a comparison plus a constant. The largest are 88 and 51. Both
+  are inside the tables.
 - `gPauseConfirm` (debug 0x80068D94, ECTS 0x800770F0) is 0 or 1, from every store to it.
-- `protoIconIndexMax` gives the bound to the reachable set as soon as every `hashCalls` entry has an interval and
-  `iconOpen` is empty. Today it gives 254 on both ROMs.
+- `gRoster[i] + 1` (two calls for each ROM) is 1 to 4. Every store to the roster stores -2 to 3. The two loop
+  counters get their bound from the test of their loop. Each register that can carry a roster pointer out of a
+  function is not used there. Each call is behind a branch on the sign of the byte.
+- The slot counter + 1 of `hud_drawModeMenuOverlay` (one call for each ROM) is 1 to 4. The loop ends at the slot
+  count, a byte of the frame that is 2 or 4.
+- When every `hashCalls` entry has an interval and `iconOpen` is empty, `protoIconIndexMax` gives the bound to
+  the reachable set. Today it gives 254 on both ROMs.
 
-Open, per call (the test pins what is known; `test/statewriters.ts` lists every store to a range of state and
-`valueReader` evaluates what a store writes):
-- **The mode name** (debug 0x151E2878, ECTS 0x151C6088): `lh` of mode record `first + i`, or that + 1. `first` and
-  the count come from the byte table of mode counts, indexed by `displayedStop` (offset 0x2C of the menu state).
-  Needed: `displayedStop` stays 1 to 7 on that page. Its stores are in `func_151DE85C` (the US instructions:
-  `= currentStop`), in the counterpart of `save_initMenu` (a byte table maps it) and in the menu camera function
-  (`= currentStop`, `+ 1`, and wraps by the node count at 0x190($sp)); `currentStop` (offset 0x2B) has constant
-  stores (0, 4, 5) and steps that the same function wraps. The wraps need a reading that follows the branch
-  (store, compare with the node count, store again), and the node count needs its source. The pass reports 29 to
-  32 calls and returns that leave the menu state pointer in a register; most are leftovers in `$v0` or `$a2`, and
-  each needs a check that the callee does not read the register.
-- **`gRoster[i] + 1`** (debug 0x151E36E4 and 0x151E4180, ECTS 0x151C6F30 and 0x151C7988), behind a branch on its
-  sign. Needed: every roster byte is at most 3. All stores but two store -2, -1, 0 or another roster byte. The two
-  store a loop counter (debug 0x151E2FF0 and 0x151E4764, ECTS 0x151C683C and 0x151C7EF4; on US `gRoster[j] = i`, a
-  controller number): the bound of each loop must be read. The escapes (five on debug, four on ECTS) must be
-  explained. A copy `gRoster[k] = gRoster[k + 1]` also needs its index to stay inside the 16 bytes.
-- **The option menu** (debug 0x151E598C and 0x151E5A5C, ECTS 0x151C8E50): the descriptor walk, as the EU test reads
-  it from the EU code, and the settings in range. The ECTS function (0x151C88F0) lines up with no US function.
-- **The slot counter + 1** (debug 0x151EE8A0, ECTS 0x151D0F68): the loop of `hud_drawModeMenuOverlay`
-  (`slot < slotCount`, 2 or 4 on US).
-- **Debug only:** `gMenuListCategory + 0x42` (0x151E1B98; its stores step and wrap it), and `gTeamColorIds[i]` plus
-  0x4C or 0x59 (0x151E4068, 0x151E684C), copied from the team setup record that the menu selection picks. That one
-  needs the selection and the page order, so debug is the harder ROM.
-- **The formats that are not constants** (21 on debug, 11 on ECTS). Each is a word load or a buffer on the stack.
-  Needed: the pointer tables hold only strings of the text bank files (and those files hold no 0x23 byte in that
-  ROM), the text box lines come from context text, and the text entry buffer and the stack buffers get no 0x23
-  byte. On debug four calls are in a debug display (0x1503FA64) that formats into a buffer.
+Open on ECTS (two calls and the formats):
+- **The mode name** (0x151C6088). The icon is `lh` of mode record `first + i` of the table at 0x80091324, or that
+  value + 1. `first` and the count come from a byte table of mode counts. The index of that table is
+  `displayedStop`, offset 0x2C of the menu state (0x800D0BA8, behind the pointer 0x80077128). The bound needs
+  `displayedStop` from 1 to 7 on that page. This is what the camera function (0x151CBB5C) does. It is read, not
+  pinned:
+  - The node count is 6 for `menu` (0x3E) 0, and 8 for other values.
+  - At its end it sets `displayedStop = currentStop`, adds 1 on one path, wraps up and down by the node count, and
+    maps the result through a byte table (0x80091200) for `menu` 1. So `displayedStop` is 0 to 7 for a
+    `currentStop` (0x2B) from -6 to 10.
+  - `currentStop` gets the constants 0, 4 and 5. The idle path subtracts 1 and wraps. The end of a step adds 1 with
+    no wrap (0x151CBD7C). A step runs while `stepSpeed`, the float at offset 4, is not 0, and its end sets
+    `stepSpeed` to 0. Only the idle path makes `stepSpeed` non-zero, before its wraps.
+  - So the proof needs an invariant over frames: `currentStop` is 0 to 8, and at most 7 while `stepSpeed` is not 0.
+    It also needs every store to offset 4 in other functions. It needs the indexed stores into the byte arrays
+    at 0x2E to 0x3D too, because an index of 4 reaches `menu`.
+  - `unexplainedEscapes` leaves nine escapes of the menu state pointer: two calls of 0x10006870 with the pointer in
+    `$a0`, and functions that return through the handler table at 0x80077140.
+- **The option menu** (0x151C8E50, in fn_151C88F0, which lines up with no US function). The value icon is the
+  setting minus the kind byte. The bound needs the descriptor walk (the EU test reads it from the EU code) and each
+  setting with a value icon in its range. `gSettings` is at 0x800D0FA0. Its minimums are at 0x80077204, its maximums
+  at 0x8007721C and its defaults at 0x800771EC. One caller passes the option mask 0x300200 or 0x308200
+  (0x151C4F08). The other passes a mask from a table (0x151C63CC).
+- **The formats that are not constants** (11). Eight are entries of the two text pointer tables: the table at
+  0x800D0D40, and the 80 pointers at the address in 0x800D0C38. The loader 0x151CB938 fills them with pointers
+  into the menu text file of language `gSettings[10]`.
+  - The files of language 0 hold no 0x23 byte. Files 0 and 2 of languages 1 to 4 are packed twice in this ROM.
+    The game unpacks once, so it reads packed bytes as strings, and 0x23 bytes are among them. The test pins this.
+  - The saved record does not set the language. `save_readSettings` fills the settings with -1 on every path. The
+    test pins this.
+  - Still needed: the steps of the option menu never reach setting 10 (its masks, above). The file index that the
+    loader gets. That no call uses a table entry after the strings of the file. The three pointer variables:
+    0x800D0F28 and 0x800D0F04 are table entries 0x7A and 0x71, and 0x800D1044 is the text entry buffer, whose
+    writers are not read.
 
-Then clear `iconOpen` and fill the intervals in `hashCalls`. The census takes the bound from there.
+Open on debug (six calls and the formats):
+- **The mode name** (0x151E2878). As on ECTS. The menu state is behind the pointer 0x80068DD0, and the instance is
+  at 0x800C1520. The debug camera function wraps `currentStop` immediately after the + 1 (0x151E8C28), as the US C
+  does.
+- **The option menu** (0x151E598C the label, 0x151E5A5C the value). As on ECTS. The function has 710 of the 977
+  instructions of the US one.
+- **`gMenuListCategory + 0x42`** (0x151E1B98). Its stores step it and wrap it: store, compare, store again. Each
+  needs a reading that follows the branch.
+- **`gTeamColorIds[i]` plus 0x4C or 0x59** (0x151E4068, 0x151E684C). The value is a copy from the team setup
+  record that the menu selection picks. The proof needs the selection: the cursor and the mode counts. It also
+  needs the order of the pages, because some modes have a negative team setup index. This call makes debug the
+  harder ROM.
+- **The formats that are not constants** (21). No menu text file of debug holds a 0x23 byte (pinned). Still
+  needed: the writers of the pointer tables, and the text entry buffer. The text box lines: three functions with
+  the US instructions print them, and the callers of the text box constructors supply them. The debug display at
+  0x1503FA64 formats into a buffer on the stack.
+
+The tools for the rest are in `test/iconargs.ts` (`valueReader`, `defReader`, `liveReader`) and
+`test/statewriters.ts` (`stateWriters`, `unexplainedEscapes`). To close a ROM, clear its `iconOpen` and fill the
+intervals in `hashCalls`. The census takes the bound from there.
 
 ### T7. The 10 US character texture-table entries
 **(d)**. 0x3B0, 0x792, 0x7B5, 0xC1D, 0x1006, 0x1109, 0x11F7, 0x1E25, 0x1E34 and 0x1E37 (EU: the same files at the EU
