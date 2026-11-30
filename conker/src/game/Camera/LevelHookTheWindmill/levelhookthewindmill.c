@@ -2,6 +2,7 @@
 #include "conker/actor.h"
 #include "conker/camera.h"
 #include "conker/script.h"
+#include "version.h"
 
 
 /* Updates AvailableModes bits (0x4, 0x4000, 0x10000, 0x1000000) from script_query queries; the first two
@@ -31,7 +32,11 @@ void camera_levelHookTheWindmill(Camera *camera) {
             camera->AvailableModes &= ~0x1000000;
         }
     }
+#if VERSION == VERSION_EU
+    if (script_query(1, 0x4080, ZONE_QUERY_CONTAINS, 0x9000) != 0) { /* EU tests zone 0x80, US zone 0x82 */
+#else
     if (script_query(1, 0x4082, ZONE_QUERY_CONTAINS, 0x9000) != 0) {
+#endif
         camera->AvailableModes |= 0x10000;
     } else {
         camera->AvailableModes &= ~0x10000;
