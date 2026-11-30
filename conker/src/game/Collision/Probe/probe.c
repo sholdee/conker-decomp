@@ -1071,7 +1071,7 @@ void collision_initHitFromRay(CollisionHit *hit, RayHit *src) {
     hit->tri = src->tri;
     hit->material = src->material;
     valid = src->hitType;
-    inRange = (1 == (valid ^ 0)) ? 2 : 0; // matching: the ^ 0 keeps IDO from swapping the compare operands
+    inRange = (src->hitType == 1) ? 2 : 0;
     flag1 = (one == valid) ? one : 0;
     hasTri = (one == valid) ? 4 : 0;
     hit->flags = hasTri | flag1 | inRange;
