@@ -221,7 +221,10 @@ void level_loadSpawnTable(s32 levelId) {
                     gSpawnRecords[i].objFlags |= 0x4000000;
                 }
                 obj = movement_obj;
-                obj += i | 0; // matching: `| 0` keeps IDO from strength-reducing &movement_obj[i] into a loop pointer
+                // matching: `| 0` keeps IDO from strength-reducing &movement_obj[i] into a loop pointer.
+                // Tried: &movement_obj[i], movement_obj + i, i + movement_obj, obj += i, &obj[i], and
+                // movement_obj[i].xpos without obj.
+                obj += i | 0;
                 gSpawnRecords[i].x = obj->xpos;
                 gSpawnRecords[i].y = obj->ypos;
                 gSpawnRecords[i].z = obj->zpos;

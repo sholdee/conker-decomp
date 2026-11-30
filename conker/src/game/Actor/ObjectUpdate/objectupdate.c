@@ -937,7 +937,7 @@ void actor_computeBones(MtxF mtx, s32 index) {
                 }
                 if (actor->intel_animspd & 0x40) {
                     value = moved * 0.03125f;
-                    if (1) {} // matching: with the volatile below, keeps IDO from reusing the earlier speed load
+                    if (1) {} // matching: with the volatile below, keeps IDO from reusing the earlier speed load. Tried: without both, and the four steps as one or two expressions (FP registers differ)
                     value = actor->scale_xz * value;
                     value = value / actor->anim->numFrames[0];
                     value = *(volatile f32 *)&actor->speed / value;

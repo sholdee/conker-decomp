@@ -627,7 +627,7 @@ void effect_keepTaskFlicker(ActorTask *task) {
     if (fx->flicker != NULL) {
         keep = &fx->flicker->flicker;
         keep->keepAlive = 1;
-    // matching: an unused label before the return makes IDO branch past the epilogue's first load
+    // matching: an unused label before the return makes IDO branch past the epilogue's first load. Tried: an else branch for the spawn
     refreshed:
         return;
     }

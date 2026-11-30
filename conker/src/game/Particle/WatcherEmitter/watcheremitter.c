@@ -9,12 +9,14 @@
 
 /* Keeps the emitter's particle alive, spawning it if it doesn't exist yet. */
 void particle_keepFlickerSprite(WatcherEmitterOwner *emitter) {
-    if (emitter->children.particle != NULL) {
-        SpriteFlicker *flicker = &emitter->children.particle->flicker;
+    WatcherEmitterChildren *children = &emitter->children;
+
+    if (children->particle != NULL) {
+        SpriteFlicker *flicker = &children->particle->flicker;
 
         flicker->keepAlive = TRUE;
     } else {
-        emitter->children.particle = particle_spawnFlickerSprite(emitter);
+        children->particle = particle_spawnFlickerSprite(emitter);
     }
 }
 
@@ -52,13 +54,14 @@ s32 particle_detachFlickerSprite(FlickerSprite *particle) {
 /* Keeps the emitter's linked object alive, spawning it if it doesn't exist yet. */
 void particle_keepWatcherEmitter(WatcherEmitterOwner *emitter) {
     Actor *actor = emitter->watcher.character;
+    WatcherEmitterChildren *children = &emitter->children;
 
-    if (emitter->children.linked != NULL) {
-        WatcherEmitterLink *link = &emitter->children.linked->link;
+    if (children->linked != NULL) {
+        WatcherEmitterLink *link = &children->linked->link;
 
         link->keepAlive = TRUE;
     } else {
-        emitter->children.linked = particle_spawnWatcherEmitter(actor, emitter);
+        children->linked = particle_spawnWatcherEmitter(actor, emitter);
     }
 }
 

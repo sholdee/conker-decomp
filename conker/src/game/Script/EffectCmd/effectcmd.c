@@ -126,7 +126,8 @@ s32 script_startEffect(s32 cmdId, ScriptCmd *cmd) {
 
                 values[0] = D_8009F0D0[0];
                 obj = collision_findObjectById(cmd->arg.b.lo);
-                // matching: the no-op ternary orders the argument moves
+                // matching: the no-op ternary orders the argument moves (plain obj moves `move a0,v0`
+                // after the stack args). Tried: obj, the call inline, a cast, the call split over lines.
                 particle_startAnchorEmitter(obj ? obj : obj, values[cmd->a[0].w], cmd->a[1].h.lo, -1, -1, -1, 0, 0, 0xFF, 1);
             }
             break;

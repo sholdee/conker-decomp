@@ -403,10 +403,9 @@ void particle_spawnLavaBallBurst(Actor *obj);
 
 /* game/Particle/WatcherEmitter/watcheremitter.c */
 /* The objects an emitter keeps alive; each clears its own slot when it is destroyed. */
-// matching: volatile makes IDO reload the slot after the NULL test (particle_keepFlickerSprite, particle_keepWatcherEmitter)
 typedef struct {
-    /* 0x0 */ FlickerSprite *volatile particle;
-    /* 0x4 */ WatcherEmitter *volatile linked;
+    /* 0x0 */ FlickerSprite *particle;
+    /* 0x4 */ WatcherEmitter *linked;
 } WatcherEmitterChildren;
 
 /* A character watcher with WatcherEmitterChildren as extra data. */

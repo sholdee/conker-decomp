@@ -145,7 +145,8 @@ s32 particle_moveFlickerTrail(FlickerParticle *effect) {
     dx = effect->params.vel.x * gFrameDelta;
     dy = effect->params.vel.y * gFrameDelta;
     dz = effect->params.vel.z * gFrameDelta;
-    // matching: volatile read makes pos.x a fresh CSE entry after pos.y/z, giving the lerp its FP registers
+    // matching: volatile read makes pos.x a fresh CSE entry after pos.y/z, giving the lerp its FP registers.
+    // Tried: pos.x += dx, pos.x = pos.x + dx, Vec3f pointers for pos and rot, a local for scale.z
     effect->head.def.pos.x = *(volatile f32 *)&effect->head.def.pos.x + dx;
     effect->head.def.pos.y += dy;
     effect->head.def.pos.z += dz;

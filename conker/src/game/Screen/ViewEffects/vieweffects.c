@@ -929,7 +929,7 @@ void screen_spawnFlash(r, g, b, alpha, duration, view, owner, kind)
     u8 g;
     u8 b;
     u8 alpha;
-    volatile s16 duration; // matching: the original reloads duration from its stack slot
+    volatile s16 duration; // matching: the original reloads duration from its stack slot (plain, IDO loads it once)
     u8 view;
     u8 owner;
     s32 kind;

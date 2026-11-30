@@ -343,7 +343,7 @@ void flare_moveGlowAttachment(GlowObj *obj) {
     GlowParams *params;
 
     if (obj->params.shape.attach != NULL) {
-    // matching: these two labels (block boundaries) make IDO reload attach after the test
+    // matching: these two labels (block boundaries) make IDO reload attach after the test. Tried: params set before the if (the add moves above the branch)
     attached:
         params = &obj->params;
     copy:
@@ -415,11 +415,10 @@ s32 flare_glowEnvelope(GlowObj *obj) {
 void flare_glowMessage(GlowObj *obj, u8 *msg, u8 msgType) {
     GlowParams *params;
 
-    // matching: volatile makes IDO reload the type and the callback for the call
-    if (((GlowMsgFn volatile *)gGlowMsgHandlers)[*(volatile u8 *)&obj->params.shape.type] != NULL) {
-        gGlowMsgHandlers[*(volatile u8 *)&obj->params.shape.type](obj, msg, msgType);
-    }
     params = &obj->params;
+    if (gGlowMsgHandlers[params->shape.type] != NULL) {
+        gGlowMsgHandlers[params->shape.type](obj, msg, msgType);
+    }
     switch (msgType) {
         case 0x22:
         case 0x24:

@@ -26,7 +26,7 @@ typedef struct ThrowPacket {
     Actor *thrower;
     Vec3f position;
     s32 throwerId;          /* object index + 1 */
-    volatile s32 setId;     // matching: volatile keeps the part set id in its stack slot across the call
+    volatile s32 setId;     // matching: volatile keeps the part set id in its stack slot across the call. Tried: plain s32 (IDO keeps the id in a1 and stores it once, after attach_find)
 } ThrowPacket;
 
 /* Returns the angle from this object to the object it is linked to (targetIndex). */

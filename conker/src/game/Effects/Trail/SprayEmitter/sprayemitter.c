@@ -114,8 +114,7 @@ void trail_updateSprayEmitter(SprayEmitter *emitter) {
                 f32 cosYaw;
                 f32 sinPitch;
                 f32 cosPitch;
-                // matching: IDO needs the double negation here; `+ yawSpread` does not match
-                yaw = emitter->desc.yaw - (math_random() % ((emitter->desc.yawSpread * 2) + 1)) - -emitter->desc.yawSpread;
+                yaw = emitter->desc.yaw - (-emitter->desc.yawSpread + math_random() % ((emitter->desc.yawSpread * 2) + 1));
                 pitch = (math_random() % (emitter->desc.pitchRange + 1)) + emitter->desc.pitch;
                 speed = (math_randomFloat() * emitter->desc.speedRange) + emitter->desc.speed;
                 sinYaw = math_cosBinAngleMasked(yaw);
@@ -164,6 +163,5 @@ s32 trail_landSprayTrail(SprayTrail *trail) {
 
 /* Empty handler with four arguments. */
 s32 trail_ignoreGroundHit(MotionTrail *trail, f32 x, f32 y, f32 z) {
-    (void)&trail; // matching: taking an argument's address makes IDO home all four argument registers
     return 1;
 }

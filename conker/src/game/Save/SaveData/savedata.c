@@ -356,7 +356,7 @@ void save_readModeSettings(void) {
 /* Checksums the gModeSettingsRecord record and writes it to EEPROM. */
 void save_writeModeSettings(void) {
     u16 sum;
-    volatile s32 ret; // matching: the dead save_writeEeprom result is stored to the stack
+    volatile s32 ret; // matching: the dead save_writeEeprom result is stored to the stack (plain, IDO drops the store and the slot)
     s32 i;
 
     sum = 0xCC;

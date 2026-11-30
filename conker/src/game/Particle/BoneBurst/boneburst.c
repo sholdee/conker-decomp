@@ -35,7 +35,8 @@ void particle_levelUpdateScrollingHazardProps(s32 unused) {
     // merges two reads of one field with the same type into one load, so the test reads the pointer as a word.
     if (*(s32 *)&player->mv != 0) {
         if (player->mv->death_State == 0) {
-            // matching: `| 0` hides the induction variable, so IDO keeps `slti` instead of testing i != 2
+            // matching: `| 0` hides the induction variable, so IDO keeps `slti` instead of testing i != 2.
+            // Tried: i++, ++i, i += 1, i <= 1, 2 > i, u32/s16/u8 i, -i + 0xFA.
             for (i = 0; i < 2; i = (i + 1) | 0) {
                 entry = gfx_findObjectById(0xFA - i);
                 entryIndex = entry - db_Object_array;

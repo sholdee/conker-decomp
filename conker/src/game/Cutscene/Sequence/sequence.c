@@ -1493,7 +1493,8 @@ void cutscene_measurePath(s32 track, s32 scene) {
                     buf[cur][2] = ((a[2] * t + b[2]) * t + c[2]) * t + d[2];
                     dist = x - buf[!cur][0];
                     z = buf[cur][1] - buf[!cur][1];
-                    // matching: forces a reload of the stored z instead of reusing the register
+                    // matching: forces a reload of the stored z instead of reusing the register. Tried: a plain read,
+                    // dist from buf[cur][0], buf[cur ^ 1] for buf[!cur]
                     x = *(volatile f32 *)&buf[cur][2] - buf[!cur][2];
                     dist = dist * dist;
                     z = z * z;

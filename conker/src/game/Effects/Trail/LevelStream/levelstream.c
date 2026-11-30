@@ -65,15 +65,17 @@ void trail_stopStream(s32 id) {
 /* Event handler of a stream spawner task. */
 void trail_onStreamTaskEvent(StreamTask *task, s32 *id, u8 event) {
     StreamSpawner *spawner;
-    s32 unused[3]; // matching: the shipped -g3 frame reserves 12 unreferenced bytes here
 
     spawner = &task->spawner;
     if (event == STREAM_EVENT_START) {
         if (spawner->id == *id) {
             if (spawner->emitter == NULL) {
+                // matching: 12 unreferenced bytes of the frame; declaring them in this block lets as1 fill
+                // the exit branch's delay slot with the ra reload
+                s32 unused[3];
+
                 spawner->emitter = trail_createStreamEmitter(spawner->source, spawner->textureIndex, spawner->id, task->base.header.owner, task->base.header.kind);
                 spawner->source->inactive = 0;
-            label: ; // matching: the empty block ends the if, so as1 fills the exit branch's delay slot with the ra reload
             }
         }
     } else if (event == STREAM_EVENT_STOP) {
@@ -173,7 +175,9 @@ s32 trail_moveStreamParticles(LevelStream *emitter) {
         travel = velocity * dt;
         dtSquared = dt * dt;
         particle->pos.y += travel + halfGravity * dtSquared;
-        particle->velocity = (f32)velocity + gravity * gFrameDelta; // matching: the no-op cast keeps velocity as the first add operand
+        // matching: the no-op cast keeps velocity as the first add operand. Tried: plain velocity (IDO
+        // puts the leaf second), +=, gravity * dt, gFrameDelta * gravity, velocity += and store.
+        particle->velocity = (f32)velocity + gravity * gFrameDelta;
         if (particle->pos.y < data->floorY) {
             while (i != emitter->head.start) {
                 emitter->head.start++;
@@ -1589,9 +1593,11 @@ void trail_emitLineBursts(Actor *obj, u8 owner, s32 list) {
 
 /* Frees the effect that travels with the particle. */
 void trail_freeCarriedEffect(CarrierParticle *particle) {
-    if (particle->effect != NULL) {
-        // matching: a volatile read makes IDO reload the pointer for the call, as the original does
-        effect_destroyObject(*(EffectHeader *volatile *)&particle->effect);
+    // matching: read through a pointer, the slot is loaded again for the call, as the original does
+    struct WaveTrail **effect = &particle->effect;
+
+    if (*effect != NULL) {
+        effect_destroyObject(*effect);
     }
 }
 
@@ -1661,7 +1667,9 @@ s32 trail_getModelPoint(Actor *obj, Vec3f *out, u8 which) {
     if (joints == 0) {
         return FALSE;
     }
-    // matching: "| 0" keeps joints from being a plain copy, so IDO gives it v0 and which a3
+    // matching: "| 0" keeps joints from being a plain copy, so IDO gives it v0 and which a3.
+    // Tried: (Mtx *)joints, an Mtx * or void * local, the field read directly, the test inverted, and
+    // &gTrackerModelPoints[which] in a local first: which is then reloaded from its arg slot.
     math_transformOffset(&gTrackerModelPoints[which], out, (Mtx *)(joints | 0));
     return TRUE;
 }

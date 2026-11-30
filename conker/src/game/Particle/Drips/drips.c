@@ -48,7 +48,7 @@ void particle_freeDripEmitter(DripEmitter *emitter) {
  */
 void particle_updateDripEmitter(DripEmitter *emitter) {
     DripEmitter *self; // matching: stack copy of emitter, read back by the spawn loop test
-    volatile u8 done; // matching: done is re-read from its stack slot after every store
+    u8 done;
     EmitterKind *kind;
     DripSlot *slot;
     DripSlot *head;

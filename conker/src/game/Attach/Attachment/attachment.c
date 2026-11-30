@@ -924,7 +924,7 @@ void attach_undoOwnerEffects(ModelAttachment *att) {
     ActorRef ref49;
     ActorRef ref5D;
     ActorCtl *unk;
-    ActorRef *volatile ref; // matching: IDO spills the pointer across the call only when volatile
+    ActorRef *volatile ref; // matching: IDO spills the pointer across the call only when volatile (plain, it computes &ref5D again)
 
     owner = collision_findObjectById(att->ownerId);
     if (owner != NULL) {
