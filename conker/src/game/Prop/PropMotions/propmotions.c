@@ -10,6 +10,7 @@
 #include "conker/mp.h"
 #include "conker/prop.h"
 #include "conker/view.h"
+#include "version.h"
 
 typedef struct SwingMotion SwingMotion;
 
@@ -161,10 +162,18 @@ void prop_fadeOutAfterDelay(WorldObject *prop) {
 
     if (!WORK(prop)->fade.started) {
         fadeTime = prop->moveData.word;
+#if VERSION == VERSION_EU
+        WORK(prop)->fade.delay = ((fadeTime >> 16) & 0xFFFF) * 50; /* seconds to 50 Hz frames, presumably for PAL */
+#else
         WORK(prop)->fade.delay = ((fadeTime >> 16) & 0xFFFF) * 60;
+#endif
         WORK(prop)->fade.started = TRUE;
     }
+#if VERSION == VERSION_EU
+    fadeTime = (prop->moveData.word & 0xFFFF) * 50;
+#else
     fadeTime = (prop->moveData.word & 0xFFFF) * 60;
+#endif
     if (WORK(prop)->fade.delay != 0) {
         if (gFrameTicks < WORK(prop)->fade.delay) {
             WORK(prop)->fade.delay -= gFrameTicks;
@@ -184,7 +193,8 @@ void prop_fadeOutAfterDelay(WorldObject *prop) {
  * Opens and closes a group of four consecutive props around the first one's saved home position:
  * prop[0] and prop[1] part along y, then prop[2] and prop[3] part along x, each opening by up to
  * params * scaleY in 13 steps. MOVING opens the group (ending ARRIVED), RETURNING closes it again
- * (ending REST); state bit 2 swaps the two.
+ * (ending REST); state bit 2 swaps the two. EU opens in 10 steps, and its thresholds are 7 and 3 for
+ * US's 9 and 4: about 10/13 of US, not the 5/6 of PAL's 50 Hz frames.
  */
 void prop_partFourPieces(WorldObject *prop) {
     s32 motion;
@@ -212,8 +222,13 @@ void prop_partFourPieces(WorldObject *prop) {
     if (WORK(prop)->opening.home == 0) {
         WORK(prop)->opening.home = (prop->x & 0xFFFF) | ((prop->y & 0xFFFF) << 16);
         if (motion == TASK_FLAG_ON) {
+#if VERSION == VERSION_EU
+            openY = 10;
+            openX = 10;
+#else
             openY = 13;
             openX = 13;
+#endif
         } else {
             openX = 0;
             openY = 0;
@@ -223,6 +238,22 @@ void prop_partFourPieces(WorldObject *prop) {
     home[2] = (s16)((WORK(prop)->opening.home >> 16) & 0xFFFF);
     if (motion == TASK_FLAG_GOING_ON) {
         next = openY + gFrameTicks;
+#if VERSION == VERSION_EU
+        if (next < 10) {
+            openY = next;
+        } else {
+            openY = 10;
+        }
+        if (openY >= 7) {
+            next = openX + gFrameTicks;
+            if (next < 10) {
+                openX = next;
+            } else {
+                openX = 10;
+                motion = TASK_FLAG_ON;
+            }
+        }
+#else
         if (next < 13) {
             openY = next;
         } else {
@@ -237,6 +268,7 @@ void prop_partFourPieces(WorldObject *prop) {
                 motion = TASK_FLAG_ON;
             }
         }
+#endif
     } else if (motion == TASK_FLAG_GOING_OFF) {
         next = openX - gFrameTicks;
         if (next > 0) {
@@ -244,7 +276,11 @@ void prop_partFourPieces(WorldObject *prop) {
         } else {
             openX = 0;
         }
+#if VERSION == VERSION_EU
+        if (openX < 3) {
+#else
         if (openX < 4) {
+#endif
             next = openY - gFrameTicks;
             if (next > 0) {
                 openY = next;
@@ -254,9 +290,15 @@ void prop_partFourPieces(WorldObject *prop) {
             }
         }
     }
+#if VERSION == VERSION_EU
+    prop[0].y = home[2] + openY * span / 10;
+    prop[1].y = home[2] - (span + 1) * openY / 10;
+    next = openX * span / 10;
+#else
     prop[0].y = home[2] + openY * span / 13;
     prop[1].y = home[2] - (span + 1) * openY / 13;
     next = openX * span / 13;
+#endif
     prop[2].x = home[1] - next;
     prop[3].x = home[1] + next;
     WORK(prop)->opening.open = (openY & 0xFFFF) | ((openX & 0xFFFF) << 16);
@@ -285,7 +327,11 @@ void prop_bobThenSink(WorldObject *prop) {
 
     startY = prop->y + prop->yOffset;
     waitTime = prop->moveData.word; // matching: params goes through waitTime first
+#if VERSION == VERSION_EU
+    waitTime = waitTime * 50 / 60; /* 60 Hz frames to 50 Hz ones, presumably for PAL */
+#else
     waitTime = waitTime * 60 / 60;
+#endif
     if (gLevelLoadState != 0) {
         WORK(prop)->bob.phase = math_random() & 0xFFFF;
     }
