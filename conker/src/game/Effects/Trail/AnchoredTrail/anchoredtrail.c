@@ -87,9 +87,10 @@ void trail_updateAnchoredEmitter(AnchoredTrailEmitter *emitter) {
 
 /* Emitter message handler: forwards to the anchor type's handler. */
 void trail_onAnchoredEmitterMessage(AnchoredTrailEmitter *emitter, TrailBoneLink *msg, u8 msgType) {
-    if (gAnchorMessageProcs[emitter->anchor.anchorType] != NULL) {
-        // matching: the original reloads anchorType for the call; IDO would reuse the first load
-        gAnchorMessageProcs[*(volatile u8 *)&emitter->anchor.anchorType](emitter, msg, msgType);
+    TrailAnchor *anchor = &emitter->anchor;
+
+    if (gAnchorMessageProcs[anchor->anchorType] != NULL) {
+        gAnchorMessageProcs[anchor->anchorType](emitter, msg, msgType);
     }
 }
 

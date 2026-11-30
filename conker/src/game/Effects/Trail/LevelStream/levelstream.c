@@ -1589,9 +1589,11 @@ void trail_emitLineBursts(Actor *obj, u8 owner, s32 list) {
 
 /* Frees the effect that travels with the particle. */
 void trail_freeCarriedEffect(CarrierParticle *particle) {
-    if (particle->effect != NULL) {
-        // matching: a volatile read makes IDO reload the pointer for the call, as the original does
-        effect_destroyObject(*(EffectHeader *volatile *)&particle->effect);
+    // matching: read through a pointer, the slot is loaded again for the call, as the original does
+    struct WaveTrail **effect = &particle->effect;
+
+    if (*effect != NULL) {
+        effect_destroyObject(*effect);
     }
 }
 
