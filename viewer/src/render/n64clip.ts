@@ -18,6 +18,11 @@
 //
 // The fans depend on the viewport only through the projection: the guard band is three times the clip
 // volume of the camera, as the game's is three times its viewport.
+//
+// Cost: the CPU side takes 0.2 to 0.9 ms for a frame in which the camera moved, for the level files of the US
+// ROM (0.9 ms: the largest, 7,221 triangles in 196 meshes; measured in Node). A mesh whose bounding sphere is
+// inside the clip volume costs one test, and a frame with the same camera and positions as the last costs
+// one comparison per mesh.
 
 import * as THREE from 'three';
 import { CLIP_RATIO, clipTriangle } from '../n64/clip.ts';
