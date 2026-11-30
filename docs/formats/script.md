@@ -179,11 +179,17 @@ handler switches on it, and each opcode has its own meaning. The names come from
   or callee, or two cases with the same body), the value stays a number. The enum comment lists these values.
 - `viewer/scripts/gen.ts` reads the enums into `viewer/src/gen/scriptops.ts`. The class of each enum is the
   index + 1 of its handler in `gScriptQueryHandlers` or `gScriptCommandHandlers` (`cmdtables.c`).
-  `opcodeName(cls, kind, opcode)` (`vm.ts`) looks a name up, and `SCRIPT_OP` gives code the values by name.
+  `opcodeName(cls, kind, opcode, version)` (`vm.ts`) looks a name up for the loaded ROM's version, and
+  `SCRIPT_OP` gives code the values by name (only the names that have one value in every version).
+- An enum can differ between versions under `#if VERSION` (CONTRIBUTING.md, "Versions"). The generator resolves
+  the conditionals for each version (`viewer/scripts/versioncond.ts`) and writes the US names in `names` and the
+  names of each version that differs in `byVersion`. It stops on a conditional that it cannot evaluate. One case
+  differs now: `MiscQuery` in EU, where query 20 is `MISC_QUERY_CHARACTER_COUNT` (the number of actors of
+  character type a[0]) and the spring-value query `MISC_QUERY_SPRING_VALUE` is 22 (20 in the other versions).
 - The listing shows the name and keeps the number: `zone#0x026 ZONE_CMD_ENABLE (op 0) -> script_zoneCommand`.
   An opcode without a name shows as before: `object#0x026 op 22 -> script_worldObjectQuery`.
-- `viewer/test/script.test.ts` reads each handler's C and checks that every name is a `case` of its
-  `switch (opcode)` (or an `opcode ==` test), and that no numbered case has a name.
+- `viewer/test/script.test.ts` reads each handler's C for each version and checks that every name of that
+  version is a `case` of its `switch (opcode)` (or an `opcode ==` test), and that no numbered case has a name.
 
 | class | enums | named |
 |---|---|---|
@@ -200,7 +206,7 @@ handler switches on it, and each opcode has its own meaning. The names come from
 | 11 timer | `TimerCmd`, `TimerQuery` | 3, 1 |
 | 12 trap | none | no opcodes: the query returns 0, the command traps |
 | 14 effect | none | no opcodes: the second argument is a phase that each effect id reads in its own way |
-| 15 misc | `MiscCmd`, `MiscQuery` | 26, 19 |
+| 15 misc | `MiscCmd`, `MiscQuery` | 26, 19 (EU 20) |
 
 That is 433 names. Of the US scripts' 4772 query and command calls with a constant class and opcode, 4709 get a
 name. The values that stay numbers are listed in [open-questions.md](open-questions.md#s1-script-opcode-meanings).
