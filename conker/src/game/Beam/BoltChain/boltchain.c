@@ -541,9 +541,10 @@ void beam_unlinkChainBolt(BoltObj *bolt) {
 
 /* Kills the chain's live link, if any. */
 void beam_killChainLink(BoltChainObj *obj) {
-    // matching: volatile makes IDO load the link twice, as the original does
-    if (*(BoltObj *volatile *)&obj->chain.link != NULL) {
-        effect_destroyObject(*(EffectHeader *volatile *)&obj->chain.link);
+    BoltChain *chain = &obj->chain;
+
+    if (chain->link != NULL) {
+        effect_destroyObject(chain->link);
     }
 }
 
@@ -559,8 +560,10 @@ void beam_freeBoltChain(BoltChainObj *obj) {
 
 /* Dispatches to the chain kind's handler in gBoltChainMsgHandlers. */
 void beam_boltChainMessage(BoltChainObj *obj, s32 data, u8 msg) {
-    if (gBoltChainMsgHandlers[obj->chain.kind] != NULL) {
-        gBoltChainMsgHandlers[*(volatile u8 *)&obj->chain.kind](&obj->base.header, data, msg); // matching: the original reloads the kind
+    BoltChain *chain = &obj->chain;
+
+    if (gBoltChainMsgHandlers[chain->kind] != NULL) {
+        gBoltChainMsgHandlers[chain->kind](&obj->base.header, data, msg);
     }
 }
 

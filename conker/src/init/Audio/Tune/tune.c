@@ -555,9 +555,8 @@ s32 music_updateSeq33(s32 state, u8 channel, f32 x, f32 y, f32 z) {
     f32 distance;
     u8 volume;
 
-    // matching: channel's address is taken so IDO keeps it in its arg slot
     if (state == 0) {
-        audio_fadeChannelsVolume(*&channel, 3, 16, 0);
+        audio_fadeChannelsVolume(channel, 3, 16, 0);
         audio_setChannelsFade(channel, 4, 0);
         state = 1;
     } else if (level == LEVEL_W2_HARBOUR) {
@@ -778,8 +777,7 @@ s32 music_updateSeq36(s32 state, u8 channel, f32 x, f32 y, f32 z) {
     }
     if (mode != oldMode) {
         if (oldMode != 0) {
-            // matching: channel's address is taken so IDO keeps it in its arg slot
-            audio_muteChannel(*&channel, oldMode + 9);
+            audio_muteChannel(channel, oldMode + 9);
         }
         if (mode != 0) {
             audio_setChannelFade(channel, mode + 9, low);

@@ -226,7 +226,7 @@ s32 particle_wobbleSteamSize(SteamParticle *particle, Vec3f *prevPos) {
  * and either bounces (WOBBLE_FLAG_BOUNCE) or bursts into smaller effects. Returns 0 when the particle is gone.
  */
 u8 particle_steamFloorHit(SteamParticle *particle, Vec3f *prevPos) {
-    volatile u8 alive; // matching: IDO keeps the result in its stack slot and reloads it after each call
+    u8 alive;
     Vec3f point;
     SteamWobble *wobble;
     f32 avgScale;
@@ -701,7 +701,8 @@ s32 particle_splashSpray(Splash *splash, f32 x, f32 y, f32 z, f32 floorY, Collis
 
 
 /* Spawns a squash-and-stretch effect of kind `kind` at `pos`. */
-// matching: volatile lit (and the non-volatile byte read of it below) make IDO reload it from its stack slot
+// matching: volatile lit (and the non-volatile byte read of it below) make IDO reload it from its stack slot.
+// Tried: a K&R definition (cfe rejects it: f32 size is not compatible with the prototype after promotion)
 void particle_spawnSquash(u8 kind, f32 size, u8 alpha, Vec3f *pos, volatile u8 lit, u8 owner, s32 list) {
     void *effect;
     ParticleDef desc;

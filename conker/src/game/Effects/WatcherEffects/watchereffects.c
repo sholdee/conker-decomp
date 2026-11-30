@@ -18,8 +18,8 @@
 /* The effects a watcher keeps alive, stored in the watcher's extra data. */
 typedef struct {
     /* 0x00 */ u8 pad0[0x14];
-    /* 0x14 */ FlickerSprite *volatile sprite; // matching: volatile keeps IDO from reusing the NULL test's load
-    /* 0x18 */ WatcherEmitter *volatile emitter;
+    /* 0x14 */ FlickerSprite *sprite;
+    /* 0x18 */ WatcherEmitter *emitter;
 } WatcherEffects;
 
 /* A character watcher with WatcherEffects as extra data. */
@@ -41,12 +41,14 @@ const struct CeilingProbe {
 
 /* Watcher action: keeps the floor sprite alive, creating it on first use. */
 void effect_keepWatcherFloorSprite(Watcher *watcher) {
-    if (watcher->effects.sprite != NULL) {
-        SpriteFlicker *flicker = &watcher->effects.sprite->flicker;
+    WatcherEffects *effects = &watcher->effects;
+
+    if (effects->sprite != NULL) {
+        SpriteFlicker *flicker = &effects->sprite->flicker;
 
         flicker->keepAlive = 1;
     } else {
-        watcher->effects.sprite = effect_createFloorFlickerSprite(watcher);
+        effects->sprite = effect_createFloorFlickerSprite(watcher);
     }
 }
 
@@ -87,13 +89,14 @@ s32 effect_expireFlickerSprite(FlickerSprite *sprite) {
 /* Watcher action: keeps the rising-particle emitter alive, creating it on first use. */
 void effect_keepWatcherEmitter(Watcher *watcher) {
     Actor *character = watcher->watcher.character;
+    WatcherEffects *effects = &watcher->effects;
 
-    if (watcher->effects.emitter != NULL) {
-        WatcherEmitterLink *link = &watcher->effects.emitter->link;
+    if (effects->emitter != NULL) {
+        WatcherEmitterLink *link = &effects->emitter->link;
 
         link->keepAlive = 1;
     } else {
-        watcher->effects.emitter = effect_attachRisingEmitter(character, watcher);
+        effects->emitter = effect_attachRisingEmitter(character, watcher);
     }
 }
 

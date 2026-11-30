@@ -2914,8 +2914,7 @@ void actor_updatePathFollower(Actor *obj) {
     floorY = gSpawnPaths[obj->listpos][0].y;
     autoTilt = 1;
     heightMode = 0;
-    // matching: the u32 compare (a no-op on a u8) steers IDO's register allocation
-    if ((obj->character_type == MODEL_TEDIFUNKIN_U47_ICBM) && ((u32)obj->attach_char != 0) && (obj->ob_matrix_ptr != NULL)) {
+    if (obj->character_type == MODEL_TEDIFUNKIN_U47_ICBM && obj->attach_char && obj->ob_matrix_ptr) {
         obj->ypos = movement_obj[obj->attach_char].ypos + (movement_obj[obj->attach_char - 1].scale_y * 284.0f);
     }
     obj->noshove |= 0x10000;

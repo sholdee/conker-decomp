@@ -120,8 +120,7 @@ void weapon_spawnObjectHit(Vec3f *pos, Actor *hitObj, u8 withParticles, u8 fxOwn
     weapon_wobbleNearbyCameras(pos, fxOwner, fxList);
     weapon_rumbleNearbyPlayers(pos, fxOwner, fxList);
 
-    // matching: taking the address keeps withParticles in its stack slot (reloaded at each use)
-    if (*&withParticles) {
+    if (withParticles) {
         fx.angles.yawBase = 0;
         fx.angles.yawRange = 255;
         fx.angles.pitchBase = -64;

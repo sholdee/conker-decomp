@@ -598,21 +598,18 @@ static void func_1516ECA4_pad(void) {
 }
 
 s32 particle_updateStylePulse(StyleParticle *particle) {
-    s32 lifetime;
     s32 alpha;
     s32 size;
     s32 scale;
 
-    lifetime = particle->lifetime;
     alpha = particle->alpha;
-    if (lifetime != 0) {
+    if (particle->lifetime != 0) {
         if (alpha != 0xFF) {
             alpha += gFrameTicks << 7;
             if (alpha >= 0x100) {
                 alpha = 0xFF;
             }
             particle->alpha = alpha;
-            lifetime = ((volatile StyleParticle *)particle)->lifetime; // matching: reloaded only after the alpha store
         }
     } else {
         if (alpha != 0) {
@@ -621,11 +618,10 @@ s32 particle_updateStylePulse(StyleParticle *particle) {
                 alpha = 0;
             }
             particle->alpha = alpha;
-            lifetime = ((volatile StyleParticle *)particle)->lifetime; // matching: reloaded only after the alpha store
         }
     }
 
-    if (lifetime == 0 && alpha == 0) {
+    if (particle->lifetime == 0 && alpha == 0) {
         return 1;
     }
 
@@ -676,12 +672,10 @@ s32 particle_updateStyleDrift(StyleParticle *particle) {
     struct StyleTable fadeRate = { { 8, 2, 10, 1, 8, 10, 255, 10, 2, 255, 10 } };
     s32 alpha;
     s32 limit;
-    s32 lifetime;
 
-    lifetime = particle->lifetime;
     style = particle->u.drift.unk2C;
     alpha = particle->alpha;
-    if (lifetime != 0) {
+    if (particle->lifetime != 0) {
         limit = maxAlpha.v[style];
         if (alpha != limit) {
             alpha += gFrameTicks << 4;
@@ -689,7 +683,6 @@ s32 particle_updateStyleDrift(StyleParticle *particle) {
                 alpha = limit;
             }
             particle->alpha = alpha;
-            lifetime = ((volatile StyleParticle *)particle)->lifetime; // matching: reloaded only after the alpha store
         }
     } else {
         if (alpha != 0) {
@@ -698,11 +691,10 @@ s32 particle_updateStyleDrift(StyleParticle *particle) {
                 alpha = 0;
             }
             particle->alpha = alpha;
-            lifetime = ((volatile StyleParticle *)particle)->lifetime; // matching: reloaded only after the alpha store
         }
     }
 
-    if (lifetime == 0 && alpha == 0) {
+    if (particle->lifetime == 0 && alpha == 0) {
         return 1;
     }
 
@@ -845,20 +837,17 @@ void particle_scaleStyleVel(StyleParticle *particle, s32 factor) {
 }
 
 s32 particle_updateStyleDamped(StyleParticle *particle) {
-    s32 lifetime;
     s32 alpha;
     s32 scale;
 
-    lifetime = particle->lifetime;
     alpha = particle->alpha;
-    if (lifetime != 0) {
+    if (particle->lifetime != 0) {
         if (alpha != 0xFF) {
             alpha += gFrameTicks << 4;
             if (alpha >= 0x100) {
                 alpha = 0xFF;
             }
             particle->alpha = alpha;
-            lifetime = ((volatile StyleParticle *)particle)->lifetime; // matching: reloaded only after the alpha store
         }
     } else {
         if (alpha != 0) {
@@ -871,10 +860,9 @@ s32 particle_updateStyleDamped(StyleParticle *particle) {
         scale = (alpha << 9) >> 8;
         particle->scaleY = scale;
         particle->scaleX = scale;
-        lifetime = ((volatile StyleParticle *)particle)->lifetime; // matching: reloaded only after the scale stores
     }
 
-    if (lifetime == 0 && alpha == 0) {
+    if (particle->lifetime == 0 && alpha == 0) {
         return 1;
     }
 
@@ -950,20 +938,17 @@ s32 particle_updateStyleTint(StyleParticle *particle) {
 }
 
 s32 particle_updateStyleAccelY(StyleParticle *particle) {
-    s32 lifetime;
     s32 alpha;
     s32 scale;
 
-    lifetime = particle->lifetime;
     alpha = particle->alpha;
-    if (lifetime != 0) {
+    if (particle->lifetime != 0) {
         if (alpha != 0xFF) {
             alpha += gFrameTicks << 4;
             if (alpha >= 0x100) {
                 alpha = 0xFF;
             }
             particle->alpha = alpha;
-            lifetime = ((volatile StyleParticle *)particle)->lifetime; // matching: reloaded only after the alpha store
         }
     } else {
         if (alpha != 0) {
@@ -976,10 +961,9 @@ s32 particle_updateStyleAccelY(StyleParticle *particle) {
         scale = (alpha << 9) >> 8;
         particle->scaleY = scale;
         particle->scaleX = scale;
-        lifetime = ((volatile StyleParticle *)particle)->lifetime; // matching: reloaded only after the scale stores
     }
 
-    if (lifetime == 0 && alpha == 0) {
+    if (particle->lifetime == 0 && alpha == 0) {
         return 1;
     }
 

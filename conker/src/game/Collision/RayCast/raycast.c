@@ -212,7 +212,8 @@ s32 collision_applyRayHit(Actor *self, RayHit *hit, s32 kind) {
     u8 playImpact;
     Actor *obj;
     ActorCtl *ext;
-    // matching: volatile keeps IDO from hoisting the li/lw of noHealth out of the if/else
+    // matching: volatile keeps IDO from hoisting the li/lw of noHealth out of the if/else. Tried without it
+    // (and without the label below): if/else either way round, ?:, a default then if, noHealth = (energy == 0)
     volatile s32 noHealth;
     s32 longShot;
     s32 effect;

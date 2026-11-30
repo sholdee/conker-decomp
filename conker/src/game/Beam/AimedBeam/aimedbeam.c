@@ -365,7 +365,7 @@ void beam_aimedMessage(AimedBeam *beam, BeamMsg *msg, u8 type) {
                 link->target = msg->swap.actorA;
                 link->targetId = msg->swap.idA;
             }
-        // matching: the label ends a block, so IDO emits the else path's own branch to the epilogue. Tried: a local declared in the swap branch, and the other branch's locals moved into it; each changes the code.
+        // matching: the label ends a block, so IDO emits the else path's own branch to the epilogue. Tried: a local declared in the swap branch, and the other branch's locals moved into it; each changes the code. Also tried: else if, a return in the inner if, a return after the chain.
         swapped:;
         }
     } else if (type == 0x43) {
@@ -1075,20 +1075,17 @@ void beam_updateTrailEmitter(ActorTrailEmitter *emitter) {
 /* Message handler of an actor's trail emitter: released by message 0x43 for its actor,
  * other messages go to the generic effect_handleTimedEffectOwnerEvent. */
 void beam_trailEmitterMessage(ActorTrailEmitter *emitter, s32 data, u8 type) {
-    ActorTrailEmitter **self = &emitter; // matching: address-taken args stay in their stack slots
-    ActorMsg **msg = (ActorMsg **)&data;
-    ActorTrailLink *link;
+    ActorTrailLink *link = &emitter->link;
+    ActorMsg **msg = (ActorMsg **)&data; // matching: reading the id through &data makes IDO load data again
     Actor *msgActor;
 
     if (type == 0x43) {
         msgActor = ((ActorMsg *)data)->ref.actor;
-        link = &(*self)->link;
         if ((msgActor == link->actor) || (link->actorId == (*msg)->ref.uniqueId)) {
-            effect_destroyObject(&(*self)->base.header);
+            effect_destroyObject(&emitter->base.header);
         }
     } else {
-        link = &(*self)->link;
-        effect_handleTimedEffectOwnerEvent(data, type, &link->actor, &link->actorId, *self);
+        effect_handleTimedEffectOwnerEvent(data, type, &link->actor, &link->actorId, emitter);
     }
 }
 

@@ -563,7 +563,7 @@ s32 particle_updateSquash(ModelParticle *particle) {
             particle->scale.z *= 1.0f - amplitude;
             particle->pos.x = particle->squashOrigin.x - (amplitude * particle->radius) * sine;
             particle->pos.z = particle->squashOrigin.z + (amplitude * particle->radius) * cosine;
-        // matching: an (unused) label on the early return keeps as1 from filling its delay slot
+        // matching: an (unused) label on the early return keeps as1 from filling its delay slot. Tried: without the early return
         early_return:
             return 1;
         }

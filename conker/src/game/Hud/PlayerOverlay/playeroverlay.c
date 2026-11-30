@@ -316,7 +316,6 @@ void hud_updateBubbles(void) {
             {
                 s32 size;
                 s32 j;
-                s32 y;
 
                 dt = gFrameTicks;
                 j = 0;
@@ -328,11 +327,14 @@ void hud_updateBubbles(void) {
                     }
                     p->accel = v;
                 }
-                y = p->y;
-                y -= (dt * p->accel) >> 4;
-                // matching: volatile keeps the size load after the y store
-                *(volatile s16 *)&p->y = y;
-                size = *(volatile s16 *)&p->size;
+                {
+                    s32 y;
+
+                    y = p->y;
+                    y -= (dt * p->accel) >> 4;
+                    p->y = y;
+                }
+                size = p->size;
                 if (dt > 0) {
                     do {
                         j++;
@@ -1519,7 +1521,9 @@ Gfx *hud_drawRadar(Gfx *gfx, s32 step, s16 *scaled, s32 renderMode, u8 large) {
                  * first. The target schedule (li; lwc1; lwc1; sw) needs the px/pz loads emitted
                  * before `skip = -1` while that statement carries the lower line number. The
                  * numbers only have to exceed every real line of this file with
-                 * line(skip = -1) < line(px/pz); the lines after them stay monotonic. */
+                 * line(skip = -1) < line(px/pz); the lines after them stay monotonic. Tried: the three
+                 * statements in every order on one, two and three lines, with and without the floor
+                 * call, a block around skip = -1, and skip = -1 before the if. */
 #line 20002
                 px = obj->xpos; pz = obj->zpos;
 #line 20000

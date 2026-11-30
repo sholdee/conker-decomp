@@ -230,7 +230,7 @@ void player_moveToSpawn(Actor *obj, s32 spawnIndex, s32 unused) {
     obj->ypos = pos[1];
     obj->zpos = pos[2];
     obj->old_xpos = obj->xpos;
-    obj->old_ypos = *(volatile f32 *)&obj->ypos; // matching: stops IDO carrying ypos across the loop below
+    obj->old_ypos = *(volatile f32 *)&obj->ypos; // matching: stops IDO carrying ypos across the loop below (a plain read keeps it in $f2 for floorY)
     obj->old_zpos = obj->zpos;
     obj->angle = obj->fangle = obj->langle = facing << 8;
     obj->theta = (s16)(obj->langle + 0x4000) * (360.0f / 65536);

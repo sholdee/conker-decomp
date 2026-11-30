@@ -131,7 +131,8 @@ s32 effect_spawnCheeseBreakUp(Actor *actor) {
         cosine = math_cosBinAngleMasked((actor->angle >> 8) + 0x40);
         offsetX = actor->speed * sine * 0.5f;
         offsetZ = actor->speed * cosine * 0.5f;
-        // matching: the no-op mask is needed; without it IDO emits different code here
+        // matching: the no-op mask changes IDO's register allocation in the rest of the function.
+        // Tried: no mask, an if/else, `* 64`, a truthiness test of ob_matrix_ptr.
         alpha = (actor->ob_matrix_ptr != NULL) ? 0xFF - (((actor->floorMaterial >> 5) & 0x7FFFFFF) << 6) : 0xFF;
         request.frameStep = 0x80;
         request.frame = 0;

@@ -512,11 +512,10 @@ s32 collision_probeCeilingInSurfA(Vec3f *pos, f32 top, s32 *set, CollisionHit *h
         }
         hit->flags |= 6;
         {
-            CollisionHit *alias; // matching: this alias and re-reading candidate->owner make IDO reload both
+            u32 owner = candidate->owner; // matching: re-read, though surface holds it (surface mismatches)
 
-            if ((db_Object_array[surface = candidate->owner].viewFlags & 0x80) == 0x80) {
-                alias = hit;
-                alias->flags |= 1;
+            if ((db_Object_array[owner].viewFlags & 0x80) == 0x80) {
+                hit->flags |= 1;
             }
         }
         hit->source = 2;
@@ -576,11 +575,10 @@ s32 collision_probeFloorInSurfA(Vec3f *pos, f32 bottom, s32 *set, CollisionHit *
         }
         hit->flags |= 6;
         {
-            CollisionHit *alias; // matching: this alias and re-reading candidate->owner make IDO reload both
+            u32 owner = candidate->owner; // matching: re-read, though surface holds it (surface mismatches)
 
-            if ((db_Object_array[surface = candidate->owner].viewFlags & 0x80) == 0x80) {
-                alias = hit;
-                alias->flags |= 1;
+            if ((db_Object_array[owner].viewFlags & 0x80) == 0x80) {
+                hit->flags |= 1;
             }
         }
         hit->source = 2;
@@ -1071,7 +1069,7 @@ void collision_initHitFromRay(CollisionHit *hit, RayHit *src) {
     hit->tri = src->tri;
     hit->material = src->material;
     valid = src->hitType;
-    inRange = (1 == (valid ^ 0)) ? 2 : 0; // matching: the ^ 0 keeps IDO from swapping the compare operands
+    inRange = (src->hitType == 1) ? 2 : 0; // matching: re-reads hitType (valid == 1 mismatches)
     flag1 = (one == valid) ? one : 0;
     hasTri = (one == valid) ? 4 : 0;
     hit->flags = hasTri | flag1 | inRange;

@@ -239,7 +239,7 @@ void heap_free(void *ptr) {
     AllocatorFreeBlock *neighbor;
     AllocatorFreeBlock *cursor;
     s32 merged;
-    volatile OSIntMask mask; // matching: IDO keeps mask in a register otherwise; the target spills it to the stack
+    volatile OSIntMask mask; // matching: IDO keeps mask in a register otherwise; the target spills it to the stack. Tried: declared first, s32, register
 
     if (ptr != NULL) {
         cursor = (AllocatorFreeBlock *)((AllocatorBlock *)ptr - 1);

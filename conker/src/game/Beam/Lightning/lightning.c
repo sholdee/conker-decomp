@@ -432,24 +432,18 @@ s32 beam_followBoneLightning(Bolt *bolt) {
         dir.y = bolt->def.end.y - bolt->def.start.y;
         dir.z = bolt->def.end.z - bolt->def.start.z;
         bolt->def.length = math_vec3Length(&dir);
-        // matching: the unused labels before the last three returns split IDO's basic blocks (removing any one mismatches)
         if (bolt->def.length != 0.0f) {
             Vec3f unused;
 
             bolt->def.invLength = 1.0f / bolt->def.length;
             math_buildPerpendicularBasis(&dir, &unused, &bolt->def.up);
             bolt->def.flags |= BOLT_ACTIVE;
-        lbl1:
-            return 1;
         } else {
             bolt->def.flags &= ~BOLT_ACTIVE;
-        lbl2:
-            return 1;
         }
     } else {
         bolt->def.flags &= ~BOLT_ACTIVE;
     }
-lbl3:
     return 1;
 }
 
