@@ -24,7 +24,6 @@ game/Script/MiscCmd/misccmd
 game/Swarm/SwarmCentre/swarmcentre
 init/Audio/AdpcmLoad/adpcmload
 init/Audio/AudioMgr/audiomgr
-init/Audio/SeqPlayer/seqplayer
 init/Boot/BootMain/bootmain
 init/Boot/ScreenInit/screeninit
 init/Sched/SchedInit/schedinit
