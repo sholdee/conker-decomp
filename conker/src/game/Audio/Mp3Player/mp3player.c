@@ -258,7 +258,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                 gStreamVoice.stereo = (count == 2);
             } else {
                 /*
-                 * Empty on purpose.  IDO emits the `b` at 0x151F326C (ROM 0x22071C) only for a
+                 * matching: empty on purpose.  IDO emits the `b` at 0x151F326C (ROM 0x22071C) only for a
                  * then-block that has a matching else, and without this clause the function is
                  * exactly one instruction short.  Whatever stood here in Rare's source (a debug
                  * print, a #if 0) produced no code; the else itself is load-bearing.

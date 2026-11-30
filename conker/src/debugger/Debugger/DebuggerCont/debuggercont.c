@@ -32,7 +32,7 @@ s32 debugger_contStartReadData(void)
     *(ptr++) = 0xFF;
   }
   while ((u32)ptr < (u32)&__osContLastCmd);
-  /* __osContPifRam.pifstatus, spelled through the next symbol of controller.c's .bss (__osContLastCmd
+  /* matching: __osContPifRam.pifstatus, spelled through the next symbol of controller.c's .bss (__osContLastCmd
    * follows it): with __osContPifRam itself IDO keeps its address in a register across the call */
   ((u32 *)&__osContLastCmd)[-1] = 0;
   ret = debugger_siRawStartDma(0, &__osContPifRam);
@@ -85,7 +85,7 @@ void debugger_packReadData(void)
   __OSContReadFormat readformat;
   s32 i;
 
-  /* NOTE: this loop zeroes all 16 words of __osContPifRam (ramarray[15] + pifstatus),
+  /* matching: this loop zeroes all 16 words of __osContPifRam (ramarray[15] + pifstatus),
    * not just ramarray -- golden's bound is __osContPifRam + 0x40. IDO strength-reduces
    * the index into a pointer walk whose limit it spells %hi/%lo(__osContPifRam+0x40),
    * while the splat-extracted golden spells the same address %hi/%lo(__osContLastCmd)

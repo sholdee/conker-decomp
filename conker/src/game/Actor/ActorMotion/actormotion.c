@@ -3621,7 +3621,7 @@ void actor_advanceReaction(s32 sourceIdx, Actor *actor) {
             actor->stunnednum++;
         }
         {
-            s32 pad;
+            s32 pad; // matching: unused local; removing it changes the code
 
             if (animSpeed == 0.0f) {
                 animSpeed = 1.0f;
@@ -4091,7 +4091,7 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
     }
     actor_runPlayerAction(actor, buttons, gActorPressedButtons, height, 0);
     {
-    s32 pad;
+    s32 pad; // matching: unused local; removing it changes the code
     rate = 2.0f;
     if (((actor->mv->rope != 0) || (actor->mv->ladder != 0)) && (actor->nojump == 0) && (gActorPressedButtons & 0x8000)) {
         actor->angle = actor->langle = actor->mv->press_angle;
@@ -4472,7 +4472,7 @@ void actor_remove(Actor *actor, s32 mode) {
                 } else if (((SpawnRecord *)*(s32 *)&actor->listpos_ptr)->flags & 1) {
                     gSpawnInUse[actor->listpos] = 0;
                 } else {
-                    s32 pad;
+                    s32 pad; // matching: unused local; removing it changes the code
                     ((SpawnRecord *)*(s32 *)&actor->listpos_ptr)->removed = 1;
                     gSpawnInUse[actor->listpos] &= 0x80;
                 }

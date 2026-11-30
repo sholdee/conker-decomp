@@ -86,7 +86,7 @@ void env_initVtxColours(void) {
                             gVtxGroupBaseColours[i][j][k][2] = src[b[j].vertexIndices[k]].v.cn[2];
                         }
                     }
-                } else {
+                } else { // matching: the empty else changes the branch layout (removing it changes the code)
                 }
             }
         }
