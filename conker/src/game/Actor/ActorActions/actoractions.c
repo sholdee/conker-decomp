@@ -482,7 +482,7 @@ void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noP
             }
             if (obj->taskint[0] >= 100) {
                 if (obj->ob_matrix_ptr != NULL) {
-                    mtx = &((MtxS16 *)obj->ob_matrix_ptr)[5];
+                    mtx = (MtxS16 *)obj->ob_matrix_ptr + 5;
                     actor->ypos = mtx->intPart[3][1] + 20;
                 }
             }
