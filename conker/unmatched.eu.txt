@@ -12,7 +12,6 @@ game/Beam/BoltRain/boltrain
 game/Collision/HitSphere/hitsphere
 game/Collision/Spawn/spawn
 game/Cutscene/SeqEvents/seqevents
-game/Game/MainLoop/mainloop
 game/Particle/ActorEmitter/actoremitter
 game/Particle/AnchorEmitter/anchoremitter
 game/Particle/MoveHitBurst/movehitburst

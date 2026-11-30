@@ -1,9 +1,15 @@
 #include <ultra64.h>
 
+#include "version.h"
+
 // This file's .bss, defined before the headers that declare the globals: IDO lays out .bss in
 // the order it first sees each name, and that order also depends on how many types and variables are
 // declared before it (see init/Sched/SchedInit/schedinit.c), which the subsystem headers change often.
+#if VERSION == VERSION_EU
+u16 gStepTicks;     // the ticks of this frame times 614 (0.6 in 10-bit fixed point); the low 10 bits carry over
+#else
 u8 gStepTicks;      // the ticks of this frame; bit 0 carries over to the next
+#endif
 f32 gFrameDeltaHistory[10]; // the last 10 frame deltas
 u32 gTickRemainder;     // the leftover tick remainder
 u8 gRebuildFrameDisplayLists;
@@ -603,11 +609,22 @@ void game_updateFrameTiming(void) {
     } else {
         gFrameDelta = ticks * 0.5f;
     }
+#if VERSION == VERSION_EU
+    /* 0.6 steps per tick, not 0.5: presumably 1.2 times US for PAL's 50 Hz, as gFrameDeltaInv below */
+    gStepTicks &= 0x3FF;
+    gStepTicks += ticks * 614;
+    gFrameSteps = gStepTicks >> 10;
+#else
     gStepTicks &= 1;
     gStepTicks += ticks;
     gFrameSteps = gStepTicks >> 1;
+#endif
     if (gFrameDelta != 0) {
+#if VERSION == VERSION_EU
+        gFrameDeltaInv = 1.0f / gFrameDelta / 1.2f;
+#else
         gFrameDeltaInv = 1.0f / gFrameDelta;
+#endif
     } else {
         gFrameDelta = 0.0f;
         gFrameDeltaInv = 0.0f;

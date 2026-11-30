@@ -4,6 +4,7 @@
 #include <ultra64.h>
 #include <PR/sched.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * Subsystem "game": prototypes of the non-static functions and declarations of the globals
@@ -48,7 +49,11 @@ Gfx *game_drawViewOverlays(Gfx *gfx, s32 player);
 Gfx *game_drawObjectGroup5Pass(Gfx *gfx, s32 player);
 Gfx *game_drawModeOverlayPass(Gfx *gfx);
 void game_updateFrameTiming(void);
+#if VERSION == VERSION_EU
+extern u16 gStepTicks; // the ticks of this frame times 0.6 (614 / 1024), in 10-bit fixed point
+#else
 extern u8 gStepTicks; // the ticks of this frame
+#endif
 extern f32 gFrameDeltaHistory[10]; // the last 10 frame deltas
 extern u32 gTickRemainder; // the leftover tick remainder
 extern u8 gRebuildFrameDisplayLists;
