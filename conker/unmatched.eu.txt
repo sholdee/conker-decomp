@@ -12,7 +12,6 @@ game/Anim/IdleAnim/idleanim
 game/Attach/Attachment/attachment
 game/Attach/FlashingLight/flashinglight
 game/Audio/Mp3Player/mp3player
-game/Audio/Mp3Voice/mp3voice
 game/Audio/ObjectSound/objectsound
 game/Beam/BoltRain/boltrain
 game/Camera/AimCamera/aimcamera
