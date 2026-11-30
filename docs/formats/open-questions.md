@@ -110,27 +110,56 @@ other 2048 are never read: identified dead data ([textures.md](textures.md), "Lo
   first ids of `gEffectTextures` entries, which the desc scan already decides.
 
 ### T6. The `#` icon bounds of the prototypes
-**(d)**, about half a day. The census of the prototypes ([textures.md](textures.md), "Load census of the prototypes")
-proves little until the icon index of `text_drawQueue` is bounded in the prototype code. `node->icon` is a u8, so the census
-counts the `gHudIcons` records 0 to 254, and the `.data` past the table (92 records on debug, 51 on ECTS) read as
-records reaches most ids: never loaded are 59 of 1039 unexplained debug textures and 53 of 969 ECTS ones. With
-the index bounded to the table they would be 879 and 599. To bound it, list every `#` format of the prototype
-(the `"#"` literals and the `.data` pointers to `#` strings that reach `text_print` or `text_printAt`; game text
-holds none once the ECTS menu files are unpacked twice) and bound the argument after each `#`, as `census.ts`
-`hudSpriteCalls` does for US. Already read in review (2026-11-29), not yet in code or tests:
-- debug has 49 references to `"#"` literals, ECTS 36 (and 20 to `#define` strings, which go to a print stub at
-  ECTS 0x15130EA8 that returns at once). The constant arguments are at most 88 on debug (92 records) and 51 on
-  ECTS (51 records). Most others are a boolean plus a constant (`sltiu`/`xori` then `addiu`), at most 0x22.
-- ECTS: `0x1F + x` and `0x1E - x` with x the byte at 0x800770F0, which starts as 0 and is only set to 1 or to
-  `1 - x`. The mode names (the counterpart of `gModeEntries[].nameText`, 10-byte records at 0x80091324): 13
-  records, the largest name 0x2F, so the icon is at most 0x30.
-- Not bounded yet: the roster bytes + 1 (ECTS 0x800771DC: 30 references, most of them through pointers), the
-  option-descriptor values (debug `negu`, `subu`; ECTS `subu $a1, $t4, $s5` at 0x151C8E54), the `+ 1` of
-  `hud_drawSinglePlayerHud` (ECTS 0x151D0F54, debug 0x151EE88C and 0x151EE900), the `gMenuListCategory + 0x42`
-  of debug, and the `.data` pointers to `"#"` (debug 0x80076290, 0x8007F0CC and `"#\f"` 0x80076060; ECTS
-  0x8008C49C and `"#\t"` 0x80083F98).
+**(d)**, two to three days of reading for both ROMs (the first estimate, half a day, was too low). The census of
+the prototypes ([textures.md](textures.md), "Load census of the prototypes") proves little until the icon index of
+`text_drawQueue` is bounded in the prototype code. `node->icon` is a u8, so the census counts the `gHudIcons`
+records 0 to 254, and the `.data` past the table (92 records on debug, 51 on ECTS) read as records reaches most
+ids: never loaded are 57 of 1039 unexplained debug textures and 48 of 990 ECTS ones. With the index bounded to
+the table they would be 826 and 564.
 
-Then pass the bound as `iconIndexMax` (`protocensus.ts`) and repeat the reading in the test.
+Done (2026-11-29, in code and tests; [textures.md](textures.md), "The `#` calls"):
+- Every call of `text_print` and `text_printAt` is listed with its format (`test/iconargs.ts` `printCalls`,
+  `protocensus.ts` `hashCalls` and `variableFormats`): debug has 52 `#` calls and ECTS 33, all with the format `"#"`.
+  The reading starts from the calls. So the `.data` words that point at bytes starting with 0x23 (debug 0x8005F48C,
+  0x8005F7C4 and 0x80063DA4, which hold 0x80076290, 0x80076060 and 0x8007F0CC; ECTS 0x80072414 and 0x8006CE2C,
+  which hold 0x8008C49C and 0x80083F98) can be a format only through one of the formats that are not constants
+  (open, below). The 23 `#define` strings of ECTS are argument words of calls to one function (0x15130EA8) that
+  stores its argument registers and returns; the test pins its seven instructions.
+- 41 debug and 26 ECTS arguments are a constant or a comparison plus a constant, at most 88 and 51. Both are inside
+  the tables.
+- `gPauseConfirm` (debug 0x80068D94, ECTS 0x800770F0) is 0 or 1, from every store to it.
+- `protoIconIndexMax` gives the bound to the reachable set as soon as every `hashCalls` entry has an interval and
+  `iconOpen` is empty. Today it gives 254 on both ROMs.
+
+Open, per call (the test pins what is known; `test/statewriters.ts` lists every store to a range of state and
+`valueReader` evaluates what a store writes):
+- **The mode name** (debug 0x151E2878, ECTS 0x151C6088): `lh` of mode record `first + i`, or that + 1. `first` and
+  the count come from the byte table of mode counts, indexed by `displayedStop` (offset 0x2C of the menu state).
+  Needed: `displayedStop` stays 1 to 7 on that page. Its stores are in `func_151DE85C` (the US instructions:
+  `= currentStop`), in the counterpart of `save_initMenu` (a byte table maps it) and in the menu camera function
+  (`= currentStop`, `+ 1`, and wraps by the node count at 0x190($sp)); `currentStop` (offset 0x2B) has constant
+  stores (0, 4, 5) and steps that the same function wraps. The wraps need a reading that follows the branch
+  (store, compare with the node count, store again), and the node count needs its source. The pass reports 29 to
+  32 calls and returns that leave the menu state pointer in a register; most are leftovers in `$v0` or `$a2`, and
+  each needs a check that the callee does not read the register.
+- **`gRoster[i] + 1`** (debug 0x151E36E4 and 0x151E4180, ECTS 0x151C6F30 and 0x151C7988), behind a branch on its
+  sign. Needed: every roster byte is at most 3. All stores but two store -2, -1, 0 or another roster byte. The two
+  store a loop counter (debug 0x151E2FF0 and 0x151E4764, ECTS 0x151C683C and 0x151C7EF4; on US `gRoster[j] = i`, a
+  controller number): the bound of each loop must be read. The escapes (five on debug, four on ECTS) must be
+  explained. A copy `gRoster[k] = gRoster[k + 1]` also needs its index to stay inside the 16 bytes.
+- **The option menu** (debug 0x151E598C and 0x151E5A5C, ECTS 0x151C8E50): the descriptor walk, as the EU test reads
+  it from the EU code, and the settings in range. The ECTS function (0x151C88F0) lines up with no US function.
+- **The slot counter + 1** (debug 0x151EE8A0, ECTS 0x151D0F68): the loop of `hud_drawModeMenuOverlay`
+  (`slot < slotCount`, 2 or 4 on US).
+- **Debug only:** `gMenuListCategory + 0x42` (0x151E1B98; its stores step and wrap it), and `gTeamColorIds[i]` plus
+  0x4C or 0x59 (0x151E4068, 0x151E684C), copied from the team setup record that the menu selection picks. That one
+  needs the selection and the page order, so debug is the harder ROM.
+- **The formats that are not constants** (21 on debug, 11 on ECTS). Each is a word load or a buffer on the stack.
+  Needed: the pointer tables hold only strings of the text bank files (and those files hold no 0x23 byte in that
+  ROM), the text box lines come from context text, and the text entry buffer and the stack buffers get no 0x23
+  byte. On debug four calls are in a debug display (0x1503FA64) that formats into a buffer.
+
+Then clear `iconOpen` and fill the intervals in `hashCalls`. The census takes the bound from there.
 
 ### T7. The 10 US character texture-table entries
 **(d)**. 0x3B0, 0x792, 0x7B5, 0xC1D, 0x1006, 0x1109, 0x11F7, 0x1E25, 0x1E34 and 0x1E37 (EU: the same files at the EU
@@ -144,13 +173,17 @@ they stay uncounted.
 ### T8. Checks that are still loose (PR #77 re-review)
 - EU option menu: the per-option steps (EU 0x151E4428-0x151E443C, `$s0`/`$s7` at 0x151E43D8/43E0) are read but not pinned,
   and the fade value stored to 0x8B($sp) (from EU 0x800E0EB4 or `gSettings[sel]`) is not bounded.
-- `gSettings` range: the recompiled EU `save_validateSettings` clamps all 28 entries, and the EU settings screen stores
-  only to `gSettings[23, 24, 26, 27]`. Reading both would close the assumption on EU. On US it is a C reading that no
-  test shows (the US control skips the option menu).
-- `test/iconargs.ts` finds formats only through %hi/%lo pairs. US 0x80086E0C (in gPartSets) and 0x8008ABD4 (in
-  gAttachSpawnSlotLists), and their EU counterparts, are `.data` words that point at `"#"` strings. They look
-  coincidental, but no test rules out a format pointer held in `.data`. The header comment about indirect jumps is
-  out of date.
+- `gSettings` range, on EU: read and pinned (2026-11-29; [textures.md](textures.md), "The settings, read from the EU
+  code"). `save_validateSettings` resets every one of the 28 entries that is out of range, the EU settings screen
+  stores only to `gSettings[23, 24, 26, 27]`, and the four settings with a value icon (9, 20, 21, 25) get no store
+  with a fixed offset. Still not read: the option menu's steps of the selected setting, and the source of the copy
+  in `save_initMenu`. On US it is a C reading that no test shows (the US control skips the option menu).
+- Format pointers held in `.data`: narrowed. `printCalls` (`test/iconargs.ts`) now lists every call of `text_print`
+  and `text_printAt` on US and EU and resolves the format from the call: it finds the same 53 and 59 `#` calls as
+  the reading from the strings, 40 calls with a constant format without a `#`, and 29 whose format is a word load
+  or a buffer on the stack. So US 0x80086E0C (in gPartSets) and 0x8008ABD4 (in gAttachSpawnSlotLists), and their EU
+  counterparts, can be a format only through one of those 29 loads. That each load reads a text table, a text box
+  line or the text entry buffer is a C reading; no test follows the loads.
 - The prototype menu test accepts the index registers by name (`$s1`, `$a1`). The range of `j` is not shown.
 - `drawsImagePanel(v) === p.imagePanel` compares a value with itself. It could check `p.hudSites` instead.
 

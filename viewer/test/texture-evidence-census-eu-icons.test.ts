@@ -19,7 +19,8 @@ import { censusId, numTextures } from '../src/formats/texture/evidence/census.ts
 import { findHudIcons } from '../src/formats/texture/hudtex.ts';
 import { decode } from '../src/n64/mips.ts';
 import { pairCode, unexplainedDiffs, usSymbol, usSymbols, type CodePairing, type DiffRules, type UsSym } from './codepair.ts';
-import { iconArgs, type IconArg, type IconLeaf } from './iconargs.ts';
+import { iconArgs, pairingView, printCalls, type IconArg, type IconLeaf } from './iconargs.ts';
+import { stateWriters } from './statewriters.ts';
 import { explorer, hasRom } from './roms.ts';
 
 const hex = (n: number) => `0x${(n >>> 0).toString(16).toUpperCase()}`;
@@ -95,6 +96,10 @@ const WRITERS: Record<string, DiffRules> = {
     only: [{ eu: [0x3c018009, 0xa02002a8], why: 'clears the new EU byte 0x800902A8 (hud_drawMenuOverlay skips a stop image while it is set)' }],
   },
 };
+
+/** Every call of text_print and text_printAt, and how many have a format that is not a constant: [calls, variable]. */
+const US_PRINT_CALLS = [122, 29];
+const EU_PRINT_CALLS = [128, 29];
 
 let us: Explorer, eu: Explorer, cp: CodePairing, syms: UsSym[];
 const ready = hasRom('us') && hasRom('eu');
@@ -177,6 +182,33 @@ describe.skipIf(!ready)('the icon and stop indices on EU, read from the EU code'
     const settings = r.args.filter((a) => a.fn === 'save_updateSettingsAndCodesPage').map((a) => a.lo).sort((x, y) => x! - y!);
     expect(settings).toEqual([0x10, 0x1a, 0x3b, 0x3c, 0x3e, 0x5d, 0x5e]);
     for (const a of r.args.filter((x) => x.fn === 'save_updateSettingsAndCodesPage')) expect(a.lo).toBe(a.hi);
+  });
+
+  it("finds the same '#' calls from the calls backward (printCalls), and lists the formats that are not constants", () => {
+    // The control of the reading that the prototypes use (test/texture-evidence-census-proto-icons.test.ts): it starts
+    // from every call of text_print and text_printAt and resolves the format register, where iconArgs starts from
+    // the "#" strings. On US the C has 53 '#' calls; both readings find them, with the same intervals.
+    for (const side of ['us', 'other'] as const) {
+      const ex = side === 'us' ? us : eu;
+      const leaves = side === 'us' ? US_LEAVES : EU_LEAVES;
+      const t = (n: string) => (side === 'us' ? cp.byName.get(n)!.f.vram : cp.byName.get(n)!.at);
+      const callees = { print: t('text_print'), printAt: t('text_printAt') };
+      const bound = (leaf: IconLeaf): [number, number] | undefined => (leaves[leaf.at] ? [leaves[leaf.at][0], leaves[leaf.at][1]] : undefined);
+      const forward = iconArgs(cp, side, ex, callees, bound).args;
+      const calls = printCalls(pairingView(cp, side), ex, callees, bound);
+      const backward = calls.flatMap((c) => c.hashes.map((h) => ({ c, h })));
+      const row = (call: number, lo?: number, hi?: number, fail?: string) => `${hex(call)} ${fail ? 'open' : `${lo}..${hi}`}`;
+      expect(backward.map(({ c, h }) => row(c.call, h.lo, h.hi, h.fail)).sort(), side).toEqual(forward.map((a) => row(a.call, a.lo, a.hi, a.fail)).sort());
+      expect(backward.length, side).toBe(side === 'us' ? 53 : 59);
+      for (const { c, h } of backward) expect([h.offset, h.word], hex(c.call)).toEqual([0, 0]); // the format is "#"
+      // The other calls: a constant format without a '#', or a format that is not a constant. Every one of the latter
+      // is a word load (a text table entry, a text box line, the text entry buffer) or a buffer on the stack.
+      const variable = calls.filter((c) => c.variable !== undefined);
+      const d = ex.game.data!, dv = ex.game.dataVram!;
+      for (const c of calls.filter((x) => x.formats && !x.hashes.length)) for (const a of c.formats!) for (let o = a - dv; d[o]; o++) expect(d[o] === 0x23, `${side} ${hex(c.call)}`).toBe(false);
+      for (const c of variable) expect(/ (lw \$a[03], |addiu \$[as]\d, \$sp, )/.test(c.variable!), `${side} ${hex(c.call)}: ${c.variable}`).toBe(true);
+      expect([calls.length, variable.length], side).toEqual(side === 'us' ? US_PRINT_CALLS : EU_PRINT_CALLS);
+    }
   });
 
   it('bounds the loads: gPauseConfirm by its EU stores, the gRoster guards, the copied tables', () => {
@@ -375,6 +407,104 @@ describe.skipIf(!ready)('the icon and stop indices on EU, read from the EU code'
       [0x151e4410, 'sb $v1, 0x0($s5)'],
     ] as const)
       expect(cp.insn('other', a).replace(/\s+/g, ' '), hex(a)).toBe(text);
+  });
+
+  it('gSettings on EU: save_validateSettings resets all 28 entries, and the settings screen stores only to 23, 24, 26 and 27', () => {
+    // docs/formats/open-questions.md T8. The option menu's value icon is gSettings[k] - kind; the census takes
+    // gSettings[k] within gSettingMins[k]..gSettingMaxes[k]. This reads the two recompiled EU writers of gSettings.
+    const SETTINGS = 0x800e1010, MINS = 0x80090210, MAXES = 0x8009022c, DEFAULTS = 0x800901f4;
+    const d = eu.game.data!, dv = eu.game.dataVram!;
+    const s8 = (a: number) => (d[a - dv] << 24) >> 24;
+    const view = pairingView(cp, 'other');
+    const w = stateWriters(view, { bytes: d, vram: dv }, { base: SETTINGS, size: 28 });
+    const byFn = (fn: string) => w.stores.filter((x) => x.fn === fn);
+    // Every EU function that stores to gSettings (no .data word holds an address inside it).
+    expect([...new Set(w.stores.map((x) => x.fn))].sort()).toEqual([
+      'save_applyModeSettings', 'save_drawOptionMenu', 'save_initMenu', 'save_readSettings', 'save_resetSettings', 'save_setupMatch',
+      'save_updateModeSelectPage', 'save_updateSettingsAndCodesPage', 'save_validateSettings',
+    ]);
+    for (let o = 0; o + 4 <= d.length; o += 4) expect(u32(d, o) >= SETTINGS && u32(d, o) < SETTINGS + 28, `.data word ${hex(dv + o)}`).toBe(false);
+    // save_validateSettings (EU 0x151DDF6C): one loop over 28 entries, four per round. Each entry that is below its
+    // minimum or above its maximum gets its default. The instructions are pinned: the loop bound, and for each of the
+    // four entries the two comparisons and the store of the default.
+    const v = cp.byName.get('save_validateSettings')!;
+    expect(v.at).toBe(0x151ddf6c);
+    const text = (a: number) => cp.insn('other', a).replace(/\s+/g, ' ');
+    const pins: [number, string, number?][] = [
+      [0x151ddf7c, 'addiu $a2, $a2, 0x22C', MAXES],
+      [0x151ddf80, 'addiu $a3, $a3, 0x1F4', DEFAULTS],
+      [0x151ddf84, 'addiu $a1, $a1, 0x210', MINS],
+      [0x151ddf88, 'addiu $v1, $v1, 0x1010', SETTINGS],
+      [0x151ddf8c, 'move $v0, $zero'],
+      [0x151ddf90, 'addiu $t0, $zero, 0x1C'], // 28 entries
+      [0x151de038, 'addiu $v0, $v0, 0x4'],
+      [0x151de03c, 'addiu $a1, $a1, 0x4'],
+      [0x151de064, 'bne $v0, $t0, 0x151DDF94'],
+      [0x151de068, 'addiu $v1, $v1, 0x4'],
+      // the bases of the maximum and default loads: maxes + i and defaults + i ($v0 = i, a multiple of 4)
+      [0x151ddf9c, 'addu $t3, $a2, $v0'],
+      [0x151ddfa0, 'addu $t7, $a2, $v0'],
+      [0x151ddfac, 'addu $t9, $a3, $v0'],
+      [0x151ddfd0, 'addu $t5, $a3, $v0'],
+      [0x151ddfd4, 'addu $t8, $a2, $v0'],
+      [0x151ddfe0, 'addu $t1, $a3, $v0'],
+      [0x151de004, 'addu $t4, $a2, $v0'],
+      [0x151de008, 'addu $t6, $a3, $v0'],
+    ];
+    for (const [a, t, addr] of pins) {
+      expect(text(a), hex(a)).toBe(t);
+      if (addr !== undefined) expect(cp.otherLo.get(a), hex(a)).toBe(addr);
+    }
+    // Entry n of a round: the value (n($v1)), its minimum (n($a1)), `slt` value < minimum, its maximum, `slt`
+    // maximum < value, then the default and its store to n($v1). [instruction, text]
+    const rounds: [number, string][][] = [
+      [[0x151ddf94, 'lb $a0, 0x0($v1)'], [0x151ddf98, 'lb $t6, 0x0($a1)'], [0x151ddfa4, 'slt $at, $a0, $t6'], [0x151ddfb0, 'lb $t8, 0x0($t7)'], [0x151ddfb4, 'slt $at, $t8, $a0'], [0x151ddfc0, 'lb $t1, 0x0($t9)'], [0x151ddfc4, 'sb $t1, 0x0($v1)']],
+      [[0x151ddfc8, 'lb $a0, 0x1($v1)'], [0x151ddfcc, 'lb $t2, 0x1($a1)'], [0x151ddfd8, 'slt $at, $a0, $t2'], [0x151ddfe4, 'lb $t4, 0x1($t3)'], [0x151ddfe8, 'slt $at, $t4, $a0'], [0x151ddff4, 'lb $t6, 0x1($t5)'], [0x151ddff8, 'sb $t6, 0x1($v1)']],
+      [[0x151ddffc, 'lb $a0, 0x2($v1)'], [0x151de000, 'lb $t7, 0x2($a1)'], [0x151de00c, 'slt $at, $a0, $t7'], [0x151de018, 'lb $t9, 0x2($t8)'], [0x151de01c, 'slt $at, $t9, $a0'], [0x151de028, 'lb $t2, 0x2($t1)'], [0x151de02c, 'sb $t2, 0x2($v1)']],
+      [[0x151de030, 'lb $a0, 0x3($v1)'], [0x151de034, 'lb $t3, 0x3($a1)'], [0x151de040, 'slt $at, $a0, $t3'], [0x151de04c, 'lb $t5, 0x3($t4)'], [0x151de050, 'slt $at, $t5, $a0'], [0x151de05c, 'lb $t7, 0x3($t6)'], [0x151de060, 'sb $t7, 0x3($v1)']],
+    ];
+    for (const r of rounds) for (const [a, t] of r) expect(text(a), hex(a)).toBe(t);
+    // the stores of the function are those four; it has no call and no other store, and it ends at 0x151DE074
+    expect(byFn('save_validateSettings').map((x) => x.at)).toEqual(rounds.map((r) => r[6][0]));
+    expect(text(0x151de06c)).toBe('jr $ra');
+    for (let a = v.at; a < 0x151de074; a += 4) {
+      const i = decode(cp.word('other', a), a);
+      expect(i.flow === 'call' || i.flow === 'jalr', hex(a)).toBe(false);
+      if (i.pair === 'store') expect(rounds.some((r) => r[6][0] === a), hex(a)).toBe(true);
+    }
+    // every default is inside its range, so after save_validateSettings all 28 entries are
+    for (let k = 0; k < 28; k++) expect(s8(DEFAULTS + k) >= s8(MINS + k) && s8(DEFAULTS + k) <= s8(MAXES + k), `default of setting ${k}`).toBe(true);
+    // The EU settings screen (save_updateSettingsAndCodesPage) stores to gSettings[23], [24], [26] and [27] only, each
+    // by its own %hi/%lo pair (no index).
+    const screen = byFn('save_updateSettingsAndCodesPage');
+    expect(screen.every((x) => !x.indexed && x.offsets.length === 1)).toBe(true);
+    expect(screen.map((x) => x.offsets[0]).sort((a, b) => a - b)).toEqual([23, 24, 26, 27]);
+    // None of those four settings has a value icon: the options whose kind is below -1 (the EU walk, as in the test
+    // above) are other settings. So the settings screen cannot change a '#' argument.
+    let off = 0;
+    const valueIcons: number[] = [];
+    for (let k = 0; k < 28; k++) {
+      const kind = s8(0x800aba2c + off + 1);
+      if (kind < -1) valueIcons.push(k);
+      off += kind >= 0x79 ? 2 : kind < 0 ? 2 : s8(MAXES + k) + 2;
+    }
+    expect(valueIcons.length).toBeGreaterThan(0);
+    expect(valueIcons.filter((k) => [23, 24, 26, 27].includes(k))).toEqual([]);
+    expect(valueIcons).toEqual([9, 20, 21, 25]);
+    // No store with a fixed offset goes to a setting that has a value icon. The stores that can reach one go through
+    // a pointer that a loop or an index moves, in five functions: the copies of save_resetSettings and save_initMenu,
+    // save_readSettings (which calls save_validateSettings after its copy), save_validateSettings, and the option
+    // menu (its steps of the selected option, and the clamp that the walk test above pins).
+    const reach = w.stores.filter((x) => x.indexed || x.offsets.some((o) => valueIcons.includes(o)));
+    expect(reach.filter((x) => !x.indexed)).toEqual([]);
+    expect([...new Set(reach.map((x) => x.fn))].sort()).toEqual(['save_drawOptionMenu', 'save_initMenu', 'save_readSettings', 'save_resetSettings', 'save_validateSettings']);
+    // save_readSettings: both of its copies (the fill with -1 for a bad checksum, and the record) run on to the call of
+    // save_validateSettings at 0x150074DC, whose delay slot holds its last store to gSettings (entry 16, kept)
+    expect(text(0x15007490)).toBe('b 0x150074DC');
+    expect(text(0x150074d4)).toBe('bne $v0, $a0, 0x150074B0');
+    expect(text(0x150074dc)).toBe('jal 0x151DDF6C');
+    expect(text(0x150074e0)).toBe('sb $a1, 0x10($a2)');
+    expect(Math.max(...byFn('save_readSettings').map((x) => x.at))).toBe(0x150074e0);
   });
 
   it('pins the team colour icon of the EU team page', () => {

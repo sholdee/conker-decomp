@@ -136,6 +136,12 @@ Rare's audio microcode from the ROM on an RSP interpreter. The spec is `docs/for
   instruction. `callSites`, `addressRefs` and `linkConstants` list calls, address pairs and link-time constants.
   Record what you find where you use it, and repeat the search in a test, as
   `test/texture-evidence-census-proto.test.ts` does.
+- To read what the code of a version without C does with a value, the tests have three helpers. They work on a
+  `CodeView` (`test/iconargs.ts`: `pairingView` for US and EU, `protoView` for debug and ECTS). `valueReader` gives a
+  register's value as an interval over every path of its function. `stateWriters` (`test/statewriters.ts`) lists
+  every store to a range of static memory, also through pointers, and the places where a pointer leaves the
+  function. `pairProto` (`test/protopair.ts`) says which prototype function is a US function, instruction for
+  instruction. `test/texture-evidence-census-proto-icons.test.ts` uses all three.
 - Return `links: [{ id, rel }]` (for example, the textures of a model). The inspector shows them as
   buttons that open the linked asset.
 - For an asset that is inside the game's `.data` (a texture or a table, not a ROM region), add an
