@@ -82,8 +82,6 @@ s32 screen_updateMosaic(MosaicEffect *effect) {
                     mosaic->bottom = 215;
                 }
                 mosaic->flags |= 1;
-            lbl_ret: // matching: an unused label here keeps IDO from merging this return with the one below
-                return 1;
             }
         } else {
             mosaic->flags &= ~1;
