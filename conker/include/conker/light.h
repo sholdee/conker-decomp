@@ -193,7 +193,7 @@ s32 light_drawLampLitModel(DynModel *model, s16 viewport);
 
 /* game/Lighting/PointLight/pointlight.c */
 extern u8 gAmbientColour[3]; // ambient light colour
-extern u8 gDirLightColour[3]; // tint colour
+extern u8 gDirLightColour[3]; // the default directional light colour (ZONE_TYPE_LIGHT_DIRECTIONAL data1)
 extern u8 gAmbientPriority; // priority of the current ambient colour
 extern u8 gDirLightAmbientTint[3];
 extern s8 gPlayerLightDirs[4][3]; // per-player directional light direction
@@ -208,8 +208,8 @@ void *light_allocAmbients(void);
 void *light_allocGfxLights(s32 count);
 void light_setAmbient(s32 r, s32 g, s32 b, u8 priority);
 PointLight *light_allocPointLight(void);
-PointLight *light_createZonePointLight(s32 x, s32 y, s32 z, s32 radius, s32 r, s32 g, s32 b, s32 arg7, s32 disabled, u8 group);
-PointLight *light_createPointLight(s32 x, s32 y, s32 z, s32 radius, s32 r, s32 g, s32 b, s32 arg7, s32 disabled, u8 group); /* light_freePointLight frees it */
+PointLight *light_createZonePointLight(s32 x, s32 y, s32 z, s32 radius, s32 r, s32 g, s32 b, s32 lightMask, s32 disabled, u8 group);
+PointLight *light_createPointLight(s32 x, s32 y, s32 z, s32 radius, s32 r, s32 g, s32 b, s32 lightMask, s32 disabled, u8 group); /* light_freePointLight frees it */
 void light_clearPlayerMasks(void);
 void func_1515D6C8(void);
 Gfx *light_beginView(Gfx *gfx, s32 player);

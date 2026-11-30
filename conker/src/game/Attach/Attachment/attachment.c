@@ -28,7 +28,7 @@ ModelAttachment *gAttachments; // head of the model attachment list
 
 
 /* Loads (or reuses) attachment model `model` and returns its display lists and vertex data. */
-s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *arg4, void **bones, s32 *numParts) {
+s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *normals, void **bones, s32 *numParts) {
     AttachModelHeader *header;
     s32 i;
 
@@ -52,8 +52,8 @@ s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *ar
     }
     gAttachModelRefCounts[model]++;
     *data = header->data;
-    if (arg4 != NULL) {
-        *arg4 = header->unk10;
+    if (normals != NULL) {
+        *normals = header->normals;
     }
     if (bones != NULL) {
         *bones = header->bones;
@@ -76,18 +76,18 @@ s32 attach_initModel(ModelAttachment *att, Actor *owner) {
 
     if (att->dlists == NULL) {
         if (att->animBank == -1) {
-            if (attach_loadModel(att->model, &att->dlists, &att->numDLists, &data, &att->unk30, NULL, NULL) != 0) {
+            if (attach_loadModel(att->model, &att->dlists, &att->numDLists, &data, &att->normals, NULL, NULL) != 0) {
                 return 1;
             }
         } else {
-            if (anim_createInstance(att->model, att->animBank, &att->dlists, &att->numDLists, &data, &att->unk30, &att->anim) != 0) {
+            if (anim_createInstance(att->model, att->animBank, &att->dlists, &att->numDLists, &data, &att->normals, &att->anim) != 0) {
                 return 1;
             }
         }
 
-        mode = owner->unk66 & 0xC;
+        mode = owner->drawFlags & 0xC;
         size = (u8 *)att->dlists - data;
-        if (!(att->flags & 0x10) && (mode == 8) && (att->unk30 != 0)) {
+        if (!(att->flags & 0x10) && (mode == 8) && (att->normals != 0)) {
             att->vtx[0] = allocate_memory(size, 1, 2, 2);
             if (att->vtx[0] == NULL) {
                 return 1;
@@ -497,7 +497,7 @@ ModelAttachment *attach_add(Actor *owner, s32 model, s32 bone, s32 flags, s32 un
     att->dlists = NULL;
     att->vtx[0] = NULL;
     att->vtx[1] = NULL;
-    att->unk30 = 0;
+    att->normals = 0;
     att->alpha = 0xFF;
     att->offset = NULL;
     att->flags = flags;
@@ -719,10 +719,10 @@ Gfx *attach_draw(Gfx *gdl, ModelAttachment *att, Actor *owner, s32 view, s32 ref
                   &fogA);
     lit = TRUE;
     fogOverride = gLevelHeader->fogEnd;
-    if ((owner->unk66 & 0xC) == 0xC) {
+    if ((owner->drawFlags & 0xC) == 0xC) {
         gSPSetGeometryMode(gdl++, G_LIGHTING);
         gSPClearGeometryMode(gdl++, 0x400000);
-    } else if (((owner->unk66 & 0xC) != 8) && !(att->flags & 1)) {
+    } else if (((owner->drawFlags & 0xC) != 8) && !(att->flags & 1)) {
         gSPClearGeometryMode(gdl++, G_LIGHTING | 0x400000);
         lit = FALSE;
     } else if (gLightingEnabled != 0) {
@@ -744,7 +744,7 @@ Gfx *attach_draw(Gfx *gdl, ModelAttachment *att, Actor *owner, s32 view, s32 ref
             } else {
                 v = 2;
             }
-            if ((owner->drawtype != 5) && (owner->lightCount != 0) && (owner->unk66 & 0xC) && !i) {
+            if ((owner->drawtype != 5) && (owner->lightCount != 0) && (owner->drawFlags & 0xC) && !i) {
                 gdl = light_reemitLights(gdl, owner->gfxLights[view], owner->maxLights, owner->lightCount,
                                     &owner->ambients[gDrawBufferIndex]);
             } else {

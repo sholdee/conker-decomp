@@ -81,13 +81,13 @@ PointLight *light_allocPointLight(void) {
     return light;
 }
 
-/* Wrapper for light_createPointLight. */
-PointLight *light_createZonePointLight(s32 x, s32 y, s32 z, s32 radius, s32 r, s32 g, s32 b, s32 arg7, s32 disabled, u8 group) {
-    return light_createPointLight(x, y, z, radius, r, g, b, arg7, disabled, group);
+/* Wrapper for light_createPointLight: the light of a ZONE_TYPE_LIGHT_SETUP zone (light_applyZone). */
+PointLight *light_createZonePointLight(s32 x, s32 y, s32 z, s32 radius, s32 r, s32 g, s32 b, s32 lightMask, s32 disabled, u8 group) {
+    return light_createPointLight(x, y, z, radius, r, g, b, lightMask, disabled, group);
 }
 
 /* Creates a point light at (x, y, z). */
-PointLight *light_createPointLight(s32 x, s32 y, s32 z, s32 radius, s32 r, s32 g, s32 b, s32 arg7, s32 disabled, u8 group) {
+PointLight *light_createPointLight(s32 x, s32 y, s32 z, s32 radius, s32 r, s32 g, s32 b, s32 lightMask, s32 disabled, u8 group) {
     PointLight *light = light_allocPointLight();
 
     if (light != NULL) {
@@ -95,7 +95,7 @@ PointLight *light_createPointLight(s32 x, s32 y, s32 z, s32 radius, s32 r, s32 g
         light->color[0] = r;
         light->color[1] = g;
         light->color[2] = b;
-        light->lightMask = arg7;
+        light->lightMask = lightMask;
         light->disabled = disabled;
         light->group = group;
         light->hiddenPlayers = 0;

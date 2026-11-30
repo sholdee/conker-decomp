@@ -69,7 +69,7 @@ extern s32 *gModelVtxIndices[187];           // per model: first vertex of each 
 extern u16 gModelVtxIndexCounts[187];            // per model: part count (indexed by VtxMorphGroup.kind)
 extern Gfx **gModelDlParts[187];          // per model: display-list parts
 extern u16 gModelDlPartCounts[187];            // per model: display-list part count
-extern Gfx **gModelShadowDlParts[187];          // per model: display list table (ModelHeader dlists2)
+extern Gfx **gModelShadowDlParts[187];          // per model: the shadow display lists (ModelHeader shadowDlists)
 extern void *gModelBones[187];          // per model: bone table (16-byte entries)
 extern u16 gModelBoneCounts[187];            // per model: bone count
 extern ObjTexture *gModelTextures[187];    // per model: texture table

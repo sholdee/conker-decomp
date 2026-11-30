@@ -259,7 +259,7 @@ void actor_updateBlobShadows(void) {
         if (state != ACTOR_TYPE_NONE) {
             id = actor->character_type;
             visible = FALSE;
-            if (actor->drawtype != 3 && id != 0xFF && actor->noBlobShadow == 0 && (actor->unk66 & 0x10) != 0x10 &&
+            if (actor->drawtype != 3 && id != 0xFF && actor->noBlobShadow == 0 && (actor->drawFlags & 0x10) != 0x10 &&
                 actor->shadow_size != 0 && actor->attach_char == 0 &&
                 (gCutsceneActorLock == 0 || gCutsceneShowUnboundActors[0] != 0 || cutscene_isActorBound(actor) != 0) &&
                 (actor->unk88 == 0 || actor->heightOffset >= -150)) {
@@ -605,10 +605,10 @@ Gfx *actor_emitModel(Gfx *gdl, s32 index, s32 player, void *model, s32 alpha, s3
     }
     lit = TRUE;
     levelFog = gLevelHeader->fogEnd;
-    if ((actor->unk66 & 0xC) == 0xC) {
+    if ((actor->drawFlags & 0xC) == 0xC) {
         gSPSetGeometryMode(gdl++, G_LIGHTING);
         gSPClearGeometryMode(gdl++, 0x400000);
-    } else if ((actor->unk66 & 0xC) != 8) {
+    } else if ((actor->drawFlags & 0xC) != 8) {
         gSPClearGeometryMode(gdl++, G_LIGHTING | 0x400000);
         lit = FALSE;
     } else if (gLightingEnabled != 0) {
@@ -678,12 +678,12 @@ Gfx *actor_emitModel(Gfx *gdl, s32 index, s32 player, void *model, s32 alpha, s3
     return gdl;
 }
 
-/* Object colour: for (unk66 & 0xC) == 4 the inverse of the mean of ambientColor and unk1E0, else white. */
+/* Object colour: for (drawFlags & 0xC) == 4 the inverse of the mean of ambientColor and unk1E0, else white. */
 void func_1502D54C(s32 index, s32 *colour) {
     Actor *actor;
 
     actor = &movement_obj[index];
-    if ((actor->unk66 & 0xC) == 4) {
+    if ((actor->drawFlags & 0xC) == 4) {
         colour[0] = (actor->unk1E0[0] + actor->ambientColor[0]) / 2;
         colour[1] = (actor->unk1E0[1] + actor->ambientColor[1]) / 2;
         colour[2] = (actor->unk1E0[2] + actor->ambientColor[2]) / 2;
@@ -974,7 +974,7 @@ void actor_buildRootMatrix(s32 index, s32 rootOnly) {
         actor->scale_y = 0.1000000015f;
         actor->targetScaleY = 0.1000000015f;
     }
-    if ((actor->unk66 & 0x20) == 0x20) {
+    if ((actor->drawFlags & 0x20) == 0x20) {
         canCull = FALSE;
     } else {
         canCull = TRUE;
@@ -1178,7 +1178,7 @@ void actor_updateCulling(s32 index) {
             if (maxDist < dist) {
                 maxDist = dist;
             }
-            if ((actor->unk66 & 0x80) != 0x80 && dist <= cullDist && gCutsceneStates[0] != 1) {
+            if ((actor->drawFlags & 0x80) != 0x80 && dist <= cullDist && gCutsceneStates[0] != 1) {
                 inside = TRUE;
             }
         }

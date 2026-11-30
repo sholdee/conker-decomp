@@ -128,13 +128,13 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
             if (found) {
                 obj->srcVertices = db_Object_array[found - 1].srcVertices;
                 obj->displayList = db_Object_array[found - 1].displayList;
-                obj->unk9C = db_Object_array[found - 1].unk9C;
+                obj->normals = db_Object_array[found - 1].normals;
                 obj->numVertices = db_Object_array[found - 1].numVertices;
                 obj->materials = db_Object_array[found - 1].materials;
             } else {
                 obj->srcVertices = model->vertices;
                 obj->displayList = model->displayList;
-                obj->unk9C = model->unk8;
+                obj->normals = model->normals;
                 obj->numVertices = (Vtx *)obj->displayList - obj->srcVertices;
                 obj->materials = model->materials;
             }
@@ -193,12 +193,12 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
                     obj->numVertices = ((u32)levelModel->displayList - (u32)levelModel->vertices) / sizeof(Vtx);
                     obj->srcVertices = levelModel->vertices;
                     obj->materials = levelModel->materials;
-                    obj->unk9C = levelModel->unk8;
+                    obj->normals = levelModel->normals;
                 } else {
                     obj->numVertices = db_Object_array[found - 1].numVertices;
                     obj->srcVertices = db_Object_array[found - 1].srcVertices;
                     obj->materials = db_Object_array[found - 1].materials;
-                    obj->unk9C = db_Object_array[found - 1].unk9C;
+                    obj->normals = db_Object_array[found - 1].normals;
                 }
                 if ((s32)obj->displayList == 2) {
                     obj->viewFlags = 0;
@@ -351,9 +351,9 @@ void level_prepareObjects(s32 levelId) {
 }
 /*
  * Relocates a display list: adds `offset` to the address of each G_VTX (and G_DL) command and
- * `matrixOffset` to the address of each G_MOVEMEM of a matrix.
+ * `normalsOffset` to the address of each G_MOVEMEM of the vertex normals (G_MV_NORMALS).
  */
-void level_relocateDl(DlCommand *dl, s32 offset, s32 matrixOffset) {
+void level_relocateDl(DlCommand *dl, s32 offset, s32 normalsOffset) {
     s32 i;
     DlCommand *p;
     s8 cmd;
@@ -373,8 +373,8 @@ void level_relocateDl(DlCommand *dl, s32 offset, s32 matrixOffset) {
                     p->addr += offset;
                     break;
                 case (s8)G_MOVEMEM:
-                    if (p->index == G_MV_MATRIX) {
-                        p->addr += matrixOffset;
+                    if (p->index == G_MV_NORMALS) {
+                        p->addr += normalsOffset;
                     }
                     break;
             }
@@ -487,7 +487,7 @@ s32 level_findFreeObjectId(s32 fromTop) {
     }
     return id;
 }
-/* Rebases the segment-relative (below 0x80000000) matrix addresses of a display list's G_MOVEMEMs by `base`. */
+/* Rebases the segment-relative (below 0x80000000) normals addresses of a display list's G_MOVEMEMs (G_MV_NORMALS) by `base`. */
 void level_rebaseDlNormals(DlCommand *dl, u32 base) {
     s32 i = 0;
     DlCommand *p = dl;
@@ -500,7 +500,7 @@ void level_rebaseDlNormals(DlCommand *dl, u32 base) {
     cmd = p->opcode;
     do {
         i++;
-        if (p->opcode == (s8)G_MOVEMEM && p->index == G_MV_MATRIX && p->addr < 0x80000000) {
+        if (p->opcode == (s8)G_MOVEMEM && p->index == G_MV_NORMALS && p->addr < 0x80000000) {
             p->addr += base;
         }
         p = &dl[i];

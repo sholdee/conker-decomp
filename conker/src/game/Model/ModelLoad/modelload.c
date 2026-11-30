@@ -10,10 +10,10 @@ s32 *gModelVtxIndices[187];                 // per model: first vertex of each p
 u16 gModelVtxIndexCounts[187];                  // per model: part count
 Gfx **gModelDlParts[187];                // per model: display-list parts (ModelHeader dlists)
 u16 gModelDlPartCounts[187];                  // per model: display-list part count
-Gfx **gModelShadowDlParts[187];                // per model: display list table (ModelHeader dlists2)
+Gfx **gModelShadowDlParts[187];                // per model: the shadow display lists (ModelHeader shadowDlists)
 void *gModelBones[187];                // per model: bone table (16-byte entries)
 u16 gModelBoneCounts[187];                  // per model: bone count
-void *gModelNormals[187];                // per model: ModelHeader unk20
+void *gModelNormals[187];                // per model: the vertex normals (ModelHeader normals)
 ObjTexture *gModelTextures[187];          // per model: texture table
 u16 gModelTextureCounts[187];                  // per model: texture count
 u16 gModelVertexCounts[187];                  // per model: vertex count
@@ -45,10 +45,10 @@ typedef struct ModelHeader {
     /* 0x14 */ u32 bonesSize;
     /* 0x18 */ ObjTexture *textures; // gModelTextures
     /* 0x1C */ u32 texturesSize;
-    /* 0x20 */ void *unk20; // gModelNormals
-    /* 0x24 */ u32 unk24;
-    /* 0x28 */ Gfx **dlists2; // gModelShadowDlParts
-    /* 0x2C */ u32 dlists2Size;
+    /* 0x20 */ void *normals; // the vertex normals, loaded by G_MOVEMEM 14 (gModelNormals)
+    /* 0x24 */ u32 normalsSize;
+    /* 0x28 */ Gfx **shadowDlists; // the shadow display lists, drawn by the shadow pass (gModelShadowDlParts)
+    /* 0x2C */ u32 shadowDlistsSize;
     /* 0x30 */ u8 *levelChannels; // per model: the bone channels of bone_addLevelCommands (entries 0 and 1), read by model_getLevelChannel
     /* 0x34 */ u32 levelChannelsSize;
 } ModelHeader; // size 0x38
@@ -72,7 +72,7 @@ s32 model_load(s32 id, s32 arg1, SpawnRecord *def, s32 loadTextures, s32 flags) 
     s32 ret;
     ModelHeader *hdr;
     u32 size;
-    u32 n; // matching: one variable for the vertex end and the dlists2 count (splitting it changes regalloc)
+    u32 n; // matching: one variable for the vertex end and the shadowDlists count (splitting it changes regalloc)
     s32 i;
 
     if (id == 0xFF) {
@@ -92,10 +92,10 @@ s32 model_load(s32 id, s32 arg1, SpawnRecord *def, s32 loadTextures, s32 flags) 
     gModelData[id] = (u8 *)(hdr + 1);
     gModelVtxIndices[id] = hdr->vtxIndices;
     gModelDlParts[id] = hdr->dlists;
-    gModelShadowDlParts[id] = hdr->dlists2;
+    gModelShadowDlParts[id] = hdr->shadowDlists;
     gModelBones[id] = hdr->bones;
     gModelTextures[id] = hdr->textures;
-    gModelNormals[id] = hdr->unk20;
+    gModelNormals[id] = hdr->normals;
     gModelVtxIndexCounts[id] = hdr->vtxIndicesSize / sizeof(s32);
     // the vertices run up to the next section present
     if (gModelVtxIndices[id] != NULL) {
@@ -109,7 +109,7 @@ s32 model_load(s32 id, s32 arg1, SpawnRecord *def, s32 loadTextures, s32 flags) 
         model_relocateOffset((s32 *)&gModelDlParts[id][i], (s32)hdr);
         model_relocateDisplayList((s8 *)gModelDlParts[id][i], (s32)hdr);
     }
-    n = hdr->dlists2Size / sizeof(Gfx *);
+    n = hdr->shadowDlistsSize / sizeof(Gfx *);
     for (i = 0; i < n; i++) {
         model_relocateOffset((s32 *)&gModelShadowDlParts[id][i], (s32)hdr);
         model_relocateDisplayList((s8 *)gModelShadowDlParts[id][i], (s32)hdr);
@@ -160,7 +160,7 @@ s32 model_load(s32 id, s32 arg1, SpawnRecord *def, s32 loadTextures, s32 flags) 
     return ret;
 }
 
-/* Relocates the vertex and matrix addresses (G_VTX, G_MOVEMEM G_MV_MATRIX) in display list dl. */
+/* Relocates the vertex and normals addresses (G_VTX, G_MOVEMEM G_MV_NORMALS) in display list dl. */
 void model_relocateDisplayList(s8 *dl, s32 base) {
     GfxBytes *cmd;
     s32 i;
@@ -174,7 +174,7 @@ void model_relocateDisplayList(s8 *dl, s32 base) {
                 model_relocateOffset(&cmd->addr, base);
                 break;
             case (s8)G_MOVEMEM:
-                if (cmd->index == G_MV_MATRIX) {
+                if (cmd->index == G_MV_NORMALS) {
                     model_relocateOffset(&cmd->addr, base);
                 }
                 break;

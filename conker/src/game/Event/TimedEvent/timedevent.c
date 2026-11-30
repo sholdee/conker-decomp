@@ -1039,7 +1039,7 @@ u8 *event_spawnProjectile(f32 yaw, f32 speed, f32 yVelocity, f32 gravity, s32 co
     }
     obj->scale_xz = scale;
     obj->scale_y = scale;
-    obj->unk66 = gCurrentActor->unk66 & 0xC;
+    obj->drawFlags = gCurrentActor->drawFlags & 0xC;
     obj->headEffectState = kind;
     obj->headEffectOffset[0][0] = sweep;
     if (kind == 2 || kind == 18) {
@@ -3483,7 +3483,7 @@ Actor *event_spawnAnimProjectile(Actor *parent, s32 bone, s32 anim, f32 offX, f3
     if (anim != 0x42) {
         obj->noshove = 0x100E;
     }
-    obj->unk66 = parent->unk66 & 0xC;
+    obj->drawFlags = parent->drawFlags & 0xC;
     obj->bodyRadius = 10;
     obj->bodyHeight = 10;
     obj->bodyRadiusOverHeight = 1.0f;
