@@ -33,7 +33,8 @@ these checks. All of them must pass:
 | `tools/linkcheck.py` | The code and data can move. There is no pinned address, no pointer written as a number in data, no address built from numbers in code, and no jump without a relocation. An address name (`func_XXXXXXXX`, `D_XXXXXXXX`) is at its own address. Reviewed exceptions are listed in `tools/linkcheck_allow.tsv` |
 | `tools/warncheck.py` | The number of IDO warnings is not above the limit in `tools/warnings_max.txt`. If you remove warnings, lower the limit in the same change. A file that tests `VERSION` includes `version.h` |
 | `tools/devicecheck.py` | No class of matching device has more sites than its limit in `tools/devices_max.txt`, and a count that went down has its new limit in your change (see "Matching devices") |
-| Other versions | One job for each other version: the EU code bin and ROM (shared source plus the ROM asm of `conker/unmatched.eu.txt`, then `tools/accounting.py --version eu`); the debug and ECTS ROMs, extracted and linked again |
+| `tools/listcheck.py` | No `conker/unmatched.<v>.txt` gains an object (see "Versions") |
+| Other versions | One job for each other version: the EU code bin and ROM (shared source plus the ROM asm of `conker/unmatched.eu.txt`), `tools/accounting.py --version eu` (EU asm only for the listed objects), and the EU build's IDO warnings against `tools/warnings_max.eu.txt`; the debug and ECTS ROMs, extracted and linked again |
 
 CI uses the check scripts of the base branch, not the copies in your change. If you change a check,
 the new version applies only after it is merged.
@@ -233,13 +234,20 @@ builds byte-identically from the first day:
   with their `.data`, `.rodata` and `.bss`, from that version's ROM asm (`tools/unmatched.py`). An object
   is the unit because IDO lays out a file's `.rodata`, `.data` and `.bss` as a whole. There are no stubs
   in the C files. To match an object for a version, make its source build both versions' bytes, then
-  remove its line. The list only gets shorter: a change that adds a line needs the maintainer's
-  agreement.
+  remove its line.
+- **The list only gets shorter.** CI fails a change whose list adds an object that the base branch's
+  list does not have (`tools/listcheck.py`, run from the base branch like `devicecheck.py`). Removing a
+  line is always fine, and a file moved with `tools/mvfile.py` keeps its place. If an object really has
+  to go back to that ROM's asm, ask the maintainer first: the check has no limit file to raise.
 - **A change to shared source must keep every version matching.** `cw.py land`, `mw.py land`,
   `rename.py` and `mvfile.py` gate every version that your tree has extracted (`make VERSION=eu
   extract`). Without that ROM they gate US only, and CI gates the rest. If a cleanup changes the bytes of
   another version, find the form that keeps both.
+- **Warnings.** The EU build has its own warning limit, `tools/warnings_max.eu.txt`: it counts the
+  objects that EU links with their EU code. The same ratchet rules apply as for `warnings_max.txt`.
 - **Names.** A shared symbol keeps its US name in every version ([tools/RENAMING.md](tools/RENAMING.md)).
+  An address name must be true in the version that uses it: where EU's value differs (an asset id that
+  moved), EU uses a name with its own value under `#if`, as `overlay.c` does with `D_A4A`.
 
 ## Hand-written assembly
 

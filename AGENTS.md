@@ -113,8 +113,8 @@ podman exec -w "$PWD" conker-tc bash -c 'make VERSION=eu extract && make -C conk
 podman exec -w "$PWD" conker-tc bash -c 'make VERSION=debug extract && make VERSION=debug -j16'   # or ects
 ```
 - `conker/conker.eu.yaml` is EU's final split: the US objects at their EU addresses and in EU link order
-  (`c`, `hasm`, `.data`, `.rodata`, `.bss`, as in the US yaml), plus unnamed `asm`/`data`/`rodata` entries
-  for what only EU has. `tools/vermap.py eu` wrote it from the US build and the EU bin (it matches every
+  (`c`, `hasm`, `.data`, `.rodata`, `.bss`, as in the US yaml), plus what only EU has: `osDpSetStatus`
+  (ultralib's `io/dpsetstat.c`, linked by EU only) and unnamed `rodata` entries. `tools/vermap.py eu` wrote it from the US build and the EU bin (it matches every
   section with relocations masked); later changes are made by hand, like the US yaml.
 - `conker/unmatched.eu.txt` lists the objects whose shared source does not build EU's bytes yet.
   `tools/unmatched.py split eu` (run by `make -C conker VERSION=eu extract`) writes
@@ -125,6 +125,8 @@ podman exec -w "$PWD" conker-tc bash -c 'make VERSION=debug extract && make VERS
 - `conker/symbol_addrs.eu.txt` gives each shared symbol its US name at its EU address. EU's own symbols
   are `func_eu_<addr>` and `D_eu_<addr>` until named (tools/RENAMING.md).
 - `tools/accounting.py --version eu` checks the EU build and prints how much of it is shared C or hasm.
+  EU asm is allowed only for the objects of `unmatched.eu.txt`, and a listed object must not link its
+  shared source.
   Only US has a committed manifest; `tools/progress.py` adds a per-version summary to `progress.json`.
 - `tools/linkcheck.py` checks US only: an address name is at its US address, not at its EU one.
 - The land tools gate EU whenever `conker/conker.eu.bin` and `conker/conker.eu.ld` exist (after

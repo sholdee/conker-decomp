@@ -5,8 +5,9 @@
 #
 # Security model (zizmor reviewed):
 # - The base ROMs are never stored in this repository. The gate fetches each from private storage whose
-#   location and credentials are environment secrets (GATE_STORAGE_OBJECT for US, GATE_STORAGE_OBJECT_EU,
-#   _DEBUG and _ECTS for the others).
+#   location and credentials are environment secrets. GATE_STORAGE_OBJECT is the URI of the US ROM; the
+#   other ROMs are next to it, named baserom.<version>.z64 like it. The sha1 check after the download
+#   proves that each job has the right ROM.
 # - pull_request_target is used so that pull requests from forks can be gated at all: plain
 #   pull_request runs from forks never receive secrets.
 # - Fork pull requests run in the `gate-fork` environment, which needs a maintainer's approval.
@@ -16,9 +17,9 @@
 #   `--network none`, so it can neither reach the credentials nor send the ROM anywhere.
 # - The container image is built from the trusted checkout's Containerfile, never from the code
 #   under test, and only pushes save it to the cache.
-# - The expected sha1s, the sha1 check, tools/accounting.py, tools/linkcheck.py, tools/warncheck.py and the
-#   warning limit come from the trusted checkout; the scripts run in Python's isolated mode from a
-#   read-only mount. linkcheck fails if an address-named symbol is not at its address (the sha1 cannot
+# - The expected sha1s, the sha1 check, tools/accounting.py, tools/linkcheck.py, tools/warncheck.py,
+#   tools/listcheck.py and the warning limits come from the trusted checkout; the scripts run in Python's
+#   isolated mode from a read-only mount. linkcheck fails if an address-named symbol is not at its address (the sha1 cannot
 #   see .bss), on pinned addresses, and on pointers or jumps written as numbers.
 # - The build itself (Makefiles, splat and its extensions, the compression tools, the submodules) runs
 #   from the pull request. The summary lists every such file the pull request changes, for review by
@@ -105,17 +106,15 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.GATE_STORAGE_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.GATE_STORAGE_SECRET }}
           STORAGE_ENDPOINT: ${{ secrets.GATE_STORAGE_ENDPOINT }}
-          # each job gets only its own ROM's location (no computed secrets index: zizmor, overprovisioned-secrets)
-          STORAGE_OBJECT: >-
-            ${{ matrix.version == 'us' && secrets.GATE_STORAGE_OBJECT
-            || matrix.version == 'eu' && secrets.GATE_STORAGE_OBJECT_EU
-            || matrix.version == 'debug' && secrets.GATE_STORAGE_OBJECT_DEBUG
-            || matrix.version == 'ects' && secrets.GATE_STORAGE_OBJECT_ECTS || '' }}
+          STORAGE_OBJECT: ${{ secrets.GATE_STORAGE_OBJECT }}
           AWS_DEFAULT_REGION: auto
           AWS_REQUEST_CHECKSUM_CALCULATION: when_required
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
         run: |
-          aws s3 cp "$STORAGE_OBJECT" "$RUNNER_TEMP/baserom.${VERSION}.z64" \
+          : "${STORAGE_OBJECT:?the GATE_STORAGE_OBJECT secret is not set}"
+          # every ROM is in the same place as the US ROM, named baserom.<version>.z64
+          object="${STORAGE_OBJECT%/*}/baserom.${VERSION}.z64"
+          aws s3 cp "$object" "$RUNNER_TEMP/baserom.${VERSION}.z64" \
             --endpoint-url "$STORAGE_ENDPOINT" --only-show-errors
           echo "${OUTER_SHA1}  ${RUNNER_TEMP}/baserom.${VERSION}.z64" | sha1sum --check --quiet
 
@@ -152,7 +151,7 @@ jobs:
               eu)
                 make VERSION=eu extract
                 make -C conker VERSION=eu extract
-                make -C conker VERSION=eu -j"$(nproc)"
+                make -C conker VERSION=eu -j"$(nproc)" 2>&1 | tee build-inner.log
                 make -C conker VERSION=eu replace
                 make VERSION=eu -j"$(nproc)"
                 python3 -I /trusted-tools/accounting.py --repo /conker --version eu;;
@@ -181,12 +180,15 @@ jobs:
           fi
 
       - name: Check the IDO warning count (trusted limit) and the includes
-        if: matrix.version == 'us'
+        # US: every source file, and the include rules. EU: the objects that EU links, with its #if code,
+        # against its own limit (tools/warnings_max.eu.txt).
+        if: matrix.version == 'us' || matrix.version == 'eu'
         run: |
-          if [ -f trusted/tools/warncheck.py ] && [ -f trusted/tools/warnings_max.txt ]; then
-            python3 -I trusted/tools/warncheck.py test/build-inner.log trusted/tools/warnings_max.txt test/conker
+          if [ "$VERSION" = us ]; then limit=warnings_max.txt; code=test/conker; else limit="warnings_max.${VERSION}.txt"; code=; fi
+          if [ -f trusted/tools/warncheck.py ] && [ -f "trusted/tools/$limit" ]; then
+            python3 -I trusted/tools/warncheck.py test/build-inner.log "trusted/tools/$limit" $code
           else
-            echo "::notice::The base branch has no warning limit yet; this check starts after it merges."
+            echo "::notice::The base branch has no $limit yet; this check starts after it merges."
           fi
 
       - name: Check the matching-device counts (trusted limits)
@@ -202,6 +204,17 @@ jobs:
               --base trusted/tools/devices_max.txt
           else
             echo "::notice::The base branch has no device limits yet; this check starts after it merges."
+          fi
+
+      - name: Check that the not-yet-matched lists only shrink
+        # each conker/unmatched.<v>.txt may lose objects, never gain one (tools/listcheck.py, CONTRIBUTING.md
+        # "Versions"); it reads only the committed lists and yamls, so it runs once
+        if: matrix.version == 'us'
+        run: |
+          if [ -f trusted/tools/listcheck.py ]; then
+            python3 -I trusted/tools/listcheck.py trusted/conker test/conker
+          else
+            echo "::notice::The base branch has no list check yet; this check starts after it merges."
           fi
 
       - name: List gate files the change touches
