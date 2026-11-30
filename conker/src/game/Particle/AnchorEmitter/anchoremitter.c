@@ -342,7 +342,7 @@ void particle_launchAnchorParticle(EmitterParticle *particle, Vec3f *dest) {
 s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
     switch (obj->character_type) {
     case MODEL_SHC_SERGEANT:
-    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT:
+    case MODEL_SHC_SERGEANT_VARIANT:
         *kind = 13;
         if (variant > 0) {
             return 0;
@@ -481,7 +481,7 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
 
     switch (obj->character_type) {
     case MODEL_SHC_SERGEANT:
-    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT:
+    case MODEL_SHC_SERGEANT_VARIANT:
         data = D_800A7AFC;
         *found = 1;
         break;

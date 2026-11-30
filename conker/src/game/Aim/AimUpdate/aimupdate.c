@@ -182,7 +182,7 @@ void func_15036CE8(void) {
         case MODEL_VILLAGER_STRIPED_BONNET:
         case MODEL_ZOMBIE_DARK_SUIT:
         case MODEL_ZOMBIE_PURPLE_DRESS:
-        case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT:
+        case MODEL_SHC_SERGEANT_VARIANT:
         case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT:
         case MODEL_GREGG_THE_GRIM_REAPER_HOODED:
         case MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE:
@@ -385,7 +385,7 @@ void aim_updateByType(void) {
         skipUnk127 = 1;
         axisMode = 3;
         break;
-    case MODEL_CLOSED_SUNFLOWER:
+    case MODEL_SUNFLOWER:
         bone = 17;
         refBone = 16;
         break;
@@ -418,7 +418,7 @@ void aim_updateByType(void) {
     case MODEL_TEDIZ_AMMUNITION_BELT:
     case MODEL_TEDIZ_VARIANT_1:
     case MODEL_TEDIZ_VARIANT_3:
-    case MODEL_TEDIZ_WHITE_COAT:
+    case MODEL_TEDIZ_DOCTOR:
         bone = 3;
         refBone = 2;
         break;
@@ -426,7 +426,7 @@ void aim_updateByType(void) {
         bone = 4;
         refBone = 3;
         break;
-    case MODEL_SHC_SOLDIER_RIFLE:
+    case MODEL_PRIVATE_RODENT:
         bone = 4;
         refBone = 3;
         break;
@@ -455,8 +455,8 @@ void aim_updateByType(void) {
         anyRange = 1;
         break;
     case MODEL_BAT_BROWN:
-    case MODEL_UNKNOWN_154:
-    case MODEL_BAT_BLACK:
+    case MODEL_CONKER_BAT:
+    case MODEL_ENEMY_BAT:
         bone = 13;
         refBone = 2;
         break;
@@ -527,7 +527,7 @@ void aim_updateByType(void) {
     case MODEL_FRANKY_PITCHFORK:
     case MODEL_UGA_BUGA_BLUE_HEADGEAR:
     case MODEL_MARVIN_THE_MOUSE:
-    case MODEL_DEAD_MOUSE:
+    case MODEL_MARVIN_THE_MOUSE_PATCHED_UP:
         bone = 4;
         refBone = 3;
         break;
@@ -1793,7 +1793,7 @@ void aim_turnHead(Actor *obj) {
     aim = 1;
     noHolderTarget = 1;
     switch (id) {
-    case MODEL_UNKNOWN_154:
+    case MODEL_CONKER_BAT:
         bone = 13;
         break;
     case MODEL_MIGHTY_POO:
