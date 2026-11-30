@@ -26,7 +26,6 @@ game/Effects/ActorAttachments/actorattachments
 game/Effects/Blood/blood
 game/Effects/CharacterFlameThrower/characterflamethrower
 game/Effects/ContactEffects/contacteffects
-game/Effects/PropEmitter/propemitter
 game/Effects/Trail/PissTrail/pisstrail
 game/Event/TimedEvent/timedevent
 game/Game/MainLoop/mainloop
