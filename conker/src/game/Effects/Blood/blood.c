@@ -703,7 +703,9 @@ void blood_handleStripMessage(BloodStrip *strip, ActorMsg *msg, u8 message) {
         if (actorA == owner) {
             strip->owner = msg->swap.actorB;
             strip->ownerId = msg->swap.idB;
-        } else if ((owner | 0) == (s32)msg->swap.actorB) { // matching: `| 0` makes IDO copy owner, fixing operand order
+        // matching: `| 0` makes IDO copy owner, which fixes the bne operand order. Tried: owner, the
+        // operands swapped, (s32)strip->owner and the Actor pointers compared directly.
+        } else if ((owner | 0) == (s32)msg->swap.actorB) {
             strip->owner = (Actor *)actorA;
             strip->ownerId = msg->swap.idA;
         }

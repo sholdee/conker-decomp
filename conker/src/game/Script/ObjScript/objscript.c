@@ -133,7 +133,9 @@ void script_pickWaypoint(void) {
             index = (math_randomU8() % (u32)range) + gCurrentActor->waypointStart;
             if (index != previous) {
                 gCurrentActor->waypoint = index;
-                // matching: the copy, the `* 0` and the jump steer IDO to duplicate this store into v1
+                // matching: the copy, the `* 0` and the jump steer IDO to duplicate this store into v1.
+                // Tried: obj->moveMode = MOVE_MODE_WAYPOINT (obj then takes v0, not v1), the stores through
+                // gCurrentActor, a block around the copy, and setting scriptTimer here with a jump past it.
                 obj = gCurrentActor;
                 obj->moveMode = gCurrentActor->waypointStart * 0;
                 goto set_timer;
@@ -1770,7 +1772,9 @@ void func_15079F6C(void) {
 
     high = gScriptArg0 << 8;
     low = gScriptArg1;
-    // matching: the stacked no-op masks raise the expression weight so IDO keeps `low` out of v1
+    // matching: the stacked no-op masks raise the expression weight so IDO keeps `low` out of v1.
+    // Tried: high | low (and low | high, high + low), one mask, the globals read inline, other
+    // assignment orders, and u8/s32/u32 locals: `low` stays in v1.
     gCurrentActor->unk224 = (high | (((((((((low & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF)) & 0xFFFFu;
     gCurrentActor->unk22B = gScriptArg2;
     gCurrentActor->unk226 = gScriptArg3;

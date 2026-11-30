@@ -1030,7 +1030,9 @@ u8 *event_spawnProjectile(f32 yaw, f32 speed, f32 yVelocity, f32 gravity, u8 cou
     obj->owner = dc_glbl_CharNum + 1;
     obj->spriteSize = 0x11;
     obj->intelwalk = 0;
-    obj->imune = obj->intelwalk * 0 + 0xFF; // matching: IDO reuses the zero of the unk232 store
+    // matching: IDO reuses the zero of the unk232 store; a plain 0xFF (or -1, (u8)0xFF) reuses the
+    // 0xFF of the count2 store instead and moves the registers of the rest of the function.
+    obj->imune = obj->intelwalk * 0 + 0xFF;
     obj->noshove = 0x100E;
     if (sweep) {
         obj->noshove |= 0x8000;
@@ -1661,7 +1663,9 @@ s32 event_resolveSoundCommand(Actor *obj, s32 *command, s32 mode) {
             if (id) {
                 s32 pad;
 
-                cmd = sound_pickVariant(cmd, id | 0); // matching: | 0 changes register allocation
+                // matching: | 0 changes register allocation. Tried: id, (s16)id, id & 0x1F, `if (id != 0)`,
+                // and a block local for the count in place of pad.
+                cmd = sound_pickVariant(cmd, id | 0);
             }
         } else {
             return 0;

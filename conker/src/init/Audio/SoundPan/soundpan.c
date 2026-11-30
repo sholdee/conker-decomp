@@ -66,7 +66,9 @@ s32 sound_computePanVolume(s32 dx, s32 dy, s32 dz, f32 angle, s32 distX, s32 dis
         }
         // the level is recomputed here, as in the original code
         if (0x7FFF - ((nearDistance - distance) << 15) / (nearDistance - farDistance) < 0) {
-            // matching: `* 0` keeps (nearDistance - farDistance) live, so IDO gives it $t1 and distance $t2
+            // matching: `* 0` keeps (nearDistance - farDistance) live, so IDO gives it $t1 and distance $t2.
+            // Tried: gain = 0, farDistance * 0, a clamp after one computed gain, a `range` local for both
+            // divisions; each swaps $t1 and $t2.
             gain = (nearDistance - farDistance) * 0;
         }
         if (gain >= 0x8000) {

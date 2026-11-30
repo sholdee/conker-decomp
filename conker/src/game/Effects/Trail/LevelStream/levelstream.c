@@ -173,7 +173,9 @@ s32 trail_moveStreamParticles(LevelStream *emitter) {
         travel = velocity * dt;
         dtSquared = dt * dt;
         particle->pos.y += travel + halfGravity * dtSquared;
-        particle->velocity = (f32)velocity + gravity * gFrameDelta; // matching: the no-op cast keeps velocity as the first add operand
+        // matching: the no-op cast keeps velocity as the first add operand. Tried: plain velocity (IDO
+        // puts the leaf second), +=, gravity * dt, gFrameDelta * gravity, velocity += and store.
+        particle->velocity = (f32)velocity + gravity * gFrameDelta;
         if (particle->pos.y < data->floorY) {
             while (i != emitter->head.start) {
                 emitter->head.start++;
@@ -1663,7 +1665,9 @@ s32 trail_getModelPoint(Actor *obj, Vec3f *out, u8 which) {
     if (joints == 0) {
         return FALSE;
     }
-    // matching: "| 0" keeps joints from being a plain copy, so IDO gives it v0 and which a3
+    // matching: "| 0" keeps joints from being a plain copy, so IDO gives it v0 and which a3.
+    // Tried: (Mtx *)joints, an Mtx * or void * local, the field read directly, the test inverted, and
+    // &gTrackerModelPoints[which] in a local first: which is then reloaded from its arg slot.
     math_transformOffset(&gTrackerModelPoints[which], out, (Mtx *)(joints | 0));
     return TRUE;
 }

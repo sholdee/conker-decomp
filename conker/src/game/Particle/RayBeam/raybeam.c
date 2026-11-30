@@ -517,9 +517,11 @@ s8 particle_updateRayBeam(RayBeam *beam) {
                 target.x = target.x - beam->head.def.pos.x;
                 target.y = target.y - beam->head.def.pos.y;
                 target.z = target.z - beam->head.def.pos.z;
+                // matching: reading hit in the test makes IDO keep it in v1. Tried: `!= 0`, a bare test,
+                // hit = (collision_castRayWorld(...) != 0) then if (hit), and hit = 0 before the test.
                 if (collision_castRayWorld(beam->head.def.pos.x, beam->head.def.pos.y, beam->head.def.pos.z, target.x, target.y,
                                   target.z, &unkOut, &hitInfo, &beam->head.def.rot.x, &beam->head.def.rot.y, &beam->head.def.rot.z, 0,
-                                  0, 0, 0.0f) != hit * 0) { // matching: reading hit here makes IDO keep it in v1
+                                  0, 0, 0.0f) != hit * 0) {
                     dir.x = beam->head.def.rot.x - beam->head.def.pos.x;
                     dir.y = beam->head.def.rot.y - beam->head.def.pos.y;
                     dir.z = beam->head.def.rot.z - beam->head.def.pos.z;
