@@ -144,7 +144,7 @@ Gfx *sprite_drawScreenSprite(Gfx *gfx, ScreenSprite *sprite, s16 viewport) {
     gfx = math_gfxSetEnvColor(gfx, envR, envG, envB, envA, &update);
     gfx = math_gfxSetPrimColor(gfx, 0, 0, primR, primG, primB, primA, &update);
     // matching: the draw reads only the low byte of render.combiner (lbu at 0x37)
-    gfx = particle_setCombineMode(gfx, ((u8 *)&sprite->info.render.combiner)[3], &update);
+    gfx = particle_setCombineMode(gfx, sprite->info.render.combiner, &update);
     gfx = math_gfxSetOtherMode(gfx, sprite->info.render.otherModeH | gSpriteTlutMode | G_TF_BILERP | G_TC_FILT |
                             sprite->info.render.colorDither | sprite->info.render.alphaDither,
                         gEffectRenderModes[sprite->info.render.renderMode].cycle1 | gEffectRenderModes[sprite->info.render.renderMode].cycle2, &update);
