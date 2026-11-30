@@ -50,7 +50,6 @@ void camera_updateFloorHeights(Camera *camera) {
     s16 depth;
     f32 targetHeight;
     f32 pad68; // matching: frame padding
-    f32 pad64;
 
     unusedShad = camera->CharPtr->shad;
     if (camera->mv != NULL) {
@@ -158,6 +157,10 @@ void camera_updateFloorHeights(Camera *camera) {
         }
     }
     if ((camera->SpecialFlags & 0x40) && (camera->CharPtr->ledgeState == 0)) {
+        // matching: 4 unused bytes of the frame, probably a local of this block; the block end keeps as1
+        // from filling the branch delay slot
+        f32 pad64;
+
         if (camera->focus.y - camera->lastPlayerPos.y < -5.0f) {
             camera->RopeDirection = 2;
             camera->TargetRopeDisp += 10.0f;
@@ -177,7 +180,6 @@ void camera_updateFloorHeights(Camera *camera) {
         camera->CharTrackingSpeedTarget = 0.0f;
         camera->AvailableModes |= 0x10000000;
         camera->ropeActive = 1;
-    lbl1:; // matching: the label keeps as1 from filling the branch delay slot
     } else if (camera->ropeActive != 0) {
         camera->CharTrackingSpeedTarget = 1.0f;
         camera->AvailableModes &= ~0x10000000;

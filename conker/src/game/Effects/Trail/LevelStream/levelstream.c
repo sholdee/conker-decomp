@@ -65,15 +65,17 @@ void trail_stopStream(s32 id) {
 /* Event handler of a stream spawner task. */
 void trail_onStreamTaskEvent(StreamTask *task, s32 *id, u8 event) {
     StreamSpawner *spawner;
-    s32 unused[3]; // matching: the shipped -g3 frame reserves 12 unreferenced bytes here
 
     spawner = &task->spawner;
     if (event == STREAM_EVENT_START) {
         if (spawner->id == *id) {
             if (spawner->emitter == NULL) {
+                // matching: 12 unreferenced bytes of the frame (probably this block's locals); the block
+                // end lets as1 fill the exit branch's delay slot with the ra reload
+                s32 unused[3];
+
                 spawner->emitter = trail_createStreamEmitter(spawner->source, spawner->textureIndex, spawner->id, task->base.header.owner, task->base.header.kind);
                 spawner->source->inactive = 0;
-            label: ; // matching: the empty block ends the if, so as1 fills the exit branch's delay slot with the ra reload
             }
         }
     } else if (event == STREAM_EVENT_STOP) {
