@@ -703,8 +703,8 @@ void actor_getFogAlpha(actor, colour, player)
     s32 *colour;
     s32 player;
 {
-    f32 far;
-    f32 near;
+    f32 fogStartW;
+    f32 fogEndW;
     f32 step;
     f32 first;
     f32 last;
@@ -725,18 +725,18 @@ void actor_getFogAlpha(actor, colour, player)
         last = 0.001000000047f;
     }
     step = (first - last) * 0.001000000047f;
-    near = gFogEnd * step + last;
-    far = gFogStart * step + last;
+    fogEndW = gFogEnd * step + last;
+    fogStartW = gFogStart * step + last;
     math_transformPointW(gSpriteViewMtx[player], actor->xpos, actor->ypos, actor->zpos, &x, &y, &z, &w);
     w = (w != 0.0f) ? 1.0f / w : 0.001000000047f;
     if (w < 0) { // matching: integer zeros here; 0.0f literals share the 1.0f register differently
         amount = 0;
-    } else if (w >= far) {
+    } else if (w >= fogStartW) {
         amount = 0;
-    } else if (w <= near) {
+    } else if (w <= fogEndW) {
         amount = 1.0f;
     } else {
-        amount = (w - far) / (near - far);
+        amount = (w - fogStartW) / (fogEndW - fogStartW);
     }
     colour[3] = (1.0f - amount) * 255.0f;
 }

@@ -205,7 +205,8 @@ extern u16 D_800E0BCC;
 extern s8 gPartnerSlots[2];
 extern s8 gBotDifficulty;
 extern u8 gDemoSpawnPoint;
-extern s8 D_800E0BD2;
+extern s8 D_800E0BD2; /* os_playDemoInput: the next record's time minus this frame's gFrameTicks (before the store) when
+                       * positive, else 0; nothing in the C or asm reads it */
 extern s8 gTextBankId;
 extern s32 gTextBank;
 extern u8 **gTextStrings; // text strings of the current language ([8 + n]: player names)

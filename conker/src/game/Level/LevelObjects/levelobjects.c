@@ -146,7 +146,7 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
                 obj->object_status = gGroupedObjectDefaults[id].flags;
                 obj->state = gGroupedObjectDefaults[id].state & ~8;
                 obj->effectFlags = gGroupedObjectDefaults[id].effectFlags;
-                if (setStateBit2) {
+                if (setStateBit2) { // set once any object of behavior 0x28 or 0x42 is seen: from then on every grouped NULL-list object gets bit 2
                     obj->state |= 4;
                 }
                 obj->drawDistance = gGroupedObjectDefaults[id].drawDistance;

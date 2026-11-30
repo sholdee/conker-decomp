@@ -6,7 +6,7 @@
 struct DemoInput {
     s8 x;
     s8 y;
-    u16 time;
+    u16 time;    /* the gFrameTicks of the recorded frame; os_playDemoInput stores it in gFrameTicks */
     u16 buttons;
 };
 
