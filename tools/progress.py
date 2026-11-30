@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""progress.py — progress figures, a treemap of the code and badges, from committed files only.
+"""progress.py — progress figures, maps of the code and badges, from committed files only.
 
     progress.py OUTDIR [--linked yes|no]
 
-Reads tools/accounting.tsv (every function: size, origin, object) and conker/conker.us.yaml (every data
-slice). No ROM and no build are needed. Writes into OUTDIR:
+Reads tools/accounting.tsv (every function: size, origin, object), conker/conker.us.yaml (every data
+slice), the headers and sources, and viewer/coverage.json (Conker Explorer's figures, numbers only). No
+ROM and no build are needed. Writes into OUTDIR:
   progress.json          the figures (code, function names, field names, data names, data in source)
   treemap.svg            one rectangle per source file, sized by its code bytes, grouped by segment and
-                         area, coloured by how it matches (C or hand-written asm)
-  badge-*.svg            code matched, fully linked, functions named, data in source
+                         area, coloured by how it matches (C or hand-written asm), with the naming figures
+  badge-*.svg            code matched, fully linked, functions named, fields named, data symbols named,
+                         data in source, and Conker Explorer's identified share (when coverage.json exists)
 `--linked` comes from the caller (CI runs it only after the gate, whose linkcheck passed).
 """
 import argparse
@@ -291,9 +293,11 @@ def esc(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def treemap(rows, figures, syms=None, width=1200, height=720):
+def file_stats(rows):
+    """{source file: {bytes, origin, funcs, named}} for the files that hold code. A function is named when
+    its name is not an address name, as for functions_named."""
     files = {}
-    for name, size, seg, origin, obj in rows:
+    for name, size, _seg, origin, obj in rows:
         if origin not in ("c", "hasm"):
             continue
         path = re.sub(r"^build/src/|\.[cs]\.o$", "", obj)
@@ -301,34 +305,68 @@ def treemap(rows, figures, syms=None, width=1200, height=720):
         f["bytes"] += size
         f["funcs"] += 1
         f["named"] += not ADDR_NAME.match(name)
+    return files
 
-    def group(path):
-        parts = path.split("/")
-        if parts[0] in ("game", "init", "debugger") and len(parts) > 2:
-            return f"{parts[0]}/{parts[1]}"
-        if parts[0] == "libultra":
-            return "libultra"
-        return f"{parts[0]}" if len(parts) > 1 else "address-named files"
 
-    def data_note(path):
-        ds = (syms or {}).get(path)
-        if not ds:
-            return ""
-        return f', {len(ds)} data symbols ({sum(1 for n in ds if not ADDR_NAME.match(n))} named)'
+def file_group(path):
+    parts = path.split("/")
+    if parts[0] in ("game", "init", "debugger") and len(parts) > 2:
+        return f"{parts[0]}/{parts[1]}"
+    if parts[0] == "libultra":
+        return "libultra"
+    return f"{parts[0]}" if len(parts) > 1 else "address-named files"
 
+
+def tooltip(path, f, syms):
+    kind = "C" if f["origin"] == "c" else "hand-written asm"
+    text = f'{path}: {f["bytes"]:,} bytes, {kind}, {f["named"]}/{f["funcs"]} functions named'
+    ds = (syms or {}).get(path)
+    if ds:
+        text += f', {sum(1 for n in ds if not ADDR_NAME.match(n))}/{len(ds)} data symbols named'
+    return esc(text)
+
+
+def naming_line(fig):
+    """The naming figures as one line: functions, struct fields and data symbols, each as % and n/m."""
+    def part(label, n, m):
+        return f"{label} {100 * n / m:.1f}% ({n:,}/{m:,})" if m else f"{label}: none"
+    return esc("Named: " + " · ".join((
+        part("functions", fig["functions_named"], fig["functions"]),
+        part("struct fields", fig["fields_named"], fig["fields"]),
+        part("data symbols", fig["data_symbols_named"], fig["data_symbols"]))))
+
+
+CHAR_EM = 0.64  # a safe upper bound on the average width of a character of these names, in ems (Verdana: about 0.56)
+
+
+def file_label(label, x, y, w, h, ink):
+    """The label of a file rectangle: the whole name at 9, 8 or 7 px if it fits across, else down a tall narrow
+    rectangle, else cut with an ellipsis when four characters or more fit (the tooltip has the whole path).
+    The text sits in a nested <svg> of the rectangle's size, which clips it: a wider font never spills over."""
+    def clip(inner):
+        return [f'<svg x="{x:.1f}" y="{y:.1f}" width="{max(w, 0):.1f}" height="{max(h, 0):.1f}" '
+                f'pointer-events="none">{inner}</svg>']
+    for size in (9, 8, 7):
+        if h >= size + 4 and w >= CHAR_EM * size * len(label) + 5:
+            return clip(f'<text x="3" y="{size + 2}" font-size="{size}" fill="{ink}">{esc(label)}</text>')
+    if w >= 11 and h >= CHAR_EM * 8 * len(label) + 5:
+        return clip(f'<text transform="translate({max((w - 8) / 2, 1):.1f},3) rotate(90)" font-size="8" '
+                    f'fill="{ink}">{esc(label)}</text>')
+    fit = int((w - 5) / (CHAR_EM * 7)) - 1
+    if h >= 11 and fit >= 4:
+        return clip(f'<text x="3" y="9" font-size="7" fill="{ink}">{esc(label[:fit])}\u2026</text>')
+    return []
+
+
+def file_map(files, syms, top, shade, head=62, width=1200, height=720):
+    """One rectangle per source file, sized by its code bytes and grouped by segment and area, under the
+    header elements `top` (`head` pixels high). shade(file) gives the (fill, label ink) of a file."""
     groups = {}
     for p, f in files.items():
-        groups.setdefault(group(p), []).append((f["bytes"], (p, f)))
-    head = 44
+        groups.setdefault(file_group(p), []).append((f["bytes"], (p, f)))
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height + head}" '
            f'font-family="Verdana,DejaVu Sans,sans-serif">',
-           f'<rect width="{width}" height="{height + head}" fill="#0d1117"/>',
-           f'<text x="10" y="18" font-size="14" fill="#e6edf3">Conker\'s Bad Fur Day (US): code by source file '
-           f'({figures["code_bytes"]:,} bytes)</text>',
-           f'<rect x="10" y="27" width="12" height="12" fill="{COLOURS["c"]}"/>'
-           f'<text x="27" y="38" font-size="11" fill="#e6edf3">C, byte-identical ({figures["c_bytes"]:,} bytes)</text>',
-           f'<rect x="300" y="27" width="12" height="12" fill="{COLOURS["hasm"]}"/>'
-           f'<text x="317" y="38" font-size="11" fill="#e6edf3">hand-written asm ({figures["hasm_bytes"]:,} bytes)</text>']
+           f'<rect width="{width}" height="{height + head}" fill="#0d1117"/>'] + top
     gitems = sorted(((sum(v for v, _ in g), (name, g)) for name, g in groups.items()), key=lambda t: -t[0])
     for gx, gy, gw, gh, (gname, members) in squarify(gitems, 0, head, width, height):
         pad = 14 if gw > 60 and gh > 30 else 0
@@ -339,15 +377,29 @@ def treemap(rows, figures, syms=None, width=1200, height=720):
                        f'{esc(gname)}</text>')
         for fx, fy, fw, fh, (path, f) in squarify(sorted(members, key=lambda t: -t[0]),
                                                   gx + 1, gy + pad, gw - 2, gh - pad - 1):
+            fill, ink = shade(f)
             svg.append(f'<rect x="{fx:.1f}" y="{fy:.1f}" width="{max(fw - 1, 0):.1f}" height="{max(fh - 1, 0):.1f}" '
-                       f'fill="{COLOURS[f["origin"]]}"><title>{esc(path)}: {f["bytes"]:,} bytes, '
-                       f'{f["funcs"]} functions ({f["named"]} named){data_note(path)}</title></rect>')
-            label = path.split("/")[-1]
-            if fw > 7 * len(label) + 6 and fh > 14:
-                svg.append(f'<text x="{fx + 3:.1f}" y="{fy + 11:.1f}" font-size="9" fill="#0d1117">{esc(label)}</text>')
+                       f'fill="{fill}"><title>{tooltip(path, f, syms)}</title></rect>')
+            svg.extend(file_label(path.split("/")[-1], fx, fy, fw - 1, fh - 1, ink))
         svg.append("</g>")
     svg.append("</svg>")
     return "\n".join(svg)
+
+
+def legend(x, fill, text):
+    return (f'<rect x="{x}" y="45" width="12" height="12" fill="{fill}"/>'
+            f'<text x="{x + 17}" y="56" font-size="11" fill="#e6edf3">{esc(text)}</text>')
+
+
+def treemap(files, fig, syms):
+    """The code map: each file coloured by how it matches (C or hand-written asm)."""
+    top = [f'<text x="10" y="18" font-size="14" fill="#e6edf3">Conker\'s Bad Fur Day (US): code by source file '
+           f'({fig["code_bytes"]:,} bytes)</text>',
+           f'<text x="10" y="36" font-size="11" fill="#e6edf3">{naming_line(fig)}</text>',
+           legend(10, COLOURS["c"], f'C, byte-identical ({fig["c_bytes"]:,} bytes)'),
+           legend(300, COLOURS["hasm"], f'hand-written asm ({fig["hasm_bytes"]:,} bytes)')]
+    return file_map(files, syms, top, lambda f: (COLOURS[f["origin"]], "#0d1117"))
+
 
 
 # ---------------------------------------------------------------- badges
@@ -372,6 +424,17 @@ def pct_colour(p):
     return "#3fb950" if p >= 99.95 else "#2da44e" if p >= 90 else "#d29922" if p >= 60 else "#e5534b"
 
 
+def explorer_identified():
+    """The share of the US ROM that Conker Explorer identifies, from viewer/coverage.json (it holds numbers
+    only), to two decimals. None when the file or the figure is missing."""
+    try:
+        pct = json.loads((REPO / "viewer" / "coverage.json").read_text())["us"]["identifiedPct"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    ok = isinstance(pct, (int, float)) and not isinstance(pct, bool) and math.isfinite(pct)
+    return round(pct, 2) if ok else None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("outdir")
@@ -392,16 +455,27 @@ def main():
                              if fig["data_symbols"] else 100.0)
     denom = data["data_in_source_bytes"] + data["data_asm_bytes"]
     fig["data_in_source_pct"] = round(100 * data["data_in_source_bytes"] / denom, 1) if denom else 100.0
+    explorer = explorer_identified()
+    if explorer is not None:
+        fig["explorer_us_identified_pct"] = explorer
     (out / "progress.json").write_text(json.dumps(fig, indent=2) + "\n")
-    (out / "treemap.svg").write_text(treemap(rows, code, syms))
+    files = file_stats(rows)
+    (out / "treemap.svg").write_text(treemap(files, fig, syms))
     m = fig["matched_pct"]
     (out / "badge-matched.svg").write_text(badge("code matched", f"{m:g}%", pct_colour(m)))
     (out / "badge-linked.svg").write_text(badge("fully linked", "yes" if fig["linked"] else "no",
                                                 "#3fb950" if fig["linked"] else "#e5534b"))
     n = fig["named_pct"]
     (out / "badge-named.svg").write_text(badge("functions named", f"{n:g}%", pct_colour(n)))
+    n = fig["fields_named_pct"]
+    (out / "badge-fields.svg").write_text(badge("fields named", f"{n:g}%", pct_colour(n)))
+    n = fig["data_named_pct"]
+    (out / "badge-datasyms.svg").write_text(badge("data symbols named", f"{n:g}%", pct_colour(n)))
     d = fig["data_in_source_pct"]
     (out / "badge-data.svg").write_text(badge("data in source (excl. assets)", f"{d:g}%", pct_colour(d)))
+    if explorer is not None:
+        (out / "badge-explorer.svg").write_text(badge("ROM identified", f"{explorer:g}% (US)",
+                                                      pct_colour(explorer)))
     print(json.dumps({k: fig[k] for k in ("matched_pct", "named_pct", "fields_named_pct", "data_named_pct",
                                           "data_in_source_pct", "linked")}))
 

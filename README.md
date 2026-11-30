@@ -3,7 +3,10 @@
 ![code matched](../../raw/progress/badge-matched.svg)
 ![fully linked](../../raw/progress/badge-linked.svg)
 ![functions named](../../raw/progress/badge-named.svg)
+![struct fields named](../../raw/progress/badge-fields.svg)
+![data symbols named](../../raw/progress/badge-datasyms.svg)
 ![data in source, excluding assets](../../raw/progress/badge-data.svg)
+[![Share of the whole US ROM that Conker Explorer identifies: assets, code, boot and padding](../../raw/progress/badge-explorer.svg)](https://sholdee.github.io/conker-decomp/)
 
 A decompilation of the CPU code of *Conker's Bad Fur Day* (Nintendo 64, US release). The build
 reproduces the original US ROM byte for byte, and it is fully linked: code and data can move.
@@ -11,14 +14,22 @@ reproduces the original US ROM byte for byte, and it is fully linked: code and d
 You need your own copy of the game to build it. This repository contains no ROM, no game assets and no
 game text.
 
+## Conker Explorer
+
+[Conker Explorer](https://sholdee.github.io/conker-decomp/) views and extracts the game's assets in your
+browser: models with their animations, levels, cutscenes, textures, sounds, music through the game's own
+synth, voice, text, scripts and the code listing. It exports PNG, glTF, WAV, MIDI, SF2 and JSON. You
+drop in your own ROM (US, EU, or the debug and ECTS prototypes), and it never leaves the browser.
+[viewer/README.md](viewer/README.md) explains how to run and develop it, and
+[docs/formats/](docs/formats/) has the format specs.
+
 ## Status (US only)
 
 ![The US code by source file](../../raw/progress/treemap.svg)
 
 The map shows every source file, sized by its code. Green is C and blue is hand-written assembly. CI
 redraws the map and the badges after each merge to `master` (`tools/progress.py`).
-[progress.json](../../blob/progress/progress.json) has the figures behind them, and also counts the named
-struct fields and data symbols.
+[progress.json](../../blob/progress/progress.json) has the figures behind them.
 
 - All the game's CPU code is matched. Each function in the init, game and debugger segments is C that
   compiles to the original bytes, or hand-written assembly.
@@ -40,9 +51,11 @@ struct fields and data symbols.
 - The files follow the pattern of Rare's own source paths, for example
   `src/game/Effects/PipeExplode/pipeexplode.c`. A few files have Rare's exact path, from path strings in
   the ROM and in prerelease builds. The other names are descriptive.
-- Naming is the main open work. Some functions, struct fields and data keep names made from their
-  address or offset (`func_XXXXXXXX`, `D_XXXXXXXX`, `unk1C`), because no evidence shows yet what they do.
-  [tools/RENAMING.md](tools/RENAMING.md) gives the rules. Other open work is the five data-only C files that
+- Naming is the main open work. The badges and the line above the map show how many functions, struct
+  fields and data symbols have a name. The others keep names made from their address or offset
+  (`func_XXXXXXXX`, `D_XXXXXXXX`, `unk1C`), because no evidence shows yet what they do.
+  [tools/RENAMING.md](tools/RENAMING.md) gives the rules. For a model name, a Conker Explorer view link
+  to the model is accepted as evidence. Other open work is the five data-only C files that
   still have address names (`conker/src/*.c`), code that exists only to match (see the `matching:` rule in CONTRIBUTING.md), and the assembly pieces that rest only on
   search evidence. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
 - Only the US version is decompiled. The EU, debug and ECTS versions have splat configurations (they
