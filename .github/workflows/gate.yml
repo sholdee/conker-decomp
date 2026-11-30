@@ -222,7 +222,7 @@ jobs:
             git -C test show HEAD:tools/accounting.tsv > "$RUNNER_TEMP/accounting.committed.tsv"
             python3 -I trusted/tools/manifest_cmp.py "$RUNNER_TEMP/accounting.committed.tsv" "$RUNNER_TEMP/scratch/accounting.trusted.tsv"
           else
-            git -C test diff --exit-code -- tools/accounting.tsv
+            echo "::error::The base branch has no tools/manifest_cmp.py; the manifest cannot be checked." && exit 1
           fi
 
       - name: Check the IDO warning count (trusted limit) and the includes
