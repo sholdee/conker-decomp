@@ -145,8 +145,8 @@ describe.skipIf(!ready)('the load census on EU', () => {
   });
 
   it('moves every link-time texture id of the code past the pool insert', () => {
-    // Every %hi/%lo pair of an absolute symbol below 0x8000 (texture_getAddress((s32)&D_7FB), the gHudSprite.texId
-    // stores, the comparisons with &D_1647 ...), by function: the EU code has the same, moved past EU_POOL_INSERT.
+    // Every %hi/%lo pair of an absolute symbol below 0x8000 (texture_getAddress((s32)AssetSym_07FB), the gHudSprite.texId
+    // stores, the comparisons with AssetSym_1647 ...), by function: the EU code has the same, moved past EU_POOL_INSERT.
     const byFn = (lo: Map<number, number>, at: (a: number) => { f: { name: string } } | undefined, map: (x: number) => number) => {
       const m = new Map<string, number[]>();
       for (const [pc, a] of lo) if (a < 0x8000) (m.get(at(pc)?.f.name ?? `? ${hex(pc)}`) ?? m.set(at(pc)?.f.name ?? `? ${hex(pc)}`, []).get(at(pc)?.f.name ?? `? ${hex(pc)}`)!).push(map(a));

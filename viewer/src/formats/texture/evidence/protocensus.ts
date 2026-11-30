@@ -14,7 +14,7 @@
 //
 // 2. The ids. An id that reaches one of those calls is a number the game got from somewhere. The sites show four
 //    kinds of source, and each one is in the reachable set as a whole or call by call:
-//    K  a link-time constant (`&D_D0F`). The compiler builds such a symbol with `lui rX, 0` and a low half, and
+//    K  a link-time constant (`AssetSym_0D0F`). The compiler builds such a symbol with `lui rX, 0` and a low half, and
 //       loads a plain number with one addiu. linkConstants() lists every such pair of the whole game code,
 //       whatever the code does with it. `constants` records each one with the offsets its code adds.
 //    D  a word of .data, read directly or through a struct that other code fills from .data (an attachment's
@@ -144,7 +144,7 @@ const h = (at: number, id: number, tiles: number, why: string, frames = [0]): Pr
 
 // ---- debug (October 2000) -------------------------------------------------------------------------------
 // Every caller is the counterpart of a US caller (the test lines each one up). The debug build has no call
-// that US lacks, and lacks the ten menu preloads of hud_drawSinglePlayerHud and the &D_85D draw.
+// that US lacks, and lacks the ten menu preloads of hud_drawSinglePlayerHud and the AssetSym_085D draw.
 const DEBUG: ProtoCensus = {
   numTextures: 0x1e82,
   getAddress: 0x151138e4,

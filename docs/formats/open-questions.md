@@ -68,7 +68,7 @@ icon index of `text_drawQueue` is bounded in their code (T6). It also leaves the
   code does not have should give a `prototype` reading there. `linkConstants()` can tell.
 - The two prototypes get no twin readings: `evidence/twins.ts` has a table for US (and EU, at its ids) only. With a
   table per version, more of their dead data can get a reading.
-- The prototypes keep the nine ids below their `&D_11AD` reachable: the proof that `gHudClockTime` is never negative
+- The prototypes keep the nine ids below their `AssetSym_11AD` reachable: the proof that `gHudClockTime` is never negative
   (`census.ts` `CLOCK_NOT_NEGATIVE`) reads the US and EU scripts and code only.
 
 ### T4. 0xEBF: half a file

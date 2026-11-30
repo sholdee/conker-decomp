@@ -5,8 +5,8 @@
 // What was checked (docs/formats/textures.md, "HUD and front-end id range"):
 //  - Every way the US code computes a HUD texture id: the hud_drawSprite grids (texId + tile, + frame), the
 //    gHudIcons table (all 92 records; flags & 1 draws icon - 1; icon 25 adds pulse frames 0-5), the menu statics
-//    gMenuStopImages[6], gModeMenuPageImages[8], gModeMenuListImages[5] (and + 2), the link-time constants (&D_87B, &D_88C, &D_891,
-//    &D_89C + 2, &D_85D, ...), the HudSprite structs of texturetables.c, sprite_drawImage tiles and frames
+//    gMenuStopImages[6], gModeMenuPageImages[8], gModeMenuListImages[5] (and + 2), the link-time constants (AssetSym_087B, AssetSym_088C, AssetSym_0891,
+//    AssetSym_089C + 2, AssetSym_085D, ...), the HudSprite structs of texturetables.c, sprite_drawImage tiles and frames
 //    (sprite_loadTexture steps frames inside one file, not across ids). None of them reaches these ids.
 //  - A dyntrace run of the game's own code (probes: tools/dyntrace/hudfront-probes.tsv) in attract mode, the front
 //    end with scripted presses through every stop, the multiplayer, options and chapters menus, a level with the

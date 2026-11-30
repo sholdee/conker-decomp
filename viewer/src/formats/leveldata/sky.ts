@@ -10,8 +10,8 @@
 // Format 0 is CI8 (palette at +0x800, 256 colours), format 1 CI4 (palette at +0x400, 16 colours): gSkyFormatSizes,
 // gSkyFormatPalOffsets, gSkyFormatTlutCounts and gSkyFormatTiles in src/game/Env/Sky/sky.c.
 // One run-time override: with gSkyReplaceTiles set (task done bit 0x14 & 1 at load, or seq event 0x7F), sky texture set 1
-// face 2 draws texture D_1673 + col * 3 + row - 10 for rows 4-6 of columns 2-3 instead (env_drawSkyFace).
-// D_1673 is an undefined symbol at 0x1673 (undefined_syms.us.txt).
+// face 2 draws texture AssetSym_1673 + col * 3 + row - 10 for rows 4-6 of columns 2-3 instead (env_drawSkyFace).
+// AssetSym_1673 is an asset id symbol (include/assetids.h), 0x1673 in US (conker/assetsyms.us.txt).
 
 import { newParts, type Parts } from './structs.ts';
 import type { LevelDataTables } from './datatables.ts';

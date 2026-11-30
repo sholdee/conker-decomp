@@ -93,7 +93,7 @@ export const EU_CODE_CHANGES: { fn: string; differ: number; what: string; path: 
 export type Provenance =
   | 'dl' // a segment-0 G_SETTIMG of a display list passed to texture_resolveDl
   | 'unit' // an s32 word of texturetables.c (gLevelAssetList4..0x80091970), read by name, through a TextureDesc or a pointer
-  | 'const' // a link-time id constant (&D_xxx, with the arithmetic shown)
+  | 'const' // a link-time id constant (AssetSym_xxxx, with the arithmetic shown)
   | 'hud-sprite' // hud_drawSprite: sprite->texId + frame, then at most one more id per tile (hudTileIds)
   | 'sprite2d' // sprite_drawImage: desc->addr + frame * cols * rows + column * rows + row
   | 'sky' // gSkyTextureSets[set][face] + tile
@@ -169,7 +169,7 @@ const CONST_IDS: [number, string][] = [
   ...[0x7d3, 0x7d4, 0x7fc, 0x7fd, 0x7f1, 0x7f2, 0x82f, 0x830, 0x80e, 0x80f].map((id): [number, string] => [id, 'hudoverlay.c (preload of the menu textures)']),
   ...[0xd13, 0xcf1, 0xcf2, 0xcf3].map((id): [number, string] => [id, 'playeroverlay.c (code constant)']),
   // value is (gHudClockTime / 30) % 60 or / 60. C's % keeps the sign, but gHudClockTime is never negative
-  // (CLOCK_NOT_NEGATIVE), so value % 10 is 0..9: the nine ids below &D_11AD are not reached.
+  // (CLOCK_NOT_NEGATIVE), so value % 10 is 0..9: the nine ids below AssetSym_11AD are not reached.
   ...Array.from({ length: 10 }, (_, k): [number, string] => [0x11ad + k, 'playeroverlay.c:hud_drawClock (&D_11AD + value % 10)']),
   [0x2c1, 'pendulum.c (&D_2C1)'],
   [0x1c0, 'pendulum.c (&D_1C0)'],
@@ -178,7 +178,7 @@ const CONST_IDS: [number, string][] = [
 ];
 
 /**
- * Why hud_drawClock never loads the nine ids below &D_11AD. src: hud_drawClock (playeroverlay.c) loads &D_11AD +
+ * Why hud_drawClock never loads the nine ids below AssetSym_11AD. src: hud_drawClock (playeroverlay.c) loads AssetSym_11AD +
  * value % 10 with value = (gHudClockTime / 30) % 60, then / 60; a negative gHudClockTime would give -9..-1. Only two
  * places write gHudClockTime (no .s file names it): misccmd.c:script_miscCommand opcode 2 (gHudClockTime = a[0]) and
  * seqevents.c event 0x81 of type 5 (gHudClockTime = u.cmd.unk6 * 30, unk6 an s16). The cutscene events give 0-16
@@ -238,8 +238,8 @@ export interface HudSpriteCall {
 
 /**
  * The hud_drawSprite calls with gHudSprite whose texId is a US code constant. src: hudoverlay.c - each call is
- * preceded on its own path by `gHudSprite.texId = ...` (hud_drawSinglePlayerHud sets &D_891 before both of its
- * 3 x 1 draws and &D_7F6 before the 1 x 1 one), so no draw uses a texId that another site left behind. The
+ * preceded on its own path by `gHudSprite.texId = ...` (hud_drawSinglePlayerHud sets AssetSym_0891 before both of its
+ * 3 x 1 draws and AssetSym_07F6 before the 1 x 1 one), so no draw uses a texId that another site left behind. The
  * initializer `gHudSprite = { 0x7BC, ... }` is never drawn as such; it is listed with the largest grid of
  * hudoverlay.c (2 x 2), the same ids as gModeMenuPageImages[4].
  */
@@ -671,7 +671,7 @@ function census_status(ctx: EvidenceCtx): LoadStatus[] {
     'take their ids from display lists of banks 1, 3, 4 and 9, the words of texturetables.c, ' +
     'code constants, the hud_drawSprite calls, 2D sprite tiles, the 72 tiles of each sky face, the bank 1 model texture tables and ' +
     'bank 1D, and none gives it (the sky preload of collision_initMapBackground never runs: gExpansionPak is only ever cleared)';
-  // The nine ids below &D_11AD (EU &D_11AF): hud_drawClock would reach them only with a negative gHudClockTime.
+  // The nine ids below AssetSym_11AD (0x11AF on EU): hud_drawClock would reach them only with a negative gHudClockTime.
   const digits = censusId(v, 0x11ad);
   const clock = (id: number) => (id >= digits - 9 && id < digits ? `hud_drawClock loads &D_11AD + value % 10 only for value 0..9 (${CLOCK_NOT_NEGATIVE}); ` : '');
   for (const id of ctx.sizes.keys()) {

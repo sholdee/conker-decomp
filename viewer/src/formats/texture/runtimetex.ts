@@ -231,7 +231,7 @@ export interface CodeBind {
   /** US model number (codeBindModel gives this version's). */
   index: number;
   segs: number[];
-  /** US texture ids (link-time constants such as &D_11AD), mapped by codeTextureId. */
+  /** US texture ids (link-time constants such as AssetSym_11AD), mapped by codeTextureId. */
   ids?: number[];
   /** US addresses of texturetables.c id words, read from this ROM (runtime/tables.ts:textureWord). */
   words?: number[];
@@ -249,10 +249,10 @@ const EFFECT_TEXTURES_US = 0x80090b60;
  */
 export const CODE_BINDS: CodeBind[] = [
   // src: src/game/Hud/PlayerOverlay/playeroverlay.c:hud_drawClock - gHudClockDl = attach_loadModelDl(0xBA);
-  // segments 4..1 get texture_getAddress(&D_11AD + digit) for the seconds and minutes
+  // segments 4..1 get texture_getAddress(AssetSym_11AD + digit) for the seconds and minutes
   { bank: 9, index: 0xba, segs: [1, 2, 3, 4], ids: Array.from({ length: 10 }, (_, k) => 0x11ad + k), src: 'playeroverlay.c:hud_drawClock (&D_11AD + digit)' },
   // src: src/game/Hud/HudOverlay/hudoverlay.c:hud_drawSinglePlayerHud, hud_drawModel - gHudCashModel =
-  // hud_loadModel(0xA4, ...); segments 6 and 7 get &D_507 (blink timer below 7) or &D_508
+  // hud_loadModel(0xA4, ...); segments 6 and 7 get AssetSym_0507 (blink timer below 7) or AssetSym_0508
   { bank: 9, index: 0xa4, segs: [6, 7], ids: [0x507, 0x508], src: 'hudoverlay.c:hud_drawModel (gHudCashModel, &D_507 / &D_508)' },
   // src: src/game/Hud/PlayerOverlay/playeroverlay.c:hud_updateWaterSurface (gHudWaterStage.dl from attach_loadModel(0xB9);
   // tex[0], tex[1] = gHudWaterTexIdLow, gHudWaterTexIdMid or gHudWaterTexIdHigh by intensity; tex[2], tex[3] = gHudWaterSecondTexIdLow or gHudWaterSecondTexIdHigh) and
