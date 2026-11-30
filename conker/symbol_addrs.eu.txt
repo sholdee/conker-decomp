@@ -7364,6 +7364,7 @@ gCutsceneActorLock = 0x800C3A58;
 gViewFovOffset = 0x800C3A6C;
 gNearPlaneOverride = 0x800C3A70;
 gFarPlaneOverride = 0x800C3A74;
+gCutsceneUpdateUnboundActors = 0x800C3A78;
 gCutsceneShowUnboundActors = 0x800C3A7A;
 gCutsceneShowUnboundObjects = 0x800C3A7C;
 D_800C365C = 0x800C3A80;

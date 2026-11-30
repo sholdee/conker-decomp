@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include <math.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/aim.h"
 #include "conker/anim.h"
@@ -948,10 +949,21 @@ void actor_playMoveAnim(Actor *actor, f32 idleRate) {
     actor_playAnim(actor, actor->intel_animseq, rate, actor->unk1D0, 0.0f, 0.0f, 0);
     if (actor->intel_animspd == 0xFF) {
         fade = gMusicEventLevels[gLastMarkerChannel][0];
+#if VERSION == VERSION_EU
+        /* EU skips the first sixth of the level (5462 of 32768), stretches the rest by 6/5 and stops one frame short of the end. */
+        fade -= 5462.0f;
+        fade *= 1.2f;
+        if (fade < 0.0f) {
+            fade = 0.0f;
+        }
+        anim = actor->anim;
+        anim->frame[0] = ((anim->numFrames[0] - 1.0f) * (32768.0f - fade)) / 32768.0f;
+#else
         if (fade >= 0.0f) {
             anim = actor->anim;
             anim->frame[0] = (anim->numFrames[0] * (32768.0f - fade)) / 32768.0f;
         }
+#endif
     }
 }
 
@@ -1140,12 +1152,19 @@ void actor_updateFloorAndWalls(Actor *actor, f32 prevY) {
                     actor->ygrav = 3.0f;
                 }
             }
+#if VERSION == VERSION_EU
+            /* EU always probes the floor again after a wall push, without the quick floor-triangle test. */
+            collision_findFloorEx(&actor->floorTriVerts, actor->floorTri.v, &groundY, &actor->waterHeight, &actor->floorMaterial,
+                          &actor->floorType, actor->xpos, actor->ypos, actor->zpos, prevY, 0,
+                          actor, -10000.0f, actor->ypos, actor->noshove & 0x04000000);
+#else
             if (!(actor->noshove & 2) ||
                 !collision_getTriHeightAt(actor->xpos, actor->zpos, actor->floorTriVerts, actor->floorTri.v, &groundY)) {
                 collision_findFloorEx(&actor->floorTriVerts, actor->floorTri.v, &groundY, &actor->waterHeight, &actor->floorMaterial,
                               &actor->floorType, actor->xpos, actor->ypos, actor->zpos, prevY, 0,
                               actor, -10000.0f, actor->ypos, actor->noshove & 0x04000000);
             }
+#endif
         }
     }
     {
@@ -2317,7 +2336,12 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
             other = &movement_obj[(u8)v];
 
             if (((MODEL_MACHINE_GUN_TURRET != other->character_type) && (MODEL_BEEHIVE_TURRET != other->character_type)) || (victim->energy == 0) ||
+#if VERSION == VERSION_EU
+                /* EU: also for reactions with flag 2, and in multiplayer when the victim is thrown faster than 110 */
+                (base[index].flags & 2) || ((gIsMultiplayer != 0) && ((victim->yspd > 30.0f) || (victim->speed > 110.0f)))) {
+#else
                 ((gIsMultiplayer != 0) && (victim->yspd > 30.0f))) {
+#endif
                 if (v) {} // matching: extra use of v before it is reused
                 v = 0;
                 if (MODEL_MACHINE_GUN_TURRET == other->character_type) {
@@ -4969,16 +4993,16 @@ void actor_updateTypeAnims(void) {
  * a player is inside its path area, or when it is inside some player's view; FALSE if fully faded.
  */
 s32 actor_isVisible(Actor *actor) {
-    f32 scale;
+    s32 i;
     s32 sum;
     s32 hidden;
-    s32 i;
+    RenderView *view;
+    f32 scale;
     u8 idx;
     f32 dx;
     f32 dz;
     f32 height;
     s32 id;
-    u8 *p;
 
     scale = (actor->listpos_ptr != NULL) ? actor->listpos_ptr->cullRadius : 0.0f;
     if (scale == 0.0f) {
@@ -4990,13 +5014,15 @@ s32 actor_isVisible(Actor *actor) {
     if ((gCutsceneActorLock != 0) && (cutscene_isActorBound(actor) != 0)) {
         return 1;
     }
+#if VERSION == VERSION_EU
+    /* EU always draws an actor frozen until removal */
+    if (actor->type == ACTOR_TYPE_FROZEN_UNTIL_REMOVAL) {
+        return 1;
+    }
+#endif
     sum = 0;
-    p = (u8 *)actor;
-    if (gScreenLayout >= 0) {
-        do {
-            sum += p[0xB];
-            p++;
-        } while (p <= (0, gScreenLayout) + (u8 *)actor); // matching: the comma expression shapes the loop test
+    for (i = 0; i <= gScreenLayout; i++) {
+        sum += actor->playerAlphas[i];
     }
     if (sum == 0) {
         return 0;
@@ -5023,7 +5049,8 @@ s32 actor_isVisible(Actor *actor) {
     height = gModelDefs[id]->bodyHeight * actor->scale_y;
     for (i = 0; i <= gScreenLayout; i++) {
         hidden = 1;
-        if (view_testCylinderInView(&gViews[i], gViewMatrices[i], actor->xpos,
+        view = &gViews[i];
+        if (view_testCylinderInView(view, gViewMatrices[i], actor->xpos,
                           actor->ypos + height, actor->zpos, scale, scale, 20000.0f) != 0) {
             hidden = 0;
             break;
