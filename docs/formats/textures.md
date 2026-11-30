@@ -74,11 +74,17 @@ every byte of the file, with a mip chain when one is needed.
    the file is still recorded, as a **misfit**: the view lists it, and it decides nothing (not even through the
    height-from-size rule below, which would otherwise let it outrank a display list that fits). Examples:
    `gEffectTextures[32]` (IA8 64x64) names the 1-byte tex 0x4B8, `D_80091858` (I4 64x64, in the
-   `objectlist.c` list) names the 4096-byte tex 0xEBF. One exception decides: a **one-row** desc. A row is a run
-   of texels, so a shorter file is the start of the row. `gEffectTextures[120]` is I8 256x1, loaded with
-   `math_gfxLoadTextureFrame` by `charactertrail.c` and `ribbontrail.c`; its file tex 0xB39 holds 128 bytes,
-   read as I8 128x1 (the load reads the rest of the row from past the file). A desc with `addr` 0
-   (`gEffectTextures[94]`) names no texture.
+   `objectlist.c` list) names the 4096-byte tex 0xEBF. Two exceptions decide:
+   - A **one-row** desc. A row is a run of texels, so a shorter file is the start of the row.
+     `gEffectTextures[120]` is I8 256x1, loaded with `math_gfxLoadTextureFrame` by `charactertrail.c` and
+     `ribbontrail.c`; its file tex 0xB39 holds 128 bytes, read as I8 128x1 (the load reads the rest of the row
+     from past the file).
+   - A file **shorter than one row** of the desc's image. All its texels are in row 0, whatever the row length,
+     so the reading does not depend on the width. Tex 0x4B8 (one byte) is texel 0 of `gEffectTextures[32]`'s
+     IA8 image: IA8 1x1 (stride 1). The load reads the rest of the image from past the file.
+
+   The census decides 0xEBF (see "Load census": its desc is its only load path, and the bytes after frame 0
+   are never read). A desc with `addr` 0 (`gEffectTextures[94]`) names no texture.
    The code-cited ids (`codetex.ts`) are textures the code names itself and loads with its own
    `gDPSetTextureImage` / `gDPSetTile` / `gDPLoadBlock` / `gDPSetTileSize` calls. They are the link-time
    constants (`texture_getAddress((s32)&D_7FB, ...)`; `undefined_syms.us.txt` has `D_7FB = 0x7FB`), the
@@ -186,6 +192,8 @@ every byte of the file, with a mip chain when one is needed.
    `texinfo.ts`. The index runs each module after the sources above, before it resolves the readings. A module
    returns three things:
    - **Readings.** A reading gives the format, size and palette of a texture, with an evidence kind and a citation.
+     A reading can have an unread tail (`tail`): it then covers the first `tail.at` bytes, and the proof says why
+     no load of the game reads the rest.
    - **Load statuses** (optional). `loaded` means that a trace saw the game load the texture. `never-loaded`
      means that every path to a load is listed and excluded. `loaded-never-drawn` means that the game loads the
      texture and no draw reads it. Each status has its proof. A status alone decides no format.
@@ -232,10 +240,25 @@ every byte of the file, with a mip chain when one is needed.
    That is kind `code` on ECTS. The same bytes are US and EU 0x829-0x82B and debug 0x846-0x848. No code
    draws them there, so the kind is `prototype` (below).
 
-   **Load census** (`evidence/census.ts`, more below). It gives the load statuses of every US and EU texture. It has
-   one reading, of kind `code`: bank 1D entry 6 (US 0xBCA). `hud_drawImagePanel` draws it with
-   `gHudImagePanelSprite` (RGBA16 64x22, 1 x 2 tiles). The file is over 0x1000 bytes, so the two tiles come
-   from it. The reading is RGBA16, 64 wide. The height (63) comes from the size. The game draws rows 0-43.
+   **Load census** (`evidence/census.ts`, more below). It gives the load statuses of every US and EU texture. It
+   has three readings (EU ids: 0xBCC, 0xBBA, 0xEC1). They are for textures whose every load path the census lists, where every path draws the
+   texture with one tile:
+   - Bank 1D entry 6 (US 0xBCA), kind `code`. `hud_drawImagePanel` draws it with `gHudImagePanelSprite`
+     (RGBA16 64x22, 1 x 2 tiles). The file is over 0x1000 bytes, so the two tiles come from it. The reading is
+     RGBA16, 64 wide. The height (63) comes from the size. The game draws rows 0-43.
+   - Tex 0xBB8, kind `code`. Only the image panel reaches it: it is the id after bank 1D entries 41 and 46
+     (0xBB7). 0xBB7 is over 0x1000 bytes, so the second tile normally comes from 0xBB7 itself. But when the load
+     of the first tile fails, `texture_getAddress` returns 0x80000000 and does not write `remaining`, so
+     `hud_drawSprite` can step `texId` on. Then the second tile loads 0xBB8 and draws it as RGBA16 64x22 (rows
+     0-21). The reading is RGBA16 64x44: the file is two such tiles, as 0xBB7 is.
+   - Tex 0xEBF, kind `table`, with an **unread tail** (`Reading.tail`). Its only load path is `D_80091858` =
+     {0xEBF, frameCount 1, I4 64x64}, and its only pointer is `gEffectAnimTextures[66]`. Every `TextureDesc`
+     load goes through `spritedraw.c:sprite_setSharedTexture`. That function takes `addr` itself as the id
+     when it is below 0x10000000, whatever the frame. Then `sprite_loadTexture` loads frame 0: one
+     `G_LOADBLOCK` of 64 x 64 4-bit texels. So the first 2048 bytes are I4 64x64, and the game never reads
+     bytes 2048-4095. The decode reports them as dead data (`Decoded.dead`), not as decoded. The view shows a
+     "dead tail" badge. `SINGLE_ID_DESC_TAILS` lists the desc; the census checks that the desc's addr word is
+     the only source of the id.
 8. **Weak kinds** (`WEAK_KINDS` in `evidence/types.ts`). They are two ranks below every use by the game. They
    say how a file reads, not that the game reads it.
    - `same-bytes` and `prototype` (one rank). A byte-identical copy of the file is decided by a use. The copy is
@@ -280,8 +303,8 @@ never counts it.
 **Coverage.** `covered` is the bytes the decode reads: texels, palette. Bytes that it does not read are padding only for zero fill. On US every described texture is read or zero padding to the last byte (22,071
 bytes of mip-row padding).
 
-**Guesses.** Some textures have no fitting evidence. On US this is 496 of 7760 textures. They hold
-1,269,349 of the 16,305,205 unpacked texture bytes (7.8%). Before the evidence modules it was
+**Guesses.** Some textures have no fitting evidence. On US this is 493 of 7760 textures. They hold
+1,259,620 of the 16,305,205 unpacked texture bytes (7.7%). Before the evidence modules it was
 1000 textures (14.1%). Before the segment-bound and code sources it was 1674 textures (26.1%). For a guess, the
 index proposes readings that use every byte. First come up to six readings of described textures of the same
 size. Then come common shapes: power-of-two widths and the multiples of 8 that the tiles of the game use, such
@@ -304,47 +327,86 @@ The decoder then reports the whole file in `Decoded.dead`, and the coverage repo
 `dead`. Dead data counts as **identified, never as decoded**: the reading that the view shows stays a guess, and the
 view gives the badge "dead data · format not proven". It is not padding: padding is filler or proven-unused bytes
 whose content is known, and it counts as decoded. Use `dead` only under this rule: proven-unused bytes whose
-content is known are padding, and a wider use of `dead` needs the maintainer's decision first. The
-never-drawn proofs exist for US only, so only US has dead data (`test/deaddata.test.ts` checks both directions, and
-that EU, debug and ECTS have none). On US, 484 textures (1,249,860 bytes) are dead data: 482 of the 496 guessed
-textures and 2 of the 4 that are read and not counted. All 484 are proven never loaded. The other 16 (29,793 bytes)
-have no proof: 5 are loaded, and 11 have no load status.
+content is known are padding, and a wider use of `dead` needs the maintainer's decision first. The same holds for
+the **unread tail** of a file whose only load path reads a prefix of it (`Reading.tail`, `TexIndexEntry.unreadTail`:
+the reading covers the prefix and counts as decoded, the decode reports the tail as dead, and the view shows a
+"dead tail" badge). A texture that the game loads, or may load, is never dead data because no use was found: it
+needs a proof that no draw reads it. `test/deaddata.test.ts` checks both directions on every version. On US and on
+EU, 486 textures (1,252,836 bytes) are dead data: 484 of the 493 guessed textures and 2 of the 3 that are read and
+not counted. All 486 are proven never loaded. The 2,048-byte tail of 0xEBF (EU 0xEC1) is dead too. The other 10
+(14,528 bytes) are the character texture-table entries: 5 are loaded, and 5 have no load status.
 
 The table gives the deciding evidence for each version. The "weak" columns count the textures that only a twin,
 a prototype or the structure of the file decides. Conflicting: entries whose deciding rank disagreed.
 
 | version | display lists | segment-bound | texture-table segments | tables | code | sky | weak, counted | weak, not counted | guessed | conflicting | notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| US | 3117 | 218 | 34 | 425 | 447 | 2526 | 493 | 4 | 496 | 44 | load proofs from the decomp and the dyntrace sweep |
-| EU | 3117 | 218 | 34 | 425 | 449 | 2526 | 493 | 4 | 496 | 44 | the US load proofs carried to the EU code ("The census on EU"); code +2: the two EU-only HUD icons (EU tex 0x8B2, 0x8B3) |
-| debug | 3123 | 216 | 34 | 425 | 444 | 2526 | 0 | 392 | 648 | 44 | `CODE_BINDS` models one lower in bank 9. No `gPartSets` (no part-set readings) |
+| US | 3117 | 218 | 34 | 427 | 448 | 2526 | 494 | 3 | 493 | 44 | load proofs from the decomp and the dyntrace sweep |
+| EU | 3117 | 218 | 34 | 427 | 450 | 2526 | 494 | 3 | 493 | 44 | the US load proofs carried to the EU code ("The census on EU"); code +2: the two EU-only HUD icons (EU tex 0x8B2, 0x8B3) |
+| debug | 3123 | 216 | 34 | 426 | 444 | 2526 | 0 | 392 | 647 | 44 | `CODE_BINDS` models one lower in bank 9. No `gPartSets` (no part-set readings) |
 | ECTS | 3152 | 208 | 37 | 483 | 338 | 2520 | 0 | 454 | 1235 | 47 | banks mean other things, and all are scanned for display lists. No `gPartSets`. The cutscene eye codes (`named.ts`) read the ECTS cutscene files that explorer-3 decodes, so 11 texture-table segments are `dl-runtime` |
 
-`npm run coverage` gives the share of the unpacked texture bytes that count as covered (decoded): US 92.15%, EU
-92.15%, debug 85.46%, ECTS 80.99%. Before the evidence modules the shares were 85.88%, 85.88%, 85.34% and 80.83%. It
-gives the identified dead data apart, after the covered share (`Decoded.dead`): US 7.67% and EU 7.66% of the texture
-bytes, so 99.82% of their texture bytes are identified. The proofs for debug and ECTS are in the prototype census below.
+`npm run coverage` gives the share of the unpacked texture bytes that count as covered (decoded): US 92.21%, EU
+92.22%, debug 85.46%, ECTS 80.99%. Before the evidence modules the shares were 85.88%, 85.88%, 85.34% and 80.83%. It
+gives the identified dead data apart, after the covered share (`Decoded.dead`): 7.70% on US and on EU, so 99.91% of
+their texture bytes are identified. 0.09% (14,528 bytes, the 10 character texture-table entries) is neither decoded
+nor identified.
 
-**What is still guessed or not counted, and why.** On US, 496 textures are guessed (1,269,349
-bytes). 4 more are read but not counted (10,304 bytes). The groups are those of the
-1000 textures that were guessed before the evidence modules. No use by the game fits any of them. "Never
-loaded" means that the load census or `named.ts` proves it. Four textures of these groups are loadable, so they
-have no proof: 0x11AA-0x11AC (`hud_drawClock` with a negative clock time, see "Load census"; the structure test
-reads 0x11AA as CI8 32x64, and that reading is shown and not counted) and 0xBB8 (the id after bank 1D entry
-0xBB7).
+**What is still guessed or not counted, and why.** On US, 493 textures are guessed (1,259,620 bytes). 3 more are
+read but not counted (7,744 bytes). No use by the game fits any of them. "Never loaded" means that the load census
+or `named.ts` proves it. All of them but the 10 character texture-table entries are identified dead data
+(486 textures, 1,252,836 bytes). The groups:
 
 | group | textures | bytes | why |
 |---|---|---|---|
-| CI-sized files (2560, 2080, 1536, 768, 2624, 1056, 4608 and 160 bytes) | 220 | 478,912 | Never loaded. The size fits a CI image and its palette, but the structure test abstains. For 93, another format or row length scores within 2. For 51, the best reading is not a single-level CI reading. For 41, another height or a mip chain scores within 1.5. For 35, the swap pattern is too weak (z < 7). |
-| files whose size fits a mip chain | 59 | 95,904 | Never loaded. The chain test abstains. "Mip chains as evidence" gives the counts for each reason. |
+| CI-sized files (2560, 2080, 1536, 768, 2624, 1056, 4608 and 160 bytes) | 220 | 478,912 | Never loaded. The size fits a CI image and its palette, but the structure test abstains. For 93, another format or row length scores within 2. For 51, the best reading is not a single-level CI reading. For 41, another height or a mip chain scores within 1.5. For 35, the swap pattern is too weak (z < 7). 0x11AC is one of them (its only path was a negative clock). |
+| files whose size fits a mip chain | 59 | 95,904 | Never loaded. The chain test abstains. "Mip chains as evidence" gives the counts for each reason. 0x11AB is one of them (as 0x11AC). |
 | HUD and front-end id range (0x7E4-0x7E6, 0x820-0x821, 0x82C-0x82E, 0x875, 0x879-0x87A, 0x87D-0x87F, 0x883, 0x898-0x899, 0x8A9, 0x8AD, 0x8AF, 0x98A-0x9B1) | 60 | 224,256 | Never loaded. No `hud_drawSprite` call reaches the ids, and no HUD table of debug or ECTS names them. No test reads their format. They are dropped HUD art. |
 | twins that are read in two ways (0x6CD-0x6CE, 0x6D3, 0x755, 0xA7F, 0xDDA-0xDDE) | 10 | 20,992 | Never loaded. A prototype ROM reads byte-identical copies in two ways, so `twins.ts` gives no reading and a doubt. The structure test reads 0x6D3, 0xDDE as CI8 64x32. With the doubt, that reading is shown and not counted (2 textures, 5,120 bytes). |
-| character texture-table entries that no tile reads (0x3B0, 0x792, 0x7B5, 0xC1D, 0x1006, 0x1109, 0x11F7, 0x1E25, 0x1E34, 0x1E37) | 10 | 14,528 | `model_load` loads every entry of the table of a model. The sweep saw 0x7B5, 0x1109, 0xC1D, 0x1E34 and 0x1E37 loaded. Only `actor_bindSwapTextures` binds entries, to segments 6, 7, 10 and 11, and no fitting tile samples them there. They are not proven undrawn: an actor without a texture table leaves segments 6-11 bound. The structure test reads 0x7B5 as CI8 48x44. That reading is shown and not counted (2,624 bytes), because the game loads the file. |
+| character texture-table entries that no tile reads (0x3B0, 0x792, 0x7B5, 0xC1D, 0x1006, 0x1109, 0x11F7, 0x1E25, 0x1E34, 0x1E37) | 10 | 14,528 | Loaded or loadable, and no draw fits: see "Character texture-table entries" below. The structure test reads 0x7B5 as CI8 48x44. That reading is shown and not counted (2,624 bytes), because the game loads the file. These are the only US textures that are neither decoded nor identified. |
 | cutscene part-set textures that no event picks, `D_80090214[1, 2]` (0x1065, 0x1064) | 2 | 3,072 | Never loaded (`named.ts`): only `seqevents.c` reads the table, and the cutscene files pick indices 0, 3, 4, 5 and 6. No test reads their format. |
 | `D_800917BC[2]` (0x14F) | 1 | 2,080 | Never loaded (`named.ts`): no code reads the static array. The structure test reads the six other entries as CI4 64x64 and abstains on this one. |
 | one-byte files (0x40B, 0x40C, 0xBF6, 0xFB2) | 4 | 4 | Never loaded. Each holds one zero byte, so there are no texels to decode. A possible class is `placeholder`: an empty pool slot. |
-| named by a `TextureDesc` that does not fit the file (0x4B8, 0xEBF) | 2 | 4,097 | 0x4B8: `gEffectTextures[32]` (IA8 64x64) names a 1-byte file. 0xEBF: `gEffectAnimTextures[66]` (I4 64x64) names 4096 bytes. Every reader of that table loads frame 0 only (2048 bytes), and nothing reads the other half. |
-| other | 131 | 433,248 | Never loaded. No `texturetables.c` word, no link-time constant and no display list names them. Their sizes fit no structure test. |
+| other | 130 | 427,616 | Never loaded. No `texturetables.c` word, no link-time constant and no display list names them. Their sizes fit no structure test. |
+
+The review of 2026-11-29 decided the other loadable textures of these groups. 0xBB8 and 0xEBF are decided by
+the census ("Load census"), and 0x4B8 by its `TextureDesc` (the file is shorter than one row). 0x11AA-0x11AC
+are never loaded (`gHudClockTime` is never negative). The structure test reads 0x11AA as CI8 32x64, so that file
+now counts as covered, and 0x11AB and 0x11AC are dead data.
+
+**Character texture-table entries.** `model_loadTextures` loads every entry of the texture table
+(`gModelTextures[id]`) of a model that it loads. The dyntrace sweep saw 0x7B5 (MODEL_GIANT_FEMALE_BOX, t/1/30,
+entry 7), 0x1109 (MODEL_TANK, t/1/40, entry 18), 0xC1D (entry 22 of the Conker tables t/1/0-4) and 0x1E37,
+0x1E34 (entries 5 and 6 of the tables of the LOD models t/1/1-4) loaded. 0x3B0 and 0x792 (MODEL_QUEEN_BEE t/1/7,
+entries 2-3, and MODEL_BEEHIVE_TURRET t/1/35, entries 13-14), 0x1006 (MODEL_MONK_GOBLIN t/1/49, entry 8), 0x1E25
+and 0x11F7 (MODEL_EARTHWORM t/1/62, entries 3-4) were not seen, but their models can be loaded. Only
+`actor_bindSwapTextures` puts an entry where a tile can read it (segments 6, 7, 10 and 11). Nothing else reads the
+addresses of the table (the other readers of `gModelTextures` use the width and height, or free the textures).
+What was found:
+
+- No display list of the owning model loads the entry through segment 0. The models of the queen bee, the
+  turret, the giant box and the earthworm sample none of the four segments. The other models sample them with
+  tiles that the files do not fit: the tank's segments 6 and 7 are RGBA32 32x32 (4096 bytes; 0x1109 holds 1888),
+  the monk goblin's are CI8 32x32 with the palette at +1024 (0x1006 holds 1024 bytes), and the Conker models'
+  segments 6 and 7 are CI8 32x64 with the palette at +2048 (0xC1D holds 480 bytes, 0x1E34 and 0x1E37 1504).
+  One tile has the shape of 0xC1D: t/1/1 samples segment 10 as 4-bit 16x32 with a mip chain (16x32 + 3 mips is
+  480 bytes), with the TLUT on and the TLUT loaded from segment 10 + 0x400, which is past that file. But nothing
+  puts entry 22 on segment 10 (below), so this is no use either.
+- What binds which entry: `ModelDef.texture` (the eyes) and `eyeDefault` (the swap textures) name none of them.
+  The expression records of models 1-4 select entry 22 (record 1) and entry 5 (records 24-29) for the eyes, but
+  `face_getExpressionRecord` reads them only for an actor whose `forced_lod` picks that model, and then the
+  segment 6 and 7 tiles above read them. No cutscene event 0x6F (`Actor.swapTexture`), no cutscene eye code
+  (`named.ts`) and no script actor command 0x6E or 0x6F with constant arguments names them. The other writers of
+  `swapTexture` (`actormotion.c`, `actorexplosion.c`, `spawn.c`, `frontend.c`) serve other models.
+- The bind sweep (`tools/dyntrace/texbind.tsv`: L0-L68 with walk and with combat, M0-M12, attract) logged every
+  distinct bind of `actor_bindSwapTextures`. No run bound any of the ten entries. The indices bound for the owners
+  were: models 0-2 entries 14, 25-27, 29-31, 33 and 38; model 3 entries 14, 25-27 and 30; model 4 entries 1, 4,
+  12, 14, 25 and 30; the giant box entries 0 and 5; the tank entries 0, 9 and 15. No run drew the queen bee, the
+  turret, the monk goblin or the earthworm.
+
+So no use pins their format, and they stay uncounted. They are also not dead data: the game loads them, and a
+`loaded-never-drawn` proof would have to exclude every bind, including the segments that a later model without a
+texture table, or an attachment whose `seg6Id` is 0, inherits from the actor.
 
 What the evidence modules decided of the 1000, by group ("decided by" gives the deciding kind):
 
@@ -352,13 +414,13 @@ What the evidence modules decided of the 1000, by group ("decided by" gives the 
 |---|---|---|---|---|
 | the sky set 4 blocks | 144 | 144 | 221,184 | structure 144 |
 | twins | 167 | 157 | 321,024 | prototype 135, same-bytes 21, structure 1 |
-| CI-sized files | 379 | 158 | 386,528 | structure 158 |
+| CI-sized files | 379 | 159 | 389,088 | structure 159 |
 | mip chains | 84 | 25 | 45,920 | structure 25 |
 | the HUD range | 63 | 3 | 12,288 | prototype 3 |
-| named stragglers | 31 | 12 | 28,064 | dl 1, dl-runtime 5, structure 6 |
-| other | 132 | 1 | 8,064 | code 1 |
+| named stragglers | 31 | 14 | 30,113 | table 2 (0x4B8; 0xEBF up to its unread tail), dl 1, dl-runtime 5, structure 6 |
+| other | 132 | 2 | 13,696 | code 2 |
 
-Together 500 of the 1000 are counted now (1,023,072 bytes).
+Together 504 of the 1000 are counted now (1,033,313 bytes; 2,048 more bytes of 0xEBF are identified dead data).
 
 EU has the same groups with the same counts, at the EU ids (the US id, or the US id + 2 from 0x8B2 on). On debug
 and ECTS the same files are guessed, or read and not counted (see the table of versions). The never-loaded proofs
@@ -368,10 +430,12 @@ exist for US and EU only.
 
 The census says for every US pool texture whether the game can load it (`TexIndexEntry.load`). The status is
 `loaded` for the 4655 ids that the dyntrace sweep saw (`LOADED_US`, numbers only). The status is
-`never-loaded` for the 968 ids that no call site can give. The other 2137 ids have no status: a call
-site can give the id, and no run did. 993 textures have no use by the game that explains them. Of these,
-968 are never loaded and 20 are loadable. For 9 of the loadable ones, `named.ts` proves that the game never loads them. Five are loaded: 0x7B5, 0xC1D,
-0x1109, 0x1E34 and 0x1E37. `model_loadTextures` loads all five from the texture table of a character.
+`never-loaded` for the 971 ids that no call site can give. The other 2134 ids have no status: a call
+site can give the id, and no run did. 990 textures have no use by the game that explains them. Of these,
+971 are never loaded and 14 are loadable. For 9 of the loadable ones, `named.ts` proves that the game never
+loads them. The other 5 are character texture-table entries: 0x3B0, 0x792, 0x1006, 0x11F7 and 0x1E25. Five
+more are loaded: 0x7B5, 0xC1D, 0x1109, 0x1E34 and 0x1E37. `model_loadTextures` loads all ten from the texture
+table of a character (see "Character texture-table entries" below).
 
 *The static proof.* `texture_getAddress` is the only reader of the pool (`gTextureRomSizes`, `texture_getRomAddress`,
 `gTextureAddrs`). `level_readTextureSizes` reads only the size headers. Only C code calls `texture_getAddress`:
@@ -392,9 +456,27 @@ no asm source names it, and no code takes a pointer to it. `CALL_SITES` lists th
   frame lists and through pointer tables. The cutscene part-set index `D_80090214[texture]` is read for each
   event of bank 6.
 - The link-time constants (`&D_xxx` and their arithmetic) and `gHudDigitTextures`. `hud_drawClock` loads
-  `&D_11AD + value % 10`, and C's `%` keeps the sign of `value`. Nothing keeps `gHudClockTime` at 0 or above (a
-  script word sets it, `misccmd.c` command 2, or a cutscene `s16` times 30, `seqevents.c` event 0x81), so the
-  nine ids below 0x11AD count too.
+  `&D_11AD + value % 10`. C's `%` keeps the sign of `value`, but `gHudClockTime` is never negative
+  (`CLOCK_NOT_NEGATIVE`), so the nine ids below 0x11AD are not reached. The proof:
+  - Two places write `gHudClockTime`, and no `.s` file names it. `misccmd.c:script_miscCommand` opcode 2 sets
+    it to `a[0]`. `seqevents.c` event 0x81 of type 5 sets it to `u.cmd.unk6 * 30` (`unk6` is an `s16`).
+  - The cutscene files have 18 such events. They give 0-16 and 270.
+  - The script interpreter sends a command to handler class `(word >> 12) & 0xF`, and class 15 is
+    `script_miscCommand`. Three script calls have a constant class-15 word and opcode 2. All are in task 163
+    (War Boss Countdown). They send `bss[0]`. The task stores only 3600, 8100 and 30 there, and the result of
+    the `countDown` builtin for a non-zero `bss[0]`. `countDown` (`scriptinterp.s:func_150AE234`) returns 1
+    when the count falls below 2 from 2 or more, and 0 from 1. So from 1 or more it never goes below 0. The
+    task's BSS starts zeroed (`taskset.c:script_allocTaskBss`).
+  - 22 calls have a variable command word and opcode 2, or a variable opcode (`CLOCK_VARIABLE_CALLS`). Each
+    sends a non-negative constant `a[0]` (0x2000), or a word whose class is not 15: the cutscene ids 0x1005,
+    0x100B, 0x100F and 0x101A, or 0x30FC-0x30FF in task 190 (its index variable stays 0..3).
+  - The C callers of `script_command` pass classes 2, 3, 4 and 9, never 15: `0x2000` and `0x2000 | listpos`
+    (`listpos` is a `u8`; `killrespawn.c`, `taskset.c`), 0x30E4-0x30E7 and 0x30F3-0x30FA (`fogflash.c`,
+    `levelhookoutsidemolehole.c`, `levelhookubend.c`), `0x40xx` and `0x9000`.
+
+  `test/texture-evidence-census.test.ts` decodes every task script and every cutscene again, and checks that the
+  calls and the events are exactly the reviewed ones. So 0x11AA-0x11AC, whose only path was a negative clock,
+  are never loaded. 0x11A4-0x11A9 have other paths (level models, a Conker texture, a blob shadow).
 - `hud_drawSprite` draws: `texId` .. `texId` + tiles - 1 for each call (`hudTileIds`). The id grows by at most
   one per tile. The file sizes alone do not bound it more tightly: a load that fails (no heap) leaves `remaining`
   as the tile before left it, so the id can step on where the sizes say that the file goes on. The draws of the global `gHudSprite` are listed call
@@ -491,13 +573,21 @@ ROMs and the linker map (`src/gen/map.us.ts`). `src/core/codemap.ts` and `test/c
 - **Icons.** The `'#'` format calls are the US ones, function by function, plus six in `save_updateSettingsAndCodesPage`
   (an EU settings screen) with the constant icons 0x1A, 0x3B, 0x3C, 0x3E, 0x5D and 0x5E. EU `gHudIcons` has 94
   entries, so the index stays inside the table.
+- **The clock.** `gHudClockTime` has the same three writers and readers (`script_miscCommand`,
+  `cutscene_handleEvent1`, `hud_drawClock`), and the 21 C callers of `script_command` are the US functions
+  relinked, except `effect_levelHook12`, whose camera mode masks after a `script_query` differ (its two
+  `script_command(0, 0x4044, ...)` calls, class 4, are unchanged). The EU task scripts make the same command calls
+  at the same offsets as on US (the EU files differ in PAL counts and zone ids; task 163 stores 3000, 6750 and 25 in
+  `bss[0]` where US stores 3600, 8100 and 30), and the EU cutscenes give the same 18 clock values. So
+  `CLOCK_NOT_NEGATIVE` holds on EU, and EU 0x11AC-0x11AE are never loaded (`test/texture-evidence-census.test.ts`
+  runs the script and cutscene scan on both ROMs).
 
 The EU code differences on the load paths (`EU_CODE_CHANGES`; the test counts the instructions that differ):
 
 | function | what changed | effect on the path |
 |---|---|---|
 | `texture_getAddress` | the two `NUM_TEXTURES` bounds, 0x1E52 to 0x1E54 | the bound moves with the inserted files |
-| `hud_drawClock` | divides the clock time by 25 frames a second, not 30 (PAL) | the same `&D_11AD + value % 10` (EU `&D_11AF`), negative times included |
+| `hud_drawClock` | divides the clock time by 25 frames a second, not 30 (PAL) | the same `&D_11AD + value % 10` (EU `&D_11AF`) |
 | `hud_drawRadar` | one alignment `nop` less | none |
 | `func_151EBB50` | PAL frame counts (240, 300, 540, 600 become 200, 250, 450, 500), one branch reordered | the same four `hud_drawSprite` calls with `&D_89C` and `&D_85D` |
 | `hud_drawMenuOverlay` | one more test: on menu 0, stop 1, a new EU byte (0x800902A8) skips the stop image | fewer draws; the same calls and the same `gMenuStopImages` |
@@ -505,8 +595,9 @@ The EU code differences on the load paths (`EU_CODE_CHANGES`; the test counts th
 
 So the census reads each EU source from the EU ROM: the EU display lists, the EU unit words, the EU cutscene
 files, the code constants moved past the insert, the EU HUD tables (`gHudDigitTextures` just before
-`gPlaceValues`), the EU sky sets and bank 1D. No trace ran on EU, so EU has no `loaded` statuses. The test also
-checks the result: the EU never-loaded set (977 ids, with `named.ts` and `sky4.ts`) is the US set moved past the
+`gPlaceValues`), the EU sky sets and bank 1D. The census's own readings (`solePathReadings`: the id after a bank 1D
+entry, the single-id desc tail) are made on EU the same way, at the EU ids. No trace ran on EU, so EU has no `loaded` statuses. The test also
+checks the result: the EU never-loaded set (980 ids, with `named.ts` and `sky4.ts`) is the US set moved past the
 insert, and the counted weak readings, the uncounted ones, the guesses and the dead data are the same in number.
 `twins.ts` and `mipchain.ts` read the EU files with the moved ids. A US twin is an EU twin (the EU game decides its
 EU copy with the same reading and kind: `test/texture-evidence-twins.test.ts`).

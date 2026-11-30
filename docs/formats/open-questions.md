@@ -23,7 +23,7 @@ Ranked by what they change in the explorer's correctness or coverage.
 
 | # | item | class | effect |
 |---|---|---|---|
-| 1 | [Guessed textures](#t1-the-guessed-textures) | d | 496 US texture files (6.4%) are shown with a guessed format and count as not decoded. 482 of them (and 2 readings that are not counted) are proven never drawn, so they count as identified dead data |
+| 1 | [Guessed textures](#t1-the-guessed-textures) | d | 493 US texture files (6.4%) are shown with a guessed format and count as not decoded. 484 of them (and 2 readings that are not counted) are proven never drawn, so they count as identified dead data |
 | 2 | [Level lights that effects make at random, and the callbacks not ported](#r1-level-lights) | e, d, c | the level views of `L47` are still 8.6 to 9.6 (of 255) away from the game's frames, against 3.5 to 3.7 with the frame's own lights |
 | 3 | [EU tick rate](#c1-eu-tick-rate) | d | every EU cutscene time, subtitle export and playback may be 1.2 times too short |
 | 4 | [Clips with another bone count](#a1-clips-with-another-bone-count) | d | 31 US and EU anim table entries, 3 props and the debug boxes are skipped or stand in the bind pose |
@@ -39,12 +39,12 @@ Ranked by what they change in the explorer's correctness or coverage.
 ### T1. The guessed textures
 **(d)**. The load census (`evidence/census.ts`, [textures.md](textures.md), "Load census") did the dyntrace run that
 this item asked for, over every level, the front end, the pause menu and the matches. With the evidence modules,
-500 of the 1000 guessed US textures are counted now. 496 are still guessed (1,269,349 bytes); 482 of them are proven
-never loaded and have no reading. The structure tests read only CI images and mip chains.
-Those 482, and 2 of the 4 readings that are not counted, are identified dead data now (484 textures, 1,249,860
-bytes): the game provably never draws them, so they count as identified and never as decoded ([textures.md](textures.md),
-"Guesses"). What stays open is their format, which changes the decoded figure and the picture, not the identified
-figure. The other 16 (29,793 bytes: 5 loaded, 11 without a load status) are not identified.
+504 of the 1000 guessed US textures are counted now. 493 are still guessed (1,259,620 bytes). All of them but the
+10 character texture-table entries (T5) are proven never drawn, so they are identified dead data (486 textures with
+2 of the 3 readings that are not counted, 1,252,836 bytes): they count as identified and never as decoded
+([textures.md](textures.md), "Identified dead data"). EU has the same at its ids. What stays open is their format,
+which changes the decoded figure and the picture, not the identified figure. The structure tests read only CI images
+and mip chains.
 Next: a structure test for the other formats (RGBA16, RGBA32, IA, I), with its own calibration on the textures that
 the game describes. A byte-identical copy in a version that is not checked yet is another route.
 
@@ -63,15 +63,17 @@ Next: compare the two code blocks function by function to carry the call-site li
 EU ids of the code constants (`CODE_TEXTURE_IDS` has most of them).
 
 ### T4. 0xEBF: half a file
-**(c)**. `D_80091858 = {0xEBF, 1, 0, 64, 64, I4}` (`texturetables.c`) reads 2048 bytes; the file holds 4096. It is
-`gEffectAnimTextures[62]` (`objectlist.c`). The code proves only the first half, so the file stays guessed.
-Next: find the effect that draws entry 62 and log its load: a probe on `sprite_loadDescFrame` with
-`tex == &D_80091858` (tag `u901`, values: frame, the tile's width and height).
+**Answered** (2026-11-29). `D_80091858 = {0xEBF, 1, 0, 64, 64, I4}` (`texturetables.c`, `gEffectAnimTextures[66]`)
+is the only load path of 0xEBF, and every `TextureDesc` load reads frame 0 of a single-id desc
+(`sprite_setSharedTexture`, then `sprite_loadTexture` with frame 0). So the first 2048 bytes are I4 64x64, and the
+other 2048 are never read: identified dead data ([textures.md](textures.md), "Load census").
 
 ### T5. Other texture questions
-- **(c)** Ten character texture-table entries are loaded or loadable, and no tile reads them ([textures.md](textures.md),
-  the table of what is still guessed). A dyntrace probe on the display list of the actor that binds them can give
-  the tile (kind `trace`).
+- **(d)** Ten character texture-table entries are loaded or loadable, and no tile reads them ([textures.md](textures.md),
+  "Character texture-table entries"). The bind sweep (`tools/dyntrace/texbind.tsv`) saw no bind of any of them, so
+  a probe at the draw has nothing to log. What is left is a `loaded-never-drawn` proof (every writer of
+  `Actor.eyeCode`, `swapTexture` and `expression` for the owning models, the scripts with variable arguments, and
+  the segments that later models inherit), or the maintainer's decision that they stay uncounted.
 - **(c)** The menu runs of the census sweep use the container command by hand. An `--input` for the `attract`
   scenario of `dyntrace.sh` can replace that.
 - **Answered:** the cutscene part-set binds (`D_80090214`) are evidence now (`evidence/named.ts`): 0x1063 and 0x1C0C

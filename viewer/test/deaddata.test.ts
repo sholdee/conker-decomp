@@ -11,23 +11,34 @@ import { ALL, explorer, hasRom } from './roms.ts';
 
 /** The least dead-data count each version must keep (a drop means a proof was lost). */
 const MIN_DEAD: Record<VersionId, number> = { us: 400, eu: 400, debug: 0, ects: 0 };
+/** Files whose only load path reads a prefix, so that the rest is dead (census.ts SINGLE_ID_DESC_TAILS: 0xEBF, EU 0xEC1). */
+const TAILS: Record<VersionId, number> = { us: 1, eu: 1, debug: 0, ects: 0 };
 
 for (const v of ALL)
   describe.skipIf(!hasRom(v))(`dead texture data (${v})`, () => {
     it('marks only never-drawn guesses as dead data, and never as decoded', async () => {
       const ex = await explorer(v);
       let dead = 0;
+      let tails = 0;
       for (const a of ex.assets.values()) {
         if (a.format !== 'texture') continue;
         const d = await ex.decode(a);
         if (!d.dead?.length) continue;
         const val = d.value as TextureValue;
+        if (val.unreadTail) {
+          // A file whose only load path reads a prefix: the reading covers the prefix, the tail is dead.
+          expect(d.dead, a.id).toEqual([{ start: val.unreadTail.at, end: val.size }]);
+          expect(d.covered?.every((r) => r.end <= val.unreadTail!.at), a.id).toBe(true);
+          tails++;
+          continue;
+        }
         dead++;
         expect(val.guess || !!val.uncounted, a.id).toBe(true);
         expect(val.load?.status === 'never-loaded' || val.load?.status === 'loaded-never-drawn', a.id).toBe(true);
         expect(d.covered, a.id).toEqual([]);
       }
       expect(dead).toBeGreaterThanOrEqual(MIN_DEAD[v]);
+      expect(tails).toBe(TAILS[v]);
     });
 
     it('marks every never-drawn guess as dead data', async () => {

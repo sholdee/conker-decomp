@@ -283,7 +283,7 @@ for (const v of ALL) {
         const d = await ex.decode(a);
         const size = ex.unpacked(a).length;
         const covered = rangeBytes(d.covered);
-        const cov = rangeBytes([...d.covered, ...(d.padding ?? [])]);
+        const cov = rangeBytes([...d.covered, ...(d.padding ?? []), ...(a.format === 'texture' ? (d.dead ?? []) : [])]);
         byFormat[a.format] = (byFormat[a.format] ?? 0) + 1;
         if (a.format === 'texture' && (d.value as { guess?: boolean }).guess) {
           // A guessed reading is shown, not counted.

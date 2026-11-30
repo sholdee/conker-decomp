@@ -238,6 +238,35 @@ describe.skipIf(!ready)('the load census on EU', () => {
     expect(Math.max(...icons)).toBeLessThanOrEqual(94);
   });
 
+  it('writes gHudClockTime from the US functions, and calls script_command from the US functions (CLOCK_NOT_NEGATIVE)', () => {
+    // The clock proof (census.ts CLOCK_NOT_NEGATIVE) is about the code that writes gHudClockTime and the command classes
+    // that the C passes to script_command. The scripts and cutscenes are checked on both ROMs in the census test.
+    const a = usSymbol(syms, 'gHudClockTime').vram;
+    const at = [...(cp.addrMap.get(a) ?? [])][0];
+    expect(at).toBeDefined();
+    const refs = (lo: Map<number, number>, fnAt: (pc: number) => { f: { name: string } } | undefined, x0: number) => {
+      const m: Record<string, number> = {};
+      for (const [pc, x] of lo) if (x === x0) m[fnAt(pc)?.f.name ?? `? ${hex(pc)}`] = (m[fnAt(pc)?.f.name ?? `? ${hex(pc)}`] ?? 0) + 1;
+      return m;
+    };
+    const u = refs(cp.usLo, cp.usFuncAt, a);
+    expect(u).toEqual({ cutscene_handleEvent1: 1, hud_drawClock: 1, script_miscCommand: 1 });
+    expect(refs(cp.otherLo, cp.otherFuncAt, at!)).toEqual(u);
+    const sc = cp.byName.get('script_command')!;
+    const callers = new Set(callsTo(cp.us, sc.f.vram).map((pc) => cp.usFuncAt(pc)!.f.name));
+    expect(callers.size).toBe(21);
+    const unexplained = (d: Diff) => d.kind === 'other' || (d.kind !== 'frame' && !d.ok);
+    const changed: Record<string, number> = {};
+    for (const n of new Set([...Object.keys(u), ...callers])) {
+      const k = diffFunction(cp, cp.byName.get(n)!, constant).filter(unexplained).length;
+      if (k) changed[n] = k;
+    }
+    // cutscene_handleEvent1 and hud_drawClock: EU_CODE_CHANGES (PAL times). effect_levelHook12: the camera mode masks
+    // set after its script_query of zone 0x4044 differ (0x20001010 and 0xDFFFEFEF become 0x1010 and ~0x1011); its two
+    // script_command(0, 0x4044, ...) calls (class 4) are unchanged. Every other writer and caller is the US function relinked.
+    expect(changed).toEqual({ cutscene_handleEvent1: 83, hud_drawClock: 2, effect_levelHook12: 14 });
+  });
+
   it('cutscene_handleEvent1 keeps the instructions around its D_80090214 loads', () => {
     const m = cp.byName.get('cutscene_handleEvent1')!;
     const a = usSymbol(syms, 'D_80090214').vram;
@@ -283,7 +312,7 @@ describe.skipIf(!ready)('the load census on EU', () => {
     };
     const u = never(us, (id) => censusId('eu', id)), e = never(eu, (id) => id);
     expect(e).toEqual(u);
-    expect(e.length).toBe(977);
+    expect(e.length).toBe(980);
     // and the same counted weak readings and identified dead data
     const summary = (ex: Explorer) => {
       const s = { counted: 0, uncounted: 0, guess: 0, dead: 0 };

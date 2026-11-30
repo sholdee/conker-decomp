@@ -251,6 +251,11 @@ function TextureView(props: ViewProps<TextureValue>) {
           </span>
         )}
         {!override && !v.guess && v.decidedBy && <span class="fine">decided by {v.decidedBy}</span>}
+        {!override && v.unreadTail && (
+          <span class="badge" title={`Bytes ${v.unreadTail.at.toLocaleString()} to the end are never read by the game: ${v.unreadTail.proof}`}>
+            dead tail from byte {v.unreadTail.at.toLocaleString()}
+          </span>
+        )}
         {v.load && (
           <span class="fine" title={v.load.proof}>
             {v.load.status === 'loaded' ? 'loaded by the game' : v.load.status === 'never-loaded' ? 'never loaded by the game' : 'loaded, never drawn'}
