@@ -87,23 +87,24 @@ pictures do not fully show.
 - Keep the existing style: `MODEL_` and upper-case words, for example `MODEL_TEDIZ`. A value without a
   name stays a number.
 
-## Asset ids (the owner's decision of 2026-11-30)
+## Asset ids (the owner's decisions of 2026-11-30)
 Texture asset ids (the index of a file of the texture pool, the argument of `texture_getAddress`) are
-written with the names of `enum AssetId` in `conker/include/assetids.h`. `tools/assetids.py` generates
-that header from the asset lists `config/compressed.<v>.yaml`; never edit it by hand.
+written with the names of `conker/include/assetids.h`. `tools/assetids.py` generates that header from
+`config/compressed.<v>.yaml` and `config/assetids.txt`; never edit it by hand.
 - **Neutral names first.** `ASSET_<n>`, where `<n>` is the US file number in 4 upper-case hex digits:
   `ASSET_0909` is US file 0x909. The number is NOT the value in other versions: in EU, every id from
   `ASSET_08B2` on is 2 higher. A value follows from the order of the enum alone.
 - **A file that US does not have** is named after the newest version that has it, with that version's
   own file number: `ASSET_EU_08B2` and `ASSET_EU_08B3` are EU files 0x8B2 and 0x8B3. The version marker
   keeps such a name apart from every US number.
-- **Descriptive names need evidence** from Conker Explorer (`viewer/`): a view link to the texture that
-  a reviewer can open with their own ROM, as for model names (section "Character and model names").
-  The same limits apply: no name from the ROM's own text or name tables. A descriptive name goes into
-  the table `NAMES` of `tools/assetids.py`; run the script and rename the uses in the same change.
-- An id that the code loads as a symbol address (a `lui`/`addiu` pair, for example `&D_D16`, `D_A48`)
-  stays a link-time symbol in `undefined_syms.<v>.txt`: an enum constant compiles to one `li`. Its
-  comment names the enum entry.
+- **The symbol form.** An id that the code loads as a symbol address (a `lui`/`addiu` pair with
+  relocations) is `AssetSym_<n>`, with the same number: `(s32)AssetSym_0A48` is `ASSET_0A48`.
+- **Descriptive names extend the neutral name** and keep the US number, as in the Banjo-Kazooie
+  decompilation: `ASSET_0A48_<TYPE>_<NAME>` and `AssetSym_0A48_<TYPE>_<NAME>`. Each needs evidence from
+  Conker Explorer (`viewer/`): a view link to the texture that a reviewer can open with their own ROM, as
+  for model names (section "Character and model names"). The same limits apply: no name from the ROM's
+  own text or name tables. Add a `name` line to `config/assetids.txt`, run `tools/assetids.py`, and rename
+  the uses in the same change.
 
 ## File names and layout (the owner's decision)
 - Files follow Rare's layout, as the proven paths show: `src/game/<Area>/<Name>/<name>.c`. The
