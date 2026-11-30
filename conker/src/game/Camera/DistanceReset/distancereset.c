@@ -15,8 +15,7 @@ void camera_resetDistances(Camera *camera) {
     }
     target = camera->CharPtr;
     if (target->speed < 50.0f && camera->TonyHitsClear == 0) {
-        // matching: the no-op (f32 *) cast changes how IDO schedules the distance load
-        if (0.5f * camera->IdealTripodMagnitude < *(f32 *)&camera->TripodMagnitude - camera->IdealTripodMagnitude) {
+        if (camera->TripodMagnitude - camera->IdealTripodMagnitude > 0.5f * camera->IdealTripodMagnitude) {
             camera_placeAtObject(camera, target);
         }
     }

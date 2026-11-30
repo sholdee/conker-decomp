@@ -139,7 +139,7 @@ extern u16 gMatchFlags;
 extern u16 gMatchHudFlags;
 extern s8 D_8008FDC4;
 extern s8 gFreeForAll;
-extern s16 gMenuFadeInAlpha; /* save_updatePauseMenu reads its low byte */
+extern s16 gMenuFadeInAlpha;
 extern f32 D_8008FDD0;
 extern MenuState *gMenuState;
 extern s32 gTextBank2;
