@@ -331,6 +331,9 @@ export function installN64Clip(scene: THREE.Scene): N64Clip {
               k.mesh.matrixWorld.copy(src.matrixWorld);
               k.mesh.renderOrder = src.renderOrder;
               k.mesh.layers.mask = src.layers.mask;
+              // A source that sets its own uniforms per draw (a level's characters: per-actor lights, the shared
+              // uniforms object of an instanced material) sets them for its fans too.
+              k.mesh.onBeforeRender = src.onBeforeRender;
             }
           }
         }

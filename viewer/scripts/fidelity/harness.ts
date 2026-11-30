@@ -16,11 +16,12 @@ import { decodeCharacterModel } from '../../src/formats/model/index.ts';
 import type { DlColor } from '../../src/n64/dl.ts';
 import { installN64Clip } from '../../src/render/n64clip.ts';
 import { buildScene, type FilterMode } from '../../src/render/scene.ts';
-import { initialRuntimeState, runtimeFrame } from '../../src/runtime/model.ts';
+import { levelLightFrame } from '../../src/formats/level/lights3d.ts';
+import type { LevelScene } from '../../src/formats/level/types.ts';
+import { initialRuntimeState, runtimeFrame, stepRuntime } from '../../src/runtime/model.ts';
 import { withRenderModeTable } from '../../src/runtime/rendermode.ts';
 import { texScrollClock } from '../../src/runtime/scroll.ts';
 import { LevelContent, levelModelJobs } from '../../src/formats/level/scene3d.ts';
-import type { LevelScene } from '../../src/formats/level/types.ts';
 
 export interface SceneSpec {
   /** Explorer asset id: t/4/<level> (level geometry) or t/1/<character type> (character model). */
@@ -37,6 +38,20 @@ export interface SceneSpec {
   scissor?: { ulx: number; uly: number; lrx: number; lry: number };
   /** Character models: the bone matrices of the capture, by matrix slot (model to world). */
   pose?: (number[] | null)[];
+  /**
+   * The level clock of the capture. `frames`: game frames since the level start (the capture's frame count); the
+   * run-time state is stepped that far before the render (light effects, texture scrolls, level texture binds), two
+   * ticks a frame. `tileSizes`: the frame's G_SETTILESIZE commands (uls, ult, lrs, lrt); with them the texture
+   * scrolls take the tick count nearest to `frames * 2` at which they give these tile sizes
+   * (runtime/scroll.ts:texScrollClock). Default: frame 0.
+   */
+  clock?: { frames: number; tileSizes?: number[][] };
+  /**
+   * A character model lit as the assembled level lights it (formats/level/lights3d.ts): the level's actor ambient and
+   * directional colour and the point lights light_pickLights gives the level's placement of this character type that
+   * is nearest to `pos` (the captured actor), with the level clock at `clock.frames` and the capture's camera.
+   */
+  placement?: { level: number; type: number; pos: number[]; player: boolean };
   /** Parts to show. Default: the parts the view shows when it opens. */
   parts?: number[];
   /** Injected state. Absent fields keep what the view shows by default. */
@@ -68,11 +83,6 @@ export interface SceneSpec {
   minLevel?: number;
   /** Moves the image by a part of a pixel (x to the right, y down), to test the pixel grid. */
   pixelOffset?: [number, number];
-  /**
-   * The level clock of the capture: an estimate in ticks, and the frame's G_SETTILESIZE commands (uls, ult, lrs, lrt).
-   * The render takes the clock at which the texture scrolls give these tile sizes (runtime/scroll.ts:texScrollClock).
-   */
-  clock?: { ticks: number; tileSizes: number[][] };
   /** False: without the clipped pass (render/n64clip.ts), as the renderer was before it. Default: with it, as the views. */
   clip?: boolean;
   /** False: the combiner, the texture filter and the blender with real numbers instead of the RDP's bytes. */
@@ -86,7 +96,7 @@ export interface SceneResult {
   ids: string;
   materials: { combine: [number, number]; otherModeH: number; otherModeL: number; geometryMode: number; renderMode: number; textures: number; triangles: number }[];
   warnings: string[];
-  /** The level clock the render took (SceneSpec.clock), in ticks. */
+  /** The tick count the texture scrolls took (SceneSpec.clock.tileSizes). */
   clockTicks?: number;
 }
 
@@ -130,19 +140,28 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
   let clockTicks: number | undefined;
   let materials = v.mesh.materials;
   const rt0 = v.runtime;
-  const s0 = rt0 ? initialRuntimeState(rt0) : undefined;
-  if (rt0 && s0 && spec.clock) {
+  // The level clock: the run-time state stepped `frames` game frames (light effects, level texture binds, the face).
+  let s0 = rt0 ? initialRuntimeState(rt0) : undefined;
+  if (rt0 && s0) for (let k = 0; k < (spec.clock?.frames ?? 0); k++) s0 = stepRuntime(rt0, s0);
+  // The texture scrolls: with the frame's tile sizes, the tick count nearest to two ticks a frame at which they give
+  // these tile sizes (the game's ticks per frame vary; the scrolls show the ticks it really counted).
+  if (rt0 && s0 && spec.clock?.tileSizes) {
     const rect = (r: number[]) => ({ uls: r[0], ult: r[1], lrs: r[2], lrt: r[3] });
     const scrolled = rt0.scrolls.filter((t) => t.kind === 'texScroll');
     const fileRects = v.mesh.materials.flatMap((m) => m.tiles.map((t) => ({ uls: t.uls, ult: t.ult, lrs: t.lrs, lrt: t.lrt })));
-    const ticks = texScrollClock(scrolled, fileRects, spec.clock.tileSizes.map(rect), spec.clock.ticks);
+    const ticks = texScrollClock(scrolled, fileRects, spec.clock.tileSizes.map(rect), spec.clock.frames * 2);
     clockTicks = ticks;
-    if (ticks !== undefined) {
-      s0.frame = ticks;
-      s0.frameTicks = 1;
-    } else if (scrolled.length) warnings.push('clock: no tick count gives the tile sizes of the frame');
+    // (runtimeFrame takes the scroll phase from frame * frameTicks)
+    if (ticks !== undefined) s0 = { ...s0, frame: ticks, frameTicks: 1 };
+    else if (scrolled.length) warnings.push('clock: no tick count gives the tile sizes of the frame');
   }
-  const frame = rt0 && s0 ? runtimeFrame(rt0, s0) : undefined;
+  // The camera as light_pickLights reads it: the eye and a point ahead of it, from the game's view matrix (an N64
+  // matrix is the column-major array of its transpose: the inverse's translation is the eye, its third row the
+  // direction behind the camera).
+  const viewInv = new THREE.Matrix4().fromArray(spec.view).invert().elements;
+  const eye: [number, number, number] = [viewInv[12], viewInv[13], viewInv[14]];
+  const camera = { eye, target: [eye[0] - viewInv[8] * 1000, eye[1] - viewInv[9] * 1000, eye[2] - viewInv[10] * 1000] as [number, number, number] };
+  const frame = rt0 && s0 ? runtimeFrame(rt0, s0, { camera }) : undefined;
   const table = spec.renderModeTable ?? frame?.renderModeTable;
   if (table && table !== rt0?.renderModes.initial) materials = withRenderModeTable(materials, table);
   const gm = spec.geometryModeSet;
@@ -155,6 +174,29 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
   if (spec.minLevel !== undefined) for (const m of built.materials) m.uniforms.uMinLevel.value = spec.minLevel;
   if (spec.rdpMath === false) for (const m of built.materials) m.uniforms.uRdpMath.value = 0;
   if (frame) applyRuntimeFrame(built, v, frame, 'game');
+  if (spec.placement) {
+    const pl = spec.placement;
+    const scene = (await ex!.decode(ex!.asset(`lvl/${pl.level}`)!)).value as LevelScene;
+    const geo = (await ex!.decode(ex!.asset(`t/4/${pl.level}`)!)).value as DecodedModel;
+    let gs = geo.runtime ? initialRuntimeState(geo.runtime) : undefined;
+    if (geo.runtime && gs) for (let k = 0; k < (spec.clock?.frames ?? 0); k++) gs = stepRuntime(geo.runtime, gs);
+    const d2 = (c: LevelScene['characters'][number]) => (c.pos[0] - pl.pos[0]) ** 2 + (c.pos[1] - pl.pos[1]) ** 2 + (c.pos[2] - pl.pos[2]) ** 2;
+    let best = -1;
+    scene.characters.forEach((c, i) => {
+      if (c.type === pl.type && !c.skipped && (best < 0 || d2(c) < d2(scene.characters[best]))) best = i;
+    });
+    // The player: the scene places player 1 with the level's player type; the game may draw it with another model
+    // of the same character (Conker's model 1).
+    if (best < 0 && pl.player) best = scene.characters.findIndex((c) => c.player === 1);
+    if (best < 0) warnings.push(`no placement of type ${pl.type} in level ${pl.level}`);
+    else {
+      warnings.push(`placement ${best} (record ${scene.characters[best].record}), ${Math.sqrt(d2(scene.characters[best])).toFixed(0)} units from the captured actor`);
+      const l = levelLightFrame(scene, geo.runtime, gs, camera).character(best);
+      const c255 = (c: number[]) => c.map((x) => Math.round(x * 255)).join(',');
+      warnings.push(`ambient ${c255(l.ambient)} directional ${c255(l.color)} points ${(l.points ?? []).map((p) => `r${p.radius} ${c255(p.color)}`).join(' ')}`);
+      built.setLights(l);
+    }
+  }
 
   // The camera: the game's matrices as they are. An N64 matrix (row vectors, row-major) has the same 16
   // numbers in the same order as the column-major array of its transpose, which is what three.js takes.

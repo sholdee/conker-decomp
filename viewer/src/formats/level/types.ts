@@ -117,6 +117,8 @@ export interface PlacedCharacter {
   parts?: ResolvedParts;
   uniqueId: number;
   flags: number;
+  /** Actor.maxLights: light_pickLights gives the actor maxLights - 1 point lights (runtime/pointlights.ts:actorPick). */
+  maxLights?: number;
   pose: CharacterPose;
   /**
    * The pose the actor settles in after its spawn animation (types.ts:CharacterPoseMode 'game'): anim 0 played to its

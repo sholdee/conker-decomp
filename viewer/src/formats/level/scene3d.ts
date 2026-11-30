@@ -5,11 +5,13 @@
 // by one (the host decodes them in the worker and hands them over); every change only asks for one more frame.
 
 import * as THREE from 'three';
-import { GAME_LIGHT_DIR } from '../model/applyframe.ts';
+import { GAME_LIGHT_DIR, pickCamera } from '../model/applyframe.ts';
 import type { DecodedModel } from '../model/common.ts';
 import { CameraRig } from '../../render/camera.ts';
 import { installN64Clip } from '../../render/n64clip.ts';
-import { buildScene, type BuiltScene, type FilterMode, type SceneLights } from '../../render/scene.ts';
+import { buildScene, setMaterialLights, type BuiltScene, type FilterMode, type SceneLights } from '../../render/scene.ts';
+import type { PickCamera } from '../../runtime/pointlights.ts';
+import { levelLightFrame, type LevelLightFrame } from './lights3d.ts';
 import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, type RuntimeState } from '../../runtime/model.ts';
 import { collapseHiddenBones, mulSlots } from '../../runtime/attachments.ts';
 import { PartLoader, PartRig } from '../../render/parts.ts';
@@ -98,13 +100,15 @@ export function applyRuntime(built: BuiltScene, v: DecodedModel, s?: RuntimeStat
   for (const [i, variant] of variantFor(rt, v.mesh, f)) built.setImage(i, variant ? variant.decoded : null);
   built.setTileOffsets(f.tileOffsets);
   built.setColours(f.colours);
-  // (`points`: a level file brings its point lights, runtime/lights.ts:worldPointLights)
+  // (`points`: a level file brings its point lights; LevelContent.updateLights replaces them with the camera's pick)
   built.setLights(lights ?? { ambient: f.lights.ambient, color: f.lights.directional, direction: GAME_LIGHT_DIR, points: f.lights.points });
   return f.eyeParts;
 }
 
-/** The level's lights for its characters and world objects (light_pickLights: actors get the directional light, world
- *  objects only the ambient). */
+/**
+ * The level's zone colours for its characters and world objects (light_pickLights: actors get the directional light,
+ * world objects none), without point lights: what a draw gets before LevelContent.updateLights picks for a camera.
+ */
 export function levelLights(v: LevelScene): { actor: SceneLights; object: SceneLights } {
   const L = v.lights;
   return {
@@ -190,6 +194,9 @@ export class LevelContent {
   private frustum = new THREE.Frustum();
   private projScreen = new THREE.Matrix4();
   private sphere = new THREE.Sphere();
+  /** This frame's lights (lights3d.ts), for the camera and the clock state they were picked for. */
+  private lightFrame?: LevelLightFrame;
+  private lightFor?: { camera: string; state: RuntimeState | undefined };
 
   constructor(v: LevelScene, render: { filter: FilterMode; lighting: boolean }, vis: LevelVisibility) {
     this.v = v;
@@ -243,6 +250,7 @@ export class LevelContent {
     built.setOptions(this.options());
     const state = model.runtime ? initialRuntimeState(model.runtime) : undefined;
     this.geometry = { built, model, state, frame: 0 };
+    this.lightFor = undefined;
     applyRuntime(built, model, state);
     for (const g of built.groups) {
       if (g.part > 2 || !this.v.meshes[g.part]?.drawn) continue;
@@ -279,8 +287,9 @@ export class LevelContent {
     if (this.objectModels.has(asset)) return;
     const built = buildScene(model.mesh, model.images);
     built.setOptions(this.options());
-    // World objects get the level's ambient and no directional light (light_pickLights without flags & 2).
-    applyRuntime(built, model, undefined, levelLights(this.v).object);
+    // World objects get the level's ambient, no directional light (light_pickLights without flags & 2) and the world
+    // pick's point lights (light_reemitLights; updateLights gives them those once a camera draws).
+    applyRuntime(built, model, undefined, this.lightFrame?.object ?? levelLights(this.v).object);
     this.objectModels.set(asset, { built, model });
     for (const o of this.v.objects) {
       if (o.model.kind !== 'object' || o.model.asset !== asset || o.skipped) continue;
@@ -333,10 +342,24 @@ export class LevelContent {
       for (const m of inst.meshes) {
         m.updateMatrixWorld(true);
         if (lod !== undefined) m.userData.lod = lod;
+        this.litAsActor(m, i);
         this.groups.characters.add(m);
       }
     });
     for (const t of this.lodLoaded.keys()) this.placeLods(t);
+  }
+
+  /**
+   * The instances of a type share its materials; each actor has its own lights (light_pickLights per actor), set on
+   * the shared material just before the instance's draw.
+   */
+  private litAsActor(m: THREE.Mesh, i: number) {
+    m.onBeforeRender = (_r, _s, _c, _g, mat) => {
+      // (only an N64 material: a pass that swaps in its own, such as the fidelity harness's identity pass, has none)
+      if (!this.lightFrame || !(mat as THREE.ShaderMaterial).uniforms?.uAmbient) return;
+      setMaterialLights(mat as THREE.ShaderMaterial, this.lightFrame.character(i));
+      (mat as THREE.ShaderMaterial).uniformsNeedUpdate = true;
+    };
   }
 
   /** A LOD model (bank 0x01) of some characters' cull.lods: their instances for that LOD, posed like them. */
@@ -364,6 +387,7 @@ export class LevelContent {
         for (const m of meshes) {
           m.updateMatrixWorld(true);
           m.userData.lod = k;
+          this.litAsActor(m, i);
           this.groups.characters.add(m);
         }
         byLod.set(k, meshes);
@@ -458,7 +482,7 @@ export class LevelContent {
       this.partRigs.set(i, rig);
       rig.root.userData = { character: i };
       rig.setOptions(this.options());
-      rig.setLights(levelLights(this.v).actor);
+      rig.setLights(this.lightFrame?.character(i) ?? levelLights(this.v).actor);
       const parts = c.parts;
       this.partsPending.push(
         rig.setParts(parts.parts).then(() => {
@@ -566,6 +590,7 @@ export class LevelContent {
    */
   cull(cam: THREE.Camera, o: { drawDistance: boolean; budget: number; zoneCulling?: boolean }): DrawStats {
     cam.updateMatrixWorld();
+    this.updateLights(pickCamera(cam));
     this.projScreen.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.projScreen);
     const eye = cam.getWorldPosition(new THREE.Vector3());
@@ -689,6 +714,27 @@ export class LevelContent {
     const fovY = (2 * Math.atan(-p[11] / p[5]) * 180) / Math.PI;
     const near = this.v.fog?.near ?? this.v.header?.nearPlane ?? 10;
     return viewCamera(cam.matrixWorldInverse.elements, fovX, fovY, near, this.farPlane ?? 10000);
+  }
+
+  /**
+   * The lights for `camera` and the level clock (lights3d.ts): the world pick to the level meshes and the world
+   * objects, each character's pick to its instances (onBeforeRender) and its parts. Called by cull(), every frame.
+   */
+  updateLights(camera: PickCamera) {
+    const g = this.geometry;
+    const key = camera.eye.map((x) => Math.trunc(x)).join() + '/' + camera.target.map((x) => Math.trunc(x)).join();
+    if (this.lightFor && this.lightFor.camera === key && this.lightFor.state === g?.state) return;
+    this.lightFor = { camera: key, state: g?.state };
+    const lf = levelLightFrame(this.v, g?.model.runtime, g?.state, camera);
+    this.lightFrame = lf;
+    if (g) g.built.setLights(lf.object);
+    for (const m of this.objectModels.values()) m.built.setLights(lf.object);
+    for (const [i, r] of this.partRigs) r.setLights(lf.character(i));
+  }
+
+  /** The lights of an actor at `pos` (a cutscene's actors), from the lights of the last cull(). */
+  actorLightsAt(pos: [number, number, number], maxLights: number): SceneLights {
+    return this.lightFrame?.at(pos, maxLights) ?? levelLights(this.v).actor;
   }
 
   /** Clears the current render target (with the sky's clear colour, else `background`) and draws the sky pass. */

@@ -473,11 +473,14 @@ describe('lights', () => {
     zone(1, 1, 2, 3, 0x82ffffff, 0x00001000, 0); // actor light only, off at level start
     zone(2, 4, 5, 6, 0x01ffffff, 0x00001000, 0); // world light
     const s = levelLightSetup(z);
-    expect(s.points).toEqual([
-      { pos: [-100, 200, 300], radius: 0x32, colour: [0x33, 0x22, 0x11], mask: 3, disabled: false, callback: 0x2a },
-      { pos: [1, 2, 3], radius: 0x10, colour: [255, 255, 255], mask: 2, disabled: true, callback: 0 },
-      { pos: [4, 5, 6], radius: 0x10, colour: [255, 255, 255], mask: 1, disabled: false, callback: 0 },
+    expect(s.points.map(({ driver: _d, ...p }) => p)).toEqual([
+      { pos: [-100, 200, 300], radius: 0x32, colour: [0x33, 0x22, 0x11], mask: 3, disabled: false, callback: 0x2a, group: 0, source: 'zone 0' },
+      { pos: [1, 2, 3], radius: 0x10, colour: [255, 255, 255], mask: 2, disabled: true, callback: 0, group: 0, source: 'zone 1' },
+      { pos: [4, 5, 6], radius: 0x10, colour: [255, 255, 255], mask: 1, disabled: false, callback: 0, group: 0, source: 'zone 2' },
     ]);
+    // Callback 0x2a is gLightCallbacks[42], func_15009F74: a radius that follows a sine colour animation.
+    expect(s.points[0].driver).toMatchObject({ status: 'ported' });
+    expect(s.points[0].driver?.fn).toContain('func_15009F74');
     // The world pick (level meshes, world objects): mask bit 0 and switched on.
     expect(worldPointLights(s).map((p) => p.pos)).toEqual([[-100, 200, 300], [4, 5, 6]]);
   });

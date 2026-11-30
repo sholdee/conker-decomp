@@ -9,6 +9,7 @@ import { actorColours, levelColours, levelTint, worldObjectColours, NO_TINT, typ
 import { bindFaceTextures, eyePartsHidden, showExpression, spawnFace, stepFace, type FaceDef, type FaceState } from './face.ts';
 import { levelBindings, levelTileSizes, materialTileSizes, stepLevel, initialLevelState, type LevelHeaderInfo, type LevelState } from './level.ts';
 import { actorLights, worldPointLights, type LevelLightSetup } from './lights.ts';
+import { cloneLights, initialLights, pickedLights, stepLights, worldPick, type LightsState, type PickCamera } from './pointlights.ts';
 import { eyeTileSizes, headTurn, type HeadLimits, type TileSize } from './look.ts';
 import { GameRandom } from './random.ts';
 import { stepTexAnim, type TexAnimState } from './objects.ts';
@@ -126,6 +127,8 @@ export interface RuntimeState {
   fogAlpha: number;
   /** Slot textures chosen by the user (segment -> pool id). */
   slotOverride: Record<number, number>;
+  /** Level meshes: the point lights as their effects leave them at `frame` (runtime/pointlights.ts). */
+  lights?: LightsState;
   seed: bigint;
 }
 
@@ -140,6 +143,7 @@ export function initialRuntimeState(rt: ModelRuntime): RuntimeState {
     eyeState: -1,
     look: { yaw: 0, pitch: 0 },
     level: rt.level ? initialLevelState(rt.level.levelId, rng) : undefined,
+    lights: rt.draw === 'level' ? initialLights(rt.lights, rng) : undefined,
     texAnim: { tick: 0, direction: 0 },
     zonesActive: [false, false, false],
     alpha: 255,
@@ -167,7 +171,8 @@ export function stepRuntime(rt: ModelRuntime, s: RuntimeState): RuntimeState {
   let level = s.level;
   if (level && rt.level) level = stepLevel(rt.level.levelId, rt.level.header?.updateCallback ?? 0, { ...level, zonesActive: [...s.zonesActive] }, s.frameTicks, rng);
   const texAnim = rt.level?.objectAnim ? stepTexAnim(rt.level.objectAnim.row, s.texAnim).state : s.texAnim;
-  return { ...s, frame: s.frame + 1, face, level, texAnim, seed: rng.state };
+  const lights = s.lights ? stepLights(cloneLights(s.lights), s.frameTicks, rng) : undefined;
+  return { ...s, frame: s.frame + 1, face, level, texAnim, lights, seed: rng.state };
 }
 
 export interface RuntimeFrame {
@@ -176,11 +181,16 @@ export interface RuntimeFrame {
   /** Per material: texel offsets of its two tiles. */
   tileOffsets: Map<number, [[number, number], [number, number]]>;
   colours: DrawColours;
-  /** Colours 0-1. `points`: the level's point lights for a level mesh (runtime/lights.ts:worldPointLights). */
+  /**
+   * Colours 0-1. `points`: a level mesh's point lights: with a camera the ten light_pickLights gives the world draw
+   * (runtime/pointlights.ts:worldPick), else every world light that is on (runtime/lights.ts:worldPointLights).
+   * `picked`: the indices of those lights in ModelRuntime.lights.points.
+   */
   lights: {
     ambient: [number, number, number];
     directional: [number, number, number];
-    points: { pos: [number, number, number]; radius: number; color: [number, number, number] }[];
+    points: { pos: [number, number, number]; radius: number; color: [number, number, number]; dir?: [number, number, number] }[];
+    picked?: number[];
   };
   renderModeTable: string;
   /** Lady cogs: hidden-part bits 1-6 (face_showEyeParts). */
@@ -189,7 +199,8 @@ export interface RuntimeFrame {
 
 const unit = (c: number[]) => c.map((x) => x / 255) as [number, number, number];
 
-export function runtimeFrame(rt: ModelRuntime, s: RuntimeState): RuntimeFrame {
+/** `camera`: where the view's camera is (world units), for light_pickLights. */
+export function runtimeFrame(rt: ModelRuntime, s: RuntimeState, opts: { camera?: PickCamera } = {}): RuntimeFrame {
   const textures: Record<number, number | undefined> = {};
   for (const sl of rt.slots) textures[sl.segment] = sl.texture;
   let eyeParts: number | undefined;
@@ -253,8 +264,18 @@ export function runtimeFrame(rt: ModelRuntime, s: RuntimeState): RuntimeFrame {
   const l = actorLights(rt.lights, rt.draw === 'actor');
   const renderMode = rt.draw === 'level' ? '' : s.renderModeOverride || renderModeTable(rt.draw, { alpha: s.alpha, mode: s.drawMode });
   // Only a level file is shown where its lights are: the other models have no place in a level here.
-  const points = rt.draw === 'level' && s.pointLights ? worldPointLights(rt.lights).map((p) => ({ pos: p.pos, radius: p.radius, color: unit(p.colour) })) : [];
-  return { textures, tileOffsets, colours, lights: { ambient: unit(l.ambient), directional: unit(l.directional), points }, renderModeTable: renderMode, eyeParts };
+  let points: RuntimeFrame['lights']['points'] = [];
+  let picked: number[] | undefined;
+  if (rt.draw === 'level' && s.pointLights) {
+    if (s.lights && opts.camera) {
+      picked = worldPick(rt.lights, s.lights, opts.camera);
+      points = pickedLights(s.lights, picked);
+    } else if (s.lights) {
+      picked = rt.lights.points.flatMap((p, i) => (p.mask & 1 && !s.lights!.lights[i].disabled && s.lights!.lights[i].radius > 0 ? [i] : []));
+      points = pickedLights(s.lights, picked);
+    } else points = worldPointLights(rt.lights).map((p) => ({ pos: p.pos, radius: p.radius, color: unit(p.colour) }));
+  }
+  return { textures, tileOffsets, colours, lights: { ambient: unit(l.ambient), directional: unit(l.directional), points, picked }, renderModeTable: renderMode, eyeParts };
 }
 
 /** Index of the variant to show for each slot image, given the frame's bindings (-1: keep the decoded one). */
