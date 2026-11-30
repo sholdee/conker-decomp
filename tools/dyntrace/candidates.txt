@@ -33,7 +33,7 @@ blood_emitImpactDrop  # game/Effects/BloodDrip/blooddrip.c
 blood_spawnImpactDrop  # game/Effects/BloodDrip/blooddrip.c
 func_15146BB8  # game/Effects/ActorDamageFx/actordamagefx.c
 func_15146BD8  # game/Effects/ActorDamageFx/actordamagefx.c
-effect_isActorInBloodPool  # game/Effects/ActorEffects/actoreffects.c
+func_151420F8  # game/Effects/ActorEffects/actoreffects.c
 effect_pulseReaganBone62  # game/Effects/ActorExplosion/actorexplosion.c
 effect_buildReaganCommands  # game/Effects/ActorExplosion/actorexplosion.c
 effect_setReaganSwapTextures  # game/Effects/ActorExplosion/actorexplosion.c

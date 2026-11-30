@@ -286,12 +286,17 @@ void effect_spawnFootprint(u8 kind, CollisionHit *src, f32 scale, u8 arg3, Vec3f
 }
 
 /* Zone ids copied onto the stack for zone_findActorZone. */
-const IdList6 gBloodPoolZoneIds = { { 0x402E, 0x402F, 0x4030, 0x4031, 0x4032, 0x4033 } };
+const IdList6 D_800A5200 = { { 0x402E, 0x402F, 0x4030, 0x4031, 0x4032, 0x4033 } };
 
-s32 effect_isActorInBloodPool(Actor *actor) {
+/* 1 when the actor is in one of the zones 0x402E-0x4033 (D_800A5200), else 0. Its callers ask it only in
+   LEVEL_W2_OUTSIDE_MOLEHOLE, for floor effect kind 1: in those zones effect_selectPlayerFootEffect switches the
+   player's foot effect from gActorEffects[3] (effect_spawnFootprintAtFoot) to gActorEffects[6]
+   (effect_spawnKind0FootprintAndSplash), and effect_selectAltFootEffect picks 6 in place of 3 the same way. What
+   the zones are is not in the code. */
+s32 func_151420F8(Actor *actor) {
     IdList6 args;
 
-    args = gBloodPoolZoneIds;
+    args = D_800A5200;
     if (zone_findActorZone(actor - movement_obj, 6, &args, actor) == -1) {
         return 0;
     }

@@ -33,7 +33,7 @@ trail_checkDonWeasoAnchor	entry	u127	dyn_actorKey(emitter->link.actor); dyn_anim
 blood_attachSprayDrip	entry	u128	dyn_actorKey(actor); lifetime; 0; 0
 blood_attachImpactDrip	entry	u129	dyn_actorKey(actor); 0; 0; 0
 blood_attachPreyDrip	entry	u130	dyn_actorKey(actor); 0; 0; 0
-effect_isActorInBloodPool	entry	u131	dyn_actorKey(actor); 0; 0; 0
+func_151420F8	entry	u131	dyn_actorKey(actor); 0; 0; 0
 func_15146BB8	entry	u132	dyn_actorKey((Actor *)actor); ((Actor *)actor)->floorMaterial; 0; 0
 func_15146BD8	entry	u133	dyn_actorKey((Actor *)actor); ((Actor *)actor)->floorMaterial; 0; 0
 effect_pulseReaganBone62	entry	u134	actor->taskint[0]; dyn_anim(actor); 0; 0

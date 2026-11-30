@@ -850,11 +850,11 @@ s32 effect_getSurfaceEffectVariant(u32 type);
 void effect_tryAttachActorEffect(void *actor, s32 selector, s32 handler);
 void effect_attachActorEffect(Actor *actor, s32 handler);
 void effect_spawnFootprint(u8 kind, CollisionHit *src, f32 scale, u8 arg3, Vec3f *pos, u8 arg5);
-s32 effect_isActorInBloodPool(Actor *actor);
+s32 func_151420F8(Actor *actor);
 void effect_spawnSplashSpray(u8 kind, Vec3f *pos, s32 arg2, f32 scaleA, f32 scaleB);
 extern void (*gProbeVisibleCallbacks[])(void *probe, s32 r, s32 g, s32 b); /* probe visible callbacks of game/Flare/VisProbe/visprobe.c */
 extern ActorEffectDef gActorEffects[20];
-extern const IdList6 gBloodPoolZoneIds;
+extern const IdList6 D_800A5200;
 
 /* game/Math/MathUtil/mathutil.c */
 s32 math_debugTunableRange(s32 id, const char *name, s32 min, s32 max, const char *file, s32 line);

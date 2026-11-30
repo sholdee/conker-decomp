@@ -4103,7 +4103,7 @@ effect_getSurfaceEffectVariant	0x15141CC0	228	game	c		build/src/game/Effects/Act
 effect_tryAttachActorEffect	0x15141DA4	148	game	c		build/src/game/Effects/ActorEffects/actoreffects.c.o
 effect_attachActorEffect	0x15141E38	320	game	c		build/src/game/Effects/ActorEffects/actoreffects.c.o
 effect_spawnFootprint	0x15141F78	384	game	c		build/src/game/Effects/ActorEffects/actoreffects.c.o
-effect_isActorInBloodPool	0x151420F8	136	game	c		build/src/game/Effects/ActorEffects/actoreffects.c.o
+func_151420F8	0x151420F8	136	game	c		build/src/game/Effects/ActorEffects/actoreffects.c.o
 effect_spawnSplashSpray	0x15142180	320	game	c		build/src/game/Effects/ActorEffects/actoreffects.c.o
 math_debugTunableRange	0x151422C0	28	game	c		build/src/game/Math/MathUtil/mathutil.c.o
 math_debugTunable	0x151422DC	28	game	c		build/src/game/Math/MathUtil/mathutil.c.o
