@@ -213,9 +213,9 @@ void script_freeResourceTable(void) {
 
 /*
  * Returns 1 if every dependency of loaded resource `index` is loaded. Also reports its first
- * dependency (0xBF if missing) and the first halfword of its unk0 list (0 if missing).
+ * dependency (0xBF if missing) and its starting score, unk0[0] (0 if missing).
  */
-s32 script_areResourceDepsLoaded(s32 category, s32 index, s32 *firstDepOut, s32 *unk0Out) {
+s32 script_areResourceDepsLoaded(s32 category, s32 index, s32 *firstDepOut, s32 *startScoreOut) {
     ResourceSlot *table;
     ResourceSlot *slot;
     LoadedResource *resource;
@@ -229,8 +229,8 @@ s32 script_areResourceDepsLoaded(s32 category, s32 index, s32 *firstDepOut, s32 
         if (firstDepOut != NULL) {
             *firstDepOut = 0xBF;
         }
-        if (unk0Out != NULL) {
-            *unk0Out = 0;
+        if (startScoreOut != NULL) {
+            *startScoreOut = 0;
         }
         return 0;
     }
@@ -239,8 +239,8 @@ s32 script_areResourceDepsLoaded(s32 category, s32 index, s32 *firstDepOut, s32 
         if (firstDepOut != NULL) {
             *firstDepOut = 0xBF;
         }
-        if (unk0Out != NULL) {
-            *unk0Out = 0;
+        if (startScoreOut != NULL) {
+            *startScoreOut = 0;
         }
         return 0;
     }
@@ -248,8 +248,8 @@ s32 script_areResourceDepsLoaded(s32 category, s32 index, s32 *firstDepOut, s32 
         *firstDepOut = resource->dependencies[0];
         resource = slot[1].data;
     }
-    if (unk0Out != NULL) {
-        *unk0Out = resource->unk0[0];
+    if (startScoreOut != NULL) {
+        *startScoreOut = resource->unk0[0];
         resource = slot[1].data;
     }
     i = 0;

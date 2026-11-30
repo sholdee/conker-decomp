@@ -163,8 +163,8 @@ export function characterRuntime(ex: Explorer, mesh: DlResult, images: (DecodedI
       });
     const swap = (k: 0 | 1, seg: number) =>
       slots.push({
-        segment: seg, name: `swap texture ${k}`, source: 'game', texture: tex(d.eyeDefault[k]),
-        note: `${bind}: Actor.swapTexture[${k}], ModelDef.eyeDefault[${k}] (entry ${d.eyeDefault[k]}) until an expression sets it (face_applyExpression)`,
+        segment: seg, name: `swap texture ${k}`, source: 'game', texture: tex(d.swapTextureDefault[k]),
+        note: `${bind}: Actor.swapTexture[${k}], ModelDef.swapTextureDefault[${k}] (entry ${d.swapTextureDefault[k]}) until an expression sets it (face_applyExpression)`,
         choices: [...cand.swap[k]].map((i) => choice(i, `texture table ${i}`)),
       });
     eye(0, 6);
@@ -221,8 +221,8 @@ export function attachmentRuntime(ex: Explorer, mesh: DlResult, images: (Decoded
   const variants = finishSlots(ex, mesh, images, slots);
   return {
     draw: 'actor', slots, variants, scrolls: [],
-    // attach_draw picks by alpha only: it never binds D_800832C0 (src: attachment.c:attach_draw).
-    renderModes: { choices: RENDER_MODE_CHOICES.actor.filter((t) => t !== 'D_800832C0'), initial: 'gModelOpaRenderModes' },
+    // attach_draw picks by alpha only: it never binds gModelShadowRenderModes (src: attachment.c:attach_draw).
+    renderModes: { choices: RENDER_MODE_CHOICES.actor.filter((t) => t !== 'gModelShadowRenderModes'), initial: 'gModelOpaRenderModes' },
     lights: defaultLightSetup(), tables,
   };
 }
@@ -231,7 +231,7 @@ export function attachmentRuntime(ex: Explorer, mesh: DlResult, images: (Decoded
  * Bank 03 objects and bank 09 effect models. The textures world objects bind come from their
  * behaviour, which the level's spawn data picks; only model 0xC has a fixed one.
  * src: src/game/Effects/ZonePairEmitter/zonepairemitter.c:effect_updateTumblingProp ((modelId & ~0x8000) == 0xC:
- *      D_80090204[touch.i.a][0] on segment 4 with its palette on 5, [1] on 6 with its palette on 7)
+ *      gTumblingPropTexIds[touch.i.a][0] on segment 4 with its palette on 5, [1] on 6 with its palette on 7)
  */
 export function assetRuntime(ex: Explorer, mesh: DlResult, images: (DecodedImage | null)[], bank: number, index: number): ModelRuntime {
   const tables = gameTables(ex);
@@ -239,15 +239,15 @@ export function assetRuntime(ex: Explorer, mesh: DlResult, images: (DecodedImage
   const slots: RuntimeSlotInfo[] = [];
   const world = bank === 0x03;
   const tumble = world && index === 0xc;
-  const d204 = (r: number, c: number) => textureWord(tables, US_SYMBOLS.D_80090204 + (r * 2 + c) * 4);
+  const d204 = (r: number, c: number) => textureWord(tables, US_SYMBOLS.gTumblingPropTexIds + (r * 2 + c) * 4);
   for (const seg of [...used].sort((a, b) => a - b)) {
     if (tumble && seg >= 4 && seg <= 7) {
       const col = seg < 6 ? 0 : 1;
       const tex = d204(0, col);
       slots.push({
         segment: seg, name: `tumbling prop ${seg & 1 ? 'palette' : 'texture'} (segment ${seg})`, source: 'default', texture: tex, palette: seg & 1 ? 256 : undefined, linked: seg & 1 ? seg - 1 : undefined,
-        note: `zonepairemitter.c:effect_updateTumblingProp: D_80090204[touch.i.a][${col}]${seg & 1 ? ', its last 0x200 bytes' : ''}; touch.i.a is 0 (the only value the C writes, killrespawn.c)`,
-        choices: [0, 1].map((r) => ({ texture: d204(r, col), from: `D_80090204[${r}][${col}]`, when: r ? 'touch.i.a == 1 (no C writer)' : 'touch.i.a == 0' })),
+        note: `zonepairemitter.c:effect_updateTumblingProp: gTumblingPropTexIds[touch.i.a][${col}]${seg & 1 ? ', its last 0x200 bytes' : ''}; touch.i.a is 0 (the only value the C writes, killrespawn.c)`,
+        choices: [0, 1].map((r) => ({ texture: d204(r, col), from: `gTumblingPropTexIds[${r}][${col}]`, when: r ? 'touch.i.a == 1 (no C writer)' : 'touch.i.a == 0' })),
       });
       continue;
     }
@@ -303,7 +303,7 @@ export function levelRuntime(ex: Explorer, mesh: DlResult, images: (DecodedImage
   const animIds = anim ? Array.from({ length: anim.frameCount }, (_, i) => textureWord(tables, anim.frames + i * 4)) : [];
   const animFirst = anim ? stepTexAnim(anim, { tick: 0, direction: 0 }).frame : 0;
   const tumble = !anim && (segParts.get(4)?.has(0xc) || segParts.get(6)?.has(0xc));
-  const d204 = (r: number, c: number) => textureWord(tables, US_SYMBOLS.D_80090204 + (r * 2 + c) * 4);
+  const d204 = (r: number, c: number) => textureWord(tables, US_SYMBOLS.gTumblingPropTexIds + (r * 2 + c) * 4);
   const slots: RuntimeSlotInfo[] = [];
   for (const seg of [...used].sort((a, b) => a - b)) {
     const b = now[seg];
@@ -319,8 +319,8 @@ export function levelRuntime(ex: Explorer, mesh: DlResult, images: (DecodedImage
       const col = seg < 6 ? 0 : 1;
       slots.push({
         segment: seg, name: `tumbling prop ${seg & 1 ? 'palette' : 'texture'} (segment ${seg})`, source: 'default', texture: d204(0, col), palette: seg & 1 ? 256 : undefined, linked: seg & 1 ? seg - 1 : undefined,
-        note: `src/game/Effects/ZonePairEmitter/zonepairemitter.c:effect_updateTumblingProp (level model 0xC): D_80090204[touch.i.a][${col}]${seg & 1 ? ', its last 0x200 bytes' : ''}; touch.i.a is 0, the only value the C writes (killrespawn.c)`,
-        choices: [0, 1].map((r) => ({ texture: d204(r, col), from: `D_80090204[${r}][${col}]`, when: r ? 'touch.i.a == 1 (no C writer)' : 'touch.i.a == 0' })),
+        note: `src/game/Effects/ZonePairEmitter/zonepairemitter.c:effect_updateTumblingProp (level model 0xC): gTumblingPropTexIds[touch.i.a][${col}]${seg & 1 ? ', its last 0x200 bytes' : ''}; touch.i.a is 0, the only value the C writes (killrespawn.c)`,
+        choices: [0, 1].map((r) => ({ texture: d204(r, col), from: `gTumblingPropTexIds[${r}][${col}]`, when: r ? 'touch.i.a == 1 (no C writer)' : 'touch.i.a == 0' })),
       });
       continue;
     }

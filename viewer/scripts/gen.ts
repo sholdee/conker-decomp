@@ -157,9 +157,9 @@ function setupScrolls(): { names: string[]; calls: Record<number, ScrollCall[]> 
 // src/game/Texture/TextureTables/texturetables.c are read relative to D_80090150, the first word of
 // that data-only unit (src/runtime/tables.ts finds the unit in the other versions).
 const SYMBOLS = [
-  'gTextureRomSizes', 'gParticleTexInfos', 'D_80084930', 'D_800915DC', 'gScriptStartHandlers',
-  'D_80090150', 'D_80090204', 'D_80090214', 'D_80090228', 'D_8009022C', 'D_80090230', 'D_80090244', 'D_80090274', 'D_80090298',
-  'D_800902BC', 'D_800902D0', 'D_800902D4', 'D_800902FC', 'D_80090324',
+  'gTextureRomSizes', 'gParticleTexInfos', 'gFixedFontTexture', 'D_800915DC', 'gScriptStartHandlers',
+  'D_80090150', 'gTumblingPropTexIds', 'gCutsceneAttachTexIds', 'gAttachCashLowTexId', 'gAttachCashHighTexId', 'D_80090230', 'D_80090244', 'gBeamFrameTexIds', 'D_80090298',
+  'gAttachCycleTexIds', 'D_800902D0', 'D_800902D4', 'gAttachToggleTexIds', 'D_80090324',
   'gCosTable', 'gTintPresets', 'gTintPresetSteps', 'gTintPresetAmps', 'gTintPresetTargets', 'gRandomState',
   // level data (formats/leveldata)
   'gSkyTextureSets', 'gLevelAssetLists', 'gGroupedObjectDefaults',

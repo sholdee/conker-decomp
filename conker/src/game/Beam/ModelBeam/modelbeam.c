@@ -116,7 +116,7 @@ void beam_levelUpdateRain(s32 unused) {
 
 
 /* Model attachment hook 4 (gAttachHooks[4]). Picks the attachment's segment-6 texture (an entry of
- * D_80090274) from the actor's animation frame while the actor is in state 0xAE. */
+ * gBeamFrameTexIds) from the actor's animation frame while the actor is in state 0xAE. */
 s32 beam_hookFrameTexture(ModelAttachment *att, Actor *actor) {
     AnimInstance *anim;
     s32 frame;
@@ -170,7 +170,7 @@ s32 beam_hookFrameTexture(ModelAttachment *att, Actor *actor) {
             frame = (s32)(two * t) + 7;
         }
     }
-    att->seg6Id = D_80090274[frame];
+    att->seg6Id = gBeamFrameTexIds[frame];
     return 0;
 }
 

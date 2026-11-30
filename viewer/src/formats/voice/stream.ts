@@ -322,7 +322,7 @@ function classifyTrailer(b: Uint8Array, start: number): Trailer[] {
  * game would stop and says why.
  */
 export function parseStream(b: Uint8Array): StreamParse {
-  const size = b.length; // D_800E0D80.streamSize: mp3_readStream clamps every read to it
+  const size = b.length; // gStreamVoice.streamSize: mp3_readStream clamps every read to it
   const frames: Frame[] = [];
   const cues: Cue[] = [];
   const warnings: string[] = [];

@@ -16,8 +16,8 @@ Gfx *text_setupFixedFont(Gfx *gfx) {
     gDPPipeSync(gfx++);
     gDPSetCombineMode(gfx++, G_CC_DECALRGBA, G_CC_DECALRGBA);
     gDPSetOtherMode(gfx++, 0x002C0F, 0x0055204C);
-    gDPSetTextureImage(gfx++, G_IM_FMT_I, G_IM_SIZ_16b, 64, D_80084930);
-    gDPLoadTextureBlock_4b(gfx++, D_80084930, G_IM_FMT_I, 64, 128, 0, G_TX_NOMIRROR | G_TX_WRAP,
+    gDPSetTextureImage(gfx++, G_IM_FMT_I, G_IM_SIZ_16b, 64, gFixedFontTexture);
+    gDPLoadTextureBlock_4b(gfx++, gFixedFontTexture, G_IM_FMT_I, 64, 128, 0, G_TX_NOMIRROR | G_TX_WRAP,
                            G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
     return gfx;
 }

@@ -36,17 +36,17 @@ typedef struct SndState {
     /* 0x38 */ struct SndState **owner;
     /* 0x3C */ ALBank          *bank;
     /* 0x40 */ s32              retries;
-    /* 0x44 */ s16              unk44;    /* client volume  */
-    /* 0x46 */ s16              unk46;    /* envelope volume */
+    /* 0x44 */ s16              volume;      /* client volume  */
+    /* 0x46 */ s16              envVolume;   /* envelope volume */
     /* 0x48 */ s32              segEnd;
-    /* 0x4C */ s16              unk4C;    /* sound index within the instrument */
+    /* 0x4C */ s16              soundIndex;  /* sound index within the instrument */
     /* 0x4E */ u8               priority;
-    /* 0x4F */ u8               unk4F;    /* pan   */
-    /* 0x50 */ u8               unk50;    /* fxmix */
-    /* 0x51 */ u8               unk51;    /* fx bus */
+    /* 0x4F */ u8               pan;         /* pan   */
+    /* 0x50 */ u8               fxMix;       /* fxmix */
+    /* 0x51 */ u8               fxBus;       /* fx bus */
     /* 0x52 */ u8               unk52;
-    /* 0x53 */ u8               unk53;    /* flags */
-    /* 0x54 */ u8               unk54;    /* play state */
+    /* 0x53 */ u8               flags;       /* flags */
+    /* 0x54 */ u8               state;       /* play state */
 } SndState;
 
 /* The sound player's event.  N_ALEvent's `type` is declared s16 but is read UNSIGNED
@@ -147,17 +147,17 @@ ALMicroTime _n_sndpVoiceHandler(void *node) {
 
 void     audio_endSound(SndState *arg0);
 void     audio_postSoundPitch(SndState *state);
-SndState *audio_playSound(ALBank *bank, s16 arg1, u16 arg2, u8 arg3, f32 arg4, u8 arg5, u8 arg6,
-                         SndState **arg7);
+SndState *audio_playSound(ALBank *bank, s16 soundId, u16 volume, u8 pan, f32 pitch, u8 fxMix, u8 fxBus,
+                         SndState **owner);
 
 /* Volume actually sent to the synth: the sound's own sample volume, scaled by the
    envelope segment volume, the client volume and the channel volume. */
 #define SND_VOL                                                                  \
     ((D_800428B8[keyMap->keyMin & 0x1F] *                                   \
-      (state->unk46 * state->unk44 * snd->sampleVolume / 0x3F01)) / 0x7FFF)
+      (state->envVolume * state->volume * snd->sampleVolume / 0x3F01)) / 0x7FFF)
 
 /* Drain one event out of the sound player's queue.  Every arm works on the sound-state
-   record named by the event; `state->unk54` is the play state (1 = playing, 2 = releasing,
+   record named by the event; `state->state` is the play state (1 = playing, 2 = releasing,
    4/5 = waiting for a voice).  The loop re-enters itself with a synthesised event when an
    arm hands the record straight on to the next stage. */
 void _n_handleEvent(SndEvent *event) {
@@ -209,11 +209,11 @@ void _n_handleEvent(SndEvent *event) {
                     if (snd == NULL) {
                         snd = audio_loadInstrument(D_8002BA2C->drvr,
                                                        &state->bank->instArray[0],
-                                                       state->unk4C);
+                                                       state->soundIndex);
                         state->snd = snd;
                         if (snd == NULL) {
                             event->type = 0x4000;
-                            state->unk54 = 5;
+                            state->state = 5;
                             state->retries--;
                             n_alEvtqPostEvent(&D_8002BA2C->evtq, (N_ALEvent *)event, 0x8235, 2);
                             break;
@@ -230,35 +230,35 @@ void _n_handleEvent(SndEvent *event) {
                         state->snd = snd;
                         looping = (snd->envelope->decayTime == -1);
                         state->priority = looping + 0x40;
-                        state->unk53 = (keyMap->keyMax & 0xF0) | 1;
-                        if (state->unk53 & 0x20) {
+                        state->flags = (keyMap->keyMax & 0xF0) | 1;
+                        if (state->flags & 0x20) {
                             state->ratio = alCents2Ratio(keyMap->keyBase * 100 - 6000);
                         } else {
                             state->ratio =
                                 alCents2Ratio(keyMap->keyBase * 100 + keyMap->detune - 6000);
                         }
                         if (looping) {
-                            state->unk53 |= 2;
+                            state->flags |= 2;
                         }
                     }
                     event->type = 1;
                     /* fallthrough */
                 case 1:
-                    if ((state->unk54 != 5) && (state->unk54 != 4)) {
+                    if ((state->state != 5) && (state->state != 4)) {
                         return;
                     }
                     keyMap = snd->keyMap;
-                    vc.fxBus = state->unk51;
+                    vc.fxBus = state->fxBus;
                     vc.priority = state->priority;
                     vc.unityPitch = 0;
-                    vc.unk8 = state->bank->instArray[0]->soundArray[state->unk4C];
+                    vc.unk8 = state->bank->instArray[0]->soundArray[state->soundIndex];
                     noRoom = (D_8002BA30 >= D_8002BA2C->maxSounds);
-                    if ((noRoom == 0) || (state->unk53 & 0x10)) {
+                    if ((noRoom == 0) || (state->flags & 0x10)) {
                         voice = n_alSynAllocVoice(&state->voice, &vc);
                     }
                     if (voice == 0) {
-                        if (((state->unk53 & 0x12) != 0) || (state->retries > 0)) {
-                            state->unk54 = 4;
+                        if (((state->flags & 0x12) != 0) || (state->retries > 0)) {
+                            state->state = 4;
                             state->retries--;
                             n_alEvtqPostEvent(&D_8002BA2C->evtq, (N_ALEvent *)event, 0x8235, 2);
                         } else {
@@ -266,9 +266,9 @@ void _n_handleEvent(SndEvent *event) {
                         }
                         return;
                     }
-                    state->unk53 |= 4;
-                    state->unk46 = snd->envelope->attackVolume;
-                    state->unk51 = vc.fxBus;
+                    state->flags |= 4;
+                    state->envVolume = snd->envelope->attackVolume;
+                    state->fxBus = vc.fxBus;
                     delta = snd->envelope->attackTime / state->pitch / state->ratio;
                     state->segEnd = D_8002BA2C->curTime + delta;
                     if (SND_VOL <= 0) {
@@ -276,20 +276,20 @@ void _n_handleEvent(SndEvent *event) {
                     } else {
                         vol = SND_VOL - 1;
                     }
-                    tmp = state->unk4F + snd->samplePan - 0x40;
+                    tmp = state->pan + snd->samplePan - 0x40;
                     pan = MIN(MAX(tmp, 0), 0x7F);
-                    fxmix = (state->unk50 & 0x7F) + ((keyMap->keyMax & 0xF) << 3);
+                    fxmix = (state->fxMix & 0x7F) + ((keyMap->keyMax & 0xF) << 3);
                     fxmix = (MAX(0, fxmix) > 0x7F) ? 0x7F : MAX(0, fxmix);
-                    fxmix |= state->unk50 & 0x80;
-                    audio_releaseInstrument(D_8002BA2C->drvr, state->bank->instArray[0], state->unk4C);
+                    fxmix |= state->fxMix & 0x80;
+                    audio_releaseInstrument(D_8002BA2C->drvr, state->bank->instArray[0], state->soundIndex);
                     n_alSynStartVoiceParams(&state->voice, snd->wavetable,
                                             state->pitch * state->ratio, vol, pan, fxmix, 0,
                                             0.0f, 0, delta);
-                    state->unk54 = 1;
+                    state->state = 1;
                     D_8002BA30++;
-                    if ((state->unk53 & 2) == 0) {
+                    if ((state->flags & 2) == 0) {
                         if (delta == 0) {
-                            state->unk46 = snd->envelope->decayVolume;
+                            state->envVolume = snd->envelope->decayVolume;
                             if (SND_VOL <= 0) {
                                 vol = 0;
                             } else {
@@ -302,7 +302,7 @@ void _n_handleEvent(SndEvent *event) {
                             evt.type = 2;
                             evt.state = state;
                             n_alEvtqPostEvent(&D_8002BA2C->evtq, (N_ALEvent *)&evt, delta, 2);
-                            if (state->unk53 & 0x20) {
+                            if (state->flags & 0x20) {
                                 audio_postSoundPitch(state);
                             }
                         } else {
@@ -318,18 +318,18 @@ void _n_handleEvent(SndEvent *event) {
                 case 2:
                 case 0x400:
                 case 0x1000:
-                    if ((event->type != 0x1000) || ((state->unk53 & 2) != 0)) {
-                        switch (state->unk54) {
+                    if ((event->type != 0x1000) || ((state->flags & 2) != 0)) {
+                        switch (state->state) {
                             case 1:
                                 if (1) {
                                     _removeEvents(&D_8002BA2C->evtq, state, 0x40);
                                 } else {
                                     osSyncPrintf(
                                         "snd %d has been freed too early - %d\n\n\n\n\n",
-                                        state->unk54, state->unk54);
+                                        state->state, state->state);
                                     osSyncPrintf(
                                         "-2 sound has been freed too early - %d\n\n\n\n\n",
-                                        state->unk54);
+                                        state->state);
                                 }
                                 delta = snd->envelope->releaseTime / state->ratio /
                                               state->pitch;
@@ -339,7 +339,7 @@ void _n_handleEvent(SndEvent *event) {
                                     evt.state = state;
                                     n_alEvtqPostEvent(&D_8002BA2C->evtq, (N_ALEvent *)&evt,
                                                       delta, 2);
-                                    state->unk54 = 2;
+                                    state->state = 2;
                                 } else {
                                     audio_endSound(state);
                                 }
@@ -358,9 +358,9 @@ void _n_handleEvent(SndEvent *event) {
                     break;
 
                 case 4:
-                    state->unk4F = event->arg.i;
-                    if (state->unk54 == 1) {
-                        tmp = state->unk4F + snd->samplePan - 0x40;
+                    state->pan = event->arg.i;
+                    if (state->state == 1) {
+                        tmp = state->pan + snd->samplePan - 0x40;
                         pan = MIN(MAX(tmp, 0), 0x7F);
                         n_alSynSetPan(&state->voice, pan);
                     }
@@ -368,9 +368,9 @@ void _n_handleEvent(SndEvent *event) {
 
                 case 16:
                     state->pitch = event->arg.f;
-                    if (state->unk54 == 1) {
+                    if (state->state == 1) {
                         n_alSynSetPitch(&state->voice, state->pitch * state->ratio);
-                        if (state->unk53 & 0x20) {
+                        if (state->flags & 0x20) {
                             audio_postSoundPitch(state);
                         }
                     }
@@ -378,29 +378,29 @@ void _n_handleEvent(SndEvent *event) {
 
                 case 0x100:
                     keyMap = snd->keyMap;
-                    state->unk50 = event->arg.i;
-                    if (state->unk54 == 1) {
-                        fxmix = (state->unk50 & 0x7F) + ((keyMap->keyMax & 0xF) << 3);
+                    state->fxMix = event->arg.i;
+                    if (state->state == 1) {
+                        fxmix = (state->fxMix & 0x7F) + ((keyMap->keyMax & 0xF) << 3);
                         fxmix = (MAX(0, fxmix) > 0x7F) ? 0x7F : MAX(0, fxmix);
-                        fxmix |= state->unk50 & 0x80;
+                        fxmix |= state->fxMix & 0x80;
                         n_alSynSetFXMix(&state->voice, fxmix);
                     }
                     break;
 
                 case 0x2000:
-                    state->unk51 = event->arg.i;
-                    if (state->unk51 >= n_syn->maxAuxBusses) {
-                        state->unk51 = 0;
+                    state->fxBus = event->arg.i;
+                    if (state->fxBus >= n_syn->maxAuxBusses) {
+                        state->fxBus = 0;
                     }
-                    if (state->unk54 == 1) {
-                        state->voice.fxBus = state->unk51;
+                    if (state->state == 1) {
+                        state->voice.fxBus = state->fxBus;
                     }
                     break;
 
                 case 8:
                     keyMap = snd->keyMap;
-                    state->unk44 = event->arg.i;
-                    if (state->unk54 == 1) {
+                    state->volume = event->arg.i;
+                    if (state->state == 1) {
                         if (SND_VOL <= 0) {
                             vol = 0;
                         } else {
@@ -415,7 +415,7 @@ void _n_handleEvent(SndEvent *event) {
 
                 case 0x800:
                     keyMap = snd->keyMap;
-                    if (state->unk54 == 1) {
+                    if (state->state == 1) {
                         delta = snd->envelope->releaseTime / state->ratio /
                                       state->pitch;
                         if (SND_VOL <= 0) {
@@ -428,9 +428,9 @@ void _n_handleEvent(SndEvent *event) {
                     break;
 
                 case 0x40:
-                    if ((state->unk53 & 2) == 0) {
+                    if ((state->flags & 2) == 0) {
                         keyMap = snd->keyMap;
-                        state->unk46 = snd->envelope->decayVolume;
+                        state->envVolume = snd->envelope->decayVolume;
                         if (SND_VOL <= 0) {
                             vol = 0;
                         } else {
@@ -443,7 +443,7 @@ void _n_handleEvent(SndEvent *event) {
                         evt.type = 2;
                         evt.state = state;
                         n_alEvtqPostEvent(&D_8002BA2C->evtq, (N_ALEvent *)&evt, delta, 2);
-                        if (state->unk53 & 0x20) {
+                        if (state->flags & 0x20) {
                             audio_postSoundPitch(state);
                         }
                     }
@@ -454,15 +454,15 @@ void _n_handleEvent(SndEvent *event) {
                     break;
 
                 case 0x200:
-                    if (state->unk53 & 0x10) {
-                        audio_playSound(event->bank, event->arg.i, state->unk44, state->unk4F,
-                                      state->pitch, state->unk50, state->unk51, state->owner);
+                    if (state->flags & 0x10) {
+                        audio_playSound(event->bank, event->arg.i, state->volume, state->pan,
+                                      state->pitch, state->fxMix, state->fxBus, state->owner);
                     }
                     break;
 
                 case 0x8000:
                     state->unk52 = event->arg.i;
-                    if (state->unk54 == 1) {
+                    if (state->state == 1) {
                         func_1001E350(&state->voice, state->unk52);
                     }
                     break;
@@ -474,7 +474,7 @@ void _n_handleEvent(SndEvent *event) {
 
         typeMask = event->type & 0x42D1;
         if (((state = next) != NULL) && (typeMask == 0)) {
-            done = state->unk53 & 1;
+            done = state->flags & 1;
         }
     } while ((done == 0) && (state != NULL) && (typeMask == 0));
 }
@@ -482,7 +482,7 @@ void _n_handleEvent(SndEvent *event) {
 /* Ends the sound at once: stops and frees its voice if it has one (flag 4), frees the record and removes
  * the sound's events from the queue. */
 void audio_endSound(SndState *arg0) {
-    if ((arg0->unk53 & 4) != 0) {
+    if ((arg0->flags & 4) != 0) {
         n_alSynStopVoice(&arg0->voice);
         n_alSynFreeVoice(&arg0->voice);
     }
@@ -584,12 +584,12 @@ SndState *audio_allocSoundState(ALBank *bank, s16 arg1) {
         }
         osSetIntMask(mask);
         sp24->snd = NULL;
-        sp24->unk4C = arg1;
+        sp24->soundIndex = arg1;
         sp24->bank = bank;
         sp24->priority = 64;
-        sp24->unk54 = 5;
+        sp24->state = 5;
         sp24->retries = 2;
-        sp24->unk53 = 0;
+        sp24->flags = 0;
         sp24->owner = NULL;
         sp24->ratio = 1.0f;
     } else {
@@ -629,10 +629,10 @@ void audio_freeSoundState(SndState *arg0) {
         arg0->next = arg0->prev;
         D_8002BA28 = arg0;
     }
-    if (arg0->unk53 & 4) {
+    if (arg0->flags & 4) {
         D_8002BA30 -= 1;
     }
-    arg0->unk54 = 0;
+    arg0->state = 0;
     if (arg0->owner) {
         if (*arg0->owner == arg0) {
             *arg0->owner = NULL;
@@ -650,7 +650,7 @@ s32 audio_getSoundPlayState(SndState **handle) {
     if (*handle) {
         mask = __osDisableInt();
         if (*handle) {
-            ret = (*handle)->unk54;
+            ret = (*handle)->state;
         }
         __osRestoreInt(mask);
     }
@@ -665,10 +665,10 @@ s32 audio_getSoundPlayState(SndState **handle) {
  * zero/lw + addiu 1 at 0x28).  Delete-and-measure: dropping `count` and its
  * empty guard takes the function from 87 instructions to 83, dropping `delta`
  * takes it to 85 -- both BELOW golden's 87, so they are original source, not
- * register forcers.  The retry loop is the same story: arg1 is reset to 0 on
- * every pass, so the `arg1 != 0 && state != NULL` back-edge can never be
+ * register forcers.  The retry loop is the same story: soundId is reset to 0 on
+ * every pass, so the `soundId != 0 && state != NULL` back-edge can never be
  * taken. */
-SndState *audio_playSound(ALBank *bank, s16 arg1, u16 arg2, u8 arg3, f32 arg4, u8 arg5, u8 arg6, SndState **arg7) {
+SndState *audio_playSound(ALBank *bank, s16 soundId, u16 volume, u8 pan, f32 pitch, u8 fxMix, u8 fxBus, SndState **owner) {
     SndState *state;
     SndState *result;
     s16 count;
@@ -677,33 +677,33 @@ SndState *audio_playSound(ALBank *bank, s16 arg1, u16 arg2, u8 arg3, f32 arg4, u
 
     result = NULL;
     count = 0;
-    if (arg1 != 0) {
+    if (soundId != 0) {
         do {
-            state = audio_allocSoundState(bank, arg1 - 1);
+            state = audio_allocSoundState(bank, soundId - 1);
             if (state != NULL) {
                 D_8002BA2C->target = (s32)state;
                 event.type = 0x4000;
                 event.msg.unknown1.unk0 = state;
-                state->unk4F = arg3;
-                state->unk44 = arg2;
-                state->pitch = arg4;
-                state->unk50 = arg5;
-                state->unk51 = arg6;
+                state->pan = pan;
+                state->volume = volume;
+                state->pitch = pitch;
+                state->fxMix = fxMix;
+                state->fxBus = fxBus;
                 delta = 0;
                 n_alEvtqPostEvent(&D_8002BA2C->evtq, &event, delta + 1, 2);
                 result = state;
             }
-            arg1 = 0;
-        } while (arg1 != 0 && state != NULL);
+            soundId = 0;
+        } while (soundId != 0 && state != NULL);
         if (result != NULL) {
-            result->unk53 |= 1;
-            result->owner = arg7;
+            result->flags |= 1;
+            result->owner = owner;
             if (count != 0) {
             }
         }
     }
-    if (arg7 != NULL) {
-        *arg7 = result;
+    if (owner != NULL) {
+        *owner = result;
     }
     return result;
 }
@@ -716,7 +716,7 @@ void audio_stopSound(SndState *arg0) {
     if (arg0) {
         event.type = 1024;
         event.msg.unknown1.unk0 = arg0;
-        event.msg.unknown1.unk0->unk53 &= -0x11;
+        event.msg.unknown1.unk0->flags &= -0x11;
         n_alEvtqPostEvent(&D_8002BA2C->evtq, &event, 0, 2);
     }
 }
@@ -732,8 +732,8 @@ void audio_stopSoundsWithFlags(u8 arg0) {
     while (ptr) {
         event.type = 1024;
         event.msg.unknown1.unk0 = ptr;
-        if ((ptr->unk53 & arg0) == arg0) {
-            event.msg.unknown1.unk0->unk53 &= -0x11;
+        if ((ptr->flags & arg0) == arg0) {
+            event.msg.unknown1.unk0->flags &= -0x11;
             n_alEvtqPostEvent(&D_8002BA2C->evtq, &event, 0, 2);
         }
         ptr = ptr->next;

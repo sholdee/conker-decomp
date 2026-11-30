@@ -1171,9 +1171,9 @@ struct DLCommand {
 };
 
 #define IS_RELOCATABLE(cmd) \
-    ((cmd)->opcode == G_VTX || ((cmd)->opcode == (s8)G_MOVEMEM && (cmd)->index == G_MV_MATRIX))
+    ((cmd)->opcode == G_VTX || ((cmd)->opcode == (s8)G_MOVEMEM && (cmd)->index == G_MV_NORMALS))
 
-/* Relocates the vertex and matrix addresses of a display list by `offset` (segmented ones are left alone). */
+/* Relocates the vertex and normals addresses of a display list by `offset` (segmented ones are left alone). */
 void effect_relocateDisplayList(Gfx *dl, s32 offset) {
     s32 i;
     DLCommand *cmd;
@@ -1187,7 +1187,7 @@ void effect_relocateDisplayList(Gfx *dl, s32 offset) {
     }
 }
 
-/* Rebases the vertex and matrix addresses of a display list: drops their segment and adds `base`. */
+/* Rebases the vertex and normals addresses of a display list: drops their segment and adds `base`. */
 void effect_rebaseDisplayList(DLCommand *dl, s32 base) {
     s32 i;
     DLCommand *cmd;

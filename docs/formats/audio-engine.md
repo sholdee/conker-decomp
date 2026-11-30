@@ -187,10 +187,10 @@ CPU side matters: the list is copied before the task goes to the RSP.
 - `music_update` (`tune.c`) returns at once, so the game starts no music. On its 60th call it starts
   one sequence on player 0 with the three calls that `playSequence` makes: `audio_playSequence`,
   `audio_setSeqVolume(0x7FFF)`, `audio_playSeqIfStopped`.
-- `audio_playSound` returns `NULL` and `n_alMainBusPull` clears `D_800E0D80.unk84`, so the lists have no
+- `audio_playSound` returns `NULL` and `n_alMainBusPull` clears `gStreamVoice.playState`, so the lists have no
   sound effect and no MP3 frame (the game tried to start an MP3 track in both runs).
 - `audio_handleFrame` logs for each frame the sample count it read from `AI_LEN_REG` and the output
-  mode flags (`D_800428C0`, `D_800428C1`, `D_800428C4`, `D_800428C6`). It copies the list of the first
+  mode flags (`gOutputSurround`, `gOutputMono`, `gBusStereoReverbs`, `gBusInvertFeeds`). It copies the list of the first
   frames, of 6 frames from the start of the sequence, and then of every power of two and every 50th
   frame.
 
@@ -241,7 +241,7 @@ Other facts from the runs:
 - The audio heap has 976 of 0x3E000 bytes free after `audio_init` on the console. The engine has the
   same, and the test checks the number.
 - The output mode is 4 (surround) from `audio_init` until the game reads its settings. The game set
-  aux bus 1 to a second delay line (`D_800428C4[1]`) in audio frame 1,451 (`levelmusic.c`); the lists
+  aux bus 1 to a second delay line (`gBusStereoReverbs[1]`) in audio frame 1,451 (`levelmusic.c`); the lists
   have 32 to 38 more commands from there, and the engine's lists follow when the script calls
   `setBusReverbMode`.
 - A frame is 736 samples; one of the compared frames was a short one (552).
@@ -285,12 +285,12 @@ clamp idiom, `VRCP`, `MTC2`/`MFC2`, unaligned `LQV`/`LRV`/`SQV`, and DMA with ro
 | audio microcode data (0xB50 bytes) | 0x2C960 | 0x2CCC0 | 0xC760 | 0xBFA0 |
 | audio bank | 0x17 | 0x17 | 0x17 | 0x18 |
 
-US addresses are `rspbootTextStart` and `D_8002C960` of `audiomgr.c:audio_handleFrame`. The others
+US addresses are `rspbootTextStart` and `gAudioUcodeData` of `audiomgr.c:audio_handleFrame`. The others
 are found by structure (`src/audio/locate.ts`): rspboot by its second and third instructions
 (`addi $at, $zero, 0xFC0`; `lw $v0, 0x10($at)`), the data by a zero word followed, at +0x10, by 16
 word-aligned IMEM addresses. Each search has exactly one hit in each ROM.
 
-**The data is 0xB50 bytes.** In the US build `D_8002C960` is the whole rodata slice 0x2C960-0x2D4B0
+**The data is 0xB50 bytes.** In the US build `gAudioUcodeData` is the whole rodata slice 0x2C960-0x2D4B0
 (`conker.us.yaml`), and the same 0xB50 bytes are in all four ROMs, followed by the next microcode's
 text. rspboot loads the first 0x800 (`SP_UCODE_DATA_SIZE`) to DMEM. Nothing in the C names the other
 0x350 bytes. With them cleared, sequences and sounds render the same PCM, so no command of a sequence
@@ -298,7 +298,7 @@ or a sound reads them. They are 16-bit values, and the MP3 commands are the only
 use them; this was not checked.
 
 **The task** (`audio_handleFrame`): `ucode_boot` = rspboot, `ucode` = rspboot + 0xD0, `ucode_data` =
-`D_8002C960`, `ucode_data_size` = 0x800, `data_ptr` = the command list. `ucode_size` is not set:
+`gAudioUcodeData`, `ucode_data_size` = 0x800, `data_ptr` = the command list. `ucode_size` is not set:
 rspboot always copies 0xF80 bytes.
 
 **The text is longer than IMEM.** The data starts with a table of two parts,
@@ -400,7 +400,7 @@ The interpreter runs about 105 million RSP instructions per second. Engine creat
 | debug, ECTS | play with the US C on their own bank, sequences and microcode (the microcode tables are identical). `gMusicInfo` is not found, so sequences play at full volume. Not checked against the prototypes' own audio code. |
 
 ## What remains
-- **MP3 voice in the mix.** `mp3_pullFrame` is a stand-in that returns 0, and `D_800E0D80.unk84`
+- **MP3 voice in the mix.** `mp3_pullFrame` is a stand-in that returns 0, and `gStreamVoice.playState`
   stays 0, so `n_alMainBusPull` never asks for an MP3 frame. A frame's list is the console's only
   while no MP3 track plays (the console check clears the flag for this reason). A sequence can start a track
   (`seqctrl.c` calls `mp3_startTrack`); the engine records these requests in
@@ -422,23 +422,21 @@ The interpreter runs about 105 million RSP instructions per second. Engine creat
 
 See [open-questions.md](open-questions.md#audio-and-voice).
 
-## Rename candidates for the C
-Found while building the engine. None was applied (the C is not changed here).
+## Names in the C
+These names were found while building the engine and are applied in the C: `gAudioUcodeData` (the data of
+the audio microcode, `ucode_data` of the task), `gAudioHeapMemory` (the 0x3E000 bytes of `gAudioHeap`; on the
+console 976 bytes of it stay free), `gStreamVoice` and `StreamVoice.playState` (`n_alMainBusPull` pulls an
+MP3 frame only while it is not 0), the output-mode flags `gOutputSurround`, `gOutputMono` and
+`gOutputNarrowPan` (`audio_setOutputMode` sets one of them for mode 4, 1 and 3; the front end calls it with
+1, 2 or 4), the per-bus `gBusStereoReverbs`, `gBusInvertFeeds` and `gBusReverbModes`
+(`audio_setBusReverbMode`), `MusicInfo.markerCount`, the `SndState` fields `volume`, `envVolume`, `pan`,
+`fxMix`, `fxBus`, `soundIndex`, `flags` and `state`, and the parameters of
+`audio_playSound(bank, soundId, volume, pan, pitch, fxMix, fxBus, owner)`.
 
-| symbol or field | proposed | evidence |
-|---|---|---|
-| `D_8002C960` | `gAudioUcodeData` (SDK style: `n_aspMainDataStart`) | `audiomgr.c:audio_handleFrame` gives it to the task as `ucode_data` with `SP_UCODE_DATA_SIZE`. It starts with the table of the two text parts and the dispatch table of the 16 commands. `conker/audio.h` already comments it as "data of the audio microcode". |
-| `(u8 *)rspbootTextStart + 0xD0` | a symbol `gAudioUcodeText` (SDK style: `n_aspMainTextStart`) at 0x800291A0 | `audio_handleFrame` gives it to the task as `ucode`. The text is 0x1930 bytes (ROM 0x291A0-0x2AAD0), in two parts. |
-| `D_80044B20` | `gAudioHeapMemory` | `seqplayer.c:audio_init`: `alHeapInit(&gAudioHeap, D_80044B20, 0x3E000)`. On the console 976 bytes of it stay free. |
-| `D_800E0D80` | `gMp3Voice` | The `StreamVoice` that `mp3voice.c:mp3_initVoice` sets up and `n_mainbus.c:n_alMainBusPull` mixes. |
-| `StreamVoice.unk84` | `playState` | `n_alMainBusPull` pulls an MP3 frame only while it is not 0. `mp3player.c` and `mp3frame.c` set it to 2 to 7. In the console runs it became non-zero: the game started a track. |
-| `D_800428C0`, `D_800428C1`, `D_800428C2` | `gOutputSurround`, `gOutputMono`, `gOutputHeadphones` | `outputmode.c:audio_setOutputMode` sets exactly one of them for mode 4, 1 and 3. The front end calls it with 1, 2 or 4. |
-| `D_800428C4[2]`, `D_800428C6[2]` | `gBusSecondDelayLine`, `gBusInvertFeed` (medium) | `outputmode.c:audio_setBusReverbMode`; the comment there gives the meaning from `n_reverb.c`. Observed: when `D_800428C4[1]` became 1, each list gained 32 to 38 commands. |
-| `D_800428C8[2]` (static) | `gBusReverbModes` | `audio_setBusReverbMode` stores the mode last set for each bus and uses it for mode 0. |
-| `MusicInfo.unkC` | `markerCount` | `tune.c:music_updateChannel` passes it to `audio_findSeqLoopMarkers(player, count, 100)` when it is not 0. |
-| `SndState.unk44`, `unk46`, `unk4F`, `unk50`, `unk51` | `volume`, `envVolume`, `pan`, `fxMix`, `fxBus` | The struct's own comments in `n_sndplayer.c`; `SND_VOL` multiplies the first two, and `_n_handleEvent` puts the others into the voice config (`vc.fxBus = state->unk51`). |
-| `audio_playSound(bank, arg1 ... arg7)` | `id, volume, pan, pitch, fxMix, fxBus, handle` | It stores them in the fields above (`state->unk44 = arg2`, `unk4F = arg3`, `pitch = arg4`, `unk50 = arg5`, `unk51 = arg6`); `id` is 1-based (`arg1 - 1` is the sound index). |
-| `gDmaBanks` | `gPendingBanks` (low priority) | `BankState` calls the same list `pendingList`. |
+Still open: the audio task's `ucode` is `(u8 *)rspbootTextStart + 0xD0`, which has no symbol. A symbol
+for it (SDK style: `n_aspMainTextStart`) would be `rspbootTextStart + 0xD0` = 0x100291A0 in the TLB
+view, the same address as `rspbootTextEnd`. The text is 0x1930 bytes (ROM 0x291A0-0x2AAD0), in two parts.
+`gDmaBanks` keeps its name: `audiomgr.c` comments the list as "DMA in flight".
 
 `init_data_VRAM` 0x800290D0 is `rspbootTextStart` (already named in `undefined_syms.us.txt`): the first
 0xD0 bytes of the init data segment are rspboot.

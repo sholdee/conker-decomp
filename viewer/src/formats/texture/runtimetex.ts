@@ -10,7 +10,7 @@
 //     and the expressions select. src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_bindSwapTextures
 //   - attachments: segment 6 from the attachment's hook (src: src/game/Attach/Attachment/attachment.c:attach_draw,
 //     gAttachHooks), and for the models a Tediz holds, attach_hookHeldProp's D_800902D0 / D_800902D4. The
-//     cutscene table D_80090214 (seqevents.c) is left out: the cutscene data, not the model, picks it.
+//     cutscene table gCutsceneAttachTexIds (seqevents.c) is left out: the cutscene data, not the model, picks it.
 //   - levels: the per-level binds of view_buildWorldDisplayList (src/game/View/Projection/projection.c),
 //     the texture animations of prop_animateTexture per object model (src/game/Prop/TextureAnim/textureanim.c:
 //     gTexAnims, looked up for each object model that samples segment 4 or 5), and the tumbling prop
@@ -46,14 +46,14 @@ export interface RuntimeTextureUse {
   src: string;
 }
 
-/** A slot choice from the cutscene attachment table D_80090214 (left out, see the file comment). */
-export const isCutsceneChoice = (from: string): boolean => from.startsWith('D_80090214');
+/** A slot choice from the cutscene attachment table gCutsceneAttachTexIds (left out, see the file comment). */
+export const isCutsceneChoice = (from: string): boolean => from.startsWith('gCutsceneAttachTexIds');
 
 /** The choices of a slot that this model's own state binds (see the file comment). */
 function slotTextures(s: RuntimeSlotInfo): { id: number; from: string }[] {
   if (s.source === 'none') return [];
   const out: { id: number; from: string }[] = [];
-  // src: src/game/Cutscene/SeqEvents/seqevents.c - the cutscene data, not the model, picks D_80090214[n] for an
+  // src: src/game/Cutscene/SeqEvents/seqevents.c - the cutscene data, not the model, picks gCutsceneAttachTexIds[n] for an
   // attachment's seg6Id / seg7Id. That holds for the slot's own pick too: an attachment with no hook id shows
   // the first cutscene choice as its stand-in (formats/model/runtime.ts:attachmentRuntime).
   const push = (id: number | undefined, from: string) => {
@@ -255,10 +255,10 @@ export const CODE_BINDS: CodeBind[] = [
   // hud_loadModel(0xA4, ...); segments 6 and 7 get &D_507 (blink timer below 7) or &D_508
   { bank: 9, index: 0xa4, segs: [6, 7], ids: [0x507, 0x508], src: 'hudoverlay.c:hud_drawModel (gHudCashModel, &D_507 / &D_508)' },
   // src: src/game/Hud/PlayerOverlay/playeroverlay.c:hud_updateWaterSurface (gHudWaterStage.dl from attach_loadModel(0xB9);
-  // tex[0], tex[1] = D_80090258, D_80090264 or D_80090260 by intensity; tex[2], tex[3] = D_8009026C or D_80090270) and
+  // tex[0], tex[1] = gHudWaterTexIdLow, gHudWaterTexIdMid or gHudWaterTexIdHigh by intensity; tex[2], tex[3] = gHudWaterSecondTexIdLow or gHudWaterSecondTexIdHigh) and
   // hud_drawWaterSurface (gSPSegment 6, 7, 10, 11 = tex[0..3])
-  { bank: 9, index: 0xb9, segs: [6, 7], words: [0x80090258, 0x80090264, 0x80090260], src: 'playeroverlay.c:hud_drawWaterSurface (tex[0], tex[1]: D_80090258 / D_80090264 / D_80090260)' },
-  { bank: 9, index: 0xb9, segs: [10, 11], words: [0x8009026c, 0x80090270], src: 'playeroverlay.c:hud_drawWaterSurface (tex[2], tex[3]: D_8009026C / D_80090270)' },
+  { bank: 9, index: 0xb9, segs: [6, 7], words: [0x80090258, 0x80090264, 0x80090260], src: 'playeroverlay.c:hud_drawWaterSurface (tex[0], tex[1]: gHudWaterTexIdLow / gHudWaterTexIdMid / gHudWaterTexIdHigh)' },
+  { bank: 9, index: 0xb9, segs: [10, 11], words: [0x8009026c, 0x80090270], src: 'playeroverlay.c:hud_drawWaterSurface (tex[2], tex[3]: gHudWaterSecondTexIdLow / gHudWaterSecondTexIdHigh)' },
   // src: src/game/Text/AmountText/amounttext.c:text_spawnAmount (params.model = 0xA5, anim_createInstance ->
   // attach_loadModel) and text_preDrawCashModel - particle_bindSegmentTexture(gEffectTextures[0xC3]) on segments 6 and 7
   { bank: 9, index: 0xa5, segs: [6, 7], effects: [0xc3], src: 'amounttext.c:text_preDrawCashModel (particle_bindSegmentTexture(0xC3, 6 / 7))' },

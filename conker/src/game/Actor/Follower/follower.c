@@ -39,7 +39,7 @@ void actor_updateFollower(Actor *self) {
     if (1) {} // matching: splits the block here; without it IDO swaps the owner/state registers
     owner = movement_obj;
     if (gIsMultiplayer != 0) {
-        self->unk66 &= ~0x20;
+        self->drawFlags &= ~0x20;
     }
     mask = self->lifting;
     if (mask != 0) {
@@ -59,7 +59,7 @@ void actor_updateFollower(Actor *self) {
             angle *= 10.0f;
             self->taskint[0] = angle;
             self->taskint[1] = 1;
-            self->unk66 |= 0x20;
+            self->drawFlags |= 0x20;
         }
     }
     actor_updateCommon(self);

@@ -17,7 +17,7 @@ typedef struct {
 typedef struct {
     /* 0x7C */ s32 chimesLeft;
     /* 0x80 */ s32 lastChimeSecond;
-    /* 0x84 */ s32 synced; // time has been set from D_800BE3E4
+    /* 0x84 */ s32 synced; // time has been set from gSavedScore
 } ClockWork;
 
 #define SWING_WORK(obj) ((SwingWork *)&(obj)->touch)
@@ -38,9 +38,9 @@ void prop_updateClock(WorldObject *minuteHand) {
     f32 hourAngle;
 
     oldMinute = minuteHand->moveData.word / 3600 % 60;
-    if (!CLOCK_WORK(minuteHand)->synced && D_800BE3E4 != 0) {
+    if (!CLOCK_WORK(minuteHand)->synced && gSavedScore != 0) {
         CLOCK_WORK(minuteHand)->synced = 1;
-        minuteHand->moveData.word = D_800BE3E4 * 180 % (12 * 60 * 60);
+        minuteHand->moveData.word = gSavedScore * 180 % (12 * 60 * 60);
         minuteHand->moveData.word *= 60; // matching: a separate statement (one expression mismatches)
         oldMinute = minuteHand->moveData.word / 3600 % 60;
     }

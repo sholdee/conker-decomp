@@ -55,7 +55,7 @@ A stream is a run of MPEG audio frames as `mp3_syncFrame` / `mp3_decodeFrame`
    the standard sizes: a frame is `frameSize + paddingBit` bytes in all.
 7. **Cue** (Rare's addition): when the frame's **`copyright` bit** is set, a NUL-terminated string
    follows the frame. `mp3_decodeFrame` reads it a byte at a time into a 0x100-byte stack buffer
-   (no bounds check) and passes it, NUL included, to `D_800E0D80.tagCallback`, which is
+   (no bounds check) and passes it, NUL included, to `gStreamVoice.tagCallback`, which is
    `mp3_pushMessage`: it goes into a 64-byte message ring (`text_ringPush`). The private bit is not
    used.
 
@@ -155,11 +155,11 @@ the next sync byte is not `0xFF`/`0xF3`, so the stream ends there.
 ## The decoder's Huffman tables (bank 0x17 entries 4–6)
 
 `mp3_playStream` loads them the first time a stream starts:
-`D_800E0E20 = rom_loadPath(0, 2, 0x17, 4)`, `D_800E0E24 = …5`, `D_800E0E28 = …6`.
-`mp3_initTables` relocates `D_800E0E20[i] += D_800E0E28` for i = 1..33. `D_800E0E2C` notes that they
+`gMp3HuffTreeRoots = rom_loadPath(0, 2, 0x17, 4)`, `gMp3HuffLookup = …5`, `gMp3HuffTrees = …6`.
+`mp3_initTables` relocates `gMp3HuffTreeRoots[i] += gMp3HuffTrees` for i = 1..33. `gMp3TablesLoaded` notes that they
 are loaded. `mp3_pullFrame` frees them when the stream stops (except on level 0x35).
 
-### 0x17/4: tree offsets (`D_800E0E20`)
+### 0x17/4: tree offsets (`gMp3HuffTreeRoots`)
 
 `s32 treeOffset[34]`, one per Huffman table number (`tableSelect` 0–31, count1 tables A/B = 32/33),
 relative to the tree data, then 8 zero bytes that no loop reads (padding). Entry 0 is 0 and is not
@@ -167,7 +167,7 @@ relocated: `mp3_decodeHuffman` sees a null pointer and zero-fills that region. T
 used by valid MPEG streams) have trees of their own, copies of tables 5 and 15, as in the C list
 `gMp3HuffTables`.
 
-### 0x17/5: 8-bit lookup (`D_800E0E24`)
+### 0x17/5: 8-bit lookup (`gMp3HuffLookup`)
 
 `u8 value[34][256]` then `u8 length[34][256]` (the `+ 0x2200` in `mp3_decodeHuffCode`,
 `game/Audio/Mp3Decoder/mp3huffman.s`). The index is `table * 256 + next 8 bits`. A non-zero length
@@ -176,7 +176,7 @@ zero length means the code is longer than 8 bits. Table 0's rows are zero and ne
 The decoded value has the 256 rows of each table (`HuffTable.fast`: peek, length, x, y); the view
 shows them under "8-bit lookup" and the tables .json has them as `lookup[peek] = [length, x, y]`.
 
-### 0x17/6: trees (`D_800E0E28`)
+### 0x17/6: trees (`gMp3HuffTrees`)
 
 4-byte nodes `{u8 child0, u8 child1, s8 x, s8 y}`. `x == -1` marks an inner node; its children are
 `child0` / `child1` nodes (4 bytes each) after it, for bit 0 / bit 1. Other nodes are leaves
@@ -213,19 +213,14 @@ Special ids: 210 plays without the low-pass filter (`mp3_startTrack`); 125–128
 do not duck the music (`init/Audio/Tune/tune.c`). The text and cutscene decoders can link to
 `t/22/<id>`.
 
-## Rename candidates (C)
+## Names in the C
 
-Proposals only; the C is not changed here.
-
-| symbol | proposed name | evidence |
-|---|---|---|
-| `D_800E0E20` | `gMp3HuffTreeOffsets` | loaded from 0x17/4; `mp3_initTables` relocates entries 1–33 by `D_800E0E28`; `mp3_decodeHuffman` tests entry 0 for null |
-| `D_800E0E24` | `gMp3HuffLookup` | loaded from 0x17/5; `mp3_decodeHuffCode` reads the value at `+idx` and the length at `+0x2200 + idx` |
-| `D_800E0E28` | `gMp3HuffTrees` | loaded from 0x17/6; the tree nodes `mp3_decodeHuffCode` walks |
-| `D_800E0E2C` | `gMp3TablesLoaded` | set to 1 by `mp3_playStream` before it allocates `gMp3Pow43Buffer` and loads the three tables; cleared when an allocation or load fails and when `mp3_pullFrame` frees them |
-| `StreamVoice.unk84` (`D_800E0D80`) | `state` | the play state machine (`mp3_getPlayState` returns it: 0 idle, 1 running, 2 paused, 5 opening, …) |
-| `Mp3Decoder.copyright` | keep, comment "a cue string follows the frame" | `mp3_decodeFrame` reads the NUL-terminated cue when it is set; every copyright frame in the ROMs has a cue |
-| `D_800E0D80` | `gStreamVoice` | the one `StreamVoice` instance (`mp3player.c`) |
+The names below come from this format work and are applied in the C: `gMp3HuffTreeRoots` (0x17/4: the
+Huffman tree pointers, relocated by `mp3_initTables`), `gMp3HuffLookup` (0x17/5), `gMp3HuffTrees` (0x17/6: the
+tree nodes `mp3_decodeHuffCode` walks), `gMp3TablesLoaded`, `gStreamVoice` (the one `StreamVoice`) and
+`StreamVoice.playState` (the play state that `mp3_getPlayState` returns). `Mp3Decoder.copyright` keeps its
+name: when it is set, a NUL-terminated tag string follows the frame, and `mp3_decodeFrame` hands it to
+`StreamVoice.tagCallback`.
 
 ## Open questions
 

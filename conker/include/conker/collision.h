@@ -49,11 +49,12 @@ typedef struct PartDef {
     /* 0x01 */ u8 bone;
     /* 0x02 */ u8 handler;  // child object: its Actor.type (enum ActorType); attachment: ModelAttachment.handler
     /* 0x03 */ u8 type;     // 0: child object (collision_createChildObject), otherwise attach_add
-    /* 0x04 */ u8 unk4;
-    /* 0x05 */ u8 unk5;
-    /* 0x06 */ u8 unk6;
+    /* 0x04 */ u8 modelLoadFlags; // child: Actor.modelLoadFlags; attachment: ModelAttachment.unk15 (never read)
+    /* 0x05 */ u8 unk5;     // child: inheritScale, stored whole in Actor.unk101; attachment: ModelAttachment.unk16
+                           // (4: the bone matrix rescaled to its scale)
+    /* 0x06 */ u8 unk6;     // child: the anim it plays; type 2: the anim set (ModelAttachment.animBank); type 1: unused
     /* 0x07 */ u8 flags;    // the attachment's flags
-    /* 0x08 */ u16 data[3]; // the attachment's ownerStates
+    /* 0x08 */ u16 ownerStates[3]; // the attachment's ownerStates
     /* 0x0E */ u8 parentSet; // the attachment's parentSet
     /* 0x0F */ u8 parentMtx; // the attachment's parentMtx
 } PartDef;

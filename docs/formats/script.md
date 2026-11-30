@@ -45,7 +45,7 @@ tables.
 
 Registers: `s0` the task, `s1` pc, `s2` BSS (`task + BssOffset`), `s3` data (`task + DataOffset`),
 `s4` frame pointer, `s5` stack pointer. The stack is `D_800D3860`, 0x1800 bytes, used from
-`+0x17FC` downwards. `D_800D3848` is the *result* register, `D_800D3844` counts the words pushed for a
+`+0x17FC` downwards. `gScriptResult` is the *result* register, `D_800D3844` counts the words pushed for a
 call.
 
 **Instruction word** (`u16` at pc):
@@ -224,7 +224,7 @@ is itself a `RomTableEntry` table (offsets relative to the file, bit 31 of `info
 - `script_areResourceDepsLoaded` makes a row selectable when every dependency's done bit is set, and
   returns `dependencies[0]` and `unk0[0]`. `save_startListSelection` (`frontend.c`) starts
   `dependencies[0]` at its manifest level and spawn point and sets `unk0[0]` as player stat 9 and
-  `D_800BE3E4` (the score).
+  `gSavedScore` (the score).
 - The slot count of each category matches `D_800AB804` (`frontend.c`, rows per category) on US, EU and
   debug (not checked on ECTS).
 - The gaps between blocks are zero fill (8-byte alignment).

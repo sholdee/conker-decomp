@@ -21,7 +21,7 @@ From the store order in `save_writeSlot` (and `save_readFile`), one 0x80-byte fi
 | 0x22 | 9 | `gSeenTextBits` |
 | 0x2B | 1 | `gCheckpointLevel` |
 | 0x2C | 1 | `gCheckpointSpawn` |
-| 0x2D | 2 | `D_800BE3E4` (score) |
+| 0x2D | 2 | `gSavedScore` (score) |
 | 0x2F | 4 | `gPlayTime` (seconds) |
 | 0x33 | 69 | each level's `gPlayedCutscenes` entry, MSB first, in `gSaveEntryBits[i]` bits |
 

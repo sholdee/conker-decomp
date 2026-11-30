@@ -128,7 +128,7 @@ every byte of the file, with a mip chain when one is needed.
    +0x800) or CI4 (palette at +0x400), with an RGBA16 TLUT (other mode `0x08AC0F`). The size tells the two
    apart: 0xA00 bytes or 0x420 bytes. The table is found by its shape: pointers to the 20-byte arrays just
    before it, 7 of them or more (the largest count that has the shape). This also gives the VRAM base of `.data` for EU, debug and ECTS. `env_drawSkyFace` draws six
-   more tiles in set 1, face 2, rows 4-6 of columns 2-3 once `D_800DBEAC` is set: `&D_1673[col * 3 + row - 10]`.
+   more tiles in set 1, face 2, rows 4-6 of columns 2-3 once `gSkyReplaceTiles` is set: `&D_1673[col * 3 + row - 10]`.
 4. **Display lists** in retail banks 01, 03, 04, 06, 09, 10 and 11 (matched by `asset.bank` in every version), and the static `Gfx` lists in
    `.data`. `n64/gbi.ts` follows the RDP texture state through every 8-byte aligned command, and rejects
    commands whose reserved bits are set. These commands are used: `G_SETTIMG`, `G_SETTILE`, `G_LOADBLOCK`,
@@ -156,10 +156,10 @@ every byte of the file, with a mip chain when one is needed.
      as a taller image). Without that check the segment's other materials, drawn while other code binds other
      textures, would give wrong readings;
    - attachments, segment 6: the hook's textures (`attach.ts`), and `D_800902D0` / `D_800902D4` for the models
-     a Tediz holds. The cutscene table `D_80090214` is left out (`seqevents.c`: a part-set event sets
-     `att->seg6Id` / `seg7Id` to `D_80090214[texture]`; the cutscene data, not the model, picks the attachment).
+     a Tediz holds. The cutscene table `gCutsceneAttachTexIds` is left out (`seqevents.c`: a part-set event sets
+     `att->seg6Id` / `seg7Id` to `gCutsceneAttachTexIds[texture]`; the cutscene data, not the model, picks the attachment).
      That includes the stand-in an attachment with no hook id shows (the first cutscene choice): it is not
-     evidence either. A test checks that no segment-bound evidence cites `D_80090214`;
+     evidence either. A test checks that no segment-bound evidence cites `gCutsceneAttachTexIds`;
    - levels: the per-level binds (`level.ts`), the tumbling prop, and per **object model**: its own `gTexAnims`
      row (`prop_animateTexture`: a frame on segment 4, its 16-colour palette on 5), and texture 0x2C1 / 0x1C0 on
      segment 4 with the last 0x200 bytes on 5 for the level models that run behaviour 37
@@ -167,8 +167,8 @@ every byte of the file, with a mip chain when one is needed.
    - bank 9 models whose segments the HUD and text code bind (`CODE_BINDS`): the clock (0xBA, segments 1-4 =
      `&D_11AD + digit`, `playeroverlay.c:hud_drawClock`), the cash model (0xA4, segments 6 and 7 = `&D_507` or
      `&D_508`, `hudoverlay.c:hud_drawModel`), the underwater surface (0xB9, `hud_updateWaterSurface` /
-     `hud_drawWaterSurface`: segments 6 and 7 = `D_80090258`, `D_80090264` or `D_80090260`, segments 10 and 11 =
-     `D_8009026C` or `D_80090270`, by intensity) and the cash amount effect (0xA5,
+     `hud_drawWaterSurface`: segments 6 and 7 = `gHudWaterTexIdLow`, `gHudWaterTexIdMid` or `gHudWaterTexIdHigh`, segments 10 and 11 =
+     `gHudWaterSecondTexIdLow` or `gHudWaterSecondTexIdHigh`, by intensity) and the cash amount effect (0xA5,
      `amounttext.c:text_preDrawCashModel`: `particle_bindSegmentTexture(0xC3, 6 / 7)`, the first id of
      `gEffectTextures[0xC3]`). These walk the file with `n64/texwalk.ts` and read each load from the segment
      (`dlEvidence` with a bound texture). EU numbers bank 9 as US does; the debug prototype has these four
@@ -211,7 +211,7 @@ every byte of the file, with a mip chain when one is needed.
    - *Cutscene part sets.* Event 0xD actions 2 and 3 call `attach_find(obj, value + 1, 0)`. That call returns
      the newest attachment of the part set. `collision_createPartSet` adds the parts in order, and `attach_add`
      puts each one at the head of `gAttachments`. The event sets `seg6Id` or `seg7Id` of that attachment to
-     `D_80090214[u.partSet.texture]`. The index is not bounded: 5 and 6 read `D_80090228` and `D_8009022C`.
+     `gCutsceneAttachTexIds[u.partSet.texture]`. The index is not bounded: 5 and 6 read `gAttachCashLowTexId` and `gAttachCashHighTexId`.
      `attach_draw` binds the id to segment 6 or 7 of that bank 9 model. `gPartSets` is found in `.data` by its
      shape (US 0x80086CC4). It is not found on debug and ECTS, so they get no part-set readings. The US picks
      are these. t/6/4/9 picks indices 0 and 3 for set 74 (model 0x2F). t/6/6/38 and t/6/20/4 pick indices 5
@@ -225,7 +225,7 @@ every byte of the file, with a mip chain when one is needed.
      Kind `dl`. A sweep of every bank finds no other list that ends with a load pending
      (`test/texture-evidence-named.test.ts`).
    - *Load statuses* (US and EU: the proofs are about the US code, and EU has the same readers, see "The census
-     on EU"). `D_80090214[1, 2]`: only
+     on EU"). `gCutsceneAttachTexIds[1, 2]`: only
      `seqevents.c` reads the table, and no part-set event of a cutscene file picks these entries.
      `partSetPicks` reads every event list. `D_800917BC[7]` (0x14D-0x153): the array is static in
      `texturetables.c`, no code reads it, and no `.data` word points into it. The `gTexAnims` frame lists
@@ -379,7 +379,7 @@ or `named.ts` proves it. All of them but the 10 character texture-table entries 
 | HUD and front-end id range (0x7E4-0x7E6, 0x820-0x821, 0x82C-0x82E, 0x875, 0x879-0x87A, 0x87D-0x87F, 0x883, 0x898-0x899, 0x8A9, 0x8AD, 0x8AF, 0x98A-0x9B1) | 60 | 224,256 | Never loaded. No `hud_drawSprite` call reaches the ids, and no HUD table of debug or ECTS names them. No test reads their format. They are dropped HUD art. |
 | twins that are read in two ways (0x6CD-0x6CE, 0x6D3, 0x755, 0xA7F, 0xDDA-0xDDE) | 10 | 20,992 | Never loaded. A prototype ROM reads byte-identical copies in two ways, so `twins.ts` gives no reading and a doubt. The structure test reads 0x6D3, 0xDDE as CI8 64x32. With the doubt, that reading is shown and not counted (2 textures, 5,120 bytes). |
 | character texture-table entries that no tile reads (0x3B0, 0x792, 0x7B5, 0xC1D, 0x1006, 0x1109, 0x11F7, 0x1E25, 0x1E34, 0x1E37) | 10 | 14,528 | Loaded or loadable, and no draw fits: see "Character texture-table entries" below. The structure test reads 0x7B5 as CI8 48x44. That reading is shown and not counted (2,624 bytes), because the game loads the file. These are the only US textures that are neither decoded nor identified. |
-| cutscene part-set textures that no event picks, `D_80090214[1, 2]` (0x1065, 0x1064) | 2 | 3,072 | Never loaded (`named.ts`): only `seqevents.c` reads the table, and the cutscene files pick indices 0, 3, 4, 5 and 6. No test reads their format. |
+| cutscene part-set textures that no event picks, `gCutsceneAttachTexIds[1, 2]` (0x1065, 0x1064) | 2 | 3,072 | Never loaded (`named.ts`): only `seqevents.c` reads the table, and the cutscene files pick indices 0, 3, 4, 5 and 6. No test reads their format. |
 | `D_800917BC[2]` (0x14F) | 1 | 2,080 | Never loaded (`named.ts`): no code reads the static array. The structure test reads the six other entries as CI4 64x64 and abstains on this one. |
 | one-byte files (0x40B, 0x40C, 0xBF6, 0xFB2) | 4 | 4 | Never loaded. Each holds one zero byte, so there are no texels to decode. A possible class is `placeholder`: an empty pool slot. |
 | other | 130 | 427,616 | Never loaded. No `texturetables.c` word, no link-time constant and no display list names them. Their sizes fit no structure test. |
@@ -468,7 +468,7 @@ no asm source names it, and no code takes a pointer to it. `CALL_SITES` lists th
     `level_loadModels` walks models 0-3, and `level_spawnObjects` walks the others. The exact walk leaves out
     one aligned hit in vertex data (0x59 in `t/4/58`).
 - Every s32 word of `texturetables.c`. The code reads those ids by name, through `TextureDesc.addr`, through
-  frame lists and through pointer tables. The cutscene part-set index `D_80090214[texture]` is read for each
+  frame lists and through pointer tables. The cutscene part-set index `gCutsceneAttachTexIds[texture]` is read for each
   event of bank 6.
 - The link-time constants (`&D_xxx` and their arithmetic) and `gHudDigitTextures`. `hud_drawClock` loads
   `&D_11AD + value % 10`. C's `%` keeps the sign of `value`, but `gHudClockTime` is never negative
@@ -575,7 +575,7 @@ ROMs and the linker map (`src/gen/map.us.ts`). `src/core/codemap.ts` and `test/c
   `particle_bindSegmentTexture` and `text_parseFormat`, the EU code has the same calls, function by function, and no
   `.data` word or code pair builds their address in either build.
 - **The paths.** Each function of the load paths (the callers of those functions, and every function that reads one
-  of the census's tables: `gTextureRomSizes`, `gExpansionPak`, `D_80090214`, `gHudSprite`, `gHudDigitTextures`,
+  of the census's tables: `gTextureRomSizes`, `gExpansionPak`, `gCutsceneAttachTexIds`, `gHudSprite`, `gHudDigitTextures`,
   `gSkyTextureSets`, `gHudImagePanelSprite`, `D_800917B8` and `D_800917BC[7]`, `gPlaceValues` with the HUD menu
   statics after it, `gHudIcons`) is the US function relinked: every difference is a call to the EU copy of the
   callee, the EU address of the same data, or a texture id moved past the insert. The exceptions are the six
@@ -606,7 +606,7 @@ The EU code differences on the load paths (`EU_CODE_CHANGES`; the test counts th
 | `hud_drawRadar` | one alignment `nop` less | none |
 | `func_151EBB50` | PAL frame counts (240, 300, 540, 600 become 200, 250, 450, 500), one branch reordered | the same four `hud_drawSprite` calls with `&D_89C` and `&D_85D` |
 | `hud_drawMenuOverlay` | one more test: on menu 0, stop 1, a new EU byte (0x800902A8) skips the stop image | fewer draws; the same calls and the same `gMenuStopImages` |
-| `cutscene_handleEvent1` | PAL time conversions, another order of the event switch | the two `D_80090214[u.partSet.texture]` loads, the 12 instructions before each and the 8 after it are unchanged |
+| `cutscene_handleEvent1` | PAL time conversions, another order of the event switch | the two `gCutsceneAttachTexIds[u.partSet.texture]` loads, the 12 instructions before each and the 8 after it are unchanged |
 
 So the census reads each EU source from the EU ROM: the EU display lists, the EU unit words, the EU cutscene
 files, the code constants moved past the insert, the EU HUD tables (`gHudDigitTextures` just before
@@ -736,8 +736,8 @@ in it). The icon index of `text_drawQueue`: the bounds that the US census takes 
 prototype code, so the set counts every record a u8 index reaches (above). What a bound needs is in
 [open-questions.md](open-questions.md). The 16-bit ids of the two structs that the
 code fills from tables (`att->seg6Id` and `seg7Id`, the HUD water stage): the stores to offsets 0x18 and 0x1A
-that load a `.data` word are the counterparts of the US ones (`D_80090214`, `D_80090228`, `D_800902BC`,
-`D_800902D0`, `D_800902FC`, `D_80090274`); the others store positions, colours and sizes of other structs. The HUD
+that load a `.data` word are the counterparts of the US ones (`gCutsceneAttachTexIds`, `gAttachCashLowTexId`, `gAttachCycleTexIds`,
+`D_800902D0`, `gAttachToggleTexIds`, `gBeamFrameTexIds`); the others store positions, colours and sizes of other structs. The HUD
 water stage ids are the low halves (`lhu`) of `.data` words whose high halves are 0, in `hud_updateWaterSurface`
 (debug 0x15090A2C-0x15090AC4, ECTS 0x1508D0CC-0x1508D164), as on US. The clock: the prototypes keep the nine
 ids below their `&D_11AD` reachable (`value % 10` from -9 to 9). The US proof that `gHudClockTime` is never negative
@@ -909,7 +909,7 @@ them. The other 43 files (on US) are never loaded. Among them are the six files 
 `sprite_freeTypeTextures` never passes an unpacked file to `boot_decompress`. The decoder still shows every file. The
 frames that are drawn are `frameCount` (one fewer with flag 0x10), except that `sprite_scatterParticles87`, `…8` and
 `…33` replace the slot's count (87, 8 and 33), and their anim callbacks then clamp the phase (`sprite_animFadeOffset`
-to frame 6, `func_1517B7A8` to frame 5, `sprite_animHop` to frame 4).
+to frame 6, `sprite_animHoldFrame3` to frame 5, `sprite_animHop` to frame 4).
 
 ### ECTS files 17 and 18
 

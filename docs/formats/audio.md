@@ -208,7 +208,7 @@ What the two unnamed handlers do (`seqctrl.c`, C names `func_10019F98` and `func
   only while that byte is 0x40 or more, and the largest value of the bus sets the bus's output gain
   (`26755 / sqrt(max − 0x3E)`, or `65536 / (max − 0x3E)` below 7).
 - **0x41** sets bit 7 of the channel's `fxmix` (0x5B sets the low 7 bits and calls it). In `n_env.c` that bit goes
-  into bit 0 of `em_dryamt` only while surround output is on (`D_800428C0`, set by `audio_setOutputMode` mode 4):
+  into bit 0 of `em_dryamt` only while surround output is on (`gOutputSurround`, set by `audio_setOutputMode` mode 4):
   the voice's dry signal is phase-inverted (`n_aSetVolume` gets the odd `dryamt`). In stereo, mono and headphones
   the bit does nothing.
 

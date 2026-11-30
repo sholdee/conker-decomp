@@ -217,7 +217,7 @@ for (const v of ALL) {
       // The signature searches agree with the addresses the linker map (US) or versions.ts (the others) gives.
       const bySig = locateFixedFont(ex.game, { ...ex.version, symbols: {} });
       expect(bySig).toEqual(a.inData);
-      expect(ex.version.dataVram + a.inData!.start).toBe(ex.version.symbols.D_80084930);
+      expect(ex.version.dataVram + a.inData!.start).toBe(ex.version.symbols.gFixedFontTexture);
       const icons = locateTextIcons(ex.game, ex.version)!;
       expect(locateTextIcons(ex.game, { ...ex.version, symbols: {} })!.map((i) => i.at)).toEqual(icons.map((i) => i.at));
       expect(ex.version.dataVram + icons[0].at).toBe(ex.version.symbols.D_800915DC);

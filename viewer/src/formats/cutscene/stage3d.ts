@@ -439,11 +439,11 @@ export class CutsceneStage3D {
       // Actions 2 and 3 set the textures of the set's first attachment (attach_find(obj, set, 0)).
       for (const [set, i] of act.seg6) {
         const p = [...r.parts].reverse().find((q) => q.set === set && q.kind === 'attachment');
-        if (p) p.seg6 = `D_80090214[${i}]`;
+        if (p) p.seg6 = `gCutsceneAttachTexIds[${i}]`;
       }
       for (const [set, i] of act.seg7) {
         const p = [...r.parts].reverse().find((q) => q.set === set && q.kind === 'attachment');
-        if (p) p.seg7 = `D_80090214[${i}]`;
+        if (p) p.seg7 = `gCutsceneAttachTexIds[${i}]`;
       }
       pr.resolved = r;
       m.hiddenBones = r.ownerHiddenBones;

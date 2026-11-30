@@ -14,7 +14,7 @@ f32 gContextTextScreenY;
 f32 gContextTextAngle;
 u8 gContextSoundNext;
 u8 gContextSoundCount;
-u16 *gContextSounds;          // sound effects voiced while the text types out
+u16 *gContextSounds;          // MP3 track ids played one per page (0 = none)
 static TriggerZone *gContextTextZone; /* zone to disable once the text box closes */
 
 #include "conker/actor.h"
@@ -106,7 +106,7 @@ s32 text_isAvailable(s32 textId) {
     return FALSE;
 }
 
-/* Plays the next of the current text's sound effects. */
+/* Plays the next of the current text's MP3 tracks (id 0: none). */
 void text_playNextSound(void) {
     s32 sound;
 
@@ -119,7 +119,7 @@ void text_playNextSound(void) {
     }
 }
 
-/* Text-box callback (TextBoxConfig.callback): voices the next sound effect on event 0x20. */
+/* Text-box callback (TextBoxConfig.callback): plays the next page's MP3 track when a page is shown (event 0x20, TEXTBOX_STATE_SHOW). */
 void text_soundCallback(TextBoxConfig *config, s32 page, s32 event) {
     if (event == 0x20) {
         text_playNextSound();

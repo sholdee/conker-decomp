@@ -118,7 +118,7 @@ export interface StageActor {
   eyes: StageEye[];
   /**
    * Part sets: the spawn record's (collision_spawnObject: collision_createPartSet(obj, spawn->partSet, 1.0f, 0)) and
-   * the type 0xD events of its tracks (seqevents.c: action 0 create, 1 remove, 2 seg6Id, 3 seg7Id = D_80090214[texture]).
+   * the type 0xD events of its tracks (seqevents.c: action 0 create, 1 remove, 2 seg6Id, 3 seg7Id = gCutsceneAttachTexIds[texture]).
    */
   partSets: { initial: number[]; events: StagePartEvent[] };
   notes: string[];
@@ -568,7 +568,7 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
 /**
  * The part sets an actor has at cutscene tick `t`: its spawn record's set from the start (tick `start`), then the
  * type 0xD events up to `t` in time order. `created` is the tick each set was made (the clock of its animated
- * parts); `seg6` / `seg7` the D_80090214 index actions 2 and 3 set on the set's first attachment (attach_find(obj,
+ * parts); `seg6` / `seg7` the gCutsceneAttachTexIds index actions 2 and 3 set on the set's first attachment (attach_find(obj,
  * set, 0)). collision_createPartSet makes nothing new for a set the actor has (attach_add returns NULL for the same
  * owner, set and model).
  */

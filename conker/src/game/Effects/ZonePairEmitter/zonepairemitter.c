@@ -39,7 +39,7 @@ void effect_onBulletImpactZones(s32 x, s32 y, s32 z) {
 
 /* Per-frame update: while moving, spins the rotation (wrapping each angle), applies gravity and
  * velocity (moveX..moveZ, gravity in param) to the position and counts alpha down as a lifetime
- * until inactive; kind 0xC props also get two assets of D_80090204 row touch.i.a passed to texture_addBinding. */
+ * until inactive; kind 0xC props also get two assets of gTumblingPropTexIds row touch.i.a passed to texture_addBinding. */
 void effect_updateTumblingProp(WorldObject *prop) {
     s32 pad[4]; // matching: unused frame space above size
     s32 size;
@@ -95,7 +95,7 @@ void effect_updateTumblingProp(WorldObject *prop) {
     if ((prop->modelId & ~0x8000) == 0xC) {
         // matching: a for (i = 0; i < 2; i++) form (slots i * 2 + 4, i * 2 + 5) grows the frame by 8;
         // the original steps the asset pointer and both slot numbers separately
-        asset = D_80090204[prop->touch.i.a];
+        asset = gTumblingPropTexIds[prop->touch.i.a];
         slot = 4;
         nextSlot = 5;
         do {

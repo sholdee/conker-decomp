@@ -8,13 +8,13 @@
 //     expressions, not the cutscene data.
 //  2. Cutscene part-set textures. seqevents.c (event type 0xD, actions 2 and 3) sets seg6Id / seg7Id of the
 //     part set's attachment (attach_find(obj, set, 0): the last attachment part, attach_add puts each new one at
-//     the head of gAttachments) to D_80090214[texture]; attach_draw binds it to segment 6 / 7 of that bank 9
-//     model. runtimetex.ts leaves D_80090214 out of the generic slot binds, because only the cutscene data picks
+//     the head of gAttachments) to gCutsceneAttachTexIds[texture]; attach_draw binds it to segment 6 / 7 of that bank 9
+//     model. runtimetex.ts leaves gCutsceneAttachTexIds out of the generic slot binds, because only the cutscene data picks
 //     an entry; here each entry is taken only with the event that picks it.
 //  3. The swarm model pair. swarm_loadModelPair(8) (modelslots.c) gives slot 9 the display list of slot 8, so
 //     slot 9's second display list (a material-only list: loads, tile, G_ENDDL) is drawn by slot 8's list.
 //
-// Load statuses (no reading): the D_80090214 entries that no cutscene event picks, and D_800917BC[7], which no
+// Load statuses (no reading): the gCutsceneAttachTexIds entries that no cutscene event picks, and D_800917BC[7], which no
 // code or data reads. Both stay guessed: a format needs evidence of its own.
 
 import type { Explorer } from '../../../core/explorer.ts';
@@ -150,7 +150,7 @@ export interface CutsceneBind {
   /** 'eye': event 9 (texture-table entry `index` of the actor's model); 'partset': event 0xD, actions 2 / 3. */
   kind: 'eye' | 'partset';
   seg: number;
-  /** eye: the texture-table index; partset: the D_80090214 index (u.partSet.texture). */
+  /** eye: the texture-table index; partset: the gCutsceneAttachTexIds index (u.partSet.texture). */
   index: number;
   /** partset: the part set (1-based, event value + 1). */
   set?: number;
@@ -243,8 +243,8 @@ function findCutsceneBinds(ex: Explorer, tables: GameTables, models: Map<string,
           const tex = decodeModel(ex, model, models)?.textures?.[e.value];
           out.push({ cutscene: a.id, track: t, kind: 'eye', seg: 6 + eye, index: e.value, model, id: tex?.id, table: tex && tex.width && tex.height ? { w: tex.width, h: tex.height } : undefined });
         } else if (e.type === 13 && (e.a4 === 2 || e.a4 === 3)) {
-          // src: seqevents.c - att = attach_find(obj, event->value + 1, 0); action 2: att->seg6Id = D_80090214[texture],
-          // action 3: att->seg7Id (the index is not bounded: 5 and 6 read D_80090228 and D_8009022C).
+          // src: seqevents.c - att = attach_find(obj, event->value + 1, 0); action 2: att->seg6Id = gCutsceneAttachTexIds[texture],
+          // action 3: att->seg7Id (the index is not bounded: 5 and 6 read gAttachCashLowTexId and gAttachCashHighTexId).
           const set = e.value + 1;
           const parts = partSets?.sets[set - 1];
           // attach_find returns the newest attachment of the set: collision_createPartSet adds the parts in order
@@ -280,7 +280,7 @@ function cutsceneReadings(ctx: EvidenceCtx): Reading[] {
       const why =
         b.kind === 'eye'
           ? `${b.cutscene} track ${b.track}: eye ${b.seg - 6} = texture table ${b.index} (seqevents.c event 9, Actor.eyeCode = value + 10; actor_bindSwapTextures)`
-          : `${b.cutscene} track ${b.track}: part set ${b.set} seg${b.seg}Id = D_80090214[${b.index}] (seqevents.c event 0xD, action ${b.seg === 6 ? 2 : 3}; attach_draw)`;
+          : `${b.cutscene} track ${b.track}: part set ${b.set} seg${b.seg}Id = gCutsceneAttachTexIds[${b.index}] (seqevents.c event 0xD, action ${b.seg === 6 ? 2 : 3}; attach_draw)`;
       out.push({ id: b.id, kind: 'dl-runtime', src: `${b.model} segment ${b.seg} (cutscene ${why})`, info: r.info, note: r.note });
     }
   }
@@ -369,7 +369,7 @@ function pointersInto(ex: Explorer, vram: number, bytes: number): number {
 }
 
 /**
- * The D_80090214 indices that any part-set event of any cutscene file picks (event 0xD, actions 2 and 3:
+ * The gCutsceneAttachTexIds indices that any part-set event of any cutscene file picks (event 0xD, actions 2 and 3:
  * u.partSet.texture). Every event list of every file counts, also the lists past numTracks and the events whose
  * part set this module cannot resolve: for a never-loaded proof the set must not be too small.
  */
@@ -391,7 +391,7 @@ export function partSetPicks(ex: Explorer): Set<number> {
 
 function statuses(ctx: EvidenceCtx): LoadStatus[] {
   const out: LoadStatus[] = [];
-  // The proofs below are about the US code (the decomp): which functions read D_80090214 and D_800917BC. EU has the
+  // The proofs below are about the US code (the decomp): which functions read gCutsceneAttachTexIds and D_800917BC. EU has the
   // same readers (the US functions relinked: test/texture-evidence-census-eu.test.ts). The prototypes have no
   // decomp to check that against, so they get no status.
   const v = ctx.ex.version.id;
@@ -407,7 +407,7 @@ function statuses(ctx: EvidenceCtx): LoadStatus[] {
     const why = reach.get(id);
     return why?.size === 1 && why.has(unitWordWhy(vram));
   };
-  // D_80090214: only seqevents.c reads it (event 0xD actions 2 / 3, index u.partSet.texture).
+  // gCutsceneAttachTexIds: only seqevents.c reads it (event 0xD actions 2 / 3, index u.partSet.texture).
   const picked = partSetPicks(ctx.ex);
   for (let k = 0; k < 5; k++) {
     const id = textureWord(ctx.tables, D_80090214_US + k * 4);
@@ -416,8 +416,8 @@ function statuses(ctx: EvidenceCtx): LoadStatus[] {
       id,
       status: 'never-loaded',
       proof:
-        `D_80090214[${k}] is the only texturetables.c word that names it, and no other source of ids gives it (census.ts); only seqevents.c reads D_80090214 (event 0xD actions 2 and 3, ` +
-        `att->seg6Id / seg7Id = D_80090214[u.partSet.texture])${eu}, and no event of the ${new Set([...picked]).size ? 'cutscene files picks it (they pick ' + [...picked].sort((a, b) => a - b).join(', ') + ')' : 'cutscene files picks any'}`,
+        `gCutsceneAttachTexIds[${k}] is the only texturetables.c word that names it, and no other source of ids gives it (census.ts); only seqevents.c reads gCutsceneAttachTexIds (event 0xD actions 2 and 3, ` +
+        `att->seg6Id / seg7Id = gCutsceneAttachTexIds[u.partSet.texture])${eu}, and no event of the ${new Set([...picked]).size ? 'cutscene files picks it (they pick ' + [...picked].sort((a, b) => a - b).join(', ') + ')' : 'cutscene files picks any'}`,
     });
   }
   // D_800917BC[7]: static in texturetables.c (a data-only unit), after D_800917B8 = the dino arena's UV wobble texture.

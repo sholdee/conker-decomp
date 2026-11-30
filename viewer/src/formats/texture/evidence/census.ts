@@ -85,7 +85,7 @@ export const EU_CODE_CHANGES: { fn: string; differ: number; what: string; path: 
     fn: 'cutscene_handleEvent1',
     differ: 83,
     what: 'two time conversions use the PAL frame rate (a shift-and-add sequence instead of a multu), and the compiler orders the compare chain of the event switch differently',
-    path: 'the two D_80090214[u.partSet.texture] loads of event 0xD and the instructions around them are unchanged (the test checks them)',
+    path: 'the two gCutsceneAttachTexIds[u.partSet.texture] loads of event 0xD and the instructions around them are unchanged (the test checks them)',
   },
 ];
 
@@ -99,7 +99,7 @@ export type Provenance =
   | 'sky' // gSkyTextureSets[set][face] + tile
   | 'model-textures' // gModelTextures: the ObjTexture table of a bank 1 model
   | 'bank1d' // the u16 id list of bank 1D (hud_drawImagePanel)
-  | 'cutscene'; // D_80090214[event->u.partSet.texture] (seqevents.c), the index from the cutscene files
+  | 'cutscene'; // gCutsceneAttachTexIds[event->u.partSet.texture] (seqevents.c), the index from the cutscene files
 
 /**
  * One call of texture_getAddress or texture_resolveDl. `at` is the C source; `via` the provenance of the id.
@@ -128,8 +128,8 @@ export const EXPANSION_PAK_DEAD =
 export const CALL_SITES: CallSite[] = [
   { at: 'Attach/AttachModel/attachmodel.c:attach_loadModelDl', arg: 'texture_resolveDl((Gfx *)ret->dlists, ...): the bank 9 model, scanned from its display-list table', via: ['dl'] },
   { at: 'Attach/Attachment/attachment.c:attach_loadModel', arg: 'texture_resolveDl((*dlists)[i], ...): each display list of a bank 9 model', via: ['dl'] },
-  { at: 'Attach/Attachment/attachment.c:attach_draw', arg: 'att->seg6Id, att->seg7Id: D_80090228, D_8009022C, D_800902BC[step], D_800902D0, D_800902D4, D_800902FC[k], D_80090298[6, 7, 27, 28], D_80090274[frame] (texturescroll.c, modelbeam.c), D_80090214[texture] (seqevents.c)', via: ['unit', 'cutscene'] },
-  { at: 'Actor/KillRespawn/killrespawn.c:func_1507DB6C', arg: '&D_D0F', via: ['const'] },
+  { at: 'Attach/Attachment/attachment.c:attach_draw', arg: 'att->seg6Id, att->seg7Id: gAttachCashLowTexId, gAttachCashHighTexId, gAttachCycleTexIds[step], D_800902D0, D_800902D4, gAttachToggleTexIds[k], D_80090298[6, 7, 27, 28], gBeamFrameTexIds[frame] (texturescroll.c, modelbeam.c), gCutsceneAttachTexIds[texture] (seqevents.c)', via: ['unit', 'cutscene'] },
+  { at: 'Actor/KillRespawn/killrespawn.c:actor_drawEliminatedSquare', arg: '&D_D0F', via: ['const'] },
   { at: 'Collision/MapBackground/mapbackground.c:collision_initMapBackground', arg: 'gSkyTextureSets[skyTextureSet][0] + i, i < 360', via: [], dead: EXPANSION_PAK_DEAD },
   { at: 'Effects/BounceRecords/bouncerecords.c:effect_bindBounceRecordFrames', arg: 'gBounceRecordFrameTables (D_80090230, D_80090244)', via: ['unit'] },
   { at: 'Effects/DynModel/dynmodel.c:effect_newDynModel', arg: 'texture_resolveDl(obj->displayList): desc->assetTable is 9 at every caller', via: ['dl'] },
@@ -137,12 +137,12 @@ export const CALL_SITES: CallSite[] = [
   { at: 'Effects/MaterialScroll/materialscroll.c:effect_bindMaterialTextures', arg: 'D_80090324[8], D_80090324[9 + gLevelTexFrame] (past the 5 words: D_80090338.. of the unit)', via: ['unit'] },
   { at: 'Effects/RingEffect/ringeffect.c', arg: '*(s32 *)gEffectTextures[67].addr', via: ['unit'] },
   { at: 'Effects/TintedObject/tintedobject.c:effect_bindAnimatedTextures', arg: 'gTexAnimFrameTables (D_80090230, D_80090244)', via: ['unit'] },
-  { at: 'Effects/ZonePairEmitter/zonepairemitter.c', arg: 'D_80090204[a][0..1]', via: ['unit'] },
+  { at: 'Effects/ZonePairEmitter/zonepairemitter.c', arg: 'gTumblingPropTexIds[a][0..1]', via: ['unit'] },
   { at: 'Env/Sky/sky.c:env_drawSkyFace', arg: 'colIdx * nRows + firstTex + rowIdx (a face of gSkyTextureSets), or &D_1673[colIdx * 3 + rowIdx - 10]', via: ['sky', 'const'] },
   { at: 'Hud/HudOverlay/hudoverlay.c', arg: '&D_D14, &D_D16 (+1), &D_D10 (+1, +2), &D_843, &D_887, &D_888, &D_7FB, &D_507, &D_508, gHudDigitTextures[digit]; the preloads &D_7D3, &D_7D4, &D_7FC (+1), &D_7F1, &D_7F2, &D_82F, &D_830, &D_80E (+1)', via: ['const'] },
   { at: 'Hud/HudOverlay/hudoverlay.c:hud_drawSprite', arg: 'sprite->texId + frame, then texId++ after each tile of a file of at most 0x1000 bytes: every caller with its sprite, grid and frame is in hudSpriteCalls (gHudSprite), UNIT_HUD_SPRITES and bank 1D', via: ['hud-sprite', 'bank1d'] },
   { at: 'Hud/HudOverlay/hudoverlay.c:hud_initCodeEntry', arg: 'texture_resolveDl(gCodeEntryKeys[j].dl): bank 9 models 0x1C5..0x1E2', via: ['dl'] },
-  { at: 'Hud/PlayerOverlay/playeroverlay.c', arg: 'D_80091840.addr, gHudWaterStage.tex[0..3] (D_80090258, D_80090260, D_80090264, D_8009026C, D_80090270)', via: ['unit'] },
+  { at: 'Hud/PlayerOverlay/playeroverlay.c', arg: 'D_80091840.addr, gHudWaterStage.tex[0..3] (gHudWaterTexIdLow, gHudWaterTexIdHigh, gHudWaterTexIdMid, gHudWaterSecondTexIdLow, gHudWaterSecondTexIdHigh)', via: ['unit'] },
   { at: 'Hud/PlayerOverlay/playeroverlay.c', arg: '&D_D16 + sheet (sheet 0, 1), &D_D14, &D_D13, &D_CF1, &D_CF2 (+1), &D_11AD + value % 10', via: ['const'] },
   { at: 'Level/LevelObjects/levelobjects.c:level_spawnObjects', arg: 'texture_resolveDl(obj->displayList): a bank 3 model, or a model of the bank 4 level file (gLevelModels)', via: ['dl'] },
   { at: 'Level/LevelModels/levelmodels.c:level_loadModels', arg: 'texture_resolveDl(gLevelDisplayLists[i]): models 0-3 of the bank 4 level file; gLevelAssetLists[n] (D_8009016C, D_80090184, D_800901C4, D_80090150)', via: ['dl', 'unit'] },
@@ -164,7 +164,7 @@ export const CALL_SITES: CallSite[] = [
 
 /** The link-time id constants of the C, US values. src: the CALL_SITES with 'const'. */
 const CONST_IDS: [number, string][] = [
-  [0xd0f, 'killrespawn.c:func_1507DB6C (&D_D0F)'],
+  [0xd0f, 'killrespawn.c:actor_drawEliminatedSquare (&D_D0F)'],
   ...[0xd14, 0xd16, 0xd17, 0xd10, 0xd11, 0xd12, 0x843, 0x887, 0x888, 0x7fb, 0x507, 0x508].map((id): [number, string] => [id, 'hudoverlay.c (code constant)']),
   ...[0x7d3, 0x7d4, 0x7fc, 0x7fd, 0x7f1, 0x7f2, 0x82f, 0x830, 0x80e, 0x80f].map((id): [number, string] => [id, 'hudoverlay.c (preload of the menu textures)']),
   ...[0xd13, 0xcf1, 0xcf2, 0xcf3].map((id): [number, string] => [id, 'playeroverlay.c (code constant)']),
@@ -255,7 +255,7 @@ const HUD_SPRITE_CONST_CALLS: HudSpriteCall[] = [
 ];
 
 /** US .data addresses. src: conker/build/conker.us.map */
-const US = { gHudDigitTextures: 0x80090074, gPlaceValues: 0x8009009c, D_80090214: 0x80090214, unit: 0x80090150 };
+const US = { gHudDigitTextures: 0x80090074, gPlaceValues: 0x8009009c, gCutsceneAttachTexIds: 0x80090214, unit: 0x80090150 };
 
 /** gHudDigitTextures ends where gPlaceValues starts (hudoverlay.c .data). */
 export const US_DIGITS_BEFORE_PLACE_VALUES = US.gPlaceValues - US.gHudDigitTextures;
@@ -448,7 +448,7 @@ export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
     // 'unit': every s32 word of texturetables.c. The code reads ids from it by name, through TextureDesc.addr (an id
     // or a pointer to an id list in the unit) and through tables of pointers to its TextureDescs.
     for (let o = unitAt; o + 4 <= unitAt + TEXTURE_TABLES_SIZE && o + 4 <= d.length; o += 4) add(u32(d, o), unitWordWhy(US.unit + o - unitAt));
-    // 'cutscene': seqevents.c reads D_80090214[event->u.partSet.texture] (an s8) for part-set events 2 and 3; the
+    // 'cutscene': seqevents.c reads gCutsceneAttachTexIds[event->u.partSet.texture] (an s8) for part-set events 2 and 3; the
     // index can leave the 5 words, so read the word each event of bank 6 selects.
     for (const a of ex.assets.values()) {
       if (a.bank !== 0x06 || !a.path) continue;
@@ -469,8 +469,8 @@ export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
         for (const e of list ?? []) {
           // src: include/structs.h SeqEvent u.partSet {s8 action @4; s8 texture @5}, type 0xD
           if (e.type !== 0xd || (e.a4 !== 2 && e.a4 !== 3)) continue;
-          const o = unitAt + (US.D_80090214 - US.unit) + e.a5 * 4;
-          if (o >= 0 && o + 4 <= d.length) add(u32(d, o), `cutscene: ${a.id} part-set event, D_80090214[${e.a5}]`);
+          const o = unitAt + (US.gCutsceneAttachTexIds - US.unit) + e.a5 * 4;
+          if (o >= 0 && o + 4 <= d.length) add(u32(d, o), `cutscene: ${a.id} part-set event, gCutsceneAttachTexIds[${e.a5}]`);
         }
     }
   }

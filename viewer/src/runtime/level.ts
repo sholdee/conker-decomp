@@ -51,7 +51,7 @@ export function readLevelHeader(b: Uint8Array): LevelHeaderInfo | undefined {
  * src: src/game/Cutscene/Sequence/sequence.c:cutscene_loadMicrocodes
  *   ucode = gLevelHeader->ucode; if (ucode >= 2) { ucode -= 2; altOffset = 0; } else altOffset = 4;
  *   gUcodeText is entry `ucode`, gAltUcodeText entry `ucode + altOffset`.
- * (D_800BEB98 == 1 would add 2, the same microcodes with near clipping; no code sets it.)
+ * (gUcodeNearClip == 1 would add 2, the same microcodes with near clipping; no code sets it.)
  * src: src/game/View/Projection/projection.c:view_buildWorldDisplayList (gStartWithMainUcode = 0 after
  *      the level lists), src/game/Game/MainLoop/mainloop.c:game_processMessage (DL_LOAD_UCODE(gUcodeText))
  * US: every level has ucode 0 (F3DEX.NoN and F3DEXBG.NoN) except 14, 38 and 52 (1: F3DEXBS.NoN and

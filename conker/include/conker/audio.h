@@ -84,7 +84,7 @@ void audio_stopSeq(u8 player);
 void audio_pauseSeq(u8 player);
 extern ALBank *gSoundBank; // sound bank
 extern ALHeap gAudioHeap;  // audio heap
-extern u8 D_80044B20[];    // the audio heap's memory, 0x3E000 bytes from 0x80044B20 (linker-defined, past the init .bss)
+extern u8 gAudioHeapMemory[];    // the audio heap's memory, 0x3E000 bytes from 0x80044B20 (linker-defined, past the init .bss)
 
 /* init/Audio/AudioMgr/audiomgr.c */
 void audio_createAudioMgr(SynDriverConfig *config, OSPri priority, AudioMgrConfig *amConfig);
@@ -105,7 +105,7 @@ void audio_releaseRawBanks(void);
 extern s32 gReleaseRawBanksPending;
 
 /* The .rodata slice at 0x2C960 of conker.us.yaml (no C file); audiomgr.c points the audio tasks at it. */
-extern u8 D_8002C960[]; /* data of the audio microcode */
+extern u8 gAudioUcodeData[]; /* data of the audio microcode */
 
 /* libultra/audio/n_seqplayer.c to libultra/audio/n_resample.c are Rare's copies of the n_audio library (sequence player, event queue,
  * synthesizer, reverb, envelope mixer, resampler, loader). Like libultra, they are declared by the SDK headers
@@ -119,21 +119,22 @@ void audio_clearMixSelectors(void);
 void audio_updateMix(void);
 
 /* init/Audio/OutputMode/outputmode.c */
-void audio_setOutputMode(u8 arg0);
-void audio_setBusReverbMode(s32 arg0, u32 arg1);
-/* Output-mode flags (libultra/audio/n_env.c reads them): C0 = stereo/headphone, C1 = mono, C2 = headphone. */
-extern u8 D_800428C0;
-extern u8 D_800428C1;
-extern u8 D_800428C2;
-extern u8 D_800428C4[2];
-extern u8 D_800428C6[2];
+void audio_setOutputMode(u8 mode);
+void audio_setBusReverbMode(s32 bus, u32 mode);
+/* Output-mode flags (libultra/audio/n_env.c reads them): gOutputSurround: mode 4 (surround: anti-phase dry/wet bits and
+ * bus feeds), gOutputMono: mode 1 (mono: pans centred), gOutputNarrowPan: mode 3 (pan range halved). */
+extern u8 gOutputSurround;
+extern u8 gOutputMono;
+extern u8 gOutputNarrowPan;
+extern u8 gBusStereoReverbs[2];
+extern u8 gBusInvertFeeds[2];
 
 /* libultra/audio/n_env.c */
 extern s16 n_eqpower[128]; /* n_eqpower: equal-power pan curve */
 
 /* libultra/audio/n_sndplayer.c */
 s32  audio_getSoundPlayState(SndState **arg0);
-SndState *audio_playSound(ALBank *bank, s16 arg1, u16 arg2, u8 arg3, f32 arg4, u8 arg5, u8 arg6, SndState **arg7);
+SndState *audio_playSound(ALBank *bank, s16 soundId, u16 volume, u8 pan, f32 pitch, u8 fxMix, u8 fxBus, SndState **owner);
 void audio_stopSound(SndState *arg0);
 void audio_stopAllSounds(void);
 void audio_stopLoopingSounds(void);

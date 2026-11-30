@@ -142,7 +142,7 @@ pick the colour: white, light yellow, dark grey.
   bank 0x16 entry `t/22/<value>`. Two US ids (120, 157) point at empty entries.
 - Sounds: types 6 and 10 call `sound_addDynamicSound(value, …)` at the track position.
 - Music: type 8 action 0 calls `music_playTune(value)`.
-- Textures: part-set actions 2 and 3 pick a texture id from `D_80090214`
+- Textures: part-set actions 2 and 3 pick a texture id from `gCutsceneAttachTexIds`
   (`{0x1063, 0x1065, 0x1064, 0x1066, 0x1C0C}`, `game/Texture/TextureTables/texturetables.c`).
 - Levels: command 0x44 changes to level `unk4`.
 - Text boxes: command 0x65 kinds 17, 18 and 21 show text `unk6` of the same file.
@@ -377,7 +377,7 @@ The commands are steps in time (`StageWorld`); the view lists the active ones un
 ### Part sets
 An actor has its spawn record's part set from the start (`collision_spawnObject`), and the type 0xD events of its
 tracks create (action 0) and remove (action 1) sets, or set `seg6Id` / `seg7Id` of a set's first attachment to
-`D_80090214[texture]` (actions 2 and 3). `StageActor.partSets` holds both; `stage.ts:activePartSets` gives the sets at a
+`gCutsceneAttachTexIds[texture]` (actions 2 and 3). `StageActor.partSets` holds both; `stage.ts:activePartSets` gives the sets at a
 tick and the tick each was created. Each frame the stage resolves them for the anim the actor plays
 (`runtime/attachments.ts`, with `gCutsceneStates[0] == 1`: the water and weapon hooks keep their parts) and poses
 them on the actor's bone matrices (`formats/partsets/pose.ts`): a held prop takes its anim from the actor's and its

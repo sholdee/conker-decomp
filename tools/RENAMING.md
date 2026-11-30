@@ -119,8 +119,8 @@ The first pass named about two thirds of the functions. The second pass covers t
 ## The viewer's audio engine names game symbols
 Conker Explorer compiles the game's audio C to WebAssembly (`viewer/scripts/build-wasm.sh`,
 `docs/formats/audio-engine.md`). Its shims and wrapper units in `viewer/wasm/` name game symbols and
-struct fields, for example `gSoundBank`, `n_syn`, `gAudioHeap`, `gSeqPlayers`, `gSeqFile`, `D_80044B20`,
-`D_8002C960`, `D_800E0D80` and `WaveTable.unk14`. The sha1 of the ROM does not cover these files.
+struct fields, for example `gSoundBank`, `n_syn`, `gAudioHeap`, `gSeqPlayers`, `gSeqFile`, `gAudioHeapMemory`,
+`gAudioUcodeData`, `gStreamVoice` and `WaveTable.unk14`. The sha1 of the ROM does not cover these files.
 - **Symbols.** `tools/rename.py` also rewrites `viewer/wasm/**`, `viewer/scripts/build-wasm.sh` and
   `viewer/scripts/acmd-console.ts`, so a rename of an exported symbol or a static keeps the shims
   correct.

@@ -281,7 +281,7 @@ s32 collision_spawnObject(SpawnRecord *spawn, s32 spawnIdx, s32 arg2, s32 arg3, 
         gZoneCursorEnabled = 1;
     }
     obj->family = spawn->family;
-    obj->unk66 = spawn->unk10;
+    obj->drawFlags = spawn->drawFlags;
     obj->ambientColor[0] = 120;
     obj->ambientColor[1] = 120;
     obj->ambientColor[2] = 120;
@@ -315,7 +315,7 @@ s32 collision_spawnObject(SpawnRecord *spawn, s32 spawnIdx, s32 arg2, s32 arg3, 
         func_150829D8(obj);
         collision_applyCharacterVariant(obj, player_getStat(idx, 1));
     }
-    if (((obj->unk66 & 0xC) == 8) || ((obj->unk66 & 0xC) == 0xC)) {
+    if (((obj->drawFlags & 0xC) == 8) || ((obj->drawFlags & 0xC) == 0xC)) {
         collision_allocActorLights(obj);
     } else {
         obj->ambients = NULL;
@@ -342,7 +342,7 @@ s32 collision_spawnObject(SpawnRecord *spawn, s32 spawnIdx, s32 arg2, s32 arg3, 
         }
     }
     if (level == LEVEL_FRONTEND) {
-        obj->unk66 &= ~0x20;
+        obj->drawFlags &= ~0x20;
     }
     effect_spawnAttachments(obj);
     model = collision_getModelId(obj);
@@ -488,10 +488,10 @@ void *collision_createPartSet(Actor *parent, s32 setId, f32 speed, s32 lifetime)
     parts = gPartSets[setId].parts;
     for (i = 0; i < gPartSets[setId].count; i++) {
         if (parts[i].type == 0) {
-            ret = collision_createChildObject(parent, parts[i].bone, parts[i].model, 0, parts[i].handler, parts[i].unk4, parts[i].unk5, parts[i].unk6, speed);
+            ret = collision_createChildObject(parent, parts[i].bone, parts[i].model, 0, parts[i].handler, parts[i].modelLoadFlags, parts[i].unk5, parts[i].unk6, speed);
         } else {
-            ret = attach_add(parent, parts[i].model, parts[i].bone, parts[i].flags, parts[i].unk4, parts[i].unk5, lifetime, setId + 1, parts[i].handler,
-                                parts[i].data, (parts[i].type == 2) ? parts[i].unk6 : -1, parts[i].parentSet, parts[i].parentMtx);
+            ret = attach_add(parent, parts[i].model, parts[i].bone, parts[i].flags, parts[i].modelLoadFlags, parts[i].unk5, lifetime, setId + 1, parts[i].handler,
+                                parts[i].ownerStates, (parts[i].type == 2) ? parts[i].unk6 : -1, parts[i].parentSet, parts[i].parentMtx);
         }
     }
     return ret;
@@ -596,8 +596,8 @@ void collision_applyModelDefaults(Actor *obj, s32 modelId, SpawnRecord *spawn) {
         obj->bouncePercent = def->bouncePercent;
         obj->impactSound = def->impactSound;
         obj->drawtype = def->drawType;
-        obj->swapTexture[0] = def->eyeDefault[0];
-        obj->swapTexture[1] = def->eyeDefault[1];
+        obj->swapTexture[0] = def->swapTextureDefault[0];
+        obj->swapTexture[1] = def->swapTextureDefault[1];
         obj->shadow_size = def->shadowSize;
         if (def->subModelCount != 0) {
             obj->modelIds = gSubModelLists[def->subModelList];
@@ -633,10 +633,10 @@ Actor *collision_createChildObject(Actor *parent, s32 baseMtx, s32 modelId, s32 
     obj->basemtx = baseMtx;
     obj->noBlobShadow = 1;
     obj->character_type = modelId;
-    obj->unk66 = parent->unk66;
-    obj->unk66 &= ~0x10;
-    // matching: a no-op |= 0 (a constant flag field upstream) keeps the reload of unk66
-    obj->unk66 |= 0;
+    obj->drawFlags = parent->drawFlags;
+    obj->drawFlags &= ~0x10;
+    // matching: a no-op |= 0 (a constant flag field upstream) keeps the reload of drawFlags
+    obj->drawFlags |= 0;
     obj->ambientColor[0] = parent->ambientColor[0];
     obj->ambientColor[1] = parent->ambientColor[1];
     obj->ambientColor[2] = parent->ambientColor[1];
@@ -762,7 +762,7 @@ s32 collision_findSlotBySpawnIndex(s32 id) {
 }
 
 /* Sets up obj's two data pointers for its model'th model: shared with gModelData[id] or private
-   copies, depending on the owning spawn record's mode (unk10 & 3). Returns 1 if an allocation failed. */
+   copies, depending on the owning spawn record's mode (drawFlags & 3). Returns 1 if an allocation failed. */
 s32 collision_initModelData(Actor *obj, s32 model) {
     u8 *slot;
     SpawnRecord *spawn;
@@ -782,7 +782,7 @@ s32 collision_initModelData(Actor *obj, s32 model) {
         spawn = obj->listpos_ptr;
     }
     id = obj->modelIds[model];
-    mode = (spawn != NULL) ? (spawn->unk10 & 3) : 0;
+    mode = (spawn != NULL) ? (spawn->drawFlags & 3) : 0;
     if (id == MODEL_CONKER) {
         mode = 2;
     }

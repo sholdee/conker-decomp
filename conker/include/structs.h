@@ -26,6 +26,10 @@ union ActorMsg;
   uw -> unsigned word (u16)
 */
 
+/* The game's graphics microcode loads the vertex normals with G_MOVEMEM index 14 (64 bytes to DMEM 0x510;
+ * docs/formats/displaylist.md, section 2). The SDK's gbi.h calls this index G_MV_MATRIX. */
+#define G_MV_NORMALS 14
+
 /* Three-float vector: positions, directions, velocities, scales. */
 typedef struct Vec3f {
     /* 0x0 */ f32 x;
@@ -262,7 +266,8 @@ typedef struct LevelHeader {
     /* 0x22 */ u8  pad22[7];
     /* 0x29 */ u8  tintPreset;      // index into gTintPresets (level_initTintWaves)
     /* 0x2A */ u8  flags;           // bit 0 checked by init/Audio/MixSelector/mixselector
-    /* 0x2B */ u8  ucode;           // game/Cutscene/Sequence/sequence
+    /* 0x2B */ u8  ucode;           // cutscene_loadMicrocodes: 0 = gUcodeRomTable entries 0 + 4 (main + alt task), 1 = entries
+                                    // 1 + 5, 2/3 = entry 0/1 for both tasks (gUcodeNearClip adds 2 to the entry)
     /* 0x2C */ LevelMusic music;
     /* 0x3A */ s16 fogStart;        // copied to gFogPresets[0].fogStart
     /* 0x3C */ s16 unk3C;
@@ -447,7 +452,7 @@ typedef struct ModelDef {
     /* 0x38 */ u8  extraModelCount;
     /* 0x39 */ u8  unk39;
     /* 0x3A */ u8  aimHalfWidth;    // aim side points along the aim bone's x axis
-    /* 0x3B */ u8  eyeDefault[2];   // default Actor.swapTexture[0..1]
+    /* 0x3B */ u8  swapTextureDefault[2]; // default Actor.swapTexture[0..1]
     /* 0x3D */ u8  pad3D;
     /* 0x3E */ u16 cullDistance;    // actor_updateCulling: out of the view, the actor still counts as in view while
                                     // view_testCylinderInView's distance is at most this (0 = Actor.bodyRadius, 1 = 0, else this * scale_xz)
@@ -711,7 +716,7 @@ typedef struct SpawnRecord {
     /* 0x0D */ u8  intelwalk;
     /* 0x0E */ u8  unkE;         // low nibble: starting energy; 0x80: no fall damage (actor_landNonPlayer)
     /* 0x0F */ u8  turnRate;     // the spawned actor's moveTurnRate and faceTurnRate
-    /* 0x10 */ u8  unk10;
+    /* 0x10 */ u8  drawFlags;    // copied to Actor.drawFlags; bits 0-1: the model data mode (collision_initModelData)
     /* 0x11 */ u8  family;
     /* 0x12 */ u8  unk12;
     /* 0x13 */ u8  attachedObject; // packed Actor.attachedObject: bit 7 -> 0x8000, low 7 bits the object
@@ -761,10 +766,10 @@ typedef struct MatchState {
     /* 0x20A */ u8  pad20A[2];
 } MatchState; // size 0x20C
 
-/* Text resource loaded by rom_loadPathTable: the text, then the sound effects voiced one per word. */
+/* Text resource loaded by rom_loadPathTable: the text, then the MP3 track ids (bank 0x16, see mp3_startTrack) played one per page. */
 typedef struct TextResource {
     /* 0x0 */ char *text;
-    /* 0x4 */ s32 unk4;
+    /* 0x4 */ s32 textSize;   /* in bytes */
     /* 0x8 */ u16 *sounds;
     /* 0xC */ u32 soundsSize; /* in bytes */
 } TextResource;
@@ -946,7 +951,7 @@ typedef struct ModelAttachment {
     /* 0x22 */ s16 rotZ;
     /* 0x24 */ Gfx **dlists;
     /* 0x28 */ void *vtx[2];          // segment 1 data, one per frame buffer
-    /* 0x30 */ s32 unk30;
+    /* 0x30 */ s32 normals;           // the model's vertex normals (AttachModelHeader.normals)
     /* 0x34 */ Mtx *mtx;              // two matrices, one per frame buffer
     /* 0x38 */ s32 hookState;         // per-model hook state (F4890 flash: frames left)
     /* 0x3C */ s32 hookState2;        // per-model hook state (F4890 flash: brightness 0..255)
@@ -1271,7 +1276,7 @@ struct Actor {
     /* 0x062 */ s16 texScrollSpeed;
     /* 0x064 */ s8  eventWaitTimer;
     /* 0x065 */ u8  attach_char;
-    /* 0x066 */ u8  unk66;      // flags
+    /* 0x066 */ u8  drawFlags;  // &0xC light mode, 0x10 no blob shadow, 0x20 never culled, 0x80 not in the inside test (from SpawnRecord.drawFlags)
     /* 0x067 */ u8  pad67;
     /* 0x068 */ u8  swapTexture[2]; // texture bound to segments 10 and 11 (actor_bindSwapTextures)
     /* 0x06A */ u8  eyeClosed[2]; // per eye, toggled by blinking
@@ -1658,7 +1663,9 @@ struct WorldObject {
     /* 0x60 */ f32 spinX;            // rotation this frame (degrees)
     /* 0x64 */ f32 spinY;
     /* 0x68 */ f32 spinZ;
-    /* 0x6C */ u16 effectFlags;
+    /* 0x6C */ u16 effectFlags;      // gfx_drawObject: 1 = prop_emptyDrawEffectAngled at angle u, else 0x10 = the same at
+                                     // touch.floor.unk7C, else 0x20 = prop_emptyDrawEffect; 0x100: zone culling applies
+                                     // (zone_isPointHiddenFromView); 0x200: effect_setScrolledTileSizes
     /* 0x6E */ u8 inactive;          // 1: not updated (finished or removed), no floor probe
     /* 0x6F */ u8 viewFlags;         // bits 0-3: visible in view N, 0x40: update this frame, 0x80: hidden
     /* 0x70 */ u8 state;             // 1: vertices transformed into per-frame copies, 2: drawn by gfx_copyDlCulled,
@@ -1694,8 +1701,8 @@ struct WorldObject {
     /* 0x92 */ u8 contactNonPlayers;  // nonzero: onContact also runs for actors that are not players (ObjectBehavior)
     /* 0x93 */ u8 pad93;
     /* 0x94 */ Shadow *shadow;       // created and freed by gfx_updateObjectShadows
-    /* 0x98 */ s32 unk98;            // with unk9C, passed by address to zone_isPointHiddenFromView
-    /* 0x9C */ s32 unk9C;
+    /* 0x98 */ s32 unk98;            // passed by address to zone_isPointHiddenFromView (which does not use it)
+    /* 0x9C */ s32 normals;          // the model's vertex normals (ModelAsset.normals)
 }; // size 0xA0
 
 /* Camera command playback state (Camera.cmdState, at 0x6CC). */
@@ -2180,7 +2187,7 @@ typedef struct {
 /* Summary of one of the three save files the player can pick. */
 typedef struct SaveSlotInfo {
     /* 0x00 */ s32 playTime;   /* gPlayTime, in seconds */
-    /* 0x04 */ u32 score;      /* D_800BE3E4, the player's score as saved */
+    /* 0x04 */ u32 score;      /* gSavedScore, the player's score as saved */
     /* 0x08 */ s32 sequence;   /* incremented on every save, -1 when the slot is empty */
     /* 0x0C */ u8 checkpointLevel; /* gCheckpointLevel */
     /* 0x0D */ u8 flagCount;   /* number of bits set in the 27 bytes at gTaskDoneBits */
@@ -2420,7 +2427,7 @@ typedef struct PointLightGfx {
     /* 0x08 */ s8 dir[3];
     /* 0x0B */ u8 padB;
     /* 0x0C */ u8 radius;
-    /* 0x0D */ u8 padD[0x13];
+    /* 0x0D */ u8 padD[0x13];       // the microcode writes the rotated light direction at 0x18 (docs/formats/gfx-ucode.md)
     /* 0x20 */ s16 pos[4];
     /* 0x28 */ s16 pos2[4];
 } PointLightGfx;
@@ -2549,7 +2556,7 @@ typedef struct RopeSpawn {
     /* 0x21 */ u8 pad21[3];
 } RopeSpawn; /* size 0x24 */
 
-/* The streaming music player's voice (D_800E0D80; set up by game/Audio/Mp3Voice/mp3voice, run by
+/* The streaming music player's voice (gStreamVoice; set up by game/Audio/Mp3Voice/mp3voice, run by
  * game/Audio/Mp3Player/mp3player). It carries its own copy of the libaudio envmixer parameter block
  * at the offsets N_PVoice uses for em_state onwards (pan at 0x0C, volume at 0x0E, cvolL/cvolR,
  * the two rate pairs, the two targets), and from 0x30 a low-pass filter laid out as LowPass is up
@@ -2592,7 +2599,7 @@ typedef struct StreamVoice {
     /* 0x78 */ s32  unk78;          // the DMEM state slot, stepped by 0x24 per block
     /* 0x7C */ s32 (*read)(s32 handle, void *dst, s32 size, s32 seekPos); // Mp3ReadFn
     /* 0x80 */ void (*tagCallback)(s32, void *, s32); // gets each MP3 frame's copyright tag
-    /* 0x84 */ s32  unk84;          // player state: 1 running, 2/6 paused, 3 stopping, 4/5 opening, 7 resuming
+    /* 0x84 */ s32  playState;      // player state: 1 running, 2/6 paused, 3 stopping, 4/5 opening, 7 resuming
     /* 0x88 */ s32  unk88;          // target volume
     /* 0x8C */ u8   pad8C[0x4];
     /* 0x90 */ u32  unk90;          // ramp length in samples
@@ -3519,7 +3526,8 @@ typedef struct {
 
 /* One 8-byte cutscene script event (gSeqEventTracks[scene][track][i]). Each track starts with a 4-event
    header: [0].value is the track's start time, [1].value its end time, [2].value (track 0) the scene
-   length or -9999. An event with type 0 and delta 0 is a time marker: value is the absolute time.
+   length or -9999; [3] is never read (callers pass &events[3], as in cutscene_findEvent, and the walk starts at [4]).
+   An event with type 0 and delta 0 is a time marker: value is the absolute time.
    game/Cutscene/SeqEvents/seqevents.c dispatches the other types (cutscene_dispatchEvent). */
 typedef struct {
     /* 0x0 */ s8 type;
@@ -3555,7 +3563,8 @@ typedef struct {
         } sound;     /* types 6 (plays to its end) and 10 (stops at its end event or the scene's end) */
         struct {
             /* 0x4 */ s8 action;  /* 0 open, 1 release, else close */
-            /* 0x5 */ s8 unk5;    /* open: colour index; release: remove now; close: close now (not after the page) */
+            /* 0x5 */ s8 unk5;    /* open: colour index; release: remove now; close: != 0: text_closeBoxNow (adds
+                                  TEXTBOX_SKIP_ANIM), 0: text_closeBoxAfterPage */
             /* 0x6 */ s16 closeColor; /* close: colour index + 1 to switch to; 0 = keep */
         } subtitle;  /* types 7, 0xE, 0xF, 0x10, 0x12 (one per gTextLanguage); `value` indexes gSeqTextLists */
         struct {
@@ -3582,7 +3591,7 @@ typedef struct {
         } face;      /* type 0xC */
         struct {
             /* 0x4 */ s8 action;  /* 0 create, 1 remove, 2 set seg6Id, 3 set seg7Id */
-            /* 0x5 */ s8 texture; /* actions 2 and 3: index into D_80090214 (texture ids) */
+            /* 0x5 */ s8 texture; /* actions 2 and 3: index into gCutsceneAttachTexIds (texture ids) */
             /* 0x6 */ s16 unk6;
         } partSet;   /* type 0xD */
         struct {
@@ -3660,8 +3669,8 @@ typedef struct AttachModelHeader {
     /* 0x04 */ u32 dlistsSize;  // size of the table in bytes
     /* 0x08 */ void *bones;      // bone table (16-byte entries), kept in AnimInstance.bones
     /* 0x0C */ u32 bonesSize;    // size of the bone table in bytes (>> 4: the number of parts)
-    /* 0x10 */ s32 unk10;
-    /* 0x14 */ s32 unk14;
+    /* 0x10 */ s32 normals;      // the vertex normals (G_MOVEMEM 14), handed out by attach_loadModel
+    /* 0x14 */ s32 normalsSize;  // size of the normals in bytes
     /* 0x18 */ u8 data[1];      // vertex data, up to the display list table
 } AttachModelHeader;
 
@@ -3671,8 +3680,8 @@ typedef struct AttachModelHeader {
 typedef struct ModelAsset {
     /* 0x00 */ Gfx *displayList; // also marks the end of the vertices
     /* 0x04 */ s32 unk4;
-    /* 0x08 */ s32 unk8;         // rebased
-    /* 0x0C */ s32 unkC;
+    /* 0x08 */ s32 normals;      // the vertex normals (rebased)
+    /* 0x0C */ s32 normalsSize;
     /* 0x10 */ s32 *materials;   // per-triangle collision materials (rebased)
     /* 0x14 */ s32 unk14;
     /* 0x18 */ s32 unk18;

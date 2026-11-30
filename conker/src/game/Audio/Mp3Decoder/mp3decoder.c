@@ -48,7 +48,7 @@ typedef struct {
 
 /* .rodata front-end data, in this order (then the float literals of mp3_initTables) */
 /* The Huffman code tables, by table number (not referenced: the decoder loads its tables at run time,
- * see D_800E0E20); each ends with { 100, 100, 100 }. */
+ * see gMp3HuffTreeRoots); each ends with { 100, 100, 100 }. */
 static const Mp3HuffCode gMp3HuffCodes1[] = { /* table 1 */
     { 0, 0, 1, 0x1 }, { 0, 1, 3, 0x4 }, { 1, 0, 2, 0x2 }, { 1, 1, 3, 0x0 }, { 100, 100, 100, 0x0 },
 };
@@ -798,7 +798,7 @@ s32 mp3_initTables(void) {
         gMp3ImdctWindows[3][i] = sinf((i + 0.5f) * 0.08726646006f);
     }
     for (i = 1; i < 34; i++) {
-        D_800E0E20[i] += (s32)D_800E0E28;
+        gMp3HuffTreeRoots[i] += (s32)gMp3HuffTrees;
     }
     gMp3Pow43 = gMp3Pow43Buffer;
     if (gMp3Pow43 == NULL) {
@@ -1206,7 +1206,7 @@ s32 mp3_decodeHuffman(Mp3Decoder *dec, s32 gr, s32 ch) {
         table = dec->tableSelect[gr][ch][region];
         linbits = gMp3HuffLinbits[table];
         end = regionEnd[region];
-        if (D_800E0E20[table] == 0) {
+        if (gMp3HuffTreeRoots[table] == 0) {
             count = end - line;
             bzero(val, count * sizeof(*val));
             val += count;

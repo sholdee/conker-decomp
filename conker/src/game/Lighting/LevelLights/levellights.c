@@ -62,10 +62,10 @@ void light_applyZone(s32 index) {
     s32 x;
     s32 y;
     s32 z;
-    s32 settings;
-    s32 strength;
-    s32 enabled;
-    s32 duration;
+    s32 radius;
+    s32 lightMask;
+    s32 disabled;
+    s32 group;
     PointLight *light;
     s32 callback;
     ZoneLink *link;
@@ -91,12 +91,12 @@ void light_applyZone(s32 index) {
                     x = zones[index].x;
                     y = zones[index].y;
                     z = zones[index].z;
-                    settings = (zones[index].data2 >> 8) & 0xFF;
-                    strength = (zones[index].data1 >> 24) & 0x7F;
-                    enabled = (zones[index].data1 >> 31) & 1;
+                    radius = (zones[index].data2 >> 8) & 0xFF;
+                    lightMask = (zones[index].data1 >> 24) & 0x7F;
+                    disabled = (zones[index].data1 >> 31) & 1;
                     callback = zones[index].data3 & 0xFFFF;
-                    duration = (zones[index].data3 >> 16) & 0xFFFF;
-                    light = func_1515D5AC(x, y, z, settings, red, green, blue, strength, enabled, duration);
+                    group = (zones[index].data3 >> 16) & 0xFFFF;
+                    light = light_createZonePointLight(x, y, z, radius, red, green, blue, lightMask, disabled, group);
                     if (light != 0 && callback != 0) {
                         light_runCallback(light, callback);
                     }

@@ -12,7 +12,7 @@ and `viewer/src/formats/model/AnimPlayer.tsx` (the player).
 |---|---|
 | The model's anim group leader: the first model of its `gModelAnimGroups` row (5 rows), else the model itself | `model_getAnimGroupLeader` (`game/Model/ModelLoad/modelload.c`) |
 | The anim table: bank 0F [leader] | `model_loadAnimTable` |
-| The model's base character type: the first model of its `gCharacterTypeGroups` row (7 rows, `D_8009D920` .. `D_8009D950`), else the model itself. The loop is the same as `model_getAnimGroupLeader`'s; the table is not | `player_getBaseCharacterType` (`game/Player/SpawnPoint/spawnpoint.c`) |
+| The model's base character type: the first model of its `gCharacterTypeGroups` row (7 rows, `gCharacterTypeGroupConker` .. `gCharacterTypeGroupWasp`), else the model itself. The loop is the same as `model_getAnimGroupLeader`'s; the table is not | `player_getBaseCharacterType` (`game/Player/SpawnPoint/spawnpoint.c`) |
 | The clips: bank 02 [base character type] (`Actor.animBankTable`; `actor_startAnimState` reads the clip from `actor->baseCharacterType`) | `collision_setObjectModel` (`game/Collision/Spawn/spawn.c`), `actor_startAnimState` |
 | Anim id *a* plays the clip whose header is entry `table[a].asset` and whose frames are the next entry. An `asset` of 30000 or more stops the animation and plays nothing | `actor_playAnim`, `actor_startAnimState` (`game/Actor/ActorMotion/actormotion.c`) |
 | The frame count: header[3], or `gLongAnimFrameCounts` / 641 for the 0xFF clips of `MODEL_MIGHTY_POO` and the weasel band | `actor_startAnimState` (`frameCountFor` in `header.ts`) |

@@ -37,7 +37,7 @@ s32 text_findFixedGlyph(u8 ch);
 Gfx *text_drawFixedGlyph(Gfx *gfx, s32 x, s32 y, s32 glyph);
 
 /* The .data slice at 0x2293F0 (asm/data/2293F0.data.s), after game/Text/FixedFont/fixedfont.c's .data */
-extern u8 D_80084930[]; // the 64x128 I4 font texture of text_setupFixedFont
+extern u8 gFixedFontTexture[]; // the 64x128 I4 font texture of text_setupFixedFont
 
 /* game/Text/FontDraw/fontdraw.c */
 void text_getIconSize(s32 glyph, s32 *width, s32 *height, f32 *yOffset, s32 *noCombine, f32 *scale);
@@ -91,7 +91,7 @@ extern f32 gContextTextScreenY;
 extern f32 gContextTextAngle;
 extern u8 gContextSoundNext;
 extern u8 gContextSoundCount;
-extern u16 *gContextSounds; // sound effects voiced while the text types out
+extern u16 *gContextSounds; // MP3 track ids played one per page (0 = none)
 
 /* game/Text/TextBoxCreate/textboxcreate.c */
 extern MessageEntry *D_800DD254; /* message table: text box configs and page texts; nothing sets it */

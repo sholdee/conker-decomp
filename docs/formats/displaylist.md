@@ -83,8 +83,8 @@ for such a vertex).
 The C agrees: the game relocates the address like a vertex address (`model_relocateDisplayList`,
 `src/game/Level/LevelModels/levelmodels.c:level_relocateDl`,
 `src/game/Effects/ObjectList/objectlist.c:effect_relocateDisplayList`), and in every file that has a
-normals section (bank 01: `ModelHeader.unk20`; attachments: `AttachModelHeader.unk10`; model assets:
-`ModelAsset.unk8`) every such address falls inside it (`viewer/test/models.test.ts`).
+normals section (bank 01: `ModelHeader.normals`; attachments: `AttachModelHeader.normals`; model assets:
+`ModelAsset.normals`) every such address falls inside it (`viewer/test/models.test.ts`).
 
 ### 3. Lighting keeps the vertex colour
 
@@ -207,7 +207,7 @@ view shows the game's default state, with controls for the rest: see [runtime.md
 | slot | filled by | default shown |
 |---|---|---|
 | segment 6, 7: eye textures | `actor_bindSwapTextures`: `ModelDef.texture[slot][eye state]`, an index into the model's texture table | eye state 0 |
-| segment 10, 11: swap textures | `actor_bindSwapTextures`: `Actor.swapTexture[0..1]`, set by expressions (`src/game/Face/Expression/expression.c:face_applyExpression`) | `ModelDef.eyeDefault[0..1]` |
+| segment 10, 11: swap textures | `actor_bindSwapTextures`: `Actor.swapTexture[0..1]`, set by expressions (`src/game/Face/Expression/expression.c:face_applyExpression`) | `ModelDef.swapTextureDefault[0..1]` |
 | segment 6, 7 of attachments | `attachment.c`: `texture_getAddress(att->seg6Id / seg7Id)` | none (white) |
 | texture segments of level and object display lists | `src/game/Texture/TextureUse/textureuse.c:texture_emitBindings` and the level effect code (`materialscroll.c`, `tintedobject.c`, `bouncerecords.c`, `flaglights.c`) | none (white) |
 | segment 3: matrices | `src/game/Anim/BoneMatrices/bonematrices.s:anim_buildBoneMatrices` | the bind pose: bone offsets summed, no rotation |

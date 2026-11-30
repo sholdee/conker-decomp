@@ -45,7 +45,7 @@ typedef struct {
 typedef struct {
     s32 *frames;
     u8 frameCount;
-    u8 kind;
+    u8 modelId; // WorldObject.modelId to match (| 0x8000 when levelId is set), 0xFF for any model
     s8 levelId;
     u8 ticksPerFrame;
     u8 pingPong;
@@ -83,7 +83,7 @@ static TexAnim gTexAnims[24] = {
 };
 
 /**
- * Advances the texture animation that matches obj's kind in the current level and loads the
+ * Advances the texture animation that matches obj's modelId in the current level and loads the
  * current frame's texture into obj's display list.
  * texIndices caches the G_SETTIMG indices found by prop_findSetTimg (second << 16 | first);
  * animState packs the play direction and tick counter (direction << 16 | tick).
@@ -93,7 +93,7 @@ void prop_animateTexture(WorldObject *obj, s32 *texIndices, s32 *animState) {
     s32 size;
     s32 i;
     TexAnim *anim;
-    s32 kind;
+    s32 modelId;
     s32 tick;
     s32 direction;
     s32 second;
@@ -104,16 +104,16 @@ void prop_animateTexture(WorldObject *obj, s32 *texIndices, s32 *animState) {
 
     anim = NULL;
     for (i = 0; i < 24; i++) {
-        kind = gTexAnims[i].kind;
+        modelId = gTexAnims[i].modelId;
         if (gTexAnims[i].levelId != -1) {
             if (level != gTexAnims[i].levelId) {
                 continue;
             }
-            if (kind != 0xFF) {
-                kind |= 0x8000;
+            if (modelId != 0xFF) {
+                modelId |= 0x8000;
             }
         }
-        if (kind == 0xFF || kind == obj->modelId) {
+        if (modelId == 0xFF || modelId == obj->modelId) {
             anim = &gTexAnims[i];
             break;
         }

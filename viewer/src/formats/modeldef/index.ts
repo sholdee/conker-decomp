@@ -81,7 +81,7 @@ export function readModelDef(b: Uint8Array, o: number): Pick<ModelDefValue, 'eye
   add(0x38, 'extraModelCount', b[o + 0x38]);
   add(0x39, 'unk39', b[o + 0x39]);
   add(0x3a, 'aimHalfWidth', b[o + 0x3a]);
-  add(0x3b, 'eyeDefault', `${b[o + 0x3b]}, ${b[o + 0x3c]}`, 'default swap textures (segments 10, 11): texture table indices');
+  add(0x3b, 'swapTextureDefault', `${b[o + 0x3b]}, ${b[o + 0x3c]}`, 'default swap textures (segments 10, 11): texture table indices');
   add(0x3d, 'pad3D', b[o + 0x3d]);
   add(0x3e, 'cullDistance', u16(b, o + 0x3e));
   return {

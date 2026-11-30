@@ -35,7 +35,7 @@ const GROUP_NAMES: (string | number)[][] = [
  * gCharacterTypeGroups: the rows player_getBaseCharacterType searches for Actor.baseCharacterType, the bank 02 index
  * an actor's clips come from (a different table from gModelAnimGroups, which picks the bank 0F anim table).
  */
-// src: src/game/Player/SpawnPoint/spawnpoint.c:D_8009D920..D_8009D950, gCharacterTypeGroupLengths
+// src: src/game/Player/SpawnPoint/spawnpoint.c:gCharacterTypeGroupConker..gCharacterTypeGroupWasp, gCharacterTypeGroupLengths
 const CHARACTER_TYPE_GROUP_NAMES: (string | number)[][] = [
   ['MODEL_CONKER', 'MODEL_CONKER_LOD1', 'MODEL_CONKER_LOD2', 'MODEL_CONKER_LOD3', 'MODEL_CONKER_LOD4',
     'MODEL_WEASEL_PATTERNED_SHIRT', 'MODEL_TEDIZ_VARIANT_2', 'MODEL_SHC_SOLDIER_VARIANT', 'MODEL_CONKER_MECH_SUIT',

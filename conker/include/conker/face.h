@@ -14,13 +14,12 @@
 /* One entry of a model's expression table (game/Face/Expression/expression.c). */
 typedef struct {
     /* 0x0 */ u8 eyeCode[2];    // stored +10 into Actor.eyeCode
-    /* 0x2 */ u8 unk2;
+    /* 0x2 */ u8 morphTarget;   // for Actor.morphTarget
     /* 0x3 */ u8 morphDuration; // default for Actor.morphDuration
     /* 0x4 */ u8 action;        // 1-based index into the action table, 0 = none
     /* 0x5 */ u8 pad5;
     /* 0x6 */ u16 actionParam;  // thousandths, passed to collision_createPartSet as a float
-    /* 0x8 */ u8 unk8;          // 0 = use the model default
-    /* 0x9 */ u8 unk9;          // 0 = use the model default
+    /* 0x8 */ u8 swapTexture[2]; // for Actor.swapTexture[0..1]; 0 = use the model default
 } ExpressionRecord; // size 0xA
 
 /* game/Face/Expression/expression.c */

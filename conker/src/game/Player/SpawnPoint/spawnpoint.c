@@ -20,7 +20,7 @@ SpawnPoint *gSpawnPoints;  // the level's spawn point table
 #include "conker/screen.h"
 
 /* The 7 model-id rows of gCharacterTypeGroups (a pointer table in .data); the first id of a row stands for the row. */
-const u8 D_8009D920[] = {
+const u8 gCharacterTypeGroupConker[] = {
     MODEL_CONKER, MODEL_CONKER_LOD1, MODEL_CONKER_LOD2, MODEL_CONKER_LOD3, MODEL_CONKER_LOD4,
     MODEL_WEASEL_PATTERNED_SHIRT, MODEL_TEDIZ_VARIANT_2, MODEL_SHC_SOLDIER_VARIANT, MODEL_CONKER_MECH_SUIT, MODEL_UGA_BUGA_RED_TUNIC,
     MODEL_UGA_BUGA_SUNGLASSES, MODEL_CONKER_MATRIX_OUTFIT, MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM,
@@ -28,25 +28,25 @@ const u8 D_8009D920[] = {
     MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT, MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT,
     MODEL_GREGG_THE_GRIM_REAPER_HOODED, MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE,
 };
-const u8 D_8009D938[] = {
+const u8 gCharacterTypeGroupTediz[] = {
     MODEL_TEDIZ, MODEL_TEDIZ_AMMUNITION_BELT, MODEL_TEDIZ_VARIANT_1, MODEL_TEDIZ_VARIANT_3, MODEL_TEDIZ_WHITE_COAT,
 };
-const u8 D_8009D940[] = { MODEL_FIRE_IMP, 0x3D };
-const u8 D_8009D944[] = { MODEL_BAT_BROWN, MODEL_UNKNOWN_154, MODEL_BAT_BLACK };
-const u8 D_8009D948[] = { MODEL_ROCKMAN, MODEL_ROCKMAN_BOW_TIE };
-const u8 D_8009D94C[] = { MODEL_RAPTOR, MODEL_RAPTOR_RED };
-const u8 D_8009D950[] = { MODEL_WASP, 0xAD, 0xAE, 0xAF };
+const u8 gCharacterTypeGroupFireImp[] = { MODEL_FIRE_IMP, 0x3D };
+const u8 gCharacterTypeGroupBat[] = { MODEL_BAT_BROWN, MODEL_UNKNOWN_154, MODEL_BAT_BLACK };
+const u8 gCharacterTypeGroupRockman[] = { MODEL_ROCKMAN, MODEL_ROCKMAN_BOW_TIE };
+const u8 gCharacterTypeGroupRaptor[] = { MODEL_RAPTOR, MODEL_RAPTOR_RED };
+const u8 gCharacterTypeGroupWasp[] = { MODEL_WASP, 0xAD, 0xAE, 0xAF };
 /* Row lengths (12 bytes in the ROM: the unit's literals start at the next 16-byte line). */
 const u8 gCharacterTypeGroupLengths[12] = { 21, 5, 2, 3, 2, 2, 4 };
 
 /* This file's .data: the rows above, one pointer each. */
 static const u8 *gCharacterTypeGroups[7] = {
-    D_8009D920, D_8009D938, D_8009D940, D_8009D944, D_8009D948, D_8009D94C, D_8009D950,
+    gCharacterTypeGroupConker, gCharacterTypeGroupTediz, gCharacterTypeGroupFireImp, gCharacterTypeGroupBat, gCharacterTypeGroupRockman, gCharacterTypeGroupRaptor, gCharacterTypeGroupWasp,
 };
 
 /* Looks obj->id up in the 7 rows of gCharacterTypeGroups (row lengths in gCharacterTypeGroupLengths) and returns
  * the first entry of the row that contains it, or the id itself when no row does.
- * Same search as model_getAnimGroupLeader (game/Model/ModelLoad/modelload). */
+ * The same loop as model_getAnimGroupLeader (game/Model/ModelLoad/modelload), over another table (gModelAnimGroups). */
 s32 player_getBaseCharacterType(Actor *obj) {
     s32 id = obj->character_type;
     s32 i;

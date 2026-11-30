@@ -2,13 +2,13 @@
 // starts (bank 0x17 entries 4, 5 and 6 on retail; one combined file, entry 4, on the debug ROM).
 // Pure functions; no DOM.
 //
-//   src: src/game/Audio/Mp3Player/mp3player.c:mp3_playStream   (D_800E0E20 = 0x17/4, D_800E0E24 = 0x17/5, D_800E0E28 = 0x17/6)
-//   src: src/game/Audio/Mp3Decoder/mp3decoder.c:mp3_initTables (D_800E0E20[i] += D_800E0E28 for i = 1..33)
+//   src: src/game/Audio/Mp3Player/mp3player.c:mp3_playStream   (gMp3HuffTreeRoots = 0x17/4, gMp3HuffLookup = 0x17/5, gMp3HuffTrees = 0x17/6)
+//   src: src/game/Audio/Mp3Decoder/mp3decoder.c:mp3_initTables (gMp3HuffTreeRoots[i] += gMp3HuffTrees for i = 1..33)
 //   src: src/game/Audio/Mp3Decoder/mp3decoder.c:mp3_decodeHuffman (table 0 has offset 0: its lines are zero-filled)
 //   src: src/game/Audio/Mp3Decoder/mp3huffman.s:mp3_decodeHuffCode (the fast lookup and the tree walk)
 //
 // Layout (retail):
-//   0x17/4  s32 treeOffset[34] (+ 2 zero words): table i's tree at D_800E0E28 + treeOffset[i]
+//   0x17/4  s32 treeOffset[34] (+ 2 zero words): table i's tree at gMp3HuffTrees + treeOffset[i]
 //   0x17/5  u8 fastValue[34][256], then u8 fastLength[34][256]: the next 8 bits of the stream, as
 //           an index, give (y << 4 | x) and the code length; length 0 means "longer than 8 bits"
 //   0x17/6  4-byte tree nodes {u8 child0, u8 child1, s8 x, s8 y}; x = -1 marks an inner node, whose
@@ -36,7 +36,7 @@ export interface HuffCode {
   bits: string;
 }
 
-/** One row of the 8-bit lookup (D_800E0E24): what mp3_decodeHuffCode gets for the next 8 bits. */
+/** One row of the 8-bit lookup (gMp3HuffLookup): what mp3_decodeHuffCode gets for the next 8 bits. */
 export interface FastEntry {
   /** Next 8 stream bits, first bit as the MSB. */
   peek: number;

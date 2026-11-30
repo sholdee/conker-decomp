@@ -83,7 +83,7 @@ The descriptors end before the entry does; the rest of the entry is zero up to a
 | 0x80 | each frame starts with s16 x, y, z translation offsets for the masked bones (1/16 units) |
 | 0x40 | root motion: the root Z is not posed; it goes to `D_80088554`, and `actor_computeBones` moves the actor by it |
 | 0x20 | end turn (above); `gAnimModAngle` is set from bone 0's Y angle |
-| 0x10 | the frames are decoded whole and blended as quaternions (`D_80088564`), not interpolated in packed form |
+| 0x10 | the frames are decoded whole and blended as quaternions (`gAnimQuatLerpNext`), not interpolated in packed form |
 
 In clip 2/33/20 both 0x40 and 0x20 are set: the asm skips 2 bytes per flag (`func_150A8B00`: `t3 += (flags & 0x40) >>
 5`, then `+= (flags & 0x20) >> 4`), but the root-motion reader (`lh 0xA($a3)`, the only `lh` off the header) and the
@@ -266,7 +266,7 @@ AnimInstance) through `eval.ts` and compares every bone:
   matrices all match. For sets 9, 13, 14 and 25 that is the model that `instance.ts` pairs with the set.
 - The test counts the captures per path and asserts that each path occurs. In the current fixture: single pose 245,
   blend between clips 51, quaternion lerp of the next frame (0x10, `func_150A8A00`) 9, the 0x10 path with root motion
-  (re-weighted from `D_8008855C`) 3, translations (0x80, `.L150A8B84`) 70, blended translations of two 0x80 clips
+  (re-weighted from `gAnimRootMotionCur`) 3, translations (0x80, `.L150A8B84`) 70, blended translations of two 0x80 clips
   (`func_150A8538`) 4, end turn (0x20, `gAnimModAngle`) 10, root motion (0x40) 8, bone commands 57, height scale 91.
 
 Checked by reading the code only: the 0x10 path of a clip that also has 0x80 (only 2/22/18 has both, and no run reached

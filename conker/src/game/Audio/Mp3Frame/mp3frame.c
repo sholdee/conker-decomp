@@ -158,7 +158,7 @@ Mp3Decoder *mp3_open(s32 handle, Mp3ReadFn read, s32 arg2) {
 
 /* Decodes the next frame into the next outBuf slot and returns it through
  * outBlock / outChannels. A frame with the copyright bit set is followed by a
- * NUL-terminated tag string, handed to the stream's tag callback (D_800E0D80.tagCallback). */
+ * NUL-terminated tag string, handed to the stream's tag callback (gStreamVoice.tagCallback). */
 s32 mp3_decodeFrame(Mp3Decoder *decoder, u8 **outBlock, s32 *outChannels) {
     Mp3Decoder *dec;
     s32 ret;
@@ -172,7 +172,7 @@ s32 mp3_decodeFrame(Mp3Decoder *decoder, u8 **outBlock, s32 *outChannels) {
         dec->outIndex = 0;
     }
     if (mp3_syncFrame(dec, dec->seekPos) == 0) {
-        D_800E0D80.unk84 = 3;
+        gStreamVoice.playState = 3;
         return 0;
     }
     dec->seekPos = -1;
@@ -190,8 +190,8 @@ s32 mp3_decodeFrame(Mp3Decoder *decoder, u8 **outBlock, s32 *outChannels) {
                 break;
             }
         } while (tag[i++]);
-        if (D_800E0D80.tagCallback != NULL) {
-            D_800E0D80.tagCallback(0, tag, strlen(tag) + 1);
+        if (gStreamVoice.tagCallback != NULL) {
+            gStreamVoice.tagCallback(0, tag, strlen(tag) + 1);
         }
     }
 end:

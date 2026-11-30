@@ -4,10 +4,10 @@
 #define NUM_TEXTURES 7762
 
 /* This file's .bss, defined before the headers declare the globals: IDO lays out .bss in the order
- * it first sees each name, and the static D_800B0E20 lies between gLevelVertices and gVtxColorGroups. */
+ * it first sees each name, and the static gLevelNormals lies between gLevelVertices and gVtxColorGroups. */
 Gfx *gLevelDisplayLists[4];
 Vtx *gLevelVertices[4];
-static s32 D_800B0E20[4]; // model unk8 of the four level models
+static s32 gLevelNormals[4]; // the vertex normals (ModelAsset.normals) of the four level models
 VtxColorGroup **gVtxColorGroups;
 u8 *gVtxColorGroupCounts;
 u8 gVtxColorSetCount;
@@ -737,8 +737,8 @@ void level_loadModels(s32 levelId) {
                 if (model->displayList != NULL) {
                     model->displayList = (Gfx *)((u8 *)model->displayList + (s32)model);
                 }
-                if (model->unk8 != 0) {
-                    model->unk8 += (s32)model;
+                if (model->normals != 0) {
+                    model->normals += (s32)model;
                 }
                 if (model->materials != NULL) {
                     model->materials = (s32 *)((u8 *)model->materials + (s32)model);
@@ -748,7 +748,7 @@ void level_loadModels(s32 levelId) {
                     gLevelDisplayLists[i] = model->displayList;
                     gLevelVertices[i] = model->vertices;
                     gLevelVertexCounts[i] = (u32)((s32)gLevelDisplayLists[i] - (s32)gLevelVertices[i]) / sizeof(Vtx); // the display list follows the vertices
-                    D_800B0E20[i] = model->unk8;
+                    gLevelNormals[i] = model->normals;
                     if (i == 0) {
                         level_setMeshTriMaterials(model->materials);
                     }

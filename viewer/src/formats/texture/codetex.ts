@@ -57,8 +57,8 @@ export const CODE_TEXTURES: CodeTexture[] = [
   { id: 0xcf2, fmt: FMT.IA, siz: SIZ.b8, w: 64, h: 64, src: 'playeroverlay.c:hud_drawMultiplayerHud (D_CF2)' },
   // src: game/Hud/PlayerOverlay/playeroverlay.c:hud_drawRadar - IA 16b load of 512, render IA8 line 4, tile 31 x 31
   { id: 0xcf3, fmt: FMT.IA, siz: SIZ.b8, w: 32, h: 32, src: 'playeroverlay.c:hud_drawRadar (&D_CF2 + 1)' },
-  // src: game/Actor/KillRespawn/killrespawn.c:func_1507DB6C - RGBA32, LoadBlock 32*32, line 8, tile 31 x 31
-  { id: 0xd0f, ...RGBA32_32, src: 'killrespawn.c:func_1507DB6C (D_D0F)' },
+  // src: game/Actor/KillRespawn/killrespawn.c:actor_drawEliminatedSquare - RGBA32, LoadBlock 32*32, line 8, tile 31 x 31
+  { id: 0xd0f, ...RGBA32_32, src: 'killrespawn.c:actor_drawEliminatedSquare (D_D0F)' },
   // src: game/Hud/HudOverlay/hudoverlay.c:hud_drawSinglePlayerHud - gHudSprite drawn 3 x 1 and 1 x 1
   { id: 0x891, ...HUD_SPRITE, tiles: 3, src: 'hudoverlay.c:hud_drawSinglePlayerHud (gHudSprite.texId = &D_891, 3x1 tiles)' },
   { id: 0x7f6, ...HUD_SPRITE, src: 'hudoverlay.c:hud_drawSinglePlayerHud (gHudSprite.texId = &D_7F6)' },

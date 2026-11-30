@@ -97,7 +97,7 @@ describe('texture tables', () => {
 const CONKER: FaceDef = {
   model: id('MODEL_CONKER'),
   eyeTextures: [[25, 26, 27], [25, 26, 27]],
-  eyeDefault: [14, 14],
+  swapTextureDefault: [14, 14],
   expressions: [
     { eyeCode: [25, 25], unk2: 0, morphDuration: 0, action: 0, swapTexture: [0, 0] },
     { eyeCode: [31, 30], unk2: 0, morphDuration: 0, action: 0, swapTexture: [38, 0] },
@@ -225,7 +225,7 @@ describe('render mode tables', () => {
   it('follows the draw functions', () => {
     expect(renderModeTable('actor', { alpha: 255 })).toBe('gModelOpaRenderModes');
     expect(renderModeTable('actor', { alpha: 128 })).toBe('gModelXluRenderModes');
-    expect(renderModeTable('actor', { alpha: 255, mode: 3 })).toBe('D_800832C0');
+    expect(renderModeTable('actor', { alpha: 255, mode: 3 })).toBe('gModelShadowRenderModes');
     expect(renderModeTable('worldObject', { alpha: 254 })).toBe('gWorldObjectXluRenderModes');
     expect(renderModeTable('effect', { alpha: 255, noZ: true })).toBe('gEffectOpaNoZRenderModes');
     expect(renderModeTable('effect', { alpha: 10 })).toBe('gEffectXluRenderModes');
@@ -391,12 +391,12 @@ describe('level binds', () => {
 describe('attachments', () => {
   const t = tables();
   it('resolves segment 6 by hook', () => {
-    expect(attachSeg6(0x19, t)!.texture).toBe(wordAt(US_SYMBOLS.D_800902BC));
+    expect(attachSeg6(0x19, t)!.texture).toBe(wordAt(US_SYMBOLS.gAttachCycleTexIds));
     expect(attachSeg6(0x13, t)!.texture).toBe(wordAt(US_SYMBOLS.D_80090298 + 24));
-    expect(attachSeg6(0x31, t)!.texture).toBe(wordAt(US_SYMBOLS.D_80090274 + 24));
-    expect(attachSeg6(0x99, t)!.texture).toBe(wordAt(US_SYMBOLS.D_800902FC));
-    // D_80090298[27] is the word of D_800902FC[2].
-    expect(attachSeg6(0x50, t)!.texture).toBe(wordAt(US_SYMBOLS.D_800902FC + 8));
+    expect(attachSeg6(0x31, t)!.texture).toBe(wordAt(US_SYMBOLS.gBeamFrameTexIds + 24));
+    expect(attachSeg6(0x99, t)!.texture).toBe(wordAt(US_SYMBOLS.gAttachToggleTexIds));
+    // D_80090298[27] is the word of gAttachToggleTexIds[2].
+    expect(attachSeg6(0x50, t)!.texture).toBe(wordAt(US_SYMBOLS.gAttachToggleTexIds + 8));
     expect(attachSeg6(0x8d, t)!.note).toContain('gameplay default');
     expect(attachSeg6(0x01, t)).toBeUndefined();
     expect(HELD_PROP_MODELS.has(0x8d)).toBe(true);

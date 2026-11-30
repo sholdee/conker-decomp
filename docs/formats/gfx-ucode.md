@@ -33,7 +33,7 @@ Each data part is 0x6C0 bytes. The block is byte-identical in the US, EU, debug 
 
 **Which two a level uses** (`cutscene_loadMicrocodes`): `ucode = gLevelHeader->ucode`; from 2 up,
 `ucode -= 2` and the second microcode is the same as the first; otherwise the second is entry
-`ucode + 4`. `gUcodeText` gets entry `ucode`, `gAltUcodeText` the second. `D_800BEB98 == 1` would add
+`ucode + 4`. `gUcodeText` gets entry `ucode`, `gAltUcodeText` the second. `gUcodeNearClip == 1` would add
 2 (the variants with near clipping); no code sets it. In the US ROM every level has `ucode` 0, except
 levels 14, 38 and 52 (1) and level 58 (2). `viewer/src/runtime/level.ts:levelUcodes` is this rule.
 
@@ -457,14 +457,14 @@ It runs when the ROM is there (and in CI needs the built module).
 
 ## Rename candidates for the C
 
+Applied: `gUcodeNearClip` (was `D_800BEB98`), `light_createZonePointLight` (was `func_1515D5AC`), the
+`light_applyZone` locals `radius`, `lightMask`, `disabled` and `group`, and the `lightMask` parameter of
+`light_createPointLight`. `LevelHeader.ucode` keeps its name; a comment gives its values. `PointLightGfx.padD` has a
+comment on the direction that the microcode writes (rule 1).
+
 | now | candidate | evidence |
 |---|---|---|
 | geometry mode bit `0x400000` (written as a number in `actor_emitModel`, `gfx_drawObject`, `attach_draw`, `gObjectPassBeginDL`) | `G_POINT_LIGHT_NL` or similar, in one header | rule 4 |
 | `gUcodeText` / `gAltUcodeText` | keep; comment: the level meshes' "BG" microcode is the alt one | the ID strings |
-| `LevelHeader.ucode` | `ucodeSet` with an enum: 0 F3DEX + F3DEXBG, 1 F3DEXBS + F3DEXBGBS, 2 and 3 the main one for both | `cutscene_loadMicrocodes`, the ID strings |
-| `D_800BEB98` | `gUcodeNearClip` | `cutscene_loadMicrocodes` adds 2: the builds without ".NoN" |
 | `G_MW_LIGHTSCALE` (0x10, `pointlight.c`) | keep; `gLightSpaceScale` is right | rule 5 |
-| `PointLightGfx.padD[0x13]` | bytes 0x18-0x1F are written by the microcode (the rotated direction, twice) | rule 1 |
 | `Vtx.flag` in model data | high byte bit 7: unlit; low byte: normal z | rules 2, 3 |
-| `func_1515D5AC` (`pointlight.c`) | `light_createPointLightFromZone` | `light_applyZone` is its only caller |
-| `light_applyZone` locals `strength`, `enabled`; `light_createPointLight` parameter `arg7` | `lightMask`, `disabled`; `lightMask` | they are stored in `PointLight.lightMask` and `PointLight.disabled`: bit 31 of `data1` set means the light starts off |

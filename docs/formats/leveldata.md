@@ -169,7 +169,7 @@ col * 12 + row` (a `.data` table: US from the linker map, EU and debug found by 
 +0x400). Faces 0-3 are the sides (z = -180, x = -180, z = 180, x = 180), face 4 the top; face 5, the bottom, is
 drawn only in LEVEL_W1_BARN_OUTSIDE and reuses face 0's textures and format bytes of the same set
 (`texSet = (i == 5) ? 0 : i` in `env_drawSkybox` is a face index, not a set). One run-time override: when
-`D_800DBEAC` is set (task done bit 0x14 & 1 at load, or sequence event 0x7F), set 1 face 2 draws texture
+`gSkyReplaceTiles` is set (task done bit 0x14 & 1 at load, or sequence event 0x7F), set 1 face 2 draws texture
 `D_1673 + col * 3 + row - 10` (0x1673 is an undefined symbol) for rows 4-6 of columns 2-3 instead
 (`env_drawSkyFace`). With an expansion pak the game preloads 360
 textures from `gSkyTextureSets[set][0]`, which is not the lowest of the five.

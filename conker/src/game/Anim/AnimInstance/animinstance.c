@@ -41,7 +41,7 @@ void anim_play(AnimInstance *model, s32 restart, s32 anim, f32 speed, f32 blendF
  * Loads model `model` (see attach_loadModel) and creates its AnimInstance in *out, playing animation 0.
  * Returns 1 on failure.
  */
-s32 anim_createInstance(s32 model, s32 bank, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *arg5, AnimInstance **out) {
+s32 anim_createInstance(s32 model, s32 bank, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *normals, AnimInstance **out) {
     s32 numParts;
     Mtx *mtx;
     s32 pad; // matching: unused stack slot
@@ -53,7 +53,7 @@ s32 anim_createInstance(s32 model, s32 bank, Gfx ***dlists, u8 *numDLists, u8 **
     bzero(*out, 0x40);
     (*out)->header[1][5] = 1;
     (*out)->header[0][5] = 1;
-    attach_loadModel(model, dlists, numDLists, data, arg5, &(*out)->bones, &numParts);
+    attach_loadModel(model, dlists, numDLists, data, normals, &(*out)->bones, &numParts);
     (*out)->numParts = numParts;
     (*out)->bank = bank;
     (*out)->partMtxReady = FALSE;

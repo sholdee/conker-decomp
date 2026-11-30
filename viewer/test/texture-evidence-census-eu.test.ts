@@ -37,7 +37,7 @@ const LOAD_CALLEES = [
 
 /**
  * The .data the census reads ids from or depends on, as US ranges: [name, first byte, size]. The unit
- * (texturetables.c) is read word by word on each ROM, so only its readers of an index (D_80090214) are listed.
+ * (texturetables.c) is read word by word on each ROM, so only its readers of an index (gCutsceneAttachTexIds) are listed.
  */
 function censusData(syms: UsSym[], us: Explorer): [string, number, number][] {
   const s = (n: string, size?: number): [string, number, number] => [n, usSymbol(syms, n).vram, size ?? Math.max(4, usSymbol(syms, n).size)];
@@ -47,7 +47,7 @@ function censusData(syms: UsSym[], us: Explorer): [string, number, number][] {
   return [
     s('gTextureRomSizes'),
     s('gExpansionPak', 1),
-    s('D_80090214', 0x14),
+    s('gCutsceneAttachTexIds', 0x14),
     s('gHudSprite', 0x14),
     s('gHudDigitTextures', 0x28),
     s('gSkyTextureSets', 0x1c),
@@ -181,7 +181,7 @@ describe.skipIf(!ready)('the load census on EU', () => {
         expect(icons.count).toBe(94);
         expect([u32(d, icons.at + 92 * 8 + 4), u32(d, icons.at + 93 * 8 + 4)]).toEqual([0x8b3, 0x8b2]);
       }
-      if (n === 'D_80090214') expect(at - dv).toBe(readUnitAt(eu) + (0x80090214 - 0x80090150));
+      if (n === 'gCutsceneAttachTexIds') expect(at - dv).toBe(readUnitAt(eu) + (0x80090214 - 0x80090150));
     }
   });
 
@@ -267,9 +267,9 @@ describe.skipIf(!ready)('the load census on EU', () => {
     expect(changed).toEqual({ cutscene_handleEvent1: 83, hud_drawClock: 2, effect_levelHook12: 14 });
   });
 
-  it('cutscene_handleEvent1 keeps the instructions around its D_80090214 loads', () => {
+  it('cutscene_handleEvent1 keeps the instructions around its gCutsceneAttachTexIds loads', () => {
     const m = cp.byName.get('cutscene_handleEvent1')!;
-    const a = usSymbol(syms, 'D_80090214').vram;
+    const a = usSymbol(syms, 'gCutsceneAttachTexIds').vram;
     const loads = [...cp.usLo].filter(([pc, x]) => x === a && pc >= m.f.vram && pc < m.f.vram + m.f.size).map(([pc]) => pc);
     expect(loads.length).toBe(2);
     const bad = new Set(diffFunction(cp, m, constant).filter((d) => d.kind === 'other' || (d.kind !== 'frame' && !d.ok)).map((d) => d.from));

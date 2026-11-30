@@ -29,7 +29,7 @@ Acmd *n_alMainBusPull(s32 sampleOffset, Acmd *cmdList) {
     s32      bus;
 
     p = cmdList;
-    if ((D_800E0D80.unk84 == 0) || (mp3_pullFrame(0xB8, &p) == 0)) {
+    if ((gStreamVoice.playState == 0) || (mp3_pullFrame(0xB8, &p) == 0)) {
         aClearBuffer(p++, 0x4E0, 0x2E0);
         aClearBuffer(p++, 0x7C0, 0x2E0);
     }
@@ -47,14 +47,14 @@ Acmd *n_alMainBusPull(s32 sampleOffset, Acmd *cmdList) {
             aClearBuffer(p++, 0x7C0, 0x2E0);
         }
         p = n_syn->mainBus->handler(sampleOffset, p, bus);
-        if (D_800428C4[bus] != 0) {
-            if (D_800428C6[bus] != 0) {
+        if (gBusStereoReverbs[bus] != 0) {
+            if (gBusInvertFeeds[bus] != 0) {
                 aMix(p++, 0, 0x8000, 0x7C0, 0x4E0);
             } else {
                 aMix(p++, 0, 0x7FFF, 0x7C0, 0x650);
             }
         } else {
-            if (D_800428C6[bus] != 0) {
+            if (gBusInvertFeeds[bus] != 0) {
                 aMix(p++, 0, 0x8000, 0x7C0, 0x650);
             } else {
                 aMix(p++, 0, 0x7FFF, 0x7C0, 0x650);

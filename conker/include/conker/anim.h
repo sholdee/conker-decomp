@@ -20,7 +20,7 @@ void anim_clearMorphCache(void);
 /* game/Anim/AnimInstance/animinstance.c */
 void anim_updateInstance(AnimInstance *anim);
 void anim_play(AnimInstance *model, s32 restart, s32 anim, f32 speed, f32 blendFrames, s32 flag8000);
-s32 anim_createInstance(s32 model, s32 bank, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *arg5, AnimInstance **out);
+s32 anim_createInstance(s32 model, s32 bank, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *normals, AnimInstance **out);
 void anim_freeInstance(AnimInstance *model);
 
 /* game/Anim/AnimPlayback/animplayback.c */

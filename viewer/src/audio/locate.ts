@@ -61,7 +61,7 @@ export const BOOT_COPY_SIZE = 0xf80;
 /** SP_UCODE_DATA_SIZE: what rspboot copies to DMEM. src: init/Audio/AudioMgr/audiomgr.c:audio_handleFrame */
 export const DATA_SIZE = 0x800;
 /**
- * The whole microcode data object: D_8002C960 is 0xB50 bytes in the US build (conker.us.yaml: the rodata
+ * The whole microcode data object: gAudioUcodeData is 0xB50 bytes in the US build (conker.us.yaml: the rodata
  * slice 0x2C960-0x2D4B0), and the same 0xB50 bytes are in every version. rspboot loads the first 0x800.
  */
 export const DATA_TOTAL = 0xb50;
@@ -115,7 +115,7 @@ function findBoot(code: Uint8Array, base: number): number[] {
 }
 
 /**
- * src: init/Audio/AudioMgr/audiomgr.c:audio_handleFrame (ucode_data = D_8002C960).
+ * src: init/Audio/AudioMgr/audiomgr.c:audio_handleFrame (ucode_data = gAudioUcodeData).
  * The audio microcode data. It starts with a zero word and, from +0x10, the command dispatch table: IMEM
  * addresses of the handlers, 16 bits each. A candidate must have 16 entries that are word-aligned
  * addresses inside the microcode text (IMEM 0x1080-0x1FFF).

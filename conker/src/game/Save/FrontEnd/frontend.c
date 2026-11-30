@@ -51,7 +51,7 @@ s8 gTeamColorIds[4];
 u16 D_800E0BCC;
 s8 gPartnerSlots[2];
 s8 gBotDifficulty;
-u8 D_800E0BD1;
+u8 gDemoSpawnPoint;
 s8 D_800E0BD2;
 s8 gTextBankId;
 s32 gTextBank; // the loaded text bank; an integer as in the original (save_loadTextBank converts it to a pointer at each use)
@@ -1335,7 +1335,7 @@ void save_updateSaveSlotPage(void) {
                 save_requestEraseSlot(slot);
                 gCheckpointLevel = LEVEL_W1_TRAINING;
                 gCheckpointSpawn = 0;
-                D_800BE3E4 = 0;
+                gSavedScore = 0;
                 zone_resetTaskProgress();
                 entry->checkpointLevel = 0x18;
                 entry->score = 0;
@@ -2258,7 +2258,7 @@ void save_setupMatch(void) {
     D_8008FD9C = 0;
     D_8008FD70 = 0;
     zone_resetTaskProgress();
-    D_800BE3E4 = 0;
+    gSavedScore = 0;
     bzero(gMenuState->stats, sizeof(gMenuState->stats));
     bzero(gMenuState->score, sizeof(gMenuState->score));
     bzero(gPlayerDeaths, sizeof(gPlayerDeaths));
@@ -2430,14 +2430,14 @@ void save_setupMatch(void) {
 void save_startListSelection(void) {
     s32 resourceCount;
     s32 resource;
-    s32 unk0;
+    s32 startScore;
 
-    unk0 = 0;
+    startScore = 0;
     if (D_8008FDB4 != 0) {
         resource = D_8008FDAC;
     } else {
         script_loadResourceTable(gMenuListCategory, &resourceCount);
-        script_areResourceDepsLoaded(gMenuListCategory, gMenuListSelection, &resource, &unk0);
+        script_areResourceDepsLoaded(gMenuListCategory, gMenuListSelection, &resource, &startScore);
         script_freeResourceTable();
     }
 
@@ -2445,12 +2445,12 @@ void save_startListSelection(void) {
     func_1509CC94(resource);
     script_propagateTasksDone(resource);
     gNextLevel = script_getTaskLevel(resource);
-    player_setStat(0, 9, unk0);
-    D_800BE3E4 = unk0;
+    player_setStat(0, 9, startScore);
+    gSavedScore = startScore;
 
     gPlayerSpawnPoints[0] = script_getTaskSpawnPoint(resource);
     if (D_8008FDB4 == 2) {
-        gPlayerSpawnPoints[0] = D_800E0BD1;
+        gPlayerSpawnPoints[0] = gDemoSpawnPoint;
     }
 
     D_8008FD70 = 0;

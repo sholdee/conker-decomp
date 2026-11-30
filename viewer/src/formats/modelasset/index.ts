@@ -93,7 +93,7 @@ function readAsset(b: Uint8Array, base: number, size: number, tag: string): Asse
   const sec = readSections(b, base, 5);
   const names: [string, string][] = [
     ['displayList', 'the display list; it also marks the end of the vertices'],
-    ['normals', 'vertex normals, 2 bytes per vertex cache slot (ModelAsset.unk8); when absent they follow the display list'],
+    ['normals', 'vertex normals, 2 bytes per vertex cache slot (ModelAsset.normals); when absent they follow the display list'],
     ['materials', 'one collision material word per triangle; a level mesh has two words before them'],
     ['unk18', 'not decoded'],
     ['rangeList', 'VtxColorGroup list (12 bytes each), ended by a null entry'],
@@ -219,7 +219,7 @@ function finish(
 /**
  * Level files: normals bytes that no display list loads. The game reads a model's normals only through the
  * G_MOVEMEM 14 commands of its display list (displaylist.md); levelmodels.c:level_loadModels rebases
- * ModelAsset.unk8 and keeps it for the first four models in D_800B0E20, which nothing reads.
+ * ModelAsset.normals and keeps it for the first four models in gLevelNormals, which nothing reads.
  *  - A model's normals section (unk8) that no display list loads (no G_MOVEMEM 14 read any byte of it, and the
  *    model's own display list has no G_MOVEMEM 14 at all) is read here as normals blocks (64 bytes: s8 x, y per
  *    vertex cache slot) and covered. A section that fails either check stays uncovered, with a warning.
@@ -249,7 +249,7 @@ function levelUnreadNormals(b: Uint8Array, sections: ModelSectionInfo[], covered
     covered.push({ start: sec.offset, end: sec.offset + sec.size });
     let used = 0;
     for (let o = sec.offset; o < sec.offset + sec.size; o += 2) if (b[o] || b[o + 1]) used++;
-    fields.push({ name: `${sec.name.replace(/normals$/, '')}normals`, value: `${sec.size / 64} block(s), ${used} non-zero slot(s)`, note: 'ModelAsset.unk8: no G_MOVEMEM 14 of the display list loads them, so the game never reads them' });
+    fields.push({ name: `${sec.name.replace(/normals$/, '')}normals`, value: `${sec.size / 64} block(s), ${used} non-zero slot(s)`, note: 'ModelAsset.normals: no G_MOVEMEM 14 of the display list loads them, so the game never reads them' });
   }
   const padding: Range[] = [];
   const rest = classifyRest(b, 0, b.length, covered).unknown;
@@ -472,7 +472,7 @@ function decodeAttach(b: Uint8Array, a: Asset, ex: Explorer): Decoded<DecodedMod
       { name: 'vertices', offset: ATTACH_HEADER, size: dlists.offset - ATTACH_HEADER, note: `${vertexCount} Vtx (AttachModelHeader.data)` },
       { name: 'dlists', offset: dlists.offset, size: dlists.size, note: 'display list offsets' },
       { name: 'bones', offset: bonesSec.offset, size: bonesSec.size, note: '16-byte bone records' },
-      { name: 'normals', offset: normals.offset, size: normals.size, note: 'vertex normals, 2 bytes per vertex cache slot (AttachModelHeader.unk10)' },
+      { name: 'normals', offset: normals.offset, size: normals.size, note: 'vertex normals, 2 bytes per vertex cache slot (AttachModelHeader.normals)' },
     ],
     warnings: [],
     tables: ['gModelOpaRenderModes', 'gModelXluRenderModes'],
