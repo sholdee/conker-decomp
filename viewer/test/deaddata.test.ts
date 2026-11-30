@@ -13,11 +13,11 @@ for (const v of ['us', 'eu'] as const)
       for (const a of ex.assets.values()) {
         if (a.format !== 'texture') continue;
         const d = await ex.decode(a);
-        const v = d.value as TextureValue;
+        const val = d.value as TextureValue;
         if (!d.dead?.length) continue;
         dead++;
-        expect(v.guess || !!v.uncounted, a.id).toBe(true);
-        expect(v.load?.status === 'never-loaded' || v.load?.status === 'loaded-never-drawn', a.id).toBe(true);
+        expect(val.guess || !!val.uncounted, a.id).toBe(true);
+        expect(val.load?.status === 'never-loaded' || val.load?.status === 'loaded-never-drawn', a.id).toBe(true);
         expect(d.covered, a.id).toEqual([]);
       }
       expect(dead).toBeGreaterThan(400);
