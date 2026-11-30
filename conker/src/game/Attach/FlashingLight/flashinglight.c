@@ -4,14 +4,16 @@
 #include "conker/game.h"
 #include "conker/light.h"
 #include "conker/sound.h"
+#include "version.h"
 
 
 /*
  * Model attachment hook 8 (gAttachHooks[8]): per-frame update for a flashing light. Flickers
  * randomly for the last 60 frames, ramps brightness over frames 60..300, pulses until 330 and
- * eases toward full above that. While lit it hides display list 1, plays a random sound
- * (0x44B..0x452) on first lighting and toggles light_sendEvent(0x11, 0x40/0x41), keeping the
- * owner's taskint[0] at 1 while that is in effect; when dark it hides display lists 2 and 3.
+ * eases toward full above that (EU: 50, 50..250 and 275, 5/6 of US, presumably for PAL's 50 Hz).
+ * While lit it hides display list 1, plays a random sound (0x44B..0x452) on first lighting and
+ * toggles light_sendEvent(0x11, 0x40/0x41), keeping the owner's taskint[0] at 1 while that is in
+ * effect; when dark it hides display lists 2 and 3.
  * light->hookState: frames left in the flash sequence; light->hookState2: brightness 0..255.
  */
 s32 attach_hookFlashingLight(ModelAttachment *light, Actor *owner) {
@@ -31,12 +33,21 @@ s32 attach_hookFlashingLight(ModelAttachment *light, Actor *owner) {
         return 0;
     }
 
+#if VERSION == VERSION_EU
+    if (light->hookState < 50) {
+        brightness = (math_random() & 1) * ((light->hookState / 50.0f) / 4.0f);
+    } else if (light->hookState < 250) {
+        progress = (light->hookState - 50) / 200.0f;
+        brightness = (progress * 0.75f) + 0.25f;
+    } else if (light->hookState < 275.0f) {
+#else
     if (light->hookState < 60) {
         brightness = (math_random() & 1) * ((light->hookState / 60.0f) / 4.0f);
     } else if (light->hookState < 300) {
         progress = (light->hookState - 60) / 240.0f;
         brightness = (progress * 0.75f) + 0.25f;
     } else if (light->hookState < 330.0f) {
+#endif
         // matching: (1.0f / 4.0f) here, not 0.25f, gives the original constant load order
         if ((fullBrightness - (1.0f / 4.0f)) < brightness) {
             brightness = 0.25f;

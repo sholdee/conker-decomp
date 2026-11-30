@@ -3,7 +3,8 @@
 
     cw.py new  FILE       private workspace $CONKER_WS/clean.<name> for src/FILE (e.g. game_79F10.c)
     cw.py check NAME      rebuild the workspace; RESULT: MATCH | MISMATCH | BUILD-FAIL, and on MISMATCH
-                          the functions whose ROM bytes changed (with the first differing offset)
+                          the functions whose ROM bytes changed (with the first differing offset), in US
+                          or, when only another version differs, in that version
     cw.py land NAME [-m MSG]  3-way merge into main, rebuild, whole-bin sha gate, commit "MSG [cw]" (default "cleanup: FILE [cw]")
     cw.py list            open cleanup workspaces
 
@@ -35,9 +36,9 @@ def ws_of(name):
     return ws, json.loads((ws / "meta.json").read_text())
 
 
-def code_segments():
+def code_segments(v="us"):
     import yaml
-    cfg = yaml.safe_load((MAIN / "conker.us.yaml").read_text())
+    cfg = yaml.safe_load((MAIN / f"conker.{v}.yaml").read_text())
     segs = [s for s in cfg["segments"] if isinstance(s, dict) and s.get("type") == "code"]
     out = []
     for s, nxt in zip(segs, segs[1:] + [None]):
@@ -45,15 +46,17 @@ def code_segments():
     return out  # [(vram, rom_start)]
 
 
-def obj_functions(wc, rel):
-    """[(name, vram, size)] for the .text symbols of this file's object (rel=None: every object), from the map."""
-    obj = f"build/{rel[:-2]}.c.o" if rel else None
+def obj_functions(wc, rel, v="us"):
+    """[(name, vram, size)] for the .text symbols of this file's object (rel=None: every object), from the
+    map of version v. For another version, rel=None also takes the objects built from that ROM's asm."""
+    bdir = "build" if v == "us" else f"build/{v}"
+    obj = f"{bdir}/{rel[:-2]}.c.o" if rel else None
     rows, cur, objs = [], False, []
     start = end = 0
-    for line in (wc / "build" / "conker.us.map").read_text(errors="replace").splitlines():
+    for line in (wc / bdir / f"conker.{v}.map").read_text(errors="replace").splitlines():
         m = re.match(r"^ \.text\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S+)", line)
         if m:
-            cur = (m.group(3) == obj) if obj else m.group(3).endswith(".c.o")
+            cur = (m.group(3) == obj) if obj else m.group(3).endswith((".c.o",) if v == "us" else (".c.o", ".s.o"))
             if cur:
                 start, end = int(m.group(1), 16), int(m.group(1), 16) + int(m.group(2), 16)
                 objs.append([start, end, []])
@@ -169,14 +172,46 @@ def splat_versions(changed):
     return [v for v in mw.OTHER_VERSIONS if set(changed) & set(mw.version_inputs(v))]
 
 
-def other_versions_check(wc):
-    """Gate the other versions in tree wc. Returns the failures as text lines (empty: all match)."""
+def other_versions_check(wc, rel=None):
+    """Gate the other versions in tree wc. Returns the failures as text lines (empty: all match), with
+    the functions of each failing version whose bytes differ from that version's ROM."""
     lines = []
     for v, ok, tail in mw.gate_versions(wc, jobs=8):
         if not ok:
             errs = [l for l in tail.splitlines() if "rror" in l or "undefined reference" in l]
             lines.append(f"{v.upper()}: the shared source does not build {v.upper()}'s bytes any more"
                          + ("" if not errs else ":\n" + "\n".join(errs[-10:])))
+            if (wc / mw.version_bin(v)).exists():
+                lines += version_diff(wc, v, rel)
+    return lines
+
+
+def function_diffs(wc, v, rel, got, want):
+    """[(name, first differing byte)] of the functions of rel's object (None: every object) in version v."""
+    segs = code_segments(v)
+    bad = []
+    for n, a, size in obj_functions(wc, rel, v):
+        rom = vram_to_rom(a, segs)
+        g, w = got[rom:rom + size], want[rom:rom + size]
+        if g != w:
+            bad.append((n, next((i for i in range(min(len(g), len(w))) if g[i] != w[i]), min(len(g), len(w)))))
+    return bad
+
+
+def version_diff(wc, v, rel):
+    """Text lines naming the functions of version v whose bytes differ from v's ROM: those of rel's
+    object first; if none of them differ (or the object is not linked from C), the first of all objects."""
+    got, want = (wc / mw.version_bin(v)).read_bytes(), (MAIN / f"conker.{v}.bin").read_bytes()
+    bad = function_diffs(wc, v, rel, got, want) if rel else []
+    scope = "in " + rel if bad else "in every object"
+    if not bad:
+        bad = function_diffs(wc, v, None, got, want)
+    lines = [f"{v.upper()} functions whose bytes changed ({scope}):"]
+    lines += [f"  {n}: first diff at +0x{k:X}" for n, k in bad[:20]] or ["  none (the difference is in data)"]
+    if len(bad) > 20:
+        lines.append(f"  ... {len(bad) - 20} more (later code moved: fix the first one)")
+    if len(got) != len(want):
+        lines.append(f"  {v.upper()} bin size 0x{len(got):X}, ROM 0x{len(want):X}: an object changed size")
     return lines
 
 
@@ -299,7 +334,7 @@ def cmd_check(a):
         log(ws, "BUILD-FAIL")
         return 2
     if sha1(wc / BIN) == INNER_SHA:
-        other = other_versions_check(wc)
+        other = other_versions_check(wc, rel)
         if other:
             print("\n".join(other))
             print("RESULT: MISMATCH (US matches; another version does not: CONTRIBUTING.md, \"Versions\")")

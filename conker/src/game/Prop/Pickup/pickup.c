@@ -8,6 +8,7 @@
 #include "conker/save.h"
 #include "conker/sound.h"
 #include "conker/text.h"
+#include "version.h"
 
 /*
  * A spinning, bobbing pickup that the player collects by walking into it. Its param word is < 0 while
@@ -60,7 +61,12 @@ void prop_updatePickup(WorldObject *obj) {
                         movement_obj[i].energy > 0) {
                         if (actor_addHealth(&movement_obj[i], 1)) {
                             if (obj->moveData.word != 0) {
+                                // seconds to frames: x60, EU x50 (presumably for PAL's 50 Hz)
+#if VERSION == VERSION_EU
+                                WORK(obj)->respawnTimer = (u16)(obj->moveData.word >> 16) * 50;
+#else
                                 WORK(obj)->respawnTimer = (u16)(obj->moveData.word >> 16) * 60;
+#endif
                                 obj->state |= 4;
                             } else {
                                 obj->inactive = TRUE;

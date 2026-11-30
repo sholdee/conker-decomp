@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 /* An object's texture and palette addresses, bound to RSP segments when it is drawn. */
 typedef struct {
@@ -15,7 +16,12 @@ TextureBinding gTexBindings[8];
 s32 gTexAgeFirst;      // lowest texture id that texture_updateAging must age
 s32 gTexAgeLast;      // highest texture id that texture_updateAging must age (-1: none)
 u8 gTexAgeThrottle;       // set: texture_updateAging ages textures only while gTexLoadCooldown counts down
-u8 gTexUseCounts[7762]; // per texture: use count; gTextureLifetimes holds each texture's lifetime (see game/Texture/TextureLoad/textureload.c)
+// per texture: use count; gTextureLifetimes holds each texture's lifetime (see game/Texture/TextureLoad/textureload.c)
+#if VERSION == VERSION_EU
+u8 gTexUseCounts[7764]; // EU has two more textures
+#else
+u8 gTexUseCounts[7762];
+#endif
 u8 gTexLoadCooldown;       // set to 5 when texture_getAddress loads a texture; texture_updateAging counts it down
 s32 gTexLastFreed;      // last texture id freed by texture_updateAging (-1 while it runs, -2 after)
 

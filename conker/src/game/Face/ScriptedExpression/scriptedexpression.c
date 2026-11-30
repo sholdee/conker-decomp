@@ -12,6 +12,7 @@ static s32 D_800D1930;
 #include "conker/game.h"
 #include "conker/math.h"
 #include "conker/mp3.h"
+#include "version.h"
 
 /*
  * Scripted expression control for the current object.
@@ -37,9 +38,18 @@ void face_processMessages(void) {
             morphDuration = (message[5] & 0x7F) | (morphDuration << 7);
             morphDuration = (morphDuration << 7) | (message[6] & 0x7F);
             morphDuration = (morphDuration << 7) | (message[7] & 0x7F);
+            // EU divides by 441 (US 367) and defaults to 16 (US 20): presumably for PAL's 50 Hz frames
+#if VERSION == VERSION_EU
+            morphDuration /= 441;
+#else
             morphDuration /= 367;
+#endif
             if (morphDuration == 0) {
+#if VERSION == VERSION_EU
+                morphDuration = 16;
+#else
                 morphDuration = 20;
+#endif
             }
             face_applyScriptedExpression(&movement_obj[gExpressionTarget], message[3] - 1, morphDuration);
         }

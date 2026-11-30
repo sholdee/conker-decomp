@@ -7,6 +7,7 @@
 #include "conker/music.h"
 #include "conker/screen.h"
 #include "conker/sound.h"
+#include "version.h"
 
 
 
@@ -16,7 +17,11 @@ void screen_spawnFade(s32 mode, Actor *owner, Actor *source) {
 
     effect = effect_newObject(100, 0, 0x20, 0, 0xFF, 1);
     if (effect != NULL) {
+#if VERSION == VERSION_EU
+        effect->timer = 12; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
         effect->timer = 15;
+#endif
         effect->state = 0;
         effect->alpha = 0;
         effect->owner = owner;
@@ -25,7 +30,7 @@ void screen_spawnFade(s32 mode, Actor *owner, Actor *source) {
     }
 }
 
-/* Fade effect update: wait for the trigger, fade in, hold for 180 frames, fade out and free itself. */
+/* Fade effect update: wait for the trigger, fade in, hold for 180 ticks (EU 150), fade out and free itself. */
 void screen_updateFade(FadeEffect *effect) {
     s32 triggered;
     s32 mode;
@@ -75,7 +80,11 @@ void screen_updateFade(FadeEffect *effect) {
         if (alpha >= 255) {
             effect->alpha = 255;
             effect->state = 2;
+#if VERSION == VERSION_EU
+            effect->timer = 150; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
             effect->timer = 180;
+#endif
         } else {
             effect->alpha = alpha;
         }

@@ -10,10 +10,12 @@
 
 /* Handwritten function */
 glabel boot_romEntry
+    /* clear the init segment's .bss, init_data_BSS_SIZE bytes from gIdleThreadStack (US 0x16690, EU 0x166C0);
+       the size is loaded with lui/ori, which needs its low half below 0x8000 (an ASSERT in undefined_syms.<v>.txt) */
     /* 1000 10001000 3C088003 */  lui        $t0, %hi(gIdleThreadStack)
-    /* 1004 10001004 3C090001 */  lui        $t1, (0x16690 >> 16)
+    /* 1004 10001004 3C090001 */  lui        $t1, %hi(init_data_BSS_SIZE)
     /* 1008 10001008 2508D4B0 */  addiu      $t0, $t0, %lo(gIdleThreadStack)
-    /* 100C 1000100C 35296690 */  ori        $t1, $t1, (0x16690 & 0xFFFF)
+    /* 100C 1000100C 35296690 */  ori        $t1, $t1, %lo(init_data_BSS_SIZE)
   .L10001010:
     /* 1010 10001010 2129FFF8 */  addi       $t1, $t1, -0x8 /* handwritten instruction */
     /* 1014 10001014 AD000000 */  sw         $zero, 0x0($t0)

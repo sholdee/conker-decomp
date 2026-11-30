@@ -55,7 +55,7 @@ SHIM_SRCS=(audio/implicit.c audio/audiomgr_unit.c audio/seqplayer_unit.c audio/p
 # clean up for clang's diagnostics; real problems (wrong prototypes) surface as link errors below.
 COMMON=(--target=wasm32-wasip1 -O2 -std=gnu89 -ffreestanding -fsigned-char -fno-strict-aliasing -fwrapv
   -fno-delete-null-pointer-checks -ffp-contract=off -fvisibility=hidden -w
-  -D_LANGUAGE_C -D_FINALROM -DF3DEX_GBI_2 -D_MIPS_SZLONG=32 '-DGLOBAL_ASM(...)='
+  -D_LANGUAGE_C -D_FINALROM -DF3DEX_GBI_2 -D_MIPS_SZLONG=32 -DVERSION=VERSION_US '-DGLOBAL_ASM(...)='
   -I "$C" -I "$C/include" -I "$C/include/2.0L" -I "$C/include/2.0L/PR" -I "$C/include/libc"
   -I "$C/src/libultra/os" -I "$C/src/libultra/audio" -I "$C/src/libultra/io" -I "$C/src")
 

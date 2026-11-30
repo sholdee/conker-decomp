@@ -1,6 +1,8 @@
 #ifndef STRUCTS_H
 #define STRUCTS_H
 
+#include "version.h"
+
 typedef struct SndState SndState;
 typedef struct Actor Actor;
 typedef struct Camera Camera;
@@ -2623,7 +2625,12 @@ typedef struct StreamVoice {
     /* 0x1E */ u16  em_rratl;
     /* 0x20 */ s16  em_rratm;
     /* 0x22 */ s16  em_rtgt;
+#if VERSION == VERSION_EU
+    /* 0x24 */ u8   em_first;       // nonzero: program the envmixer on the next frame
+    /* 0x25 */ u8   unk25;          // EU only: set and read by game/Audio/Mp3Player/mp3player
+#else
     /* 0x24 */ s16  em_first;       // nonzero: program the envmixer on the next frame
+#endif
     /* 0x26 */ u8   pad26[0x2];
     /* 0x28 */ s32  em_delta;
     /* 0x2C */ s32  em_segEnd;
