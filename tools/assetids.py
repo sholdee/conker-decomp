@@ -11,7 +11,8 @@ enum names every id in that order, so each value follows from the order alone, i
 
 Names: ASSET_<US id>, 4 upper-case hex digits (ASSET_0909 is US file 0x909). A file that US does not
 have is named after the newest version that has it, with that version's id: ASSET_EU_08B2 is EU file
-0x8B2. Descriptive names come later, with evidence (tools/RENAMING.md, "Asset ids").
+0x8B2. A descriptive name (NAMES below) replaces the neutral one only with evidence (tools/RENAMING.md,
+"Asset ids").
 
 Inputs: only the names and the order of the files, and the yaml's sizes to check the alignment of two
 lists. Nothing here reads the ROM. The versions are those of conker/include/version.h, oldest first.
@@ -54,6 +55,10 @@ VERSION_LISTS = {
         "edits": [("insert", 0x8B2, 2)],
     },
 }
+
+# Descriptive names, by neutral name: {"ASSET_0909": "ASSET_<WORDS>"}. Each needs Conker Explorer evidence
+# (tools/RENAMING.md, "Asset ids"); none yet. After a change, run this script and tools/rename.py over the code.
+NAMES = {}
 
 ENTRY = re.compile(r"^- compressed: (\d+)$")
 FIELD = re.compile(r"^  (start|uncompressed): (\d+)$")
@@ -197,6 +202,11 @@ def entries():
         out.extend(inserted.get(uid, []))
         if uid < len(rows):
             out.append(rows[uid])
+    unknown = set(NAMES) - {row[0] for row in out}
+    if unknown:
+        sys.exit(f"NAMES has entries for ids that do not exist: {sorted(unknown)}")
+    for row in out:
+        row[0] = NAMES.get(row[0], row[0])
     return out
 
 

@@ -170,8 +170,9 @@ Reading the differences:
   `R:movement_obj`. Look the address up in `conker/build/eu/conker.eu.map`. Branch offsets after an inserted
   instruction move too.
 - **Seen in EU so far:** PAL timing (frame counts 5/6 of US: 60 to 50, 15 to 12, 180 to 150, 300 to 250; samples
-  per frame 367 to 441; seconds times 50, not 60); a zone or asset id that moved; an array that grew (two more
-  textures: `gTexUseCounts[7764]`); a struct field of another type (`StreamVoice.em_first` is a byte); extra
+  per frame 367 to 441; seconds times 50, not 60); a zone id that moved; an asset id that moved (2 higher
+  from `ASSET_08B2` on: write it with its `ASSET_` name, section "Asset ids"); an array that grew (two more
+  textures: `gTexUseCounts[ASSET_COUNT]` is 7764 in EU); a struct field of another type (`StreamVoice.em_first` is a byte); extra
   conditions; another anti-tamper sum; a float constant that went to `.rodata` (275.0f needs lui/ori).
 
 Pitfalls:
@@ -190,6 +191,24 @@ Pitfalls:
   (`init_data_BSS_SIZE` in `entrypoint.s`) and guard a lui/ori pair with a link `ASSERT`.
 - `make VERSION=eu build/eu/src/<obj>.c.o` needs its directory first; splat never deletes old files in
   `conker/asm/eu/`.
+
+## Asset ids (tools/assetids.py)
+`conker/include/assetids.h` is `enum AssetId`: one name for each file of the texture pool, in ROM order
+(CONTRIBUTING.md, "Versions"; names: tools/RENAMING.md, "Asset ids"). `tools/assetids.py` writes it from
+`config/compressed.<v>.yaml` (stdlib Python, no ROM):
+```
+python3 tools/assetids.py           # write the header
+python3 tools/assetids.py --check   # fail if the committed header is not what the lists give
+```
+- The yaml lists have no line for the pool's two empty slots (0x6E7, 0x6E8: size 0 in `gTextureRomSizes`);
+  the script puts them in (`US_EMPTY`, and `empty` per version).
+- Each other version with a code split has an entry in `VERSION_LISTS`: its empty slots and its edits
+  relative to the US list (`insert`, `drop`, `changed`). The script checks that the aligned files have the
+  same sizes in both yaml lists. EU's entry is one insert: two files before US file 0x8B2. A file that only
+  some versions have goes under an `#if` on the ordered `VERSION`. Debug and ECTS have no entry yet (their
+  code has no split): add one when their code is split, as the script's docstring says, and check the
+  values against that version's `gTextureRomSizes` and code.
+- Run it after a change to a `config/compressed.<v>.yaml` or to the script, and commit the header with it.
 
 ## Translation-unit splits (tools/split_tu.py)
 IDO carries state across a file, so a function can be unmatchable only because it shares a file
