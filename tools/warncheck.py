@@ -34,6 +34,7 @@ from pathlib import Path
 
 # cfe: Warning 709: src/game/x.c, line 637: Incompatible pointer type assignment
 WARNING = re.compile(r"cfe: Warning (\d+): (\S+), line (\d+): (.*)")
+ANY_WARNING = re.compile(r"cfe: Warning (\d+):")
 UMBRELLA = re.compile(r'^\s*#\s*include\s*[<"](?:[^>"]*/)?(functions|variables|subsystems)\.h[>"]', re.M)
 
 
@@ -75,6 +76,9 @@ def warnings(log):
             # asm-processor compiles a copy under build/ or build/<v>/: name the source file
             path = re.sub(r"^build/(?:(?:us|eu|debug|ects)/)?(?=src/)", "", m.group(2))
             found[path, int(m.group(3)), m.group(1), m.group(4).strip()] += 1
+        elif m := ANY_WARNING.search(line):
+            # a warning line in another form still counts (never drop one): its key is the whole line
+            found["?", 0, m.group(1), line[m.start():].strip()] += 1
     return found
 
 
