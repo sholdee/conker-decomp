@@ -1625,7 +1625,7 @@ s32 mp_updatePickups(void) {
             cur = 0;
         }
         if (kind == 0xB8) {
-            prev = movement_obj[i].mv->unk128 & ~0x20;
+            prev = movement_obj[i].mv->tankFlags & ~0x20;
         }
         if (cur != prev) {
             setId = mp_getItemAttachSet(prev);
@@ -1648,7 +1648,7 @@ s32 mp_updatePickups(void) {
                     actor_fadeFogPulse(&movement_obj[i]);
                     movement_obj[i].imune = 0;
                 }
-                movement_obj[i].mv->unk128 = cur;
+                movement_obj[i].mv->tankFlags = cur;
                 if (cur == 1) {
                     movement_obj[i].mv->itemRemaining = 600;
                 } else if (cur == 0x80) {
@@ -1821,7 +1821,7 @@ s32 mp_updatePickups(void) {
                 }
                 kind = gMpGame->gameType;
                 if (kind == 0xB8) {
-                    if (items[i] == (pp = movement_obj[j].mv->unk128)) { // matching: the u16 temporary
+                    if (items[i] == (pp = movement_obj[j].mv->tankFlags)) { // matching: the u16 temporary
                         if (items[i] == 1) {
                             movement_obj[j].mv->itemRemaining = 600;
                         } else if (items[i] == 0x80) {
@@ -1840,8 +1840,8 @@ s32 mp_updatePickups(void) {
 void func_1508E6C8(void) {
 }
 
-/* Per item `type` value (100000 by default). */
-s32 func_1508E6D0(s32 type) {
+/* The range of item or context `type`: 500 for the melee items up to 10000, 100000 by default (misc query 7). */
+s32 mp_getItemRange(s32 type) {
     switch (type) {
     case 0x3F:
         return 1800;

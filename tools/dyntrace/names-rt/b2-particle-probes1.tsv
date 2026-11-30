@@ -3,7 +3,7 @@
 func_150C3994	entry	u10	obj->type; obj->character_type; obj->taskint[0]; 0
 particle_spawnLavaBallBurst	entry	u11	obj->type; obj->character_type; dyn_caller(); 0
 particle_updateHauntedHouseHiddenZone	entry	u12	player; (camera_global_Cameras[player].eye.z < -2100.0f) | ((camera_global_Cameras[player].eye.y > 840.0f) << 1); gHauntedHouseHiddenZone->hiddenViews; 0
-func_1516FE1C	entry	u13	object; movement_obj[object].type; movement_obj[object].character_type; dyn_caller()
+particle_spawnActorSmokeEmitters	entry	u13	object; movement_obj[object].type; movement_obj[object].character_type; dyn_caller()
 func_1516F1C0	entry	u14	object; movement_obj[object].character_type; duration; dyn_caller()
 func_1516F2F8	entry	u15	object; movement_obj[object].character_type; duration; dyn_caller()
 particle_spawnFireImpEmitter	entry	u16	object; movement_obj[object].character_type; duration; dyn_caller()

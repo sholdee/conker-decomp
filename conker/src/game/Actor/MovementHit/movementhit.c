@@ -71,7 +71,7 @@ void func_1506A79C(Actor *obj, s32 arg) {
 }
 
 void func_1506A83C(Actor *obj, s32 arg) {
-    func_151BC104(obj, 0xFF, 1);
+    effect_spawnBloodTrailRibbonAndLight(obj, 0xFF, 1);
 }
 
 /* Spawns a flash 50 units above the object. */

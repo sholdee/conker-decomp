@@ -11,7 +11,7 @@ SteamParticle *particle_spawnSteamParticle(Vec3f *pos, const Vec3f *vel, u8 kind
                              u8 owner, s32 list);
 
 /* Attaches emitter 6 to bone 1 of `actor`; a nonzero `lifetime` ends it after that many frames. */
-void *func_151AE7B0(Actor *actor, f32 rate, s16 lifetime, u8 owner, s32 list) {
+void *blood_attachSprayDrip(Actor *actor, f32 rate, s16 lifetime, u8 owner, s32 list) {
     void *effect; // matching: the named result keeps IDO's 80-byte frame (direct return: 72)
     BloodDripDesc desc;
 
@@ -44,9 +44,9 @@ void *func_151AE7B0(Actor *actor, f32 rate, s16 lifetime, u8 owner, s32 list) {
     return effect;
 }
 
-/* Randomly spawns a particle at (x, y, z): 15% nothing, 10% a random-direction one (func_151AEAB4),
- * 75% one moving against (dirX, dirY, dirZ) (func_151AE984). emitter[0xC] (EffectHeader.owner) is passed through. */
-void func_151AE890(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, u8 *emitter) {
+/* Randomly spawns a particle at (x, y, z): 15% nothing, 10% a random-direction one (blood_spawnSprayDripSplash),
+ * 75% one moving against (dirX, dirY, dirZ) (blood_spawnSprayDripDrop). emitter[0xC] (EffectHeader.owner) is passed through. */
+void blood_emitSprayDripParticle(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, u8 *emitter) {
     Vec3f pos;
     f32 roll;
 
@@ -62,18 +62,18 @@ void func_151AE890(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, u8 *emitte
 
         roll = math_randomFloat();
         hitsFloor = (roll > 0.0f) ? 1 : 0; // matching: a plain `roll > 0.0f` compiles differently
-        func_151AEAB4(&pos, hitsFloor, emitter[0xC]);
+        blood_spawnSprayDripSplash(&pos, hitsFloor, emitter[0xC]);
     } else {
         s32 hitsFloor;
 
         roll = math_randomFloat();
         hitsFloor = (roll > 0.8050000668f) ? 1 : 0;
-        func_151AE984(&pos, dirX, dirY, dirZ, hitsFloor, emitter[0xC]);
+        blood_spawnSprayDripDrop(&pos, dirX, dirY, dirZ, hitsFloor, emitter[0xC]);
     }
 }
 
 /* Spawns a particle at pos moving against (dirX, dirY, dirZ), with randomized parameters. */
-void func_151AE984(Vec3f *pos, f32 dirX, f32 dirY, f32 dirZ, s32 hitsFloor, u8 owner) {
+void blood_spawnSprayDripDrop(Vec3f *pos, f32 dirX, f32 dirY, f32 dirZ, s32 hitsFloor, u8 owner) {
     f32 factor;
     Vec3f velocity;
     f32 size;
@@ -96,7 +96,7 @@ void func_151AE984(Vec3f *pos, f32 dirX, f32 dirY, f32 dirZ, s32 hitsFloor, u8 o
 
 /* Spawns a particle at pos moving in a random direction at a random speed, with randomized parameters.
  * math_cosBinAngleMasked is cos() over a 256-step circle, so cos(a - 0x40) is sin(a). */
-void func_151AEAB4(Vec3f *pos, u8 hitsFloor, u8 owner) {
+void blood_spawnSprayDripSplash(Vec3f *pos, u8 hitsFloor, u8 owner) {
     u32 phase; // matching: passing yaw - 0x40 through a u32 temp is needed for identical bytes
     Vec3f velocity;
     u8 yaw;
@@ -235,8 +235,8 @@ lbB:
 lbl:;
 }
 
-/* Attaches emitter 10 (func_151AF338) to bone 1 of `actor` for 320 frames. */
-void *func_151AF270(Actor *actor, u8 owner, s32 list) {
+/* Attaches emitter 10 (blood_emitImpactDrop) to bone 1 of `actor` for 320 frames. */
+void *blood_attachImpactDrip(Actor *actor, u8 owner, s32 list) {
     void *result;
     BloodDripDesc desc;
 
@@ -265,17 +265,17 @@ void *func_151AF270(Actor *actor, u8 owner, s32 list) {
 
 /* Emitter callback 10 (gBloodDripEmitters): spawns one particle at (x, y, z) pushed against the
  * emitter's movement (dx, dy, dz). */
-void func_151AF338(f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz, EffectHeader *emitter) {
+void blood_emitImpactDrop(f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz, EffectHeader *emitter) {
     Vec3f position;
 
     position.x = x;
     position.y = y;
     position.z = z;
-    func_151AF388(&position, dx, dy, dz, emitter->owner);
+    blood_spawnImpactDrop(&position, dx, dy, dz, emitter->owner);
 }
 
 /* Spawns one randomised particle_spawnSteamParticle particle at `position`, moving at -0.13 * (dx, dy, dz). */
-void func_151AF388(Vec3f *position, f32 dx, f32 dy, f32 dz, u8 owner) {
+void blood_spawnImpactDrop(Vec3f *position, f32 dx, f32 dy, f32 dz, u8 owner) {
     f32 factor = 0.13000001f;
     Vec3f velocity;
     u8 hitsFloor;

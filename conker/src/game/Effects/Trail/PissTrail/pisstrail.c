@@ -350,7 +350,7 @@ s32 trail_tracePissTrail(PissTrail *trail) {
                         if (target->character_type == MODEL_FIRE_IMP) {
                             target->intelwalk = 10;
                             target->scriptCmd = NULL;
-                        } else if (target->character_type == MODEL_ROCKMAN && target->unk251 == 1) {
+                        } else if (target->character_type == MODEL_ROCKMAN && target->scriptVar == 1) {
                             actor_stepVector2D(target->xpos - hit.pos.x, target->zpos - hit.pos.z,
                                           ((1.0f - (totalLen - 50.0f) * 0.001052631531f) * 0.4550000131f) + 0.2010000050f,
                                           &target->ob_slopex, &target->ob_slopey);

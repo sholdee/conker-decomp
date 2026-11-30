@@ -311,9 +311,9 @@ extern const s32 gEyeCodeFrames[3];
 
 /* game/Actor/ActorActions/actoractions.c */
 s16 actor_getAngleToLinked(Actor *actor);
-void func_15063404(Actor *actor);
-void func_150634E4(Actor *actor);
-void func_15063570(Actor *actor);
+void actor_equipContext9Weapon(Actor *actor);
+void actor_unequipContext9Weapon(Actor *actor);
+void actor_equipContext3BWeapon(Actor *actor);
 void actor_castAimRay(Actor *actor, f32 maxDist);
 void actor_markRayTargetSniped(Actor *actor);
 void actor_runPending(void);

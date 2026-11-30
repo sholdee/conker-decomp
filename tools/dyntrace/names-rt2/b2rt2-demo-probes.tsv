@@ -1,0 +1,6 @@
+# names-rt2 (B2-particle): what the emitter presets look like. dyn_b2Demo (b2rt2-demo.c, --append) calls them on the
+# standing player (tag 80: level, which, frame); the --shots frames follow each call. Tag 81 logs the natural calls of
+# func_15170500 in level 7 (isParticle, x, z, caller).
+# run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --out OUT --probes tools/dyntrace/names-rt2/b2rt2-demo-probes.tsv --append tools/dyntrace/names-rt2/b2rt2-demo.c --shots 1404,1412,1430,1460,1500,1704,1712,1730,1760,1800,2004,2012,2030,2060,2304,2312,2330,2360,2604,2612,2630,2660 --frames 2700 --jobs 1 L12 L10 L7
+actor_updateAll	after:gActorUpdateParity ^= 1;	-	dyn_b2Demo()
+func_15170500	entry	u81	isParticle; x; z; dyn_caller()

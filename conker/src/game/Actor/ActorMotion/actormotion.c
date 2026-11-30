@@ -195,7 +195,7 @@ void actor_followWaterLevel(Actor *actor) {
 typedef struct {
     u16 anim;
     u8 speed; /* percent */
-    u8 flags; /* bit 0: copied to unk10B; & 0xFE: stun time / 100 */
+    u8 flags; /* bit 0: copied to reactionFlags; & 0xFE: stun time / 100 */
 } ActorReactionStep;
 
 /* An actor type's reaction (0x18 bytes); ANIM_HEADER(gModelAnimTables[id])->reactions points to the table. */
@@ -1026,7 +1026,7 @@ void actor_updateStunned(Actor *actor, f32 decel) {
                 actor->pendingScript = owner;
             }
         } else {
-            flags = actor->unk10B;
+            flags = actor->reactionFlags;
             if (!(flags & 2)) {
                 angle = actor->angle;
                 if (flags & 4) {
@@ -2256,7 +2256,7 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
     } else {
         reaction = base[index].kind & 0x7F;
     }
-    victim->unk10B = 0;
+    victim->reactionFlags = 0;
     if ((base[index].flags & 1) && (victim->stunned != 0)) {
         damageMask = 0;
     }
@@ -2271,7 +2271,7 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
         }
     }
     if ((base[index].unkF | hit[index].unkF) & 0x20) {
-        victim->unk10B |= 2;
+        victim->reactionFlags |= 2;
     }
     victim->hopSpeed = 0;
     victim->unk109 = hit[index].unk20;
@@ -2408,24 +2408,24 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
             victim->animseq.uh = 0xFFFF;
             actor_advanceReaction(slot, victim);
             if (base[index].flags & 0x200) {
-                victim->unk10B |= 0x20;
+                victim->reactionFlags |= 0x20;
             }
             if (victim->yspd > 0.0f) {
                 victim->shad += 0.1000000015f;
             }
             if (base[index].flags & 8) {
-                victim->unk10B |= 0x40;
+                victim->reactionFlags |= 0x40;
                 gHitAttackerX = attacker->xpos;
                 gHitAttackerZ = attacker->zpos;
                 gHitAttackerY = attacker->ypos;
             }
         }
         if (base[index].flags & 2) {
-            victim->unk10B |= 0x80;
+            victim->reactionFlags |= 0x80;
         }
     }
     if ((base[index].flags & 0x400) || (hit[index].flags & 0x400)) {
-        victim->unk10B |= 4;
+        victim->reactionFlags |= 4;
     }
     v = base[index].immunity;
     if (v & 0x80) {
@@ -3089,7 +3089,7 @@ void actor_resolveCollisions(Actor *actor, s32 selfIdx) {
                 actor_pushOut(actor, other, dx, dy, dz, distSq, sumRadius, i);
             }
             if (other->character_type == MODEL_TNT_IMP) {
-                if (other->unk251 == 2) {
+                if (other->scriptVar == 2) {
                     actor_pushOutCylinder(actor, other, x, y, z, height, radius, i, 120.0f, 250.0f, 120.0f, -130.0f, 0.0f);
                 } else {
                     actor_pushOutCylinder(actor, other, x, y, z, height, radius, i, 130.0f, 140.0f, 250.0f, -50.0f, 0.0f);
@@ -3535,8 +3535,8 @@ void actor_advanceReaction(s32 sourceIdx, Actor *actor) {
     if (actor->stunnednum < 3) {
         u8 stunTime;
         stunTime = table[anim].sub[actor->stunnednum].flags & 0xFE;
-        actor->unk10B &= ~1;
-        actor->unk10B |= table[anim].sub[actor->stunnednum].flags & 1;
+        actor->reactionFlags &= ~1;
+        actor->reactionFlags |= table[anim].sub[actor->stunnednum].flags & 1;
         if ((actor->playernumber != 0xFF) && (actor->stunnednum == 0) && (actor->mv != NULL) &&
             (actor->CameraPtr != NULL) && (actor->mv->SniperState != 0)) {
             screen_startViewFlash(0xFF, 0, 0, 0xB4, 0x14, actor->CameraPtr->CNumber);
@@ -3611,7 +3611,7 @@ void actor_advanceReaction(s32 sourceIdx, Actor *actor) {
         }
         if (stunTime == 0xC8) {
             actor->mvmt_control |= 8;
-            actor->unk10B |= 1;
+            actor->reactionFlags |= 1;
         }
         actor->reactionTimer = stunTime * 100;
         animSpeed = table[anim].sub[actor->stunnednum].speed;
@@ -3635,7 +3635,7 @@ void actor_advanceReaction(s32 sourceIdx, Actor *actor) {
     if (anim == 0) {
         actor->mvmt_control &= ~8;
         actor->stunned = 0;
-        actor->unk10B = 0;
+        actor->reactionFlags = 0;
         actor->unk10F = 0;
         if (actor->type == ACTOR_TYPE_PLAYER) {
             actor->mv->idle.active = 0;

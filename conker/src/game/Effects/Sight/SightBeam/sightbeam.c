@@ -877,7 +877,7 @@ void sight_explodeAtActor(Actor *actor, u8 owner, s32 list) {
     origin.y = actor->ypos + 135.0f;
     origin.z = actor->zpos;
     hit = 0;
-    airborne = actor->unk2D8[0] != 0.0f;
+    airborne = actor->taskFloat[0] != 0.0f;
     if (!airborne) {
         query.x = origin.x;
         query.y = origin.y;

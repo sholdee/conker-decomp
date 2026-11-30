@@ -178,7 +178,7 @@ void effect_throwBurstPieces(WorldObject *actor, u8 owner, s32 list) {
 }
 
 /* Effect hook for objects: object 0x33 gets particle_spawnLavaBallBurst first. */
-void func_151711C4(Actor *obj) {
+void effect_removeActorWithLavaBallBurst(Actor *obj) {
     if (obj->character_type == MODEL_LAVA_BALL) {
         particle_spawnLavaBallBurst(obj);
     }

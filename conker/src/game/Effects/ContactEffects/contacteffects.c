@@ -122,7 +122,7 @@ void effect_spawnSprayAndDrip(Actor *self, Actor *other) {
         return;
     }
 
-    func_151AE7B0(other, 0.6f, 90, 0xFF, 1);
+    blood_attachSprayDrip(other, 0.6f, 90, 0xFF, 1);
     collision_initHitFromObject(&ground, other);
     burst.spray.pos.x = other->xpos;
     burst.spray.pos.y = other->ypos + 50.0f;
@@ -222,7 +222,7 @@ void effect_hitReactJointImpactAndDrip(Actor *self, Actor *other, u8 *result) {
     case MODEL_CONKER_LOD2:
     case MODEL_CONKER_LOD3:
     case MODEL_CONKER_LOD4:
-        func_151AF270(other, 0xFF, 1);
+        blood_attachImpactDrip(other, 0xFF, 1);
         break;
     }
 }

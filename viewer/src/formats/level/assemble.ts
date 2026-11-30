@@ -179,7 +179,7 @@ function spawnPose(ex: Explorer, type: number, cache: Map<number, CharacterPose>
  */
 // src: src/game/Event/TimedEvent/timedevent.c:event_playNextAnim (8), event_playNextAnimHoldLastFrame (9),
 //      event_playNextAnimDefaultSpeed (16), event_playDefaultIdleAnim (12: 0xF), event_playFallAnim (2: 0x38),
-//      func_1506AFE0 (3: 0x48), func_1506B020 (4: 0x39), event_playSwimIdleAnim (6: 0xD1), event_continueDiveAnim
+//      event_playAnvilDropAnim (3: 0x48), func_1506B020 (4: 0x39), event_playSwimIdleAnim (6: 0xD1), event_continueDiveAnim
 //      (10: 0x3C), func_1506B228 (11: 0x54), event_returnToContextHoldAnim (13: 0x3E)
 const STATE_NEXT: Record<number, number | '+1'> = { 8: '+1', 9: '+1', 16: '+1', 12: 0xf, 2: 0x38, 3: 0x48, 4: 0x39, 6: 0xd1, 10: 0x3c, 11: 0x54, 13: 0x3e };
 

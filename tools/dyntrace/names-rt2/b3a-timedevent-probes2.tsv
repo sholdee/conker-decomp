@@ -1,0 +1,20 @@
+# names-rt2 B3a-timedevent, probe set 2 (result: OUT/tally/distinct.tsv; frames 1451-1481 show B -> 0x4A -> state 3 -> 0x48 with
+# the anvil, then the 0x4B landing): the player's context anims with forced contexts (dyn_b3state, dyn_b3frame in
+# b3a-timedevent-rt.c: --append). Frames 1400-1699: context state 1, B at 1450 (anim 0x4A, then state 3 = event_playAnvilDropAnim);
+# frame 2000: inst_context 2 (anim 0xDD, state 52 = func_1506B8F4, anim 0xDE, state 45 = func_1506B88C);
+# frames 2400-2999: context state 0xF, B at 2450 (anim 0xB4, state 44 = func_1506B860) and at 2750 (anim 0xB6).
+# Distinct events (OUT/tally/distinct.tsv); a = dyn_actorKey(gCurrentActor) | anim << 16 in the dyn_b3 rows.
+# u160 state 3, u165-u167 states 44, 45, 52 (as probes1); u183 the context-1/0x35 B jump (b = act, c = unkA9);
+# u190 collision_createPartSet: a = setId (1-based; 0x11 is the MODEL_ANVIL child object of partsets.c), b = dyn_actorKey(parent) | its anim << 16;
+# u191 event_setDoingHit: b = gEventParam, c = (s32)yspd, d = (s32)ygrav;
+# u192 per frame 1440-3199: a = frame, b = the player's anim | (an actor of MODEL_ANVIL exists) << 16, c = (s32)yspd, d = (s32)ypos.
+# run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/b3a-timedevent-probes2.tsv --append tools/dyntrace/names-rt2/b3a-timedevent-rt.c --input 1450-1453:B,2450-2453:B,2750-2753:B --frames 3300 --shots 1480,1530,1560,2100,2140,2560,2800 --jobs 1 --out OUT L41
+actor_updateAll	after:gActorUpdateParity ^= 1;	-	dyn_b3frame()
+actor_runPlayerAction	before:if ((state != 0) && (actor->mv->transport == 0)) {	-	state = dyn_b3state(actor, nested, state);
+event_playAnvilDropAnim	entry	-	dyn_b3(160, dyn_ctx(gCurrentActor), (s32)gCurrentActor->yspd, (s32)gCurrentActor->shad)
+func_1506B860	entry	-	dyn_b3(165, dyn_ctx(gCurrentActor), gCurrentActor->norun | (gCurrentActor->count5 << 8), 0)
+func_1506B88C	entry	-	dyn_b3(166, dyn_ctx(gCurrentActor), gCurrentActor->norun | (gCurrentActor->count5 << 8), 0)
+func_1506B8F4	entry	-	dyn_b3(167, dyn_ctx(gCurrentActor), gCurrentActor->norun | (gCurrentActor->count5 << 8), 0)
+actor_updateContextB	before:anim = 0x4A;	u183	dyn_actorKey(actor) | (dyn_anim(actor) << 16); act; actor->unkA9; 0
+collision_createPartSet	entry	u190	setId; dyn_actorKey(parent) | (dyn_anim(parent) << 16); 0; 0
+event_setDoingHit	entry	-	dyn_b3(191, gEventParam, (s32)gCurrentActor->yspd, (s32)gCurrentActor->ygrav)

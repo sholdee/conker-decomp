@@ -1714,13 +1714,13 @@ void actor_updatePlayer(Actor *actor) {
                 actor->ygrav = 0.0f;
                 actor->noshove |= 0x01008000;
             }
-            if (!(actor->unk10B & 1) && (actor->speed < 2.0f) && (actor->stunned < 0xD2) && (actor->shad < 10.0f) && (actor->yspd < 0.5f)) {
+            if (!(actor->reactionFlags & 1) && (actor->speed < 2.0f) && (actor->stunned < 0xD2) && (actor->shad < 10.0f) && (actor->yspd < 0.5f)) {
                 actor->stunned = 1;
                 actor->reactionTimer = 1;
                 actor->stunnednum = 3;
             }
             actor_updateStunned(actor, 0.1f);
-            if (actor->unk10B & 0x40) {
+            if (actor->reactionFlags & 0x40) {
                 height = actor->ypos - gHitAttackerY;
                 if (height < 400.0f) {
                     if (height < 10.0f) {
@@ -1736,18 +1736,18 @@ void actor_updatePlayer(Actor *actor) {
                 } else {
                     s32 pad; // matching: an unused local makes this block an IDO -g3 scope (register choice)
 
-                    actor->unk10B &= ~0x40;
+                    actor->reactionFlags &= ~0x40;
                     actor->speed = 30.0f;
                     actor->yspd = 90.0f;
                     actor->ygrav = 4.0f;
                 }
             }
-            if (actor->unk10B & 0x80) {
+            if (actor->reactionFlags & 0x80) {
                 actor->inputLockTimer = 0;
                 actor->imune = 0x5A;
                 if ((actor->shad == 0.0f) && (actor->yspd < 24.0f)) {
                     actor->reactionTimer = 0;
-                    if (actor->unk10B & 0x20) {
+                    if (actor->reactionFlags & 0x20) {
                         actor->mv->bitten = 0xFA0;
                     }
                 }
@@ -1894,7 +1894,7 @@ void actor_updatePlayer(Actor *actor) {
                     }
                     actor->mv->turn = ((32.0f - nudgeZ) * 0.125f);
                     if (movement_obj[gPushedActorIndex].character_type == MODEL_TNT_IMP) {
-                        if (movement_obj[gPushedActorIndex].unk251 != 1) {
+                        if (movement_obj[gPushedActorIndex].scriptVar != 1) {
                             carry = 0;
                         }
                         pushAnim = 0x23;
@@ -2161,7 +2161,7 @@ void actor_updatePlayer(Actor *actor) {
     }
     if ((actor->shad == 0.0f) && (actor->mv->transport != 2) && (actor->energy != 0) && ((actor->floorMaterial & 0x1F) == 0xE)) {
         actor_hitScripted(actor, 1, actor->langle, -1);
-        actor->unk10B |= 0x80;
+        actor->reactionFlags |= 0x80;
     }
     if ((actor->floorY < -9000.0f) && (actor->yspd < -120.0f)) {
         actor->mv->over_edge += gFrameSteps;
@@ -2932,7 +2932,7 @@ void actor_updatePathFollower(Actor *obj) {
         targetY = movement_obj[obj->targetIndex].ypos - 40.0f;
     }
     if ((obj->character_type == MODEL_TEDIFUNKIN_U47_ICBM) || (obj->character_type == 0x83)) {
-        if (obj->unk251 == 1) {
+        if (obj->scriptVar == 1) {
             autoTilt = 0;
             pitch = actor_getDirectionAngle(obj->speed, obj->yspd, 0);
             obj->vtilt = pitch * -0.005493164f;

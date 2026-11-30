@@ -2,4 +2,4 @@
 # run: tools/dyntrace/dyntrace.sh --out OUT/r3 --focus 0x33 --probes tools/dyntrace/names-rt/b2-particle-probes3.tsv --shot-on-tag 50 --frames 4400 L2
 func_150C3994	entry	10	obj->type; obj->character_type; obj->taskint[0]; obj->count5
 particle_spawnLavaBallBurst	entry	50	obj->type; obj->character_type; dyn_caller(); obj->count5
-func_151711C4	entry	12	obj->type; obj->character_type; dyn_caller(); 0
+effect_removeActorWithLavaBallBurst	entry	12	obj->type; obj->character_type; dyn_caller(); 0

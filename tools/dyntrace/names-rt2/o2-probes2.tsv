@@ -1,0 +1,30 @@
+# names-rt2 O2-other-opcodes, second run: the out-of-lives path (L4), the zones that zone queries 8 and 9 name, and
+# the multiplayer opcodes (M3b7: LEVEL_WMP_MAIN_WAR free-for-all, M9b7: the same map in teams).
+# u41 task commands (all in LEVEL_W5_THRONE_ROOM, else 13/21): opcode, task id, gRespawnPending, gFrontEndState
+# u46 task queries 29/37/41 (and all in level 24): opcode, gEliminatedPlayers (29) or the task id, gMatchFlags (37), gFrontEndState (41)
+# u57 actor queries 0xE3/0xE4 in level 24: opcode, gLastDeathKind, gRespawnPending
+# u55 cutscene commands in level 24: cutscene id, opcode, gCutsceneStates[0]
+# u53 game_requestLevelChange: its five arguments but the last, and the caller
+# u56 game_loadLevel before script_runTasks(4): gRespawnPending, level
+# u54 game_loadLevel after the zones load: ZONE_TYPE of the zones that zone queries 8 and 9 name (level 1 zone 0x28,
+#     6: 1, 12: 0x12, 35: 0x23 and 0xF), and their data2
+# u47 func_151E4DC4, u48 func_151E4DD8 (state 10), u49 func_151E4E64 (state 4), u50 save_endMatch
+# u45 misc queries 7/15: the item argument, mp_getItemRange of it, gMatchFlags (15)
+# u51 hud_drawTeamScores where it sets gMatchFlags 0x10: the player, its Actor.type, character_type, context_b & 0x7F
+# The game_beginFrame row (L4 only): at frame 1500 sets player 0 to 1 life and calls actor_finishDeath(0), the
+# path of a single-player death with no lives left.
+# run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/o2-probes2.tsv --input mpfight --frames 6000 --jobs 1 --out OUT L4 L1 L6 L12 L35 M3b7 M9b7
+script_taskCommand	entry	u41	(level == 24 || opcode == 13 || opcode == 21) ? opcode : -1; (level == 24 || opcode == 13 || opcode == 21) ? id : -1; (level == 24 || opcode == 13 || opcode == 21) ? gRespawnPending : -1; (level == 24 || opcode == 13 || opcode == 21) ? gFrontEndState : -1
+script_taskQuery	entry	u46	(level == 24 || opcode == 29 || opcode == 37 || opcode == 41) ? opcode : -1; opcode == 29 ? gEliminatedPlayers : (level == 24 ? id : -1); opcode == 37 ? gMatchFlags : -1; opcode == 41 ? gFrontEndState : -1
+script_actorQuery	entry	u57	(level == 24 && (opcode == 0xE3 || opcode == 0xE4)) ? opcode : -1; level == 24 ? gLastDeathKind : -1; level == 24 ? gRespawnPending : -1; 0
+script_cutsceneCommand	entry	u55	level == 24 ? cutscene : -1; level == 24 ? opcode : -1; level == 24 ? gCutsceneStates[0] : -1; 0
+game_requestLevelChange	entry	u53	arg0; arg1; arg2; dyn_caller()
+game_loadLevel	before:script_runTasks(4);	u56	gRespawnPending; level; 0; 0
+game_loadLevel	before:player_resetHudBlocks();	u54	level == 1 ? (zones[0x28].kind >> 2) : level == 6 ? (zones[1].kind >> 2) : level == 12 ? (zones[0x12].kind >> 2) : level == 35 ? (zones[0x23].kind >> 2) : -1; level == 35 ? (zones[0xF].kind >> 2) : -1; level == 1 ? zones[0x28].data2 : level == 6 ? zones[1].data2 : level == 12 ? zones[0x12].data2 : level == 35 ? zones[0x23].data2 + zones[0xF].data2 : -1; level == 1 ? zones[0x28].data1 : level == 6 ? zones[1].data1 : level == 12 ? zones[0x12].data1 : level == 35 ? zones[0x23].data1 * 16 + zones[0xF].data1 : -1
+func_151E4DC4	entry	u47	gFrontEndState; gRespawnPending; gLastDeathKind; gCutsceneStates[0]
+func_151E4DD8	entry	u48	gFrontEndButtons != 0; gCutsceneStates[0]; level; 0
+func_151E4E64	entry	u49	gFrontEndButtons != 0; gPrevFrontEndState; gFrontEndTimer > 1200; level
+save_endMatch	entry	u50	flag; gFrontEndState; gIsMultiplayer; dyn_caller()
+script_miscQuery	entry	u45	opcode == 7 ? cmd->a[0].w : -1; opcode == 7 ? mp_getItemRange(cmd->a[0].w) : -1; opcode == 15 ? gMatchFlags : -1; (opcode == 7 || opcode == 15) ? opcode : -1
+hud_drawTeamScores	before:gMatchFlags |= 0x10;	u51	i; obj->type; obj->character_type; kind
+game_beginFrame	before:gDisplayListHead = gDisplayListPrologueEnds	-	{ u32 dfr = *(volatile u32 *)0x8040003C; if (level == 4 && dfr >= 1500 && dfr < 1600 && gLevelChangeRequest == 0 && gRespawnPending == 0 && movement_obj[0].type != ACTOR_TYPE_NONE) { player_setStat(0, 2, 1); actor_finishDeath(0); } }

@@ -49,7 +49,7 @@ void music_stopTune(s32 id, s32 transition);
 void music_freeStoppedTunes(void);
 void music_setFade(s32 id, s32 volume, s32 frames);
 void music_pauseTune(s32 id, s32 pause);
-s32 func_1000E0F8(s32 id);
+s32 music_isTuneActive(s32 id);
 s32 func_1000E134(s32 id);
 void func_1000E17C(void);
 void music_pauseAll(s32 pause);

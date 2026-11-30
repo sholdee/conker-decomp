@@ -130,7 +130,7 @@ typedef void EventHandler(void);
 
 /* Animation-command handlers, indexed by the command (see event_runAnimCommand). */
 void (*gAnimCommandProcs[])(s32) = {
-    event_spawnCheeseParticle, func_1506F004, NULL, event_attachOwnerEmitter,
+    event_spawnCheeseParticle, event_throwCheeseParticle, NULL, event_attachOwnerEmitter,
     event_startDustEmitter50, NULL, event_spawnFoot0Dust, event_spawnFoot1Dust,
     event_sprayTrails, event_spawnBone12Flame, event_stopFlamethrowerJets, event_callEmptyActorEventHook,
     event_spawnBone13Flame, event_stopFlames, NULL, func_1506F8F0,
@@ -162,7 +162,7 @@ void (*gAnimCommandProcs[])(s32) = {
 /* State handlers, run when an anim reaches its last frame; indexed by the state number of an animation entry (see game/Actor/ActorMotion/actormotion.c).
  * The comments above the handlers give state numbers in decimal, as the index here, and anim and entry numbers in hex. */
 void (*gAnimStateProcs[])(void) = {
-    event_doNothing, anim_updateIdle, event_playFallAnim, func_1506AFE0,
+    event_doNothing, anim_updateIdle, event_playFallAnim, event_playAnvilDropAnim,
     func_1506B020, event_emptyAnimState05, event_playSwimIdleAnim, event_doNothing,
     event_playNextAnim, event_playNextAnimHoldLastFrame, event_continueDiveAnim, func_1506B228,
     event_playDefaultIdleAnim, event_returnToContextHoldAnim, func_1506B2BC, event_emptyAnimState15,
@@ -212,16 +212,16 @@ static EventHandler *gTimedEventProcs[] = {
     event_setStunned, event_fireRayAtObjects, func_1506BDE8, event_spawnObjectAhead,
     event_emptyTimedEvent120, event_setAlertCooldown, event_respawnObject, event_showOnlyParts,
     event_showParts, event_hideParts, event_removeObjectById, event_removeAttachedObjectById,
-    event_startCameraEnvelope, func_150730A4, event_fireVolley, func_150730D0,
+    event_startCameraEnvelope, event_moveMouthForTicks, event_fireVolley, event_setBone7TargetAim,
     event_releaseHeldObject, event_setWaitTimer, event_waitForTimer, event_setStickSpeed,
     func_15073A50, event_setAfterimageHiddenParts, event_setRopeSwing, func_15073C50,
     event_attachTargetToBone, event_playSound1Range3000, event_clearRaptorScriptTimer, event_playSound1Range4000,
     event_playSound2Range4000, event_playSound2Range1300, event_playSound1Range1300, event_setBodyRadius,
     event_detachObjectById, event_throwKnife, func_1506B82C, event_setBouncePercent,
-    event_clearNoShove, func_15073F78, event_startMp3TrackRange1800, event_spawnThrownItem,
+    event_clearNoShove, event_clearReactionFlags, event_startMp3TrackRange1800, event_spawnThrownItem,
     event_dealDamage, event_setWeaponStatus, event_setWearingGasMask, event_setOwnerState,
     event_addShotsFired, event_skipEventsOnTaskBit, func_15073E2C, func_15073EA4,
-    func_15073F1C,
+    event_lightHelmetLamp,
 };
 s32 D_80086690 = 0x0FA10CDF; /* not referenced */
 /* Hit-reaction handlers, indexed by HitReaction.handler (see game/Actor/ActorMotion/actormotion.c). Declared without a
@@ -299,7 +299,7 @@ void event_playFallAnim(void) {
     actor_playAnim(gCurrentActor, 0x38, 1.0f, 5.0f, 0.0f, 0.0f, 0);
 }
 
-void func_1506AFE0(void) {
+void event_playAnvilDropAnim(void) {
     actor_playAnim(gCurrentActor, 0x48, 1.0f, 5.0f, 0.0f, 0.0f, 0);
 }
 
@@ -1945,7 +1945,7 @@ void event_spawnCheeseParticle(s32 cmd) {
     }
 }
 
-void func_1506F004(s32 cmd) {
+void event_throwCheeseParticle(s32 cmd) {
     effect_throwCheeseParticle(gCurrentActor);
 }
 
@@ -2398,7 +2398,7 @@ void event_fireTankGun(s32 cmd) {
         weapon_rumbleShooter(aimer);
     }
     if (gIsMultiplayer != 0) {
-        if (gCurrentActor->mv->unk128 & 0x10) {
+        if (gCurrentActor->mv->tankFlags & 0x10) {
             gEventParam = 10;
             impactType = 2;
             gCurrentActor->mv->itemRemaining--;
@@ -2982,7 +2982,7 @@ void event_clearReactionTimerOnGround(void) {
 }
 
 /*
- * Launches the player (movement_obj[0]) with the current object's stored velocity unk2D8[0..2]
+ * Launches the player (movement_obj[0]) with the current object's stored velocity taskFloat[0..2]
  * and an animation. With gEventParam == 0, only if player->stand_on_char names the object owned by the
  * current player (unk65), and the player is turned around.
  */
@@ -3015,20 +3015,20 @@ void event_launchPlayer(void) {
     } else {
         if (gCurrentActor->taskint[1] >= 113) {
             anim = 741;
-            gCurrentActor->unk2D8[2] = 0.0f;
+            gCurrentActor->taskFloat[2] = 0.0f;
         } else {
             anim = 50;
             player->angle = gCurrentActor->angle;
-            if (gCurrentActor->unk251 != 0) {
+            if (gCurrentActor->scriptVar != 0) {
                 player->fallStartY = movement_obj[0].ypos + 800.0f;
             }
             visible = 0;
         }
         gCurrentActor->taskint[0] = 50;
     }
-    player->yspd = gCurrentActor->unk2D8[0];
-    player->ygrav = gCurrentActor->unk2D8[1];
-    player->speed = gCurrentActor->unk2D8[2];
+    player->yspd = gCurrentActor->taskFloat[0];
+    player->ygrav = gCurrentActor->taskFloat[1];
+    player->speed = gCurrentActor->taskFloat[2];
     player->count3 = 1;
     actor_playAnim(player, anim, 1.0f, 2.0f, 6.0f, 0.0f, 0);
     movement_obj[0].mv->prop = visible;
@@ -3429,12 +3429,12 @@ void event_startCameraEnvelope(void) {
     camera_startEnvelope(0, gEventParam, 1);
 }
 
-void func_150730A4(void) {
+void event_moveMouthForTicks(void) {
     gCurrentActor->levelMode = 3;
     gCurrentActor->levelTimer = gEventParam;
 }
 
-void func_150730D0(void) {
+void event_setBone7TargetAim(void) {
     if (gEventParam == 1) {
         gCurrentActor->unk2F8 |= 0x100;
     } else {
@@ -3712,7 +3712,7 @@ void func_15073EA4(void) {
     event_spawnProjectile(gCurrentActor->theta, 60.0f, 0, 0, 100, 12, 40.0f, 0.5f, NULL, 14, 1);
 }
 
-void func_15073F1C(void) {
+void event_lightHelmetLamp(void) {
     ModelAttachment *att = attach_find(gCurrentActor, 60, 0);
 
     if (att != NULL) {
@@ -3727,8 +3727,8 @@ void event_setBouncePercent(void) {
     gCurrentActor->bouncePercent = gEventParam;
 }
 
-void func_15073F78(void) {
-    gCurrentActor->unk10B &= ~gEventParam;
+void event_clearReactionFlags(void) {
+    gCurrentActor->reactionFlags &= ~gEventParam;
 }
 
 /*
@@ -4132,7 +4132,7 @@ void event_hitReactSetTaskInt1(Actor *self, Actor *other, u8 *result) {
 }
 
 void event_hitReactSetUpSmoke(Actor *self, Actor *other, u8 *result) {
-    func_1516FE1C(other - movement_obj, 180, 0xFF, 0);
+    particle_spawnActorSmokeEmitters(other - movement_obj, 180, 0xFF, 0);
     particle_startActorEmitter(other, 11, 0, 1, 0xFF, 0, "mvmt_imp_set_up_smoke");
 }
 

@@ -211,7 +211,7 @@ Gfx *hud_drawTeamScores(Gfx *gfx, s32 unused, s32 alpha) {
         obj = &movement_obj[i];
         sub = obj->mv;
         kind = sub->context_b & 0x7F;
-        if ((obj->lifting != 0) || (sub->unk128 & 0x20)) {
+        if ((obj->lifting != 0) || (sub->tankFlags & 0x20)) {
             team = obj->team;
             (&D_800E0BCC)[zero] = D_800E0BCC | (1 << i);
         }

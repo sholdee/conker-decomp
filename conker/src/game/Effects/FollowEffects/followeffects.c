@@ -764,7 +764,7 @@ void effect_attachTankHeadlightBeam(Actor *obj) {
  * Spawns three effects that follow `obj` (the first only while gScreenLayout < 2 and gPlayerCount < 5),
  * each with a reference back to its owner.
  */
-void func_151BC104(Actor *obj, u8 fxOwner, s32 fxList) {
+void effect_spawnBloodTrailRibbonAndLight(Actor *obj, u8 fxOwner, s32 fxList) {
     BloodTrail *fx1;
 
     if ((gScreenLayout < 2) && (gPlayerCount < 5)) {

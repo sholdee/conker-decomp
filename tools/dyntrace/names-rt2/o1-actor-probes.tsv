@@ -1,0 +1,30 @@
+# names-rt2, O1-actor-opcodes: the script opcodes of class 2 that open-questions.md S1 lists. Distinct events (uNNN):
+# one row per distinct (level, tag, values) in OUT/tally/distinct.tsv. The helpers are in o1-actor-ops.c (--append).
+# run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/o1-actor-probes.tsv --append tools/dyntrace/names-rt2/o1-actor-ops.c --input walk --frames 4600 --jobs 1 --out OUT L12 L12s5 L4s1 L47 L20 L10 L39 L2s7
+# run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/o1-actor-probes.tsv --append tools/dyntrace/names-rt2/o1-actor-ops.c --input mpfight --frames 6000 --jobs 1 --out OUT M1b3 M9b7
+# u150/u151 (commands) and u152 (queries): see o1-actor-ops.c.
+script_actorCommand	after:obj = actor_findOnPath(objId);	-	dyn_o1Cmd(obj, objId, opcode, cmd->a[0].w, cmd->a[1].w, cmd->a[2].w)
+script_actorQuery	after:obj = actor_findOnPath(objId);	-	dyn_o1Query(obj, objId, opcode, cmd->a[0].w)
+# query 0xCF: the result (node id | gPathGoalReached << 16), the count of resolved nodes | slot << 8, the route length, the ids of nodes[0..3]
+script_actorQuery	after:ret = gPathNodes[gPathGoalReached].id;	u153	ret | (gPathGoalReached << 16); count | ((obj - movement_obj) << 8); gPathDistance; dyn_o1Ids(nodes, count)
+# the readers of Actor.taskFloat and scriptVar in event_launchPlayer (the launcher object: gCurrentActor)
+event_launchPlayer	entry	u154	dyn_actorKey(gCurrentActor); dyn_peek32(gCurrentActor, 0x2D8); dyn_peek32(gCurrentActor, 0x2DC); dyn_peek32(gCurrentActor, 0x2E0)
+event_launchPlayer	entry	u155	dyn_actorKey(gCurrentActor); gCurrentActor->scriptVar; gEventParam; gCurrentActor->taskint[1]
+# the object-script ops on scriptVar: set (u156), test own (u157), test the target's (u158), gate zone index (u159)
+func_15078874	entry	u156	dyn_actorKey(gCurrentActor); gScriptArg0; gCurrentActor->scriptVar; gCurrentActor - movement_obj
+func_15078890	entry	u157	dyn_actorKey(gCurrentActor); gScriptArg1 | (gScriptArg2 << 8); gCurrentActor->scriptVar; gCurrentActor - movement_obj
+func_15078900	entry	u158	dyn_actorKey(gCurrentActor); gScriptArg1 | (gScriptArg2 << 8) | (gScriptArg3 << 16); gCurrentActor->targetIndex; gCurrentActor - movement_obj
+func_15079228	entry	u159	dyn_actorKey(gCurrentActor); gCurrentActor->scriptVar; gScriptArg0; 0
+# ActorCtl.tankFlags of the tank's driver (u160), and the team-score HUD's carrier test (u161)
+weapon_updateTank	entry	-	dyn_o1Tank(obj)
+hud_drawTeamScores	after:if ((obj->lifting != 0) || (sub->tankFlags & 0x20)) {	u161	i; obj->lifting; sub->tankFlags; obj->team
+# the writers of unk22C bits 8 and 9
+actor_respawn	after:actor->unk22C |= 0x100;	u162	actor - movement_obj; actor->unk22C; dyn_actorKey(actor); 0
+player_moveToSpawn	after:obj->unk22C |= 0x200;	u163	obj - movement_obj; obj->unk22C; dyn_caller(); 0
+# the callees of commands 0x6C and 0x6D
+actor_equipContext9Weapon	entry	u164	dyn_actorKey(actor); dyn_ctx(actor); dyn_caller(); actor - movement_obj
+actor_unequipContext9Weapon	entry	u165	dyn_actorKey(actor); dyn_ctx(actor); dyn_caller(); actor - movement_obj
+actor_equipContext3BWeapon	entry	u166	dyn_actorKey(actor); dyn_ctx(actor); dyn_caller(); actor - movement_obj
+# unkA9 = 2 (actor_updateContextB, B in contexts 1 and 0x35) and ActorCtl.unk57 = 1 (actor_landPlayer)
+actor_updateContextB	after:actor->unkA9 = 2;	u167	dyn_actorKey(actor); act; dyn_ctx(actor); actor - movement_obj
+actor_landPlayer	after:actor->mv->unk57 = 1;	u168	dyn_actorKey(actor); actor->stand_on_char; dyn_anim(actor); dc_glbl_CharNum

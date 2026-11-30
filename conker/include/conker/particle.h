@@ -1242,8 +1242,8 @@ s32 particle_floorBounce(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floor
 s32 particle_floorStop(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight);
 s32 particle_buildOwnerMatrix(Mtx *mtx, ModelParticle *particle);
 s32 particle_floorBounceSettle(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface);
-s32 func_15133C58(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface);
-s32 func_15133D20(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface);
+s32 particle_floorSettleExplosionDebris(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface);
+s32 particle_floorSettleGorePiece(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface);
 void particle_onOwnerGone(ModelParticle *particle, ActorRef *data, u8 event);
 void particle_broadcastToModelParticles(s32 event, u8 eventType);
 Gfx *particle_bindDataTexture(Gfx *gfx, ModelParticle *particle, s16 view);
@@ -1944,7 +1944,7 @@ s32 particle_updateStyleDamped(StyleParticle *particle);
 void func_1516FA88(s16 x, s16 y, s16 z, s32 isAlt, u8 owner, s32 list);
 s32 particle_updateStyleTint(StyleParticle *particle);
 s32 particle_updateStyleAccelY(StyleParticle *particle);
-void func_1516FE1C(s32 object, s32 duration, u8 owner, s32 list);
+void particle_spawnActorSmokeEmitters(s32 object, s32 duration, u8 owner, s32 list);
 void particle_getRandomDirection(s32 flags, f32 *outX, f32 *outY, f32 *outZ);
 /* void particle_spawnQuadEdgeStyleParticles(f32 (*verts)[3], f32 x, f32 z, u8 style, f32 scale, s32 type, s32 countA, s32 countB, u8 owner,
    s32 list) is declared in the files that call it: game/Effects/ModelBurst/modelburst.c passes an s32 style. */

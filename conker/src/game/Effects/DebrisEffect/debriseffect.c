@@ -5,13 +5,13 @@
 #include "conker/effect.h"
 #include "conker/particle.h"
 
-/* This file's .rodata: the one debris variant func_15108120 throws (model id and scale). */
-static const s32 D_800A2430[] = { 0xE2 };
-static const f32 D_800A2434[] = { 1.0f };
+/* This file's .rodata: the one debris variant effect_spawnBodyPartsBurst throws (model id and scale). */
+static const s32 gBodyPartDebrisModels[] = { 0xE2 };
+static const f32 gBodyPartDebrisScales[] = { 1.0f };
 
 /* Plays an effect at obj lasting 500-700 frames, throws debris from 30 units above it, then calls
  * blood_spawnHitEffects on obj. */
-void func_15108120(Actor *obj, u8 owner, s32 list) {
+void effect_spawnBodyPartsBurst(Actor *obj, u8 owner, s32 list) {
     Vec3f pos;
     Vec3f debrisOrigin;
 
@@ -41,7 +41,7 @@ void func_15108120(Actor *obj, u8 owner, s32 list) {
         debris.gravityBase = -0.8000000119f;
         debris.gravityRange = 0.3440000117f;
         debris.spin = 26.41100121f;
-        particle_spawnDebrisBurst(&debris, D_800A2430, D_800A2434, 1, 40.0f, 0, owner, list);
+        particle_spawnDebrisBurst(&debris, gBodyPartDebrisModels, gBodyPartDebrisScales, 1, 40.0f, 0, owner, list);
     }
     blood_spawnHitEffects(obj, 1, 1, 1, 0, 0, owner, list);
 }

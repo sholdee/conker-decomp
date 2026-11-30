@@ -99,7 +99,7 @@ void blood_spawnBleedDrop(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 kind
                   fracB * 152.0f + 109.0f, coin, 1.7f, 1.7f, 0, 0, 1, 0, owner, 1);
 }
 
-/* Attaches emitter 9 (func_151B50A4) to bone 2 of `actor`. */
+/* Attaches emitter 9 (blood_emitPreyDrop) to bone 2 of `actor`. */
 BloodDrip *blood_attachPreyDrip(Actor *actor, u8 owner, s32 list) {
     BloodDrip *emitter;
     BloodDripDesc desc;
@@ -127,17 +127,17 @@ BloodDrip *blood_attachPreyDrip(Actor *actor, u8 owner, s32 list) {
 }
 
 /* Emitter 9 callback (gBloodDripEmitters): spawns one particle at (x, y, z). */
-void func_151B50A4(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, BloodDrip *emitter) {
+void blood_emitPreyDrop(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, BloodDrip *emitter) {
     Vec3f position;
 
     position.x = x;
     position.y = y;
     position.z = z;
-    func_151B50F4(&position, dirX, dirY, dirZ, emitter->header.owner);
+    blood_spawnPreyDrop(&position, dirX, dirY, dirZ, emitter->header.owner);
 }
 
 /* Spawns a randomized particle_spawnSteamParticle particle at `position`, moving against (dirX, dirY, dirZ). */
-void func_151B50F4(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 owner) {
+void blood_spawnPreyDrop(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 owner) {
     f32 speed;
     Vec3f velocity;
     u8 coin;

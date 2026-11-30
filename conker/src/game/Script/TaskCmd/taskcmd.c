@@ -132,7 +132,7 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
         osGetCount();
         gTaskTimerLap = osGetCount();
         return 0;
-    case 13:
+    case TASK_CMD_SKIP_LEVEL_OPENING:
         gLevelOpeningMode = 1;
         break;
     case TASK_CMD_SET_CODE_FLAGS:
@@ -206,7 +206,7 @@ s32 script_taskQuery(s32 id, s32 opcode, ScriptCmd *cmd) {
         return script_findTask(id)->LoadSection;
     case TASK_QUERY_LEVEL:
         return level;
-    case 29:
+    case TASK_QUERY_REMAINING_PLAYER_MASK:
         mask = 0;
         for (j = 0; j < gPlayerCount; j++) {
             if (gDefaultCharacters[j] != 10) {
@@ -250,7 +250,7 @@ s32 script_taskQuery(s32 id, s32 opcode, ScriptCmd *cmd) {
         return gMenuButtonsPressed[cmd->a[0].w];
     case TASK_QUERY_BUTTONS_HELD:
         return gMenuPads[cmd->a[0].w].button;
-    case 41:
+    case TASK_QUERY_IS_DEMO_PLAYBACK:
         return gFrontEndState == 2;
     case TASK_QUERY_CODE_FLAGS:
         return cmd->a[0].w & D_800E9D00;

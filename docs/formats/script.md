@@ -181,28 +181,28 @@ handler switches on it, and each opcode has its own meaning. The names come from
   index + 1 of its handler in `gScriptQueryHandlers` or `gScriptCommandHandlers` (`cmdtables.c`).
   `opcodeName(cls, kind, opcode)` (`vm.ts`) looks a name up, and `SCRIPT_OP` gives code the values by name.
 - The listing shows the name and keeps the number: `zone#0x026 ZONE_CMD_ENABLE (op 0) -> script_zoneCommand`.
-  An opcode without a name shows as before: `zone#0x026 op 8 -> script_zoneQuery`.
+  An opcode without a name shows as before: `object#0x026 op 22 -> script_worldObjectQuery`.
 - `viewer/test/script.test.ts` reads each handler's C and checks that every name is a `case` of its
   `switch (opcode)` (or an `opcode ==` test), and that no numbered case has a name.
 
 | class | enums | named |
 |---|---|---|
 | 1 cutscene | `CutsceneCmd`, `CutsceneQuery` | 6, 5 |
-| 2 actor | `ActorCmd`, `ActorQuery` | 127, 90 |
+| 2 actor | `ActorCmd`, `ActorQuery` | 135, 94 |
 | 3 object | `ObjectCmd`, `ObjectQuery` | 19, 16 |
-| 4 zone | `ZoneCmd`, `ZoneQuery` | 6, 11 |
-| 5 task | `TaskCmd`, `TaskQuery` | 21, 17 |
+| 4 zone | `ZoneCmd`, `ZoneQuery` | 6, 13 |
+| 5 task | `TaskCmd`, `TaskQuery` | 22, 19 |
 | 6 stream | `StreamCmd`, `StreamQuery` | 3, 1 |
 | 7 sound | `ActorSoundCmd` | 3 (the query always returns 0) |
 | 8 swarm | `SwarmCmd`, `SwarmQuery` | 2, 1 |
 | 9 camera | `CameraCmd`, `CameraQuery` | 25, 5 |
-| 10 music | `MusicCmd`, `MusicQuery` | 7, 1 |
+| 10 music | `MusicCmd`, `MusicQuery` | 7, 2 |
 | 11 timer | `TimerCmd`, `TimerQuery` | 3, 1 |
 | 12 trap | none | no opcodes: the query returns 0, the command traps |
 | 14 effect | none | no opcodes: the second argument is a phase that each effect id reads in its own way |
-| 15 misc | `MiscCmd`, `MiscQuery` | 26, 18 |
+| 15 misc | `MiscCmd`, `MiscQuery` | 26, 19 |
 
-That is 414 names. Of the US scripts' 4772 query and command calls with a constant class and opcode, 4653 get a
+That is 433 names. Of the US scripts' 4772 query and command calls with a constant class and opcode, 4709 get a
 name. The values that stay numbers are listed in [open-questions.md](open-questions.md#s1-script-opcode-meanings).
 
 The camera opcodes (class 9) are not the `CamCmd` types of `Camera.cmd`, which the zone cameras run

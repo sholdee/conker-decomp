@@ -83,12 +83,12 @@ unknown:
     return 0;
 }
 
-/* Script query handler (gScriptQueryHandlers[9]): opcode 7 returns func_1000E0F8(tune), 8 returns
+/* Script query handler (gScriptQueryHandlers[9]): opcode 7 returns music_isTuneActive(tune), 8 returns
  * music_getMarkers(tune), anything else 0. */
 s32 script_musicQuery(s32 tune, s32 opcode, ScriptCmd *cmd) {
     switch (opcode) {
-    case 7:
-        return func_1000E0F8(tune);
+    case MUSIC_QUERY_IS_ACTIVE:
+        return music_isTuneActive(tune);
     case MUSIC_QUERY_MARKERS:
         return music_getMarkers(tune);
     }

@@ -276,7 +276,7 @@ s32 particle_decodeTamperAddress(s32 value) {
 }
 
 /* Spawns a falling emitter, scattered models, a style burst, a sprite emitter and a light at obj. Called by
- * func_150C3994 and func_151711C4. It also runs an anti-tamper check (below). */
+ * func_150C3994 and effect_removeActorWithLavaBallBurst. It also runs an anti-tamper check (below). */
 void particle_spawnLavaBallBurst(Actor *obj) {
     Struct150C3D5CLocals locals;
 

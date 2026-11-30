@@ -37,7 +37,7 @@ s16 actor_getAngleToLinked(Actor *actor) {
     return actor_getDirectionAngle(other->xpos - actor->xpos, actor->zpos - other->zpos, 0);
 }
 
-void func_15063404(Actor *actor) {
+void actor_equipContext9Weapon(Actor *actor) {
     Actor *self = &movement_obj[actor - movement_obj];
 
     self->mv->rt_context_b = 9;
@@ -52,7 +52,7 @@ void func_15063404(Actor *actor) {
 }
 
 
-void func_150634E4(Actor *actor) {
+void actor_unequipContext9Weapon(Actor *actor) {
     movement_obj[actor - movement_obj].mv->rt_context_b = CONTEXT_B_NONE;
     movement_obj[actor - movement_obj].mv->weapon_status = WEAPON_STATUS_NONE;
     collision_removePartSet(actor, 0x1D);
@@ -62,7 +62,7 @@ void func_150634E4(Actor *actor) {
     actor->count5 = 0;
 }
 
-void func_15063570(Actor *actor) {
+void actor_equipContext3BWeapon(Actor *actor) {
     movement_obj[actor - movement_obj].mv->rt_context_b = 0x3B;
     movement_obj[actor - movement_obj].mv->weapon_status = WEAPON_STATUS_READY;
     collision_createPartSet(actor, 0x89, 1.0f, 0);
@@ -1467,9 +1467,9 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
     case 0x9:
         if (gCutsceneExitCountdown != 0) {
             if ((actor->mv->weapon_status == WEAPON_STATUS_DRAWING) || (actor->mv->weapon_status == WEAPON_STATUS_READY)) {
-                func_15063404(actor);
+                actor_equipContext9Weapon(actor);
             } else {
-                func_150634E4(actor);
+                actor_unequipContext9Weapon(actor);
             }
         }
         if (act == actor->mv->rt_context_b) {
@@ -1492,13 +1492,13 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             }
             actor->mv->unk82 += delta;
             if (((nested != 0) && ((actor->attach_char != 0) || (actor->stunned != 0) || (actor->shad != 0.0f))) || (actor->inwater != 0)) {
-                func_150634E4(actor);
+                actor_unequipContext9Weapon(actor);
             } else if (nested != 0) {
                 speed = 1.399999976f;
                 pressedButtons |= B_BUTTON;
                 anim = actor_tryStartBAction(actor, 0x7D, 1, 0, pressedButtons);
                 if (anim == 999) {
-                    func_150634E4(actor);
+                    actor_unequipContext9Weapon(actor);
                 }
             } else if (isStunned != 0) {
                 clearAction = 0;

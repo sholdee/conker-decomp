@@ -1019,7 +1019,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     FU8(movement_obj->mv, 0x17) = 1;
                 } else if (event->u.cmd.unk4 == 5) {
                     gCurrentActor = obj;
-                    func_15073F1C();
+                    event_lightHelmetLamp();
                 } else if (event->u.cmd.unk4 == 6) {
                     obj->mv->transport = 0;
                 }
@@ -1437,8 +1437,8 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
 
                             obj->taskint[2] = 1;
                             half = duration * 0.5f;
-                            obj->unk2D8[0] = half;
-                            obj->unk2D8[1] = 1.0f / half;
+                            obj->taskFloat[0] = half;
+                            obj->taskFloat[1] = 1.0f / half;
                             effect_spawnPulseEffect(obj, duration, sceneTag, 1);
                         }
                         break;
@@ -2143,7 +2143,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             if (actor != NULL) {
                 effect_spawnLevelModelBurst(actor, sceneTag, 0);
             } else if (obj != NULL) {
-                func_151711C4(obj);
+                effect_removeActorWithLavaBallBurst(obj);
             }
         } else if (event->value == 0x2A) {
         } else if (event->value == 0x2B) {

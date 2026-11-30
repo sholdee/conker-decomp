@@ -1,0 +1,7 @@
+# names-rt2, O1-actor-opcodes: puts the player above world object 0xF8 of LEVEL_W1_BARN_OUTSIDE, under context zone 0x1F (o1-warp.c), and presses B:
+# unkA9 = 2 (u167), ActorCtl.unk57 = 1 (u168) and actor query 0xA2 (u152).
+# run: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --probes tools/dyntrace/names-rt2/o1-warp-probes.tsv --append tools/dyntrace/names-rt2/o1-warp.c --input 1450-1456:B*20/70 --shot-on-tag 168 --frames 3000 --jobs 1 --out OUT L12
+actor_updateAll	entry	-	dyn_o1Warp()
+script_actorQuery	after:obj = actor_findOnPath(objId);	-	dyn_o1QueryA2(obj, opcode)
+actor_updateContextB	after:actor->unkA9 = 2;	u167	dyn_actorKey(actor); act; dyn_ctx(actor); actor - movement_obj
+actor_landPlayer	after:actor->mv->unk57 = 1;	u168	dyn_actorKey(actor); actor->stand_on_char; dyn_anim(actor); dc_glbl_CharNum

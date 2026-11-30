@@ -18,7 +18,7 @@
 static void (*gAttachSpawnFuncs[])(Actor *) = {
     NULL,           effect_attachBone6GlowAndBone5Trail, effect_attachNarrowBone6GlowAndBone5Trail, effect_attachBone12GlowAndLight, effect_attachCharacterEffectMinus1, effect_attachCharacterEffect1,
     effect_attachCharacterEffect0,  effect_attachCharacterEffect2, effect_attachCharacterEffect3, func_1514E824, effect_attachWatcherAndRopeRider, func_1514D96C,
-    effect_attachRedBoneGlowsAndLight,  func_1514DB58, effect_attachArmyHelmetOutsideMolehole, effect_linkToObjectId9, effect_attachFixedPointStripToBone6, func_1514DA38,
+    effect_attachRedBoneGlowsAndLight,  func_1514DB58, effect_attachArmyHelmetOutsideMolehole, effect_linkToObjectId9, effect_attachFixedPointStripToBone6, effect_attachBullfishBruteWatcher,
     effect_hidePart1AndAttachEmitterWatcher,  effect_attachCharacterWatcher, effect_spawnRopeTieInDinoArena, func_1514DE88, effect_attachEffectsToLargeTank,
     /* 23: runs for every object first */
     effect_attachActorTracker, effect_attachArmyHelmetInLiftTunnel, effect_attachArmyHelmetInFlameTunnel, effect_attachArmyHelmetInMachineGunNest, effect_attachArmyHelmetInCanyon, effect_attachBone1RedLightAndGlow,
@@ -691,7 +691,7 @@ void effect_attachWatcherAndRopeRider(Actor *obj) {
 }
 
 /** Attaches a effect_newCharacterWatcher object (type 0x13) with a zeroed 0x1C-byte payload. */
-void func_1514DA38(Actor *obj) {
+void effect_attachBullfishBruteWatcher(Actor *obj) {
     void *handle;
     struct {
         s32 unk0;

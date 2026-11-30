@@ -327,7 +327,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             obj->targetIndex = collision_findSlotBySpawnIndex(cmd->a[0].w & 0xFFFF0FFF);
         }
         break;
-    case 0x1A:
+    case ACTOR_CMD_SET_WIDEN_AMOUNT:
         obj->widenAmount = cmd->a[0].w;
         break;
     case ACTOR_CMD_CHANGE_HIDDEN_BONES:
@@ -379,12 +379,12 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case ACTOR_CMD_SET_PLAYER_STAT:
         player_setStat(objId, cmd->a[0].w, cmd->a[1].w);
         break;
-    case 0x22: {
+    case ACTOR_CMD_SET_TASK_FLOATS: {
         s32 j;
 
         for (j = 0; j < gScriptCmdWordCount - 2; j++) {
             if (cmd->a[j].w != 0x78000000) {
-                obj->unk2D8[j] = cmd->a[j].w * 1.52587890625e-05f;
+                obj->taskFloat[j] = cmd->a[j].w * 1.52587890625e-05f;
             }
         }
         break;
@@ -427,18 +427,18 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             obj->mv->rt_context_b = CONTEXT_B_NONE;
         }
         break;
-    case 0x70:
+    case ACTOR_CMD_CHANGE_TANK_FLAGS:
         if (cmd->a[1].w == 0) {
-            obj->mv->unk128 &= ~cmd->a[0].w;
+            obj->mv->tankFlags &= ~cmd->a[0].w;
         } else {
-            obj->mv->unk128 |= cmd->a[0].w;
+            obj->mv->tankFlags |= cmd->a[0].w;
         }
         break;
     case ACTOR_CMD_SET_CONTEXT_Z:
         obj->mv->context_z = cmd->a[0].w;
         break;
-    case 0x29:
-        obj->unk251 = cmd->a[0].w;
+    case ACTOR_CMD_SET_SCRIPT_VAR:
+        obj->scriptVar = cmd->a[0].w;
         break;
     case ACTOR_CMD_HIT:
         actor_hitScripted(obj, cmd->a[0].w, cmd->a[1].w, -1);
@@ -723,19 +723,19 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case ACTOR_CMD_ADD_IDLE_REQUEST:
         gIdleRequestFlags |= cmd->a[0].w;
         break;
-    case 0x6C:
+    case ACTOR_CMD_EQUIP_WEAPON:
         if (cmd->a[0].w == 9) {
-            func_15063404(obj);
+            actor_equipContext9Weapon(obj);
         } else if (cmd->a[0].w == 0x3B) {
-            func_15063570(obj);
+            actor_equipContext3BWeapon(obj);
         }
         break;
-    case 0x6D:
+    case ACTOR_CMD_UNEQUIP_WEAPON:
         if (cmd->a[0].w == 9) {
-            func_150634E4(obj);
+            actor_unequipContext9Weapon(obj);
         }
         break;
-    case 0x6A:
+    case ACTOR_CMD_SET_HIDDEN:
         if (cmd->a[0].w != 0) {
             obj->unk101 |= 1;
         } else {
@@ -875,7 +875,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
         break;
     }
-    case 0x7B:
+    case ACTOR_CMD_SET_TOUCH_RADIUS_SCALE:
         obj->mv->touchRadiusScale = cmd->a[0].w;
         break;
     case ACTOR_CMD_SET_ARRIVE_RANGE:
@@ -1111,8 +1111,8 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
             return ret | 0x4000;
         }
         return 0;
-    case 0xAD:
-        return obj->unk251;
+    case ACTOR_QUERY_SCRIPT_VAR:
+        return obj->scriptVar;
     case ACTOR_QUERY_SPEED:
         return obj->speed;
     case ACTOR_QUERY_PISSED_STATE:
@@ -1285,7 +1285,7 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
         ret = zone - zones;
         return ret;
     }
-    case 0xCF: {
+    case ACTOR_QUERY_NEAREST_GOAL_NODE: {
         s32 found;
         u8 foundNode;
         s32 i;
@@ -1372,11 +1372,11 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
         return pitch;
     }
-    case 0xD1:
+    case ACTOR_QUERY_TAKE_RESPAWNED:
         ret = obj->unk22C;
         obj->unk22C = ret & ~0x100;
         return ret & 0x100;
-    case 0xD2:
+    case ACTOR_QUERY_TAKE_MOVED_TO_SPAWN:
         ret = obj->unk22C;
         obj->unk22C = ret & ~0x200;
         return ret & 0x200;

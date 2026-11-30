@@ -615,7 +615,7 @@ typedef struct {
     /* 0x123 */ u8  unk123;
     /* 0x124 */ s16 deathTimer;      // countdown for death_State 2 and 7 (game/Actor/KillRespawn/killrespawn.c)
     /* 0x126 */ s16 deathTime;       // ticks since death_State left 0
-    /* 0x128 */ u8  unk128;
+    /* 0x128 */ u8  tankFlags;    // tank (the tank match (LEVEL_WMP_TANK) and the camera-aim path; tank.c:572-575 sets and clears 0x40): bits that mp_updatePickups, tank.c and command 0x70 (ACTOR_CMD_CHANGE_TANK_FLAGS) use
     /* 0x129 */ s8  targetIndex;  // index into movement_obj, < 0 for none
     /* 0x12A */ s8  aimMiss;      // bot: 1 while its shots miss on purpose (mp_updateBotAttack; tank.c leads the target short)
     /* 0x12B */ u8  pad12B;
@@ -1411,7 +1411,7 @@ struct Actor {
     /* 0x108 */ u8  lastVictim;   // slot of the last actor hit | 0x80
     /* 0x109 */ u8  unk109;
     /* 0x10A */ u8  lastAttacker; // slot of the last attacker | 0x80
-    /* 0x10B */ u8  unk10B;
+    /* 0x10B */ u8  reactionFlags; // hit reaction: 1 no early recovery, 2 keep facing, 4 turn away, 0x20 bitten, 0x40 thrown-up spin, 0x80 immunity (actor_applyHit, actor_advanceReaction)
     /* 0x10C */ s16 reactionTimer; // also the carry height * 100 of a carried actor (actor_moveToHost)
     /* 0x10E */ u8  deathReaction; // 1..0xEF: instead of dying, knockback with reaction kind (& 0x7F), once; >= 0xF0: none, no death puff
     /* 0x10F */ u8  unk10F;
@@ -1576,7 +1576,7 @@ struct Actor {
     /* 0x24E */ u8  wallHitScript;
     /* 0x24F */ s8  turnAnimRow;
     /* 0x250 */ u8  turnAnimSpeed;
-    /* 0x251 */ u8  unk251;
+    /* 0x251 */ u8  scriptVar; // a value that the scripts own: command 0x29 and object-script op func_15078874 set it, query 0xAD reads it; each type reads it in its own way
     /* 0x252 */ u8  fallReaction;
     /* 0x253 */ u8  fallReactionHeight;
     /* 0x254 */ u8  hitPlayerScript;
@@ -1613,10 +1613,11 @@ struct Actor {
     /* 0x2CC */ s32 impactSound;
     /* 0x2D0 */ AnimInstance *anim;
     /* 0x2D4 */ EffectHeader *blobShadow;
-    /* 0x2D8 */ f32 unk2D8[3];   // launch velocity (y, gravity, xz) for event_launchPlayer, set by script command 0x22;
-                                 // [0]/[1] are also a fade timer/rate (func_150DFDD0, game/Effects/PulseEffect/pulseeffect)
+    /* 0x2D8 */ f32 taskFloat[3]; // per-type state, the float twin of taskint: script command 0x22 (ACTOR_CMD_SET_TASK_FLOATS)
+                                  // sets it from 16.16 words. event_launchPlayer reads the launch velocity (y, gravity, xz);
+                                  // cutscene event 15 sets [0]/[1] as a fade timer/rate (func_150DFDD0, game/Effects/PulseEffect/pulseeffect)
     /* 0x2E4 */ s32 taskint[3]; // per-type state; game/Effects/DebrisSplash/debrissplash.c (effect_buildBullCommands) saves [0]/[1] as commands 0xE/0x68;
-                                // [2] is nonzero while the unk2D8 fade runs
+                                // [2] is nonzero while the taskFloat[0]/[1] fade runs
     /* 0x2F0 */ u32 pad2F0;
     /* 0x2F4 */ Attachment *attachments; // head of the attachment list
     /* 0x2F8 */ u16 unk2F8; // wait animation?
@@ -2909,7 +2910,7 @@ typedef union LightEffectData {
     struct {
         /* 0x00 */ LightTrack track;
         /* 0x10 */ LightActorRef ref;
-    } trackActor;     // func_151BC104 (game/Effects/FollowEffects/followeffects.c)
+    } trackActor;     // effect_spawnBloodTrailRibbonAndLight (game/Effects/FollowEffects/followeffects.c)
     struct {
         /* 0x00 */ LightCycle cycle;
         /* 0x2C */ u8 pad2C[4];
@@ -3684,7 +3685,7 @@ typedef struct HitReaction {
     /* 0x0B */ u8 padB;
     /* 0x0C */ s16 offsetY; /* height of the attack point above the attacker, scaled by scale_y / 0.25 */
     /* 0x0E */ u8 unkE;  /* hit-volume radius / side offset */
-    /* 0x0F */ u8 unkF;  /* 0x40: keep heading, 0x20: sets unk10B bit 2; masked: damage */
+    /* 0x0F */ u8 unkF;  /* 0x40: keep heading, 0x20: ORs the value 2 (bit 1, keep facing) into reactionFlags; masked: damage */
     /* 0x10 */ u8 headingOffset; /* added to the attacker's heading (high byte) for the victim's */
     /* 0x11 */ u8 pad11[3];
     /* 0x14 */ f32 xzVelocity;

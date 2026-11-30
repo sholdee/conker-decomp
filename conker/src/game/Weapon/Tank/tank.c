@@ -239,7 +239,7 @@ void weapon_updateTank(Actor *obj) {
             }
             driver = &movement_obj[player];
             if (driver->energy != 0) {
-                if (driver->mv->unk128 & 0x80) {
+                if (driver->mv->tankFlags & 0x80) {
                     if (driver->mv->itemRemaining != 0) {
                         obj->imune = 0xFF;
                         if (gFrameTicks < movement_obj[player].mv->itemRemaining) {
@@ -250,7 +250,7 @@ void weapon_updateTank(Actor *obj) {
                             obj->imune = 0;
                         }
                     }
-                } else if ((driver->mv->unk128 & 0x10) && (driver->mv->itemRemaining == 0)) {
+                } else if ((driver->mv->tankFlags & 0x10) && (driver->mv->itemRemaining == 0)) {
                     mp_releaseSlot(player, 0);
                 }
             }
@@ -268,7 +268,7 @@ void weapon_updateTank(Actor *obj) {
             obj->intel_accel = 50;
             obj->intel_decel = 50;
             throttleScale = 0.6399999857f;
-            stateFlags = movement_obj[player].mv->unk128;
+            stateFlags = movement_obj[player].mv->tankFlags;
             if ((stateFlags & 1) && (gPadTable[player]->button & A_BUTTON) && (movement_obj[player].mv->itemRemaining != 0)) {
                 obj->intel_accel = 28;
                 obj->intel_decel = 28;
@@ -286,7 +286,7 @@ void weapon_updateTank(Actor *obj) {
             if (turnRate < 10) {
                 turnRate = 10;
             }
-            if ((gPadTable[player]->button & R_TRIG) && ((movement_obj[player].mv->unk128 & 2) || (gIsMultiplayer == 0))) {
+            if ((gPadTable[player]->button & R_TRIG) && ((movement_obj[player].mv->tankFlags & 2) || (gIsMultiplayer == 0))) {
                 throttleScale = 0.0f;
                 lockFlags = 0x1F;
                 steer = 0;
@@ -569,10 +569,10 @@ void weapon_updateTank(Actor *obj) {
                             }
                         }
                     }
-                    subject->unk128 &= ~0x40;
+                    subject->tankFlags &= ~0x40;
                     if (hit != 0) {
                         if (hit == 2) {
-                            subject->unk128 |= 0x40;
+                            subject->tankFlags |= 0x40;
                         }
                         hitX = dir[0] * dist + camera->eye.x;
                         hitY = dir[1] * dist + camera->eye.y;

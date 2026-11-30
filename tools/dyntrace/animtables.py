@@ -56,9 +56,16 @@ def c_array(text, name):
     return [x.strip() for x in re.sub(r"/\*.*?\*/|//[^\n]*", "", m.group(1), flags=re.S).split(",") if x.strip()]
 
 
+def model_ids():
+    """The values of enum CharacterType (include/structs.h): the groups name their models MODEL_..."""
+    text = (REPO / "conker/include/structs.h").read_text()
+    return {m.group(1): int(m.group(2), 0) for m in re.finditer(r"\b(MODEL_\w+)\s*=\s*(0x[0-9A-Fa-f]+|\d+)", text)}
+
+
 def groups():
     text = (SRC / "game/Model/ModelLoad/modelload.c").read_text()
-    rows = [[int(x, 0) for x in c_array(text, name)] for name in c_array(text, "gModelAnimGroups")]
+    ids = model_ids()
+    rows = [[ids[x] if x in ids else int(x, 0) for x in c_array(text, name)] for name in c_array(text, "gModelAnimGroups")]
     sizes = [int(x, 0) for x in c_array(text, "gModelAnimGroupSizes")]
     return [r[:n] for r, n in zip(rows, sizes)]
 

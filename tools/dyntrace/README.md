@@ -293,4 +293,5 @@ emulator has 8 MB. `runtime.c` describes the layout.
 | `candidates.txt` | the default `--funcs` set: the 174 functions that static review left unnamed on 2026-11-28 (some are named since) |
 | `probes.tsv` | the probes of the pilot |
 | `names-rt/` | the probe, funcs and `--append` files of the runtime-evidence commands of PR #84, each with its `# run:` command |
+| `names-rt2/` | the same for the second runtime round (PR #85) |
 | `Containerfile` | the emulator image |

@@ -170,8 +170,8 @@ void effect_updatePulseEffect(PulseEffect *effect) {
         if (attachment == NULL) {
             return;
         }
-        if (owner->taskint[2] != 0) { // fade active: timer unk2D8[0] times rate unk2D8[1]
-            progress = owner->unk2D8[0] * owner->unk2D8[1];
+        if (owner->taskint[2] != 0) { // fade active: timer taskFloat[0] times rate taskFloat[1]
+            progress = owner->taskFloat[0] * owner->taskFloat[1];
         } else {
             progress = 0.0f;
         }

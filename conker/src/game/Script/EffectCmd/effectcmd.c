@@ -38,7 +38,7 @@ s32 script_startEffect(s32 cmdId, ScriptCmd *cmd) {
         case 47:
             obj = actor_findOnPath(CMD_OBJECT_ID(cmd->arg));
             if (obj != NULL) {
-                func_15108120(obj, 0xFF, 1);
+                effect_spawnBodyPartsBurst(obj, 0xFF, 1);
             }
             break;
         case 46:
