@@ -64,7 +64,6 @@ init/Audio/AdpcmLoad/adpcmload
 init/Audio/AudioMgr/audiomgr
 init/Audio/SeqPlayer/seqplayer
 init/Boot/BootMain/bootmain
-init/Boot/EntryPoint/entrypoint
 init/Boot/ScreenInit/screeninit
 init/Sched/SchedInit/schedinit
 init/Sched/Scheduler/scheduler

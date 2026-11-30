@@ -101,6 +101,7 @@ D_16005958 = debugger_VRAM_END + 0xC00;
 /* Fixed sizes in hand-written code, where a symbol would change the instructions. The link fails before
    such a limit breaks the game at run time. */
 ASSERT(game_TEXT_END - game_VRAM <= 0x1FC000, "the game code is larger than 0x1FC000 bytes: the page-fault handler (pagefault.s) pages in only 0x15000000..0x151FC000, and gPageSlots has 508 page slots");
+ASSERT((init_data_BSS_SIZE & 0x8000) == 0, "boot_romEntry (entrypoint.s) loads init_data_BSS_SIZE with lui/ori: its low half must be below 0x8000");
 
 /* Fixed addresses of the memory map that the code reaches as absolute symbols (they do not move):
    0x20000000..: values that starfield.s builds through %hi/%lo (not RAM); 0x80000000..: low RAM (exception vectors, the boot
