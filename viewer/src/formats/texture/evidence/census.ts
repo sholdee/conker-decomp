@@ -23,7 +23,11 @@
 // The statuses feed the counting rule of the texture index (types.ts): a texture that only a twin, a prototype or
 // its own structure reads counts as covered only when this module (or another) proves that the game never loads it.
 //
-// US only: the code constants below are US link-time ids, and the trace ran on the US ROM.
+// US and EU. The code constants below are US link-time ids, and the trace ran on the US ROM. The EU code is the US
+// code relinked, with the differences of EU_CODE_CHANGES (none adds an id): test/texture-evidence-census-eu.test.ts
+// pairs every function of the two builds and checks each call site, each id source and each constant. EU numbers
+// the pool as US with two textures inserted at 0x8B2 (EU_POOL_INSERT), so the EU ids of the constants are the US
+// ids moved past the insert. The EU statuses rest on that static enumeration alone: no trace ran on EU.
 
 import { u16, u32 } from '../../../core/bytes.ts';
 import { fileTable } from '../../../core/romtable.ts';
@@ -32,10 +36,55 @@ import { parseSeqFile, looksLikeSeqFile } from '../../cutscene/seqfile.ts';
 import { TEXTURE_TABLES_SIZE } from '../../../runtime/tables.ts';
 import { findHudIcons, findPlaceValues } from '../hudtex.ts';
 import { sprite2dTiles } from '../sprite2dtex.ts';
+import type { VersionId } from '../../../core/versions.ts';
 import type { EvidenceCtx, EvidenceModule, LoadStatus, Reading } from './types.ts';
 
 /** NUM_TEXTURES (include/conker/level.h): texture_getAddress returns 0x80000000 for an index at or above 0x1E52. */
 export const NUM_TEXTURES = 0x1e52;
+
+/** The versions whose code the census enumerates: US (the decomp) and EU (the US code relinked, see the header). */
+export type CensusVersion = 'us' | 'eu';
+export const isCensusVersion = (v: VersionId): v is CensusVersion => v === 'us' || v === 'eu';
+
+/**
+ * The EU pool is the US pool with two files inserted at 0x8B2 (EU tex 0x8B2 and 0x8B3, the images of the EU-only
+ * HUD icons gHudIcons[93] and [92]): US file N is byte-identical to EU file N below 0x8B2 and to EU file N + 2 from
+ * 0x8B2 on (test/texture-evidence-census-eu.test.ts compares all 7760). EU NUM_TEXTURES is 0x1E54
+ * (texture_getAddress: `slti $at, $s0, 0x1E54`).
+ */
+export const EU_POOL_INSERT = { at: 0x8b2, count: 2 } as const;
+
+/** The id of US texture `id` in version `v` (the same bytes). */
+export const censusId = (v: CensusVersion, id: number): number => (v === 'eu' && id >= EU_POOL_INSERT.at ? id + EU_POOL_INSERT.count : id);
+
+/** NUM_TEXTURES of the version. */
+export const numTextures = (v: CensusVersion): number => (v === 'eu' ? NUM_TEXTURES + EU_POOL_INSERT.count : NUM_TEXTURES);
+
+/**
+ * The EU code differences in the functions of the load paths (every function that calls a loader or the draw
+ * functions that load, or reads one of the census's id tables): what changed and what it does to the path. The
+ * test finds every difference of those functions that is not a relocation (a call to the EU copy of the callee, an
+ * address the EU code builds for the same data, a texture id moved past EU_POOL_INSERT) and checks that it is in a
+ * function of this list, with this many instructions. Numbers and code-derived names only.
+ */
+export const EU_CODE_CHANGES: { fn: string; differ: number; what: string; path: string }[] = [
+  { fn: 'texture_getAddress', differ: 4, what: 'NUM_TEXTURES 0x1E52 -> 0x1E54 in the two bound checks (`slti $at, $s0, ...`)', path: 'the bound moves with the two inserted textures; nothing else changes' },
+  { fn: 'hud_drawClock', differ: 2, what: 'the clock divides gHudClockTime by 25 frames a second instead of 30 (PAL)', path: 'still &D_11AD + value % 10 (EU &D_11AF): the same id range, the negative times included' },
+  { fn: 'hud_drawRadar', differ: 1, what: 'one alignment nop less at the end', path: 'none' },
+  { fn: 'func_151EBB50', differ: 16, what: 'PAL frame counts (thresholds 240, 300, 540, 600 become 200, 250, 450, 500) and one reordered branch', path: 'the same four hud_drawSprite calls with &D_89C and &D_85D' },
+  {
+    fn: 'hud_drawMenuOverlay',
+    differ: 160,
+    what: 'recompiled with one more test: menu 0, stop 1 and a new EU byte (0x800902A8) skip the stop image',
+    path: 'one fewer case draws gMenuStopImages[stop] (3 x 1); the same calls (hud_drawModeMenuOverlay, hud_updateCodeEntry, hud_drawSprite, hud_drawImagePanel), no new id',
+  },
+  {
+    fn: 'cutscene_handleEvent1',
+    differ: 83,
+    what: 'two time conversions use the PAL frame rate (a shift-and-add sequence instead of a multu), and the compiler orders the compare chain of the event switch differently',
+    path: 'the two D_80090214[u.partSet.texture] loads of event 0xD and the instructions around them are unchanged (the test checks them)',
+  },
+];
 
 /** How a call site gets its id: the domain that reachableIds() computes for it. */
 export type Provenance =
@@ -155,7 +204,10 @@ const HUD_SPRITE_CONST_CALLS: HudSpriteCall[] = [
 ];
 
 /** US .data addresses. src: conker/build/conker.us.map */
-const US = { gHudDigitTextures: 0x80090074, gSkyTextureSets: 0x800891bc, D_80090214: 0x80090214, unit: 0x80090150 };
+const US = { gHudDigitTextures: 0x80090074, gPlaceValues: 0x8009009c, D_80090214: 0x80090214, unit: 0x80090150 };
+
+/** gHudDigitTextures ends where gPlaceValues starts (hudoverlay.c .data). */
+export const US_DIGITS_BEFORE_PLACE_VALUES = US.gPlaceValues - US.gHudDigitTextures;
 
 /** The HudSprite structs of texturetables.c (US addresses) and the grids their callers draw (hudoverlay.c, see hudtex.ts). */
 export const UNIT_HUD_SPRITES: [number, number][] = [
@@ -234,17 +286,20 @@ export function modelDlParts(b: Uint8Array): number[] | undefined {
  * draws gHudIcons[icon - 1] first, with that icon's own grid; icon 25 adds a pulse of 0..5 to the id).
  * The table ids are read from the ROM.
  *
- * The icon index stays inside gHudIcons (92 entries): textqueue.c:text_parseFormat takes it from the argument
+ * The icon index stays inside gHudIcons (92 entries, EU 94): textqueue.c:text_parseFormat takes it from the argument
  * after a '#' of the format. Game text holds no '#' (gameTextHasIconMarks below; the test checks it), so the
  * formats are the C literals "#" of frontend.c and hudoverlay.c, and their arguments are constants or bounded
  * state: gModeEntries[].nameText (+1) <= 48, -gOptionDescriptors[] <= 65, gOptionDescriptors kind and a setting
  * value <= 21, gMenuListCategory (0..8) + 0x42, gRoster[i] (>= 0, a controller) + 1, gTeamColorIds + 0x4C or 0x59
  * (<= 92), gPauseConfirm (0, 1). The stop index stays inside gMenuStopImages (menu 0 has 6 stops) and
- * D_800900D8 (menu 1 has 8): frontend.c wraps displayedStop to the menu's node count.
+ * D_800900D8 (menu 1 has 8): frontend.c wraps displayedStop to the menu's node count. EU: the same calls, and six more
+ * '#' calls in save_updateSettingsAndCodesPage with the constants 0x1A, 0x3B, 0x3C, 0x3E, 0x5D and 0x5E (icons 92 and
+ * 93 are the two EU-only images); the test checks both.
  */
 export function hudSpriteCalls(ctx: EvidenceCtx): HudSpriteCall[] {
   const d = ctx.ex.game.data;
-  const out: HudSpriteCall[] = [...HUD_SPRITE_CONST_CALLS];
+  const v = versionOf(ctx);
+  const out: HudSpriteCall[] = HUD_SPRITE_CONST_CALLS.map((c) => ({ ...c, texId: censusId(v, c.texId) }));
   if (!d) return out;
   const pv = findPlaceValues(d);
   if (pv !== undefined) {
@@ -269,15 +324,19 @@ export function hudSpriteCalls(ctx: EvidenceCtx): HudSpriteCall[] {
   return out;
 }
 
+/** The census version of the ROM; other versions get the US reading of everything (their statuses are never used). */
+const versionOf = (ctx: EvidenceCtx): CensusVersion => (isCensusVersion(ctx.ex.version.id) ? ctx.ex.version.id : 'us');
+
 /** reachableIds, computed once per ROM (the census and named.ts both read it). */
 export const reachableIdsOnce = (ctx: EvidenceCtx): Map<number, Set<string>> => ctx.ex.memo('texture-census:reach', () => reachableIds(ctx));
 
-/** Every id a call site can pass to texture_getAddress, with the sources that give it (US). */
+/** Every id a call site can pass to texture_getAddress, with the sources that give it (US and EU). */
 export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
   const { ex } = ctx;
+  const v = versionOf(ctx);
   const out = new Map<number, Set<string>>();
   const add = (id: number, why: string) => {
-    if (id < 0 || id >= NUM_TEXTURES) return;
+    if (id < 0 || id >= numTextures(v)) return;
     (out.get(id) ?? out.set(id, new Set()).get(id)!).add(why);
   };
   const d = ex.game.data;
@@ -359,16 +418,19 @@ export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
         for (const e of list ?? []) {
           // src: include/structs.h SeqEvent u.partSet {s8 action @4; s8 texture @5}, type 0xD
           if (e.type !== 0xd || (e.a4 !== 2 && e.a4 !== 3)) continue;
-          const o = at(US.D_80090214) + e.a5 * 4;
+          const o = unitAt + (US.D_80090214 - US.unit) + e.a5 * 4;
           if (o >= 0 && o + 4 <= d.length) add(u32(d, o), `cutscene: ${a.id} part-set event, D_80090214[${e.a5}]`);
         }
     }
   }
 
   // 'const'
-  for (const [id, why] of CONST_IDS) add(id, `const: ${why}`);
+  for (const [id, why] of CONST_IDS) add(censusId(v, id), `const: ${why}${v === 'us' ? '' : ` (US id ${hex(id)})`}`);
   if (d) {
-    const o = at(US.gHudDigitTextures);
+    // gHudDigitTextures[10] is the hudoverlay.c word array right before gPlaceValues (US 0x80090074 and 0x8009009C;
+    // EU 0x80090424, the address EU hud_drawNumber builds), which findPlaceValues finds by its values.
+    const pv = findPlaceValues(d);
+    const o = pv === undefined ? -1 : pv - US_DIGITS_BEFORE_PLACE_VALUES;
     for (let k = 0; k < 10 && o >= 0; k++) add(u32(d, o + k * 4), `const: hudoverlay.c:hud_drawNumber (gHudDigitTextures[${k}])`);
   }
 
@@ -404,7 +466,7 @@ export function reachableIds(ctx: EvidenceCtx): Map<number, Set<string>> {
   // + firstTex + rowIdx, 6 columns of 12 rows). The preload of mapbackground.c (gSkyTextureSets[set][0] + 0..359) is
   // dead (EXPANSION_PAK_DEAD) and gives no id.
   if (d) {
-    const o = at(US.gSkyTextureSets);
+    const o = ex.dataSymbol('gSkyTextureSets') ?? -1;
     for (let s = 0; s < 7 && o >= 0; s++) {
       const p = at(u32(d, o + s * 4));
       if (p < 0 || p + 20 > d.length) continue;
@@ -531,13 +593,18 @@ export function parseIdRanges(s: string): Set<number> {
   return out;
 }
 
-/** The load status of every US pool texture that the trace saw loaded or that no call site can load. */
+/** The load status of every pool texture that the US trace saw loaded or that no call site can load (US and EU). */
 function census_status(ctx: EvidenceCtx): LoadStatus[] {
-  if (ctx.ex.version.id !== 'us') return [];
+  const v = ctx.ex.version.id;
+  if (!isCensusVersion(v)) return [];
   const reach = reachableIdsOnce(ctx);
-  const loaded = parseIdRanges(LOADED_US);
+  const loaded = v === 'us' ? parseIdRanges(LOADED_US) : new Set<number>();
   const out: LoadStatus[] = [];
   const sites = CALL_SITES.length;
+  const sources =
+    'take their ids from display lists of banks 1, 3, 4 and 9, the words of texturetables.c, ' +
+    'code constants, the hud_drawSprite calls, 2D sprite tiles, the 72 tiles of each sky face, the bank 1 model texture tables and ' +
+    'bank 1D, and none gives it (the sky preload of collision_initMapBackground never runs: gExpansionPak is only ever cleared)';
   for (const id of ctx.sizes.keys()) {
     if (loaded.has(id)) out.push({ id, status: 'loaded', proof: `seen loaded by texture_getAddress in the dyntrace sweep (${SWEEP})` });
     else if (!reach.has(id))
@@ -545,11 +612,12 @@ function census_status(ctx: EvidenceCtx): LoadStatus[] {
         id,
         status: 'never-loaded',
         proof:
-          `no call of texture_getAddress can pass ${hex(id)}: the ${sites} call sites of texture_getAddress and texture_resolveDl ` +
-          '(evidence/census.ts CALL_SITES) take their ids from display lists of banks 1, 3, 4 and 9, the words of texturetables.c, ' +
-          'code constants, the hud_drawSprite calls, 2D sprite tiles, the 72 tiles of each sky face, the bank 1 model texture tables and ' +
-          'bank 1D, and none gives it (the sky preload of collision_initMapBackground never runs: gExpansionPak is only ever cleared); ' +
-          `not seen in the dyntrace sweep either (${SWEEP})`,
+          v === 'us'
+            ? `no call of texture_getAddress can pass ${hex(id)}: the ${sites} call sites of texture_getAddress and texture_resolveDl ` +
+              `(evidence/census.ts CALL_SITES) ${sources}; not seen in the dyntrace sweep either (${SWEEP})`
+            : `no call of the EU texture_getAddress can pass ${hex(id)}: the EU code has the ${sites} call sites of the US code ` +
+              '(evidence/census.ts CALL_SITES; the same functions relinked, and the EU code changes of EU_CODE_CHANGES add no id: ' +
+              `test/texture-evidence-census-eu.test.ts), which read this ROM's banks and .data: they ${sources}`,
       });
   }
   return out;

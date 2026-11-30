@@ -94,12 +94,16 @@ describe.skipIf(!hasRom('us'))('named stragglers (US)', () => {
     expect(hits).toBe(0);
   });
 
-  it('gives load statuses on US only: the proofs are about the US code', async () => {
+  it('gives load statuses on US and EU only: the proofs are about the US code, which EU relinks', async () => {
+    const counts: Record<string, number> = {};
     for (const v of ALL) {
-      if (v === 'us' || !hasRom(v)) continue;
+      if (!hasRom(v)) continue;
       const idx = textureIndex(await explorer(v));
-      expect([...idx.entries.values()].filter((e) => e.load?.some((l) => l.by === 'named')).length, v).toBe(0);
+      counts[v] = [...idx.entries.values()].filter((e) => e.load?.some((l) => l.by === 'named')).length;
     }
+    for (const v of ['debug', 'ects']) if (v in counts) expect(counts[v], v).toBe(0);
+    // EU: the same 9 ids (test/texture-evidence-census-eu.test.ts checks that EU has the readers of the US code)
+    if ('eu' in counts) expect(counts.eu).toBe(counts.us);
     expect(named.status).toBeDefined();
   });
 

@@ -137,6 +137,20 @@ The extractor checks that the array at the recorded address sums to the pool len
 address, it searches `.data` for `count` u16s whose sum is exactly the pool length. The test checks that
 this search finds the recorded address in every version.
 
+The EU pool is the US pool with two files inserted at index 0x8B2 (the images of two EU-only HUD icons): US texture
+N is byte-identical to EU texture N below 0x8B2 and to EU texture N + 2 from 0x8B2 on, for all 7760 US files
+(`EU_POOL_INSERT` in `viewer/src/formats/texture/evidence/census.ts`, checked by
+`viewer/test/texture-evidence-census-eu.test.ts`).
+
+## Pairing the US and EU code (`viewer/src/core/codemap.ts`)
+The EU game code is the US code relinked, with some changes (PAL frame rates, an EU settings screen). The tests that
+carry a US code proof to EU pair the two builds (`viewer/test/codepair.ts`): each US function of the linker map is
+found in the EU code by its instruction words with the relocated fields masked (jal targets, lui immediates, the low
+halves of addresses and link-time constants), and the instructions of the two copies are paired. Of the 6101 US
+functions of the init and game code, 4969 occur exactly once, 958 short ones repeat and take the address of their
+neighbours, and 174 differ (a longest common subsequence pairs them). The pairs give the EU address of each US
+`%hi/%lo` address. [textures.md](textures.md#the-census-on-eu) uses this for the texture load census.
+
 ## Tables in the `.data` of other versions (`viewer/src/core/signature.ts`)
 Each version moves the `.data` tables, and the prototypes change some records. `findTable(hay, needle,
 {stride})` looks for a US table in the `.data` of another version. It tries an exact match first. Then it

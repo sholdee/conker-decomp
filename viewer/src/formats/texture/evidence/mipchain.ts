@@ -35,6 +35,7 @@
 import { FMT, SIZ, SIZ_BITS, decodePalette, decodeTexels, paletteBytes, type TlutType } from '../../../n64/texels.ts';
 import type { TexInfo } from '../texinfo.ts';
 import type { EvidenceCtx, EvidenceModule, Reading } from './types.ts';
+import { censusId } from './census.ts';
 
 /** Accept a reading only when its ratio is at most this. */
 export const ACCEPT_RATIO = 0.45;
@@ -300,9 +301,7 @@ export const infoRow = (id: number, i: TexInfo): ChainRow => [id, i.fmt, i.siz, 
  * and fails when it differs. Searching every candidate takes seconds per ROM, so the index only checks the listed
  * reading (mipScore at most ACCEPT_RATIO).
  */
-export const MIP_CHAIN_READINGS: Partial<Record<string, ChainRow[]>> = {
-  // 25 of the 84 US ids of the package. EU numbers its pool like US only up to about 0xB30, so it is left out.
-  us: [
+const US_CHAIN_READINGS: ChainRow[] = [
     [0x37a, 0, 2, 32, 32, 7, 0], [0x3d4, 2, 1, 64, 16, 3, 0], [0x3d5, 2, 1, 64, 16, 3, 0], [0x3d6, 2, 1, 64, 16, 3, 0],
     [0x455, 2, 1, 32, 32, 7, 0], [0x461, 2, 1, 32, 32, 7, 0], [0x463, 2, 1, 32, 32, 7, 0], [0x49d, 2, 1, 32, 32, 4, 0],
     [0x5cd, 2, 1, 32, 32, 7, 0], [0x69b, 2, 1, 32, 32, 4, 0], [0x6a0, 2, 1, 16, 32, 3, 0], [0x6aa, 2, 1, 32, 16, 3, 0],
@@ -310,7 +309,13 @@ export const MIP_CHAIN_READINGS: Partial<Record<string, ChainRow[]>> = {
     [0x7b3, 2, 1, 64, 16, 3, 0], [0xb7f, 2, 1, 32, 32, 7, 0], [0xce8, 2, 1, 16, 32, 4, 0], [0xce9, 2, 1, 32, 32, 7, 0],
     [0xd43, 2, 0, 64, 32, 7, 0], [0x1e09, 2, 1, 32, 32, 7, 0], [0x1e0a, 2, 1, 32, 32, 7, 0], [0x1e0b, 2, 1, 32, 32, 7, 0],
     [0x1e0d, 2, 1, 32, 32, 7, 0],
-  ],
+];
+
+export const MIP_CHAIN_READINGS: Partial<Record<string, ChainRow[]>> = {
+  // 25 of the 84 US ids of the package.
+  us: US_CHAIN_READINGS,
+  // The same files on EU: the EU pool holds every US file, at the US id or 2 past it (census.ts EU_POOL_INSERT).
+  eu: US_CHAIN_READINGS.map(([id, ...r]): ChainRow => [censusId('eu', id), ...r]),
 };
 
 export const mipchain: EvidenceModule = {

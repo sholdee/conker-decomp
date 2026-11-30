@@ -467,14 +467,14 @@
     }
   },
   "eu": {
-    "identifiedPct": 97.9353,
-    "decodedPct": 94.5071,
+    "identifiedPct": 99.9727,
+    "decodedPct": 95.4946,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1385615,
-      "decoded": 63422655,
+      "undecoded": 18340,
+      "decoded": 64085345,
       "padding": 502699,
-      "dead": 0,
+      "dead": 704585,
       "code": 1693887,
       "meta": 104008
     },
@@ -529,10 +529,10 @@
       "texture": {
         "assets": 7762,
         "stored": 9496318,
-        "decodedStored": 8110787,
+        "decodedStored": 8773477,
         "unpacked": 16307253,
-        "coveredUnpacked": 14028176,
-        "deadUnpacked": 0,
+        "coveredUnpacked": 15027600,
+        "deadUnpacked": 1249860,
         "errors": 0
       },
       "particle-texture": {

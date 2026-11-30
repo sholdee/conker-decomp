@@ -18,6 +18,7 @@ import {
   type ChainRow,
 } from '../src/formats/texture/evidence/mipchain.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
+import { censusId } from '../src/formats/texture/evidence/census.ts';
 
 /** The US ids of the mip-chain package of the texture gap (docs/formats/textures.md, "What is still guessed"). */
 const PACKAGE_US: number[] = (
@@ -166,18 +167,19 @@ for (const v of ALL) {
       const rows: ChainRow[] = [];
       const why: Record<string, number> = {};
       const read = new Map<number, string>();
-      if (v === 'us')
-        for (const id of PACKAGE_US) {
-          const e = idx.entries.get(id);
-          if (!e || !(e.guess || e.decidedBy === 'structure')) continue;
-          const d = decideChain(ex.unpacked(`tex/${id}`));
-          if (d.pick) {
-            rows.push(infoRow(id, d.pick));
-            read.set(id, describeInfo(d.pick));
-          }
-          const k = d.pick ? 'read' : d.abstain!.replace(/[0-9.]+/g, 'N');
-          why[k] = (why[k] ?? 0) + 1;
+      // EU holds the same files, at the US id or 2 past it (census.ts EU_POOL_INSERT)
+      const pkg = v === 'us' ? PACKAGE_US : v === 'eu' ? PACKAGE_US.map((id) => censusId('eu', id)) : [];
+      for (const id of pkg) {
+        const e = idx.entries.get(id);
+        if (!e || !(e.guess || e.decidedBy === 'structure')) continue;
+        const d = decideChain(ex.unpacked(`tex/${id}`));
+        if (d.pick) {
+          rows.push(infoRow(id, d.pick));
+          read.set(id, describeInfo(d.pick));
         }
+        const k = d.pick ? 'read' : d.abstain!.replace(/[0-9.]+/g, 'N');
+        why[k] = (why[k] ?? 0) + 1;
+      }
       expect(rows).toEqual(MIP_CHAIN_READINGS[v] ?? []);
       if (v === 'us') {
         console.log(`mip-chain package on us: ${JSON.stringify(why)}`);
