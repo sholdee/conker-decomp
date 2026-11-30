@@ -315,7 +315,8 @@ src/game/Effects/PerimeterEmitter/perimeteremitter.c	effect	split from game_DDB6
 src/game/Effects/PipeExplode/pipeexplode.c	pipeexplode	pipe explosion effect (../Effects/PipeExplode/pipeexplode.c)
 src/game/Effects/PlayerMarker/playermarker.c	effect	player marker (light and sprite)
 src/game/Effects/ProjectilePuffs/projectilepuffs.c	effect	projectile, follow and puff effect objects
-src/game/Effects/PropEmitter/propemitter.c	effect	prop emitter effects; level camera flags
+src/game/Effects/LevelHook12/levelhook12.c	effect	per-level hook: camera distances and camera mode flags from zone queries
+src/game/Effects/PropEmitter/propemitter.c	effect	prop emitter effects
 src/game/Effects/PuffTimer/pufftimer.c	effect	puff timer effects
 src/game/Effects/PulseEffect/pulseeffect.c	effect	effect following an owner with a pulsing particle
 src/game/Effects/QuadEffect/quadeffect.c	effect	quad effect

@@ -63,7 +63,7 @@ void effect_levelHook12(Camera *camera) {
 #if VERSION == VERSION_EU
             camera->AvailableModes &= ~0x1010;
 #else
-            camera->AvailableModes &= 0xDFFFEFEF;
+            camera->AvailableModes &= ~0x20001010;
 #endif
             camera->AvailableModes |= 8;
         }
