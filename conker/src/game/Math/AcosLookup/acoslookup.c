@@ -4,28 +4,30 @@
 #define PI 3.1415927410125732f
 
 
-f32 math_acosLookup(f32 arg0) {
-    s16 phi_a0;
+/* acos(x) in radians from the fixed-point table; x is clamped to [-1, 1]. */
+f32 math_acosLookup(f32 x) {
+    s16 fixed;
 
-    if (arg0 >= 1.0f) {
-        phi_a0 = 0x7FFF;
-    } else if (arg0 <= -1.0f) {
-        phi_a0 = -0x7FFF;
+    if (x >= 1.0f) {
+        fixed = 0x7FFF;
+    } else if (x <= -1.0f) {
+        fixed = -0x7FFF;
     } else {
-        phi_a0 = arg0 * 32767.0f;
+        fixed = x * 32767.0f;
     }
-    return math_acosFixed(phi_a0) * (PI / 65535);
+    return math_acosFixed(fixed) * (PI / 65535);
 }
 
-f32 math_asinLookup(f32 arg0) {
-    s16 phi_a0;
+/* asin(x) in radians from the fixed-point table; x is clamped to [-1, 1]. */
+f32 math_asinLookup(f32 x) {
+    s16 fixed;
 
-    if (arg0 >= 1.0f) {
-        phi_a0 = 0x7FFF;
-    } else if (arg0 <= -1.0f) {
-        phi_a0 = -0x7FFF;
+    if (x >= 1.0f) {
+        fixed = 0x7FFF;
+    } else if (x <= -1.0f) {
+        fixed = -0x7FFF;
     } else {
-        phi_a0 = arg0 * 32767.0f;
+        fixed = x * 32767.0f;
     }
-    return math_asinFixed(phi_a0) * (PI / 65535);
+    return math_asinFixed(fixed) * (PI / 65535);
 }

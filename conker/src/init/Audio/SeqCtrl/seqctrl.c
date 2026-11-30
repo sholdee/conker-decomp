@@ -200,51 +200,51 @@ void audio_ctrlFadeTo(N_ALCSPlayer *seqp, N_ALEvent *event, s32 chan, s32 arg3) 
 
 /* Controller 0xFE: one step of the fade. It posts itself again until the fade volume reaches the target
  * (fadeTarget), and it takes a channel with fade volume 0 out of the channel mask. */
-void audio_ctrlFadeStep(N_ALCSPlayer *seqp, N_ALEvent *event, s32 chan, s32 arg3) {
-    u8 sp2F;
-    u8 sp2E;
-    s32 sp28;
-    s32 sp24;
-    f32 sp20;
-    f32 sp1C;
+void audio_ctrlFadeStep(N_ALCSPlayer *seqp, N_ALEvent *event, s32 chan, s32 value) {
+    u8 vol;
+    u8 target;
+    s32 delta;
+    s32 step;
+    f32 rate;
+    f32 delayScale;
 
-    sp2F = seqp->chanState[chan].fadeVol;
-    sp2E = seqp->chanState[chan].fadeTarget;
-    sp20 = seqp->chanState[chan].fadeStep;
-    sp28 = sp2E - sp2F;
-    if (sp28 > 0) {
+    vol = seqp->chanState[chan].fadeVol;
+    target = seqp->chanState[chan].fadeTarget;
+    rate = seqp->chanState[chan].fadeStep;
+    delta = target - vol;
+    if (delta > 0) {
         if (seqp->chanState[chan].fadeSteps & 0x80) {
-            sp20 = sp20 * 2.0f;
+            rate = rate * 2.0f;
         }
-        sp24 = sp20;
-        if (sp24 == 0) {
-            sp24 = 1;
-            sp1C = 1.0f / sp20;
+        step = rate;
+        if (step == 0) {
+            step = 1;
+            delayScale = 1.0f / rate;
         } else {
-            sp1C = sp24 / sp20;
+            delayScale = step / rate;
         }
-        if (sp28 > sp24) {
-            sp28 = sp24;
+        if (delta > step) {
+            delta = step;
         }
     } else {
-        sp24 = sp20;
-        if (sp24 == 0) {
-            sp24 = 1;
-            sp1C = sp20;
+        step = rate;
+        if (step == 0) {
+            step = 1;
+            delayScale = rate;
         } else {
-            sp1C = sp24 / sp20;
+            delayScale = step / rate;
         }
-        sp24 = -sp24;
-        if (sp28 < sp24) {
-            sp28 = sp24;
+        step = -step;
+        if (delta < step) {
+            delta = step;
         }
     }
-    sp2F = sp28 + sp2F;
-    seqp->chanState[chan].fadeVol = sp2F;
-    if (sp2F != sp2E) {
-        n_alEvtqPostEvent(&seqp->evtq, event, seqp->uspt * 100 * sp1C, 2);
+    vol = delta + vol;
+    seqp->chanState[chan].fadeVol = vol;
+    if (vol != target) {
+        n_alEvtqPostEvent(&seqp->evtq, event, seqp->uspt * 100 * delayScale, 2);
     }
-    if (sp2F != 0) {
+    if (vol != 0) {
         seqp->chanMask |= (1 << chan);
     } else {
         seqp->chanMask &= ~(1 << chan);
