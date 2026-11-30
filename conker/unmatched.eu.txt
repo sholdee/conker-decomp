@@ -30,5 +30,4 @@ init/Boot/BootMain/bootmain
 init/Boot/ScreenInit/screeninit
 init/Sched/SchedInit/schedinit
 init/Sched/Scheduler/scheduler
-libultra/audio/n_synthesizer
 libultra/io/leointerrupt
