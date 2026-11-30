@@ -135,6 +135,7 @@ src/debugger/Debugger/DebuggerCont/debuggercont.c	debugger	debugger copy of cont
 src/debugger/Debugger/DebuggerPrintf/debuggerprintf.c	debugger	debugger printf
 src/debugger/Debugger/DebuggerStub/debuggerstub.c	debugger	debugger stub
 src/game/Actor/ActorActions/actoractions.c	actor	actor turning, throws and linked-object helpers
+src/game/Actor/ActorBody/actorbody.c	actor	actor slot swap, body size and scale, model texture scrolling, igniting touched actors, respawn in place
 src/game/Actor/ActorMotion/actormotion.c	actor	actor zones, animation playback state, hit reactions
 src/game/Actor/ClearActors/clearactors.c	actor	clears the actor array and multiplayer mode globals
 src/game/Actor/ClearModelTables/clearmodeltables.c	actor	clears the per-object-id tables

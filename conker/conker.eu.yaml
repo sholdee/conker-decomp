@@ -507,6 +507,7 @@ segments:
       - [0x78120, c, game/Math/Logf/logf]
       - [0x78230, c, game/Actor/Movement/movement]
       - [0x839D0, c, game/Actor/ActorMotion/actormotion]
+      - [0x903C0, c, game/Actor/ActorBody/actorbody]
       - [0x90F50, c, game/Actor/ActorActions/actoractions]
       - [0x981C0, c, game/Actor/MovementHit/movementhit]
       - [0x98900, c, game/Event/TimedEvent/timedevent]
@@ -1284,7 +1285,7 @@ segments:
       - [0x23E6D0, .rodata, game/Math/Expf/expf]
       - [0x23E6E0, .rodata, game/Math/Logf/logf]
       - [0x23E6F0, .rodata, game/Actor/Movement/movement]
-      # also inside the entry above (boundary not found): game/Actor/ActorMotion/actormotion
+      - [0x23EA60, .rodata, game/Actor/ActorMotion/actormotion]
       - [0x23ECE0, .rodata, game/Actor/ActorActions/actoractions]
       - [0x23F050, .rodata, game/Actor/MovementHit/movementhit]
       - [0x23F070, .rodata, game/Event/TimedEvent/timedevent]

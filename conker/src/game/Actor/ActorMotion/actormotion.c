@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include <math.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/aim.h"
 #include "conker/anim.h"
@@ -948,10 +949,21 @@ void actor_playMoveAnim(Actor *actor, f32 idleRate) {
     actor_playAnim(actor, actor->intel_animseq, rate, actor->unk1D0, 0.0f, 0.0f, 0);
     if (actor->intel_animspd == 0xFF) {
         fade = gMusicEventLevels[gLastMarkerChannel][0];
+#if VERSION == VERSION_EU
+        /* EU skips the first sixth of the level (5462 of 32768), stretches the rest by 6/5 and stops one frame short of the end. */
+        fade -= 5462.0f;
+        fade *= 1.2f;
+        if (fade < 0.0f) {
+            fade = 0.0f;
+        }
+        anim = actor->anim;
+        anim->frame[0] = ((anim->numFrames[0] - 1.0f) * (32768.0f - fade)) / 32768.0f;
+#else
         if (fade >= 0.0f) {
             anim = actor->anim;
             anim->frame[0] = (anim->numFrames[0] * (32768.0f - fade)) / 32768.0f;
         }
+#endif
     }
 }
 
@@ -1140,12 +1152,19 @@ void actor_updateFloorAndWalls(Actor *actor, f32 prevY) {
                     actor->ygrav = 3.0f;
                 }
             }
+#if VERSION == VERSION_EU
+            /* EU always probes the floor again after a wall push, without the quick floor-triangle test. */
+            collision_findFloorEx(&actor->floorTriVerts, actor->floorTri.v, &groundY, &actor->waterHeight, &actor->floorMaterial,
+                          &actor->floorType, actor->xpos, actor->ypos, actor->zpos, prevY, 0,
+                          actor, -10000.0f, actor->ypos, actor->noshove & 0x04000000);
+#else
             if (!(actor->noshove & 2) ||
                 !collision_getTriHeightAt(actor->xpos, actor->zpos, actor->floorTriVerts, actor->floorTri.v, &groundY)) {
                 collision_findFloorEx(&actor->floorTriVerts, actor->floorTri.v, &groundY, &actor->waterHeight, &actor->floorMaterial,
                               &actor->floorType, actor->xpos, actor->ypos, actor->zpos, prevY, 0,
                               actor, -10000.0f, actor->ypos, actor->noshove & 0x04000000);
             }
+#endif
         }
     }
     {
@@ -2317,7 +2336,12 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
             other = &movement_obj[(u8)v];
 
             if (((MODEL_MACHINE_GUN_TURRET != other->character_type) && (MODEL_BEEHIVE_TURRET != other->character_type)) || (victim->energy == 0) ||
+#if VERSION == VERSION_EU
+                /* EU: also for reactions with flag 2, and in multiplayer when the victim moves faster than 110 */
+                (base[index].flags & 2) || ((gIsMultiplayer != 0) && ((victim->yspd > 30.0f) || (victim->speed > 110.0f)))) {
+#else
                 ((gIsMultiplayer != 0) && (victim->yspd > 30.0f))) {
+#endif
                 if (v) {} // matching: extra use of v before it is reused
                 v = 0;
                 if (MODEL_MACHINE_GUN_TURRET == other->character_type) {
@@ -4969,16 +4993,16 @@ void actor_updateTypeAnims(void) {
  * a player is inside its path area, or when it is inside some player's view; FALSE if fully faded.
  */
 s32 actor_isVisible(Actor *actor) {
-    f32 scale;
+    s32 i;
     s32 sum;
     s32 hidden;
-    s32 i;
+    RenderView *view;
+    f32 scale;
     u8 idx;
     f32 dx;
     f32 dz;
     f32 height;
     s32 id;
-    u8 *p;
 
     scale = (actor->listpos_ptr != NULL) ? actor->listpos_ptr->cullRadius : 0.0f;
     if (scale == 0.0f) {
@@ -4990,13 +5014,15 @@ s32 actor_isVisible(Actor *actor) {
     if ((gCutsceneActorLock != 0) && (cutscene_isActorBound(actor) != 0)) {
         return 1;
     }
+#if VERSION == VERSION_EU
+    /* EU always draws an actor frozen until removal */
+    if (actor->type == ACTOR_TYPE_FROZEN_UNTIL_REMOVAL) {
+        return 1;
+    }
+#endif
     sum = 0;
-    p = (u8 *)actor;
-    if (gScreenLayout >= 0) {
-        do {
-            sum += p[0xB];
-            p++;
-        } while (p <= (0, gScreenLayout) + (u8 *)actor); // matching: the comma expression shapes the loop test
+    for (i = 0; i <= gScreenLayout; i++) {
+        sum += actor->playerAlphas[i];
     }
     if (sum == 0) {
         return 0;
@@ -5023,7 +5049,8 @@ s32 actor_isVisible(Actor *actor) {
     height = gModelDefs[id]->bodyHeight * actor->scale_y;
     for (i = 0; i <= gScreenLayout; i++) {
         hidden = 1;
-        if (view_testCylinderInView(&gViews[i], gViewMatrices[i], actor->xpos,
+        view = &gViews[i];
+        if (view_testCylinderInView(view, gViewMatrices[i], actor->xpos,
                           actor->ypos + height, actor->zpos, scale, scale, 20000.0f) != 0) {
             hidden = 0;
             break;
@@ -5052,314 +5079,4 @@ void actor_onAnimChanged(Actor *actor) {
     actor->animFlags = 0;
     bone_updateChainPoseFlags(actor);
     aim_updateLock(actor);
-}
-
-
-#define OBJ_INDEX(obj) ((u32)((obj) - movement_obj))
-
-/* Swaps two actor slots (b becomes the player with a camera), fixing up indices and carry links. */
-void actor_swapSlots(Actor *a, Actor *b) {
-    s32 idx0; // matching: idx0, cam and pad are dead, but keep the frame layout
-    Camera *cam;
-    Actor swap;
-    SpawnRecord *pad;
-    s32 i;
-    s32 u;
-
-    math_broadcastActorSwap(a, b);
-    bcopy(b, &swap, sizeof(Actor));
-    bcopy(a, b, sizeof(Actor));
-    bcopy(&swap, a, sizeof(Actor));
-    idx0 = OBJ_INDEX(a);
-    cam = &camera_global_Cameras[OBJ_INDEX(b)];
-    b->playernumber = OBJ_INDEX(b);
-    b->unique_id = OBJ_INDEX(b) + 1;
-    b->listpos = OBJ_INDEX(b);
-    b->CameraPtr = &camera_global_Cameras[OBJ_INDEX(b)];
-    a->playernumber = OBJ_INDEX(a);
-    a->unique_id = OBJ_INDEX(a) + 1;
-    a->listpos = OBJ_INDEX(a);
-    a->CameraPtr = NULL;
-    // matching: u carries the spawn pointer here and an index below; a pointer local of its own grows the frame
-    u = (s32)a->listpos_ptr;
-    a->listpos_ptr = b->listpos_ptr;
-    b->listpos_ptr = (SpawnRecord *)u;
-    camera_global_Cameras[OBJ_INDEX(b)].mv = b->mv;
-    b->mv->SniperState = 0;
-    attach_swapOwners(b->unique_id, a->unique_id);
-    if (b->blobShadow != NULL) {
-        effect_destroyObject(b->blobShadow);
-        b->blobShadow = NULL;
-    }
-    if (a->blobShadow != NULL) {
-        effect_destroyObject(a->blobShadow);
-        a->blobShadow = NULL;
-    }
-    actor_resetFade(b);
-    for (i = 0; i < 25; i++) {
-        if (i == OBJ_INDEX(b) || i == OBJ_INDEX(a)) {
-            continue;
-        }
-        if (movement_obj[i].type == ACTOR_TYPE_NONE) {
-            continue;
-        }
-        u = movement_obj[i].attach_char;
-        if (u != 0) {
-            u--;
-            if (u == OBJ_INDEX(b)) {
-                movement_obj[i].attach_char = OBJ_INDEX(a) + 1;
-            } else if (u == OBJ_INDEX(a)) {
-                movement_obj[i].attach_char = OBJ_INDEX(b) + 1;
-            }
-        }
-    }
-    if (b->lifting >= 100) {
-        u8 x = b->lifting - 100;
-        movement_obj[x].carried = OBJ_INDEX(b) + 100;
-    }
-    actor_onAnimChanged(b);
-}
-
-/* Recomputes the body cylinder ratios: bodyRadiusOverHeight = radius / height, bodyHeightOverRadius = height / radius (radius bodyRadius, height bodyHeight). */
-void actor_updateBodyRatios(Actor *actor) {
-    if (actor->bodyHeight && actor->bodyRadius) {
-        f32 radius = actor->bodyRadius;
-        actor->bodyRadiusOverHeight = radius / actor->bodyHeight;
-        actor->bodyHeightOverRadius = actor->bodyHeight / radius;
-    } else {
-        actor->bodyHeightOverRadius = actor->bodyRadiusOverHeight = 0.0f;
-    }
-}
-
-/* Sets the body radius to scale_xz * radius. */
-void actor_setBodyRadius(Actor *actor, f32 radius) {
-    actor->bodyRadius = actor->scale_xz * radius;
-    actor_updateBodyRatios(actor);
-}
-
-/* Sets the body height to scale_y * height. */
-void actor_setBodyHeight(Actor *actor, f32 height) {
-    actor->bodyHeight = actor->scale_y * height;
-    actor_updateBodyRatios(actor);
-}
-
-/* actor_updateBodyRatios for the hit cylinder (radius hitRadius, height hitHeight). */
-void actor_updateHitRatios(Actor *actor) {
-    if (actor->hitHeight && actor->hitRadius) {
-        f32 radius = actor->hitRadius;
-        actor->hitRadiusOverHeight = radius / actor->hitHeight;
-        actor->hitHeightOverRadius = actor->hitHeight / radius;
-    } else {
-        actor->hitRadiusOverHeight = 0.0f;
-        actor->hitHeightOverRadius = 0.0f;
-    }
-}
-
-/* Sets the actor's scale and rescales its hit and body cylinders from the type info. */
-void actor_setScale(Actor *actor, f32 xzScale, f32 yScale) {
-    ModelDef *info;
-
-    actor->scale_xz = xzScale;
-    actor->scale_y = yScale;
-    if (actor->character_type != 255) {
-        info = gModelDefs[actor->character_type];
-        actor->hitRadius =  (info->hitRadius * actor->scale_xz);
-        actor->hitHeight =  (info->hitHeight * actor->scale_y);
-        actor->hitOffsetY =  (info->hitOffsetY * actor->scale_y);
-        actor->bodyRadius =  (info->unk1A * actor->scale_xz);
-        actor->bodyHeight =  (info->unk1C * actor->scale_y);
-        actor->bodyOffsetY =  (info->unk1E * actor->scale_y);
-        actor_updateBodyRatios(actor);
-        actor_updateHitRatios(actor);
-    }
-}
-
-/*
- * Scrolls texture tile `tile` of actor type `type` (set `set`) by (ds, dt), wrapping at the tile size;
- * with `absolute` set the coordinates are set instead. Coordinates are packed 12:12 in unk0.
- */
-void actor_scrollTypeTexture(s32 type, s32 tile, s32 ds, s32 dt, s32 set, s32 absolute) {
-    Gfx *base, *entry; /* G_SETTILESIZE-style words: w0 = flags in the top byte, s:t packed 12:12; w1 = tile size - 2 */
-    s32 packed, wrapS, wrapT, newS, newT, tmp, flag;
-
-    newS = 0;
-    wrapS = 0;
-    wrapT = 0;
-    if (gModelData[type] == NULL) {
-        return;
-    }
-    base = gModelDlParts[type][set];
-    packed = ((Gfx *)((u8 *)base + tile * 8))->words.w1; // matching: byte offsets, not base[tile]
-    wrapS = ((packed >> 12) & 0xFFF) + 2;
-    wrapT = (packed & 0xFFF) + 2;
-    entry = ((Gfx *)((u8 *)base + tile * 8));
-    packed = entry->words.w0;
-    flag = absolute;
-    if (flag != 0) {
-        newS = ds & 0xFFF;
-    } else {
-        tmp = ((packed >> 12) & 0xFFF) + ds;
-        newS = tmp;
-        if (wrapS < tmp) {
-            newS = tmp - wrapS;
-        } else if (tmp < 0) {
-            newS = tmp + wrapS;
-        }
-    }
-    if (flag != 0) {
-        newT = dt & 0xFFF;
-    } else {
-        tmp = (packed & 0xFFF) + dt;
-        newT = tmp;
-        if (wrapT < tmp) {
-            newT = tmp - wrapT;
-        } else if (tmp < 0) {
-            newT = tmp + wrapT;
-        }
-    }
-    packed = (packed & 0xFF000000) | (newT & 0xFFF) | ((newS & 0xFFF) << 12);
-    entry->words.w0 = packed;
-}
-
-/* Rewrites texture coordinates in the current vertex buffer of every visible actor of `type`. */
-void actor_rotateModelTexCoords(s32 type, s32 firstVtx, s32 count, s32 firstCoord, s32 angle, s32 set, s32 doubleSize) {
-    s32 i;
-    s32 w;
-    s32 h;
-    Vtx *vtx;
-
-    if (gModelSavedTexCoords[type] != 0) {
-        for (i = 0; i < 25; i++) {
-            if (movement_obj[i].type == ACTOR_TYPE_NONE) continue;
-            if (type != movement_obj[i].character_type) continue;
-            if (movement_obj[i].activeFlags == 0) continue;
-            w = gModelTextures[type][set].width;
-            h = gModelTextures[type][set].height;
-            if (doubleSize != 0) {
-                w *= 2;
-                h *= 2;
-            }
-            vtx = ((Vtx **)movement_obj[i].modelData)[gDrawBufferIndex];
-            if (vtx != NULL) {
-                vtx += firstVtx;
-                sprite_rotateTexcoords(vtx, (s16 (*)[2])gModelSavedTexCoords[type] + firstCoord, count, angle, h, w);
-            }
-        }
-    }
-}
-
-/*
- * Scrolls the texture coordinates of `count` vertices (vertex group `group`, or from the start) in the
- * actor's current vertex buffer, copying from the other buffer and wrapping at (wrapS, wrapT).
- */
-void actor_scrollVertexTexCoords(Actor *actor, s32 group, s32 arg2, s32 wrapS, s32 wrapT, s32 count, s32 ds, s32 dt) {
-    u8 *channelBase;
-    Vtx *source;
-    Vtx *target;
-    s32 offset;
-    s32 i;
-
-    /* two vertex buffers per channel at 0x28C (double-buffered by gDrawBufferIndex) */
-    channelBase = (u8 *)actor + (actor->current_lod * 8);
-    target = ((Vtx **)(channelBase + 0x28C))[gDrawBufferIndex];
-    source = ((Vtx **)(channelBase + 0x28C))[!gDrawBufferIndex];
-    if (target == NULL) {
-        return;
-    }
-    if (group != -1) {
-        offset = gModelVtxIndices[actor->character_type][group] * sizeof(Vtx);
-        target = (Vtx *)((u8 *)target + offset);
-        source = (Vtx *)((u8 *)source + offset);
-    }
-    if (ds != 0) {
-        if (wrapS < target->v.tc[0]) {
-            ds -= wrapS;
-        } else if (target->v.tc[0] < 0) {
-            ds += wrapS;
-        }
-    }
-    if (dt != 0) {
-        if (wrapT < target->v.tc[1]) {
-            dt -= wrapT;
-        } else if (target->v.tc[1] < 0) {
-            dt += wrapT;
-        }
-    }
-    for (i = 0; i < count; i++) {
-        target[i].v.tc[0] = source[i].v.tc[0] + ds;
-        target[i].v.tc[1] = source[i].v.tc[1] + dt;
-    }
-}
-
-/* Calls effect_setOnFire for every other player touching the actor this frame (gCollidedActors mask). */
-void actor_igniteTouching(Actor *actor) {
-    s32 i;
-    s32 self;
-    ActorCtl *movement;
-
-    self = actor - movement_obj;
-    for (i = 0; i < gPlayerCount; i++) {
-        if (i == self) {
-            continue;
-        }
-        if (((1 << i) & gCollidedActors) == 0) {
-            continue;
-        }
-        movement = movement_obj[i].mv;
-        if (movement == NULL) {
-            continue;
-        }
-        if (movement->on_fire != 0) {
-            continue;
-        }
-        effect_setOnFire(actor, &movement_obj[i], 1);
-    }
-}
-
-/* Respawns the actor in place: rebuilds its slot from its spawn entry (spawn), keeping position, angles and camera. */
-void actor_respawnInPlace(Actor *actor, s32 type, s32 interaction_state, f32 scale) {
-    SpawnRecord *spawn;
-    s32 pathIdx;
-    s32 index;
-    Camera *camera;
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 pitch;
-    f32 theta;
-    f32 leanAngle;
-    s32 angle;
-
-    pathIdx = actor->listpos;
-    spawn = actor->listpos_ptr;
-    spawn->type = type;
-    spawn->interaction_state = interaction_state;
-    spawn->xz_scale = scale;
-    spawn->y_scale = scale;
-    spawn->removed = 0;
-    camera = actor->CameraPtr;
-    x = actor->xpos;
-    y = actor->ypos;
-    z = actor->zpos;
-    pitch = actor->vtilt;
-    theta = actor->theta;
-    leanAngle = actor->lean_angle;
-    angle = actor->angle;
-    index = actor - movement_obj;
-    actor_remove(actor, 0);
-    collision_spawnObject(spawn, pathIdx, 0, 0, index + 1);
-    actor->CameraPtr = camera;
-    actor->xpos = x;
-    actor->ypos = y;
-    actor->zpos = z;
-    actor->vtilt = pitch;
-    actor->theta = theta;
-    actor->lean_angle = leanAngle;
-    actor->angle = angle;
-    actor->langle = angle;
-    actor->old_xpos = x;
-    actor->old_ypos = y;
-    actor->old_zpos = actor->zpos;
-    actor->fallStartY = actor->ypos;
-    actor->CameraPtr->mv = actor->mv;
 }

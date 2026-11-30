@@ -507,6 +507,7 @@ segments:
       - [0x77AD0, c, game/Math/Logf/logf]
       - [0x77BE0, c, game/Actor/Movement/movement]
       - [0x83300, c, game/Actor/ActorMotion/actormotion]
+      - [0x8FCB0, c, game/Actor/ActorBody/actorbody]
       - [0x90840, c, game/Actor/ActorActions/actoractions]
       - [0x97AA0, c, game/Actor/MovementHit/movementhit]
       - [0x981E0, c, game/Event/TimedEvent/timedevent]
