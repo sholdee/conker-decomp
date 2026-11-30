@@ -24,7 +24,7 @@ export interface SpriteTile {
   src: string;
 }
 
-interface SpriteSite {
+export interface SpriteSite {
   /** US address of the TextureDesc in texturetables.c. */
   desc: number;
   name: string;
@@ -37,7 +37,7 @@ interface SpriteSite {
   src: string;
 }
 
-const SITES: SpriteSite[] = [
+export const SPRITE2D_SITES: SpriteSite[] = [
   // src: src/game/Sprite/FadeSprite/fadesprite.c:sprite_showFadeSprite - D_800917EC (a HudSprite read as a TextureDesc), 64 x 32
   { desc: 0x800917ec, name: 'D_800917EC', width: 64, height: 32, border: false, frames: [0], src: 'fadesprite.c:sprite_showFadeSprite' },
   // src: src/game/Beam/ModelBeam/modelbeam.c:beam_showFadeSprite - style 0: D_800917F8 160 x 192, flags 0x20
@@ -65,7 +65,7 @@ export function sprite2dTiles(ex: Explorer): SpriteTile[] {
   const words = readGameTables(ex.game, ex.version).textureWords;
   if (!words) return [];
   const out: SpriteTile[] = [];
-  for (const s of SITES) {
+  for (const s of SPRITE2D_SITES) {
     const i = (s.desc - TEXTURE_TABLES_US) / 4;
     if (i + 3 > words.length) continue;
     // src: include/structs.h:TextureDesc {u32 addr; u8 frameCount; u8 pad5; u16 width; u16 height; u8 fmt; u8 siz}

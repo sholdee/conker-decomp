@@ -29,7 +29,8 @@ directly.
   - `dead`: identified dead data. Use it only when both are true: a proof that the game never draws or
     uses the bytes (for textures, `loadVerdict(...).notDrawn`), and a reading that is guessed or not
     counted, so that the content is not known. Dead bytes count as identified, never as decoded. The
-    proofs exist for US only, so only US has dead data (`test/deaddata.test.ts`). The rule is in
+    proofs come from the load census of each version (US and EU from the decomp, debug and ECTS from
+    their own code), so each version has the dead data its proofs reach (`test/deaddata.test.ts`). The rule is in
     `docs/formats/textures.md`, "Guesses". Do not use it for any other case without the maintainer's
     decision.
   Bytes that you cannot explain stay out of all three lists.
@@ -127,6 +128,11 @@ Rare's audio microcode from the ROM on an RSP interpreter. The spec is `docs/for
   the table with `findTable` (`core/signature.ts`) from the US table, record the address in
   `versions.ts` `symbols`, and add the search to `test/versions.test.ts`. Read it with
   `ex.dataSymbol(sym)`.
+- For a function in the game code of another version, use `matchFunction` (`core/codesig.ts`): it finds a US
+  function (address and size from `src/gen/map.us.ts`) in that version and lines the two up instruction by
+  instruction. `callSites`, `addressRefs` and `linkConstants` list calls, address pairs and link-time constants.
+  Record what you find where you use it, and repeat the search in a test, as
+  `test/texture-evidence-census-proto.test.ts` does.
 - Return `links: [{ id, rel }]` (for example, the textures of a model). The inspector shows them as
   buttons that open the linked asset.
 - For an asset that is inside the game's `.data` (a texture or a table, not a ROM region), add an

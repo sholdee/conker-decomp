@@ -245,7 +245,8 @@ none of the handlers read so far uses them as a character type.
   0x10 bytes: s16 pos, s16 cameraEye, tilt, facing, doorWalkTime and a pad byte (no unk14, no link). Placement
   index 0 holds 0x24-byte records in levels 11, 19 and 23 (format `placement0`): each one the x, y, z (s16) of
   one of the level's aim points, and a flag of 1; what read them is unknown. The sky bank has
-  9 files (US 7); `gSkyTextureSets` still has 7 sets. Every other layout is the retail one.
+  9 files (US 7), and `gSkyTextureSets` has 9 sets too: nine pointers at 0x8006FD54 ([textures.md](textures.md),
+  "Load census of the prototypes"). Every other layout is the retail one.
 - **gGroupedObjectDefaults**: EU's table equals US's. The debug table (0x8007B930) has 113 records, 112 of them
   equal to the US record at the same index; the ECTS table (0x800892F0) has 104, 102 equal. A shape search alone
   puts the debug table one record lower (`.data` + 0x20834), where the zero word before it passes as a record:

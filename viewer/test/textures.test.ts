@@ -236,7 +236,8 @@ for (const v of ALL) {
       const ex = await explorer(v);
       const idx = textureIndex(ex);
       expect(idx.issues).toEqual([]);
-      expect(idx.skySets?.length).toBe(7);
+      // ECTS has nine sky sets (texinfo.ts findSkySets); the other versions have seven.
+      expect(idx.skySets?.length).toBe(v === 'ects' ? 9 : 7);
       const total = idx.entries.size;
       expect(total).toBe(ex.pool!.items.filter((t) => !t.empty).length);
       // Most textures are read from the game's own descriptions.

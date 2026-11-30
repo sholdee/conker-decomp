@@ -217,7 +217,12 @@ for (const v of ALL) {
             expect(e.load?.map((s) => `${s.by}:${s.status}`).sort()).toEqual(['census:never-loaded', 'sky4:never-loaded']);
             expect(e.uncounted).toBeUndefined();
             expect(e.unused).toBeTruthy();
-          } else expect(e.uncounted).toBeDefined();
+          } else {
+            // The prototypes: the ECTS preload loads the blocks. The debug preload never runs (protocensus.ts
+            // skyPreload), but the debug census counts every gHudIcons record a u8 icon index reaches, and those
+            // records reach the blocks (ICON_INDEX_MAX), so nothing proves them unused there yet.
+            expect(e.uncounted).toBeDefined();
+          }
           n++;
         }
       expect(n).toBe(144);

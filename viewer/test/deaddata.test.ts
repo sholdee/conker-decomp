@@ -9,8 +9,11 @@ import { textureIndex } from '../src/formats/texture/texinfo.ts';
 import type { VersionId } from '../src/core/versions.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
 
-/** The least dead-data count each version must keep (a drop means a proof was lost). */
-const MIN_DEAD: Record<VersionId, number> = { us: 400, eu: 400, debug: 0, ects: 0 };
+/**
+ * The least dead-data count each version must keep (a drop means a proof was lost). Now: US and EU 486, debug 45,
+ * ECTS 42 (the prototype census proves little while the icon index of text_drawQueue is not bounded).
+ */
+const MIN_DEAD: Record<VersionId, number> = { us: 400, eu: 400, debug: 40, ects: 40 };
 /** Files whose only load path reads a prefix, so that the rest is dead (census.ts SINGLE_ID_DESC_TAILS: 0xEBF, EU 0xEC1). */
 const TAILS: Record<VersionId, number> = { us: 1, eu: 1, debug: 0, ects: 0 };
 

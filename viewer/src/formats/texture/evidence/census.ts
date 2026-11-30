@@ -28,6 +28,8 @@
 // pairs every function of the two builds and checks each call site, each id source and each constant. EU numbers
 // the pool as US with two textures inserted at 0x8B2 (EU_POOL_INSERT), so the EU ids of the constants are the US
 // ids moved past the insert. The EU statuses rest on that static enumeration alone: no trace ran on EU.
+//
+// The two prototypes (debug and ECTS) have their own tables, read from their own code: protocensus.ts.
 
 import { u16, u32 } from '../../../core/bytes.ts';
 import { fileTable } from '../../../core/romtable.ts';
@@ -37,6 +39,7 @@ import { TEXTURE_TABLES_SIZE } from '../../../runtime/tables.ts';
 import { findHudIcons, findPlaceValues } from '../hudtex.ts';
 import { sprite2dTiles } from '../sprite2dtex.ts';
 import type { VersionId } from '../../../core/versions.ts';
+import { protoCensusOf, protoNeverLoadedProof, protoReachableIdsOnce } from './protocensus.ts';
 import type { EvidenceCtx, EvidenceModule, LoadStatus, Reading } from './types.ts';
 
 /** NUM_TEXTURES (include/conker/level.h): texture_getAddress returns 0x80000000 for an index at or above 0x1E52. */
@@ -641,10 +644,23 @@ export function parseIdRanges(s: string): Set<number> {
   return out;
 }
 
+/**
+ * The never-loaded statuses of a prototype: the textures that no call of that version's code can load
+ * (protocensus.ts). No trace ran on a prototype, so there is no 'loaded' status.
+ */
+function proto_status(ctx: EvidenceCtx): LoadStatus[] {
+  const p = protoCensusOf(ctx.ex.version.id);
+  const reach = p && protoReachableIdsOnce(ctx);
+  if (!p || !reach) return [];
+  const out: LoadStatus[] = [];
+  for (const id of ctx.sizes.keys()) if (!reach.has(id)) out.push({ id, status: 'never-loaded', proof: protoNeverLoadedProof(p, id) });
+  return out;
+}
+
 /** The load status of every pool texture that the US trace saw loaded or that no call site can load (US and EU). */
 function census_status(ctx: EvidenceCtx): LoadStatus[] {
   const v = ctx.ex.version.id;
-  if (!isCensusVersion(v)) return [];
+  if (!isCensusVersion(v)) return proto_status(ctx);
   const reach = reachableIdsOnce(ctx);
   const loaded = v === 'us' ? parseIdRanges(LOADED_US) : new Set<number>();
   const out: LoadStatus[] = [];
