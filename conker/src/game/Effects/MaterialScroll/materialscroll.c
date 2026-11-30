@@ -221,7 +221,7 @@ void effect_pinHangingCrateBone1(Actor *actor) {
 }
 
 /* Model attachment hook 12 (gAttachHooks[12]). While the owner's fade is active (taskint[2]), counts
- * its timer (unk2D8[0]) down, returning 1 once it expires, and rewrites the G_SETTILESIZE of the
+ * its timer (taskFloat[0]) down, returning 1 once it expires, and rewrites the G_SETTILESIZE of the
  * attachment's display list: uls follows the fade, ult steps back by a third of the old uls. */
 s32 func_150DFDD0(ModelAttachment *att, Actor *owner) {
     f32 fade;
@@ -232,12 +232,12 @@ s32 func_150DFDD0(ModelAttachment *att, Actor *owner) {
 
     if (owner->taskint[2] != 0) {
         att->hiddenDLists = 2;
-        owner->unk2D8[0] -= gFrameDelta;
-        if (owner->unk2D8[0] < 0.0f) {
+        owner->taskFloat[0] -= gFrameDelta;
+        if (owner->taskFloat[0] < 0.0f) {
             owner->taskint[2] = 0;
             return 1;
         }
-        fade = 1.0f - (owner->unk2D8[0] * owner->unk2D8[1]);
+        fade = 1.0f - (owner->taskFloat[0] * owner->taskFloat[1]);
     } else {
         fade = 0.0f;
         att->hiddenDLists = 0;

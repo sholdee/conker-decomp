@@ -1437,8 +1437,8 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
 
                             obj->taskint[2] = 1;
                             half = duration * 0.5f;
-                            obj->unk2D8[0] = half;
-                            obj->unk2D8[1] = 1.0f / half;
+                            obj->taskFloat[0] = half;
+                            obj->taskFloat[1] = 1.0f / half;
                             effect_spawnPulseEffect(obj, duration, sceneTag, 1);
                         }
                         break;

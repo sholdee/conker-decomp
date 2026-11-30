@@ -2398,7 +2398,7 @@ void event_fireTankGun(s32 cmd) {
         weapon_rumbleShooter(aimer);
     }
     if (gIsMultiplayer != 0) {
-        if (gCurrentActor->mv->unk128 & 0x10) {
+        if (gCurrentActor->mv->tankFlags & 0x10) {
             gEventParam = 10;
             impactType = 2;
             gCurrentActor->mv->itemRemaining--;
@@ -2982,7 +2982,7 @@ void event_clearReactionTimerOnGround(void) {
 }
 
 /*
- * Launches the player (movement_obj[0]) with the current object's stored velocity unk2D8[0..2]
+ * Launches the player (movement_obj[0]) with the current object's stored velocity taskFloat[0..2]
  * and an animation. With gEventParam == 0, only if player->stand_on_char names the object owned by the
  * current player (unk65), and the player is turned around.
  */
@@ -3015,20 +3015,20 @@ void event_launchPlayer(void) {
     } else {
         if (gCurrentActor->taskint[1] >= 113) {
             anim = 741;
-            gCurrentActor->unk2D8[2] = 0.0f;
+            gCurrentActor->taskFloat[2] = 0.0f;
         } else {
             anim = 50;
             player->angle = gCurrentActor->angle;
-            if (gCurrentActor->unk251 != 0) {
+            if (gCurrentActor->scriptVar != 0) {
                 player->fallStartY = movement_obj[0].ypos + 800.0f;
             }
             visible = 0;
         }
         gCurrentActor->taskint[0] = 50;
     }
-    player->yspd = gCurrentActor->unk2D8[0];
-    player->ygrav = gCurrentActor->unk2D8[1];
-    player->speed = gCurrentActor->unk2D8[2];
+    player->yspd = gCurrentActor->taskFloat[0];
+    player->ygrav = gCurrentActor->taskFloat[1];
+    player->speed = gCurrentActor->taskFloat[2];
     player->count3 = 1;
     actor_playAnim(player, anim, 1.0f, 2.0f, 6.0f, 0.0f, 0);
     movement_obj[0].mv->prop = visible;
@@ -3728,7 +3728,7 @@ void event_setBouncePercent(void) {
 }
 
 void event_clearReactionFlags(void) {
-    gCurrentActor->unk10B &= ~gEventParam;
+    gCurrentActor->reactionFlags &= ~gEventParam;
 }
 
 /*

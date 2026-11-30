@@ -100,7 +100,7 @@ void script_startMove(void) {
             gCurrentActor->stickspeed = 0.5f;
         }
         if (gIsMultiplayer != 0) {
-            if ((gCurrentActor->character_type == MODEL_TANK) && (gCurrentActor->mv->unk128 & 1)) {
+            if ((gCurrentActor->character_type == MODEL_TANK) && (gCurrentActor->mv->tankFlags & 1)) {
                 gCurrentActor->stickspeed *= 1.4f;
             }
         }
@@ -1277,25 +1277,25 @@ void script_jumpIfTargetAnimFrame(void) {
 }
 
 void func_15078874(void) {
-    gCurrentActor->unk251 = gScriptArg0;
+    gCurrentActor->scriptVar = gScriptArg0;
 }
 
-/* Jumps to arg0 when unk251 is (arg2 == 0) or is not (arg2 == 1) arg1. */
+/* Jumps to arg0 when scriptVar is (arg2 == 0) or is not (arg2 == 1) arg1. */
 void func_15078890(void) {
-    if (((gScriptArg2 == 0) && (gCurrentActor->unk251 == gScriptArg1)) ||
-        ((gScriptArg2 == 1) && (gCurrentActor->unk251 != gScriptArg1))) {
+    if (((gScriptArg2 == 0) && (gCurrentActor->scriptVar == gScriptArg1)) ||
+        ((gScriptArg2 == 1) && (gCurrentActor->scriptVar != gScriptArg1))) {
         script_jump(gScriptArg0);
     }
 }
 
-/* arg3: jumps to arg0 when the target is object 0; else when the target's unk251 is (arg2 == 0) or is not (arg2 == 1) arg1. */
+/* arg3: jumps to arg0 when the target is object 0; else when the target's scriptVar is (arg2 == 0) or is not (arg2 == 1) arg1. */
 void func_15078900(void) {
     if (gScriptArg3 != 0) {
         if (gCurrentActor->targetIndex == 0) {
             script_jump(gScriptArg0);
         }
-    } else if (((gScriptArg2 == 0) && (gScriptArg1 == movement_obj[gCurrentActor->targetIndex].unk251)) ||
-               ((gScriptArg2 == 1) && (gScriptArg1 != movement_obj[gCurrentActor->targetIndex].unk251))) {
+    } else if (((gScriptArg2 == 0) && (gScriptArg1 == movement_obj[gCurrentActor->targetIndex].scriptVar)) ||
+               ((gScriptArg2 == 1) && (gScriptArg1 != movement_obj[gCurrentActor->targetIndex].scriptVar))) {
         script_jump(gScriptArg0);
     }
 }
@@ -1449,7 +1449,7 @@ void script_setForcedLod(void) {
     }
 }
 
-/* Calls actor_hitScripted with the direction from gate unk251 to the object (never 0) and holds for a tick. */
+/* Calls actor_hitScripted with the direction from gate scriptVar to the object (never 0) and holds for a tick. */
 void func_15079228(void) {
     Actor *obj;
     TriggerZone *gate;
@@ -1458,7 +1458,7 @@ void func_15079228(void) {
     u16 angle;
 
     // matching: the (no-op) load through the variable's address orders the address computation as the original
-    gate = &(*(TriggerZone **)&zones)[gCurrentActor->unk251];
+    gate = &(*(TriggerZone **)&zones)[gCurrentActor->scriptVar];
     obj = gCurrentActor;
     x = gate->x;
     z = gate->z;

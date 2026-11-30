@@ -74,7 +74,7 @@ void effect_updatePushableActor(Actor *obj) {
             counter &= 0xFF; // matching: u32 add + explicit wrap orders the sb before the andi
         }
         if (counter >= 5) {
-            counter = obj->unk251; // matching: reusing counter keeps both in v0
+            counter = obj->scriptVar; // matching: reusing counter keeps both in v0
             if (counter != 3) {
                 obj->fangle = movement_obj[0].angle;
                 obj->scriptCmd = NULL;

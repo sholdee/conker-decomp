@@ -384,7 +384,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
 
         for (j = 0; j < gScriptCmdWordCount - 2; j++) {
             if (cmd->a[j].w != 0x78000000) {
-                obj->unk2D8[j] = cmd->a[j].w * 1.52587890625e-05f;
+                obj->taskFloat[j] = cmd->a[j].w * 1.52587890625e-05f;
             }
         }
         break;
@@ -429,16 +429,16 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         break;
     case 0x70:
         if (cmd->a[1].w == 0) {
-            obj->mv->unk128 &= ~cmd->a[0].w;
+            obj->mv->tankFlags &= ~cmd->a[0].w;
         } else {
-            obj->mv->unk128 |= cmd->a[0].w;
+            obj->mv->tankFlags |= cmd->a[0].w;
         }
         break;
     case ACTOR_CMD_SET_CONTEXT_Z:
         obj->mv->context_z = cmd->a[0].w;
         break;
     case 0x29:
-        obj->unk251 = cmd->a[0].w;
+        obj->scriptVar = cmd->a[0].w;
         break;
     case ACTOR_CMD_HIT:
         actor_hitScripted(obj, cmd->a[0].w, cmd->a[1].w, -1);
@@ -1112,7 +1112,7 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
         return 0;
     case 0xAD:
-        return obj->unk251;
+        return obj->scriptVar;
     case ACTOR_QUERY_SPEED:
         return obj->speed;
     case ACTOR_QUERY_PISSED_STATE:

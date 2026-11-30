@@ -1148,7 +1148,7 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                 icon = -1;
                 cellOffset = 0;
                 if (movement_obj[i].type == ACTOR_TYPE_TANK) {
-                    j = movement_obj[i].mv->unk128;
+                    j = movement_obj[i].mv->tankFlags;
                     if (j & 1) {
                         icon = 6;
                         barShift = 4;
