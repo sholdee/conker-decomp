@@ -1307,7 +1307,7 @@ Gfx *hud_drawMenuOverlay(Gfx *gfx) {
             gfx = hud_updateCodeEntry(gfx);
 #if VERSION == VERSION_EU
         } else if (gMenuState->displayedStop == 1 && D_eu_800902A8 != 0) {
-            /* EU: nothing here while D_eu_800902A8 is set (frontend toggles it, presumably while stop 1 shows an EU-only page) */
+            /* EU: nothing here while D_eu_800902A8 is set (frontend toggles it while stop 1 shows EU's screen position/size page) */
 #endif
         } else {
             alpha = (gMenuState->stepProgress - 0.5f) * 512.0f;

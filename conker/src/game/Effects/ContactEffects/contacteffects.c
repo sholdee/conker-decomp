@@ -399,7 +399,7 @@ void effect_hitReactKill(Actor *self, Actor *other, u8 *result) {
         actor_kill(other, 6);
         if (other->mv != NULL && other->mv->GrenadeThrowState != 0) {
 #if VERSION == VERSION_EU
-            actor_throwGrenade(other, 0);
+            actor_throwGrenade(other, FALSE);
 #else
             actor_throwGrenade(other);
 #endif
