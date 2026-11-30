@@ -30,11 +30,14 @@ The cleaned code, its comments and the git log are also sources of facts. Earlie
 naming hints there, for example "func_150AD960 is a 2D distance".
 
 ## Runtime evidence (the owner's decision of 2026-11-30)
-A function, global or field name can rest on what the code does at runtime. One of these must show it:
+The owner approved this rule on 2026-11-30. Runtime evidence counts for function names, global names
+and field names. A name can rest on what the code does at runtime. One of these must show it:
 - (a) A `tools/dyntrace` run: its exact command, and the probe output or the frame that shows the
   behaviour.
 - (b) A Conker Explorer port of the code (`viewer/src`). A test or the fidelity check
-  (`tools/fidelity`) compares the port with the game's own frames or RAM.
+  (`tools/fidelity`) checks the port against the game's own frames, or against RAM that a
+  `tools/dyntrace` run captured (for example the bone matrices that `viewer/test/anim.test.ts`
+  compares with).
 
 The rules:
 - The code must agree with the name. Runtime evidence picks between readings that the code allows. It
