@@ -663,8 +663,8 @@ Gfx *beam_drawTracer(Gfx *gfx, Tracer *effect, s16 view);
 s32 func_150E2DA4(s32 arg0, s32 arg1);
 void beam_spawnBoneTracer(Actor *owner, u8 ownerId, s16 bone, s32 ownerTag, f32 startX, f32 startY, f32 startZ, f32 endX,
                    f32 endY, f32 endZ, s16 onTime, s16 offTime, u16 lifetime, u8 hitsObjects);
-void beam_spawnBoneTracerEx(Actor *owner, s32 ownerId, s32 bone, s32 ownerTag, f32 startX, f32 startY, f32 startZ, f32 endX,
-                   f32 endY, f32 endZ, s32 onTime, s32 offTime, s32 lifetime, f32 halfWidth, f32 length, s32 hitsObjects,
+void beam_spawnBoneTracerEx(Actor *owner, u8 ownerId, s16 bone, s32 ownerTag, f32 startX, f32 startY, f32 startZ, f32 endX,
+                   f32 endY, f32 endZ, s16 onTime, s16 offTime, u16 lifetime, f32 halfWidth, f32 length, u8 hitsObjects,
                    f32 speed);
 s32 beam_endTracerDraw(s32 gfx, s32 type, s16 view);
 void beam_tracerSwapMessage(Tracer *effect, ActorSwapMsg *swap, u8 msg);

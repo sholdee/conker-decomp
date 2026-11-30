@@ -831,7 +831,7 @@ void event_stopSound2(void) {
  * aims it: 1 = no auto-aim, 2 = face the player, 4 = arc onto the player, 8 = random yaw spread,
  * 0x10 = lead the target targetIndex, 0x20 = remember targetIndex. Returns the new object.
  */
-u8 *event_spawnProjectile(f32 yaw, f32 speed, f32 yVelocity, f32 gravity, s32 count5, s32 kind, f32 minHeight,
+u8 *event_spawnProjectile(f32 yaw, f32 speed, f32 yVelocity, f32 gravity, u8 count5, s32 kind, f32 minHeight,
                   f32 scale, f32 *pos, s32 flags, s32 sweep) {
     Actor *obj;
     u16 aimAngle;
@@ -1008,7 +1008,7 @@ u8 *event_spawnProjectile(f32 yaw, f32 speed, f32 yVelocity, f32 gravity, s32 co
     obj->ygrav = gravity;
     obj->yspd = yVelocity;
     obj->speed = speed;
-    obj->count5 = *((u8 *)&count5 + 3); // matching: lbu from the arg slot (a cast emits andi)
+    obj->count5 = count5;
     obj->count3 = 0;
     obj->count1 = 0;
     obj->count2 = 0xFF;

@@ -389,13 +389,11 @@ void beam_spawnBoneTracer(Actor *owner, u8 ownerId, s16 bone, s32 ownerTag, f32 
 }
 
 /* Like beam_spawnBoneTracer with a caller-chosen width, length and speed. */
-// matching: conker/beam.h declares the narrow params as s32, but the original took u8/s16 (lbu/lh of the arg slot)
-void beam_spawnBoneTracerEx(Actor *owner, s32 ownerId, s32 bone, s32 ownerTag, f32 startX, f32 startY, f32 startZ,
-                   f32 endX, f32 endY, f32 endZ, s32 onTime, s32 offTime, s32 lifetime, f32 halfWidth, f32 length,
-                   s32 hitsObjects, f32 speed) {
-    beam_spawnTracer(0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, speed, 0.0f, halfWidth, length, *(u16 *)((u8 *)&lifetime + 2),
-                  39, 1, *(s16 *)((u8 *)&onTime + 2), *(s16 *)((u8 *)&offTime + 2), owner, *((u8 *)&ownerId + 3),
-                  *(s16 *)((u8 *)&bone + 2), ownerTag, 0, *((u8 *)&hitsObjects + 3), startX, startY, startZ, endX, endY, endZ);
+void beam_spawnBoneTracerEx(Actor *owner, u8 ownerId, s16 bone, s32 ownerTag, f32 startX, f32 startY, f32 startZ,
+                   f32 endX, f32 endY, f32 endZ, s16 onTime, s16 offTime, u16 lifetime, f32 halfWidth, f32 length,
+                   u8 hitsObjects, f32 speed) {
+    beam_spawnTracer(0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, speed, 0.0f, halfWidth, length, lifetime, 39, 1, onTime,
+                  offTime, owner, ownerId, bone, ownerTag, 0, hitsObjects, startX, startY, startZ, endX, endY, endZ);
 }
 
 s32 beam_endTracerDraw(s32 gfx, s32 type, s16 view) {
