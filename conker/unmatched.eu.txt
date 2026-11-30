@@ -32,7 +32,6 @@ game/Effects/ImpactRing/impactring
 game/Effects/PropEmitter/propemitter
 game/Effects/Trail/PissTrail/pisstrail
 game/Effects/Trail/SurfaceTrail/surfacetrail
-game/Effects/TumblingPiece/tumblingpiece
 game/Event/TimedEvent/timedevent
 game/Game/MainLoop/mainloop
 game/Hud/HudOverlay/hudoverlay
