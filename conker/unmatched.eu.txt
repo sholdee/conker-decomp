@@ -16,7 +16,6 @@ game/Particle/RegionEmitter/regionemitter
 game/Particle/SideDust/sidedust
 game/Path/PathGraph/pathgraph
 game/Script/MiscCmd/misccmd
-game/Swarm/SwarmCentre/swarmcentre
 init/Boot/BootMain/bootmain
 init/Sched/SchedInit/schedinit
 init/Sched/Scheduler/scheduler
