@@ -146,8 +146,8 @@ build made from your ROM.
   device a `matching:` comment at the site that says what it does. Longer notes, for example what
   was tried, go in that comment too. `grep -rn "matching:" conker/src` lists the marked devices.
   `tools/devicecheck.py` counts the devices and keeps their numbers from growing (see "Matching
-  devices"). Natural C that matches in their place is welcome. A block that only scopes real locals to the code that uses them is
-  natural C, not a device, and needs no comment. Before you add a dead label, try such a block:
+  devices"). Natural C that matches in their place is welcome. A block that only scopes real locals
+  to the code that uses them is natural C, not a device, and needs no comment. Before you add a dead label, try such a block:
   with `-g3`, the start and end of a block that declares a local stop as1's reordering just as a
   label does.
 - **One declaration for each symbol.** A function or global that other files use is declared once,
@@ -204,7 +204,9 @@ The rules:
 - If your change needs a new device, its count goes up, and so does `matching_comments`, because the
   device needs its comment. First open a pull request that only raises those limits and says why.
   When it is merged, your change can pass. CI reads the limits from the base branch, so the higher
-  limit must be on the base branch first. The warning limit works in the same way.
+  limit must be on the base branch first. CI also fails if your limit file sets a limit below the
+  count, or raises a limit in a change that removes devices. Raising the warning limit works in the
+  same way.
 - An unused pad local always has a `matching:` comment, so `pad_uncommented` stays at 0.
 
 ## Hand-written assembly

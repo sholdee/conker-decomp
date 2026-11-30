@@ -667,11 +667,14 @@ def scan(code_dir):
 
 def read_limits(path):
     limits = {}
-    for line in Path(path).read_text().splitlines():
+    for number, line in enumerate(Path(path).read_text().splitlines(), 1):
         line = line.split("#", 1)[0].strip()
-        if line:
-            name, count = line.split()
-            limits[name] = int(count)
+        if not line:
+            continue
+        fields = line.split()
+        if len(fields) != 2 or not fields[1].isdigit():
+            sys.exit(f"FAIL: {path}:{number}: expected 'CLASS COUNT', found {line!r}.")
+        limits[fields[0]] = int(fields[1])
     return limits
 
 
@@ -711,6 +714,18 @@ def main():
         elif n < limit and own.get(cls) != n:
             failures.append(f"{cls}: {limit - n} below the limit {limit}. Lower {cls} to {n} in "
                             "tools/devices_max.txt in this change.")
+        mine = own.get(cls)
+        if limit is not None and mine is None:
+            failures.append(f"{cls}: tools/devices_max.txt in this change has no limit for this class.")
+        elif mine is not None and mine < n:
+            failures.append(f"{cls}: tools/devices_max.txt in this change sets {mine}, below the count {n}.")
+        elif limit is not None and mine is not None and mine > limit:
+            if n < limit:
+                failures.append(f"{cls}: this change removes devices and also raises the limit to {mine}. "
+                                "Raising a limit must be a pull request of its own.")
+            else:
+                print(f"NOTE: {cls}: this change raises the limit from {limit} to {mine}. That is allowed only "
+                      "in a pull request that changes nothing else (CONTRIBUTING.md, \"Matching devices\").")
     if failures:
         sys.exit("FAIL:\n  " + "\n  ".join(failures))
 

@@ -85,21 +85,10 @@ void debugger_packReadData(void)
   __OSContReadFormat readformat;
   s32 i;
 
-  /* matching: this loop zeroes all 16 words of __osContPifRam (ramarray[15] + pifstatus),
-   * not just ramarray -- golden's bound is __osContPifRam + 0x40. IDO strength-reduces
-   * the index into a pointer walk whose limit it spells %hi/%lo(__osContPifRam+0x40),
-   * while the splat-extracted golden spells the same address %hi/%lo(__osContLastCmd)
-   * (undefined_syms_auto.txt pins __osContPifRam = 0x80042A10 and
-   * __osContLastCmd = 0x80042A50, so the two are the same word). That is the whole
-   * residual against golden: asm-differ scores 10, tools/relcheck.py PASSES, and the
-   * two sibling functions in this file already sit on the same floor. Spelling the
-   * loop as a pointer walk bounded by &__osContLastCmd names the symbol correctly but
-   * costs the separate base materialisation IDO gives the strength-reduced form
-   * (score 340), so the index form below is the closer of the two. */
   ptr = (u8 *)&__osContPifRam;
-  for (i = 0; i < 16; i++)
+  for (i = 0; i < ARRLEN(__osContPifRam.ramarray) + 1; i++)
   {
-    ((u32 *)&__osContPifRam)[i] = 0;
+    __osContPifRam.ramarray[i] = 0;
   }
   __osContPifRam.pifstatus = 1;
 
