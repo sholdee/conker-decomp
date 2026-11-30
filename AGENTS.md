@@ -161,8 +161,10 @@ The tree must have EU extracted (section "Versions"). Commands run from the repo
    `cw.py land NAME -m "EU: match <object>"` lands it with the gate of every version.
 4. **Before the pull request**, run the CI checks on a clean build: the US and EU code bins and ROMs,
    `make VERSION=debug` and `VERSION=ects`, `tools/accounting.py`, `tools/accounting.py --version eu --base
-   <master's conker/>`, `tools/warncheck.py` for both logs and limits, `tools/devicecheck.py` and
-   `tools/listcheck.py <master's conker/> conker`.
+   <master's conker/>`, `tools/warncheck.py` for both limits, `tools/devicecheck.py` and
+   `tools/listcheck.py <master's conker/> conker`. Log each inner build (`make -C conker` and `make -C conker
+   VERSION=eu`) to its own file. US: `warncheck.py us.log tools/warnings_max.txt conker`. EU: `warncheck.py
+   eu.log tools/warnings_max.eu.txt --us-log us.log`, which counts only the warnings that US does not have.
 
 Reading the differences:
 - **Labels are not differences.** EU asm names an address `D_eu_<addr>` where the US object has `sym + n`

@@ -35,7 +35,7 @@ succeeds only when every version's job succeeds; it is the check that a pull req
 | `tools/warncheck.py` | The number of IDO warnings is not above the limit in `tools/warnings_max.txt`. If you remove warnings, lower the limit in the same change. A file that tests `VERSION` includes `version.h` |
 | `tools/devicecheck.py` | No class of matching device has more sites than its limit in `tools/devices_max.txt`, and a count that went down has its new limit in your change (see "Matching devices") |
 | `tools/listcheck.py` | No shared object of another version goes back to that ROM's asm, and no `conker/unmatched.<v>.txt` gains a name (see "Versions") |
-| Other versions | One job for each other version: the EU code bin and ROM (shared source plus the ROM asm of `conker/unmatched.eu.txt`), `tools/accounting.py --version eu` (EU asm only for the listed objects), and the EU build's IDO warnings against `tools/warnings_max.eu.txt`; the debug and ECTS ROMs, extracted and linked again |
+| Other versions | One job for each other version: the EU code bin and ROM (shared source plus the ROM asm of `conker/unmatched.eu.txt`), `tools/accounting.py --version eu` (EU asm only for the listed objects), and the IDO warnings that the EU build has and the US build does not, against `tools/warnings_max.eu.txt`; the debug and ECTS ROMs, extracted and linked again |
 
 CI uses the check scripts of the base branch, not the copies in your change. If you change a check,
 the new version applies only after it is merged.
@@ -253,8 +253,14 @@ builds byte-identically from the first day:
   `rename.py` and `mvfile.py` gate every version that your tree has extracted (`make VERSION=eu
   extract`). Without that ROM they gate US only, and CI gates the rest. If a cleanup changes the bytes of
   another version, find the form that keeps both.
-- **Warnings.** The EU build has its own warning limit, `tools/warnings_max.eu.txt`: it counts the
-  objects that EU links with their EU code. The same ratchet rules apply as for `warnings_max.txt`.
+- **Warnings.** The EU build has its own warning limit, `tools/warnings_max.eu.txt`. It counts only the
+  warnings that the EU build has and the US build of the same tree does not: the warnings of EU-only
+  `#if` code and EU layouts. The EU job of the gate builds US too and runs `tools/warncheck.py
+  build-inner.log tools/warnings_max.eu.txt --us-log build-inner.us.log`. Two warnings are the same when
+  their file, line, warning number and message are the same. If a line warns more times in EU than in
+  US, the extra warnings count. `warnings_max.txt` already counts the warnings that EU shares with US,
+  so a change that makes an object shared does not raise the EU count. The same ratchet rules apply as
+  for `warnings_max.txt`.
 - **Names.** A shared symbol keeps its US name in every version ([tools/RENAMING.md](tools/RENAMING.md)).
   An address name must be true in the version that uses it.
 - **Asset ids.** Write a texture asset id with its name from `include/assetids.h`, never as a number,

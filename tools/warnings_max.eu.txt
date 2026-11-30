@@ -1,5 +1,7 @@
-# The most IDO warnings that the EU build of conker/ may have (tools/warncheck.py, the EU job of the gate).
-# It compiles only the shared objects that EU links, with VERSION=VERSION_EU, so it counts the warnings of
-# EU-only #if code that the US count (warnings_max.txt) cannot see. Lower it when you remove warnings; a
-# change that adds EU objects or EU code may raise it only as warnings_max.txt is raised (CONTRIBUTING.md).
-535
+# The most IDO warnings that the EU build of conker/ may have that the US build of the same tree does not
+# (tools/warncheck.py --us-log, the EU job of the gate). A warning is the same when its file, line, number
+# and message are; a line that warns more times in EU counts the difference. So this counts the warnings
+# of EU-only #if code and EU layouts. The warnings that EU shares with US are counted once, by
+# warnings_max.txt: making an object shared does not raise this limit. Lower it when you remove warnings;
+# raise it only in the two steps of CONTRIBUTING.md ("Matching devices").
+0
