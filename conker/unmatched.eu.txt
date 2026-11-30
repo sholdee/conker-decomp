@@ -47,7 +47,6 @@ game/Os/ContInit/continit
 game/Particle/ActorEmitter/actoremitter
 game/Particle/AnchorEmitter/anchoremitter
 game/Particle/BoneGlow/boneglow
-game/Particle/GrowingBillboard/growingbillboard
 game/Particle/MoveHitBurst/movehitburst
 game/Particle/RegionEmitter/regionemitter
 game/Particle/SideDust/sidedust
