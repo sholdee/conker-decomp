@@ -359,6 +359,28 @@ def name_shade(f):
     return step[1], step[2]
 
 
+CHAR_EM = 0.64  # average width of a lower-case character in Verdana, in ems (a little wide for DejaVu and Noto)
+
+
+def file_label(label, x, y, w, h, ink):
+    """The label of a file rectangle: the whole name at 9, 8 or 7 px if it fits across, else down a tall narrow
+    rectangle, else cut with an ellipsis when four characters or more fit (the tooltip has the whole path).
+    The text sits in a nested <svg> of the rectangle's size, which clips it: a wider font never spills over."""
+    def clip(inner):
+        return [f'<svg x="{x:.1f}" y="{y:.1f}" width="{max(w, 0):.1f}" height="{max(h, 0):.1f}" '
+                f'pointer-events="none">{inner}</svg>']
+    for size in (9, 8, 7):
+        if h >= size + 4 and w >= CHAR_EM * size * len(label) + 5:
+            return clip(f'<text x="3" y="{size + 2}" font-size="{size}" fill="{ink}">{esc(label)}</text>')
+    if w >= 11 and h >= CHAR_EM * 8 * len(label) + 5:
+        return clip(f'<text transform="translate({max((w - 8) / 2, 1):.1f},3) rotate(90)" font-size="8" '
+                    f'fill="{ink}">{esc(label)}</text>')
+    fit = int((w - 5) / (CHAR_EM * 7)) - 1
+    if h >= 11 and fit >= 4:
+        return clip(f'<text x="3" y="9" font-size="7" fill="{ink}">{esc(label[:fit])}\u2026</text>')
+    return []
+
+
 def file_map(files, syms, top, shade, head=62, width=1200, height=720):
     """One rectangle per source file, sized by its code bytes and grouped by segment and area, under the
     header elements `top` (`head` pixels high). shade(file) gives the (fill, label ink) of a file."""
@@ -381,10 +403,7 @@ def file_map(files, syms, top, shade, head=62, width=1200, height=720):
             fill, ink = shade(f)
             svg.append(f'<rect x="{fx:.1f}" y="{fy:.1f}" width="{max(fw - 1, 0):.1f}" height="{max(fh - 1, 0):.1f}" '
                        f'fill="{fill}"><title>{tooltip(path, f, syms)}</title></rect>')
-            label = path.split("/")[-1]
-            if fw > 7 * len(label) + 6 and fh > 14:
-                svg.append(f'<text x="{fx + 3:.1f}" y="{fy + 11:.1f}" font-size="9" fill="{ink}" '
-                           f'pointer-events="none">{esc(label)}</text>')
+            svg.extend(file_label(path.split("/")[-1], fx, fy, fw - 1, fh - 1, ink))
         svg.append("</g>")
     svg.append("</svg>")
     return "\n".join(svg)
