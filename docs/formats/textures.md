@@ -454,7 +454,9 @@ no asm source names it, and no code takes a pointer to it. `CALL_SITES` lists th
   - 22 calls have a variable command word and opcode 2, or a variable opcode (`CLOCK_VARIABLE_CALLS`). Each
     sends a non-negative constant `a[0]` (0x2000), or a word whose class is not 15: the cutscene ids 0x1005,
     0x100B, 0x100F and 0x101A, or 0x30FC-0x30FF in task 190 (its index variable stays 0..3).
-  - The C callers of `script_command` pass classes 2, 4 and 9 (`0x2000 | listpos`, `0x40xx`, `0x9000`).
+  - The C callers of `script_command` pass classes 2, 3, 4 and 9, never 15: `0x2000` and `0x2000 | listpos`
+    (`listpos` is a `u8`; `killrespawn.c`, `taskset.c`), 0x30E4-0x30E7 and 0x30F3-0x30FA (`fogflash.c`,
+    `levelhookoutsidemolehole.c`, `levelhookubend.c`), `0x40xx` and `0x9000`.
 
   `test/texture-evidence-census.test.ts` decodes every task script and every cutscene again, and checks that the
   calls and the events are exactly the reviewed ones. So 0x11AA-0x11AC, whose only path was a negative clock,

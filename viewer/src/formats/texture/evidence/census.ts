@@ -138,7 +138,8 @@ const CONST_IDS: [number, string][] = [
  * (taskset.c:script_allocTaskBss). The 22 calls with a variable command word and opcode 2 (or a variable opcode)
  * send either a non-negative constant a[0] or a word whose class is not 15 (cutscene ids 0x1005, 0x100B, 0x100F,
  * 0x101A, or 0x30FC-0x30FF in task 190), listed in CLOCK_VARIABLE_CALLS. The C callers of script_command pass
- * classes 2, 4 and 9 (0x2000 | listpos, 0x40xx, 0x9000).
+ * classes 2, 3, 4 and 9 (0x2000 and 0x2000 | listpos with a u8 listpos, killrespawn.c and taskset.c; 0x30E4-0x30E7
+ * and 0x30F3-0x30FA, fogflash.c, levelhookoutsidemolehole.c and levelhookubend.c; 0x40xx; 0x9000), never 15.
  */
 export const CLOCK_NOT_NEGATIVE =
   'gHudClockTime is never negative: its only writers are script_miscCommand opcode 2 (task 163 sends 3600, 8100, 30 and a countDown of a ' +
