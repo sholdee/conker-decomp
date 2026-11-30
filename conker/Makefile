@@ -252,6 +252,9 @@ $(BUILD_DIR)/$(LD_SCRIPT): $(LD_SCRIPT)
 
 # filter_auto_syms --linked: drop splat's absolute auto entry for every global a linked section defines
 $(TARGET).elf: $(O_FILES) $(BUILD_DIR)/$(LD_SCRIPT) $(GLOBAL_ASM_O_FILES) undefined_syms.$(VERSION).txt undefined_funcs.$(VERSION).txt
+ifneq ($(VERSION),us)
+	@$(PYTHON) ../tools/unmatched.py fresh $(VERSION)
+endif
 	@$(PYTHON) ../tools/filter_auto_syms.py . --linked --version $(VERSION) >/dev/null
 	$(LD) $(LDFLAGS) -o $@
 
@@ -288,6 +291,9 @@ endif
 $(BUILD_DIR)/splat: check $(SPLIT_YAML)
 	$(PYTHON) ../tools/n64splat/split.py $(SPLIT_YAML)
 	$(PYTHON) ../tools/filter_auto_syms.py . --version $(VERSION)
+ifneq ($(VERSION),us)
+	$(PYTHON) ../tools/unmatched.py stamp $(VERSION)
+endif
 
 %.ok: %.bin
 	@echo "$$(cat $(BASENAME).$(VERSION).sha1)  $<" | sha1sum --check

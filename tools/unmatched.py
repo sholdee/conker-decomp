@@ -3,6 +3,9 @@
 
     unmatched.py split VERSION     write conker/build/VERSION/split.yaml (what splat reads for VERSION)
     unmatched.py check VERSION     fail if conker/unmatched.VERSION.txt names an object the yaml lacks
+    unmatched.py stamp VERSION     record the split inputs that splat just read (make extract does it)
+    unmatched.py fresh VERSION     fail if the split inputs changed since the last extract (the link
+                                   runs it: a link with an old split would build the wrong objects)
 
 conker/conker.VERSION.yaml is the version's final split: every object that it shares with the shared
 source tree has its C or hasm entry, and its .data/.rodata/.bss entries, as in conker.us.yaml.
@@ -18,7 +21,9 @@ import re
 import sys
 from pathlib import Path
 
-M = Path(__file__).resolve().parent.parent / "conker"
+# the code tree: the current directory when it is one (the Makefile runs this from conker/, also in a
+# workspace, whose tools/ is a symlink to the main checkout's), else this checkout's conker/
+M = Path.cwd() if (Path.cwd() / "conker.us.yaml").exists() else Path(__file__).resolve().parent.parent / "conker"
 ASM_TYPE = {"c": "asm", "hasm": "asm", ".data": "data", ".rodata": "rodata", ".bss": "bss"}
 LIST_RE = re.compile(r"^\s*-\s*\[\s*(0x[0-9A-Fa-f]+)\s*,\s*([.\w]+)\s*,\s*([\w/]+)\s*\]")
 DICT_RE = re.compile(r"^\s*-\s*\{.*\}")
@@ -56,12 +61,35 @@ def convert(ver):
     return "\n".join(out) + "\n", sorted(names - seen)
 
 
+def fingerprint(ver, root=M):
+    """A hash of the files that the split of `ver` depends on (the yaml, the list, the names)."""
+    import hashlib
+    h = hashlib.sha1()
+    for n in (f"conker.{ver}.yaml", f"unmatched.{ver}.txt", f"symbol_addrs.{ver}.txt"):
+        h.update((root / n).read_bytes())
+    return h.hexdigest()
+
+
+def is_fresh(ver, root=M):
+    stamp = root / "build" / ver / "split.stamp"
+    return stamp.exists() and stamp.read_text().strip() == fingerprint(ver, root)
+
+
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in ("split", "check"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("split", "check", "stamp", "fresh"):
         sys.exit(__doc__)
     cmd, ver = sys.argv[1:]
     if ver == "us":
         sys.exit("the US build has no unmatched list")
+    if cmd == "stamp":
+        (M / "build" / ver).mkdir(parents=True, exist_ok=True)
+        (M / "build" / ver / "split.stamp").write_text(fingerprint(ver) + "\n")
+        return
+    if cmd == "fresh":
+        if not is_fresh(ver):
+            sys.exit(f"conker.{ver}.yaml, unmatched.{ver}.txt or symbol_addrs.{ver}.txt changed since the last "
+                     f"split: run `make VERSION={ver} extract` (in conker/) first")
+        return
     text, missing = convert(ver)
     if missing:
         sys.exit(f"unmatched.{ver}.txt names objects that conker.{ver}.yaml does not have: {', '.join(missing)}")

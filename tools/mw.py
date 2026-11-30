@@ -99,9 +99,12 @@ def skipped_versions(root=None):
 def gate_versions(root, splat=(), jobs=16):
     """Rebuild every gated other version in tree root from scratch (splat first for the versions in
     `splat`). Returns [(version, matches, output tail)]."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import unmatched
     out = []
     for v in gated_versions(root):
-        if v in splat or splat is True:
+        # splat again when asked, or when the split inputs changed since the tree's last extract
+        if splat is True or v in splat or not unmatched.is_fresh(v, root):
             run(f"make VERSION={v} extract 2>&1", root, timeout=1800)
         (root / version_bin(v)).unlink(missing_ok=True)
         r = run(f"make VERSION={v} -B -j{jobs} 2>&1", root, timeout=3600)
