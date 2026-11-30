@@ -199,8 +199,11 @@ its limit in `tools/devices_max.txt`:
 | `empty_stmt` | `if (1)`, `if (0)`, `if (x) {}`, an empty `else`, `while (0)`, a bare `;`, an empty `{}` |
 
 The docstring of `tools/devicecheck.py` gives the exact rules, and the hits that are not devices (the
-SDK's own code in `conker/src/libultra`, and a few idioms). The check reads only the source, so you
-can run it without a build:
+SDK's own code in `conker/src/libultra`, and a few idioms). The check reads every branch of a version
+conditional (`#if VERSION ...` with its `#elif` and `#else`): a device in EU-only code counts as much
+as a device that all versions share. A device counts once, however many versions compile it. Of other
+conditionals the check reads only the first branch, and it never reads the branch of an `#if 0`. The
+check reads only the source, so you can run it without a build:
 
 ```sh
 python3 tools/devicecheck.py                     # counts and limits; fails as CI does
