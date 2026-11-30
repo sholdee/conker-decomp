@@ -1041,8 +1041,8 @@ static const u16 D_800996D0[] = { 0x01A4, 0x0350, 0 };
 /* Per-frame handler for the object's held item / special action `act`: starts, steps and ends
  * it from the held and pressed buttons. Returns the animation started (0 or 999 for none), or
  * 1000 when the action consumed the input.
- * EU: its timers, delays and the grenade fuse are 5/6 of US (0x78 to 0x64, 0x3C to 0x32, 0xF0 to 0xC8 ...;
- * 0x6E to 0x5A), presumably for PAL's 50 Hz. */
+ * EU: most of its timers, delays and the grenade fuse are 5/6 of US (0x78 to 0x64, 0x3C to 0x32, 0xF0 to
+ * 0xC8 ...), presumably for PAL's 50 Hz; the sound delay 0x6E becomes 0x5A. */
 /* Fact: anims of every context start here, e.g. 231 in context 0x15 (the flamethrower): TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M5b7 (frame 2023, tally/anims.tsv). */
 s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height, s32 nested, s32 act, s32 isStunned, s32 expired, s32 noPlay) {
     s32 anim;
@@ -2731,17 +2731,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                 if (next != 0) {
 #if VERSION == VERSION_EU
                     actor->mv->gun_before_reload = 0x1F4;
-#else
-                    actor->mv->gun_before_reload = 0x258;
-#endif
-#if VERSION == VERSION_EU
                     actor->mv->ReloadTimer = 0x7D;
-#else
-                    actor->mv->ReloadTimer = 0x96;
-#endif
-#if VERSION == VERSION_EU
                     sound_addDynamicSound((math_random() % 3U) + 0x618, actor->xpos, actor->ypos, actor->zpos, 0x7D00, 0x1F4, 0xC8, sound_delayedPlayCallback, (void *)0x19, 0, 0x300, 0);
 #else
+                    actor->mv->gun_before_reload = 0x258;
+                    actor->mv->ReloadTimer = 0x96;
                     sound_addDynamicSound((math_random() % 3U) + 0x618, actor->xpos, actor->ypos, actor->zpos, 0x7D00, 0x1F4, 0xC8, sound_delayedPlayCallback, (void *)0x1E, 0, 0x300, 0);
 #endif
                     obj->intelwalk = next;

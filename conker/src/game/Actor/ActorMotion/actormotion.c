@@ -2337,7 +2337,7 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
 
             if (((MODEL_MACHINE_GUN_TURRET != other->character_type) && (MODEL_BEEHIVE_TURRET != other->character_type)) || (victim->energy == 0) ||
 #if VERSION == VERSION_EU
-                /* EU: also for reactions with flag 2, and in multiplayer when the victim is thrown faster than 110 */
+                /* EU: also for reactions with flag 2, and in multiplayer when the victim moves faster than 110 */
                 (base[index].flags & 2) || ((gIsMultiplayer != 0) && ((victim->yspd > 30.0f) || (victim->speed > 110.0f)))) {
 #else
                 ((gIsMultiplayer != 0) && (victim->yspd > 30.0f))) {

@@ -11,7 +11,8 @@
 
 /*
  * A file of its own after game/Actor/ActorMotion/actormotion: in EU, zero padding after actormotion's
- * last function puts actor_swapSlots on a new 16-aligned object start (ACCOUNTING.md, "File boundaries").
+ * last function puts actor_swapSlots on a new 16-aligned object start (ACCOUNTING.md, "File boundaries"); the ECTS
+ * build has 4 zero bytes there too.
  */
 
 #define OBJ_INDEX(obj) ((u32)((obj) - movement_obj))
