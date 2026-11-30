@@ -1,5 +1,7 @@
 #include <ultra64.h>
 
+#include "version.h"
+
 #include "conker/actor.h"
 #include "conker/collision.h"
 #include "conker/game.h"
@@ -159,12 +161,26 @@ void sound_playWithCooldown(s32 sound, s32 objId, u32 variantCount, s32 slot, s3
     }
 
     if (hasCamera) {
+#if VERSION == VERSION_EU
+        sound_addDynamicSound(sound, obj->xpos, obj->ypos, obj->zpos, 30000, 0x7FFF,
+                      0x7FFE, sound_followDelayedCameraCallback, (void *)16, (s32)obj, 0x100, 0);
+#else
         sound_addDynamicSound(sound, obj->xpos, obj->ypos, obj->zpos, 30000, 0x7FFF,
                       0x7FFE, sound_followDelayedCameraCallback, (void *)20, (s32)obj, 0x100, 0);
+#endif
     } else {
+#if VERSION == VERSION_EU
+        sound_addDynamicSound(sound, obj->xpos, obj->ypos, obj->zpos, 32700, 0x7FFF,
+                      0x7FFE, sound_followDelayedCallback, (void *)((pairVariants << 15) | 16), (s32)obj, 0x100, 0);
+#else
         sound_addDynamicSound(sound, obj->xpos, obj->ypos, obj->zpos, 32700, 0x7FFF,
                       0x7FFE, sound_followDelayedCallback, (void *)((pairVariants << 15) | 20), (s32)obj, 0x100, 0);
+#endif
     }
 
+#if VERSION == VERSION_EU
+    gSoundCooldowns[slot] = 500; /* 5/6 of US, presumably for PAL's 50 Hz (the delays went from 20 to 16) */
+#else
     gSoundCooldowns[slot] = 600;
+#endif
 }

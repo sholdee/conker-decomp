@@ -8,7 +8,6 @@ game/Anim/AnimPlayback/animplayback
 game/Anim/IdleAnim/idleanim
 game/Attach/Attachment/attachment
 game/Audio/Mp3Player/mp3player
-game/Audio/ObjectSound/objectsound
 game/Beam/BoltRain/boltrain
 game/Collision/HitSphere/hitsphere
 game/Collision/Spawn/spawn
