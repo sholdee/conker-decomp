@@ -56,7 +56,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 25;
         found = 4;
         break;
-    case MODEL_UNKNOWN_154:
+    case MODEL_CONKER_BAT:
         *idSlot = 24;
         found = 4;
         break;
@@ -94,7 +94,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 27;
         found = 4;
         break;
-    case MODEL_BLUE_FISH:
+    case MODEL_ELECTRIC_EEL:
         *idSlot = 16;
         found = 4;
         break;
@@ -102,7 +102,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 14;
         found = 4;
         break;
-    case MODEL_POO_DROP:
+    case MODEL_POO_BALL:
         *idSlot = 26;
         found = 4;
         break;
@@ -119,7 +119,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 12;
         found = 4;
         break;
-    case MODEL_TEDIZ_WHITE_COAT:
+    case MODEL_TEDIZ_DOCTOR:
         *idSlot = 11;
         found = 4;
         break;

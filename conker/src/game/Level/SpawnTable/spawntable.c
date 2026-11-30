@@ -125,7 +125,7 @@ void level_loadSpawnTable(s32 levelId) {
                     gSpawnRecords[i].type = MODEL_SHC_SOLDIER_VARIANT;
                     break;
                 case 37:
-                    gSpawnRecords[i].type = MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT;
+                    gSpawnRecords[i].type = MODEL_SHC_SERGEANT_VARIANT;
                     gSpawnRecords[i].xz_scale = gSpawnRecords[i].y_scale = 0.6000000238f;
                     break;
                 case 38:
@@ -148,11 +148,11 @@ void level_loadSpawnTable(s32 levelId) {
                     gSpawnRecords[i].type = MODEL_UGA_BUGA_RED_TUNIC;
                     break;
                 case 35:
-                    gSpawnRecords[i].type = MODEL_BAT_BLACK;
+                    gSpawnRecords[i].type = MODEL_ENEMY_BAT;
                     gSpawnRecords[i].interaction_state = ACTOR_TYPE_FLYING_PLAYER;
                     break;
                 case 36:
-                    gSpawnRecords[i].type = MODEL_UNKNOWN_154;
+                    gSpawnRecords[i].type = MODEL_CONKER_BAT;
                     gSpawnRecords[i].interaction_state = ACTOR_TYPE_FLYING_PLAYER;
                     break;
                 case 17:

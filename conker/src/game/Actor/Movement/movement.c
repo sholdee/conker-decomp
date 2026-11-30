@@ -1923,7 +1923,7 @@ void actor_updatePlayer(Actor *actor) {
                     }
                     movement_obj[gPushedActorIndex].unk87 = 1;
                     nudgeX = actor->stickspeed * pushScale;
-                    if (movement_obj[gPushedActorIndex].character_type == MODEL_POO_DROP) {
+                    if (movement_obj[gPushedActorIndex].character_type == MODEL_POO_BALL) {
                         nudgeX = actor->stickspeed * 0.6f;
                         actor->speed += 2.0f;
                         pushAccel = 1.0f;
@@ -2915,7 +2915,7 @@ void actor_updatePathFollower(Actor *obj) {
     autoTilt = 1;
     heightMode = 0;
     // matching: the u32 compare (a no-op on a u8) steers IDO's register allocation
-    if ((obj->character_type == MODEL_BALLISTIC_MISSILE) && ((u32)obj->attach_char != 0) && (obj->ob_matrix_ptr != NULL)) {
+    if ((obj->character_type == MODEL_TEDIFUNKIN_U47_ICBM) && ((u32)obj->attach_char != 0) && (obj->ob_matrix_ptr != NULL)) {
         obj->ypos = movement_obj[obj->attach_char].ypos + (movement_obj[obj->attach_char - 1].scale_y * 284.0f);
     }
     obj->noshove |= 0x10000;
@@ -2931,7 +2931,7 @@ void actor_updatePathFollower(Actor *obj) {
     if ((obj->moveMode == MOVE_MODE_CHASE_3D) || (obj->moveMode == MOVE_MODE_FOLLOW)) {
         targetY = movement_obj[obj->targetIndex].ypos - 40.0f;
     }
-    if ((obj->character_type == MODEL_BALLISTIC_MISSILE) || (obj->character_type == 0x83)) {
+    if ((obj->character_type == MODEL_TEDIFUNKIN_U47_ICBM) || (obj->character_type == 0x83)) {
         if (obj->unk251 == 1) {
             autoTilt = 0;
             pitch = actor_getDirectionAngle(obj->speed, obj->yspd, 0);

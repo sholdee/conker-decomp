@@ -191,7 +191,7 @@ hand into a scratch folder outside the project (npm `gltf-validator` 2.0.0-dev.3
 `package.json`) and run from there. It reported 0 errors and 0 warnings for Conker's bind-pose and animated files, the fire imp's animated file (with its
 morph targets) and two files each of the model asset, level mesh, attachment and swarm formats. Its only notes are
 `IMAGE_NPOT_DIMENSIONS` (a level texture whose tile is not a power of two) and `NODE_EMPTY` (an empty swarm model).
-After the clip-bank fix, the animated files of `MODEL_ROCKMAN_BOW_TIE`, `MODEL_BAT_BLACK` and `MODEL_RAPTOR_RED` (and
+After the clip-bank fix, the animated files of `MODEL_ROCKMAN_BOW_TIE`, `MODEL_ENEMY_BAT` and `MODEL_RAPTOR_RED` (and
 Conker and the fire imp again) also report 0 errors and 0 warnings; the red raptor has one `IMAGE_NPOT_DIMENSIONS`
 note.
 The test suite does not run it: it is not a dependency of the project.

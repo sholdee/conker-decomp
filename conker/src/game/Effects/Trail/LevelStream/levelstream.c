@@ -1758,7 +1758,7 @@ void trail_spawnTrackerTrail(TrackerEffect *effect) {
     req.data.owner = effect;
     req.data.alpha = 0xFF;
     req.data.texture = 0.0f;
-    if (owner->character_type == MODEL_POO_DROP) {
+    if (owner->character_type == MODEL_POO_BALL) {
         req.data.maxLength = 800.0f;
         req.data.widthBase = 36.0f;
         req.data.widthScale = 50.0f;

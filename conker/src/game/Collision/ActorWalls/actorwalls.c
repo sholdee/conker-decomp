@@ -156,7 +156,7 @@ void collision_setProbeHeights(Actor *obj, f32 x, f32 y, f32 z) {
         gProbeMidHeight = height >> 1;
         return;
     }
-    if (obj->character_type == MODEL_POO_DROP) {
+    if (obj->character_type == MODEL_POO_BALL) {
         half = height / 2;
         gProbeHeight = height - half;
         gProbeMidHeight = half + gProbeHeight * 0.5f;

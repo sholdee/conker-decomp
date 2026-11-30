@@ -48,7 +48,7 @@ export function heldPropChoice(owner: HeldPropOwner, att: HeldPropAtt, state: nu
           break;
       }
       break;
-  case 0x5B /* MODEL_SHC_SOLDIER_RIFLE */:
+  case 0x5B /* MODEL_PRIVATE_RODENT */:
       animId = 0;
       break;
   case 0x5A /* MODEL_TEDIZ */:

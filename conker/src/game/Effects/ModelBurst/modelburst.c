@@ -179,7 +179,7 @@ void effect_throwBurstPieces(WorldObject *actor, u8 owner, s32 list) {
 
 /* Effect hook for objects: object 0x33 gets func_150C3D5C first. */
 void func_151711C4(Actor *obj) {
-    if (obj->character_type == MODEL_EMBER) {
+    if (obj->character_type == MODEL_LAVA_BALL) {
         func_150C3D5C(obj);
     }
     actor_remove(obj, 1);

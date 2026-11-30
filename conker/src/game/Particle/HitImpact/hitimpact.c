@@ -603,12 +603,12 @@ s32 particle_applyShotHit(Actor *victim, Actor *attacker, Vec3f *from, Vec3f *to
         (victim->character_type == 0x2E) || (victim->character_type == MODEL_ROCKMAN_BOW_TIE) || (victim->character_type == MODEL_ANVIL) || (victim->character_type == MODEL_FLAMETHROWER_IMP) ||
         (victim->character_type == MODEL_HAYBOT_COMBAT_ARMOR) || (victim->character_type == MODEL_BLUE_LADY_COG) || (victim->character_type == MODEL_ROBO_SPIDER) || (victim->character_type == 0x49) ||
         (victim->character_type == MODEL_SUBMARINE) || (victim->character_type == MODEL_GREEN_LADY_COG) || (victim->character_type == MODEL_AERIAL_BOMB) || (victim->character_type == 0x4E) ||
-        (victim->character_type == MODEL_BALLISTIC_MISSILE) || (victim->character_type == MODEL_CARL_AND_QUENTIN) || (victim->character_type == 0x5D) || (victim->character_type == MODEL_HANGING_METAL_BOX) ||
+        (victim->character_type == MODEL_TEDIFUNKIN_U47_ICBM) || (victim->character_type == MODEL_CARL_AND_QUENTIN) || (victim->character_type == 0x5D) || (victim->character_type == MODEL_HANGING_METAL_BOX) ||
         (victim->character_type == MODEL_SMALL_METAL_BOX) || (victim->character_type == MODEL_AMMO_BOX) || (victim->character_type == MODEL_MILITARY_PLANE) || (victim->character_type == MODEL_GREGG_THE_GRIM_REAPER_SCYTHE) ||
         (victim->character_type == 0x73) || (victim->character_type == MODEL_TANK_LARGE) || (victim->character_type == MODEL_REAGAN) || (victim->character_type == MODEL_BOMB) ||
         (victim->character_type == 0x8C) || (victim->character_type == MODEL_THE_GROTESQUE) || (victim->character_type == MODEL_BRONTOSAURUS) || (victim->character_type == MODEL_ROCKWOMAN) ||
         (victim->character_type == 0x9E) || (victim->character_type == 0xA6) || (victim->character_type == MODEL_RAPTOR_EGG) || (victim->character_type == 0xAC) ||
-        (victim->character_type == MODEL_GREGG_THE_GRIM_REAPER_HOODED) || (victim->character_type == MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE) || (victim->character_type == MODEL_SHC_SOLDIER_RIFLE)) {
+        (victim->character_type == MODEL_GREGG_THE_GRIM_REAPER_HOODED) || (victim->character_type == MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE) || (victim->character_type == MODEL_PRIVATE_RODENT)) {
         weapon_queueShotSound(attacker, from, dir, 9, (hit != NULL) ? hit->dist : 0.0f);
     }
 

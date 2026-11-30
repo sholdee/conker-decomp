@@ -128,7 +128,7 @@ void shadow_updateBlob(Shadow *shadow) {
             ownerY = obj->ypos;
             z = obj->zpos;
             floorY = obj->floorY;
-            if (obj->character_type == MODEL_POO_DROP) {
+            if (obj->character_type == MODEL_POO_BALL) {
                 ownerY = floorY;
             }
             triPtrs = obj->floorTriVerts;

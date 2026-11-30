@@ -698,7 +698,7 @@ s32 sound_playActorSound2(u16 sound, Actor *obj, u32 volume, s16 nearDistance, u
             if (farDistance < nearDistance) {
                 nearDistance = farDistance - 200;
             }
-        } else if ((obj->character_type == MODEL_WASP) || (obj->character_type == MODEL_BALLISTIC_MISSILE) || (obj->character_type == 0x83)) {
+        } else if ((obj->character_type == MODEL_WASP) || (obj->character_type == MODEL_TEDIFUNKIN_U47_ICBM) || (obj->character_type == 0x83)) {
             flags = 4;
         } else if ((obj->lifting != 0) && ((obj->character_type == MODEL_MACHINE_GUN_TURRET) || (obj->character_type == MODEL_BEEHIVE_TURRET))) {
             flags = 0x100;
@@ -745,7 +745,7 @@ s32 sound_playActorSound1(u16 sound, void *owner, u32 volume, s16 nearDistance, 
             }
         } else if ((obj->character_type == MODEL_MACHINE_GUN_TURRET) && (obj->lifting != 0)) {
             flags |= 0x100;
-        } else if ((obj->character_type == MODEL_BALLISTIC_MISSILE) || (obj->character_type == 0x83)) {
+        } else if ((obj->character_type == MODEL_TEDIFUNKIN_U47_ICBM) || (obj->character_type == 0x83)) {
             flags |= 4;
         }
         sound_stopByCallback((SoundRecordCallback)sound_followOwnerCallback, obj, obj->unique_id | 0x20000);
