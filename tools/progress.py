@@ -9,7 +9,6 @@ ROM and no build are needed. Writes into OUTDIR:
   progress.json          the figures (code, function names, field names, data names, data in source)
   treemap.svg            one rectangle per source file, sized by its code bytes, grouped by segment and
                          area, coloured by how it matches (C or hand-written asm), with the naming figures
-  naming.svg             the same layout, each file shaded by the share of its functions that have a name
   badge-*.svg            code matched, fully linked, functions named, fields named, data symbols named,
                          data in source, and Conker Explorer's identified share (when coverage.json exists)
 `--linked` comes from the caller (CI runs it only after the gate, whose linkcheck passed).
@@ -337,29 +336,7 @@ def naming_line(fig):
         part("data symbols", fig["data_symbols_named"], fig["data_symbols"]))))
 
 
-# The naming map shades a file by the share of its functions that have a name: five steps of one blue
-# ramp, dark (few named) to light (all named). Each step has at least 2.4:1 contrast with the group
-# background, and its label ink is the one with the larger APCA contrast on it.
-NAME_STEPS = [  # (lowest share in the step, fill, label ink, legend text)
-    (0.0, "#1757ac", "#ffffff", "under 25%"),
-    (0.25, "#2370cd", "#ffffff", "25-49%"),
-    (0.5, "#338ced", "#ffffff", "50-74%"),
-    (0.75, "#6aabf1", "#0d1117", "75-99%"),
-    (1.0, "#b6d5f8", "#0d1117", "100%"),
-]
-NO_FUNCS = ("#6e7681", "#ffffff")  # neutral grey: a file with no functions
-
-
-def name_shade(f):
-    """(fill, label ink) of a file on the naming map."""
-    if not f["funcs"]:
-        return NO_FUNCS
-    share = f["named"] / f["funcs"]
-    step = [s for s in NAME_STEPS if share >= s[0]][-1]
-    return step[1], step[2]
-
-
-CHAR_EM = 0.64  # average width of a lower-case character in Verdana, in ems (a little wide for DejaVu and Noto)
+CHAR_EM = 0.64  # a safe upper bound on the average width of a character of these names, in ems (Verdana: about 0.56)
 
 
 def file_label(label, x, y, w, h, ink):
@@ -424,22 +401,6 @@ def treemap(files, fig, syms):
     return file_map(files, syms, top, lambda f: (COLOURS[f["origin"]], "#0d1117"))
 
 
-def naming_map(files, fig, syms):
-    """The naming map: the layout of the code map, each file shaded by the share of its functions that
-    have a name. A data-only file has no code bytes, so it has no area on either map."""
-    data_only = sum(1 for p in (syms or {}) if p not in files)
-    top = [f'<text x="10" y="18" font-size="14" fill="#e6edf3">Conker\'s Bad Fur Day (US): function names by '
-           f'source file (sized by code bytes)</text>',
-           f'<text x="10" y="36" font-size="11" fill="#e6edf3">{naming_line(fig)}</text>',
-           '<text x="10" y="56" font-size="11" fill="#e6edf3">Functions with a name (not an address name):</text>']
-    x = 300
-    for _low, fill, _ink, text in NAME_STEPS:
-        top.append(legend(x, fill, text))
-        x += 17 + int(6.6 * len(text)) + 16
-    if data_only:  # a file without functions has no code bytes, so it has no area on this map: a note, no swatch
-        top.append(f'<text x="{x}" y="56" font-size="11" fill="#8b949e">{data_only} data-only files have no area</text>')
-    return file_map(files, syms, top, name_shade)
-
 
 # ---------------------------------------------------------------- badges
 def badge(label, value, colour):
@@ -500,7 +461,6 @@ def main():
     (out / "progress.json").write_text(json.dumps(fig, indent=2) + "\n")
     files = file_stats(rows)
     (out / "treemap.svg").write_text(treemap(files, fig, syms))
-    (out / "naming.svg").write_text(naming_map(files, fig, syms))
     m = fig["matched_pct"]
     (out / "badge-matched.svg").write_text(badge("code matched", f"{m:g}%", pct_colour(m)))
     (out / "badge-linked.svg").write_text(badge("fully linked", "yes" if fig["linked"] else "no",
@@ -514,7 +474,7 @@ def main():
     d = fig["data_in_source_pct"]
     (out / "badge-data.svg").write_text(badge("data in source (excl. assets)", f"{d:g}%", pct_colour(d)))
     if explorer is not None:
-        (out / "badge-explorer.svg").write_text(badge("ROM data identified", f"{explorer:g}% (US)",
+        (out / "badge-explorer.svg").write_text(badge("ROM identified", f"{explorer:g}% (US)",
                                                       pct_colour(explorer)))
     print(json.dumps({k: fig[k] for k in ("matched_pct", "named_pct", "fields_named_pct", "data_named_pct",
                                           "data_in_source_pct", "linked")}))
