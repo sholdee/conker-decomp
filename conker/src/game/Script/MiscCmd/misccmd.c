@@ -160,7 +160,7 @@ s32 script_miscQuery(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
         return gBotDifficulty;
     case MISC_QUERY_MP_PICK_OPPONENT_IN_RANGE:
         return mp_pickOpponentInRange(cmd->a[0].w);
-    case 7:
+    case MISC_QUERY_MP_ITEM_RANGE:
         return mp_getItemRange(cmd->a[0].w);
     case 8:
         return 0;

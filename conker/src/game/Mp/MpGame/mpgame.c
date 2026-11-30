@@ -1840,7 +1840,7 @@ s32 mp_updatePickups(void) {
 void func_1508E6C8(void) {
 }
 
-/* Per item `type` value (100000 by default). */
+/* The range of item or context `type`: 500 for the melee items up to 10000, 100000 by default (misc query 7). */
 s32 mp_getItemRange(s32 type) {
     switch (type) {
     case 0x3F:

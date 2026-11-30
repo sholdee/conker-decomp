@@ -332,9 +332,11 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd);
  * The opcodes of the script commands of class 2 (command word 0x2000 | spawn index; script_actorCommand).
  * Each name says what the case does, with the Actor and ActorCtl (mv) field names. The bit suffixes are bit
  * numbers. Notes: 0x17 off destroys every trail emitter of the game (trail_destroyAllEmitters, whose owner test
- * always passes); 0x1D also sets count5; 0x2F sub-op 0 scales the actor itself, not the owned object. These stay
- * numbers, because the field or the callee has no name or the case has no single meaning: 0x1A, 0x22, 0x29,
- * 0x58, 0x6A-0x6D, 0x70, 0x75, 0x78 and 0x7B. 0x0D (the case of 0x0C), and 0x52 and 0x5E (one empty case) also stay
+ * always passes); 0x1D also sets count5; 0x2F sub-op 0 scales the actor itself, not the owned object; 0x70 takes the
+ * bits in a[0] and set/clear in a[1], the reverse of 0x01, 0x36 and 0x40. These stay numbers, because the field
+ * has no meaning that the code shows or the case has no single meaning: 0x58 (unk140 is written and never read),
+ * 0x6B (bits a[1] of unk101, which mixes unrelated bits), 0x75 (bits of unk2F8, a mixed word) and 0x78 (a switch
+ * on a[0] with six unrelated actions). 0x0D (the case of 0x0C), and 0x52 and 0x5E (one empty case) also stay
  * numbers: a case shared with another value, or an empty one, has no name of its own.
  */
 enum ActorCmd {
@@ -362,6 +364,7 @@ enum ActorCmd {
     ACTOR_CMD_SET_TRAIL = 0x17,                         // a[0] != 0: trail_getActorEmitter; else trail_destroyAllEmitters (all of them)
     ACTOR_CMD_SET_INTEL_ACCEL = 0x18,                   // intel_accel = a[0]
     ACTOR_CMD_SET_TARGET = 0x19,                        // targetIndex = a[0] when < 0, else the slot of object a[0]
+    ACTOR_CMD_SET_WIDEN_AMOUNT = 0x1A,                  // widenAmount = a[0]
     ACTOR_CMD_CHANGE_HIDDEN_BONES = 0x1B,               // a[0] == 1 sets, else clears, the bits a[1] of hiddenBones
     ACTOR_CMD_SCALE_TO = 0x1C,                          // targetScaleXz, targetScaleY, scaleStep = a[0..2] (16.16)
     ACTOR_CMD_SET_NORUN_NOJUMP = 0x1D,                  // norun = nojump = count5 = 0xFF when a[0] != 0, else 0
@@ -369,12 +372,14 @@ enum ActorCmd {
     ACTOR_CMD_SET_PLAYER_SPAWN_INDEX = 0x1F,            // player_setSpawnIndex(a[0] & 0xFFF)
     ACTOR_CMD_SET_ENERGY = 0x20,                        // energy = a[0]; with 4 words also gHudBlockCount = gHudBlockTarget
     ACTOR_CMD_SET_PLAYER_STAT = 0x21,                   // player_setStat(objId, a[0], a[1])
+    ACTOR_CMD_SET_TASK_FLOATS = 0x22,                   // taskFloat[j] = a[j] (16.16) for each argument, unless 0x78000000
     ACTOR_CMD_SET_TASKINTS = 0x23,                      // taskint[j] = a[j] for each argument, unless 0x7FFFFFFF
     ACTOR_CMD_SET_PISSED_STATE = 0x24,                  // a[0] 0 sober, 1 pissed_up, 2 pissed_up and pissed_hangover (query 0xAF)
     ACTOR_CMD_SET_PISSED_UP = 0x25,                     // mv->pissed_up = a[0], mv->pissed_walk = 0xA6
     ACTOR_CMD_LOCK_CONTEXT_A = 0x26,                    // text_lockObjectText(objId, 0, a[0], 0)
     ACTOR_CMD_LOCK_CONTEXT_B = 0x27,                    // text_lockObjectText(objId, 1, a[0], 0); 3 words and a[0] == 0: CONTEXT_B_NONE
     ACTOR_CMD_SET_CONTEXT_Z = 0x28,                     // mv->context_z = a[0]
+    ACTOR_CMD_SET_SCRIPT_VAR = 0x29,                    // scriptVar = a[0]
     ACTOR_CMD_HIT = 0x2A,                               // actor_hitScripted(a[0], a[1], no source)
     ACTOR_CMD_HIT_FROM = 0x2B,                          // actor_hitScripted(a[0], a[1], source slot a[2])
     ACTOR_CMD_RUN_ATTACK_AT = 0x2C,                     // actor_runAttackAt(a[1], a[2], a[3], a[0], a[4], a[5])
@@ -436,8 +441,12 @@ enum ActorCmd {
     ACTOR_CMD_SET_TEXT_QUADRANT = 0x67,                 // in split screen: text_setPosition of quadrant a[0] (2 x 2)
     ACTOR_CMD_SET_CULL_DISTANCE = 0x68,                 // cullDistance = a[0]
     ACTOR_CMD_ADD_IDLE_REQUEST = 0x69,                  // gIdleRequestFlags |= a[0]
+    ACTOR_CMD_SET_HIDDEN = 0x6A,                        // a[0] != 0 sets, else clears, unk101 bit 0: culled in every view (script_setHidden)
+    ACTOR_CMD_EQUIP_WEAPON = 0x6C,                      // a[0] 9: actor_equipContext9Weapon, 0x3B: actor_equipContext3BWeapon; else nothing
+    ACTOR_CMD_UNEQUIP_WEAPON = 0x6D,                    // a[0] 9: actor_unequipContext9Weapon; else nothing
     ACTOR_CMD_SET_EYE_CODE = 0x6E,                      // eyeCode[a[0]] = a[1] + 10
     ACTOR_CMD_SET_SWAP_TEXTURE = 0x6F,                  // swapTexture[a[0]] = a[1]
+    ACTOR_CMD_CHANGE_TANK_FLAGS = 0x70,                 // a[1] != 0 sets, else clears, the bits a[0] of mv->tankFlags (the order of 0x01, 0x36, 0x40 reversed)
     ACTOR_CMD_PLACE_RANDOMLY_AROUND = 0x71,             // around (a[0], a[1]) at a random distance a[2]..a[3] and angle a[4]..a[5]
     ACTOR_CMD_SET_TARGET_INDEX = 0x72,                  // targetIndex (mv's when there is one) = a[0], a raw slot (compare 0x19)
     ACTOR_CMD_SET_TYPE = 0x73,                          // type = a[0] (enum ActorType)
@@ -446,6 +455,7 @@ enum ActorCmd {
     ACTOR_CMD_SET_AIM_FIXED_POINT = 0x77,               // gAimFixedPoint = a[0..2]
     ACTOR_CMD_SET_MATRIX_PHYSICS = 0x79,                // mv->matrix_physics = a[0] != 0
     ACTOR_CMD_LIFT_OBJECT = 0x7A,                       // lifts object a[0]: lifting = its slot + 100, actor_attachToHost
+    ACTOR_CMD_SET_TOUCH_RADIUS_SCALE = 0x7B,            // mv->touchRadiusScale = a[0]
     ACTOR_CMD_SET_ARRIVE_RANGE = 0x7C,                  // arriveRange = a[0]
     ACTOR_CMD_SET_RADAR_COLOR = 0x7D,                   // radarColor = a[0] + 1
     ACTOR_CMD_SET_DEFAULT_CONTEXT = 0x7E,               // mv->defaultContext = a[0]
@@ -471,7 +481,9 @@ enum ActorCmd {
  * The opcodes of the script queries of class 2 (script_actorQuery). They continue the numbering of the commands.
  * Queries 0x99, 0x9C, 0xBD, 0xCD, 0xCE and 0xE7 do not check that the object a[0] exists. 0xC7 returns 0x800,
  * not 1, when it is true. These stay numbers, because the field has no name or the result has no clear meaning:
- * 0xA2, 0xAD, 0xCF, 0xD1-0xD3, 0xD9, 0xF2 and 0xF3.
+ * 0xA2 (mv->unk57), 0xD3 (groups context_b values into 0-3), 0xD9 and 0xF3 (one body, unkA9 == 2) and 0xF2. 0xF2
+ * returns movement_obj[lifting].listpos | 0x2000, but lifting is slot + 100, so it reads past the slot it means
+ * (an original bug).
  */
 enum ActorQuery {
     ACTOR_QUERY_INTELWALK = 0x91,                 // intelwalk
@@ -501,6 +513,7 @@ enum ActorQuery {
     ACTOR_QUERY_RT_CONTEXT_B = 0xAA,              // mv->rt_context_b (no check of mv; compare 0xD4)
     ACTOR_QUERY_RT_CONTEXT_Z = 0xAB,              // mv->rt_context_z
     ACTOR_QUERY_FIND_ZONE = 0xAC,                 // the first of the zones a[...] that the actor is in, | 0x4000; 0 when none
+    ACTOR_QUERY_SCRIPT_VAR = 0xAD,                // scriptVar
     ACTOR_QUERY_SPEED = 0xAE,                     // speed
     ACTOR_QUERY_PISSED_STATE = 0xAF,              // 2 pissed_hangover, 1 pissed_up, else 0 (the states of command 0x24)
     ACTOR_QUERY_IS_MISSING = 0xB0,                // actor_findOnPath finds no actor
@@ -534,7 +547,10 @@ enum ActorQuery {
     ACTOR_QUERY_FIND_NEUTRAL_ZONE_11 = 0xCC,      // the index of the ZONE_TYPE_NEUTRAL zone of subtype 11 here, -1 when none
     ACTOR_QUERY_ANGLE_OFF_FACING = 0xCD,          // theta - the bearing to object a[0], -180..180 (a[1] == 1: absolute)
     ACTOR_QUERY_PITCH_TO = 0xCE,                  // the pitch to object a[0], -180..180 (a[1] == 1: absolute)
+    ACTOR_QUERY_NEAREST_GOAL_NODE = 0xCF,         // the id of the nearest of the a[0] path nodes a[1..] (path_search), -1 when none
     ACTOR_QUERY_DISTANCE_TO_NODE = 0xD0,          // XZ distance to path node a[0], 30000 without a position
+    ACTOR_QUERY_TAKE_RESPAWNED = 0xD1,            // unk22C & 0x100 (set by actor_respawn), and clears it
+    ACTOR_QUERY_TAKE_MOVED_TO_SPAWN = 0xD2,       // unk22C & 0x200 (set by player_moveToSpawn), and clears it
     ACTOR_QUERY_RT_CONTEXT_B_CHECKED = 0xD4,      // mv->rt_context_b, 0 without mv
     ACTOR_QUERY_IS_FREE_FOR_ALL = 0xD5,           // save_isFreeForAll()
     ACTOR_QUERY_IS_MATCH_OVER = 0xD6,             // save_checkMatchOver()
@@ -742,8 +758,8 @@ enum MiscCmd {
     MISC_CMD_SPRING_ANGLE_TO = 26           // as 25, with math_springAngleTo
 };
 
-/* The opcodes of the script queries of class 15 (script_miscQuery). These stay numbers: 7 (mp_getItemRange has no
- * name), 8 (returns 0), 15 (an unnamed bit of gMatchFlags) and 21 (the same body as 20). */
+/* The opcodes of the script queries of class 15 (script_miscQuery). These stay numbers: 8 (returns 0), 15 (an
+ * unnamed bit of gMatchFlags) and 21 (the same body as 20). */
 enum MiscQuery {
     MISC_QUERY_ROTATING_ZONE_ANGLE = 0,       // effect_getAngleAroundRotatingZonePivot(a[0], a[1])
     MISC_QUERY_DISTANCE_2D = 1,               // the distance from (a[0], a[1]) to (a[2], a[3])
@@ -752,6 +768,7 @@ enum MiscQuery {
     MISC_QUERY_MP_UPDATE_LINE_OF_SIGHT = 4,   // mp_updateLineOfSight(a[0], a[1])
     MISC_QUERY_BOT_DIFFICULTY = 5,            // gBotDifficulty
     MISC_QUERY_MP_PICK_OPPONENT_IN_RANGE = 6, // mp_pickOpponentInRange(a[0])
+    MISC_QUERY_MP_ITEM_RANGE = 7,             // mp_getItemRange(a[0]): the range of the item or context a[0]
     MISC_QUERY_MP_RACER_LATERAL = 9,          // mp_getRacerLateral(a[0])
     MISC_QUERY_MP_RACER_DISTANCE = 10,        // mp_getRacerDistance(a[0])
     MISC_QUERY_MP_RACER_SPEED = 11,           // mp_getRacerSpeed(a[0])
@@ -782,8 +799,7 @@ enum StreamQuery {
     STREAM_QUERY_IS_PLAYING = 3 // mp3_getPlayState() == 1 (running)
 };
 
-/* The opcodes of the script commands and queries of class 10 (command word 0xA000 | tune). Query 7 calls
- * music_isTuneActive, which has no name, so it stays a number. */
+/* The opcodes of the script commands and queries of class 10 (command word 0xA000 | tune). */
 enum MusicCmd {
     MUSIC_CMD_PLAY = 0,                // music_playTune(tune, replacing a[0], transition a[1])
     MUSIC_CMD_STOP = 1,                // music_stopTune(tune, transition a[0])
@@ -795,7 +811,8 @@ enum MusicCmd {
 };
 
 enum MusicQuery {
-    MUSIC_QUERY_MARKERS = 8 // music_getMarkers(tune): the marker bits raised this frame
+    MUSIC_QUERY_IS_ACTIVE = 7, // music_isTuneActive(tune)
+    MUSIC_QUERY_MARKERS = 8    // music_getMarkers(tune): the marker bits raised this frame
 };
 
 /* game/Script/ObjectCmd/objectcmd.c */
@@ -879,8 +896,7 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd);
 s32 script_taskQuery(s32 id, s32 opcode, ScriptCmd *cmd);
 
 /* The opcodes of the script commands of class 5 (command word 0x5000 | task id; script_taskCommand). The done
- * bit of a task is its bit of gTaskDoneBits. These stay numbers: 13 (it sets gLevelOpeningMode to 1) and 21
- * (func_151E4DC4 has no name). */
+ * bit of a task is its bit of gTaskDoneBits. Command 21 stays a number: func_151E4DC4 has no name. */
 enum TaskCmd {
     TASK_CMD_SET_DONE = 1,              // sets the done bit (autosave), then as 3; does nothing, and clears the
                                         // flag, while D_80087410.unk1 is set
@@ -895,6 +911,7 @@ enum TaskCmd {
     TASK_CMD_END_MATCH = 10,            // save_endMatch(a[0])
     TASK_CMD_SET_DONE_END_MATCH = 11,   // sets the done bit, TASK_FINISHED, save_endMatch(0), script_exitTask
     TASK_CMD_TIMER_LAP = 12,            // gTaskTimerLap = osGetCount(); a[0] < 0 also restarts gTaskTimerStart
+    TASK_CMD_SKIP_LEVEL_OPENING = 13,   // gLevelOpeningMode = 1: game_loadLevel starts no level opening
     TASK_CMD_SET_CODE_FLAGS = 14,       // D_800E9D00 |= a[0] (the code flags of hud_updateCodeEntry)
     TASK_CMD_DISABLE_SPAWN = 15,        // clears bit a[0] of gTeam0SpawnMask (a[1] == 0) or gTeam1SpawnMask
     TASK_CMD_ENABLE_SPAWN = 16,         // sets bit a[0] of gTeam0SpawnMask (a[1] == 0) or gTeam1SpawnMask
@@ -906,26 +923,28 @@ enum TaskCmd {
     TASK_CMD_SET_AUTOSAVE_DISABLED = 23 // gAutoSaveDisabled = a[0] != 0
 };
 
-/* The opcodes of the script queries of class 5 (script_taskQuery). These stay numbers: 29 (character value 10
- * has no known meaning), 37 (an unnamed bit of gMatchFlags) and 41 (the gFrontEndState values have no names). */
+/* The opcodes of the script queries of class 5 (script_taskQuery). Query 37 (an unnamed bit of gMatchFlags) stays a
+ * number. Character value 10 (query 29) is a partner: save_addPartnerPlayers is its only writer. */
 enum TaskQuery {
-    TASK_QUERY_IS_DONE = 26,              // the done bit of task id
-    TASK_QUERY_LOAD_SECTION = 27,         // LoadSection of the loaded task (not checked)
-    TASK_QUERY_LEVEL = 28,                // level
-    TASK_QUERY_PLAYER_TEAM = 30,          // save_getTeam(a[0])
-    TASK_QUERY_PREV_LEVEL = 31,           // gPrevLevel
-    TASK_QUERY_CHECKPOINT_LEVEL = 32,     // gCheckpointLevel
-    TASK_QUERY_CHECKPOINT_SPAWN = 33,     // gCheckpointSpawn
-    TASK_QUERY_WEIGHTED_RANDOM = 34,      // a random index below a[0], weighted by a[1..a[0]]
-    TASK_QUERY_HUMAN_COUNT = 35,          // gHumanCount
-    TASK_QUERY_TEAM_SIZE = 36,            // gTeamSize
-    TASK_QUERY_PLAYER_COUNT = 38,         // gPlayerCount
-    TASK_QUERY_BUTTONS_PRESSED = 39,      // gMenuButtonsPressed[a[0]]
-    TASK_QUERY_BUTTONS_HELD = 40,         // gMenuPads[a[0]].button
-    TASK_QUERY_CODE_FLAGS = 42,           // a[0] & D_800E9D00 (command 14)
-    TASK_QUERY_RUNS_IN_ALL_SECTIONS = 43, // the loaded task lacks SUSPEND_BETWEEN_SECTIONS; 0 when not loaded
-    TASK_QUERY_IS_FADED_OUT = 44,         // screen_isViewFadedOut(view a[0] with 3 words, else 0)
-    TASK_QUERY_STARTED_FROM_LIST = 45     // gStartedFromListSelection
+    TASK_QUERY_IS_DONE = 26,               // the done bit of task id
+    TASK_QUERY_LOAD_SECTION = 27,          // LoadSection of the loaded task (not checked)
+    TASK_QUERY_LEVEL = 28,                 // level
+    TASK_QUERY_REMAINING_PLAYER_MASK = 29, // a bit per player j < gPlayerCount whose gDefaultCharacters[j] is not 10 (a partner), less gEliminatedPlayers
+    TASK_QUERY_PLAYER_TEAM = 30,           // save_getTeam(a[0])
+    TASK_QUERY_PREV_LEVEL = 31,            // gPrevLevel
+    TASK_QUERY_CHECKPOINT_LEVEL = 32,      // gCheckpointLevel
+    TASK_QUERY_CHECKPOINT_SPAWN = 33,      // gCheckpointSpawn
+    TASK_QUERY_WEIGHTED_RANDOM = 34,       // a random index below a[0], weighted by a[1..a[0]]
+    TASK_QUERY_HUMAN_COUNT = 35,           // gHumanCount
+    TASK_QUERY_TEAM_SIZE = 36,             // gTeamSize
+    TASK_QUERY_PLAYER_COUNT = 38,          // gPlayerCount
+    TASK_QUERY_BUTTONS_PRESSED = 39,       // gMenuButtonsPressed[a[0]]
+    TASK_QUERY_BUTTONS_HELD = 40,          // gMenuPads[a[0]].button
+    TASK_QUERY_IS_DEMO_PLAYBACK = 41,      // gFrontEndState == 2 (the demo plays: os_playDemoInput)
+    TASK_QUERY_CODE_FLAGS = 42,            // a[0] & D_800E9D00 (command 14)
+    TASK_QUERY_RUNS_IN_ALL_SECTIONS = 43,  // the loaded task lacks SUSPEND_BETWEEN_SECTIONS; 0 when not loaded
+    TASK_QUERY_IS_FADED_OUT = 44,          // screen_isViewFadedOut(view a[0] with 3 words, else 0)
+    TASK_QUERY_STARTED_FROM_LIST = 45      // gStartedFromListSelection
 };
 
 /* game/Script/TimerCmd/timercmd.c */
@@ -962,11 +981,14 @@ enum ZoneCmd {
 };
 
 /* The opcodes of the script queries of class 4 (script_zoneQuery). They continue the numbering of the commands.
- * An id argument is an object (0x2nnn) or a camera (0x9nnn). Queries 8 and 9 stay numbers: data2 has no single
- * meaning across zone types. */
+ * An id argument is an object (0x2nnn) or a camera (0x9nnn). Queries 8 and 9 read the cutscene state with data2,
+ * which a ZONE_TYPE_CUTSCENE zone counts up when it starts its cutscene (zone_updateActor), so they answer whether the
+ * zone's cutscene has played (8) or plays now (9). */
 enum ZoneQuery {
     ZONE_QUERY_CONTAINS = 6,               // object or camera a[0] is inside the zone
     ZONE_QUERY_IS_DISABLED = 7,            // inactive
+    ZONE_QUERY_CUTSCENE_DONE = 8,          // data2 != 0 and gCutsceneStates[0] == 0
+    ZONE_QUERY_CUTSCENE_PLAYING = 9,       // data2 != 0 and gCutsceneStates[0] == 1
     ZONE_QUERY_GET_POSITION_XZ = 10,       // (x << 16) | (z & 0xFFFF)
     ZONE_QUERY_FIND_ACTOR_OF_TYPE = 11,    // listpos | 0x2000 of the first actor of type a[0] inside, 0 when none
     ZONE_QUERY_FIND_ACTOR_ID_OF_TYPE = 12, // as 11, its unique_id

@@ -67,7 +67,7 @@ s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
             }
             return (result == 0) ? 1 : ret;
         }
-    case 8:
+    case ZONE_QUERY_CUTSCENE_DONE:
         {
             s32 subTypeData;
             s32 data1;
@@ -83,7 +83,7 @@ s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
             }
             break;
         }
-    case 9:
+    case ZONE_QUERY_CUTSCENE_PLAYING:
         {
             s32 subTypeData;
             s32 data1;
