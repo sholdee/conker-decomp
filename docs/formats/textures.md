@@ -627,7 +627,11 @@ ROMs and the linker map (`src/gen/map.us.ts`). `src/core/codemap.ts` and `test/c
   condition (the option menu's two, the team colour and the overlay's slot), which the US census reads from the C. On
   EU the calls are the US ones, function by function, plus six in `save_updateSettingsAndCodesPage` (an EU settings
   screen) with the constant icons 0x1A, 0x3B, 0x3C, 0x3E, 0x5D and 0x5E; 48 of the 59 give a constant (or a
-  comparison plus a constant). The others read state, each bounded in the test:
+  comparison plus a constant). A second reading starts from the calls, not from the strings (`printCalls`, the
+  reading that the prototypes use): it lists every call of `text_print` and `text_printAt` (122 on US, 128 on EU) and
+  resolves the format register. It finds the same 53 and 59 `'#'` calls, with the same icons. The format of every
+  other call is a constant string without a `#` (40 calls) or is not a constant (29 calls: a word load or a buffer
+  on the stack). The others read state, each bounded in the test:
   - `gPauseConfirm` + 0x1F and 0x1E - `gPauseConfirm`: its EU stores are `sb $zero` and `sb (1 - gPauseConfirm)`, it
     starts as 0, and no `.data` word holds its address, so it is 0 or 1.
   - The option menu: the label icon `-gOptionDescriptors[descOff]` and the value icon `value - kind`. The EU walk is
@@ -649,12 +653,34 @@ ROMs and the linker map (`src/gen/map.us.ts`). `src/core/codemap.ts` and `test/c
   table at 0x800AB950, which is the US table (0-7 onto 0-7). The other writers of the byte (`func_151DE85C`,
   `save_updateMenuCamera`) are the US functions with no change, and the functions with a byte store at offset 0x2C are
   the same in both builds.
-- **What is not checked on EU.** As on US, the census takes a setting value (`gSettings[k]`) within its
-  `gSettingMins`..`gSettingMaxes` range: the option menu clamps each setting after it draws it (the test checks those
-  EU instructions), and `save_validateSettings` checks the record that `save_readSettings` loads, but not every
-  writer of `gSettings` is read (the EU settings screen and `save_validateSettings` are recompiled). The bounds of the
-  carried state above (`gRoster` 0 to 3, `gMenuListCategory` 0 to 8, the mode index, the slot counter, `currentStop`)
-  come from the US C, through functions that are the US code relinked.
+- **The settings, read from the EU code.** The value icon of the option menu is `gSettings[k]` minus the kind, and
+  the census takes `gSettings[k]` within `gSettingMins[k]`..`gSettingMaxes[k]`. On EU four settings have a value icon:
+  9, 20, 21 and 25. The test finds every store to `gSettings` in the EU code (`test/statewriters.ts`: the stores
+  through each pointer that a `%hi`/`%lo` pair makes into the 28 bytes; no `.data` word holds such an address). Nine
+  functions store to it. The two recompiled ones are read and pinned:
+  - `save_validateSettings` (EU 0x151DDF6C) is one loop over all 28 entries, four per round. An entry below its
+    minimum or above its maximum gets its default, and every default is inside its range. So after it every entry
+    is in range. Its loads, comparisons and stores are pinned, and its branches are shown by a run of the EU code
+    (`test/mipsrun.ts`) for every byte value in every entry and for 300 mixed records.
+  - The EU settings screen (`save_updateSettingsAndCodesPage`) stores to `gSettings[23]`, `[24]`, `[26]` and `[27]`
+    only, each by its own address. None of them has a value icon.
+
+  No store with a fixed offset goes to settings 9, 20, 21 or 25. The stores that can reach them are in five
+  functions: the copies of `save_resetSettings` and `save_initMenu`, `save_readSettings` (both of its copies run on
+  to the call of `save_validateSettings`), `save_validateSettings`, and the option menu itself.
+- **What is not checked on EU.** The option menu's own stores to the selected setting (its steps, EU
+  0x151E44C8-0x151E4698) are not read: the census relies on the clamp of the same function, which the test pins,
+  and on the value that the fade shows being the selected setting's value from before the step. The source of the
+  28-byte copy of `save_initMenu` is not pinned. The list of stores covers the stores by name and through a
+  pointer that the pass follows from a pair inside the 28 bytes. It does not cover a store through a pointer of
+  another object. Other objects lie next to the settings: arrays from 0x800E1030, just past them, and objects at
+  0x800E1000 to 0x800E100F. An indexed store into one of them whose index leaves the object can reach the settings.
+  With a margin of 0x10 bytes the pass finds indexed stores of that kind in six more functions (the test pins the
+  list); their indices are not read. Two places where a pointer into the settings leaves a function are not
+  explained either: the return of `save_updateSettingsAndCodesPage` (0x151DFD04) and a call in
+  `save_checkMatchOver` (0x151E6288, the pointer in `$a2`). The test pins both. The bounds of the carried state above (`gRoster` 0 to 3,
+  `gMenuListCategory` 0 to 8, the mode index, the slot counter, `currentStop`) come from the US C, through functions
+  that are the US code relinked.
 - **The clock.** `gHudClockTime` has the same three writers and readers (`script_miscCommand`,
   `cutscene_handleEvent1`, `hud_drawClock`), and the 21 C callers of `script_command` are the US functions
   relinked, except `effect_levelHook12`, whose camera mode masks after a `script_query` differ (its two
@@ -749,10 +775,11 @@ kind of every call site.
     the record with one address, record 25 in every version.
   - `text_drawQueue` draws `gHudIcons[node->icon - 1]` as width x height tiles. `node->icon` is a u8 (`lbu` of
     offset 0x9 in both prototypes; the test checks it), and `text_parseFormat` takes it from the argument after a
-    `#` of the format. The US census bounds those arguments from the C. In the prototypes they are not bounded yet,
-    so the set holds every record a u8 reaches: records 0 to 254 (`ICON_INDEX_MAX`), which read the `.data` after
-    the table (92 records on debug, 51 on ECTS) as records. Some of those "records" have large grids from id 0
-    (debug record 195 is 63 x 93 tiles from id 0), so they reach most ids. See "What is not checked" below.
+    `#` of the format. The US census bounds those arguments from the C. In the prototypes every `#` call is found
+    and most arguments are bounded, but not all (see "The `#` calls" below). One call that can pass any byte reaches
+    every record, so the set still holds every record a u8 reaches: records 0 to 254 (`protoIconIndexMax`), which
+    read the `.data` after the table (92 records on debug, 51 on ECTS) as records. Some of those "records" have
+    large grids from id 0 (debug record 195 is 63 x 93 tiles from id 0), so they reach most ids.
   - `sprite_drawImage`: the functions that create the 2D sprites are the same instructions as on US (the image
     sizes are plain immediates, so they are equal too), and both prototypes create a sprite at the same 5 and 11
     call sites. The `TextureDesc` addresses are the ones those functions build.
@@ -770,6 +797,108 @@ so a face has 72 tiles in every version. ECTS has 9 sky sets where the other ver
 nine five-id arrays lie at 0x8006FD54, and the word after them is no pointer. The shape search of the index
 looked for seven and took only part of the table. It now takes the largest count that has the shape, so the 720
 tiles of the two more sets are read as sky tiles (`findSkySets`, and `datatables.ts` for the level view).
+
+*The `#` calls.* `test/texture-evidence-census-proto-icons.test.ts` reads the icon arguments from each prototype's
+own code and derives the tables `hashCalls` and `variableFormats` of `protocensus.ts` again. The reading
+(`test/iconargs.ts`, `printCalls`) starts from the calls. `text_parseFormat` has two callers, `text_printAt` and
+`text_print` (the US instructions in both prototypes). No pair builds the address of one of the three, no data word
+holds it, and neither the init code nor the debugger calls one. For every call of the two, the reading follows the
+format register back over every path of the function. A constant format is parsed as the game parses it, and the
+argument word of each `#` is evaluated as an interval: constants, comparisons, sums, and loads that a proof bounds.
+A prototype has no linker map, so the function ranges come from its code (`functionStarts`: `jal` targets and
+returns). The same reading on US finds the 53 calls of the C (the control, in the EU test).
+
+| | debug | ECTS |
+|---|---|---|
+| `text_parseFormat`, `text_printAt`, `text_print` | 0x1504365C, 0x15043524, 0x150435CC | 0x1503EFCC, 0x1503EE94, 0x1503EF3C |
+| calls of `text_printAt` and `text_print` | 133 | 77 |
+| ... constant format without a `#` | 60 | 33 |
+| ... constant format `"#"` (one `#`, the first argument word) | 52 | 33 |
+| ... format that is not a constant | 21 | 11 |
+| `#` calls with a constant, or a comparison plus a constant | 41 (largest icon 88) | 26 (largest icon 51) |
+| `#` calls that read `gPauseConfirm` (0 or 1) | 2 | 2 |
+| `#` calls that read a roster byte behind its sign branch (icon 1 to 4) | 2 | 2 |
+| `#` call with the slot counter + 1 (icon 1 to 4) | 1 | 1 |
+| `#` call with a setting of the option menu minus its kind byte (icon 15 to 22, from a cold boot) | 0 | 1 |
+| `#` calls that are not bounded yet | 6 | 1 |
+| `gHudIcons` records | 92 | 51 |
+
+ECTS has 23 strings that start with `#define`. Each is an argument word of a call to one function (0x15130EA8),
+which stores its argument registers and returns its fifth argument word: seven instructions, no call. Debug has no
+such string.
+
+`gPauseConfirm` is bounded from the code: `test/statewriters.ts` finds every store to it (two, in one function),
+and their values are 0 and `1 - gPauseConfirm` on debug, 1 and `1 - gPauseConfirm` on ECTS. It starts as 0, and no
+`.data` word holds its address. Every bounded icon is inside the table.
+
+The roster (`gRoster`, 16 signed bytes; debug 0x80068E40, ECTS 0x800771DC) holds -2 to 3. The test reads every
+store that the code makes through a pointer into it (25 on debug, 24 on ECTS) and evaluates what each stores, with
+the loads of roster bytes taken as -2 to 3: -2, -1, 0, another roster byte, or a loop counter. The two loop
+counters are below 4 by the test of their loop (`slti $at, r, 4` and a branch; `test/iconargs.ts` checks that the
+side that the counter takes at 4 or more cannot come back to the store). Five calls or returns on debug and four
+on ECTS leave a register that can hold a pointer into the roster: at each call the callee writes the register
+before it reads it, and nothing reads `$v0` after the return (`unexplainedEscapes`). The roster starts as 0 and
+fifteen times -1, and no `.data` word holds an address in it. The two `#` calls of each ROM load a roster byte and
+branch on its sign; only the path with a byte that is not negative reaches the call, so the icon is 1 to 4.
+
+The slot counter of `hud_drawModeMenuOverlay` starts at 0, and the loop goes on while the counter + 1 differs from
+the slot count, a byte of the frame that the function stores as 2 or 4 before the loop. So the icon, the
+counter + 1, is 1 to 4.
+
+The option menu of ECTS (0x151C88F0) lines up with no US function, so the test reads it by running it:
+`test/mipsrun.ts` is a small interpreter that runs a block of a build's code on a chosen state. It stops at an
+instruction that it does not know, at a load of a byte that is not `.data` and that the test did not set, and at a
+read of a register that nothing set (every register but `$zero` starts unknown). The option menu runs start with
+`$sp`, the option mask in `$fp`, and `$f16` = 0.0: every write of `$f16` in the function is `mtc1 $zero, $f16`, and
+the one in the option loop (0x151C8FE0, after its print call) is skipped on the path of an option that is not
+enabled. A call is not followed: it makes the caller-saved registers unknown, and nothing more (see "What is not
+checked on the prototypes").
+- One loop walks the 22 options. For each it loads a kind byte from a descriptor table (0x800912E8). For a kind below
+  -1 it prints the icon `gSettings[i] - kind`. The walk, run on the ECTS code, gives three such options: settings 9,
+  20 and 21, with the kinds -19, -17 and -16. Nothing stores to the tables that the walk reads.
+- The same loop then clamps each of the 22 settings to its range (the minimums at 0x80077204, the maximums at
+  0x8007721C), whatever the option mask is.
+- After the loop, when the list does not scroll, the buttons step the setting under the cursor by one, and the
+  setting under the new cursor wraps. When two buttons are down in one frame (a step and a cursor move), the stepped
+  setting keeps a value one outside its range until the next call clamps it. The print of the next call comes before
+  that clamp. So a setting is in its range plus or minus one when the loop reads it, and no more: the run of every
+  cursor from 0 to 21, every combination of the four buttons, both layouts, scrolling or not, from five patterns of
+  settings (7,040 runs) shows it. The cursor stays 0 to 21: it is a `.data` byte that starts as 0, its other store
+  stores 0, and the end of the option menu, run with every mask of its two callers, stores a cursor of 0 to 21
+  from a cursor of 0 to 21. A larger cursor would read past the 22 settings (0x151C92D4), and the run stops there.
+- The other stores to the settings store values inside the range: `save_resetSettings` and `save_initMenu` copy the
+  defaults, `save_validateSettings` gives a setting outside its range its default (run for every byte value), and
+  `save_readSettings` ends with it. The stores with a fixed offset (two functions) reach none of the three settings.
+  One pointer into the settings is left in `$a3` at a call; the callee names `$a3` nowhere.
+- No function that the option menu's calls can reach calls the option menu, so nothing steps a setting between
+  the clamp and the steps of one call.
+- The settings are `.bss`. A cold boot clears them, so they are 0 until the first copy of the defaults, and 0 is
+  inside the range plus or minus one of the three settings (the test checks it). A warm boot keeps them (below).
+- The icons are 18 to 22 (setting 9), 16 to 19 (setting 20) and 15 to 17 (setting 21): 15 to 22 (cold boot).
+
+Not bounded yet (`iconOpen` in `protocensus.ts`; [open-questions.md](open-questions.md), T6):
+- The mode name (both): `lh` of a record of the mode table, or the name + 1. The records are those of the stop that
+  the page shows: the first record and the count come from `displayedStop`, a signed byte of the menu state. The type
+  alone bounds nothing: with any signed byte the index leaves the table. On ECTS the stores to the stop bytes are
+  listed and the camera function is read, but the invariant is not proven (T6 has what it needs).
+- The option menu of debug: the label and the value icon.
+- Debug only: `gMenuListCategory + 0x42`, and `gTeamColorIds[i] + 0x4C` or `+ 0x59` (two calls).
+- The formats that are not constants. Each is a word load (an entry of a text pointer table, a text box line, the
+  text entry buffer) or a buffer on the stack. A format with a `#` takes an argument word that its caller did not
+  pass. That each of these strings holds no `#` is not shown from the prototype's code. The test records what is
+  known about the menu text files, which the pointer tables point into:
+  - debug: no menu text file of any language holds a 0x23 byte.
+  - ECTS: the files of language 0 hold none. Files 0 and 2 of languages 1 to 4 are packed twice in this ROM. The
+    game unpacks once, so it reads packed bytes as strings, and 0x23 bytes are among them (4 in each file 0, 1 in
+    each file 2). The loader (0x151CB938) takes the language from `gSettings[10]`, whose range is 0 to 4 and whose
+    default is 0. The saved record does not set it: the ECTS `save_readSettings` fills all the settings with -1
+    again on every path and then calls `save_validateSettings`. So the formats are free of `#` only while no store
+    of the game sets `gSettings[10]`. The only stores that can are the option menu's steps of the setting under
+    its cursor, and the cursor rests on an option of the mask. One caller passes the mask 0x300200 or 0x308200.
+    The other passes a word of the table at 0x800913EC, picked by byte 4 of the mode record of the mode index
+    (offset 0x42 of the menu state). No mask has bit 10 for a mode index from -6 to 14 (the table has the records
+    0 to 12), and the masks of -7 and 15 have it. The mode index is not bounded: it needs the same invariant of the
+    menu state as the mode name.
 
 *The check on the enumeration.* No trace exists for a prototype. The control is the index itself: every texture
 that a display list, a table, code or the sky decides must be in the reachable set. The check uses the set with the
@@ -802,8 +931,22 @@ set 6 are loaded by the sky preload, and no face draws them, but that is not pro
 reader of `gTextureAddrs` in the ECTS code ([open-questions.md](open-questions.md), T3).
 
 *What is not checked on the prototypes.* A table index that leaves `.data` (the D set covers an index that stays
-in it). The icon index of `text_drawQueue`: the bounds that the US census takes from the C are not read in the
-prototype code, so the set counts every record a u8 index reaches (above). The indices of the three HUD menu image
+in it). The icon index of `text_drawQueue`: six `#` arguments of debug and one of ECTS, and the formats that are
+not constants, are not bounded from the prototype code (above), so the set counts every record a u8 index reaches.
+The bounds that read state (the roster, the settings of the ECTS option menu) are invariants of the stores that the
+code makes by name or through a followed pointer, and they take each function to run to its end. They do not cover
+a store through a pointer of another object, or state that a warm boot keeps: the init code clears the game's `.bss`
+on a cold boot only, so after the reset button the settings keep their last values, also from the middle of a
+function. The `.data` state (the roster, `gPauseConfirm`) is loaded again at every boot.
+The roster bound takes an indexed load or store through a pointer into the roster to stay inside its 16 bytes: the
+loops that copy roster bytes are not read for that.
+The runs of the ECTS option menu (`test/mipsrun.ts`) do not follow a call. A call makes the registers that the callee
+may change unknown (a later read of one stops the run), and it is taken to write no memory that the run reads later.
+That is not shown: in the sweep of the steps, 0x150FBBD4 is called from 0x151C92B8 3,300 times. The registers that a
+run starts with are chosen by the test (`$sp`, the option mask, and `$f16` = 0.0 from the function's own
+`mtc1 $zero, $f16`); every other register starts unknown, so a run that ends read no register that the test did
+not set.
+The indices of the three HUD menu image
 tables: not bounded from the prototype code either, so the set counts the word + 0 to + 5 of every word that an
 index of -256 to 255 reaches from each table base (above); an index beyond that, or one that leaves `.data`, is not
 covered. What a bound needs is in

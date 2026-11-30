@@ -76,6 +76,8 @@ export default function LevelView(props: ViewProps<LevelScene>) {
   const [lighting, setLighting] = useState(init.lighting);
   const [drawDistance, setDrawDistance] = useState(init.drawDistance);
   const [zoneCulling, setZoneCulling] = useState(init.zoneCulling);
+  // light_setDaylight at level start: day for a new game (the default), night later in the story
+  const [daylight, setDaylight] = useState(true);
   const [pose, setPose] = useState<CharacterPoseMode>(init.pose);
   const [budget, setBudget] = useState(init.budget);
   const [selection, setSelection] = useState<Pick | null>(init.selection);
@@ -134,6 +136,10 @@ export default function LevelView(props: ViewProps<LevelScene>) {
       lb: budget === 1500 ? '' : String(budget),
     });
   }, [layers, overlays, filter, lighting, drawDistance, zoneCulling, pose, budget, themeTick]);
+
+  useEffect(() => {
+    viewer.current?.setDaylight(daylight);
+  }, [daylight, v]);
 
   useEffect(() => {
     viewer.current?.select(selection);
@@ -368,6 +374,16 @@ export default function LevelView(props: ViewProps<LevelScene>) {
                 >
                   Game draw distance
                 </button>
+                {v.lights.daylight && (
+                  <button
+                    class="btn small"
+                    aria-pressed={daylight}
+                    onClick={() => setDaylight(!daylight)}
+                    title={`light_setDaylight at level start follows a task bit of the story: day for a new game (the default), night later. On: day; off: night.${v.lights.daylight.group !== undefined ? ` Light group ${v.lights.daylight.group} is off by day.` : ''} Not shown: ${v.lights.daylight.notPorted.join('; ')}.`}
+                  >
+                    Daylight
+                  </button>
+                )}
                 {v.zoneTree && (
                   <button
                     class="btn small"

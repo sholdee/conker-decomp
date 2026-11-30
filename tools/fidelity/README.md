@@ -428,6 +428,46 @@ The rows where both are worse than one alone (`L4`, `L47`, `L54-level`) are view
 both: each 0.05 to 0.7 better than with the lights alone (`L12-actor1` 14.07 to 13.75, `L4-conker` 19.87 to
 19.31), mean of the nine 32.94 (33.47).
 
+### Run-time lights: the game's camera and the lights that follow
+
+Three changes of 2026-11-29 (R1 of `docs/formats/open-questions.md`; `docs/formats/runtime.md`, "Lights"):
+
+- The `level` variant of an actor scene takes the directional light from the game's own camera:
+  `scenes.ts:gameLightDir` reads `Camera.CameraPitch` and `TrueCameraAngle` of `camera_global_Cameras[0]` from the RAM
+  copy and gives the light the direction `light_easePlayerLight` gives them at rest, stored as an s8 vector as
+  `gPlayerLightDirs` is (`FIDELITY_LIGHT_DIR=view` takes the capture's camera as before; `=eased` takes
+  `gPlayerLightDirs` of the RAM copy). `info.json` has the fields (`gameCamera`).
+- The level start's `light_setDaylight(1)` (a new game, the default of `RuntimeState.daylight`): the five zone lights
+  of `LEVEL_THE_WINDMILL` are off, as in the `L6` captures.
+- The floor material's dimming of an actor's ambient (`light_getAmbientAt`), for the actors whose update runs the
+  floor probe (`viewer/src/formats/level/floor.ts`): Conker of `L1` stands on material 0x26 (dimmed); the actor of
+  `L12-actor3` stands on 0x4B but has `noshove` 0x8000, no probe and `floorMaterial` 0 (not dimmed).
+
+The light callbacks that follow a world object or a lamp, and the disco ball zone, are ported too, but no level of the
+scene set has one that is on (the windmill's are off by daylight), so no row moved by them.
+
+The `level` variant, `interior` `mae` (no other row moved: the `state` mean stays 3.30, the `view` mean 20.84):
+
+| Scene | before | game camera only | all three | all three, `=eased` | `state` |
+| --- | --- | --- | --- | --- | --- |
+| `L4-conker` | 19.31 | 2.72 | 2.73 | 2.73 | 2.72 |
+| `L12-actor1` | 13.75 | 3.52 | 3.52 | 3.52 | 3.52 |
+| `L6-conker` | 23.03 | 8.81 | 3.69 | 3.69 | 3.69 |
+| `L54-conker` | 21.73 | 4.68 | 4.69 | 4.69 | 3.57 |
+| `L1-actor1` | 41.42 | 8.86 | 8.91 | 3.32 | 3.04 |
+| `L1-conker` | 18.27 | 15.47 | 10.01 | 3.12 | 2.99 |
+| `L12-actor2` | 28.44 | 15.56 | 15.23 | 4.39 | 4.05 |
+| `L12-actor3` | 25.79 | 8.49 | 8.46 | 2.86 | 2.86 |
+| `L6-conker-fog` | 104.73 | 99.87 | 99.87 | 99.87 | 2.42 |
+
+The mean of the nine went from 32.94 to 17.46 (14.24 with `=eased`). What is left:
+
+- `L12-actor2`, `L12-actor3`, `L1-actor1` and `L1-conker`: the game's camera turned in the frames before the capture,
+  and the light, eased 3 % a frame, is behind it (`gPlayerLightDirs`). With the eased direction these rows are within
+  0.4 of `state`; the viewer has no camera history.
+- `L54-conker`: 1.1 above `state` with either direction (not studied).
+- `L6-conker-fog`: the forced fog of the scene is in the capture only.
+
 ### What the tool found, and what is fixed
 
 Each fix is in the renderer. The numbers are the `state` render of the scenes that show the fix most.
@@ -612,11 +652,11 @@ others 3.78.
    flicker light dark in the view at that frame and at its peak in the game's; `L54-level` 6.34 against 2.69). All
    these `view` rows are too dark (bias -2 to -9), and the rasterizer's fixes, which took a brightness of +0.3 to
    +2.9 out of the renderer, made them darker still: with `--clip 0 --rdp-math 0` they are at the numbers of
-   "Run-time lights" (`L4-level` 3.99, `L47-level` 9.29, `L54-level` 5.17). The actor scenes: with the camera of the
-   capture, the directional light of the `level` variant comes from that camera; in the game it comes from the
-   game's own camera, which the capture code does not move (`light_easePlayerLight` reads `Camera.CameraPitch` and
-   `TrueCameraAngle`). With the capture's direction the `level` lights give 2.76 in `L4-conker`, 3.18 in
-   `L1-actor1` and 3.73 in `L12-actor1`, the numbers of `state`. The model view itself has no place in a level:
+   "Run-time lights" (`L4-level` 3.99, `L47-level` 9.29, `L54-level` 5.17). The actor scenes' `level` variant takes
+   the directional light from the game's camera now ("Run-time lights: the game's camera and the lights that
+   follow"): `L4-conker`, `L6-conker` and `L12-actor1` are at `state`; nearly all the rest is the light's easing
+   after a camera turn (with `gPlayerLightDirs` of the RAM copy the rows are within 0.4 of `state`, but `L54-conker`
+   1.1). The model view itself has no place in a level:
    its `view` rows stay at 22 to 107. Open items: `docs/formats/open-questions.md`, R1.
 2. Objects and actors are not in the level geometry view (missing objects). Evidence: `otherLayers` is 5 %
    to 75 % of the frame. The assembled level view will cover this.

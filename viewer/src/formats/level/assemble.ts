@@ -16,7 +16,9 @@ import { fileTable } from '../../core/romtable.ts';
 import { OBJECT_BEHAVIORS, SUB_MODEL_LISTS } from '../../gen/levelscene.ts';
 import { ACTOR_TYPE, CHARACTER_TYPE, LEVEL_ID, ZONE_AREA_TYPE } from '../../gen/names.ts';
 import { resolveParts } from '../../runtime/attachments.ts';
-import { actorLights, levelLightSetup } from '../../runtime/lights.ts';
+import { actorLights, floorReach, levelLightSetup, lightSetupAt } from '../../runtime/lights.ts';
+import { floorMaterialAt, floorProbe } from './floor.ts';
+import { levelLightContext } from '../model/lightcontext.ts';
 import { setupRoutine } from '../../runtime/level.ts';
 import { readGameTables } from '../../runtime/tables.ts';
 import { buildBoneMatrices } from '../anim/eval.ts';
@@ -28,7 +30,7 @@ import { characterSkeleton } from '../anim/skeleton.ts';
 import { decodeAnimTable } from '../anim/table.ts';
 import { bankAssetId } from '../datakit/bank.ts';
 import { loadLevelData } from '../leveldata/level.ts';
-import { collectDlTris, levelQuadTree } from '../leveldata/quadtree.ts';
+import { collectDlTris, dlTriangles, levelQuadTree } from '../leveldata/quadtree.ts';
 import type { ObjectSpawn } from '../leveldata/structs.ts';
 import { readSections } from '../model/common.ts';
 import { rootOffsetYOf } from '../modeldef/index.ts';
@@ -95,19 +97,18 @@ export { animGroupLeader } from '../anim/character.ts';
 /** A level mesh's triangles (collision_addDlTris) and, for map 0, its material words (level_setMeshTriMaterials skips two). */
 function collisionMap(model: Uint8Array | null, withMaterials: boolean, warnings: string[], tag: string): CollisionMap | null {
   if (!model || model.length < 0x28) return null;
-  const tris = collectDlTris(model);
-  const triangles = new Float32Array(tris.length * 9);
-  tris.forEach((t, i) => t.v.forEach((v, k) => triangles.set(v, i * 9 + k * 3)));
+  const triangles = dlTriangles(model);
+  const count = triangles.length / 9;
   let materials: Uint32Array | null = null;
   if (withMaterials) {
     const sec = readSections(model, 0, 5)[2];
     if (sec.size) {
       const words = sec.size >> 2;
-      const skip = words === tris.length + 2 ? 2 : 0;
-      if (words - skip !== tris.length) warnings.push(`${tag}: ${words} material words for ${tris.length} triangles`);
-      materials = new Uint32Array(tris.length);
+      const skip = words === count + 2 ? 2 : 0;
+      if (words - skip !== count) warnings.push(`${tag}: ${words} material words for ${count} triangles`);
+      materials = new Uint32Array(count);
       const dv = new DataView(model.buffer, model.byteOffset, model.byteLength);
-      for (let i = 0; i < tris.length && sec.offset + (i + skip) * 4 + 4 <= model.length; i++) materials[i] = dv.getUint32(sec.offset + (i + skip) * 4);
+      for (let i = 0; i < count && sec.offset + (i + skip) * 4 + 4 <= model.length; i++) materials[i] = dv.getUint32(sec.offset + (i + skip) * 4);
     }
   }
   return { triangles, materials };
@@ -468,14 +469,14 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     const ps = partSets;
     return resolveParts(ps.table, [set], { type, drawtype: ps.drawTypes[type] ?? 0, anim: 0 }, { usModel: (m) => ps.usIds[m] });
   };
-  const place = (c: Omit<PlacedCharacter, 'asset' | 'pose' | 'matrix' | 'typeName'> & { vtilt: number; spawnCull: number; objFlags: number }): PlacedCharacter => {
+  const place = (c: Omit<PlacedCharacter, 'asset' | 'pose' | 'matrix' | 'typeName' | 'floorProbe'> & { vtilt: number; spawnCull: number; objFlags: number; actorType: number }): PlacedCharacter => {
     const asset = c.type === 0xff ? null : (ex.retailAsset([0x01, c.type])?.id ?? null);
     const pose = asset ? spawnPose(ex, c.type, poses) : { kind: 'bind' as const, note: 'no model' };
     const gamePose = asset ? settledPose(ex, c.type, c.player === 1, settled) : undefined;
     const cull = asset ? actorCull(ex, c.type, level, c.spawnCull, c.objFlags, c.scale[0]) : undefined;
     const matrix = actorRootMtx(c.pos[0], c.pos[1], c.pos[2], c.vtilt, c.theta, 0, c.scale[0], c.scale[1], asset ? rootOffsetYOf(ex, c.type) : 0);
     if (!finiteMtx(matrix)) warnings.push(`character ${c.record}: non-finite transform`);
-    const { vtilt: _v, spawnCull: _c, objFlags: _f, ...rest } = c;
+    const { vtilt: _v, spawnCull: _c, objFlags: _f, actorType: _t, ...rest } = c;
     const parts = asset ? partsOf(c.type, c.partSet) : undefined;
     if (parts?.missing.length) warnings.push(`character ${c.record}: part set ${parts.missing.join(', ')} is not in gPartSets`);
     // The LOD models other than the type itself (actor_selectLod: collision_setObjectModel(index, modelIds[lod], 0)
@@ -494,7 +495,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
             };
           })
         : undefined;
-    return { ...rest, typeName: typeName(c.type), asset, pose, gamePose, cull, lodModels, matrix, parts, skipped: asset ? undefined : c.type === 0xff ? 'type 0xFF: no model (drawtype 3)' : `bank 0x01 has no model ${c.type}` };
+    return { ...rest, floorProbe: floorProbe(c.actorType, c.objFlags), typeName: typeName(c.type), asset, pose, gamePose, cull, lodModels, matrix, parts, skipped: asset ? undefined : c.type === 0xff ? 'type 0xFF: no model (drawtype 3)' : `bank 0x01 has no model ${c.type}` };
   };
   // Player 1 at spawn point 0: base record 0 (level_loadSpawnTable gives player type 0 Conker's model and clears
   // `removed`; collision_spawnObject copies its scales), moved by player_moveToSpawn.
@@ -512,7 +513,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
         record: -1, base: 0, player: 1, type, pos: [...sp0.pos], theta, vtilt, scale: [b0.xz_scale, b0.y_scale], atLoad: true,
         why: `player 1 at spawn point 0 (the spawn point depends on how the level is entered); record 0 of the ${baseWhere}`,
         interaction: b0.interactionName ?? `${b0.interaction_state}`, partSet: b0.partSet, partSetName: b0.partSetName ?? '', uniqueId: b0.unique_id, flags: b0.flags,
-        spawnCull: b0.cullDistance, objFlags: b0.objFlags,
+        spawnCull: b0.cullDistance, objFlags: b0.objFlags, actorType: b0.interaction_state,
         maxLights: actorMaxLights(b0.maxLights, true),
       }),
     );
@@ -526,7 +527,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
       scale: [b.xz_scale, b.y_scale], atLoad: b.removed !== 1 && b.x !== 0x7fff,
       why: `record ${b.index} of the ${baseWhere}; ${b.removed === 1 ? 'removed = 1: spawned when a task asks (script_spawnActor)' : 'spawned at load'}`,
       interaction: b.interactionName ?? `${b.interaction_state}`, partSet: b.partSet, partSetName: b.partSetName ?? '', uniqueId: b.unique_id, flags: b.flags,
-      spawnCull: b.cullDistance, objFlags: b.objFlags,
+      spawnCull: b.cullDistance, objFlags: b.objFlags, actorType: b.interaction_state,
       maxLights: actorMaxLights(b.maxLights, false),
     });
     characters.push(c);
@@ -552,7 +553,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     const c = place({
       record: r.index, type: r.type, pos: [r.x, r.y, r.z], theta, vtilt: 0, scale: [r.xz_scale, r.y_scale], atLoad, why,
       interaction: r.interactionName ?? ACTOR_TYPE[r.interaction_state] ?? `${r.interaction_state}`, partSet: r.partSet, partSetName: r.partSetName ?? '',
-      uniqueId: r.unique_id, flags: r.flags, spawnCull: r.cullDistance, objFlags: r.objFlags,
+      uniqueId: r.unique_id, flags: r.flags, spawnCull: r.cullDistance, objFlags: r.objFlags, actorType: r.interaction_state,
       maxLights: actorMaxLights(r.maxLights, false),
     });
     characters.push(c);
@@ -617,9 +618,11 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
       return undefined;
     }
   })();
-  const setup = levelLightSetup(zoneBytes, setupRoutine(h?.setupCallback));
-  const world = actorLights(setup, false);
-  const actor = actorLights(setup, true);
+  const setup = levelLightSetup(zoneBytes, setupRoutine(h?.setupCallback), levelLightContext(ex, level));
+  // light_setDaylight(1) at level start (a new game; RuntimeState.daylight switches it)
+  const day = lightSetupAt(setup, true);
+  const world = actorLights(day, false);
+  const actor = actorLights(day, true);
   const tables = (() => {
     try {
       return readGameTables(ex.game, ex.version);
@@ -637,6 +640,11 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
         }
       }, warnings)
     : null;
+
+  // The floor material under each character that runs the floor probe (Actor.floorMaterial), for its ambient
+  // (runtime/lights.ts:actorLights); the others keep 0 (floor.ts:floorProbe).
+  const reach = floorReach(level, MP_BASE_LEVELS.includes(level));
+  for (const c of characters) c.floorMaterial = map0?.materials && c.floorProbe?.runs ? floorMaterialAt(map0, c.pos, reach) : 0;
 
   // ---- bounds and the start camera -------------------------------------------------------------------------------
   const min: [number, number, number] = [Infinity, Infinity, Infinity];
@@ -692,7 +700,21 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
         }
       : null,
     fog,
-    lights: { ambient: world.ambient, actorAmbient: actor.ambient, actorDirectional: actor.directional, from: setup.from },
+    lights: {
+      ambient: world.ambient, actorAmbient: actor.ambient, actorDirectional: actor.directional, from: day.from,
+      // light_getAmbientAt dims the ambient by bits 5-6 of the actor's floor material: the colours for each of the four
+      actorByFloorShade: [0, 1, 2, 3].map((k) => actorLights(day, true, k << 5)),
+      floorReach: reach,
+      // light_setDaylight(0): the same at night (RuntimeState.daylight)
+      night: setup.daylight
+        ? (() => {
+            const n = lightSetupAt(setup, false);
+            const a = actorLights(n, true);
+            return { ambient: n.ambient, actorAmbient: a.ambient, actorDirectional: a.directional, actorByFloorShade: [0, 1, 2, 3].map((k) => actorLights(n, true, k << 5)) };
+          })()
+        : undefined,
+      daylight: setup.daylight,
+    },
     sky,
     objects,
     characters,

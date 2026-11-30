@@ -24,7 +24,7 @@ Ranked by what they change in the explorer's correctness or coverage.
 | # | item | class | effect |
 |---|---|---|---|
 | 1 | [Guessed textures](#t1-the-guessed-textures) | d | 493 US texture files (6.4%) are shown with a guessed format and count as not decoded. 484 of them (and 2 readings that are not counted) are proven never drawn, so they count as identified dead data |
-| 2 | [Level lights that effects make at random, and the callbacks not ported](#r1-level-lights) | e, d, c | the level views of `L47` are still 8.6 to 9.6 (of 255) away from the game's frames, against 3.5 to 3.7 with the frame's own lights |
+| 2 | [Level lights that effects make at random, and light events](#r1-level-lights) | e, d | the level views of `L47` are still 8.6 to 9.6 (of 255) away from the game's frames, against 3.5 to 3.7 with the frame's own lights |
 | 3 | [EU tick rate](#c1-eu-tick-rate) | d | every EU cutscene time, subtitle export and playback may be 1.2 times too short |
 | 4 | [Clips with another bone count](#a1-clips-with-another-bone-count) | d | 31 US and EU anim table entries, 3 props and the debug boxes are skipped or stand in the bind pose |
 | 5 | [Cutscene camera and actor conventions](#c2-cutscene-conventions) | c | roll sign, actor facing, subtitle box and ticks per frame of the playback are not checked |
@@ -110,27 +110,142 @@ other 2048 are never read: identified dead data ([textures.md](textures.md), "Lo
   first ids of `gEffectTextures` entries, which the desc scan already decides.
 
 ### T6. The `#` icon bounds of the prototypes
-**(d)**, about half a day. The census of the prototypes ([textures.md](textures.md), "Load census of the prototypes")
-proves little until the icon index of `text_drawQueue` is bounded in the prototype code. `node->icon` is a u8, so the census
-counts the `gHudIcons` records 0 to 254, and the `.data` past the table (92 records on debug, 51 on ECTS) read as
-records reaches most ids: never loaded are 59 of 1039 unexplained debug textures and 53 of 969 ECTS ones. With
-the index bounded to the table they would be 879 and 599. To bound it, list every `#` format of the prototype
-(the `"#"` literals and the `.data` pointers to `#` strings that reach `text_print` or `text_printAt`; game text
-holds none once the ECTS menu files are unpacked twice) and bound the argument after each `#`, as `census.ts`
-`hudSpriteCalls` does for US. Already read in review (2026-11-29), not yet in code or tests:
-- debug has 49 references to `"#"` literals, ECTS 36 (and 20 to `#define` strings, which go to a print stub at
-  ECTS 0x15130EA8 that returns at once). The constant arguments are at most 88 on debug (92 records) and 51 on
-  ECTS (51 records). Most others are a boolean plus a constant (`sltiu`/`xori` then `addiu`), at most 0x22.
-- ECTS: `0x1F + x` and `0x1E - x` with x the byte at 0x800770F0, which starts as 0 and is only set to 1 or to
-  `1 - x`. The mode names (the counterpart of `gModeEntries[].nameText`, 10-byte records at 0x80091324): 13
-  records, the largest name 0x2F, so the icon is at most 0x30.
-- Not bounded yet: the roster bytes + 1 (ECTS 0x800771DC: 30 references, most of them through pointers), the
-  option-descriptor values (debug `negu`, `subu`; ECTS `subu $a1, $t4, $s5` at 0x151C8E54), the `+ 1` of
-  `hud_drawSinglePlayerHud` (ECTS 0x151D0F54, debug 0x151EE88C and 0x151EE900), the `gMenuListCategory + 0x42`
-  of debug, and the `.data` pointers to `"#"` (debug 0x80076290, 0x8007F0CC and `"#\f"` 0x80076060; ECTS
-  0x8008C49C and `"#\t"` 0x80083F98).
+**(d)**, about two days of reading for ECTS and more for debug. The first estimate, half a day, was too low.
 
-Then pass the bound as `iconIndexMax` (`protocensus.ts`) and repeat the reading in the test.
+**PARKED (2026-11-29).** The census bound stays 254 (`ICON_INDEX_MAX`), and no texture status changes. The work
+below stays in the code and the tests. Three things stop the rest:
+- A warm boot (the reset button) keeps the `.bss`: the init code clears it on a cold boot only. So the settings
+  and the menu state keep their last values, also from the middle of a function, and every bound that reads
+  `.bss` state holds from a cold boot only.
+- The invariant of the menu state, which the ECTS mode name and the language need. The match-score stores of
+  fn_151CB09C (one has an upper test only) and nine places where the menu state pointer leaves a function stop it.
+- The loader of the menu text (0x151CB938) is not checked: the file index, the size of the pointer table, and the
+  table entries after the strings of the file.
+
+The census of the prototypes proves little today ([textures.md](textures.md), "Load census of the prototypes").
+It needs a bound of the icon index of `text_drawQueue` from the prototype code. `node->icon` is a u8. So the census counts the
+`gHudIcons` records 0 to 254. The `.data` after the table (92 records on debug, 51 on ECTS), read as records,
+reaches most ids. Today 57 of 1039 unexplained debug textures and 48 of 990 ECTS ones are never loaded. With the
+index inside the table the numbers are 826 and 564.
+
+Done (2026-11-29, in code and tests. See [textures.md](textures.md), "The `#` calls"):
+- Every call of `text_print` and `text_printAt` is listed with its format (`test/iconargs.ts` `printCalls`,
+  `protocensus.ts` `hashCalls` and `variableFormats`). Debug has 52 `#` calls and ECTS 33, all with the format `"#"`.
+- The reading starts from the calls. Some `.data` words point at bytes that start with 0x23: debug 0x8005F48C,
+  0x8005F7C4 and 0x80063DA4, and ECTS 0x80072414 and 0x8006CE2C. Such a word can be a format only through one of
+  the formats that are not constants (open, below).
+- The 23 `#define` strings of ECTS are argument words of calls to one function (0x15130EA8). That function stores
+  its argument registers and returns. The test pins its seven instructions.
+- 41 debug and 26 ECTS arguments are a constant or a comparison plus a constant. The largest are 88 and 51. Both
+  are inside the tables.
+- `gPauseConfirm` (debug 0x80068D94, ECTS 0x800770F0) is 0 or 1, from every store to it.
+- `gRoster[i] + 1` (two calls for each ROM) is 1 to 4. Every store to the roster stores -2 to 3. The two loop
+  counters get their bound from the test of their loop. Each register that can carry a roster pointer out of a
+  function is not used there. Each call is behind a branch on the sign of the byte.
+- The slot counter + 1 of `hud_drawModeMenuOverlay` (one call for each ROM) is 1 to 4. The loop ends at the slot
+  count, a byte of the frame that is 2 or 4.
+- When every `hashCalls` entry has an interval and `iconOpen` is empty, `protoIconIndexMax` gives the bound to
+  the reachable set. Today it gives 254 on both ROMs. It does not look at `variableFormats` (below).
+- The value icon of the ECTS option menu (0x151C8E50) is 15 to 22 (cold boot) (2026-11-29). The test runs the ECTS
+  code (`test/mipsrun.ts`): the descriptor walk gives settings 9, 20 and 21 a value icon, and every store to the
+  settings keeps them in their range plus or minus one. The settings start as 0 after a cold boot, which is in that
+  range for the three; a warm boot keeps them (above). See [textures.md](textures.md), "The `#` calls". So 32 of
+  the 33 ECTS calls are bounded.
+
+Open on ECTS (one call and the formats). Both need one invariant of the menu state (0x800D0BA8, 0x90 bytes, behind
+the pointer 0x80077128). The test pins the stores named below and proves no bound from them.
+- **The mode name** (0x151C6088). The icon is `lh` of mode record `first + i` of the table at 0x80091324, or that
+  value + 1. `first` and the count come from a byte table of mode counts. The index of that table is
+  `displayedStop`, offset 0x2C of the menu state (0x800D0BA8, behind the pointer 0x80077128). The bound needs
+  `displayedStop` from 1 to 7 on that page. This is what the camera function (0x151CBB5C) does. It is read, not
+  pinned:
+  - The node count is 6 for `menu` (0x3E) 0, and 8 for other values.
+  - At its end it sets `displayedStop = currentStop`, adds 1 on one path, wraps up and down by the node count, and
+    maps the result through a byte table (0x80091200) for `menu` 1. So `displayedStop` is 0 to 7 for a
+    `currentStop` (0x2B) from -6 to 10.
+  - `currentStop` gets the constants 0, 4 and 5. The idle path subtracts 1 and wraps. The end of a step adds 1 with
+    no wrap (0x151CBD7C). A step runs while `stepSpeed`, the float at offset 4, is not 0, and its end sets
+    `stepSpeed` to 0. Only the idle path makes `stepSpeed` non-zero, before its wraps.
+  - So the proof needs an invariant over frames: `currentStop` is 0 to 8, and at most 7 while `stepSpeed` is not 0.
+    It also needs every store to offset 4 in other functions. It needs the indexed stores into the byte arrays
+    at 0x2E to 0x3D too, because an index of 4 reaches `menu`.
+  - `unexplainedEscapes` leaves nine escapes of the menu state pointer: two calls of 0x10006870 with the pointer in
+    `$a0`, and functions that return through the handler table at 0x80077140.
+  - Read since (2026-11-29): `displayedStop` 0 leaves the page at once, and 1 to 7 gives the mode records 0 to 12
+    (the counts at 0x80077234 are 1, 1, 1, 5, 1, 2, 2). The largest name is 47, and the name + 1 is 48. The proof
+    that is left is the invariant: `menu` is 0 or 1, `currentStop` is 0 to 8 and at most 7 while `stepSpeed` is not
+    0, so `displayedStop` is 0 to 7 (the byte table at 0x80091200 maps 0 to 7 to 0 to 7). Every store with a fixed
+    offset fits it: `currentStop` gets 0, 4, 5, - 1 with a wrap, + the node count, - the node count, and + 1 at the
+    end of a step; `stepSpeed` gets 0 or, in the idle path before its wraps, one of two constants.
+  - What stops the proof:
+    - Five stores of fn_151CB09C add to the scores of a match (bytes at 0x45 + i, shorts at 0x56 to 0x62 + 14 * i).
+      Four have an index that the code tests for 0 or more. The fifth (0x151CB2B4, 0x5E + 14 * j) uses the index
+      of its second argument in the player array (0x800B3DE8, 0x324 bytes each) and has an upper test only. With j
+      = -2 it reaches offsets 0x42 and 0x43. The one caller is 0x1505A9A4. The upper tests read the player counts
+      (0x800770E4, 0x800770E8), whose stores are not read.
+    - The stores of `save_updateMenuPages` with an index are in one loop over the four controllers. Pinned: the
+      counter starts at 0, gets + 1, and the loop goes on while it is not 4. Not pinned: that each round adds 1
+      exactly once, and that the second counter (the offset of the shorts, + 2 for each round) keeps step with it.
+    - Nine places where the pointer leaves a function. Two are `bzero` of the scores (0x56 for 0x38 bytes, 0x45
+      for 0x10 bytes). The others are a pointer left in `$a2` or `$a3` at a call, and functions that return with
+      the pointer in `$v0` to a caller that is found through the handler table at 0x80077140.
+    - The start. A cold boot clears the memory from 0x80017F90, so the menu state starts as 0. A warm boot clears
+      from 0x800DE630 only, and `save_initMenu` does not set `displayedStop` or the mode index. So after the reset
+      button the two bytes keep their last values, also from the middle of the camera function (where
+      `displayedStop` can be 8 or 9 for a moment). The camera function is called from 0x1511A89C, not from the
+      menu pages, so the order of the two in a frame is one more thing to read.
+- **The language** (`gSettings[10]`). Shown since (2026-11-29) by a run of the end of the option menu with every
+  mask of its two callers: the only stores that can change it are the steps of the option menu under its cursor
+  (0x800771CC), and the cursor that a call leaves is 0 to 21 and on an option of the mask. One caller passes
+  0x300200 or 0x308200 (0x151C4F08). The other (`save_updateOptionsPage`, 0x151C63CC) passes a word of the table at
+  0x800913EC, picked by byte 4 of the mode record of the mode index (offset 0x42 of the menu state). No mask has bit
+  10 for a mode index from -6 to 14. So the language stays 0 if the mode index stays in that range.
+  - The mode index has one store with a fixed offset (0x151C6014): the page cursor (offset 0x41) plus the first
+    mode of the stop. The page wraps the cursor by the count of the stop once, not to the count, so a cursor from
+    the stop with 5 modes can stay above the count of the next stop. With `displayedStop` 1 to 7 and the page
+    cursor 0 to 4 before the step, the mode index is 0 to 14 (on the last stop, whose first mode is 11, the cursor
+    is at most 3 after the wrap).
+  - It is not proven that the language can leave 0, and not proven that it cannot. What is left is the invariant
+    of the menu state above.
+- **The formats that are not constants** (11). Eight are entries of the two text pointer tables: the table at
+  0x800D0D40, and the 80 pointers at the address in 0x800D0C38. The loader 0x151CB938 fills them with pointers
+  into the menu text file of language `gSettings[10]`.
+  - The files of language 0 hold no 0x23 byte. Files 0 and 2 of languages 1 to 4 are packed twice in this ROM.
+    The game unpacks once, so it reads packed bytes as strings, and 0x23 bytes are among them. The test pins this.
+  - The saved record does not set the language. `save_readSettings` fills the settings with -1 on every path. The
+    test pins this.
+  - Still needed: the language (above). The file index that the loader gets (its two callers are 0x151CA264 and
+    0x151CA274; the index is its argument - 1, and for index 0 it also loads file 2). That no call uses a table
+    entry after the strings of the file: the loader stores one pointer for each string and does not clear the
+    rest, so a later entry keeps a pointer into a buffer that the loader freed. The loader has no test against the
+    size of the table either (152 words up to `gSettings`), and it takes 80 strings from file 2 with no test against
+    the end of the file. The three pointer variables: 0x800D0F28 and 0x800D0F04 are table entries 0x7A and 0x71,
+    and 0x800D1044 is the text entry buffer, whose writers are not read. Four more calls of the option menu pass a
+    table entry as the argument of a `%s` (0x151C8ED0, 0x151C8F10, 0x151C8F74, 0x151C8F94). Whether a `#` in such
+    a string takes an argument word is not read.
+
+Open on debug (six calls and the formats):
+- **The mode name** (0x151E2878). As on ECTS. The menu state is behind the pointer 0x80068DD0, and the instance is
+  at 0x800C1520. The debug camera function wraps `currentStop` immediately after the + 1 (0x151E8C28), as the US C
+  does.
+- **The option menu** (0x151E598C the label, 0x151E5A5C the value). The function has 710 of the 977
+  instructions of the US one. The ECTS test shows the way: run the walk and the stores (`test/mipsrun.ts`).
+- **`gMenuListCategory + 0x42`** (0x151E1B98). Its stores step it and wrap it: store, compare, store again. Each
+  needs a reading that follows the branch.
+- **`gTeamColorIds[i]` plus 0x4C or 0x59** (0x151E4068, 0x151E684C). The value is a copy from the team setup
+  record that the menu selection picks. The proof needs the selection: the cursor and the mode counts. It also
+  needs the order of the pages, because some modes have a negative team setup index. This call makes debug the
+  harder ROM.
+- **The formats that are not constants** (21). No menu text file of debug holds a 0x23 byte (pinned). Still
+  needed: the writers of the pointer tables, and the text entry buffer. The text box lines: three functions with
+  the US instructions print them, and the callers of the text box constructors supply them. The debug display at
+  0x1503FA64 formats into a buffer on the stack.
+
+The tools for the rest are in `test/iconargs.ts` (`valueReader`, `defReader`, `liveReader`),
+`test/statewriters.ts` (`stateWriters`, `unexplainedEscapes`) and `test/mipsrun.ts` (`Machine`: runs a block of
+the build's code on a chosen state). To close a ROM, first show that no format in `variableFormats` holds a `#`
+(`protoIconIndexMax` does not check them), then clear its `iconOpen` and fill the intervals in `hashCalls`. The
+census takes the bound from there.
 
 ### T7. The 10 US character texture-table entries
 **(d)**. 0x3B0, 0x792, 0x7B5, 0xC1D, 0x1006, 0x1109, 0x11F7, 0x1E25, 0x1E34 and 0x1E37 (EU: the same files at the EU
@@ -144,48 +259,66 @@ they stay uncounted.
 ### T8. Checks that are still loose (PR #77 re-review)
 - EU option menu: the per-option steps (EU 0x151E4428-0x151E443C, `$s0`/`$s7` at 0x151E43D8/43E0) are read but not pinned,
   and the fade value stored to 0x8B($sp) (from EU 0x800E0EB4 or `gSettings[sel]`) is not bounded.
-- `gSettings` range: the recompiled EU `save_validateSettings` clamps all 28 entries, and the EU settings screen stores
-  only to `gSettings[23, 24, 26, 27]`. Reading both would close the assumption on EU. On US it is a C reading that no
-  test shows (the US control skips the option menu).
-- `test/iconargs.ts` finds formats only through %hi/%lo pairs. US 0x80086E0C (in gPartSets) and 0x8008ABD4 (in
-  gAttachSpawnSlotLists), and their EU counterparts, are `.data` words that point at `"#"` strings. They look
-  coincidental, but no test rules out a format pointer held in `.data`. The header comment about indirect jumps is
-  out of date.
+- `gSettings` range, on EU: read and pinned (2026-11-29; [textures.md](textures.md), "The settings, read from the EU
+  code"). `save_validateSettings` resets every one of the 28 entries that is out of range (run on the EU code for
+  every byte value), the EU settings screen stores only to `gSettings[23, 24, 26, 27]`, and the four settings with
+  a value icon (9, 20, 21, 25) get no store with a fixed offset. Still not read: the option menu's steps of the
+  selected setting, the source of the copy in `save_initMenu`, the indexed stores of six functions into the objects
+  next to the settings (from 0x800E1030, and 0x800E1000 to 0x800E100F), and two places where a settings pointer
+  leaves a function (0x151DFD04, 0x151E6288). On US it is a C reading that no test shows (the US control skips the
+  option menu).
+- Format pointers held in `.data`: narrowed. `printCalls` (`test/iconargs.ts`) now lists every call of `text_print`
+  and `text_printAt` on US and EU and resolves the format from the call: it finds the same 53 and 59 `#` calls as
+  the reading from the strings, 40 calls with a constant format without a `#`, and 29 whose format is a word load
+  or a buffer on the stack. So US 0x80086E0C (in gPartSets) and 0x8008ABD4 (in gAttachSpawnSlotLists), and their EU
+  counterparts, can be a format only through one of those 29 loads. That each load reads a text table, a text box
+  line or the text entry buffer is a C reading; no test follows the loads.
 - The prototype menu test accepts the index registers by name (`$s1`, `$a1`). The range of `j` is not shown.
 - `drawsImagePanel(v) === p.imagePanel` compares a value with itself. It could check `p.hudSites` instead.
 
 ## Rendering
 
 ### R1. Level lights
-Mostly answered. The ten-nearest pick (`light_pickLights`), the light callbacks (`levellights.c:light_runCallback`:
-pulse, jitter, flicker, cycle, lightning, flash, colour animation follow) and the lab's sway lights
-(`level_setupLab`) are ported and run on the level clock; the world objects take the world pick, each actor its own
-pick, and the cutscene stage picks per actor ([runtime.md](runtime.md), "Lights"). The port takes the same ten lights
-as the game in all 16 level captures of `tools/fidelity`. The level views went from 19.9 to 9.6 in `L47-level` and
-from 19.1 to 8.6 in `L47-orbit` (`tools/fidelity/README.md`, "Run-time lights"). What is left:
+Mostly answered. The ten-nearest pick (`light_pickLights`), every light callback (`levellights.c:light_runCallback`:
+pulse, jitter, flicker, cycle, lightning, flash, colour animation follow, and the lights that hang under a world object
+or a lamp: 7, 17-19, 51-54, 73-75, 80-85), the lab's sway lights (`level_setupLab`), the disco ball zone (type 22),
+`light_setDaylight` (day or night: `RuntimeState.daylight`, day by default, a new game; the sky part is not ported) and
+the floor material's dimming of an actor's ambient (`light_getAmbientAt` arg5, for the actors whose update runs the
+floor probe) are ported and run on the level clock ([runtime.md](runtime.md), "Lights"). 176 of the 204
+US zone lights with a callback run an effect; the other 28 have an effect without an update, which an event starts.
+`level_setupThroneRoom` and `level_setupHarbour` make no point light (flare glows; a world object's work). The lab's
+models update before their lights in a frame (the C's object type order, and a `tools/dyntrace` run: answered). The
+fidelity `level` variant of the actor scenes takes the directional light from the game's camera (`Camera.CameraPitch`,
+`TrueCameraAngle` in the RAM copy): `L4-conker` 19.31 to 2.73, the `state` number; the mean of the nine actor scenes
+32.94 to 17.46 (`tools/fidelity/README.md`, "Run-time lights: the game's camera and the lights that follow"). What is
+left:
 
 - **(e)** Lights that effects make at random: in `LEVEL_W2_OUTSIDE_MOLEHOLE` the ground flashes of zone type 21
   (colour 255, 232, 178, radius 7) and the flak bursts of the type-19 zones (white, radius 70 to 100, 8 to 20
   frames); the gameplay lights (attachments, weapons, particles, the multiplayer player marker, cutscene tracks).
   And the ported effects draw from the game's random generator, but not at the moments of a captured session: a
   jitter or flicker light can be in another phase (`L47-level`: its flicker light is dark in the view at the
-  capture's frame and at its peak in the game's). A view cannot match one session's random moments; the evidence
-  is the `view` rows of `L4`, `L47` and `L54` (too dark by 1 to 9: `tools/fidelity/README.md`, "What is left").
-- **(d)** Callbacks not ported: 7 (hangs under world object 249), 17-19, 51-54 (lamp particles, swinging lamps),
-  73-75 and 80-85 (swing with a world object). 48 of the 204 US zone lights with a callback run no ported effect
-  (these and the callbacks without an update, which an event starts).
-  Also `level_setupThroneRoom`, `level_setupHarbour`, the disco ball zone (type 22), light events (switches,
-  flashes: event 0x33) and the floor material's ambient dimming (`light_getAmbientAt` arg5). About a day for the
-  swinging ones, which need the world objects' sway.
-- **(c)** The order of the light effects and the model particles' updates within a frame: the lab lights read the
-  sway the model has then. The viewer updates the model first. Next: a `tools/dyntrace` `L` run of `LEVEL_W2_LAB`
-  with entry probes on `effect_placeSwayLight` and `effect_updateSway` (tag `u903`, value `dyn_caller()`) gives
-  the order.
-- **(d)** An actor's directional light comes from the game's own camera (`light_easePlayerLight` reads
-  `Camera.CameraPitch` and `TrueCameraAngle`, eased 3 % a frame); the capture code does not move that camera, so
-  the fidelity `level` variant of the actor scenes, which takes the capture's camera, has another direction. With
-  the capture's direction the `level` lights give the numbers of `state` (`L4-conker` 2.76). Next: read the two
-  fields from the RAM copy in `scripts/fidelity/scenes.ts`. About 2 hours.
+  capture's frame and at its peak in the game's), and so can a lamp's swing or the disco ball's start rotation. A view
+  cannot match one session's random moments; the evidence is the `view` rows of `L4`, `L47` and `L54` (too dark by 1
+  to 9: `tools/fidelity/README.md`, "What is left").
+- **(e)** The directional light is eased 3 % a frame towards the camera: after a camera turn `gPlayerLightDirs` lags
+  behind it (`L12-actor2`, `L12-actor3`, `L1-actor1`, `L1-conker`; with the eased value of the RAM copy these rows are
+  within 0.4 of `state`). The viewer has no camera history and puts the light at rest.
+- **(d)** Light events: event 0x33 (the flash lights, callbacks 56 and 57), the switch events 0x17, 0x18 and 0x1F of
+  `light_handleEffectEvent`, `light_setGroupDisabled` from scripts, the swinging lamps' toggle (message 0x1E) and the
+  disco ball's spin presets (message 0x32). None falls out of the ports: they need the scripts and cutscenes that send
+  them.
+- **(d)** What the follow lights and the floor dimming take from gameplay: the ray test leaves out collision map 2
+  (the objects; `collision_castRayWorld` tests them after map 0) and takes the nearest hit of all of map 0 where the
+  routine stops at the first quadtree cell with a hit; the floor under a placement is map 0's (`collision_findFloorEx`
+  also tests the objects, with `gFloorQueryReach`, and an actor moves off its placement); which actors probe the floor
+  follows every update handler of `gActorUpdateHandlers` (`viewer/src/formats/level/floor.ts`); a `prop_sway` object (light callback 7) moves only while a view
+  draws it, which the viewer does not track. About half a day for map 2.
+- **(d)** `light_setDaylight`'s sky: `env_setSky` (4 by day, 6 or the stars at night) and the header's background
+  colour in the windmill, cog land, the dog fish, the barn outside, the bank entrance and the training level. The
+  assembled level builds the sky once from the header. About 2 hours.
+- **(d)** Local ambient and directional zones (types 15 and 24, `light_findZone`): not applied (no fidelity level has
+  one). About 2 hours.
 - **(e)** In the orbit captures `L1` and `L4` the port takes the same ten lights in another order (the capture code
   sets the camera inside `camera_buildViewMatrix`, so the game's pick probably reads `Camera.eye` and `target`).
   The microcode sums the lights, so the order changes nothing in the picture.
@@ -314,7 +447,7 @@ of motion fixes the heading convention; the eye-target vector fixes the pose's.
 - **(d)** `LevelHeader.unk4`, `pad20`, `pad22` and `CamPose.pad6` hold data that no US code reads. The debug and ECTS
   builds may read them; that needs their disassembly.
 - **(d)** Base record 4 of the single-player table (type 0x35, interaction state 2, removed 1, at the origin): which
-  task spawns it, and what model 0x35 is (`CHARACTER_TYPE` has no name for 53). Search the scripts for spawns of
+  task spawns it (the model is `MODEL_SKELETAL_HAND`, named by the maintainer from the explorer view). Search the scripts for spawns of
   type 0x35. About an hour.
 - **Answered:** `zone_isPointHiddenFromView` is ported (`viewer/src/formats/level/visibility.ts`, with the zone-tree
   leaf of the camera and the view bits of `gfx_copyLevelDlCulled`'s walk). The level view's "Zone culling" option hides
@@ -446,6 +579,7 @@ Answered by the triage, with the evidence in the doc named:
 | `drawtype` 5 | a projectile that only its part set draws; no `ModelDef` uses it | [models.md](models.md) |
 | Controllers 0x23 and 0x41 | aux-bus level of the channel's voices; inverted dry signal in surround | [audio.md](audio.md) |
 | `keyMax` bits 0x40/0x80, sound-effect velocities | never read | [audio.md](audio.md) |
+| The order of the lab's light effects and model particles in a frame (R1) | the models first: object type 25 before 53 in `effect_updateObjects`; a dyntrace run of `LEVEL_W2_LAB` agrees in 451 frames | [runtime.md](runtime.md) |
 
 Already answered elsewhere (the stale notes were removed): ECTS bank 06 is retail bank 05 ([cutscene.md](cutscene.md));
 the 0xBC escape's argument is drawn as a glyph by `text_drawString` and skipped by `text_measureString`

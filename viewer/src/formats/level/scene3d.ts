@@ -12,7 +12,7 @@ import { installN64Clip } from '../../render/n64clip.ts';
 import { buildScene, setMaterialLights, type BuiltScene, type FilterMode, type SceneLights } from '../../render/scene.ts';
 import type { PickCamera } from '../../runtime/pointlights.ts';
 import { levelLightFrame, type LevelLightFrame } from './lights3d.ts';
-import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, type RuntimeState } from '../../runtime/model.ts';
+import { initialRuntimeState, runtimeFrame, stepRuntime, variantFor, withDaylight, type RuntimeState } from '../../runtime/model.ts';
 import { collapseHiddenBones, mulSlots } from '../../runtime/attachments.ts';
 import { PartLoader, PartRig } from '../../render/parts.ts';
 import { bindMatrices } from '../../render/viewer.ts';
@@ -175,6 +175,8 @@ export class LevelContent {
   private render: { filter: FilterMode; lighting: boolean };
   private vis: LevelVisibility;
   private geometry?: { built: BuiltScene; model: DecodedModel; state?: RuntimeState; frame: number };
+  /** light_setDaylight at level start (RuntimeState.daylight): day by default, a new game. */
+  private daylight = true;
   private objectModels = new Map<string, { built: BuiltScene; model: DecodedModel }>();
   /** Posed character models by type, pose and collapsed bones (posedModel). */
   private characterModels = new Map<string, BuiltScene>();
@@ -248,7 +250,7 @@ export class LevelContent {
   setGeometry(model: DecodedModel) {
     const built = buildScene(model.mesh, model.images);
     built.setOptions(this.options());
-    const state = model.runtime ? initialRuntimeState(model.runtime) : undefined;
+    const state = model.runtime ? initialRuntimeState(model.runtime, { daylight: this.daylight }) : undefined;
     this.geometry = { built, model, state, frame: 0 };
     this.lightFor = undefined;
     applyRuntime(built, model, state);
@@ -517,11 +519,20 @@ export class LevelContent {
     if (!g?.model.runtime || !g.state) return;
     const rt = g.model.runtime;
     if (frame < g.frame) {
-      g.state = initialRuntimeState(rt);
+      g.state = initialRuntimeState(rt, { daylight: this.daylight });
       g.frame = 0;
     }
     if (frame === g.frame) return;
     for (; g.frame < frame; g.frame++) g.state = stepRuntime(rt, g.state);
+    applyRuntime(g.built, g.model, g.state);
+  }
+
+  /** Day or night (light_setDaylight): the ambient and the switched light group, on the running clock. */
+  setDaylight(day: boolean) {
+    this.daylight = day;
+    const g = this.geometry;
+    if (!g?.model.runtime || !g.state) return;
+    g.state = withDaylight(g.model.runtime, g.state, day);
     applyRuntime(g.built, g.model, g.state);
   }
 
@@ -847,6 +858,11 @@ export class LevelViewer {
 
   step() {
     this.content.step();
+    this.requestRender();
+  }
+
+  setDaylight(day: boolean) {
+    this.content.setDaylight(day);
     this.requestRender();
   }
 
