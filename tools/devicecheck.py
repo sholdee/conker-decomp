@@ -22,7 +22,9 @@ Preprocessor conditionals. A version conditional is an `#if` that tests VERSION 
 VERSION_EU`, `#if VERSION >= VERSION_US`), with its `#elif` and `#else` branches. A file that has one
 is read once for each version of include/version.h (VERSION_ECTS, VERSION_DEBUG, VERSION_US,
 VERSION_EU): each read takes the branches that the version compiles, so every branch of a version
-conditional is read (a branch that no version compiles is dead code and is not). A site counts once,
+conditional is read (a branch that no version compiles is dead code and is not). The test may span
+continuation lines; it is evaluated with C's rules, and a test that the checker cannot read (anything
+but integers, VERSION names, parentheses, !, comparisons, && and ||) fails the check. A site counts once,
 however many of the reads find it: a device in a branch is a device in the source, and a device on a
 line that all versions share is not counted four times. Of every other conditional only the first
 branch is read, except that the branch of an `#if 0` is skipped and its `#else` is read. Each read
@@ -164,16 +166,60 @@ def version_values(code_dir):
 
 
 def version_test(directive, word, version, values, where):
-    """Evaluate the condition of the version conditional `#if`/`#elif` directive for VERSION = version."""
-    expr = directive[len(word):]
-    expr = re.sub(r"\bVERSION_\w+\b", lambda m: str(values.get(m.group(0), 0)), expr)
-    expr = re.sub(r"\bVERSION\b", str(version), expr)
-    expr = expr.replace("&&", " and ").replace("||", " or ")
-    expr = re.sub(r"!(?!=)", " not ", expr)
-    if not re.fullmatch(r"[\s\d()<>=!]*(?:(?:and|or|not)[\s\d()<>=!]*)*", expr):
+    """Evaluate the condition of the version conditional `#if`/`#elif` directive for VERSION = version, as
+    the C preprocessor does: integers, VERSION and VERSION_<V> names (an unknown name is 0), parentheses,
+    `!`, the comparisons, `&&` and `||`, with C's precedence. Anything else fails the check."""
+    toks = re.findall(r"\d+|\w+|&&|\|\||[<>=!]=|[<>()!]|\S", directive[len(word):])
+    pos = 0
+
+    def fail():
         sys.exit(f"FAIL: {where}: cannot read the version conditional `#{directive}`; devicecheck.py reads "
-                 "only VERSION, VERSION_<V> names, integers, comparisons, &&, || and !.")
-    return bool(eval(expr))
+                 "only VERSION, VERSION_<V> names, integers, parentheses, !, comparisons, && and ||.")
+
+    def peek():
+        return toks[pos] if pos < len(toks) else None
+
+    def take():
+        nonlocal pos
+        pos += 1
+        return toks[pos - 1]
+
+    def unary():
+        t = take() if peek() is not None else fail()
+        if t == "!":
+            return int(not unary())
+        if t == "(":
+            v = binary(0)
+            if peek() != ")":
+                fail()
+            take()
+            return v
+        if t.isdigit():
+            return int(t)
+        if t == "VERSION":
+            return version
+        if re.fullmatch(r"VERSION_\w+", t):
+            return values.get(t, 0)
+        fail()
+
+    levels = (("||",), ("&&",), ("==", "!="), ("<", ">", "<=", ">="))
+    ops = {"||": lambda a, b: int(bool(a or b)), "&&": lambda a, b: int(bool(a and b)),
+           "==": lambda a, b: int(a == b), "!=": lambda a, b: int(a != b), "<": lambda a, b: int(a < b),
+           ">": lambda a, b: int(a > b), "<=": lambda a, b: int(a <= b), ">=": lambda a, b: int(a >= b)}
+
+    def binary(level):
+        if level == len(levels):
+            return unary()
+        v = binary(level + 1)
+        while peek() in levels[level]:
+            op = take()
+            v = ops[op](v, binary(level + 1))
+        return v
+
+    result = binary(0)
+    if pos != len(toks):
+        fail()
+    return bool(result)
 
 
 def preprocess(code, version=None, values=None, where=""):
@@ -701,7 +747,8 @@ def file_sites(path, rel, values):
     file has a version conditional, each site once."""
     text = path.read_text(encoding="latin-1")
     stripped = strip(text)
-    versioned = any(VERSION_TEST.match(m.group(1)) for m in re.finditer(r"^[ \t]*#[ \t]*(.*)$", stripped[0], re.M))
+    joined = stripped[0].replace("\\\n", " ")  # a directive's continuation lines
+    versioned = any(VERSION_TEST.match(m.group(1)) for m in re.finditer(r"^[ \t]*#[ \t]*(.*)$", joined, re.M))
     found = {}
     for version in sorted(set(values.values())) if versioned else (None,):
         for cls, ln, key in Source(rel, text, stripped, version, values).sites():
