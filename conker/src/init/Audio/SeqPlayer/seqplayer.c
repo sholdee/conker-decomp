@@ -1,6 +1,8 @@
 #include <ultra64.h>
 #include <n_libaudio.h>
 
+#include "version.h"
+
 #define NUM_SEQ_PLAYERS 3
 #define NUM_SEQUENCES   150
 
@@ -47,7 +49,11 @@ void audio_init(void) {
     driverConfig.heap = &gAudioHeap;
     deviceConfig.frequency = 22020;
     deviceConfig.framesPerField = 1;
+#if VERSION == VERSION_EU
+    deviceConfig.maxACMDSize = 0xBB0;
+#else
     deviceConfig.maxACMDSize = 0xC00;
+#endif
     driverConfig.waveRom = rom_findPath(0, 2, 0x17, 2);
     audio_createAudioMgr(&driverConfig, 12, &deviceConfig);
 
@@ -134,10 +140,14 @@ void audio_unmuteChannel(u8 player, s32 chan) {
     audio_unmuteCspChannel(gSeqPlayers[player], chan);
 }
 
-/* Fade a channel to `volume`; `time` is scaled by 10/60 and clamped to 1..127 (0 if not positive). */
+/* Fade a channel to `volume`; `time` is scaled by 10/60 (EU: 10/50) and clamped to 1..127 (0 if not positive). */
 void audio_fadeChannelVolume(u8 player, u8 chan, u8 volume, s32 time) {
     if (time > 0) {
+#if VERSION == VERSION_EU
+        time = (time * 10) / 50; /* frames to tenths of a second at PAL's 50 Hz, presumably */
+#else
         time = (time * 10) / 60;
+#endif
         if (time == 0) {
             time = 1;
         } else if (time >= 128) {

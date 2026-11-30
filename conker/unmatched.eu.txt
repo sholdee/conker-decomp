@@ -7,14 +7,10 @@ game/Actor/Movement/movement
 game/Anim/AnimPlayback/animplayback
 game/Anim/IdleAnim/idleanim
 game/Attach/Attachment/attachment
-game/Audio/Mp3Player/mp3player
-game/Audio/ObjectSound/objectsound
 game/Beam/BoltRain/boltrain
 game/Collision/HitSphere/hitsphere
 game/Collision/Spawn/spawn
-game/Cont/PadRead/padread
 game/Cutscene/SeqEvents/seqevents
-game/Game/MainLoop/mainloop
 game/Particle/ActorEmitter/actoremitter
 game/Particle/AnchorEmitter/anchoremitter
 game/Particle/MoveHitBurst/movehitburst
@@ -24,12 +20,6 @@ game/Path/PathGraph/pathgraph
 game/Script/CutsceneCmd/cutscenecmd
 game/Script/MiscCmd/misccmd
 game/Swarm/SwarmCentre/swarmcentre
-init/Audio/AdpcmLoad/adpcmload
-init/Audio/AudioMgr/audiomgr
-init/Audio/SeqPlayer/seqplayer
 init/Boot/BootMain/bootmain
-init/Boot/ScreenInit/screeninit
 init/Sched/SchedInit/schedinit
 init/Sched/Scheduler/scheduler
-libultra/audio/n_synthesizer
-libultra/io/leointerrupt

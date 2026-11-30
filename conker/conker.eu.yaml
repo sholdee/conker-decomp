@@ -261,7 +261,7 @@ segments:
       - [0x2C270, .rodata, init/Libc/Xldtob/xldtob]
       - [0x2C2D0, .rodata, init/Libc/Xprintf/xprintf]
       - [0x2C3D0, .rodata, init/Os/DevMgr/devmgr]
-      - [0x2C3F0, rodata]  # 0x10 bytes that no US object has
+      - [0x2C3F0, .rodata, init/Boot/ScreenInit/screeninit]
       - [0x2C400, .rodata, init/Sched/Scheduler/scheduler]
       - [0x2C420, .rodata, init/Boot/Inflate/inflateblock]
       - [0x2C510, .rodata, init/Boot/Exception/exceptasm]

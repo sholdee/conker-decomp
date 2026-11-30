@@ -7,6 +7,9 @@
 #ifndef VI_CTRL_ANTIALIAS_MODE_1
 #define VI_CTRL_ANTIALIAS_MODE_1 0x00100 /* Bit [9:8] anti-alias mode 1: resample only */
 #endif
+#ifndef VI_CTRL_ANTIALIAS_MODE_2
+#define VI_CTRL_ANTIALIAS_MODE_2 0x00200 /* Bit [9:8] anti-alias mode 2: resample only, no anti-aliasing */
+#endif
 #ifndef VI_CTRL_PIXEL_ADV_3
 #define VI_CTRL_PIXEL_ADV_3 0x03000
 #endif

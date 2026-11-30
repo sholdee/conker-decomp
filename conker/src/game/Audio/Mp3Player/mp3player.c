@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include <n_libaudio.h>
 #include "structs.h"
+#include "version.h"
 
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
 u8 D_800E0D30[0x50]; /* not referenced */
@@ -208,6 +209,9 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
             } else {
                 gStreamVoice.playState = 1;
                 gStreamVoice.em_first = 1;
+#if VERSION == VERSION_EU
+                gStreamVoice.unk25 = 1;
+#endif
                 gStreamVoice.pcm = 0;
                 gStreamVoice.pcmCount = 0;
                 gStreamVoice.pcmPos = 0;
@@ -317,6 +321,10 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                 _a->words.w0 = 0x020007C0;
                 _a->words.w1 = 0x2E0;
             }
+#if VERSION == VERSION_EU
+            /* EU skips the filter and the envmixer for one frame after mp3_open succeeds (unk25 is set above) */
+            if (gStreamVoice.unk25 == 0) {
+#endif
             if (gStreamVoice.fgain > 0) {
                 if (gStreamVoice.first != 0) {
                     audio_updateLowPassCoefs((LowPass *)&gStreamVoice.fc, 22020.0f);
@@ -376,6 +384,11 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
             if (gStreamVoice.em_delta > gStreamVoice.em_segEnd) {
                 gStreamVoice.em_delta = gStreamVoice.em_segEnd;
             }
+#if VERSION == VERSION_EU
+            } else {
+                gStreamVoice.unk25 = 0;
+            }
+#endif
         }
     } else if ((gStreamVoice.playState == 3) && (level != 0x35)) {
         if (gMp3TablesLoaded != 0) {

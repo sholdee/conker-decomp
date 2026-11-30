@@ -62,6 +62,10 @@ void func_eu_10003C10(s32 arg0, s32 arg1, f32 arg2, f32 arg3);
 void boot_clearFramebuffers(s32 red, s32 green, s32 blue);
 extern f32 gScreenScaleX; // screen width / 292
 extern f32 gScreenScaleY; // screen height / 216
+#if VERSION == VERSION_EU
+extern OSViMode gViModePal;
+void func_eu_10003C10(s32 x, s32 y, f32 scaleX, f32 scaleY);
+#endif
 
 /* init/Boot/Paging/pagesetup.s: TLB paging of the game code (virtual 0x15000000) */
 void boot_initPaging(s32 pageCount);

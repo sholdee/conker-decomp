@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /* This file's .bss, defined in address order before the headers that declare the globals: IDO
  * lays out .bss in the order it first sees each name, and that order also depends on how many types and
@@ -38,7 +39,9 @@ OSMesg gSiMesg;              // the message received from gSiMesgQueue
 #include "conker/sched.h"
 
 u8 gPlayerChannels[4] = { 0, 1, 2, 3 }; // the controller channel of each player; 4 or more: none
+#if VERSION < VERSION_EU /* EU defines it in the .data of init/Boot/BootMain/bootmain (still asm in EU) */
 u8 gContReadDone = 1;                 // a controller read has finished: cont_startReadTimer arms the timer for the next
+#endif
 static u8 gEepromProbeResult = 3;          // the EEPROM probe result (2: a 16K EEPROM); 3 until the first probe
 
 /* After each controller read (cont_readPads sets gContReadDone), arms a one-shot timer of

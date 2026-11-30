@@ -1,5 +1,7 @@
 #include <ultra64.h>
 
+#include "version.h"
+
 /*
  * Audio manager: synthesis driver setup, the audio thread, the sample DMA cache
  * (after the SDK's audiomgr.c) and Conker's sound bank loader.
@@ -214,7 +216,11 @@ void audio_createAudioMgr(SynDriverConfig *config, OSPri priority, AudioMgrConfi
     config->bankAddRef = audio_bankAddRef;
     config->bankRelease = audio_bankRelease;
 
+#if VERSION == VERSION_EU
+    fsize = (f32)amConfig->framesPerField * config->outputRate / 25.0f; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
     fsize = (f32)amConfig->framesPerField * config->outputRate / 30.0f;
+#endif
     gFrameSamples = (s32)fsize;
     if (gFrameSamples < fsize) {
         gFrameSamples++;
