@@ -11,7 +11,6 @@ game/Collision/Spawn/spawn
 game/Cutscene/SeqEvents/seqevents
 game/Particle/AnchorEmitter/anchoremitter
 game/Particle/SideDust/sidedust
-game/Path/PathGraph/pathgraph
 game/Script/MiscCmd/misccmd
 init/Boot/BootMain/bootmain
 init/Sched/SchedInit/schedinit

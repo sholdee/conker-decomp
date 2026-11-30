@@ -1,13 +1,20 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /* This file's .bss, defined before the headers declare the globals: IDO lays out .bss in the order
- * it first sees each name (see init/Sched/SchedInit/schedinit.c). */
+ * it first sees each name (see init/Sched/SchedInit/schedinit.c). EU defines gPathBandLayers first:
+ * its .bss starts with it. */
+#if VERSION == VERSION_EU
+static u8 gPathBandLayers[6];   /* layer index of each used band */
+#endif
 PathNode *gPathNodes; // the level path graph nodes (path_load)
 s32 gPathDistance;       // distance to the node found by path_findNearestNode, route length of path_search
 static u8 gPathBandCount;      /* number of used height bands */
 static f32 gPathBandTops[7];  /* upper y bound of each used band */
+#if VERSION != VERSION_EU
 static u8 gPathBandLayers[6];   /* layer index of each used band */
+#endif
 
 #include <math.h>
 #include "conker/mp.h"
