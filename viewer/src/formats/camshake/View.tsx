@@ -97,6 +97,7 @@ export default function CamShakeView({ decoded }: ViewProps<CamShake>) {
         <span>
           <b>{v.frames.length}</b> frames (gCameraShakeLengths)
         </span>
+        <span>{v.startedBy?.length ? `started by ${v.startedBy.join('; ')}` : 'no code starts this table'}</span>
       </div>
       <Card
         title="Per-frame deltas"

@@ -398,7 +398,8 @@ function decodeMenu(outer: Uint8Array, a: Asset, ex: Explorer) {
   if (b.length && b[0] === 0) warnings.push('string 0 is empty (the file starts with a NUL)');
   const gameReads = file === 2 && ex.version.id !== 'ects' ? 80 : undefined;
   if (gameReads && strings.length < gameReads)
-    warnings.push(`save_loadTextBank indexes ${gameReads} strings here but the file has ${strings.length}; the rest point past it`);
+    // src: frontend.c:save_updateListPage draws at most string 70 (1 + the D_800AB804 counts before category 8, + 3).
+    warnings.push(`save_loadTextBank indexes ${gameReads} strings here but the file has ${strings.length}; the rest point past it (save_updateListPage never draws past string 70)`);
   const credits = file === 3 && ex.version.id !== 'ects';
   return {
     value: {

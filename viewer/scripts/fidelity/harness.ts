@@ -14,9 +14,14 @@ import { applyRuntimeFrame } from '../../src/formats/model/applyframe.ts';
 import type { DecodedModel } from '../../src/formats/model/common.ts';
 import { decodeCharacterModel } from '../../src/formats/model/index.ts';
 import type { DlColor } from '../../src/n64/dl.ts';
+import { installN64Clip } from '../../src/render/n64clip.ts';
 import { buildScene, type FilterMode } from '../../src/render/scene.ts';
-import { initialRuntimeState, runtimeFrame } from '../../src/runtime/model.ts';
+import { levelLightFrame } from '../../src/formats/level/lights3d.ts';
+import type { LevelScene } from '../../src/formats/level/types.ts';
+import { initialRuntimeState, runtimeFrame, stepRuntime } from '../../src/runtime/model.ts';
 import { withRenderModeTable } from '../../src/runtime/rendermode.ts';
+import { texScrollClock } from '../../src/runtime/scroll.ts';
+import { LevelContent, levelModelJobs } from '../../src/formats/level/scene3d.ts';
 
 export interface SceneSpec {
   /** Explorer asset id: t/4/<level> (level geometry) or t/1/<character type> (character model). */
@@ -33,6 +38,20 @@ export interface SceneSpec {
   scissor?: { ulx: number; uly: number; lrx: number; lry: number };
   /** Character models: the bone matrices of the capture, by matrix slot (model to world). */
   pose?: (number[] | null)[];
+  /**
+   * The level clock of the capture. `frames`: game frames since the level start (the capture's frame count); the
+   * run-time state is stepped that far before the render (light effects, texture scrolls, level texture binds), two
+   * ticks a frame. `tileSizes`: the frame's G_SETTILESIZE commands (uls, ult, lrs, lrt); with them the texture
+   * scrolls take the tick count nearest to `frames * 2` at which they give these tile sizes
+   * (runtime/scroll.ts:texScrollClock). Default: frame 0.
+   */
+  clock?: { frames: number; tileSizes?: number[][] };
+  /**
+   * A character model lit as the assembled level lights it (formats/level/lights3d.ts): the level's actor ambient and
+   * directional colour and the point lights light_pickLights gives the level's placement of this character type that
+   * is nearest to `pos` (the captured actor), with the level clock at `clock.frames` and the capture's camera.
+   */
+  placement?: { level: number; type: number; pos: number[]; player: boolean };
   /** Parts to show. Default: the parts the view shows when it opens. */
   parts?: number[];
   /** Injected state. Absent fields keep what the view shows by default. */
@@ -64,6 +83,10 @@ export interface SceneSpec {
   minLevel?: number;
   /** Moves the image by a part of a pixel (x to the right, y down), to test the pixel grid. */
   pixelOffset?: [number, number];
+  /** False: without the clipped pass (render/n64clip.ts), as the renderer was before it. Default: with it, as the views. */
+  clip?: boolean;
+  /** False: the combiner, the texture filter and the blender with real numbers instead of the RDP's bytes. */
+  rdpMath?: boolean;
 }
 
 export interface SceneResult {
@@ -73,6 +96,8 @@ export interface SceneResult {
   ids: string;
   materials: { combine: [number, number]; otherModeH: number; otherModeL: number; geometryMode: number; renderMode: number; textures: number; triangles: number }[];
   warnings: string[];
+  /** The tick count the texture scrolls took (SceneSpec.clock.tileSizes). */
+  clockTicks?: number;
 }
 
 let ex: Explorer | undefined;
@@ -112,10 +137,31 @@ async function decode(spec: SceneSpec): Promise<DecodedModel> {
 async function render(spec: SceneSpec): Promise<SceneResult> {
   const v = await decode(spec);
   const warnings: string[] = [];
+  let clockTicks: number | undefined;
   let materials = v.mesh.materials;
   const rt0 = v.runtime;
-  const s0 = rt0 ? initialRuntimeState(rt0) : undefined;
-  const frame = rt0 && s0 ? runtimeFrame(rt0, s0) : undefined;
+  // The level clock: the run-time state stepped `frames` game frames (light effects, level texture binds, the face).
+  let s0 = rt0 ? initialRuntimeState(rt0) : undefined;
+  if (rt0 && s0) for (let k = 0; k < (spec.clock?.frames ?? 0); k++) s0 = stepRuntime(rt0, s0);
+  // The texture scrolls: with the frame's tile sizes, the tick count nearest to two ticks a frame at which they give
+  // these tile sizes (the game's ticks per frame vary; the scrolls show the ticks it really counted).
+  if (rt0 && s0 && spec.clock?.tileSizes) {
+    const rect = (r: number[]) => ({ uls: r[0], ult: r[1], lrs: r[2], lrt: r[3] });
+    const scrolled = rt0.scrolls.filter((t) => t.kind === 'texScroll');
+    const fileRects = v.mesh.materials.flatMap((m) => m.tiles.map((t) => ({ uls: t.uls, ult: t.ult, lrs: t.lrs, lrt: t.lrt })));
+    const ticks = texScrollClock(scrolled, fileRects, spec.clock.tileSizes.map(rect), spec.clock.frames * 2);
+    clockTicks = ticks;
+    // (runtimeFrame takes the scroll phase from frame * frameTicks)
+    if (ticks !== undefined) s0 = { ...s0, frame: ticks, frameTicks: 1 };
+    else if (scrolled.length) warnings.push('clock: no tick count gives the tile sizes of the frame');
+  }
+  // The camera as light_pickLights reads it: the eye and a point ahead of it, from the game's view matrix (an N64
+  // matrix is the column-major array of its transpose: the inverse's translation is the eye, its third row the
+  // direction behind the camera).
+  const viewInv = new THREE.Matrix4().fromArray(spec.view).invert().elements;
+  const eye: [number, number, number] = [viewInv[12], viewInv[13], viewInv[14]];
+  const camera = { eye, target: [eye[0] - viewInv[8] * 1000, eye[1] - viewInv[9] * 1000, eye[2] - viewInv[10] * 1000] as [number, number, number] };
+  const frame = rt0 && s0 ? runtimeFrame(rt0, s0, { camera }) : undefined;
   const table = spec.renderModeTable ?? frame?.renderModeTable;
   if (table && table !== rt0?.renderModes.initial) materials = withRenderModeTable(materials, table);
   const gm = spec.geometryModeSet;
@@ -126,7 +172,31 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
   // (optional calls: the baseline of results-baseline.tsv is the renderer before it had them)
   built.setLodScale?.(spec.ss);
   if (spec.minLevel !== undefined) for (const m of built.materials) m.uniforms.uMinLevel.value = spec.minLevel;
+  if (spec.rdpMath === false) for (const m of built.materials) m.uniforms.uRdpMath.value = 0;
   if (frame) applyRuntimeFrame(built, v, frame, 'game');
+  if (spec.placement) {
+    const pl = spec.placement;
+    const scene = (await ex!.decode(ex!.asset(`lvl/${pl.level}`)!)).value as LevelScene;
+    const geo = (await ex!.decode(ex!.asset(`t/4/${pl.level}`)!)).value as DecodedModel;
+    let gs = geo.runtime ? initialRuntimeState(geo.runtime) : undefined;
+    if (geo.runtime && gs) for (let k = 0; k < (spec.clock?.frames ?? 0); k++) gs = stepRuntime(geo.runtime, gs);
+    const d2 = (c: LevelScene['characters'][number]) => (c.pos[0] - pl.pos[0]) ** 2 + (c.pos[1] - pl.pos[1]) ** 2 + (c.pos[2] - pl.pos[2]) ** 2;
+    let best = -1;
+    scene.characters.forEach((c, i) => {
+      if (c.type === pl.type && !c.skipped && (best < 0 || d2(c) < d2(scene.characters[best]))) best = i;
+    });
+    // The player: the scene places player 1 with the level's player type; the game may draw it with another model
+    // of the same character (Conker's model 1).
+    if (best < 0 && pl.player) best = scene.characters.findIndex((c) => c.player === 1);
+    if (best < 0) warnings.push(`no placement of type ${pl.type} in level ${pl.level}`);
+    else {
+      warnings.push(`placement ${best} (record ${scene.characters[best].record}), ${Math.sqrt(d2(scene.characters[best])).toFixed(0)} units from the captured actor`);
+      const l = levelLightFrame(scene, geo.runtime, gs, camera).character(best);
+      const c255 = (c: number[]) => c.map((x) => Math.round(x * 255)).join(',');
+      warnings.push(`ambient ${c255(l.ambient)} directional ${c255(l.color)} points ${(l.points ?? []).map((p) => `r${p.radius} ${c255(p.color)}`).join(' ')}`);
+      built.setLights(l);
+    }
+  }
 
   // The camera: the game's matrices as they are. An N64 matrix (row vectors, row-major) has the same 16
   // numbers in the same order as the column-major array of its transpose, which is what three.js takes.
@@ -192,6 +262,9 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
 
   const scene = new THREE.Scene();
   scene.add(built.root);
+  // as the views do: the triangles that the microcode's clipper cuts are drawn as its fans
+  const clip = installN64Clip(scene);
+  clip.enabled = spec.clip ?? true;
   r.setClearColor(0x000000, 0);
   const clearAll = () => {
     // clear the whole target, then draw inside the game's scissor rectangle only
@@ -230,9 +303,12 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
     g.mesh.material = im;
   }
   clearAll();
+  // (the identity materials draw every triangle whole)
+  clip.enabled = false;
   r.render(scene, cam);
   r.autoClear = true;
   const ids = readPixels(r, target, W, H);
+  clip.dispose();
   built.groups.forEach((g, i) => (g.mesh.material = saved[i]));
   for (const m of idMaterials) m.dispose();
   r.setRenderTarget(null);
@@ -254,10 +330,128 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
       triangles: tris.get(i) ?? 0,
     })),
     warnings,
+    clockTicks,
   };
 }
 
-const api = { load, render };
+/** An assembled level scene (lvl/<level>) drawn through LevelContent, the level view's own content and culling. */
+export interface LevelSpec extends Omit<SceneSpec, 'asset' | 'pose' | 'parts'> {
+  level: number;
+  /** LevelContent.cull's options: the game's draw distances and frustum test, and the zone culling. */
+  drawDistance: boolean;
+  zoneCulling: boolean;
+  /** Draw the characters spawned at load too (in the level view's pose). */
+  characters: boolean;
+}
+
+export interface LevelResult {
+  /** (width * ss) x (height * ss): B = 1 level mesh, 2 object, 3 character; R, G = its index + 1 (low, high). */
+  ids: string;
+  /** db_Object_array indices of the objects left visible by the culling. */
+  objects: number[];
+  /** The fields of view the culling took from the projection (degrees). */
+  fov: [number, number] | null;
+}
+
+// The level view's content (scene3d.ts: LevelContent) with its own culling (visibility.ts), from the capture's
+// camera. Only the identity pass is drawn: which level mesh, object or character is nearest at each sample.
+async function renderLevel(spec: LevelSpec): Promise<LevelResult> {
+  if (!ex) throw new Error('no ROM loaded');
+  const a = ex.asset(`lvl/${spec.level}`);
+  if (!a) throw new Error(`no asset lvl/${spec.level}`);
+  const v = (await ex.decode(a)).value as LevelScene;
+  const content = new LevelContent(v, { filter: 'n64', lighting: true }, {
+    geometry: true, objects: true, characters: spec.characters, parts: false, object: (o) => o.drawn, character: (c) => c.atLoad,
+  });
+  for (const j of levelModelJobs(v, content, { characters: spec.characters })) {
+    const m = ex.asset(j.id);
+    if (m) j.add((await ex.decode(m)).value as DecodedModel);
+  }
+  const cam = new THREE.Camera();
+  cam.matrixAutoUpdate = false;
+  cam.matrixWorldAutoUpdate = false;
+  cam.projectionMatrix.fromArray(spec.proj);
+  cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  cam.matrixWorldInverse.fromArray(spec.view);
+  cam.matrixWorld.copy(cam.matrixWorldInverse).invert();
+  content.cull(cam, { drawDistance: spec.drawDistance, budget: Infinity, zoneCulling: spec.zoneCulling });
+  const p = cam.projectionMatrix.elements;
+  const fov: [number, number] | null = content.viewCameraOf(cam) ? [(Math.atan(-p[11] / p[0]) * 360) / Math.PI, (Math.atan(-p[11] / p[5]) * 360) / Math.PI] : null;
+
+  const W = spec.width * spec.ss;
+  const H = spec.height * spec.ss;
+  renderer ??= new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+  const r = renderer;
+  r.setPixelRatio(1);
+  r.outputColorSpace = THREE.LinearSRGBColorSpace;
+  const target = new THREE.WebGLRenderTarget(W, H, { samples: 0, colorSpace: THREE.NoColorSpace, depthBuffer: true });
+  const vs = spec.viewport.scale;
+  const vt = spec.viewport.trans;
+  const left = (vt[0] - vs[0]) / 4 + (spec.pixelOffset?.[0] ?? 0);
+  const top = (vt[1] - vs[1]) / 4 + (spec.pixelOffset?.[1] ?? 0);
+  target.viewport.set(left * spec.ss, (spec.height - top - (vs[1] * 2) / 4) * spec.ss, ((vs[0] * 2) / 4) * spec.ss, ((vs[1] * 2) / 4) * spec.ss);
+  const sc = spec.scissor ?? { ulx: 0, uly: 0, lrx: spec.width, lry: spec.height };
+  target.scissor.set(sc.ulx * spec.ss, (spec.height - sc.lry) * spec.ss, (sc.lrx - sc.ulx) * spec.ss, (sc.lry - sc.uly) * spec.ss);
+
+  // The identity materials. Surfaces that write no depth are left out: the game's mask is its Z buffer.
+  const objects = new Set<number>();
+  const made: THREE.Material[] = [];
+  const restore: [THREE.Mesh, THREE.Material | THREE.Material[], boolean][] = [];
+  content.root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const pick = m.userData.pick as { kind: string; index: number } | undefined;
+    const mat = m.material as THREE.Material;
+    restore.push([m, m.material, m.visible]);
+    if (!pick || !mat || !mat.depthWrite || !(mat as THREE.Material).visible) {
+      m.visible = false;
+      return;
+    }
+    const kind = pick.kind === 'mesh' ? 1 : pick.kind === 'object' ? 2 : 3;
+    const id = pick.kind === 'mesh' ? 1 : pick.index + 1;
+    if (kind === 2 && m.visible) objects.add(pick.index);
+    const im = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'precision highp float; uniform vec3 uId; out vec4 fragColor; void main() { fragColor = vec4(uId, 1.0); }',
+      uniforms: { uId: { value: new THREE.Vector3((id & 0xff) / 255, (id >> 8) / 255, kind / 255) } },
+      side: mat.side,
+      depthTest: true,
+      depthWrite: true,
+      polygonOffset: mat.polygonOffset,
+      polygonOffsetFactor: mat.polygonOffsetFactor,
+      polygonOffsetUnits: mat.polygonOffsetUnits,
+      blending: THREE.NoBlending,
+    });
+    made.push(im);
+    m.material = im;
+    m.frustumCulled = false;
+  });
+  const scene = new THREE.Scene();
+  scene.add(content.root);
+  r.setClearColor(0x000000, 0);
+  target.scissorTest = false;
+  r.setRenderTarget(target);
+  r.clear();
+  target.scissorTest = true;
+  r.setRenderTarget(null);
+  r.setRenderTarget(target);
+  r.autoClear = false;
+  r.render(scene, cam);
+  r.autoClear = true;
+  const ids = readPixels(r, target, W, H);
+  r.setRenderTarget(null);
+  target.dispose();
+  for (const [m, mat, vis] of restore) {
+    m.material = mat;
+    m.visible = vis;
+  }
+  for (const m of made) m.dispose();
+  content.dispose();
+  return { ids: b64(ids), objects: [...objects].sort((x, y) => x - y), fov };
+}
+
+const api = { load, render, renderLevel };
 declare global {
   interface Window {
     fidelity: typeof api;

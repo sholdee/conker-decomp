@@ -16,13 +16,15 @@ import type { ViewProps } from '../../ui/views.ts';
 import type { DecodedModel } from './common.ts';
 import { initialRuntimeState, runtimeFrame, stepRuntime, type ModelRuntime, type RuntimeFrame, type RuntimeState } from '../../runtime/model.ts';
 import { withRenderModeTable } from '../../runtime/rendermode.ts';
-import { applyRuntimeFrame } from './applyframe.ts';
+import { applyRuntimeFrame, pickCamera } from './applyframe.ts';
+import type { PickCamera } from '../../runtime/pointlights.ts';
 import { RuntimePanel, type LightMode } from './RuntimePanel.tsx';
 import { AnimList, AnimTransport, linkedAnim } from './AnimPlayer.tsx';
+import { PartsPanel } from './PartsPanel.tsx';
 
 /** Pushes a run-time frame into the viewport: slot textures, tile offsets, colours and lights. */
 function applyFrame(viewer: ModelViewer, v: DecodedModel, f: RuntimeFrame, lightMode: LightMode) {
-  applyRuntimeFrame(viewer.built, v, f, lightMode);
+  applyRuntimeFrame(viewer.built, v, f, lightMode, (l) => viewer.setLights(l));
   viewer.requestRender();
 }
 
@@ -200,7 +202,16 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
   const [playing, setPlaying] = useState(false);
   const [lightMode, setLightMode] = useState<LightMode>('game');
   const builtTable = useRef('');
-  const frame = useMemo(() => (rt && rs ? runtimeFrame(rt, rs) : undefined), [rt, rs]);
+  // A level file picks its point lights from the camera (light_pickLights: the ten nearest to the point 1000 units
+  // ahead of the eye), so the lights follow the camera.
+  const [pickCam, setPickCam] = useState<PickCamera | undefined>();
+  useEffect(() => {
+    if (!rig || rt?.draw !== 'level') return setPickCam(undefined);
+    const update = () => setPickCam(pickCamera(rig.camera));
+    update();
+    return rig.onChange(update);
+  }, [rig, rt]);
+  const frame = useMemo(() => (rt && rs ? runtimeFrame(rt, rs, { camera: pickCam }) : undefined), [rt, rs, pickCam]);
   const animated = !!rt && (rt.scrolls.some((t) => t.kind !== 'look') || !!rt.level || !!rt.face);
 
   // face_showEyeParts: the lady cogs show their eye state as parts 1-6.
@@ -366,6 +377,10 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
             ))}
         </div>
         <div class="mv-scroll">
+          {/* Always mounted: its rig draws the parts whatever tab is open. */}
+          {v.kind === 'character' && props.asset.path && (
+            <PartsPanel v={v} type={props.asset.path[1]} client={props.client} assetId={props.asset.id} viewer={() => viewer.current} ready={rig} open={props.open} visible={tab === 'parts'} />
+          )}
           {tab === 'parts' && (
             <>
               {v.parts.map((p) => (

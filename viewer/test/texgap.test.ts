@@ -9,7 +9,7 @@ import { rangeBytes } from '../src/core/bytes.ts';
 import type { DlImage, DlTile } from '../src/n64/dl.ts';
 import { FMT, SIZ, SIZ_BITS } from '../src/n64/texels.ts';
 import { walkTextureState, type TileUse } from '../src/n64/texwalk.ts';
-import { dlEvidence, describeInfo, EVIDENCE_RANKS, imageReading, infoBytes, textureIndex } from '../src/formats/texture/texinfo.ts';
+import { dlEvidence, describeInfo, EVIDENCE_RANKS, imageReading, infoBytes, textureIndex, WEAK_KINDS } from '../src/formats/texture/texinfo.ts';
 import { findHudIcons, findPlaceValues, hudSpriteDraws } from '../src/formats/texture/hudtex.ts';
 import { sprite2dTiles } from '../src/formats/texture/sprite2dtex.ts';
 import { CODE_BINDS, codeBindIds, codeBindModel } from '../src/formats/texture/runtimetex.ts';
@@ -124,7 +124,8 @@ for (const v of ALL) {
       for (const e of idx.entries.values()) {
         const src = e.evidence.find((x) => x.fits && x.kind === e.decidedBy)?.src ?? '';
         const fresh = e.decidedBy === 'dl-runtime' || e.decidedBy === 'dl-table' || /hudtex|text_drawQueue|MenuOverlay|sprite_|beam_|spriteroutines|fadesprite|blobshadow|motiontrail|overlay\.c/.test(src);
-        if (!fresh) continue;
+        // an entry decided only by weak evidence without its proofs is shown, not counted (texinfo.ts WEAK_KINDS)
+        if (!fresh || e.uncounted) continue;
         n++;
         const d = await ex.decode(`tex/${e.index}`);
         const size = ex.unpacked(`tex/${e.index}`).length;
@@ -188,41 +189,46 @@ for (const v of ALL) {
       }
     });
 
-    it('takes no evidence from the cutscene attachment table D_80090214', async () => {
+    it('takes evidence from the cutscene attachment table D_80090214 only with the event that picks the entry', async () => {
       const ex = await explorer(v);
       for (const e of textureIndex(ex).entries.values())
-        for (const x of e.evidence) if (x.kind === 'dl-runtime' || x.kind === 'dl-table') expect(x.src, `tex ${e.index}`).not.toContain('D_80090214');
+        for (const x of e.evidence)
+          if (x.kind === 'dl-runtime' || x.kind === 'dl-table') if (!/\(cutscene t\/6\/[0-9/]+ track \d+: part set \d+ seg[67]Id = D_80090214\[\d\]/.test(x.src)) expect(x.src, `tex ${e.index}`).not.toContain('D_80090214');
     });
 
     it.skipIf(v !== 'us')('leaves what no use explains guessed, and says why', async () => {
       const ex = await explorer(v);
       const idx = textureIndex(ex);
-      const guessed = [...idx.entries.values()].filter((e) => e.guess);
-      // No remaining guess has evidence that fits. The only evidence a guess has is a texturetables.c TextureDesc
-      // whose reading the file contradicts (a misfit, shown in the view); everything else names it nowhere.
-      expect(guessed.every((e) => e.evidence.every((x) => !x.fits && x.misfit && x.kind === 'table'))).toBe(true);
+      // Not explained by a use: guessed, or decided only by evidence that is not a use by the game (same bytes, a
+      // prototype, the file's structure: texinfo.ts WEAK_KINDS).
+      const guessed = [...idx.entries.values()].filter((e) => e.guess || (e.decidedBy && WEAK_KINDS.includes(e.decidedBy)));
+      // None has a use that fits. The only use such a texture has is a texturetables.c TextureDesc whose reading
+      // the file contradicts (a misfit, shown in the view); everything else names it nowhere.
+      expect(guessed.every((e) => e.evidence.every((x) => WEAK_KINDS.includes(x.kind) || (!x.fits && x.misfit && x.kind === 'table')))).toBe(true);
       const misfits = guessed.filter((e) => e.evidence.length);
       console.log(`US guesses with a misfit TextureDesc: ${misfits.map((e) => `${e.index.toString(16)} (${e.size} bytes; ${e.evidence[0].src})`).join('; ')}`);
       // A one-row desc reading decides a shorter file: the file is the start of the row.
       const row = [...idx.entries.values()].filter((e) => !e.guess && e.evidence.some((x) => x.fits && x.src.includes('one row of')));
       expect(row.length).toBeGreaterThan(0);
       for (const e of row) expect(e.info.h * e.info.w * SIZ_BITS[e.info.siz]).toBe(e.size * 8);
-      // Sky set 4: the 2 x 72 textures between its faces are only preloaded and released with the set
-      // (mapbackground.c, sky.c: gSkyTextureSets[set][0] + i for i < 360); env_drawSkybox never draws them.
+      // Sky set 4: the 2 x 72 textures between its faces are decided by their structure and proven never loaded
+      // (evidence/sky4.ts, test/texture-evidence-sky4.test.ts): no use by the game, but counted.
       const sky4 = idx.skySets![4][0];
       const between = guessed.filter((e) => (e.index >= sky4 + 72 && e.index < sky4 + 144) || (e.index >= sky4 + 216 && e.index < sky4 + 288));
       expect(between.length).toBe(144);
-      // The guesses that a texturetables.c word names: the cutscene part-set textures (D_80090214), the two misfit
-      // descs and the unread D_800917BC[7]. Every other guess is named by no word, so no table-driven bind reaches it.
+      expect(between.every((e) => e.decidedBy === 'structure' && !e.uncounted && !!e.unused)).toBe(true);
+      // The guesses that a texturetables.c word names: the two cutscene part-set textures no event picks
+      // (D_80090214[1], [2]; evidence/named.ts), the two misfit descs and the unread D_800917BC[7]. Every other guess
+      // is named by no word, so no table-driven bind reaches it.
       const words = new Set(readGameTables(ex.game, ex.version).textureWords);
       const named = guessed.filter((e) => words.has(e.index) && !between.includes(e));
-      expect(named.length).toBe(13);
+      expect(named.length).toBe(11);
       const cutscene = [0, 1, 2, 3, 4].map((k) => textureWord(readGameTables(ex.game, ex.version), 0x80090214 + k * 4)!);
-      expect(named.filter((e) => cutscene.includes(e.index)).length).toBe(4);
+      expect(named.filter((e) => cutscene.includes(e.index)).length).toBe(2);
       expect(named.filter((e) => e.evidence.some((x) => x.misfit)).length).toBe(2);
       expect(guessed.length).toBeLessThanOrEqual(1000);
-      const bytes = guessed.reduce((s, e) => s + e.size, 0);
-      console.log(`US: ${guessed.length} textures guessed (${bytes} bytes); ${between.length} are sky set 4's undrawn blocks`);
+      const count = (list: typeof guessed) => `${list.length} (${list.reduce((s, e) => s + e.size, 0)} bytes)`;
+      console.log(`US: ${count(guessed)} textures no use explains: ${count(guessed.filter((e) => e.guess))} guessed, ${count(guessed.filter((e) => e.uncounted))} read by weak evidence but not counted, ${count(guessed.filter((e) => e.unused))} read and counted (proven never drawn)`);
     });
   });
 }

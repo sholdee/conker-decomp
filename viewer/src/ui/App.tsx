@@ -319,5 +319,5 @@ export function App() {
 
 export function identifiedPct(r: CoverageReport): string {
   const b = r.bytes;
-  return ((100 * (b.decoded + b.padding + b.code + b.meta)) / r.romSize).toFixed(2) + '%';
+  return ((100 * (b.decoded + b.padding + (b.dead ?? 0) + b.code + b.meta)) / r.romSize).toFixed(2) + '%';
 }

@@ -41,11 +41,17 @@ directly.
   `match()` that accepts an asset wins, so order is important. Add the view to `src/ui/views.ts`.
 - `src/n64/` holds the console-level code that formats share: `gbi.ts` (the microcode's commands and
   mode words), `dl.ts` (the display-list interpreter: display list in, renderer-neutral mesh and
-  materials out), `combiner.ts` (RDP state to GLSL) and `texprovider.ts` (the `TextureProvider`
-  seam between the interpreter and the texel decoder). All of it is pure and runs in the worker.
+  materials out), `combiner.ts` (RDP state to GLSL), `clip.ts` (the microcode's clipper) and
+  `texprovider.ts` (the `TextureProvider` seam between the interpreter and the texel decoder). All of
+  it is pure and runs in the worker.
 - `src/render/` holds the three.js side: `scene.ts` builds meshes and N64 materials from a `DlResult`,
   `viewer.ts` is the viewport (renderer, toggles, screenshots), `camera.ts` the camera rig (see
-  "Viewports, keys and links"), `gltf.ts` the .glb export. A format
+  "Viewports, keys and links"), `gltf.ts` the .glb export, `n64clip.ts` the clipped pass. A new
+  `THREE.Scene` that draws N64 materials calls `installN64Clip(scene)` once (and `dispose()` on what it
+  returns): the game has no near plane, and this draws the triangles that reach behind the camera the
+  way the microcode's clipper does. It finds the meshes by their material, so shared geometries and
+  materials on several meshes work. Hide its meshes (`enabled = false`) for a pass that swaps the
+  materials. A format
   that has geometry decodes to a `DecodedModel` (`src/formats/model/common.ts`) and reuses
   `src/formats/model/View.tsx`.
 - `src/runtime/` holds the run-time state: pure ports of the game code that fills the runtime slots
@@ -209,6 +215,10 @@ In a worktree, read the captures of another checkout instead of capturing again:
 <checkout>/build/fidelity --out ../build/fidelity/compare` to the second command.
 The frames and the pictures of the comparison are game data: they stay under `build/fidelity`. Commit only
 `results.tsv`. `tools/fidelity/README.md` explains the columns, the scene file and how to add a scene.
+`scripts/fidelity/scale.ts` (20 seconds) prints the renderer's bias in the places where the dither gives the
+RDP's 8-bit value away: use it for a change to the arithmetic of the combiner, the filter or the blender.
+`run.ts` and `scale.ts` take `--clip 0` and `--rdp-math 0` to switch the clipped pass or the RDP's byte
+arithmetic off for a comparison.
 `scripts/fidelity/harness.ts` renders through `buildScene` and `applyRuntimeFrame`
 (`src/formats/model/applyframe.ts`), the same calls as the model view: keep it that way.
 
@@ -252,10 +262,10 @@ Every view navigates the same way. Do not write your own pan, zoom, wheel or key
   `writeParams(assetId, { key: value })` from `src/ui/hashstate.ts` (an empty value removes the key).
   It is throttled and uses `replaceState`, so it adds no history entries. Read the options with
   `currentParams()` when the view mounts or the asset changes. Keys in use: `cam`, `pre`, `o` (3D
-  camera), `v`, `v2` (2D view), `f`, `l`, `w`, `sk`, `hp`, `sm` (model options), `ll`, `lo`, `ls`, `ld`, `lb`
-  (level scene layers, overlays, selection, draw distance, budget).
-  camera), `v`, `v2` (2D view), `f`, `l`, `w`, `sk`, `hp`, `sm` (model options), `clip`, `t` (the
-  model view's anim and frame).
+  camera), `v`, `v2` (2D view), `f`, `l`, `w`, `sk`, `hp`, `sm` (model options), `clip`, `t` (the model view's
+  anim and frame), `ps`, `pt` (the model view's part sets and its Show parts switch), `ll`, `lo`, `ls`, `ld`, `lb`, `lz`, `lp`
+  (level scene layers, overlays, selection, draw distance, budget, zone culling, character pose), `at` (the code view's
+  go-to address).
 - **Screenshots**: `Viewport2D` draws itself again at 2x for the PNG button. A 3D view passes
   `shot={(k) => viewer.screenshot(k)}`, which renders again into an offscreen target. Do not scale up
   the screen image.

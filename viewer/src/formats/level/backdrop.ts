@@ -22,7 +22,13 @@ export const levelSceneBackdrop: LevelBackdropProvider = {
     const content = new LevelContent(v, { filter: 'n64', lighting: true }, levelVisibilityAt(st, worldAt(st, 0)));
     // The level's other characters show only while command 8 lets them: load their models only for a scene that does.
     const characters = st.world.showUnboundActors.some((x) => x.value);
-    const problems = await loadLevelModels(client, levelModelJobs(v, content, { characters }), () => true);
+    // Their part sets come with them (LevelContent.loadParts): the table, then each rig's models.
+    const [problems, partErr] = await Promise.all([
+      loadLevelModels(client, levelModelJobs(v, content, { characters }), () => true),
+      characters ? content.loadParts(client) : Promise.resolve(null),
+    ]);
+    if (partErr) problems.push(partErr);
+    if (characters) problems.push(...(await content.partsSettled()));
     const drawn = v.objects.filter((o) => o.drawn && !o.skipped).length;
     const backdrop: LevelBackdrop = {
       root: content.root,
@@ -42,8 +48,9 @@ export const levelSceneBackdrop: LevelBackdropProvider = {
         content.drawBackground(r, cam, true, background);
       },
       lights: levelLights(v),
+      actorLights: (pos, maxLights) => content.actorLightsAt(pos, maxLights),
       problems,
-      note: `the assembled level (${req.assetId}): its meshes, ${drawn} placed objects, sky ${v.sky?.modeName ?? 'none'}${characters ? ', and its characters while command 8 shows them' : ''}`,
+      note: `the assembled level (${req.assetId}): its meshes, ${drawn} placed objects, sky ${v.sky?.modeName ?? 'none'}${characters ? ', and its characters (with their part sets) while command 8 shows them' : ''}`,
       dispose: () => content.dispose(),
     };
     return backdrop;

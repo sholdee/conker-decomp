@@ -144,7 +144,10 @@ export interface ProtoInputValue {
   index: number;
   /** The records os_playDemoInput reads (0..0x1F3). */
   records: DemoInput[];
-  /** Whole records stored after those; the replay never reads them (left uncovered). */
+  /**
+   * Whole records stored after those (files 0-2: 100 each). The replay of the build that holds the bank never reads
+   * them (DEMO_REPLAY), so they are dead data: shown here, counted as padding.
+   */
   unread: DemoInput[];
   /** Sum of the read records' time: the demo's length in VI ticks. */
   totalTicks: number;
@@ -153,6 +156,24 @@ export interface ProtoInputValue {
 const RECORD = 6;
 /** src: eepromwrite.c:os_playDemoInput caps gDemoInputIndex at 0x1F3 and reads e[1] only below it: records 0-499. */
 export const DEMO_RECORDS = 0x1f3 + 1;
+
+/**
+ * The replay in the prototypes' own game code (the builds that hold the bank), found by its US shape and checked by
+ * test/proto.test.ts. Both have the US os_playDemoInput instruction for instruction, with the same bound:
+ *   `slti $at, $v1, 0x1F3` (idx < 0x1F3: read e[1].time), `slti $at, $t5, 0x1F3` + `addiu $t7, $zero, 0x1F3` (the
+ *   index stops at 0x1F3). So the highest record read is 0x1F3 = 499.
+ * `gDemoInput` is loaded (as the base of the records) by that function only: every %hi/%lo pair in the game code that
+ * builds its address is the replay's `lw`, the end of the .bss clear loop of the unit (`addiu`, the address only), or
+ * (ECTS) the loader's `sw`. The debugger segment and the init code hold no such pair. ECTS also ends the demo when the
+ * index reaches 0x1F3 (`endCheck`: `lw` index, `addiu $at, $zero, 0x1F3`, `bne`, then `jal 0x151CA64C`, which sets
+ * gFrontEndState to 7). The debug build has no store to `gDemoInput` at all: it does not load the bank.
+ */
+export const DEMO_REPLAY = {
+  debug: { fn: 0x151dfdf0, bounds: [0x151dfe2c, 0x151dfe80, 0x151dfe8c], gDemoInput: 0x800c1440, gDemoInputIndex: 0x800c1444, load: 0x151dfe10, store: null, endCheck: null },
+  // loader 0x151CA2FC (`store` is its sw): gDemoInputIndex = 0; gDemoInput = rom_loadPath(NULL, 2, 0x19 (ECTS after17), demo) (0x150280D4,
+  // the root table walk from 0xB802E0); demo is the byte at 0x800D0D35, a random demo not yet played among 0-4.
+  ects: { fn: 0x151c3770, bounds: [0x151c37ac, 0x151c3800, 0x151c380c], gDemoInput: 0x800d0b50, gDemoInputIndex: 0x800d0b54, load: 0x151c3790, store: 0x151ca328, endCheck: 0x151c44ac },
+} as const;
 
 function readDemoInput(b: Uint8Array, o: number): DemoInput {
   // src: eepromwrite.c (struct DemoInput { s8 x; s8 y; u16 time; u16 buttons; })
@@ -165,8 +186,9 @@ function readDemoInput(b: Uint8Array, o: number): DemoInput {
  * (src: src/game/Os/EepromWrite/eepromwrite.c), called by padread.c while gFrontEndState is 2 (the attract demo), with
  * hudoverlay.c fading the screen out at 0x1EA - gDemoInputIndex and mainloop.c / gamemain.c seeding the RNG with
  * 0x81280783 for state 2. Nothing in US sets gDemoInput: retail dropped the bank and kept the replay code.
- * The replay reads records 0-499. Files 0-2 store 600 (the last 100 are never read, left uncovered with a warning);
- * files 3-5 store 500 and 8 zero bytes (checked zero padding).
+ * The replay reads records 0-499, in US and in the debug and ECTS builds' own code (DEMO_REPLAY). Files 0-2 store 600: the
+ * last 100 are whole records that no code of the build reads, so they are dead data, decoded (`unread`) and counted as
+ * padding with that proof. Files 3-5 store 500 and 8 zero bytes (checked zero padding).
  */
 function decodeProtoInput(b: Uint8Array, index: number) {
   const warnings: string[] = [];
@@ -181,8 +203,10 @@ function decodeProtoInput(b: Uint8Array, index: number) {
   if (end < b.length) {
     if (isFill(b, end, b.length, 0)) padding.push({ start: end, end: b.length });
     else {
+      // Dead data: os_playDemoInput never reads a record past 0x1F3 (DEMO_REPLAY: the bound in the prototypes' own
+      // code, and no other reader of gDemoInput). src: eepromwrite.c:os_playDemoInput
       for (let o = end; o + RECORD <= b.length; o += RECORD) unread.push(readDemoInput(b, o));
-      warnings.push(`${unread.length} more records after the ${DEMO_RECORDS} that os_playDemoInput reads (left uncovered)`);
+      padding.push({ start: end, end: end + unread.length * RECORD });
       if ((b.length - end) % RECORD) warnings.push(`${(b.length - end) % RECORD} bytes after the last whole record`);
     }
   }

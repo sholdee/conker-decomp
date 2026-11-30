@@ -116,7 +116,20 @@ export interface StageActor {
   anims: StageAnim[];
   faces: StageFace[];
   eyes: StageEye[];
+  /**
+   * Part sets: the spawn record's (collision_spawnObject: collision_createPartSet(obj, spawn->partSet, 1.0f, 0)) and
+   * the type 0xD events of its tracks (seqevents.c: action 0 create, 1 remove, 2 seg6Id, 3 seg7Id = D_80090214[texture]).
+   */
+  partSets: { initial: number[]; events: StagePartEvent[] };
   notes: string[];
+}
+
+/** One part set event (SeqEvent type 0xD): `set` is event.value + 1 (the 1-based part set id). */
+export interface StagePartEvent {
+  time: number;
+  set: number;
+  action: number;
+  texture: number;
 }
 
 export interface StageObject {
@@ -180,7 +193,7 @@ export interface CutsceneStage {
 const DEFAULT_NEAR = 10;
 const DEFAULT_FAR = 10000;
 
-function levelSpawnRecords(ex: Explorer, level: number): SpawnRecord[] {
+export function levelSpawnRecords(ex: Explorer, level: number): SpawnRecord[] {
   return ex.memo(`cutscene:spawns:${level}`, (ex) => {
     const a = ex.retailAsset([0x0e, level]);
     if (!a) return [];
@@ -363,7 +376,8 @@ function lipSync(ex: Explorer, timeline: CutsceneTimeline, actors: Map<number, S
       const time = Math.round(c.start + q.time * tps);
       if (c.until !== undefined && time >= c.until) continue;
       if (time > timeline.endTime) continue;
-      // Expression 1 (the scripted mouth cycle, gScriptedExpressionMode 2) is not modelled.
+      // Expression 1 is skipped: face_applyScriptedExpression freezes the face (expressionTimer 0xFFFE) and sets
+      // gScriptedExpressionMode 2, whose mouth cycle never steps because nothing sets D_800427F0 (docs/formats/voice.md).
       if (q.expression === 1) continue;
       actors.get(targetAt(time))?.faces.push({ time, expression: q.expression, morph: q.morph, setDefault: false, lip: true });
     }
@@ -390,14 +404,14 @@ export function worldSteps(file: SeqFile, timeline: CutsceneTimeline, near: numb
 export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeline, level: number): CutsceneStage {
   const notes: string[] = [];
   const links = new Map<string, string>();
-  const retail = ex.version.id !== 'ects';
-  const geo = retail ? ex.retailAsset([0x04, level]) : undefined;
-  const scene = retail && ex.asset(sceneId(level)) ? sceneId(level) : null;
+  // Every version, ECTS too, reaches the retail banks through ex.retailAsset (versions.ts banks).
+  const geo = ex.retailAsset([0x04, level]);
+  const scene = ex.asset(sceneId(level)) ? sceneId(level) : null;
   if (scene) links.set(scene, 'level scene (backdrop)');
   if (geo) links.set(geo.id, 'level geometry');
   let near = DEFAULT_NEAR;
   let far = DEFAULT_FAR;
-  const hdr = retail ? ex.retailAsset([0x15, level, 0]) : undefined;
+  const hdr = ex.retailAsset([0x15, level, 0]);
   if (hdr) {
     try {
       // gDefaultNear / gDefaultFar = gFogNear / gFogFar after env_blendFog at load, as the level scene has them.
@@ -409,12 +423,11 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
       notes.push('level header unreadable: default near/far planes');
     }
   } else notes.push('no level header: default near/far planes');
-  if (!retail) notes.push('ECTS: the bank map of the level data and models is not known yet, so the stage has no models');
 
   const timed = timeline.tracks.map((t) => t.events as TimedEvent[]);
   // gSpawnRecords: the base records, then the level's own (level_loadSpawnTable; level/assemble.ts reads the base set).
-  const base = retail ? baseSpawnRecords(ex, level).records : [];
-  const own = retail ? levelSpawnRecords(ex, level) : [];
+  const base = baseSpawnRecords(ex, level).records;
+  const own = levelSpawnRecords(ex, level);
   const records = [...base, ...own];
 
   // ---- actors (type 2) ----
@@ -423,7 +436,7 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
     if (info.type !== 2 || !file.paths[track]?.length) return;
     let a = byId.get(info.targetId);
     if (!a) {
-      a = { id: info.targetId, tracks: [], rootOffsetY: 0, anims: [], faces: [], eyes: [], notes: [] };
+      a = { id: info.targetId, tracks: [], rootOffsetY: 0, anims: [], faces: [], eyes: [], partSets: { initial: [], events: [] }, notes: [] };
       byId.set(info.targetId, a);
     }
     a.tracks.push(track);
@@ -440,6 +453,7 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
       // the bank levels, MODEL_CONKER elsewhere. src: spawntable.c:level_loadSpawnTable
       const type = slot === 0 && base.length ? playerCharacterType(level) : r.type;
       a.spawn = { index: slot, base: slot < base.length, type, x: r.x, y: r.y, z: r.z, angleDeg: r.angleDeg, xzScale: r.xz_scale, yScale: r.y_scale };
+      if (r.partSet && type !== 0xff) a.partSets.initial.push(r.partSet);
       // The first gPlayerCount base records are rewritten for the players (level_loadSpawnTable): in a one-player
       // game record 0 is the player, whose type player_getStat gives (Conker unless a mode changes it).
       a.type = type === 0xff ? undefined : type;
@@ -484,14 +498,18 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
     const fs = faceSchedule(evs, timeline.endTime);
     a.faces = fs.faces;
     a.eyes = fs.eyes;
+    // src: seqevents.c (event->type == 0xD): u.partSet.action at +4, u.partSet.texture at +5
+    a.partSets.events = evs
+      .flatMap(({ list }) => list.filter((e) => e.type === 0xd).map((e) => ({ time: e.time, set: e.value + 1, action: e.a4, texture: e.a5 })))
+      .sort((x, y) => x.time - y.time);
   }
 
   // ---- lip sync: the voice streams' 'L' cues go to gExpressionTarget ----
-  if (retail) lipSync(ex, timeline, byId);
+  lipSync(ex, timeline, byId);
 
   // ---- world objects (type 3) ----
   const objects: StageObject[] = [];
-  const objs = retail ? levelObjects(ex, level) : [];
+  const objs = levelObjects(ex, level);
   file.infos.forEach((info, track) => {
     if (info.type !== 3 || !file.paths[track]?.length) return;
     const o: StageObject = { track, id: info.targetId, notes: [] };
@@ -545,4 +563,29 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
     links: [...links].map(([id, rel]) => ({ id, rel })),
     notes,
   };
+}
+
+/**
+ * The part sets an actor has at cutscene tick `t`: its spawn record's set from the start (tick `start`), then the
+ * type 0xD events up to `t` in time order. `created` is the tick each set was made (the clock of its animated
+ * parts); `seg6` / `seg7` the D_80090214 index actions 2 and 3 set on the set's first attachment (attach_find(obj,
+ * set, 0)). collision_createPartSet makes nothing new for a set the actor has (attach_add returns NULL for the same
+ * owner, set and model).
+ */
+export function activePartSets(p: StageActor['partSets'], t: number, start: number): { sets: number[]; created: Map<number, number>; seg6: Map<number, number>; seg7: Map<number, number> } {
+  const created = new Map<number, number>();
+  const seg6 = new Map<number, number>();
+  const seg7 = new Map<number, number>();
+  for (const s of p.initial) created.set(s, start);
+  for (const e of p.events) {
+    if (e.time > t) break;
+    if (e.action === 0) {
+      if (!created.has(e.set)) created.set(e.set, e.time);
+    } else if (e.action === 1) {
+      created.delete(e.set);
+      seg6.delete(e.set);
+      seg7.delete(e.set);
+    } else if (created.has(e.set)) (e.action === 2 ? seg6 : seg7).set(e.set, e.texture);
+  }
+  return { sets: [...created.keys()], created, seg6, seg7 };
 }

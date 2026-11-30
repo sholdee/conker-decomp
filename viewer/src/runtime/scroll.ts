@@ -63,6 +63,53 @@ export function texScrollAfter(s: TexScroll, frames: number, frameTicks = 2): Te
   };
 }
 
+/** One scrolled tile, as far as the clock search needs it (runtime/model.ts:ScrollTarget, kind 'texScroll'). */
+export interface ScrolledTile {
+  mip: number;
+  file: TileRect;
+  base?: TileRect;
+  doubled: boolean;
+  speedS: number;
+  speedT: number;
+}
+
+/**
+ * The level clock, in ticks (the sum of gFrameTicks since the level's setup routine made the scrolls), at which
+ * the scrolls give the tile sizes of a frame. `frameRects` are the G_SETTILESIZE commands of the frame's display
+ * list (uls, ult, lrs, lrt); `fileRects` those of the file. The game rewrites only uls and ult, so a command of
+ * the frame that the file does not have is a scrolled one. Of the clocks that explain the most of them, the one
+ * nearest to `hint` is returned (the scrolls repeat; the tile sizes do not say which round it is). Undefined when
+ * no clock explains any.
+ * src: src/game/Effects/CharacterFlameThrower/characterflamethrower.c:flamethrower_updateTexScrolls
+ */
+export function texScrollClock(tiles: readonly ScrolledTile[], fileRects: readonly TileRect[], frameRects: readonly TileRect[], hint: number, span = 4096): number | undefined {
+  const key = (r: TileRect) => `${r.uls},${r.ult},${r.lrs},${r.lrt}`;
+  const file = new Set(fileRects.map(key));
+  const moved = new Set(frameRects.map(key).filter((k) => !file.has(k)));
+  if (!moved.size || !tiles.length) return undefined;
+  let best: number | undefined;
+  let bestScore = 0;
+  const score = (t: number) => {
+    let n = 0;
+    for (const s of tiles) {
+      const now = texScrollTile(texScrollAfter(newTexScroll(s.base ?? s.file, s.doubled, s.speedS, s.speedT), t, 1), s.mip);
+      if (moved.has(`${now.uls},${now.ult},${s.file.lrs},${s.file.lrt}`)) n++;
+    }
+    return n;
+  };
+  // outwards from the hint, so that the first of equal scores is the nearest
+  for (let d = 0; d <= span; d++)
+    for (const t of d ? [hint - d, hint + d] : [hint]) {
+      if (t < 0) continue;
+      const n = score(t);
+      if (n > bestScore) {
+        bestScore = n;
+        best = t;
+      }
+    }
+  return best;
+}
+
 /**
  * The texel offset of a scrolled tile against the file's own tile size: what the shader adds to the
  * tile origin. Positive moves the texture origin forward.

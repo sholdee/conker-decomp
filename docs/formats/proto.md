@@ -46,11 +46,41 @@ advances the index, which stops at 0x1F3. So the replay reads records 0-499 (the
 frames), and one record is one game frame. `hudoverlay.c` fades the screen out at `0x1EA - gDemoInputIndex`;
 `mainloop.c` and `gamemain.c` reseed the random generator with 0x81280783 in state 2, so a replay is deterministic;
 `levelstart.c` and `frontend.c` take the spawn point from `D_800E0BD1` in demo mode. Nothing in US sets `gDemoInput`:
-retail kept the code and dropped the bank.
+retail kept the code and dropped the bank. Nothing in US writes the demo's scene either: `D_800E0BD1` (the spawn
+point), `D_8008FDB4` (2 = demo; `save_startListSelection` then takes resource `D_8008FDAC`) and `D_8008FDAC` have
+only loads in the build (`viewer/scripts/triage/xref.ts ../conker/build D_800E0BD1 D_8008FDB4 D_8008FDAC`), so they
+keep their initial 0. The level and character of each recording are therefore not in the US code; the debug build's
+code (not decompiled) is where the writer would be.
 
-Coverage: the first 500 records of each file are covered. Files 0-2 hold 600 records; the last 100 (600 bytes per
-file) are never read, so they are left uncovered, the decoder warns, and the view lists them apart. Files 3-5 hold
-500 records and 8 zero bytes (checked zero padding).
+The prototypes' own game code replays the bank with the same function. Found by its US shape (the record index
+times 6, the stores to `gPads[0]`, the live Start kept), it is the US `os_playDemoInput` instruction for instruction in
+both builds, with the same bound (`DEMO_REPLAY` in the decoder; `test/proto.test.ts` checks every row of this table):
+
+| | debug | ECTS |
+|---|---|---|
+| `os_playDemoInput` | 0x151DFDF0 | 0x151C3770 |
+| `slti $at, $v1, 0x1F3` (read `e[1].time` only below 0x1F3) | 0x151DFE2C | 0x151C37AC |
+| `slti $at, $t5, 0x1F3`, `addiu $t7, $zero, 0x1F3` (the index stops at 0x1F3) | 0x151DFE80, 0x151DFE8C | 0x151C3800, 0x151C380C |
+| `gDemoInput`, `gDemoInputIndex` (.bss) | 0x800C1440, 0x800C1444 | 0x800D0B50, 0x800D0B54 |
+| loads of `gDemoInput` (every %hi/%lo pair in the game code) | 0x151DFE10, in the replay | 0x151C3790, in the replay |
+| stores to `gDemoInput` | none | 0x151CA328, the loader |
+
+The only other pair that builds the address of `gDemoInput` is the `addiu` that ends the unit's .bss clear loop
+(`__osEepPifRam` comes before it). No load or store in the debugger segment or the init code has the low half of either
+variable. The ECTS loader (0x151CA2FC) sets `gDemoInputIndex = 0` and `gDemoInput = rom_loadPath(NULL, 2, 0x19, demo)`
+(0x150280D4, which walks the root table at 0xB802E0; ECTS bank 0x19 is `after17`), with `demo` the byte at
+0x800D0D35. That byte is set at 0x151CA738 to a random demo that has not played yet, `(random >> 3) % 5`, with a
+mask of the demos not yet played at 0x800D0B70 (refilled with 0x1F when it is 0); so ECTS plays files 0-4. Two 5-byte `.data` tables indexed by
+the demo number (0x800912BC, 0x800912C4) give the values for 0x80077100 and 0x800D0D36 (the place of the US
+`D_800E0BD1`, the demo spawn point); their meaning is not checked. ECTS also ends the demo when the index reaches 0x1F3
+(0x151C44AC: `lw` the index, `addiu $at, $zero, 0x1F3`, `bne`, then `jal 0x151CA64C`, which sets `gFrontEndState` to
+7). The debug build stores to `gDemoInput` nowhere, so it never loads the bank.
+
+Coverage: the first 500 records of each file are covered. Files 0-2 hold 600 records. No code of either build reads a
+record past 0x1F3 (the table above), so the last 100 (600 bytes per file, 1,800 per ROM) are dead data: the decoder
+reads them as records (`unread`; the view lists them apart, and they pass the same checks as the read records) and
+counts them as padding. Files 3-5 hold 500 records and 8 zero bytes (checked zero padding). The bank is 100% on both
+ROMs.
 
 ROM evidence that agrees: every buttons word is a combination of the libultra button masks
 (`include/2.0L/PR/os_cont.h`; A, B, Z, R, C-left and C-right occur), the stick values stay within -71..73, and every
@@ -65,21 +95,15 @@ level or a character.
 | `LevelHeader` | ECTS | the debug layout, 0x4B bytes: no `assetList` (0x4B) | every ECTS header is 0x4B bytes; the values differ from debug in most levels (24 of 67 headers are equal), but bytes 0x46-0x4A equal the debug ones with no shift in 66 of 67, and taskCount at 0x11 equals each level's task list length |
 | `SpawnPoint` (bank 0C `[level][6]`) | ECTS | 0x10 bytes: s16 pos[3] (0x0), s16 cameraEye[3] (0x6), u8 tilt (0xC), u8 facing (0xD), s8 doorWalkTime (0xE), pad (0xF); no unk14 or link | of the 308 records whose pos equals a US record's, 308 have the US tilt and facing, 246 the US cameraEye (f32 in US) rounded to s16, and every non-zero 0xE is the US doorWalkTime; 0xF is 0 in all 363 records |
 | placement index 0 (bank 0C `[level][0]`) | ECTS | records of 0x24 bytes: three s16 (0x0), u8 (0x6, always 1), 29 zero bytes | levels 11, 19 and 23 only (4, 8, 9 records); index 0 is empty in every retail and debug ROM and no C reads it. Each record's s16s are the x, y, z of one of the level's aim points (21 of 21; all of radius 300): all 4 of level 11, all 9 of level 23, the last 8 of level 19's 20. What used them is unknown |
-| particle files (bank 00) | ECTS | files 17 and 18 hold 6 and 8 frames where `gParticleTexInfos` says 5 | both are whole multiples of frameSize (3520); the game draws `frameCount` frames (`sprite_setupParticleSlot`), so the extra frames are shown but not counted as covered |
+| particle files (bank 00) | ECTS | files 17 and 18 hold 6 and 8 frames where the ECTS `gParticleTexInfos` (0x8007D8D0) says 5; the US table says 6 and 8 | both are whole multiples of frameSize (3520). No ECTS level's particle slot list (retail bank 0C `[level][10]`, ECTS bank 0D) names 17 or 18, and the only ECTS read of the particle bank is `rom_findPath(&size, 2, 1, id)` with an id from that list. So the game never loads either file, and the 4 extra frames (14,080 bytes) count as dead data. The proof is in [textures.md](textures.md), "ECTS files 17 and 18" |
 | `gGroupedObjectDefaults` | debug, ECTS | 113 and 104 records (US 114) | the records after them are f32 data (see [containers.md](containers.md)) |
 | text icon chain (`D_800915DC`) | ECTS | 17 TextureDescs: the US chain without the 10-frame 0xB1 one and the two after 0xB9; 0xA8, 0xA9 are RGBA16 | the TextureDescs link to their id arrays as in US; `text_getIconSize` has 0x12 cases (0xA8-0xB9). Which case draws which desc is inferred (US order) |
 | `texturetables.c` | ECTS | a different layout: 36 runs map US words to ECTS words | see "Tables in the .data of other versions" in [containers.md](containers.md) |
 | bank 09 model ids | debug, ECTS | shifted (debug -1 from 0x83, -2 from 0xE6; ECTS -4 to +4 below 0x77, -7 to -11 from 0x83, -6 to -8 from 0xAD, -45/-46 from 0x10D, -55/-56 from 0x1AA, with gaps) | identical files, or the same size and header, and the bone counts of the 0A sets; see [anim.md](anim.md), "Versions" |
+| clip headers (bank 02) | all; ECTS has more | 2/82/0 in every ROM, and in ECTS also 2/0/310, 312, 314, 2/21/4, 2/24/4 and 2/30/4, have an early header with no bytes 8-9 (step 1, descriptors from 0x8) | under the retail layout their descriptors run 2 bytes past the entry; from 0x8 they end at its data, a frame's bits fill header[5] exactly, and the frames entries hold the header's frame count at step 1. No anim table plays them. See [anim.md](anim.md), "Early header layout" |
 | anim tables (bank 0F) | ECTS | two event lists have no end entry before the reactions | the decoder stops the list at the section; the game would read on |
 | cutscenes (bank 06) | ECTS | uncompressed SeqFiles, so the table walk splits them into parts | see [cutscene.md](cutscene.md) |
 
 ## Open questions
 
-- What reads `before00`, and what section 0's u16 words mean (one of them, 4, may be the record count of section 2).
-- Which level and character each `after17` recording plays (`D_800E0BD1`, the demo spawn point, is set by code that
-  is not known); why files 0-2 store 100 records more than the replay reads.
-- What ECTS placement index 0 is for: a second list of some of the level's aim points, as s16, with a flag of 1.
-- Which ECTS text code draws which icon.
-- ECTS bank 09: 61 of its 422 models have no US id (`instance.ts` `BANK09_IDS`), so an attachment among them gets no
-  game-logic runtime. US 0x39, 0x9C, 0x9F, 0xA3 and 0xA5 have no ECTS model, so INSTANCE_MODELS sets 8, 23, 25 and 28
-  lose one model each on ECTS (set 28 its only one).
+See [open-questions.md](open-questions.md#prototype-banks) (and, for ECTS bank 09, [open-questions.md](open-questions.md#models-and-part-sets)).

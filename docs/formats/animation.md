@@ -203,7 +203,4 @@ The model formats do not claim anything in the ECTS prototype yet, so it has no 
 
 ## Open questions
 
-- Names for anim ids. Literal ids in the C (for example `actor_playAnim(gCurrentActor, 0x38, ...)` in
-  `timedevent.c`, `0xD6` in `movement.c`) name what the player model plays there; a table of them for the player is
-  possible but would be a guess for the other models of the group.
-- `Actor.unk1F4`, `unk1F8` and bits 0-2 of `unk1FC` (see the rename candidates in the report).
+See [open-questions.md](open-questions.md#animation).

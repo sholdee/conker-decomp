@@ -184,7 +184,8 @@ leaves in the same order (`collision_getZoneLeafIndex`).
 The bitmap has one row per leaf and one bit per node. When the camera enters leaf L
 (`collision_updateCameraZone`), `func_150A6760` decodes row L and stores bit j in bit `view` of node j's first
 halfword; `gfx_copyLevelDlCulled` skips a node, with its subtree, when that bit is set. So a set bit hides node
-j from a camera in leaf L.
+j from a camera in leaf L. The view bits of the nodes, the frustum test of their boxes and the zone culling of the
+objects and actors that read them are in [levels.md](levels.md), "Visibility".
 
 Code table, entry `2 * level + 1` (`zone_buildCodeTree`):
 
@@ -252,7 +253,4 @@ none of the handlers read so far uses them as a character type.
 
 ## Open questions
 
-- `LevelHeader.unk4`/`pad20`/`pad22` and `CamPose.pad6` hold data that no US code reads. The debug and ECTS builds may
-  read them.
-- The meaning of TriggerZone data1-3 per zone type, and of `unk*` fields, beyond what the readers above show.
-- Placement index 7: written by the tools for 10 levels with identical contents, read by nothing.
+See [open-questions.md](open-questions.md#l2-other-level-questions).

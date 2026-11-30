@@ -4,7 +4,9 @@
 // t/3/<id>, t/1/<type>) with its own decode, so the scene stays small and the models load lazily.
 // docs/formats/levels.md is the spec.
 
+import type { ResolvedParts } from '../../runtime/attachments.ts';
 import type { Rgb } from '../../runtime/lights.ts';
+import type { ZoneTree } from './visibility.ts';
 
 /** A 4x4 matrix in the game's MtxF order: m[row * 4 + col], points are row vectors (v' = v * M). */
 export type Mtx = number[];
@@ -108,11 +110,46 @@ export interface PlacedCharacter {
   interaction: string;
   partSet: number;
   partSetName: string;
+  /**
+   * collision_createPartSet(obj, spawn->partSet, 1.0f, 0) at spawn: the parts, resolved for the spawn state (anim 0)
+   * by runtime/attachments.ts. Absent without a part set.
+   */
+  parts?: ResolvedParts;
   uniqueId: number;
   flags: number;
+  /** Actor.maxLights: light_pickLights gives the actor maxLights - 1 point lights (runtime/pointlights.ts:actorPick). */
+  maxLights?: number;
   pose: CharacterPose;
+  /**
+   * The pose the actor settles in after its spawn animation (types.ts:CharacterPoseMode 'game'): anim 0 played to its
+   * last frame; when its table entry's state handler starts another anim (gAnimStateProcs), the last anim of that chain
+   * at its last frame. Player 1 stands in the default idle (anim 0xF, frame 0). Absent when there is no anim pose.
+   */
+  gamePose?: CharacterPose;
+  /** What actor_updateCulling reads (ModelDef and Actor fields at spawn), for the view's culling (visibility.ts). */
+  cull?: {
+    /** ModelDef.bodyRadius, bodyHeight: the cylinder view_testCylinderInView tests. */
+    bodyRadius: number;
+    bodyHeight: number;
+    /** Actor.cullDistance (collision_applyModelDefaults): past this view depth the actor fades out; 0 = no limit. */
+    cullDistance: number;
+    /** ModelDef.cullDistance resolved: the actor is culled while the view depth is at most this. */
+    nearCull: number;
+    /** SpawnRecord.objFlags (Actor.noshove) bit 0x800000: zone_isActorHiddenFromView applies. */
+    zoneCulled: boolean;
+    /** The LOD models (gSubModelLists[ModelDef.subModelList], the first ModelDef.subModelCount): actor_selectLod's choices. */
+    lods: number[];
+  };
+  /**
+   * Per LOD of `cull.lods` when they name more than one model: the model, its root matrix (its own rootOffsetY) and
+   * its poses (the same anims on its own bones); null where the LOD is the type itself.
+   */
+  lodModels?: ({ type: number; asset: string; matrix: Mtx; pose: CharacterPose; gamePose?: CharacterPose } | null)[];
   skipped?: string;
 }
+
+/** Which pose the level view gives its characters. */
+export type CharacterPoseMode = 'game' | 'spawn' | 'bind';
 
 /** A TriggerZone with what the overlay needs. */
 export interface ZoneShape {
@@ -207,6 +244,11 @@ export interface LevelScene {
   pathGraph: { asset: string; nodes: { index: number; pos: [number, number, number]; layer: number; id: number; type: number }[]; edges: [number, number][] } | null;
   spawnPaths: { record: number; points: [number, number, number][] }[];
   collision: { map0: CollisionMap | null; map1: CollisionMap | null; map2: ObjectCollisionMap | null; cells: { x: number; z: number; half: number; minY: number; maxY: number; tris: number }[] };
+  /**
+   * The zone tree (the map-0 quadtree, gCurMapQuadTree) with the quadtree node bitmap: what zone_isPointHiddenFromView
+   * walks for the zone culling of objects (effectFlags 0x100) and actors (objFlags 0x800000). Null without geometry.
+   */
+  zoneTree?: ZoneTree | null;
   /** Bounds of everything placed (the level meshes need their own decode; the view unions them). */
   bounds: { min: [number, number, number]; max: [number, number, number] } | null;
   /** The camera of spawn point 0 (player_moveToSpawn hands it to the camera at level start). */
@@ -219,4 +261,6 @@ export interface SceneSummary {
   objects: { total: number; drawn: number; hidden: number; skipped: number; reasons: Record<string, number> };
   /** records: the level's own (bank 0x0E); base: the non-player base records listed. */
   characters: { records: number; base: number; atLoad: number; scripted: number; skipped: number; reasons: Record<string, number> };
+  /** The parts of the part sets of the characters: characters with a set, parts shown at spawn, attachments, child objects, removed. */
+  parts: { characters: number; shown: number; attachments: number; children: number; removed: number };
 }

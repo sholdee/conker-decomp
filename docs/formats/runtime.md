@@ -122,7 +122,9 @@ texture instead (`particle_setProgressTextureScroll`, not ported).
 
 Handler 5 (`attach_hookHeldProp`) sets `D_800902D0` (or `D_800902D4` when `taskint[1]` is set) for any
 model held by a Tediz. Which part set a Tediz carries comes from the level spawn data, so the held-prop
-models show `D_800902D0` as a labelled default. Every other attachment keeps the segment of an earlier
+models show `D_800902D0` as a labelled default in their own view. Where the owner is known (the parts of the level
+scene, the model view and the cutscene playback, [models.md](models.md), "Part sets and attachments"), the resolver
+runs the hook and binds what it picks; the cutscene events' `seg6Id` / `seg7Id` (`D_80090214[i]`) are bound too. Every other attachment keeps the segment of an earlier
 draw: attachments are drawn after the actors, so they see the last actor's eye and swap textures
 (segments 10 and 11 too). The viewer offers the cutscene table `D_80090214` as choices.
 
@@ -170,6 +172,20 @@ of the texture) into `src/gen/levelscroll.ts`. Each `G_SETTIMG` of the texture i
 `uls << 3`). Every frame `flamethrower_updateTexScrolls` writes `uls = x / 8 + 2` (wrapped to the period,
 halved per mip level) into the `G_SETTILESIZE` after it, then adds `speed * gFrameTicks`. The haunted
 house registers its scrolls with speed 0; its scripts set them later (not ported).
+
+Which tile commands a scroll rewrites: `flamethrower_findTileSizeCmd` takes the first `G_SETTILESIZE`
+after the `G_SETTIMG` and counts the `G_SETTILE`, `G_SETTILESIZE` pairs that follow it directly. Those are
+the mip levels of the texture: level i gets the position of level 0 divided by 2^i, and level 0's size is
+the period for all of them (`ScrollTarget.base`). A material without mip levels has one such command. Its
+second tile is what an earlier material left on that tile, and the game does not move it: in each such
+material of the 13 US levels with scrolls the count is 1, and a captured frame of `LEVEL_THE_WINDMILL` has
+the file's values on the second tile. The renderer gives the levels after the second half of the offset of
+the level before.
+
+The scrolls depend on the level clock: the sum of `gFrameTicks` since the setup routine ran. The level
+views count it from 0. `viewer/src/runtime/scroll.ts:texScrollClock` goes the other way: from the
+`G_SETTILESIZE` commands of a frame to the clock that gives them. `tools/fidelity` uses it to render a
+captured frame at the capture's own time.
 
 **Tint.** `texture_updateTint` (`src/game/Texture/TextureLoad/textureload.c`) runs only while the camera
 is under water (`Camera.SpecialFlags` bit 0); otherwise `env_drawSky` clears the tint to 0 every frame.
@@ -223,22 +239,96 @@ colour bytes are little-end first: red is `data1 & 0xFF`. For an actor `light_pi
 directional `= colour * (amb + (255 - amb) * amount / 256) / 256`, ambient
 `= tint * (amb + (255 - amb) * ambientAmount / 256) / 256`. World objects and level meshes get the
 ambient and no directional colour. Local ambient and directional zones (15, 24) depend on the position
-and are not applied. The directional light points along the camera (`light_easePlayerLight`,
-`playerlight.c`); the viewer puts it at the viewer, slightly above. The "viewer preview" light of
-earlier versions stays as an option; for a level file it is a white ambient, because the level meshes'
-microcode has no directional term ([gfx-ucode.md](gfx-ucode.md), rule 6) and the preview would only
-dim them.
+and are not applied (no level of the fidelity scenes has one).
+
+**The directional light** comes from the camera. `light_easePlayerLight` (`playerlight.c`) eases
+`gPlayerLightDirs` by 3 % a frame (10 % or at once in some camera modes) towards the camera's pitch and yaw, keeps
+it within 90 degrees of the camera yaw, and `light_pickLights` puts it in every light table. At rest it points from
+the camera's target to its eye: in all eight level captures of `tools/fidelity` the direction of the light table and
+`eye - target` of the view matrix agree to two decimals. The viewer therefore puts it at the viewer
+(`viewer/src/formats/model/applyframe.ts:GAME_LIGHT_DIR`, +z in view space; before, it was a guess "slightly above").
+The "viewer preview" light of earlier versions stays as an option; for a level file it is a white ambient, because
+the level meshes' microcode has no directional term ([gfx-ucode.md](gfx-ucode.md), rule 6) and the preview would
+only dim them.
 
 **Point lights.** A `LIGHT_SETUP` zone (type 9) makes a point light at the zone's position: colour
 `data1` (low three bytes), `lightMask` `(data1 >> 24) & 0x7F`, off at level start when bit 31 of `data1`
-is set, radius `(data2 >> 8) & 0xFF`, a callback number in the low half of `data3`
-(`light_applyZone`, `light_createPointLight`). The world pick (`view_buildWorldDisplayList`:
-`light_pickLights` with mask 1 and flags 0x25) takes the lights with mask bit 0 that are on: the ten
-nearest to the point 1000 units in front of the camera (`gViewGfxLightMax` is 11). Level meshes and
-world objects are lit with those. The viewer gives the level mesh of a level file all of the level's
-world lights that are on at level start (`viewer/src/runtime/lights.ts:worldPointLights`; a US level
-has at most 34), with a switch. Callbacks (flicker, pulse) and lights that scripts switch on are not
-run.
+is set, radius `(data2 >> 8) & 0xFF`, a callback number in the low half of `data3` and a group (for
+`light_setGroupDisabled`) in its high half (`light_applyZone`, `light_createPointLight`). The lights are one list
+(`gPointLights`) in the order they are made: the zones in table order, then what the level setup routine and the
+effects add. `viewer/src/runtime/pointlights.ts` runs them on the level clock (`RuntimeState.lights`).
+
+**`light_pickLights`** (`pointlight.c`) gives each draw the lights nearest to it, nearest first; the viewer's port
+is `pointlights.ts:pickLights`. Rules, all from the C:
+
+- A light can be taken when it is on, when `lightMask & mask` is not 0, and when either the world pick of this frame
+  took it (`PointLight.pickedPlayers`), or the caller passes flags 0x20, or its mask has no bit 0. So an actor (mask
+  2) gets a light of mask 3 or 0xFF only if the world pick took it in the same frame.
+- The distance is measured in integers: the position is an s16, the squared distance an s32 that wraps past 2^31.
+  Without flags 4 a light farther than `radius << 17` (squared) is dropped. Equal distances keep the earlier light.
+- The draw takes `maxLights - 1` lights. The world pick (`view_buildWorldDisplayList`: mask 1, flags 0x25,
+  `gViewGfxLightMax` 11) takes ten, with no radius cut, measured from the point 1000 units ahead of the camera eye
+  along `target - eye`. The level meshes and the world objects share it: `gfx_drawObjectList` re-emits the world
+  pick (`light_reemitLights`), so a world object gets the level's ambient, no directional colour and the same ten
+  point lights (earlier notes said "ambient only": that was the viewer, not the game). An actor (`actor_emitModel`:
+  mask 2, flags 2, or 0xA on its first drawn frame) takes `Actor.maxLights - 1`, where `maxLights` is the spawn
+  record's or, for 0, 5 for player 0 and 3 for the others (`spawn.c:collision_allocActorLights`); its parts re-emit
+  the owner's (`attach_draw`).
+- `light_fillGfxLight` gives an actor's lights the unit vector from the actor to the light times 127 as direction,
+  the world's (0, 0, 127).
+
+The port takes the same ten lights as the game in all 16 level captures of `tools/fidelity` (the lights read from
+`gPointLights` in the RAM copy, the camera from the view matrix), and in the same order in 14 of them. The other two
+are orbit captures (`L1`, `L4`), whose camera the capture code sets inside `camera_buildViewMatrix`; the pick probably
+reads the game's own `Camera.eye` and `target` there. The level view
+of a level file picks from its own camera (the ten follow the camera); the assembled level picks for its camera, and
+for each character at its placement; the cutscene stage picks for each actor where it stands (Actor.maxLights 3, the
+default for an actor that is not player 0: labelled). The list in the level view's run-time panel shows each light,
+its radius now, whether the pick took it and what drives it.
+
+**Light callbacks.** `light_applyZone` runs callback `data3 & 0xFFFF` (`light_runCallback`, `gLightCallbacks[89]` in
+`levellights.c`) on the new light. Most attach a light effect (`src/game/Effects/Light/light.c`, effect object 53)
+whose update runs once a game frame. `viewer/scripts/gen.ts` copies the table, each callback's creator and arguments
+and the effect tables (`gLightPulseBases`, `gLightJitterLows`, ...) into `src/gen/lighttables.ts`; `pointlights.ts`
+runs the updates with the game's random generator (its own copy from the initial `gRandomState`, so the effects
+behave as in the game but not at the same moments):
+
+| effect | callbacks | radius |
+|---|---|---|
+| pulse (`light_applyPulse`) | 1, 13, 15, 33, 34, 38, 41, 43, 44, 50, 58, 59, 61, 63, 64, 77 | `base + amplitude * sin(phase)`, random start phase |
+| jitter (`light_applyJitter`) | 2, 21, 23, 29, 30, 35, 36, 45-48, 60, 66-68, 76, 78, 79 | starts at 127, eases (0.2489 a frame) to a new random target every 0-10 frames: between low and mid three times in four, else between mid and high |
+| flicker (`light_updateFlicker`) | 14, 16, 20, 37, 40, 49, 62, 86-88 | the peak (`gLightFlickerPeaks`); with chance 0.005 a frame 1-5 drops to 0, each after a random delay, ramping back |
+| cycle (`light_updateCycle`) | 24-27 | low, ramp, high, ramp (its callbacks flag a world object: not run) |
+| lightning (`light_updateLightning`) | 28, 55 | 0, with bursts of flashes (the thunder is not played) |
+| flash (`light_updateFlash`) | 56, 57 | 0 until event 0x33 relights it (no events are sent) |
+| colour animation follow (`light_updateColourAnimFollow`) | 31, 32, 42 | `base + scale * blend`; 31 and 32 have a static animation whose blend stays 0 (until `effect_setColorAnimBlend`), 42 a sine |
+| no update (update -1) | 3-6, 8-12, 22, 39, 65, 69-72 | the zone's; an event starts them |
+| not ported | 7 (hangs under world object 249), 17-19, 51-54 (lamp particles, swinging lamps), 73-75, 80-85 (swing with a world object) | the zone's (labelled) |
+
+Of the 204 zone lights with a callback in the US ROM, 156 run a ported effect. The jitter lights start at 127, so
+the first frames of a level are brighter; they settle in about a second. In `LEVEL_W2_LAB` and `LEVEL_W5_BANK` the
+captured radii are the ones these effects give (the integrator's "zone 11, frame 70" is the flicker light at its
+peak; 21 and 24 are jitter 20 lights, 3 to 18; 17 is pulse 13, 5 to 30; in the bank 24 is pulse 8, 1 to 41).
+
+**Lights no zone makes.**
+
+- `LEVEL_W2_LAB`: `level_setupLab` (`src/game/Level/LevelSetupLab/levelsetuplab.c`, `LevelHeader.setupCallback`)
+  places six floating models and gives models 0, 2 and 5 a white light of radius 12 (mask 0xFF) whose effect
+  (update 22, `effect_placeSwayLight`, `src/game/Effects/SwayObject/swayobject.c`) hangs it 495 units under the
+  model, swung by three times the model's sway (`effect_updateSway`: amplitudes 2 to 5.8 degrees, random phases and
+  speeds from `osGetCount() * math_random()`). Ported (`pointlights.ts:labLights`): these are the three white lights
+  of radius 12 in the captures.
+- `LEVEL_W2_OUTSIDE_MOLEHOLE`: the two lights of colour 255, 232, 178 and radius 7 come from zone 24, type 21
+  (`level_spawnMissileZone`, `src/game/Level/ZoneSpawn/zonespawn.c`): a spawner (timed effect 0x2C,
+  `effect_spawnGroundFlashes`, `src/game/Effects/GroundFlash/groundflash.c`) that sends lights of the zone's colour
+  and radius (`data1`) across the zone at a random rate, on the floor (`effect_updateGroundFlash`: a collision
+  probe). The white lights of radius 70 to 100 are flak bursts: the type-19 zones (`level_spawnFlackZone`, timed
+  effect 0x29) fire `particle_spawnImpactBurst`, whose light (`src/game/Particle/ImpactBurst/impactburst.c`) lives 8
+  to 20 frames with radius `math_random() % 31 + 70`. Both are random in time and place: not ported (labelled here).
+- Other makers of point lights, all gameplay (not ported): actor attachments and weapons (`actorattachments.c`,
+  `aimedbeam.c`, `characterflamethrower.c`), impact and spark particles, the player marker of multiplayer
+  (`playermarker.c`), cutscene tracks (`light_createSeqTrack`, `seqevents.c`), `level_setupThroneRoom`,
+  `level_setupHarbour` and the disco ball zone (type 22).
 
 ### The light record and the lighting formula
 
@@ -276,17 +366,13 @@ game's frame by a mean of 3.1 of 255; before the renderer lit the level meshes t
 ## Not ported
 
 - Gameplay-driven states: actor explosions and multiplayer team colours on `swapTexture`, cutscene
-  textures, the attachment hooks' later states (offered as manual choices), the point lights of actors
-  and objects (they depend on where the object stands), light callbacks and local light zones, the
-  camera-distance fog, texture UV wobbles (`texture_updateUvWobbles`), the haunted house
+  textures, the attachment hooks' later states (offered as manual choices), the point lights that effects and
+  gameplay make (ground flashes, flak bursts, attachments; see "Lights no zone makes"), the light callbacks listed
+  as not ported, light events (switches, flashes), the floor material's ambient dimming (`light_getAmbientAt` arg5)
+  and local light zones, the camera-distance fog, texture UV wobbles (`texture_updateUvWobbles`), the haunted house
   scroll speeds, the object scrolls of the prop behaviours (`scenery.c`, `scrollbob.c`, `propupdates.c`).
 - Bank 09 effect and HUD model textures, and bank 03 object textures that depend on the spawn data.
 
 ## Open questions
 
-- Which lights the callbacks of `light_runCallback` change, and how (not read).
-- Which code makes the point lights that are not in the zone table. The captured frames have some: three
-  white lights of radius 12 in `LEVEL_W2_LAB`, and in `LEVEL_W2_OUTSIDE_MOLEHOLE` a white light of
-  radius 79 to 88 that moves and two of colour 255, 232, 178 and radius 7. The level view does not
-  have them (`tools/fidelity/README.md`, "What is left").
-- `ExpressionRecord.unk2` is the morph target (`Actor.morphTarget`): rename candidate.
+See [open-questions.md](open-questions.md#r1-level-lights).

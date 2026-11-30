@@ -229,16 +229,33 @@ function TextureView(props: ViewProps<TextureValue>) {
         <strong>{describeInfo(info)}</strong>
         {override ? (
           <span class="badge warn">override</span>
+        ) : v.deadData ? (
+          <span class="badge" title={`Identified dead texture data: the game never draws it (${v.load?.proof ?? ''}). The format is not proven; the reading shown is the best guess.`}>
+            dead data · format guessed
+          </span>
         ) : v.guess ? (
           <span class="badge warn" title="No use found in the game fits this file; not counted as covered">guessed</span>
+        ) : v.uncounted ? (
+          <span class="badge warn" title={v.uncounted}>
+            not counted
+          </span>
         ) : v.conflict ? (
           <span class="badge warn" title={v.conflict}>conflicting evidence</span>
+        ) : v.unused ? (
+          <span class="badge" title={`${v.decidedBy ? `decided by ${v.decidedBy}; ` : ''}the game never draws it: ${v.unused}`}>
+            unused by the game
+          </span>
         ) : (
           <span class="badge" title={v.decidedBy ? `decided by ${v.decidedBy}` : undefined}>
             from the game
           </span>
         )}
         {!override && !v.guess && v.decidedBy && <span class="fine">decided by {v.decidedBy}</span>}
+        {v.load && (
+          <span class="fine" title={v.load.proof}>
+            {v.load.status === 'loaded' ? 'loaded by the game' : v.load.status === 'never-loaded' ? 'never loaded by the game' : 'loaded, never drawn'}
+          </span>
+        )}
         <span class="fine">
           {v.size.toLocaleString()} bytes{fits !== v.size ? ` · reading uses ${fits.toLocaleString()}` : ''}
           {info.interleaved ? ' · odd rows TMEM-interleaved' : ''}
@@ -419,7 +436,8 @@ function ParticleView(props: ViewProps<ParticleValue>) {
       {!!v.extraFrames?.length && (
         <div style={section}>
           <div class="fine" style={{ marginBottom: '6px' }}>
-            Stored after frame {v.frames.length - 1}, never drawn ({v.extraFrames.length})
+            Stored after frame {v.frames.length - 1}, past the table's frame count ({v.extraFrames.length})
+            {v.inUse ? '' : '; no level loads this file, so they are dead data'}
           </div>
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             {v.extraFrames.map((f, i) => (

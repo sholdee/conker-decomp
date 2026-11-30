@@ -1,24 +1,26 @@
 {
   "us": {
-    "identifiedPct": 97.9086,
-    "decodedPct": 94.4758,
+    "identifiedPct": 99.9727,
+    "decodedPct": 95.49,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1403529,
-      "decoded": 63401648,
+      "undecoded": 18340,
+      "decoded": 64082252,
       "padding": 503976,
+      "dead": 704585,
       "code": 1695703,
       "meta": 104008
     },
     "unknownRanges": 0,
     "errors": 0,
     "formats": {
-      "raw": {
-        "assets": 2,
-        "stored": 2104,
-        "decodedStored": 0,
-        "unpacked": 2104,
-        "coveredUnpacked": 0,
+      "romheader": {
+        "assets": 1,
+        "stored": 64,
+        "decodedStored": 64,
+        "unpacked": 64,
+        "coveredUnpacked": 64,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "font": {
@@ -27,6 +29,16 @@
         "decodedStored": 5440,
         "unpacked": 5440,
         "coveredUnpacked": 5440,
+        "deadUnpacked": 0,
+        "errors": 0
+      },
+      "pagetable": {
+        "assets": 1,
+        "stored": 2040,
+        "decodedStored": 2040,
+        "unpacked": 2040,
+        "coveredUnpacked": 2040,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "fixedfont": {
@@ -35,14 +47,25 @@
         "decodedStored": 0,
         "unpacked": 4096,
         "coveredUnpacked": 4096,
+        "deadUnpacked": 0,
+        "errors": 0
+      },
+      "partsets": {
+        "assets": 1,
+        "stored": 0,
+        "decodedStored": 0,
+        "unpacked": 1400,
+        "coveredUnpacked": 1400,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "texture": {
         "assets": 7760,
         "stored": 9494881,
-        "decodedStored": 8094723,
+        "decodedStored": 8772040,
         "unpacked": 16305205,
-        "coveredUnpacked": 14002480,
+        "coveredUnpacked": 15025552,
+        "deadUnpacked": 1249860,
         "errors": 0
       },
       "particle-texture": {
@@ -51,6 +74,7 @@
         "decodedStored": 273397,
         "unpacked": 699840,
         "coveredUnpacked": 699840,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "model": {
@@ -59,14 +83,16 @@
         "decodedStored": 772691,
         "unpacked": 1742936,
         "coveredUnpacked": 1742936,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "anim-clip": {
         "assets": 6500,
         "stored": 4266792,
-        "decodedStored": 4265609,
+        "decodedStored": 4266792,
         "unpacked": 4266792,
-        "coveredUnpacked": 4265609,
+        "coveredUnpacked": 4266792,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "modelasset": {
@@ -75,6 +101,7 @@
         "decodedStored": 244584,
         "unpacked": 443992,
         "coveredUnpacked": 443992,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "levelmodels": {
@@ -83,6 +110,7 @@
         "decodedStored": 1792347,
         "unpacked": 4621272,
         "coveredUnpacked": 4621272,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "quadpvs": {
@@ -91,6 +119,7 @@
         "decodedStored": 165321,
         "unpacked": 252368,
         "coveredUnpacked": 252368,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "quadpvscodes": {
@@ -99,6 +128,7 @@
         "decodedStored": 12545,
         "unpacked": 41120,
         "coveredUnpacked": 41120,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "cutscene": {
@@ -107,6 +137,7 @@
         "decodedStored": 523894,
         "unpacked": 1119912,
         "coveredUnpacked": 1119912,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "savedata": {
@@ -115,6 +146,7 @@
         "decodedStored": 69,
         "unpacked": 69,
         "coveredUnpacked": 69,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "tasktable": {
@@ -123,6 +155,7 @@
         "decodedStored": 765,
         "unpacked": 2184,
         "coveredUnpacked": 2184,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "attachmodel": {
@@ -131,6 +164,7 @@
         "decodedStored": 144512,
         "unpacked": 305704,
         "coveredUnpacked": 305704,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "swarmmodel": {
@@ -139,6 +173,7 @@
         "decodedStored": 3046,
         "unpacked": 7728,
         "coveredUnpacked": 7728,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "anchorset": {
@@ -147,6 +182,7 @@
         "decodedStored": 25826,
         "unpacked": 32272,
         "coveredUnpacked": 32272,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "objectspawns": {
@@ -155,6 +191,7 @@
         "decodedStored": 45981,
         "unpacked": 84540,
         "coveredUnpacked": 84540,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "aimpoints": {
@@ -163,6 +200,7 @@
         "decodedStored": 4248,
         "unpacked": 4248,
         "coveredUnpacked": 4248,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "linkgroups": {
@@ -171,6 +209,7 @@
         "decodedStored": 12264,
         "unpacked": 12264,
         "coveredUnpacked": 12264,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "zones": {
@@ -179,6 +218,7 @@
         "decodedStored": 166608,
         "unpacked": 166608,
         "coveredUnpacked": 166608,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnpoints": {
@@ -187,6 +227,7 @@
         "decodedStored": 10512,
         "unpacked": 10512,
         "coveredUnpacked": 10512,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "camposes": {
@@ -195,6 +236,7 @@
         "decodedStored": 8088,
         "unpacked": 8088,
         "coveredUnpacked": 8088,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "cylindersets": {
@@ -203,6 +245,7 @@
         "decodedStored": 2520,
         "unpacked": 2520,
         "coveredUnpacked": 2520,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "particleslots": {
@@ -211,6 +254,7 @@
         "decodedStored": 3900,
         "unpacked": 3900,
         "coveredUnpacked": 3900,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "placement7": {
@@ -219,6 +263,7 @@
         "decodedStored": 240,
         "unpacked": 240,
         "coveredUnpacked": 240,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "skydata": {
@@ -227,6 +272,7 @@
         "decodedStored": 372,
         "unpacked": 2520,
         "coveredUnpacked": 2520,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnrecords": {
@@ -235,6 +281,7 @@
         "decodedStored": 14851,
         "unpacked": 46176,
         "coveredUnpacked": 46176,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "anim-table": {
@@ -242,7 +289,8 @@
         "stored": 76423,
         "decodedStored": 76423,
         "unpacked": 201872,
-        "coveredUnpacked": 201870,
+        "coveredUnpacked": 201872,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnpaths": {
@@ -251,6 +299,7 @@
         "decodedStored": 23152,
         "unpacked": 40048,
         "coveredUnpacked": 40048,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "modeldef": {
@@ -259,6 +308,7 @@
         "decodedStored": 12271,
         "unpacked": 17648,
         "coveredUnpacked": 17648,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnsounds": {
@@ -267,6 +317,7 @@
         "decodedStored": 1632,
         "unpacked": 1632,
         "coveredUnpacked": 1632,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "vertex-morph": {
@@ -275,6 +326,7 @@
         "decodedStored": 18908,
         "unpacked": 41792,
         "coveredUnpacked": 41792,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "taskscript": {
@@ -283,6 +335,7 @@
         "decodedStored": 167470,
         "unpacked": 337192,
         "coveredUnpacked": 337192,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "levelheader": {
@@ -291,6 +344,7 @@
         "decodedStored": 5092,
         "unpacked": 5092,
         "coveredUnpacked": 5092,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "leveltasks": {
@@ -299,6 +353,7 @@
         "decodedStored": 452,
         "unpacked": 452,
         "coveredUnpacked": 452,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "voice": {
@@ -307,6 +362,7 @@
         "decodedStored": 23581009,
         "unpacked": 23581009,
         "coveredUnpacked": 23581009,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-bankfile": {
@@ -315,6 +371,7 @@
         "decodedStored": 4885,
         "unpacked": 7768,
         "coveredUnpacked": 7768,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-bankdata": {
@@ -323,6 +380,7 @@
         "decodedStored": 430608,
         "unpacked": 430608,
         "coveredUnpacked": 430608,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-waverom": {
@@ -331,6 +389,7 @@
         "decodedStored": 21705520,
         "unpacked": 21705520,
         "coveredUnpacked": 21705520,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-seqfile": {
@@ -339,6 +398,7 @@
         "decodedStored": 685656,
         "unpacked": 685656,
         "coveredUnpacked": 685656,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "mp3tables": {
@@ -347,6 +407,7 @@
         "decodedStored": 59552,
         "unpacked": 59552,
         "coveredUnpacked": 59552,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "hudwater": {
@@ -355,6 +416,7 @@
         "decodedStored": 785,
         "unpacked": 2320,
         "coveredUnpacked": 2320,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "pathgraph": {
@@ -363,6 +425,7 @@
         "decodedStored": 22559,
         "unpacked": 29800,
         "coveredUnpacked": 29800,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "contexttext": {
@@ -371,6 +434,7 @@
         "decodedStored": 2809,
         "unpacked": 3072,
         "coveredUnpacked": 3072,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "camshake": {
@@ -379,6 +443,7 @@
         "decodedStored": 5293,
         "unpacked": 12000,
         "coveredUnpacked": 12000,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "menutext": {
@@ -387,6 +452,7 @@
         "decodedStored": 3075,
         "unpacked": 5434,
         "coveredUnpacked": 5434,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "hud-image-ids": {
@@ -395,30 +461,33 @@
         "decodedStored": 144,
         "unpacked": 144,
         "coveredUnpacked": 144,
+        "deadUnpacked": 0,
         "errors": 0
       }
     }
   },
   "eu": {
-    "identifiedPct": 97.9086,
-    "decodedPct": 94.4804,
+    "identifiedPct": 97.9353,
+    "decodedPct": 94.5071,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1403529,
-      "decoded": 63404741,
+      "undecoded": 1385615,
+      "decoded": 63422655,
       "padding": 502699,
+      "dead": 0,
       "code": 1693887,
       "meta": 104008
     },
     "unknownRanges": 0,
     "errors": 0,
     "formats": {
-      "raw": {
-        "assets": 2,
-        "stored": 2104,
-        "decodedStored": 0,
-        "unpacked": 2104,
-        "coveredUnpacked": 0,
+      "romheader": {
+        "assets": 1,
+        "stored": 64,
+        "decodedStored": 64,
+        "unpacked": 64,
+        "coveredUnpacked": 64,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "font": {
@@ -427,6 +496,16 @@
         "decodedStored": 5440,
         "unpacked": 5440,
         "coveredUnpacked": 5440,
+        "deadUnpacked": 0,
+        "errors": 0
+      },
+      "pagetable": {
+        "assets": 1,
+        "stored": 2040,
+        "decodedStored": 2040,
+        "unpacked": 2040,
+        "coveredUnpacked": 2040,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "fixedfont": {
@@ -435,14 +514,25 @@
         "decodedStored": 0,
         "unpacked": 4096,
         "coveredUnpacked": 4096,
+        "deadUnpacked": 0,
+        "errors": 0
+      },
+      "partsets": {
+        "assets": 1,
+        "stored": 0,
+        "decodedStored": 0,
+        "unpacked": 1400,
+        "coveredUnpacked": 1400,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "texture": {
         "assets": 7762,
         "stored": 9496318,
-        "decodedStored": 8096160,
+        "decodedStored": 8110787,
         "unpacked": 16307253,
-        "coveredUnpacked": 14004528,
+        "coveredUnpacked": 14028176,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "particle-texture": {
@@ -451,6 +541,7 @@
         "decodedStored": 273397,
         "unpacked": 699840,
         "coveredUnpacked": 699840,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "model": {
@@ -459,14 +550,16 @@
         "decodedStored": 772693,
         "unpacked": 1742936,
         "coveredUnpacked": 1742936,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "anim-clip": {
         "assets": 6500,
         "stored": 4266792,
-        "decodedStored": 4265609,
+        "decodedStored": 4266792,
         "unpacked": 4266792,
-        "coveredUnpacked": 4265609,
+        "coveredUnpacked": 4266792,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "modelasset": {
@@ -475,6 +568,7 @@
         "decodedStored": 244595,
         "unpacked": 443992,
         "coveredUnpacked": 443992,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "levelmodels": {
@@ -483,6 +577,7 @@
         "decodedStored": 1792326,
         "unpacked": 4621272,
         "coveredUnpacked": 4621272,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "quadpvs": {
@@ -491,6 +586,7 @@
         "decodedStored": 165216,
         "unpacked": 252368,
         "coveredUnpacked": 252368,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "quadpvscodes": {
@@ -499,6 +595,7 @@
         "decodedStored": 12547,
         "unpacked": 41120,
         "coveredUnpacked": 41120,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "cutscene": {
@@ -507,6 +604,7 @@
         "decodedStored": 523867,
         "unpacked": 1119872,
         "coveredUnpacked": 1119872,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "savedata": {
@@ -515,6 +613,7 @@
         "decodedStored": 69,
         "unpacked": 69,
         "coveredUnpacked": 69,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "tasktable": {
@@ -523,6 +622,7 @@
         "decodedStored": 765,
         "unpacked": 2184,
         "coveredUnpacked": 2184,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "attachmodel": {
@@ -531,6 +631,7 @@
         "decodedStored": 144499,
         "unpacked": 305704,
         "coveredUnpacked": 305704,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "swarmmodel": {
@@ -539,6 +640,7 @@
         "decodedStored": 3045,
         "unpacked": 7728,
         "coveredUnpacked": 7728,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "anchorset": {
@@ -547,6 +649,7 @@
         "decodedStored": 25826,
         "unpacked": 32272,
         "coveredUnpacked": 32272,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "objectspawns": {
@@ -555,6 +658,7 @@
         "decodedStored": 46934,
         "unpacked": 85492,
         "coveredUnpacked": 85492,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "aimpoints": {
@@ -563,6 +667,7 @@
         "decodedStored": 4248,
         "unpacked": 4248,
         "coveredUnpacked": 4248,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "linkgroups": {
@@ -571,6 +676,7 @@
         "decodedStored": 12600,
         "unpacked": 12600,
         "coveredUnpacked": 12600,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "zones": {
@@ -579,6 +685,7 @@
         "decodedStored": 166816,
         "unpacked": 166816,
         "coveredUnpacked": 166816,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnpoints": {
@@ -587,6 +694,7 @@
         "decodedStored": 10512,
         "unpacked": 10512,
         "coveredUnpacked": 10512,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "camposes": {
@@ -595,6 +703,7 @@
         "decodedStored": 8088,
         "unpacked": 8088,
         "coveredUnpacked": 8088,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "cylindersets": {
@@ -603,6 +712,7 @@
         "decodedStored": 2520,
         "unpacked": 2520,
         "coveredUnpacked": 2520,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "particleslots": {
@@ -611,6 +721,7 @@
         "decodedStored": 3900,
         "unpacked": 3900,
         "coveredUnpacked": 3900,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "placement7": {
@@ -619,6 +730,7 @@
         "decodedStored": 240,
         "unpacked": 240,
         "coveredUnpacked": 240,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "skydata": {
@@ -627,6 +739,7 @@
         "decodedStored": 372,
         "unpacked": 2520,
         "coveredUnpacked": 2520,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnrecords": {
@@ -635,6 +748,7 @@
         "decodedStored": 14856,
         "unpacked": 46176,
         "coveredUnpacked": 46176,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "anim-table": {
@@ -642,7 +756,8 @@
         "stored": 76431,
         "decodedStored": 76431,
         "unpacked": 201872,
-        "coveredUnpacked": 201870,
+        "coveredUnpacked": 201872,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnpaths": {
@@ -651,6 +766,7 @@
         "decodedStored": 23152,
         "unpacked": 40048,
         "coveredUnpacked": 40048,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "modeldef": {
@@ -659,6 +775,7 @@
         "decodedStored": 12271,
         "unpacked": 17648,
         "coveredUnpacked": 17648,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnsounds": {
@@ -667,6 +784,7 @@
         "decodedStored": 1632,
         "unpacked": 1632,
         "coveredUnpacked": 1632,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "vertex-morph": {
@@ -675,6 +793,7 @@
         "decodedStored": 18908,
         "unpacked": 41792,
         "coveredUnpacked": 41792,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "taskscript": {
@@ -683,6 +802,7 @@
         "decodedStored": 167768,
         "unpacked": 338038,
         "coveredUnpacked": 338038,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "levelheader": {
@@ -691,6 +811,7 @@
         "decodedStored": 5092,
         "unpacked": 5092,
         "coveredUnpacked": 5092,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "leveltasks": {
@@ -699,6 +820,7 @@
         "decodedStored": 452,
         "unpacked": 452,
         "coveredUnpacked": 452,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "voice": {
@@ -707,6 +829,7 @@
         "decodedStored": 23581009,
         "unpacked": 23581009,
         "coveredUnpacked": 23581009,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-bankfile": {
@@ -715,6 +838,7 @@
         "decodedStored": 4885,
         "unpacked": 7768,
         "coveredUnpacked": 7768,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-bankdata": {
@@ -723,6 +847,7 @@
         "decodedStored": 430608,
         "unpacked": 430608,
         "coveredUnpacked": 430608,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-waverom": {
@@ -731,6 +856,7 @@
         "decodedStored": 21705520,
         "unpacked": 21705520,
         "coveredUnpacked": 21705520,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-seqfile": {
@@ -739,6 +865,7 @@
         "decodedStored": 685656,
         "unpacked": 685656,
         "coveredUnpacked": 685656,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "mp3tables": {
@@ -747,6 +874,7 @@
         "decodedStored": 59552,
         "unpacked": 59552,
         "coveredUnpacked": 59552,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "hudwater": {
@@ -755,6 +883,7 @@
         "decodedStored": 785,
         "unpacked": 2320,
         "coveredUnpacked": 2320,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "pathgraph": {
@@ -763,6 +892,7 @@
         "decodedStored": 22559,
         "unpacked": 29800,
         "coveredUnpacked": 29800,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "contexttext": {
@@ -771,6 +901,7 @@
         "decodedStored": 2809,
         "unpacked": 3072,
         "coveredUnpacked": 3072,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "camshake": {
@@ -779,6 +910,7 @@
         "decodedStored": 5293,
         "unpacked": 12000,
         "coveredUnpacked": 12000,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "menutext": {
@@ -787,6 +919,7 @@
         "decodedStored": 3075,
         "unpacked": 5434,
         "coveredUnpacked": 5434,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "hud-image-ids": {
@@ -795,30 +928,33 @@
         "decodedStored": 144,
         "unpacked": 144,
         "coveredUnpacked": 144,
+        "deadUnpacked": 0,
         "errors": 0
       }
     }
   },
   "debug": {
-    "identifiedPct": 97.815,
-    "decodedPct": 94.7089,
+    "identifiedPct": 97.8391,
+    "decodedPct": 94.733,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1466313,
-      "decoded": 63558054,
+      "undecoded": 1450142,
+      "decoded": 63574225,
       "padding": 327597,
+      "dead": 0,
       "code": 1653132,
       "meta": 103768
     },
     "unknownRanges": 0,
     "errors": 0,
     "formats": {
-      "raw": {
-        "assets": 2,
-        "stored": 2172,
-        "decodedStored": 0,
-        "unpacked": 2172,
-        "coveredUnpacked": 0,
+      "romheader": {
+        "assets": 1,
+        "stored": 64,
+        "decodedStored": 64,
+        "unpacked": 64,
+        "coveredUnpacked": 64,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "font": {
@@ -827,6 +963,16 @@
         "decodedStored": 5424,
         "unpacked": 5424,
         "coveredUnpacked": 5424,
+        "deadUnpacked": 0,
+        "errors": 0
+      },
+      "pagetable": {
+        "assets": 1,
+        "stored": 2108,
+        "decodedStored": 2108,
+        "unpacked": 2108,
+        "coveredUnpacked": 2108,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "fixedfont": {
@@ -835,14 +981,25 @@
         "decodedStored": 0,
         "unpacked": 4096,
         "coveredUnpacked": 4096,
+        "deadUnpacked": 0,
+        "errors": 0
+      },
+      "partsets": {
+        "assets": 1,
+        "stored": 0,
+        "decodedStored": 0,
+        "unpacked": 1392,
+        "coveredUnpacked": 1392,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "texture": {
         "assets": 7808,
         "stored": 9576797,
-        "decodedStored": 8114298,
+        "decodedStored": 8126739,
         "unpacked": 16422677,
-        "coveredUnpacked": 14015472,
+        "coveredUnpacked": 14035504,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "particle-texture": {
@@ -851,6 +1008,7 @@
         "decodedStored": 285557,
         "unpacked": 766400,
         "coveredUnpacked": 766400,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "model": {
@@ -859,14 +1017,16 @@
         "decodedStored": 782941,
         "unpacked": 1772496,
         "coveredUnpacked": 1772496,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "anim-clip": {
         "assets": 6501,
         "stored": 4272800,
-        "decodedStored": 4271617,
+        "decodedStored": 4272800,
         "unpacked": 4272800,
-        "coveredUnpacked": 4271617,
+        "coveredUnpacked": 4272800,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "modelasset": {
@@ -875,6 +1035,7 @@
         "decodedStored": 248573,
         "unpacked": 451624,
         "coveredUnpacked": 451624,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "levelmodels": {
@@ -883,6 +1044,7 @@
         "decodedStored": 1783875,
         "unpacked": 4617656,
         "coveredUnpacked": 4617656,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "quadpvs": {
@@ -891,6 +1053,7 @@
         "decodedStored": 162956,
         "unpacked": 251120,
         "coveredUnpacked": 251120,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "quadpvscodes": {
@@ -899,6 +1062,7 @@
         "decodedStored": 12524,
         "unpacked": 41120,
         "coveredUnpacked": 41120,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "cutscene": {
@@ -907,6 +1071,7 @@
         "decodedStored": 520700,
         "unpacked": 1113544,
         "coveredUnpacked": 1113544,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "savedata": {
@@ -915,6 +1080,7 @@
         "decodedStored": 69,
         "unpacked": 69,
         "coveredUnpacked": 69,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "tasktable": {
@@ -923,6 +1089,7 @@
         "decodedStored": 765,
         "unpacked": 2184,
         "coveredUnpacked": 2184,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "attachmodel": {
@@ -931,6 +1098,7 @@
         "decodedStored": 143983,
         "unpacked": 305200,
         "coveredUnpacked": 305200,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "swarmmodel": {
@@ -939,6 +1107,7 @@
         "decodedStored": 3042,
         "unpacked": 7728,
         "coveredUnpacked": 7728,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "anchorset": {
@@ -947,6 +1116,7 @@
         "decodedStored": 25826,
         "unpacked": 32272,
         "coveredUnpacked": 32272,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "objectspawns": {
@@ -955,6 +1125,7 @@
         "decodedStored": 41900,
         "unpacked": 79264,
         "coveredUnpacked": 79264,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "aimpoints": {
@@ -963,6 +1134,7 @@
         "decodedStored": 4248,
         "unpacked": 4248,
         "coveredUnpacked": 4248,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "linkgroups": {
@@ -971,6 +1143,7 @@
         "decodedStored": 10944,
         "unpacked": 10944,
         "coveredUnpacked": 10944,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "zones": {
@@ -979,6 +1152,7 @@
         "decodedStored": 152880,
         "unpacked": 152880,
         "coveredUnpacked": 152880,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnpoints": {
@@ -987,6 +1161,7 @@
         "decodedStored": 10488,
         "unpacked": 10488,
         "coveredUnpacked": 10488,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "camposes": {
@@ -995,6 +1170,7 @@
         "decodedStored": 6888,
         "unpacked": 6888,
         "coveredUnpacked": 6888,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "cylindersets": {
@@ -1003,6 +1179,7 @@
         "decodedStored": 2206,
         "unpacked": 2206,
         "coveredUnpacked": 2206,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "particleslots": {
@@ -1011,6 +1188,7 @@
         "decodedStored": 3900,
         "unpacked": 3900,
         "coveredUnpacked": 3900,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "placement7": {
@@ -1019,6 +1197,7 @@
         "decodedStored": 288,
         "unpacked": 288,
         "coveredUnpacked": 288,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "skydata": {
@@ -1027,6 +1206,7 @@
         "decodedStored": 372,
         "unpacked": 2520,
         "coveredUnpacked": 2520,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnrecords": {
@@ -1035,6 +1215,7 @@
         "decodedStored": 14720,
         "unpacked": 45792,
         "coveredUnpacked": 45792,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "anim-table": {
@@ -1042,7 +1223,8 @@
         "stored": 282599,
         "decodedStored": 282599,
         "unpacked": 823936,
-        "coveredUnpacked": 823915,
+        "coveredUnpacked": 823936,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnpaths": {
@@ -1051,6 +1233,7 @@
         "decodedStored": 23058,
         "unpacked": 39856,
         "coveredUnpacked": 39856,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "modeldef": {
@@ -1059,6 +1242,7 @@
         "decodedStored": 12254,
         "unpacked": 17616,
         "coveredUnpacked": 17616,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnsounds": {
@@ -1067,6 +1251,7 @@
         "decodedStored": 1632,
         "unpacked": 1632,
         "coveredUnpacked": 1632,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "vertex-morph": {
@@ -1075,6 +1260,7 @@
         "decodedStored": 18908,
         "unpacked": 41792,
         "coveredUnpacked": 41792,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "taskscript": {
@@ -1083,6 +1269,7 @@
         "decodedStored": 160784,
         "unpacked": 322154,
         "coveredUnpacked": 322154,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "levelheader": {
@@ -1091,6 +1278,7 @@
         "decodedStored": 5092,
         "unpacked": 5092,
         "coveredUnpacked": 5092,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "leveltasks": {
@@ -1099,6 +1287,7 @@
         "decodedStored": 444,
         "unpacked": 444,
         "coveredUnpacked": 444,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "voice": {
@@ -1107,6 +1296,7 @@
         "decodedStored": 23672568,
         "unpacked": 23672568,
         "coveredUnpacked": 23672568,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-bankfile": {
@@ -1115,6 +1305,7 @@
         "decodedStored": 4882,
         "unpacked": 7752,
         "coveredUnpacked": 7752,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-bankdata": {
@@ -1123,6 +1314,7 @@
         "decodedStored": 427944,
         "unpacked": 427944,
         "coveredUnpacked": 427944,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-waverom": {
@@ -1131,6 +1323,7 @@
         "decodedStored": 21605896,
         "unpacked": 21605896,
         "coveredUnpacked": 21605896,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-seqfile": {
@@ -1139,6 +1332,7 @@
         "decodedStored": 676232,
         "unpacked": 676232,
         "coveredUnpacked": 676232,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "mp3tables": {
@@ -1147,14 +1341,16 @@
         "decodedStored": 6645,
         "unpacked": 59552,
         "coveredUnpacked": 59552,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "protoinput": {
         "assets": 6,
         "stored": 4321,
-        "decodedStored": 3946,
+        "decodedStored": 4321,
         "unpacked": 19824,
-        "coveredUnpacked": 18024,
+        "coveredUnpacked": 19824,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "hudwater": {
@@ -1163,6 +1359,7 @@
         "decodedStored": 785,
         "unpacked": 2320,
         "coveredUnpacked": 2320,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "pathgraph": {
@@ -1171,6 +1368,7 @@
         "decodedStored": 21486,
         "unpacked": 28312,
         "coveredUnpacked": 28312,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "contexttext": {
@@ -1179,6 +1377,7 @@
         "decodedStored": 2808,
         "unpacked": 3072,
         "coveredUnpacked": 3072,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "camshake": {
@@ -1187,6 +1386,7 @@
         "decodedStored": 5293,
         "unpacked": 12000,
         "coveredUnpacked": 12000,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "menutext": {
@@ -1195,6 +1395,7 @@
         "decodedStored": 13670,
         "unpacked": 24740,
         "coveredUnpacked": 24740,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "hud-image-ids": {
@@ -1203,30 +1404,33 @@
         "decodedStored": 144,
         "unpacked": 144,
         "coveredUnpacked": 144,
+        "deadUnpacked": 0,
         "errors": 0
       }
     }
   },
   "ects": {
-    "identifiedPct": 97.2824,
-    "decodedPct": 82.9967,
+    "identifiedPct": 97.3361,
+    "decodedPct": 83.0504,
     "bytes": {
       "unknown": 0,
-      "undecoded": 1823717,
-      "decoded": 55698138,
+      "undecoded": 1787705,
+      "decoded": 55734150,
       "padding": 7113953,
+      "dead": 0,
       "code": 2382064,
       "meta": 90992
     },
     "unknownRanges": 0,
     "errors": 0,
     "formats": {
-      "raw": {
+      "romheader": {
         "assets": 1,
         "stored": 64,
-        "decodedStored": 0,
+        "decodedStored": 64,
         "unpacked": 64,
-        "coveredUnpacked": 0,
+        "coveredUnpacked": 64,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "font": {
@@ -1235,6 +1439,7 @@
         "decodedStored": 5344,
         "unpacked": 5344,
         "coveredUnpacked": 5344,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "fixedfont": {
@@ -1243,14 +1448,25 @@
         "decodedStored": 0,
         "unpacked": 4096,
         "coveredUnpacked": 4096,
+        "deadUnpacked": 0,
+        "errors": 0
+      },
+      "partsets": {
+        "assets": 1,
+        "stored": 0,
+        "decodedStored": 0,
+        "unpacked": 1256,
+        "coveredUnpacked": 1256,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "texture": {
         "assets": 8427,
         "stored": 9671887,
-        "decodedStored": 7863746,
+        "decodedStored": 7884290,
         "unpacked": 19848186,
-        "coveredUnpacked": 16042992,
+        "coveredUnpacked": 16075312,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "protoviews": {
@@ -1259,14 +1475,16 @@
         "decodedStored": 5182,
         "unpacked": 9088,
         "coveredUnpacked": 9088,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "particle-texture": {
         "assets": 60,
         "stored": 285557,
-        "decodedStored": 282673,
+        "decodedStored": 285557,
         "unpacked": 766400,
-        "coveredUnpacked": 752320,
+        "coveredUnpacked": 766400,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "model": {
@@ -1275,14 +1493,16 @@
         "decodedStored": 788460,
         "unpacked": 1796192,
         "coveredUnpacked": 1796192,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "anim-clip": {
         "assets": 5139,
         "stored": 3437000,
-        "decodedStored": 3424855,
+        "decodedStored": 3437000,
         "unpacked": 3437000,
-        "coveredUnpacked": 3424855,
+        "coveredUnpacked": 3437000,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "modelasset": {
@@ -1291,6 +1511,7 @@
         "decodedStored": 202948,
         "unpacked": 374856,
         "coveredUnpacked": 374856,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "levelmodels": {
@@ -1299,6 +1520,7 @@
         "decodedStored": 1880944,
         "unpacked": 4938272,
         "coveredUnpacked": 4938272,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "quadpvs": {
@@ -1307,6 +1529,7 @@
         "decodedStored": 160244,
         "unpacked": 247152,
         "coveredUnpacked": 247152,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "quadpvscodes": {
@@ -1315,6 +1538,7 @@
         "decodedStored": 11808,
         "unpacked": 39064,
         "coveredUnpacked": 39064,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "cutscene": {
@@ -1323,6 +1547,7 @@
         "decodedStored": 742520,
         "unpacked": 742520,
         "coveredUnpacked": 742520,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "savedata": {
@@ -1331,6 +1556,7 @@
         "decodedStored": 69,
         "unpacked": 69,
         "coveredUnpacked": 69,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "tasktable": {
@@ -1339,6 +1565,7 @@
         "decodedStored": 1839,
         "unpacked": 3344,
         "coveredUnpacked": 3344,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "attachmodel": {
@@ -1347,6 +1574,7 @@
         "decodedStored": 136172,
         "unpacked": 290704,
         "coveredUnpacked": 290704,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "swarmmodel": {
@@ -1355,6 +1583,7 @@
         "decodedStored": 3044,
         "unpacked": 7728,
         "coveredUnpacked": 7728,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "anchorset": {
@@ -1363,6 +1592,7 @@
         "decodedStored": 18765,
         "unpacked": 23328,
         "coveredUnpacked": 23328,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "objectspawns": {
@@ -1371,6 +1601,7 @@
         "decodedStored": 36475,
         "unpacked": 69700,
         "coveredUnpacked": 69700,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "aimpoints": {
@@ -1379,6 +1610,7 @@
         "decodedStored": 4224,
         "unpacked": 4224,
         "coveredUnpacked": 4224,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "linkgroups": {
@@ -1387,6 +1619,7 @@
         "decodedStored": 9936,
         "unpacked": 9936,
         "coveredUnpacked": 9936,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "zones": {
@@ -1395,6 +1628,7 @@
         "decodedStored": 126672,
         "unpacked": 126672,
         "coveredUnpacked": 126672,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnpoints": {
@@ -1403,6 +1637,7 @@
         "decodedStored": 5808,
         "unpacked": 5808,
         "coveredUnpacked": 5808,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "placement7": {
@@ -1411,6 +1646,7 @@
         "decodedStored": 1056,
         "unpacked": 1056,
         "coveredUnpacked": 1056,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "camposes": {
@@ -1419,6 +1655,7 @@
         "decodedStored": 5880,
         "unpacked": 5880,
         "coveredUnpacked": 5880,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "cylindersets": {
@@ -1427,6 +1664,7 @@
         "decodedStored": 1774,
         "unpacked": 1774,
         "coveredUnpacked": 1774,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "particleslots": {
@@ -1435,6 +1673,7 @@
         "decodedStored": 3900,
         "unpacked": 3900,
         "coveredUnpacked": 3900,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "placement0": {
@@ -1443,6 +1682,7 @@
         "decodedStored": 756,
         "unpacked": 756,
         "coveredUnpacked": 756,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "skydata": {
@@ -1451,6 +1691,7 @@
         "decodedStored": 193,
         "unpacked": 3240,
         "coveredUnpacked": 3240,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnrecords": {
@@ -1459,6 +1700,7 @@
         "decodedStored": 12937,
         "unpacked": 39696,
         "coveredUnpacked": 39696,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "anim-table": {
@@ -1466,7 +1708,8 @@
         "stored": 244418,
         "decodedStored": 244418,
         "unpacked": 708288,
-        "coveredUnpacked": 708267,
+        "coveredUnpacked": 708288,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnpaths": {
@@ -1475,6 +1718,7 @@
         "decodedStored": 19286,
         "unpacked": 33440,
         "coveredUnpacked": 33440,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "modeldef": {
@@ -1483,6 +1727,7 @@
         "decodedStored": 11912,
         "unpacked": 17216,
         "coveredUnpacked": 17216,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "spawnsounds": {
@@ -1491,6 +1736,7 @@
         "decodedStored": 1360,
         "unpacked": 1360,
         "coveredUnpacked": 1360,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "vertex-morph": {
@@ -1499,6 +1745,7 @@
         "decodedStored": 18908,
         "unpacked": 41792,
         "coveredUnpacked": 41792,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "taskscript": {
@@ -1507,6 +1754,7 @@
         "decodedStored": 152553,
         "unpacked": 304156,
         "coveredUnpacked": 304156,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "levelheader": {
@@ -1515,6 +1763,7 @@
         "decodedStored": 5175,
         "unpacked": 5175,
         "coveredUnpacked": 5175,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "leveltasks": {
@@ -1523,6 +1772,7 @@
         "decodedStored": 390,
         "unpacked": 390,
         "coveredUnpacked": 390,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "voice": {
@@ -1531,6 +1781,7 @@
         "decodedStored": 19556933,
         "unpacked": 19556933,
         "coveredUnpacked": 19556933,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-bankfile": {
@@ -1539,6 +1790,7 @@
         "decodedStored": 4413,
         "unpacked": 6992,
         "coveredUnpacked": 6992,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-bankdata": {
@@ -1547,6 +1799,7 @@
         "decodedStored": 382104,
         "unpacked": 382104,
         "coveredUnpacked": 382104,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-waverom": {
@@ -1555,6 +1808,7 @@
         "decodedStored": 19138480,
         "unpacked": 19138480,
         "coveredUnpacked": 19138480,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "audio-seqfile": {
@@ -1563,14 +1817,16 @@
         "decodedStored": 383216,
         "unpacked": 383216,
         "coveredUnpacked": 383216,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "protoinput": {
         "assets": 6,
         "stored": 4321,
-        "decodedStored": 3946,
+        "decodedStored": 4321,
         "unpacked": 19824,
-        "coveredUnpacked": 18024,
+        "coveredUnpacked": 19824,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "hudwater": {
@@ -1579,6 +1835,7 @@
         "decodedStored": 785,
         "unpacked": 2320,
         "coveredUnpacked": 2320,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "pathgraph": {
@@ -1587,6 +1844,7 @@
         "decodedStored": 19018,
         "unpacked": 23272,
         "coveredUnpacked": 23272,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "contexttext": {
@@ -1595,6 +1853,7 @@
         "decodedStored": 2556,
         "unpacked": 2556,
         "coveredUnpacked": 2556,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "camshake": {
@@ -1603,6 +1862,7 @@
         "decodedStored": 5293,
         "unpacked": 12000,
         "coveredUnpacked": 12000,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "menutext": {
@@ -1611,6 +1871,7 @@
         "decodedStored": 9024,
         "unpacked": 8916,
         "coveredUnpacked": 8916,
+        "deadUnpacked": 0,
         "errors": 0
       },
       "hud-image-ids": {
@@ -1619,6 +1880,7 @@
         "decodedStored": 144,
         "unpacked": 144,
         "coveredUnpacked": 144,
+        "deadUnpacked": 0,
         "errors": 0
       }
     }

@@ -105,7 +105,7 @@ export function pickDetail(v: LevelScene, kind: string, index: number): PickDeta
           ['Scale', o.scale.map(num).join(', ')],
           ['At load', o.drawn ? 'drawn' : (o.hidden ?? o.skipped ?? 'not drawn')],
           ...(o.zoneCulled
-            ? ([['Zone culling', 'effectFlags 0x100: hidden from views whose zone-tree leaf lacks the view bit (zone_isPointHiddenFromView)']] as [string, string][])
+            ? ([['Zone culling', 'effectFlags 0x100: hidden from a camera when the zone-tree leaf at the object lacks the view bit (zone_isPointHiddenFromView; the Zone culling option)']] as [string, string][])
             : []),
           ...(o.cpuTransformed
             ? ([['Vertices', 'state bit 0: moved on the CPU at load (level_prepareObjects), drawn with an identity matrix; normals stay in model space']] as [string, string][])
@@ -117,7 +117,7 @@ export function pickDetail(v: LevelScene, kind: string, index: number): PickDeta
           ['state', `${hex(o.state, 2)}${o.groupSize ? ` (culled with the next ${o.groupSize})` : ''}`],
           ['effectFlags', hex(o.effectFlags, 4)],
           ['Draw distance', String(o.drawDistance)],
-          ['Cull radius', `${o.cullRadiusXZ} / ${o.cullRadiusY}${o.cullRadiusXZ ? '' : ' (computed from the vertices)'}`],
+          ['Cull radius', `${o.cullRadiusXZ} / ${o.cullRadiusY} (view_testCylinderInView; level_setObjectCullRadius computes it from the vertices when the record has none)`],
           ['Settings from', o.settingsFrom],
         ],
       };
@@ -128,6 +128,7 @@ export function pickDetail(v: LevelScene, kind: string, index: number): PickDeta
       const open: [string, string][] = [];
       if (c.asset) open.push(['Model', c.asset]);
       if (c.pose.clip) open.push(['Spawn clip', c.pose.clip]);
+      if (c.gamePose?.clip && c.gamePose.clip !== c.pose.clip) open.push(['After-spawn clip', c.gamePose.clip]);
       if (c.record >= 0) open.push(['Spawn records (0x0E)', p.records]);
       else if (c.player) open.push(['Spawn points (0x0C/6)', p.spawns]);
       return {
@@ -139,9 +140,25 @@ export function pickDetail(v: LevelScene, kind: string, index: number): PickDeta
           ['Facing', `theta ${Math.round(c.theta * 10) / 10}°`],
           ['Scale', `${num(c.scale[0])} (x, z) / ${num(c.scale[1])} (y)`],
           ['Spawn', c.why],
-          ['Pose', c.pose.note],
+          ['Spawn pose', c.pose.note],
+          ...(c.gamePose ? ([['After spawn', c.gamePose.note]] as [string, string][]) : []),
+          ...(c.cull
+            ? ([
+                [
+                  'Culling',
+                  `body cylinder ${c.cull.bodyRadius} at +${c.cull.bodyHeight}; fades out past ${c.cull.cullDistance || 'no limit'}; hidden closer than ${num(c.cull.nearCull)}${c.cull.zoneCulled ? '; zone-culled (objFlags 0x800000)' : ''} (actor_updateCulling)`,
+                ],
+                ...(new Set(c.cull.lods).size > 1
+                  ? ([['LOD models', `${c.cull.lods.map((m) => hex(m, 2)).join(', ')}: by the eye's distance, 500 / 730 / 1500 / 2000 (actor_selectLod; with Game draw distance the view draws the one for its camera)`]] as [string, string][])
+                  : []),
+              ] as [string, string][])
+            : []),
           ['Actor type', c.interaction],
-          ...(c.partSet ? ([['Part set', `${c.partSet} ${c.partSetName}`]] as [string, string][]) : []),
+          ...(c.partSet ? ([['Part set', `${hex(c.partSet, 2)} ${c.partSetName}`]] as [string, string][]) : []),
+          ...(c.parts?.parts.map((q, k) => [
+            `Part ${k + 1}`,
+            `${q.kind === 'child' ? 'child object (bank 01)' : 'attachment (bank 09)'} ${hex(q.model, 2)} at bone ${q.bone}${q.follows ? `, following set ${hex(q.follows.set, 2)}` : ''}${q.anim ? `, anim ${q.anim.id}` : ''}: ${q.shown ? 'shown' : 'removed'}${q.notes.length ? ` (${q.notes.join('; ')})` : ''}`,
+          ] as [string, string]) ?? []),
           ['Unique id', String(c.uniqueId)],
           ['Flags', hex(c.flags, 4)],
         ],

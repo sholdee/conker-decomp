@@ -14,6 +14,8 @@ import { frameBuffer, zBuffer, type Image } from './lib.ts';
 /** One entry of captures.json (tools/fidelity/fidrun.py). */
 export interface Capture {
   name: string;
+  /** Game frames since the boot of the test ROM, which starts in the level (fidelity.c: one per actor_updateAll). */
+  gameFrame?: number;
   level: number;
   width: number;
   height: number;
@@ -22,6 +24,7 @@ export interface Capture {
   flags: number;
   layers: number;
   camera: { eye: number[]; at: number[] } | null;
+  player?: { addr: number };
   focus: null | { addr: number; slot: number; characterType: number; boneMatrices: number; hiddenParts: number; alpha: number; pos: number[] };
   error?: string;
 }
@@ -154,6 +157,12 @@ function addFilterVariants(job: SceneJob) {
   job.variants['state-nearest'] = { ...job.variants.state, filter: 'nearest' };
 }
 
+/**
+ * The clock of the 'view' render: the capture's game frame count, or 0 with FIDELITY_VIEW_CLOCK=0 (to tell what the
+ * clock alone changes).
+ */
+const viewClock = (c: Capture) => (process.env.FIDELITY_VIEW_CLOCK === '0' ? 0 : (c.gameFrame ?? 0));
+
 /** `frameStep`: the value of one 5-bit step of the game frame (default: lib.ts:FRAME_STEP). */
 export function buildScene(capturesDir: string, def: SceneDef, ss: number, frameStep?: number): SceneJob {
   const dir = join(capturesDir, 'runs', def.run);
@@ -184,8 +193,8 @@ export function buildScene(capturesDir: string, def: SceneDef, ss: number, frame
       reference: main.fb,
       mask,
       variants: {
-        // what the level geometry view shows
-        view: base,
+        // what the level geometry view shows, from the capture's camera, with its clock at the capture's frame count
+        view: { ...base, clock: { frames: viewClock(cap) } },
         // with the state of the capture: its ambient and point lights, its prim, env and fog colours. (The
         // geometry mode at entry, G_LIGHTING on, is the view's own: formats/model/common.ts:LEVEL_STATE.)
         state: {
@@ -193,9 +202,12 @@ export function buildScene(capturesDir: string, def: SceneDef, ss: number, frame
           lights: specLights(lights),
           fog: { multiplier: st.fogMul, offset: st.fogOffset },
           colours: { prim: st.prim, env: st.env, fog: st.fog },
+          // The level clock: the harness takes the tick count at which the level's texture scrolls give the tile
+          // sizes of this frame, nearest to the game frames counted (two ticks each at 30 frames a second).
+          clock: { frames: cap.gameFrame ?? 0, tileSizes: main.walk.tileSizeCmds.map((c) => c.slice(1)) },
         },
       },
-      info: { level: cap.level, triangles: main.walk.triangles, worldDraws: world.length, ...stateInfo(st) },
+      info: { level: cap.level, gameFrame: cap.gameFrame, triangles: main.walk.triangles, worldDraws: world.length, ...stateInfo(st) },
     };
     addFilterVariants(job);
     if (def.other) job.full = loadCapture(dir, find(def.other), frameStep).fb;
@@ -235,6 +247,8 @@ export function buildScene(capturesDir: string, def: SceneDef, ss: number, frame
     variants: {
       // the model view's state, in the capture's pose
       view: base,
+      // lit as the assembled level lights the character's placement (formats/level/lights3d.ts), at the capture's clock
+      level: { ...base, clock: { frames: viewClock(cap) }, placement: { level: cap.level, type: cap.focus.characterType, pos: cap.focus.pos, player: cap.focus.addr === cap.player?.addr } },
       state: {
         ...base,
         renderModeTable: table,

@@ -3,6 +3,7 @@
 // turned into text here, only for the visible window (render.ts).
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { currentParams } from '../../ui/hashstate.ts';
 import { srcLink } from '../../ui/links.ts';
 import type { ViewProps } from '../../ui/views.ts';
 import { Lister, hex8, type Tok } from './render.ts';
@@ -96,6 +97,10 @@ export default function CodeView({ asset, decoded, open }: ViewProps<CodeListing
       const p = pending;
       pending = null;
       requestAnimationFrame(() => goto(p.addr, false));
+    } else {
+      // A link can name an address: #/a/game/code?at=15001000 (the page table view links each page this way).
+      const at = parseInt(currentParams().at ?? '', 16);
+      if (Number.isFinite(at)) requestAnimationFrame(() => goto(at >>> 0, false));
     }
   }, [asset.id, l]);
 

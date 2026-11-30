@@ -25,7 +25,7 @@
 //
 // The ECTS prototype's code differs (ROM evidence, its machine code compared with the US functions):
 // text_splitPages compares with 0xBB, and text_getIconSize's jump table has 0x12 cases (0xA8..0xB9).
-// Its 0xBA and 0xBC..0xBF meanings are not known.
+// Its 0xBA and 0xBC..0xBF meanings are not known (docs/formats/open-questions.md, "Text and font").
 
 import type { VersionId } from '../../core/versions.ts';
 

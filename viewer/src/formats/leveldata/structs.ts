@@ -623,7 +623,7 @@ export function readSpawnPoints(b: Uint8Array, p: Parts, layout: 'retail' | 'ect
  * have it, 144, 288 and 324 bytes = 4, 8 and 9 records of 0x24 bytes. Each record holds three s16 at 0x0, a u8 at 0x6
  * (1 in every record) and 29 zero bytes. Every record's s16s are the x, y, z of one aim point of the same level (index
  * 3; 21 of 21 records, all aim points of radius 300): level 11 has all 4 of its aim points here, level 23 all 9, level
- * 19 its last 8 of 20. What the game did with them is not known.
+ * 19 its last 8 of 20. What the game did with them is not known (docs/formats/open-questions.md, "Prototype banks").
  */
 export interface EctsPlacement0 {
   index: number;

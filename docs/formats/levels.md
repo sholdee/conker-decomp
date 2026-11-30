@@ -64,8 +64,8 @@ bank 0x0C entry 2 list (the "grouped" objects). The scene has one entry per reco
 - **Zone culling.** An object with `effectFlags & 0x100` is also left out of a view when
   `zone_isPointHiddenFromView(x, z, view)` finds that the zone-tree leaf at the object lacks the view's bit. This is a
   visibility test for each view, like a PVS (a potentially visible set). It is skipped when a cutscene binds the
-  object. The test depends on where the camera is, so the scene does not apply it. It marks these objects
-  `zoneCulled`, and the panel says so. On US, 238 of the 672 objects that are drawn at load have this flag.
+  object. The scene marks these objects `zoneCulled`; the view's "Zone culling" option applies the test for its
+  camera ("Visibility" below). On US, 238 of the 672 objects that are drawn at load have this flag.
 - **Vertices moved on the CPU.** For an object with `state` bit 0, `level_prepareObjects` moves the vertex positions
   by `gfx_getObjectModelMtx` once, into the s16 vertices, so the positions are truncated. It does not change the
   normals. `gfx_updateObjectMatrices` then gives the object an identity matrix. The scene draws these objects with
@@ -83,18 +83,24 @@ bank 0x0C entry 2 list (the "grouped" objects). The scene has one entry per reco
   0x80) once at load (`collision_transformPropTris`). The behaviours of the other objects move theirs later, so the
   overlay shows them at the spawn position. Objects that use the same model share its display list. On US, the 67
   scenes have 27,358 such triangles.
-- **Draw distance.** `drawDistance` 0 means `gDefaultFar`, 1 means 40000; the view's "Game draw distance" option
-  hides objects that are farther from the camera.
+- **Draw distance.** `drawDistance` 0 means `gDefaultFar`, 1 means 40000. The distance is the view depth of the
+  object's position, not the distance to the eye ("Visibility" below). The view's "Game draw distance" option applies
+  it.
+- **Cull radius.** `level_setObjectCullRadius` gives an object whose record has no cull radius the distance of its
+  farthest vertex, times the object's scale, as `cullRadiusXZ` and `cullRadiusY` (truncated: the squared distance is
+  an s32 and the root an s32). The vertices are the model's, from +0x28 up to its display list. The scene does the
+  same; the radii match the game's `db_Object_array` in every object of the fidelity captures.
 - **Behaviour.** `behavior.index` selects a row of `gObjectBehaviors`
   (`src/game/Level/ObjectTables/objecttables.c`). `scripts/gen.ts` copies the handler names into
   `viewer/src/gen/levelscene.ts`. The behaviours do not run: every object stays where its record puts it.
-- **Lights and colours.** World objects get the level's ambient colour and no directional light
-  (`light_pickLights` without flag 2), and the world object colours of [runtime.md](runtime.md).
+- **Lights and colours.** World objects get the level's ambient colour, no directional light (`light_pickLights`
+  without flag 2) and the ten point lights of the world pick, which the level meshes get too (`gfx_drawObjectList`
+  re-emits it). The pick follows the view's camera and the level clock (`viewer/src/formats/level/lights3d.ts`,
+  [runtime.md](runtime.md), "Lights"). Colours: the world object colours of runtime.md.
 
 Not shown: the empty effect hooks of `effectFlags` bits 0, 4 and 5 (`prop_emptyDrawEffect*` draw nothing), the
-scrolled tile sizes of `effectFlags` bit 0x200, the alpha fades of `gfx_buildDrawLists`, and the zone culling of
-`effectFlags` bit 0x100. The view draws the zone-culled objects from every camera position. The game hides them in
-the views whose zone-tree leaf lacks the view bit.
+scrolled tile sizes of `effectFlags` bit 0x200, and the alpha fades of `gfx_buildDrawLists` (the last 200 units before
+the draw distance; the view draws such an object opaque).
 
 ## Characters
 
@@ -128,7 +134,7 @@ model (`drawtype` 3): the scene lists the record but has nothing to draw.
   `math_mtxRotScaleF` (`src/game/Math/MtxRotScaleF/mtxrotscalef.s`) is not `math_mtxRotateRPYF`: with one angle
   they agree, but with more than one the asm composes them in another order. The port follows the asm.
 - **Pose.** `collision_allocAnimState` plays anim 0 of the actor's table when it spawns. The scene evaluates that
-  anim at frame 0 with the animation code ([anim.md](anim.md), `buildBoneMatrices`): the table is bank 0x0F at
+  anim at frame 0 (`pose`, the spawn frame) and at the end of its run (`gamePose`, "Poses" below) with the animation code ([anim.md](anim.md), `buildBoneMatrices`): the table is bank 0x0F at
   `model_getAnimGroupLeader(type)`, the clip is bank 0x02 at `player_getBaseCharacterType(type)` (the
   `gCharacterTypeGroups` rows, copied by `gen.ts`). The view poses the model's vertices with these matrices: each
   vertex is relative to the bone of the matrix slot that it is loaded under (`viewer/src/formats/level/pose.ts`). On
@@ -141,17 +147,185 @@ model (`drawtype` 3): the scene lists the record but has nothing to draw.
   from it. The spawn point that the game uses depends on how the level is entered. Other player types (from
   `player_getStat(i, 1)` in multiplayer) set other models, and types 37 and 38 set the scale to 0.6. The scene
   always shows player type 0.
-- **Lights.** Actors get `light_pickLights`'s ambient and directional colours from the level's light zones, with the
-  directional light along the camera, as in the model view.
+- **Lights.** Actors get `light_pickLights`'s ambient and directional colours from the level's light zones, the
+  directional light from the camera, and their own point lights: the `Actor.maxLights - 1` nearest to the placement
+  (`maxLights` from the spawn record; 0: 5 for player 0, 3 for the others), of the lights the world pick took this
+  frame or whose mask has no bit 0. The instances of a type share their materials, so each sets its lights before it
+  draws (`onBeforeRender`); a character's parts take its lights.
 
 Not shown: the behaviours (`intelwalk`), and the spawn paths' movement. The spawn paths are an overlay.
 
-**Known gap: part sets.** `collision_spawnObject` calls `collision_createPartSet(obj, spawn->partSet, ...)` when a
-record has a part set: held props, hats and guns. The scene does not place these parts. The panel names the part set
-of a character (`partSet`, `PartSetId`). To place them, the viewer must read `gPartSets` from the game's data, place
-the type 0 parts as child actors at the parent bone (`collision_createChildObject`; scale 1, or the parent's scale
-when `inheritScale` is set), and port the `attach_add` attachments (types 1 and 2). This work is not done for the
-first release.
+### Poses
+
+The view has three poses for its characters (the "After spawn", "Spawn frame" and "Bind pose" buttons, link key
+`lp`). The .glb export uses the first.
+
+- **After spawn** (the default, `gamePose`): the pose the actor settles in once its spawn animation has run. Anim 0
+  plays from frame 0; at its last frame `anim_advance` (`src/game/Anim/AnimPlayback/animplayback.c`) calls the state
+  handler of its table entry (`gAnimStateProcs`, `src/game/Event/TimedEvent/timedevent.c`). The handlers that start
+  another anim are followed: `event_playNextAnim` (8), `event_playNextAnimHoldLastFrame` (9) and
+  `event_playNextAnimDefaultSpeed` (16) start the next anim, `event_playDefaultIdleAnim` (12) anim 0xF, and the
+  player's handlers 2, 3, 4, 6, 10, 11 and 13 their fixed anims. The pose is the last anim of that chain at its last
+  frame. Player 1 stands in the default idle, anim 0xF at frame 0 (`event_playDefaultIdleAnim`; `anim_updateIdle`
+  falls back to it). On US, 977 characters get the end of anim 0, 63 player slots the idle, and 23 have no anim pose
+  (the bind pose, as before). No table of a level character chains anim 0 to another anim: every one ends with a
+  handler that does nothing, so the actor's behaviour (`script_runActor` with its `intelwalk` script) decides what
+  comes next.
+- **Spawn frame** (`pose`): anim 0 at frame 0, the instant `collision_allocAnimState` starts it. Spawns that rise out
+  of the ground start below it: the W2 Tediz (`MODEL_TEDIZ`, anim 0 is clip 4) have their root 177 units under the
+  actor at frame 0 and 12 under it at the last frame (`viewer/test/levelvisibility.test.ts`).
+- **Bind pose**: the model as stored.
+
+What the behaviour does after the spawn animation is not modelled. For the common actors (`ACTOR_TYPE_COMMON`) the
+first object script (`script_getScript(0, intelwalk)`) runs move commands whose fourth argument is the anim to play
+(`script_applyMoveFlags`: `intel_animseq`); the Tediz of W2 Outside Molehole start with `script_startChase` and anim
+0 again.
+
+**Parts.** `collision_spawnObject` calls `collision_createPartSet(obj, spawn->partSet, 1.0f, 0)` when a record has a
+part set, after `collision_allocAnimState` started anim 0: held props, hats and guns. The scene resolves each
+character's set with the owner in anim 0 (`PlacedCharacter.parts`, `viewer/src/runtime/attachments.ts`;
+[models.md](models.md), "Part sets and attachments"): bank 09 attachments (`attach_add`) and bank 01 child objects
+(`collision_createChildObject`), the bone each follows, its matrix mode, its anim and whether a hook or `ownerStates`
+removes it. The view poses them once on the character's spawn pose in world space (the pose times the character's
+matrix: `attach_updateAll` builds them from `ob_matrix_ptr`), with an animated part at the owner's frame 0
+(`attach_hookHeldProp`) or its own frame 0. A part that hides owner bones (`attach_applyOwnerEffects`) gets its owner
+posed with those bones collapsed. The **Parts** layer shows them with their characters (and with the scripted
+characters for theirs); a click on a part selects its character, whose panel lists the parts, and its outline holds the
+parts. The parts belong to `LevelContent` (`scene3d.ts`), so the cutscene backdrop draws them too, with the level
+characters that command 8 shows. The assembled level .glb has each character's parts as child nodes of the
+character, and its owner mesh collapsed for the bones the parts hide. ECTS gets its parts the same way (158 shown on
+its level characters).
+
+| level (US) | characters with a set | attachments | child objects |
+|---|---|---|---|
+| 1 W1 Barn Inside | 1 | 0 | 1 |
+| 2 W1 Bronto Cavern | 15 | 14 | 1 |
+| 4 W2 Outside Molehole | 19 | 19 | 0 |
+| 6 The Windmill | 1 | 1 | 0 |
+| 19 W2 Harbour | 2 | 2 | 0 |
+| 20 W1 Dino Arena | 1 | 1 | 0 |
+| 27 W2 Lifttunnel | 22 | 22 | 0 |
+| 28 W2 Canyon | 19 | 19 | 0 |
+| 29 Frontend | 10 | 9 | 1 |
+| 30 W2 Flametunnel | 21 | 21 | 0 |
+| 34 WFrontend Hell | 1 | 1 | 0 |
+| 38 W2 Machinegunnest | 17 | 17 | 0 |
+| 49 W1 Rock Solid | 3 | 3 | 0 |
+| 50 W1 Volcano Race | 3 | 3 | 0 |
+| 54 W5 Bank | 13 | 13 | 0 |
+| 60 W3 Haunted House | 2 | 2 | 0 |
+| 67 W1 Raptor Nest | 7 | 6 | 1 |
+
+157 parts on US (EU: the same). No part is removed in the spawn state: every hook keeps its part in anim 0. Most of
+these characters are scripted (`removed = 1`); the Frontend and the Raptor Nest have the most at load. The armed
+Tediz carry model 0x93 (set 0x46, an animated gun at bone 14) or 0x20 (set 0x92), the SHC soldiers 0x92 (set 0x43).
+`viewer/test/partsets.test.ts` prints the table for each ROM, checks that every character with a set has its parts
+and that the parts pose to finite matrices.
+
+## Visibility
+
+What the game draws of the placements from one camera depends on the camera. The view applies the game's rules for
+its own camera with two options: "Game draw distance" (link key `ld`) and "Zone culling" (`lz`). Both are off by
+default. Code: `viewer/src/formats/level/visibility.ts` (pure); `scene3d.ts` calls it once per frame.
+
+**The zone tree** is the map-0 collision quadtree (`gMapQuadTrees[0]`, `gCurMapQuadTree` while map 0 is selected),
+which the game builds at load ([leveldata.md](leveldata.md), "Quadtree node bitmap"). A `ZoneNode`'s first two
+halfwords are the node's y range from `collision_collectBoxTris`, widened so that their low bits are free: one bit per
+view. `collision_threadQuadTree` points the last child's `next` at the node after its parent, so a walk by `child`,
+then `next`, visits the nodes in pre-order.
+
+**The view bits.** Each frame, for each view:
+
+1. `collision_updateCameraZone` finds the leaf under the camera eye (`collision_findZoneLeaf`, bounds included, the eye
+   truncated to s32) and numbers it with `collision_getZoneLeafIndex`. When the leaf changes, `func_150A6760`
+   (`src/game/Collision/PropBoxQuery/propboxquery.s`, 0x150A6760) decodes that leaf's row of the quadtree node bitmap
+   (bank 0x05) and stores node j's bit in bit `view` of its first halfword. A set bit hides the node from the camera's
+   leaf. A level without a bitmap (48 of the 67 US level scenes) has `D_800BE5D0` = 0 and stores nothing.
+2. `gfx_copyLevelDlCulled` (`src/game/Gfx/CullLevelDl/cullleveldl.s`, 0x150A5378), which draws level list 0, walks the
+   tree. It clears the node's view bit (second halfword). A node whose bitmap bit is set is skipped with its subtree.
+   Otherwise `gfx_clipCodePoint` (0x150A5AB8) gives the 8 corners of the node's box (x and z +- halfSize, y from the
+   two halfwords) a clip code against the view: 0x10 beyond `gCullFarZ` (100 - `gDefaultFar`), 0x20 behind the eye,
+   2 or 8 when `|x'| * gFrustumSlopeX` is past the view depth, 1 or 4 the same in y with the next word. When all 8
+   codes share a bit, the node and its subtree are skipped. Otherwise the node gets its view bit; when all 8 codes
+   are 0, its subtree gets the bit without a test. The slopes are `func_1510B958`'s: `RenderView.unk64` (1.66 for one
+   view) and `unk68` (2.0), moved by `1 - frustumFov / fov` when a view widens its field of view.
+3. `view_buildWorldDisplayList` does not call `gfx_copyLevelDlCulled` in `LEVEL_W1_DINO_ARENA`,
+   `LEVEL_WMP_VOLCANO_RACE`, `LEVEL_W1_VOLCANO_RACE` (it draws list 0 whole) or `LEVEL_INTRO_CUTSCENE`. There the view
+   bits stay as `collision_collectBoxTris` left them: set, except in nodes without triangles (y range 0, 0).
+
+`zone_isPointHiddenFromView(x, z, view)` walks the tree down through the squares that hold (x, z): it returns 1 at
+the first node without the view bit, 0 at a leaf with it, and 1 when no leaf holds the point. The same view bits
+decide which triangles of list 0 the game draws: the view does not cull the level mesh (see "Open questions").
+
+**Objects** (`gfx_buildDrawLists`): an object that is drawn at load, and whose zone test passes when it has
+`effectFlags & 0x100`, gets `view_testCylinderInView(view, gViewMatrices[view], x, y + yOffset, z, cullRadiusXZ,
+cullRadiusY, drawDistance)` (`src/game/View/CylinderInView/cylinderinview.s`, 0x150A6360). That test returns 0 when
+the cylinder is past the near plane (`gDefaultNear`), past `drawDistance` in depth, or outside one of the four side
+planes of `view_buildFrustumPlanes` (radius for the x planes, height for the y planes); otherwise the view depth,
+rounded to the nearest integer (`cvt.w.s` in the FPU's default mode, ties to even; 1 when that is 0). The object is out when the test gives 0 or a depth past the draw distance; it fades in the last 200 units
+(`dst_fade_alpha = (drawDistance - depth) * 255 / 200`). A group (`state >> 4` more objects) goes into the draw list
+whole when any member passed, so a member that failed its own test is listed too, with the `dst_fade_alpha` it had.
+`gfx_drawObject` draws a listed object when its alpha is not 0.
+
+**Characters** (`actor_updateCulling`, `src/game/Actor/ObjectUpdate/objectupdate.c`): the cylinder is
+`ModelDef.bodyRadius * scale_xz` wide and `bodyRadius * scale_y` high at `y + (bodyHeight + heightOffset) * scale_y`,
+with a far limit of 20000. An actor is culled outside the view, and closer than its near cull (`ModelDef.cullDistance`:
+0 `Actor.bodyRadius`, 1 none, else times `scale_xz`). Past `Actor.cullDistance` (`SpawnRecord.cullDistance`, 1 for
+none, 0 for `ModelDef.defaultCullDistance`; 1000 in the frontend) `actor_fadeCommand` 8 fades it out, and it is culled
+once its alpha is 0 (the view uses the end of the fade). An actor with `objFlags & 0x800000` is also zone-culled
+(`zone_isActorHiddenFromView`).
+
+**LOD.** `actor_selectLod` picks `Actor.modelIds[lod]` (`gSubModelLists[ModelDef.subModelList]`, the first
+`subModelCount` models; `viewer/src/gen/levelscene.ts:SUB_MODEL_LISTS`) by the eye's distance: 0 within 500, 1 within
+730, 2 within 1500, 3 within 2000, else 4; one less from 2 up while the actor is slower than 3; never 0 for
+`MODEL_TEDIZ`; capped at `lodCount - 1`. Only Conker's list has different models (`MODEL_CONKER` and its four LODs).
+The scene lists them (`cull.lods`, the panel's "LOD models") with each LOD model's root matrix (its own `rootOffsetY`)
+and poses (`lodModels`); with "Game draw distance" on, the view draws the LOD the eye's distance picks (the actor
+stands, so it takes the slower branch), otherwise the base model.
+
+**The check against the game.** `viewer/scripts/fidelity/objects.ts` reads the RDRAM copies of the fidelity captures
+(`tools/fidelity/README.md`) and compares, for the 32 captures of the 8 runs (levels 1, 4, 6, 7, 12, 39, 47, 54):
+
+| what | game | port | differences |
+|---|---|---|---|
+| zone tree nodes (box, y range) | `gMapQuadTrees[0]` | rebuilt from the ROM | 0 (2,648 nodes in the 8 levels) |
+| the camera's leaf row | `gViewCameraZones[0]` | from `Camera.eye` | 0 |
+| view bits | second halfword, bit 0 | `zoneViews` | 0 |
+| objects in view 0's draw list | `viewFlags` bit 0 | `objectVisibility` with the RAM's objects | 0 of 1,136 |
+| their depths | `DrawEntry.distance` of `gViewDrawLists[0]` | `testCylinderInView` | 0 of 192 (a truncating port gets 108 wrong) |
+| the same, from the assembled scene | | `objectVisibility` with the scene's objects | 0 (left out: 14 cases of an object that a script moved or activated after the level loaded) |
+| cull radii | `db_Object_array` | `level_setObjectCullRadius` port | 0 |
+| actors culled (`cullMask` bit 0) | `movement_obj` | `actorVisibility` | 0 of 136 |
+| LOD of actors with more than one | `current_lod` | `actorLod` | 0 of 28 |
+
+The zone test hides one object in these captures (object 27 of `LEVEL_THE_WINDMILL` from the orbit camera), and the
+port hides the same one. `viewer/scripts/fidelity/silhouette.ts` renders the level through the view's own content and
+culling with each level scene's camera and compares the pixels where an object is nearest with the pixels where the
+game drew something in front of its level mesh (which also holds the actors, their shadows and the effects):
+
+| scene | game px | explorer px | precision | recall | objects drawn, view → game rules | drawn but not listed by the game, view → game rules |
+|---|---|---|---|---|---|---|
+| L6-level | 841 | 123 | 0.837 | 0.122 | 1 → 1 | - |
+| L6-orbit | 688 | 139 | 0.755 | 0.153 | 2 → 1 | 27 → none |
+| L12-level | 6479 | 4 → 0 | 0 | 0 | 11 → 4 | 1, 2, 3, 4, 7, 40, 41 → none |
+| L12-orbit | 858 | 0 | 0 | 0 | 6 → 2 | 2, 3, 4, 32 → none |
+| L1-level | 41460 | 41496 | 0.994 | 0.995 | 5 → 5 | - |
+| L1-orbit | 31431 | 30627 | 0.999 | 0.973 | 5 → 5 | - |
+| L4-level | 3077 | 196 | 0.964 | 0.061 | 7 → 7 | 6, 15 (moved by the game) |
+| L4-orbit | 1718 | 765 | 0.954 | 0.425 | 18 → 13 | 9, 12, 15, 34-38 → 9, 12, 15 (moved by the game) |
+| L47-level | 4075 | 534 | 0.963 | 0.126 | 5 → 5 | - |
+| L47-orbit | 2826 | 545 | 0.930 | 0.179 | 5 → 5 | - |
+| L54-level | 10523 | 9296 | 0.873 | 0.771 | 1 → 1 | - |
+| L54-orbit | 7651 | 6593 | 0.874 | 0.753 | 1 → 1 | - |
+| L7-level | 3987 | 1050 | 0.916 | 0.241 | 9 → 7 | 3, 20 → none |
+| L7-orbit | 2229 | 1659 | 0.805 | 0.599 | 2 → 2 | - |
+
+"view" is the view with both options off (three.js frustum culling only), "game rules" with both on. With the game's
+rules every object that the explorer draws is in the game's draw list, except the objects the game's scripts moved
+after the level loaded. The objects that the game lists but the explorer does not draw are outside the view (the
+game's cylinder test is looser than the explorer's bounding spheres). The hidden objects had few or no pixels on
+screen (they were behind the level mesh or at the edge), so the pixel numbers move little: L12-level from 4 to 0.
+The low recall comes from the actors (Conker and the characters, at their run-time places) and their shadows.
 
 ## Sky
 
@@ -192,6 +366,10 @@ colour, the actor fog range and the near and far planes. `view_initDefaultProjec
   sets `G_FOG`. The render mode tables blend with the fog colour's alpha, which the object draw code does not set.
   The view draws no distance fog.
 
+The level view does not cut the game's own materials at the near plane, because the game's microcodes do not:
+a surface between the camera and the near plane is drawn, and a triangle that reaches behind the camera is cut
+and shaded the way the microcode does it ([gfx-ucode.md](gfx-ucode.md), "The clipper";
+`viewer/src/render/n64clip.ts`).
 The far plane is the level header's `farPlane`. With "Game draw distance" on, the view clips at it and hides objects
 past their draw distance.
 
@@ -218,14 +396,18 @@ characters over the level mesh.
 
 ## View
 
-- Layers: the level, objects, hidden objects, characters, scripted characters and the sky.
+- Layers: the level, objects, hidden objects, characters, scripted characters, the sky and the characters' parts.
+- The characters' pose: after spawn, spawn frame or bind pose ("Poses" above).
+- "Game draw distance" and "Zone culling": the game's own culling of the objects and characters ("Visibility"
+  above). With the draw distances off, the zone culling hides only what the zone test hides.
 - The camera is the shared `CameraRig` (orbit, presets, ortho, fly mode). The first view looks down on the area that
   the collision and the placements cover; Fit frames all meshes, which in outdoor levels include distant
   backdrops. "Start view" puts the camera at spawn point 0's camera eye.
 - Each placed object and character is one three.js mesh per material group, sharing its model's geometry and
   materials. Three.js culls by the frustum. A draw budget (500 to 4000 meshes, or none) hides the farthest meshes
   when more would be drawn.
-- The link keeps the camera (`cam`), the layers (`ll`), the overlays (`lo`), the selection (`ls`), the draw
+- The link keeps the camera (`cam`), the layers (`ll`), the overlays (`lo`), the selection (`ls`), the pose (`lp`), the
+  zone culling (`lz`), the draw
   distance (`ld`), the budget (`lb`), the filter (`f`) and the lighting (`l`).
 
 ## Exports
@@ -234,7 +416,8 @@ characters over the level mesh.
 - **Assembled level (.glb)**, in the UI (`viewer/src/formats/level/glb.ts`): the level meshes that the game draws
   (0 to 2, but not 0 and 1 in level 5), each drawn
   object and character at load as a node with the game's matrix (a clone of its model's node tree, so each model is
-  written once), the characters in their spawn pose (no skin), and the markers as empty nodes. The scene's settings
+  written once), the characters in their spawn pose (no skin) with their parts as child nodes (posed with them, in
+  the character's space; `extras.part` holds the set, model, mode and anim), and the markers as empty nodes. The scene's settings
   and each node's record are in `extras`. The materials are those of the model .glb export ([models.md](models.md)).
 
 ## Per level (US)
@@ -313,7 +496,7 @@ The other levels with a header have no objects and no level-load characters: 5 I
 
 US, EU and the debug ROM assemble every level with no errors and with finite transforms. The scenes of all three
 carry one warning: level 28's quadtree code table without its bitmap ([leveldata.md](leveldata.md)). The test fails
-on any other warning. ECTS has no scenes until its level banks are mapped. The base spawn tables are the same on all
+on any other warning. ECTS has 69 scenes through its bank map (above). The base spawn tables are the same on all
 four ROMs.
 
 The placements are not the same on every ROM. The test prints each ROM's table.
@@ -334,10 +517,4 @@ The placements are not the same on every ROM. The test prints each ROM's table.
 
 ## Open questions
 
-- The angle convention of `CamPose` pitch, yaw and roll (`gCamShot.at.aim`): the overlay's glyph is not checked
-  against the camera code.
-- The fog of the world: `gfx_drawObject` sets `G_FOG`, but no C sets `G_MW_FOG`. The microcode may set a default fog
-  range.
-- `D_800DD2EC`, `D_800DD2E8`, `D_800DD2EE` and `D_800DD2EA` (fog.c) hold the active fog start, end and the two
-  `unk` values: rename candidates.
-- The yaw sign of the `LEVEL_W3_HORROR_INTRO` sky offset (the view turns the sky by +119 degrees about +Y).
+See [open-questions.md](open-questions.md#l1-angle-conventions) (pose and sky angles), [open-questions.md](open-questions.md#r2-world-fog) (world fog) and [open-questions.md](open-questions.md#l2-other-level-questions).

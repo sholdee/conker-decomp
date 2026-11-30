@@ -8,6 +8,7 @@
 
 import type { Bone } from '../model/common.ts';
 import type { DlResult } from '../../n64/dl.ts';
+import type { CharacterPose, CharacterPoseMode, PlacedCharacter } from './types.ts';
 
 /** Positions and normals of `mesh` posed with `matrices` (16 floats per slot, v' = v * M). */
 export function poseMesh(mesh: DlResult, bones: Bone[], matrices: Float32Array): { positions: Float32Array; normals: Float32Array; posed: number } {
@@ -41,4 +42,15 @@ export function poseMesh(mesh: DlResult, bones: Bone[], matrices: Float32Array):
     posed++;
   }
   return { positions, normals, posed };
+}
+
+/**
+ * The pose a character is drawn in for a pose mode (types.ts:CharacterPoseMode): 'game' its gamePose (after the spawn
+ * anim), 'spawn' anim 0 at frame 0 (collision_allocAnimState), 'bind' none. A missing pose falls back to the spawn
+ * pose, then to the bind pose (null).
+ */
+export function characterPose(c: Pick<PlacedCharacter, 'pose' | 'gamePose'>, mode: CharacterPoseMode): CharacterPose | null {
+  if (mode === 'bind') return null;
+  if (mode === 'game' && c.gamePose?.matrices) return c.gamePose;
+  return c.pose.matrices ? c.pose : null;
 }

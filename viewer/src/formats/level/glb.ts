@@ -10,8 +10,12 @@ import { gltfModelRoot } from '../../render/gltfthree.ts';
 import type { Client } from '../../ui/client.ts';
 import type { DecodedModel } from '../model/common.ts';
 import { sceneJson } from './index.ts';
-import { poseMesh } from './pose.ts';
-import type { LevelScene, Mtx } from './types.ts';
+import { characterPose, poseMesh } from './pose.ts';
+import type { CharacterPoseMode, LevelScene, Mtx } from './types.ts';
+import { collapseHiddenBones, invertAffine, mulSlots } from '../../runtime/attachments.ts';
+import { PartLoader, PartRig } from '../../render/parts.ts';
+import { bindMatrices } from '../../render/viewer.ts';
+import { PART_SETS_ASSET, type PartSetsValue } from '../partsets/index.ts';
 
 /** A node placed with one of the game's matrices (row-major MtxF, v' = v * M: three reads it as is). */
 function placed(proto: THREE.Object3D, name: string, m: Mtx, extras: Record<string, unknown>): THREE.Object3D {
@@ -31,7 +35,7 @@ function marker(name: string, pos: readonly number[], extras: Record<string, unk
   return o;
 }
 
-export async function levelGlb(v: LevelScene, client: Client, name: string, opts: { hidden: boolean; scripted: boolean; markers: boolean } = { hidden: false, scripted: false, markers: true }): Promise<ExportFile[]> {
+export async function levelGlb(v: LevelScene, client: Client, name: string, opts: { hidden: boolean; scripted: boolean; markers: boolean; pose?: CharacterPoseMode } = { hidden: false, scripted: false, markers: true }): Promise<ExportFile[]> {
   const disposers: (() => void)[] = [];
   const root = new THREE.Group();
   root.name = name;
@@ -70,24 +74,74 @@ export async function levelGlb(v: LevelScene, client: Client, name: string, opts
       }
       root.add(placed(proto, `object ${o.index} (${o.model.asset})`, o.matrix, { object: { ...o, matrix: undefined } }));
     }
-    // Characters in their spawn pose (no skin: the pose is baked into the vertices).
-    const chars = new Map<number, THREE.Object3D>();
+    // Characters in the level view's default pose (after the spawn anim, pose.ts:characterPose; no skin: the pose is
+    // baked into the vertices), with their parts (part sets) as child nodes posed with them (render/parts.ts,
+    // formats/partsets/pose.ts).
+    let loader: PartLoader | null = null;
+    if (v.characters.some((c) => c.parts?.parts.some((p) => p.shown))) {
+      try {
+        loader = new PartLoader(client, (await client.decode(PART_SETS_ASSET)).value as PartSetsValue);
+      } catch {
+        loader = null;
+      }
+    }
+    // One prototype per type and Actor.hiddenBones (the parts' attach_applyOwnerEffects collapse the bones they cover).
+    const chars = new Map<string, THREE.Object3D>();
     for (const [i, c] of v.characters.entries()) {
       if (!c.asset || c.skipped || (!c.atLoad && !opts.scripted)) continue;
-      let proto = chars.get(c.type);
+      const hb = loader ? (c.parts?.ownerHiddenBones ?? 0) : 0;
+      const pose = characterPose(c, opts.pose ?? 'game');
+      const pkey = `${c.type}:${hb}:${pose ? `${pose.anim}:${pose.note}` : 'bind'}`;
+      let proto = chars.get(pkey);
       if (!proto) {
         const m = await decode(c.asset);
         let model: DecodedModel = { ...m, bones: [] };
-        if (c.pose.matrices && m.bones.length) {
-          const p = poseMesh(m.mesh, m.bones, c.pose.matrices);
+        const full = pose?.matrices ?? (hb ? bindMatrices(m.bones) : undefined);
+        if (full && m.bones.length) {
+          const p = poseMesh(m.mesh, m.bones, collapseHiddenBones(full, hb));
           model = { ...model, mesh: { ...m.mesh, positions: p.positions, normals: p.normals } };
         }
         const hidden = new Set(m.parts.filter((p) => p.hidden).map((p) => p.index));
         const r = gltfModelRoot(model, c.typeName, (p) => !hidden.has(p));
         disposers.push(r.dispose);
-        chars.set(c.type, (proto = r.root));
+        chars.set(pkey, (proto = r.root));
       }
-      root.add(placed(proto, `character ${i} ${c.typeName}`, c.matrix, { character: { ...c, matrix: undefined, pose: { ...c.pose, matrices: undefined } } }));
+      const node = placed(proto, `character ${i} ${c.typeName}`, c.matrix, { character: { ...c, matrix: undefined, pose: { ...c.pose, matrices: undefined }, gamePose: c.gamePose && { ...c.gamePose, matrices: undefined }, posedWith: pose?.note ?? 'bind pose', parts: undefined } });
+      root.add(node);
+      if (loader && c.parts?.parts.some((p) => p.shown)) {
+        const m = await decode(c.asset);
+        const rig = new PartRig(loader);
+        disposers.push(() => rig.dispose());
+        await rig.setParts(c.parts.parts);
+        rig.pose({ owner: mulSlots(pose?.matrices ?? bindMatrices(m.bones), c.matrix), hiddenBones: c.parts.ownerHiddenBones, ownerFrame: 0, ownerScale: c.scale, age: () => 0 });
+        // From world space back into the character's node (normals by the inverse transpose: times M transposed).
+        const inv = invertAffine(c.matrix);
+        const M = c.matrix;
+        for (const pm of rig.posedModels()) {
+          if (!pm.visible) continue;
+          const P = pm.positions;
+          const N = pm.normals;
+          for (let k = 0; k < P.length; k += 3) {
+            const [x, y, z] = [P[k], P[k + 1], P[k + 2]];
+            P[k] = x * inv[0] + y * inv[4] + z * inv[8] + inv[12];
+            P[k + 1] = x * inv[1] + y * inv[5] + z * inv[9] + inv[13];
+            P[k + 2] = x * inv[2] + y * inv[6] + z * inv[10] + inv[14];
+            const [a, b, d] = [N[k], N[k + 1], N[k + 2]];
+            const nx = a * M[0] + b * M[1] + d * M[2];
+            const ny = a * M[4] + b * M[5] + d * M[6];
+            const nz = a * M[8] + b * M[9] + d * M[10];
+            const l = Math.hypot(nx, ny, nz) || 1;
+            [N[k], N[k + 1], N[k + 2]] = [nx / l, ny / l, nz / l];
+          }
+          const p = pm.part;
+          // What the rig draws of it: not the model's hidden parts, not the display lists its hook hides (hiddenDLists).
+          const keep = (q: number) => !pm.model.parts.some((x) => x.index === q && x.hidden) && !(p.kind === 'attachment' && (p.hiddenDLists >> q) & 1);
+          const r = gltfModelRoot({ ...pm.model, bones: [], mesh: { ...pm.model.mesh, positions: P, normals: N } }, `part set 0x${p.set.toString(16)} ${p.kind} 0x${p.model.toString(16)}`, keep);
+          disposers.push(r.dispose);
+          r.root.userData = { part: { set: p.set, index: p.index, kind: p.kind, model: p.model, bone: p.bone, mode: p.mode, anim: p.anim ?? null, notes: p.notes } };
+          node.add(r.root);
+        }
+      }
     }
     if (opts.markers) {
       const g = new THREE.Group();

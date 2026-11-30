@@ -203,6 +203,12 @@ export interface DlMaterial {
   texture: { on: boolean; tile: number; level: number; scaleS: number; scaleT: number };
   /** The tile G_TEXTURE selects and the next one (TEXEL0, TEXEL1). */
   tiles: [DlTile, DlTile];
+  /**
+   * With G_TL_LOD: the tiles after the second that hold further mip levels (G_TEXTURE's level counts them; a
+   * G_TD_DETAIL material has its detail texture on the first tile and one tile more). The RDP picks two
+   * neighbouring levels for each pixel. Absent when the material has none.
+   */
+  mips?: DlTile[];
 }
 
 export interface DlGroup {
@@ -1119,11 +1125,22 @@ export class DlInterpreter {
       texture: { on: this.texOn, tile: this.texTile, level: this.texLevel, scaleS: this.texScaleS, scaleT: this.texScaleT },
       tiles: [tile(this.texTile), tile(this.texTile + 1)],
     };
+    // src: include/2.0L/PR/gbi.h (G_MDSFT_TEXTLOD 16, G_MDSFT_TEXTDETAIL 17: G_TD_DETAIL is 2)
+    if (this.texOn && (this.otherH >>> 16) & 1) {
+      const last = Math.min(7, this.texTile + this.texLevel + (((this.otherH >>> 17) & 3) === 2 ? 1 : 0));
+      const mips: DlTile[] = [];
+      for (let n = this.texTile + 2; n <= last; n++) {
+        const t = tile(n);
+        if (t.image < 0) break;
+        mips.push(t);
+      }
+      if (mips.length) m.mips = mips;
+    }
     const tk = (t: DlTile) => `${t.fmt},${t.siz},${t.line},${t.tmem},${t.palette},${t.cmS},${t.cmT},${t.maskS},${t.maskT},${t.shiftS},${t.shiftT},${t.uls},${t.ult},${t.lrs},${t.lrt},${t.image},${t.sizeFromState ? 1 : 0}`;
     const key = [
       m.combine.w0, m.combine.w1, m.otherModeH, m.otherModeL, m.renderMode, m.geometryMode, m.ucode, colKey(m.prim), m.primLodFrac, m.primMinLevel,
       colKey(m.env), colKey(m.fog), colKey(m.blend), m.k4, m.k5, m.texture.on ? 1 : 0, m.texture.tile, m.texture.level, m.texture.scaleS, m.texture.scaleT,
-      tk(m.tiles[0]), tk(m.tiles[1]),
+      tk(m.tiles[0]), tk(m.tiles[1]), ...(m.mips ?? []).map(tk),
     ].join('|');
     let i = this.matKeys.get(key);
     if (i === undefined) {

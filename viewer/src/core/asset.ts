@@ -87,6 +87,11 @@ export interface Decoded<T = unknown> {
   covered: Range[];
   /** Identified-but-unused ranges (padding, dead data). Count as covered for "100%". */
   padding?: Range[];
+  /**
+   * Proven dead data whose content is not decoded: bytes the game provably never uses, whose own format no evidence
+   * fixes (for example a texture file the game never loads). Counts as identified, never as decoded.
+   */
+  dead?: Range[];
   warnings?: string[];
   /** References to other assets (e.g. a model's textures). */
   links?: { id: string; rel: string }[];
@@ -109,15 +114,15 @@ export interface TreeNode {
   badge?: string;
 }
 
-export type ByteStatus = 'decoded' | 'padding' | 'code' | 'meta' | 'undecoded' | 'unknown';
+export type ByteStatus = 'decoded' | 'padding' | 'dead' | 'code' | 'meta' | 'undecoded' | 'unknown';
 
 export interface CoverageReport {
   version: string;
   romSize: number;
-  /** ROM bytes per status. decoded + padding + code + meta = identified. */
+  /** ROM bytes per status. decoded + padding + dead + code + meta = identified. */
   bytes: Record<ByteStatus, number>;
   /** Per format: assets, stored bytes, decoded stored bytes (weighted), unpacked bytes, covered unpacked. */
-  formats: Record<string, { assets: number; stored: number; decodedStored: number; unpacked: number; coveredUnpacked: number; errors: number }>;
+  formats: Record<string, { assets: number; stored: number; decodedStored: number; unpacked: number; coveredUnpacked: number; deadUnpacked: number; errors: number }>;
   /** ROM ranges still unknown (merged), capped. */
   unknown: Range[];
   errors: { id: string; message: string }[];
