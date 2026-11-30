@@ -41,7 +41,6 @@ game/Hud/PlayerOverlay/playeroverlay
 game/Level/LevelModels/levelmodels
 game/Mp/MpGame/mpgame
 game/Mp/Race/race
-game/Os/ContInit/continit
 game/Particle/ActorEmitter/actoremitter
 game/Particle/AnchorEmitter/anchoremitter
 game/Particle/BoneGlow/boneglow
