@@ -1,35 +1,40 @@
 #!/usr/bin/env python3
 """assetids.py — write conker/include/assetids.h, the enum of every asset id, from the asset lists.
 
-    assetids.py           write the header and conker/assetsyms.<v>.txt
-    assetids.py --check   fail if a committed file differs from what the lists give
+    assetids.py [--repo DIR]           write the header and conker/assetsyms.<v>.txt
+    assetids.py [--repo DIR] --check   fail if a committed file differs from what the inputs give, or if
+                                       an id in symbol form is not used in conker/src
 
-Also writes the symbol form of the ids that code loads as a symbol address (SYMBOLS): the header
-declares `extern u8 AssetSym_<key>[];`, and conker/assetsyms.<v>.txt (one per version with a code
-split, a linker script that conker/Makefile passes with -T) gives each its value in that version.
+DIR is the repository to read and write (default: the one this script is in). CI runs the base branch's
+copy of this script on the change's tree.
 
 An asset id is the index of a file in the texture pool: the rzip files packed back to back from
 compressed_ROM_START (game/Texture/TextureLoad/textureload.c), whose stored sizes are gTextureRomSizes
 (game/Level/LevelModels/levelmodels.c). config/compressed.<v>.yaml lists those files in ROM order. The
 enum names every id in that order, so each value follows from the order alone, in every version.
 
+The ids that code loads as a symbol address (a lui/addiu pair with relocations) also have a symbol
+form: the header declares `extern u8 AssetSym_<key>[];`, and conker/assetsyms.<v>.txt (one per version
+with a code split, a linker script that conker/Makefile passes with -T) gives each its value there.
+
 Names: ASSET_<US id>, 4 upper-case hex digits (ASSET_0909 is US file 0x909). A file that US does not
 have is named after the newest version that has it, with that version's id: ASSET_EU_08B2 is EU file
-0x8B2. A descriptive name (NAMES below) extends the neutral one and keeps the number,
-ASSET_0A48_<TYPE>_<NAME>, only with evidence (tools/RENAMING.md, "Asset ids").
+0x8B2. A descriptive name extends the neutral one and keeps the number, ASSET_0A48_<TYPE>_<NAME>,
+only with evidence (tools/RENAMING.md, "Asset ids").
 
-Inputs: only the names and the order of the files, and the yaml's sizes to check the alignment of two
-lists. Nothing here reads the ROM. The versions are those of conker/include/version.h, oldest first.
-A version is described here only when its code is split (US and EU today); a version with no entry in
-VERSION_LISTS takes the US list unchanged.
+Inputs: config/compressed.<v>.yaml (only the order of the files, and their sizes to check the alignment
+of two lists) and config/assetids.txt (empty slots, version edits, the ids in symbol form, descriptive
+names; its header has the line forms). Nothing here reads the ROM. The versions are those of
+conker/include/version.h, oldest first. A version other than US is described only when its code is
+split (EU today); a version with no lines takes the US list unchanged.
 
 To describe another version (debug, ECTS):
-1. Add an entry to VERSION_LISTS: `empty` (its empty slots, by its own ids) and `edits` (relative to the
-   US list, by US id, in increasing order): ("insert", US_ID, N) for N files of its own before US file
-   US_ID, ("drop", US_ID, N) for N US files from US_ID on that it does not have, and ("changed", US_ID)
-   for a US file whose bytes differ in that version (same id, other sizes).
+1. Add its lines to config/assetids.txt: `empty` (its empty slots, by its own ids), and its edits
+   relative to the US list, by US id: `insert V US_ID N` for N files of its own before US file US_ID,
+   `drop V US_ID N` for N US files from US_ID on that it does not have, and `changed V US_ID` for a US
+   file whose bytes differ in that version (same id, other sizes).
 2. Run this script. It fails unless every pair of aligned files has the same compressed and
-   uncompressed sizes in the two yaml lists (or is marked "changed") and the counts add up.
+   uncompressed sizes in the two yaml lists (or is marked changed) and the counts add up.
 3. Check the values against that version's game (its gTextureRomSizes and the ids its code uses).
 A file that only some versions have goes under an #if on the ordered VERSION of version.h: an
 unbroken range of versions gives `VERSION >= VERSION_X`, `VERSION <= VERSION_X`, `VERSION == VERSION_X`
@@ -41,45 +46,49 @@ import re
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
-HEADER = REPO / "conker" / "include" / "assetids.h"
-SYMFILE = "conker/assetsyms.{}.txt"   # per version with a code split (US and the VERSION_LISTS versions)
+REPO = Path(__file__).resolve().parent.parent   # --repo DIR changes it (CI checks the change's tree)
+HEADER = "conker/include/assetids.h"
+SYMFILE = "conker/assetsyms.{}.txt"   # per version with a code split
+INPUTS = "config/assetids.txt"
 
 # The versions of conker/include/version.h, in its order (oldest first).
 VERSIONS = ["ects", "debug", "us", "eu"]
 
-# The empty slots of the US pool: ids whose gTextureRomSizes entry is 0 (texture_getAddress returns
-# 0x80000000 for them). They have no line in the yaml lists, which list only files with data.
-US_EMPTY = [0x6E7, 0x6E8]
+# Filled from config/assetids.txt by read_inputs().
+EMPTY = {}            # version -> [its own ids of the empty slots]
+VERSION_LISTS = {}    # other version -> {"edits": [(kind, us_id, n)]}
+SYMBOLS = []          # keys of the ids in symbol form
+NAMES = {}            # key -> descriptive suffix
 
-# The other versions whose lists are described (see the docstring).
-VERSION_LISTS = {
-    "eu": {
-        "empty": [0x6E7, 0x6E8],
-        # EU's files 0x8B2 and 0x8B3 are its own: every US id from 0x8B2 on is 2 higher in EU.
-        "edits": [("insert", 0x8B2, 2)],
-    },
-}
 
-# Descriptive names extend the neutral one, which keeps the US number: {"0A48": "TEX_<NAME>"} names the id
-# ASSET_0A48_TEX_<NAME> and its symbol AssetSym_0A48_TEX_<NAME>; a version-only file's key is "EU_08B2". Each
-# needs Conker Explorer evidence (tools/RENAMING.md, "Asset ids"); none yet. After a change, run this script
-# and rename the uses in the same change.
-NAMES = {}
+def read_inputs():
+    path = REPO / INPUTS
+    keyform = re.compile(r"^(?:[0-9A-F]{4}|(?:%s)_[0-9A-F]{4})$" % "|".join(v.upper() for v in VERSIONS))
+    for n, line in enumerate(path.read_text().splitlines(), 1):
+        w = line.split("#", 1)[0].split()
+        if not w:
+            continue
+        where = f"{INPUTS}:{n}"
+        try:
+            if w[0] == "empty" and w[1] in VERSIONS and len(w) > 2:
+                EMPTY.setdefault(w[1], []).extend(int(x, 16) for x in w[2:])
+            elif w[0] in ("insert", "drop") and w[1] in VERSIONS and w[1] != "us" and len(w) == 4:
+                VERSION_LISTS.setdefault(w[1], {"edits": []})["edits"].append((w[0], int(w[2], 16), int(w[3])))
+            elif w[0] == "changed" and w[1] in VERSIONS and w[1] != "us" and len(w) == 3:
+                VERSION_LISTS.setdefault(w[1], {"edits": []})["edits"].append(("changed", int(w[2], 16)))
+            elif w[0] == "symbol" and len(w) > 1 and all(keyform.match(k) for k in w[1:]):
+                SYMBOLS.extend(w[1:])
+            elif w[0] == "name" and len(w) == 3 and keyform.match(w[1]) and re.fullmatch(r"[A-Z0-9_]+", w[2]):
+                if w[1] in NAMES:
+                    sys.exit(f"{where}: a second name for {w[1]}")
+                NAMES[w[1]] = w[2]
+            else:
+                sys.exit(f"{where}: cannot read {line.strip()!r}")
+        except ValueError:
+            sys.exit(f"{where}: cannot read {line.strip()!r}")
+    for v in VERSION_LISTS:
+        VERSION_LISTS[v]["empty"] = EMPTY.get(v, [])
 
-# The ids that code loads as a symbol address (lui/addiu with relocations), by key as in NAMES. The header
-# declares `extern u8 AssetSym_<key>[];` for each, and conker/assetsyms.<v>.txt gives each one its value
-# in version v. Add an id here when code needs it in that form; list only ids that code uses.
-SYMBOLS = [
-    "01C0", "02C1",                                           # game/Prop/Pendulum/pendulum.c
-    "0507", "0508", "07D3", "07D4", "07F1", "07F2", "07F6", "07FB", "07FC", "080E", "082F", "0830",
-    "0843", "085D", "087B", "0887", "0888", "088C", "0891", "089C", "0D10", "0D14", "0D16",
-    "1647", "1648", "1653", "1654",                           # game/Hud/HudOverlay/hudoverlay.c
-    "0CF1", "0CF2", "0D13", "11AD",                           # game/Hud/PlayerOverlay/playeroverlay.c (and 0D14, 0D16)
-    "0A48",                                                   # game/Screen/Overlay/overlay.c
-    "0D0F",                                                   # game/Actor/KillRespawn/killrespawn.c
-    "1673",                                                   # game/Env/Sky/sky.c
-]
 
 ENTRY = re.compile(r"^- compressed: (\d+)$")
 FIELD = re.compile(r"^  (start|uncompressed): (\d+)$")
@@ -192,7 +201,7 @@ def condition(have):
 
 def entries():
     """[(name, versions that have it, comment)] in pool order, merged over the described versions."""
-    us_pool = with_empty(read_list("us"), US_EMPTY)
+    us_pool = with_empty(read_list("us"), EMPTY.get("us", []))
     described = ["us"] + [v for v in VERSIONS if v in VERSION_LISTS]
     undescribed = [v for v in VERSIONS if v not in described]
     # One ordered list of US ids and version-only files; a version-only file sits before the US id
@@ -259,12 +268,14 @@ HEAD = """\
  * index of its file, and gTextureRomSizes (game/Level/LevelModels/levelmodels.c) has one size per id.
  * Two ids have no file (size 0); the yaml lists have no line for them, and they keep their place here.
  *
- * Generated by tools/assetids.py from config/compressed.<v>.yaml: do not edit by hand.
+ * Generated by tools/assetids.py from config/compressed.<v>.yaml and config/assetids.txt: do not edit
+ * by hand.
  *
  * The number in a name is the US file number, NOT the value in another version: a value follows from
  * the order alone. EU has two files of its own, ASSET_EU_08B2 and ASSET_EU_08B3 (named by their EU
  * numbers), so in EU every id from ASSET_08B2 on is 2 higher than its US number. Write an asset id with
- * its name, never as a number. Descriptive names need evidence (tools/RENAMING.md, "Asset ids").
+ * its name, never as a number. A descriptive name extends the neutral one (ASSET_0A48_<TYPE>_<NAME>) and
+ * needs evidence (tools/RENAMING.md, "Asset ids").
  */
 #ifndef ASSETIDS_H
 #define ASSETIDS_H
@@ -286,8 +297,8 @@ SYMS_HEAD = """\
  * symbols, and the code here does the same: (s32)AssetSym_0A48 is id ASSET_0A48. The decompilations of
  * Banjo-Kazooie, Perfect Dark, Diddy Kong Racing and Donkey Kong 64 write ids as enums or #defines and
  * needed no such symbols. tools/assetids.py writes their values for each version into
- * conker/assetsyms.<v>.txt, which the link reads; it declares only the ids that code uses (SYMBOLS).
- * Tables and other constants use the enum.
+ * conker/assetsyms.<v>.txt, which the link reads. Only the ids that code uses in this form are here
+ * (config/assetids.txt). Tables and other constants use the enum.
  */
 """
 
@@ -324,7 +335,7 @@ def render():
     with_conditions([(key, have) for key, have, _ in rows if key in syms], lines,
                     lambda key: f"extern u8 {name(key, 'AssetSym_')}[];\n")
     lines.append(TAIL)
-    out = {str(HEADER.relative_to(REPO)): "".join(lines)}
+    out = {HEADER: "".join(lines)}
     for v in described_versions():
         vals = values(rows, v)
         text = [f"/* The values of the asset id symbols of include/assetids.h in {v.upper()} (the id's place in "
@@ -337,13 +348,25 @@ def render():
 
 
 def main():
+    global REPO
+    args = sys.argv[1:]
+    if args[:1] == ["--repo"] and len(args) > 1:
+        REPO = Path(args[1]).resolve()
+        args = args[2:]
+    read_inputs()
     files = render()
-    if sys.argv[1:] == ["--check"]:
+    if args == ["--check"]:
         bad = [p for p, t in files.items() if not (REPO / p).exists() or (REPO / p).read_text() != t]
+        used = set()
+        for f in sorted((REPO / "conker" / "src").rglob("*.[ch]")):
+            used |= set(re.findall(r"\bAssetSym_(\w+)", f.read_text(errors="replace")))
+        unused = [k for k in SYMBOLS if name(k, "") not in used]
+        if unused:
+            bad.append(f"{INPUTS} (ids in symbol form that conker/src does not use: {', '.join(unused)})")
         if bad:
             sys.exit(f"FAIL: {', '.join(bad)} differ from what tools/assetids.py writes; run it")
         print(f"OK: {', '.join(files)} are up to date")
-    elif sys.argv[1:]:
+    elif args:
         sys.exit(__doc__)
     else:
         for p, t in files.items():
