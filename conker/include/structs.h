@@ -615,7 +615,7 @@ typedef struct {
     /* 0x123 */ u8  unk123;
     /* 0x124 */ s16 deathTimer;      // countdown for death_State 2 and 7 (game/Actor/KillRespawn/killrespawn.c)
     /* 0x126 */ s16 deathTime;       // ticks since death_State left 0
-    /* 0x128 */ u8  tankFlags;    // tank match (LEVEL_WMP_TANK) only: bits that mp_updatePickups, tank.c and command 0x70 (ACTOR_CMD_CHANGE_TANK_FLAGS) use
+    /* 0x128 */ u8  tankFlags;    // tank (the tank match (LEVEL_WMP_TANK) and the camera-aim path; tank.c:572-575 sets and clears 0x40): bits that mp_updatePickups, tank.c and command 0x70 (ACTOR_CMD_CHANGE_TANK_FLAGS) use
     /* 0x129 */ s8  targetIndex;  // index into movement_obj, < 0 for none
     /* 0x12A */ s8  aimMiss;      // bot: 1 while its shots miss on purpose (mp_updateBotAttack; tank.c leads the target short)
     /* 0x12B */ u8  pad12B;
@@ -3685,7 +3685,7 @@ typedef struct HitReaction {
     /* 0x0B */ u8 padB;
     /* 0x0C */ s16 offsetY; /* height of the attack point above the attacker, scaled by scale_y / 0.25 */
     /* 0x0E */ u8 unkE;  /* hit-volume radius / side offset */
-    /* 0x0F */ u8 unkF;  /* 0x40: keep heading, 0x20: sets reactionFlags bit 2; masked: damage */
+    /* 0x0F */ u8 unkF;  /* 0x40: keep heading, 0x20: ORs the value 2 (bit 1, keep facing) into reactionFlags; masked: damage */
     /* 0x10 */ u8 headingOffset; /* added to the attacker's heading (high byte) for the victim's */
     /* 0x11 */ u8 pad11[3];
     /* 0x14 */ f32 xzVelocity;

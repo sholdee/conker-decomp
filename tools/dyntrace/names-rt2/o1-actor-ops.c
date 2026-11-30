@@ -15,7 +15,7 @@ static s32 dyn_o1Slot(Actor *p) {
 }
 
 /* u150: an actor command of the list: opcode | words << 8 | slot << 16, the actor, a[0], a[1].
- * u151: command 0x22 only: a[2], and the three words at 0x2D8 after the call would be written (logged at the call). */
+ * u151: command 0x22 only: the slot, the actor, a[2] and the word count (gScriptCmdWordCount), logged at the call. */
 s32 dyn_o1Cmd(Actor *obj, s32 objId, s32 opcode, s32 a0, s32 a1, s32 a2) {
     if (opcode == 0x1A || opcode == 0x22 || opcode == 0x29 || opcode == 0x58 || opcode == 0x6A || opcode == 0x6B ||
         opcode == 0x6C || opcode == 0x6D || opcode == 0x70 || opcode == 0x75 || opcode == 0x78 || opcode == 0x7B) {
