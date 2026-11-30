@@ -8,6 +8,7 @@ u8 gRespawnPending;
 u8 gLastDeathKind;
 
 #include "assetids.h"
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/attach.h"
 #include "conker/blood.h"
@@ -116,10 +117,19 @@ void actor_updatePlayerStates(void) {
                 }
             } else {
                 player->mv->deathTime += gFrameTicks;
+                /* EU: 160 and 180 frames become 133 and 150, presumably for PAL's 50 Hz */
+#if VERSION == VERSION_EU
+                if (player->alpha == 0xFF && player->mv->deathTime >= 134) {
+#else
                 if (player->alpha == 0xFF && player->mv->deathTime >= 161) {
+#endif
                     actor_fadeCommand(player, 2, 0, 60, 0);
                 }
+#if VERSION == VERSION_EU
+                if (player->mv->deathTime >= 151 && player->mv->death_State != 10) {
+#else
                 if (player->mv->deathTime >= 181 && player->mv->death_State != 10) {
+#endif
                     actor_finishDeath(i);
                 }
             }

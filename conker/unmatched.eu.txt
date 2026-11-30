@@ -5,7 +5,6 @@
 game/Actor/ActorActions/actoractions
 game/Actor/ActorMotion/actormotion
 game/Actor/Follower/follower
-game/Actor/KillRespawn/killrespawn
 game/Actor/Movement/movement
 game/Anim/AnimPlayback/animplayback
 game/Anim/IdleAnim/idleanim
