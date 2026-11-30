@@ -412,13 +412,13 @@ def naming_map(files, fig, syms):
     top = [f'<text x="10" y="18" font-size="14" fill="#e6edf3">Conker\'s Bad Fur Day (US): function names by '
            f'source file (sized by code bytes)</text>',
            f'<text x="10" y="36" font-size="11" fill="#e6edf3">{naming_line(fig)}</text>',
-           '<text x="10" y="56" font-size="11" fill="#e6edf3">Functions with a name (not func_XXXXXXXX):</text>']
+           '<text x="10" y="56" font-size="11" fill="#e6edf3">Functions with a name (not an address name):</text>']
     x = 300
     for _low, fill, _ink, text in NAME_STEPS:
         top.append(legend(x, fill, text))
         x += 17 + int(6.6 * len(text)) + 16
-    note = f"no functions (data only; {data_only} files, no area)" if data_only else "no functions (data only)"
-    top.append(legend(x, NO_FUNCS[0], note))
+    if data_only:  # a file without functions has no code bytes, so it has no area on this map: a note, no swatch
+        top.append(f'<text x="{x}" y="56" font-size="11" fill="#8b949e">{data_only} data-only files have no area</text>')
     return file_map(files, syms, top, name_shade)
 
 
@@ -451,7 +451,8 @@ def explorer_identified():
         pct = json.loads((REPO / "viewer" / "coverage.json").read_text())["us"]["identifiedPct"]
     except (OSError, ValueError, KeyError, TypeError):
         return None
-    return round(pct, 2) if isinstance(pct, (int, float)) and not isinstance(pct, bool) else None
+    ok = isinstance(pct, (int, float)) and not isinstance(pct, bool) and math.isfinite(pct)
+    return round(pct, 2) if ok else None
 
 
 def main():

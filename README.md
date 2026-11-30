@@ -18,7 +18,7 @@ game text.
 
 [Conker Explorer](https://sholdee.github.io/conker-decomp/) views and extracts the game's assets in your
 browser: models with their animations, levels, cutscenes, textures, sounds, music through the game's own
-synth, voice, text, scripts and the code listing. It exports PNG, glTF, WAV, MIDI and SF2, and JSON. You
+synth, voice, text, scripts and the code listing. It exports PNG, glTF, WAV, MIDI, SF2 and JSON. You
 drop in your own ROM (US, EU, or the debug and ECTS prototypes), and it never leaves the browser.
 [viewer/README.md](viewer/README.md) explains how to run and develop it, and
 [docs/formats/](docs/formats/) has the format specs.
