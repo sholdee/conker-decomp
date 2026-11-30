@@ -10,6 +10,8 @@
 //    other than the frame, the return value. The caller of this module must explain every escape.
 // What the pass cannot see: a store through a pointer that it did not follow (an escape, or an address that other
 // code computes without naming the state). The callers check that no .data word holds an address of the state.
+// An access is reported for every way the pass can reach it, also for paths that the code cannot take, so the
+// lists can hold more than the code does, never less.
 
 import { u32 } from '../src/core/bytes.ts';
 import { decode, formatInsn, type Insn } from '../src/n64/mips.ts';
@@ -217,8 +219,13 @@ export function stateWriters(view: CodeView, data: { bytes: Uint8Array; vram: nu
       if (i.writes > 0) set(i.writes, undefined);
       return t;
     };
-    const work: number[] = [f.start];
-    inAt.set(f.start, new Map());
+    // The pass starts at every instruction, with no pointer known: a range from test/iconargs.ts functionStarts
+    // can hold a second function, whose code no path from the first instruction reaches.
+    const work: number[] = [];
+    for (let a = f.end - 4; a >= f.start; a -= 4) {
+      inAt.set(a, new Map());
+      work.push(a);
+    }
     const flow = (_from: number, to: number, t: Taint, clobber = false) => {
       let x = t;
       if (clobber) {

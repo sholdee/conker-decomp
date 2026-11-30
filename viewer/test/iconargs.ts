@@ -56,6 +56,14 @@ export interface CodeView {
   lo: Map<number, number>;
   /** The function that holds an address: its name and [start, end). */
   fnAt(a: number): { name: string; start: number; end: number } | undefined;
+  /**
+   * Set when the function ranges come from the code and not from a linker map (protoView): a range can then hold
+   * a second function whose start was not found. A search for the definitions of a value that reaches an
+   * instruction with no predecessor then fails (that instruction can be the entry of such a function), where a
+   * view with a map takes it as dead code. One kind of dead instruction is known and passed over: the copy that
+   * IDO leaves in front of the target of a branch-likely (the same word as the branch's delay slot).
+   */
+  strict?: boolean;
 }
 
 /** One side of a US/EU pairing as a CodeView. */
@@ -76,9 +84,11 @@ export function pairingView(cp: CodePairing, side: 'us' | 'other'): CodeView {
 /**
  * The function starts of code that has no linker map (a prototype), from the code itself: the segment start, every
  * jal target, and the first instruction after a `jr $ra` and its delay slot that no branch of the function before it
- * reaches or passes (IDO puts one return at the end of a function). Used for the '#' readings only: a start that is
- * missed joins two functions, and the reading of a value that reaches the true entry then finds no definition there
- * and fails (`entries` below), so a missed start cannot make a bound narrower.
+ * reaches or passes (IDO puts one return at the end of a function). A start that is missed joins two functions (a
+ * function that does not end with a return, before one that only a pointer calls). The readings are made so that
+ * this cannot narrow a bound: the first instruction of the second function has no predecessor, and a search for
+ * definitions that reaches such an instruction fails (CodeView.strict); test/statewriters.ts starts its pass at
+ * every instruction of a range.
  */
 export function functionStarts(segs: Seg[]): Map<Seg, number[]> {
   const targets = new Set<number>();
@@ -158,7 +168,7 @@ export function protoView(ex: Explorer): CodeView {
       }
     }
   }
-  return { segs, lo, fnAt };
+  return { segs, lo, fnAt, strict: true };
 }
 
 const CALLER_SAVED = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 24, 25, 31]);
@@ -169,6 +179,8 @@ interface Cfg {
   succ: Succ;
   pred: Pred;
   indirect: number[];
+  /** Instructions in front of the target of a branch-likely that repeat its delay slot: dead when nothing reaches them. */
+  likelyCopies: Set<number>;
 }
 
 /** The successors of each instruction of a function [start, end): the delay slot runs after its branch. */
@@ -226,7 +238,13 @@ function flowOf(view: CodeView, ex: Explorer) {
       const w = u32(d, o);
       if (w >= start && w < end && (w & 3) === 0) for (const j of indirect) (pred.get(w) ?? pred.set(w, []).get(w)!).push({ from: j + 4 });
     }
-    g = { succ, pred, indirect };
+    // `bxxl r, T` with the delay slot D, and the same word as D at T - 4: IDO moved the instruction into the slot
+    const likelyCopies = new Set<number>();
+    for (let a = start; a + 4 < end; a += 4) {
+      const i = insn(a);
+      if (i.flow === 'branch' && i.likely && i.target !== undefined && i.target - 4 >= start && i.target - 4 !== a + 4 && word(i.target - 4) === word(a + 4)) likelyCopies.add(i.target - 4);
+    }
+    g = { succ, pred, indirect, likelyCopies };
     cfgs.set(start, g);
     return g;
   };
@@ -247,6 +265,7 @@ function flowOf(view: CodeView, ex: Explorer) {
       }
       const ps = g.pred.get(p.from) ?? [];
       if (p.from === start) return undefined; // the function start: an argument or an unknown value
+      if (view.strict && !ps.length && !g.likelyCopies.has(p.from)) return undefined; // the entry of a function whose start was not found
       work.push(...ps); // (an instruction that nothing reaches is dead code: no path)
     }
     return [...out];
@@ -355,7 +374,9 @@ function evalArg(F: Flow, view: CodeView, g: Cfg, start: number, call: number, w
         continue;
       }
       if (p.from === start) bad = true;
-      work.push(...(g.pred.get(p.from) ?? []));
+      const ps = g.pred.get(p.from) ?? [];
+      if (view.strict && !ps.length && !g.likelyCopies.has(p.from)) bad = true; // as in defsOf
+      work.push(...ps);
     }
     if (bad || !stores.size) fail = `the stack slot 0x${where.slot.toString(16)}($sp) is not stored on every path to the call`;
     else {
