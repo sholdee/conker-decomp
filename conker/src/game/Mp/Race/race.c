@@ -28,6 +28,7 @@ s8 gRacersUpdated;
 #include "conker/text.h"
 #include "conker/view.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /* This file's .data. */
 Racer *gRacers = NULL; // per-racer state of the race mode
@@ -615,7 +616,11 @@ s32 mp_getRacerSpeed(s32 index) {
         return 0;
     }
     racer = &gRacers[index];
+#if VERSION == VERSION_EU
+    return racer->speed * 0.8f; /* EU reports 4/5 of the speed; not PAL's 5/6, so the reason is unclear */
+#else
     return racer->speed;
+#endif
 }
 
 /* Returns racer `index`'s lap (0 without racers). */

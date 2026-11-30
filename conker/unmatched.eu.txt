@@ -23,7 +23,6 @@ game/Game/MainLoop/mainloop
 game/Hud/HudOverlay/hudoverlay
 game/Hud/PlayerOverlay/playeroverlay
 game/Mp/MpGame/mpgame
-game/Mp/Race/race
 game/Particle/ActorEmitter/actoremitter
 game/Particle/AnchorEmitter/anchoremitter
 game/Particle/MoveHitBurst/movehitburst
