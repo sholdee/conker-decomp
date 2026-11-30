@@ -61,7 +61,7 @@ segments:
       - [0x3E20, c, init/Heap/Allocator/allocator]
       - [0x46C0, c, init/Rom/RomDma/romdma]
       - [0x4C30, c, init/Sched/Scheduler/scheduler]
-      # also inside the entry above (boundary not found): init/Sched/SchedInit/schedinit
+      - [0x5380, c, init/Sched/SchedInit/schedinit]
       - [0x5860, c, init/Cont/Motor/motor]
       - [0x5AD0, c, init/Cont/MotorInit/motorinit]
       - [0x5DA0, hasm, init/Boot/Paging/pagesetup]
@@ -962,7 +962,7 @@ segments:
       - [0x20B220, c, game/Os/EepromProbe/eepromprobe]
       - [0x20B2A0, c, game/Os/EepromWrite/eepromwrite]
       - [0x20B730, c, game/Save/FrontEnd/frontend]
-      - [0x21646C, c, game/Hud/HudOverlay/hudoverlay]
+      - [0x216470, c, game/Hud/HudOverlay/hudoverlay]
       - [0x21CFC0, c, game/Hud/CodeFlags/codeflags]
       - [0x21D010, c, game/Os/PiReadIo/pireadio]
       - [0x21D060, c, game/Os/ContInit/continit]

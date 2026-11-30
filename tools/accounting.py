@@ -250,7 +250,7 @@ def main():
             listed.setdefault(f, []).append((rule, ev))
 
     problems, pads = source_asm(M)
-    unmatched = set()
+    unmatched, us_funcs = set(), {}
     if VERSION != "us":
         # another version: its ROM asm must be exactly the objects of its list (tools/unmatched.py)
         lp = M / f"unmatched.{VERSION}.txt"
@@ -260,6 +260,11 @@ def main():
             m = re.match(r"^ \.\w+\s+0x[0-9a-f]+\s+0x([0-9a-f]+) (\S+)", line)
             if m and int(m.group(1), 16):
                 linked.add(m.group(2))
+        # the US functions of each object, from the US manifest (CI's US job checks it against the build)
+        for line in (REPO / "tools/accounting.tsv").read_text().splitlines():
+            f = line.split("\t")
+            if len(f) > 6 and not line.startswith("#"):
+                us_funcs.setdefault(re.sub(r"^build/src/|\.[cs]\.o$", "", f[6]), set()).add(f[0])
         for n in sorted(unmatched):
             shared = [o for o in (f"{build_dir()}/src/{n}.c.o", f"{build_dir()}/src/{n}.s.o") if o in linked]
             if shared:
@@ -324,6 +329,12 @@ def main():
             elif o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")] not in unmatched:
                 problems.append(f"{VERSION.upper()} asm of an object that unmatched.{VERSION}.txt does not list: "
                                 f"{name} in {o}")
+            elif not (name in us_funcs.get(o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")], ())
+                      or name.startswith(f"func_{VERSION}_")):
+                # a listed object's asm holds its own functions (their US names) and this version's own
+                # code (func_<v>_<addr>), never another object's: its yaml entry must not reach into one
+                problems.append(f"{VERSION.upper()} asm of {o} holds {name}, which is not a US function of that "
+                                "object")
         else:
             continue
         rules = set(run_rules[run_of[start]]) if kind == "hasm" else set()

@@ -216,7 +216,11 @@ jobs:
         if: matrix.version == 'us'
         run: |
           if [ -f trusted/tools/listcheck.py ]; then
-            python3 -I trusted/tools/listcheck.py trusted/conker test/conker
+            # the committed blobs, not the tree that the build could write to
+            mkdir -p "$RUNNER_TEMP/committed"
+            git -C test archive HEAD -- 'conker/conker.*.yaml' 'conker/unmatched.*.txt' conker/src \
+              | tar -x -C "$RUNNER_TEMP/committed"
+            python3 -I trusted/tools/listcheck.py trusted/conker "$RUNNER_TEMP/committed/conker"
           else
             echo "::notice::The base branch has no list check yet; this check starts after it merges."
           fi

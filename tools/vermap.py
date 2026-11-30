@@ -301,6 +301,11 @@ class Mapper:
                         if before == 0 or (cand > run[k - 1]["eu"] and self.routine_ends_at(cand)):
                             e["eu"], e["status"] = (p if before == 0 else cand), "differs"
                         break
+                if e["eu"] is None and fs and fs[0][1] == e["vram"] and len(self.samples.get(e["vram"], ())) == 1:
+                    # equal code calls the object's first function: that is where the object starts
+                    p = self.ot.rom(e["seg"], next(iter(self.samples[e["vram"]])))
+                    if gap[0] < p < gap[1] and p > run[k - 1]["eu"] and self.routine_ends_at(p):
+                        e["eu"], e["status"] = p, "differs"
                 if e["eu"] is None:
                     # the last function of the entry before, found, gives the end of that entry
                     pe = run[k - 1]
@@ -328,11 +333,13 @@ class Mapper:
                 e["eu"], e["status"] = rom, "differs"
 
     def routine_ends_at(self, p):
+        """A routine ends just before p: jr ra and its delay slot, then only nop padding (under 16 bytes)."""
         w = self.ot_words
         i = p // 4 - 1
-        while i > p // 4 - 6 and w[i] == 0:
+        while i > p // 4 - 5 and w[i] == 0:
             i -= 1
-        return w[i - 1] == 0x03E00008  # jr ra, then the delay slot at i
+        # w[i] is the last word that is not a nop: the delay slot after jr ra, or jr ra itself (nop delay slot)
+        return w[i - 1] == 0x03E00008 or (w[i] == 0x03E00008 and i < p // 4 - 1)
 
     def find_func(self, addr, size, e, gap):
         """Where the US function at addr (in entry e) is equal in the other bin, inside gap; None if not."""

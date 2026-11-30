@@ -125,8 +125,8 @@ podman exec -w "$PWD" conker-tc bash -c 'make VERSION=debug extract && make VERS
 - `conker/symbol_addrs.eu.txt` gives each shared symbol its US name at its EU address. EU's own symbols
   are `func_eu_<addr>` and `D_eu_<addr>` until named (tools/RENAMING.md).
 - `tools/accounting.py --version eu` checks the EU build and prints how much of it is shared C or hasm.
-  EU asm is allowed only for the objects of `unmatched.eu.txt`, and a listed object must not link its
-  shared source.
+  EU asm is allowed only for the objects of `unmatched.eu.txt`, a listed object must not link its
+  shared source, and its asm may hold only its own US functions and `func_eu_` code.
   Only US has a committed manifest; `tools/progress.py` adds a per-version summary to `progress.json`.
 - `tools/linkcheck.py` checks US only: an address name is at its US address, not at its EU one.
 - The land tools gate EU whenever `conker/conker.eu.bin` and `conker/conker.eu.ld` exist (after
