@@ -76,7 +76,6 @@ D_888 = 0x888;
 D_88C = 0x88C;
 D_891 = 0x891;
 D_89C = 0x89C;
-D_A48 = 0xA4A;    /* EU: the file ids after the two files that EU adds are 2 higher */
 D_CF1 = 0xCF1;
 D_CF2 = 0xCF2;
 D_D0F = 0xD0F;
@@ -89,8 +88,12 @@ D_1647 = 0x1647;
 D_1648 = 0x1648;
 D_1653 = 0x1653;
 D_1654 = 0x1654;
-D_1673 = 0x1675;  /* EU, as D_A48 */
 D_63FFFF = 0x63FFFF;
+
+/* EU adds two files to the asset table, so the ids after them are 2 higher: an id that differs has its
+   EU value as its name (overlay.c uses D_A4A under #if). D_A48 and D_1673 (sky.c, which EU still takes
+   from its asm: it would use D_1675) are not defined here. */
+D_A4A = 0xA4A;
 
 /* The fault debugger's stack top: 0xC00 bytes past the end of the debugger segment (faultdebugger.s) */
 D_16005958 = debugger_VRAM_END + 0xC00;

@@ -288,7 +288,7 @@ segments:
       - [0x2CCC0, rodata]
       - {start: 0x2D810, type: .bss, vram: 0x8002D810, name: init/Boot/BootMain/bootmain}
       - {start: 0x2D810, type: .bss, vram: 0x80035860, name: init/Libc/Xprintf/xprintf}
-      - {start: 0x2D810, type: bss, vram: 0x80035870, name: bss_80035510}
+      - {start: 0x2D810, type: bss, vram: 0x80035870, name: bss_80035870}
       - {start: 0x2D810, type: .bss, vram: 0x80035C70, name: libultra/io/pimgr}
       - {start: 0x2D810, type: .bss, vram: 0x80036EC0, name: libultra/io/sptask}
       - {start: 0x2D810, type: .bss, vram: 0x80036F00, name: libultra/io/vimgr}
@@ -301,7 +301,7 @@ segments:
       - {start: 0x2D810, type: .bss, vram: 0x80038440, name: init/Rom/RomDma/romdma}
       - {start: 0x2D810, type: .bss, vram: 0x8003A8E0, name: init/Sched/Scheduler/scheduler}
       - {start: 0x2D810, type: .bss, vram: 0x8003B548, name: init/Sched/SchedInit/schedinit}
-      - {start: 0x2D810, type: bss, vram: 0x8003BF88, name: bss_8003BC28}
+      - {start: 0x2D810, type: bss, vram: 0x8003BF88, name: bss_8003BF88}
       - {start: 0x2D810, type: .bss, vram: 0x8003BFD0, name: init/Cont/Motor/motor}
       - {start: 0x2D810, type: .bss, vram: 0x8003C1D0, name: init/Cont/MotorInit/motorinit}
       - {start: 0x2D810, type: .bss, vram: 0x8003C210, name: init/Boot/Paging/pagesetup}
@@ -1711,10 +1711,10 @@ segments:
       - {start: 0x256450, type: .bss, vram: 0x800D9E10, name: game/Effects/GroundHits/groundhits}
       - {start: 0x256450, type: .bss, vram: 0x800D9E20, name: game/Effects/DistantBolts/distantbolts}
       - {start: 0x256450, type: .bss, vram: 0x800D9E40, name: game/Particle/EmissionSource/emissionsource}
-      - {start: 0x256450, type: bss, vram: 0x800D9E50, name: bss_800D9A30}
+      - {start: 0x256450, type: bss, vram: 0x800D9E50, name: bss_800D9E50}
       - {start: 0x256450, type: .bss, vram: 0x800D9E60, name: game/Particle/BoneBurst/boneburst}
       - {start: 0x256450, type: .bss, vram: 0x800D9E70, name: game/Beam/CastBeam/castbeam}
-      - {start: 0x256450, type: bss, vram: 0x800D9E80, name: bss_800D9A60}
+      - {start: 0x256450, type: bss, vram: 0x800D9E80, name: bss_800D9E80}
       - {start: 0x256450, type: .bss, vram: 0x800D9EC0, name: game/Effects/AreaSpray/areaspray}
       - {start: 0x256450, type: .bss, vram: 0x800D9ED0, name: game/Audio/ObjectSound/objectsound}
       - {start: 0x256450, type: .bss, vram: 0x800D9EE0, name: game/View/Projection/projection}
@@ -1772,7 +1772,7 @@ segments:
       - {start: 0x256450, type: .bss, vram: 0x800E0D60, name: game/Weapon/Bullet/bullet}
       - {start: 0x256450, type: .bss, vram: 0x800E0D70, name: game/Weapon/Projectile/projectile}
       - {start: 0x256450, type: .bss, vram: 0x800E0D80, name: game/Effects/BoneFollower/bonefollower}
-      - {start: 0x256450, type: bss, vram: 0x800E0E10, name: bss_800E09E0}
+      - {start: 0x256450, type: bss, vram: 0x800E0E10, name: bss_800E0E10}
       - {start: 0x256450, type: .bss, vram: 0x800E0E30, name: game/Cont/Rumble/rumble}
       - {start: 0x256450, type: .bss, vram: 0x800E0E40, name: game/Particle/Steam/steam}
       - {start: 0x256450, type: .bss, vram: 0x800E0E50, name: game/Save/EepromTimedWrite/eepromtimedwrite}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """vermap.py — map the US layout onto another version's code bin and write that version's split.
 
-    vermap.py VERSION [--write] [--report FILE]
+    vermap.py VERSION [--write [--force]]
 
 Reads the US build (conker/build/conker.us.map, .elf, the objects and their relocations), the US
 code bin (conker/conker.us.bin), conker/conker.us.yaml, tools/accounting.tsv and the other version's
@@ -21,7 +21,9 @@ code bin (conker/conker.VERSION.bin, from `make VERSION=VERSION extract`). It th
    conker/unmatched.VERSION.txt: every object that is not equal in all its sections.
 
 The split is a starting point that later waves edit by hand like the US yaml. Run it again only to
-start over. Nothing here reads or writes ROM bytes into the repository: the outputs are addresses.
+start over: --write puts the files in conker/build/VERSION/vermap/ when the committed ones exist, and
+replaces the committed ones only with --force. Nothing here reads or writes ROM bytes into the
+repository: the outputs are addresses.
 """
 import argparse, collections, re, struct
 from pathlib import Path
@@ -672,7 +674,10 @@ def write_yaml(mp, path):
             if nxt == e["eu"]:  # no bss here (splat would put the next object's labels in an empty entry)
                 out.append(f"      # {e['name'] or 'bss'}: no bss in this version (0x{e['size']:X} bytes in US)")
                 continue
-            out.append(entry_line(e["type"], ot.rom_end(seg), e["name"], e["extra"], vram=e["eu"]))
+            name = e["name"]
+            if e["type"] == "bss" and name and re.fullmatch(r"bss_[0-9A-F]{8}", name):
+                name = f"bss_{e['eu']:08X}"  # an unnamed asm block is named by its address in this version
+            out.append(entry_line(e["type"], ot.rom_end(seg), name, e["extra"], vram=e["eu"]))
     out += ["", f"  - [0x{ot.end:X}] # end of file", ""]
     path.write_text("\n".join(out))
 
@@ -728,6 +733,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("version", choices=sorted(VERSIONS))
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--force", action="store_true", help="replace the committed (hand-edited) files")
     a = ap.parse_args()
     mp = Mapper(a.version)
     mp.run()
@@ -740,10 +746,16 @@ def main():
     sm = mp.symbol_map()
     print("symbols mapped", len(sm), "functions", sum(1 for v in sm.values() if v[1]))
     if a.write:
-        write_yaml(mp, M / f"conker.{a.version}.yaml")
-        aliases = write_symbols(mp, sm, M / f"symbol_addrs.{a.version}.txt")
+        names = (f"conker.{a.version}.yaml", f"symbol_addrs.{a.version}.txt", f"unmatched.{a.version}.txt")
+        out = M
+        if any((M / n).exists() for n in names) and not a.force:
+            out = M / "build" / a.version / "vermap"
+            out.mkdir(parents=True, exist_ok=True)
+            print(f"the committed files exist (and are edited by hand): writing to {out} (--force replaces them)")
+        write_yaml(mp, out / names[0])
+        aliases = write_symbols(mp, sm, out / names[1])
         print("second names (alias them in undefined_syms):", ", ".join(f"{x} = {y}" for x, y in aliases))
-        st, bad = write_unmatched(mp, M / f"unmatched.{a.version}.txt")
+        st, bad = write_unmatched(mp, out / names[2])
         print(f"objects: {len(st)}, equal in every section {len(st) - len(bad)}, listed as unmatched {len(bad)}")
     return mp, sm
 
