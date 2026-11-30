@@ -13,7 +13,7 @@
  * Per-frame update of a particle emitter effect: accumulates rate * scale * gFrameDelta and spawns one
  * particle per whole unit at a random point of the emitter's region, optionally snapped to the ground.
  */
-void particle_updateRegionEmitter(u8 *effect) {
+void particle_updateRegionEmitter(RegionEmitter *effect) {
     RegionEmitterState *emitter;
     ParticleEmitterDesc particle;
     f32 low;
@@ -21,9 +21,9 @@ void particle_updateRegionEmitter(u8 *effect) {
     f32 xScale;
     f32 yScale;
 
-    emitter = (RegionEmitterState *)(effect + 0x28);
+    emitter = &effect->data;
     if (emitter->region == NULL) {
-        *(s16 *)(effect + 0xE) = -1;
+        effect->base.header.state = -1;
         return;
     }
     if (emitter->region->inactive == 1) {
@@ -129,38 +129,30 @@ void particle_updateRegionEmitter(u8 *effect) {
             particle.shrinkRate = math_randomFloat() * emitter->shrinkRateRange + emitter->shrinkRateBase;
             particle.growRate = math_randomFloat() * emitter->growRateRange + emitter->growRateBase;
             particle.alpha = math_random() % (emitter->alphaRange + 1) + emitter->alphaBase;
-            particle_spawnChannelParticle(&particle, 10, 0, 0, effect[0xC], effect[1]);
+            particle_spawnChannelParticle(&particle, 10, 0, 0, effect->base.header.owner, effect->base.header.kind);
             emitter->pending -= 1.0f;
         } while (emitter->pending > 1.0f);
     }
 }
 
-/* Effect state embedded at offset 0x58 of the TimedEffect passed to the two functions below. */
-typedef struct {
-    u8 pad0[0x14];
-    /* 0x14 */ u16 soundHandle;
-} EffectSoundState;
-
 /* Releases the effect's sound (if any), then hands the effect to effect_defaultDestroyTimedEffect. */
-void particle_destroyRegionEmitter(TimedEffect *effect) {
-    EffectSoundState *state = (EffectSoundState *)((u8 *)effect + 0x58);
+void particle_destroyRegionEmitter(RegionEmitter *effect) {
+    RegionEmitterState *emitter = &effect->data;
 
-    // matching: the test reads through effect and the call through state, so IDO loads the handle twice
-    if (*(u16 *)((u8 *)effect + 0x6C) != 0) {
-        particle_stopEffectSound(state->soundHandle);
+    if (emitter->soundHandle != 0) {
+        particle_stopEffectSound(emitter->soundHandle);
     }
-    effect_defaultDestroyTimedEffect(effect);
+    effect_defaultDestroyTimedEffect(&effect->base);
 }
 
 /* Releases the effect's sound (if any), then hands the effect to effect_defaultFreeTimedEffect. */
-void particle_freeRegionEmitter(TimedEffect *effect) {
-    EffectSoundState *state = (EffectSoundState *)((u8 *)effect + 0x58);
+void particle_freeRegionEmitter(RegionEmitter *effect) {
+    RegionEmitterState *emitter = &effect->data;
 
-    // matching: the test reads through effect and the call through state, so IDO loads the handle twice
-    if (*(u16 *)((u8 *)effect + 0x6C) != 0) {
-        particle_stopEffectSound(state->soundHandle);
+    if (emitter->soundHandle != 0) {
+        particle_stopEffectSound(emitter->soundHandle);
     }
-    effect_defaultFreeTimedEffect(effect);
+    effect_defaultFreeTimedEffect(&effect->base);
 }
 
 /* Releases a sound handle. */
