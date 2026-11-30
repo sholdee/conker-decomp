@@ -539,10 +539,10 @@ s32 particle_updateSteamEffect(SteamEffect *effect) {
                 angle = math_random() & 0xFF;
                 dist = math_randomFloat() * radius;
                 c = math_cosBinAngleMasked(angle - 0x40);
-                // matching: indexing the position as an array orders the add's operands like the target
+                // matching: x is read through an f32 array view; pos.x swaps the FPRs of the mul and the load
                 pos[0] = math_cosBinAngleMasked(angle) * dist + ((f32 *)&effect->head.def.pos)[0];
-                pos[1] = ((f32 *)&effect->head.def.pos)[1] + -3.5f;
-                pos[2] = ((f32 *)&effect->head.def.pos)[2] + c * dist;
+                pos[1] = effect->head.def.pos.y + -3.5f;
+                pos[2] = effect->head.def.pos.z + c * dist;
                 {
                     s16 life;
 

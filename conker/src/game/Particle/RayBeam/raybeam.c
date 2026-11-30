@@ -344,8 +344,7 @@ RayBeam *particle_spawnRayBeam(Actor *owner, const Vec3f *vec1, const Vec3f *vec
 void particle_destroyRayBeam(RayBeam *beam) {
     RayBeamData *data = &beam->data;
 
-    // matching: tested as u16 but passed as s16, so IDO reuses the lhu without an andi
-    if (*(u16 *)&data->sound) {
+    if (data->sound) {
         sound_stop(data->sound);
     }
     if (data->hitFx != NULL) {

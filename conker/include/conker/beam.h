@@ -455,7 +455,7 @@ typedef struct {
     /* 0x84 */ f32 alphaTimer;
     /* 0x88 */ f32 alphaTimerRange;
     /* 0x8C */ f32 alphaBlend;
-    /* 0x90 */ s16 sound; // sound_play handle
+    /* 0x90 */ u16 sound; // sound_play handle
     /* 0x92 */ u8 pad92[2];
 } RayBeamData; /* size 0x94 */
 
