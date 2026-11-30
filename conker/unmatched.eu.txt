@@ -10,7 +10,6 @@ game/Attach/Attachment/attachment
 game/Beam/BoltRain/boltrain
 game/Collision/Spawn/spawn
 game/Cutscene/SeqEvents/seqevents
-game/Particle/ActorEmitter/actoremitter
 game/Particle/AnchorEmitter/anchoremitter
 game/Particle/MoveHitBurst/movehitburst
 game/Particle/RegionEmitter/regionemitter
