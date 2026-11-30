@@ -33,6 +33,7 @@ u16 *gSpawnDelays;
 #include "conker/texture.h"
 #include "conker/view.h"
 #include "conker/zone.h"
+#include "version.h"
 
 
 
@@ -514,9 +515,25 @@ void collision_removePartSet(Actor *parent, s32 setId) {
             child = actor_findByType(parts[i].model);
             if (child != NULL) {
                 if (child->attach_char == ((parent - movement_obj) + 1)) {
+#if VERSION == VERSION_EU
+                    /* EU takes a crossbow off its owner with actor_removeWeaponProp */
+                    if ((child->character_type == MODEL_CROSSBOW) || (child->character_type == MODEL_CROSSBOW_WITH_LASER) ||
+                        (child->character_type == MODEL_BONE_CROSSBOW)) {
+                        actor_removeWeaponProp(child, &movement_obj[child->attach_char - 1]);
+                    } else {
+                        actor_remove(child, 0);
+                    }
+#else
                     actor_remove(child, 0);
+#endif
                 }
             }
+#if VERSION == VERSION_EU
+            // matching: the empty if keeps `parent` in its argument slot and `set` in s3 (frame 64, not 72);
+            // possibly a debug macro that the retail build compiled out; the owner approved it, to revisit in
+            // the debug-evidence pass
+            if (parts[i].type) {}
+#endif
         }
     }
 }
