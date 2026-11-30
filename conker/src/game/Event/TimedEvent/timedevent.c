@@ -3870,7 +3870,7 @@ void event_spawnThrownItem(void) {
                     obj->ypos = 1040.0f;
                     obj->speed = 0.0f;
                 }
-            } else if (player->character_type == MODEL_UNKNOWN_154) {
+            } else if (player->character_type == MODEL_CONKER_BAT) {
                 yawJitter = (math_random() & 0xFFF) - 0x800;
                 speed = (s16)(math_random() % 800U) * 0.01f;
                 state = 7;

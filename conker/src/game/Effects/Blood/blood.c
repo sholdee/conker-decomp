@@ -69,7 +69,7 @@ const s32 *gBloodModelLists[20] = {
 s32 blood_getProfile(Actor *actor) {
     switch (actor->character_type) {
     case MODEL_SHC_SERGEANT:
-    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT:
+    case MODEL_SHC_SERGEANT_VARIANT:
         return 14;
     case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT:
         return 15;
@@ -101,7 +101,7 @@ s32 blood_getProfile(Actor *actor) {
     case MODEL_TEDIZ_VARIANT_3:
         return 2;
     case MODEL_SHC_SOLDIER:
-    case MODEL_SHC_SOLDIER_RIFLE:
+    case MODEL_PRIVATE_RODENT:
     case MODEL_SHC_SOLDIER_VARIANT:
         return 3;
     case MODEL_UGA_BUGA_BLUE_HEADGEAR:
@@ -118,7 +118,7 @@ s32 blood_getProfile(Actor *actor) {
         return 8;
     case MODEL_ZOMBIE_DARK_SUIT:
         return 9;
-    case MODEL_UNKNOWN_154:
+    case MODEL_CONKER_BAT:
         return 19;
     case MODEL_CONKER:
     case MODEL_CONKER_LOD1:
@@ -1432,7 +1432,7 @@ void blood_spawnActorImpact(Actor *actor, Vec3f *from, Vec3f *to,
             case 175:
                 mode = 3;
                 break;
-            case MODEL_SHC_SOLDIER_RIFLE:
+            case MODEL_PRIVATE_RODENT:
             case MODEL_GREGG_THE_GRIM_REAPER_SCYTHE:
             case 166:
             case MODEL_GREGG_THE_GRIM_REAPER_HOODED:
@@ -1460,7 +1460,7 @@ void blood_spawnActorImpact(Actor *actor, Vec3f *from, Vec3f *to,
             case MODEL_TEDIZ_VARIANT_1:
             case MODEL_TEDIZ_VARIANT_2:
             case MODEL_TEDIZ_VARIANT_3:
-            case MODEL_TEDIZ_WHITE_COAT:
+            case MODEL_TEDIZ_DOCTOR:
             case MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT:
                 mode = actor->imune;
                 if (mode == 0xFF) {
@@ -2004,7 +2004,7 @@ const Vec3f D_800A4188[4] = {
 };
 const Vec3f D_800A41B8 = { -0.2532f, 47.663998f, -2.545f };
 
-/* Gore for blood profile 3 (MODEL_SHC_SOLDIER, MODEL_SHC_SOLDIER_VARIANT, MODEL_SHC_SOLDIER_RIFLE), 5 and 6 (MODEL_VILLAGER_BROWN_HAT,
+/* Gore for blood profile 3 (MODEL_SHC_SOLDIER, MODEL_SHC_SOLDIER_VARIANT, MODEL_PRIVATE_RODENT), 5 and 6 (MODEL_VILLAGER_BROWN_HAT,
  * MODEL_VILLAGER_STRIPED_BONNET) actors: a random chunk set from D_800A4160 and, with extraSpray (profile 3), chunk model 0x48. */
 void blood_spawnSoldierAndVillagerGore(Actor *actor, Vec3f *origin, u8 extraSpray, CollisionHit *hit, u8 owner, s32 list) {
     u8 index;

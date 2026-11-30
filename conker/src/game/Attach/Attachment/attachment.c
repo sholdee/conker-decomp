@@ -1104,7 +1104,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             break;
         }
         break;
-    case MODEL_SHC_SOLDIER_RIFLE:
+    case MODEL_PRIVATE_RODENT:
         animId = 0;
         break;
     case MODEL_TEDIZ:

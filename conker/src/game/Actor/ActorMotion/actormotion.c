@@ -1081,7 +1081,7 @@ void actor_updateFloorAndWalls(Actor *actor, f32 prevY) {
         actor->waterHeight = collision_getPropSurfaceHeight(actor->xpos, actor->ypos, actor->zpos);
     }
     flags = actor->noshove;
-    if ((actor->lifting != 0) && (actor->character_type != MODEL_UNKNOWN_154)) {
+    if ((actor->lifting != 0) && (actor->character_type != MODEL_CONKER_BAT)) {
         flags = movement_obj[actor->lifting - 100].noshove;
     }
     if ((flags & 4) && (actor->carried == 0) &&
@@ -1388,7 +1388,7 @@ void actor_attachToHost(Actor *actor, s32 hostIdx) {
     if (actor->character_type == MODEL_MONEY_BAG) {
         variant = 1;
     }
-    if (movement_obj[hostIdx].character_type == MODEL_BAT_BLACK) {
+    if (movement_obj[hostIdx].character_type == MODEL_ENEMY_BAT) {
         variant = 2;
     }
     if (actor->character_type == MODEL_HEINRICH) {
@@ -3553,7 +3553,7 @@ void actor_advanceReaction(s32 sourceIdx, Actor *actor) {
                 s32 type;
                 s32 deathKind;
                 type = table[anim].kind;
-                if (actor->character_type == MODEL_UNKNOWN_154) {
+                if (actor->character_type == MODEL_CONKER_BAT) {
                     deathKind = 0xE;
                 } else if (actor->character_type == MODEL_RAPTOR) {
                     deathKind = 0xA;
@@ -4890,7 +4890,7 @@ void actor_updateTypeAnims(void) {
                 val = val * 2 + 6;
             }
             movement_obj[i].swapTexture[0] = val;
-        } else if (id == MODEL_SHC_SOLDIER_RIFLE) {
+        } else if (id == MODEL_PRIVATE_RODENT) {
             s32 v;
             s32 k;
 

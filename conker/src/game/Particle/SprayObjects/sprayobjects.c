@@ -145,7 +145,7 @@ void particle_updateRolling(Actor *obj) {
     accel = 0.25f;
     scale = 0.5f;
     obj->count2 = 10;
-    if (obj->character_type == MODEL_POO_DROP) {
+    if (obj->character_type == MODEL_POO_BALL) {
         actor_stepVector2D(0.0f, 0.0f, 0.15f, &obj->ob_slopex, &obj->ob_slopey);
         accel = 0.1f;
         if (obj->unk87 & 1) {
@@ -206,7 +206,7 @@ void particle_updateRolling(Actor *obj) {
     } else if (sound_isActorSound2Playing(obj) == 0) {
         if (obj->character_type == 0xAC) {
             gEventParam = 0x630;
-        } else if (obj->character_type == MODEL_POO_DROP) {
+        } else if (obj->character_type == MODEL_POO_BALL) {
             gEventParam = 0x67A;
         } else {
             gEventParam = 0x62A;
@@ -217,7 +217,7 @@ void particle_updateRolling(Actor *obj) {
         if (vol > 0x6D60) {
             vol = 0x6D60;
         }
-        if (obj->character_type == MODEL_POO_DROP) {
+        if (obj->character_type == MODEL_POO_BALL) {
             vol >>= 1;
         }
         sound_setActorSound2Volume(obj, vol);

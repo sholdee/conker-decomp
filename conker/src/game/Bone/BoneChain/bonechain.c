@@ -190,7 +190,7 @@ void bone_updateChain(s32 objIndex) {
     chain->pos[0][0] = bone[3][0];
     chain->pos[0][1] = bone[3][1];
     chain->pos[0][2] = bone[3][2];
-    if (obj->character_type == MODEL_SHC_SOLDIER_VARIANT || obj->character_type == MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT) {
+    if (obj->character_type == MODEL_SHC_SOLDIER_VARIANT || obj->character_type == MODEL_SHC_SERGEANT_VARIANT) {
         linkLen = gChainLinkLengths80B0;
     } else {
         linkLen = gChainLinkLengths;
@@ -277,7 +277,7 @@ void bone_updateChain(s32 objIndex) {
             bob *= gCutsceneChainBobScale;
             bob *= 0.01f;
         }
-        if (obj->character_type == MODEL_SHC_SOLDIER_VARIANT || obj->character_type == MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT) {
+        if (obj->character_type == MODEL_SHC_SOLDIER_VARIANT || obj->character_type == MODEL_SHC_SERGEANT_VARIANT) {
             liftWeights = gChainLiftWeights80B0;
         } else if (anim == 0x1B || anim == 0x18B) {
             liftWeights = gChainLiftWeights1B;

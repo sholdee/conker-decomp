@@ -453,7 +453,7 @@ s32 actor_runDeathEffect(Actor *actor) {
     case MODEL_ROBO_SPIDER:
         sight_explodeAtActor(actor, 0xFF, 1);
         break;
-    case MODEL_POO_DROP:
+    case MODEL_POO_BALL:
         if (actor->taskint[2] != 0 || level == LEVEL_THE_WINDMILL || level == LEVEL_W1_WINDMILL_EXPLODED) {
             trail_breakApart(actor, 0xFF, 1);
         }
@@ -525,7 +525,7 @@ s32 actor_runDeathEffect(Actor *actor) {
             effect_spawnCheeseBreakUp(actor);
         }
         break;
-    case MODEL_BALLISTIC_MISSILE:
+    case MODEL_TEDIFUNKIN_U47_ICBM:
     case 0x83:
         func_151A6C90(actor, 0xFF, 1);
         break;

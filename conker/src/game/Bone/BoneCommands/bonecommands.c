@@ -47,7 +47,7 @@ void bone_buildCommands(GameCommand *commands, s32 index) {
         case MODEL_TEDIZ:
         case MODEL_TEDIZ_VARIANT_1:
         case MODEL_TEDIZ_VARIANT_3:
-        case MODEL_TEDIZ_WHITE_COAT:
+        case MODEL_TEDIZ_DOCTOR:
             cursor = func_150343B0(commands, index);
             break;
         }
@@ -166,7 +166,7 @@ void bone_updateChainByType(s32 index) {
     case MODEL_CONKER_LOD3:
     case MODEL_CONKER_LOD4:
     case MODEL_SHC_SOLDIER_VARIANT:
-    case MODEL_SHC_SOLDIER_DECORATED_UNIFORM_VARIANT:
+    case MODEL_SHC_SERGEANT_VARIANT:
         bone_updateChain(index);
         break;
     }

@@ -54,14 +54,17 @@ for (const v of ALL) {
   describe.skipIf(!hasRom(v))(`model sheet: ${v}`, () => {
     it('collects the facts of every unnamed model id and renders the page', async () => {
       const ex = await explorer(v);
-      const ids = unnamedModelIds(ex);
+      const unnamed = unnamedModelIds(ex);
+      // The US checks below also cover two named ids: 0x35 (a base spawn record) and 0x3D (an anim group row).
+      const ids = v === 'us' ? [...unnamed, 0x35, 0x3d] : unnamed;
       const { facts, usage } = await collectFacts(ex, ids, C_ROOT);
       expect(facts.length).toBe(ids.length);
       const base = baseSpawnTables(ex)!;
       expect(base.common.map((r) => r.type)).toEqual([0, 0, 0, 0, 0x35]);
       expect(base.wmp.every((r) => r.type === 0)).toBe(true);
       if (v === 'us') {
-        expect(ids.length).toBe(47);
+        // 0x2A, 0x55, 0x62 and 0x68 have no name either, but no model in bank 01.
+        expect(unnamed).toEqual([0x0b, 0x1b, 0x43, 0x48]);
         // Two models draw nothing: their one display list is G_ENDDL.
         expect(facts.filter((f) => !f.triangles).map((f) => f.id).sort((a, b) => a - b)).toEqual([0x0b, 0x48]);
         expect(usage.unresolvedTracks).toBeLessThanOrEqual(1);
