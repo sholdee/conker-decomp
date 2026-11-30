@@ -11,7 +11,6 @@ game/Audio/Mp3Player/mp3player
 game/Beam/BoltRain/boltrain
 game/Collision/HitSphere/hitsphere
 game/Collision/Spawn/spawn
-game/Cont/PadRead/padread
 game/Cutscene/SeqEvents/seqevents
 game/Game/MainLoop/mainloop
 game/Particle/ActorEmitter/actoremitter
