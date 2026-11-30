@@ -591,8 +591,8 @@ s32 effect_updateRiseParticle(EffectMotionParticle *particle, Vec3f *prevPos) {
     rise->heightPhase += rise->heightPhaseStep * gFrameTicks;
     sin0 = math_cosBinAngleMasked(rise->widthPhase - 0x40);
     sin1 = math_cosBinAngleMasked(rise->heightPhase - 0x40);
-    particle->head.desc.width = rise->baseSize + (rise->widthWobble * sin0);
-    particle->head.desc.height = rise->baseSize + (rise->heightWobble * sin1);
+    particle->head.desc.size.width = rise->baseSize + (rise->widthWobble * sin0);
+    particle->head.desc.size.height = rise->baseSize + (rise->heightWobble * sin1);
 
     if (0.0f < particle->head.desc.vel.y) {
         if (rise->maxRiseSpeed < particle->head.desc.vel.y) {
@@ -668,9 +668,9 @@ EffectMotionParticle *effect_spawnRiseParticle(Vec3f *pos, Vec3f *velocity, s32 
     spawn.fadeRate = 8;
     spawn.alpha = (math_random() % 101U) + 100;
     size = (math_randomFloat() * 20.0f) + 49.0f;
-    spawn.width = size;
+    spawn.size.width = size;
     rise.baseSize = size;
-    spawn.height = size;
+    spawn.size.height = size;
     rise.widthPhaseStep = (math_random() % 5U) + 4;
     rise.heightPhaseStep = (math_random() % 5U) + 4;
     rise.widthWobble = ((math_randomFloat() * 0.25f) + 0.150000006f) * rise.baseSize;
@@ -793,9 +793,9 @@ void effect_updateDiskEmitter(DiskEmitterObject *obj) {
                     }
                     spawn.alpha = (math_random() % 51U) + 124;
                     size = (math_randomFloat() * 100.0f) + 240.0f;
-                    spawn.width = size;
+                    spawn.size.width = size;
                     oscillate.baseSize = size;
-                    spawn.height = size;
+                    spawn.size.height = size;
                     oscillate.widthPhaseStep = (math_random() % 5U) + 4;
                     oscillate.heightPhaseStep = (math_random() % 5U) + 4;
                     oscillate.widthWobble = ((math_randomFloat() * 0.25f) + 0.150000006f) * oscillate.baseSize;
@@ -823,8 +823,8 @@ s32 effect_updateOscillateParticle(EffectMotionParticle *particle, Vec3f *prevPo
     osc->heightPhase += osc->heightPhaseStep * gFrameTicks;
     sin0 = math_cosBinAngleMasked(osc->widthPhase - 0x40);
     sin1 = math_cosBinAngleMasked(osc->heightPhase - 0x40);
-    particle->head.desc.width = osc->baseSize + (osc->widthWobble * sin0);
-    particle->head.desc.height = osc->baseSize + (osc->heightWobble * sin1);
+    particle->head.desc.size.width = osc->baseSize + (osc->widthWobble * sin0);
+    particle->head.desc.size.height = osc->baseSize + (osc->heightWobble * sin1);
     if ((osc && osc) && osc) { // matching: these dead tests of osc steer IDO's schedule of the angle update
     }
     osc->angle += osc->angleSpeed * gFrameDelta;
@@ -881,8 +881,8 @@ EffectMotionParticle *effect_spawnDriftMotionParticle(Vec3f *pos, Vec3f *velocit
     spawn.fadeStart = 1;
     spawn.fadeRate = 0xFF;
     drift.baseSize = size;
-    spawn.width = size;
-    spawn.height = size;
+    spawn.size.width = size;
+    spawn.size.height = size;
     drift.widthPhase = math_random() & 0xFF;
     drift.heightPhase = math_random() & 0xFF;
     drift.widthPhaseStep = (math_random() % 5U) + 4;
@@ -933,8 +933,8 @@ s32 effect_updateDriftParticle(EffectMotionParticle *particle, Vec3f *prevPos) {
     s32 i;
 
     drift = &particle->motion.drift;
-    particle->head.desc.width = (math_cosBinAngleMasked(drift->widthPhase - 0x40) * drift->widthWobble) + drift->baseSize;
-    particle->head.desc.height = (math_cosBinAngleMasked(drift->heightPhase - 0x40) * drift->heightWobble) + drift->baseSize;
+    particle->head.desc.size.width = (math_cosBinAngleMasked(drift->widthPhase - 0x40) * drift->widthWobble) + drift->baseSize;
+    particle->head.desc.size.height = (math_cosBinAngleMasked(drift->heightPhase - 0x40) * drift->heightWobble) + drift->baseSize;
     particle->head.desc.offset.x = math_cosBinAngleMasked(drift->swayPhaseX - 0x40) * drift->swayX;
     particle->head.desc.offset.z = math_cosBinAngleMasked(drift->swayPhaseZ - 0x40) * drift->swayZ;
 
@@ -1171,7 +1171,7 @@ void effect_updateRiseEmitter(RiseEmitterObject *obj) {
         do {
             rise.widthPhaseStep = (math_random() % 5U) + 4;
             rise.heightPhaseStep = (math_random() % 5U) + 4;
-            rise.baseSize = spawn.width = spawn.height =
+            rise.baseSize = spawn.size.width = spawn.size.height =
                 (math_randomFloat() * emitter->settings.sizeRandom) + emitter->settings.sizeBase;
             rise.widthWobble = ((math_randomFloat() * 0.25f) + 0.150000006f) * rise.baseSize;
             rise.heightWobble = ((math_randomFloat() * 0.25f) + 0.150000006f) * rise.baseSize;

@@ -1316,7 +1316,7 @@ struct Actor {
     /* 0x050 */ f32 wantanimsp;   // not accessed in US code
     /* 0x054 */ f32 bodyLean;     // player lean in degrees, eased by mv->lean_last each update (actor_updatePlayer); drives lean_angle and the body bone commands
     /* 0x058 */ u8 *animBankTable; // ROM table [2][bank] of the animation bank (rom_findPath)
-    /* 0x05C */ s32 basemtx;
+    /* 0x05C */ u32 basemtx;
     /* 0x060 */ s16 texScroll;
     /* 0x062 */ s16 texScrollSpeed;
     /* 0x064 */ s8  eventWaitTimer;

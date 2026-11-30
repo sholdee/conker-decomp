@@ -67,7 +67,7 @@ void effect_spawnHopSprite(s16 unk12, u8 unkC, s32 unk1) {
     HopMotion hop;
     HopSprite *particle;
 
-    spawn.y = 72.0f;
+    spawn.pos.y = 72.0f;
     spawn.texture = 0xC1;
     spawn.timer = unk12;
     spawn.flags = 0x31;
@@ -87,7 +87,7 @@ void effect_spawnHopSprite(s16 unk12, u8 unkC, s32 unk1) {
 
     hop.flags = 0;
     hop.phase = 0.0f;
-    spawn.x = -300.0f;
+    spawn.pos.x = -300.0f;
     hop.startX = -300.0f;
     hop.distance = 0.0f;
     spawn.halfHeight = 7.5f;
@@ -133,8 +133,7 @@ s32 effect_updateHopSprite(HopSprite *hopper) {
             hop->flags &= ~1;
             count = (math_random() & 3) + 2;
             dust.floorY = hopper->pos.y + 15.0f;
-            // matching: x and y are copied as one Vec2f
-            *(Vec2f *)&spawn.x = hopper->pos;
+            spawn.pos = hopper->pos;
             spawn.fadeStart = 12;
             spawn.fadeRate = 0x15;
             spawn.kind = 0;

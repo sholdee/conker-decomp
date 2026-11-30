@@ -145,7 +145,7 @@ typedef struct {
     /* 0x0C */ u8   flags;
     /* 0x0D */ u8   kind;   /* SightSpritePayload.kind */
     /* 0x0E */ u8   padE[0x2];
-    /* 0x10 */ f32  ySpeed; /* added to sprite.info.y per frame (effect_updateFallingScreenSprite) */
+    /* 0x10 */ f32  ySpeed; /* added to sprite.info.pos.y per frame (effect_updateFallingScreenSprite) */
     /* 0x14 */ u8   pad14[0x44];
 } BeeCavernSpritePayload;
 
@@ -230,7 +230,7 @@ void effect_perimeterEmitterMessage(FixedEmitter *effect, s32 event, u8 eventTyp
 void effect_updatePerimeterEmitter(FixedEmitter *effect);
 
 /* game/Effects/BoneStreak/bonestreak.c */
-void effect_spawnBone25StreakBurst(Actor *obj, u8 arg1);
+void effect_spawnBone25StreakBurst(Actor *obj, u8 owner);
 s32 effect_spawnPitchYawStreak(s32 shape, s16 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 pitch, s32 yaw,
                   f32 radius, s32 arg11, f32 arg12, void *data, u8 owner);
 

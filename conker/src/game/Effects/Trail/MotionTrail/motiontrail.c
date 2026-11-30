@@ -167,7 +167,7 @@ Gfx *trail_drawMotionTrail(MotionTrail *trail, Gfx *gfx, s16 view) {
             gfx = math_gfxUpdateGeometryMode(gfx, params->render.setGeometryMode, params->render.clearGeometryMode);
             gfx = math_gfxSetEnvColor(gfx, primR, primG, primB, primA, &update);
             gfx = math_gfxSetPrimColor(gfx, 0, 0, envR, envG, envB, envA, &update);
-            gfx = particle_setCombineMode(gfx, ((u8 *)&params->render.combiner)[3] /* matching: reads the low byte */, &update);
+            gfx = particle_setCombineMode(gfx, params->render.combiner, &update);
             gfx = math_gfxSetOtherMode(gfx, params->render.otherModeH | G_PM_NPRIMITIVE | G_CYC_1CYCLE | G_TP_PERSP | G_TD_CLAMP | G_TL_TILE | gSpriteTlutMode | G_TF_BILERP | G_TC_FILT | G_CK_NONE | params->render.colorDither | params->render.alphaDither, gEffectRenderModes[params->render.renderMode].cycle1 | gEffectRenderModes[params->render.renderMode].cycle2, &update);
             i = trail->head.end - 1;
             if (i < 0) {

@@ -475,9 +475,9 @@ s32 blood_updateFallingScreenSprite(Struct15134CEC *particle) {
     particle->speedY += 0.125f * gFrameDelta;
     fade = particle->sprite.info.color1.alpha;
     particle->halfHeightSpeed += 0.07999999821f * gFrameDelta;
-    particle->sprite.info.y += particle->speedY * gFrameDelta;
+    particle->sprite.info.pos.y += particle->speedY * gFrameDelta;
     particle->sprite.info.halfHeight += particle->halfHeightSpeed * gFrameDelta;
-    if (particle->sprite.info.y > 130.0f) {
+    if (particle->sprite.info.pos.y > 130.0f) {
         return 0;
     }
     fade -= gFrameTicks * 2;
@@ -837,8 +837,7 @@ void *blood_spawnSplat(Vec2f *position, f32 size, f32 gravity, f32 spread, u8 al
     motion.velocity.y = math_randomFloat() * 6.0f * position->y * 0.001f;
     motion.gravity = gravity;
     motion.spread = spread;
-    // matching: x and y are copied as one Vec2f
-    *(Vec2f *)&particle.x = *position;
+    particle.pos = *position;
     particle.halfWidth = size;
     particle.halfHeight = size;
     particle.texture = kinds.textures[math_random() & 1];
@@ -908,8 +907,8 @@ void *blood_spawnSplat(Vec2f *position, f32 size, f32 gravity, f32 spread, u8 al
                 cosine = math_cosBinAngleMasked(angle - 64);
                 sine = math_cosBinAngleMasked(angle);
                 distance = (math_randomFloat() * 300.0f + 1300.0f) * scale * 0.001f;
-                spark.x = position->x + distance * sine;
-                spark.y = position->y + distance * cosine;
+                spark.pos.x = position->x + distance * sine;
+                spark.pos.y = position->y + distance * cosine;
             }
             spark.texture = sparkKinds.textures[math_random() & 1];
             spark.flags &= ~6;
@@ -1103,8 +1102,8 @@ GrowingBloodParticle *blood_spawnGrowingParticle(f32 size, f32 growth, u8 alpha,
     desc.rgba[1] = 0;
     desc.rgba[2] = 0;
     desc.rgba[3] = 255;
-    desc.height = size;
-    desc.width = size;
+    desc.size.height = size;
+    desc.size.width = size;
     desc.pos = *position;
     desc.flags = 0;
     desc.rot.x = 0.0f;
@@ -1151,8 +1150,8 @@ s32 blood_updateGrowingParticle(GrowingBloodParticle *particle) {
             particle->head.def.alpha = alpha;
         }
     }
-    particle->head.def.width += *growth * gFrameDelta;
-    particle->head.def.height += *growth * gFrameDelta;
+    particle->head.def.size.width += *growth * gFrameDelta;
+    particle->head.def.size.height += *growth * gFrameDelta;
     return 1;
 }
 

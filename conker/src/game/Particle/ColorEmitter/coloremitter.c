@@ -128,7 +128,7 @@ void particle_updateColorEmitter(ColorEmitter *emitter) {
             desc.flags |= ((math_random() & 1) ? PARTICLE_FLIP_S : 0) | ((math_random() & 1) ? PARTICLE_FLIP_T : 0);
             desc.alpha = math_random() % 56U + 200;
             desc.timer = math_random() % 36U + 110;
-            desc.width = desc.height = math_randomFloat() * 370.0f + 403.0f;
+            desc.size.width = desc.size.height = math_randomFloat() * 370.0f + 403.0f;
             if (data->randomColors != 0) {
                 const u8 colors[3][3] = { { 0xEF, 0xE0, 0xCD }, { 0x9E, 0x9C, 0xA0 }, { 0x9E, 0x9C, 0xA0 } };
                 const u8 colors2[3][3] = { { 0x30, 0x30, 0x30 }, { 0x9A, 0x69, 0xD2 }, { 0xD5, 0x83, 0x91 } };

@@ -49,7 +49,7 @@ void particle_updatePointEmitter(PointEmitter *effect) {
     if (data->accum > 1.0f) {
         ParticleDesc spawn;
         WobbleData extra;
-        void *particle;
+        SpriteParticle *particle;
 
         extra.drag = 0.9794009924f;
         spawn.texture = 0x6C;
@@ -96,10 +96,10 @@ void particle_updatePointEmitter(PointEmitter *effect) {
             spawn.flags |= ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0);
             spawn.alpha = math_random() % 101U + 100;
             spawn.timer = math_random() % 78U + 126;
-            spawn.width = spawn.height = math_randomFloat() * 503.0f + 405.0f;
+            spawn.size.width = spawn.size.height = math_randomFloat() * 503.0f + 405.0f;
             particle = particle_newSpriteParticleWithFloor(&spawn, 1, 0, 0x10, effect->base.header.owner, effect->base.header.kind);
             if (particle != NULL) {
-                memcpy((u8 *)particle + 0xA8, &extra, sizeof(extra));
+                memcpy(&particle->data.wobble, &extra, sizeof(extra));
             }
             data->accum -= 1.0f;
         } while (data->accum > 1.0f);

@@ -664,7 +664,7 @@ void effect_attachSurfaceTrailWatcher(Actor *obj) {
         s32 unk18;
         s32 unk1C;
     } payload;
-    void *handle;
+    CharacterWatcher *handle;
 
     payload.trails.sides[0].trail = NULL;
     payload.trails.sides[0].spawner = NULL;
@@ -677,7 +677,7 @@ void effect_attachSurfaceTrailWatcher(Actor *obj) {
 
     handle = effect_newCharacterWatcher(obj, 1, sizeof(payload));
     if (handle != NULL) {
-        memcpy((u8 *)handle + 0x58, &payload, sizeof(payload));
+        memcpy(handle + 1, &payload, sizeof(payload));
         effect_attach(handle, obj, 0x13);
     }
 }
@@ -692,7 +692,7 @@ void effect_attachWatcherAndRopeRider(Actor *obj) {
 
 /** Attaches a effect_newCharacterWatcher object (type 0x13) with a zeroed 0x1C-byte payload. */
 void effect_attachBullfishBruteWatcher(Actor *obj) {
-    void *handle;
+    CharacterWatcher *handle;
     struct {
         s32 unk0;
         s32 unk4;
@@ -711,14 +711,14 @@ void effect_attachBullfishBruteWatcher(Actor *obj) {
     payload.unkC = 0;
     handle = effect_newCharacterWatcher(obj, 1, sizeof(payload));
     if (handle != NULL) {
-        memcpy((u8 *)handle + 0x58, &payload, sizeof(payload));
+        memcpy(handle + 1, &payload, sizeof(payload));
         effect_attach(handle, obj, 0x13);
     }
 }
 
 /** Sets bit 1 of obj->hiddenParts and attaches a effect_newCharacterWatcher object (type 0x13) with an 8-byte payload. */
 void effect_hidePart1AndAttachEmitterWatcher(Actor *obj) {
-    void *handle;
+    CharacterWatcher *handle;
 
     obj->hiddenParts |= 2;
     {
@@ -728,7 +728,7 @@ void effect_hidePart1AndAttachEmitterWatcher(Actor *obj) {
         payload[1] = 0;
         handle = effect_newCharacterWatcher(obj, 1, sizeof(payload));
         if (handle != NULL) {
-            memcpy((u8 *)handle + 0x58, payload, sizeof(payload));
+            memcpy(handle + 1, payload, sizeof(payload));
             effect_attach(handle, obj, 0x13);
         }
     }
@@ -1417,8 +1417,8 @@ void effect_attachBone1RedLightAndGlow(Actor *obj) {
         spawn.rot.y = 0.0f;
         spawn.rot.z = 0.0f;
         spawn.type = 3;
-        spawn.height = 100.0f;
-        spawn.width = 100.0f;
+        spawn.size.height = 100.0f;
+        spawn.size.width = 100.0f;
         spawn.scale.x = 1.0f;
         spawn.scale.y = 1.0f;
         spawn.scale.z = 1.0f;

@@ -199,7 +199,7 @@ Gfx *effect_drawModelEffect(Gfx *gfx, ModelEffect *fx, s16 view) {
                   fx->params.color1.alpha, 0xFF, fx->params.render.envMode);
     gfx = math_gfxSetEnvColor(gfx, envR, envG, envB, envA, &needSync);
     gfx = math_gfxSetPrimColor(gfx, 0, 0, primR, primG, primB, primA, &needSync);
-    gfx = particle_setCombineMode(gfx, ((u8 *)&fx->params.render.combiner)[3] /* matching: reads the low byte */, &needSync);
+    gfx = particle_setCombineMode(gfx, fx->params.render.combiner, &needSync);
     gfx = math_gfxSetOtherMode(gfx,
                         fx->params.render.otherModeH | G_TP_PERSP | G_TF_BILERP | G_TC_FILT | fx->params.render.colorDither |
                             fx->params.render.alphaDither,

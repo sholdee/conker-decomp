@@ -81,13 +81,13 @@ s32 particle_wobbleSpriteSize(EffectSprite *sprite) {
             state->target1 = math_randomFloat() * (state->peak1 - state->hi1) + state->hi1;
         }
     }
-    sprite->head.def.height += (state->target1 - sprite->head.def.height) * 0.359f;
+    sprite->head.def.size.height += (state->target1 - sprite->head.def.size.height) * 0.359f;
     state->timer0 -= gFrameTicks;
     if (state->timer0 < 0) {
         state->timer0 = math_random() % 17U;
         state->target0 = math_randomFloat() * (state->hi0 - state->lo0) + state->lo0;
     }
-    sprite->head.def.width += (state->target0 - sprite->head.def.width) * 0.186f;
+    sprite->head.def.size.width += (state->target0 - sprite->head.def.size.width) * 0.186f;
     state->timer2 -= gFrameTicks;
     if (state->timer2 < 0) {
         state->timer2 = math_random() % 15U;
@@ -109,8 +109,8 @@ s32 particle_easeSpriteSizeOnce(EffectSprite *sprite) {
         state->target1 = math_randomFloat() * (state->hi1 - state->lo1) + state->lo1;
         state->timer1 = 1;
     }
-    sprite->head.def.height += (state->target1 - sprite->head.def.height) * 0.359f;
-    sprite->head.def.width += (state->target0 - sprite->head.def.width) * 0.186f;
+    sprite->head.def.size.height += (state->target1 - sprite->head.def.size.height) * 0.359f;
+    sprite->head.def.size.width += (state->target0 - sprite->head.def.size.width) * 0.186f;
     return 1;
 }
 

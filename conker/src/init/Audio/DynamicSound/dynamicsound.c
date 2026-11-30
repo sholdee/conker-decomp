@@ -1370,7 +1370,7 @@ void sound_update(void) {
             audio_setSoundGroupVolume(1, 0);
         } else {
             audio_setSoundGroupVolume(0, gSoundVolume);
-            audio_setSoundGroupVolume(1, ((u16 *)&gSoundVolume)[1]); // matching: low half via &gSoundVolume, not D_80041F56
+            audio_setSoundGroupVolume(1, gSoundVolume);
             delta = (gSoundTargetVolume - gSoundVolume) * gSoundVolumeFadeRate;
             if (delta != 0) {
                 gSoundVolume += delta;

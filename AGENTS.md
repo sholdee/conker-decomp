@@ -10,7 +10,8 @@ matter most:
   `conker/build/conker.us.bin` = `842e3d34…`, outer `build/conker.us.z64` = `4cbadd3c…`; EU inner
   `conker/build/eu/conker.eu.bin` = `c3904f30…`, outer `build/conker.eu.z64` = `ee7bc665…`) plus
   `tools/accounting.py`. Locally `cw.py land`, `rename.py` and `mvfile.py` enforce it for every version
-  that the tree has extracted; on GitHub the `Matching gate` workflow does, one job per version.
+  that the tree has extracted; on GitHub the `Matching gate` workflow does, one job per version, and its
+  `Matching gate result` job (the one required check) passes only if all of them pass.
 - **Version differences are `#if VERSION ...`** on the one ordered macro of `include/version.h`, and
   `conker/unmatched.<v>.txt` lists what is not matched yet (CONTRIBUTING.md, "Versions").
 - **Code that exists only to match** gets a `matching:` comment at the site (CONTRIBUTING.md, "Code

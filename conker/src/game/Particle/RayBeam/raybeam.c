@@ -97,8 +97,8 @@ RayBeam *particle_spawnRayBeam(Actor *owner, const Vec3f *vec1, const Vec3f *vec
     def.rgba[1] = g;
     def.rgba[2] = b;
     def.rgba[3] = 0xFF;
-    def.width = 100.0f;
-    def.height = 100.0f;
+    def.size.width = 100.0f;
+    def.size.height = 100.0f;
     def.pos.x = 0.0f;
     def.pos.y = 0.0f;
     def.pos.z = 0.0f;
@@ -140,8 +140,8 @@ RayBeam *particle_spawnRayBeam(Actor *owner, const Vec3f *vec1, const Vec3f *vec
                 subDef.rgba[1] = g;
                 subDef.rgba[2] = b;
                 subDef.rgba[3] = 0xFF;
-                subDef.height = 0.0f;
-                subDef.width = 0.0f;
+                subDef.size.height = 0.0f;
+                subDef.size.width = 0.0f;
                 subDef.pos.x = 0.0f;
                 subDef.pos.y = 0.0f;
                 subDef.pos.z = 0.0f;
@@ -201,8 +201,8 @@ RayBeam *particle_spawnRayBeam(Actor *owner, const Vec3f *vec1, const Vec3f *vec
                 descA.b2 = b;
                 descA.alpha = 0xFF;
                 descA.brightness = 0xFF;
-                descA.height = 0.0f;
-                descA.width = 0.0f;
+                descA.size.height = 0.0f;
+                descA.size.width = 0.0f;
                 descA.pos.x = 0.0f;
                 descA.pos.y = 0.0f;
                 descA.pos.z = 0.0f;
@@ -246,8 +246,8 @@ RayBeam *particle_spawnRayBeam(Actor *owner, const Vec3f *vec1, const Vec3f *vec
                     glowDef.rgba[1] = g;
                     glowDef.rgba[2] = b;
                     glowDef.rgba[3] = 0xFF;
-                    glowDef.width = 100.0f;
-                    glowDef.height = 100.0f;
+                    glowDef.size.width = 100.0f;
+                    glowDef.size.height = 100.0f;
                     glowDef.pos.x = 0.0f;
                     glowDef.pos.y = 0.0f;
                     glowDef.pos.z = 0.0f;
@@ -303,8 +303,8 @@ RayBeam *particle_spawnRayBeam(Actor *owner, const Vec3f *vec1, const Vec3f *vec
                         descB.b2 = b;
                         descB.alpha = 0xFF;
                         descB.brightness = 0xFF;
-                        descB.height = 125.0f;
-                        descB.width = 125.0f;
+                        descB.size.height = 125.0f;
+                        descB.size.width = 125.0f;
                         descB.pos.x = 0.0f;
                         descB.pos.y = 0.0f;
                         descB.pos.z = 0.0f;
@@ -344,8 +344,7 @@ RayBeam *particle_spawnRayBeam(Actor *owner, const Vec3f *vec1, const Vec3f *vec
 void particle_destroyRayBeam(RayBeam *beam) {
     RayBeamData *data = &beam->data;
 
-    // matching: tested as u16 but passed as s16, so IDO reuses the lhu without an andi
-    if (*(u16 *)&data->sound) {
+    if (data->sound) {
         sound_stop(data->sound);
     }
     if (data->hitFx != NULL) {
@@ -589,8 +588,8 @@ s8 particle_updateRayBeam(RayBeam *beam) {
             if (data->startFx != NULL) {
                 startFx = data->startFx;
                 startFx->head.desc.pos = beam->head.def.pos;
-                startFx->head.desc.width = startFx->wobble.offset[0] * data->width;
-                startFx->head.desc.height = startFx->wobble.offset[1] * data->width;
+                startFx->head.desc.size.width = startFx->wobble.offset[0] * data->width;
+                startFx->head.desc.size.height = startFx->wobble.offset[1] * data->width;
                 startFx->link.flags |= 1;
             }
             if (data->line != NULL) {
@@ -798,12 +797,12 @@ Vtx *particle_buildCentredAxisQuad(BeamHitFx *particle, s16 viewport) {
     math_vec3Normalize(&axisU, &axisU, NULL, NULL);
     math_vec3Normalize(&axisV, &axisV, NULL, NULL);
 
-    axisU.x *= particle->head.def.width;
-    axisU.y *= particle->head.def.width;
-    axisU.z *= particle->head.def.width;
-    axisV.x *= particle->head.def.height;
-    axisV.y *= particle->head.def.height;
-    axisV.z *= particle->head.def.height;
+    axisU.x *= particle->head.def.size.width;
+    axisU.y *= particle->head.def.size.width;
+    axisU.z *= particle->head.def.size.width;
+    axisV.x *= particle->head.def.size.height;
+    axisV.y *= particle->head.def.size.height;
+    axisV.z *= particle->head.def.size.height;
 
     vtx[0].v.ob[0] = (particle->head.def.pos.x - axisU.x) + axisV.x;
     vtx[0].v.ob[1] = (particle->head.def.pos.y - axisU.y) + axisV.y;
@@ -852,7 +851,7 @@ s32 particle_flickerRayBeam(RayBeam *beam) {
     state->width += (state->widthTarget - state->width) * state->widthBlend;
     if (state->hitFx != NULL) {
         quad = state->hitFx;
-        quad->head.def.width = quad->head.def.height = (math_randomFloat() * 0.2f + 0.4f) * state->width;
+        quad->head.def.size.width = quad->head.def.size.height = (math_randomFloat() * 0.2f + 0.4f) * state->width;
     }
     state->alphaTimer -= gFrameDelta;
     if (state->alphaTimer < 0.0f) {
@@ -873,7 +872,7 @@ s32 particle_flickerRayBeam(RayBeam *beam) {
     }
     if (state->endFx != NULL) {
         child = state->endFx;
-        child->head.desc.width = child->head.desc.height = math_randomFloat() * 10.0f + 120.0f;
+        child->head.desc.size.width = child->head.desc.size.height = math_randomFloat() * 10.0f + 120.0f;
     }
     return 1;
 }

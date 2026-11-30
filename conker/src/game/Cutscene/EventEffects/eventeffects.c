@@ -153,8 +153,8 @@ void cutscene_spawnTrackParticle(SeqTrackState *track, s32 texture, s16 lifetime
     def.rgba[1] = 0xFF;
     def.rgba[2] = 0xFF;
     def.rgba[3] = 0xFF;
-    def.width = track->unk18 * 10.0f;
-    def.height = track->unk1C * 10.0f;
+    def.size.width = track->unk18 * 10.0f;
+    def.size.height = track->unk1C * 10.0f;
     def.pos.x = track->x;
     def.pos.y = track->y;
     def.pos.z = track->z;
@@ -185,8 +185,8 @@ void cutscene_spawnTrackParticle(SeqTrackState *track, s32 texture, s16 lifetime
 s32 cutscene_updateTrackParticle(TrackParticle *particle) {
     SeqTrackState *track = particle->track;
 
-    particle->head.def.width = track->unk18 * 10.0f;
-    particle->head.def.height = track->unk1C * 10.0f;
+    particle->head.def.size.width = track->unk18 * 10.0f;
+    particle->head.def.size.height = track->unk1C * 10.0f;
     particle->head.def.rot.x = track->pitch;
     particle->head.def.rot.y = track->yaw;
     particle->head.def.rot.z = track->roll;

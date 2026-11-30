@@ -85,7 +85,7 @@ extern const Vec3f gSecondGunMuzzle; /* the second gun's muzzle point */
 extern u8 gSecondGunMuzzleBone;          /* the bone it is on */
 
 /* game/Weapon/Launcher/launcher.c */
-WeaponProjectile *weapon_fireLauncherProjectile(Actor *obj, s32 fxOwner, s32 fxList);
+WeaponProjectile *weapon_fireLauncherProjectile(Actor *obj, u8 fxOwner, s32 fxList);
 void weapon_runLauncherMuzzle(); /* (Actor *obj, u8 fxOwner, s32 fxList, Vec3f *muzzleOut, Vec3f *launchOut); K&R definition, declared without a prototype */
 void weapon_spawnLauncherFlash(); /* (Actor *obj, Vec3f *muzzle, u8 fxOwner, s32 fxList); K&R definition, declared without a prototype */
 void weapon_getLauncherMuzzlePos(Actor *obj, s16 unused, Vec3f *out);
@@ -97,7 +97,7 @@ void weapon_getForwardProjectileStart(Actor *actor, s16 unused, Vec3f *out);
 void weapon_spawnBoneBeam(Actor *actor, u8 bone, const Vec3f *start, const Vec3f *end, Vec3f *position, u8 fxOwner, s32 fxList);
 
 /* game/Weapon/AttachedGun/attachedgun.c */
-void weapon_fireAttachedGun(Actor *obj, s32 fxOwner, s32 fxList);
+void weapon_fireAttachedGun(Actor *obj, u8 fxOwner, s32 fxList);
 void weapon_getAttachmentPos(Actor *obj, s16 setId, Vec3f *out);
 void weapon_fireAttachedGunProjectile(Actor *obj, u8 fxOwner, s32 fxList);
 ModelAttachment *weapon_getGunAttachment(Actor *obj);

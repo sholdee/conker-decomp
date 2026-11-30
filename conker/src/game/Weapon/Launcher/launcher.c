@@ -16,9 +16,7 @@ static u8 gLauncherBone = 9; // bone of the muzzle points above
 
 /* Fires a projectile (weapon_spawnProjectile) from obj's launch point towards its target, after the muzzle
  * effects of weapon_runLauncherMuzzle. Returns weapon_spawnProjectile's result, or NULL without an obj. */
-// matching: fxOwner is a u8 read from its stack slot at each use; a K&R u8 parameter is
-// narrowed once into a spilled copy instead
-WeaponProjectile *weapon_fireLauncherProjectile(Actor *obj, s32 fxOwner, s32 fxList) {
+WeaponProjectile *weapon_fireLauncherProjectile(Actor *obj, u8 fxOwner, s32 fxList) {
     s32 pad; // matching: unused stack slot
     Vec3f dir;
     Vec3f muzzle;
@@ -34,7 +32,7 @@ WeaponProjectile *weapon_fireLauncherProjectile(Actor *obj, s32 fxOwner, s32 fxL
     }
 
     math_getActorAim(obj, &target, &dir, NULL, 0.0f);
-    weapon_runLauncherMuzzle(obj, ((u8 *)&fxOwner)[3], fxList, &muzzle, &launch);
+    weapon_runLauncherMuzzle(obj, fxOwner, fxList, &muzzle, &launch);
 
     rand0 = math_randomFloat();
     rand1 = math_randomFloat();
@@ -43,7 +41,7 @@ WeaponProjectile *weapon_fireLauncherProjectile(Actor *obj, s32 fxOwner, s32 fxL
 
     return weapon_spawnProjectile(&launch, NULL, &launch, &target, 0, 0, 300.0f, 0.003333333414f, rand0 * 10.0f + 25.0f,
                          rand1 * 201.0f + 601.0f, 50.0f, (random % 56U) + 200, obj, 1, 1, 0, 0xFF, 1, 1, 0, kind,
-                         0.0f, 0xFF, -1, 0, ((u8 *)&fxOwner)[3], fxList);
+                         0.0f, 0xFF, -1, 0, fxOwner, fxList);
 }
 
 /* Computes obj's muzzle and launch points (bone gLauncherBone, or 56 above its origin without bone

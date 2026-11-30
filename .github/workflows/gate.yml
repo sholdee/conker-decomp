@@ -248,3 +248,23 @@ jobs:
               echo "Could not fetch the base commit; review the diff by hand."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # The one check that branch rules require: it passes only when every version's job above succeeded.
+  # `always()` makes it run (and fail) when the matrix fails, is cancelled, or is skipped (a fork pull
+  # request whose gate-fork approval is rejected, or a condition that skips the matrix). It waits on
+  # `needs`, so it cannot pass while a fork pull request still waits for approval. It takes no
+  # environment, no secrets and no checkout.
+  result:
+    name: Matching gate result
+    needs: gate
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require success in every version
+        env:
+          RESULT: ${{ needs.gate.result }}
+        run: |
+          echo "Build and match (all versions): $RESULT"
+          [ "$RESULT" = success ]

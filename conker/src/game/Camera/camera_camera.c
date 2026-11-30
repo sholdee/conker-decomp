@@ -1813,7 +1813,7 @@ void camera_leaveFirstPersonAim(Camera *camera) {
 }
 
 /* Starts a transition (camera_updateTransition) from the current focus point. */
-void camera_startTransition(Camera *camera, s32 duration, s32 yaw) {
+void camera_startTransition(Camera *camera, s32 duration, f32 yaw) {
     camera->transition.state = 1;
     camera->transition.startTarget.x = camera->focus.x;
     camera->transition.startTarget.y = camera->focus.y;

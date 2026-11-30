@@ -98,7 +98,7 @@ void particle_updateSmokeEmitter(SmokeEmitter *emitter) {
             spawn.flags |= ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0);
             spawn.alpha = math_random() % 101U + 100;
             spawn.timer = math_random() % 51U + 80;
-            spawn.width = spawn.height = math_randomFloat() * 71.0f + 80.0f;
+            spawn.size.width = spawn.size.height = math_randomFloat() * 71.0f + 80.0f;
             particle = particle_newSpriteParticleWithFloor(&spawn, 0, 0, 0x10, emitter->base.header.owner, emitter->base.header.kind);
             if (particle != NULL) {
                 memcpy(&particle->data.wobble, &wobble, sizeof(wobble));
@@ -151,8 +151,8 @@ void particle_updateSmokeSource(SmokeSource *source) {
         motion.amplitude = math_randomFloat() * 50.0f;
         motion.phase = 2.0f * (math_randomFloat() * 3.141592741f); /* random in [0, 2pi) */
         motion.rate = math_randomFloat() * 0.2680000067f;
-        puff.x = 0.0f;
-        puff.y = 0.0f;
+        puff.pos.x = 0.0f;
+        puff.pos.y = 0.0f;
         math_randomFloat(); /* a random value the original draws and discards */
         puff.texture = 0xFF;
         puff.halfWidth = 1.0f;
@@ -192,8 +192,8 @@ void particle_updateSmokeSource(SmokeSource *source) {
     }
     timers->spark -= gFrameTicks;
     if (timers->spark < 0) {
-        spark.x = math_randomFloat() * 280.0f + -140.0f;
-        spark.y = math_randomFloat() * 200.0f + -100.0f;
+        spark.pos.x = math_randomFloat() * 280.0f + -140.0f;
+        spark.pos.y = math_randomFloat() * 200.0f + -100.0f;
         spark.halfWidth = spark.halfHeight = 2.0f * math_randomFloat() + 1.0f;
         spark.texture = particle_pickKind0Texture();
         spark.timer = math_random() % 7U + 5;
@@ -234,7 +234,7 @@ s32 particle_updateSineOscillator(OscillatorSprite *obj) {
 
     osc->phase = osc->phase + osc->rate * gFrameDelta;
     osc->phase = math_wrapRadians(osc->phase);
-    obj->sprite.info.x = sinf(osc->phase) * osc->amplitude + osc->base;
+    obj->sprite.info.pos.x = sinf(osc->phase) * osc->amplitude + osc->base;
     return 1;
 }
 

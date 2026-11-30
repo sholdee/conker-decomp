@@ -1,12 +1,11 @@
 #include <ultra64.h>
 
-/* This file's .bss, defined before the headers: IDO lays out .bss in the order it first sees each name. */
-u8 _MotorStopData[MAXCONTROLLERS][64]; // per channel: the PIF command block that stops the motor
-u8 _MotorStartData[MAXCONTROLLERS][64]; // per channel: the PIF command block that starts the motor
-
 #include "conker/cont.h"
 #include "controller.h"
 #include "siint.h"
+
+OSPifRam _MotorStopData[MAXCONTROLLERS]; // per channel: the PIF command block that stops the motor
+OSPifRam _MotorStartData[MAXCONTROLLERS]; // per channel: the PIF command block that starts the motor
 
 s32 osMotorStop(OSPfs *device) {
     u8 *ptr;
@@ -16,7 +15,7 @@ s32 osMotorStop(OSPfs *device) {
 
     __osSiGetAccess();
     __osContLastCmd = 3;
-    __osSiRawStartDma(1, _MotorStopData[device->channel]);
+    __osSiRawStartDma(1, &_MotorStopData[device->channel]);
     osRecvMesg(device->queue, 0, 1);
     __osSiRawStartDma(0, &__osPfsPifRam);
     osRecvMesg(device->queue, 0, 1);
@@ -43,7 +42,7 @@ s32 osMotorStart(OSPfs *device) {
 
     __osSiGetAccess();
     __osContLastCmd = 3;
-    __osSiRawStartDma(1, _MotorStartData[device->channel]);
+    __osSiRawStartDma(1, &_MotorStartData[device->channel]);
     osRecvMesg(device->queue, 0, 1);
     __osSiRawStartDma(0, &__osPfsPifRam);
     osRecvMesg(device->queue, 0, 1);

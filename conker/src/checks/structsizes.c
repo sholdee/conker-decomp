@@ -397,6 +397,7 @@ STATIC_ASSERT(sizeof(SquashData) == 0xC, SquashData_size);
 STATIC_ASSERT(sizeof(ColorEmitterData) == 0x14, ColorEmitterData_size);
 STATIC_ASSERT(sizeof(AreaEffectDef) == 0x38, AreaEffectDef_size);
 STATIC_ASSERT(sizeof(RegionEmitterState) == 0x70, RegionEmitterState_size);
+STATIC_ASSERT(sizeof(RegionEmitter) == 0x98, RegionEmitter_size);
 STATIC_ASSERT(sizeof(EmitterTrigger) == 0x54, EmitterTrigger_size);
 STATIC_ASSERT(sizeof(BurstSpawner) == 0x18, BurstSpawner_size);
 STATIC_ASSERT(sizeof(AreaEmitterData) == 0xC, AreaEmitterData_size);

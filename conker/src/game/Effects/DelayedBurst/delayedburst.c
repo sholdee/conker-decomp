@@ -51,8 +51,8 @@ void effect_spawnDelayedBurst(Actor *actor, u8 owner, s32 kind) {
             spark.widthTimer = 0.0f;
             spark.heightTimer = 0.0f;
             spark.alphaTimer = 0.0f;
-            spawn.width = 0.0f;
-            spawn.height = 0.0f;
+            spawn.size.width = 0.0f;
+            spawn.size.height = 0.0f;
             spark.alpha = 0.0f;
             spark.beamWidthTarget = 1.0f;
             spark.beamWidth = 1.0f;
@@ -142,8 +142,8 @@ void effect_spawnDelayedBurst(Actor *actor, u8 owner, s32 kind) {
             spawn.rgba[1] = 0xFF;
             spawn.rgba[2] = 0xFF;
             spawn.rgba[3] = 0xFF;
-            spawn.width = 100.0f;
-            spawn.height = 100.0f;
+            spawn.size.width = 100.0f;
+            spawn.size.height = 100.0f;
             spawn.pos = gZeroVec3f;
             spawn.rot = gZeroVec3f;
             spawn.scale.x = 1.0f;
@@ -399,8 +399,8 @@ void effect_spawnBonePointImpact(Actor *actor, u8 point, u8 owner, s32 kind) {
             spawn.views = 0xFF;
             spawn.vel = gZeroVec3f;
             spawn.timer = 300;
-            spawn.width = 0.0f;
-            spawn.height = 0.0f;
+            spawn.size.width = 0.0f;
+            spawn.size.height = 0.0f;
             spawn.gravity = 0.0f;
             particle = particle_newSpriteParticleWithFloor(&spawn, 1, 0, sizeof(data), owner, kind);
             if (particle != NULL) {
@@ -566,7 +566,7 @@ void effect_spawnScreenCash(s16 duration, u8 owner, s32 kind) {
             u8 i;
             const s16 kinds[8] = { 0xCE, 0xC5, 0xC4, 0xC4, 0xC4, 0xC4, 0xC4, 0xC4 };
 
-            sprite.y = 62.0f;
+            sprite.pos.y = 62.0f;
             sprite.timer = duration;
             sprite.flags = 0x29;
             sprite.fadeStart = 10;
@@ -598,7 +598,7 @@ void effect_spawnScreenCash(s16 duration, u8 owner, s32 kind) {
             sprite.offsetS = 0.0f;
             sprite.offsetT = 0.0f;
             for (i = 0; i < 8; i++) {
-                sprite.x = -65.0f + i * 24.75f;
+                sprite.pos.x = -65.0f + i * 24.75f;
                 sprite.texture = kinds[i];
                 spawned = sprite_newScreenSprite(&sprite, 14, 0, 0, 2, owner, kind);
                 if (spawned != NULL) {

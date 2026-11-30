@@ -263,7 +263,7 @@ void particle_spawnStreakBurstEffect(desc, owner)
     particle.scaleStart = desc->particleScaleStart;
     particle.scaleRate = desc->particleScaleRate;
     particle.timer = desc->particleTimer;
-    *(ParticleSize *)&particle.width = desc->particleSize; // matching: width and height are copied as one struct
+    particle.size = desc->particleSize;
     particle.vel.x = 0.0f;
     particle.vel.y = 0.0f;
     particle.vel.z = 0.0f;

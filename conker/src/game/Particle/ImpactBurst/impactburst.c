@@ -21,7 +21,7 @@ void particle_spawnImpactBurst(Vec3f *pos, Vec3f *vel, f32 scale, u8 owner, s32 
     spawn.fadeStart = spawn.scaleStart = spawn.timer = (math_random() % 31U) + 20;
     spawn.fadeRate = 255 / spawn.timer;
     spawn.alpha = 0xFF;
-    spawn.width = spawn.height = ((math_randomFloat() * 608.0f) + 808.0f) * scale;
+    spawn.size.width = spawn.size.height = ((math_randomFloat() * 608.0f) + 808.0f) * scale;
     spawn.scaleRate = ((math_randomFloat() * 18.0f) + 1016.0f) * 0.001f;
     spawn.texture = 22;
     spawn.renderMode = 0x2001;

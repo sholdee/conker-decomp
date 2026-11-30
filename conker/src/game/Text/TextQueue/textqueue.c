@@ -180,7 +180,6 @@ static HudIcon gHudIcons[] = {
 
 static u8 D_80085CC0[4] = "%s%s"; /* deliberately unterminated: runs on into the spec buffer below */
 static u8 D_80085CC4[12] = "        "; /* conversion spec being parsed, e.g. "%2d" */
-static s32 D_80085CD0 = 0; /* frame counter */
 
 /** Drop the queued text without drawing (or freeing) it and reset the text state. */
 void text_clearQueue(void) {
@@ -386,6 +385,7 @@ void text_setColor(u8 red, u8 green, u8 blue, u8 alpha) {
  * reset the text state to its defaults. text_clearQueue calls it with NULL on an emptied queue.
  */
 Gfx *text_drawQueue(Gfx *gfx) {
+    static s32 D_80085CD0 = 0; /* frame counter */
     s32 width;
     s32 height;
     s32 lines;
@@ -404,9 +404,7 @@ Gfx *text_drawQueue(Gfx *gfx) {
     s32 frame;
 
     node = gTextQueueHead;
-    // matching: D_80085CD0++, read as word 4 past D_80085CC0 (a plain ++ keeps one address register for
-    // the load and the store; the original addresses them separately)
-    D_80085CD0 = ((s32 *)D_80085CC0)[4] + 1;
+    D_80085CD0++;
     if (node != NULL) {
         gSPDisplayList(gfx++, gText2DSetupDL);
         gDPSetOtherMode(gfx++, 0x002C3F, 0x00504240);

@@ -122,7 +122,7 @@ void effect_spawnSegmentParticle(Vec3f *from, Vec3f *to, Vec3f *velocityA, Vec3f
 
     desc.timer = math_random() % 51U + 50;
     desc.alpha = math_random() % 101U + 100;
-    extra.baseSize = desc.width = desc.height = math_randomFloat() * 39.0f + 31.0f;
+    extra.baseSize = desc.size.width = desc.size.height = math_randomFloat() * 39.0f + 31.0f;
     extra.widthPhaseStep = math_random() % 5U + 4;
     extra.heightPhaseStep = math_random() % 5U + 4;
     extra.widthWobble = (math_randomFloat() * 0.25f + 0.15f) * extra.baseSize;
@@ -230,7 +230,7 @@ void effect_spawnDriftParticle(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz) {
 
     desc.timer = math_random() % 51U + 106;
     desc.alpha = math_random() % 101U + 100;
-    extra.baseSize = desc.width = desc.height = math_randomFloat() * 62.0f + 41.0f;
+    extra.baseSize = desc.size.width = desc.size.height = math_randomFloat() * 62.0f + 41.0f;
     extra.widthPhaseStep = math_random() % 5U + 4;
     extra.heightPhaseStep = math_random() % 5U + 4;
     extra.widthWobble = (math_randomFloat() * 0.25f + 0.15f) * extra.baseSize;

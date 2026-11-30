@@ -217,7 +217,7 @@ s32 effect_spawnDampedParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 or
     packet.primColorMode = 3;
     packet.envColorMode = 3;
 
-    packet.width = packet.height = (math_randomFloat() * 401.0f) + 800.0f;
+    packet.size.width = packet.size.height = (math_randomFloat() * 401.0f) + 800.0f;
     packet.pos.x = x;
     packet.pos.y = y;
     packet.pos.z = z;
@@ -287,10 +287,7 @@ s32 effect_spawnTumblingBurst(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 ori
     packet.pos.z = z;
     packet.elasticity = 0.200000003f;
 
-    // matching: the original math_random returned a full word; its spill is the
-    // call-argument slot at sp+0x20, 8 below packet
-    ((s32 *)&packet)[-2] = math_random();
-    math_dirFromBinAngles(heading, (((s32 *)&packet)[-2] % 21U) - 40,
+    math_dirFromBinAngles(heading, (math_random() % 21U) - 40,
                   (math_randomFloat() * 204.0f + 500.0f) * 0.1000000015f,
                   &packet.vel);
 

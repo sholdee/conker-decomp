@@ -23,7 +23,8 @@ the rules and the checks. The longer runbooks are in [AGENTS.md](AGENTS.md) and 
 ## The checks
 
 Each pull request runs the matching gate in CI. The gate builds the ROM from scratch and then runs
-these checks. All of them must pass:
+these checks, in one job for each version. All of them must pass. The `Matching gate result` job
+succeeds only when every version's job succeeds; it is the check that a pull request needs to merge.
 
 | Check | What it requires |
 |---|---|

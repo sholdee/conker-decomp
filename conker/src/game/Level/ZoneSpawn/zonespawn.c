@@ -134,8 +134,8 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
     spawn.rgba[1] = (obj->data1 >> 8) & 0xFF;
     spawn.rgba[2] = (obj->data1 >> 16) & 0xFF;
     spawn.rgba[3] = 0xFF;
-    spawn.width = 0.0f;
-    spawn.height = 0.0f;
+    spawn.size.width = 0.0f;
+    spawn.size.height = 0.0f;
     spawn.scale.x = 1.0f;
     spawn.scale.y = 1.0f;
     spawn.scale.z = 1.0f;

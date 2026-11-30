@@ -65,7 +65,7 @@ void effect_spawnPulseEffect(Actor *owner, s16 duration, u8 fxOwner, s32 fxList)
 
             pulse.phase[0] = math_random();
             pulse.phase[1] = math_random();
-            pulse.baseSize = spawn.width = spawn.height = 700.0f;
+            pulse.baseSize = spawn.size.width = spawn.size.height = 700.0f;
             pulse.phaseStep[0] = (s8)(math_random() % 6U) + 5; // matching: the (s8) steers t-register allocation
             pulse.phaseStep[1] = math_random() % 6U + 5;
             pulse.amplitude[0] = (math_randomFloat() * 0.25f + 0.200000003f) * pulse.baseSize;

@@ -146,8 +146,8 @@ void particle_updateBoneBurstEmitter(BoneBurstEmitter *emitter) {
                     def.rgba[1] = 0xDB;
                     def.rgba[2] = 0xFF;
                     def.rgba[3] = 0xFF;
-                    def.height = 0.0f;
-                    def.width = 0.0f;
+                    def.size.height = 0.0f;
+                    def.size.width = 0.0f;
                     def.rot = gZeroVec3f;
                     def.scale.x = 1.0f;
                     def.scale.y = 1.0f;
@@ -199,8 +199,8 @@ s32 particle_updateBoneBurstParticle(BoneBurstParticle *particle) {
     math_transformOffset(&gBoneBurstStartOffset, &particle->head.def.pos, target->ob_matrix_ptr + 15);
 
     size = sqrtf(state->age) * state->growth;
-    particle->head.def.height = size;
-    particle->head.def.width = size;
+    particle->head.def.size.height = size;
+    particle->head.def.size.width = size;
 
     particle->head.def.alpha = (u32)(state->fadeFrom - ((state->fadeRate * state->age) * state->age));
     state->age = state->age + gFrameDelta;

@@ -377,7 +377,7 @@ s32 camera_onZoomSound(SoundRecord *sound, s32 *active, u32 *volume, s32 *pan, s
 s32 camera_onLookSound(SoundRecord *sound, s32 *active, u32 *volume, s32 *pan, s32 *cents, s32 *mix, u16 *soundId);
 s32 camera_updateObjectAim(Actor *obj, OSContPad *contPad);
 void camera_leaveFirstPersonAim(Camera *camera);
-void camera_startTransition(Camera *camera, s32 duration, s32 yaw);
+void camera_startTransition(Camera *camera, s32 duration, f32 yaw);
 s32 camera_updateTransition(Camera *camera);
 void camera_runModeHandler(Camera *camera);
 void camera_endUpdate(Camera *camera);

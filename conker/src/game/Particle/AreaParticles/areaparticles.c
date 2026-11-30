@@ -195,12 +195,12 @@ void particle_spawnAreaSprites(TriggerZone *region, f32 density) {
             temp = RANDOM_U16() * inv65535 * 350.0f + 50.0f;
             if (math_random() & 1) {
                 part.texture = 0x58;
-                extra.size = part.width = part.height = temp;
+                extra.size = part.size.width = part.size.height = temp;
             } else {
                 part.texture = 0x40;
                 y = temp * 0.6999999881f; // matching: y's register doubles as the smaller size
-                part.height = y;
-                part.width = y;
+                part.size.height = y;
+                part.size.width = y;
                 extra.size = y;
             }
             part.alpha = RANDOM() % 101 + 50;
@@ -277,8 +277,8 @@ void particle_spawnAreaQuads(TriggerZone *region, f32 density) {
         inv65535 = 1.525902189e-05f;
         do {
             temp = RANDOM_U16() * inv65535 * 12.0f + 10.0f;
-            part.width = temp;
-            part.height = temp;
+            part.size.width = temp;
+            part.size.height = temp;
             zone_getRandomPoint(region, &part.pos.x, &part.pos.z, &top, &bottom);
             range = top - bottom;
             y = RANDOM_U16() * inv65535 * (range * 0.5f) + (bottom + range * 0.25f);
@@ -509,8 +509,8 @@ void particle_spawnAreaLargeSprites(TriggerZone *region, f32 density) {
         inv65535 = 1.525902189e-05f;
         do {
             temp = RANDOM_U16() * inv65535 * 600.0f + 200.0f;
-            part.height = temp;
-            part.width = temp;
+            part.size.height = temp;
+            part.size.width = temp;
             extra.size = temp;
             part.alpha = RANDOM() % 71 + 50;
             extra.stepX = RANDOM() % 3;

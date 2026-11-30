@@ -116,8 +116,8 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
         desc.rgba[1] = 0xFF;
         desc.rgba[2] = 0xFF;
         desc.rgba[3] = 0xFF;
-        desc.width = 100.0f;
-        desc.height = 100.0f;
+        desc.size.width = 100.0f;
+        desc.size.height = 100.0f;
         desc.pos = spawn.pos;
         desc.rot = end;
         desc.scale.x = 1.0f;
@@ -176,8 +176,8 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
         desc.rgba[1] = 0xFF;
         desc.rgba[2] = 0xFF;
         desc.rgba[3] = 0xFF;
-        desc.width = 100.0f;
-        desc.height = 100.0f;
+        desc.size.width = 100.0f;
+        desc.size.height = 100.0f;
         desc.pos = spawn.pos;
         desc.rot = end;
         desc.flags = 0xCD2006;
@@ -797,7 +797,7 @@ void trail_throwSparks(Vec3f *pos, const Vec3f *vel, f32 angle, u8 owner, s32 li
         spawn.texture = gCharacterTrailTextures[math_random() & 3];
         spawn.timer = math_random() % 18U + 27;
         spawn.alpha = math_random() % 156U + 100;
-        spawn.width = spawn.height = math_randomFloat() * 233.0f + 199.0f;
+        spawn.size.width = spawn.size.height = math_randomFloat() * 233.0f + 199.0f;
         r1 = math_random();
         r2 = math_random();
         math_dirFromBinAngles(r1 % 130U + yaw, r2 % 81U - 64, math_randomFloat() * 10.0f + 5.0f, &spawn.vel);

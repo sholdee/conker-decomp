@@ -7,7 +7,7 @@ static u8 _motorstartbuf[32]; // the motor data block that starts the motor (all
 #include "conker/cont.h"
 #include "controller.h"
 
-void _MakeMotorData(s32 channel, u16 address, u8 *data, u8 *command);
+void _MakeMotorData(s32 channel, u16 address, u8 *data, OSPifRam *command);
 
 s32 osMotorInit(OSMesgQueue *queue, OSPfs *device, int channel) {
     s32 i;
@@ -39,20 +39,20 @@ s32 osMotorInit(OSMesgQueue *queue, OSPfs *device, int channel) {
         _motorstartbuf[i] = 1;
         _motorstopbuf[i] = 0;
     }
-    _MakeMotorData(channel, 0x600, _motorstartbuf, _MotorStartData[channel]);
-    _MakeMotorData(channel, 0x600, _motorstopbuf, _MotorStopData[channel]);
+    _MakeMotorData(channel, 0x600, _motorstartbuf, &_MotorStartData[channel]);
+    _MakeMotorData(channel, 0x600, _motorstopbuf, &_MotorStopData[channel]);
     return 0;
 }
 
-void _MakeMotorData(s32 channel, u16 address, u8 *data, u8 *command) {
-    u8 *ptr = command;
+void _MakeMotorData(s32 channel, u16 address, u8 *data, OSPifRam *command) {
+    u8 *ptr = (u8 *)command->ramarray;
     PakReply reply;
     s32 i;
 
-    for (i = 0; i < 15; i++) {
-        ((u32 *)command)[i] = 0;
+    for (i = 0; i < ARRLEN(command->ramarray); i++) {
+        command->ramarray[i] = 0;
     }
-    ((u32 *)command)[15] = 1;
+    command->pifstatus = CONT_CMD_EXE;
     reply.dummy = 0xFF;
     reply.txSize = 0x23;
     reply.rxSize = 1;

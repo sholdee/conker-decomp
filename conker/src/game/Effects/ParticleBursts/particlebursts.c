@@ -709,7 +709,7 @@ void func_150BD070(u8 owner, s32 list) {
 
             spawn.scaleStart = spawn.timer = math_random() % 31U + 30;
             spawn.alpha = math_random() % 101U + 155;
-            spawn.width = spawn.height = math_randomFloat() * 755.0f + 1262.0f;
+            spawn.size.width = spawn.size.height = math_randomFloat() * 755.0f + 1262.0f;
             math_randomPointInZone(anchors[math_random() & 1], &spawn.pos);
             rnd = math_random();
             math_dirFromBinAngles(rnd % 41U - 89, math_random() % 51U - 64, math_randomFloat() * 45.60000229f + 18.80000114f, &spawn.vel);

@@ -47,7 +47,7 @@ struct StatPickupEffect {
  * The callers also pass the usual effect owner and list, which it does not use.
  */
 void *effect_spawnStatPickup(Vec3f *pos, f32 angle, u8 count, u8 altObjectType, u8 variant, u8 owner, s32 list) {
-    void *fx;
+    ModelEffect *fx;
     ZoneNode *zone;
     EffectParams params;
     StatPickupData extra;
@@ -112,7 +112,7 @@ void *effect_spawnStatPickup(Vec3f *pos, f32 angle, u8 count, u8 altObjectType, 
         fx = effect_newModelEffect(&params, 0, 1.0f, 3, 0xFF, 0x18, 0xFF, 1);
         if (fx != NULL) {
             // copies the whole 0x18-byte extension (extraSize above); a 0x18-byte StatPickupData grows the frame
-            memcpy((u8 *)fx + 0x120, &extra, 0x18);
+            memcpy(&fx->extra, &extra, 0x18);
         }
     } else {
         fx = func_151BEEE0(angle, pos, 3, 0xFF, variant, altObjectType, zone, 0xFF, 1);
@@ -442,11 +442,11 @@ void effect_showStatCounter(u8 owner, s32 kind) {
                 const s32 digitSprites[10] = { 0xC4, 0xC5, 0xC6, 0xC7, 0xC8, 0xC9, 0xCA, 0xCB, 0xCC, 0xCD };
                 u8 i;
 
-                digitArg.x = -500.0f;
+                digitArg.pos.x = -500.0f;
                 if (gHudClockShown) {
-                    digitArg.y = -15.0f;
+                    digitArg.pos.y = -15.0f;
                 } else {
-                    digitArg.y = -62.0f;
+                    digitArg.pos.y = -62.0f;
                 }
                 digitArg.timer = 300;
                 digitArg.flags = 0x20;

@@ -157,8 +157,8 @@ WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f 
     spawn.rgba[3] = 0xFF;
     spawn.alpha = alpha;
     spawn.colorLevel = 0xFF;
-    spawn.height = driftSpeed;
-    spawn.width = width;
+    spawn.size.height = driftSpeed;
+    spawn.size.width = width;
     spawn.pos = *origin;
     spawn.rot.x = 0.0f;
     spawn.rot.y = 0.0f;
@@ -321,7 +321,7 @@ Vtx *weapon_buildProjectileTail(WeaponProjectile *trail, s16 index) {
     if (lengthSq == 0.0f) {
         nz = ny = nx = 0.0f;
     } else {
-        scale = trail->head.def.width / sqrtf(lengthSq);
+        scale = trail->head.def.size.width / sqrtf(lengthSq);
         nx = nx * scale;
         ny = ny * scale;
         nz = nz * scale;
@@ -546,7 +546,7 @@ void weapon_spawnImpactBurst(Vec3f *pos, u8 fxOwner, s32 fxList) {
     particle.b2 = 0xFF;
     particle.alpha = 0xFF;
     particle.brightness = 0xFF;
-    particle.width = particle.height = math_randomFloat() * 196.0f + 106.0f;
+    particle.size.width = particle.size.height = math_randomFloat() * 196.0f + 106.0f;
     particle.pos = *pos;
     particle.fadeStart = 3;
     particle.fadeRate = 0x55;
@@ -655,7 +655,7 @@ void weapon_spawnSmallImpactBurst(Vec3f *pos, u8 fxOwner, s32 fxList) {
     particle.b2 = 0xFF;
     particle.alpha = 0xFF;
     particle.brightness = 0xFF;
-    particle.width = particle.height = (math_randomFloat() * 60.0f) + 80.0f;
+    particle.size.width = particle.size.height = (math_randomFloat() * 60.0f) + 80.0f;
     particle.pos = *pos;
     particle.fadeStart = 2;
     particle.fadeRate = 0x7F;
@@ -767,8 +767,8 @@ void weapon_spawnHitEffects(WeaponProjectile *trail, f32 debrisChance, f32 spark
         spark.rgba[1] = 0xFF;
         spark.rgba[2] = 0xFF;
         spark.rgba[3] = 0xFF;
-        spark.width = (math_randomFloat() * 5.0f) + 7.0f;
-        spark.height = (math_randomFloat() * 40.0f) + 10.0f;
+        spark.size.width = (math_randomFloat() * 5.0f) + 7.0f;
+        spark.size.height = (math_randomFloat() * 40.0f) + 10.0f;
         spark.pos = ext->path.pos;
         spark.rot.x = ext->path.pos.x - ext->path.dir.x;
         spark.rot.y = ext->path.pos.y - ext->path.dir.y;

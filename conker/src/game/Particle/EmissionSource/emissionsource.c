@@ -336,8 +336,7 @@ void particle_spawnScreenSprite(Vec2f *position, f32 size, s16 timer, u8 flags, 
     ScreenSpriteInfo info;
     u8 id[1] = { 0x44 };
 
-    // matching: x and y are copied as one Vec2f
-    *(Vec2f *)&info.x = *position;
+    info.pos = *position;
     info.halfWidth = size;
     info.halfHeight = size;
     info.texture = id[0];
@@ -409,14 +408,14 @@ void particle_spawnScreenEdgeSprite(f32 size, s16 timer, u8 flags, u8 alpha, u8 
             s32 sideIds[3] = { 0x48, 0x49, 0x4A };
 
             info.texture = sideIds[math_random() % 3];
-            info.y = (math_randomFloat() * 160.0f) + -80.0f;
+            info.pos.y = (math_randomFloat() * 160.0f) + -80.0f;
             switch (edge) {
             case 0:
                 info.flags |= 2;
-                info.x = 145.0f - size;
+                info.pos.x = 145.0f - size;
                 break;
             case 1:
-                info.x = size - 145.0f;
+                info.pos.x = size - 145.0f;
                 break;
             }
         }
@@ -427,14 +426,14 @@ void particle_spawnScreenEdgeSprite(f32 size, s16 timer, u8 flags, u8 alpha, u8 
             s32 topIds[3] = { 0x45, 0x46, 0x47 };
 
             info.texture = topIds[math_random() % 3];
-            info.x = (math_randomFloat() * 260.0f) + -130.0f;
+            info.pos.x = (math_randomFloat() * 260.0f) + -130.0f;
             switch (edge) {
             case 2:
                 info.flags |= 4;
-                info.y = 110.0f - size;
+                info.pos.y = 110.0f - size;
                 break;
             case 3:
-                info.y = size - 110.0f;
+                info.pos.y = size - 110.0f;
                 break;
             }
         }
@@ -704,7 +703,7 @@ void particle_updateRandomEmitter(RandomEmitterEffect *effect) {
             arg.flags |= ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0);
             arg.alpha = math_random() % 156 + 100;
             arg.timer = math_random() % 34 + 141;
-            arg.width = arg.height = math_randomFloat() * 71.0f + 80.0f;
+            arg.size.width = arg.size.height = math_randomFloat() * 71.0f + 80.0f;
             particle = particle_newSpriteParticleWithFloor(&arg, 1, 0, sizeof(extra), effect->base.header.owner, effect->base.header.kind);
             if (particle != NULL) {
                 memcpy(&particle->data.wobble, &extra, sizeof(extra));
@@ -830,7 +829,7 @@ void particle_updateDustRegionSpawner(RegionSpawnerEffect *effect) {
 /* Spawns particle_newOwnedSpriteParticle particles within 20 units of the spawner's position. */
 void particle_updateFallingDustSpawner(FallingSpawnerEffect *effect) {
     FallingSpawner *spawner;
-    TimedEffect *particle;
+    SpriteParticle *particle;
     s32 flip80;
     s32 flip40;
     ParticleDesc64 arg;
@@ -871,7 +870,7 @@ void particle_updateFallingDustSpawner(FallingSpawnerEffect *effect) {
                 arg.scaleStart = arg.timer = (math_random() & 0xF) + 40;
                 arg.alpha = (math_random() % 119) + 100;
                 size = (math_randomFloat() * 59.0f) + 80.0f;
-                arg.height = arg.width = size;
+                arg.size.height = arg.size.width = size;
                 arg.scaleRate = ((math_randomFloat() * 3727.0f) + 99979.0f) * 9.999999747e-06f;
                 arg.flags &= ~0xC0;
                 if (math_random() & 1) {
@@ -899,7 +898,7 @@ void particle_updateFallingDustSpawner(FallingSpawnerEffect *effect) {
                 arg.vel.y = ((math_randomFloat() * 471.0f) + -1242.0f) * 0.009999999776f;
                 particle = particle_newOwnedSpriteParticle(&arg, 0, sizeof(extra), effect->base.header.owner, effect->base.header.kind);
                 if (particle != NULL) {
-                    memcpy((u8 *)particle + 0xA8, &extra, sizeof(extra));
+                    memcpy(&particle->data.drag, &extra, sizeof(extra));
                 }
                 spawner->accum -= 1.0f;
             } while (spawner->accum > 1.0f);

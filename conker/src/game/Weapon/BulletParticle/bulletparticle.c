@@ -34,8 +34,8 @@ BulletParticle *weapon_spawnBulletParticle(Bullet *bullet) {
     spawn.def.rgba[1] = 0xE6;
     spawn.def.rgba[2] = 0xB6;
     spawn.def.rgba[3] = 0xFF;
-    spawn.def.width = 9.0f;
-    spawn.def.height = 1.0f;
+    spawn.def.size.width = 9.0f;
+    spawn.def.size.height = 1.0f;
     spawn.def.pos = spawn.def.rot = bullet->head.pos;
     spawn.def.scale.x = bullet->head.vel.x * 0.25f;
     spawn.def.scale.y = bullet->head.vel.y * 0.25f;
@@ -157,7 +157,7 @@ SpriteParticle *weapon_spawnBulletSprite(Bullet *bullet) {
     spawn.b2 = 0xFF;
     spawn.alpha = 0xFF;
     spawn.brightness = 0xFF;
-    spawn.width = spawn.height = math_randomFloat() * 500.0f + 900.0f;
+    spawn.size.width = spawn.size.height = math_randomFloat() * 500.0f + 900.0f;
     spawn.pos = bullet->head.pos;
     spawn.offset = gZeroVec3f;
     spawn.vel = gZeroVec3f;

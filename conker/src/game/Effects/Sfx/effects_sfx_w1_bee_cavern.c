@@ -41,8 +41,8 @@ void effect_updateEmitterSpawner(BeeCavernSpawnerEffect *obj) {
     obj->spawn.timer -= gFrameTicks;
     spawn = &obj->spawn;
     if (obj->spawn.timer < 0) {
-        emitter.x = (math_randomFloat() * 270.0f) + -135.0f;
-        emitter.y = -120.0f;
+        emitter.pos.x = (math_randomFloat() * 270.0f) + -135.0f;
+        emitter.pos.y = -120.0f;
         emitter.halfWidth = (math_randomFloat() * 10.0f) + 3.0f;
         emitter.halfHeight = (math_randomFloat() * 17.0f) + 9.0f;
         emitter.texture = 0xAB;
@@ -104,8 +104,8 @@ void effect_emitterSpawnerMessage(BeeCavernSpawnerEffect *obj, void **msg, u8 ev
 
 /* Advances y by ySpeed per frame (down the screen); returns 0 once it passes 120 (Rare's BOTTOM_OF_SCREEN). */
 s32 effect_updateFallingScreenSprite(BeeCavernSprite *sprite) {
-    sprite->sprite.info.y += sprite->payload.ySpeed * gFrameDelta;
-    if (sprite->sprite.info.y > 120.0f) {
+    sprite->sprite.info.pos.y += sprite->payload.ySpeed * gFrameDelta;
+    if (sprite->sprite.info.pos.y > 120.0f) {
         return 0;
     }
     return 1;

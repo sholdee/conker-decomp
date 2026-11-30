@@ -22,7 +22,7 @@ typedef struct {
  */
 void particle_spawnUnderwaterRiseEmitter(s16 player) {
     if (!(math_random() & 0xF)) {
-        void *particle;
+        TimedEffect *particle;
         GroundParticle effect;
         Vec3f *eye;
         s32 yaw;
@@ -84,7 +84,7 @@ void particle_spawnUnderwaterRiseEmitter(s16 player) {
         if (valid) {
             particle = effect_newTimedEffectNoDraw((math_random() % 61U) + 5, -1, 12, 1, 7, 0x18, 0xFF, 0);
             if (particle != NULL) {
-                memcpy((u8 *)particle + 0x28, &effect, sizeof(effect));
+                memcpy(particle + 1, &effect, sizeof(effect));
             }
         }
     }
@@ -93,7 +93,7 @@ void particle_spawnUnderwaterRiseEmitter(s16 player) {
 /* Effect update: accumulates rate * gFrameDelta and spawns one particle_newSpriteParticle particle per whole unit. */
 void particle_updateUnderwaterRiseEmitter(EmitterObject *obj) {
     RiseEmitterState *emitter;
-    void *particle;
+    RiseParticle *particle;
     ParticleDesc6C desc;
     RiseMotion extra;
 
@@ -151,9 +151,9 @@ void particle_updateUnderwaterRiseEmitter(EmitterObject *obj) {
             desc.timer = (math_random() % 152U) + 150;
             desc.alpha = (math_random() % 151U) + 55;
             size = (math_randomFloat() * 200.0f) + 100.0f;
-            desc.width = size;
+            desc.size.width = size;
             extra.baseSize = size;
-            desc.height = size;
+            desc.size.height = size;
             extra.widthPhaseStep = (math_random() % 5U) + 4;
             extra.heightPhaseStep = (math_random() % 5U) + 4;
             extra.widthWobble = ((math_randomFloat() * 0.25f) + 0.150000006f) * extra.baseSize;
@@ -166,7 +166,7 @@ void particle_updateUnderwaterRiseEmitter(EmitterObject *obj) {
 
             particle = particle_newSpriteParticle(&desc, 2, 0x28);
             if (particle != NULL) {
-                memcpy((u8 *)particle + 0xA8, &extra, sizeof(extra));
+                memcpy(&particle->motion, &extra, sizeof(extra));
             }
             emitter->accumulator -= 1.0f;
         } while (emitter->accumulator > 1.0f);
@@ -236,8 +236,8 @@ void particle_spawnSlidingSprites(s16 player) {
         info.halfHeight = info.halfWidth = data.baseHalfHeight =
             ((math_randomFloat() * 1579.0f) + 489.0f) * 0.009999999776f;
         data.stretch = ((math_randomFloat() * 301.0f) + 94.0f) * 0.009999999776f;
-        info.x = (math_randomFloat() * 200.0f) + -100.0f;
-        info.y = (math_randomFloat() * 148.0f) + -100.0f;
+        info.pos.x = (math_randomFloat() * 200.0f) + -100.0f;
+        info.pos.y = (math_randomFloat() * 148.0f) + -100.0f;
         info.texture = gKindSplatTexturePickers[particle_getContextEffectKind()]();
         info.timer = (math_random() % 51U) + 50;
         info.color1.alpha = (math_random() % 101U) + 100;
@@ -262,7 +262,7 @@ s32 particle_updateSlidingSprite(SlidingSprite *sprite) {
     f32 previous;
 
     previous = sprite->data.velocity;
-    sprite->info.y += previous * gFrameDelta + 0.5f * sprite->data.acceleration * gFrameDelta;
+    sprite->info.pos.y += previous * gFrameDelta + 0.5f * sprite->data.acceleration * gFrameDelta;
     sprite->data.velocity = sprite->data.velocity + sprite->data.acceleration * gFrameDelta;
     sprite->info.halfHeight =
         sprite->data.baseHalfHeight + sprite->data.stretch * (sprite->data.velocity + previous) * 0.5f;

@@ -169,8 +169,8 @@ void sight_spawnRing(Camera *player, u8 type, u8 hideInCutscene, s8 sourceIndex,
     desc.render.primMode = 0;
     desc.render.envMode = 10;
     desc.viewport = player->CNumber;
-    desc.x = gSightRingXs[type];
-    desc.y = 0.0f;
+    desc.pos.x = gSightRingXs[type];
+    desc.pos.y = 0.0f;
     desc.halfWidth = gSightRingHalfWidths[type];
     desc.halfHeight = gSightRingHalfHeights[type];
     desc.texture = 0xFF;
@@ -250,32 +250,32 @@ void sight_spawnBasicSight(Camera *player, u8 big) {
     desc.viewport = player->CNumber;
     desc.flags &= ~6;
     desc.flags |= 6;
-    desc.x = 25.0f;
-    desc.y = 25.0f;
+    desc.pos.x = 25.0f;
+    desc.pos.y = 25.0f;
     sprite = sprite_newScreenSprite(&desc, big ? 4 : 0, 0, 0, sizeof(SightSpritePayload), 0xFF, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
     }
     desc.flags &= ~6;
     desc.flags |= 4;
-    desc.x = -25.0f;
-    desc.y = 25.0f;
+    desc.pos.x = -25.0f;
+    desc.pos.y = 25.0f;
     sprite = sprite_newScreenSprite(&desc, big ? 4 : 0, 0, 0, sizeof(SightSpritePayload), 0xFF, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
     }
     desc.flags &= ~6;
     desc.flags |= 0;
-    desc.x = -25.0f;
-    desc.y = -25.0f;
+    desc.pos.x = -25.0f;
+    desc.pos.y = -25.0f;
     sprite = sprite_newScreenSprite(&desc, big ? 4 : 0, 0, 0, sizeof(SightSpritePayload), 0xFF, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
     }
     desc.flags &= ~6;
     desc.flags |= 2;
-    desc.x = 25.0f;
-    desc.y = -25.0f;
+    desc.pos.x = 25.0f;
+    desc.pos.y = -25.0f;
     sprite = sprite_newScreenSprite(&desc, big ? 4 : 0, 0, 0, sizeof(SightSpritePayload), 0xFF, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
@@ -283,8 +283,8 @@ void sight_spawnBasicSight(Camera *player, u8 big) {
     {
         s32 i;
 
-        desc.x = 0.0f;
-        desc.y = 0.0f;
+        desc.pos.x = 0.0f;
+        desc.pos.y = 0.0f;
         desc.halfHeight = 3.0f;
         desc.halfWidth = 3.0f;
         desc.texture = 0x99;
@@ -388,8 +388,8 @@ void sight_spawnDotSight(Camera *player, u8 big) {
     desc.render.alphaDither = 0x20;
     desc.render.primMode = 0;
     desc.render.envMode = 10;
-    desc.x = 0.0f;
-    desc.y = 0.0f;
+    desc.pos.x = 0.0f;
+    desc.pos.y = 0.0f;
     desc.viewport = player->CNumber;
 
     if (big) {
@@ -448,32 +448,32 @@ void sight_spawnZoomSight(Camera *player, u8 big) {
     desc.viewport = player->CNumber;
     desc.flags &= ~6;
     desc.flags |= 6;
-    desc.x = 25.0f;
-    desc.y = 25.0f;
+    desc.pos.x = 25.0f;
+    desc.pos.y = 25.0f;
     sprite = sprite_newScreenSprite(&desc, big ? 4 : 0, 0, 0, sizeof(SightSpritePayload), 0xFF, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
     }
     desc.flags &= ~6;
     desc.flags |= 4;
-    desc.x = -25.0f;
-    desc.y = 25.0f;
+    desc.pos.x = -25.0f;
+    desc.pos.y = 25.0f;
     sprite = sprite_newScreenSprite(&desc, big ? 4 : 0, 0, 0, sizeof(SightSpritePayload), 0xFF, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
     }
     desc.flags &= ~6;
     desc.flags |= 0;
-    desc.x = -25.0f;
-    desc.y = -25.0f;
+    desc.pos.x = -25.0f;
+    desc.pos.y = -25.0f;
     sprite = sprite_newScreenSprite(&desc, big ? 4 : 0, 0, 0, sizeof(SightSpritePayload), 0xFF, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
     }
     desc.flags &= ~6;
     desc.flags |= 2;
-    desc.x = 25.0f;
-    desc.y = -25.0f;
+    desc.pos.x = 25.0f;
+    desc.pos.y = -25.0f;
     sprite = sprite_newScreenSprite(&desc, big ? 4 : 0, 0, 0, sizeof(SightSpritePayload), 0xFF, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
@@ -646,8 +646,8 @@ void sight_spawnSidePanel(Camera *player, u8 kind, u8 hideInCutscene, s8 sourceI
     desc.color1.alpha = 0xFF;
     desc.texture = 0x7B;
     payload.rangeMax = 0.0f;
-    desc.x = 88.0f;
-    desc.y = 91.0f;
+    desc.pos.x = 88.0f;
+    desc.pos.y = 91.0f;
     payload.rangeMin = gSightValueRangeMins[3][gScreenLayout == 1];
     payload.rangeScale = gSightValueRangeScales[3][gScreenLayout == 1];
     sprite = sprite_newScreenSprite(&desc, 5, 0, 0, sizeof(SightSpritePayload), owner, 0);
@@ -664,8 +664,8 @@ void sight_spawnSidePanel(Camera *player, u8 kind, u8 hideInCutscene, s8 sourceI
     desc.color1.alpha = 0xFF;
     desc.texture = 0x7B;
     payload.side = 1;
-    desc.x = -88.0f;
-    desc.y = 91.0f;
+    desc.pos.x = -88.0f;
+    desc.pos.y = 91.0f;
     sprite = sprite_newScreenSprite(&desc, 5, 0, 0, sizeof(SightSpritePayload), owner, 0);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
@@ -711,18 +711,18 @@ s32 sight_updateSidePanel(SightSprite *sprite) {
         value = sinf(payload->bouncePhase);
         baseY = 91.0f + offset;
         range = (112.0f + offset) - baseY;
-        sprite->desc.y = (value * range) + baseY;
+        sprite->desc.pos.y = (value * range) + baseY;
         payload->bouncePhase += 0.5049999952f * gFrameDelta;
         if (3.141592741f <= payload->bouncePhase) {
-            sprite->desc.y = baseY;
+            sprite->desc.pos.y = baseY;
             payload->flags &= ~1;
         }
     } else {
-        sprite->desc.y = 91.0f + offset;
+        sprite->desc.pos.y = 91.0f + offset;
     }
 
     if (payload->kind == 2) {
-        sprite->desc.y -= 20.0f;
+        sprite->desc.pos.y -= 20.0f;
     }
 
     alpha = (u32)payload->fade;
@@ -763,7 +763,7 @@ s32 sight_updateCircleDot(SightSprite *sprite) {
     if (value != payload->lastValue) {
         payload->lastValue = value;
         scaled = ((value - payload->rangeMin) * payload->rangeScale) * 6.283185959f;
-        math_dirFromAngleXZ(payload->angle + scaled, 55.0f, &sprite->desc.x, &sprite->desc.y);
+        math_dirFromAngleXZ(payload->angle + scaled, 55.0f, &sprite->desc.pos.x, &sprite->desc.pos.y);
     }
     return 1;
 }
@@ -888,21 +888,21 @@ void sight_spawnCrossBars(Camera *player, u8 red, u8 green, u8 blue, u8 hideInCu
     desc.scaleY = 1.0f;
     desc.halfWidth = 28.0f;
     desc.halfHeight = 4.199999809f;
-    desc.y = -37.0f;
+    desc.pos.y = -37.0f;
     desc.texture = 0x9A;
-    desc.x = 0.0f;
+    desc.pos.x = 0.0f;
     sprite = sprite_newScreenSprite(&desc, 9, 0, 0, sizeof(SightSpritePayload), owner, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
     }
 
     desc.texture = 0x9B;
-    desc.y = 0.0f;
+    desc.pos.y = 0.0f;
     desc.scaleX = 1.0f;
     desc.scaleY = 0.200000003f;
     desc.halfWidth = 4.199999809f;
     desc.halfHeight = 28.0f;
-    desc.x = -37.0f;
+    desc.pos.x = -37.0f;
     sprite = sprite_newScreenSprite(&desc, 9, 0, 0, sizeof(SightSpritePayload), owner, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
@@ -978,8 +978,8 @@ void sight_spawnCrossSight(Camera *player, u8 red, u8 green, u8 blue, u8 hideInC
     desc.render.alphaDither = 0x20;
     desc.render.primMode = 0;
     desc.render.envMode = 10;
-    desc.x = 0.0f;
-    desc.y = 0.0f;
+    desc.pos.x = 0.0f;
+    desc.pos.y = 0.0f;
     desc.viewport = player->CNumber;
     desc.texture = 0x64;
     desc.halfHeight = 12.0f;
@@ -994,8 +994,8 @@ void sight_spawnCrossSight(Camera *player, u8 red, u8 green, u8 blue, u8 hideInC
     desc.flags |= 0;
     desc.halfHeight = 7.0f;
     desc.halfWidth = 7.0f;
-    desc.x = 55.0f;
-    desc.y = 0.0f;
+    desc.pos.x = 55.0f;
+    desc.pos.y = 0.0f;
     sprite = sprite_newScreenSprite(&desc, 0, 0, 0, sizeof(SightSpritePayload), owner, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
@@ -1003,8 +1003,8 @@ void sight_spawnCrossSight(Camera *player, u8 red, u8 green, u8 blue, u8 hideInC
 
     desc.flags &= ~6;
     desc.flags |= 2;
-    desc.x = -55.0f;
-    desc.y = 0.0f;
+    desc.pos.x = -55.0f;
+    desc.pos.y = 0.0f;
     sprite = sprite_newScreenSprite(&desc, 0, 0, 0, sizeof(SightSpritePayload), owner, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
@@ -1013,8 +1013,8 @@ void sight_spawnCrossSight(Camera *player, u8 red, u8 green, u8 blue, u8 hideInC
     desc.texture = 0x9C;
     desc.flags &= ~6;
     desc.flags |= 4;
-    desc.x = 0.0f;
-    desc.y = 55.0f;
+    desc.pos.x = 0.0f;
+    desc.pos.y = 55.0f;
     sprite = sprite_newScreenSprite(&desc, 0, 0, 0, sizeof(SightSpritePayload), owner, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
@@ -1022,8 +1022,8 @@ void sight_spawnCrossSight(Camera *player, u8 red, u8 green, u8 blue, u8 hideInC
 
     desc.flags &= ~6;
     desc.flags |= 0;
-    desc.x = 0.0f;
-    desc.y = -55.0f;
+    desc.pos.x = 0.0f;
+    desc.pos.y = -55.0f;
     sprite = sprite_newScreenSprite(&desc, 0, 0, 0, sizeof(SightSpritePayload), owner, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
@@ -1034,8 +1034,8 @@ void sight_spawnCrossSight(Camera *player, u8 red, u8 green, u8 blue, u8 hideInC
     desc.flags |= 6;
     desc.halfHeight = 6.0f;
     desc.halfWidth = 6.0f;
-    desc.x = 44.0f;
-    desc.y = 44.0f;
+    desc.pos.x = 44.0f;
+    desc.pos.y = 44.0f;
     sprite = sprite_newScreenSprite(&desc, 0, 0, 0, sizeof(SightSpritePayload), owner, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
@@ -1043,8 +1043,8 @@ void sight_spawnCrossSight(Camera *player, u8 red, u8 green, u8 blue, u8 hideInC
 
     desc.flags &= ~6;
     desc.flags |= 4;
-    desc.x = -44.0f;
-    desc.y = 44.0f;
+    desc.pos.x = -44.0f;
+    desc.pos.y = 44.0f;
     sprite = sprite_newScreenSprite(&desc, 0, 0, 0, sizeof(SightSpritePayload), owner, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
@@ -1052,8 +1052,8 @@ void sight_spawnCrossSight(Camera *player, u8 red, u8 green, u8 blue, u8 hideInC
 
     desc.flags &= ~6;
     desc.flags |= 0;
-    desc.x = -44.0f;
-    desc.y = -44.0f;
+    desc.pos.x = -44.0f;
+    desc.pos.y = -44.0f;
     sprite = sprite_newScreenSprite(&desc, 0, 0, 0, sizeof(SightSpritePayload), owner, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
@@ -1061,8 +1061,8 @@ void sight_spawnCrossSight(Camera *player, u8 red, u8 green, u8 blue, u8 hideInC
 
     desc.flags &= ~6;
     desc.flags |= 2;
-    desc.x = 44.0f;
-    desc.y = -44.0f;
+    desc.pos.x = 44.0f;
+    desc.pos.y = -44.0f;
     sprite = sprite_newScreenSprite(&desc, 0, 0, 0, sizeof(SightSpritePayload), owner, 1);
     if (sprite != NULL) {
         memcpy(&sprite->payload, &payload, sizeof(SightSpritePayload));
@@ -1105,8 +1105,8 @@ void sight_spawnLargeRing(Camera *player, u8 red, u8 green, u8 blue) {
     desc.render.alphaDither = 0x20;
     desc.render.primMode = 0;
     desc.render.envMode = 10;
-    desc.x = 0.0f;
-    desc.y = 0.0f;
+    desc.pos.x = 0.0f;
+    desc.pos.y = 0.0f;
     desc.viewport = player->CNumber;
     desc.texture = 0xB4;
     desc.halfWidth = 65.0f;
@@ -1183,11 +1183,11 @@ void sight_spawnScopeFrame(Camera *player, u8 hideInCutscene, s8 sourceIndex, u8
     for (j = 0; j < 2; j++) {
         u8 textures[4] = { 0xB5, 0xB6, 0xB7, 0xB8 }; /* texture ids of the row's four strips */
 
-        desc.y = j ? 92.0f : -90.0f;
+        desc.pos.y = j ? 92.0f : -90.0f;
         desc.flags |= j ? 4 : 0;
         payload.kind = j ? 5 : 4;
         for (i = 0; i < 4; i++) {
-            desc.x = ((i * 71.5f) + 35.75f) - 143.0f;
+            desc.pos.x = ((i * 71.5f) + 35.75f) - 143.0f;
             desc.texture = textures[i];
             sprite = sprite_newScreenSprite(&desc, 0xB, 0, 0, sizeof(SightSpritePayload), owner, 1);
             if (sprite != NULL) {
@@ -1204,8 +1204,8 @@ s32 sight_updateScopeStrip(SightSprite *sprite) {
     f32 value = sight_getSpriteValue(sprite);
     f32 offset = (1.0f - (value - payload->rangeMin) * payload->rangeScale) * 75.0f;
     if (payload->kind == 5) {
-        sprite->desc.y = 92.0f + offset;
+        sprite->desc.pos.y = 92.0f + offset;
     } else if (payload->kind == 4) {
-        sprite->desc.y = -92.0f - offset;
+        sprite->desc.pos.y = -92.0f - offset;
     }
 }
