@@ -248,8 +248,11 @@ function flowOf(view: CodeView, ex: Explorer) {
     cfgs.set(start, g);
     return g;
   };
-  /** Reaching definitions of register r at `reader` (the instruction that reads it), over every backward path. */
-  const defsOf = (g: Cfg, start: number, r: number, reader: number): number[] | undefined => {
+  /**
+   * Reaching definitions of register r at `reader` (the instruction that reads it), over every backward path, and
+   * the instructions those paths go through without writing r (`through`).
+   */
+  const walkBack = (g: Cfg, start: number, r: number, reader: number): { defs: number[]; through: Set<number> } | undefined => {
     const out = new Set<number>();
     const seen = new Set<number>();
     const work = [...(g.pred.get(reader) ?? [])];
@@ -268,9 +271,34 @@ function flowOf(view: CodeView, ex: Explorer) {
       if (view.strict && !ps.length && !g.likelyCopies.has(p.from)) return undefined; // the entry of a function whose start was not found
       work.push(...ps); // (an instruction that nothing reaches is dead code: no path)
     }
-    return [...out];
+    for (const a of out) seen.delete(a);
+    return { defs: [...out], through: seen };
   };
-  return { word, insn, fmt, d, dv, cfgOf, defsOf };
+  const defsOf = (g: Cfg, start: number, r: number, reader: number): number[] | undefined => walkBack(g, start, r, reader)?.defs;
+  /**
+   * The bound of a loop counter. `inc` is `addiu r, r, 1`. When control goes from it straight to `slti $at, r, N`
+   * and a branch on $at, and the side of that branch that r >= N takes cannot reach `reader` again without a new
+   * definition of r (`through`: the instructions between the definitions and the reader), r is below N at the
+   * reader whenever `inc` was its last definition. Returns N, or undefined when the code has another shape.
+   */
+  const counterBound = (inc: number, r: number, through: Set<number>): number | undefined => {
+    const before = insn(inc - 4);
+    let test: number;
+    if (before.flow === 'branch' && (before.likely || before.op === 'b') && before.target !== undefined) test = before.target; // in the delay slot of a taken branch
+    else if (before.flow === 'branch' || before.flow === 'jump' || before.flow === 'jr' || before.flow === 'call' || before.flow === 'jalr') return undefined;
+    else test = inc + 4;
+    const t = insn(test);
+    if (t.word >>> 26 !== 0x0a || t.rs !== r || t.rt !== 1) return undefined; // slti $at, r, N
+    const b = insn(test + 4);
+    const opc = b.word >>> 26;
+    if (!((b.rs === 1 && b.rt === 0) || (b.rs === 0 && b.rt === 1)) || b.target === undefined) return undefined;
+    let exit: number;
+    if (opc === 0x05 || opc === 0x15) exit = test + 12; // bne / bnel $at, $zero: taken while r < N
+    else if (opc === 0x04 || opc === 0x14) exit = b.target; // beq / beql $at, $zero: taken when r >= N
+    else return undefined;
+    return through.has(exit) || exit === inc ? undefined : t.simm;
+  };
+  return { word, insn, fmt, d, dv, cfgOf, defsOf, walkBack, counterBound };
 }
 
 type Flow = ReturnType<typeof flowOf>;
@@ -298,13 +326,65 @@ function evalArg(F: Flow, view: CodeView, g: Cfg, start: number, call: number, w
       fail ??= `the value of $${r} at ${reader.toString(16)} depends on itself (a loop)`;
       return undefined;
     }
-    const defs = F.defsOf(g, start, r, reader);
-    if (!defs?.length) {
+    const back = F.walkBack(g, start, r, reader);
+    const defs = back?.defs;
+    if (!back || !defs?.length) {
       fail ??= `the value of $${r} read at ${reader.toString(16)} is not set on every path in this function`;
       return undefined;
     }
     let lo = Infinity, hi = -Infinity;
-    for (const at of defs) {
+    // A loop counter: some definitions are `addiu r, r, 1`. Each must be bounded by the loop's test (counterBound).
+    // The lowest value is that of the other definitions, also of those that only reach an increment.
+    // (an `addiu r, r, 1` whose own value does not come back to it is no counter: a plain sum, evaluated below)
+    const plusOne = (at: number) => {
+      const i = insn(at);
+      return i.word >>> 26 === 0x09 && i.rs === r && i.rt === r && i.simm === 1;
+    };
+    const feedsItself = (at: number) => {
+      const seen = new Set<number>();
+      const todo = [at];
+      while (todo.length) {
+        for (const x of F.walkBack(g, start, r, todo.pop()!)?.defs ?? []) {
+          if (x === at) return true;
+          if (plusOne(x) && !seen.has(x)) seen.add(x), todo.push(x);
+        }
+      }
+      return false;
+    };
+    const incMemo = new Map<number, boolean>();
+    const isInc = (at: number) => incMemo.get(at) ?? incMemo.set(at, plusOne(at) && feedsItself(at)).get(at)!;
+    let others = defs;
+    if (defs.some(isInc)) {
+      const incs = new Set(defs.filter(isInc));
+      const rest = new Set(defs.filter((at) => !isInc(at)));
+      for (const inc of defs.filter(isInc)) {
+        const n = F.counterBound(inc, r, back.through);
+        if (n === undefined) {
+          fail ??= `the value of $${r} at ${reader.toString(16)} depends on itself (a loop), and ${fmt(inc)} has no test that bounds it`;
+          return undefined;
+        }
+        chain.push(`${fmt(inc)} (below ${n} at the reader: the loop test)`);
+        hi = Math.max(hi, n - 1);
+      }
+      const todo = [...incs];
+      while (todo.length) {
+        const w = F.walkBack(g, start, r, todo.pop()!);
+        if (!w) {
+          fail ??= `the value of $${r} before an increment is not set on every path in this function`;
+          return undefined;
+        }
+        for (const at of w.defs) {
+          if (!isInc(at)) rest.add(at);
+          else if (!incs.has(at)) incs.add(at), todo.push(at);
+        }
+      }
+      others = [...rest];
+      if (!others.length) {
+        fail ??= `the loop counter $${r} at ${reader.toString(16)} has no first value`;
+        return undefined;
+      }
+    }
+    for (const at of others) {
       const v = evalDef(at, depth);
       if (!v) return undefined;
       lo = Math.min(lo, v[0]);
@@ -676,5 +756,112 @@ export function valueReader(view: CodeView, ex: Explorer): (at: number, reg: num
     if (!f) return { leaves: [], chain: [], fail: 'the instruction is in no function' };
     const r = evalArg(F, view, F.cfgOf(f.start, f.end), f.start, at, { read: reg }, bound);
     return { lo: r.v?.[0], hi: r.v?.[1], leaves: r.leaves, fail: r.fail, chain: r.chain };
+  };
+}
+
+/** Whether an instruction reads GPR `r` (a superset: an encoding this does not know counts as a read of rs and rt). */
+function readsReg(i: Insn, r: number): boolean {
+  if (r === 0) return false;
+  const opc = i.word >>> 26, fn = i.word & 0x3f;
+  const rs = i.rs === r, rt = i.rt === r;
+  if (opc === 0) return fn === 0x10 || fn === 0x12 || fn === 0x0c || fn === 0x0d ? false : fn === 0 || fn === 2 || fn === 3 ? rt : rs || rt;
+  if (opc === 2 || opc === 3 || opc === 0x0f) return false;
+  if (opc === 1 || opc === 6 || opc === 7 || opc === 0x16 || opc === 0x17) return rs;
+  if (opc >= 8 && opc <= 0x0e) return rs;
+  if (opc >= 0x10 && opc <= 0x13) return (i.rs === 4 || i.rs === 6) && rt; // mtc, ctc
+  if ((opc >= 0x20 && opc <= 0x27) || (opc >= 0x30 && opc <= 0x37)) return rs; // loads
+  if (opc === 0x39 || opc === 0x3d || opc === 0x3a || opc === 0x3e) return rs; // FP stores
+  return rs || rt; // branches on two registers, stores
+}
+
+/**
+ * `live(pc, r)`: whether some path from the instruction at `pc` reads register `r` before it writes it, inside the
+ * function that holds `pc`. A superset: $v0 or $v1 at a return counts as read, as does an indirect jump, a call
+ * through a register and a path that leaves the function's range. An argument register that is still unwritten at a
+ * `jal` is followed into the callee (from its first instruction). A caller-saved register is dead after a call.
+ */
+export function liveReader(view: CodeView, ex: Explorer): (pc: number, r: number, returned?: { hit: boolean }) => boolean {
+  const F = flowOf(view, ex);
+  // callee entry and register -> the answer; false while the question is open (a cycle of calls adds no read)
+  const entries = new Map<string, boolean>();
+  // `returned`: when given, a return with the value still in $v0 or $v1 is not counted as a read; it sets `hit`, and
+  // the caller of this function asks the same question after each call of the function that returns.
+  const live = (pc: number, r: number, returned?: { hit: boolean }): boolean => {
+    const f = view.fnAt(pc);
+    if (!f) return true;
+    const g = F.cfgOf(f.start, f.end);
+    const seen = new Set<number>();
+    const work = [pc];
+    while (work.length) {
+      const a = work.pop()!;
+      if (seen.has(a)) continue;
+      seen.add(a);
+      if (a < f.start || a >= f.end) return true;
+      const i = F.insn(a);
+      if (readsReg(i, r)) return true;
+      if (i.flow === 'jr') {
+        // the delay slot runs first
+        const ds = F.insn(a + 4);
+        if (readsReg(ds, r)) return true;
+        if (i.rs !== 31) return true; // a switch: not followed
+        if ((r === 2 || r === 3) && ds.writes !== r) {
+          if (!returned) return true; // a return value
+          returned.hit = true;
+        }
+        continue;
+      }
+      if (i.flow === 'call' || i.flow === 'jalr') {
+        const ds = F.insn(a + 4);
+        if (readsReg(ds, r)) return true;
+        if (r >= 4 && r <= 7 && ds.writes !== r) {
+          // an argument of the callee: read there, or not
+          if (i.flow !== 'call' || i.target === undefined || view.fnAt(i.target)?.start !== i.target) return true;
+          const key = `${i.target}:${r}`;
+          if (!entries.has(key)) {
+            entries.set(key, false);
+            entries.set(key, live(i.target, r));
+          }
+          if (entries.get(key)) return true;
+        }
+        if (CALLER_SAVED.has(r)) continue; // dead after the call
+        work.push(a + 8);
+        continue;
+      }
+      if (i.writes === r) continue;
+      const next = g.succ.get(a) ?? [];
+      if (!next.length) return true;
+      for (const x of next) work.push(x.to);
+    }
+    return false;
+  };
+  return live;
+}
+
+/**
+ * `defs(at, r)`: the definitions of register `r` that reach the instruction at `at` over every path of its function,
+ * and the instructions those paths go through without writing `r`. Undefined when a path comes from the function's
+ * start or through a call that clobbers the register.
+ */
+export function defReader(view: CodeView, ex: Explorer): (at: number, r: number) => { defs: number[]; through: Set<number> } | undefined {
+  const F = flowOf(view, ex);
+  return (at, r) => {
+    const f = view.fnAt(at);
+    if (!f) return undefined;
+    const w = F.walkBack(F.cfgOf(f.start, f.end), f.start, r, at);
+    return w && { defs: w.defs.sort((a, b) => a - b), through: w.through };
+  };
+}
+
+/**
+ * `dead(at)`: the instruction is the copy that IDO leaves in front of the target of a branch-likely (the same word
+ * as the branch's delay slot), and nothing reaches it: no instruction of its function falls into it or branches to it.
+ */
+export function deadCopyReader(view: CodeView, ex: Explorer): (at: number) => boolean {
+  const F = flowOf(view, ex);
+  return (at) => {
+    const f = view.fnAt(at);
+    if (!f) return false;
+    const g = F.cfgOf(f.start, f.end);
+    return g.likelyCopies.has(at) && !(g.pred.get(at) ?? []).length;
   };
 }

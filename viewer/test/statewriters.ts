@@ -273,3 +273,62 @@ export function stateWriters(view: CodeView, data: { bytes: Uint8Array; vram: nu
   out.escapes.sort(byAt);
   return out;
 }
+
+/**
+ * The escapes of a stateWriters pass that this does not explain. An escape is explained when the pointer cannot be
+ * used where it goes: at a call, the callee writes the argument register before it reads it (`live` is
+ * test/iconargs.ts liveReader); at a return, no caller reads $v0 after the call. A caller that returns with $v0
+ * untouched passes the question on to its own callers. When a pair or a .data word holds the address of such a
+ * function, its callers are the calls through a register: then no `jalr` of the code may read $v0 after it. What
+ * this returns must be read by hand.
+ */
+export function unexplainedEscapes(
+  view: CodeView,
+  data: { bytes: Uint8Array; vram: number },
+  escapes: StateEscape[],
+  live: (pc: number, r: number, returned?: { hit: boolean }) => boolean,
+): StateEscape[] {
+  const word = (a: number): number => {
+    const s = view.segs.find((x) => a >= x.base && a < x.base + x.code.length)!;
+    return u32(s.code, a - s.base);
+  };
+  const held = new Set<number>(view.lo.values());
+  for (let o = 0; o + 4 <= data.bytes.length; o += 4) held.add(u32(data.bytes, o));
+  const jals = new Map<number, number[]>();
+  const jalrs: number[] = [];
+  for (const s of view.segs)
+    for (let o = 0; o + 4 <= s.code.length; o += 4) {
+      const w = u32(s.code, o);
+      if (w >>> 26 === 3) {
+        const t = (((s.base + o + 4) & 0xf0000000) | ((w & 0x3ffffff) << 2)) >>> 0;
+        (jals.get(t) ?? jals.set(t, []).get(t)!).push(s.base + o);
+      } else if (w >>> 26 === 0 && (w & 0x3f) === 9 && view.fnAt(s.base + o)) jalrs.push(s.base + o);
+    }
+  // whether nothing reads $v0 after a return of the function at `start`
+  const memo = new Map<number, boolean>();
+  const afterCall = (c: number): boolean => {
+    const r = { hit: false };
+    if (live(c + 8, 2, r)) return false;
+    return !r.hit || returnUnused(view.fnAt(c)!.start);
+  };
+  const returnUnused = (start: number): boolean => {
+    if (memo.has(start)) return memo.get(start)!;
+    memo.set(start, true); // a cycle of callers adds no read
+    let ok = (jals.get(start) ?? []).every(afterCall);
+    if (ok && held.has(start)) ok = jalrs.every(afterCall);
+    memo.set(start, ok);
+    return ok;
+  };
+  return escapes.filter((e) => {
+    const arg = /^the pointer is in \$(\d) at a call$/.exec(e.why);
+    if (arg) {
+      const i = decode(word(e.at), e.at);
+      return !(i.flow === 'call' && i.target !== undefined && view.fnAt(i.target)?.start === i.target && !live(i.target, Number(arg[1])));
+    }
+    if (e.why === 'the pointer is the return value') {
+      const f = view.fnAt(e.at);
+      return !(f && returnUnused(f.start));
+    }
+    return true;
+  });
+}

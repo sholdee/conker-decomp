@@ -19,24 +19,61 @@ import { codeSpace } from '../src/formats/code/space.ts';
 import { ICON_INDEX_MAX, PROTO_CENSUS, protoIconIndexMax, type ProtoCensus, type ProtoId } from '../src/formats/texture/evidence/protocensus.ts';
 import { findHudIcons } from '../src/formats/texture/hudtex.ts';
 import { decode, formatInsn } from '../src/n64/mips.ts';
-import { printCalls, valueReader, type IconLeaf, type PrintCall } from './iconargs.ts';
+import { deadCopyReader, defReader, liveReader, printCalls, valueReader, type IconLeaf, type PrintCall } from './iconargs.ts';
 import { pairProto, type ProtoPairing } from './protopair.ts';
 import { explorer, hasRom } from './roms.ts';
-import { stateWriters, type StateAccess } from './statewriters.ts';
+import { stateWriters, unexplainedEscapes, type StateAccess } from './statewriters.ts';
 
 const hex = (n: number) => `0x${(n >>> 0).toString(16).toUpperCase()}`;
 
-/** The state the '#' arguments read, per ROM: gPauseConfirm (one byte) and gRoster (16 bytes). */
-const STATE: Record<ProtoId, { pauseConfirm: number; roster: number; rosterOpenStores: number[]; rosterEscapes: number }> = {
-  debug: { pauseConfirm: 0x80068d94, roster: 0x80068e40, rosterOpenStores: [0x151e2ff0, 0x151e4764], rosterEscapes: 5 },
-  ects: { pauseConfirm: 0x800770f0, roster: 0x800771dc, rosterOpenStores: [0x151c683c, 0x151c7ef4], rosterEscapes: 4 },
+/**
+ * The state the '#' arguments read, per ROM: gPauseConfirm (one byte) and gRoster (16 bytes). `rosterLoads` are the
+ * loads of a roster byte that a '#' argument reads: each is followed by a branch on its sign, and only the path with
+ * a byte that is not negative reaches the call (checked below).
+ */
+const STATE: Record<ProtoId, { pauseConfirm: number; roster: number; rosterLoads: number[]; rosterLoopStores: number[]; rosterEscapes: number }> = {
+  debug: { pauseConfirm: 0x80068d94, roster: 0x80068e40, rosterLoads: [0x151e36d0, 0x151e415c], rosterLoopStores: [0x151e2ff0, 0x151e4764], rosterEscapes: 5 },
+  ects: { pauseConfirm: 0x800770f0, roster: 0x800771dc, rosterLoads: [0x151c6f1c, 0x151c7964], rosterLoopStores: [0x151c683c, 0x151c7ef4], rosterEscapes: 4 },
+};
+
+/** A roster byte: -2 (an extra slot), -1 (unused) or a controller number 0 to 3 (the gRoster test below). */
+const ROSTER_RANGE: [number, number] = [-2, 3];
+
+/**
+ * The slot loop of hud_drawModeMenuOverlay, whose '#' call passes the slot counter + 1. The interval reading does
+ * not follow it (the counter is copied back from the incremented register), so the test reads it apart: `read` is
+ * `addiu $s0, $s1, 1`, the counter $s1 starts at `zero` and is set to $s0 at `move`, and the loop goes on at
+ * `branch` while $s0 differs from the slot count, a byte of the frame (`countSlot`) that is stored as 2 or 4.
+ */
+const SLOT_LOOP: Record<ProtoId, { call: number; read: number; zero: number; move: number; branch: number; head: number; countSlot: number }> = {
+  debug: { call: 0x151ee8a0, read: 0x151ee88c, zero: 0x151ee5bc, move: 0x151ee928, branch: 0x151ee930, head: 0x151ee5c8, countSlot: 0xf7 },
+  ects: { call: 0x151d0f68, read: 0x151d0f54, zero: 0x151d0c9c, move: 0x151d0f74, branch: 0x151d0f7c, head: 0x151d0ca8, countSlot: 0xdf },
+};
+
+/**
+ * Per ROM: the '#' calls, how many are bounded and how many are open; the largest bounded icon; and the gHudIcons
+ * index bound that the census gets (254, every record a u8 reaches, while a call or a format is open).
+ */
+const TALLY: Record<ProtoId, { calls: [number, number, number]; largest: number; indexMax: number }> = {
+  debug: { calls: [52, 46, 6], largest: 88, indexMax: 254 },
+  ects: { calls: [33, 31, 2], largest: 51, indexMax: 254 },
+};
+
+/** The '#' calls that the interval reading leaves open and a test below reads apart: the call and its icons. */
+const APART: Record<ProtoId, Record<number, [number, number]>> = {
+  debug: { [SLOT_LOOP.debug.call]: [1, 4] },
+  ects: { [SLOT_LOOP.ects.call]: [1, 4] },
 };
 
 /** ECTS: the strings in .data that start with "#define", and the %hi/%lo pairs that build the address of one. */
 const ECTS_DEFINE_STRINGS = [23, 23];
 
-/** The bounds of the loads that this file proves: gPauseConfirm is 0 or 1. */
-const leafBound = (v: ProtoId) => (leaf: IconLeaf): [number, number] | undefined => (leaf.addr === STATE[v].pauseConfirm && /\blb /.test(leaf.insn) ? [0, 1] : undefined);
+/** The bounds of the loads that this file proves: gPauseConfirm is 0 or 1; a roster byte behind its sign branch is 0 to 3. */
+const leafBound = (v: ProtoId) => (leaf: IconLeaf): [number, number] | undefined => {
+  if (leaf.addr === STATE[v].pauseConfirm && /\blb /.test(leaf.insn)) return [0, 1];
+  if (STATE[v].rosterLoads.includes(leaf.at) && /\blb /.test(leaf.insn)) return [0, ROSTER_RANGE[1]];
+  return undefined;
+};
 
 for (const v of ['debug', 'ects'] as ProtoId[]) {
   const p: ProtoCensus = PROTO_CENSUS[v];
@@ -103,7 +140,12 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
         expect(c.formats!.length, hex(c.call)).toBe(1);
       }
       // the table of protocensus.ts: the call, the callee, the interval (undefined while a load is not bounded)
-      expect(hashes.map(({ c, h }) => [c.call, c.callee === 'text_print' ? 'p' : 'a', h.fail ? undefined : h.lo, h.fail ? undefined : h.hi])).toEqual(p.hashCalls.map((x) => x.slice(0, 4)));
+      // (a call of APART is open for the interval reading; its icons come from the reading of its loop, below)
+      const apart = APART[v];
+      for (const { c, h } of hashes) if (apart[c.call]) expect(h.fail, hex(c.call)).toMatch(/depends on itself/);
+      expect(Object.keys(apart).map(Number).filter((a) => !hashes.some(({ c }) => c.call === a))).toEqual([]);
+      const icons = (call: number, h: { lo?: number; hi?: number; fail?: string }) => (apart[call] ? apart[call] : h.fail ? [undefined, undefined] : [h.lo, h.hi]);
+      expect(hashes.map(({ c, h }) => [c.call, c.callee === 'text_print' ? 'p' : 'a', ...icons(c.call, h)])).toEqual(p.hashCalls.map((x) => x.slice(0, 4)));
       const variable = calls.filter((c) => c.variable !== undefined);
       expect(variable.map((c) => [c.call, c.callee === 'text_print' ? 'p' : 'a'])).toEqual(p.variableFormats.map((x) => x.slice(0, 2)));
       variable.forEach((c, k) => expect(c.variable, hex(c.call)).toContain(p.variableFormats[k][2]));
@@ -123,17 +165,18 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
       expect(icons.count).toBe(v === 'debug' ? 92 : 51);
       const bounded = p.hashCalls.filter((x) => x[2] !== undefined);
       const open = p.hashCalls.filter((x) => x[2] === undefined);
-      expect([p.hashCalls.length, bounded.length, open.length]).toEqual(v === 'debug' ? [52, 43, 9] : [33, 28, 5]);
+      expect([p.hashCalls.length, bounded.length, open.length]).toEqual(TALLY[v].calls);
       for (const [at, , lo, hi] of bounded) expect(lo! >= 1 && hi! <= icons.count, `${hex(at)}: ${lo}..${hi}`).toBe(true);
-      expect(Math.max(...bounded.map((x) => x[3]!))).toBe(v === 'debug' ? 88 : 51);
-      // the open calls and the open formats keep the bound at every record a u8 reaches
-      expect(p.iconOpen.length).toBeGreaterThan(0);
-      expect(protoIconIndexMax(p)).toBe(ICON_INDEX_MAX);
+      const largest = Math.max(...bounded.map((x) => x[3]!));
+      expect(largest).toBe(TALLY[v].largest);
+      // an open call or an open format keeps the bound at every record a u8 reaches; with none, it is the largest icon - 1
+      expect(protoIconIndexMax(p)).toBe(open.length || p.iconOpen.length ? ICON_INDEX_MAX : largest - 1);
+      expect(protoIconIndexMax(p)).toBe(TALLY[v].indexMax);
       // protoIconIndexMax: the largest icon - 1 only when every call is bounded from 0 up and nothing is open
       const closed: ProtoCensus = { ...p, hashCalls: bounded, iconOpen: [] };
-      expect(protoIconIndexMax(closed)).toBe((v === 'debug' ? 88 : 51) - 1);
+      expect(protoIconIndexMax(closed)).toBe(largest - 1);
       expect(protoIconIndexMax({ ...closed, iconOpen: ['x'] })).toBe(ICON_INDEX_MAX);
-      expect(protoIconIndexMax({ ...closed, hashCalls: [...bounded, open[0]] })).toBe(ICON_INDEX_MAX);
+      expect(protoIconIndexMax({ ...closed, hashCalls: [...bounded, [0, 'p', undefined, undefined, 'an open call']] })).toBe(ICON_INDEX_MAX);
       expect(protoIconIndexMax({ ...closed, hashCalls: [...bounded, [0, 'p', -1, 3, 'a negative word is a large u8']] })).toBe(ICON_INDEX_MAX);
       expect(protoIconIndexMax({ ...closed, hashCalls: [] })).toBe(ICON_INDEX_MAX);
     });
@@ -207,35 +250,122 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
       expect(reads).toEqual([[31, 32], [29, 30]]);
     });
 
-    it('gRoster: what its stores store, and what is not read yet', () => {
-      // Open (protocensus.ts iconOpen): this is the reading so far, not a bound. The roster is 16 signed bytes; the
-      // '#' calls pass a byte + 1 when it is not negative. Every store that the code makes through a pointer into
-      // the roster, with its value over every path when the loads of roster bytes are taken as -2..3:
+    it('gRoster holds -2 to 3: every store to it, read from the code', () => {
+      // The roster is 16 signed bytes. Every store that the code makes through a pointer into it, with its value over
+      // every path when the loads of roster bytes are taken as -2..3 (an invariant: it holds at the start, and every
+      // store keeps it). Not checked: that a load or a store through such a pointer plus an index stays inside the
+      // 16 bytes (docs/formats/textures.md, "What is not checked on the prototypes").
       const at = STATE[v].roster;
       const d = ex.game.data!, dv = ex.game.dataVram!;
-      const w = stateWriters(pp.view, { bytes: d, vram: dv }, { base: at, size: 16, margin: 8 });
+      const data = { bytes: d, vram: dv };
+      const w = stateWriters(pp.view, data, { base: at, size: 16, margin: 8 });
       const inside = (x: StateAccess) => x.indexed || x.offsets.some((o) => o >= 0 && o < 16);
       const stores = w.stores.filter(inside);
       const loads = new Map(w.loads.filter(inside).map((l) => [l.at, l]));
       const read = valueReader(pp.view, ex);
-      const open: number[] = [];
+      const loops: number[] = [];
       for (const s of stores) {
         expect(s.insn, hex(s.at)).toMatch(/^sb /);
-        const x = read(s.at, decode(pp.code.words[(s.at - pp.code.vram) >> 2], s.at).rt, (leaf) => (loads.has(leaf.at) && /\blb /.test(leaf.insn) ? [-2, 3] : undefined));
-        if (x.fail || x.lo! < -2 || x.hi! > 3) open.push(s.at);
+        const x = read(s.at, decode(pp.code.words[(s.at - pp.code.vram) >> 2], s.at).rt, (leaf) => (loads.has(leaf.at) && /\blb /.test(leaf.insn) ? ROSTER_RANGE : undefined));
+        expect(x.fail, `${hex(s.at)}: ${x.chain.join(' ; ')}`).toBeUndefined();
+        expect(x.lo! >= ROSTER_RANGE[0] && x.hi! <= ROSTER_RANGE[1], `${hex(s.at)}: ${x.lo}..${x.hi}`).toBe(true);
+        // a store of a loop counter (US frontend.c: gRoster[j] = i, a controller number): bounded by the loop's test
+        if (x.chain.some((c) => /the loop test/.test(c))) {
+          loops.push(s.at);
+          expect(x.hi).toBe(3);
+          expect(x.chain.filter((c) => /the loop test/.test(c)).every((c) => /below 4 at the reader/.test(c)), x.chain.join(' ; ')).toBe(true);
+        }
       }
       expect(stores.length).toBe(v === 'debug' ? 25 : 24);
-      // the two that store a loop counter (US frontend.c: gRoster[j] = i, a controller number)
-      expect(open).toEqual(STATE[v].rosterOpenStores);
-      // calls and returns that leave a register which can hold a pointer into the roster
+      expect(loops).toEqual(STATE[v].rosterLoopStores);
+      // The calls and returns that leave a register which can hold a pointer into the roster: at each call the callee
+      // writes the register before it reads it, and nothing reads $v0 after the return (unexplainedEscapes).
       expect(w.escapes.length).toBe(STATE[v].rosterEscapes);
-      // it starts as 0, -1 x 15, and no .data word holds an address inside it
+      expect(unexplainedEscapes(pp.view, data, w.escapes, liveReader(pp.view, ex))).toEqual([]);
+      // it starts as 0, -1 x 15, and no .data word holds an address inside it (or just beside it)
       expect([...d.subarray(at - dv, at - dv + 16)]).toEqual([0, ...new Array(15).fill(0xff)]);
-      for (let o = 0; o + 4 <= d.length; o += 4) expect(u32(d, o) >= at && u32(d, o) < at + 16, `.data word ${hex(dv + o)}`).toBe(false);
-      // the '#' calls that read it stay open
-      const rosterCalls = p.hashCalls.filter((x) => /gRoster/.test(x[4]));
-      expect(rosterCalls.length).toBe(2);
-      for (const x of rosterCalls) expect(x[2]).toBeUndefined();
+      for (let o = 0; o + 4 <= d.length; o += 4) expect(u32(d, o) >= at - 8 && u32(d, o) < at + 24, `.data word ${hex(dv + o)}`).toBe(false);
+      // The '#' calls read a roster byte with `lb`, then branch on its sign: only the fall-through of the bltz (or
+      // bltzl) reaches the call, with the register unchanged, and no branch of the function enters that code. So the
+      // byte is 0 to 3 there, and the icon (the byte + 1) is 1 to 4.
+      const insn = (a: number) => decode(pp.code.words[(a - pp.code.vram) >> 2], a);
+      const text = (a: number) => formatInsn(insn(a)).replace(/\s+/g, ' ');
+      const guarded = calls.flatMap((c) => c.hashes.flatMap((h) => h.leaves.filter((l) => STATE[v].rosterLoads.includes(l.at)).map((l) => ({ c, h, l }))));
+      expect(guarded.map((x) => x.l.at)).toEqual(STATE[v].rosterLoads);
+      for (const { c, h, l } of guarded) {
+        expect(loads.has(l.at), hex(l.at)).toBe(true);
+        expect(text(l.at), hex(l.at)).toMatch(/^lb /);
+        const rt = insn(l.at).rt;
+        let g = l.at + 4;
+        while (g < c.call && !/^bltzl? /.test(text(g))) g += 4;
+        const br = insn(g);
+        expect(br.rs, `${hex(l.at)}: the guard at ${hex(g)}`).toBe(rt);
+        expect(br.target! > c.call + 4 || br.target! < l.at, hex(g)).toBe(true);
+        for (let k = l.at + 4; k < c.call; k += 4) expect(insn(k).writes === rt, hex(k)).toBe(false);
+        const f = pp.view.fnAt(c.call)!;
+        for (let k = f.start; k < f.end; k += 4) {
+          const i = insn(k);
+          if ((i.flow === 'branch' || i.flow === 'jump') && i.target !== undefined) expect(i.target > g + 4 && i.target <= c.call, `a branch into the guarded code at ${hex(k)}`).toBe(false);
+        }
+        for (let o = 0; o + 4 <= d.length; o += 4) expect(u32(d, o) > g + 4 && u32(d, o) <= c.call, `a switch case in the guarded code: ${hex(dv + o)}`).toBe(false);
+        expect([h.lo, h.hi], hex(c.call)).toEqual([1, 4]);
+      }
+    });
+
+    it('the slot counter of hud_drawModeMenuOverlay is below the slot count, 2 or 4', () => {
+      const L = SLOT_LOOP[v];
+      const insn = (a: number) => decode(pp.code.words[(a - pp.code.vram) >> 2], a);
+      const text = (a: number) => formatInsn(insn(a)).replace(/\s+/g, ' ');
+      const defs = defReader(pp.view, ex);
+      const f = pp.view.fnAt(L.call)!;
+      // the icon: `addiu $s0, $s1, 1` at `read`, stored to 0x10($sp) for the call
+      expect(text(L.read)).toBe('addiu $s0, $s1, 0x1');
+      expect(text(L.read + 4)).toBe('sw $s0, 0x10($sp)');
+      const h = calls.find((c) => c.call === L.call)!.hashes[0];
+      expect(h.chain.slice(0, 2).map((c) => c.replace(/^[0-9a-f]+ /, ''))).toEqual(['sw $s0, 0x10($sp)', 'addiu $s0, $s1, 0x1']);
+      // the counter $s1 at `read`: 0 before the loop, or $s0 (the counter + 1) from the round before
+      expect(text(L.zero)).toBe('move $s1, $zero');
+      expect(text(L.move)).toBe('move $s1, $s0');
+      const s1 = defs(L.read, 17)!;
+      expect(s1.defs).toEqual([L.zero, L.move]);
+      expect(defs(L.move, 16)!.defs).toEqual([L.read]);
+      expect(defs(L.branch, 16)!.defs).toEqual([L.read]);
+      // the loop goes on while $s0 is not the slot count, a signed byte of the frame loaded just before
+      const br = insn(L.branch);
+      expect(text(L.branch)).toMatch(/^bne \$s0, \$t\d, /);
+      expect(br.target).toBe(L.head);
+      const count = defs(L.branch, br.rt)!.defs;
+      expect(count.length).toBeGreaterThan(0);
+      for (const c of count) {
+        expect(c > L.read && c < L.branch, hex(c)).toBe(true);
+        expect(text(c), hex(c)).toMatch(new RegExp(`^lb \\$t\\d, 0x${L.countSlot.toString(16).toUpperCase()}\\(\\$sp\\)$`));
+      }
+      const dead = deadCopyReader(pp.view, ex);
+      // when the loop ends (the branch falls through), the code does not come back to `read` with the same $s1
+      expect(s1.through.has(L.branch + 8)).toBe(false);
+      // the slot count: every store to that byte of the frame is before the loop and stores 2 or 4; nothing else
+      // stores near it, and its address is never taken
+      const read = valueReader(pp.view, ex);
+      const values: number[] = [];
+      for (let a = f.start; a < f.end; a += 4) {
+        const i = insn(a);
+        if (i.rs !== 29) continue;
+        if (i.pair === 'store' && i.simm > L.countSlot - 8 && i.simm <= L.countSlot) {
+          expect(text(a), hex(a)).toMatch(/^sb /);
+          expect(i.simm, hex(a)).toBe(L.countSlot);
+          expect(a < L.head, hex(a)).toBe(true);
+          if (dead(a)) continue; // IDO's copy of a branch-likely's delay slot, which nothing reaches
+          const x = read(a, i.rt, () => undefined);
+          expect(x.fail, hex(a)).toBeUndefined();
+          expect(x.lo).toBe(x.hi);
+          values.push(x.lo!);
+        }
+        if (i.word >>> 26 === 0x09 && i.rt !== 29) expect(i.simm > L.countSlot - 0x40 && i.simm <= L.countSlot, `the address of a local near the count at ${hex(a)}`).toBe(false);
+      }
+      expect([...new Set(values)].sort()).toEqual([2, 4]);
+      // So $s1 is 0 at first and stays below the count: $s0 = $s1 + 1 is at most the count, and the loop goes on only
+      // when it is not the count. The icon $s1 + 1 is 1 to 4.
+      expect(APART[v][L.call]).toEqual([1, Math.max(...values)]);
     });
   });
 }
