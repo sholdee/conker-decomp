@@ -20,6 +20,7 @@
 #include "conker/sprite.h"
 #include "conker/text.h"
 #include "conker/texture.h"
+#include "version.h"
 
 /*
  * Per-type update routines for world objects (WorldObject, the db_Object_array array). The mode is in the low
@@ -775,8 +776,14 @@ void prop_replaceNextWhenTriggered(WorldObject *obj) {
                     sound_addDynamicSound(second + 0x2B1, obj->x, obj->y, obj->z, 0x4000, 10001, 10000, sound_delayedPlayCallback, (void *)0x1001E, 0, 0, 0);
                     first = math_random() % 5U;
                     second = ((math_random() & 3) + first + 1) % 5U;
+#if VERSION == VERSION_EU
+                    /* a delay of 50 frames, not 60: presumably one second at PAL's 50 Hz */
+                    sound_addDynamicSound(first + 0x2B1, obj->x, obj->y, obj->z, 0x4000, 10001, 10000, sound_delayedPlayCallback, (void *)50, 0, 0x300, 0);
+                    sound_addDynamicSound(second + 0x2B1, obj->x, obj->y, obj->z, 0x4000, 10001, 10000, sound_delayedPlayCallback, (void *)50, 0, 0x100, 0);
+#else
                     sound_addDynamicSound(first + 0x2B1, obj->x, obj->y, obj->z, 0x4000, 10001, 10000, sound_delayedPlayCallback, (void *)60, 0, 0x300, 0);
                     sound_addDynamicSound(second + 0x2B1, obj->x, obj->y, obj->z, 0x4000, 10001, 10000, sound_delayedPlayCallback, (void *)60, 0, 0x100, 0);
+#endif
                 }
                 break;
                 case 2:
@@ -1310,7 +1317,12 @@ void prop_playImpactSound(WorldObject *obj, Actor *character) {
     case 0x53:
         sound = 0x2AF;
         if (isChar80) {
+#if VERSION == VERSION_EU
+            /* 5/6 of US, presumably for PAL's 50 Hz */
+            sound_playActorSound1Delayed(0x567, character, 32000, 100, 1000, 25);
+#else
             sound_playActorSound1Delayed(0x567, character, 32000, 100, 1000, 30);
+#endif
         }
         break;
     case 0x56:
