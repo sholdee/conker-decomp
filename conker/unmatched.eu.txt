@@ -3,10 +3,7 @@
 # Remove a line when the shared source builds that object byte-identically for this version too.
 # The list only shrinks: CONTRIBUTING.md, "Versions".
 game/Actor/Follower/follower
-game/Actor/Movement/movement
-game/Anim/IdleAnim/idleanim
 game/Collision/Spawn/spawn
 game/Cutscene/SeqEvents/seqevents
-init/Boot/BootMain/bootmain
 init/Sched/SchedInit/schedinit
 init/Sched/Scheduler/scheduler

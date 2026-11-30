@@ -185,8 +185,8 @@ Pitfalls:
   same change: the asm of the other listed objects then uses the names.
 - New lines in a `-O2 -g3` function move its line numbers: check US as well (cw does).
 - An EU addition can change IDO's register choice in code that did not change, mostly where the US form
-  rests on a matching device (`actor_updateFollower`). Do not add a device: leave the object listed and
-  write down the residue.
+  rests on a matching device (`actor_updateFollower`). Add a device only as CONTRIBUTING.md, "Versions",
+  "Residue devices" allows; otherwise leave the object listed and write down the residue.
 - EU-only `.rodata` can be an unnamed `rodata` entry of `conker/conker.eu.yaml`; the object owns it when
   the entry becomes the object's `.rodata` entry.
 - `.s` files are not preprocessed. Where a hand-written number is a link-time value, use the symbol

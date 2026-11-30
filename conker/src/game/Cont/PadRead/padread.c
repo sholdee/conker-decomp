@@ -39,7 +39,7 @@ OSMesg gSiMesg;              // the message received from gSiMesgQueue
 #include "conker/sched.h"
 
 u8 gPlayerChannels[4] = { 0, 1, 2, 3 }; // the controller channel of each player; 4 or more: none
-#if VERSION < VERSION_EU /* EU defines it in the .data of init/Boot/BootMain/bootmain (still asm in EU) */
+#if VERSION < VERSION_EU /* EU defines it in init/Boot/BootMain/bootmain.c */
 u8 gContReadDone = 1;                 // a controller read has finished: cont_startReadTimer arms the timer for the next
 #endif
 static u8 gEepromProbeResult = 3;          // the EEPROM probe result (2: a 16K EEPROM); 3 until the first probe
