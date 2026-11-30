@@ -149,7 +149,8 @@ s32 sprite_animFadeOffset(LevelSprite *pos, Vtx *vtx, s32 *phase, u8 *alpha) {
 }
 
 
-/* Pulls a phase above 0x500 back by 0x200 and clamps 0x300..0x500 to 0x300. */
+/* Pulls a phase above 0x500 back by 0x200 and clamps 0x300..0x500 to 0x300, so frame 3 shows for three frame slots
+ * (phases 0x300-0x5FF), then frames 4 and up follow. */
 s32 sprite_animHoldFrame3(LevelSprite *pos, Vtx *vtx, s32 *phase, u8 *alpha) {
     s32 cur = *phase;
 

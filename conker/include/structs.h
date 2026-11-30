@@ -766,10 +766,10 @@ typedef struct MatchState {
     /* 0x20A */ u8  pad20A[2];
 } MatchState; // size 0x20C
 
-/* Text resource loaded by rom_loadPathTable: the text, then the sound effects voiced one per word. */
+/* Text resource loaded by rom_loadPathTable: the text, then the MP3 track ids (bank 0x16, see mp3_startTrack) played one per page. */
 typedef struct TextResource {
     /* 0x0 */ char *text;
-    /* 0x4 */ s32 unk4;
+    /* 0x4 */ s32 textSize;   /* in bytes */
     /* 0x8 */ u16 *sounds;
     /* 0xC */ u32 soundsSize; /* in bytes */
 } TextResource;
@@ -3526,7 +3526,8 @@ typedef struct {
 
 /* One 8-byte cutscene script event (gSeqEventTracks[scene][track][i]). Each track starts with a 4-event
    header: [0].value is the track's start time, [1].value its end time, [2].value (track 0) the scene
-   length or -9999. An event with type 0 and delta 0 is a time marker: value is the absolute time.
+   length or -9999; [3] is never read (callers pass &events[3], as in cutscene_findEvent, and the walk starts at [4]).
+   An event with type 0 and delta 0 is a time marker: value is the absolute time.
    game/Cutscene/SeqEvents/seqevents.c dispatches the other types (cutscene_dispatchEvent). */
 typedef struct {
     /* 0x0 */ s8 type;
@@ -3562,7 +3563,8 @@ typedef struct {
         } sound;     /* types 6 (plays to its end) and 10 (stops at its end event or the scene's end) */
         struct {
             /* 0x4 */ s8 action;  /* 0 open, 1 release, else close */
-            /* 0x5 */ s8 unk5;    /* open: colour index; release: remove now; close: close now (not after the page) */
+            /* 0x5 */ s8 unk5;    /* open: colour index; release: remove now; close: != 0: text_closeBoxNow (adds
+                                  TEXTBOX_SKIP_ANIM), 0: text_closeBoxAfterPage */
             /* 0x6 */ s16 closeColor; /* close: colour index + 1 to switch to; 0 = keep */
         } subtitle;  /* types 7, 0xE, 0xF, 0x10, 0x12 (one per gTextLanguage); `value` indexes gSeqTextLists */
         struct {

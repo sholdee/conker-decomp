@@ -488,10 +488,10 @@ void *collision_createPartSet(Actor *parent, s32 setId, f32 speed, s32 lifetime)
     parts = gPartSets[setId].parts;
     for (i = 0; i < gPartSets[setId].count; i++) {
         if (parts[i].type == 0) {
-            ret = collision_createChildObject(parent, parts[i].bone, parts[i].model, 0, parts[i].handler, parts[i].unk4, parts[i].unk5, parts[i].unk6, speed);
+            ret = collision_createChildObject(parent, parts[i].bone, parts[i].model, 0, parts[i].handler, parts[i].modelLoadFlags, parts[i].unk5, parts[i].unk6, speed);
         } else {
-            ret = attach_add(parent, parts[i].model, parts[i].bone, parts[i].flags, parts[i].unk4, parts[i].unk5, lifetime, setId + 1, parts[i].handler,
-                                parts[i].data, (parts[i].type == 2) ? parts[i].unk6 : -1, parts[i].parentSet, parts[i].parentMtx);
+            ret = attach_add(parent, parts[i].model, parts[i].bone, parts[i].flags, parts[i].modelLoadFlags, parts[i].unk5, lifetime, setId + 1, parts[i].handler,
+                                parts[i].ownerStates, (parts[i].type == 2) ? parts[i].unk6 : -1, parts[i].parentSet, parts[i].parentMtx);
         }
     }
     return ret;

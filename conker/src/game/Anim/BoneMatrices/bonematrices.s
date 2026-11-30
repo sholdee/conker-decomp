@@ -503,7 +503,8 @@ glabel anim_buildBoneMatrices
 
 .section .data
 
-/* D_80088580: game/Anim/BoneMatrices/bonematrices.s reads it and game/Anim/BoneMtxEval/bonemtxeval.s writes it; a table of handlers follows */
+/* D_80088580: the frame fraction (0..1023) that game/Anim/BoneMtxEval/bonemtxeval.s:func_150A8A00 stores for 0x10 clips;
+   anim_buildBoneMatrices uses it as the blend weight of the next frame. It is not a handler: the handler table starts at the next word */
 glabel D_80088580
     /* 22D040 80088580 00000000 */ .word 0x00000000
     /* 22D044 80088584 15036CE8 */ .word func_15036CE8

@@ -50,7 +50,9 @@ void level_collectSpawnModelTypes(void) {
 }
 
 /* Loads the spawn table for `levelId` (base entries from ROM plus the level's own), then fills in one
- * entry per player slot (the first gPlayerCount) from the type player_getStat reports and the slot's object. */
+ * entry per player slot (the first gPlayerCount) from the type player_getStat reports and the slot's object.
+ * Eight WMP levels take the 16-record table D_16004A58; every other level, LEVEL_WMP_ARENA and
+ * LEVEL__WMP_HAUNTED_HOUSE among them, takes gBaseSpawnRecords. */
 void level_loadSpawnTable(s32 levelId) {
     s32 j;
     u8 *romEnd;

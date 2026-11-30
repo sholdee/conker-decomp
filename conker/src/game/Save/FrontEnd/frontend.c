@@ -2430,14 +2430,14 @@ void save_setupMatch(void) {
 void save_startListSelection(void) {
     s32 resourceCount;
     s32 resource;
-    s32 unk0;
+    s32 startScore;
 
-    unk0 = 0;
+    startScore = 0;
     if (D_8008FDB4 != 0) {
         resource = D_8008FDAC;
     } else {
         script_loadResourceTable(gMenuListCategory, &resourceCount);
-        script_areResourceDepsLoaded(gMenuListCategory, gMenuListSelection, &resource, &unk0);
+        script_areResourceDepsLoaded(gMenuListCategory, gMenuListSelection, &resource, &startScore);
         script_freeResourceTable();
     }
 
@@ -2445,8 +2445,8 @@ void save_startListSelection(void) {
     func_1509CC94(resource);
     script_propagateTasksDone(resource);
     gNextLevel = script_getTaskLevel(resource);
-    player_setStat(0, 9, unk0);
-    gSavedScore = unk0;
+    player_setStat(0, 9, startScore);
+    gSavedScore = startScore;
 
     gPlayerSpawnPoints[0] = script_getTaskSpawnPoint(resource);
     if (D_8008FDB4 == 2) {

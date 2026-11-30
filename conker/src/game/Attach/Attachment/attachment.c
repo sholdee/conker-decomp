@@ -2365,7 +2365,7 @@ s32 attach_hookRemoveInWater(ModelAttachment *att, Actor *owner) {
     return 0;
 }
 
-/* Hook: while the owner's unk5 is 5, moves models 0x27/0x35/0x29 to bone 0 (spinning 0x27/0x35). */
+/* Hook: while the owner's drawtype is 5, moves models 0x27/0x35/0x29 to bone 0 (spinning 0x27/0x35). */
 s32 func_15033440(ModelAttachment *att, Actor *owner) {
     switch (att->model) {
     case 0x27:
@@ -2504,7 +2504,8 @@ ModelAttachment *attach_attachInPlace(Actor *obj, Actor *target, s32 setId, s32 
     return NULL;
 }
 
-/* Hook: model 0x11 is removed unless its owner is in one of a few states. */
+/* Hook: returns 1 (remove) for every model other than 0x11; model 0x11 is kept only while owner->animseq is 0x3D, 0x3E,
+   0x41, 0xD9, 0x138 or 0x139. */
 s32 func_1503378C(ModelAttachment *att, Actor *owner) {
     u16 state = owner->animseq.uh;
 

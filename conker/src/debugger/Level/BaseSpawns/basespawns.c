@@ -27,7 +27,8 @@ const SpawnRecord gBaseSpawnRecords[5] = {
       0x400044, 0xFF, 0xFF, { 0 }, 0.5f, 0.5f, 5, 0, 0, 0, 0, 0 },
 };
 
-/* The base records of levels 26, 36, 43, 45, 48, 51, 52 and 63: ROM D_1A34E0 .. compressed_ROM_START. */
+/* The base records of levels 26, 36, 43, 45, 48, 51, 52 and 63: ROM D_1A34E0 .. compressed_ROM_START. LEVEL_WMP_ARENA (42)
+   and LEVEL__WMP_HAUNTED_HOUSE (62) use the default table, gBaseSpawnRecords. */
 const SpawnRecord D_16004A58[16] = {
     { 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0xA8, 0, 0, 0, 0, { 0 },
       0x44, 0xFF, 0xFF, { 0 }, 0.5f, 0.5f, 1, 0, 0, 0, 0, 0 },

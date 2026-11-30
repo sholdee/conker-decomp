@@ -264,7 +264,7 @@ void model_shareAnimTable(s32 id) {
 
 /* Looks id up in the 5 rows of gModelAnimGroups (row lengths in gModelAnimGroupSizes) and returns the
  * first entry of the row that contains it, or id itself when no row does.
- * Same search as player_getBaseCharacterType (game/Player/SpawnPoint/spawnpoint). */
+ * The same loop as player_getBaseCharacterType (game/Player/SpawnPoint/spawnpoint), over another table (gCharacterTypeGroups). */
 s32 model_getAnimGroupLeader(s32 id) {
     s32 i;
     s32 j;
