@@ -9,6 +9,7 @@ import { initialRuntimeState, runtimeFrame, stepRuntime } from '../src/runtime/m
 import { actorPick, createCallbackFx, initialLights, pickedLights, pickLights, stepLights, worldPick, type LightsState } from '../src/runtime/pointlights.ts';
 import { GameRandom } from '../src/runtime/random.ts';
 import type { DecodedModel } from '../src/formats/model/common.ts';
+import { levelLightContext } from '../src/formats/model/lightcontext.ts';
 import { explorer, hasRom } from './roms.ts';
 
 const light = (pos: [number, number, number], radius: number, mask = 3, extra: Partial<LevelPointLight> = {}): LevelPointLight => ({
@@ -144,14 +145,16 @@ describe.skipIf(!hasRom('us'))('level lights (US ROM)', () => {
       } catch {
         continue;
       }
-      for (const p of levelLightSetup(z).points) {
+      for (const p of levelLightSetup(z, undefined, levelLightContext(ex, lv)).points) {
         if (!p.callback) continue;
         expect(p.driver).toBeDefined();
         if (p.driver!.status === 'ported') ported++;
         else other++;
+        // every callback runs, or has an effect without an update (an event starts it)
+        expect(p.driver!.status, `level ${lv} ${p.source}: callback ${p.callback}`).not.toBe('not ported');
       }
     }
-    console.log(`zone light callbacks: ${ported} ported, ${other} static or not ported`);
+    console.log(`zone light callbacks: ${ported} ported, ${other} static`);
     expect(ported).toBeGreaterThan(other);
   });
 });

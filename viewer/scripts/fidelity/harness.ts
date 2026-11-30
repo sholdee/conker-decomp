@@ -50,8 +50,11 @@ export interface SceneSpec {
    * A character model lit as the assembled level lights it (formats/level/lights3d.ts): the level's actor ambient and
    * directional colour and the point lights light_pickLights gives the level's placement of this character type that
    * is nearest to `pos` (the captured actor), with the level clock at `clock.frames` and the capture's camera.
+   * `lightDir`: the directional light's direction in world space (towards the light), as light_easePlayerLight
+   * puts it at rest for the game's own camera (src/game/Lighting/PlayerLight/playerlight.c); without it the light
+   * comes from the capture's camera (formats/model/applyframe.ts:GAME_LIGHT_DIR).
    */
-  placement?: { level: number; type: number; pos: number[]; player: boolean };
+  placement?: { level: number; type: number; pos: number[]; player: boolean; lightDir?: number[] };
   /** Parts to show. Default: the parts the view shows when it opens. */
   parts?: number[];
   /** Injected state. Absent fields keep what the view shows by default. */
@@ -192,7 +195,12 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
     if (best < 0) warnings.push(`no placement of type ${pl.type} in level ${pl.level}`);
     else {
       warnings.push(`placement ${best} (record ${scene.characters[best].record}), ${Math.sqrt(d2(scene.characters[best])).toFixed(0)} units from the captured actor`);
-      const l = levelLightFrame(scene, geo.runtime, gs, camera).character(best);
+      let l = levelLightFrame(scene, geo.runtime, gs, camera).character(best);
+      if (pl.lightDir) {
+        // (world space to the view space that SceneLights.direction is in)
+        const d = new THREE.Vector3(...(pl.lightDir as [number, number, number])).transformDirection(new THREE.Matrix4().fromArray(spec.view));
+        l = { ...l, direction: d.toArray() as [number, number, number] };
+      }
       const c255 = (c: number[]) => c.map((x) => Math.round(x * 255)).join(',');
       warnings.push(`ambient ${c255(l.ambient)} directional ${c255(l.color)} points ${(l.points ?? []).map((p) => `r${p.radius} ${c255(p.color)}`).join(' ')}`);
       built.setLights(l);
