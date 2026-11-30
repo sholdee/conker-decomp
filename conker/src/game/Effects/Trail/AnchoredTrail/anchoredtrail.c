@@ -135,18 +135,15 @@ void trail_attachToBone(Actor *actor, u8 bone, s8 condition, u8 owner, s32 list)
 
 /* Anchor type 0 message handler: removes the emitter when its actor goes away (message 0x3D). */
 void trail_onBoneAnchorMessage(AnchoredTrailEmitter *emitter, TrailBoneLink *msg, u8 msgType) {
-    // matching: the original reloads emitter and msg from their stack slots (address taken / int reload)
-    AnchoredTrailEmitter **pEmitter = &emitter;
-    TrailBoneLink *link;
+    TrailBoneLink *link = &emitter->link;
 
     if (msgType == 0x3D) {
-        link = &(*pEmitter)->link;
+        // matching: reading msg as an int makes IDO load it again from its arg slot for the id compare
         if ((msg->actor == link->actor) || (((TrailBoneLink *)*(s32 *)&msg)->actorId == link->actorId)) {
-            effect_destroyObject(&(*pEmitter)->base.header);
+            effect_destroyObject(&emitter->base.header);
         }
     } else {
-        link = &(*pEmitter)->link;
-        effect_handleTimedEffectOwnerEvent((s32)msg, msgType, &link->actor, &link->actorId, *pEmitter);
+        effect_handleTimedEffectOwnerEvent((s32)msg, msgType, &link->actor, &link->actorId, emitter);
     }
 }
 

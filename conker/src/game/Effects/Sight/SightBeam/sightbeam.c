@@ -423,21 +423,17 @@ void sight_notifyActorMoved(Actor *actor, TriggerZone *source) {
 
 /* Message handler of a sight beam object. */
 void sight_handleBeamMessage(SightBeamObject *obj, void *msg, u8 msgId) {
-    // matching: taking obj's address keeps it in its stack slot, reloaded at each use
-    SightBeamObject **objp = &obj;
-    SightBeamState *state;
+    SightBeamState *state = &obj->state;
 
     switch (msgId) {
     case 0x20:
-        state = &(*objp)->state;
         if ((state->flags & 0x10) && ((SightTouchMsg *)msg)->source == state->source) {
-            if (sight_doesBeamHitActor(((SightTouchMsg *)msg)->actor, *objp) != 0) {
-                sight_breakBeam(((SightTouchMsg *)msg)->actor, *objp);
+            if (sight_doesBeamHitActor(((SightTouchMsg *)msg)->actor, obj) != 0) {
+                sight_breakBeam(((SightTouchMsg *)msg)->actor, obj);
             }
         }
         break;
     case 0x3A:
-        state = &(*objp)->state;
         if (((SightCommandMsg *)msg)->source == state->source) {
             switch (((SightCommandMsg *)msg)->command) {
             case 0:
@@ -447,7 +443,7 @@ void sight_handleBeamMessage(SightBeamObject *obj, void *msg, u8 msgId) {
                 state->flags &= ~2;
                 break;
             case 2:
-                sight_breakBeam(NULL, *objp);
+                sight_breakBeam(NULL, obj);
                 break;
             }
         }

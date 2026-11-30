@@ -1075,20 +1075,17 @@ void beam_updateTrailEmitter(ActorTrailEmitter *emitter) {
 /* Message handler of an actor's trail emitter: released by message 0x43 for its actor,
  * other messages go to the generic effect_handleTimedEffectOwnerEvent. */
 void beam_trailEmitterMessage(ActorTrailEmitter *emitter, s32 data, u8 type) {
-    ActorTrailEmitter **self = &emitter; // matching: address-taken args stay in their stack slots
-    ActorMsg **msg = (ActorMsg **)&data;
-    ActorTrailLink *link;
+    ActorTrailLink *link = &emitter->link;
+    ActorMsg **msg = (ActorMsg **)&data; // matching: reading the id through &data makes IDO load data again
     Actor *msgActor;
 
     if (type == 0x43) {
         msgActor = ((ActorMsg *)data)->ref.actor;
-        link = &(*self)->link;
         if ((msgActor == link->actor) || (link->actorId == (*msg)->ref.uniqueId)) {
-            effect_destroyObject(&(*self)->base.header);
+            effect_destroyObject(&emitter->base.header);
         }
     } else {
-        link = &(*self)->link;
-        effect_handleTimedEffectOwnerEvent(data, type, &link->actor, &link->actorId, *self);
+        effect_handleTimedEffectOwnerEvent(data, type, &link->actor, &link->actorId, emitter);
     }
 }
 

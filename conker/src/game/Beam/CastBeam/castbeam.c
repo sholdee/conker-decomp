@@ -148,20 +148,15 @@ void beam_updateCastBeam(BeamObj *obj) {
 
 /* Message handler: destroys the beam when its owner is reported gone (0x3E); other messages go to the default handler. */
 void beam_castBeamMessage(BeamObj *obj, ActorRef *msg, u8 msgId) {
-    // matching: taking &obj keeps it in its arg slot (IDO reloads it instead of saving it in s0).
-    // Tried: plain obj, and a K&R definition (msg is then reloaded, but obj still goes to s0).
-    BeamObj **objp = &obj;
-    BeamState *beam;
+    BeamState *beam = &obj->beam;
 
     if (msgId == 0x3E) {
-        beam = &(*objp)->beam;
         // matching: the punned read of msg makes IDO load it a second time for the id compare
         if (msg->actor == beam->owner || beam->ownerId == ((ActorRef *)*(s32 *)&msg)->uniqueId) {
-            effect_destroyObject(&(*objp)->base.header);
+            effect_destroyObject(&obj->base.header);
         }
     } else {
-        beam = &(*objp)->beam;
-        effect_handleTimedEffectOwnerEvent((s32)msg, msgId, &beam->owner, &beam->ownerId, *objp);
+        effect_handleTimedEffectOwnerEvent((s32)msg, msgId, &beam->owner, &beam->ownerId, obj);
     }
 }
 
