@@ -146,8 +146,6 @@ Gfx *particle_emptySpinDebrisDrawHook(Gfx *gfx) {
     return gfx;
 }
 
-#define gFrustumSlopeY ((&gCullVtxFlags)[-1])
-
 /* Draw callback: culls the particle against view `view` (types 0xC and 0x59 are never culled), then emits its
  * texture, matrix, primitive alpha and render mode, and the shared particle display list gSpinDebrisDl. */
 Gfx *particle_drawSpinDebris(Gfx *gfx, SpinDebrisParticle *particle, s16 view) {

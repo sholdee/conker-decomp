@@ -153,10 +153,6 @@ void view_buildProjection(s32 viewIndex, u16 *perspNorm, f32 fovy, f32 aspect, f
 // matching: IDO orders the index addu as the original only when indexing through this (no-op) cast
 #define gRenderViews ((RenderView *)gViews)
 
-// matching: gFrustumSlopeY (0x800D35E4) has no symbol; addressing it as gFrustumSlopeX[1] lets IDO share one %hi, the original doesn't
-
-#define gFrustumSlopeY ((&gCullVtxFlags)[-1])
-
 /* Rebuilds every view's float view matrix and its view * projection product for this frame. */
 void view_updateMatrices(void) {
     s16 view;

@@ -300,8 +300,6 @@ void swarm_spawnRing(s32 count, s32 group, s32 x, s32 y, s32 z, s32 maxRadius,
     }
 }
 
-#define gFrustumSlopeY ((&gCullVtxFlags)[-1])
-
 /* Common per-frame flight update for a swarm actor: fading, wandering inside its home ring,
  * pitch/yaw/roll easing, wing-frame swapping and movement. Frees the actor when its model
  * is unloaded, it has faded out, or it leaves the view. */

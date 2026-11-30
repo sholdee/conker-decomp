@@ -90,7 +90,9 @@ extern s32 gGroupedObjectCount; // grouped objects, kept at the end of db_Object
 
 /* game/Gfx/CullDl/culldl.s */
 extern f32 gFrustumSlopeX;
-extern f32 gCullVtxFlags; /* gFrustumSlopeY (0x800D35E4) == (&gCullVtxFlags)[-1]; it has no symbol of its own (a macro in projection.c, spindebris.c, swarmactor.c) */
+extern f32 gCullVtxFlags;
+// matching: gFrustumSlopeY (0x800D35E4) has no symbol; addressing it as gFrustumSlopeX[1] lets IDO share one %hi, the original doesn't
+#define gFrustumSlopeY ((&gCullVtxFlags)[-1])
 extern u8 *gShadowFaceFlags; // per-face shadow flag table
 extern u8 *gShadowFaceFlagsEnd; // end of gShadowFaceFlags
 extern f32 gCullFarZ;
