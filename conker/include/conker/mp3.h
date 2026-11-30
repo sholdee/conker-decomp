@@ -63,7 +63,7 @@ struct Mp3Decoder {
     /* 0x3BBC */ s32 privateBit;
     /* 0x3BC0 */ s32 mode;              /* 3 = mono */
     /* 0x3BC4 */ s32 modeExtension;
-    /* 0x3BC8 */ s32 copyright;
+    /* 0x3BC8 */ s32 copyright;         /* set: a NUL-terminated tag string follows the frame (mp3_decodeFrame hands it to StreamVoice.tagCallback) */
     /* 0x3BCC */ s32 original;
     /* 0x3BD0 */ s32 emphasis;
     /* 0x3BD4 */ s32 haveFirstHeader;
@@ -131,13 +131,13 @@ extern s32 D_800427F0;
 extern u16 gMp3LastTrack; /* the track last started */
 
 /* game/Audio/Mp3Voice/mp3voice.c */
-void mp3_initVoice(ALHeap *arg0);
+void mp3_initVoice(ALHeap *heap);
 
 /* game/Audio/Mp3Player/mp3player.c: the streaming music player (StreamVoice gStreamVoice) */
 extern StreamVoice gStreamVoice; /* the streaming music player's voice */
 extern s32 *gMp3HuffTreeRoots;        /* Huffman table pointers, relocated by gMp3HuffTrees */
 extern void *gMp3HuffTrees;       /* the Huffman table data */
-void mp3_playStream(s32 data, s32 size);
+void mp3_playStream(s32 romAddr, s32 size);
 void mp3_stop(void);
 void mp3_pause(void);
 void mp3_resume(void);

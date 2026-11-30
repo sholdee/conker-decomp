@@ -5,14 +5,14 @@
 
 
 
-void mp3_initVoice(ALHeap *arg0) {
+void mp3_initVoice(ALHeap *heap) {
     bzero(&gStreamVoice, 0xA0);
-    gStreamVoice.unk8 = alHeapDBAlloc(NULL, 0, arg0, 1, 0x50);
-    gStreamVoice.unk74[0] = alHeapDBAlloc(NULL, 0, arg0, 1, 0x440);
-    gStreamVoice.unk5C = alHeapDBAlloc(NULL, 0, arg0, 1, 8);
+    gStreamVoice.unk8 = alHeapDBAlloc(NULL, 0, heap, 1, 0x50);
+    gStreamVoice.unk74[0] = alHeapDBAlloc(NULL, 0, heap, 1, 0x440);
+    gStreamVoice.unk5C = alHeapDBAlloc(NULL, 0, heap, 1, 8);
     gStreamVoice.em_pan = 0x40;
     gStreamVoice.unk96 = 0x40;
-    gStreamVoice.unk84 = 0;
+    gStreamVoice.playState = 0;
     *(u32 *)&gStreamVoice.unk88 = 0x7FFF; // matching: a plain store schedules differently
     gStreamVoice.unk9A = 0;
     gStreamVoice.unk32 = 0;

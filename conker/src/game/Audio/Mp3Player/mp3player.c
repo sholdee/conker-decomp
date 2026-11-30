@@ -32,12 +32,12 @@ typedef struct {
 
 extern s16 _getVol(s16 ivol, s32 samples, s16 ratem, u16 ratel);
 
-/* Starts the stream of `arg1` bytes at ROM address `arg0` (state 5). The first call loads the decoder's tables. */
-void mp3_playStream(s32 arg0, s32 arg1) {
+/* Starts the stream of `size` bytes at ROM address `romAddr` (state 5). The first call loads the decoder's tables. */
+void mp3_playStream(s32 romAddr, s32 size) {
     if (gStreamVoice.read == 0) {
         return;
     }
-    gStreamVoice.unk84 = 4;
+    gStreamVoice.playState = 4;
     if (gMp3TablesLoaded == 0) {
       gMp3TablesLoaded = 1;
         gMp3Pow43Buffer = allocate_memory(0x8000, 0xFF, 2, 1);
@@ -74,28 +74,28 @@ void mp3_playStream(s32 arg0, s32 arg1) {
         }
         mp3_initTables();
     }
-    gStreamVoice.romAddr = arg0;
-    gStreamVoice.streamSize = arg1;
+    gStreamVoice.romAddr = romAddr;
+    gStreamVoice.streamSize = size;
     gStreamVoice.streamPos = 0;
     gStreamVoice.unk90 = 0;
     gStreamVoice.unk98 = 5;
-    gStreamVoice.unk84 = 5;
+    gStreamVoice.playState = 5;
 }
 
 /* State 3: mp3_pullFrame shuts the stream down. */
 void mp3_stop(void) {
     u32 mask = osSetIntMask(1);
-    gStreamVoice.unk84 = 3;
+    gStreamVoice.playState = 3;
     osSetIntMask(mask);
 }
 
 /* Pauses: a stream that is still opening (5) waits in state 6, any other goes to state 2. */
 void mp3_pause(void) {
     u32 mask = osSetIntMask(1);
-    if (gStreamVoice.unk84 == 5) {
-        gStreamVoice.unk84 = 6;
+    if (gStreamVoice.playState == 5) {
+        gStreamVoice.playState = 6;
     } else {
-        gStreamVoice.unk84 = 2;
+        gStreamVoice.playState = 2;
     }
     osSetIntMask(mask);
 }
@@ -103,12 +103,12 @@ void mp3_pause(void) {
 /* Ends a pause: state 2 restarts (7), state 6 opens again (5). */
 void mp3_resume(void) {
     u32 mask = osSetIntMask(1);
-    if (gStreamVoice.unk84 == 2) {
+    if (gStreamVoice.playState == 2) {
         gStreamVoice.unk98 = 5;
-        gStreamVoice.unk84 = 7;
-    } else if (gStreamVoice.unk84 == 6) {
+        gStreamVoice.playState = 7;
+    } else if (gStreamVoice.playState == 6) {
         gStreamVoice.unk98 = 5;
-        gStreamVoice.unk84 = 5;
+        gStreamVoice.playState = 5;
     }
     osSetIntMask(mask);
 }
@@ -118,8 +118,8 @@ s32 mp3_getPlayState(void) {
     s32 ret = 0;
     u32 mask = osSetIntMask(1);
 
-    if ((gStreamVoice.unk84 == 1) || (gStreamVoice.unk84 == 5) || (gStreamVoice.unk84 == 6) || (gStreamVoice.unk84 == 7) || (gStreamVoice.unk84 == 2)) {
-        ret = gStreamVoice.unk84;
+    if ((gStreamVoice.playState == 1) || (gStreamVoice.playState == 5) || (gStreamVoice.playState == 6) || (gStreamVoice.playState == 7) || (gStreamVoice.playState == 2)) {
+        ret = gStreamVoice.playState;
     }
     osSetIntMask(mask);
     return ret;
@@ -166,7 +166,7 @@ void mp3_setLowPass(s32 arg0, s32 arg1) {
 
 /*
  * One audio frame of the streaming player: ramp the master volume towards its target, service
- * the state machine on gStreamVoice.unk84 (5 = opening / 7 = restarting / 1 = running / 3 = shutting
+ * the state machine on gStreamVoice.playState (5 = opening / 7 = restarting / 1 = running / 3 = shutting
  * down), and, while running, append the acmds that DMA the decoded stream into DMEM, clear the
  * two output halves, program the envmixer and finally mix.  `nSamples` is how many samples the
  * caller wants this frame; `cmdList` is the audio command pointer, advanced in place.
@@ -194,7 +194,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
         }
     }
 
-    if (gStreamVoice.unk84 == 5) {
+    if (gStreamVoice.playState == 5) {
         mp3_prefetchStream();
         if (gStreamVoice.unk98 == 0) {
             gStreamVoice.decoder = mp3_open(0, gStreamVoice.read, gStreamVoice.streamSize);
@@ -203,10 +203,10 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                 gStreamVoice.unk90 = 0;
                 gStreamVoice.unk98 = 5;
                 mp3_prefetchStream();
-                gStreamVoice.unk84 = 5;
+                gStreamVoice.playState = 5;
                 return 0;
             } else {
-                gStreamVoice.unk84 = 1;
+                gStreamVoice.playState = 1;
                 gStreamVoice.unk24 = 1;
                 gStreamVoice.pcm = 0;
                 gStreamVoice.pcmCount = 0;
@@ -219,16 +219,16 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
         }
     }
 
-    if (gStreamVoice.unk84 == 7) {
+    if (gStreamVoice.playState == 7) {
         mp3_prefetchStream();
         if (gStreamVoice.unk98 == 0) {
-            gStreamVoice.unk84 = 1;
+            gStreamVoice.playState = 1;
         } else {
             gStreamVoice.unk98 = gStreamVoice.unk98 - 1;
         }
     }
 
-    if (gStreamVoice.unk84 == 1) {
+    if (gStreamVoice.playState == 1) {
         /* out of decoded samples: pull the next block of decoded buffers from the decoder */
         if (nSamples + gStreamVoice.pcmPos > gStreamVoice.pcmCount) {
             gStreamVoice.pcmCount = gStreamVoice.pcmCount - gStreamVoice.pcmPos;
@@ -377,7 +377,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                 gStreamVoice.em_delta = gStreamVoice.em_segEnd;
             }
         }
-    } else if ((gStreamVoice.unk84 == 3) && (level != 0x35)) {
+    } else if ((gStreamVoice.playState == 3) && (level != 0x35)) {
         if (gMp3TablesLoaded != 0) {
             heap_free(gMp3HuffTreeRoots);
             heap_free(gMp3HuffLookup);
@@ -388,7 +388,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
             heap_free(gMp3Pow43Buffer);
             gMp3Pow43Buffer = NULL;
         }
-        gStreamVoice.unk84 = 0;
+        gStreamVoice.playState = 0;
         return 0;
     } else {
         return 0;
@@ -400,7 +400,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
  * Re-arm the streaming voice's pan/volume ramp whenever the requested volume or pan has
  * changed: finish (or snap) the ramp that is running, force a non-zero current volume so the
  * envmixer keeps mixing, latch the new volume/pan -- remapping the pan for the mono and
- * headphone output modes -- and start a fresh segment rounded up to a whole 184-sample frame.
+ * narrow-pan output modes -- and start a fresh segment rounded up to a whole 184-sample frame.
  */
 void mp3_updateVolumeRamp(StreamVoice *v) {
     if ((v->em_volume != v->unk88) || (v->em_pan != v->unk94)) {

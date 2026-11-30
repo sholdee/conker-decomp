@@ -29,7 +29,7 @@ Acmd *n_alMainBusPull(s32 sampleOffset, Acmd *cmdList) {
     s32      bus;
 
     p = cmdList;
-    if ((gStreamVoice.unk84 == 0) || (mp3_pullFrame(0xB8, &p) == 0)) {
+    if ((gStreamVoice.playState == 0) || (mp3_pullFrame(0xB8, &p) == 0)) {
         aClearBuffer(p++, 0x4E0, 0x2E0);
         aClearBuffer(p++, 0x7C0, 0x2E0);
     }

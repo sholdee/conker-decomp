@@ -172,7 +172,7 @@ s32 mp3_decodeFrame(Mp3Decoder *decoder, u8 **outBlock, s32 *outChannels) {
         dec->outIndex = 0;
     }
     if (mp3_syncFrame(dec, dec->seekPos) == 0) {
-        gStreamVoice.unk84 = 3;
+        gStreamVoice.playState = 3;
         return 0;
     }
     dec->seekPos = -1;

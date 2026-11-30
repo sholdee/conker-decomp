@@ -2592,7 +2592,7 @@ typedef struct StreamVoice {
     /* 0x78 */ s32  unk78;          // the DMEM state slot, stepped by 0x24 per block
     /* 0x7C */ s32 (*read)(s32 handle, void *dst, s32 size, s32 seekPos); // Mp3ReadFn
     /* 0x80 */ void (*tagCallback)(s32, void *, s32); // gets each MP3 frame's copyright tag
-    /* 0x84 */ s32  unk84;          // player state: 1 running, 2/6 paused, 3 stopping, 4/5 opening, 7 resuming
+    /* 0x84 */ s32  playState;      // player state: 1 running, 2/6 paused, 3 stopping, 4/5 opening, 7 resuming
     /* 0x88 */ s32  unk88;          // target volume
     /* 0x8C */ u8   pad8C[0x4];
     /* 0x90 */ u32  unk90;          // ramp length in samples
