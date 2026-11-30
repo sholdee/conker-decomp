@@ -325,7 +325,7 @@ of motion fixes the heading convention; the eye-target vector fixes the pose's.
 - **(d)** `LevelHeader.unk4`, `pad20`, `pad22` and `CamPose.pad6` hold data that no US code reads. The debug and ECTS
   builds may read them; that needs their disassembly.
 - **(d)** Base record 4 of the single-player table (type 0x35, interaction state 2, removed 1, at the origin): which
-  task spawns it, and what model 0x35 is (`CHARACTER_TYPE` has no name for 53). Search the scripts for spawns of
+  task spawns it (the model is `MODEL_SKELETAL_HAND`, named by the maintainer from the explorer view). Search the scripts for spawns of
   type 0x35. About an hour.
 - **Answered:** `zone_isPointHiddenFromView` is ported (`viewer/src/formats/level/visibility.ts`, with the zone-tree
   leaf of the camera and the view bits of `gfx_copyLevelDlCulled`'s walk). The level view's "Zone culling" option hides
