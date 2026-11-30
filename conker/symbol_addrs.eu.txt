@@ -2,6 +2,8 @@
 // A shared function or global keeps its US name, even an address name (func_/D_): see tools/RENAMING.md.
 boot_romEntry = 0x10001000; // type:func
 boot_entry = 0x10001050; // type:func
+boot_idleThread = 0x100010F8; // type:func
+boot_mainThread = 0x10001184; // type:func
 boot_clearPageSlots = 0x100014B0; // type:func
 boot_resetPaging = 0x100014D4; // type:func
 boot_stopMainThread = 0x10001530; // type:func
@@ -6147,13 +6149,11 @@ gSchedRetraceMsg = 0x8003B5A0;
 gSchedThreadStack = 0x8003B5C0;
 gSchedTaskMsgs = 0x8003B9C0;
 gSchedAudioTaskMsgs = 0x8003B9D0;
-gSchedInterruptMsgs = 0x8003B9E0;
-gSchedThread = 0x8003BA00;
-gPreNmiThreadStack = 0x8003BBB0;
-gPreNmiQueue = 0x8003BD30;
-gPreNmiMsgs = 0x8003BD48;
-gPreNmiThread = 0x8003BD50;
-D_8003BBA0 = 0x8003BF00;
+gSchedInterruptMsgs = 0x8003BC10;
+gSchedThread = 0x8003B9E0;
+gPreNmiQueue = 0x8003BD70;
+gPreNmiMsgs = 0x8003BD88;
+gPreNmiThread = 0x8003BD90;
 _MotorStopData = 0x8003BFD0;
 _MotorStartData = 0x8003C0D0;
 gPageFreeBitmap = 0x8003C210;
