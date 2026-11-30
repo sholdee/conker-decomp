@@ -702,7 +702,9 @@ def main():
         sdk[cls] += rel.startswith(SDK_PATHS)
     own = read_limits(args.limit_file)
     base = read_limits(args.base) if args.base else own
-    failures = []
+    failures = [f"{name}: tools/devices_max.txt in this change names a class that does not exist."
+                for name in own if name not in CLASSES]
+    removed = any(cls in base and counts[cls] < base[cls] for cls in CLASSES)
     for cls in CLASSES:
         n, limit = counts[cls], base.get(cls)
         print(f"{cls:18} {n:5}  (limit {'none' if limit is None else limit}; {sdk[cls]} in SDK code)")
@@ -720,7 +722,7 @@ def main():
         elif mine is not None and mine < n:
             failures.append(f"{cls}: tools/devices_max.txt in this change sets {mine}, below the count {n}.")
         elif limit is not None and mine is not None and mine > limit:
-            if n < limit:
+            if removed:
                 failures.append(f"{cls}: this change removes devices and also raises the limit to {mine}. "
                                 "Raising a limit must be a pull request of its own.")
             else:
