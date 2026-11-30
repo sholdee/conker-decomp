@@ -35,6 +35,9 @@ extern RomFile gRomFiles[2];
 extern u8 gPageFaultsDisabled;
 extern u8 gPadInitDone;
 extern u16 *gFramebuffers[2]; // the two framebuffers
+#if VERSION == VERSION_EU
+extern s8 D_eu_8002AE24; // set by sched_finishGfxTask after each swap
+#endif
 extern u64 gIdleThreadStack[0x400 / sizeof(u64)];  // idle thread stack
 extern u64 gMainThreadStack[0x3C00 / sizeof(u64)]; // main thread stack, with gMainThreadStackTop
 extern OSThread gMainThread;                  // main thread

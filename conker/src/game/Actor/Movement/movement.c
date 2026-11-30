@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /* This file's .bss (0x800CC250-0x800D155F), defined in address order before the subsystem headers
    declare the globals: IDO lays out .bss in the order it first sees each name, and that order also
@@ -200,7 +201,11 @@ void actor_updateAll(void) {
                 if (maxStep < step) {
                     step = maxStep;
                 }
+#if VERSION == VERSION_EU
+                gActorTimeStep = obj->speedup * step * 1.2f; /* 60/50: steps of PAL's 50 Hz frames, presumably */
+#else
                 gActorTimeStep = obj->speedup * step;
+#endif
                 gActorStepPercent = gActorTimeStep * 100.0f;
             }
             if (gFloorMaterialClass >= 6) {
@@ -411,7 +416,11 @@ f32 actor_updateSwim(Actor *obj, f32 surfaceDelta) {
         if (obj->inwater == 1) {
             if ((obj->waterHeight - 50.0f < obj->aim.y || (obj->mv->water_attribs & 1)) && obj->energy != 0) {
                 if (obj->underwaterTime > 30) {
+#if VERSION == VERSION_EU
+                    if (obj->underwaterTime > 1490) {
+#else
                     if (obj->underwaterTime > 1500) {
+#endif
                         actor_playSound(0x1A7, obj);
                     } else if (obj->underwaterTime > 720) {
                         actor_playSound(0x168, obj);
@@ -420,8 +429,13 @@ f32 actor_updateSwim(Actor *obj, f32 surfaceDelta) {
                 obj->underwaterTime = 0;
             } else {
                 obj->underwaterTime += gFrameTicks;
+#if VERSION == VERSION_EU
+                if (obj->underwaterTime > 1540 || (obj->energy == 0 && obj->mv->death_State == 0)) {
+                    obj->underwaterTime -= 50;
+#else
                 if (obj->underwaterTime > 1560 || (obj->energy == 0 && obj->mv->death_State == 0)) {
                     obj->underwaterTime -= 60;
+#endif
                     if (obj->energy >= 2) {
                         if (obj->energy == 4) {
                             actor_playSound(0x499, obj);
@@ -436,8 +450,13 @@ f32 actor_updateSwim(Actor *obj, f32 surfaceDelta) {
                             actor_kill(obj, 3);
                         }
                     }
+#if VERSION == VERSION_EU
+                } else if (obj->underwaterTime > 1440 && obj->underwaterTime < 1490) {
+                    obj->underwaterTime += 100;
+#else
                 } else if (obj->underwaterTime > 1440 && obj->underwaterTime < 1500) {
                     obj->underwaterTime += 120;
+#endif
                     if (obj->energy < 4) {
                         actor_playSound(0x499, obj);
                     }
@@ -1012,6 +1031,9 @@ void actor_updatePlayer(Actor *actor) {
     f32 pushAccel;
     f32 floorY;
     f32 snapRange;
+#if VERSION == VERSION_EU
+    f32 prevYspd;
+#endif
 
     moveSpeed = 0.0f;
     pushAnim = 0;
@@ -1195,7 +1217,11 @@ void actor_updatePlayer(Actor *actor) {
                 lean = scratch;
                 if ((gIsMultiplayer != 0) && ((actor->character_type == MODEL_WEASEL_PATTERNED_SHIRT) || (actor->character_type == MODEL_SHC_SOLDIER_VARIANT)) && ((mode == 0x18) || (mode == 0x41) || (mode == 0x23) || (mode == 0x24)) && (gCurrentPad->button & 0x2000) && ((actor->mv->rayHit.hitType == 3) || (actor->mv->rayHit.hitType == 2))) {
                     chance = 0;
+#if VERSION == VERSION_EU
+                    if (actor->mv->aimTargetTimer < 0x32) {
+#else
                     if (actor->mv->aimTargetTimer < 0x3C) {
+#endif
                         chance = 0x30;
                     }
                     if (sound_isActorSound1Playing(actor) == 0) {
@@ -1218,7 +1244,11 @@ void actor_updatePlayer(Actor *actor) {
                             }
                         }
                     }
+#if VERSION == VERSION_EU
+                    actor->mv->aimTargetTimer = 0x64;
+#else
                     actor->mv->aimTargetTimer = 0x78;
+#endif
                 }
                 if (actor->mv->aimTargetTimer != 0) {
                     if (gFrameTicks < actor->mv->aimTargetTimer) {
@@ -1916,6 +1946,9 @@ void actor_updatePlayer(Actor *actor) {
                     }
                     if (carry != 0) {
                         pushAccel = 0.5f;
+#if VERSION == VERSION_EU
+                        nudgeX *= 1.2f; /* 60/50, presumably for PAL's 50 Hz */
+#endif
                         actor_splitVelocity(actor->angle, nudgeX, 0.0f, &nudgeX, &nudgeZ, &nudgeY);
                         actor->xpos += ((((movement_obj[gPushedActorIndex].xpos - nudgeX) + movement_obj[gPushedActorIndex].unkBC) - actor->xpos) * follow);
                         actor->zpos += ((((movement_obj[gPushedActorIndex].zpos - nudgeZ) + movement_obj[gPushedActorIndex].unk148) - actor->zpos) * follow);
@@ -1966,6 +1999,9 @@ void actor_updatePlayer(Actor *actor) {
             snapRange = 15.0f;
         }
         if ((actor->noshove & 4) && (actor->mv->side <= 0) && (actor->mv->grabState == 0) && (actor->ledgeState == 0) && (actor->attach_char == 0) && ((actor->mv->bot == 0) || (actor->xpos != actor->old_xpos) || (actor->ypos != actor->old_ypos) || (actor->zpos != actor->old_zpos))) {
+#if VERSION == VERSION_EU
+            prevYspd = actor->yspd;
+#endif
             if (actor->noshove & 0x08000000) {
                 D_800CBDD3 = 1;
             }
@@ -1975,6 +2011,13 @@ void actor_updatePlayer(Actor *actor) {
             collision_resolveActorWalls(actor->old_xpos, actor->old_ypos, actor->old_zpos, actor, 1, 1);
             D_800CBDD4 = 0;
             D_800CBDD3 = 0;
+#if VERSION == VERSION_EU
+            if (actor->stunned != 0 && actor->yspd == 0.0f && prevYspd < 0.0f && prevYspd > -20.0f) {
+                typedef s32 padA; // matching: a scope with a declaration (-g3) keeps the store before the branch
+                                  // over the else (as1 fills its delay slot from the target); a block-local prevYspd moves its slot, 0xBC to 0x98
+                actor->yspd = prevYspd;
+            }
+#endif
         } else {
             gLedgeHeight1 = gLedgeHeight2 = -32768.0f;
         }
@@ -3186,7 +3229,11 @@ s32 actor_handleDeath(Actor *obj) {
         if (flags & 2) {
             obj->type = ACTOR_TYPE_SINK_AWAY;
         } else if (flags & 0x80) {
+#if VERSION == VERSION_EU
+            actor_freezeUntilRemoval(obj, 1000); /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
             actor_freezeUntilRemoval(obj, 1200);
+#endif
         } else if (flags & 1) {
             actor_fadeOutAndRemove(obj);
         } else if (flags & 0x40) {
@@ -3461,7 +3508,11 @@ void actor_updateProjectile(Actor *obj) {
         case 9:
         case 10:
         case 13:
+#if VERSION == VERSION_EU
+            if (obj->unkA8 < 25) { /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
             if (obj->unkA8 < 30) {
+#endif
                 obj->unkA8 += gFrameTicks;
             } else if (sound_isActorSound2Playing(obj) == 0) {
                 sound_playActorSound2((math_random() % 3U) + 0x2EE, obj, 30000, 500, 1000);
@@ -3850,7 +3901,11 @@ void actor_updateCharacterSpecials(Actor *obj) {
             mp_addZone(obj->xpos, obj->ypos, obj->zpos, 900.0f);
         }
         if (gFrameTicks < obj->taskint[0]) {
+#if VERSION == VERSION_EU
+            if ((obj->taskint[0] >= 100) && (obj->taskint[0] < (gFrameTicks + 100))) { /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
             if ((obj->taskint[0] >= 120) && (obj->taskint[0] < (gFrameTicks + 120))) {
+#endif
                 sound_playActorSound2(0x3A1, obj, 0x7D00, 500, 1000);
             }
             obj->taskint[0] -= gFrameTicks;

@@ -240,6 +240,12 @@ builds byte-identically from the first day:
   differs. A layout difference goes in the struct definition, never in the code that uses the struct.
 - **Each `#if` is a real difference** between two builds of Rare's source. It needs no `matching:`
   comment, but say what differs when that is not obvious.
+- **Residue devices.** Try natural C first, then the permuter. After that, the last residue of an object
+  for another version may use a device class that US code already has: an unused pad local, a scope block,
+  a same-line form or a statement order. Give each device a `matching:` comment that says what it forces.
+  A clear fake (a dummy assignment, a no-op expression, an unused label, `if (0) {}`, `volatile`) needs the
+  maintainer's approval. Each wave raises the limits in one pull request that lists its devices. That pull
+  request is merged before the changes that use the devices.
 - **The not-yet-matched list.** `conker/unmatched.<v>.txt` lists the objects (yaml names, one per line,
   sorted) whose shared source does not build that version's bytes yet. The build takes those objects,
   with their `.data`, `.rodata` and `.bss`, from that version's ROM asm (`tools/unmatched.py`). An object

@@ -17,6 +17,7 @@ static s32 gIdleTune;
 #include "conker/save.h"
 #include "conker/sound.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /*
  * Idle animations: while an actor stands still it plays short "sequences" (lists of frames
@@ -352,7 +353,11 @@ void anim_pickIdleSequence(void) {
         gIdleRequestFlags = 0;
     } else if (gCurrentActor->mv->idle.delay != 0 && gCurrentActor->mv->rt_context_b == CONTEXT_B_NONE) {
         seq = 0xB;
+#if VERSION == VERSION_EU
+        if (idle->timer >= 101) { /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
         if (idle->timer >= 121) {
+#endif
             gCurrentActor->mv->idle.delay = 0;
             idle->timer = 0;
             idle->phase = 0;
@@ -457,14 +462,25 @@ s32 anim_randomIdleDelay(s32 phase) {
     s32 base;
     u32 range;
 
+    /* EU's times are 5/6 of US (except the last range), presumably for PAL's 50 Hz */
     if (phase == 0) {
+#if VERSION == VERSION_EU
+        base = 150;
+        range = 50;
+#else
         base = 180;
         range = 60;
+#endif
     } else if (level == LEVEL_W1_ROCK_SOLID) {
         return 0;
     } else if (phase == 1) {
+#if VERSION == VERSION_EU
+        base = 50;
+        range = 50;
+#else
         base = 60;
         range = 60;
+#endif
     } else {
         base = 0;
         range = 30;
@@ -752,11 +768,26 @@ void anim_applyIdleFrameFlags(Actor *actor) {
     }
 
     if (flags & 0x10) {
+#if VERSION == VERSION_EU
+        /* EU rescales the level from 5462..32768 and clamps it at 0, and stops one frame short of the end */
+        typedef s32 padA; // matching: a scope with a declaration (-g3) makes as1 schedule the reload of `actor`
+                          // and the 0.0f first; a block-local intensity does too, but adds a slot (spills +4)
+
+        intensity = gMusicEventLevels[gLastMarkerChannel][0];
+        intensity -= 5462.0f;
+        intensity *= 1.2f;
+        if (intensity < 0.0f) {
+            intensity = 0.0f;
+        }
+        sound = actor->anim;
+        sound->frame[0] = ((sound->numFrames[0] - 1.0f) * (32768.0f - intensity)) / 32768.0f;
+#else
         intensity = gMusicEventLevels[gLastMarkerChannel][0];
         if (intensity >= 0.0f) {
             sound = actor->anim;
             sound->frame[0] = (sound->numFrames[0] * (32768.0f - intensity)) / 32768.0f;
         }
+#endif
     }
 
     prev = idle->frameFlags;
