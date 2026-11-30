@@ -183,7 +183,11 @@ s32 script_miscQuery(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
         return gSettings[cmd->a[0].w];
     case MISC_QUERY_MP_TEAM_KILLS:
         return mp_getTeamKills(cmd->a[0].w);
+#if VERSION == VERSION_EU
+    case 22: /* EU's number of the spring-value query (US MISC_QUERY_SPRING_VALUE, 20): EU's 20 is below */
+#else
     case MISC_QUERY_SPRING_VALUE:
+#endif
     case 21:
         return gScriptSpringValues[cmd->a[0].w] * 65536.0f;
     case MISC_QUERY_OBJECT_XZ: {
