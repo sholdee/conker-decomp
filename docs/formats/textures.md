@@ -299,7 +299,7 @@ a prototype or the structure of the file decides. Conflicting: entries whose dec
 | US | 3117 | 218 | 34 | 425 | 447 | 2526 | 493 | 4 | 496 | 44 | the only version with load proofs |
 | EU | 3117 | 218 | 34 | 425 | 449 | 2526 | 0 | 381 | 612 | 44 |  |
 | debug | 3123 | 216 | 34 | 425 | 444 | 2526 | 0 | 392 | 648 | 44 | `CODE_BINDS` models one lower in bank 9. No `gPartSets` (no part-set readings) |
-| ECTS | 3152 | 197 | 48 | 483 | 338 | 2520 | 0 | 454 | 1235 | 47 | banks mean other things, and all are scanned for display lists. No `gPartSets` |
+| ECTS | 3152 | 208 | 37 | 483 | 338 | 2520 | 0 | 454 | 1235 | 47 | banks mean other things, and all are scanned for display lists. No `gPartSets`. The cutscene eye codes (`named.ts`) read the ECTS cutscene files that explorer-3 decodes, so 11 texture-table segments are `dl-runtime` |
 
 `npm run coverage` gives the share of the unpacked texture bytes that count as covered: US 92.15%, EU 86.02%,
 debug 85.46%, ECTS 80.99%. Before the evidence modules the shares were 85.88%, 85.88%, 85.34% and 80.83%.
