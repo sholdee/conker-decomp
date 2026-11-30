@@ -35,7 +35,6 @@ game/Effects/Trail/SurfaceTrail/surfacetrail
 game/Effects/TumblingPiece/tumblingpiece
 game/Env/Sky/sky
 game/Event/TimedEvent/timedevent
-game/Face/ScriptedExpression/scriptedexpression
 game/Game/MainLoop/mainloop
 game/Hud/HudOverlay/hudoverlay
 game/Hud/PlayerOverlay/playeroverlay
