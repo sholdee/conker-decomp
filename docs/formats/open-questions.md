@@ -24,7 +24,7 @@ Ranked by what they change in the explorer's correctness or coverage.
 | # | item | class | effect |
 |---|---|---|---|
 | 1 | [Guessed textures](#t1-the-guessed-textures) | d | 496 US texture files (6.4%) are shown with a guessed format and count as not covered |
-| 2 | [Level lights that the zone table does not give](#r1-level-lights) | d, c | level scenes are 10 to 22 (of 255) away from the game's frames in two of the three fidelity scenes |
+| 2 | [Level lights that effects make at random, and the callbacks not ported](#r1-level-lights) | e, d, c | the level views of `L47` are still 8.6 to 9.6 (of 255) away from the game's frames, against 3.5 to 3.7 with the frame's own lights |
 | 3 | [EU tick rate](#c1-eu-tick-rate) | d | every EU cutscene time, subtitle export and playback may be 1.2 times too short |
 | 4 | [Clips with another bone count](#a1-clips-with-another-bone-count) | d | 31 US and EU anim table entries, 3 props and the debug boxes are skipped or stand in the bind pose |
 | 5 | [Cutscene camera and actor conventions](#c2-cutscene-conventions) | c | roll sign, actor facing, subtitle box and ticks per frame of the playback are not checked |
@@ -99,16 +99,38 @@ Next: find the effect that draws entry 62 and log its load: a probe on `sprite_l
 ## Rendering
 
 ### R1. Level lights
-**(d)** about 2 days, then **(c)**. The level view gives every vertex all the level's world lights; the game gives a
-mesh and each object the ten nearest to the camera's target (`light_pickLights`). Light callbacks
-(`levellights.c:light_runCallback`: flicker, pulse) are not run, script-switched lights are not made, and some point
-lights are not in the zone table at all: three white lights of radius 12 in `LEVEL_W2_LAB`, and in
-`LEVEL_W2_OUTSIDE_MOLEHOLE` a moving white light of radius 79-88 and two of colour 255, 232, 178, radius 7
-([gfx-ucode.md](gfx-ucode.md), [runtime.md](runtime.md), `tools/fidelity/README.md`, "What is left").
-Next: port the ten-nearest pick and `light_runCallback` (read the callbacks first). For the missing lights, find
-their maker: `light_allocPointLight` is the allocator (`light.h`; `light_createPointLight`, `func_1515D5AC` and
-the `light_create*` effects call it). Probe `light_createPointLight` and `func_1515D5AC` at entry, tag `u902`, values
-`dyn_caller(); radius; r; g`, in `L` runs of the two levels.
+Mostly answered. The ten-nearest pick (`light_pickLights`), the light callbacks (`levellights.c:light_runCallback`:
+pulse, jitter, flicker, cycle, lightning, flash, colour animation follow) and the lab's sway lights
+(`level_setupLab`) are ported and run on the level clock; the world objects take the world pick, each actor its own
+pick, and the cutscene stage picks per actor ([runtime.md](runtime.md), "Lights"). The port takes the same ten lights
+as the game in all 16 level captures of `tools/fidelity`. The level views went from 19.9 to 9.6 in `L47-level` and
+from 19.1 to 8.6 in `L47-orbit` (`tools/fidelity/README.md`, "Run-time lights"). What is left:
+
+- **(e)** Lights that effects make at random: in `LEVEL_W2_OUTSIDE_MOLEHOLE` the ground flashes of zone type 21
+  (colour 255, 232, 178, radius 7) and the flak bursts of the type-19 zones (white, radius 70 to 100, 8 to 20
+  frames); the gameplay lights (attachments, weapons, particles, the multiplayer player marker, cutscene tracks).
+  And the ported effects draw from the game's random generator, but not at the moments of a captured session: a
+  jitter or flicker light can be in another phase (`L47-level`: its flicker light is dark in the view at the
+  capture's frame and at its peak in the game's). A view cannot match one session's random moments; the evidence
+  is the `view` rows of `L4`, `L47` and `L54` (too dark by 1 to 9: `tools/fidelity/README.md`, "What is left").
+- **(d)** Callbacks not ported: 7 (hangs under world object 249), 17-19, 51-54 (lamp particles, swinging lamps),
+  73-75 and 80-85 (swing with a world object). 48 of the 204 US zone lights with a callback run no ported effect
+  (these and the callbacks without an update, which an event starts).
+  Also `level_setupThroneRoom`, `level_setupHarbour`, the disco ball zone (type 22), light events (switches,
+  flashes: event 0x33) and the floor material's ambient dimming (`light_getAmbientAt` arg5). About a day for the
+  swinging ones, which need the world objects' sway.
+- **(c)** The order of the light effects and the model particles' updates within a frame: the lab lights read the
+  sway the model has then. The viewer updates the model first. Next: a `tools/dyntrace` `L` run of `LEVEL_W2_LAB`
+  with entry probes on `effect_placeSwayLight` and `effect_updateSway` (tag `u903`, value `dyn_caller()`) gives
+  the order.
+- **(d)** An actor's directional light comes from the game's own camera (`light_easePlayerLight` reads
+  `Camera.CameraPitch` and `TrueCameraAngle`, eased 3 % a frame); the capture code does not move that camera, so
+  the fidelity `level` variant of the actor scenes, which takes the capture's camera, has another direction. With
+  the capture's direction the `level` lights give the numbers of `state` (`L4-conker` 2.76). Next: read the two
+  fields from the RAM copy in `scripts/fidelity/scenes.ts`. About 2 hours.
+- **(e)** In the orbit captures `L1` and `L4` the port takes the same ten lights in another order (the capture code
+  sets the camera inside `camera_buildViewMatrix`, so the game's pick probably reads `Camera.eye` and `target`).
+  The microcode sums the lights, so the order changes nothing in the picture.
 
 - **(d)** The level mesh is not zone-culled: `gfx_copyLevelDlCulled` copies only the list-0 triangles of the leaves the
   camera's leaf can see (`gShadowFaceFlags`); the view draws list 0 whole. Objects are zone-culled exactly

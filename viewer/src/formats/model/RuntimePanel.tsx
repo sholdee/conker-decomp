@@ -3,7 +3,7 @@
 
 import { withExpression, type ModelRuntime, type RuntimeState } from '../../runtime/model.ts';
 import type { RuntimeFrame } from '../../runtime/model.ts';
-import { worldPointLights } from '../../runtime/lights.ts';
+import { lightDrivers } from '../../runtime/pointlights.ts';
 
 import type { LightMode } from './applyframe.ts';
 export type { LightMode };
@@ -146,15 +146,37 @@ export function RuntimePanel(props: {
         </select>
       </label>
       {rt.draw === 'level' && rt.lights.points.length > 0 && (
-        <label
-          class="mv-row"
-          title="The level's point lights that are on at its start (light zones of type 9). The game gives the level mesh the ten nearest to the camera's target; here every vertex gets all of them. Their callbacks (flicker, pulse) are not run."
-        >
-          <input type="checkbox" checked={s.pointLights} disabled={props.lightMode !== 'game'} onChange={() => set({ ...s, pointLights: !s.pointLights })} />
-          <span class="lbl">
-            Point lights ({worldPointLights(rt.lights).length} of the level's {rt.lights.points.length})
-          </span>
-        </label>
+        <>
+          <label
+            class="mv-row"
+            title="The level's point lights: the light zones (type 9) and the lights of the level setup routine. The game gives the level mesh the ten nearest to the point 1000 units ahead of the camera (light_pickLights); they follow the camera. Their callbacks (flicker, pulse, jitter) run on the level clock: press Play."
+          >
+            <input type="checkbox" checked={s.pointLights} disabled={props.lightMode !== 'game'} onChange={() => set({ ...s, pointLights: !s.pointLights })} />
+            <span class="lbl">
+              Point lights ({frame.lights.picked?.length ?? frame.lights.points.length} of {rt.lights.points.length})
+            </span>
+            <span class="meta">
+              frame {s.frame} · {(s.frame / 30).toFixed(1)} s
+            </span>
+          </label>
+          <details>
+            <summary class="fine">The lights and what drives them</summary>
+            <ul class="fine">
+              {lightDrivers(rt.lights).map((d, i) => {
+                const p = rt.lights.points[i];
+                const l = s.lights?.lights[i];
+                return (
+                  <li key={i} title={d.note}>
+                    {frame.lights.picked?.includes(i) ? 'picked · ' : ''}
+                    {p.source}: radius {l?.radius ?? p.radius} (made with {p.radius}), colour {(l?.colour ?? p.colour).join(', ')}, mask {p.mask}
+                    {(l?.disabled ?? p.disabled) ? ', off' : ''} · {d.fn}: {d.status}
+                    {d.note ? ` (${d.note})` : ''}
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        </>
       )}
       <p class="fine">
         prim {Object.values(frame.colours.prim).join(', ')} · env {Object.values(frame.colours.env).join(', ')} · fog {Object.values(frame.colours.fog).join(', ')} · ambient{' '}

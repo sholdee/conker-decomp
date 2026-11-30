@@ -48,6 +48,7 @@ export const levelSceneBackdrop: LevelBackdropProvider = {
         content.drawBackground(r, cam, true, background);
       },
       lights: levelLights(v),
+      actorLights: (pos, maxLights) => content.actorLightsAt(pos, maxLights),
       problems,
       note: `the assembled level (${req.assetId}): its meshes, ${drawn} placed objects, sky ${v.sky?.modeName ?? 'none'}${characters ? ', and its characters (with their part sets) while command 8 shows them' : ''}`,
       dispose: () => content.dispose(),

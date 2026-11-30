@@ -166,12 +166,13 @@ To add a scene, add its captures to a run and add a scene entry. The runs of the
 
 ## How to read the numbers
 
-Each scene is rendered in four variants:
+Each scene is rendered in four variants (an actor scene in five):
 
 | Variant | The explorer render uses |
 | --- | --- |
-| `view` | what the view shows when you open the asset: its default run-time state. For a character, the bone matrices of the capture are used in every variant, because the bind pose of the view does not line up with anything |
-| `state` | the state that the capture's display list gave the RSP: the ambient, directional and point lights, the prim, env and fog colours, the fog range, the render mode table, for an actor the geometry mode bits `G_LIGHTING` and 0x400000, and for a level the level clock (the texture scrolls at the capture's time) |
+| `view` | what the view shows: its run-time state, with the view's clock at the capture's game frame count (`gameFrame` of `captures.json`: light effects, level texture binds, texture scrolls at two ticks a frame; `FIDELITY_VIEW_CLOCK=0` renders the state at the level start instead) and the capture's camera (the level view picks its point lights from the camera). For a character, the bone matrices of the capture are used in every variant, because the bind pose of the view does not line up with anything |
+| `level` (actor scenes) | the model lit as the assembled level lights the level's placement of that character type nearest to the captured actor (the player's placement for the player): the level's actor colours, the directional light from the camera, the point lights `light_pickLights` gives that placement (`viewer/src/formats/level/lights3d.ts`), at the capture's clock |
+| `state` | the state that the capture's display list gave the RSP: the ambient, directional and point lights, the prim, env and fog colours, the fog range, the render mode table, for an actor the geometry mode bits `G_LIGHTING` and 0x400000, and for a level the level clock: the run-time state stepped to the capture's game frame count, with the texture scrolls at the tick count that gives the frame's tile sizes ("The rasterizer", item 11) |
 | `state-bilinear`, `state-nearest` | the same with plain bilinear or nearest texture sampling instead of the N64's three-point filter |
 
 The explorer renders at 4 times the frame size and the script averages each 4 by 4 block. The regions:
@@ -374,6 +375,59 @@ change, the view is as close as the capture's own state (`L4-level` 2.88). Item 
 what the other scenes lack. The `view` column of the actor scenes did not move: the model view has no
 place in a level.
 
+### Run-time lights
+
+`viewer/src/runtime/pointlights.ts` ports `light_pickLights` and the light callbacks (`docs/formats/runtime.md`,
+"Lights"). On the 16 level captures the port takes the same ten lights as the game (read from `gPointLights` in the
+RAM copy, with the camera of the view matrix). The table has the `interior` `mae` of the captures of 2026-11-29, before
+(the renderer before the fixes of "The rasterizer") and after, from the same captures; `state` did not move in any
+scene.
+
+| Scene | before `view` | after `view` | `view` at clock 0 | `state` |
+| --- | --- | --- | --- | --- |
+| `L47-level` | 19.64 | 9.30 | 17.35 | 3.73 |
+| `L47-orbit` | 18.80 | 8.39 | 16.67 | 3.61 |
+| `L54-level` | 5.44 | 5.18 | 10.75 | 3.02 |
+| `L54-orbit` | 7.35 | 4.28 | 13.29 | 3.45 |
+| `L1-level` | 3.82 | 4.16 | 6.95 | 3.03 |
+| `L1-orbit` | 3.94 | 3.11 | 4.28 | 3.11 |
+| `L4-level` | 3.99 | 3.99 | | 3.59 |
+| `L4-orbit` | 4.55 | 4.55 | | 3.08 |
+| `L39-level` | 5.75 | 5.64 | 5.75 | 5.75 |
+| `L39-orbit` | 5.34 | 5.39 | 5.34 | 5.34 |
+
+The jitter lights start at radius 127 and settle in about a second, so the level start ("clock 0") is far brighter
+than a frame later on. `L1-level` is worse after because one of its four jitter lights is in a high excursion (52
+in the view, 28 in the game) at that frame. `L39` moves by its texture scrolls, which the clock now advances.
+
+The actor scenes, `level` variant (the `view` rows did not change): `L4-conker` 19.87 (view 77.90), `L54-conker`
+22.39 (44.77), `L1-conker` 18.90 (40.80), `L1-actor1` 41.96 (70.48), `L12-actor1` 14.07 (22.99), `L12-actor2` 29.15
+(31.14), `L12-actor3` 26.44 (30.69), `L6-conker` 23.63 (25.22). The directional light makes most of the rest (item 1
+of "What is left").
+
+With the rasterizer ("The rasterizer", items 9 to 12) the `state` rows are those of that section (mean 3.30) and the
+`view` mean of the 25 scenes is 20.84 (21.70 with the rasterizer alone, 21.72 with the lights alone). The `state`
+render steps the run-time state to the capture's game frame count and takes the texture scrolls at the tick count
+that the frame's tile sizes give; the `view` render has the scrolls at two ticks a frame. The level scenes, `view`:
+
+| Scene | rasterizer alone | lights alone | both | `state` |
+| --- | --- | --- | --- | --- |
+| `L47-level` | 19.91 | 9.30 | 9.55 | 3.66 |
+| `L47-orbit` | 19.06 | 8.39 | 8.59 | 3.52 |
+| `L54-level` | 4.21 | 5.18 | 6.34 | 2.69 |
+| `L54-orbit` | 5.52 | 4.28 | 3.96 | 2.78 |
+| `L1-level` | 4.13 | 4.16 | 3.86 | 2.93 |
+| `L1-orbit` | 4.05 | 3.11 | 2.96 | 2.96 |
+| `L4-level` | 4.77 | 3.99 | 4.77 | 3.10 |
+| `L4-orbit` | 4.75 | 4.55 | 4.75 | 2.98 |
+| `L39-level` | 5.33 | 5.64 | 5.22 | 2.96 |
+| `L39-orbit` | 3.99 | 5.39 | 4.04 | 2.94 |
+
+The rows where both are worse than one alone (`L4`, `L47`, `L54-level`) are views that are too dark (item 1 of
+"What is left"); the rasterizer took out a brightness that hid a part of it. The actor scenes, `level` variant, with
+both: each 0.05 to 0.7 better than with the lights alone (`L12-actor1` 14.07 to 13.75, `L4-conker` 19.87 to
+19.31), mean of the nine 32.94 (33.47).
+
 ### What the tool found, and what is fixed
 
 Each fix is in the renderer. The numbers are the `state` render of the scenes that show the fix most.
@@ -548,20 +602,22 @@ others 3.78.
 
 ### What is left, most visible first
 
-1. The views do not have the lights that change or appear at run time (lighting, run-time state). The
-   level view has the point lights of the level's zone table that are on at level start
-   (`viewer/src/runtime/lights.ts:worldPointLights`). Evidence, `view` against `state`: `L47-level` 19.91
-   against 3.66, `L47-orbit` 19.06 against 3.52, `L54-orbit` 5.52 against 2.78, `L4-level` 4.77 against
-   3.10, `L4-orbit` 4.75 against 2.98, `L54-level` 4.21 against 2.69, `L1-level` 4.13 against 2.93. The
-   frames of these scenes have
-   lights that no zone makes, and zone lights whose callback changed the radius (see the facts above; in
-   `LEVEL_W5_BANK` three zone lights of radius 24, 24 and 28 have 20, 1 and 3 in the frame). The frame
-   of `L4-orbit` has the white light of radius 88. A fix needs a port of `light_runCallback` and of the
-   code that makes the other lights. The view also gives the mesh every light of the level; the game
-   gives it the ten nearest to the camera's target.
-   The model view of a character has no point lights at all, and it shows the character in no place:
-   every actor scene, 22 to 107 in `view` against 2.4 to 4.1 in `state`. The game picks lights for each
-   actor (`light_pickLights`) and gives it a directional light that follows the camera.
+1. The views do not have the lights that effects make at random (lighting, run-time state). Since the run-time
+   lights ("Run-time lights") the views pick their point lights as the game does and run the light
+   callbacks; what is left: in `LEVEL_W2_OUTSIDE_MOLEHOLE` the ground flashes of zone 24 (type 21, colour 255, 232,
+   178, radius 7) and the flak bursts of the type-19 zones (white, radius 70 to 100, 8 to 20 frames), both random
+   (`docs/formats/runtime.md`, "Lights no zone makes"): `L4-orbit` 4.75 against 2.98 in `state`, `L4-level` 4.77
+   against 3.10. The effects that are ported draw from the game's random generator, but not at the moments of the
+   captured session: a jitter or flicker light can be in another phase (`L47-level` 9.55 against 3.66, with its
+   flicker light dark in the view at that frame and at its peak in the game's; `L54-level` 6.34 against 2.69). All
+   these `view` rows are too dark (bias -2 to -9), and the rasterizer's fixes, which took a brightness of +0.3 to
+   +2.9 out of the renderer, made them darker still: with `--clip 0 --rdp-math 0` they are at the numbers of
+   "Run-time lights" (`L4-level` 3.99, `L47-level` 9.29, `L54-level` 5.17). The actor scenes: with the camera of the
+   capture, the directional light of the `level` variant comes from that camera; in the game it comes from the
+   game's own camera, which the capture code does not move (`light_easePlayerLight` reads `Camera.CameraPitch` and
+   `TrueCameraAngle`). With the capture's direction the `level` lights give 2.76 in `L4-conker`, 3.18 in
+   `L1-actor1` and 3.73 in `L12-actor1`, the numbers of `state`. The model view itself has no place in a level:
+   its `view` rows stay at 22 to 107. Open items: `docs/formats/open-questions.md`, R1.
 2. Objects and actors are not in the level geometry view (missing objects). Evidence: `otherLayers` is 5 %
    to 75 % of the frame. The assembled level view will cover this.
 3. The `state` render of an actor does not take the eye and expression textures of the capture (run-time

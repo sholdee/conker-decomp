@@ -448,8 +448,12 @@ It runs when the ROM is there (and in CI needs the built module).
 ## Limits and open questions
 
 - The stop address, the vertex buffer address and its layout are those of these eight microcodes.
-- The open questions (level lights, local zones for actors, fog, the clipper and the other commands not compared,
-  microcodes A, B and C) are in [open-questions.md](open-questions.md#rendering).
+- The run-time lights (which lights a draw gets, `light_pickLights`, and what the light callbacks do to them) are
+  in [runtime.md](runtime.md), "Lights": the viewer picks them from its camera and runs the callbacks on the level
+  clock. The assembled level and the cutscene stage pick an actor's lights per actor; the model view has no level
+  around a character and shows the default.
+- The open questions (the lights that effects make at random, local zones for actors, fog, the commands not
+  compared, microcodes A, B and C) are in [open-questions.md](open-questions.md#rendering).
 
 ## Rename candidates for the C
 

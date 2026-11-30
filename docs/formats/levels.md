@@ -93,8 +93,10 @@ bank 0x0C entry 2 list (the "grouped" objects). The scene has one entry per reco
 - **Behaviour.** `behavior.index` selects a row of `gObjectBehaviors`
   (`src/game/Level/ObjectTables/objecttables.c`). `scripts/gen.ts` copies the handler names into
   `viewer/src/gen/levelscene.ts`. The behaviours do not run: every object stays where its record puts it.
-- **Lights and colours.** World objects get the level's ambient colour and no directional light
-  (`light_pickLights` without flag 2), and the world object colours of [runtime.md](runtime.md).
+- **Lights and colours.** World objects get the level's ambient colour, no directional light (`light_pickLights`
+  without flag 2) and the ten point lights of the world pick, which the level meshes get too (`gfx_drawObjectList`
+  re-emits it). The pick follows the view's camera and the level clock (`viewer/src/formats/level/lights3d.ts`,
+  [runtime.md](runtime.md), "Lights"). Colours: the world object colours of runtime.md.
 
 Not shown: the empty effect hooks of `effectFlags` bits 0, 4 and 5 (`prop_emptyDrawEffect*` draw nothing), the
 scrolled tile sizes of `effectFlags` bit 0x200, and the alpha fades of `gfx_buildDrawLists` (the last 200 units before
@@ -145,8 +147,11 @@ model (`drawtype` 3): the scene lists the record but has nothing to draw.
   from it. The spawn point that the game uses depends on how the level is entered. Other player types (from
   `player_getStat(i, 1)` in multiplayer) set other models, and types 37 and 38 set the scale to 0.6. The scene
   always shows player type 0.
-- **Lights.** Actors get `light_pickLights`'s ambient and directional colours from the level's light zones, with the
-  directional light along the camera, as in the model view.
+- **Lights.** Actors get `light_pickLights`'s ambient and directional colours from the level's light zones, the
+  directional light from the camera, and their own point lights: the `Actor.maxLights - 1` nearest to the placement
+  (`maxLights` from the spawn record; 0: 5 for player 0, 3 for the others), of the lights the world pick took this
+  frame or whose mask has no bit 0. The instances of a type share their materials, so each sets its lights before it
+  draws (`onBeforeRender`); a character's parts take its lights.
 
 Not shown: the behaviours (`intelwalk`), and the spawn paths' movement. The spawn paths are an overlay.
 

@@ -77,7 +77,7 @@ for (const job of jobs) {
     const r = (await page.evaluate((s) => window.fidelity.render(s), { ...spec, pixelOffset: offset, minLevel, clip, rdpMath } as SceneSpec)) as SceneResult;
     rendered.set(`${job.def.id}/${name}`, { color: fromRgba(bytes(r.color), spec.width * ss, spec.height * ss), ids: bytes(r.ids), materials: r.materials });
     for (const w of r.warnings) console.error(`${job.def.id}/${name}: ${w}`);
-    console.error(`rendered ${job.def.id}/${name} in ${Date.now() - t0} ms${r.clockTicks !== undefined ? ` (level clock ${r.clockTicks} ticks, counted ${spec.clock?.ticks})` : ''}`);
+    console.error(`rendered ${job.def.id}/${name} in ${Date.now() - t0} ms${r.clockTicks !== undefined ? ` (texture scrolls at ${r.clockTicks} ticks, counted ${(spec.clock?.frames ?? 0) * 2})` : ''}`);
   }
 }
 await browser.close();

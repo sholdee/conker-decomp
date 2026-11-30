@@ -8,6 +8,8 @@
 // zones (types 15, 24) depend on where the camera or the object is; the viewer leaves them out.
 
 import { u32 } from '../core/bytes.ts';
+import { createCallbackFx, labLights, type LightFxInfo } from './pointlights.ts';
+import { GameRandom } from './random.ts';
 
 export type Rgb = [number, number, number];
 
@@ -28,8 +30,16 @@ export interface LevelPointLight {
   mask: number;
   /** PointLight.disabled: the level starts with the light off (a script or callback turns it on). */
   disabled: boolean;
-  /** Not 0: light_runCallback gives the light a behaviour (flicker, pulse, ...), not ported. */
+  /** Not 0: light_runCallback gives the light a behaviour (flicker, pulse, ...): runtime/pointlights.ts. */
   callback: number;
+  /** PointLight.group (the zone's data3 >> 16): light_setGroupDisabled switches the lights of a group. */
+  group?: number;
+  /** What makes the light: `zone <n>` or the setup routine. */
+  source: string;
+  /** level_setupLab: the light hangs under the model at `pivot` and sways with it (runtime/pointlights.ts). */
+  sway?: { pivot: [number, number, number] };
+  /** What the callback or the setup routine does to the light, and whether the viewer runs it. */
+  driver?: LightFxInfo;
 }
 
 /** The global light state the level zones set at level start. */
@@ -64,9 +74,9 @@ const ZONE_TYPE_LIGHT_DIRECTIONAL = 0x10;
  * LIGHT_DIRECTIONAL zone the directional light. Ambient actions (data3) are not run.
  * src: include/structs.h:TriggerZone (kind >> 2 is the zone type; data1 at 0x18, data2 at 0x1C)
  */
-export function levelLightSetup(zones: Uint8Array | undefined): LevelLightSetup {
+export function levelLightSetup(zones: Uint8Array | undefined, setupRoutine?: string): LevelLightSetup {
   const s = defaultLightSetup();
-  if (!zones) return s;
+  if (!zones) return withSetupLights(s, setupRoutine);
   const rgb = (w: number): Rgb => [w & 0xff, (w >>> 8) & 0xff, (w >>> 16) & 0xff];
   for (let o = 0; o + ZONE_SIZE <= zones.length; o += ZONE_SIZE) {
     const type = zones[o + 0x15] >> 2;
@@ -76,13 +86,18 @@ export function levelLightSetup(zones: Uint8Array | undefined): LevelLightSetup 
       // src: light_applyZone: func_1515D5AC(x, y, z, (data2 >> 8) & 0xFF, red, green, blue,
       //      (data1 >> 24) & 0x7F, (data1 >> 31) & 1, (data3 >> 16) & 0xFFFF); callback = data3 & 0xFFFF
       const s16 = (at: number) => ((zones[at] << 24) >> 16) | zones[at + 1];
+      const d3 = u32(zones, o + 0x20);
+      const callback = d3 & 0xffff;
       s.points.push({
         pos: [s16(o), s16(o + 2), s16(o + 4)],
         radius: (d2 >>> 8) & 0xff,
         colour: rgb(d1),
         mask: (d1 >>> 24) & 0x7f,
         disabled: d1 >>> 31 !== 0,
-        callback: u32(zones, o + 0x20) & 0xffff,
+        callback,
+        group: d3 >>> 16,
+        source: `zone ${o / ZONE_SIZE}`,
+        driver: callback ? createCallbackFx(callback, new GameRandom()).info : undefined,
       });
     } else if (type === ZONE_TYPE_LIGHT_CONTROL) {
       s.ambient = rgb(d1);
@@ -95,6 +110,15 @@ export function levelLightSetup(zones: Uint8Array | undefined): LevelLightSetup 
       s.from.push(`zone ${o / ZONE_SIZE}: LIGHT_DIRECTIONAL`);
     }
   }
+  return withSetupLights(s, setupRoutine);
+}
+
+/**
+ * The lights the level setup routine (LevelHeader.setupCallback, gLevelSetupFuncs) makes after the zones: only
+ * level_setupLab makes any. src: src/game/Game/LevelInit/levelinit.c:game_initLevelSubsystems
+ */
+function withSetupLights(s: LevelLightSetup, setupRoutine: string | undefined): LevelLightSetup {
+  if (setupRoutine === 'level_setupLab') s.points.push(...labLights());
   return s;
 }
 
@@ -127,8 +151,8 @@ export function actorLights(s: LevelLightSetup, actor: boolean): ActorLights {
 /**
  * The point lights the world pick can take: the ones for level meshes and world objects that are on
  * at level start. The game takes the 10 nearest to the point 1000 units in front of the camera
- * (gViewGfxLightMax is 11: ten point lights and the directional one); the viewer has no such camera
- * and gives every vertex all of them, which differs only where more than ten are in reach.
+ * (gViewGfxLightMax is 11: ten point lights and the directional one): runtime/pointlights.ts:worldPick,
+ * where a camera is known. Without one the viewer gives every vertex all of them.
  * src: src/game/View/Projection/projection.c:view_buildWorldDisplayList (light_pickLights with mask 1
  *      and flags 0x25), src/game/Audio/LevelMusic/levelmusic.c (gViewGfxLightMax = 0xB)
  */

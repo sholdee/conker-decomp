@@ -16,7 +16,8 @@ import type { ViewProps } from '../../ui/views.ts';
 import type { DecodedModel } from './common.ts';
 import { initialRuntimeState, runtimeFrame, stepRuntime, type ModelRuntime, type RuntimeFrame, type RuntimeState } from '../../runtime/model.ts';
 import { withRenderModeTable } from '../../runtime/rendermode.ts';
-import { applyRuntimeFrame } from './applyframe.ts';
+import { applyRuntimeFrame, pickCamera } from './applyframe.ts';
+import type { PickCamera } from '../../runtime/pointlights.ts';
 import { RuntimePanel, type LightMode } from './RuntimePanel.tsx';
 import { AnimList, AnimTransport, linkedAnim } from './AnimPlayer.tsx';
 import { PartsPanel } from './PartsPanel.tsx';
@@ -201,7 +202,16 @@ export default function ModelView(props: ViewProps<DecodedModel>) {
   const [playing, setPlaying] = useState(false);
   const [lightMode, setLightMode] = useState<LightMode>('game');
   const builtTable = useRef('');
-  const frame = useMemo(() => (rt && rs ? runtimeFrame(rt, rs) : undefined), [rt, rs]);
+  // A level file picks its point lights from the camera (light_pickLights: the ten nearest to the point 1000 units
+  // ahead of the eye), so the lights follow the camera.
+  const [pickCam, setPickCam] = useState<PickCamera | undefined>();
+  useEffect(() => {
+    if (!rig || rt?.draw !== 'level') return setPickCam(undefined);
+    const update = () => setPickCam(pickCamera(rig.camera));
+    update();
+    return rig.onChange(update);
+  }, [rig, rt]);
+  const frame = useMemo(() => (rt && rs ? runtimeFrame(rt, rs, { camera: pickCam }) : undefined), [rt, rs, pickCam]);
   const animated = !!rt && (rt.scrolls.some((t) => t.kind !== 'look') || !!rt.level || !!rt.face);
 
   // face_showEyeParts: the lady cogs show their eye state as parts 1-6.
