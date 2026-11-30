@@ -7,7 +7,9 @@
 //  - every call of the two is listed with its format (test/iconargs.ts printCalls). A constant format is parsed as
 //    the game parses it; every '#' found is the format "#", and its argument is evaluated over every path;
 //  - a load in an argument is bounded only by a reading of this ROM's code that this file repeats: gPauseConfirm
-//    (test/statewriters.ts finds every store to it). The other state is listed as open, with what was found.
+//    (test/statewriters.ts finds every store to it), the roster, the slot counter, and on ECTS the settings that the
+//    option menu shows as an icon (test/mipsrun.ts runs the ECTS code that stores them). The other state is listed as
+//    open, with what was found.
 // While a call is open, the census counts every record a u8 index reaches (protoIconIndexMax). Holds no game data:
 // addresses, instruction text and counts.
 
@@ -19,7 +21,8 @@ import { codeSpace } from '../src/formats/code/space.ts';
 import { ICON_INDEX_MAX, PROTO_CENSUS, protoIconIndexMax, type ProtoCensus, type ProtoId } from '../src/formats/texture/evidence/protocensus.ts';
 import { findHudIcons } from '../src/formats/texture/hudtex.ts';
 import { decode, formatInsn } from '../src/n64/mips.ts';
-import { deadCopyReader, defReader, liveReader, printCalls, valueReader, type IconLeaf, type PrintCall } from './iconargs.ts';
+import { deadCopyReader, defReader, liveReader, printCalls, valueReader, type CodeView, type IconLeaf, type PrintCall } from './iconargs.ts';
+import { Machine, clobberCall, floatToBits } from './mipsrun.ts';
 import { pairProto, type ProtoPairing } from './protopair.ts';
 import { explorer, hasRom } from './roms.ts';
 import { stateWriters, unexplainedEscapes, type StateAccess } from './statewriters.ts';
@@ -56,7 +59,7 @@ const SLOT_LOOP: Record<ProtoId, { call: number; read: number; zero: number; mov
  */
 const TALLY: Record<ProtoId, { calls: [number, number, number]; largest: number; indexMax: number }> = {
   debug: { calls: [52, 46, 6], largest: 88, indexMax: 254 },
-  ects: { calls: [33, 31, 2], largest: 51, indexMax: 254 },
+  ects: { calls: [33, 32, 1], largest: 51, indexMax: 254 },
 };
 
 /** The '#' calls that the interval reading leaves open and a test below reads apart: the call and its icons. */
@@ -68,11 +71,52 @@ const APART: Record<ProtoId, Record<number, [number, number]>> = {
 /** ECTS: the strings in .data that start with "#define", and the %hi/%lo pairs that build the address of one. */
 const ECTS_DEFINE_STRINGS = [23, 23];
 
+/**
+ * ECTS: the option menu (fn_151C88F0, which lines up with no US function) and what it reads. One loop walks the 22
+ * options: `kindLoad` loads the kind byte of the option's descriptor, and for a kind below -1 the call at `call`
+ * prints the icon gSettings[i] - kind, with the setting loaded at `settingLoad`. `valueIcons` are the options with
+ * such a kind and the kind; `kind` and `setting` are the hulls of the two loads (the tests below derive all four).
+ */
+const OPTION_MENU = {
+  fn: 0x151c88f0,
+  loop: 0x151c8cc8,
+  loopHead: 0x151c8d0c,
+  steps: 0x151c90c0,
+  stepsEnd: 0x151c9330,
+  kindLoad: 0x151c8d24,
+  settingLoad: 0x151c8e48,
+  call: 0x151c8e50,
+  settings: 0x800d0fa0,
+  defaults: 0x800771ec,
+  min: 0x80077204,
+  max: 0x8007721c,
+  descriptors: 0x800912e8,
+  advanceCases: 0x800916f0,
+  cursor: 0x800771cc,
+  scroll: 0x800771d0,
+  scrollSpeed: 0x800771d4,
+  menuPointer: 0x80077128,
+  menuState: 0x800d0ba8,
+  ticks: 0x800a6794,
+  valueIcons: [[9, -19], [20, -17], [21, -16]] as [number, number][],
+  kind: [-19, -16] as [number, number],
+  setting: [-1, 3] as [number, number],
+};
+
 /** The bounds of the loads that this file proves: gPauseConfirm is 0 or 1; a roster byte behind its sign branch is 0 to 3. */
 const leafBound = (v: ProtoId) => (leaf: IconLeaf): [number, number] | undefined => {
   if (leaf.addr === STATE[v].pauseConfirm && /\blb /.test(leaf.insn)) return [0, 1];
   if (STATE[v].rosterLoads.includes(leaf.at) && /\blb /.test(leaf.insn)) return [0, ROSTER_RANGE[1]];
+  // ECTS: the kind byte and the setting of the option menu's value icon (the two option menu tests below)
+  if (v === 'ects' && leaf.at === OPTION_MENU.kindLoad && /\blb /.test(leaf.insn)) return OPTION_MENU.kind;
+  if (v === 'ects' && leaf.at === OPTION_MENU.settingLoad && /\blb /.test(leaf.insn)) return OPTION_MENU.setting;
   return undefined;
+};
+
+/** The instruction text at an address of the init or the game code. */
+const textAt = (view: CodeView) => (a: number): string => {
+  const s = view.segs.find((x) => a >= x.base && a < x.base + x.code.length)!;
+  return formatInsn(decode(u32(s.code, a - s.base), a)).replace(/\s+/g, ' ');
 };
 
 for (const v of ['debug', 'ects'] as ProtoId[]) {
@@ -301,7 +345,9 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
         [0x150065d8, 'sb $a1, 0x10($a2)'],
       ]);
       // So the language is 0 unless a store of the game's own sets gSettings[10]. Besides the copies of defaults, the
-      // stores that can reach it are the option menu's steps of the selected setting (fn_151C88F0): not read yet.
+      // stores that can reach it are the option menu's steps of the setting under its cursor (fn_151C88F0). The
+      // tests of the option menu below show what those do, and that the cursor's option comes from a mask which the
+      // mode index picks: still open.
       const w = stateWriters(pp.view, { bytes: d, vram: dv }, { base: SETTINGS, size: 24 });
       const reach = w.stores.filter((x) => x.indexed || x.offsets.includes(10));
       expect(reach.filter((x) => !x.indexed)).toEqual([]);
@@ -452,6 +498,396 @@ for (const v of ['debug', 'ects'] as ProtoId[]) {
       // So $s1 is 0 at first and stays below the count: $s0 = $s1 + 1 is at most the count, and the loop goes on only
       // when it is not the count. The icon $s1 + 1 is 1 to 4.
       expect(APART[v][L.call]).toEqual([1, Math.max(...values)]);
+    });
+
+    // ---- ECTS: the option menu ----
+    // The state of a run of ECTS code (test/mipsrun.ts): the .data of the ROM, and 0 for a byte of the game's .bss
+    // that the test did not set (the .bss ends where the init code's warm-boot clear starts, 0x800DE630).
+    const machine = () => {
+      const d = ex.game.data!, dv = ex.game.dataVram!;
+      return new Machine({
+        view: pp.view,
+        read: (a) => (a >= dv && a < dv + d.length ? d[a - dv] : a >= dv + d.length && a < 0x800de630 ? 0 : undefined),
+        call: (_target, m) => clobberCall(m),
+      });
+    };
+    const SP = 0x803f0000;
+    /** Runs on from where the machine is, to the next of `stops` (at least one instruction). */
+    const resume = (m: Machine, ...stops: number[]) => {
+      let first = true;
+      return m.run(m.pc, (pc) => (first ? ((first = false), false) : stops.includes(pc)));
+    };
+    const table = (at: number, n: number) => {
+      const d = ex.game.data!, dv = ex.game.dataVram!;
+      return Array.from({ length: n }, (_, k) => (d[at - dv + k] << 24) >> 24);
+    };
+    /** The option menu from the start of its option loop, with no option enabled (so that it prints nothing). */
+    const optionRun = (settings: number[], cursor: number, buttons: number, horizontal: number, scroll: number) => {
+      const O = OPTION_MENU;
+      const m = machine();
+      m.r[29] = SP;
+      m.r[30] = 0; // $fp: the option mask
+      m.poke(SP + 0x13c, 4, horizontal);
+      settings.forEach((x, i) => m.poke(O.settings + i, 1, x & 0xff));
+      m.poke(O.cursor, 1, cursor);
+      m.poke(O.scroll, 4, floatToBits(scroll));
+      m.poke(O.scrollSpeed, 4, 0);
+      m.poke(O.menuPointer, 4, O.menuState);
+      m.poke(O.menuState + 0x20, 2, buttons);
+      m.poke(O.ticks, 4, 1);
+      m.pc = O.loop;
+      return m;
+    };
+
+    it.skipIf(v !== 'ects')('ECTS option menu: the descriptor walk gives three options a value icon, 15 to 22', () => {
+      const O = OPTION_MENU;
+      const text = textAt(pp.view);
+      const insn = (a: number) => decode(pp.code.words[(a - pp.code.vram) >> 2], a);
+      const f = pp.view.fnAt(O.call)!;
+      expect([f.start, pp.fnAt(O.call)!.identical]).toEqual([O.fn, false]);
+      // the print: only a kind below -1 reaches it, and the icon is the setting minus the kind
+      const pinned: [number, string, number?][] = [
+        [0x151c8d14, 'addiu $t5, $t5, 0x12E8', O.descriptors],
+        [0x151c8d1c, 'addu $v1, $s2, $t5'],
+        [O.kindLoad, 'lb $s5, 0x1($v1)'],
+        [0x151c8cf4, 'addiu $s1, $s1, 0xFA0', O.settings],
+        [0x151c8e34, 'bgez $s5, 0x151C8E60'],
+        [0x151c8e3c, 'slti $at, $s5, -0x1'],
+        [0x151c8e40, 'beqz $at, 0x151C8FD8'],
+        [O.settingLoad, 'lb $t4, 0x0($s1)'],
+        [O.call, 'jal 0x1503EF3C'],
+        [O.call + 4, 'subu $a1, $t4, $s5'],
+      ];
+      for (const [a, t, addr] of pinned) {
+        expect(text(a), hex(a)).toBe(t);
+        if (addr !== undefined) expect(pp.view.lo.get(a), hex(a)).toBe(addr);
+      }
+      const h = calls.find((c) => c.call === O.call)!.hashes[0];
+      expect(h.leaves.map((l) => l.at).sort()).toEqual([O.kindLoad, O.settingLoad]);
+      // The walk, run on the ECTS code itself with no option enabled: at each option, the setting pointer ($s1) and
+      // the kind that the code loads. 22 options, settings 0 to 21 in order.
+      const min = table(O.min, 22), max = table(O.max, 22);
+      const m = optionRun(table(O.defaults, 22), 0, 0, 0, 0);
+      const walk: [number, number][] = [];
+      for (resume(m, O.kindLoad + 4, O.steps); m.pc !== O.steps; resume(m, O.kindLoad + 4, O.steps)) walk.push([(m.r[17] >>> 0) - O.settings, m.r[21]]);
+      expect(walk.map((x) => x[0])).toEqual(Array.from({ length: 22 }, (_, i) => i));
+      expect(walk.filter((x) => x[1] < -1)).toEqual(O.valueIcons);
+      // The part that prints (skipped in that run) cannot change the walk: in the loop, only these instructions
+      // write the setting pointer, the descriptor offset, the kind and the mask, or store to the two frame slots
+      // that hold the range pointers; and the only addresses of locals that the function takes are two arrays.
+      const writes: Record<number, number[]> = { 17: [], 18: [], 21: [], 30: [] };
+      const slots: number[] = [], locals = new Set<number>();
+      for (let a = f.start; a < f.end; a += 4) {
+        const i = insn(a);
+        if (a >= O.loopHead && a < O.steps) {
+          if (i.writes in writes) writes[i.writes].push(a);
+          if (i.pair === 'store' && i.rs === 29 && i.simm >= 0x4c && i.simm < 0x58) slots.push(a);
+        }
+        if (i.word >>> 26 === 0x09 && i.rs === 29 && i.rt !== 29) locals.add(i.simm);
+      }
+      expect(writes).toEqual({ 17: [0x151c90bc], 18: [0x151c901c, 0x151c9038, 0x151c9040, 0x151c9044], 21: [O.kindLoad], 30: [] });
+      expect(slots).toEqual([0x151c90ac, 0x151c90b0]);
+      expect([...locals].sort((x, y) => x - y)).toEqual([0x8c, 0xc4]);
+      // the six cases of the walk's switch are one address inside the loop
+      const d = ex.game.data!, dv = ex.game.dataVram!;
+      expect(Array.from({ length: 6 }, (_, k) => u32(d, O.advanceCases - dv + 4 * k))).toEqual(new Array(6).fill(0x151c9018));
+      // nothing stores to the tables that the walk reads, and no .data word holds an address in them
+      for (const [base, size] of [[O.defaults, 0x48], [O.descriptors, 0x3c], [O.advanceCases, 0x18]]) {
+        const w = stateWriters(pp.view, { bytes: d, vram: dv }, { base, size });
+        expect(w.stores, hex(base)).toEqual([]);
+        expect(unexplainedEscapes(pp.view, { bytes: d, vram: dv }, w.escapes, liveReader(pp.view, ex)), hex(base)).toEqual([]);
+        for (let o = 0; o + 4 <= d.length; o += 4) expect(u32(d, o) >= base && u32(d, o) < base + size, `.data word ${hex(dv + o)}`).toBe(false);
+      }
+      // The icon. A setting is within one step of its range when the loop reads it (the next test), so:
+      const icons = O.valueIcons.map(([i, kind]) => [min[i] - 1 - kind, max[i] + 1 - kind]);
+      expect(icons).toEqual([[18, 22], [16, 19], [15, 17]]);
+      expect(O.kind).toEqual([Math.min(...O.valueIcons.map((x) => x[1])), Math.max(...O.valueIcons.map((x) => x[1]))]);
+      expect(O.setting).toEqual([Math.min(...O.valueIcons.map(([i]) => min[i] - 1)), Math.max(...O.valueIcons.map(([i]) => max[i] + 1))]);
+      const entry = p.hashCalls.find((x) => x[0] === O.call)!;
+      expect([entry[2], entry[3]]).toEqual([Math.min(...icons.map((x) => x[0])), Math.max(...icons.map((x) => x[1]))]);
+      expect([h.lo, h.hi]).toEqual([entry[2], entry[3]]);
+    });
+
+    it.skipIf(v !== 'ects')('ECTS settings stay within one step of their range: every store, run on the ECTS code', () => {
+      // The invariant: at every store, settings 9, 20 and 21 (the three with a value icon) are in min - 1 to max + 1.
+      // The stores are found by test/statewriters.ts; what each stores is shown by running the code.
+      const O = OPTION_MENU;
+      const text = textAt(pp.view);
+      const d = ex.game.data!, dv = ex.game.dataVram!;
+      const data = { bytes: d, vram: dv };
+      const min = table(O.min, 22), max = table(O.max, 22), def = table(O.defaults, 22);
+      for (let i = 0; i < 22; i++) expect(min[i] <= def[i] && def[i] <= max[i], `setting ${i}`).toBe(true);
+      const settingsOf = (m: Machine) => Array.from({ length: 22 }, (_, i) => (m.load(O.settings + i, 1) << 24) >> 24);
+      const inSettings = (m: Machine) => m.stores.filter((s) => s.addr >= O.settings && s.addr < O.settings + 24);
+      // 1. The functions that store to the 24 settings, and the pointers that leave them.
+      const w = stateWriters(pp.view, data, { base: O.settings, size: 24 });
+      const fnOf = (a: number) => pp.view.fnAt(a)!.start;
+      const RESET = 0x151c3820, VALIDATE = 0x151c3888, INIT_MENU = 0x151c9fec, READ = 0x150064bc, MODE_PAGE = 0x151c5ce4, APPLY_MODE = 0x151c7ab8;
+      expect([...new Set(w.stores.map((s) => fnOf(s.at)))].sort((x, y) => x - y)).toEqual([READ, RESET, VALIDATE, MODE_PAGE, APPLY_MODE, O.fn, INIT_MENU]);
+      expect([...new Set(w.stores.filter((s) => s.indexed).map((s) => fnOf(s.at)))].sort((x, y) => x - y)).toEqual([READ, RESET, VALIDATE, O.fn, INIT_MENU]);
+      // the stores with a fixed offset reach none of the three (and not the language, setting 10)
+      const fixed = new Set(w.stores.filter((s) => !s.indexed).flatMap((s) => s.offsets));
+      expect([...fixed].sort((x, y) => x - y)).toEqual([0, 1, 2, 3, 4, 6, 7, 11, 13, 14, 16, 17, 18, 19]);
+      // one pointer into the settings is left in $a3 at a call that test/statewriters.ts does not explain: the callee
+      // (a switch with seven cases inside it) names $a3 nowhere and calls nothing
+      const open = unexplainedEscapes(pp.view, data, w.escapes, liveReader(pp.view, ex));
+      expect(open.map((e) => [e.at, e.why])).toEqual([[0x151cabb0, 'the pointer is in $7 at a call']]);
+      const callee = pp.view.fnAt(0x150804b0)!;
+      expect(text(0x151cabb0)).toBe('jal 0x150804B0');
+      expect(callee.start).toBe(0x150804b0);
+      let switches = 0;
+      for (let a = callee.start; a < callee.end; a += 4) {
+        expect(/\$a3\b/.test(text(a)) || /^jalr? /.test(text(a)), hex(a)).toBe(false);
+        if (/^jr /.test(text(a)) && text(a) !== 'jr $ra') switches++;
+      }
+      const cases: number[] = [];
+      for (let o = 0; o + 4 <= d.length; o += 4) if (u32(d, o) >= callee.start && u32(d, o) < callee.end) cases.push(u32(d, o));
+      expect([switches, cases.length]).toEqual([1, 7]);
+      for (let o = 0; o + 4 <= d.length; o += 4) expect(u32(d, o) >= O.settings && u32(d, o) < O.settings + 24, `.data word ${hex(dv + o)}`).toBe(false);
+      // 2. save_resetSettings and the start of save_initMenu copy the 22 defaults, each to its own setting.
+      for (const [from, to] of [[RESET, 0xffffffff], [INIT_MENU, 0x151ca058]]) {
+        const m = machine();
+        m.r[29] = SP;
+        m.r[31] = -1;
+        for (let i = 0; i < 24; i++) m.poke(O.settings + i, 1, 0x55);
+        m.run(from, (pc) => pc >>> 0 === to);
+        expect(settingsOf(m), hex(from)).toEqual(def);
+        expect(inSettings(m).length, hex(from)).toBe(22);
+        expect(m.stores.every((s) => (s.addr >= O.settings && s.addr < O.settings + 22) || (s.addr >= SP - 0x40 && s.addr < SP)), hex(from)).toBe(true);
+      }
+      expect(text(0x151ca058)).toBe('jal 0x151CBB3C');
+      // 3. save_validateSettings gives a setting outside its range its default and leaves the others: run for every
+      // byte value in every setting, and for mixed settings.
+      const validate = (settings: number[]) => {
+        const m = machine();
+        m.r[31] = -1;
+        settings.forEach((x, i) => m.poke(O.settings + i, 1, x & 0xff));
+        m.run(VALIDATE, (pc) => pc >>> 0 === 0xffffffff);
+        expect(m.stores.every((s) => s.addr >= O.settings && s.addr < O.settings + 22 && (s.value << 24) >> 24 === def[s.addr - O.settings])).toBe(true);
+        return settingsOf(m);
+      };
+      for (let x = -128; x < 128; x++) expect(validate(new Array(22).fill(x)), `all ${x}`).toEqual(def.map((dflt, i) => (x >= min[i] && x <= max[i] ? x : dflt)));
+      let seed = 12345;
+      const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) | 0), ((seed >>> 16) & 0xff) - 128);
+      for (let k = 0; k < 300; k++) {
+        const s = Array.from({ length: 22 }, (_, i) => (k % 3 === 0 ? rnd() : min[i] + (((rnd() + 128) % (max[i] - min[i] + 3)) - 1)));
+        expect(validate(s)).toEqual(s.map((x, i) => (x >= min[i] && x <= max[i] ? x : def[i])));
+      }
+      // save_readSettings ends with validate after it filled every setting with -1 (pinned in the menu text test), so
+      // it leaves defaults. The two other functions store with fixed offsets only (above).
+      // 4. The option menu. Its loop clamps each of the 22 settings to its range, whatever the mask is. Then, when the
+      // list does not scroll, the buttons step the setting under the cursor by one, and the setting under the new
+      // cursor wraps. Run for every cursor byte, every combination of the four buttons, both layouts, scrolling or
+      // not, from settings inside and outside their ranges.
+      const stepStores = new Set<number>(), clampStores = new Set<number>();
+      let runs = 0;
+      const patterns: [string, number[]][] = [['min', min], ['max', max], ['default', def], ['low', min.map((_, i) => -128 + i)], ['high', max.map((_, i) => 127 - i)]];
+      for (const [name, start] of patterns)
+        for (const horizontal of [0, 1])
+          for (const scroll of [0, 0.5])
+            for (let cursor = 0; cursor < (name === 'default' ? 256 : 22); cursor++)
+              for (let buttons = 0; buttons < 16; buttons++) {
+                const m = optionRun(start, cursor, buttons, horizontal, scroll);
+                m.run(O.loop, (pc) => pc === O.steps);
+                const clamped = settingsOf(m);
+                if (clamped.some((x, i) => x !== Math.min(Math.max(start[i], min[i]), max[i]))) expect(clamped, name).toEqual(start.map((x, i) => Math.min(Math.max(x, min[i]), max[i])));
+                for (const s of inSettings(m)) clampStores.add(s.pc);
+                const n = m.stores.length;
+                m.run(O.steps, (pc) => pc === O.stepsEnd);
+                const after = settingsOf(m);
+                if (!after.every((x, i) => x >= min[i] - 1 && x <= max[i] + 1)) expect(after, `${name} cursor ${cursor} buttons ${buttons} layout ${horizontal} scroll ${scroll}`).toEqual(clamped);
+                // while the list scrolls, no setting changes
+                if (scroll > 0 && m.stores.length !== n) expect(m.stores.slice(n), 'a store while the list scrolls').toEqual([]);
+                for (const s of m.stores.slice(n)) if (s.addr >= O.settings && s.addr < O.settings + 24) stepStores.add(s.pc);
+                runs++;
+              }
+      expect(runs).toBe(22016);
+      // every store of the function to the settings ran in the sweep; none is after the steps
+      const own = w.stores.filter((s) => fnOf(s.at) === O.fn).map((s) => s.at);
+      expect([...clampStores, ...stepStores].sort((x, y) => x - y)).toEqual(own);
+      expect([...clampStores].sort((x, y) => x - y)).toEqual([0x151c906c, 0x151c9088]);
+      expect(own.every((a) => a < O.stepsEnd)).toBe(true);
+      // 5. The steps start from clamped settings only if nothing steps a setting between the loop's clamp and the
+      // steps. The other stores (2 and 3) store values inside the range. So the question is the option menu itself:
+      // no function that its calls can reach calls it. The calls are direct, except in one function of the init code
+      // (a formatter) whose calls go through $s4, its first argument: its two callers pass two functions, which the
+      // search follows too. No pair and no .data word holds the address of the option menu.
+      const jal = (a: number) => {
+        const s = pp.view.segs.find((x) => a >= x.base && a < x.base + x.code.length)!;
+        const i = decode(u32(s.code, a - s.base), a);
+        return i.flow === 'call' ? i.target : undefined;
+      };
+      const FORMATTER = 0x10001e80, OUTPUTS = [0x10001e20, 0x151d4490];
+      const reach = new Set<number>(), indirect: number[] = [];
+      const todo = [O.fn];
+      while (todo.length) {
+        const g = pp.view.fnAt(todo.pop()!)!;
+        if (reach.has(g.start)) continue;
+        reach.add(g.start);
+        for (let a = g.start; a < g.end; a += 4) {
+          const t = jal(a);
+          if (t !== undefined) todo.push(t);
+          if (/^jalr /.test(text(a))) indirect.push(a);
+        }
+        if (g.start === FORMATTER) todo.push(...OUTPUTS);
+      }
+      expect([...new Set(indirect.map(fnOf))]).toEqual([FORMATTER]);
+      for (const a of indirect) expect(text(a)).toBe('jalr $s4');
+      const fm = pp.view.fnAt(FORMATTER)!;
+      const s4: string[] = [];
+      for (let a = fm.start; a < fm.end; a += 4) {
+        const s = pp.view.segs.find((x) => a >= x.base && a < x.base + x.code.length)!;
+        if (decode(u32(s.code, a - s.base), a).writes === 20) s4.push(text(a));
+      }
+      expect(s4).toEqual(['move $s4, $a0', 'lw $s4, 0x28($sp)']);
+      const callers: number[] = [];
+      for (const seg of pp.view.segs) for (let o = 0; o + 4 <= seg.code.length; o += 4) if (jal(seg.base + o) === FORMATTER) callers.push(seg.base + o);
+      expect(callers).toEqual([0x10001e68, 0x151d44dc]);
+      // each caller builds $a0 by one pair, in the straight line before its call
+      expect([pp.view.lo.get(0x10001e5c), text(0x10001e5c), pp.view.lo.get(0x151d44d0), text(0x151d44d0)]).toEqual([OUTPUTS[0], 'addiu $a0, $a0, 0x1E20', OUTPUTS[1], 'addiu $a0, $a0, 0x4490']);
+      for (const [pair, call] of [[0x10001e5c, 0x10001e68], [0x151d44d0, 0x151d44dc]])
+        for (let a = pair + 4; a <= call + 4; a += 4) {
+          const s = pp.view.segs.find((x) => a >= x.base && a < x.base + x.code.length)!;
+          const i = decode(u32(s.code, a - s.base), a);
+          expect(i.writes === 4 || (a !== call && i.flow !== undefined && i.flow !== 'none'), hex(a)).toBe(false);
+        }
+      // (the two functions are starts of functions, and the search above followed them like the others)
+      for (const cb of OUTPUTS) expect([pp.view.fnAt(cb)!.start, reach.has(cb)]).toEqual([cb, true]);
+      // the search reached the option menu only as its start
+      for (const g of reach) for (let a = g; a < pp.view.fnAt(g)!.end; a += 4) expect(jal(a) === O.fn, hex(a)).toBe(false);
+      expect(addressRefs(pp.code, O.fn)).toEqual([]);
+      for (let o = 0; o + 4 <= d.length; o += 4) expect(u32(d, o) === O.fn, `.data word ${hex(dv + o)}`).toBe(false);
+    });
+
+    it.skipIf(v !== 'ects')('ECTS: what picks the option mask, and what the open call and the formats still need', () => {
+      // Open (protocensus.ts iconOpen). The language (gSettings[10]) changes only by a step of the option menu with
+      // the cursor on option 10, and the cursor rests on an option of the mask. This test pins what decides the mask
+      // and lists the state that a proof still has to bound. It proves no bound.
+      const O = OPTION_MENU;
+      const text = textAt(pp.view);
+      const d = ex.game.data!, dv = ex.game.dataVram!;
+      const data = { bytes: d, vram: dv };
+      const defs = defReader(pp.view, ex);
+      const pinned = (rows: [number, string, number?][]) => {
+        for (const [a, t, addr] of rows) {
+          expect(text(a), hex(a)).toBe(t);
+          if (addr !== undefined) expect(pp.view.lo.get(a), hex(a)).toBe(addr);
+        }
+      };
+      expect(callSites(pp.code, O.fn)).toEqual([0x151c4f08, 0x151c63cc]);
+      // The first caller passes one of two constants. Neither has bit 10.
+      pinned([[0x151c4ed4, 'lui $a0, 0x30'], [0x151c4ed8, 'ori $a0, $a0, 0x200'], [0x151c4ef8, 'lui $a0, 0x30'], [0x151c4efc, 'ori $a0, $a0, 0x8200']]);
+      expect(defs(0x151c4f08, 4)!.defs).toEqual([0x151c4ed8, 0x151c4efc]);
+      expect([0x300200 & 0x400, 0x308200 & 0x400]).toEqual([0, 0]);
+      // The second caller (save_updateOptionsPage) passes a word of the table at 0x800913EC. The index is byte 4 of
+      // a mode record (10 bytes, table at 0x80091324), and the record is that of the mode index, a signed byte at
+      // offset 0x42 of the menu state.
+      const MODES = 0x80091324, MASKS = 0x800913ec;
+      pinned([
+        [0x151c62dc, 'lb $t7, 0x42($v0)'],
+        [0x151c62e8, 'sll $t8, $t7, 2'],
+        [0x151c62ec, 'addu $t8, $t8, $t7'],
+        [0x151c62f0, 'sll $t8, $t8, 1'],
+        [0x151c62f8, 'lb $t9, 0x1328($t9)', MODES + 4],
+        [0x151c6304, 'sll $t1, $t9, 2'],
+        [0x151c630c, 'lw $t2, 0x13EC($t2)', MASKS],
+        [0x151c6318, 'sw $t2, 0x24($sp)'],
+        [0x151c63c0, 'lw $a0, 0x24($sp)'],
+      ]);
+      // With the 13 mode records (0 to 12) no mask has bit 10. The same holds for every mode index from -6 to 14,
+      // and fails at -7 and at 15: so the language stays 0 if the mode index stays in -6..14.
+      const s8 = (a: number) => (d[a - dv] << 24) >> 24;
+      const clear = (mode: number) => (u32(d, MASKS + 4 * s8(MODES + 4 + 10 * mode) - dv) & 0x400) === 0;
+      let lo = 0, hi = 0;
+      while (clear(lo - 1)) lo--;
+      while (clear(hi + 1)) hi++;
+      expect([clear(0), lo, hi]).toEqual([true, -6, 14]);
+      for (const [base, size] of [[MODES, 0xf0]]) expect(stateWriters(pp.view, data, { base, size }).stores).toEqual([]);
+      // The cursor of the option menu: its two stores (0, and the option menu's own at its end).
+      expect(stateWriters(pp.view, data, { base: O.cursor, size: 1 }).stores.map((s) => s.at)).toEqual([0x151c4d10, 0x151c9444]);
+      pinned([[0x151c4d10, 'sb $zero, 0x71CC($at)', O.cursor], [0x151c90c8, 'move $s2, $a0'], [0x151c9444, 'sb $s2, 0x71CC($at)', O.cursor]]);
+      // The end of the option menu, run on the ECTS code from its steps to that store, with each mask of the two
+      // callers: from a cursor of 0 to 21 it stores a cursor of 0 to 21 whose option is in the mask, and it steps
+      // no setting but the one under the cursor it started with (and setting 3, which it clears).
+      const masks = [0x300200, 0x308200, ...Array.from({ length: 10 }, (_, k) => u32(d, MASKS + 4 * k - dv))];
+      for (let mode = 0; mode <= 12; mode++) expect(s8(MODES + 4 + 10 * mode) >= 0 && s8(MODES + 4 + 10 * mode) < 10, `mode ${mode}`).toBe(true);
+      const min = table(O.min, 22), max = table(O.max, 22);
+      let runs = 0;
+      for (const mask of masks)
+        for (const horizontal of [0, 1])
+          for (const [scroll, speed] of [[0, 0], [0.5, 0], [0.99, 0.05], [0.01, -0.05]])
+            for (let cursor = 0; cursor < 22; cursor++)
+              for (let buttons = 0; buttons < 16; buttons++) {
+                const m = optionRun(max.map((x, i) => (buttons & 1 ? x : min[i])), cursor, buttons, horizontal, scroll);
+                m.poke(O.scrollSpeed, 4, floatToBits(speed));
+                m.poke(SP + 0x140, 4, 0);
+                m.r[30] = mask;
+                m.r[4] = cursor;
+                const before = Array.from({ length: 22 }, (_, i) => m.load(O.settings + i, 1));
+                m.run(O.steps, (pc) => pc === 0x151c9448);
+                const out = m.load(O.cursor, 1);
+                const changed = before.map((x, i) => (m.load(O.settings + i, 1) !== x ? i : -1)).filter((i) => i >= 0 && i !== 3);
+                if (!(out < 22 && (mask >>> out) & 1 && changed.every((i) => i === cursor))) expect([out, changed], `mask ${hex(mask)} cursor ${cursor} buttons ${buttons} layout ${horizontal} scroll ${scroll}`).toEqual('a cursor in the mask');
+                runs++;
+              }
+      expect(runs).toBe(12 * 2 * 4 * 22 * 16);
+      // The menu state (0x90 bytes behind the pointer at 0x80077128). The stores with a fixed offset to the fields
+      // that a proof needs: the mode index (one store: the page cursor plus the first mode of the stop), the page
+      // cursor, `menu`, currentStop, displayedStop and stepSpeed.
+      const w = stateWriters(pp.view, data, { base: O.menuState, size: 0x90, pointer: O.menuPointer });
+      expect(w.pointerStores.map((s) => s.at)).toEqual([0x151ca084]);
+      expect(u32(d, O.menuPointer - dv)).toBe(0);
+      const at = (off: number) => w.stores.filter((s) => !s.indexed && s.offsets.includes(off)).map((s) => s.at);
+      expect(at(0x42)).toEqual([0x151c6014]);
+      expect(at(0x41)).toEqual([0x151c4cbc, 0x151c5f44, 0x151c5f80, 0x151c5fb4, 0x151c5fcc, 0x151ca0bc]);
+      expect(at(0x3e)).toEqual([0x151c4428, 0x151ca0ac, 0x151ccb24]);
+      expect(at(0x2b)).toEqual([0x151c4430, 0x151ca09c, 0x151cbd7c, 0x151cbf94, 0x151cbfc4, 0x151cc010, 0x151cc02c, 0x151cc8f4, 0x151cc994, 0x151cc9d0, 0x151ccadc]);
+      expect(at(0x2c)).toEqual([0x151c443c, 0x151ca118, 0x151ccb9c, 0x151ccbc0, 0x151ccbd8, 0x151ccbf4, 0x151ccc28]);
+      expect(at(0x04)).toEqual([0x151ca094, 0x151cbd48, 0x151cbd6c, 0x151cbfac, 0x151cbff0]);
+      // the end of a camera step adds 1 to currentStop and does not wrap it
+      pinned([[0x151cbd74, 'lb $t3, 0x2B($s2)'], [0x151cbd78, 'addiu $t4, $t3, 0x1'], [0x151cbd7c, 'sb $t4, 0x2B($s2)'], [0x151cbd80, 'b 0x151CC034']]);
+      // Open: the stores with an index. Those of save_updateMenuPages are in one loop over the four controllers (a
+      // short at 0x22 + 2 * i, bytes at 0x2E, 0x32, 0x36 and 0x3A + i); the loop goes on while the counter is not 4.
+      const indexed = new Map<number, number>();
+      for (const s of w.stores.filter((x) => x.indexed)) indexed.set(pp.view.fnAt(s.at)!.start, (indexed.get(pp.view.fnAt(s.at)!.start) ?? 0) + 1);
+      expect([...indexed]).toEqual([[0x151c44e4, 21], [0x151ca408, 1], [0x151cb09c, 5]]);
+      pinned([[0x151c467c, 'move $a0, $zero'], [0x151c4680, 'move $a3, $zero'], [0x151c49d0, 'addiu $a0, $a0, 0x1']]);
+      pinned([[0x151c49e8, 'addiu $a0, $a0, 0x1'], [0x151c49ec, 'addiu $at, $zero, 0x4'], [0x151c49f0, 'bne $a0, $at, 0x151C4714'], [0x151c49f4, 'addiu $a3, $a3, 0x2']]);
+      expect([defs(0x151c4714, 4)!.defs, defs(0x151c4714, 7)!.defs]).toEqual([[0x151c467c, 0x151c49d0, 0x151c49e8], [0x151c4680, 0x151c49f4]]);
+      for (const s of w.stores.filter((x) => x.indexed && pp.view.fnAt(x.at)!.start === 0x151c44e4)) expect(s.at >= 0x151c4714 && s.at < 0x151c49f0, hex(s.at)).toBe(true);
+      // The five of fn_151CB09C add to the scores of a match (0x45 + i, and shorts at 0x56 to 0x62 + 14 * i). Four
+      // use an index that the code tests for 0 or more. The fifth (0x5E + 14 * j, at 0x151CB2B4) uses the index of its
+      // second argument in the player array, which has an upper test only.
+      pinned([[0x151cb13c, 'bltz $a3, 0x151CB928'], [0x151cb290, 'slt $at, $a1, $t3'], [0x151cb294, 'beqz $at, 0x151CB2B8'], [0x151cb2b4, 'sh $t5, 0x5E($v0)']]);
+      // Open: nine places where a pointer to the menu state leaves a function. Two are calls of bzero on the scores.
+      const open = unexplainedEscapes(pp.view, data, w.escapes, liveReader(pp.view, ex));
+      expect([w.escapes.length, open.length]).toEqual([32, 9]);
+      pinned([
+        [0x151c7fdc, 'addiu $a1, $zero, 0x38'],
+        [0x151c7fe0, 'jal 0x10006870'],
+        [0x151c7fe4, 'addiu $a0, $a0, 0x56'],
+        [0x151c7ff0, 'addiu $a1, $zero, 0x10'],
+        [0x151c7ff4, 'jal 0x10006870'],
+        [0x151c7ff8, 'addiu $a0, $a0, 0x45'],
+      ]);
+      // The start. A cold boot clears all memory from 0x80017F90 with the same function. A warm boot (the reset
+      // button) clears from 0x800DE630 only: the menu state and the settings keep what the game last stored, also
+      // when the reset came in the middle of a function.
+      pinned([
+        [0x10001188, 'lw $t6, 0x30C($t6)', 0x8000030c],
+        [0x1000118c, 'bnez $t6, 0x100011B0'],
+        [0x10001194, 'addiu $a0, $a0, 0x7F90', 0x80017f90],
+        [0x100011a0, 'jal 0x10006870'],
+        [0x100011b4, 'addiu $a0, $a0, -0x19D0', 0x800de630],
+        [0x100011bc, 'jal 0x10006870'],
+      ]);
+      expect(O.menuState > 0x80017f90 && O.settings + 24 < 0x800de630).toBe(true);
+      // The loader of the menu text (0x151CB938): two callers. It stores one pointer for each string of the file, with
+      // no test against the size of the table (152 words up to the settings), and 80 pointers for the second file,
+      // with no test against the end of that file.
+      expect(callSites(pp.code, 0x151cb938)).toEqual([0x151ca264, 0x151ca274]);
+      pinned([[0x151cba7c, 'sltu $at, $v1, $a1'], [0x151cba80, 'bnel $at, $zero, 0x151CBA44'], [0x151cbadc, 'addiu $a1, $zero, 0x140'], [0x151cbb24, 'bnel $a0, $a1, 0x151CBAE4']]);
+      expect((O.settings - 0x800d0d40) / 4).toBe(152);
     });
   });
 }

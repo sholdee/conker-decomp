@@ -136,8 +136,13 @@ Done (2026-11-29, in code and tests. See [textures.md](textures.md), "The `#` ca
   count, a byte of the frame that is 2 or 4.
 - When every `hashCalls` entry has an interval and `iconOpen` is empty, `protoIconIndexMax` gives the bound to
   the reachable set. Today it gives 254 on both ROMs.
+- The value icon of the ECTS option menu (0x151C8E50) is 15 to 22 (2026-11-30). The test runs the ECTS code
+  (`test/mipsrun.ts`): the descriptor walk gives settings 9, 20 and 21 a value icon, and every store to the settings
+  keeps them in their range plus or minus one. See [textures.md](textures.md), "The `#` calls". So 32 of the 33 ECTS
+  calls are bounded.
 
-Open on ECTS (two calls and the formats):
+Open on ECTS (one call and the formats). Both need one invariant of the menu state (0x800D0BA8, 0x90 bytes, behind
+the pointer 0x80077128). The test pins the stores named below and proves no bound from them.
 - **The mode name** (0x151C6088). The icon is `lh` of mode record `first + i` of the table at 0x80091324, or that
   value + 1. `first` and the count come from a byte table of mode counts. The index of that table is
   `displayedStop`, offset 0x2C of the menu state (0x800D0BA8, behind the pointer 0x80077128). The bound needs
@@ -155,11 +160,42 @@ Open on ECTS (two calls and the formats):
     at 0x2E to 0x3D too, because an index of 4 reaches `menu`.
   - `unexplainedEscapes` leaves nine escapes of the menu state pointer: two calls of 0x10006870 with the pointer in
     `$a0`, and functions that return through the handler table at 0x80077140.
-- **The option menu** (0x151C8E50, in fn_151C88F0, which lines up with no US function). The value icon is the
-  setting minus the kind byte. The bound needs the descriptor walk (the EU test reads it from the EU code) and each
-  setting with a value icon in its range. `gSettings` is at 0x800D0FA0. Its minimums are at 0x80077204, its maximums
-  at 0x8007721C and its defaults at 0x800771EC. One caller passes the option mask 0x300200 or 0x308200
-  (0x151C4F08). The other passes a mask from a table (0x151C63CC).
+  - Read since (2026-11-30): `displayedStop` 0 leaves the page at once, and 1 to 7 gives the mode records 0 to 12
+    (the counts at 0x80077234 are 1, 1, 1, 5, 1, 2, 2). The largest name is 47, and the name + 1 is 48. The proof
+    that is left is the invariant: `menu` is 0 or 1, `currentStop` is 0 to 8 and at most 7 while `stepSpeed` is not
+    0, so `displayedStop` is 0 to 7 (the byte table at 0x80091200 maps 0 to 7 to 0 to 7). Every store with a fixed
+    offset fits it: `currentStop` gets 0, 4, 5, - 1 with a wrap, + the node count, - the node count, and + 1 at the
+    end of a step; `stepSpeed` gets 0 or, in the idle path before its wraps, one of two constants.
+  - What stops the proof:
+    - Five stores of fn_151CB09C add to the scores of a match (bytes at 0x45 + i, shorts at 0x56 to 0x62 + 14 * i).
+      Four have an index that the code tests for 0 or more. The fifth (0x151CB2B4, 0x5E + 14 * j) uses the index
+      of its second argument in the player array (0x800B3DE8, 0x324 bytes each) and has an upper test only. With j
+      = -2 it reaches offsets 0x42 and 0x43. The one caller is 0x1505A9A4. The upper tests read the player counts
+      (0x800770E4, 0x800770E8), whose stores are not read.
+    - The stores of `save_updateMenuPages` with an index are in one loop over the four controllers. Pinned: the
+      counter starts at 0, gets + 1, and the loop goes on while it is not 4. Not pinned: that each round adds 1
+      exactly once, and that the second counter (the offset of the shorts, + 2 for each round) keeps step with it.
+    - Nine places where the pointer leaves a function. Two are `bzero` of the scores (0x56 for 0x38 bytes, 0x45
+      for 0x10 bytes). The others are a pointer left in `$a2` or `$a3` at a call, and functions that return with
+      the pointer in `$v0` to a caller that is found through the handler table at 0x80077140.
+    - The start. A cold boot clears the memory from 0x80017F90, so the menu state starts as 0. A warm boot clears
+      from 0x800DE630 only, and `save_initMenu` does not set `displayedStop` or the mode index. So after the reset
+      button the two bytes keep their last values, also from the middle of the camera function (where
+      `displayedStop` can be 8 or 9 for a moment). The camera function is called from 0x1511A89C, not from the
+      menu pages, so the order of the two in a frame is one more thing to read.
+- **The language** (`gSettings[10]`). Shown since (2026-11-30) by a run of the end of the option menu with every
+  mask of its two callers: the only stores that can change it are the steps of the option menu under its cursor
+  (0x800771CC), and the cursor that a call leaves is 0 to 21 and on an option of the mask. One caller passes
+  0x300200 or 0x308200 (0x151C4F08). The other (`save_updateOptionsPage`, 0x151C63CC) passes a word of the table at
+  0x800913EC, picked by byte 4 of the mode record of the mode index (offset 0x42 of the menu state). No mask has bit
+  10 for a mode index from -6 to 14. So the language stays 0 if the mode index stays in that range.
+  - The mode index has one store with a fixed offset (0x151C6014): the page cursor (offset 0x41) plus the first
+    mode of the stop. The page wraps the cursor by the count of the stop once, not to the count, so a cursor from
+    the stop with 5 modes can stay above the count of the next stop. With `displayedStop` 1 to 7 and the page
+    cursor 0 to 4 before the step, the mode index is 0 to 14 (on the last stop, whose first mode is 11, the cursor
+    is at most 3 after the wrap).
+  - It is not proven that the language can leave 0, and not proven that it cannot. What is left is the invariant
+    of the menu state above.
 - **The formats that are not constants** (11). Eight are entries of the two text pointer tables: the table at
   0x800D0D40, and the 80 pointers at the address in 0x800D0C38. The loader 0x151CB938 fills them with pointers
   into the menu text file of language `gSettings[10]`.
@@ -167,17 +203,22 @@ Open on ECTS (two calls and the formats):
     The game unpacks once, so it reads packed bytes as strings, and 0x23 bytes are among them. The test pins this.
   - The saved record does not set the language. `save_readSettings` fills the settings with -1 on every path. The
     test pins this.
-  - Still needed: the steps of the option menu never reach setting 10 (its masks, above). The file index that the
-    loader gets. That no call uses a table entry after the strings of the file. The three pointer variables:
-    0x800D0F28 and 0x800D0F04 are table entries 0x7A and 0x71, and 0x800D1044 is the text entry buffer, whose
-    writers are not read.
+  - Still needed: the language (above). The file index that the loader gets (its two callers are 0x151CA264 and
+    0x151CA274; the index is its argument - 1, and for index 0 it also loads file 2). That no call uses a table
+    entry after the strings of the file: the loader stores one pointer for each string and does not clear the
+    rest, so a later entry keeps a pointer into a buffer that the loader freed. The loader has no test against the
+    size of the table either (152 words up to `gSettings`), and it takes 80 strings from file 2 with no test against
+    the end of the file. The three pointer variables: 0x800D0F28 and 0x800D0F04 are table entries 0x7A and 0x71,
+    and 0x800D1044 is the text entry buffer, whose writers are not read. Four more calls of the option menu pass a
+    table entry as the argument of a `%s` (0x151C8ED0, 0x151C8F10, 0x151C8F74, 0x151C8F94). Whether a `#` in such
+    a string takes an argument word is not read.
 
 Open on debug (six calls and the formats):
 - **The mode name** (0x151E2878). As on ECTS. The menu state is behind the pointer 0x80068DD0, and the instance is
   at 0x800C1520. The debug camera function wraps `currentStop` immediately after the + 1 (0x151E8C28), as the US C
   does.
-- **The option menu** (0x151E598C the label, 0x151E5A5C the value). As on ECTS. The function has 710 of the 977
-  instructions of the US one.
+- **The option menu** (0x151E598C the label, 0x151E5A5C the value). The function has 710 of the 977
+  instructions of the US one. The ECTS test shows the way: run the walk and the stores (`test/mipsrun.ts`).
 - **`gMenuListCategory + 0x42`** (0x151E1B98). Its stores step it and wrap it: store, compare, store again. Each
   needs a reading that follows the branch.
 - **`gTeamColorIds[i]` plus 0x4C or 0x59** (0x151E4068, 0x151E684C). The value is a copy from the team setup
@@ -189,8 +230,9 @@ Open on debug (six calls and the formats):
   the US instructions print them, and the callers of the text box constructors supply them. The debug display at
   0x1503FA64 formats into a buffer on the stack.
 
-The tools for the rest are in `test/iconargs.ts` (`valueReader`, `defReader`, `liveReader`) and
-`test/statewriters.ts` (`stateWriters`, `unexplainedEscapes`). To close a ROM, clear its `iconOpen` and fill the
+The tools for the rest are in `test/iconargs.ts` (`valueReader`, `defReader`, `liveReader`),
+`test/statewriters.ts` (`stateWriters`, `unexplainedEscapes`) and `test/mipsrun.ts` (`Machine`: runs a block of
+the build's code on a chosen state). To close a ROM, clear its `iconOpen` and fill the
 intervals in `hashCalls`. The census takes the bound from there.
 
 ### T7. The 10 US character texture-table entries

@@ -583,8 +583,8 @@ const ECTS: ProtoCensus = {
   textPrint: 0x1503ef3c,
   plainFormatCalls: 33,
   // 33 '#' calls, all with the format "#". 26 pass a constant or a comparison plus a constant, at most 51 (the table
-  // has 51 records). Five read state that is bounded from its stores (gPauseConfirm, the roster, the slot counter).
-  // Two read state whose writers are not read yet (iconOpen).
+  // has 51 records). Six read state that is bounded from its stores (gPauseConfirm, the roster, the slot counter,
+  // the three settings with a value icon). One reads state that is not bounded yet (iconOpen).
   hashCalls: [
     [0x151c3fdc, 'a', 26, 26, 'save_updatePauseMenu'],
     [0x151c4018, 'a', 12, 13, 'save_updatePauseMenu'],
@@ -612,7 +612,7 @@ const ECTS: ProtoCensus = {
     [0x151c7858, 'p', 11, 11, 'save_updateTeamPage'],
     [0x151c7988, 'p', 1, 4, 'save_updateTeamPage: gRoster[i] + 1, behind a bltzl on it'],
     [0x151c79d0, 'p', 5, 5, 'save_updateTeamPage'],
-    [0x151c8e50, 'p', undefined, undefined, 'fn_151C88F0 (the option menu): the setting value (lb 0($s1)) minus the kind byte of the descriptor (lb 1($v1))'],
+    [0x151c8e50, 'p', 15, 22, 'fn_151C88F0 (the option menu): gSettings[9, 20 or 21] minus the kind byte of its descriptor (-19, -17, -16); each setting is within one step of its range'],
     [0x151c9518, 'a', 26, 26, 'fn_151C88F0'],
     [0x151c953c, 'a', 26, 26, 'fn_151C88F0'],
     [0x151c9af0, 'a', 33, 34, 'save_updateResultsScreen'],
@@ -634,9 +634,8 @@ const ECTS: ProtoCensus = {
     [0x151d26a4, 'a', 'lw $a3, 0x1044($a3)', 'hud_updateCodeEntry: the pointer variable at 0x800D1044 (the text entry buffer)'],
   ],
   iconOpen: [
-    'the mode name (0x151C6088): the index into the mode table comes from displayedStop (a signed byte of the menu state), whose stores in the menu camera function wrap it by the node count; they are not read',
-    'the option menu (0x151C8E50): the descriptor walk and the stores to the settings are not read',
-    'the 11 variable formats: most are entries of the text pointer tables, which the loader (0x151CB938) fills from the menu text file of language gSettings[10]. The files of languages 1 to 4 are packed twice in this ROM, so the game reads packed bytes as strings, with 0x23 bytes among them; language 0 holds none. The saved record does not set the language (save_readSettings fills the settings with -1 on every path), so what is left to read is the option menu: that its steps never reach setting 10. The pointer variables and the text entry buffer are not read either',
+    'the mode name (0x151C6088): the icons are those of the mode records of the stop, so the bound needs displayedStop (offset 0x2C of the menu state) from 1 to 7 on that page. The stores to currentStop, displayedStop, stepSpeed and `menu` are listed and the camera function is read; the invariant over frames is not proven, because the menu state has stores with an index that are not bounded (the scores of a match, fn_151CB09C) and nine places where its pointer leaves a function',
+    'the 11 variable formats: most are entries of the text pointer tables, which the loader (0x151CB938) fills from the menu text file of language gSettings[10]. The files of languages 1 to 4 are packed twice in this ROM, so the game reads packed bytes as strings, with 0x23 bytes among them; language 0 holds none. The saved record does not set the language, and the option menu steps a setting only under its cursor, which rests on an option of the mask. No mask has bit 10 while the mode index (offset 0x42 of the menu state) is -6 to 14. That needs the same invariant of the menu state as the mode name. Also open: the loader stores a pointer for each string with no test against the table size, an entry past the strings of the loaded file keeps an old pointer, and the text entry buffer (0x800D1044) is not read',
   ],
 };
 
