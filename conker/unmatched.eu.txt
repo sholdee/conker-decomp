@@ -24,7 +24,6 @@ game/Cutscene/SeqEvents/seqevents
 game/Cutscene/Sequence/sequence
 game/Effects/ActorAttachments/actorattachments
 game/Effects/Blood/blood
-game/Effects/Trail/PissTrail/pisstrail
 game/Event/TimedEvent/timedevent
 game/Game/MainLoop/mainloop
 game/Hud/HudOverlay/hudoverlay
