@@ -721,3 +721,4 @@ src/game_data_800D9860.c	trail	the cached floor hit of the level stream (data on
 src/game_data_800D9920.c	level	two flags and two byte arrays that the level setup clears (data only, owner unknown; .bss after tintedobject)
 src/game_data_800DCA20.c	weapon	the effect detail shift and scale pairs (data only, owner unknown; .bss after mathutil)
 src/game_22D1B0.c	light	the daylight colours that light_setDaylight reads (data only, owner unknown; .data after attachedburst)
+src/game_22B560.c	anim	the actor code's cosine, angle, hit-route and hit-reaction tables (data only, owner unknown; .data and .rodata after objscript)

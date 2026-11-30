@@ -9,6 +9,7 @@
 #include "conker/sound.h"
 #include "conker/swarm.h"
 #include "conker/view.h"
+#include "version.h"
 
 /* Not referenced in this build. In the ECTS build (August 2000) swarm_updateSwarm sets this flag and returns when it
  * is already set, and the per-frame hook that is swarm_doNothing here clears it. */
@@ -119,7 +120,12 @@ void swarm_createSwarm(u8 memberCount, f32 *targetPos, u8 tag, s32 x, s32 y, s32
     swarm->y = y;
     swarm->z = z;
     swarm->yOffset = 0;
+    /* EU's speeds are 6/5 of US (960 and 1920, US 800 and 1600): presumably the same speed per second at PAL's 50 Hz */
+#if VERSION == VERSION_EU
+    swarm->speed = 960;
+#else
     swarm->speed = 800;
+#endif
     swarm->memberCount = memberCount;
     swarm->tag = tag;
     swarm->playSfx = playSfx;
@@ -198,7 +204,11 @@ void swarm_updateMember(SwarmMember *member) {
     x = swarm->x;
     y = swarm->y;
     z = swarm->z;
+#if VERSION == VERSION_EU
+    if (swarm->speed > 960) {
+#else
     if (swarm->speed > 800) {
+#endif
         fast = TRUE;
     } else {
         fast = FALSE;
@@ -409,6 +419,23 @@ void swarm_updateSwarm(Swarm *swarm, s32 x, s32 y, s32 z) {
     iz = pz - swarm->z;
     distSq = ix * ix + iy * iy + iz * iz;
     if (distSq < 0 || distSq == 0) {} // matching: the empty test shifts IDO's temp register numbering
+#if VERSION == VERSION_EU
+    if (distSq > 10000) {
+        if (swarm->speed != 1920) {
+            swarm->speed += gFrameTicks + 40;
+            if (swarm->speed > 1920) {
+                swarm->speed = 1920;
+            }
+        }
+    } else {
+        if (swarm->speed != 960) {
+            swarm->speed -= gFrameTicks + 40;
+            if (swarm->speed < 960) {
+                swarm->speed = 960;
+            }
+        }
+    }
+#else
     if (distSq > 10000) {
         if (swarm->speed != 1600) {
             swarm->speed += gFrameTicks + 40;
@@ -424,6 +451,7 @@ void swarm_updateSwarm(Swarm *swarm, s32 x, s32 y, s32 z) {
             }
         }
     }
+#endif
 }
 
 /* Returns the live swarm with the given tag, or NULL. */

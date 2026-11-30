@@ -1049,7 +1049,7 @@ segments:
       - {start: 0x22ABD0, type: .data, name: game/Actor/MovementHit/movementhit, linker_section_order: .rodata}
       - {start: 0x22AC10, type: .data, name: game/Event/TimedEvent/timedevent, linker_section_order: .rodata}
       - {start: 0x22B1F0, type: .data, name: game/Script/ObjScript/objscript, linker_section_order: .rodata}
-      - {start: 0x22B560, type: .data, name: game/Anim/AnimPlayback/animplayback, linker_section_order: .rodata}
+      - {start: 0x22B560, type: .data, name: game_22B560, linker_section_order: .rodata}
       - {start: 0x22B640, type: .data, name: game/Actor/KillRespawn/killrespawn, linker_section_order: .rodata}
       - {start: 0x22B660, type: .data, name: game/Anim/IdleAnim/idleanim, linker_section_order: .rodata}
       - {start: 0x22B720, type: .data, name: game/Collision/HitSphere/hitsphere, linker_section_order: .rodata}
@@ -1292,7 +1292,7 @@ segments:
       - [0x23E4D0, .rodata, game/Actor/MovementHit/movementhit]
       - [0x23E4F0, .rodata, game/Event/TimedEvent/timedevent]
       - [0x23EBE0, .rodata, game/Script/ObjScript/objscript]
-      - [0x23ECD0, .rodata, game/Anim/AnimPlayback/animplayback]
+      - [0x23ECD0, .rodata, game_22B560]
       - [0x23FF60, .rodata, game/Actor/ObjectSize/objectsize]
       - [0x240150, .rodata, game/Actor/KillRespawn/killrespawn]
       - [0x240360, .rodata, game/Face/Expression/expression]

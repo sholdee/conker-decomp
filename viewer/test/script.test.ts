@@ -215,6 +215,8 @@ for (const v of ALL) {
  * the right sides of its `opcode == X` tests.
  */
 function opcodeLabels(src: string, fn: string): string[] {
+  // The enums are US numbers: drop what only EU compiles (an #if VERSION == VERSION_EU block, keeping its #else part)
+  src = src.replace(/^#if VERSION == VERSION_EU\n[\s\S]*?^(?:#else\n([\s\S]*?))?^#endif\n/gm, (_m, us?: string) => us ?? '');
   const start = new RegExp(`^s32 ${fn}\\([^)]*\\)\\s*\\{`, 'm').exec(src);
   if (!start) throw new Error(`${fn} not found`);
   const out: string[] = [];

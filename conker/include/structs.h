@@ -3706,7 +3706,7 @@ typedef struct HitReaction {
     /* 0x26 */ u8 pad26[2];
 } HitReaction; /* size 0x28 */
 
-/* One rule of a hit route (gHitRoutes, game/Anim/AnimPlayback/animplayback.c), checked by actor_resolveHit (game/Actor/ActorMotion/actormotion.c). */
+/* One rule of a hit route (gHitRoutes, game_22B560.c), checked by actor_resolveHit (game/Actor/ActorMotion/actormotion.c). */
 typedef struct HitRule {
     /* 0x0 */ u8 condition; /* 1, 2 by the attack angle (actor_getAttackAngle); 3 only a stunned victim, 4 only one not stunned */
     /* 0x1 */ u8 kind; /* the reaction kind it matches */

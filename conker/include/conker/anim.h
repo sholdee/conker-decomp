@@ -9,6 +9,7 @@
  * that these files define, grouped by file in address order:
  *   game/Anim/MorphReset/morphreset.c
  *   game/Anim/AnimInstance/animinstance.c
+ *   game_22B560.c (data only, owner unknown; its data is linked before animplayback's)
  *   game/Anim/AnimPlayback/animplayback.c
  *   game/Anim/IdleAnim/idleanim.c
  *   game/Anim/VertexMorph/vertexmorph.c
@@ -23,15 +24,17 @@ void anim_play(AnimInstance *model, s32 restart, s32 anim, f32 speed, f32 blendF
 s32 anim_createInstance(s32 model, s32 bank, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *normals, AnimInstance **out);
 void anim_freeInstance(AnimInstance *model);
 
-/* game/Anim/AnimPlayback/animplayback.c */
-void anim_advance(AnimInstance *anim, f32 rate, Actor *obj, s32 mode);
-void anim_advanceObjects(s32 onlyType4);
-void anim_copyTime(Actor *dst, Actor *src);
+/* game_22B560.c (data only, owner unknown): tables of the actor code */
 extern const f32 gCosTable[65];
 extern const u8 gHitRuleCounts[56];
 extern const HitReaction gKnockbackReactions[20];
 extern const HitReaction gDefaultHitReactions[68];
 extern const HitRule *gHitRoutes[56];
+
+/* game/Anim/AnimPlayback/animplayback.c */
+void anim_advance(AnimInstance *anim, f32 rate, Actor *obj, s32 mode);
+void anim_advanceObjects(s32 onlyType4);
+void anim_copyTime(Actor *dst, Actor *src);
 
 /* game/Anim/IdleAnim/idleanim.c */
 void anim_addIdleCandidate(u8 *list, s32 *count, u8 seq);

@@ -11,6 +11,7 @@
 #include "conker/screen.h"
 #include "conker/script.h"
 #include "conker/text.h"
+#include "version.h"
 
 /* Five spring-eased script values (math_springTo / math_springAngleTo). */
 static f32 gScriptSpringVelocities[5]; // velocity
@@ -182,7 +183,11 @@ s32 script_miscQuery(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
         return gSettings[cmd->a[0].w];
     case MISC_QUERY_MP_TEAM_KILLS:
         return mp_getTeamKills(cmd->a[0].w);
+#if VERSION == VERSION_EU
+    case 22: /* EU's number of the spring-value query (US MISC_QUERY_SPRING_VALUE, 20): EU's 20 is below */
+#else
     case MISC_QUERY_SPRING_VALUE:
+#endif
     case 21:
         return gScriptSpringValues[cmd->a[0].w] * 65536.0f;
     case MISC_QUERY_OBJECT_XZ: {
@@ -203,6 +208,19 @@ s32 script_miscQuery(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
         }
         return 0;
     }
+#if VERSION == VERSION_EU
+    case 20: { /* EU only: the number of actors whose character type is a[0] */
+        s32 i;
+        s32 count = 0;
+
+        for (i = 0; i < 25; i++) {
+            if ((movement_obj[i].type != ACTOR_TYPE_NONE) && (movement_obj[i].character_type == cmd->a[0].w)) {
+                count++;
+            }
+        }
+        return count;
+    }
+#endif
     }
     return 0;
 }

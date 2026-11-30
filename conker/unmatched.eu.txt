@@ -4,22 +4,9 @@
 # The list only shrinks: CONTRIBUTING.md, "Versions".
 game/Actor/Follower/follower
 game/Actor/Movement/movement
-game/Anim/AnimPlayback/animplayback
 game/Anim/IdleAnim/idleanim
-game/Attach/Attachment/attachment
-game/Beam/BoltRain/boltrain
-game/Collision/HitSphere/hitsphere
 game/Collision/Spawn/spawn
 game/Cutscene/SeqEvents/seqevents
-game/Particle/ActorEmitter/actoremitter
-game/Particle/AnchorEmitter/anchoremitter
-game/Particle/MoveHitBurst/movehitburst
-game/Particle/RegionEmitter/regionemitter
-game/Particle/SideDust/sidedust
-game/Path/PathGraph/pathgraph
-game/Script/CutsceneCmd/cutscenecmd
-game/Script/MiscCmd/misccmd
-game/Swarm/SwarmCentre/swarmcentre
 init/Boot/BootMain/bootmain
 init/Sched/SchedInit/schedinit
 init/Sched/Scheduler/scheduler

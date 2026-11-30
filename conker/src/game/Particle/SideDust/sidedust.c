@@ -4,6 +4,7 @@
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/particle.h"
+#include "version.h"
 
 /* This file's .rodata front-end data: the point of each side (2, 1) in its bone's space. */
 static const Vec3f gDustSide2Offset = { 7.0f, 0.0f, 0.0f };
@@ -77,7 +78,14 @@ void particle_spawnSideDust(Actor *actor, s32 side, s32 arg2) {
         return;
     }
     camera_startEnvelope(&camera_global_Cameras[gLastPlayerIndex], 7, 1);
+#if VERSION == VERSION_EU
+    /* EU only: no rumble while flag 0x2000 is set (actor_clampToZoneSet sets it when it pushes the actor back) */
+    if (!(actor->mvmt_control & 0x2000)) {
+        particle_startPlayerRumbles(&pos, 1502.0f, 3000.0f, 1.0f / 3000.0f, 12, 15, 0xFF, 0);
+    }
+#else
     particle_startPlayerRumbles(&pos, 1502.0f, 3000.0f, 1.0f / 3000.0f, 12, 15, 0xFF, 0);
+#endif
     particle_getDepthTint(pos.z, &fr, &fg, &fb);
     r = fr;
     g = fg;

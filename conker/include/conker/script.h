@@ -759,7 +759,8 @@ enum MiscCmd {
 };
 
 /* The opcodes of the script queries of class 15 (script_miscQuery). These stay numbers: 8 (returns 0), 15 (an
- * unnamed bit of gMatchFlags) and 21 (the same body as 20). */
+ * unnamed bit of gMatchFlags), 21 (the same body as MISC_QUERY_SPRING_VALUE), and EU's 20 (an actor count) and 22 (EU's
+ * number of the spring-value query: script_miscQuery spells it under #if). */
 enum MiscQuery {
     MISC_QUERY_ROTATING_ZONE_ANGLE = 0,       // effect_getAngleAroundRotatingZonePivot(a[0], a[1])
     MISC_QUERY_DISTANCE_2D = 1,               // the distance from (a[0], a[1]) to (a[2], a[3])
@@ -779,7 +780,7 @@ enum MiscQuery {
     MISC_QUERY_MP_TEAM_KILLS = 17,            // mp_getTeamKills(a[0])
     MISC_QUERY_OBJECT_XZ = 18,                // (xpos << 16) | (zpos & 0xFFFF) of object a[0], 0 when it is missing
     MISC_QUERY_OBJECT_Y = 19,                 // (s16)ypos of object a[0], 0 when it is missing
-    MISC_QUERY_SPRING_VALUE = 20              // gScriptSpringValues[a[0]] (16.16), the value that commands 25 and 26 move
+    MISC_QUERY_SPRING_VALUE = 20              // gScriptSpringValues[a[0]] (16.16), the value that commands 25 and 26 move (EU: 22)
 };
 
 /* game/Script/MusicCmd/musiccmd.c */

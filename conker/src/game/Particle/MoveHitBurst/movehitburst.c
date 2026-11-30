@@ -6,6 +6,7 @@
 #include "conker/particle.h"
 #include "conker/save.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /*
  * Called when the actor has moved from (prevX, prevZ): casts a ray from 80 units above it back towards
@@ -23,7 +24,8 @@ void particle_spawnMoveHitBurst(Actor *actor, f32 prevX, f32 prevZ, u8 owner, s3
         return;
     }
     /* Anti-tamper check: sums the inverted words of save_checkCodeTamper, up to save_spawnMenuCharacter,
-       expects 0x3843095E; on a mismatch it sets gPlayerChannels[0] to 0xFF, so player 1 has no controller.
+       expects 0x3843095E (EU 0x38424614: the code there calls and reads other addresses); on a mismatch
+       it sets gPlayerChannels[0] to 0xFF, so player 1 has no controller.
        If what it calls or reads moves, the sum changes (tools/dyntrace switches it off).
        The range is the anti-tamper check save_checkCodeTamper. */
     sum = 0;
@@ -31,7 +33,11 @@ void particle_spawnMoveHitBurst(Actor *actor, f32 prevX, f32 prevZ, u8 owner, s3
     for (addr = (u32)save_checkCodeTamper; addr < end; addr += sizeof(s32)) {
         sum += ~*(s32 *)addr;
     }
+#if VERSION == VERSION_EU
+    if (sum != 0x38424614) {
+#else
     if (sum != 0x3843095E) {
+#endif
         gPlayerChannels[0] = 0xFF;
     }
     if ((zone_isInNeutralZone(2, actor->xpos, actor->ypos, actor->zpos) == 0) &&
