@@ -7379,6 +7379,7 @@ gCutsceneHideSky = 0x800C3AA1;
 gCutsceneSolidSky = 0x800C3AA2;
 gCutsceneNoPause = 0x800C3AA3;
 gSeqTrackStates = 0x800C3D78;
+gCutsceneExitCountdown = 0x800C3E78;
 gPlayedCutscenes = 0x800C3E80;
 gCutsceneSkipState = 0x800C40A8;
 gCutsceneCallback = 0x800C40B0;

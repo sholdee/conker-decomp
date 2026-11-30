@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include <math.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/attach.h"
 #include "conker/boot.h"
@@ -161,7 +162,11 @@ void actor_runPending(void) {
                         if (ctl->aimTargetTimer != 0) {
                             ctl->aimTargetTimer = 0;
                             if (sound_isActorSound1Playing(actor) == 0) {
+#if VERSION == VERSION_EU
+                                sound_playActorSound1Delayed(math_random() % 3 + 0x53B, actor, 0x7D00, 800, 3000, 25); /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
                                 sound_playActorSound1Delayed(math_random() % 3 + 0x53B, actor, 0x7D00, 800, 3000, 30);
+#endif
                             }
                         }
                     }
@@ -233,7 +238,12 @@ s32 actor_turnWaist(Actor *actor, s32 buttons, s32 mask) {
 
 /* Throws one of the object's grenades (part set PART_SET_STICK_GRENADE for MODEL_TEDIZ_VARIANT_2 and
  * MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT, PART_SET_GRENADE otherwise). */
+/* EU: force throws the grenade even when the actor holds none (attach_find fails). */
+#if VERSION == VERSION_EU
+void actor_throwGrenade(Actor *actor, s32 force) {
+#else
 void actor_throwGrenade(Actor *actor) {
+#endif
     ThrowPacket packet;
 
     if ((actor->character_type == MODEL_TEDIZ_VARIANT_2) || (actor->character_type == MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT)) {
@@ -242,7 +252,11 @@ void actor_throwGrenade(Actor *actor) {
         packet.setId = PART_SET_GRENADE;
     }
 
+#if VERSION == VERSION_EU
+    if (attach_find(actor, packet.setId, 0) != NULL || force) {
+#else
     if (attach_find(actor, packet.setId, 0) != NULL) {
+#endif
         if (actor->ob_matrix_ptr != NULL) {
             math_transformOffset(NULL, &packet.position, &actor->ob_matrix_ptr[4]);
         } else {
@@ -1026,7 +1040,9 @@ static const u16 D_800996D0[] = { 0x01A4, 0x0350, 0 };
 
 /* Per-frame handler for the object's held item / special action `act`: starts, steps and ends
  * it from the held and pressed buttons. Returns the animation started (0 or 999 for none), or
- * 1000 when the action consumed the input. */
+ * 1000 when the action consumed the input.
+ * EU: its timers, delays and the grenade fuse are 5/6 of US (0x78 to 0x64, 0x3C to 0x32, 0xF0 to 0xC8 ...;
+ * 0x6E to 0x5A), presumably for PAL's 50 Hz. */
 /* Fact: anims of every context start here, e.g. 231 in context 0x15 (the flamethrower): TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M5b7 (frame 2023, tally/anims.tsv). */
 s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 height, s32 nested, s32 act, s32 isStunned, s32 expired, s32 noPlay) {
     s32 anim;
@@ -1407,7 +1423,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             ModelAttachment *found;
 
             found = attach_find(actor, 0x3C, 0);
+#if VERSION == VERSION_EU
+            if ((found != NULL) && (found->hookState < 0xFA)) {
+#else
             if ((found != NULL) && (found->hookState < 0x12C)) {
+#endif
                 anim = 0x240;
                 actor->norun = 0xFF;
                 actor->nojump = 0xFF;
@@ -1522,7 +1542,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                             event_playSound2Range1800();
                             sound_playActorUntracked((math_random() & 1) + 0x2F5, actor, 0x7D00, 0x1F4, 0x3E8);
                             if (!(math_random() & 7)) {
+#if VERSION == VERSION_EU
+                                sound_playActorUntrackedDelayed(0x5CD, actor, 0x5DC0, 0x1F4, 0x3E8, 0x32);
+#else
                                 sound_playActorUntrackedDelayed(0x5CD, actor, 0x5DC0, 0x1F4, 0x3E8, 0x3C);
+#endif
                             }
                         }
                     } else {
@@ -1718,7 +1742,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         sound_stopByCallback(effect_nullSoundCallback, actor, actor->unique_id);
                         sound_addDynamicSound((math_random() & 1) + 0x2F3, actor->xpos, actor->ypos, actor->zpos, 0x7D00, 0x5DC, 0x1F4, effect_nullSoundCallback, actor, actor->unique_id, 0, 0);
                         if (actor->CameraPtr != NULL) {
+#if VERSION == VERSION_EU
+                            sound_playActorSound1Delayed((math_random() % 3U) + 0x2EB, actor, 0x7D00, 0x64, 0x78, 0x19);
+#else
                             sound_playActorSound1Delayed((math_random() % 3U) + 0x2EB, actor, 0x7D00, 0x64, 0x78, 0x1E);
+#endif
                         }
                     } else {
                         speed = 1.399999976f;
@@ -1751,7 +1779,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         anim = 0x235;
                     }
                     blend = 0.0f;
+#if VERSION == VERSION_EU
+                    actor->mv->ReloadTimer = 0x64;
+#else
                     actor->mv->ReloadTimer = 0x78;
+#endif
                     actor->norun = 0xFF;
                     actor->count5 = 0xFF;
                 } else if (pressedButtons & B_BUTTON) {
@@ -1837,7 +1869,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         camera_startShake(actor->CameraPtr, 0);
                     }
                 }
+#if VERSION == VERSION_EU
+                actor->mv->ReloadTimer = 0x64;
+#else
                 actor->mv->ReloadTimer = 0x78;
+#endif
             } else if ((actor->mv->SniperState != 0) && (actor->CameraPtr != NULL) && (actor->character_type == MODEL_SHC_SOLDIER_VARIANT) && (sound_isActorSound1Playing(actor) == 0) && !(math_random() & 0x7F)) {
                 actor_playSound(sound_pickVariant(0x568, 4), actor);
             }
@@ -1994,7 +2030,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                             actor->norun = 0xFF;
                             actor->count5 = 0xFF;
                             anim = 0x10C;
+#if VERSION == VERSION_EU
+                            actor->mv->ReloadTimer = 0x32;
+#else
                             actor->mv->ReloadTimer = 0x3C;
+#endif
                         } else if (actor->animseq.uh != 0x10C) {
                             anim = 0x10A;
                         }
@@ -2006,7 +2046,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         blend = 0.0f;
                         actor->norun = 0xFF;
                         actor->count5 = 0xFF;
+#if VERSION == VERSION_EU
+                        actor->mv->ReloadTimer = 0x32;
+#else
                         actor->mv->ReloadTimer = 0x3C;
+#endif
                     } else {
                         anim = actor_tryStartBAction(actor, 0xC6, 1, 0, pressedButtons);
                     }
@@ -2220,11 +2264,19 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         blend = 0.0f;
                         actor->norun = 0xFF;
                         actor->count5 = 0xFF;
+#if VERSION == VERSION_EU
+                        actor->mv->ReloadTimer = 0x64;
+#else
                         actor->mv->ReloadTimer = 0x78;
+#endif
                         anim = 0x156;
                         if ((actor->CameraPtr != NULL) && (((actor->floorMaterial & 0x1F) == 5) || ((actor->floorMaterial & 0x1F) == 3) ||
                                                        ((actor->floorMaterial & 0x1F) == 6) || ((actor->floorMaterial & 0x1F) == 9))) {
+#if VERSION == VERSION_EU
+                            sound_playActorSound1Delayed((math_random() % 3U) + 0x2EB, actor, 0x7D00, 0x64, 0x78, 0x5A);
+#else
                             sound_playActorSound1Delayed((math_random() % 3U) + 0x2EB, actor, 0x7D00, 0x64, 0x78, 0x6E);
+#endif
                         }
                     } else if (actor->animseq.uh != 0x156) {
                         anim = 0x157;
@@ -2245,7 +2297,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                     blend = 0.0f;
                     actor->norun = 0xFF;
                     actor->count5 = 0xFF;
+#if VERSION == VERSION_EU
+                    actor->mv->ReloadTimer = 0x64;
+#else
                     actor->mv->ReloadTimer = 0x78;
+#endif
                 } else {
                     anim = actor_tryStartBAction(actor, 0x155, 1, 0, pressedButtons);
                 }
@@ -2333,7 +2389,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                             blend = 0.0f;
                             actor->norun = 0xFF;
                             actor->count5 = 0xFF;
+#if VERSION == VERSION_EU
+                            actor->mv->ReloadTimer = 0x32;
+#else
                             actor->mv->ReloadTimer = 0x3C;
+#endif
                         } else if ((held != 0) && (gActorHeldButtons & Z_TRIG) && (actor->animseq.uh != 0x225)) {
                             actor->norun = 0;
                             actor->nojump = 8;
@@ -2392,7 +2452,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                     blend = 0.0f;
                     actor->norun = 0xFF;
                     actor->count5 = 0xFF;
+#if VERSION == VERSION_EU
+                    actor->mv->ReloadTimer = 0x32;
+#else
                     actor->mv->ReloadTimer = 0x3C;
+#endif
                 } else if ((gCurrentPad->button & Z_TRIG) && (actor->animseq.uh != 0xC4)) {
                     actor->norun = 0;
                     actor->nojump = 8;
@@ -2431,7 +2495,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         if (actor->shad == 0.0f) {
                             actor->norun = 0xFF;
                             actor->count5 = 0xFF;
+#if VERSION == VERSION_EU
+                            actor->mv->ReloadTimer = 0x96;
+#else
                             actor->mv->ReloadTimer = 0xB4;
+#endif
                             anim = 0x26E;
                             actor->mv->shotCount = 0;
                         }
@@ -2443,7 +2511,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         actor->count5 = 0xFF;
                         anim = 0x167;
                         actor->mv->shotCount++;
+#if VERSION == VERSION_EU
+                        actor->mv->ReloadTimer = 0x19;
+#else
                         actor->mv->ReloadTimer = 0x1E;
+#endif
                     } else if (actor->animseq.uh != 0x167) {
                         anim = 0x165;
                     }
@@ -2454,7 +2526,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                     if (actor->shad == 0.0f) {
                         actor->norun = 0xFF;
                         actor->count5 = 0xFF;
+#if VERSION == VERSION_EU
+                        actor->mv->ReloadTimer = 0x96;
+#else
                         actor->mv->ReloadTimer = 0xB4;
+#endif
                         anim = 0x26E;
                         actor->mv->shotCount = 0;
                     }
@@ -2464,7 +2540,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                     actor->count5 = 0xFF;
                     anim = 0x166;
                     actor->mv->shotCount++;
+#if VERSION == VERSION_EU
+                    actor->mv->ReloadTimer = 0x19;
+#else
                     actor->mv->ReloadTimer = 0x1E;
+#endif
                 } else {
                     anim = actor_tryStartBAction(actor, 0x164, 1, 0, pressedButtons);
                     if (anim == 0x163) {
@@ -2560,8 +2640,13 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             actor->headEffectTimer = 0x64;
             if (actor->headEffectOffset[0][0] == 0) {
                 actor->headEffectState = actor->headEffectState + gFrameTicks;
+#if VERSION == VERSION_EU
+                if (((math_random() % 100U) + 0x96) < actor->headEffectState) {
+                    face_requestExpression(actor, sounds[math_random() & 1], 1, (math_random() % 150U) + 0x15E, 0);
+#else
                 if (((math_random() % 120U) + 0xB4) < actor->headEffectState) {
                     face_requestExpression(actor, sounds[math_random() & 1], 1, (math_random() % 180U) + 0x1A4, 0);
+#endif
                     actor->headEffectState = 0;
                     actor->headEffectOffset[0][0] = 1;
                 }
@@ -2631,7 +2716,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                 } else if (actor->mv->shotCount == 1) {
                     actor->mv->shotCount = 0;
                     if (sound_findByCallback(sound_delayedPlayCallback, (void *)-1, -1) == -1) {
+#if VERSION == VERSION_EU
+                        sound_addDynamicSound((math_random() % 3U) + 0x618, actor->xpos, actor->ypos, actor->zpos, 0x7D00, 0x1F4, 0xC8, sound_delayedPlayCallback, (void *)0x19, 0, 0x300, 0);
+#else
                         sound_addDynamicSound((math_random() % 3U) + 0x618, actor->xpos, actor->ypos, actor->zpos, 0x7D00, 0x1F4, 0xC8, sound_delayedPlayCallback, (void *)0x1E, 0, 0x300, 0);
+#endif
                     }
                 }
                 if (pressedButtons & B_BUTTON) {
@@ -2640,9 +2729,21 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                     sound_stopActorSound2(obj);
                 }
                 if (next != 0) {
+#if VERSION == VERSION_EU
+                    actor->mv->gun_before_reload = 0x1F4;
+#else
                     actor->mv->gun_before_reload = 0x258;
+#endif
+#if VERSION == VERSION_EU
+                    actor->mv->ReloadTimer = 0x7D;
+#else
                     actor->mv->ReloadTimer = 0x96;
+#endif
+#if VERSION == VERSION_EU
+                    sound_addDynamicSound((math_random() % 3U) + 0x618, actor->xpos, actor->ypos, actor->zpos, 0x7D00, 0x1F4, 0xC8, sound_delayedPlayCallback, (void *)0x19, 0, 0x300, 0);
+#else
                     sound_addDynamicSound((math_random() % 3U) + 0x618, actor->xpos, actor->ypos, actor->zpos, 0x7D00, 0x1F4, 0xC8, sound_delayedPlayCallback, (void *)0x1E, 0, 0x300, 0);
+#endif
                     obj->intelwalk = next;
                     obj->scriptCmd = NULL;
                 }
@@ -2691,7 +2792,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         actor->count5 = 0x1E;
                         actor->mv->GrenadeThrowState = 2;
                         anim = animThrow;
+#if VERSION == VERSION_EU
+                        actor->mv->GrenadeTimer = 0xC8;
+#else
                         actor->mv->GrenadeTimer = 0xF0;
+#endif
                         actor->mv->shotsfired++;
                     }
                 } else if (actor->mv->GrenadeThrowState == 2) {
@@ -2704,7 +2809,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         actor->mv->GrenadeThrowState = 0;
                         actor->mv->rt_context_b = CONTEXT_B_NONE;
                         actor->imune = 0;
+#if VERSION == VERSION_EU
+                        actor_throwGrenade(actor, TRUE);
+#else
                         actor_throwGrenade(actor);
+#endif
                     }
                 } else if ((actor->mv->GrenadeThrowState == 3) && (height <= 0.0f) && (animThrow != actor->animseq.uh)) {
                     actor->norun = 0xFF;
@@ -2762,8 +2871,13 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                             actor->mv->GrenadeThrowState = 6;
                             obj->imune = 0xFF;
                             actor_setScale(obj, 1.0f, 1.0f);
+#if VERSION == VERSION_EU
+                            obj->taskint[0] = 0xC8;
+                            obj->taskint[1] = 0xC8;
+#else
                             obj->taskint[0] = 0xF0;
                             obj->taskint[1] = 0xF0;
+#endif
                             obj->owner = dc_glbl_CharNum + 1;
                             obj->noshove = 0x401807;
                             actor_playAnim(obj, 2, 0.0f, 0.0f, 0.0f, 0.0f, 0);
@@ -2796,7 +2910,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         f32 dist;
 
                         obj->attach_char = 0;
+#if VERSION == VERSION_EU
+                        dist = ((200 - obj->taskint[0]) * 210.0f) / 200.0f;
+#else
                         dist = ((240 - obj->taskint[0]) * 210.0f) / 240.0f;
+#endif
                         dist += 40.0f;
                         if (actor->mv->AimState != 0) {
                             pitch = (30.0f - actor->mv->aimPitch) * 182.0444489f;
