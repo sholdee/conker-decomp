@@ -30,7 +30,7 @@ import { hudSpriteDraws } from './hudtex.ts';
 import { sprite2dTiles } from './sprite2dtex.ts';
 import { CODE_BINDS, codeBindIds, codeBindModel, runtimeTextureUses } from './runtimetex.ts';
 import { decodeTexture, roughness } from './decode.ts';
-import { loadVerdict, provenNotDrawn, WEAK_KINDS, type Doubt, type EvidenceCtx, type EvidenceModule, type LoadStatus } from './evidence/types.ts';
+import { loadVerdict, provenNotDrawn, WEAK_KINDS, type Doubt, type EvidenceCtx, type EvidenceModule, type LoadStatus, type UnreadTail } from './evidence/types.ts';
 import { sky4 } from './evidence/sky4.ts';
 import { hudfront } from './evidence/hudfront.ts';
 import { named } from './evidence/named.ts';
@@ -142,6 +142,8 @@ export interface Evidence {
    * to decide it (not even by taking the height from the size).
    */
   misfit?: boolean;
+  /** The reading covers the first `tail.at` bytes; no load of the game reads the rest (evidence/types.ts Reading.tail). */
+  tail?: UnreadTail;
 }
 
 export interface TexIndexEntry {
@@ -172,6 +174,8 @@ export interface TexIndexEntry {
    * (loadVerdict), so that no draw can read it another way.
    */
   unused?: string;
+  /** The deciding reading covers the first `at` bytes; the rest is never read by the game (identified dead data). */
+  unreadTail?: UnreadTail;
 }
 
 /** One entry of gParticleTexInfos (include/structs.h ParticleTexInfo). */
@@ -269,10 +273,16 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
   const sizes = new Map<number, number>();
   for (const t of ex.pool?.items ?? []) if (!t.empty) sizes.set(t.index, rzipSize(ex.rom, t.rom.start));
   const ev = new Map<number, Evidence[]>();
-  const add = (id: number, kind: EvidenceKind, src: string, info: TexInfo, note?: string, misfit?: boolean) => {
+  const add = (id: number, kind: EvidenceKind, src: string, info: TexInfo, note?: string, misfit?: boolean, tail?: UnreadTail) => {
     const size = sizes.get(id);
     if (size === undefined || info.w <= 0 || info.h <= 0 || info.w > 1024 || info.h > 1024) return;
     const list = ev.get(id) ?? ev.set(id, []).get(id)!;
+    // A reading with an unread tail fits when it takes exactly the bytes before the tail (no mip chain is added).
+    if (tail) {
+      const fits = tail.at > 0 && tail.at < size && infoBytes(info) === tail.at;
+      if (list.length < 24) list.push({ kind, src, info, fits, uses: 1, note, tail: fits ? tail : undefined });
+      return;
+    }
     // A width that does not fill whole 64-bit TMEM words (a 1-texel-wide RGBA16 Texture, say) still has its
     // rows stored a TMEM row apart: read the whole stored row, so no stored texel goes unread.
     if (info.layout === 'plain' && info.stride * 8 > info.w * SIZ_BITS[info.siz] && info.interleaved) {
@@ -485,7 +495,7 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
     const ctx: EvidenceCtx = { ex, sizes, tables: readGameTables(ex.game, ex.version), dataVram, plain: plainInfo };
     for (const m of EVIDENCE_MODULES) {
       try {
-        for (const r of m.readings(ctx)) add(r.id, r.kind, r.src, r.info, r.note);
+        for (const r of m.readings(ctx)) add(r.id, r.kind, r.src, r.info, r.note, undefined, r.tail);
         for (const s of m.status?.(ctx) ?? []) if (sizes.has(s.id)) (loads.get(s.id) ?? loads.set(s.id, []).get(s.id)!).push({ ...s, by: m.key });
         for (const d of m.doubts?.(ctx) ?? []) if (sizes.has(d.id)) (doubts.get(d.id) ?? doubts.set(d.id, []).get(d.id)!).push({ ...d, by: m.key });
       } catch (e) {
@@ -558,7 +568,8 @@ export function buildTextureIndex(ex: Explorer): TextureIndex {
         else if (doubt?.length) uncounted = `${label}, and the reading is in doubt (${doubt.map((d) => d.why).join('; ')}): not counted as covered`;
         else unused = v.why;
       }
-      entries.set(id, { index: id, size, info: pick.info, guess: false, conflict, decidedBy: pick.kind, evidence: list, notes, load, doubts: doubt, uncounted, unused });
+      if (pick.tail) notes.push(`bytes ${pick.tail.at}-${size - 1} are never read by the game: ${pick.tail.proof}`);
+      entries.set(id, { index: id, size, info: pick.info, guess: false, conflict, decidedBy: pick.kind, evidence: list, notes, load, doubts: doubt, uncounted, unused, unreadTail: pick.tail });
       stats[pick.kind] = (stats[pick.kind] ?? 0) + 1;
       if (uncounted) stats.uncounted = (stats.uncounted ?? 0) + 1;
       if (conflict) stats.conflict = (stats.conflict ?? 0) + 1;
@@ -853,10 +864,19 @@ function scanDataTables(
     // A one-row texture (gEffectTextures[120], 0xB39: I8 256x1 for a 128-byte file, loaded with
     // math_gfxLoadTextureFrame by charactertrail.c and ribbontrail.c) is a run of texels, so the file is the
     // start of that row, read as the desc says; the load reads the rest of the row from past the file.
+    // The same holds for a file shorter than the first row of a taller image (gEffectTextures[32], 0x4B8: IA8
+    // 64x64 for a 1-byte file): every texel of the file is in row 0, whatever the row length, so the reading
+    // does not depend on the width. The load reads the rest of the image from past the file.
     const size = sizes.get(id)!;
+    const bits = SIZ_BITS[one.siz];
+    const rowBytes = (one.w * bits) / 8;
     if (one.h === 1 && one.layout === 'plain' && one.fmt !== FMT.CI && size < infoBytes(one) && size % 8 === 0) {
-      const n = (size * 8) / SIZ_BITS[one.siz];
+      const n = (size * 8) / bits;
       add(id, 'table', `${src} (one row of ${one.w} texels; the file holds the first ${n})`, plainInfo(one.fmt, one.siz, n, 1));
+    } else if (one.h > 1 && one.layout === 'plain' && one.fmt !== FMT.CI && size < rowBytes && (size * 8) % bits === 0) {
+      const n = (size * 8) / bits;
+      // One stored row of exactly the file's bytes (stride = size: no TMEM padding to read, the file ends first).
+      add(id, 'table', `${src} (row 0 of ${one.w} texels; the file holds the first ${n})`, { ...plainInfo(one.fmt, one.siz, n, 1), stride: size });
     }
   };
   const ptrList = (p: number, n: number): number[] | undefined => {

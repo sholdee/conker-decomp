@@ -6,6 +6,9 @@ import { describe, expect, it } from 'vitest';
 import {
   census,
   CALL_SITES,
+  CLOCK_CONSTANT_CALLS,
+  CLOCK_VARIABLE_CALLS,
+  SINGLE_ID_DESC_TAILS,
   gameTextHasIconMarks,
   hudSpriteCalls,
   hudTileIds,
@@ -25,6 +28,7 @@ import { rzipSize } from '../src/core/rzip.ts';
 import type { Explorer } from '../src/core/explorer.ts';
 import type { EvidenceCtx } from '../src/formats/texture/evidence/types.ts';
 import { explorer, hasRom } from './roms.ts';
+import { looksLikeSeqFile, parseSeqFile } from '../src/formats/cutscene/seqfile.ts';
 
 const cmd = (w0: number, w1: number) => [w0 >>> 24, (w0 >>> 16) & 255, (w0 >>> 8) & 255, w0 & 255, w1 >>> 24, (w1 >>> 16) & 255, (w1 >>> 8) & 255, w1 & 255];
 
@@ -137,8 +141,11 @@ describe.skipIf(!hasRom('us'))('census on the US ROM', () => {
     expect({ never: count('never-loaded'), loaded: count('loaded'), none: count(undefined) }).toEqual({ never: 130, loaded: 0, none: 2 });
     expect(st(0x0bca)).toBeUndefined();
     expect(st(0x0bb8)).toBeUndefined();
-    // The clock digits below &D_11AD: hud_drawClock reaches them with a negative gHudClockTime.
-    for (const id of [0x11aa, 0x11ab, 0x11ac]) expect(st(id)).toBeUndefined();
+    // 0xBB8: the second tile of the image panel is its only load path, so the game reads it as RGBA16 64 wide.
+    const bb8 = ix.entries.get(0x0bb8)!;
+    expect(`${bb8.decidedBy} ${describeInfo(bb8.info)}`).toBe('code RGBA16 64x44');
+    // The clock digits below &D_11AD: gHudClockTime is never negative, so hud_drawClock never loads them.
+    for (const id of [0x11aa, 0x11ab, 0x11ac]) expect(st(id)).toBe('never-loaded');
     // Never loaded and so still guessed: the runs before the TextureDesc list and the mode-menu icons.
     for (const id of [0x0083, 0x008e, 0x0305, 0x0c5b, 0x1267, 0x07b6]) {
       expect(st(id)).toBe('never-loaded');
@@ -162,9 +169,63 @@ describe.skipIf(!hasRom('us'))('census on the US ROM', () => {
     const tally = { unexplained: unexplained.length, never: g('never-loaded'), loaded: g('loaded'), none: g(undefined) };
     console.log(`census on US: ${JSON.stringify(tally)}`);
     expect(tally.never + tally.loaded + tally.none).toBe(tally.unexplained);
-    expect(tally).toEqual({ unexplained: 993, never: 968, loaded: 5, none: 20 });
+    expect(tally).toEqual({ unexplained: 990, never: 971, loaded: 5, none: 14 });
     // No texture has contradicting statuses.
     expect([...ix.entries.values()].filter((e) => loadVerdict(e.load).contradiction).map((e) => e.index)).toEqual([]);
-    expect(census.status!(ctxOf(ex)).filter((s) => s.status === 'never-loaded').length).toBe(968);
+    expect(census.status!(ctxOf(ex)).filter((s) => s.status === 'never-loaded').length).toBe(971);
+  });
+
+  it('finds every writer of gHudClockTime in the scripts and the cutscenes as reviewed (CLOCK_NOT_NEGATIVE)', async () => {
+    const ex = await explorer('us');
+    const f = ex.format('taskscript')!;
+    const constant: string[] = [];
+    const variable: string[] = [];
+    let scripts = 0;
+    for (const a of ex.assets.values()) {
+      if (a.format !== 'taskscript') continue;
+      const v = (f.decode(ex.unpacked(a), a, ex) as { value: { insns: { off: number; call?: { name: string; values: (number | null)[] } }[] } }).value;
+      scripts++;
+      for (const r of v.insns) {
+        const c = r.call;
+        // The interpreter (scriptinterp.s) sends `command` to gScriptCommandHandlers[((word >> 12) & 0xF) - 1]; class
+        // 15 is script_miscCommand, whose opcode (the second word) 2 sets gHudClockTime = a[0].
+        if (!c || c.name !== 'command') continue;
+        const [word, op] = c.values;
+        const opcode2 = op === 2 || op === null || op === undefined;
+        if (word !== null && word !== undefined) {
+          if (((word >> 12) & 0xf) === 15 && opcode2) constant.push(`${a.id} ${r.off.toString(16)} ${c.values.slice(2).join(',')}`);
+        } else if (opcode2) variable.push(`${a.id} ${r.off.toString(16)}`);
+      }
+    }
+    expect(scripts).toBeGreaterThan(150);
+    // Task 163 sends bss[0] (not a constant) in all three.
+    expect(constant).toEqual(CLOCK_CONSTANT_CALLS.map(([id, o]) => `${id} ${o.toString(16)} `));
+    expect(variable.sort()).toEqual(CLOCK_VARIABLE_CALLS.map(([id, o]) => `${id} ${o.toString(16)}`).sort());
+    // Cutscene event 0x81 of type 5: gHudClockTime = unk6 (s16) * 30, never negative.
+    const values: number[] = [];
+    for (const a of ex.assets.values()) {
+      if (a.bank !== 0x06 || !a.path) continue;
+      let events;
+      try {
+        const b = ex.unpacked(a);
+        if (!looksLikeSeqFile(b)) continue;
+        events = parseSeqFile(b).file.events;
+      } catch {
+        continue;
+      }
+      for (const list of events) for (const e of list ?? []) if (e.type === 5 && e.value === 0x81) values.push(e.a6 << 16 >> 16);
+    }
+    expect(values.length).toBe(18);
+    expect(Math.min(...values)).toBe(0);
+    expect(Math.max(...values)).toBe(270);
+  });
+
+  it('reads 0xEBF with its single-id desc and marks the rest never read', async () => {
+    const ex = await explorer('us');
+    expect(SINGLE_ID_DESC_TAILS.map((t) => t.name)).toEqual(['D_80091858']);
+    const reach = reachableIds(ctxOf(ex));
+    expect([...reach.get(0xebf)!]).toEqual(['unit: texturetables.c word @0x80091858']);
+    const e = textureIndex(ex).entries.get(0xebf)!;
+    expect(`${e.decidedBy} ${describeInfo(e.info)} ${e.unreadTail?.at}`).toBe('table I4 64x64 2048');
   });
 });

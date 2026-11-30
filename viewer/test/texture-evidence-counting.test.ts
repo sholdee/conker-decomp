@@ -19,8 +19,8 @@ describe.skipIf(!hasRom('us'))('weak readings on US', () => {
     const counted = all.filter((e) => e.unused);
     const uncounted = all.filter((e) => e.uncounted);
     expect(counted.length + uncounted.length).toBe(all.length);
-    expect(tally(counted)).toEqual({ 'same-bytes': 21, prototype: 138, structure: 334 });
-    expect(counted.reduce((n, e) => n + e.size, 0)).toBe(1001984 - 2560);
+    expect(tally(counted)).toEqual({ 'same-bytes': 21, prototype: 138, structure: 335 });
+    expect(counted.reduce((n, e) => n + e.size, 0)).toBe(1001984);
     for (const e of counted) {
       const id = e.index.toString(16);
       // 1. The load statuses prove that the game never draws it, with no status against that.
@@ -36,11 +36,13 @@ describe.skipIf(!hasRom('us'))('weak readings on US', () => {
       // No use by the game fits the file (a use outranks every weak kind).
       expect(e.evidence.filter((x) => x.fits && !WEAK_KINDS.includes(x.kind)).length, id).toBe(0);
     }
-    // The four that are read but not counted, with the reason. 0x11AA: hud_drawClock can load it (a negative clock time).
+    // The three that are read but not counted, with the reason. 0x11AA counts now: gHudClockTime is never negative, so
+    // hud_drawClock never loads it (census.ts CLOCK_NOT_NEGATIVE).
     const why = Object.fromEntries(uncounted.map((e) => [e.index.toString(16), `${describeInfo(e.info)}: ${/nothing proves/.test(e.uncounted!) ? 'not proven' : /in doubt/.test(e.uncounted!) ? 'doubt' : 'other'}`]));
-    expect(why).toEqual({ '6d3': 'CI8 64x32: doubt', '7b5': 'CI8 48x44: not proven', dde: 'CI8 64x32: doubt', '11aa': 'CI8 32x64: not proven' });
+    expect(why).toEqual({ '6d3': 'CI8 64x32: doubt', '7b5': 'CI8 48x44: not proven', dde: 'CI8 64x32: doubt' });
+    expect(idx.entries.get(0x11aa)!.unused).toContain('gHudClockTime is never negative');
     expect(idx.entries.get(0x7b5)!.uncounted).toContain('the game loads it');
-    expect(idx.stats.uncounted).toBe(4);
+    expect(idx.stats.uncounted).toBe(3);
     // No texture has load statuses that contradict each other.
     expect(idx.issues.filter((x) => x.includes('contradict'))).toEqual([]);
     console.log(`US weak readings: counted ${JSON.stringify(tally(counted))}, not counted ${JSON.stringify(why)}`);

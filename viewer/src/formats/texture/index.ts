@@ -31,6 +31,8 @@ export interface TextureValue {
   load?: { status: string; proof: string };
   /** Proven never drawn and the format not proven: identified dead texture data (counts as identified, not decoded). */
   deadData?: boolean;
+  /** The reading covers the first `at` bytes; the game never reads the rest (identified dead data). */
+  unreadTail?: { at: number; proof: string };
   /** For guesses: the readings considered, in the order the index proposed them, and their noise scores. */
   candidates?: { summary: string; why: string; score: number; info: TexInfo }[];
   /** Where the reading comes from (the deciding evidence first). */
@@ -101,7 +103,10 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
   const d = decodeTexture(bytes, info, true);
   for (const n of e.notes) if (!e.guess) warnings.push(n);
   // A guess, or a reading that only weak evidence decides without the proofs it needs, is shown, not counted.
-  const acc = e.guess || e.uncounted ? { covered: [] } : accountRead(bytes, d.read!, d.used, warnings);
+  // A reading with an unread tail (TexIndexEntry.unreadTail): the reading accounts for the bytes before it, and the
+  // tail is identified dead data (no load of the game reads it).
+  const tail = !e.guess && !e.uncounted ? e.unreadTail : undefined;
+  const acc = e.guess || e.uncounted ? { covered: [] } : accountRead(tail ? bytes.subarray(0, tail.at) : bytes, d.read!, d.used, warnings);
   const verdict = e.load?.length ? loadVerdict(e.load) : undefined;
   // The owner's decision (2026-11-29): a texture the game provably never draws, whose format no evidence fixes, is
   // identified dead texture data. Its bytes count as identified, never as decoded; the reading above stays a guess.
@@ -139,9 +144,10 @@ function decodePool(bytes: Uint8Array, asset: Asset, ex: Explorer): Decoded<Text
       used: d.used,
       read: d.read!.reduce((n, r) => n + r.end - r.start, 0),
       deadData,
+      unreadTail: tail,
     },
     ...acc,
-    dead: deadData ? [{ start: 0, end: bytes.length }] : undefined,
+    dead: deadData ? [{ start: 0, end: bytes.length }] : tail ? [{ start: tail.at, end: bytes.length }] : undefined,
     warnings: warnings.length ? warnings : undefined,
     links: links.slice(0, 40),
   };

@@ -8,17 +8,26 @@ describe.skipIf(!hasRom('us'))('dead texture data (US)', () => {
   it('marks only never-drawn guesses as dead data, and never as decoded', async () => {
     const ex = await explorer('us');
     let dead = 0;
+    let tails = 0;
     for (const a of ex.assets.values()) {
       if (a.format !== 'texture') continue;
       const d = await ex.decode(a);
       const v = d.value as TextureValue;
       if (!d.dead?.length) continue;
+      if (v.unreadTail) {
+        // A file whose only load path reads a prefix (0xEBF): the reading covers the prefix, the tail is dead.
+        expect(d.dead, a.id).toEqual([{ start: v.unreadTail.at, end: v.size }]);
+        expect(d.covered?.every((r) => r.end <= v.unreadTail!.at), a.id).toBe(true);
+        tails++;
+        continue;
+      }
       dead++;
       expect(v.guess || !!v.uncounted, a.id).toBe(true);
       expect(v.load?.status === 'never-loaded' || v.load?.status === 'loaded-never-drawn', a.id).toBe(true);
       expect(d.covered, a.id).toEqual([]);
     }
     expect(dead).toBeGreaterThan(400);
+    expect(tails).toBe(1);
   });
 
   it('counts dead data as identified and not as decoded', async () => {

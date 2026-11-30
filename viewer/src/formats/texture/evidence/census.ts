@@ -116,14 +116,57 @@ const CONST_IDS: [number, string][] = [
   ...[0xd14, 0xd16, 0xd17, 0xd10, 0xd11, 0xd12, 0x843, 0x887, 0x888, 0x7fb, 0x507, 0x508].map((id): [number, string] => [id, 'hudoverlay.c (code constant)']),
   ...[0x7d3, 0x7d4, 0x7fc, 0x7fd, 0x7f1, 0x7f2, 0x82f, 0x830, 0x80e, 0x80f].map((id): [number, string] => [id, 'hudoverlay.c (preload of the menu textures)']),
   ...[0xd13, 0xcf1, 0xcf2, 0xcf3].map((id): [number, string] => [id, 'playeroverlay.c (code constant)']),
+  // value is (gHudClockTime / 30) % 60 or / 60. C's % keeps the sign, but gHudClockTime is never negative
+  // (CLOCK_NOT_NEGATIVE), so value % 10 is 0..9: the nine ids below &D_11AD are not reached.
   ...Array.from({ length: 10 }, (_, k): [number, string] => [0x11ad + k, 'playeroverlay.c:hud_drawClock (&D_11AD + value % 10)']),
-  // value is (gHudClockTime / 30) % 60 or / 60, and C's % keeps the sign: nothing bounds gHudClockTime below 0 (a script
-  // word, misccmd.c command 2, or a cutscene s16 * 30, seqevents.c event 0x81), so value % 10 can be -9..-1.
-  ...Array.from({ length: 9 }, (_, k): [number, string] => [0x11a4 + k, 'playeroverlay.c:hud_drawClock (&D_11AD + value % 10, a negative gHudClockTime)']),
   [0x2c1, 'pendulum.c (&D_2C1)'],
   [0x1c0, 'pendulum.c (&D_1C0)'],
   ...Array.from({ length: 6 }, (_, k): [number, string] => [0x1673 + k, 'sky.c:env_drawSkyFace (&D_1673[colIdx * 3 + rowIdx - 10], rows 4-6, columns 2-3)']),
   [0xa48, 'overlay.c:screen_drawOverlay (D_A48)'],
+];
+
+/**
+ * Why hud_drawClock never loads the nine ids below &D_11AD. src: hud_drawClock (playeroverlay.c) loads &D_11AD +
+ * value % 10 with value = (gHudClockTime / 30) % 60, then / 60; a negative gHudClockTime would give -9..-1. Only two
+ * places write gHudClockTime (no .s file names it): misccmd.c:script_miscCommand opcode 2 (gHudClockTime = a[0]) and
+ * seqevents.c event 0x81 of type 5 (gHudClockTime = u.cmd.unk6 * 30, unk6 an s16). The cutscene events give 0-16
+ * and 270 (cutsceneClockValues). The script calls (clockScriptCalls; the interpreter sends a command to handler class
+ * (word >> 12) & 0xF, so script_miscCommand needs a word of class 15): the three calls with a constant class-15 word
+ * and opcode 2 are in task 163 (War Boss Countdown) and send bss[0], which holds only 3600, 8100, 30 (all constant
+ * stores) and the countDown builtin's result for a non-zero bss[0] (scriptinterp.s:func_150AE234: 1 when the count
+ * falls below 2 from 2 or more, 0 from 1, so never below 0 from a value of 1 or more); the BSS starts zeroed
+ * (taskset.c:script_allocTaskBss). The 22 calls with a variable command word and opcode 2 (or a variable opcode)
+ * send either a non-negative constant a[0] or a word whose class is not 15 (cutscene ids 0x1005, 0x100B, 0x100F,
+ * 0x101A, or 0x30FC-0x30FF in task 190), listed in CLOCK_VARIABLE_CALLS. The C callers of script_command pass
+ * classes 2, 4 and 9 (0x2000 | listpos, 0x40xx, 0x9000).
+ */
+export const CLOCK_NOT_NEGATIVE =
+  'gHudClockTime is never negative: its only writers are script_miscCommand opcode 2 (task 163 sends 3600, 8100, 30 and a countDown of a ' +
+  'positive count, which stops at 0; no other script call can reach that handler with a negative value) and cutscene event 0x81 (0-16 and 270 seconds)';
+
+/**
+ * The script calls that can reach script_miscCommand with opcode 2 although their command word is a variable (asset,
+ * offset of the call, and why the clock cannot go negative). Reviewed by hand from the listings (formats/script); the
+ * census test checks that the ROM has exactly these calls.
+ */
+export const CLOCK_VARIABLE_CALLS: [string, number, string][] = [
+  ...[0x94, 0x368, 0x68c, 0x7d6, 0xb14, 0xb24, 0xb34].map((o): [string, number, string] => ['t/20/10', o, 'a[0] = 0x2000']),
+  ['t/20/27', 0x22c, 'the word is 0x100B or 0x101A (class 1); no a[0]'],
+  ...[0x452, 0x816, 0x9de, 0xb6e, 0xc84, 0xc94, 0xca4].map((o): [string, number, string] => ['t/20/44', o, 'a[0] = 0x2000']),
+  ['t/20/163', 0x8a, 'the word is bss[0x30][0..2] = 0, 0x1005, 0x100F (class 0 or 1)'],
+  ['t/20/163', 0x4b2, 'the word is bss[0x24][0..2] = 0x1005, 0, 0x1005 (class 0 or 1)'],
+  ['t/20/163', 0x4fc, 'the word is bss[0x30][0..2] (class 0 or 1); no a[0]'],
+  ['t/20/183', 0x3a7a, 'a[0] = 0x2000'],
+  ['t/20/187', 0x426e, 'a[0] = 0x2000'],
+  ['t/20/190', 0x457e, 'a[0] = 0x2000'],
+  ['t/20/190', 0x488e, 'the word is (0xFF - bss[0x24F8]) | 0x3000 with bss[0x24F8] = 0..3 (class 3)'],
+];
+
+/** The calls with a constant class-15 command word and opcode 2 (gHudClockTime = a[0]): task 163 only. */
+export const CLOCK_CONSTANT_CALLS: [string, number][] = [
+  ['t/20/163', 0x124],
+  ['t/20/163', 0x15e],
+  ['t/20/163', 0x33e],
 ];
 
 /** One hud_drawSprite call with gHudSprite: the texId its path sets, the tiles it draws and its frame arguments. */
@@ -549,6 +592,7 @@ function census_status(ctx: EvidenceCtx): LoadStatus[] {
           '(evidence/census.ts CALL_SITES) take their ids from display lists of banks 1, 3, 4 and 9, the words of texturetables.c, ' +
           'code constants, the hud_drawSprite calls, 2D sprite tiles, the 72 tiles of each sky face, the bank 1 model texture tables and ' +
           'bank 1D, and none gives it (the sky preload of collision_initMapBackground never runs: gExpansionPak is only ever cleared); ' +
+          (id >= 0x11a4 && id < 0x11ad ? `hud_drawClock loads &D_11AD + value % 10 only for value 0..9 (${CLOCK_NOT_NEGATIVE}); ` : '') +
           `not seen in the dyntrace sweep either (${SWEEP})`,
       });
   }
@@ -556,12 +600,31 @@ function census_status(ctx: EvidenceCtx): LoadStatus[] {
 }
 
 /**
+ * Single-id TextureDescs of texturetables.c whose file holds more than the desc's image. Every load of a TextureDesc
+ * goes through spritedraw.c:sprite_setSharedTexture (called only by sprite_loadDescFrame and sprite_loadDescFrameAt;
+ * math_gfxLoadTextureFrame and quadfxdraw.s call those), which takes `addr` itself as the id when it is below
+ * 0x10000000 whatever the frame, and then sprite_loadTexture(.., frame 0, ..): one G_LOADBLOCK of the desc's
+ * width x height texels from the start of the file. So the bytes after that image are never read, when the desc is
+ * the only load path of the id (reachableIds gives just its addr word). US addresses (conker.us.map).
+ */
+export const SINGLE_ID_DESC_TAILS: { vram: number; name: string; via: string }[] = [
+  // src: texturetables.c:D_80091858 = { 0xEBF, 1, 0, 64, 64, 4, 0 } (I4 64x64); its only pointer is
+  // objectlist.c:gEffectAnimTextures[66] (one .word in the .rodata of objectlist.c)
+  { vram: 0x80091858, name: 'D_80091858', via: 'gEffectAnimTextures[66]' },
+];
+
+/**
+ * The readings of the census (US): the bank 1D images whose size is not whole tiles, the id after a bank 1D entry
+ * that only the image panel's second tile reaches, and the single-id TextureDescs whose files are longer than their
+ * image (SINGLE_ID_DESC_TAILS).
+ *
  * hud_drawImagePanel draws its bank 1D image as two 64x22 RGBA16 tiles (gHudImagePanelSprite). texinfo.ts reads the
  * entries whose size is whole tiles; this adds the others: a file of more than 0x1000 bytes gives both tiles, so the
  * game reads it as RGBA16 64 wide (the index takes the height from the size and notes it).
  */
 function census_readings(ctx: EvidenceCtx): Reading[] {
   const out: Reading[] = [];
+  if (ctx.ex.version.id === 'us') out.push(...solePathReadings(ctx));
   const a = ctx.ex.retailAsset([0x1d]);
   if (!a) return out;
   let b: Uint8Array;
@@ -587,6 +650,75 @@ function census_readings(ctx: EvidenceCtx): Reading[] {
       note: `hud_drawImagePanel draws the first ${22 * tiles} rows`,
     });
   }
+  return out;
+}
+
+/**
+ * Readings of US textures whose every load path the census enumerates and whose every draw uses one tile (US only:
+ * the paths are those of the US code).
+ *  - The id after a bank 1D entry, reached only by hud_drawSprite's second tile of gHudImagePanelSprite: the first
+ *    file is over 0x1000 bytes (so the second tile normally comes from it), but a failed load of the first tile
+ *    (texture_getAddress returns 0x80000000 and leaves `remaining` unset) can step texId on to the next id, which the
+ *    second tile then loads and draws as RGBA16 64x22 (rows 0-21). The reading is RGBA16 64 wide over the whole file
+ *    when its size is whole rows (as for the bank 1D images themselves).
+ *  - SINGLE_ID_DESC_TAILS: the desc's image from the start of the file; the rest is never read.
+ */
+export function solePathReadings(ctx: EvidenceCtx): Reading[] {
+  const out: Reading[] = [];
+  const reach = reachableIdsOnce(ctx);
+  const only = (id: number, test: (why: string) => boolean) => {
+    const w = reach.get(id);
+    return !!w && w.size > 0 && [...w].every(test);
+  };
+  const a = ctx.ex.retailAsset([0x1d]);
+  if (a) {
+    let b: Uint8Array | undefined;
+    try {
+      b = ctx.ex.unpacked(a);
+    } catch {
+      b = undefined;
+    }
+    const entries = new Set<number>();
+    for (let i = 0; b && i + 1 < b.length; i += 2) if (u16(b, i)) entries.add(u16(b, i));
+    for (const first of entries) {
+      const id = first + 1;
+      const size = ctx.sizes.get(id);
+      if (entries.has(id) || !size || size % 128 || !only(id, (w) => w.startsWith('bank1d: '))) continue;
+      out.push({
+        id,
+        kind: 'code',
+        src: `hudoverlay.c:hud_drawImagePanel (the second tile of gHudImagePanelSprite RGBA16 64x22 after bank 1D image ${hex(first)}, hud_drawSprite)`,
+        info: ctx.plain(0, 2, 64, size / 128),
+        note: `the only load path of this id: hud_drawSprite's second tile steps to it when the load of ${hex(first)} fails; it draws rows 0-21`,
+      });
+    }
+  }
+  const d = ctx.ex.game.data;
+  const unitAt = ctx.tables.textureTablesAt;
+  if (d && unitAt >= 0)
+    for (const t of SINGLE_ID_DESC_TAILS) {
+      const o = unitAt + t.vram - US.unit;
+      if (o < 0 || o + 12 > d.length) continue;
+      // src: include/structs.h TextureDesc {u32 addr; u8 frameCount; u8 pad5; u16 width; u16 height; u8 fmt; u8 siz}
+      const id = u32(d, o), fc = d[o + 4], w = u16(d, o + 6), h = u16(d, o + 8), fmt = d[o + 10], siz = d[o + 11];
+      const size = ctx.sizes.get(id);
+      if (!size || fc > 1 || fmt > 4 || siz > 3 || !only(id, (why) => why === unitWordWhy(t.vram))) continue;
+      const info = ctx.plain(fmt, siz, w, h);
+      const at = (w * h * [4, 8, 16, 32][siz]) / 8;
+      if (fmt === 2 || at >= size) continue;
+      out.push({
+        id,
+        kind: 'table',
+        src: `texturetables.c:${t.name} (TextureDesc, ${t.via}), frame 0`,
+        info,
+        tail: {
+          at,
+          proof:
+            `${t.name} is the only load path of ${hex(id)} (its addr word is the only source the census finds), and every TextureDesc load ` +
+            `(sprite_setSharedTexture, then sprite_loadTexture with frame 0) reads ${at} bytes from the start of the file`,
+        },
+      });
+    }
   return out;
 }
 

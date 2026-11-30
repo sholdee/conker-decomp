@@ -199,6 +199,9 @@ describe.skipIf(!hasRom('us') || !PROTOS.every(hasRom))('twins table recomputed 
     for (const e of usIdx.entries.values()) {
       if (!e.guess && !WEAK_KINDS.includes(e.decidedBy!)) continue;
       if (OTHER_PACKAGE.has(e.index)) continue;
+      // A file of less than one TMEM word says nothing by its bytes: the one-byte placeholders hold the same zero byte
+      // as 0x4B8, which only its TextureDesc decides (the file is texel 0 of that desc's image).
+      if (e.size < 8) continue;
       const { out, anyConflict } = twinsOf(e.index);
       if (!out.length && !anyConflict) continue;
       candidates++;
