@@ -530,7 +530,8 @@ void collision_removePartSet(Actor *parent, s32 setId) {
             }
 #if VERSION == VERSION_EU
             // matching: the empty if keeps `parent` in its argument slot and `set` in s3 (frame 64, not 72);
-            // the owner approved it, to revisit in the debug pass
+            // possibly a debug macro that the retail build compiled out; the owner approved it, to revisit in
+            // the debug-evidence pass
             if (parts[i].type) {}
 #endif
         }
