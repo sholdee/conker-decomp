@@ -226,6 +226,10 @@ colour, the actor fog range and the near and far planes. `view_initDefaultProjec
   sets `G_FOG`. The render mode tables blend with the fog colour's alpha, which the object draw code does not set.
   The view draws no distance fog.
 
+The level view does not cut the game's own materials at the near plane, because the game's microcodes do not:
+a surface between the camera and the near plane is drawn, and a triangle that reaches behind the camera is cut
+and shaded the way the microcode does it ([gfx-ucode.md](gfx-ucode.md), "The clipper";
+`viewer/src/render/n64clip.ts`).
 The far plane is the level header's `farPlane`. With "Game draw distance" on, the view clips at it and hides objects
 past their draw distance.
 

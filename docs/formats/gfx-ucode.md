@@ -8,7 +8,8 @@ its own display-list interpreter computes. Paths in backticks are relative to `c
 start with `viewer/`. "ucode 0x1234" is an IMEM address in microcode 0.
 
 Code: `viewer/wasm/gfx/host.c` and `viewer/wasm/rsp/` (the machine), `viewer/src/gfxrsp/` (task setup,
-replay, RDP decoder, comparison), `viewer/src/n64/vertexlight.ts` (the rules that came out of it).
+replay, RDP decoder, comparison), `viewer/src/n64/vertexlight.ts` and `viewer/src/n64/clip.ts` (the rules
+that came out of it).
 Tests: `viewer/test/gfxucode.test.ts`. Sweep: `viewer/scripts/gfx-ucode.ts`.
 
 ## The eight microcodes
@@ -218,6 +219,89 @@ grows towards the top of the screen. The viewer had t flipped.
   each triangle command has texture coefficients exactly when the material has its texture on, and
   the material's tile and mip level count.
 
+## The clipper: no near plane
+
+The game runs the ".NoN" builds ("no near"). They do not cut a triangle at the near plane. This section says
+what they do in its place, because the renderer must do the same: the RDP gives each triangle one plane for
+its shade colour, so where the microcode cuts a triangle decides the colour of its pixels.
+
+The clipper is the code that overlay 3 puts back at IMEM 0x12D8 (text offset 0x258). It is the same bytes in
+all eight microcodes, apart from the mask and plane of the first cut (below).
+
+**The flags of a vertex** (ucode 0x17F0-0x18E0). After the transform the microcode compares the clip
+coordinates with `w` (`VCH` and `VCL` at 0x1828) and with `w` times the clip ratio (0x17F0 multiplies by
+DMEM 0x186, 0x1880 compares). It stores the results as two 16-bit words at offset 0x24 of the vertex buffer
+entry. The bits the clipper uses:
+
+| mask (the 32-bit word at 0x24) | set when | plane (DMEM 0x180 + 8 n: x, y, z, w factors) |
+|---|---|---|
+| 0x00000080 | w < 0 | (0, 0, 0, 1) |
+| 0x00004000 | z >= w: beyond the far plane | (0, 0, 1, -1) |
+| 0x20000000 | y >= ratio * w | (0, 1, 0, -ratio) |
+| 0x10000000 | x >= ratio * w | (1, 0, 0, -ratio) |
+| 0x00200000 | y <= -ratio * w | (0, 1, 0, ratio) |
+| 0x00100000 | x <= -ratio * w | (1, 0, 0, ratio) |
+
+The masks are the table at DMEM 0x690, and DMEM 0x664 holds all six together (0x30304080). The game sets the
+ratio to 3 (`view_emitRspSetup`: `gSPClipRatio(gfx++, FRUSTRATIO_3)`), so the last four planes are a guard
+band of three times the view. The builds with near clipping (table entries 2, 3, 6 and 7, not used) have the
+near plane in the first row: mask 0x40 (z <= -w) and plane (0, 0, 1, 1). That is the whole difference
+between the two kinds of build: the reject mask at 0x1ADC and 0x1EFC (0x70B0 against 0x7070) and three
+data words.
+
+**A triangle** (ucode 0x1AC4-0x1B34). When the three vertices all have the same one of the bits 0x70B0 (x or y
+outside the view itself, w below 0, or beyond the far plane), nothing is drawn. When any vertex has one of
+the six bits above, the triangle goes to the clipper. Otherwise it goes to the RDP as it is: this includes a
+triangle that is nearer than the near plane, as long as it is in front of the eye and inside the guard band.
+The depth of a vertex is then not below 0 (0x191C: `VGE` with 0 on the screen z).
+
+**The clipper** (ucode 0x12E4-0x16D0) walks the six planes in the order of the table above (it reads its
+table from the end). For each plane it goes once round the polygon, each corner against the one before it,
+starting with the last corner (0x1308-0x1684):
+
+- where the two are on different sides, it makes a new corner on the plane: `t = d(inside) / (d(inside) -
+  d(outside))` with `d` the plane's dot product, kept between 1/65536 and 65535/65536 (0x1350-0x1444), and
+  the new corner is `outside * t + inside * (1 - t)` for the clip coordinates (0x1448-0x1458) and for the
+  colour, alpha, s and t (0x145C-0x1460). The colour keeps whole bytes (`SUV` at 0x1660). The new corner then
+  gets its screen position and its own flags like a loaded vertex (0x194C);
+- then the corner itself goes out if it is inside.
+
+So the first cut is at w = 0. Its corners have no place on the screen, but the cuts at the guard band that
+follow take them away again, and what is left has w above 0 everywhere. After the last plane the clipper
+draws the polygon as a fan around its **last** corner: corners p0 to pn-1 give the triangles (p0, p1, pn-1),
+(p1, p2, pn-1) and so on (0x16A4-0x16C8). Each goes through the normal triangle code, with DMEM 0x664 set to
+0 so that it is not clipped again. A triangle of the fan that is outside the view is not drawn.
+
+**What this does to a picture.** The usual case is a floor polygon that reaches from far in front of the
+camera to behind it. The microcode cuts it at the bottom guard band (y = -3 w), far below the screen. The
+shade colour at the cut is the mix of the two vertex colours along the edge in clip space, and the RDP steps
+the colour evenly on the screen from the far vertices to the cut. The colour of the vertex behind the camera
+therefore counts much less near the camera than it would with a perspective-correct mix, or with a cut at
+the near plane. A triangle that only leaves the guard band (all w above 0) changes too: its shade is linear
+on the screen within each triangle of the fan, not over the whole triangle.
+
+`viewer/src/n64/clip.ts` is the clipper as a function: the clip coordinates of a triangle in, the fan out,
+each corner as weights of the three vertices. `viewer/src/gfxrsp/clipcase.ts` runs triangles through a
+microcode with a projection like the game's and compares the RDP triangles with it at the points of a grid.
+For 300 random triangles around the eye on each of microcodes 0 and 4 (`viewer/test/gfxucode.test.ts`; the
+shade is on the 0-255 scale):
+
+| | triangles clipped | sample points | shade: mean, max | covered by one side only |
+|---|---|---|---|---|
+| microcode 0, `clip.ts` | 258 of 300 | 243,615 | 0.40, 5.1 | 0.5 % |
+| microcode 4, `clip.ts` | 262 of 300 | 280,152 | 0.52, 3.7 | 0.5 % |
+| microcode 0, one plane over the whole triangle (the clipped triangles with every w above 0) | | | 6.3 | |
+| microcode 4, the same | | | 4.7 | |
+
+The mean of 0.4 to 0.5 is the whole bytes that the microcode keeps at each cut. The points that only one side
+covers are at the edges: the RDP decoder gets a corner's x from the edge slopes. How the renderer uses the
+clipper: `docs/formats/displaylist.md`, "From RDP state to a shader". What it does to whole frames:
+`tools/fidelity/README.md`, "The clipper".
+
+While this was measured, a mistake in the harness came out: `gbiw.ts:clipRatio` wrote minus the ratio as 32
+bits. The macro writes 16 (`FR_POS_FRUSTRATIO_3` is 0x0000FFFD): the high half of that word is the plane's z
+factor. The replays were not affected, because they fit every vertex into the view.
+
 ## The geometry mode at entry to the level display lists
 
 From the C, in frame order: `gFrameSetupDL` (`src/init/View/SetupDl/setupdl.c`) clears everything and
@@ -252,6 +336,7 @@ viewer/src/gfxrsp/
   rdp.ts       RDP command stream -> triangles -> per-vertex position, shade, s, t, w, z
   compare.ts   the viewer's values for the same vertices and the error statistics
   sweep.ts     takes the runs a model decoder makes (formats/model/common.ts:runRecorder)
+  clipcase.ts  single triangles with a projection like the game's, for the clipper (see "The clipper")
 ```
 
 **The task** is the one `cutscene_sendGfxTask` builds: type `M_GFXTASK`, `rspbootTextStart` as boot
@@ -340,6 +425,9 @@ It runs when the ROM is there (and in CI needs the built module).
 ## What changed in the viewer
 
 - `n64/vertexlight.ts`: the rules as functions (`litShade`, `texgenSt`, `quantiseDirection`).
+- `n64/clip.ts`: the clipper (`clipTriangle`, `clipFlagged`). `render/n64clip.ts` draws its fans for each camera,
+  and the shaders of `n64/combiner.ts` drop the triangles it takes. The vertex shader also keeps the lit colour
+  as whole bytes, as the microcode does (ucode 0x15B0: the sweep's "shade: mean 0.35" is that fraction).
 - `n64/dl.ts`: `DlResult.normals` keeps the length of the normal bytes (/ 127) and has the z byte for
   every vertex; `unlit` (rule 3) and `hasNormals` per vertex; `DlInitialState.ucode` and
   `DlMaterial.ucode`: which microcode draws.
@@ -371,8 +459,10 @@ It runs when the ROM is there (and in CI needs the built module).
   exact (see "The geometry mode at entry to the level display lists"); for actors it is not.
 - An actor's lights depend on where it stands (`light_pickLights` with mask 2); the model view has no
   level around a character and shows the default.
-- Not looked at: fog (`G_FOG` puts the fog factor in alpha; stock code, 442 vertices), the clipper,
-  `G_BRANCH_Z`, `G_CULLDL`, `G_MODIFYVTX`, texture rectangles. No model display list uses the last five.
+- Not looked at: fog (`G_FOG` puts the fog factor in alpha; stock code, 442 vertices), `G_BRANCH_Z`,
+  `G_CULLDL`, `G_MODIFYVTX`, texture rectangles. No model display list uses the last four.
+- The clipper's texture coordinates were not compared (only its positions and shade colours). They are mixed
+  by the same two instructions as the colour, and a mix along an edge in clip space is what a GPU does too.
 - What microcodes A, B and C of the block are for (`docs/formats/code.md`) is still not known. They
   were not run.
 

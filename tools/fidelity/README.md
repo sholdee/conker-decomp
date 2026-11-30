@@ -57,6 +57,9 @@ Useful options:
   worktree. Give `--out` too: the default puts the pictures into `DIR/compare`.
 - `run.ts --frame-step 8.2258` takes the game frame on the scale of the first tables ("The scale of the
   game frame").
+- `run.ts --clip 0` renders without the clipped pass, and `run.ts --rdp-math 0` with real-number arithmetic
+  in the combiner, the filter and the blender: the renderer as it was before "The rasterizer" below.
+  `scale.ts` takes the same two options.
 
 ## The reference emulator
 
@@ -168,7 +171,7 @@ Each scene is rendered in four variants:
 | Variant | The explorer render uses |
 | --- | --- |
 | `view` | what the view shows when you open the asset: its default run-time state. For a character, the bone matrices of the capture are used in every variant, because the bind pose of the view does not line up with anything |
-| `state` | the state that the capture's display list gave the RSP: the ambient, directional and point lights, the prim, env and fog colours, the fog range, the render mode table, and for an actor the geometry mode bits `G_LIGHTING` and 0x400000 |
+| `state` | the state that the capture's display list gave the RSP: the ambient, directional and point lights, the prim, env and fog colours, the fog range, the render mode table, for an actor the geometry mode bits `G_LIGHTING` and 0x400000, and for a level the level clock (the texture scrolls at the capture's time) |
 | `state-bilinear`, `state-nearest` | the same with plain bilinear or nearest texture sampling instead of the N64's three-point filter |
 
 The explorer renders at 4 times the frame size and the script averages each 4 by 4 block. The regions:
@@ -302,19 +305,23 @@ bright wins. On `v * 8` the microcode's rules are better in all 25 scenes (4.18 
 microcode's rules are measured on the microcode itself, so `v * 8` agrees with the independent
 evidence, and the earlier scale does not.
 
-The explorer is still a little brighter than the game in every scene: on `v * 8` the bias is about +0.5
-plus 0.5 % of the value. The cause is not known. The RDP truncates after each multiplication and its
-combiner divides by 256, and the explorer computes in floating point. Both go in this direction.
+At that time the explorer was still a little brighter than the game in every scene: on `v * 8` the bias
+was about +0.5 plus 0.5 % of the value. "The rasterizer" below has the causes and the fixes.
 
 `results.tsv` and `results-baseline.tsv` are both on the scale of 8. `viewer/scripts/fidelity/scale.ts`
-repeats this analysis on a set of captures (about 20 seconds; it prints numbers only):
+repeats this analysis on a set of captures (about 20 seconds; it prints numbers only). For the blocks of
+item 2 it also prints the explorer's value minus the RDP's, by brightness and as a line: this is the
+renderer's own bias, without the dither.
 
 ```sh
 cd viewer
 scripts/heavy.sh node scripts/fidelity/scale.ts --captures ../build/fidelity
 ```
 
-### Before and after
+### Before and after: the first fixes
+
+The numbers of this section and of the next one ("What the tool found") are from the first set of captures.
+`results.tsv` is from a later set and a later renderer: see "The rasterizer".
 
 Three renderers on the same captures, all on the frame scale of 8:
 
@@ -433,41 +440,147 @@ Facts that the captures settle (now in `docs/formats/displaylist.md` and `docs/f
 - The level vertices in RAM are equal to the file's in the five levels checked (6, 7, 39, 1, 4): no code
   changed their colours in these scenes.
 
+### The rasterizer
+
+Four more fixes, measured on a second set of captures of the same 25 scenes (`results.tsv` has its rows).
+Each column adds one fix to the columns left of it; the numbers are `mae` of the `state` render over the
+`interior` region. "Before" is the renderer of the section above on these captures.
+
+| Scene | before | + clipper | + RDP arithmetic | + level clock | + mip levels (now) | bias before (R, G, B) | bias now | now psnrBlur | now `view` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `L6-level` | 4.66 | 4.66 | 4.51 | 4.51 | 4.00 | +0.4, +0.8, +0.1 | -0.1, +0.1, -0.2 | 39.58 | 4.00 |
+| `L6-orbit` | 5.18 | 5.18 | 4.99 | 4.99 | 4.48 | +0.6, +0.8, +0.2 | +0.0, +0.1, -0.2 | 38.66 | 4.48 |
+| `L6-conker` | 3.81 | 3.81 | 3.69 | 3.69 | 3.69 | +0.6, +1.4, +1.7 | -0.8, +0.1, +1.0 | 27.55 | 24.43 |
+| `L6-conker-fog` | 2.46 | 2.46 | 2.42 | 2.42 | 2.42 | +0.5, +0.5, +0.8 | +0.0, -0.0, +0.5 | 46.81 | 106.67 |
+| `L12-level` | 10.83 | 4.20 | 4.07 | 4.07 | 4.05 | +10.4, +9.8, +5.8 | +0.2, +0.0, +0.1 | 38.47 | 4.05 |
+| `L12-orbit` | 4.55 | 3.83 | 3.72 | 3.72 | 3.67 | +2.8, +2.2, +1.0 | +0.1, +0.1, +0.1 | 41.80 | 3.67 |
+| `L12-actor1` | 3.73 | 3.73 | 3.58 | 3.58 | 3.52 | +1.5, +2.2, +0.1 | +0.6, +0.8, +0.0 | 37.83 | 22.31 |
+| `L12-actor2` | 4.17 | 4.17 | 4.05 | 4.05 | 4.05 | +1.4, +1.1, +0.8 | +0.2, +0.1, +0.1 | 38.09 | 30.28 |
+| `L12-actor3` | 2.97 | 2.97 | 2.86 | 2.86 | 2.86 | +0.7, +0.8, +0.8 | -0.0, -0.0, -0.0 | 46.57 | 29.88 |
+| `L1-level` | 3.03 | 3.02 | 2.93 | 2.93 | 2.93 | +0.3, +0.3, +0.4 | -0.1, -0.2, -0.1 | 45.96 | 4.13 |
+| `L1-orbit` | 3.11 | 3.10 | 2.96 | 2.96 | 2.96 | +0.5, +0.2, +0.4 | +0.1, -0.1, +0.3 | 44.29 | 4.05 |
+| `L1-conker` | 3.22 | 3.22 | 2.99 | 2.99 | 2.99 | +1.2, +1.0, +0.4 | -0.1, -0.2, -0.1 | 36.70 | 39.86 |
+| `L1-actor1` | 3.05 | 3.05 | 3.04 | 3.04 | 3.04 | +0.5, +0.5, +0.2 | -0.5, -0.4, -0.3 | 39.07 | 69.42 |
+| `L4-level` | 3.59 | 3.18 | 3.10 | 3.10 | 3.10 | +2.9, +1.6, +0.4 | +0.3, +0.3, +0.1 | 44.60 | 4.77 |
+| `L4-orbit` | 3.08 | 3.05 | 2.98 | 2.98 | 2.98 | +0.9, +0.6, +0.3 | +0.2, +0.2, +0.2 | 46.00 | 4.75 |
+| `L4-conker` | 2.76 | 2.76 | 2.74 | 2.74 | 2.72 | -0.2, +0.3, +0.0 | -1.1, -0.7, -0.4 | 36.98 | 76.98 |
+| `L47-level` | 3.73 | 3.72 | 3.71 | 3.71 | 3.66 | +0.7, +0.8, +0.7 | +0.4, +0.4, +0.4 | 32.88 | 19.91 |
+| `L47-orbit` | 3.61 | 3.60 | 3.58 | 3.58 | 3.52 | +0.6, +0.6, +0.7 | +0.3, +0.3, +0.4 | 33.12 | 19.06 |
+| `L54-level` | 3.02 | 2.77 | 2.73 | 2.73 | 2.69 | +1.1, +1.1, +1.3 | +0.1, +0.1, +0.1 | 47.71 | 4.21 |
+| `L54-orbit` | 3.45 | 2.83 | 2.80 | 2.80 | 2.78 | +1.8, +1.9, +2.2 | +0.0, +0.0, +0.1 | 48.12 | 5.52 |
+| `L54-conker` | 3.70 | 3.70 | 3.57 | 3.57 | 3.57 | +0.6, +0.6, +0.6 | -0.3, -0.3, -0.2 | 34.54 | 43.87 |
+| `L7-level` | 9.83 | 4.13 | 3.99 | 3.99 | 3.91 | +6.8, +7.2, +8.0 | -0.2, -0.2, -0.1 | 38.80 | 3.91 |
+| `L7-orbit` | 3.20 | 3.20 | 3.08 | 3.08 | 3.05 | +0.3, +0.3, +0.5 | +0.0, -0.1, +0.1 | 44.92 | 3.05 |
+| `L39-level` | 5.75 | 5.49 | 5.39 | 3.02 | 2.96 | +1.9, +1.4, +0.4 | +0.2, -0.1, +0.2 | 42.42 | 5.33 |
+| `L39-orbit` | 5.34 | 4.10 | 4.00 | 2.94 | 2.94 | +3.7, +2.8, +0.8 | +0.1, -0.0, +0.1 | 42.78 | 3.99 |
+| mean of 25 scenes | 4.23 | 3.60 | 3.50 | 3.36 | 3.30 | | | | 21.70 |
+
+No scene is further from the game than before, in any column. The mean bias of the 25 scenes went from +1.49
+to +0.03. The 5-bit frame buffer and its dither alone give a `mae` of about 2.6.
+
+The `view` column moved with the `state` column where the view has the state of the capture (`L6`, `L12`,
+`L7`). In `L1`, `L4` and `L47` it went up by 0.1 to 0.8 (`L4-level` 3.99 to 4.77): the view lacks the lights
+that the frame has and is too dark there, and the renderer was too bright, which hid a part of it. The view
+of `L39` is at level time 0, so its scrolled textures are at another place than the frame's.
+
+#### 9. The clipper (shading)
+
+The game's microcodes are the builds without a near plane. They cut a triangle at w = 0, at the far plane
+and at a guard band of three times the view, into a fan, and the RDP shades each triangle of the fan with
+its own plane (`docs/formats/gfx-ucode.md`, "The clipper": measured on the microcode). A floor polygon that
+reaches behind the camera is cut far below the screen, and its shade near the camera comes from that cut.
+The renderer had one plane over the whole triangle, cut by the GPU at the near plane: too bright by 17 on
+the floor of `L7-level` and `L12-level`. Every large triangle that leaves the guard band has the same
+error, a smaller one, which was the brightness bias of `L12-orbit`, `L4-level`, `L54-level`, `L54-orbit`
+and `L39-orbit` (+1 to +3.7 before, +0.2 to +0.9 with the clipper).
+
+The renderer now clips such triangles on the CPU for each camera, as the microcode does, and draws the
+fans (`viewer/src/n64/clip.ts`, `viewer/src/render/n64clip.ts`). `L12-level` 10.83 to 4.20, `L7-level` 9.83
+to 4.13, `L39-orbit` 5.34 to 4.10, `L12-orbit` 4.55 to 3.83, `L54-orbit` 3.45 to 2.83.
+
+#### 10. The RDP's arithmetic (combiner, blender, lighting)
+
+`scale.ts` finds the places of a frame where the dither pattern gives the RDP's 8-bit value `c` away: 14,285
+blocks of 4 by 4 pixels of one colour (one channel each). There the renderer can be compared with the RDP
+itself, to a fraction of a unit:
+
+| Renderer | explorer - c, as a line | mean | mean of the absolute value |
+| --- | --- | --- | --- |
+| before | +1.13 + 0.0181 c | +2.08 | 2.15 |
+| with the clipper | +0.14 + 0.0036 c | +0.33 | 0.50 |
+| with the clipper and the RDP's arithmetic | +0.07 + 0.0001 c | +0.07 | 0.32 |
+
+The slope of 0.0036 is 1/256 (0.0039). The RDP computes a combiner cycle `(A - B) * C + D` on bytes as
+`((A - B) * C + D * 256 + 128) >> 8`: the factor counts 256ths, so a factor of 255 is not 1, and each
+multiplication takes 1/256 off. The result is rounded, not cut: with a cut the line would be 0.5 lower.
+What the renderer now does as the hardware does, and what each part is worth in the mean of the blocks:
+
+- the combiner on bytes, with the factor in 256ths: the slope, 0.0036 to 0.0001;
+- the lit vertex colour as whole bytes, as the microcode stores it (`docs/formats/gfx-ucode.md`, rule 1; the
+  sweep's mean difference of 0.35 was this fraction): 0.09;
+- the blender's fog mix of the actor render modes as whole bytes, the fraction dropped: 0.43 in the actor
+  scenes (+0.66 without it, +0.23 with it);
+- the shade colour of a pixel as a whole byte, and the three-point filter with 5 bits of each fraction, rounded:
+  no change of the mean (they round).
+
+The actor scenes keep a line of +0.58 - 0.0029 c in their 1,308 blocks. The cause is not known.
+
+#### 11. The level clock (run-time state)
+
+The texture scrolls of a level depend on the time since the level started. The `state` render now takes
+the clock of the capture. The harness finds it from the frame itself: the game rewrites the origin of each
+scrolled tile every frame, so the `G_SETTILESIZE` commands of the frame that the file does not have are the
+scrolled ones, and `viewer/src/runtime/scroll.ts:texScrollClock` looks for the tick count that gives them,
+nearest to the game frames that the capture code counted. `L39-level`: 1,913 ticks (counted: 776 frames, 1,552
+ticks at two a frame; the scroll repeats every 1,280 ticks). Two errors of the renderer came out on the way:
+the second tile of a mip-mapped scrolled texture is level 1 of the same scroll (half the position of the
+first tile, with the first tile's period), and the second tile of a material without mip levels does not
+scroll at all (`docs/formats/runtime.md`, "Texture scrolls"). `L39-level` 5.39 to 3.02, `L39-orbit` 4.00 to
+2.94; the honey wall (materials 4, 5 and 6) 12.2, 8.6 and 9.6 before, 2.3, 3.3 and 4.6 now.
+
+#### 12. Mip levels (texture filtering)
+
+The renderer sampled the first two mip levels of a texture. 1,237 materials of the US models have three to
+five. It now takes the level from the whole part of log2 of the level of detail and blends it with the next
+one, as the RDP does (`docs/formats/displaylist.md`, "From RDP state to a shader"). `L6-level` 4.51 to 4.00,
+`L6-orbit` 4.99 to 4.48; 0.02 to 0.08 in ten other scenes. `features.tsv`: mip-mapped level materials 3.13,
+others 3.78.
+
 ### What is left, most visible first
 
 1. The views do not have the lights that change or appear at run time (lighting, run-time state). The
    level view has the point lights of the level's zone table that are on at level start
-   (`viewer/src/runtime/lights.ts:worldPointLights`). Evidence, `view` against `state`: `L47-level` 21.56
-   against 3.69, `L47-orbit` 16.40 against 3.61, `L4-orbit` 15.36 against 3.26, `L54-level` 10.10 against
-   3.01, `L54-orbit` 4.01 against 3.53, `L1-level` 3.96 against 3.02. The frames of these scenes have
+   (`viewer/src/runtime/lights.ts:worldPointLights`). Evidence, `view` against `state`: `L47-level` 19.91
+   against 3.66, `L47-orbit` 19.06 against 3.52, `L54-orbit` 5.52 against 2.78, `L4-level` 4.77 against
+   3.10, `L4-orbit` 4.75 against 2.98, `L54-level` 4.21 against 2.69, `L1-level` 4.13 against 2.93. The
+   frames of these scenes have
    lights that no zone makes, and zone lights whose callback changed the radius (see the facts above; in
    `LEVEL_W5_BANK` three zone lights of radius 24, 24 and 28 have 20, 1 and 3 in the frame). The frame
    of `L4-orbit` has the white light of radius 88. A fix needs a port of `light_runCallback` and of the
    code that makes the other lights. The view also gives the mesh every light of the level; the game
    gives it the ten nearest to the camera's target.
    The model view of a character has no point lights at all, and it shows the character in no place:
-   every actor scene, 23 to 114 in `view` against 2.4 to 4.2 in `state`. The game picks lights for each
+   every actor scene, 22 to 107 in `view` against 2.4 to 4.1 in `state`. The game picks lights for each
    actor (`light_pickLights`) and gives it a directional light that follows the camera.
-2. A triangle that crosses the near plane has an approximate shade (shading). Evidence: `L7-level`
-   material 20 (18.4, bias +17) and `L12-level` material 26 (15.5, bias +17 in red and green): the floor
-   polygon under the camera. The console clips the triangle and mixes the shade at the cut. The GPU's
-   clipper mixes shade times w. An exact fix must clip such triangles on the CPU for each camera position.
-3. Objects and actors are not in the level geometry view (missing objects). Evidence: `otherLayers` is 5 %
+2. Objects and actors are not in the level geometry view (missing objects). Evidence: `otherLayers` is 5 %
    to 75 % of the frame. The assembled level view will cover this.
-4. Texture scrolls start at frame 0 (run-time state). Evidence: `L39-level`, the honey wall (materials 4,
-   5 and 6: 9 to 12, no bias). The tool can pass the tile sizes of the capture: not done yet.
-5. Mip levels after the second are not sampled (texture filtering). The error is small in these scenes
-   (`features.tsv`: mip-mapped level materials 4.45, others 5.48), because most surfaces are magnified.
-6. Attachments are not in the model view (missing objects). Evidence: `gameOnly` of `L4-conker` (the book
-   in Conker's hands).
-7. With the lights of the capture, a lit level mesh is brighter than the game by 1 to 2 (lighting or
-   combiner). Evidence: the bias of `L4-level` (+2.1, +1.4, +0.2), `L54-orbit` (+1.9, +1.9, +2.2) and
-   `L12-orbit` (+2.8, +2.2, +1.0), against +0.1 to +0.9 in `L6-level`, `L6-orbit`, `L7-orbit`, `L1-level`
-   and `L1-orbit`. The cause is not known. The microcode computes a point light's distance between
-   whole-number positions (`docs/formats/gfx-ucode.md`, rule 5), which the renderer does not do.
-8. Not checked by any scene: `G_TD_SHARPEN`, decal materials on actors (9 pixels), a blender cycle with
-   B = 1 in the shader, coverage and dither. Texture generation has 14 pixels (4.0; with the earlier
-   flipped t it was 16.7).
+3. The `state` render of an actor does not take the eye and expression textures of the capture (run-time
+   state). Evidence: `L6-conker` material 13, the decal of the eyes: 84 over 157 pixels in the capture where
+   Conker blinks, 3.2 in `L6-conker-fog` where he does not. `features.tsv`: actor decals 39.
+4. Attachments are not in the model view (missing objects). Evidence: `gameOnly` of `L12-actor2` (25 %),
+   `L12-actor3` (19 %), `L1-conker` and `L1-actor1` (70 % and more: the capture's mask has more than the
+   actor there).
+5. The actor scenes keep a small error that falls with the brightness: +0.58 - 0.0029 c in the blocks of
+   "The rasterizer", item 10. The blender's fog mix is the part of the pipeline that only they have.
+6. Texture detail. What is left in the level scenes (2.7 to 4.5, with the dither's 2.6 in it) has no bias in
+   any material with 2,000 pixels or more: it is the place of single texels. The renderer takes the level of
+   detail from the GPU's derivatives; the RDP takes it from the next pixel in x and y of the same scanline
+   walk. Not measured apart.
+7. Not checked by any scene: `G_TD_SHARPEN` (no model display list of the US ROM has it), a material with
+   the LOD bit and one level where it is minified (the RDP should then read the first tile for both
+   texels; 34 materials, on characters), coverage and dither. A blender cycle with B = 1 is the pass cycle
+   in every model display list (P and M the pixel, A 0), which the shader has exactly. Texture generation
+   has 14 pixels (3.6).
 
 ## Limits and known problems
 
@@ -482,8 +595,12 @@ Facts that the captures settle (now in `docs/formats/displaylist.md` and `docs/f
 - The game frame has 5 bits per channel and a dither pattern. The renderer does not emulate them, so
   `mae` does not go below about 2.6 and `psnr` not above about 38 dB. `psnrBlur` goes higher.
 - The `state` variant takes the lights, the colours, the fog words, the render mode table, an actor's
-  lighting bits and the bone matrices from the capture. It does not take the eye and expression textures, the texture scroll
-  positions or the tile sizes. Differences in those stay in the `state` rows.
+  lighting bits, the bone matrices and the level clock from the capture. It does not take the eye and
+  expression textures, or tile sizes that something other than a level's texture scroll set. Differences in
+  those stay in the `state` rows.
+- The level clock is the tick count that explains the most scrolled tile commands of the frame. A level
+  without a scrolled texture in the picture keeps the clock at 0, and two scrolls with different periods
+  that are both out of the picture cannot be told apart.
 - The level mask has only pixels that a Z-buffered surface wrote. The actor mask has only pixels where
   the actor is nearer than the scene behind it. Surfaces that do not write Z are not compared.
 - A `full` capture is taken a few frames before its `level` capture, and the player is not stopped for
@@ -507,7 +624,7 @@ Facts that the captures settle (now in `docs/formats/displaylist.md` and `docs/f
 | `results.tsv` | the numbers of the last run on the scene set (no game data) |
 | `results-baseline.tsv` | the same scenes on the renderer of commit `6258b305b` |
 | `viewer/scripts/fidelity/run.ts` | renders the scenes in the explorer and compares |
-| `viewer/scripts/fidelity/scale.ts` | checks which 8-bit value a 5-bit step of the game frame stands for |
+| `viewer/scripts/fidelity/scale.ts` | checks which 8-bit value a 5-bit step of the game frame stands for, and the renderer's bias where the RDP's value is known |
 | `viewer/scripts/fidelity/framedl.ts` | reads the state of a frame from its display list in RDRAM |
 | `viewer/scripts/fidelity/scenes.ts` | builds the reference, the mask and the explorer scene of each scene |
 | `viewer/scripts/fidelity/harness.html`, `harness.ts` | the page that renders one scene with the explorer's decoders and renderer |

@@ -97,9 +97,9 @@ function clipMaterial(base: THREE.ShaderMaterial, data: N64MaterialData): THREE.
     blendEquation: base.blendEquation,
     blendSrc: base.blendSrc,
     blendDst: base.blendDst,
-    blendSrcAlpha: base.blendSrcAlpha ?? undefined,
-    blendDstAlpha: base.blendDstAlpha ?? undefined,
   });
+  m.blendSrcAlpha = base.blendSrcAlpha;
+  m.blendDstAlpha = base.blendDstAlpha;
   // The same uniforms object: every colour, light, texture and offset the scene sets reaches both passes.
   m.uniforms = base.uniforms;
   base.addEventListener('dispose', () => m.dispose());
