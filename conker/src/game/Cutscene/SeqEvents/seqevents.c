@@ -1012,7 +1012,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     movement_obj->speed = 0.0f;
                     FS16(movement_obj->mv, 0x18) = 0;
                     actor_attachToHost(obj, 0);
-                    *(u32 *) &obj->basemtx = 9; // matching: an unsigned store
+                    obj->basemtx = 9;
                     obj->attach_char = 1;
                     obj->unk101 |= 4;
                 } else if (event->u.cmd.unk4 == 4) {
