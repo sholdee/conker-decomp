@@ -7,6 +7,5 @@ game/Actor/Movement/movement
 game/Anim/IdleAnim/idleanim
 game/Collision/Spawn/spawn
 game/Cutscene/SeqEvents/seqevents
-init/Boot/BootMain/bootmain
 init/Sched/SchedInit/schedinit
 init/Sched/Scheduler/scheduler

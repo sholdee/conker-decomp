@@ -1,5 +1,7 @@
 #include <ultra64.h>
 
+#include "version.h"
+
 /* This file's .bss, defined before the headers declare the globals: IDO lays out .bss in the order it first
  * sees each name. It starts the .bss of the program (0x8002D4B0..0x80043B40, which boot_entry clears). */
 u64 gIdleThreadStack[0x400 / sizeof(u64)];  // idle thread stack
@@ -31,7 +33,13 @@ RomFile gRomFiles[2] = {
 };
 u8 gPageFaultsDisabled = 0;
 u8 gPadInitDone = 0;
+#if VERSION == VERSION_EU
+u8 gContReadDone = 1; // US defines it in game/Cont/PadRead/padread.c
+#endif
 u16 *gFramebuffers[2] = { NULL, NULL }; // the two framebuffers
+#if VERSION == VERSION_EU
+s8 D_eu_8002AE24 = FALSE; // set by sched_finishGfxTask after each swap; sched_preNmiThread reads it
+#endif
 
 /** Boot entry: clear BSS, set up the CPU/FPU and start the idle thread (boot_idleThread). */
 void boot_entry(void) {
@@ -48,7 +56,11 @@ void boot_entry(void) {
 void boot_idleThread(void *arg) {
     rom_init(); // create message queues
     osCreateThread(&gMainThread, 3, boot_mainThread, arg, &gMainThreadStackTop[0x80], 10);
+#if VERSION == VERSION_EU
+    if (D_80000310 == 6105) { // osCicId: CIC-NUS-6105
+#else
     if ((gResetPending == 0) && (D_80000310 == 6105)) { // osCicId: CIC-NUS-6105
+#endif
         osStartThread(&gMainThread);
     }
     osSetThreadPri(&gIdleThread, OS_PRIORITY_IDLE);
@@ -62,6 +74,9 @@ void boot_idleThread(void *arg) {
  */
 void boot_mainThread(void *arg) {
     u32 size; // compressed size, later the offset-table entry count
+#if VERSION == VERSION_EU
+    s32 pad[2]; // matching: EU's frame has 8 more bytes, between compressedRomAddr and size
+#endif
     u32 blockCount;
     s32 compressedRomAddr;
     void *compressed;
@@ -70,6 +85,15 @@ void boot_mainThread(void *arg) {
     s32 i;
     u32 framebufferSize;
 
+#if VERSION == VERSION_EU
+    if (D_8000030C != 0) { // osResetType: warm reset; start the VI (black, in the PAL mode) before the pre-NMI thread
+        osCreateMesgQueue(&gSchedInterruptQueue, gSchedInterruptMsgs, 8);
+        osCreateViManager(OS_PRIORITY_VIMGR);
+        osViSetMode(&gViModePal);
+        osViBlack(TRUE);
+        osViSetEvent(&gSchedInterruptQueue, 0, 1);
+    }
+#endif
     sched_startPreNmiThread();
     clearSize = 0x80400000 - (s32)gPageSlots;
     if (D_8000030C == 0) { // osResetType: cold reset
@@ -86,7 +110,17 @@ void boot_mainThread(void *arg) {
     framebufferSize = 0x1ECC0;
     gFramebuffers[0] = heap_alloc(framebufferSize, 0xFF, 3, 1, 0);
     gFramebuffers[1] = heap_alloc(framebufferSize, 0xFF, 3, 1, 0);
+#if VERSION == VERSION_EU
+    if (D_8000030C == 0) { // osResetType: cold reset (in US, sched_init creates the queue and sets the VI event)
+        osCreateMesgQueue(&gSchedInterruptQueue, gSchedInterruptMsgs, 8);
+        osCreateViManager(OS_PRIORITY_VIMGR);
+        osViSetMode(&gViModePal);
+        osViBlack(TRUE);
+        osViSetEvent(&gSchedInterruptQueue, 0, 1);
+    }
+#else
     osCreateViManager(OS_PRIORITY_VIMGR);
+#endif
 
     romBase = (s32)&game_us_rzip_ROM_START;
     rom_read(romBase, gLevelAssetLists, 16, 1);
