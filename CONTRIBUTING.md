@@ -1,9 +1,9 @@
 # Contributing
 
 This project rebuilds the US ROM of *Conker's Bad Fur Day* byte for byte from C and a small amount of
-hand-written assembly, each piece with a proof or, for a few, search evidence. Every change must keep
-that true. This file gives the rules and the checks. The longer runbooks are in [AGENTS.md](AGENTS.md)
-and `tools/*.md`.
+hand-written assembly, each piece with a proof or, for a few, search evidence. It also rebuilds the EU,
+debug and ECTS ROMs byte for byte (see "Versions"). Every change must keep that true. This file gives
+the rules and the checks. The longer runbooks are in [AGENTS.md](AGENTS.md) and `tools/*.md`.
 
 ## What never goes into the repository
 
@@ -31,8 +31,9 @@ these checks. All of them must pass:
 | `tools/accounting.tsv` | The committed manifest agrees with the build: the same ranges are C, hand-written asm or padding (`tools/manifest_cmp.py`). If your change moves or renames functions, run `python3 tools/accounting.py` and commit the new manifest |
 | `tools/accounting.py` | Each function is matched C, or hand-written assembly with a recorded proof |
 | `tools/linkcheck.py` | The code and data can move. There is no pinned address, no pointer written as a number in data, no address built from numbers in code, and no jump without a relocation. An address name (`func_XXXXXXXX`, `D_XXXXXXXX`) is at its own address. Reviewed exceptions are listed in `tools/linkcheck_allow.tsv` |
-| `tools/warncheck.py` | The number of IDO warnings is not above the limit in `tools/warnings_max.txt`. If you remove warnings, lower the limit in the same change |
+| `tools/warncheck.py` | The number of IDO warnings is not above the limit in `tools/warnings_max.txt`. If you remove warnings, lower the limit in the same change. A file that tests `VERSION` includes `version.h` |
 | `tools/devicecheck.py` | No class of matching device has more sites than its limit in `tools/devices_max.txt`, and a count that went down has its new limit in your change (see "Matching devices") |
+| Other versions | One job for each other version: the EU code bin and ROM (shared source plus the ROM asm of `conker/unmatched.eu.txt`, then `tools/accounting.py --version eu`); the debug and ECTS ROMs, extracted and linked again |
 
 CI uses the check scripts of the base branch, not the copies in your change. If you change a check,
 the new version applies only after it is merged.
@@ -208,6 +209,37 @@ The rules:
   count, or raises a limit in a change that removes devices. Raising the warning limit works in the
   same way.
 - An unused pad local always has a `matching:` comment, so `pad_uncommented` stays at 0.
+
+## Versions
+
+The tree builds four ROMs from one shared source tree, `conker/src`. US is the main version. EU is the
+first other version with its own split of the code; debug and ECTS are only extracted and linked again
+for now. Build a version with `VERSION=<v>` (AGENTS.md, "Versions", has the commands). Every version
+builds byte-identically from the first day:
+
+- **One macro.** The Makefile passes `-DVERSION=VERSION_<V>`. `conker/include/version.h` orders the
+  versions by build date: `VERSION_ECTS < VERSION_DEBUG < VERSION_US < VERSION_EU`. Test it as
+  `#if VERSION >= VERSION_US` (code that US added) or `#if VERSION == VERSION_EU` (code only EU has).
+  A file that tests `VERSION` includes `"version.h"` (warncheck fails otherwise). There is no other
+  version or feature macro.
+- **Look for one form first.** Write `#if` only where no single form gives every version's bytes.
+- **Small differences inline.** Put `#if` around the smallest unit that reads well: a statement, a
+  block, a field or a constant. Write a whole second body under `#if` only when most of the function
+  differs. A layout difference goes in the struct definition, never in the code that uses the struct.
+- **Each `#if` is a real difference** between two builds of Rare's source. It needs no `matching:`
+  comment, but say what differs when that is not obvious.
+- **The not-yet-matched list.** `conker/unmatched.<v>.txt` lists the objects (yaml names, one per line,
+  sorted) whose shared source does not build that version's bytes yet. The build takes those objects,
+  with their `.data`, `.rodata` and `.bss`, from that version's ROM asm (`tools/unmatched.py`). An object
+  is the unit because IDO lays out a file's `.rodata`, `.data` and `.bss` as a whole. There are no stubs
+  in the C files. To match an object for a version, make its source build both versions' bytes, then
+  remove its line. The list only gets shorter: a change that adds a line needs the maintainer's
+  agreement.
+- **A change to shared source must keep every version matching.** `cw.py land`, `mw.py land`,
+  `rename.py` and `mvfile.py` gate every version that your tree has extracted (`make VERSION=eu
+  extract`). Without that ROM they gate US only, and CI gates the rest. If a cleanup changes the bytes of
+  another version, find the form that keeps both.
+- **Names.** A shared symbol keeps its US name in every version ([tools/RENAMING.md](tools/RENAMING.md)).
 
 ## Hand-written assembly
 

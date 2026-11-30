@@ -16,6 +16,12 @@ is evidence, not a proof (see "Search tier").
 To check it, build and run the checker. It exits non-zero if anything is left over, and writes the
 per-function manifest to `tools/accounting.tsv`.
 
+The other versions are checked the same way with `--version` (EU: `python3 tools/accounting.py
+--version eu` after the EU build). There, an object of `conker/unmatched.eu.txt` is EU asm that is not
+matched yet, not a problem, and the checker prints how many code bytes are shared C or hasm. A
+hand-written piece that EU shares is the same `.s` file with the same proof. Only US has a committed
+manifest (CONTRIBUTING.md, "Versions").
+
 ```
 python3 tools/accounting.py
 ```
