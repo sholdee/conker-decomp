@@ -86,8 +86,8 @@ src/game/Math/Cross3/cross3.s	collision	hand-written asm (subsystem from its hea
 src/game/Math/DotLength/dotlength.s	collision	hand-written asm (subsystem from its header group)
 src/game/Math/Distance2D/distance2d.s	collision	hand-written asm (subsystem from its header group)
 src/game/Math/Rand64/rand64.s	collision	hand-written asm (subsystem from its header group)
-src/game/Script/ScriptInterp/scriptinterp.s	collision	hand-written asm (subsystem from its header group)
-src/game/Script/TaskExit/taskexit.s	collision	hand-written asm (subsystem from its header group)
+src/game/Script/ScriptInterp/scriptinterp.s	script	hand-written asm (the script interpreter; its functions use script_)
+src/game/Script/TaskExit/taskexit.s	script	hand-written asm (a script task exit; its functions use script_)
 src/game/Actor/HoverUpdates/hoverupdates.c	actor	update handlers of actor types 7, 9, 10, 11 and 16: hover at a height, carry or sit on another actor
 src/game/Effects/Greyscale/greyscale.s	colourfb	greyscale screen effect (hand-written asm)
 src/game/Effects/ObjBurst/objburst.c	effect	particle bursts at tracked objects, bolt rings, facing command
