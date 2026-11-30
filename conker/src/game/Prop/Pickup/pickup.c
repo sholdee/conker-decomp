@@ -61,7 +61,7 @@ void prop_updatePickup(WorldObject *obj) {
                         movement_obj[i].energy > 0) {
                         if (actor_addHealth(&movement_obj[i], 1)) {
                             if (obj->moveData.word != 0) {
-                                // seconds to frames: 60 a second, 50 in EU
+                                // seconds to frames: x60, EU x50 (presumably for PAL's 50 Hz)
 #if VERSION == VERSION_EU
                                 WORK(obj)->respawnTimer = (u16)(obj->moveData.word >> 16) * 50;
 #else

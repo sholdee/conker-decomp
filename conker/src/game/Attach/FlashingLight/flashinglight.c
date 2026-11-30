@@ -10,7 +10,7 @@
 /*
  * Model attachment hook 8 (gAttachHooks[8]): per-frame update for a flashing light. Flickers
  * randomly for the last 60 frames, ramps brightness over frames 60..300, pulses until 330 and
- * eases toward full above that (EU counts the same times in 50 Hz frames: 50, 50..250 and 275).
+ * eases toward full above that (EU: 50, 50..250 and 275, 5/6 of US, presumably for PAL's 50 Hz).
  * While lit it hides display list 1, plays a random sound (0x44B..0x452) on first lighting and
  * toggles light_sendEvent(0x11, 0x40/0x41), keeping the owner's taskint[0] at 1 while that is in
  * effect; when dark it hides display lists 2 and 3.
