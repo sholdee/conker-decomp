@@ -9,6 +9,7 @@
 #include "conker/rope.h"
 #include "conker/sprite.h"
 #include "conker/texture.h"
+#include "version.h"
 
 #define ROPE_FLAG_TIMED    1 // removed when `timer` runs out
 #define ROPE_FLAG_RESET    2 // points are re-laid at rest by the next update callback
@@ -57,7 +58,11 @@ HoltenRopeEffect *rope_createEffect(HoltenRopeDesc *desc, f32 texScale, s32 extr
     f32 length;
     f32 halfAxesSq;
 
-    effect = effect_newObject(0x33, list, extraSize + sizeof(HoltenRopeEffect), 1, owner, 1);
+#if VERSION >= VERSION_US
+    effect = effect_newObject(OBJ_TYPE_33, list, extraSize + sizeof(HoltenRopeEffect), 1, owner, 1);
+#else
+    effect = effect_newObject(OBJ_TYPE_33, list, extraSize + sizeof(HoltenRopeEffect), 1, owner);
+#endif
     if (effect == NULL) {
         return NULL;
     }

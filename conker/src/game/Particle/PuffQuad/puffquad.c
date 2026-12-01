@@ -6,6 +6,7 @@
 #include "conker/particle.h"
 #include "conker/sprite.h"
 #include "conker/texture.h"
+#include "version.h"
 
 /* The three quads of a puff, drawn on each quad's matrix (particle_drawPuffQuad). */
 static Vtx gPuffQuadVerts[] = {
@@ -37,7 +38,11 @@ void particle_spawnPuffQuad(s32 x, s32 y, s32 z, f32 scale, u8 owner, s32 list) 
     f32 fy;
     f32 fz;
 
-    obj = effect_newObject(0xD, list, sizeof(PuffQuadEffect), 1, owner, 1);
+#if VERSION >= VERSION_US
+    obj = effect_newObject(OBJ_TYPE_0D, list, sizeof(PuffQuadEffect), 1, owner, 1);
+#else
+    obj = effect_newObject(OBJ_TYPE_0D, list, sizeof(PuffQuadEffect), 1, owner);
+#endif
     if (obj != NULL) {
         obj->timer = 10;
         obj->x = x;

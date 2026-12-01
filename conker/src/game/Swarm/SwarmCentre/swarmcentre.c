@@ -100,7 +100,11 @@ void swarm_createSwarm(u8 memberCount, f32 *targetPos, u8 tag, s32 x, s32 y, s32
     s32 py;
     s32 pad; // matching: unused stack slot keeps the frame size
 
-    swarm = effect_newObject(0x3A, 0, sizeof(Swarm), 0, owner, 1);
+#if VERSION >= VERSION_US
+    swarm = effect_newObject(OBJ_TYPE_3A, 0, sizeof(Swarm), 0, owner, 1);
+#else
+    swarm = effect_newObject(OBJ_TYPE_3A, 0, sizeof(Swarm), 0, owner);
+#endif
     if (swarm == NULL) {
         return;
     }
@@ -162,7 +166,11 @@ void swarm_createSwarm(u8 memberCount, f32 *targetPos, u8 tag, s32 x, s32 y, s32
         template.x = px;
         template.y = py;
         template.z = pz;
-        member = effect_newObject(0x3B, 0, sizeof(SwarmMember), 0, owner, 1);
+#if VERSION >= VERSION_US
+        member = effect_newObject(OBJ_TYPE_3B, 0, sizeof(SwarmMember), 0, owner, 1);
+#else
+        member = effect_newObject(OBJ_TYPE_3B, 0, sizeof(SwarmMember), 0, owner);
+#endif
         if (member == NULL) {
             break;
         }

@@ -4,6 +4,7 @@
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/particle.h"
+#include "version.h"
 
 
 /* Effect callback: hands effect_handleOwnerActorEvent the emitter's target reference. */
@@ -48,7 +49,11 @@ PoolEmitter *particle_newPoolEmitter(PoolEmitterDesc *desc, s32 owner, s32 list)
         }
     }
 
-    emitter = effect_newObject(0x25, list, size, 1, (u8)owner, 1);
+#if VERSION >= VERSION_US
+    emitter = effect_newObject(OBJ_TYPE_25, list, size, 1, (u8)owner, 1);
+#else
+    emitter = effect_newObject(OBJ_TYPE_25, list, size, 1, (u8)owner);
+#endif
     if (emitter == NULL) {
         return NULL;
     }

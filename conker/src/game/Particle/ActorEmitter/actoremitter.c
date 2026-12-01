@@ -601,7 +601,11 @@ ActorEmitterProcess *particle_newActorEmitter(ActorEmitterParams *params, u8 own
     if (params->owner->character_type == MODEL_CONKER_MATRIX_OUTFIT) {
         return NULL;
     }
-    emitter = effect_newObject(0x21, 1, 0x9EC, 1, owner, 1);
+#if VERSION >= VERSION_US
+    emitter = effect_newObject(OBJ_TYPE_21, 1, 0x9EC, 1, owner, 1);
+#else
+    emitter = effect_newObject(OBJ_TYPE_21, 1, 0x9EC, 1, owner);
+#endif
     if (emitter == NULL) {
         return NULL;
     }

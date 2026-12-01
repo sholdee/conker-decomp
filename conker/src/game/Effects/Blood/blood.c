@@ -150,7 +150,11 @@ void *blood_spawnDrip(BloodDripDesc *desc, s32 extraSize, u8 fxOwner, s32 fxList
     Actor *owner;
     u8 flags;
 
-    drip = effect_newObject(0x28, fxList, extraSize + 0x58, 1, fxOwner, 1);
+#if VERSION >= VERSION_US
+    drip = effect_newObject(OBJ_TYPE_28, fxList, extraSize + 0x58, 1, fxOwner, 1);
+#else
+    drip = effect_newObject(OBJ_TYPE_28, fxList, extraSize + 0x58, 1, fxOwner);
+#endif
     if (drip == NULL) {
         return NULL;
     }
@@ -374,7 +378,11 @@ void blood_emitNoDripDrop(f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz, EffectHea
 void *blood_spawnTrail(BloodTrailDesc *desc, s32 extraSize, u8 owner, s32 list) {
     BloodTrail *trail;
 
-    trail = effect_newObject(0x2A, list, extraSize + 0x40, 1, owner, 1);
+#if VERSION >= VERSION_US
+    trail = effect_newObject(OBJ_TYPE_2A, list, extraSize + 0x40, 1, owner, 1);
+#else
+    trail = effect_newObject(OBJ_TYPE_2A, list, extraSize + 0x40, 1, owner);
+#endif
     if (trail == NULL) {
         return NULL;
     }
@@ -497,7 +505,11 @@ s32 blood_updateFallingScreenSprite(Struct15134CEC *particle) {
 void *blood_spawnStrip(BloodStripDesc *desc, s32 extraSize) {
     BloodStrip *strip;
 
-    strip = effect_newObject(0x29, 0, extraSize + 0x80, 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+    strip = effect_newObject(OBJ_TYPE_29, 0, extraSize + 0x80, 1, 0xFF, 1);
+#else
+    strip = effect_newObject(OBJ_TYPE_29, 0, extraSize + 0x80, 1, 0xFF);
+#endif
     if (strip == NULL) {
         return NULL;
     }
