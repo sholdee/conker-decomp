@@ -18,9 +18,12 @@ per-function manifest to `tools/accounting.tsv`.
 
 The other versions are checked the same way with `--version` (EU: `python3 tools/accounting.py
 --version eu` after the EU build). There, an object of `conker/unmatched.eu.txt` is EU asm that is not
-matched yet, not a problem, and the checker prints how many code bytes are shared C or hasm. A
-hand-written piece that EU shares is the same `.s` file with the same proof. Only US has a committed
-manifest (CONTRIBUTING.md, "Versions"). Section "EU" has EU's figures, its data and the command for each check.
+matched yet, not a problem, and the checker prints how many code bytes are shared C or hasm. The debug
+list also names single functions (`--version debug`): a listed function is debug asm inside its C object's
+C copy. A hand-written piece that a version shares is the same `.s` file with the same proof, its US one. A
+version's own hand-written file (`src/<path>_<v>.s`) needs its own proof: a computed rule, or a row
+`<v>:<function>` in `tools/hasm_proofs.tsv`. Only US has a committed manifest (CONTRIBUTING.md,
+"Versions"). Section "EU" has EU's figures, its data and the command for each check.
 
 ```
 python3 tools/accounting.py

@@ -16,13 +16,15 @@ still matches, they commit. If not, they restore everything. Never rename export
   `func_XXXXXXXX`. Do not rename libultra or SDK functions that already have their SDK names.
 - **Unique names.** A name must be unique in the whole tree. It must not clash with a type, a field, a
   macro or a libultra name.
-- **Other versions (EU, later debug and ECTS).** A function or global that a version shares with US
+- **Other versions (EU, debug, later ECTS).** A function or global that a version shares with US
   keeps its US name in every version, even an address name: `conker/symbol_addrs.eu.txt` maps
   `func_15033F0C` to its EU address. Code or data that only one version has follows the same
   conventions. Until it has a name, splat names it by that version's address with a version tag,
-  `func_eu_15041140` or `D_eu_8002C05E`, so that it can never clash with a US address name.
-  `tools/rename.py` renames a tagged name too and adds the new name to that version's
-  `symbol_addrs.<v>.txt`.
+  `func_eu_15041140`, `D_eu_8002C05E` or `func_debug_15041140`, so that it can never clash with a US
+  address name. `tools/rename.py` renames a tagged name too and adds the new name to that version's
+  `symbol_addrs.<v>.txt`; a listed function of `conker/unmatched.debug.txt` (`OBJECT:FUNCTION`) keeps its
+  line under the new name. For debug code, a literal name in a debug string inside the code that it names
+  (a `printf` format, a label of the debugger) is original-name evidence.
 
 ## Evidence order
 Use the first kind of evidence that exists:
