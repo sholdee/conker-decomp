@@ -140,7 +140,11 @@ void effect_spawnActorExplosion(Actor *actor, u8 arg1, s32 arg2) {
         a.spin = 8.990000725f;
         a.floorHitChance = 0.0f;
         a.floorHitFn = 12;
+#if VERSION >= VERSION_US
         particle_spawnDebrisSpray(&a, gExplosionSprayModels, gExplosionSprayScales, 3, 0, 0, 0, 1, -1, 0, 0.0f, 0, 0, arg1, arg2);
+#else
+        particle_spawnDebrisSpray(&a, gExplosionSprayModels, gExplosionSprayScales, 3, 0, 0, 0, 1, -1, 0, 0.0f, 0, arg1, arg2);
+#endif
         b.countBase = 5;
         b.countRange = 3;
         b.pos = pos;

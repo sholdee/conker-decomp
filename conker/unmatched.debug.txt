@@ -51,7 +51,6 @@ game/Camera/SegmentProgress/segmentprogress
 game/Camera/SpeedDistance/speeddistance
 game/Camera/TiltPresets/tiltpresets
 game/Camera/YawBehind/yawbehind
-game/Effects/ActorSoundBurst/actorsoundburst
 game/Effects/BloodSpray/bloodspray
 game/Effects/ImpactSplash/impactsplash
 game/Effects/LevelHook12/levelhook12
@@ -378,7 +377,6 @@ game/Effects/ContactEffects/contacteffects:effect_hitReactJointImpact
 game/Effects/ContactEffects/contacteffects:effect_hitReactJointImpactAndDrip
 game/Effects/ContactEffects/contacteffects:effect_hitReactKillPlayerAndRoboSpider
 game/Effects/ContactEffects/contacteffects:effect_spawnHitSplash
-game/Effects/DebrisSplash/debrissplash:effect_spawnDeathDebrisSplash
 game/Effects/DelayedBurst/delayedburst:effect_spawnDelayedBurst
 game/Effects/DelayedBurst/delayedburst:effect_spawnScreenCash
 game/Effects/DelayedBurst/delayedburst:effect_updateLineEmitter
@@ -410,7 +408,6 @@ game/Effects/HomingEffect/homingeffect:effect_stopHomingEffect
 game/Effects/HomingEffect/homingeffect:effect_updateHomingEffect
 game/Effects/ImpactRing/impactring:effect_spawnImpactRing
 game/Effects/ImpactSets/impactsets:effect_spawnImpactSprayParticle
-game/Effects/JointDecal/jointdecal:effect_spawnJointStepEffects
 game/Effects/LampParticle/lampparticle:light_getLampParticleMatrix
 game/Effects/LampParticle/lampparticle:light_spawnLampParticle
 game/Effects/LandingBurst/landingburst:effect_moveReleasedParticle
@@ -932,7 +929,6 @@ game/Effects/CharacterFlameThrower/characterflamethrower:.data
 game/Effects/CharacterWatcher/characterwatcher:.data
 game/Effects/ColourFrameBuffer/colourframebuffer:.data
 game/Effects/ContactEffects/contacteffects:.data
-game/Effects/DebrisSplash/debrissplash:.data
 game/Effects/DelayedBurst/delayedburst:.data
 game/Effects/EffectActor/effectactor:.data
 game/Effects/EffectObj/effectobj:.data
@@ -945,7 +941,6 @@ game/Effects/HomingEffect/homingeffect:.data
 game/Effects/HopSprite/hopsprite:.data
 game/Effects/ImpactRing/impactring:.data
 game/Effects/ImpactSets/impactsets:.data
-game/Effects/JointDecal/jointdecal:.data
 game/Effects/LampParticle/lampparticle:.data
 game/Effects/LandingBurst/landingburst:.data
 game/Effects/Light/light:.data

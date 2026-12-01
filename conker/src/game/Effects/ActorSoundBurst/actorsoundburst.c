@@ -48,7 +48,11 @@ void effect_spawnDeathDebrisBurst(Actor *actor, u8 arg1, s32 arg2) {
             params.spin = 20.24800110f;
             params.floorHitChance = 1.0f;
             params.floorHitFn = 11;
+#if VERSION >= VERSION_US
             particle_spawnDebrisSpray(&params, gDeathDebrisSprayIds, gDeathDebrisSprayScales, 12, 0, 0, 0, 1, -1, &surface, 20.0f, 0, 0, arg1, arg2);
+#else
+            particle_spawnDebrisSpray(&params, gDeathDebrisSprayIds, gDeathDebrisSprayScales, 12, 0, 0, 0, 1, -1, &surface, 20.0f, 0, arg1, arg2);
+#endif
         }
         {
             DebrisBurst params;

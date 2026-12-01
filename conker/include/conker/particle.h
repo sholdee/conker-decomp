@@ -1513,9 +1513,15 @@ void particle_spawnDropSprayOnTri(TriangleSource *source, DropSpray *config, Col
 void particle_spawnDropSpray(ConeBasis *cone, DropSpray *config, CollisionHit *ground, u8 owner, s32 list);
 void particle_spawnDropSprayAtAngles(AngleRange *angles, DropSpray *config, CollisionHit *ground, u8 owner, s32 list);
 void particle_spawnDebrisScatter(DebrisScatter *config, AngleRange *angles, u8 owner, s32 list);
+#if VERSION >= VERSION_US
 void particle_spawnDebrisSpray(DebrisSpray *config, const s32 *variantIds, const f32 *variantScales, s32 variantCount,
                    void *extraData, s32 extraSize, u8 variant, u8 hasLifetime, s8 drawFn, CollisionHit *floor, f32 radius, u8 argB,
                    u8 argC, u8 owner, s32 list);
+#else
+void particle_spawnDebrisSpray(DebrisSpray *config, const s32 *variantIds, const f32 *variantScales, s32 variantCount,
+                   void *extraData, s32 extraSize, u8 variant, u8 hasLifetime, s8 drawFn, CollisionHit *floor, f32 radius, u8 argB,
+                   u8 owner, s32 list);
+#endif
 void particle_spawnDecalSpray(DecalSpray *config, u8 owner, s32 list);
 void particle_spawnPieceSpray(PieceSpray *config, u8 altDisplayList, u8 owner, s32 list);
 void particle_spawnSurfaceBurst(SurfaceBurst *config, u8 owner, s32 list);

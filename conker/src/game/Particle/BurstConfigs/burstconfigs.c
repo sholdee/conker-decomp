@@ -279,7 +279,11 @@ void particle_spawnDebrisScatter(DebrisScatter *config, AngleRange *angles, u8 o
 }
 
 /* Like particle_spawnDebrisScatter, but the variant tables are passed in and each variant is used at most once. */
+#if VERSION >= VERSION_US
 void particle_spawnDebrisSpray(DebrisSpray *config, const s32 *variantIds, const f32 *variantScales, s32 variantCount, void *extraData, s32 extraSize, u8 variant, u8 hasLifetime, s8 drawFn, CollisionHit *floor, f32 radius, u8 argB, u8 argC, u8 owner, s32 list) {
+#else
+void particle_spawnDebrisSpray(DebrisSpray *config, const s32 *variantIds, const f32 *variantScales, s32 variantCount, void *extraData, s32 extraSize, u8 variant, u8 hasLifetime, s8 drawFn, CollisionHit *floor, f32 radius, u8 argB, u8 owner, s32 list) {
+#endif
     u8 *used;
     ParticleSpawn spawn;
     s32 remaining;

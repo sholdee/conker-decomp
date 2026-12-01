@@ -120,7 +120,11 @@ void effect_spawnDeathDebrisSplash(Actor *obj, u8 owner, s32 list) {
         primary.spin = 14.09800053f;
         primary.floorHitChance = 1.0f;
         primary.floorHitFn = 0xB;
+#if VERSION >= VERSION_US
         particle_spawnDebrisSpray(&primary, D_800A0010, D_800A0038, 10, 0, 0, 0, 1, -1, &ground, 55.0f, 0, 0, owner, list);
+#else
+        particle_spawnDebrisSpray(&primary, D_800A0010, D_800A0038, 10, 0, 0, 0, 1, -1, &ground, 55.0f, 0, owner, list);
+#endif
         secondary.countBase = 0x11;
         secondary.countRange = 9;
         secondary.pos = pos;

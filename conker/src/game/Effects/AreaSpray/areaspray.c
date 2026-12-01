@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "structs.h"
 
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
@@ -186,9 +187,11 @@ void effect_spawnActorBeam(Actor *obj, u8 arg1, s32 arg2) {
     ActorBeamParticle *particle;
     ActorBeamState *dst;
 
+#if VERSION >= VERSION_US
     if (obj->alpha < 0xFF) {
         return;
     }
+#endif
     pos.x = obj->xpos;
     probe.x = pos.x;
     probe.y = obj->ypos + 100.0f;
