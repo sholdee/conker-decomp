@@ -319,7 +319,6 @@ game/Effects/ActorAttachments/actorattachments:effect_attachWatcherAndRopeRider
 game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
 game/Effects/ActorExplosion/actorexplosion:effect_spawnActorExplosion
 game/Effects/ActorTasks/actortasks:effect_watcherFallIntoDeepWater
-game/Effects/AreaSpray/areaspray:effect_spawnActorBeam
 game/Effects/AttachedBurst/attachedburst:effect_spawnAttachedBursts
 game/Effects/Blood/blood:blood_getBloodPoint
 game/Effects/Blood/blood:blood_spawnActorImpact
@@ -906,7 +905,6 @@ game/Effects/ActorEmitterTick/actoremittertick:.data
 game/Effects/ActorExplosion/actorexplosion:.data
 game/Effects/ActorTasks/actortasks:.data
 game/Effects/AmbientPulse/ambientpulse:.data
-game/Effects/AreaSpray/areaspray:.data
 game/Effects/AttachedBurst/attachedburst:.data
 game/Effects/Blood/blood:.data
 game/Effects/BloodDrip/blooddrip:.data

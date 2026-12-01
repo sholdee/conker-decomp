@@ -15,6 +15,7 @@ TriggerZone *gSprayAreas[3]; // the three areas effect_sprayFromArea sprays from
 #include "conker/game.h"
 #include "conker/light.h"
 #include "conker/particle.h"
+#include "conker/script.h"
 #include "conker/sound.h"
 #include "conker/view.h"
 #include "libc/string.h"
@@ -205,7 +206,7 @@ void effect_spawnActorBeam(Actor *obj, u8 arg1, s32 arg2) {
         pos.y = obj->ypos;
         onGround = 0;
     }
-    actor_hitScripted(obj, 0x39, obj->langle, -1);
+    actor_hitScripted(obj, HIT_39, obj->langle, -1);
     ext.owner = obj;
     ext.ownerId = obj->unique_id;
     ext.maxWidth = 60.0f;
