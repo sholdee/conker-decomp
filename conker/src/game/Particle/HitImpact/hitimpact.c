@@ -952,7 +952,11 @@ void particle_getViewBuffer(void *slots, s16 index, s32 size, void *out, u8 *all
     }
     *allocated = 0;
     if (((void **)slots)[index] == NULL) {
+#if VERSION >= VERSION_US
         ((void **)slots)[index] = allocate_memory(size * 2, 1, 2, 1);
+#else
+        ((void **)slots)[index] = allocate_memory(size * 2, 1, 1, 1);
+#endif
         if (((void **)slots)[index] == NULL) {
             *(void **)out = NULL;
             return;

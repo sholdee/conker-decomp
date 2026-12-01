@@ -234,7 +234,11 @@ typedef struct {
 /* A particle spawned by particle_spawnAxisQuadParticle: the 0x110-byte particle, its 0x18-byte quad axes, then the
  * caller's motion block. */
 typedef struct {
+#if VERSION >= VERSION_US
     /* 0x000 */ u8 pad0[0x128];
+#else
+    /* 0x000 */ u8 pad0[0x118]; /* debug: the head's ModelLink is smaller */
+#endif
     /* 0x128 */ f32 motion[2];
 } AxisParticle;
 
@@ -269,7 +273,11 @@ s32 particle_fallAndGrow(FallGrowParticle *particle);
 s32 particle_fadeFallGrowParticle(FallGrowParticle *particle);
 s32 particle_fadeQuadSpriteByLife(QuadSprite *sprite);
 s32 particle_updateKickable(ModelParticle *particle);
+#if VERSION >= VERSION_US
 s32 particle_buildLookAtMatrix(Mtx *mtx, ModelParticle *particle);
+#else
+s32 particle_buildLookAtMatrix(Mtx *mtx, ModelParticle *particle, s32 arg2);
+#endif
 void particle_spawnFlatMark(Obj150B9D8C *obj);
 extern Actor *gKickableLookAtActor;
 extern Vec3f gKickableLookAtPos;
@@ -491,7 +499,11 @@ typedef struct {
     /* 0x034 */ u8 pad34[0x58 - 0x34];
     /* 0x058 */ s32 flags;
     /* 0x05C */ u8 alpha;
+#if VERSION >= VERSION_US
     /* 0x05D */ u8 pad5D[0x128 - 0x5D];
+#else
+    /* 0x05D */ u8 pad5D[0x118 - 0x5D]; /* debug: the head's ModelLink is smaller */
+#endif
     /* 0x128 */ GrowParticleExtra extra;
 } GrowParticle;
 
@@ -2841,7 +2853,11 @@ typedef struct {
 typedef struct {
     /* 0x00 */ Actor *obj;
     /* 0x04 */ u8 uniqueId;
+#if VERSION >= VERSION_US
     /* 0x06 */ s16 posFuncArg;
+#else
+    /* 0x08 */ s32 posFuncArg; /* debug: a word, attach_find(obj, 0x82, 0) for posFunc 6 */
+#endif
     /* 0x08 */ u8 posFunc;
     /* 0x0C */ f32 spawnTimer;
     /* 0x10 */ u8 flags; /* bit 0: pos is valid */

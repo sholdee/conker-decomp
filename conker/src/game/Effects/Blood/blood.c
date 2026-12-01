@@ -764,7 +764,11 @@ s32 blood_sampleFullPower(BloodStrip *strip) {
 
 /* BloodStrip rate callback 0: the tunable "power" (../Effects/Blood/blood.c), in thousandths. */
 f32 blood_getTunedPower(BloodStrip *strip) {
+#if VERSION >= VERSION_US
     return math_debugTunable(0, "power", 0, 2000, 1000, "../Effects/Blood/blood.c", 2938) * 0.001f;
+#else
+    return math_debugTunable(0, "power", 0, 2000, 1000, "../Effects/Blood/blood.c", 2886) * 0.001f; /* its source line in debug */
+#endif
 }
 
 /*

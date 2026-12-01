@@ -337,8 +337,6 @@ game/Effects/AttachedBurst/attachedburst:effect_spawnAttachedBursts
 game/Effects/AttachedBurst/attachedburst:effect_updateAttachedBurst
 game/Effects/Blood/blood:blood_getBloodPoint
 game/Effects/Blood/blood:blood_getProfile
-game/Effects/Blood/blood:blood_getTunedPower
-game/Effects/Blood/blood:blood_handleChunkMessage
 game/Effects/Blood/blood:blood_spawnActorImpact
 game/Effects/Blood/blood:blood_spawnBoneHit
 game/Effects/Blood/blood:blood_spawnConkerGore
@@ -501,7 +499,6 @@ game/Effects/SwingingLamp/swinginglamp:light_drawLampLitModel
 game/Effects/TimedEffect/timedeffect:effect_newTimedEffect
 game/Effects/TintedObject/tintedobject:effect_updateRideableActor
 game/Effects/Trail/AnchoredTrail/anchoredtrail:trail_detachAnchoredTrail
-game/Effects/Trail/AnchoredTrail/anchoredtrail:trail_drawAnchoredTrail
 game/Effects/Trail/AnchoredTrail/anchoredtrail:trail_spawnAnchoredTrail
 game/Effects/Trail/BoneTrail/bonetrail:trail_createBoneTrailEffect
 game/Effects/Trail/BoneTrail/bonetrail:trail_detachBoneTrail
@@ -554,7 +551,6 @@ game/Effects/Trail/TrailEmitter/trailemitter:trail_destroyAllEmitters
 game/Effects/Trail/TrailEmitter/trailemitter:trail_getActorEmitter
 game/Effects/Trail/TrailEmitter/trailemitter:trail_spawnEmitter
 game/Effects/Trail/TrailEmitter/trailemitter:trail_updateEmitter
-game/Effects/Trail/TrailRing/trailring:trail_spawnKind2Ring
 game/Effects/Trail/TrailRing/trailring:trail_spawnKind2Trail
 game/Effects/Trail/TrailSpray/trailspray:trail_sprayFromRing
 game/Env/Sky/sky:env_drawSky
@@ -687,9 +683,6 @@ game/Particle/AreaFlash/areaflash:particle_updateAreaEmitter
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2A0
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2B0
 game/Particle/BoneBurst/boneburst:particle_levelUpdateScrollingHazardProps
-game/Particle/BoneGlow/boneglow:particle_spawnBoneGlow
-game/Particle/BoneGroundBurst/bonegroundburst:particle_fadeInGrow
-game/Particle/BoneGroundBurst/bonegroundburst:particle_spawnBoneGroundBurst
 game/Particle/BurstConfigs/burstconfigs:particle_spawnDebrisBurst
 game/Particle/BurstConfigs/burstconfigs:particle_spawnDebrisScatter
 game/Particle/BurstConfigs/burstconfigs:particle_spawnDebrisSpray
@@ -714,9 +707,7 @@ game/Particle/HitImpact/hitimpact:particle_applyShotHit
 game/Particle/HitImpact/hitimpact:particle_attachPointEmitter
 game/Particle/HitImpact/hitimpact:particle_castGunRay
 game/Particle/HitImpact/hitimpact:particle_getGunAxes
-game/Particle/HitImpact/hitimpact:particle_getViewBuffer
 game/Particle/HitImpact/hitimpact:particle_intersectAimPlane
-game/Particle/HitImpact/hitimpact:particle_onPointEmitterMsg
 game/Particle/HitImpact/hitimpact:particle_runAttackAlongDir
 game/Particle/HitImpact/hitimpact:particle_runAttackAtMidpoint
 game/Particle/HitImpact/hitimpact:particle_runAttackPairAt
@@ -756,10 +747,6 @@ game/Particle/RegionEmitter/regionemitter:particle_fireRegionEmitter
 game/Particle/RegionEmitter/regionemitter:particle_hitActorWithFireInZone
 game/Particle/RegionEmitter/regionemitter:particle_shutZoneEmitter
 game/Particle/RegionEmitter/regionemitter:particle_updateZoneEmitter
-game/Particle/ShatterPieces/shatterpieces:particle_buildLookAtMatrix
-game/Particle/ShatterPieces/shatterpieces:particle_floorShatter
-game/Particle/ShatterPieces/shatterpieces:particle_updateKickable
-game/Particle/ShatterPieces/shatterpieces:particle_wallShatter
 game/Particle/SideDust/sidedust:particle_getDustSidePos
 game/Particle/SideSpray/sidespray:particle_getSpraySidePos
 game/Particle/SmokeEmitter/smokeemitter:func_debug_150AEA80
@@ -777,7 +764,6 @@ game/Particle/SoundPulse/soundpulse:particle_spawnSoundPulse
 game/Particle/SphereEmitter/sphereemitter:particle_spawnDragFadeSprite
 game/Particle/SpinDebris/spindebris:particle_spawnGroundChunk
 game/Particle/SpinDebris/spindebris:particle_spawnSpinDebris
-game/Particle/Spiral/spiral:particle_onSpiralEvent
 game/Particle/Spiral/spiral:particle_spawnSpiral
 game/Particle/Spiral/spiral:particle_updateSpiralFadeSound
 game/Particle/SprayObjects/sprayobjects:func_150C3994
@@ -1174,7 +1160,6 @@ game/Particle/AreaFlash/areaflash:.data
 game/Particle/AreaParticles/areaparticles:.data
 game/Particle/BoneBurst/boneburst:.data
 game/Particle/BoneGlow/boneglow:.data
-game/Particle/BoneGroundBurst/bonegroundburst:.data
 game/Particle/BounceDebris/bouncedebris:.data
 game/Particle/BurstConfigs/burstconfigs:.data
 game/Particle/ChannelParticle/channelparticle:.data
@@ -1204,7 +1189,6 @@ game/Particle/RayBeam/raybeam:.data
 game/Particle/RegionEmitter/regionemitter:.data
 game/Particle/SegmentBurst/segmentburst:.data
 game/Particle/SegmentEmitter/segmentemitter:.data
-game/Particle/ShatterPieces/shatterpieces:.data
 game/Particle/SideDust/sidedust:.data
 game/Particle/SideEmitter/sideemitter:.data
 game/Particle/SideSpray/sidespray:.data
