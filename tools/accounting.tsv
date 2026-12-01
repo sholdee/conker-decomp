@@ -552,7 +552,7 @@ corrupted	0x10028EE8	488	init	c		build/src/libultra/io/pfschecker.c.o
 music_init	0x15000000	144	game	c		build/src/game/Audio/LevelMusic/levelmusic.c.o
 func_15000090	0x15000090	32	game	c		build/src/game/Audio/LevelMusic/levelmusic.c.o
 music_startLevelMusic	0x150000B0	1584	game	c		build/src/game/Audio/LevelMusic/levelmusic.c.o
-music_initLevelViewState	0x150006E0	608	game	c		build/src/game/Audio/LevelMusic/levelmusic.c.o
+music_initLevelViewState	0x150006E0	608	game	c		build/src/game/Audio/LevelViewState/levelviewstate.c.o
 level_initTintWaves	0x15000940	384	game	c		build/src/game/Level/LevelTints/leveltints.c.o
 collision_clearUvWobbles	0x15000AC0	16	game	c		build/src/game/Collision/MapBackground/mapbackground.c.o
 collision_initMapBackground	0x15000AD0	2448	game	c		build/src/game/Collision/MapBackground/mapbackground.c.o
@@ -662,9 +662,9 @@ game_clearBss	0x15007A20	80	game	c		build/src/game/Game/ClearBss/clearbss.c.o
 game_startMatch	0x15007A70	204	game	c		build/src/game/Game/LevelStart/levelstart.c.o
 game_loadLevel	0x15007B3C	1704	game	c		build/src/game/Game/LevelStart/levelstart.c.o
 game_clearLevelPointers	0x150081E4	76	game	c		build/src/game/Game/LevelStart/levelstart.c.o
-game_clearPendingCutscene	0x15008230	24	game	c		build/src/game/Game/LevelStart/levelstart.c.o
-game_resetCutscenes	0x15008248	132	game	c		build/src/game/Game/LevelStart/levelstart.c.o
-game_startPendingCutscene	0x150082CC	116	game	c		build/src/game/Game/LevelStart/levelstart.c.o
+game_clearPendingCutscene	0x15008230	24	game	c		build/src/game/Game/PendingCutscene/pendingcutscene.c.o
+game_resetCutscenes	0x15008248	132	game	c		build/src/game/Game/PendingCutscene/pendingcutscene.c.o
+game_startPendingCutscene	0x150082CC	116	game	c		build/src/game/Game/PendingCutscene/pendingcutscene.c.o
 zone_getRandomPoint	0x15008340	1280	game	c		build/src/game/Zone/RandomPoint/randompoint.c.o
 effect_clearHomingEffects	0x15008840	48	game	c		build/src/game/Effects/HomingReset/homingreset.c.o
 effect_clearObjectLists	0x15008870	192	game	c		build/src/game/Effects/ObjectReset/objectreset.c.o
@@ -953,8 +953,8 @@ cont_runEepromRequest	0x1501C57C	436	game	c		build/src/game/Cont/PadRead/padread
 game_requestLevelChange	0x1501C730	304	game	c		build/src/game/Game/LevelChange/levelchange.c.o
 func_1501C860	0x1501C860	16	game	c		build/src/game/Game/FrameStub/framestub.c.o
 func_1501C870	0x1501C870	16	game	c		build/src/game/Game/UpdateStub/updatestub.c.o
-cutscene_sendGfxTask	0x1501C880	956	game	c		build/src/game/Cutscene/Sequence/sequence.c.o
-cutscene_loadMicrocodes	0x1501CC3C	388	game	c		build/src/game/Cutscene/Sequence/sequence.c.o
+cutscene_sendGfxTask	0x1501C880	956	game	c		build/src/game/Cutscene/GfxTask/gfxtask.c.o
+cutscene_loadMicrocodes	0x1501CC3C	388	game	c		build/src/game/Cutscene/GfxTask/gfxtask.c.o
 cutscene_clearActiveEvents	0x1501CDC0	148	game	c		build/src/game/Cutscene/Sequence/sequence.c.o
 cutscene_computeEndTime	0x1501CE54	420	game	c		build/src/game/Cutscene/Sequence/sequence.c.o
 cutscene_countEvents	0x1501CFF8	76	game	c		build/src/game/Cutscene/Sequence/sequence.c.o
@@ -3161,7 +3161,7 @@ effect_spawnDripDrop	0x150E03F8	512	game	c		build/src/game/Effects/MaterialScrol
 effect_fadeByCameraDistance	0x150E05F8	224	game	c		build/src/game/Effects/MaterialScroll/materialscroll.c.o
 effect_spawnSlotBoneBeam	0x150E06D8	408	game	c		build/src/game/Effects/MaterialScroll/materialscroll.c.o
 effect_spawnScorchExplosion	0x150E0870	880	game	c		build/src/game/Effects/SplashBurst/splashburst.c.o
-effect_updatePushableActor	0x150E0BE0	432	game	c		build/src/game/Effects/SplashBurst/splashburst.c.o
+effect_updatePushableActor	0x150E0BE0	432	game	c		build/src/game/Effects/PushableActor/pushableactor.c.o
 effect_levelHook12	0x150E0D90	720	game	c		build/src/game/Effects/LevelHook12/levelhook12.c.o
 effect_spawnPropEmitter	0x150E1060	236	game	c		build/src/game/Effects/PropEmitter/propemitter.c.o
 effect_updatePropEmitter	0x150E114C	1060	game	c		build/src/game/Effects/PropEmitter/propemitter.c.o
