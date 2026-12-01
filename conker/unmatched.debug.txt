@@ -50,8 +50,6 @@ game/Actor/Movement/movement:actor_updateSlopeTilt
 game/Actor/Movement/movement:actor_updateSwim
 game/Actor/Movement/movement:actor_updateWeaponProp
 game/Actor/ObjectSize/objectsize:actor_computeSize
-game/Actor/ObjectUpdate/objectupdate:actor_computeBones
-game/Actor/ObjectUpdate/objectupdate:actor_updateObjects
 game/Anim/IdleAnim/idleanim:anim_isIdleWatched
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
 game/Audio/LevelViewState/levelviewstate:music_initLevelViewState
@@ -257,7 +255,6 @@ game/Actor/ActorMotion/actormotion:.data
 game/Actor/KillRespawn/killrespawn:.data
 game/Actor/Movement/movement:.data
 game/Actor/ObjectSize/objectsize:.data
-game/Actor/ObjectUpdate/objectupdate:.data
 game/Aim/AimUpdate/aimupdate:.data
 game/Anim/BoneMatrices/bonematrices:.data
 game/Anim/IdleAnim/idleanim:.data
