@@ -436,8 +436,10 @@ The commands are steps in time (`StageWorld`); the view lists the active ones un
 `anim_advance` runs an actor's anim timed events (the `TimedEvent` list of its anim table entry,
 `event_runTimedEvents`) in a cutscene only while `gCutsceneRunTimedEvents` is set: command 0x15 sets it to
 `!unk4`, and `cutscene_init` clears it. Each game frame the events whose frame is at or before the new anim
-time run (`Actor.speccnt` walks the list; a time below `lastEventTime`, after a wrap, starts it again). An event
-is used up even while the flag is clear. `actor_startAnimState` gives a new anim its list; the same anim again
+time run (`Actor.speccnt` walks the list; a time below `lastEventTime`, after a wrap, starts it again). While the
+flag is clear `anim_advance` makes no such call, so the events wait: when the flag turns on, the earlier events
+of the current pass run at once. Only the call `anim_advance` makes after a wrap comes regardless of the flag; it
+uses up the events it passes, and their handlers run only with the flag. `actor_startAnimState` gives a new anim its list; the same anim again
 keeps it. `event_skipNextEventInCutscene` uses up the next event too. `stage.ts:animTimedEvents` replays this on
 the idealised frame grid (`StageActor.timedEvents`). The stage applies `event_createPartSet` and
 `event_removePartSet` (the parameter is the 1-based part set id) as part set events; the other handlers

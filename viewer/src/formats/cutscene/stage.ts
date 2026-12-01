@@ -357,8 +357,9 @@ export function framePlaying(a: StageAnim, t: number): number {
  * The anim timed events an actor runs, game frame by game frame (the idealised grid of `ticksPerFrame` ticks), from
  * `start` to `until`. Each frame anim_advance moves the frame and calls event_runTimedEvents with the new time: the
  * events of the anim's list from Actor.speccnt whose TimedEvent.time is at or before it run (a time below
- * lastEventTime, after a wrap, starts the list again). An event is used up whether it runs or not: its handler is
- * called only while gCutsceneRunTimedEvents is set (command 0x15). actor_startAnimState gives a new anim its list
+ * lastEventTime, after a wrap, starts the list again). anim_advance makes that call only while
+ * gCutsceneRunTimedEvents is set (command 0x15), so the events wait for the flag; the call it makes after a wrap
+ * is made either way and uses up the events it passes, whose handlers run only with the flag. actor_startAnimState gives a new anim its list
  * (speccnt 0); the same anim again keeps the list. A wrap runs the events up to the unwrapped time, then from the
  * start of the list up to the wrapped frame; a held clip runs them up to the unclamped time.
  * src: src/game/Anim/AnimPlayback/animplayback.c:anim_advance; src/game/Event/TimedEvent/timedevent.c:event_runTimedEvents;
@@ -419,9 +420,11 @@ export function animTimedEvents(
     const frame = framePlaying(a, t);
     if (!a.hold && Math.floor(u / n) > Math.floor(prevU / n)) {
       // The wrap: up to the unwrapped time, then (the frame is below lastEventTime) from the list's start up to the frame.
-      run(u - Math.floor(prevU / n) * n);
+      // anim_advance calls event_runTimedEvents with the time only while the flag is set; the call after a wrap
+      // (jumped) is made either way, and uses up the events it passes (their handlers run only with the flag).
+      if (on) run(u - Math.floor(prevU / n) * n);
       run(frame);
-    } else run(a.hold ? u : frame);
+    } else if (on) run(a.hold ? u : frame);
     lastEventTime = frame;
     prevU = u;
   }

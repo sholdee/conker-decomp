@@ -25,9 +25,15 @@ describe('animTimedEvents (anim_advance, event_runTimedEvents)', () => {
     const out = animTimedEvents([seg({})], () => [ev(4, 7), ev(999, 0)], on, 0, 44);
     expect(out.map((e) => e.time)).toEqual([8, 28]);
   });
-  it('uses the events up while command 0x15 is off: they do not run later in the same pass', () => {
+  it('keeps the events while command 0x15 is off: the passed ones run when it turns on', () => {
     const out = animTimedEvents([seg({})], () => [ev(2, 7), ev(6, 8)], [{ time: 6, value: 1 }], 0, 18);
-    expect(out.map((e) => [e.time, e.id])).toEqual([[12, 8]]);
+    expect(out.map((e) => [e.time, e.id])).toEqual([[6, 7], [12, 8]]);
+  });
+  it('uses up the events that the call after a wrap passes while command 0x15 is off', () => {
+    // The wrap at tick 20 restarts the list with the flag off: its call (made either way) uses up the event at
+    // frame 0, so after the flag turns on at tick 22 only the event at frame 2 runs (tick 24).
+    const out = animTimedEvents([seg({})], () => [ev(0, 7), ev(2, 8)], [{ time: 0, value: 0 }, { time: 22, value: 1 }], 0, 28);
+    expect(out.map((e) => [e.time, e.id])).toEqual([[24, 8]]);
   });
   it('runs a held clip up to its last frame once, and starts a new anim at its first event', () => {
     const out = animTimedEvents(
