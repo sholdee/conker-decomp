@@ -603,6 +603,40 @@ export interface FallingEmitter extends ObjectHeader {
   timer: number;
 }
 
+/** A tracer (type 0x0B: beam_spawnTracer, Tracer of include/conker/beam.h): a textured quad from its position along its
+ *  direction. The playback ports mode 0 (no owner): it flies at `speed` a tick for `lifetime` ticks. */
+export interface Tracer extends ObjectHeader {
+  kind: 'tracer';
+  /** s16 ticks. */
+  lifetime: number;
+  x: number;
+  y: number;
+  z: number;
+  /** Radians (math_atan2). */
+  pitch: number;
+  yaw: number;
+  speed: number;
+  stopDist: number;
+  targetX: number;
+  targetY: number;
+  targetZ: number;
+  halfWidth: number;
+  length: number;
+  /** The direction of the last step (half of it before the first draw). */
+  dx: number;
+  dy: number;
+  dz: number;
+  mode: number;
+  /** s16: drawn while above 0. */
+  timer: number;
+  /** gEffectAnimTextures index. */
+  texture: number;
+  /** Set by its draw (beam_drawTracer); 0 before the first one. */
+  drawn: number;
+  impactEffect: number;
+  hitsObjects: number;
+}
+
 export type EffectObject =
   | TimedEffect
   | SpriteParticle
@@ -616,7 +650,8 @@ export type EffectObject =
   | SpriteEmitter
   | StyleParticle
   | Billboard
-  | FallingEmitter;
+  | FallingEmitter
+  | Tracer;
 
 /** What the simulation needs of the scene. The cutscene playback answers from its actors and the level collision. */
 export interface ParticleHost {

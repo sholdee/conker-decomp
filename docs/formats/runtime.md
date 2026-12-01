@@ -867,6 +867,17 @@ not list those.
   adds a point at the spawn point until `itemCount - 1` are out), fades the alpha to `life * 36` below 7 ticks, and
   shrinks the width (flag 8, not set for the sparks).
 - `kinds.ts`: the textures of each effect kind (`gKindParticleTexturePickers`, `gKindSplatTexturePickers`).
+- `tracer.ts`: the tracers (`beam_spawnTracer`, `beam_updateTracer`: type 0x0B, list 0, owner 0xFF, `tracer.c`). The
+  playback ports mode 0 (no owner; the modes that fire again and again from an owner's bone are not ported). A tracer
+  starts at its first point with the yaw `math_atan2(-dx, -dz)` and the pitch `math_atan2(dy, horizontal distance)`
+  towards its second point, and timer 1. Each frame its lifetime counts down by `gFrameTicks` (below 0 it goes), its
+  direction is (0, 0, -1) turned by the pitch and then the yaw (`math_sin`, `math_cos`), and it moves `speed *
+  gFrameTicks` along it. Before its first draw (`beam_drawTracer` sets `drawn`) the direction is halved, so the first
+  step is half long. With `stopDist` it stops at its target; the cutscene's tracers have `stopDist` 0 and fly on past
+  it for their whole life. The impact effect (`effect_spawnMaterialImpact`) and the ray test against the objects are
+  not ported (no ported spawn uses them). `math_atan2` (`atan2.c`) is ported with the arc cosine tables of
+  `acostable.c` (`gen.ts`: `ACOS_TABLES`); for an s16 from 32760 the C reads one entry past `gAcosTableFine`, which is
+  the 0 of the file's .data padding.
 - `afterimage.ts`: the afterimages of the actors (`afterimage.c`, type-0 bone trails in `gBoneTrailLists[0]`; they are
   not effect objects). `trail_startActorAfterimage` adds a trail at the end of the list with 3 history frames, alpha 20
   and the timer `duration`; for an actor that has a trail already it only raises the timer (never lowers it) and takes
@@ -905,7 +916,9 @@ splashes, 10 for 0, of kind `unk5`, 0 from 13 on; command 0x3A: kind 6; list 0),
 particle model `unk5`, 0 from 0xE9 on, and the scale `unk6 * 0.01`, 1 for 0. `unk5` is an s8: a negative value is 0xE9
 or more as a u16), `particle_spawnBlast` (command 0x5F case 8, list 1), `blood_spawnDebris` (commands 0x4D and
 0x4E, list 1), `particle_spawnEmitterFollowingPos` (command 0x1B case 0, list 0: texture `unk5` for the span) and
-`particle_newFallingEmitter` (commands 0x0A and 0x0B, list 0, for the span), and the afterimages
+`particle_newFallingEmitter` (commands 0x0A and 0x0B, list 0, for the span), the tracers (command 0x1A with `unk4`
+not 1: from the track's first path key, `gSeqPathKeys[scene][track]`, towards its state (x, y + yOffset, z) as
+`cutscene_evalTracks` left it, at speed 40, half width 8, length 60, for 600 ticks, texture 0x23), and the afterimages
 (command 0x2D on an object track: `trail_startActorAfterimage(obj, span, unk5)`; its end event removes the trail only
 while the scene is skipped, so the trail ends by its timer). The playback runs the trail update after the events, with
 the actor's matrices of the frame before (collapsed by that frame's hidden bones), and the spacing limit at the end of
@@ -1026,6 +1039,14 @@ trails (`trail_drawMotionTrail`).
   angle and pitch) is not ported: such a billboard is not drawn. The billboards are type 5, in group 0. The falling
   emitters draw nothing.
 - The light effects and the blood trails draw nothing.
+- A tracer (`beam_drawTracer`) is a quad from its head (position + length times direction) back to its position.
+  At each end the side vector is (end - eye) x direction, scaled to the half width; corners 0 and 1 are the head plus
+  and minus it, 2 and 3 the position. The texture is frame 0 of `gEffectAnimTextures[texture]`: s from 0 at the
+  position to width - 1 at the head, t across, clamped, with the tile at (256, 256) so that the coordinates' 0x2000
+  offset lands on texel 0. The texture scale is taken as 1: the tracer's setup (`gTracerRenderSetupDl`) does not set
+  `gSPTexture`, so the game keeps what the draw before it set. `G_CC_DECALRGBA`, `G_RM_ZB_XLU_SURF` in one cycle with
+  bilerp. On the first frame of a tracer the half direction makes it half as long. When a side vector has length 0
+  the C draws nothing (and does not set `drawn`); the playback takes every tracer as drawn.
 - An afterimage (`trail_drawActorAfterimage`, `actor_drawModel` mode 4) draws its actor's model again for each history
   frame below `numFilled`, oldest first, at the history's bone matrices (`gBoneTrailMtxs`) and the alpha
   `((i + 3) * 32 * alpha) >> 8` (`gAfterimageAlpha`), times the actor's own alpha `>> 8`; at 0 (or with the actor at
