@@ -35,16 +35,13 @@ game/Camera/DistanceReset/distancereset
 game/Camera/HeightEasing/heighteasing
 game/Camera/LevelCamSetupBarnOutside/levelcamsetupbarnoutside
 game/Camera/LevelHookBarnInside/levelhookbarninside
-game/Camera/LevelHookBullPaddock/levelhookbullpaddock
 game/Camera/LevelHookDinoArena/levelhookdinoarena
 game/Camera/LevelHookDogFish/levelhookdogfish
-game/Camera/LevelHookDogFishNurseryPart1/levelhookdogfishnurserypart1
 game/Camera/LevelHookHarbour/levelhookharbour
 game/Camera/LevelHookHorrorIntro/levelhookhorrorintro
 game/Camera/LevelHookRaptor/levelhookraptor
 game/Camera/LevelHookTankFactory/levelhooktankfactory
 game/Camera/LevelHookTheWindmill/levelhookthewindmill
-game/Camera/LevelHookTraining/levelhooktraining
 game/Camera/OrbitEye/orbiteye
 game/Camera/SegmentProgress/segmentprogress
 game/Camera/SpeedDistance/speeddistance
