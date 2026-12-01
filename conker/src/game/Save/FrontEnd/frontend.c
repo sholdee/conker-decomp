@@ -1756,11 +1756,17 @@ void save_updateJoinPage(void) {
     s8 *remap;
     u32 allowed;
     s8 maxPlayers;
+#if VERSION >= VERSION_US
     s8 reload;
+#else
+    s32 pad[3]; // matching: unused stack slots; debug's frame is 12 bytes larger than its code needs
+#endif
 
     remap = NULL;
     allowed = -1;
+#if VERSION >= VERSION_US
     reload = 0;
+#endif
     if (gMenuPendingPage != -1) {
         gMenuState->input &= ~MENU_BACK;
         alpha = gMenuPageFade - (gFrameTicks << 5);
@@ -1854,9 +1860,11 @@ void save_updateJoinPage(void) {
                     gPlayerCharacters[j] = i;
                 }
                 gRosterSize++;
+#if VERSION >= VERSION_US
                 if (gMenuCharacters[i] != NULL) {
                     reload = 1;
                 }
+#endif
             }
         }
     }
@@ -1888,7 +1896,11 @@ void save_updateJoinPage(void) {
                     gPlayerCharacters[i] = 0;
                 }
             }
+#if VERSION >= VERSION_US
             if ((k != gPlayerCharacters[i]) || reload) {
+#else
+            if (k != gPlayerCharacters[i]) {
+#endif
                 save_spawnMenuCharacter(j, gPlayerCharacters[i]);
             }
         }
