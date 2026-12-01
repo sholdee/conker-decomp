@@ -205,3 +205,6 @@ build/debug/src/debugger/Debugger/CrashScreen/crashscreen.c.o	.text	0xE40	0x8000
 build/debug/src/debugger/Debugger/CrashScreen/crashscreen.c.o	.text	0xEB8	0x16010001	the debugger stack dump: bound of the range 0x16000000-0x16010000 it accepts, not a pointer
 build/debug/src/game/Sprite/ScreenSprite/screensprite.c.o	.data	0x1C	0x80008000	render flag constant
 build/debug/src/game/Sprite/TexQuad/texquad.c.o	.data	0xC	0x80008000	render flag constant
+build/debug/src/game/Anim/IdleAnim/idleanim.c.o	.rodata	0x25C	0x15131315	byte table or packed constant
+build/debug/src/game/Anim/IdleAnim/idleanim.c.o	.rodata	0x30C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+build/debug/src/game/Effects/EffectObj/effectobj.c.o	.data	0x14	0x80008000	render flag constant
