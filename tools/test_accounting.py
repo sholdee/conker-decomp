@@ -11,6 +11,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import accounting  # noqa: E402
 
+# an allow list for the region tests: a table and a string in src/f_debug.s, pinned in debug at 0x16008BC8
+ALLOW = {("src/f_debug.s", "tbl"): (".Lstr", {".float"}, {"debug": (0x16008BC8, 8)}, "a table"),
+         ("src/f_debug.s", ".Lstr"): (".Lend", {".asciz", ".space"}, {"debug": (0x16008BD0, 7)}, "a string")}
 MACRO_INC = (Path(__file__).resolve().parent.parent / "conker/include/macro.inc").read_text()
 GOOD_S = '.include "macro.inc"\n\n.section .text, "ax"\n\n/* the ROM\'s bytes; # is fine here */\n' \
          'glabel func_debug_16008BC0\n    jr $ra  # return\n    nop\n'
@@ -109,8 +112,144 @@ class CommittedSources(unittest.TestCase):
         t = Tree(self, {"src/f_debug.s": GOOD_S, "macro.inc": MACRO_INC})
         self.assertIn("conker/macro.inc exists", " ".join(t.problems()))
 
+    def test_bypasses_of_the_review_of_123(self):
+        for text in ('.ident "\\"#"; .word 0x3C013F80, 0x44816000, 0\n',   # an escaped quote hid the rest of the line
+                     '.ident "\\"#"; .incbin "baserom.us.z64"\n',
+                     'nop; .ident "x\\\\"#"\n.incbin "x"\n',
+                     '.text; .pushsection .data; .popsection; .previous; .word 0x44816000; .text\n',   # section stack
+                     '.set w, 0x44816000\nnop\n.reloc .-4, R_MIPS_32, w\n',   # a relocation over a nop
+                     '.asciz "x\n.word 1\n"\n'):   # the assembler ends an unterminated string at the end of its line
+            with self.subTest(text=text):
+                self.assertTrue(Tree(self, {"src/f_debug.s": GOOD_S + text}).problems(), text)
+
+    def test_grammar_rejects(self):
+        # the follow-up of the review of #120: hand-written code committed as the ROM's words, and what else the
+        # grammar leaves out
+        for line in ("    /* D7CC4 150AA814 3C013F80 */ .word 0x3C013F80 /* invalid instruction */", ".WORD 1",
+                     ".byte 1", ".half 1", ".short 1", ".hword 1", ".4byte 1", ".int 1", ".long 1", ".dword 1",
+                     ".fill 4, 1, 0", ".space 4", ".space 4, 0xFF", '.ascii "x"', '.asciz "x"', '.string "x"',
+                     ".float 1.0", ".double 1.0", ".dc.l 1", ".gpword x", ".balign 8", ".balign 8, 0x27",
+                     "nop; .word 0", "x: .word 0", ".L1: .word 0", "x = 1", "x = .", ".set x, 1", ".equ x, 1",
+                     ".type f, @function", ".globl f", ".global f", ".ident \"x\"", ".insn", ".reloc 0, R_MIPS_32, x",
+                     ".section .text.x", '.section .data, "ax"', ".data", ".text", ".previous", ".popsection",
+                     ".pushsection .text", ".if 0", ".set reorder", ".set at", ".org 0x10", ".align 2",
+                     "li $at, 0x3F800000", "lui $at, %hi(x)+4", "lui $at, x+4", "lw $t0, 4($t0)+1", "NOP",
+                     "addiu $sp, $sp, (-0x18 + 1)", "jal .", "j .+8", "x$: nop", "lui $q0, 1",
+                     ".section .rodata\n.word x + 4", ".section .rodata\n.word 0x10, 1 << 2",
+                     ".section .rodata\n.asciz \"x\"",
+                     ".section .bss\n.space 4, 1", 'glabel "x: .include"', "glabel", "glabel a b"):
+            with self.subTest(line=line):
+                self.assertTrue(Tree(self, {"src/f_debug.s": GOOD_S + line + "\n"}).problems(), line)
+
+    def test_grammar_accepts(self):
+        text = GOOD_S + """
+glabel func_debug_16008BD0
+    lui        $at, %hi(gSym + 0x10)
+    lw         $t0, %lo(gSym + 0x10)($at)
+    addiu      $sp, $sp, -0x18
+    lui        $at, (0x3F800000 >> 16)
+    ori        $at, $at, (0x3F800000 & 0xFFFF)
+    mtc0       $t0, $0
+    c.ule.s    $f3, $f7
+    bnez       $t0, .L16008BF0
+  .L16008BF0:
+    jr         $ra
+     nop
+.globl .L16008BF0
+.section .rodata
+glabel D_debug_tbl
+    .word 0x3BA3D70A, func_debug_16008BD0, .L16008BF0
+    .float 1.5, -0.25
+    .half 0x1, 2
+    .balign 16
+.section .data
+    .byte 1, 0xFF
+.section .bss
+    .space 0x10
+"""
+        self.assertEqual(Tree(self, {"src/f_debug.s": text}).problems(), [])
+
+    def test_comments_and_strings(self):
+        for line in ("# .word 0", "/* .word 1 */", "nop # .incbin \"x\"", "nop /* \" */"):
+            with self.subTest(line=line):
+                self.assertEqual(Tree(self, {"src/f_debug.s": GOOD_S + line + "\n"}).problems(), [], line)
+
+    def test_data_in_text_allowed(self):
+        """A tools/textdata_allow.tsv line allows its directives from its start label to its end label."""
+        saved = accounting.textdata_allow
+        self.addCleanup(setattr, accounting, "textdata_allow", saved)
+        accounting.textdata_allow = lambda: ALLOW
+        ok = GOOD_S + 'glabel tbl\n    .float 0.5, 1.0\n  .Lstr:\n    .asciz "%d\\n"\n    .space 3\n  .Lend:\n'
+        self.assertEqual(Tree(self, {"src/f_debug.s": ok}).problems(), [])
+        for bad in (ok.replace(".float 0.5", ".word 1"),                          # .word is not listed
+                    ok.replace("  .Lend:\n", ""),                                  # the region does not end
+                    ok.replace("1.0\n", "1.0\n.L1:\n.float 1.0\n"),                # another label inside
+                    ok.replace("1.0\n", "1.0\nglabel fn\n.float 1.0\n"),
+                    ok.replace("1.0\n", "1.0\n.globl fn; .type fn,@function; fn = .\n.float 1.0\n"),   # review of #123
+                    ok.replace("1.0\n", "1.0\nnop\n"),                             # an instruction inside
+                    ok.replace("1.0\n", "1.0\n.globl tbl\n"),                     # any other statement
+                    ok.replace("1.0\n", "1.0\n.section .rodata\n.section .text, \"ax\"\n"),   # a section switch
+                    ok.replace('"%d\\n"', '"\\x41"'),                              # an escape other than \n
+                    ok.replace('"%d\\n"', '"%d\x01"'),                              # a control byte
+                    ok.replace('"%d\\n"', '"%d\u00e9"'),                            # not ASCII
+                    ok.replace("glabel tbl", "glabel tbl2"),                       # an entry that is not used
+                    ok.replace("glabel tbl\n", "glabel tbl\n.section .rodata\n")):   # the start is not in .text
+            with self.subTest(text=bad):
+                self.assertTrue(Tree(self, {"src/f_debug.s": bad}).problems(), bad)
+        self.assertTrue(Tree(self, {"src/g_debug.s": ok}).problems(), "an entry is for its own file only")
+
+    def test_region_placement(self):
+        """The bytes of an allowed region must be the linked bytes at the address that the trusted list pins."""
+        saved = accounting.textdata_allow, accounting.VERSION
+        self.addCleanup(lambda: (setattr(accounting, "textdata_allow", saved[0]),
+                                 setattr(accounting, "VERSION", saved[1])))
+        accounting.textdata_allow = lambda: ALLOW
+        ok = GOOD_S + 'glabel tbl\n    .float 0.5, 1.0\n  .Lstr:\n    .asciz "%d\\n"\n    .space 3\n  .Lend:\n'
+        Tree(self, {"src/f_debug.s": ok})
+        regions = {}
+        self.assertEqual(accounting.asm_source_problems(accounting.linked_sources(), regions), [])
+        self.assertEqual(regions, {("src/f_debug.s", "tbl"): bytes.fromhex("3F000000 3F800000"),
+                                   ("src/f_debug.s", ".Lstr"): b"%d\n\0" + bytes(3)})
+        rom = {0x16008BC8: bytes.fromhex("3F000000 3F800000") + b"%d\n\0" + bytes(3)}
+        objs = [(0x16008BC0, 0x16008BE0, "build/debug/src/f_debug.s.o")]
+
+        def read(a, n):
+            base, data = next(iter(rom.items()))
+            return data[a - base:a - base + n] if base <= a and a + n <= base + len(data) else None
+        linked = accounting.linked_sources()
+        self.assertEqual(accounting.region_placement_problems(linked, regions, ALLOW, read, objs), [])
+        rom[0x16008BC8] = bytes.fromhex("3F000000 3F800001") + b"%d\n\0" + bytes(3)   # other bytes there
+        self.assertTrue(accounting.region_placement_problems(linked, regions, ALLOW, read, objs))
+        rom[0x16008BC8] = bytes.fromhex("3F000000 3F800000") + b"%d\n\0" + bytes(3)
+        small = [(0x16008BC0, 0x16008BCC, objs[0][2])]   # the object ends inside the region
+        self.assertTrue(accounting.region_placement_problems(linked, regions, ALLOW, read, small))
+        regions[("src/f_debug.s", "tbl")] += b"\0" * 4   # a region that grew over the next bytes
+        self.assertTrue(accounting.region_placement_problems(linked, regions, ALLOW, read, objs))
+        accounting.VERSION = "eu"   # no place for this version
+        self.assertTrue(accounting.region_placement_problems(linked, regions, ALLOW, read, objs))
+
+    def test_moved_region_label(self):
+        """The re-attack of #123: the region's start moved up over `jr $t9; addiu $v0, $zero, 1`, written as
+        raw-byte strings. The bytes 03 20 00 08 24 02 00 01 cannot be .asciz text."""
+        repo = Path(__file__).resolve().parent.parent
+        rel = "src/game/Math/TriBoxPointInTri/triboxpointintri.s"
+        text = (repo / "conker" / rel).read_text()
+        old = text[text.index("  .L150AA984:"):text.index("  .L150AA98C:\n") + len("  .L150AA98C:\n")]
+        new = ('  .L150AA984:\n  .L150AA98C:\n    .asciz "\x03 "\n    .asciz ""\n    .asciz "\x08$\x02"\n'
+               '    .asciz ""\n    .asciz "\x01"\n')
+        self.assertIn("jr         $t9", old)
+        t = Tree(self, {rel: text.replace(old, new)})
+        self.assertTrue(t.problems())
+
+    def test_macro_inc_is_fixed(self):
+        for extra in (".macro w x\n    .word \\x\n.endm\n", ".set K3BASE, 0xE0000000\n", "nop\n"):
+            with self.subTest(extra=extra):
+                self.assertTrue(Tree(self, {"src/f_debug.s": GOOD_S}, MACRO_INC + extra).problems(), extra)
+        self.assertTrue(Tree(self, {"src/f_debug.s": GOOD_S}, MACRO_INC.replace("glabel", "glabel2")).problems())
+
     def test_repository_sources(self):
-        """Every committed .s and macro.inc of the repository passes the scan."""
+        """Every committed .s and macro.inc of the repository passes the scan, and every line of
+        tools/textdata_allow.tsv is used."""
         repo = Path(__file__).resolve().parent.parent
         files = subprocess.run(["git", "-C", str(repo), "ls-files", "conker/src/*.s"], capture_output=True,
                                text=True, check=True).stdout.split()

@@ -2,6 +2,7 @@
 #define EFFECTS_H
 
 #include "structs.h"
+#include "version.h"
 
 /* Particle / effect spawn descriptors shared by the spawn functions and their callers. */
 
@@ -314,10 +315,14 @@ typedef struct ModelLink {
     /* 0x00 */ s32 maxLights;              /* light_pickLights's maxLights; 0 = no lights */
     /* 0x04 */ u8 lightCount;              /* light_pickLights's light count */
     /* 0x05 */ u8 pad5[3];
+#if VERSION >= VERSION_US
     /* 0x08 */ PointLightGfx *handles[4];  /* light_allocGfxLights buffers, one per viewport, 0..gScreenLayout */
+#else
+    /* 0x08 */ PointLightGfx *handles[1];  /* debug: one light_allocGfxLights buffer for every viewport */
+#endif
     /* 0x18 */ Ambient *sharedHandle;      /* light_allocAmbients buffer */
     /* 0x1C */ s32 lightMask;              /* light_pickLights's mask */
-} ModelLink; /* size 0x20 */
+} ModelLink; /* size 0x20 (debug 0x14) */
 
 /* A pooled model (physics) particle of game/Particle/ModelParticle/modelparticle.c (at most 300 live, see gModelParticleCount). Bytes 0x10..0x8B are
  * copied from the spawn template (ParticleSpawn) passed to particle_newModelParticleWithFloor; the u8 callback fields index the
@@ -371,8 +376,7 @@ typedef struct ModelParticle {
     /* 0x14A */ s8 squashAngle;
     /* 0x14B */ u8 pad14B;
     /* 0x14C */ ModelLink link;
-    /* 0x16C */ u8 pad16C[4];
-} ModelParticle; /* size 0x170 */
+} ModelParticle; /* size 0x170 (debug 0x160: its ModelLink is smaller) */
 
 /* The kind's data that follows a ModelParticle. */
 #define MODEL_PARTICLE_DATA(particle) ((u8 *)((particle) + 1))
@@ -680,16 +684,26 @@ typedef struct GlowShape {
     /* 0x18 */ f32 alpha1;
     /* 0x1C */ f32 alpha0;
     /* 0x20 */ f32 fadeRate; /* intensity lost per unit of distance */
+#if VERSION >= VERSION_US
     /* 0x24 */ s32 screenX[4]; /* per view, -1 when off screen */
     /* 0x34 */ s32 screenY[4];
+#else
+    /* 0x24 */ s32 screenX[1]; /* debug: one view's */
+    /* 0x28 */ s32 screenY[1];
+#endif
     /* 0x44 */ LensFlare *attach; /* follows the glow's position and takes its alpha; freed with flare_remove */
     /* 0x48 */ f32 scale;
+#if VERSION >= VERSION_US
     /* 0x4C */ u16 zbufSample[4]; /* z-buffer value at the glow's screen position, per view */
     /* 0x54 */ u8 visibility[4];  /* per view, eases towards 0xFF (visible) or 0 */
+#else
+    /* 0x34 */ u16 zbufSample[1]; /* debug: one view's */
+    /* 0x36 */ u8 visibility[1];
+#endif
     /* 0x58 */ u8 type;           /* index into the gGlowDestroyHandlers/gGlowFreeHandlers/gGlowMsgHandlers handler tables */
     /* 0x59 */ s8 handler;        /* index into gGlowVisibilityTests, or -1 */
     /* 0x5A */ u8 pad5A[2];
-} GlowShape; /* size 0x5C */
+} GlowShape; /* size 0x5C (debug 0x3C) */
 
 /* Glow parameters: flare_spawnGlow (game/Flare/Glow/glow.c) copies paramSize bytes of them into the glow at +0x110. */
 typedef struct GlowParams {
@@ -1430,7 +1444,9 @@ typedef struct ModelEffect {
     /* 0x078 */ s32 unk78;
     /* 0x07C */ MtxF mtx[2]; /* per frame */
     /* 0x0FC */ ModelLink attach;
+#if VERSION >= VERSION_US
     /* 0x11C */ u8 pad11C[4];
+#endif
     /* 0x120 */ EffectExtra extra; /* optional extension (effect_newMovingModelEffect) */
 } ModelEffect; /* size 0x120 + the optional extension */
 
@@ -2099,10 +2115,9 @@ typedef struct DefParticleHead {
     /* 0x075 */ u8 pad75[3];
     /* 0x078 */ CollisionHit ground;      /* cleared at spawn (height -10000); filled by a ground probe */
     /* 0x09C */ ModelLink link;
-    /* 0x0BC */ u8 padBC[4];
     /* 0x0C0 */ Vtx vtxTemplate[4];
     /* 0x100 */ Vtx *vtxBuffers[4];  /* per viewport, refreshed from vtxTemplate */
-} DefParticleHead; /* size 0x110 */
+} DefParticleHead; /* size 0x110 (debug 0x100: its ModelLink is smaller) */
 
 /* Burst effect (effect_spawnDelayedBurst in game/Effects/DelayedBurst/delayedburst.c, effect_spawnBoneBurst in game/Effects/FollowEffects/followeffects.c): an effect object that
  * keeps two sparks (particle_newQuadParticle beams) and two glows (flare_spawnGlow) on its owner actor. */
