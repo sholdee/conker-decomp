@@ -3,19 +3,24 @@
 // (actor bones, floor) comes from a host. docs/formats/runtime.md, "Particles".
 //
 // src: src/game/Game/MainLoop/mainloop.c:game_updateFrame (cutscene_dispatchEvents, then effect_updateObjects)
-// src: src/game/Cutscene/SeqEvents/seqevents.c:cutscene_handleEvent2 (0x47, 0x65 sub-command 20)
+// src: src/game/Cutscene/SeqEvents/seqevents.c:cutscene_handleEvent2 (0x47, 0x65 sub-command 20), cutscene_handleEvent1
+//      (0x24, 0x3A: particle_throwSplashes), cutscene_dispatchEvent (pos)
 
 import type { CutsceneValue } from './index.ts';
 import type { StageEffect } from './effects.ts';
 import { ParticleWorld, type WorldOptions } from '../../runtime/particles/world.ts';
 import type { ParticleHost } from '../../runtime/particles/objects.ts';
 import { startObjDustEmitter } from '../../runtime/particles/dust.ts';
+import { throwSplashes } from '../../runtime/particles/splash.ts';
+import type { Vec3 } from '../../runtime/particles/objects.ts';
+import { sampleFrame } from './playback.ts';
+import { evalTrack } from './evaluate.ts';
 
 /** The owner byte the cutscene effects carry (sceneTag): any value; the playback ends them with the scene. */
 const SCENE_TAG = 0;
 
 /** The spawn functions the playback runs (the others are counted as not ported). */
-export const PORTED_SPAWNS = new Set(['particle_startObjDustEmitter']);
+export const PORTED_SPAWNS = new Set(['particle_startObjDustEmitter', 'particle_throwSplashes']);
 
 /** The scene the particles see at one tick: the actor bones and the floor of that game frame. */
 export type HostAt = (tick: number) => ParticleHost;
@@ -74,12 +79,37 @@ export class CutsceneParticles {
     const tick = this.start + frame * this.ticksPerFrame;
     const prev = frame === 0 ? -Infinity : tick - this.ticksPerFrame;
     w.host = this.hostAt(tick);
-    for (const e of this.v.stage.effects) if (e.time > prev && e.time <= tick) this.spawn(w, e);
+    for (const e of this.v.stage.effects) if (e.time > prev && e.time <= tick) this.spawn(w, e, tick);
     w.step(this.ticksPerFrame);
   }
 
-  private spawn(w: ParticleWorld, e: StageEffect) {
+  /**
+   * The `pos` cutscene_dispatchEvent gives the handlers at `tick`: the actor's xpos, ypos, zpos for an object track (set by
+   * cutscene_applyTracks, which runs after the events: the previous frame's), else the track's state x, y, z
+   * (cutscene_evalTracks runs before cutscene_dispatchEvents(0)). Undefined when the actor is gone.
+   */
+  eventPos(e: StageEffect, tick: number): Vec3 | undefined {
+    if (e.actor !== undefined) {
+      const i = this.v.stage.actors.findIndex((a) => a.id === e.actor);
+      if (i < 0) return undefined;
+      const a = sampleFrame(this.v, tick - this.ticksPerFrame).actors[i];
+      return a.removed ? undefined : [a.pos[0], a.pos[1], a.pos[2]];
+    }
+    const s = evalTrack(this.v.file, this.v.paths, e.track, tick);
+    return [s.x, s.y, s.z];
+  }
+
+  private spawn(w: ParticleWorld, e: StageEffect, tick: number) {
     switch (e.spawn) {
+      case 'particle_throwSplashes': {
+        // 0x24: particle_throwSplashes(&p, unk4 or 10, unk5 (0 from 13 on), sceneTag, 0); 0x3A: kind 6.
+        const pos = this.eventPos(e, tick);
+        if (!pos) return;
+        const count = (e.a4 & 0xff) !== 0 ? e.a4 & 0xff : 10;
+        const kind = e.command === 0x3a ? 6 : (e.a5 & 0xff) >= 13 ? 0 : e.a5 & 0xff;
+        throwSplashes(w, [Math.fround(pos[0]), Math.fround(pos[1]), Math.fround(pos[2])], count, kind, SCENE_TAG, 0);
+        return;
+      }
       case 'particle_startObjDustEmitter': {
         // A null obj returns at once; an actor without a preset makes nothing.
         if (e.actor === undefined) return;

@@ -6468,6 +6468,7 @@ D_800A1FBC = 0x8007AFEC;
 gGunMuzzleStart = 0x8007B140;
 gGunDirParticleFrom = 0x8007B158;
 gGunDirParticleTo = 0x8007B164;
+gGroupedObjectDefaults = 0x8007B930;
 gTintPresets = 0x8007BF30;
 gTintPresetSteps = 0x8007BF48;
 gTintPresetAmps = 0x8007BF4C;

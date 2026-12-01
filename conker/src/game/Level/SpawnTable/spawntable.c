@@ -15,6 +15,7 @@ s32 *gSpawnModelData[8]; // per spawn model type: data loaded by rom_loadPathTo
 #include "conker/player.h"
 #include "conker/rom.h"
 #include "conker/save.h"
+#include "version.h"
 
 /* Collects the distinct spawn-table model types (< 0xBB) and the data rom_loadPathTo loads for each. */
 void level_collectSpawnModelTypes(void) {
@@ -217,9 +218,11 @@ void level_loadSpawnTable(s32 levelId) {
                     gSpawnRecords[i].objFlags |= 1;
                     break;
                 }
+#if VERSION >= VERSION_US
                 if (level == LEVEL_WMP_VOLCANO_RACE || level == LEVEL_W1_VOLCANO_RACE) {
                     gSpawnRecords[i].objFlags |= 0x4000000;
                 }
+#endif
                 obj = movement_obj;
                 // matching: `| 0` keeps IDO from strength-reducing &movement_obj[i] into a loop pointer.
                 // Tried: &movement_obj[i], movement_obj + i, i + movement_obj, obj += i, &obj[i], and

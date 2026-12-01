@@ -609,6 +609,11 @@ void cutscene_start(s32 map, s32 cutscene, s32 scene, s32 callback, s32 callback
             cutscene_applyObjectTracks(scene);
             cutscene_applyTracks(scene);
             gCameraSnapTimers[0] = 4;
+#if VERSION == VERSION_DEBUG
+            if (D_debug_800A09F0[0] == 4) {
+                func_debug_150236E4(scene);
+            }
+#endif
             cutscene_prescanEvents(scene);
         }
     }

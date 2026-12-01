@@ -910,16 +910,23 @@ void camera_updatePitch(Camera *camera) {
     f32 dz;
     f32 dx;
     f32 dist;
+#if VERSION == VERSION_DEBUG
+    f32 yOffset = 0.0f;
+#endif
 
     dx = camera->target.x - camera->eye.x;
     dz = camera->target.z - camera->eye.z;
     dz = sqrtf((dx * dx) + (dz * dz));
-    if (dz < 0.0f) {
+    if (dz < 0) {
         dist = -dz;
     } else {
         dist = dz;
     }
+#if VERSION >= VERSION_US
     dx = math_atan2(camera->eye.y - camera->target.y, dist) * 57.2957763671875f;
+#else
+    dx = math_atan2((camera->eye.y + yOffset) - camera->target.y, dist) * 57.2957763671875f;
+#endif
     camera->CameraPitch = dx;
     if (dx > 180.0f) {
         camera->CameraPitch -= 360.0f;

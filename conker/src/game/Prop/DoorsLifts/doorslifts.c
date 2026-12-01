@@ -328,7 +328,9 @@ void prop_grabAndSwingCharacter(WorldObject *prop) {
         anchorY = 120.0f;
         anchorZ = 329.0f;
         sound = 0x4BA;
+#if VERSION >= VERSION_US
         stayOpen = 8;
+#endif
         break;
     case LEVEL_W1_DOG_FISH_NURSERY_PART1:
         anchorX = 0.0f;
@@ -415,9 +417,11 @@ void prop_grabAndSwingCharacter(WorldObject *prop) {
             if (control->env_suit) {
                 continue;
             }
+#if VERSION >= VERSION_US
             if (control->jump_on_char) {
                 continue;
             }
+#endif
             if (control->grabState >= 4) {
                 continue;
             }
@@ -498,15 +502,15 @@ void prop_grabAndSwingCharacter(WorldObject *prop) {
                 target->mv->holdZ = anchor[2];
             }
         } else {
-            if (target != NULL && (control = target->mv) != NULL) {
-                if (started == 0 && control->grabState == 0) {
+            if (target != NULL && target->mv != NULL) {
+                if (started == 0 && target->mv->grabState == 0) {
                     timer = 50;
                     started++;
                 }
                 if (timer != 0) {
-                    control->grabState = 3;
-                } else if (control->grabState == 3) {
-                    control->grabState = 4;
+                    target->mv->grabState = 3;
+                } else if (target->mv->grabState == 3) {
+                    target->mv->grabState = 4;
                     started = 0;
                 }
                 if (timer != 0) {

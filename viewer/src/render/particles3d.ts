@@ -8,6 +8,7 @@
 // src: src/game/Particle/QuadParticle/quadparticle.c:particle_setCombineMode, gEffectRenderModes, particle_drawQuadSprite,
 //      particle_setQuadTexCoords
 // src: src/game/Effects/Trail/MotionTrail/motiontrail.c:trail_drawMotionTrail
+// src: src/game/Particle/QuadParticle/quadparticle.c:particle_drawQuadParticle; steam.c:particle_buildSquashQuad
 // src: src/game/Math/MathUtil/mathutil.c:math_pickPrimColour, math_pickEnvColour
 // src: src/game/Effects/ObjectList/objectlist.c:effect_drawObjectGroup, effect_getDrawGroupTypes;
 //      src/game/Game/MainLoop/mainloop.c:game_drawMainPass (the draw order)
@@ -19,9 +20,10 @@ import { decodeCombine, decodeOtherModeH } from '../n64/gbi.ts';
 import type { DlMaterial } from '../n64/dl.ts';
 import type { EffectTextureEntry } from '../formats/effecttextures/index.ts';
 import type { ParticleWorld } from '../runtime/particles/world.ts';
-import type { EffectObject, MotionTrail, QuadSprite, SpriteParticle, Vec3 } from '../runtime/particles/objects.ts';
+import type { EffectObject, MotionTrail, QuadParticle, QuadSprite, SpriteParticle, Vec3 } from '../runtime/particles/objects.ts';
 import { PARTICLE, spriteEnvColor, spritePrimColor } from '../runtime/particles/sprite.ts';
-import { SPRITE, quadTexCoords } from '../runtime/particles/quad.ts';
+import { QUAD_PARTICLE, SPRITE, quadTexCoords } from '../runtime/particles/quad.ts';
+import { SQUASH, squashQuad } from '../runtime/particles/splash.ts';
 import type { Image } from '../formats/texture/decode.ts';
 
 /**
@@ -42,12 +44,12 @@ const GROUPS: Record<number, [number, number]> = { 0: [0x01, 0x41], 1: [0x42, 0x
 /** game_drawMainPass without Camera.SpecialFlags bit 0: group 1, then group 0, then (after the second actor pass) group 2. */
 const GROUP_ORDER = [1, 0, 2];
 
-type Drawn = SpriteParticle | QuadSprite | MotionTrail;
+type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle;
 
 /** The objects of `w` that draw, in the order the game draws them: by group, then list, then type, each list from its head. */
 export function drawOrder(w: ParticleWorld): Drawn[] {
   const out: Drawn[] = [];
-  const drawn = (o: EffectObject): o is Drawn => o.kind === 'sprite' || o.kind === 'quadSprite' || o.kind === 'trail';
+  const drawn = (o: EffectObject): o is Drawn => o.kind !== 'timed';
   for (const g of GROUP_ORDER) {
     const [first, last] = GROUPS[g];
     for (let list = 0; list < 2; list++) for (let type = first; type < last; type++) for (const o of w.lists[list][type] ?? []) if (!o.dead && drawn(o)) out.push(o);
@@ -328,7 +330,8 @@ export class ParticleLayer {
         }
         index.push(k[0], k[1], k[2], k[0], k[2], k[3]);
       } else if (o.kind === 'quadSprite') this.quadSprite(o, lit, use, vertex, index);
-      else this.trail(o, eye, lit, use, vertex, index);
+      else if (o.kind === 'trail') this.trail(o, eye, lit, use, vertex, index);
+      else this.quadParticle(o, back, lit, use, vertex, index);
     }
     if (run) this.geometry.addGroup((run as Batch).start, index.length - (run as Batch).start, this.list.length - 1);
     this.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -434,6 +437,42 @@ export class ParticleLayer {
       cur = t.items[i].pos;
       next = t.items[j].pos;
     } while (i !== t.start);
+  }
+
+  /**
+   * particle_drawQuadParticle for the squash (vertex function 14, particle_buildSquashQuad): an upright quad facing the
+   * camera's yaw (TrueCameraAngleRad, from the camera's view direction here), the vertex template's texture coordinates
+   * (particle_setQuadTexCoords with the particle's flip), triangles 0 1 2 and 0 2 3. Prim colour mode primMode with
+   * flag 0x40000 (else 4), env colour mode envMode with 0x80000 (else 5), lit with 0x100000 (lights picked at pos), two
+   * cycles with 0x20000000. The other vertex functions are not ported.
+   */
+  private quadParticle(q: QuadParticle, back: THREE.Vector3, lit: LitColour, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[]) {
+    const d = q.def;
+    if (d.flags & QUAD_PARTICLE.VIEWPORT_MASK && !(d.viewportMask & 1)) return;
+    if (q.vertexFn !== SQUASH.VERTEX || d.texture === 0xff) return;
+    const entry = this.tex.entries[d.texture];
+    if (!entry || !entry.frameCount) return;
+    // The camera looks along -back; math_vec3Heading's angle a has that direction at (-sin a, -cos a) in x and z.
+    const len = Math.hypot(back.x, back.z) || 1;
+    const vtx = squashQuad(q, Math.fround(back.x / len), Math.fround(back.z / len));
+    const frame = Math.min(entry.frameCount - 1, Math.max(0, d.frame >> 16));
+    const r = EFFECT_RENDER_MODES[d.renderModes & 0xff] ?? EFFECT_RENDER_MODES[0];
+    const h = (QUAD_OTHER_MODE_H | (d.flags & QUAD_PARTICLE.TWO_CYCLE ? 0x100000 : 0)) >>> 0;
+    const m = this.material(`e${d.texture}/${frame}`, entry.images[frame], (d.renderModes >> 8) & 0xff, h, (r[0] | r[1]) >>> 0);
+    if (!m) return;
+    const c0 = [d.rgba[0], d.rgba[1], d.rgba[2], d.rgba[3]];
+    const c1 = [0xff, 0xff, 0xff, d.alpha];
+    const pc = pickPrimColour(c0, c1, d.colorLevel, d.flags & QUAD_PARTICLE.PRIM_MODE ? d.primMode : 4);
+    const ec = pickEnvColour(c0, c1, d.colorLevel, d.flags & QUAD_PARTICLE.ENV_MODE ? d.envMode : 5);
+    const light = d.flags & QUAD_PARTICLE.LIGHTING ? lit(d.pos, q.maxLights) : null;
+    const tc = quadTexCoords(entry.width, entry.height, q.flip);
+    use(m);
+    const k: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const p: Vec3 = [vtx[i * 3], vtx[i * 3 + 1], vtx[i * 3 + 2]];
+      k.push(vertex(p, (tc[i][0] / 64 + 0.5) / entry.width, (tc[i][1] / 64 + 0.5) / entry.height, pc, ec, light ? litShade(light(p)) : [1, 1, 1, 1]));
+    }
+    index.push(k[0], k[1], k[2], k[0], k[2], k[3]);
   }
 
   dispose() {
