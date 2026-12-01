@@ -82,9 +82,15 @@ void weapon_fireSegmentShot(Actor *obj, u8 fxOwner, s32 fxList) {
         } else {
             filter = 2;
         }
+#if VERSION >= VERSION_US
         weapon_spawnProjectile(&start, 0, &end, &dir, 1, 0, 300.0f, 1.0f / 300.0f, (randA * 10.0f) + 25.0f,
                       (randB * 150.0f) + 400.0f, 80.0f, (randInt % 56U) + 200, obj, 1, 1, 0, soundChance, 0, 1, 0,
                       0x1A, 0.0f, 0xFF, filter, 0, fxOwner, fxList);
+#else
+        weapon_spawnProjectile(&start, 0, &end, &dir, 0, 300.0f, 1.0f / 300.0f, (randA * 10.0f) + 25.0f,
+                      (randB * 150.0f) + 400.0f, 80.0f, (randInt % 56U) + 200, obj, 1, 1, 0, soundChance, 0, 1, 0,
+                      0x1A, 0.0f, 0xFF, filter, 0, fxOwner, fxList);
+#endif
     }
 }
 

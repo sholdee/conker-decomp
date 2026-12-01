@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/light.h"
@@ -87,9 +88,15 @@ WeaponProjectile *weapon_fireTwinMuzzleShot(Actor *actor, u8 slot, u8 fxOwner, s
         randA = math_randomFloat();
         randB = math_randomFloat();
         math_random();
+#if VERSION >= VERSION_US
         tracer = weapon_spawnProjectile(&muzzle, tracerDir, 0, 0, 0, 0, 130.0f, 1.0f / 130.0f, randA * 18.0f + 29.0f,
                                randB * 400.0f + 262.0f, 100.0f, 255, actor, 1, 1, 0, 0, 0, 1, 3, 26, 0.0f, 255, -1,
                                0, fxOwner, fxList);
+#else
+        tracer = weapon_spawnProjectile(&muzzle, tracerDir, 0, 0, 0, 130.0f, 1.0f / 130.0f, randA * 18.0f + 29.0f,
+                               randB * 400.0f + 262.0f, 100.0f, 255, actor, 1, 1, 0, 0, 0, 1, 3, 26, 0.0f, 255, -1,
+                               0, fxOwner, fxList);
+#endif
     }
     flashHeader.flags = 3;
     flashHeader.update = -1;
@@ -105,8 +112,13 @@ WeaponProjectile *weapon_fireTwinMuzzleShot(Actor *actor, u8 slot, u8 fxOwner, s
     randInt2 = math_random();
     randInt = math_random();
     randA = math_randomFloat() * 1077.0f + 4000.0f;
+#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(actor, gTwinMuzzleBones[slot], &gTwinMuzzleStarts[slot], &gTwinMuzzleBeamEnds[slot], &beamSize, (randInt2 % 6U) + 6,
                   (randInt % 52U) + 193, randA, &muzzle, 255, 0, -1, fxOwner, fxList);
+#else
+    effect_spawnBoneBeamParticle(actor, gTwinMuzzleBones[slot], &gTwinMuzzleStarts[slot], &gTwinMuzzleBeamEnds[slot], NULL, &beamSize,
+                  (randInt2 % 6U) + 6, (randInt % 52U) + 193, randA, &muzzle, 255, 0, fxOwner, fxList);
+#endif
     return tracer;
 }
 

@@ -681,7 +681,8 @@ typedef struct {
     s32 types[8];
 } AimNodeTypes;
 
-static AimNodeTypes gAimNodeTypes = { { 0x0A, 0x15, 0x16, 0x17, 0x13, 0x14, 0x19, 0x48 } };
+static AimNodeTypes gAimNodeTypes = { { OBJ_TYPE_0A, OBJ_TYPE_15, OBJ_TYPE_16, OBJ_TYPE_17, OBJ_TYPE_13, OBJ_TYPE_14, OBJ_TYPE_19,
+                                         OBJ_TYPE_48 } };
 
 /*
  * Picks the point object objIndex should aim bone `bone` at, writing it to out (or -99999 when there is none):
@@ -810,7 +811,7 @@ void aim_findTarget(f32 *out, s32 refBone, s32 bone, s32 objIndex, f32 range, s3
                 type = types.types[i];
                 node = gObjectLists[list][type];
                 while (node != NULL) {
-                    if (type == 25 || type == 72) {
+                    if (type == OBJ_TYPE_19 || type == OBJ_TYPE_48) {
                         ModelParticle *alt;
 
                         alt = (ModelParticle *)node;

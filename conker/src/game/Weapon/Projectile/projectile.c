@@ -904,8 +904,13 @@ u8 weapon_traceProjectile(WeaponProjectile *trail, WeaponProjectileState *ext, f
             Vec3f *from = &trail->head.def.pos;
 
             solid = !(ext->flags & TRAIL_FLAG_8);
+#if VERSION >= VERSION_US
             collision_castRay(owner, from->x, from->y, from->z, ext->path.dir.x, ext->path.dir.y, ext->path.dir.z,
                           &ray, length, 1, 0, solid, ext->filter, 0, ext->handle);
+#else
+            collision_castRay(owner, from->x, from->y, from->z, ext->path.dir.x, ext->path.dir.y, ext->path.dir.z,
+                          &ray, length, 1, 0, solid, ext->filter, 0);
+#endif
             if (ray.hitType >= 2) {
                 weapon_onProjectileImpact(ray.obj, owner, trail, &ray.pos, &ray.far, &ray);
                 result = FALSE;
@@ -928,6 +933,9 @@ s32 weapon_countdownProjectileRange(WeaponProjectile *trail, WeaponProjectileSta
     TrailHitCallback callback;
     WorldObject *target;
     s8 handler;
+#if VERSION < VERSION_US
+    s32 index;
+#endif
 
     ext->remaining -= dt;
     alive = TRUE;
@@ -935,9 +943,18 @@ s32 weapon_countdownProjectileRange(WeaponProjectile *trail, WeaponProjectileSta
         callback = gProjectileHitCallback;
         if (callback != NULL && (ext->flags & TRAIL_HIT_CALLBACK)) {
             target = ext->path.surface;
+#if VERSION >= VERSION_US
             if (target != NULL) {
                 callback(&ext->path.pos, target - db_Object_array);
             }
+#else
+            if (target != NULL) {
+                index = target - db_Object_array;
+            } else {
+                index = -1;
+            }
+            callback(&ext->path.pos, index);
+#endif
         }
         if (ext->flags & TRAIL_EXPIRE_HANDLER) {
             handler = ext->expireHandler;
@@ -1089,8 +1106,13 @@ s32 weapon_setupProjectileRay(RayHit *knownHit, RayHit *hit, Vec3f *origin, Vec3
             }
         }
         if (recast && (hit->hitType == 2 || hit->hitType == 3)) {
+#if VERSION >= VERSION_US
             collision_castRay(owner, hit->origin.x, hit->origin.y, hit->origin.z, hit->dir.x, hit->dir.y, hit->dir.z,
                           &recastHit, 0.0f, 0, 1, 1, -1, 0, ignoreMask);
+#else
+            collision_castRay(owner, hit->origin.x, hit->origin.y, hit->origin.z, hit->dir.x, hit->dir.y, hit->dir.z,
+                          &recastHit, 0.0f, 0, 1, 1, -1, 0);
+#endif
             if (recastHit.hitType != 0) {
                 *hit = recastHit;
             }
@@ -1108,8 +1130,13 @@ s32 weapon_setupProjectileRay(RayHit *knownHit, RayHit *hit, Vec3f *origin, Vec3
             hit->origin = *origin;
             hit->dir = *dir;
         }
+#if VERSION >= VERSION_US
         collision_castRay(owner, hit->origin.x, hit->origin.y, hit->origin.z, hit->dir.x, hit->dir.y, hit->dir.z, hit,
                       0.0f, 0, collide ? 0 : 1, (hitModels && collide) ? 0 : 1, filter, 0, ignoreMask);
+#else
+        collision_castRay(owner, hit->origin.x, hit->origin.y, hit->origin.z, hit->dir.x, hit->dir.y, hit->dir.z, hit,
+                      0.0f, 0, collide ? 0 : 1, (hitModels && collide) ? 0 : 1, filter, 0);
+#endif
         if (hit->surface == NULL) {
             index = -1;
         } else {
