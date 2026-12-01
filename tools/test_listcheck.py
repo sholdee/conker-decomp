@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Tests of tools/listcheck.py: file splits and merges, and the ways around them that it must refuse.
+
+    python3 tools/test_listcheck.py
+
+They need no build and no ROM: each test writes a small base conker/ tree and a changed copy of it into a
+temporary directory and runs the check on the two. The split cases follow the four splits of the debug
+file-boundary pull request (#166); the refused cases are the review's reproductions on the real tree,
+made small.
+"""
+import contextlib, io, sys, tempfile, unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import listcheck  # noqa: E402
+
+# The game segment of every version: ROM 0x2000.., vram 0x15000000.. (one address space for all three).
+GAME_VRAM = 0x15000000
+GAME_ROM = 0x2000
+# Objects of the base: name -> (game offset, type). Each ends where the next entry starts.
+BASE = [
+    ("game/A/a", 0x000, "c"),     # split like splashburst: a function at +0x100 starts another file
+    ("game/B/b", 0x200, "c"),     # split like sequence: the first part takes listed functions and the data line
+    ("game/C/c", 0x400, "c"),     # a shared object whose functions are not listed (the .data-line repro)
+    ("game/D/d", 0x500, "hasm"),  # hand-written asm, next to C
+    ("game/E/e", 0x600, "c"),
+]
+DATA_AT = 0x800  # game .data entries start here (code ends)
+# Functions of each version's symbol_addrs: name -> game offset
+FUNCS = {"a_one": 0x000, "a_two": 0x100, "b_one": 0x200, "b_two": 0x280, "b_three": 0x300, "c_one": 0x400,
+         "c_two": 0x480, "d_one": 0x500, "e_one": 0x600}
+# The debug list of the base: b_one and b_two are the ROM's asm, and the data of A and B
+BASE_LIST = ["game/B/b:b_one", "game/B/b:b_two", "game/A/a:.data", "game/B/b:.data"]
+
+
+def yaml(objs):
+    """A yaml with the three code segments; the game segment holds objs [(name, offset, type)] and a .data
+    entry for each C object."""
+    ents = "".join(f"      - [0x{GAME_ROM + off:X}, {typ}, {name}]\n" for name, off, typ in sorted(objs, key=lambda x: x[1]))
+    data = "".join(f"      - [0x{GAME_ROM + DATA_AT + 0x10 * i:X}, .data, {name}]\n"
+                   for i, (name, _, typ) in enumerate(sorted(objs, key=lambda x: x[1])) if typ == "c")
+    return ("segments:\n"
+            "  - name: init\n    type: code\n    start: 0x1000\n    vram: 0x10001000\n    subsegments:\n"
+            "      - [0x1000, c, init/I/i]\n"
+            "  - name: game\n    type: code\n    start: 0x2000\n    vram: 0x15000000\n    subsegments:\n"
+            + ents + data +
+            "  - name: debugger\n    type: code\n    start: 0x3000\n    vram: 0x16000000\n    subsegments:\n"
+            "      - [0x3000, c, debugger/G/g]\n"
+            "  - [0x4000]\n")
+
+
+def symbols(extra=()):
+    return "".join(f"{n} = 0x{GAME_VRAM + a:08X}; // type:func\n" for n, a in list(FUNCS.items()) + list(extra))
+
+
+class Tree:
+    """A conker/ tree: the three yamls, the debug and EU lists, symbol_addrs and src files."""
+
+    def __init__(self, root, objs=BASE, debug_objs=None, eu_objs=None, debug_list=BASE_LIST, debug_syms=()):
+        self.m = root
+        objs_all = set(objs) | set(debug_objs or ()) | set(eu_objs or ())
+        for name, _, typ in objs_all:
+            p = root / "src" / (name + (".c" if typ == "c" else ".s"))
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("")
+        (root / "conker.us.yaml").write_text(yaml(objs))
+        (root / "conker.debug.yaml").write_text(yaml(debug_objs or objs))
+        (root / "conker.eu.yaml").write_text(yaml(eu_objs or objs))
+        (root / "unmatched.debug.txt").write_text("# list\n" + "".join(l + "\n" for l in debug_list))
+        (root / "unmatched.eu.txt").write_text("# list\n")
+        (root / "symbol_addrs.debug.txt").write_text(symbols(debug_syms))
+        (root / "symbol_addrs.eu.txt").write_text(symbols())
+
+
+class Splits(unittest.TestCase):
+    def run_check(self, **head):
+        """listcheck's failures for the base tree and a head tree made with Tree(**head)."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        base, change = Path(tmp.name) / "base", Path(tmp.name) / "head"
+        Tree(base)
+        Tree(change, **head)
+        out = io.StringIO()
+        argv = sys.argv
+        sys.argv = ["listcheck.py", str(base), str(change)]
+        try:
+            with contextlib.redirect_stdout(out):
+                listcheck.main()
+        except SystemExit as e:
+            if e.code:
+                return out.getvalue()
+        finally:
+            sys.argv = argv
+        return ""
+
+    def assertPasses(self, **head):
+        self.assertEqual(self.run_check(**head), "")
+
+    def assertFails(self, why, **head):
+        self.assertIn(why, self.run_check(**head))
+
+    def test_unchanged(self):
+        self.assertPasses()
+
+    # the four splits of #166, made small: each must pass
+
+    def test_split_like_splashburst(self):
+        # A at +0x100: a_two starts a new C file in every version
+        objs = BASE + [("game/A2/a2", 0x100, "c")]
+        self.assertPasses(objs=objs)
+
+    def test_split_with_debug_only_file_like_levelstart(self):
+        # a debug-only C file (its function was a listed line of A) and a new shared file after it, debug only
+        objs = BASE + [("game/A2/a2", 0x180, "c")]
+        dbg = objs + [("debug_15000100", 0x100, "c")]
+        self.assertPasses(objs=objs, debug_objs=dbg,
+                          debug_list=BASE_LIST, debug_syms=[("func_debug_15000100", 0x100)])
+
+    def test_split_moves_a_listed_function_like_levelmusic(self):
+        # B at +0x280: b_two, listed, moves to the new file with its line; b_one stays listed in B
+        objs = BASE + [("game/B2/b2", 0x280, "c")]
+        lst = ["game/B/b:b_one", "game/B2/b2:b_two", "game/A/a:.data", "game/B/b:.data"]
+        self.assertPasses(objs=objs, debug_list=lst)
+
+    def test_split_moves_function_and_data_lines_like_sequence(self):
+        # B's first part becomes a new file F (at B's start) with both listed functions and a .data line;
+        # B keeps b_three (C-built) from +0x300 on
+        objs = [o for o in BASE if o[0] != "game/B/b"] + [("game/F/f", 0x200, "c"), ("game/B/b", 0x300, "c")]
+        lst = ["game/F/f:b_one", "game/F/f:b_two", "game/A/a:.data", "game/B/b:.data", "game/F/f:.data"]
+        self.assertPasses(objs=objs, debug_list=lst)
+
+    # the review's ways around the split rules: each must fail
+
+    def test_c_to_hasm_in_debug_only(self):
+        # a new hasm file takes the second half of A in debug only (the US yaml keeps A whole)
+        dbg = BASE + [("game/A/a_debug", 0x100, "hasm")]
+        self.assertFails("game/A/a shares", debug_objs=dbg)
+
+    def test_c_to_hasm_in_eu_only(self):
+        eu = BASE + [("game/A/a_eu", 0x100, "hasm")]
+        self.assertFails("game/A/a shares", eu_objs=eu)
+
+    def test_existing_hasm_takes_c_code(self):
+        # the boundary between D (hasm) and E (c) moves, so D takes E's first bytes in debug
+        dbg = [o for o in BASE if o[0] != "game/E/e"] + [("game/E/e", 0x680, "c")]
+        self.assertFails("game/E/e shares", debug_objs=dbg)
+
+    def test_data_line_for_an_object_that_takes_only_c_code(self):
+        # C's start moves back into B's C-built b_three (not listed), and C lists its own data
+        objs = [o for o in BASE if o[0] != "game/C/c"] + [("game/C/c", 0x380, "c")]
+        lst = BASE_LIST + ["game/C/c:.data"]
+        self.assertFails("adds game/C/c:.data", debug_objs=objs, debug_list=lst)
+
+    def test_function_line_the_base_does_not_list(self):
+        objs = BASE + [("game/A2/a2", 0x100, "c")]
+        self.assertFails("adds game/A2/a2:a_two", objs=objs, debug_list=BASE_LIST + ["game/A2/a2:a_two"])
+
+    def test_split_off_object_as_rom_asm(self):
+        objs = BASE + [("game/A2/a2", 0x100, "c")]
+        dbg = BASE + [("game/A2/a2", 0x100, "asm")]
+        self.assertFails("is shared in the base and the ROM's asm", objs=objs, debug_objs=dbg)
+
+    def test_split_off_object_whole_listed(self):
+        objs = BASE + [("game/A2/a2", 0x100, "c")]
+        self.assertFails("adds game/A2/a2", objs=objs, debug_list=BASE_LIST + ["game/A2/a2"])
+
+
+if __name__ == "__main__":
+    unittest.main()

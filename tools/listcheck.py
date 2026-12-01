@@ -16,8 +16,10 @@ A file that tools/mvfile.py renamed keeps its place only as a real move: the US 
 the new name at the old name's start, the old name is gone from the US yaml and from conker/src, and the
 new source file exists. A file split or merge (ACCOUNTING.md, "File boundaries") moves code between
 objects: an object may shrink or go only when every byte of its base code range is in the change's shared
-objects, and a listed function or `.data` line may move with the code to an object whose range takes
-some of the listed object's (a function line: only for a function that the base lists). Any other
+objects of its own type (c stays c), a function line may move to an object whose range takes some of the
+listing object's code (only for a function that the base lists), and an OBJECT:.data line may be added
+only for an object that takes some of the code that the base took from the ROM's asm (a listed function or
+a whole object) out of an object whose data the base took from the ROM. tools/test_listcheck.py has the cases. Any other
 disappearance counts as a loss. A version whose list is new in the
 change is not compared (it starts its ratchet); a list or yaml that the base has may not be deleted, and
 each code segment (init, game, debugger) keeps its code bytes: one `type: code` segment each, every key
@@ -409,17 +411,45 @@ def main():
                         (mv(n), f) in base_funcs for n in took(o)):
                     bad.append(f"{ver}: unmatched.{ver}.txt adds {o}:{f}")
         base_data = {mv(o) for o in bd}
+        # a moved .data line needs a split that hands its object some of the code that the base took from the
+        # ROM's asm (a listed function or a whole object) of an object whose data the base took from the ROM
+        b_asm = asm_ranges(base, ver, func_addrs(base, ver), set(bw), bf)
+        b_vram = {}
+        for _, _, hi_seg, ents in code_layout(base, ver):
+            for i, (v, _, n) in enumerate(ents):
+                if n:
+                    b_vram[n] = (v, ents[i + 1][0] if i + 1 < len(ents) else hi_seg)
+        h_vram = {}
+        for _, _, hi_seg, ents in code_layout(head, ver):
+            for i, (v, _, n) in enumerate(ents):
+                if n:
+                    h_vram[n] = (v, ents[i + 1][0] if i + 1 < len(ents) else hi_seg)
+
+        def takes_asm(o):
+            if o not in h_vram:
+                return False
+            lo, hi = h_vram[o]
+            for n in took(o):
+                if mv(n) not in base_data | was_whole or n not in b_vram:
+                    continue
+                a, b = max(lo, b_vram[n][0]), min(hi, b_vram[n][1])
+                if a < b and outside([(a, b)], b_asm) != [(a, b)]:
+                    return True
+            return False
+
         for o in hd:
-            if o not in base_data and o not in was_whole and not any(
-                    mv(n) in base_data | was_whole for n in took(o)):
+            if o not in base_data and o not in was_whole and not takes_asm(o):
                 bad.append(f"{ver}: unmatched.{ver}.txt adds {o}:.data")
         b_sh = shared(b_code, set(bw))
         h_sh = shared(h_code, set(hw))
-        # the code ranges of the change's shared objects: a split or merge keeps every byte of an object there
-        h_cover = merged((h_code[n][0], h_code[n][0] + h_code[n][1]) for n in h_sh)
+        # the code ranges of the change's shared objects of each type: a split or merge keeps every byte of an
+        # object in objects of its own type (c code never becomes hand-written asm this way: only as the US yaml
+        # does, below)
+        h_cover = {t: merged((h_code[n][0], h_code[n][0] + h_code[n][1]) for n in h_sh if h_sh[n][1] == t)
+                   for t in ("c", "hasm")}
         for n, (size, typ) in sorted(b_sh.items()):
             m = moved.get(n, n)
-            kept = not outside([(b_code[n][0], b_code[n][0] + size)], h_cover)
+            kept = not outside([(b_code[n][0], b_code[n][0] + size)], h_cover[typ])
             if m not in h_sh:
                 if not kept:
                     bad.append(f"{ver}: {n} is no longer built from the shared source")
