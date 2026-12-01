@@ -19,7 +19,7 @@ void *blood_attachSprayDrip(Actor *actor, f32 rate, s16 lifetime, u8 owner, s32 
         return NULL;
     }
 
-    effect_sendActorEventToType(0x28, actor, MSG_11);
+    effect_sendActorEventToType(OBJTYPE_28, actor, MSG_11);
     desc.target[0] = 0;
     desc.target[1] = 0;
     desc.ownerId = actor->unique_id;
@@ -243,7 +243,7 @@ void *blood_attachImpactDrip(Actor *actor, u8 owner, s32 list) {
     if (actor == NULL) {
         return NULL;
     }
-    effect_sendActorEventToType(40, actor, MSG_16);
+    effect_sendActorEventToType(OBJTYPE_28, actor, MSG_16);
     desc.target[0] = 0;
     desc.target[1] = 0;
     desc.ownerId = actor->unique_id;

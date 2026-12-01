@@ -685,5 +685,5 @@ void particle_sendActorGoneToEmitters(Actor *actor) {
 
     event.actor = actor;
     event.uniqueId = actor->unique_id;
-    effect_sendEventToType(0x3E, (s32)&event, MSG_2A);
+    effect_sendEventToType(OBJTYPE_3E, (s32)&event, MSG_2A);
 }

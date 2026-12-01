@@ -2,6 +2,7 @@
 #define STRUCTS_H
 
 #include "version.h"
+#include "objtype.h"
 
 typedef struct SndState SndState;
 typedef struct Actor Actor;
@@ -178,8 +179,6 @@ typedef struct {
     s32 unkC8; // used
     s32 unkCC; // used
 } struct42;
-
-#define OBJ_TYPE_COUNT 104 /* object types: gObjectTypes entries, lists per gObjectLists row */
 
 /* Common head of every object in the object lists gObjectLists[list][type] (game/Effects/ObjectList/objectlist.c): effects, particles,
  * sprites, timed effects. effect_newObject allocates one and links it in (effect_linkObject); effect_destroyObject destroys it

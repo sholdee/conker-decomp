@@ -194,7 +194,7 @@ void effect_getHomingEffectPos(s32 handle, s32 *x, s32 *y, s32 *z) {
     handle--;
     if (handle >= 0 && handle < 8) {
         effect = gHomingEffects[handle];
-        if (effect != NULL && effect->header.type == 0x27) {
+        if (effect != NULL && effect->header.type == OBJTYPE_27) {
             *x = effect->pos.x;
             *y = effect->pos.y;
             *z = effect->pos.z;

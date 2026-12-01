@@ -14,7 +14,6 @@
 #include "conker/texture.h"
 #include "conker/view.h"
 
-#define OBJTYPE_TEXTBOX 0x51
 
 /* TextBoxConfig.flags */
 #define TEXTBOX_BUBBLES         0x2     /* body drawn with gTextBubbleTexture plus three fading gTextBubbleCircleTexture circles */

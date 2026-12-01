@@ -471,13 +471,10 @@ game/Effects/Blood/blood:blood_transformPoints
 game/Effects/Blood/blood:blood_updateDrip
 game/Effects/Blood/blood:blood_updateStrip
 game/Effects/Blood/blood:func_debug_1513F4FC
-game/Effects/BloodDrip/blooddrip:blood_attachImpactDrip
-game/Effects/BloodDrip/blooddrip:blood_attachSprayDrip
 game/Effects/BloodDrip/blooddrip:blood_spawnGroundBurst
 game/Effects/BloodEmitters/bloodemitters:blood_attachBleedDrip
 game/Effects/BloodEmitters/bloodemitters:blood_emitBleedDrop
 game/Effects/BloodEmitters/bloodemitters:blood_spawnBleedDrop
-game/Effects/BloodStrips/bloodstrips:blood_attachMirroredStrips
 game/Effects/BoneBeamParticle/bonebeamparticle:effect_spawnBoneBeamParticle
 game/Effects/BoneBeamParticle/bonebeamparticle:effect_updateBoneBeamParticle
 game/Effects/BoneFollower/bonefollower:effect_newFollowerGroup
@@ -559,7 +556,6 @@ game/Effects/HoltenRope/holtenrope:rope_createEffect
 game/Effects/HoltenRope/holtenrope:rope_layHalfCircle
 game/Effects/HoltenRope/holtenrope:rope_layHalfEllipse
 game/Effects/HoltenRope/holtenrope:rope_swingHalfEllipse
-game/Effects/HomingEffect/homingeffect:effect_getHomingEffectPos
 game/Effects/HomingEffect/homingeffect:effect_newHomingEffect
 game/Effects/HomingEffect/homingeffect:effect_startFollowingHoming
 game/Effects/HomingEffect/homingeffect:effect_startHomingOnActor
@@ -580,7 +576,6 @@ game/Effects/Light/light:light_createEffect
 game/Effects/Light/light:light_createWithEffect
 game/Effects/Light/light:light_followActor
 game/Effects/Light/light:light_handleEffectEvent
-game/Effects/Light/light:light_sendEvent
 game/Effects/Light/light:light_setDaylight
 game/Effects/Light/light:light_updateBeam
 game/Effects/Light/light:light_updateDebugScale
@@ -594,13 +589,11 @@ game/Effects/ModelEffect/modeleffect:effect_modelEffectMessage
 game/Effects/ModelEffect/modeleffect:effect_newModelEffect
 game/Effects/ModelEffect/modeleffect:effect_sendEventToModelEffects
 game/Effects/ModelEffect/modeleffect:func_debug_1515C0C0
-game/Effects/ObjectList/objectlist:effect_broadcastEvent
 game/Effects/ObjectList/objectlist:effect_destroyObject
 game/Effects/ObjectList/objectlist:effect_drawModelFx
 game/Effects/ObjectList/objectlist:effect_drawObjectGroup
 game/Effects/ObjectList/objectlist:effect_fixWalkCursors
 game/Effects/ObjectList/objectlist:effect_freeObject
-game/Effects/ObjectList/objectlist:effect_getDrawGroupTypes
 game/Effects/ObjectList/objectlist:effect_linkObject
 game/Effects/ObjectList/objectlist:effect_newObject
 game/Effects/ObjectList/objectlist:effect_preDrawObjects
@@ -878,7 +871,6 @@ game/Particle/AnchorEmitter/anchoremitter:particle_getEmitterKindForObj
 game/Particle/AnchorEmitter/anchoremitter:particle_getObjEmitterData
 game/Particle/AnchorEmitter/anchoremitter:particle_newAnchorEmitter
 game/Particle/AnchorEmitter/anchoremitter:particle_onActorEmitterMsg
-game/Particle/AnchorEmitter/anchoremitter:particle_sendActorGoneToEmitters
 game/Particle/AreaFlash/areaflash:particle_updateAreaEmitter
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2A0
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2B0
@@ -980,8 +972,6 @@ game/Particle/SmokeEmitter/smokeemitter:particle_startGreyscaleScreen
 game/Particle/SmokeEmitter/smokeemitter:particle_updateSmokeSource
 game/Particle/SoundPulse/soundpulse:particle_spawnSoundPulse
 game/Particle/SphereEmitter/sphereemitter:particle_spawnDragFadeSprite
-game/Particle/SpinDebris/spindebris:particle_beginSpinDebrisDraw
-game/Particle/SpinDebris/spindebris:particle_drawSpinDebris
 game/Particle/SpinDebris/spindebris:particle_spawnGroundChunk
 game/Particle/SpinDebris/spindebris:particle_spawnSpinDebris
 game/Particle/Spiral/spiral:particle_onSpiralEvent
@@ -1161,10 +1151,6 @@ game/Text/AmountText/amounttext:text_spawnAmount
 game/Text/ContextText/contexttext:text_openContextText
 game/Text/ContextText/contexttext:text_updateContextText
 game/Text/FontDraw/fontdraw:text_drawString
-game/Text/TextBox/textbox:text_advancePage
-game/Text/TextBox/textbox:text_advancePageNow
-game/Text/TextBox/textbox:text_closeBoxSkipPages
-game/Text/TextBox/textbox:text_removeBox
 game/Text/TextBox/textbox:text_updateBox
 game/Text/TextBoxCreate/textboxcreate:text_createBox
 game/Text/TextQueue/textqueue:text_drawQueue
