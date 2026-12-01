@@ -473,7 +473,6 @@ game/Beam/Lightning/lightning:.data
 game/Beam/Strip/strip:.data
 game/Beam/WavyBeam/wavybeam:.data
 game/Bone/BoneChain/bonechain:.data
-game/Boot/GameMain/gamemain:.data
 game/Camera/AimCamera/aimcamera:.data
 game/Camera/CameraCommands/cameracommands:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
@@ -497,7 +496,6 @@ game/Collision/QuadTree/quadtree:.data
 game/Collision/RayCast/raycast:.data
 game/Collision/Spawn/spawn:.data
 game/Collision/WallCollide/wallcollide:.data
-game/Cont/PadInit/padinit:.data
 game/Cont/PadRead/padread:.data
 game/Cont/Rumble/rumble:.data
 game/Cutscene/EventEffects/eventeffects:.data
@@ -677,7 +675,6 @@ game/Prop/RippleMesh/ripplemesh:.data
 game/Prop/Scenery/scenery:.data
 game/Prop/TextureAnim/textureanim:.data
 game/Prop/WaveChain/wavechain:.data
-game/Rom/RomTable/romtable:.data
 game/Rope/RopeTie/ropetie:.data
 game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
