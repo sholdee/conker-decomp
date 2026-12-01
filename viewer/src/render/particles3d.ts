@@ -11,19 +11,21 @@
 // src: src/game/Effects/Trail/FallingTrail/fallingtrail.c:trail_drawFallingTrail
 // src: src/game/Particle/QuadParticle/quadparticle.c:particle_drawQuadParticle; steam.c:particle_buildSquashQuad
 // src: src/game/Math/MathUtil/mathutil.c:math_pickPrimColour, math_pickEnvColour
+// src: src/game/Effects/ObjectList/objectlist.c:effect_drawBillboard
 // src: src/game/Particle/StyleParticle/styleparticle.c:particle_drawStyleParticle; spritedraw.c (sprite_drawWorld,
 //      sprite_project, sprite_place)
 // src: src/game/Effects/ObjectList/objectlist.c:effect_drawObjectGroup, effect_getDrawGroupTypes;
 //      src/game/Game/MainLoop/mainloop.c:game_drawMainPass (the draw order)
 
 import * as THREE from 'three';
-import { COMBINE_MODES, EFFECT_RENDER_MODES } from '../gen/particles.ts';
+import { COMBINE_MODES, EFFECT_ANIM_TEXTURES, EFFECT_RENDER_MODES } from '../gen/particles.ts';
 import { combineExpr, renderState, type BlendFactor } from '../n64/combiner.ts';
 import { decodeCombine, decodeOtherModeH } from '../n64/gbi.ts';
 import type { DlMaterial } from '../n64/dl.ts';
 import type { EffectTextureEntry } from '../formats/effecttextures/index.ts';
 import type { ParticleWorld } from '../runtime/particles/world.ts';
-import type { EffectObject, FallingTrail, MotionTrail, QuadParticle, QuadSprite, SpriteParticle, StyleParticle, Vec3 } from '../runtime/particles/objects.ts';
+import type { Billboard, EffectObject, FallingTrail, MotionTrail, QuadParticle, QuadSprite, SpriteParticle, StyleParticle, Vec3 } from '../runtime/particles/objects.ts';
+import { BILLBOARD } from '../runtime/particles/billboard.ts';
 import { TRAIL_BURST } from '../runtime/particles/fallingtrail.ts';
 import { PARTICLE, spriteEnvColor, spritePrimColor } from '../runtime/particles/sprite.ts';
 import { QUAD_PARTICLE, SPRITE, quadTexCoords } from '../runtime/particles/quad.ts';
@@ -76,6 +78,20 @@ export function styleCombine(twoCycle: boolean): { w0: number; w1: number } {
   return packCombine(twoCycle ? [3, 5, 1, 5, 3, 7, 2, 7, 15, 15, 31, 0, 7, 7, 7, 0] : [...one, ...one]);
 }
 
+/**
+ * effect_drawBillboard's modes: with BILLBOARD_CUSTOM_MODE the combiner `unk4 >> 16` and render mode `unk4 & 0xFF` (two
+ * cycles with BILLBOARD_2CYCLE); else for a texture not of format 5 combiner 0xD and render mode 3; for format 5 with
+ * flag 0x10 combiner 0xD and render mode 0x12; else combiner 0xF and render mode 0x11 in two cycles. H: the cycle type,
+ * bilerp, G_TC_FILT and the noise dithers; L: the render mode | G_ZS_PRIM.
+ */
+export function billboardModes(flags: number, fmt: number, unk4: number): { combiner: number; renderMode: number; h: number } {
+  const h = (two: boolean) => ((two ? 0x100000 : 0) | 0x2000 | 0xc00 | 0x80 | 0x20) >>> 0;
+  if (flags & BILLBOARD.CUSTOM_MODE) return { combiner: (unk4 >>> 16) & 0xffff, renderMode: unk4 & 0xff, h: h(!!(flags & BILLBOARD.TWO_CYCLE)) };
+  if (fmt !== 5) return { combiner: 0xd, renderMode: 3, h: h(false) };
+  if (flags & 0x10) return { combiner: 0xd, renderMode: 0x12, h: h(false) };
+  return { combiner: 0xf, renderMode: 0x11, h: h(true) };
+}
+
 /** particle_drawStyleParticle's other modes: H (2-cycle for format 5, bilerp, G_TC_FILT) and L 0x5049DC
  *  (G_RM_AA_ZB_XLU_SURF in both cycles with G_ZS_PRIM). */
 export function styleOtherModes(twoCycle: boolean): { h: number; l: number } {
@@ -87,18 +103,27 @@ const GROUPS: Record<number, [number, number]> = { 0: [0x01, 0x41], 1: [0x42, 0x
 /** game_drawMainPass without Camera.SpecialFlags bit 0: group 1, then group 0, then (after the second actor pass) group 2. */
 const GROUP_ORDER = [1, 0, 2];
 
-type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle | FallingTrail | StyleParticle;
+type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle | FallingTrail | StyleParticle | Billboard;
+
+/** The camera of a draw: its eye, its right, up and back axes, and the near plane. */
+interface Cam {
+  eye: THREE.Vector3;
+  right: THREE.Vector3;
+  up: THREE.Vector3;
+  back: THREE.Vector3;
+  near: number;
+}
 
 /** trail_drawFallingTrail's texture: gEffectTextures[66]. */
 const FALLING_TRAIL_TEXTURE = 66;
 
 /** The objects of `w` that this layer draws, in the order the game draws them: by group, then list, then type, each list
  *  from its head. (The model particles have their own layer, render/modelparticles3d.ts. The light effects, the blood
- *  trails and the sprite emitters draw nothing.) */
+ *  trails, the sprite emitters and the falling emitters draw nothing.) */
 export function drawOrder(w: ParticleWorld): Drawn[] {
   const out: Drawn[] = [];
   const drawn = (o: EffectObject): o is Drawn =>
-    o.kind !== 'timed' && o.kind !== 'model' && o.kind !== 'light' && o.kind !== 'bloodTrail' && o.kind !== 'spriteEmitter';
+    o.kind !== 'timed' && o.kind !== 'model' && o.kind !== 'light' && o.kind !== 'bloodTrail' && o.kind !== 'spriteEmitter' && o.kind !== 'fallingEmitter';
   for (const g of GROUP_ORDER) {
     const [first, last] = GROUPS[g];
     for (let list = 0; list < 2; list++) for (let type = first; type < last; type++) for (const o of w.lists[list][type] ?? []) if (!o.dead && drawn(o)) out.push(o);
@@ -388,7 +413,8 @@ export class ParticleLayer {
       } else if (o.kind === 'quadSprite') this.quadSprite(o, lit, use, vertex, index);
       else if (o.kind === 'trail') this.trail(o, eye, lit, use, vertex, index);
       else if (o.kind === 'fallingTrail') this.fallingTrail(o, eye, use, vertex, index);
-      else if (o.kind === 'style') this.style(o, eye, right, up, back, near, use, vertex, index);
+      else if (o.kind === 'style') this.style(o, { eye, right, up, back, near }, use, vertex, index);
+      else if (o.kind === 'billboard') this.billboard(o, { eye, right, up, back, near }, use, vertex, index);
       else this.quadParticle(o, back, lit, use, vertex, index);
     }
     if (run) this.geometry.addGroup((run as Batch).start, index.length - (run as Batch).start, this.list.length - 1);
@@ -402,27 +428,57 @@ export class ParticleLayer {
   }
 
   /**
-   * particle_drawStyleParticle (sprite_drawWorld): frame `frame` of gEffectAnimTextures[texture] as a rectangle facing the
-   * camera, centred on (x, y, z) at that point's depth, STYLE_WORLD_X and STYLE_WORLD_Y world units a texel times the
-   * scale; nothing at a depth of 4000 or more, at or nearer than the near plane, or with a scale of 0. The prim colour is
-   * (r, g, b, alpha), the env colour (envR, envG, envB). No flip.
+   * particle_drawStyleParticle (sprite_drawWorld): frame `frame` of gEffectAnimTextures[texture], no flip, the prim colour
+   * (r, g, b, alpha) and the env colour (envR, envG, envB), with the style combiner and other modes.
    */
-  private style(o: StyleParticle, eye: THREE.Vector3, right: THREE.Vector3, up: THREE.Vector3, back: THREE.Vector3, near: number, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[]) {
-    if (o.scaleX === 0 || o.scaleY === 0) return;
+  private style(o: StyleParticle, cam: Cam, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[]) {
     const entry = this.tex.anims?.[o.texture];
-    if (!entry || !entry.frameCount) return;
-    const c = new THREE.Vector3(o.x, o.y, o.z);
-    const depth = -c.clone().sub(eye).dot(back);
-    if (depth >= STYLE_FAR_LIMIT || depth <= near) return;
-    const frame = Math.min(entry.frameCount - 1, o.frame);
+    if (!entry) return;
     const twoCycle = entry.fmt === 5;
     const om = styleOtherModes(twoCycle);
-    const m = this.material(`a${o.texture}/${frame}`, entry.images[frame], styleCombine(twoCycle), om.h, om.l);
+    this.worldSprite([o.x, o.y, o.z], o.texture, o.frame, o.scaleX, o.scaleY, 0, styleCombine(twoCycle), om.h, om.l, [o.r, o.g, o.b, o.alpha], [o.envR, o.envG, o.envB, 0], cam, use, vertex, index);
+  }
+
+  /**
+   * effect_drawBillboard (sprite_drawWorld): frame `frame >> 8` of gEffectAnimTextures[anim] with the flips of its flags,
+   * the modes of billboardModes, the prim colour (primR, primG, primB, primA) and the env colour: (envR, envG, envB) with
+   * BILLBOARD_ENV_COLOR, else (0x80, 0x80, 0xFF) for D_800907FC, white for D_8009053C and black for the others. A width or
+   * height below 0 (scaled by the camera's angle and pitch) is not ported: such a billboard is not drawn.
+   */
+  private billboard(b: Billboard, cam: Cam, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[]) {
+    const t = b.tmpl;
+    const entry = this.tex.anims?.[t.anim];
+    if (!entry || t.width < 0 || t.height < 0) return;
+    const modes = billboardModes(t.flags, entry.fmt, t.unk4);
+    const r = EFFECT_RENDER_MODES[modes.renderMode] ?? EFFECT_RENDER_MODES[0];
+    const vram = EFFECT_ANIM_TEXTURES[t.anim];
+    const env = t.flags & BILLBOARD.ENV_COLOR ? [t.envR, t.envG, t.envB, 0] : vram === 0x800907fc ? [0x80, 0x80, 0xff, 0] : vram === 0x8009053c ? [0xff, 0xff, 0xff, 0] : [0, 0, 0, 0];
+    const flip = (t.flags & BILLBOARD.FLIP_S ? 1 : 0) | (t.flags & BILLBOARD.FLIP_T ? 2 : 0);
+    this.worldSprite([t.x, t.y, t.z], t.anim, t.frame >> 8, t.width, t.height, flip, modes.combiner, modes.h, (r[0] | r[1] | 4) >>> 0, [t.primR, t.primG, t.primB, t.primA], env, cam, use, vertex, index);
+  }
+
+  /**
+   * sprite_drawWorld: frame `frame` of gEffectAnimTextures[anim] as a rectangle facing the camera, centred on `at` at
+   * that point's depth, STYLE_WORLD_X and STYLE_WORLD_Y world units a texel times the scale; nothing at a depth of 4000 or
+   * more, at or nearer than the near plane, or with a scale of 0 (sprite_place). Flip bit 0 starts s at the far edge,
+   * bit 1 t.
+   */
+  private worldSprite(
+    at: Vec3, anim: number, frame: number, scaleX: number, scaleY: number, flip: number, combine: number | { w0: number; w1: number }, h: number, l: number,
+    pc: number[], ec: number[], cam: Cam, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[],
+  ) {
+    if (scaleX === 0 || scaleY === 0) return;
+    const entry = this.tex.anims?.[anim];
+    if (!entry || !entry.frameCount) return;
+    const c = new THREE.Vector3(at[0], at[1], at[2]);
+    const depth = -c.clone().sub(cam.eye).dot(cam.back);
+    if (depth >= STYLE_FAR_LIMIT || depth <= cam.near) return;
+    const k0 = Math.min(entry.frameCount - 1, Math.max(0, frame));
+    const m = this.material(`a${anim}/${k0}`, entry.images[k0], combine, h, l);
     if (!m) return;
-    const hx = (entry.width * o.scaleX * STYLE_WORLD_X) / 2;
-    const hy = (entry.height * o.scaleY * STYLE_WORLD_Y) / 2;
-    const pc = [o.r, o.g, o.b, o.alpha];
-    const ec = [o.envR, o.envG, o.envB, 0];
+    const hx = (entry.width * scaleX * STYLE_WORLD_X) / 2;
+    const hy = (entry.height * scaleY * STYLE_WORLD_Y) / 2;
+    const { right, up } = cam;
     use(m);
     const k: number[] = [];
     for (const [sx, sy] of [
@@ -430,8 +486,13 @@ export class ParticleLayer {
       [1, 1],
       [1, -1],
       [-1, -1],
-    ])
-      k.push(vertex([c.x + right.x * hx * sx + up.x * hy * sy, c.y + right.y * hx * sx + up.y * hy * sy, c.z + right.z * hx * sx + up.z * hy * sy], sx < 0 ? 0 : 1, sy > 0 ? 0 : 1, pc, ec, [1, 1, 1, 1]));
+    ]) {
+      let u = sx < 0 ? 0 : 1;
+      let v = sy > 0 ? 0 : 1;
+      if (flip & 1) u = 1 - u;
+      if (flip & 2) v = 1 - v;
+      k.push(vertex([c.x + right.x * hx * sx + up.x * hy * sy, c.y + right.y * hx * sx + up.y * hy * sy, c.z + right.z * hx * sx + up.z * hy * sy], u, v, pc, ec, [1, 1, 1, 1]));
+    }
     index.push(k[0], k[1], k[2], k[0], k[2], k[3]);
   }
 

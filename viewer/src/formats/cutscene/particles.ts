@@ -6,7 +6,7 @@
 // src: src/game/Cutscene/SeqEvents/seqevents.c:cutscene_handleEvent2 (0x47, 0x65 sub-command 20), cutscene_handleEvent1
 //      (0x24, 0x3A: particle_throwSplashes; 0x10: blood_sprayFromBone), cutscene_handleEvent2 (0x5F cases 8 and 14:
 //      particle_spawnBlast, cutscene_spawnDebrisBurst; 0x4D, 0x4E: blood_spawnDebris; 0x1B case 0:
-//      particle_spawnEmitterFollowingPos),
+//      particle_spawnEmitterFollowingPos; 0x0A, 0x0B: particle_newFallingEmitter),
 //      cutscene_dispatchEvent (pos)
 // src: src/game/Actor/ObjectUpdate/objectupdate.c (ob_matrix_ptr in gBonePools[gDrawBufferIndex])
 
@@ -21,6 +21,7 @@ import { cutsceneDebrisBurst } from '../../runtime/particles/model.ts';
 import { spawnBlast } from '../../runtime/particles/blast.ts';
 import { cutsceneBloodDebris } from '../../runtime/particles/blooddebris.ts';
 import { spawnEmitterFollowingPos } from '../../runtime/particles/style.ts';
+import { cutsceneFallingEmitter } from '../../runtime/particles/billboard.ts';
 import type { Vec3 } from '../../runtime/particles/objects.ts';
 import { sampleFrame } from './playback.ts';
 import { evalTrack } from './evaluate.ts';
@@ -37,6 +38,7 @@ export const PORTED_SPAWNS = new Set([
   'particle_spawnBlast',
   'blood_spawnDebris',
   'particle_spawnEmitterFollowingPos',
+  'particle_newFallingEmitter',
 ]);
 
 /** The scene the particles see at one tick: the actor bones and the floor of that game frame. */
@@ -192,6 +194,12 @@ export class CutsceneParticles {
         // pointer `pos` and reads it every frame. The dispatcher drops the event of an actor that is gone.
         if (!this.eventPos(e, tick)) return;
         spawnEmitterFollowingPos(w, CutsceneParticles.pointOf(e), (e.end ?? this.v.timeline.endTime) - e.time, e.a5 & 0xff, SCENE_TAG, 0);
+        return;
+      }
+      case 'particle_newFallingEmitter': {
+        // 0x0A, 0x0B: particle_newFallingEmitter(..., span end - time, pos, sceneTag, 0); the emitter follows `pos`.
+        if (!this.eventPos(e, tick)) return;
+        cutsceneFallingEmitter(w, e.command, CutsceneParticles.pointOf(e), (e.end ?? this.v.timeline.endTime) - e.time, SCENE_TAG, 0);
         return;
       }
       case 'particle_startObjDustEmitter': {

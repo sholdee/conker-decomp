@@ -18,6 +18,8 @@
 // src: src/game/Effects/Blood/blood.c:blood_updateTrail (type 0x2A)
 // src: src/game/Particle/StyleParticle/styleparticle.c (particle_updateSpriteEmitter: types 0x11, 0x66;
 //      particle_updateStyleParticle: types 0x12, 0x67)
+// src: src/game/Effects/ObjectList/objectlist.c:effect_updateBillboard (types 5, 0x42);
+//      src/game/Particle/FallingParticle/fallingparticle.c:particle_updateFallingEmitter (type 7)
 
 import { GameRandom, randomFloat } from '../random.ts';
 import type { DragFadeData, DustData, DustEmitterData, EffectObject, MotionTrail, ParticleHost, QuadParticle, SpriteParticle, SteamData, TimedEffect, UnportedSpawn, Vec3 } from './objects.ts';
@@ -33,6 +35,7 @@ import { updateFallingTrail } from './fallingtrail.ts';
 import { updateDrag, updateDragFade, updateLightEffect } from './blast.ts';
 import { updateBloodTrail } from './blood.ts';
 import { updateSpriteEmitter, updateStyleParticle } from './style.ts';
+import { updateBillboard, updateFallingEmitter } from './billboard.ts';
 
 /** OBJ_TYPE_COUNT in US and EU: effect_updateObjects walks types 0 to 100. */
 export const OBJECT_TYPES = 101;
@@ -49,6 +52,8 @@ export interface WorldOptions {
   cosTable?: number[];
   /** gEffectTextures[i].frameCount, for the sprite animations; 1 without it. */
   frameCounts?: number[];
+  /** gEffectAnimTextures[i].frameCount, for the billboard animations; 1 without it. */
+  animFrameCounts?: number[];
 }
 
 export class ParticleWorld {
@@ -61,6 +66,7 @@ export class ParticleWorld {
   host: ParticleHost;
   readonly cosTable?: number[];
   readonly frameCounts?: number[];
+  readonly animFrameCounts?: number[];
   /** Spawn calls of functions not ported yet, by function. */
   unported = new Map<string, number>();
   private serial = 0;
@@ -70,12 +76,13 @@ export class ParticleWorld {
     this.rng = new GameRandom(o.seed ?? 1n);
     this.cosTable = o.cosTable;
     this.frameCounts = o.frameCounts;
+    this.animFrameCounts = o.animFrameCounts;
     this.lists = [0, 1].map(() => Array.from({ length: OBJECT_TYPES }, () => [] as EffectObject[]));
   }
 
   /** A copy of the whole state (objects, random state, counters) on the same host. */
   clone(): ParticleWorld {
-    const w = new ParticleWorld(this.host, { seed: this.rng.state, cosTable: this.cosTable, frameCounts: this.frameCounts });
+    const w = new ParticleWorld(this.host, { seed: this.rng.state, cosTable: this.cosTable, frameCounts: this.frameCounts, animFrameCounts: this.animFrameCounts });
     w.lists = structuredClone(this.lists);
     w.ticks = this.ticks;
     w.delta = this.delta;
@@ -211,6 +218,12 @@ export class ParticleWorld {
         return;
       case 'style':
         if (updateStyleParticle(this, o)) this.destroy(o);
+        return;
+      case 'billboard':
+        if (updateBillboard(this, o)) this.destroy(o);
+        return;
+      case 'fallingEmitter':
+        if (updateFallingEmitter(this, o)) this.destroy(o);
         return;
     }
   }

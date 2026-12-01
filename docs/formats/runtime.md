@@ -814,6 +814,30 @@ not list those.
   the position of that frame (`ParticleHost.point`). After the actor is removed (command 0x14), the pointer goes on
   reading its slot, which keeps the position of its last frame: the playback gives that position. It does not model
   a later actor that takes the slot.
+- `billboard.ts`: the billboards (`effect_spawnBillboard`, `effect_updateBillboard`: type 5) and the falling emitters
+  (`particle_newFallingEmitter`, `particle_updateFallingEmitter`: type 7). A billboard is a copy of its
+  `BillboardTemplate`. Each frame its life falls by `gFrameTicks` (0x7FFF: never) and it ends at 0. A `fadeStep` above 0
+  takes the alpha down by that much a frame. Then its callback (`gParticleCallbacks`) runs. While it lives, `velY` grows
+  by `accelY` a frame, x, y and z (24.8 fixed point) move by their velocities a tick, and the 8.8 frame steps by
+  `frameStep` a tick. Past the last frame of its `gEffectAnimTextures` entry the animation ends the billboard
+  (`BILLBOARD_DIE_AT_END`), turns back (`PINGPONG`) or wraps, and below 0 the same with `DIE_AT_START`. A falling emitter
+  emits at the point it follows (each coordinate cut to an s16) every frame: `count` falling particles, then 4 more
+  with 1.5 times `velY` and twice `velYRange`. Then its timer falls by `gFrameTicks`, and it ends below 0. It is type 7
+  and the billboards type 5, so a new billboard waits for the next frame. `particle_spawnFallingParticle` puts a
+  billboard 15 out at a random angle and moves it out at `speed` and up at `velY`, each plus a random spread. It falls by
+  160 a frame (8.8), lives 400 ticks, and is animated at a frame a tick. The colour is (0x68, 0x38, 0x10) for kind 2,
+  else white. The spreads are `(math_random() % range) - (range >> 1)` on the full 32-bit number. The C calls the u8
+  view `math_randomU8`, but the matched asm does not mask its value before the `divu`, so a spread of 360 covers -180
+  to 179. The random numbers: the angle, the speed and `velY` spreads, then the pulse phase (`unk2B`, a byte). The template's
+  `subX`, `subY`, `subZ` and env colour are stack bytes that the C leaves unset: the playback takes 0.
+  `particle_updateFallingParticle` (callback 0): kind 1 pulses (the phase steps by 6 a tick, and the base size falls
+  to 0.99 of itself a frame; the width is `(sin + 3) / 3` of it and the height `(cos + 3) / 3`). The other kinds
+  shrink by 4 a tick to the minimum size. At or below its floor (the spawn height) the particle ends. Within 64 above
+  it, while it falls, its alpha is 4 times the height. Kind 0's floor sprite and sound are counted, not run. The commands 0x0A
+  (`gEffectAnimTextures[3]`, kind 3, 2 a frame, `velY` 800 +- 600, speed 400 +- 100, size 455 shrinking to 102) and 0x0B
+  (entry 0x2F, kind 1, 6 a frame, `velY` 2000 +- 500, size 1024 pulsing) of `cutscene_handleEvent2` follow the
+  dispatcher's `pos` for their span. The other particle callbacks and the death callbacks (`gObjectCallbacks`) are
+  counted, not run.
 - `blast.ts`: `particle_spawnBlast` (`hitimpact.c`): the blast spray, the light flash, then a grow-fade fireball of 12 to
   16 ticks, growth 1.641 and alpha 200 to 255 (a random float, then a random integer, then the fireball's own).
   `particle_spawnBlastSpray` is `particle_spawnJetSprayBursts` with fixed ranges: 9 to 12 bursts
@@ -859,7 +883,8 @@ splashes, 10 for 0, of kind `unk5`, 0 from 13 on; command 0x3A: kind 6; list 0),
 (command 0x10: type `unk4`, 0 from 0x1B on; list 0) and `cutscene_spawnDebrisBurst` (command 0x5F case 14, list 1:
 particle model `unk5`, 0 from 0xE9 on, and the scale `unk6 * 0.01`, 1 for 0. `unk5` is an s8: a negative value is 0xE9
 or more as a u16), `particle_spawnBlast` (command 0x5F case 8, list 1), `blood_spawnDebris` (commands 0x4D and
-0x4E, list 1) and `particle_spawnEmitterFollowingPos` (command 0x1B case 0, list 0: texture `unk5` for the span). The
+0x4E, list 1), `particle_spawnEmitterFollowingPos` (command 0x1B case 0, list 0: texture `unk5` for the span) and
+`particle_newFallingEmitter` (commands 0x0A and 0x0B, list 0, for the span). The
 stage lists the bank 09 asset of each particle model that its effects spawn
 (`CutsceneStage.particleModels`, also in its links), and the playback loads them. The blood spray reads the actor's
 bone matrices when the event runs, before `actor_updateObjects`: `ob_matrix_ptr` still points at the matrices of the
@@ -967,6 +992,14 @@ trails (`trail_drawMotionTrail`).
   * TEXEL0 + ENVIRONMENT`, alpha `PRIMITIVE * TEXEL0`, with the prim colour (r, g, b, alpha) and the env colour (envR,
   envG, envB); a texture of format 5 takes two cycles and the alpha of TEXEL1. The render mode is `G_RM_AA_ZB_XLU_SURF`
   with `G_ZS_PRIM` (0x5049DC). The style particles are type 0x12, in group 0. The emitters draw nothing.
+- A billboard (`effect_drawBillboard`) is drawn by `sprite_drawWorld` as a style particle is: frame `frame >> 8` of
+  `gEffectAnimTextures[anim]`, `width` and `height` as the scales, with the flips of its flags. The combiner and render
+  mode: with `BILLBOARD_CUSTOM_MODE` they come from `unk4`. A texture not of format 5 takes combiner 0xD with render mode 3. Format 5
+  takes 0xD with 0x12 under flag 0x10, else 0xF with 0x11 in two cycles. The prim colour is
+  (primR, primG, primB, primA). The env colour is (envR, envG, envB) with `BILLBOARD_ENV_COLOR`, else (0x80, 0x80, 0xFF)
+  for `D_800907FC`, white for `D_8009053C` and black for the others. A width or height below 0 (scaled by the camera's
+  angle and pitch) is not ported: such a billboard is not drawn. The billboards are type 5, in group 0. The falling
+  emitters draw nothing.
 - The light effects and the blood trails draw nothing.
 
 The playback panel lists the effect spawns of the scene by C function and says which ones it draws.

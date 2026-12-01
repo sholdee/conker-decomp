@@ -527,6 +527,82 @@ export interface StyleParticle extends ObjectHeader {
   u: number[];
 }
 
+/** BillboardTemplate (include/effects.h): a billboard's sprite, motion, animation, life and colours. */
+export interface BillboardTemplate {
+  /** gEffectAnimTextures index (the C keeps the TextureDesc pointer). */
+  anim: number;
+  /** CUSTOM_MODE: bits 0-7 the render mode, 16-31 the combiner; else the callback's (falling: minimum size << 16 | floor y). */
+  unk4: number;
+  /** Low byte: an angle offset (1/256 turn) of the view-scaled width; the falling particles keep their kind here. */
+  unk8: number;
+  /** s16, 8.8: the animation frame. */
+  frame: number;
+  frameStep: number;
+  /** s16 each, 24.8 with subX, subY, subZ. */
+  x: number;
+  y: number;
+  z: number;
+  velX: number;
+  velZ: number;
+  /** The callback's (falling: the base size). */
+  unk1A: number;
+  subX: number;
+  subZ: number;
+  subY: number;
+  /** gParticleCallbacks index, -1 none. */
+  callback: number;
+  velY: number;
+  accelY: number;
+  /** s16 scales (below 0: scaled by the view angle). */
+  width: number;
+  height: number;
+  /** s16: 0x7FFF lives for ever. */
+  life: number;
+  /** s8. */
+  fadeStep: number;
+  /** The callback's (falling: the pulse phase). */
+  unk2B: number;
+  primR: number;
+  primG: number;
+  primB: number;
+  primA: number;
+  envR: number;
+  envG: number;
+  envB: number;
+  /** BILLBOARD_* (billboard.ts). */
+  flags: number;
+}
+
+/** A billboard (types 5 and 0x42: effect_spawnBillboard): its template and its gObjectCallbacks death callback. */
+export interface Billboard extends ObjectHeader {
+  kind: 'billboard';
+  tmpl: BillboardTemplate;
+  /** s8, -1 none. */
+  onDeath: number;
+}
+
+/** A falling emitter (type 7: particle_newFallingEmitter): falling billboards every frame for `timer` ticks. */
+export interface FallingEmitter extends ObjectHeader {
+  kind: 'fallingEmitter';
+  /** followPos: where it emits, else (x, y, z). */
+  follow: PointRef | null;
+  animIndex: number;
+  /** FallingEmitter.kind: the particles' kind (0 splash, 1 pulse, 2 brown, 3 shrink). */
+  fall: number;
+  x: number;
+  y: number;
+  z: number;
+  velY: number;
+  velYRange: number;
+  speed: number;
+  speedRange: number;
+  minSize: number;
+  size: number;
+  count: number;
+  /** s16. */
+  timer: number;
+}
+
 export type EffectObject =
   | TimedEffect
   | SpriteParticle
@@ -538,7 +614,9 @@ export type EffectObject =
   | LightEffect
   | BloodTrail
   | SpriteEmitter
-  | StyleParticle;
+  | StyleParticle
+  | Billboard
+  | FallingEmitter;
 
 /** What the simulation needs of the scene. The cutscene playback answers from its actors and the level collision. */
 export interface ParticleHost {
