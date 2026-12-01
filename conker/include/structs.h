@@ -1826,7 +1826,9 @@ typedef struct CamAim {
     /* 0x3C */ f32 pitch;
     /* 0x40 */ f32 signedPitch;                      /* pitch in -180..180 */
     /* 0x44 */ f32 distance;
+#if VERSION >= VERSION_US
     /* 0x48 */ f32 turnDistance;                     /* swing round once Camera.TripodMagnitude passes this */
+#endif
     /* 0x4C */ u8 useOverride;                       /* take pitch, yaw offset and distance from the fields below */
     /* 0x4D */ u8 swing;                             /* the camera swings round to targetYaw (from the player's facing) on entering aim, and back to savedYaw on leaving it; 0: no swing */
     /* 0x4E */ s8 approachDir;                       /* -1: distance grows towards turnDistance, 1: it shrinks */
@@ -1837,7 +1839,7 @@ typedef struct CamAim {
     /* 0x5C */ f32 offsetXVel;
     /* 0x60 */ f32 offsetZVel;
     /* 0x64 */ s32 stickLock;                        /* bit 0: stick_x held at <= 0, bit 1: at >= 0 */
-} CamAim; // size 0x68
+} CamAim; // size 0x68 (debug 0x64: no turnDistance)
 
 /* Smooth transition of the camera to a new target/yaw (camera_updateTransition; Camera.transition, at 0x7F4). */
 typedef struct CamTransition {
@@ -1954,10 +1956,11 @@ struct Camera {
     /* 0x264 */ f32 RollVel;
     /* 0x268 */ f32 ShortToMidt;                      /* not accessed by US code */
     /* 0x26C */ f32 SlackenK;
+#if VERSION >= VERSION_US
     /* 0x270 */ u8 pad270[0x2];
+#endif
     /* 0x272 */ s16 FCameraIndex;
     /* 0x274 */ s16 FToFromStatus;
-    /* 0x276 */ u8 pad276[0x2];
     /* 0x278 */ f32 FTgetRadius;
     /* 0x27C */ Vec3f fixedEye;                      /* home eye of the fixed (F*) camera: the eye stays on the line from here to target, FTgetRadius short of it */
     /* 0x288 */ Vec3f posePos;                         /* gCameraPoses[FCameraIndex], the fixed pose point (game/Camera/CameraCommands/cameracommands.c) */
@@ -2044,11 +2047,16 @@ struct Camera {
     /* 0x5F8 */ s16 SideHitsClear;
     /* 0x5FA */ s16 UDHitsCounter;
     /* 0x5FC */ s16 SHitsOffLastFrame;
+#if VERSION >= VERSION_US
     /* 0x5FE */ s16 boxedInTimer;                    /* frames left while scan[0] and scan[1] are both blocked; 60 otherwise. At 0 camera_endUpdate (AvailableModes & 8) re-places the camera at the player */
+#else
+    u8 boxedInTimer;                                /* debug: a byte, at 0x5FA */
+#endif
     /* 0x600 */ u8 blocked;                           /* wall between focus and eye this frame */
-    /* 0x601 */ u8 pad601[0x3];
     /* 0x604 */ f32 blockedDistance;
+#if VERSION >= VERSION_US
     /* 0x608 */ u8 pad608[0x4];
+#endif
     /* 0x60C */ f32 CurrentHitsWidth;
     /* 0x610 */ f32 CurrentHitsHeight;
     /* 0x614 */ Vec3f *PivotPtr;
@@ -2177,6 +2185,7 @@ struct Camera {
     /* 0x948 */ u8 avoidActive;
     /* 0x949 */ u8 unk949;
     /* 0x94A */ u8 pad94A[0x2];
+#if VERSION >= VERSION_US
     /* 0x94C */ f32 wallProbeWidthTarget;             /* size of the camera's wall probe (type 0x2D, camera_collide) */
     /* 0x950 */ f32 wallProbeHeightTarget;
     /* 0x954 */ f32 wallProbeWidthVel;
@@ -2198,7 +2207,8 @@ struct Camera {
     /* 0x994 */ f32 sideOffset;
     /* 0x998 */ f32 sideOffsetVel;
     /* 0x99C */ f32 sideOffsetTarget;
-}; // size 0x9A0
+#endif
+}; // size 0x9A0 (debug 0x93C)
 
 /* An aim point (gAimPoints[gAimPointCount]): a sphere that objects can aim at, built by aim_loadPoints from an
  * AimPointDef asset. minX/maxX cache the x extent for a quick reject. */
