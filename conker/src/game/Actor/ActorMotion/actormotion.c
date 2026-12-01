@@ -862,9 +862,11 @@ void actor_updateChaseAi(Actor *actor) {
             f32 h;
 
             h = ty + 70.0f;
+#if VERSION >= VERSION_US
             if (level == LEVEL_W2_MACHINEGUNNEST) {
                 h -= 45.0f * actor->scale_y;
             }
+#endif
             ang = actor_getDirectionAngle(sqrtf(distSqXZ), h, 0);
             actor_stepAimPitch(actor, (s16)ang / 200, 0);
         } else if (actor->aimPitch != 0) {
@@ -1418,9 +1420,11 @@ void actor_attachToHost(Actor *actor, s32 hostIdx) {
         movement_obj[hostIdx].lifting = 0;
         movement_obj[hostIdx].angle = actor_getDirectionAngle(actor->xpos - movement_obj[hostIdx].xpos, movement_obj[hostIdx].zpos - actor->zpos, 0);
     }
+#if VERSION >= VERSION_US
     if (actor->character_type == MODEL_BOMB) {
         variant = 5;
     }
+#endif
     actor_playAnim(&movement_obj[hostIdx], gCarryHostAnims[variant], gCarryHostAnimSpeeds[variant], 0.0f, 0.0f, 0.0f, 0);
     actor->stunned = 0xFE;
     actor->stunnednum = 0;
@@ -3114,9 +3118,11 @@ void actor_resolveCollisions(Actor *actor, s32 selfIdx) {
             if (other->bodyRadius < 2) {
                 continue;
             }
+#if VERSION >= VERSION_US
             if ((other->noshove & 0x02000000) && (actor->playernumber == 0xFF)) {
                 continue;
             }
+#endif
             if (other->noshove & 0x01000000) {
                 continue;
             }
@@ -3623,8 +3629,11 @@ void actor_advanceReaction(s32 sourceIdx, Actor *actor) {
                     deathKind = 0xA;
                 } else if (actor->inwater != 0) {
                     deathKind = 4;
-                } else if ((((actor->floorMaterial & 0x1F) == 0xE) || ((actor->floorMaterial & 0x1F) == 0x13)) &&
-                           (level != LEVEL_WMP_TUNNELS)) {
+                } else if ((((actor->floorMaterial & 0x1F) == 0xE) || ((actor->floorMaterial & 0x1F) == 0x13))
+#if VERSION >= VERSION_US
+                           && (level != LEVEL_WMP_TUNNELS)
+#endif
+                ) {
                     deathKind = 0xD;
                 } else {
                     switch (type) {
@@ -3651,10 +3660,12 @@ void actor_advanceReaction(s32 sourceIdx, Actor *actor) {
                         case 0x43:
                             deathKind = 0xB;
                             break;
+#if VERSION >= VERSION_US
                         case 0xE:
                         case 0xF:
                             deathKind = 0x10;
                             break;
+#endif
                         case 0x10:
                             actor->mv->on_fire = 1;
                             gEventParam = 0xFF010434;

@@ -761,7 +761,11 @@ void weapon_spawnHitEffects(WeaponProjectile *trail, f32 debrisChance, f32 spark
         scale = (math_randomFloat() * 15.0f) + 15.0f;
         debris.texture = shade[type];
         debris.handlerSet = 0;
+#if VERSION >= VERSION_US
         debris.flags = (gIsMultiplayer ? 0x20000 : 0) | 0xBF01;
+#else
+        debris.flags = 0xBF01;
+#endif
         debris.lifetime = (math_random() % 61U) + 0x3C;
         debris.frame = 0;
         debris.frameSpeed = 0;
@@ -806,7 +810,11 @@ void weapon_spawnHitEffects(WeaponProjectile *trail, f32 debrisChance, f32 spark
         spark.scale.x = 1.269999981f;
         spark.scale.y = 1.0f;
         spark.scale.z = 56.81999969f;
+#if VERSION >= VERSION_US
         spark.flags = (gIsMultiplayer ? 0x40000000 : 0) | 0x08DC0009;
+#else
+        spark.flags = 0x08DC0009;
+#endif
         spark.alpha = (math_random() % 76U) + 0xB4;
         spark.colorLevel = 0xFF;
         spark.primMode = 0;
@@ -859,7 +867,11 @@ void weapon_spawnHitEffects(WeaponProjectile *trail, f32 debrisChance, f32 spark
         smoke.speedRange = 17.0f;
         smoke.gravityBase = 0.00800000038f;
         smoke.gravityRange = 0.2610000074f;
+#if VERSION >= VERSION_US
         smoke.flags = (gIsMultiplayer ? 0x800000 : 0) | 0x40E07;
+#else
+        smoke.flags = 0x800000 | 0x40E07;
+#endif
         smoke.updateFunc = 0x10;
         smoke.deathFunc = -1;
         smoke.primColorMode = 8;

@@ -829,9 +829,13 @@ s32 actor_updateMoveAnim(Actor *actor, f32 vel, f32 arg2, s32 overrideAnim, f32 
         }
     } else if (ctl->rt_context_b == 0x3B) {
         if (actor->animseq.uh != 0x222 && actor->animseq.uh != 0x236) {
+#if VERSION >= VERSION_US
             if (actor->stickspeed >= 1.0f || ctl->door_walkf_time > 0) {
-                anim = 0x223;
+#else
+            if (actor->stickspeed >= 1.0f) {
+#endif
                 actor->speedPercent = 0x37;
+                anim = 0x223;
                 if (actor->stickspeed >= 20.0f) {
                     anim = 0x224;
                     speed = vel / 22.0f + 0.4f;

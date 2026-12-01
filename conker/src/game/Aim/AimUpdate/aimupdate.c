@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 // This file's .bss, defined before the headers that declare the globals (conker/aim.h): IDO lays
 // out .bss in the order it first sees each name, and gAimTarget is static.
 f32 gAimLookPoint[3];
@@ -167,9 +168,11 @@ void func_15036CE8(void) {
 
     obj = &movement_obj[dc_glbl_CharNum];
     data = obj->camData;
+#if VERSION >= VERSION_US
     if (data == NULL) {
         return;
     }
+#endif
     switch (obj->character_type) {
         case MODEL_WEASEL_PATTERNED_SHIRT:
         case MODEL_TEDIZ_VARIANT_2:
@@ -205,10 +208,13 @@ void func_15036CE8(void) {
         if (gCurrentActor->unk2F8 & 0x100) {
             data->offYaw[0] = 45;
             data->offPitch[0] = 64;
-        } else if (data->yaw[0] == -99999.0f) {
+        }
+#if VERSION >= VERSION_US
+        else if (data->yaw[0] == -99999.0f) {
             gAimPass = 1;
             return;
         }
+#endif
     } else {
         bone = 12;
         ; // matching: the empty statement steers IDO's scheduling of the -99999.0f load below
@@ -1184,7 +1190,11 @@ void aim_turnBone(s32 bone, s32 refBone, f32 *target, s32 objIndex, s32 limitIdx
     }
     origYaw = yaw;
     origPitch = pitch;
+#if VERSION >= VERSION_US
     if ((timerDone && !hasOverride) || gLevelLoadState) {
+#else
+    if (timerDone && !hasOverride) {
+#endif
         aim_clampToLimits(limitIdx, &yaw, &pitch, &prevYaw, &prevPitch, origYaw, origPitch, objIndex, slot);
         data->yawVel[slot] = 0.0f;
         data->pitchVel[slot] = 0.0f;
@@ -1470,6 +1480,7 @@ void aim_updateLock(Actor *obj) {
     data = obj->camData;
     if (data != NULL) {
         id = obj->character_type;
+#if VERSION >= VERSION_US
         if ((id == MODEL_RAPTOR && obj->animseq.uh == 0x15) || gLevelLoadState != 0) {
             for (i = 0; i < 3; i++) {
                 data->timer[i] = 40;
@@ -1477,6 +1488,15 @@ void aim_updateLock(Actor *obj) {
                 data->flag[i] = 4;
             }
         }
+#else
+        if (id == MODEL_RAPTOR && obj->animseq.uh == 0x15) {
+            for (i = 0; i < 3; i++) {
+                data->timer[i] = 40;
+                data->blend[i] = 0;
+                data->flag[i] = obj->animseq.uh;
+            }
+        }
+#endif
 
         group = gNoAimAnimGroups[id];
         if (group != 0) {
@@ -1572,10 +1592,14 @@ void aim_updatePoints(Actor *obj) {
                     vy = bone[0][1];
                     vz = bone[0][2];
                     len = vx * vx + vy * vy + vz * vz;
+#if VERSION >= VERSION_US
                     mag = len;
                     if (len != 0) {
                         mag = sqrtf(len);
                     }
+#else
+                    mag = sqrtf(len);
+#endif
                     if (mag != 0) {
                         mag = width / mag;
                     }

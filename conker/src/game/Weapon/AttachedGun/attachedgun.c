@@ -6,6 +6,7 @@
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/particle.h"
+#include "conker/script.h"
 #include "conker/weapon.h"
 
 /* Local point of the gun's muzzle in its attachment's space. */
@@ -37,7 +38,9 @@ const Vec3f gAttachedGunFlashPoints[2][6] = { /* two random sets of flash points
 /* Fires a shot from the gun attachment (set 0x82) of `obj`, with muzzle effects when it has bones. */
 void weapon_fireAttachedGun(Actor *obj, u8 fxOwner, s32 fxList) {
     Vec3f position;
+#if VERSION >= VERSION_US
     Vec3f endpoint;
+#endif
     Vec3f direction;
     Vec3f axis0;
     Vec3f axis1;
@@ -61,23 +64,32 @@ void weapon_fireAttachedGun(Actor *obj, u8 fxOwner, s32 fxList) {
         particle_countShot(obj);
         weapon_getShotAxes(obj, &direction, &axis0, &axis1);
 
+#if VERSION >= VERSION_US
         if ((obj->ob_matrix_ptr != NULL) && ((obj->cullMask & 0xF) != 0xF)) {
+#else
+        if (obj->ob_matrix_ptr != NULL) {
+#endif
             valid = TRUE;
         } else {
             valid = FALSE;
         }
 
+#if VERSION >= VERSION_US
         weapon_findShotStart(&valid, points, &position, &hit, &normal, &direction, &axis0, &axis1, &output0, &output1,
                       &value0, &value1, &endpoint, obj, gun);
+#else
+        weapon_findShotStart(&valid, points, &position, &hit, &normal, &direction, &axis0, &axis1, &output0, &output1,
+                      &value0, &value1, obj, gun);
+#endif
 
         random0 = math_randomFloat();
         random1 = math_randomFloat();
         randomWord = math_random();
 
         if (gIsMultiplayer != 0) {
-            kind = 0x35;
+            kind = HIT_35;
         } else {
-            kind = 0x1A;
+            kind = HIT_1A;
         }
 
         if (obj->character_type == MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM) {
@@ -86,11 +98,19 @@ void weapon_fireAttachedGun(Actor *obj, u8 fxOwner, s32 fxList) {
             filter = -1;
         }
 
+#if VERSION >= VERSION_US
         weapon_spawnProjectile(&endpoint, &direction, value0, value1, 1, 0, 300.0f, 0.003333333414f,
                       (random0 * 10.0f) + 25.0f, (random1 * 200.0f) + 600.0f,
                       50.0f, (randomWord % 156U) + 100, obj, 99, 1, 1, 1,
                       0, 1, 0, kind, 0.0f, 0xFF, filter, 0,
                       fxOwner, fxList);
+#else
+        weapon_spawnProjectile(&position, &direction, value0, value1, 0, 300.0f, 0.003333333414f,
+                      (random0 * 10.0f) + 25.0f, (random1 * 200.0f) + 600.0f,
+                      50.0f, (randomWord % 156U) + 100, obj, 99, 1, 0, 1,
+                      0, 1, 0, kind, 0.0f, 0xFF, filter, 0,
+                      fxOwner, fxList);
+#endif
 
         if (valid) {
             particle_spawnShortLightFlash(&position, fxOwner, fxList);
@@ -194,7 +214,11 @@ void weapon_getShotAxes(Actor *obj, Vec3f *direction, Vec3f *axis0, Vec3f *axis1
  */
 void weapon_findShotStart(u8 *valid, Vec3f *points, Vec3f *position, Vec3f *hit, Vec3f *normal,
                    Vec3f *direction, Vec3f *axis0, Vec3f *axis1, Vec3f *output0, Vec3f *output1,
+#if VERSION >= VERSION_US
                    Vec3f **value0, Vec3f **value1, Vec3f *endpoint, Actor *obj, ModelAttachment *gun) {
+#else
+                   Vec3f **value0, Vec3f **value1, Actor *obj, ModelAttachment *gun) {
+#endif
     if (*valid) {
         *valid = weapon_getGunMuzzlePoints(points, position, hit, normal, endpoint, obj, gun);
     }

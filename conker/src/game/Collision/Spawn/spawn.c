@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include <stddef.h>
 #include "structs.h"
 
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
@@ -794,8 +795,9 @@ s32 collision_initModelData(Actor *obj, s32 model) {
     s32 i;
     s32 size;
 
-    // matching: every access to modelData[model] goes through this byte pointer (slot + 0x28C/0x290) or
-    // an s32 row view, as s32 lvalues; typed field access reallocates registers (see the collision_initModelData ledger)
+    // matching: every access to modelData[model] goes through this byte pointer (slot + the offset of modelData[0][0]
+    // or [0][1]) or an s32 row view of modelData, as s32 lvalues; typed field access reallocates registers (see the
+    // collision_initModelData ledger). offsetof keeps the offsets right in debug, whose Actor has no ceilingY.
     slot = (u8 *)((s32)obj + model * 8);
     if (obj->attach_char != 0) {
         spawn = movement_obj[obj->attach_char - 1].listpos_ptr;
@@ -807,7 +809,7 @@ s32 collision_initModelData(Actor *obj, s32 model) {
     if (id == MODEL_CONKER) {
         mode = 2;
     }
-    if (*(s32 *)(slot + 0x28C) != 0 && *(s32 *)(slot + 0x290) != 0) {
+    if (*(s32 *)(slot + offsetof(Actor, modelData[0][0])) != 0 && *(s32 *)(slot + offsetof(Actor, modelData[0][1])) != 0) {
         return 0;
     }
     val = (s32)gModelData[id];
@@ -817,53 +819,57 @@ s32 collision_initModelData(Actor *obj, s32 model) {
     ret = 0;
     if (mode == 0) {
         val = (s32)gModelData[id];
-        *(s32 *)(slot + 0x290) = val;
-        *(s32 *)(slot + 0x28C) = val;
+        *(s32 *)(slot + offsetof(Actor, modelData[0][1])) = val;
+        *(s32 *)(slot + offsetof(Actor, modelData[0][0])) = val;
         gModelDataRefCounts[id] += 2;
     } else if (mode == 1) {
-        if (*(s32 *)(slot + 0x28C) == 0 || *(s32 *)(slot + 0x28C) == (s32)gModelData[id]) {
+        if (*(s32 *)(slot + offsetof(Actor, modelData[0][0])) == 0 || *(s32 *)(slot + offsetof(Actor, modelData[0][0])) == (s32)gModelData[id]) {
             if (gModelDataRefCounts[id] != 0) {
                 size = gModelVertexCounts[id] * 16;
-                *(s32 *)(slot + 0x28C) = (s32)allocate_memory(size, 1, 2, 2);
-                if (*(s32 *)(slot + 0x28C) == 0) {
+                *(s32 *)(slot + offsetof(Actor, modelData[0][0])) = (s32)allocate_memory(size, 1, 2, 2);
+                if (*(s32 *)(slot + offsetof(Actor, modelData[0][0])) == 0) {
                     ret = 1;
-                } else if (*(s32 *)(slot + 0x28C) != 0) {
-                    bcopy((void *)(s32)gModelData[id], (void *)*(s32 *)(slot + 0x28C), size);
+                } else if (*(s32 *)(slot + offsetof(Actor, modelData[0][0])) != 0) {
+                    bcopy((void *)(s32)gModelData[id], (void *)*(s32 *)(slot + offsetof(Actor, modelData[0][0])), size);
                 } else {
-                    *(s32 *)(slot + 0x28C) = (s32)gModelData[id];
+                    *(s32 *)(slot + offsetof(Actor, modelData[0][0])) = (s32)gModelData[id];
                 }
             } else {
                 val = (s32)gModelData[id];
-                *(s32 *)(slot + 0x290) = val;
-                *(s32 *)(slot + 0x28C) = val;
+                *(s32 *)(slot + offsetof(Actor, modelData[0][1])) = val;
+                *(s32 *)(slot + offsetof(Actor, modelData[0][0])) = val;
                 gModelDataRefCounts[id] += 2;
             }
         }
-        *(s32 *)(slot + 0x290) = *(s32 *)(slot + 0x28C);
+        *(s32 *)(slot + offsetof(Actor, modelData[0][1])) = *(s32 *)(slot + offsetof(Actor, modelData[0][0]));
     } else if (mode == 2) {
         for (i = 0; i < 2; i++) {
-            if (((s32 (*)[2])((u8 *)obj + 0x28C))[model][i] == 0 || ((s32 (*)[2])((u8 *)obj + 0x28C))[model][i] == (s32)gModelData[id] || (i == 1 && *(s32 *)(slot + 0x28C) == *(s32 *)(slot + 0x290))) {
+            if (((s32 (*)[2])obj->modelData)[model][i] == 0 || ((s32 (*)[2])obj->modelData)[model][i] == (s32)gModelData[id] || (i == 1 && *(s32 *)(slot + offsetof(Actor, modelData[0][0])) == *(s32 *)(slot + offsetof(Actor, modelData[0][1])))) {
                 if (gModelDataRefCounts[id] != 0) {
                     size = gModelVertexCounts[id] * 16;
-                    ((s32 (*)[2])((u8 *)obj + 0x28C))[model][i] = (s32)allocate_memory(size, 1, 2, 2);
-                    if (((s32 (*)[2])((u8 *)obj + 0x28C))[model][i] == 0) {
+                    ((s32 (*)[2])obj->modelData)[model][i] = (s32)allocate_memory(size, 1, 2, 2);
+                    if (((s32 (*)[2])obj->modelData)[model][i] == 0) {
                         ret = 1;
                         if (i == 1) {
-                            if (*(s32 *)(slot + 0x28C) != (s32)gModelData[id]) {
-                                heap_free((void *)*(s32 *)(slot + 0x28C));
+#if VERSION >= VERSION_US
+                            if (*(s32 *)(slot + offsetof(Actor, modelData[0][0])) != (s32)gModelData[id]) {
+                                heap_free((void *)*(s32 *)(slot + offsetof(Actor, modelData[0][0])));
                             } else {
                                 gModelDataRefCounts[id] -= 1;
                             }
-                            *(s32 *)(slot + 0x28C) = 0;
+#else
+                            heap_free((void *)*(s32 *)(slot + offsetof(Actor, modelData[0][0])));
+#endif
+                            *(s32 *)(slot + offsetof(Actor, modelData[0][0])) = 0;
                         }
                         break;
-                    } else if (((s32 (*)[2])((u8 *)obj + 0x28C))[model][i] != 0) {
-                        bcopy((void *)(s32)gModelData[id], (void *)((s32 (*)[2])((u8 *)obj + 0x28C))[model][i], size);
+                    } else if (((s32 (*)[2])obj->modelData)[model][i] != 0) {
+                        bcopy((void *)(s32)gModelData[id], (void *)((s32 (*)[2])obj->modelData)[model][i], size);
                     } else {
-                        ((s32 (*)[2])((u8 *)obj + 0x28C))[model][i] = (s32)gModelData[id];
+                        ((s32 (*)[2])obj->modelData)[model][i] = (s32)gModelData[id];
                     }
                 } else {
-                    ((s32 (*)[2])((u8 *)obj + 0x28C))[model][i] = (s32)gModelData[id];
+                    ((s32 (*)[2])obj->modelData)[model][i] = (s32)gModelData[id];
                     gModelDataRefCounts[id] += 1;
                 }
             }

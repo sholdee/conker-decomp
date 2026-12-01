@@ -107,7 +107,11 @@ ModelAttachment *weapon_getGunAttachment(Actor *obj);
 void weapon_getShotAxes(Actor *obj, Vec3f *direction, Vec3f *axis0, Vec3f *axis1);
 void weapon_findShotStart(u8 *valid, Vec3f *points, Vec3f *position, Vec3f *hit, Vec3f *normal,
                    Vec3f *direction, Vec3f *axis0, Vec3f *axis1, Vec3f *output0, Vec3f *output1,
+#if VERSION >= VERSION_US
                    Vec3f **value0, Vec3f **value1, Vec3f *endpoint, Actor *obj, ModelAttachment *gun);
+#else
+                   Vec3f **value0, Vec3f **value1, Actor *obj, ModelAttachment *gun);
+#endif
 void weapon_spawnMuzzleFlashes(Vec3f *position, Vec3f *points, u8 fxOwner, s32 fxList);
 s32 weapon_filterNotBlackHelmetWeasel(Actor *obj, s32 self, s32 filterArg);
 u8 weapon_getGunMuzzlePoints(Vec3f *points, Vec3f *position, Vec3f *hit, Vec3f *normal, Vec3f *endpoint,

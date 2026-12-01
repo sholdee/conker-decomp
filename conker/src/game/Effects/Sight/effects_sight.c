@@ -7,6 +7,7 @@
  * TOP_POSITION and BOTTOM_POSITION.
  */
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/actor.h"
 #include "conker/colourfb.h"
@@ -20,6 +21,7 @@
 
 /* Starts the screen/player effects for player state `state` (some held items force state 27). */
 void sight_startPlayerEffects(Camera *player, s32 state) {
+#if VERSION >= VERSION_US
     u8 idx;
 
     sight_resetPlayerEffects(player);
@@ -29,6 +31,7 @@ void sight_startPlayerEffects(Camera *player, s32 state) {
             state = 0x1B;
         }
     }
+#endif
     switch (state) {
         case 35:
             sight_spawnRing(player, 1, 1, -1, 0xFF);
@@ -146,10 +149,10 @@ void sight_spawnRing(Camera *player, u8 type, u8 hideInCutscene, s8 sourceIndex,
     payload.flashColor = gSightRingFlashColour;
     payload.color = gSightRingColours[type];
     payload.baseHalfHeight = gSightRingHalfHeights[type] - 1.0f;
+    payload.player = player;
     payload.alpha = 0.0f;
     payload.kind = 0;
     payload.targetAlpha = 130.0f;
-    payload.player = player;
     payload.flags = (s32)((sourceIndex == -1) ? 0 : 4); // matching: the s32 cast changes how IDO narrows the result
     payload.sourceIndex = sourceIndex;
     desc.timer = 300;
@@ -174,7 +177,11 @@ void sight_spawnRing(Camera *player, u8 type, u8 hideInCutscene, s8 sourceIndex,
     desc.halfWidth = gSightRingHalfWidths[type];
     desc.halfHeight = gSightRingHalfHeights[type];
     desc.texture = 0xFF;
+#if VERSION >= VERSION_US
     desc.flags = (1 << (player->CNumber + 11)) | ((hideInCutscene ? 0x40 : 0) | 0x10);
+#else
+    desc.flags = (hideInCutscene ? 0x40 : 0) | 0x10;
+#endif
     desc.render.renderMode = 8;
     desc.render.combiner = 0x54;
     payload.rangeMax = 0.0f;
@@ -366,7 +373,11 @@ void sight_spawnDotSight(Camera *player, u8 big) {
     desc.timer = 300;
     desc.halfHeight = scale * 12.0f;
     desc.halfWidth = desc.halfHeight;
+#if VERSION >= VERSION_US
     desc.flags = (1 << (player->CNumber + 11)) | 0x50;
+#else
+    desc.flags = 0x50;
+#endif
     desc.fadeStart = 1;
     desc.fadeRate = 0xFF;
     desc.kind = 7;
@@ -620,7 +631,11 @@ void sight_spawnSidePanel(Camera *player, u8 kind, u8 hideInCutscene, s8 sourceI
     desc.halfWidth = 49.0f;
     payload.bouncePhase = 0.0f;
     desc.halfHeight = 18.0f;
+#if VERSION >= VERSION_US
     desc.flags = (1 << (player->CNumber + 11)) | ((hideInCutscene ? 0x40 : 0) | 0x32);
+#else
+    desc.flags = (hideInCutscene ? 0x40 : 0) | 0x32;
+#endif
     desc.fadeStart = 1;
     desc.fadeRate = 0xFF;
     desc.kind = 7;
@@ -861,7 +876,11 @@ void sight_spawnCrossBars(Camera *player, u8 red, u8 green, u8 blue, u8 hideInCu
     desc.offsetS = 0.0f;
     desc.offsetT = 0.0f;
     desc.timer = 300;
+#if VERSION >= VERSION_US
     desc.flags = (1 << (player->CNumber + 11)) | ((hideInCutscene ? 0x40 : 0) | 0x10 | 0x80 | 0x100 | 0x200);
+#else
+    desc.flags = (hideInCutscene ? 0x40 : 0) | 0x10 | 0x80 | 0x100 | 0x200;
+#endif
     desc.fadeStart = 1;
     desc.fadeRate = 0xFF;
     desc.kind = 7;
@@ -956,7 +975,11 @@ void sight_spawnCrossSight(Camera *player, u8 red, u8 green, u8 blue, u8 hideInC
     payload.targetAlpha = 130.0f;
 
     desc.timer = 300;
+#if VERSION >= VERSION_US
     desc.flags = (1 << (player->CNumber + 11)) | ((hideInCutscene ? 0x40 : 0) | 0x10);
+#else
+    desc.flags = (hideInCutscene ? 0x40 : 0) | 0x10;
+#endif
     desc.fadeStart = 1;
     desc.fadeRate = 0xFF;
     desc.kind = 7;
@@ -1083,7 +1106,11 @@ void sight_spawnLargeRing(Camera *player, u8 red, u8 green, u8 blue) {
     payload.targetAlpha = 130.0f;
 
     desc.timer = 300;
+#if VERSION >= VERSION_US
     desc.flags = (1 << (player->CNumber + 11)) | 0x50;
+#else
+    desc.flags = 0x50;
+#endif
     desc.fadeStart = 1;
     desc.fadeRate = 0xFF;
     desc.kind = 7;

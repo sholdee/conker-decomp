@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/collision.h"
 #include "conker/cutscene.h"
@@ -176,7 +177,11 @@ void func_150B17DC(Actor *actor) {
         actor->xpos = other->xpos;
         actor->zpos = other->zpos;
         actor->ypos = other->ypos + (actor->scriptTimer / 5 + 160.0f);
+#if VERSION >= VERSION_US
         actor->yspd = 0.0f;
+#else
+        actor->yspd = 0;
+#endif
         actor->ygrav = -0.35f;
         actor->unk7E = 0;
     } else {
@@ -186,13 +191,19 @@ void func_150B17DC(Actor *actor) {
         actor_applyGravity(actor);
         other->ypos = actor->ypos - 170.0f;
         other->lifting = dc_glbl_CharNum + 100;
+#if VERSION >= VERSION_US
         actor_splitVelocity(other->langle, other->vtilt * -7.0f, 0.0f, &offsetX, &offsetZ, &unusedOut);
+#else
+        actor_splitVelocity(other->langle, other->vtilt * -7.0f, 0, &offsetX, &offsetZ, &unusedOut);
+#endif
         other->xpos = actor->xpos + offsetX;
         other->zpos = actor->zpos + offsetZ;
         other->langle += gFrameSteps << 8;
         actor->unk7E += gFrameSteps;
         other->inwater = 0;
+#if VERSION >= VERSION_US
         other->speed = 0.0f;
+#endif
         other->ob_overslopex = 0.0f;
         other->ob_overslopey = 0.0f;
     }

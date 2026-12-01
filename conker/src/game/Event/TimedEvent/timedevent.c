@@ -2956,7 +2956,11 @@ void func_15071B18(s32 cmd) {
     Vec3f point;
     CollisionHit collision;
 
+#if VERSION >= VERSION_US
     if (gCurrentActor->ob_matrix_ptr != NULL && (gCurrentActor->cullMask & 0xF) != 0xF) {
+#else
+    if (gCurrentActor->ob_matrix_ptr != NULL) {
+#endif
         math_transformOffset(&D_80099BC8[math_random() % 3U], &point, &gCurrentActor->ob_matrix_ptr[7]);
         collision_initHitFromObject(&collision, gCurrentActor);
         if (math_random() & 1) {
@@ -2985,8 +2989,12 @@ void func_15071B18(s32 cmd) {
             config.scaleBase = 0.096f;
             config.scaleRange = 0.07f;
             config.spin = 21.892f;
+#if VERSION >= VERSION_US
             particle_spawnDebrisBurst(&config, gDebrisModelIds, gDebrisModelScales,
                           6, 25.0f, 0, 0xFF, 1);
+#else
+            particle_spawnDebrisBurst(&config, gDebrisModelIds, gDebrisModelScales, 6, 25.0f, 0xFF, 1);
+#endif
         }
     }
 }

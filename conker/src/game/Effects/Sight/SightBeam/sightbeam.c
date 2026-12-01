@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/actor.h"
 #include "conker/blood.h"
@@ -382,6 +383,7 @@ s32 sight_updateBeam(SightBeamObject *obj) {
         }
         state->phase -= 1.0f;
     }
+#if VERSION >= VERSION_US
     if (state->alternate) {
         emitter0 = state->emitter0[1];
         emitter0->head.flags &= ~0x20000;
@@ -401,6 +403,27 @@ s32 sight_updateBeam(SightBeamObject *obj) {
         emitter3 = state->emitter1[2];
         emitter3->head.flags &= ~0x20000;
     }
+#else
+    if (state->alternate) {
+        emitter0 = state->emitter0[1];
+        emitter0->head.flags |= 0x200;
+        emitter1 = state->emitter0[2];
+        emitter1->head.flags &= ~0x200;
+        emitter2 = state->emitter1[1];
+        emitter2->head.flags |= 0x200;
+        emitter3 = state->emitter1[2];
+        emitter3->head.flags &= ~0x200;
+    } else {
+        emitter0 = state->emitter0[1];
+        emitter0->head.flags &= ~0x200;
+        emitter1 = state->emitter0[2];
+        emitter1->head.flags |= 0x200;
+        emitter2 = state->emitter1[1];
+        emitter2->head.flags &= ~0x200;
+        emitter3 = state->emitter1[2];
+        emitter3->head.flags |= 0x200;
+    }
+#endif
     if (state->flags & 8) {
         obj->head.def.alpha = math_sin(state->pulseAngle) * 112.5f + 142.5f;
         state->pulseAngle = math_wrapRadians(state->pulseAngle + state->pulseSpeed * gFrameDelta);

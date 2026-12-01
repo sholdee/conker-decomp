@@ -319,14 +319,18 @@ void actor_respawn(Actor *actor) {
     s8 player;
     s8 saved1B0;
     s8 saved328;
+#if VERSION >= VERSION_US
     s8 savedTouchRadiusScale;
+#endif
     s32 choice;
     s32 slot;
 
     saved1AA = actor->mv->shotsfired;
     saved1B0 = actor->mv->lastSpawnIndex;
     saved328 = actor->radarColor;
+#if VERSION >= VERSION_US
     savedTouchRadiusScale = actor->mv->touchRadiusScale;
+#endif
     if (gIsMultiplayer != 0) {
         player = actor->mv->spawnIndex;
     } else {
@@ -350,7 +354,9 @@ void actor_respawn(Actor *actor) {
     gRespawnPending = 1;
     collision_spawnObject(&gSpawnRecords[slot], slot, 0, 0, 0);
     actor->mv->lastSpawnIndex = saved1B0;
+#if VERSION >= VERSION_US
     actor->mv->touchRadiusScale = savedTouchRadiusScale;
+#endif
     actor->radarColor = saved328;
     if (gScreenLayout >= slot) {
         camera_resetView(&camera_global_Cameras[slot], slot, level, player);
@@ -378,7 +384,7 @@ void actor_respawn(Actor *actor) {
         actor->imune = 150;
         actor->mv->unk1B1 = actor->imune;
         if (level == LEVEL_WMP_VOLCANO_RACE) {
-            func_1507D158(slot, 120, 0, 0, 0);
+            func_1507D158(slot, ACTOR_CMD_78, 0, 0, 0);
             mp_placeAtStart(actor);
         }
     }
@@ -507,7 +513,11 @@ s32 actor_runDeathEffect(Actor *actor) {
                 spawned = gfx_findObjectById(1);
             }
             handle = event_getFirstLiveOwnedObject(actor);
+#if VERSION >= VERSION_US
             if (handle != NULL && gCutsceneStates[0] != 1) {
+#else
+            if (handle != NULL) {
+#endif
                 blood_spawnHitEffects(handle, 1, 1, 1, 1, 0, 0xFF, 1);
             }
         }
