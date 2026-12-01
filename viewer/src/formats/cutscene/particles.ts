@@ -7,7 +7,9 @@
 //      (0x24, 0x3A: particle_throwSplashes; 0x10: blood_sprayFromBone), cutscene_handleEvent2 (0x5F cases 8 and 14:
 //      particle_spawnBlast, cutscene_spawnDebrisBurst; 0x4D, 0x4E: blood_spawnDebris; 0x1B case 0:
 //      particle_spawnEmitterFollowingPos; 0x0A, 0x0B: particle_newFallingEmitter),
-//      cutscene_dispatchEvent (pos)
+//      cutscene_dispatchEvent (pos), cutscene_handleEvent3 (0x2D: trail_startActorAfterimage)
+// src: src/game/Game/MainLoop/mainloop.c (trail_updateBoneTrails(0) after the events, trail_limitHistorySpacing(0) at the
+//      end of the frame)
 // src: src/game/Actor/ObjectUpdate/objectupdate.c (ob_matrix_ptr in gBonePools[gDrawBufferIndex])
 
 import type { CutsceneValue } from './index.ts';
@@ -22,6 +24,7 @@ import { spawnBlast } from '../../runtime/particles/blast.ts';
 import { cutsceneBloodDebris } from '../../runtime/particles/blooddebris.ts';
 import { spawnEmitterFollowingPos } from '../../runtime/particles/style.ts';
 import { cutsceneFallingEmitter } from '../../runtime/particles/billboard.ts';
+import { limitHistorySpacing, removeActorAfterimages, startActorAfterimage, updateBoneTrails } from '../../runtime/particles/afterimage.ts';
 import type { Vec3 } from '../../runtime/particles/objects.ts';
 import { sampleFrame } from './playback.ts';
 import { evalTrack } from './evaluate.ts';
@@ -39,6 +42,7 @@ export const PORTED_SPAWNS = new Set([
   'blood_spawnDebris',
   'particle_spawnEmitterFollowingPos',
   'particle_newFallingEmitter',
+  'trail_startActorAfterimage',
 ]);
 
 /** The scene the particles see at one tick: the actor bones and the floor of that game frame. */
@@ -92,11 +96,17 @@ export class CutsceneParticles {
     return cur.world;
   }
 
-  /** One game frame: the effect events up to its tick, then effect_updateObjects. Frame 0 also takes the events at or
-   *  before the start. */
+  /** One game frame: the effect events up to its tick, the afterimages (trail_updateBoneTrails), then
+   *  effect_updateObjects. Frame 0 also takes the events at or before the start. The frame before ends here with its
+   *  trail_limitHistorySpacing, which runs after its draw (the world after a frame is what that frame draws). */
   private runFrame(w: ParticleWorld, frame: number) {
     const tick = this.start + frame * this.ticksPerFrame;
     const prev = frame === 0 ? -Infinity : tick - this.ticksPerFrame;
+    // ob_matrix_ptr before actor_updateObjects: the matrices of the frame before.
+    let before: ParticleHost | undefined;
+    const bonesBefore = (id: number) => (before ??= this.hostAt(tick - this.ticksPerFrame)).actorBones(id);
+    if (frame > 0 && w.boneTrails.length) limitHistorySpacing(w, w.drawBuffer, bonesBefore);
+    w.drawBuffer ^= 1;
     const h = this.hostAt(tick);
     let frameActors: ReturnType<typeof sampleFrame>['actors'] | undefined;
     w.host = {
@@ -117,6 +127,11 @@ export class CutsceneParticles {
       },
     };
     for (const e of this.v.stage.effects) if (e.time > prev && e.time <= tick) this.spawn(w, e, tick);
+    if (w.boneTrails.length) {
+      // actor_remove (command 0x14) removes the actor's afterimages.
+      for (const t of w.boneTrails.slice()) if (h.actorBones(t.actor) === undefined) removeActorAfterimages(w, t.actor);
+      updateBoneTrails(w, this.ticksPerFrame, bonesBefore);
+    }
     w.step(this.ticksPerFrame);
   }
 
@@ -200,6 +215,13 @@ export class CutsceneParticles {
         // 0x0A, 0x0B: particle_newFallingEmitter(..., span end - time, pos, sceneTag, 0); the emitter follows `pos`.
         if (!this.eventPos(e, tick)) return;
         cutsceneFallingEmitter(w, e.command, CutsceneParticles.pointOf(e), (e.end ?? this.v.timeline.endTime) - e.time, SCENE_TAG, 0);
+        return;
+      }
+      case 'trail_startActorAfterimage': {
+        // 0x2D unk4 0 on an object track: trail_startActorAfterimage(obj, span end - time, unk5). Its end event (unk4 1)
+        // removes the trail only while the scene is being skipped.
+        if (e.actor === undefined) return;
+        startActorAfterimage(w, e.actor, w.host.actorBones(e.actor), (e.end ?? this.v.timeline.endTime) - e.time, e.a5);
         return;
       }
       case 'particle_startObjDustEmitter': {
