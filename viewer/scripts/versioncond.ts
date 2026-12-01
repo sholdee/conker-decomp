@@ -52,20 +52,31 @@ export function evalCondition(expr: string, macros: VersionMacros, version: Vers
     if (m && VERSION_IDS.includes(m[1].toLowerCase() as VersionId)) return macros[m[1].toLowerCase() as VersionId];
     return fail(`"${t}" is not VERSION, a VERSION_ name or an integer`);
   };
-  const cmp = (): number => {
+  // C's precedence: the relational operators bind tighter than == and != (`VERSION == VERSION_US > 0` is
+  // `VERSION == (VERSION_US > 0)`), and both are left-associative.
+  const rel = (): number => {
     let v = primary();
-    for (let op = peek(); op && /^([=!<>]=|[<>])$/.test(op); op = peek()) {
+    for (let op = peek(); op && /^([<>]=?)$/.test(op); op = peek()) {
       i++;
       const r = primary();
-      v = Number(op === '==' ? v === r : op === '!=' ? v !== r : op === '<' ? v < r : op === '<=' ? v <= r : op === '>' ? v > r : v >= r);
+      v = Number(op === '<' ? v < r : op === '<=' ? v <= r : op === '>' ? v > r : v >= r);
+    }
+    return v;
+  };
+  const eq = (): number => {
+    let v = rel();
+    for (let op = peek(); op === '==' || op === '!='; op = peek()) {
+      i++;
+      const r = rel();
+      v = Number(op === '==' ? v === r : v !== r);
     }
     return v;
   };
   const and = (): number => {
-    let v = cmp();
+    let v = eq();
     while (peek() === '&&') {
       i++;
-      const r = cmp();
+      const r = eq();
       v = Number(!!v && !!r);
     }
     return v;
@@ -86,13 +97,83 @@ export function evalCondition(expr: string, macros: VersionMacros, version: Vers
 }
 
 /**
+ * `src` with CRLF line ends made LF. A carriage return anywhere else throws: the directive match works on whole
+ * lines, so a line that ends in a stray CR would not be seen as a directive, and its block would be read in every
+ * version without a word.
+ */
+export function normalizeNewlines(src: string, where: string): string {
+  const t = src.replace(/\r\n/g, '\n');
+  const cr = t.indexOf('\r');
+  if (cr >= 0) throw new Error(`${where}:${t.slice(0, cr).split('\n').length}: a carriage return that does not end a CRLF line`);
+  return t;
+}
+
+/**
+ * For each line of `lines`: does it start inside a block comment, and its text with the comments made spaces
+ * (translation phase 3 of C, which comes before the directives). String and character literals are skipped, so
+ * that a "/*" in a string opens no comment.
+ */
+function scanComments(lines: string[]): { inComment: boolean; code: string }[] {
+  let inBlock = false;
+  let inLine = false; // a // comment continued onto this line with a backslash
+  return lines.map((line) => {
+    const inComment = inBlock || inLine;
+    let code = '';
+    let k = 0;
+    if (inLine) {
+      inLine = /\\$/.test(line);
+      return { inComment, code: ' '.repeat(line.length) };
+    }
+    while (k < line.length) {
+      if (inBlock) {
+        const end = line.indexOf('*/', k);
+        if (end < 0) {
+          code += ' '.repeat(line.length - k);
+          k = line.length;
+        } else {
+          code += ' '.repeat(end + 2 - k);
+          k = end + 2;
+          inBlock = false;
+        }
+        continue;
+      }
+      const c = line[k];
+      if (c === '/' && line[k + 1] === '*') {
+        inBlock = true;
+        code += '  ';
+        k += 2;
+      } else if (c === '/' && line[k + 1] === '/') {
+        inLine = /\\$/.test(line);
+        code += ' '.repeat(line.length - k);
+        k = line.length;
+      } else if (c === '"' || c === "'") {
+        let e = k + 1;
+        while (e < line.length && line[e] !== c) e += line[e] === '\\' ? 2 : 1;
+        code += line.slice(k, Math.min(e + 1, line.length));
+        k = e + 1;
+      } else {
+        code += c;
+        k++;
+      }
+    }
+    return { inComment, code };
+  });
+}
+
+const DIRECTIVE = /^\s*#\s*(\w+)\b(.*)$/;
+const CONDITIONALS = ['if', 'ifdef', 'ifndef', 'elif', 'else', 'endif'];
+
+/**
  * The text of `src` as the compiler of `version` sees it: the lines of the branches that this version does not
- * compile, and every #if, #elif, #else and #endif line, become empty lines (so line numbers stay). Other
- * directives are kept. Throws on a condition that evalCondition cannot evaluate (#ifdef and #ifndef included),
- * on an unbalanced #elif, #else or #endif, and on an #if without #endif. `where` names the text in errors.
+ * compile, and every #if, #elif, #else and #endif line, become empty lines (so line numbers stay; CRLF line ends
+ * become LF). Other directives are kept. A line inside a block comment is not a directive. Throws on a condition
+ * that evalCondition cannot evaluate (#ifdef and #ifndef included), on an unbalanced #elif, #else or #endif, on an
+ * #if without #endif, on a conditional that follows the end of a block comment on its line, and on a stray carriage
+ * return. `where` names the text in errors.
  */
 export function resolveVersionConditionals(src: string, macros: VersionMacros, version: VersionId, where: string): string {
-  const lines = src.split('\n');
+  const lines = normalizeNewlines(src, where).split('\n');
+  const scanned = scanComments(lines);
   // One frame per open #if: is the enclosing text active, has a branch been taken, is the current branch active.
   const stack: { outer: boolean; taken: boolean; active: boolean; seenElse: boolean; line: number }[] = [];
   const active = () => (stack.length ? stack[stack.length - 1].active : true);
@@ -107,9 +188,13 @@ export function resolveVersionConditionals(src: string, macros: VersionMacros, v
     }
   };
   const out = lines.map((line, n) => {
-    const d = /^\s*#\s*(\w+)\b(.*)$/.exec(line);
+    const { inComment, code } = scanned[n];
+    const d = DIRECTIVE.exec(code);
     const kw = d?.[1];
-    if (!d || !kw || !['if', 'ifdef', 'ifndef', 'elif', 'else', 'endif'].includes(kw)) return active() ? line : '';
+    if (!d || !kw || !CONDITIONALS.includes(kw)) return active() ? line : '';
+    // `*/ #if X` on a line that starts inside a comment: whether C takes it as a directive depends on the line the
+    // comment began on, so refuse it rather than guess.
+    if (inComment) err(n, `#${kw} after the end of a block comment on the same line`);
     if (/\\\s*$/.test(line)) err(n, `a continued #${kw} line is not supported`);
     if (kw === 'ifdef' || kw === 'ifndef') err(n, `#${kw} is not a version conditional`);
     if (kw === 'if') {

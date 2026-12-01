@@ -171,6 +171,9 @@ struct fields, for example `gSoundBank`, `n_syn`, `gAudioHeap`, `gSeqPlayers`, `
 - **Symbols.** `tools/rename.py` also rewrites `viewer/wasm/**`, `viewer/scripts/build-wasm.sh` and
   `viewer/scripts/acmd-console.ts`, so a rename of an exported symbol or a static keeps the shims
   correct.
+- **Generated tables.** `viewer/src/gen` copies names from the C and from `symbol_addrs.*.txt` (function
+  tables, enums, symbol lists). `rename.py` does not change it. After a rename, run `npm run gen` in `viewer/`
+  and commit `viewer/src/gen` in the same pull request. If you do not, `.github/workflows/viewer.yml` fails.
 - **Fields and types.** A field rename in a cw workspace does not touch `viewer/wasm`. Search
   `viewer/wasm` for the old name and change it in the same pull request. If you miss one, the
   WebAssembly build fails, and `.github/workflows/viewer.yml` runs for each change to the audio C or

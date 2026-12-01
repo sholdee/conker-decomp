@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { evalCondition, parseVersionMacros, perVersion, resolveVersionConditionals, sameInEveryVersion } from '../scripts/versioncond.ts';
+import { evalCondition, normalizeNewlines, parseVersionMacros, perVersion, resolveVersionConditionals, sameInEveryVersion } from '../scripts/versioncond.ts';
 
 // src: conker/include/version.h - the VERSION_ names in build order
 const macros = parseVersionMacros(readFileSync(resolve(import.meta.dirname, '../../conker/include/version.h'), 'utf8'));
@@ -34,6 +34,45 @@ describe('version conditionals (scripts/versioncond.ts)', () => {
     expect(t('VERSION >= VERSION_DEBUG && !(VERSION == VERSION_EU)', 'eu')).toBe(0);
     expect(t('0', 'us')).toBe(0);
     expect(t('1 /* on */', 'us')).toBe(1);
+  });
+
+  it('gives == and != a lower precedence than <, <=, > and >=, as C does', () => {
+    const t = (expr: string, v: 'us' | 'eu' | 'debug' | 'ects') => evalCondition(expr, macros, v);
+    // VERSION == (VERSION_US > 0), that is VERSION == 1: true in ECTS only
+    expect(t('VERSION == VERSION_US > 0', 'ects')).toBe(Number(macros.ects === 1));
+    expect(t('VERSION == VERSION_US > 0', 'us')).toBe(Number(macros.us === 1));
+    expect(t('VERSION != VERSION_US > 0', 'us')).toBe(Number(macros.us !== 1));
+    // (VERSION < VERSION_US) == 1
+    expect(t('VERSION < VERSION_US == 1', 'debug')).toBe(1);
+    expect(t('VERSION < VERSION_US == 1', 'eu')).toBe(0);
+    expect(t('1 == VERSION >= VERSION_US', 'eu')).toBe(1);
+    // both levels are left-associative
+    expect(t('2 == 2 == 2', 'us')).toBe(0);
+    expect(t('1 == 1 == 1', 'us')).toBe(1);
+    expect(t('3 > 2 > 1', 'us')).toBe(0);
+  });
+
+  it('does not take a #if inside a comment or a string for a directive', () => {
+    const block = ['/*', '#if FOO', '#else', '*/', 'a', '/* one line */ #if VERSION == VERSION_EU', 'eu', '#endif /* x', '#endif', '*/', 'b'].join('\n');
+    // the second #endif is inside the comment that the first one's line opens
+    expect(kept(block, 'eu')).toEqual(['/*', '#if FOO', '#else', '*/', 'a', 'eu', '#endif', '*/', 'b']);
+    expect(kept(block, 'us')).toEqual(['/*', '#if FOO', '#else', '*/', 'a', '#endif', '*/', 'b']);
+    // a "/*" in a string or after // opens no comment, so the #if that follows is a directive
+    expect(() => kept('char *s = "/*";\n#if FOO\n#endif\n', 'us')).toThrow(/test:2: .*FOO/);
+    expect(() => kept("char c = '\"'; /* \"x */\n#if FOO\n#endif\n", 'us')).toThrow(/test:2: .*FOO/);
+    expect(() => kept('// a /* b\n#if FOO\n#endif\n', 'us')).toThrow(/test:2: .*FOO/);
+    // a // comment continued with a backslash
+    expect(kept('// a \\\n#if FOO\nx\n', 'us')).toEqual(['// a \\', '#if FOO', 'x']);
+    // a directive just after the end of a comment that began on another line: refused
+    expect(() => kept('/*\n*/ #if VERSION == VERSION_EU\n#endif\n', 'us')).toThrow(/test:2: #if after the end of a block comment/);
+  });
+
+  it('reads CRLF text as LF text and refuses a stray carriage return', () => {
+    const lf = 'a\n#if VERSION == VERSION_EU\neu\n#else\nus\n#endif\nb\n';
+    for (const v of ['us', 'eu'] as const) expect(resolveVersionConditionals(lf.replace(/\n/g, '\r\n'), macros, v, 'test')).toBe(resolveVersionConditionals(lf, macros, v, 'test'));
+    expect(kept(lf.replace(/\n/g, '\r\n'), 'us')).toEqual(['a', 'us', 'b']);
+    expect(() => kept('a\n#if 1\r#endif\n', 'us')).toThrow(/test:2: a carriage return/);
+    expect(normalizeNewlines('x\r\ny', 'f')).toBe('x\ny');
   });
 
   it('fails loudly on a condition it cannot evaluate', () => {

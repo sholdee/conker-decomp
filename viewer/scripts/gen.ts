@@ -8,26 +8,102 @@
 //   levelscroll.ts  the texture scrolls of the level setup routines (speeds from the C, texture words by address)
 //   lighttables.ts  the light callbacks and light effect tables (levellights.c, light.c) and the lab lights
 // Usage: npm run gen
+//        node scripts/gen.ts --check   writes nothing; exits 1 when a committed file differs from what the C gives.
+//                                      Without a linker map it checks the files that need none (CI does this).
 
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { VersionId } from '../src/core/versions.ts';
-import { parseVersionMacros, perVersion, sameInEveryVersion, VERSION_IDS } from './versioncond.ts';
+import { normalizeNewlines, parseVersionMacros, perVersion, sameInEveryVersion, VERSION_IDS, type VersionMacros } from './versioncond.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
 const inner = resolve(repo, 'conker');
 const out = resolve(here, '../src/gen');
 
-const VERSION_MACROS = parseVersionMacros(readFileSync(resolve(inner, 'include/version.h'), 'utf8'));
+/** Reads a file under conker/ (a path relative to it) as text. The tests pass another to feed the generator altered C. */
+export type SourceReader = (file: string) => string;
+export const readFromDisk: SourceReader = (file) => readFileSync(resolve(inner, file), 'utf8');
+
+// The sources of the current run (generate() sets them).
+let readRaw: SourceReader = readFromDisk;
+let VERSION_MACROS: VersionMacros;
+
+/** The text of `file` with LF line ends (a carriage return that does not end a CRLF line throws). */
+const readC = (file: string) => normalizeNewlines(readRaw(file), file);
+/**
+ * The text of a whole C file that the generator reads as one text for every version: throws when a version
+ * conditional makes it differ between versions, and on a conditional that cannot be evaluated (#ifdef included).
+ */
+const readSame = (file: string) => sameInEveryVersion(readC(file), VERSION_MACROS, file);
+
+/** The files of src/gen that need the US linker map. */
+export const MAP_FILES = ['symbols.us.ts', 'map.us.ts', 'levelscroll.ts'] as const;
+
+export interface GenOptions {
+  /** Reads the decomp's files (default: from conker/). */
+  read?: SourceReader;
+  /** The text of the US linker map. Without it, the MAP_FILES are left out. */
+  map?: string;
+}
+
+/** Every file of src/gen, by file name. */
+export function generate(opts: GenOptions = {}): Record<string, string> {
+  readRaw = opts.read ?? readFromDisk;
+  VERSION_MACROS = parseVersionMacros(readC('include/version.h'));
+  const files: Record<string, string> = {
+    'names.ts': genNames(),
+    'scriptops.ts': genScriptOps(),
+    'rendermodes.ts': genRenderModes(),
+    'procs.ts': genProcs(),
+  };
+  if (opts.map !== undefined) Object.assign(files, genMapFiles(opts.map));
+  files['syms.other.ts'] = genOtherSyms();
+  files['levelscene.ts'] = genLevelScene();
+  files['heldprop.ts'] = genHeldProp();
+  files['lighttables.ts'] = genLightTables();
+  return files;
+}
+
+function main() {
+  const check = process.argv.includes('--check');
+  const mapPath = process.env.CONKER_MAP ?? resolve(inner, 'build/conker.us.map');
+  let map: string | undefined;
+  if (existsSync(mapPath)) {
+    map = readFileSync(mapPath, 'utf8');
+    checkMapFresh(mapPath, map);
+  } else console.warn(`no ${mapPath}; ${check ? 'did not check' : 'kept the existing'} ${MAP_FILES.join(', ')}`);
+  const files = generate({ map });
+  if (!check) {
+    for (const [name, text] of Object.entries(files)) writeFileSync(resolve(out, name), text);
+    console.log('generated', out);
+    return;
+  }
+  let stale = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const path = resolve(out, name);
+    const old = existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+    if (old === text) continue;
+    stale++;
+    const a = old?.split('\n') ?? [];
+    const b = text.split('\n');
+    let line = 0;
+    while (line < a.length && line < b.length && a[line] === b[line]) line++;
+    console.error(old === undefined ? `src/gen/${name}: missing` : `src/gen/${name}:${line + 1}: differs from what scripts/gen.ts makes`);
+  }
+  if (stale) {
+    console.error(`${stale} generated file(s) out of date: run \`npm run gen\` in viewer/ and commit src/gen.`);
+    process.exitCode = 1;
+  } else console.log(`src/gen is up to date (${Object.keys(files).length} files checked)`);
+}
 
 /**
  * Parses `enum <name> { ... };` from a C header for every version: explicit `= value` and implicit increments,
  * after the version conditionals inside the enum are resolved (scripts/versioncond.ts; any other conditional throws).
  */
 function parseEnum(file: string, name: string): Record<VersionId, [number, string][]> {
-  const src = readFileSync(resolve(inner, file), 'utf8');
+  const src = readC(file);
   const m = new RegExp(`enum\\s+${name}\\s*\\{([\\s\\S]*?)\\};`).exec(src);
   if (!m) throw new Error(`enum ${name} not found in ${file}`);
   const line = src.slice(0, m.index + m[0].indexOf('{') + 1).split('\n').length;
@@ -79,25 +155,27 @@ const ENUMS: { ts: string; file: string; name: string }[] = [
 // An enum that is the same in every version is one table. An enum with a version conditional that changes it is
 // emitted as <TS>_BY_VERSION instead, so that every user of the plain name stops compiling and has to pick the
 // table of the loaded ROM's version (ex.version.id).
-let names = '// GENERATED by scripts/gen.ts from the decomp headers. Do not edit.\n\n';
-let namesByVersion = false;
-for (const e of ENUMS) {
-  const items = parseEnum(e.file, e.name);
-  if (differFromUs(items).length === 0) {
-    names += `/** enum ${e.name} (${e.file}), the same in every version */\nexport const ${e.ts}: Record<number, string> = ${tsRecord(items.us, '')};\n\n`;
-  } else {
-    namesByVersion = true;
-    names += `/** enum ${e.name} (${e.file}), by version (its #if VERSION blocks differ) */\nexport const ${e.ts}_BY_VERSION: Record<VersionId, Record<number, string>> = {\n`;
-    for (const v of VERSION_IDS) names += `  ${v}: ${tsRecord(items[v], '  ')},\n`;
-    names += '};\n\n';
+function genNames(): string {
+  let names = '// GENERATED by scripts/gen.ts from the decomp headers. Do not edit.\n\n';
+  let namesByVersion = false;
+  for (const e of ENUMS) {
+    const items = parseEnum(e.file, e.name);
+    if (differFromUs(items).length === 0) {
+      names += `/** enum ${e.name} (${e.file}), the same in every version */\nexport const ${e.ts}: Record<number, string> = ${tsRecord(items.us, '')};\n\n`;
+    } else {
+      namesByVersion = true;
+      names += `/** enum ${e.name} (${e.file}), by version (its #if VERSION blocks differ) */\nexport const ${e.ts}_BY_VERSION: Record<VersionId, Record<number, string>> = {\n`;
+      for (const v of VERSION_IDS) names += `  ${v}: ${tsRecord(items[v], '  ')},\n`;
+      names += '};\n\n';
+    }
   }
+  if (namesByVersion) names = names.replace('\n\n', "\n\nimport type { VersionId } from '../core/versions.ts';\n\n");
+  return names;
 }
-if (namesByVersion) names = names.replace('\n\n', "\n\nimport type { VersionId } from '../core/versions.ts';\n\n");
-writeFileSync(resolve(out, 'names.ts'), names);
 
 // Script opcode names: one enum per handler in conker/include/conker/script.h. The class of each handler is its
 // index + 1 in gScriptQueryHandlers / gScriptCommandHandlers (src/game/Script/CmdTables/cmdtables.c).
-{
+function genScriptOps(): string {
   const header = 'include/conker/script.h';
   const tables = 'src/game/Script/CmdTables/cmdtables.c';
   const OPCODE_ENUMS: { name: string; handler: string; file: string }[] = [
@@ -125,7 +203,7 @@ writeFileSync(resolve(out, 'names.ts'), names);
     { name: 'MiscCmd', handler: 'script_miscCommand', file: 'src/game/Script/MiscCmd/misccmd.c' },
     { name: 'MiscQuery', handler: 'script_miscQuery', file: 'src/game/Script/MiscCmd/misccmd.c' },
   ];
-  const tsrc = readFileSync(resolve(inner, tables), 'utf8');
+  const tsrc = readC(tables);
   const table = (sym: string) => {
     const m = new RegExp(`${sym}\\[\\d+\\]\\)\\(\\) = \\{([\\s\\S]*?)\\};`).exec(tsrc);
     if (!m) throw new Error(`${sym} not found in ${tables}`);
@@ -146,7 +224,7 @@ writeFileSync(resolve(out, 'names.ts'), names);
     const kind = handlers.query.includes(e.handler) ? 'query' : handlers.command.includes(e.handler) ? 'command' : undefined;
     if (!kind) throw new Error(`${e.handler} (enum ${e.name}) is in neither handler table of ${tables}`);
     const cls = handlers[kind].indexOf(e.handler) + 1;
-    if (!new RegExp(`^s32 ${e.handler}\\(`, 'm').test(readFileSync(resolve(inner, e.file), 'utf8')))
+    if (!new RegExp(`^s32 ${e.handler}\\(`, 'm').test(readC(e.file)))
       throw new Error(`${e.handler} is not defined in ${e.file}`);
     const items = parseEnum(header, e.name);
     s += `  {\n    cls: ${cls},\n    kind: '${kind}',\n    enumName: '${e.name}',\n    handler: '${e.handler}',\n    file: '${e.file}',\n    names: ${tsRecord(items.us, '    ')},\n`;
@@ -170,26 +248,26 @@ writeFileSync(resolve(out, 'names.ts'), names);
   s += 'export const SCRIPT_OP = {\n';
   for (const [n, x] of all.us) if (VERSION_IDS.every((v) => all[v].get(n) === x)) s += `  ${n}: ${x},\n`;
   s += '} as const;\n';
-  writeFileSync(resolve(out, 'scriptops.ts'), s);
+  return s;
 }
 
 // Render mode tables (segment 8 of the model display lists): `Gfx NAME[24][2] = { RENDER_MODE(hi, lo), ... }`.
-{
+function genRenderModes(): string {
   const file = 'src/game/View/Views/views.c';
-  const src = readFileSync(resolve(inner, file), 'utf8');
+  const src = readSame(file);
   let s = `// GENERATED by scripts/gen.ts from conker/${file}. Do not edit.\n\n`;
   s += '/** Per table: 24 [other mode high, other mode low] pairs (one gsDPSetOtherMode each). */\n';
   s += 'export const RENDER_MODE_TABLES: Record<string, readonly (readonly [number, number])[]> = {\n';
   let n = 0;
   for (const m of src.matchAll(/^Gfx (\w+)\[24\]\[2\] = \{([\s\S]*?)\};/gm)) {
-    const pairs = [...sameInEveryVersion(m[2], VERSION_MACROS, `${file} (${m[1]})`).matchAll(/RENDER_MODE\((0x[0-9A-Fa-f]+),\s*(0x[0-9A-Fa-f]+)\)/g)];
+    const pairs = [...m[2].matchAll(/RENDER_MODE\((0x[0-9A-Fa-f]+),\s*(0x[0-9A-Fa-f]+)\)/g)];
     if (pairs.length !== 24) throw new Error(`${m[1]}: expected 24 RENDER_MODE entries, got ${pairs.length}`);
     s += `  ${m[1]}: [${pairs.map((p) => `[${p[1]}, ${p[2]}]`).join(', ')}],\n`;
     n++;
   }
   if (n === 0) throw new Error(`no render mode tables found in ${file}`);
   s += '};\n';
-  writeFileSync(resolve(out, 'rendermodes.ts'), s);
+  return s;
 }
 
 // ---- level texture scrolls ----------------------------------------------------------------------
@@ -197,13 +275,13 @@ writeFileSync(resolve(out, 'names.ts'), names);
 // LevelHeader.setupCallback) register texture scrolls with flamethrower_addTexScroll(dl, texture,
 // doubled, occurrence, isNew, which, speedS, speedT). The speeds are literals in the code; the texture
 // argument names a .data word that holds a texture id. This copies the calls into levelscroll.ts.
-const C_FILES: string[] = [];
+const C_FILES: string[] = []; // paths under conker/
 {
   const walk = (dir: string) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = resolve(dir, e.name);
       if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith('.c')) C_FILES.push(p);
+      else if (e.name.endsWith('.c')) C_FILES.push(p.slice(inner.length + 1));
     }
   };
   walk(resolve(inner, 'src/game'));
@@ -211,15 +289,14 @@ const C_FILES: string[] = [];
 /** The body of `void name(void) { ... }` and the file it is in. */
 function functionBody(name: string): { body: string; file: string } | undefined {
   const re = new RegExp(`^void ${name}\\(void\\) \\{$`, 'm');
-  for (const f of C_FILES) {
-    const src = readFileSync(f, 'utf8');
+  for (const file of C_FILES) {
+    const src = readC(file);
     const m = re.exec(src);
     if (!m) continue;
     let depth = 0;
     for (let i = m.index + m[0].length - 1; i < src.length; i++) {
       if (src[i] === '{') depth++;
       else if (src[i] === '}' && --depth === 0) {
-        const file = f.slice(inner.length + 1);
         return { body: sameInEveryVersion(src.slice(m.index, i + 1), VERSION_MACROS, `${file} (${name})`), file };
       }
     }
@@ -241,7 +318,7 @@ interface ScrollCall {
 }
 function setupScrolls(): { names: string[]; calls: Record<number, ScrollCall[]> } {
   const file = 'src/game/Game/LevelInit/levelinit.c';
-  const src = readFileSync(resolve(inner, file), 'utf8');
+  const src = readC(file);
   const m = /gLevelSetupFuncs\[\]\)\(void\) = \{([\s\S]*?)\};/.exec(src);
   if (!m) throw new Error(`gLevelSetupFuncs not found in ${file}`);
   const names = sameInEveryVersion(m[1], VERSION_MACROS, `${file} (gLevelSetupFuncs)`).split(',').map((s) => s.trim()).filter(Boolean);
@@ -289,7 +366,7 @@ const SYMBOLS = [
 
 /** Parses the initializer of a function-pointer table `name[] = { f, g, NULL, ... };` from a C file. */
 function parseFnTable(file: string, name: string): string[] {
-  const src = readFileSync(resolve(inner, file), 'utf8');
+  const src = readC(file);
   const m = new RegExp(`\\b${name}\\s*\\[[^\\]]*\\][^=;\\n]*=\\s*\\{([\\s\\S]*?)\\};`).exec(src);
   if (!m) throw new Error(`table ${name} not found in ${file}`);
   const body = sameInEveryVersion(m[1], VERSION_MACROS, `${file} (${name})`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
@@ -306,17 +383,17 @@ const FN_TABLES: { ts: string; file: string; name: string }[] = [
   // ModelAttachment.handler (PartDef.handler) indexes it (runtime/attachments.ts).
   { ts: 'ATTACH_HOOKS', file: 'src/game/Attach/Attachment/attachment.c', name: 'gAttachHooks' },
 ];
-let procs = '// GENERATED by scripts/gen.ts from the decomp sources. Do not edit.\n// Function names of handler tables, by index (\'\' = NULL).\n\n';
-for (const t of FN_TABLES) {
-  const items = parseFnTable(t.file, t.name);
-  procs += `/** ${t.name} (${t.file}) */\nexport const ${t.ts}: readonly string[] = [\n${items.map((s) => `  '${s}',`).join('\n')}\n];\n\n`;
+function genProcs(): string {
+  let procs = '// GENERATED by scripts/gen.ts from the decomp sources. Do not edit.\n// Function names of handler tables, by index (\'\' = NULL).\n\n';
+  for (const t of FN_TABLES) {
+    const items = parseFnTable(t.file, t.name);
+    procs += `/** ${t.name} (${t.file}) */\nexport const ${t.ts}: readonly string[] = [\n${items.map((s) => `  '${s}',`).join('\n')}\n];\n\n`;
+  }
+  return procs;
 }
-writeFileSync(resolve(out, 'procs.ts'), procs);
 
-const mapPath = process.env.CONKER_MAP ?? resolve(inner, 'build/conker.us.map');
-if (existsSync(mapPath)) {
-  const map = readFileSync(mapPath, 'utf8');
-  checkMapFresh(mapPath, map);
+/** symbols.us.ts, map.us.ts and levelscroll.ts: the files that need the US linker map (its text). */
+function genMapFiles(map: string): Record<(typeof MAP_FILES)[number], string> {
   const addr = (sym: string): number => {
     const m = new RegExp(`^\\s+0x([0-9a-f]+)\\s+${sym}$`, 'm').exec(map);
     if (!m) throw new Error(`${sym} not in the linker map`);
@@ -327,8 +404,7 @@ if (existsSync(mapPath)) {
   s += 'export const US_SYMBOLS = {\n';
   for (const sym of SYMBOLS) s += `  ${sym}: ${hexs(addr(sym))},\n`;
   s += '} as const;\n';
-  writeFileSync(resolve(out, 'symbols.us.ts'), s);
-  writeFileSync(resolve(out, 'map.us.ts'), genMap(map));
+  const symbols = s;
 
   const { names, calls } = setupScrolls();
   let t = '// GENERATED by scripts/gen.ts from conker/src/game (the level setup routines) and the US linker map. Do not edit.\n\n';
@@ -352,7 +428,7 @@ if (existsSync(mapPath)) {
   // prop_animateTexture binds to segment 4 (and the palette to 5) of world objects.
   {
     const file = 'src/game/Prop/TextureAnim/textureanim.c';
-    const src = readFileSync(resolve(inner, file), 'utf8');
+    const src = readSame(file);
     const m = /static TexAnim gTexAnims\[(\d+)\] = \{([\s\S]*?)\n\};/.exec(src);
     if (!m) throw new Error(`gTexAnims not found in ${file}`);
     const levels = new Map(enumSameInEveryVersion('include/conker/game.h', 'LevelId').map(([v, n]) => [n, v]));
@@ -368,15 +444,8 @@ if (existsSync(mapPath)) {
     }
     t += '];\n';
   }
-  writeFileSync(resolve(out, 'levelscroll.ts'), t);
-} else {
-  console.warn(`no ${mapPath}; kept the existing symbols.us.ts, map.us.ts and levelscroll.ts`);
+  return { 'symbols.us.ts': symbols, 'map.us.ts': genMap(map), 'levelscroll.ts': t };
 }
-writeFileSync(resolve(out, 'syms.other.ts'), genOtherSyms());
-writeFileSync(resolve(out, 'levelscene.ts'), genLevelScene());
-writeFileSync(resolve(out, 'heldprop.ts'), genHeldProp());
-writeFileSync(resolve(out, 'lighttables.ts'), genLightTables());
-console.log('generated', out);
 
 /**
  * lighttables.ts: the light effect tables of src/game/Effects/Light/light.c, what each light callback of
@@ -386,7 +455,7 @@ console.log('generated', out);
  */
 function genLightTables(): string {
   const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  const read = (file: string) => strip(readFileSync(resolve(inner, file), 'utf8'));
+  const read = (file: string) => strip(readSame(file));
   const num = (x: string): number => {
     const t = x.trim().replace(/f$/, '');
     const v = /^-?0x[0-9a-f]+$/i.test(t) ? parseInt(t, 16) : Number(t);
@@ -624,7 +693,7 @@ function genLightTables(): string {
  */
 function genLevelScene(): string {
   const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  const read = (file: string) => readFileSync(resolve(inner, file), 'utf8');
+  const read = readSame;
   let s = '// GENERATED by scripts/gen.ts from the decomp sources. Do not edit.\n\n';
   {
     const file = 'src/game/Env/Fog/fog.c';
@@ -708,10 +777,11 @@ function genLevelScene(): string {
  */
 function genHeldProp(): string {
   const file = 'src/game/Attach/Attachment/attachment.c';
-  const src = readFileSync(resolve(inner, file), 'utf8');
+  const src = readC(file);
   const fn = /s32 attach_hookHeldProp\(ModelAttachment \*att, Actor \*owner\) \{([\s\S]*?)\n\}\n/.exec(src);
   if (!fn) throw new Error(`attach_hookHeldProp not found in ${file}`);
-  const body = fn[1];
+  // The switch is copied as text for every version: a version conditional in the function stops the generator.
+  const body = sameInEveryVersion(fn[1], VERSION_MACROS, `${file} (attach_hookHeldProp)`);
   const start = body.indexOf('    switch (owner->character_type) {');
   const end = body.indexOf('    if (animId != -1) {');
   if (start < 0 || end < start) throw new Error('attach_hookHeldProp: the switch on owner->character_type was not found');
@@ -783,7 +853,7 @@ function genOtherSyms(): string {
   s += '/** Per version: symbol names (space-separated) and their VRAM addresses, sorted by address. */\n';
   s += 'export const OTHER_SYMS: Record<string, { names: string; addrs: number[] }> = {\n';
   for (const v of ['eu', 'debug', 'ects']) {
-    const txt = readFileSync(resolve(inner, `symbol_addrs.${v}.txt`), 'utf8');
+    const txt = readC(`symbol_addrs.${v}.txt`);
     const list = [...txt.matchAll(/^\s*([A-Za-z_.$][A-Za-z0-9_.$]*)\s*=\s*0x([0-9A-Fa-f]+)\s*;/gm)]
       .map((m) => ({ n: m[1], a: parseInt(m[2], 16) }))
       .sort((x, y) => x.a - y.a);
@@ -852,7 +922,7 @@ function genMap(map: string): string {
   for (const a of [...syms.keys()]) if (!inSection(a)) syms.delete(a);
   for (const [n, { a, plain }] of assigned) if (!plain || (!inSection(a) && !/^(D|jtbl|func)_[0-9A-Fa-f]+$/.test(n))) addSym(a, n);
   const known = new Set([...syms.values()].flat());
-  const addrsTxt = readFileSync(resolve(inner, 'symbol_addrs.us.txt'), 'utf8');
+  const addrsTxt = readC('symbol_addrs.us.txt');
   let statics = 0;
   for (const m of addrsTxt.matchAll(/^\s*([A-Za-z_.$][A-Za-z0-9_.$]*)\s*=\s*0x([0-9A-Fa-f]+)\s*;/gm)) {
     const a = parseInt(m[2], 16);
@@ -894,3 +964,6 @@ function genMap(map: string): string {
   s += `export const MAP_SYMBOLS: number[] = [${flat.join(',')}];\n`;
   return s;
 }
+
+// Last, so that every table above is initialised before the run.
+if (import.meta.main) main();
