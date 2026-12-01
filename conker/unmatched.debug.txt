@@ -614,6 +614,8 @@ game/Rom/RomTable/romtable:.data
 game/Rope/RopeTie/ropetie:.data
 game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
+game/Save/SaveData/savedata:.data
+game/Screen/Mosaic/mosaic:.data
 game/Screen/ViewEffects/vieweffects:.data
 game/Script/ActorCmd/actorcmd:.data
 game/Script/CameraCmd/cameracmd:.data
@@ -629,6 +631,7 @@ game/Script/TaskTable/tasktable:.data
 game/Script/ZoneCmd/zonecmd:.data
 game/Shadow/BlobShadow/blobshadow:.data
 game/Shadow/RealTimeShadow/realtimeshadow:.data
+game/Sprite/LevelSprites/levelsprites:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/ModelSlots/modelslots:.data
