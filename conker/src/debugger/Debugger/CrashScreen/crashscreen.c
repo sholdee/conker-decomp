@@ -17,6 +17,20 @@
 #define STICK_UP    0x40000
 #define STICK_DOWN  0x80000
 
+/* Entries of the main menu before its last one (continue or retry) */
+#if VERSION >= VERSION_US
+#define DEBUGGER_MENU_ENTRIES 2
+#else
+#define DEBUGGER_MENU_ENTRIES 13
+#endif
+
+/* Pages of the registers screen (debugger_drawRegisters) */
+#if VERSION >= VERSION_US
+#define DEBUGGER_REG_PAGES 3
+#else
+#define DEBUGGER_REG_PAGES 6
+#endif
+
 /* Result bits of a screen's input handler (see debugger_run's loops). */
 #define DEBUGGER_REDRAW 1 /* draw the current screen again */
 #define DEBUGGER_CLEAR  2 /* clear the framebuffer before drawing */
@@ -31,7 +45,23 @@
 #define SCREEN_PRESS_BUTTON 0
 #define SCREEN_MAIN_MENU    1
 #define SCREEN_REGISTERS    2
+#if VERSION >= VERSION_US
 #define SCREEN_STACK        3
+#else
+/* debug's other screens, by their names in its main menu */
+#define SCREEN_MEMORY       3
+#define SCREEN_STRUCTS      4
+#define SCREEN_MOVEOBJ      5
+#define SCREEN_MUSIC        6
+#define SCREEN_SOUNDS       7
+#define SCREEN_ZONES        8
+#define SCREEN_OBJECTS      9
+#define SCREEN_CAMERAS      10
+#define SCREEN_STACK        11
+#define SCREEN_MEMMAP       12
+#define SCREEN_SOAKTEST     13
+#define SCREEN_TASKS        14
+#endif
 
 /* Two-character register name, a space and a terminator, filled in from gDebuggerCpuRegTable. */
 typedef struct {
@@ -178,6 +208,9 @@ void debugger_drawPrompt(void) {
 
 static char *gDebuggerMenuEntries[2] = { "REGISTERS", "STACK" };
 static s8 gDebuggerRegPage = 0; /* register page */
+#if VERSION < VERSION_US
+static s8 D_debug_1600AC70 = 0; /* the first TLB entry that debug's TLB page shows */
+#endif
 static s32 D_16003B2C = 0; /* not referenced */
 
 /* SCREEN_PRESS_BUTTON input: A or B opens the main menu. */
@@ -249,14 +282,15 @@ s32 debugger_inputMainMenu(void) {
         gDebuggerMenuSelection++;
         result = DEBUGGER_REDRAW;
     }
-    if (gDebuggerMenuSelection >= 3) {
+    if (gDebuggerMenuSelection >= DEBUGGER_MENU_ENTRIES + 1) {
         gDebuggerMenuSelection = 0;
     }
     if (gDebuggerMenuSelection < 0) {
-        gDebuggerMenuSelection = 2;
+        gDebuggerMenuSelection = DEBUGGER_MENU_ENTRIES;
     }
     if (gDebuggerButtonsPressed & A_BUTTON) {
         switch (gDebuggerMenuSelection) {
+#if VERSION >= VERSION_US
             case 0:
                 result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
                 gDebuggerScreen = SCREEN_REGISTERS;
@@ -268,6 +302,63 @@ s32 debugger_inputMainMenu(void) {
             case 2:
                 result = DEBUGGER_EXIT;
                 break;
+#else
+            case 0:
+                result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+                gDebuggerScreen = SCREEN_REGISTERS;
+                break;
+            case 1:
+                result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+                gDebuggerScreen = SCREEN_MEMORY;
+                break;
+            case 2:
+                result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+                gDebuggerScreen = SCREEN_STRUCTS;
+                break;
+            case 3:
+                result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+                gDebuggerScreen = SCREEN_MOVEOBJ;
+                break;
+            case 4:
+                result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+                gDebuggerScreen = SCREEN_MUSIC;
+                break;
+            case 5:
+                result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+                gDebuggerScreen = SCREEN_SOUNDS;
+                break;
+            case 6:
+                result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+                gDebuggerScreen = SCREEN_ZONES;
+                break;
+            case 7:
+                result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+                gDebuggerScreen = SCREEN_OBJECTS;
+                break;
+            case 8:
+                result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+                gDebuggerScreen = SCREEN_CAMERAS;
+                break;
+            case 9:
+                result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+                gDebuggerScreen = SCREEN_STACK;
+                break;
+            case 10:
+                result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+                gDebuggerScreen = SCREEN_MEMMAP;
+                break;
+            case 11:
+                result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+                gDebuggerScreen = SCREEN_SOAKTEST;
+                break;
+            case 12:
+                result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+                gDebuggerScreen = SCREEN_TASKS;
+                break;
+            case 13:
+                result = DEBUGGER_EXIT;
+                break;
+#endif
         }
     }
     return result;
@@ -301,7 +392,7 @@ s32 debugger_inputRegisters(void) {
 
     if (gDebuggerButtonsPressed & (R_CBUTTONS | D_CBUTTONS)) {
         gDebuggerRegPage++;
-        if (gDebuggerRegPage >= 3) {
+        if (gDebuggerRegPage >= DEBUGGER_REG_PAGES) {
             gDebuggerRegPage = 0;
         }
         return DEBUGGER_REDRAW | DEBUGGER_CLEAR;
@@ -309,10 +400,30 @@ s32 debugger_inputRegisters(void) {
     if (gDebuggerButtonsPressed & (L_CBUTTONS | U_CBUTTONS)) {
         gDebuggerRegPage--;
         if (gDebuggerRegPage < 0) {
-            gDebuggerRegPage = 2;
+            gDebuggerRegPage = DEBUGGER_REG_PAGES - 1;
         }
         return DEBUGGER_REDRAW | DEBUGGER_CLEAR;
     }
+#if VERSION < VERSION_US
+    /* up and down scroll debug's TLB page */
+    if (gDebuggerRegPage == 4) {
+        if (gDebuggerButtonsPressed & U_JPAD) {
+            D_debug_1600AC70--;
+            result = DEBUGGER_REDRAW;
+        } else if (gDebuggerButtonsPressed & D_JPAD) {
+            D_debug_1600AC70++;
+            result = DEBUGGER_REDRAW;
+        }
+        if (D_debug_1600AC70 < 0) {
+            D_debug_1600AC70 = 0;
+            result = 0;
+        }
+        if (D_debug_1600AC70 > 16) {
+            D_debug_1600AC70 = 16;
+            result = 0;
+        }
+    }
+#endif
     if (gDebuggerButtonsPressed & B_BUTTON) {
         gDebuggerScreen = SCREEN_MAIN_MENU;
         result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
@@ -414,6 +525,71 @@ void debugger_drawCpuRegisters(OSThread *thread) {
         entry += 3;
     } while (entry[0] != 0);
 }
+
+#if VERSION == VERSION_DEBUG
+/* Debug's MEMORY screen: an address, the hex digit that up and down change, and the view mode */
+static u8 *D_debug_1600AC90 = (u8 *)0x80000000;
+static s8 D_debug_1600AC94 = 0;
+static s8 D_debug_1600AC98 = 0;
+
+s32 func_debug_160010D0(void) {
+    s32 result = 0;
+    s32 step;
+
+    if (D_debug_1600AC94 == 0) {
+        step = 4;
+    } else {
+        step = 1 << (D_debug_1600AC94 * 4);
+    }
+    if ((gDebuggerPads[0].stick_y >= 41) || (gDebuggerButtonsPressed & U_CBUTTONS)) {
+        D_debug_1600AC90 -= step;
+        result = DEBUGGER_REDRAW;
+    } else if ((gDebuggerPads[0].stick_y < -40) || (gDebuggerButtonsPressed & D_CBUTTONS)) {
+        D_debug_1600AC90 += step;
+        result = DEBUGGER_REDRAW;
+    }
+    if (gDebuggerButtonsPressed & (L_JPAD | R_JPAD)) {
+        D_debug_1600AC98 = 1 - D_debug_1600AC98;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    if (gDebuggerButtonsPressed & R_CBUTTONS) {
+        D_debug_1600AC94--;
+        result = DEBUGGER_REDRAW;
+        if (D_debug_1600AC94 < 0) {
+            D_debug_1600AC94 = 0;
+        }
+    }
+    if (gDebuggerButtonsPressed & L_CBUTTONS) {
+        D_debug_1600AC94++;
+        result = DEBUGGER_REDRAW;
+        if (D_debug_1600AC94 >= 8) {
+            D_debug_1600AC94 = 7;
+        }
+    }
+    if (gDebuggerButtonsPressed & B_BUTTON) {
+        gDebuggerScreen = SCREEN_MAIN_MENU;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    return result;
+}
+
+/* Debug's STRUCTS screen: the struct type, the rows scrolled, the hex digit edited and the address */
+static s8 D_debug_1600AC9C = 0;
+static s8 D_debug_1600ACA0 = 0;
+static s8 D_debug_1600ACA4 = 0;
+static void *D_debug_1600ACA8 = (void *)0x80000000;
+
+void func_debug_16001208(void) {
+    s32 y;
+
+    debugger_setTextColor(0, 0, 0xFF);
+    debugger_printText(1, "         ");
+    debugger_printText(8 - D_debug_1600ACA4, "*");
+    debugger_printValue(33, PRINT_HEX, (u32)D_debug_1600ACA8);
+    y = 97 - D_debug_1600ACA0 * 32;
+    func_debug_16003620(D_debug_1600ACA8, D_debug_1600AC9C, y, TRUE);
+}
+#endif
 
 #if VERSION == VERSION_DEBUG
 /* Debug's struct viewers: each shows one element of a game array with func_debug_16003620. Left and right
