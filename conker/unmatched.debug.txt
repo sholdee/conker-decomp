@@ -580,10 +580,7 @@ game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
 game/Hud/HudOverlay/hudoverlay:hud_updateCodeEntry
 game/Hud/PlayerOverlay/playeroverlay:hud_drawClock
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
-game/Hud/PlayerOverlay/playeroverlay:hud_drawOverlay
-game/Hud/PlayerOverlay/playeroverlay:hud_drawRadar
 game/Hud/PlayerOverlay/playeroverlay:hud_loadIconSheet
-game/Hud/PlayerOverlay/playeroverlay:hud_printRaceTime
 game/Level/LevelObjects/levelobjects:level_spawnObjects
 game/Level/LevelSetup18/levelsetup18:level_setupCanyon
 game/Level/LevelSetupBarnInside/levelsetupbarninside:func_debug_1500EA10
