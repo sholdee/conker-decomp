@@ -216,7 +216,7 @@ s32 effect_spawnImpactSprayParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f
 #if VERSION >= VERSION_US
     trail_createMotionTrail(&spawn, &part, 0, 1, 8, 0, firstFlag, secondFlag, 0, 0, 0, &style, payload->hit, owner, payload->list);
 #else
-    trail_createMotionTrail(&spawn, &part, 1, 8, 0, firstFlag, secondFlag, 0, 0, 0, &style, 0, payload->hit, owner, payload->list);
+    trail_createMotionTrail(&spawn, &part, 1, 8, 0, firstFlag, secondFlag, 0, 0, 0, &style, payload->hit, 0, owner, payload->list);
 #endif
     return 1;
 }

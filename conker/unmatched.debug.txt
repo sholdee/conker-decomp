@@ -402,7 +402,6 @@ game/Effects/HomingEffect/homingeffect:effect_startHomingWithSound
 game/Effects/HomingEffect/homingeffect:effect_stopHomingEffect
 game/Effects/HomingEffect/homingeffect:effect_updateHomingEffect
 game/Effects/ImpactRing/impactring:effect_spawnImpactRing
-game/Effects/ImpactSets/impactsets:effect_spawnImpactSprayParticle
 game/Effects/LampParticle/lampparticle:light_getLampParticleMatrix
 game/Effects/LampParticle/lampparticle:light_spawnLampParticle
 game/Effects/LandingBurst/landingburst:effect_moveReleasedParticle
@@ -931,7 +930,6 @@ game/Effects/HoltenRope/holtenrope:.data
 game/Effects/HomingEffect/homingeffect:.data
 game/Effects/HopSprite/hopsprite:.data
 game/Effects/ImpactRing/impactring:.data
-game/Effects/ImpactSets/impactsets:.data
 game/Effects/LampParticle/lampparticle:.data
 game/Effects/LandingBurst/landingburst:.data
 game/Effects/Light/light:.data

@@ -2,6 +2,7 @@
 #define CONKER_EFFECT_H
 
 #include <ultra64.h>
+#include "version.h"
 #include "structs.h"
 #include "version.h"
 #include "conker/blood.h"
