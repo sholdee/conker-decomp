@@ -106,12 +106,8 @@ Gfx *texture_setTintColors(Gfx *gfx, s32 primAlpha, s32 envAlpha, s32 slot) {
 
 #define GFX_OPCODE(gfx) (*(s8 *)(gfx))
 
-/* Bytes of texture_resolveDl's seen-texture bit table (one bit per texture id; debug's is larger). */
-#if VERSION >= VERSION_US
-#define USED_SIZE 971
-#else
-#define USED_SIZE 977
-#endif
+/* Bytes of texture_resolveDl's seen-texture bit table: one bit per texture id. */
+#define USED_SIZE ((ASSET_COUNT + 7) / 8)
 
 /*
  * Resolves the texture references in a display list: each G_SETTIMG whose image address is a texture
