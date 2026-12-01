@@ -421,9 +421,15 @@ void collision_findFloor(void **outTri, Vec3s *outVerts, f32 *outFloorY, f32 *ou
                    f32 x, f32 y, f32 z, f32 refY, u16 group, Actor *obj);
 void collision_findFloorEx(void **outTri, Vec3s *outVerts, f32 *outFloorY, f32 *outPropFloorY, u32 *outFlags, s16 *outType,
                    f32 x, f32 y, f32 z, f32 refY, u16 group, Actor *obj, f32 unused12, f32 unused13, s32 noFallback);
+#if VERSION >= VERSION_US
 void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)[3], f32 *outFloorY, f32 *outPropFloorY,
                    u32 *outFlags, s16 *outType, f32 x, f32 y, f32 z, f32 refY, u16 group, Actor *object, f32 minY,
                    f32 maxY, s32 noFallback);
+#else
+void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)[3], f32 *outFloorY, f32 *outPropFloorY,
+                   u32 *outFlags, s16 *outType, f32 x, f32 y, f32 z, f32 refY, u16 group, Actor *object, f32 minY,
+                   f32 maxY);
+#endif
 f32 collision_getPropSurfaceHeight(f32 x, f32 y, f32 z);
 s32 collision_findZoneLeavesNear(s32 x, s32 z, s32 radius, ZoneNode **outLeaves);
 void collision_selectMap();

@@ -2410,7 +2410,7 @@ void event_fireTankGun(s32 cmd) {
 
     aimer = NULL;
     if (gCurrentActor->character_type == MODEL_TANK_LARGE) {
-        impactType = 1;
+        impactType = BULLET_IMPACT_1;
         shooter = gCurrentActor;
         idx = gCurrentActor - movement_obj;
         if (idx < 2 && gPartnerSlots[idx] != 0) {
@@ -2427,7 +2427,7 @@ void event_fireTankGun(s32 cmd) {
     done:;
     } else if (gCurrentActor->character_type == MODEL_TANK) {
         shooter = event_getFirstLiveOwnedObject(gCurrentActor);
-        impactType = 0;
+        impactType = BULLET_IMPACT_0;
         useBullet = 0;
         if (shooter->mv->SniperState != 0) {
             useBullet = 1;
@@ -2444,7 +2444,7 @@ void event_fireTankGun(s32 cmd) {
     if (gIsMultiplayer != 0) {
         if (gCurrentActor->mv->tankFlags & 0x10) {
             gEventParam = 10;
-            impactType = 2;
+            impactType = BULLET_IMPACT_2;
             gCurrentActor->mv->itemRemaining--;
         } else {
             gEventParam = 9;

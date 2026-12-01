@@ -215,6 +215,10 @@ void blood_spawnSmallSplash(Vec3f *position, u8 owner, s32 list);
 void blood_spawnSplashOnlyGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 owner, s32 list);
 void blood_spawnSplash(Vec3f *position, u8 owner, s32 list);
 void blood_spawnConkerGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 owner, s32 list);
+#if VERSION == VERSION_DEBUG
+/* debug's plain sprite particle: as particle_spawnKindPlainSprite, with the texture id itself */
+void func_debug_1513F4FC(Vec3f *pos, u8 texture, f32 size, u8 alpha, s16 lifetime, u8 owner, s32 list);
+#endif
 void blood_spawnZombieGore(Actor *actor, Vec3f *origin, u8 variant, CollisionHit *hit, u8 owner, s32 list);
 void blood_handleChunkMessage(BloodChunk *chunk, s32 msg, u8 message);
 void blood_spawnGreggGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 owner, s32 list);

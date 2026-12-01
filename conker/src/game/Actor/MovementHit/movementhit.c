@@ -151,7 +151,11 @@ void actor_hitBloodImpacts(Actor *obj, s32 arg) {
 }
 
 void func_1506AB7C(Actor *obj, ImpactBlastArgs *arg) {
+#if VERSION >= VERSION_US
     effect_spawnImpactBlast(obj, arg->source, &arg->pos, 1, arg->unk10, 0xFF, 1);
+#else
+    effect_spawnImpactBlast(obj, arg->source, &arg->pos, 1, 0xFF, 1);
+#endif
 }
 
 #if VERSION >= VERSION_US

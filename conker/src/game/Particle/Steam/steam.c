@@ -20,7 +20,7 @@ SteamParticle *particle_spawnKindSprite(s32 kind, f32 *pos, f32 *vel, f32 size, 
 /* Per effect kind (0..12): sprite texture id, used by game/Particle/Drips/drips and game/Effects/LandingBurst/landingburst emitters. */
 const u8 gKindSpriteTextures[13] = { 176, 164, 172, 169, 168, 170, 174, 175, 164, 177, 178, 171, 173 };
 /* Per effect kind: texture id of a plain sprite particle (particle_spawnKindPlainSprite). */
-static const u8 gKindPlainTextures[13] = { 119, 118, 29, 147, 91, 45, 103, 149, 119, 159, 179, 118, 97 };
+const u8 gKindPlainTextures[13] = { 119, 118, 29, 147, 91, 45, 103, 149, 119, 159, 179, 118, 97 };
 /* Per effect kind flag. */
 static const u8 D_800AB330[13] = { 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0 };
 

@@ -499,7 +499,7 @@ typedef struct FloorParticle {
     /* 0x170 */ f32 floorY;
 } FloorParticle;
 
-/* Per-bullet state, stored at Bullet.state (0xD0 bytes). */
+/* Per-bullet state, stored at Bullet.state (0xD0 bytes; debug 0xCC). */
 typedef struct BulletState {
     /* 0x000 */ RayHit ray;
     /* 0x064 */ f32 lifetime;
@@ -519,15 +519,17 @@ typedef struct BulletState {
     /* 0x0A4 */ CollisionHit pass;
     /* 0x0C8 */ u8 flags; /* bit 0: the trace went through a pass-through surface */
     /* 0x0C9 */ u8 padC9[3];
+#if VERSION >= VERSION_US
     /* 0x0CC */ s32 mode;
-} BulletState; /* size 0xD0 */
+#endif
+} BulletState; /* size 0xD0 (debug 0xCC: no mode) */
 
 /* A bullet: a ModelParticle (particle_newModelParticle) spawned by weapon_fireBullet (game/Weapon/Bullet/bullet.c) and updated by
  * weapon_updateBullet, with its BulletState as data. */
 typedef struct Bullet {
     /* 0x000 */ ModelParticle head;
     /* 0x170 */ BulletState state;
-} Bullet; /* size 0x240 */
+} Bullet; /* size 0x240 (debug 0x22C) */
 
 /* Spawn template of a particle, particle_newQuadParticle / particle_newQuadParticleNoModel / particle_newQuadParticleWhite / particle_spawnAxisQuadParticle
  * (game/Particle/QuadParticle/quadparticle.c) copy it to DefParticleHead.def. */
