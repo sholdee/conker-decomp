@@ -82,7 +82,10 @@ directly.
 - `src/ui/` holds the app shell. `client.ts` is the worker RPC. Views get `ViewProps` (asset,
   decoded, client, open).
 - `src/gen/` is made by `npm run gen` from the decomp headers and the linker map. Do not edit it by
-  hand. To add an enum or a symbol, change `scripts/gen.ts`.
+  hand. To add an enum or a symbol, change `scripts/gen.ts`. The generator resolves `#if VERSION` blocks
+  for each version (`scripts/versioncond.ts`) and stops on a conditional that it cannot evaluate. An enum
+  that differs between versions gets a table per version (`<NAME>_BY_VERSION`, or `byVersion` in
+  `scriptops.ts`): pick it with `ex.version.id`, never the US table for every ROM.
 - `docs/formats/<id>.md` (repo root) is the format spec that you write with each decoder: struct
   layouts, field meanings with their C sources, differences between versions and open questions.
 

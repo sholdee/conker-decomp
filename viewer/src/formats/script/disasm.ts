@@ -2,6 +2,7 @@
 // See vm.ts for the instruction set and docs/formats/script.md for the file layout.
 
 import { u16, u32 } from '../../core/bytes.ts';
+import type { VersionId } from '../../core/versions.ts';
 import { BUILTIN, BUILTINS, CLASSES, decodeInsn, OP, OPCODES, opcodeName, operandText, type Insn, type Operand } from './vm.ts';
 
 // src: include/structs.h:IdRecord (0x20 bytes) and the TaskID flag defines next to it
@@ -122,9 +123,9 @@ const hexOf = (b: Uint8Array, s: number, e: number) => [...b.subarray(s, e)].map
 /**
  * Linear sweep from 0x20 to the data start (DataOffset, or the file end when it is 0): the code is one run
  * of instructions, every entry point lands on an instruction boundary (the tests check this on every ROM).
- * `link` maps a command to an asset id (or undefined).
+ * `version` is the ROM version, for the opcode names (vm.ts opcodeName). `link` maps a command to an asset id (or undefined).
  */
-export function disassemble(b: Uint8Array, link?: (c: CallInfo) => CallInfo['link']): Disassembly {
+export function disassemble(b: Uint8Array, version: VersionId, link?: (c: CallInfo) => CallInfo['link']): Disassembly {
   const warnings: string[] = [];
   if (b.length < 0x20) throw new Error(`task file of ${b.length} bytes is shorter than its 0x20-byte header`);
   const header = readHeader(b);
@@ -190,7 +191,7 @@ export function disassemble(b: Uint8Array, link?: (c: CallInfo) => CallInfo['lin
     if (i.op === OP.CALL) {
       const target = i.ops[0];
       if (target.kind === 'builtin') {
-        const call = describeCall(target.value, pushes, labels, strings);
+        const call = describeCall(target.value, pushes, labels, strings, version);
         call.link = link?.(call);
         row.call = call;
         stats[call.name] = (stats[call.name] ?? 0) + 1;
@@ -208,7 +209,7 @@ export function disassemble(b: Uint8Array, link?: (c: CallInfo) => CallInfo['lin
   return { header, flags, entries, insns, labels: [...labels].sort((x, y) => x[0] - y[0]), data, codeEnd, functions, stats, warnings };
 }
 
-function describeCall(builtin: number, pushes: Operand[], labels: Map<number, string>, strings: Map<number, string>): CallInfo {
+function describeCall(builtin: number, pushes: Operand[], labels: Map<number, string>, strings: Map<number, string>, version: VersionId): CallInfo {
   const args = pushes.slice().reverse();
   const text = (a: Operand) => (a.kind === 'data' && strings.has(a.value) ? JSON.stringify(strings.get(a.value)) : operandText(a, OP.PUSH, labels));
   const call: CallInfo = { builtin, name: BUILTINS[builtin]?.name ?? `builtin_${builtin}`, args: args.map(text), values: args.map((a) => (isConst(a) ? a.value : null)) };
@@ -223,7 +224,7 @@ function describeCall(builtin: number, pushes: Operand[], labels: Map<number, st
     call.handler = cls ? CLASSES[cls]?.[kind] ?? '(null handler)' : '(class 0: returns 0)';
     if (builtin >= BUILTIN.QUERY && args[1] && isConst(args[1])) {
       call.opcode = args[1].value;
-      call.opcodeName = opcodeName(cls, builtin === BUILTIN.QUERY ? 'query' : 'command', call.opcode);
+      call.opcodeName = opcodeName(cls, builtin === BUILTIN.QUERY ? 'query' : 'command', call.opcode, version);
     }
   }
   return call;

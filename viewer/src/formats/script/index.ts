@@ -125,7 +125,7 @@ export const taskScript: FormatModule<TaskScriptValue> = {
     }
     let d: Disassembly;
     try {
-      d = disassemble(b, (c) => commandLink(ex, info?.levelId, c));
+      d = disassemble(b, ex.version.id, (c) => commandLink(ex, info?.levelId, c));
     } catch (e) {
       // A layout this decoder does not know (another version): report it, cover nothing.
       return { value: emptyValue(task, info, ex), covered: [], warnings: [`not a task file this decoder knows: ${(e as Error).message}`] };

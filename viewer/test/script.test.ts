@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SCRIPT_OPCODE_ENUMS } from '../src/gen/scriptops.ts';
+import { SCRIPT_OP, SCRIPT_OPCODE_ENUMS } from '../src/gen/scriptops.ts';
 import { disassemble, listing } from '../src/formats/script/disasm.ts';
 import { taskManifest } from '../src/formats/script/manifest.ts';
 import { readTaskTable } from '../src/formats/script/tasktable.ts';
 import { CLASSES, decodeInsn, opcodeName, OPERAND_SLOTS, OPCODES, operandText } from '../src/formats/script/vm.ts';
 import { checkAll } from './fullcover.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
+import { parseVersionMacros, resolveVersionConditionals, VERSION_IDS } from '../scripts/versioncond.ts';
 
 const be16 = (...xs: number[]) => xs.flatMap((x) => [(x >> 8) & 0xff, x & 0xff]);
 
@@ -57,7 +58,7 @@ describe('script VM', () => {
     const size = dataAt + str.length + 1 + 2;
     const hdr = be16(0x1000, 0, size, 4, dataAt, 0, 0, 0x26, 0x26, 0x26, 0x26, 0, 0, 0, 0, 0);
     const b = new Uint8Array([...hdr, ...code, ...str, 0, 0, 0]);
-    const d = disassemble(b);
+    const d = disassemble(b, 'us');
     expect(d.warnings).toEqual([]);
     expect(d.flags).toEqual(['PURGE_BETWEEN_SECTIONS']);
     expect(d.functions).toBe(2);
@@ -73,7 +74,7 @@ describe('script VM', () => {
     const code = be16(0x801b, 0, 0x8018, 0, 0x8018, 0x4026, 0xc019, 6, 0x8018, 22, 0x8018, 0x3026, 0xc019, 5, 0x001c);
     const size = 0x20 + code.length;
     const b = new Uint8Array([...be16(0, 0, size, 0, 0, 0, 0, 0x20, 0x20, 0x20, 0x20, 0, 0, 0, 0, 0), ...code]);
-    const d = disassemble(b);
+    const d = disassemble(b, 'us');
     expect(d.warnings).toEqual([]);
     const [cmd, query] = d.insns.filter((i) => i.call).map((i) => i.call!);
     const opEnum = (cls: number, kind: string) => SCRIPT_OPCODE_ENUMS.find((e) => e.cls === cls && e.kind === kind)!;
@@ -87,24 +88,49 @@ describe('script VM', () => {
     expect(txt).toContain('; object#0x026 op 22 -> script_worldObjectQuery(');
   });
 
-  it('has one opcode enum per handler, and every name is a case of its handler (read the C)', () => {
+  it('has one opcode enum per handler, and every name is a case of its handler in every version (read the C)', () => {
     const conker = resolve(import.meta.dirname, '../../conker');
-    for (const e of SCRIPT_OPCODE_ENUMS) {
-      const where = `${e.enumName} (${e.handler})`;
-      expect(CLASSES[e.cls][e.kind], where).toBe(e.handler);
-      const labels = opcodeLabels(readFileSync(resolve(conker, e.file), 'utf8'), e.handler);
-      const names = new Set(Object.values(e.names));
-      // every name is a case label (or an `opcode ==` test) of the handler's `switch (opcode)`
-      for (const n of names) expect(labels.includes(n), `${where}: ${n}`).toBe(true);
-      // the cases that stay numbers are the values without a name; no name is unknown to the enum
-      for (const l of labels) {
-        if (/^-?(0x[0-9a-f]+|\d+)$/i.test(l)) expect(e.names[Number(l)], `${where}: case ${l} has a name`).toBeUndefined();
-        else expect(names.has(l), `${where}: ${l}`).toBe(true);
+    const macros = parseVersionMacros(readFileSync(resolve(conker, 'include/version.h'), 'utf8'));
+    for (const v of VERSION_IDS) {
+      for (const e of SCRIPT_OPCODE_ENUMS) {
+        const where = `${e.enumName} (${e.handler}, ${v})`;
+        expect(CLASSES[e.cls][e.kind], where).toBe(e.handler);
+        // the handler as the compiler of version v reads it (its #if VERSION blocks resolved)
+        const src = resolveVersionConditionals(readFileSync(resolve(conker, e.file), 'utf8'), macros, v, e.file);
+        const labels = opcodeLabels(src, e.handler);
+        const table = e.byVersion?.[v] ?? e.names;
+        const names = new Set(Object.values(table));
+        // every name is a case label (or an `opcode ==` test) of the handler's `switch (opcode)`
+        for (const n of names) expect(labels.includes(n), `${where}: ${n}`).toBe(true);
+        // the cases that stay numbers are the values without a name; no name is unknown to the enum
+        for (const l of labels) {
+          if (/^-?(0x[0-9a-f]+|\d+)$/i.test(l)) expect(table[Number(l)], `${where}: case ${l} has a name`).toBeUndefined();
+          else expect(names.has(l), `${where}: ${l}`).toBe(true);
+        }
+        for (const [x, n] of Object.entries(table)) expect(opcodeName(e.cls, e.kind, Number(x), v)).toBe(n);
       }
-      for (const [v, n] of Object.entries(e.names)) expect(opcodeName(e.cls, e.kind, Number(v))).toBe(n);
     }
     // no two enums for one handler
     expect(new Set(SCRIPT_OPCODE_ENUMS.map((e) => `${e.cls}:${e.kind}`)).size).toBe(SCRIPT_OPCODE_ENUMS.length);
+  });
+
+  it('names an opcode by the ROM version: misc query 20 is the spring value in US, the character count in EU', () => {
+    // src: include/conker/script.h:MiscQuery (#if VERSION == VERSION_EU) and src/game/Script/MiscCmd/misccmd.c:script_miscQuery
+    const misc = CLASSES.findIndex((c) => c.name === 'misc');
+    expect(opcodeName(misc, 'query', 20, 'us')).toBe('MISC_QUERY_SPRING_VALUE');
+    expect(opcodeName(misc, 'query', 22, 'us')).toBeUndefined();
+    expect(opcodeName(misc, 'query', 20, 'eu')).toBe('MISC_QUERY_CHARACTER_COUNT');
+    expect(opcodeName(misc, 'query', 22, 'eu')).toBe('MISC_QUERY_SPRING_VALUE');
+    expect(opcodeName(misc, 'query', 20, 'debug')).toBe('MISC_QUERY_SPRING_VALUE');
+    // a name whose value differs between versions is not in the one-value table
+    expect('MISC_QUERY_SPRING_VALUE' in SCRIPT_OP).toBe(false);
+    expect(SCRIPT_OP.MISC_QUERY_OBJECT_Y).toBe(19);
+    // the disassembly names the call by the version it is given: push #20; push #0xF000; call query
+    const code = be16(0x801b, 0, 0x8018, 20, 0x8018, 0xf000, 0xc019, 5, 0x001c);
+    const b = new Uint8Array([...be16(0, 0, 0x20 + code.length, 0, 0, 0, 0, 0x20, 0x20, 0x20, 0x20, 0, 0, 0, 0, 0), ...code]);
+    const call = (v: 'us' | 'eu') => disassemble(b, v).insns.find((i) => i.call)!.call!;
+    expect(call('us')).toMatchObject({ className: 'misc', opcode: 20, opcodeName: 'MISC_QUERY_SPRING_VALUE' });
+    expect(call('eu')).toMatchObject({ className: 'misc', opcode: 20, opcodeName: 'MISC_QUERY_CHARACTER_COUNT' });
   });
 
   it('reads a task table: title, fixups, start task and score', () => {
@@ -215,8 +241,6 @@ for (const v of ALL) {
  * the right sides of its `opcode == X` tests.
  */
 function opcodeLabels(src: string, fn: string): string[] {
-  // The enums are US numbers: drop what only EU compiles (an #if VERSION == VERSION_EU block, keeping its #else part)
-  src = src.replace(/^#if VERSION == VERSION_EU\n[\s\S]*?^(?:#else\n([\s\S]*?))?^#endif\n/gm, (_m, us?: string) => us ?? '');
   const start = new RegExp(`^s32 ${fn}\\([^)]*\\)\\s*\\{`, 'm').exec(src);
   if (!start) throw new Error(`${fn} not found`);
   const out: string[] = [];

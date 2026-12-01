@@ -10,6 +10,7 @@
 //              handler = gScriptOpHandlers[op]; every handler but CALL/RET jumps back to the loop
 // src: src/game/Math/RotateAroundY/rotatearoundy.c:gScriptOperandSlots (the operand-count table)
 
+import type { VersionId } from '../../core/versions.ts';
 import { SCRIPT_OPCODE_ENUMS } from '../../gen/scriptops.ts';
 
 /** gScriptOperandSlots: 1 + the number of operands, per opcode (31 opcodes; the rest of the 40 bytes are 0). */
@@ -115,14 +116,17 @@ export const CLASSES: { name: string; start?: string; end?: string; query?: stri
   { name: 'misc', start: 'script_initSpringValue', end: 'script_emptyMiscEnd', query: 'script_miscQuery', command: 'script_miscCommand' },
 ];
 
-const OPCODE_NAMES = new Map(SCRIPT_OPCODE_ENUMS.map((e) => [`${e.cls}:${e.kind}`, e.names]));
+const OPCODE_ENUMS = new Map(SCRIPT_OPCODE_ENUMS.map((e) => [`${e.cls}:${e.kind}`, e]));
 
 /**
- * The name of opcode `opcode` of the query or command handler of class `cls`, or undefined when it has none.
- * The names are the opcode enums of conker/include/conker/script.h (one per handler, src/gen/scriptops.ts).
+ * The name of opcode `opcode` of the query or command handler of class `cls` in ROM version `version`, or undefined
+ * when it has none. The names are the opcode enums of conker/include/conker/script.h (one per handler,
+ * src/gen/scriptops.ts), as the compiler of that version reads them: an enum can differ between versions under
+ * #if VERSION (MiscQuery: EU's query 20 counts actors, and its spring-value query is 22).
  */
-export function opcodeName(cls: number, kind: 'query' | 'command', opcode: number): string | undefined {
-  return OPCODE_NAMES.get(`${cls}:${kind}`)?.[opcode];
+export function opcodeName(cls: number, kind: 'query' | 'command', opcode: number, version: VersionId): string | undefined {
+  const e = OPCODE_ENUMS.get(`${cls}:${kind}`);
+  return (e?.byVersion?.[version] ?? e?.names)?.[opcode];
 }
 
 export interface Operand {
