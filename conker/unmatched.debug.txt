@@ -84,6 +84,7 @@ game/Level/GroundParticles/groundparticles
 game/Level/HeightCheck/heightcheck
 game/Level/LevelSetupBankEntrance/levelsetupbankentrance
 game/Level/LevelSetupHorrorIntro/levelsetuphorrorintro
+game/Level/LevelSetupLab/levelsetuplab
 game/Level/LevelSetupW3HauntedHouse/levelsetupw3hauntedhouse
 game/Model/ObjParts/objparts
 game/Particle/FootDust/footdust
