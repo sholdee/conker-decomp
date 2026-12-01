@@ -8,6 +8,7 @@ import { audioUcode } from './audio-ucode/index.ts';
 import { leftover, padding, raw } from './basic.ts';
 import { code, ucode } from './code/index.ts';
 import { cutscene } from './cutscene/index.ts';
+import { effecttextures } from './effecttextures/index.ts';
 import { camshake } from './camshake/index.ts';
 import { fixedfont } from './fixedfont/index.ts';
 import { font } from './font/index.ts';
@@ -56,6 +57,7 @@ export const FORMATS: FormatModule[] = [
   font as FormatModule,
   fixedfont as FormatModule,
   partsets as FormatModule,
+  effecttextures as FormatModule,
   contexttext as FormatModule,
   menutext as FormatModule,
   // scripts and the small data banks (07, 08, 0E, 10, 12, 14, 18, 19, 1B)

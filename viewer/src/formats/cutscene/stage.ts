@@ -50,6 +50,7 @@ import { readSections } from '../model/common.ts';
 import { gameTables } from '../model/runtime.ts';
 import { GameRandom } from '../../runtime/random.ts';
 import { addLevelCommands, levelChannel, levelCommandEvent, lowersBones, moveMouthForTicks, spawnLevel, type LevelState } from '../../runtime/jaw.ts';
+import { stageEffects, type StageEffect } from './effects.ts';
 
 /** One stretch of an actor's animation, from an animation event to the next one of its track. */
 export interface StageAnim {
@@ -294,6 +295,8 @@ export interface CutsceneStage {
   world: StageWorld;
   actors: StageActor[];
   objects: StageObject[];
+  /** The events that spawn effects (effects.ts), in time order. */
+  effects: StageEffect[];
   /** Command 0x3B: gLetterbox points at the track's unk28 (percent) from `start` to `end`. */
   letterbox: { track: number; start: number; end: number }[];
   /** Asset ids the stage links (models, tables). */
@@ -997,6 +1000,7 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
     world,
     actors,
     objects,
+    effects: stageEffects(file, timeline),
     letterbox: letterbox.sort((a, b) => a.start - b.start),
     links: [...links].map(([id, rel]) => ({ id, rel })),
     notes,

@@ -26,6 +26,7 @@ export const US_SYMBOLS = {
   gTintPresetAmps: 0x800A2CEC,
   gTintPresetTargets: 0x800A2D04,
   gRandomState: 0x800885B0,
+  gEffectTextures: 0x80090B60,
   gSkyTextureSets: 0x800891BC,
   gLevelAssetLists: 0x80082B20,
   gGroupedObjectDefaults: 0x800A26C0,

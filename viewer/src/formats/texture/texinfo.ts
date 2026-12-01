@@ -266,7 +266,7 @@ function plainInfo(fmt: number, siz: number, w: number, h: number, frames = 1, t
 }
 
 /** TextureDesc/Texture/HudSprite fmt (0-5) and siz as an info; fmt 5 is the colour image plus a 4-bit tile. */
-function tableInfo(fmt: number, siz: number, w: number, h: number, frames: number): TexInfo | undefined {
+export function tableInfo(fmt: number, siz: number, w: number, h: number, frames: number): TexInfo | undefined {
   if (fmt === 5) return siz === SIZ.b16 ? { ...plainInfo(FMT.RGBA, SIZ.b16, w, h, frames), layout: 'colour+i4' } : undefined;
   if (!validFormat(fmt, siz) || fmt === FMT.YUV) return undefined;
   return plainInfo(fmt, siz, w, h, frames);

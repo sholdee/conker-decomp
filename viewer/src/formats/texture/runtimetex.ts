@@ -25,6 +25,7 @@ import { isAnyEyeCodeChoice } from '../../runtime/face.ts';
 import { TEXTURE_TABLES_US, textureWord, type GameTables } from '../../runtime/tables.ts';
 import type { VersionId } from '../../core/versions.ts';
 import { codeTextureId } from './codetex.ts';
+import { US_SYMBOLS } from '../../gen/symbols.us.ts';
 import { withoutTexels } from '../../n64/texprovider.ts';
 
 /** The model formats whose decoded value carries a display-list run and its run-time slots. */
@@ -244,7 +245,7 @@ export interface CodeBind {
 }
 
 /** US address of gEffectTextures[207] (TextureDesc, 12 bytes each) in texturetables.c (conker.us.map). */
-const EFFECT_TEXTURES_US = 0x80090b60;
+const EFFECT_TEXTURES_US = US_SYMBOLS.gEffectTextures;
 
 /**
  * Bank 9 models whose segments the HUD and text code bind. The texture ids go through codeTextureId or are read
