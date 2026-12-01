@@ -167,7 +167,6 @@ game/Hud/HudOverlay/hudoverlay:hud_drawStartupScene
 game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
 game/Hud/PlayerOverlay/playeroverlay:hud_drawClock
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
-game/Level/LevelSetupBarnInside/levelsetupbarninside:func_debug_1500EA10
 game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
 game/Lighting/AmbientZone/ambientzone:func_1515F2B8
 game/Lighting/AmbientZone/ambientzone:func_1515FB94
@@ -360,7 +359,6 @@ game/Hud/HudOverlay/hudoverlay:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
 game/Level/LevelHookUBend/levelhookubend:.data
 game/Level/LevelModels/levelmodels:.data
-game/Level/LevelSetupBarnInside/levelsetupbarninside:.data
 game/Level/LevelSetupReset/levelsetupreset:.data
 game/Level/ObjectTables/objecttables:.data
 game/Level/SpawnTable/spawntable:.data
