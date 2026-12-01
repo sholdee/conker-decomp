@@ -21,13 +21,16 @@ struct Queue *gEffectQueue; /* the effect FIFO queue (allocated by effect_allocQ
  */
 s32 particle_getDustSidePos(Vec3f *pos, Actor *actor, CollisionHit *ground, u8 side) {
     Vec3f probe;
+#if VERSION >= VERSION_US
     const Vec3f *offset;
     MtxF *bone;
+#endif
 
     if ((side != 1) && (side != 2)) {
         return 0;
     }
 
+#if VERSION >= VERSION_US
     if (side == 1) {
         offset = &gDustSide1Offset;
     } else {
@@ -41,6 +44,10 @@ s32 particle_getDustSidePos(Vec3f *pos, Actor *actor, CollisionHit *ground, u8 s
     }
 
     math_transformOffset(offset, pos, bone);
+#else
+    /* debug: side 1's offset and bone for both sides */
+    math_transformOffset(&gDustSide1Offset, pos, &actor->ob_matrix_ptr[40]);
+#endif
     if (ground == NULL) {
         return 1;
     }

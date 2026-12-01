@@ -4,6 +4,7 @@
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/particle.h"
+#include "version.h"
 
 /* Emission point offsets in the bone space of side 2 (bone 25) and side 1 (bone 32). */
 static const Vec3f gSpraySide2Offset = { -19.0f, 0.0f, 25.0f };
@@ -30,11 +31,15 @@ s32 particle_getSpraySidePos(Vec3f *pos, Actor *actor, CollisionHit *ground, u8 
         offset = &gSpraySide2Offset;
     }
 
+#if VERSION >= VERSION_US
     if (side == 1) {
         bone = &actor->ob_matrix_ptr[32];
     } else {
         bone = &actor->ob_matrix_ptr[25];
     }
+#else
+    bone = &actor->ob_matrix_ptr[32]; /* debug: the same bone for both sides */
+#endif
 
     math_transformOffset(offset, pos, bone);
     if (ground == NULL) {

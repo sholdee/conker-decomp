@@ -123,8 +123,23 @@ void particle_broadcastToActorEmitters(s32 event, u8 eventType) {
 
 /* Message handler of the actor emitter process (type 0x21): message 0x49 names an actor; the emitter dies with it. */
 void particle_onActorEmitterMsg(ActorEmitterProcess *self, ActorRef *other, u8 eventType) {
+#if VERSION >= VERSION_US
     effect_handleOwnerActorEvent((s32)other, eventType, &self->params.owner, &self->params.ownerId, self);
     if (eventType == MSG_49) {
+#else
+    /* debug: the owner swap of effect_handleOwnerActorEvent, written out */
+    if (eventType == MSG_2D) {
+        Actor *actorA = ((ActorSwapMsg *)other)->actorA;
+
+        if (actorA == self->params.owner) {
+            self->params.owner = ((ActorSwapMsg *)other)->actorB;
+            self->params.ownerId = ((ActorSwapMsg *)other)->idB;
+        } else if (self->params.owner == ((ActorSwapMsg *)other)->actorB) {
+            self->params.owner = actorA;
+            self->params.ownerId = ((ActorSwapMsg *)other)->idA;
+        }
+    } else if (eventType == MSG_49) {
+#endif
         Actor *selfActor = self->params.owner;
         Actor *otherActor = other->actor;
         u8 selfTag = self->params.ownerId;

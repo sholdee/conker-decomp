@@ -96,7 +96,9 @@ void particle_updateModelParticle(ModelParticle *particle) {
     u8 dead;
 
     dead = FALSE;
+#if VERSION >= VERSION_US
     particle->flags &= ~0x200000;
+#endif
     if ((particle->flags & 0x10) && (particle->hitFlags & 0x18)) {
         result = gModelParticleSquashFuncs[particle->squashFn](particle);
         if (result == 0) {
@@ -132,7 +134,11 @@ void particle_updateModelParticle(ModelParticle *particle) {
         }
     }
 
+#if VERSION >= VERSION_US
     if (!dead && !(particle->flags & 0x80000)) {
+#else
+    if (!dead && !particle->holdMatrix) {
+#endif
         dead = math_isInWorldBounds(&particle->pos) == 0;
     }
 
@@ -273,14 +279,22 @@ void particle_freeModelParticleDefault(ModelParticle *particle) {
 
 /* Free the light buffers particle_newModelParticleWithFloor allocated into link.handles[0..gScreenLayout] and link.sharedHandle. */
 void particle_freeModelParticleLights(ModelParticle *particle) {
+#if VERSION >= VERSION_US
     s32 i;
+#endif
 
     // matching: the (s32) round-trips make IDO copy the buffer pointer through an int temp
+#if VERSION >= VERSION_US
     for (i = 0; i <= gScreenLayout; i++) {
         if (particle->link.handles[i] != NULL) {
             heap_setTag((void *)(s32)particle->link.handles[i], 4);
         }
     }
+#else
+    if (particle->link.handles[0] != NULL) {
+        heap_setTag((void *)(s32)particle->link.handles[0], 4);
+    }
+#endif
 
     if (particle->link.sharedHandle != NULL) {
         heap_setTag((void *)(s32)particle->link.sharedHandle, 4);
@@ -693,17 +707,25 @@ void particle_onModelParticleEvent(ModelParticle *particle, void *data, u8 event
 }
 
 /* Load model `model` (gParticleModelIds table, bank 9) into the node and prepare it; returns FALSE if the load fails. */
+#if VERSION >= VERSION_US
 s32 particle_loadModel(s32 model, ParticleNode *node, ModelParticle *particle) {
+#else
+void particle_loadModel(s32 model, ParticleNode *node, ModelParticle *particle) {
+#endif
     u32 out1;
     s32 out2;
 
     node->resource = rom_loadPathTable(&out1, 0, &out2, 2, 9, gParticleModelIds[model]);
+#if VERSION >= VERSION_US
     if (node->resource == NULL) {
         return FALSE;
     }
+#endif
     texture_resolveDl(*node->resource, 0, 1, 0x3E, &gParticleModelTextures[model]);
     effect_relocateDisplayList(*node->resource, (s32)node->resource);
+#if VERSION >= VERSION_US
     return TRUE;
+#endif
 }
 
 /* Matrix handler: rotation scaled by size only, and translation. */
@@ -798,7 +820,11 @@ s32 particle_floorStop(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHe
 
 /* Matrix handler for particles attached to their owner: use the owner's float matrix number data[0]
  * (as is when gBoneMatricesFlushed is set, else converted to fixed point). Returns -1 if the owner is gone. */
+#if VERSION >= VERSION_US
 s32 particle_buildOwnerMatrix(Mtx *mtx, ModelParticle *particle) {
+#else
+s32 particle_buildOwnerMatrix(Mtx *mtx, ModelParticle *particle, s32 arg2) {
+#endif
     Actor *owner;
     MtxF *ownerMtxs;
     MtxF mf;
@@ -807,15 +833,22 @@ s32 particle_buildOwnerMatrix(Mtx *mtx, ModelParticle *particle) {
     owner = particle->owner;
     if (owner == NULL || owner->type == ACTOR_TYPE_NONE || owner->character_type == 0xFF ||
         owner->unique_id != particle->ownerId) {
+#if VERSION >= VERSION_US
         return -1;
+#else
+        effect_destroyObject(&particle->header);
+        return 0;
+#endif
     }
     ownerMtxs = owner->ob_matrix_ptr;
     if (ownerMtxs == NULL) {
         return 0;
     }
+#if VERSION >= VERSION_US
     if ((owner->cullMask & 0xF) == 0xF) {
         return 0;
     }
+#endif
     if (gBoneMatricesFlushed) {
         memcpy(mtx, ownerMtxs[MODEL_PARTICLE_DATA(particle)[0]], sizeof(mf));
         return 1;
