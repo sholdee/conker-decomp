@@ -20,6 +20,7 @@ u8 gTintTargetOverrides[4][3];  // override target level ([0] != 0: use it for t
 #include "conker/rom.h"
 #include "conker/texture.h"
 #include "conker/view.h"
+#include "version.h"
 
 /* Tint presets, chosen per level by level_initTintWaves: an entry's three indices pick the phase step,
  * amplitude and target level rows. */
@@ -105,6 +106,13 @@ Gfx *texture_setTintColors(Gfx *gfx, s32 primAlpha, s32 envAlpha, s32 slot) {
 
 #define GFX_OPCODE(gfx) (*(s8 *)(gfx))
 
+/* Bytes of texture_resolveDl's seen-texture bit table (one bit per texture id; debug's is larger). */
+#if VERSION >= VERSION_US
+#define USED_SIZE 971
+#else
+#define USED_SIZE 977
+#endif
+
 /*
  * Resolves the texture references in a display list: each G_SETTIMG whose image address is a texture
  * index (segment 0) is replaced with the loaded texture's address via texture_getAddress, offset to its
@@ -127,7 +135,7 @@ s32 texture_resolveDl(Gfx *dl, s32 strict, u32 countUse, s32 lifetime, s16 **use
     s32 bit;
     s32 j;
     Gfx *gfx;
-    u8 used[971];
+    u8 used[USED_SIZE];
 
     // matching: these dead statements lower the register priority of dl/usedOut so IDO keeps them on the stack
     if (1) {}
@@ -135,7 +143,7 @@ s32 texture_resolveDl(Gfx *dl, s32 strict, u32 countUse, s32 lifetime, s16 **use
     if (&usedOut == NULL) {}
     failed = 0;
     if (usedOut != NULL) {
-        for (i = 0; i < 971; i++) {
+        for (i = 0; i < USED_SIZE; i++) {
             used[i] = 0;
         }
         count = 0;
@@ -176,7 +184,11 @@ s32 texture_resolveDl(Gfx *dl, s32 strict, u32 countUse, s32 lifetime, s16 **use
         }
     }
     if (usedOut != NULL) {
+#if VERSION >= VERSION_US
         list = allocate_memory((count + 1) << 1, 1, 0, 2);
+#else
+        list = allocate_memory((count + 1) << 1, 1, 0, 0);
+#endif
         *usedOut = list;
         if (list != NULL) {
             *list++ = count;
