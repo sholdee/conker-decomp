@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "effects.h"
 #include <math.h>
 #include "conker/blood.h"
@@ -38,7 +39,11 @@ s32 effect_spawnPitchYawSplash(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 or
 }
 
 /* Spawns an impact effect at joint 6 of actor, styled by the profile of other. */
+#if VERSION >= VERSION_US
 void effect_spawnJointImpact(Actor *actor, Actor *other) {
+#else
+void effect_spawnJointImpact(Actor *actor) {
+#endif
     SplashSpraySpec impact;
     u8 shade;
     CollisionHit ground;
@@ -232,7 +237,11 @@ struct JointEmitterTask {
 };
 
 /* Starts an emitter task on actor (lifetime 300 when -1), first telling older ones on it to end. */
+#if VERSION >= VERSION_US
 JointEmitterTask *effect_startJointEmitterTask(Actor *actor, Actor *other, s16 lifetime, u8 owner, s32 list) {
+#else
+JointEmitterTask *effect_startJointEmitterTask(Actor *actor, s16 lifetime, u8 owner, s32 list) {
+#endif
     JointEmitterTask *task;
     JointEmitter emitter;
     s32 profile;

@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * Subsystem "prop": prototypes of the non-static functions and declarations of the globals
@@ -93,7 +94,11 @@ void prop_spawnDeathBurst(Actor *obj);
 struct Piece; /* game/Prop/Scenery/scenery.c */
 struct ModelParticle; /* effects.h */
 s32 prop_burstPieceOnFloor(struct ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight);
+#if VERSION >= VERSION_US
 void prop_scatterPieces(Vec3f *origin, void *floor, s32 id, u8 lit, u8 owner, s32 list);
+#else
+void prop_scatterPieces(Vec3f *origin, void *floor, u8 owner, s32 list);
+#endif
 s32 prop_onPieceFloorHit(struct Piece *piece, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface);
 
 /* game/Prop/Pendulum/pendulum.c */

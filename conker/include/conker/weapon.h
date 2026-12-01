@@ -189,11 +189,19 @@ extern const Vec3f gBulletMuzzleOffsets[3];
 typedef void (*TrailHitCallback)(Vec3f *pos, s32 index);
 extern TrailHitCallback gProjectileHitCallback;
 void weapon_queueShotSound(Actor *obj, Vec3f *pos, Vec3f *dir, s32 soundId, f32 distance);
+#if VERSION >= VERSION_US
 WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f *altOrigin, Vec3f *altDirection,
                                u8 altNormalized, RayHit *knownHit, f32 speed, f32 distScale, f32 width,
                                f32 driftSpeed, f32 defaultRemaining, u8 alpha, Actor *owner, u8 castRay, u8 collide, u8 hitModels,
                                u8 soundChance, u8 hitCallback, u8 expireHandler, s8 handlerIndex, s32 hitFlags,
                                f32 dt, u8 viewportMask, s8 filter, s32 extraSize, u8 fxOwner, s32 fxList);
+#else
+WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f *altOrigin, Vec3f *altDirection,
+                               RayHit *knownHit, f32 speed, f32 distScale, f32 width,
+                               f32 driftSpeed, f32 defaultRemaining, u8 alpha, Actor *owner, u8 castRay, u8 collide, u8 hitModels,
+                               u8 soundChance, u8 hitCallback, u8 expireHandler, s8 handlerIndex, s32 hitFlags,
+                               f32 dt, u8 viewportMask, s8 filter, s32 extraSize, u8 fxOwner, s32 fxList);
+#endif
 s8 weapon_updateProjectile(WeaponProjectile *trail);
 Vtx *weapon_buildProjectileTail(WeaponProjectile *trail, s16 index);
 s32 weapon_isOtherLiveObject(Actor *obj, Actor *self);
@@ -235,8 +243,12 @@ extern const Vec3f gSegmentShotBeamEnd;
 extern const Vec3f gSegmentShotEnd;
 
 /* game/Weapon/JointShot/jointshot.c */
+#if VERSION >= VERSION_US
 WeaponProjectile *weapon_fireJointShot(Actor *obj, u8 side, u8 jointAim, ModelAttachment *attachment, s16 node, u8 fxOwner,
                                s32 fxList);
+#else
+WeaponProjectile *weapon_fireJointShot(Actor *obj, u8 side, u8 jointAim, ModelAttachment *attachment, u8 fxOwner, s32 fxList);
+#endif
 void weapon_getSide0JointPos(Actor *obj, s16 unused, Vec3f *out);
 void weapon_getSide1JointPos(Actor *obj, s16 unused, Vec3f *out);
 void weapon_getJointPos(Actor *obj, Vec3f *out, u8 side);

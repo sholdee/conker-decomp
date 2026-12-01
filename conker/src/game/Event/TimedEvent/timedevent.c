@@ -1548,12 +1548,18 @@ void event_spawnLargeQuadEdgeParticles(void) {
         depth = width;
         x = width;
         z = depth;
+#if VERSION >= VERSION_US
         height = gCurrentActor->floorY;
+#endif
         for (i = 0; i < 4; i++) {
             y = 0.0f;
             math_transformPoint(*gCurrentActor->ob_matrix_ptr, x, 0.0f, z, &x, &y, &z);
             vertices[i][0] = x;
+#if VERSION >= VERSION_US
             vertices[i][1] = height;
+#else
+            vertices[i][1] = y;
+#endif
             vertices[i][2] = z;
             effect_spawnFadeBurst(x, y, z, 30, 20, 7, 0.13f, 0.1f);
             if (i == 0) {
@@ -1589,14 +1595,20 @@ void event_spawnSmallQuadEdgeParticles(void) {
     if (gCurrentActor->ob_matrix_ptr != NULL) {
         halfX = 100.0f;
         halfZ = 100.0f;
+#if VERSION >= VERSION_US
         height = gCurrentActor->floorY;
+#endif
         x = halfX;
         z = halfX;
         for (i = 0; i < 4; i++) {
             y = 0.0f;
             math_transformPoint(*gCurrentActor->ob_matrix_ptr, x, y, z, &x, &y, &z);
             verts[i][0] = x;
+#if VERSION >= VERSION_US
             verts[i][1] = height;
+#else
+            verts[i][1] = y;
+#endif
             verts[i][2] = z;
             if (i == 0) {
                 z = halfX;
@@ -2090,7 +2102,11 @@ void event_spawnBone12Flame(s32 cmd) {
     descriptor.emit.spread = 45.0f;
     descriptor.emit.gravityMin = -0.65500003f;
     descriptor.emit.gravityRange = 0.30800003f;
+#if VERSION >= VERSION_US
     flamethrower_spawnFlame(0, &descriptor, 0xFF, 0);
+#else
+    flamethrower_spawnFlame(&descriptor, 0, 0xFF, 0);
+#endif
 }
 
 void event_stopFlamethrowerJets(s32 cmd) {
@@ -2189,7 +2205,11 @@ void event_spawnBone13Flame(s32 cmd) {
     descriptor.emit.gravityRange = 0.44300002f;
     descriptor.emit.fadeStart = 15;
     descriptor.emit.fadeRate = 17;
+#if VERSION >= VERSION_US
     flamethrower_spawnFlame(0, &descriptor, 0xFF, 0);
+#else
+    flamethrower_spawnFlame(&descriptor, 0, 0xFF, 0);
+#endif
 }
 
 void event_callEmptyActorEventHook(s32 cmd) {
@@ -2212,7 +2232,11 @@ void event_fireJointShot(s32 cmd) {
     if (screen_getPlayer0MatrixPhysics() != 0) {
         weapon_fireJointShotProjectile(gCurrentActor, cmd - 0x13, 0xFF, 0);
     } else {
+#if VERSION >= VERSION_US
         weapon_fireJointShot(gCurrentActor, cmd - 0x13, 0, 0, -1, 0xFF, 0);
+#else
+        weapon_fireJointShot(gCurrentActor, cmd - 0x13, 0, 0, 0xFF, 0);
+#endif
     }
 }
 
@@ -2301,8 +2325,13 @@ void event_spawnImpactRing(s32 cmd) {
 }
 
 void event_spawnJointImpact(s32 cmd) {
+#if VERSION >= VERSION_US
     effect_spawnJointImpact(gCurrentActor, 0);
     effect_startJointEmitterTask(gCurrentActor, 0, 0x3E8, 0xFF, 0);
+#else
+    effect_spawnJointImpact(gCurrentActor);
+    effect_startJointEmitterTask(gCurrentActor, 0x3E8, 0xFF, 0);
+#endif
 }
 
 void event_spawnBloodGroundBurst(s32 cmd) {
@@ -2435,9 +2464,11 @@ void event_fireTankGun(s32 cmd) {
     if (gCurrentActor->ob_matrix_ptr == NULL) {
         return;
     }
+#if VERSION >= VERSION_US
     if ((gCurrentActor->cullMask & 0xF) == 0xF) {
         return;
     }
+#endif
     localPos = gTankMuzzleStart;
     endPos = gTankMuzzleEnd;
     randoms.width = (math_randomFloat() * 30.0f) + 40.0f;
@@ -2445,10 +2476,17 @@ void event_fireTankGun(s32 cmd) {
     srcs[0] = &localPos;
     dsts[0] = &worldPos;
     math_transformOffsets(srcs, dsts, &gCurrentActor->ob_matrix_ptr[4], 1);
+#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(gCurrentActor, 4, &localPos, &endPos, &randoms,
                   (math_random() % 5U) + 5, (math_random() % 56U) + 200,
                   (math_randomFloat() * 510.0f) + 1296.0f,
                   &worldPos, 0xFF, 0, -1, 0xFF, 1);
+#else
+    effect_spawnBoneBeamParticle(gCurrentActor, 4, &localPos, &endPos, NULL, &randoms,
+                  (math_random() % 5U) + 5, (math_random() % 56U) + 200,
+                  (math_randomFloat() * 510.0f) + 1296.0f,
+                  &worldPos, 0xFF, 0, 0xFF, 1);
+#endif
     weapon_spawnShortLight(&worldPos, 0xFF, 1);
 }
 
@@ -2482,7 +2520,11 @@ void event_fireLauncher(s32 cmd) {
 }
 
 void event_runLauncherMuzzle(s32 cmd) {
+#if VERSION >= VERSION_US
     weapon_runLauncherMuzzle(gCurrentActor, 0xFF, 1, 0, 0);
+#else
+    weapon_runLauncherMuzzle(gCurrentActor, 0xFF, 1, 0);
+#endif
 }
 
 void event_fireBonePointProjectile(s32 cmd) {
@@ -2490,7 +2532,11 @@ void event_fireBonePointProjectile(s32 cmd) {
 }
 
 void event_spawnBonePointShotFx(s32 cmd) {
+#if VERSION >= VERSION_US
     effect_spawnBonePointShotFx(gCurrentActor, 0xFF, 1, 0, 0);
+#else
+    effect_spawnBonePointShotFx(gCurrentActor, 0xFF, 1, 0);
+#endif
 }
 
 void event_spawnBone9Flame(s32 cmd) {
@@ -2522,7 +2568,11 @@ void event_spawnBone9Flame(s32 cmd) {
     descriptor.seed.texScale = 9.07f;
     descriptor.seed.updateFn = -1;
     descriptor.kind = 15;
+#if VERSION >= VERSION_US
     descriptor.flags = 17;
+#else
+    descriptor.flags = 1;
+#endif
     descriptor.red = 60;
     descriptor.green = 255;
     descriptor.blue = 235;
@@ -2585,7 +2635,11 @@ void event_spawnBone9Flame(s32 cmd) {
     descriptor.emit.gravityRange = 0.37600002f;
     descriptor.emit.fadeStart = 10;
     descriptor.emit.fadeRate = 25;
+#if VERSION >= VERSION_US
     flamethrower_spawnFlame(0, &descriptor, 0xFF, 0);
+#else
+    flamethrower_spawnFlame(&descriptor, 0, 0xFF, 0);
+#endif
 }
 
 void event_stopFlames(s32 cmd) {
@@ -2603,7 +2657,11 @@ void event_spawnImpactBlast(u8 variant) {
     pos.z = obj->zpos;
 
     owner = obj->owner ? &movement_obj[obj->owner - 1] : obj;
+#if VERSION >= VERSION_US
     effect_spawnImpactBlast(owner, obj, &pos, variant, 0, 0xFF, 0);
+#else
+    effect_spawnImpactBlast(owner, obj, &pos, variant, 0xFF, 0);
+#endif
 }
 
 void event_spawnImpactBlast1(s32 cmd) {
@@ -2624,19 +2682,28 @@ void event_spawnBone1BeamFlash(s32 cmd) {
         return;
     }
 
+#if VERSION >= VERSION_US
     if ((gCurrentActor->cullMask & 0xF) == 0xF) {
         return;
     }
+#endif
 
     fx.randoms.width = (math_randomFloat() * 101.0f) + 151.0f;
     fx.randoms.height = (math_randomFloat() * 4.0f) + 4.0f;
 
     math_transformOffset(&fx.localPos, &fx.worldPos, &gCurrentActor->ob_matrix_ptr[1]);
 
+#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(gCurrentActor, 1, &fx.localPos, &fx.vec78, &fx.randoms,
                   (math_random() % 6U) + 5, (math_random() % 156U) + 100,
                   (math_randomFloat() * 2496.0f) + 3496.0f,
                   &fx.worldPos, 0xFF, 0, -1, 0xFF, 0);
+#else
+    effect_spawnBoneBeamParticle(gCurrentActor, 1, &fx.localPos, &fx.vec78, NULL, &fx.randoms,
+                  (math_random() % 6U) + 5, (math_random() % 156U) + 100,
+                  (math_randomFloat() * 2496.0f) + 3496.0f,
+                  &fx.worldPos, 0xFF, 0, 0xFF, 0);
+#endif
 
     fx.header.flags = 3;
     fx.header.update = -1;
@@ -2661,19 +2728,28 @@ void event_spawnBoneBeamFlashRumble(cmd)
         return;
     }
 
+#if VERSION >= VERSION_US
     if ((gCurrentActor->cullMask & 0xF) == 0xF) {
         return;
     }
+#endif
 
     fx.randoms.width = (math_randomFloat() * 180.0f) + 150.0f;
     fx.randoms.height = math_randomFloat() * 2.0f + 2.5f;
 
     math_transformOffset(&fx.localPos, &fx.worldPos, &gCurrentActor->ob_matrix_ptr[cmd ? 1 : 2]);
 
+#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(gCurrentActor, cmd ? 1 : 2, &fx.localPos, &fx.vec78, &fx.randoms,
                   (math_random() % 5U) + 5, (math_random() % 156U) + 100,
                   (math_randomFloat() * 4000.0f) + 4000.0f,
                   &fx.worldPos, 0xFF, 0, -1, 0xFF, 0);
+#else
+    effect_spawnBoneBeamParticle(gCurrentActor, cmd ? 1 : 2, &fx.localPos, &fx.vec78, NULL, &fx.randoms,
+                  (math_random() % 5U) + 5, (math_random() % 156U) + 100,
+                  (math_randomFloat() * 4000.0f) + 4000.0f,
+                  &fx.worldPos, 0xFF, 0, 0xFF, 0);
+#endif
 
     fx.header.flags = 3;
     fx.header.update = -1;
@@ -3200,7 +3276,9 @@ void event_attachTargetToBoneAndSetState(void) {
     obj->basemtx = bone;
     obj->unk101 = 4;
     obj->stunned = 0;
+#if VERSION >= VERSION_US
     obj->imune = 0xFF;
+#endif
     obj->scriptCmd = NULL;
     obj->bodyRadius = 0;
     obj->bodyHeight = 0;
@@ -4121,7 +4199,11 @@ void func_15074C00(Actor *self, Actor *other, u8 *result) {
         hit.pos.x = gHitPointX;
         hit.pos.y = gHitPointY;
         hit.pos.z = gHitPointZ;
+#if VERSION >= VERSION_US
         prop_scatterPieces(&hit.pos, &hit.ground, 22, 1, 0xFF, 0);
+#else
+        prop_scatterPieces(&hit.pos, &hit.ground, 0xFF, 0);
+#endif
     }
 }
 

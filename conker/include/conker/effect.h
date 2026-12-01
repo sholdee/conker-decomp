@@ -702,9 +702,15 @@ void effect_turnBeamsOff(void);
 /* game/Effects/ProjectilePuffs/projectilepuffs.c */
 typedef struct TrailPuff TrailPuff;
 typedef struct ProjectileParticle ProjectileParticle;
+#if VERSION >= VERSION_US
 void effect_spawnProjectile(Vec3f *pos, Vec3f *aim, Vec3f *altOrigin, Vec3f *target, u8 targetIsDir, RayHit *knownHit, f32 speed, f32 distScale,
                    f32 defaultRemaining, Actor *owner, u8 castRay, u8 endFlash, u8 collide, u8 hitModels, s32 arg14, s8 filter, s32 sound,
                    u8 recast, u8 fxOwner, s32 fxList);
+#else
+void effect_spawnProjectile(Vec3f *pos, Vec3f *aim, Vec3f *altOrigin, Vec3f *target, RayHit *knownHit, f32 speed, f32 distScale,
+                   f32 defaultRemaining, Actor *owner, u8 castRay, u8 endFlash, u8 collide, u8 hitModels, s32 arg14, s8 filter,
+                   u8 fxOwner, s32 fxList);
+#endif
 s8 effect_updateProjectile(ProjectileParticle *obj);
 s32 effect_updateTrailPuff(TrailPuff *obj);
 void effect_buildTrailPuffQuad(TrailPuff *obj, s16 viewport);
@@ -782,7 +788,11 @@ extern u8 D_80088B90;
 extern const Vec3f D_800A1FB0;
 extern const Vec3f D_800A1FBC;
 struct WeaponProjectile *effect_fireBonePointProjectile(Actor *obj, u8 arg1, s32 arg2);
+#if VERSION >= VERSION_US
 void effect_spawnBonePointShotFx(Actor *obj, u8 arg1, s32 arg2, Vec3f *outPosition, Vec3f *outOrigin);
+#else
+void effect_spawnBonePointShotFx(Actor *obj, u8 arg1, s32 arg2, Vec3f *outPosition);
+#endif
 void effect_spawnBonePointBeam(Actor *obj, Vec3f *position, u8 arg2, s32 arg3);
 void effect_getBonePointPos(Actor *obj, s16 arg1, Vec3f *out);
 void effect_spawnActorRumble(Actor *obj);
@@ -827,7 +837,11 @@ struct SoundRecord;
 s32 effect_nullSoundCallback(struct SoundRecord *record, s32 *active, u32 *volume, s32 *pan, s32 *cents, s32 *mix, u16 *sound);
 
 /* game/Effects/ImpactSplash/impactsplash.c */
+#if VERSION >= VERSION_US
 void effect_spawnImpactBlast(Actor *owner, Actor *obj, Vec3f *pos, u8 variant, s32 arg4, u8 fxOwner, s32 fxList);
+#else
+void effect_spawnImpactBlast(Actor *owner, Actor *obj, Vec3f *pos, u8 variant, u8 fxOwner, s32 fxList);
+#endif
 
 /* game/Effects/DebrisEffect/debriseffect.c */
 void effect_spawnBodyPartsBurst(Actor *obj, u8 owner, s32 list);
@@ -1630,9 +1644,17 @@ typedef struct JointEmitterTask JointEmitterTask;
 typedef struct JointEmitterParticle JointEmitterParticle;
 s32 effect_spawnPitchYawSplash(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 pitch, s16 yaw, f32 radius,
                   s32 argB, s32 argC, void *data, u8 owner);
+#if VERSION >= VERSION_US
 void effect_spawnJointImpact(Actor *actor, Actor *other);
+#else
+void effect_spawnJointImpact(Actor *actor);
+#endif
 void effect_spawnLandingBurst(Actor *actor, u8 owner, s32 list);
+#if VERSION >= VERSION_US
 JointEmitterTask *effect_startJointEmitterTask(Actor *actor, Actor *other, s16 lifetime, u8 owner, s32 list);
+#else
+JointEmitterTask *effect_startJointEmitterTask(Actor *actor, s16 lifetime, u8 owner, s32 list);
+#endif
 void effect_updateJointEmitterTask(JointEmitterTask *task);
 s32 effect_moveReleasedParticle(JointEmitterParticle *particle);
 s32 effect_fadeLandingParticleByLife(JointEmitterParticle *particle);

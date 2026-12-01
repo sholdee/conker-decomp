@@ -80,11 +80,19 @@ TrailHitCallback gProjectileHitCallback;
  * sets up its path and runs its first update of dt. Returns NULL if it could not be placed or
  * if that first update already ended it.
  */
+#if VERSION >= VERSION_US
 WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f *altOrigin, Vec3f *altDirection,
                                u8 altNormalized, RayHit *knownHit, f32 speed, f32 distScale, f32 width,
                                f32 driftSpeed, f32 defaultRemaining, u8 alpha, Actor *owner, u8 castRay, u8 collide, u8 hitModels,
                                u8 soundChance, u8 hitCallback, u8 expireHandler, s8 handlerIndex, s32 hitFlags,
                                f32 dt, u8 viewportMask, s8 filter, s32 extraSize, u8 fxOwner, s32 fxList) {
+#else
+WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f *altOrigin, Vec3f *altDirection,
+                               RayHit *knownHit, f32 speed, f32 distScale, f32 width,
+                               f32 driftSpeed, f32 defaultRemaining, u8 alpha, Actor *owner, u8 castRay, u8 collide, u8 hitModels,
+                               u8 soundChance, u8 hitCallback, u8 expireHandler, s8 handlerIndex, s32 hitFlags,
+                               f32 dt, u8 viewportMask, s8 filter, s32 extraSize, u8 fxOwner, s32 fxList) {
+#endif
     WeaponProjectile *result;
     ParticleDef spawn;
     WeaponProjectileState ext;
@@ -1020,10 +1028,17 @@ void particle_updateWobbleStream(ProjectileStreamEffect *actor) {
             math_dirFromAngles(x, y, 5.0f, &direction);
             randomX = math_randomFloat();
             randomY = math_randomFloat();
+#if VERSION >= VERSION_US
             weapon_spawnProjectile(&emission->stream.position, &direction, 0, NULL, 0, 0, emission->speed, emission->distScale,
                           randomX * 40.0f + 55.0f, randomY * 300.0f + 250.0f, emission->defaultRemaining,
                           math_random() % 56U + 200, NULL, 0, 0, 0, 0, 0, 0, -1, 0, time, 255, -1, 0,
                           actor->base.header.owner, actor->base.header.kind);
+#else
+            weapon_spawnProjectile(&emission->stream.position, &direction, 0, NULL, 0, emission->speed, emission->distScale,
+                          randomX * 40.0f + 55.0f, randomY * 300.0f + 250.0f, emission->defaultRemaining,
+                          math_random() % 56U + 200, NULL, 0, 0, 0, 0, 0, 0, -1, 0, time, 255, -1, 0,
+                          actor->base.header.owner, actor->base.header.kind);
+#endif
             phaseX += phaseStepX;
             phaseY += phaseStepY;
             time -= timeStep;

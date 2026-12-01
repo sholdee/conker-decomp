@@ -375,7 +375,7 @@ typedef struct ParticleSpawn {
     /* 0x6B */ u8 pad6B;
     /* 0x6C */ struct Actor *owner;
     /* 0x70 */ u8 ownerId;
-    /* 0x71 */ u8 pad71;
+    /* 0x71 */ u8 unk71; /* debug spawners and particle_newModelParticleWithFloor set it to 0; US code does not use it */
     /* 0x72 */ s16 fadeStart;
     /* 0x74 */ s16 fadeRate;
     /* 0x76 */ u8 pad76[2];
