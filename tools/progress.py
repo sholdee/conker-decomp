@@ -493,13 +493,21 @@ def treemap(files, fig, syms):
 # The rows of the versions table: (key in progress.json's "versions", label). US has the top-level figures.
 VERSION_ROWS = (("us", "US"), ("eu", "EU"), ("debug", "Debug (Oct 2000)"), ("ects", "ECTS (Aug 2000)"))
 # The versions whose emulator shift test passes (tools/shifttest/shift_test.sh --version us|eu; ACCOUNTING.md,
-# "EU"). CI does not run it: this is the recorded result.
+# "EU"). The test is run by hand, not in CI: this is the recorded result.
 SHIFT_TEST_PASSES = ("us", "eu")
-# Ink, muted ink, rules, bar track and bar fill for GitHub's light and dark themes. The dark fill is the
-# treemap's C green; the light one is a darker step of it, for contrast on white.
+# Colour rule. A version that is still being decompiled (its code or data is still partly its ROM's asm, as
+# conker/unmatched.<v>.txt lists it: the debug prototype now, ECTS once it has a split) is in progress: its
+# code-matched badge and its bars in the table are blue whatever the percentage, because a low figure there
+# is expected, not a failure. The other versions (US, EU) use pct_colour for the badge and green bars.
+IN_PROGRESS = "#0969da"
+# Ink, muted ink, rules, bar track, bar fill and in-progress bar fill, for GitHub's light (#ffffff) and dark
+# (#0d1117) themes. The dark fills are the treemap's C green and a blue; the light ones are darker steps of
+# them, for contrast on white.
 THEMES = {
-    "light": {"ink": "#1f2328", "muted": "#59636e", "rule": "#d1d9e0", "track": "#e6eaef", "bar": "#1f883d"},
-    "dark": {"ink": "#e6edf3", "muted": "#8b949e", "rule": "#30363d", "track": "#262c36", "bar": COLOURS["c"]},
+    "light": {"ink": "#1f2328", "muted": "#59636e", "rule": "#d1d9e0", "track": "#e6eaef", "bar": "#1f883d",
+              "busy": IN_PROGRESS},
+    "dark": {"ink": "#e6edf3", "muted": "#9198a1", "rule": "#30363d", "track": "#262c36", "bar": COLOURS["c"],
+             "busy": "#4493f8"},
 }
 
 
@@ -510,45 +518,60 @@ def pct_text(n, d):
     return f"{min(100 * n / d, 99.99):.2f}".rstrip("0").rstrip(".") + "%"
 
 
+def has_split(ver):
+    """Whether a version other than US has a split (a list of what is still its ROM's asm): version_figures
+    gives figures for exactly these."""
+    return (REPO / "conker" / f"unmatched.{ver}.txt").exists()
+
+
 def version_rows(fig):
-    """[(label, code, data, linked)] for the versions table: code and data are (n, d) or None (no split yet),
-    linked is (yes, text)."""
+    """[(ver, label, code, data, linked, in_progress)] for the versions table and the badges, each version
+    from its own figures (US: the top level, the others: fig["versions"][ver]). code and data are (n, d), or
+    None for a version without a split; linked is (yes, text). A version with a split but no figures, or a
+    figure that disagrees with progress.json's percentage, is an error."""
     rows = []
     for ver, label in VERSION_ROWS:
         if ver == "us":
+            v, code_key = fig, "matched"
             code = (fig["matched_bytes"], fig["code_bytes"])
-            data = (fig["data_in_source_bytes"], fig["data_in_source_bytes"] + fig["data_asm_bytes"])
-            own_asm = False
-        elif ver in fig["versions"]:
-            v = fig["versions"][ver]
+            busy = False
+        elif has_split(ver):
+            if ver not in fig["versions"]:
+                raise SystemExit(f"progress.py: {ver} has a split but no figures in progress.json")
+            v, code_key = fig["versions"][ver], "shared"
             code = (v["shared_bytes"], v["code_bytes"])
-            data = (v["data_in_source_bytes"], v["data_in_source_bytes"] + v["data_asm_bytes"])
-            own_asm = bool(v["asm_bytes"] or v["data_unmatched_bytes"])
+            busy = bool(v["asm_bytes"] or v["data_unmatched_bytes"] or v["functions_listed"]
+                        or v["objects_rom_data"])
         else:
-            rows.append((label, None, None, (False, "Relink only")))
+            rows.append((ver, label, None, None, (False, "Relink only"), True))
             continue
-        if not fig["linked"] or own_asm:
+        data = (v["data_in_source_bytes"], v["data_in_source_bytes"] + v["data_asm_bytes"])
+        for name, (n, d), key, places in (("code", code, f"{code_key}_pct", 2),
+                                          ("data", data, "data_in_source_pct", 1 if ver == "us" else 2)):
+            if round(100 * n / d, places) != v[key]:
+                raise SystemExit(f"progress.py: {ver} {name}: {n}/{d} does not give {key} = {v[key]}")
+        if not fig["linked"] or busy:
             linked = (False, "Not yet")
         elif ver in SHIFT_TEST_PASSES:
             linked = (True, "Linked, shift test passes")
         else:
             linked = (True, "Linked")
-        rows.append((label, code, data, linked))
+        rows.append((ver, label, code, data, linked, busy))
     return rows
 
 
-def versions_table(fig, theme):
+def versions_table(rows, theme):
     """The versions table as an SVG for one theme: a row per version, with a bar and a figure for code matched
     and data in source, and whether the code and data can move. The background is transparent."""
     t = THEMES[theme]
     width, head, row_h = 860, 34, 40
     cols = (16, 184, 404, 624)          # version, code matched, data in source, linked
     bar_w = 130
-    rows = version_rows(fig)
     height = head + row_h * len(rows) + 2
     summary = "; ".join(
         f"{label}: code matched {pct_text(*code) if code else 'not split yet'}, data in source "
-        f"{pct_text(*data) if data else 'not split yet'}, {linked[1].lower()}" for label, code, data, linked in rows)
+        f"{pct_text(*data) if data else 'not split yet'}, {linked[1].lower()}"
+        f"{', in progress' if busy else ''}" for _ver, label, code, data, linked, busy in rows)
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
            f'role="img" aria-label="{esc(summary)}" font-family="Verdana,DejaVu Sans,sans-serif">',
            f'<title>{esc(summary)}</title>']
@@ -556,22 +579,23 @@ def versions_table(fig, theme):
         svg.append(f'<text x="{x}" y="21" font-size="12" fill="{t["muted"]}">{text}</text>')
     svg.append(f'<rect x="0" y="{head - 1}" width="{width}" height="1" fill="{t["rule"]}"/>')
 
-    def meter(x, y, nd):
+    def meter(x, y, nd, fill_colour):
         if nd is None:
             return [f'<text x="{x}" y="{y + 5}" font-size="13" fill="{t["muted"]}">not split yet</text>']
         n, d = nd
         fill = bar_w * n / d if d else 0
         out = [f'<rect x="{x}" y="{y - 3}" width="{bar_w}" height="6" rx="3" fill="{t["track"]}"/>']
         if fill > 0:
-            out.append(f'<rect x="{x}" y="{y - 3}" width="{max(fill, 6):.1f}" height="6" rx="3" fill="{t["bar"]}"/>')
+            out.append(f'<rect x="{x}" y="{y - 3}" width="{max(fill, 6):.1f}" height="6" rx="3" fill="{fill_colour}"/>')
         out.append(f'<text x="{x + bar_w + 10}" y="{y + 5}" font-size="13" fill="{t["ink"]}">'
                    f'<title>{n:,} of {d:,} bytes</title>{pct_text(n, d)}</text>')
         return out
-    for i, (label, code, data, (ok, text)) in enumerate(rows):
+    for i, (_ver, label, code, data, (ok, text), busy) in enumerate(rows):
         y = head + row_h * i + row_h / 2
+        colour = t["busy"] if busy else t["bar"]
         svg.append(f'<text x="{cols[0]}" y="{y + 5}" font-size="13" font-weight="bold" fill="{t["ink"]}">'
                    f'{esc(label)}</text>')
-        svg += meter(cols[1], y, code) + meter(cols[2], y, data)
+        svg += meter(cols[1], y, code, colour) + meter(cols[2], y, data, colour)
         x = cols[3]
         if ok:  # a check mark in a filled circle
             svg.append(f'<circle cx="{x + 7}" cy="{y}" r="7" fill="{t["bar"]}"/>'
@@ -648,18 +672,15 @@ def main():
     (out / "progress.json").write_text(json.dumps(fig, indent=2) + "\n")
     files = file_stats(rows)
     (out / "treemap.svg").write_text(treemap(files, fig, syms))
+    rows = version_rows(fig)
     for theme in THEMES:
-        (out / f"versions-{theme}.svg").write_text(versions_table(fig, theme))
-    for ver, label in VERSION_ROWS:
-        if ver == "us":
-            n, d = fig["matched_bytes"], fig["code_bytes"]
-        elif ver in fig["versions"]:
-            n, d = fig["versions"][ver]["shared_bytes"], fig["versions"][ver]["code_bytes"]
-        else:
+        (out / f"versions-{theme}.svg").write_text(versions_table(rows, theme))
+    for ver, label, code, _data, _linked, busy in rows:
+        if code is None:
             continue
         name = "badge-matched.svg" if ver == "us" else f"badge-matched-{ver}.svg"
-        (out / name).write_text(badge(f"code matched ({ver if ver == 'debug' else label})", pct_text(n, d),
-                                      pct_colour(100 * n / d)))
+        (out / name).write_text(badge(f"code matched ({ver if ver == 'debug' else label})", pct_text(*code),
+                                      IN_PROGRESS if busy else pct_colour(100 * code[0] / code[1])))
     (out / "badge-linked.svg").write_text(badge("fully linked", "yes" if fig["linked"] else "no",
                                                 "#3fb950" if fig["linked"] else "#e5534b"))
     n = fig["named_pct"]

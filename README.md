@@ -32,6 +32,8 @@ drop in your own ROM (US, EU, or the debug and ECTS prototypes), and it never le
 </picture>
 
 Matched: C that compiles to the original bytes, or hand-written assembly with a recorded proof ([ACCOUNTING.md](ACCOUNTING.md)).
+Blue marks a version that is still being decompiled. The shift test is run by hand
+(`tools/shifttest/shift_test.sh`), not in CI.
 
 **Names:**
 ![functions named](../../raw/progress/badge-named.svg)
