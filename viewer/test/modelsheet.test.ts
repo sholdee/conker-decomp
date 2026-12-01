@@ -1,7 +1,9 @@
 // The model review sheet (scripts/model-sheet.ts): the facts and the page for every unnamed model id, on every local
 // ROM. The renders need a browser and are not tested here. Nothing from the ROM is written.
 
-import { resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { isBlankPng } from '../scripts/model-sheet/blank.ts';
 import { baseSpawnTables, collectFacts, reviewOrder, scanC, unnamedModelIds } from '../scripts/model-sheet/facts.ts';
@@ -34,6 +36,42 @@ describe('model sheet: the C scan', () => {
     expect(at(0x73, 'twosidedemitter.c')).toContain('effect_filterExcludedTargets:test');
     // src: blood.c:blood_spawnActorImpact: `mode = actor->character_type; switch (mode) { case MODEL_WASP: case 173:`
     expect(at(0xad, 'blood.c')).toContain('blood_spawnActorImpact:case');
+  });
+
+  it('reads each version of an #if whose branches share one closing brace', () => {
+    // blood.c:blood_spawnDrip: `#if VERSION >= VERSION_US / if (a && b) { / #else / if (a) { / #endif` and one `}`.
+    // Read as plain text, the two `{` leave the depth one too high, and the next function is not seen.
+    const dir = mkdtempSync(join(tmpdir(), 'scanc-'));
+    try {
+      mkdirSync(join(dir, 'src'));
+      mkdirSync(join(dir, 'include'));
+      writeFileSync(join(dir, 'include/version.h'), '#define VERSION_ECTS 1\n#define VERSION_DEBUG 2\n#define VERSION_US 3\n#define VERSION_EU 4\n');
+      writeFileSync(
+        join(dir, 'src/twobranch.c'),
+        [
+          'void first(Actor *actor) {',
+          '#if VERSION >= VERSION_US',
+          '    if (actor != NULL && actor->energy > 0) {',
+          '#else',
+          '    if (actor != NULL) {',
+          '#endif',
+          '        actor->energy = 0;',
+          '    }',
+          '}',
+          'void second(Actor *actor) {',
+          '    switch (actor->character_type) {',
+          '    case 0xAD:',
+          '        return;',
+          '    }',
+          '}',
+          '',
+        ].join('\n'),
+      );
+      const refs = scanC(join(dir, 'src'), [0xad]).get(0xad)!;
+      expect(refs.map((r) => `${r.func}:${r.kind}:${r.line}`)).toEqual(['second:case:12']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

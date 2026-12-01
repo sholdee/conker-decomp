@@ -27,6 +27,7 @@ import type { SpawnRecordsValue } from '../../src/formats/spawn/index.ts';
 import { readSpawnRecord, SPAWN_RECORD_SIZE, type SpawnRecord } from '../../src/formats/spawn/decode.ts';
 import { MODEL_ANIM_GROUPS } from '../../src/formats/anim/index.ts';
 import { looksLikeSeqFile, parseSeqFile } from '../../src/formats/cutscene/seqfile.ts';
+import { parseVersionMacros, perVersionOpaque, VERSION_IDS } from '../versioncond.ts';
 
 export type Vec3 = [number, number, number];
 export interface Sphere {
@@ -472,81 +473,91 @@ function typeAliases(code: string[]): Map<number, Set<string>> {
  * The C lines that name a model id by its number: comparisons with a character type (`character_type == 0x1B`, or a
  * local that holds one: `id = obj->character_type; if (id == 0x48)`), `case` labels of a switch on one (a switch on
  * such a name, or one with a `case MODEL_...` label), and rows of tables that also list named models (MODEL_ ...).
- * A heuristic: it reads the text, not the code.
+ * A heuristic: it reads the text, not the code. Each file is read once per version, as that version's compiler sees
+ * it (scripts/versioncond.ts): an `#if VERSION` whose branches each open a block closed by one shared `}` would
+ * otherwise count two opening braces, and every later function would seem to be inside the first one. A
+ * conditional that is not a version test is left out (its lines read as empty). `root` is conker/src.
  */
 export function scanC(root: string, ids: number[]): Map<number, CRef[]> {
   const out = new Map<number, CRef[]>(ids.map((i) => [i, []]));
   const want = new Set(ids);
-  const lit = (s: string) => (s.startsWith('0x') || s.startsWith('0X') ? parseInt(s, 16) : Number(s));
-  const NUM = '(0[xX][0-9a-fA-F]+|\\d+)';
+  const macros = parseVersionMacros(readFileSync(join(root, '../include/version.h'), 'utf8'));
   for (const file of walk(root)) {
-    const lines = readFileSync(file, 'utf8').split('\n');
-    const code = codeLines(lines);
+    const src = readFileSync(file, 'utf8');
+    const lines = src.split('\n');
     const rel = relative(join(root, '..'), file);
-    const aliases = typeAliases(code);
-    const reCache = new Map<number, { cmp: RegExp; cmpR: RegExp; expr: RegExp }>();
-    const res = (fi: number) => {
-      let r = reCache.get(fi);
-      if (!r) {
-        const names = [...(aliases.get(fi) ?? [])].map(escRe);
-        const local = names.length ? `|(?<![\\w.>])(?:${names.join('|')})(?![\\w(\\[])` : '';
-        const lhs = `(?:${TYPE_FIELDS}${local})`;
-        r = {
-          cmp: new RegExp(`${lhs}\\s*(?:==|!=)\\s*${NUM}\\b`, 'g'),
-          cmpR: new RegExp(`(?<![\\w.])${NUM}\\s*(?:==|!=)\\s*${lhs}`, 'g'),
-          // A switch on a type field anywhere in the expression, or on a name that holds a type (optionally cast).
-          expr: new RegExp(`(?:character_type|baseCharacterType|[cC]haracterType|charType|modelId|modelType)${names.length ? `|^\\s*(?:\\(\\s*\\w+\\s*\\)\\s*)?(?:${names.join('|')})\\s*$` : ''}`),
-        };
-        reCache.set(fi, r);
-      }
-      return r;
-    };
-    /** The open switch bodies: their depth, whether the switch is on a type, and their numeric case labels. */
-    const switches: { depth: number; onType: boolean; named: boolean; cases: { id: number; i: number; func?: string }[] }[] = [];
-    let pendingSwitch: boolean | undefined;
-    const add = (id: number, kind: CRef['kind'], i: number, func: string | undefined) => {
-      if (!want.has(id)) return;
-      const list = out.get(id)!;
-      if (!list.some((r) => r.file === rel && r.line === i + 1)) list.push({ file: rel, line: i + 1, func, kind, text: lines[i].trim().slice(0, 240) });
-    };
-    eachLine(
-      code,
-      (i, line, { depth, func, fi }) => {
-        const r = res(fi);
-        const inFunc = depth > 0 ? func : undefined;
-        let compared = false;
-        for (const re of [r.cmp, r.cmpR])
-          for (const m of line.matchAll(re)) {
-            compared = true;
-            add(lit(m[1]), 'test', i, inFunc);
-          }
-        const sw = switches[switches.length - 1];
-        if (sw) {
-          if (/\bcase\s+MODEL_\w+\s*:/.test(line)) sw.named = true;
-          for (const m of line.matchAll(/\bcase\s+(0[xX][0-9a-fA-F]+|\d+)\s*:/g)) sw.cases.push({ id: lit(m[1]), i, func: inFunc });
-        }
-        // A row of a model-id table: a top-level initializer that also names models.
-        if (!compared && depth <= 1 && !func && /MODEL_[A-Z]/.test(line)) {
-          for (const m of line.matchAll(/(?<![\w.])(0[xX][0-9a-fA-F]{1,2})\b/g)) add(lit(m[1]), 'table', i, undefined);
-        }
-        const s = /\bswitch\s*\((.*)\)/.exec(line);
-        if (s) pendingSwitch = r.expr.test(s[1]);
-      },
-      (open, depth) => {
-        if (open) {
-          if (pendingSwitch !== undefined) {
-            switches.push({ depth, onType: pendingSwitch, named: false, cases: [] });
-            pendingSwitch = undefined;
-          }
-        } else if (switches[switches.length - 1]?.depth === depth) {
-          const sw = switches.pop()!;
-          if (sw.onType || sw.named) for (const c of sw.cases) add(c.id, 'case', c.i, c.func);
-        }
-      },
-    );
+    const { texts } = perVersionOpaque(src, macros, rel);
+    for (const v of VERSION_IDS) scanText(codeLines(texts[v].split('\n')), lines, rel, want, out);
   }
   for (const list of out.values()) list.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
   return out;
+}
+
+/** scanC for one version's text of one file: `code` is its code lines, `lines` the file's own lines (for the quotes). */
+function scanText(code: string[], lines: string[], rel: string, want: Set<number>, out: Map<number, CRef[]>) {
+  const lit = (s: string) => (s.startsWith('0x') || s.startsWith('0X') ? parseInt(s, 16) : Number(s));
+  const NUM = '(0[xX][0-9a-fA-F]+|\\d+)';
+  const aliases = typeAliases(code);
+  const reCache = new Map<number, { cmp: RegExp; cmpR: RegExp; expr: RegExp }>();
+  const res = (fi: number) => {
+    let r = reCache.get(fi);
+    if (!r) {
+      const names = [...(aliases.get(fi) ?? [])].map(escRe);
+      const local = names.length ? `|(?<![\\w.>])(?:${names.join('|')})(?![\\w(\\[])` : '';
+      const lhs = `(?:${TYPE_FIELDS}${local})`;
+      r = {
+        cmp: new RegExp(`${lhs}\\s*(?:==|!=)\\s*${NUM}\\b`, 'g'),
+        cmpR: new RegExp(`(?<![\\w.])${NUM}\\s*(?:==|!=)\\s*${lhs}`, 'g'),
+        // A switch on a type field anywhere in the expression, or on a name that holds a type (optionally cast).
+        expr: new RegExp(`(?:character_type|baseCharacterType|[cC]haracterType|charType|modelId|modelType)${names.length ? `|^\\s*(?:\\(\\s*\\w+\\s*\\)\\s*)?(?:${names.join('|')})\\s*$` : ''}`),
+      };
+      reCache.set(fi, r);
+    }
+    return r;
+  };
+  /** The open switch bodies: their depth, whether the switch is on a type, and their numeric case labels. */
+  const switches: { depth: number; onType: boolean; named: boolean; cases: { id: number; i: number; func?: string }[] }[] = [];
+  let pendingSwitch: boolean | undefined;
+  const add = (id: number, kind: CRef['kind'], i: number, func: string | undefined) => {
+    if (!want.has(id)) return;
+    const list = out.get(id)!;
+    if (!list.some((r) => r.file === rel && r.line === i + 1)) list.push({ file: rel, line: i + 1, func, kind, text: lines[i].trim().slice(0, 240) });
+  };
+  eachLine(
+    code,
+    (i, line, { depth, func, fi }) => {
+      const r = res(fi);
+      const inFunc = depth > 0 ? func : undefined;
+      let compared = false;
+      for (const re of [r.cmp, r.cmpR])
+        for (const m of line.matchAll(re)) {
+          compared = true;
+          add(lit(m[1]), 'test', i, inFunc);
+        }
+      const sw = switches[switches.length - 1];
+      if (sw) {
+        if (/\bcase\s+MODEL_\w+\s*:/.test(line)) sw.named = true;
+        for (const m of line.matchAll(/\bcase\s+(0[xX][0-9a-fA-F]+|\d+)\s*:/g)) sw.cases.push({ id: lit(m[1]), i, func: inFunc });
+      }
+      // A row of a model-id table: a top-level initializer that also names models.
+      if (!compared && depth <= 1 && !func && /MODEL_[A-Z]/.test(line)) {
+        for (const m of line.matchAll(/(?<![\w.])(0[xX][0-9a-fA-F]{1,2})\b/g)) add(lit(m[1]), 'table', i, undefined);
+      }
+      const s = /\bswitch\s*\((.*)\)/.exec(line);
+      if (s) pendingSwitch = r.expr.test(s[1]);
+    },
+    (open, depth) => {
+      if (open) {
+        if (pendingSwitch !== undefined) {
+          switches.push({ depth, onType: pendingSwitch, named: false, cases: [] });
+          pendingSwitch = undefined;
+        }
+      } else if (switches[switches.length - 1]?.depth === depth) {
+        const sw = switches.pop()!;
+        if (sw.onType || sw.named) for (const c of sw.cases) add(c.id, 'case', c.i, c.func);
+      }
+    },
+  );
 }
 
 // ---- everything for one model -----------------------------------------------------------------------------------
