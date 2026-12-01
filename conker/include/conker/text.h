@@ -93,7 +93,7 @@ extern f32 gContextTextAngle;
 extern u8 gContextSoundNext;
 extern u8 gContextSoundCount;
 extern u16 *gContextSounds; // MP3 track ids played one per page (0 = none)
-#if VERSION < VERSION_US
+#if VERSION <= VERSION_DEBUG
 extern TriggerZone *gContextTextZone; // static in US
 #endif
 
