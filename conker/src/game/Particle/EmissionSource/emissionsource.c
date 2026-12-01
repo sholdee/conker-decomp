@@ -851,7 +851,11 @@ void particle_updateFallingDustSpawner(FallingSpawnerEffect *effect) {
             arg.clearGeometryMode = 0;
             arg.frame = 0;
             arg.frameRate = 0;
+#if VERSION >= VERSION_US
             arg.flags = 0x801E05;
+#else
+            arg.flags = 0x1E05;
+#endif
             arg.primColorMode = 3;
             arg.envColorMode = 3;
             arg.updateFunc = 0x1A;
@@ -897,7 +901,11 @@ void particle_updateFallingDustSpawner(FallingSpawnerEffect *effect) {
                 arg.pos.y += spawner->position.y;
                 arg.pos.z += spawner->position.z;
                 arg.vel.y = ((math_randomFloat() * 471.0f) + -1242.0f) * 0.009999999776f;
+#if VERSION >= VERSION_US
                 particle = particle_newOwnedSpriteParticle(&arg, 0, sizeof(extra), effect->base.header.owner, effect->base.header.kind);
+#else
+                particle = particle_newOwnedSpriteParticle(&arg, 1, sizeof(extra), effect->base.header.owner, effect->base.header.kind);
+#endif
                 if (particle != NULL) {
                     memcpy(&particle->data.drag, &extra, sizeof(extra));
                 }

@@ -136,8 +136,12 @@ s32 trail_followTarget(EffectObj *obj) {
     points = obj->head.items;
     target = state->target;
     if (target->type == ACTOR_TYPE_NONE || target->unique_id != state->targetUnk3B || target->speed < 15.0f) {
-        obj->head.updateKind2 = 0;
         obj->head.tmpl.flags |= 8;
+#if VERSION < VERSION_US
+        obj->head.kinds &= ~0xFF00;
+#else
+        obj->head.updateKind2 = 0;
+#endif
         return 1;
     }
     obj->head.tmpl.pos.x = target->xpos;
@@ -397,8 +401,12 @@ void trail_onFollowTrailMessage(EffectObj *obj, void *msg, u8 msgType) {
         if (current == ((TrailTargetRef *)msg)->target) {
             u16 *flags = &obj->head.tmpl.flags; // matching: keeps the store out of the jr delay slot
 
-            obj->head.updateKind2 = 0;
             *flags |= 8;
+#if VERSION < VERSION_US
+            obj->head.kinds &= ~0xFF00;
+#else
+            obj->head.updateKind2 = 0;
+#endif
         }
     } else if (msgType == MSG_2D) {
         SwapMessage *swap = msg;
