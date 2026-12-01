@@ -16,7 +16,7 @@ Gfx *screen_drawImage(Gfx *gfx, void *img, s32 arg2, s32 arg3) {
     u32 dx;
     u32 x2;
 
-    dy = dy;
+    dy = dy; // matching: this read of the unset dy moves one register spill to the place it has in the ROM
     w = gScreenWidth;
     h = gScreenHeight;
 

@@ -8,4 +8,4 @@ byte_pun 79
 cast_view 11
 pad_uncommented 0
 volatile 31
-empty_stmt 168
+empty_stmt 166
