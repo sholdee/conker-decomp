@@ -1467,7 +1467,9 @@ struct Actor {
     /* 0x170 */ f32 ob_overslopey;
     /* 0x174 */ f32 unk174;
     /* 0x178 */ f32 unk178;
-    /* 0x17C */ f32 ceilingY;
+#if VERSION >= VERSION_US
+    /* 0x17C */ f32 ceilingY; // US added it: in debug, the fields after it are 4 bytes lower (sizeof 0x328)
+#endif
     /* 0x180 */ f32 floorY;
     /* 0x184 */ u32 floorMaterial;  // from the floor probe: low 5 bits surface kind, bits 5+ shade
     /* 0x188 */ void *floorTriVerts; // floor triangle found by the floor probe: its three vertex pointers (Vec3s *[3], game/Shadow/BlobShadow/blobshadow)
