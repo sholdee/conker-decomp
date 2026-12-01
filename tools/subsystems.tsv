@@ -161,6 +161,7 @@ src/game/Attach/BonePoint/bonepoint.c	attach	split from game_105760.c; same subs
 src/game/Attach/FlashingLight/flashinglight.c	attach	attachment hook 8: flashing light
 src/game/Attach/TextureScroll/texturescroll.c	attach	attachment hooks 1 and 19 (texture scroll) and impact effects
 src/game/Audio/LevelMusic/levelmusic.c	music	per-level music setup and update (LevelMusic)
+src/game/Audio/LevelViewState/levelviewstate.c	music	per-level view state: near/far planes, tints, view lights and ambients (split from levelmusic: debug pads the code between them)
 src/game/Audio/Mp3Decoder/mp3decoder.c	mp3	MPEG layer III decoder core: tables, dequantize, scalefactors, Huffman, reorder, antialias, side info
 src/game/Audio/Mp3Frame/mp3frame.c	mp3	MPEG stream front end: frame sync, bit reservoir, open, decode frame
 src/game/Audio/Mp3Voice/mp3voice.c	mp3	streamed-audio player voice init
@@ -232,6 +233,7 @@ src/game/Cont/PadRead/padread.c	cont	controller reading, pad mapping and read ti
 src/game/Cont/Rumble/rumble.c	cont	rumble effects
 src/game/Cutscene/EventEffects/eventeffects.c	cutscene	cutscene event effects and timers
 src/game/Cutscene/SeqEvents/seqevents.c	cutscene	cutscene script runner and cutscene sounds
+src/game/Cutscene/GfxTask/gfxtask.c	cutscene	sends the frame's RSP graphics task and loads its two microcodes (split from sequence: debug pads the code between them)
 src/game/Cutscene/Sequence/sequence.c	cutscene	cutscene sequences: tracks, paths, channel keyframes, subtitles
 src/game/Cutscene/StartCallback/startcallback.c	cutscene	cutscene event: track target id
 src/game/Debug/DlCheck/dlcheck.c	debug	display list checker: segments, malformed commands
@@ -329,7 +331,8 @@ src/game/Effects/ImpactRing/impactring.c	effect	impact ring at an actor, ground 
 src/game/Effects/RotatingZone/rotatingzone.c	effect	rotated slot positions driven by an object's angle
 src/game/Effects/SegmentTrail/segmenttrail.c	effect	split from game_E8C10.c; same subsystem
 src/game/Effects/SpawnEmitterHook/spawnemitterhook.c	effect	emitter attachment hook
-src/game/Effects/SplashBurst/splashburst.c	effect	object burst and displacement update
+src/game/Effects/SplashBurst/splashburst.c	effect	scorch explosion: sounds, impact mark, blast spray, flash and hit effects
+src/game/Effects/PushableActor/pushableactor.c	effect	per-frame update of a pushable actor and its x/z displacement (split from splashburst: debug pads the code between them)
 src/game/Effects/StageEffect/stageeffect.c	effect	split from game_124920.c; same subsystem
 src/game/Effects/StatCounter/statcounter.c	effect	effect variants with extension; the counter's destructor and message handler
 src/game/Effects/SurfaceHandlers/surfacehandlers.c	effect	handlers by surface type
@@ -365,6 +368,8 @@ src/game/Game/FrameStub/framestub.c	game	stub (empty)
 src/game/Game/LevelChange/levelchange.c	game	game mode / map switch requests
 src/game/Game/LevelInit/levelinit.c	game	resets game globals and runs per-level subsystem init
 src/game/Game/LevelStart/levelstart.c	game	starts a level: sets map, runs subsystem setup
+src/game/Game/PendingCutscene/pendingcutscene.c	game	clears, resets and starts the pending cutscene at a level start (split from levelstart: debug pads the code between them)
+src/debug_150081B0.c	game	only the debug build has it: sets the debug screen mode to 1 and sets the screen up again (a file of its own: debug pads the code on both sides)
 src/game/Game/MainLoop/mainloop.c	game	main loop: frame message handling, display list head, per-frame draw
 src/game/Game/UpdateStub/updatestub.c	game	stub (empty)
 src/game/Gfx/DisplayListAlloc/displaylistalloc.c	gfx	allocates the per-frame display list buffers

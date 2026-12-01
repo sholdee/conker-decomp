@@ -244,7 +244,7 @@ async function buildSpace(ex: Explorer): Promise<Space> {
     for (const p of ex.ucode.parts) {
       const bytes = blob.subarray(p.range.start, p.range.end);
       const id = `fixed/ucode/${p.id}`;
-      const src = p.entry !== undefined ? 'src/game/Cutscene/Sequence/sequence.c:cutscene_loadMicrocodes' : undefined;
+      const src = p.entry !== undefined ? 'src/game/Cutscene/GfxTask/gfxtask.c:cutscene_loadMicrocodes' : undefined;
       const known = p.ucode !== 'unref';
       if (p.kind === 'data') {
         const t = half(p.ucode, 'text');

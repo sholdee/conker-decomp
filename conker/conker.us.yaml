@@ -334,6 +334,7 @@ segments:
     subalign: 4   # hasm splits put object boundaries on 4-byte (not 16-byte) addresses
     subsegments:
       - [0x2D4B0, c, game/Audio/LevelMusic/levelmusic]
+      - [0x2DB90, c, game/Audio/LevelViewState/levelviewstate]
       - [0x2DDF0, c, game/Level/LevelTints/leveltints]
       - [0x2DF70, c, game/Collision/MapBackground/mapbackground]
       - [0x2E910, c, game/Collision/QuadTree/quadtree]
@@ -375,6 +376,7 @@ segments:
       - [0x34CE0, c, game/Boot/GameMain/gamemain] # called from main code
       - [0x34ED0, c, game/Game/ClearBss/clearbss]
       - [0x34F20, c, game/Game/LevelStart/levelstart]
+      - [0x356E0, c, game/Game/PendingCutscene/pendingcutscene]
       - [0x357F0, c, game/Zone/RandomPoint/randompoint]
       - [0x35CF0, c, game/Effects/HomingReset/homingreset]
       - [0x35D20, c, game/Effects/ObjectReset/objectreset]
@@ -456,7 +458,8 @@ segments:
       - [0x49BE0, c, game/Game/LevelChange/levelchange]
       - [0x49D10, c, game/Game/FrameStub/framestub]
       - [0x49D20, c, game/Game/UpdateStub/updatestub]
-      - [0x49D30, c, game/Cutscene/Sequence/sequence]
+      - [0x49D30, c, game/Cutscene/GfxTask/gfxtask]
+      - [0x4A270, c, game/Cutscene/Sequence/sequence]
       - [0x50D20, c, game/Cutscene/StartCallback/startcallback]
       - [0x50D80, c, game/Cutscene/SeqEvents/seqevents]
       - [0x57FA0, c, game/Rom/RomTable/romtable]
@@ -693,6 +696,7 @@ segments:
       - [0x10CCD0, c, game/Camera/LevelHookHarbour/levelhookharbour]
       - [0x10CD70, c, game/Effects/MaterialScroll/materialscroll]
       - [0x10DD20, c, game/Effects/SplashBurst/splashburst]
+      - [0x10E090, c, game/Effects/PushableActor/pushableactor]
       - [0x10E240, c, game/Effects/LevelHook12/levelhook12]
       - [0x10E510, c, game/Effects/PropEmitter/propemitter]
       - [0x10EA20, c, game/Collision/ObjectRay/objectray]
@@ -1653,7 +1657,8 @@ segments:
       - {start: 0x255880, type: .bss, vram: 0x800BE6C0, name: game/Lighting/PlayerLight/playerlight}
       - {start: 0x255880, type: .bss, vram: 0x800BE6E0, name: game/Cont/PadRead/padread}
       - {start: 0x255880, type: .bss, vram: 0x800BE9A0, name: game/Game/LevelChange/levelchange}
-      - {start: 0x255880, type: .bss, vram: 0x800BEAD0, name: game/Cutscene/Sequence/sequence}
+      - {start: 0x255880, type: .bss, vram: 0x800BEAD0, name: game/Cutscene/GfxTask/gfxtask}
+      - {start: 0x255880, type: .bss, vram: 0x800C3510, name: game/Cutscene/Sequence/sequence}
       - {start: 0x255880, type: .bss, vram: 0x800C3D60, name: game/Rom/RomTable/romtable}
       - {start: 0x255880, type: .bss, vram: 0x800C3E70, name: game/Actor/ObjectUpdate/objectupdate}
       - {start: 0x255880, type: .bss, vram: 0x800C3EE0, name: game/Attach/Attachment/attachment}

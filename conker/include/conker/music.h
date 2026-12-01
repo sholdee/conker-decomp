@@ -10,6 +10,7 @@
  * that these files define, grouped by file in address order:
  *   init/Audio/Tune/tune.c
  *   game/Audio/LevelMusic/levelmusic.c
+ *   game/Audio/LevelViewState/levelviewstate.c
  */
 
 /* A playing music sequence (defined in init/Audio/Tune/tune.c). */
@@ -80,6 +81,8 @@ extern s32 D_80041F0C;
 void music_init(void);
 void func_15000090(void);
 void music_startLevelMusic(void);
+
+/* game/Audio/LevelViewState/levelviewstate.c */
 /* (void); declared without a prototype: callers pass the level */
 void music_initLevelViewState();
 

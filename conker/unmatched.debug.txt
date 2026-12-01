@@ -174,8 +174,7 @@ game/Attach/Attachment/attachment:attach_setOffset
 game/Attach/Attachment/attachment:attach_soundCallback
 game/Attach/Attachment/attachment:attach_undoOwnerEffects
 game/Attach/Attachment/attachment:attach_updateAll
-game/Audio/LevelMusic/levelmusic:music_initLevelViewState
-game/Audio/LevelMusic/levelmusic:music_startLevelMusic
+game/Audio/LevelViewState/levelviewstate:music_initLevelViewState
 game/Audio/Mp3Decoder/mp3decoder:mp3_initTables
 game/Audio/Mp3Frame/mp3frame:mp3_syncFrame
 game/Beam/AimedBeam/aimedbeam:beam_fireSlotProjectile
@@ -251,17 +250,16 @@ game/Cont/PadRead/padread:cont_startReadTimer
 game/Cont/PadRead/padread:cont_updateRumble
 game/Cont/Rumble/rumble:cont_handleRumbleMessage
 game/Cont/Rumble/rumble:cont_spawnRumble
+game/Cutscene/GfxTask/gfxtask:cutscene_sendGfxTask
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent1
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent2
 game/Cutscene/Sequence/sequence:cutscene_canSkip
 game/Cutscene/Sequence/sequence:cutscene_finish
 game/Cutscene/Sequence/sequence:cutscene_freeScene
 game/Cutscene/Sequence/sequence:cutscene_isActorBound
-game/Cutscene/Sequence/sequence:cutscene_loadMicrocodes
 game/Cutscene/Sequence/sequence:cutscene_releasePlayer
 game/Cutscene/Sequence/sequence:cutscene_releaseSubtitle
 game/Cutscene/Sequence/sequence:cutscene_restoreControl
-game/Cutscene/Sequence/sequence:cutscene_sendGfxTask
 game/Cutscene/Sequence/sequence:cutscene_setPlayed
 game/Cutscene/Sequence/sequence:cutscene_skip
 game/Cutscene/Sequence/sequence:cutscene_spawnTrackActor
@@ -392,7 +390,6 @@ game/Effects/Sight/effects_sight:sight_spawnRing
 game/Effects/Sight/effects_sight:sight_spawnSidePanel
 game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/Sight/effects_sight:sight_startPlayerEffects
-game/Effects/SplashBurst/splashburst:effect_spawnScorchExplosion
 game/Effects/StatCounter/statcounter:effect_showStatCounter
 game/Effects/StatCounter/statcounter:effect_spawnStatPickup
 game/Effects/StatCounter/statcounter:effect_updateStatCounter
@@ -476,8 +473,6 @@ game/Face/ScriptedExpression/scriptedexpression:face_processMessages
 game/Flare/Glow/glow:flare_buildGlowQuad
 game/Flare/Glow/glow:flare_sampleGlowDepths
 game/Flare/LensFlare/lensflare:flare_drawAll
-game/Game/LevelStart/levelstart:func_debug_150081B0
-game/Game/LevelStart/levelstart:game_clearLevelPointers
 game/Game/LevelStart/levelstart:game_loadLevel
 game/Game/MainLoop/mainloop:game_drawMainPass
 game/Game/MainLoop/mainloop:game_drawWorldPass
@@ -783,6 +778,7 @@ game/Cont/PadInit/padinit:.data
 game/Cont/PadRead/padread:.data
 game/Cont/Rumble/rumble:.data
 game/Cutscene/EventEffects/eventeffects:.data
+game/Cutscene/GfxTask/gfxtask:.data
 game/Cutscene/SeqEvents/seqevents:.data
 game/Cutscene/Sequence/sequence:.data
 game/Debug/DlCheck/dlcheck:.data

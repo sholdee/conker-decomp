@@ -9,6 +9,7 @@
 /*
  * Subsystem "cutscene": prototypes of the non-static functions and declarations of the globals
  * that these files define, grouped by file in address order:
+ *   game/Cutscene/GfxTask/gfxtask.c
  *   game/Cutscene/Sequence/sequence.c
  *   game_data_800CBE10.c (data only, owner unknown; linked after game/Collision/Probe/probe)
  *   game/Cutscene/StartCallback/startcallback.c
@@ -69,9 +70,15 @@ typedef struct {
     /* 0x110 */ SeqTrackState *track;
 } TrackParticle;
 
-/* game/Cutscene/Sequence/sequence.c */
+/* game/Cutscene/GfxTask/gfxtask.c */
 void cutscene_sendGfxTask(s32 unused, s32 swapBuffers);
 void cutscene_loadMicrocodes(void);
+extern u64 *gUcodeData; // RSP ucode data, right after its text in gUcodeText
+extern u8 gStartWithMainUcode;
+extern s32 gDisplayListLimit;
+extern u64 gUcodeText[0x496]; // RSP ucode text buffer
+
+/* game/Cutscene/Sequence/sequence.c */
 void cutscene_clearActiveEvents(s32 scene);
 void cutscene_computeEndTime(s32 scene);
 s32 cutscene_countEvents(s32 scene);
@@ -130,10 +137,16 @@ void cutscene_updateActors(void);
 #if VERSION == VERSION_DEBUG
 void func_debug_150236E4(s32 scene); /* debug only: cutscene_start calls it when D_debug_800A09F0[0] is 4 */
 #endif
-extern u64 *gUcodeData; // RSP ucode data, right after its text in gUcodeText
-extern u8 gStartWithMainUcode;
-extern s32 gDisplayListLimit;
-extern u64 gUcodeText[0x496]; // RSP ucode text buffer
+/* ROM offsets (relative to ucode_ROM_START) of one RSP microcode's text and data. */
+typedef struct {
+    s32 textStart;
+    s32 textEnd;
+    s32 dataStart;
+    s32 dataEnd;
+} UcodeRomEntry;
+extern s8 gLoadedUcode; // the ucode pair now loaded (-1: none yet)
+extern s8 gLoadedAltUcodeOffset; // its offset (0 or 4) into gUcodeRomTable for gAltUcodeText's ucode (-1: none yet)
+extern UcodeRomEntry gUcodeRomTable[8];
 extern s32 gCutsceneTimes[2]; // per scene: current time
 extern s32 gCutscenePrevTimes[2]; /*time at the previous update */
 extern u8 gCutsceneEventsDispatched[2];
@@ -199,7 +212,7 @@ extern u8 gCutsceneChainBobScale;
 extern s16 gCutsceneCashOffset;
 extern SeqSubtitle gSubtitles[3];
 extern struct SeqQueueEntry *gSeqEventQueue; // dispatch queue, gSeqEventQueueSize entries (type in 50D80)
-/* Defined outside the C files; sequence.c uses it: */
+/* Defined outside the C files; gfxtask.c uses it: */
 extern u8 ucode_ROM_START[];                 /* ROM start of the RSP microcodes (linker-defined, undefined_syms.us.txt) */
 
 /* game_data_800CBE10.c (data only, owner unknown; linked after game/Collision/Probe/probe) */
