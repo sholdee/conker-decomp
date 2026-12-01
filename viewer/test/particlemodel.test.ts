@@ -139,7 +139,8 @@ describe('particle_drawModelParticle', () => {
     const r = (i: number) => m.slice(i * 4, i * 4 + 3).map((x) => Math.round(x * 1e6) / 1e6 + 0);
     // RPY(0, 90, 0): x -> -z, z -> x (row vectors)
     expect([r(0), r(1), r(2), r(3)]).toEqual([[0, 0, -2], [0, 3, 0], [2, 0, 0], [1, 2, 3]]);
-    p.matrixFn = 0;
+    // particle_buildLookAtMatrix (1) is not ported
+    p.matrixFn = 1;
     expect(modelParticleMatrix(p)).toBeNull();
   });
 

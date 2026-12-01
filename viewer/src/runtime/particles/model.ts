@@ -3,13 +3,16 @@
 // update function, counts the lifetime down and fades the alpha. docs/formats/runtime.md, "Particles".
 //
 // src: src/game/Particle/ModelParticle/modelparticle.c (particle_newModelParticleWithFloor, particle_updateModelParticle,
-//      particle_moveBallistic, particle_buildUniformMatrix, gModelParticleUpdateFuncs, gModelParticleMatrixFuncs)
-// src: src/game/Math/MathUtil/mathutil.c:math_mtxRotScaleXZ
+//      particle_movePhysics, particle_moveBallistic, particle_buildScaledMatrix, particle_buildUniformMatrix,
+//      gModelParticleUpdateFuncs, gModelParticleUpdate2Funcs, gModelParticleFloorFuncs, gModelParticleDestroyFuncs,
+//      gModelParticleMatrixFuncs)
+// src: src/game/Math/MathUtil/mathutil.c (math_mtxRotScaleXZ, math_mtxRotScaleAxes)
 // src: src/game/Particle/BurstConfigs/burstconfigs.c (particle_spawnDebrisBurst, particle_spawnGrowFade, particle_updateGrowFade)
 // src: src/game/Cutscene/EventEffects/eventeffects.c:cutscene_spawnDebrisBurst
 
 import type { ModelParticle, Vec3 } from './objects.ts';
-import { newFloorHit } from './collision.ts';
+import { newFloorHit, probeFloor } from './collision.ts';
+import { destroyDebris, dropDebrisTrail, onDebrisFloorHit } from './blooddebris.ts';
 import { inWorldBounds } from './dust.ts';
 import { dirFromBinAngles } from './splash.ts';
 import type { ParticleWorld } from './world.ts';
@@ -24,6 +27,15 @@ export const MODEL = {
   LIFETIME: 0x80,
   /** Drawn lit (G_LIGHTING) with point lights picked at its position (math_emitPointLights). */
   LIT: 0x800,
+  /** particle_movePhysics: probe the floor (1, 2 or 4; flags & 7), test the walls (4). */
+  FLOOR: 0x1,
+  WALLS: 0x4,
+  /** particle_movePhysics: gravity on vel.y, then the move, then the spin. */
+  GRAVITY: 0x8,
+  /** Squash and stretch after a fast hit (gModelParticleSquashFuncs). */
+  SQUASH: 0x10,
+  MOVE: 0x20,
+  SPIN: 0x40,
   /** The point lights' direction (geometry mode 0x400000). */
   LIGHT_DIR: 0x1000,
   /** The alpha falls to lifetime * fadeRate below fadeStart. */
@@ -34,15 +46,19 @@ export const MODEL = {
   NO_BOUNDS: 0x80000,
 } as const;
 
-/** gModelParticleUpdateFuncs and gModelParticleMatrixFuncs indices that the playback ports. */
-export const MODEL_UPDATE = { BALLISTIC: 8, GROW_FADE: 15 } as const;
-export const MODEL_MATRIX = { UNIFORM: 2 } as const;
+/** gModelParticleUpdateFuncs, gModelParticleUpdate2Funcs, gModelParticleFloorFuncs, gModelParticleDestroyFuncs and
+ *  gModelParticleMatrixFuncs indices that the playback ports. */
+export const MODEL_UPDATE = { PHYSICS: 1, BALLISTIC: 8, GROW_FADE: 15 } as const;
+export const MODEL_UPDATE2 = { DROP_DEBRIS_TRAIL: 5 } as const;
+export const MODEL_FLOOR = { DEBRIS: 4 } as const;
+export const MODEL_DESTROY = { DEBRIS: 1 } as const;
+export const MODEL_MATRIX = { SCALED: 0, UNIFORM: 2 } as const;
 
 /** gModelParticleCount's limit: particle_newModelParticleWithFloor makes none while more than 300 are live. */
 export const MAX_MODEL_PARTICLES = 300;
 
 /** ParticleSpawn (include/effects.h): the template of a model particle. */
-export type ModelSpawn = Omit<ModelParticle, 'kind' | 'type' | 'list' | 'owner' | 'dead' | 'serial' | 'speed' | 'maxLights' | 'lightMask' | 'floor'>;
+export type ModelSpawn = Omit<ModelParticle, 'kind' | 'type' | 'list' | 'owner' | 'dead' | 'serial' | 'speed' | 'maxLights' | 'lightMask' | 'floor' | 'hitFlags'>;
 
 /** The live model particles (gModelParticleCount). */
 export function modelParticleCount(w: ParticleWorld): number {
@@ -71,7 +87,49 @@ export function newModelParticle(w: ParticleWorld, spawn: ModelSpawn, maxLights:
     maxLights,
     lightMask,
     floor: newFloorHit(),
+    hitFlags: 0,
   });
+}
+
+/**
+ * particle_movePhysics (update function 1): with flag 8, vel.y += gravity * dt; with 0x20, pos += vel * dt; with 0x40,
+ * rot += rotVel * dt. With any of flags 7 it probes the floor (collision_probeFloorSurfABSet0Cached on the particle's
+ * own CollisionHit) from the new x and z at the old height down to y - radius. A hit on the level mesh sets hitFlags 1
+ * and runs the floor handler with the old position and the floor height; a handler that returns false ends the
+ * particle. The wall test (flag 4, collision_resolveActorWalls) and the squash's speed (flag 0x10) are counted, not run:
+ * no ported spawn sets them. The playback has no collision set 3, so the set 3 handlers never run.
+ */
+export function movePhysics(w: ParticleWorld, p: ModelParticle): boolean {
+  const dt = w.delta;
+  const prev: Vec3 = [p.pos[0], p.pos[1], p.pos[2]];
+  if (p.flags & MODEL.GRAVITY) p.vel[1] = f(p.vel[1] + f(p.gravity * dt));
+  if (p.flags & MODEL.MOVE) for (let i = 0; i < 3; i++) p.pos[i] = f(p.pos[i] + f(p.vel[i] * dt));
+  if (p.flags & MODEL.SPIN) for (let i = 0; i < 3; i++) p.rot[i] = f(p.rot[i] + f(p.rotVel[i] * dt));
+  if (!(p.flags & 7)) return true;
+  const test: Vec3 = [p.pos[0], prev[1], p.pos[2]];
+  if (probeFloor(w.host, test, f(p.pos[1] - p.radius), p.floor)) {
+    if (p.floor.source === 1 || (p.floor.source === 2 && p.floor.flags & 1)) {
+      p.hitFlags |= 1;
+      if (p.flags & MODEL.SQUASH) w.notPorted('particle_movePhysics (squash)');
+      if (p.floorHitFn !== 0 && !modelFloorHit(w, p, prev, p.floor.height)) return false;
+    }
+  }
+  if (p.flags & MODEL.WALLS) w.notPorted('collision_resolveActorWalls');
+  return true;
+}
+
+/** gModelParticleFloorFuncs[floorHitFn] with the position before the move and the floor height: false ends the particle. */
+function modelFloorHit(w: ParticleWorld, p: ModelParticle, prev: Vec3, floorY: number): boolean {
+  if (p.floorHitFn === MODEL_FLOOR.DEBRIS) return onDebrisFloorHit(w, p, prev, floorY);
+  w.notPorted(`gModelParticleFloorFuncs[${p.floorHitFn}]`);
+  return true;
+}
+
+/** gModelParticleUpdate2Funcs[update2Fn]: false ends the particle. */
+function modelUpdate2(w: ParticleWorld, p: ModelParticle): boolean {
+  if (p.update2Fn === MODEL_UPDATE2.DROP_DEBRIS_TRAIL) return dropDebrisTrail(w, p);
+  w.notPorted(`gModelParticleUpdate2Funcs[${p.update2Fn}]`);
+  return true;
 }
 
 /** particle_moveBallistic (update function 8): y moves by vel.y * dt + gravity * dt * dt / 2, then vel.y and the spin. */
@@ -86,20 +144,22 @@ export function moveBallistic(w: ParticleWorld, p: ModelParticle): boolean {
 }
 
 /**
- * particle_updateModelParticle: the update function, then (flag 0x80) the lifetime by gFrameTicks, then (flag 0x2000) the
- * fade below fadeStart, then the world bounds (unless flag 0x80000). Returns true when the particle dies. The squash
- * handler (flag 0x10 after a hit) and the second update functions belong to the physics updates, which no ported
- * spawn uses: they are counted as not ported.
+ * particle_updateModelParticle: the update function (the squash function instead, with flag 0x10 after a fast hit: not
+ * ported, counted), then the second update function, then (flag 0x80) the lifetime by gFrameTicks, then (flag 0x2000)
+ * the fade below fadeStart, then the world bounds (unless flag 0x80000). A dying particle runs its destroy function.
+ * Returns true when the particle dies.
  */
 export function updateModelParticle(w: ParticleWorld, p: ModelParticle): boolean {
   let dead = false;
   p.flags &= ~0x200000;
-  if (p.updateFn !== 0) {
-    if (p.updateFn === MODEL_UPDATE.BALLISTIC) dead = !moveBallistic(w, p);
+  if (p.flags & MODEL.SQUASH && p.hitFlags & 0x18) w.notPorted('gModelParticleSquashFuncs[0]');
+  else if (p.updateFn !== 0) {
+    if (p.updateFn === MODEL_UPDATE.PHYSICS) dead = !movePhysics(w, p);
+    else if (p.updateFn === MODEL_UPDATE.BALLISTIC) dead = !moveBallistic(w, p);
     else if (p.updateFn === MODEL_UPDATE.GROW_FADE) dead = !updateGrowFade(w, p);
     else w.notPorted(`gModelParticleUpdateFuncs[${p.updateFn}]`);
   }
-  if (p.update2Fn !== 0 && !dead) w.notPorted(`gModelParticleUpdate2Funcs[${p.update2Fn}]`);
+  if (p.update2Fn !== 0 && !dead) dead = !modelUpdate2(w, p);
   if (p.flags & MODEL.LIFETIME && !dead) {
     p.lifetime = s16(p.lifetime - w.ticks);
     if (p.lifetime < 0) dead = true;
@@ -109,22 +169,29 @@ export function updateModelParticle(w: ParticleWorld, p: ModelParticle): boolean
     if (a < p.alpha) p.alpha = a & 0xff;
   }
   if (!dead && !(p.flags & MODEL.NO_BOUNDS)) dead = !inWorldBounds(p.pos);
-  if (dead && p.destroyFn !== 0) w.notPorted(`gModelParticleDestroyFuncs[${p.destroyFn}]`);
+  if (dead && p.destroyFn !== 0) {
+    if (p.destroyFn === MODEL_DESTROY.DEBRIS) destroyDebris(w, p);
+    else w.notPorted(`gModelParticleDestroyFuncs[${p.destroyFn}]`);
+  }
   return dead;
 }
 
 /**
- * gModelParticleMatrixFuncs[matrixFn] for the draw: particle_buildUniformMatrix (2: math_mtxRotScaleXZ, the rotation
- * math_mtxRotateRPYF of `rot` in degrees, rows 0 and 2 times sizeXZ and row 1 times sizeY, at `pos`), as a row-major MtxF
- * (points are row vectors: three.js reads it with Matrix4.fromArray). Null for a matrix function that is not ported.
+ * gModelParticleMatrixFuncs[matrixFn] for the draw, as a row-major MtxF (points are row vectors: three.js reads it with
+ * Matrix4.fromArray), the rotation math_mtxRotateRPYF of `rot` in degrees at `pos`:
+ * - particle_buildScaledMatrix (0: math_mtxRotScaleAxes): column c times scale[c], rows 0 and 2 times sizeXZ and row 1
+ *   times sizeY;
+ * - particle_buildUniformMatrix (2: math_mtxRotScaleXZ): rows 0 and 2 times sizeXZ and row 1 times sizeY.
+ * Null for a matrix function that is not ported.
  */
 export function modelParticleMatrix(p: ModelParticle): number[] | null {
-  if (p.matrixFn !== MODEL_MATRIX.UNIFORM) return null;
+  if (p.matrixFn !== MODEL_MATRIX.UNIFORM && p.matrixFn !== MODEL_MATRIX.SCALED) return null;
   const m = rotateRPY(p.rot[0], p.rot[1], p.rot[2]);
+  const s = p.matrixFn === MODEL_MATRIX.SCALED ? p.scale : [1, 1, 1];
   for (let c = 0; c < 3; c++) {
-    m[c] *= p.sizeXZ;
-    m[4 + c] *= p.sizeY;
-    m[8 + c] *= p.sizeXZ;
+    m[c] *= s[c] * p.sizeXZ;
+    m[4 + c] *= s[c] * p.sizeY;
+    m[8 + c] *= s[c] * p.sizeXZ;
   }
   m[12] = p.pos[0];
   m[13] = p.pos[1];

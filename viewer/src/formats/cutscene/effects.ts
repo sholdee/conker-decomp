@@ -311,9 +311,10 @@ export function stageEffects(file: SeqFile, timeline: CutsceneTimeline, characte
 
 /** The particle models (gParticleModelIds indices) an effect event spawns, as far as the ported spawns go:
  *  cutscene_spawnDebrisBurst's `unk5` (0 from 0xE9 on, unk5 is an s8 widened to u16), particle_spawnBlast's fireball
- *  (particle_spawnGrowFade: model 84). */
+ *  (particle_spawnGrowFade: model 84), blood_spawnDebris's pieces (model 0x1B). */
 export function effectParticleModels(e: StageEffect): number[] {
   if (e.spawn === 'cutscene_spawnDebrisBurst') return [(e.a5 & 0xffff) >= 0xe9 ? 0 : e.a5];
   if (e.spawn === 'particle_spawnBlast') return [84];
+  if (e.spawn === 'blood_spawnDebris') return [0x1b];
   return [];
 }

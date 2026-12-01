@@ -730,9 +730,15 @@ not list those.
   `gParticleModelIds[model]` (233 bank 09 models in US numbering, copied by `scripts/gen.ts`), at its own position,
   rotation (degrees) and size. `particle_updateModelParticle` runs the update function, then counts `lifetime` down by
   `gFrameTicks` (flag 0x80, dead below 0), then fades the alpha to `lifetime * fadeRate` below `fadeStart` (flag
-  0x2000), then tests the world bounds (unless flag 0x80000). The ported update function is `particle_moveBallistic`
-  (8: y moves by `vel.y * dt + gravity * dt * dt / 2`, then `vel.y` and the rotations change). The other update
-  functions, the second update functions and the destroy functions are counted, not run. `particle_newModelParticle`
+  0x2000), then tests the world bounds (unless flag 0x80000). The ported update functions are `particle_movePhysics`
+  (1, below) and `particle_moveBallistic` (8: y moves by `vel.y * dt + gravity * dt * dt / 2`, then `vel.y` and the
+  rotations change). The second update function runs after the first one, and a particle that dies runs its destroy
+  function. The ported ones are those of the blood debris (`blooddebris.ts`); the others are counted, not run, as is
+  the squash function (flag 0x10 after a fast hit). `particle_movePhysics` adds `gravity * dt` to `vel.y` (flag 8),
+  then moves by the new velocity (0x20) and spins (0x40). With any of flags 7 it probes the floor on the particle's own
+  CollisionHit (`collision_probeFloorSurfABSet0Cached`) from the new x and z at the old height down to `y - radius`. A
+  hit on the level mesh sets `hitFlags` 1 and runs the floor function (`gModelParticleFloorFuncs`) with the old
+  position and the floor height. The wall test (flag 4) is counted, not run. `particle_newModelParticle`
   makes nothing while more than 300 model particles are live (`gModelParticleCount`). The C also fails when the model
   does not load: the playback takes every model as loaded.
   `particle_spawnDebrisBurst` (`burstconfigs.c`, US: with the flag argument) throws `countBase + random % (countRange + 1)`
@@ -749,6 +755,31 @@ not list those.
   the alpha `alpha - alpha / duration^2 * elapsed^2`, and the particle ends once `elapsed` passes the duration. With no
   height it turns at random on all three axes and spins about x and z by up to 4.256 degrees a tick (five random
   floats). Else it turns about y only (two).
+- `blooddebris.ts`: `blood_spawnDebris` (`blooddebris.c`, US flags 0x21E9): `count` pieces of particle model 0x1B, each
+  at a random point within `radius` of the position along a random yaw and pitch. The velocity comes from the mode (0:
+  a horizontal speed along the yaw and a separate `vel.y`, 1: a speed along the direction, 2: `dir`, 3: `dir` times a
+  speed). Each piece has a random size (`radius` 30 times it), gravity and spin about x and z. The random numbers for each
+  piece: the yaw, the pitch, the distance, the mode's (speed, then `vel.y` for mode 0), the size, the gravity, the two
+  spins. The pieces are not lit, move by `particle_movePhysics`, and fade over their last 32 ticks by 7 a tick. Each
+  piece has a blood trail on its position (below). Below 32 ticks it drops the trail (`blood_dropDebrisTrail`, second
+  update function 5), and the trail goes with it when it dies (`blood_destroyDebris`, destroy function 1).
+  `blood_onDebrisFloorHit` (floor function 4) puts the piece on the floor (`y = floor + radius`) and drops the trail.
+  A landing with `vel.y` above -18 stops the piece: no more probe, gravity, move or spin, and at most 32 ticks left.
+  A faster one bounces it at the elasticity 0.2 (`vel.y` reversed). The landing puffs (`particle_scatterChannelParticles`)
+  are counted, not run: no cutscene event asks for them. The commands 0x4D and 0x4E of `cutscene_handleEvent2` give
+  mode 1 and 90 ticks. 0x4D: 5 to 9 pieces within 4.7, yaw -7 to 38, pitched up by 20 to 52 binary degrees, speed 24.8
+  to 40.3, size 0.267 to 0.51, gravity -2.041, spin up to 3 degrees a tick. 0x4E: 6 to 11 pieces within 151.5, all
+  round, pitched up by 24 to 64, speed 15.1 to 40.3, size 0.388 to 0.631, gravity -1.02, spin up to 4. The count's
+  random number comes first.
+- `blood.ts` also has the blood trails (`blood_spawnTrail`, `blood_updateTrail`: type 0x2A). A trail follows a point
+  (the same array as the piece's position) and draws nothing. It skips its first update. Then each update adds
+  `(1 + distance / diameter) * gFrameDelta * rate` to an accumulator (at most 7), where `distance` is how far the point
+  moved. For each whole unit above 1 it emits a drop through `gBloodTrailEmitters[emitter]` at a random fraction of
+  the move, offset by up to the radius on each axis (four random floats). The debris trails (radius 15 times the
+  piece's size, rate 0.358) use emitter 1, `blood_emitDebrisDrop`: a drag-fade sprite (no drag, colour (86, 39, 0),
+  size 400 to 900 times the piece's size, 15 to 35 ticks, alpha 100 to 200, gravity -0.6 to -0.009) that goes the
+  piece's way at 0.16 to 0.326 of its speed, so it falls behind (five random numbers, then the sprite's two flip bits).
+  The other emitters and the owner callback (flag 4) are counted, not run.
 - `blast.ts`: `particle_spawnBlast` (`hitimpact.c`): the blast spray, the light flash, then a grow-fade fireball of 12 to
   16 ticks, growth 1.641 and alpha 200 to 255 (a random float, then a random integer, then the fireball's own).
   `particle_spawnBlastSpray` is `particle_spawnJetSprayBursts` with fixed ranges: 9 to 12 bursts
@@ -793,12 +824,13 @@ that the playback keeps every 30 frames. Ported spawns: the dust emitter (comman
 splashes, 10 for 0, of kind `unk5`, 0 from 13 on; command 0x3A: kind 6; list 0), `blood_sprayFromBone`
 (command 0x10: type `unk4`, 0 from 0x1B on; list 0) and `cutscene_spawnDebrisBurst` (command 0x5F case 14, list 1:
 particle model `unk5`, 0 from 0xE9 on, and the scale `unk6 * 0.01`, 1 for 0. `unk5` is an s8: a negative value is 0xE9
-or more as a u16), and `particle_spawnBlast` (command 0x5F case 8, list 1). The stage lists the bank 09 asset of each particle model that its effects spawn
+or more as a u16), `particle_spawnBlast` (command 0x5F case 8, list 1) and `blood_spawnDebris` (commands 0x4D and
+0x4E, list 1). The stage lists the bank 09 asset of each particle model that its effects spawn
 (`CutsceneStage.particleModels`, also in its links), and the playback loads them. The blood spray reads the actor's
 bone matrices when the event runs, before `actor_updateObjects`: `ob_matrix_ptr` still points at the matrices of the
 frame before, in the bone pool of the other draw buffer (`gBonePools[gDrawBufferIndex]`, `objectupdate.c`). The
 playback takes the matrices of the frame before. (The dust emitter reads them in `effect_updateObjects`, after they
-are rebuilt.) The position of the splashes, the debris and the blast is the `pos` of
+are rebuilt.) The position of the splashes, the debris (both kinds) and the blast is the `pos` of
 `cutscene_dispatchEvent`. For an object track that is the actor's position, which `cutscene_applyTracks` sets
 after the events: the playback takes the actor's position of the frame before. For another track it is the
 track's state, which `cutscene_evalTracks` works out before the events (`cutscene_dispatchEvents(0, 0)`).
@@ -869,7 +901,8 @@ trails (`trail_drawMotionTrail`).
 
 - A model particle (`render/modelparticles3d.ts`) is its particle model's asset built as a three.js scene, placed by
   the matrix of its matrix function: `particle_buildUniformMatrix` (2: `math_mtxRotScaleXZ`, the rotation
-  `math_mtxRotateRPYF` of `rot`, rows 0 and 2 times `sizeXZ` and row 1 times `sizeY`, at `pos`). The other matrix
+  `math_mtxRotateRPYF` of `rot`, rows 0 and 2 times `sizeXZ` and row 1 times `sizeY`, at `pos`) or
+  `particle_buildScaledMatrix` (0: `math_mtxRotScaleAxes`, the same with column c also times `scale[c]`). The other matrix
   functions are not ported: such a particle is not drawn. `particle_drawModelParticle` binds `gEffectXluRenderModes` to
   segment 8 below alpha 255, else `gEffectOpaRenderModes`. It sets the env colour to (0, 0, 0, alpha), and before the
   display list it sets G_ZBUFFER, G_SHADE, G_SHADING_SMOOTH, G_LIGHTING with flag 0x800 and 0x400000 with flag
@@ -886,7 +919,7 @@ trails (`trail_drawMotionTrail`).
   0x3FF and 0 across. The vertex colour is white with an alpha that rises from 0 at the newest point to
   `alpha * k * (255 / (count - 1)) >> 8` at the k-th older point. The prim and env colours are `math_pickPrimColour`
   and `math_pickEnvColour` of colour 2, the colour and the colour level. The draw clears G_LIGHTING.
-- The light effects draw nothing.
+- The light effects and the blood trails draw nothing.
 
 The playback panel lists the effect spawns of the scene by C function and says which ones it draws.
 
