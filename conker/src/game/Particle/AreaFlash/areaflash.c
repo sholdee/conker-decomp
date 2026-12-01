@@ -124,9 +124,9 @@ s32 particle_updateAreaFlash(AreaFlashParticle *particle, Vec3f *prevPos) {
 void particle_onAreaEmitterEvent(AreaEmitter *emitter, s32 event, u8 eventType) {
     AreaEmitterData *data = &emitter->data;
 
-    if (eventType == 0x2B) {
+    if (eventType == MSG_2B) {
         data->flags |= EMITTER_ENABLED;
-    } else if (eventType == 0x2C) {
+    } else if (eventType == MSG_2C) {
         data->flags &= ~EMITTER_ENABLED;
     }
 }

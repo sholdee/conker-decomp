@@ -765,7 +765,7 @@ void trail_onSurfaceTrailEvent(SurfaceTrail *trail, ActorRef *event, u8 type) {
     SurfaceTrailConfig *config = trail->head.userData;
     Actor *actor;
 
-    if (type == 10) {
+    if (type == MSG_0A) {
         owner = config->owner;
         if (owner != NULL) {
             actor = owner->watcher.character;
@@ -774,7 +774,7 @@ void trail_onSurfaceTrailEvent(SurfaceTrail *trail, ActorRef *event, u8 type) {
             }
         }
 #if VERSION == VERSION_EU
-    } else if (type == 0) {
+    } else if (type == MSG_00) {
         owner = config->owner;
         if (owner != NULL) {
             actor = owner->watcher.character;
@@ -790,7 +790,7 @@ void trail_onSurfaceTrailEvent(SurfaceTrail *trail, ActorRef *event, u8 type) {
 void trail_onSurfaceSpawnerEvent(TrailSpawner *spawner, ActorRef *event, u8 type) {
     Actor *actor = spawner->link.owner->watcher.character;
 
-    if (type == 0) {
+    if (type == MSG_00) {
         if (actor == event->actor || event->uniqueId == actor->unique_id) {
             trail_unlinkSurfaceSpawner(spawner);
             effect_destroyObject(&spawner->base.header);

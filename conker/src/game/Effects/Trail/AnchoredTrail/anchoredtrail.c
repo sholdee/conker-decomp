@@ -114,7 +114,7 @@ void trail_broadcastActorGone(Actor *actor) {
 
     msg.actor = actor;
     msg.uniqueId = actor->unique_id;
-    effect_sendEventToTimedEffects((s32)&msg, 0x3D);
+    effect_sendEventToTimedEffects((s32)&msg, MSG_3D);
 }
 
 /* Attaches a trail to `bone` of `actor`; `condition` picks an extra gAnchorConditionProcs check (-1 for none). */
@@ -137,7 +137,7 @@ void trail_attachToBone(Actor *actor, u8 bone, s8 condition, u8 owner, s32 list)
 void trail_onBoneAnchorMessage(AnchoredTrailEmitter *emitter, TrailBoneLink *msg, u8 msgType) {
     TrailBoneLink *link = &emitter->link;
 
-    if (msgType == 0x3D) {
+    if (msgType == MSG_3D) {
         // matching: reading msg as an int makes IDO load it again from its arg slot for the id compare
         if ((msg->actor == link->actor) || (((TrailBoneLink *)*(s32 *)&msg)->actorId == link->actorId)) {
             effect_destroyObject(&emitter->base.header);

@@ -796,7 +796,6 @@ game/Effects/Trail/CharacterTrail/charactertrail:trail_throwSparks
 game/Effects/Trail/CharacterTrail/charactertrail:trail_trimCharacterTrail
 game/Effects/Trail/CharacterTrail/charactertrail:trail_updateTrailGlow
 game/Effects/Trail/FallingTrail/fallingtrail:trail_spawnFallingTrail
-game/Effects/Trail/LevelStream/levelstream:func_debug_151CFDFC
 game/Effects/Trail/LevelStream/levelstream:trail_breakApart
 game/Effects/Trail/LevelStream/levelstream:trail_createStreamEmitter
 game/Effects/Trail/LevelStream/levelstream:trail_destroyStreamEmitter
@@ -813,7 +812,6 @@ game/Effects/Trail/LevelStream/levelstream:trail_onStreamTaskEvent
 game/Effects/Trail/LevelStream/levelstream:trail_spawnStripEffect
 game/Effects/Trail/LevelStream/levelstream:trail_spawnTrackerTrail
 game/Effects/Trail/LevelStream/levelstream:trail_spawnWaveTrail
-game/Effects/Trail/LevelStream/levelstream:trail_stopStream
 game/Effects/Trail/LevelStream/levelstream:trail_stopStreamEmitter
 game/Effects/Trail/LevelStream/levelstream:trail_updateStripEffect
 game/Effects/Trail/MatrixTrail/matrixtrail:trail_followMatrixTrail

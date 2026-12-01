@@ -124,7 +124,7 @@ s32 effect_drawTextBox(s32 gfx, TextObj *obj, s32 view) {
 void effect_textBoxMessage(TextObj *obj, u8 *payload, u8 type) {
     void (*handler)(TextObj *, u8 *, u8);
 
-    if (type == 0x51) {
+    if (type == MSG_51) {
         if (obj->text.id == *payload) {
             effect_nextTextLine(obj);
         }

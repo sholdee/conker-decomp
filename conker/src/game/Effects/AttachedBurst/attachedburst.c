@@ -248,7 +248,7 @@ s32 effect_fadeQuadSpriteByLife(QuadSprite *sprite) {
 void effect_attachedEffectMessage(AttachedEffect *effect, ActorMsg *msg, u8 type) {
     OwnerLink *link = &effect->link;
 
-    if (type == 0x2D) {
+    if (type == MSG_2D) {
         if (link->owner == msg->swap.actorA) {
             link->owner = msg->swap.actorB;
             link->ownerId = msg->swap.idB;
@@ -258,7 +258,7 @@ void effect_attachedEffectMessage(AttachedEffect *effect, ActorMsg *msg, u8 type
             dst->owner = msg->swap.actorA;
             dst->ownerId = msg->swap.idA;
         }
-    } else if (type == 0) {
+    } else if (type == MSG_00) {
         Actor *obj = msg->ref.actor;
 
         if (obj == link->owner || msg->ref.uniqueId == link->ownerId) {

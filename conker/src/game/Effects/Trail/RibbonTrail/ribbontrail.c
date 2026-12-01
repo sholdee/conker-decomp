@@ -388,14 +388,14 @@ void trail_onFollowTrailMessage(EffectObj *obj, void *msg, u8 msgType) {
 
     state = obj->head.userData;
     current = state->target;
-    if (msgType == 0) {
+    if (msgType == MSG_00) {
         if (current == ((TrailTargetRef *)msg)->target) {
             u16 *flags = &obj->head.tmpl.flags; // matching: keeps the store out of the jr delay slot
 
             obj->head.updateKind2 = 0;
             *flags |= 8;
         }
-    } else if (msgType == 0x2D) {
+    } else if (msgType == MSG_2D) {
         SwapMessage *swap = msg;
 
         objA = swap->objA;
@@ -901,7 +901,7 @@ void trail_onActorRibbonMessage(EffectObj *obj, void *msg, u8 msgType) {
     RibbonState *state = obj->head.userData;
     TrailTargetRef *ref = state->args;
 
-    if (msgType == 0) {
+    if (msgType == MSG_00) {
         TrailTargetRef *named = msg;
         Actor *target = named->target;
 

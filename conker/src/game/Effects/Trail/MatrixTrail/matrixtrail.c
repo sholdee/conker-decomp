@@ -56,7 +56,7 @@ void trail_stopMatrixTrailsOfKind(u8 specIndex) {
     u8 event[4];
 
     event[0] = specIndex;
-    effect_sendEventToEffectObjs((s32)event, 6);
+    effect_sendEventToEffectObjs((s32)event, MSG_06);
 }
 
 /* Stops a trail: it no longer emits and its tail fades out. */
@@ -545,19 +545,19 @@ Gfx *trail_drawMatrixTrail(MatrixTrail *trail, Gfx *gfx, s16 view) {
 void trail_onMatrixTrailEvent(MatrixTrail *trail, TrailEvent *event, u8 eventId) {
     MatrixTrailData *data = trail->head.userData;
 
-    if (eventId == 0) {
+    if (eventId == MSG_00) {
         if ((event->object.actor == data->owner) || (event->object.uniqueId == data->ownerId)) {
             trail_stopMatrixTrail(trail);
         }
-    } else if (eventId == 6) {
+    } else if (eventId == MSG_06) {
         if (data->specIndex == event->specIndex) {
             trail_stopMatrixTrail(trail);
         }
-    } else if (eventId == 7) {
+    } else if (eventId == MSG_07) {
         if ((event->object.actor == data->owner) || (event->object.uniqueId == data->ownerId)) {
             trail_stopMatrixTrail(trail);
         }
-    } else if (eventId == 0x2D) {
+    } else if (eventId == MSG_2D) {
         if (data->owner == event->swap.actorA) {
             data->owner = event->swap.actorB;
             data->ownerId = event->swap.idB;
@@ -629,11 +629,11 @@ void trail_updateStartTask(TrailTask *task) {
 void trail_onTaskEvent(TrailTask *task, TrailEvent *event, u8 eventId) {
     TrailTaskData *data = &task->data;
 
-    if (eventId == 0) {
+    if (eventId == MSG_00) {
         if ((event->object.actor == data->owner) || (event->object.uniqueId == data->ownerId)) {
             effect_destroyObject(&task->base.header);
         }
-    } else if (eventId == 0x2D) {
+    } else if (eventId == MSG_2D) {
         if (data->owner == event->swap.actorA) {
             data->owner = event->swap.actorB;
             data->ownerId = event->swap.idB;
@@ -645,7 +645,7 @@ void trail_onTaskEvent(TrailTask *task, TrailEvent *event, u8 eventId) {
 }
 
 void trail_destroyOnEndEvent(EffectHeader *task, TrailEvent *event, u8 eventId) {
-    if (eventId == 0 || eventId == 9) {
+    if (eventId == MSG_00 || eventId == MSG_09) {
         effect_destroyObject(task);
     }
 }
@@ -659,7 +659,7 @@ void trail_stopTrailPair(s32 unused) {
 void trail_cancelTrailPair(void) {
     trail_stopMatrixTrailsOfKind(3);
     trail_stopMatrixTrailsOfKind(4);
-    effect_sendEventToEffectObjs(NULL, 9);
+    effect_sendEventToEffectObjs(NULL, MSG_09);
 }
 
 /* Stops the kind 3 and 4 trails and, unless one is pending, starts the trail_updateTrailPairTask task for owner. */
@@ -711,14 +711,14 @@ void trail_updateTrailPairTask(TrailTask *task) {
 void trail_onTrailPairTaskEvent(TrailTask *task, TrailEvent *event, u8 eventId) {
     TrailTaskData *data = &task->data;
 
-    if (eventId == 0) {
+    if (eventId == MSG_00) {
         if ((event->object.actor == data->owner) || (event->object.uniqueId == data->ownerId)) {
             effect_destroyObject(&task->base.header);
             gPendingTrailPairTask = NULL;
         // matching: the label ends the block, so the store stays out of the delay slot of the branch to the epilogue
         skip:;
         }
-    } else if (eventId == 0x2D) {
+    } else if (eventId == MSG_2D) {
         if (data->owner == event->swap.actorA) {
             data->owner = event->swap.actorB;
             data->ownerId = event->swap.idB;

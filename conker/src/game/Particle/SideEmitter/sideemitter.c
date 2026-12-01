@@ -205,7 +205,7 @@ void particle_onSideEmitterMsg(FixedEmitter *effect, void *msg, u8 msgType) {
     ActorRef *removal = msg;
     Actor *removed;
 
-    if (msgType == 0x2D) {
+    if (msgType == MSG_2D) {
         if (data->object == swap->actorA) {
             data->object = swap->actorB;
             data->objectId = swap->idB;
@@ -215,7 +215,7 @@ void particle_onSideEmitterMsg(FixedEmitter *effect, void *msg, u8 msgType) {
             dst->object = swap->actorA;
             dst->objectId = swap->idA;
         }
-    } else if (msgType == 0) {
+    } else if (msgType == MSG_00) {
         removed = removal->actor;
         if (removed == data->object || removal->uniqueId == data->objectId) {
             effect_destroyObject(&effect->base.header);
@@ -230,7 +230,7 @@ void particle_onBoneSideEmitterMsg(FixedEmitter *effect, void *msg, u8 msgType) 
     ActorRef *removal = msg;
     Actor *removed;
 
-    if (msgType == 0x2D) {
+    if (msgType == MSG_2D) {
         if (data->object == swap->actorA) {
             data->object = swap->actorB;
             data->objectId = swap->idB;
@@ -240,7 +240,7 @@ void particle_onBoneSideEmitterMsg(FixedEmitter *effect, void *msg, u8 msgType) 
             dst->object = swap->actorA;
             dst->objectId = swap->idA;
         }
-    } else if (msgType == 0) {
+    } else if (msgType == MSG_00) {
         removed = removal->actor;
         if (removed == data->object || removal->uniqueId == data->objectId) {
             effect_destroyObject(&effect->base.header);

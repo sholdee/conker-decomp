@@ -69,12 +69,12 @@ void effect_actorEmitterMessage(ActorEmitter *emitter, ActorMsg *msg, u8 type) {
     ActorEmitterState *state = &emitter->state;
     Actor *actorA;
 
-    if (type == 0) {
+    if (type == MSG_00) {
         actorA = msg->ref.actor; // matching: loaded before the state field, via a named local
         if ((actorA == state->actor) || (msg->ref.uniqueId == state->actorId)) {
             effect_destroyObject(&emitter->base.header);
         }
-    } else if (type == 0x2D) {
+    } else if (type == MSG_2D) {
         if (state->actor == msg->swap.actorA) {
             state->actor = msg->swap.actorB;
             state->actorId = msg->swap.idB;

@@ -335,21 +335,21 @@ void blood_handleDripMessage(void *obj, ActorMsg *msg, u8 message) {
     BloodDrip *effect = obj; // matching: copying the parameter keeps IDO's register choice in case 0x2D
     Actor *actorA;
 
-    if ((message == 0) || (message == 3)) {
+    if ((message == MSG_00) || (message == MSG_03)) {
         if ((msg->ref.actor == effect->desc.owner) || (msg->ref.uniqueId == effect->desc.ownerId)) {
             effect_destroyObject(&effect->header);
         }
-    } else if (message == 0x11) {
+    } else if (message == MSG_11) {
         if (effect->desc.handlerSet == 5) {
             if ((msg->ref.actor == effect->desc.owner) || (msg->ref.uniqueId == effect->desc.ownerId)) {
                 effect_destroyObject(&effect->header);
             }
         }
-    } else if (message == 0x16) {
+    } else if (message == MSG_16) {
         if ((Actor *)msg == effect->desc.owner) {
             effect_destroyObject(&effect->header);
         }
-    } else if (message == 0x2D) {
+    } else if (message == MSG_2D) {
         actorA = msg->swap.actorA;
         if (effect->desc.owner == actorA) {
             effect->desc.owner = msg->swap.actorB;
@@ -698,7 +698,7 @@ void blood_handleStripMessage(BloodStrip *strip, ActorMsg *msg, u8 message) {
     s32 actorA;
     s32 owner;
 
-    if (message == 0x2D) {
+    if (message == MSG_2D) {
         actorA = (s32)msg->swap.actorA;
         owner = (s32)strip->owner;
         if (actorA == owner) {
@@ -719,7 +719,7 @@ void blood_handleStripMessage(BloodStrip *strip, ActorMsg *msg, u8 message) {
         blood_handleStripMessageMode2(strip, msg, message);
         break;
     default:
-        if (message == 0) {
+        if (message == MSG_00) {
             if ((s32)msg->ref.actor == ((owner = (s32)strip->owner) | 0) || strip->ownerId == msg->ref.uniqueId) { // matching: as above
                 effect_destroyObject(&strip->header);
             }
@@ -730,7 +730,7 @@ void blood_handleStripMessage(BloodStrip *strip, ActorMsg *msg, u8 message) {
 
 /* Mode 2 handler: frees the strip when its owner is removed (messages 0 and 0x12). */
 void blood_handleStripMessageMode2(BloodStrip *strip, ActorMsg *msg, u8 message) {
-    if (message == 0 || message == 0x12) {
+    if (message == MSG_00 || message == MSG_12) {
         if (strip->owner == msg->ref.actor || strip->ownerId == msg->ref.uniqueId) {
             effect_destroyObject(&strip->header);
         }
@@ -740,12 +740,12 @@ void blood_handleStripMessageMode2(BloodStrip *strip, ActorMsg *msg, u8 message)
 /* Mode 1 handler: frees the strip on message 0, stops it on message 3, for its owner. */
 void blood_handleStripMessageMode1(BloodStrip *strip, ActorMsg *msg, u8 message) {
     switch (message) {
-    case 0:
+    case MSG_00:
         if (strip->owner == msg->ref.actor || strip->ownerId == msg->ref.uniqueId) {
             effect_destroyObject(&strip->header);
         }
         break;
-    case 3:
+    case MSG_03:
         if (strip->owner == msg->ref.actor || strip->ownerId == msg->ref.uniqueId) {
             s32 *active = &strip->active;
 
@@ -2561,7 +2561,7 @@ void blood_spawnProfileBurst(Vec3f *position, const s32 *table, const f32 *scale
     }
     }
     particle_spawnDebrisSpray(&config, table, scales, count, &extra, 0xC, 6, 1, flag, hit, 5.0f, 1, gIsMultiplayer ? 1 : 0, owner, list);
-    particle_broadcastToModelParticles(0, 0x45);
+    particle_broadcastToModelParticles(0, MSG_45);
 }
 
 const s32 gBloodSmallSplashIds[1] = { 0x39 };
@@ -2886,7 +2886,7 @@ void blood_spawnZombieGore(Actor *actor, Vec3f *origin, u8 variant, CollisionHit
 void blood_handleChunkMessage(BloodChunk *chunk, s32 msg, u8 message) {
     s32 *counter = &chunk->unk170; // matching: IDO forms the address before the message test
 
-    if (message == 0x45) {
+    if (message == MSG_45) {
         if (--(*counter) < 0) {
             chunk->flags |= 0x80;
         }

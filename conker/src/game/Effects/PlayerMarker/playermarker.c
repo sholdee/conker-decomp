@@ -224,13 +224,13 @@ PlayerMarker *effect_findPlayerMarker(s32 playerId) {
  * player; type 0x2D (actors[0] and actors[1] swap) moves the marker to the other player.
  */
 void effect_playerMarkerMessage(PlayerMarker *marker, Actor **actors, u8 eventType) {
-    if (eventType == 0) {
+    if (eventType == MSG_00) {
         s32 player = actors[0] - movement_obj;
 
         if ((player >= 0) && (player < 25) && (player == marker->playerId)) {
             effect_destroyObject(&marker->header);
         }
-    } else if (eventType == 0x2D) {
+    } else if (eventType == MSG_2D) {
         s32 from = actors[0] - movement_obj;
         s32 to = actors[1] - movement_obj;
 

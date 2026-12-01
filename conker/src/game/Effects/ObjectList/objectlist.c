@@ -1340,9 +1340,9 @@ Gfx *effect_beginBillboardDraw(Gfx *gfx, s32 type, s32 list, s16 view) {
     return gfx;
 }
 
-/* Default event handling: event types 0xF and 0x10 destroy objects owned by event[0]. */
+/* Default event handling: events MSG_0F and MSG_10 destroy objects owned by event[0]. */
 void effect_handleOwnerEvent(EffectHeader *obj, u8 *event, u8 eventType) {
-    if (eventType == 0xF || eventType == 0x10) {
+    if (eventType == MSG_0F || eventType == MSG_10) {
         // matching: obj->owner read as a byte array; the struct field form swaps the two loads
         if (event[0] == ((u8 *)obj)[0xC]) {
             effect_destroyObject(obj);
@@ -1410,11 +1410,11 @@ void effect_defaultFree(void *obj) {
  * `obj` if the event names its owner; type 0x2D hands ownership over to the other actor of the swap.
  */
 void effect_handleOwnerActorEvent(s32 event, u8 eventType, Actor **owner, u8 *ownerId, void *obj) {
-    if (eventType == 0) {
+    if (eventType == MSG_00) {
         if (((ActorRef *)event)->actor == *owner || ((ActorRef *)event)->uniqueId == *ownerId) {
             effect_destroyObject(obj);
         }
-    } else if (eventType == 0x2D) {
+    } else if (eventType == MSG_2D) {
         Actor *actorA = ((ActorSwapMsg *)event)->actorA;
 
         if (actorA == *owner) {

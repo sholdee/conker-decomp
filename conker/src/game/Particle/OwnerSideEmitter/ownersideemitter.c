@@ -120,7 +120,7 @@ void particle_updateOwnerSideTask(FixedEmitter *task) {
 void particle_onOwnerSideTaskMsg(FixedEmitter *task, ActorMsg *msg, u8 kind) {
     FixedEmitterData *data = &task->data;
 
-    if (kind == 0x2D) {
+    if (kind == MSG_2D) {
         if (data->object == msg->swap.actorA) {
             data->object = msg->swap.actorB;
             data->objectId = msg->swap.idB;
@@ -131,7 +131,7 @@ void particle_onOwnerSideTaskMsg(FixedEmitter *task, ActorMsg *msg, u8 kind) {
             dst->object = msg->swap.actorA;
             dst->objectId = msg->swap.idA;
         }
-    } else if (kind == 0) {
+    } else if (kind == MSG_00) {
         Actor *owner = msg->ref.actor;
 
         if (owner == data->object || msg->ref.uniqueId == data->objectId) {

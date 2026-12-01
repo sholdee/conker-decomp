@@ -534,7 +534,7 @@ void particle_updatePointPairEmitter(SegmentEmitter *effect) {
 void particle_onSegmentEmitterSwap(SegmentEmitter *effect, ActorSwapMsg *msg, u8 msgType) {
     ActorRef *tracked = &effect->data.tracked;
 
-    if (msgType == 0x2D) {
+    if (msgType == MSG_2D) {
         if (tracked->actor == msg->actorA) {
             tracked->actor = msg->actorB;
             tracked->uniqueId = msg->idB;
@@ -549,7 +549,7 @@ void particle_onSegmentEmitterSwap(SegmentEmitter *effect, ActorSwapMsg *msg, u8
 void particle_onPointPairEmitterSwap(SegmentEmitter *effect, ActorSwapMsg *msg, u8 msgType) {
     ActorRef *tracked = &effect->data.tracked;
 
-    if (msgType == 0x2D) {
+    if (msgType == MSG_2D) {
         if (tracked->actor == msg->actorA) {
             tracked->actor = msg->actorB;
             tracked->uniqueId = msg->idB;

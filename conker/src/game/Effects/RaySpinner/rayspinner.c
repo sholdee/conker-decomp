@@ -81,14 +81,14 @@ void effect_raySpinnerMessage(RaySpinner *obj, void *arg, u8 msg) {
     RaySpinnerState *state;
 
     state = &obj->state;
-    if (msg == 0x32) {
+    if (msg == MSG_32) {
         RaySpinnerSpin *msgData = arg;
 
         state->angularVelocity = msgData->angularVelocity;
         state->intensity = msgData->intensity;
-    } else if (msg == 0x30 || msg == 0x31) {
+    } else if (msg == MSG_30 || msg == MSG_31) {
         if (arg == state->zone) {
-            if (msg == 0x30) {
+            if (msg == MSG_30) {
                 state->flags |= 1;
             } else {
                 state->flags &= ~1;
@@ -96,9 +96,9 @@ void effect_raySpinnerMessage(RaySpinner *obj, void *arg, u8 msg) {
             end_disable: ;
             }
         }
-    } else if (msg == 0x4E) {
+    } else if (msg == MSG_4E) {
         obj->state.angularVelocity = gZeroVec3f;
-    } else if (msg == 0x4F) {
+    } else if (msg == MSG_4F) {
         effect_destroyObject(&obj->base.header);
     }
 }

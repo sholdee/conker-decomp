@@ -180,10 +180,10 @@ s32 particle_updateSpiralFadeSound(SpiralParticle *obj) {
 void particle_onSpiralEvent(SpiralParticle *obj, s32 event, u8 eventType) {
     SpiralState *spiral;
     spiral = &obj->spiral;
-    if (eventType == 0x4E) {
+    if (eventType == MSG_4E) {
         obj->updateFn = 0;
         spiral->flags |= SPIRAL_FADE_NEAR | SPIRAL_MUTED;
-    } else if (eventType == 0x4F) {
+    } else if (eventType == MSG_4F) {
         effect_destroyObject(&obj->header);
     }
 }

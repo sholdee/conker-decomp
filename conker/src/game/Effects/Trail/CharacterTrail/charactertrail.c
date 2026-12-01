@@ -656,12 +656,12 @@ void trail_onCharacterTrailMessage(CharacterTrail *actor, ActorMsg *msg, u8 id) 
     CharacterTrailState *state = actor->head.userData;
     Actor *obj;
 
-    if (id == 0 || id == 0x2E || id == 3) {
+    if (id == MSG_00 || id == MSG_2E || id == MSG_03) {
         obj = msg->ref.actor;
         if (obj == state->owner || msg->ref.uniqueId == state->ownerId) {
             effect_destroyObject(&actor->head.header);
         }
-    } else if (id == 0x2D) {
+    } else if (id == MSG_2D) {
         if (state->owner == msg->swap.actorA) {
             state->owner = msg->swap.actorB;
             state->ownerId = msg->swap.idB;

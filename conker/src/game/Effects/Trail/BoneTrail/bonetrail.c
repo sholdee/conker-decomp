@@ -696,11 +696,11 @@ void trail_updateBoneEmitter(BoneEmitterTask *task) {
 void trail_onBoneTrailMessage(BoneTrailEffect *effect, ActorMsg *msg, u8 type) {
     BoneTrailParams *trail = &((BoneTrailState *)effect->head.userData)->params;
 
-    if (type == 0) {
+    if (type == MSG_00) {
         if ((msg->ref.actor == trail->owner) || (msg->ref.uniqueId == trail->ownerId)) {
             trail_detachBoneTrail(effect);
         }
-    } else if (type == 0x2D) {
+    } else if (type == MSG_2D) {
         if (trail->owner == msg->swap.actorA) {
             trail->owner = msg->swap.actorB;
             trail->ownerId = msg->swap.idB;
@@ -715,11 +715,11 @@ void trail_onBoneTrailMessage(BoneTrailEffect *effect, ActorMsg *msg, u8 type) {
 void trail_onBoneEmitterMessage(BoneEmitterTask *task, ActorMsg *msg, u8 type) {
     BoneEmitter *emitter = &task->emitter;
 
-    if (type == 0) {
+    if (type == MSG_00) {
         if ((msg->ref.actor == emitter->owner) || (msg->ref.uniqueId == emitter->ownerId)) {
             effect_destroyObject(&task->base.header);
         }
-    } else if (type == 0x2D) {
+    } else if (type == MSG_2D) {
         if (emitter->owner == msg->swap.actorA) {
             emitter->owner = msg->swap.actorB;
             emitter->ownerId = msg->swap.idB;
@@ -789,7 +789,7 @@ void trail_updateRetryTask(TrailRetryTask *task) {
 void trail_onRetryTaskMessage(TrailRetryTask *task, ActorMsg *msg, u8 type) {
     BoneTrailParams *trail = &task->trail;
 
-    if (type == 0) {
+    if (type == MSG_00) {
         if (msg->ref.actor == trail->owner || msg->ref.uniqueId == trail->ownerId) {
             effect_destroyObject(&task->base.header);
         }

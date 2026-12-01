@@ -158,35 +158,35 @@ void light_handleEffectEvent(void *obj, u8 *message, u8 event) {
     Vec3f position;
 
     switch (event) {
-    case 0x17:
-    case 0x18:
-    case 0x1C:
-    case 0x1F:
-    case 0x22:
+    case STREAM_EVENT_START:
+    case STREAM_EVENT_STOP:
+    case MSG_1C:
+    case MSG_1F:
+    case MSG_22:
         // matching: a byte-array read of unk12 makes IDO load *message first
         if (*message != ((u8 *)effect)[0x12]) {
             return;
         }
         switch (event) {
-        case 0:
+        case MSG_00:
             break;
-        case 0x17:
+        case STREAM_EVENT_START:
             effect->light->disabled = 0;
             break;
-        case 0x18:
+        case STREAM_EVENT_STOP:
             effect->light->disabled = 1;
             break;
-        case 0x1C:
+        case MSG_1C:
             position.x = effect->light->x;
             position.y = effect->light->y;
             position.z = effect->light->z;
             light_playRandomSound(16000, 0, 0, 0, &position, 500, 1000);
             return;
-        case 0x1F:
+        case MSG_1F:
             effect->update = 11;
             effect->light->disabled = 0;
             break;
-        case 0x22:
+        case MSG_22:
             effect_destroyObject(effect);
             return;
         }
@@ -856,14 +856,14 @@ void light_handleActorEvent(LightEffect *effect, ActorEvent *event, u8 eventId) 
     LightActorRef *ref = &effect->data.actorRef;
     void (*handler)(LightEffect *, ActorEvent *, u8);
 
-    if (eventId == 0) {
+    if (eventId == MSG_00) {
         if (event->actor == ref->actor || event->u4.actorId == ref->actorId) {
             effect_destroyObject(effect);
         // matching: this label ends a basic block, letting IDO copy the handler load into the branch delay slot
         trailing_label:
             ;
         }
-    } else if (eventId == 0x2D) {
+    } else if (eventId == MSG_2D) {
         if (ref->actor == event->actor) {
             ref->actor = event->u4.other;
             ref->actorId = event->otherId;
@@ -1160,7 +1160,7 @@ void light_cycleSetObjectFlag(LightEffect *effect) {
         object->touch.i.a |= 1;
     }
     message[0] = effect->lightType - 21;
-    particle_broadcastToQuadParticles((s32)&message, 36);
+    particle_broadcastToQuadParticles((s32)&message, MSG_24);
 }
 
 /* Cycle callback: clears bit 0 of touch.i.a on the payload's object and sends event 37. */
@@ -1173,7 +1173,7 @@ void light_cycleClearObjectFlag(LightEffect *effect) {
         object->touch.i.a &= ~1;
     }
     message[0] = effect->lightType - 21;
-    particle_broadcastToQuadParticles((s32)&message, 37);
+    particle_broadcastToQuadParticles((s32)&message, MSG_25);
 }
 
 /* Creates a lightning effect; `kind` (0-2) picks its timings from tables. */
@@ -1390,18 +1390,18 @@ s32 light_updateColourAnimFollow(LightEffect *effect) {
 
 /* Event handler: event 0x27 turns the light off (unk9 = 1), event 0x28 back on. */
 void light_handleSwitchEvent(LightEffect *effect, s32 event, u8 eventId) {
-    if (eventId == 0x27) {
+    if (eventId == MSG_27) {
         effect->light->disabled = 1;
-    } else if (eventId == 0x28) {
+    } else if (eventId == MSG_28) {
         effect->light->disabled = 0;
     }
 }
 
 /* Event handler: the inverse of light_handleSwitchEvent. */
 void light_handleInvertedSwitchEvent(LightEffect *effect, s32 event, u8 eventId) {
-    if (eventId == 0x27) {
+    if (eventId == MSG_27) {
         effect->light->disabled = 0;
-    } else if (eventId == 0x28) {
+    } else if (eventId == MSG_28) {
         effect->light->disabled = 1;
     }
 }
@@ -1525,13 +1525,13 @@ s32 light_trackActorRef(LightEffect *effect, LightActorRef *ref) {
 void light_handleAttachEvent(LightEffect *effect, ActorEvent *event, u8 eventId) {
     LightAttach *attach = &effect->data.attach;
 
-    if (eventId == 0) {
+    if (eventId == MSG_00) {
         Actor *actor = event->actor;
 
         if (actor == attach->actor || event->u4.actorId == attach->actorId) {
             effect_destroyObject(effect);
         }
-    } else if (eventId == 0x2D) {
+    } else if (eventId == MSG_2D) {
         if (attach->actor == event->actor) {
             attach->actor = event->u4.other;
             attach->actorId = event->otherId;
@@ -1555,7 +1555,7 @@ void light_handleActorRefEvent(LightEffect *effect, ActorEvent *event, u8 eventI
     u8 otherId;
     u8 actorId;
 
-    if (eventId == 0x29) {
+    if (eventId == MSG_29) {
         other = (LightActorRef *)event->u4.other;
         otherActor = other->actor;
         actor = ref->actor;
@@ -1571,13 +1571,13 @@ void light_handleActorRefEvent(LightEffect *effect, ActorEvent *event, u8 eventI
 void light_handleBeamEvent(LightEffect *effect, ActorEvent *event, u8 eventId) {
     LightBeam *beam = &effect->data.beam;
 
-    if (eventId == 0) {
+    if (eventId == MSG_00) {
         Actor *actor = event->actor;
 
         if (actor == beam->actor || event->u4.actorId == beam->actorId) {
             effect_destroyObject(effect);
         }
-    } else if (eventId == 0x2D) {
+    } else if (eventId == MSG_2D) {
         if (beam->actor == event->actor) {
             beam->actor = event->u4.other;
             beam->actorId = event->otherId;
@@ -1624,7 +1624,7 @@ s32 light_updateFlash(LightEffect *effect) {
 void light_handleFlashEvent(LightEffect *effect, LightFlashEvent *event, u8 eventId) {
     LightFlash *flash = &effect->data.flash;
 
-    if (eventId == 0x33) {
+    if (eventId == MSG_33) {
         if (flash->id == event->id) {
             flash->level = event->level;
             effect->light->color[0] = event->r;
@@ -1639,9 +1639,9 @@ void light_handleBeamToggleEvent(LightEffect *effect, s32 event, u8 eventId) {
     LightBeam *beam;
 
     beam = &effect->data.beam;
-    if (eventId == 64) {
+    if (eventId == MSG_40) {
         beam->flags |= 1;
-    } else if (eventId == 65) {
+    } else if (eventId == MSG_41) {
         beam->flags &= ~1;
     }
 }

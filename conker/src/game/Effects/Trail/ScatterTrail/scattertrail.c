@@ -21,19 +21,19 @@
 void trail_stopScatterTrailsAndEmitters(void) {
     u8 msg[4];
 
-    effect_sendEventToEffectObjs(0, 5);
+    effect_sendEventToEffectObjs(0, MSG_05);
     msg[0] = 0;
-    effect_sendEventToTimedEffects((s32)msg, 0x18);
+    effect_sendEventToTimedEffects((s32)msg, STREAM_EVENT_STOP);
     msg[0] = 2;
-    effect_sendEventToTimedEffects((s32)msg, 0x18);
+    effect_sendEventToTimedEffects((s32)msg, STREAM_EVENT_STOP);
     msg[0] = 4;
-    effect_sendEventToTimedEffects((s32)msg, 0x18);
+    effect_sendEventToTimedEffects((s32)msg, STREAM_EVENT_STOP);
     msg[0] = 1;
-    effect_sendEventToTimedEffects((s32)msg, 0x18);
+    effect_sendEventToTimedEffects((s32)msg, STREAM_EVENT_STOP);
     msg[0] = 3;
-    effect_sendEventToTimedEffects((s32)msg, 0x18);
+    effect_sendEventToTimedEffects((s32)msg, STREAM_EVENT_STOP);
     msg[0] = 5;
-    effect_sendEventToTimedEffects((s32)msg, 0x18);
+    effect_sendEventToTimedEffects((s32)msg, STREAM_EVENT_STOP);
 }
 
 void trail_destroyScatterTrail(ScatterTrail *trail) {
@@ -487,7 +487,7 @@ void trail_burstScatterTrail(ScatterTrail *trail) {
 
 /* Message handler: message 5 stops the trail. */
 void trail_onScatterTrailMessage(ScatterTrail *trail, s32 event, u8 msg) {
-    if (msg == 5) {
+    if (msg == MSG_05) {
         trail_stopScatterTrail(trail);
     }
 }

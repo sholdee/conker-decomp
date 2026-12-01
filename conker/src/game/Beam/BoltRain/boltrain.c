@@ -56,12 +56,12 @@ void beam_onPropArrival(WorldObject *prop) {
             msg.count = 9;
             msg.ids = list;
         }
-        effect_sendEventToTimedEffects((s32)&msg, 0x35);
+        effect_sendEventToTimedEffects((s32)&msg, MSG_35);
     } else if (prop->unique_id == 0xF6) {
         ZoneTriggerMsg msg;
 
         msg.player = player;
-        effect_sendEventToTimedEffects((s32)&msg.player, 0x38);
+        effect_sendEventToTimedEffects((s32)&msg.player, MSG_38);
     }
 }
 
@@ -132,7 +132,7 @@ void beam_updateBoltRain(BoltRainObj *obj) {
 void beam_boltRainMessage(BoltRainObj *obj, s32 data, u8 msg) {
     BoltRainState *state = &obj->state;
 
-    if (msg == 0x38 && state->region->inactive == 1) {
+    if (msg == MSG_38 && state->region->inactive == 1) {
 #if VERSION == VERSION_EU
         state->timer = 250; /* 5/6 of US, presumably for PAL's 50 Hz */
 #else
@@ -163,8 +163,8 @@ void beam_updateBoltArc(BoltArcObj *obj) {
     state->region->inactive = 0;
     state->timer -= gFrameTicks;
     if (state->timer < 0) {
-        effect_sendEventToTimedEffects(0, 0x39);
-        effect_sendEventToTimedEffects(0, 0x4B);
+        effect_sendEventToTimedEffects(0, MSG_39);
+        effect_sendEventToTimedEffects(0, MSG_4B);
     }
     if (math_isZoneHiddenFromViews(state->zone) != 0) {
         return;
@@ -211,7 +211,7 @@ void beam_updateBoltArc(BoltArcObj *obj) {
 
 /* Message handler: on 0x4B, calls effect_destroyObject on the object. */
 void beam_destroyOnMessage4B(EffectHeader *obj, s32 data, u8 msg) {
-    if (msg == 0x4B) {
+    if (msg == MSG_4B) {
         effect_destroyObject(obj);
     }
 }
@@ -220,7 +220,7 @@ void beam_destroyOnMessage4B(EffectHeader *obj, s32 data, u8 msg) {
 void beam_boltArcMessage(BoltArcObj *obj, struct Actor **player, u8 msg) {
     BoltArcState *state = &obj->state;
 
-    if (msg == 0x38 && state->region->inactive == 1) {
+    if (msg == MSG_38 && state->region->inactive == 1) {
         state->actor = *player;
 #if VERSION == VERSION_EU
         state->timer = 250; /* 5/6 of US, presumably for PAL's 50 Hz */
@@ -297,10 +297,10 @@ void beam_spawnImpactEffects(WeaponProjectile *obj) {
 void beam_sparkRegionMessage(SparkObj *obj, s32 data, u8 msg) {
     SparkState *state = &obj->state;
 
-    if (msg == 0x38) {
+    if (msg == MSG_38) {
         beam_updateSparkRegion(obj);
         state->flags |= 1;
-    } else if (msg == 0x39) {
+    } else if (msg == MSG_39) {
         state->flags &= ~1;
     }
 }

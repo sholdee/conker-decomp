@@ -1036,7 +1036,7 @@ void particle_updateWobbleStream(ProjectileStreamEffect *actor) {
 void weapon_projectileMessage(WeaponProjectile *obj, ActorSwapMsg *swap, u8 event) {
     WeaponProjectileState *state = &obj->trail;
 
-    if (event == 0x2D) {
+    if (event == MSG_2D) {
         if (state->owner == swap->actorA) {
             state->owner = swap->actorB;
             state->ownerId = swap->idB;

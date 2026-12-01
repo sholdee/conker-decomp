@@ -270,8 +270,8 @@ void effect_watcherStartSurfaceTrails1(SurfaceTrailOwner *owner) {
     msg.actor = (Actor *)word;
     msg.uniqueId = owner->watcher.characterId;
     word = (s32)&msg;
-    effect_sendEventToEffectObjs(word, 10);
-    effect_sendEventToTimedEffects(word, 10);
+    effect_sendEventToEffectObjs(word, MSG_0A);
+    effect_sendEventToTimedEffects(word, MSG_0A);
     trail_startSurfaceTrails(owner);
 }
 
@@ -293,8 +293,8 @@ void effect_watcherStartSurfaceTrails2(SurfaceTrailOwner *owner) {
     msg.actor = (Actor *)word;
     msg.uniqueId = owner->watcher.characterId;
     word = (s32)&msg;
-    effect_sendEventToEffectObjs(word, 10);
-    effect_sendEventToTimedEffects(word, 10);
+    effect_sendEventToEffectObjs(word, MSG_0A);
+    effect_sendEventToTimedEffects(word, MSG_0A);
     trail_startSurfaceTrails(owner);
 }
 
@@ -1013,11 +1013,11 @@ void effect_updateSparkEmitterTask(EmitterTask *task) {
 void effect_emitterTaskMessage(EmitterTask *task, ActorMsg *msg, u8 msgId) {
     EmitterPayload *payload = &task->payload;
 
-    if (msgId == 0) {
+    if (msgId == MSG_00) {
         if ((msg->ref.actor == payload->actor) || (msg->ref.uniqueId == payload->actorId)) {
             effect_destroyObject(&task->base.header);
         }
-    } else if (msgId == 0x2D) {
+    } else if (msgId == MSG_2D) {
         if (payload->actor == msg->swap.actorA) {
             payload->actor = msg->swap.actorB;
             payload->actorId = msg->swap.idB;
@@ -1035,5 +1035,5 @@ void effect_stopActorDripEmitters(Actor *actor) {
     msg.actor = actor;
     msg.uniqueId = actor->unique_id;
 
-    effect_sendEventToType(0x20, (s32)&msg, 12);
+    effect_sendEventToType(0x20, (s32)&msg, MSG_0C);
 }

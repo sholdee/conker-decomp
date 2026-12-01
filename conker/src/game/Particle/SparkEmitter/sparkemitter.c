@@ -226,7 +226,7 @@ s32 particle_swaySpark(RingSparkParticle *particle) {
 void particle_onSparkTrigger(SparkEffect *obj, u8 *msg, u8 event) {
     EmitterTrigger *trigger = &obj->data.trigger;
 
-    if (event == 0x34 && msg[0] == trigger->params[1]) {
+    if (event == MSG_34 && msg[0] == trigger->params[1]) {
         particle_spawnSparkEmitter(trigger->record, trigger->matrix, obj->base.header.owner, obj->base.header.kind);
     }
 }

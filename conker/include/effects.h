@@ -31,6 +31,110 @@ typedef union ActorMsg {
     ActorSwapMsg swap;
 } ActorMsg;
 
+/* The id of an object message: the eventType of effect_sendEventToTimedEffects, effect_broadcastEvent and the
+ * other senders, which each object's message handler compares. The values follow from the order: US added
+ * MSG_0E and moved MSG_50 after MSG_4F, so the ids from MSG_0F to MSG_4D and from MSG_51 on are one higher
+ * in US than in debug. A name is MSG_<US id> until the id has a descriptive name (tools/RENAMING.md,
+ * "Message ids"). */
+enum MessageId {
+    MSG_00, /* the actor went away (ActorRef) */
+    MSG_01,
+    MSG_02,
+    MSG_03,
+    MSG_04,
+    MSG_05,
+    MSG_06,
+    MSG_07,
+    MSG_08,
+    MSG_09,
+    MSG_0A,
+    MSG_REMOVE_PLAYER_SPRITES,
+    MSG_0C,
+    MSG_0D,
+#if VERSION >= VERSION_US
+    MSG_0E, /* not in debug (particle_newDripEmitter sends it to the drip emitters of the actor) */
+#endif
+    MSG_0F,
+    MSG_10,
+    MSG_11,
+    MSG_12,
+    MSG_13,
+    MSG_14,
+    MSG_15,
+    MSG_16,
+    STREAM_EVENT_START, /* the level streams: create the stream's emitter */
+    STREAM_EVENT_STOP,  /* the level streams: stop emitting; the particles still fall */
+    MSG_19,
+    MSG_1A,
+    MSG_1B,
+    MSG_1C,
+    MSG_1D,
+    MSG_1E,
+    MSG_1F,
+    MSG_20,
+    MSG_21,
+    MSG_22,
+    STREAM_EVENT_ENDED, /* the level streams: the emitter was destroyed */
+    MSG_24,
+    MSG_25,
+    MSG_26,
+    MSG_27,
+    MSG_28,
+    MSG_29,
+    MSG_2A,
+    MSG_2B,
+    MSG_2C,
+    MSG_2D, /* two actors swap identities (ActorSwapMsg) */
+    MSG_2E,
+    MSG_2F,
+    MSG_30,
+    MSG_31,
+    MSG_32,
+    MSG_33,
+    MSG_34,
+    MSG_35,
+    MSG_SET_TINT,
+    MSG_37,
+    MSG_38,
+    MSG_39,
+    MSG_3A,
+    MSG_3B,
+    MSG_3C,
+    MSG_3D,
+    MSG_3E,
+    MSG_3F,
+    MSG_40,
+    MSG_41,
+    MSG_42,
+    MSG_43,
+    MSG_44,
+    MSG_45,
+    MSG_46,
+    MSG_47,
+    MSG_48,
+    MSG_49,
+    MSG_4A,
+    MSG_4B,
+    MSG_4C,
+    MSG_4D,
+#if VERSION < VERSION_US
+    MSG_50, /* debug has it before MSG_4E (both builds send it to the drip emitters with MSG_0C) */
+#endif
+    MSG_4E,
+    MSG_4F,
+#if VERSION >= VERSION_US
+    MSG_50,
+#endif
+    MSG_51,
+    MSG_52,
+    MSG_53,
+    MSG_54,
+    MSG_55,
+    MSG_56,
+    MSG_57,
+    MSG_58
+};
+
 /* ParticleDesc.flags (sprite particles, particle_newSpriteParticleWithFloor) */
 #define PARTICLE_LIFETIME          0x1      /* timer counts down; the particle dies below 0 */
 #define PARTICLE_GRAVITY           0x2

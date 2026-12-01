@@ -371,7 +371,7 @@ s32 trail_spawnHitPuffAndEffect(MotionTrail *trail, f32 x, f32 y, f32 z, f32 hit
  * destroyed when the owner goes away (type 0).
  */
 void trail_onEmitterMessage(TrailEmitter *emitter, ActorMsg *msg, u8 type) {
-    if (type == 0x2D) {
+    if (type == MSG_2D) {
         Actor *actor = msg->swap.actorA;
 
         if (actor == emitter->params.owner) {
@@ -381,7 +381,7 @@ void trail_onEmitterMessage(TrailEmitter *emitter, ActorMsg *msg, u8 type) {
             emitter->params.owner = actor;
             emitter->params.ownerId = msg->swap.idA;
         }
-    } else if (type == 0) {
+    } else if (type == MSG_00) {
         Actor *actor = msg->ref.actor;
 
         if (actor == emitter->params.owner || msg->ref.uniqueId == emitter->params.ownerId) {

@@ -257,7 +257,7 @@ JointEmitterTask *effect_startJointEmitterTask(Actor *actor, Actor *other, s16 l
     }
     msg.actor = actor;
     msg.uniqueId = actor->unique_id;
-    effect_sendEventToTimedEffects((s32)&msg, 0x13);
+    effect_sendEventToTimedEffects((s32)&msg, MSG_13);
     timed = FALSE;
     if (lifetime == -1) {
         life = 300;
@@ -642,11 +642,11 @@ void effect_jointEmitterTaskMessage(JointEmitterTask *task, void *msg, u8 type) 
     ActorSwapMsg *swap = msg;
     Actor *owner = emitter->owner;
 
-    if (type == 0 || type == 0x13) {
+    if (type == MSG_00 || type == MSG_13) {
         if (owner == actorMsg->actor || actorMsg->uniqueId == emitter->ownerId) {
             effect_destroyObject(&task->base.header);
         }
-    } else if (type == 0x2D) {
+    } else if (type == MSG_2D) {
         if (emitter->owner == swap->actorA) {
             emitter->owner = swap->actorB;
             emitter->ownerId = swap->idB;

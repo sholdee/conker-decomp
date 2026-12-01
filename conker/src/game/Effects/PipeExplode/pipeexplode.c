@@ -174,9 +174,9 @@ void pipeexplode_explode(u8 pipe, u8 owner) {
             const PipeIds idsB = { { 1, 3, 5 } };
 
             idBuf[0] = idsA.id[pipe];
-            effect_sendEventToTimedEffects((s32)idBuf, 0x17);
+            effect_sendEventToTimedEffects((s32)idBuf, STREAM_EVENT_START);
             idBuf[0] = idsB.id[pipe];
-            effect_sendEventToTimedEffects((s32)idBuf, 0x17);
+            effect_sendEventToTimedEffects((s32)idBuf, STREAM_EVENT_START);
         }
         trail_spawnScatterTrail(&argsD, &origin, 20);
         sound_playAt(0xE7, 0x7FFF, 0, 2, 0, gPipeSpots[pipe].pos.x, gPipeSpots[pipe].pos.y, gPipeSpots[pipe].pos.z, 1000, 3000);

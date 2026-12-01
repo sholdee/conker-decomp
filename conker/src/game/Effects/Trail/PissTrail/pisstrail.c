@@ -662,19 +662,19 @@ void trail_onPissTrailMessage(PissTrail *trail, TrailMessage *msg, u8 type) {
     PissTrailData *data = trail->head.userData;
     Actor *owner;
 
-    if (type == 0x44) {
+    if (type == MSG_44) {
         if ((msg->owner == data->owner) || (msg->x4.ownerId == data->ownerId)) {
             data->speedScale = msg->x8.speedScale;
         }
     // matching: the label keeps a branch-to-epilogue after the store
     done:
         ;
-    } else if (type == 0) {
+    } else if (type == MSG_00) {
         owner = msg->owner;
         if ((owner == data->owner) || (data->ownerId == msg->x4.ownerId)) {
             effect_destroyObject(&trail->head.header);
         }
-    } else if (type == 0x2D) {
+    } else if (type == MSG_2D) {
         if (data->owner == msg->owner) {
             data->owner = msg->x4.other;
             data->ownerId = msg->x8.ids.otherId;
@@ -692,7 +692,7 @@ void trail_setPissSpeedScale(Actor *actor, f32 speedScale) {
     msg.owner = actor;
     msg.x4.ownerId = actor->unique_id;
     msg.x8.speedScale = speedScale;
-    effect_sendEventToEffectObjs((s32)&msg, 0x44);
+    effect_sendEventToEffectObjs((s32)&msg, MSG_44);
 }
 
 s32 trail_updatePissSpark(SpriteParticle *particle, Vec3f *prevPos) {

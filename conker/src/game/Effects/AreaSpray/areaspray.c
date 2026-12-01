@@ -388,7 +388,7 @@ s32 effect_updateActorBeam(ActorBeamParticle *particle) {
 void effect_actorBeamMessage(ActorBeamParticle *actor, ActorMsg *msg, u8 eventId) {
     ActorBeamState *link = &actor->ext;
 
-    if (eventId == 0x2D) {
+    if (eventId == MSG_2D) {
         if (link->owner == msg->swap.actorA) {
             link->owner = msg->swap.actorB;
             link->ownerId = msg->swap.idB;
@@ -398,7 +398,7 @@ void effect_actorBeamMessage(ActorBeamParticle *actor, ActorMsg *msg, u8 eventId
             dst->owner = msg->swap.actorA;
             dst->ownerId = msg->swap.idA;
         }
-    } else if (eventId == 0) {
+    } else if (eventId == MSG_00) {
         Actor *owner = msg->ref.actor;
 
         if (owner == link->owner || msg->ref.uniqueId == link->ownerId) {

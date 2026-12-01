@@ -1188,7 +1188,7 @@ void flamethrower_stopJets(Actor *owner) {
     if (owner != NULL) {
         ref.actor = owner;
         ref.uniqueId = owner->unique_id;
-        effect_sendEventToEffectObjs((s32)&ref, 8);
+        effect_sendEventToEffectObjs((s32)&ref, MSG_08);
     }
 }
 
@@ -1372,11 +1372,11 @@ void *flamethrower_buildJetLineQuad(SceneParticle *beam, s16 view) {
 void flamethrower_onJetMessage(CharacterFlamethrowerActor *actor, ActorMsg *msg, u8 kind) {
     ActorRef *ref = actor->head.userData;
 
-    if (kind == 0 || kind == 2 || kind == 8) {
+    if (kind == MSG_00 || kind == MSG_02 || kind == MSG_08) {
         if (msg->ref.actor == ref->actor || msg->ref.uniqueId == ref->uniqueId) {
             flamethrower_stopJet(actor);
         }
-    } else if (kind == 0x2D) {
+    } else if (kind == MSG_2D) {
         if (ref->actor == msg->swap.actorA) {
             ref->actor = msg->swap.actorB;
             ref->uniqueId = msg->swap.idB;
@@ -2034,7 +2034,7 @@ void flamethrower_stopFlames(Actor *owner) {
     if (owner != NULL) {
         ref.actor = owner;
         ref.uniqueId = owner->unique_id;
-        effect_sendEventToEffectObjs((s32)&ref, 0x26);
+        effect_sendEventToEffectObjs((s32)&ref, MSG_26);
     }
 }
 
@@ -2043,11 +2043,11 @@ void flamethrower_stopFlames(Actor *owner) {
 void flamethrower_onFlameMessage(CharacterFlamethrowerActor *actor, ActorMsg *msg, u8 kind) {
     ActorRef *ref = actor->head.userData;
 
-    if (kind == 0 || kind == 2 || kind == 0x26) {
+    if (kind == MSG_00 || kind == MSG_02 || kind == MSG_26) {
         if (msg->ref.actor == ref->actor || msg->ref.uniqueId == ref->uniqueId) {
             effect_destroyObject(&actor->head.header);
         }
-    } else if (kind == 0x2D) {
+    } else if (kind == MSG_2D) {
         if (ref->actor == msg->swap.actorA) {
             ref->actor = msg->swap.actorB;
             ref->uniqueId = msg->swap.idB;

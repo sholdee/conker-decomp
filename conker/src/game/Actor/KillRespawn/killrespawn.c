@@ -186,7 +186,7 @@ void actor_kill(Actor *actor, s32 cause) {
     }
     msg.actor = actor;
     msg.uniqueId = actor->unique_id;
-    effect_broadcastEvent((s32)&msg, 3);
+    effect_broadcastEvent((s32)&msg, MSG_03);
     gLastDeathKind = 0;
     {
         s32 flag;

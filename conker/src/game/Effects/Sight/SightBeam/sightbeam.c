@@ -417,7 +417,7 @@ void sight_notifyActorMoved(Actor *actor, TriggerZone *source) {
     if (actor != NULL) {
         msg.actor = actor;
         msg.source = source;
-        particle_broadcastToQuadParticles((s32)&msg, 0x20);
+        particle_broadcastToQuadParticles((s32)&msg, MSG_20);
     }
 }
 
@@ -426,14 +426,14 @@ void sight_handleBeamMessage(SightBeamObject *obj, void *msg, u8 msgId) {
     SightBeamState *state = &obj->state;
 
     switch (msgId) {
-    case 0x20:
+    case MSG_20:
         if ((state->flags & 0x10) && ((SightTouchMsg *)msg)->source == state->source) {
             if (sight_doesBeamHitActor(((SightTouchMsg *)msg)->actor, obj) != 0) {
                 sight_breakBeam(((SightTouchMsg *)msg)->actor, obj);
             }
         }
         break;
-    case 0x3A:
+    case MSG_3A:
         if (((SightCommandMsg *)msg)->source == state->source) {
             switch (((SightCommandMsg *)msg)->command) {
             case 0:
@@ -854,7 +854,7 @@ void sight_sendBeamCommand(s32 command, TriggerZone *source) {
     } msg;
     msg.source = source;
     msg.command = command;
-    particle_broadcastToQuadParticles((s32)&msg, 0x3A);
+    particle_broadcastToQuadParticles((s32)&msg, MSG_3A);
 }
 
 /* Explosion at an actor's position: ground scorch, smoke, debris and sound. */

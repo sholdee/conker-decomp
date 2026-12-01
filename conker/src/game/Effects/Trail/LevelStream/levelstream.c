@@ -13,11 +13,6 @@
 #include "conker/view.h"
 #include "libc/string.h"
 
-/* Events posted through effect_sendEventToTimedEffects with a stream id as the payload. */
-#define STREAM_EVENT_START 0x17 /* create the stream's emitter */
-#define STREAM_EVENT_STOP  0x18 /* stop emitting; the particles still fall */
-#define STREAM_EVENT_ENDED 0x23 /* the emitter was destroyed */
-
 #define STREAM_KIND 0xB /* head.tmpl.kind of a LevelStream */
 
 /* LevelStream flags (head.tmpl.flags). */
@@ -1240,7 +1235,7 @@ void trail_notifyFollowersGone(Actor *obj) {
 
     msg.actor = obj;
     msg.uniqueId = obj->unique_id;
-    effect_sendEventToTimedEffects((s32)&msg, 0x18);
+    effect_sendEventToTimedEffects((s32)&msg, STREAM_EVENT_STOP);
 }
 
 /* Spawns a strip effect of the given variant on the object. */
@@ -1434,14 +1429,14 @@ static const u8 gStripEndJoints[2] = { 23, 34 };
 void trail_onOwnedEffectMessage(OwnedEffect *effect, void *msg, u8 type) {
     ActorRef *ref = &effect->ref;
 
-    if (type == 0 || type == 0x18) {
+    if (type == MSG_00 || type == STREAM_EVENT_STOP) {
         ActorRef *gone = msg;
         Actor *obj = gone->actor;
 
         if (obj == ref->actor || gone->uniqueId == ref->uniqueId) {
             effect_destroyObject(&effect->base.header);
         }
-    } else if (type == 0x2D) {
+    } else if (type == MSG_2D) {
         ActorSwapMsg *swap = msg;
 
         if (ref->actor == swap->actorA) {

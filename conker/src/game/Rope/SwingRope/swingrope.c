@@ -613,14 +613,14 @@ Rope *rope_findById(u8 id) {
 void rope_message(Rope *rope, Actor **objs, u8 msg) {
     Actor *first;
 
-    if (msg == 0) {
+    if (msg == MSG_00) {
         first = objs[0];
         if (first == rope->rider) {
             rope->rider = NULL;
         }
     keep_block: // matching: a label here keeps as1 from moving the store into the jr delay slot. Tried: a switch, a return in the msg 0 branch
         ;
-    } else if (msg == 0x2D) {
+    } else if (msg == MSG_2D) {
         first = objs[0];
         if (first == rope->rider) {
             rope->rider = objs[1];

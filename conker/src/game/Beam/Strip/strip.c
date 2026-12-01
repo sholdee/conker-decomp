@@ -292,11 +292,11 @@ void beam_stripMessage(StripObj *strip, ActorMsg *data, u8 msg) {
 void beam_stripTargetMessage(StripObj *strip, ActorMsg *data, u8 msg) {
     StripTarget *target = &strip->target;
 
-    if (msg == 0) {
+    if (msg == MSG_00) {
         if (data->ref.actor == target->obj || data->ref.uniqueId == target->uniqueId) {
             effect_destroyObject(&strip->header);
         }
-    } else if (msg == 0x2D) {
+    } else if (msg == MSG_2D) {
         if (target->obj == data->swap.actorA) {
             target->obj = data->swap.actorB;
             target->uniqueId = data->swap.idB;
