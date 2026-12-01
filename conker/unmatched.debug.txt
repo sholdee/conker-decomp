@@ -971,11 +971,9 @@ init/Audio/Mp3Stream/mp3stream:mp3_stopForLevel
 init/Audio/SeqPlayer/seqplayer:func_debug_15107F3C
 init/Audio/Tune/tune:func_1000E17C
 init/Audio/Tune/tune:music_freeStoppedTunes
-init/Audio/Tune/tune:music_pauseAll
 init/Audio/Tune/tune:music_update
 init/Audio/Tune/tune:music_updateChannel
 init/Audio/Tune/tune:music_updateSeq34
-init/Audio/Tune/tune:music_updateSeq35
 init/Audio/Tune/tune:music_updateSeq88
 init/Boot/BootMain/bootmain:boot_entry
 init/Boot/BootMain/bootmain:boot_idleThread

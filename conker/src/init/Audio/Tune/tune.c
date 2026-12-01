@@ -717,7 +717,9 @@ s32 music_updateSeq35(s32 state, u8 channel, f32 x, f32 y, f32 z) {
         if (gCutsceneStates[0] != 1) {
             audio_setChannelsFade(channel, 30, 1);
             audio_setChannelsFade(channel, 1, 1);
+#if VERSION >= VERSION_US
             music_setVolume(35, 25000);
+#endif
         } else if (gCutsceneIds[0] == 3) {
             music_setVolume(35, 250);
             effect_requestRainState(2);
@@ -730,9 +732,13 @@ s32 music_updateSeq35(s32 state, u8 channel, f32 x, f32 y, f32 z) {
         }
         return state;
     }
+#if VERSION >= VERSION_US
     if (level != LEVEL_FRONTEND) {
         audio_stopSeq(channel);
     } else if (D_80041F08 != (state & 0x7FU)) {
+#else
+    if (D_80041F08 != (state & 0x7FU)) {
+#endif
         switch (D_80041F08) {
         case 1:
             audio_fadeChannelsVolume(channel, 30, 0, 0);
@@ -1670,7 +1676,9 @@ void music_pauseAll(s32 pause) {
             music_updateChannelVolume(i);
         }
     }
+#if VERSION >= VERSION_US
     gMusicPaused = pause;
+#endif
 }
 
 /* Sets the base volume (0..0x7FFF) of sequence `id`. */
