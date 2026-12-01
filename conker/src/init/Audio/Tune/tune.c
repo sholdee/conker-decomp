@@ -903,7 +903,9 @@ s32 music_updateSeq88(s32 state, u8 channel, f32 x, f32 y, f32 z) {
         }
     } else if (state != 0) {
         func_1000E704(88, 0, 0xFFFF);
+#if VERSION >= VERSION_US
         music_setVolume(88, 16000);
+#endif
         state = 0;
     }
     if (bit1 == 0) {
@@ -1503,6 +1505,7 @@ void music_stopTune(s32 id, s32 transition) {
 /* Frees the pool tracks that are off a channel or whose channel stopped, and clears every queue. */
 void music_freeStoppedTunes(void) {
     s32 i;
+#if VERSION >= VERSION_US
     s32 invalid = -1; // matching: IDO compares against -1 in this order only through a local
     s32 channel;
 
@@ -1519,6 +1522,15 @@ void music_freeStoppedTunes(void) {
         }
         tuneArray[i].waitingTune = NULL;
     }
+#else
+    for (i = 0; i < 12; i++) {
+        if (tuneArray[i].seq_number != -1 && tuneArray[i].player == -1) {
+            tuneArray[i].player = -1;
+            tuneArray[i].seq_number = -1;
+        }
+        tuneArray[i].waitingTune = NULL;
+    }
+#endif
 }
 
 /* Sets the fade target of sequence `id`: frames 1 jumps there, 0 uses the default rate, 2 or

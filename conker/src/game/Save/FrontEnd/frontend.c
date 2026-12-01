@@ -608,11 +608,13 @@ void save_updateStartupScene(void) {
 
 #if VERSION == VERSION_EU
     if (D_80000300 != OS_TV_PAL) { /* D_80000300 is osTvType */
-#else
-    if (D_80000300 == OS_TV_PAL) { /* D_80000300 is osTvType */
-#endif
         gFrontEndTimer = 0;
     }
+#elif VERSION >= VERSION_US
+    if (D_80000300 == OS_TV_PAL) { /* D_80000300 is osTvType */
+        gFrontEndTimer = 0;
+    }
+#endif
 
     timer = gFrontEndTimer;
 #if VERSION == VERSION_EU
@@ -626,7 +628,7 @@ void save_updateStartupScene(void) {
     }
 
     if (timer >= 711) {
-#else
+#elif VERSION >= VERSION_US
     if ((timer >= 331) && (gFrontEndButtons & A_BUTTON)) {
         if (timer < 480) {
             timer = gFrontEndTimer = 480;
@@ -637,6 +639,14 @@ void save_updateStartupScene(void) {
     }
 
     if (timer >= 841) {
+#else
+    if ((timer >= 91) && (gFrontEndButtons & A_BUTTON)) {
+        if (timer < 240) {
+            timer = gFrontEndTimer = 240;
+        }
+    }
+
+    if (timer >= 301) {
 #endif
         gFrontEndInputDelay = 2;
         gFrontEndState = 1;

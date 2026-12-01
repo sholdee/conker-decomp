@@ -124,6 +124,7 @@ void script_markTaskDepsDone(s32 index) {
     script_markTasksDone(gTaskManifest[index].dependencies, script_markTaskDepsDone);
 }
 
+#if VERSION >= VERSION_US
 /*
  * Marks each related dependency of `index` loaded; the ones not yet in the loaded state
  * also get their own dependencies marked. Returns how many changed state.
@@ -145,6 +146,21 @@ s32 script_markRelatedTasksDone(s32 index) {
     }
     return count;
 }
+#else
+/* Marks each related dependency of `index` loaded, with its own dependencies and, recursively, its related ones. */
+void script_markRelatedTasksDone(s32 index) {
+    const u16 *p;
+
+    p = gTaskManifest[index].relatedDependencies;
+    while (*p != RESOURCE_LIST_END) {
+        gResourceLoadedBits[*p >> 3] |= 1 << (*p & 7);
+        gResourceStates[*p] = RESOURCE_STATE_LOADED;
+        func_1509CC94(*p);
+        script_markRelatedTasksDone(*p);
+        p++;
+    }
+}
+#endif
 
 #if VERSION >= VERSION_US
 /* Marks `index` and, until nothing changes, everything reachable from loaded resources. */

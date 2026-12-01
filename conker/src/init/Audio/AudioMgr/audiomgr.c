@@ -18,6 +18,12 @@
 
 #define AUDIO_STACK_SIZE 0x2000
 
+/*
+ * The SDK audio manager's debug print, compiled out: no build holds the text of any of its prints
+ * (IDO has no variadic macros, so it takes one argument, as its one use does).
+ */
+#define PRINTF(fmt)
+
 /* Output frames are a whole number of 184-sample blocks. */
 #define FRAME_SAMPLE_ALIGN 184
 #if VERSION >= VERSION_US
@@ -496,7 +502,11 @@ void audio_clearDma(void) {
     iomsg = NULL;
     for (i = 0; i < gSampleDmaCount; i++) {
         if (osRecvMesg(&gSampleDmaQueue, &iomsg, OS_MESG_NOBLOCK) == -1) {
+#if VERSION >= VERSION_US
             osRecvMesg(&gSampleDmaQueue, &iomsg, OS_MESG_BLOCK);
+#else
+            PRINTF("Dma not done\n");
+#endif
         }
     }
     dmaPtr = gAudioDmaState.firstUsed;

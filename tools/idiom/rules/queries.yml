@@ -1,0 +1,172 @@
+# Node queries for the procedural rules of tools/idiom.py: one rule per tree-sitter-c node kind.
+id: q.compound_statement
+language: c
+rule: {kind: compound_statement}
+---
+id: q.declaration
+language: c
+rule: {kind: declaration}
+---
+id: q.expression_statement
+language: c
+rule: {kind: expression_statement}
+---
+id: q.if_statement
+language: c
+rule: {kind: if_statement}
+---
+id: q.for_statement
+language: c
+rule: {kind: for_statement}
+---
+id: q.while_statement
+language: c
+rule: {kind: while_statement}
+---
+id: q.do_statement
+language: c
+rule: {kind: do_statement}
+---
+id: q.switch_statement
+language: c
+rule: {kind: switch_statement}
+---
+id: q.case_statement
+language: c
+rule: {kind: case_statement}
+---
+id: q.return_statement
+language: c
+rule: {kind: return_statement}
+---
+id: q.break_statement
+language: c
+rule: {kind: break_statement}
+---
+id: q.continue_statement
+language: c
+rule: {kind: continue_statement}
+---
+id: q.goto_statement
+language: c
+rule: {kind: goto_statement}
+---
+id: q.labeled_statement
+language: c
+rule: {kind: labeled_statement}
+---
+id: q.identifier
+language: c
+rule: {kind: identifier}
+---
+id: q.field_expression
+language: c
+rule: {kind: field_expression}
+---
+id: q.subscript_expression
+language: c
+rule: {kind: subscript_expression}
+---
+id: q.call_expression
+language: c
+rule: {kind: call_expression}
+---
+id: q.assignment_expression
+language: c
+rule: {kind: assignment_expression}
+---
+id: q.update_expression
+language: c
+rule: {kind: update_expression}
+---
+id: q.pointer_expression
+language: c
+rule: {kind: pointer_expression}
+---
+id: q.unary_expression
+language: c
+rule: {kind: unary_expression}
+---
+id: q.binary_expression
+language: c
+rule: {kind: binary_expression}
+---
+id: q.parenthesized_expression
+language: c
+rule: {kind: parenthesized_expression}
+---
+id: q.conditional_expression
+language: c
+rule: {kind: conditional_expression}
+---
+id: q.cast_expression
+language: c
+rule: {kind: cast_expression}
+---
+id: q.init_declarator
+language: c
+rule: {kind: init_declarator}
+---
+id: q.function_definition
+language: c
+rule: {kind: function_definition}
+---
+id: q.argument_list
+language: c
+rule: {kind: argument_list}
+---
+id: q.number_literal
+language: c
+rule: {kind: number_literal}
+---
+id: q.else_clause
+language: c
+rule: {kind: else_clause}
+---
+id: q.comma_expression
+language: c
+rule: {kind: comma_expression}
+---
+id: q.string_literal
+language: c
+rule: {kind: string_literal}
+---
+id: q.char_literal
+language: c
+rule: {kind: char_literal}
+---
+id: q.sizeof_expression
+language: c
+rule: {kind: sizeof_expression}
+---
+id: q.initializer_list
+language: c
+rule: {kind: initializer_list}
+---
+id: q.field_identifier
+language: c
+rule: {kind: field_identifier}
+---
+id: q.pointer_declarator
+language: c
+rule: {kind: pointer_declarator}
+---
+id: q.array_declarator
+language: c
+rule: {kind: array_declarator}
+---
+id: q.function_declarator
+language: c
+rule: {kind: function_declarator}
+---
+id: q.parameter_declaration
+language: c
+rule: {kind: parameter_declaration}
+---
+id: q.type_identifier
+language: c
+rule: {kind: type_identifier}
+---
+id: q.primitive_type
+language: c
+rule: {kind: primitive_type}

@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/boot.h"
 #include "conker/game.h"
@@ -31,7 +32,11 @@ PropSounds gPropSounds[16] = {
     { 0x4B8, 0x4B8, 0x4B9, 0x4B9, 0, 0 },
     { 0x4C1, 0x4C2, -1, 0x4C3, 0, 0 },
     { 0x361, 0x361, 0x4C1, 0x4C1, 0, 0 },
+#if VERSION >= VERSION_US
     { 0x4BC, 0x4BC, 0, 0, 0x4BD, 30 },
+#else
+    { 0x4BC, 0x4BC, 0, 0, 0x4BD, 45 },
+#endif
     { 0, 0, 0x82, 0x82, 0, 0 },
     { 0x4BE, 0x4BF, 0x4C0, 0, 0, 0 },
     { 0x4BF, 0x4BF, -1, 0, 0, 0 },

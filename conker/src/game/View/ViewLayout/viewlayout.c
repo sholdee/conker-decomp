@@ -1,23 +1,27 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/game.h"
 #include "conker/save.h"
 #include "conker/view.h"
 
 
 /*
- * Sets gIsMultiplayer for the listed maps, which take their player count from save_getScreenCount();
- * every other map uses `count`. gLastPlayerIndex gets that count minus one.
+ * Sets gIsMultiplayer for the listed maps (debug also lists the arena), which take their player count from
+ * save_getScreenCount(); every other map uses `count`. gLastPlayerIndex gets that count minus one.
  */
 void view_setPlayerCount(s16 count, s32 map) {
     switch (map) {
-        case 0x1A:
-        case 0x24:
-        case 0x2B:
-        case 0x2D:
-        case 0x30:
-        case 0x33:
-        case 0x34:
-        case 0x3F:
+        case LEVEL_WMP_HEIST:
+        case LEVEL_WMP_TANK:
+#if VERSION == VERSION_DEBUG
+        case LEVEL_WMP_ARENA:
+#endif
+        case LEVEL_WMP_BEACH:
+        case LEVEL_WMP_MAIN_WAR:
+        case LEVEL_WMP_BEACH_WAR:
+        case LEVEL_WMP_VOLCANO_RACE:
+        case LEVEL_WMP_TUNNELS:
+        case LEVEL_WMP_RAPTOR:
             gIsMultiplayer = 1;
             gLastPlayerIndex = save_getScreenCount() - 1;
             break;
