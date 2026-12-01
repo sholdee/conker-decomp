@@ -14,7 +14,8 @@ asm unit (`.s`) moves the same way. The batch:
      tools/linkcheck_allow.tsv, and mentions of the
      old name in conker/src and conker/include (header group comments, `game_X.c` in comments);
   3. re-runs splat (the yaml changed), rebuilds with make -B, and commits only if the whole-ROM sha1 still
-     matches in every version that the tree has extracted (also regenerating tools/accounting.tsv);
+     matches in every version that the tree has extracted (also regenerating tools/accounting.tsv and
+     viewer/src/gen, which names source paths);
      otherwise it restores everything exactly.
 """
 import argparse
@@ -225,9 +226,13 @@ def main():
             while d != SRC and d.exists() and not any(d.iterdir()):
                 d.rmdir()
                 d = d.parent
+        # viewer/src/gen names source paths (viewer/scripts/gen.ts finds each file by a definition, not by its path)
+        gen = mw.regen_viewer()
+        if gen is None:
+            sys.exit("MOVE-FAIL: viewer/scripts/gen.ts fails after the move (tree left as is: inspect)")
         git("add", "-A", "--", "conker/src", "conker/include", *[f"conker/{y}" for y in YAMLS + LISTS if (M / y).exists()],
             "conker/Makefile",
-            "tools/subsystems.tsv", "tools/hasm_proofs.tsv", "tools/linkcheck_allow.tsv", "tools/accounting.tsv")
+            "tools/subsystems.tsv", "tools/hasm_proofs.tsv", "tools/linkcheck_allow.tsv", "tools/accounting.tsv", *gen)
         msg = a.message or "move: " + ", ".join(f"{o} -> {n}" for o, n in moves[:4]) + (" ..." if len(moves) > 4 else "")
         git("commit", "-q", "-m", msg + "\n\nCo-Authored-By: " + COAUTHOR)
         print(f"MOVED {len(moves)} file(s): " + git("rev-parse", "--short", "HEAD").stdout.strip())

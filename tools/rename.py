@@ -12,6 +12,7 @@ FILE.tsv has one `old<TAB>new` pair per line (# comments allowed). The whole bat
   3. re-run splat (regenerates asm/ with the new names), restore the auto symbol files, rebuild with make -B;
      then the same for every other version that the tree has extracted (EU: asm/eu, build/eu);
   4. commit only if the whole-ROM sha1 still matches in every version; otherwise restore everything exactly.
+     The commit includes tools/accounting.tsv and viewer/src/gen, regenerated (viewer/scripts/gen.ts).
 
 An old name may also be a tagged address name of another version, func_eu_XXXXXXXX or D_eu_XXXXXXXX:
 code that only that version has. Its new name is added to that version's symbol_addrs file.
@@ -82,13 +83,15 @@ TOOL_FILES = ["tools/hasm_proofs.tsv"] + ["tools/dyntrace/" + n for n in ("candi
 # viewer/scripts/build-wasm.sh checks that audiomgr.c still has those names, and the console check
 # viewer/scripts/acmd-console.ts writes dyntrace probes that name symbols. The ROM's sha1 does not cover
 # these files: .github/workflows/viewer.yml builds the module.
-VIEWER_SCRIPTS = ["viewer/scripts/build-wasm.sh", "viewer/scripts/acmd-console.ts"]
+# viewer/scripts/gen.ts names the tables and functions that it copies into viewer/src/gen; main() regenerates
+# viewer/src/gen after the build gate and commits it with the rename.
+VIEWER_SCRIPTS = ["viewer/scripts/build-wasm.sh", "viewer/scripts/acmd-console.ts", "viewer/scripts/gen.ts"]
 VIEWER_GLOBS = ["viewer/wasm/**/*.c", "viewer/wasm/**/*.h"] + VIEWER_SCRIPTS
 
 
 def viewer_paths():
     """The git pathspecs of the viewer files above: only those that git tracks (a tree without the viewer has none)."""
-    return [p for p in ["viewer/wasm"] + VIEWER_SCRIPTS if mw.git("ls-files", "--", p).strip()]
+    return [p for p in ["viewer/wasm", mw.VIEWER_GEN] + VIEWER_SCRIPTS if mw.git("ls-files", "--", p).strip()]
 
 
 def files():
@@ -242,7 +245,10 @@ def main():
         if r.returncode:
             print(r.stdout[-1500:])
             sys.exit("RENAME-FAIL: tools/accounting.py fails after the rename (tree left as is: inspect)")
-        mw.git("add", *rels, "tools/accounting.tsv")
+        gen = mw.regen_viewer()
+        if gen is None:
+            sys.exit("RENAME-FAIL: viewer/scripts/gen.ts fails after the rename (tree left as is: inspect)")
+        mw.git("add", *rels, "tools/accounting.tsv", *gen)
         msg = f"rename: {len(pairs)} symbols" + (f" ({a.message})" if a.message else "")
         body = "\n".join(f"{o} -> {n}" for o, n in pairs)
         mw.git("commit", "-q", "-m", msg + "\n\n" + body + "\n\nCo-Authored-By: " + COAUTHOR)

@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from '
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { VersionId } from '../src/core/versions.ts';
-import { normalizeNewlines, parseVersionMacros, perVersion, sameInEveryVersion, VERSION_IDS, type VersionMacros } from './versioncond.ts';
+import { normalizeNewlines, parseVersionMacros, perVersion, VERSION_IDS, type VersionMacros } from './versioncond.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
@@ -29,14 +29,84 @@ export const readFromDisk: SourceReader = (file) => readFileSync(resolve(inner, 
 // The sources of the current run (generate() sets them).
 let readRaw: SourceReader = readFromDisk;
 let VERSION_MACROS: VersionMacros;
+let textCache = new Map<string, string>();
+let versionCache = new Map<string, Record<VersionId, string>>();
 
 /** The text of `file` with LF line ends (a carriage return that does not end a CRLF line throws). */
-const readC = (file: string) => normalizeNewlines(readRaw(file), file);
+function readC(file: string): string {
+  let t = textCache.get(file);
+  if (t === undefined) textCache.set(file, (t = normalizeNewlines(readRaw(file), file)));
+  return t;
+}
+
 /**
- * The text of a whole C file that the generator reads as one text for every version: throws when a version
- * conditional makes it differ between versions, and on a conditional that cannot be evaluated (#ifdef included).
+ * The whole text of `file` as the compiler of each version sees it (scripts/versioncond.ts). Every table and function
+ * that the generator copies is matched in these texts, never in the raw file: a table defined twice, under
+ * `#if VERSION == VERSION_EU` and `#else`, is then one definition in each version. A conditional that cannot be
+ * evaluated (#ifdef, other than a header's include guard) throws.
  */
-const readSame = (file: string) => sameInEveryVersion(readC(file), VERSION_MACROS, file);
+function versionTexts(file: string): Record<VersionId, string> {
+  let t = versionCache.get(file);
+  if (!t) versionCache.set(file, (t = perVersion(readC(file), VERSION_MACROS, file)));
+  return t;
+}
+
+const differIn = (what: string, differ: VersionId[]) =>
+  new Error(`${what}: differs in ${differ.join(', ')} (#if VERSION), but the generator writes one table for every version`);
+
+/** The text of a whole C file that the generator reads as one text for every version: throws when a version conditional changes it. */
+function readSame(file: string): string {
+  const t = versionTexts(file);
+  const differ = VERSION_IDS.filter((v) => t[v] !== t.us);
+  if (differ.length) throw differIn(file, differ);
+  return t.us;
+}
+
+/** `re` matched in the text of each version of `file` (versionTexts); throws where it does not match. */
+function matchEach(file: string, re: RegExp, what: string): Record<VersionId, RegExpExecArray> {
+  const t = versionTexts(file);
+  const out = Object.fromEntries(VERSION_IDS.map((v) => [v, new RegExp(re.source, re.flags.replace('g', '')).exec(t[v])])) as Record<VersionId, RegExpExecArray | null>;
+  const missing = VERSION_IDS.filter((v) => !out[v]);
+  if (missing.length) throw new Error(`${what} not found in ${file} (${missing.join(', ')})`);
+  return out as Record<VersionId, RegExpExecArray>;
+}
+
+/** `re` matched in every version of `file`, for a table written once for every version: throws when the match differs. */
+function matchSame(file: string, re: RegExp, what: string): RegExpExecArray {
+  const m = matchEach(file, re, what);
+  const differ = VERSION_IDS.filter((v) => m[v][0] !== m.us[0]);
+  if (differ.length) throw differIn(`${file} (${what})`, differ);
+  return m.us;
+}
+
+// The C files under conker/src, so that the generator finds a table or a function by its definition and not by a
+// path that tools/mvfile.py would have to change.
+const C_FILES: string[] = []; // paths under conker/
+{
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = resolve(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.c')) C_FILES.push(p.slice(inner.length + 1));
+    }
+  };
+  walk(resolve(inner, 'src'));
+  C_FILES.sort();
+}
+
+/** A definition of `name` at file scope: `<type> name[...]... =` (data) or `<type> name(<args>)` not followed by `;` (a function). */
+const defRe = (name: string) =>
+  new RegExp(`^(?:[A-Za-z_][^\\n;=]*[\\s*(])?${name}\\s*(?:\\[[^\\]\\n]*\\][^=;\\n]*=|\\([^;{]*\\)\\s*(?:\\{\\s*)?$)`, 'm');
+
+/** The files under conker/src that define `name` (defRe). */
+const definingFiles = (name: string) => C_FILES.filter((f) => defRe(name).test(readC(f)));
+
+/** The one file under conker/src that defines `name` (a table or a function). Throws when none or several do. */
+export function locateDef(name: string): string {
+  const files = definingFiles(name);
+  if (files.length !== 1) throw new Error(`${name}: ${files.length ? `defined in ${files.length} files (${files.join(', ')})` : 'no definition'} under conker/src`);
+  return files[0];
+}
 
 /** The files of src/gen that need the US linker map. */
 export const MAP_FILES = ['symbols.us.ts', 'map.us.ts', 'levelscroll.ts'] as const;
@@ -50,20 +120,30 @@ export interface GenOptions {
 
 /** Every file of src/gen, by file name. */
 export function generate(opts: GenOptions = {}): Record<string, string> {
-  readRaw = opts.read ?? readFromDisk;
-  VERSION_MACROS = parseVersionMacros(readC('include/version.h'));
-  const files: Record<string, string> = {
-    'names.ts': genNames(),
-    'scriptops.ts': genScriptOps(),
-    'rendermodes.ts': genRenderModes(),
-    'procs.ts': genProcs(),
-  };
-  if (opts.map !== undefined) Object.assign(files, genMapFiles(opts.map));
-  files['syms.other.ts'] = genOtherSyms();
-  files['levelscene.ts'] = genLevelScene();
-  files['heldprop.ts'] = genHeldProp();
-  files['lighttables.ts'] = genLightTables();
-  return files;
+  setSources(opts.read ?? readFromDisk);
+  try {
+    VERSION_MACROS = parseVersionMacros(readC('include/version.h'));
+    const files: Record<string, string> = {
+      'names.ts': genNames(),
+      'scriptops.ts': genScriptOps(),
+      'rendermodes.ts': genRenderModes(),
+      'procs.ts': genProcs(),
+    };
+    if (opts.map !== undefined) Object.assign(files, genMapFiles(opts.map));
+    files['syms.other.ts'] = genOtherSyms();
+    files['levelscene.ts'] = genLevelScene();
+    files['heldprop.ts'] = genHeldProp();
+    files['lighttables.ts'] = genLightTables();
+    return files;
+  } finally {
+    setSources(readFromDisk); // locateDef() between runs reads the files on disk
+  }
+}
+
+function setSources(read: SourceReader) {
+  readRaw = read;
+  textCache = new Map();
+  versionCache = new Map();
 }
 
 function main() {
@@ -103,12 +183,8 @@ function main() {
  * after the version conditionals inside the enum are resolved (scripts/versioncond.ts; any other conditional throws).
  */
 function parseEnum(file: string, name: string): Record<VersionId, [number, string][]> {
-  const src = readC(file);
-  const m = new RegExp(`enum\\s+${name}\\s*\\{([\\s\\S]*?)\\};`).exec(src);
-  if (!m) throw new Error(`enum ${name} not found in ${file}`);
-  const line = src.slice(0, m.index + m[0].indexOf('{') + 1).split('\n').length;
-  const texts = perVersion(m[1], VERSION_MACROS, `${file} (enum ${name}, from line ${line})`);
-  return Object.fromEntries(VERSION_IDS.map((v) => [v, parseEnumBody(texts[v], name)])) as Record<VersionId, [number, string][]>;
+  const m = matchEach(file, new RegExp(`enum\\s+${name}\\s*\\{([\\s\\S]*?)\\};`), `enum ${name}`);
+  return Object.fromEntries(VERSION_IDS.map((v) => [v, parseEnumBody(m[v][1], name)])) as Record<VersionId, [number, string][]>;
 }
 
 function parseEnumBody(text: string, name: string): [number, string][] {
@@ -177,37 +253,35 @@ function genNames(): string {
 // index + 1 in gScriptQueryHandlers / gScriptCommandHandlers (src/game/Script/CmdTables/cmdtables.c).
 function genScriptOps(): string {
   const header = 'include/conker/script.h';
-  const tables = 'src/game/Script/CmdTables/cmdtables.c';
-  const OPCODE_ENUMS: { name: string; handler: string; file: string }[] = [
-    { name: 'CutsceneCmd', handler: 'script_cutsceneCommand', file: 'src/game/Script/CutsceneCmd/cutscenecmd.c' },
-    { name: 'CutsceneQuery', handler: 'script_cutsceneQuery', file: 'src/game/Script/CutsceneCmd/cutscenecmd.c' },
-    { name: 'ActorCmd', handler: 'script_actorCommand', file: 'src/game/Script/ActorCmd/actorcmd.c' },
-    { name: 'ActorQuery', handler: 'script_actorQuery', file: 'src/game/Script/ActorCmd/actorcmd.c' },
-    { name: 'ObjectCmd', handler: 'script_worldObjectCommand', file: 'src/game/Script/ObjectCmd/objectcmd.c' },
-    { name: 'ObjectQuery', handler: 'script_worldObjectQuery', file: 'src/game/Script/ObjectCmd/objectcmd.c' },
-    { name: 'ZoneCmd', handler: 'script_zoneCommand', file: 'src/game/Script/ZoneCmd/zonecmd.c' },
-    { name: 'ZoneQuery', handler: 'script_zoneQuery', file: 'src/game/Script/ZoneCmd/zonecmd.c' },
-    { name: 'TaskCmd', handler: 'script_taskCommand', file: 'src/game/Script/TaskCmd/taskcmd.c' },
-    { name: 'TaskQuery', handler: 'script_taskQuery', file: 'src/game/Script/TaskCmd/taskcmd.c' },
-    { name: 'StreamCmd', handler: 'script_streamCommand', file: 'src/game/Script/MusicCmd/musiccmd.c' },
-    { name: 'StreamQuery', handler: 'script_streamQuery', file: 'src/game/Script/MusicCmd/musiccmd.c' },
-    { name: 'ActorSoundCmd', handler: 'script_actorSoundCommand', file: 'src/game/Script/ObjectCmd/objectcmd.c' },
-    { name: 'SwarmCmd', handler: 'script_swarmCommand', file: 'src/game/Script/SwarmCmd/swarmcmd.c' },
-    { name: 'SwarmQuery', handler: 'script_swarmQuery', file: 'src/game/Script/SwarmCmd/swarmcmd.c' },
-    { name: 'CameraCmd', handler: 'script_cameraCommand', file: 'src/game/Script/CameraCmd/cameracmd.c' },
-    { name: 'CameraQuery', handler: 'script_cameraQuery', file: 'src/game/Script/CameraCmd/cameracmd.c' },
-    { name: 'MusicCmd', handler: 'script_musicCommand', file: 'src/game/Script/MusicCmd/musiccmd.c' },
-    { name: 'MusicQuery', handler: 'script_musicQuery', file: 'src/game/Script/MusicCmd/musiccmd.c' },
-    { name: 'TimerCmd', handler: 'script_timerCommand', file: 'src/game/Script/TimerCmd/timercmd.c' },
-    { name: 'TimerQuery', handler: 'script_timerQuery', file: 'src/game/Script/TimerCmd/timercmd.c' },
-    { name: 'MiscCmd', handler: 'script_miscCommand', file: 'src/game/Script/MiscCmd/misccmd.c' },
-    { name: 'MiscQuery', handler: 'script_miscQuery', file: 'src/game/Script/MiscCmd/misccmd.c' },
+  const tables = locateDef('gScriptQueryHandlers');
+  const OPCODE_ENUMS: { name: string; handler: string }[] = [
+    { name: 'CutsceneCmd', handler: 'script_cutsceneCommand' },
+    { name: 'CutsceneQuery', handler: 'script_cutsceneQuery' },
+    { name: 'ActorCmd', handler: 'script_actorCommand' },
+    { name: 'ActorQuery', handler: 'script_actorQuery' },
+    { name: 'ObjectCmd', handler: 'script_worldObjectCommand' },
+    { name: 'ObjectQuery', handler: 'script_worldObjectQuery' },
+    { name: 'ZoneCmd', handler: 'script_zoneCommand' },
+    { name: 'ZoneQuery', handler: 'script_zoneQuery' },
+    { name: 'TaskCmd', handler: 'script_taskCommand' },
+    { name: 'TaskQuery', handler: 'script_taskQuery' },
+    { name: 'StreamCmd', handler: 'script_streamCommand' },
+    { name: 'StreamQuery', handler: 'script_streamQuery' },
+    { name: 'ActorSoundCmd', handler: 'script_actorSoundCommand' },
+    { name: 'SwarmCmd', handler: 'script_swarmCommand' },
+    { name: 'SwarmQuery', handler: 'script_swarmQuery' },
+    { name: 'CameraCmd', handler: 'script_cameraCommand' },
+    { name: 'CameraQuery', handler: 'script_cameraQuery' },
+    { name: 'MusicCmd', handler: 'script_musicCommand' },
+    { name: 'MusicQuery', handler: 'script_musicQuery' },
+    { name: 'TimerCmd', handler: 'script_timerCommand' },
+    { name: 'TimerQuery', handler: 'script_timerQuery' },
+    { name: 'MiscCmd', handler: 'script_miscCommand' },
+    { name: 'MiscQuery', handler: 'script_miscQuery' },
   ];
-  const tsrc = readC(tables);
   const table = (sym: string) => {
-    const m = new RegExp(`${sym}\\[\\d+\\]\\)\\(\\) = \\{([\\s\\S]*?)\\};`).exec(tsrc);
-    if (!m) throw new Error(`${sym} not found in ${tables}`);
-    return sameInEveryVersion(m[1], VERSION_MACROS, `${tables} (${sym})`).replace(/\/\*[\s\S]*?\*\//g, '').split(',').map((x) => x.trim()).filter(Boolean);
+    const m = matchSame(tables, new RegExp(`${sym}\\[\\d+\\]\\)\\(\\) = \\{([\\s\\S]*?)\\};`), sym);
+    return m[1].replace(/\/\*[\s\S]*?\*\//g, '').split(',').map((x) => x.trim()).filter(Boolean);
   };
   const handlers = { query: table('gScriptQueryHandlers'), command: table('gScriptCommandHandlers') };
   // Per version: every opcode name and its value (a name may not occur in two enums).
@@ -224,10 +298,10 @@ function genScriptOps(): string {
     const kind = handlers.query.includes(e.handler) ? 'query' : handlers.command.includes(e.handler) ? 'command' : undefined;
     if (!kind) throw new Error(`${e.handler} (enum ${e.name}) is in neither handler table of ${tables}`);
     const cls = handlers[kind].indexOf(e.handler) + 1;
-    if (!new RegExp(`^s32 ${e.handler}\\(`, 'm').test(readC(e.file)))
-      throw new Error(`${e.handler} is not defined in ${e.file}`);
+    const file = locateDef(e.handler);
+    matchSame(file, new RegExp(`^s32 ${e.handler}\\(`, 'm'), e.handler);
     const items = parseEnum(header, e.name);
-    s += `  {\n    cls: ${cls},\n    kind: '${kind}',\n    enumName: '${e.name}',\n    handler: '${e.handler}',\n    file: '${e.file}',\n    names: ${tsRecord(items.us, '    ')},\n`;
+    s += `  {\n    cls: ${cls},\n    kind: '${kind}',\n    enumName: '${e.name}',\n    handler: '${e.handler}',\n    file: '${file}',\n    names: ${tsRecord(items.us, '    ')},\n`;
     const differ = differFromUs(items);
     if (differ.length) {
       s += '    byVersion: {\n';
@@ -253,7 +327,7 @@ function genScriptOps(): string {
 
 // Render mode tables (segment 8 of the model display lists): `Gfx NAME[24][2] = { RENDER_MODE(hi, lo), ... }`.
 function genRenderModes(): string {
-  const file = 'src/game/View/Views/views.c';
+  const file = locateDef('gModelXluRenderModes');
   const src = readSame(file);
   let s = `// GENERATED by scripts/gen.ts from conker/${file}. Do not edit.\n\n`;
   s += '/** Per table: 24 [other mode high, other mode low] pairs (one gsDPSetOtherMode each). */\n';
@@ -275,33 +349,27 @@ function genRenderModes(): string {
 // LevelHeader.setupCallback) register texture scrolls with flamethrower_addTexScroll(dl, texture,
 // doubled, occurrence, isNew, which, speedS, speedT). The speeds are literals in the code; the texture
 // argument names a .data word that holds a texture id. This copies the calls into levelscroll.ts.
-const C_FILES: string[] = []; // paths under conker/
-{
-  const walk = (dir: string) => {
-    for (const e of readdirSync(dir, { withFileTypes: true })) {
-      const p = resolve(dir, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith('.c')) C_FILES.push(p.slice(inner.length + 1));
-    }
-  };
-  walk(resolve(inner, 'src/game'));
-}
-/** The body of `void name(void) { ... }` and the file it is in. */
+/** The text of `void name(void) { ... }` (the same in every version) and the file it is in; undefined when no file under conker/src defines it. */
 function functionBody(name: string): { body: string; file: string } | undefined {
+  const files = definingFiles(name);
+  if (!files.length) return undefined;
+  if (files.length > 1) throw new Error(`${name}: defined in ${files.join(', ')}`);
+  const file = files[0];
   const re = new RegExp(`^void ${name}\\(void\\) \\{$`, 'm');
-  for (const file of C_FILES) {
-    const src = readC(file);
+  const bodies = VERSION_IDS.map((v) => {
+    const src = versionTexts(file)[v];
     const m = re.exec(src);
-    if (!m) continue;
+    if (!m) throw new Error(`${name} not found in ${file} (${v})`);
     let depth = 0;
     for (let i = m.index + m[0].length - 1; i < src.length; i++) {
       if (src[i] === '{') depth++;
-      else if (src[i] === '}' && --depth === 0) {
-        return { body: sameInEveryVersion(src.slice(m.index, i + 1), VERSION_MACROS, `${file} (${name})`), file };
-      }
+      else if (src[i] === '}' && --depth === 0) return src.slice(m.index, i + 1);
     }
-  }
-  return undefined;
+    throw new Error(`${name}: no closing brace in ${file} (${v})`);
+  });
+  const differ = VERSION_IDS.filter((_, k) => bodies[k] !== bodies[0]);
+  if (differ.length) throw differIn(`${file} (${name})`, differ);
+  return { body: bodies[0], file };
 }
 interface ScrollCall {
   fn: string;
@@ -317,11 +385,9 @@ interface ScrollCall {
   speedT: number;
 }
 function setupScrolls(): { names: string[]; calls: Record<number, ScrollCall[]> } {
-  const file = 'src/game/Game/LevelInit/levelinit.c';
-  const src = readC(file);
-  const m = /gLevelSetupFuncs\[\]\)\(void\) = \{([\s\S]*?)\};/.exec(src);
-  if (!m) throw new Error(`gLevelSetupFuncs not found in ${file}`);
-  const names = sameInEveryVersion(m[1], VERSION_MACROS, `${file} (gLevelSetupFuncs)`).split(',').map((s) => s.trim()).filter(Boolean);
+  const file = locateDef('gLevelSetupFuncs');
+  const m = matchSame(file, /gLevelSetupFuncs\[\]\)\(void\) = \{([\s\S]*?)\};/, 'gLevelSetupFuncs');
+  const names = m[1].split(',').map((s) => s.trim()).filter(Boolean);
   const num = (s: string) => Number(s.trim());
   const calls: Record<number, ScrollCall[]> = {};
   names.forEach((name, index) => {
@@ -366,28 +432,27 @@ const SYMBOLS = [
 
 /** Parses the initializer of a function-pointer table `name[] = { f, g, NULL, ... };` from a C file. */
 function parseFnTable(file: string, name: string): string[] {
-  const src = readC(file);
-  const m = new RegExp(`\\b${name}\\s*\\[[^\\]]*\\][^=;\\n]*=\\s*\\{([\\s\\S]*?)\\};`).exec(src);
-  if (!m) throw new Error(`table ${name} not found in ${file}`);
-  const body = sameInEveryVersion(m[1], VERSION_MACROS, `${file} (${name})`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  const m = matchSame(file, new RegExp(`\\b${name}\\s*\\[[^\\]]*\\][^=;\\n]*=\\s*\\{([\\s\\S]*?)\\};`), name);
+  const body = m[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   return body.split(',').map((s) => s.trim()).filter(Boolean).map((s) => (s === 'NULL' || s === '0' ? '' : s));
 }
 
 // Handler tables that animation data indexes (anim tables of bank 0F: states, timed events, hit reactions, scripts).
-const FN_TABLES: { ts: string; file: string; name: string }[] = [
-  { ts: 'ANIM_STATE_PROCS', file: 'src/game/Event/TimedEvent/timedevent.c', name: 'gAnimStateProcs' },
-  { ts: 'TIMED_EVENT_PROCS', file: 'src/game/Event/TimedEvent/timedevent.c', name: 'gTimedEventProcs' },
-  { ts: 'ANIM_COMMAND_PROCS', file: 'src/game/Event/TimedEvent/timedevent.c', name: 'gAnimCommandProcs' },
-  { ts: 'HIT_REACTION_PROCS', file: 'src/game/Event/TimedEvent/timedevent.c', name: 'gHitReactionProcs' },
-  { ts: 'OBJ_SCRIPT_HANDLERS', file: 'src/game/Script/ObjScript/objscript.c', name: 'gObjScriptHandlers' },
+const FN_TABLES: { ts: string; name: string }[] = [
+  { ts: 'ANIM_STATE_PROCS', name: 'gAnimStateProcs' },
+  { ts: 'TIMED_EVENT_PROCS', name: 'gTimedEventProcs' },
+  { ts: 'ANIM_COMMAND_PROCS', name: 'gAnimCommandProcs' },
+  { ts: 'HIT_REACTION_PROCS', name: 'gHitReactionProcs' },
+  { ts: 'OBJ_SCRIPT_HANDLERS', name: 'gObjScriptHandlers' },
   // ModelAttachment.handler (PartDef.handler) indexes it (runtime/attachments.ts).
-  { ts: 'ATTACH_HOOKS', file: 'src/game/Attach/Attachment/attachment.c', name: 'gAttachHooks' },
+  { ts: 'ATTACH_HOOKS', name: 'gAttachHooks' },
 ];
 function genProcs(): string {
   let procs = '// GENERATED by scripts/gen.ts from the decomp sources. Do not edit.\n// Function names of handler tables, by index (\'\' = NULL).\n\n';
   for (const t of FN_TABLES) {
-    const items = parseFnTable(t.file, t.name);
-    procs += `/** ${t.name} (${t.file}) */\nexport const ${t.ts}: readonly string[] = [\n${items.map((s) => `  '${s}',`).join('\n')}\n];\n\n`;
+    const file = locateDef(t.name);
+    const items = parseFnTable(file, t.name);
+    procs += `/** ${t.name} (${file}) */\nexport const ${t.ts}: readonly string[] = [\n${items.map((s) => `  '${s}',`).join('\n')}\n];\n\n`;
   }
   return procs;
 }
@@ -427,7 +492,7 @@ function genMapFiles(map: string): Record<(typeof MAP_FILES)[number], string> {
   // gTexAnims (static, src/game/Prop/TextureAnim/textureanim.c): the texture animations that
   // prop_animateTexture binds to segment 4 (and the palette to 5) of world objects.
   {
-    const file = 'src/game/Prop/TextureAnim/textureanim.c';
+    const file = locateDef('gTexAnims');
     const src = readSame(file);
     const m = /static TexAnim gTexAnims\[(\d+)\] = \{([\s\S]*?)\n\};/.exec(src);
     if (!m) throw new Error(`gTexAnims not found in ${file}`);
@@ -462,7 +527,7 @@ function genLightTables(): string {
     if (!Number.isFinite(v)) throw new Error(`lighttables: not a number: ${x}`);
     return v;
   };
-  const lightFile = 'src/game/Effects/Light/light.c';
+  const lightFile = locateDef('gLightFlickerPeaks');
   const light = read(lightFile);
   const table = (src: string, name: string): number[] => {
     const m = new RegExp(`(?:static )?const (?:f32|s32|u8) ${name}\\[(\\d+)\\] = \\{([^}]*)\\};`).exec(src);
@@ -513,7 +578,7 @@ function genLightTables(): string {
     return `{ effect: '${kind}', update: ${num(update[1])}, ${kind}: { ${fields.join(', ')} } }`;
   };
 
-  const levelFile = 'src/game/Lighting/LevelLights/levellights.c';
+  const levelFile = locateDef('gLightCallbacks');
   const level = read(levelFile);
   const callbacks = parseFnTable(levelFile, 'gLightCallbacks');
   // Arrays a callback indexes with `id - N`: its own locals and the file's statics.
@@ -597,7 +662,7 @@ function genLightTables(): string {
   // level_setupLab: six floating models; three get a white light that hangs under the model's sway (update 22,
   // effect_placeSwayLight in src/game/Effects/SwayObject/swayobject.c).
   {
-    const file = 'src/game/Level/LevelSetupLab/levelsetuplab.c';
+    const file = locateDef('gLabModelPositions');
     const src = read(file);
     const pos = /gLabModelPositions\[(\d+)\] = \{([\s\S]*?)\};/.exec(src);
     if (!pos) throw new Error(`lighttables: gLabModelPositions not found in ${file}`);
@@ -612,7 +677,7 @@ function genLightTables(): string {
       m[2] ? { field: m[1], scale: 2 * num(m[2]), offset: 0 } : { field: m[1], scale: num(m[3]), offset: num(m[4]) },
     );
     if (sway.length !== 6) throw new Error(`lighttables: ${file}: ${sway.length} sway parameters, expected 6`);
-    const swayFile = 'src/game/Effects/SwayObject/swayobject.c';
+    const swayFile = locateDef('effect_placeSwayLight');
     const place = body(read(swayFile), 'effect_placeSwayLight');
     const hang = place && /math_mtxRotateRPYF\(mtx, \(\*link\)->rotX \* ([\d.]+)f, 0\.0f, \(\*link\)->rotZ \* ([\d.]+)f\);[\s\S]*math_transformPoint\(mtx, 0\.0f, (-?[\d.]+)f, 0\.0f/.exec(place);
     if (!hang) throw new Error(`lighttables: effect_placeSwayLight in ${swayFile}`);
@@ -648,14 +713,14 @@ function genLightTables(): string {
       if (!m) throw new Error(`lighttables: ${what}`);
       return num(m[1]);
     };
-    const lampFile = 'src/game/Effects/LampParticle/lampparticle.c';
+    const lampFile = locateDef('gLampPositions');
     const lamp = read(lampFile);
-    const smokeFile = 'src/game/Particle/SmokeEmitter/smokeemitter.c';
+    const smokeFile = locateDef('particle_initLightSwingOnObject');
     const initSwing = body(read(smokeFile).replace(/^(s32 particle_initLightSwingOnObject)\(id, out\)\s*u8 id;\s*LightSwing \*out;\s*\{/m, '$1(id, out) {'), 'particle_initLightSwingOnObject');
     const onObject = body(level, 'light_cbSwingOnObject');
-    const rayFile = 'src/game/Effects/RaySpinner/rayspinner.c';
+    const rayFile = locateDef('gRaySpinnerDirections');
     const ray = read(rayFile);
-    const dayFile = 'src/game_22D1B0.c';
+    const dayFile = locateDef('gDaylightOnAmbient');
     const dayTables = arrays(read(dayFile));
     const day = dayTables.get('gDaylightOnAmbient');
     const night = dayTables.get('gDaylightOffAmbient');
@@ -696,7 +761,7 @@ function genLevelScene(): string {
   const read = readSame;
   let s = '// GENERATED by scripts/gen.ts from the decomp sources. Do not edit.\n\n';
   {
-    const file = 'src/game/Env/Fog/fog.c';
+    const file = locateDef('gFogPresets');
     const m = /static FogPreset gFogPresets\[(\d+)\] = \{([\s\S]*?)\n\};/.exec(read(file));
     if (!m) throw new Error(`gFogPresets not found in ${file}`);
     const rows = [...strip(m[2]).matchAll(/\{\s*\{([^}]*)\},([^}]*)\}/g)].map((r) => ({
@@ -715,7 +780,7 @@ function genLevelScene(): string {
     s += '];\n\n';
   }
   {
-    const file = 'src/game/Level/ObjectTables/objecttables.c';
+    const file = locateDef('gObjectBehaviors');
     const m = /ObjectBehavior gObjectBehaviors\[(\d+)\] = \{([\s\S]*?)\n\};/.exec(read(file));
     if (!m) throw new Error(`gObjectBehaviors not found in ${file}`);
     const rows = [...strip(m[2]).matchAll(/\{\s*(\w+),\s*(\w+),\s*(\w+)\s*\}/g)].map((r) => [r[1], r[2], r[3]]);
@@ -727,7 +792,7 @@ function genLevelScene(): string {
     s += '];\n\n';
   }
   {
-    const file = 'src/game/Player/SpawnPoint/spawnpoint.c';
+    const file = locateDef('gCharacterTypeGroups');
     const src = read(file);
     const types = new Map(enumSameInEveryVersion('include/structs.h', 'CharacterType').map(([v, n]) => [n, v]));
     const ptrs = /gCharacterTypeGroups\[(\d+)\] = \{([^}]*)\}/.exec(src);
@@ -747,7 +812,7 @@ function genLevelScene(): string {
   }
   {
     // gSubModelLists: per ModelDef.subModelList, the model's ids (subModelCount LODs, then extraModelCount models).
-    const file = 'src/game/Collision/PartSets/partsets.c';
+    const file = locateDef('gSubModelLists');
     const src = strip(read(file));
     const types = new Map(enumSameInEveryVersion('include/structs.h', 'CharacterType').map(([v, n]) => [n, v]));
     const ptrs = /gSubModelLists\[(\d+)\] = \{([^}]*)\}/.exec(src);
@@ -776,12 +841,9 @@ function genLevelScene(): string {
  * What follows the switch in the C (anim_play, the frame copy from the owner) is in runtime/attachments.ts.
  */
 function genHeldProp(): string {
-  const file = 'src/game/Attach/Attachment/attachment.c';
-  const src = readC(file);
-  const fn = /s32 attach_hookHeldProp\(ModelAttachment \*att, Actor \*owner\) \{([\s\S]*?)\n\}\n/.exec(src);
-  if (!fn) throw new Error(`attach_hookHeldProp not found in ${file}`);
-  // The switch is copied as text for every version: a version conditional in the function stops the generator.
-  const body = sameInEveryVersion(fn[1], VERSION_MACROS, `${file} (attach_hookHeldProp)`);
+  const file = locateDef('attach_hookHeldProp');
+  // The switch is copied as text for every version: a version conditional that changes the function stops the generator.
+  const body = matchSame(file, /s32 attach_hookHeldProp\(ModelAttachment \*att, Actor \*owner\) \{([\s\S]*?)\n\}\n/, 'attach_hookHeldProp')[1];
   const start = body.indexOf('    switch (owner->character_type) {');
   const end = body.indexOf('    if (animId != -1) {');
   if (start < 0 || end < start) throw new Error('attach_hookHeldProp: the switch on owner->character_type was not found');

@@ -28,7 +28,8 @@ export function parseVersionMacros(versionH: string): VersionMacros {
 
 /**
  * The value of the #if or #elif expression `expr` when VERSION is `version`. Allowed: integers, VERSION, the
- * VERSION_ names, == != < <= > >=, && || !, and parentheses. Anything else throws.
+ * VERSION_ names, == != < <= > >=, && || !, and parentheses. Anything else throws (an octal literal such as 010
+ * too, rather than read it as decimal).
  */
 export function evalCondition(expr: string, macros: VersionMacros, version: VersionId): number {
   const toks = expr.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*$/, '').match(/\d+|\w+|&&|\|\||[=!<>]=|[()<>!]|\S/g) ?? [];
@@ -46,6 +47,7 @@ export function evalCondition(expr: string, macros: VersionMacros, version: Vers
       return v;
     }
     if (t === '!') return primary() ? 0 : 1;
+    if (/^0\d+$/.test(t)) return fail(`"${t}" is an octal literal in C; write it in decimal`);
     if (/^\d+$/.test(t)) return Number(t);
     if (t === 'VERSION') return macros[version];
     const m = /^VERSION_(\w+)$/.exec(t);
@@ -161,6 +163,20 @@ function scanComments(lines: string[]): { inComment: boolean; code: string }[] {
 }
 
 const DIRECTIVE = /^\s*#\s*(\w+)\b(.*)$/;
+
+/**
+ * The include guard of a header: `#ifndef NAME` as its first code line, `#define NAME` as the next one and `#endif`
+ * as its last one. Returns the line indexes of the #ifndef and the #endif, or undefined.
+ */
+function includeGuard(code: string[]): [number, number] | undefined {
+  const lines = code.map((c, n) => [c, n] as const).filter(([c]) => c.trim());
+  if (lines.length < 3) return undefined;
+  const g = /^\s*#\s*ifndef\s+(\w+)\s*$/.exec(lines[0][0]);
+  if (!g || !new RegExp(`^\\s*#\\s*define\\s+${g[1]}\\b`).test(lines[1][0])) return undefined;
+  const end = lines[lines.length - 1];
+  return /^\s*#\s*endif\b/.test(end[0]) ? [lines[0][1], end[1]] : undefined;
+}
+
 const CONDITIONALS = ['if', 'ifdef', 'ifndef', 'elif', 'else', 'endif'];
 
 /**
@@ -168,14 +184,17 @@ const CONDITIONALS = ['if', 'ifdef', 'ifndef', 'elif', 'else', 'endif'];
  * compile, and every #if, #elif, #else and #endif line, become empty lines (so line numbers stay; CRLF line ends
  * become LF). Other directives are kept. A line inside a block comment is not a directive. Throws on a condition
  * that evalCondition cannot evaluate (#ifdef and #ifndef included), on an unbalanced #elif, #else or #endif, on an
- * #if without #endif, on a conditional that follows the end of a block comment on its line, and on a stray carriage
- * return. `where` names the text in errors.
+ * #if without #endif, on a conditional that follows the end of a block comment on its line or opens a comment that
+ * runs onto the next line, and on a stray carriage return. A header's include guard (`#ifndef X_H`, `#define X_H`
+ * at the top, `#endif` at the end) is the one #ifndef that it accepts: it is always true. `where` names the text in
+ * errors.
  */
 export function resolveVersionConditionals(src: string, macros: VersionMacros, version: VersionId, where: string): string {
   const lines = normalizeNewlines(src, where).split('\n');
   const scanned = scanComments(lines);
+  const guard = includeGuard(scanned.map((l) => (l.inComment ? '' : l.code)));
   // One frame per open #if: is the enclosing text active, has a branch been taken, is the current branch active.
-  const stack: { outer: boolean; taken: boolean; active: boolean; seenElse: boolean; line: number }[] = [];
+  const stack: { outer: boolean; taken: boolean; active: boolean; seenElse: boolean; line: number; guard?: boolean }[] = [];
   const active = () => (stack.length ? stack[stack.length - 1].active : true);
   const err = (n: number, why: string): never => {
     throw new Error(`${where}:${n + 1}: ${why}`);
@@ -196,6 +215,12 @@ export function resolveVersionConditionals(src: string, macros: VersionMacros, v
     // comment began on, so refuse it rather than guess.
     if (inComment) err(n, `#${kw} after the end of a block comment on the same line`);
     if (/\\\s*$/.test(line)) err(n, `a continued #${kw} line is not supported`);
+    // `#if X /* ...` with the comment closed on a later line: dropping the directive line would drop the opener
+    if (scanned[n + 1]?.inComment) err(n, `the #${kw} line opens a comment that runs onto the next line`);
+    if (guard && n === guard[0]) {
+      stack.push({ outer: true, taken: true, active: true, seenElse: true, line: n, guard: true });
+      return '';
+    }
     if (kw === 'ifdef' || kw === 'ifndef') err(n, `#${kw} is not a version conditional`);
     if (kw === 'if') {
       // evaluated in an inactive block too, so that a bad condition is reported in every version
@@ -206,7 +231,10 @@ export function resolveVersionConditionals(src: string, macros: VersionMacros, v
     } else {
       const top = stack[stack.length - 1];
       if (!top) err(n, `#${kw} without #if`);
-      if (kw === 'endif') stack.pop();
+      if (kw === 'endif') {
+        if (top.guard && n !== guard?.[1]) err(n, `#endif of the include guard (line ${top.line + 1}) before the end of the text`);
+        stack.pop();
+      } else if (top.guard) err(n, `#${kw} in the include guard of line ${top.line + 1}`);
       else if (top.seenElse) err(n, `#${kw} after #else`);
       else if (kw === 'else') {
         top.seenElse = true;

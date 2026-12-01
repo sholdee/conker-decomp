@@ -171,9 +171,12 @@ struct fields, for example `gSoundBank`, `n_syn`, `gAudioHeap`, `gSeqPlayers`, `
 - **Symbols.** `tools/rename.py` also rewrites `viewer/wasm/**`, `viewer/scripts/build-wasm.sh` and
   `viewer/scripts/acmd-console.ts`, so a rename of an exported symbol or a static keeps the shims
   correct.
-- **Generated tables.** `viewer/src/gen` copies names from the C and from `symbol_addrs.*.txt` (function
-  tables, enums, symbol lists). `rename.py` does not change it. After a rename, run `npm run gen` in `viewer/`
-  and commit `viewer/src/gen` in the same pull request. If you do not, `.github/workflows/viewer.yml` fails.
+- **Generated tables.** `viewer/src/gen` copies names and source paths from the C and from
+  `symbol_addrs.*.txt` (function tables, enums, symbol lists). `rename.py`, `mvfile.py`, `cw.py land` and
+  `mw.py land` run `viewer/scripts/gen.ts` after the build gate and commit `viewer/src/gen` with the change
+  (they need node, see `viewer/AGENTS.md`; without it they warn). `rename.py` also renames the symbols that
+  `gen.ts` names. A hand edit outside these tools needs `npm run gen` in `viewer/`:
+  `.github/workflows/viewer.yml` fails when `viewer/src/gen` is out of date.
 - **Fields and types.** A field rename in a cw workspace does not touch `viewer/wasm`. Search
   `viewer/wasm` for the old name and change it in the same pull request. If you miss one, the
   WebAssembly build fails, and `.github/workflows/viewer.yml` runs for each change to the audio C or
@@ -184,9 +187,9 @@ struct fields, for example `gSoundBank`, `n_syn`, `gAudioHeap`, `gSeqPlayers`, `
   `audiomgr.c` (a hand edit, not `rename.py`), the C still compiles for the console. `build-wasm.sh` then
   stops with a message, and the wrapper does not compile. Change the names in the wrapper and in the
   list in `build-wasm.sh` too.
-- **A moved file.** `tools/mvfile.py` does not change `viewer/scripts/build-wasm.sh` (`GAME_SRCS`), the
-  `#include` lines of the two wrapper units, or the path lists of `.github/workflows/viewer.yml`. When an
-  audio file moves, change these by hand.
+- **A moved file.** `tools/mvfile.py` does not change `viewer/scripts/build-wasm.sh` (`GAME_SRCS`) or the
+  `#include` lines of the two wrapper units. When an audio file moves, change these by hand. (The path lists of
+  `.github/workflows/viewer.yml` hold all of `conker/src`, so they need no change.)
 
 ## Review
 An independent reviewer reads the code for each proposal. The reviewer rejects a name that the code
