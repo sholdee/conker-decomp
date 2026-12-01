@@ -56,12 +56,12 @@ The ECTS prototype stores the game code and its `.data` uncompressed, with no pa
 `rom_read(0x21A30 + (0x151EE0F0 - 0x15000000), 0x80068F90, 0x80096EC0 - 0x80068F90, 1)`:
 - code: ROM 0x21A30–0x20FB20, VRAM 0x15000000–0x151EE0F0. The page-fault handler DMAs a page from
   `0x21A30 + page * 0x1000`. Of the 15351 `jal` instructions to 0x15xxxxxx, 93% land on a function start
-  with this base. Only 1% do with 0x26040, the start that `conker.ects.yaml` gives.
+  with this base. Only 1% do with 0x26040, the start that `conker.ects.yaml` gave before it was fixed.
 - `.data`: ROM 0x20FB20–0x23DA50, VRAM 0x80068F90. The code references `gUcodeRomTable`, `gFontRomRanges`
   and `gTextureRomSizes` at these addresses as often as the US code references the US tables.
 
-`gRomFiles` in ECTS is `{0x21A30, 0x23DA50}`, so 0x21A30–0x26040 is game code too. The inner
-`conker/conker.ects.yaml` gives `.data` at VRAM 0x8018C0E0. That value is wrong.
+`gRomFiles` in ECTS is `{0x21A30, 0x23DA50}`, so 0x21A30–0x26040 is game code too: `conker.ects.yaml` starts
+`game.ects` there. The inner `conker/conker.ects.yaml` gives `.data` at VRAM 0x8018C0E0. That value is wrong.
 
 ## ROM header (`fixed/header`, format `romheader`)
 The standard 64-byte N64 cartridge header. The decoder is `viewer/src/formats/rom/index.ts`; it covers every byte, the
