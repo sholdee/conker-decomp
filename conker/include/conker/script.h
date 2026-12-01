@@ -931,7 +931,7 @@ enum TaskCmd {
 };
 
 /* The opcodes of the script queries of class 5 (script_taskQuery); the numbers in the comments are US's (debug's are 1
- * lower). Query 37 (an unnamed bit of gMatchFlags) is named by its US number. Character value 10 (query 29) is a partner: save_addPartnerPlayers is its only writer. */
+ * lower). Character value 10 (query 29) is a partner: save_addPartnerPlayers is its only writer. */
 enum TaskQuery {
 #if VERSION >= VERSION_US
     TASK_QUERY_IS_DONE = 26,               // the done bit of task id
@@ -948,7 +948,7 @@ enum TaskQuery {
     TASK_QUERY_WEIGHTED_RANDOM,            // 34: a random index below a[0], weighted by a[1..a[0]]
     TASK_QUERY_HUMAN_COUNT,                // 35: gHumanCount
     TASK_QUERY_TEAM_SIZE,                  // 36: gTeamSize
-    TASK_QUERY_37,                         // 37: a bit of gMatchFlags
+    TASK_QUERY_MATCH_FLAG_BIT_4,           // 37: gMatchFlags & 0x10
     TASK_QUERY_PLAYER_COUNT,               // 38: gPlayerCount
     TASK_QUERY_BUTTONS_PRESSED,            // 39: gMenuButtonsPressed[a[0]]
     TASK_QUERY_BUTTONS_HELD,               // 40: gMenuPads[a[0]].button
