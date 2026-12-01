@@ -65,7 +65,11 @@ u8 D_800E0BDC;
 s8 gSettings[0x1C];
 s8 gRosterTeams[16]; /* team of each gRoster entry */
 s16 gBestLapTimes[4];
+#if VERSION >= VERSION_US
 s32 gRaceTotalTimes[2];
+#else
+s16 gRaceTotalTimes[2];
+#endif
 s8 gMatchResult;
 
 #include <math.h>
@@ -2614,7 +2618,9 @@ void save_setupMatch(void) {
     save_checkCodeTamper();
     gMatchResult = 0;
     gStartedFromListSelection = 0;
+#if VERSION >= VERSION_US
     D_8008FD7C = gDefaultCharacters[0];
+#endif
     game_requestLevelChange(6, param, 0, (D_8008FF38 - 1)[D_8008FD88], playerMask);
 }
 
