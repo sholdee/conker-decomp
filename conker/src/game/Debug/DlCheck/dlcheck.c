@@ -78,6 +78,7 @@ void debug_checkDl(void *dl, u32 end) {
     debug_walkCheckDl(dl, end, NULL);
 }
 
+#if VERSION >= VERSION_US
 /** Posts error code 0xC00005B to gDebugStatusCode and calls debug_fatalTrap. */
 #define DL_ERROR()                          \
     gDebugStatusCode = 0xC00005B;                 \
@@ -89,6 +90,11 @@ void debug_checkDl(void *dl, u32 end) {
     gDrawBufferIndex = 1 - gDrawBufferIndex;            \
     boot_debugTrap();                        \
     gDrawBufferIndex = 1 - gDrawBufferIndex;
+#else
+/** Debug stops in a loop. */
+#define DL_ERROR() while (1)
+#define DL_ERROR_FLIP() DL_ERROR()
+#endif
 
 /**
  * Walks a display list (up to end, or up to its G_ENDDL when end is 0), following
@@ -99,7 +105,9 @@ void debug_checkDl(void *dl, u32 end) {
  */
 void debug_walkCheckDl(void *dl, u32 end, Gfx *parent) {
     Gfx *gfx;
+#if VERSION >= VERSION_US
     s32 pad[2]; // matching: reserves the stack slots the original frame has
+#endif
     s32 isBad = 0;
     s32 needsPipeSync;
     u32 addr;
@@ -136,16 +144,29 @@ void debug_walkCheckDl(void *dl, u32 end, Gfx *parent) {
             case (s8)G_RDPPIPESYNC:
                 gDlCheckDrawn = 0;
                 break;
+#if VERSION >= VERSION_US
             case (s8)G_TEXRECT: case (s8)G_TEXRECTFLIP: case (s8)G_FILLRECT: case G_TRI2: case G_QUAD:
             // Rare's four-triangle commands (docs/formats/displaylist.md)
             case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x17:
             case 0x18: case 0x19: case 0x1A: case 0x1B: case 0x1C: case 0x1D: case 0x1E: case 0x1F:
                 gDlCheckDrawn = 1;
                 break;
+#else
+            case (s8)G_TEXRECT: case (s8)G_TEXRECTFLIP:
+                gfx++; // debug steps over the command's second half
+                break;
+#endif
             case G_TRI1:
                 isBad = debug_isBadTri1Cmd(gfx);
                 gDlCheckDrawn = 1;
                 break;
+#if VERSION < VERSION_US
+            case G_TRI2:
+                break;
+            case (s8)G_FILLRECT:
+                gDlCheckDrawn = 1;
+                break;
+#endif
             case G_VTX:
                 isBad = debug_isBadVtxCmd(gfx);
                 break;
@@ -157,15 +178,21 @@ void debug_walkCheckDl(void *dl, u32 end, Gfx *parent) {
             case (s8)G_SETCIMG:
                 needsPipeSync = 1;
                 break;
-            case (s8)G_SETOTHERMODE_L: case (s8)G_SETOTHERMODE_H: case (s8)G_SETCONVERT:
+            case (s8)G_SETOTHERMODE_L: case (s8)G_SETOTHERMODE_H:
+#if VERSION < VERSION_US
+            case (s8)G_SETKEYR: case (s8)G_SETKEYGB:
+#endif
+            case (s8)G_SETCONVERT:
             case (s8)G_SETSCISSOR: case (s8)G_SETPRIMDEPTH: case (s8)G_SETFILLCOLOR:
             case (s8)G_SETFOGCOLOR: case (s8)G_SETBLENDCOLOR: case (s8)G_SETENVCOLOR:
             case (s8)G_SETCOMBINE: case (s8)G_SETZIMG:
                 needsPipeSync = 1;
                 break;
+#if VERSION >= VERSION_US
             case (s8)G_SETKEYGB: case (s8)G_SETKEYR:
                 needsPipeSync = 1;
                 break;
+#endif
             case (s8)G_MOVEWORD:
                 {
                     u32 index;
@@ -180,6 +207,7 @@ void debug_walkCheckDl(void *dl, u32 end, Gfx *parent) {
                     }
                 }
                 break;
+#if VERSION >= VERSION_US
             case (s8)G_SPECIAL_3: case (s8)G_SPECIAL_2: case (s8)G_SPECIAL_1: case (s8)G_DMA_IO:
             case (s8)G_TEXTURE: case (s8)G_POPMTX: case (s8)G_GEOMETRYMODE: case (s8)G_MTX:
             case (s8)G_MOVEMEM: case (s8)G_LOAD_UCODE: case (s8)G_ENDDL: case (s8)G_SPNOOP:
@@ -191,11 +219,14 @@ void debug_walkCheckDl(void *dl, u32 end, Gfx *parent) {
             default:
                 DL_ERROR();
                 break;
+#endif
         }
         if (needsPipeSync && gDlCheckDrawn) {
             debug_dumpDlAround(gfx);
             gDlCheckDrawn = 0;
+#if VERSION >= VERSION_US
             DL_ERROR_FLIP();
+#endif
         }
         if (isBad) {
             isBad = 0;
