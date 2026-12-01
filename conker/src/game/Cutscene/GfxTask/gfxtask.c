@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include <PR/sched.h>
 #include "structs.h"
+#include "version.h"
 
 /* This file's .bss, in address order (0x800BEAD0..0x800C3510). It is defined before the headers
    declare it: an earlier extern changes the order (see init/Sched/SchedInit/schedinit.c). */
@@ -16,6 +17,7 @@ u64 gAltUcodeText[0x496];
 u64 gUcodeText[0x496]; // RSP ucode text buffer
 
 #include "conker/boot.h"
+#include "conker/collision.h"
 #include "conker/cutscene.h"
 #include "conker/game.h"
 #include "conker/heap.h"
@@ -44,6 +46,10 @@ void cutscene_sendGfxTask(s32 unused, s32 swapBuffers) {
     gCurGfxTask->next = 0;
     used = gDisplayListHead - dlBase[gDrawBufferIndex];
     if ((used < 0) || (used > capacity)) {
+#if VERSION == VERSION_DEBUG
+        gDebugStatusCode = 0xC000048;
+        debug_fatalTrap();
+#endif
         view_initFrameDisplayLists();
         gDisplayListHead = gDisplayListPrologueEnds[gDrawBufferIndex];
         GFX_APPEND_NOPARAM(G_RDPFULLSYNC);

@@ -984,8 +984,12 @@ enum CutsceneCmd {
     CUTSCENE_CMD_CHAIN = 2,               // plays the cutscene after this one (gNextCutscene) and sets gCutsceneChained (a skip runs on)
     CUTSCENE_CMD_START_WITH_CALLBACK = 3, // as 1, with gCutsceneCallback = a[0] and its argument a[1]
     CUTSCENE_CMD_START_GENERIC = 4,       // as 1, in LEVEL_GENERIC_CUTSCENES
+#if VERSION >= VERSION_US
     CUTSCENE_CMD_CHAIN_GENERIC = 5,       // as 2, in LEVEL_GENERIC_CUTSCENES, but leaves gCutsceneChained alone
-    CUTSCENE_CMD_SET_NO_SKIP = 6          // gCutsceneNoSkip = 1: the running cutscene cannot be skipped
+    CUTSCENE_CMD_SET_NO_SKIP = 6          // gCutsceneNoSkip = 1: the running cutscene cannot be skipped (not in debug)
+#else
+    CUTSCENE_CMD_CHAIN_GENERIC = 5        // as 2, in LEVEL_GENERIC_CUTSCENES, but leaves gCutsceneChained alone
+#endif
 };
 
 /* The opcodes of the script queries of class 1 (script_cutsceneQuery). Query 6 has the same body as query 3, and
@@ -1011,7 +1015,7 @@ typedef struct ResourceDescriptor {
     /* 0x10 */ const u16 *relatedDependencies;   // resource indices, RESOURCE_LIST_END-terminated
 } ResourceDescriptor; // size = 0x14
 
-#define RESOURCE_COUNT 204
+#define RESOURCE_COUNT TASK_COUNT /* 204 (debug 202: enum TaskId) */
 #define RESOURCE_LIST_END 0xFFFF
 
 extern ResourceDescriptor gTaskManifest[RESOURCE_COUNT];
