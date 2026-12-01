@@ -11,8 +11,6 @@
 #include "conker/sprite.h"
 #include "attachmodel.h"
 
-#define OBJ_TYPE_PLAYER_MARKER 0x50
-
 /* The marker type's render teardown display list (object type table): reloads the identity modelview. */
 Gfx gPlayerMarkerRenderTeardownDl[] = {
     gsSPMatrix(&gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),

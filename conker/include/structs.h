@@ -798,7 +798,7 @@ typedef struct TextBoxConfig {
     /* 0x2C */ void (*callback)(struct TextBoxConfig *config, s32 page, s32 state);
 } TextBoxConfig; // size 0x30
 
-/* Object type OBJTYPE_TEXTBOX, 0x74 bytes. */
+/* Object type OBJ_TYPE_TEXTBOX, 0x74 bytes. */
 typedef struct {
     /* 0x00 */ u8 type;
     /* 0x01 */ u8 pad1[0xC];

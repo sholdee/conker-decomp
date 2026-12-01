@@ -1200,30 +1200,30 @@ void effect_rebaseDisplayList(DLCommand *dl, s32 base) {
 /* Gives the range [*first, *last) of object types drawn together as draw group `group`. */
 void effect_getDrawGroupTypes(s32 group, s32 *first, s32 *last) {
     if (group == 0) {
-        *first = OBJTYPE_01;
-        *last = OBJTYPE_41;
+        *first = OBJ_TYPE_01;
+        *last = OBJ_TYPE_41;
     } else if (group == 1) {
-        *first = OBJTYPE_42;
-        *last = OBJTYPE_4F;
+        *first = OBJ_TYPE_42;
+        *last = OBJ_TYPE_4F;
     } else if (group == 2) {
 #if VERSION >= VERSION_US
-        *first = OBJTYPE_50; /* US moved the player marker type here (debug: in group 0) */
+        *first = OBJ_TYPE_PLAYER_MARKER; /* US moved the player marker type here (debug: in group 0) */
 #else
-        *first = OBJTYPE_TEXTBOX;
+        *first = OBJ_TYPE_TEXTBOX;
 #endif
-        *last = OBJTYPE_58;
+        *last = OBJ_TYPE_58;
     } else if (group == 3) {
-        *first = OBJTYPE_59;
-        *last = OBJTYPE_5C;
+        *first = OBJ_TYPE_59;
+        *last = OBJ_TYPE_5C;
     } else if (group == 5) {
-        *first = OBJTYPE_61;
-        *last = OBJTYPE_63;
+        *first = OBJ_TYPE_61;
+        *last = OBJ_TYPE_63;
     } else if (group == 6) {
-        *first = OBJTYPE_64;
-        *last = OBJTYPE_65;
+        *first = OBJ_TYPE_64;
+        *last = OBJ_TYPE_65;
     } else {
-        *first = OBJTYPE_5D;
-        *last = OBJTYPE_60;
+        *first = OBJ_TYPE_5D;
+        *last = OBJ_TYPE_60;
     }
 }
 

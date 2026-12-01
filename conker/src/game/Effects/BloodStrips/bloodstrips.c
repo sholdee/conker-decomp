@@ -20,7 +20,7 @@ void blood_attachMirroredStrips(Actor *owner, s16 duration, u8 arg2, s32 arg3) {
         return;
     }
 
-    effect_sendActorEventToType(OBJTYPE_29, owner, MSG_12);
+    effect_sendActorEventToType(OBJ_TYPE_29, owner, MSG_12);
 
     desc.ownerId = owner->unique_id;
     desc.owner = owner;

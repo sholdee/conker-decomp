@@ -8,8 +8,6 @@
 
 /* While a list is walked, the next node is saved in gObjectWalkNext[depth] (depth gObjectWalkDepth). */
 
-#define OBJ_TYPE_TRAIL_EMITTER 0x1F
-
 /* Returns the actor's trail emitter, creating one if its kind has emitter settings. */
 TrailEmitter *trail_getActorEmitter(Actor *actor, u8 owner, s32 list) {
     EffectHeader **heads;

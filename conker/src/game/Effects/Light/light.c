@@ -654,7 +654,7 @@ void light_sendEvent(u8 lightType, u8 event, void *payload) {
     message.lightType = lightType;
     message.arg = payload;
 
-    effect_sendEventToType(OBJTYPE_35, (s32)&message, event);
+    effect_sendEventToType(OBJ_TYPE_35, (s32)&message, event);
 }
 
 void light_destroyAttached(LightEffect *effect) {
