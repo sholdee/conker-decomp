@@ -231,4 +231,12 @@ extern s16 gRaceTotalTimes[2];
 #endif
 extern s8 gMatchResult;
 
+#if VERSION == VERSION_DEBUG
+/* Debug only: the debug-only object debug_151074B0. save_updateMenuCamera calls func_debug_151074E8 when the
+ * menu camera starts along a path (it starts a camera wobble, camera_createWobble, unless one runs) and
+ * func_debug_151074B0 when the camera arrives (it destroys that wobble). */
+void func_debug_151074B0(void);
+void func_debug_151074E8(void);
+#endif
+
 #endif

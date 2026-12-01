@@ -480,10 +480,8 @@ game/Game/MainLoop/mainloop:game_processMessage
 game/Game/MainLoop/mainloop:game_updateFrame
 game/Hud/HudOverlay/hudoverlay:hud_drawResultsTable
 game/Hud/HudOverlay/hudoverlay:hud_drawScorePips
-game/Hud/HudOverlay/hudoverlay:hud_drawSinglePlayerHud
 game/Hud/HudOverlay/hudoverlay:hud_drawStartupScene
 game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
-game/Hud/HudOverlay/hudoverlay:hud_updateCodeEntry
 game/Hud/PlayerOverlay/playeroverlay:hud_drawClock
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Hud/PlayerOverlay/playeroverlay:hud_loadIconSheet
@@ -617,16 +615,12 @@ game/Save/FrontEnd/frontend:save_checkMatchOver
 game/Save/FrontEnd/frontend:save_drawOptionMenu
 game/Save/FrontEnd/frontend:save_initMenu
 game/Save/FrontEnd/frontend:save_recordHit
-game/Save/FrontEnd/frontend:save_updateJoinPage
 game/Save/FrontEnd/frontend:save_updateListPage
-game/Save/FrontEnd/frontend:save_updateMenuCamera
 game/Save/FrontEnd/frontend:save_updateMenuPages
-game/Save/FrontEnd/frontend:save_updateModeSelectPage
 game/Save/FrontEnd/frontend:save_updatePauseMenu
 game/Save/FrontEnd/frontend:save_updateResultsScreen
 game/Save/FrontEnd/frontend:save_updateSaveSlotPage
 game/Save/FrontEnd/frontend:save_updateStartupScene
-game/Save/FrontEnd/frontend:save_updateTeamPage
 game/Save/SaveData/savedata:save_beginScan
 game/Save/SaveData/savedata:save_eraseSlot
 game/Save/SaveData/savedata:save_readFile
@@ -656,9 +650,7 @@ game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_initLevelSettings
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_drawWorld
-game/Sprite/SpriteDraw/spritedraw:sprite_loadTexture
 game/Sprite/SpriteDraw/spritedraw:sprite_project
-game/Sprite/TexQuad/texquad:sprite_resetActorTrackers
 game/Swarm/ModelSlots/modelslots:swarm_loadModel
 game/Swarm/ModelSlots/modelslots:swarm_loadModelWithAltVerts
 game/Swarm/ModelSlots/modelslots:swarm_loadModelWithExtra
@@ -688,8 +680,6 @@ game/Weapon/Tank/tank:weapon_releaseTankCamera
 game/Zone/ZoneState/zonestate:zone_applyWarps
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/AudioMgr/audiomgr:audio_clearDma
-init/Audio/AudioMgr/audiomgr:audio_createAudioMgr
-init/Audio/AudioMgr/audiomgr:audio_dmaNew
 init/Audio/AudioMgr/audiomgr:audio_dmaSample
 init/Audio/AudioMgr/audiomgr:audio_fetchBank
 init/Audio/AudioMgr/audiomgr:audio_handleFrame
