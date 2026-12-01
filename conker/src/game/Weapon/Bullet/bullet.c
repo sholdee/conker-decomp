@@ -667,11 +667,13 @@ void weapon_runImpactAttack(Vec3f *pos, Vec3f *dir, Actor *owner, u8 impactType,
 const u8 gBulletMuzzleBones[3] = { 9, 4, 4 };
 /* Muzzle offset in bone space. */
 const Vec3f gBulletMuzzleOffsets[3] = {
+    { 5.0f,
 #if VERSION >= VERSION_US
-    { 5.0f, 29.0f, 37.0f },
+      29.0f,
 #else
-    { 5.0f, -48.0f, 37.0f },
+      -48.0f,
 #endif
+      37.0f },
     { 0.0f, 0.0f, 70.0f },
     { 0.0f, 0.0f, 70.0f },
 };

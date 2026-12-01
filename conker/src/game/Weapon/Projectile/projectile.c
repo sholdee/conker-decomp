@@ -112,15 +112,19 @@ WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f 
     if (useTarget) {
         targetDir = *altDirection;
     }
+#endif
     ext.flags = (hitCallback ? TRAIL_HIT_CALLBACK : 0) | (expireHandler ? TRAIL_EXPIRE_HANDLER : 0) |
                 (collide ? TRAIL_COLLIDE : 0) | (hitModels ? TRAIL_FLAG_8 : 0);
+#if VERSION >= VERSION_US
     ext.handle = 0;
+#endif
     ext.filter = filter;
     ext.expireHandler = handlerIndex;
     ext.hitFlags = hitFlags;
     ext.soundEnabled = (math_random() & 0xFFU) < soundChance ? TRUE : FALSE;
     ext.sound = 0;
     ext.listener = 0;
+#if VERSION >= VERSION_US
     if (altOrigin != NULL && altDirection != NULL) {
         if (!useTarget) {
             if (math_vec3Normalize(altDirection, &targetDir, NULL, NULL) != 0) {
@@ -149,14 +153,6 @@ WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f 
         return NULL;
     }
 #else
-    ext.flags = (hitCallback ? TRAIL_HIT_CALLBACK : 0) | (expireHandler ? TRAIL_EXPIRE_HANDLER : 0) |
-                (collide ? TRAIL_COLLIDE : 0) | (hitModels ? TRAIL_FLAG_8 : 0);
-    ext.filter = filter;
-    ext.expireHandler = handlerIndex;
-    ext.hitFlags = hitFlags;
-    ext.soundEnabled = (math_random() & 0xFFU) < soundChance ? TRUE : FALSE;
-    ext.sound = 0;
-    ext.listener = 0;
     if (weapon_setupProjectileRay(knownHit, &ext.path, origin, direction, &ext.remaining, distScale, castRay, altOrigin,
                       altDirection, &ext.flags, 3, defaultRemaining, owner) == 0) {
         return NULL;
