@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * Subsystem "music": prototypes of the non-static functions and declarations of the globals
