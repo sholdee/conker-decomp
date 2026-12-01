@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { evalCondition, parseVersionMacros, perVersion, resolveVersionConditionals, sameInEveryVersion } from '../scripts/versioncond.ts';
+import { evalCondition, normalizeNewlines, parseVersionMacros, perVersion, resolveVersionConditionals, sameInEveryVersion } from '../scripts/versioncond.ts';
 
 // src: conker/include/version.h - the VERSION_ names in build order
 const macros = parseVersionMacros(readFileSync(resolve(import.meta.dirname, '../../conker/include/version.h'), 'utf8'));
@@ -36,7 +36,51 @@ describe('version conditionals (scripts/versioncond.ts)', () => {
     expect(t('1 /* on */', 'us')).toBe(1);
   });
 
+  it('gives == and != a lower precedence than <, <=, > and >=, as C does', () => {
+    const t = (expr: string, v: 'us' | 'eu' | 'debug' | 'ects') => evalCondition(expr, macros, v);
+    // VERSION == (VERSION_US > 0), that is VERSION == 1: true in ECTS only
+    expect(t('VERSION == VERSION_US > 0', 'ects')).toBe(Number(macros.ects === 1));
+    expect(t('VERSION == VERSION_US > 0', 'us')).toBe(Number(macros.us === 1));
+    expect(t('VERSION != VERSION_US > 0', 'us')).toBe(Number(macros.us !== 1));
+    // (VERSION < VERSION_US) == 1
+    expect(t('VERSION < VERSION_US == 1', 'debug')).toBe(1);
+    expect(t('VERSION < VERSION_US == 1', 'eu')).toBe(0);
+    expect(t('1 == VERSION >= VERSION_US', 'eu')).toBe(1);
+    // both levels are left-associative
+    expect(t('2 == 2 == 2', 'us')).toBe(0);
+    expect(t('1 == 1 == 1', 'us')).toBe(1);
+    expect(t('3 > 2 > 1', 'us')).toBe(0);
+  });
+
+  it('does not take a #if inside a comment or a string for a directive', () => {
+    const block = ['/*', '#if FOO', '#else', '*/', 'a', '/* one line */ #if VERSION == VERSION_EU', 'eu', '#endif /* x */', 'b'].join('\n');
+    expect(kept(block, 'eu')).toEqual(['/*', '#if FOO', '#else', '*/', 'a', 'eu', 'b']);
+    expect(kept(block, 'us')).toEqual(['/*', '#if FOO', '#else', '*/', 'a', 'b']);
+    // a comment opened on a conditional line and closed on a later one: dropping the line would drop its opener
+    expect(() => kept('#if 1 /* x\n*/\n#endif\n', 'us')).toThrow(/test:1: the #if line opens a comment/);
+    expect(() => kept('#if 1\n#endif /* x\n*/\n', 'us')).toThrow(/test:2: the #endif line opens a comment/);
+    // a "/*" in a string or after // opens no comment, so the #if that follows is a directive
+    expect(() => kept('char *s = "/*";\n#if FOO\n#endif\n', 'us')).toThrow(/test:2: .*FOO/);
+    expect(() => kept("char c = '\"'; /* \"x */\n#if FOO\n#endif\n", 'us')).toThrow(/test:2: .*FOO/);
+    expect(() => kept('// a /* b\n#if FOO\n#endif\n', 'us')).toThrow(/test:2: .*FOO/);
+    // a // comment continued with a backslash
+    expect(kept('// a \\\n#if FOO\nx\n', 'us')).toEqual(['// a \\', '#if FOO', 'x']);
+    // a directive just after the end of a comment that began on another line: refused
+    expect(() => kept('/*\n*/ #if VERSION == VERSION_EU\n#endif\n', 'us')).toThrow(/test:2: #if after the end of a block comment/);
+  });
+
+  it('reads CRLF text as LF text and refuses a stray carriage return', () => {
+    const lf = 'a\n#if VERSION == VERSION_EU\neu\n#else\nus\n#endif\nb\n';
+    for (const v of ['us', 'eu'] as const) expect(resolveVersionConditionals(lf.replace(/\n/g, '\r\n'), macros, v, 'test')).toBe(resolveVersionConditionals(lf, macros, v, 'test'));
+    expect(kept(lf.replace(/\n/g, '\r\n'), 'us')).toEqual(['a', 'us', 'b']);
+    expect(() => kept('a\n#if 1\r#endif\n', 'us')).toThrow(/test:2: a carriage return/);
+    expect(normalizeNewlines('x\r\ny', 'f')).toBe('x\ny');
+  });
+
   it('fails loudly on a condition it cannot evaluate', () => {
+    // 010 is 8 in C: refused rather than read as 10
+    expect(() => evalCondition('VERSION == 010', macros, 'us')).toThrow(/octal/);
+    expect(evalCondition('VERSION == 0', macros, 'us')).toBe(0);
     for (const bad of ['defined(VERSION)', 'NON_MATCHING', 'VERSION == VERSION_JP', 'VERSION ==', 'VERSION + 1', ''])
       expect(() => evalCondition(bad, macros, 'us'), bad).toThrow(/cannot evaluate/);
     expect(() => kept('#ifdef NON_MATCHING\nx\n#endif\n', 'us')).toThrow(/test:1: #ifdef/);
@@ -45,6 +89,16 @@ describe('version conditionals (scripts/versioncond.ts)', () => {
     expect(() => kept('#if 0\n#if FOO\n#endif\n#endif\n', 'us')).toThrow(/test:2: .*FOO/);
     // and a bad #elif after a taken branch
     expect(() => kept('#if 1\n#elif FOO\n#endif\n', 'us')).toThrow(/test:2: .*FOO/);
+  });
+
+  it("accepts a header's include guard as the only #ifndef", () => {
+    const h = '/* x.h */\n#ifndef X_H\n#define X_H\n#if VERSION == VERSION_EU\neu\n#endif\nall\n#endif\n';
+    expect(kept(h, 'eu')).toEqual(['/* x.h */', '#define X_H', 'eu', 'all']);
+    expect(kept(h, 'us')).toEqual(['/* x.h */', '#define X_H', 'all']);
+    // not a guard: no #define of the name, or more text after its #endif
+    expect(() => kept('#ifndef X_H\n#define Y_H\n#endif\n', 'us')).toThrow(/test:1: #ifndef/);
+    expect(() => kept('#ifndef X_H\n#define X_H\n#endif\nint x;\n', 'us')).toThrow(/test:1: #ifndef/);
+    expect(() => kept('#ifndef X_H\n#define X_H\n#else\n#endif\n', 'us')).toThrow(/test:3: #else in the include guard/);
   });
 
   it('fails loudly on unbalanced directives', () => {

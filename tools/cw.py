@@ -460,7 +460,10 @@ def cmd_land(a):
             sys.exit(f"LAND-FAIL: the {which} build does not match after merge; reverted")
         if not refresh_accounting():
             sys.exit("LAND-FAIL: tools/accounting.py fails after this change (main is matching but uncommitted: fix and land again)")
-        git("add", *rels, "tools/accounting.tsv")
+        gen = mw.regen_viewer()  # a header, a table or symbol_addrs may change viewer/src/gen
+        if gen is None:
+            sys.exit("LAND-FAIL: viewer/scripts/gen.ts fails after this change (main is matching but uncommitted: fix and land again)")
+        git("add", *rels, "tools/accounting.tsv", *gen)
         for f in deleted:
             git("rm", "-q", "--cached", "--ignore-unmatch", str(Path("conker") / f))
         msg = f"{a.message.splitlines()[0]} [cw]" if a.message else f"cleanup: {m['file'] or m.get('tree')} [cw]"

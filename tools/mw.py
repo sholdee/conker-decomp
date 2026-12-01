@@ -659,6 +659,29 @@ def changed_files(ws):
     return out
 
 
+VIEWER_GEN = "viewer/src/gen"
+
+
+def regen_viewer():
+    """Regenerate viewer/src/gen from the tree (viewer/scripts/gen.ts: the C, the symbol_addrs files and, when main
+    has been built, the US linker map) so that a land, a rename or a move commits it with the change that it follows,
+    and the viewer workflow's `gen.ts --check` passes. Call it after the build gate, with main built. Returns the
+    pathspecs to add to the commit, or None when the generator fails (it printed why)."""
+    gen = REPO / "viewer" / "scripts" / "gen.ts"
+    if not gen.exists():
+        return []
+    node = shutil.which("node") or str(Path.home() / ".local" / "bin" / "node")
+    if not Path(node).exists():
+        print(f"warning: no node (viewer/AGENTS.md): {VIEWER_GEN} not regenerated; run `npm run gen` in viewer/ "
+              "and commit it, or the viewer workflow fails")
+        return []
+    p = subprocess.run([node, str(gen)], cwd=gen.parent.parent, capture_output=True, text=True)
+    if p.returncode:
+        print((p.stdout + p.stderr)[-2000:])
+        return None
+    return [VIEWER_GEN]
+
+
 def git(*args, check=True):
     p = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True)
     if check and p.returncode:
@@ -753,7 +776,10 @@ def cmd_land(a):
         if acc.returncode:
             print(acc.stdout[-1500:])
             sys.exit("LAND-FAIL: tools/accounting.py fails after this change")
-        git("add", *rels, "tools/accounting.tsv")
+        gen = regen_viewer()
+        if gen is None:
+            sys.exit("LAND-FAIL: viewer/scripts/gen.ts fails after this change (main is matching but uncommitted: fix and land again)")
+        git("add", *rels, "tools/accounting.tsv", *gen)
         if len(landed) == 1:
             msg = f"game: match {landed[0]} ({total} bytes) [mw]"
         else:

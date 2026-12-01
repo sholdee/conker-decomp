@@ -7,8 +7,12 @@ name: Conker Explorer
 # The viewer's audio engine is the game's own audio C compiled to WebAssembly, so changes to that C also
 # run this workflow. The path lists below name everything that viewer/scripts/build-wasm.sh reads from
 # conker/ (checked with `clang -MM` over its sources): the directories of its GAME_SRCS, which are also
-# what the wrapper units in viewer/wasm include, and conker/include. Keep the two lists the same, and add
-# a directory to both when GAME_SRCS gains one.
+# what the wrapper units in viewer/wasm include, and conker/include. Keep the two lists the same.
+#
+# scripts/gen.ts reads more: it makes viewer/src/gen from conker/include, any C file under conker/src (it finds each
+# table by its definition, so a moved file stays an input) and conker/symbol_addrs.*.txt. So the lists hold
+# conker/src/** (which covers GAME_SRCS' directories) and the symbol files, and a C change that changes a generated
+# table runs the check below.
 
 on:
   push:
@@ -16,19 +20,15 @@ on:
     paths:
       - 'viewer/**'
       - 'conker/include/**'
-      - 'conker/src/libultra/audio/**'
-      - 'conker/src/libultra/gu/**'
-      - 'conker/src/init/Audio/**'
-      - 'conker/src/game/Math/**'
+      - 'conker/src/**'
+      - 'conker/symbol_addrs.*.txt'
       - '.github/workflows/viewer.yml'
   pull_request:
     paths:
       - 'viewer/**'
       - 'conker/include/**'
-      - 'conker/src/libultra/audio/**'
-      - 'conker/src/libultra/gu/**'
-      - 'conker/src/init/Audio/**'
-      - 'conker/src/game/Math/**'
+      - 'conker/src/**'
+      - 'conker/symbol_addrs.*.txt'
       - '.github/workflows/viewer.yml'
 
 permissions: {}
@@ -56,6 +56,11 @@ jobs:
         with:
           node-version: '26'
       - run: npm ci --ignore-scripts
+      # viewer/src/gen is made from the decomp's C by scripts/gen.ts. CI has no linker map, so this runs the parts
+      # that need none and fails when a committed file differs from what they make (run `npm run gen` and commit).
+      # symbols.us.ts, map.us.ts and levelscroll.ts need a US build: `npm run gen` makes them when conker/build has one.
+      - name: Check that src/gen matches the decomp (the files that need no linker map)
+        run: node scripts/gen.ts --check
       # viewer/src/wasm/conker_audio.wasm and conker_gfx.wasm. The script downloads the wasi-sdk release
       # that it pins by version and SHA-256, and checks the digest before it unpacks anything. There is
       # no cache on purpose: a restored toolchain would not be checked again, and this job's output is
