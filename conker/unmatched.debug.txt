@@ -176,8 +176,6 @@ game/Attach/Attachment/attachment:attach_updateAll
 game/Audio/LevelViewState/levelviewstate:music_initLevelViewState
 game/Audio/Mp3Decoder/mp3decoder:mp3_initTables
 game/Audio/Mp3Frame/mp3frame:mp3_syncFrame
-game/Audio/Mp3Player/mp3player:func_debug_151F5C9C
-game/Audio/Mp3Player/mp3player:mp3_playStream
 game/Audio/Mp3Player/mp3player:mp3_pullFrame
 game/Beam/AimedBeam/aimedbeam:beam_fireSlotProjectile
 game/Beam/AimedBeam/aimedbeam:beam_spawnGlow

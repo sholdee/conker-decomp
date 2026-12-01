@@ -34,6 +34,42 @@ typedef struct {
 extern s16 _getVol(s16 ivol, s32 samples, s16 ratem, u16 ratel);
 
 /* Starts the stream of `size` bytes at ROM address `romAddr` (state 5). The first call loads the decoder's tables. */
+#if VERSION == VERSION_DEBUG
+/* Debug loads only the Huffman tree roots and the pow43 buffer, and only when the heap has room for them. */
+void mp3_playStream(s32 romAddr, s32 size) {
+    void *roots;
+    void *pow43;
+
+    if (gStreamVoice.read == 0) {
+        return;
+    }
+    if (gMp3HuffTreeRoots == 0) {
+        if (gHeapLargestFreeSize < 0x11170) {
+            return;
+        }
+        roots = rom_loadPath(0, 2, 0x17, 4);
+        if (roots == 0) {
+            return;
+        }
+        heap_setTag(roots, 0xFF);
+        pow43 = allocate_memory(0x8000, 0xFF, 2, 1);
+        if (pow43 == 0) {
+            heap_free(roots);
+            return;
+        }
+        gMp3HuffTreeRoots = roots;
+        gMp3Pow43Buffer = pow43;
+        mp3_initTables();
+    }
+    gStreamVoice.romAddr = romAddr;
+    gStreamVoice.streamSize = size;
+    gStreamVoice.streamPos = 0;
+    gStreamVoice.rampLength = 0;
+    gStreamVoice.waitFrames = 5;
+    mp3_prefetchStream();
+    gStreamVoice.playState = 4;
+}
+#else
 void mp3_playStream(s32 romAddr, s32 size) {
     if (gStreamVoice.read == 0) {
         return;
@@ -82,6 +118,7 @@ void mp3_playStream(s32 romAddr, s32 size) {
     gStreamVoice.waitFrames = 5;
     gStreamVoice.playState = 5;
 }
+#endif
 
 /* State 3: mp3_pullFrame shuts the stream down. */
 void mp3_stop(void) {
@@ -539,3 +576,19 @@ void mp3_prefetchStream(void) {
     dma(gStreamVoice.romAddr + gStreamVoice.streamPos, 0x400, 0);
 #endif
 }
+
+#if VERSION == VERSION_DEBUG
+/* Frees the decoder's tables once the stream has stopped (init/Audio/Tune/tune.c: music_update). */
+void func_debug_151F5C9C(void) {
+    if (gStreamVoice.playState == 3) {
+        if (gMp3HuffTreeRoots != NULL) {
+            heap_free(gMp3HuffTreeRoots);
+            gMp3HuffTreeRoots = NULL;
+        }
+        if (gMp3Pow43Buffer != NULL) {
+            heap_free(gMp3Pow43Buffer);
+            gMp3Pow43Buffer = NULL;
+        }
+    }
+}
+#endif
