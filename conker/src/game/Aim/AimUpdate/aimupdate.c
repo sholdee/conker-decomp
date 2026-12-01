@@ -817,6 +817,10 @@ void aim_findTarget(f32 *out, s32 refBone, s32 bone, s32 objIndex, f32 range, s3
                 type = types.types[i];
                 node = gObjectLists[list][type];
                 while (node != NULL) {
+#if VERSION < VERSION_US
+                    EffectHeader *next = node->next;
+
+#endif
                     if (type == OBJ_TYPE_19 || type == OBJ_TYPE_48) {
                         ModelParticle *alt;
 
@@ -856,7 +860,11 @@ void aim_findTarget(f32 *out, s32 refBone, s32 bone, s32 objIndex, f32 range, s3
                             }
                         }
                     }
+#if VERSION >= VERSION_US
                     node = node->next;
+#else
+                    node = next;
+#endif
                 }
             }
         }

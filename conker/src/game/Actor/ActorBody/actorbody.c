@@ -20,33 +20,34 @@
 
 /* Swaps two actor slots (b becomes the player with a camera), fixing up indices and carry links. */
 void actor_swapSlots(Actor *a, Actor *b) {
-    s32 idx0; // matching: idx0, cam and pad are dead, but keep the frame layout
-    Camera *cam;
+    s32 idxA;
+    s32 idxB;
     Actor swap;
-    SpawnRecord *pad;
+    SpawnRecord *spawn;
     s32 i;
-    s32 u;
+    s32 attach;
 
+    idxA = OBJ_INDEX(a);
+    idxB = OBJ_INDEX(b);
     math_broadcastActorSwap(a, b);
     bcopy(b, &swap, sizeof(Actor));
     bcopy(a, b, sizeof(Actor));
     bcopy(&swap, a, sizeof(Actor));
-    idx0 = OBJ_INDEX(a);
-    cam = &camera_global_Cameras[OBJ_INDEX(b)];
-    b->playernumber = OBJ_INDEX(b);
-    b->unique_id = OBJ_INDEX(b) + 1;
-    b->listpos = OBJ_INDEX(b);
-    b->CameraPtr = &camera_global_Cameras[OBJ_INDEX(b)];
-    a->playernumber = OBJ_INDEX(a);
-    a->unique_id = OBJ_INDEX(a) + 1;
-    a->listpos = OBJ_INDEX(a);
+    b->playernumber = idxB;
+    b->unique_id = idxB + 1;
+    b->listpos = idxB;
+    b->CameraPtr = &camera_global_Cameras[idxB];
+    a->playernumber = idxA;
+    a->unique_id = idxA + 1;
+    a->listpos = idxA;
     a->CameraPtr = NULL;
-    // matching: u carries the spawn pointer here and an index below; a pointer local of its own grows the frame
-    u = (s32)a->listpos_ptr;
+    spawn = a->listpos_ptr;
     a->listpos_ptr = b->listpos_ptr;
-    b->listpos_ptr = (SpawnRecord *)u;
-    camera_global_Cameras[OBJ_INDEX(b)].mv = b->mv;
+    b->listpos_ptr = spawn;
+    camera_global_Cameras[idxB].mv = b->mv;
+#if VERSION >= VERSION_US
     b->mv->SniperState = 0;
+#endif
     attach_swapOwners(b->unique_id, a->unique_id);
     if (b->blobShadow != NULL) {
         effect_destroyObject(b->blobShadow);
@@ -58,27 +59,29 @@ void actor_swapSlots(Actor *a, Actor *b) {
     }
     actor_resetFade(b);
     for (i = 0; i < 25; i++) {
-        if (i == OBJ_INDEX(b) || i == OBJ_INDEX(a)) {
+        if (i == idxB || i == idxA) {
             continue;
         }
         if (movement_obj[i].type == ACTOR_TYPE_NONE) {
             continue;
         }
-        u = movement_obj[i].attach_char;
-        if (u != 0) {
-            u--;
-            if (u == OBJ_INDEX(b)) {
-                movement_obj[i].attach_char = OBJ_INDEX(a) + 1;
-            } else if (u == OBJ_INDEX(a)) {
-                movement_obj[i].attach_char = OBJ_INDEX(b) + 1;
+        attach = movement_obj[i].attach_char;
+        if (attach != 0) {
+            attach--;
+            if (attach == idxB) {
+                movement_obj[i].attach_char = idxA + 1;
+            } else if (attach == idxA) {
+                movement_obj[i].attach_char = idxB + 1;
             }
         }
     }
+#if VERSION >= VERSION_US
     if (b->lifting >= 100) {
         u8 x = b->lifting - 100;
-        movement_obj[x].carried = OBJ_INDEX(b) + 100;
+        movement_obj[x].carried = idxB + 100;
     }
     actor_onAnimChanged(b);
+#endif
 }
 
 /* Recomputes the body cylinder ratios: bodyRadiusOverHeight = radius / height, bodyHeightOverRadius = height / radius (radius bodyRadius, height bodyHeight). */

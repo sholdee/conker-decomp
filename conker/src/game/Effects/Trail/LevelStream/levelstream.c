@@ -555,6 +555,10 @@ LevelStream *trail_findStream(s32 id) {
         for (j = 0; j < 2; j++) {
             emitter = (LevelStream *)gObjectLists[j][gEffectObjTypes[i]];
             while (emitter != NULL) {
+#if VERSION < VERSION_US
+                LevelStream *next = (LevelStream *)emitter->head.header.next;
+
+#endif
                 if (emitter->head.tmpl.kind == STREAM_KIND) {
                     StreamData *data = emitter->head.userData;
 
@@ -562,7 +566,11 @@ LevelStream *trail_findStream(s32 id) {
                         return emitter;
                     }
                 }
+#if VERSION >= VERSION_US
                 emitter = (LevelStream *)emitter->head.header.next;
+#else
+                emitter = next;
+#endif
             }
         }
     }
