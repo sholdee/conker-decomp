@@ -157,13 +157,9 @@ game/Actor/ActorMotion/actormotion:actor_advanceReaction
 game/Actor/ActorMotion/actormotion:actor_applyHit
 game/Actor/ActorMotion/actormotion:actor_attachToHost
 game/Actor/ActorMotion/actormotion:actor_checkGrab
-game/Actor/ActorMotion/actormotion:actor_findReaction
 game/Actor/ActorMotion/actormotion:actor_pushOut
 game/Actor/ActorMotion/actormotion:actor_remove
 game/Actor/ActorMotion/actormotion:actor_resolveCollisions
-game/Actor/ActorMotion/actormotion:actor_resolveHit
-game/Actor/ActorMotion/actormotion:actor_runAttackAt
-game/Actor/ActorMotion/actormotion:actor_testAttack
 game/Actor/ActorMotion/actormotion:actor_updateChaseAi
 game/Actor/ActorMotion/actormotion:actor_updateFloorAndWalls
 game/Actor/ActorMotion/actormotion:actor_updatePlayerControls
@@ -180,11 +176,8 @@ game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
 game/Actor/KillRespawn/killrespawn:func_1507D158
 game/Actor/Movement/movement:actor_applyTaskAttrib
 game/Actor/Movement/movement:actor_leanIntoTurn
-game/Actor/Movement/movement:actor_leaveWater
-game/Actor/Movement/movement:actor_startOverEdge
 game/Actor/Movement/movement:actor_startRiderJump
 game/Actor/Movement/movement:actor_updateAll
-game/Actor/Movement/movement:actor_updateAttachedObject
 game/Actor/Movement/movement:actor_updateCommon
 game/Actor/Movement/movement:actor_updateOverEdge
 game/Actor/Movement/movement:actor_updatePlayer
@@ -193,7 +186,6 @@ game/Actor/Movement/movement:actor_updateSlopeTilt
 game/Actor/Movement/movement:actor_updateSwim
 game/Actor/Movement/movement:actor_updateWalkAnim
 game/Actor/Movement/movement:actor_updateWeaponProp
-game/Actor/Movement/movement:func_1504CA60
 game/Actor/Movement/movement:func_15052260
 game/Actor/MovementHit/movementhit:actor_hitSpawnRibbon
 game/Actor/MovementHit/movementhit:func_1506AB7C

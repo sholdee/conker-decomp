@@ -2602,7 +2602,9 @@ s32 actor_resolveHit(Actor *attacker, Actor *victim, const HitReaction *table, s
                     hitMask |= 1 << (victimSlot + 0x1F);
                     attacker->lastVictim = victimSlot + 0x7F;
                     attacker->ivehitit = 0x3C;
+#if VERSION >= VERSION_US
                     victim->events = NULL;
+#endif
                     victim->intelwalk = rules[i].unk3;
                     victim->scriptCmd = NULL;
                     victim->norun = 1;
@@ -2827,7 +2829,11 @@ s32 actor_testAttack(Actor *attacker, s32 selfSlot) {
             }
         }
         if (dist < maxDist) {
-            if ((hit->flags & 0x2000) && i != attacker->carried) {
+            if ((hit->flags & 0x2000)
+#if VERSION >= VERSION_US
+                && i != attacker->carried
+#endif
+                ) {
                 if (attacker->attachments != NULL) {
                     pos = *(Vec3f *)attacker->attachments; // the first attachment's first 12 bytes
                 } else {
@@ -2940,7 +2946,9 @@ s32 actor_runAttackAt(f32 x, f32 y, f32 z, s32 attackId, s32 sourceSlot, u16 ang
     dummy->ypos = y;
     dummy->zpos = z;
     dummy->owner = sourceSlot + 1;
+#if VERSION >= VERSION_US
     dummy->carried = losSkipSlot;
+#endif
     dummy->angle = angle;
     dc_glbl_CharNum = 25;
     dummy->attachments = (Attachment *)losOrigin;
@@ -3514,9 +3522,11 @@ u32 actor_findReaction(s32 kind, Actor *actor) {
         return 0;
     }
     animTable = gModelAnimTables[id];
+#if VERSION >= VERSION_US
     if (animTable == NULL) {
         return 0;
     }
+#endif
     count = ANIM_HEADER(animTable)->reactionsSize;
     if (count == 0) {
         return 0;
