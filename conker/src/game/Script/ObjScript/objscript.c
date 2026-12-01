@@ -1391,6 +1391,7 @@ s32 script_testProperty(s32 index) {
     case 15:
         value = movement_obj[gCurrentActor->targetIndex].character_type;
         break;
+#if VERSION >= VERSION_US
     case 16:
         value = movement_obj[index].energy;
         break;
@@ -1400,6 +1401,7 @@ s32 script_testProperty(s32 index) {
     case 18:
         value = movement_obj[index].norun;
         break;
+#endif
     }
     // matching: one line, as -g3 line numbers steer the scheduling of this test
     if (((gScriptArg1 == 0) && (value == gScriptArg3)) || ((gScriptArg1 == 1) && (value != gScriptArg3)) || ((gScriptArg1 == 2) && (value < gScriptArg3)) || ((gScriptArg1 == 3) && (value > gScriptArg3)) || ((gScriptArg1 == 4) && (value <= gScriptArg3)) || ((gScriptArg1 == 5) && (value >= gScriptArg3))) { return 1; } return 0;
@@ -2040,9 +2042,11 @@ void script_attachToObject(void) {
             if (gScriptArg2 == 0) {
                 gCurrentActor->unk101 |= 4;
             }
+#if VERSION >= VERSION_US
             if (gScriptArg3 != 0) {
                 gCurrentActor->unk101 |= 0x40;
             }
+#endif
             gCurrentActor->attach_char = (linked - movement_obj) + 1;
             gCurrentActor->basemtx = gScriptArg1;
         }

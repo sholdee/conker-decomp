@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/camera.h"
 #include "conker/game.h"
 #include "conker/script.h"
@@ -35,6 +36,7 @@ void camera_scaleBySpeed(Camera *camera) {
         }
         camera->IdealTripodMagnitude = -194.0f * speedFrac + 280.0f;
         camera->idealHeight = camera->height = 34.0f * speedFrac + 75.0f;
+#if VERSION >= VERSION_US
         if (level == LEVEL_W1_VOLCANO_RACE) {
             found = script_query(4, camera->CNumber | 0x2000, ACTOR_QUERY_FIND_ZONE, 0x4027, 0x4035, 0x4036, 0x4037);
         } else {
@@ -50,17 +52,38 @@ void camera_scaleBySpeed(Camera *camera) {
             }
             camera->AvailableModes &= ~0x10000000;
         }
+#else
+        if (level == LEVEL_W1_VOLCANO_RACE) {
+            found = script_query(4, 0x2000, ACTOR_QUERY_FIND_ZONE, 0x4027, 0x4035, 0x4036, 0x4037);
+        } else {
+            found = script_query(5, 0x2000, ACTOR_QUERY_FIND_ZONE, 0x400A, 0x400B, 0x400C, 0x400D, 0x400E);
+        }
+        if (found != 0) {
+            camera->YOffsetTget = 123.0f;
+            camera->AvailableModes |= 0x20000000;
+        } else {
+            if (camera->CharPtr->count3 != 0) {
+                camera->YOffsetTget = -30.0f;
+            } else {
+                camera->YOffsetTget = 123.0f;
+            }
+            camera->AvailableModes &= ~0x20000000;
+        }
+#endif
         camera->TgetFOVX = camera->TgetFOVY = D_800A08D0.fovRange * speedFrac + 10.0f;
+#if VERSION >= VERSION_US
         if (camera->Snap != 0) {
             /* sic: each target FOV is copied onto itself (a load and a store per field in the ROM). A snap
              * elsewhere copies the target into the current value, so FOVX/FOVY were presumably meant. */
             camera->TgetFOVX = camera->TgetFOVX;
             camera->TgetFOVY = camera->TgetFOVY;
         }
+#endif
     } else if (camera_popMode(camera, CAMERA_MODE_TRANSPORT) != 0) {
         camera->YOffsetTget = camera->TgetFOVX = camera->TgetFOVY = 0.0f;
     }
 
+#if VERSION >= VERSION_US
     if (level == LEVEL_W1_VOLCANO_RACE) {
         if (script_query(1, 0x4039, ZONE_QUERY_CONTAINS, 0x9000) != 0) {
             camera->AvailableModes |= 0x1000;
@@ -68,4 +91,5 @@ void camera_scaleBySpeed(Camera *camera) {
             camera->AvailableModes &= ~0x1000;
         }
     }
+#endif
 }

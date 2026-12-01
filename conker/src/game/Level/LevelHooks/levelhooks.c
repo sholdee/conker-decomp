@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/camera.h"
 #include "conker/effect.h"
 #include "conker/level.h"
@@ -15,8 +16,11 @@ static void (*gLevelHooks[])() = {
     effect_levelHookPooCabin, particle_levelHookWarboss, camera_levelHookBullPaddock, camera_levelHookArena,
     camera_scaleBySpeed, particle_levelHookBarnArena, camera_levelHookTraining, camera_levelHookBank,
     camera_levelHookHorrorIntro, camera_levelHookRaptor, effect_levelHookW3HauntedHouse, effect_levelHookBrontoCavern,
-    camera_levelHookEndArena, particle_levelHookWindmillExploded, level_hookUBend, light_levelHookRockSolid,
+    camera_levelHookEndArena,
+#if VERSION >= VERSION_US
+    particle_levelHookWindmillExploded, level_hookUBend, light_levelHookRockSolid,
     camera_levelHookTankTunnel, camera_levelHookMachineGunNest, camera_levelHookBankEntrance, camera_levelHookOutsideMolehole,
+#endif
 };
 
 void level_runHook(void *camera, s32 levelId) {

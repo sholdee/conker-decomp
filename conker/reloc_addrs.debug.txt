@@ -141,3 +141,5 @@ rom:0x24A588 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
 rom:0x24A58C reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
 rom:0x24A96C reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
 rom:0x24A970 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
+// game_22B560's u16 table (US D_8009A210): its word 0x80014000 is two halfwords, not gMainThreadStack + 0x2CA0
+rom:0x2314B4 reloc:MIPS_NONE symbol:D_debug_800734B0

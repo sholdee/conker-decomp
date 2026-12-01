@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/camera.h"
 #include "conker/script.h"
 
@@ -14,7 +15,7 @@ void camera_levelHookBarnInside(Camera *camera) {
     s32 resultBB;
     s32 i;
 
-    if (!script_query(0, 0x503C, TASK_QUERY_IS_DONE)) {
+    if (!script_query(0, 0x5000 | TASK_3C, TASK_QUERY_IS_DONE)) {
         if (camera_pushMode(camera, camera->Mode, 0, 0, CAMERA_MODE_NORMAL)) {
             camera->AvailableModes |= 0x20000;
             camera->AvailableModes &= ~4;
@@ -22,12 +23,22 @@ void camera_levelHookBarnInside(Camera *camera) {
             camera_loadDistancePreset(camera);
             camera->Snap = 1;
         }
+#if VERSION >= VERSION_US
         camera->IdealTripodMagnitude = 650.0f;
         camera->height = 450.0f;
         camera->idealHeight = 450.0f;
+#else
+        camera->IdealTripodMagnitude = 700.0f;
+        camera->height = 500.0f;
+        camera->idealHeight = 500.0f;
+#endif
     } else {
         script_command(0, 0x4000, ZONE_CMD_ENABLE);
+#if VERSION >= VERSION_US
         if (camera->Mode == 1 && camera_popMode(camera, CAMERA_MODE_NORMAL)) {
+#else
+        if (camera_popMode(camera, CAMERA_MODE_NORMAL)) {
+#endif
             camera->DistIndex = 2;
             camera_loadDistancePreset(camera);
         }
@@ -51,9 +62,15 @@ void camera_levelHookBarnInside(Camera *camera) {
         for (i = 0; i < 3; i++) {
             if (script_query(1, i + 0x400C, ZONE_QUERY_CONTAINS, 0x2000) || script_query(1, 0x4014, ZONE_QUERY_CONTAINS, 0x2000)) {
                 script_command(1, 0x2000, ACTOR_CMD_ADD_WALK_ATTRIB, 2);
+#if VERSION == VERSION_DEBUG
+                script_command(1, 0x2000, ACTOR_CMD_SET_NOJUMP, 10);
+#endif
             }
         }
         if (script_query(1, 0x4000, ZONE_QUERY_CONTAINS, 0x2000)) {
+#if VERSION == VERSION_DEBUG
+            script_command(1, 0x2000, ACTOR_CMD_SET_NOJUMP, 10);
+#endif
             script_command(2, 0x9000, CAMERA_CMD_SET_AVAILABLE_MODES, 1, 0x80000);
             script_command(1, 0x9000, CAMERA_CMD_SET_Y_OFFSET, 0x55);
         } else {
@@ -70,11 +87,16 @@ void camera_levelHookBarnInside(Camera *camera) {
     }
     if (resultBC != 0 && resultBB != -1) {
         if (camera_pushMode(camera, camera->Mode, 0, 0, CAMERA_MODE_TRANSPORT)) {
+#if VERSION >= VERSION_US
             camera->AvailableModes |= 0x100002;
+#else
+            camera->AvailableModes |= 0x100004;
+#endif
             camera->CharTrackingSpeedTarget = 0.0f;
             camera_attachToObject(camera, camera->CharPtr->attach_char - 1);
             camera->Tightness = 0;
         }
+#if VERSION >= VERSION_US
         camera->IdealTripodMagnitude = 650.0f;
         camera->idealHeight = 450.0f;
         camera->height = 450.0f;
@@ -83,6 +105,12 @@ void camera_levelHookBarnInside(Camera *camera) {
         } else {
             camera->YOffsetTget = 135.0f;
         }
+#else
+        camera->IdealTripodMagnitude = 700.0f;
+        camera->height = 500.0f;
+        camera->idealHeight = 500.0f;
+        camera->YOffsetTget = 200.0f;
+#endif
     } else if (camera_popMode(camera, CAMERA_MODE_TRANSPORT)) {
         camera_attachToObject(camera, camera->CNumber);
         camera->CharTrackingSpeedTarget = 0.0f;
