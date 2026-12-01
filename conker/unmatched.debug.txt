@@ -294,14 +294,9 @@ game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
 game/Effects/ActorExplosion/actorexplosion:effect_spawnActorExplosion
 game/Effects/ActorTasks/actortasks:effect_watcherFallIntoDeepWater
 game/Effects/AttachedBurst/attachedburst:effect_spawnAttachedBursts
-game/Effects/Blood/blood:blood_getBloodPoint
-game/Effects/Blood/blood:blood_spawnBoneHit
-game/Effects/Blood/blood:blood_spawnDeathEffects
 game/Effects/Blood/blood:blood_spawnDefaultGore
-game/Effects/Blood/blood:blood_spawnDrip
 game/Effects/Blood/blood:blood_spawnFatalHit
 game/Effects/Blood/blood:blood_spawnGreggGore
-game/Effects/Blood/blood:blood_spawnHitEffects
 game/Effects/Blood/blood:blood_spawnImpact
 game/Effects/Blood/blood:blood_spawnProfileBurst
 game/Effects/Blood/blood:blood_spawnSmallSplash
@@ -310,7 +305,6 @@ game/Effects/Blood/blood:blood_spawnZombieGore
 game/Effects/Blood/blood:blood_startBleeding
 game/Effects/Blood/blood:blood_transformPoints
 game/Effects/Blood/blood:blood_updateDrip
-game/Effects/Blood/blood:blood_updateStrip
 game/Effects/Blood/blood:func_debug_1513F4FC
 game/Effects/BloodDrip/blooddrip:blood_spawnGroundBurst
 game/Effects/BloodEmitters/bloodemitters:blood_attachBleedDrip
