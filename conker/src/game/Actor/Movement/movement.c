@@ -2955,6 +2955,7 @@ void actor_leanIntoTurn(Actor *obj, s16 prevAngle) {
             divisor = 40;
         }
         if (obj->unk226 == 0xFF) {
+#if VERSION >= VERSION_US
             direction = turnRate >> 8;
             if ((obj->unk87 ^ direction) & 0x80) {
                 turnRate = 0;
@@ -2962,6 +2963,10 @@ void actor_leanIntoTurn(Actor *obj, s16 prevAngle) {
             blend = 0.3000000119f;
             divisor = 4;
             obj->unk87 = direction;
+#else
+            divisor = 3;
+            blend = 0.3000000119f;
+#endif
         }
         rate = obj->moveTurnRate;
         if (rate != 0) {
@@ -3211,9 +3216,11 @@ void actor_startRiderJump(Actor *mount, f32 yVelocity, f32 gravity, s32 mountWal
 
     rider = &movement_obj[mount->owner];
     if ((rider->norun == 0) && (rider->stunned == 0)) {
+#if VERSION >= VERSION_US
         if ((rider->mv != NULL) && (rider->mv->grabState != 0)) {
             return;
         }
+#endif
         rider->imune = 0xFF;
         rider->yspd = yVelocity;
         rider->ygrav = gravity;

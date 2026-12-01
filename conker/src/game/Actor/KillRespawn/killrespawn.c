@@ -305,11 +305,21 @@ void actor_kill(Actor *actor, s32 cause) {
     }
 }
 
-/* Sends script command listpos | 0x2000 of actor `slot` with argument `arg` and three extra words (script_command). */
+/* Sends script command listpos | 0x2000 of actor `slot` with argument `arg` and three extra words (script_command;
+   debug calls script_actorCommand directly, with the words at a[0..2] of the record). */
 void func_1507D158(s32 slot, s32 arg, s32 extra0, s32 extra1, s32 extra2) {
+#if VERSION >= VERSION_US
     s32 value = movement_obj[slot].listpos;
 
     script_command(3, value | 0x2000, arg, extra0, extra1, extra2);
+#else
+    s32 cmd[5];
+
+    cmd[2] = extra0;
+    cmd[3] = extra1;
+    cmd[4] = extra2;
+    script_actorCommand(slot, arg, (ScriptCmd *)cmd);
+#endif
 }
 
 /* Re-initialises actor through actor_remove/collision_spawnObject (health back to gDefaultHealth), keeping a few state bytes. */
@@ -641,8 +651,10 @@ Gfx *actor_drawEliminatedSquare(Gfx *gfx, s32 player) {
 /* Sets bits in actor->hiddenBones; a player first loses PART_SET_CIGAR and PART_SET_ARMY_HELMET (removed twice). */
 void actor_applyHeadShot(Actor *actor) {
     if (actor->type == ACTOR_TYPE_PLAYER) {
+#if VERSION >= VERSION_US
         collision_removePartSet(actor, PART_SET_CIGAR);
         collision_removePartSet(actor, PART_SET_ARMY_HELMET);
+#endif
         actor->hiddenBones |= 0xF000;
         collision_removePartSet(actor, PART_SET_CIGAR);
         collision_removePartSet(actor, PART_SET_ARMY_HELMET);

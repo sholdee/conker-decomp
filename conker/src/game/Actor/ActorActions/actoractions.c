@@ -48,7 +48,9 @@ void actor_equipContext9Weapon(Actor *actor) {
     actor->norun = 0;
     actor->count5 = 0;
     self->mv->gun_before_reload = 60;
+#if VERSION >= VERSION_US
     self->mv->weapon_status = WEAPON_STATUS_READY;
+#endif
     actor_playAnim(actor, 0x7F, 1.0f, 0.0f, 0.0f, 0.0f, 0);
 }
 

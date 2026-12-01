@@ -67,7 +67,6 @@ debugger/Debugger/DebuggerCont/debuggercont:func_debug_16007E04
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16008210
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_160086C4
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_1600898C
-game/Actor/ActorActions/actoractions:actor_equipContext9Weapon
 game/Actor/ActorActions/actoractions:actor_runInstContextAndBMove
 game/Actor/ActorActions/actoractions:actor_throwGrenade
 game/Actor/ActorActions/actoractions:actor_tryStartBAction
@@ -82,14 +81,10 @@ game/Actor/ActorMotion/actormotion:actor_remove
 game/Actor/ActorMotion/actormotion:actor_updateFloorAndWalls
 game/Actor/ActorMotion/actormotion:actor_updatePlayerControls
 game/Actor/HoverUpdates/hoverupdates:func_150B19E0
-game/Actor/KillRespawn/killrespawn:actor_applyHeadShot
 game/Actor/KillRespawn/killrespawn:actor_finishDeath
 game/Actor/KillRespawn/killrespawn:actor_kill
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
-game/Actor/KillRespawn/killrespawn:func_1507D158
 game/Actor/Movement/movement:actor_applyTaskAttrib
-game/Actor/Movement/movement:actor_leanIntoTurn
-game/Actor/Movement/movement:actor_startRiderJump
 game/Actor/Movement/movement:actor_updateAll
 game/Actor/Movement/movement:actor_updateOverEdge
 game/Actor/Movement/movement:actor_updatePlayer
@@ -98,8 +93,6 @@ game/Actor/Movement/movement:actor_updateSlopeTilt
 game/Actor/Movement/movement:actor_updateSwim
 game/Actor/Movement/movement:actor_updateWeaponProp
 game/Actor/Movement/movement:func_15052260
-game/Actor/MovementHit/movementhit:actor_hitSpawnRibbon
-game/Actor/MovementHit/movementhit:func_debug_1506A798
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Actor/ObjectUpdate/objectupdate:actor_computeBones
 game/Actor/ObjectUpdate/objectupdate:actor_updateObjects
@@ -143,7 +136,6 @@ game/Camera/camera_camera:camera_updateFollow
 game/Collision/ActorWalls/actorwalls:collision_resolveActorWalls
 game/Collision/ActorWalls/actorwalls:collision_setProbeHeights
 game/Collision/Floor/floor:collision_findFloorCore
-game/Collision/Floor/floor:collision_updateCameraZone
 game/Collision/Probe/probe:collision_probeCeilingInSurfA
 game/Collision/Probe/probe:collision_probeCeilingInSurfB
 game/Collision/Probe/probe:collision_probeCeilingSet0
@@ -156,7 +148,6 @@ game/Collision/Probe/probe:collision_selectSurfaceSets
 game/Collision/Probe/probe:func_15044E40
 game/Collision/QuadTree/quadtree:collision_buildVertexRuns
 game/Collision/QuadTree/quadtree:collision_loadMapSettings
-game/Collision/Spawn/spawn:collision_applyModelDefaults
 game/Collision/Spawn/spawn:collision_spawnObject
 game/Cont/PadRead/padread:cont_readPads
 game/Cont/PadRead/padread:cont_runEepromRequest
@@ -229,7 +220,6 @@ game/Effects/ProjectilePuffs/projectilepuffs:effect_spawnProjectile
 game/Effects/ProjectilePuffs/projectilepuffs:effect_updateProjectile
 game/Effects/PulseEffect/pulseeffect:effect_spawnPulseEffect
 game/Effects/PulseEffect/pulseeffect:effect_updatePulseEffect
-game/Effects/Sight/SightBeam/sightbeam:func_debug_151CC2A0
 game/Effects/Sight/SightBeam/sightbeam:sight_spawnBeam
 game/Effects/Sight/SightBeam/sightbeam:sight_spawnEmitter
 game/Effects/Sight/SightBeam/sightbeam:sight_spawnExtension
@@ -413,7 +403,6 @@ game/View/Views/views:view_projectPoint
 game/Weapon/AttachedGun/attachedgun:weapon_findShotStart
 game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGunProjectile
 game/Weapon/AttachedGun/attachedgun:weapon_getAttachmentPos
-game/Weapon/Tank/tank:weapon_releaseTankCamera
 game/Zone/ZoneState/zonestate:zone_applyWarps
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/AudioMgr/audiomgr:audio_clearDma
@@ -447,7 +436,6 @@ game/Actor/ActorMotion/actormotion:.data
 game/Actor/HoverUpdates/hoverupdates:.data
 game/Actor/KillRespawn/killrespawn:.data
 game/Actor/Movement/movement:.data
-game/Actor/MovementHit/movementhit:.data
 game/Actor/ObjectSize/objectsize:.data
 game/Actor/ObjectUpdate/objectupdate:.data
 game/Aim/AimUpdate/aimupdate:.data
@@ -725,7 +713,6 @@ game/Weapon/JointShot/jointshot:.data
 game/Weapon/Launcher/launcher:.data
 game/Weapon/Projectile/projectile:.data
 game/Weapon/SegmentShot/segmentshot:.data
-game/Weapon/Tank/tank:.data
 game/Weapon/TwinMuzzle/twinmuzzle:.data
 game/Zone/CodeTree/codetree:.data
 game/Zone/ZoneBounds/zonebounds:.data
