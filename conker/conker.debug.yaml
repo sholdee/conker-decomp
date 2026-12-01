@@ -322,7 +322,7 @@ segments:
       - [0x284D0, c, game/Model/VertexColour/vertexcolour]
       - [0x28990, c, game/Cont/PadRead/padread]
       - [0x29310, c, init/Cont/Motor/motor]
-      - [0x29580, asm, debug_1501C2D0]  # only DEBUG has this code
+      - [0x29580, c, debug_1501C2D0]  # only DEBUG has this code
       - [0x298F0, c, game/Game/LevelChange/levelchange]
       - [0x29A30, c, game/Game/FrameStub/framestub]
       - [0x29A40, c, game/Game/UpdateStub/updatestub]

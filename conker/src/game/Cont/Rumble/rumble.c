@@ -53,6 +53,7 @@ RumbleObj *cont_spawnRumble(RumbleParams *params, s32 dataSize, u8 arg2, s32 arg
     if (!cont_hasRumblePak(params->playerMask)) {
         return NULL;
     }
+#if VERSION >= VERSION_US
     if (gPaused != 0 || gPauseRequested != 0 || gPauseCooldown != 0 || gRumbleStopRequest != 0) {
         return NULL;
     }
@@ -67,7 +68,12 @@ RumbleObj *cont_spawnRumble(RumbleParams *params, s32 dataSize, u8 arg2, s32 arg
             }
         }
     }
-    obj = effect_newObject(0x3F, arg3, dataSize + sizeof(RumbleObj), 1, arg2, 1);
+#endif
+#if VERSION >= VERSION_US
+    obj = effect_newObject(OBJ_TYPE_3F, arg3, dataSize + sizeof(RumbleObj), 1, arg2, 1);
+#else
+    obj = effect_newObject(OBJ_TYPE_3F, arg3, dataSize + sizeof(RumbleObj), 1, arg2);
+#endif
     if (obj == NULL) {
         return NULL;
     }

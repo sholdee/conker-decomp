@@ -6745,6 +6745,7 @@ gCheckpointSpawn = 0x80097C67;
 gSavedScore = 0x80097C68;
 gPlayTime = 0x80097C6C;
 gEepromRequestArg = 0x80097C70;
+gSaveEntryBits = 0x80097C74;
 gSaveSlots = 0x80097C78;
 gBounceRecords = 0x80097D60;
 gW3HauntedHouseTexScrolls = 0x80097D70;
