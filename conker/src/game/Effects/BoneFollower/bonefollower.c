@@ -16,8 +16,13 @@ struct BoneAnchor *gAnchorSets[20]; /* the loaded anchor set of each resource (t
 
 /* The ROM table ids of the shared anchor resources. */
 static const u16 gAnchorResourceIds[20] = {
+#if VERSION >= VERSION_US
     0x1B0, 0x1B2, 0x1B3, 0x1B4, 0x1B5, 0x1B6, 0x1B7, 0x1B8, 0x1B9, 0x1BA,
     0x1BB, 0x1BC, 0x1BE, 0x1BD, 0x1C0, 0x1C1, 0x1C2, 0x1C3, 0x1C4, 0x1B1,
+#else
+    0x1AE, 0x1B0, 0x1B1, 0x1B2, 0x1B3, 0x1B4, 0x1B5, 0x1B6, 0x1B7, 0x1B8,
+    0x1B9, 0x1BA, 0x1BC, 0x1BB, 0x1BE, 0x1BF, 0x1C0, 0x1C1, 0x1C2, 0x1AF,
+#endif
 };
 
 /* Object type 0x3D: a point on one bone of an actor, re-transformed every frame. */
@@ -220,7 +225,11 @@ void effect_updateFollowerGroup(ActorFollowerGroup *group) {
         effect_destroyObject(&group->header);
         return;
     }
+#if VERSION >= VERSION_US
     if (actor->ob_matrix_ptr != NULL && (actor->cullMask & 0xF) != 0xF) {
+#else
+    if (actor->ob_matrix_ptr != NULL) {
+#endif
         group->flags |= 2;
     } else {
         group->flags &= ~2;
@@ -374,7 +383,7 @@ void effect_handleFollowerGroupActorGone(ActorFollowerGroup *group, ActorMsg *ms
 }
 
 /* The effect-object kinds that effect_sendEventToFollowerGroups sends its event to. */
-static const IdList1 gFollowerGroupTypes = { { 0x3E } };
+static const IdList1 gFollowerGroupTypes = { { OBJ_TYPE_3E } };
 
 void effect_sendEventToFollowerGroups(s32 arg0, u8 arg1) {
     IdList1 args;

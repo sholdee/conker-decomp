@@ -732,7 +732,11 @@ CharacterFlamethrowerActor *flamethrower_spawnJet(Actor *owner, s32 preset, u8 f
     spawn.pos.y = jet.start.y;
     spawn.pos.z = jet.start.z;
     jet.timeCarry = 0.0f;
+#if VERSION >= VERSION_US
     actor = effect_newEffectObj(&spawn, sizeof(CharacterFlamethrowerJet), sizeof(JetPoint), 2, 2, 2, 0, 0, 0, fxOwner, fxList);
+#else
+    actor = effect_newEffectObj(&spawn, spawn.itemCount * 4 + 4, sizeof(JetPoint), 2, 2, 2, 0, 0, 0, sizeof(CharacterFlamethrowerJet), fxOwner, fxList);
+#endif
     if (actor != NULL) {
         state = actor->head.userData;
         memcpy(actor->head.userData, &jet, sizeof(CharacterFlamethrowerJet));
@@ -1616,6 +1620,9 @@ s32 flamethrower_burnSwarm(CharacterFlamethrowerActor *actor) {
     JetPoint *points = actor->head.items;
     Actor *owner;
     ActorCtl *sub;
+#if VERSION < VERSION_US
+    SwarmActor *next;
+#endif
     SwarmActor *head;
     SwarmActor *node;
     s32 i;
@@ -1646,9 +1653,14 @@ s32 flamethrower_burnSwarm(CharacterFlamethrowerActor *actor) {
         if (head != NULL) {
             node = head;
             j = actor->head.end;
+#if VERSION >= VERSION_US
             gObjectWalkDepth++;
             while (node != NULL) {
                 gObjectWalkNext[gObjectWalkDepth] = node->header.next;
+#else
+            while (node != NULL) {
+                next = (SwarmActor *)node->header.next;
+#endif
                 nx = node->x;
                 ny = node->y;
                 nz = node->z;
@@ -1675,9 +1687,14 @@ s32 flamethrower_burnSwarm(CharacterFlamethrowerActor *actor) {
                         node->state = 4;
                     }
                 }
+#if VERSION >= VERSION_US
                 node = gObjectWalkNext[gObjectWalkDepth];
             }
             gObjectWalkDepth--;
+#else
+                node = next;
+            }
+#endif
         }
     }
     return 1;
@@ -1997,7 +2014,9 @@ CharacterFlamethrowerActor *flamethrower_spawnFlame(CharacterFlamethrowerSetup *
         s32 flag8;
         s32 flag4;
         s32 flag2;
+#if VERSION >= VERSION_US
         s32 flag32;
+#endif
         s32 flags;
 
         spawn.pos = initial.start;
@@ -2013,15 +2032,27 @@ CharacterFlamethrowerActor *flamethrower_spawnFlame(CharacterFlamethrowerSetup *
         initial.particleAccum = 0.0f;
         initial.length = 0.0f;
         flags = setup->flags;
+#if VERSION >= VERSION_US
         flag8 = (flags & 8) ? 8 : 0;
         flag4 = (flags & 4) ? 4 : 0;
         flag2 = (flags & 2) ? 2 : 0;
         flag32 = (flags & 0x10) ? 0x20 : 0;
         initial.flags = flag32 | flag2 | flag4 | flag8;
+#else
+        flag4 = (flags & 4) ? 4 : 0;
+        flag2 = (flags & 2) ? 2 : 0;
+        flag8 = (flags & 8) ? 8 : 0;
+        initial.flags = flag8 | flag2 | flag4;
+#endif
         initial.sparkTimer = 0;
         initial.timer151 = 0;
+#if VERSION >= VERSION_US
         result = effect_newEffectObj(&spawn, extraSize + 0x158, sizeof(FlamePoint), 0xC,
                                0xC, 0xC, 0, 0, 0, fxOwner, fxList);
+#else
+        result = effect_newEffectObj(&spawn, spawn.itemCount * 4 + 4, sizeof(FlamePoint), 0xC,
+                               0xC, 0xC, 0, 0, 0, extraSize + 0x158, fxOwner, fxList);
+#endif
         if (result != NULL) {
             state = result->head.userData;
             memcpy(state, &initial, sizeof(CharacterFlamethrowerFlame));
@@ -2117,7 +2148,9 @@ s32 flamethrower_updateFlame(CharacterFlamethrowerActor *actor) {
 
     flame = actor->head.userData;
     points = actor->head.items;
+#if VERSION >= VERSION_US
     flame->flags &= ~0x10;
+#endif
     if (actor->head.count < 2) {
         if (actor->head.tmpl.flags & 8) {
             return 0;
@@ -2186,11 +2219,13 @@ s32 flamethrower_emitFlame(CharacterFlamethrowerActor *actor) {
     if (obj->type == ACTOR_TYPE_NONE || obj->unique_id != flame->seed.ownerId) {
         return 0;
     }
+#if VERSION >= VERSION_US
     if ((obj->cullMask & 0xF) == 0xF) {
         flame->flags |= 0x10;
     } else {
         flame->flags &= ~0x10;
     }
+#endif
     if (obj->ob_matrix_ptr != NULL) {
         const Vec3f *inputs[4];
         Vec3f *outputs[4];
@@ -2291,7 +2326,11 @@ s32 flamethrower_emitFlame(CharacterFlamethrowerActor *actor) {
         flame->end = cur1;
         flame->timeCarry = t;
     }
+#if VERSION >= VERSION_US
     if (obj->ob_matrix_ptr != NULL && (obj->cullMask & 0xF) != 0xF) {
+#else
+    if (obj->ob_matrix_ptr != NULL) {
+#endif
         flame->scatterAccum += (flame->scatter.rate + math_randomFloat() * flame->scatter.rateRange) * gFrameDelta;
         if (flame->scatterAccum > 1.0f) {
             EffectTemplate spawn;
@@ -2301,8 +2340,13 @@ s32 flamethrower_emitFlame(CharacterFlamethrowerActor *actor) {
             style.setGeometryMode = 0x200005;
             style.clearGeometryMode = 0x1F0600;
             style.renderMode = 3;
+#if VERSION >= VERSION_US
             style.combiner = 0x22;
             style.otherModeH = 0;
+#else
+            style.otherModeH = 0;
+            style.combiner = 0x22;
+#endif
             style.colorDither = 0x80;
             style.alphaDither = 0x20;
             style.primMode = 0;
@@ -2352,7 +2396,11 @@ s32 flamethrower_emitFlame(CharacterFlamethrowerActor *actor) {
             } while (flame->scatterAccum > 1.0f);
         }
     }
+#if VERSION >= VERSION_US
     if (obj->ob_matrix_ptr != NULL && (obj->cullMask & 0xF) != 0xF) {
+#else
+    if (obj->ob_matrix_ptr != NULL) {
+#endif
         flame->particleAccum += (flame->emit.rate + math_randomFloat() * flame->emit.rateRange) * gFrameDelta;
         if (flame->particleAccum > 1.0f) {
             ParticleDesc part;
@@ -2439,7 +2487,11 @@ s32 flamethrower_emitFlame(CharacterFlamethrowerActor *actor) {
             spark.strength = math_random() % 7U + 2;
             spark.updateKind = -1;
             cont_spawnRumble(&spark, 0, actor->head.header.owner, actor->head.header.kind);
+#if VERSION >= VERSION_US
             flame->sparkTimer = math_random() % 21U + 0x78;
+#else
+            flame->sparkTimer = math_random() % 21U + 0x3C;
+#endif
         }
     }
     return 1;

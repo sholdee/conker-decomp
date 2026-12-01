@@ -155,14 +155,21 @@ static EffectDefList gAttachedBurstLists[] = {
 /* Spawns the effects in gAttachedBurstLists[0] and attaches each to `actor`. Called by actor_runDeathEffect.
    It also runs an anti-tamper check (below). */
 void effect_spawnAttachedBursts(Actor *actor) {
+#if VERSION >= VERSION_US
     u32 *p;
     u32 sum;
+#endif
     s32 i;
     s32 idx; // matching: the list index must be a variable, not a constant 0
+#if VERSION >= VERSION_US
     u32 end;
+#endif
 
+#if VERSION >= VERSION_US
     idx = 0;
+#endif
     if (actor != NULL) {
+#if VERSION >= VERSION_US
         /* Anti-tamper check: sums (XOR, then shift) the code of collision_allocQuadTree, up to the empty
            marker collision_allocQuadTreeChecksumEnd, expects 0xB4E42D60 (EU 0x1B61AF60: the code there
            calls and reads other addresses); on a mismatch it empties object list 35 (gObjectLists[0][35]
@@ -182,6 +189,9 @@ void effect_spawnAttachedBursts(Actor *actor) {
             gObjectLists[0][35] = NULL;
             gObjectLists[1][35] = NULL;
         }
+#else
+        idx = 0;
+#endif
         for (i = 0; i < gAttachedBurstLists[idx].count; i++) {
             AttachedEffect *effect;
             effect = effect_newTimedEffectNoDraw(gAttachedBurstLists[idx].defs[i].objectId, 0, -1, 1, 0x27, 8, 0xFF, 0);

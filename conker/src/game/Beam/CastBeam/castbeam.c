@@ -5,6 +5,7 @@
 #include "conker/cutscene.h"
 #include "conker/effect.h"
 #include "conker/particle.h"
+#include "version.h"
 
 Vec3f gLastBeamDir;
 
@@ -117,9 +118,15 @@ void beam_updateCastBeam(BeamObj *obj) {
     gLastBeamDir.y *= 0.001f;
     gLastBeamDir.z *= 0.001f;
 
+#if VERSION >= VERSION_US
     collision_castRay(owner, origin.x, origin.y, origin.z,
                   gLastBeamDir.x, gLastBeamDir.y, gLastBeamDir.z,
                   &beam->ray, 5000.0f, 0, 0, 1, -1, 0, 0);
+#else
+    collision_castRay(owner, origin.x, origin.y, origin.z,
+                  gLastBeamDir.x, gLastBeamDir.y, gLastBeamDir.z,
+                  &beam->ray, 5000.0f, 0, 0, 1, -1, 0);
+#endif
 
     beam->flags |= 1;
 
@@ -134,10 +141,14 @@ void beam_updateCastBeam(BeamObj *obj) {
             if (beam->ray.hitType == 1) {
                 beam->ends[0]->head.desc.drawFunc = -1;
                 beam->ends[1]->head.desc.drawFunc = 3;
-            } else if (actor_getAlpha(beam->ray.obj, 0) < 0xFF) {
+            }
+#if VERSION >= VERSION_US
+            else if (actor_getAlpha(beam->ray.obj, 0) < 0xFF) {
                 beam->ends[0]->head.desc.drawFunc = -1;
                 beam->ends[1]->head.desc.drawFunc = 3;
-            } else {
+            }
+#endif
+            else {
                 actor_flashFog(beam->ray.obj, 0xFF, 0, 0, 0x7F, 0, 0x10);
                 beam->ends[0]->head.desc.drawFunc = 3;
                 beam->ends[1]->head.desc.drawFunc = -1;

@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include "conker/actor.h"
 #include "conker/beam.h"
+#include "conker/boot.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/game.h"
@@ -693,6 +694,13 @@ void effect_attachWatcherAndRopeRider(Actor *obj) {
     effect_attachSurfaceTrailWatcher(obj);
     handle = rope_createRider(obj, 20.0f, 0);
     effect_attach(handle, obj, 0x14);
+#if VERSION < VERSION_US
+    if (D_800E9D00 & 0x800) {
+        collision_createPartSet(obj, 0x77, 1.0f, 0);
+    } else if (D_800E9D00 & 0x400) {
+        collision_createPartSet(obj, 0x78, 1.0f, 0);
+    }
+#endif
 }
 
 /** Attaches a effect_newCharacterWatcher object (type 0x13) with a zeroed 0x1C-byte payload. */

@@ -27,8 +27,10 @@ const u8 gStagePartObjectIds[8][8] = {
     { 0xBE, 0xBD, 0xBC, 0xBB, 0xBA, 0xB9, 0xB8, 0xB7 },
 };
 static const u8 gStagePairSets[4][2] = { { 0, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 } };
+#if VERSION >= VERSION_US
 static const Vec3f gCutsceneBoneBeamStart = { -124.0f, -8.0f, 28.0f };
 static const Vec3f gCutsceneBoneBeamEnd = { -170.0f, -8.0f, 28.0f };
+#endif
 
 /* Effects 50 units above `obj`: a light_createWithEffect burst and a particle_spawnTrailBurst emitter. */
 void effect_hitReactLightBurst(s32 self, Actor *obj, s32 result) {
@@ -396,9 +398,9 @@ void effect_freeStage(TimedEffect *object) {
     effect_defaultFreeTimedEffect(object);
 }
 
+#if VERSION >= VERSION_US
 static u8 gCutsceneBoneBeamBone = 23; /* the bone of effect_spawnCutsceneBoneBeam's effect */
 
-#if VERSION >= VERSION_US
 /* Effect at the point gCutsceneBoneBeamStart on bone gCutsceneBoneBeamBone of `obj`. */
 void effect_spawnCutsceneBoneBeam(obj, owner, list)
 Actor *obj;
@@ -426,12 +428,8 @@ s32 list;
     motion.width = math_randomFloat() * 14.0f + 28.0f;
     random0 = math_random();
     random1 = math_random();
-#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(obj, gCutsceneBoneBeamBone, &gCutsceneBoneBeamStart, &gCutsceneBoneBeamEnd, &motion, (random0 % 3U) + 4, (random1 % 156U) + 100,
                   math_randomFloat() * 300.0f + 400.0f, &pos, 0xFF, 0, -1, owner, list);
-#else
-    effect_spawnBoneBeamParticle(obj, gCutsceneBoneBeamBone, &gCutsceneBoneBeamStart, &gCutsceneBoneBeamEnd, NULL, &motion, (random0 % 3U) + 4, (random1 % 156U) + 100, math_randomFloat() * 300.0f + 400.0f, &pos, 0xFF, 0, owner, list);
-#endif
 }
 
 /* Muzzle effects of `obj`'s gun attachment (set 0x82): flash at the muzzle, impact at the hit point. */

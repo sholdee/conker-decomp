@@ -47,8 +47,11 @@ void effect_spawnJointImpact(Actor *actor) {
     SplashSpraySpec impact;
     u8 shade;
     CollisionHit ground;
+#if VERSION >= VERSION_US
     s32 profile;
+#endif
 
+#if VERSION >= VERSION_US
     if (actor != NULL && actor->ob_matrix_ptr != NULL && (actor->cullMask & 0xF) != 0xF) {
         collision_initHitFromObject(&ground, actor);
         profile = EFFECT_PROFILE(other);
@@ -87,6 +90,37 @@ void effect_spawnJointImpact(Actor *actor) {
             }
         }
     }
+#else
+    if (actor != NULL && actor->ob_matrix_ptr != NULL) {
+        collision_initHitFromObject(&ground, actor);
+        shade = (actor->langle >> 8) + 0x40;
+        math_transformOffset(&gJointImpactPoint, &impact.spray.pos, JOINT_MTX(actor, 6));
+        impact.spray.countBase = 10;
+        impact.spray.countRange = 20;
+        impact.angles.yawBase = shade - 0x68;
+        impact.spray.scaleBase = 7.22f;
+        impact.angles.yawRange = 0xD0;
+        impact.angles.pitchBase = -0x1B;
+        impact.angles.pitchRange = 0x36;
+        impact.spray.itemCountBase = 3;
+        impact.spray.itemCountRange = 2;
+        impact.spray.lifeBase = 30;
+        impact.spray.lifeRange = 40;
+        impact.spray.alphaBase = 155;
+        impact.spray.alphaRange = 100;
+        impact.spray.scaleRange = 3.04f;
+        impact.spray.sizeBase = 0.810000062f;
+        impact.spray.sizeRange = 0.405000031f;
+        impact.spray.speedBase = 6.0f;
+        impact.spray.speedRange = 13.90000057f;
+        impact.spray.burstChance = 0.5f;
+        impact.spray.kind = 0;
+        impact.spray.fadeStart = 16;
+        impact.spray.fadeRate = 15;
+        impact.spray.material = 0;
+        particle_spawnSplashSprayAtAngles(&impact.angles, &impact.spray, &ground, 0xFF, 1);
+    }
+#endif
 }
 
 /* Big landing burst at actor: an impact effect, 12-17 splats scattered on the ground around it, and a mark under it. */
@@ -227,8 +261,10 @@ typedef struct JointEmitter {
     /* 0x08 */ s32 count;    /* attached particles */
     /* 0x0C */ JointEmitterSlot slots[11];
     /* 0x90 */ f32 spawnTime;
+#if VERSION >= VERSION_US
     /* 0x94 */ u8 profileFlag;
-} JointEmitter; // size 0x98
+#endif
+} JointEmitter; // size 0x98 (debug 0x94)
 
 /* Effect task: a TimedEffect header followed by the effect's data. */
 struct JointEmitterTask {

@@ -72,6 +72,7 @@ void effect_spawnProjectile(Vec3f *pos, Vec3f *aim, Vec3f *altOrigin, Vec3f *tar
     ProjectileState state;
     ParticleSpawn spawn;
     ProjectileParticle *obj;
+#if VERSION >= VERSION_US
     Vec3f aimDir;
     u8 hasAimDir;
     Vec3f targetDir;
@@ -82,8 +83,10 @@ void effect_spawnProjectile(Vec3f *pos, Vec3f *aim, Vec3f *altOrigin, Vec3f *tar
     if (targetIsDir) {
         targetDir = *target;
     }
+#endif
     state.flags = (endFlash ? 1 : 0) | (collide ? 2 : 0) | (hitModels ? 4 : 0);
     state.filter = filter;
+#if VERSION >= VERSION_US
     if (altOrigin != NULL && target != NULL) {
         if (!hasTargetDir) {
             if (!math_vec3Normalize(target, &targetDir, NULL, NULL)) {
@@ -102,6 +105,12 @@ void effect_spawnProjectile(Vec3f *pos, Vec3f *aim, Vec3f *altOrigin, Vec3f *tar
                        recast)) {
         return;
     }
+#else
+    if (!weapon_setupProjectileRay(knownHit, &state.hit, pos, aim, &state.timeLeft, distScale, castRay, altOrigin, target, &state.flags, 1,
+                       defaultRemaining, owner)) {
+        return;
+    }
+#endif
     if (!math_buildPerpendicularBasis(&state.hit.dir, &state.axisU, &state.axisV)) {
         return;
     }
@@ -130,7 +139,11 @@ void effect_spawnProjectile(Vec3f *pos, Vec3f *aim, Vec3f *altOrigin, Vec3f *tar
     spawn.vel.z = state.hit.dir.z * speed;
     spawn.rotVel = gZeroVec3f;
     spawn.gravity = 0.0f;
+#if VERSION >= VERSION_US
     spawn.flags = 0x120;
+#else
+    spawn.flags = 0x320;
+#endif
     spawn.lifetime = 300;
     spawn.model = 0x2F;
     spawn.variant = 0;
@@ -149,12 +162,16 @@ void effect_spawnProjectile(Vec3f *pos, Vec3f *aim, Vec3f *altOrigin, Vec3f *tar
     spawn.ownerId = owner->unique_id;
     spawn.fadeStart = 1;
     spawn.fadeRate = 0xFF;
+#if VERSION >= VERSION_US
     if (sound != 0) {
         spawn.sound = sound_playAt(sound, 18000, -500, 0, -1, spawn.pos.x, spawn.pos.y, spawn.pos.z, 1000,
                                     2000);
     } else {
         spawn.sound = 0;
     }
+#else
+    spawn.sound = 0;
+#endif
     obj = particle_newModelParticleWithFloor(&spawn, 0, 0, 0, 0xB4, fxOwner, fxList);
     if (obj != NULL) {
         memcpy(&obj->state.projectile, &state, sizeof(state));
@@ -197,13 +214,20 @@ s8 effect_updateProjectile(ProjectileParticle *obj) {
     state = &obj->state.projectile;
     owner = obj->owner;
     dt = (state->timeLeft < gFrameDelta) ? state->timeLeft : gFrameDelta;
+#if VERSION >= VERSION_US
     if (obj->sound != 0) {
         sound_setVoicePanAt(obj->sound, obj->pos.x, obj->pos.y, obj->pos.z);
     }
+#endif
     dist = state->speed * dt;
     if (state->flags & 2) {
+#if VERSION >= VERSION_US
         collision_castRay(owner, obj->pos.x, obj->pos.y, obj->pos.z, state->hit.dir.x, state->hit.dir.y,
                       state->hit.dir.z, &hit, dist, 1, 0, !(state->flags & 4), state->filter, 0, 0);
+#else
+        collision_castRay(owner, obj->pos.x, obj->pos.y, obj->pos.z, state->hit.dir.x, state->hit.dir.y,
+                      state->hit.dir.z, &hit, dist, 1, 0, !(state->flags & 4), state->filter, 0);
+#endif
         if (hit.hitType >= 2) {
             particle_applyShotHit(hit.obj, owner, &hit.pos, &hit.far, &hit, 0x1A, &state->hit.dir, obj->header.owner, obj->header.kind);
             if (state->flags & 1) {

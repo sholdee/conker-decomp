@@ -13,7 +13,9 @@
 const Vec3f D_800A1FB0 = { 0.0f, -28.0f, 24.0f };
 const Vec3f D_800A1FBC = { 0.0f, 0.0f, 24.0f };
 static const Vec3f D_800A1FC8 = { 0.0f, -155.0f, 27.0f };
+#if VERSION >= VERSION_US
 static const Vec3f D_800A1FD4 = { 0.0f, 10.0f, 27.0f };
+#endif
 static const Vec3f D_800A1FE0 = { 0.0f, -210.0f, 27.0f };
 
 /* This file's .data: the bones of the two point sets above. */
@@ -73,11 +75,14 @@ void effect_spawnBonePointShotFx(Actor *obj, u8 arg1, s32 arg2, Vec3f *outPositi
 void effect_spawnBonePointShotFx(Actor *obj, u8 arg1, s32 arg2, Vec3f *outPosition) {
 #endif
     Vec3f position;
+#if VERSION >= VERSION_US
     Vec3f origin;
     const Vec3f *src[2];
     Vec3f *dst[2];
+#endif
 
     if (obj != NULL) {
+#if VERSION >= VERSION_US
         if (obj->ob_matrix_ptr != NULL) {
             src[0] = &D_800A1FC8;
             src[1] = &D_800A1FD4;
@@ -90,16 +95,22 @@ void effect_spawnBonePointShotFx(Actor *obj, u8 arg1, s32 arg2, Vec3f *outPositi
             position.z = obj->zpos;
             origin = position;
         }
-        particle_runAttackAtMidpoint(obj, &position, &origin, 0x23);
+        particle_runAttackAtMidpoint(obj, &position, &origin, HIT_23);
+#else
+        particle_getBonePoint(obj, &position, &D_800A1FC8, D_80088B94, 70.0f);
+        particle_runAttackAtMidpoint(obj, &position, HIT_23);
+#endif
         particle_spawnShortLightFlash(&position, arg1, arg2);
         effect_spawnBonePointBeam(obj, &position, arg1, arg2);
         effect_spawnActorRumble(obj);
         if (outPosition != NULL) {
             *outPosition = position;
         }
+#if VERSION >= VERSION_US
         if (outOrigin != NULL) {
             *outOrigin = origin;
         }
+#endif
     }
 }
 

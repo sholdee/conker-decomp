@@ -15,7 +15,7 @@
 
 /* This file's .rodata: the two object types of the timed effects (effect_newTimedEffect), read by game/Beam/BoltRain/boltrain.c and
  * game/Particle/RegionEmitter/regionemitter.c too. */
-const s32 gTimedEffectTypes[2] = { 0x23, 0x5F };
+const s32 gTimedEffectTypes[2] = { OBJ_TYPE_23, OBJ_TYPE_5F };
 
 /*
  * This file's .data. The render setup and reset display lists of the timed effects; their entry in the object
@@ -46,7 +46,7 @@ static void (*gTimedEffectExpireFuncs[10])() = {
     flamethrower_spawnControllerFlame, effect_dropPointEffect, effect_sendFirstLightAndGlowEvents,
 };
 /* Tick callbacks (TimedEffect.tickCallback), run every frame. */
-static void (*gTimedEffectTickFuncs[98])() = {
+static void (*gTimedEffectTickFuncs[])() = {
     effect_updatePuffTimer, particle_updateSparkEmitterEffect, particle_updateGatherEmitter, particle_updateHoverEmitter, particle_updateSwellEmitter, trail_updateBoneEmitter, particle_updateRegionEmitter,
     particle_updateRandomBurstEffect, trail_updateStartTask, trail_updateTrailPairTask, trail_updateRetryTask, trail_updateSurfaceSpawner, particle_updateUnderwaterRiseEmitter, particle_retryDripEmitter,
     effect_updateSparkEmitterTask, particle_updateSourceEmission, particle_updateScreenBurst, trail_updateBurstEmitter, particle_updateOriginRingEmitter, effect_updateJointEmitterTask, particle_updateSideEmitter,
@@ -60,7 +60,10 @@ static void (*gTimedEffectTickFuncs[98])() = {
     effect_updateBoltRing, light_updateAmbientRedDrift, effect_updateAmbientPulse, particle_updatePointEmitter, particle_updateDripEffect, particle_updateSmokeSource, beam_updateTrailEmitter,
     effect_updateDelayedBurst, effect_updateOwnerEffect, effect_updateEmitterSpawner, effect_updateBoltEmitter, beam_updateBoneSparks, particle_updateOwnerEmitter, effect_updatePulseEffect,
     beam_updateModelBeam, beam_updateFlashBurst, particle_updateCameraSpiralEmitter, effect_updateLineEmitter, effect_updatePerimeterEmitter, particle_updateShapeEmitter, particle_updateSourceEmitter,
-    particle_updateColorEmitter, particle_updateBoneBurstEmitter, particle_updateFogFlash, effect_updateZonePairEmitter, trail_updateTrackerEffect, effect_updateStatCounter, trail_updateStripEffect,
+    particle_updateColorEmitter, particle_updateBoneBurstEmitter, particle_updateFogFlash, effect_updateZonePairEmitter, trail_updateTrackerEffect, effect_updateStatCounter,
+#if VERSION >= VERSION_US
+    trail_updateStripEffect,
+#endif
 };
 /* Draw callbacks (TimedEffect.drawCallback): return the advanced display list. */
 static Gfx *(*gTimedEffectDrawFuncs[6])() = {
@@ -104,7 +107,10 @@ static void (*gTimedEffectMessageFuncs[74])(TimedEffect *object, s32 msg, u8 msg
     beam_boltRainMessage, beam_boltArcMessage, beam_sparkRegionMessage, beam_boltChainMessage, trail_onOwnedEffectMessage, effect_timedHandlerMessage, effect_boneBurstMessage,
     beam_modelBeamMessage, particle_onPointEmitterMsg, trail_onAnchoredEmitterMessage, beam_castBeamMessage, effect_stageMessage, NULL, beam_trailEmitterMessage, effect_ownerEffectMessage,
     effect_emitterSpawnerMessage, effect_boltEmitterMessage, beam_boneSparksMessage, particle_onOwnerEmitterEvent, effect_pulseEffectMessage, effect_handleLightSwitchEvent, beam_flashBurstMessage,
-    effect_perimeterEmitterMessage, particle_onBoneBurstEmitterEvent, particle_onFogFlashEvent, effect_lineEmitterMessage, effect_textBoxMessage, trail_onTrackerMessage, hud_counterMessage,
+    effect_perimeterEmitterMessage, particle_onBoneBurstEmitterEvent, particle_onFogFlashEvent, effect_lineEmitterMessage, effect_textBoxMessage, trail_onTrackerMessage,
+#if VERSION >= VERSION_US
+    hud_counterMessage,
+#endif
 };
 
 

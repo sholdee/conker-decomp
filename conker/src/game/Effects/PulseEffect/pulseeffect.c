@@ -27,7 +27,7 @@ typedef struct {
 #if VERSION >= VERSION_US
     /* 0x14 */ s16 attachSetId;   /* attach_find's setId, used with flags & 1 */
 #else
-    /* 0x14 */ s32 attachSetId;   /* debug: an s32, so flags and sound are at 0x18 and 0x1C (size 0x20) */
+    /* 0x14 */ ModelAttachment *attachment; /* debug: attach_find's result, found once at spawn (flags and sound are at 0x18 and 0x1C, size 0x20) */
 #endif
     /* 0x16 */ u8 flags;
     /* 0x18 */ s32 sound;         /* sound_playActorSound2 handle; 0 until the sound is started */
@@ -53,12 +53,24 @@ void effect_spawnPulseEffect(Actor *owner, s16 duration, u8 fxOwner, s32 fxList)
     data.burstAccum = 0.0f;
     data.particle = NULL;
     data.steamAccum = 0.0f;
+#if VERSION >= VERSION_US
     data.attachSetId = -1;
+#else
+    data.attachment = NULL;
+#endif
     data.flags = 0;
     data.sound = 0;
     if (owner->character_type == MODEL_TNT_IMP) {
+#if VERSION >= VERSION_US
         data.attachSetId = 0x54;
         data.flags = 1;
+#else
+        data.attachment = attach_find(owner, 0x54, 0);
+        if (data.attachment == NULL) {
+            return;
+        }
+        data.flags |= 1;
+#endif
     }
     effect = effect_newTimedEffect((duration == -1) ? 300 : duration, -1, 0x53, -1, (duration == -1) ? 0 : 1,
                                      0x40, sizeof(EffectData), fxOwner, fxList);
@@ -145,8 +157,10 @@ void effect_updatePulseEffect(PulseEffect *effect) {
     CollisionHit ground;
     const Vec3f *offsetPtr;
     Vec3f *posPtr;
+#if VERSION >= VERSION_US
     ModelAttachment *attachment;
     s32 emit;
+#endif
     const Vec3f *wind;
     Vec3f vel;
     s32 rand1;
@@ -171,10 +185,12 @@ void effect_updatePulseEffect(PulseEffect *effect) {
         data->sound = sound_playActorSound2(150, owner, 0x36B0, 400, 0x4268);
     }
     if (data->flags & 1) {
+#if VERSION >= VERSION_US
         attachment = attach_find(owner, data->attachSetId, 0);
         if (attachment == NULL) {
             return;
         }
+#endif
         if (owner->taskint[2] != 0) { // fade active: timer taskFloat[0] times rate taskFloat[1]
             progress = owner->taskFloat[0] * owner->taskFloat[1];
         } else {
@@ -190,7 +206,11 @@ void effect_updatePulseEffect(PulseEffect *effect) {
         offset.z = gPulseAttachPathOffsets[i].z * t;
         offsetPtr = &offset;
         posPtr = &pos;
+#if VERSION >= VERSION_US
         if (math_transformAttachmentOffsets(owner, attachment, gPulseAttachPathMatrices[i], &offsetPtr, &posPtr, 1) == 0) {
+#else
+        if (math_transformAttachmentOffsets(owner, data->attachment, gPulseAttachPathMatrices[i], &offsetPtr, &posPtr, 1) == 0) {
+#endif
             pos.x = owner->xpos;
             pos.y = owner->ypos + 800.0f;
             pos.z = owner->zpos;
@@ -215,11 +235,14 @@ void effect_updatePulseEffect(PulseEffect *effect) {
         data->particle->head.desc.drawFunc = -1;
         data->particle->head.desc.pos = pos;
     }
+#if VERSION >= VERSION_US
     emit = TRUE;
     if ((level == LEVEL_W1_BRONTO_CAVERN) && (zone_isActorOutsideId(owner - movement_obj, 0x4065) == 0)) {
         emit = FALSE;
     }
-    if (emit) {
+    if (emit)
+#endif
+    {
         data->burstAccum += (0.1290000081f + math_randomFloat() * 0.1170000061f) * gFrameDelta;
         while (data->burstAccum > 1.0f) {
             weapon_spawnSmallImpactBurst(&pos, effect->base.header.owner, effect->base.header.kind);

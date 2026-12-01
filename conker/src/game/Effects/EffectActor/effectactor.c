@@ -41,6 +41,7 @@ EffectActor *effect_newEffectActor(EffectActorTemplate *template, s32 attachment
     actor->attachment.maxLights = attachment;
     actor->attachment.lightMask = lightMask;
     actor->attachment.lightCount = 0;
+#if VERSION >= VERSION_US
     for (i = 0; i < 4; i++) {
         actor->attachment.handles[i] = NULL;
     }
@@ -52,6 +53,15 @@ EffectActor *effect_newEffectActor(EffectActorTemplate *template, s32 attachment
         }
         actor->attachment.sharedHandle = light_allocAmbients();
     }
+#else
+    if (attachment) {
+        actor->attachment.handles[0] = light_allocGfxLights(attachment);
+        actor->attachment.sharedHandle = light_allocAmbients();
+    } else {
+        actor->attachment.handles[0] = NULL;
+        actor->attachment.sharedHandle = NULL;
+    }
+#endif
     return actor;
 }
 
@@ -214,12 +224,19 @@ void effect_freeEffectActorLights(EffectActor *actor) {
 
     void *handle; // matching: copied after each NULL test so IDO keeps the load in v0
 
+#if VERSION >= VERSION_US
     for (i = 0; i <= gScreenLayout; i++) {
         if (actor->attachment.handles[i] != NULL) {
             handle = actor->attachment.handles[i];
             heap_setTag(handle, 4);
         }
     }
+#else
+    if (actor->attachment.handles[0] != NULL) {
+        handle = actor->attachment.handles[0];
+        heap_setTag(handle, 4);
+    }
+#endif
     if (actor->attachment.sharedHandle != NULL) {
         handle = actor->attachment.sharedHandle;
         heap_setTag(handle, 4);
