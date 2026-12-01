@@ -4,4 +4,3 @@
 # The list only shrinks: CONTRIBUTING.md, "Versions".
 game/Actor/Follower/follower
 game/Cutscene/SeqEvents/seqevents
-init/Sched/Scheduler/scheduler

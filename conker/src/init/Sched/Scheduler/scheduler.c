@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include <PR/sched.h>
 #include "structs.h"
+#include "version.h"
 
 /* This file's .bss, defined before the headers declare the globals. IDO's .bss order depends on the
  * declarations before it (see init/Sched/SchedInit/schedinit.c): after exactly these three headers it is the definition order. */
@@ -14,6 +15,7 @@ static u8 D_8003A5A8[0x20]; // not referenced
 static OSScMsg gSchedPreNmiMsg; // pre-NMI message
 u64 gGfxYieldBuffer[OS_YIELD_DATA_SIZE / sizeof(u64)]; // the graphics task's yield buffer
 
+#include "conker/boot.h"
 #include "conker/colourfb.h"
 #include "conker/cont.h"
 #include "conker/cutscene.h"
@@ -26,6 +28,9 @@ static OSScTask *gSchedLastGfxTask = NULL; // the graphics task last started on 
 u8 gResetPending = FALSE;              // a reset (pre-NMI) is pending
 u8 D_8002AC60 = TRUE;
 u16 D_8002AC64 = 800;
+#if VERSION == VERSION_EU
+static u8 D_eu_8002AFA8 = FALSE; // sched_finishGfxTask has turned the screen on (osViBlack(FALSE))
+#endif
 s32 D_8002AC68 = -1; // not referenced
 static s8 gSchedAudioTimerSet = 0;
 
@@ -48,12 +53,26 @@ void sched_threadMain(void *arg) {
     gSchedGfxRspBusy = 0;
     gSchedRetraceMsg.type = OS_SC_RETRACE_MSG;
     msg = NULL;
-    arg = NULL; // matching: the thread argument is reused as a scratch variable (here and below)
+    /* matching: the thread argument is reused as a scratch variable (here and below). It also holds the
+     * D_8003B23A countdown: one register variable for that value and for gSchedAudioRunning, or EU keeps
+     * &D_8003B23A in v1. */
+    arg = NULL;
     gSchedPreNmiMsg.type = OS_SC_PRE_NMI_MSG;
     while (TRUE) {
         osRecvMesg(&gSchedInterruptQueue, &msg, OS_MESG_BLOCK);
         switch ((s32)msg) {
         case SCHED_MESG_RETRACE:
+#if VERSION == VERSION_EU
+            if (gResetPending) {
+                gViModePal.fldRegs[0].yScale = 1024;
+                gViModePal.fldRegs[1].yScale = 1024;
+                gViModePal.fldRegs[0].vStart = (61 << 16) | 488;
+                gViModePal.fldRegs[1].vStart = (61 << 16) | 488;
+                gViModePal.comRegs.xScale = 512;
+                gViModePal.comRegs.hStart = (140 << 16) | 725;
+                boot_clearFramebuffers(0, 0, 0);
+            }
+#endif
             for (client = gSchedClients; client != NULL; client = client->next) {
                 if (!(client->flags & 1)) {
                     osSendMesg(client->msgQ, &gSchedRetraceMsg, OS_MESG_NOBLOCK);
@@ -62,8 +81,9 @@ void sched_threadMain(void *arg) {
             if ((gSchedRetraceCount != 0xFF) && (gSchedRetraceCount < 0xFF)) {
                 gSchedRetraceCount++;
             }
-            if (D_8003B23A != 0) {
-                D_8003B23A--;
+            arg = (void *)D_8003B23A;
+            if (arg != NULL) {
+                D_8003B23A = (s32)arg - 1;
             }
             arg = (void *)gSchedAudioRunning;
             if ((arg == NULL) && (gSchedAudioTimerSet == 0)) {
@@ -198,7 +218,16 @@ void sched_finishGfxTask(void) {
     framebuffer = gSchedGfxTask->framebuffer;
     if ((gSchedGfxTask->flags & OS_SC_SWAPBUFFER) && (gResetPending == 0)) {
         colourfb_drawScreenEffects(framebuffer);
+#if VERSION == VERSION_EU
+        if (D_eu_8002AFA8 == FALSE) {
+            osViBlack(FALSE);
+            D_eu_8002AFA8 = TRUE;
+        }
+#endif
         osViSwapBuffer(framebuffer);
+#if VERSION == VERSION_EU
+        D_eu_8002AE24 = TRUE;
+#endif
     }
     osSendMesg(gSchedGfxTask->msgQ, gSchedGfxTask->msg, OS_MESG_BLOCK);
 }
