@@ -9,6 +9,7 @@
 #include "conker/particle.h"
 #include "conker/sound.h"
 #include "conker/trail.h"
+#include "attachmodel.h"
 
 /* One piece of the effect_throwBurstPieces burst. */
 struct ModelBurstPiece {
@@ -115,7 +116,7 @@ void effect_spawnLevelModelBurst(WorldObject *actor, u8 owner, s32 list) {
         effect_spawnModelBurst(actor, 1, 1, 1, owner, list);
         break;
     case LEVEL_W1_BARN_ARENA:
-        effect_spawnModelBurst(actor, 0xA9, 8, 0, owner, list);
+        effect_spawnModelBurst(actor, ATTACH_MODEL_0A9, 8, 0, owner, list);
         break;
     }
 }

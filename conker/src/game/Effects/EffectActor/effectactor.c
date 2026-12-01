@@ -7,6 +7,7 @@
 #include "conker/light.h"
 #include "conker/particle.h"
 #include "conker/view.h"
+#include "libc/stddef.h"
 #include "libc/string.h"
 
 /* The effect actor type's render setup and teardown display lists (object type table). */
@@ -27,7 +28,7 @@ EffectActor *effect_newEffectActor(EffectActorTemplate *template, s32 attachment
     EffectActor *actor;
     s32 i;
 
-    actor = effect_newObject(large ? 0x55 : 0x37, list, extraSize + 0xF8, 1, owner, 1);
+    actor = effect_newObject(large ? OBJ_TYPE_55 : OBJ_TYPE_37, list, extraSize + offsetof(EffectActor, data), 1, owner, 1);
     if (actor == NULL) {
         return NULL;
     }

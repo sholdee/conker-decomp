@@ -12,6 +12,7 @@
 #include "conker/trail.h"
 #include "conker/view.h"
 #include "libc/string.h"
+#include "version.h"
 
 #define STREAM_KIND 0xB /* head.tmpl.kind of a LevelStream */
 
@@ -1132,7 +1133,11 @@ void trail_breakApart(Actor *obj, u8 owner, s32 list) {
             piece.ownerId = obj->unique_id;
             piece.fadeStart = 12;
             piece.fadeRate = 21;
+#if VERSION >= VERSION_US
             piece.flags = 0x39E9;
+#else
+            piece.flags = 0x3BE9;
+#endif
             piece.updateFn = 13;
             piece.matrixFn = 2;
             piece.floorHitFn = 7;

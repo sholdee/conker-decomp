@@ -8,6 +8,7 @@
 #include "conker/particle.h"
 #include "conker/texture.h"
 #include "conker/view.h"
+#include "version.h"
 
 typedef struct {
     f32 x; /* sin of the segment angle */
@@ -442,7 +443,11 @@ void effect_ringEmitBurst(RadialEffect *effect, Vec3f *pos, u8 heading, f32 cosi
     packet.scale.x = 1.0f;
     packet.scale.y = 1.0f;
     packet.scale.z = 1.0f;
+#if VERSION >= VERSION_US
     packet.flags = 0x29E8;
+#else
+    packet.flags = 0x2BE8;
+#endif
     packet.rot.x = math_randomFloat() * 360.0f;
     packet.rot.y = math_randomFloat() * 360.0f;
     packet.rot.z = math_randomFloat() * 360.0f;

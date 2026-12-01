@@ -8,6 +8,7 @@ u8 gAvailableTexts[9]; // bit set over the 0x43 text ids (text_initAvailable cle
 #include "conker/game.h"
 #include "conker/rom.h"
 #include "conker/text.h"
+#include "rombank.h"
 
 void text_resetContextText(void) {
     gContextTextId = 0;
@@ -44,7 +45,7 @@ void text_initAvailable(void) {
             mask = mask << 1;
         }
 
-        rom_findPath(&value, 3, 0x1A, gTextLanguage, i);
+        rom_findPath(&value, 3, ROM_BANK_1A, gTextLanguage, i);
         i++;
         if (value != 0) {
             gAvailableTexts[idx] |= mask;

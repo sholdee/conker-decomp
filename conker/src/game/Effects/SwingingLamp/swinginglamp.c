@@ -5,6 +5,7 @@
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/light.h"
+#include "attachmodel.h"
 
 #define TRACK_NONE 999
 
@@ -50,7 +51,7 @@ void light_spawnSwingingLamps(PointLight *light) {
         lamp.phaseZ = 0.0f;
         desc.flags = 0;
         desc.updateFunc = 0;
-        desc.assetIndex = 427;
+        desc.assetIndex = ATTACH_MODEL_1AB;
         desc.unk8 = 1;
         desc.unkC = 0x220205;
         desc.unk10 = 0x40600;
@@ -102,7 +103,7 @@ void light_spawnSwingingLamps(PointLight *light) {
         lamp.phaseX = 0.0f;
         lamp.phaseZ = 0.0f;
         desc.flags = 0;
-        desc.assetIndex = 428;
+        desc.assetIndex = ATTACH_MODEL_1AC;
         desc.unk8 = 1;
         desc.unkC = 0x220205;
         desc.unk10 = 0x40600;

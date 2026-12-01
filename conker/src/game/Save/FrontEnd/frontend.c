@@ -96,6 +96,7 @@ s8 gMatchResult;
 #include "conker/view.h"
 #include "conker/zone.h"
 #include "version.h"
+#include "rombank.h"
 
 /*
  * .rodata front-end data, linked at 0x800AB570 in this order (before the format strings of the functions).
@@ -4058,7 +4059,7 @@ void save_loadTextBank(s32 bank) {
         return;
     }
 
-    gTextBank = (s32)rom_loadPath(&size, 3, 0x1C, gTextLanguage, bank - 1);
+    gTextBank = (s32)rom_loadPath(&size, 3, ROM_BANK_1C, gTextLanguage, bank - 1);
     cursor = (u8 *)gTextBank;
     end = cursor + size;
     count = 0;
@@ -4091,7 +4092,7 @@ void save_loadTextBank(s32 bank) {
         return;
     }
 
-    gTextBank2 = (s32)rom_loadPath(&size, 3, 0x1C, gTextLanguage, 2);
+    gTextBank2 = (s32)rom_loadPath(&size, 3, ROM_BANK_1C, gTextLanguage, 2);
     gTextBank2Strings = allocate_memory(80 * sizeof(u8 *), 1, 0, 0);
     cursor = (u8 *)gTextBank2;
     count = 0;

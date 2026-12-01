@@ -17,6 +17,7 @@
 #include "conker/view.h"
 #include "conker/weapon.h"
 #include "libc/string.h"
+#include "attachmodel.h"
 
 
 
@@ -36,7 +37,7 @@ void *effect_spawnOwnerModel(Actor *owner, u8 fxOwner, s32 fxList) {
     desc.drawFunc = 3;
     desc.lifetime = 300;
     desc.assetTable = 9;
-    desc.assetIndex = 0x1AD;
+    desc.assetIndex = ATTACH_MODEL_1AD;
     desc.viewportMask = 0xFF;
     {
         s32 objIndex = owner - movement_obj;

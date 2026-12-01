@@ -11,6 +11,7 @@
 #include "conker/texture.h"
 #include "conker/view.h"
 #include <libc/stddef.h>
+#include "attachmodel.h"
 
 /* User data of the model spawned by effect_spawnWarpModel. */
 typedef struct {
@@ -214,7 +215,7 @@ DynModel *effect_spawnWarpModel(void) {
     state.scalePhaseT = 0.0f;
     state.scrollTPhase = 0.0f;
     desc.flags = 0;
-    desc.assetIndex = 0x1AE;
+    desc.assetIndex = ATTACH_MODEL_1AE;
     desc.unk8 = 1;
     desc.unkC = 0x220205;
     desc.unk10 = 0x40600;

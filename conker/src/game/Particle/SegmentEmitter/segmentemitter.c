@@ -5,6 +5,7 @@
 #include "conker/game.h"
 #include "conker/gfx.h"
 #include "conker/particle.h"
+#include "version.h"
 
 /*
  * Object-attached particle emitters: effects 0x1A, 0x1B and 0x1C (TimedEffects with their own data
@@ -283,7 +284,11 @@ void particle_emitDebris(SegmentEmitter *effect, Vec3f *point, Vec3f *start, Vec
     debris.rotVel.y = 0.0f;
     debris.rotVel.z = (math_randomFloat() * 24546.0f + -12273.0f) * 0.001000000047f;
     debris.gravity = (math_randomFloat() * 124.0f + -231.0f) * 0.001000000047f;
+#if VERSION >= VERSION_US
     debris.flags = 0x29E8;
+#else
+    debris.flags = 0x2BE8;
+#endif
     debris.lifetime = math_random() % 15U + 20;
 
     if (math_random() & 1) {

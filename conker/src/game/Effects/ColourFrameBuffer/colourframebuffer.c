@@ -8,9 +8,6 @@
 #include "conker/sight.h"
 #include "libc/string.h"
 
-/* Object type 0x34: screen effects from ../Effects/ColourFrameBuffer/colourframebuffer.c */
-#define OBJ_TYPE_SCREEN_EFFECT 0x34
-
 /* Update and draw handlers per screen effect kind (EffectDesc.updateIndex, drawIndex). Declared without
  * a prototype: each handler takes the effect as its own type. */
 static s32 (*gScreenEffectUpdateProcs[])() = { colourfb_readTunables, screen_updateMosaic };

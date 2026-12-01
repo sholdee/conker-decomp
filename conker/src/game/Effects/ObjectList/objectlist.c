@@ -60,6 +60,7 @@ SpriteParams gDrawHookSprite; /* the sprite of the current draw hook: quadeffect
 #include "conker/texture.h"
 #include "conker/trail.h"
 #include "conker/view.h"
+#include "version.h"
 
 
 /*
@@ -148,6 +149,10 @@ static ObjType gObjectTypes[OBJ_TYPE_COUNT] = {
     /*  36 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
     /*  37 */ { particle_updatePoolEmitter, NULL, NULL, NULL, NULL, NULL, NULL, particle_onPoolEmitterEvent, NULL, NULL, particle_destroyPoolEmitter, particle_freePoolEmitter, -1 },
     /*  38 */ { cutscene_updateTimer, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+#if VERSION < VERSION_US
+    /* debug 39: the player marker, with no message handler; US moved it to type 80 */
+    { effect_updatePlayerMarker, NULL, effect_drawPlayerMarker, NULL, NULL, NULL, NULL, NULL, NULL, gPlayerMarkerRenderTeardownDl, effect_freePlayerMarker, effect_freePlayerMarker, 0 },
+#endif
     /*  39 */ { effect_updateHomingEffect, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
     /*  40 */ { blood_updateDrip, NULL, blood_clearDripStatic, NULL, NULL, NULL, NULL, blood_handleDripMessage, NULL, NULL, blood_destroyDrip, blood_freeDrip, 0 },
     /*  41 */ { blood_updateStrip, NULL, NULL, NULL, NULL, NULL, NULL, blood_handleStripMessage, NULL, NULL, blood_destroyStrip, blood_freeStrip, -1 },
@@ -187,9 +192,13 @@ static ObjType gObjectTypes[OBJ_TYPE_COUNT] = {
     /*  75 */ { shadow_updateBlob, NULL, shadow_drawBlob, NULL, gBlobShadowSetupDl, NULL, NULL, NULL, shadow_loadIdentityMtx, NULL, NULL, NULL, 1 },
     /*  76 */ { effect_updateModelEffect, NULL, effect_drawModelEffect, NULL, gModelEffectRenderSetupDl, NULL, NULL, effect_modelEffectMessage, NULL, gModelEffectRenderTeardownDl, effect_destroyModelEffect, effect_freeModelEffect, 1 },
     /*  77 */ { effect_updateEffectObj, NULL, effect_drawEffectObj, NULL, gEffectObjRenderSetupDl, NULL, NULL, effect_handleEffectObjMessage, NULL, gEffectObjRenderResetDl, effect_destroyEffectObj, effect_freeEffectObj, 1 },
+#if VERSION >= VERSION_US
     /*  78 */ { NULL, rope_update, rope_draw, NULL, NULL, NULL, NULL, rope_message, NULL, NULL, NULL, NULL, 1 },
+#endif
     /*  79 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+#if VERSION >= VERSION_US
     /*  80 */ { effect_updatePlayerMarker, NULL, effect_drawPlayerMarker, NULL, NULL, NULL, NULL, effect_playerMarkerMessage, NULL, gPlayerMarkerRenderTeardownDl, effect_freePlayerMarker, effect_freePlayerMarker, 0 },
+#endif
     /*  81 */ { text_updateBox, NULL, text_drawBox, NULL, gSpriteRenderDl, NULL, NULL, NULL, NULL, gSpriteEndDl, NULL, NULL, -1 },
     /*  82 */ { particle_updateSpriteParticle, NULL, particle_drawSpriteParticle, NULL, gSpriteParticleSetupDl, NULL, NULL, particle_onSpriteEvent, NULL, gSpriteParticleResetDl, particle_destroySpriteParticle, particle_freeSpriteParticle, 1 },
     /*  83 */ { particle_updateStreakParticle, NULL, particle_drawStreakParticle, NULL, gStreakParticleSetupDl, NULL, NULL, NULL, NULL, NULL, particle_destroyStreakParticle, particle_freeStreakParticle, 1 },
@@ -1191,26 +1200,30 @@ void effect_rebaseDisplayList(DLCommand *dl, s32 base) {
 /* Gives the range [*first, *last) of object types drawn together as draw group `group`. */
 void effect_getDrawGroupTypes(s32 group, s32 *first, s32 *last) {
     if (group == 0) {
-        *first = 1;
-        *last = 65;
+        *first = OBJ_TYPE_01;
+        *last = OBJ_TYPE_41;
     } else if (group == 1) {
-        *first = 66;
-        *last = 79;
+        *first = OBJ_TYPE_42;
+        *last = OBJ_TYPE_4F;
     } else if (group == 2) {
-        *first = 80;
-        *last = 88;
+#if VERSION >= VERSION_US
+        *first = OBJ_TYPE_PLAYER_MARKER; /* US moved the player marker type here (debug: in group 0) */
+#else
+        *first = OBJ_TYPE_TEXTBOX;
+#endif
+        *last = OBJ_TYPE_58;
     } else if (group == 3) {
-        *first = 89;
-        *last = 92;
+        *first = OBJ_TYPE_59;
+        *last = OBJ_TYPE_5C;
     } else if (group == 5) {
-        *first = 97;
-        *last = 99;
+        *first = OBJ_TYPE_61;
+        *last = OBJ_TYPE_63;
     } else if (group == 6) {
-        *first = 100;
-        *last = 101;
+        *first = OBJ_TYPE_64;
+        *last = OBJ_TYPE_65;
     } else {
-        *first = 93;
-        *last = 96;
+        *first = OBJ_TYPE_5D;
+        *last = OBJ_TYPE_60;
     }
 }
 

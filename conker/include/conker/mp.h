@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * Subsystem "mp": prototypes of the non-static functions and declarations of the globals
@@ -56,7 +57,9 @@ typedef struct MpGame {
     /* 0x04DC */ s32 grenades[16];
     /* 0x051C */ s32 nearestEnemyDist[16];
     /* 0x055C */ s32 zoneExitNode[16];
-    /* 0x059C */ s32 unk59C[16];
+#if VERSION >= VERSION_US
+    /* 0x059C */ s32 unk59C[16]; // US added it (debug mp_update has no store to it): in debug, the fields after it are 0x40 lower
+#endif
     /* 0x05DC */ s32 targets[16][16];     /* per player: other players sorted by targetDists, -1 ends */
     /* 0x09DC */ s32 targetDists[16][16];
     /* 0x0DDC */ s32 teamScore[16];
@@ -94,8 +97,10 @@ typedef struct MpGame {
     /* 0x1704 */ s8 targetListPlayer;
     /* 0x1705 */ s8 sideGoal[16];             /* aim offset goals (mp_aimBot sideOffset/dropOffset) */
     /* 0x1715 */ s8 dropGoal[16];
-    /* 0x1725 */ s8 side[16];                 /* eased toward the goals */
+#if VERSION >= VERSION_US
+    /* 0x1725 */ s8 side[16];                 /* eased toward the goals; US added side and drop (debug mp_update has no easing): in debug, the fields after them are 0x60 lower */
     /* 0x1735 */ s8 drop[16];
+#endif
     /* 0x1745 */ s8 numZones;
     /* 0x1748 */ MpZone zoneList[8];
     /* 0x17A8 */ f32 aimX[16];                /* smoothed aim point */
