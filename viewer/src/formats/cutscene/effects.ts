@@ -308,3 +308,10 @@ export function stageEffects(file: SeqFile, timeline: CutsceneTimeline, characte
   out.sort((a, b) => a.time - b.time || a.track - b.track || a.index - b.index);
   return out.map(({ index: _index, ...rest }) => rest);
 }
+
+/** The particle models (gParticleModelIds indices) an effect event spawns, as far as the ported spawns go:
+ *  cutscene_spawnDebrisBurst's `unk5` (0 from 0xE9 on, unk5 is an s8 widened to u16). */
+export function effectParticleModels(e: StageEffect): number[] {
+  if (e.spawn === 'cutscene_spawnDebrisBurst') return [(e.a5 & 0xffff) >= 0xe9 ? 0 : e.a5];
+  return [];
+}

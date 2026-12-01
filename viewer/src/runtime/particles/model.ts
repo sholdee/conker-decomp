@@ -1,0 +1,261 @@
+// Model particles: the effect objects of types 0x19 and 0x48 (particle_newModelParticle) that draw a particle model (a
+// bank 09 model, gParticleModelIds) at their own position, rotation and size: debris, for example. Their update runs an
+// update function, counts the lifetime down and fades the alpha. docs/formats/runtime.md, "Particles".
+//
+// src: src/game/Particle/ModelParticle/modelparticle.c (particle_newModelParticleWithFloor, particle_updateModelParticle,
+//      particle_moveBallistic, particle_buildUniformMatrix, gModelParticleUpdateFuncs, gModelParticleMatrixFuncs)
+// src: src/game/Math/MathUtil/mathutil.c:math_mtxRotScaleXZ
+// src: src/game/Particle/BurstConfigs/burstconfigs.c:particle_spawnDebrisBurst
+// src: src/game/Cutscene/EventEffects/eventeffects.c:cutscene_spawnDebrisBurst
+
+import type { ModelParticle, Vec3 } from './objects.ts';
+import { newFloorHit } from './collision.ts';
+import { inWorldBounds } from './dust.ts';
+import { dirFromBinAngles } from './splash.ts';
+import type { ParticleWorld } from './world.ts';
+import { rotateRPY } from '../../formats/level/transforms.ts';
+
+const f = Math.fround;
+const s16 = (x: number) => (x << 16) >> 16;
+
+/** ModelParticle.flags (modelparticle.c) that the ported code reads. */
+export const MODEL = {
+  /** Counts `lifetime` down by gFrameTicks; it dies below 0. */
+  LIFETIME: 0x80,
+  /** Drawn lit (G_LIGHTING) with point lights picked at its position (math_emitPointLights). */
+  LIT: 0x800,
+  /** The point lights' direction (geometry mode 0x400000). */
+  LIGHT_DIR: 0x1000,
+  /** The alpha falls to lifetime * fadeRate below fadeStart. */
+  FADE: 0x2000,
+  /** Type 0x48 instead of 0x19. */
+  TYPE_48: 0x4000,
+  /** No world bounds test. */
+  NO_BOUNDS: 0x80000,
+} as const;
+
+/** gModelParticleUpdateFuncs and gModelParticleMatrixFuncs indices that the playback ports. */
+export const MODEL_UPDATE = { BALLISTIC: 8 } as const;
+export const MODEL_MATRIX = { UNIFORM: 2 } as const;
+
+/** gModelParticleCount's limit: particle_newModelParticleWithFloor makes none while more than 300 are live. */
+export const MAX_MODEL_PARTICLES = 300;
+
+/** ParticleSpawn (include/effects.h): the template of a model particle. */
+export type ModelSpawn = Omit<ModelParticle, 'kind' | 'type' | 'list' | 'owner' | 'dead' | 'serial' | 'speed' | 'maxLights' | 'lightMask' | 'floor'>;
+
+/** The live model particles (gModelParticleCount). */
+export function modelParticleCount(w: ParticleWorld): number {
+  let n = 0;
+  for (const l of w.lists) for (const t of [0x19, 0x48]) for (const o of l[t]) if (!o.dead) n++;
+  return n;
+}
+
+/**
+ * particle_newModelParticle: a model particle of type 0x48 (flag 0x4000) or 0x19 with a copy of the template, its speed
+ * |vel| and no floor; null while more than 300 are live. (The C also fails when the model does not load: the playback
+ * takes every particle model as loaded.)
+ */
+export function newModelParticle(w: ParticleWorld, spawn: ModelSpawn, maxLights: number, lightMask: number, owner: number, list: number): ModelParticle | null {
+  if (modelParticleCount(w) > MAX_MODEL_PARTICLES) return null;
+  const v = spawn.vel;
+  return w.link<ModelParticle>({
+    ...structuredClone(spawn),
+    kind: 'model',
+    type: spawn.flags & MODEL.TYPE_48 ? 0x48 : 0x19,
+    list,
+    owner,
+    dead: false,
+    serial: 0,
+    speed: f(Math.sqrt(f(f(f(v[0] * v[0]) + f(v[1] * v[1])) + f(v[2] * v[2])))),
+    maxLights,
+    lightMask,
+    floor: newFloorHit(),
+  });
+}
+
+/** particle_moveBallistic (update function 8): y moves by vel.y * dt + gravity * dt * dt / 2, then vel.y and the spin. */
+export function moveBallistic(w: ParticleWorld, p: ModelParticle): boolean {
+  const dt = w.delta;
+  p.pos[0] = f(p.pos[0] + f(p.vel[0] * dt));
+  p.pos[1] = f(p.pos[1] + f(f(p.vel[1] * dt) + f(f(f(p.gravity * dt) * dt) * 0.5)));
+  p.pos[2] = f(p.pos[2] + f(p.vel[2] * dt));
+  p.vel[1] = f(p.vel[1] + f(p.gravity * dt));
+  for (let i = 0; i < 3; i++) p.rot[i] = f(p.rot[i] + f(p.rotVel[i] * dt));
+  return true;
+}
+
+/**
+ * particle_updateModelParticle: the update function, then (flag 0x80) the lifetime by gFrameTicks, then (flag 0x2000) the
+ * fade below fadeStart, then the world bounds (unless flag 0x80000). Returns true when the particle dies. The squash
+ * handler (flag 0x10 after a hit) and the second update functions belong to the physics updates, which no ported
+ * spawn uses: they are counted as not ported.
+ */
+export function updateModelParticle(w: ParticleWorld, p: ModelParticle): boolean {
+  let dead = false;
+  p.flags &= ~0x200000;
+  if (p.updateFn !== 0) {
+    if (p.updateFn === MODEL_UPDATE.BALLISTIC) dead = !moveBallistic(w, p);
+    else w.notPorted(`gModelParticleUpdateFuncs[${p.updateFn}]`);
+  }
+  if (p.update2Fn !== 0 && !dead) w.notPorted(`gModelParticleUpdate2Funcs[${p.update2Fn}]`);
+  if (p.flags & MODEL.LIFETIME && !dead) {
+    p.lifetime = s16(p.lifetime - w.ticks);
+    if (p.lifetime < 0) dead = true;
+  }
+  if (p.flags & MODEL.FADE && !dead && p.lifetime < p.fadeStart) {
+    const a = p.lifetime * p.fadeRate;
+    if (a < p.alpha) p.alpha = a & 0xff;
+  }
+  if (!dead && !(p.flags & MODEL.NO_BOUNDS)) dead = !inWorldBounds(p.pos);
+  if (dead && p.destroyFn !== 0) w.notPorted(`gModelParticleDestroyFuncs[${p.destroyFn}]`);
+  return dead;
+}
+
+/**
+ * gModelParticleMatrixFuncs[matrixFn] for the draw: particle_buildUniformMatrix (2: math_mtxRotScaleXZ, the rotation
+ * math_mtxRotateRPYF of `rot` in degrees, rows 0 and 2 times sizeXZ and row 1 times sizeY, at `pos`), as a row-major MtxF
+ * (points are row vectors: three.js reads it with Matrix4.fromArray). Null for a matrix function that is not ported.
+ */
+export function modelParticleMatrix(p: ModelParticle): number[] | null {
+  if (p.matrixFn !== MODEL_MATRIX.UNIFORM) return null;
+  const m = rotateRPY(p.rot[0], p.rot[1], p.rot[2]);
+  for (let c = 0; c < 3; c++) {
+    m[c] *= p.sizeXZ;
+    m[4 + c] *= p.sizeY;
+    m[8 + c] *= p.sizeXZ;
+  }
+  m[12] = p.pos[0];
+  m[13] = p.pos[1];
+  m[14] = p.pos[2];
+  return m;
+}
+
+/** DebrisBurst and AngleRange (include/effects.h): the ranges of a burst of model pieces. */
+export interface DebrisBurst {
+  countBase: number;
+  countRange: number;
+  pos: Vec3;
+  yawBase: number;
+  yawRange: number;
+  pitchBase: number;
+  pitchRange: number;
+  speedBase: number;
+  speedRange: number;
+  gravityBase: number;
+  gravityRange: number;
+  lifeBase: number;
+  lifeRange: number;
+  /** Times the variant's scale. */
+  scaleBase: number;
+  scaleRange: number;
+  /** rotVel.x and rotVel.z are random in [-spin, spin]. */
+  spin: number;
+}
+
+/**
+ * particle_spawnDebrisBurst (US): countBase + random % (countRange + 1) pieces (particle_newModelParticle, three point
+ * lights, mask 0xFF), each with a random yaw and pitch (binary angles), `radius` out from `pos` that way and moving that
+ * way at a random speed, a random rotation (0 to 360 degrees on each axis) and spin, gravity, lifetime, and a random
+ * entry of the variant tables for its model and size. Ballistic (update function 8), lit, fading over the last 12 ticks
+ * by 21 a tick; `flag100000` (the C's arg5) adds flag 0x100000 (keep the model loaded).
+ * The random numbers: the count, then for each piece yaw, pitch, the three rotations, speed, the two spins, gravity,
+ * lifetime, variant, size.
+ */
+export function spawnDebrisBurst(
+  w: ParticleWorld,
+  c: DebrisBurst,
+  variantIds: readonly number[],
+  variantScales: readonly number[],
+  radius: number,
+  flag100000: number,
+  owner: number,
+  list: number,
+): ModelParticle[] {
+  const out: ModelParticle[] = [];
+  const spawn: ModelSpawn = {
+    radius: 1,
+    elasticity: 1,
+    sizeXZ: 0,
+    sizeY: 0,
+    rot: [0, 0, 0],
+    scale: [1, 1, 1],
+    pos: [0, 0, 0],
+    vel: [0, 0, 0],
+    rotVel: [0, 0, 0],
+    gravity: 0,
+    flags: (flag100000 ? 0x100000 : 0) | 0x29e8,
+    lifetime: 0,
+    model: 0,
+    variant: 0,
+    alpha: 0xff,
+    updateFn: MODEL_UPDATE.BALLISTIC,
+    update2Fn: 0,
+    floorHitFn: 0,
+    destroyFn: 0,
+    matrixFn: MODEL_MATRIX.UNIFORM,
+    drawFn: -1,
+    lightMode: 0,
+    fadeStart: 12,
+    fadeRate: 21,
+  };
+  let count = (w.random() % (c.countRange + 1)) + c.countBase;
+  while (count !== 0) {
+    const yaw = s16((w.random() % (c.yawRange + 1)) + c.yawBase);
+    const pitch = s16((w.random() % (c.pitchRange + 1)) + c.pitchBase);
+    spawn.rot = [f(w.randomFloat() * 360), 0, 0];
+    spawn.rot[1] = f(w.randomFloat() * 360);
+    spawn.rot[2] = f(w.randomFloat() * 360);
+    spawn.vel = dirFromBinAngles(w, yaw, pitch, f(f(w.randomFloat() * c.speedRange) + c.speedBase));
+    const spin2 = f(c.spin + c.spin);
+    spawn.rotVel = [f(f(w.randomFloat() * spin2) - c.spin), 0, 0];
+    spawn.rotVel[2] = f(f(w.randomFloat() * spin2) - c.spin);
+    spawn.gravity = f(f(w.randomFloat() * c.gravityRange) + c.gravityBase);
+    spawn.lifetime = s16((w.random() % (c.lifeRange + 1)) + c.lifeBase);
+    const at = dirFromBinAngles(w, yaw, pitch, radius);
+    spawn.pos = [f(at[0] + c.pos[0]), f(at[1] + c.pos[1]), f(at[2] + c.pos[2])];
+    const variant = w.random() % variantIds.length;
+    spawn.model = variantIds[variant];
+    spawn.sizeY = f(f(c.scaleBase + f(w.randomFloat() * c.scaleRange)) * variantScales[variant]);
+    spawn.sizeXZ = spawn.sizeY;
+    const p = newModelParticle(w, spawn, 3, 0xff, owner, list);
+    if (p) out.push(p);
+    count = (count - 1) | 0;
+  }
+  return out;
+}
+
+/**
+ * cutscene_spawnDebrisBurst (command 0x5F case 14): 10 to 17 pieces of particle model `id` all round, pitched up by 29
+ * to 53 binary degrees at a speed of 10 to 18, gravity -1.324 to -0.58, 50 to 70 ticks, size 0.6 to 1.4 times `scale`,
+ * spinning by up to 26.2 degrees a tick about x and z.
+ */
+export function cutsceneDebrisBurst(w: ParticleWorld, pos: Vec3, id: number, scale: number, owner: number, list: number): ModelParticle[] {
+  return spawnDebrisBurst(
+    w,
+    {
+      countBase: 10,
+      countRange: 7,
+      pos: [pos[0], pos[1], pos[2]],
+      yawBase: 0,
+      yawRange: 0xff,
+      pitchBase: -0x35,
+      pitchRange: 0x18,
+      speedBase: 10,
+      speedRange: 8,
+      gravityBase: f(-1.32400012),
+      gravityRange: f(0.7440000176),
+      lifeBase: 50,
+      lifeRange: 20,
+      scaleBase: f(0.6000000238),
+      scaleRange: f(0.8000000119),
+      spin: f(26.18200111),
+    },
+    [id],
+    [f(scale)],
+    0,
+    0,
+    owner,
+    list,
+  );
+}

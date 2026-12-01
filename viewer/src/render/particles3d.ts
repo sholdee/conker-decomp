@@ -46,10 +46,11 @@ const GROUP_ORDER = [1, 0, 2];
 
 type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle;
 
-/** The objects of `w` that draw, in the order the game draws them: by group, then list, then type, each list from its head. */
+/** The objects of `w` that this layer draws, in the order the game draws them: by group, then list, then type, each list
+ *  from its head. (The model particles have their own layer, render/modelparticles3d.ts.) */
 export function drawOrder(w: ParticleWorld): Drawn[] {
   const out: Drawn[] = [];
-  const drawn = (o: EffectObject): o is Drawn => o.kind !== 'timed';
+  const drawn = (o: EffectObject): o is Drawn => o.kind !== 'timed' && o.kind !== 'model';
   for (const g of GROUP_ORDER) {
     const [first, last] = GROUPS[g];
     for (let list = 0; list < 2; list++) for (let type = first; type < last; type++) for (const o of w.lists[list][type] ?? []) if (!o.dead && drawn(o)) out.push(o);
