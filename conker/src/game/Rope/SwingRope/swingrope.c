@@ -72,30 +72,9 @@ s32 rope_updateRider(RopeRider *rider) {
     }
 }
 
-#if VERSION >= VERSION_US
 void rope_riderMessage(RopeRider *rider, s32 arg1, u8 arg2) {
     effect_handleOwnerActorEvent(arg1, arg2, &rider->owner, &rider->ownerId, rider);
 }
-#else
-void rope_riderMessage(RopeRider *rider, s32 event, u8 eventType) {
-    if (eventType == MSG_00) {
-        if (((ActorRef *)event)->actor == rider->owner || ((ActorRef *)event)->uniqueId == rider->ownerId) {
-            effect_destroyObject(rider);
-        }
-    } else if (eventType == MSG_2D) {
-        Actor *actorA = ((ActorSwapMsg *)event)->actorA;
-        Actor *owner = rider->owner;
-
-        if (actorA == owner) {
-            rider->owner = ((ActorSwapMsg *)event)->actorB;
-            rider->ownerId = ((ActorSwapMsg *)event)->idB;
-        } else if (rider->owner == ((ActorSwapMsg *)event)->actorB) {
-            rider->owner = actorA;
-            rider->ownerId = ((ActorSwapMsg *)event)->idA;
-        }
-    }
-}
-#endif
 
 /** Creates a rope from 0x24 bytes of spawn data: 20 nodes hanging from topY down to bottomY. */
 Rope *rope_create(void *spawn, s32 extraSize) {

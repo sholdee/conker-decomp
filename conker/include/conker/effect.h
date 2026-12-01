@@ -1306,7 +1306,7 @@ void effect_updateObjects(void);
 void effect_preUpdateObjects(void);
 void effect_preDrawObjects(void);
 Gfx *effect_drawObjectGroup(Gfx *gfx, s32 group, s16 view, s32 list);
-void *effect_newObject(); /* (s32 type, s32 list, s32 size, s32 align, u8 owner, u8 mode); K&R definition, declared without a prototype */
+void *effect_newObject(); /* (s32 type, s32 list, s32 size, s32 align, u8 owner, u8 mode); debug has no mode argument (five arguments); K&R definition, declared without a prototype */
 /* The 0x18-byte template effect_spawnSpriteFx copies into a new SpriteFx from its anim field on. */
 typedef struct SpriteFxTemplate {
     /* 0x00 */ TextureDesc *anim;

@@ -2862,6 +2862,7 @@ typedef struct {
 #else
     /* 0x08 */ s32 posFuncArg; /* debug: a word, attach_find(obj, 0x82, 0) for posFunc 6 */
 #endif
+    /* US offsets from here on; debug's are 4 higher (posFunc at 0x0C) */
     /* 0x08 */ u8 posFunc;
     /* 0x0C */ f32 spawnTimer;
     /* 0x10 */ u8 flags; /* bit 0: pos is valid */

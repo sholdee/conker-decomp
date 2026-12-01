@@ -27,9 +27,9 @@ Gfx gFloorSpriteEndDl[] = {
 FloorSprite *particle_newFloorSprite(s16 lifetime, u16 color, u8 animIndex, s32 flags, s32 animSpeed, s32 arg5, u8 owner,
                               s32 list) {
 #if VERSION >= VERSION_US
-    FloorSprite *particle = effect_newObject(arg5 == OBJ_TYPE_00 ? OBJ_TYPE_0F : OBJ_TYPE_43, list, sizeof(FloorSprite), 1, owner, 1);
+    FloorSprite *particle = effect_newObject(arg5 == 0 ? OBJ_TYPE_0F : OBJ_TYPE_43, list, sizeof(FloorSprite), 1, owner, 1);
 #else
-    FloorSprite *particle = effect_newObject(arg5 == OBJ_TYPE_00 ? OBJ_TYPE_0F : OBJ_TYPE_43, list, sizeof(FloorSprite), 1, owner);
+    FloorSprite *particle = effect_newObject(arg5 == 0 ? OBJ_TYPE_0F : OBJ_TYPE_43, list, sizeof(FloorSprite), 1, owner);
 #endif
 
     if (particle == NULL) {
