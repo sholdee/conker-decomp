@@ -225,6 +225,11 @@ void sched_swapOrWait(void) {
 
 /* Finishes the current graphics task: swaps its framebuffer if requested and notifies its owner. */
 void sched_finishGfxTask(void) {
+#if VERSION == VERSION_DEBUG
+    // matching: debug's frame has one more word above framebuffer (sp+0x18, US sp+0x1C); only one more local gives
+    // it (permuter: 1225 matches, each adds a local; see permuter-results/init/Sched/Scheduler/scheduler/sched_finishGfxTask)
+    s32 pad;
+#endif
     void *framebuffer;
 
     gSchedGfxState = 0;

@@ -808,7 +808,6 @@ init/Audio/Tune/tune:music_updateSeq34
 init/Audio/Tune/tune:music_updateSeq88
 init/Boot/BootMain/bootmain:boot_entry
 init/Boot/HardwareCheck/hardwarecheck:func_1000390C
-init/Sched/Scheduler/scheduler:sched_finishGfxTask
 init/Sched/Scheduler/scheduler:sched_startGfxTask
 init/Sched/Scheduler/scheduler:sched_threadMain
 libultra/audio/n_env:_pullSubFrame
