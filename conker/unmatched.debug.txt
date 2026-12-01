@@ -1243,9 +1243,6 @@ init/Boot/BootMain/bootmain:boot_mainThread
 init/Boot/BootMain/bootmain:boot_reinitPaging
 init/Boot/HardwareCheck/hardwarecheck:func_1000390C
 init/Boot/HardwareCheck/hardwarecheck:func_debug_1000381C
-init/Heap/Allocator/allocator:allocate_memory
-init/Heap/Allocator/allocator:heap_alloc
-init/Heap/Allocator/allocator:heap_free
 init/Sched/Scheduler/scheduler:sched_finishGfxTask
 init/Sched/Scheduler/scheduler:sched_startGfxTask
 init/Sched/Scheduler/scheduler:sched_swapOrWait

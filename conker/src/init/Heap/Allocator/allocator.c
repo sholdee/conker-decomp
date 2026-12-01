@@ -1,17 +1,23 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /* This file's .bss, defined before the headers declare the globals: IDO lays out .bss in the order it first
  * sees each name. */
 AllocatorFreeBlock *gHeapLargestFree; // largest free heap block
+#if VERSION == VERSION_DEBUG
+static void *gHeapLastFreed; // the last pointer passed to heap_free
+#endif
 AllocatorBlock *gHeapFirstBlock;     // first heap block (all blocks, address order)
 AllocatorFreeBlock *gHeapFreeHead; // free list head (address order)
 AllocatorFreeBlock *gHeapFreeTail; // free list tail
+#if VERSION >= VERSION_US
 static s32 gHeapLastAllocSize;
 static s32 gHeapLastAllocTag;
 static s32 gHeapLastAllocAlign;
 static s32 gHeapLastAllocFromEnd;
 static s32 gHeapLastAllocMode;
+#endif
 
 #include "conker/boot.h"
 #include "conker/collision.h"
@@ -47,7 +53,11 @@ void heap_init(void) {
 
 /* Allocates size bytes from the front of the heap; see heap_alloc. */
 void *allocate_memory(s32 size, s32 tag, s32 align, s32 mode) {
+#if VERSION >= VERSION_US
     return heap_alloc(size, tag, align, FALSE, mode);
+#else
+    return heap_alloc(size, tag, align, mode, 0); // debug: the fourth argument is fromEnd, and mode is 0
+#endif
 }
 
 /*
@@ -74,11 +84,13 @@ void *heap_alloc(s32 size, s32 tag, s32 align, s32 fromEnd, s32 mode) {
     s16 masks[5] = { ~3, ~7, ~15, ~63, ~0x1FFF };
     OSIntMask intMask;
 
+#if VERSION >= VERSION_US
     gHeapLastAllocSize = size;
     gHeapLastAllocTag = tag;
     gHeapLastAllocAlign = align;
     gHeapLastAllocFromEnd = fromEnd;
     gHeapLastAllocMode = mode;
+#endif
     if (align == 2) {
         size = (size + 15) & ~15;
     }
@@ -88,8 +100,16 @@ void *heap_alloc(s32 size, s32 tag, s32 align, s32 fromEnd, s32 mode) {
     size = (size + 3) & ~3;
     alignOffset = offsets[align];
     alignMask = masks[align];
-    if (mode == 1 && gHeapLargestFreeSize < 0x7800) {
-        return NULL;
+    if (mode == 1) {
+        if (gHeapLargestFreeSize < 0x7800) {
+            return NULL;
+        }
+#if VERSION == VERSION_DEBUG
+        if (gHeapLargestFreeSize < size + alignOffset) {
+            gDebugStatusCode = 0x0C00004D;
+            debug_fatalTrap();
+        }
+#endif
     }
 
     intMask = osSetIntMask(1);
@@ -102,7 +122,11 @@ void *heap_alloc(s32 size, s32 tag, s32 align, s32 fromEnd, s32 mode) {
     while (TRUE) {
         if (freeBlock == NULL) {
             osSetIntMask(intMask);
+#if VERSION == VERSION_DEBUG
+            if (mode != 2) {
+#else
             if (mode == 0) {
+#endif
                 gDebugStatusCode = 0x0C000042;
                 debug_fatalTrap();
             }
@@ -241,6 +265,9 @@ void heap_free(void *ptr) {
     s32 merged;
     volatile OSIntMask mask; // matching: IDO keeps mask in a register otherwise; the target spills it to the stack. Tried: declared first, s32, register
 
+#if VERSION == VERSION_DEBUG
+    gHeapLastFreed = ptr;
+#endif
     if (ptr != NULL) {
         cursor = (AllocatorFreeBlock *)((AllocatorBlock *)ptr - 1);
         block = cursor;
