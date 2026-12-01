@@ -937,7 +937,6 @@ game/Prop/MoverSwing/moverswing:prop_spawnFixedExplosion
 game/Prop/PropUpdates/propupdates:prop_pulseUntilTouched
 game/Prop/PropUpdates/propupdates:prop_raiseWhileTriggered
 game/Prop/PropUpdates/propupdates:prop_replaceNextWhenTriggered
-game/Prop/PropUpdates/propupdates:prop_rotateAboutPivots
 game/Prop/Scenery/scenery:func_150BF760
 game/Prop/Scenery/scenery:prop_burstPieceOnFloor
 game/Prop/Scenery/scenery:prop_moveToHeightAndBob
@@ -1010,7 +1009,6 @@ game/Script/MiscCmd/misccmd:script_miscCommand
 game/Script/MiscCmd/misccmd:script_miscQuery
 game/Script/MusicCmd/musiccmd:script_streamCommand
 game/Script/ObjScript/objscript:script_attachToObject
-game/Script/ObjScript/objscript:script_targetUniqueId
 game/Script/ObjScript/objscript:script_testProperty
 game/Script/ObjectCmd/objectcmd:script_worldObjectCommand
 game/Script/TaskCmd/taskcmd:script_taskCommand

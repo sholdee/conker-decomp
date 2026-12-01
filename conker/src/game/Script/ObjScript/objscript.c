@@ -1178,12 +1178,19 @@ void script_jumpIfUniqueId(void) {
 
 /* Targets the object with unique id arg0 (object 0 if there is none). */
 void script_targetUniqueId(void) {
+#if VERSION >= VERSION_US
     s32 index = collision_findObjectSlotById(gScriptArg0);
 
     gCurrentActor->targetIndex = index;
     if (index == -1) {
         gCurrentActor->targetIndex = 0;
     }
+#else
+    gCurrentActor->targetIndex = collision_findObjectSlotById(gScriptArg0);
+    if (gCurrentActor->targetIndex == -1) { // debug tests the stored byte, which is never -1
+        gCurrentActor->targetIndex = 0;
+    }
+#endif
 }
 
 /*
