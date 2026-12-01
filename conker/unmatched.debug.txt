@@ -652,7 +652,6 @@ game/Shadow/RealTimeShadow/realtimeshadow:shadow_initLevelSettings
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_drawWorld
 game/Sprite/SpriteDraw/spritedraw:sprite_project
-game/Sprite/TexQuad/texquad:sprite_resetActorTrackers
 game/Swarm/ModelSlots/modelslots:swarm_loadModel
 game/Swarm/ModelSlots/modelslots:swarm_loadModelWithAltVerts
 game/Swarm/ModelSlots/modelslots:swarm_loadModelWithExtra
