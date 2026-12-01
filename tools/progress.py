@@ -543,7 +543,7 @@ def version_rows(fig):
             busy = bool(v["asm_bytes"] or v["data_unmatched_bytes"] or v["functions_listed"]
                         or v["objects_rom_data"])
         else:
-            rows.append((ver, label, None, None, (False, "Extracted and relinked only"), True))
+            rows.append((ver, label, None, None, (False, "Extracted and relinked only"), False))
             continue
         data = (v["data_in_source_bytes"], v["data_in_source_bytes"] + v["data_asm_bytes"])
         for name, (n, d), key, places in (("code", code, f"{code_key}_pct", 2),
@@ -551,7 +551,7 @@ def version_rows(fig):
             if round(100 * n / d, places) != v[key]:
                 raise SystemExit(f"progress.py: {ver} {name}: {n}/{d} does not give {key} = {v[key]}")
         if not fig["linked"] or busy:
-            linked = (False, "Shift test not run yet")
+            linked = (False, "Not linked yet")
         elif ver in SHIFT_TEST_PASSES:
             linked = (True, "Linked, shift test passes")
         else:
