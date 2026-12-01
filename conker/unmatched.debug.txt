@@ -338,7 +338,6 @@ game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Save/FrontEnd/frontend:save_updatePauseMenu
 game/Save/FrontEnd/frontend:save_updateResultsScreen
 game/Save/FrontEnd/frontend:save_updateSaveSlotPage
-game/Save/FrontEnd/frontend:save_updateStartupScene
 game/Save/SaveData/savedata:save_readFile
 game/Save/SaveData/savedata:save_writeSlot
 game/Screen/Mosaic/mosaic:screen_updateMosaic
@@ -359,7 +358,6 @@ game/Shadow/RealTimeShadow/realtimeshadow:shadow_drawRealTime
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_initLevelSettings
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
-game/Sprite/SpriteDraw/spritedraw:sprite_drawWorld
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/ModelSlots/modelslots:swarm_updateModelSlots
 game/Swarm/SwarmActor/swarmactor:swarm_drawFlying
@@ -379,7 +377,6 @@ game/View/Views/views:view_projectPoint
 game/Weapon/AttachedGun/attachedgun:weapon_findShotStart
 game/Zone/ZoneState/zonestate:zone_applyWarps
 game/Zone/ZoneState/zonestate:zone_updateActor
-init/Audio/AudioMgr/audiomgr:audio_clearDma
 init/Audio/AudioMgr/audiomgr:audio_handleFrame
 init/Audio/AudioMgr/audiomgr:audio_updateBanks
 init/Audio/DynamicSound/dynamicsound:sound_updateRecords
