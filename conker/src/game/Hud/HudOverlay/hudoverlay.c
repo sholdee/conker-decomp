@@ -42,6 +42,7 @@ static u8 gHudSlotAlphas[4]; /* alpha of each player slot */
 #include "conker/texture.h"
 #include "conker/view.h"
 #include "version.h"
+#include "rombank.h"
 
 /* Per-mode (gFrontEndState) overlay drawers, called by hud_drawModeOverlay. */
 Gfx *(*gHudModeOverlayDrawers[13])(Gfx *) = {
@@ -2207,7 +2208,7 @@ Gfx *hud_drawImagePanel(Gfx *gfx, s32 index) {
         u32 size;
 
         table = NULL;
-        size = rom_loadPathTo(&table, 1, 0x1D);
+        size = rom_loadPathTo(&table, 1, ROM_BANK_1D);
         if ((u32)index < size >> 1) {
             gHudImagePanelSprite.texId = (void *)table[index];
         } else {

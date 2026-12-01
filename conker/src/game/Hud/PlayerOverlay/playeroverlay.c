@@ -51,6 +51,7 @@ static u8 D_800D28A0[0x380]; /* not referenced */
 #include "conker/texture.h"
 #include "conker/view.h"
 #include "version.h"
+#include "rombank.h"
 
 /* This file's .rodata: the block positions and the stack's base, then the race time formats. */
 static const s16 gHudBlockOffsets[6][3] = {
@@ -686,7 +687,7 @@ void hud_updateWaterSurface(void) {
         }
         /* shapes[0] is the rest shape copied above; the others are loaded */
         for (i = 1; i < 2; i++) {
-            rom_loadPathTo(&gHudWaterStage.shapes[i], 2, 0x18, i - 1);
+            rom_loadPathTo(&gHudWaterStage.shapes[i], 2, ROM_BANK_18, i - 1);
         }
     }
     base = gHudWaterStage.shapes[0];

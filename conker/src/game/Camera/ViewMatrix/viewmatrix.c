@@ -13,6 +13,7 @@ Mtx *gViewMtxBuffers[2];       // per framebuffer: one view matrix per view
 #include "conker/math.h"
 #include "conker/rom.h"
 #include "conker/view.h"
+#include "rombank.h"
 
 #define VIEW_MTX(player) (&gViewMtxBuffers[gDrawBufferIndex][player])
 
@@ -256,7 +257,7 @@ void camera_loadShakeTables(void) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        gCameraShakeTables[i] = rom_loadPath(&size, 2, 0x1B, i);
+        gCameraShakeTables[i] = rom_loadPath(&size, 2, ROM_BANK_1B, i);
         gCameraShakeLengths[i] = size / sizeof(CamOffset);
     }
 }

@@ -320,7 +320,6 @@ game/Camera/CameraWobble/camerawobble:camera_updateWobble
 game/Camera/CameraWobble/camerawobble:camera_updateWobbleEnvelope
 game/Camera/LevelHookBankEntrance/levelhookbankentrance:camera_levelHookBankEntrance
 game/Camera/ViewMatrix/viewmatrix:camera_buildViewMatrix
-game/Camera/ViewMatrix/viewmatrix:camera_loadShakeTables
 game/Camera/camera_camera:camera_emptyUpdateHook
 game/Camera/camera_camera:camera_endUpdate
 game/Camera/camera_camera:camera_filterButtons
@@ -990,7 +989,6 @@ game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_updateTwoSidedEmitter
 game/Particle/WakePuff/wakepuff:particle_spawnWakePuff
 game/Path/PathGraph/pathgraph:path_getNextNode
-game/Path/PathGraph/pathgraph:path_load
 game/Player/FlyControl/flycontrol:player_updateFlying
 game/Player/PlayerWarp/playerwarp:player_respawnAt
 game/Player/PlayerWarp/playerwarp:player_startWarp
@@ -1046,7 +1044,6 @@ game/Save/FrontEnd/frontend:save_drawOptionMenu
 game/Save/FrontEnd/frontend:save_endRound
 game/Save/FrontEnd/frontend:save_initMenu
 game/Save/FrontEnd/frontend:save_invertBits
-game/Save/FrontEnd/frontend:save_loadTextBank
 game/Save/FrontEnd/frontend:save_recordHit
 game/Save/FrontEnd/frontend:save_setupMatch
 game/Save/FrontEnd/frontend:save_startCredits

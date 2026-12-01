@@ -6774,6 +6774,7 @@ level = 0x80098B60;
 gNextLevel = 0x80098B64;
 gRawFrameTicks = 0x80098B78;
 gFrameRateDivider = 0x80098B7C;
+gTextLanguage = 0x80098C1B;
 gPaused = 0x80098C30;
 gPauseRequested = 0x80098C31;
 gPauseCooldown = 0x80098C32;
