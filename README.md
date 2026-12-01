@@ -1,7 +1,7 @@
 # Conker's Bad Fur Day decompilation
 
 ![code matched (US)](../../raw/progress/badge-matched.svg)
-![fully linked](../../raw/progress/badge-linked.svg)
+![fully linked (US)](../../raw/progress/badge-linked.svg)
 [![Share of the whole US ROM that Conker Explorer identifies: assets, code, boot and padding](../../raw/progress/badge-explorer.svg)](https://sholdee.github.io/conker-decomp/)
 
 ![functions named (US)](../../raw/progress/badge-named.svg)
@@ -63,11 +63,11 @@ is run by hand (`tools/shifttest/shift_test.sh`), not in CI.
 - The files follow the pattern of Rare's own source paths, for example
   `src/game/Effects/PipeExplode/pipeexplode.c`. A few files have Rare's exact path, from path strings in
   the ROM and in prerelease builds. The other names are descriptive.
-- Naming is the main open work. The badges and the top line of the code map show how many functions,
+- Naming is the main open work. The badges at the top, and the top line of the code map below, show how many functions,
   struct fields and data symbols have a name. The others keep names made from their address or offset
   (`func_XXXXXXXX`, `D_XXXXXXXX`, `unk1C`), because no evidence shows yet what they do.
   [tools/RENAMING.md](tools/RENAMING.md) gives the rules. For a model name, a Conker Explorer view link
-  to the model is accepted as evidence. Other open work is the five data-only C files that
+  to the model is accepted as evidence. Other open work is the six data-only C files that
   still have address names (`conker/src/*.c`), code that exists only to match (see the `matching:` rule in CONTRIBUTING.md), and the assembly pieces that rest only on
   search evidence. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
 - The debug prototype and the ECTS demo build byte-identical too. Much of the debug code and most of its
@@ -84,7 +84,6 @@ is run by hand (`tools/shifttest/shift_test.sh`), not in CI.
 
 The map shows the US code: every source file, sized by its code. Green is C and blue is hand-written
 assembly. CI redraws the table, the map and the badges after each merge to `master` (`tools/progress.py`).
-[progress.json](../../blob/progress/progress.json) has the figures behind them.
 
 </details>
 
@@ -155,7 +154,7 @@ gitignored and must never be committed.
 | `conker/src/debugger/` | The debugger segment |
 | `conker/src/libultra/` | libultra (SDK) files, some built from [ultralib](https://github.com/decompals/ultralib) source |
 | `conker/src/checks/` | Struct size checks (`structsizes.c`), compiled but not linked |
-| `conker/src/*.c` | Five data-only files. No evidence shows yet which file defines their data, so they keep address names |
+| `conker/src/*.c` | Six data-only files. No evidence shows yet which file defines their data, so they keep address names |
 | `conker/include/conker/<subsystem>.h` | One header for each subsystem: the declarations of its functions and globals |
 | `conker/include/` | Shared types and macros (`structs.h`, `effects.h`, `macros.h`) and the SDK 2.0L headers, with small libc headers (`libc/`) and assembler macros (`macro.inc`) |
 | `conker/conker.us.yaml` | The splat configuration of the code segments. `conker.us.yaml` at the top splits the ROM |
