@@ -16,7 +16,6 @@ game/Camera/CameraMessages/cameramessages
 game/Effects/ImpactSplash/impactsplash
 game/Effects/LevelHook12/levelhook12
 game/Effects/TriggerSwap/triggerswap
-game/Game/UpdateStub/updatestub
 game/Swarm/SwarmReset/swarmreset
 init/Audio/AdpcmLoad/adpcmload
 libultra/audio/n_mainbus
