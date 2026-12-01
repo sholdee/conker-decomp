@@ -568,8 +568,6 @@ game/Particle/BurstConfigs/burstconfigs:particle_spawnSimplePuffSpray
 game/Particle/BurstConfigs/burstconfigs:particle_spawnSurfacePuffSpray
 game/Particle/ColorEmitter/coloremitter:particle_startColorEmitter
 game/Particle/ColorEmitter/coloremitter:particle_updateColorEmitter
-game/Particle/Drips/drips:particle_newDripEmitter
-game/Particle/Drips/drips:particle_onDripEmitterMsg
 game/Particle/Drips/drips:particle_onDripRetryMsg
 game/Particle/EmissionSource/emissionsource:particle_updateFallingDustSpawner
 game/Particle/FloorSprite/floorsprite:particle_layQuadOnFloor

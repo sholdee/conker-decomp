@@ -6,16 +6,21 @@
 #include "conker/game.h"
 #include "conker/particle.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* Destroys the emitter already on link->actor, then creates one with extraSize bytes of extra data. */
 DripEmitter *particle_newDripEmitter(ActorLink *link, s32 extraSize, u8 owner, s32 list) {
     DripEmitter *emitter;
+#if VERSION >= VERSION_US
     ActorRef ref;
 
     ref.actor = link->actor;
     ref.uniqueId = link->actor->unique_id;
     particle_sendDripMsg(&ref, MSG_0E);
-    emitter = effect_newObject(0x20, list, extraSize + sizeof(DripEmitter), 1, owner, 1);
+    emitter = effect_newObject(OBJ_TYPE_20, list, extraSize + sizeof(DripEmitter), 1, owner, 1);
+#else
+    emitter = effect_newObject(OBJ_TYPE_20, list, extraSize + sizeof(DripEmitter), 1, owner);
+#endif
     if (emitter == NULL) {
         return NULL;
     }
@@ -450,7 +455,11 @@ void particle_onDripEmitterMsg(DripEmitter *emitter, ActorRef *ref, u8 msg) {
         emitter->link.flags |= 1;
         emitter->link.timer = 100;
     skip:;
+#if VERSION >= VERSION_US
     } else if (msg == MSG_0C || msg == MSG_50 || msg == MSG_0E) {
+#else
+    } else if (msg == MSG_0C || msg == MSG_50) {
+#endif
         if (ref->actor == emitter->link.actor) { // matching: as for 0xD, each test is its own if so IDO reloads ref (|| loads it once)
             goto hit;
         }
@@ -470,7 +479,11 @@ void particle_onDripRetryMsg(DripRetryTask *task, ActorRef *ref, u8 msg) {
     ActorLink *link;
 
     link = &task->link;
+#if VERSION >= VERSION_US
     if (msg == MSG_0C || msg == MSG_0E || msg == MSG_50) {
+#else
+    if (msg == MSG_0C || msg == MSG_50) {
+#endif
         // matching: separate ifs, as in particle_onDripEmitterMsg
         if (ref->actor == link->actor) {
             goto hit;
@@ -479,8 +492,10 @@ void particle_onDripRetryMsg(DripRetryTask *task, ActorRef *ref, u8 msg) {
         hit:
             effect_destroyObject(&task->base.header);
         }
+#if VERSION >= VERSION_US
     } else if (msg == MSG_4E) {
         effect_destroyObject(&task->base.header);
+#endif
     } else if (msg == MSG_0D) {
         // matching: separate ifs, as in particle_onDripEmitterMsg
         if (ref->actor == link->actor) {
