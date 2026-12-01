@@ -25,7 +25,6 @@ struct TintedObject {
 };
 
 #define TINT_ENABLED 2
-#define MSG_SET_TINT 0x36
 
 /* Message handler: state 1 or 2 tints the object red, 3 tints it green, anything else clears the tint. */
 void effect_handleTintMessageRedFrom1(TintedObject *obj, u8 *state, u8 msg) {

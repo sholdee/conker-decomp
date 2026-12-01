@@ -125,7 +125,7 @@ void effect_updateEffectObj(EffectObj *obj) {
 }
 
 void effect_releaseEffectObjBuffers(EffectObj *obj) {
-    particle_freeViewBuffers(obj->buffers);
+    particle_freeViewBuffers(obj->head.buffers);
 }
 
 /* Frees the object's buffers, then hands it to effect_defaultDestroy. obj is any view of a effect_newEffectObj object. */
@@ -207,8 +207,8 @@ void *effect_newEffectObj(EffectTemplate *header, s32 dataSize, s32 itemSize, s3
         return NULL;
     }
 
-    obj->userData = (u8 *)obj + sizeof(EffectObj);
-    obj->items = (u8 *)obj->userData + dataSize;
+    obj->head.userData = (u8 *)obj + sizeof(EffectObj);
+    obj->head.items = (u8 *)obj->head.userData + dataSize;
     memcpy(&obj->head.tmpl, header, sizeof(EffectTemplate));
     obj->head.count = 0;
     obj->head.start = 0;
@@ -218,9 +218,9 @@ void *effect_newEffectObj(EffectTemplate *header, s32 dataSize, s32 itemSize, s3
     obj->head.drawKind = drawKind;
 
     if (hit != NULL) {
-        obj->collision = *hit;
+        obj->head.collision = *hit;
     } else {
-        obj->collision.flags = 0;
+        obj->head.collision.flags = 0;
     }
 
     obj->head.model.maxLights = maxLights;
@@ -242,7 +242,7 @@ void *effect_newEffectObj(EffectTemplate *header, s32 dataSize, s32 itemSize, s3
     obj->head.modelPos.x = 0.0f;
     obj->head.modelPos.y = 0.0f;
     obj->head.modelPos.z = 0.0f;
-    bzero(obj->buffers, sizeof(obj->buffers));
+    bzero(obj->head.buffers, sizeof(obj->head.buffers));
     return obj;
 }
 

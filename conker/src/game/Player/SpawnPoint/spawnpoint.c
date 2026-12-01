@@ -266,5 +266,5 @@ void player_moveToSpawn(Actor *obj, s32 spawnIndex, s32 unused) {
     }
     event.actor = obj;
     event.uniqueId = obj->unique_id;
-    effect_broadcastEvent((s32)&event, 4);
+    effect_broadcastEvent((s32)&event, MSG_04);
 }

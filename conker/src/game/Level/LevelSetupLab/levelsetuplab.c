@@ -6,6 +6,7 @@
 #include "conker/level.h"
 #include "conker/light.h"
 #include "conker/particle.h"
+#include "attachmodel.h"
 
 static const Vec3f gLabModelPositions[6] = {
     { 3432.0f, 593.0f, -255.0f }, { 3627.0f, 593.0f, 291.0f }, { 3065.0f, 593.0f, 290.0f },
@@ -35,7 +36,7 @@ void level_setupLab(void) {
     desc.lifetime = 0x12C;
     desc.assetTable = 9;
     desc.flags = 0;
-    desc.assetIndex = 0x1AF;
+    desc.assetIndex = ATTACH_MODEL_1AF;
     desc.kind = 0;
 
     part.flags = 0xD00;

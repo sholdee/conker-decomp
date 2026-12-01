@@ -51,6 +51,8 @@ static u8 D_800D28A0[0x380]; /* not referenced */
 #include "conker/texture.h"
 #include "conker/view.h"
 #include "version.h"
+#include "rombank.h"
+#include "attachmodel.h"
 
 /* This file's .rodata: the block positions and the stack's base, then the race time formats. */
 static const s16 gHudBlockOffsets[6][3] = {
@@ -435,7 +437,7 @@ Gfx *hud_drawBlocks(Gfx *gfx, s32 fixed) {
     Gfx *dl;
 
     if (gHudBlockDl == NULL) {
-        gHudBlockDl = attach_loadModelDl(0xB8);
+        gHudBlockDl = attach_loadModelDl(ATTACH_MODEL_0B8);
     }
     gSPClearGeometryMode(gfx++, G_ZBUFFER | G_CULL_FRONT | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR);
     gSPTexture(gfx++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
@@ -667,7 +669,7 @@ void hud_updateWaterSurface(void) {
         }
     }
     if (gHudWaterStage.dl == 0) {
-        attach_loadModel(0xB9, &dlists, &numDLists, &vtxStart, &normals, &bones, &numParts);
+        attach_loadModel(ATTACH_MODEL_0B9, &dlists, &numDLists, &vtxStart, &normals, &bones, &numParts);
         gHudWaterStage.dl = *dlists;
         gHudWaterStage.count = ((u32)dlists - (u32)vtxStart) >> 4;
         gHudWaterStage.vtx[0] = vtxStart;
@@ -686,7 +688,7 @@ void hud_updateWaterSurface(void) {
         }
         /* shapes[0] is the rest shape copied above; the others are loaded */
         for (i = 1; i < 2; i++) {
-            rom_loadPathTo(&gHudWaterStage.shapes[i], 2, 0x18, i - 1);
+            rom_loadPathTo(&gHudWaterStage.shapes[i], 2, ROM_BANK_18, i - 1);
         }
     }
     base = gHudWaterStage.shapes[0];
@@ -1404,7 +1406,7 @@ void hud_setClockEnabled(s32 enable) {
 
 /* Loads the clock model and allocates its two (double-buffered) matrices. */
 void hud_loadClock(void) {
-    gHudClockDl = attach_loadModelDl(0xBA);
+    gHudClockDl = attach_loadModelDl(ATTACH_MODEL_0BA);
     gHudClockMtx = allocate_memory(2 * sizeof(Mtx), 1, 1, 0);
 }
 

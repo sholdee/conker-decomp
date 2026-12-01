@@ -15,7 +15,7 @@ static void (*gAnchorEmitterMessageFuncs[])() = { NULL, effect_periodicTriggerMe
 void effect_anchorEmitterMessage(AnchorEmitter *obj, ActorMsg *msg, u8 event) {
     void (*handler)(AnchorEmitter *, ActorMsg *, u8);
 
-    if (event == 0x2A) {
+    if (event == MSG_2A) {
         effect_handleFollowerGroupActorGone(&obj->group, msg);
     }
     handler = gAnchorEmitterMessageFuncs[obj->params.messageFunc];

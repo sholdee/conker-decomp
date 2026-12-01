@@ -277,7 +277,7 @@ void effect_updateBoltRing(BoltRingEffect *effect) {
     effect->data.emitterState = emitter->inactive;
     if (emitter->inactive == 1) {
         if (effect->data.emitterState != prevState) {
-            effect_sendEventToTimedEffects(0, 0x4A);
+            effect_sendEventToTimedEffects(0, MSG_4A);
         }
         return;
     }
@@ -326,7 +326,7 @@ void effect_updateBoltRing(BoltRingEffect *effect) {
 
 /** Message handler: on message 0x4A, releases the effect object via effect_destroyObject. */
 void effect_boltRingMessage(EffectHeader *effect, s32 arg1, u8 msg) {
-    if (msg == 0x4A) {
+    if (msg == MSG_4A) {
         effect_destroyObject(effect);
     }
 }

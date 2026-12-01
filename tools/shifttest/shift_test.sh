@@ -22,9 +22,10 @@
 # (no rendered frame for 30 s, for example after a crash).
 #
 # Usage: tools/shifttest/shift_test.sh [options] [VARIANT...]     (default variants: base init game)
-#   --version us|eu          the ROM to test (default us; eu needs baserom.eu.z64). EU builds the objects of
-#                            conker/unmatched.eu.txt from its ROM's asm: the padded files and the files that
-#                            levelpatch.py edits are shared C, and the level ROMs switch off EU's own sums
+#   --version us|eu|debug    the ROM to test (default us; eu and debug need baserom.<v>.z64). They build what
+#                            conker/unmatched.<v>.txt lists from their ROM's asm: the padded files are shared C
+#                            that the list does not name at all, and the level ROMs switch off the version's own
+#                            sums (debug has none; levelpatch.py)
 #   --modes "0 2"            emulator modes
 #   --frames 600,1200,2400   frame numbers of the screenshots
 #   --levels ["L4 L28"]      also run these level scenarios (default L4 L28): L<n> is level n (enum LevelId in
@@ -40,7 +41,7 @@
 # and two run at a time). --levels adds about 1.5 minutes: 3 more builds of a few seconds, and 12 level
 # runs of 10 to 20 s, because m64run.py runs the emulator without its speed limit.
 #
-# Everything goes to build/shifttest/ (EU: build/shifttest-eu/), which is gitignored: the ROMs, the
+# Everything goes to build/shifttest/ (EU: build/shifttest-eu/, debug: build/shifttest-debug/), which is gitignored: the ROMs, the
 # screenshots, the logs, summary.txt, montage.png and montage-levels.png. Never commit them: they contain
 # game data.
 set -euo pipefail
@@ -75,7 +76,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ ${#VARIANTS[@]} -gt 0 ] || VARIANTS=(base init game)
-[[ "$VER" =~ ^(us|eu)$ ]] || die "--version is us or eu"
+[[ "$VER" =~ ^(us|eu|debug)$ ]] || die "--version is us, eu or debug"
 if [ "$VER" = us ]; then OUT="$REPO/build/shifttest"; ELF=conker/build/conker.us.elf
 else OUT="$REPO/build/shifttest-$VER"; ELF=conker/build/$VER/conker.$VER.elf; fi
 TREE="$OUT/tree"
@@ -140,12 +141,13 @@ tc "python3 tools/toolchain/patch_splat.py && make VERSION=$VER extract && make 
   >"$OUT/logs/extract.log" 2>&1 || die "extraction failed, see the log"
 
 # first_c SEGMENT: the first C file of a code segment in conker/conker.$VER.yaml that the build takes from
-# conker/src, not from the ROM's asm (conker/unmatched.$VER.txt) (path below conker/src).
+# conker/src, all of it: conker/unmatched.$VER.txt has no line of it (OBJECT, OBJECT:FUNCTION or OBJECT:.data)
+# (path below conker/src).
 first_c() {
   local list="$TREE/conker/unmatched.$VER.txt"
   [ -f "$list" ] || list=/dev/null
   awk -v seg="$1" '
-    FILENAME == ARGV[1] { sub(/#.*/, ""); if (NF) skip[$1] = 1; next }
+    FILENAME == ARGV[1] { sub(/#.*/, ""); if (NF) { o = $1; sub(/:.*/, "", o); skip[o] = 1 }; next }
     $1 == "-" && $2 == "name:" { on = ($3 == seg); next }
     on && /\[0x[0-9A-Fa-f]+, *c, *[^]]+\]/ { f = $0; sub(/.*, *c, */, "", f); sub(/\].*/, "", f)
                                             if (!(f in skip)) { print f; exit } }

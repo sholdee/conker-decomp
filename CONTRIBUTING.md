@@ -36,7 +36,7 @@ succeeds only when every version's job succeeds; it is the check that a pull req
 | `tools/devicecheck.py` | No class of matching device has more sites than its limit in `tools/devices_max.txt`, and a count that went down has its new limit in your change (see "Matching devices") |
 | `tools/assetids.py --check` | `conker/include/assetids.h` and `conker/assetsyms.<v>.txt` are what the script writes from `config/`, and every id in symbol form is used in `conker/src` (AGENTS.md, "Asset ids") |
 | `tools/listcheck.py` | No shared object or function of another version goes back to that ROM's asm, and no `conker/unmatched.<v>.txt` gains a line (see "Versions") |
-| Other versions | One job for each other version: the EU and debug code bins and ROMs (shared source plus the ROM asm of `conker/unmatched.<v>.txt`), `tools/accounting.py --version <v>` (that ROM's asm only for what the list names), and the IDO warnings that the version's build has and the US build does not, against `tools/warnings_max.<v>.txt`; the ECTS ROM, extracted and linked again |
+| Other versions | One job for each other version: the EU and debug code bins and ROMs (shared source plus the ROM asm of `conker/unmatched.<v>.txt`), `tools/accounting.py --version <v>` (that ROM's asm only for what the list names), and the IDO warnings that the version's build has and the US build does not, against `tools/warnings_max.<v>.txt`, and `tools/linkcheck.py --version <v>`; the ECTS ROM, extracted and linked again |
 
 CI uses the check scripts of the base branch, not the copies in your change. If you change a check,
 the new version applies only after it is merged. There is one exception. If your change modifies
@@ -75,6 +75,11 @@ To test EU, add `--version eu`. It needs `baserom.eu.z64`, and its output goes t
 The padded files are the first C files that EU builds from `conker/src` (not an object of
 `conker/unmatched.eu.txt`), and the level ROMs switch off EU's own sums (below). The base ROM must match
 the EU ROM.
+
+To test the debug ROM, add `--version debug`. It needs `baserom.debug.z64`, and its output goes to
+`build/shifttest-debug/`. The padded files are the first C files of `conker/src` that `conker/unmatched.debug.txt`
+does not name in any line. The debug ROM has no anti-tamper checks (below). Its front end's data is the ROM's,
+so the warp changes the menu table in the ROM's data file, and the multiplayer warp is not there.
 
 If the images do not exist, the script builds them: the toolchain image (`conker`, as in README.md)
 and the emulator image (`tools/shifttest/Containerfile`). The output contains game data, so never
@@ -140,6 +145,10 @@ each comparison by its constant (`TAMPER_SUMS`, per version: six EU sums differ 
 `#if VERSION`, so `--version eu` selects EU's) and changes `if (sum != C)` to `if (0 && sum != C)`. It
 also switches off the ROM check in `particle_spawnLavaBallBurst`, although the boot code that it reads
 does not move. Do not change these comparisons or constants, or `levelpatch.py` cannot find them.
+
+The October 2000 debug ROM has none of the seven checks: `save_checkCodeTamper` does not exist in it, and the
+six effect functions are shorter there by the check (`TAMPER_SUMS` in `levelpatch.py` has the evidence). No
+debug code reads a word of code.
 
 Three more checks read a word of the ROM's boot code: in `collision_allocQuadTree`,
 `collision_loadMapSettings` and `zone_updateActor`. The boot code does not move, so they pass in any
@@ -314,6 +323,10 @@ builds byte-identically from the first day:
   a constant does not give), use its symbol form `AssetSym_<n>` (`(s32)AssetSym_0A48`): its value comes
   from the generated linker script `conker/assetsyms.<v>.txt`, so it needs no `#if` either. Both are
   generated (`tools/assetids.py`; AGENTS.md, "Asset ids"; names: tools/RENAMING.md, "Asset ids").
+- **Message ids.** Write an object message id (the `eventType` that the senders pass and the message
+  handlers compare) with its name from `enum MessageId` in `include/effects.h`, never as a number. Debug has
+  no `MSG_0E` and has `MSG_50` before `MSG_4E`, so most ids differ between US and debug; the enum's order
+  gives each version's value (names: tools/RENAMING.md, "Message ids").
 
 ## Hand-written assembly
 

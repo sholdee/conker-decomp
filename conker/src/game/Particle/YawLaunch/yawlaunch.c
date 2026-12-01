@@ -3,6 +3,7 @@
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/particle.h"
+#include "version.h"
 
 
 /* Spawns two effects on the ground under the actor, probing from 1000 units above it to 3000 below. */
@@ -100,7 +101,11 @@ s32 particle_spawnYawSpinModel(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 or
     spawn.scale.x = 1.0f;
     spawn.scale.y = 1.0f;
     spawn.scale.z = 1.0f;
+#if VERSION >= VERSION_US
     spawn.flags = 0x29E8;
+#else
+    spawn.flags = 0x2BE8;
+#endif
     spawn.rot.x = 0.0f;
     spawn.rot.y = 0.0f;
     spawn.rot.z = 0.0f;

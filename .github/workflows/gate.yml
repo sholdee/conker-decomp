@@ -247,6 +247,7 @@ jobs:
                 make VERSION="$VERSION" -j"$(nproc)"
                 python3 -I /trusted-tools/accounting.py --repo /conker --version "$VERSION" --base /trusted-conker \
                   --committed /committed/src.tree
+                python3 -I /trusted-tools/linkcheck.py /conker/conker --version "$VERSION"
                 # the US build of the same tree: the warning check counts only the warnings that US does not have
                 make extract
                 make -C conker extract

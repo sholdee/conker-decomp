@@ -385,7 +385,7 @@ void rope_lineMessage(RopeLine *self, s32 arg1, u8 event) {
 void rope_tieMessage(RopeTie *self, ActorSwapMsg *swap, u8 event) {
     RopeTieData *tie = &self->tie;
 
-    if (event == 0x2D) {
+    if (event == MSG_2D) {
         if (tie->obj0 == swap->actorA) {
             tie->obj0 = swap->actorB;
             tie->obj0Id = swap->idB;

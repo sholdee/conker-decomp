@@ -481,10 +481,6 @@ typedef struct JetPoint {
 /* Effect object created by effect_newEffectObj: a ring buffer of points plus a kind-specific state block. */
 struct CharacterFlamethrowerActor {
     /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 buffers[0x10];
-    /* 0x94 */ void *points;
-    /* 0x98 */ void *state;
 };
 
 /* Preset in gJetTemplates that flamethrower_spawnJet copies into a CharacterFlamethrowerJet. */
@@ -595,7 +591,7 @@ void (*gFlamethrowerJetProcs[])(void *) = { (void (*)(void *))flamethrower_empty
 void flamethrower_destroyJet(CharacterFlamethrowerActor *actor) {
     CharacterFlamethrowerJet *jet;
 
-    jet = actor->state;
+    jet = actor->head.userData;
     if (jet->soundStopFn != -1) {
         gJetSoundStopProcs[jet->soundStopFn](actor);
     }
@@ -609,7 +605,7 @@ void flamethrower_destroyJet(CharacterFlamethrowerActor *actor) {
 void flamethrower_freeJet(CharacterFlamethrowerActor *actor) {
     CharacterFlamethrowerJet *jet;
 
-    jet = actor->state;
+    jet = actor->head.userData;
     if (jet->soundStopFn != -1) {
         gJetSoundStopProcs[jet->soundStopFn](actor);
     }
@@ -737,8 +733,8 @@ CharacterFlamethrowerActor *flamethrower_spawnJet(Actor *owner, s32 preset, u8 f
     jet.timeCarry = 0.0f;
     actor = effect_newEffectObj(&spawn, sizeof(CharacterFlamethrowerJet), sizeof(JetPoint), 2, 2, 2, 0, 0, 0, fxOwner, fxList);
     if (actor != NULL) {
-        state = actor->state;
-        memcpy(actor->state, &jet, sizeof(CharacterFlamethrowerJet));
+        state = actor->head.userData;
+        memcpy(actor->head.userData, &jet, sizeof(CharacterFlamethrowerJet));
         if (state->speedFn != -1) {
             state->speed = gJetSpeedProcs[state->speedFn](actor, state->speedFn);
         } else {
@@ -763,8 +759,8 @@ s32 flamethrower_updateJet(CharacterFlamethrowerActor *actor) {
     u8 jetFlags;
     u8 flags; /* doubles as the fade-in alpha */
 
-    jet = actor->state;
-    points = actor->points;
+    jet = actor->head.userData;
+    points = actor->head.items;
     if (actor->head.count < 2 && (jet->flags & 1)) {
         return 0;
     }
@@ -885,8 +881,8 @@ s32 flamethrower_emitJet(CharacterFlamethrowerActor *actor, s32 dead) {
     f32 pad6;
     f32 pad7;
 
-    jet = actor->state;
-    points = actor->points;
+    jet = actor->head.userData;
+    points = actor->head.items;
     if (jet->owner->ob_matrix_ptr == NULL) {
         return 0;
     }
@@ -1006,11 +1002,11 @@ Gfx *flamethrower_drawJet(CharacterFlamethrowerActor *actor, Gfx *gfx, s16 view)
     s32 newStrip;
 
     if (actor->head.count >= 2) {
-        particle_getViewBuffer(actor->buffers, view, (actor->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
+        particle_getViewBuffer(actor->head.buffers, view, (actor->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
         if (vtx != NULL) {
             eye = &camera_global_Cameras[view].eye;
-            jet = actor->state;
-            points = actor->points;
+            jet = actor->head.userData;
+            points = actor->head.items;
             flag = 1;
             {
                 OneFrameTextureDesc tex;
@@ -1192,7 +1188,7 @@ void flamethrower_stopJets(Actor *owner) {
     if (owner != NULL) {
         ref.actor = owner;
         ref.uniqueId = owner->unique_id;
-        effect_sendEventToEffectObjs((s32)&ref, 8);
+        effect_sendEventToEffectObjs((s32)&ref, MSG_08);
     }
 }
 
@@ -1374,13 +1370,13 @@ void *flamethrower_buildJetLineQuad(SceneParticle *beam, s16 view) {
 
 /* Message handler: dies when its owner is killed (0, 2, 8); follows an owner swap (0x2D). */
 void flamethrower_onJetMessage(CharacterFlamethrowerActor *actor, ActorMsg *msg, u8 kind) {
-    ActorRef *ref = actor->state;
+    ActorRef *ref = actor->head.userData;
 
-    if (kind == 0 || kind == 2 || kind == 8) {
+    if (kind == MSG_00 || kind == MSG_02 || kind == MSG_08) {
         if (msg->ref.actor == ref->actor || msg->ref.uniqueId == ref->uniqueId) {
             flamethrower_stopJet(actor);
         }
-    } else if (kind == 0x2D) {
+    } else if (kind == MSG_2D) {
         if (ref->actor == msg->swap.actorA) {
             ref->actor = msg->swap.actorB;
             ref->uniqueId = msg->swap.idB;
@@ -1419,8 +1415,8 @@ void flamethrower_shedJetLines(CharacterFlamethrowerActor *actor, s32 index) {
     f32 dz;
     s32 flag;
 
-    jet = actor->state;
-    points = actor->points;
+    jet = actor->head.userData;
+    points = actor->head.items;
     preset = &gJetChildPresets[jet->childPreset];
     cur = (JetPoint *)((u8 *)points + index * sizeof(JetPoint)); // matching: byte-offset form keeps the addu operand order
     jet->childAccum += jet->childRate;
@@ -1521,8 +1517,8 @@ s32 flamethrower_hitPlayer(CharacterFlamethrowerActor *actor) {
     f32 dy;
     f32 p1; // matching: unused, keeps the original frame size
 
-    jet = actor->state;
-    points = actor->points;
+    jet = actor->head.userData;
+    points = actor->head.items;
     obj = &movement_obj[0];
     i = actor->head.end;
     while (i != actor->head.start) {
@@ -1570,8 +1566,8 @@ s32 flamethrower_hitObjects(CharacterFlamethrowerActor *actor) {
     f32 p1; // matching: unused (with p3), keeps the original frame size
     f32 p3;
 
-    jet = actor->state;
-    points = actor->points;
+    jet = actor->head.userData;
+    points = actor->head.items;
     for (j = 0; j < 25; j++) {
         obj = &movement_obj[j];
         if (obj->type == ACTOR_TYPE_NONE || obj->attach_char != 0 || jet->owner->unique_id == obj->unique_id) {
@@ -1611,8 +1607,8 @@ s32 flamethrower_hitObjects(CharacterFlamethrowerActor *actor) {
  * a point touches are hit (effect_setObjectType message 0x18), get model 5 and go into state 4.
  */
 s32 flamethrower_burnSwarm(CharacterFlamethrowerActor *actor) {
-    CharacterFlamethrowerJet *jet = actor->state;
-    JetPoint *points = actor->points;
+    CharacterFlamethrowerJet *jet = actor->head.userData;
+    JetPoint *points = actor->head.items;
     Actor *owner;
     ActorCtl *sub;
     SwarmActor *head;
@@ -1693,8 +1689,8 @@ void flamethrower_moveJetSound(CharacterFlamethrowerActor *actor) {
     CharacterFlamethrowerJet *jet;
     u16 sound;
 
-    jet = actor->state;
-    points = actor->points;
+    jet = actor->head.userData;
+    points = actor->head.items;
     if (actor->head.count != 0) {
         sound = jet->sound;
         if (sound != 0) {
@@ -1709,7 +1705,7 @@ void flamethrower_stopJetSound(CharacterFlamethrowerActor *actor) {
     CharacterFlamethrowerJet *jet;
     u16 sound;
 
-    jet = actor->state;
+    jet = actor->head.userData;
     if (actor->head.count != 0) {
         sound = jet->sound;
         if (sound != 0) {
@@ -1741,7 +1737,7 @@ void flamethrower_scatterParticles(CharacterFlamethrowerActor *actor, Vec3f *end
     f32 cosB;
     f32 rad;
 
-    jet = actor->state;
+    jet = actor->head.userData;
     preset = &gJetScatterPresets[jet->scatterPreset];
     spawn.flags = 1;
     motion.texture = 0xA;
@@ -1800,7 +1796,7 @@ void flamethrower_emitSprites(CharacterFlamethrowerActor *actor, Vec3f *end) {
     const JetSpritePreset *preset;
     CharacterFlamethrowerJet *jet;
 
-    jet = actor->state;
+    jet = actor->head.userData;
     preset = &gJetSpritePresets[jet->spritePreset];
     packet.x = actor->head.tmpl.pos.x;
     packet.y = actor->head.tmpl.pos.y;
@@ -1849,7 +1845,7 @@ void flamethrower_emitSprites(CharacterFlamethrowerActor *actor, Vec3f *end) {
 void flamethrower_stopJet(CharacterFlamethrowerActor *actor) {
     CharacterFlamethrowerJet *jet;
 
-    jet = actor->state;
+    jet = actor->head.userData;
     actor->head.updateKind2 = 0;
     actor->head.tmpl.flags &= ~2;
     jet->flags |= 1;
@@ -1866,7 +1862,7 @@ void flamethrower_activateJetZone(CharacterFlamethrowerActor *actor) {
     s32 i;
     s32 found;
 
-    jet = actor->state;
+    jet = actor->head.userData;
     owner = jet->owner;
     i = 0;
     found = FALSE;
@@ -1890,7 +1886,7 @@ void flamethrower_deactivateJetZone(CharacterFlamethrowerActor *actor) {
     s32 i;
     s32 found;
 
-    jet = actor->state;
+    jet = actor->head.userData;
     owner = jet->owner;
     i = 0;
     found = FALSE;
@@ -2010,7 +2006,7 @@ CharacterFlamethrowerActor *flamethrower_spawnFlame(s32 extraSize, CharacterFlam
         result = effect_newEffectObj(&spawn, extraSize + 0x158, sizeof(FlamePoint), 0xC,
                                0xC, 0xC, 0, 0, 0, fxOwner, fxList);
         if (result != NULL) {
-            state = result->state;
+            state = result->head.userData;
             memcpy(state, &initial, sizeof(CharacterFlamethrowerFlame));
             if (initial.seed.soundFn != -1) {
                 state->sound = gFlameSoundStartProcs[initial.seed.soundFn]();
@@ -2038,20 +2034,20 @@ void flamethrower_stopFlames(Actor *owner) {
     if (owner != NULL) {
         ref.actor = owner;
         ref.uniqueId = owner->unique_id;
-        effect_sendEventToEffectObjs((s32)&ref, 0x26);
+        effect_sendEventToEffectObjs((s32)&ref, MSG_26);
     }
 }
 
 
 /* Message handler: dies when its owner is killed (0, 2, 0x26); follows an owner swap (0x2D). */
 void flamethrower_onFlameMessage(CharacterFlamethrowerActor *actor, ActorMsg *msg, u8 kind) {
-    ActorRef *ref = actor->state;
+    ActorRef *ref = actor->head.userData;
 
-    if (kind == 0 || kind == 2 || kind == 0x26) {
+    if (kind == MSG_00 || kind == MSG_02 || kind == MSG_26) {
         if (msg->ref.actor == ref->actor || msg->ref.uniqueId == ref->uniqueId) {
             effect_destroyObject(&actor->head.header);
         }
-    } else if (kind == 0x2D) {
+    } else if (kind == MSG_2D) {
         if (ref->actor == msg->swap.actorA) {
             ref->actor = msg->swap.actorB;
             ref->uniqueId = msg->swap.idB;
@@ -2081,7 +2077,7 @@ void flamethrower_releaseFlame(CharacterFlamethrowerActor *actor) {
     CharacterFlamethrowerFlame *flame;
     LightEffect *light;
 
-    flame = actor->state;
+    flame = actor->head.userData;
     if (flame->seed.soundStopFn != -1) {
         gFlameSoundStopProcs[flame->seed.soundStopFn](actor);
     }
@@ -2102,8 +2098,8 @@ s32 flamethrower_updateFlame(CharacterFlamethrowerActor *actor) {
     FlamePoint *points;
     s32 i;
 
-    flame = actor->state;
-    points = actor->points;
+    flame = actor->head.userData;
+    points = actor->head.items;
     flame->flags &= ~0x10;
     if (actor->head.count < 2) {
         if (actor->head.tmpl.flags & 8) {
@@ -2167,8 +2163,8 @@ s32 flamethrower_emitFlame(CharacterFlamethrowerActor *actor) {
     Vec3f pos2;
     Vec3f pos3;
 
-    flame = actor->state;
-    points = actor->points;
+    flame = actor->head.userData;
+    points = actor->head.items;
     obj = flame->seed.owner;
     if (obj->type == ACTOR_TYPE_NONE || obj->unique_id != flame->seed.ownerId) {
         return 0;
@@ -2438,8 +2434,8 @@ s32 flamethrower_shapeFlame(CharacterFlamethrowerActor *actor) {
     FlamePoint *points;
     f32 maxLen;
 
-    flame = actor->state;
-    points = actor->points;
+    flame = actor->head.userData;
+    points = actor->head.items;
     maxLen = flame->seed.maxLength;
     if ((flame->flags & 4) && actor->head.count >= 2) {
         Actor *obj;
@@ -2755,8 +2751,8 @@ Gfx *flamethrower_drawFlame(CharacterFlamethrowerActor *actor, Gfx *gfx, s16 vie
     if (actor->head.count < 2) {
         return gfx;
     }
-    state = actor->state;
-    points = actor->points;
+    state = actor->head.userData;
+    points = actor->head.items;
     if ((state->flags & 0x20) && (gIsMultiplayer == 0) && (state->flags & 0x10)) {
         return gfx;
     }
@@ -2787,7 +2783,7 @@ Gfx *flamethrower_drawFlame(CharacterFlamethrowerActor *actor, Gfx *gfx, s16 vie
             return gfx;
         }
     }
-    particle_getViewBuffer(actor->buffers, view, (actor->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx_t), &vtx, NULL);
+    particle_getViewBuffer(actor->head.buffers, view, (actor->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx_t), &vtx, NULL);
     if (vtx == NULL) {
         return gfx;
     }
@@ -2957,7 +2953,7 @@ void flamethrower_activateFlameZone(CharacterFlamethrowerActor *actor) {
     s32 i;
     s32 found;
 
-    flame = actor->state;
+    flame = actor->head.userData;
     owner = flame->seed.owner;
     i = 0;
     found = FALSE;
@@ -2981,7 +2977,7 @@ void flamethrower_deactivateFlameZone(CharacterFlamethrowerActor *actor) {
     s32 i;
     s32 found;
 
-    flame = actor->state;
+    flame = actor->head.userData;
     owner = flame->seed.owner;
     i = 0;
     found = FALSE;
@@ -3009,8 +3005,8 @@ void flamethrower_moveFlameSound(CharacterFlamethrowerActor *actor) {
     CharacterFlamethrowerFlame *flame;
     u16 sound;
 
-    flame = actor->state;
-    points = actor->points;
+    flame = actor->head.userData;
+    points = actor->head.items;
     if (actor->head.count != 0) {
         sound = flame->sound;
         if (sound != 0) {
@@ -3022,7 +3018,7 @@ void flamethrower_moveFlameSound(CharacterFlamethrowerActor *actor) {
 
 /* Flame sound-stop callback (gFlameSoundStopProcs). */
 void flamethrower_stopFlameSound(CharacterFlamethrowerActor *actor) {
-    CharacterFlamethrowerFlame *flame = actor->state;
+    CharacterFlamethrowerFlame *flame = actor->head.userData;
     u16 sound = flame->sound;
     if (sound != 0) {
         sound_stop(sound);
@@ -3083,7 +3079,7 @@ void flamethrower_freeFlameLight(LightEffect *light) {
 
 /* Clears the flame's pointer to this light. */
 void flamethrower_detachFlameLight(LightEffect *light) {
-    CharacterFlamethrowerFlame *flame = ((FlameLightData *)&light->data)->flame->state;
+    CharacterFlamethrowerFlame *flame = ((FlameLightData *)&light->data)->flame->head.userData;
 
     flame->light = NULL;
 }
@@ -3232,7 +3228,7 @@ typedef struct CharacterFlamethrowerFlameEx {
 
 /* Flame update callback (gFlameUpdateProcs): keeps the flame only while its owner's animseq is one of aliveState. */
 s32 flamethrower_checkOwnerAlive(CharacterFlamethrowerActor *actor) {
-    CharacterFlamethrowerFlameEx *state = actor->state;
+    CharacterFlamethrowerFlameEx *state = actor->head.userData;
     Actor *owner = state->flame.seed.owner;
     u16 v = owner->animseq.uh;
 
@@ -3368,7 +3364,7 @@ void flamethrower_spawnControllerFlame(FlamethrowerController *ctrl) {
     setup.emit.fadeRate = 11;
     flame = flamethrower_spawnFlame(sizeof(ctrl->aliveState), &setup, ctrl->base.header.owner, ctrl->base.header.kind);
     if (flame != NULL) {
-        state = flame->state;
+        state = flame->head.userData;
         memcpy(&state->aliveState, ctrl->aliveState, sizeof(ctrl->aliveState));
     }
 }
@@ -3397,8 +3393,8 @@ void flamethrower_attackAlongFlame(CharacterFlamethrowerActor *actor, f32 fracti
     Actor *owner;
     Vec3f *previous;
 
-    state = actor->state;
-    points = actor->points;
+    state = actor->head.userData;
+    points = actor->head.items;
     previous = &actor->head.tmpl.pos;
     if (actor->head.count >= 2) {
         f32 interpolated_z; // matching: z goes through this local (other functions' code moves without it)

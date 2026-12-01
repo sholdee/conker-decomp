@@ -123,7 +123,7 @@ void particle_broadcastToActorEmitters(s32 event, u8 eventType) {
 /* Message handler of the actor emitter process (type 0x21): message 0x49 names an actor; the emitter dies with it. */
 void particle_onActorEmitterMsg(ActorEmitterProcess *self, ActorRef *other, u8 eventType) {
     effect_handleOwnerActorEvent((s32)other, eventType, &self->params.owner, &self->params.ownerId, self);
-    if (eventType == 0x49) {
+    if (eventType == MSG_49) {
         Actor *selfActor = self->params.owner;
         Actor *otherActor = other->actor;
         u8 selfTag = self->params.ownerId;
@@ -640,7 +640,7 @@ void effect_handleAnchorLightEvent(BoundEffect *effect, ActorRef *msg, u8 type) 
     u8 actorId;
     u8 msgActorId;
 
-    if (type == 0) {
+    if (type == MSG_00) {
         actor = effect->ref.actor;
         msgActor = msg->actor;
         actorId = effect->ref.uniqueId;
@@ -685,5 +685,5 @@ void particle_sendActorGoneToEmitters(Actor *actor) {
 
     event.actor = actor;
     event.uniqueId = actor->unique_id;
-    effect_sendEventToType(0x3E, (s32)&event, 0x2A);
+    effect_sendEventToType(OBJ_TYPE_3E, (s32)&event, MSG_2A);
 }

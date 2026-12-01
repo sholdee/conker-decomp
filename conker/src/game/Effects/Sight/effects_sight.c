@@ -92,10 +92,10 @@ void sight_resetPlayerEffects(Camera *player) {
     Camera *msg;
 
     msg = player;
-    colourfb_broadcastMessage((s32)&msg, 0x21, (s32)player);
-    sprite_sendEventToScreenSprites((s32)&msg, 0x21);
-    screen_sendTintMessage((s32)&msg, 0x21);
-    effect_sendEventToTimedEffects((s32)&msg, 0x21);
+    colourfb_broadcastMessage((s32)&msg, MSG_21, (s32)player);
+    sprite_sendEventToScreenSprites((s32)&msg, MSG_21);
+    screen_sendTintMessage((s32)&msg, MSG_21);
+    effect_sendEventToTimedEffects((s32)&msg, MSG_21);
     D_8008CD00 = 0;
 }
 
@@ -322,14 +322,14 @@ void sight_handleSpriteMessage(SightSprite *sprite, void **msg, u8 msgId) {
     void (*handler)(SightSprite *, void *, u8);
     Actor *actor;
 
-    if (msgId == 0x21) {
+    if (msgId == MSG_21) {
         if (sprite->payload.player == *msg) {
             effect_destroyObject(&sprite->header);
         // matching: an empty labelled statement keeps IDO from merging this branch's exit
         label:
             ;
         }
-    } else if (msgId == 0) {
+    } else if (msgId == MSG_00) {
         actor = *msg;
         if (actor->CameraPtr == sprite->payload.player) {
             effect_destroyObject(&sprite->header);
@@ -572,11 +572,11 @@ void sight_drawLens(SightLensObject *obj, u16 *framebuffer) {
 void sight_handleLensMessage(SightLensObject *obj, void **msg, u8 msgId) {
     Actor *actor;
 
-    if (msgId == 0x21) {
+    if (msgId == MSG_21) {
         if (obj->lens.player == *msg) {
             effect_destroyObject(&obj->header);
         }
-    } else if (msgId == 0) {
+    } else if (msgId == MSG_00) {
         actor = *msg;
         if (actor->CameraPtr == obj->lens.player) {
             effect_destroyObject(&obj->header);
@@ -683,7 +683,7 @@ void sight_handlePanelMessage(SightSprite *sprite, void *msg, u8 msgId) {
     SightSpritePayload *payload = &sprite->payload;
     SightPanelMsg *panel = msg;
 
-    if (msgId == 0x37) {
+    if (msgId == MSG_37) {
         if (payload->side == panel->side) {
             if (payload->player == panel->player) {
                 payload->bouncePhase = 0.0f;
@@ -740,11 +740,11 @@ s32 sight_updateSidePanel(SightSprite *sprite) {
 void sight_handleTintMessage(SightOwnedEffect *effect, void **msg, u8 msgId) {
     Actor *actor;
 
-    if (msgId == 0x21) {
+    if (msgId == MSG_21) {
         if (effect->player == *msg) {
             effect_destroyObject(&effect->tint.header);
         }
-    } else if (msgId == 0) {
+    } else if (msgId == MSG_00) {
         actor = *msg;
         if (actor->CameraPtr == effect->player) {
             effect_destroyObject(&effect->tint.header);
@@ -826,7 +826,7 @@ void sight_flashSprites(Camera *player) {
     Camera *msg;
 
     msg = player;
-    sprite_sendEventToScreenSprites((s32)&msg, 0x46);
+    sprite_sendEventToScreenSprites((s32)&msg, MSG_46);
 }
 
 /* Message 0x46 handler: starts the 35-frame colour flash. */
@@ -836,7 +836,7 @@ void sight_startSpriteFlash(SightSprite *sprite, void *msg, u8 msgId) {
 
     payload = &sprite->payload;
     // matching: reading payload->player as *(s32 *)payload keeps IDO's load order
-    if ((msgId == 0x46) && (*player == *(s32 *)payload)) {
+    if ((msgId == MSG_46) && (*player == *(s32 *)payload)) {
         payload->flags |= 2;
         payload->flashTimer = 35.0f;
         sprite->desc.color1.red = (u32)payload->flashColor.r;

@@ -621,7 +621,7 @@ void weapon_getBulletMuzzlePos(Actor *obj, Vec3f *pos) {
 /* Event handler: event 0x2D hands the bullet's ownership between the two objects in pair. */
 void weapon_onBulletPairEvent(Bullet *bullet, Actor **pair, u8 event) {
     BulletState *state = &bullet->state;
-    if (event == 0x2D) {
+    if (event == MSG_2D) {
         // matching: the indexed form state[0] keeps IDO's compare operands in source order
         if (pair[0] == state[0].owner) {
             state->owner = pair[1];

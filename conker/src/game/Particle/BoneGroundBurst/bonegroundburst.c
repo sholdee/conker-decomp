@@ -5,6 +5,7 @@
 #include "conker/game.h"
 #include "conker/particle.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* One entry of the gBoneGroundBurstDefs table: where on the owner's skeleton particle_spawnBoneGroundBurst spawns, and its random ranges. */
 typedef struct {
@@ -283,7 +284,11 @@ s32 particle_spawnYawTumbler(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 orig
     spawn.scale.x = 1.0f;
     spawn.scale.y = 1.0f;
     spawn.scale.z = 1.0f;
+#if VERSION >= VERSION_US
     spawn.flags = 0x29E8;
+#else
+    spawn.flags = 0x2BE8;
+#endif
     spawn.rot.x = 0.0f;
     spawn.rot.y = 0.0f;
     spawn.rot.z = 0.0f;

@@ -149,7 +149,7 @@ Gfx *particle_emptySpinDebrisDrawHook(Gfx *gfx) {
 /* Draw callback: culls the particle against view `view` (types 0xC and 0x59 are never culled), then emits its
  * texture, matrix, primitive alpha and render mode, and the shared particle display list gSpinDebrisDl. */
 Gfx *particle_drawSpinDebris(Gfx *gfx, SpinDebrisParticle *particle, s16 view) {
-    if (particle->header.type != 0xC && particle->header.type != 0x59 &&
+    if (particle->header.type != OBJ_TYPE_0C && particle->header.type != OBJ_TYPE_59 &&
         prop_isOutsideFrustum(gViewMatrices[view], particle->x, particle->y, particle->z, gDefaultNear, gDefaultFar,
                       gFrustumSlopeX, gFrustumSlopeY, NULL, NULL) != 0) {
         if (particle->header.type == 8 && (particle->viewFlags & (1 << view))) {
@@ -266,7 +266,7 @@ void particle_updateGroundChunk(SpinDebrisParticle *particle) {
 /* Begin-draw hook: forgets the cached primitive alpha so the first particle drawn sets it again. */
 Gfx *particle_beginSpinDebrisDraw(Gfx *gfx, s32 type, s32 list, s32 view) {
     gDebrisPrimAlpha = -1;
-    if ((type == 0xC) || (type == 0x59)) {
+    if ((type == OBJ_TYPE_0C) || (type == OBJ_TYPE_59)) {
         gfx = particle_emptySpinDebrisDrawHook(gfx);
     }
     return gfx;

@@ -5,6 +5,7 @@
 #include "conker/particle.h"
 #include "conker/sound.h"
 #include "conker/zone.h"
+#include "version.h"
 
 
 /* Actor id 0x20 with a ob_matrix_ptr model: spawns one 0x29E9 particle near it with the actor as owner. */
@@ -29,7 +30,11 @@ s32 effect_spawnCheeseParticle(Actor *actor) {
         offsetX = actor->speed * sine * 0.5f;
         offsetZ = actor->speed * cosine * 0.5f;
         particle.model = 1;
+#if VERSION >= VERSION_US
         particle.flags = 0x29E9;
+#else
+        particle.flags = 0x2BE9;
+#endif
         particle.variant = 0;
         particle.zone = 0;
         particle.alpha = 0xFF;
@@ -151,7 +156,11 @@ s32 effect_spawnCheeseBreakUp(Actor *actor) {
         effect_spawnQuadFx(&request, 0xFF, 0);
         particle.model = 1;
         particle.lifetime = 0x78;
+#if VERSION >= VERSION_US
         particle.flags = 0x29E9;
+#else
+        particle.flags = 0x2BE9;
+#endif
         particle.variant = 0;
         particle.zone = 0;
         particle.alpha = 0xFF;
@@ -252,7 +261,11 @@ s32 effect_spawnCheeseBreakUp(Actor *actor) {
         particle.rot.x = actor->vtilt;
         particle.rot.y = actor->theta;
         particle.rot.z = actor->lean_angle;
+#if VERSION >= VERSION_US
         particle.flags = 0x39E8;
+#else
+        particle.flags = 0x3BE8;
+#endif
         particle.scale.x = 1.0f;
         particle.scale.y = 1.0f;
         particle.scale.z = 1.0f;
@@ -327,7 +340,11 @@ s32 effect_spawnCheeseFallBreakUp(Actor *actor) {
         width = actor->bodyRadius;
         count = (math_random() & 3) + 6;
         particle.model = 1;
+#if VERSION >= VERSION_US
         particle.flags = 0x29E9;
+#else
+        particle.flags = 0x2BE9;
+#endif
         particle.variant = 0;
         particle.zone = 0;
         particle.alpha = 0xFF;
@@ -436,7 +453,11 @@ s32 effect_spawnCheeseFallBreakUp(Actor *actor) {
             particle.rot.x = actor->vtilt;
             particle.rot.y = actor->theta;
             particle.rot.z = actor->lean_angle;
+#if VERSION >= VERSION_US
             particle.flags = 0x39E8;
+#else
+            particle.flags = 0x3BE8;
+#endif
             particle.scale.x = 1.0f;
             particle.scale.y = 1.0f;
             particle.scale.z = 1.0f;
@@ -510,7 +531,11 @@ s32 effect_throwCheeseParticle(Actor *actor) {
         count = math_random() & 1;
         particle.model = 1;
         particle.lifetime = 0x96;
+#if VERSION >= VERSION_US
         particle.flags = 0x29E9;
+#else
+        particle.flags = 0x2BE9;
+#endif
         particle.variant = 0;
         particle.zone = 0;
         particle.alpha = 0xFF;

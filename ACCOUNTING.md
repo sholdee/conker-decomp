@@ -341,7 +341,7 @@ How to run each check for EU (after the EU build of AGENTS.md, "Versions"):
 | IDO warnings | `python3 tools/warncheck.py eu.log tools/warnings_max.eu.txt --us-log us.log` (inner build logs) |
 | Shared objects stay shared | `python3 tools/listcheck.py <master's conker/> conker` |
 | Matching devices, asset ids | `tools/devicecheck.py` and `tools/assetids.py --check` cover all versions at once |
-| Relocation | `tools/shifttest/shift_test.sh --version eu --levels` (`tools/linkcheck.py` is US only) |
+| Relocation | `python3 tools/linkcheck.py conker --version eu` and `tools/shifttest/shift_test.sh --version eu --levels` |
 
 ## Other ROM contents (not CPU code)
 

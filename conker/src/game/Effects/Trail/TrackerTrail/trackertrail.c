@@ -26,8 +26,8 @@ s32 trail_sampleTrackerTrail(TrackerTrail *actor) {
     TrackerEffect *owner;
     TrackerData *motion;
 
-    state = actor->state;
-    points = actor->points;
+    state = actor->head.userData;
+    points = actor->head.items;
     owner = state->owner;
     motion = &owner->data;
     if (gFrameTicks > 0) {
@@ -148,8 +148,8 @@ s32 trail_shapeTrackerTrail(TrackerTrail *actor) {
     f32 olderY;
     f32 olderZ;
 
-    state = actor->state;
-    points = actor->points;
+    state = actor->head.userData;
+    points = actor->head.items;
     if (state->owner != NULL) {
         Actor *object = state->owner->data.owner;
 
@@ -250,9 +250,9 @@ Gfx *trail_drawTrackerTrail(TrackerTrail *actor, Gfx *gfx, s16 view) {
     if (actor->head.count < 2) {
         return gfx;
     }
-    state = actor->state;
-    points = actor->points;
-    particle_getViewBuffer(actor->buffers, view, (actor->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
+    state = actor->head.userData;
+    points = actor->head.items;
+    particle_getViewBuffer(actor->head.buffers, view, (actor->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
     if (vtx == NULL) {
         return gfx;
     }
@@ -344,7 +344,7 @@ void trail_detachTrackerTrail(TrackerTrail *actor) {
     TrackerTrailData *state;
     TrackerEffect *owner;
 
-    state = actor->state;
+    state = actor->head.userData;
     owner = state->owner;
     if (owner != NULL) {
         owner->data.trail = NULL;

@@ -131,7 +131,7 @@ void trail_updateSprayEmitter(SprayEmitter *emitter) {
             trail = trail_createMotionTrail(&spawn, &motion, 8, 1, (emitter->flags & 1) ? 10 : 0, 0, 0, 0, 0, 0, 0, &render, 0,
                                   emitter->link.owner, emitter->link.kind);
             if (trail != NULL) {
-                params = trail->params;
+                params = trail->head.userData;
                 memcpy(&params->floorY, &floorY, sizeof(floorY));
             }
             emitter->pending -= 1.0f;
@@ -142,8 +142,8 @@ void trail_updateSprayEmitter(SprayEmitter *emitter) {
 /* Spray trail handler: once the oldest point falls below the floor, maybe splashes there, then ends the trail. */
 s32 trail_landSprayTrail(SprayTrail *trail) {
     f64 chance;
-    SprayTrailParams *params = trail->params;
-    MotionTrailPoint *points = trail->points;
+    SprayTrailParams *params = trail->head.userData;
+    MotionTrailPoint *points = trail->head.items;
     Vec3f splashPos;
 
     if (points[trail->head.start].pos.y < params->floorY) {

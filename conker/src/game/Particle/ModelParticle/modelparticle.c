@@ -590,10 +590,10 @@ void particle_onModelParticleEvent(ModelParticle *particle, void *data, u8 event
     ParticleEventFn handler;
     Actor *obj;
 
-    if (event == 0x1B && particle->model == 0x22) {
+    if (event == MSG_1B && particle->model == 0x22) {
         light_startLampSwing((LampParticle *)particle);
     }
-    if (event == 0x2D) {
+    if (event == MSG_2D) {
         ActorSwapMsg *swap = data;
 
         obj = swap->actorA;
@@ -604,7 +604,7 @@ void particle_onModelParticleEvent(ModelParticle *particle, void *data, u8 event
             particle->owner = obj;
             particle->ownerId = swap->idA;
         }
-    } else if (event == 0) {
+    } else if (event == MSG_00) {
         ActorRef *removed = data;
 
         obj = removed->actor;
@@ -794,7 +794,7 @@ s32 particle_floorSettleGorePiece(ModelParticle *particle, f32 x, f32 y, f32 z, 
 void particle_onOwnerGone(ModelParticle *particle, ActorRef *data, u8 event) {
     Actor *obj;
 
-    if (event == 0) {
+    if (event == MSG_00) {
         obj = data->actor;
         if (obj == particle->owner || particle->ownerId == data->uniqueId) {
             effect_destroyObject(&particle->header);

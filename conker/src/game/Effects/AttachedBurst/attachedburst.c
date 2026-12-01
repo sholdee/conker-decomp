@@ -222,7 +222,7 @@ void effect_growBillboard(BillboardParticle *p) {
 /* Motion trail update (gMotionTrailUpdateProcs[2]): sets the alpha to 8 per unit of the trail's life, capped at 255.
  * Always returns 1. */
 s32 effect_fadeAttachedBurstTrailByLife(MotionTrail *trail) {
-    TrailParams *params = trail->params;
+    TrailParams *params = trail->head.userData;
     s32 value = trail->head.tmpl.life * 8;
 
     if (value > 255) {
@@ -248,7 +248,7 @@ s32 effect_fadeQuadSpriteByLife(QuadSprite *sprite) {
 void effect_attachedEffectMessage(AttachedEffect *effect, ActorMsg *msg, u8 type) {
     OwnerLink *link = &effect->link;
 
-    if (type == 0x2D) {
+    if (type == MSG_2D) {
         if (link->owner == msg->swap.actorA) {
             link->owner = msg->swap.actorB;
             link->ownerId = msg->swap.idB;
@@ -258,7 +258,7 @@ void effect_attachedEffectMessage(AttachedEffect *effect, ActorMsg *msg, u8 type
             dst->owner = msg->swap.actorA;
             dst->ownerId = msg->swap.idA;
         }
-    } else if (type == 0) {
+    } else if (type == MSG_00) {
         Actor *obj = msg->ref.actor;
 
         if (obj == link->owner || msg->ref.uniqueId == link->ownerId) {

@@ -5,6 +5,7 @@
 #include "conker/game.h"
 #include "conker/particle.h"
 #include "conker/view.h"
+#include "version.h"
 
 struct Queue *gGroundDecalQueue = NULL; /* ground decals (effect_spawnJointStepEffects); game/View/ViewOrtho/viewortho.c makes it at level setup */
 
@@ -199,7 +200,11 @@ s32 effect_spawnJointPiece(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 origin
     cosYaw = math_cosBinAngleMasked(yaw - 0x40);
     sinYaw = math_cosBinAngleMasked(yaw);
 
+#if VERSION >= VERSION_US
     piece.flags = 0x9E8;
+#else
+    piece.flags = 0xBE8;
+#endif
     piece.rot.x = 0.0f;
     piece.rot.y = 0.0f;
     piece.rot.z = 0.0f;

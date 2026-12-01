@@ -11,18 +11,17 @@ ROM and no build are needed. Writes into OUTDIR:
                          area, coloured by how it matches (C or hand-written asm), with the naming figures
   versions-light.svg,    one row per version (US, EU, debug, ECTS): code matched, data in source and whether
   versions-dark.svg      it is linked, each figure as a bar; for GitHub's light and dark themes
-  badge-*.svg            code matched (badge-matched.svg for US, badge-matched-<v>.svg for each other
-                         version with a split), fully linked, functions named, fields named, data symbols
-                         named, data in source, and Conker Explorer's identified share (when coverage.json
-                         exists)
+  badge-*.svg            US figures: code matched, fully linked, functions named, fields named, symbols
+                         named (data symbols), data in source, and Conker Explorer's identified share (when
+                         coverage.json exists)
 `--linked` comes from the caller (CI runs it only after the gate, whose linkcheck passed).
 
 progress.json also has a "versions" entry: for each other version with a split (conker/conker.<v>.yaml),
 the code bytes that are shared C or hasm and the bytes that are still that ROM's asm (an object or a
 function in conker/unmatched.<v>.txt, or code that no US object has), and its data figures by the US
 method, in which the data of a listed object (OBJECT or OBJECT:.data) counts as asm (data_unmatched_bytes),
-from the committed yaml and list. The versions table and the code-matched badges cover every version; the
-treemap and the other badges are US only.
+from the committed yaml and list. The versions table covers every version; the treemap and the badges are
+US only.
 """
 import argparse
 import json
@@ -503,13 +502,14 @@ def treemap(files, fig, syms):
 # ---------------------------------------------------------------- versions table
 # The rows of the versions table: (key in progress.json's "versions", label). US has the top-level figures.
 VERSION_ROWS = (("us", "US"), ("eu", "EU"), ("debug", "Debug (Oct 2000)"), ("ects", "ECTS (Aug 2000)"))
-# The versions whose emulator shift test passes (tools/shifttest/shift_test.sh --version us|eu; ACCOUNTING.md,
-# "EU"). The test is run by hand, not in CI: this is the recorded result.
-SHIFT_TEST_PASSES = ("us", "eu")
+# The versions whose emulator shift test passes (tools/shifttest/shift_test.sh --version us|eu|debug --levels;
+# ACCOUNTING.md, "EU"). The test is run by hand, not in CI: this is the recorded result.
+SHIFT_TEST_PASSES = ("us", "eu", "debug")
 # Colour rule. A version that is still being decompiled (its code or data is still partly its ROM's asm, as
 # conker/unmatched.<v>.txt lists it: the debug prototype now, ECTS once it has a split) is in progress: its
-# code-matched badge and its bars in the table are violet whatever the percentage, because a low figure there
-# is expected, not a failure. The other versions (US, EU) use pct_colour for the badge and green bars.
+# bars in the table are violet whatever the percentage, because a low figure there is expected, not a
+# failure. The other versions (US, EU) have green bars. The code-matched badge (US) uses pct_colour, or
+# violet by the same rule.
 IN_PROGRESS = "#8250df"   # violet: not the treemap's C green or hand-written-asm blue
 # Ink, muted ink, rules, bar track, bar fill and in-progress bar fill, for GitHub's light (#ffffff) and dark
 # (#0d1117) themes. The dark fills are the treemap's C green and a violet; the light ones are darker steps of
@@ -536,7 +536,7 @@ def has_split(ver):
 
 
 def version_rows(fig):
-    """[(ver, label, code, data, linked, in_progress)] for the versions table and the badges, each version
+    """[(ver, label, code, data, linked, in_progress)] for the versions table and the US code badge, each version
     from its own figures (US: the top level, the others: fig["versions"][ver]). code and data are (n, d), or
     None for a version without a split; linked is (yes, text). A version with a split but no figures, or a
     figure that disagrees with progress.json's percentage, is an error."""
@@ -561,10 +561,15 @@ def version_rows(fig):
                                           ("data", data, "data_in_source_pct", 1 if ver == "us" else 2)):
             if round(100 * n / d, places) != v[key]:
                 raise SystemExit(f"progress.py: {ver} {name}: {n}/{d} does not give {key} = {v[key]}")
-        if not fig["linked"] or busy:
+        # A version in progress builds part of its code and data from its ROM's asm: it is linked once that asm
+        # names symbols where the ROM holds addresses, which the recorded shift test shows (its linkcheck gates
+        # every change after that).
+        if not fig["linked"]:
             linked = (False, "Not linked yet")
         elif ver in SHIFT_TEST_PASSES:
             linked = (True, "Linked, shift test passes")
+        elif busy:
+            linked = (False, "Not linked yet")
         else:
             linked = (True, "Linked")
         rows.append((ver, label, code, data, linked, busy))
@@ -686,12 +691,9 @@ def main():
     rows = version_rows(fig)
     for theme in THEMES:
         (out / f"versions-{theme}.svg").write_text(versions_table(rows, theme))
-    for ver, label, code, _data, _linked, busy in rows:
-        if code is None:
-            continue
-        name = "badge-matched.svg" if ver == "us" else f"badge-matched-{ver}.svg"
-        (out / name).write_text(badge(f"code matched ({ver if ver == 'debug' else label})", pct_text(*code),
-                                      IN_PROGRESS if busy else pct_colour(100 * code[0] / code[1])))
+    _ver, _label, code, _data, _linked, busy = next(r for r in rows if r[0] == "us")
+    (out / "badge-matched.svg").write_text(badge("code matched", pct_text(*code),
+                                                 IN_PROGRESS if busy else pct_colour(100 * code[0] / code[1])))
     (out / "badge-linked.svg").write_text(badge("fully linked", "yes" if fig["linked"] else "no",
                                                 "#3fb950" if fig["linked"] else "#e5534b"))
     n = fig["named_pct"]
@@ -699,12 +701,11 @@ def main():
     n = fig["fields_named_pct"]
     (out / "badge-fields.svg").write_text(badge("fields named", f"{n:g}%", pct_colour(n)))
     n = fig["data_named_pct"]
-    (out / "badge-datasyms.svg").write_text(badge("data symbols named", f"{n:g}%", pct_colour(n)))
+    (out / "badge-datasyms.svg").write_text(badge("symbols named", f"{n:g}%", pct_colour(n)))
     d = fig["data_in_source_pct"]
     (out / "badge-data.svg").write_text(badge("data in source (excl. assets)", f"{d:g}%", pct_colour(d)))
     if explorer is not None:
-        (out / "badge-explorer.svg").write_text(badge("ROM identified", f"{explorer:g}% (US)",
-                                                      pct_colour(explorer)))
+        (out / "badge-explorer.svg").write_text(badge("ROM identified", f"{explorer:g}%", pct_colour(explorer)))
     print(json.dumps({k: fig[k] for k in ("matched_pct", "named_pct", "fields_named_pct", "data_named_pct",
                                           "data_in_source_pct", "linked")}))
 

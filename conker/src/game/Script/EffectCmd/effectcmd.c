@@ -139,7 +139,7 @@ s32 script_startEffect(s32 cmdId, ScriptCmd *cmd) {
             break;
         case 16:
             music_postEvent(16, 0);
-            light_sendEvent(22, 31, 0);
+            light_sendEvent(22, MSG_1F, 0);
             break;
         case 0:
             obj = actor_findOnPath(CMD_OBJECT_ID(cmd->arg));
@@ -200,8 +200,8 @@ s32 script_startEffect(s32 cmdId, ScriptCmd *cmd) {
             screen_spawnOverlay(cmd->arg.h.lo);
             break;
         case 22:
-            light_sendEvent(35, 39, 0);
-            light_sendEvent(36, 39, 0);
+            light_sendEvent(35, MSG_27, 0);
+            light_sendEvent(36, MSG_27, 0);
             break;
         case 23:
             light_createObjectPulse(cmd->arg.b.lo, 0xFF, 1);
@@ -228,7 +228,7 @@ s32 script_endEffect(s32 cmdId, ScriptCmd *cmd) {
             effect_jumpStagesToEnd(cmd->arg.b.lo);
             break;
         case 38:
-            light_sendEvent(41, 24, 0);
+            light_sendEvent(41, STREAM_EVENT_STOP, 0);
             break;
         case 36:
             obj = actor_findOnPath(CMD_OBJECT_ID(cmd->arg));
@@ -237,7 +237,7 @@ s32 script_endEffect(s32 cmdId, ScriptCmd *cmd) {
             }
             break;
         case 26:
-            light_sendEvent(38, 24, 0);
+            light_sendEvent(38, STREAM_EVENT_STOP, 0);
             break;
         case 18:
             trail_stopStream(cmd->arg.w);
@@ -267,11 +267,11 @@ s32 script_endEffect(s32 cmdId, ScriptCmd *cmd) {
             screen_fadeOutOverlays(cmd->arg.h.lo);
             break;
         case 21:
-            light_sendEvent(32, 24, 0);
+            light_sendEvent(32, STREAM_EVENT_STOP, 0);
             break;
         case 22:
-            light_sendEvent(35, 40, 0);
-            light_sendEvent(36, 40, 0);
+            light_sendEvent(35, MSG_28, 0);
+            light_sendEvent(36, MSG_28, 0);
             break;
     }
 }
@@ -287,9 +287,9 @@ s32 script_effectCommand(s32 cmdId, s32 phase, ScriptCmd *cmd) {
 
         case 50:
             if (phase == 2) {
-                particle_broadcastToQuadParticles(0, 83);
+                particle_broadcastToQuadParticles(0, MSG_53);
             } else if (phase == 3) {
-                particle_broadcastToQuadParticles(0, 84);
+                particle_broadcastToQuadParticles(0, MSG_54);
             }
             break;
         case 45:
@@ -308,14 +308,14 @@ s32 script_effectCommand(s32 cmdId, s32 phase, ScriptCmd *cmd) {
             if (phase == 5) {
                 u8 buf[8];
                 buf[0] = cmd->a[0].w;
-                particle_broadcastToQuadParticles((s32)buf, 54);
+                particle_broadcastToQuadParticles((s32)buf, MSG_SET_TINT);
             }
             // fallthrough
         case 30:
             if (phase == 2) {
                 u8 buf2[4];
                 buf2[0] = cmd->a[0].w;
-                effect_sendEventToTimedEffects((s32)buf2, 52);
+                effect_sendEventToTimedEffects((s32)buf2, MSG_34);
             }
             break;
         case 29:
@@ -326,7 +326,7 @@ s32 script_effectCommand(s32 cmdId, s32 phase, ScriptCmd *cmd) {
                 msg.r = cmd->a[2].w;
                 msg.g = cmd->a[3].w;
                 msg.b = cmd->a[4].w;
-                effect_sendEventToType(53, (s32)&msg, 51);
+                effect_sendEventToType(53, (s32)&msg, MSG_33);
             }
             break;
         case 28:
@@ -335,7 +335,7 @@ s32 script_effectCommand(s32 cmdId, s32 phase, ScriptCmd *cmd) {
                 if (idx < 0 || idx >= 3) {
                     return 1;
                 }
-                effect_sendEventToTimedEffects((s32)&gRaySpinnerSpinPresets[idx], 50);
+                effect_sendEventToTimedEffects((s32)&gRaySpinnerSpinPresets[idx], MSG_32);
             }
             break;
         case 11:

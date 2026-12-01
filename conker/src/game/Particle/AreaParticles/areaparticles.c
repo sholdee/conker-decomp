@@ -7,6 +7,7 @@
 #include "conker/particle.h"
 #include "conker/zone.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* The area effects of level_spawnZoneAreaEffect (game/Level/ZoneSpawn/zonespawn.c), indexed by the zone's data1. */
 const AreaEffectDef gAreaEffectDefs[6] = {
@@ -73,7 +74,11 @@ void particle_spawnAreaParticles(TriggerZone *region, f32 density) {
         part.scale.x = 1.0f;
         part.scale.y = 1.0f;
         part.scale.z = 1.0f;
+#if VERSION >= VERSION_US
         part.flags = 0x5D40;
+#else
+        part.flags = 0x5F40;
+#endif
         part.lifetime = 300;
         part.variant = 0;
         part.alpha = 0xFF;
@@ -330,7 +335,11 @@ void func_1500D3AC(TriggerZone *region, f32 density) {
         part.scale.x = 1.0f;
         part.scale.y = 1.0f;
         part.scale.z = 1.0f;
+#if VERSION >= VERSION_US
         part.flags = 0x4D40;
+#else
+        part.flags = 0x4F40;
+#endif
         part.lifetime = 300;
         part.variant = 0;
         part.alpha = 0xFF;
@@ -396,7 +405,11 @@ void func_1500D8C8(TriggerZone *region, f32 density) {
         part.scale.x = 1.0f;
         part.scale.y = 1.0f;
         part.scale.z = 1.0f;
+#if VERSION >= VERSION_US
         part.flags = 0x4D40;
+#else
+        part.flags = 0x4F40;
+#endif
         part.lifetime = 300;
         part.variant = 0;
         part.alpha = 0xFF;

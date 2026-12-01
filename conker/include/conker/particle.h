@@ -2943,11 +2943,7 @@ typedef struct {
 } SplashState;
 
 typedef struct {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 buffers[0x10];
-    /* 0x94 */ MotionTrailPoint *nodes;
-    /* 0x98 */ SplashState *state;
+    /* 0x00 */ EffectObjHead head; /* items: MotionTrailPoint, userData: SplashState */
 } Splash;
 
 /* Data of a particle_spawnSquash effect: squashes and stretches it on one phase. */

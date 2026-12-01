@@ -290,11 +290,11 @@ void effect_updateCharacterWatcher(CharacterWatcher *watcher) {
 void effect_characterWatcherMessage(void *self, ActorMsg *msg, u8 msgId) {
     CharacterWatcher *watcher = self;
 
-    if (msgId == 0) {
+    if (msgId == MSG_00) {
         if ((msg->ref.actor == watcher->character) || (msg->ref.uniqueId == watcher->characterId)) {
             effect_destroyObject(self);
         }
-    } else if (msgId == 0x2D) {
+    } else if (msgId == MSG_2D) {
         Actor *first = msg->swap.actorA;
 
         if (watcher->character == first) {
@@ -304,7 +304,7 @@ void effect_characterWatcherMessage(void *self, ActorMsg *msg, u8 msgId) {
             watcher->character = first;
             watcher->characterId = msg->swap.idA;
         }
-    } else if (msgId == 4) {
+    } else if (msgId == MSG_04) {
         if ((msg->ref.actor == watcher->character) || (msg->ref.uniqueId == watcher->characterId)) {
             trail_releaseSurfaceTrails(self);
         }

@@ -26,6 +26,7 @@ static TriggerZone *gContextTextZone; /* zone to disable once the text box close
 #include "conker/text.h"
 #include "conker/zone.h"
 #include "libc/string.h"
+#include "rombank.h"
 
 /* Byte-wide character in a text resource that separates two pages (see text_splitPages). */
 #define TEXT_PAGE_BREAK 0xBD
@@ -142,7 +143,7 @@ void text_openContextText(s32 arg0) {
     } else {
         withHeader = FALSE;
     }
-    gContextText = rom_loadPathTable(0, 0, 0, 3, 0x1A, gTextLanguage, gContextTextId);
+    gContextText = rom_loadPathTable(0, 0, 0, 3, ROM_BANK_1A, gTextLanguage, gContextTextId);
     if (gContextText != NULL) {
         gContextSoundNext = 0;
         gContextSounds = gContextText->sounds;
@@ -154,7 +155,7 @@ void text_openContextText(s32 arg0) {
             s32 soundCount;
             u32 headerSoundCount;
 
-            gContextHeaderText = rom_loadPathTable(0, 0, 0, 3, 0x1A, gTextLanguage, 0x43);
+            gContextHeaderText = rom_loadPathTable(0, 0, 0, 3, ROM_BANK_1A, gTextLanguage, 0x43);
             if (gContextText == NULL) { /* sic: tests the text, not the header just loaded */
                 return;
             }

@@ -21,6 +21,7 @@
 #define __N_LIBAUDIO__
 
 #include <PR/libaudio.h>
+#include "version.h"
 
 #ifdef _LANGUAGE_C_PLUS_PLUS
 extern "C" {
@@ -288,7 +289,9 @@ typedef struct {
     /* 0x7C */  ALSeqMarker        *loopStart;
     /* 0x80 */  ALSeqMarker        *loopEnd;
     /* 0x84 */  s32                 loopCount;      /* -1 = loop forever, 0 = no loop   */
-    /* 0x88 */  u8 pad88[0x4];
+#if VERSION >= VERSION_US
+    /* 0x88 */  u8 pad88[0x4];     /* N_ALCSPlayer.pausedDelta, which US added */
+#endif
     /* 0x8C */  u8 voiceLimit;     /* same bytes as N_ALCSPlayer.voiceLimit */
     /* 0x8D */  u8 voiceCount;
 } N_ALSeqPlayer;
@@ -322,8 +325,10 @@ typedef struct {
     /* 0x7C */  f32          fxMixOffset;     /* fxmix = ((chan fxmix & 0x7F) + fxMixOffset * 127) * fxMixScale */
     /* 0x80 */  f32          fxMixScale;      /* both set by event 25 (audio_setCspFxMix) */
     /* 0x84 */  struct OSMesgQueue_s *msgQueue; /* receives marker and note messages (audio_setCspMsgQueue) */
-    /* 0x88 */  s32          pausedDelta;     /* ticks to the next sequence event, saved on pause (state 3) */
-    /* 0x8C */  u8           voiceLimit;      /* Oct 2000 had these two at 0x88/0x89, before pausedDelta */
+#if VERSION >= VERSION_US
+    /* 0x88 */  s32          pausedDelta;     /* ticks to the next sequence event, saved on pause (state 3). US added it: debug's pause only sets state 3, and play reposts with __n_CSPPostNextSeqEvent */
+#endif
+    /* 0x8C */  u8           voiceLimit;      /* Oct 2000 (and its debugger) had these two at 0x88/0x89 */
     /* 0x8D */  u8           voiceCount;
 } N_ALCSPlayer;
 

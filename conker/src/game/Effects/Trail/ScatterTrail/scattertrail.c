@@ -21,19 +21,19 @@
 void trail_stopScatterTrailsAndEmitters(void) {
     u8 msg[4];
 
-    effect_sendEventToEffectObjs(0, 5);
+    effect_sendEventToEffectObjs(0, MSG_05);
     msg[0] = 0;
-    effect_sendEventToTimedEffects((s32)msg, 0x18);
+    effect_sendEventToTimedEffects((s32)msg, STREAM_EVENT_STOP);
     msg[0] = 2;
-    effect_sendEventToTimedEffects((s32)msg, 0x18);
+    effect_sendEventToTimedEffects((s32)msg, STREAM_EVENT_STOP);
     msg[0] = 4;
-    effect_sendEventToTimedEffects((s32)msg, 0x18);
+    effect_sendEventToTimedEffects((s32)msg, STREAM_EVENT_STOP);
     msg[0] = 1;
-    effect_sendEventToTimedEffects((s32)msg, 0x18);
+    effect_sendEventToTimedEffects((s32)msg, STREAM_EVENT_STOP);
     msg[0] = 3;
-    effect_sendEventToTimedEffects((s32)msg, 0x18);
+    effect_sendEventToTimedEffects((s32)msg, STREAM_EVENT_STOP);
     msg[0] = 5;
-    effect_sendEventToTimedEffects((s32)msg, 0x18);
+    effect_sendEventToTimedEffects((s32)msg, STREAM_EVENT_STOP);
 }
 
 void trail_destroyScatterTrail(ScatterTrail *trail) {
@@ -69,7 +69,7 @@ ScatterTrail *trail_spawnScatterTrail(TrailStateParams *params, Vec3f *pos, s16 
     if (trail != NULL) {
         sound_addDynamicSound(0x221, pos->x, pos->y, pos->z, 25000, 4000, 600, sound_stopWhenSilentCallback, 0, 0, 8,
                       math_random() & 0x40);
-        memcpy(trail->state, &state, sizeof(ScatterTrailState));
+        memcpy(trail->head.userData, &state, sizeof(ScatterTrailState));
     }
     return trail;
 }
@@ -81,8 +81,8 @@ s32 trail_ageScatterTrail(ScatterTrail *trail) {
     s32 i;
     s32 expired;
 
-    state = trail->state;
-    points = trail->points;
+    state = trail->head.userData;
+    points = trail->head.items;
 
     if ((trail->head.count < 2) && (state->flags & TRAIL_STOPPED)) {
         return 0;
@@ -144,8 +144,8 @@ s32 trail_emitScatterTrail(ScatterTrail *trail) {
     f32 dtStep;
     f32 speedStep;
 
-    state = trail->state;
-    points = trail->points;
+    state = trail->head.userData;
+    points = trail->head.items;
     state->phase += (math_random() % (state->phaseJitter + 1)) * gFrameTicks;
     state->speedTarget = math_cosBinAngleMasked(state->phase - 0x40) * state->speedSwing + state->speedBase;
     state->emitAccum += state->emitRate * gFrameDelta;
@@ -231,11 +231,11 @@ Gfx *trail_drawScatterTrail(ScatterTrail *trail, Gfx *gfx, s16 camIdx) {
     f32 nextScale;
 
     if (trail->head.count >= 2) {
-        particle_getViewBuffer(trail->vtxBuf, camIdx, (trail->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
+        particle_getViewBuffer(trail->head.buffers, camIdx, (trail->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
         if (vtx != NULL) {
             cam = &camera_global_Cameras[camIdx].eye.x;
-            state = trail->state;
-            points = trail->points;
+            state = trail->head.userData;
+            points = trail->head.items;
             update = 1;
             {
                 s32 k;
@@ -413,7 +413,7 @@ Gfx *trail_drawScatterTrail(ScatterTrail *trail, Gfx *gfx, s16 camIdx) {
 
 /* Stops the trail: no more points are emitted and the ribbon detaches from the emitter. */
 void trail_stopScatterTrail(ScatterTrail *trail) {
-    ScatterTrailState *state = trail->state;
+    ScatterTrailState *state = trail->head.userData;
 
     trail->head.updateKind2 = 0;
     trail->head.tmpl.flags &= ~TRAIL_ATTACHED;
@@ -443,7 +443,7 @@ void trail_burstScatterTrail(ScatterTrail *trail) {
     u8 angB;
     const ScatterPreset *preset;
 
-    state = trail->state;
+    state = trail->head.userData;
     preset = &gScatterPresets[state->burstPreset];
 
     style.otherModeH = 0;
@@ -487,7 +487,7 @@ void trail_burstScatterTrail(ScatterTrail *trail) {
 
 /* Message handler: message 5 stops the trail. */
 void trail_onScatterTrailMessage(ScatterTrail *trail, s32 event, u8 msg) {
-    if (msg == 5) {
+    if (msg == MSG_05) {
         trail_stopScatterTrail(trail);
     }
 }

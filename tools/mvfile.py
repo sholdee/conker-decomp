@@ -135,8 +135,11 @@ def rewrite(moves):
             for p in M.glob(g):
                 edit(p, lambda s: word.sub(rf"\g<1>{new}", s))
         edit(REPO / "tools" / "hasm_proofs.tsv", lambda s: word.sub(rf"\g<1>{new}", s))
-        # the reviewed exceptions of tools/linkcheck.py name the object: build/src/<path>.c.o
-        edit(REPO / "tools" / "linkcheck_allow.tsv", lambda s: re.sub(rf"^(build/src/){o}(\.[cs]\.o\t)", rf"\g<1>{new}\g<2>", s, flags=re.M))
+        # the reviewed exceptions of tools/linkcheck.py name the object: build/src/<path>.c.o, another version's
+        # build/<v>/src/<path>.c.o, or its ROM data, build/<v>/asm/<v>/data/<path>.data.s.o
+        edit(REPO / "tools" / "linkcheck_allow.tsv",
+             lambda s: re.sub(rf"^(build/(?:(?:\w+/)?src|(\w+)/asm/\2/data)/){o}(\.[cs]\.o\t|\.(?:data|rodata)\.s\.o\t)",
+                              rf"\g<1>{new}\g<3>", s, flags=re.M))
     return changed
 
 

@@ -16,6 +16,7 @@
 #include "conker/view.h"
 #include "conker/weapon.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* The point functions of particle_attachPointEmitter's emitters, indexed by ObjEmitter.posFunc (ObjEmitter.posFuncArg is
  * their second argument). */
@@ -200,7 +201,11 @@ void particle_spawnHitImpact(Vec3f *pos, Vec3f *dir, CollisionTri *surface, u8 k
                 p.rotVel.y = (math_randomFloat() * 203280.0f + -101640.0f) * 9.999999747e-05f;
                 p.rotVel.z = (math_randomFloat() * 203280.0f + -101640.0f) * 9.999999747e-05f;
                 p.gravity = (math_randomFloat() * 449.0f + -744.0f) * 0.001000000047f;
+#if VERSION >= VERSION_US
                 p.flags = 0x39E8;
+#else
+                p.flags = 0x3BE8;
+#endif
                 p.updateFn = 8;
                 particle_newModelParticle(&p, 3, 255, 0, owner, list);
             }
@@ -218,7 +223,11 @@ void particle_spawnHitImpact(Vec3f *pos, Vec3f *dir, CollisionTri *surface, u8 k
             p.vel.y = 0;
             p.vel.z = 0;
             p.rotVel = p.rot;
+#if VERSION >= VERSION_US
             p.flags = 0x3980;
+#else
+            p.flags = 0x3B80;
+#endif
             p.updateFn = 12;
             p.gravity = 0;
             obj = particle_newModelParticle(&p, 3, 255, sizeof(BobMotion), owner, list);
@@ -388,7 +397,11 @@ void particle_spawnBoneDirParticle(Vec3f *pos, Vec3f *dir, void *mtx, Actor *own
         p.rotVel.y = 0.0f;
         p.rotVel.z = (math_randomFloat() * 6378.0f + -3189.0f) * 0.001000000047f;
         p.gravity = (math_randomFloat() * 320.0f + -707.0f) * 0.001000000047f;
+#if VERSION >= VERSION_US
         p.flags = 0x29E8;
+#else
+        p.flags = 0x2BE8;
+#endif
         p.lifetime = (math_random() & 7) + 28;
         p.model = 37;
         p.variant = 0;
@@ -417,7 +430,7 @@ void particle_detachObjEmitters(Actor *obj) {
 
     handle.actor = obj;
     handle.uniqueId = obj->unique_id;
-    effect_sendEventToTimedEffects((s32)&handle, 0x3C);
+    effect_sendEventToTimedEffects((s32)&handle, MSG_3C);
 }
 
 /* Creates an effect that follows the point gEmitterPointFuncs[posFunc] computes on obj. */
@@ -556,11 +569,11 @@ void particle_onPointEmitterMsg(ObjEmitterEffect *effect, ActorRef *handle, u8 m
     ObjEmitter *emitter;
 
     emitter = &effect->emitter;
-    if (msg == 0x3C) {
+    if (msg == MSG_3C) {
         if ((handle->actor == emitter->obj) || (handle->uniqueId == emitter->uniqueId)) {
             effect_destroyObject(&effect->base.header);
         }
-    } else if (msg == 4) {
+    } else if (msg == MSG_04) {
         if ((handle->actor == emitter->obj) || (handle->uniqueId == emitter->uniqueId)) {
             emitter->flags &= ~1;
         }

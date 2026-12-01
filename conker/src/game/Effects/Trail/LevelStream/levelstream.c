@@ -12,11 +12,7 @@
 #include "conker/trail.h"
 #include "conker/view.h"
 #include "libc/string.h"
-
-/* Events posted through effect_sendEventToTimedEffects with a stream id as the payload. */
-#define STREAM_EVENT_START 0x17 /* create the stream's emitter */
-#define STREAM_EVENT_STOP  0x18 /* stop emitting; the particles still fall */
-#define STREAM_EVENT_ENDED 0x23 /* the emitter was destroyed */
+#include "version.h"
 
 #define STREAM_KIND 0xB /* head.tmpl.kind of a LevelStream */
 
@@ -137,7 +133,7 @@ LevelStream *trail_createStreamEmitter(source, textureIndex, id, owner, list)
     template.shapeKind = 7;
     emitter = effect_newEffectObj(&template, sizeof(StreamData), sizeof(StreamParticle), 9, 9, 9, 0, 0, 0, owner, list);
     if (emitter != NULL) {
-        memcpy(emitter->data, &data, sizeof(data));
+        memcpy(emitter->head.userData, &data, sizeof(data));
     }
     return emitter;
 }
@@ -156,8 +152,8 @@ s32 trail_moveStreamParticles(LevelStream *emitter) {
     f32 travel;
     f32 dtSquared;
 
-    data = emitter->data;
-    particles = emitter->particles;
+    data = emitter->head.userData;
+    particles = emitter->head.items;
     if (emitter->head.count < 2 && (emitter->head.tmpl.flags & EMITTER_FLAG_STOPPED)) {
         return 0;
     }
@@ -213,8 +209,8 @@ s32 trail_spawnStreamParticles(LevelStream *emitter) {
     f32 halfGravity;
     s32 tail;
 
-    data = emitter->data;
-    particles = emitter->particles;
+    data = emitter->head.userData;
+    particles = emitter->head.items;
     data->swayPhaseX += data->swayRateX * gFrameDelta;
     data->swayPhaseZ += data->swayRateZ * gFrameDelta;
     data->swayPhaseX = math_wrapRadians(data->swayPhaseX);
@@ -292,7 +288,7 @@ s32 trail_fadeStreamEnds(LevelStream *emitter) {
     f32 fadeOutScale;
     f32 fadeInScale;
 
-    particles = emitter->particles;
+    particles = emitter->head.items;
     if (emitter->head.count <= 0) {
         return 1;
     }
@@ -345,10 +341,10 @@ Gfx *trail_drawStream(LevelStream *emitter, Gfx *gfx, s16 view) {
     f32 offsetX;
 
     if (emitter->head.count >= 2) {
-        particle_getViewBuffer(emitter->buffers, view, (emitter->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
+        particle_getViewBuffer(emitter->head.buffers, view, (emitter->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
         if (vtx != NULL) {
-            data = emitter->data;
-            particles = emitter->particles;
+            data = emitter->head.userData;
+            particles = emitter->head.items;
             update = 1;
             gfx = math_gfxLoadTextureFrame(gfx, &gEffectTextures[gStreamTextures[data->textureIndex]], 0, 0, 0, 0, gStreamTextures[data->textureIndex], 0,
                                 0, &update, 3);
@@ -462,7 +458,7 @@ void trail_destroyStreamEmitter(LevelStream *emitter) {
     s32 payload;
     StreamData *data;
 
-    data = emitter->data;
+    data = emitter->head.userData;
     payload = data->id;
     effect_sendEventToTimedEffects((s32)&payload, STREAM_EVENT_ENDED);
     effect_defaultDestroyEffectObj(emitter);
@@ -472,7 +468,7 @@ void trail_freeStreamEmitter(LevelStream *emitter) {
     s32 payload;
     StreamData *data;
 
-    data = emitter->data;
+    data = emitter->head.userData;
     payload = data->id;
     effect_sendEventToTimedEffects((s32)&payload, STREAM_EVENT_ENDED);
     effect_defaultFreeEffectObj(emitter);
@@ -506,7 +502,7 @@ void trail_testStreamContact(Actor *actor, TriggerZone *source) {
                 if (newest < 0) {
                     newest = emitter->head.tmpl.itemCount - 1;
                 }
-                particles = emitter->particles;
+                particles = emitter->head.items;
                 columnTop = particles[newest].pos.y;
             }
             if (bottom <= columnTop) {
@@ -524,7 +520,7 @@ void trail_testStreamContact(Actor *actor, TriggerZone *source) {
             {
                 StreamParticle *particles;
 
-                particles = emitter->particles;
+                particles = emitter->head.items;
                 columnBottom = particles[emitter->head.start].pos.y;
             }
             if (columnBottom <= top) {
@@ -546,7 +542,7 @@ LevelStream *trail_findStream(s32 id) {
             emitter = (LevelStream *)gObjectLists[j][gEffectObjTypes[i]];
             while (emitter != NULL) {
                 if (emitter->head.tmpl.kind == STREAM_KIND) {
-                    StreamData *data = emitter->data;
+                    StreamData *data = emitter->head.userData;
 
                     if (data->id == id) {
                         return emitter;
@@ -680,7 +676,7 @@ WaveTrail *trail_spawnWaveTrail(Actor *owner, DescParticleHead *anchor, u8 smoot
 
     trail = effect_newEffectObj(&spawn, 40, 40, 0, 15, 15, 0, 0, 0, fxOwner, fxList);
     if (trail != NULL) {
-        memcpy(trail->data, &info, sizeof(info));
+        memcpy(trail->head.userData, &info, sizeof(info));
     }
     return trail;
 }
@@ -720,8 +716,8 @@ s32 trail_followWaveTrail(WaveTrail *trail) {
     f32 nx;
     f32 nz;
 
-    info = trail->data;
-    entries = trail->points;
+    info = trail->head.userData;
+    entries = trail->head.items;
     owner = info->owner;
     anchor = info->anchor;
     if (owner != NULL && (owner->type == ACTOR_TYPE_NONE || owner->unique_id != info->ownerId)) {
@@ -854,8 +850,8 @@ s32 trail_shapeWaveTrail(WaveTrail *actor) {
     s32 count;
 
     count = actor->head.count;
-    config = actor->data;
-    points = actor->points;
+    config = actor->head.userData;
+    points = actor->head.items;
     if (count >= 2) {
         f32 total;
         f32 limit;
@@ -956,12 +952,12 @@ Gfx *trail_drawWaveRibbon(RibbonActor *ribbon, Gfx *gfx, s16 cameraIdx) {
     if (ribbon->head.count < 2) {
         return gfx;
     }
-    info = ribbon->info;
-    points = ribbon->points;
+    info = ribbon->head.userData;
+    points = ribbon->head.items;
     if (info->owner != NULL && info->owner->ob_matrix_ptr == NULL) {
         return gfx;
     }
-    particle_getViewBuffer(ribbon->vtxBuffer, cameraIdx, (ribbon->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
+    particle_getViewBuffer(ribbon->head.buffers, cameraIdx, (ribbon->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
     update = 1;
     gfx = math_gfxUpdateGeometryMode(math_gfxSetEnvColor(gfx, 0xED, 0xD2, 0x85, 0xC8, &update), 0x200005, 0x1F0600);
     gfx = math_gfxSetOtherMode(particle_setCombineMode(gfx, 0x54, &update), gSpriteTlutMode | G_TP_PERSP | G_TF_BILERP | G_TC_FILT | G_CK_NONE | G_CD_NOISE | G_AD_NOISE, gEffectRenderModes[1].cycle1 | gEffectRenderModes[1].cycle2, &update);
@@ -1030,7 +1026,7 @@ Gfx *trail_drawWaveRibbon(RibbonActor *ribbon, Gfx *gfx, s16 cameraIdx) {
 
 /* Message handler of a following actor: lets effect_handleOwnerActorEvent update or end the link to its owner. */
 void trail_onFollowerMessage(TrackerTrail *actor, s32 event, u8 eventType) {
-    TrackerTrailData *data = actor->state;
+    TrackerTrailData *data = actor->head.userData;
 
     if (data->owner != NULL) {
         // the owner pointer and the byte after it are handled like an actor reference
@@ -1137,7 +1133,11 @@ void trail_breakApart(Actor *obj, u8 owner, s32 list) {
             piece.ownerId = obj->unique_id;
             piece.fadeStart = 12;
             piece.fadeRate = 21;
+#if VERSION >= VERSION_US
             piece.flags = 0x39E9;
+#else
+            piece.flags = 0x3BE9;
+#endif
             piece.updateFn = 13;
             piece.matrixFn = 2;
             piece.floorHitFn = 7;
@@ -1240,7 +1240,7 @@ void trail_notifyFollowersGone(Actor *obj) {
 
     msg.actor = obj;
     msg.uniqueId = obj->unique_id;
-    effect_sendEventToTimedEffects((s32)&msg, 0x18);
+    effect_sendEventToTimedEffects((s32)&msg, STREAM_EVENT_STOP);
 }
 
 /* Spawns a strip effect of the given variant on the object. */
@@ -1434,14 +1434,14 @@ static const u8 gStripEndJoints[2] = { 23, 34 };
 void trail_onOwnedEffectMessage(OwnedEffect *effect, void *msg, u8 type) {
     ActorRef *ref = &effect->ref;
 
-    if (type == 0 || type == 0x18) {
+    if (type == MSG_00 || type == STREAM_EVENT_STOP) {
         ActorRef *gone = msg;
         Actor *obj = gone->actor;
 
         if (obj == ref->actor || gone->uniqueId == ref->uniqueId) {
             effect_destroyObject(&effect->base.header);
         }
-    } else if (type == 0x2D) {
+    } else if (type == MSG_2D) {
         ActorSwapMsg *swap = msg;
 
         if (ref->actor == swap->actorA) {
@@ -1740,7 +1740,7 @@ void trail_dropTrackerTrail(TrackerEffect *effect) {
     TrackerTrailData *trailData;
 
     if (data->trail != NULL) {
-        trailData = data->trail->state;
+        trailData = data->trail->head.userData;
         data->trail->head.updateKind2 = 0;
         data->trail->head.tmpl.flags &= ~0x2;
         data->trail->head.tmpl.flags |= 0x8;
@@ -1791,7 +1791,7 @@ void trail_spawnTrackerTrail(TrackerEffect *effect) {
     req.spawn.material = 0;
     trail = effect_newEffectObj(&req.spawn, sizeof(TrackerTrailData), 0x28, 0, 0x11, 0x12, 0, 0, 0, effect->base.header.owner, effect->base.header.kind);
     if (trail != NULL) {
-        memcpy(trail->state, &req.data, sizeof(TrackerTrailData));
+        memcpy(trail->head.userData, &req.data, sizeof(TrackerTrailData));
         data->trail = trail;
     }
 }

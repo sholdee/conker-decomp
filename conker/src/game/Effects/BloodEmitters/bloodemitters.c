@@ -34,7 +34,7 @@ BloodDrip *blood_attachBleedDrip(Actor *actor, u8 owner, s32 list) {
         return NULL;
     }
 
-    effect_sendActorEventToType(40, actor, 22);
+    effect_sendActorEventToType(40, actor, MSG_16);
 
     desc.target[0] = 0;
     desc.target[1] = 0;

@@ -1909,7 +1909,7 @@ void math_broadcastActorSwap(Actor *a, Actor *b) {
     msg.actorB = b;
     msg.idA = a->unique_id;
     msg.idB = b->unique_id;
-    effect_broadcastEvent((s32)&msg, 45);
+    effect_broadcastEvent((s32)&msg, MSG_2D);
 }
 
 /*

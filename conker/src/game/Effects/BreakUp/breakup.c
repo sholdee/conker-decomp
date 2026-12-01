@@ -5,6 +5,7 @@
 #include "conker/particle.h"
 #include "conker/sprite.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* Bounds points in the model's root space: centre, base and side (effect_spawnBreakUp). */
 const Vec3f gBreakUpCentre = { 0.0f, 0.0f, 0.0f };
@@ -107,7 +108,11 @@ void effect_spawnBreakUp(Actor *obj, u8 arg1, s32 arg2) {
         chunk.scale.x = 1.0f;
         chunk.scale.y = 1.0f;
         chunk.scale.z = 1.0f;
+#if VERSION >= VERSION_US
         chunk.flags = 0x197D;
+#else
+        chunk.flags = 0x1B7D;
+#endif
         chunk.variant = 0;
         chunk.zone = NULL;
         chunk.alpha = 0xFF;

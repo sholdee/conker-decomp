@@ -99,7 +99,7 @@ s32 effect_spawnSegmentTrail(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 orig
 /* Motion trail update (gMotionTrailUpdateProcs[11], the trails effect_spawnSegmentTrail creates): caps the trail's alpha at its
  * life * 8. */
 s32 effect_fadeSegmentTrailByLife(MotionTrail *obj) {
-    TrailParams *sub = obj->params;
+    TrailParams *sub = obj->head.userData;
     s32 limit = obj->head.tmpl.life * 8;
 
     if (limit < sub->motion.alpha) {

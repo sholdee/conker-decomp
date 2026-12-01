@@ -63,7 +63,7 @@ void trail_sprayFromRing(Actor *obj, u8 owner) {
 
 /* MotionTrail handler (gMotionTrailUpdateProcs[3]): fades the trail out over its last 8 frames. */
 s32 trail_fadeMotionTrail(MotionTrail *trail) {
-    TrailParams *params = trail->params;
+    TrailParams *params = trail->head.userData;
     s32 alpha = trail->head.tmpl.life * 32;
 
     if (alpha >= 0x100) {

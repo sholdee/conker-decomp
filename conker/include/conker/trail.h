@@ -78,11 +78,7 @@ typedef struct {
 
 /* A trail that throws out ScatterPreset particle bursts (gScatterPresets) from its emitter as it goes. */
 typedef struct ScatterTrail {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 vtxBuf[0x10]; /* per-view vertex buffers (particle_getViewBuffer) */
-    /* 0x94 */ ScatterTrailPoint *points;
-    /* 0x98 */ ScatterTrailState *state;
+    /* 0x00 */ EffectObjHead head; /* items: ScatterTrailPoint, userData: ScatterTrailState */
 } ScatterTrail;
 
 /* Written by effect_newEffectObj's caller into a glow at 0x170 (GlowParams.anim's place), read by trail_updateTrailGlow. */
@@ -119,11 +115,7 @@ typedef struct {
 
 /* The actor returned by effect_newEffectObj. */
 typedef struct CharacterTrail {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ Vtx *vtxBufs[4];
-    /* 0x94 */ CharacterTrailPoint *points;
-    /* 0x98 */ CharacterTrailState *state;
+    /* 0x00 */ EffectObjHead head; /* items: CharacterTrailPoint, userData: CharacterTrailState */
 } CharacterTrail;
 
 /* Sound slot passed to trail_characterTrailSoundCallback by the sound system. */
@@ -176,11 +168,7 @@ typedef struct {
 
 /* Trail object created by trail_spawnPissTrail (game/Actor/ActorActions/actoractions.c calls it when the actor starts pissing, mv->pssd_is_pissing). */
 typedef struct PissTrail {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 vtxBuf[0x10]; /* per-view vertex buffers (particle_getViewBuffer) */
-    /* 0x94 */ PissTrailPoint *points;
-    /* 0x98 */ PissTrailData *data;
+    /* 0x00 */ EffectObjHead head; /* items: PissTrailPoint, userData: PissTrailData */
 } PissTrail;
 
 /* Message broadcast to trails by effect_sendEventToEffectObjs. */
@@ -318,11 +306,7 @@ typedef struct StreamState {
 
 /* A falling stream (game/Effects/FallingStream/fallingstream.c): the object effect_newEffectObj returns. */
 struct StreamActor {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 vtxBuf[0x10]; /* per-view vertex buffers (particle_getViewBuffer) */
-    /* 0x94 */ StreamPoint *records;
-    /* 0x98 */ StreamState *state;
+    /* 0x00 */ EffectObjHead head; /* items: StreamPoint, userData: StreamState */
 };
 
 /* One point of a trail. */
@@ -333,11 +317,7 @@ typedef struct FallingTrailPoint {
 
 /* A trail object made by effect_newEffectObj: a ring buffer of points falling under gravity. */
 typedef struct FallingTrail {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 vtxBuf[0x10]; /* per-view vertex buffers (particle_getViewBuffer) */
-    /* 0x94 */ FallingTrailPoint *points;
-    /* 0x98 */ TrailBurstParams *data;
+    /* 0x00 */ EffectObjHead head; /* items: FallingTrailPoint, userData: TrailBurstParams */
 } FallingTrail;
 
 /* Data block at 0x28 of the effect trail_spawnLevelEffect spawns. */
@@ -381,11 +361,7 @@ typedef struct {
 
 /* A MotionTrail (trail_createMotionTrail) whose params carry SprayTrailParams. */
 typedef struct SprayTrail {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 unk84[0x10];
-    /* 0x94 */ MotionTrailPoint *points;
-    /* 0x98 */ SprayTrailParams *params;
+    /* 0x00 */ EffectObjHead head; /* items: MotionTrailPoint, userData: SprayTrailParams */
 } SprayTrail;
 
 typedef struct SprayEmitter {
@@ -470,11 +446,7 @@ typedef struct MatrixTrailPoint {
 
 /* A trail object made by effect_newEffectObj, following a matrix of its owner. */
 typedef struct MatrixTrail {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 vtxBuffers[0x10];
-    /* 0x94 */ MatrixTrailPoint *points;
-    /* 0x98 */ MatrixTrailData *data;
+    /* 0x00 */ EffectObjHead head; /* items: MatrixTrailPoint, userData: MatrixTrailData */
 } MatrixTrail;
 
 /* Data of a trail task (effect_newTimedEffectNoDraw), at TrailTask::data. */
@@ -560,11 +532,7 @@ typedef struct SurfaceTrailPoint {
 } SurfaceTrailPoint; /* size 0x24 */
 
 typedef struct SurfaceTrail {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ CollisionHit collision; /* the last ground probe */
-    /* 0x84 */ u8 vtxBuf[0x10]; /* per-view vertex buffers (particle_getViewBuffer) */
-    /* 0x94 */ SurfaceTrailPoint *points;
-    /* 0x98 */ SurfaceTrailConfig *config;
+    /* 0x00 */ EffectObjHead head; /* items: SurfaceTrailPoint, userData: SurfaceTrailConfig */
 } SurfaceTrail;
 
 typedef struct SurfaceTrailLink {
@@ -631,11 +599,7 @@ typedef struct {
 
 /* Effect object created by effect_newEffectObj for a trail. points[] is a ring buffer. */
 typedef struct BoneTrailEffect {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 vtxBuf[0x10]; /* per-view vertex buffers (particle_getViewBuffer) */
-    /* 0x94 */ BoneTrailPoint *points;
-    /* 0x98 */ BoneTrailState *state;
+    /* 0x00 */ EffectObjHead head; /* items: BoneTrailPoint, userData: BoneTrailState */
 } BoneTrailEffect;
 
 /* Emits particles from a point on one of the owner's bones (task data of trail_startBoneEmitter). */
@@ -695,11 +659,7 @@ typedef struct {
 
 /* Trail actor (effect_newEffectObj, see game/Effects/Trail/PissTrail/pisstrail.c) drawn as a ribbon through its ring buffer of points. */
 typedef struct RibbonActor {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 vtxBuffer[0x10];
-    /* 0x94 */ RibbonActorPoint *points;
-    /* 0x98 */ RibbonInfo *info;
+    /* 0x00 */ EffectObjHead head; /* items: RibbonActorPoint, userData: RibbonInfo */
 } RibbonActor;
 
 /* Data of the camera-facing strip effect spawned by trail_spawnStripEffect and drawn by trail_drawStripEffect. */
@@ -773,11 +733,7 @@ typedef struct {
 } AnchoredTrailData;
 
 typedef struct AnchoredTrail {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 vtxBuf[0x10]; /* per-view vertex buffers (particle_getViewBuffer) */
-    /* 0x94 */ AnchoredTrailPoint *points;
-    /* 0x98 */ AnchoredTrailData *data;
+    /* 0x00 */ EffectObjHead head; /* items: AnchoredTrailPoint, userData: AnchoredTrailData */
 } AnchoredTrail;
 
 /* game/Effects/Trail/TrailSpray/trailspray.c */
@@ -1020,11 +976,7 @@ typedef struct {
 } StreamData;
 
 typedef struct LevelStream {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 buffers[0x10];
-    /* 0x94 */ StreamParticle *particles;
-    /* 0x98 */ StreamData *data;
+    /* 0x00 */ EffectObjHead head; /* items: StreamParticle, userData: StreamData */
 } LevelStream;
 
 /* The spawner task's state: owns at most one emitter for its source. */

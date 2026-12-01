@@ -193,7 +193,11 @@ s32 particle_spawnYawModelParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f3
     desc.scale.x = 1.0f;
     desc.scale.y = 1.0f;
     desc.scale.z = 1.0f;
+#if VERSION >= VERSION_US
     desc.flags = 0x29E8;
+#else
+    desc.flags = 0x2BE8;
+#endif
     desc.rot.x = 0.0f;
     desc.rot.y = 0.0f;
     desc.rot.z = 0.0f;

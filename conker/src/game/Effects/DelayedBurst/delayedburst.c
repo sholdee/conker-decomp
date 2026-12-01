@@ -271,14 +271,14 @@ void effect_updateDelayedBurst(BurstEffect *effect) {
 
 /* Event handler: events 0x4C-0x4F set the tick callback (30 or none); 0x4C and 0x4F also call light_setAmbient (all 0 / all 0xFF). */
 void effect_handleLightSwitchEvent(TimedEffect *effect, s32 arg1, u8 event) {
-    if (event == 0x4C) {
+    if (event == MSG_4C) {
         effect->tickCallback = -1;
         light_setAmbient(0, 0, 0, 0xFF);
-    } else if (event == 0x4D) {
+    } else if (event == MSG_4D) {
         effect->tickCallback = 30;
-    } else if (event == 0x4E) {
+    } else if (event == MSG_4E) {
         effect->tickCallback = -1;
-    } else if (event == 0x4F) {
+    } else if (event == MSG_4F) {
         effect->tickCallback = -1;
         light_setAmbient(0xFF, 0xFF, 0xFF, 0xFF);
     }
@@ -472,7 +472,7 @@ void effect_updateLineEmitter(LineEmitter *effect) {
 
 /* Event handler: events 0x4E and 0x4F call effect_destroyObject on the object. */
 void effect_lineEmitterMessage(EffectHeader *obj, s32 unused, u8 event) {
-    if ((event == 0x4E) || (event == 0x4F)) {
+    if ((event == MSG_4E) || (event == MSG_4F)) {
         effect_destroyObject(obj);
     }
 }
@@ -481,23 +481,23 @@ void effect_lineEmitterMessage(EffectHeader *obj, s32 unused, u8 event) {
 void effect_turnLightsOn(void) {
     light_setGroupDisabled(8, 0);
     light_setGroupDisabled(0xB, 1);
-    effect_sendEventToTimedEffects((s32)&zones[25], 0x30);
-    effect_sendEventToTimedEffects(0, 0x4D);
+    effect_sendEventToTimedEffects((s32)&zones[25], MSG_30);
+    effect_sendEventToTimedEffects(0, MSG_4D);
 }
 
 /* Counterpart of effect_turnLightsOn: light_setGroupDisabled for 8 and 7, effect_sendEventToTimedEffects with record 25 (0x31) and 0x4C. */
 void effect_turnLightsOff(void) {
     light_setGroupDisabled(8, 1);
     light_setGroupDisabled(7, 0);
-    effect_sendEventToTimedEffects((s32)&zones[25], 0x31);
-    effect_sendEventToTimedEffects(0, 0x4C);
+    effect_sendEventToTimedEffects((s32)&zones[25], MSG_31);
+    effect_sendEventToTimedEffects(0, MSG_4C);
 }
 
 /* Glow message handler (gGlowMsgHandlers[17]): event 0x53 sets flag 2 of the glow's def.flags, event 0x54 clears it. */
 void effect_showHideGlowMessage(DefParticleHead *obj, s32 unused, u8 event) {
-    if (event == 0x53) {
+    if (event == MSG_53) {
         obj->def.flags |= 2;
-    } else if (event == 0x54) {
+    } else if (event == MSG_54) {
         obj->def.flags &= ~2;
     }
 }

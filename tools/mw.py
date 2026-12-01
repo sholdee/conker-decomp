@@ -77,8 +77,8 @@ def version_sha(v, root=None):
 
 def version_inputs(v):
     """The files of version v that splat reads (a change to them needs `make VERSION=v extract`)."""
-    return (f"conker.{v}.yaml", f"symbol_addrs.{v}.txt", f"unmatched.{v}.txt", f"undefined_syms.{v}.txt",
-            f"undefined_funcs.{v}.txt")
+    return (f"conker.{v}.yaml", f"symbol_addrs.{v}.txt", f"reloc_addrs.{v}.txt", f"unmatched.{v}.txt",
+            f"undefined_syms.{v}.txt", f"undefined_funcs.{v}.txt")
 
 
 def version_outputs(v):

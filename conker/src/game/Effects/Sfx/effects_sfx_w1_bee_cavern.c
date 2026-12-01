@@ -89,11 +89,11 @@ void effect_updateEmitterSpawner(BeeCavernSpawnerEffect *obj) {
 /* Spawner message handler: destroys the spawner when its owner (event 0x21), or the
  * object whose +0x318 points at its owner (event 0), sends the message. */
 void effect_emitterSpawnerMessage(BeeCavernSpawnerEffect *obj, void **msg, u8 event) {
-    if (event == 0x21) {
+    if (event == MSG_21) {
         if (obj->spawn.owner == msg[0]) {
             effect_destroyObject(&obj->base.header);
         }
-    } else if (event == 0) {
+    } else if (event == MSG_00) {
         Actor *sender = msg[0];
 
         if (sender->CameraPtr == obj->spawn.owner) {

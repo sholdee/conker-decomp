@@ -116,11 +116,14 @@ def convert(ver):
 
 
 def fingerprint(ver, root=M):
-    """A hash of the files that the split of `ver` depends on (the yaml, the list, the names)."""
+    """A hash of the files that the split of `ver` depends on (the yaml, the list, the names and, where the
+    version has them, the forced relocations of reloc_addrs.<ver>.txt)."""
     import hashlib
     h = hashlib.sha1()
     for n in (f"conker.{ver}.yaml", f"unmatched.{ver}.txt", f"symbol_addrs.{ver}.txt"):
         h.update((root / n).read_bytes())
+    if (root / f"reloc_addrs.{ver}.txt").exists():
+        h.update((root / f"reloc_addrs.{ver}.txt").read_bytes())
     return h.hexdigest()
 
 
@@ -498,7 +501,7 @@ def stamps(ver, root=M):
     is written only when that text changes, and then the object is deleted with its dependency file (a
     C copy's .d names the copy, which may be gone). build/<v>/stamps.mk makes each object depend on its
     stamp. What rodata_extern.py read from outside the object's entries (a symbol_addrs address, the
-    yaml's rodata ranges) it wrote to <object>.facts: an object whose facts no longer hold is deleted too.
+    yaml's rodata ranges, the symbols of splat's function files) it wrote to <object>.facts: an object whose facts no longer hold is deleted too.
     Other versions: an object that the linker script no longer names is deleted (an old asm, data or C
     object). The asm objects are splat's output: splat writes their .s files again on every extract."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -556,6 +559,8 @@ def stamps(ver, root=M):
             elif kind == "rodata":
                 rod = rod or rodata_extern.digest(rodata_extern.rodata_ranges(flat))
                 cur[(kind, key)] = rod
+            elif kind == "matchings":   # the symbols that splat wrote in the object's function files
+                cur[(kind, key)] = rodata_extern.matchings_digest(yaml_path, ver, key)
             else:
                 cur = None
                 break
@@ -592,7 +597,7 @@ def main():
             return
         if cmd == "fresh":
             if not is_fresh(ver):
-                sys.exit(f"conker.{ver}.yaml, unmatched.{ver}.txt or symbol_addrs.{ver}.txt changed since the last "
+                sys.exit(f"conker.{ver}.yaml, unmatched.{ver}.txt, symbol_addrs.{ver}.txt or reloc_addrs.{ver}.txt changed since the last "
                          f"split: run `make VERSION={ver} extract` (in conker/) first")
             return
         if cmd == "gen":

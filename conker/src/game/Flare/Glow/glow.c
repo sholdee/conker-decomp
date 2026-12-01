@@ -420,18 +420,18 @@ void flare_glowMessage(GlowObj *obj, u8 *msg, u8 msgType) {
         gGlowMsgHandlers[params->shape.type](obj, msg, msgType);
     }
     switch (msgType) {
-        case 0x22:
-        case 0x24:
-        case 0x25:
+        case MSG_22:
+        case MSG_24:
+        case MSG_25:
             if (*msg == (*params).shape.type) {
                 switch (msgType) {
-                    case 0x22:
+                    case MSG_22:
                         effect_destroyObject(&obj->header);
                         break;
-                    case 0x24:
+                    case MSG_24:
                         params->shape.handler = -1;
                         break;
-                    case 0x25:
+                    case MSG_25:
                         params->shape.handler = 2;
                         break;
                 }

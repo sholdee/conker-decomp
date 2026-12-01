@@ -220,7 +220,7 @@ void particle_spawnSideEffect(Actor *obj, u8 side, f32 timeOffset, u8 skipTarget
         sprite_newScreenSprite(&effect, 0, 0, 0, 0, 0, list);
         cameraArg.side = side;
         cameraArg.player = target->CameraPtr;
-        sprite_sendEventToScreenSprites((s32)&cameraArg, 0x37);
+        sprite_sendEventToScreenSprites((s32)&cameraArg, MSG_37);
     }
 }
 
@@ -353,7 +353,7 @@ void particle_onTwoSidedEmitterMsg(TwoSidedEmitter *obj, ActorMsg *msg, u8 msgTy
     Actor *msgObjA;
     Actor *owner;
 
-    if (msgType == 0) {
+    if (msgType == MSG_00) {
         msgObj = msg->ref.actor;
         owner = state->owner;
         if ((owner == msgObj) || (state->ownerUniqueId == msg->ref.uniqueId)) {
@@ -363,7 +363,7 @@ void particle_onTwoSidedEmitterMsg(TwoSidedEmitter *obj, ActorMsg *msg, u8 msgTy
                 effect_destroyObject(&obj->base.header);
             }
         }
-    } else if (msgType == 0x2D) {
+    } else if (msgType == MSG_2D) {
         msgObjA = msg->swap.actorA;
         if (msgObjA == state->owner) {
             state->owner = msg->swap.actorB;

@@ -121,11 +121,7 @@ typedef struct {
 
 /* Ribbon trail effect: a ring buffer of points from head (oldest) to tail (next write). */
 typedef struct {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 buffers[0x10];
-    /* 0x94 */ RibbonTrailPoint *points;
-    /* 0x98 */ RibbonTrailData *data;
+    /* 0x00 */ EffectObjHead head; /* items: RibbonTrailPoint, userData: RibbonTrailData */
 } RibbonTrail;
 
 typedef struct {
