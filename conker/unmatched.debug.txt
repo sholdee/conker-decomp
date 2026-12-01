@@ -4,7 +4,6 @@
 #
 # Whole objects (yaml names): their code and data are the ROM's asm.
 debug_1000A3F0
-debug_15005DD0
 debug_15008BA0
 debug_15008D90
 debug_15016E40
@@ -390,7 +389,6 @@ game/Screen/Mosaic/mosaic:screen_updateMosaic
 game/Script/ActorCmd/actorcmd:script_actorCommand
 game/Script/ActorCmd/actorcmd:script_actorQuery
 game/Script/ActorCmd/actorcmd:script_removeActor
-game/Script/EffectCmd/effectcmd:script_effectCommand
 game/Script/MiscCmd/misccmd:script_miscCommand
 game/Script/MiscCmd/misccmd:script_miscQuery
 game/Script/ObjScript/objscript:script_attachToObject
@@ -484,12 +482,8 @@ game/Boot/GameMain/gamemain:.data
 game/Camera/AimCamera/aimcamera:.data
 game/Camera/CameraCommands/cameracommands:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
-game/Camera/CameraPoses/cameraposes:.data
 game/Camera/CameraViews/cameraviews:.data
 game/Camera/CameraWobble/camerawobble:.data
-game/Camera/LevelCamSetup/levelcamsetup:.data
-game/Camera/LevelHookBankEntrance/levelhookbankentrance:.data
-game/Camera/OrbitEye/orbiteye:.data
 game/Camera/ViewMatrix/viewmatrix:.data
 game/Camera/camera_camera:.data
 game/Collision/ActorWalls/actorwalls:.data
@@ -507,7 +501,6 @@ game/Collision/WallCollide/wallcollide:.data
 game/Cont/PadInit/padinit:.data
 game/Cont/PadRead/padread:.data
 game/Cont/Rumble/rumble:.data
-game/Cutscene/EventEffects/eventeffects:.data
 game/Cutscene/GfxTask/gfxtask:.data
 game/Cutscene/SeqEvents/seqevents:.data
 game/Cutscene/Sequence/sequence:.data
@@ -591,7 +584,6 @@ game/Effects/Trail/TrailRing/trailring:.data
 game/Effects/Trail/TrailSpray/trailspray:.data
 game/Effects/ZonePairEmitter/zonepairemitter:.data
 game/Env/Sky/sky:.data
-game/Env/VtxColourSetup/vtxcoloursetup:.data
 game/Event/TimedEvent/timedevent:.data
 game/Face/Expression/expression:.data
 game/Face/ScriptedExpression/scriptedexpression:.data
@@ -609,8 +601,6 @@ game/Hud/PlayerOverlay/playeroverlay:.data
 game/Level/LevelHookUBend/levelhookubend:.data
 game/Level/LevelHooks/levelhooks:.data
 game/Level/LevelModels/levelmodels:.data
-game/Level/LevelObjects/levelobjects:.data
-game/Level/LevelSetup18/levelsetup18:.data
 game/Level/LevelSetupBarnInside/levelsetupbarninside:.data
 game/Level/LevelSetupFrontEnd/levelsetupfrontend:.data
 game/Level/LevelSetupReset/levelsetupreset:.data
@@ -667,22 +657,15 @@ game/Particle/SprayObjects/sprayobjects:.data
 game/Particle/SpriteParticle/spriteparticle:.data
 game/Particle/Steam/steam:.data
 game/Particle/TwoSidedEmitter/twosidedemitter:.data
-game/Path/PathGraph/pathgraph:.data
 game/Player/FlyControl/flycontrol:.data
 game/Player/PlayerWarp/playerwarp:.data
 game/Player/SpawnPoint/spawnpoint:.data
 game/Player/StatsInit/statsinit:.data
 game/Prop/Clock/clock:.data
-game/Prop/DoorsLifts/doorslifts:.data
-game/Prop/LinkedSpinners/linkedspinners:.data
-game/Prop/MoverSwing/moverswing:.data
 game/Prop/Pendulum/pendulum:.data
-game/Prop/PropMotions/propmotions:.data
 game/Prop/PropMover/propmover:.data
 game/Prop/PropUpdates/propupdates:.data
-game/Prop/RippleMesh/ripplemesh:.data
 game/Prop/Scenery/scenery:.data
-game/Prop/TextureAnim/textureanim:.data
 game/Prop/WaveChain/wavechain:.data
 game/Rom/RomTable/romtable:.data
 game/Rope/RopeTie/ropetie:.data
@@ -697,11 +680,8 @@ game/Screen/ViewEffects/vieweffects:.data
 game/Script/ActorCmd/actorcmd:.data
 game/Script/CameraCmd/cameracmd:.data
 game/Script/CutsceneCmd/cutscenecmd:.data
-game/Script/EffectCmd/effectcmd:.data
 game/Script/MiscCmd/misccmd:.data
-game/Script/MusicCmd/musiccmd:.data
 game/Script/ObjScript/objscript:.data
-game/Script/ObjectCmd/objectcmd:.data
 game/Script/TaskCmd/taskcmd:.data
 game/Script/TaskSet/taskset:.data
 game/Script/TaskTable/tasktable:.data
@@ -727,7 +707,6 @@ game/Text/TextQueue/textqueue:.data
 game/Texture/TextureLoad/textureload:.data
 game/Texture/TextureUse/textureuse:.data
 game/View/Projection/projection:.data
-game/View/ViewLayout/viewlayout:.data
 game/View/Views/views:.data
 game/Weapon/AttachedGun/attachedgun:.data
 game/Weapon/BulletParticle/bulletparticle:.data
@@ -740,7 +719,6 @@ game/Weapon/SegmentShot/segmentshot:.data
 game/Weapon/Tank/tank:.data
 game/Weapon/TwinMuzzle/twinmuzzle:.data
 game/Zone/CodeTree/codetree:.data
-game/Zone/ZoneBounds/zonebounds:.data
 game/Zone/ZoneState/zonestate:.data
 game_22B560:.data
 game_data_800D9920:.data

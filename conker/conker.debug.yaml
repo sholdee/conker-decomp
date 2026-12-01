@@ -223,7 +223,7 @@ segments:
       - [0x12FB0, c, game/Camera/LevelCamSetupPooCabin/levelcamsetuppoocabin]
       - [0x12FF0, c, game/Camera/LevelCamSetupWarboss/levelcamsetupwarboss]
       - [0x13000, c, game/Camera/LevelCamSetupArena/levelcamsetuparena]
-      - [0x13080, asm, debug_15005DD0]  # only DEBUG has this code
+      - [0x13080, c, game/Camera/LevelCamSetupVolcanoRace/levelcamsetupvolcanorace]
       - [0x130A0, c, game/Camera/LevelCamSetupTraining/levelcamsetuptraining]
       - [0x13110, c, game/Camera/LevelCamSetup19/levelcamsetup19]
       - [0x13150, c, game/Camera/LevelCamSetup20/levelcamsetup20]
