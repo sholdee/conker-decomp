@@ -140,7 +140,11 @@ void text_openContextText(s32 arg0) {
 
     // matching: nested ifs (two FALSE stores); `arg0 == 0 && ...` reshapes the branches
     if (arg0 == 0) {
+#if VERSION >= VERSION_US
         if (!(gSeenTextBits[8] & 0x10)) {
+#else
+        if (!(gSeenTextBits[8] & 0x20)) {
+#endif
             withHeader = TRUE;
         } else {
             withHeader = FALSE;
@@ -186,12 +190,21 @@ void text_openContextText(s32 arg0) {
             text = gContextText->text;
         }
         gContextTextBoxConfig.flags = 0x38013;
+#if VERSION >= VERSION_US
         if ((withHeader || arg0 || !BIT_IS_SET(gSeenTextBits, gContextTextId)) && gStartedFromListSelection == 0) {
             gContextTextBoxConfig.flags |= 0x60;
         }
         if (arg0 || gContextTextId == 0x42) {
             gContextTextBoxConfig.flags |= 0x80;
         }
+#else
+        if (withHeader || arg0) {
+            gContextTextBoxConfig.flags |= 0x60;
+        }
+        if (arg0) {
+            gContextTextBoxConfig.flags |= 0x80;
+        }
+#endif
         gContextTextBoxConfig.text = (s32)text;
         gContextTextBoxConfig.duration = 100;
         gContextTextBoxConfig.numPages = 1;
