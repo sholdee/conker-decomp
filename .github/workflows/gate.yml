@@ -2,8 +2,6 @@
 # byte-identically from source and pass tools/accounting.py, exactly like `mw.py land`. A matrix job
 # does the same for each other version: EU, debug and ECTS build the shared source and the ROM asm of
 # conker/unmatched.<v>.txt (CONTRIBUTING.md, "Versions"; the debug and ECTS lists also name single functions).
-# Until a change adds conker/unmatched.ects.txt (ECTS's first split), the ECTS job extracts its ROM and links it
-# again, as before; the step "Find whether the change has the ECTS split" decides it before the build.
 #
 # Security model (zizmor reviewed):
 # - The base ROMs are never stored in this repository. The gate fetches each from private storage whose
@@ -87,8 +85,6 @@ jobs:
           - {version: debug, label: debug, inner_bin: conker/build/debug/conker.debug.bin,
              inner: 3902ce173a62b73d855cf6819e67d615d97728f5, outer: 3b99222ee76f6277a963142cd807b3df25d5174f,
              us_outer: 4cbadd3c4e0729dec46af64ad018050eada4f47a}
-          # ECTS without its split (no conker/unmatched.ects.txt in the change): the extracted code bin,
-          # conker/conker.ects.bin, which has the same sha1
           - {version: ects, label: ECTS, inner_bin: conker/build/ects/conker.ects.bin,
              inner: 7adf6d939e572ac59a363678a6a83c06be3fbccd, outer: 06597dc935651f8995bfacc30fde6e621d44c3e1,
              us_outer: 4cbadd3c4e0729dec46af64ad018050eada4f47a}
@@ -242,31 +238,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/committed"
           git -C test ls-tree -r -z --full-tree HEAD -- conker/src conker/include > "$RUNNER_TEMP/committed/src.tree"
 
-      # Runs before the build, so that nothing the build writes can change what host-side git reads here.
-      # ECTS's first split adds conker/unmatched.ects.txt; until a change has it, the ECTS job only extracts the
-      # ROM and links it again. tools/listcheck.py (from the base branch) fails a change that deletes the list
-      # once the base branch has it.
-      - name: Find whether the change has the ECTS split
-        id: ects-split
-        if: matrix.version == 'ects'
-        run: |
-          if git -C test cat-file -e HEAD:conker/unmatched.ects.txt 2>/dev/null; then
-            echo "split=yes" >> "$GITHUB_OUTPUT"
-          else
-            echo "split=no" >> "$GITHUB_OUTPUT"
-            echo "::notice::The change has no conker/unmatched.ects.txt: the ECTS job extracts the ROM and links it again."
-          fi
-
       - name: Build offline
-        env:
-          # us; split (EU, debug, and ECTS with its split); relink (ECTS without it)
-          MODE: ${{ matrix.version == 'us' && 'us' || (matrix.version == 'ects' && steps.ects-split.outputs.split != 'yes') && 'relink' || 'split' }}
         run: |
           cp "$RUNNER_TEMP"/baserom.*.z64 test/
           mkdir -p "$RUNNER_TEMP/scratch"
           # The checks run from a read-only mount of the trusted checkout, in Python's isolated mode (-I), so
           # nothing in the tree under test (a tools/collections.py, say) can be imported in their place.
-          docker run --rm --network none --user "$(id -u):$(id -g)" --env VERSION --env MODE \
+          docker run --rm --network none --user "$(id -u):$(id -g)" --env VERSION \
             --volume "$GITHUB_WORKSPACE/test:/conker" --workdir /conker \
             --volume "$GITHUB_WORKSPACE/test/.git:/conker/.git:ro" \
             --volume "$GITHUB_WORKSPACE/trusted/tools:/trusted-tools:ro" \
@@ -275,7 +253,7 @@ jobs:
             --volume "$RUNNER_TEMP/scratch:/scratch" "$IMAGE" \
             bash -euo pipefail -c '
               python3 tools/toolchain/patch_splat.py
-              case "$MODE" in
+              case "$VERSION" in
               us)
                 make extract
                 make -C conker extract
@@ -285,7 +263,7 @@ jobs:
                 python3 -I /trusted-tools/accounting.py --repo /conker --tsv /scratch/accounting.trusted.tsv \
                   --committed /committed/src.tree
                 python3 -I /trusted-tools/linkcheck.py /conker/conker;;
-              split)
+              eu|debug|ects)
                 make VERSION="$VERSION" extract
                 make -C conker VERSION="$VERSION" extract
                 make -C conker VERSION="$VERSION" -j"$(nproc)" 2>&1 | tee build-inner.log
@@ -301,13 +279,6 @@ jobs:
                 make extract
                 make -C conker extract
                 make -C conker -j"$(nproc)" 2>&1 | tee build-inner.us.log;;
-              relink)  # ECTS before its split: extract the segments and link them again
-                make VERSION="$VERSION" extract
-                make VERSION="$VERSION" -j"$(nproc)"
-                mkdir -p conker/build/ects
-                cp conker/conker.ects.bin conker/build/ects/conker.ects.bin;;
-              *)
-                echo "unknown build mode $MODE"; exit 1;;
               esac'
 
       - name: Check the ROM sha1s
@@ -316,7 +287,7 @@ jobs:
           echo "${OUTER_SHA1}  test/build/conker.${VERSION}.z64" | sha1sum --check
 
       - name: Generate and check the objdiff progress report
-        if: matrix.version == 'us' || matrix.version == 'eu' || (matrix.version == 'ects' && steps.ects-split.outputs.split == 'yes')
+        if: matrix.version == 'us' || matrix.version == 'eu' || matrix.version == 'ects'
         # After the sha1 checks: the build matches the ROM, so its objects are objdiff's targets
         # (tools/objdiff_config.py). The report holds no code bytes; the trusted check below makes sure.
         env:
@@ -366,7 +337,6 @@ jobs:
         # version links that the US build of the same tree does not have (its #if code and layouts), against
         # its own limit (tools/warnings_max.<v>.txt). This workflow and the checker always come from the same trusted
         # commit (pull_request_target runs the base branch's workflow), so they agree on the arguments.
-        if: matrix.version == 'us' || matrix.version == 'eu' || matrix.version == 'debug' || (matrix.version == 'ects' && steps.ects-split.outputs.split == 'yes')
         run: |
           if [ "$VERSION" = us ]; then
             limit=warnings_max.txt; extra=(test/conker)
@@ -450,7 +420,7 @@ jobs:
 
       # The last step, so that only a run whose every check passed uploads. Pushes to master only.
       - name: Upload the progress report
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && (matrix.version == 'us' || matrix.version == 'eu' || (matrix.version == 'ects' && steps.ects-split.outputs.split == 'yes')) && hashFiles('trusted/tools/objdiff_config.py') != '' && hashFiles('trusted/tools/objdiff_report_check.py') != ''
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && (matrix.version == 'us' || matrix.version == 'eu' || matrix.version == 'ects') && hashFiles('trusted/tools/objdiff_config.py') != '' && hashFiles('trusted/tools/objdiff_report_check.py') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.version }}_report
