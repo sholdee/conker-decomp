@@ -318,7 +318,8 @@ slice of a listed object, or an unnamed entry, is asm. The percentage leaves out
 (`ASSET_DATA` and `PADDING_DATA` in `tools/progress.py`, with EU's positions).
 The objdiff progress report that CI publishes for decomp.fun and bytematch.dev uses the same rule:
 `tools/objdiff_config.py` gives the extracted assets and padding no unit, so its `total_data` is the data in
-source plus the data that no object owns (US 519,304 bytes, 518,136 matched), as in `progress.json`.
+source plus the data that no object owns (US 519,304 bytes, 518,136 matched; EU 519,560, 518,392 matched), as in
+`progress.json`. A section that a version's link discards (EU: the 0x10 `.bss` of `n_synthesizer.c.o`) is not counted.
 
 EU's yaml has the US yaml's data entries in the same order, except that EU adds `.rodata` for screeninit and animplayback and has no n_synthesizer `.bss` (all three are named shared entries). Every unnamed EU entry is the
 twin of an unnamed US entry with the same bytes: the six assets, the two padding pieces (the ROM fill
