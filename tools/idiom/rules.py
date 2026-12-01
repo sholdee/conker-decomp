@@ -90,10 +90,6 @@ class N:
 
 
 BLOCKS = ("compound_statement", "case_statement")
-EXPR_KINDS = ("identifier", "field_expression", "subscript_expression", "call_expression", "parenthesized_expression",
-              "number_literal", "pointer_expression", "unary_expression", "binary_expression", "cast_expression",
-              "conditional_expression", "assignment_expression", "update_expression", "sizeof_expression",
-              "string_literal", "char_literal", "comma_expression")
 
 
 class Tree:
@@ -143,9 +139,6 @@ class Tree:
             n = n.parent
         return n if n.parent is not None else None
 
-    def block_of(self, n):
-        return n.anc("compound_statement")
-
     def idents(self, name):
         return [n for n in self.by["identifier"] if n.text == name]
 
@@ -160,10 +153,6 @@ class Decl:
         self.node = node
         self.type, self.ptr, self.name, self.arr, self.init = (m.group(k) or "" for k in ("type", "ptr", "name", "arr", "init"))
         self.block = node.parent
-
-    @property
-    def simple(self):
-        return not self.arr
 
 
 def decls(T):

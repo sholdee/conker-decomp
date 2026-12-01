@@ -13,14 +13,6 @@
 # Off by default: the operand-order and spelling rules. In the pilot (51 debug residue functions) they changed
 # IDO's output at 71 of 1,122 sites and never led to a match (tools/idiom/README.md, "What the pilot measured").
 
-# symptoms:` and `# source:` comment lines above each `id:` (ast-grep ignores them).
-# Symptom tags (what the asm diff against the target shows):
-#   regalloc  same instructions, other registers        stack   only N(sp) offsets differ
-#   frame     other frame size                          reorder same instructions, other order
-#   insdel    extra/missing instructions (move, reload, spill, mask)
-#   branch    branch sense, branch-likely, delay-slot fill
-# Every fix is a form a programmer writes; none adds a cast, a dead temp, a pad or an empty statement.
-
 # symptoms: regalloc branch
 # source: cookbook "The OPERAND ORDER of an equality test steers bnel/beql register order"
 # default: off
