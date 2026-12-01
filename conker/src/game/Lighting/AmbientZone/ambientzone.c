@@ -28,6 +28,7 @@ RegionNode *gDustRegions;
 #include "conker/heap.h"
 #include "conker/light.h"
 #include "conker/particle.h"
+#include "conker/script.h"
 
 /* A node of a list of spawn regions with their cached volume and area. */
 RegionNode *light_newRegionNode(region)
@@ -81,7 +82,7 @@ void light_runHandlerZone(Actor *obj, TriggerZone *zone) {
 }
 
 void func_1515F2B8(Actor *obj, TriggerZone *zone) {
-    actor_hitScripted(obj, 0x6001D, obj->langle, -1);
+    actor_hitScripted(obj, 0x60000 | HIT_1D, obj->langle, -1);
 }
 
 /* Ambient effects per zone->data2 */
@@ -191,7 +192,7 @@ void func_1515FB70(Actor *obj, TriggerZone *zone) {
 }
 
 void func_1515FB94(Actor *obj, TriggerZone *zone) {
-    actor_hitScripted(obj, 0x6002D, obj->langle, -1);
+    actor_hitScripted(obj, 0x60000 | HIT_2D, obj->langle, -1);
 }
 
 /* TriggerZone handler: like func_1515FB94, also passing the index of the object linked to this zone (or -1). */
@@ -210,16 +211,16 @@ void func_1515FBC4(Actor *obj, TriggerZone *zone) {
     } else {
         targetIndex = -1;
     }
-    actor_hitScripted(obj, 0x6002E, obj->langle, targetIndex);
+    actor_hitScripted(obj, 0x60000 | HIT_2E, obj->langle, targetIndex);
 }
 
 void func_1515FC34(Actor *obj, TriggerZone *zone) {
-    actor_hitScripted(obj, 0x33, 0xC000, -1);
+    actor_hitScripted(obj, HIT_33, 0xC000, -1);
 }
 
 /*
  * TriggerZone handler: unless the zone has a range (data2, in hundredths of its radius) that `obj`
- * is outside of, fires event 0x2F on `obj`.
+ * is outside of, fires hit reaction HIT_2F on `obj`.
  */
 void light_killActorInZone(Actor *obj, TriggerZone *zone) {
     s32 pad; // matching: stack slot
@@ -237,7 +238,7 @@ void light_killActorInZone(Actor *obj, TriggerZone *zone) {
                 return;
             }
         }
-        actor_hitScripted(obj, 0x2F, 0, -1);
+        actor_hitScripted(obj, HIT_2F, 0, -1);
         blood_spawnHitEffects(obj, 1, 1, 1, 1, 0, 0xFF, 1);
         func_15145A50(obj);
         actor_kill(obj, 6);

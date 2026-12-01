@@ -10,12 +10,8 @@ debug_1508DC90
 debug_1520BDD0
 debug_16008BC0
 game/Actor/MountControl/mountcontrol
-game/Attach/FlashingLight/flashinglight
 game/Audio/Mp3Voice/mp3voice
 game/Camera/CameraMessages/cameramessages
-game/Effects/ImpactSplash/impactsplash
-game/Effects/LevelHook12/levelhook12
-game/Effects/TriggerSwap/triggerswap
 game/Game/UpdateStub/updatestub
 game/Swarm/SwarmReset/swarmreset
 init/Audio/AdpcmLoad/adpcmload
@@ -155,11 +151,6 @@ game/Hud/PlayerOverlay/playeroverlay:hud_drawClock
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Level/LevelSetupBarnInside/levelsetupbarninside:func_debug_1500EA10
 game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
-game/Lighting/AmbientZone/ambientzone:func_1515F2B8
-game/Lighting/AmbientZone/ambientzone:func_1515FB94
-game/Lighting/AmbientZone/ambientzone:func_1515FBC4
-game/Lighting/AmbientZone/ambientzone:func_1515FC34
-game/Lighting/AmbientZone/ambientzone:light_killActorInZone
 game/Lighting/PointLight/pointlight:light_pickLights
 game/Model/ModelLoad/modelload:model_freeTextures
 game/Model/Reflection/reflection:model_drawAttachmentReflections
