@@ -1,15 +1,16 @@
 # Conker's Bad Fur Day decompilation
 
-![code matched](../../raw/progress/badge-matched.svg)
+![code matched (US)](../../raw/progress/badge-matched.svg)
+![code matched (EU)](../../raw/progress/badge-matched-eu.svg)
+![code matched (debug)](../../raw/progress/badge-matched-debug.svg)
 ![fully linked](../../raw/progress/badge-linked.svg)
-![functions named](../../raw/progress/badge-named.svg)
-![struct fields named](../../raw/progress/badge-fields.svg)
-![data symbols named](../../raw/progress/badge-datasyms.svg)
-![data in source, excluding assets](../../raw/progress/badge-data.svg)
 [![Share of the whole US ROM that Conker Explorer identifies: assets, code, boot and padding](../../raw/progress/badge-explorer.svg)](https://sholdee.github.io/conker-decomp/)
 
-A decompilation of the CPU code of *Conker's Bad Fur Day* (Nintendo 64, US release). The build
-reproduces the original US ROM byte for byte, and it is fully linked: code and data can move.
+A decompilation of the CPU code of *Conker's Bad Fur Day* (Nintendo 64). The build reproduces the US and
+EU ROMs byte for byte from one shared source tree, and it is fully linked: code and data can move. The
+October 2000 debug prototype and the ECTS demo also build byte-identical; their decompilation is in
+progress. The assets are copied from your ROM, not decompiled; [Conker Explorer](https://sholdee.github.io/conker-decomp/)
+views them and exports them as PNG, glTF, WAV, MIDI, SF2 and JSON.
 
 You need your own copy of the game to build it. This repository contains no ROM, no game assets and no
 game text.
@@ -23,24 +24,38 @@ drop in your own ROM (US, EU, or the debug and ECTS prototypes), and it never le
 [viewer/README.md](viewer/README.md) explains how to run and develop it, and
 [docs/formats/](docs/formats/) has the format specs.
 
-## Status (US only)
+## Status
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../raw/progress/versions-dark.svg">
+  <img alt="Progress by version: code matched, data in source, and whether the build is linked (figures in progress.json)" src="../../raw/progress/versions-light.svg">
+</picture>
+
+Matched: C that compiles to the original bytes, or hand-written assembly with a recorded proof ([ACCOUNTING.md](ACCOUNTING.md)).
+
+**Names:**
+![functions named](../../raw/progress/badge-named.svg)
+![struct fields named](../../raw/progress/badge-fields.svg)
+![data symbols named](../../raw/progress/badge-datasyms.svg)
 
 ![The US code by source file](../../raw/progress/treemap.svg)
 
-The map shows every source file, sized by its code. Green is C and blue is hand-written assembly. CI
-redraws the map and the badges after each merge to `master` (`tools/progress.py`).
+The map shows the US code: every source file, sized by its code. Green is C and blue is hand-written
+assembly. CI redraws the table, the map and the badges after each merge to `master` (`tools/progress.py`).
 [progress.json](../../blob/progress/progress.json) has the figures behind them.
 
-- All the game's CPU code is matched. Each function in the init, game and debugger segments is C that
-  compiles to the original bytes, or hand-written assembly.
+- All the game's CPU code is matched, in US and in EU. Each function in the init, game and debugger
+  segments is C that compiles to the original bytes, or hand-written assembly. EU builds from the same
+  source: where its code differs, the C tests the version (`#if VERSION`).
 - A small part of the code is hand-written assembly, as in other N64 games. Examples are the exception
   handler, the memory paging and some matrix maths. Most pieces have a recorded proof that the compiler
   did not produce them. For a few pieces, the evidence is compiler searches that found no match from
   natural C. [ACCOUNTING.md](ACCOUNTING.md) gives the counts, the proofs and the evidence.
-- The code and data can move. Each reference uses a symbol, not a fixed address, and CI checks this on
-  every change. A separate test, `tools/shifttest/shift_test.sh`, adds code and boots the game in an
-  emulator. A few fixed sizes remain. [CONTRIBUTING.md](CONTRIBUTING.md) lists them, and the build stops
-  with a message if a change goes past one.
+- The code and data can move, in US and in EU. Each reference uses a symbol, not a fixed address, and CI
+  checks this for US on every change. A separate test, `tools/shifttest/shift_test.sh`, adds code and
+  boots the game in an emulator, for US and for EU (`--version eu`). A few fixed sizes remain.
+  [CONTRIBUTING.md](CONTRIBUTING.md) lists them, and the build stops with a message if a change goes past
+  one.
 - The data is in the source. Each file defines its own data, with real types. A few small pieces stay
   extracted, because the evidence does not show which file owns them. Assets and game text stay out of
   the repository, and the build extracts them from your ROM. The code's data holds some assets:
@@ -58,8 +73,9 @@ redraws the map and the badges after each merge to `master` (`tools/progress.py`
   to the model is accepted as evidence. Other open work is the five data-only C files that
   still have address names (`conker/src/*.c`), code that exists only to match (see the `matching:` rule in CONTRIBUTING.md), and the assembly pieces that rest only on
   search evidence. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
-- Only the US version is decompiled. The EU, debug and ECTS versions have splat configurations (they
-  split a ROM into code and data), but their builds are not verified.
+- The debug prototype and the ECTS demo build byte-identical too. Much of the debug code and most of its
+  data are still the ROM's assembly (`conker/unmatched.debug.txt`), and those parts keep fixed
+  addresses. ECTS has no split yet: the build extracts its ROM and links it again.
 
 ## Building
 
@@ -106,6 +122,9 @@ build/conker.us.bin: OK      # conker/build/conker.us.bin, sha1 842e3d348e3c8ae0
 build/conker.us.z64: OK      # the rebuilt ROM, sha1 4cbadd3c4e0729dec46af64ad018050eada4f47a
 ```
 
+The EU, debug and ECTS ROMs build the same way, with `VERSION=<v>` and their own ROM. AGENTS.md,
+"Versions", gives the commands and the sha1s.
+
 `git status` does not show changes inside `tools/n64splat`, because `.gitmodules` sets
 `ignore = dirty` for it. In the submodule itself, `git status` shows the files that `patch_splat.py`
 changes, and `src/splat/segtypes/n64/i1.py` even in a fresh clone. The pinned upstream commit stores
@@ -129,6 +148,7 @@ gitignored and must never be committed.
 | `conker/include/conker/<subsystem>.h` | One header for each subsystem: the declarations of its functions and globals |
 | `conker/include/` | Shared types and macros (`structs.h`, `effects.h`, `macros.h`) and the SDK 2.0L headers, with small libc headers (`libc/`) and assembler macros (`macro.inc`) |
 | `conker/conker.us.yaml` | The splat configuration of the code segments. `conker.us.yaml` at the top splits the ROM |
+| `conker/conker.<v>.yaml`, `conker/unmatched.<v>.txt` | The same for EU and debug, and the list of what each still takes from its ROM's assembly (EU: nothing) |
 | `docs/file-boundaries.tsv`, `docs/file-boundary-candidates.tsv` | The evidence for each file boundary, and the split and merge candidates (see [ACCOUNTING.md](ACCOUNTING.md), "File boundaries") |
 | `tools/` | Build tools, checks (`accounting.py`, `linkcheck.py`, `warncheck.py`) and contributor tooling |
 

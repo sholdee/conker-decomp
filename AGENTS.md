@@ -135,10 +135,12 @@ podman exec -w "$PWD" conker-tc bash -c 'make VERSION=ects extract && make VERSI
   Only US has a committed manifest; `tools/progress.py` adds a per-version summary to `progress.json`.
 - `tools/linkcheck.py` checks US only: an address name is at its US address, not at its EU or debug one. For EU the
   shift test is the relocation check: `tools/shifttest/shift_test.sh --version eu --levels` (CONTRIBUTING.md,
-  "Emulator shift test"). Where the asm of a listed object reaches shared data as an address name
-  (`D_eu_800E1024`, an element or a field of a shared array), `conker/undefined_syms.eu.txt` defines that
-  name from the symbol, as the US C writes it, so that it moves; a name that is exactly a shared symbol goes
-  into `symbol_addrs.eu.txt` instead. Delete an object's lines there when it leaves the list.
+  "Emulator shift test"). Where the asm of a listed object reaches shared data as an address name (an
+  element or a field of a shared array: IDO folds the offset into %hi/%lo, so splat names the address),
+  `conker/undefined_syms.eu.txt` defines that name from the symbol, as the US C writes it, so that it moves:
+  `D_eu_<address> = gSettings + 20;` for `gSettings[20]`. A name that is exactly a shared symbol goes into
+  `symbol_addrs.eu.txt` instead. Delete an object's lines there when it leaves the list. The EU list is
+  empty, so the file has no such lines now.
 - EU's data and its accounting are in ACCOUNTING.md, "EU": the figures, what no object owns, and the command
   for each check.
 - The land tools gate EU (and debug) whenever `conker/conker.eu.bin` and `conker/conker.eu.ld` exist (after
