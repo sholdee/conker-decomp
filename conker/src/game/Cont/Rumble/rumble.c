@@ -27,9 +27,11 @@ s32 cont_hasRumblePak(u8 playerMask) {
     for (player = 0; player < 4; player++) {
         if (playerMask & (1 << player)) {
             port = gPlayerChannels[player];
+#if VERSION >= VERSION_US
             if (port >= 4) {
                 return FALSE;
             }
+#endif
             if (gRumblePakPresent[port] != 0) {
                 return TRUE;
             }

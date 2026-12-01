@@ -102,7 +102,6 @@ libultra/audio/n_synfreevoice
 libultra/audio/n_synthesizer
 libultra/io/contramread
 libultra/io/contreaddata
-libultra/io/sirawdma
 libultra/io/sirawdma2
 
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
@@ -140,9 +139,6 @@ debugger/Debugger/CrashScreen/crashscreen:func_debug_160025C0
 debugger/Debugger/CrashScreen/crashscreen:func_debug_160025F0
 debugger/Debugger/CrashScreen/crashscreen:func_debug_16002734
 debugger/Debugger/DebuggerCont/debuggercont:debugger_isBadFloat
-debugger/Debugger/DebuggerCont/debuggercont:debugger_packReadData
-debugger/Debugger/DebuggerCont/debuggercont:debugger_siDeviceBusy
-debugger/Debugger/DebuggerCont/debuggercont:debugger_siRawStartDma
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16003620
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16003704
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16004324
@@ -263,7 +259,6 @@ game/Attach/Attachment/attachment:func_15033F0C
 game/Attach/Attachment/attachment:func_15033F70
 game/Audio/LevelMusic/levelmusic:music_initLevelViewState
 game/Audio/LevelMusic/levelmusic:music_startLevelMusic
-game/Audio/Mp3Decoder/mp3decoder:mp3_decodeLayer3
 game/Audio/Mp3Decoder/mp3decoder:mp3_initTables
 game/Audio/Mp3Frame/mp3frame:mp3_open
 game/Audio/Mp3Frame/mp3frame:mp3_syncFrame
@@ -358,15 +353,11 @@ game/Collision/Spawn/spawn:collision_freeObjectModels
 game/Collision/Spawn/spawn:collision_initModelData
 game/Collision/Spawn/spawn:collision_spawnObject
 game/Collision/Spawn/spawn:func_150829D8
-game/Cont/PadInit/padinit:cont_init
 game/Cont/PadRead/padread:cont_readPads
 game/Cont/PadRead/padread:cont_runEepromRequest
 game/Cont/PadRead/padread:cont_startReadTimer
-game/Cont/PadRead/padread:cont_startRumbleCycle
-game/Cont/PadRead/padread:cont_stopRumble
 game/Cont/PadRead/padread:cont_updateRumble
 game/Cont/Rumble/rumble:cont_handleRumbleMessage
-game/Cont/Rumble/rumble:cont_hasRumblePak
 game/Cont/Rumble/rumble:cont_spawnRumble
 game/Cutscene/EventEffects/eventeffects:cutscene_spawnDebrisBurst
 game/Cutscene/EventEffects/eventeffects:cutscene_spawnTrackEffect
@@ -1218,7 +1209,6 @@ init/Audio/MixSelector/mixselector:audio_clearMixSelectors
 init/Audio/MixSelector/mixselector:audio_setMixFallback
 init/Audio/MixSelector/mixselector:audio_updateMix
 init/Audio/Mp3Stream/mp3stream:func_debug_15111680
-init/Audio/Mp3Stream/mp3stream:mp3_isPlaying
 init/Audio/Mp3Stream/mp3stream:mp3_stopForLevel
 init/Audio/SeqPlayer/seqplayer:audio_playSequence
 init/Audio/SeqPlayer/seqplayer:func_debug_15107F3C

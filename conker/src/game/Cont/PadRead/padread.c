@@ -175,7 +175,11 @@ void cont_startRumble(u8 player, u8 strength) {
 void cont_startRumbleCycle(u8 player, f32 onTime, f32 offTime) {
     u8 channel = gPlayerChannels[player];
 
+#if VERSION >= VERSION_US
     if (channel < 4 && gRumblePakPresent[channel]) {
+#else
+    if (gRumblePakPresent[channel]) {
+#endif
         gRumbleOn[channel] = 1;
         gRumbleTime[channel] = 0.0f;
         gRumbleOnTime[channel] = onTime;
@@ -188,9 +192,13 @@ void cont_startRumbleCycle(u8 player, f32 onTime, f32 offTime) {
 void cont_stopRumble(u8 player) {
     u8 channel = gPlayerChannels[player];
 
+#if VERSION >= VERSION_US
     if (channel < 4) {
         gRumbleOn[channel] = 0;
     }
+#else
+    gRumbleOn[channel] = 0;
+#endif
 }
 
 
