@@ -745,9 +745,11 @@ void zone_applyEffect(TriggerZone *zone, Actor *actor, s32 unk127, s64 prevBits)
 void zone_applyWarps(Actor *actor) {
     s32 i;
 
+#if VERSION >= VERSION_US
     if (actor->attach_char != 0) {
         return;
     }
+#endif
     for (i = 0; i < gZoneCount; i++) {
         if (ZONE_TYPE(&zones[i]) == ZONE_TYPE_WARP) {
             if (zone_isOutside(actor, &zones[i], 0) == 0) {

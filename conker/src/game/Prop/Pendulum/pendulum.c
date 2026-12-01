@@ -3,7 +3,11 @@
 
 // This file's .bss (0x800D98C0-0x800D98DF). gLevelSprayEffects has its extern in conker/prop.h, so it is
 // defined here, before the subsystem headers (see init/Sched/SchedInit/schedinit.c).
-u8 D_800D98C0[16]; /* not referenced */
+/* Not referenced in US; debug's camera_emptyLevelSetupBarnOutside clears the first three. */
+s32 D_800D98C0;
+s32 D_800D98C4;
+s32 D_800D98C8;
+s32 D_800D98CC;
 EffectHeader *gLevelSprayEffects[4];
 
 #include "assetids.h"

@@ -327,7 +327,7 @@ s32 script_effectCommand(s32 cmdId, s32 phase, ScriptCmd *cmd) {
                 msg.r = cmd->a[2].w;
                 msg.g = cmd->a[3].w;
                 msg.b = cmd->a[4].w;
-                effect_sendEventToType(53, (s32)&msg, MSG_33);
+                effect_sendEventToType(OBJ_TYPE_35, (s32)&msg, MSG_33);
             }
             break;
         case 28:
@@ -360,11 +360,11 @@ s32 script_effectCommand(s32 cmdId, s32 phase, ScriptCmd *cmd) {
                 index = 0;
             }
             if (phase == 2) {
-                param = 23;
+                param = STREAM_EVENT_START;
             } else if (phase == 3) {
-                param = 24;
+                param = STREAM_EVENT_STOP;
             } else {
-                param = 23;
+                param = STREAM_EVENT_START;
             }
             light_sendEvent(index, param, 0);
             break;

@@ -115,16 +115,20 @@ describe('script VM', () => {
   });
 
   it('names an opcode by the ROM version: misc query 20 is the spring value in US, the character count in EU', () => {
-    // src: include/conker/script.h:MiscQuery (#if VERSION == VERSION_EU) and src/game/Script/MiscCmd/misccmd.c:script_miscQuery
+    // src: include/conker/script.h:MiscQuery (#if VERSION ...) and src/game/Script/MiscCmd/misccmd.c:script_miscQuery
     const misc = CLASSES.findIndex((c) => c.name === 'misc');
     expect(opcodeName(misc, 'query', 20, 'us')).toBe('MISC_QUERY_SPRING_VALUE');
     expect(opcodeName(misc, 'query', 22, 'us')).toBeUndefined();
+    expect(opcodeName(misc, 'query', 19, 'us')).toBe('MISC_QUERY_OBJECT_Y');
     expect(opcodeName(misc, 'query', 20, 'eu')).toBe('MISC_QUERY_CHARACTER_COUNT');
     expect(opcodeName(misc, 'query', 22, 'eu')).toBe('MISC_QUERY_SPRING_VALUE');
-    expect(opcodeName(misc, 'query', 20, 'debug')).toBe('MISC_QUERY_SPRING_VALUE');
-    // a name whose value differs between versions is not in the one-value table
+    // debug has no object queries 18 and 19: its jump table sends 18 and 19 to the spring-value body
+    expect(opcodeName(misc, 'query', 18, 'debug')).toBe('MISC_QUERY_SPRING_VALUE');
+    expect(opcodeName(misc, 'query', 19, 'debug')).toBeUndefined();
+    expect(opcodeName(misc, 'query', 20, 'debug')).toBeUndefined();
+    // a name whose value differs between versions, or that a version lacks, is not in the one-value table
     expect('MISC_QUERY_SPRING_VALUE' in SCRIPT_OP).toBe(false);
-    expect(SCRIPT_OP.MISC_QUERY_OBJECT_Y).toBe(19);
+    expect('MISC_QUERY_OBJECT_Y' in SCRIPT_OP).toBe(false);
     // the disassembly names the call by the version it is given: push #20; push #0xF000; call query
     const code = be16(0x801b, 0, 0x8018, 20, 0x8018, 0xf000, 0xc019, 5, 0x001c);
     const b = new Uint8Array([...be16(0, 0, 0x20 + code.length, 0, 0, 0, 0, 0x20, 0x20, 0x20, 0x20, 0, 0, 0, 0, 0), ...code]);

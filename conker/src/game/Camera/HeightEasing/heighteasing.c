@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/camera.h"
 #include "conker/cutscene.h"
 #include "conker/math.h"
@@ -13,24 +14,31 @@
 void camera_easeHeight(Camera *camera) {
     f32 targetHeight;
     f32 height;
+#if VERSION >= VERSION_US
     s32 cappedByCeiling; // left unset when AvailableModes bit 4 is set or CharPtr->floorY >= CharPtr->ceilingY (as in the original)
     f32 ceiling;
 
     if (gSpawnCutsceneActive != 0) {
         return;
     }
+#endif
     if (!(camera->Mode & 0x100) && camera->DoingRail != 0 && !(camera->RailFlags & 8)) {
         return;
     }
     height = camera->eye.y - camera->baseY;
+#if VERSION >= VERSION_US
     if ((camera->SpecialFlags & 0x10) && (camera->PadPtr->button & R_TRIG)) {
         targetHeight = 95.0f;
     } else {
         targetHeight = camera->height;
     }
+#else
+    targetHeight = camera->height;
+#endif
     if (camera->SpecialFlags & 0x400) {
         targetHeight *= 1.5f;
     }
+#if VERSION >= VERSION_US
     if (!(camera->AvailableModes & 0x10)) {
         if (camera->CharPtr->floorY < camera->CharPtr->ceilingY) {
             ceiling = camera->CharPtr->ceilingY - 40.0f;
@@ -43,6 +51,7 @@ void camera_easeHeight(Camera *camera) {
             }
         }
     }
+#endif
     if (camera->cmdState.minHeight != 0.0f && camera->cmdState.maxHeight != 0.0f) {
         targetHeight = (targetHeight < camera->cmdState.minHeight) ? camera->cmdState.minHeight
                      : (camera->cmdState.maxHeight < targetHeight) ? camera->cmdState.maxHeight
@@ -63,7 +72,11 @@ void camera_easeHeight(Camera *camera) {
                    camera->CharPtr->ledgeState == 0 && camera->CharPtr->animseq.uh != 0x194 && !(camera->SpecialFlags & 0x80)) {
             return;
         }
+#if VERSION >= VERSION_US
         if ((camera->Mode & 0x100) || cappedByCeiling) {
+#else
+        if (camera->Mode & 0x100) {
+#endif
             math_springTo(&height, targetHeight, &camera->YVel, 5.0f, 9.0f, camera->SpringTime);
         } else {
             math_springTo(&height, targetHeight, &camera->YVel, camera->AccelA,
@@ -72,7 +85,11 @@ void camera_easeHeight(Camera *camera) {
     }
     camera->eye.y = camera->baseY + height;
     camera->eyeHeight = camera->eye.y - camera->baseY;
+#if VERSION >= VERSION_US
     if (camera->CharPtr->inwater == 1 && camera->DoingAim != 0 && camera->waterY != -10000.0f) {
+#else
+    if (camera->DoingAim != 0 && camera->waterY != -10000.0f) {
+#endif
         if (camera->eye.y < camera->waterY + 5.0f) {
             camera->eye.y = camera->waterY + 5.0f;
             camera->eyeHeight = 5.0f;

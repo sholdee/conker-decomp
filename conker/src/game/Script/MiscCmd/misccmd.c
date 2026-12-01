@@ -184,8 +184,13 @@ s32 script_miscQuery(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
     case MISC_QUERY_MP_TEAM_KILLS:
         return mp_getTeamKills(cmd->a[0].w);
     case MISC_QUERY_SPRING_VALUE:
+#if VERSION >= VERSION_US
     case 21:
+#else
+    case 19:
+#endif
         return gScriptSpringValues[cmd->a[0].w] * 65536.0f;
+#if VERSION >= VERSION_US
     case MISC_QUERY_OBJECT_XZ: {
         Actor *obj = collision_findObjectById(cmd->a[0].w);
 
@@ -204,6 +209,7 @@ s32 script_miscQuery(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
         }
         return 0;
     }
+#endif
 #if VERSION == VERSION_EU
     case MISC_QUERY_CHARACTER_COUNT: {
         s32 i;
