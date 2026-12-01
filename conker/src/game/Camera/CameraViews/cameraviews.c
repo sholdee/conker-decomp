@@ -173,6 +173,9 @@ void camera_placeAt(Camera *view, Actor *actor, Vec3f *eye) {
     camera_updateYaw(view);
     camera_updatePitch(view);
     camera_updatePlayerAngle(view);
+#if VERSION == VERSION_DEBUG
+    view->mv->savedCameraYaw = 999.0f;
+#endif
 
     view->SpecialFlags |= 4;
     if (level != LEVEL_WFRONTEND_TABLE && gCutsceneStates[0] != 1) {

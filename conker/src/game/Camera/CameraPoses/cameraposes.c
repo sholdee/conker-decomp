@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /* This file's .bss, before the headers: after them, its order would change with the number of declarations in them. */
 CamPose *gCameraPoses; // the level's camera pose table (gNumCameraPoses entries)
@@ -72,28 +73,39 @@ void camera_updatePoseEye(Camera *cam) {
         z = cam->fixedEye.z + dir.z;
         if (cam->Snap) {
             cam->eye.x = x;
+#if VERSION >= VERSION_US
             cam->prevEye.x = x;
+#endif
             cam->CurrentVelX = 0; // matching: int 0, not 0.0f (a float zero gets promoted to a register)
         } else {
             math_springTo(&cam->eye.x, x, &cam->CurrentVelX, 1.0f, 3.0f, cam->SpringTime);
         }
         if (cam->Snap) {
             cam->eye.y = y;
+#if VERSION >= VERSION_US
             cam->prevEye.y = y;
+#endif
             cam->CurrentVelY = 0;
         } else {
             math_springTo(&cam->eye.y, y, &cam->CurrentVelY, 1.0f, 2.0f, cam->SpringTime);
         }
         if (cam->Snap) {
             cam->eye.z = z;
+#if VERSION >= VERSION_US
             cam->prevEye.z = z;
+#endif
             cam->CurrentVelZ = 0;
         } else {
             math_springTo(&cam->eye.z, z, &cam->CurrentVelZ, 1.0f, 3.0f, cam->SpringTime);
         }
         camera_blendYaw(cam);
+#if VERSION >= VERSION_US
         if (cam->Snap || (cam->AvailableModes & 0x400000) ||
             !collision_getTriHeightAt(cam->eye.x, cam->eye.z, cam->TrianglePtr, cam->floorTri.v, &cam->floorY)) {
+#else
+        if ((cam->AvailableModes & 0x400000) ||
+            !collision_getTriHeightAt(cam->eye.x, cam->eye.z, cam->TrianglePtr, cam->floorTri.v, &cam->floorY)) {
+#endif
             collision_findFloorInRange(NULL, NULL, &surface, &cam->waterY, &cam->Attributes, 0, cam->eye.x, cam->eye.y,
                           cam->eye.z, cam->eye.y, 0, 0, -10000.0f, cam->eye.y);
             if (cam->zoneWaterY != -10000.0f) {
@@ -101,6 +113,7 @@ void camera_updatePoseEye(Camera *cam) {
             }
             camera_updateStatus(cam);
         }
+#if VERSION >= VERSION_US
         cam->accelATarget = 1.0f;
         cam->accelA = 1.0f;
         cam->targetSpeed = 1.0f;
@@ -109,5 +122,6 @@ void camera_updatePoseEye(Camera *cam) {
         cam->accelB = 2.0f;
         cam->targetLimit = 2.0f;
         cam->limit = 2.0f;
+#endif
     }
 }

@@ -24,7 +24,6 @@ gSeqEventQueueSize = gCutsceneCashOffset;
 D_800C3D48 = gCutsceneSpawnedActorCounts;
 gLastCutsceneLevel = gCutsceneChained;
 gCutsceneNoSkip = gCutsceneFadeInAtEnd;
-gViewProjMatrices = gSpriteViewMtx;
 D_800D98C0 = gSpriteTintEffect;
 
 /* Address names that the ROM's asm (listed functions) gives an element or a field of a shared variable: IDO folds

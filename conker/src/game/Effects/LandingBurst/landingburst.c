@@ -346,7 +346,11 @@ void effect_updateJointEmitterTask(JointEmitterTask *task) {
         s32 i;
         u32 freeCount;
 
+#if VERSION >= VERSION_US
         if (emitter->owner->ob_matrix_ptr != NULL && (emitter->owner->cullMask & 0xF) != 0xF) {
+#else
+        if (emitter->owner->ob_matrix_ptr != NULL) {
+#endif
             head = NULL;
             last = NULL;
             freeCount = 0;
@@ -394,7 +398,11 @@ void effect_updateJointEmitterTask(JointEmitterTask *task) {
                     JointParticleMotion motion;
 
                     last->next = head;
+#if VERSION >= VERSION_US
                     desc.texture = gKindSpriteTextures[emitter->profileFlag];
+#else
+                    desc.texture = 63;
+#endif
                     desc.renderModes = 0x1001;
                     desc.lifetime = math_random() % 51 + 52;
                     desc.frame = 0;
@@ -412,7 +420,9 @@ void effect_updateJointEmitterTask(JointEmitterTask *task) {
                     desc.rot.x = 0.0f;
                     desc.rot.y = 0.0f;
                     desc.rot.z = 0.0f;
+#if VERSION >= VERSION_US
                     motion.kind = emitter->profileFlag;
+#endif
                     motion.checkGround = math_random() & 1;
                     desc.size.width = 0.0f;
                     desc.size.height = 0.0f;
@@ -508,11 +518,21 @@ s32 effect_moveReleasedParticle(JointEmitterParticle *particle) {
             splat.y = particle->head.ground.height + 5.0f;
             splat.z = probe.z;
             size = ((motion->baseWidth + motion->swingWidth * 0.5f) + (motion->baseHeight + motion->swingHeight * 0.5f)) * 0.5f;
+            /* debug passes kind 0: its effect_updateJointEmitterTask does not set motion->kind */
             if (math_random() & 1) {
+#if VERSION >= VERSION_US
                 particle_spawnKindEmitter(motion->kind, size * 1.7f, particle->head.def.alpha, &particle->head.ground.tri, &splat, 100, 0, 1, 0,
                               particle->head.header.owner, particle->head.header.kind);
+#else
+                particle_spawnKindEmitter(0, size * 1.7f, particle->head.def.alpha, &particle->head.ground.tri, &splat, 100, 0, 1, 0,
+                              particle->head.header.owner, particle->head.header.kind);
+#endif
             } else {
+#if VERSION >= VERSION_US
                 particle_spawnSquash(motion->kind, size * 0.68f, particle->head.def.alpha, &splat, 1, particle->head.header.owner, particle->head.header.kind);
+#else
+                particle_spawnSquash(0, size * 0.68f, particle->head.def.alpha, &splat, 1, particle->head.header.owner, particle->head.header.kind);
+#endif
             }
             alive = FALSE;
         }

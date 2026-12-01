@@ -201,7 +201,9 @@ Gfx *beam_drawLightning(Gfx *gdl, Bolt *bolt, s16 view) {
                 vtx->cn[1] = 0xFF;
                 vtx->cn[2] = 0xFF;
                 vtx->cn[3] = 0xFF;
+#if VERSION >= VERSION_US
                 vtx->flag = 0;
+#endif
                 vtx++;
                 vtx->ob[0] = from->x - nx;
                 vtx->ob[1] = from->y - ny;
@@ -212,7 +214,9 @@ Gfx *beam_drawLightning(Gfx *gdl, Bolt *bolt, s16 view) {
                 vtx->cn[1] = 0xFF;
                 vtx->cn[2] = 0xFF;
                 vtx->cn[3] = 0xFF;
+#if VERSION >= VERSION_US
                 vtx->flag = 0;
+#endif
                 vtx++;
                 vtx->ob[0] = to->x - nx;
                 vtx->ob[1] = to->y - ny;
@@ -223,7 +227,9 @@ Gfx *beam_drawLightning(Gfx *gdl, Bolt *bolt, s16 view) {
                 vtx->cn[1] = 0xFF;
                 vtx->cn[2] = 0xFF;
                 vtx->cn[3] = 0xFF;
+#if VERSION >= VERSION_US
                 vtx->flag = 0;
+#endif
                 vtx++;
                 vtx->ob[0] = to->x + nx;
                 vtx->ob[1] = to->y + ny;
@@ -234,7 +240,9 @@ Gfx *beam_drawLightning(Gfx *gdl, Bolt *bolt, s16 view) {
                 vtx->cn[1] = 0xFF;
                 vtx->cn[2] = 0xFF;
                 vtx->cn[3] = 0xFF;
+#if VERSION >= VERSION_US
                 vtx->flag = 0;
+#endif
                 vtx++;
                 gSPVertex(gdl++, vtx - 4, 4, 0);
                 gSP1Triangle(gdl++, 0, 1, 2, 0);

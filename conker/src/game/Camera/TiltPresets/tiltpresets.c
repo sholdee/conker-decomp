@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/camera.h"
 #include "conker/math.h"
@@ -44,7 +45,11 @@ void camera_updateAngleOffsets(Camera *camera, f32 *outYawAngle, f32 *outPitchAn
     if (camera->Mode & 0x40) {
         camera->Tightness = 0;
     }
+#if VERSION >= VERSION_US
     if ((gPoseCommandRunning != 0) || ((camera->DoingAim != 0) && (camera->DoingAim != 3)) || (camera->mv->death_State != 0)) {
+#else
+    if ((gPoseCommandRunning != 0) || ((camera->DoingAim != 0) && (camera->DoingAim != 3))) {
+#endif
         math_springTo(&camera->YawAngle, 0.0f, &camera->CentYawAngleVel, 6.0f, 9.0f, camera->SpringTime);
         math_springTo(&camera->APitchAngle, 0.0f, &camera->CentPitchAngleVel, 1.5f, 2.5f, camera->SpringTime);
         return;

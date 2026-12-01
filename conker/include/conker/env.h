@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * Subsystem "env": prototypes of the non-static functions and declarations of the globals
@@ -47,6 +48,9 @@ Gfx *env_drawBackgroundFill(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw, f
 Gfx *env_fillRect(Gfx *gfx, s32 ulx, s32 uly, s32 lrx, s32 lry, u8 r, u8 g, u8 b);
 Gfx *env_drawMapBackgroundFill(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw, f32 roll, s32 extent);
 Gfx *env_clearDepth(Gfx *gfx);
+#if VERSION == VERSION_DEBUG
+Gfx *func_debug_15116E54(Gfx *gfx); /* debug only: clears the depth buffer */
+#endif
 s32 env_getSkyExtent(f32 x, f32 y, f32 z, f32 pitch, f32 yaw);
 Gfx *env_drawSkyFace(Gfx *gfx, Vtx **vtxBufPtr, s32 firstTex, Vtx *quad, s32 unused, u32 width, u32 height, u32 tileW,
                    u32 tileH, f32 x, f32 y, f32 z, u8 axis, MtxF mtx, s32 limit, s32 *vtxCountPtr, s32 *vtxIdxPtr,

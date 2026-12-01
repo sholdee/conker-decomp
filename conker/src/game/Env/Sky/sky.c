@@ -261,7 +261,11 @@ s32 env_getSkyExtent(f32 x, f32 y, f32 z, f32 pitch, f32 yaw) {
         ret = y * 22.0f / 1800.0f + 113.0f;
         break;
     case LEVEL_W1_BARN_OUTSIDE:
+#if VERSION >= VERSION_US
         ret = y * 90.0f / 1800.0f + 150.0f;
+#else
+        ret = y * 40.0f / 1800.0f + 150.0f;
+#endif
         break;
     case LEVEL_W1_BULL_PADDOCK:
         if (y < 1600.0f && pitch > 26.0f) {
@@ -271,6 +275,7 @@ s32 env_getSkyExtent(f32 x, f32 y, f32 z, f32 pitch, f32 yaw) {
         }
         break;
     case LEVEL_W1_DOG_FISH:
+#if VERSION >= VERSION_US
         if (z < -1100.0f) {
             ret = 320;
         } else if (pitch > 20.0f) {
@@ -278,6 +283,13 @@ s32 env_getSkyExtent(f32 x, f32 y, f32 z, f32 pitch, f32 yaw) {
         } else {
             ret = y * 54.0f / 1800.0f + 167.0f;
         }
+#else
+        if (pitch > 15.0f) {
+            ret = 0;
+        } else {
+            ret = y * 54.0f / 1800.0f + 158.0f;
+        }
+#endif
         break;
     case LEVEL_W3_HORROR_INTRO:
         ret = 137;
@@ -321,11 +333,17 @@ s32 env_getSkyExtent(f32 x, f32 y, f32 z, f32 pitch, f32 yaw) {
     case LEVEL_W2_HARBOUR:
         if (gCutsceneStates[0] == 1 && (gCutsceneIds[0] == 2 || gCutsceneIds[0] == 1)) {
             ret = 320;
+#if VERSION >= VERSION_US
         } else if (y < 1900.0f) {
             ret = 270;
         } else {
             ret = 320;
         }
+#else
+        } else {
+            ret = 270;
+        }
+#endif
         break;
     case LEVEL_W2_CANYON:
         ret = y * 34.0f / 1800.0f + 130.0f;

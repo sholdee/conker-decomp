@@ -647,7 +647,7 @@ typedef struct {
     /* 0x00C */ u8  pissed_stumble;
     /* 0x00D */ u8  pssd_is_pissing;
     /* 0x00E */ u16 pissed_walk;
-    /* 0x010 */ s16 pissed_angle;   // original viewer reads it lhu; s16 matches the float->int stores
+    /* 0x010 */ u16 pissed_angle;   // the debug viewer reads it unsigned (lhu)
     /* 0x012 */ s16 pssd_waist_tilt;
     /* 0x014 */ u16 pssd_waist_wobble;
     /* 0x016 */ u8  pissed_hangover;
@@ -1695,7 +1695,7 @@ struct Actor {
     /* 0x236 */ u8  nearRange;
     /* 0x237 */ u8  nearCone;
     /* 0x238 */ u8  stunEndScript;
-    /* 0x239 */ s8  intelhitroute;
+    /* 0x239 */ u8  intelhitroute;
     /* 0x23A */ u8  pendingScript;
     /* 0x23B */ u8  hitReactionOverride; // nonzero: replaces the reaction kind of a hit (actor_applyHit)
     /* 0x23C */ u8  nearRangeDefault;
@@ -1706,7 +1706,7 @@ struct Actor {
     /* 0x241 */ u8  typeSpotScript;
     /* 0x242 */ u8  typeSpotReplyScript;
     /* 0x243 */ u8  pad243;
-    /* 0x244 */ s16 intel_animseq;
+    /* 0x244 */ u16 intel_animseq;
     /* 0x246 */ u8  intel_animspd;
     /* 0x247 */ u8  intel_accel;
     /* 0x248 */ u8  intel_decel;
@@ -2256,7 +2256,7 @@ struct Camera {
     /* 0x7E0 */ f32 MatrixEffectDirection;
     /* 0x7E4 */ u8 DoingSpecialContextCase;
     /* 0x7E5 */ u8 pad7E5[0x1];
-    /* 0x7E6 */ u16 AlignBehindCounter;
+    /* 0x7E6 */ s16 AlignBehindCounter;
     /* 0x7E8 */ f32 CameraRadius;
     /* 0x7EC */ f32 CameraRadiusAngle;                /* not accessed by US code */
     /* 0x7F0 */ f32 CameraRadiusAngleVel;             /* not accessed by US code */
@@ -2281,7 +2281,7 @@ struct Camera {
     /* 0x8B4 */ f32 LastGunRecoil;
     /* 0x8B8 */ u8 HitsZBufferReadFlag;
     /* 0x8B9 */ u8 pad8B9[0x1];
-    /* 0x8BA */ s16 HitsZBufferRowIndex;
+    /* 0x8BA */ u16 HitsZBufferRowIndex;
     /* 0x8BC */ u16 *HitsZBufferHoriDataPtr;
     /* 0x8C0 */ f32 AutoAlignTargetYawVel;            /* yaw velocity for camera_springYaw */
     /* 0x8C4 */ f32 TargetRopeDisp;

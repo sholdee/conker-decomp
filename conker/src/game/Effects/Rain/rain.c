@@ -23,6 +23,7 @@ s8 gRainState;       /* rain state */
 #include "conker/heap.h"
 #include "conker/math.h"
 #include "conker/sound.h"
+#include "version.h"
 
 #define RAIN_MAX_DROPS 300
 #define RAIN_DROP(i) (*(QuadFx **)(gRainDrops + (i) * sizeof(QuadFx *)))
@@ -124,8 +125,13 @@ void effect_updateRain(s32 player) {
                 effect_spawnRainDrop(1, 1);
             }
         }
+#if VERSION < VERSION_US
+        if (gRainStateTimer > 10) {
+            sound_setVoiceParam(gRainSoundHandle, 8, (gRainDropCount << 13) / maxDrops);
+#else
         if (gRainStateTimer > 10 && gRainDropCount < maxDrops) {
             sound_setVoiceParam(gRainSoundHandle, 8, (gRainDropCount << 14) / maxDrops);
+#endif
             sound_setVoiceParam(gRainSoundHandle, 0x2000, 0);
         }
         gRainStateTimer += gFrameTicks;

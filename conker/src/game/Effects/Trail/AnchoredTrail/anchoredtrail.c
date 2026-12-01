@@ -226,7 +226,11 @@ void trail_detachAnchoredTrail(AnchoredTrailEmitter *emitter) {
     if (anchor->trail != NULL) {
         AnchoredTrailData *data = anchor->trail->head.userData;
 
+#if VERSION < VERSION_US
+        anchor->trail->head.kinds &= ~0xFF00;
+#else
         anchor->trail->head.updateKind2 = 0;
+#endif
         anchor->trail->head.tmpl.flags &= ~2;
         anchor->trail->head.tmpl.flags |= 8;
         anchor->trail->head.tmpl.flags |= 1;

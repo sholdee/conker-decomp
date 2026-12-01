@@ -3757,7 +3757,7 @@ void func_15073C50(void) {
 void event_clearRaptorScriptTimer(void) {
     Actor *obj = actor_findByType(MODEL_RAPTOR);
 
-    if (obj != NULL && (u16)obj->intel_animseq == 0x1F) {
+    if (obj != NULL && obj->intel_animseq == 0x1F) {
         obj->scriptTimer = 0;
     }
 }
@@ -4185,7 +4185,7 @@ void event_emptyHitReaction1(Actor *self, Actor *other, u8 *result) {
 void func_15074C00(Actor *self, Actor *other, u8 *result) {
     GroundPoint hit;
 
-    if (((u8)other->intelhitroute & 0x7F) == 5) {
+    if ((other->intelhitroute & 0x7F) == 5) {
         collision_initHitFromObject(&hit.ground, other);
         hit.pos.x = gHitPointX;
         hit.pos.y = gHitPointY;

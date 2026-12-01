@@ -645,6 +645,21 @@ ModelAttachment *attach_add(Actor *owner, s32 model, s32 bone, s32 flags, s32 un
 }
 
 /* Gives the attachment a fixed offset from its bone, and a matrix buffer to draw it with. */
+#if VERSION < VERSION_US
+/* debug: allocate_memory mode 0, and no test of the allocation */
+void attach_setOffset(ModelAttachment *att, f32 x, f32 y, f32 z, f32 rotX, f32 rotY, f32 rotZ) {
+    att->offset = allocate_memory(sizeof(AttachmentOffset), 1, 0, 0);
+    att->offset->x = x;
+    att->offset->y = y;
+    att->offset->z = z;
+    att->offset->rotX = rotX;
+    att->offset->rotY = rotY;
+    att->offset->rotZ = rotZ;
+    if (att->mtx == NULL) {
+        att->mtx = allocate_memory(2 * sizeof(Mtx), 1, 2, 0);
+    }
+}
+#else
 void attach_setOffset(ModelAttachment *att, f32 x, f32 y, f32 z, f32 rotX, f32 rotY, f32 rotZ) {
     att->offset = allocate_memory(sizeof(AttachmentOffset), 1, 0, 2);
     if (att->offset != NULL) {
@@ -659,6 +674,7 @@ void attach_setOffset(ModelAttachment *att, f32 x, f32 y, f32 z, f32 rotX, f32 r
         }
     }
 }
+#endif
 
 /* Draws the attachments of every object visible in viewport `view`. `pass` 0 draws the opaque
  * ones, 1 the translucent ones, 2 those of objects whose unk5 is 7. */
@@ -2448,7 +2464,7 @@ s32 attach_hookRemoveWhenDry(ModelAttachment *att, Actor *owner) {
     return 0;
 }
 
-/* Hook: hides the attachment while the owner is below waterHeight + 300; removes it in water. */
+/* Hook: hides the attachment while the owner is below waterHeight + 300; removes it in water (debug only removes it). */
 s32 attach_hookRemoveInWater(ModelAttachment *att, Actor *owner) {
     ActorCtl *unk;
 
@@ -2456,17 +2472,21 @@ s32 attach_hookRemoveInWater(ModelAttachment *att, Actor *owner) {
         return 0;
     }
     if (owner->inwater != 0) {
+#if VERSION >= VERSION_US
         unk = owner->mv;
         if (unk != NULL) {
             unk->weapon_status = WEAPON_STATUS_NONE;
         }
+#endif
         return 1;
     }
+#if VERSION >= VERSION_US
     if ((owner->waterHeight != -10000.0f) && (owner->ypos < owner->waterHeight + 300.0f)) {
         att->alpha = 0;
     } else {
         att->alpha = 0xFF;
     }
+#endif
     return 0;
 }
 

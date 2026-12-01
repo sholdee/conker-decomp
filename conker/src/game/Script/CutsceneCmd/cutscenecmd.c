@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/camera.h"
 #include "conker/cutscene.h"
@@ -71,7 +72,9 @@ s32 script_cutsceneCommand(s32 cutscene, s32 opcode, ScriptCmd *cmd) {
 
         gNextCutscene = cutscene + 1;
         gNextCutsceneMap = current;
+#if VERSION >= VERSION_US
         gCutsceneChained = 1;
+#endif
         if (gScriptCmdWordCount == 6) {
             cutscene_setNextAnchor(cmd->a[0].w, cmd->a[1].w, cmd->a[2].w, cmd->a[3].w * FIX16_TO_F32);
         } else if (gScriptCmdWordCount == 3) {
@@ -89,9 +92,11 @@ s32 script_cutsceneCommand(s32 cutscene, s32 opcode, ScriptCmd *cmd) {
             cutscene_setNextAnchor(cmd->a[0].w, cmd->a[1].w, cmd->a[2].w, cmd->a[3].w * FIX16_TO_F32);
         }
         break;
+#if VERSION >= VERSION_US
     case CUTSCENE_CMD_SET_NO_SKIP:
         gCutsceneNoSkip = 1;
         break;
+#endif
     }
     // Events 2, 5 and 6 (and unknown ones) fall off the end with no return value.
 }

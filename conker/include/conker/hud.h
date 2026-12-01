@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 #include "conker/effect.h"
 
 /*
@@ -49,7 +50,11 @@ Gfx *hud_drawBlocks(Gfx *gfx, s32 fixed);
 Gfx *hud_drawBubbles(Gfx *gfx);
 void hud_updateWaterSurface(void);
 Gfx *hud_drawWaterSurface(Gfx *gfx);
+#if VERSION >= VERSION_US
 Gfx *hud_loadIconSheet(Gfx *gfx, s32 sheet, u8 *loaded);
+#else
+Gfx *hud_loadIconSheet(Gfx *gfx, s32 sheet);
+#endif
 void hud_printRaceTime(s32 x, s32 y, s32 frames, s32 style);
 Gfx *hud_drawMultiplayerHud(Gfx *gfx);
 void hud_setClockEnabled(s32 enable);
