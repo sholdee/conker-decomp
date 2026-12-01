@@ -64,7 +64,7 @@ TCD_SOCK = WS_ROOT / ".tcd.sock"
 # US is the main build (BIN above). Each other version with its own split of the code builds the same
 # shared sources in build/<v>/ (conker/Makefile). The land tools gate every one of them that this tree has
 # extracted: a contributor without that ROM gates US only, and CI gates them all.
-OTHER_VERSIONS = ("eu",)
+OTHER_VERSIONS = ("eu", "debug")
 
 
 def version_bin(v):

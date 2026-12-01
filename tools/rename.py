@@ -36,7 +36,9 @@ TEXT_GLOBS = ["src/**/*.c", "src/**/*.h", "src/**/*.s", "include/**/*.h",
               "undefined_syms.*.txt", "undefined_funcs.*.txt",
               "undefined_syms_auto.txt", "undefined_funcs_auto.txt",
               "undefined_syms_auto.*.txt", "undefined_funcs_auto.*.txt",
-              "symbol_addrs.*.txt"]  # symbol_addrs.us.txt is rewritten in place by apply(); the word pass skips it
+              "symbol_addrs.*.txt",   # symbol_addrs.us.txt is rewritten in place by apply(); the word pass skips it
+              "unmatched.*.txt"]      # a listed function (OBJECT:FUNCTION) keeps its line under its new name
+LIST_FILES = sorted(str(p.relative_to(REPO)) for p in M.glob("unmatched.*.txt"))
 AUTO = ("undefined_funcs_auto.txt", "undefined_syms_auto.txt") + \
     tuple(f"undefined_{k}_auto.{v}.txt" for v in mw.OTHER_VERSIONS for k in ("funcs", "syms"))
 TAGGED = re.compile(r"^(?:func|D)_([a-z]+)_([0-9A-Fa-f]{8})$")   # func_eu_15041140: only that version has it
@@ -136,9 +138,12 @@ def apply(pairs, table):
     mapping = dict(pairs)
     rx = word_re(mapping)
     changed = []
+    import mvfile
     for p in files():
         s = p.read_text(errors="replace")
         t = rx.sub(lambda m: mapping[m.group(1)], s)
+        if p.name.startswith("unmatched.") and t != s:
+            t = mvfile.relist(t, None, None)   # sorted again
         if t != s:
             p.write_text(t)
             changed.append(p)
@@ -195,7 +200,7 @@ def main():
         if a.dry_run:
             print(f"ok: {len(pairs)} renames validate")
             return
-        dirty = mw.git("status", "--porcelain", "--", "conker/src", "conker/include", *SYM_FILES,
+        dirty = mw.git("status", "--porcelain", "--", "conker/src", "conker/include", *SYM_FILES, *LIST_FILES,
                        *TOOL_FILES, *viewer_paths()).strip()
         if dirty:
             sys.exit(f"main has uncommitted edits: {dirty}")
@@ -231,7 +236,8 @@ def main():
                 r.stdout = bad[0][1]
         if not ok:
             errs = [l for l in r.stdout.splitlines() if "rror" in l or "undefined reference" in l][:20]
-            mw.git("checkout", "--", "conker/src", "conker/include", *SYM_FILES, *TOOL_FILES, *viewer_paths())
+            mw.git("checkout", "--", "conker/src", "conker/include", *SYM_FILES, *LIST_FILES, *TOOL_FILES,
+                   *viewer_paths())
             for f in AUTO:  # untracked: put the pre-rename copies back
                 if (orig / f).exists():
                     shutil.copy(orig / f, M / f)

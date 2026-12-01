@@ -141,13 +141,15 @@ def rewrite(moves):
 
 
 def relist(text, old, new):
-    """An unmatched list with `old` renamed to `new` in place. Comment and blank lines stay where they
-    are; each run of names between them is sorted again (tools/unmatched.py wants sorted names)."""
+    """An unmatched list with `old` renamed to `new` in place: the object's line, and its OBJECT:FUNCTION and
+    OBJECT:.data lines. Comment and blank lines stay where they are; each run of names between them is
+    sorted again (tools/unmatched.py wants sorted names)."""
     out, run = [], []
     for line in text.splitlines() + ["#"]:
         name = line.split("#", 1)[0].strip()
         if name and line.lstrip() == line:
-            run.append(new if name == old else line.rstrip())
+            obj, sep, part = name.partition(":")
+            run.append(new + sep + part if obj == old else line.rstrip())
             continue
         out += sorted(run)
         run = []
@@ -170,6 +172,9 @@ def main():
     if errors:
         sys.exit("INVALID:\n  " + "\n  ".join(errors))
     moves = ordered(moves)
+    # another version's own hand-written file next to a moved .s file moves with it (src/<path>_<v>.s)
+    moves += [(f"{o}_{v}", f"{n}_{v}") for o, n in list(moves) for v in mw.OTHER_VERSIONS
+              if (SRC / f"{o}_{v}.s").exists()]
     if a.dry_run:
         for old, new in moves:
             print(f"{source_of(old).relative_to(M)} -> src/{new}{source_of(old).suffix}")
