@@ -38,6 +38,29 @@ export function floorMaterialAt(map: FloorMap, pos: readonly number[], reach = 5
   return material;
 }
 
+/**
+ * The height of the highest collision map 0 triangle under (x, z) between `bottom` and the point's y, or null: the
+ * floor that collision_probeFloorWithSet3 finds for a point that falls (the particle playback's floor). The game's probe
+ * also tests the objects of map 2 and collision set 3; this takes map 0.
+ * src: src/game/Collision/Probe/probe.c:collision_probeFloorWithSet3, collision_retestCachedFloor (bottom <= height <= y)
+ */
+export function floorBelow(map: FloorMap, pos: readonly number[], bottom: number): number | null {
+  const t = map.triangles;
+  const [x, y, z] = pos;
+  let best: number | null = null;
+  for (let i = 0; i + 9 <= t.length; i += 9) {
+    const ax = t[i], az = t[i + 2], bx = t[i + 3], bz = t[i + 5], cx = t[i + 6], cz = t[i + 8];
+    const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (!d) continue;
+    const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d;
+    const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+    if (u < 0 || v < 0 || u + v > 1) continue;
+    const fy = u * t[i + 1] + v * t[i + 4] + (1 - u - v) * t[i + 7];
+    if (fy >= bottom && fy <= y && (best === null || fy > best)) best = fy;
+  }
+  return best;
+}
+
 /** enum ActorType values whose gActorUpdateHandlers entry reaches the floor probe (traced in the C). */
 const PROBING_TYPES: Record<number, string> = {
   1: 'actor_updatePlayer (movement.c: collision_findFloorEx unless noshove & 0x8000)',

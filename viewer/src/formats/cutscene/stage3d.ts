@@ -19,12 +19,16 @@ import { applyRuntime as applyModelRuntime } from '../level/scene3d.ts';
 import '../level/backdrop.ts';
 import { levelBackdropProvider, type LevelBackdrop } from './backdrop.ts';
 import type { CutsceneValue } from './index.ts';
-import { actorPose, actorRoot, attachedRoot, clockOf, objectMatrix, projection, shotAt, type ActorFrame, type CameraShot, type ClipData, type ShotSource, type StageFrame, type Vec3 } from './playback.ts';
+import { actorPose, actorRoot, attachedRoot, clockOf, objectMatrix, projection, sampleFrame, shotAt, type ActorFrame, type CameraShot, type ClipData, type ShotSource, type StageFrame, type Vec3 } from './playback.ts';
 import { bindPose, bindTranslations, skin, type SkinSource } from './skin.ts';
 import { activePartSets, type StageActor } from './stage.ts';
 import { collapseHiddenBones, resolveParts, type ResolvedParts } from '../../runtime/attachments.ts';
 import { PartLoader, PartRig } from '../../render/parts.ts';
 import { PART_SETS_ASSET, type PartSetsValue } from '../partsets/index.ts';
+import { ParticleLayer } from '../../render/particles3d.ts';
+import { EFFECT_TEXTURES_ASSET, type EffectTexturesValue } from '../effecttextures/index.ts';
+import { CutsceneParticles, PORTED_SPAWNS } from './particles.ts';
+import type { ParticleWorld } from '../../runtime/particles/world.ts';
 
 /** A model's run-time frame at game frame `frame` (state: its start state, else the model's default) pushed into a
  *  built scene, lit by `lights` (the level's) when given (level/scene3d.ts:applyRuntime). Returns the eyeParts. */
@@ -98,6 +102,11 @@ class ActorModel {
 
   get boneCount() {
     return this.bones.length;
+  }
+
+  /** The bone matrices of a frame, without posing the mesh (the particle playback's emitters read them). */
+  poseAt(a: ActorFrame, clip: (id: string) => ClipData | undefined, sine: ArrayLike<number> | undefined, root: Float32Array = actorRoot(a)): Float32Array {
+    return actorPose(a, this.bones, clip, sine, root) ?? bindPose(this.src.bind, root);
   }
 
   /** Poses the mesh for one frame. Returns the matrices used (for the skeleton export and the tests). */
@@ -215,6 +224,12 @@ export class CutsceneStage3D {
   /** The same by actor id, for their lights (draw). */
   private actorAt = new Map<number, Vec3>();
   private onModeChange = new Set<(m: CameraMode) => void>();
+  /** The particle playback (formats/cutscene/particles.ts) and its layer, when the scene spawns a ported effect. */
+  private particles: CutsceneParticles | null = null;
+  private particleLayer: ParticleLayer | null = null;
+  private particleWorld: ParticleWorld | null = null;
+  /** Spawn calls the particle playback does not port, by function (for the problems list). */
+  unportedEffects: { fn: string; count: number }[] = [];
 
   private host: HTMLElement;
   private v: CutsceneValue;
@@ -359,6 +374,22 @@ export class CutsceneStage3D {
         },
       });
     }
+    if (st.effects.some((e) => PORTED_SPAWNS.has(e.spawn))) {
+      jobs.push({
+        what: EFFECT_TEXTURES_ASSET,
+        run: async () => {
+          try {
+            const t = (await client.decode(EFFECT_TEXTURES_ASSET)).value as EffectTexturesValue;
+            this.particleLayer = new ParticleLayer(t.entries);
+            this.scene.add(this.particleLayer.mesh);
+            // The seed and gCosTable default to the stage's (the ROM's .data values).
+            this.particles = new CutsceneParticles(this.v, (tick) => this.particleHost(tick), { frameCounts: t.entries.map((e) => e.frameCount) });
+          } catch (e) {
+            this.problems.push(`particles: ${(e as Error).message}`);
+          }
+        },
+      });
+    }
     for (const id of clipIds) {
       jobs.push({
         what: id,
@@ -395,6 +426,55 @@ export class CutsceneStage3D {
 
   clip = (id: string): ClipData | undefined => this.clips.get(id);
 
+  /**
+   * The scene the particles see at `tick`: the actors' bone matrices of that frame (playback.ts:sampleFrame and the
+   * port of the bone builder, the parents of attached actors first) and the level floor. Worked out only when an
+   * emitter asks.
+   */
+  private particleHost(tick: number) {
+    let frame: StageFrame | null = null;
+    const poses = new Map<number, Float32Array | null>();
+    const st = this.v.stage;
+    const bones = (id: number, depth = 0): Float32Array | null | undefined => {
+      if (poses.has(id)) return poses.get(id);
+      const i = st.actors.findIndex((a) => a.id === id);
+      if (i < 0) return undefined;
+      frame ??= sampleFrame(this.v, tick);
+      const a = frame.actors[i];
+      if (a.removed) return undefined;
+      const m = this.actors.get(id);
+      let pose: Float32Array | null = null;
+      if (m) {
+        let root: Float32Array | undefined;
+        if (a.attach && depth < 8) {
+          const pp = bones(a.attach.parent, depth + 1);
+          root = (pp && attachedRoot(pp, a.attach.bone, a.scaleXZ, a.scaleY)) || undefined;
+        }
+        pose = m.poseAt(a, this.clip, this.sine, root);
+      }
+      poses.set(id, pose);
+      return pose;
+    };
+    return {
+      actorBones: (id: number) => bones(id),
+      floorBelow: (pos: Vec3, bottom: number) => this.backdrop?.floorBelow?.(pos, bottom) ?? null,
+    };
+  }
+
+  /** light_getLitColourAt for a particle: the ambient and the point lights the level picks there (0-255 each). */
+  private litColour = (pos: Vec3): [number, number, number] => {
+    const l = this.backdrop?.actorLights?.(pos, 8);
+    if (!l) return [255, 255, 255];
+    const sum = l.ambient.map((x) => x * 255);
+    for (const p of l.points ?? []) {
+      // src: src/game/Lighting/PointLight/pointlight.c:light_getLitColourAt (radius * 2048 / distSq, at most 1)
+      const d2 = (p.pos[0] - pos[0]) ** 2 + (p.pos[1] - pos[1]) ** 2 + (p.pos[2] - pos[2]) ** 2;
+      const k = Math.min(1, (p.radius * 2048) / d2);
+      for (let c = 0; c < 3; c++) sum[c] += k * p.color[c] * 255;
+    }
+    return sum.map((x) => Math.min(255, Math.trunc(x))) as [number, number, number];
+  };
+
   /** Poses everything for one frame and moves the game camera to its shot. */
   setFrame(fr: StageFrame, gameFrame: number) {
     const st = this.v.stage;
@@ -425,6 +505,10 @@ export class CutsceneStage3D {
     fr.actors.forEach((_, i) => one(i));
     for (const o of fr.objects) this.objects.get(o.track)?.update(objectMatrix(o), o.alpha);
     this.backdrop?.setFrame?.(gameFrame, fr.world);
+    if (this.particles) {
+      this.particleWorld = this.particles.at(fr.tick);
+      this.unportedEffects = this.particleWorld.unportedSpawns();
+    }
     // cutscene_applyTracks skips a camera track it cannot apply: the camera keeps the last shot of the game
     // frames before this one (shotAt), whatever was viewed before a seek.
     const at = fr.camera ? { shot: fr.camera, source: 'frame' as const } : shotAt(this.v, fr.tick, clockOf(this.v));
@@ -560,6 +644,7 @@ export class CutsceneStage3D {
       r.autoClear = true;
       this.scene.background = this.background;
     }
+    if (this.particleLayer && this.particleWorld) this.particleLayer.update(this.particleWorld, this.camera, this.litColour);
     r.render(this.scene, this.camera);
   }
 
@@ -607,6 +692,7 @@ export class CutsceneStage3D {
     for (const a of this.actors.values()) a.dispose();
     for (const o of this.objects.values()) o.dispose();
     for (const p of this.parts.values()) p.rig.dispose();
+    this.particleLayer?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
