@@ -12,6 +12,11 @@ unit for each object that the init, game and debugger segments link:
   source) and the categories: its segment, and "asm" for a hand-written .s file.
 - an object of asm/ (data that stays extracted, or a version's ROM asm in conker/unmatched.<v>.txt): a
   target with no base, so the report counts it as not decompiled.
+- except an extracted data object (conker/asm/data) that the data figures of tools/progress.py leave out:
+  an asset or a piece of padding (ASSET_DATA and PADDING_DATA, by the ROM start or the .bss address in the
+  file name; progress.set_aside). It gets no unit, so the report's data figures are those of progress.json
+  and ACCOUNTING.md: total_data is the data in source plus the data still in extracted asm (US 519,304
+  bytes, of which 518,136 are matched; the 1,168 others are the extracted pieces that no object owns).
 
 With --copy it also writes the copies (it replaces conker/objdiff/<v>/). The build's ROM matches the
 original byte for byte, so its objects are the targets; CI makes the copies only after the sha1 checks
@@ -32,7 +37,11 @@ import json
 import re
 import shutil
 import struct
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves the script's directory out
+import progress  # noqa: E402  (its set_aside: the assets and padding that the data figures leave out)
 
 SEGMENTS = ("init", "game", "debugger")
 CATEGORIES = [
@@ -82,6 +91,17 @@ def clamp_symbol_sizes(data):
     return cut
 
 
+EXTRACTED_DATA = re.compile(r"(?:[a-z]+/)?data/(bss_)?([0-9A-F]+)\.(?:data|rodata|bss)\.s")
+
+
+def left_out(obj, build_dir, version):
+    """'asset' or 'padding' for an object of extracted data (asm/data/<ROM start>.<section>.s.o, or
+    asm/data/bss_<address>.bss.s.o; asm/<v>/data/ in another version) that the data figures leave out, as tools/progress.py decides it; else None."""
+    asm = build_dir + "/asm/"
+    m = EXTRACTED_DATA.fullmatch(obj[len(asm):-len(".o")]) if obj.startswith(asm) else None
+    return progress.set_aside(version, int(m.group(2), 16), bss=bool(m.group(1))) if m else None
+
+
 def units(objects, build_dir):
     src, asm = build_dir + "/src/", build_dir + "/asm/"
     out = []
@@ -113,6 +133,14 @@ def main():
     objects = linked_objects(conker / build_dir / f"conker.{a.version}.map")
     if not objects:
         raise SystemExit(f"objdiff_config.py: the map of {a.version} links no object")
+    kept = []
+    for obj, seg in objects:
+        kind = left_out(obj, build_dir, a.version)
+        if kind:
+            print(f"objdiff_config.py: {obj}: {kind}, left out of the report as of the data figures")
+        else:
+            kept.append((obj, seg))
+    objects = kept
     project = {
         "$schema": "https://raw.githubusercontent.com/encounter/objdiff/main/config.schema.json",
         "min_version": "3.0.0",

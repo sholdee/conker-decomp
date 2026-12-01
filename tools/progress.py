@@ -70,6 +70,15 @@ PADDING_DATA = {
 COLOURS = {"c": "#3fb950", "hasm": "#388bfd"}
 
 
+def set_aside(ver, key, bss=False):
+    """'asset' or 'padding' for a data slice that the data figures leave out, else None. `key` is the slice's
+    ROM start, or its address for a .bss slice (a .bss slice is never an asset). tools/objdiff_config.py uses
+    the same rule for the units of conker/asm/data."""
+    if not bss and key in ASSET_DATA.get(ver, {}):
+        return "asset"
+    return "padding" if key in PADDING_DATA.get(ver, {}) else None
+
+
 # ---------------------------------------------------------------- figures
 CODE_SEGS = ("init", "game", "debugger")
 
@@ -152,7 +161,6 @@ def data_figures(ver="us", listed=frozenset()):
     y = yaml.safe_load((REPO / "conker" / f"conker.{ver}.yaml").read_text())
     segs = y["segments"]
     starts = [s["start"] if isinstance(s, dict) else s[0] for s in segs]
-    assets, padding = ASSET_DATA.get(ver, {}), PADDING_DATA.get(ver, {})
     out = {"in_source": 0, "asm": 0, "asset": 0, "padding": 0, "unmatched": 0}
 
     def owned(typ, name, size):
@@ -183,7 +191,7 @@ def data_figures(ver="us", listed=frozenset()):
             nxt = next((a for a in all_starts if a > start), None)
             if nxt is None:
                 continue
-            kind = "asset" if start in assets else "padding" if start in padding else owned(typ, _name, nxt - start)
+            kind = set_aside(ver, start) or owned(typ, _name, nxt - start)
             out[kind] += nxt - start
         # .bss: a slice runs to the next bss vram, the last one to vram + bss_size
         if bss and "bss_size" in s:
@@ -192,7 +200,7 @@ def data_figures(ver="us", listed=frozenset()):
             vrams = sorted(x[2] for x in bss)
             for _start, typ, vram, name in bss:
                 nxt = next((v for v in vrams if v > vram), end)
-                out["padding" if vram in padding else owned(typ, name, nxt - vram)] += nxt - vram
+                out[set_aside(ver, vram, bss=True) or owned(typ, name, nxt - vram)] += nxt - vram
     total = out["in_source"] + out["asm"]
     fig = {"data_bytes": total + out["asset"] + out["padding"], "data_in_source_bytes": out["in_source"],
            "data_asm_bytes": out["asm"], "data_asset_bytes": out["asset"], "data_padding_bytes": out["padding"]}
