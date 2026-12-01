@@ -47,7 +47,12 @@ describe('scripts/gen.ts', () => {
   const PATHS: [string, string, (src: string) => string][] = [
     ['gFogPresets', 'levelscene.ts (gFogPresets)', append(EU_ONLY)],
     ['gObjectBehaviors', 'levelscene.ts (gObjectBehaviors)', append(EU_ONLY)],
-    ['gCharacterTypeGroups', 'levelscene.ts (gCharacterTypeGroups)', append(EU_ONLY)],
+    // only the two tables are read (player_getBaseCharacterType's row count differs in debug)
+    [
+      'gCharacterTypeGroups',
+      'levelscene.ts (gCharacterTypeGroups)',
+      (s) => s.replace(/(gCharacterTypeGroupLengths\[\d+\] = \{)/, '$1\n#if VERSION == VERSION_EU\n    1,\n#endif\n'),
+    ],
     ['gSubModelLists', 'levelscene.ts (gSubModelLists)', append(EU_ONLY)],
     ['gLightFlickerPeaks', 'lighttables.ts', append(EU_ONLY)],
     ['gLightCallbacks', 'lighttables.ts (the callbacks)', append(EU_ONLY)],

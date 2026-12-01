@@ -798,7 +798,11 @@ function genLevelScene(): string {
   }
   {
     const file = locateDef('gCharacterTypeGroups');
-    const src = read(file);
+    // The tables are the same in every version, but player_getBaseCharacterType's row count is not (debug's own
+    // tables are the ROM's data), so the tables are compared version by version, not the whole file.
+    matchSame(file, /gCharacterTypeGroups\[(\d+)\] = \{([^}]*)\}/, 'gCharacterTypeGroups');
+    matchSame(file, /gCharacterTypeGroupLengths\[\d+\] = \{([^}]*)\}/, 'gCharacterTypeGroupLengths');
+    const src = versionTexts(file).us;
     const types = new Map(enumSameInEveryVersion('include/structs.h', 'CharacterType').map(([v, n]) => [n, v]));
     const ptrs = /gCharacterTypeGroups\[(\d+)\] = \{([^}]*)\}/.exec(src);
     const lens = /gCharacterTypeGroupLengths\[\d+\] = \{([^}]*)\}/.exec(src);
