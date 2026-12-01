@@ -232,7 +232,6 @@ game/Effects/AttachedBurst/attachedburst:effect_spawnAttachedBursts
 game/Effects/Blood/blood:blood_spawnDefaultGore
 game/Effects/Blood/blood:blood_spawnFatalHit
 game/Effects/Blood/blood:blood_spawnGreggGore
-game/Effects/Blood/blood:blood_spawnImpact
 game/Effects/Blood/blood:blood_spawnZombieGore
 game/Effects/Blood/blood:blood_startBleeding
 game/Effects/Blood/blood:blood_transformPoints
@@ -284,7 +283,6 @@ game/Effects/FollowEffects/followeffects:effect_spawnBoneBurst
 game/Effects/FollowEffects/followeffects:effect_spawnTankExplosion
 game/Effects/FollowEffects/followeffects:effect_updateTankSound
 game/Effects/HoltenRope/holtenrope:rope_layHalfEllipse
-game/Effects/HoltenRope/holtenrope:rope_swingHalfEllipse
 game/Effects/HomingEffect/homingeffect:effect_newHomingEffect
 game/Effects/HomingEffect/homingeffect:effect_startHomingOnActor
 game/Effects/HomingEffect/homingeffect:effect_startHomingToPoint
@@ -335,12 +333,9 @@ game/Effects/SwingingLamp/swinginglamp:light_drawLampLitModel
 game/Effects/TintedObject/tintedobject:effect_updateRideableActor
 game/Effects/Trail/AnchoredTrail/anchoredtrail:trail_detachAnchoredTrail
 game/Effects/Trail/BoneTrail/bonetrail:trail_detachBoneTrail
-game/Effects/Trail/BoneTrail/bonetrail:trail_followBoneTrail
 game/Effects/Trail/CharacterTrail/charactertrail:trail_characterTrailSoundCallback
 game/Effects/Trail/CharacterTrail/charactertrail:trail_drawCharacterTrail
 game/Effects/Trail/CharacterTrail/charactertrail:trail_spawnCharacterTrail
-game/Effects/Trail/CharacterTrail/charactertrail:trail_throwSparks
-game/Effects/Trail/CharacterTrail/charactertrail:trail_trimCharacterTrail
 game/Effects/Trail/CharacterTrail/charactertrail:trail_updateTrailGlow
 game/Effects/Trail/LevelStream/levelstream:trail_drawStream
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
@@ -443,7 +438,6 @@ game/Particle/AreaParticles/areaparticles:func_debug_1500C2B0
 game/Particle/BoneBurst/boneburst:particle_levelUpdateScrollingHazardProps
 game/Particle/BurstConfigs/burstconfigs:particle_spawnDebrisScatter
 game/Particle/Drips/drips:particle_onDripRetryMsg
-game/Particle/EmissionSource/emissionsource:particle_updateFallingDustSpawner
 game/Particle/FloorSprite/floorsprite:particle_layQuadOnFloor
 game/Particle/HitImpact/hitimpact:particle_attachPointEmitter
 game/Particle/HitImpact/hitimpact:particle_getGunAxes
@@ -477,7 +471,6 @@ game/Particle/SmokeEmitter/smokeemitter:particle_freeCharSpriteEmitters
 game/Particle/SmokeEmitter/smokeemitter:particle_levelUpdateContactHitsAndWindmillRain
 game/Particle/SoundPulse/soundpulse:particle_spawnSoundPulse
 game/Particle/Spiral/spiral:particle_updateSpiralFadeSound
-game/Particle/SprayObjects/sprayobjects:particle_decodeTamperAddress
 game/Particle/SprayObjects/sprayobjects:particle_spawnLavaBallBurst
 game/Particle/SprayObjects/sprayobjects:particle_updateBomb
 game/Particle/SpriteParticle/spriteparticle:particle_drawSpriteParticle

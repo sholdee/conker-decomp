@@ -111,7 +111,11 @@ s32 trail_sampleTrackerTrail(TrackerTrail *actor) {
                         normal.z = nextX;
                         normal.z -= prevDir.x;
                         lengthSq = normal.x * normal.x + normal.z * normal.z;
+#if VERSION >= VERSION_US
                         if (lengthSq > 9.999999747e-05f) {
+#else
+                        if (lengthSq != 0.0f) {
+#endif
                             f32 invLength;
 
                             invLength = 1.0f / sqrtf(lengthSq);

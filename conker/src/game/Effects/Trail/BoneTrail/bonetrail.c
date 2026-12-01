@@ -185,7 +185,11 @@ s32 trail_followBoneTrail(BoneTrailEffect *effect) {
     delta.x = effect->head.tmpl.pos.x - state->lastPos.x;
     delta.y = effect->head.tmpl.pos.y - state->lastPos.y;
     delta.z = effect->head.tmpl.pos.z - state->lastPos.z;
+#if VERSION >= VERSION_US
     if (fabsf(delta.x) > 0.0001f || fabsf(delta.y) > 0.0001f || fabsf(delta.z) > 0.0001f) {
+#else
+    if (delta.x != 0.0f || delta.y != 0.0f || delta.z != 0.0f) {
+#endif
         state->pending += sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z) * state->params.pointsPerUnit;
     }
     if (state->pending > 1.0f) {
