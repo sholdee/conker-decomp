@@ -38,8 +38,8 @@ export interface LevelBackdrop {
    * world pick of the last drawBackground), with Actor.maxLights `maxLights`.
    */
   actorLights?(pos: [number, number, number], maxLights: number): SceneLights;
-  /** The floor under `pos` between `bottom` and pos.y (the level's collision map 0), for the particles; null for none. */
-  floorBelow?(pos: [number, number, number], bottom: number): number | null;
+  /** The highest level collision (map 0) triangle under `pos` at or below pos.y, for the particles; null for none. */
+  floorUnder?(pos: [number, number, number]): { height: number; tri: number[] } | null;
   /** Models of the level that did not load. */
   problems: string[];
   note: string;

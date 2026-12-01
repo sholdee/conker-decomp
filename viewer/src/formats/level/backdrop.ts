@@ -10,7 +10,7 @@ import { setLevelBackdropProvider, type LevelBackdrop, type LevelBackdropProvide
 import { levelVisibilityAt, worldAt, type WorldState } from '../cutscene/playback.ts';
 import { LevelContent, levelLights, levelModelJobs, loadLevelModels } from './scene3d.ts';
 import type { LevelScene } from './types.ts';
-import { floorBelow } from './floor.ts';
+import { floorUnder } from './floor.ts';
 
 const flagsKey = (w: WorldState) => `${+w.showUnboundActors}${+w.showUnboundObjects}${+w.hideWorld}`;
 
@@ -50,7 +50,7 @@ export const levelSceneBackdrop: LevelBackdropProvider = {
       },
       lights: levelLights(v),
       actorLights: (pos, maxLights) => content.actorLightsAt(pos, maxLights),
-      floorBelow: (pos, bottom) => (v.collision.map0 ? floorBelow(v.collision.map0, pos, bottom) : null),
+      floorUnder: (pos) => (v.collision.map0 ? floorUnder(v.collision.map0, pos) : null),
       problems,
       note: `the assembled level (${req.assetId}): its meshes, ${drawn} placed objects, sky ${v.sky?.modeName ?? 'none'}${characters ? ', and its characters (with their part sets) while command 8 shows them' : ''}`,
       dispose: () => content.dispose(),

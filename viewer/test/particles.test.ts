@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { GameRandom, RANDOM_FLOAT_SCALE, randomFloat } from '../src/runtime/random.ts';
 import { cosBinAngle } from '../src/runtime/tables.ts';
 import { ParticleWorld } from '../src/runtime/particles/world.ts';
-import type { ParticleHost, SpriteParticle, TimedEffect, Vec3 } from '../src/runtime/particles/objects.ts';
+import type { MotionTrail, ParticleHost, QuadSprite, SpriteParticle, TimedEffect, Vec3 } from '../src/runtime/particles/objects.ts';
 import { PARTICLE, emptyDesc, spritePrimColor, spriteEnvColor, stepSpriteDesc } from '../src/runtime/particles/sprite.ts';
 import { dustPreset, spawnDustParticle, startObjDustEmitter } from '../src/runtime/particles/dust.ts';
 import { pickKindSplatTexture, pickKindTexture } from '../src/runtime/particles/kinds.ts';
@@ -20,6 +20,9 @@ const typeId = (name: string) => Number(Object.entries(CHARACTER_TYPE).find(([, 
 const COW = typeId('MODEL_COW');
 const CONKER = typeId('MODEL_CONKER');
 
+/** A flat floor triangle at height y around the origin (x and z within 1000). */
+const flatTri = (y: number) => [-1000, y, -1000, 1000, y, -1000, 0, y, 1000];
+
 /** A host with one actor (id 7, or o.id) whose bones are identity matrices moved to (0, 100, 0), and a flat floor at y 0. */
 function host(o: { alive?: () => boolean; bones?: () => boolean; floor?: number | null; id?: number } = {}): ParticleHost {
   const m = new Float32Array(16 * 20);
@@ -28,9 +31,9 @@ function host(o: { alive?: () => boolean; bones?: () => boolean; floor?: number 
   }
   return {
     actorBones: (id) => (id !== (o.id ?? 7) || !(o.alive?.() ?? true) ? undefined : (o.bones?.() ?? true) ? m : null),
-    floorBelow: (p: Vec3, bottom: number) => {
+    floorUnder: (p: Vec3) => {
       const y = o.floor === undefined ? 0 : o.floor;
-      return y !== null && y >= bottom && y <= p[1] ? y : null;
+      return y !== null && y <= p[1] && Math.abs(p[0]) < 400 && Math.abs(p[2]) < 400 ? { height: y, tri: flatTri(y) } : null;
     },
   };
 }
@@ -217,9 +220,9 @@ describe('the dust emitter (dustemitter.c)', () => {
     expect(timed(w).length).toBe(0);
   });
 
-  it('lands below its floor and counts the splat and splash it would spawn, drawing their random numbers', () => {
+  it('lands below its floor: a mark on the floor triangle and a splash, 2 units above the floor, with the random numbers in order', () => {
     const w = new ParticleWorld(host({ floor: 50 }), { seed: 2n });
-    const p = spawnDustParticle(w, [0, 60, 0], [0, -20, 0], 0, 100, 200, 255, 120, 50, 2, 0xff, 1)!;
+    const p = spawnDustParticle(w, [0, 60, 0], [0, -20, 0], 0, 100, 200, 255, 120, 50, flatTri(50), 2, 0xff, 1)!;
     const before = w.rng.clone();
     w.step(2);
     // particle_spawnKindEmitter: the kind 2 mark texture (1 draw), the angle and the two flip bits; then
@@ -227,15 +230,51 @@ describe('the dust emitter (dustemitter.c)', () => {
     for (let i = 0; i < 10; i++) before.next();
     expect(w.rng.state).toBe(before.state);
     expect(p.dead).toBe(true);
-    expect(w.unportedSpawns()).toEqual([
-      { fn: 'particle_spawnKindEmitter', count: 1 },
-      { fn: 'particle_spawnSplash', count: 1 },
-    ]);
+    expect(w.unportedSpawns()).toEqual([]);
+    const mark = [...w.objects()].find((o): o is QuadSprite => o.kind === 'quadSprite')!;
+    const splash = [...w.objects()].find((o): o is MotionTrail => o.kind === 'trail')!;
+    // The mark: type 0x1B in the particle's list, laid flat 2 units above the floor, half size 120 * 0.08308.
+    expect([mark.type, mark.list, mark.owner]).toEqual([0x1b, 1, 0xff]);
+    expect([29, 30]).toContain(mark.def.texture);
+    expect([mark.def.lifetime, mark.def.alpha, mark.def.renderModes, mark.maxLights, mark.pos]).toEqual([100, 200, 0x3b0003, 3, [0, 52, 0]]);
+    for (let k = 0; k < 4; k++) {
+      expect(mark.vtx[k * 3 + 1]).toBe(52);
+      expect(Math.hypot(mark.vtx[k * 3], mark.vtx[k * 3 + 2])).toBeCloseTo(Math.SQRT2 * 120 * 0.08308, -0.3);
+    }
+    // The splash: a motion trail of kind 2 (trail texture 9) from the same point, no ground test (flags 0x80 | 0x40 | 8).
+    expect([splash.type, splash.list, splash.motion.texture, splash.motion.flags, splash.burst?.kind]).toEqual([0x22, 1, 9, 0xc8, 2]);
+    expect(splash.tmpl.pos).toEqual([0, 52, 0]);
+    expect(splash.tmpl.life).toBeGreaterThanOrEqual(35 + 16);
+    expect(splash.tmpl.life).toBeLessThanOrEqual(55 + 16);
+    expect(splash.tmpl.itemCount).toBeGreaterThanOrEqual(5);
+    expect(splash.tmpl.itemCount).toBeLessThanOrEqual(11);
+    expect(splash.motion.halfWidth).toBeCloseTo(120 * 0.02495, 5);
+    expect(splash.motion.alpha).toBe(200);
+    // Speed 5.336 to 8.893, pitched up by 0.207 to 1.207 radians.
+    const v = splash.motion.velocity;
+    expect(Math.hypot(...v)).toBeGreaterThan(5.3);
+    expect(Math.hypot(...v)).toBeLessThan(8.9);
+    expect(v[1]).toBeGreaterThan(0);
+  });
+
+  it('keeps its floor probe between frames: a particle spawned over the cached triangle gets it without a search', () => {
+    let searches = 0;
+    const h = host({ floor: 0 });
+    const counting: ParticleHost = { ...h, floorUnder: (p) => (searches++, h.floorUnder(p)) };
+    const w = new ParticleWorld(counting, { seed: 4n });
+    const e = startObjDustEmitter(w, 7, COW, 1000, 0xff, 1)!;
+    e.data.rateBase = 2;
+    for (let i = 0; i < 5; i++) w.step(2);
+    expect(searches).toBe(1);
+    expect(e.data.floor.flags & 7).toBe(7);
+    const dust = sprites(w);
+    expect(dust.length).toBeGreaterThan(0);
+    for (const p of dust) expect(p.data!.floor).toEqual(flatTri(0));
   });
 
   it('pulses the size around the base by up to 0.45 of it', () => {
     const w = new ParticleWorld(host({ floor: -1e6 }), { seed: 6n });
-    const p = spawnDustParticle(w, [0, 0, 0], [0, 0, 0], 0, 1000, 200, 255, 100, -1e6, 2, 0xff, 1)!;
+    const p = spawnDustParticle(w, [0, 0, 0], [0, 0, 0], 0, 1000, 200, 255, 100, -1e6, null, 2, 0xff, 1)!;
     let lo = Infinity;
     let hi = -Infinity;
     for (let i = 0; i < 200; i++) {

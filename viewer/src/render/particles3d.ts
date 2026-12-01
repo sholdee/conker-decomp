@@ -1,9 +1,14 @@
-// The sprite particles of a ParticleWorld (runtime/particles/) on the three.js side: each one a texture rectangle facing
-// the camera at its centre's depth, with the game's combiner, blender and colours. docs/formats/runtime.md, "Particles".
+// The effect objects of a ParticleWorld (runtime/particles/) on the three.js side, with the game's combiner, blender and
+// colours: the sprite particles (each a texture rectangle facing the camera at its centre's depth), the quad sprites
+// (four vertices in the world) and the motion trails (a ribbon that faces the camera). docs/formats/runtime.md,
+// "Particles".
 //
 // src: src/game/Particle/SpriteParticle/spriteparticle.c:particle_drawSpriteParticle (the rectangle, its size,
 //      gDPSetPrimDepth, the flips, PARTICLE_LIT)
-// src: src/game/Particle/QuadParticle/quadparticle.c:particle_setCombineMode, gEffectRenderModes
+// src: src/game/Particle/QuadParticle/quadparticle.c:particle_setCombineMode, gEffectRenderModes, particle_drawQuadSprite,
+//      particle_setQuadTexCoords
+// src: src/game/Effects/Trail/MotionTrail/motiontrail.c:trail_drawMotionTrail
+// src: src/game/Math/MathUtil/mathutil.c:math_pickPrimColour, math_pickEnvColour
 // src: src/game/Effects/ObjectList/objectlist.c:effect_drawObjectGroup, effect_getDrawGroupTypes;
 //      src/game/Game/MainLoop/mainloop.c:game_drawMainPass (the draw order)
 
@@ -14,8 +19,10 @@ import { decodeCombine, decodeOtherModeH } from '../n64/gbi.ts';
 import type { DlMaterial } from '../n64/dl.ts';
 import type { EffectTextureEntry } from '../formats/effecttextures/index.ts';
 import type { ParticleWorld } from '../runtime/particles/world.ts';
-import type { SpriteParticle, Vec3 } from '../runtime/particles/objects.ts';
+import type { EffectObject, MotionTrail, QuadSprite, SpriteParticle, Vec3 } from '../runtime/particles/objects.ts';
 import { PARTICLE, spriteEnvColor, spritePrimColor } from '../runtime/particles/sprite.ts';
+import { SPRITE, quadTexCoords } from '../runtime/particles/quad.ts';
+import type { Image } from '../formats/texture/decode.ts';
 
 /**
  * World units per unit of ParticleDesc.size, across and up. particle_drawSpriteParticle makes a rectangle of half size
@@ -35,15 +42,62 @@ const GROUPS: Record<number, [number, number]> = { 0: [0x01, 0x41], 1: [0x42, 0x
 /** game_drawMainPass without Camera.SpecialFlags bit 0: group 1, then group 0, then (after the second actor pass) group 2. */
 const GROUP_ORDER = [1, 0, 2];
 
-/** The sprite particles of `w` in the order the game draws them: by group, then list, then type, each list from its head. */
-export function drawOrder(w: ParticleWorld): SpriteParticle[] {
-  const out: SpriteParticle[] = [];
+type Drawn = SpriteParticle | QuadSprite | MotionTrail;
+
+/** The objects of `w` that draw, in the order the game draws them: by group, then list, then type, each list from its head. */
+export function drawOrder(w: ParticleWorld): Drawn[] {
+  const out: Drawn[] = [];
+  const drawn = (o: EffectObject): o is Drawn => o.kind === 'sprite' || o.kind === 'quadSprite' || o.kind === 'trail';
   for (const g of GROUP_ORDER) {
     const [first, last] = GROUPS[g];
-    for (let list = 0; list < 2; list++)
-      for (let type = first; type < last; type++) for (const o of w.lists[list][type] ?? []) if (!o.dead && o.kind === 'sprite') out.push(o);
+    for (let list = 0; list < 2; list++) for (let type = first; type < last; type++) for (const o of w.lists[list][type] ?? []) if (!o.dead && drawn(o)) out.push(o);
   }
   return out;
+}
+
+/** math_pickPrimColour: [r, g, b, a] (0-255) of colour 0, colour 1 and the weight by mode. */
+export function pickPrimColour(c0: readonly number[], c1: readonly number[], weight: number, mode: number): [number, number, number, number] {
+  switch (mode) {
+    case 2:
+      return [c1[0], c1[1], c1[2], c1[3]];
+    case 0:
+      return [0, 0, 0, 0];
+    case 1:
+      return [0, 0, 0, c1[3]];
+    default:
+      return [(c0[0] * weight) >> 8, (c0[1] * weight) >> 8, (c0[2] * weight) >> 8, 0];
+  }
+}
+
+/** math_pickEnvColour: [r, g, b, a] (0-255) of colour 0, colour 1 and the weight by mode. */
+export function pickEnvColour(c0: readonly number[], c1: readonly number[], weight: number, mode: number): [number, number, number, number] {
+  const w = weight;
+  switch (mode) {
+    case 2:
+    case 3:
+      return [c0[0], c0[1], c0[2], c0[3]];
+    case 13:
+      return [c0[0], c0[1], c0[2], 0];
+    case 0:
+      return [0, 0, 0, 0];
+    case 1:
+      return [w, w, w, 0];
+    case 7:
+    case 12:
+      return [0, 0, 0, c1[3]];
+    case 8:
+      return [0, 0, 0, c0[3]];
+    case 6:
+      return [c0[0], c0[1], c0[2], c1[3]];
+    case 10:
+      return [c1[0], c1[1], c1[2], c1[3]];
+    case 11:
+      return [c1[0], c1[1], c1[2], c0[3]];
+    case 9:
+      return [w, w, w, c1[3]];
+    default:
+      return [w, w, w, (c0[3] * c1[3]) >> 8];
+  }
 }
 
 /** The G_SETCOMBINE words of particle_setCombineMode(combiner) (the GCCc0w0 .. GCCc1w1 packing of gCombineModes). */
@@ -71,13 +125,16 @@ const BLEND: Record<BlendFactor, THREE.BlendingDstFactor> = {
 const VERTEX = /* glsl */ `
 attribute vec4 prim;
 attribute vec4 env;
+attribute vec4 shade;
 varying vec2 vUv;
 varying vec4 vPrim;
 varying vec4 vEnv;
+varying vec4 vShade;
 void main() {
   vUv = uv;
   vPrim = prim;
   vEnv = env;
+  vShade = shade;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
@@ -94,12 +151,13 @@ uniform sampler2D uTex;
 varying vec2 vUv;
 varying vec4 vPrim;
 varying vec4 vEnv;
+varying vec4 vShade;
 void main() {
   vec4 t0 = texture2D(uTex, vUv);
   vec4 t1 = t0;
   vec4 uPrim = vPrim;
   vec4 uEnv = vEnv;
-  vec4 shade = vec4(1.0);
+  vec4 shade = vShade;
   vec4 comb = vec4(0.0);
   float noise = 0.5;
   vec3 uKeyCenter = vec3(0.0);
@@ -113,8 +171,33 @@ void main() {
 }`;
 }
 
-/** The lit colour light_getLitColourAt gives a point (0-255 each). */
-export type LitColour = (pos: Vec3) => [number, number, number];
+/**
+ * The light of a lit draw: `pick` is where the lights are picked (with at most `maxLights` point lights), and the
+ * returned function gives the light at a point, 0-255 each: min(255, ambient + each point light times
+ * min(1, radius * 2048 / distance squared)) (light_getLitColourAt; the microcode's sum without N.L).
+ */
+export type LitColour = (pick: Vec3, maxLights: number) => (at: Vec3) => [number, number, number];
+
+/** The textures a layer draws from: gEffectTextures (by entry, then frame) and the trail textures (gTrailTexIds). */
+export interface ParticleTextures {
+  entries: EffectTextureEntry[];
+  trails: (Image | null)[];
+}
+
+/** A Vtx coordinate (s16) from a float: truncated, then wrapped. */
+const s16 = (x: number) => (Math.trunc(x) << 16) >> 16;
+
+/**
+ * The shade of a vertex lit by the microcode (G_LIGHTING), 0-1: the vertex colour (Vtx.cn 0xFF) times
+ * min(255, light) / 256. The normal bytes 0xFF (-1, -1, -1) give the directional light at most 1/74 of its colour:
+ * it is left out.
+ */
+const litShade = (light: [number, number, number]): [number, number, number, number] => [light[0] / 256, light[1] / 256, light[2] / 256, 1];
+
+interface Batch {
+  m: THREE.ShaderMaterial;
+  start: number;
+}
 
 export class ParticleLayer {
   readonly mesh: THREE.Mesh;
@@ -122,10 +205,10 @@ export class ParticleLayer {
   private textures = new Map<string, THREE.DataTexture>();
   private materials = new Map<string, THREE.ShaderMaterial>();
   private list: THREE.ShaderMaterial[] = [];
-  private entries: EffectTextureEntry[];
+  private tex: ParticleTextures;
 
-  constructor(entries: EffectTextureEntry[]) {
-    this.entries = entries;
+  constructor(tex: ParticleTextures) {
+    this.tex = tex;
     this.mesh = new THREE.Mesh(this.geometry, this.list);
     this.mesh.frustumCulled = false;
     // Drawn after all the actors. The game draws groups 0 and 1 before the second (translucent) actor pass and group 2
@@ -133,11 +216,9 @@ export class ParticleLayer {
     this.mesh.renderOrder = 1e6;
   }
 
-  private texture(index: number, frame: number): THREE.DataTexture | null {
-    const key = `${index}/${frame}`;
+  private texture(key: string, img: Image | null | undefined): THREE.DataTexture | null {
     let t = this.textures.get(key);
     if (t) return t;
-    const img = this.entries[index]?.images[frame] ?? null;
     if (!img) return null;
     t = new THREE.DataTexture(img.rgba, img.w, img.h, THREE.RGBAFormat);
     t.magFilter = THREE.LinearFilter;
@@ -149,16 +230,16 @@ export class ParticleLayer {
     return t;
   }
 
-  private material(texture: number, frame: number, renderMode: number, flags: number): THREE.ShaderMaterial | null {
-    const tex = this.texture(texture, frame);
+  /** A material: the texture, the combiner, and the blender and z modes of otherModeH / otherModeL. */
+  private material(texKey: string, img: Image | null | undefined, combiner: number, h: number, l: number): THREE.ShaderMaterial | null {
+    const tex = this.texture(texKey, img);
     if (!tex) return null;
-    const key = `${texture}/${frame}/${renderMode}/${flags & 0x100}`;
+    const key = `${texKey}/${combiner}/${h}/${l}`;
     let m = this.materials.get(key);
     if (m) return m;
-    const { w0, w1 } = combineWords(renderMode >> 8);
-    const om = spriteOtherModes(renderMode, flags);
-    const twoCycle = decodeOtherModeH(om.h).cycleType === 1;
-    const st = renderState({ otherModeH: om.h, otherModeL: om.l, geometryMode: 0 } as DlMaterial);
+    const { w0, w1 } = combineWords(combiner);
+    const twoCycle = decodeOtherModeH(h).cycleType === 1;
+    const st = renderState({ otherModeH: h, otherModeL: l, geometryMode: 0 } as DlMaterial);
     m = new THREE.ShaderMaterial({
       uniforms: { uTex: { value: tex } },
       vertexShader: VERTEX,
@@ -177,7 +258,7 @@ export class ParticleLayer {
     return m;
   }
 
-  /** Rebuilds the rectangles of `w` for `camera` (each facing it, at its centre's depth). `lit` gives PARTICLE_LIT's colour. */
+  /** Rebuilds the geometry of `w` for `camera`. `lit` gives the light of the lit draws. */
   update(w: ParticleWorld, camera: THREE.Camera, lit: LitColour): void {
     camera.updateMatrixWorld();
     const e = camera.matrixWorld.elements;
@@ -190,62 +271,169 @@ export class ParticleLayer {
     const uv: number[] = [];
     const prim: number[] = [];
     const env: number[] = [];
+    const shade: number[] = [];
     const index: number[] = [];
     this.geometry.clearGroups();
     this.list.length = 0;
-    let run: { m: THREE.ShaderMaterial; start: number } | null = null;
-    const c = new THREE.Vector3();
-    for (const p of drawOrder(w)) {
-      const d = p.desc;
-      const at: Vec3 = d.flags & PARTICLE.USE_OFFSET ? [d.pos[0] + d.offset[0], d.pos[1] + d.offset[1], d.pos[2] + d.offset[2]] : d.pos;
-      c.set(at[0], at[1], at[2]);
-      const depth = -c.clone().sub(eye).dot(back);
-      if (depth >= FAR_LIMIT || depth <= near) continue;
-      const entry = this.entries[d.texture];
-      if (!entry || !entry.frameCount) continue;
-      const frame = Math.min(entry.frameCount - 1, Math.max(0, d.frame >> 16));
-      const m = this.material(d.texture, frame, d.renderMode, d.flags);
-      if (!m) continue;
-      const hx = d.width * SPRITE_WORLD_X;
-      const hy = d.height * SPRITE_WORLD_Y;
-      const base = pos.length / 3;
-      for (const [sx, sy] of [
-        [-1, 1],
-        [1, 1],
-        [1, -1],
-        [-1, -1],
-      ]) {
-        pos.push(c.x + right.x * hx * sx + up.x * hy * sy, c.y + right.y * hx * sx + up.y * hy * sy, c.z + right.z * hx * sx + up.z * hy * sy);
-        // s runs left to right and t top to bottom; PARTICLE_FLIP_S / FLIP_T start them at the far edge.
-        let u = sx < 0 ? 0 : 1;
-        let v = sy > 0 ? 0 : 1;
-        if (d.flags & PARTICLE.FLIP_S) u = 1 - u;
-        if (d.flags & PARTICLE.FLIP_T) v = 1 - v;
-        uv.push(u, v);
-      }
-      let pc = spritePrimColor(d);
-      let ec = spriteEnvColor(d);
-      if (d.flags & PARTICLE.LIT) ec = [...lit(at), d.alpha];
-      pc = pc.map((x) => x / 255) as typeof pc;
-      ec = ec.map((x) => x / 255) as typeof ec;
-      for (let k = 0; k < 4; k++) {
-        prim.push(...pc);
-        env.push(...ec);
-      }
+    let run: Batch | null = null;
+    const use = (m: THREE.ShaderMaterial) => {
       if (!run || run.m !== m) {
         if (run) this.geometry.addGroup(run.start, index.length - run.start, this.list.length - 1);
         this.list.push(m);
         run = { m, start: index.length };
       }
-      index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    };
+    /** Adds a vertex; colours 0-255 (prim, env) and 0-1 (shade). */
+    const vertex = (p: readonly number[], u: number, v: number, pc: readonly number[], ec: readonly number[], sc: readonly number[]) => {
+      pos.push(p[0], p[1], p[2]);
+      uv.push(u, v);
+      prim.push(pc[0] / 255, pc[1] / 255, pc[2] / 255, pc[3] / 255);
+      env.push(ec[0] / 255, ec[1] / 255, ec[2] / 255, ec[3] / 255);
+      shade.push(sc[0], sc[1], sc[2], sc[3]);
+      return pos.length / 3 - 1;
+    };
+    const white = [1, 1, 1, 1];
+    const c = new THREE.Vector3();
+    for (const o of drawOrder(w)) {
+      if (o.kind === 'sprite') {
+        const d = o.desc;
+        const at: Vec3 = d.flags & PARTICLE.USE_OFFSET ? [d.pos[0] + d.offset[0], d.pos[1] + d.offset[1], d.pos[2] + d.offset[2]] : d.pos;
+        c.set(at[0], at[1], at[2]);
+        const depth = -c.clone().sub(eye).dot(back);
+        if (depth >= FAR_LIMIT || depth <= near) continue;
+        const entry = this.tex.entries[d.texture];
+        if (!entry || !entry.frameCount) continue;
+        const frame = Math.min(entry.frameCount - 1, Math.max(0, d.frame >> 16));
+        const om = spriteOtherModes(d.renderMode, d.flags);
+        const m = this.material(`e${d.texture}/${frame}`, entry.images[frame], d.renderMode >> 8, om.h, om.l);
+        if (!m) continue;
+        const hx = d.width * SPRITE_WORLD_X;
+        const hy = d.height * SPRITE_WORLD_Y;
+        const pc = spritePrimColor(d);
+        const ec = d.flags & PARTICLE.LIT ? [...lit(at, 8)(at), d.alpha] : spriteEnvColor(d);
+        use(m);
+        const k: number[] = [];
+        for (const [sx, sy] of [
+          [-1, 1],
+          [1, 1],
+          [1, -1],
+          [-1, -1],
+        ]) {
+          // s runs left to right and t top to bottom; PARTICLE_FLIP_S / FLIP_T start them at the far edge.
+          let u = sx < 0 ? 0 : 1;
+          let v = sy > 0 ? 0 : 1;
+          if (d.flags & PARTICLE.FLIP_S) u = 1 - u;
+          if (d.flags & PARTICLE.FLIP_T) v = 1 - v;
+          k.push(vertex([c.x + right.x * hx * sx + up.x * hy * sy, c.y + right.y * hx * sx + up.y * hy * sy, c.z + right.z * hx * sx + up.z * hy * sy], u, v, pc, ec, white));
+        }
+        index.push(k[0], k[1], k[2], k[0], k[2], k[3]);
+      } else if (o.kind === 'quadSprite') this.quadSprite(o, lit, use, vertex, index);
+      else this.trail(o, eye, lit, use, vertex, index);
     }
-    if (run) this.geometry.addGroup(run.start, index.length - run.start, this.list.length - 1);
+    if (run) this.geometry.addGroup((run as Batch).start, index.length - (run as Batch).start, this.list.length - 1);
     this.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     this.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     this.geometry.setAttribute('prim', new THREE.Float32BufferAttribute(prim, 4));
     this.geometry.setAttribute('env', new THREE.Float32BufferAttribute(env, 4));
+    this.geometry.setAttribute('shade', new THREE.Float32BufferAttribute(shade, 4));
     this.geometry.setIndex(index);
     this.mesh.visible = index.length > 0;
+  }
+
+  /**
+   * particle_drawQuadSprite: the four vertices with the texture coordinates of particle_setQuadTexCoords (S10.5, at the
+   * texture scale 0.5 of gQuadParticleSetupDl: texel s from 0 to width - 1), triangles 0 1 2 and 0 2 3, white vertex
+   * colours, lit with flag 0x400. One cycle, the blender and z modes of gEffectRenderModes[renderModes & 0xFF].
+   */
+  private quadSprite(s: QuadSprite, lit: LitColour, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[]) {
+    const d = s.def;
+    if (d.flags & SPRITE.VIEWPORT_MASK && !(d.viewportMask & 1)) return;
+    if (d.texture === 0xff) return;
+    const entry = this.tex.entries[d.texture];
+    if (!entry || !entry.frameCount) return;
+    const frame = Math.min(entry.frameCount - 1, Math.max(0, d.frame >> 16));
+    const r = EFFECT_RENDER_MODES[d.renderModes & 0xff] ?? EFFECT_RENDER_MODES[0];
+    const m = this.material(`e${d.texture}/${frame}`, entry.images[frame], (d.renderModes >>> 16) & 0xff, QUAD_OTHER_MODE_H, (r[0] | r[1]) >>> 0);
+    if (!m) return;
+    const c0 = [d.rgba[0], d.rgba[1], d.rgba[2], d.rgba[3]];
+    const c1 = [0xff, 0xff, 0xff, d.alpha];
+    const pc = pickPrimColour(c0, c1, d.colorLevel, d.flags & SPRITE.PRIM_MODE ? d.primMode : 3);
+    const ec = pickEnvColour(c0, c1, d.colorLevel, d.flags & SPRITE.ENV_MODE ? d.envMode : 4);
+    const light = d.flags & SPRITE.LIGHTING ? lit(s.pos ?? [s.vtx[0], s.vtx[1], s.vtx[2]], s.maxLights) : null;
+    const tc = quadTexCoords(entry.width, entry.height, s.flip);
+    use(m);
+    const k: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const p: Vec3 = [s.vtx[i * 3], s.vtx[i * 3 + 1], s.vtx[i * 3 + 2]];
+      // An s or t in S10.5 at scale 0.5 is tc / 64 texels; texel n has its centre at n + 0.5 in GL terms.
+      k.push(vertex(p, (tc[i][0] / 64 + 0.5) / entry.width, (tc[i][1] / 64 + 0.5) / entry.height, pc, ec, light ? litShade(light(p)) : [1, 1, 1, 1]));
+    }
+    index.push(k[0], k[1], k[2], k[0], k[2], k[3]);
+  }
+
+  /**
+   * trail_drawMotionTrail: with 2 points or more, a ribbon from the newest point to the oldest. At each point the side
+   * vector is (segment x to-camera) scaled to the half width (the segment from the point to the next older one; at the
+   * newest point the to-camera of that point, at the others the to-camera of the older point of the segment). The
+   * vertices are the point plus and minus the side (s16), s 0x43C0 and 0x4000, t the point's phase + 0x4000: at the
+   * texture scale 0.5 of gEffectObjRenderSetupDl, texels 15 and 0 across and phase / 64 along, from the tile origin
+   * (256, 256). Triangles 0 1 2 and 1 3 2 per segment. Combiner and render mode of TrailRender, one cycle.
+   */
+  private trail(t: MotionTrail, eye: THREE.Vector3, lit: LitColour, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[]) {
+    if (t.count < 2) return;
+    const img = this.tex.trails[t.motion.texture];
+    if (!img) return;
+    const r = EFFECT_RENDER_MODES[t.render.renderMode] ?? EFFECT_RENDER_MODES[0];
+    const m = this.material(`t${t.motion.texture}`, img, t.render.combiner, QUAD_OTHER_MODE_H, (r[0] | r[1]) >>> 0);
+    if (!m) return;
+    const zero = [0, 0, 0, 0];
+    const c1 = [0, 0, 0, t.motion.alpha];
+    const pc = pickPrimColour(zero, c1, t.motion.shade, t.render.primMode);
+    const ec = pickEnvColour(zero, c1, t.motion.shade, t.render.envMode);
+    // G_LIGHTING is always set (TrailRender.setGeometryMode 0x220005); the lights are picked at modelPos.
+    const light = lit(t.modelPos, t.maxLights);
+    const n = t.tmpl.itemCount;
+    let i = t.end - 1;
+    if (i < 0) i = n - 1;
+    let j = i - 1;
+    if (j < 0) j = n - 1;
+    const side = (cur: Vec3, next: Vec3, from: Vec3): Vec3 => {
+      const f = Math.fround;
+      const sx = f(cur[0] - next[0]), sy = f(cur[1] - next[1]), sz = f(cur[2] - next[2]);
+      const tx = f(from[0] - eye.x), ty = f(from[1] - eye.y), tz = f(from[2] - eye.z);
+      let x = f(f(sy * tz) - f(ty * sz));
+      let y = f(f(sz * tx) - f(tz * sx));
+      let z = f(f(sx * ty) - f(tx * sy));
+      const len = f(Math.sqrt(f(f(f(x * x) + f(y * y)) + f(z * z))));
+      if (len === 0) return [0, 0, 0];
+      const k = f(t.motion.halfWidth / len);
+      x = f(x * k);
+      y = f(y * k);
+      z = f(z * k);
+      return [x, y, z];
+    };
+    const w = img.w;
+    const h = img.h;
+    const emit = (p: Vec3, sd: Vec3, phase: number): [number, number] => {
+      const a: Vec3 = [s16(p[0] + sd[0]), s16(p[1] + sd[1]), s16(p[2] + sd[2])];
+      const b: Vec3 = [s16(p[0] - sd[0]), s16(p[1] - sd[1]), s16(p[2] - sd[2])];
+      const v = (phase / 64 + 0.5) / h;
+      return [vertex(a, (15 + 0.5) / w, v, pc, ec, litShade(light(a))), vertex(b, 0.5 / w, v, pc, ec, litShade(light(b)))];
+    };
+    use(m);
+    let cur = t.items[i].pos;
+    let next = t.items[j].pos;
+    let prev = emit(cur, side(cur, next, cur), t.items[i].phase);
+    do {
+      const at = emit(next, side(cur, next, next), t.items[j].phase);
+      index.push(prev[0], prev[1], at[0], prev[1], at[1], at[0]);
+      prev = at;
+      i = j;
+      j--;
+      if (j < 0) j = n - 1;
+      cur = t.items[i].pos;
+      next = t.items[j].pos;
+    } while (i !== t.start);
   }
 
   dispose() {
@@ -254,3 +442,11 @@ export class ParticleLayer {
     for (const m of this.materials.values()) m.dispose();
   }
 }
+
+type VertexFn = (p: readonly number[], u: number, v: number, pc: readonly number[], ec: readonly number[], sc: readonly number[]) => number;
+
+/**
+ * The otherModeH of particle_drawQuadSprite and trail_drawMotionTrail: one cycle, perspective, bilerp (the dither bits
+ * do not matter here).
+ */
+const QUAD_OTHER_MODE_H = (0x80000 | 0x2000 | 0xc00) >>> 0;

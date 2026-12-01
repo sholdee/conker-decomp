@@ -581,6 +581,10 @@ from the ROM's own copy of `texturetables.c`. A frame list address is taken rela
 the US layout in US, EU and debug. The ECTS prototype has no TextureDesc where the US unit has them, so ECTS
 has no such asset. The game reads every byte of an entry except `pad5`, which is 0 in every entry (padding).
 
+The same unit holds `gTrailTexIds`, the 16 textures of the motion trails, and `gTrailTexture`, the `Texture` that
+`trail_drawMotionTrail` points at one of them before it loads it (16 by 64 texels, RGBA 32-bit). The asset decodes
+them too (`trails` of its value, `viewer/src/runtime/particles/textures.ts:readTrailTextures`).
+
 `scripts/gen.ts` copies the other tables of the particle code into `viewer/src/gen/particles.ts`:
 `gCombineModes` and `gEffectRenderModes` (`quadparticle.c`), the tables for each effect kind (`steam.c`) and
 the dust emitter presets (`dustemitter.c`).
@@ -646,10 +650,44 @@ not list those.
 - `dust.ts`: the dust emitter (`particle_startObjDustEmitter`, `particle_spawnDustEmitter`,
   `particle_updateDustEmitter`) and its particles (`particle_spawnDustParticle`, `particle_pulseDust`,
   `particle_landDust`). The emitter reads the bone matrices of its owner. Without matrices it only drains its
-  rate. When the owner is gone it ends. A particle that falls below the floor dies. The mark and the splash
-  that `particle_landDust` spawns there are not ported yet: the playback counts them. It draws their random
-  numbers in the C's order (the mark's texture, angle and flip, then the splash's six), so the generator stays
-  in step.
+  rate. When the owner is gone it ends. It keeps its floor probe from frame to frame (the cached probe below),
+  and each particle takes a copy of the floor triangle. A particle that falls below its floor dies there. 2 units
+  above the floor it leaves a mark of its kind on that triangle (`particle_spawnKindEmitter`: half size
+  `baseSize * 0.08308`, 100 ticks, lit) and throws a splash (`particle_spawnSplash`: a random direction, pitched up
+  by 0.207 to 1.207 radians at a speed of 5.336 to 8.893, falling by 0.206 to 0.412 a tick, 35 to 55 ticks, 5 to 11
+  point slots, half width `baseSize * 0.02495`, no ground test). The random numbers come in the C's order: the
+  mark's texture, angle and two flip bits, then the splash's four floats and two integers.
+- `collision.ts`: the floor probes with the cached triangle (`collision_probeFloorSurfABSet0Cached`,
+  `collision_probeFloorWithSet3Cached`). A hit keeps its triangle. While a later probe's point lies over that
+  triangle's ground plan, only that triangle is measured (`collision_retestCachedFloor`): a hit when its height is
+  between the bottom and the point, else a miss without a search. Otherwise the probe takes the highest level mesh
+  triangle at or below the point (`collision_probeFloorSet0`, the host's `floorUnder`). That triangle is cached
+  even when it is below the bottom (a miss). The object surfaces (sets A and B, for example the grate of W1 Bull
+  Paddock) and collision set 3 are not in the playback, so a particle falls through them to the level mesh. The
+  dust emitter starts from no cached triangle: the game copies its owner's floor triangle
+  (`collision_initHitFromObject`), which the stage does not have.
+- `quad.ts`: the quad sprites (types 0x1B and 0x4A, `particle_newQuadSprite`). `particle_spawnSurfaceQuadSprite`
+  lays the four vertices on a floor triangle (`particle_layQuadSpriteOnSurface`): in the plane of the triangle's
+  edge and binormal (`math_getTriEdges`, both normalised), turned by a binary angle. The vertices are s16, so
+  each coordinate is truncated. A degenerate triangle (or none) destroys the sprite at once.
+  `particle_updateQuadSprite`: the lifetime, the fade of the alpha (or of `rgba[3]`) below `fadeStart` by
+  `lifetime * fadeRate`, the 16.16 animation.
+- `trail.ts`: the motion trails (types 0x22 and 0x4D, `effect_newEffectObj` with `trail_createMotionTrail`). The
+  object's life counts down (`effect_updateEffectObj`). Then `trail_updateMotionTrail` runs the state handler: state
+  1 (`trail_moveAndAppendPoint`) moves every point by the trail's x and z velocity and its own falling y velocity,
+  and adds a point at the spawn point each frame until `itemCount - 1` points are out. Each time the points get
+  their texture t again, from 0 to 0x1000 along the trail. Then state 3 (with a ground test,
+  `trail_movePointsGroundTest`) or 2 (`trail_movePoints`). The ground test probes from the oldest point's new x and
+  z, at its old height, down to its new height. On a hit it runs the hit handler, which `particle_spawnSplash` sets
+  to `particle_splashBurst` (`particle_splashSpray` for a hit on collision set 3, which the playback has none of).
+  State 4 (`trail_dropNewestPoint`) drops a point a frame and ends the trail below 3 points. Below `fadeStart`
+  ticks of life the alpha fades to `life * fadeRate`.
+- `steam.ts`: `particle_spawnKindEmitter` (the mark: the kind's splat texture, a random angle and flip, lifetime
+  100 and a fade over the last 32 ticks, render mode 3, combiner 0x3B (texel times shade) when lit with three
+  point lights. Its `withDrip` option is not used by the ported callers and not ported) and `particle_spawnSplash`
+  (the motion trail of a kind: trail texture `gKindSplashTextures[kind]`, 16 more ticks of life than asked, fading
+  over the last 16, render mode 3, combiner 0x46, lit with two point lights. With `hitsFloor` it tests the
+  ground). Neither draws a random number of its own beyond the ones listed.
 - `kinds.ts`: the textures of each effect kind (`gKindParticleTexturePickers`, `gKindSplatTexturePickers`).
 - Numbers: the f32 steps use `Math.fround`, the u8 and s16 fields wrap as in the C, and the random numbers
   come from the port of `math_random` and `math_randomFloat` (`viewer/src/runtime/random.ts`). The arguments
@@ -672,8 +710,9 @@ particle is not the one that the game makes.
 
 ### Drawing
 
-`viewer/src/render/particles3d.ts` draws the sprite particles of the playback's world in the cutscene stage
-(`particle_drawSpriteParticle`).
+`viewer/src/render/particles3d.ts` draws the effect objects of the playback's world in the cutscene stage: the
+sprite particles (`particle_drawSpriteParticle`), the quad sprites (`particle_drawQuadSprite`) and the motion
+trails (`trail_drawMotionTrail`).
 
 - The game draws a sprite particle as a texture rectangle on the screen. Its centre is the projected position.
   Its half size is `size * (1 / w) * projScaleX * 16.949` pixels. The whole rectangle has the depth of the centre
@@ -697,20 +736,53 @@ particle is not the one that the game makes.
   the types differently.
 - In the game, groups 0 and 1 draw before the second actor pass (the translucent actors) and group 2 after it.
   The viewer draws the whole layer after all the actors. The dust particles are type 0x52, in group 2, so they
-  are not affected.
+  are not affected. The marks (0x1B) and the splashes (0x22) are in group 0: in the game a translucent actor
+  drawn in the second pass covers them, in the viewer they cover it.
 - The MIN_SIZE and MAX_SIZE clamps, the draw functions and the view masks are not ported. No ported spawn uses
   them.
+- A quad sprite is its four vertices with triangles 0 1 2 and 0 2 3. The texture coordinates are those of
+  `particle_setQuadTexCoords` (0 and `(size - 1) << 6` in S10.5, swapped by the flip) at the texture scale 0.5 of
+  `gQuadParticleSetupDl`: texel 0 to texel `size - 1`, centre to centre. The prim and env colours are
+  `math_pickPrimColour` (mode `primMode` with flag 0x100, else 3) and `math_pickEnvColour` (`envMode` with 0x200,
+  else 4) of `rgba`, white with the sprite's alpha, and `colorLevel`. One cycle, the blender and z modes of
+  `gEffectRenderModes[renderModes & 0xFF]`, the combiner `renderModes >> 16`.
+- A motion trail with 2 points or more is a ribbon from the newest point to the oldest. At each point the side
+  vector is the cross product of the segment to the next older point and the vector from the camera, scaled to the
+  half width (at the newest point the camera vector of that point, at the others that of the older point of the
+  segment, as the C computes it). The vertices are the point plus and minus the side (s16). s is 0x43C0 and
+  0x4000, t the point's phase plus 0x4000: at the texture scale 0.5 of `gEffectObjRenderSetupDl` and from the tile
+  origin (256, 256) of `sprite_loadTexture`, texels 15 and 0 across and `phase / 64` (0 to 64) along the
+  16 by 64 trail texture. The colours come from `math_pickPrimColour` and `math_pickEnvColour` of the trail's alpha
+  and shade (env mode 12: the alpha alone).
+- Lit draws (quad sprites with flag 0x400, and the trails, which always set `G_LIGHTING`): the microcode lights each vertex.
+  The vertex colours are white and their normal bytes 0xFF (-1, -1, -1), so the directional light adds at most
+  1/74 of its colour (left out), and the shade is `255 * min(255, ambient + point lights) / 256`, each point light
+  at the vertex. The lights are picked where the object is (`math_emitPointLights`: the sprite's position, the
+  trail's oldest point), at most 3 for a mark and 2 for a splash. The stage takes the lights that the level picks
+  for an actor there.
 
 The playback panel lists the effect spawns of the scene by C function and says which ones it draws.
 
 **Hidden feet in W1 Bull Paddock / 4.** On the grate (from about tick 1500) the cow's feet go below the grate
-in the viewer. In the game's frames (a `tools/dyntrace` run of PR #132), large brown and blue shapes around the
-cow's legs hide them. They are not the falling poop sprites, which are gold (texture 29) and small. The cow's
-dust emitter runs from tick 1516 to 1695 and in three more spans up to 2588. Its particles land on the grate.
-Each landing spawns a mark on the floor triangle (`particle_spawnKindEmitter`) or a squash, and a splash
-(`particle_spawnSplash`, a motion trail). The playback does not port these yet. The shapes can be these landing
-effects or an object that the viewer does not draw: this is not settled. The cow's height is the game's
-(PR #132 checked `ypos` against the game), so the cause is not the actor's position.
+in the viewer. In the frames of a `tools/dyntrace` run (the PR #132 run, and again for this check) large brown and
+blue shapes around the cow's legs hide them. They are not the landing marks and splashes: the marks have a half
+size of 10 to 25 units and the splashes a half width of 3 to 7. Ablations in dyntrace runs, each from frame 2200
+(cutscene tick about 1700) with screenshots before and after, did not change the shapes:
+
+- the cow drawn with no part (`Actor.hiddenParts` all set), and the player (far away at (419, 0, -2517)) the same;
+- every effect object list emptied for the draw (all types but the text box), and before that the quad sprites
+  (type 0x1B) and the effect objects (type 0x22) destroyed;
+- every model attachment at alpha 0 (the one attachment is the player's, model 0x89);
+- every world object that draws there (objects 0, 1, 2, 5, 8, 10, 12) marked removed (`state |= 8`): the grate
+  bars go, the shapes stay;
+- the level mesh not drawn (`gCutsceneHideWorld`): the sky takes the rest of the screen, the shapes stay;
+- no reflection (the cow has no water plane: `waterHeight` -10000) and no afterimage (`gBoneTrailLists` empty).
+
+`actor_emitModel` runs for the cow only. So nothing that the game draws there makes the shapes. dyntrace runs the
+game in mupen64plus with the Rice video plugin, a high-level emulation of the graphics microcode. The shapes are
+most likely an error of that plugin with Rare's microcode, not something the game draws: the viewer draws nothing
+in their place. A frame of the low-level emulator of `tools/fidelity` would settle it. A first try did not start
+the cutscene in that harness.
 
 ## Not ported
 
