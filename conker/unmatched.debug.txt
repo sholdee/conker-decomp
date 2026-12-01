@@ -212,7 +212,6 @@ game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Save/FrontEnd/frontend:save_updatePauseMenu
 game/Save/FrontEnd/frontend:save_updateResultsScreen
 game/Save/FrontEnd/frontend:save_updateSaveSlotPage
-game/Save/SaveData/savedata:save_readFile
 game/Save/SaveData/savedata:save_writeSlot
 game/Screen/Mosaic/mosaic:screen_updateMosaic
 game/Script/ActorCmd/actorcmd:script_actorCommand

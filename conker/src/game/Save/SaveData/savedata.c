@@ -5,10 +5,11 @@
  * it first sees each name. */
 static u8 gModeSettingsRecord[0x68]; /* the EEPROM record of blocks 0x44-0x51: a u16 checksum, then gModeSettings */
 #if VERSION >= VERSION_US
-static u8 gEepromBuffer[0x80]; /* EEPROM transfer buffer; [0..1] is a u16 checksum */
+#define SAVE_FILE_SIZE 0x80 /* a save file: 16 EEPROM blocks */
 #else
-static u8 gEepromBuffer[0x78]; /* debug: a save file is 15 EEPROM blocks (save_eraseSlot's i * 15 + 4) */
+#define SAVE_FILE_SIZE 0x78 /* debug: a save file is 15 EEPROM blocks (save_eraseSlot's i * 15 + 4) */
 #endif
+static u8 gEepromBuffer[SAVE_FILE_SIZE]; /* EEPROM transfer buffer; [0..1] is a u16 checksum */
 static s8 gEepromFileSlots[4]; /* save slot loaded from each EEPROM save file, -1 if none */
 s16 gScanBestFlagCount;
 #if VERSION >= VERSION_US
@@ -99,7 +100,7 @@ void save_readFile(s32 eepromSlot) {
     s32 flagCount;
     u8 bits;
     u32 value;
-    s32 pad; // matching: unused stack slot (IDO -g3 keeps a slot for every declared local)
+    s32 kept; /* debug: set when the scan keeps this file's task bits (the most bits so far); US only declares it */
     u8 saveSlot;
     s32 sequence;
     u8 backup[27];
@@ -110,28 +111,38 @@ void save_readFile(s32 eepromSlot) {
     if (gSaveEntryBits == NULL) {
         gSaveEntryBits = (u8 *)rom_loadPath(NULL, 1, 7) + 8;
     }
+#if VERSION >= VERSION_US
     osWritebackDCache(gEepromBuffer, 0x80);
     osInvalDCache(gEepromBuffer, 0x80);
     block = eepromSlot * 16 + 4;
     func_151DD3A0(&gSiMesgQueue, block, gEepromBuffer, 0x80);
+#else
+    func_151DD3A0(&gSiMesgQueue, eepromSlot * 15 + 4, gEepromBuffer, 0x78);
+#endif
     p = gEepromBuffer;
 #if VERSION >= VERSION_US
     sum = 0xCC;
 #else
     sum = 0xCA;
 #endif
-    for (i = 2; i < 0x80; i++) { sum += p[i] << (i & 3); }
+    for (i = 2; i < SAVE_FILE_SIZE; i++) { sum += p[i] << (i & 3); }
     p += 2;
     if (sum != *(u16 *)gEepromBuffer) {
         save_resetGameState();
+#if VERSION >= VERSION_US
         if (gScanBestFlagCount >= 0 && gSaveScanning != 0) {
+#else
+        if (gScanBestFlagCount >= 0) {
+#endif
             for (i = 0; i < 27; i++) {
                 gTaskDoneBits[i] = backup[i];
             }
         }
+#if VERSION >= VERSION_US
         if (block == 0x34) {
             gSaveScanning = 0;
         }
+#endif
     } else {
         saveSlot = *p;
         p += 5;
@@ -173,7 +184,12 @@ void save_readFile(s32 eepromSlot) {
                 mask >>= 1;
             }
         }
+#if VERSION >= VERSION_US
         if (gSaveScanning != 0 && saveSlot < 3) {
+#else
+        kept = FALSE;
+        if (saveSlot < 3) {
+#endif
             gEepromFileSlots[eepromSlot] = saveSlot;
             if (gSaveSlots[saveSlot].sequence < sequence) {
                 flagCount = 0;
@@ -194,6 +210,7 @@ void save_readFile(s32 eepromSlot) {
                 gSaveSlots[saveSlot].eepromSlot = eepromSlot;
                 if ((u8)flagCount >= gScanBestFlagCount) {
                     gScanBestFlagCount = (u8)flagCount;
+#if VERSION >= VERSION_US
                     if (gSeenTextBits[8] & 0x20) {
                         D_800BE3DE = 1;
                     }
@@ -211,6 +228,17 @@ void save_readFile(s32 eepromSlot) {
         if (block == 0x34) {
             gSaveScanning = 0;
         }
+#else
+                    kept = TRUE;
+                }
+            }
+        }
+        if (!kept) {
+            for (i = 0; i < 27; i++) {
+                gTaskDoneBits[i] = backup[i];
+            }
+        }
+#endif
     }
 }
 /*
@@ -290,11 +318,7 @@ void save_writeSlot(s32 saveSlot) {
             mask >>= 1;
         }
     }
-#if VERSION >= VERSION_US
     sum = 0xCC;
-#else
-    sum = 0xCA;
-#endif
     for (i = 2; i < 0x80; i++) { sum += gEepromBuffer[i] << (i & 3); }
     *(u16 *)gEepromBuffer = sum;
     osWritebackDCacheAll();
