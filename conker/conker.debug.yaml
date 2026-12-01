@@ -1674,13 +1674,13 @@ segments:
       - {start: 0x248510, type: bss, vram: 0x800B46B0, name: bss_800B46B0}
       - {start: 0x248510, type: .bss, vram: 0x800B46E0, name: game/Effects/AreaSpray/areaspray}
       - {start: 0x248510, type: .bss, vram: 0x800B46F0, name: game/Audio/ObjectSound/objectsound}
-      # init/Audio/SeqPlayer/seqplayer: no bss in this version (0x1A80 bytes in US)
-      - {start: 0x248510, type: .bss, vram: 0x800B4700, name: game/View/Projection/projection}
+      - {start: 0x248510, type: .bss, vram: 0x800B4700, name: init/Audio/SeqPlayer/seqplayer}
       - {start: 0x248510, type: .bss, vram: 0x800B6180, name: init/Audio/AudioMgr/audiomgr}
       - {start: 0x248510, type: .bss, vram: 0x800B95B0, name: init/Audio/Tune/tune}
       - {start: 0x248510, type: .bss, vram: 0x800B9D10, name: init/Audio/DynamicSound/dynamicsound}
       - {start: 0x248510, type: .bss, vram: 0x800BA4D0, name: init/Audio/MixSelector/mixselector}
       - {start: 0x248510, type: .bss, vram: 0x800BA500, name: init/Audio/Mp3Stream/mp3stream}
+      - {start: 0x248510, type: .bss, vram: 0x800BA560, name: game/View/Projection/projection}
       - {start: 0x248510, type: .bss, vram: 0x800BA8A0, name: game/Texture/UvWobble/uvwobble}
       - {start: 0x248510, type: .bss, vram: 0x800BA8B0, name: game/Texture/TextureLoad/textureload}
       - {start: 0x248510, type: .bss, vram: 0x800BA910, name: game/Texture/TextureUse/textureuse}

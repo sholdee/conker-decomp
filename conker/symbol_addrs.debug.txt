@@ -7165,6 +7165,7 @@ gTintPrimColors = 0x800BA5A8;
 gTintEnvColors = 0x800BA5B8;
 gViewAmbients = 0x800BA610;
 gViewMatrices = 0x800BA650;
+gViewProjMatrices = 0x800BA750;
 gViewGfxLights = 0x800BA850;
 gViewGfxLightMax = 0x800BA860;
 gViewGfxLightCount = 0x800BA861;

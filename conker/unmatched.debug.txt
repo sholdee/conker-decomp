@@ -260,7 +260,6 @@ game/Effects/EffectObj/effectobj:effect_updateEffectObj
 game/Effects/FallingStream/fallingstream:effect_createFallingStream
 game/Effects/FallingStream/fallingstream:effect_updateFallingStreamTrail
 game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
-game/Effects/FollowEffects/followeffects:effect_projectOwnerModelTexCoords
 game/Effects/FollowEffects/followeffects:effect_ribbonTrailMessage
 game/Effects/FollowEffects/followeffects:effect_spawnBloodTrailRibbonAndLight
 game/Effects/FollowEffects/followeffects:effect_spawnBoneBurst
