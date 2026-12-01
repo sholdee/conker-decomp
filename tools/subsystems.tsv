@@ -366,6 +366,8 @@ src/game/Game/FrameStub/framestub.c	game	stub (empty)
 src/game/Game/LevelChange/levelchange.c	game	game mode / map switch requests
 src/game/Game/LevelInit/levelinit.c	game	resets game globals and runs per-level subsystem init
 src/game/Game/LevelStart/levelstart.c	game	starts a level: sets map, runs subsystem setup
+src/game/Game/PendingCutscene/pendingcutscene.c	game	clears, resets and starts the pending cutscene at a level start (split from levelstart: debug pads the code between them)
+src/debug_150081B0.c	game	only the debug build has it: sets the debug screen mode to 1 and sets the screen up again (a file of its own: debug pads the code on both sides)
 src/game/Game/MainLoop/mainloop.c	game	main loop: frame message handling, display list head, per-frame draw
 src/game/Game/UpdateStub/updatestub.c	game	stub (empty)
 src/game/Gfx/DisplayListAlloc/displaylistalloc.c	gfx	allocates the per-frame display list buffers

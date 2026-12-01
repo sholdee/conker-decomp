@@ -475,8 +475,6 @@ game/Face/ScriptedExpression/scriptedexpression:face_processMessages
 game/Flare/Glow/glow:flare_buildGlowQuad
 game/Flare/Glow/glow:flare_sampleGlowDepths
 game/Flare/LensFlare/lensflare:flare_drawAll
-game/Game/LevelStart/levelstart:func_debug_150081B0
-game/Game/LevelStart/levelstart:game_clearLevelPointers
 game/Game/LevelStart/levelstart:game_loadLevel
 game/Game/MainLoop/mainloop:game_drawMainPass
 game/Game/MainLoop/mainloop:game_drawWorldPass

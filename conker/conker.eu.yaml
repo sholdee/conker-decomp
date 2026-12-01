@@ -375,6 +375,7 @@ segments:
       - [0x34FF0, c, game/Boot/GameMain/gamemain]
       - [0x351E0, c, game/Game/ClearBss/clearbss]
       - [0x35230, c, game/Game/LevelStart/levelstart]
+      - [0x359F0, c, game/Game/PendingCutscene/pendingcutscene]
       - [0x35B00, c, game/Zone/RandomPoint/randompoint]
       - [0x36000, c, game/Effects/HomingReset/homingreset]
       - [0x36030, c, game/Effects/ObjectReset/objectreset]

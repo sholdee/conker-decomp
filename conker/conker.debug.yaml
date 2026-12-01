@@ -237,6 +237,8 @@ segments:
       - [0x14B60, c, game/Boot/GameMain/gamemain]
       - [0x14D70, c, game/Game/ClearBss/clearbss]
       - [0x14DC0, c, game/Game/LevelStart/levelstart]
+      - [0x15460, c, debug_150081B0]  # only DEBUG has this code
+      - [0x154B0, c, game/Game/PendingCutscene/pendingcutscene]
       - [0x155A0, c, game/Zone/RandomPoint/randompoint]
       - [0x15AA0, c, game/Effects/HomingReset/homingreset]
       - [0x15AD0, c, game/Effects/ObjectReset/objectreset]
