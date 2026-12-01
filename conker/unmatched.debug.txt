@@ -855,10 +855,7 @@ game/Save/SaveData/savedata:save_beginScan
 game/Save/SaveData/savedata:save_eraseSlot
 game/Save/SaveData/savedata:save_readFile
 game/Save/SaveData/savedata:save_writeSlot
-game/Screen/Fade/fade:screen_spawnFade
-game/Screen/Mosaic/mosaic:screen_spawnMosaic
 game/Screen/Mosaic/mosaic:screen_updateMosaic
-game/Screen/Tint/tint:screen_spawnTintEffect
 game/Script/ActorCmd/actorcmd:script_actorCommand
 game/Script/ActorCmd/actorcmd:script_actorQuery
 game/Script/ActorCmd/actorcmd:script_removeActor
@@ -889,7 +886,6 @@ game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_drawWorld
 game/Sprite/SpriteDraw/spritedraw:sprite_loadTexture
 game/Sprite/SpriteDraw/spritedraw:sprite_project
-game/Sprite/TexQuad/texquad:sprite_newActorTracker
 game/Sprite/TexQuad/texquad:sprite_resetActorTrackers
 game/Swarm/ModelSlots/modelslots:func_debug_15187660
 game/Swarm/ModelSlots/modelslots:swarm_freeModel
@@ -911,7 +907,6 @@ game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
 game/Text/AmountText/amounttext:text_spawnAmount
 game/Text/ContextText/contexttext:text_openContextText
 game/Text/FontDraw/fontdraw:text_drawString
-game/Text/TextBoxCreate/textboxcreate:text_createBox
 game/Text/TextQueue/textqueue:text_drawQueue
 game/Text/TextQueue/textqueue:text_parseFormat
 game/Texture/TextureLoad/textureload:texture_resolveDl
