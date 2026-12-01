@@ -69,8 +69,6 @@ game/Camera/camera_camera:camera_updateAimTrigger
 game/Camera/camera_camera:camera_updateFirstPersonAim
 game/Camera/camera_camera:camera_updateFocus
 game/Camera/camera_camera:camera_updateFollow
-game/Collision/ActorWalls/actorwalls:collision_resolveActorWalls
-game/Collision/ActorWalls/actorwalls:collision_setProbeHeights
 game/Collision/Floor/floor:collision_findFloorCore
 game/Collision/QuadTree/quadtree:collision_buildVertexRuns
 game/Collision/QuadTree/quadtree:collision_loadMapSettings
@@ -260,7 +258,6 @@ game/Camera/CameraViews/cameraviews:.data
 game/Camera/CameraWobble/camerawobble:.data
 game/Camera/ViewMatrix/viewmatrix:.data
 game/Camera/camera_camera:.data
-game/Collision/ActorWalls/actorwalls:.data
 game/Collision/Floor/floor:.data
 game/Collision/GroundQuery/groundquery:.data
 game/Collision/PartSets/partsets:.data

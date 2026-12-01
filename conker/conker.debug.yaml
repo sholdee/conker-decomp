@@ -985,7 +985,6 @@ segments:
       - [0x21BFC0, .data, game/Text/FontDraw/fontdraw]
       - [0x21C030, .data, game/Text/TextQueue/textqueue]
       - [0x21C370, .data, game/Collision/ActorWalls/actorwalls]
-      - [0x21C510, data]  # 0x10 bytes that no US object has
       - [0x21C520, .data, game/Collision/Probe/probe]
       - [0x21C540, .data, libultra/gu/cosf]
       - [0x21C550, .data, libultra/gu/sinf]
@@ -1630,7 +1629,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800A09A0, name: game/Debug/DlCheck/dlcheck}
       - {start: 0x248510, type: .bss, vram: 0x800A0A10, name: game/Text/FontDraw/fontdraw}
       - {start: 0x248510, type: .bss, vram: 0x800A5EC0, name: game/Text/TextQueue/textqueue}
-      - {start: 0x248510, type: .bss, vram: 0x800A5EF0, name: game/Collision/ActorWalls/actorwalls}
+      - {start: 0x248510, type: .bss, vram: 0x800A5EE0, name: game/Collision/ActorWalls/actorwalls}
       - {start: 0x248510, type: .bss, vram: 0x800A5F60, name: game/Collision/Probe/probe}
       - {start: 0x248510, type: .bss, vram: 0x800A5F70, name: game_data_800CBE10}
       - {start: 0x248510, type: .bss, vram: 0x800A6370, name: game/Math/TriBox/tribox}
