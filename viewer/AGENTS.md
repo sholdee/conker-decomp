@@ -86,10 +86,13 @@ directly.
   for each version (`scripts/versioncond.ts`) and stops on a conditional that it cannot evaluate. An enum
   that differs between versions gets a table per version (`<NAME>_BY_VERSION`, or `byVersion` in
   `scriptops.ts`): pick it with `ex.version.id`, never the US table for every ROM.
-  It finds each C file by the definition of a symbol (`locateDef`), not by its path, and matches each table
-  in the text of every version, so that a table defined twice under `#if VERSION` / `#else` is never read as
-  one. `node scripts/gen.ts --check` writes nothing and fails when a committed file differs from what the C
-  gives. CI runs it without a linker map, so it checks every file except `symbols.us.ts`, `map.us.ts` and
+  It finds each C file by the definition of a symbol (`locateDef`), not by its path, and reads only the parts
+  that it needs (a table, a function) in the text of every version, so that a table defined twice under
+  `#if VERSION` / `#else` is never read as one. It compares what it extracts from a part in every version
+  (`same()`): a version conditional elsewhere in the file, or one that does not change the value, is ignored;
+  one that changes a value of a table written once for every version stops it, and so does a conditional that it
+  cannot evaluate in (or around) a part that it reads. `node scripts/gen.ts --check` writes nothing and fails
+  when a committed file differs from what the C gives. CI runs it without a linker map, so it checks every file except `symbols.us.ts`, `map.us.ts` and
   `levelscroll.ts`. `tools/rename.py`, `mvfile.py`, `cw.py land` and `mw.py land` regenerate `src/gen` and
   commit it with their change; after a hand edit of the C or `symbol_addrs.*.txt`, run `npm run gen` with a US build.
 - `docs/formats/<id>.md` (repo root) is the format spec that you write with each decoder: struct

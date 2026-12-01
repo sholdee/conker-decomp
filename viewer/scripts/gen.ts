@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from '
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { VersionId } from '../src/core/versions.ts';
-import { normalizeNewlines, parseVersionMacros, perVersion, VERSION_IDS, type VersionMacros } from './versioncond.ts';
+import { normalizeNewlines, parseVersionMacros, perVersionOpaque, VERSION_IDS, type OpaqueBlock, type VersionMacros } from './versioncond.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
@@ -30,7 +30,7 @@ export const readFromDisk: SourceReader = (file) => readFileSync(resolve(inner, 
 let readRaw: SourceReader = readFromDisk;
 let VERSION_MACROS: VersionMacros;
 let textCache = new Map<string, string>();
-let versionCache = new Map<string, Record<VersionId, string>>();
+let viewCache = new Map<string, FileView>();
 
 /** The text of `file` with LF line ends (a carriage return that does not end a CRLF line throws). */
 function readC(file: string): string {
@@ -39,43 +39,127 @@ function readC(file: string): string {
   return t;
 }
 
+/** `src` without its comments, with the newlines of a block comment kept, so that a match is on the line it is on in the file. */
+const stripKeepLines = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, '')).replace(/\/\/.*$/gm, '');
+
+interface FileView {
+  /** The text of each version (scripts/versioncond.ts), and the same without comments. */
+  texts: Record<VersionId, string>;
+  stripped: Record<VersionId, string>;
+  /** The conditionals that cannot be evaluated (#ifdef, another macro): empty lines in `texts`. */
+  opaque: OpaqueBlock[];
+  lines: string[];
+}
+
 /**
- * The whole text of `file` as the compiler of each version sees it (scripts/versioncond.ts). Every table and function
- * that the generator copies is matched in these texts, never in the raw file: a table defined twice, under
- * `#if VERSION == VERSION_EU` and `#else`, is then one definition in each version. A conditional that cannot be
- * evaluated (#ifdef, other than a header's include guard) throws.
+ * `file` as the compiler of each version sees it. The generator never reads a whole file: it reads parts (a table, a
+ * function) of these texts with part(), fnPart() and parts(), and compares what it extracts from them in every
+ * version with same(). So a version conditional elsewhere in the file, or one that does not change what it extracts,
+ * does not stop it; a table defined twice, under `#if VERSION == VERSION_EU` and `#else`, is one definition in each
+ * version; and a conditional that cannot be evaluated throws only when it touches a part that the generator reads.
  */
-function versionTexts(file: string): Record<VersionId, string> {
-  let t = versionCache.get(file);
-  if (!t) versionCache.set(file, (t = perVersion(readC(file), VERSION_MACROS, file)));
+function view(file: string): FileView {
+  let t = viewCache.get(file);
+  if (!t) {
+    const src = readC(file);
+    const { texts, opaque } = perVersionOpaque(src, VERSION_MACROS, file);
+    const stripped = Object.fromEntries(VERSION_IDS.map((v) => [v, stripKeepLines(texts[v])])) as Record<VersionId, string>;
+    viewCache.set(file, (t = { texts, stripped, opaque, lines: src.split('\n') }));
+  }
   return t;
+}
+
+const lineAt = (text: string, offset: number) => {
+  let n = 0;
+  for (let i = text.indexOf('\n'); i >= 0 && i < offset; i = text.indexOf('\n', i + 1)) n++;
+  return n;
+};
+
+/**
+ * Throws when the part of `text` (a version text of `file`) at `range` (offsets; undefined: not found) touches a
+ * conditional that cannot be evaluated, or when `re` (what finds the part) matches inside such a conditional: the part,
+ * or another definition of it, could be there.
+ */
+function checkPart(file: string, text: string, range: [number, number] | undefined, re: RegExp, what: string, strip: boolean) {
+  const v = view(file);
+  const a = range ? lineAt(text, range[0]) : -1;
+  const b = range ? lineAt(text, Math.max(range[0], range[1] - 1)) : -1;
+  for (const o of v.opaque) {
+    if (range && o.from <= b && o.to >= a) throw new Error(`${o.error} (in ${what})`);
+    const block = v.lines.slice(o.from + 1, o.to).join('\n');
+    if (new RegExp(re.source, re.flags.replace('g', '')).test(strip ? stripKeepLines(block) : block)) throw new Error(`${o.error} (it may hold ${what})`);
+  }
+}
+
+/** `re` matched in version `v` of `file` (in its text without comments when `strip`): the part that the generator reads. */
+function part(file: string, v: VersionId, re: RegExp, what: string, opts: { strip?: boolean; optional: true }): RegExpExecArray | undefined;
+function part(file: string, v: VersionId, re: RegExp, what: string, opts?: { strip?: boolean; optional?: false }): RegExpExecArray;
+function part(file: string, v: VersionId, re: RegExp, what: string, { strip = false, optional = false } = {}): RegExpExecArray | undefined {
+  const text = (strip ? view(file).stripped : view(file).texts)[v];
+  const m = new RegExp(re.source, re.flags.replace('g', '')).exec(text);
+  checkPart(file, text, m ? [m.index, m.index + m[0].length] : undefined, re, what, strip);
+  if (!m && !optional) throw new Error(`${what} not found in ${file} (${v})`);
+  return m ?? undefined;
+}
+
+/** Every match of `re` in version `v` of `file` (parts that the generator reads). */
+function parts(file: string, v: VersionId, re: RegExp, what: string, strip = false): RegExpExecArray[] {
+  const text = (strip ? view(file).stripped : view(file).texts)[v];
+  const all = [...text.matchAll(new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`))];
+  for (const m of all) checkPart(file, text, [m.index, m.index + m[0].length], re, what, strip);
+  if (!all.length) checkPart(file, text, undefined, re, what, strip);
+  return all;
+}
+
+/**
+ * The body of the C function whose definition `head` matches (up to and with its `{`) in version `v` of `file`: the
+ * text between its braces. Undefined when `head` does not match and `optional` is set.
+ */
+function fnPart(file: string, v: VersionId, head: RegExp, what: string, opts: { strip?: boolean; optional: true }): string | undefined;
+function fnPart(file: string, v: VersionId, head: RegExp, what: string, opts?: { strip?: boolean; optional?: false }): string;
+function fnPart(file: string, v: VersionId, head: RegExp, what: string, { strip = false, optional = false } = {}): string | undefined {
+  const text = (strip ? view(file).stripped : view(file).texts)[v];
+  const m = new RegExp(head.source, head.flags.replace('g', '')).exec(text);
+  if (!m) {
+    checkPart(file, text, undefined, head, what, strip);
+    if (optional) return undefined;
+    throw new Error(`${what} not found in ${file} (${v})`);
+  }
+  let depth = 0;
+  for (let i = m.index + m[0].length - 1; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) {
+      checkPart(file, text, [m.index, i + 1], head, what, strip);
+      return text.slice(m.index + m[0].length, i);
+    }
+  }
+  throw new Error(`${what}: no closing brace in ${file} (${v})`);
 }
 
 const differIn = (what: string, differ: VersionId[]) =>
   new Error(`${what}: differs in ${differ.join(', ')} (#if VERSION), but the generator writes one table for every version`);
 
-/** The text of a whole C file that the generator reads as one text for every version: throws when a version conditional changes it. */
-function readSame(file: string): string {
-  const t = versionTexts(file);
-  const differ = VERSION_IDS.filter((v) => t[v] !== t.us);
-  if (differ.length) throw differIn(file, differ);
-  return t.us;
+/**
+ * What `make` extracts in every version, for a table that the generator writes once for every version: throws, naming
+ * `what`, when a version gives another value (compared as JSON). A version conditional that does not change it is ignored.
+ */
+function same<T>(what: string, make: (v: VersionId) => T): T {
+  const vals = VERSION_IDS.map(make);
+  const keys = vals.map((x) => JSON.stringify(x));
+  const differ = VERSION_IDS.filter((_, k) => keys[k] !== keys[0]);
+  if (differ.length) throw differIn(what, differ);
+  return vals[0];
 }
 
-/** `re` matched in the text of each version of `file` (versionTexts); throws where it does not match. */
+/** `re` matched in the text of each version of `file`; throws where it does not match. */
 function matchEach(file: string, re: RegExp, what: string): Record<VersionId, RegExpExecArray> {
-  const t = versionTexts(file);
-  const out = Object.fromEntries(VERSION_IDS.map((v) => [v, new RegExp(re.source, re.flags.replace('g', '')).exec(t[v])])) as Record<VersionId, RegExpExecArray | null>;
-  const missing = VERSION_IDS.filter((v) => !out[v]);
-  if (missing.length) throw new Error(`${what} not found in ${file} (${missing.join(', ')})`);
-  return out as Record<VersionId, RegExpExecArray>;
+  return Object.fromEntries(VERSION_IDS.map((v) => [v, part(file, v, re, what)])) as Record<VersionId, RegExpExecArray>;
 }
 
 /** `re` matched in every version of `file`, for a table written once for every version: throws when the match differs. */
 function matchSame(file: string, re: RegExp, what: string): RegExpExecArray {
   const m = matchEach(file, re, what);
-  const differ = VERSION_IDS.filter((v) => m[v][0] !== m.us[0]);
-  if (differ.length) throw differIn(`${file} (${what})`, differ);
+  same(`${file} (${what})`, (v) => m[v][0]);
   return m.us;
 }
 
@@ -99,7 +183,13 @@ const defRe = (name: string) =>
   new RegExp(`^(?:[A-Za-z_][^\\n;=]*[\\s*(])?${name}\\s*(?:\\[[^\\]\\n]*\\][^=;\\n]*=|\\([^;{]*\\)\\s*(?:\\{\\s*)?$)`, 'm');
 
 /** The files under conker/src that define `name` (defRe). */
-const definingFiles = (name: string) => C_FILES.filter((f) => defRe(name).test(readC(f)));
+const definingFiles = (name: string) => {
+  const re = defRe(name);
+  return C_FILES.filter((f) => {
+    const src = readC(f);
+    return src.includes(name) && re.test(src); // the includes() first: the regex is slow on a file without the name
+  });
+};
 
 /** The one file under conker/src that defines `name` (a table or a function). Throws when none or several do. */
 export function locateDef(name: string): string {
@@ -143,7 +233,7 @@ export function generate(opts: GenOptions = {}): Record<string, string> {
 function setSources(read: SourceReader) {
   readRaw = read;
   textCache = new Map();
-  versionCache = new Map();
+  viewCache = new Map();
 }
 
 function main() {
@@ -328,18 +418,19 @@ function genScriptOps(): string {
 // Render mode tables (segment 8 of the model display lists): `Gfx NAME[24][2] = { RENDER_MODE(hi, lo), ... }`.
 function genRenderModes(): string {
   const file = locateDef('gModelXluRenderModes');
-  const src = readSame(file);
+  // Only the tables are read: [name, its 24 pairs as written] in every version.
+  const tables = same(`${file} (the render mode tables)`, (v) =>
+    parts(file, v, /^Gfx (\w+)\[24\]\[2\] = \{([\s\S]*?)\};/gm, 'a render mode table').map((m) => {
+      const pairs = [...m[2].matchAll(/RENDER_MODE\((0x[0-9A-Fa-f]+),\s*(0x[0-9A-Fa-f]+)\)/g)];
+      if (pairs.length !== 24) throw new Error(`${m[1]}: expected 24 RENDER_MODE entries, got ${pairs.length} (${v})`);
+      return [m[1], pairs.map((p) => `[${p[1]}, ${p[2]}]`)] as const;
+    }),
+  );
   let s = `// GENERATED by scripts/gen.ts from conker/${file}. Do not edit.\n\n`;
   s += '/** Per table: 24 [other mode high, other mode low] pairs (one gsDPSetOtherMode each). */\n';
   s += 'export const RENDER_MODE_TABLES: Record<string, readonly (readonly [number, number])[]> = {\n';
-  let n = 0;
-  for (const m of src.matchAll(/^Gfx (\w+)\[24\]\[2\] = \{([\s\S]*?)\};/gm)) {
-    const pairs = [...m[2].matchAll(/RENDER_MODE\((0x[0-9A-Fa-f]+),\s*(0x[0-9A-Fa-f]+)\)/g)];
-    if (pairs.length !== 24) throw new Error(`${m[1]}: expected 24 RENDER_MODE entries, got ${pairs.length}`);
-    s += `  ${m[1]}: [${pairs.map((p) => `[${p[1]}, ${p[2]}]`).join(', ')}],\n`;
-    n++;
-  }
-  if (n === 0) throw new Error(`no render mode tables found in ${file}`);
+  for (const [name, pairs] of tables) s += `  ${name}: [${pairs.join(', ')}],\n`;
+  if (tables.length === 0) throw new Error(`no render mode tables found in ${file}`);
   s += '};\n';
   return s;
 }
@@ -349,28 +440,6 @@ function genRenderModes(): string {
 // LevelHeader.setupCallback) register texture scrolls with flamethrower_addTexScroll(dl, texture,
 // doubled, occurrence, isNew, which, speedS, speedT). The speeds are literals in the code; the texture
 // argument names a .data word that holds a texture id. This copies the calls into levelscroll.ts.
-/** The text of `void name(void) { ... }` (the same in every version) and the file it is in; undefined when no file under conker/src defines it. */
-function functionBody(name: string): { body: string; file: string } | undefined {
-  const files = definingFiles(name);
-  if (!files.length) return undefined;
-  if (files.length > 1) throw new Error(`${name}: defined in ${files.join(', ')}`);
-  const file = files[0];
-  const re = new RegExp(`^void ${name}\\(void\\) \\{$`, 'm');
-  const bodies = VERSION_IDS.map((v) => {
-    const src = versionTexts(file)[v];
-    const m = re.exec(src);
-    if (!m) throw new Error(`${name} not found in ${file} (${v})`);
-    let depth = 0;
-    for (let i = m.index + m[0].length - 1; i < src.length; i++) {
-      if (src[i] === '{') depth++;
-      else if (src[i] === '}' && --depth === 0) return src.slice(m.index, i + 1);
-    }
-    throw new Error(`${name}: no closing brace in ${file} (${v})`);
-  });
-  const differ = VERSION_IDS.filter((_, k) => bodies[k] !== bodies[0]);
-  if (differ.length) throw differIn(`${file} (${name})`, differ);
-  return { body: bodies[0], file };
-}
 interface ScrollCall {
   fn: string;
   file: string;
@@ -384,11 +453,35 @@ interface ScrollCall {
   speedS: number;
   speedT: number;
 }
+/**
+ * What the generator reads of the setup routine `name` (`void name(void) { ... }`): its texture scroll calls and the
+ * level setup routines it calls, the same in every version (a version conditional in the body that changes neither is
+ * ignored). Undefined when no file under conker/src defines it.
+ */
+function setupRoutine(name: string): { calls: ScrollCall[]; callees: string[] } | undefined {
+  const files = definingFiles(name);
+  if (!files.length) return undefined;
+  if (files.length > 1) throw new Error(`${name}: defined in ${files.join(', ')}`);
+  const file = files[0];
+  const num = (s: string) => Number(s.trim());
+  return same(`${file} (${name})`, (v) => {
+    const body = fnPart(file, v, new RegExp(`^void ${name}\\(void\\) \\{$`, 'm'), name);
+    const calls: ScrollCall[] = [];
+    const re = /flamethrower_addTexScroll\(gLevelDisplayLists\[(\d)\],\s*(D_[0-9A-F]{8})(?:\[(0x[0-9A-Fa-f]+|\d+)\])?,\s*(-?\w+),\s*(-?\w+),\s*(-?\w+),\s*(-?\w+),\s*(-?\w+),\s*(-?\w+)\)/g;
+    for (const c of body.matchAll(re)) {
+      calls.push({
+        fn: name, file, which: num(c[7]), texture: c[2] + (c[3] ? `[${c[3]}]` : ''), symbol: c[2], index: c[3] ? num(c[3]) : 0,
+        doubled: num(c[4]), occurrence: num(c[5]), speedS: num(c[8]), speedT: num(c[9]),
+      });
+      if (num(c[1]) !== num(c[7])) throw new Error(`${name}: display list ${c[1]} registered as list ${c[7]}`);
+    }
+    // Setup routines that call other level setup routines (level_setup28 from a shared one).
+    return { calls, callees: [...body.matchAll(/\b(level_\w+)\(\);/g)].map((c) => c[1]) };
+  });
+}
 function setupScrolls(): { names: string[]; calls: Record<number, ScrollCall[]> } {
   const file = locateDef('gLevelSetupFuncs');
-  const m = matchSame(file, /gLevelSetupFuncs\[\]\)\(void\) = \{([\s\S]*?)\};/, 'gLevelSetupFuncs');
-  const names = m[1].split(',').map((s) => s.trim()).filter(Boolean);
-  const num = (s: string) => Number(s.trim());
+  const names = parseFnTable(file, 'gLevelSetupFuncs').map((n) => n || 'NULL');
   const calls: Record<number, ScrollCall[]> = {};
   names.forEach((name, index) => {
     if (name === 'NULL') return;
@@ -397,18 +490,10 @@ function setupScrolls(): { names: string[]; calls: Record<number, ScrollCall[]> 
     const visit = (fn: string) => {
       if (seen.has(fn)) return;
       seen.add(fn);
-      const f = functionBody(fn);
+      const f = setupRoutine(fn);
       if (!f) return;
-      const re = /flamethrower_addTexScroll\(gLevelDisplayLists\[(\d)\],\s*(D_[0-9A-F]{8})(?:\[(0x[0-9A-Fa-f]+|\d+)\])?,\s*(-?\w+),\s*(-?\w+),\s*(-?\w+),\s*(-?\w+),\s*(-?\w+),\s*(-?\w+)\)/g;
-      for (const c of f.body.matchAll(re)) {
-        out.push({
-          fn, file: f.file, which: num(c[7]), texture: c[2] + (c[3] ? `[${c[3]}]` : ''), symbol: c[2], index: c[3] ? num(c[3]) : 0,
-          doubled: num(c[4]), occurrence: num(c[5]), speedS: num(c[8]), speedT: num(c[9]),
-        });
-        if (num(c[1]) !== num(c[7])) throw new Error(`${fn}: display list ${c[1]} registered as list ${c[7]}`);
-      }
-      // Setup routines that call other level setup routines (level_setup28 from a shared one).
-      for (const c of f.body.matchAll(/\b(level_\w+)\(\);/g)) visit(c[1]);
+      out.push(...f.calls);
+      for (const c of f.callees) visit(c);
     };
     visit(name);
     if (out.length) calls[index] = out;
@@ -432,9 +517,11 @@ const SYMBOLS = [
 
 /** Parses the initializer of a function-pointer table `name[] = { f, g, NULL, ... };` from a C file. */
 function parseFnTable(file: string, name: string): string[] {
-  const m = matchSame(file, new RegExp(`\\b${name}\\s*\\[[^\\]]*\\][^=;\\n]*=\\s*\\{([\\s\\S]*?)\\};`), name);
-  const body = m[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  return body.split(',').map((s) => s.trim()).filter(Boolean).map((s) => (s === 'NULL' || s === '0' ? '' : s));
+  return same(`${file} (${name})`, (v) => {
+    const m = part(file, v, new RegExp(`\\b${name}\\s*\\[[^\\]]*\\][^=;\\n]*=\\s*\\{([\\s\\S]*?)\\};`), name);
+    const body = m[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    return body.split(',').map((s) => s.trim()).filter(Boolean).map((s) => (s === 'NULL' || s === '0' ? '' : s));
+  });
 }
 
 // Handler tables that animation data indexes (anim tables of bank 0F: states, timed events, hit reactions, scripts).
@@ -493,12 +580,14 @@ function genMapFiles(map: string): Record<(typeof MAP_FILES)[number], string> {
   // prop_animateTexture binds to segment 4 (and the palette to 5) of world objects.
   {
     const file = locateDef('gTexAnims');
-    const src = readSame(file);
-    const m = /static TexAnim gTexAnims\[(\d+)\] = \{([\s\S]*?)\n\};/.exec(src);
-    if (!m) throw new Error(`gTexAnims not found in ${file}`);
+    // Only the table is read, in every version: the rest of the file (prop_animateTexture) may differ.
+    const rows = same(`${file} (gTexAnims)`, (v) => {
+      const m = part(file, v, /static TexAnim gTexAnims\[(\d+)\] = \{([\s\S]*?)\n\};/, 'gTexAnims');
+      const r = [...m[2].matchAll(/\{\s*(D_[0-9A-F]{8}),\s*(\d+),\s*(\d+),\s*(\w+),\s*(\d+),\s*(\d+)\s*\}/g)].map((x) => [...x]);
+      if (r.length !== Number(m[1])) throw new Error(`gTexAnims: ${r.length} rows, expected ${m[1]} (${v})`);
+      return r;
+    });
     const levels = new Map(enumSameInEveryVersion('include/conker/game.h', 'LevelId').map(([v, n]) => [n, v]));
-    const rows = [...m[2].matchAll(/\{\s*(D_[0-9A-F]{8}),\s*(\d+),\s*(\d+),\s*(\w+),\s*(\d+),\s*(\d+)\s*\}/g)];
-    if (rows.length !== Number(m[1])) throw new Error(`gTexAnims: ${rows.length} rows, expected ${m[1]}`);
     t += `/** gTexAnims: { frames (US address of the s32 id list), frameCount, kind (level model index, 255 any), levelId, ticksPerFrame, pingPong }. src: ${file} */\n`;
     t += 'export interface TexAnimRow {\n  frames: number;\n  framesName: string;\n  frameCount: number;\n  kind: number;\n  levelId: number;\n  ticksPerFrame: number;\n  pingPong: number;\n}\n';
     t += 'export const TEX_ANIMS: readonly TexAnimRow[] = [\n';
@@ -519,22 +608,42 @@ function genMapFiles(map: string): Record<(typeof MAP_FILES)[number], string> {
  * The update logic itself is ported by hand in src/runtime/pointlights.ts.
  */
 function genLightTables(): string {
-  const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  const read = (file: string) => strip(readSame(file));
   const num = (x: string): number => {
     const t = x.trim().replace(/f$/, '');
     const v = /^-?0x[0-9a-f]+$/i.test(t) ? parseInt(t, 16) : Number(t);
     if (!Number.isFinite(v)) throw new Error(`lighttables: not a number: ${x}`);
     return v;
   };
-  const lightFile = locateDef('gLightFlickerPeaks');
-  const light = read(lightFile);
-  const table = (src: string, name: string): number[] => {
-    const m = new RegExp(`(?:static )?const (?:f32|s32|u8) ${name}\\[(\\d+)\\] = \\{([^}]*)\\};`).exec(src);
-    if (!m) throw new Error(`lighttables: ${name} not found`);
-    const v = m[2].split(',').map((x) => x.trim()).filter(Boolean).map(num);
-    if (v.length !== Number(m[1])) throw new Error(`lighttables: ${name} has ${v.length} values, expected ${m[1]}`);
-    return v;
+  // Every read below is one part of a file (a table or a function, without comments) in version v; what it extracts
+  // is compared in every version with same().
+  /** A numeric table `[static] const f32|s32|u8 name[n] = { ... };`. */
+  const table = (file: string, v: VersionId, name: string): number[] => {
+    const m = part(file, v, new RegExp(`(?:static )?const (?:f32|s32|u8) ${name}\\[(\\d+)\\] = \\{([^}]*)\\};`), name, { strip: true });
+    const vals = m[2].split(',').map((x) => x.trim()).filter(Boolean).map(num);
+    if (vals.length !== Number(m[1])) throw new Error(`lighttables: ${name} has ${vals.length} values, expected ${m[1]}`);
+    return vals;
+  };
+  /** The body of a C function definition `<ret> name(<args>) {`, or undefined. */
+  const body = (file: string, v: VersionId, name: string): string | undefined =>
+    fnPart(file, v, new RegExp(`^[A-Za-z][\\w ]*\\*?\\s*${name}\\([^)]*\\) \\{$`, 'm'), name, { strip: true, optional: true });
+  /** The values of the u8 arrays of `src` (`[static] [const] u8 name[n] = { ... };`, all literals). */
+  const U8_ARRAY = (name: string, flags: string) => new RegExp(`${flags === 'm' ? '^' : ''}(?:static )?(?:const )?u8 (${name})\\[\\d+\\](?:\\[\\d+\\])? = \\{([^;]*)\\};`, flags);
+  const literals = (init: string): number[] | undefined => {
+    const flat = init.replace(/[{}]/g, '').split(',').map((x) => x.trim()).filter(Boolean);
+    return flat.every((x) => /^(0x[0-9A-Fa-f]+|\d+)$/.test(x)) ? flat.map(num) : undefined;
+  };
+  const arrays = (src: string): Map<string, number[]> => {
+    const out = new Map<string, number[]>();
+    for (const m of src.matchAll(U8_ARRAY('\\w+', 'g'))) {
+      const vals = literals(m[2]);
+      if (vals) out.set(m[1], vals);
+    }
+    return out;
+  };
+  /** The file-scope u8 array `name` of `file`, or undefined. */
+  const u8Array = (file: string, v: VersionId, name: string): number[] | undefined => {
+    const m = part(file, v, U8_ARRAY(name, 'm'), name, { strip: true, optional: true });
+    return m && literals(m[2]);
   };
   const NUMERIC = [
     'gLightFlickerPeaks', 'gLightJitterLows', 'gLightJitterMids', 'gLightJitterHighs',
@@ -543,54 +652,34 @@ function genLightTables(): string {
     'gLightningDecays', 'gLightningWaitMins', 'gLightningWaitRanges', 'gLightningFlashesMins', 'gLightningFlashesRanges',
     'gLightningFlashGapMins', 'gLightningFlashGapRanges', 'gLightningFlashMins', 'gLightningFlashRanges',
   ];
+  const lightFile = locateDef('gLightFlickerPeaks');
+  /** A numeric table, the same in every version. */
+  const tableSame = (file: string, name: string) => same(`${file} (${name})`, (v) => table(file, v, name));
   let s = '// GENERATED by scripts/gen.ts from the decomp sources. Do not edit.\n\n';
   s += `/** The light effect parameter tables (${lightFile}), by name. */\n`;
   s += 'export const LIGHT_TABLES = {\n';
-  for (const n of NUMERIC) s += `  ${n}: [${table(light, n).join(', ')}],\n`;
+  for (const n of NUMERIC) s += `  ${n}: [${tableSame(lightFile, n).join(', ')}],\n`;
   s += '} as const;\n\n';
-
-  /** The body of a C function definition `<ret> name(<args>) {`, or undefined. */
-  const body = (src: string, name: string): string | undefined => {
-    const m = new RegExp(`^[A-Za-z][\\w ]*\\*?\\s*${name}\\([^)]*\\) \\{$`, 'm').exec(src);
-    if (!m) return undefined;
-    let depth = 0;
-    for (let i = m.index + m[0].length - 1; i < src.length; i++) {
-      if (src[i] === '{') depth++;
-      else if (src[i] === '}' && --depth === 0) return src.slice(m.index + m[0].length, i);
-    }
-    return undefined;
-  };
 
   // The light effect wrappers of light.c that take no table index (light_createPulseBase50 and the like): their payload
   // fields, a literal or a random phase.
-  const wrapper = (name: string): string | undefined => {
-    const b = body(light, name);
+  const wrapper = (v: VersionId, name: string): string | undefined => {
+    const b = body(lightFile, v, name);
     if (!b) return undefined;
     const update = /header\.update = (-?\w+);/.exec(b);
     const kind = /\bLightPulse pulse;/.test(b) ? 'pulse' : /\bLightJitter jitter;/.test(b) ? 'jitter' : undefined;
     if (!kind || !update) return undefined;
     const fields: string[] = [];
     for (const f of b.matchAll(new RegExp(`\\b${kind}\\.(\\w+) = ([^;]+);`, 'g'))) {
-      const v = f[2].trim();
-      if (/^math_randomFloat\(\) \* 6\.283185482f$/.test(v)) fields.push(`${f[1]}: 'random'`);
-      else fields.push(`${f[1]}: ${num(v)}`);
+      const val = f[2].trim();
+      if (/^math_randomFloat\(\) \* 6\.283185482f$/.test(val)) fields.push(`${f[1]}: 'random'`);
+      else fields.push(`${f[1]}: ${num(val)}`);
     }
     return `{ effect: '${kind}', update: ${num(update[1])}, ${kind}: { ${fields.join(', ')} } }`;
   };
 
   const levelFile = locateDef('gLightCallbacks');
-  const level = read(levelFile);
   const callbacks = parseFnTable(levelFile, 'gLightCallbacks');
-  // Arrays a callback indexes with `id - N`: its own locals and the file's statics.
-  const arrays = (src: string): Map<string, number[]> => {
-    const out = new Map<string, number[]>();
-    for (const m of src.matchAll(/(?:static )?(?:const )?u8 (\w+)\[\d+\](?:\[\d+\])? = \{([^;]*)\};/g)) {
-      const flat = m[2].replace(/[{}]/g, '').split(',').map((x) => x.trim()).filter(Boolean);
-      if (flat.every((x) => /^(0x[0-9A-Fa-f]+|\d+)$/.test(x))) out.set(m[1], flat.map(num));
-    }
-    return out;
-  };
-  const statics = arrays(level);
   const CREATORS: Record<string, { effect: string; kindArg: number; updateArg?: number; update?: number }> = {
     light_createPulse: { effect: 'pulse', kindArg: 1, update: 1 },
     light_createJitter: { effect: 'jitter', kindArg: 1, updateArg: 5 },
@@ -600,31 +689,20 @@ function genLightTables(): string {
     light_createColourCycle: { effect: 'colourCycle', kindArg: 1, updateArg: 4 },
     light_createFlash: { effect: 'flash', kindArg: 1, update: 20 },
   };
-  s += `/** What light callback \`id\` (gLightCallbacks, ${levelFile}) makes for its light: the creator it calls with the arguments for that id. */\n`;
-  s += 'export type LightCallbackDef =\n';
-  s += "  | { fn: string; call: string; effect: 'pulse' | 'jitter' | 'flicker' | 'lightning' | 'cycle' | 'colourCycle' | 'flash'; kind: number; update: number }\n";
-  s += "  | { fn: string; call: string; effect: 'pulse'; update: number; pulse: { base: number; amplitude: number; phase: number | 'random'; speed: number } }\n";
-  s += "  | { fn: string; call: string; effect: 'jitter'; update: number; jitter: Record<string, number> }\n";
-  s += "  | { fn: string; call: string; effect: 'effect'; update: number }\n";
-  s += "  | { fn: string; call: string; effect: 'follow'; update: number; follow: { base: number; scale: number; animType: number; animRate: number } }\n";
-  s += "  | { fn: string; call: string; effect: 'other' };\n";
-  s += 'export const LIGHT_CALLBACKS: readonly (LightCallbackDef | null)[] = [\n';
-  callbacks.forEach((fn, id) => {
-    if (!fn) {
-      s += '  null,\n';
-      return;
-    }
-    const b = body(level, fn);
+  /** What callback `fn` (id `id`) makes in version v: the fields of its LIGHT_CALLBACKS row after `fn` and `call`. */
+  const callbackDef = (v: VersionId, fn: string, id: number): string => {
+    const b = body(levelFile, v, fn);
     if (b === undefined) throw new Error(`lighttables: ${fn} not found in ${levelFile}`);
+    // Arrays a callback indexes with `id - N`: its own locals and the file's statics.
     const locals = arrays(b);
     const value = (arg: string): number => {
       const a = arg.trim();
       const ix = /^(\w+)\[id - (\d+)\]$/.exec(a);
       if (ix) {
-        const arr = locals.get(ix[1]) ?? statics.get(ix[1]);
-        const v = arr?.[id - Number(ix[2])];
-        if (v === undefined) throw new Error(`lighttables: ${fn}: cannot resolve ${a} for id ${id}`);
-        return v;
+        const arr = locals.get(ix[1]) ?? u8Array(levelFile, v, ix[1]);
+        const val = arr?.[id - Number(ix[2])];
+        if (val === undefined) throw new Error(`lighttables: ${fn}: cannot resolve ${a} for id ${id}`);
+        return val;
       }
       const d = /^id - (\d+)$/.exec(a);
       if (d) return id - Number(d[1]);
@@ -652,10 +730,26 @@ function genLightTables(): string {
       if (!base || !scale || !anim || args[2] !== '16') throw new Error(`lighttables: ${fn}: cannot read the colour animation follow`);
       def = `effect: 'follow', update: 16, follow: { base: ${num(base[1])}, scale: ${num(scale[1])}, animType: ${num(anim[1])}, animRate: ${num(anim[2])} }`;
     } else {
-      const w = wrapper(call[1]);
+      const w = wrapper(v, call[1]);
       def = w ? w.slice(2, -2) : "effect: 'other'";
     }
-    s += `  /* ${id} */ { fn: '${fn}', call: '${call[1]}', ${def} },\n`;
+    return `call: '${call[1]}', ${def}`;
+  };
+  s += `/** What light callback \`id\` (gLightCallbacks, ${levelFile}) makes for its light: the creator it calls with the arguments for that id. */\n`;
+  s += 'export type LightCallbackDef =\n';
+  s += "  | { fn: string; call: string; effect: 'pulse' | 'jitter' | 'flicker' | 'lightning' | 'cycle' | 'colourCycle' | 'flash'; kind: number; update: number }\n";
+  s += "  | { fn: string; call: string; effect: 'pulse'; update: number; pulse: { base: number; amplitude: number; phase: number | 'random'; speed: number } }\n";
+  s += "  | { fn: string; call: string; effect: 'jitter'; update: number; jitter: Record<string, number> }\n";
+  s += "  | { fn: string; call: string; effect: 'effect'; update: number }\n";
+  s += "  | { fn: string; call: string; effect: 'follow'; update: number; follow: { base: number; scale: number; animType: number; animRate: number } }\n";
+  s += "  | { fn: string; call: string; effect: 'other' };\n";
+  s += 'export const LIGHT_CALLBACKS: readonly (LightCallbackDef | null)[] = [\n';
+  callbacks.forEach((fn, id) => {
+    if (!fn) {
+      s += '  null,\n';
+      return;
+    }
+    s += `  /* ${id} */ { fn: '${fn}', ${same(`${levelFile} (${fn}, callback ${id})`, (v) => callbackDef(v, fn, id))} },\n`;
   });
   s += '];\n\n';
 
@@ -663,36 +757,42 @@ function genLightTables(): string {
   // effect_placeSwayLight in src/game/Effects/SwayObject/swayobject.c).
   {
     const file = locateDef('gLabModelPositions');
-    const src = read(file);
-    const pos = /gLabModelPositions\[(\d+)\] = \{([\s\S]*?)\};/.exec(src);
-    if (!pos) throw new Error(`lighttables: gLabModelPositions not found in ${file}`);
-    const rows = [...pos[2].matchAll(/\{([^}]*)\}/g)].map((r) => r[1].split(',').map(num));
-    if (rows.length !== Number(pos[1]) || rows.some((r) => r.length !== 3)) throw new Error('lighttables: gLabModelPositions');
-    const lit = table(src, 'gLabModelLights');
-    const c = /light_createWithEffect\(&header, &header2, ([^,]+), ([^,]+), ([^,]+), ([^,]+), ([^,]+), ([^,]+),/.exec(src);
-    const upd = /header\.update = (\w+);/.exec(src);
-    if (!c || !upd) throw new Error(`lighttables: the light of ${file}`);
-    // The sway parameters: rnd (0 to 1) * scale + offset, in the order the code draws them.
-    const sway = [...src.matchAll(/sway\.(\w+) = (?:\(rnd \+ rnd\) \* ([\d.]+)f|rnd \* ([\d.]+)f \+ ([\d.]+)f);/g)].map((m) =>
-      m[2] ? { field: m[1], scale: 2 * num(m[2]), offset: 0 } : { field: m[1], scale: num(m[3]), offset: num(m[4]) },
-    );
-    if (sway.length !== 6) throw new Error(`lighttables: ${file}: ${sway.length} sway parameters, expected 6`);
+    const rows = same(`${file} (gLabModelPositions)`, (v) => {
+      const pos = part(file, v, /gLabModelPositions\[(\d+)\] = \{([\s\S]*?)\};/, 'gLabModelPositions', { strip: true });
+      const r = [...pos[2].matchAll(/\{([^}]*)\}/g)].map((x) => x[1].split(',').map(num));
+      if (r.length !== Number(pos[1]) || r.some((x) => x.length !== 3)) throw new Error('lighttables: gLabModelPositions');
+      return r;
+    });
+    const lit = tableSame(file, 'gLabModelLights');
+    // The light and the sway draws of level_setupLab.
+    const setup = same(`${file} (level_setupLab)`, (v) => {
+      const b = fnPart(file, v, /^void level_setupLab\(void\) \{$/m, 'level_setupLab', { strip: true });
+      const c = /light_createWithEffect\(&header, &header2, ([^,]+), ([^,]+), ([^,]+), ([^,]+), ([^,]+), ([^,]+),/.exec(b);
+      const upd = /header\.update = (\w+);/.exec(b);
+      if (!c || !upd) throw new Error(`lighttables: the light of ${file}`);
+      // The sway parameters: rnd (0 to 1) * scale + offset, in the order the code draws them.
+      const sway = [...b.matchAll(/sway\.(\w+) = (?:\(rnd \+ rnd\) \* ([\d.]+)f|rnd \* ([\d.]+)f \+ ([\d.]+)f);/g)].map((m) =>
+        m[2] ? { field: m[1], scale: 2 * num(m[2]), offset: 0 } : { field: m[1], scale: num(m[3]), offset: num(m[4]) },
+      );
+      if (sway.length !== 6) throw new Error(`lighttables: ${file}: ${sway.length} sway parameters, expected 6`);
+      return { light: c.slice(1, 7).map(num), update: num(upd[1]), sway };
+    });
     // Only this function of the file is read, in every version (the file's SwayObject layout differs in debug).
     const swayFile = locateDef('effect_placeSwayLight');
-    const swayTexts = versionTexts(swayFile);
-    const places = Object.fromEntries(VERSION_IDS.map((v) => [v, body(strip(swayTexts[v]), 'effect_placeSwayLight')])) as Record<VersionId, string | undefined>;
-    const placeDiffer = VERSION_IDS.filter((v) => places[v] !== places.us);
-    if (placeDiffer.length) throw differIn(`${swayFile} (effect_placeSwayLight)`, placeDiffer);
-    const place = places.us;
-    const hang = place && /math_mtxRotateRPYF\(mtx, \(\*link\)->rotX \* ([\d.]+)f, 0\.0f, \(\*link\)->rotZ \* ([\d.]+)f\);[\s\S]*math_transformPoint\(mtx, 0\.0f, (-?[\d.]+)f, 0\.0f/.exec(place);
-    if (!hang) throw new Error(`lighttables: effect_placeSwayLight in ${swayFile}`);
+    const hang = same(`${swayFile} (effect_placeSwayLight)`, (v) => {
+      const place = body(swayFile, v, 'effect_placeSwayLight');
+      const h = place && /math_mtxRotateRPYF\(mtx, \(\*link\)->rotX \* ([\d.]+)f, 0\.0f, \(\*link\)->rotZ \* ([\d.]+)f\);[\s\S]*math_transformPoint\(mtx, 0\.0f, (-?[\d.]+)f, 0\.0f/.exec(place);
+      if (!h) throw new Error(`lighttables: effect_placeSwayLight in ${swayFile}`);
+      return h.slice(1, 4).map(num);
+    });
+    const [radius, r, g, b, mask, disabled] = setup.light;
     s += `/** level_setupLab (${file}) and effect_placeSwayLight (${swayFile}): the models, which of them carry a light, the light, the sway draws and where the light hangs. */\n`;
     s += 'export const LAB_LIGHTS = {\n';
-    s += `  positions: [${rows.map((r) => `[${r.join(', ')}]`).join(', ')}] as [number, number, number][],\n`;
+    s += `  positions: [${rows.map((x) => `[${x.join(', ')}]`).join(', ')}] as [number, number, number][],\n`;
     s += `  lit: [${lit.join(', ')}],\n`;
-    s += `  radius: ${num(c[1])}, colour: [${num(c[2])}, ${num(c[3])}, ${num(c[4])}] as [number, number, number], mask: ${num(c[5])}, disabled: ${num(c[6])}, update: ${num(upd[1])},\n`;
-    s += `  sway: [${sway.map((w) => `{ field: '${w.field}', scale: ${w.scale}, offset: ${w.offset} }`).join(', ')}],\n`;
-    s += `  angleScale: [${num(hang[1])}, ${num(hang[2])}], hang: ${num(hang[3])},\n`;
+    s += `  radius: ${radius}, colour: [${r}, ${g}, ${b}] as [number, number, number], mask: ${mask}, disabled: ${disabled}, update: ${setup.update},\n`;
+    s += `  sway: [${setup.sway.map((w) => `{ field: '${w.field}', scale: ${w.scale}, offset: ${w.offset} }`).join(', ')}],\n`;
+    s += `  angleScale: [${hang[0]}, ${hang[1]}], hang: ${hang[2]},\n`;
     s += '};\n\n';
   }
 
@@ -700,53 +800,60 @@ function genLightTables(): string {
   // light_cbSwingOnObjectByLevel, light_cbSwingOnObject), the lamp particles (light_spawnLampParticle), the disco ball zone
   // (level_spawnDiscoBallZone, effect_updateRaySpinner) and the daylight switch at level start (light_setDaylight).
   {
-    const rows = (src: string, name: string, n: number): number[][] => {
-      const m = new RegExp(`${name}\\[(\\d+)\\] = \\{([\\s\\S]*?)\\};`).exec(src);
-      if (!m) throw new Error(`lighttables: ${name} not found`);
-      const r = [...m[2].matchAll(/\{([^}]*)\}/g)].map((x) => x[1].split(',').map(num));
-      if (r.length !== Number(m[1]) || r.some((x) => x.length !== n)) throw new Error(`lighttables: ${name}`);
-      return r;
-    };
-    const local = (fn: string, name: string): number[] => {
-      const b = body(level, fn);
-      const v = b && arrays(b).get(name);
-      if (!v) throw new Error(`lighttables: ${fn}: no ${name}`);
-      return v;
-    };
-    const lit = (src: string | undefined, re: RegExp, what: string): number => {
-      const m = src && re.exec(src);
-      if (!m) throw new Error(`lighttables: ${what}`);
-      return num(m[1]);
-    };
+    const rows = (file: string, name: string, n: number): number[][] =>
+      same(`${file} (${name})`, (v) => {
+        const m = part(file, v, new RegExp(`${name}\\[(\\d+)\\] = \\{([\\s\\S]*?)\\};`), name, { strip: true });
+        const r = [...m[2].matchAll(/\{([^}]*)\}/g)].map((x) => x[1].split(',').map(num));
+        if (r.length !== Number(m[1]) || r.some((x) => x.length !== n)) throw new Error(`lighttables: ${name}`);
+        return r;
+      });
+    const local = (fn: string, name: string): number[] =>
+      same(`${levelFile} (${fn})`, (v) => {
+        const b = body(levelFile, v, fn);
+        const val = b && arrays(b).get(name);
+        if (!val) throw new Error(`lighttables: ${fn}: no ${name}`);
+        return val;
+      });
+    const lit = (file: string, fn: string, read: (v: VersionId) => string | undefined, re: RegExp, what: string): number =>
+      same(`${file} (${fn})`, (v) => {
+        const src = read(v);
+        const m = src && re.exec(src);
+        if (!m) throw new Error(`lighttables: ${what}`);
+        return num(m[1]);
+      });
+    const u8Same = (file: string, name: string) =>
+      same(`${file} (${name})`, (v) => {
+        const a = u8Array(file, v, name);
+        if (!a) throw new Error(`lighttables: ${name} not found in ${file}`);
+        return a;
+      });
     const lampFile = locateDef('gLampPositions');
-    const lamp = read(lampFile);
     const smokeFile = locateDef('particle_initLightSwingOnObject');
-    const initSwing = body(read(smokeFile).replace(/^(s32 particle_initLightSwingOnObject)\(id, out\)\s*u8 id;\s*LightSwing \*out;\s*\{/m, '$1(id, out) {'), 'particle_initLightSwingOnObject');
-    const onObject = body(level, 'light_cbSwingOnObject');
+    // K&R: `s32 particle_initLightSwingOnObject(id, out) u8 id; LightSwing *out; {`
+    const initSwing = (v: VersionId) =>
+      fnPart(smokeFile, v, /^s32 particle_initLightSwingOnObject\(id, out\)\s*u8 id;\s*LightSwing \*out;\s*\{/m, 'particle_initLightSwingOnObject', { strip: true });
+    const onObject = (v: VersionId) => body(levelFile, v, 'light_cbSwingOnObject');
     const rayFile = locateDef('gRaySpinnerDirections');
-    const ray = read(rayFile);
     const dayFile = locateDef('gDaylightOnAmbient');
-    const dayTables = arrays(read(dayFile));
-    const day = dayTables.get('gDaylightOnAmbient');
-    const night = dayTables.get('gDaylightOffAmbient');
-    const dayBg = dayTables.get('gDaylightOnBackground');
-    if (!day || !night || !dayBg) throw new Error(`lighttables: gDaylightOnAmbient, gDaylightOffAmbient or gDaylightOnBackground not found in ${dayFile}`);
+    const day = u8Same(dayFile, 'gDaylightOnAmbient');
+    const night = u8Same(dayFile, 'gDaylightOffAmbient');
+    const dayBg = u8Same(dayFile, 'gDaylightOnBackground');
     const byLevel = local('light_cbSwingOnObjectByLevel', 'objects');
-    const colours = arrays(ray).get('gRaySpinnerChildColors');
-    if (!colours) throw new Error(`lighttables: gRaySpinnerChildColors not found in ${rayFile}`);
+    const colours = u8Same(rayFile, 'gRaySpinnerChildColors');
+    const swingInit = 'particle_initLightSwingOnObject';
     s += `/** The tables of the lights that follow something (${levelFile}, ${lightFile}, ${lampFile}, ${smokeFile}, ${rayFile}, ${dayFile}). */\n`;
     s += 'export const LIGHT_ATTACH = {\n';
-    s += `  /** light_updateMounted: the point under the mount (gLightMountOffset). */\n  mountOffset: [${table(light, 'gLightMountOffset').join(', ')}],\n`;
+    s += `  /** light_updateMounted: the point under the mount (gLightMountOffset). */\n  mountOffset: [${tableSame(lightFile, 'gLightMountOffset').join(', ')}],\n`;
     s += `  /** light_cbSwingOnObjectByLevel (callbacks 73-75): the object ids, [0] in other levels, [1] in LEVEL_THE_WINDMILL; particle_initLightSwingOnObject's offset and scale. */\n`;
-    s += `  swingObjects73: [[${byLevel.slice(0, 3).join(', ')}], [${byLevel.slice(3, 6).join(', ')}]], swing73: { offset: ${lit(initSwing, /out->offset = ([-\d.]+f);/, 'swing offset')}, scale: ${lit(initSwing, /out->scale = ([-\d.]+f);/, 'swing scale')} },\n`;
+    s += `  swingObjects73: [[${byLevel.slice(0, 3).join(', ')}], [${byLevel.slice(3, 6).join(', ')}]], swing73: { offset: ${lit(smokeFile, swingInit, initSwing, /out->offset = ([-\d.]+f);/, 'swing offset')}, scale: ${lit(smokeFile, swingInit, initSwing, /out->scale = ([-\d.]+f);/, 'swing scale')} },\n`;
     s += `  /** light_cbSwingOnObject (callbacks 80-85): the object ids, the offset and the scale. */\n`;
-    s += `  swingObjects80: [${local('light_cbSwingOnObject', 'objects').join(', ')}], swing80: { offset: ${lit(onObject, /attachment\.offset = ([-\d.]+f);/, 'offset')}, scale: ${lit(onObject, /attachment\.scale = ([-\d.]+f);/, 'scale')} },\n`;
+    s += `  swingObjects80: [${local('light_cbSwingOnObject', 'objects').join(', ')}], swing80: { offset: ${lit(levelFile, 'light_cbSwingOnObject', onObject, /attachment\.offset = ([-\d.]+f);/, 'offset')}, scale: ${lit(levelFile, 'light_cbSwingOnObject', onObject, /attachment\.scale = ([-\d.]+f);/, 'scale')} },\n`;
     s += `  /** light_cbLampParticleById (callbacks 51-54): the lamp kinds. */\n  lampKinds51: [${local('light_cbLampParticleById', 'kinds').join(', ')}],\n`;
     s += `  /** light_spawnLampParticle: the lamp position and size by kind (gLampPositions, gLampSizes). */\n`;
-    s += `  lampPositions: [${rows(lamp, 'gLampPositions', 3).map((r) => `[${r.join(', ')}]`).join(', ')}] as [number, number, number][],\n`;
-    s += `  lampSizes: [${table(lamp, 'gLampSizes').join(', ')}],\n`;
+    s += `  lampPositions: [${rows(lampFile, 'gLampPositions', 3).map((r) => `[${r.join(', ')}]`).join(', ')}] as [number, number, number][],\n`;
+    s += `  lampSizes: [${tableSame(lampFile, 'gLampSizes').join(', ')}],\n`;
     s += `  /** effect_updateRaySpinner: the six ray directions (gRaySpinnerDirections) and level_spawnDiscoBallZone's light colours (gRaySpinnerChildColors). */\n`;
-    s += `  rayDirections: [${rows(ray, 'gRaySpinnerDirections', 3).map((r) => `[${r.join(', ')}]`).join(', ')}] as [number, number, number][],\n`;
+    s += `  rayDirections: [${rows(rayFile, 'gRaySpinnerDirections', 3).map((r) => `[${r.join(', ')}]`).join(', ')}] as [number, number, number][],\n`;
     s += `  rayColours: [${Array.from({ length: colours.length / 3 }, (_, i) => `[${colours.slice(i * 3, i * 3 + 3).join(', ')}]`).join(', ')}] as [number, number, number][],\n`;
     s += `  /** light_setDaylight: gAmbientColour with the daylight on and off, and the level's background colour with it on. */\n`;
     s += `  daylightOnAmbient: [${day.join(', ')}] as [number, number, number], daylightOffAmbient: [${night.join(', ')}] as [number, number, number],\n`;
@@ -763,18 +870,19 @@ function genLightTables(): string {
  */
 function genLevelScene(): string {
   const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  const read = readSame;
   let s = '// GENERATED by scripts/gen.ts from the decomp sources. Do not edit.\n\n';
   {
     const file = locateDef('gFogPresets');
-    const m = /static FogPreset gFogPresets\[(\d+)\] = \{([\s\S]*?)\n\};/.exec(read(file));
-    if (!m) throw new Error(`gFogPresets not found in ${file}`);
-    const rows = [...strip(m[2]).matchAll(/\{\s*\{([^}]*)\},([^}]*)\}/g)].map((r) => ({
-      colour: r[1].split(',').map((x) => Number(x.trim())),
-      rest: r[2].split(',').map((x) => x.trim()).filter(Boolean).map(Number),
-    }));
-    if (rows.length !== Number(m[1]) || rows.some((r) => r.colour.length !== 4 || r.rest.length !== 6 || [...r.colour, ...r.rest].some(Number.isNaN)))
-      throw new Error(`gFogPresets: cannot parse the ${m[1]} rows`);
+    const rows = same(`${file} (gFogPresets)`, (v) => {
+      const m = part(file, v, /static FogPreset gFogPresets\[(\d+)\] = \{([\s\S]*?)\n\};/, 'gFogPresets');
+      const r = [...strip(m[2]).matchAll(/\{\s*\{([^}]*)\},([^}]*)\}/g)].map((x) => ({
+        colour: x[1].split(',').map((y) => Number(y.trim())),
+        rest: x[2].split(',').map((y) => y.trim()).filter(Boolean).map(Number),
+      }));
+      if (r.length !== Number(m[1]) || r.some((x) => x.colour.length !== 4 || x.rest.length !== 6 || [...x.colour, ...x.rest].some(Number.isNaN)))
+        throw new Error(`gFogPresets: cannot parse the ${m[1]} rows (${v})`);
+      return r;
+    });
     s += `/** gFogPresets (static, ${file}): colour, fogStart, unk6, fogEnd, unkA, nearPlane, farPlane. Row 0 is filled from the level header by env_initFog. */\n`;
     s += 'export interface FogPresetRow {\n  colour: readonly [number, number, number, number];\n  fogStart: number;\n  unk6: number;\n  fogEnd: number;\n  unkA: number;\n  nearPlane: number;\n  farPlane: number;\n}\n';
     s += 'export const FOG_PRESETS: readonly FogPresetRow[] = [\n';
@@ -786,54 +894,55 @@ function genLevelScene(): string {
   }
   {
     const file = locateDef('gObjectBehaviors');
-    const m = /ObjectBehavior gObjectBehaviors\[(\d+)\] = \{([\s\S]*?)\n\};/.exec(read(file));
-    if (!m) throw new Error(`gObjectBehaviors not found in ${file}`);
-    const rows = [...strip(m[2]).matchAll(/\{\s*(\w+),\s*(\w+),\s*(\w+)\s*\}/g)].map((r) => [r[1], r[2], r[3]]);
-    if (rows.length !== Number(m[1])) throw new Error(`gObjectBehaviors: ${rows.length} rows, expected ${m[1]}`);
+    const rows = same(`${file} (gObjectBehaviors)`, (v) => {
+      const m = part(file, v, /ObjectBehavior gObjectBehaviors\[(\d+)\] = \{([\s\S]*?)\n\};/, 'gObjectBehaviors');
+      const r = [...strip(m[2]).matchAll(/\{\s*(\w+),\s*(\w+),\s*(\w+)\s*\}/g)].map((x) => [x[1], x[2], x[3]]);
+      if (r.length !== Number(m[1])) throw new Error(`gObjectBehaviors: ${r.length} rows, expected ${m[1]} (${v})`);
+      return r;
+    });
     const fn = (x: string) => (x === 'NULL' || x === '0' ? '' : x);
     s += `/** gObjectBehaviors (${file}), by ObjectSpawn.behavior.index: moveProc, onContact, contactNonPlayers ('' = NULL). */\n`;
     s += 'export const OBJECT_BEHAVIORS: readonly { moveProc: string; onContact: string; contactNonPlayers: number }[] = [\n';
     for (const [a, b, c] of rows) s += `  { moveProc: '${fn(a)}', onContact: '${fn(b)}', contactNonPlayers: ${Number(c)} },\n`;
     s += '];\n\n';
   }
+  const types = new Map(enumSameInEveryVersion('include/structs.h', 'CharacterType').map(([v, n]) => [n, v]));
+  const ids = (init: string) => strip(init).split(',').map((x) => x.trim()).filter(Boolean).map((x) => (/^(0x[0-9A-Fa-f]+|\d+)$/.test(x) ? Number(x) : types.get(x)));
   {
+    // Only the tables are read (player_getBaseCharacterType differs in debug): the pointer table, the lengths and each row.
     const file = locateDef('gCharacterTypeGroups');
-    // The tables and their rows are the same in every version, but player_getBaseCharacterType's row count is not
-    // (debug's own tables are the ROM's data), so each table and row is compared version by version, not the whole file.
-    matchSame(file, /gCharacterTypeGroups\[(\d+)\] = \{([^}]*)\}/, 'gCharacterTypeGroups');
-    matchSame(file, /gCharacterTypeGroupLengths\[\d+\] = \{([^}]*)\}/, 'gCharacterTypeGroupLengths');
-    const src = versionTexts(file).us;
-    const types = new Map(enumSameInEveryVersion('include/structs.h', 'CharacterType').map(([v, n]) => [n, v]));
-    const ptrs = /gCharacterTypeGroups\[(\d+)\] = \{([^}]*)\}/.exec(src);
-    const lens = /gCharacterTypeGroupLengths\[\d+\] = \{([^}]*)\}/.exec(src);
-    if (!ptrs || !lens) throw new Error(`gCharacterTypeGroups not found in ${file}`);
-    const lengths = lens[1].split(',').map((x) => Number(x.trim()));
-    const rows = ptrs[2].split(',').map((x) => x.trim()).filter(Boolean).map((name, i) => {
-      const r = matchSame(file, new RegExp(`const u8 ${name}\\[\\] = \\{([^}]*)\\}`), name);
-      const ids = strip(r[1]).split(',').map((x) => x.trim()).filter(Boolean).map((x) => (/^(0x[0-9A-Fa-f]+|\d+)$/.test(x) ? Number(x) : types.get(x)));
-      if (ids.some((x) => x === undefined) || ids.length !== lengths[i]) throw new Error(`${name}: cannot resolve its ${lengths[i]} ids`);
-      return ids as number[];
+    // Each is compared version by version: the pointer table, the lengths and each row.
+    const ptrs = same(`${file} (gCharacterTypeGroups)`, (v) => {
+      const m = part(file, v, /gCharacterTypeGroups\[(\d+)\] = \{([^}]*)\}/, 'gCharacterTypeGroups');
+      const names = m[2].split(',').map((x) => x.trim()).filter(Boolean);
+      if (names.length !== Number(m[1])) throw new Error(`gCharacterTypeGroups: ${names.length} rows, expected ${m[1]} (${v})`);
+      return names;
     });
-    if (rows.length !== Number(ptrs[1])) throw new Error(`gCharacterTypeGroups: ${rows.length} rows, expected ${ptrs[1]}`);
+    const lengths = same(`${file} (gCharacterTypeGroupLengths)`, (v) =>
+      part(file, v, /gCharacterTypeGroupLengths\[\d+\] = \{([^}]*)\}/, 'gCharacterTypeGroupLengths')[1].split(',').map((x) => Number(x.trim())),
+    );
+    const rows = ptrs.map((name, i) => {
+      const row = same(`${file} (${name})`, (v) => ids(part(file, v, new RegExp(`const u8 ${name}\\[\\] = \\{([^}]*)\\}`), name)[1]));
+      if (row.some((x) => x === undefined) || row.length !== lengths[i]) throw new Error(`${name}: cannot resolve its ${lengths[i]} ids`);
+      return row as number[];
+    });
     s += `/** gCharacterTypeGroups (${file}): player_getBaseCharacterType maps a model to the first id of its row (the bank 02 clip owner). */\n`;
     s += `export const CHARACTER_TYPE_GROUPS: readonly (readonly number[])[] = [\n${rows.map((r) => `  [${r.map((x) => `0x${x.toString(16).toUpperCase()}`).join(', ')}],`).join('\n')}\n];\n`;
   }
   {
     // gSubModelLists: per ModelDef.subModelList, the model's ids (subModelCount LODs, then extraModelCount models).
     const file = locateDef('gSubModelLists');
-    const src = strip(read(file));
-    const types = new Map(enumSameInEveryVersion('include/structs.h', 'CharacterType').map(([v, n]) => [n, v]));
-    const ptrs = /gSubModelLists\[(\d+)\] = \{([^}]*)\}/.exec(src);
-    if (!ptrs) throw new Error(`gSubModelLists not found in ${file}`);
-    const rows = ptrs[2].split(',').map((x) => x.trim()).filter(Boolean).map((name) => {
-      if (name === 'NULL') return null;
-      const r = new RegExp(`const u8 ${name}\\[\\d+\\] = \\{([^}]*)\\}`).exec(src);
-      if (!r) throw new Error(`${name} not found in ${file}`);
-      const ids = r[1].split(',').map((x) => x.trim()).filter(Boolean).map((x) => (/^(0x[0-9A-Fa-f]+|\d+)$/.test(x) ? Number(x) : types.get(x)));
-      if (ids.some((x) => x === undefined)) throw new Error(`${name}: cannot resolve its ids`);
-      return ids as number[];
+    const rows = same(`${file} (gSubModelLists)`, (v) => {
+      const ptrs = part(file, v, /gSubModelLists\[(\d+)\] = \{([^}]*)\}/, 'gSubModelLists', { strip: true });
+      const r = ptrs[2].split(',').map((x) => x.trim()).filter(Boolean).map((name) => {
+        if (name === 'NULL') return null;
+        const row = ids(part(file, v, new RegExp(`const u8 ${name}\\[\\d+\\] = \\{([^}]*)\\}`), name, { strip: true })[1]);
+        if (row.some((x) => x === undefined)) throw new Error(`${name}: cannot resolve its ids (${v})`);
+        return row as number[];
+      });
+      if (r.length !== Number(ptrs[1])) throw new Error(`gSubModelLists: ${r.length} rows, expected ${ptrs[1]} (${v})`);
+      return r;
     });
-    if (rows.length !== Number(ptrs[1])) throw new Error(`gSubModelLists: ${rows.length} rows, expected ${ptrs[1]}`);
     s += `/** gSubModelLists (${file}): per ModelDef.subModelList, Actor.modelIds (the LODs first; actor_selectLod). */\n`;
     s += `export const SUB_MODEL_LISTS: readonly (readonly number[] | null)[] = [\n${rows.map((r) => (r ? `  [${r.map((x) => `0x${x.toString(16).toUpperCase()}`).join(', ')}],` : '  null,')).join('\n')}\n];\n`;
   }
@@ -848,16 +957,18 @@ function genLevelScene(): string {
  * returns `remove: true`, and the texture words D_800902D0 / D_800902D4 become their names (the caller reads them).
  * What follows the switch in the C (anim_play, the frame copy from the owner) is in runtime/attachments.ts.
  */
-function genHeldProp(): string {
-  const file = locateDef('attach_hookHeldProp');
-  // The switch is copied as text for every version: a version conditional that changes the function stops the generator.
-  const body = matchSame(file, /s32 attach_hookHeldProp\(ModelAttachment \*att, Actor \*owner\) \{([\s\S]*?)\n\}\n/, 'attach_hookHeldProp')[1];
+/** The switch of attach_hookHeldProp in version v, translated (genHeldProp). */
+function heldPropSwitch(file: string, v: VersionId, types: Map<string, number>): string {
+  const body = fnPart(file, v, /^s32 attach_hookHeldProp\(ModelAttachment \*att, Actor \*owner\) \{$/m, 'attach_hookHeldProp');
   const start = body.indexOf('    switch (owner->character_type) {');
   const end = body.indexOf('    if (animId != -1) {');
-  if (start < 0 || end < start) throw new Error('attach_hookHeldProp: the switch on owner->character_type was not found');
-  const types = new Map(enumSameInEveryVersion('include/structs.h', 'CharacterType').map(([v, n]) => [n, v]));
-  let sw = body.slice(start, end).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/[ \t]+$/gm, '').replace(/^ {4}/gm, '');
-  sw = sw
+  if (start < 0 || end < start) throw new Error(`attach_hookHeldProp: the switch on owner->character_type was not found (${v})`);
+  const sw = body
+    .slice(start, end)
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/.*$/gm, '')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/^ {4}/gm, '')
     .replace(/\b(owner|att)->/g, '$1.')
     .replace(/owner\.taskint\[(\d)\]/g, 'owner.taskint$1')
     .replace(/(\d+\.\d+)f\b/g, '$1')
@@ -866,13 +977,23 @@ function genHeldProp(): string {
     .replace(/\bTRUE\b/g, 'true')
     .replace(/\b(D_800902D[04])\b/g, "'$1'")
     .replace(/\bMODEL_[A-Z0-9_]+\b/g, (n) => {
-      const v = types.get(n);
-      if (v === undefined) throw new Error(`attach_hookHeldProp: unknown ${n}`);
-      return `0x${v.toString(16).toUpperCase()} /* ${n} */`;
+      const id = types.get(n);
+      if (id === undefined) throw new Error(`attach_hookHeldProp: unknown ${n}`);
+      return `0x${id.toString(16).toUpperCase()} /* ${n} */`;
     });
   // Anything C-only left over (a cast, an arrow, a call) would be a silent mistranslation: refuse it.
   const left = /->|\(\s*(s32|u8|u16|f32)\s*\)|[A-Za-z_]\w*\s*\((?!owner|att)/.exec(sw.replace(/\b(switch|if)\s*\(/g, ''));
   if (left) throw new Error(`attach_hookHeldProp: cannot translate "${left[0]}"`);
+  // without the empty lines (where a version's directives and other branches were)
+  return sw.split('\n').filter((l) => l.trim()).join('\n');
+}
+
+function genHeldProp(): string {
+  const file = locateDef('attach_hookHeldProp');
+  const types = new Map(enumSameInEveryVersion('include/structs.h', 'CharacterType').map(([v, n]) => [n, v]));
+  // The switch is copied as text, the same in every version: a version conditional that changes it stops the
+  // generator, one elsewhere in the function does not.
+  const sw = same(`${file} (attach_hookHeldProp)`, (v) => heldPropSwitch(file, v, types));
   let s = `// GENERATED by scripts/gen.ts from ${file} (attach_hookHeldProp). Do not edit.\n\n`;
   s += '/** What attach_hookHeldProp reads of the owner (Actor). `state` is Actor.animseq.uh, the anim id it plays. */\n';
   s += 'export interface HeldPropOwner {\n  character_type: number;\n  drawtype: number;\n  speed: number;\n  ygrav: number;\n  taskint1: number;\n}\n\n';
