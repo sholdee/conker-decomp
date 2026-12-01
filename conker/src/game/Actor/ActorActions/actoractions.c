@@ -336,9 +336,7 @@ Actor *actor_findLinked(Actor *actor, s32 id) {
 s32 actor_tryStartBAction(Actor *actor, u16 anim, u16 flags, s32 action, s32 buttons) {
 #if VERSION >= VERSION_US
     s32 state;
-#endif
 
-#if VERSION >= VERSION_US
     if ((buttons & B_BUTTON) && (actor->shad == 0.0f) && (actor->yspd <= 0.0f) &&
         (actor->mv->ladder == 0) && (actor->animseq.uh != anim)) {
         state = actor->mv->weapon_status;

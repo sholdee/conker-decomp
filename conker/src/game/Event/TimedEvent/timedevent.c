@@ -1665,9 +1665,9 @@ void event_spawnSmallQuadEdgeParticles(void) {
  * Returns 0 if nothing should play.
  */
 s32 event_resolveSoundCommand(Actor *obj, s32 *command, s32 mode) {
-    s32 pad0; // matching: stack layout (pad0 / pad[3] / inner pad)
+    u8 chance; /* debug keeps its math_random byte here */
     u32 cmd;
-    s32 pad[3];
+    s32 pad[3]; // matching: stack layout (pad[3] / inner pad)
     u32 id;
     u32 entry;
     u32 hi;

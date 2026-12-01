@@ -586,7 +586,7 @@ void actor_dropLiftedObject(Actor *obj) {
 #endif
 
 void actor_applyTaskAttrib(Actor *obj) {
-#if VERSION == VERSION_DEBUG
+#if VERSION < VERSION_US
     Actor *other;
     u8 index;
 
