@@ -280,7 +280,13 @@ builds byte-identically from the first day:
   always fine, and so is replacing an `OBJECT` line by lines of that object's functions and data. A
   function line keeps its place under a new name only when the function was really renamed, as
   `tools/rename.py` does it: `symbol_addrs.<v>.txt` has the new name at the old name's address, and the old
-  name is gone. The list is read strictly: a line twice, or an object both whole and in part, fails.
+  name is gone. A file split or merge (ACCOUNTING.md, "File boundaries") moves code between objects: an
+  object may then shrink or go when every byte of its base code range is in the change's shared objects
+  (by address, the base's C code stays C and its hand-written code stays hand-written, whatever the
+  objects' sizes; only the US yaml's own type change turns one into the other), a listed function (one that the base lists) moves
+  with its code, and an `OBJECT:.data` line may be added only for an object that takes some of the code
+  that the base took from the ROM's asm, out of an object whose data the base took from the ROM
+  (`tools/test_listcheck.py`). The list is read strictly: a line twice, or an object both whole and in part, fails.
   Another version's `symbol_addrs.<v>.txt` has two line forms only, `NAME = 0xADDR;` and `NAME = 0xADDR;
   // type:func` (with comment lines): no other splat attribute (`size:`, `ignore:`), each name once, and no
   version-tagged data name (`D_<v>_<addr>`) as a function. The checks take the function starts and sizes from
