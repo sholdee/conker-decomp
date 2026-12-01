@@ -193,7 +193,8 @@ void model_queueReflection(s32 mode, s32 objIndex, f32 planeX, f32 planeY, f32 p
     ModelAttachment *att;
     ModelAttachment *next;
 #if VERSION < VERSION_US
-    Mtx *boneMtx[2]; // matching: debug's frame keeps this array here, two slots long
+    s32 ok;
+    Mtx *boneMtx;
 #endif
     s32 range;
     s32 numBones;
@@ -301,7 +302,12 @@ visible:;
         entry->isAttachment = TRUE;
         entry->ownerId = movement_obj[objIndex].unique_id;
         entry->setId = att->setId;
+#if VERSION >= VERSION_US
         if (attach_getMatrices(att, &movement_obj[objIndex], &srcMtx, boneMtx) == 0) {
+#else
+        ok = attach_getMatrices(att, &movement_obj[objIndex], &srcMtx, &boneMtx);
+        if (ok == 0) {
+#endif
             att = next;
             continue;
         }

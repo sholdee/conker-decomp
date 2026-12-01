@@ -464,15 +464,14 @@ void effect_updateLineEmitter(LineEmitter *effect) {
         i = math_random() % variants->count;
         duration = math_randomFloat() * 25.0f + 30.0f;
         // matching: the "* 1" is kept; a plain random + 1.0f schedules differently
+        particle_spawnSpiral(&from, &to, variants->ids[i], duration, 1.0f / duration,
+                      variants->scales[i] * (math_randomFloat() * 1 + 1),
 #if VERSION >= VERSION_US
-        particle_spawnSpiral(&from, &to, variants->ids[i], duration, 1.0f / duration,
-                      variants->scales[i] * (math_randomFloat() * 1 + 1), 1, math_random() % 3 + 750,
-                      effect->base.header.owner, effect->base.header.kind);
+                      1,
 #else
-        particle_spawnSpiral(&from, &to, variants->ids[i], duration, 1.0f / duration,
-                      variants->scales[i] * (math_randomFloat() * 1 + 1), 0, math_random() % 3 + 750,
-                      effect->base.header.owner, effect->base.header.kind);
+                      0,
 #endif
+                      math_random() % 3 + 750, effect->base.header.owner, effect->base.header.kind);
         data->pending -= 1.0f;
     }
 }

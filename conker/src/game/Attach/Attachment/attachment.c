@@ -170,12 +170,14 @@ void attach_free(ModelAttachment *att) {
             if (immediate) {
                 heap_free(att->vtx[0]);
                 heap_free(att->vtx[1]);
-            } else
-#endif
-            {
+            } else {
                 heap_setTag(att->vtx[0], 4);
                 heap_setTag(att->vtx[1], 4);
             }
+#else
+            heap_setTag(att->vtx[0], 4);
+            heap_setTag(att->vtx[1], 4);
+#endif
         }
         if (att->anim != NULL) {
             anim_freeInstance(att->anim);
@@ -186,11 +188,12 @@ void attach_free(ModelAttachment *att) {
 #if VERSION >= VERSION_US
         if (immediate) {
             heap_free(att->mtx);
-        } else
-#endif
-        {
+        } else {
             heap_setTag(att->mtx, 4);
         }
+#else
+        heap_setTag(att->mtx, 4);
+#endif
     }
     if (att->offset != NULL) {
         AttachmentOffset *offset = att->offset; // matching: IDO loads it into v0 only via a local
@@ -201,21 +204,23 @@ void attach_free(ModelAttachment *att) {
 #if VERSION >= VERSION_US
         if (immediate) {
             heap_free(att->reflMtx[0]);
-        } else
-#endif
-        {
+        } else {
             heap_setTag(att->reflMtx[0], 4);
         }
+#else
+        heap_setTag(att->reflMtx[0], 4);
+#endif
     }
     if (att->reflMtx[1] != NULL) {
 #if VERSION >= VERSION_US
         if (immediate) {
             heap_free(att->reflMtx[1]);
-        } else
-#endif
-        {
+        } else {
             heap_setTag(att->reflMtx[1], 4);
         }
+#else
+        heap_setTag(att->reflMtx[1], 4);
+#endif
     }
 
     if (att == gAttachments) {

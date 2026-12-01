@@ -423,13 +423,14 @@ void effect_spawnTankExplosion(Actor *obj, u8 owner, s32 list) {
 
 /* Starts sound 0x4A7 at `obj`; effect_updateTankSound keeps it updated. */
 void effect_startTankSound(Actor *obj) {
+    sound_addDynamicSound(0x4A7, obj->xpos, obj->ypos, obj->zpos, 0x2000, 0x320, 0xC8,
+                  effect_updateTankSound, obj, 0,
 #if VERSION >= VERSION_US
-    sound_addDynamicSound(0x4A7, obj->xpos, obj->ypos, obj->zpos, 0x2000, 0x320, 0xC8,
-                  effect_updateTankSound, obj, 0, 8, 0);
+                  8,
 #else
-    sound_addDynamicSound(0x4A7, obj->xpos, obj->ypos, obj->zpos, 0x2000, 0x320, 0xC8,
-                  effect_updateTankSound, obj, 0, 0, 0);
+                  0,
 #endif
+                  0);
 }
 
 /*

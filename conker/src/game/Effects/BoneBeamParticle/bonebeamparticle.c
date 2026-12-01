@@ -172,10 +172,9 @@ s32 effect_updateBoneBeamParticle(BoneBeamParticle *particle) {
     BoneBeamData *beam;
     const Vec3f *src[2];
     Vec3f *dst[2];
-#if VERSION < VERSION_US
-    s32 pad; // matching: debug's frame has one more slot after dst
-#endif
+    DefParticleHead *head;
 
+    head = &particle->head;
     beam = &particle->beam;
     beam->flags &= ~1;
     target = beam->target;
@@ -189,8 +188,8 @@ s32 effect_updateBoneBeamParticle(BoneBeamParticle *particle) {
 #endif
         return 1;
     }
-    src[0] = &particle->head.def.pos;
-    src[1] = &particle->head.def.rot;
+    src[0] = &head->def.pos;
+    src[1] = &head->def.rot;
     dst[0] = &beam->start;
     dst[1] = &beam->end;
 #if VERSION >= VERSION_US
