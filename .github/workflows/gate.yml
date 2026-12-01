@@ -339,7 +339,8 @@ jobs:
           if [ -f trusted/tools/listcheck.py ]; then
             # the committed blobs, not the tree that the build could write to
             mkdir -p "$RUNNER_TEMP/committed"
-            git -C test archive HEAD -- 'conker/conker.*.yaml' 'conker/unmatched.*.txt' 'conker/symbol_addrs.*.txt' conker/src \
+            git -C test archive HEAD -- 'conker/conker.*.yaml' 'conker/unmatched.*.txt' 'conker/symbol_addrs.*.txt' \
+              'conker/undefined_syms.*.txt' conker/src \
               | tar -x -C "$RUNNER_TEMP/committed"
             python3 -I trusted/tools/listcheck.py trusted/conker "$RUNNER_TEMP/committed/conker"
           else

@@ -385,6 +385,7 @@ def main():
                 problems.append(f"{o}: its functions start at other addresses than the base symbol_addrs.{VERSION}.txt "
                                 f"says (" + ", ".join(f"0x{x:08X}" for x in odd) + ")")
         at = {nm: x for x, ns in code_syms.items() for nm in ns}
+        rom_asm = [(lo, hi) for lo, hi, o in objs if o.startswith(f"{build_dir()}/asm/")]
         ends = {o[len(build_dir()) + 5:-4]: hi for lo, hi, o in objs}
         for n, fn, path, count, dlabels in listed_asm:
             fa = at.get(fn)
@@ -395,9 +396,23 @@ def main():
             if fa not in starts or count * 4 != min(nxt, ends.get(n, nxt)) - fa:
                 problems.append(f"{path}: {count * 4} bytes, but the base symbol_addrs.{VERSION}.txt gives {fn} "
                                 f"{min(nxt, ends.get(n, nxt)) - fa}")
+            rom_asm.append((fa, fa + count * 4))
             for d in dlabels:   # a label of an address that the code reaches as data, never a function start
                 if d in starts or not fa < d < fa + count * 4:
                     problems.append(f"{path}: D_{VERSION}_{d:08X} is a function start or outside {fn}")
+        # By address: the code that the build takes from the ROM's asm (asm objects, listed functions' asm) must
+        # be code that the base branch's yaml, list and function starts give to the ROM's asm: every range that
+        # is shared in the base stays shared, whatever the names.
+        bdir = Path(a.base) if a.base else None
+        if bdir and (bdir / f"unmatched.{VERSION}.txt").exists() and (bdir / f"conker.{VERSION}.yaml").exists():
+            try:
+                bw, bf, _ = um.parse(listcheck.read(bdir / f"unmatched.{VERSION}.txt"), "base list")
+                cover = listcheck.asm_ranges(bdir, VERSION, listcheck.func_addrs(bdir, VERSION), set(bw), bf)
+            except um.ListError as e:
+                problems.append(f"base unmatched.{VERSION}.txt: {e}")
+                cover = []
+            for lo, hi in listcheck.outside(sorted(rom_asm), cover)[:5]:
+                problems.append(f"0x{lo:08X}-0x{hi:08X} is the ROM's asm in the build, but shared in the base")
     # rules are computed on runs: a piece that is not an object start and not an entry point belongs to the
     # run of the piece before it (see entry_points)
     # A run starts only at an entry point or where the code changes kind (compiled C, hand-written asm or

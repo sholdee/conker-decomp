@@ -271,6 +271,73 @@ def listed_bytes(tree, ver, code, funcs, bad, label, addrs, rename=None):
     return out
 
 
+def code_layout(tree, ver):
+    """[(segment, code vram start, code vram end, [(vram, type, name)])] of the code segments of a tree's yaml
+    (the entries' vram, from the segment's vram and start)."""
+    text = read(tree / f"conker.{ver}.yaml")
+    segs, _ = segments(text, f"conker.{ver}.yaml")
+    sizes = code_bytes(text, f"conker.{ver}.yaml")
+    out = []
+    for name, start, subs in segs:
+        if name not in CODE_SEGS:
+            continue
+        m = re.search(rf"^  - name:\s+{name}\n(?:    .*\n)*?    vram:\s+(0x[0-9A-Fa-f]+)", text, re.M)
+        if not m:
+            sys.exit(f"conker.{ver}.yaml: no vram for segment {name}")
+        v0 = int(m.group(1), 16)
+        ents = [(v0 + a - start, typ, n) for a, typ, n in subs if typ in ("c", "hasm", "asm")]
+        out.append((name, v0, v0 + sizes[name], ents))
+    return out
+
+
+def asm_ranges(tree, ver, funcs_addrs, whole, funcs, rename=None):
+    """The code address ranges [lo, hi) that are this ROM's asm in a tree: its asm entries (named or not), its
+    whole objects, and each listed function from its address in funcs_addrs (or its func_<ver>_ name) to the
+    next function start there or its object's end. Merged and sorted."""
+    rename = rename or {}
+    addrs = dict(funcs_addrs)
+    starts = sorted(set(addrs.values()) | {int(m.group(1), 16) for fs in funcs.values() for f in fs
+                                           for m in [re.fullmatch(rf"func_{ver}_([0-9A-F]{{8}})", f)] if m})
+    out = []
+    for seg, lo, hi, ents in code_layout(tree, ver):
+        for i, (v, typ, n) in enumerate(ents):
+            end = ents[i + 1][0] if i + 1 < len(ents) else hi
+            if typ == "asm" or n in whole:
+                out.append((v, end))
+            elif n in funcs:
+                for f in funcs[n]:
+                    m = re.fullmatch(rf"func_{ver}_([0-9A-F]{{8}})", f)
+                    a = int(m.group(1), 16) if m else addrs.get(rename.get(f, f))
+                    if a is None or not v <= a < end:
+                        continue
+                    k = bisect.bisect_right(starts, a)
+                    out.append((a, min(starts[k] if k < len(starts) else end, end)))
+    out.sort()
+    merged = []
+    for lo, hi in out:
+        if merged and lo <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], hi))
+        else:
+            merged.append((lo, hi))
+    return merged
+
+
+def outside(ranges, cover):
+    """The parts of ranges that cover (both merged and sorted) does not hold."""
+    out = []
+    for lo, hi in ranges:
+        pos = lo
+        for a, b in cover:
+            if b <= pos or a >= hi:
+                continue
+            if a > pos:
+                out.append((pos, a))
+            pos = max(pos, b)
+        if pos < hi:
+            out.append((pos, hi))
+    return out
+
+
 def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
@@ -285,7 +352,12 @@ def main():
             bad.append(f"{ver}: the change deletes unmatched.{ver}.txt or conker.{ver}.yaml")
             continue
         h_code = code_entries(read(hy), hy.name)
-        symbol_lines(head / f"symbol_addrs.{ver}.txt", ver, bad)   # strict forms
+        h_syms = symbol_lines(head / f"symbol_addrs.{ver}.txt", ver, bad)   # strict forms
+        # a function start outside the version's code segments is no function (a decoy that keeps a name)
+        code_spans = [(lo, hi) for _, lo, hi, _ in code_layout(head, ver)]
+        for n, (a, f) in sorted(h_syms.items()):
+            if f and not any(lo <= a < hi for lo, hi in code_spans):
+                bad.append(f"{ver}: symbol_addrs.{ver}.txt puts the function {n} at 0x{a:08X}, outside the code")
         if not bl.exists() or not by.exists():
             print(f"{ver}: new in this change, not compared")
             continue
@@ -333,6 +405,28 @@ def main():
         back = {n: o for o, n in renamed.items()}
         bfs = listed_bytes(base, ver, b_code, bf, bad, "base ", b_addrs)
         hfs = listed_bytes(head, ver, h_code, hf, bad, "", b_addrs, back)
+        # By address (a name can always move): the code that this ROM's asm covers in the change, by the change's
+        # yaml, list and function starts (splat cuts by them), must be code that it covered in the base, by the
+        # base's. So every range that is shared in the base stays shared.
+        h_addrs = func_addrs(head, ver)
+        more = outside(asm_ranges(head, ver, h_addrs, set(hw), hf), asm_ranges(base, ver, b_addrs, set(bw), bf))
+        for lo, hi in more[:5]:
+            bad.append(f"{ver}: 0x{lo:08X}-0x{hi:08X} is shared in the base and the ROM's asm in the change")
+        # a listed function that has no code in the base (a US function that this version does not have) gets
+        # no address in the change
+        for o, fs in hf.items():
+            for f in fs:
+                if not re.fullmatch(rf"func_{ver}_[0-9A-F]{{8}}", f) and back.get(f, f) not in b_addrs and f in h_syms:
+                    bad.append(f"{ver}: {o}:{f} has no code in the base, but symbol_addrs.{ver}.txt gives it an address")
+        # undefined_syms.<v>.txt: a change adds no line that names a function (an alias moves a function's name)
+        fnames = set(b_addrs) | set(h_addrs)
+        ub, uh = base / f"undefined_syms.{ver}.txt", head / f"undefined_syms.{ver}.txt"
+        if uh.exists():
+            old_lines = set(read(ub).splitlines()) if ub.exists() else set()
+            for line in read(uh).splitlines():
+                ids = set(re.findall(r"[A-Za-z_]\w*", line.split("/*", 1)[0]))
+                if line not in old_lines and (ids & fnames or any(re.fullmatch(r"func_\w+", x) for x in ids)):
+                    bad.append(f"{ver}: undefined_syms.{ver}.txt adds a line that names a function: {line.strip()[:80]}")
         bt = sum(x[0] for x in b_sh.values()) - sum(v for k, v in bfs.items() if k[0] in b_sh)
         ht = sum(x[0] for x in h_sh.values()) - sum(v for k, v in hfs.items() if k[0] in h_sh)
         nb, nh = len(bw) + sum(map(len, bf.values())) + len(bd), len(hw) + sum(map(len, hf.values())) + len(hd)

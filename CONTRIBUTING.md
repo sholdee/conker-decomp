@@ -276,7 +276,12 @@ builds byte-identically from the first day:
   Another version's `symbol_addrs.<v>.txt` has two line forms only, `NAME = 0xADDR;` and `NAME = 0xADDR;
   // type:func` (with comment lines): no other splat attribute (`size:`, `ignore:`), each name once, and no
   version-tagged data name (`D_<v>_<addr>`) as a function. The checks take the function starts and sizes from
-  the base branch's copy of that file, so a change cannot move a shared function into a listed one's asm. A renamed file counts as the same object only when it is a real move, as
+  the base branch's copy of that file, so a change cannot move a shared function into a listed one's asm.
+  Both checks also work by address, because a name can always move: the code that a change takes from the
+  ROM's asm (asm entries, whole objects, and each listed function from its start in the change's file to the
+  next start) must lie in the code that the base took from it. A function start outside the code, an
+  address for a listed function that has no code in the base, and a new line of `undefined_syms.<v>.txt` that
+  names a function fail too. A renamed file counts as the same object only when it is a real move, as
   `tools/mvfile.py` makes it: the US yaml has the new name at the old name's start, and in `conker/src`
   the old file is gone and the new one exists. A `c` entry may turn `hasm` only where the US yaml does
   too. Each code segment keeps its code bytes, and a version's list and yaml cannot be deleted. The
