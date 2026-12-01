@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 #include <math.h>
 #include "conker/camera.h"
@@ -90,11 +91,15 @@ DynModel *effect_newDynModel(DynModelDesc *desc, u8 arg1, s32 userDataSize, u8 o
         vtxSize = (u8 *)asset->displayList - (u8 *)asset->vertices;
         buffersSize = vtxSize * 2 * (gScreenLayout + 1);
         if (arg1) {
-            type = 0x54;
+            type = OBJ_TYPE_54;
         } else {
-            type = 0x38;
+            type = OBJ_TYPE_38;
         }
+#if VERSION >= VERSION_US
         obj = effect_newObject(type, list, userDataSize + buffersSize + offsetof(DynModel, buffers), 2, owner, 1);
+#else
+        obj = effect_newObject(type, list, userDataSize + buffersSize + offsetof(DynModel, buffers), 2, owner);
+#endif
         if (obj == NULL) {
             return NULL;
         }

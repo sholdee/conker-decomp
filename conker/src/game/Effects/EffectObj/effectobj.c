@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/camera.h"
 #include "conker/effect.h"
 #include "conker/flamethrower.h"
@@ -202,7 +203,11 @@ void *effect_newEffectObj(EffectTemplate *header, s32 dataSize, s32 itemSize, s3
         type = 0x22;
     }
 
+#if VERSION >= VERSION_US
     obj = effect_newObject(type, list, dataSize + itemsSize + sizeof(EffectObj), 1, owner, 1);
+#else
+    obj = effect_newObject(type, list, dataSize + itemsSize + sizeof(EffectObj), 1, owner);
+#endif
     if (obj == NULL) {
         return NULL;
     }

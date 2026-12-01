@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/camera.h"
 #include "conker/collision.h"
@@ -66,7 +67,11 @@ void effect_spawnFadeBurst(f32 x, f32 y, f32 z, s32 speed, s32 duration, s32 dur
     FadeBurstEffect *burst;
     s32 i;
 
-    burst = effect_newObject(6, 0, sizeof(FadeBurstEffect), 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+    burst = effect_newObject(OBJ_TYPE_06, 0, sizeof(FadeBurstEffect), 1, 0xFF, 1);
+#else
+    burst = effect_newObject(OBJ_TYPE_06, 0, sizeof(FadeBurstEffect), 1, 0xFF);
+#endif
     if (burst != NULL) {
         burst->pieces = allocate_memory(BURST_NUM_PIECES * sizeof(FadeBurstPiece), 1, 2, 1);
         if (burst->pieces == NULL) {

@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/beam.h"
 #include "conker/camera.h"
 #include "conker/effect.h"
@@ -115,9 +116,13 @@ void *effect_newTimedEffect(s16 timer, s8 expireCallback, s8 tickCallback, s8 dr
     s32 size;
 
     size = dataSize + sizeof(TimedEffect);
-    type = (flags & 2) ? 95 : 35;
+    type = (flags & 2) ? OBJ_TYPE_5F : OBJ_TYPE_23;
 
+#if VERSION >= VERSION_US
     object = effect_newObject(type, list, size, 1, owner, 1);
+#else
+    object = effect_newObject(type, list, size, 1, owner);
+#endif
     if (object == NULL) {
         return NULL;
     }

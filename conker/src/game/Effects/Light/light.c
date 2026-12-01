@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "structs.h"
 
 /* This unit's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
@@ -122,7 +123,11 @@ LightEffect *light_createWithEffect(LightEffectHeader *header, Vec3i *position, 
 
 /* Allocates an effect instance (0x18-byte header plus `size` bytes of payload) for a light. */
 LightEffect *light_createEffect(LightEffectHeader *header, PointLight *light, s32 size, u8 owner, s32 list) {
-    LightEffect *effect = effect_newObject(53, list, size + 0x18, 1, owner, 1);
+#if VERSION >= VERSION_US
+    LightEffect *effect = effect_newObject(OBJ_TYPE_35, list, size + 0x18, 1, owner, 1);
+#else
+    LightEffect *effect = effect_newObject(OBJ_TYPE_35, list, size + 0x18, 1, owner);
+#endif
 
     if (effect == NULL) {
         return NULL;
@@ -202,7 +207,11 @@ void light_handleEffectEvent(void *obj, u8 *message, u8 event) {
 
 /* Sets the light's intensity from the "scale" debug value. */
 s32 light_updateDebugScale(LightEffect *effect) {
+#if VERSION >= VERSION_US
     effect->light->radius = math_debugTunable(0, "scale", 0, 0xFF, 0xFF, "../Effects/Light/light.c", 575);
+#else
+    effect->light->radius = math_debugTunable(0, "scale", 0, 0xFF, 0xFF, "../Effects/Light/light.c", 569);
+#endif
     return 1;
 }
 
