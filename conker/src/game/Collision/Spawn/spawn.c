@@ -143,7 +143,11 @@ void collision_trySpawnRecords(s32 levelId, s32 arg1, s32 firstRange) {
 }
 
 void func_150829D8(Actor *obj) {
+#if VERSION >= VERSION_US
     obj->noshove &= 0xF7FFFFFD;
+#else
+    obj->noshove &= ~2;
+#endif
     obj->noshove |= 4;
     if ((obj->mv != NULL) && (obj->mv->unk56 == 0)) {
         switch (level) {
@@ -1005,7 +1009,9 @@ void collision_freeObjectModels(Actor *self) {
             if (freeDef) {
                 block = (u8 *)gModelDefs[list[i]];
                 if (block != NULL) {
+#if VERSION >= VERSION_US
                     block -= 0x10;  // the allocation starts 0x10 bytes before the data
+#endif
                     heap_setTag((s32 *)block, 3);
                     gModelDefs[list[i]] = NULL;
                 }

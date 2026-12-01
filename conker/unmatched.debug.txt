@@ -171,7 +171,6 @@ game/Actor/KillRespawn/killrespawn:actor_finishDeath
 game/Actor/KillRespawn/killrespawn:actor_kill
 game/Actor/KillRespawn/killrespawn:actor_respawn
 game/Actor/KillRespawn/killrespawn:actor_runDeathEffect
-game/Actor/KillRespawn/killrespawn:actor_startSpawnCutscene
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
 game/Actor/KillRespawn/killrespawn:func_1507D158
 game/Actor/Movement/movement:actor_applyTaskAttrib
@@ -191,17 +190,13 @@ game/Actor/MovementHit/movementhit:actor_hitSpawnRibbon
 game/Actor/MovementHit/movementhit:func_1506AB7C
 game/Actor/MovementHit/movementhit:func_debug_1506A798
 game/Actor/ObjectSize/objectsize:actor_computeSize
-game/Actor/ObjectUpdate/objectupdate:actor_applyForcedLod
 game/Actor/ObjectUpdate/objectupdate:actor_computeBones
 game/Actor/ObjectUpdate/objectupdate:actor_emitModel
-game/Actor/ObjectUpdate/objectupdate:actor_getFogColour
-game/Actor/ObjectUpdate/objectupdate:actor_savePrevBones
 game/Actor/ObjectUpdate/objectupdate:actor_selectLod
 game/Actor/ObjectUpdate/objectupdate:actor_updateCulling
 game/Actor/ObjectUpdate/objectupdate:actor_updateObjects
 game/Aim/AimUpdate/aimupdate:aim_findTarget
 game/Aim/AimUpdate/aimupdate:aim_turnBone
-game/Aim/AimUpdate/aimupdate:aim_turnHead
 game/Aim/AimUpdate/aimupdate:aim_updateLock
 game/Aim/AimUpdate/aimupdate:aim_updatePoints
 game/Aim/AimUpdate/aimupdate:func_15036CE8
@@ -314,10 +309,8 @@ game/Collision/QuadTree/quadtree:collision_loadMapSettings
 game/Collision/RayCast/raycast:collision_applyRayHit
 game/Collision/RayCast/raycast:collision_castRay
 game/Collision/Spawn/spawn:collision_applyModelDefaults
-game/Collision/Spawn/spawn:collision_freeObjectModels
 game/Collision/Spawn/spawn:collision_initModelData
 game/Collision/Spawn/spawn:collision_spawnObject
-game/Collision/Spawn/spawn:func_150829D8
 game/Cont/PadRead/padread:cont_readPads
 game/Cont/PadRead/padread:cont_runEepromRequest
 game/Cont/PadRead/padread:cont_startReadTimer
@@ -648,10 +641,8 @@ game/Event/TimedEvent/timedevent:event_fireJointShot
 game/Event/TimedEvent/timedevent:event_fireTankGun
 game/Event/TimedEvent/timedevent:event_hitReactImpactAndKillNonRaptor
 game/Event/TimedEvent/timedevent:event_markContextTextSeen
-game/Event/TimedEvent/timedevent:event_playSoundCommand
 game/Event/TimedEvent/timedevent:event_resolveSoundCommand
 game/Event/TimedEvent/timedevent:event_runLauncherMuzzle
-game/Event/TimedEvent/timedevent:event_setWearingGasMask
 game/Event/TimedEvent/timedevent:event_spawnBone12Flame
 game/Event/TimedEvent/timedevent:event_spawnBone13Flame
 game/Event/TimedEvent/timedevent:event_spawnBone1BeamFlash
@@ -660,7 +651,6 @@ game/Event/TimedEvent/timedevent:event_spawnBoneBeamFlashRumble
 game/Event/TimedEvent/timedevent:event_spawnBonePointShotFx
 game/Event/TimedEvent/timedevent:event_spawnImpactBlast
 game/Event/TimedEvent/timedevent:event_spawnJointImpact
-game/Event/TimedEvent/timedevent:event_spawnLargeObjBurst
 game/Event/TimedEvent/timedevent:event_spawnLargeQuadEdgeParticles
 game/Event/TimedEvent/timedevent:event_spawnProjectile
 game/Event/TimedEvent/timedevent:event_spawnRandomBoneImpactBurst

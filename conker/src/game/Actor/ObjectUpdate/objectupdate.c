@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 /*
  * .bss, linked at 0x800C3E70..0x800C3EE0 in this order. Defined before conker/actor.h declares them:
@@ -1654,7 +1655,11 @@ void actor_savePrevBones(Actor *actor) {
     if ((actor->noshove & 0x4000) && actor->hit_vtx_array != 0 && actor->ob_matrix_ptr != NULL) {
         id = actor->character_type;
         if (actor->prevBones == NULL) {
+#if VERSION >= VERSION_US
             copy = allocate_memory(gModelBoneCounts[id] * sizeof(*actor->ob_matrix_ptr), 1, 1, 2);
+#else
+            copy = allocate_memory(gModelBoneCounts[id] * sizeof(*actor->ob_matrix_ptr), 1, 1, 0);
+#endif
             actor->prevBones = copy;
             if (copy == NULL) {
                 return;
@@ -1745,7 +1750,9 @@ void actor_applyForcedLod(Actor *actor) {
     if (gCutsceneStates[0] == 1) {
         gCutsceneActorLock = 1;
     }
+#if VERSION >= VERSION_US
     face_revertExpression(actor);
+#endif
 }
 
 /* Refreshes the gModelUnloadTimers counter of the object's model id (2 in one special case, 3 by default,

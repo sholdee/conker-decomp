@@ -710,7 +710,9 @@ void actor_startSpawnCutscene(s32 resource, s32 arg1) {
         level = LEVEL_GENERIC_CUTSCENES;
         gSpawnCutsceneActive = 1;
         cutscene_start(LEVEL_GENERIC_CUTSCENES, kind, 0, 0, 0);
+#if VERSION >= VERSION_US
         gCutsceneIgnorePlayed = 1;
+#endif
         level = savedLevel;
     }
 }

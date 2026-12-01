@@ -720,7 +720,11 @@ void event_playSoundCommand(void) {
     volume = 32000;
     switch (gEventParam & 0x3800) {
     case 0x2000:
+#if VERSION >= VERSION_US
         if (gScreenLayout >= 2) {
+#else
+        if (gScreenLayout != 0) {
+#endif
             break;
         }
         type = collision_getSurfaceType(gCurrentActor->floorMaterial);
@@ -2776,7 +2780,11 @@ void event_spawnLargeObjBurst(s32 cmd) {
     Actor *obj;
 
     obj = gCurrentActor;
-    if (obj->ob_matrix_ptr != NULL && (obj->cullMask & 0xF) != 0xF) {
+    if (obj->ob_matrix_ptr != NULL
+#if VERSION >= VERSION_US
+        && (obj->cullMask & 0xF) != 0xF
+#endif
+        ) {
         effect_getBone5Point(obj, &pos);
         effect_spawnLargeObjBurstAt(&pos, 0xFF, 1);
     }
@@ -3918,11 +3926,19 @@ void event_setWeaponStatus(void) {
  * Fact: event 158 runs only in the gas-mask anims 337 (param 1) and 334 (param 0): TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M9b7 (frame 3644). */
 void event_setWearingGasMask(void) {
     if (gCurrentActor->mv != NULL) {
+#if VERSION >= VERSION_US
         if (gEventParam == 1) {
             audio_setMixFallback(5);
         } else if (gCurrentActor->mv->wearingGasMask == 1) {
             audio_setMixFallback(0);
         }
+#else
+        if (gEventParam == 1) {
+            audio_setMixOverride(5);
+        } else if (gCurrentActor->mv->wearingGasMask == 1) {
+            audio_setMixOverride(0);
+        }
+#endif
         gCurrentActor->mv->wearingGasMask = gEventParam;
     }
 }

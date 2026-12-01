@@ -1361,7 +1361,11 @@ struct Actor {
     /* 0x094 */ s32 hiddenParts;
     /* 0x098 */ s32 unk98;     // blacked-out display-list mask
     /* 0x09C */ u32 hiddenBones;
+#if VERSION >= VERSION_US
     /* 0x0A0 */ u32 fogColor;  // packed ARGB; in fog mode 1 a pointer to an f32 percentage
+#else
+    /* 0x0A0 */ s32 fogColor;  // packed ARGB; in fog mode 1 a pointer to an f32 percentage
+#endif
     /* 0x0A4 */ u8  fogMode;
     /* 0x0A5 */ u8  fogLevel;  // fade level, or pulse phase in modes 4/5
     /* 0x0A6 */ u8  fogRate;
