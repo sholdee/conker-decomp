@@ -1812,7 +1812,11 @@ void blood_throwChunks(Actor *actor, Vec3f *position, s32 kind, void *hit, u8 ow
         spawn.scale.y = 2.0f;
     }
     spawn.scale.z = 1.0f;
+#if VERSION >= VERSION_US
     spawn.flags = 0x39E9;
+#else
+    spawn.flags = 0x3BE9;
+#endif
     spawn.rotVel.y = 0.0f;
     spawn.lifetime = math_random() % 51U + 250;
     spawn.model = gBloodProfiles[kind].chunkModel;

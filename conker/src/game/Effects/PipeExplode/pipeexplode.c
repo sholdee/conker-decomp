@@ -9,6 +9,7 @@
 #include "conker/sound.h"
 #include "conker/trail.h"
 #include "libc/string.h"
+#include "version.h"
 
 typedef struct PipeIds {
     s32 id[3];
@@ -201,7 +202,11 @@ s32 pipeexplode_spawnChunk(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 origin
     yawCos = math_cosBinAngleMasked(arg8 - 0x40);
     yawSin = math_cosBinAngleMasked(arg8);
 
+#if VERSION >= VERSION_US
     spawn.flags = 0x9E8;
+#else
+    spawn.flags = 0xBE8;
+#endif
     spawn.rot.x = 0.0f;
     spawn.rot.y = 0.0f;
     spawn.rot.z = 0.0f;
@@ -299,7 +304,11 @@ s32 pipeexplode_spawnTunableChunk(s32 shape, s32 index, f32 x, f32 y, f32 z, f32
     xzAngle = math_debugTunable(13, "xz angle", -255, 255, 0, "../Effects/PipeExplode/pipeexplode.c", 0x769);
     yzAngle = math_debugTunable(14, "yz angle", -255, 255, 0, "../Effects/PipeExplode/pipeexplode.c", 0x76F);
 
+#if VERSION >= VERSION_US
     spawn.flags = 0x29E9;
+#else
+    spawn.flags = 0x2BE9;
+#endif
     spawn.scale.x = 1.0f;
     spawn.scale.y = 1.0f;
     spawn.scale.z = 1.0f;

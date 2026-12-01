@@ -7,6 +7,7 @@
 #include "conker/particle.h"
 #include "conker/trail.h"
 #include "conker/weapon.h"
+#include "version.h"
 
 /* matching: no header declares particle_spawnSteamParticle (steam.c): modelbeam.c and blood.c were compiled with other views */
 SteamParticle *particle_spawnSteamParticle(Vec3f *pos, const Vec3f *vel, u8 kind, f32 gravity, s16 lifetime, u8 alpha, f32 size, s32 hitsFloor,
@@ -673,7 +674,11 @@ void particle_spawnSurfaceDebrisBurst(SurfaceDebrisBurst *config, const s32 *var
         spawn.scale.z = 1.0f;
         spawn.pos = config->pos;
         spawn.rotVel.y = 0.0f;
+#if VERSION >= VERSION_US
         spawn.flags = 0x29E8;
+#else
+        spawn.flags = 0x2BE8;
+#endif
         count = (math_random() % (config->countRange + 1)) + config->countBase;
         spawn.variant = 0;
         spawn.zone = 0;
@@ -1390,7 +1395,11 @@ void *particle_spawnSwell(Vec3f *position, f32 duration, f32 size, f32 alpha, u8
     spawn.rotVel.y = 0.0f;
     spawn.rotVel.z = (math_randomFloat() * 26.29600143f) + -13.14800072f;
     spawn.gravity = 0.0f;
+#if VERSION >= VERSION_US
     spawn.flags = 0x140;
+#else
+    spawn.flags = 0x340;
+#endif
     spawn.model = 85;
     spawn.variant = 0;
     spawn.zone = 0;

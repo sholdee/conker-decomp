@@ -284,7 +284,11 @@ s32 effect_spawnTumblingBurst(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 ori
     packet.scale.x = 1.0f;
     packet.scale.y = 1.0f;
     packet.scale.z = 1.0f;
+#if VERSION >= VERSION_US
     packet.flags = 0x29E8;
+#else
+    packet.flags = 0x2BE8;
+#endif
     packet.rot.x = 0.0f;
     packet.rot.y = 0.0f;
     packet.rot.z = 0.0f;

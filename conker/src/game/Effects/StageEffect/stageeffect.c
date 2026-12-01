@@ -9,6 +9,7 @@
 #include "conker/particle.h"
 #include "conker/sound.h"
 #include "conker/weapon.h"
+#include "version.h"
 
 /* matching: no header declares particle_spawnKindSprite (steam.c): blood.c was compiled with another view */
 SteamParticle *particle_spawnKindSprite(s32 kind, f32 *pos, f32 *vel, f32 size, f32 scaleRate, f32 drag, f32 gravity, s16 lifetime,
@@ -232,7 +233,11 @@ void effect_advanceStage(StageObj *obj) {
         spawn.scale.x = 1.0f;
         spawn.scale.y = 1.0f;
         spawn.scale.z = 1.0f;
+#if VERSION >= VERSION_US
         spawn.flags = 0x39E8;
+#else
+        spawn.flags = 0x3BE8;
+#endif
         spawn.model = 0x86;
         spawn.variant = 0;
         spawn.zone = 0;

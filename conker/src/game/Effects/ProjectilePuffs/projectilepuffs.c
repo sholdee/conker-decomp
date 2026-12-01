@@ -343,7 +343,11 @@ void effect_spawnPuffFollower(f32 *target, s16 lifetime, u8 owner, s32 list) {
     packet.spawn.vel.z = 0.0f;
     packet.spawn.rotVel = gZeroVec3f;
     packet.spawn.gravity = 0.0f;
+#if VERSION >= VERSION_US
     packet.spawn.flags = 0x980;
+#else
+    packet.spawn.flags = 0xB80;
+#endif
     packet.spawn.lifetime = lifetime;
     packet.spawn.model = 0x2F;
     packet.spawn.variant = 0;

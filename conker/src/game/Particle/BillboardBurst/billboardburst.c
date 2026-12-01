@@ -3,6 +3,7 @@
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/particle.h"
+#include "version.h"
 
 
 
@@ -28,7 +29,11 @@ void particle_spawnModelBurstWithBillboard(f32 x, f32 y, f32 z, u8 owner, s32 li
     spawn.scale.z = 1.0f;
     spawn.rotVel.z = 0.0f;
     spawn.gravity = -1.3f;
+#if VERSION >= VERSION_US
     spawn.flags = 0x29E8;
+#else
+    spawn.flags = 0x2BE8;
+#endif
     spawn.variant = 0;
     spawn.zone = 0;
     spawn.alpha = 0xFF;

@@ -5,6 +5,7 @@
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/particle.h"
+#include "version.h"
 
 /*
  * Spawns emitter->count debris particles at random points within emitter->radius of emitter->pos,
@@ -30,7 +31,11 @@ void blood_spawnDebris(DebrisEmitter *emitter, u8 mode, u8 owner, s32 list) {
     spawn.scale.x = 1.0f;
     spawn.scale.y = 1.0f;
     spawn.scale.z = 1.0f;
+#if VERSION >= VERSION_US
     spawn.flags = 0x21E9;
+#else
+    spawn.flags = 0x23E9;
+#endif
     spawn.variant = 0;
     spawn.lifetime = emitter->lifetime;
     spawn.model = 0x1B;

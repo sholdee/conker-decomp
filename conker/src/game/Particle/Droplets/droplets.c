@@ -3,6 +3,7 @@
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/particle.h"
+#include "version.h"
 
 
 
@@ -37,7 +38,11 @@ s32 particle_splashOnFloor(FloorParticle *particle) {
         spawn.scale.x = 1.0f;
         spawn.scale.y = 1.0f;
         spawn.scale.z = 1.0f;
+#if VERSION >= VERSION_US
         spawn.flags = 0x9E8;
+#else
+        spawn.flags = 0xBE8;
+#endif
         spawn.elasticity = 0.4f;
         spawn.rotVel.z = 0.0f;
         spawn.gravity = -1.3f;
@@ -199,7 +204,11 @@ void particle_spawnModelDroplets(f32 *pos, f32 radius, f32 size, s32 count, u16 
         floor.source = 0;
         floor.surface = 0;
         spawn.lifetime = 300;
+#if VERSION >= VERSION_US
         spawn.flags = 0x9E8;
+#else
+        spawn.flags = 0xBE8;
+#endif
         spawn.variant = 0;
         spawn.zone = NULL;
         spawn.alpha = 0xFF;
