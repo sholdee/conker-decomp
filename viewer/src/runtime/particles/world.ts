@@ -5,7 +5,8 @@
 // src: src/game/Effects/ObjectList/objectlist.c (gObjectLists, effect_linkObject, effect_newObject,
 //      effect_updateObjects, effect_destroyObject)
 // src: src/game/Effects/TimedEffect/timedeffect.c (effect_newTimedEffect, effect_updateTimedEffect)
-// src: src/game/Particle/SpriteParticle/spriteparticle.c (particle_newSpriteParticleWithFloor, particle_updateSpriteParticle)
+// src: src/game/Particle/SpriteParticle/spriteparticle.c (particle_newSpriteParticleWithFloor, particle_updateSpriteParticle,
+//      gSpriteUpdateFuncs)
 // src: src/game/Particle/QuadParticle/quadparticle.c:particle_updateQuadSprite (types 0x1B, 0x4A)
 // src: src/game/Effects/EffectObj/effectobj.c:effect_updateEffectObj (types 0x22, 0x4D)
 // src: src/game/Effects/Trail/MotionTrail/motiontrail.c (gMotionTrailHitFns, gMotionTrailHitKind3Fns)
@@ -13,8 +14,9 @@
 //      particle_sortDrawList: types 0x1C, 0x49, 0x56)
 
 import { GameRandom, randomFloat } from '../random.ts';
-import type { DustData, DustEmitterData, EffectObject, MotionTrail, ParticleHost, QuadParticle, SpriteParticle, TimedEffect, UnportedSpawn, Vec3 } from './objects.ts';
-import { TRAIL_HIT } from './steam.ts';
+import type { DustData, DustEmitterData, EffectObject, MotionTrail, ParticleHost, QuadParticle, SpriteParticle, SteamData, TimedEffect, UnportedSpawn, Vec3 } from './objects.ts';
+import { TRAIL_HIT, steamFloorHit, wobbleSteamSize } from './steam.ts';
+import { newFloorHit, type FloorHit } from './collision.ts';
 import { spriteParticleType, stepSpriteDesc, type ParticleDesc } from './sprite.ts';
 import { landDust, pulseDust, updateDustEmitter } from './dust.ts';
 import { sortQuadParticles, updateQuadParticle, updateQuadSprite } from './quad.ts';
@@ -27,7 +29,7 @@ export const OBJECT_TYPES = 101;
 /** gTimedEffectTickFuncs indices the playback ports (timedeffect.c). */
 export const TICK = { DUST_EMITTER: 0x1d } as const;
 /** gSpriteUpdateFuncs indices the playback ports (spriteparticle.c). */
-export const SPRITE_UPDATE = { PULSE_DUST: 0xd, LAND_DUST: 0xe, DUST_PARTICLE: 0xf } as const;
+export const SPRITE_UPDATE = { PULSE_DUST: 0xd, LAND_DUST: 0xe, DUST_PARTICLE: 0xf, STEAM_PARTICLE: 0x21, STEAM_WOBBLE: 0x22, STEAM_FLOOR_HIT: 0x23 } as const;
 
 export interface WorldOptions {
   /** The 64-bit gRandomState to start from (the .data initial value, GameTables.seed). */
@@ -122,9 +124,12 @@ export class ParticleWorld {
     });
   }
 
-  /** particle_newSpriteParticleWithFloor without a floor (particle_newOwnedSpriteParticle). */
-  newSpriteParticle(desc: ParticleDesc, kind: number, data: DustData | null, owner: number, list: number): SpriteParticle {
-    return this.link<SpriteParticle>({ kind: 'sprite', type: spriteParticleType(kind), list, owner, dead: false, serial: 0, desc, data });
+  /** particle_newSpriteParticleWithFloor: with `floor`, the particle keeps a copy of that CollisionHit (null: flags 0).
+   *  Without it (particle_newOwnedSpriteParticle) the particle keeps none. */
+  newSpriteParticle(desc: ParticleDesc, kind: number, data: DustData | SteamData | null, owner: number, list: number, floor?: FloorHit | null): SpriteParticle {
+    const p: SpriteParticle = { kind: 'sprite', type: spriteParticleType(kind), list, owner, dead: false, serial: 0, desc, data };
+    if (floor !== undefined) p.floor = floor ? { ...floor, tri: floor.tri && floor.tri.slice() } : newFloorHit();
+    return this.link(p);
   }
 
   /** Counts a spawn call of a function that is not ported. */
@@ -235,9 +240,15 @@ export class ParticleWorld {
       case SPRITE_UPDATE.DUST_PARTICLE:
         // particle_updateDustParticle: pulse, then land
         return pulseDust(this, p) && landDust(this, p);
+      case SPRITE_UPDATE.STEAM_PARTICLE:
+        // particle_updateSteamParticle: wobble, then the floor
+        return wobbleSteamSize(this, p) && steamFloorHit(this, p, prev);
+      case SPRITE_UPDATE.STEAM_WOBBLE:
+        return wobbleSteamSize(this, p);
+      case SPRITE_UPDATE.STEAM_FLOOR_HIT:
+        return steamFloorHit(this, p, prev);
       default:
         this.notPorted(`gSpriteUpdateFuncs[${p.desc.updateFunc}]`);
-        void prev;
         return true;
     }
   }
