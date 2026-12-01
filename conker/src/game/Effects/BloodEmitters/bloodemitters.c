@@ -5,6 +5,7 @@
 #include "conker/effect.h"
 #include "conker/particle.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* matching: no header declares particle_spawnSteamParticle (steam.c): modelbeam.c and blood.c were compiled with other views */
 SteamParticle *particle_spawnSteamParticle(Vec3f *pos, const Vec3f *vel, u8 kind, f32 gravity, s16 lifetime, u8 alpha, f32 size, s32 hitsFloor,
@@ -72,11 +73,19 @@ void blood_emitBleedDrop(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, Bloo
     position.x = x;
     position.y = y;
     position.z = z;
+#if VERSION >= VERSION_US
     blood_spawnBleedDrop(&position, dirX, dirY, dirZ, emitter->payload[0], emitter->header.owner);
+#else
+    blood_spawnBleedDrop(&position, dirX, dirY, dirZ, emitter->header.owner);
+#endif
 }
 
 /* Spawns a randomized particle_spawnSteamParticle particle at `position`, moving against (dirX, dirY, dirZ). */
+#if VERSION >= VERSION_US
 void blood_spawnBleedDrop(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 kind, u8 owner) {
+#else
+void blood_spawnBleedDrop(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 owner) {
+#endif
     f32 speed;
     Vec3f velocity;
     s32 coin;
@@ -95,8 +104,13 @@ void blood_spawnBleedDrop(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 kind
     randB = math_random();
     fracB = math_randomFloat();
     coin = math_random() & 1;
+#if VERSION >= VERSION_US
     particle_spawnSteamParticle(position, &velocity, kind, fracA * 0.497f + -1.0f, randA % 31 + 20, randB % 101 + 155,
                   fracB * 152.0f + 109.0f, coin, 1.7f, 1.7f, 0, 0, 1, 0, owner, 1);
+#else
+    particle_spawnSteamParticle(position, &velocity, 0, fracA * 0.497f + -1.0f, randA % 31 + 20, randB % 101 + 155,
+                  fracB * 152.0f + 109.0f, coin, 1.7f, 1.7f, 0, 0, 1, 0, owner, 1);
+#endif
 }
 
 /* Attaches emitter 9 (blood_emitPreyDrop) to bone 2 of `actor`. */

@@ -367,7 +367,11 @@ void particle_runAttackAlongDir(Vec3f *pos, Vec3f *dir, Actor *obj, CollisionTri
     } else {
         angle = 0;
     }
+#if VERSION >= VERSION_US
     actor_runAttackAt(pos->x, pos->y, pos->z, attackId, obj - movement_obj, angle, 0, 0);
+#else
+    actor_runAttackAt(pos->x, pos->y, pos->z, 35, obj - movement_obj, angle, 0, 0);
+#endif
 }
 
 /* Unused outputs of model_decomposeBoneMatrix's matrix decomposition. */

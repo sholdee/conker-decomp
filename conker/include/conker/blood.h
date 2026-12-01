@@ -306,7 +306,11 @@ void blood_sprayFromBone(Actor *, u8, u8, s32);
 /* game/Effects/BloodEmitters/bloodemitters.c */
 BloodDrip *blood_attachBleedDrip(Actor *actor, u8 owner, s32 list);
 void blood_emitBleedDrop(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, BloodDrip *emitter);
+#if VERSION >= VERSION_US
 void blood_spawnBleedDrop(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 kind, u8 owner);
+#else
+void blood_spawnBleedDrop(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 owner); /* debug: steam kind 0 */
+#endif
 BloodDrip *blood_attachPreyDrip(Actor *actor, u8 owner, s32 list);
 void blood_emitPreyDrop(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, BloodDrip *emitter);
 void blood_spawnPreyDrop(Vec3f *position, f32 dirX, f32 dirY, f32 dirZ, u8 owner);

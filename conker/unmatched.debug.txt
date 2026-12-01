@@ -201,7 +201,6 @@ game/Beam/CastBeam/castbeam:beam_updateCastBeam
 game/Beam/Lightning/lightning:beam_drawLightning
 game/Bone/BoneChain/bonechain:bone_updateChain
 game/Bone/BoneChain/bonechain:bone_updateChainPoseFlags
-game/Bone/BoneCommands/bonecommands:bone_collapseMaskedBones
 game/Camera/AimCamera/aimcamera:camera_enterAim
 game/Camera/AimCamera/aimcamera:camera_leaveAim
 game/Camera/AimCamera/aimcamera:camera_setAimDistance
@@ -316,8 +315,6 @@ game/Effects/Blood/blood:blood_updateStrip
 game/Effects/Blood/blood:func_debug_1513F4FC
 game/Effects/BloodDrip/blooddrip:blood_spawnGroundBurst
 game/Effects/BloodEmitters/bloodemitters:blood_attachBleedDrip
-game/Effects/BloodEmitters/bloodemitters:blood_emitBleedDrop
-game/Effects/BloodEmitters/bloodemitters:blood_spawnBleedDrop
 game/Effects/BoneBeamParticle/bonebeamparticle:effect_updateBoneBeamParticle
 game/Effects/BoneFollower/bonefollower:effect_updateBoneFollower
 game/Effects/BoneFollower/bonefollower:effect_updateFollowerGroup
@@ -584,7 +581,6 @@ game/Particle/HitImpact/hitimpact:particle_attachPointEmitter
 game/Particle/HitImpact/hitimpact:particle_castGunRay
 game/Particle/HitImpact/hitimpact:particle_getGunAxes
 game/Particle/HitImpact/hitimpact:particle_intersectAimPlane
-game/Particle/HitImpact/hitimpact:particle_runAttackAlongDir
 game/Particle/HitImpact/hitimpact:particle_runAttackAtMidpoint
 game/Particle/HitImpact/hitimpact:particle_runAttackPairAt
 game/Particle/HitImpact/hitimpact:particle_spawnBoneSegmentParticle
