@@ -558,34 +558,48 @@ function lipSync(ex: Explorer, timeline: CutsceneTimeline, actors: Map<number, S
 
 /**
  * The vertex morph of one actor, game frame by game frame on the idealised grid (`ticksPerFrame` ticks) from `start`
- * to `until`. Each frame applies the writes of that frame (the voice cues first, as cutscene_advanceTime runs
- * face_processMessages before the events; then the events by track and index), then face_update (the expression
- * timer and the revert), then anim_morphVertices(morphTarget, morphDuration). `recs` is the model's expression table.
- * src: sequence.c:cutscene_advanceTime, cutscene_updateActors; objectupdate.c (anim_morphVertices at the end of the
- *      actor update); seqevents.c:cutscene_handleEvent1 (types 4 and 0xC); runtime/morph.ts
+ * to `until`, in the order of game_updateFrame: the voice cues of that frame (cutscene_advanceTime runs
+ * face_processMessages), then face_update (game_updateActors -> cutscene_updateActors: the expression timer and the
+ * revert), then the type 0xC and type 4 events of that frame by track and index (cutscene_dispatchEvents), then
+ * anim_morphVertices(morphTarget, morphDuration) (actor_updateObjects). `recs` is the model's expression table.
+ * src: src/game/Game/MainLoop/mainloop.c:game_updateFrame; sequence.c:cutscene_advanceTime, cutscene_updateActors;
+ *      objectupdate.c (anim_morphVertices at the end of the actor update); seqevents.c:cutscene_handleEvent1 (types 4
+ *      and 0xC); runtime/morph.ts
  */
 export function morphSchedule(ops: MorphOp[], recs: readonly MorphExpression[], start: number, until: number, ticksPerFrame = 2): StageMorphChange[] {
-  const frameOfOp = (o: MorphOp) => Math.max(0, Math.ceil((o.time - start) / ticksPerFrame));
-  const sorted = ops
-    .map((o, i) => ({ o, i, k: frameOfOp(o) }))
-    .sort((x, y) => x.k - y.k || +(x.o.kind !== 'cue') - +(y.o.kind !== 'cue') || (x.o.track ?? 0) - (y.o.track ?? 0) || (x.o.index ?? 0) - (y.o.index ?? 0) || x.i - y.i)
+  const inOrder = (list: MorphOp[]) =>
+    list
+      .map((o, i) => ({ o, i }))
+      .sort((x, y) => x.o.time - y.o.time || (x.o.track ?? 0) - (y.o.track ?? 0) || (x.o.index ?? 0) - (y.o.index ?? 0) || x.i - y.i)
+      .map((x) => x.o);
+  const cues = inOrder(ops.filter((o) => o.kind === 'cue'));
+  const frameOf = (o: MorphOp) => Math.max(0, Math.ceil((o.time - start) / ticksPerFrame));
+  // Within a frame the dispatcher runs the events track by track.
+  const events = ops
+    .filter((o) => o.kind !== 'cue')
+    .map((o, i) => ({ o, i, k: frameOf(o) }))
+    .sort((x, y) => x.k - y.k || (x.o.track ?? 0) - (y.o.track ?? 0) || (x.o.index ?? 0) - (y.o.index ?? 0) || x.i - y.i)
     .map((x) => x.o);
   const a = spawnMorphActor();
   let m = spawnMorph();
   const out: StageMorphChange[] = [];
-  let i = 0;
+  let ci = 0;
+  let ei = 0;
   for (let t = start; t <= until; t += ticksPerFrame) {
-    for (; i < sorted.length && sorted[i].time <= t; i++) {
-      const o = sorted[i];
+    for (; ci < cues.length && cues[ci].time <= t; ci++) {
+      const o = cues[ci];
       if (o.kind === 'cue') applyScriptedExpressionMorph(recs, a, o.expression, o.duration);
-      else if (o.kind === 'request') requestExpressionMorph(recs, a, o.expression, 3, o.timer, o.duration);
+    }
+    updateFaceMorph(recs, a, ticksPerFrame);
+    for (; ei < events.length && events[ei].time <= t; ei++) {
+      const o = events[ei];
+      if (o.kind === 'request') requestExpressionMorph(recs, a, o.expression, 3, o.timer, o.duration);
       else if (o.kind === 'default') setDefaultExpressionMorph(recs, a, o.expression);
-      else {
+      else if (o.kind === 'morph') {
         a.morphTarget = o.target & 0xff;
         a.morphDuration = o.duration;
       }
     }
-    updateFaceMorph(recs, a, ticksPerFrame);
     const cur = m.cur;
     m = stepMorph(m, a.morphTarget, a.morphDuration, ticksPerFrame);
     if (m.cur !== cur) out.push({ time: t, prev: m.prev, cur: m.cur, rate: m.rate });

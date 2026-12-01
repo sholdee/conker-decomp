@@ -9,6 +9,7 @@ import { VTX_MORPH_GROUPS } from '../src/formats/anim/morph.ts';
 import type { CutsceneValue } from '../src/formats/cutscene/index.ts';
 import { morphAt, sampleFrame } from '../src/formats/cutscene/playback.ts';
 import { cueMorphDuration, morphOps, morphSchedule, type MorphOp } from '../src/formats/cutscene/stage.ts';
+import { expressionMorphsOf } from '../src/formats/modeldef/index.ts';
 import type { TimedEvent } from '../src/formats/cutscene/timeline.ts';
 import type { DecodedModel } from '../src/formats/model/common.ts';
 import { applyScriptedExpressionMorph, blendAfter, morphOffsets, spawnMorph, spawnMorphActor, stepMorph } from '../src/runtime/morph.ts';
@@ -80,12 +81,23 @@ describe('morphSchedule', () => {
   it('reverts a timed expression request after its timer, over 10 ticks', () => {
     const ops: MorphOp[] = [{ time: 10, kind: 'request', expression: 2, timer: 20, duration: 0 }];
     const ch = morphSchedule(ops, recs, 0, 60);
-    // Frame 0 shows keyframe 0; tick 10 takes keyframe 7 over the record's 4 ticks; face_update reverts once the
-    // timer (20 ticks, 2 a frame from tick 10) runs out: tick 28.
+    // Frame 0 shows keyframe 0; tick 10 takes keyframe 7 over the record's 4 ticks. face_update runs before the
+    // events in a frame (game_updateFrame), so it first counts the timer at tick 12 (18 left) and reverts at tick 30.
     expect(ch.map((c) => [c.time, c.prev, c.cur, c.rate])).toEqual([
       [0, 0, 0, 1],
       [10, 0, 7, 0.25],
-      [28, 7, 0, f(0.1)],
+      [30, 7, 0, f(0.1)],
+    ]);
+  });
+  it('a morph event in the frame of a revert wins: the events run after face_update', () => {
+    const ops: MorphOp[] = [
+      { time: 10, kind: 'request', expression: 2, timer: 20, duration: 0 },
+      { time: 29, track: 0, index: 5, kind: 'morph', target: 5, duration: 8 },
+    ];
+    expect(morphSchedule(ops, recs, 0, 40).map((c) => [c.time, c.prev, c.cur])).toEqual([
+      [0, 0, 0],
+      [10, 0, 7],
+      [30, 7, 5],
     ]);
   });
   it('applies a frame\'s cues before its events', () => {
@@ -131,25 +143,28 @@ describe('morphOps (seqevents.c types 4 and 0xC)', () => {
 });
 
 describe.skipIf(!hasRom('us'))('lip sync on US', () => {
-  it('moves the face of every actor with a morph group that speaks or gets a morph event', async () => {
+  it('shows the keyframe of every cue and morph event that names one, and only keyframes of the group', async () => {
     const ex = await explorer('us');
-    const n = { scenes: 0, actors: 0, still: 0, outOfRange: 0 };
+    let checked = 0;
     for (const a of ex.assets.values()) {
       if (a.format !== 'cutscene') continue;
       const v = (await ex.decode(a)).value as CutsceneValue;
-      let any = false;
       for (const act of v.stage.actors) {
         if (!act.morph) continue;
-        any = true;
-        n.actors++;
-        if (!act.morph.changes.some((c) => c.cur !== 0)) n.still++;
+        const recs = expressionMorphsOf(ex, act.type!);
         const frames = VTX_MORPH_GROUPS[act.morph.group].frameCount;
-        n.outOfRange += act.morph.changes.filter((c) => c.cur >= frames || c.prev >= frames).length;
+        const shown = new Set(act.morph.changes.map((c) => c.cur));
+        for (const c of act.morph.changes) {
+          expect(c.cur).toBeLessThan(frames);
+          expect(c.prev).toBeLessThan(frames);
+        }
+        // A cue that sets an expression (2 and up) shows its record's keyframe at once (it freezes the face).
+        const named = act.faces.filter((fc) => fc.lip && fc.expression >= 2).map((fc) => recs[fc.expression]?.morphTarget).filter((k) => k !== undefined);
+        for (const k of new Set(named)) expect(shown.has(k!)).toBe(true);
+        checked += named.length;
       }
-      if (any) n.scenes++;
     }
-    // Before, no scene moved a face: the stage had the cues' expressions (eye and swap textures) but no morph.
-    expect(n).toEqual({ scenes: 234, actors: 236, still: 1, outOfRange: 0 });
+    expect(checked).toBeGreaterThan(0);
   });
 
   it('the playback frame carries the morph, and the head vertices move with it', async () => {

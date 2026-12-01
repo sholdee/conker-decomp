@@ -141,8 +141,10 @@ have morph targets 0-5: the mouth shapes. Cue 0 sets expression 0 over 10 ticks;
 
 The viewer: `viewer/src/runtime/morph.ts` ports `anim_morphVertices` and the morph part of the expression code.
 The cutscene stage (`stage.ts:morphSchedule`) runs them frame by frame on the 2-tick grid for each actor with a morph
-group: each frame the voice cues of that frame, then the type 0xC and type 4 events (by track and index), then
-`face_update`, then the morph. `StageActor.morph` lists the frames where a blend starts; `playback.ts:morphAt` gives
+group, in the order of `game_updateFrame` (`src/game/Game/MainLoop/mainloop.c`): each frame the voice cues of that
+frame (`cutscene_advanceTime`), then `face_update` (`game_updateActors` → `cutscene_updateActors`), then the type 0xC
+and type 4 events (`cutscene_dispatchEvents`, by track and index), then the morph (`actor_updateObjects`). So a timed
+expression reverts in the frame after its timer reaches 0 or less, and an event that frame wins over the revert. `StageActor.morph` lists the frames where a blend starts; `playback.ts:morphAt` gives
 prev, cur and blend at any tick, and the playback view adds `prev + (cur - prev) * blend` of the keyframes'
 offsets (`DecodedModel.morph`) to the mesh before it skins it.
 
