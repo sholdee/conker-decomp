@@ -26,6 +26,7 @@
 #include "conker/trail.h"
 #include "conker/view.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /* matching: no header declares actor_seatRider (movement.c): tintedobject.c was compiled with an s32 return */
 void actor_seatRider(Actor *mount, f32 height, s32 baseMtx, s32 attachFlags, s32 hideRider, s32 mountWalk, s32 immune,
@@ -107,8 +108,8 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             obj->task_attrib &= ~cmd->a[1].w;
         }
         return 1;
-    case 0x52:
-    case 0x5E:
+    case ACTOR_CMD_52:
+    case ACTOR_CMD_5E:
         break;
     case ACTOR_CMD_DROP_LIFTED_OBJECT:
         gCurrentActor = obj;
@@ -154,7 +155,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         return 1;
     }
     case ACTOR_CMD_SET_SPEED:
-    case 0x0D:
+    case ACTOR_CMD_0D:
         obj->speed = cmd->a[0].w * 1.52587890625e-05f;
         break;
     case ACTOR_CMD_SET_Y_SPEED:
@@ -446,9 +447,11 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case ACTOR_CMD_HIT_FROM:
         actor_hitScripted(obj, cmd->a[0].w, cmd->a[1].w, cmd->a[2].w);
         break;
+#if VERSION >= VERSION_US
     case ACTOR_CMD_RUN_ATTACK_AT:
         actor_runAttackAt(cmd->a[1].w, cmd->a[2].w, cmd->a[3].w, cmd->a[0].w, cmd->a[4].w, cmd->a[5].w, 0, 0);
         break;
+#endif
     case ACTOR_CMD_SET_WAYPOINT:
         obj->waypoint = cmd->a[0].w;
         break;
@@ -700,7 +703,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case ACTOR_CMD_SET_SCRIPT_TIMER:
         obj->scriptTimer = cmd->a[0].w;
         break;
-    case 0x58:
+    case ACTOR_CMD_58:
         obj->unk140 = cmd->a[0].w;
         break;
     case ACTOR_CMD_PRESS_B_BUTTON: {
@@ -742,13 +745,15 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             obj->unk101 &= ~1;
         }
         break;
-    case 0x6B:
+#if VERSION >= VERSION_US
+    case ACTOR_CMD_6B:
         if (cmd->a[0].w == 1) {
             obj->unk101 |= cmd->a[1].w;
         } else {
             obj->unk101 &= ~cmd->a[1].w;
         }
         break;
+#endif
     case ACTOR_CMD_SET_EYE_CODE: {
         s32 idx;
         s32 val;
@@ -799,7 +804,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case ACTOR_CMD_SET_PROP:
         obj->mv->prop = cmd->a[0].w;
         break;
-    case 0x75:
+    case ACTOR_CMD_75:
         if (cmd->a[0].w != 0) {
             obj->unk2F8 |= cmd->a[1].w;
         } else {
@@ -816,7 +821,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         gAimFixedPoint[1] = cmd->a[1].w;
         gAimFixedPoint[2] = cmd->a[2].w;
         break;
-    case 0x78:
+    case ACTOR_CMD_78:
         switch (cmd->a[0].w) {
         case 0: {
             s32 setId;
@@ -925,9 +930,11 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case ACTOR_CMD_KILL_CAUSE_15:
         actor_kill(obj, 0xF);
         break;
+#if VERSION >= VERSION_US
     case ACTOR_CMD_KILL_CAUSE_9:
         actor_kill(obj, 9);
         break;
+#endif
     case ACTOR_CMD_SET_ALERT_COOLDOWN:
         obj->alertCooldown = cmd->a[0].w;
         break;
@@ -941,6 +948,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case ACTOR_CMD_SET_WEAPON_STATUS:
         obj->mv->weapon_status = cmd->a[0].w;
         break;
+#if VERSION >= VERSION_US
     case ACTOR_CMD_START_VIEW_FADE:
         if (OBJ_INDEX(obj) <= gScreenLayout) {
             screen_startViewFade(cmd->a[0].w, cmd->a[1].w, cmd->a[2].w, cmd->a[3].w, cmd->a[4].w, OBJ_INDEX(obj));
@@ -957,6 +965,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case ACTOR_CMD_SET_FLOOR_Y:
         obj->floorY = cmd->a[0].w;
         break;
+#endif
     default:
         return 0;
     }
@@ -1087,7 +1096,7 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
         return obj->theta * 65536.0f;
     case ACTOR_QUERY_LANGLE:
         return obj->langle;
-    case 0xA2:
+    case ACTOR_QUERY_A2:
         ret = 0;
         if (obj->mv->unk57 != 0) {
             ret = 1;
@@ -1390,7 +1399,7 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
         return context;
     }
-    case 0xD3: {
+    case ACTOR_QUERY_D3: {
         ActorCtl *mv;
         s32 result;
         mv = obj->mv;
@@ -1431,7 +1440,7 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
         return 0;
     case ACTOR_QUERY_IN_WATER:
         return obj->inwater;
-    case 0xD9:
+    case ACTOR_QUERY_D9:
         if (obj->unkA9 == 2) {
             return 1;
         }
@@ -1597,18 +1606,20 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
         return obj->type;
     case ACTOR_QUERY_TEAM_RANK:
         return gPlayerRanks[obj->team];
+#if VERSION >= VERSION_US
     case ACTOR_QUERY_IS_CULLED_FOR_ALL:
         return (obj->cullMask & 0xF) == 0xF;
-    case 0xF2:
+    case ACTOR_QUERY_F2:
         if (obj->lifting != 0) {
             return movement_obj[obj->lifting].listpos | 0x2000;
         }
         return 0;
-    case 0xF3:
+    case ACTOR_QUERY_F3:
         if (obj->unkA9 == 2) {
             return 1;
         }
         return 0;
+#endif
     default:
         return 0;
     }

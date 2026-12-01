@@ -17,11 +17,9 @@ void zone_resetTaskProgress(void) {
     bzero(gTaskDoneBits, 0x1B);
     bzero(&D_800D2E50, 0x10);
     bzero(&gSeenTextBits, 9);
+    bzero(gTaskStates, TASK_COUNT);
 #if VERSION >= VERSION_US
-    bzero(gTaskStates, 0xCC);
     gAutoSaveDisabled = 0;
-#else
-    bzero(gTaskStates, 0xCA);
 #endif
 }
 
