@@ -30,6 +30,8 @@ import { ModelParticleLayer } from '../../render/modelparticles3d.ts';
 import { EFFECT_TEXTURES_ASSET, type EffectTexturesValue } from '../effecttextures/index.ts';
 import { CutsceneParticles, PORTED_SPAWNS } from './particles.ts';
 import type { ParticleWorld } from '../../runtime/particles/world.ts';
+import { afterimageAlpha, afterimageDraws } from '../../runtime/particles/afterimage.ts';
+import { withRenderModeTable } from '../../runtime/rendermode.ts';
 
 /** A model's run-time frame at game frame `frame` (state: its start state, else the model's default) pushed into a
  *  built scene, lit by `lights` (the level's) when given (level/scene3d.ts:applyRuntime). Returns the eyeParts. */
@@ -64,6 +66,11 @@ class ActorModel {
   hiddenBones = 0;
   /** The lights of its parts (attach_draw lights the attachments with the owner's): the level's, else its own. */
   partLights: SceneLights;
+  /** Its afterimage draws (trail_drawActorAfterimage), built on first use. */
+  readonly ghostRoot = new THREE.Group();
+  private ghosts: { built: BuiltScene; pos: THREE.BufferAttribute; nrm: THREE.BufferAttribute; alpha: number }[] = [];
+  /** The root matrix of the last frame posed (vertices without a matrix slot). */
+  private root: ArrayLike<number> = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
   readonly model: DecodedModel;
 
@@ -113,6 +120,7 @@ class ActorModel {
   /** Poses the mesh for one frame. Returns the matrices used (for the skeleton export and the tests). */
   update(a: ActorFrame, clip: (id: string) => ClipData | undefined, sine: ArrayLike<number> | undefined, gameFrame: number, root: Float32Array = actorRoot(a)) {
     const pose = actorPose(a, this.bones, clip, sine, root) ?? bindPose(this.src.bind, root);
+    this.root = root;
     this.applyMorph(a.morph);
     if (this.pos) {
       skin(this.src, collapseHiddenBones(pose, this.hiddenBones), root, this.pos.array as Float32Array, this.nrm.array as Float32Array);
@@ -143,6 +151,53 @@ class ActorModel {
   }
 
   /**
+   * The afterimage draws of this frame (actor_drawModel mode 4): the model again at each history frame's matrices, with
+   * segment 8 bound to gModelXluRenderModes (the alpha is below 255) and the env alpha at `alpha`. The owner's hiddenParts
+   * is the trail's (0: every part but the shadow parts). The history frames are already collapsed by the hidden bones
+   * of the frame each was captured in (afterimage.ts); the rest is the actor's own draw state of this frame (its morphed
+   * vertices, its colours, textures and lights: syncGhosts). `order`: the draw's place after the effects.
+   */
+  showGhosts(draws: { matrices: Float32Array; alpha: number; order: number }[]) {
+    draws.forEach((d, k) => {
+      let g = this.ghosts[k];
+      if (!g) {
+        const mesh = { ...this.model.mesh, positions: this.model.mesh.positions.slice(), normals: this.model.mesh.normals.slice(), materials: withRenderModeTable(this.model.mesh.materials, 'gModelXluRenderModes') };
+        const built = buildScene(mesh, this.model.images);
+        for (const gr of built.groups) {
+          gr.mesh.frustumCulled = false;
+          gr.mesh.visible = partShown(this.model, gr.part, 0);
+        }
+        const geo = built.groups[0]?.mesh.geometry;
+        g = { built, pos: geo?.getAttribute('position') as THREE.BufferAttribute, nrm: geo?.getAttribute('normal') as THREE.BufferAttribute, alpha: 0 };
+        this.ghosts[k] = g;
+        this.ghostRoot.add(built.root);
+      }
+      if (g.pos) {
+        skin(this.src, d.matrices, this.root, g.pos.array as Float32Array, g.nrm.array as Float32Array);
+        g.pos.needsUpdate = true;
+        g.nrm.needsUpdate = true;
+      }
+      for (const gr of g.built.groups) gr.mesh.renderOrder = d.order;
+      g.alpha = d.alpha;
+      g.built.root.visible = true;
+    });
+    for (let k = draws.length; k < this.ghosts.length; k++) this.ghosts[k].built.root.visible = false;
+  }
+
+  /** The afterimages draw with the actor's state: its uniforms (textures, colours, lights), the env alpha their own. */
+  syncGhosts() {
+    for (const g of this.ghosts) {
+      if (!g.built.root.visible) continue;
+      g.built.materials.forEach((m, i) => {
+        const own = this.built.materials[i];
+        if (!own) return;
+        for (const [name, u] of Object.entries(own.uniforms)) if (name !== 'uEnv' && name !== 'uN64Clip' && m.uniforms[name]) m.uniforms[name].value = u.value;
+        m.uniforms.uEnv.value = (own.uniforms.uEnv.value as THREE.Vector4).clone().setW(g.alpha / 255);
+      });
+    }
+  }
+
+  /**
    * The vertex morph (anim_morphVertices writes the model's own vertices, before the bones move them): skinning reads
    * the model's positions plus keyframe prev + (cur - prev) * blend. Keyframe 0 is the model's own vertices.
    */
@@ -164,6 +219,7 @@ class ActorModel {
 
   dispose() {
     this.built.dispose();
+    for (const g of this.ghosts) g.built.dispose();
   }
 }
 
@@ -320,6 +376,7 @@ export class CutsceneStage3D {
           const m = new ActorModel(d, this.backdrop?.lights?.actor);
           this.actors.set(a.id, m);
           this.scene.add(m.built.root);
+          this.scene.add(m.ghostRoot);
         },
       });
     }
@@ -475,7 +532,33 @@ export class CutsceneStage3D {
     return {
       actorBones: (id: number) => bones(id),
       floorUnder: (pos: Vec3) => this.backdrop?.floorUnder?.(pos) ?? null,
+      hiddenBones: (id: number) => {
+        const i = st.actors.findIndex((a) => a.id === id);
+        if (i < 0) return 0;
+        frame ??= sampleFrame(this.v, tick);
+        return this.hiddenBonesAt(i, frame.actors[i], tick);
+      },
     };
+  }
+
+  /** Resolved Actor.hiddenBones by actor and part-set key (hiddenBonesAt). */
+  private hiddenCache = new Map<string, number>();
+
+  /** Actor.hiddenBones of actor `i` at `tick`: the owner bones its parts hide (as poseParts resolves them), 0 without parts. */
+  private hiddenBonesAt(i: number, a: ActorFrame, tick: number): number {
+    const data = this.partData;
+    const sa = this.v.stage.actors[i];
+    if (!data || !this.parts.has(sa.id)) return 0;
+    const act = activePartSets(sa.partSets, tick, this.v.timeline.startTime);
+    const anim = a.anim && !a.anim.seg.stops ? a.anim.seg.anim : undefined;
+    const type = sa.type ?? 0;
+    const key = `${sa.id}|${act.sets.join(',')}|${anim}`;
+    let h = this.hiddenCache.get(key);
+    if (h === undefined) {
+      h = resolveParts(data.table, act.sets, { type, drawtype: data.drawTypes[type] ?? 0, anim, frame: a.anim?.frame ?? 0, cutscene: true }, { usModel: (mm) => data.usIds[mm], version: data.version }).ownerHiddenBones;
+      this.hiddenCache.set(key, h);
+    }
+    return h;
   }
 
   /**
@@ -533,6 +616,7 @@ export class CutsceneStage3D {
     if (this.particles) {
       this.particleWorld = this.particles.at(fr.tick);
       this.unportedEffects = this.particleWorld.unportedSpawns();
+      this.showAfterimages(this.particleWorld, fr);
     }
     // cutscene_applyTracks skips a camera track it cannot apply: the camera keeps the last shot of the game
     // frames before this one (shotAt), whatever was viewed before a seek.
@@ -571,6 +655,26 @@ export class CutsceneStage3D {
       c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     }
     this.requestRender();
+  }
+
+  /**
+   * The afterimages (trail_drawBoneTrails(0)): drawn after the effects of groups 0 and 1, in list order, each trail's
+   * oldest frame first. actor_drawModel skips an actor drawn at alpha 0 and multiplies the trail's alpha with the actor's.
+   */
+  private showAfterimages(w: ParticleWorld, fr: StageFrame) {
+    const st = this.v.stage;
+    const by = new Map<number, { matrices: Float32Array; alpha: number; order: number }[]>();
+    afterimageDraws(w).forEach((d, k) => {
+      const i = st.actors.findIndex((a) => a.id === d.actor);
+      const a = fr.actors[i];
+      if (!a || a.removed) return;
+      const alpha = afterimageAlpha(d.alpha, a.alpha);
+      if (alpha === 0) return;
+      const list = by.get(d.actor) ?? [];
+      list.push({ matrices: d.matrices, alpha, order: 1e6 + 1 + k });
+      by.set(d.actor, list);
+    });
+    for (const [id, m] of this.actors) m.showGhosts(by.get(id) ?? []);
   }
 
   /**
@@ -669,6 +773,7 @@ export class CutsceneStage3D {
       r.autoClear = true;
       this.scene.background = this.background;
     }
+    for (const m of this.actors.values()) m.syncGhosts();
     if (this.particleLayer && this.particleWorld) this.particleLayer.update(this.particleWorld, this.camera, this.litColour);
     // particle_drawModelParticle lights a lit particle with math_emitPointLights at its position: the level's actor pick.
     if (this.modelLayer && this.particleWorld) this.modelLayer.update(this.particleWorld, (pos, n) => this.backdrop?.actorLights?.(pos, n));

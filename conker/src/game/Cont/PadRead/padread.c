@@ -210,9 +210,10 @@ void cont_stopRumble(u8 player) {
    while gRumbleStopRequest / gRumbleSuppressed are set, and otherwise drives each motor's on/off cycle. */
 void cont_updateRumble(void) {
     s32 channel;
-    s32 motorOn;
+    u32 motorOn;
 
     for (channel = 0; channel < 4; channel++) {
+#if VERSION >= VERSION_US
         if (gRumbleRedetect) {
             if (osMotorInit(&gSiMesgQueue, &gRumblePaks[channel], channel) == 0) {
                 if (gRumblePakPresent[channel] == 0) {
@@ -230,14 +231,18 @@ void cont_updateRumble(void) {
                 gRumblePakPresent[channel] = 0;
             }
         }
+#endif
         if (gRumblePakPresent[channel]) {
+#if VERSION >= VERSION_US
             if (gRumbleStopRequest || gRumbleSuppressed) {
                 osMotorInit(&gSiMesgQueue, &gRumblePaks[channel], channel);
                 osMotorStop(&gRumblePaks[channel]);
                 gMotorRunning[channel] = 0;
                 gRumbleOn[channel] = 0;
             }
-            if (!gPauseRequested && !gPaused && !gPauseCooldown && !gRumbleStopRequest && !gRumbleSuppressed) {
+            if (!gPauseRequested && !gPaused && !gPauseCooldown && !gRumbleStopRequest && !gRumbleSuppressed)
+#endif
+            {
                 switch (gRumbleOn[channel]) {
                 case 0:
                     if (gRumbleWasOn[channel] == 1) {
@@ -266,9 +271,11 @@ void cont_updateRumble(void) {
             gRumbleWasOn[channel] = gRumbleOn[channel];
         }
     }
+#if VERSION >= VERSION_US
     gRumbleRedetect = 0;
     gRumbleStopRequest = 0;
     gRumbleSuppressed = 0;
+#endif
 }
 
 /* Stops rumble for every player. */
@@ -285,10 +292,15 @@ void cont_stopAllRumble(void) {
 void cont_runEepromRequest(void) {
     save_pollEepromWrite(0);
     if (gEepromRequest != 0) {
+#if VERSION >= VERSION_US
         if (gEepromProbeResult != 2) {
             gEepromProbeResult = osEepromProbe(&gSiMesgQueue);
         }
         if (gEepromProbeResult != 2) {
+#else
+        if (osEepromProbe(&gSiMesgQueue) != 2) {
+#endif
+#if VERSION >= VERSION_US
             s32 i;
 
             // matching: empty switch emits the original's 7-entry jump table
@@ -310,6 +322,7 @@ void cont_runEepromRequest(void) {
                 }
                 i--;
             }
+#endif
             if (gEepromRequest == 1) {
                 save_resetGameState();
             } else if (gEepromRequest == 4) {
