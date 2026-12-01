@@ -68,6 +68,7 @@ s32 D_80041F0C;
 #include "conker/music.h"
 #include "conker/sound.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /* Per-frame update hook of a music sequence: takes and returns its private state word. */
 typedef s32 (*MusicCallback)(s32 state, s32 channel, f32 x, f32 y, f32 z);
@@ -505,6 +506,7 @@ s32 music_updateSeq77(u32 state, u8 channel, f32 x, f32 y, f32 z) {
     return state | volume;
 }
 
+#if VERSION >= VERSION_US
 /* Update callback of sequence 147: as music_updateSeq77, with the volume inverted. */
 s32 music_updateSeq147(u32 state, u8 channel, f32 x, f32 y, f32 z) {
     u32 volume;
@@ -524,6 +526,7 @@ s32 music_updateSeq147(u32 state, u8 channel, f32 x, f32 y, f32 z) {
     volume = (u64)(music_updateSeq36(innerState, channel, x, y, z) & 0xFFFFFF);
     return state | volume;
 }
+#endif
 
 /* Update callback (MusicInfo.update) of sequence 20. */
 s32 music_updateSeq20(s32 state, s32 channel, s32 arg2, s32 arg3) {

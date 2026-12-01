@@ -22,7 +22,7 @@ ScreenOverlay *screen_spawnOverlay(s16 id) {
 void screen_fadeOutOverlays(s16 id) {
     ScreenOverlay *overlay;
 
-    for (overlay = (ScreenOverlay *)gObjectLists[1][0x3C]; overlay != NULL; overlay = (ScreenOverlay *)overlay->header.next) {
+    for (overlay = (ScreenOverlay *)gObjectLists[1][OBJ_TYPE_3C]; overlay != NULL; overlay = (ScreenOverlay *)overlay->header.next) {
         if (id == overlay->id) {
             overlay->speed = -2;
         }

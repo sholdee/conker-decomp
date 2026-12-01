@@ -2028,11 +2028,13 @@ s32 mp_takeOverPlayer(s32 player, s32 source) {
     return 0;
 }
 
+#if VERSION >= VERSION_US
 /* Calls script_command(1, actor | 0x2000, id, param) for player's actor (unk13F). */
 void mp_sendPlayerCommand(s32 player, s32 id, s32 param) {
     s32 temp = movement_obj[player].listpos;
     script_command(1, temp | 0x2000, id, param);
 }
+#endif
 
 /* mp_sendPlayerCommand(player, 0x14, param). */
 void mp_sendPlayerCommand14(s32 player, s32 param) {

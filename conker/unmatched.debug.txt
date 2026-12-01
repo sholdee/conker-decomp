@@ -66,7 +66,6 @@ game/Flare/FlareReset/flarereset
 game/Game/LevelChange/levelchange
 game/Game/LevelInit/levelinit
 game/Game/UpdateStub/updatestub
-game/Hud/CodeFlags/codeflags
 game/Level/GroundParticles/groundparticles
 game/Level/LevelSetupBankEntrance/levelsetupbankentrance
 game/Particle/FootDust/footdust
@@ -74,8 +73,6 @@ game/Particle/SmallDebris/smalldebris
 game/Particle/StyleParticle/styleparticle
 game/Prop/Pickup/pickup
 game/Swarm/SwarmReset/swarmreset
-game/Text/TextInit/textinit
-game/Texture/TextureUse/textureuse
 init/Audio/AdpcmLoad/adpcmload
 libultra/audio/bnkf
 libultra/audio/n_csplayer
@@ -603,7 +600,6 @@ game/Event/TimedEvent/timedevent:func_debug_1506D79C
 game/Face/Expression/expression:face_getExpressionCount
 game/Face/ScriptedExpression/scriptedexpression:face_processMessages
 game/Face/ScriptedExpression/scriptedexpression:face_resetScripted
-game/Face/ScriptedExpression/scriptedexpression:face_updateScripted
 game/Flare/Glow/glow:flare_buildGlowQuad
 game/Flare/Glow/glow:flare_sampleGlowDepths
 game/Flare/LensFlare/lensflare:flare_drawAll
@@ -620,9 +616,6 @@ game/Game/MainLoop/mainloop:game_mainLoop
 game/Game/MainLoop/mainloop:game_prepareView
 game/Game/MainLoop/mainloop:game_processMessage
 game/Game/MainLoop/mainloop:game_updateFrame
-game/Game/MainLoop/mainloop:game_updateFrameTiming
-game/Gfx/WorldObject/worldobject:gfx_carryActorOnObject
-game/Gfx/WorldObject/worldobject:gfx_checkMapTriTables
 game/Hud/HudOverlay/hudoverlay:hud_drawImagePanel
 game/Hud/HudOverlay/hudoverlay:hud_drawMain
 game/Hud/HudOverlay/hudoverlay:hud_drawModel
@@ -643,7 +636,6 @@ game/Hud/PlayerOverlay/playeroverlay:hud_drawOverlay
 game/Hud/PlayerOverlay/playeroverlay:hud_drawRadar
 game/Hud/PlayerOverlay/playeroverlay:hud_loadIconSheet
 game/Hud/PlayerOverlay/playeroverlay:hud_printRaceTime
-game/Hud/PlayerOverlay/playeroverlay:hud_resetBubbles
 game/Level/LevelObjects/levelobjects:level_spawnObjects
 game/Level/LevelSetup18/levelsetup18:level_setupCanyon
 game/Level/LevelSetupBarnInside/levelsetupbarninside:func_debug_1500EA10
@@ -683,7 +675,6 @@ game/Mp/MpGame/mpgame:mp_checkLineOfSight
 game/Mp/MpGame/mpgame:mp_getItemAttachSet
 game/Mp/MpGame/mpgame:mp_loadGame
 game/Mp/MpGame/mpgame:mp_pickOpponentByPath
-game/Mp/MpGame/mpgame:mp_sendPlayerCommand
 game/Mp/MpGame/mpgame:mp_sendPlayerCommand14
 game/Mp/MpGame/mpgame:mp_sendPlayerCommand61
 game/Mp/MpGame/mpgame:mp_takeOverPlayer
@@ -854,15 +845,11 @@ game/Rope/SwingRope/swingrope:rope_riderMessage
 game/Rope/SwingRope/swingrope:rope_touchZone
 game/Rope/SwingRope/swingrope:rope_update
 game/Save/FrontEnd/frontend:func_151DE81C
-game/Save/FrontEnd/frontend:func_debug_151E7224
-game/Save/FrontEnd/frontend:func_debug_151E9D88
 game/Save/FrontEnd/frontend:save_addPartnerPlayers
-game/Save/FrontEnd/frontend:save_checkCodeTamper
 game/Save/FrontEnd/frontend:save_checkMatchOver
 game/Save/FrontEnd/frontend:save_drawOptionMenu
 game/Save/FrontEnd/frontend:save_endRound
 game/Save/FrontEnd/frontend:save_initMenu
-game/Save/FrontEnd/frontend:save_invertBits
 game/Save/FrontEnd/frontend:save_recordHit
 game/Save/FrontEnd/frontend:save_setupMatch
 game/Save/FrontEnd/frontend:save_startCredits
@@ -893,7 +880,6 @@ game/Save/SaveData/savedata:save_writeSlot
 game/Screen/Fade/fade:screen_spawnFade
 game/Screen/Mosaic/mosaic:screen_spawnMosaic
 game/Screen/Mosaic/mosaic:screen_updateMosaic
-game/Screen/Overlay/overlay:screen_fadeOutOverlays
 game/Screen/Overlay/overlay:screen_spawnOverlay
 game/Screen/Tint/tint:screen_spawnTintEffect
 game/Script/ActorCmd/actorcmd:script_actorCommand
@@ -924,7 +910,6 @@ game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_initLevelSettings
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/ScreenSprite/screensprite:sprite_newScreenSprite
-game/Sprite/ScreenSprite/screensprite:sprite_overlapsScreenSprite
 game/Sprite/Sprite2D/sprite2d:sprite_newSprite2D
 game/Sprite/SpriteDraw/spritedraw:sprite_drawWorld
 game/Sprite/SpriteDraw/spritedraw:sprite_loadTexture
@@ -952,12 +937,11 @@ game/Text/AmountText/amounttext:text_spawnAmount
 game/Text/ContextText/contexttext:text_openContextText
 game/Text/ContextText/contexttext:text_updateContextText
 game/Text/FontDraw/fontdraw:text_drawString
-game/Text/TextBox/textbox:text_updateBox
 game/Text/TextBoxCreate/textboxcreate:text_createBox
 game/Text/TextQueue/textqueue:text_drawQueue
 game/Text/TextQueue/textqueue:text_parseFormat
-game/Text/TextQueue/textqueue:text_setScale
 game/Texture/TextureLoad/textureload:texture_resolveDl
+game/Texture/TextureUse/textureuse:texture_emitBindings
 game/View/Projection/projection:view_buildWorldDisplayList
 game/View/Projection/projection:view_recordFovChange
 game/View/Projection/projection:view_setClipPlanes
@@ -999,7 +983,6 @@ game/Weapon/TwinMuzzle/twinmuzzle:weapon_fireTwinMuzzleShot
 game/Zone/ZoneState/zonestate:zone_applyWarps
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/AudioMgr/audiomgr:audio_bankFetchNew
-init/Audio/AudioMgr/audiomgr:audio_bankRelease
 init/Audio/AudioMgr/audiomgr:audio_clearDma
 init/Audio/AudioMgr/audiomgr:audio_createAudioMgr
 init/Audio/AudioMgr/audiomgr:audio_dmaNew
@@ -1007,13 +990,10 @@ init/Audio/AudioMgr/audiomgr:audio_dmaSample
 init/Audio/AudioMgr/audiomgr:audio_fetchBank
 init/Audio/AudioMgr/audiomgr:audio_handleFrame
 init/Audio/AudioMgr/audiomgr:audio_releaseRawBanks
-init/Audio/AudioMgr/audiomgr:audio_retireBank
-init/Audio/AudioMgr/audiomgr:audio_stopThread
 init/Audio/AudioMgr/audiomgr:audio_threadMain
 init/Audio/AudioMgr/audiomgr:audio_updateBanks
 init/Audio/AudioMgr/audiomgr:func_debug_15108F84
 init/Audio/DynamicSound/dynamicsound:sound_delayedPlayCallback
-init/Audio/DynamicSound/dynamicsound:sound_findByCallback
 init/Audio/DynamicSound/dynamicsound:sound_findByHandle
 init/Audio/DynamicSound/dynamicsound:sound_followOwnerCallback
 init/Audio/DynamicSound/dynamicsound:sound_getPlayingSound
@@ -1029,17 +1009,14 @@ init/Audio/DynamicSound/dynamicsound:sound_playActorSound2
 init/Audio/DynamicSound/dynamicsound:sound_resetVoices
 init/Audio/DynamicSound/dynamicsound:sound_runStopQueue
 init/Audio/DynamicSound/dynamicsound:sound_setActorSound2Volume
-init/Audio/DynamicSound/dynamicsound:sound_setVoicePanAt
 init/Audio/DynamicSound/dynamicsound:sound_setVoiceParam
 init/Audio/DynamicSound/dynamicsound:sound_startVoice
 init/Audio/DynamicSound/dynamicsound:sound_stop
 init/Audio/DynamicSound/dynamicsound:sound_stopActorSound1
 init/Audio/DynamicSound/dynamicsound:sound_stopActorSound2
-init/Audio/DynamicSound/dynamicsound:sound_stopActorSounds
 init/Audio/DynamicSound/dynamicsound:sound_stopNextUpdate
 init/Audio/DynamicSound/dynamicsound:sound_updateRecords
 init/Audio/MixSelector/mixselector:audio_clearMixSelectors
-init/Audio/MixSelector/mixselector:audio_setMixFallback
 init/Audio/MixSelector/mixselector:audio_updateMix
 init/Audio/Mp3Stream/mp3stream:func_debug_15111680
 init/Audio/Mp3Stream/mp3stream:mp3_stopForLevel
@@ -1050,7 +1027,6 @@ init/Audio/Tune/tune:music_freeStoppedTunes
 init/Audio/Tune/tune:music_pauseAll
 init/Audio/Tune/tune:music_update
 init/Audio/Tune/tune:music_updateChannel
-init/Audio/Tune/tune:music_updateSeq147
 init/Audio/Tune/tune:music_updateSeq33
 init/Audio/Tune/tune:music_updateSeq34
 init/Audio/Tune/tune:music_updateSeq35
@@ -1374,8 +1350,10 @@ game/Text/ContextText/contexttext:.data
 game/Text/FontDraw/fontdraw:.data
 game/Text/TextBox/textbox:.data
 game/Text/TextBoxCreate/textboxcreate:.data
+game/Text/TextInit/textinit:.data
 game/Text/TextQueue/textqueue:.data
 game/Texture/TextureLoad/textureload:.data
+game/Texture/TextureUse/textureuse:.data
 game/View/Projection/projection:.data
 game/View/ViewLayout/viewlayout:.data
 game/View/Views/views:.data

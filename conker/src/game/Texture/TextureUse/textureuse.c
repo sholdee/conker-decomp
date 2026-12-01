@@ -24,6 +24,7 @@ s32 gTexLastFreed;      // last texture id freed by texture_updateAging (-1 whil
 #include "conker/heap.h"
 #include "conker/level.h"
 #include "conker/texture.h"
+#include "version.h"
 
 
 /*
@@ -46,6 +47,7 @@ void texture_dropUse(s32 index) {
     }
 }
 
+#if VERSION >= VERSION_US
 /*
  * Drops one use of texture `index` and frees it right away when the last use goes
  * (including its packed buffer when flagged 0x40).
@@ -67,6 +69,7 @@ void texture_dropUseAndFree(u32 index) {
         }
     }
 }
+#endif
 
 /* Clears all texture bindings. */
 void texture_clearBindings(void) {

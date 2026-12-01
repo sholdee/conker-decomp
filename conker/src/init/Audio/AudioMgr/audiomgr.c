@@ -277,11 +277,13 @@ void audio_createAudioMgr(SynDriverConfig *config, OSPri priority, AudioMgrConfi
     osStartThread(&gAudioThread);
 }
 
+#if VERSION >= VERSION_US
 void audio_stopThread(void) {
     if (gAudioThreadStarted) {
         osStopThread(&gAudioThread);
     }
 }
+#endif
 
 /* Audio thread: builds and submits an audio frame on every second retrace. */
 void audio_threadMain(void *arg) {
@@ -501,6 +503,7 @@ void audio_bankDecRef(BankRecord *record) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Drops a reference to a loaded bank and releases it when none are left. */
 void audio_bankRelease(BankRecord *record) {
     if (((u32)record & 1) == 0) {
@@ -510,6 +513,7 @@ void audio_bankRelease(BankRecord *record) {
         }
     }
 }
+#endif
 
 /* Takes a reference to a loaded bank. */
 void audio_bankAddRef(BankRecord *record) {
@@ -525,6 +529,7 @@ void audio_bankAddRef(BankRecord *record) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Restores the bank's owner slot and moves its record to the release list. */
 void audio_retireBank(BankRecord *record) {
     if ((u32)record & 1) {
@@ -547,6 +552,7 @@ void audio_retireBank(BankRecord *record) {
         }
     }
 }
+#endif
 
 /*
  * Bank fetch: returns the loaded bank for an owner slot, or NULL while it is not

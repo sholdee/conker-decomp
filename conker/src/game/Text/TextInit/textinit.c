@@ -9,7 +9,9 @@ u8 gAvailableTexts[9]; // bit set over the 0x43 text ids (text_initAvailable cle
 #include "conker/rom.h"
 #include "conker/text.h"
 #include "rombank.h"
+#include "version.h"
 
+#if VERSION >= VERSION_US
 void text_resetContextText(void) {
     gContextTextId = 0;
     gContextTextOpen = 0;
@@ -25,6 +27,7 @@ void text_resetContextText(void) {
     gContextSoundCount = 0;
     gContextSounds = 0;
 }
+#endif
 
 /* Builds gAvailableTexts: bit i is set when the data block (0x1A, gTextLanguage, i) has a non-zero size. */
 void text_initAvailable(void) {

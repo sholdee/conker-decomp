@@ -63,6 +63,7 @@ static s32 gDynamicSoundCount;            /* records in use in dynamicSounds */
 #include "conker/heap.h"
 #include "conker/sound.h"
 #include "conker/view.h"
+#include "version.h"
 
 // The variants of each effect (sound_pickEffectVariant), indexed [effect][variant].
 static const SoundVariant gEffectSoundVariants[20][5] = {
@@ -504,6 +505,7 @@ void sound_setVoiceSpatial(u16 handle, u16 volume, s16 cents, u8 mix, s32 arg4,
     sound_setVoiceParam(handle, 0x10, cents);
 }
 
+#if VERSION >= VERSION_US
 void sound_setVoicePanAt(u16 handle, s16 x, s16 y, s16 z) {
     s32 pan;
 
@@ -511,6 +513,7 @@ void sound_setVoicePanAt(u16 handle, s16 x, s16 y, s16 z) {
     sound_setVoiceParam(handle, 4, pan & 0x7F);
     sound_setVoiceParam(handle, 0x100, pan & 0x80);
 }
+#endif
 
 u16 sound_addDynamicSound(u16 sound, s16 x, s16 y, s16 z, s32 volume, u16 farDistance,
                   s16 nearDistance, SoundRecordCallback callback, void *owner, s32 key,
@@ -642,6 +645,7 @@ s32 sound_findByHandle(u16 handle, void *owner, s32 key) {
     return -1;
 }
 
+#if VERSION >= VERSION_US
 s32 sound_findByCallback(SoundRecordCallback callback, void *owner, s32 key) {
     s32 i;
 
@@ -655,6 +659,7 @@ s32 sound_findByCallback(SoundRecordCallback callback, void *owner, s32 key) {
     }
     return -1;
 }
+#endif
 void sound_setVolumeByCallback(SoundRecordCallback callback, void *owner, s32 key, s32 volume, s32 cents) {
     SoundRecord *record = dynamicSounds;
     s32 i;
@@ -879,6 +884,7 @@ void sound_stopActorSound1(Actor *obj) {
     obj->soundHandle1 = 0;
 }
 
+#if VERSION >= VERSION_US
 void sound_stopActorSounds(Actor *obj) {
     s32 index;
     SoundRecord *record;
@@ -911,6 +917,7 @@ void sound_stopActorSounds(Actor *obj) {
     obj->soundHandle1 = 0;
     obj->soundHandle2 = 0;
 }
+#endif
 
 // Starts `sound` on a free voice slot (reusing `handle`'s slot if it is still ours) and
 // returns the new handle, or 0. Handles are slot + 16 * n, so the low nibble is the slot.

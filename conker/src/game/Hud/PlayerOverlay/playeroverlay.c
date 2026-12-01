@@ -78,6 +78,7 @@ static u8 gHudDigitCols[4] = { 1, 8, 15, 21 };
 static u8 gHudDigitRows[3] = { 0, 8, 16 };
 
 
+#if VERSION >= VERSION_US
 /* Resets all bubbles to the idle state. */
 void hud_resetBubbles(void) {
     s32 i;
@@ -87,6 +88,7 @@ void hud_resetBubbles(void) {
     }
     gHudBubbleCooldown = 0;
 }
+#endif
 
 /* Per-frame update of the block stack, the bubbles and the water surface. */
 void hud_updateOverlay(void) {

@@ -359,10 +359,12 @@ void text_parseFormat(u8 *format, s32 *argumentWords) {
     gQueuedTextAnchor = NULL;
 }
 
+#if VERSION >= VERSION_US
 /** Set the scale of subsequently queued text. */
 void text_setScale(f32 scale) {
     gQueuedTextScale = scale;
 }
+#endif
 
 /** Attach the next queued text to an object, `yOffset` above its position. */
 void text_setAnchor(Actor *object, s32 yOffset) {

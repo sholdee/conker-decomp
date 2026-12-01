@@ -338,10 +338,12 @@ void save_validateSettings(void) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Returns the bitwise complement of value. */
 s32 save_invertBits(s32 value) {
     return ~value;
 }
+#endif
 
 /* ---- formerly game_20B050.c ---- */
 
@@ -3461,6 +3463,11 @@ void save_updateFrontEnd(void) {
     gDebugStatusCode = 0;
 }
 
+#if VERSION == VERSION_DEBUG
+void func_debug_151E7224(void) {
+}
+#endif
+
 /* Fades the screen in, or derives the fade from the state's pathProgress transition. */
 void save_updateFadeIn(void) {
     s32 fade;
@@ -4551,7 +4558,7 @@ void save_applySoundMode(void) {
 }
 
 /*
- * Applies the sound mode, then runs an anti-tamper check.
+ * Applies the sound mode, then runs an anti-tamper check (US and EU: debug has no check).
  * Anti-tamper check: sums the code from save_updatePauseMenu up to func_151DE7D4 (save_updatePauseMenu,
  * func_151DE6CC and save_updateStartupScene), expects 0xBFC924E3 (EU: 0xBB9FE01C);
  * on a mismatch it writes 0 over the first instruction of osSpTaskLoad (its stack-frame setup), which breaks
@@ -4561,11 +4568,14 @@ void save_applySoundMode(void) {
  * particle_spawnMoveHitBurst checksums this function.
  */
 void save_checkCodeTamper(void) {
+#if VERSION >= VERSION_US
     s32 *word;
     s32 *end;
     s32 sum;
+#endif
 
     save_applySoundMode();
+#if VERSION >= VERSION_US
     sum = 0;
     word = (s32 *)save_updatePauseMenu;
     end = (s32 *)func_151DE7D4;
@@ -4579,6 +4589,7 @@ void save_checkCodeTamper(void) {
 #endif
         *(s32 *)osSpTaskLoad = 0;
     }
+#endif
 }
 
 typedef struct {
