@@ -271,7 +271,49 @@ export interface QuadParticle extends ObjectHeader {
   squash: SquashData | null;
 }
 
-export type EffectObject = TimedEffect | SpriteParticle | QuadSprite | MotionTrail | QuadParticle;
+/**
+ * A model particle (types 0x19 and 0x48: particle_newModelParticle): particle model `model` (a bank 09 model, by
+ * gParticleModelIds) at its own position, rotation (degrees) and size. The fields from `radius` to `fadeRate` are the
+ * spawn template's (ParticleSpawn); the handler fields index the gModelParticle*Funcs tables.
+ */
+export interface ModelParticle extends ObjectHeader {
+  kind: 'model';
+  radius: number;
+  elasticity: number;
+  sizeXZ: number;
+  sizeY: number;
+  rot: Vec3;
+  scale: Vec3;
+  pos: Vec3;
+  vel: Vec3;
+  rotVel: Vec3;
+  gravity: number;
+  flags: number;
+  /** s16. */
+  lifetime: number;
+  /** gParticleModelIds index. */
+  model: number;
+  variant: number;
+  /** u8. */
+  alpha: number;
+  updateFn: number;
+  update2Fn: number;
+  floorHitFn: number;
+  destroyFn: number;
+  matrixFn: number;
+  drawFn: number;
+  lightMode: number;
+  fadeStart: number;
+  fadeRate: number;
+  /** |vel| at the spawn. */
+  speed: number;
+  /** ModelLink: light_pickLights's count and mask for the draw. */
+  maxLights: number;
+  lightMask: number;
+  floor: FloorHit;
+}
+
+export type EffectObject = TimedEffect | SpriteParticle | QuadSprite | MotionTrail | QuadParticle | ModelParticle;
 
 /** What the simulation needs of the scene. The cutscene playback answers from its actors and the level collision. */
 export interface ParticleHost {

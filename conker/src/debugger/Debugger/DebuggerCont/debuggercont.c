@@ -2,6 +2,7 @@
 
 #include "conker/debugger.h"
 #include "controller.h"
+#include "version.h"
 
 s32 debugger_contStartReadData(void)
 {
@@ -147,6 +148,28 @@ s32 debugger_siRawStartDma(s32 direction, void *dramAddr) {
 void func_16001A64(void) {
 }
 
+#if VERSION == VERSION_DEBUG
+extern void (*D_debug_1600AE00[])(void *addr, s32 y); /* debug: the struct dumpers, by type */
+extern char *D_debug_1600AE4C[];                      /* debug: the struct type names */
+
+/* Debug: dumps the struct at addr with the dumper of its type from text row y, under its type name if showName. */
+void func_debug_16003620(void *addr, s32 type, s32 y, s32 showName) {
+    if (((u32)addr & 3) || ((u32)addr < 0x80000000) || ((u32)addr > 0x80800000)) {
+        debugger_printText(0, "ERROR: struct addr is invalid!");
+        return;
+    }
+    if (showName) {
+        debugger_setTextColor(0, 0xFF, 0);
+        debugger_printText(12, D_debug_1600AE4C[type]);
+    }
+    gDebuggerFirstRow = 2;
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    D_debug_1600AE00[type](addr, y);
+    gDebuggerFirstRow = 0;
+}
+#endif
+
+#if VERSION >= VERSION_US
 s32 debugger_isBadFloat(f32 arg0) {
     s32 tmp = *(s32*) &arg0;
 
@@ -159,3 +182,12 @@ s32 debugger_isBadFloat(f32 arg0) {
     }
     return 0;
 }
+#else
+/* Debug: 1 unless addr is a word-aligned address in the first 8 MB of KSEG0 (func_debug_1600898C's heap walk). */
+s32 func_debug_16008954(u32 addr) {
+    if ((addr & 3) || (addr < 0x80000000) || (addr > 0x80800000)) {
+        return 1;
+    }
+    return 0;
+}
+#endif

@@ -50,7 +50,9 @@ import { readSections } from '../model/common.ts';
 import { gameTables } from '../model/runtime.ts';
 import { GameRandom } from '../../runtime/random.ts';
 import { addLevelCommands, levelChannel, levelCommandEvent, lowersBones, moveMouthForTicks, spawnLevel, type LevelState } from '../../runtime/jaw.ts';
-import { stageEffects, type StageEffect } from './effects.ts';
+import { effectParticleModels, stageEffects, type StageEffect } from './effects.ts';
+import { PARTICLE_MODEL_IDS } from '../../gen/particles.ts';
+import { bank09Id } from '../anim/instance.ts';
 
 /** One stretch of an actor's animation, from an animation event to the next one of its track. */
 export interface StageAnim {
@@ -301,6 +303,8 @@ export interface CutsceneStage {
    *  particle playback. */
   randomSeed?: string;
   cosTable?: number[];
+  /** The asset of each particle model (gParticleModelIds index -> bank 09 model of this ROM) that the effects spawn. */
+  particleModels?: Record<number, string>;
   /** Command 0x3B: gLetterbox points at the track's unk28 (percent) from `start` to `end`. */
   letterbox: { track: number; start: number; end: number }[];
   /** Asset ids the stage links (models, tables). */
@@ -995,6 +999,9 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
   });
 
   const actors = [...byId.values()].sort((a, b) => a.tracks[0] - b.tracks[0]);
+  const effects = stageEffects(file, timeline, (id) => byId.get(id)?.type);
+  const particleModels = particleModelAssets(ex, effects);
+  for (const [m, id] of Object.entries(particleModels ?? {})) if (!links.has(id)) links.set(id, `particle model ${m}`);
   return {
     level,
     levelName: LEVEL_ID[level],
@@ -1004,7 +1011,8 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
     world,
     actors,
     objects,
-    effects: stageEffects(file, timeline, (id) => byId.get(id)?.type),
+    effects,
+    ...(particleModels ? { particleModels } : {}),
     randomSeed: gameTables(ex).seed?.toString(16),
     cosTable: gameTables(ex).cosTable,
     letterbox: letterbox.sort((a, b) => a.start - b.start),
@@ -1036,4 +1044,17 @@ export function activePartSets(p: StageActor['partSets'], t: number, start: numb
     } else if (created.has(e.set)) (e.action === 2 ? seg6 : seg7).set(e.set, e.texture);
   }
   return { sets: [...created.keys()], created, seg6, seg7 };
+}
+
+/** The bank 09 asset of each particle model the effects spawn (particle_loadModel: gParticleModelIds, US ids, through
+ *  this ROM's bank 09 numbering). Undefined when the scene spawns none. */
+function particleModelAssets(ex: Explorer, effects: StageEffect[]): Record<number, string> | undefined {
+  const out: Record<number, string> = {};
+  for (const e of effects)
+    for (const m of effectParticleModels(e)) {
+      const id = bank09Id(ex, PARTICLE_MODEL_IDS[m]);
+      const asset = id === undefined ? undefined : ex.retailId([9, id]);
+      if (asset) out[m] = asset;
+    }
+  return Object.keys(out).length ? out : undefined;
 }

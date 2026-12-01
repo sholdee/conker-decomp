@@ -34,6 +34,42 @@ typedef struct {
 extern s16 _getVol(s16 ivol, s32 samples, s16 ratem, u16 ratel);
 
 /* Starts the stream of `size` bytes at ROM address `romAddr` (state 5). The first call loads the decoder's tables. */
+#if VERSION == VERSION_DEBUG
+/* Debug loads only the Huffman tree roots and the pow43 buffer, and only when the heap has room for them. */
+void mp3_playStream(s32 romAddr, s32 size) {
+    void *roots;
+    void *pow43;
+
+    if (gStreamVoice.read == 0) {
+        return;
+    }
+    if (gMp3HuffTreeRoots == 0) {
+        if (gHeapLargestFreeSize < 0x11170) {
+            return;
+        }
+        roots = rom_loadPath(0, 2, 0x17, 4);
+        if (roots == 0) {
+            return;
+        }
+        heap_setTag(roots, 0xFF);
+        pow43 = allocate_memory(0x8000, 0xFF, 2, 1);
+        if (pow43 == 0) {
+            heap_free(roots);
+            return;
+        }
+        gMp3HuffTreeRoots = roots;
+        gMp3Pow43Buffer = pow43;
+        mp3_initTables();
+    }
+    gStreamVoice.romAddr = romAddr;
+    gStreamVoice.streamSize = size;
+    gStreamVoice.streamPos = 0;
+    gStreamVoice.rampLength = 0;
+    gStreamVoice.waitFrames = 5;
+    mp3_prefetchStream();
+    gStreamVoice.playState = 4;
+}
+#else
 void mp3_playStream(s32 romAddr, s32 size) {
     if (gStreamVoice.read == 0) {
         return;
@@ -82,6 +118,7 @@ void mp3_playStream(s32 romAddr, s32 size) {
     gStreamVoice.waitFrames = 5;
     gStreamVoice.playState = 5;
 }
+#endif
 
 /* State 3: mp3_pullFrame shuts the stream down. */
 void mp3_stop(void) {
@@ -213,6 +250,9 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
     s32 len;
     s32 dmemL = 0x4E0;
     s32 dmemR = 0x650;
+#if VERSION == VERSION_DEBUG
+    s16 *tone = D_debug_800C17F0;
+#endif
 
     /* the pan slews towards gStreamVoice.targetPan two units at a time */
     if (gStreamVoice.pan != gStreamVoice.targetPan) {
@@ -226,16 +266,24 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
         }
     }
 
+#if VERSION == VERSION_DEBUG
+    if (gStreamVoice.playState == 4) {
+#else
     if (gStreamVoice.playState == 5) {
+#endif
         mp3_prefetchStream();
         if (gStreamVoice.waitFrames == 0) {
             gStreamVoice.decoder = mp3_open(0, gStreamVoice.read, gStreamVoice.streamSize);
             if (gStreamVoice.decoder == 0) {
+#if VERSION == VERSION_DEBUG
+                gStreamVoice.playState = 0;
+#else
                 gStreamVoice.streamPos = 0;
                 gStreamVoice.rampLength = 0;
                 gStreamVoice.waitFrames = 5;
                 mp3_prefetchStream();
                 gStreamVoice.playState = 5;
+#endif
                 return 0;
             } else {
                 gStreamVoice.playState = 1;
@@ -254,7 +302,11 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
         }
     }
 
+#if VERSION == VERSION_DEBUG
+    if (gStreamVoice.playState == 5) {
+#else
     if (gStreamVoice.playState == 7) {
+#endif
         mp3_prefetchStream();
         if (gStreamVoice.waitFrames == 0) {
             gStreamVoice.playState = 1;
@@ -306,6 +358,16 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
         }
         /* leftovers from the previous block, if any */
         if (buf != NULL) {
+#if VERSION == VERSION_DEBUG
+            /* debug can play the tone buffer in place of the stream */
+            if (gStreamVoice.unk9A != 0) {
+                {
+                    Acmd *_a = (*cmdList)++;
+                    _a->words.w0 = 0x04000000 | (((len + len) & 0xFFF) << 12) | (dmemL & 0xFFF);
+                    _a->words.w1 = osVirtualToPhysical(tone);
+                }
+            } else {
+#endif
             {
                 Acmd *_a = (*cmdList)++;
                 _a->words.w0 = 0x04000000 | (((len + len) & 0xFFF) << 12) | (dmemL & 0xFFF);
@@ -319,12 +381,27 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                     _a->words.w1 = osVirtualToPhysical(buf);
                 }
             }
+#if VERSION == VERSION_DEBUG
+            }
+#endif
             dmemL += len + len;
             dmemR += len + len;
+#if VERSION == VERSION_DEBUG
+            tone += len;
+#endif
             nSamples = nSamples - len;
         }
         if ((nSamples > 0) && (gStreamVoice.pcm != 0)) {
             buf = gStreamVoice.pcmPos * 2 + gStreamVoice.pcm;
+#if VERSION == VERSION_DEBUG
+            if (gStreamVoice.unk9A != 0) {
+                {
+                    Acmd *_a = (*cmdList)++;
+                    _a->words.w0 = 0x04000000 | (((nSamples + nSamples) & 0xFFF) << 12) | (dmemL & 0xFFF);
+                    _a->words.w1 = osVirtualToPhysical(tone);
+                }
+            } else {
+#endif
             {
                 Acmd *_a = (*cmdList)++;
                 _a->words.w0 = 0x04000000 | (((nSamples + nSamples) & 0xFFF) << 12) | (dmemL & 0xFFF);
@@ -338,6 +415,9 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                     _a->words.w1 = osVirtualToPhysical(buf);
                 }
             }
+#if VERSION == VERSION_DEBUG
+            }
+#endif
             gStreamVoice.pcmPos = gStreamVoice.pcmPos + nSamples;
         }
         mp3_updateVolumeRamp(&gStreamVoice);
@@ -421,6 +501,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
             }
 #endif
         }
+#if VERSION >= VERSION_US /* debug frees the tables in func_debug_151F5C9C */
     } else if ((gStreamVoice.playState == 3) && (level != 0x35)) {
         if (gMp3TablesLoaded != 0) {
             heap_free(gMp3HuffTreeRoots);
@@ -434,6 +515,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
         }
         gStreamVoice.playState = 0;
         return 0;
+#endif
     } else {
         return 0;
     }
@@ -539,3 +621,19 @@ void mp3_prefetchStream(void) {
     dma(gStreamVoice.romAddr + gStreamVoice.streamPos, 0x400, 0);
 #endif
 }
+
+#if VERSION == VERSION_DEBUG
+/* Frees the decoder's tables once the stream has stopped (init/Audio/Tune/tune.c: music_update). */
+void func_debug_151F5C9C(void) {
+    if (gStreamVoice.playState == 3) {
+        if (gMp3HuffTreeRoots != NULL) {
+            heap_free(gMp3HuffTreeRoots);
+            gMp3HuffTreeRoots = NULL;
+        }
+        if (gMp3Pow43Buffer != NULL) {
+            heap_free(gMp3Pow43Buffer);
+            gMp3Pow43Buffer = NULL;
+        }
+    }
+}
+#endif

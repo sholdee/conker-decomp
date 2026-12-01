@@ -12,6 +12,7 @@
 // src: src/game/Effects/Trail/MotionTrail/motiontrail.c (gMotionTrailHitFns, gMotionTrailHitKind3Fns)
 // src: src/game/Particle/QuadParticle/quadparticle.c (particle_updateQuadParticle, gQuadParticleUpdate2Funcs,
 //      particle_sortDrawList: types 0x1C, 0x49, 0x56)
+// src: src/game/Particle/ModelParticle/modelparticle.c:particle_updateModelParticle (types 0x19, 0x48)
 
 import { GameRandom, randomFloat } from '../random.ts';
 import type { DustData, DustEmitterData, EffectObject, MotionTrail, ParticleHost, QuadParticle, SpriteParticle, SteamData, TimedEffect, UnportedSpawn, Vec3 } from './objects.ts';
@@ -22,6 +23,7 @@ import { landDust, pulseDust, updateDustEmitter } from './dust.ts';
 import { sortQuadParticles, updateQuadParticle, updateQuadSprite } from './quad.ts';
 import { SQUASH, splashBurst, updateSquash } from './splash.ts';
 import { updateEffectObj } from './trail.ts';
+import { updateModelParticle } from './model.ts';
 
 /** OBJ_TYPE_COUNT in US and EU: effect_updateObjects walks types 0 to 100. */
 export const OBJECT_TYPES = 101;
@@ -182,6 +184,9 @@ export class ParticleWorld {
         return;
       case 'quadParticle':
         if (updateQuadParticle(this, o, (q) => this.quadParticleUpdate2(q))) this.destroy(o);
+        return;
+      case 'model':
+        if (updateModelParticle(this, o)) this.destroy(o);
         return;
     }
   }

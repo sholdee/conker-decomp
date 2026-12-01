@@ -50,7 +50,7 @@ const SWARM_HEADER = 0x20;
 const IDENTITY: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
 /** Effect models are drawn without the actor lighting setup: vertex colours. */
-const EFFECT_STATE: DlInitialState = {
+export const EFFECT_STATE: DlInitialState = {
   ...ACTOR_STATE,
   otherModeH: RENDER_MODE_TABLES.gEffectOpaRenderModes[0][0],
   otherModeL: RENDER_MODE_TABLES.gEffectOpaRenderModes[0][1],

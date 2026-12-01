@@ -26,6 +26,7 @@ import { collapseHiddenBones, resolveParts, type ResolvedParts } from '../../run
 import { PartLoader, PartRig } from '../../render/parts.ts';
 import { PART_SETS_ASSET, type PartSetsValue } from '../partsets/index.ts';
 import { ParticleLayer } from '../../render/particles3d.ts';
+import { ModelParticleLayer } from '../../render/modelparticles3d.ts';
 import { EFFECT_TEXTURES_ASSET, type EffectTexturesValue } from '../effecttextures/index.ts';
 import { CutsceneParticles, PORTED_SPAWNS } from './particles.ts';
 import type { ParticleWorld } from '../../runtime/particles/world.ts';
@@ -227,6 +228,8 @@ export class CutsceneStage3D {
   /** The particle playback (formats/cutscene/particles.ts) and its layer, when the scene spawns a ported effect. */
   private particles: CutsceneParticles | null = null;
   private particleLayer: ParticleLayer | null = null;
+  /** The model particles' layer (render/modelparticles3d.ts), when the effects spawn particle models. */
+  private modelLayer: ModelParticleLayer | null = null;
   private particleWorld: ParticleWorld | null = null;
   /** Spawn calls the particle playback does not port, by function (for the problems list). */
   unportedEffects: { fn: string; count: number }[] = [];
@@ -389,6 +392,20 @@ export class CutsceneStage3D {
           }
         },
       });
+    }
+    if (st.particleModels) {
+      // particle_loadModel: the bank 09 models of the particle models the effects spawn.
+      const models = new Map<number, DecodedModel>();
+      for (const [m, id] of Object.entries(st.particleModels))
+        jobs.push({
+          what: id,
+          run: async () => {
+            const d = await decodeModel(id);
+            if (d) models.set(Number(m), d);
+          },
+        });
+      this.modelLayer = new ModelParticleLayer(models);
+      this.scene.add(this.modelLayer.root);
     }
     for (const id of clipIds) {
       jobs.push({
@@ -653,6 +670,8 @@ export class CutsceneStage3D {
       this.scene.background = this.background;
     }
     if (this.particleLayer && this.particleWorld) this.particleLayer.update(this.particleWorld, this.camera, this.litColour);
+    // particle_drawModelParticle lights a lit particle with math_emitPointLights at its position: the level's actor pick.
+    if (this.modelLayer && this.particleWorld) this.modelLayer.update(this.particleWorld, (pos, n) => this.backdrop?.actorLights?.(pos, n));
     r.render(this.scene, this.camera);
   }
 
@@ -701,6 +720,7 @@ export class CutsceneStage3D {
     for (const o of this.objects.values()) o.dispose();
     for (const p of this.parts.values()) p.rig.dispose();
     this.particleLayer?.dispose();
+    this.modelLayer?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();

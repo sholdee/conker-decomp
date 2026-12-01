@@ -726,6 +726,24 @@ not list those.
   set 3 (water), `blood_spray` throws kind sprites instead (`particle_spawnKindSprite`). The playback has no set 3, so
   it always takes the first branch. The C skips an actor that is culled in every view (`cullMask & 0xF`): the playback
   takes the actor as drawn.
+- `model.ts`: the model particles (types 0x19 and 0x48, `particle_newModelParticle`). Each one draws a particle model,
+  `gParticleModelIds[model]` (233 bank 09 models in US numbering, copied by `scripts/gen.ts`), at its own position,
+  rotation (degrees) and size. `particle_updateModelParticle` runs the update function, then counts `lifetime` down by
+  `gFrameTicks` (flag 0x80, dead below 0), then fades the alpha to `lifetime * fadeRate` below `fadeStart` (flag
+  0x2000), then tests the world bounds (unless flag 0x80000). The ported update function is `particle_moveBallistic`
+  (8: y moves by `vel.y * dt + gravity * dt * dt / 2`, then `vel.y` and the rotations change). The other update
+  functions, the second update functions and the destroy functions are counted, not run. `particle_newModelParticle`
+  makes nothing while more than 300 model particles are live (`gModelParticleCount`). The C also fails when the model
+  does not load: the playback takes every model as loaded.
+  `particle_spawnDebrisBurst` (`burstconfigs.c`, US: with the flag argument) throws `countBase + random % (countRange + 1)`
+  pieces. Each piece has a random yaw and pitch, starts `radius` out along that direction and moves that way at a random
+  speed. It also has a random rotation, spin about x and z, gravity, lifetime, and a random entry of the variant tables
+  (model and size). The pieces are ballistic, lit (flag 0x800, three point lights) and fade over their last 12 ticks by
+  21 a tick (flags 0x29E8). The random numbers: the count, then for each piece the yaw, the pitch, the three rotations,
+  the speed, the two spins, the gravity, the lifetime, the variant and the size.
+  `cutscene_spawnDebrisBurst` (`eventeffects.c`) gives it 10 to 17 pieces of one model, pitched up by 29 to 53 binary
+  degrees at a speed of 10 to 18, gravity -1.324 to -0.58, 50 to 70 ticks, size 0.6 to 1.4 times the scale, and a spin
+  of up to 26.2 degrees a tick. The pieces do not test the floor: they fall through it until their lifetime ends.
 - `kinds.ts`: the textures of each effect kind (`gKindParticleTexturePickers`, `gKindSplatTexturePickers`).
 - Numbers: the f32 steps use `Math.fround`, the u8 and s16 fields wrap as in the C, and the random numbers
   come from the port of `math_random` and `math_randomFloat` (`viewer/src/runtime/random.ts`). The arguments
@@ -740,11 +758,15 @@ The effect events are part of `cutscene_dispatchEvents`. `effect_updateObjects` 
 frame, jaw included (`playback.ts:actorPose`), and the floor of that frame. A seek back starts from a copy
 that the playback keeps every 30 frames. Ported spawns: the dust emitter (command 0x47 for 0x32 ticks in list
 0, command 0x65 sub-command 20 for its span in list 1), `particle_throwSplashes` (command 0x24: `unk4`
-splashes, 10 for 0, of kind `unk5`, 0 from 13 on; command 0x3A: kind 6; list 0) and `blood_sprayFromBone`
-(command 0x10: type `unk4`, 0 from 0x1B on; list 0). The blood spray reads the actor's bone matrices when the event
-runs, before `actor_updateObjects`: `ob_matrix_ptr` still points at the matrices of the frame before, in the bone pool
-of the other draw buffer (`gBonePools[gDrawBufferIndex]`, `objectupdate.c`). The playback takes the matrices of the
-frame before. (The dust emitter reads them in `effect_updateObjects`, after they are rebuilt.) Its position is the `pos` of
+splashes, 10 for 0, of kind `unk5`, 0 from 13 on; command 0x3A: kind 6; list 0), `blood_sprayFromBone`
+(command 0x10: type `unk4`, 0 from 0x1B on; list 0) and `cutscene_spawnDebrisBurst` (command 0x5F case 14, list 1:
+particle model `unk5`, 0 from 0xE9 on, and the scale `unk6 * 0.01`, 1 for 0. `unk5` is an s8: a negative value is 0xE9
+or more as a u16). The stage lists the bank 09 asset of each particle model that its effects spawn
+(`CutsceneStage.particleModels`, also in its links), and the playback loads them. The blood spray reads the actor's
+bone matrices when the event runs, before `actor_updateObjects`: `ob_matrix_ptr` still points at the matrices of the
+frame before, in the bone pool of the other draw buffer (`gBonePools[gDrawBufferIndex]`, `objectupdate.c`). The
+playback takes the matrices of the frame before. (The dust emitter reads them in `effect_updateObjects`, after they
+are rebuilt.) The position of the splashes and the debris is the `pos` of
 `cutscene_dispatchEvent`. For an object track that is the actor's position, which `cutscene_applyTracks` sets
 after the events: the playback takes the actor's position of the frame before. For another track it is the
 track's state, which `cutscene_evalTracks` works out before the events (`cutscene_dispatchEvents(0, 0)`).
@@ -812,6 +834,19 @@ trails (`trail_drawMotionTrail`).
   at the vertex. The lights are picked where the object is (`math_emitPointLights`: the sprite's position, the
   trail's oldest point), at most 3 for a mark and 2 for a splash. The stage takes the lights that the level picks
   for an actor there.
+
+- A model particle (`render/modelparticles3d.ts`) is its particle model's asset built as a three.js scene, placed by
+  the matrix of its matrix function: `particle_buildUniformMatrix` (2: `math_mtxRotScaleXZ`, the rotation
+  `math_mtxRotateRPYF` of `rot`, rows 0 and 2 times `sizeXZ` and row 1 times `sizeY`, at `pos`). The other matrix
+  functions are not ported: such a particle is not drawn. `particle_drawModelParticle` binds `gEffectXluRenderModes` to
+  segment 8 below alpha 255, else `gEffectOpaRenderModes`. It sets the env colour to (0, 0, 0, alpha), and before the
+  display list it sets G_ZBUFFER, G_SHADE, G_SHADING_SMOOTH, G_LIGHTING with flag 0x800 and 0x400000 with flag
+  0x1000. It clears the culling, G_FOG and the texture generation. The asset decoder ran the display list from the
+  effect state (`formats/modelasset`, `EFFECT_STATE`). So a material bit that still has the decoder's start value takes
+  the draw's value, and a bit that the display list changed stays as the list sets it. A lit particle takes the
+  lights that the level picks for an actor at its position (`math_emitPointLights` picks at the particle). The
+  drawFn texture binds (`gModelParticleDrawFuncs`) are not ported: no ported spawn uses them. The model particles are
+  type 0x19, in group 0. The viewer draws them with the other effects, after the actors.
 
 The playback panel lists the effect spawns of the scene by C function and says which ones it draws.
 
