@@ -907,12 +907,10 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
             texture_releaseId(gSkyTextureSets[gLevelHeader->skyTextureSet][2] + i);
         }
 #else
-        {
-            s32 i;
+        s32 i;
 
-            for (i = 0; i < 0x168; i++) {
-                texture_releaseId(gSkyTextureSets[gLevelHeader->skyTextureSet][0] + i);
-            }
+        for (i = 0; i < 0x168; i++) {
+            texture_releaseId(gSkyTextureSets[gLevelHeader->skyTextureSet][0] + i);
         }
 #endif
     }
