@@ -29,7 +29,6 @@ game/Actor/MountControl/mountcontrol
 game/Attach/FlashingLight/flashinglight
 game/Audio/Mp3Player/mp3player
 game/Audio/Mp3Voice/mp3voice
-game/Camera/CameraCommands/cameracommands
 game/Camera/CameraMessages/cameramessages
 game/Camera/DistanceReset/distancereset
 game/Camera/HeightEasing/heighteasing
@@ -39,7 +38,6 @@ game/Camera/LevelHookDinoArena/levelhookdinoarena
 game/Camera/LevelHookHarbour/levelhookharbour
 game/Camera/LevelHookHorrorIntro/levelhookhorrorintro
 game/Camera/LevelHookTankFactory/levelhooktankfactory
-game/Camera/OrbitEye/orbiteye
 game/Camera/SegmentProgress/segmentprogress
 game/Camera/SpeedDistance/speeddistance
 game/Camera/TiltPresets/tiltpresets
@@ -780,12 +778,14 @@ game/Beam/WavyBeam/wavybeam:.data
 game/Bone/BoneChain/bonechain:.data
 game/Boot/GameMain/gamemain:.data
 game/Camera/AimCamera/aimcamera:.data
+game/Camera/CameraCommands/cameracommands:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Camera/CameraPoses/cameraposes:.data
 game/Camera/CameraViews/cameraviews:.data
 game/Camera/CameraWobble/camerawobble:.data
 game/Camera/LevelCamSetup/levelcamsetup:.data
 game/Camera/LevelHookBankEntrance/levelhookbankentrance:.data
+game/Camera/OrbitEye/orbiteye:.data
 game/Camera/ViewMatrix/viewmatrix:.data
 game/Camera/camera_camera:.data
 game/Collision/ActorWalls/actorwalls:.data
