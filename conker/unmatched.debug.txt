@@ -520,11 +520,9 @@ game/Level/LevelSetupBarnInside/levelsetupbarninside:func_debug_1500EA10
 game/Level/LevelSetupDinoArena/levelsetupdinoarena:level_initBounceRecords
 game/Level/LevelSetupFrontEnd/levelsetupfrontend:level_setupFrontEnd
 game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
-game/Level/LevelSetupThroneRoom/levelsetupthroneroom:level_setupThroneRoom
 game/Level/SpawnTable/spawntable:level_loadSpawnTable
 game/Level/ZoneSpawn/zonespawn:level_spawnAreaParticlesZone
 game/Level/ZoneSpawn/zonespawn:level_spawnFlackZone
-game/Level/ZoneSpawn/zonespawn:level_spawnPointGlowZone
 game/Level/ZoneSpawn/zonespawn:level_spawnZoneBeam
 game/Lighting/AmbientZone/ambientzone:func_1515F2B8
 game/Lighting/AmbientZone/ambientzone:func_1515FB94
@@ -561,7 +559,6 @@ game/Particle/ActorEmitter/actoremitter:particle_startActorEmitter
 game/Particle/ActorEmitter/actoremitter:particle_updateActorEmitter
 game/Particle/AnchorEmitter/anchoremitter:particle_destroyAnchorEmitter
 game/Particle/AnchorEmitter/anchoremitter:particle_emitAtRandomAnchor
-game/Particle/AnchorEmitter/anchoremitter:particle_newAnchorEmitter
 game/Particle/AnchorEmitter/anchoremitter:particle_onActorEmitterMsg
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2A0
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2B0
@@ -933,7 +930,6 @@ game/Level/LevelSetupBarnInside/levelsetupbarninside:.data
 game/Level/LevelSetupDinoArena/levelsetupdinoarena:.data
 game/Level/LevelSetupFrontEnd/levelsetupfrontend:.data
 game/Level/LevelSetupReset/levelsetupreset:.data
-game/Level/LevelSetupThroneRoom/levelsetupthroneroom:.data
 game/Level/ObjectTables/objecttables:.data
 game/Level/SpawnTable/spawntable:.data
 game/Level/ZoneSpawn/zonespawn:.data
