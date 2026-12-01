@@ -523,6 +523,7 @@ void debug_dumpDlRange(Gfx *start, Gfx *from, Gfx *to) {
                 if (inRange) {
                 }
                 segment = (w1 >> 24) & 0xF;
+#if VERSION >= VERSION_US /* US skips a display list in a segment that it has not seen set */
                 if (gDlCheckSegments[segment] != -1) {
                     w1 &= 0xFFFFFF;
                     w1 += gDlCheckSegments[segment];
@@ -531,6 +532,11 @@ void debug_dumpDlRange(Gfx *start, Gfx *from, Gfx *to) {
                     gfx++;
                     depth--;
                 }
+#else
+                w1 &= 0xFFFFFF;
+                w1 += gDlCheckSegments[segment];
+                gfx = (Gfx *)(w1 | 0x80000000);
+#endif
                 break;
             case G_MOVEWORD:
                 w0 = gfx->words.w0;

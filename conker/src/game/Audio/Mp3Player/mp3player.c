@@ -85,13 +85,18 @@ void mp3_playStream(s32 romAddr, s32 size) {
 
 /* State 3: mp3_pullFrame shuts the stream down. */
 void mp3_stop(void) {
+#if VERSION >= VERSION_US /* debug does not mask interrupts in these functions */
     u32 mask = osSetIntMask(1);
+#endif
     gStreamVoice.playState = 3;
+#if VERSION >= VERSION_US
     osSetIntMask(mask);
+#endif
 }
 
 /* Pauses: a stream that is still opening (5) waits in state 6, any other goes to state 2. */
 void mp3_pause(void) {
+#if VERSION >= VERSION_US
     u32 mask = osSetIntMask(1);
     if (gStreamVoice.playState == 5) {
         gStreamVoice.playState = 6;
@@ -99,10 +104,14 @@ void mp3_pause(void) {
         gStreamVoice.playState = 2;
     }
     osSetIntMask(mask);
+#else
+    gStreamVoice.playState = 2;
+#endif
 }
 
 /* Ends a pause: state 2 restarts (7), state 6 opens again (5). */
 void mp3_resume(void) {
+#if VERSION >= VERSION_US
     u32 mask = osSetIntMask(1);
     if (gStreamVoice.playState == 2) {
         gStreamVoice.waitFrames = 5;
@@ -112,10 +121,15 @@ void mp3_resume(void) {
         gStreamVoice.playState = 5;
     }
     osSetIntMask(mask);
+#else
+    gStreamVoice.waitFrames = 5;
+    gStreamVoice.playState = 5;
+#endif
 }
 
 /* The state while a stream is open, running or paused (1, 2, 5, 6 or 7); 0 otherwise. */
 s32 mp3_getPlayState(void) {
+#if VERSION >= VERSION_US
     s32 ret = 0;
     u32 mask = osSetIntMask(1);
 
@@ -124,12 +138,21 @@ s32 mp3_getPlayState(void) {
     }
     osSetIntMask(mask);
     return ret;
+#else
+    if ((gStreamVoice.playState == 1) || (gStreamVoice.playState == 4) || (gStreamVoice.playState == 5) || (gStreamVoice.playState == 2)) {
+        return gStreamVoice.playState;
+    } else {
+        return 0;
+    }
+#endif
 }
 
 /* The target volume (0..0x7FFF) and the length of the ramp to it; a ramp down to 0 stops the stream
  * (mp3_updateVolumeRamp). */
 void mp3_setVolume(s32 arg0, s32 arg1) {
+#if VERSION >= VERSION_US
     u32 mask = osSetIntMask(1);
+#endif
     if (arg0 < 0) {
         gStreamVoice.targetVolume = 0;
     } else if (arg0 >= 0x8000) {
@@ -138,7 +161,9 @@ void mp3_setVolume(s32 arg0, s32 arg1) {
         gStreamVoice.targetVolume = arg0;
     }
     gStreamVoice.rampLength = arg1;
+#if VERSION >= VERSION_US
     osSetIntMask(mask);
+#endif
 }
 
 /* The target pan (0..127); with arg1 the current pan follows at once. */
@@ -155,6 +180,12 @@ void mp3_setPan(s32 arg0, s32 arg1) {
         gStreamVoice.pan =  gStreamVoice.targetPan;
     }
 }
+
+#if VERSION == VERSION_DEBUG
+void func_debug_151F4CE4(s32 arg0) {
+    gStreamVoice.unk9A = arg0;
+}
+#endif
 
 /* The gain and the cutoff of the stream's low-pass (0, 0 is off). */
 void mp3_setLowPass(s32 arg0, s32 arg1) {
@@ -480,11 +511,15 @@ s32 mp3_readStream(s32 arg0, void *dst, s32 len, s32 offset) {
         len = gStreamVoice.streamSize - gStreamVoice.streamPos;
     }
     dma  = ((StreamSynth *) n_syn)->dmaNew(&addr);
+#if VERSION >= VERSION_US
     addr = dma(gStreamVoice.romAddr + gStreamVoice.streamPos, len, 0);
     if (addr == 0) {
         return 0;
     }
     addr += 0x80000000;
+#else
+    addr = dma(gStreamVoice.romAddr + gStreamVoice.streamPos, len, 0) + 0x80000000;
+#endif
     osInvalDCache((void *) addr, len);
     bcopy((void *) addr, dst, len);
     gStreamVoice.streamPos += len;
@@ -498,5 +533,9 @@ void mp3_prefetchStream(void) {
     ALDMAproc dma;
 
     dma = ((StreamSynth *) n_syn)->dmaNew(&addr);
+#if VERSION >= VERSION_US
     dma(gStreamVoice.romAddr + gStreamVoice.streamPos, 0x810, 0);
+#else
+    dma(gStreamVoice.romAddr + gStreamVoice.streamPos, 0x400, 0);
+#endif
 }
