@@ -161,15 +161,74 @@ class File(unittest.TestCase):
         self.assertNotIn("\\t", raw)        # an asm row has a tab between mnemonic and operands
         self.assertNotRegex(raw, r"\(sp\)|%hi|%lo|0x[0-9a-fA-F]{6,}")
 
-    def test_check_entry_refuses_rows_and_files(self):
-        ok = dict(function="f", outcome="match", tokens={"stack:shift": 2}, rules=["decl-order.move"], where=["permuter-results/a/f"])
-        self.assertEqual(index.check_entry(dict(ok)), ok)
-        for bad in (dict(ok, tokens={"lw\tt6,0x20(sp)": 1}), dict(ok, tokens={"sw ra,20(sp)": 1}), dict(ok, tokens={}),
-                    dict(ok, tokens={"stack:shift": 0}), dict(ok, outcome="solved"), dict(ok, rules=["decl order"]),
-                    dict(ok, where=["/home/x/permuter-results/a/f"]), dict(ok, where=["permuter-results/a/f/base.c"]),
-                    dict(ok, where=["../x"]), dict(ok, note="x" * 200), dict(ok, asm="lw t6"), dict(ok, function="")):
-            with self.assertRaises(ValueError, msg=json.dumps(bad)):
-                index.check_entry(bad)
+    OK = dict(function="f", version="debug", outcome="match", tokens={"stack:shift": 2, "reg:v>a": 1}, symptoms=["stack"],
+              rules=["decl-order.move"], note="landed by the wave; a per-version declaration order",
+              where=["permuter-results/game/A/a/f", "idiom/runs/f"])
+
+    def refused(self, **change):
+        with self.assertRaises(ValueError, msg=json.dumps(change)):
+            index.check_entry(dict(self.OK, **change))
+
+    def test_check_entry_takes_a_good_entry(self):
+        self.assertEqual(index.check_entry(dict(self.OK)), self.OK)
+        self.assertEqual(index.check_entry(dict(function="g", outcome="open", tokens={"same-length": 1}))["function"], "g")
+        for v in ("us", "eu", "debug"):
+            index.check_entry(dict(self.OK, version=v))
+
+    def test_the_four_entries_of_the_review(self):
+        """The entries that the first check let through (review of #205)."""
+        self.refused(note="lui at,0x8010 ; jal func_80012345")            # asm in the note
+        self.refused(tokens={"rom:3c0e8010a5c01234": 1})                  # bytes as a token
+        self.refused(symptoms=["the target has lw t6,0x20(sp) here"])     # free text as a symptom
+        self.refused(where=["permuter-results/game/A/a/f/notes.txt"])     # a file, not a folder
+        self.refused(version="the October 2000 build, bytes 3c0e8010")    # any text as a version
+
+    def test_tokens_are_an_allowlist(self):
+        for t in ("lw\tt6,0x20(sp)", "sw ra,20(sp)", "rom:3c0e", "bytes:deadbeef", "stack:shift:0x20", "reg:t6", "reg:v>x",
+                  "tgt+lw", "note:anything", "frame:+123456", "src:actor_selectLod", "stack@sp", "x", ""):
+            self.refused(tokens={t: 1})
+        for n in (0, -1, 1.5, True, "2", None, 10 ** 9):
+            self.refused(tokens={"stack:shift": n})
+        self.refused(tokens={})
+        self.refused(tokens=["stack:shift"])
+        # every form that signature() gives is on the list
+        for t in ("frame:differs", "frame:-16", "stack:+4", "stack@fp", "stack@addr", "reg:s", "reg:zero>t", "reg:before-call",
+                  "reg@branch-likely", "imm@const", "row@other", "reorder@store", "tgt+branch-likely", "build+reload",
+                  "moved@spill", "tgt:likely-delay@load", "build:likely-delay@nop", "tgt:latch", "tgt:latch-likely",
+                  "only:order", "same-length", "size:large", "src:addr-of-local"):
+            index.check_entry(dict(self.OK, tokens={t: 3}))
+
+    def test_fields_are_checked_against_lists(self):
+        self.refused(outcome="solved")
+        self.refused(version="ects")                    # no targets are made for it
+        self.refused(symptoms=["stack", "speed"])
+        self.refused(symptoms="stack")
+        self.refused(rules=["decl order"])
+        self.refused(rules=["decl-order.no-such-rule"])  # a rule id must exist
+        self.refused(function="")
+        self.refused(function="f; rm")
+        self.refused(asm="lw t6")                        # no other key
+        self.refused(bytes=[60, 14])
+
+    def test_where_is_folders_under_two_roots(self):
+        for w in ("/home/x/permuter-results/a/f", "~/conker-ws/permuter-results/a/f", "permuter-results/../x",
+                  "permuter-results/a/f/base.c", "permuter-results/a/f/target.s", "permuter-results/a/f/notes.md",
+                  "permuter-results/a/f/output-0-1/source.c", "permuter-results", "ws-other/runs/f", "conker/asm/debug/x",
+                  "idiom/runs/f/summary.json", "permuter-results/a b/f", ""):
+            self.refused(where=[w])
+        self.refused(where="permuter-results/a/f")
+
+    def test_a_note_is_plain_words(self):
+        for note in ("lui at,0x8010 ; jal func_80012345", "the target loads 0x24(sp) first", "bytes 3c0e8010a5c01234",
+                     "v0 and a3 are swapped", "$f12 holds it", "reads D_800A6495 twice", "see func_1502C410", "beqzl then nop",
+                     "%lo(gSettings) differs", "addiu sp,sp,-0x50", "the word at 8002ac64", "a\ttab", "two\nlines", "x" * 161,
+                     "non-ascii \u00e9"):
+            self.refused(note=note)
+        self.refused(note=None)
+        for note in ("", "gated in the pilot; US keeps node = node->next under #if", "landed with a pad; no used local gives the two slots",
+                     "an s32 flag and a named index local", "the form changes the vertex reloads of a later function of the file",
+                     "only a statement written twice matched", "one form for every version (2026-12-01)"):
+            index.check_entry(dict(self.OK, note=note))
 
 
 if __name__ == "__main__":

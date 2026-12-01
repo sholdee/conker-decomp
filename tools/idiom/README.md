@@ -148,9 +148,13 @@ python3 tools/idiom/index.py eval                 # leave-one-out on the cases t
 - **Ranking.** BM25 over the token counts, computed in `index.py`. There is no service and no package.
 - **Entries.** Two JSON-lines files hold the cases. `tools/idiom/precedents.jsonl` is committed: the 51 cases of
   the pilot. `$CONKER_WS/idiom/precedents.jsonl` is yours: `add` writes it, and a case there replaces the committed
-  case of the same function. An entry holds tokens with counts, an outcome, rule ids, one short note and folder
-  names relative to `$CONKER_WS`. It holds no ROM bytes, no asm rows and no text from a notes file. The folders hold
-  those, on the machine that has them. `tools/test_idiom_index.py` refuses an entry that breaks this.
+  case of the same function. An entry holds tokens with counts, an outcome, a version, symptom names and rule ids.
+  It also holds one short note and folders under `permuter-results/` or `idiom/` in `$CONKER_WS`. It holds no ROM
+  bytes, no asm rows and no text from a notes file. The folders hold those, on the machine that has them.
+- **The check.** `check_entry` tests every field against a list of permitted values: the token forms that
+  `signature()` gives, the rule ids, the symptom names, the three versions, folder paths without a file name. It
+  refuses a note that has an instruction, a register, an address or a hex number in it.
+  `tools/test_idiom_index.py` has the refused cases.
 - **Outcomes.** `match`: natural C passed the gate, and `rules` names the rules that found it. When a person found
   a form that no rule writes, `rules` is empty. `zero-alone`: a rule gave zero for the function alone, but the
   form is not a match. `device`: only a device matched. `open`: not solved. The last three tell you what to

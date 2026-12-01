@@ -16,12 +16,13 @@ permuter output needs. A zero is still only a candidate:
     idiom.py run FUNC|DIR [-j 8] [--budget 2500] [--all-rules] [--rules a,b] [--targeted-only]
         results in $CONKER_WS/idiom/runs/FUNC: summary.json, results.jsonl (every variant), best.c, best.diff,
         zero-NN.c, zero-NN.diff
+        The run first prints the closest precedents of the residue (tools/idiom/index.py) and tries the rules that
+        matched them; --precedents-only stops there, --no-precedents skips the lookup. --rules and --targeted-only
+        also limit the precedents' rules.
     idiom.py asmdiff FUNC|DIR [FORM.c]   the asm rows of the target that differ from a form (default: best.c)
     idiom.py object WORKSPACE OBJECT [--version debug]
         build one object of a cw/mw workspace and name the functions whose code differs from the main tree's
         build of that object (which builds the ROM's bytes), relocations ignored. Seconds, not a full gate.
-        The run first prints the closest precedents of the residue (tools/idiom/index.py) and tries the rules that
-        matched them; --precedents-only stops there, --no-precedents skips the lookup.
     idiom.py sites FUNC|DIR [--show RULE] [--all-rules]    match counts per rule; the variants of one rule
     idiom.py rules                                         every rule, its symptoms and whether it runs by default
 
@@ -260,7 +261,9 @@ def cmd_run(a):
         toks, _ = index.target_signature(tdir, func)
         hits = index.closest(toks, index.load_index(index.local_index()), 5, skip=func)
         index.print_hits(func, hits)
-        first = [r for r in index.precedent_rules(hits) if r in meta]
+        # a precedent's rule runs even when it is off by default, but never against --rules or --targeted-only
+        allowed = enabled if (a.rules or a.targeted_only) else set(meta)
+        first = [r for r in index.precedent_rules(hits) if r in allowed]
         summary["signature"] = toks
         summary["precedents"] = [dict(function=e["function"], score=round(s, 1), outcome=e["outcome"], rules=e.get("rules", []),
                                       where=e.get("where", [])) for s, e in hits]
@@ -268,7 +271,7 @@ def cmd_run(a):
             if first:
                 enabled = set(first)
             else:
-                print(f"[{func}] no close precedent was matched by a rule: running every enabled rule")
+                print(f"[{func}] no close precedent was matched by a rule that may run: running every enabled rule")
     stats = collections.defaultdict(lambda: dict(sites=0, built=0, improved=0, best_delta=0, changed=0, zero=0))
     best = dict(score=base_score, raw=base_r["raw"], text=R.base, chain=[])
     zeros = []

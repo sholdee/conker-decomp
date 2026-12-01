@@ -20,6 +20,9 @@ The index is two JSON-lines files: tools/idiom/precedents.jsonl (committed: the 
 $CONKER_WS/idiom/precedents.jsonl (yours, written by `add`; a case there replaces the committed one of the
 same function). An entry holds signature tokens with counts, the outcome, rule ids, a short note and folder
 names relative to $CONKER_WS. It holds no ROM bytes, no asm and no text from a notes file: the folders do.
+check_entry() checks every field against a list of what it may be (the token forms, the rule ids, the symptom
+names, the versions, folders under permuter-results/ or idiom/), and refuses a note with an instruction, a
+register, an address or hex in it.
 `idiom.py run` prints the closest precedents before it starts, and `--precedents-only` runs just their rules.
 
 BM25 is computed here (Okapi, k1 1.5, b 0.75) over the token counts: no service and no package.
@@ -28,15 +31,39 @@ import argparse
 import collections
 import json
 import math
-import os
 import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import rules  # noqa: E402  (the rule ids and the symptom names; needs no build)
+
 COMMITTED = HERE / "precedents.jsonl"
 OUTCOMES = ("match", "zero-alone", "device", "open")
-TOKEN_RE = re.compile(r"^[a-z][a-z0-9+:@<>=.\-]*$")
+VERSIONS = ("us", "eu", "debug")
+
+# Every token that signature() can give, and nothing else: an index entry is checked against this list, so a
+# token cannot carry bytes, an address or a row.
+CATS = "load|store|nop|move|arith|call|jump|branch|branch-likely|const|addiu|fp|other"
+REGC = "v|a|t|s|f|zero|at|k0|k1|gp|sp|fp|ra"
+TOKEN_RE = re.compile(
+    r"^(?:frame:(?:differs|larger|smaller|[+-]\d{1,4})"
+    r"|stack:(?:shift|[+-]\d{1,4})|stack@(?:%(c)s|addr)"
+    r"|reg:(?:%(r)s)(?:>(?:%(r)s))?|reg:(?:before|after)-call|(?:reg|imm|row|reorder)@(?:%(c)s)"
+    r"|(?:tgt|build)\+(?:%(c)s|reload|spill)|moved@(?:%(c)s|reload|spill)"
+    r"|(?:tgt|build):likely-delay@(?:%(c)s)|tgt:latch(?:-likely)?"
+    r"|only:(?:stack|registers|order)|same-length|size:(?:small|medium|large)"
+    r"|src:(?:next-walk|switch|addr-of-local|label))$" % dict(c=CATS, r=REGC))
+# What a note may not hold: it is one line of plain words about the outcome, written for the index.
+NOTE_BAD = re.compile(
+    r"0[xX][0-9a-fA-F]+|[0-9a-fA-F]*\d[0-9a-fA-F]{4,}|[0-9a-fA-F]{4,}\d[0-9a-fA-F]*"      # hex numbers, byte runs
+    r"|\$\w+|%(?:hi|lo)\b|\(\s*(?:sp|a\d|v\d|t\d|s\d)\s*\)"                            # registers, relocations
+    r"|\b(?:v[01]|a[0-3]|t[0-9]|s[0-7]|ra|sp|gp)\b"
+    r"|\b(?:lui|jal|jalr|jr|addiu|addu|subu|lw|sw|lh|lhu|lb|lbu|sh|sb|lwc1|swc1|ldc1|sdc1|mtc1|mfc1|beq|bne|beqz|bnez"
+    r"|beql|bnel|beqzl|bnezl|bgez|bltz|blez|bgtz|bc1[tf]l?|slti?u?|ori|andi|xori|sll|srl|sra|nop|mflo|mfhi|multu?)\b"
+    r"|\b(?:func|D|jtbl|L)_\w*\d\w*")
+PATH_RE = re.compile(r"^(?:permuter-results|idiom)(?:/[A-Za-z0-9_-]+)+$")   # a folder: no dots, so no file and no `..`
 
 LOADS = {"lw", "lh", "lhu", "lb", "lbu", "lwc1", "ldc1", "lwl", "lwr"}
 STORES = {"sw", "sh", "sb", "swc1", "sdc1", "swl", "swr"}
@@ -234,29 +261,41 @@ def bm25(query, docs, k1=1.5, b=0.75):
 
 # ----------------------------------------------------------------------------- the index files
 def check_entry(e):
-    """Raise ValueError unless e is an index entry: tokens and pointers only."""
-    if not isinstance(e.get("function"), str) or not re.match(r"^\w+$", e["function"]):
+    """Raise ValueError unless e is an index entry. An entry holds nothing but: tokens that signature() can give,
+    an outcome, a version, symptom names, ids of existing rules, a note of plain words, and folders under
+    $CONKER_WS/permuter-results or $CONKER_WS/idiom. Everything is checked against a list, not against a blacklist."""
+    if not isinstance(e, dict) or not isinstance(e.get("function"), str) or not re.match(r"^[A-Za-z_]\w{0,63}$", e["function"]):
         raise ValueError(f"entry without a function name: {str(e)[:80]}")
     f = e["function"]
+    extra = set(e) - {"function", "version", "outcome", "tokens", "rules", "note", "where", "symptoms"}
+    if extra:
+        raise ValueError(f"{f}: unknown keys {sorted(extra)}")
     if e.get("outcome") not in OUTCOMES:
         raise ValueError(f"{f}: outcome must be one of {OUTCOMES}")
+    if e.get("version", "debug") not in VERSIONS:
+        raise ValueError(f"{f}: version must be one of {VERSIONS}")
     toks = e.get("tokens")
     if not isinstance(toks, dict) or not toks:
         raise ValueError(f"{f}: no tokens")
     for t, n in toks.items():
-        if not TOKEN_RE.match(t) or "\t" in t or not isinstance(n, int) or n < 1:
+        if not isinstance(t, str) or not TOKEN_RE.match(t) or type(n) is not int or not 1 <= n <= 100000:
             raise ValueError(f"{f}: {t!r} is not a signature token with a count")
-    for r in e.get("rules", []):
-        if not re.match(r"^[a-z][a-z0-9-]*\.[a-z0-9-]+$", r):
-            raise ValueError(f"{f}: {r!r} is not a rule id")
-    for w in e.get("where", []):
-        if w.startswith(("/", "~")) or ".." in w or re.search(r"\.(s|o|c|z64|bin)$", w):
-            raise ValueError(f"{f}: `where` names folders relative to $CONKER_WS, not files: {w!r}")
-    if len(e.get("note", "")) > 160 or "\n" in e.get("note", ""):
-        raise ValueError(f"{f}: the note is one short line")
-    extra = set(e) - {"function", "version", "outcome", "tokens", "rules", "note", "where", "symptoms"}
-    if extra:
-        raise ValueError(f"{f}: unknown keys {sorted(extra)}")
+    sym = e.get("symptoms", [])
+    if not isinstance(sym, list) or not all(x in rules.SYMPTOMS for x in sym):
+        raise ValueError(f"{f}: symptoms are names of {rules.SYMPTOMS}")
+    rs = e.get("rules", [])
+    known = set(rules.all_rules())
+    if not isinstance(rs, list) or not all(isinstance(r, str) and r in known for r in rs):
+        raise ValueError(f"{f}: rules are ids of tools/idiom rules: {rs!r}")
+    where = e.get("where", [])
+    if not isinstance(where, list) or not all(isinstance(w, str) and PATH_RE.match(w) for w in where):
+        raise ValueError(f"{f}: `where` names folders under permuter-results/ or idiom/, relative to $CONKER_WS: {where!r}")
+    note = e.get("note", "")
+    if not isinstance(note, str) or len(note) > 160 or not re.match(r"^[ -~]*$", note):
+        raise ValueError(f"{f}: the note is one short line of plain text")
+    bad = NOTE_BAD.search(note)
+    if bad:
+        raise ValueError(f"{f}: the note holds {bad.group(0)!r}: no instructions, registers, addresses or hex in a note")
     return e
 
 
@@ -321,7 +360,6 @@ def print_hits(func, hits, out=sys.stdout):
 # ----------------------------------------------------------------------------- commands (need the container)
 def target_signature(tdir, func, form=None):
     """(tokens, score) of a target's start form (or of another form of the function)."""
-    sys.path.insert(0, str(HERE))
     import idiom
     prefix, base = idiom.load_target(tdir, func)
     text = form if form is not None else base
@@ -339,7 +377,6 @@ def target_signature(tdir, func, form=None):
 
 
 def local_index():
-    sys.path.insert(0, str(HERE))
     import idiom
     return idiom.idiom_ws() / "precedents.jsonl"
 
@@ -381,6 +418,7 @@ def cmd_build(a):
             if line.strip() and not line.startswith("#"):
                 f = line.split("\t")
                 labels[f[0]] = f[1:]
+    versions = dict(x.split("=", 1) for x in a.version_of or [])
     entries = []
     for sj in sorted(Path(a.runs).glob("*/summary.json")):
         s = json.loads(sj.read_text())
@@ -401,8 +439,8 @@ def cmd_build(a):
                 rules = [] if lab[1] == "-" else lab[1].split(",")
             note = lab[2]
             where = [w for w in lab[3:] if w]
-        entries.append(dict(function=func, version=a.version, outcome=outcome, tokens=toks, rules=rules, note=note,
-                            where=where, symptoms=s.get("symptoms", [])))
+        entries.append(dict(function=func, version=versions.get(func, a.version), outcome=outcome, tokens=toks, rules=rules,
+                            note=note, where=where, symptoms=s.get("symptoms", [])))
         print(f"{func}: {outcome} {rules}")
     write_index(a.out, entries)
     print(f"{a.out}: {len(entries)} cases")
@@ -441,17 +479,17 @@ def main():
     p.add_argument("--rules")
     p.add_argument("--note")
     p.add_argument("--where", nargs="*")
-    p.add_argument("--version", default="debug")
+    p.add_argument("--version", default="debug", choices=VERSIONS)
     p = sub.add_parser("build")
     p.add_argument("--runs", required=True)
     p.add_argument("--targets", required=True)
     p.add_argument("--labels")
     p.add_argument("--out", default=str(COMMITTED))
-    p.add_argument("--version", default="debug")
+    p.add_argument("--version", default="debug", choices=VERSIONS)
+    p.add_argument("--version-of", nargs="*", metavar="FUNC=VERSION", help="the targets of another version")
     p = sub.add_parser("eval")
     p.add_argument("--committed", action="store_true", help="only tools/idiom/precedents.jsonl")
     a = ap.parse_args()
-    sys.path.insert(0, str(HERE))
     return {"lookup": cmd_lookup, "show": cmd_show, "add": cmd_add, "build": cmd_build, "eval": cmd_eval}[a.cmd](a)
 
 
