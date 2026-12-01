@@ -1287,11 +1287,7 @@ s32 debugger_run(OSThread *thread) {
         if (draw != NULL) {
             draw();
         }
-#if VERSION <= VERSION_DEBUG
-        func_debug_10009360();
-#else
         osWritebackDCacheAll();
-#endif
         do {
             result = 0;
             gDebuggerButtonsPrev = gDebuggerButtonsHeld;

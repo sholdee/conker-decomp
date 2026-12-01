@@ -1011,7 +1011,7 @@ typedef struct ResourceDescriptor {
     /* 0x10 */ const u16 *relatedDependencies;   // resource indices, RESOURCE_LIST_END-terminated
 } ResourceDescriptor; // size = 0x14
 
-#define RESOURCE_COUNT 204
+#define RESOURCE_COUNT TASK_COUNT /* 204 (debug 202: enum TaskId) */
 #define RESOURCE_LIST_END 0xFFFF
 
 extern ResourceDescriptor gTaskManifest[RESOURCE_COUNT];
