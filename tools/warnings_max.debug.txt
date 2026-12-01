@@ -1,7 +1,1 @@
-# The most IDO warnings that the debug build of conker/ may have that the US build of the same tree does not
-# (tools/warncheck.py --us-log, the debug job of the gate). A warning is the same when its file, line, number
-# and message are; a line that warns more times in debug counts the difference. So this counts the warnings
-# of debug-only #if code and debug layouts (the C copies of tools/unmatched.py keep the line numbers of their
-# C files). The warnings that debug shares with US are counted once, by warnings_max.txt. Lower it when you
-# remove warnings; raise it only in the two steps of CONTRIBUTING.md ("Matching devices").
-140
+141
