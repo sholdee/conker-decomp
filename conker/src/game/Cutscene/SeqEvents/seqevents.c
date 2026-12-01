@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/attach.h"
 #include "conker/audio.h"
@@ -102,7 +103,11 @@ s32 cutscene_updateSound(SoundRecord *voice, s32 active, u32 *volume, s32 pan, s
         }
     }
     if (snd->remaining != 0xFFFF && gCutsceneSkipState != 0) {
+#if VERSION == VERSION_EU
+        *volume = *volume * gCutsceneSkipFadeTimer / 25;
+#else
         *volume = *volume * gCutsceneSkipFadeTimer / 30;
+#endif
         if (gFrameTicks >= gCutsceneSkipFadeTimer) {
             *volume = 0;
             *sound = 0;
@@ -136,7 +141,11 @@ s32 cutscene_findEvent(SeqEvent *after, s32 type, s32 track, SeqEvent **found, s
                     ((matchUnk4 == 0) || ((matchUnk4 == 1) && (unk4 == ev->u.args.unk4))) &&
                     ((matchUnk5 == 0) || ((matchUnk5 == 1) && (unk5 == ev->u.args.unk5)))) {
                     *found = ev;
+#if VERSION == VERSION_EU
+                    return (time * 50) / 60;
+#else
                     return time;
+#endif
                 }
                 while (ev->delta == 0) {
                     if (ev->type == 0) {
@@ -153,7 +162,11 @@ s32 cutscene_findEvent(SeqEvent *after, s32 type, s32 track, SeqEvent **found, s
                         ((matchUnk4 == 0) || ((matchUnk4 == 1) && (unk4 == ev->u.args.unk4))) &&
                         ((matchUnk5 == 0) || ((matchUnk5 == 1) && (unk5 == ev->u.args.unk5)))) {
                         *found = ev;
+#if VERSION == VERSION_EU
+                        return (time * 50) / 60;
+#else
                         return time;
+#endif
                     }
                 }
                 time += ev->delta;
@@ -184,49 +197,25 @@ void cutscene_findEventsAround(SeqEvent **prev, SeqEvent **next, s32 *prevTime, 
         *prevTime = 0;
     }
     *nextTime = gCutsceneEndTimes[scene];
-
-    if (gSeqEventTracks[scene][track] == NULL) {
-        return;
+#if VERSION == VERSION_EU
+    /* EU counts PAL frames (50 Hz); the script's event times are in 60 Hz units. Past the scene's end the
+     * script time is D_eu_800C3A68, the unconverted end time. */
+    time = (time * 60) / 50;
+    if (gCutsceneTimes[scene] >= gCutsceneEndTimes[scene]) {
+        sceneTime = D_eu_800C3A68;
+    } else {
+        sceneTime = (gCutsceneTimes[scene] * 60) / 50;
     }
+#endif
 
-    ev = gSeqEventTracks[scene][track] + 4;
-    evTime = gSeqEventTracks[scene][track]->value;
-    while ((u32) (ev - gSeqEventTracks[scene][track]) < gSeqTrackEventCounts[scene][track]) {
-        if ((ev->delta == 0) && (ev->type == 0)) {
-            evTime = ev->value;
-        } else {
-            if (evTime <= time) {
-                if ((type == ev->type) &&
-                    ((matchValue == 0) || ((matchValue == 1) && (value == ev->value))) &&
-                    ((matchUnk4 == 0) || ((matchUnk4 == 1) && (unk4 == ev->u.args.unk4)))) {
-                    if (prev != NULL) {
-                        *prev = ev;
-                    }
-                    if (prevTime != NULL) {
-                        *prevTime = evTime;
-                    }
-                }
-            }
-            if (evTime > time) {
-                if ((type == ev->type) &&
-                    ((matchValue == 0) || ((matchValue == 1) && (value == ev->value))) &&
-                    ((matchUnk4 == 0) || ((matchUnk4 == 1) && (unk4 == ev->u.args.unk4)))) {
-                    *next = ev;
-                    *nextTime = evTime;
-                    return;
-                }
-            }
-            while (ev->delta == 0) {
-                if (ev->type == 0) {
-                    evTime = ev->value;
-                    break;
-                }
-                ev++;
-                if ((u32) (ev - gSeqEventTracks[scene][track]) >= gSeqTrackEventCounts[scene][track]) {
-                    break;
-                }
-                sceneTime = gCutsceneTimes[scene];
-                if (evTime <= sceneTime) {
+    if (gSeqEventTracks[scene][track] != NULL) {
+        evTime = gSeqEventTracks[scene][track]->value;
+        ev = gSeqEventTracks[scene][track] + 4;
+        while ((u32) (ev - gSeqEventTracks[scene][track]) < gSeqTrackEventCounts[scene][track]) {
+            if ((ev->delta == 0) && (ev->type == 0)) {
+                evTime = ev->value;
+            } else {
+                if (evTime <= time) {
                     if ((type == ev->type) &&
                         ((matchValue == 0) || ((matchValue == 1) && (value == ev->value))) &&
                         ((matchUnk4 == 0) || ((matchUnk4 == 1) && (unk4 == ev->u.args.unk4)))) {
@@ -234,24 +223,74 @@ void cutscene_findEventsAround(SeqEvent **prev, SeqEvent **next, s32 *prevTime, 
                             *prev = ev;
                         }
                         if (prevTime != NULL) {
+#if VERSION == VERSION_EU
+                            *prevTime = (evTime * 50) / 60;
+#else
                             *prevTime = evTime;
+#endif
                         }
-                        continue;
                     }
                 }
-                if (evTime > sceneTime) {
+                if (evTime > time) {
                     if ((type == ev->type) &&
                         ((matchValue == 0) || ((matchValue == 1) && (value == ev->value))) &&
                         ((matchUnk4 == 0) || ((matchUnk4 == 1) && (unk4 == ev->u.args.unk4)))) {
                         *next = ev;
+#if VERSION == VERSION_EU
+                        *nextTime = (evTime * 50) / 60;
+#else
                         *nextTime = evTime;
+#endif
                         return;
                     }
                 }
+                while (ev->delta == 0) {
+                    if (ev->type == 0) {
+                        evTime = ev->value;
+                        break;
+                    }
+                    ev++;
+                    if ((u32) (ev - gSeqEventTracks[scene][track]) >= gSeqTrackEventCounts[scene][track]) {
+                        break;
+                    }
+#if VERSION != VERSION_EU
+                    sceneTime = gCutsceneTimes[scene];
+#endif
+                    if (evTime <= sceneTime) {
+                        if ((type == ev->type) &&
+                            ((matchValue == 0) || ((matchValue == 1) && (value == ev->value))) &&
+                            ((matchUnk4 == 0) || ((matchUnk4 == 1) && (unk4 == ev->u.args.unk4)))) {
+                            if (prev != NULL) {
+                                *prev = ev;
+                            }
+                            if (prevTime != NULL) {
+#if VERSION == VERSION_EU
+                                *prevTime = (evTime * 50) / 60;
+#else
+                                *prevTime = evTime;
+#endif
+                            }
+                            continue;
+                        }
+                    }
+                    if (evTime > sceneTime) {
+                        if ((type == ev->type) &&
+                            ((matchValue == 0) || ((matchValue == 1) && (value == ev->value))) &&
+                            ((matchUnk4 == 0) || ((matchUnk4 == 1) && (unk4 == ev->u.args.unk4)))) {
+                            *next = ev;
+#if VERSION == VERSION_EU
+                            *nextTime = (evTime * 50) / 60;
+#else
+                            *nextTime = evTime;
+#endif
+                            return;
+                        }
+                    }
+                }
+                evTime += ev->delta;
             }
-            evTime += ev->delta;
+            ev++;
         }
-        ev++;
     }
 }
 
@@ -260,7 +299,11 @@ void cutscene_flushEventQueue(s32 count, s32 scene) {
     s32 i;
 
     for (i = 0; i < count; i++) {
+#if VERSION == VERSION_EU
+        cutscene_dispatchEvent(gSeqEventQueue[i].event, gSeqEventQueue[i].track, gSeqEventQueue[i].index, gSeqEventQueue[i].time >> 8, scene);
+#else
         cutscene_dispatchEvent(gSeqEventQueue[i].event, gSeqEventQueue[i].track, gSeqEventQueue[i].index, gSeqEventQueue[i].time, scene);
+#endif
     }
 }
 
@@ -313,19 +356,40 @@ void cutscene_dispatchEvents(s32 mode, s32 scene) {
             if (gSeqEventTracks[scene][track] != NULL) {
                 extern s32 gCutscenePrevTimes[]; // matching: the block-scope redeclaration changes IDO's codegen
                 if (gCutscenePrevTimes[scene] != gCutsceneTimes[scene]) {
+#if VERSION == VERSION_EU
+                    s32 now; // the scene's current and previous times in the script's 60 Hz units
+                    s32 prevTime;
+
+#endif
                     ev = gSeqEventTracks[scene][track] + 4;
                     time = gSeqEventTracks[scene][track]->value;
+#if VERSION == VERSION_EU
+                    if (gCutsceneTimes[scene] >= gCutsceneEndTimes[scene]) {
+                        now = D_eu_800C3A68;
+                    } else {
+                        now = (gCutsceneTimes[scene] * 60) / 50;
+                    }
+                    prevTime = (gCutscenePrevTimes[scene] * 60) / 50;
+#endif
                     while ((u32) (ev - gSeqEventTracks[scene][track]) < gSeqTrackEventCounts[scene][track]) {
                         if ((ev->delta == 0) && (ev->type == 0)) {
                             time = ev->value;
                         } else {
+#if VERSION == VERSION_EU
+                            if ((time <= now) && (time > prevTime)) {
+#else
                             if ((time <= gCutsceneTimes[scene]) && (time > gCutscenePrevTimes[scene])) {
+#endif
                                 for (;;) {
                                     if ((u32) (ev - gSeqEventTracks[scene][track]) >= gSeqTrackEventCounts[scene][track]) {
                                         break;
                                     }
                                     if (((mode == 0) && (ev->type != 0x11)) || ((mode == 1) && (ev->type == 0x11))) {
+#if VERSION == VERSION_EU
+                                        cutscene_queueEvent(gSeqEventQueue, &queued, ev, track, (u32) (ev - gSeqEventTracks[scene][track]), ((time << 8) * 50) / 60, scene);
+#else
                                         cutscene_queueEvent(gSeqEventQueue, &queued, ev, track, (u32) (ev - gSeqEventTracks[scene][track]), time, scene);
+#endif
                                     }
                                     if ((ev->delta != 0) || ((ev->delta == 0) && (ev->type == 0))) {
                                         break;
@@ -335,7 +399,11 @@ void cutscene_dispatchEvents(s32 mode, s32 scene) {
                                     }
                                 }
                             }
+#if VERSION == VERSION_EU
+                            if (time > now) {
+#else
                             if (time > gCutsceneTimes[scene]) {
+#endif
                                 break;
                             }
                             while (ev->delta == 0) {
@@ -1027,7 +1095,11 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
         } else if (event->value == 0x6A) {
             gCutsceneCutbackAngle = event->u.cmd.unk6;
         } else if (event->value == 0x7A) {
+#if VERSION == VERSION_EU
+            gCutsceneEndTransitionTime = event->u.cmd.unk5 * 50;
+#else
             gCutsceneEndTransitionTime = event->u.cmd.unk5 * 60;
+#endif
             gCutsceneEndTransitionYaw = event->u.cmd.unk6;
         } else if (event->value == 0x6B) {
         } else if (event->value == 0x6D) {
@@ -1070,7 +1142,11 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             gClearToWhite = event->u.cmd.unk4;
         } else if (event->value == 0x81) {
             hud_setClockEnabled(event->u.cmd.unk4 ^ 1);
+#if VERSION == VERSION_EU
+            gHudClockTime = event->u.cmd.unk6 * 25;
+#else
             gHudClockTime = event->u.cmd.unk6 * 30;
+#endif
         } else if (event->value == 0x82) {
             gCutsceneChainBobScale = event->u.cmd.unk4;
             if (gCutsceneChainBobScale > 100) {
@@ -1116,7 +1192,11 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             } else {
                 vol2 = (event->u.mp3.volume << 16) / 255;
             }
+#if VERSION == VERSION_EU
+            duration = (duration * 0x5604) / 50;
+#else
             duration = (duration * 0x5604) / 60;
+#endif
             mp3_setVolume(vol2, duration);
         } else if (event->u.mp3.action == 3) {
             mp3_stop();
@@ -2328,7 +2408,11 @@ s32 cutscene_handleEvent3(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             if (event->u.anim.blend > 0) {
                 rate = event->u.anim.blend - 1;
             }
+#if VERSION == VERSION_EU
+            if (eventTime <= gCutsceneStartTime) {
+#else
             if (eventTime == gCutsceneStartTime) {
+#endif
                 rate = 0.0f;
             }
             if (skipping != 0) {

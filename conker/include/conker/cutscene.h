@@ -2,6 +2,7 @@
 #define CONKER_CUTSCENE_H
 
 #include <ultra64.h>
+#include "version.h"
 #include "structs.h"
 #include "effects.h"
 
@@ -147,6 +148,9 @@ extern CamShot gCamShot; // scripted camera shot
 extern u8 gCutsceneActorLock;
 extern u8 gSeqTrackCounts[2]; /*track count */
 extern s32 gCutsceneEndTimes[2]; /*end time */
+#if VERSION == VERSION_EU
+extern s32 D_eu_800C3A68; // the last end time in the script's 60 Hz units (cutscene_computeEndTime)
+#endif
 extern f32 gViewFovOffset; // added to both FOVs of every view
 extern f32 gNearPlaneOverride; // near-plane override when non-zero
 extern f32 gFarPlaneOverride; // far-plane override when non-zero
