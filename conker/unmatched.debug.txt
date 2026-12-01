@@ -222,7 +222,6 @@ game/Text/TextQueue/textqueue:text_drawQueue
 game/Texture/TextureLoad/textureload:texture_resolveDl
 game/Texture/TextureUse/textureuse:texture_emitBindings
 game/View/Projection/projection:view_buildWorldDisplayList
-game/Weapon/AttachedGun/attachedgun:weapon_findShotStart
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/AudioMgr/audiomgr:audio_handleFrame
 init/Audio/AudioMgr/audiomgr:audio_updateBanks
@@ -391,7 +390,6 @@ game/Text/TextQueue/textqueue:.data
 game/Texture/TextureUse/textureuse:.data
 game/View/Projection/projection:.data
 game/View/Views/views:.data
-game/Weapon/AttachedGun/attachedgun:.data
 game/Zone/CodeTree/codetree:.data
 game/Zone/ZoneState/zonestate:.data
 game_22B560:.data
