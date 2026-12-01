@@ -24,6 +24,14 @@ and a wrong guess can only make the whole-bin sha1 fail, never pass.
 Case labels that the asm tables reference (`.L1502DB54...`) are PROVIDEd by
 jtbl_labels.<ver>.txt so they resolve once their function is C. (Unused now: the file is no longer linked.)
 
+Another version (debug: the objects of its list with an `OBJECT:.data` line) uses this part, and there the
+references stay relocatable: each one points at the symbol that splat wrote for the same instruction of the
+ROM's function (asm/<version>/matchings/<object>/, `%lo(gFoo + 0x4)`), which a linked data file defines, so it
+moves with that data. Only a reference that splat did not write as a symbol gets the absolute address. The
+object's jump tables are the ROM's too, and they name the case labels of its C functions
+(`.word .Ldebug_1506DF18`): the object defines each case label of its own tables as a global symbol in its
+.text, so a table follows its code when the code moves.
+
 usage: rodata_extern.py BASEBIN YAML OBJ
        rodata_extern.py --labels ASM_DATA_DIR OUT     (regenerate jtbl_labels.<ver>.txt)
 No-op (and fast) for objects that don't reference .rodata.
@@ -241,7 +249,7 @@ def main():
     changed = retarget_data(elf, text, get_rom, yaml_path, obj, notes)
     rodata = elf.find_section(".rodata")
     if rodata is not None and not owns_rodata(yaml_path, obj):
-        changed |= retarget_rodata(elf, text, rodata, get_rom, obj, notes)
+        changed |= retarget_rodata(elf, text, rodata, get_rom, obj, notes, yaml_path)
     changed |= weaken_data_defs(elf, yaml_path, obj)
     if weak_text:
         changed |= weaken_section_defs(elf, {text.index})
@@ -400,20 +408,6 @@ def add_abs_symbols(elf, prefix, addrs):
     return index
 
 
-def rewrite_refs(text, tdata, refs, resolved_of, index):
-    done_hi = set()
-    for hi, lo, key in refs:
-        for r in (hi, lo):
-            if r is None or id(r) in done_hi:
-                continue
-            if r is hi:
-                done_hi.add(id(r))  # a shared %hi keeps its first partner's symbol
-            r.sym_index = index[resolved_of(key)]
-            w = struct.unpack(">I", tdata[r.r_offset:r.r_offset + 4])[0]
-            tdata[r.r_offset:r.r_offset + 4] = struct.pack(">I", w & 0xFFFF0000)
-    text.data = bytes(tdata)
-
-
 _SYMADDR = {}
 VERSION = "us"   # main(): from the base bin's name (conker.<version>.bin)
 
@@ -449,6 +443,95 @@ def symaddr_table(path):
             tab[mm.group(1)] = int(mm.group(2), 16)
     tab.setdefault("", 0)
     return tab
+
+
+_MATCHINGS = {}
+# an instruction of splat's function files: /* ROM VRAM WORD */  op  args, args with %hi(EXPR) or %lo(EXPR)
+INS_EXPR = re.compile(r"^[ \t]*/\*[ \t]*([0-9A-F]+)[ \t]+[0-9A-F]+[ \t]+[0-9A-F]{8}[ \t]*\*/[ \t]+\S+[ \t]+[^\n]*?%(?:hi|lo)\(([^()\n]*)\)", re.M)
+SYM_EXPR = re.compile(r"^([A-Za-z_.$][\w.$]*)(?:\s*([+-])\s*(0x[0-9A-Fa-f]+|\d+))?$")
+
+
+def matchings_dir(yaml_path, version, obj):
+    """asm/<version>/matchings/<object>/: splat's file of each function of a C object (another version only)."""
+    return Path(yaml_path).absolute().parents[2] / "asm" / version / "matchings" / obj_name(obj)
+
+
+def matchings_index(yaml_path, version, obj):
+    """{ROM offset: (symbol, addend)} of every %hi/%lo operand in the object's function files."""
+    d = matchings_dir(yaml_path, version, obj)
+    if d in _MATCHINGS:
+        return _MATCHINGS[d]
+    idx = {}
+    for f in sorted(d.glob("*.s")) if d.is_dir() else []:
+        for m in INS_EXPR.finditer(f.read_text(errors="replace")):
+            e = SYM_EXPR.match(m.group(2).strip())
+            if e:
+                add = int(e.group(3), 0) if e.group(3) else 0
+                idx[int(m.group(1), 16)] = (e.group(1), -add if e.group(2) == "-" else add)
+    _MATCHINGS[d] = idx
+    return idx
+
+
+def matchings_digest(yaml_path, version, obj):
+    return digest(sorted(matchings_index(yaml_path, version, obj).items()))
+
+
+def global_symbol(elf, name, cache):
+    """Index of the object's global (or weak) symbol NAME; a new undefined one if it has none."""
+    if name not in cache:
+        first_global = elf.symtab.sh_info
+        i = next((k for k, s in enumerate(elf.symbol_entries) if k >= first_global and s.name == name), None)
+        if i is None:
+            sym = Symbol.from_parts(elf.fmt, elf.sym_strtab.add_str(name), 0, 0, STB_GLOBAL << 4, 0, 0,
+                                    elf.sym_strtab, name)
+            i = len(elf.symbol_entries)
+            elf.symbol_entries.append(sym)
+            elf.symtab.data += sym.to_bin()
+        cache[name] = i
+    return cache[name]
+
+
+def emit_refs(elf, text, tdata, refs, resolved_of, prefix, yaml_path, obj, rom_text):
+    """Point each reference [(hi or None, lo, key)] at its target. Another version: the symbol (and addend) that
+    splat wrote for the ROM's instruction at the same offset, when it wrote one; otherwise (and in US) an
+    absolute symbol at the address resolved_of(key). A shared %hi keeps its first partner's target."""
+    idx = {}
+    if VERSION != "us" and rom_text is not None:
+        idx = matchings_index(yaml_path, VERSION, obj)
+        FACTS[("matchings", obj_name(obj))] = matchings_digest(yaml_path, VERSION, obj)
+    targets = []
+    for hi, lo, key in refs:
+        s = idx.get(rom_text + lo.r_offset) if idx else None
+        targets.append(s if s else (None, resolved_of(key)))
+    absolute = add_abs_symbols(elf, prefix, [a for n, a in targets if n is None])
+    cache = {}
+    done_hi = set()
+    for (hi, lo, _), (name, value) in zip(refs, targets):
+        index, addend = (absolute[value], 0) if name is None else (global_symbol(elf, name, cache), value)
+        for r in (hi, lo):
+            if r is None or id(r) in done_hi:
+                continue
+            if r is hi:
+                done_hi.add(id(r))  # a shared %hi keeps its first partner's target
+            r.sym_index = index
+            imm = ((addend + 0x8000) >> 16) & 0xFFFF if r is hi else addend & 0xFFFF
+            w = struct.unpack(">I", tdata[r.r_offset:r.r_offset + 4])[0]
+            tdata[r.r_offset:r.r_offset + 4] = struct.pack(">I", (w & 0xFFFF0000) | imm)
+    text.data = bytes(tdata)
+
+
+def define_case_labels(elf, text, offsets, text_vram):
+    """Another version: a global .L<version>_<ADDR> at each case label of the object's jump tables (offsets in
+    .text), the name that the ROM's tables (splat's rodata files) give it."""
+    have = {s.name for s in elf.symbol_entries}
+    for off in sorted(set(offsets)):
+        name = f".L{VERSION}_{text_vram + off:08X}"
+        if name in have:
+            continue
+        sym = Symbol.from_parts(elf.fmt, elf.sym_strtab.add_str(name), off, 0, STB_GLOBAL << 4, 0, text.index,
+                                elf.sym_strtab, name)
+        elf.symbol_entries.append(sym)
+        elf.symtab.data += sym.to_bin()
 
 
 def retarget_data(elf, text, get_rom, yaml_path, obj, notes):
@@ -502,12 +585,11 @@ def retarget_data(elf, text, get_rom, yaml_path, obj, notes):
                          f"has no known address: name the static D_<ADDR> to place it")
         resolved[key] = addr
     tag = re.sub(r"\W", "_", obj_name(obj))
-    index = add_abs_symbols(elf, f".da.{tag}", resolved.values())
-    rewrite_refs(text, tdata, keyed, resolved.get, index)
+    emit_refs(elf, text, tdata, keyed, resolved.get, f".da.{tag}", yaml_path, obj, tv[0] if tv else None)
     return True
 
 
-def retarget_rodata(elf, text, rodata, get_rom, obj, notes):
+def retarget_rodata(elf, text, rodata, get_rom, obj, notes, yaml_path):
     syms = elf.symbol_entries
     ro_syms = {i: (0 if s.st_type == STT_SECTION else s.st_value)
                for i, s in enumerate(syms) if s.st_shndx == rodata.index and i}
@@ -611,24 +693,10 @@ def retarget_rodata(elf, text, rodata, get_rom, obj, notes):
         resolved[x] = addr
 
     tag = re.sub(r"\W", "_", obj_name(obj))
-    index = {}
-    for addr in set(resolved.values()):
-        name = f".ro.{tag}.{addr:08X}"  # dotted: decomp-permuter treats it as a symbol
-        sym = Symbol.from_parts(elf.fmt, elf.sym_strtab.add_str(name), addr, 0,
-                                STB_GLOBAL << 4, 0, SHN_ABS, elf.sym_strtab, name)
-        index[addr] = len(elf.symbol_entries)
-        elf.symbol_entries.append(sym)
-        elf.symtab.data += sym.to_bin()
-    done_hi = set()
-    for hi, lo, x in refs:
-        for r in (hi, lo):
-            if r is None or id(r) in done_hi:
-                continue
-            if r is hi:
-                done_hi.add(id(r))  # a shared %hi keeps its first partner's symbol
-            r.sym_index = index[resolved[x]]
-            tdata[r.r_offset:r.r_offset + 4] = struct.pack(">I", ins_at(r.r_offset) & 0xFFFF0000)
-    text.data = bytes(tdata)
+    emit_refs(elf, text, tdata, [(hi, lo, x) for hi, lo, x in refs], resolved.get, f".ro.{tag}", yaml_path, obj,
+              tv[0] if tv else None)
+    if VERSION != "us" and tv:
+        define_case_labels(elf, text, entries.values(), tv[1])
     return True
 
 

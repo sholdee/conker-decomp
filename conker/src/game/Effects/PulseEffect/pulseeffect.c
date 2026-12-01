@@ -268,9 +268,9 @@ void effect_freePulseEffect(PulseEffect *effect) {
 void effect_pulseEffectMessage(PulseEffect *effect, s32 event, u8 eventType) {
     EffectData *data = &effect->data;
 
-    if (eventType == 0x55) {
+    if (eventType == MSG_55) {
         data->flags &= ~2;
-    } else if (eventType == 0x56) {
+    } else if (eventType == MSG_56) {
         data->flags |= 2;
     } else {
         effect_handleTimedEffectOwnerEvent(event, eventType, &data->owner, &data->ownerId, effect);

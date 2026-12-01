@@ -264,6 +264,6 @@ void effect_sendFirstLightAndGlowEvents(TimedEffect *object) {
 void effect_sendLightAndGlowEvent(u8 index, u8 arg1) {
     s32 i = index; // matching: without this copy IDO spills the scaled index to another slot
 
-    light_sendEvent(gLightGlowEventLights[i], 0x22, 0);
-    flare_sendGlowEvent(gLightGlowEventGlows[i], 0x22);
+    light_sendEvent(gLightGlowEventLights[i], MSG_22, 0);
+    flare_sendGlowEvent(gLightGlowEventGlows[i], MSG_22);
 }

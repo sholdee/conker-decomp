@@ -55,7 +55,12 @@ describe('scripts/gen.ts', () => {
     ['gLampPositions', 'lighttables.ts (the lamps)', append(EU_ONLY)],
     ['particle_initLightSwingOnObject', 'lighttables.ts (the swing)', append(EU_ONLY)],
     ['gRaySpinnerDirections', 'lighttables.ts (the ray spinner)', append(EU_ONLY)],
-    ['effect_placeSwayLight', 'lighttables.ts (the sway light)', append(EU_ONLY)],
+    // only effect_placeSwayLight's body is read (the file's SwayObject layout differs in debug)
+    [
+      'effect_placeSwayLight',
+      'lighttables.ts (the sway light)',
+      (s) => s.replace(/(s32 effect_placeSwayLight\([^)]*\) \{\n[\s\S]*?\n)(    math_mtxRotateRPYF)/, `$1${EU_ONLY}$2`),
+    ],
     ['gDaylightOnAmbient', 'lighttables.ts (the daylight)', append(EU_ONLY)],
     ['gModelXluRenderModes', 'rendermodes.ts', append(EU_ONLY)],
     [

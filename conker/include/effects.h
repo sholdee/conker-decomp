@@ -31,6 +31,117 @@ typedef union ActorMsg {
     ActorSwapMsg swap;
 } ActorMsg;
 
+/* The id of an object message: the eventType of effect_sendEventToTimedEffects, effect_broadcastEvent and the
+ * other senders, which each object's message handler compares. The values follow from the order. What the
+ * debug ROM's code shows:
+ * - 0x00..0x0D have the same value in both builds; debug never uses US 0x0E (MSG_0E).
+ * - US 0x0F..0x4D are debug 0x0E..0x4C.
+ * - The drip handlers (particle_onDripEmitterMsg, particle_onDripRetryMsg) test 0xC || 0x4D in debug and
+ *   0xC || 0x50 || 0xE in US. MSG_4E and MSG_4F have the same value in both builds (debug
+ *   cutscene_handleEvent1 broadcasts 0x4E/0x4F, effect_lineEmitterMessage compares them). The enum gives
+ *   MSG_50 the value 0x4D in debug; "debug 0x4D became US 0x50" and "debug 0x4D was dropped, US 0x50 was
+ *   added" give the same bytes.
+ * - US 0x51 on are debug 0x50 on.
+ * A name is MSG_<US id> until the id has a descriptive name (tools/RENAMING.md, "Message ids"). */
+enum MessageId {
+    MSG_00, /* the actor went away (ActorRef) */
+    MSG_01,
+    MSG_02,
+    MSG_03,
+    MSG_04,
+    MSG_05,
+    MSG_06,
+    MSG_07,
+    MSG_08,
+    MSG_09,
+    MSG_0A,
+    MSG_REMOVE_PLAYER_SPRITES,
+    MSG_0C,
+    MSG_0D,
+#if VERSION >= VERSION_US
+    MSG_0E, /* not in debug: US particle_newDripEmitter sends it to the drip emitters of the actor */
+#endif
+    MSG_0F,
+    MSG_10,
+    MSG_11,
+    MSG_12,
+    MSG_13,
+    MSG_14,
+    MSG_15,
+    MSG_16,
+    STREAM_EVENT_START, /* the level streams: create the stream's emitter */
+    STREAM_EVENT_STOP,  /* the level streams: stop emitting; the particles still fall */
+    MSG_19,
+    MSG_1A,
+    MSG_1B,
+    MSG_1C,
+    MSG_1D,
+    MSG_1E,
+    MSG_1F,
+    MSG_20,
+    MSG_21,
+    MSG_22,
+    STREAM_EVENT_ENDED, /* the level streams: the emitter was destroyed */
+    MSG_24,
+    MSG_25,
+    MSG_26,
+    MSG_27,
+    MSG_28,
+    MSG_29,
+    MSG_2A,
+    MSG_2B,
+    MSG_2C,
+    MSG_2D, /* two actors swap identities (ActorSwapMsg) */
+    MSG_2E,
+    MSG_2F,
+    MSG_30,
+    MSG_31,
+    MSG_32,
+    MSG_33,
+    MSG_34,
+    MSG_35,
+    MSG_SET_TINT,
+    MSG_37,
+    MSG_38,
+    MSG_39,
+    MSG_3A,
+    MSG_3B,
+    MSG_3C,
+    MSG_3D,
+    MSG_3E,
+    MSG_3F,
+    MSG_40,
+    MSG_41,
+    MSG_42,
+    MSG_43,
+    MSG_44,
+    MSG_45,
+    MSG_46,
+    MSG_47,
+    MSG_48,
+    MSG_49,
+    MSG_4A,
+    MSG_4B,
+    MSG_4C,
+    MSG_4D,
+#if VERSION < VERSION_US
+    MSG_50, /* 0x4D: the debug drip handlers test it with 0xC, as US tests 0x50 */
+#endif
+    MSG_4E,
+    MSG_4F,
+#if VERSION >= VERSION_US
+    MSG_50,
+#endif
+    MSG_51,
+    MSG_52,
+    MSG_53,
+    MSG_54,
+    MSG_55,
+    MSG_56,
+    MSG_57,
+    MSG_58
+};
+
 /* ParticleDesc.flags (sprite particles, particle_newSpriteParticleWithFloor) */
 #define PARTICLE_LIFETIME          0x1      /* timer counts down; the particle dies below 0 */
 #define PARTICLE_GRAVITY           0x2
@@ -2058,6 +2169,9 @@ typedef struct EffectActor {
     /* 0x10 */ EffectActorTemplate tmpl;
     /* 0x58 */ Mtx mtx[2]; /* double-buffered by gDrawBufferIndex */
     /* 0xD8 */ ModelLink attachment; /* lights drawn through math_emitPointLights */
+#if VERSION < VERSION_US
+    /* 0xEC */ u8 padEC[4]; /* debug: the data starts at 0xF0, the 8-aligned end of the head (effect_newEffectActor allocates extraSize + 0xF0) */
+#endif
     /* 0xF8 */ union {
         TumbleMotion motion; /* effect_moveEffectActor / effect_buildEffectActorRotScaleMtx */
         f32 size;
@@ -2067,7 +2181,7 @@ typedef struct EffectActor {
             /* 0x100 */ TumbleMotion motion;
         } piece;             /* tumbling piece of effect_spawnTumblingPiece (game/Effects/TumblingPiece/tumblingpiece.c) */
     } data;
-} EffectActor; /* size 0xF8 + the type-specific data */
+} EffectActor; /* size 0xF8 (debug 0xF0) + the type-specific data */
 
 /* particle_spawnModelBurst (game/Particle/BurstConfigs/burstconfigs.c): spawns countBase + rand % (countRange + 1) tumbling model effects
  * (effect_newMovingModelEffect) at position, each launched at a random yaw/pitch and speed with a random spin. */
@@ -2267,35 +2381,49 @@ typedef struct QuadSprite {
     /* 0xA4 */ Vec3f pos;
 } QuadSprite; /* size 0xB0 */
 
-/* Head (first 0x60 bytes) of the object effect_newEffectObj (game/Effects/EffectObj/effectobj.c) makes from an EffectTemplate: trails,
- * ribbons, sprays and splashes. The rest is per handler, so each user declares its own object as
- * {EffectObjHead obj; 0x24-byte block at 0x60; u8 unk84[0x10]; items * at 0x94; user data * at 0x98}: the user
- * data (dataSize bytes) and then the items (tmpl.itemCount of itemSize bytes) follow the object in memory. */
+/* The object effect_newEffectObj (game/Effects/EffectObj/effectobj.c) makes from an EffectTemplate: trails, ribbons,
+ * sprays and splashes. Its user data (dataSize bytes) and its items (tmpl.itemCount of itemSize bytes) follow it
+ * in memory: in US the user data first (at sizeof(EffectObj)) and then the items; in debug the items first (at
+ * obj + 0x90) and then the user data. Each user declares its own view of the object (TrackerTrail, WaveTrail,
+ * MotionTrail, ...), which holds this head; the kind of the items and of the user data is the view's. Debug has
+ * the items and userData pointers after end (0x30, 0x34) and the three kinds in one word at 0x38 (its code reads
+ * them with masks); US has the pointers last (0x94, 0x98). */
 typedef struct EffectObjHead {
     /* 0x00 */ EffectHeader header;
     /* 0x10 */ EffectTemplate tmpl;   /* tmpl.itemCount: size of the items ring buffer */
     /* 0x2C */ s8 count;              /* items in use */
     /* 0x2D */ s8 start;              /* oldest item */
     /* 0x2E */ s8 end;                /* one past the newest item */
+#if VERSION < VERSION_US
+    /* 0x30 */ void *items;           /* ring buffer of tmpl.itemCount items */
+    /* 0x34 */ void *userData;
+    /* 0x38 */ u8 pad38;
+    /* 0x39 */ u8 drawKind;
+    /* 0x3A */ u8 updateKind2;
+    /* 0x3B */ u8 updateKind;
+#else
     /* 0x2F */ u8 updateKind;         /* index into gEffectObjUpdateFuncs, 0: none */
     /* 0x30 */ u8 updateKind2;        /* index into gEffectObjUpdate2Funcs, 0: none (trails clear it to stop emitting) */
     /* 0x31 */ u8 drawKind;           /* index into gEffectObjDrawFuncs, 0: none */
     /* 0x32 */ u8 pad32[2];
+#endif
     /* 0x34 */ ModelLink model;       /* drawn through math_emitPointLights */
     /* 0x54 */ Vec3f modelPos;        /* math_emitPointLights's position; trails keep their tail point here */
-} EffectObjHead; /* size 0x60 */
+    /* 0x60 */ CollisionHit collision; /* a copy of effect_newEffectObj's hit (flags 0 without one) */
+    /* 0x84 */ Vtx *buffers[4];       /* per-view vertex buffers (particle_getViewBuffer), released by particle_freeViewBuffers */
+#if VERSION >= VERSION_US
+    /* 0x94 */ void *items;           /* ring buffer of tmpl.itemCount items */
+    /* 0x98 */ void *userData;
+#endif
+} EffectObjHead; /* size 0x9C (debug 0x90) */
 
-/* The object effect_newEffectObj (game/Effects/EffectObj/effectobj.c) makes, in its generic view: EffectObjHead plus the per-handler block.
- * It is followed in memory by its user data (dataSize bytes) and then its items (a ring buffer); users with
- * typed items declare their own view (TrackerTrail, WaveTrail, MotionTrail, ...). */
+/* The object effect_newEffectObj (game/Effects/EffectObj/effectobj.c) makes, in its generic view. */
 typedef struct EffectObj {
     /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ CollisionHit collision; /* a copy of effect_newEffectObj's hit (flags 0 without one) */
-    /* 0x84 */ u8 buffers[0x10];  /* per-view vertex buffers (particle_getViewBuffer), released by particle_freeViewBuffers */
-    /* 0x94 */ void *items;       /* ring buffer of head.tmpl.itemCount items */
-    /* 0x98 */ void *userData;
+#if VERSION >= VERSION_US
     /* 0x9C */ u8 pad9C[4];
-} EffectObj; /* size 0xA0 */
+#endif
+} EffectObj; /* size 0xA0 (debug 0x90) */
 
 /* Data of the tracker effect (game/Effects/Trail/LevelStream/levelstream.c): follows one point of its owner and leaves a TrackerTrail behind it. */
 typedef struct TrackerData {
@@ -2330,11 +2458,7 @@ typedef struct TrackerTrailData {
 
 /* The ribbon trail of a tracker effect (effect_newEffectObj object, kind 19). */
 typedef struct TrackerTrail {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 buffers[0x10];
-    /* 0x94 */ struct TrackerTrailPoint *points; /* game/Effects/Trail/TrackerTrail/trackertrail.c */
-    /* 0x98 */ TrackerTrailData *state;
+    /* 0x00 */ EffectObjHead head; /* items: TrackerTrailPoint, userData: TrackerTrailData */
 } TrackerTrail;
 
 /* A vector in the XZ plane: the sideways normals and drift velocities of trails. */
@@ -2373,11 +2497,7 @@ typedef struct WaveTrailPoint {
 } WaveTrailPoint; /* size 0x28 */
 
 typedef struct WaveTrail {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 unk84[0x10];
-    /* 0x94 */ WaveTrailPoint *points;
-    /* 0x98 */ WaveTrailData *data;
+    /* 0x00 */ EffectObjHead head; /* items: WaveTrailPoint, userData: WaveTrailData */
 } WaveTrail;
 
 /* Head of the data of a particle stream (TimedEffect data at 0x28): every tick it emits `rate` particles from
@@ -2910,11 +3030,7 @@ typedef struct MotionTrailPoint {
 /* A trail made by trail_createMotionTrail (game/Effects/Trail/MotionTrail/motiontrail.c): an EffectObjHead object whose points move by TrailMotion
  * and collide with the floor. */
 typedef struct MotionTrail {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ CollisionHit collision;
-    /* 0x84 */ u8 buffers[0x10];
-    /* 0x94 */ MotionTrailPoint *points;
-    /* 0x98 */ TrailParams *params;
+    /* 0x00 */ EffectObjHead head; /* items: MotionTrailPoint, userData: TrailParams */
 } MotionTrail; /* size 0x9C */
 
 /* Timed-effect payloads, shared by the spawning code and the effect callbacks. */
@@ -3190,7 +3306,11 @@ typedef struct {
 /* Effect spawned by sight_spawnExtension; +0x170 holds the beam object that owns it. */
 typedef struct SightExtension {
     EffectHeader header;
+#if VERSION >= VERSION_US
     u8 pad10[0x160];
+#else
+    u8 pad10[0x130]; /* debug: the glow's head and GlowShape are smaller (owner at +0x140) */
+#endif
     SightBeamObject *owner;
 } SightExtension;
 

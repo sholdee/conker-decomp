@@ -129,12 +129,12 @@ void particle_onFollowEffectMsg(FollowEffect *effect, ActorMsg *msg, u8 type) {
     FollowEffectData *data = &effect->data;
     Actor *object;
 
-    if (type == 0 || type == 0x2F || type == 3) {
+    if (type == MSG_00 || type == MSG_2F || type == MSG_03) {
         object = msg->ref.actor;
         if (object == data->owner || msg->ref.uniqueId == data->ownerId) {
             effect_destroyObject(&effect->base.header);
         }
-    } else if (type == 0x2D) {
+    } else if (type == MSG_2D) {
         if (data->owner == msg->swap.actorA) {
             data->owner = msg->swap.actorB;
             data->ownerId = msg->swap.idB;
@@ -591,7 +591,7 @@ void particle_onFollowDriftMsg(FollowParticle *particle, ActorMsg *msg, u8 type)
     FollowDriftData *data = &particle->data.drift;
     Actor *object;
 
-    if (type == 0x2D) {
+    if (type == MSG_2D) {
         if (data->owner == msg->swap.actorA) {
             data->owner = msg->swap.actorB;
             data->ownerId = msg->swap.idB;
@@ -606,7 +606,7 @@ void particle_onFollowDriftMsg(FollowParticle *particle, ActorMsg *msg, u8 type)
         trailing_150D6E60:
             ;
         }
-    } else if (type == 0) {
+    } else if (type == MSG_00) {
         object = msg->ref.actor;
         if (object == data->owner || msg->ref.uniqueId == data->ownerId) {
             effect_destroyObject(&particle->head.header);
@@ -647,7 +647,7 @@ void particle_onFollowGrowMsg(FollowParticle *particle, ActorMsg *msg, u8 type) 
     GrowParticleData *data = &particle->data.grow;
     Actor *object;
 
-    if (type == 0x2D) {
+    if (type == MSG_2D) {
         if (data->owner == msg->swap.actorA) {
             data->owner = msg->swap.actorB;
             data->ownerId = msg->swap.idB;
@@ -662,7 +662,7 @@ void particle_onFollowGrowMsg(FollowParticle *particle, ActorMsg *msg, u8 type) 
         trailing_150D7068:
             ;
         }
-    } else if (type == 0) {
+    } else if (type == MSG_00) {
         object = msg->ref.actor;
         if (object == data->owner || msg->ref.uniqueId == data->ownerId) {
             effect_destroyObject(&particle->head.header);

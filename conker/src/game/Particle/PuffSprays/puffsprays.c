@@ -162,7 +162,7 @@ void func_150C2424(u8 owner) {
 
 /* Trail update handler (gMotionTrailUpdateProcs): sets the trail's alpha from its remaining life (as trail_fadeKind2Trail). */
 s32 particle_fadeMotionTrailByLife(MotionTrail *trail) {
-    TrailParams *params = trail->params;
+    TrailParams *params = trail->head.userData;
     s32 alpha = trail->head.tmpl.life << 3;
 
     if (alpha >= 0x100) {

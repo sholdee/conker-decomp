@@ -995,11 +995,11 @@ void particle_ignoreQuadParticleEvent(DefParticleHead *particle, s32 event, u8 e
 void particle_onQuadParticleOwnerMsg(DefParticleHead *particle, ActorMsg *msg, u8 eventId) {
     ActorRef *link = &PARTICLE_MOTION(particle)->owner;
 
-    if (eventId == 0x1A) {
+    if (eventId == MSG_1A) {
         if ((link->actor == msg->ref.actor) || (link->uniqueId == msg->ref.uniqueId)) {
             effect_destroyObject(&particle->header);
         }
-    } else if (eventId == 0x2D) {
+    } else if (eventId == MSG_2D) {
         if (link->actor == msg->swap.actorA) {
             link->actor = msg->swap.actorB;
             link->uniqueId = msg->swap.idB;

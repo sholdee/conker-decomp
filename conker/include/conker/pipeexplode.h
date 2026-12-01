@@ -41,11 +41,7 @@ typedef struct PipeExplodePoint {
 } PipeExplodePoint;
 
 typedef struct PipeExplodeActor {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 unk84[0x10];
-    /* 0x94 */ PipeExplodePoint *points;
-    /* 0x98 */ PipeExplodeState *state;
+    /* 0x00 */ EffectObjHead head; /* items: PipeExplodePoint, userData: PipeExplodeState */
 } PipeExplodeActor;
 
 /* game/Effects/PipeExplode/pipeexplode.c */

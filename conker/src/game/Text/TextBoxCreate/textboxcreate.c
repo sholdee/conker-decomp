@@ -13,10 +13,6 @@ u8 D_800DD260[0x40];      /* not referenced */
 #include "conker/effect.h"
 #include "conker/text.h"
 
-/* Text box types: copies of the definitions in game/Text/TextBox/textbox.c, which holds the rest of the text box code. */
-
-#define OBJTYPE_TEXTBOX 0x51
-
 /* TextBoxConfig.flags (subset used here) */
 #define TEXTBOX_BUBBLES         0x2     /* body drawn with extra thought bubbles: larger margin */
 #define TEXTBOX_CB_CLOSED       0x1000  /* set while the callback runs: box closed */
@@ -56,7 +52,7 @@ TextBox *text_createBox(u32 msgIndex, s32 objIndex, s32 arg2,
     s32 height;
     s32 advance;
 
-    box = effect_newObject(OBJTYPE_TEXTBOX, 0, sizeof(TextBox), 0, owner, 2);
+    box = effect_newObject(OBJ_TYPE_TEXTBOX, 0, sizeof(TextBox), 0, owner, 2);
     if (box != NULL) {
         if (suppliedConfig == NULL) {
         // matching: unused label adds a block so IDO doesn't hoist &width/&height/&advance into s-regs

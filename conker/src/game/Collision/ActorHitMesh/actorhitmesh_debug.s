@@ -77,8 +77,8 @@ glabel collision_updateActorHitMesh
     /* B141C 150A416C 00000000 */   nop
     /* B1420 150A4170 09429132 */  j          func_debug_150A44C8
   .Ldebug_150A4174:
-    /* B1424 150A4174 3C13800A */   lui       $s3, (0x800A0000 >> 16)
-    /* B1428 150A4178 26730018 */  addiu      $s3, $s3, 0x18
+    /* B1424 150A4174 3C13800A */   lui       $s3, %hi(gModelVtxRunCounts)
+    /* B1428 150A4178 26730018 */  addiu      $s3, $s3, %lo(gModelVtxRunCounts)
     /* B142C 150A417C 0011B840 */  sll        $s7, $s1, 1
     /* B1430 150A4180 02779821 */  addu       $s3, $s3, $s7
     /* B1434 150A4184 96730000 */  lhu        $s3, 0x0($s3)

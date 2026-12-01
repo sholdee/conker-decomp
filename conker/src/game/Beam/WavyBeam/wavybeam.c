@@ -182,7 +182,7 @@ Gfx *beam_drawWavyBeam(Gfx *gdl, WavyBeamEffect *effect, s16 viewIdx) {
 void beam_wavyBeamMessage(WavyBeamEffect *effect, void *msg, u8 type) {
     WavyBeamData *data = &effect->data;
 
-    if (type == 0x2D) {
+    if (type == MSG_2D) {
         ActorSwapMsg *swap = msg;
 
         if (data->first == swap->actorA) {
@@ -200,7 +200,7 @@ void beam_wavyBeamMessage(WavyBeamEffect *effect, void *msg, u8 type) {
             data->second = swap->actorA;
             data->secondId = swap->idA;
         }
-    } else if (type == 0) {
+    } else if (type == MSG_00) {
         ActorRef *gone = msg;
         Actor *actor = gone->actor;
 

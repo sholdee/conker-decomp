@@ -14,7 +14,7 @@ void beam_sendOwnerGone(Actor *owner) {
 
     msg.actor = owner;
     msg.uniqueId = owner->unique_id;
-    effect_sendEventToTimedEffects((s32)&msg, 0x3E);
+    effect_sendEventToTimedEffects((s32)&msg, MSG_3E);
 }
 
 /* Spawns a beam object for `owner`, with two end sprites (blue-tinted, then red-tinted). */
@@ -150,7 +150,7 @@ void beam_updateCastBeam(BeamObj *obj) {
 void beam_castBeamMessage(BeamObj *obj, ActorRef *msg, u8 msgId) {
     BeamState *beam = &obj->beam;
 
-    if (msgId == 0x3E) {
+    if (msgId == MSG_3E) {
         // matching: the punned read of msg makes IDO load it a second time for the id compare
         if (msg->actor == beam->owner || beam->ownerId == ((ActorRef *)*(s32 *)&msg)->uniqueId) {
             effect_destroyObject(&obj->base.header);

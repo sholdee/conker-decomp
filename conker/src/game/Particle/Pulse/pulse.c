@@ -3,6 +3,7 @@
 #include <math.h>
 #include "conker/game.h"
 #include "conker/particle.h"
+#include "version.h"
 
 
 /* Spawns a pulsing particle of the given size at pos (fading out over 0x100 >> fadeShift frames at the end
@@ -27,13 +28,21 @@ PulseParticle *particle_spawnPulse(Vec3f *pos, Vec3f *vel, f32 size, Vec3f *rot,
     spawn.scale.z = 1.0f;
     spawn.pos = *pos;
     spawn.gravity = gravity;
+#if VERSION >= VERSION_US
     spawn.flags = 0x3900;
+#else
+    spawn.flags = 0x3B00;
+#endif
     fadeTime = 0x100 >> fadeShift;
     if (lifetime == -1) {
         spawn.lifetime = 300;
     } else {
         spawn.lifetime = lifetime + fadeTime;
+#if VERSION >= VERSION_US
         spawn.flags = 0x3980;
+#else
+        spawn.flags = 0x3B80;
+#endif
     }
     if (vel != NULL) {
         spawn.vel = *vel;

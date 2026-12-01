@@ -14,7 +14,7 @@ void effect_periodicTriggerMessage(PeriodicObject *self, ObjectPair *pair, u8 ms
     PeriodicTrigger *trigger = &self->trigger;
     Actor *a;
 
-    if (msg == 0x2D) {
+    if (msg == MSG_2D) {
         a = pair->a;
         if (trigger->target == a) {
             trigger->target = pair->b;
@@ -30,6 +30,6 @@ void effect_destroyActorEmitters(Actor *self) {
 
     ref.actor = self;
     ref.uniqueId = self->unique_id;
-    effect_sendEventToFollowerGroups((s32)&ref, 0x2A);
-    particle_broadcastToActorEmitters((s32)&ref, 0x49);
+    effect_sendEventToFollowerGroups((s32)&ref, MSG_2A);
+    particle_broadcastToActorEmitters((s32)&ref, MSG_49);
 }

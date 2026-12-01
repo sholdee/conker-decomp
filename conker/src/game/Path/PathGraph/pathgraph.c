@@ -21,6 +21,7 @@ static u8 gPathBandLayers[6];   /* layer index of each used band */
 #include "conker/path.h"
 #include "conker/rom.h"
 #include "conker/zone.h"
+#include "rombank.h"
 
 /* This file's .data. */
 s16 gPathNodeCount = 0;     /* node count */
@@ -39,7 +40,7 @@ typedef struct PathGraph {
 void path_load(s32 id) {
     PathGraph *graph;
 
-    graph = rom_loadPath(NULL, 2, 25, id);
+    graph = rom_loadPath(NULL, 2, ROM_BANK_19, id);
     if (graph == NULL) {
         gPathNodeCount = 0;
         D_80087294 = 0;

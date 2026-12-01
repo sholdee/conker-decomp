@@ -140,7 +140,8 @@ pick the colour: white, light yellow, dark grey.
 **References.**
 - Voice: type 11 action 0 calls `mp3_startTrack(value)`, which loads `rom_findPath(2, 22, value)`, the
   bank 0x16 entry `t/22/<value>`. Two US ids (120, 157) point at empty entries.
-- Sounds: types 6 and 10 call `sound_addDynamicSound(value, …)` at the track position.
+- Sounds: types 6 and 10 call `sound_addDynamicSound(value, …)` at the track position. The value is a 1-based
+  sound id: the event links `snd/<value - 1>` (see Sound below).
 - Music: type 8 action 0 calls `music_playTune(value)`.
 - Textures: part-set actions 2 and 3 pick a texture id from `gCutsceneAttachTexIds`
   (`{0x1063, 0x1065, 0x1064, 0x1066, 0x1C0C}`, `game/Texture/TextureTables/texturetables.c`).
@@ -384,9 +385,14 @@ the cutscene camera's place.
   0). The stage stops the synth's sequence player when the tune is the one it plays; sounds play on. A
   tune that started before the playhead plays from its start.
   The stage does not apply channel volumes or fades (actions 1-7).
-- Sounds (types 6 and 10): `playSound(value)` with volume `unk6` / 255 and `unk5 × 50` cents. Type 6
-  plays to its end. Type 10 stops at its end event, or at the scene's end; the stage stops that one
-  sound then (a tagged synth sound). The stage does not use the 3D position of `sound_addDynamicSound`.
+- Sounds (types 6 and 10): the event's value is a 1-based game sound id. `sound_startVoice` passes it to
+  `audio_playSound`, which plays `soundArray[id - 1]` of the bank's instrument 0 (`audio_allocSoundState(bank,
+  soundId - 1)`), the asset `snd/<id - 1>`; it plays nothing for id 0 or an id of 1763 or more (7 US events).
+  The stage plays that sound with volume `(unk6 × 0x7FFF) >> 8` and `unk5 × 50` cents, on bus 0 (type 6;
+  bus 1 with `unk4` 2: the record's 0x400 / 0x800 bus override). Type 6 plays to its end. Type 10 stops at its
+  end event, or at the scene's end; the stage stops that one sound then (a tagged synth sound). On US 279 of
+  the 341 type-10 sounds are samples that loop for ever (ADPCM loop count -1), and 179 of the 5027 type-6
+  ones (`test/cutscenesound.test.ts`). The stage does not use the 3D position of `sound_addDynamicSound`.
 - The synth cannot change its speed, so music and sounds play only at 1×.
 
 ### Backdrop

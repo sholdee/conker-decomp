@@ -17,6 +17,7 @@ options:
     #include <ultra64.h>
     #include "structs.h"
   symbol_addrs_path:   symbol_addrs.debug.txt
+  reloc_addrs_path:    reloc_addrs.debug.txt
   undefined_funcs_auto_path: undefined_funcs_auto.debug.txt
   undefined_syms_auto_path: undefined_syms_auto.debug.txt
   build_path: build/debug

@@ -2804,8 +2804,8 @@ void event_releaseBeamTargetEffects(s32 cmd) {
     if (obj != NULL) {
         ref.actor = obj;
         ref.uniqueId = obj->unique_id;
-        particle_broadcastToSprites((s32)&ref, 0x43);
-        effect_sendEventToTimedEffects((s32)&ref, 0x43);
+        particle_broadcastToSprites((s32)&ref, MSG_43);
+        effect_sendEventToTimedEffects((s32)&ref, MSG_43);
     }
 }
 

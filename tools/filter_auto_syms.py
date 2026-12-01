@@ -39,7 +39,7 @@ if "--linked" in argv:
     objs = sorted({o for o, _ in pairs if (M / o).exists()})
     want = {(o, sec) for o, sec in pairs}
     for i in range(0, len(objs), 400):
-        out = subprocess.run(["mips-linux-gnu-objdump", "-t", *objs[i:i + 400]], cwd=M, capture_output=True, text=True).stdout
+        out = subprocess.run(["mips-linux-gnu-objdump", "-t", "--special-syms", *objs[i:i + 400]], cwd=M, capture_output=True, text=True).stdout
         cur = None
         for line in out.splitlines():
             m = re.match(r"^(\S+\.o):\s+file format", line)
@@ -71,7 +71,7 @@ for name in (f"undefined_funcs_{AUTO}.txt", f"undefined_syms_{AUTO}.txt"):
     if not f.exists():
         continue
     lines = f.read_text().splitlines(True)
-    keep = [l for l in lines if not ((m := re.match(r"\s*(\w+)\s*=", l)) and m.group(1) in defs)]
+    keep = [l for l in lines if not ((m := re.match(r"\s*(\.?\w+)\s*=", l)) and m.group(1) in defs)]
     if len(keep) != len(lines):
         f.write_text("".join(keep))
         print(f"{name}: dropped {len(lines) - len(keep)} entries defined by {'linked objects' if '--linked' in sys.argv else 'src'}")

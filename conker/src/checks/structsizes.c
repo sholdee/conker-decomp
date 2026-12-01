@@ -249,7 +249,7 @@ STATIC_ASSERT(sizeof(DescParticleHead) == 0xA8, DescParticleHead_size);
 STATIC_ASSERT(sizeof(SparkParticle) == 0xAC, SparkParticle_size);
 STATIC_ASSERT(sizeof(BillboardSpawn) == 0x34, BillboardSpawn_size);
 STATIC_ASSERT(sizeof(QuadSprite) == 0xB0, QuadSprite_size);
-STATIC_ASSERT(sizeof(EffectObjHead) == 0x60, EffectObjHead_size);
+STATIC_ASSERT(sizeof(EffectObjHead) == 0x9C, EffectObjHead_size);
 STATIC_ASSERT(sizeof(EffectObj) == 0xA0, EffectObj_size);
 STATIC_ASSERT(sizeof(TrackerTrailData) == 0x20, TrackerTrailData_size);
 STATIC_ASSERT(sizeof(WaveTrailData) == 0x28, WaveTrailData_size);

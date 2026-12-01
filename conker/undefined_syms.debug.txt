@@ -27,6 +27,38 @@ gCutsceneNoSkip = gCutsceneFadeInAtEnd;
 gViewProjMatrices = gSpriteViewMtx;
 D_800D98C0 = gSpriteTintEffect;
 
+/* Address names that the ROM's asm (listed functions) gives an element or a field of a shared variable: IDO folds
+   the offset into %hi/%lo, so splat names the address. Each is the symbol and offset of the US C of the same
+   function (or, for debug-only code, the variable that holds the address), so that it moves with the symbol
+   (tools/linkcheck.py --version debug). movement_obj[i - 1].field: a debug Actor is 0x328 bytes (US 0x32C). */
+D_debug_800A610C = movement_obj - 0x324;      /* [-1] + 0x4: actor_runPlayerAction, actor_updateSlopeTilt */
+D_debug_800A6143 = movement_obj - 0x2ED;      /* [-1] + 0x3B: cutscene_isActorBound */
+D_debug_800A618C = movement_obj - 0x2A4;      /* [-1] + 0x84: particle_updateBomb */
+D_debug_800A624C = movement_obj - 0x1E4;      /* [-1] + 0x144: collision_initModelData */
+D_debug_800AC430 = gMatchState + 0x208;
+D_debug_800BCD50 = gViewEnvelopes + 0x50;
+D_debug_800BCD60 = gViewEnvelopes + 0x60;
+D_debug_800A5F70 = gRspDramStack;             /* cutscene_sendGfxTask: the task's dram_stack */
+D_debug_80015360 = gMainThreadStack + 0x4000; /* boot_idleThread: the top of the main thread stack */
+D_debug_1000A4E0 = rspbootTextStart;          /* audio_handleFrame, cutscene_sendGfxTask: the task's ucode_boot */
+D_debug_1000A5B0 = rspbootTextEnd;
+D_debug_1600FF74 = gBaseSpawnRecords + 0x4;   /* debug-only debugger code (debuggercont) */
+D_debug_1600FF78 = gBaseSpawnRecords + 0x8;
+D_debug_1600FF7C = gBaseSpawnRecords + 0xC;
+
+/* The same for link-time values outside every section that the ROM's asm names by number: section ends, the
+   regions after them and ROM positions (each is the name that US code uses, defined below) */
+D_debug_1520BE40 = game_TEXT_END;             /* boot_mainThread maps the game segment up to it (US D_151FA130) */
+D_debug_8001D0F0 = gAudioHeapMemory;
+D_debug_800CA7B0 = D_800E9D10;
+D_debug_0000D2B0 = ucode_ROM_START;
+D_debug_00022240 = game_us_rzip_ROM_START;
+D_debug_00189840 = debugger_us_ROM_START;
+D_debug_001997B0 = D_1A33F0;
+D_debug_001998A0 = D_1A34E0;
+D_debug_00199BA0 = compressed_ROM_START;
+D_debug_16010F68 = debugger_VRAM_END + 0xC08; /* faultdebugger_debug.s: the fault debugger's stack top (US D_16005958) */
+
 /* second names of game_79F10.c's gCameraYawAngle and D_800CC2BC (see the comment there) */
 D_800cc280 = gCameraYawAngle;
 D_800cc2bc = D_800CC2BC;

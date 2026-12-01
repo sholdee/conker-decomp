@@ -411,7 +411,7 @@ void particle_spawnGroundCluster(Vec3f *position, CollisionHit *ground, u8 owner
 
 /* Trail update handler (gMotionTrailUpdateProcs): fades out over the last 16 frames of life, capping the alpha at life * 16. */
 s32 particle_fadeTrailByLife(MotionTrail *trail) {
-    TrailParams *params = trail->params;
+    TrailParams *params = trail->head.userData;
 
     if (trail->head.tmpl.life < 16 && trail->head.tmpl.life * 16 < params->motion.alpha) {
         params->motion.alpha = trail->head.tmpl.life * 16;

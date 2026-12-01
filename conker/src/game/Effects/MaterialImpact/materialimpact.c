@@ -9,6 +9,7 @@
 #include "conker/particle.h"
 #include "conker/texture.h"
 #include "conker/weapon.h"
+#include "version.h"
 
 
 
@@ -422,7 +423,11 @@ void effect_launchDebrisChunk(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ,
     }
 
     chunk.lifetime = math_rand() % 60 + 60;
+#if VERSION >= VERSION_US
     chunk.flags = 0x29E9;
+#else
+    chunk.flags = 0x2BE9;
+#endif
 
     rand = math_randomFloat();
     chunk.gravity = -0.7799999714f;

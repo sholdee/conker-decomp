@@ -196,7 +196,7 @@ s32 effect_updateHopSprite(HopSprite *hopper) {
 void effect_hopSpriteMessage(HopSprite *hopper, f32 *targetX, u8 type) {
     HopMotion *hop = &hopper->motion.hop;
 
-    if (type == 0x52) {
+    if (type == MSG_52) {
         hop->flags |= 1;
         hop->phase = 0.0f;
         hop->startX = hopper->pos.x;
@@ -208,7 +208,7 @@ void effect_hopSpriteMessage(HopSprite *hopper, f32 *targetX, u8 type) {
 void effect_sendHopMessage(f32 targetX) {
     f32 payload = targetX;
 
-    sprite_sendEventToScreenSprites((s32)&payload, 0x52);
+    sprite_sendEventToScreenSprites((s32)&payload, MSG_52);
 }
 
 /* Bouncing particle update: integrates the motion and bounces off the floor, damped. */

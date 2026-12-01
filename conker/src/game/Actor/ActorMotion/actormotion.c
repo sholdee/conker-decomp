@@ -2384,10 +2384,10 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
 
         msg.a = attacker;
         msg.b = attacker->unique_id;
-        effect_sendEventToTypeRange(0, 0x68, (s32)&msg, 2);
+        effect_sendEventToTypeRange(0, 0x68, (s32)&msg, MSG_02);
         msg.a = victim;
         msg.b = victim->unique_id;
-        effect_sendEventToTypeRange(0, 0x68, (s32)&msg, 2);
+        effect_sendEventToTypeRange(0, 0x68, (s32)&msg, MSG_02);
     }
     if (base[index].sound != 0) {
         gEventParam = base[index].sound;
@@ -4478,7 +4478,7 @@ void actor_releaseCarried(Actor *actor) {
 /* Removes the actor: releases its resources and attachments, then clears its slot. */
 void actor_remove(Actor *actor, s32 mode) {
     effect_freeAttachments(actor);
-    effect_broadcastActorEvent(actor, 0);
+    effect_broadcastActorEvent(actor, MSG_00);
     if ((actor->drawtype != 2) && (actor->drawtype != 3)) {
         collision_freeObjectModels(actor);
         actor_releaseCarriedNonPlayers(actor, mode);

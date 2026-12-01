@@ -159,7 +159,7 @@ void screen_handleMosaicMessage(MosaicEffect *effect, ActorMsg *msg, u8 type) {
     MosaicData *mosaic = &effect->data;
     Actor *object;
 
-    if (type == 0x2D) {
+    if (type == MSG_2D) {
         if (mosaic->owner == msg->swap.actorA) {
             mosaic->owner = msg->swap.actorB;
             mosaic->ownerId = msg->swap.idB;
@@ -175,7 +175,7 @@ void screen_handleMosaicMessage(MosaicEffect *effect, ActorMsg *msg, u8 type) {
         end_swap:
             ;
         }
-    } else if (type == 0) {
+    } else if (type == MSG_00) {
         object = msg->ref.actor;
         if (object == mosaic->owner || msg->ref.uniqueId == mosaic->ownerId) {
             effect_destroyObject(&effect->header);

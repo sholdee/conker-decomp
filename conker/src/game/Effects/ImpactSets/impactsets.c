@@ -234,16 +234,12 @@ typedef struct {
 
 /* Effect state passed to the callbacks in the gMotionTrailUpdateProcs / gMotionTrailHitFns handler tables. */
 struct FxEmitter {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 buffers[0x10];
-    /* 0x94 */ FxEmitterPoint *points;
-    /* 0x98 */ FxEmitterData *data;
+    /* 0x00 */ EffectObjHead head; /* items: FxEmitterPoint, userData: FxEmitterData */
 };
 
 /* Lowers the effect's alpha to head.tmpl.life * 8 (capped at 255) once that is below it. */
 s32 effect_fadeImpactTrailByLife(FxEmitter *emitter) {
-    FxEmitterData *data = emitter->data;
+    FxEmitterData *data = emitter->head.userData;
     s32 alpha = emitter->head.tmpl.life * 8;
 
     if (alpha >= 256) {
@@ -258,8 +254,8 @@ s32 effect_fadeImpactTrailByLife(FxEmitter *emitter) {
 /* Spawns a burst at the emitter's current point (at the given height): randomly one of two
  * effects, scaled from the emitter's data. */
 s32 effect_spawnImpactTrailBurst(FxEmitter *emitter, f32 x, f32 y, f32 z, f32 height, CollisionTri *surface) {
-    FxEmitterData *data = emitter->data;
-    FxEmitterPoint *points = emitter->points;
+    FxEmitterData *data = emitter->head.userData;
+    FxEmitterPoint *points = emitter->head.items;
     Vec3f pos;
     u8 kind;
     s32 life;
@@ -287,8 +283,8 @@ SteamParticle *particle_spawnSteamParticle(Vec3f *pos, const Vec3f *vel, u8 kind
 /* Calls particle_spawnKindMark at the trail's oldest point's (x, z) at the given height, then sets the trail's
  * params.state to 4. */
 s32 particle_spawnSampleKindMark(MotionTrail *state, f32 x, f32 y, f32 z, f32 height, CollisionTri *surface) {
-    TrailParams *payload = state->params;
-    MotionTrailPoint *samples = state->points;
+    TrailParams *payload = state->head.userData;
+    MotionTrailPoint *samples = state->head.items;
     Vec3f position;
 
     position.x = samples[state->head.start].pos.x;

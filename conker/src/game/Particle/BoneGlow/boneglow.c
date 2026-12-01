@@ -138,7 +138,7 @@ s32 particle_hideBoneGlowWithoutExpression(BoneGlow *emitter, u8 *follow) {
 void particle_onBoneGlowSwap(BoneGlow *emitter, ActorSwapMsg *msg, u8 msgId) {
     EmitterAttach *attach = &emitter->attach;
 
-    if (msgId == 0x2D) {
+    if (msgId == MSG_2D) {
         if (attach->target == msg->actorA) {
             attach->target = msg->actorB;
             attach->targetId = msg->idB;

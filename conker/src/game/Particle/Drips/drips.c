@@ -14,7 +14,7 @@ DripEmitter *particle_newDripEmitter(ActorLink *link, s32 extraSize, u8 owner, s
 
     ref.actor = link->actor;
     ref.uniqueId = link->actor->unique_id;
-    particle_sendDripMsg(&ref, 0xE);
+    particle_sendDripMsg(&ref, MSG_0E);
     emitter = effect_newObject(0x20, list, extraSize + sizeof(DripEmitter), 1, owner, 1);
     if (emitter == NULL) {
         return NULL;
@@ -438,7 +438,7 @@ void particle_retryDripEmitter(DripRetryTask *task) {
 
 /* Message handler of the emitter: 0xD starts its timer, 0xC / 0xE / 0x50 / 0x4E destroy it. */
 void particle_onDripEmitterMsg(DripEmitter *emitter, ActorRef *ref, u8 msg) {
-    if (msg == 0xD) {
+    if (msg == MSG_0D) {
         // matching: each test is its own if so IDO reloads ref for the second one (|| loads it once)
         if (ref->actor == emitter->link.actor) {
             goto hit2;
@@ -450,7 +450,7 @@ void particle_onDripEmitterMsg(DripEmitter *emitter, ActorRef *ref, u8 msg) {
         emitter->link.flags |= 1;
         emitter->link.timer = 100;
     skip:;
-    } else if (msg == 0xC || msg == 0x50 || msg == 0xE) {
+    } else if (msg == MSG_0C || msg == MSG_50 || msg == MSG_0E) {
         if (ref->actor == emitter->link.actor) { // matching: as for 0xD, each test is its own if so IDO reloads ref (|| loads it once)
             goto hit;
         }
@@ -458,7 +458,7 @@ void particle_onDripEmitterMsg(DripEmitter *emitter, ActorRef *ref, u8 msg) {
         hit:
             effect_destroyObject(&emitter->header);
         }
-    } else if (msg == 0x4E) {
+    } else if (msg == MSG_4E) {
         effect_destroyObject(&emitter->header);
     } else {
         effect_handleOwnerActorEvent((s32)ref, msg, &emitter->link.actor, &emitter->link.actorId, emitter);
@@ -470,7 +470,7 @@ void particle_onDripRetryMsg(DripRetryTask *task, ActorRef *ref, u8 msg) {
     ActorLink *link;
 
     link = &task->link;
-    if (msg == 0xC || msg == 0xE || msg == 0x50) {
+    if (msg == MSG_0C || msg == MSG_0E || msg == MSG_50) {
         // matching: separate ifs, as in particle_onDripEmitterMsg
         if (ref->actor == link->actor) {
             goto hit;
@@ -479,9 +479,9 @@ void particle_onDripRetryMsg(DripRetryTask *task, ActorRef *ref, u8 msg) {
         hit:
             effect_destroyObject(&task->base.header);
         }
-    } else if (msg == 0x4E) {
+    } else if (msg == MSG_4E) {
         effect_destroyObject(&task->base.header);
-    } else if (msg == 0xD) {
+    } else if (msg == MSG_0D) {
         // matching: separate ifs, as in particle_onDripEmitterMsg
         if (ref->actor == link->actor) {
             goto hit2;

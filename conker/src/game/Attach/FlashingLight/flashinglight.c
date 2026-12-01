@@ -27,7 +27,7 @@ s32 attach_hookFlashingLight(ModelAttachment *light, Actor *owner) {
     if (light->hookState == 0) {
         light->hiddenDLists = 12;
         if (owner->taskint[0] != 0) {
-            light_sendEvent(0x11, 0x41, 0);
+            light_sendEvent(0x11, MSG_41, 0);
             owner->taskint[0] = 0;
         }
         return 0;
@@ -72,13 +72,13 @@ s32 attach_hookFlashingLight(ModelAttachment *light, Actor *owner) {
         }
         light->hiddenDLists = 2;
         if (owner->taskint[0] != 1) {
-            light_sendEvent(0x11, 0x40, 0);
+            light_sendEvent(0x11, MSG_40, 0);
             owner->taskint[0] = 1;
         }
     } else {
         light->hiddenDLists = 12;
         if (owner->taskint[0] != 0) {
-            light_sendEvent(0x11, 0x41, 0);
+            light_sendEvent(0x11, MSG_41, 0);
             owner->taskint[0] = 0;
         }
     }

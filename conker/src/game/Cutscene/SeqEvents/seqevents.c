@@ -709,7 +709,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     beam_spawnEmitterPreset(5, 1, 0, &point2, -10000.0f, 100.0f, -1, sceneTag, 1);
                     break;
                 case 2:
-                    effect_sendEventToTimedEffects(0, event->u.cmd.unk5 ? 0x2B : 0x2C);
+                    effect_sendEventToTimedEffects(0, event->u.cmd.unk5 ? MSG_2B : MSG_2C);
                     break;
                 case 3:
                     if (event->u.cmd.unk5) {
@@ -724,7 +724,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     light_setDaylight(event->u.cmd.unk5);
                     break;
                 case 5:
-                    light_sendEvent(0x28, 0x17, 0);
+                    light_sendEvent(0x28, STREAM_EVENT_START, 0);
                     break;
                 case 6:
                     trail_startStream(event->u.cmd.unk5);
@@ -763,10 +763,10 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     effect_startLineEmitter(0xFF, 1);
                     break;
                 case 16:
-                    effect_broadcastEvent(0, 0x4E);
+                    effect_broadcastEvent(0, MSG_4E);
                     break;
                 case 17:
-                    effect_broadcastEvent(0, 0x4F);
+                    effect_broadcastEvent(0, MSG_4F);
                     break;
                 case 18:
                     trail_stopStream(event->u.cmd.unk5);
@@ -777,11 +777,11 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                 case 20:
                     if (obj != NULL) {
                         particle_sendActorGoneToEmitters(obj);
-                        particle_broadcastToActorEmitters(0, 0x49);
+                        particle_broadcastToActorEmitters(0, MSG_49);
                     }
                     break;
                 case 21:
-                    effect_sendEventToTimedEffects(0, event->u.cmd.unk5 != 0 ? 0x55 : 0x56);
+                    effect_sendEventToTimedEffects(0, event->u.cmd.unk5 != 0 ? MSG_55 : MSG_56);
                     break;
                 case 22:
                     if (obj != NULL) {
@@ -794,7 +794,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
 
                         ref.actor = obj;
                         ref.uniqueId = obj->unique_id;
-                        particle_sendDripMsg(&ref, 0x50);
+                        particle_sendDripMsg(&ref, MSG_50);
                     }
                     break;
             }
@@ -835,7 +835,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
 
                 ref.actor = obj;
                 ref.uniqueId = obj->unique_id;
-                effect_sendEventToEffectObjs((s32)&ref, 7);
+                effect_sendEventToEffectObjs((s32)&ref, MSG_07);
             }
         } else if (event->value == 0x30) {
             u8 v;
@@ -1419,7 +1419,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     case 0x12:
                     case 0x15:
                         val[0] = event->u.cmd.unk6;
-                        effect_sendEventToTimedEffects((s32)val, 0x51);
+                        effect_sendEventToTimedEffects((s32)val, MSG_51);
                         break;
                     case 0x13:
                         effect_sendHopMessage((event->u.cmd.unk6 * 0.009999999776f * 300.0f) - 150.0f);

@@ -91,7 +91,7 @@ void beam_releaseSlot(actor, slot)
     msg.actor = actor;
     msg.uniqueId = actor->unique_id;
     msg.slot = slot;
-    particle_broadcastToQuadParticles((s32)&msg, 0x43);
+    particle_broadcastToQuadParticles((s32)&msg, MSG_43);
 }
 
 
@@ -340,7 +340,7 @@ void beam_aimedMessage(AimedBeam *beam, BeamMsg *msg, u8 type) {
     u8 actorId;
     u8 msgActorId;
 
-    if (type == 0) {
+    if (type == MSG_00) {
         // matching: all four operands are loaded before the first compare
         actor = link->actor;
         msgActor = msg->ref.actor;
@@ -349,7 +349,7 @@ void beam_aimedMessage(AimedBeam *beam, BeamMsg *msg, u8 type) {
         if (actor == msgActor || actorId == msgActorId) {
             effect_destroyObject(&beam->head.header);
         }
-    } else if (type == 0x2D) {
+    } else if (type == MSG_2D) {
         if (link->actor == msg->swap.actorA) {
             link->actor = msg->swap.actorB;
             link->actorId = msg->swap.idB;
@@ -370,7 +370,7 @@ void beam_aimedMessage(AimedBeam *beam, BeamMsg *msg, u8 type) {
         // return in the inner if, a return after the chain.
         swapped:;
         }
-    } else if (type == 0x43) {
+    } else if (type == MSG_43) {
         if (link->actor == msg->ref.actor || link->actorId == msg->ref.uniqueId) {
             if (link->slot == msg->ref.slot) {
                 effect_destroyObject(&beam->head.header);
@@ -741,12 +741,12 @@ void beam_sparkMessage(Bolt *spark, s32 data, u8 type) {
     ActorMsg *msg = (ActorMsg *)data;
     Actor *msgActor;
 
-    if (type == 0) {
+    if (type == MSG_00) {
         msgActor = msg->ref.actor;
         if ((msgActor == link->actor) || (msg->ref.uniqueId == link->actorId)) {
             effect_destroyObject(&spark->header);
         }
-    } else if (type == 0x2D) {
+    } else if (type == MSG_2D) {
         if (link->actor == msg->swap.actorA) {
             link->actor = msg->swap.actorB;
             link->actorId = msg->swap.idB;
@@ -762,12 +762,12 @@ void beam_glowMessage(Glow *glow, ActorMsg *msg, u8 type) {
     GlowLink *link = &glow->link;
     Actor *msgActor;
 
-    if (type == 0) {
+    if (type == MSG_00) {
         msgActor = msg->ref.actor;
         if ((msgActor == link->actor) || (msg->ref.uniqueId == link->actorId)) {
             effect_destroyObject(&glow->head.header);
         }
-    } else if (type == 0x2D) {
+    } else if (type == MSG_2D) {
         if (link->actor == msg->swap.actorA) {
             link->actor = msg->swap.actorB;
             link->actorId = msg->swap.idB;
@@ -942,7 +942,7 @@ void beam_followParticleMessage(AttachedSpriteParticle *particle, ActorMsg *msg,
     ActorParticleLink *link = &particle->link.actor;
     Actor *msgActor;
 
-    if (type == 0x2D) {
+    if (type == MSG_2D) {
         if (link->actor == msg->swap.actorA) {
             link->actor = msg->swap.actorB;
             link->actorId = msg->swap.idB;
@@ -955,7 +955,7 @@ void beam_followParticleMessage(AttachedSpriteParticle *particle, ActorMsg *msg,
         // Tried: msgActor moved into its branch; it changes the code.
         swapped:;
         }
-    } else if (type == 0 || type == 0x43) {
+    } else if (type == MSG_00 || type == MSG_43) {
         msgActor = msg->ref.actor;
         if ((msgActor == link->actor) || (msg->ref.uniqueId == link->actorId)) {
             effect_destroyObject(&particle->head.header);
@@ -1082,7 +1082,7 @@ void beam_trailEmitterMessage(ActorTrailEmitter *emitter, s32 data, u8 type) {
     ActorMsg **msg = (ActorMsg **)&data; // matching: reading the id through &data makes IDO load data again
     Actor *msgActor;
 
-    if (type == 0x43) {
+    if (type == MSG_43) {
         msgActor = ((ActorMsg *)data)->ref.actor;
         if ((msgActor == link->actor) || (link->actorId == (*msg)->ref.uniqueId)) {
             effect_destroyObject(&emitter->base.header);
@@ -1097,7 +1097,7 @@ void beam_actorBoundMessage(LightEffect *self, ActorMsg *msg, u8 type) {
     LightActorRef *ref = &self->data.actorRef;
     Actor *msgActor;
 
-    if (type == 0x43) {
+    if (type == MSG_43) {
         msgActor = msg->ref.actor;
         if ((ref->actor == msgActor) || (msg->ref.uniqueId == ref->actorId)) {
             effect_destroyObject(self);

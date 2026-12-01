@@ -873,8 +873,8 @@ void anim_sendIdleDelayEvent(Actor *actor) {
 
     event.actor = actor;
     event.uniqueId = actor->unique_id;
-    particle_sendDripMsg((s32)&event, 0xD);
-    effect_sendEventToTimedEffects((s32)&event, 0xD);
+    particle_sendDripMsg((s32)&event, MSG_0D);
+    effect_sendEventToTimedEffects((s32)&event, MSG_0D);
 }
 
 /* A node of the gObjectLists per-type object lists. */

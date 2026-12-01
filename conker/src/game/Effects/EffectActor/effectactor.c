@@ -7,6 +7,7 @@
 #include "conker/light.h"
 #include "conker/particle.h"
 #include "conker/view.h"
+#include "libc/stddef.h"
 #include "libc/string.h"
 
 /* The effect actor type's render setup and teardown display lists (object type table). */
@@ -27,7 +28,7 @@ EffectActor *effect_newEffectActor(EffectActorTemplate *template, s32 attachment
     EffectActor *actor;
     s32 i;
 
-    actor = effect_newObject(large ? 0x55 : 0x37, list, extraSize + 0xF8, 1, owner, 1);
+    actor = effect_newObject(large ? OBJ_TYPE_55 : OBJ_TYPE_37, list, extraSize + offsetof(EffectActor, data), 1, owner, 1);
     if (actor == NULL) {
         return NULL;
     }
@@ -245,7 +246,7 @@ s32 effect_fadeEffectActor(EffectActor *actor) {
 
 /* Message handler: follows owner swaps (0x2D) and drops the owner when it goes away (0). */
 void effect_effectActorMessage(EffectActor *actor, ActorMsg *msg, u8 msgId) {
-    if (msgId == 0x2D) {
+    if (msgId == MSG_2D) {
         Actor *first = msg->swap.actorA;
 
         if (actor->tmpl.owner == first) {
@@ -255,7 +256,7 @@ void effect_effectActorMessage(EffectActor *actor, ActorMsg *msg, u8 msgId) {
             actor->tmpl.owner = first;
             actor->tmpl.ownerId = msg->swap.idA;
         }
-    } else if (msgId == 0) {
+    } else if (msgId == MSG_00) {
         Actor *gone = msg->ref.actor;
 
         if (actor->tmpl.owner != gone) {

@@ -2,6 +2,7 @@
 #define STRUCTS_H
 
 #include "version.h"
+#include "objtype.h"
 
 typedef struct SndState SndState;
 typedef struct Actor Actor;
@@ -179,8 +180,6 @@ typedef struct {
     s32 unkCC; // used
 } struct42;
 
-#define OBJ_TYPE_COUNT 104 /* object types: gObjectTypes entries, lists per gObjectLists row */
-
 /* Common head of every object in the object lists gObjectLists[list][type] (game/Effects/ObjectList/objectlist.c): effects, particles,
  * sprites, timed effects. effect_newObject allocates one and links it in (effect_linkObject); effect_destroyObject destroys it
  * (the type's destroy hook, by default a move to type 1) and effect_freeObject frees it. */
@@ -190,7 +189,7 @@ typedef struct EffectHeader {
     /* 0x02 */ u8 pad2[2];
     /* 0x04 */ struct EffectHeader *prev;
     /* 0x08 */ struct EffectHeader *next;
-    /* 0x0C */ u8 owner;    /* events 0xF / 0x10 naming this id destroy the object (effect_handleOwnerEvent) */
+    /* 0x0C */ u8 owner;    /* events MSG_0F / MSG_10 naming this id destroy the object (effect_handleOwnerEvent) */
     /* 0x0D */ u8 flags;    /* TimedEffect: bit 0 = state counts down, bit 1 = allocated as type 95 (else 35) */
     /* 0x0E */ s16 state;   /* -1 frees the object; a TimedEffect's timer (it expires below 0) */
 } EffectHeader; /* size 0x10 */
@@ -799,7 +798,7 @@ typedef struct TextBoxConfig {
     /* 0x2C */ void (*callback)(struct TextBoxConfig *config, s32 page, s32 state);
 } TextBoxConfig; // size 0x30
 
-/* Object type OBJTYPE_TEXTBOX, 0x74 bytes. */
+/* Object type OBJ_TYPE_TEXTBOX, 0x74 bytes. */
 typedef struct {
     /* 0x00 */ u8 type;
     /* 0x01 */ u8 pad1[0xC];
@@ -3502,7 +3501,9 @@ typedef struct Racer {
     /* 0x14 */ f32 speed;
     /* 0x18 */ s32 lapStartTime;
     /* 0x1C */ s32 raceTime;
-    /* 0x20 */ s32 lastLapTime;
+#if VERSION >= VERSION_US
+    /* 0x20 */ s32 lastLapTime; // US added it (debug's mp_resetRacer and mp_advanceRacer never write it): in debug, the fields after it are 4 lower
+#endif
     /* 0x24 */ s16 nodesPassed;
     /* 0x26 */ s8 lapLength;      /* nodes per lap */
     /* 0x27 */ s8 lap;
@@ -3525,7 +3526,7 @@ typedef struct Racer {
     /* 0x4A */ u8 camNode;
     /* 0x4B */ u8 camNextNode;
     /* 0x4C */ CamShot cam;
-} Racer; /* size 0x84 */
+} Racer; /* size 0x84 (debug 0x80) */
 
 /* A node of the level's path graph (loaded by path_load), 0x10 bytes. */
 typedef struct PathNode {

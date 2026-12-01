@@ -941,7 +941,7 @@ void particle_stopObjEffect(Actor *actor) {
 
     msg.actor = actor;
     msg.uniqueId = actor->unique_id;
-    particle_broadcastToQuadParticles((s32)&msg, 0x1A);
+    particle_broadcastToQuadParticles((s32)&msg, MSG_1A);
 }
 
 

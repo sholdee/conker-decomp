@@ -12,6 +12,7 @@
 #include "conker/sound.h"
 #include "conker/sprite.h"
 #include "libc/string.h"
+#include "version.h"
 
 
 typedef struct EmissionSourceDef {
@@ -747,7 +748,7 @@ void particle_fireShake() {
     s32 ids[2] = { 0x19, 0x48 };
     RumbleParams event;
 
-    effect_sendEventToTypes(ids, 2, 0, 0x1B);
+    effect_sendEventToTypes(ids, 2, 0, MSG_1B);
     camera_startWobblePreset(0, gLastPlayerIndex, NULL, 0xFF, 1);
     event.flags = 1;
     event.duration = (math_random() % 21) + 20;
@@ -1006,7 +1007,11 @@ void particle_updateFallingDebrisSpawner(FallingSpawnerEffect *effect) {
             arg.scale.x = 1.0f;
             arg.scale.y = 1.0f;
             arg.scale.z = 1.0f;
+#if VERSION >= VERSION_US
             arg.flags = 0x49E8;
+#else
+            arg.flags = 0x4BE8;
+#endif
             arg.vel.x = 0.0f;
             arg.vel.y = 0.0f;
             arg.vel.z = 0.0f;

@@ -9,8 +9,7 @@
 #include "conker/script.h"
 #include "conker/sound.h"
 #include "conker/sprite.h"
-
-#define OBJ_TYPE_PLAYER_MARKER 0x50
+#include "attachmodel.h"
 
 /* The marker type's render teardown display list (object type table): reloads the identity modelview. */
 Gfx gPlayerMarkerRenderTeardownDl[] = {
@@ -179,7 +178,7 @@ void effect_freePlayerMarker(PlayerMarker *arg0) {
         light_freePointLight(marker->light);
     }
     effect_defaultDestroy(&marker->header);
-    attach_releaseModel(0xA6);
+    attach_releaseModel(ATTACH_MODEL_0A6);
 }
 
 /* For the current player: re-arms a finished marker (state 2 -> 0) or ends a timed one (state 3 -> 2). */
@@ -224,13 +223,13 @@ PlayerMarker *effect_findPlayerMarker(s32 playerId) {
  * player; type 0x2D (actors[0] and actors[1] swap) moves the marker to the other player.
  */
 void effect_playerMarkerMessage(PlayerMarker *marker, Actor **actors, u8 eventType) {
-    if (eventType == 0) {
+    if (eventType == MSG_00) {
         s32 player = actors[0] - movement_obj;
 
         if ((player >= 0) && (player < 25) && (player == marker->playerId)) {
             effect_destroyObject(&marker->header);
         }
-    } else if (eventType == 0x2D) {
+    } else if (eventType == MSG_2D) {
         s32 from = actors[0] - movement_obj;
         s32 to = actors[1] - movement_obj;
 
