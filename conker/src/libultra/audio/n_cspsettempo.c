@@ -1,4 +1,5 @@
 #include "n_libaudio.h"
+#include "version.h"
 
 #if VERSION == VERSION_DEBUG
 /* Only the debug build links this file: the code of the SDK's n_alCSPSetTempo, under its debug-only name
