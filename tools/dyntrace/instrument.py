@@ -19,8 +19,8 @@ Edits, all made with plain text changes to the C sources of TREE/conker/src:
     function that contains TEXT. A tag written uTAG calls dyn_logu instead: it counts each distinct
     (level, tag, e1..e4) and logs only the first call of each (tally.py reads the counts).
     Expressions may use dyn_peek8(p, off), dyn_peek32(p, off), dyn_caller() (the return address of the
-    probed function), dyn_actorKey(actor), dyn_ownerKey(actor), dyn_ctx(actor), dyn_anim(actor), dyn_source(actor) and dyn_hitTable(a, v, t)
-    (runtime.c).
+    probed function), dyn_actorKey(actor), dyn_ownerKey(actor), dyn_ctx(actor), dyn_anim(actor),
+    dyn_source(actor) and dyn_hitTable(a, v, t) (runtime.c).
     An entry probe runs before the entry hook (dyn_hit), so it sees the state at the call.
     A tag of "-" inserts the expression as a plain statement instead (before: or after: only), for
     the hooks of the census and focus modes (census.tsv, focus.tsv); at the entry, the expression becomes the
@@ -232,8 +232,8 @@ def main():
         f.write((HERE / "runtime.s").read_text())
 
     a.map.write_text("id\tfunction\tfile\targ\n" + "".join(r + "\n" for r in rows))
-    print("instrument: %d entry hooks, %d probes, %d stubs, anti-tamper off, warp in gFrontEndStateHandlers[3], runtime in %s and %s"
-          % (len(funcs), len(probes), len(a.stub), cfile, sfile))
+    print("instrument: %d entry hooks, %d probes, %d stubs, anti-tamper off, warp in gFrontEndStateHandlers[3], "
+          "runtime in %s and %s" % (len(funcs), len(probes), len(a.stub), cfile, sfile))
 
 
 if __name__ == "__main__":

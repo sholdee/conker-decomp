@@ -149,10 +149,10 @@ void actor_closeDeathIris(Actor *actor) {
     }
 }
 
-/* Kills actor with the given cause: plays its sound, resets movement and moves it to a dead state. */
+/* Kills actor with the given cause: plays its death anim, resets movement and moves it to a dead state. */
 void actor_kill(Actor *actor, s32 cause) {
     f32 f;
-    s32 sound;
+    s32 anim;
     u32 r;
     s32 mode;
     s32 slot;
@@ -191,7 +191,7 @@ void actor_kill(Actor *actor, s32 cause) {
     {
         s32 flag;
 
-        sound = -1;
+        anim = -1;
         flag = 0;
         mode = 0;
         if (actor->mv->on_fire) {
@@ -199,53 +199,53 @@ void actor_kill(Actor *actor, s32 cause) {
         }
         switch (cause) {
         case 11:
-            sound = 0x2D4;
+            anim = 0x2D4;
             break;
         case 12:
-            sound = 0x2D6;
+            anim = 0x2D6;
             break;
         case 0:
-            sound = 0x58;
+            anim = 0x58;
             break;
         case 1:
-            sound = 0x13;
+            anim = 0x13;
             flag = 1;
             break;
         case 2:
-            sound = 7;
+            anim = 7;
             flag = 1;
             break;
         case 3:
-            sound = 0x28;
+            anim = 0x28;
             gLastDeathKind = 1;
             break;
         case 4:
-            sound = 0x24;
+            anim = 0x24;
             mode = 1;
             gLastDeathKind = 1;
             break;
         case 5:
-            sound = 0x24;
+            anim = 0x24;
             mode = 1;
             gLastDeathKind = 3;
             break;
         case 6:
             if (actor->type == ACTOR_TYPE_PLAYER || actor->type == ACTOR_TYPE_FLYING_PLAYER || actor->drawtype == 3 ||
                 actor->attach_char != 0) {
-                sound = 0x170;
+                anim = 0x170;
             }
             mode = 1;
             break;
         case 7:
-            sound = 0x16F;
+            anim = 0x16F;
             break;
         case 8:
-            sound = 0x170;
+            anim = 0x170;
             mode = 1;
             gLastDeathKind = 3;
             break;
         case 15:
-            sound = 0x170;
+            anim = 0x170;
             mode = 3;
             gLastDeathKind = 3;
             break;
@@ -253,24 +253,24 @@ void actor_kill(Actor *actor, s32 cause) {
             mode = 2;
             break;
         case 10:
-            sound = 0x2F;
+            anim = 0x2F;
             gLastDeathKind = 3;
             break;
         case 14:
-            sound = 0x1E;
+            anim = 0x1E;
             mode = 1;
             break;
         case 13:
-            sound = 0x2D8;
+            anim = 0x2D8;
             mode = 1;
             break;
         case 16:
-            sound = 0xF6;
+            anim = 0xF6;
             mode = 1;
             break;
         }
-        if (sound != -1) {
-            actor_playAnim(actor, sound, 1.0f, 3.0f, 0.0f, 0.0f, flag);
+        if (anim != -1) {
+            actor_playAnim(actor, anim, 1.0f, 3.0f, 0.0f, 0.0f, flag);
         }
         actor->energy = 0;
         actor->imune = 0xFF;
@@ -457,7 +457,7 @@ s32 actor_runDeathEffect(Actor *actor) {
         prop_spawnDeathBurst(actor);
         break;
     case MODEL_FIRE_IMP:
-    case 0x3D:
+    case MODEL_EXTINGUISHED_FIRE_IMP:
         attach_spawnFootImpact(actor);
         break;
     case MODEL_SUBMARINE:
@@ -475,9 +475,9 @@ s32 actor_runDeathEffect(Actor *actor) {
         effect_spawnDeathDebrisSplash(actor, 0xFF, 1);
         break;
     case MODEL_WASP:
-    case 0xAD:
-    case 0xAE:
-    case 0xAF:
+    case MODEL_WASP_WAYNE:
+    case MODEL_LARGE_WASP:
+    case MODEL_THIN_WASP:
         actor->radarColor = 0;
         actor_breakIntoParts(actor, 0);
         effect_spawnAttachedBursts(actor);
@@ -539,13 +539,13 @@ s32 actor_runDeathEffect(Actor *actor) {
         }
         break;
     case MODEL_TEDIFUNKIN_U47_ICBM:
-    case 0x83:
+    case MODEL_BAZOOKA_ROCKET:
         effect_spawnMissileExplosion(actor, 0xFF, 1);
         break;
     case MODEL_TNT_IMP:
         effect_spawnScorchExplosion(actor, 0xFF, 1);
         break;
-    case 0x44:
+    case MODEL_DUNG_BEETLE:
         effect_spawnDeathDebrisBurst(actor, 0xFF, 1);
         break;
     }

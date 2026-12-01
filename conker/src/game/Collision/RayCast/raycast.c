@@ -305,7 +305,7 @@ s32 collision_applyRayHit(Actor *self, RayHit *hit, s32 kind) {
     }
     math_getHeadingElevation(&hit->dir, &yaw, &pitch);
     if (hit->hitType == 2) {
-        if (obj->character_type == 0x94) {
+        if (obj->character_type == MODEL_DANGLING_ELECTRICAL_CABLE) {
             playImpact = 0;
             effect_spawnLargeObjBurstAt(&hit->pos, 0xFF, 1);
             effect_flashViewLightBlue(0xFF, 1);

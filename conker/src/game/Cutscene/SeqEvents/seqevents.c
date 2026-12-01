@@ -1645,7 +1645,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
 
             if (event->u.cmd.unk4 == 0) {
                 duration = cutscene_findEvent(event, event->type, track, &found, 1, event->value, 0, 0, 0, 0, scene) - eventTime;
-                if (obj->character_type == 0x49 || obj->character_type == MODEL_SHC_SOLDIER) {
+                if (obj->character_type == MODEL_HIGGINS_BOAT || obj->character_type == MODEL_SHC_SOLDIER) {
                     list = particle_getObjEmitterData(obj, &count);
                     if (list != NULL && event->u.cmd.unk6 < count) {
                         particle_startAnchorEmitter(obj, list[event->u.cmd.unk6], duration, -1, -1, -1, 0, 0, sceneTag, 1);

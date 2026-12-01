@@ -10,6 +10,7 @@
 #include "conker/text.h"
 #include "conker/weapon.h"
 #include "conker/zone.h"
+#include "version.h"
 
 static const Vec3f gDelayedBurstLightOffset = { 0.0f, -8.0f, -85.0f };
 static const Vec3f gDelayedBurstPosOffset0 = { 24.0f, -8.0f, -85.0f };
@@ -639,7 +640,11 @@ struct FadeInEffect {
     /* 0x044 */ u8 pad44[0x20];
     /* 0x064 */ s16 fadeStart; /* EffectParams.fadeStart */
     /* 0x066 */ s16 fadeRate;  /* EffectParams.fadeRate */
+#if VERSION >= VERSION_US
     /* 0x068 */ u8 pad68[0xB8];
+#else
+    /* 0x068 */ u8 pad68[0xA8]; /* debug: the head's ModelLink is smaller */
+#endif
     /* 0x120 */ s16 duration;  /* Effect.extra: the lifetime's starting value */
 };
 

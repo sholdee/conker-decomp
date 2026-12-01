@@ -456,7 +456,7 @@ s32 light_updateBeam(LightEffect *effect) {
             Actor *hit;
 
             hit = ray.obj;
-            if (hit->character_type == 0x9E) {
+            if (hit->character_type == MODEL_MECHANICAL_FISH_BOMB) {
                 hit->taskint[0] = 1;
             }
         }

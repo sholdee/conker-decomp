@@ -142,7 +142,8 @@ def main():
                     help="FIRST-LAST:BUTTON: hold a button (or stick direction) from frame FIRST to LAST; "
                          "buttons: " + " ".join(KEYS))
     ap.add_argument("--write", action="append", default=[],
-                    help="FRAME[-LAST]:ADDR:SIZE=VALUE: write 1, 2 or 4 bytes into RDRAM at that frame (or each frame of a range)")
+                    help="FRAME[-LAST]:ADDR:SIZE=VALUE: write 1, 2 or 4 bytes into RDRAM at that frame "
+                         "(or each frame of a range)")
     ap.add_argument("--frame-word", type=lambda x: int(x, 0), default=0x8040003C,
                     help="RDRAM address where the frame number is written every frame (0: none)")
     ap.add_argument("--shot-on-tag", type=int, default=-1,

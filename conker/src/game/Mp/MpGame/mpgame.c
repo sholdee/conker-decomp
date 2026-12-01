@@ -1743,7 +1743,7 @@ s32 mp_updatePickups(void) {
                     if (other->attach_char != i + 1) {
                         continue;
                     }
-                    if (other->character_type != 0x6E) {
+                    if (other->character_type != MODEL_CROSSBOW_WITH_LASER) {
                         continue;
                     }
                     particle_stopObjEffect(other);

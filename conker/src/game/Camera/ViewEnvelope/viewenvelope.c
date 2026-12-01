@@ -37,7 +37,6 @@ static u8 gViewEnvelopePresets[9][10] = {
 };
 
 /* Loads envelope preset presetIndex into the view's envelope and restarts it from the attack stage. */
-/* Loads envelope preset presetIndex into the view's envelope and restarts it from the attack stage. */
 void camera_startEnvelope(Camera *view, s32 presetIndex, s32 mode) {
     ViewEnvelope *env = &gViewEnvelopes[view->CNumber];
     u8 *preset;

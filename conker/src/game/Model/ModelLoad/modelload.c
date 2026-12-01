@@ -235,11 +235,11 @@ static const u8 gModelAnimGroup0[] = {
     MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE,
 };
 static const u8 gModelAnimGroup1[] = { MODEL_WOODEN_CRATE, MODEL_METAL_BOX, MODEL_GIANT_FEMALE_BOX };
-static const u8 gModelAnimGroup2[] = { MODEL_FIRE_IMP, 0x3D };
+static const u8 gModelAnimGroup2[] = { MODEL_FIRE_IMP, MODEL_EXTINGUISHED_FIRE_IMP };
 static const u8 gModelAnimGroup3[] = {
     MODEL_TEDIZ, MODEL_TEDIZ_VARIANT_1, MODEL_TEDIZ_VARIANT_1, MODEL_TEDIZ_AMMUNITION_BELT, MODEL_TEDIZ_DOCTOR,
 };
-static const u8 gModelAnimGroup4[] = { MODEL_WASP, 0xAD, 0xAE, 0xAF };
+static const u8 gModelAnimGroup4[] = { MODEL_WASP, MODEL_WASP_WAYNE, MODEL_LARGE_WASP, MODEL_THIN_WASP };
 static const u8 gModelAnimGroupSizes[] = { 20, 3, 2, 5, 4 };
 static const u8 *gModelAnimGroups[] = { gModelAnimGroup0, gModelAnimGroup1, gModelAnimGroup2, gModelAnimGroup3, gModelAnimGroup4 };
 

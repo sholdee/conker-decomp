@@ -2973,7 +2973,7 @@ void actor_updatePathFollower(Actor *obj) {
     if ((obj->moveMode == MOVE_MODE_CHASE_3D) || (obj->moveMode == MOVE_MODE_FOLLOW)) {
         targetY = movement_obj[obj->targetIndex].ypos - 40.0f;
     }
-    if ((obj->character_type == MODEL_TEDIFUNKIN_U47_ICBM) || (obj->character_type == 0x83)) {
+    if ((obj->character_type == MODEL_TEDIFUNKIN_U47_ICBM) || (obj->character_type == MODEL_BAZOOKA_ROCKET)) {
         if (obj->scriptVar == 1) {
             autoTilt = 0;
             pitch = actor_getDirectionAngle(obj->speed, obj->yspd, 0);
@@ -2985,7 +2985,7 @@ void actor_updatePathFollower(Actor *obj) {
             }
         }
     }
-    if (obj->character_type == 8) {
+    if (obj->character_type == MODEL_BULLFISH_BRUTE) {
         targetY = movement_obj[obj->targetIndex].ypos - 40.0f;
         if (obj->unk224 != 0) {
             targetY = obj->unk224;
@@ -3037,7 +3037,7 @@ void actor_updatePathFollower(Actor *obj) {
             range = obj->unk226 * 0.1000000015f;
             actor_setHoverGravity(obj, targetY, range, targetY, -range, climbSpeed, -climbSpeed);
         }
-        if ((autoTilt != 0) && (obj->character_type != 0x49) && !(obj->unk22C & 8)) {
+        if ((autoTilt != 0) && (obj->character_type != MODEL_HIGGINS_BOAT) && !(obj->unk22C & 8)) {
             obj->vtilt += ((obj->yspd * -2.5f) - obj->vtilt) * 0.1800000072f;
         }
     }
@@ -3051,7 +3051,7 @@ void actor_updatePathFollower(Actor *obj) {
     if (autoTilt != 0) {
         actor_leanIntoTurn(obj, prevAngle);
     }
-    if (obj->character_type == 0x9E) {
+    if (obj->character_type == MODEL_MECHANICAL_FISH_BOMB) {
         obj->taskint[0] = 0;
     }
     if (((gIsMultiplayer != 0) && (dc_glbl_CharNum < gHumanCount)) || (actor_checkDeath(obj) == 0)) {
@@ -3773,7 +3773,7 @@ void actor_updateWeaponProp(Actor *obj) {
         }
         return;
     }
-    if (obj->character_type != MODEL_CROSSBOW && obj->character_type != 0x6E && obj->character_type != MODEL_BONE_CROSSBOW) {
+    if (obj->character_type != MODEL_CROSSBOW && obj->character_type != MODEL_CROSSBOW_WITH_LASER && obj->character_type != MODEL_BONE_CROSSBOW) {
         return;
     }
     if (obj->attach_char == 0 || other->attach_char != 0 || other->energy == 0) {
@@ -3789,7 +3789,7 @@ void actor_updateWeaponProp(Actor *obj) {
         enter = 0xC4;
         hold = 0xC7;
         action = 0x39;
-    } else if (obj->character_type == 0x6E) {
+    } else if (obj->character_type == MODEL_CROSSBOW_WITH_LASER) {
         enter = 0xFB;
         hold = 0xFC;
         action = 0x51;
@@ -3896,7 +3896,7 @@ void actor_updateCharacterSpecials(Actor *obj) {
         obj->scale_xz = 2.0f;
         obj->scale_y = 2.0f;
         obj->theta = 90.0f;
-    } else if (((obj->character_type == 0x1B) || (obj->character_type == 0x7E)) && (obj->taskint[0] != 0)) {
+    } else if (((obj->character_type == 0x1B) || (obj->character_type == MODEL_FLASHLIGHT)) && (obj->taskint[0] != 0)) {
         if (gIsMultiplayer != 0) {
             mp_addZone(obj->xpos, obj->ypos, obj->zpos, 900.0f);
         }

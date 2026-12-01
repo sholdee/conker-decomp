@@ -4,6 +4,7 @@
 #include <ultra64.h>
 #include "structs.h"
 #include "effects.h"
+#include "version.h"
 
 /*
  * Subsystem "flare": prototypes of the non-static functions and declarations of the globals
@@ -26,7 +27,11 @@ typedef struct GlowObj {
     /* 0x04C */ u8 pad4C[0xC];
     /* 0x058 */ s32 flags;
     /* 0x05C */ u8 alpha;
+#if VERSION >= VERSION_US
     /* 0x05D */ u8 pad5D[0x63];
+#else
+    /* 0x05D */ u8 pad5D[0x53]; /* debug: the head's ModelLink is smaller */
+#endif
     /* 0x0C0 */ Vtx vtxTemplate[4];
     /* 0x100 */ Vtx *vtxBuf[4]; /* per view, double-buffered (particle_getViewBuffer) */
     /* 0x110 */ GlowParams params;

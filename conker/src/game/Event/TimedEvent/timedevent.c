@@ -1945,7 +1945,7 @@ void event_stopHeadEffect(void) {
 
 /* gAnimCommandProcs[0]; its callee acts only for 0x20, MODEL_CHEESE (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
 void event_spawnCheeseParticle(s32 cmd) {
-    if (gCurrentActor->character_type != 0x8C) {
+    if (gCurrentActor->character_type != MODEL_KEY) {
         effect_spawnCheeseParticle(gCurrentActor);
     }
 }
@@ -3905,17 +3905,17 @@ void event_setWeaponStatus(void) {
     gCurrentActor->mv->weapon_status = gEventParam;
 }
 
-/* Sets mv->unk94 (the gas-mask flag: every writer goes with PART_SET_GAS_MASK); while it is 1, the player's sounds use
+/* Sets mv->wearingGasMask (every writer goes with PART_SET_GAS_MASK); while it is 1, the player's sounds use
  * bus 1 at full volume (sound_playActorSound1) and the mix fallback is selector 5. gTimedEventProcs[158], and inst_context 3/4.
  * Fact: event 158 runs only in the gas-mask anims 337 (param 1) and 334 (param 0): TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M9b7 (frame 3644). */
 void event_setWearingGasMask(void) {
     if (gCurrentActor->mv != NULL) {
         if (gEventParam == 1) {
             audio_setMixFallback(5);
-        } else if (gCurrentActor->mv->unk94 == 1) {
+        } else if (gCurrentActor->mv->wearingGasMask == 1) {
             audio_setMixFallback(0);
         }
-        gCurrentActor->mv->unk94 = gEventParam;
+        gCurrentActor->mv->wearingGasMask = gEventParam;
     }
 }
 

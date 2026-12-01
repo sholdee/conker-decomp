@@ -158,7 +158,7 @@ void particle_updateRolling(Actor *obj) {
     if (obj->character_type == MODEL_ROCKMAN) {
         scale = 0.375f;
     }
-    if (obj->character_type == 0xAC) {
+    if (obj->character_type == MODEL_BRASS_BALL) {
         scale = 1.5f;
     }
     scale *= 0.75f;
@@ -204,7 +204,7 @@ void particle_updateRolling(Actor *obj) {
     if (obj->stickspeed < 0.2f) {
         sound_stopActorSound2(obj);
     } else if (sound_isActorSound2Playing(obj) == 0) {
-        if (obj->character_type == 0xAC) {
+        if (obj->character_type == MODEL_BRASS_BALL) {
             gEventParam = 0x630;
         } else if (obj->character_type == MODEL_POO_BALL) {
             gEventParam = 0x67A;

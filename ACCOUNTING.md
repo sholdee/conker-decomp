@@ -44,7 +44,7 @@ piece of their own.
 ### Committed sources
 
 Every C and asm source of an object that the build links must be committed, and the committed text must be
-the code. Two holes are closed here:
+the code. Three holes are closed here:
 
 - A `hasm` yaml entry whose `.s` file is missing is not an error for splat: it writes the ROM's asm into
   `src/` during the build, and that file passes every other check. So the gate gives the checker
@@ -52,19 +52,44 @@ the code. Two holes are closed here:
   written on the host before the build and mounted read-only (`.github/workflows/gate.yml`). The checker
   fails if a `src/` file of a linked object (its `.c`, a shared `.s`, or a version's own `_<v>.s`), or
   `include/macro.inc`, is not in that listing, or if its contents are not the committed blob.
-- A committed `.s` can still take its bytes from another file: `.incbin "conker.debug.bin", 0x2510D0, 0xA0`
-  matches the ROM, and so does an `.include` of splat's output. So every linked `src/*.s` may include
-  only `"macro.inc"`, and neither it nor `include/macro.inc` may use `.incbin`, another `.include`, or
-  macros that could build a directive name: no `.macro`, `.irp`, `.irpc` or `.altmacro` in a `.s` file, no
-  backslash outside its comments, and in `macro.inc` no backslash in a directive's place. A `'` outside
-  comments is rejected too, because a character constant such as `'#` hides the rest of its line from the
-  scan but not from the assembler. Directive names are matched without regard to case, as the assembler
-  matches them. `as` looks for `macro.inc` in the current directory (`conker/`) before `include/`, so a
-  `conker/macro.inc` is an error. This scan runs without `--committed` as well.
+- A committed `.s` can still take its bytes from somewhere else than its text: `.incbin "conker.debug.bin",
+  0x2510D0, 0xA0` or an `.include` of splat's output matches the ROM, `.word 0x27BDFFE8` assembles to the same
+  bytes as `addiu $sp, $sp, -0x18`, and `nop` with `.reloc .-4, R_MIPS_32, w` links any word. So every statement
+  of a linked `src/*.s` (shared or `_<v>.s`) must be one of the forms of a small grammar (`grammar_problems`
+  in `tools/accounting.py`), and anything else is an error:
+  - a label (`name:`, `.Lname:`) or `glabel`/`dlabel`/`jlabel name`;
+  - an instruction from a fixed list of mnemonics (the ones the committed files use), in `.text`, with plain
+    operands: registers, numbers, symbols and labels, `%hi(sym)`/`%lo(sym)` (optionally `sym + n`), `n($reg)`,
+    `%lo(sym)($reg)`, and `(n >> n)`/`(n & n)`;
+  - exactly `.include "macro.inc"`, `.set noat`, `.set noreorder`, `.set gp=64`, `.section .text, "ax"`,
+    `.section .rodata`, `.section .data` or `.section .bss`, and `.globl name` of a label that the file defines;
+  - in `.rodata`, `.data` and `.bss`: `.word` (numbers or symbols, as in jump tables), `.half`, `.short`, `.byte`,
+    `.float` (decimals), `.space n` and `.balign n`, with no fill values and no expressions.
+
+  So there is no `.incbin`, `.reloc`, `.pushsection`/`.popsection`/`.previous`, symbol assignment (`x = ...`,
+  `.set x, ...`), `.type`, `.ident`, macro, conditional, or data in `.text`. The scan reads comments and strings
+  as the assembler does: `/* */` and `#` comments are removed, a backslash in a string escapes the next
+  character, a string that does not end on its line is an error, and a `'` or a backslash outside a string is
+  an error (a character constant such as `'#` hides the rest of its line from a scan but not from the
+  assembler). `include/macro.inc` must have exactly the statements of `MACRO_INC_STATEMENTS` (its address
+  constants and the label macros). `as` looks for `macro.inc` in the current directory (`conker/`) before
+  `include/`, so a `conker/macro.inc` is an error. This scan runs without `--committed` as well.
+- Real data that the ROM has in `.text` needs a line in `tools/textdata_allow.tsv`: the file, a start label, an
+  end label, the directives (`.float`, `.asciz`, `.space`), the address and size of the data in each version,
+  and the reason. Between the two labels there may be only those directives, with no other label, instruction
+  or section change, and the end label must follow. `.asciz` strings hold printable ASCII and `\n` only. After
+  the build, the bytes that the region's directives write must be the linked ELF's bytes at the version's
+  address and size, inside the `.text` of the file's object: the labels are local and could move, but the
+  region can only hold the pinned data. A line that the file does not use is an error. The lines today are the quarter-sine
+  table `gQuarterSineTable` (`.float`) and three printf format strings in `triboxface.s`, and one format string
+  at the end of `triboxpointintri.s` (`.asciz`, `.space`). Their code, once `.word` lines that spimdisasm wrote
+  for odd single-precision registers, is instructions. CI reads the allow list next to the trusted checker, so a
+  pull request cannot widen it for its own run.
 
 The landing tools (`mw.py land`, `cw.py land`) run the checker before they commit, so they do not pass
 `--committed`. The gate runs the base branch's workflow and checker, so a change to these checks applies to
-pull requests from the run after it merges. `tools/test_accounting.py` tests both checks (no build needed).
+pull requests from the run after it merges (the asm grammar and its allow list: from the first gate run
+after the pull request that added them). `tools/test_accounting.py` tests these checks (no build needed).
 To run the committed-source check by hand after a commit:
 
 ```
@@ -280,6 +305,12 @@ when this section was written. `tools/accounting.py --version eu` prints the cod
 | Data that no object owns | 1,168 | 1,168 |
 | Assets and padding (not counted) | 17,968 | 17,968 |
 | Shift test (`--levels`: attract mode and levels 4 and 28, init and game code moved) | PASS | PASS |
+
+The code bytes of this table include the 140 bytes of nop padding between objects (the per-segment totals of
+`accounting.py`). `tools/progress.py` and the summary line of `accounting.py --version <v>` leave the padding
+out in every version, as the US figures in `progress.json` always have: US 2,250,852 and EU 2,253,700 code
+bytes, both 100% shared C or hand-written asm. For another version, the padding of a shared C object is its
+pad rows in the US manifest; a listed object's padding is that ROM's asm and counts as asm.
 
 Data is counted as `tools/progress.py` counts it for US: the `.data`, `.rodata` and `.bss` slices of the
 `init_data`, `game_data` and `debugger` segments of the yaml. A slice of a shared object is in source; a

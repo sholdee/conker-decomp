@@ -21,7 +21,7 @@ export interface DefField {
 /** src: include/conker/face.h:ExpressionRecord (10 bytes) */
 export interface ExpressionRecord {
   eyeCode: [number, number];
-  unk2: number;
+  morphTarget: number;
   morphDuration: number;
   action: number;
   pad5: number;
@@ -129,7 +129,7 @@ export function decodeModelDef(b: Uint8Array): { value: ModelDefValue; covered: 
       const o = sec[1].offset + i * 10;
       expressions.push({
         eyeCode: [b[o], b[o + 1]],
-        unk2: b[o + 2],
+        morphTarget: b[o + 2],
         morphDuration: b[o + 3],
         action: b[o + 4],
         pad5: b[o + 5],

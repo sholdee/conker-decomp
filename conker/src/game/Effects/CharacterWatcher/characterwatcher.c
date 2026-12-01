@@ -427,7 +427,7 @@ s32 effect_pickWatcherMode(Actor *chr, u8 *mode) {
         ret = 1;
     }
     switch (chr->character_type) {
-    case 8:
+    case MODEL_BULLFISH_BRUTE:
         *mode = 2;
         ret = 1;
         break;
@@ -435,7 +435,7 @@ s32 effect_pickWatcherMode(Actor *chr, u8 *mode) {
         *mode = 3;
         ret = 1;
         break;
-    case 0x29:
+    case MODEL_CLANG_GOBLIN:
     case 0x2A:
         *mode = 4;
         ret = 1;

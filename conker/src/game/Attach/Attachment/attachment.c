@@ -1240,7 +1240,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             animId = 0;
             if (owner->drawtype == 5) {
                 att->bone = 0;
-            } else if (owner->character_type == 0xB5) {
+            } else if (owner->character_type == MODEL_BARTENDER) {
                 att->bone = 0x12;
                 switch (state) {
                 case 0x34:
@@ -2256,7 +2256,8 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
     }
     if (ownerAnim != NULL) {
         anim = att->anim;
-        // matching: an if-block here makes IDO keep animId in s0; only the gotos match
+        // matching: an if-block here makes IDO keep animId in s0, so the gotos stay. (An empty
+        // `if (animId != curAnimId || ...) {} else {...}` matches too, but it is a device as well.)
         if (animId != curAnimId) {
             goto copy_frame;
         }

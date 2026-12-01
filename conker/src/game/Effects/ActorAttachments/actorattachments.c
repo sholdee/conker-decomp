@@ -62,7 +62,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         found = 4;
         break;
     case MODEL_ROCKMAN:
-    case 46:
+    case MODEL_ROLLED_UP_ROCKMAN:
         *idSlot = 23;
         found = 4;
         break;
@@ -79,7 +79,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 20;
         found = 4;
         break;
-    case 173:
+    case MODEL_WASP_WAYNE:
         *idSlot = 17;
         found = 4;
         break;
@@ -99,7 +99,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 16;
         found = 4;
         break;
-    case 148:
+    case MODEL_DANGLING_ELECTRICAL_CABLE:
         *idSlot = 14;
         found = 4;
         break;
@@ -133,7 +133,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 0;
         found = 4;
         break;
-    case 8:
+    case MODEL_BULLFISH_BRUTE:
         *idSlot = 2;
         found = 4;
         break;
@@ -141,7 +141,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 3;
         found = 4;
         break;
-    case 41:
+    case MODEL_CLANG_GOBLIN:
     case 42:
         *idSlot = 4;
         found = 4;
@@ -790,7 +790,7 @@ void effect_attachArmyHelmet(Actor *obj) {
  * Fact: set 23 is a gas mask: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --gallery 1-25 --frames 2600 L4 (frame 2436). */
 void effect_attachGasMask(Actor *obj) {
     if (obj->mv != NULL) {
-        obj->mv->unk94 = 1;
+        obj->mv->wearingGasMask = 1;
     }
     collision_createPartSet(obj, PART_SET_GAS_MASK, 1.0f, 0);
 }
