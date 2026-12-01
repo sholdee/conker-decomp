@@ -480,10 +480,8 @@ game/Game/MainLoop/mainloop:game_processMessage
 game/Game/MainLoop/mainloop:game_updateFrame
 game/Hud/HudOverlay/hudoverlay:hud_drawResultsTable
 game/Hud/HudOverlay/hudoverlay:hud_drawScorePips
-game/Hud/HudOverlay/hudoverlay:hud_drawSinglePlayerHud
 game/Hud/HudOverlay/hudoverlay:hud_drawStartupScene
 game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
-game/Hud/HudOverlay/hudoverlay:hud_updateCodeEntry
 game/Hud/PlayerOverlay/playeroverlay:hud_drawClock
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Hud/PlayerOverlay/playeroverlay:hud_loadIconSheet
