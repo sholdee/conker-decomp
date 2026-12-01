@@ -35,48 +35,60 @@ REPO = Path(__file__).resolve().parent.parent
 # an address name: func_XXXXXXXX, an asm label D_XXXXXXXX, or a name that only adds a word to an address
 ADDR_NAME = re.compile(r"^(?:func|D)_[0-9A-F]{8}$|_[0-9A-F]{8}$")
 # Data that stays extracted on purpose (assets and game text, see tools/PERFILE.md rule 5), by ROM start,
-# per version. EU has the same pieces, with the same bytes, at its own positions (conker/conker.eu.yaml).
+# per version: (size, what it is). EU has the same pieces, with the same bytes, at its own positions
+# (conker/conker.eu.yaml). The size is the yaml slice's, which is also the extracted object's in the link map.
 ASSET_DATA = {
     "us": {
-        0x290D0: "rspboot and audio microcode text",
-        0x2AC84: "crash screen font",
-        0x2C960: "audio microcode data",
-        0x2293F0: "font texture",
-        0x259560: "debugger font",
-        0x242F30: "resource manifest lists and names",
+        0x290D0: (0x1A00, "rspboot and audio microcode text"),
+        0x2AC84: (0x168, "crash screen font"),
+        0x2C960: (0xB50, "audio microcode data"),
+        0x2293F0: (0x1000, "font texture"),
+        0x259560: (0x300, "debugger font"),
+        0x242F30: (0xC60, "resource manifest lists and names"),
     },
     "eu": {
-        0x29400: "rspboot and audio microcode text",
-        0x2AFD4: "crash screen font",
-        0x2CCC0: "audio microcode data",
-        0x229F40: "font texture",
-        0x25A130: "debugger font",
-        0x243AC0: "resource manifest lists and names",
+        0x29400: (0x1A00, "rspboot and audio microcode text"),
+        0x2AFD4: (0x168, "crash screen font"),
+        0x2CCC0: (0xB50, "audio microcode data"),
+        0x229F40: (0x1000, "font texture"),
+        0x25A130: (0x300, "debugger font"),
+        0x243AC0: (0xC60, "resource manifest lists and names"),
     },
 }
-# Gaps that are padding, not data (reviewed): ROM start for .data/.rodata, address for .bss.
+# Gaps that are padding, not data (reviewed): ROM start for .data/.rodata, address for .bss; (size, what it is).
 PADDING_DATA = {
     "us": {
-        0x24CAC8: "unit padding at the end of the actoremitter unit's .rodata",
-        0x25A1E0: "ROM fill between the debugger code and the 8-aligned spawn tables",
-        0x8003BC28: "unit padding in the .bss of the scheduler unit",
+        0x24CAC8: (0x8, "unit padding at the end of the actoremitter unit's .rodata"),
+        0x25A1E0: (0x8, "ROM fill between the debugger code and the 8-aligned spawn tables"),
+        0x8003BC28: (0x8, "unit padding in the .bss of the scheduler unit"),
     },
     "eu": {
-        0x24D668: "unit padding at the end of the actoremitter unit's .rodata",
-        0x25ADB0: "ROM fill between the debugger code and the 8-aligned spawn tables",
-        0x8003BFC8: "unit padding in the .bss of the scheduler unit",
+        0x24D668: (0x8, "unit padding at the end of the actoremitter unit's .rodata"),
+        0x25ADB0: (0x8, "ROM fill between the debugger code and the 8-aligned spawn tables"),
+        0x8003BFC8: (0x8, "unit padding in the .bss of the scheduler unit"),
     },
 }
 COLOURS = {"c": "#3fb950", "hasm": "#388bfd"}
 
 
-def set_aside(ver, key, bss=False):
+def set_aside(ver, key, size, bss=False):
     """'asset' or 'padding' for a data slice that the data figures leave out, else None. `key` is the slice's
-    ROM start, or its address for a .bss slice (a .bss slice is never an asset). tools/objdiff_config.py uses
-    the same rule for the units of conker/asm/data."""
+    ROM start, or its address for a .bss slice (a .bss slice is never an asset), and `size` its size in bytes.
+    A slice at a listed position must have the listed size, else ValueError: if the yaml moves the end of a
+    piece (a split that names part of it, or a merge with its neighbour), the figures would count the wrong
+    bytes. tools/objdiff_config.py uses the same rule for the units of conker/asm/data."""
+    table = None
     if not bss and key in ASSET_DATA.get(ver, {}):
-        return "asset"
-    return "padding" if key in PADDING_DATA.get(ver, {}) else None
+        kind, table = "asset", ASSET_DATA[ver]
+    elif key in PADDING_DATA.get(ver, {}):
+        kind, table = "padding", PADDING_DATA[ver]
+    if table is None:
+        return None
+    want, what = table[key]
+    if size != want:
+        raise ValueError(f"the {ver} {kind} at 0x{key:X} ({what}) is 0x{size:X} bytes, not 0x{want:X}: fix "
+                         f"ASSET_DATA or PADDING_DATA in tools/progress.py, or the yaml")
+    return kind
 
 
 # ---------------------------------------------------------------- figures
@@ -162,6 +174,13 @@ def data_figures(ver="us", listed=frozenset()):
     segs = y["segments"]
     starts = [s["start"] if isinstance(s, dict) else s[0] for s in segs]
     out = {"in_source": 0, "asm": 0, "asset": 0, "padding": 0, "unmatched": 0}
+    seen = set()  # the positions of ASSET_DATA and PADDING_DATA that a slice has: each must have one
+
+    def _set_aside(*args, **kw):
+        try:
+            return set_aside(*args, **kw)
+        except ValueError as e:
+            raise SystemExit(f"progress.py: conker.{ver}.yaml: {e}") from None
 
     def owned(typ, name, size):
         """'in_source' or 'asm' for a slice that is not an asset or padding"""
@@ -191,8 +210,10 @@ def data_figures(ver="us", listed=frozenset()):
             nxt = next((a for a in all_starts if a > start), None)
             if nxt is None:
                 continue
-            kind = set_aside(ver, start) or owned(typ, _name, nxt - start)
-            out[kind] += nxt - start
+            kind = _set_aside(ver, start, nxt - start)
+            if kind:
+                seen.add(start)
+            out[kind or owned(typ, _name, nxt - start)] += nxt - start
         # .bss: a slice runs to the next bss vram, the last one to vram + bss_size
         if bss and "bss_size" in s:
             vram0 = s["vram"] + (rom_end - s["start"])
@@ -200,7 +221,14 @@ def data_figures(ver="us", listed=frozenset()):
             vrams = sorted(x[2] for x in bss)
             for _start, typ, vram, name in bss:
                 nxt = next((v for v in vrams if v > vram), end)
-                out[set_aside(ver, vram, bss=True) or owned(typ, name, nxt - vram)] += nxt - vram
+                kind = _set_aside(ver, vram, nxt - vram, bss=True)
+                if kind:
+                    seen.add(vram)
+                out[kind or owned(typ, name, nxt - vram)] += nxt - vram
+    missing = (set(ASSET_DATA.get(ver, {})) | set(PADDING_DATA.get(ver, {}))) - seen
+    if missing:
+        raise SystemExit(f"progress.py: no data slice of conker.{ver}.yaml starts at "
+                         + ", ".join(f"0x{k:X}" for k in sorted(missing)) + "; fix ASSET_DATA or PADDING_DATA")
     total = out["in_source"] + out["asm"]
     fig = {"data_bytes": total + out["asset"] + out["padding"], "data_in_source_bytes": out["in_source"],
            "data_asm_bytes": out["asm"], "data_asset_bytes": out["asset"], "data_padding_bytes": out["padding"]}
