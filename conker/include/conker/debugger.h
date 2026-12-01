@@ -37,6 +37,11 @@ typedef struct {
     u8 qual;
 } DebuggerPft;
 
+/* debugger_printValue modes */
+#define PRINT_HEX   0
+#define PRINT_DEC   1
+#define PRINT_FLOAT 2
+
 /* debugger/Debugger/DebuggerCont/debuggercont.c */
 s32 debugger_contStartReadData(void);
 void debugger_contGetReadData(OSContPad *data);

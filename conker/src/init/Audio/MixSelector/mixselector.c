@@ -77,12 +77,16 @@ void audio_updateMix(void) {
     }
     if (gMixOverride != 0) {
         selector = gMixOverride;
+#if VERSION >= VERSION_US
     } else if (gMixFallback != 0) {
         selector = gMixFallback;
+#endif
     }
+#if VERSION >= VERSION_US
     if (selector == 6) {
         selector = 0;
     }
+#endif
     switch (selector) {
         case 1:
             volume = (13.0f - gMixSentVolume) + gMixSentVolume;
@@ -137,7 +141,9 @@ void audio_updateMix(void) {
             audio_setSeqFxMix(i, scale, 1.0f);
         }
         gMixSentVolume = volume;
+#if VERSION >= VERSION_US
         D_80042794 = 1.0f;
+#endif
     }
     for (i = 0; i < 2; i++) {
         if (frequencies.values[i] != gMixSentFreqs[i]) {

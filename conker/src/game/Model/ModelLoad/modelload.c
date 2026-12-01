@@ -134,13 +134,20 @@ s32 model_load(s32 id, s32 arg1, SpawnRecord *def, s32 loadTextures, s32 flags) 
             ret |= 8;
         }
     }
+#if VERSION >= VERSION_US
     if (ret == 0) {
+#else
+    if (ret == 0 && def == NULL) {
+#endif
         ret |= model_loadDef(id, 0);
         if (ret == 0) {
             ret |= model_loadAnimTable(id, 0);
         }
     }
     if (ret != 0) {
+#if VERSION < VERSION_US
+        gModelData[id] = NULL;
+#endif
         if (gModelSavedTexCoords[id] != NULL) {
             heap_free(gModelSavedTexCoords[id]);
         }
@@ -153,10 +160,12 @@ s32 model_load(s32 id, s32 arg1, SpawnRecord *def, s32 loadTextures, s32 flags) 
             heap_free((void *)(s32)gModelTris[id]); // matching: as above
             gModelTris[id] = NULL;
         }
+#if VERSION >= VERSION_US
         if (gModelData[id] != NULL) {
             heap_free(gModelData[id] - sizeof(ModelHeader));
             gModelData[id] = NULL;
         }
+#endif
     }
     return ret;
 }

@@ -75,6 +75,46 @@ static void (*gEffectObjMessageFuncs[20])(EffectObj *obj, s32 msg, u8 msgType) =
 };
 
 /* Per-frame update: counts down the life and runs the update handlers; any failure destroys the object. */
+#if VERSION < VERSION_US
+/* debug: the kinds are one word, no kind is range-checked, and the handlers get only the object */
+void effect_updateEffectObj(EffectObj *obj) {
+    s32 kind;
+    s8 dead;
+
+    dead = FALSE;
+    if (obj->head.tmpl.flags & 1) {
+        obj->head.tmpl.life -= gFrameTicks;
+        if (obj->head.tmpl.life < 0) {
+            dead = TRUE;
+        }
+    }
+
+    if ((obj->head.kinds & 0xFF) != 0 && !dead) {
+        if (gEffectObjUpdateFuncs[obj->head.kinds & 0xFF](obj) == 0) {
+            dead = TRUE;
+        }
+    }
+
+    if ((obj->head.kinds & 0xFF00) != 0 && !dead) {
+        if (gEffectObjUpdate2Funcs[(obj->head.kinds & 0xFF00) >> 8](obj) == 0) {
+            dead = TRUE;
+        }
+    }
+
+    if (!dead && (obj->head.tmpl.flags & 0x10)) {
+        kind = obj->head.tmpl.shapeKind;
+        if (kind != -1) {
+            if (gEffectObjShapeFuncs[kind](obj) == 0) {
+                dead = TRUE;
+            }
+        }
+    }
+
+    if (dead) {
+        effect_destroyObject(&obj->head.header);
+    }
+}
+#else
 void effect_updateEffectObj(EffectObj *obj) {
     s32 kind;
     s8 dead;
@@ -124,6 +164,7 @@ void effect_updateEffectObj(EffectObj *obj) {
         effect_destroyObject(&obj->head.header);
     }
 }
+#endif
 
 void effect_releaseEffectObjBuffers(EffectObj *obj) {
     particle_freeViewBuffers(obj->head.buffers);
@@ -152,11 +193,17 @@ void effect_freeEffectObjLights(EffectObj *obj) {
     s32 i;
 
     // matching: the (s32) round-trips make IDO copy the buffer pointer through an int temp
+#if VERSION < VERSION_US
+    if (obj->head.model.handles[0] != NULL) {
+        heap_setTag((void *)(s32)obj->head.model.handles[0], 4);
+    }
+#else
     for (i = 0; i <= gScreenLayout; i++) {
         if (obj->head.model.handles[i] != NULL) {
             heap_setTag((void *)(s32)obj->head.model.handles[i], 4);
         }
     }
+#endif
 
     if (obj->head.model.sharedHandle != NULL) {
         heap_setTag((void *)(s32)obj->head.model.sharedHandle, 4);
@@ -203,9 +250,9 @@ void *effect_newEffectObj(EffectTemplate *header, s32 unk4, s32 itemSize, s32 up
 
     itemsSize = header->itemCount * itemSize;
     if (header->flags & 0x40) {
-        type = 0x4D;
+        type = OBJ_TYPE_4D;
     } else {
-        type = 0x22;
+        type = OBJ_TYPE_22;
     }
 
 #if VERSION >= VERSION_US
@@ -266,6 +313,11 @@ void *effect_drawEffectObj(void *gfx, EffectObj *obj, s16 view) {
         material = 0;
     }
     gfx = math_emitPointLights(gfx, &obj->head.model, 0, NULL, 0, view, &obj->head.modelPos, 2, material);
+#if VERSION < VERSION_US
+    if ((obj->head.kinds & 0xFF0000) != 0) {
+        return gEffectObjDrawFuncs[(obj->head.kinds & 0xFF0000) >> 16](obj, gfx, view);
+    }
+#else
     if (obj->head.drawKind >= 19) {
         effect_destroyObject(&obj->head.header);
         return gfx;
@@ -273,6 +325,7 @@ void *effect_drawEffectObj(void *gfx, EffectObj *obj, s16 view) {
     if (obj->head.drawKind != 0) {
         return gEffectObjDrawFuncs[obj->head.drawKind](obj, gfx, view);
     }
+#endif
     return gfx;
 }
 

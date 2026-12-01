@@ -6,6 +6,7 @@
 #include "conker/game.h"
 #include "conker/light.h"
 #include "conker/particle.h"
+#include "version.h"
 
 /* Data of the swinging-light effect, stored at LightEffect.data by light_spawnLampParticle. */
 typedef struct {
@@ -190,10 +191,19 @@ s32 light_updateLampParticle(LampParticle *particle) {
 
 /* Matrix callback (gModelParticleMatrixFuncs slot 4): the particle rolled by its swing angle, scaled by its size and
  * placed at its position. */
+#if VERSION >= VERSION_US
 s32 light_getLampParticleMatrix(Mtx *dest, LampParticle *particle) {
+#else
+s32 light_getLampParticleMatrix(Mtx *dest, LampParticle *particle, s16 view) {
+#endif
     MtxF mtx;
     s32 pad[2]; // matching: unused stack space below the matrix
 
+#if VERSION < VERSION_US
+    if (!math_isNearCamera(view, 4400.0f, &particle->head.pos)) {
+        return 0;
+    }
+#endif
     math_mtxRotateRPYF(mtx, 0.0f, 0.0f, particle->swing.out);
 
     mtx[3][0] = particle->head.pos.x;

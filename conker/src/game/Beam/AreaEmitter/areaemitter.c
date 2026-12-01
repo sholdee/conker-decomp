@@ -420,7 +420,7 @@ void beam_launchJitterParticle(Emitter *emitter, Vec3f *pos, f32 top, u8 noGroun
         0, 0.0f, 1.0f, 1.0f, 0x21, 0x23, 2, kind, flags,
         settings->fadeStart, settings->fadeRate, 8, emitter->base.header.owner, emitter->base.header.kind);
     if (particle != NULL) {
-        memcpy(particle + 0x160, &extra, sizeof(extra));
+        memcpy(&((JitterParticle *)particle)->relaunch, &extra, sizeof(extra));
     }
 }
 

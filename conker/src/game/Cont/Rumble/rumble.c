@@ -172,9 +172,12 @@ void cont_applyRumbleFalloff(RumbleObj *obj, RumbleFalloff *falloff) {
 
 /* Message handler: messages 0x58 and 0x47 release the object. */
 void cont_handleRumbleMessage(RumbleObj *obj, s32 data, u8 message) {
+#if VERSION >= VERSION_US /* cont_killAllRumble's message: debug has no cont_killAllRumble */
     if (message == MSG_58) {
         effect_destroyObject(obj);
-    } else if (message == MSG_47) {
+    } else
+#endif
+    if (message == MSG_47) {
         effect_destroyObject(obj);
     }
 }

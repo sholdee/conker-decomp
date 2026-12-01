@@ -850,13 +850,17 @@ void cutscene_finish(s32 skipped, s32 scene) {
     Camera *player;
 
     player = camera_global_Cameras;
+#if VERSION >= VERSION_US
     if (gCutsceneStates[scene] != 0) {
+#else
+    if (gCutsceneStates[scene] == 1) {
+#endif
         {
             u8 cutscene[1];
             s32 reason;
 
             cutscene[0] = gCutsceneIds[scene];
-            reason = skipped ? 0xF : 0x10;
+            reason = skipped ? MSG_0F : MSG_10;
             effect_broadcastEvent((s32)cutscene, reason);
         }
         gCutscenePrevTimes[scene] = -100;
@@ -866,7 +870,9 @@ void cutscene_finish(s32 skipped, s32 scene) {
         gCutsceneActorLock = 0;
         cutscene_resetBoundFaces(scene);
         cutscene_closeSubtitles();
+#if VERSION >= VERSION_US
         gCutsceneHideWorld = 0;
+#endif
         gCutsceneNoPause = 0;
         cutscene_releasePlayer(scene);
         cutscene_restoreControl(scene);
@@ -900,8 +906,10 @@ void cutscene_finish(s32 skipped, s32 scene) {
             screen_startViewFade(0, 0, 0, 0x1E, 0, 0);
 #endif
         }
+#if VERSION >= VERSION_US
         D_8008FD84[0] = 0;
         gCutsceneIgnorePlayed = 0;
+#endif
         gSpawnCutsceneActive = 0;
     }
 }
@@ -935,11 +943,15 @@ void cutscene_restoreControl(s32 scene) {
         }
     }
     if (gNextCutscene == 0 && gSpawnCutsceneActive == 0) {
+#if VERSION >= VERSION_US
         if (gCutsceneKeepCamera == 0) {
             camera_queueMessage(player, 6, (void *)scene);
         } else {
             gCutsceneKeepCamera = 0;
         }
+#else
+        camera_queueMessage(player, 6, (void *)scene);
+#endif
     }
     if (gCutsceneKeepSpawnedActors[scene] == 0) {
         cutscene_removeSpawnedActors(scene);
@@ -2009,12 +2021,18 @@ void cutscene_resetTrackFace(s32 track, s32 scene) {
 void cutscene_spawnTrackActor(s32 track, s32 scene) {
     Actor *obj;
     s32 slot;
+#if VERSION >= VERSION_US
     s32 id;
+#endif
 
     if (gSeqPathKeyCounts[scene][track] != 0) {
         if (gSeqTrackInfos[scene][track].type == 2) {
+#if VERSION >= VERSION_US
             id = gSeqTrackInfos[scene][track].targetId;
             slot = collision_findSpawnById(id);
+#else
+            slot = collision_findSpawnById(gSeqTrackInfos[scene][track].targetId);
+#endif
             if (slot != -1) {
                 obj = actor_findOnPath(slot);
                 if (obj != NULL) {
@@ -2025,9 +2043,11 @@ void cutscene_spawnTrackActor(s32 track, s32 scene) {
                             obj->drawtype = 0;
                         }
                     }
+#if VERSION >= VERSION_US
                     if (id == 1) {
                         obj->mvmt_control &= -0x2B;
                     }
+#endif
                 } else {
                     if (slot < gSpawnRecordCount) {
                         collision_spawnObject((void *)((slot * 0x30) + (s32)gSpawnRecords), slot, 0, scene, 0); // matching: integer address math
@@ -2491,10 +2511,12 @@ s32 cutscene_releasePlayer(s32 scene) {
                 obj->inwater = 1;
                 obj->yspd = 0.0f;
                 obj->ygrav = 0.0f;
+#if VERSION >= VERSION_US
                 if (((obj->waterHeight - 50.0f) < obj->aim.y) || ((obj->mv->water_attribs & 1) != 0)) {
                     obj->underwaterTime = 0;
                     hud_resetBubbles();
                 }
+#endif
             } else {
                 obj->inwater = 0;
                 obj->underwaterTime = 0;

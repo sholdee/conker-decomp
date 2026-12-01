@@ -20,8 +20,12 @@
 #include "version.h"
 
 /* The point functions of particle_attachPointEmitter's emitters, indexed by ObjEmitter.posFunc (ObjEmitter.posFuncArg is
- * their second argument). */
+ * their second argument). Debug's table has no prototype: it passes the word posFuncArg as it is. */
+#if VERSION >= VERSION_US
 static void (*gEmitterPointFuncs[])(Actor *obj, s16 arg1, Vec3f *out) = {
+#else
+static void (*gEmitterPointFuncs[])() = {
+#endif
     weapon_getSide0JointPos, weapon_getSide1JointPos, effect_getBonePointPos, weapon_getLauncherMuzzlePos, weapon_getGunMuzzlePos, weapon_getForwardProjectileStart, weapon_getAttachmentPos,
 };
 /* The guns' muzzle points and the bones they are on, for particle_getGunAxes (by gun). */
@@ -502,7 +506,11 @@ void particle_updatePointSmoke(ObjEmitterEffect *effect) {
         effect->base.header.state = -1;
         return;
     }
+#if VERSION >= VERSION_US
     if (obj->ob_matrix_ptr != NULL && (obj->cullMask & 0xF) != 0xF) {
+#else
+    if (obj->ob_matrix_ptr != NULL) {
+#endif
         gEmitterPointFuncs[emitter->posFunc](obj, emitter->posFuncArg, &emitter->pos);
         emitter->flags |= 1;
     }

@@ -209,6 +209,9 @@ extern Actor movement_obj[26]; // the actors
 extern s32 gActorFrameCount;
 extern Actor *gCurrentActor; // the actor being updated
 extern f32 gActorTimeStep; // frame time step
+#if VERSION == VERSION_DEBUG
+extern s32 debug_conker; // debug only; actor_updateAll clears it, and the movement_move dumper shows it by this name
+#endif
 
 /* game/Actor/ActorMotion/actormotion.c */
 void actor_clampToZoneSet(Actor *actor, s32 zoneSetId);

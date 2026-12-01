@@ -64,7 +64,11 @@ void trail_stopMatrixTrailsOfKind(u8 specIndex) {
 void trail_stopMatrixTrail(MatrixTrail *trail) {
     MatrixTrailData *data;
 
+#if VERSION < VERSION_US
+    trail->head.kinds &= ~0xFF00;
+#else
     trail->head.updateKind2 = 0;
+#endif
     data = trail->head.userData;
     trail->head.tmpl.flags &= ~2;
     data->flags |= 1;

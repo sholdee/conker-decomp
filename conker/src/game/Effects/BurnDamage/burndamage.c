@@ -3,6 +3,7 @@
 #include "conker/actor.h"
 #include "conker/effect.h"
 #include "conker/game.h"
+#include "conker/script.h"
 
 /*
  * This file's .data: the message handlers by AnchorEmitterParams.messageFunc, (obj, msg, event); optional. Handler 1 is
@@ -35,7 +36,7 @@ s32 effect_updateBurnDamage(PeriodicObject *obj) {
     obj->trigger.elapsed += gFrameTicks;
     trigger = &obj->trigger;
     while (trigger->elapsed >= trigger->interval) {
-        actor_hitScripted(obj->emitter.group.actor, 0x60021, 0, trigger->target - movement_obj);
+        actor_hitScripted(obj->emitter.group.actor, 0x60000 | HIT_21, 0, trigger->target - movement_obj);
         trigger->elapsed -= trigger->interval;
     }
     state = obj->emitter.group.actor->mv;

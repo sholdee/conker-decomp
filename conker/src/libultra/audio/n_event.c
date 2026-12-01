@@ -2,6 +2,7 @@
 #include "n_libaudio.h"
 #include <os_internal.h>
 #include <ultraerror.h>
+#include "version.h"
 
 void n_alEvtqNew(ALEventQueue *evtq, N_ALEventListItem *items, s32 itemCount)
 {
@@ -144,21 +145,29 @@ void n_alEvtqPostEvent(ALEventQueue *evtq, N_ALEvent *event, ALMicroTime delta, 
 }
 
 
+#if VERSION >= VERSION_US
 s32 n_alEvtqFlushType(ALEventQueue *evtq, s16 type)
+#else
+void n_alEvtqFlushType(ALEventQueue *evtq, s16 type) /* the older SDK's: no return value */
+#endif
 {
     N_ALEventListItem *item;
     N_ALEventListItem *next;
     N_ALEventListItem *el;
     N_ALEventListItem *nextCopy;
     OSIntMask savedMask;
+#if VERSION >= VERSION_US
     s32 firstDelta;
     s32 cumDelta;
+#endif
     ALLink *unlinkEl;
     ALLink *linkEl;
     ALLink *after;
 
+#if VERSION >= VERSION_US
     firstDelta = 0;
     cumDelta = 0;
+#endif
     savedMask = osSetIntMask(1);
     item = (N_ALEventListItem *)evtq->allocList.next;
     if (item) {
@@ -166,11 +175,15 @@ s32 n_alEvtqFlushType(ALEventQueue *evtq, s16 type)
             next = (N_ALEventListItem *)item->node.next;
             el = item;
             nextCopy = next;
+#if VERSION >= VERSION_US
             cumDelta += el->delta;
+#endif
             if (el->evt.type == type) {
+#if VERSION >= VERSION_US
                 if (firstDelta == 0) {
                     firstDelta = cumDelta;
                 }
+#endif
                 if (nextCopy) {
                     nextCopy->delta = nextCopy->delta + el->delta;
                 }
@@ -194,6 +207,8 @@ s32 n_alEvtqFlushType(ALEventQueue *evtq, s16 type)
         } while (item);
     }
     osSetIntMask(savedMask);
+#if VERSION >= VERSION_US
     return firstDelta;
+#endif
 }
 

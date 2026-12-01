@@ -5,6 +5,7 @@
 #include "conker/level.h"
 #include "conker/particle.h"
 #include "conker/texture.h"
+#include "version.h"
 
 /* gBounceRecords: ten BounceRecords (allocated and seeded by level_initBounceRecords). */
 #define RECORD_COUNT 10
@@ -77,8 +78,13 @@ void effect_randomizeBounceRecordSpeeds(s32 scale) {
     s32 minSpeed;
     s32 range;
 
+#if VERSION < VERSION_US
+    particle_setDriftBurstRate(scale);
+    if (gBounceRecords != NULL) {
+#else
     if (gBounceRecords != NULL) {
         particle_setDriftBurstRate(scale);
+#endif
         range = ((scale * 50) >> 8) + 50;
         minSpeed = (scale * 300) >> 8;
         for (i = 0; i < RECORD_COUNT; i++) {
@@ -106,9 +112,11 @@ Gfx *effect_bindBounceRecordFrames(Gfx *gdl) {
         } else if (frame >= 5) {
             frame = 4;
         }
+#if VERSION >= VERSION_US
         if (gBounceRecords[i].table >= 2) {
             gBounceRecords[i].table = 0;
         }
+#endif
         addr = texture_getAddress(tables.frames[gBounceRecords[i].table][frame], &size, 3, 0);
         segment = i + 1;
         gSPSegment(gdl++, segment, addr);

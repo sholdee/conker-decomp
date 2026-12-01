@@ -51,7 +51,7 @@ static SoundSpatialRecord gSoundListeners[4];
 s8 gSoundFxMixBoost;
 u8 D_80041FD9;
 s32 gSoundTargetVolume;
-static SoundRecord dynamicSounds[32];
+SoundRecord dynamicSounds[32];
 static SoundSlot gVoiceSlots[32];  /* sound_resetVoices clears all 32; a handle's low 4 bits pick one of the first 16 */
 static s32 gDynamicSoundCount;            /* records in use in dynamicSounds */
 

@@ -435,7 +435,188 @@ export interface LightEffect extends ObjectHeader {
   color: [number, number, number];
 }
 
-export type EffectObject = TimedEffect | SpriteParticle | QuadSprite | MotionTrail | QuadParticle | ModelParticle | FallingTrail | LightEffect | BloodTrail;
+/**
+ * A point an effect follows by pointer: the C keeps `&obj->xpos` (an actor's position, by unique_id) or the
+ * `&gSeqTrackStates[scene][track].x` of a cutscene track (cutscene_dispatchEvent's `pos`). The host resolves it each frame.
+ */
+export type PointRef = { actor: number } | { track: number };
+
+/** A sprite emitter (types 0x11 and 0x66: particle_newSpriteEmitter): the template of the style particles it makes
+ *  (particle_updateSpriteEmitter). The fields are SpriteEmitter's (include/conker/particle.h). */
+export interface SpriteEmitter extends ObjectHeader {
+  kind: 'spriteEmitter';
+  /** s16; x and y also hold a pointer (flags 0x10, 0x20: `follow`) or x a gSpriteEmitterSegments row (with an object). */
+  x: number;
+  y: number;
+  z: number;
+  /** The followed point of flags 0x10 and 0x20. */
+  follow: PointRef | null;
+  scaleX: number;
+  scaleY: number;
+  scaleXRandom: number;
+  scaleYRandom: number;
+  velocityY: number;
+  /** u16. */
+  velocityYRandom: number;
+  /** u16: ticks left; 0xFFFF runs for ever. */
+  timer: number;
+  flags: number;
+  texture: number;
+  frame: number;
+  r: number;
+  g: number;
+  b: number;
+  alpha: number;
+  envR: number;
+  envG: number;
+  envB: number;
+  /** gStyleUpdateFuncs index of the particles. */
+  update: number;
+  /** velocityXHigh, velocityXLow, velocityZHigh, velocityZLow, unk32 to unk37: the particles' StyleParticle.u bytes. */
+  u: number[];
+  velocityXHighRandom: number;
+  velocityXLowRandom: number;
+  velocityZHighRandom: number;
+  velocityZLowRandom: number;
+  /** u8 (the timer's low byte). */
+  initialTimer: number;
+  radiusXZ: number;
+  radiusY: number;
+  /** movement_obj index whose bone it follows; 0xFF for none. */
+  object: number;
+  particleLifetime: number;
+  interval: number;
+  /** u8. */
+  countdown: number;
+  chance: number;
+  burst: number;
+  speed: number;
+  startOffset: number;
+  bone: number;
+  particleLink: number;
+}
+
+/** A style particle (types 0x12 and 0x67: particle_newStyleParticle): a sprite on the integer grid, y in 8.8 fixed point,
+ *  run by gStyleUpdateFuncs[update]. The fields are StyleParticle's (include/conker/particle.h). */
+export interface StyleParticle extends ObjectHeader {
+  kind: 'style';
+  /** s16. */
+  x: number;
+  y: number;
+  z: number;
+  scaleX: number;
+  scaleY: number;
+  velocityY: number;
+  /** gEffectAnimTextures index. */
+  texture: number;
+  frame: number;
+  r: number;
+  g: number;
+  b: number;
+  alpha: number;
+  envR: number;
+  envG: number;
+  envB: number;
+  /** StyleParticle.kind: the gStyleUpdateFuncs index. */
+  update: number;
+  /** u8: fades in while not 0, out once it runs down. */
+  lifetime: number;
+  yFraction: number;
+  /** The ten union bytes at 0x26 (drift: velocityXHigh, velocityXLow, velocityZHigh, velocityZLow, xFraction, zFraction,
+   *  unk2C to unk2F; tint: r0, g0, b0, r1, g1, b1, blend, growX, growY, fadeShift). */
+  u: number[];
+}
+
+/** BillboardTemplate (include/effects.h): a billboard's sprite, motion, animation, life and colours. */
+export interface BillboardTemplate {
+  /** gEffectAnimTextures index (the C keeps the TextureDesc pointer). */
+  anim: number;
+  /** CUSTOM_MODE: bits 0-7 the render mode, 16-31 the combiner; else the callback's (falling: minimum size << 16 | floor y). */
+  unk4: number;
+  /** Low byte: an angle offset (1/256 turn) of the view-scaled width; the falling particles keep their kind here. */
+  unk8: number;
+  /** s16, 8.8: the animation frame. */
+  frame: number;
+  frameStep: number;
+  /** s16 each, 24.8 with subX, subY, subZ. */
+  x: number;
+  y: number;
+  z: number;
+  velX: number;
+  velZ: number;
+  /** The callback's (falling: the base size). */
+  unk1A: number;
+  subX: number;
+  subZ: number;
+  subY: number;
+  /** gParticleCallbacks index, -1 none. */
+  callback: number;
+  velY: number;
+  accelY: number;
+  /** s16 scales (below 0: scaled by the view angle). */
+  width: number;
+  height: number;
+  /** s16: 0x7FFF lives for ever. */
+  life: number;
+  /** s8. */
+  fadeStep: number;
+  /** The callback's (falling: the pulse phase). */
+  unk2B: number;
+  primR: number;
+  primG: number;
+  primB: number;
+  primA: number;
+  envR: number;
+  envG: number;
+  envB: number;
+  /** BILLBOARD_* (billboard.ts). */
+  flags: number;
+}
+
+/** A billboard (types 5 and 0x42: effect_spawnBillboard): its template and its gObjectCallbacks death callback. */
+export interface Billboard extends ObjectHeader {
+  kind: 'billboard';
+  tmpl: BillboardTemplate;
+  /** s8, -1 none. */
+  onDeath: number;
+}
+
+/** A falling emitter (type 7: particle_newFallingEmitter): falling billboards every frame for `timer` ticks. */
+export interface FallingEmitter extends ObjectHeader {
+  kind: 'fallingEmitter';
+  /** followPos: where it emits, else (x, y, z). */
+  follow: PointRef | null;
+  animIndex: number;
+  /** FallingEmitter.kind: the particles' kind (0 splash, 1 pulse, 2 brown, 3 shrink). */
+  fall: number;
+  x: number;
+  y: number;
+  z: number;
+  velY: number;
+  velYRange: number;
+  speed: number;
+  speedRange: number;
+  minSize: number;
+  size: number;
+  count: number;
+  /** s16. */
+  timer: number;
+}
+
+export type EffectObject =
+  | TimedEffect
+  | SpriteParticle
+  | QuadSprite
+  | MotionTrail
+  | QuadParticle
+  | ModelParticle
+  | FallingTrail
+  | LightEffect
+  | BloodTrail
+  | SpriteEmitter
+  | StyleParticle
+  | Billboard
+  | FallingEmitter;
 
 /** What the simulation needs of the scene. The cutscene playback answers from its actors and the level collision. */
 export interface ParticleHost {
@@ -450,6 +631,8 @@ export interface ParticleHost {
    * there, or null when there is none. collision.ts:probeFloor builds the game's cached probes on it.
    */
   floorUnder(pos: Vec3): { height: number; tri: CollisionTri } | null;
+  /** The current value of a followed point (PointRef); undefined when it is gone or the host does not know it. */
+  point?(ref: PointRef): Vec3 | undefined;
 }
 
 /** A spawn call of a function the playback does not port yet: counted so that the view can say so. */

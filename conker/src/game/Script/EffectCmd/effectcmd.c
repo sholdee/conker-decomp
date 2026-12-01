@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "structs.h"
 #include "conker/actor.h"
 #include "conker/beam.h"
@@ -393,6 +394,7 @@ s32 script_effectQuery(s32 cmdId, s32 phase, s32 cmd) {
 
                 /* Done once no model effect with params.unk38 == 2 is left in the watched lists. */
                 for (i = 0; i < 2; i++) {
+#if VERSION >= VERSION_US
                     for (j = 0; j < 3; j++) {
                         node = (ModelEffect *)gObjectLists[i][gModelEffectTypes[j]];
                         while (node != NULL) {
@@ -405,6 +407,18 @@ s32 script_effectQuery(s32 cmdId, s32 phase, s32 cmd) {
                             node = next;
                         }
                     }
+#else
+                    node = (ModelEffect *)gObjectLists[i][OBJ_TYPE_36];
+                    while (node != NULL) {
+                        ModelEffect *next;
+
+                        next = (ModelEffect *)node->header.next;
+                        if (node->params.unk38 == 2) {
+                            return 0;
+                        }
+                        node = next;
+                    }
+#endif
                 }
                 return 1;
             }

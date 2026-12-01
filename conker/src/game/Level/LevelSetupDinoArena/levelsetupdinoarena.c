@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/flamethrower.h"
@@ -12,12 +13,19 @@ BounceRecord *gBounceRecords; /* ten bouncing cursors */
 
 
 void level_initBounceRecords(void) {
+#if VERSION == VERSION_DEBUG
+    static const u8 tables[10] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1 };
+#endif
     s32 i;
 
     gBounceRecords = allocate_memory(10 * sizeof(BounceRecord), 1, 0, 0);
     bzero(gBounceRecords, 10 * sizeof(BounceRecord));
     for (i = 0; i < 10; i++) {
+#if VERSION >= VERSION_US
         gBounceRecords[i].table = i / 5;
+#else
+        gBounceRecords[i].table = tables[i];
+#endif
         gBounceRecords[i].dir = -1;
         gBounceRecords[i].pos = math_random() % 5;
     }

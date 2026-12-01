@@ -35,7 +35,7 @@ glabel boot_runFaultDebugger
     /* 6B8C 10006B8C 24040307 */  addiu      $a0, $zero, 0x307
     /* 6B90 10006B90 0C001A94 */  jal        boot_drawString
     /* 6B94 10006B94 00000000 */   nop
-    /* 6B98 10006B98 0C0024D8 */  jal        func_debug_10009360
+    /* 6B98 10006B98 0C0024D8 */  jal        osWritebackDCacheAll
     /* 6B9C 10006B9C 00000000 */   nop
     /* 6BA0 10006BA0 3C1F8002 */  lui        $ra, %hi(D_debug_8001AED4)
     /* 6BA4 10006BA4 8FFFAED4 */  lw         $ra, %lo(D_debug_8001AED4)($ra)
@@ -78,7 +78,7 @@ glabel boot_runFaultDebugger
     /* 6C34 10006C34 24040056 */  addiu      $a0, $zero, 0x56
     /* 6C38 10006C38 0C001A94 */  jal        boot_drawString
     /* 6C3C 10006C3C 00000000 */   nop
-    /* 6C40 10006C40 0C0024D8 */  jal        func_debug_10009360
+    /* 6C40 10006C40 0C0024D8 */  jal        osWritebackDCacheAll
     /* 6C44 10006C44 00000000 */   nop
     /* 6C48 10006C48 3C16A460 */  lui        $s6, %hi(D_debug_A4600010)
     /* 6C4C 10006C4C 8ED60010 */  lw         $s6, %lo(D_debug_A4600010)($s6)
@@ -97,7 +97,7 @@ glabel boot_runFaultDebugger
     /* 6C80 10006C80 24040076 */  addiu      $a0, $zero, 0x76
     /* 6C84 10006C84 0C001A80 */  jal        boot_drawHexWord
     /* 6C88 10006C88 00000000 */   nop
-    /* 6C8C 10006C8C 0C0024D8 */  jal        func_debug_10009360
+    /* 6C8C 10006C8C 0C0024D8 */  jal        osWritebackDCacheAll
     /* 6C90 10006C90 00000000 */   nop
     /* 6C94 10006C94 24040000 */  addiu      $a0, $zero, 0x0
     /* 6C98 10006C98 3C050019 */  lui        $a1, %hi(D_debug_00189840)
@@ -118,7 +118,7 @@ glabel boot_runFaultDebugger
     /* 6CD4 10006CD4 24040096 */  addiu      $a0, $zero, 0x96
     /* 6CD8 10006CD8 0C001A94 */  jal        boot_drawString
     /* 6CDC 10006CDC 00000000 */   nop
-    /* 6CE0 10006CE0 0C0024D8 */  jal        func_debug_10009360
+    /* 6CE0 10006CE0 0C0024D8 */  jal        osWritebackDCacheAll
     /* 6CE4 10006CE4 00000000 */   nop
   glabel func_debug_10006CE8
     /* 6CE8 10006CE8 08001B3A */  j          func_debug_10006CE8
@@ -140,7 +140,7 @@ glabel boot_runFaultDebugger
     /* 6D20 10006D20 24040096 */  addiu      $a0, $zero, 0x96
     /* 6D24 10006D24 0C001A94 */  jal        boot_drawString
     /* 6D28 10006D28 00000000 */   nop
-    /* 6D2C 10006D2C 0C0024D8 */  jal        func_debug_10009360
+    /* 6D2C 10006D2C 0C0024D8 */  jal        osWritebackDCacheAll
     /* 6D30 10006D30 00000000 */   nop
     /* 6D34 10006D34 2404000F */  addiu      $a0, $zero, 0xF
     /* 6D38 10006D38 40840000 */  mtc0       $a0, $0 /* handwritten instruction */
@@ -205,7 +205,7 @@ glabel boot_runFaultDebugger
     /* 6E24 10006E24 240400D6 */  addiu      $a0, $zero, 0xD6
     /* 6E28 10006E28 0C001A94 */  jal        boot_drawString
     /* 6E2C 10006E2C 00000000 */   nop
-    /* 6E30 10006E30 0C0024D8 */  jal        func_debug_10009360
+    /* 6E30 10006E30 0C0024D8 */  jal        osWritebackDCacheAll
     /* 6E34 10006E34 00000000 */   nop
     /* 6E38 10006E38 03402025 */  or         $a0, $k0, $zero
     /* 6E3C 10006E3C 0D8009F7 */  jal        debugger_run
@@ -236,7 +236,7 @@ glabel boot_runFaultDebugger
     /* 6E98 10006E98 24040300 */  addiu      $a0, $zero, 0x300
     /* 6E9C 10006E9C 0C001A94 */  jal        boot_drawString
     /* 6EA0 10006EA0 00000000 */   nop
-    /* 6EA4 10006EA4 0C0024D8 */  jal        func_debug_10009360
+    /* 6EA4 10006EA4 0C0024D8 */  jal        osWritebackDCacheAll
     /* 6EA8 10006EA8 00000000 */   nop
     /* 6EAC 10006EAC 3C018001 */  lui        $at, %hi(gFaultTextPos)
     /* 6EB0 10006EB0 AC20C1F8 */  sw         $zero, %lo(gFaultTextPos)($at)

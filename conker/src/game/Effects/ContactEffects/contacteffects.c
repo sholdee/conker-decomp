@@ -333,20 +333,29 @@ void effect_bleedAndCollapseBones1To15(Actor *obj) {
     s32 kind;
 
     kind = blood_getProfile(obj);
+#if VERSION >= VERSION_US
     if (kind != 0x63) {
         blood_startBleeding(obj, kind, 0);
     }
+#else
+    blood_startBleeding(obj, kind, 0);
+#endif
     blood_spawnHitEffects(obj, 1, 1, 1, 1, 1, 0xFF, 1);
     effect_collapseBones1To15(obj);
 }
 
 /* gHitReactionProcs[22]; 0x53 is MODEL_RAPTOR (census: tools/dyntrace/dyntrace.sh --focus 0x53,0x54,0x59,0x64,0x65,0x69,0x6A --frames 3210 L20). */
 void effect_hitReactCollapseUnlessRaptor(Actor *self, Actor *other, u8 *result) {
+#if VERSION >= VERSION_US
     if (other->character_type == MODEL_RAPTOR) {
         effect_hitReactSplash(self, other, result);
         return;
     }
+#endif
     effect_bleedAndCollapseBones1To15(other);
+#if VERSION < VERSION_US
+    actor_throwGrenade(other);
+#endif
     effect_spawnHitScreenFade(1, self, other);
 }
 
@@ -580,12 +589,17 @@ void effect_hitReactActorImpact(Actor *self, Actor *other, u8 *result) {
 }
 
 void effect_hitReactJointImpact(Actor *self, Actor *other, u8 *result) {
+#if VERSION >= VERSION_US
     effect_spawnJointImpact(self, other);
     effect_startJointEmitterTask(self, other, 1000, 0xFF, 0);
+#else
+    effect_spawnJointImpact(self);
+    effect_startJointEmitterTask(self, 1000, 0xFF, 0);
+#endif
 }
 
 /* Hit reaction (gHitReactionProcs[34]): kills the victim `other` when it is a player with no energy left (the gore
- * and kill of effect_hitReactKill). When the attacker `self` is MODEL_ROBO_SPIDER, it also sets the attacker's
+ * and kill of effect_hitReactKill). In US, when the attacker `self` is MODEL_ROBO_SPIDER, it also sets the attacker's
  * energy to 0, and changes nothing else of the attacker. */
 /* gHitReactionProcs[34]; 0x47 is MODEL_ROBO_SPIDER (census: tools/dyntrace/dyntrace.sh --focus 0x47,0x5A --frames 2060 L27). */
 void effect_hitReactKillPlayerAndRoboSpider(Actor *self, Actor *other, u8 *result) {
@@ -594,9 +608,11 @@ void effect_hitReactKillPlayerAndRoboSpider(Actor *self, Actor *other, u8 *resul
         func_15145A50(other);
         actor_kill(other, 6);
     }
+#if VERSION >= VERSION_US
     if (self->character_type == MODEL_ROBO_SPIDER) {
         self->energy = 0;
     }
+#endif
 }
 
 #if VERSION >= VERSION_US

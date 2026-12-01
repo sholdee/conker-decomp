@@ -706,9 +706,11 @@ s32 level_spawnFlackZone(TriggerZone *obj) {
         return 1;
     }
 
+#if VERSION >= VERSION_US
     if ((gTaskDoneBits[0x11] & 4) && (level == LEVEL_W2_HARBOUR)) { // low byte of gTaskDoneBits[0x10]
         return 1;
     }
+#endif
 
     /* four 16-bit values, in thousandths */
     a = (obj->data2 & 0xFFFF) * 0.001000000047f;

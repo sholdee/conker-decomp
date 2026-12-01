@@ -15,6 +15,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/trail.h"
+#include "version.h"
 
 /*
  * A trail effect attached to a character (Actor): a ring buffer of points that is drawn as a
@@ -375,9 +376,13 @@ s32 trail_trimCharacterTrail(CharacterTrail *actor) {
         } else {
             speed = 0.0f;
         }
-    } else if (camera_global_Cameras->SpecialFlags & 4) {
+    }
+#if VERSION >= VERSION_US
+    else if (camera_global_Cameras->SpecialFlags & 4) {
         speed = 0.0f;
-    } else {
+    }
+#endif
+    else {
         speed = 128.0f;
     }
     if (speed < 10.0f) {
@@ -757,8 +762,6 @@ void trail_throwSparks(Vec3f *pos, const Vec3f *vel, f32 angle, u8 owner, s32 li
     s32 count;
     s16 yaw;
     f32 scale;
-    s32 r1;
-    s32 r2;
 
     count = math_random() % 11U + 10;
     spawn.renderMode = 0x2203;
@@ -793,8 +796,18 @@ void trail_throwSparks(Vec3f *pos, const Vec3f *vel, f32 angle, u8 owner, s32 li
     yaw += 0x40;
     spawn.scaleRate = 1.0f;
     do {
+#if VERSION < VERSION_US
+        s32 textures[4] = { 0x60, 0x61, 0x62, 0x63 };
+#endif
+        s32 r1;
+        s32 r2;
+
         scale = math_randomFloat() * 0.2230000049f + 0.8050000668f;
+#if VERSION < VERSION_US
+        spawn.texture = textures[math_random() & 3];
+#else
         spawn.texture = gCharacterTrailTextures[math_random() & 3];
+#endif
         spawn.timer = math_random() % 18U + 27;
         spawn.alpha = math_random() % 156U + 100;
         spawn.size.width = spawn.size.height = math_randomFloat() * 233.0f + 199.0f;
