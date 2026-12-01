@@ -2842,7 +2842,7 @@ s32 attach_soundCallback(SoundRecord *record, s32 *active, u32 *volume, s32 *pan
 #else
     if (att != NULL) {
         if ((owner != NULL) && (*volume != 0) && (owner->type != ACTOR_TYPE_NONE)) {
-            if (att->model == 0x37) {
+            if (att->model == ATTACH_MODEL_037) {
                 s32 lastState = att->hookState;
                 s32 sfxId = -1;
 

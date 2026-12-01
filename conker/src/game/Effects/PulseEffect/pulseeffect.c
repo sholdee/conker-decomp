@@ -159,8 +159,6 @@ void effect_updatePulseEffect(PulseEffect *effect) {
     Vec3f *posPtr;
 #if VERSION >= VERSION_US
     ModelAttachment *attachment;
-#endif
-#if VERSION >= VERSION_US
     s32 emit;
 #endif
     const Vec3f *wind;
