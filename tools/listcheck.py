@@ -14,7 +14,11 @@ yaml and list, without a build:
 
 A file that tools/mvfile.py renamed keeps its place only as a real move: the US yaml (conker.us.yaml) has
 the new name at the old name's start, the old name is gone from the US yaml and from conker/src, and the
-new source file exists. Any other disappearance counts as a loss. A version whose list is new in the
+new source file exists. A file split or merge (ACCOUNTING.md, "File boundaries") moves code between
+objects: an object may shrink or go only when every byte of its base code range is in the change's shared
+objects, and a listed function or `.data` line may move with the code to an object whose range takes
+some of the listed object's (a function line: only for a function that the base lists). Any other
+disappearance counts as a loss. A version whose list is new in the
 change is not compared (it starts its ratchet); a list or yaml that the base has may not be deleted, and
 each code segment (init, game, debugger) keeps its code bytes: one `type: code` segment each, every key
 once (YAML keeps the last of two equal keys). A c entry may become hasm (or back) only where the US
@@ -322,6 +326,21 @@ def asm_ranges(tree, ver, funcs_addrs, whole, funcs, rename=None):
     return merged
 
 
+def merged(ranges):
+    out = []
+    for lo, hi in sorted(ranges):
+        if out and lo <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], hi))
+        else:
+            out.append((lo, hi))
+    return out
+
+
+def overlaps(a, b):
+    """Two (start, code bytes) ranges share an address."""
+    return a[0] < b[0] + b[1] and b[0] < a[0] + a[1]
+
+
 def outside(ranges, cover):
     """The parts of ranges that cover (both merged and sorted) does not hold."""
     out = []
@@ -380,23 +399,32 @@ def main():
         for n in hw:
             if n not in was_whole:
                 bad.append(f"{ver}: unmatched.{ver}.txt adds {n}")
+        # a split or merge: the base objects (other than o) whose code range the head object o takes some of
+        took = lambda o: {n for n, (a, size, _) in b_code.items() if mv(n) != o and o in h_code
+                          and overlaps((a, size), h_code[o][:2])}
         base_funcs = {(mv(o), renamed.get(f, f)) for o, fs in bf.items() for f in fs}
         for o, fs in hf.items():
             for f in fs:
-                if (o, f) not in base_funcs and o not in was_whole:
+                if (o, f) not in base_funcs and o not in was_whole and not any(
+                        (mv(n), f) in base_funcs for n in took(o)):
                     bad.append(f"{ver}: unmatched.{ver}.txt adds {o}:{f}")
         base_data = {mv(o) for o in bd}
         for o in hd:
-            if o not in base_data and o not in was_whole:
+            if o not in base_data and o not in was_whole and not any(
+                    mv(n) in base_data | was_whole for n in took(o)):
                 bad.append(f"{ver}: unmatched.{ver}.txt adds {o}:.data")
         b_sh = shared(b_code, set(bw))
         h_sh = shared(h_code, set(hw))
+        # the code ranges of the change's shared objects: a split or merge keeps every byte of an object there
+        h_cover = merged((h_code[n][0], h_code[n][0] + h_code[n][1]) for n in h_sh)
         for n, (size, typ) in sorted(b_sh.items()):
             m = moved.get(n, n)
+            kept = not outside([(b_code[n][0], b_code[n][0] + size)], h_cover)
             if m not in h_sh:
-                bad.append(f"{ver}: {n} is no longer built from the shared source")
+                if not kept:
+                    bad.append(f"{ver}: {n} is no longer built from the shared source")
                 continue
-            if h_sh[m][0] < size:
+            if h_sh[m][0] < size and not kept:
                 bad.append(f"{ver}: {n} shares {h_sh[m][0]} code bytes, the base {size}")
             if h_sh[m][1] != typ and not (bu.get(n, (0, 0, None))[2] == typ and hu.get(m, (0, 0, None))[2] == h_sh[m][1]):
                 bad.append(f"{ver}: {n} changes from {typ} to {h_sh[m][1]}, but the US yaml does not")
