@@ -3,21 +3,10 @@
 # byte-identically for this version too.
 #
 # Whole objects (yaml names): their code and data are the ROM's asm.
-debug_1000A3F0
-debug_15008BA0
-debug_15008D90
 debug_15016E40
-debug_1501C2D0
-debug_1503FD20
 debug_1503FD50
 debug_15041140
 debug_1508DC90
-debug_150A6CD0
-debug_151074B0
-debug_151116F0
-debug_151F1750
-debug_151F2AC0
-debug_151FB1D0
 debug_1520BDD0
 debug_16008BC0
 game/Actor/MountControl/mountcontrol
@@ -97,9 +86,6 @@ game/Collision/QuadTree/quadtree:collision_buildVertexRuns
 game/Collision/QuadTree/quadtree:collision_loadMapSettings
 game/Collision/Spawn/spawn:collision_spawnObject
 game/Cont/PadRead/padread:cont_readPads
-game/Cont/PadRead/padread:cont_runEepromRequest
-game/Cont/PadRead/padread:cont_updateRumble
-game/Cont/Rumble/rumble:cont_spawnRumble
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent1
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent2
 game/Cutscene/Sequence/sequence:cutscene_freeScene
@@ -261,7 +247,6 @@ init/Audio/Tune/tune:func_1000E17C
 init/Audio/Tune/tune:music_updateChannel
 init/Boot/BootMain/bootmain:boot_entry
 init/Boot/HardwareCheck/hardwarecheck:func_1000390C
-init/Sched/Scheduler/scheduler:sched_startGfxTask
 init/Sched/Scheduler/scheduler:sched_threadMain
 libultra/audio/n_sndplayer:_n_handleEvent
 
@@ -432,14 +417,12 @@ game_data_800D9920:.data
 init/Audio/AudioMgr/audiomgr:.data
 init/Audio/DynamicSound/dynamicsound:.data
 init/Audio/MixSelector/mixselector:.data
-init/Audio/Mp3Stream/mp3stream:.data
 init/Audio/OutputMode/outputmode:.data
 init/Audio/SeqPlayer/seqplayer:.data
 init/Audio/Tune/tune:.data
 init/Boot/BootMain/bootmain:.data
 init/Boot/Exception/exceptasm:.data
 init/Boot/FaultDebugger/faultdebugger:.data
-init/Boot/HardwareCheck/hardwarecheck:.data
 init/Boot/Inflate/inflateblock:.data
 init/Boot/Paging/pagesetup:.data
 init/Cont/Motor/motor:.data
@@ -447,11 +430,8 @@ init/Os/DevMgr/devmgr:.data
 init/Rom/RomDma/romdma:.data
 init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
-libultra/audio/n_drvrNew:.data
 libultra/audio/n_sndplayer:.data
-libultra/audio/n_synallocvoice:.data
 libultra/io/leointerrupt:.data
 libultra/io/pfsisplug:.data
-libultra/io/siacs:.data
 libultra/os/initialize:.data
 libultra/os/timerintr:.data
