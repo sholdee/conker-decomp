@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/event.h"
 #include "conker/game.h"
@@ -36,21 +37,21 @@ void actor_updateFollower(Actor *self) {
     self->taskint[1] = 0;
     self->forcedCullMask = 0;
     self->taskint[0] -= self->taskint[0] >> 3;
-    if (1) {} // matching: splits the block here; without it IDO swaps the owner/state registers
+    if (1) {} // matching: splits the block here, so that owner's first assignment does not meet the taskint[0] value in v0
     owner = movement_obj;
     if (gIsMultiplayer != 0) {
         self->drawFlags &= ~0x20;
     }
-    mask = self->lifting;
-    if (mask != 0) {
-        owner += mask - 100;
+    if (self->lifting != 0) {
+        // matching: two statements with an s32 index. Two assignments let IDO give owner v0 before the state
+        // pointer, and the s32 multiply shares the loop's 812 (one "owner += self->lifting - 100;" swaps v0 and v1).
+        owner += (s32) self->lifting;
+        owner -= 100;
         if (owner->CameraPtr != NULL) {
             self->forcedCullMask = 1 << owner->CameraPtr->CNumber;
         }
-        // matching: the state pointer must reuse mask's register (a separate local grows the frame)
-        mask = (s32) owner->mv;
-        if (mask != 0 && ((ActorCtl *) mask)->SniperState != 0) {
-            self->langle = (s32) (((ActorCtl *) mask)->aimYaw * (65536.0f / 360.0f));
+        if (owner->mv != NULL && owner->mv->SniperState != 0) {
+            self->langle = (s32) (owner->mv->aimYaw * (65536.0f / 360.0f));
             self->angle = self->langle;
             angle = owner->mv->aimPitch;
             if (angle > 180.0f) {
@@ -78,10 +79,18 @@ void actor_updateFollower(Actor *self) {
             }
             other = &movement_obj[i];
             if (other->playernumber != 0xFF && other->attach_char == 0 && other->mv->GrenadeThrowState == 0 &&
-                other->mv->SniperState == 0 && other->lifting == 0) {
+                other->mv->SniperState == 0 && other->lifting == 0
+#if VERSION == VERSION_EU
+                && other->mv->on_fire == 0 && other->mv->bitten <= 0
+#endif
+                ) {
                 self->owner = i;
                 actor_startRiderJump(self, 44.0f, 3.2f, runState, baseMtx);
+#if VERSION == VERSION_EU
+                other->mv->gun_before_reload = 500; /* 5/6 of US, presumably for PAL's 50 Hz */
+#else
                 other->mv->gun_before_reload = 600;
+#endif
                 other->mv->ReloadTimer = 0;
                 return;
             }
