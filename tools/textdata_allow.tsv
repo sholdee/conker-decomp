@@ -1,0 +1,8 @@
+# Data in the .text of a hand-written src/*.s that tools/accounting.py allows (ACCOUNTING.md, "Committed sources").
+# Every other data directive in .text is an error: hand-written code is written as instructions, not as the ROM's
+# words. A line allows the listed directives from its label (glabel or a local label) to the next label or section
+# change, in that file only. CI reads the trusted copy of this file, next to the trusted checker.
+# file	label	directives	reason
+src/game/Math/TriBoxFace/triboxface.s	gQuarterSineTable	.float	The ROM has this table of sin(k*pi/1024), k = 1..512, in the game segment's .text between the code of mtxrotscalef and math_triBoxFacePlane; every value is the float of a six-place decimal. bonematrices.s and bonemtxeval.s read it through gQuarterSineTableStart.
+src/game/Math/TriBoxFace/triboxface.s	.L150AA440	.asciz	Three printf format strings in .text between the table and math_triBoxFacePlane, as in the ROM.
+src/game/Math/TriBoxPointInTri/triboxpointintri.s	.L150AA98C	.asciz	A printf format string in .text after the last instruction of math_triBoxPointInTri, as in the ROM.

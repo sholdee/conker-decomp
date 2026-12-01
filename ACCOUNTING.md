@@ -44,7 +44,7 @@ piece of their own.
 ### Committed sources
 
 Every C and asm source of an object that the build links must be committed, and the committed text must be
-the code. Two holes are closed here:
+the code. Three holes are closed here:
 
 - A `hasm` yaml entry whose `.s` file is missing is not an error for splat: it writes the ROM's asm into
   `src/` during the build, and that file passes every other check. So the gate gives the checker
@@ -61,10 +61,28 @@ the code. Two holes are closed here:
   scan but not from the assembler. Directive names are matched without regard to case, as the assembler
   matches them. `as` looks for `macro.inc` in the current directory (`conker/`) before `include/`, so a
   `conker/macro.inc` is an error. This scan runs without `--committed` as well.
+- A committed `.s` can also be a dump of the ROM's words: `.word 0x27BDFFE8` assembles to the same bytes as
+  `addiu $sp, $sp, -0x18`, and a function written that way is not hand-written code. So in a code section
+  (`.text`, or any section that the scan does not know as data) of a linked `src/*.s` or of `macro.inc`, a
+  data directive is an error: `.word`, `.byte`, `.half`/`.short`/`.hword`, `.dword`/`.quad`, `.int`/`.long`,
+  the `.2byte`-style and `.dc` forms, `.gpword`, `.fill`, `.ascii`/`.asciz`/`.string`, `.float`/`.single`/
+  `.double`, the LEB128 forms, and `.space`/`.skip` or an alignment directive with a fill value (`.space 4`
+  and `.balign 16` give zeros or nops and are allowed). The scan uses the same comment-aware statements as the
+  rule above and follows `.text`, `.data`, `.rdata`, `.bss`, `.section`, `.pushsection`, `.popsection` and
+  `.previous`; it rejects conditional assembly (`.if`), whose section switches it cannot follow. Data in
+  `.data`, `.rodata` and `.bss` (jump tables, constants) is not affected. Real data that the ROM has in `.text`
+  needs a line in `tools/textdata_allow.tsv`: the file, a label, the directives and the reason. It allows those
+  directives from that label to the next label or section change, in that file only, and a line that allows
+  nothing is an error. The lines today are the quarter-sine table `gQuarterSineTable` (`.float`) and three
+  printf format strings in `triboxface.s`, and one format string at the end of `triboxpointintri.s`
+  (`.asciz`). Their code, once `.word` lines that spimdisasm wrote for odd single-precision registers, is
+  instructions. CI reads the allow list next to the trusted checker, so a pull request cannot widen it for its
+  own run.
 
 The landing tools (`mw.py land`, `cw.py land`) run the checker before they commit, so they do not pass
 `--committed`. The gate runs the base branch's workflow and checker, so a change to these checks applies to
-pull requests from the run after it merges. `tools/test_accounting.py` tests both checks (no build needed).
+pull requests from the run after it merges (the data-in-`.text` rule and its allow list: from the first gate run
+after the pull request that added them). `tools/test_accounting.py` tests these checks (no build needed).
 To run the committed-source check by hand after a commit:
 
 ```
@@ -280,6 +298,12 @@ when this section was written. `tools/accounting.py --version eu` prints the cod
 | Data that no object owns | 1,168 | 1,168 |
 | Assets and padding (not counted) | 17,968 | 17,968 |
 | Shift test (`--levels`: attract mode and levels 4 and 28, init and game code moved) | PASS | PASS |
+
+The code bytes of this table include the 140 bytes of nop padding between objects (the per-segment totals of
+`accounting.py`). `tools/progress.py` and the summary line of `accounting.py --version <v>` leave the padding
+out in every version, as the US figures in `progress.json` always have: US 2,250,852 and EU 2,253,700 code
+bytes, both 100% shared C or hand-written asm. For another version, the padding of a shared C object is its
+pad rows in the US manifest; a listed object's padding is that ROM's asm and counts as asm.
 
 Data is counted as `tools/progress.py` counts it for US: the `.data`, `.rodata` and `.bss` slices of the
 `init_data`, `game_data` and `debugger` segments of the yaml. A slice of a shared object is in source; a

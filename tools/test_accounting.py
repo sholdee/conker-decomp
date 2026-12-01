@@ -109,8 +109,52 @@ class CommittedSources(unittest.TestCase):
         t = Tree(self, {"src/f_debug.s": GOOD_S, "macro.inc": MACRO_INC})
         self.assertIn("conker/macro.inc exists", " ".join(t.problems()))
 
+    def test_data_in_text(self):
+        # the follow-up of the review of #120: hand-written code committed as the ROM's words
+        for line in ("    /* D7CC4 150AA814 3C013F80 */ .word 0x3C013F80 /* invalid instruction */", ".WORD 1",
+                     ".byte 1", ".half 1", ".short 1", ".hword 1", ".2byte 1", ".4byte 1", ".int 1", ".long 1",
+                     ".dword 1",
+                     ".quad 1", ".fill 4, 1, 0", ".space 4, 0xFF", ".skip 4,1", '.ascii "x"', '.asciz "x"',
+                     '.asciiz "x"', '.string "x"', ".float 1.0", ".single 1.0", ".double 1.0", ".dc.l 1",
+                     ".gpword x", ".balign 8, 0x27", "nop; .word 0", "x: .word 0", ".L1: .word 0",
+                     '.section .data\n.previous\n.word 0', '.data\n.text\n.word 0', '.section .text.x\n.word 0',
+                     '.section .data, "ax"\n.word 0', '.pushsection .rodata\n.popsection\n.word 0',
+                     '.if 0\n.data\n.endif\n.word 0'):
+            with self.subTest(line=line):
+                self.assertTrue(Tree(self, {"src/f_debug.s": GOOD_S + line + "\n"}).problems(), line)
+
+    def test_data_outside_text(self):
+        for line in (".section .rodata\n.word 1\n.float 1.0", ".section .data\n.asciz \"x\"", ".rdata\n.half 1",
+                     ".pushsection .rodata\n.word 1\n.popsection", ".section .bss\n.space 16",
+                     ".space 4", ".skip 4", ".balign 16", ".align 2", ".balign 16,,4", "# .word 0", "/* .word 1 */"):
+            with self.subTest(line=line):
+                self.assertEqual(Tree(self, {"src/f_debug.s": GOOD_S + line + "\n"}).problems(), [], line)
+
+    def test_data_in_text_allowed(self):
+        """A tools/textdata_allow.tsv line allows its directives from its label to the next label."""
+        saved = accounting.textdata_allow
+        self.addCleanup(setattr, accounting, "textdata_allow", saved)
+        accounting.textdata_allow = lambda: {("src/f_debug.s", "tbl"): ({".float"}, "a table"),
+                                             ("src/f_debug.s", ".Lstr"): ({".asciz"}, "a string")}
+        ok = GOOD_S + 'glabel tbl\n    .float 0.5, 1.0\n  .Lstr:\n    .asciz "%d\\n"\n    .space 3\n'
+        self.assertEqual(Tree(self, {"src/f_debug.s": ok}).problems(), [])
+        for text in (GOOD_S + "glabel tbl\n    .word 1\n.Lstr: .asciz \"x\"\n",   # .word is not listed
+                     GOOD_S + 'glabel tbl\n    .float 1.0\n.L1:\n    .float 1.0\n.Lstr: .asciz "x"\n',   # region ended
+                     GOOD_S.replace("glabel func", "glabel tbl\n.float 1.0\nglabel func") +   # after the next glabel
+                     '.float 1.0\n.Lstr: .asciz "x"\n',
+                     ok.replace(".float 0.5, 1.0", "nop"),   # an entry that allows nothing is stale
+                     ok.replace("glabel tbl", "glabel tbl\n.section .rodata\n.text")):   # a section switch ends it
+            with self.subTest(text=text):
+                self.assertTrue(Tree(self, {"src/f_debug.s": text}).problems(), text)
+        self.assertTrue(Tree(self, {"src/g_debug.s": ok}).problems(), "an entry is for its own file only")
+
+    def test_data_in_macro_inc(self):
+        macro = ".macro w x\n    .word \\x\n.endm\n"   # a macro's body is in the section of its use
+        self.assertTrue(Tree(self, {"src/f_debug.s": GOOD_S}, MACRO_INC + macro).problems())
+
     def test_repository_sources(self):
-        """Every committed .s and macro.inc of the repository passes the scan."""
+        """Every committed .s and macro.inc of the repository passes the scan, and every line of
+        tools/textdata_allow.tsv is used."""
         repo = Path(__file__).resolve().parent.parent
         files = subprocess.run(["git", "-C", str(repo), "ls-files", "conker/src/*.s"], capture_output=True,
                                text=True, check=True).stdout.split()

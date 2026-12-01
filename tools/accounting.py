@@ -10,8 +10,9 @@ For every function in the init, game and debugger code segments it determines th
   c     compiled from a C file in conker/src
   hasm  committed hand-written assembly (conker/src/*.s), with the proof rule(s) that apply
 It exits non-zero if anything is left over: a GLOBAL_ASM stub, an inline GLOBAL_ASM block, an
-asm segment outside src/, a hasm function with no proof, or a linked src/*.s that takes bytes from another
-file (.incbin, an .include other than "macro.inc", or a macro that builds a directive). With --committed (CI),
+asm segment outside src/, a hasm function with no proof, a linked src/*.s that takes bytes from another
+file (.incbin, an .include other than "macro.inc", or a macro that builds a directive), or a data directive
+(.word, .byte, .float, ...) in the .text of one, outside tools/textdata_allow.tsv. With --committed (CI),
 it also fails if the build links a src/ file that is not the committed blob (such as the .s that splat writes
 from the ROM for a hasm entry whose file is not committed).
 
@@ -265,10 +266,11 @@ def uncommitted_sources(listing, linked):
 MACRO_OPS = {".macro", ".endm", ".exitm", ".purgem", ".irp", ".irpc", ".altmacro", ".noaltmacro"}
 
 
-def asm_statements(text, backslash):
+def asm_statements(text, backslash, labels=False):
     """The statements of a GNU as file, as the assembler splits them: comments removed (/* */, and # to the end
     of the line), split at newlines and `;`, labels in front removed. Strings are kept whole, so anything in them
-    is checked too. Returns (statements, problem). A `'` outside comments is a problem (a character constant such
+    is checked too. Returns (statements, problem); with `labels`, the statements are (None, statement) and the
+    labels (label, None), in order. A `'` outside comments is a problem (a character constant such
     as '# would hide the rest of the line from this scan but not from the assembler), and so is a backslash unless
     `backslash` (macro arguments: \\a\\b joins two of them)."""
     out, cur, i, n = [], [], 0, len(text)
@@ -296,7 +298,16 @@ def asm_statements(text, backslash):
             cur.append(c)
             i += 1
     out.append("".join(cur))
-    return [t for t in (re.sub(r"^(?:[\w.$\\]+:\s*)+", "", x.strip()) for x in out) if t], None
+    items = []   # (label, None) for each label, (None, statement) for each statement, in order
+    for x in out:
+        x = x.strip()
+        m = re.match(r"(?:[\w.$\\]+:\s*)+", x)
+        if m:
+            items += [(lab, None) for lab in re.findall(r"([\w.$\\]+):", m.group(0))]
+            x = x[m.end():]
+        if x:
+            items.append((None, x))
+    return (items if labels else [t for _, t in items if t]), None
 
 
 def asm_source_problems(linked):
@@ -305,7 +316,7 @@ def asm_source_problems(linked):
     must not exist), and neither it nor macro.inc may use .incbin, another .include or a macro that builds a
     directive name. A .s that includes the ROM's bytes (.incbin "conker.<v>.bin", or splat's asm) would match
     while its committed text is not the code."""
-    problems = []
+    problems, allow, used = [], textdata_allow(), set()
     if (M / "macro.inc").exists() or (M / "macro.inc").is_symlink():
         problems.append("conker/macro.inc exists: `.include \"macro.inc\"` would read it before include/macro.inc")
     files = [(rel, False) for o, rel in sorted(linked.items()) if rel.endswith(".s")] + [("include/macro.inc", True)]
@@ -322,6 +333,92 @@ def asm_source_problems(linked):
                 problems.append(f"conker/{rel}: {t[:60]} (only `.include \"macro.inc\"` may include a file)")
             elif (op in MACRO_OPS and not (is_macro_inc and op in (".macro", ".endm"))) or "\\" in op:
                 problems.append(f"conker/{rel}: {t[:60]} (no macro may build a directive here)")
+        if not bad:
+            problems += text_data_problems(rel, asm_statements(text, is_macro_inc, labels=True)[0], allow, used)
+    for (rel, label), (ops, _) in sorted(allow.items()):
+        if (rel, label) not in used and rel in {r for r, _ in files}:
+            problems.append(f"conker/{rel}: tools/textdata_allow.tsv allows data in .text at {label}, which has none "
+                            "(remove the line)")
+    return problems
+
+
+# Directives that put data into the section they are in. With them, a hand-written function could be a dump of the
+# ROM's words (`.word 0x27BDFFE8`) and not its instructions. A data directive in .text is allowed only where
+# tools/textdata_allow.tsv says (ACCOUNTING.md, "Committed sources").
+DATA_OPS = {".byte", ".2byte", ".4byte", ".8byte", ".half", ".hword", ".short", ".word", ".int", ".long", ".dword",
+            ".quad", ".octa", ".gpword", ".gpdword", ".dtprelword", ".dtpreldword", ".ascii", ".asciz", ".asciiz",
+            ".string", ".string8", ".string16", ".string32", ".string64", ".float", ".single", ".double",
+            ".sleb128", ".uleb128", ".fill", ".incbin"}
+# Directives that put zeros (or nops) unless they are given a fill value, their second argument
+FILL_OPS = {".space", ".skip", ".align", ".balign", ".balignw", ".balignl", ".p2align", ".p2alignw", ".p2alignl",
+            ".org"}
+# Sections that hold no code: any other section is taken to be code (as are names this scan does not know)
+DATA_SECTION = re.compile(r"\.(data|rodata|rdata|bss|sdata|sbss|lit4|lit8)(\..*)?")
+
+
+def textdata_allow():
+    """tools/textdata_allow.tsv next to this script (CI: the trusted copy): {(src path, label): (directives,
+    reason)}. A line allows those directives in .text from that label to the next label or section change."""
+    allow, p = {}, Path(__file__).resolve().parent / "textdata_allow.tsv"
+    for line in (p.read_text() if p.is_file() else "").splitlines():
+        if line.strip() and not line.startswith("#"):
+            rel, label, ops, reason = line.split("\t", 3)
+            allow[(rel, label)] = ({o.strip().lower() for o in ops.split(",")}, reason)
+    return allow
+
+
+def text_data_problems(rel, items, allow, used):
+    """Problems: a data directive (DATA_OPS, or FILL_OPS with a fill value) in a code section of `rel`, outside
+    the places that `allow` lists for it; `used` collects the (rel, label) entries that allowed one. `items` is
+    asm_statements(..., labels=True). The scan follows .text/.data/.section/.pushsection/.popsection/.previous
+    from the default .text; conditional assembly (.if) is a problem, because the scan cannot tell which
+    section switches the assembler takes."""
+    problems, sec, prev, stack, label = [], ".text", ".text", [], None
+
+    def section(t):
+        name, _, flags = t.partition(",")
+        name = name.strip().strip('"')
+        is_code = not DATA_SECTION.fullmatch(name) or "x" in flags.split(",")[0]
+        return name if is_code else "data:" + name
+
+    for lab, t in items:
+        if lab:
+            label = re.sub(r"\s", "", lab)
+            continue
+        op = re.split(r"\s", t, maxsplit=1)[0].lower()
+        args = t[len(op):].strip()
+        if op in ("glabel", "dlabel", "jlabel"):
+            label = args
+            continue
+        new = None
+        if op == ".text":
+            new = ".text"
+        elif op in (".data", ".bss", ".rdata", ".sdata", ".sbss", ".rodata"):
+            new = "data:" + op
+        elif op in (".section", ".pushsection"):
+            new = section(args)
+            if op == ".pushsection":
+                stack.append(sec)
+        elif op == ".popsection":
+            new = stack.pop() if stack else sec
+        elif op == ".previous":
+            new = prev
+        if new is not None:
+            prev, sec, label = sec, new, None
+            continue
+        if re.fullmatch(r"\.(if\w*|else\w*|endif)", op):
+            problems.append(f"conker/{rel}: {t[:60]} (no conditional assembly in a .s: the data-in-.text scan "
+                            "follows every section switch)")
+            continue
+        fill = op in FILL_OPS and len(args.split(",")) > 1 and args.split(",")[1].strip()
+        if sec.startswith("data:") or not (op in DATA_OPS or op.startswith(".dc") or fill or
+                                           (op.startswith(".ds") and len(args.split(",")) > 1)):
+            continue
+        if label is not None and op in allow.get((rel, label), ((), ""))[0]:
+            used.add((rel, label))
+            continue
+        problems.append(f"conker/{rel}: {t[:60]} (data in .text{f' at {label}' if label else ''}: write the "
+                        "instructions; real data in .text needs a line in tools/textdata_allow.tsv)")
     return problems
 
 
@@ -669,9 +766,12 @@ def main():
               f"({c['hasm_proven_n']})  hasm search {c['hasm_search']:5,d} ({c['hasm_search_n']})  "
               f"nop pad {c['pad']:3d}  {other}")
     if VERSION != "us":
-        tot = sum(byseg[g][k] for g in CODE_SEGS for k in ("c", "hasm", "asm", "pad"))
+        # the nop padding between objects is not code, as in the US figures (tools/progress.py)
+        tot = sum(byseg[g][k] for g in CODE_SEGS for k in ("c", "hasm", "asm"))
         done = sum(byseg[g][k] for g in CODE_SEGS for k in ("c", "hasm"))
-        print(f"{VERSION.upper()}: {done:,d} of {tot:,d} code bytes ({100 * done / tot:.2f}%) are shared C or hasm")
+        pad = sum(byseg[g]["pad"] for g in CODE_SEGS)
+        print(f"{VERSION.upper()}: {done:,d} of {tot:,d} code bytes ({100 * done / tot:.2f}%) are shared C or hasm "
+              f"(not counted: {pad:,d} bytes of nop padding)")
     if problems:
         print("\n".join(problems))
         sys.exit(f"NOT fully accounted: {len(problems)} problem(s)")
