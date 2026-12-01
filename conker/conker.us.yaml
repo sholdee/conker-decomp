@@ -334,6 +334,7 @@ segments:
     subalign: 4   # hasm splits put object boundaries on 4-byte (not 16-byte) addresses
     subsegments:
       - [0x2D4B0, c, game/Audio/LevelMusic/levelmusic]
+      - [0x2DB90, c, game/Audio/LevelViewState/levelviewstate]
       - [0x2DDF0, c, game/Level/LevelTints/leveltints]
       - [0x2DF70, c, game/Collision/MapBackground/mapbackground]
       - [0x2E910, c, game/Collision/QuadTree/quadtree]

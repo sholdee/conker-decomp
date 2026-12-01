@@ -195,6 +195,7 @@ segments:
     subalign: 4
     subsegments:
       - [0xD2B0, c, game/Audio/LevelMusic/levelmusic]
+      - [0xD990, c, game/Audio/LevelViewState/levelviewstate]
       - [0xDB80, c, game/Level/LevelTints/leveltints]
       - [0xDD00, c, game/Collision/MapBackground/mapbackground]
       - [0xE6D0, c, game/Collision/QuadTree/quadtree]

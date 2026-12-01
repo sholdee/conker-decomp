@@ -174,8 +174,7 @@ game/Attach/Attachment/attachment:attach_setOffset
 game/Attach/Attachment/attachment:attach_soundCallback
 game/Attach/Attachment/attachment:attach_undoOwnerEffects
 game/Attach/Attachment/attachment:attach_updateAll
-game/Audio/LevelMusic/levelmusic:music_initLevelViewState
-game/Audio/LevelMusic/levelmusic:music_startLevelMusic
+game/Audio/LevelViewState/levelviewstate:music_initLevelViewState
 game/Audio/Mp3Decoder/mp3decoder:mp3_initTables
 game/Audio/Mp3Frame/mp3frame:mp3_syncFrame
 game/Beam/AimedBeam/aimedbeam:beam_fireSlotProjectile
