@@ -982,8 +982,6 @@ game/Prop/Scenery/scenery:prop_scatterPieces
 game/Prop/Scenery/scenery:prop_updateSinkingPlatform
 game/Prop/TextureAnim/textureanim:prop_animateTexture
 game/Prop/WaveChain/wavechain:prop_updateWaveChains
-game/Rom/RomTable/romtable:rom_loadAlloc
-game/Rom/RomTable/romtable:rom_loadInto
 game/Rope/SwingRope/swingrope:func_debug_151AFDCC
 game/Rope/SwingRope/swingrope:func_debug_151B1388
 game/Rope/SwingRope/swingrope:rope_create
@@ -1228,7 +1226,6 @@ init/Boot/HardwareCheck/hardwarecheck:func_1000390C
 init/Sched/SchedInit/schedinit:sched_init
 init/Sched/Scheduler/scheduler:sched_finishGfxTask
 init/Sched/Scheduler/scheduler:sched_startGfxTask
-init/Sched/Scheduler/scheduler:sched_swapOrWait
 init/Sched/Scheduler/scheduler:sched_threadMain
 libultra/audio/n_env:_pullSubFrame
 libultra/audio/n_event:n_alEvtqFlushType

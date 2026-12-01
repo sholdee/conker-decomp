@@ -22,6 +22,13 @@ u64 gGfxYieldBuffer[OS_YIELD_DATA_SIZE / sizeof(u64)]; // the graphics task's yi
 #include "conker/game.h"
 #include "conker/sched.h"
 
+#if VERSION == VERSION_DEBUG
+extern s32 D_debug_800AC4D4;
+extern s32 D_debug_800AD1A8;
+extern u8 D_debug_800AD1C0;
+void func_debug_1501C534(s32, s32, s32);
+#endif
+
 static OSScTask *gSchedGfxTask = NULL; // the current graphics task
 static OSScTask *gSchedAudioTask = NULL; // the audio task (from the gSchedAudioTaskQueue queue)
 static OSScTask *gSchedLastGfxTask = NULL; // the graphics task last started on the RSP
@@ -209,6 +216,12 @@ void sched_swapOrWait(void) {
         gSchedGfxState = 6;
     } else {
         sched_finishGfxTask();
+#if VERSION == VERSION_DEBUG
+        D_debug_800AD1A8 = osGetCount() - D_debug_800AC4D4;
+        if (D_debug_800AD1C0) {
+            func_debug_1501C534(0, 0, 0);
+        }
+#endif
     }
 }
 
@@ -218,7 +231,11 @@ void sched_finishGfxTask(void) {
 
     gSchedGfxState = 0;
     framebuffer = gSchedGfxTask->framebuffer;
+#if VERSION >= VERSION_US
     if ((gSchedGfxTask->flags & OS_SC_SWAPBUFFER) && (gResetPending == 0)) {
+#else
+    if (gSchedGfxTask->flags & OS_SC_SWAPBUFFER) {
+#endif
         colourfb_drawScreenEffects(framebuffer);
 #if VERSION == VERSION_EU
         if (D_eu_8002AFA8 == FALSE) {

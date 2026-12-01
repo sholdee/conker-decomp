@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 #include "conker/boot.h"
 #include "conker/collision.h"
@@ -193,7 +194,17 @@ s32 rom_loadInto(u8 *romAddr, void *dst, u32 info, u32 maxSize) {
         rom_read((s32)romAddr, packed, (size + 0xF) & ~0xF, 1);
         /* The first word of compressed data is its unpacked size. */
         unpackedSize = *(s32 *)packed & 0x7FFFFFFF;
+#if VERSION == VERSION_DEBUG
+        /* debug calls the decompressor in both branches of a test of the size word's top bit */
+        if (*(s32 *)packed & 0x80000000) {
+            size = boot_decompress(packed, dst, gDecompressWork);
+        } else {
+            size = boot_decompress(packed, dst, gDecompressWork);
+        }
+        if ((s32)size != unpackedSize) {
+#else
         if ((size = boot_decompress(packed, dst, gDecompressWork)) != unpackedSize) {
+#endif
             gDebugStatusCode = 0x0C000036;
             debug_fatalTrap();
         }
@@ -227,7 +238,15 @@ void *rom_loadAlloc(u8 *romAddr, s32 info, u32 *size) {
             if (*size < 1000000) {
                 data = allocate_memory(*size, 1, 2, 2);
                 if (data != NULL) {
+#if VERSION == VERSION_DEBUG
+                    if (*(s32 *)packed & 0x80000000) { /* as in rom_loadInto */
+                        loadSize = boot_decompress(packed, data, gDecompressWork);
+                    } else {
+                        loadSize = boot_decompress(packed, data, gDecompressWork);
+                    }
+#else
                     loadSize = boot_decompress(packed, data, gDecompressWork);
+#endif
                 } else {
                     loadSize = 0;
                 }
