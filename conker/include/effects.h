@@ -471,7 +471,10 @@ typedef struct ModelParticle {
     /* 0x07B */ u8 pad7B;
     /* 0x07C */ struct Actor *owner;
     /* 0x080 */ u8 ownerId;
-    /* 0x081 */ u8 pad81;
+    /* Copied from ParticleSpawn.unk71, which debug's particle_newModelParticleWithFloor clears before the copy. Only
+     * debug reads it: when it is set, particle_buildUniformMatrix keeps the last matrix and
+     * particle_updateModelParticle skips the world-bounds check. */
+    /* 0x081 */ u8 holdMatrix;
     /* 0x082 */ s16 fadeStart;
     /* 0x084 */ s16 fadeRate;
     /* 0x086 */ u8 pad86[2];
@@ -2388,8 +2391,9 @@ typedef struct QuadSprite {
  * in memory: in US the user data first (at sizeof(EffectObj)) and then the items; in debug the items first (at
  * obj + 0x90) and then the user data. Each user declares its own view of the object (TrackerTrail, WaveTrail,
  * MotionTrail, ...), which holds this head; the kind of the items and of the user data is the view's. Debug has
- * the items and userData pointers after end (0x30, 0x34) and the three kinds in one word at 0x38 (its code reads
- * them with masks); US has the pointers last (0x94, 0x98). */
+ * the items and userData pointers after end (0x30, 0x34) and the three kinds in one word at 0x38, which its code
+ * writes whole (effect_newEffectObj), reads with masks and shifts (`(kinds & 0xFF00) >> 8`) and clears with a mask
+ * (a trail stops with `kinds &= ~0xFF00`); US has a byte per kind and the pointers last (0x94, 0x98). */
 typedef struct EffectObjHead {
     /* 0x00 */ EffectHeader header;
     /* 0x10 */ EffectTemplate tmpl;   /* tmpl.itemCount: size of the items ring buffer */
@@ -2399,10 +2403,7 @@ typedef struct EffectObjHead {
 #if VERSION < VERSION_US
     /* 0x30 */ void *items;           /* ring buffer of tmpl.itemCount items */
     /* 0x34 */ void *userData;
-    /* 0x38 */ u8 pad38;
-    /* 0x39 */ u8 drawKind;
-    /* 0x3A */ u8 updateKind2;
-    /* 0x3B */ u8 updateKind;
+    /* 0x38 */ u32 kinds;             /* updateKind | updateKind2 << 8 | drawKind << 16 (the code masks and shifts) */
 #else
     /* 0x2F */ u8 updateKind;         /* index into gEffectObjUpdateFuncs, 0: none */
     /* 0x30 */ u8 updateKind2;        /* index into gEffectObjUpdate2Funcs, 0: none (trails clear it to stop emitting) */

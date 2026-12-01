@@ -1,17 +1,17 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "attachmodel.h"
 
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c); conker/attach.h describes it. */
-u8 gAttachModelRefCounts[0x1E4];                  /* per-model load reference counts */
-s16 *gAttachModelTexIds[0x1E4];                /* per model: written by texture_resolveDl */
-AttachModelHeader *gAttachModelHeaders[0x1E4];  /* per model: loaded attachment model header */
+u8 gAttachModelRefCounts[ATTACH_MODEL_COUNT + 1];               /* per-model load reference counts */
+s16 *gAttachModelTexIds[ATTACH_MODEL_COUNT + 1];                /* per model: written by texture_resolveDl */
+AttachModelHeader *gAttachModelHeaders[ATTACH_MODEL_COUNT + 1]; /* per model: loaded attachment model header */
 
 #include "conker/attach.h"
 #include "conker/effect.h"
 #include "conker/heap.h"
 #include "conker/rom.h"
 #include "conker/texture.h"
-#include "attachmodel.h"
 
 // NEAR-MISS 16 -> MATCH (wave 61). The parked candidate carried a `u8 c` local that the
 // original never had. Frame-layout law measured here (game/Attach/AttachModel/attachmodel, -O2 -g3):

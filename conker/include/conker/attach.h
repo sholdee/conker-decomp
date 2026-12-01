@@ -4,6 +4,7 @@
 #include <ultra64.h>
 #include "structs.h"
 #include "version.h"
+#include "attachmodel.h"
 
 /*
  * Subsystem "attach": prototypes of the non-static functions and declarations of the globals
@@ -92,9 +93,9 @@ s32 attach_selectBonePointEffects(s32 kind, s32 actor);
 void attach_spawnBonePointEffects(Actor *actor, s32 point, s32 unused);
 
 /* game/Attach/AttachModel/attachmodel.c */
-extern u8 gAttachModelRefCounts[0x1E4];                 /* per-model load reference counts */
-extern s16 *gAttachModelTexIds[0x1E4];               /* per model: written by texture_resolveDl */
-extern AttachModelHeader *gAttachModelHeaders[0x1E4]; /* per model: loaded attachment model header */
+extern u8 gAttachModelRefCounts[ATTACH_MODEL_COUNT + 1];               /* per-model load reference counts */
+extern s16 *gAttachModelTexIds[ATTACH_MODEL_COUNT + 1];                /* per model: written by texture_resolveDl */
+extern AttachModelHeader *gAttachModelHeaders[ATTACH_MODEL_COUNT + 1]; /* per model: loaded attachment model header */
 Gfx *attach_loadModelDl(s32 model);
 void attach_releaseModel(s32 model);
 
