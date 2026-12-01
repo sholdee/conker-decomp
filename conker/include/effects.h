@@ -2169,6 +2169,9 @@ typedef struct EffectActor {
     /* 0x10 */ EffectActorTemplate tmpl;
     /* 0x58 */ Mtx mtx[2]; /* double-buffered by gDrawBufferIndex */
     /* 0xD8 */ ModelLink attachment; /* lights drawn through math_emitPointLights */
+#if VERSION < VERSION_US
+    /* 0xEC */ u8 padEC[4]; /* debug: the data starts at 0xF0, the 8-aligned end of the head (effect_newEffectActor allocates extraSize + 0xF0) */
+#endif
     /* 0xF8 */ union {
         TumbleMotion motion; /* effect_moveEffectActor / effect_buildEffectActorRotScaleMtx */
         f32 size;
@@ -2178,7 +2181,7 @@ typedef struct EffectActor {
             /* 0x100 */ TumbleMotion motion;
         } piece;             /* tumbling piece of effect_spawnTumblingPiece (game/Effects/TumblingPiece/tumblingpiece.c) */
     } data;
-} EffectActor; /* size 0xF8 + the type-specific data */
+} EffectActor; /* size 0xF8 (debug 0xF0) + the type-specific data */
 
 /* particle_spawnModelBurst (game/Particle/BurstConfigs/burstconfigs.c): spawns countBase + rand % (countRange + 1) tumbling model effects
  * (effect_newMovingModelEffect) at position, each launched at a random yaw/pitch and speed with a random spin. */
@@ -3303,7 +3306,11 @@ typedef struct {
 /* Effect spawned by sight_spawnExtension; +0x170 holds the beam object that owns it. */
 typedef struct SightExtension {
     EffectHeader header;
+#if VERSION >= VERSION_US
     u8 pad10[0x160];
+#else
+    u8 pad10[0x130]; /* debug: the glow's head and GlowShape are smaller (owner at +0x140) */
+#endif
     SightBeamObject *owner;
 } SightExtension;
 

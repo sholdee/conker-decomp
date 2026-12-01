@@ -838,7 +838,9 @@ void mp_resetRacer(Racer *racer) {
     racer->maxLap = 0;
     racer->raceTime = 0;
     racer->lapStartTime = 0;
+#if VERSION >= VERSION_US
     racer->lastLapTime = -1;
+#endif
     racer->route = 0;
     racer->segmentT = 0.0f;
     racer->lateral = 0.5f;
@@ -965,7 +967,9 @@ s32 mp_advanceRacer(Racer *racer, f32 step) {
                     if (gBestLapTimes[idx] <= 0 || t < gBestLapTimes[idx]) {
                         gBestLapTimes[idx] = t;
                     }
+#if VERSION >= VERSION_US
                     racer->lastLapTime = t;
+#endif
                 }
                 if (lim == racer->maxLap) {
                     v = racer->raceTime;
