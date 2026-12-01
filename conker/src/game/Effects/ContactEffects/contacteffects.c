@@ -220,15 +220,24 @@ void effect_hitReactBloodSpray(Actor *self, Actor *other, u8 *result) {
 }
 
 void effect_hitReactJointImpactAndDrip(Actor *self, Actor *other, u8 *result) {
+#if VERSION >= VERSION_US
     effect_spawnJointImpact(self, other);
     effect_startJointEmitterTask(self, other, 1000, 0xFF, 0);
+#endif
     switch (other->character_type) {
     case MODEL_CONKER:
     case MODEL_CONKER_LOD1:
     case MODEL_CONKER_LOD2:
     case MODEL_CONKER_LOD3:
     case MODEL_CONKER_LOD4:
+#if VERSION < VERSION_US
+        /* debug: the impact and its emitter only for Conker */
+        effect_spawnJointImpact(self);
+#endif
         blood_attachImpactDrip(other, 0xFF, 1);
+#if VERSION < VERSION_US
+        effect_startJointEmitterTask(self, 1000, 0xFF, 0);
+#endif
         break;
     }
 }
