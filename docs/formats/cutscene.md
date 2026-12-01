@@ -321,6 +321,10 @@ These parts are not modelled:
 - The jaw bones of the other characters (commands 0x16 and 0x17, `levelMode`, `bone_addLevelCommands`).
 - `forced_lod` (type 1).
 
+**Jaw bones.** Commands 0x17 and 0x16 set `levelMode` / `level2Mode` (closed, open, random walk) and the ranges of
+the actor's level channels; `bone_addLevelCommands` turns them into bone commands each frame. The stage keeps them
+in `StageActor.jaw` (see [runtime.md](runtime.md), "Jaw bones"). US: 204 actors in 156 scenes.
+
 ### World objects (type 3)
 `gfx_findObjectById(targetId)` searches `db_Object_array`. That array is bank 0x0B (ungrouped spawns)
 followed by bank 0x0C entry 2 (grouped spawns). An ungrouped spawn with id 0 gets a free id at load

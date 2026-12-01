@@ -18,6 +18,7 @@ import type { CutsceneValue } from './index.ts';
 import { framePlaying, type CutsceneStage, type StageActor, type StageAnim, type WorldStep } from './stage.ts';
 import type { SubtitleCue } from './timeline.ts';
 import { blendAfter } from '../../runtime/morph.ts';
+import { lowerBones } from '../../runtime/jaw.ts';
 import type { LevelVisibility } from '../level/scene3d.ts';
 
 const f = Math.fround;
@@ -186,6 +187,8 @@ export interface ActorFrame {
   removed?: boolean;
   /** The vertex morph (StageActor.morph): the face blends from keyframe prev to cur by blend (0-1). */
   morph?: MorphFrame;
+  /** The jaw bones this frame (StageActor.jaw): bone commands (opcode, value pairs), and bone_lowerBones' level. */
+  jaw?: { commands: number[]; lower: number };
   /** Command 0x3D: drawn on bone matrix `bone` of the actor with unique_id `parent` (attachedRoot). */
   attach?: { parent: number; bone: number };
 }
@@ -305,6 +308,21 @@ export function morphAt(a: Pick<StageActor, 'morph'>, t: number): MorphFrame | u
   if (!c) return { prev: 0, cur: 0, blend: 1 };
   const frames = Math.floor((t - c.time) / m.ticksPerFrame) + 1;
   return { prev: c.prev, cur: c.cur, blend: blendAfter(c.rate, frames, m.ticksPerFrame) };
+}
+
+/**
+ * The jaw bone commands at tick `t`: those of the game frame that shows it (StageActor.jaw). None before the first
+ * frame or for an actor that does not speak.
+ * src: src/game/Bone/BoneChannels/bonechannels.c:bone_addLevelCommands
+ */
+export function jawAt(a: Pick<StageActor, 'jaw'>, t: number): ActorFrame['jaw'] {
+  const j = a.jaw;
+  if (!j || t < j.start || !j.frames) return undefined;
+  const k = Math.min(j.frames - 1, Math.floor((t - j.start) / j.ticksPerFrame));
+  const n = j.ops.length;
+  const commands: number[] = [];
+  for (let i = 0; i < n; i++) commands.push(j.ops[i], j.values[k * n + i]);
+  return { commands, lower: j.lower ? j.lower[k] : 0 };
 }
 
 function faceAt(a: StageActor, t: number): ActorFrame['face'] {
@@ -514,6 +532,7 @@ export function sampleFrame(v: CutsceneValue, t: number): StageFrame {
       anim: animAt(a, t),
       face: faceAt(a, t),
       morph: morphAt(a, t),
+      jaw: jawAt(a, t),
       head: { yaw: 0, pitch: 0 },
     };
     for (const track of a.tracks) {
@@ -615,6 +634,8 @@ export function actorPose(a: ActorFrame, bones: Bone[], clip: (id: string) => Cl
   if (!c0 || c0.h.numBones !== bones.length) return null;
   const prev = an.prev && an.blendTimer > 0 ? ch(an.prev.seg, an.prev.frame) : undefined;
   const ok = prev && prev.h.numBones === bones.length;
-  const r = buildBoneMatrices(c0, bones, { root, sine, previous: ok ? prev : undefined, blendTimer: ok ? an.blendTimer : 0 });
+  const r = buildBoneMatrices(c0, bones, { root, sine, previous: ok ? prev : undefined, blendTimer: ok ? an.blendTimer : 0, commands: a.jaw?.commands });
+  // bone_updateObject: the scythe of Gregg lowers matrices 10 and 11 by the level (bone_lowerBones).
+  if (a.jaw?.lower) lowerBones(r.matrices, a.jaw.lower, a.scaleXZ, 10, 11);
   return r.matrices;
 }

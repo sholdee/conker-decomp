@@ -46,6 +46,10 @@ import type { SeqFile } from './seqfile.ts';
 import { findEvent, type CutsceneTimeline, type TimedEvent } from './timeline.ts';
 import type { TimedEvent as AnimTimedEvent } from '../anim/table.ts';
 import { TIMED_EVENT_PROCS } from '../../gen/procs.ts';
+import { readSections } from '../model/common.ts';
+import { gameTables } from '../model/runtime.ts';
+import { GameRandom } from '../../runtime/random.ts';
+import { addLevelCommands, levelChannel, levelCommandEvent, lowersBones, moveMouthForTicks, spawnLevel, type LevelState } from '../../runtime/jaw.ts';
 
 /** One stretch of an actor's animation, from an animation event to the next one of its track. */
 export interface StageAnim {
@@ -175,8 +179,32 @@ export interface StageActor {
   timedEvents: StageTimedEvent[];
   /** Its vertex morph (lip sync), when its model has a morph group. */
   morph?: StageMorph;
+  /** Its jaw bones (bone_addLevelCommands), when its model has level channels and its tracks make it speak. */
+  jaw?: StageJaw;
   notes: string[];
 }
+
+/**
+ * The bone commands bone_addLevelCommands gives an actor, game frame by game frame from `start` (the idealised grid of
+ * `ticksPerFrame` ticks): frame k's command i is (ops[i], values[k * ops.length + i]). `lower`: per frame, the level
+ * bone_lowerBones lowers matrices 10 and 11 by (the scythe of Gregg).
+ */
+export interface StageJaw {
+  /** model_getLevelChannel(type, 0) and (type, 1): animation channels, 0xFF none. */
+  channels: [number, number];
+  start: number;
+  ticksPerFrame: number;
+  frames: number;
+  ops: number[];
+  values: Int16Array;
+  lower?: Int16Array;
+}
+
+/** One write to an actor's level fields: command 0x17 (second false) or 0x16 (second true), or event_moveMouthForTicks. */
+export type JawOp = { time: number; track?: number; index?: number } & (
+  | { kind: 'command'; second: boolean; unk4: number; unk5: number; unk6: number }
+  | { kind: 'moveMouth'; ticks: number }
+);
 
 /** One part set event: SeqEvent type 0xD (`set` is event.value + 1, the 1-based part set id), or an anim timed event
  *  (event_createPartSet / event_removePartSet: `set` is the event's parameter; `anim` is set). */
@@ -635,6 +663,94 @@ export function morphOps(events: { track: number; list: TimedEvent[] }[], endTim
   return ops;
 }
 
+/** ModelHeader.levelChannels of a character model (bank 01): the bytes model_getLevelChannel reads. */
+export function levelChannelsOf(ex: Explorer, type: number): number[] {
+  return ex.memo(`cutscene:levelChannels:${type}`, (ex) => {
+    const a = ex.retailAsset([0x01, type]);
+    if (!a) return [];
+    try {
+      const b = ex.unpacked(a);
+      const sec = readSections(b, 0, 7)[6];
+      return sec.offset ? Array.from(b.subarray(sec.offset, sec.offset + sec.size)) : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** Commands 0x17 and 0x16 of an actor's tracks. src: seqevents.c:cutscene_handleEvent1 (event->value == 0x17, 0x16) */
+export function jawCommandOps(events: { track: number; list: TimedEvent[] }[]): JawOp[] {
+  const ops: JawOp[] = [];
+  for (const { track, list } of events)
+    for (const e of list)
+      if (e.type === 5 && !isMarker(e) && (e.value === 0x17 || e.value === 0x16))
+        ops.push({ time: e.time, track, index: e.index, kind: 'command', second: e.value === 0x16, unk4: e.a4, unk5: e.a5, unk6: e.a6 });
+  return ops;
+}
+
+/**
+ * The jaw bones of the actors that speak, game frame by game frame on the idealised grid, all actors on one
+ * math_random stream (the game's is shared with everything else that runs, so the walk is a labelled stand-in; its
+ * seed is the initial gRandomState). Each frame follows game_updateFrame: the commands of that frame
+ * (cutscene_dispatchEvents, by track and index), then bone_addLevelCommands (actor_updateObjects, in slot order:
+ * `actors` order, the attached actors after their parents), then the anim timed events of that frame (anim_advanceObjects runs at the end of
+ * actor_updateObjects, so event_moveMouthForTicks shows from the next frame). The game skips an actor that is culled
+ * (actor_buildRootMatrix), which the stage does not know.
+ * src: src/game/Game/MainLoop/mainloop.c:game_updateFrame; seqevents.c:cutscene_dispatchEvents;
+ *      objectupdate.c:actor_updateObjects, actor_buildRootMatrix, actor_computeBones (bone_buildCommands);
+ *      src/game/Anim/AnimPlayback/animplayback.c:anim_advanceObjects; runtime/jaw.ts
+ */
+export function jawSchedule(
+  /** In movement_obj slot order; `depthAt`: the attachment depth at a tick (actor_updateObjects runs depth 0 first). */
+  actors: { type: number; channels: number[]; ops: JawOp[]; until: number; depthAt?: (t: number) => number }[],
+  start: number,
+  end: number,
+  seed: bigint,
+  ticksPerFrame = 2,
+): (StageJaw | undefined)[] {
+  const rng = new GameRandom(seed);
+  const frames = Math.max(0, Math.floor((end - start) / ticksPerFrame) + 1);
+  const st = actors.map((a) => {
+    const channels: [number, number] = [levelChannel(a.channels, 0), levelChannel(a.channels, 1)];
+    const order = (list: JawOp[]) =>
+      list
+        .map((o, i) => ({ o, i, k: Math.max(0, Math.ceil((o.time - start) / ticksPerFrame)) }))
+        .sort((x, y) => x.k - y.k || (x.o.track ?? 0) - (y.o.track ?? 0) || (x.o.index ?? 0) - (y.o.index ?? 0) || x.i - y.i)
+        .map((x) => x.o);
+    const sorted = order(a.ops.filter((o) => o.kind === 'command'));
+    const timed = order(a.ops.filter((o) => o.kind === 'moveMouth'));
+    const s: LevelState = spawnLevel();
+    const probe = addLevelCommands({ ...s }, a.type, channels[0], channels[1], ticksPerFrame, new GameRandom(1n));
+    const ops = probe.commands.filter((_, i) => i % 2 === 0);
+    const lower = lowersBones(a.type) && channels[0] !== 0xff ? new Int16Array(frames) : undefined;
+    const jaw: StageJaw = { channels, start, ticksPerFrame, frames, ops, values: new Int16Array(frames * ops.length), lower };
+    return { a, s, sorted, timed, next: 0, nextTimed: 0, jaw, active: a.ops.length > 0 && (channels[0] !== 0xff || channels[1] !== 0xff) };
+  });
+  const anyAttached = actors.some((a) => a.depthAt);
+  for (let k = 0; k < frames; k++) {
+    const t = start + k * ticksPerFrame;
+    const order = anyAttached ? st.map((x, i) => ({ x, i, d: x.a.depthAt?.(t) ?? 0 })).sort((p, q) => p.d - q.d || p.i - q.i).map((p) => p.x) : st;
+    for (const x of order) {
+      if (!x.active || t > x.a.until) continue;
+      for (; x.next < x.sorted.length && x.sorted[x.next].time <= t; x.next++) {
+        const o = x.sorted[x.next];
+        if (o.kind === 'command') levelCommandEvent(x.s, o.second, o.unk4, o.unk5, o.unk6);
+      }
+      const out = addLevelCommands(x.s, x.a.type, x.jaw.channels[0], x.jaw.channels[1], ticksPerFrame, rng);
+      for (let i = 0; i < x.jaw.ops.length; i++) x.jaw.values[k * x.jaw.ops.length + i] = out.commands[i * 2 + 1] ?? 0;
+      if (x.jaw.lower) x.jaw.lower[k] = out.lastLevel ?? 0;
+    }
+    for (const x of st) {
+      if (!x.active || t > x.a.until) continue;
+      for (; x.nextTimed < x.timed.length && x.timed[x.nextTimed].time <= t; x.nextTimed++) {
+        const o = x.timed[x.nextTimed];
+        if (o.kind === 'moveMouth') moveMouthForTicks(x.s, o.ticks);
+      }
+    }
+  }
+  return st.map((x) => (x.active ? x.jaw : undefined));
+}
+
 /** The StageWorld steps of a scene's commands, in dispatch order (time, then track, then event). */
 export function worldSteps(file: SeqFile, timeline: CutsceneTimeline, near: number, far: number): StageWorld {
   const cmds = timeline.tracks
@@ -794,6 +910,39 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
     if (!ops.length) continue;
     const changes = morphSchedule(ops, expressionMorphsOf(ex, a.type!), timeline.startTime, a.removedAt ?? timeline.endTime, 2);
     a.morph = { group, ticksPerFrame: 2, changes };
+  }
+
+  // ---- jaw bones: commands 0x17 / 0x16 and event_moveMouthForTicks drive bone_addLevelCommands ----
+  {
+    const moveMouth = procs ? procs.indexOf('event_moveMouthForTicks') : -1;
+    // actor_updateObjects runs the actors in movement_obj slot order, parents before the actors attached to them
+    // (command 0x3D). The player is slot 0; cutscene_spawnTrackActor spawns the others in track order.
+    const isPlayer = (a: StageActor) => a.spawn?.index === 0 && a.spawn.base;
+    const depthAt = (a: StageActor, t: number): number => {
+      let d = 0;
+      let x: StageActor | undefined = a;
+      while (x && d < 25) {
+        let parent = 0;
+        for (const s of x.attach) if (s.time <= t) parent = s.parent;
+        if (!parent) break;
+        d++;
+        x = byId.get(parent);
+      }
+      return d;
+    };
+    const speakers = [...byId.values()]
+      .sort((x, y) => +isPlayer(y) - +isPlayer(x) || x.tracks[0] - y.tracks[0])
+      .flatMap((a) => {
+        if (a.type === undefined) return [];
+        const ops = jawCommandOps(actorEvents.get(a) ?? []);
+        for (const e of a.timedEvents) if (e.id === moveMouth) ops.push({ time: e.time, kind: 'moveMouth', ticks: e.parameter });
+        if (!ops.length) return [];
+        return [{ actor: a, type: a.type, channels: levelChannelsOf(ex, a.type), ops, until: a.removedAt ?? timeline.endTime, depthAt: a.attach.length ? (t: number) => depthAt(a, t) : undefined }];
+      });
+    if (speakers.length) {
+      const jaws = jawSchedule(speakers, timeline.startTime, timeline.endTime, gameTables(ex).seed ?? 1n, 2);
+      speakers.forEach((x, i) => (x.actor.jaw = jaws[i]));
+    }
   }
 
   // ---- world objects (type 3) ----
