@@ -209,8 +209,13 @@ void camera_resetZScans(void) {
                 gZScanParams[i][j].height *= 0.5f;
             }
             if ((level == LEVEL_W2_LIFTTUNNEL) || (level == LEVEL_W2_FLAMETUNNEL)) {
+#if VERSION >= VERSION_US
                 gZScanParams[i][j].halfWidth *= 0.75f;
                 gZScanParams[i][j].height *= 0.75f;
+#else
+                gZScanParams[i][j].halfWidth *= 0.5f;
+                gZScanParams[i][j].height *= 0.5f;
+#endif
             }
             j++;
         }

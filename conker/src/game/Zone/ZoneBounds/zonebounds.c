@@ -7,6 +7,7 @@
 #include "conker/rom.h"
 #include "conker/script.h"
 #include "conker/zone.h"
+#include "version.h"
 
 
 
@@ -16,8 +17,12 @@ void zone_resetTaskProgress(void) {
     bzero(gTaskDoneBits, 0x1B);
     bzero(&D_800D2E50, 0x10);
     bzero(&gSeenTextBits, 9);
+#if VERSION >= VERSION_US
     bzero(gTaskStates, 0xCC);
     gAutoSaveDisabled = 0;
+#else
+    bzero(gTaskStates, 0xCA);
+#endif
 }
 
 /* Resets the per-id record list (gTaskWorkingSet) and related state. */
@@ -29,7 +34,9 @@ void zone_resetTaskWorkingSet(void) {
     D_800D2E41 = 10;
     D_800D2E42 = 6;
     gScriptSavedSp = 0;
+#if VERSION >= VERSION_US
     gAutoSaveDisabled = 0;
+#endif
 }
 
 

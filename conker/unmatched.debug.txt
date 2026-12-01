@@ -288,7 +288,6 @@ game/Camera/CameraOcclusion/cameraocclusion:camera_checkOcclusion
 game/Camera/CameraOcclusion/cameraocclusion:camera_collide
 game/Camera/CameraOcclusion/cameraocclusion:camera_getOcclusionOffset
 game/Camera/CameraOcclusion/cameraocclusion:camera_keepOutsideCircle
-game/Camera/CameraOcclusion/cameraocclusion:camera_resetZScans
 game/Camera/CameraOcclusion/cameraocclusion:camera_swingIfTooClose
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateOcclusion
@@ -1021,9 +1020,6 @@ game/Script/ObjScript/objscript:script_targetUniqueId
 game/Script/ObjScript/objscript:script_testProperty
 game/Script/ObjectCmd/objectcmd:script_worldObjectCommand
 game/Script/TaskCmd/taskcmd:script_taskCommand
-game/Script/TaskSet/taskset:script_autoSave
-game/Script/TaskSet/taskset:script_canAutoSave
-game/Script/TaskSet/taskset:script_reallocTaskDoneBits
 game/Script/TaskSet/taskset:script_runTasks
 game/Script/TaskSet/taskset:script_updateDiveLock
 game/Script/TaskTable/tasktable:func_debug_1509C2DC
@@ -1117,8 +1113,6 @@ game/Weapon/Tank/tank:weapon_hideTankInSniperView
 game/Weapon/Tank/tank:weapon_releaseTankCamera
 game/Weapon/Tank/tank:weapon_scrollTreads
 game/Weapon/TwinMuzzle/twinmuzzle:weapon_fireTwinMuzzleShot
-game/Zone/ZoneBounds/zonebounds:zone_resetTaskProgress
-game/Zone/ZoneBounds/zonebounds:zone_resetTaskWorkingSet
 game/Zone/ZoneState/zonestate:zone_applyWarps
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/AudioMgr/audiomgr:audio_bankFetchNew
