@@ -76,7 +76,6 @@ describe('scripts/gen.ts', () => {
     ['effect_placeSwayLight', 'lighttables.ts (the sway light)', /^ +math_transformPoint\(mtx, 0\.0f, -495\.0f.*$/m, (l) => l.replace('-495', '-496')],
     ['gDaylightOnAmbient', 'lighttables.ts (the daylight)', /^u8 gDaylightOffAmbient\[3\] = .*$/m, (l) => l.replace('0x30', '0x31')],
     ['gModelXluRenderModes', 'rendermodes.ts', /^ +RENDER_MODE\(0x182C3F, 0x04D049D8\), .*$/m, (l) => l.replace('0x04D049D8', '0x04D049D9')],
-    ['attach_hookHeldProp', 'heldprop.ts (the switch of attach_hookHeldProp)', /^ +animId = 3;$/m, (l) => l.replace('3', '5')],
   ];
   const base = generate();
   for (const [sym, what, line, change] of PARTS) {
@@ -105,7 +104,6 @@ describe('scripts/gen.ts', () => {
   const TWICE: [string, string, RegExp, (def: string) => string][] = [
     ['gAttachHooks', 'procs.ts', /^[^\n]*\bgAttachHooks\[[^\]]*\][^=;\n]*=\s*\{[\s\S]*?\};/m, (d) => d.replace(/\{\n(\s*)(\w+),/, '{\n$1attach_hookEuOnly,')],
     ['gScriptQueryHandlers', 'scriptops.ts', /^[^\n]*\bgScriptQueryHandlers\[[^\]]*\][^=;\n]*=\s*\{[\s\S]*?\};/m, (d) => d.replace(/\{\n(\s*)(\w+),/, '{\n$1script_euQuery,')],
-    ['attach_hookHeldProp', 'heldprop.ts', /^s32 attach_hookHeldProp\([^)]*\) \{\n[\s\S]*?\n\}\n/m, (d) => d.replace('switch (owner->character_type) {', 'switch (owner->drawtype) {')],
   ];
   for (const [sym, what, re, eu] of TWICE) {
     it(`stops on ${sym} defined twice under #if VERSION / #else (${what})`, () => {
@@ -115,6 +113,42 @@ describe('scripts/gen.ts', () => {
       expect(generate({ read: altered(file, wrapEu(re, (d) => d)) })).toEqual(generate());
     });
   }
+
+  describe('heldprop.ts: the switch of attach_hookHeldProp, per version', () => {
+    const file = locateDef('attach_hookHeldProp');
+    const held = (edit: (src: string) => string) => generate({ read: altered(file, edit) })['heldprop.ts'];
+    /** The text of the function for `name` in heldprop.ts, and which function each version uses. */
+    const fn = (ts: string, name: string) => new RegExp(`^function ${name}\\([\\s\\S]*?\\n\\}\\n`, 'm').exec(ts)?.[0];
+    const uses = (ts: string) => Object.fromEntries([...ts.matchAll(/^ {2}(us|eu|debug|ects): (\w+),$/gm)].map((m) => [m[1], m[2]]));
+
+    it('writes one function for every version when the switch is the same', () => {
+      expect(uses(base['heldprop.ts'])).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceUs', debug: 'heldPropChoiceUs', ects: 'heldPropChoiceUs' });
+      // an #if outside the switch, or one that keeps it the same
+      expect(held(wrapLine(/^ +if \(animId != -1\) \{$/m, (l) => l))).toBe(base['heldprop.ts']);
+      expect(held(wrapLine(/^ +animId = 3;$/m, (l) => l))).toBe(base['heldprop.ts']);
+    });
+
+    it('writes a function per version for an #if in the switch that changes a case', () => {
+      const ts = held(wrapLine(/^ +animId = 3;$/m, (l) => l.replace('3', '5')));
+      expect(uses(ts)).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceEu', debug: 'heldPropChoiceUs', ects: 'heldPropChoiceUs' });
+      expect(fn(ts, 'heldPropChoiceEu')).toBe(fn(ts, 'heldPropChoiceUs')!.replace('heldPropChoiceUs', 'heldPropChoiceEu').replace(/animId = 3;/, 'animId = 5;'));
+      expect(ts).toMatch(/\/\*\* The switch of attach_hookHeldProp in US, debug and ECTS\. \*\//);
+      // a case that only US and EU have (debug: `#if VERSION >= VERSION_US`)
+      const usOnly = held((s) => s.replace(/^( +)(case 0x358:)$/m, '#if VERSION >= VERSION_US\n$1$2\n#endif'));
+      expect(uses(usOnly)).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceUs', debug: 'heldPropChoiceDebug', ects: 'heldPropChoiceDebug' });
+      expect(fn(usOnly, 'heldPropChoiceUs')).toContain('case 0x358:');
+      expect(fn(usOnly, 'heldPropChoiceDebug')).not.toContain('case 0x358:');
+      // a conditional that it cannot evaluate in the switch stops it
+      expect(() => held((s) => wrapLine(/^ +animId = 3;$/m, (l) => l)(s).replace('#if VERSION == VERSION_EU', '#ifdef EU'))).toThrow(/#ifdef is not a version conditional/);
+    });
+
+    it("writes ATTACH_MODEL_ names as each version's bank 09 ids (debug: one lower from US 0x83 up)", () => {
+      const ts = held((s) => s.replace(/(switch \(owner->character_type\) \{\n +case MODEL_SHC_SOLDIER:\n +if \(att->model == )0x9B\)/, '$1ATTACH_MODEL_09B)'));
+      expect(uses(ts)).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceUs', debug: 'heldPropChoiceDebug', ects: 'heldPropChoiceDebug' });
+      expect(fn(ts, 'heldPropChoiceUs')).toContain('if (att.model == 0x9B /* ATTACH_MODEL_09B */) {');
+      expect(fn(ts, 'heldPropChoiceDebug')).toContain('if (att.model == 0x9A /* ATTACH_MODEL_09B */) {');
+    });
+  });
 
   it('writes a table per version for an enum defined twice under #if VERSION / #else', () => {
     const edit = wrapEu(/enum ZoneType \{[\s\S]*?\};/, (d) => d.replace(/\{\n(\s*)(\w+)/, '{\n$1ZONE_EU_ONLY,\n$1$2'));

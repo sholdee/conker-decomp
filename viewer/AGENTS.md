@@ -85,7 +85,9 @@ directly.
   hand. To add an enum or a symbol, change `scripts/gen.ts`. The generator resolves `#if VERSION` blocks
   for each version (`scripts/versioncond.ts`) and stops on a conditional that it cannot evaluate. An enum
   that differs between versions gets a table per version (`<NAME>_BY_VERSION`, or `byVersion` in
-  `scriptops.ts`): pick it with `ex.version.id`, never the US table for every ROM.
+  `scriptops.ts`): pick it with `ex.version.id`, never the US table for every ROM. `heldprop.ts` has a
+  function per version of attach_hookHeldProp's switch (`heldPropChoice(version, ...)`, in that version's
+  bank 09 ids).
   It finds each C file by the definition of a symbol (`locateDef`), not by its path, and reads only the parts
   that it needs (a table, a function) in the text of every version, so that a table defined twice under
   `#if VERSION` / `#else` is never read as one. It compares what it extracts from a part in every version

@@ -340,7 +340,7 @@ export class CutsceneStage3D {
             // Load every model the actor's sets name, so that a set appears on its frame.
             const all = [...new Set([...a.partSets.initial, ...a.partSets.events.filter((e) => e.action === 0).map((e) => e.set)])];
             const type = a.type ?? 0;
-            const r = resolveParts(this.partData.table, all, { type, drawtype: this.partData.drawTypes[type] ?? 0, anim: 0, cutscene: true }, { usModel: (m) => this.partData!.usIds[m] });
+            const r = resolveParts(this.partData.table, all, { type, drawtype: this.partData.drawTypes[type] ?? 0, anim: 0, cutscene: true }, { usModel: (m) => this.partData!.usIds[m], version: this.partData!.version });
             await Promise.all(r.parts.map((p) => loader.clip(p)));
             await rig.setParts(r.parts);
           }
@@ -562,7 +562,7 @@ export class CutsceneStage3D {
     const key = `${act.sets.join(',')}|${anim}|${[...act.seg6].join()}|${[...act.seg7].join()}`;
     if (key !== pr.key) {
       pr.key = key;
-      const r = resolveParts(data.table, act.sets, { type, drawtype: data.drawTypes[type] ?? 0, anim, frame, cutscene: true }, { usModel: (mm) => data.usIds[mm] });
+      const r = resolveParts(data.table, act.sets, { type, drawtype: data.drawTypes[type] ?? 0, anim, frame, cutscene: true }, { usModel: (mm) => data.usIds[mm], version: data.version });
       // Actions 2 and 3 set the textures of the set's first attachment (attach_find(obj, set, 0)).
       for (const [set, i] of act.seg6) {
         const p = [...r.parts].reverse().find((q) => q.set === set && q.kind === 'attachment');
