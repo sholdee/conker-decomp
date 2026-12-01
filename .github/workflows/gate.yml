@@ -280,7 +280,9 @@ jobs:
             echo "::notice::The base branch has no objdiff report tools yet; the report starts after they merge."
             exit 0
           fi
-          mkdir -p "$RUNNER_TEMP/objdiff" "$RUNNER_TEMP/report"
+          # fresh directories: objdiff-cli writes its report into one that no earlier container could write to
+          rm -rf "$RUNNER_TEMP/objdiff" "$RUNNER_TEMP/objdiff-out" "$RUNNER_TEMP/report"
+          mkdir -p "$RUNNER_TEMP/objdiff" "$RUNNER_TEMP/objdiff-out" "$RUNNER_TEMP/report"
           curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/objdiff/objdiff-cli" "$OBJDIFF_URL"
           echo "${OBJDIFF_SHA256}  ${RUNNER_TEMP}/objdiff/objdiff-cli" | sha256sum --check --quiet
           chmod +x "$RUNNER_TEMP/objdiff/objdiff-cli"
@@ -289,11 +291,11 @@ jobs:
             --volume "$GITHUB_WORKSPACE/test/.git:/conker/.git:ro" \
             --volume "$GITHUB_WORKSPACE/trusted/tools:/trusted-tools:ro" \
             --volume "$RUNNER_TEMP/objdiff:/objdiff:ro" \
-            --volume "$RUNNER_TEMP/scratch:/scratch" "$IMAGE" \
+            --volume "$RUNNER_TEMP/objdiff-out:/out" "$IMAGE" \
             bash -euo pipefail -c '
               python3 -I /trusted-tools/objdiff_config.py --repo /conker --version "$VERSION" --copy
-              /objdiff/objdiff-cli report generate --project "conker/objdiff/$VERSION" --output /scratch/report.json'
-          python3 -I trusted/tools/objdiff_report_check.py "$RUNNER_TEMP/scratch/report.json" "$RUNNER_TEMP/report/report.json"
+              /objdiff/objdiff-cli report generate --project "conker/objdiff/$VERSION" --output /out/report.json'
+          python3 -I trusted/tools/objdiff_report_check.py "$RUNNER_TEMP/objdiff-out/report.json" "$RUNNER_TEMP/report/report.json"
 
       - name: Check the committed accounting manifest
         if: matrix.version == 'us'
@@ -398,7 +400,7 @@ jobs:
 
       # The last step, so that only a run whose every check passed uploads. Pushes to master only.
       - name: Upload the progress report
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && (matrix.version == 'us' || matrix.version == 'eu') && hashFiles('trusted/tools/objdiff_report_check.py') != ''
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && (matrix.version == 'us' || matrix.version == 'eu') && hashFiles('trusted/tools/objdiff_config.py') != '' && hashFiles('trusted/tools/objdiff_report_check.py') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.version }}_report

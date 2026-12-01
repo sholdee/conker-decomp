@@ -8,15 +8,20 @@ the trusted checkout, reads REPORT field by field against an allowlist: objdiff 
 only names, paths, sizes, addresses, counts and percentages. Every string must be a symbol, section or
 path name of a few safe characters. Any other field, type or string is an error. It also checks that the
 figures add up: the report's totals are the sums of its units', as each unit's are of its functions' and
-sections'. Then it writes OUT from the checked fields only, so nothing else can reach the artifact.
+sections'. Each number is bounded: a count or an address is a whole number from 0 to 2**64 - 1 written
+with at most 20 digits, a section is at most 64 MiB, and a function lies inside its unit's .text. Then it
+writes OUT from the checked fields only, so nothing else can reach the artifact.
+
+    python3 tools/test_objdiff_report_check.py   # its tests
 """
 import json
 import re
 import sys
 
 MAX_BYTES = 16 << 20
-NAME = re.compile(r"^[A-Za-z0-9_.$]{1,200}$")              # a symbol or section name
-PATH = re.compile(r"^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$")  # a unit name or a source path
+NAME = re.compile(r"[A-Za-z0-9_.$]{1,200}")                # a symbol or section name (whole string: fullmatch)
+PATH = re.compile(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*")  # a unit name or a source path
+MAX_SECTION = 64 << 20
 CATEGORY_IDS = {"init", "game", "debugger", "asm"}
 COUNTS = {"total_code", "matched_code", "complete_code", "total_data", "matched_data", "complete_data"}
 INTS = {"total_functions", "matched_functions", "total_units", "complete_units"}
@@ -36,10 +41,17 @@ def keys(obj, allowed, where):
         raise Bad(f"{where}: unexpected fields {sorted(extra)}")
 
 
-def count(v, where):
-    """objdiff writes 64-bit counts as decimal strings (protobuf JSON) and 32-bit ones as numbers."""
-    if isinstance(v, bool) or not (isinstance(v, int) or (isinstance(v, str) and re.fullmatch(r"\d{1,12}", v))):
+def count(v, where, limit=1 << 64):
+    """objdiff writes 64-bit counts as decimal strings (protobuf JSON) and 32-bit ones as numbers: a whole number
+    from 0 to limit - 1, with at most 20 digits."""
+    if isinstance(v, str) and re.fullmatch(r"[0-9]{1,20}", v):
+        n = int(v)
+    elif isinstance(v, int) and not isinstance(v, bool):
+        n = v
+    else:
         raise Bad(f"{where}: not a count: {v!r}")
+    if not 0 <= n < limit:
+        raise Bad(f"{where}: out of range: {v!r}")
     return v
 
 
@@ -50,7 +62,7 @@ def percent(v, where):
 
 
 def string(v, pattern, where):
-    if not isinstance(v, str) or not pattern.match(v) or len(v) > 300:
+    if not isinstance(v, str) or not pattern.fullmatch(v) or len(v) > 300:
         raise Bad(f"{where}: not an allowed name: {v!r}")
     return v
 
@@ -77,7 +89,7 @@ def unit(u, where):
         keys(s, {"name", "size", "fuzzy_match_percent", "metadata"}, w)
         keys(s.get("metadata", {}), {}, f"{w}.metadata")
         out["sections"].append({"name": string(s.get("name"), NAME, f"{w}.name"),
-                                "size": count(s.get("size", "0"), f"{w}.size"),
+                                "size": count(s.get("size", "0"), f"{w}.size", MAX_SECTION + 1),
                                 "fuzzy_match_percent": percent(s.get("fuzzy_match_percent", 0), f"{w}.fuzzy_match_percent"),
                                 "metadata": {}})
     out["functions"] = []
@@ -103,6 +115,10 @@ def unit(u, where):
     if not isinstance(cats, list) or not set(cats) <= CATEGORY_IDS:
         raise Bad(f"{where}.metadata.progress_categories: {cats!r}")
     out["metadata"]["progress_categories"] = list(cats)
+    text = sum(int(s["size"]) for s in out["sections"] if s["name"] == ".text")
+    for i, f in enumerate(out["functions"]):
+        if int(f["address"]) + int(f["size"]) > text:
+            raise Bad(f"{where}.functions[{i}]: not inside the unit's .text ({text} bytes)")
     m = out["measures"]
     if total(out["functions"], "size") != int(m.get("total_code", 0)):
         raise Bad(f"{where}: total_code is not the sum of its functions")

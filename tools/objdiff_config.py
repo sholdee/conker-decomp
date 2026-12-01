@@ -20,7 +20,10 @@ pass. Then:
     objdiff-cli report generate -p conker/objdiff/us -o report.json
 
 The copies differ from the objects in one way: a symbol that ends past its section is cut at the section's
-end (clamp_symbol_sizes), which objdiff needs. No ROM bytes go into objdiff.json or the report: they hold
+end (clamp_symbol_sizes), because objdiff refuses such an object. That cuts 22 symbols in US and 24 in EU:
+gFontBitmaps, and section symbols (.data, .rodata, .bss, and in EU two .text) whose size runs 4 to 12 bytes
+past their section, which is about the alignment padding that tools/rodata_extern.py trims. No code or data
+byte changes. No ROM bytes go into objdiff.json or the report: they hold
 names, sizes, addresses and match percentages. conker/expected/ (the golden objects of asm-differ) is not
 touched.
 """
@@ -61,8 +64,8 @@ def linked_objects(map_path):
 
 def clamp_symbol_sizes(data):
     """The ELF object `data` (big-endian ELF32) with every symbol that ends past its section cut at the section's
-    end: [(name, old size, new size)]. IDO gives some symbols a size larger than their data, for example
-    `u8 (*gFontBitmaps[])[0xE0]` the size of the array it points to, and objdiff refuses such an object."""
+    end: [(name, old size, new size)]. IDO gives `u8 (*gFontBitmaps[])[0xE0]` the size of the array it points
+    to, and some section symbols keep a size past their section (see the module docstring)."""
     shoff, = struct.unpack_from(">I", data, 0x20)
     shentsize, shnum, _ = struct.unpack_from(">HHH", data, 0x2E)
     sh = [struct.unpack_from(">10I", data, shoff + i * shentsize) for i in range(shnum)]
