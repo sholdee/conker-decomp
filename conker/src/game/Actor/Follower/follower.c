@@ -43,8 +43,8 @@ void actor_updateFollower(Actor *self) {
         self->drawFlags &= ~0x20;
     }
     if (self->lifting != 0) {
-        // matching: two statements with an s32 index. Two assignments let IDO give owner v0 before the state
-        // pointer, and the s32 multiply shares the loop's 812 (one "owner += self->lifting - 100;" swaps v0 and v1).
+        // matching: two assignments make uopt colour owner (v0) before the owner->mv value, and the s32 index
+        // lets the multiply share the loop's 812. One "owner += self->lifting - 100;" swaps v0 and v1.
         owner += (s32) self->lifting;
         owner -= 100;
         if (owner->CameraPtr != NULL) {

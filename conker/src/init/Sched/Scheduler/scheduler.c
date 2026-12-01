@@ -53,9 +53,11 @@ void sched_threadMain(void *arg) {
     gSchedGfxRspBusy = 0;
     gSchedRetraceMsg.type = OS_SC_RETRACE_MSG;
     msg = NULL;
-    /* matching: the thread argument is reused as a scratch variable (here and below). It also holds the
-     * D_8003B23A countdown: one register variable for that value and for gSchedAudioRunning, or EU keeps
-     * &D_8003B23A in v1. */
+    /* matching: the thread argument is reused as a scratch variable (here and below). It also carries the
+     * D_8003B23A counter through its decrement in case RETRACE. uopt stops growing the live range of
+     * &D_8003B23A when more than 26 candidates interfere with it, and then keeps the address in a register (v1).
+     * With one variable for the counter and for gSchedAudioRunning, the next block adds no candidate, so EU's
+     * reset code (two more constants) stays under that and the address is loaded with lui pairs, as in US. */
     arg = NULL;
     gSchedPreNmiMsg.type = OS_SC_PRE_NMI_MSG;
     while (TRUE) {
