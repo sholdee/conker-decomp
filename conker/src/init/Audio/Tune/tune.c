@@ -4,6 +4,8 @@
  * This file's .bss. It is defined before the subsystem headers: IDO places a variable that an
  * extern declared earlier (conker/music.h) after the others. The order also rotates with the number of
  * types and externs declared before it; a typedef for struct VolumeRamp here would move D_80041F0C first.
+ * tuneArray is defined before music.h completes struct MusicTrack, which IDO accepts (standard C does not):
+ * with music.h included first, IDO makes the file's globals common symbols and the .bss changes.
  */
 static struct MusicTrack *gChannelTunes[3]; /* track playing on each music channel */
 static s32 gMusicEventDecay[3][16];            /* per-event decay rate */
