@@ -321,7 +321,9 @@ s32 level_spawnZoneBeam(TriggerZone *obj) {
 
     if (obj->ySize != 0) {
         f32 inverse;
+#if VERSION >= VERSION_US
         s16 height;
+#endif
 
         packet.height = 2.0f * obj->ySize;
         inverse = 1.0f / packet.height;
@@ -344,9 +346,11 @@ s32 level_spawnZoneBeam(TriggerZone *obj) {
         if (effect != NULL) {
             memcpy(effect + 1, &packet, sizeof(packet));
         }
+#if VERSION >= VERSION_US
         height = obj->ySize;
         sound_addDynamicSound(0x67C, obj->x, obj->y + height, obj->z,
                       12000, height * 2, height / 2, sound_stopWhenSilentCallback, 0, 0, 8, 0);
+#endif
     }
     return 1;
 }
@@ -477,6 +481,7 @@ s32 level_spawnAreaParticlesZone(TriggerZone *obj) {
     obj->flags |= 4;
     index = obj->data1;
 
+#if VERSION >= VERSION_US
     if ((gTaskDoneBits[0x11] & 4) && (level == LEVEL_W2_HARBOUR)) { // low byte of gTaskDoneBits[0x10]
         return 1;
     }
@@ -486,6 +491,7 @@ s32 level_spawnAreaParticlesZone(TriggerZone *obj) {
             return 1;
         }
     }
+#endif
 
     if (index >= 6) {
         return 1;

@@ -1862,9 +1862,11 @@ s32 camera_updateObjectAim(Actor *obj, OSContPad *contPad) {
 
 /* Leaves the aiming camera: restores slot 1, resets the zoom and clears this player's bit on the target. */
 void camera_leaveFirstPersonAim(Camera *camera) {
+#if VERSION >= VERSION_US
     Actor *player;
     Actor *target;
     u8 linked;
+#endif
 
     camera_popMode(camera, CAMERA_MODE_AIM);
     camera->mv->SniperState = 0;
@@ -1875,9 +1877,13 @@ void camera_leaveFirstPersonAim(Camera *camera) {
     camera->TgetFOVY = 0.0f;
     view_recordFovChange(camera->CNumber, 0.0f, 0.0f, 1.0f);
     gViews[camera->CNumber].perspScale = 1.0f;
+#if VERSION == VERSION_DEBUG
+    camera->Snap = 1;
+#endif
     actor_onAnimChanged(camera->CharPtr);
     gCameraSnapTimers[camera->CNumber] = 2;
 
+#if VERSION >= VERSION_US
     player = camera->CharPtr;
     linked = player->attach_char;
     // matching: [linked] - 1 rather than [linked - 1] (the latter changes the code)
@@ -1886,6 +1892,7 @@ void camera_leaveFirstPersonAim(Camera *camera) {
     target->forcedCullMask &= ~(1 << camera->CNumber);
     target->cullMask &= ~(1 << camera->CNumber);
     camera->Snap = 1;
+#endif
 }
 
 /* Starts a transition (camera_updateTransition) from the current focus point. */

@@ -1040,7 +1040,11 @@ s32 script_countTasks(void);
 s32 script_areTaskDepsDone(s32 index);
 void func_1509CC94(s32 index);
 void script_markTaskDepsDone(s32 index);
+#if VERSION >= VERSION_US
 s32 script_markRelatedTasksDone(s32 index);
+#else
+void script_markRelatedTasksDone(s32 index);
+#endif
 void script_propagateTasksDone(s32 index);
 void script_markTasksDone(const u16 *list, void (*callback)(s32));
 s32 script_loadResourceTable(s32 category, s32 *countOut);

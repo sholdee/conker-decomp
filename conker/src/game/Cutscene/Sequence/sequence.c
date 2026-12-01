@@ -344,9 +344,13 @@ SeqFileEntry *cutscene_loadFile(s32 map, s32 cutscene, s32 scene) {
 
 /* Flag cutscene `cutscene` of map `map` as played (unless gCutsceneIgnorePlayed is set). */
 void cutscene_setPlayed(s32 map, s32 cutscene) {
+#if VERSION >= VERSION_US
     if (!gCutsceneIgnorePlayed) {
         gPlayedCutscenes[map] |= (1LL << cutscene);
     }
+#else
+    gPlayedCutscenes[map] |= (1LL << cutscene);
+#endif
 }
 
 /* Whether cutscene `cutscene` of map `map` has been played; always true while gCutsceneIgnorePlayed is set. */
@@ -2203,9 +2207,11 @@ s32 cutscene_isActorBound(Actor *obj) {
     if (obj->type == ACTOR_TYPE_NONE) {
         return 0;
     }
+#if VERSION >= VERSION_US
     if (gSeqPathKeyCounts[scene] == NULL) {
         return 0;
     }
+#endif
     if (obj->drawtype == 4) {
         scene = 1;
     }
@@ -2435,6 +2441,7 @@ void cutscene_releaseSubtitle(SeqSubtitle *sub, s32 force) {
     SeqSubtitle *entry;
 
     entry = sub;
+#if VERSION >= VERSION_US
     if (force != 0) {
         text_removeBox(entry->handle);
         entry->handle = 0;
@@ -2443,6 +2450,13 @@ void cutscene_releaseSubtitle(SeqSubtitle *sub, s32 force) {
     } else {
         entry->handle = 0;
     }
+#else
+    if (force != 0) {
+        text_removeBox(entry->handle);
+    } else {
+        text_closeBoxSkipPages(entry->handle);
+    }
+#endif
     entry->active = 0;
 }
 

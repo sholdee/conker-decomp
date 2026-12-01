@@ -2040,9 +2040,11 @@ void script_attachToObject(void) {
             if (gScriptArg2 == 0) {
                 gCurrentActor->unk101 |= 4;
             }
+#if VERSION >= VERSION_US
             if (gScriptArg3 != 0) {
                 gCurrentActor->unk101 |= 0x40;
             }
+#endif
             gCurrentActor->attach_char = (linked - movement_obj) + 1;
             gCurrentActor->basemtx = gScriptArg1;
         }
