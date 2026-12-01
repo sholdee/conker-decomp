@@ -97,8 +97,3 @@ D_A450000C = 0xA450000C;
 D_A4600000 = 0xA4600000;
 D_A4600010 = 0xA4600010;
 D_A4800018 = 0xA4800018;
-
-/* Addresses inside shared objects that the asm of a conker/unmatched.eu.txt object reaches as a symbol plus an
-   offset (an element or a field: IDO folds the offset into %hi/%lo, so splat names the address). Each one is
-   written from its symbol, as the US C writes it, so that it moves with the symbol (tools/shifttest/shift_test.sh
-   --version eu). Delete an object's lines when it leaves the list. */
