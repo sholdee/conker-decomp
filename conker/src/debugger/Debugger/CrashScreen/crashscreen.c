@@ -513,14 +513,18 @@ s32 debugger_inputStack(void) {
 s32 debugger_run(OSThread *thread) {
     u32 *tlb;
     u32 *framebuffer;
+#if VERSION >= VERSION_US
     u32 entryLo;
+#endif
     s32 first;
     s32 result;
     s32 stick;
+#if VERSION >= VERSION_US
     u32 page;
     s32 odd;
     s32 i;
     u32 *tlbCopy;
+#endif
     void (*draw)(void);
     s32 (*input)(void);
 
@@ -535,8 +539,18 @@ s32 debugger_run(OSThread *thread) {
         gFramebuffers[1] = (u16 *)0x80350000;
         return 0;
     }
+#if VERSION < VERSION_US
+    if ((((u32)gDebugStatusCode >> 24) & 0xFF) == 0xC) {
+        thread = &gMainThread;
+    }
+#endif
     debugger_readTlb();
     tlb = gFaultTlbEntry;
+#if VERSION < VERSION_US
+    gTlbEntryLo0[15] = tlb[0];
+    gTlbEntryLo1[15] = tlb[1];
+    gTlbEntryHi[15] = tlb[2];
+#else
     tlbCopy = tlb; // matching: a second pointer keeps IDO's stack slot layout
     gTlbEntryLo0[15] = tlbCopy[0];
     gTlbEntryLo1[15] = tlbCopy[1];
@@ -562,14 +576,28 @@ s32 debugger_run(OSThread *thread) {
     if ((((u32)gDebugStatusCode >> 24) & 0xFF) == 0xC) {
         thread = &gMainThread;
     }
+#endif
     framebuffer = __osViCurr->framep;
     if (framebuffer == (u32 *)gFramebuffers[1]) {
+#if VERSION >= VERSION_US
         *(s8 *)&gDebuggerFbIndex = 1; // matching: an s8 store lets IDO reuse the 1 already in a register
+#else
+        gDebuggerFbIndex = 1;
+#endif
     }
+#if VERSION < VERSION_US
+    if (D_debug_80098AF8 != 1) {
+        gDebuggerFbWidth = 456;
+    }
+#endif
     gDebuggerThread = thread;
     gDebuggerIsLockup = 0;
     if ((thread->context.cause == EXC_SYSCALL) && (thread->context.pc == (u32)debug_fatalTrap)) {
+#if VERSION >= VERSION_US
         *(s8 *)&gDebuggerIsLockup = 1; // matching: as above
+#else
+        gDebuggerIsLockup = 1;
+#endif
     }
     do {
         if (!first && (result & DEBUGGER_CLEAR)) {
@@ -579,7 +607,11 @@ s32 debugger_run(OSThread *thread) {
         if (draw != NULL) {
             draw();
         }
+#if VERSION < VERSION_US
+        func_debug_10009360();
+#else
         osWritebackDCacheAll();
+#endif
         do {
             result = 0;
             gDebuggerButtonsPrev = gDebuggerButtonsHeld;
@@ -608,14 +640,27 @@ s32 debugger_run(OSThread *thread) {
             if (input != NULL) {
                 result = input();
             }
+#if VERSION < VERSION_US
+            /* L switches between the two framebuffer widths */
+            if ((gDebuggerButtonsPressed & L_TRIG) && !first) {
+                if (gDebuggerFbWidth == 292) {
+                    gDebuggerFbWidth = 456;
+                } else {
+                    gDebuggerFbWidth = 292;
+                }
+                result |= DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+            }
+#endif
         } while (!(result & (DEBUGGER_REDRAW | DEBUGGER_EXIT)));
         first = FALSE;
     } while (!(result & DEBUGGER_EXIT));
+#if VERSION >= VERSION_US
     if (gDebuggerCanResume == 0) {
         thread->state = OS_STATE_RUNNING;
         thread->flags = 0;
         return 1;
     }
+#endif
     if ((thread->context.cause == EXC_SYSCALL) && (gDebuggerIsLockup == 0)) {
         thread->context.pc += 4; // step over the syscall
         return 1;
