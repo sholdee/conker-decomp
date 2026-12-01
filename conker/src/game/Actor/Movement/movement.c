@@ -758,17 +758,27 @@ void actor_updateWalkAnim(Actor *obj, s32 pushAnim, f32 moveSpeed) {
         diff = (gActorTimeStep / gWaistTiltDamping) * diff;
         ext->pssd_waist_tilt += (s16)diff;
     }
+#if VERSION >= VERSION_US
     ext = obj->mv;
     if (ext->grabState != 0) {
         return;
     }
+#else
+    if (obj->mv->grabState != 0) {
+        return;
+    }
+#endif
     anim = 999;
     if (obj->attach_char != 0 && obj->stunned == 0) {
         actor_syncAnimToLinked(obj);
         return;
     }
     if (obj->count3 == 0 && obj->stunned == 0 && obj->inwater == 0) {
+#if VERSION >= VERSION_US
         if (obj->count5 == 0 && ext->weapon_status != WEAPON_STATUS_PUTTING_AWAY) {
+#else
+        if (obj->count5 == 0) {
+#endif
             obj->count2 = 1;
             obj->unk100 &= 0xF3;
             D_800CC2BC |= 0x80;
@@ -829,8 +839,12 @@ void actor_updateWalkAnim(Actor *obj, s32 pushAnim, f32 moveSpeed) {
                     anim = 0x38;
                     obj->unk100 |= 0x10;
                 }
+#if VERSION >= VERSION_US
                 if (obj->speed > 18.0f && obj->mv->weapon_status != WEAPON_STATUS_DRAWING && obj->mv->weapon_status != WEAPON_STATUS_PUTTING_AWAY && moveSpeed == 0.0f &&
                     obj->shad == 0.0f && gFloorMaterialClass == 0) {
+#else
+                if (obj->speed > 18.0f && moveSpeed == 0.0f && obj->shad == 0.0f && gFloorMaterialClass == 0) {
+#endif
                     speed = 0.5f;
                     anim = 0x21;
                     blend = 3.0f;
@@ -2880,6 +2894,11 @@ void actor_updateCommon(Actor *obj) {
     }
 
     if ((gCutsceneStates[0] != 1) || ((gCutsceneUpdateUnboundActors[0] != 0) && (cutscene_isActorBound(obj) == 0))) {
+#if VERSION == VERSION_DEBUG
+        if (obj->noshove & 0x400000) {
+            zone_applyWarps(obj);
+        }
+#endif
         actor_stepScale(obj);
         actor_applyTaskAttrib(obj);
         obj->count2 = 10;

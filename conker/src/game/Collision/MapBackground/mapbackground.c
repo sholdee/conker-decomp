@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 #include "conker/collision.h"
 #include "conker/env.h"
@@ -6,9 +7,17 @@
 #include "conker/heap.h"
 #include "conker/level.h"
 #include "conker/rom.h"
+#include "conker/save.h"
 #include "conker/script.h"
 #include "conker/texture.h"
 #include "conker/view.h"
+
+/* Half the width and height of the sky quad (collision_initMapBackground) */
+#if VERSION >= VERSION_US
+#define SKY_QUAD_HALF_SIZE 1750
+#else
+#define SKY_QUAD_HALF_SIZE 1350
+#endif
 
 void collision_clearUvWobbles(void) {
     gUvWobbleCount = 0;
@@ -35,7 +44,11 @@ void collision_initMapBackground(s32 levelId) {
     gBackgroundColour[0] = gLevelHeader->backgroundRed;
     gBackgroundColour[1] = gLevelHeader->backgroundGreen;
     gBackgroundColour[2] = gLevelHeader->backgroundBlue;
+#if VERSION >= VERSION_US
     if (gIsMultiplayer != 0 && gLevelHeader->skyMode == 4) {
+#else
+    if (gIsMultiplayer != 0 && gLevelHeader->skyMode == 4 && (gSettings[22] == 0 || osMemSize == 0x400000)) {
+#endif
         gLevelHeader->skyMode = 2;
     }
     if (gLevelHeader->skyMode == 4) {
@@ -237,23 +250,23 @@ void collision_initMapBackground(s32 levelId) {
             gSkyQuadVtx[i][0] = vtx;
             gSkyQuadVtx[i][1] = vtx + 4;
             for (j = 0; j < 2; j++) {
-                gSkyQuadVtx[i][j][0].v.ob[0] = -1750;
-                gSkyQuadVtx[i][j][0].v.ob[1] = 1750;
+                gSkyQuadVtx[i][j][0].v.ob[0] = -SKY_QUAD_HALF_SIZE;
+                gSkyQuadVtx[i][j][0].v.ob[1] = SKY_QUAD_HALF_SIZE;
                 gSkyQuadVtx[i][j][0].v.ob[2] = -1000;
                 gSkyQuadVtx[i][j][0].v.flag = 0;
                 gSkyQuadVtx[i][j][0].v.tc[0] = 0x2000;
-                gSkyQuadVtx[i][j][1].v.ob[0] = 1750;
-                gSkyQuadVtx[i][j][1].v.ob[1] = 1750;
+                gSkyQuadVtx[i][j][1].v.ob[0] = SKY_QUAD_HALF_SIZE;
+                gSkyQuadVtx[i][j][1].v.ob[1] = SKY_QUAD_HALF_SIZE;
                 gSkyQuadVtx[i][j][1].v.ob[2] = -1000;
                 gSkyQuadVtx[i][j][1].v.flag = 0;
                 gSkyQuadVtx[i][j][1].v.tc[0] = 0x2000;
-                gSkyQuadVtx[i][j][2].v.ob[0] = 1750;
-                gSkyQuadVtx[i][j][2].v.ob[1] = -1750;
+                gSkyQuadVtx[i][j][2].v.ob[0] = SKY_QUAD_HALF_SIZE;
+                gSkyQuadVtx[i][j][2].v.ob[1] = -SKY_QUAD_HALF_SIZE;
                 gSkyQuadVtx[i][j][2].v.ob[2] = -1000;
                 gSkyQuadVtx[i][j][2].v.flag = 0;
                 gSkyQuadVtx[i][j][2].v.tc[0] = 0x2000;
-                gSkyQuadVtx[i][j][3].v.ob[0] = -1750;
-                gSkyQuadVtx[i][j][3].v.ob[1] = -1750;
+                gSkyQuadVtx[i][j][3].v.ob[0] = -SKY_QUAD_HALF_SIZE;
+                gSkyQuadVtx[i][j][3].v.ob[1] = -SKY_QUAD_HALF_SIZE;
                 gSkyQuadVtx[i][j][3].v.ob[2] = -1000;
                 gSkyQuadVtx[i][j][3].v.flag = 0;
                 gSkyQuadVtx[i][j][3].v.tc[0] = 0x2000;
@@ -262,7 +275,7 @@ void collision_initMapBackground(s32 levelId) {
     } else if (gLevelHeader->skyMode == 1) {
         env_initStars();
     }
-    if (gTaskDoneBits[0x14] & 1) {
+    if (TASK_IS_DONE(TASK_A0)) {
         gSkyReplaceTiles = 1;
     } else {
         gSkyReplaceTiles = 0;

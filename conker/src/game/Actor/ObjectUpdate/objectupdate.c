@@ -382,11 +382,18 @@ void actor_selectLod(s32 index, s16 player, s32 mode) {
     Camera *cam;
     Actor *actor;
     s32 special;
+#if VERSION == VERSION_DEBUG
+    // matching: declared here, debug's stack slots from range down are 4 bytes lower; no single order gives both
+    // versions (permuter-results/game/Actor/ObjectUpdate/objectupdate/actor_selectLod, review-182)
+    f32 diff;
+#endif
     s32 lod;
     s32 maxLod;
     s32 model;
     f32 range[4];
+#if VERSION >= VERSION_US
     f32 diff;
+#endif
     f32 distSq;
 
     cam = &camera_global_Cameras[player];
@@ -397,6 +404,12 @@ void actor_selectLod(s32 index, s16 player, s32 mode) {
     if (actor->drawtype == 7) {
         return;
     }
+#if VERSION == VERSION_DEBUG
+    special = actor->character_type;
+    if (special == MODEL_BUGA_THE_KNUT) {
+        return;
+    }
+#endif
     range[0] = 500.0f;
     range[1] = 730.0f;
     range[2] = 1500.0f;
@@ -428,6 +441,7 @@ void actor_selectLod(s32 index, s16 player, s32 mode) {
     if (lod >= 2 && actor->speed < 3.0f) {
         lod--;
     }
+#if VERSION >= VERSION_US
     if (special) {
         if (special == MODEL_TEDIZ) {
             if (lod == 0) {
@@ -437,6 +451,13 @@ void actor_selectLod(s32 index, s16 player, s32 mode) {
     } else if (gIsMultiplayer != 0) {
         lod = 1;
     }
+#else
+    if (special == MODEL_TEDIZ) {
+        if (lod == 0) {
+            lod = 1;
+        }
+    }
+#endif
     if (gCutsceneStates[0] == 1) {
         lod = 0;
     }
@@ -1148,23 +1169,29 @@ void actor_updateCulling(s32 index) {
     }
     width = gModelDefs[id]->bodyRadius * actor->scale_xz;
     height = gModelDefs[id]->bodyRadius * actor->scale_y;
+#if VERSION >= VERSION_US
     yOffset = (gModelDefs[id]->bodyHeight + actor->heightOffset) * actor->scale_y;
+#else
+    yOffset = gModelDefs[id]->bodyHeight * actor->scale_y;
+#endif
     actor->cull_radius_xz = width;
     range = actor->cullDistance;
     if (gCutsceneStates[0] == 1 && gCutsceneUseCullDistance[0] == 0) {
         range = 0;
     }
     maxDist = 0;
+#if VERSION >= VERSION_US
     if (actor->unk101 & 0x80) {
         cullDist = 0.0f;
+    } else if (gModelDefs[id]->cullDistance == 0) {
+#else
+    if (gModelDefs[id]->cullDistance == 0) {
+#endif
+        cullDist = actor->bodyRadius;
+    } else if (gModelDefs[id]->cullDistance == 1) {
+        cullDist = 0.0f;
     } else {
-        if (gModelDefs[id]->cullDistance == 0) {
-            cullDist = actor->bodyRadius;
-        } else if (gModelDefs[id]->cullDistance == 1) {
-            cullDist = 0.0f;
-        } else {
-            cullDist = gModelDefs[id]->cullDistance * actor->scale_xz;
-        }
+        cullDist = gModelDefs[id]->cullDistance * actor->scale_xz;
     }
     for (i = 0; i <= gScreenLayout; i++) {
         s32 dist;
@@ -1217,9 +1244,11 @@ void actor_updateCulling(s32 index) {
         if (!inside) {
             actor->cullMask &= ~mask;
         }
+#if VERSION >= VERSION_US
         if (actor_getAlpha(actor, i) == 0) {
             actor->cullMask |= mask;
         }
+#endif
         mask <<= 1;
     }
     func_1502E9FC(actor, maxDist);
