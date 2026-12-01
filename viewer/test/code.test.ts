@@ -54,7 +54,7 @@ for (const v of ALL) {
       // The table is the same in every version.
       expect(ex.ucode!.entries[0]).toEqual({ textStart: 0x4560, textEnd: 0x5a70, dataStart: 0x10460, dataEnd: 0x10b20 });
       if (v === 'us') {
-        // src: sequence.c gUcodeRomTable (static: its address comes from symbol_addrs.us.txt via map.us.ts)
+        // src: sequence.c gUcodeRomTable (its address comes from map.us.ts)
         expect(ex.game.dataVram! + ex.ucode!.tableAt).toBe(mapSymbol('gUcodeRomTable'));
         expect(findUcodeTable(ex.game.data!)!.at).toBe(ex.ucode!.tableAt);
       }

@@ -103,9 +103,9 @@ registers as numbers.
 current graphics mode from `ucode_ROM_START + gUcodeRomTable[i]`:
 ```c
 typedef struct { s32 textStart, textEnd, dataStart, dataEnd; } UcodeRomEntry;  // relative to ucode_ROM_START
-static UcodeRomEntry gUcodeRomTable[8];  // 0-3: gUcodeText, 4-7: gAltUcodeText
+UcodeRomEntry gUcodeRomTable[8];  // sequence.c; 0-3: gUcodeText, 4-7: gAltUcodeText
 ```
-The table is static, so other versions find it by shape (`findUcodeTable`, `core/ucode.ts`): eight
+Other versions find the table by its shape (`findUcodeTable`, `core/ucode.ts`): eight
 entries whose text ranges and data ranges each tile one span. It is the same in all four ROMs:
 texts 0x4560–0xEC60, data 0x10460–0x13A60, each data part 0x6C0 bytes. The block splits into one
 asset per part: `fixed/ucode/<i>.text`, `fixed/ucode/<i>.data` (`i` = table index).

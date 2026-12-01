@@ -43,7 +43,7 @@ export interface DlInitialState {
   /**
    * Which of the game's eight graphics microcodes runs the list: an index into gUcodeRomTable
    * (0 when absent). They differ in how they light a vertex: n64/vertexlight.ts:lightingVariant.
-   * src: src/game/Cutscene/Sequence/sequence.c:cutscene_loadMicrocodes
+   * src: src/game/Cutscene/GfxTask/gfxtask.c:cutscene_loadMicrocodes
    */
   ucode?: number;
   otherModeH?: number;

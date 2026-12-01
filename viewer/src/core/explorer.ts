@@ -137,7 +137,7 @@ export class Explorer {
             rom: { start: r.start + p.range.start, end: r.start + p.range.end },
             compressed: false,
             note: p.note,
-            src: ['src/game/Cutscene/Sequence/sequence.c:cutscene_loadMicrocodes'],
+            src: ['src/game/Cutscene/GfxTask/gfxtask.c:cutscene_loadMicrocodes'],
           });
         }
         continue;
