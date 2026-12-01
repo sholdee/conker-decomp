@@ -503,17 +503,44 @@ void audio_bankDecRef(BankRecord *record) {
     }
 }
 
-#if VERSION >= VERSION_US
-/* Drops a reference to a loaded bank and releases it when none are left. */
+/*
+ * Drops a reference to a loaded bank and releases it when none are left. Debug releases an unreferenced
+ * bank at once: it restores the owner slot, frees the buffer's tag and moves the record to the free list.
+ */
 void audio_bankRelease(BankRecord *record) {
+#if VERSION >= VERSION_US
     if (((u32)record & 1) == 0) {
         record->refCount--;
         if (record->refCount == 0) {
             audio_retireBank(record);
         }
     }
-}
+#else
+    if ((((u32)record & 1) == 0) && (record->refCount == 0)) {
+        u32 *ownerSlot = record->ownerSlot;
+        struct BankRecord *next;
+
+        *ownerSlot = record->romRef;
+        next = record->next;
+        heap_setTag(record->buffer, 4);
+        record->refCount = 0;
+        record->state = 0;
+        record->buffer = NULL;
+        record->ownerSlot = NULL;
+        if (record == BANK_STATE.loadedList) {
+            BANK_STATE.loadedList = next;
+        }
+        LIST_UNLINK(BankRecord, record);
+        if (BANK_STATE.freeList != NULL) {
+            LIST_LINK(BankRecord, record, BANK_STATE.freeList);
+        } else {
+            gFreeBanks = record;
+            record->next = NULL;
+            record->prev = NULL;
+        }
+    }
 #endif
+}
 
 /* Takes a reference to a loaded bank. */
 void audio_bankAddRef(BankRecord *record) {

@@ -965,7 +965,6 @@ init/Audio/AudioMgr/audiomgr:audio_handleFrame
 init/Audio/AudioMgr/audiomgr:audio_releaseRawBanks
 init/Audio/AudioMgr/audiomgr:audio_threadMain
 init/Audio/AudioMgr/audiomgr:audio_updateBanks
-init/Audio/AudioMgr/audiomgr:func_debug_15108F84
 init/Audio/DynamicSound/dynamicsound:sound_delayedPlayCallback
 init/Audio/DynamicSound/dynamicsound:sound_followOwnerCallback
 init/Audio/DynamicSound/dynamicsound:sound_playActorSound1

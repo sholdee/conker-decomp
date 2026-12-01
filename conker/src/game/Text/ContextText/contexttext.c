@@ -229,10 +229,10 @@ void text_updateContextText(void) {
     if (gContextTextOpen && gContextTextBox->state == 0) {
         text_closeContextText();
         if (level != LEVEL_W1_TRAINING && level != LEVEL_W1_TRAINING_CAVE) {
-    #if VERSION >= VERSION_US
-        gSeenTextBits[8] |= 0x10;
+#if VERSION >= VERSION_US
+            gSeenTextBits[8] |= 0x10;
 #else
-        gSeenTextBits[8] |= 0x20;
+            gSeenTextBits[8] |= 0x20;
 #endif
         }
         if (gContextTextZone != NULL) {
