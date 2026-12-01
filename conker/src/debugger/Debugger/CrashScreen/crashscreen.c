@@ -4,6 +4,7 @@
 #include "conker/boot.h"
 #include "conker/camera.h"
 #include "conker/collision.h"
+#include "conker/debug.h"
 #include "conker/debugger.h"
 #include "conker/gfx.h"
 #include "conker/music.h"
@@ -1152,6 +1153,17 @@ s32 func_debug_16002524(void) {
         result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
     }
     return result;
+}
+
+/* Debug's soak test screen: the soak test state (struct type 6) */
+void func_debug_16002554(void) {
+    char buffer[52];
+
+    debugger_setTextColor(0, 0xFF, 0);
+    debugger_sprintf(buffer, "Soak Test Information");
+    debugger_printText(7, buffer);
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    func_debug_16003620(D_debug_800A09F0, 6, 65, FALSE);
 }
 #endif
 
