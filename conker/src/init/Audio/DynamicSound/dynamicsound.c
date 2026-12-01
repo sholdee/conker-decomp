@@ -1336,7 +1336,7 @@ void sound_updateRecords(SoundRecord *records, s32 *count, s32 start, s32 end) {
                             record->sample = sound;
                         }
                     } else {
-                        if (volume != (u16)record->current_volume) {
+                        if (volume != record->current_volume) {
                             sound_setVoiceParam(handle, 8, volume);
                         }
                         if (pan != (record->pan & 0x7F)) {
@@ -1347,7 +1347,7 @@ void sound_updateRecords(SoundRecord *records, s32 *count, s32 start, s32 end) {
                         }
                         if (flags & 4) {
                             // doppler: shift the pitch by how fast the distance changes
-                            rate = ((u16)record->distance_current - distance) * gFrameTicks / 3;
+                            rate = (record->distance_current - distance) * gFrameTicks / 3;
                             if (rate >= 367) {
                                 ratio = 2.0f;
                             } else {

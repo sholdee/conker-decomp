@@ -5,9 +5,12 @@
 #include "conker/camera.h"
 #include "conker/collision.h"
 #include "conker/debugger.h"
+#include "conker/game.h"
 #include "conker/gfx.h"
+#include "conker/music.h"
 #include "conker/script.h"
 #include "conker/sched.h"
+#include "conker/sound.h"
 #include "conker/zone.h"
 #include "version.h"
 
@@ -745,6 +748,26 @@ s32 func_debug_16001624(void) {
 static s8 D_debug_1600ACB4 = 0;
 static s8 D_debug_1600ACB8 = 0;
 
+void func_debug_16001728(void) {
+    char buffer[56];
+    s32 y;
+    MusicTrack *element;
+
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    if (((u32)tuneArray & 3) || ((u32)tuneArray < 0x80000000) || ((u32)tuneArray > 0x80800000)) {
+        debugger_printText(0, "ERROR: tuneArray[] is invalid!");
+        debugger_printValue(39, PRINT_HEX, (u32)tuneArray);
+        return;
+    }
+    debugger_setTextColor(0, 0xFF, 0);
+    debugger_sprintf(buffer, "tuneArray[%d]", D_debug_1600ACB4);
+    debugger_printText(7, buffer);
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    y = 65 - D_debug_1600ACB8 * 32;
+    element = &tuneArray[D_debug_1600ACB4];
+    func_debug_16003620(element, 2, y, FALSE);
+}
+
 s32 func_debug_16001834(void) {
     s32 result = 0;
 
@@ -782,6 +805,26 @@ s32 func_debug_16001834(void) {
 /* dynamicSounds viewer (dynamicSounds: a global of init/Audio/DynamicSound/dynamicsound.c) */
 static s8 D_debug_1600ACBC = 0;
 static s8 D_debug_1600ACC0 = 0;
+
+void func_debug_1600193C(void) {
+    char buffer[56];
+    s32 y;
+    SoundRecord *element;
+
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    if (((u32)dynamicSounds & 3) || ((u32)dynamicSounds < 0x80000000) || ((u32)dynamicSounds > 0x80800000)) {
+        debugger_printText(0, "ERROR: dynamicSounds[] is invalid!");
+        debugger_printValue(39, PRINT_HEX, (u32)dynamicSounds);
+        return;
+    }
+    debugger_setTextColor(0, 0xFF, 0);
+    debugger_sprintf(buffer, "dynamicSounds[%d]", D_debug_1600ACBC);
+    debugger_printText(7, buffer);
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    y = 65 - D_debug_1600ACC0 * 32;
+    element = &dynamicSounds[D_debug_1600ACBC];
+    func_debug_16003620(element, 3, y, FALSE);
+}
 
 s32 func_debug_16001A40(void) {
     s32 result = 0;
@@ -1108,6 +1151,17 @@ s32 func_debug_16002524(void) {
         result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
     }
     return result;
+}
+
+/* Debug's soak test screen: the soak test state (struct type 6) */
+void func_debug_16002554(void) {
+    char buffer[52];
+
+    debugger_setTextColor(0, 0xFF, 0);
+    debugger_sprintf(buffer, "Soak Test Information");
+    debugger_printText(7, buffer);
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    func_debug_16003620(D_debug_800A09F0, 6, 65, FALSE);
 }
 #endif
 
