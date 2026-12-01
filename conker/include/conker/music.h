@@ -82,4 +82,10 @@ void music_startLevelMusic(void);
 /* (void); declared without a prototype: callers pass the level */
 void music_initLevelViewState();
 
+#if VERSION == VERSION_DEBUG
+/* game/Audio/Mp3Player/mp3player.c (debug only): frees the MP3 decoder's tables in its state 3 (music_update
+ * calls it outside LEVEL_W1_POO_BOSS) */
+void func_debug_151F5C9C(void);
+#endif
+
 #endif

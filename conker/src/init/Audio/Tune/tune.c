@@ -1269,7 +1269,10 @@ void music_update(f32 x, f32 y, f32 z) {
     noDuckMask = 0;
     kind34Mask = 0;
     kind12Mask = 0;
-    if (gMusicPaused == 0) {
+#if VERSION >= VERSION_US
+    if (gMusicPaused == 0)
+#endif
+    {
         infos = gMusicInfo;
         for (i = 0; i < 3; i++) {
             track = gChannelTunes[i];
@@ -1299,8 +1302,12 @@ void music_update(f32 x, f32 y, f32 z) {
             music_setDuck(0x8000, 0x800, kind34Mask);
         } else if (mp3_getPlayState() == 1 &&
                    (gMp3LastTrack < 125 || gMp3LastTrack >= 129) &&
+#if VERSION >= VERSION_US
                    gMp3LastTrack < 457 && gMp3LastTrack != 368 &&
                    gMp3LastTrack != 369) {
+#else
+                   gMp3LastTrack < 457) {
+#endif
             music_setDuck(14000, 0x200, kind12Mask ^ 0xFF);
         } else {
             music_setDuck(0x8000, 0x800, 0xFF);
@@ -1312,6 +1319,11 @@ void music_update(f32 x, f32 y, f32 z) {
             music_updateChannel(i, x, y, z);
         }
     }
+#if VERSION == VERSION_DEBUG
+    if (level != LEVEL_W1_POO_BOSS) {
+        func_debug_151F5C9C();
+    }
+#endif
 }
 
 /* Starts sequence newId, replacing oldId with the given transition (0 for none):

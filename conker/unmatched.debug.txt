@@ -559,7 +559,6 @@ game/Event/TimedEvent/timedevent:func_15071B18
 game/Event/TimedEvent/timedevent:func_15073A50
 game/Event/TimedEvent/timedevent:func_debug_1506D79C
 game/Face/ScriptedExpression/scriptedexpression:face_processMessages
-game/Face/ScriptedExpression/scriptedexpression:face_resetScripted
 game/Flare/Glow/glow:flare_buildGlowQuad
 game/Flare/Glow/glow:flare_sampleGlowDepths
 game/Flare/LensFlare/lensflare:flare_drawAll
@@ -567,7 +566,6 @@ game/Game/LevelStart/levelstart:func_debug_150081B0
 game/Game/LevelStart/levelstart:game_clearLevelPointers
 game/Game/LevelStart/levelstart:game_loadLevel
 game/Game/MainLoop/mainloop:game_drawMainPass
-game/Game/MainLoop/mainloop:game_drawModeOverlayPass
 game/Game/MainLoop/mainloop:game_drawWorldPass
 game/Game/MainLoop/mainloop:game_processMessage
 game/Game/MainLoop/mainloop:game_updateFrame
@@ -842,7 +840,6 @@ init/Audio/Mp3Stream/mp3stream:mp3_stopForLevel
 init/Audio/SeqPlayer/seqplayer:func_debug_15107F3C
 init/Audio/Tune/tune:func_1000E17C
 init/Audio/Tune/tune:music_freeStoppedTunes
-init/Audio/Tune/tune:music_update
 init/Audio/Tune/tune:music_updateChannel
 init/Audio/Tune/tune:music_updateSeq34
 init/Audio/Tune/tune:music_updateSeq88

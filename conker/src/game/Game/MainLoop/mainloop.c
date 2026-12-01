@@ -574,7 +574,13 @@ Gfx *game_drawModeOverlayPass(Gfx *gfx) {
     } else {
         gSPViewport(gfx++, &gViews[0].viewports[0]);
     }
-    return text_drawQueue(hud_drawModeOverlay(view_setScissor(gfx, 0xFF, 0, 0, 0, 0)));
+    gfx = hud_drawModeOverlay(view_setScissor(gfx, 0xFF, 0, 0, 0, 0));
+#if VERSION == VERSION_DEBUG
+    if (D_800E9D00 & 0x200000) {
+        gfx = func_debug_1503FD20(gfx);
+    }
+#endif
+    return text_drawQueue(gfx);
 }
 
 /*
