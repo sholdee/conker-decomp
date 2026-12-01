@@ -1,7 +1,7 @@
 // The game's random number generator, for the parts of the run-time state that the game drives with
 // it (blink timing, bounce record speeds, flag light toggles). docs/formats/runtime.md.
 //
-// src: src/game/Math/Rand64/rand64.s:math_random (a 64-bit shift-register generator in gRandomState)
+// src: src/game/Math/Rand64/rand64.s:math_random (a 64-bit shift-register generator in gRandomState), math_randomFloat
 
 const M64 = (1n << 64n) - 1n;
 
@@ -33,4 +33,16 @@ export class GameRandom {
   clone(): GameRandom {
     return new GameRandom(this.state);
   }
+}
+
+/** gRandomFloatScale (src/game/Math/Rand64/rand64.s .rodata 0x37800080): 1/65535 as an f32. */
+export const RANDOM_FLOAT_SCALE = Math.fround(1.5259021893143654e-5);
+
+/**
+ * math_randomFloat: one math_random step, then the low 16 bits of the new state (sign-extended, masked with 0xFFFF),
+ * converted to f32 and multiplied by gRandomFloatScale: 0 to 1, both ends included.
+ * src: src/game/Math/Rand64/rand64.s:math_randomFloat (andi 0xFFFF, cvt.s.w, mul.s)
+ */
+export function randomFloat(rng: GameRandom): number {
+  return Math.fround((rng.next() & 0xffff) * RANDOM_FLOAT_SCALE);
 }
