@@ -12,6 +12,7 @@
 /conker/assets/
 /conker/build/
 /conker/expected/
+/conker/objdiff/
 *.bin
 *.o
 *.gz
