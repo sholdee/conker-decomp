@@ -132,7 +132,7 @@ segments:
       - [0xA240, c, libultra/os/jammesg]
       - [0xA390, c, libultra/io/pigetcmdq]
       - [0xA3C0, c, libultra/io/si]
-      - [0xA3F0, asm, debug_1000A3F0]  # only DEBUG has this code
+      - [0xA3F0, c, libultra/io/leodiskinit]
   - name:  init_data
     type:  code
     start: 0x0000A4E0
@@ -188,7 +188,7 @@ segments:
       - {start: 0xD2B0, type: .bss, vram: 0x8001AEF0, name: libultra/os/piacs}
       - {start: 0xD2B0, type: .bss, vram: 0x8001AF10, name: libultra/os/seteventmesg}
       - {start: 0xD2B0, type: .bss, vram: 0x8001AF90, name: libultra/os/timerintr}
-      - {start: 0xD2B0, type: bss, vram: 0x8001BFD0, name: bss_8001BFD0}
+      - {start: 0xD2B0, type: .bss, vram: 0x8001BFD0, name: libultra/io/leodiskinit}
   - name:  game
     type:  code
     start: 0x0000D2B0
@@ -247,9 +247,9 @@ segments:
       - [0x15C30, c, game/Particle/StyleTimerReset/styletimerreset]
       - [0x15C70, c, game/Screen/ResetEffects/reseteffects]
       - [0x15DF0, c, game/Effects/EffectQueueInit/effectqueueinit]
-      - [0x15E50, asm, debug_15008BA0]  # only DEBUG has this code
+      - [0x15E50, c, debug_15008BA0]  # only DEBUG has this code
       - [0x15E60, c, game/Level/ZoneSpray/zonespray]
-      - [0x16040, asm, debug_15008D90]  # only DEBUG has this code
+      - [0x16040, c, debug_15008D90]  # only DEBUG has this code
       - [0x16060, c, game/Anim/MorphReset/morphreset]
       - [0x16090, c, game/Prop/WaveChainStart/wavechainstart]
       - [0x163E0, c, game/Flare/FlareReset/flarereset]
@@ -346,7 +346,7 @@ segments:
       - [0x4BD00, c, game/Anim/AnimInstance/animinstance]
       - [0x4BFF0, c, game/Zone/ZoneTree/zonetree]
       - [0x4C1E0, c, game/Debug/TaskMenu/taskmenu]
-      - [0x4CFD0, asm, debug_1503FD20]  # only DEBUG has this code
+      - [0x4CFD0, c, debug_1503FD20]  # only DEBUG has this code
       - [0x4D000, asm, debug_1503FD50]  # only DEBUG has this code
       - [0x4D5B0, c, game/Debug/DlCheck/dlcheck]
       - [0x4DEC0, c, game/Debug/PixelMarker/pixelmarker]
@@ -639,7 +639,7 @@ segments:
       - [0x112C90, c, game/Particle/SegmentEmitter/segmentemitter]
       - [0x1141B0, c, game/Sprite/FadeSprite/fadesprite]
       - [0x1142A0, c, game/Prop/Clock/clock]
-      - [0x114760, asm, debug_151074B0]  # only DEBUG has this code
+      - [0x114760, c, debug_151074B0]  # only DEBUG has this code
       - [0x114840, c, init/Audio/SeqPlayer/seqplayer]
       - [0x115680, c, init/Audio/AudioMgr/audiomgr]
       - [0x1169C0, c, init/Audio/SoundPan/soundpan]
@@ -647,7 +647,7 @@ segments:
       - [0x11B0D0, c, init/Audio/DynamicSound/dynamicsound]
       - [0x11E150, c, init/Audio/MixSelector/mixselector]
       - [0x11E6C0, c, init/Audio/Mp3Stream/mp3stream]
-      - [0x11E9A0, asm, debug_151116F0]  # only DEBUG has this code
+      - [0x11E9A0, c, debug_151116F0]  # only DEBUG has this code
       - [0x11E9C0, c, game/Prop/FrustumTest/frustumtest]
       - [0x11EB50, c, game/View/Projection/projection]
       - [0x11FA10, c, game/Texture/UvWobble/uvwobble]
@@ -859,7 +859,7 @@ segments:
       - [0x1FE120, c, libultra/io/contramwrite]
       - [0x1FE4D0, c, libultra/io/contramread]
       - [0x1FE880, c, libultra/io/crc]
-      - [0x1FEA00, asm, debug_151F1750]  # only DEBUG has this code
+      - [0x1FEA00, c, libultra/io/viblack2]  # only DEBUG has this copy
       - [0x1FEA70, c, game/Math/Random/random]
       - [0x1FEAA0, c, game/Os/ViSetSpecial/visetspecial]
       - [0x1FEC60, c, libultra/gu/ortho]
@@ -879,7 +879,7 @@ segments:
       - [0x1FFB90, c, libultra/io/vigetcurrframebuf]
       - [0x1FFBD0, c, libultra/io/vigetnextframebuf]
       - [0x1FFC10, c, libultra/io/aisetfreq]
-      - [0x1FFD70, asm, debug_151F2AC0]  # only DEBUG has this code
+      - [0x1FFD70, c, libultra/io/aigetlen]  # only DEBUG links it
       - [0x1FFD80, c, libultra/gu/mtxcatl]
       - [0x1FFE40, c, libultra/os/gettime2]
       - [0x1FFED0, c, libultra/io/contpfs]
@@ -900,7 +900,7 @@ segments:
       - [0x2080B0, c, init/Audio/SeqChannel/seqchannel]
       - [0x208340, c, libultra/audio/n_cspsetpan]
       - [0x2083B0, c, init/Audio/SeqFxMix/seqfxmix]
-      - [0x208480, asm, debug_151FB1D0]  # only DEBUG has this code
+      - [0x208480, c, libultra/audio/n_cspsettempo]  # only DEBUG links it
       - [0x208510, c, libultra/audio/n_cspgettempo]
       - [0x208560, c, init/Audio/SeqFxParam/seqfxparam]
       - [0x2085D0, c, libultra/audio/n_csq]

@@ -3,21 +3,12 @@
 # byte-identically for this version too.
 #
 # Whole objects (yaml names): their code and data are the ROM's asm.
-debug_1000A3F0
-debug_15008BA0
-debug_15008D90
 debug_15016E40
 debug_1501C2D0
-debug_1503FD20
 debug_1503FD50
 debug_15041140
 debug_1508DC90
 debug_150A6CD0
-debug_151074B0
-debug_151116F0
-debug_151F1750
-debug_151F2AC0
-debug_151FB1D0
 debug_1520BDD0
 debug_16008BC0
 game/Actor/MountControl/mountcontrol
