@@ -1,10 +1,7 @@
 #include "n_libaudio.h"
-#include "version.h"
 
-#if VERSION == VERSION_DEBUG
-/* Only the debug build links this file: the code of the SDK's n_alCSPSetTempo, under its debug-only name
- * (n_libaudio.h). The event is a meta event of the sequence player, as in the SDK. */
-void func_debug_151FB1D0(N_ALCSPlayer *seqp, s32 tempo)
+/* The SDK's n_alCSPSetTempo: a tempo meta event for the sequence player. Only the debug build links this file. */
+void n_alCSPSetTempo(N_ALCSPlayer *seqp, s32 tempo)
 {
     N_ALEvent evt;
 
@@ -17,4 +14,3 @@ void func_debug_151FB1D0(N_ALCSPlayer *seqp, s32 tempo)
 
     n_alEvtqPostEvent(&seqp->evtq, &evt, 0, 2);
 }
-#endif

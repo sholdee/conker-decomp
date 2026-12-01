@@ -68,8 +68,6 @@ RumbleObj *cont_spawnRumble(RumbleParams *params, s32 dataSize, u8 arg2, s32 arg
             }
         }
     }
-#endif
-#if VERSION >= VERSION_US
     obj = effect_newObject(OBJ_TYPE_3F, arg3, dataSize + sizeof(RumbleObj), 1, arg2, 1);
 #else
     obj = effect_newObject(OBJ_TYPE_3F, arg3, dataSize + sizeof(RumbleObj), 1, arg2);
