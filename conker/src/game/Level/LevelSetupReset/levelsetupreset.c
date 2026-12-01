@@ -14,7 +14,9 @@
 #include "conker/trail.h"
 #include "conker/view.h"
 #include "conker/weapon.h"
+#include "version.h"
 
+#if VERSION >= VERSION_US
 /* Resets this module's state: runs three sub-resets, then clears its flags, tables and pointers. */
 void level_resetSetupState(void) {
     s32 i;
@@ -53,6 +55,7 @@ void level_resetSetupState(void) {
     gW3HauntedHouseTexScrolls = NULL;
     gZoneFlag = 0;
 }
+#endif
 
 /* Called with level; id 43 also runs level_setup28. */
 void func_1500E70C(s32 id) {

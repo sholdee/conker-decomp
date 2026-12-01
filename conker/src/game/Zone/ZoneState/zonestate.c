@@ -172,10 +172,12 @@ void zone_updateReflections(void) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Offsets a value by 0x400; used to hide the cartridge-check address and value in zone_updateActor. */
 s32 zone_addCheckOffset(s32 value) {
     return value + 0x400;
 }
+#endif
 
 /* Tests the camera position against the given TriggerZones and applies the ZONE_TYPE_CHAR_FLAGS ones (camera floor height and flag 0x40000). */
 void zone_applyCameraZones(Camera *cam, TriggerZone **zoneList, s32 count) {

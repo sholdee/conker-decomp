@@ -132,6 +132,7 @@ s32 script_markRelatedTasksDone(s32 index) {
     return count;
 }
 
+#if VERSION >= VERSION_US
 /* Marks `index` and, until nothing changes, everything reachable from loaded resources. */
 void script_propagateTasksDone(s32 index) {
     s32 i;
@@ -147,6 +148,7 @@ void script_propagateTasksDone(s32 index) {
         }
     } while (changed != 0);
 }
+#endif
 
 /* Calls `callback` on each index in `list`, then marks that index loaded. */
 void script_markTasksDone(const u16 *list, void (*callback)(s32)) {

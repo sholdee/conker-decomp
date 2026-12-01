@@ -2048,8 +2048,10 @@ s32 camera_runSpecialModes(Camera *camera) {
     return 0;
 }
 
+#if VERSION >= VERSION_US
 void camera_emptyUpdateHook(Camera *camera) {
 }
+#endif
 
 /* Resets the camera to its defaults and attaches it to player playerIndex. */
 void camera_reset(Camera *camera) {
@@ -2080,6 +2082,7 @@ void camera_reset(Camera *camera) {
     camera->DoingAim = 0;
 }
 
+#if VERSION >= VERSION_US
 /* Places the eye at obj (current and previous position) and looks the way the player faces. */
 void camera_placeAtObject(Camera *camera, Actor *obj) {
     camera->floorY = obj->floorY;
@@ -2090,3 +2093,4 @@ void camera_placeAtObject(Camera *camera, Actor *obj) {
     camera->mv->savedCameraYaw = 999.0f;
     camera->Snap = 1;
 }
+#endif

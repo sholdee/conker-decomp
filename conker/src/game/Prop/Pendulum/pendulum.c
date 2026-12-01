@@ -15,6 +15,7 @@ EffectHeader *gLevelSprayEffects[4];
 #include "conker/prop.h"
 #include "conker/sound.h"
 #include "conker/texture.h"
+#include "version.h"
 
 /*
  * Behaviour scratch state (WorldObject.touch) of the two behaviours here: the pendulum's push phase
@@ -175,6 +176,7 @@ void prop_destroyLevelSprays(void) {
 }
 
 
+#if VERSION >= VERSION_US
 /* Returns whether gCutsceneStates is 1 and gCutsceneIds[0] is 0xB, 0xC or 0xD. */
 s32 func_150C5280(void) {
     if (gCutsceneStates[0] == 1 && (gCutsceneIds[0] == 0xB || gCutsceneIds[0] == 0xC || gCutsceneIds[0] == 0xD)) {
@@ -201,3 +203,4 @@ s32 func_150C5310(ModelParticle *obj) {
     }
     return TRUE;
 }
+#endif

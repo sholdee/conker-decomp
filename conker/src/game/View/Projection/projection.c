@@ -38,6 +38,7 @@ PointLight *gPickedLights[14];    // point lights light_pickLights picked this f
 #include "conker/light.h"
 #include "conker/texture.h"
 #include "conker/view.h"
+#include "version.h"
 
 /* Loads the default near/far planes from gFogNear/gFogFar and builds the matrix gView0Projection spanning
  * view 0 (+-halfWidth by +-halfHeight, depth 1..10000). */
@@ -101,6 +102,7 @@ void view_recordFovChange(s32 viewIndex, f32 fovXDelta, f32 fovYDelta, f32 scale
     gFovChangePending = TRUE;
 }
 
+#if VERSION >= VERSION_US
 /* Re-applies every FOV change view_recordFovChange recorded (scale -1.0f marks none) and clears the records. */
 void view_reapplyFovChanges(void) {
     s32 i;
@@ -113,6 +115,7 @@ void view_reapplyFovChanges(void) {
     }
     gFovChangePending = FALSE;
 }
+#endif
 
 /* Rebuilds a view's projection with new near/far planes (0.0f picks the defaults gDefaultNear/gDefaultFar) and
  * remembers them in gViewClips for view_reapplyClipPlanes. */
@@ -130,6 +133,7 @@ void view_setClipPlanes(s32 viewIndex, f32 near, f32 far) {
     gClipChangePending = TRUE;
 }
 
+#if VERSION >= VERSION_US
 /* Re-applies every near/far change view_setClipPlanes recorded (near -1.0f marks none) and clears the records. */
 void view_reapplyClipPlanes(void) {
     s32 i;
@@ -143,6 +147,7 @@ void view_reapplyClipPlanes(void) {
     }
     gClipChangePending = FALSE;
 }
+#endif
 
 /* Builds a view's floating-point projection matrix and converts it into the current framebuffer's Mtx. */
 void view_buildProjection(s32 viewIndex, u16 *perspNorm, f32 fovy, f32 aspect, f32 near, f32 far, f32 scale) {

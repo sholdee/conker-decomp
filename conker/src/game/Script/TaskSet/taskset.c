@@ -32,6 +32,7 @@ s32 gScriptCmdBuffer[16];
 #include "conker/rom.h"
 #include "conker/save.h"
 #include "conker/script.h"
+#include "version.h"
 
 Struct_80087410 D_80087410 = { 0, 0 };
 char gNoTaskNameString[] = "<NO TASK NAME SET!>"; /* not referenced */
@@ -470,7 +471,9 @@ void script_autoSave(void) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Returns index + 0x1400, plus 0x400 when id flag 24 is set. */
 s32 func_1509C414(s32 index) {
     return (ID_FLAG(24) << 10) + index + 0x1400;
 }
+#endif

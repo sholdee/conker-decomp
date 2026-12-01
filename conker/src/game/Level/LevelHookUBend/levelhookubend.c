@@ -11,6 +11,7 @@
 #include "conker/particle.h"
 #include "conker/script.h"
 #include "conker/sound.h"
+#include "version.h"
 
 /* matching: no header declares particle_spawnKindSprite (steam.c): blood.c was compiled with another view */
 SteamParticle *particle_spawnKindSprite(s32 kind, f32 *pos, f32 *vel, f32 size, f32 scaleRate, f32 drag, f32 gravity, s16 lifetime,
@@ -28,6 +29,7 @@ static f32 gUBendVelocity1 = 0.0f;
 static f32 gUBendVelocity2 = 0.0f;
 static s32 D_800888E4[7] = { 0 }; /* not referenced */
 
+#if VERSION >= VERSION_US
 /* Picks targets for three channels (255, or one of them 64 per flags 0x4043-0x4045 while 0x403D is
  * set), eases the channels toward them, and writes them to ids 0x30F3-0x30F5 and 0x30F8-0x30FA. */
 void level_hookUBend(Camera *camera) {
@@ -67,6 +69,7 @@ void level_hookUBend(Camera *camera) {
     script_command(1, 0x30F9, OBJECT_CMD_SET_ALPHA, (u8)gUBendValue1);
     script_command(1, 0x30F8, OBJECT_CMD_SET_ALPHA, (u8)gUBendValue2);
 }
+#endif
 
 /* Steps four scroll counters by gFrameTicks; then, unless movement_obj[0]'s mv->death_State is set, kills
  * movement_obj[0] once per prop 0xFA-0xF8 it stands on, and if it stands on prop 0xFB plays sound 0x627 and

@@ -295,9 +295,7 @@ game/Camera/CameraOcclusion/cameraocclusion:camera_updateOcclusion
 game/Camera/CameraPoses/cameraposes:camera_updatePoseEye
 game/Camera/CameraWobble/camerawobble:camera_createWobble
 game/Camera/CameraWobble/camerawobble:camera_updateWobble
-game/Camera/LevelHookBankEntrance/levelhookbankentrance:camera_levelHookBankEntrance
 game/Camera/ViewMatrix/viewmatrix:camera_buildViewMatrix
-game/Camera/camera_camera:camera_emptyUpdateHook
 game/Camera/camera_camera:camera_endUpdate
 game/Camera/camera_camera:camera_filterButtons
 game/Camera/camera_camera:camera_forceZoneRTrigger
@@ -305,7 +303,6 @@ game/Camera/camera_camera:camera_getTargetHeight
 game/Camera/camera_camera:camera_leaveFirstPersonAim
 game/Camera/camera_camera:camera_loadDistancePreset
 game/Camera/camera_camera:camera_onZoomSound
-game/Camera/camera_camera:camera_placeAtObject
 game/Camera/camera_camera:camera_stepDistancePreset
 game/Camera/camera_camera:camera_update
 game/Camera/camera_camera:camera_updateAimTrigger
@@ -660,7 +657,6 @@ game/Effects/Trail/SurfaceTrail/surfacetrail:trail_drawSurfaceTrail
 game/Effects/Trail/SurfaceTrail/surfacetrail:trail_followSurfaceTrail
 game/Effects/Trail/SurfaceTrail/surfacetrail:trail_getSurfaceAttachPoint
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
-game/Env/Sky/sky:env_drawMapBackgroundFill
 game/Env/Sky/sky:env_drawSky
 game/Env/Sky/sky:env_drawSkybox
 game/Env/Sky/sky:env_getSkyExtent
@@ -749,13 +745,11 @@ game/Hud/PlayerOverlay/playeroverlay:hud_drawRadar
 game/Hud/PlayerOverlay/playeroverlay:hud_loadIconSheet
 game/Hud/PlayerOverlay/playeroverlay:hud_printRaceTime
 game/Hud/PlayerOverlay/playeroverlay:hud_resetBubbles
-game/Level/LevelHookUBend/levelhookubend:level_hookUBend
 game/Level/LevelObjects/levelobjects:level_spawnObjects
 game/Level/LevelSetup18/levelsetup18:level_setupCanyon
 game/Level/LevelSetupBarnInside/levelsetupbarninside:func_debug_1500EA10
 game/Level/LevelSetupDinoArena/levelsetupdinoarena:level_initBounceRecords
 game/Level/LevelSetupFrontEnd/levelsetupfrontend:level_setupFrontEnd
-game/Level/LevelSetupReset/levelsetupreset:level_resetSetupState
 game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
 game/Level/LevelSetupReset/levelsetupreset:level_setup01
 game/Level/LevelSetupThroneRoom/levelsetupthroneroom:level_setupThroneRoom
@@ -943,14 +937,9 @@ game/Player/SpawnPoint/spawnpoint:player_moveToSpawn
 game/Player/StatsInit/statsinit:player_initMatch
 game/Prop/DoorsLifts/doorslifts:prop_grabAndSwingCharacter
 game/Prop/LinkedSpinners/linkedspinners:func_150C7870
-game/Prop/LinkedSpinners/linkedspinners:func_150C7D7C
 game/Prop/MoverSwing/moverswing:prop_segmentHitsCylinders
-game/Prop/MoverSwing/moverswing:prop_spawnCylinderBurst
 game/Prop/MoverSwing/moverswing:prop_spawnFixedExplosion
 game/Prop/MoverSwing/moverswing:prop_springTiltByPlayerDistance
-game/Prop/Pendulum/pendulum:func_150C5280
-game/Prop/Pendulum/pendulum:func_150C52CC
-game/Prop/Pendulum/pendulum:func_150C5310
 game/Prop/PropUpdates/propupdates:prop_pulseUntilTouched
 game/Prop/PropUpdates/propupdates:prop_raiseWhileTriggered
 game/Prop/PropUpdates/propupdates:prop_replaceNextWhenTriggered
@@ -1033,7 +1022,6 @@ game/Script/ObjScript/objscript:script_targetUniqueId
 game/Script/ObjScript/objscript:script_testProperty
 game/Script/ObjectCmd/objectcmd:script_worldObjectCommand
 game/Script/TaskCmd/taskcmd:script_taskCommand
-game/Script/TaskSet/taskset:func_1509C414
 game/Script/TaskSet/taskset:script_autoSave
 game/Script/TaskSet/taskset:script_canAutoSave
 game/Script/TaskSet/taskset:script_reallocTaskDoneBits
@@ -1043,7 +1031,6 @@ game/Script/TaskTable/tasktable:func_debug_1509C2DC
 game/Script/TaskTable/tasktable:script_countTasks
 game/Script/TaskTable/tasktable:script_findTaskIndex
 game/Script/TaskTable/tasktable:script_markRelatedTasksDone
-game/Script/TaskTable/tasktable:script_propagateTasksDone
 game/Script/ZoneCmd/zonecmd:script_zoneQuery
 game/Shadow/BlobShadow/blobshadow:shadow_createBlob
 game/Shadow/BlobShadow/blobshadow:shadow_drawBlob
@@ -1089,8 +1076,6 @@ game/Text/TextQueue/textqueue:text_parseFormat
 game/Text/TextQueue/textqueue:text_setScale
 game/Texture/TextureLoad/textureload:texture_resolveDl
 game/View/Projection/projection:view_buildWorldDisplayList
-game/View/Projection/projection:view_reapplyClipPlanes
-game/View/Projection/projection:view_reapplyFovChanges
 game/View/Projection/projection:view_recordFovChange
 game/View/Projection/projection:view_setClipPlanes
 game/View/Views/views:view_projectPoint
@@ -1135,7 +1120,6 @@ game/Weapon/Tank/tank:weapon_scrollTreads
 game/Weapon/TwinMuzzle/twinmuzzle:weapon_fireTwinMuzzleShot
 game/Zone/ZoneBounds/zonebounds:zone_resetTaskProgress
 game/Zone/ZoneBounds/zonebounds:zone_resetTaskWorkingSet
-game/Zone/ZoneState/zonestate:zone_addCheckOffset
 game/Zone/ZoneState/zonestate:zone_applyWarps
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/AudioMgr/audiomgr:audio_bankFetchNew

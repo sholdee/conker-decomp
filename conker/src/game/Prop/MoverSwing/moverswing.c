@@ -10,6 +10,7 @@
 #include "conker/particle.h"
 #include "conker/prop.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /* The zones TriggerZones used here are collision cylinders (ZONE_AREA_CYLINDER, tested by
    zone_segmentHitsCylinder in game/Zone/ZoneState/zonestate.c). */
@@ -221,6 +222,7 @@ void prop_spawnFixedExplosion(void) {
 }
 
 
+#if VERSION >= VERSION_US
 /*
  * Effect burst at a gate cylinder: a particle_startRandomEmitter effect lasting 300-400 frames, a rumble
  * (type 1, 15-35 long), camera_startWobblePreset, and the particle_spawnLightFlash/particle_spawnBlastSpray/particle_spawnGrowFade trio at
@@ -256,3 +258,4 @@ void prop_spawnCylinderBurst(TriggerZone *gate, u8 owner, s32 kind) {
         position.y += step;
     }
 }
+#endif
