@@ -694,7 +694,7 @@ void trail_updateBoneEmitter(BoneEmitterTask *task) {
 
 /* Message handler of a trail: detach on owner removal, follow an owner swap. */
 void trail_onBoneTrailMessage(BoneTrailEffect *effect, ActorMsg *msg, u8 type) {
-    BoneTrailParams *trail = &((BoneTrailState *)effect->head.userData)->params;
+    BoneTrailParams *trail = effect->head.userData; /* BoneTrailState.params, its first field */
 
     if (type == MSG_00) {
         if ((msg->ref.actor == trail->owner) || (msg->ref.uniqueId == trail->ownerId)) {

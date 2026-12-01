@@ -1193,11 +1193,13 @@ Gfx *effect_drawRibbonTrail(RibbonTrail *trail, Gfx *gfx, s16 viewport) {
 
 /* Message handler: message 0 for its owner finishes the trail; 0x2D makes it follow the owner through a swap. */
 void effect_ribbonTrailMessage(RibbonTrail *trail, ActorMsg *msg, u8 msgId) {
+    RibbonTrailData *data;
     ActorRef *owner;
     Actor *actor;
     Actor *actorA;
 
-    owner = &((RibbonTrailData *)trail->head.userData)->owner;
+    data = trail->head.userData;
+    owner = &data->owner;
     actor = owner->actor;
     if (msgId == MSG_00) {
         if (actor == msg->ref.actor || msg->ref.uniqueId == owner->uniqueId) {

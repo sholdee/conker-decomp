@@ -168,7 +168,7 @@ void trail_updateEmitter(TrailEmitter *emitter) {
                 trail = trail_createMotionTrail(&spawn, &motion, spawn.itemCount * sizeof(Vec3f) + 8, 5, 1, 0, 2, 1, 0, 0,
                                       0, &render, 0, emitter->link.owner, emitter->link.kind);
                 if (trail != NULL) {
-                    link = &((EmitterTrailParams *)trail->head.userData)->link;
+                    link = &((EmitterTrailParams *)trail->head.userData)->link; /* the user data is an EmitterTrailParams */
                     link->emitter = emitter;
                     link->point = point;
                 }
@@ -200,7 +200,7 @@ s32 trail_updateEmittedTrail(MotionTrail *trail) {
     f32 sinA;
 
     points = trail->head.items;
-    params = (EmitterTrailParams *)trail->head.userData;
+    params = trail->head.userData;
     link = &params->link;
     offsets = params->offsets;
     i = trail->head.start;
