@@ -770,7 +770,11 @@ s32 trail_getBoneAttachPoint(BoneTrailParams *params, Vec3f *out) {
 void trail_detachBoneTrail(BoneTrailEffect *effect) {
     BoneTrailState *state = effect->head.userData;
 
+#if VERSION < VERSION_US
+    effect->head.kinds &= ~0xFF00;
+#else
     effect->head.updateKind2 = 0;
+#endif
     effect->head.tmpl.flags &= ~TRAIL_EFFECT_ATTACHED;
     state->flags |= TRAIL_DETACHED;
     state->flags |= TRAIL_FADE_HEAD;

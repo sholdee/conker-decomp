@@ -111,7 +111,11 @@ void trail_stepBallistic(Vec3f *pos, Vec3f *vel, f32 dt) {
 }
 
 void trail_endPissTrail(PissTrail *trail) {
+#if VERSION < VERSION_US
+    trail->head.kinds &= ~0xFF00;
+#else
     trail->head.updateKind2 = 0;
+#endif
     trail->head.tmpl.flags &= ~2;
     trail->head.tmpl.flags |= 8;
     trail->head.tmpl.flags |= 1;

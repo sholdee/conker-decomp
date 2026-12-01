@@ -458,7 +458,11 @@ static const s32 gStreamTextures[3] = { 25, 26, 192 };
 
 /* Stops a stream emitter: no new particles, the ones in flight keep falling. */
 void trail_stopStreamEmitter(LevelStream *emitter) {
+#if VERSION < VERSION_US
+    emitter->head.kinds &= ~0xFF00;
+#else
     emitter->head.updateKind2 = 0;
+#endif
     emitter->head.tmpl.flags &= ~EMITTER_FLAG_EMITTING;
     emitter->head.tmpl.flags |= EMITTER_FLAG_STOPPED;
 }
@@ -1765,7 +1769,11 @@ void trail_dropTrackerTrail(TrackerEffect *effect) {
 
     if (data->trail != NULL) {
         trailData = data->trail->head.userData;
+#if VERSION < VERSION_US
+        data->trail->head.kinds &= ~0xFF00;
+#else
         data->trail->head.updateKind2 = 0;
+#endif
         data->trail->head.tmpl.flags &= ~0x2;
         data->trail->head.tmpl.flags |= 0x8;
         data->trail->head.tmpl.flags |= 0x1;

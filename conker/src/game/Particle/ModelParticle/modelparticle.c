@@ -707,11 +707,22 @@ s32 particle_loadModel(s32 model, ParticleNode *node, ModelParticle *particle) {
 }
 
 /* Matrix handler: rotation scaled by size only, and translation. */
+#if VERSION >= VERSION_US
 s32 particle_buildUniformMatrix(Mtx *mtx, ModelParticle *particle) {
     math_mtxRotScaleXZ(mtx, particle->sizeXZ, particle->sizeY, particle->rot.x, particle->rot.y, particle->rot.z,
                   particle->pos.x, particle->pos.y, particle->pos.z);
     return 1;
 }
+#else
+/* Debug keeps the last matrix while holdMatrix is set. */
+s32 particle_buildUniformMatrix(Mtx *mtx, ModelParticle *particle, s32 arg2) {
+    if (!particle->holdMatrix) {
+        math_mtxRotScaleXZ(mtx, particle->sizeXZ, particle->sizeY, particle->rot.x, particle->rot.y, particle->rot.z,
+                      particle->pos.x, particle->pos.y, particle->pos.z);
+    }
+    return 1;
+}
+#endif
 
 /* Ballistic step: integrate position under gravity (y gains vel.y*dt + gravity*dt*dt/2), then velocity and spin. */
 s32 particle_moveBallistic(ModelParticle *particle) {
