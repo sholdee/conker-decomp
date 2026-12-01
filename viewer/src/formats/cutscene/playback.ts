@@ -17,6 +17,7 @@ import { evalTrack, type TrackState } from './evaluate.ts';
 import type { CutsceneValue } from './index.ts';
 import { framePlaying, type CutsceneStage, type StageActor, type StageAnim, type WorldStep } from './stage.ts';
 import type { SubtitleCue } from './timeline.ts';
+import { blendAfter } from '../../runtime/morph.ts';
 import type { LevelVisibility } from '../level/scene3d.ts';
 
 const f = Math.fround;
@@ -183,6 +184,8 @@ export interface ActorFrame {
   head: { yaw: number; pitch: number };
   /** Command 0x14 removed it (StageActor.removedAt): not drawn. */
   removed?: boolean;
+  /** The vertex morph (StageActor.morph): the face blends from keyframe prev to cur by blend (0-1). */
+  morph?: MorphFrame;
   /** Command 0x3D: drawn on bone matrix `bone` of the actor with unique_id `parent` (attachedRoot). */
   attach?: { parent: number; bone: number };
 }
@@ -277,13 +280,41 @@ export function animAt(a: StageActor, t: number): ActorFrame['anim'] {
   return { seg, frame, prev, blendTimer };
 }
 
+export interface MorphFrame {
+  prev: number;
+  cur: number;
+  blend: number;
+}
+
+/**
+ * The vertex morph at tick `t`: the last blend that started at or before it, advanced by rate * gFrameTicks for each
+ * frame from the one that started it (anim_morphVertices adds the first step in that frame). Keyframe 0 before any.
+ * src: src/game/Anim/VertexMorph/vertexmorph.c:anim_morphVertices
+ */
+export function morphAt(a: Pick<StageActor, 'morph'>, t: number): MorphFrame | undefined {
+  const m = a.morph;
+  if (!m) return undefined;
+  let lo = 0;
+  let hi = m.changes.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (m.changes[mid].time <= t) lo = mid + 1;
+    else hi = mid;
+  }
+  const c = m.changes[lo - 1];
+  if (!c) return { prev: 0, cur: 0, blend: 1 };
+  const frames = Math.floor((t - c.time) / m.ticksPerFrame) + 1;
+  return { prev: c.prev, cur: c.cur, blend: blendAfter(c.rate, frames, m.ticksPerFrame) };
+}
+
 function faceAt(a: StageActor, t: number): ActorFrame['face'] {
   let expression = 0, defaultExpression = 0, expressionTime = -1;
   for (const fc of a.faces) {
     if (fc.time > t) break;
     if (fc.setDefault) defaultExpression = fc.expression;
     else if (fc.lip) {
-      // A lip-sync cue holds until the next change (expressionTimer 0xFFFE); 0 reverts.
+      // A lip-sync cue holds until the next change (expressionTimer 0xFFFE); 0 reverts. Cue 1 only freezes the face.
+      if (fc.expression === 1) continue;
       expression = fc.expression;
       expressionTime = fc.time;
     } else if (fc.end === undefined || t < fc.end) {
@@ -482,6 +513,7 @@ export function sampleFrame(v: CutsceneValue, t: number): StageFrame {
       alpha: 255,
       anim: animAt(a, t),
       face: faceAt(a, t),
+      morph: morphAt(a, t),
       head: { yaw: 0, pitch: 0 },
     };
     for (const track of a.tracks) {

@@ -114,6 +114,23 @@ export function rootOffsetYOf(ex: Explorer, type: number): number {
   });
 }
 
+/**
+ * The expression records' morph fields of a model (ExpressionRecord.morphTarget, morphDuration), in table order: what
+ * face_applyExpression copies into the actor. Empty for a model without a table.
+ * src: src/game/Face/Expression/expression.c:face_getExpressionRecord, face_getExpressionCount
+ */
+export function expressionMorphsOf(ex: Explorer, type: number): { morphTarget: number; morphDuration: number }[] {
+  return ex.memo(`modeldef:expressionMorphs:${type}`, (ex) => {
+    const a = ex.retailAsset([0x11, type]);
+    if (!a) return [];
+    try {
+      return decodeModelDef(ex.unpacked(a)).value.expressions.map((e) => ({ morphTarget: e.morphTarget, morphDuration: e.morphDuration }));
+    } catch {
+      return [];
+    }
+  });
+}
+
 export function decodeModelDef(b: Uint8Array): { value: ModelDefValue; covered: Range[]; padding: Range[]; warnings: string[] } {
   const warnings: string[] = [];
   const sec = readSections(b, 0, 2);

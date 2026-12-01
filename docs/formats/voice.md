@@ -116,8 +116,10 @@ silence after it. The cue's own time is its frame's start: `frame × 576 / 22050
 the cue when it decodes that frame, one decode ahead of playback.
 
 The byte 3 values come in groups: 5–10, 15–21, 25–30, 35–40, 85–90 (and a few others), that is
-expression indices 4–9, 14–20, 24–29, 34–39 and 84–89. This suggests per-character mouth-shape
-sets, but nothing in the C names them. (The view and the cues .json show expression indices.)
+expression indices 4–9, 14–20, 24–29, 34–39 and 84–89. Each group is a set of mouth shapes of Conker (in US
+command 0x7E targets only him): the `morphTarget` of the first six records of each group is 0, 1, 2, 4, 3, 5, the
+vertex morph keyframes of his head (see [runtime.md](runtime.md), "Vertex morphs").
+(The view and the cues .json show expression indices.)
 
 ### After the stream
 
