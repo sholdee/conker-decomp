@@ -688,8 +688,6 @@ game/Weapon/Tank/tank:weapon_releaseTankCamera
 game/Zone/ZoneState/zonestate:zone_applyWarps
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/AudioMgr/audiomgr:audio_clearDma
-init/Audio/AudioMgr/audiomgr:audio_createAudioMgr
-init/Audio/AudioMgr/audiomgr:audio_dmaNew
 init/Audio/AudioMgr/audiomgr:audio_dmaSample
 init/Audio/AudioMgr/audiomgr:audio_fetchBank
 init/Audio/AudioMgr/audiomgr:audio_handleFrame
