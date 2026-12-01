@@ -329,7 +329,8 @@ src/game/Effects/ImpactRing/impactring.c	effect	impact ring at an actor, ground 
 src/game/Effects/RotatingZone/rotatingzone.c	effect	rotated slot positions driven by an object's angle
 src/game/Effects/SegmentTrail/segmenttrail.c	effect	split from game_E8C10.c; same subsystem
 src/game/Effects/SpawnEmitterHook/spawnemitterhook.c	effect	emitter attachment hook
-src/game/Effects/SplashBurst/splashburst.c	effect	object burst and displacement update
+src/game/Effects/SplashBurst/splashburst.c	effect	scorch explosion: sounds, impact mark, blast spray, flash and hit effects
+src/game/Effects/PushableActor/pushableactor.c	effect	per-frame update of a pushable actor and its x/z displacement (split from splashburst: debug pads the code between them)
 src/game/Effects/StageEffect/stageeffect.c	effect	split from game_124920.c; same subsystem
 src/game/Effects/StatCounter/statcounter.c	effect	effect variants with extension; the counter's destructor and message handler
 src/game/Effects/SurfaceHandlers/surfacehandlers.c	effect	handlers by surface type

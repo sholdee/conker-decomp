@@ -693,6 +693,7 @@ segments:
       - [0x10D5B0, c, game/Camera/LevelHookHarbour/levelhookharbour]
       - [0x10D650, c, game/Effects/MaterialScroll/materialscroll]
       - [0x10E600, c, game/Effects/SplashBurst/splashburst]
+      - [0x10E970, c, game/Effects/PushableActor/pushableactor]
       - [0x10EB20, c, game/Effects/LevelHook12/levelhook12]
       - [0x10EDF0, c, game/Effects/PropEmitter/propemitter]
       - [0x10F300, c, game/Collision/ObjectRay/objectray]

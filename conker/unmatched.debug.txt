@@ -392,7 +392,6 @@ game/Effects/Sight/effects_sight:sight_spawnRing
 game/Effects/Sight/effects_sight:sight_spawnSidePanel
 game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/Sight/effects_sight:sight_startPlayerEffects
-game/Effects/SplashBurst/splashburst:effect_spawnScorchExplosion
 game/Effects/StatCounter/statcounter:effect_showStatCounter
 game/Effects/StatCounter/statcounter:effect_spawnStatPickup
 game/Effects/StatCounter/statcounter:effect_updateStatCounter
