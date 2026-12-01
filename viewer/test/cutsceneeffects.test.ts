@@ -7,23 +7,84 @@ import type { CutsceneValue } from '../src/formats/cutscene/index.ts';
 import { effectSpawn } from '../src/formats/cutscene/effects.ts';
 import { EFFECT_TEXTURES_ASSET, type EffectTexturesValue } from '../src/formats/effecttextures/index.ts';
 import { ALL, explorer, hasRom } from './roms.ts';
+import { CHARACTER_TYPE } from '../src/gen/names.ts';
 
 const ev = (value: number, a4 = 0, a5 = 0, a6 = 0) => ({ type: 5, value, a4, a5, a6, marker: false });
+const typeId = (name: string) => Number(Object.entries(CHARACTER_TYPE).find(([, v]) => v === name)![0]);
+const OBJ = { trackType: 2 };
+const WORLD = { trackType: 3 };
+const NONE = { trackType: 0 };
 
-describe('effectSpawn (cutscene_handleEvent1/2)', () => {
-  it('names the function a command calls', () => {
-    expect(effectSpawn(ev(0x24))).toBe('particle_throwSplashes');
-    expect(effectSpawn(ev(0x47))).toBe('particle_startObjDustEmitter');
-    // 0x65 sub-command 20 starts the dust emitter; unk4 1 is the end of its span, not a spawn.
-    expect(effectSpawn(ev(0x65, 0, 20))).toBe('particle_startObjDustEmitter');
-    expect(effectSpawn(ev(0x65, 1, 20))).toBeUndefined();
-    // 0x5F 17 is a rumble, 8 a blast.
-    expect(effectSpawn(ev(0x5f, 17))).toBeUndefined();
+describe('effectSpawn (cutscene_dispatchEvent, cutscene_handleEvent1/2/3)', () => {
+  it('spawns a span command only with unk4 0 (unk4 1 ends the span)', () => {
+    const spans: [number, string][] = [
+      [0x05, 'particle_startActorEmitter'], [0x0a, 'particle_newFallingEmitter'], [0x0b, 'particle_newFallingEmitter'],
+      [0x0f, 'blood_attachMirroredStrips'], [0x11, 'particle_newSpriteEmitter'], [0x21, 'blood_startShortTrail'],
+      [0x32, 'beam_spawnLinkedQuad'], [0x36, 'trail_startMatrixTrail'], [0x39, 'particle_startSteamTrail'],
+      [0x48, 'blood_spawnSplat'], [0x4c, 'particle_startActorEmitter'], [0x50, 'effect_attachBone8SegmentStrip'],
+      [0x51, 'effect_attachDriftEmitter'], [0x53, 'blood_spawnTrail'], [0x5b, 'beam_spawnWavyBeam'],
+      [0x5d, 'particle_attachBoneSideEmitter'], [0x65, 'particle_startObjDustEmitter'],
+    ];
+    for (const [cmd, fn] of spans) {
+      const sub = cmd === 0x65 ? 20 : 0;
+      expect(effectSpawn(ev(cmd, 0, sub), OBJ)).toBe(fn);
+      expect(effectSpawn(ev(cmd, 1, sub), OBJ)).toBeUndefined();
+    }
+    // 0x2F, 0x22, 0x23 need the actor too.
+    expect(effectSpawn(ev(0x2f), OBJ)).toBe('particle_spawnFireImpEmitter');
+    expect(effectSpawn(ev(0x2f), NONE)).toBeUndefined();
+    expect(effectSpawn(ev(0x2f, 1), OBJ)).toBeUndefined();
+    // 0x5E: unk5 1 starts an untimed task whatever unk4 is.
+    expect(effectSpawn(ev(0x5e, 1, 1), OBJ)).toBe('effect_startJointEmitterTask');
+    expect(effectSpawn(ev(0x5e, 1, 0), OBJ)).toBeUndefined();
+    expect(effectSpawn(ev(0x5e, 0, 0), OBJ)).toBe('effect_startJointEmitterTask');
+  });
+
+  it('fires a projectile for 0x1A with unk4 1, else a tracer', () => {
+    expect(effectSpawn(ev(0x1a, 1))).toBe('particle_fireTrailProjectile');
+    expect(effectSpawn(ev(0x1a, 0))).toBe('beam_spawnTracer');
+    expect(effectSpawn(ev(0x1a, 2))).toBe('beam_spawnTracer');
+  });
+
+  it('picks the 0x5F case by unk4, and case 2 by the character', () => {
     expect(effectSpawn(ev(0x5f, 8))).toBe('particle_spawnBlast');
-    // 0x1B spawns by unk6, only with unk4 0.
+    expect(effectSpawn(ev(0x5f, 17), OBJ)).toBeUndefined(); // a rumble
+    expect(effectSpawn(ev(0x5f, 10), OBJ)).toBe('weapon_spawnImpactBurst');
+    expect(effectSpawn(ev(0x5f, 2), { ...OBJ, characterType: typeId('MODEL_TEDIZ') })).toBe('weapon_spawnSegmentBeam');
+    expect(effectSpawn(ev(0x5f, 2), { ...OBJ, characterType: typeId('MODEL_DON_WEASO') })).toBe('effect_spawnBoneBeamAndDirParticle');
+    expect(effectSpawn(ev(0x5f, 2), { ...OBJ, characterType: typeId('MODEL_SUBMARINE') })).toBe('effect_spawnSlotBoneBeam');
+    expect(effectSpawn(ev(0x5f, 2), { ...OBJ, characterType: typeId('MODEL_BERRI_MATRIX_OUTFIT') })).toBe('effect_spawnCutsceneBoneBeam');
+    expect(effectSpawn(ev(0x5f, 2), { ...OBJ, characterType: typeId('MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM') })).toBe('effect_spawnGunMuzzleEffects');
+    expect(effectSpawn(ev(0x5f, 2), { ...OBJ, characterType: typeId('MODEL_CONKER') })).toBeUndefined();
+    expect(effectSpawn(ev(0x5f, 2), NONE)).toBeUndefined();
+  });
+
+  it('tells a world object track from an object track for 0x28, 0x29 and 0x2D, and the anchor characters for 0x4C', () => {
+    expect(effectSpawn(ev(0x28), WORLD)).toBe('effect_spawnObjectRectangleParticles');
+    expect(effectSpawn(ev(0x28), OBJ)).toBe('func_15171BF4');
+    expect(effectSpawn(ev(0x28), NONE)).toBeUndefined();
+    expect(effectSpawn(ev(0x29), WORLD)).toBe('effect_spawnLevelModelBurst');
+    expect(effectSpawn(ev(0x29), OBJ)).toBe('effect_removeActorWithLavaBallBurst');
+    expect(effectSpawn(ev(0x2d), WORLD)).toBe('trail_startObjectAfterimage');
+    expect(effectSpawn(ev(0x2d), OBJ)).toBe('trail_startActorAfterimage');
+    expect(effectSpawn(ev(0x2d, 1), OBJ)).toBeUndefined();
+    expect(effectSpawn(ev(0x4c), { ...OBJ, characterType: typeId('MODEL_HIGGINS_BOAT') })).toBe('particle_startAnchorEmitter');
+    expect(effectSpawn(ev(0x4c), { ...OBJ, characterType: typeId('MODEL_SHC_SOLDIER') })).toBe('particle_startAnchorEmitter');
+    expect(effectSpawn(ev(0x4c), { ...OBJ, characterType: typeId('MODEL_COW') })).toBe('particle_startActorEmitter');
+  });
+
+  it('lists the 0x6C, 0x65 and 0x1B sub-commands that spawn effects', () => {
+    expect([0, 1, 6, 8, 15].map((k) => effectSpawn(ev(0x6c, k)))).toEqual(['effect_spawnStatPickup', 'beam_spawnEmitterPreset', 'trail_startStream', 'effect_spawnScatterTrailVariant', 'effect_startLineEmitter']);
+    expect(effectSpawn(ev(0x6c, 22), OBJ)).toBe('particle_attachBloodStrip');
+    expect(effectSpawn(ev(0x6c, 22), NONE)).toBeUndefined();
+    expect(effectSpawn(ev(0x6c, 4))).toBeUndefined(); // daylight
+    expect(effectSpawn(ev(0x65, 0, 17))).toBeUndefined(); // a text box
     expect(effectSpawn(ev(0x1b, 0, 0, 3))).toBe('particle_startColorEmitter');
     expect(effectSpawn(ev(0x1b, 1, 0, 3))).toBeUndefined();
-    // Not an effect: a fade, a time marker.
+  });
+
+  it('spawns nothing for other commands, markers and other event types', () => {
+    expect(effectSpawn(ev(0x24))).toBe('particle_throwSplashes');
     expect(effectSpawn(ev(0x01))).toBeUndefined();
     expect(effectSpawn({ ...ev(0x24), marker: true })).toBeUndefined();
     expect(effectSpawn({ ...ev(0x24), type: 6 })).toBeUndefined();
@@ -52,17 +113,21 @@ describe.skipIf(!hasRom('us'))('cutscene effect census on US', () => {
       if (fns.size) scenes++;
     }
     const n = (fn: string) => [byFn.get(fn)?.events ?? 0, byFn.get(fn)?.scenes ?? 0];
-    expect({ scenes, functions: byFn.size }).toEqual({ scenes: 160, functions: 68 });
+    expect({ scenes, functions: byFn.size }).toEqual({ scenes: 170, functions: 84 });
     // [events, scenes] of the spawns that the census in docs/formats/runtime.md ("Particles") lists first.
     expect(n('particle_throwSplashes')).toEqual([426, 60]);
-    expect(n('particle_fireTrailProjectile')).toEqual([329, 9]);
+    expect(n('beam_spawnTracer')).toEqual([315, 8]);
+    expect(n('particle_fireTrailProjectile')).toEqual([14, 1]);
     expect(n('cutscene_spawnDebrisBurst')).toEqual([188, 20]);
     expect(n('blood_sprayFromBone')).toEqual([177, 17]);
-    expect(n('weapon_spawnImpactBurst')).toEqual([135, 10]);
     expect(n('particle_spawnBlast')).toEqual([104, 21]);
-    expect(n('particle_newFallingEmitter')).toEqual([68, 15]);
+    expect(n('particle_attachOwnerEmitter')).toEqual([100, 3]);
+    expect(n('weapon_spawnImpactBurst')).toEqual([87, 3]);
     expect(n('particle_spawnDroplets')).toEqual([75, 3]);
     expect(n('particle_spawnModelDroplets')).toEqual([66, 8]);
+    expect(n('particle_newFallingEmitter')).toEqual([34, 15]);
+    expect(n('weapon_spawnSegmentBeam')).toEqual([32, 3]);
+    expect(n('trail_startActorAfterimage')).toEqual([30, 21]);
     expect(n('particle_startObjDustEmitter')).toEqual([19, 4]);
   });
 

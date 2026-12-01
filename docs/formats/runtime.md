@@ -587,27 +587,45 @@ the dust emitter presets (`dustemitter.c`).
 
 ### Cutscene effect spawns
 
-The type-5 commands of a cutscene call the effect code (`cutscene_handleEvent1` and `cutscene_handleEvent2`
-in `src/game/Cutscene/SeqEvents/seqevents.c`). `obj` is the actor of the event's object track and `pos` is the
-track's position. The playback stage lists each event that spawns an effect, with the C function that it
-calls, as `CutsceneStage.effects` (`viewer/src/formats/cutscene/effects.ts`). With `unk4` 0, command 0x65
-spawns by `unk5`. Its `unk4` 1 events end a span. Command 0x5F spawns by `unk4`. With `unk4` 0, command 0x1B
-spawns by `unk6`.
+The type-5 commands of a cutscene call the effect code. The dispatcher is `cutscene_dispatchEvent`
+(`src/game/Cutscene/SeqEvents/seqevents.c`). For an object track (type 2) it gives the handlers `obj`, the actor.
+For a world object track (type 3) it gives `actor`, the WorldObject. Then it offers the event to `cutscene_handleEvent1`,
+`cutscene_handleEvent2` and `cutscene_handleEvent3`. The playback stage lists each event that spawns an effect,
+with the C function that it calls, as `CutsceneStage.effects` (`viewer/src/formats/cutscene/effects.ts`).
+`effectSpawn` follows the conditions of each branch:
 
-The census on US (`viewer/test/cutsceneeffects.test.ts`): 160 of the 483 cutscenes spawn effects, through 68
+- A span command spawns only with `unk4` 0. An event with `unk4` 1 ends the span. The span commands are 0x05,
+  0x0A, 0x0B, 0x0F, 0x11, 0x21, 0x22, 0x23, 0x2D, 0x2F, 0x32, 0x36, 0x39, 0x48, 0x4C, 0x50, 0x51, 0x53, 0x5B,
+  0x5D and 0x65. With `unk5` 1 or `unk4` 0, command 0x5E spawns.
+- With `unk4` 1, command 0x1A fires a projectile (`particle_fireTrailProjectile`). With any other value it
+  spawns a tracer beam (`beam_spawnTracer`).
+- Command 0x5F spawns by `unk4`. Case 2 is a shot of the actor's character: a segment beam for the Tediz, bone beams
+  for Don Weaso, the submarine and the Berri in the matrix outfit, muzzle effects for the weasel guard. Other
+  characters make nothing.
+- On a world object track, 0x28 and 0x29 spawn rectangle particles and a level model burst. On an object track
+  they call `func_15171BF4` and `effect_removeActorWithLavaBallBurst`. Command 0x2D starts an afterimage of either.
+- Command 0x4C starts an anchor emitter for the Higgins boat and the SHC soldier, and an actor emitter for the
+  others.
+- Command 0x65 spawns by `unk5` (with `unk4` 0), 0x6C by `unk4` (stat pickup, emitter preset, stream, scatter
+  trail, line emitter, blood strip) and 0x1B by `unk6` (with `unk4` 0). The text boxes, screen effects, lights,
+  messages and rumbles are not effects in the world, so the list leaves them out.
+- The stage takes the object of a track as present. The game drops an event whose object it does not find.
+
+The census on US (`viewer/test/cutsceneeffects.test.ts`): 170 of the 483 cutscenes spawn effects, through 84
 functions. The most frequent:
 
 | function | events | scenes | what it makes |
 |---|---|---|---|
 | `particle_throwSplashes` (commands 0x24, 0x3A) | 426 | 60 | splashes of an effect kind (`unk5`: 0 water, 2 poop, 10 prune juice and others) |
-| `particle_fireTrailProjectile` (0x1A) | 329 | 9 | a projectile with a smoke trail |
+| `beam_spawnTracer` (0x1A, `unk4` not 1) | 315 | 8 | a tracer beam |
 | `cutscene_spawnDebrisBurst` (0x5F 14) | 188 | 20 | debris |
 | `blood_sprayFromBone` (0x10) | 177 | 17 | blood spray from a bone |
-| `weapon_spawnImpactBurst` (0x5F 2, 10) | 135 | 10 | an impact burst |
 | `particle_spawnBlast` (0x5F 8) | 104 | 21 | a blast |
+| `particle_attachOwnerEmitter` (0x1F) | 100 | 3 | an emitter on the actor |
+| `weapon_spawnImpactBurst` (0x5F 10) | 87 | 3 | an impact burst on a bone |
 | `particle_spawnDroplets` (0x27) | 75 | 3 | droplets |
-| `particle_newFallingEmitter` (0x0A, 0x0B) | 68 | 15 | falling particles |
 | `particle_spawnModelDroplets` (0x02) | 66 | 8 | droplet models |
+| `particle_newFallingEmitter` (0x0A, 0x0B) | 34 | 15 | falling particles |
 | `particle_startObjDustEmitter` (0x47, 0x65 20) | 19 | 4 | the dust emitter of an actor (the cow's poop in W1 Bull Paddock) |
 
 The anim timed events of the actors spawn effects too (`StageActor.timedEvents`), for example

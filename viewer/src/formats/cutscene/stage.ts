@@ -1000,7 +1000,7 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
     world,
     actors,
     objects,
-    effects: stageEffects(file, timeline),
+    effects: stageEffects(file, timeline, (id) => byId.get(id)?.type),
     letterbox: letterbox.sort((a, b) => a.start - b.start),
     links: [...links].map(([id, rel]) => ({ id, rel })),
     notes,
