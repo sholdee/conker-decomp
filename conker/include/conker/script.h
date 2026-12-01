@@ -984,9 +984,11 @@ enum CutsceneCmd {
     CUTSCENE_CMD_CHAIN = 2,               // plays the cutscene after this one (gNextCutscene) and sets gCutsceneChained (a skip runs on)
     CUTSCENE_CMD_START_WITH_CALLBACK = 3, // as 1, with gCutsceneCallback = a[0] and its argument a[1]
     CUTSCENE_CMD_START_GENERIC = 4,       // as 1, in LEVEL_GENERIC_CUTSCENES
-    CUTSCENE_CMD_CHAIN_GENERIC = 5,       // as 2, in LEVEL_GENERIC_CUTSCENES, but leaves gCutsceneChained alone
 #if VERSION >= VERSION_US
+    CUTSCENE_CMD_CHAIN_GENERIC = 5,       // as 2, in LEVEL_GENERIC_CUTSCENES, but leaves gCutsceneChained alone
     CUTSCENE_CMD_SET_NO_SKIP = 6          // gCutsceneNoSkip = 1: the running cutscene cannot be skipped (not in debug)
+#else
+    CUTSCENE_CMD_CHAIN_GENERIC = 5        // as 2, in LEVEL_GENERIC_CUTSCENES, but leaves gCutsceneChained alone
 #endif
 };
 
