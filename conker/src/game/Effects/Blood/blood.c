@@ -171,7 +171,11 @@ void *blood_spawnDrip(BloodDripDesc *desc, s32 extraSize, u8 fxOwner, s32 fxList
             effect_destroyObject(&drip->header);
             return NULL;
         }
+#if VERSION >= VERSION_US
         if ((owner->ob_matrix_ptr != 0) && ((owner->cullMask & 0xF) != 0xF)) {
+#else
+        if (owner->ob_matrix_ptr != 0) {
+#endif
             math_transformOffset(&drip->desc.offset, &drip->previous, BONE_MATRIX(owner, drip->desc.bone));
         } else {
             drip->desc.flags = flags | BLOOD_DRIP_NO_PREVIOUS;
@@ -551,7 +555,11 @@ void blood_updateStrip(BloodStrip *obj) {
         kill = 1;
     }
     if (strip->active & 1) {
+#if VERSION >= VERSION_US
         if (!kill && strip->owner->ob_matrix_ptr != 0 && (strip->owner->cullMask & 0xF) != 0xF) {
+#else
+        if (!kill && strip->owner->ob_matrix_ptr != 0) {
+#endif
             boneMatrix = BONE_MATRIX(strip->owner, strip->bone);
             strip->timer -= gFrameTicks;
             if (strip->timer < -strip->pause) {
@@ -1281,13 +1289,19 @@ void blood_spawnHitEffects(Actor *actor, u8 doDecalSpray, u8 doGroundDecals, u8 
     scale = (actor->scale_xz + actor->scale_y) * 0.5f;
     sprite_getActorBodyBounds(actor, &position, &unused0, &unused1);
     kind = blood_getProfile(actor);
+#if VERSION >= VERSION_US
     if (kind == BLOOD_PROFILE_NONE) {
         return;
     }
+#endif
     collision_initHitFromObject(&hit, actor);
     if (doBurst != 0) {
         blood_spawnProfileBurst(&position, gBloodModelLists[kind], gBloodBurstScales,
+#if VERSION >= VERSION_US
                       ((fewerPieces != 0) || ((kind == 4) && (actor->character_type != MODEL_UGA_BUGA_BLUE_HEADGEAR)))
+#else
+                      (fewerPieces != 0)
+#endif
                           ? gBloodModelCounts[kind] - 2
                           : gBloodModelCounts[kind],
                       scale, kind, gBloodBurstFloorHitFns[kind], actor, &hit, owner,
@@ -1297,8 +1311,13 @@ void blood_spawnHitEffects(Actor *actor, u8 doDecalSpray, u8 doGroundDecals, u8 
         return;
     }
     if (doDecalSpray != 0) {
+#if VERSION >= VERSION_US
         spray.countBase = 12;
         spray.countRange = 3;
+#else
+        spray.countBase = 22;
+        spray.countRange = 6;
+#endif
         spray.pos = position;
         spray.angles.yawBase = 0;
         spray.angles.yawRange = 255;
@@ -1443,10 +1462,16 @@ void blood_spawnActorImpact(Actor *actor, Vec3f *from, Vec3f *to,
     s32 mode;
 
     if (actor != 0) {
+#if VERSION >= VERSION_US
         if (actor->ob_matrix_ptr == 0 || (actor->cullMask & 0xF) == 0xF ||
             actor->energy <= 0) {
             return;
         }
+#else
+        if (actor->ob_matrix_ptr == 0 || actor->energy <= 0) {
+            return;
+        }
+#endif
         mode = actor->character_type;
         switch (mode) {
             case MODEL_WASP:
@@ -1548,9 +1573,11 @@ void blood_spawnDeathEffects(Actor *actor, u8 owner, s32 list) {
         return;
     }
     kind = blood_getProfile(actor);
+#if VERSION >= VERSION_US
     if (kind == BLOOD_PROFILE_NONE) {
         return;
     }
+#endif
     scale = (actor->scale_xz + actor->scale_y) * 0.5f;
     sprite_getActorBodyBounds(actor, &position, &unused0, &unused1);
     collision_initHitFromObject(&hit, actor);
@@ -1702,9 +1729,11 @@ s32 blood_getBloodPoint(Actor *actor, s32 kind, Vec3f *out) {
     if (bones == NULL) {
         return 0;
     }
+#if VERSION >= VERSION_US
     if ((actor->cullMask & 0xF) == 0xF) {
         return 0;
     }
+#endif
     math_transformOffset(&gBloodProfiles[kind].offset, out, bones + 12);
     return 1;
 }
@@ -1964,14 +1993,17 @@ void blood_spawnBoneHit(Actor *actor, u8 owner, s32 list) {
     CollisionHit hit;
 
     kind = blood_getProfile(actor);
-    if (kind != BLOOD_PROFILE_NONE) {
-        valid = blood_getBloodPoint(actor, kind, &position);
-        blood_startBleeding(actor, kind, 1);
-        if (valid != 0) {
-            collision_initHitFromObject(&hit, actor);
-            blood_spawnBurst(&position, kind, &hit, owner, list);
-            blood_throwChunks(actor, &position, kind, &hit, owner, list);
-        }
+#if VERSION >= VERSION_US
+    if (kind == BLOOD_PROFILE_NONE) {
+        return;
+    }
+#endif
+    valid = blood_getBloodPoint(actor, kind, &position);
+    blood_startBleeding(actor, kind, 1);
+    if (valid != 0) {
+        collision_initHitFromObject(&hit, actor);
+        blood_spawnBurst(&position, kind, &hit, owner, list);
+        blood_throwChunks(actor, &position, kind, &hit, owner, list);
     }
 }
 
@@ -1983,56 +2015,59 @@ void blood_spawnFatalHit(Actor *actor, u8 owner, s32 list) {
     CollisionHit hit;
 
     kind = blood_getProfile(actor);
-    if (kind != BLOOD_PROFILE_NONE) {
-        valid = blood_getBloodPoint(actor, kind, &position);
-        blood_startBleeding(actor, kind, 1);
-        if (valid != 0) {
-            collision_initHitFromObject(&hit, actor);
-            blood_spawnBurst(&position, kind, &hit, owner, list);
-            switch (kind) {
-            case 16:
-                blood_spawnGreggGore(actor, &position, &hit, owner, list);
-                return;
-            case 17:
-                effect_throwDebrisBurst(&position, owner, list);
-                return;
-            case 0:
-            case 7:
-                blood_spawnConkerGore(actor, &position, &hit, owner, list);
-                return;
-            case 3:
-                blood_spawnSoldierAndVillagerGore(actor, &position, 1, &hit, owner, list);
-                return;
-            case 5:
-            case 6:
-                blood_spawnSoldierAndVillagerGore(actor, &position, 0, &hit, owner, list);
-                return;
-            case 15:
-                blood_spawnTedizGore(actor, &position, 0.6f, &hit, owner, list);
-                return;
-            case 2:
-                blood_spawnTedizGore(actor, &position, 1.0f, &hit, owner, list);
-                return;
-            case 4:
-                blood_spawnSplashOnlyGore(actor, &position, &hit, owner, list);
-                return;
-            case 8:
-            case 9:
-                blood_spawnZombieGore(actor, &position, kind == 9, &hit, owner, list);
-                return;
-            case 10:
-            case 11:
-            case 14:
-            case 18:
-            case 19:
-                return;
-            case 1:
-            case 12:
-            case 13:
-            default:
-                blood_spawnDefaultGore(actor, &position, &hit, owner, list);
-                break;
-            }
+#if VERSION >= VERSION_US
+    if (kind == BLOOD_PROFILE_NONE) {
+        return;
+    }
+#endif
+    valid = blood_getBloodPoint(actor, kind, &position);
+    blood_startBleeding(actor, kind, 1);
+    if (valid != 0) {
+        collision_initHitFromObject(&hit, actor);
+        blood_spawnBurst(&position, kind, &hit, owner, list);
+        switch (kind) {
+        case 16:
+            blood_spawnGreggGore(actor, &position, &hit, owner, list);
+            return;
+        case 17:
+            effect_throwDebrisBurst(&position, owner, list);
+            return;
+        case 0:
+        case 7:
+            blood_spawnConkerGore(actor, &position, &hit, owner, list);
+            return;
+        case 3:
+            blood_spawnSoldierAndVillagerGore(actor, &position, 1, &hit, owner, list);
+            return;
+        case 5:
+        case 6:
+            blood_spawnSoldierAndVillagerGore(actor, &position, 0, &hit, owner, list);
+            return;
+        case 15:
+            blood_spawnTedizGore(actor, &position, 0.6f, &hit, owner, list);
+            return;
+        case 2:
+            blood_spawnTedizGore(actor, &position, 1.0f, &hit, owner, list);
+            return;
+        case 4:
+            blood_spawnSplashOnlyGore(actor, &position, &hit, owner, list);
+            return;
+        case 8:
+        case 9:
+            blood_spawnZombieGore(actor, &position, kind == 9, &hit, owner, list);
+            return;
+        case 10:
+        case 11:
+        case 14:
+        case 18:
+        case 19:
+            return;
+        case 1:
+        case 12:
+        case 13:
+        default:
+            blood_spawnDefaultGore(actor, &position, &hit, owner, list);
+            break;
         }
     }
 }

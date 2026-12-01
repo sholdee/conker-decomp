@@ -3,6 +3,7 @@
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/particle.h"
+#include "version.h"
 
 
 
@@ -39,7 +40,11 @@ void particle_spawnFootDust(Actor *actor, u8 foot) {
         particle_emitOnCircle(footPos.x, actor->floorY, footPos.z, radius, 0, 16, 16, 0, 0, radius * 4.0f, 0, 0xFF);
         effect_spawnQuadEffect(-1, footPos.x, (s32)actor->floorY + 2.0f, footPos.z, 11, 19, 0, 0xFF, 0);
         spawn.model = 5;
+#if VERSION >= VERSION_US
         spawn.flags = 0x29E8;
+#else
+        spawn.flags = 0x2BE8;
+#endif
         spawn.variant = 0;
         spawn.zone = NULL;
         spawn.alpha = 0xFF;

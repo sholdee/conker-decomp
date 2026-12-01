@@ -4,6 +4,7 @@
 #include "conker/effect.h"
 #include "conker/particle.h"
 #include "conker/view.h"
+#include "version.h"
 
 
 /* Copies obj's position into pos (using unk180 as the height when set); with a hit buffer, also probes the ground below. */
@@ -50,8 +51,13 @@ void particle_spawnObjEffects(Actor *obj, s32 arg1, s32 arg2) {
 
     if (onGround) {
         angle = camera_global_Cameras[gCurrentView].TrueCameraAngle * 0.7111111283f;
+#if VERSION >= VERSION_US
         effect_spawnQuadEffect(-1, pos.x, pos.y + 6.0f, pos.z,
                       0x19, 0x12, 0, 0xFF, 1);
+#else
+        effect_spawnQuadEffect(-1, pos.x, pos.y + 6.0f, pos.z,
+                      0x19, 0x12, 0, 0xFF, 0);
+#endif
         particle_emitOnRandomCircle(pos.x, pos.y, pos.z,
                       (math_randomFloat() * 50.0f) + 40.0f, angle + 60, angle - 60,
                       (math_random() % 11U) + 30, 5, 0, 0.0f, 0, 0xFF);

@@ -7,6 +7,7 @@
 #include "conker/level.h"
 #include "conker/light.h"
 #include "conker/particle.h"
+#include "version.h"
 
 /* Spawns four emitters sharing one setup; only the packet position and rotation change. */
 void level_setupThroneRoom(void) {
@@ -59,13 +60,19 @@ void level_setupThroneRoom(void) {
     params.alpha0 = 0.3499999940f;
     params.fadeRate = 9.999999975e-07f;
     params.visibility[0] = 0;
+#if VERSION >= VERSION_US
     params.visibility[1] = 0;
     params.visibility[2] = 0;
     params.visibility[3] = 0;
+#endif
     params.scale = 1.0f;
     params.type = 0;
 
+#if VERSION >= VERSION_US
     emitter = flare_spawnGlow(&params, 0x7C, &packet, 0, 32, 0, 0, -1, 255, 1);
+#else
+    emitter = flare_spawnGlow(&params, 0x5C, &packet, 0, 32, 0, 0, -1, 255, 1);
+#endif
     if (emitter != NULL) {
         memcpy(&emitter->params.anim.flicker, &extra, sizeof(extra));
     }
@@ -76,7 +83,11 @@ void level_setupThroneRoom(void) {
     packet.rot.y = 72.0f;
     packet.pos.z = 2337.0f;
     packet.rot.z = 2220.0f;
+#if VERSION >= VERSION_US
     emitter = flare_spawnGlow(&params, 0x7C, &packet, 0, 32, 0, 0, -1, 255, 1);
+#else
+    emitter = flare_spawnGlow(&params, 0x5C, &packet, 0, 32, 0, 0, -1, 255, 1);
+#endif
     if (emitter != NULL) {
         memcpy(&emitter->params.anim.flicker, &extra, sizeof(extra));
     }
@@ -87,7 +98,11 @@ void level_setupThroneRoom(void) {
     packet.rot.z = 926.0f;
     packet.pos.x = -710.0f;
     packet.rot.x = -584.0f;
+#if VERSION >= VERSION_US
     emitter = flare_spawnGlow(&params, 0x7C, &packet, 0, 32, 0, 0, -1, 255, 1);
+#else
+    emitter = flare_spawnGlow(&params, 0x5C, &packet, 0, 32, 0, 0, -1, 255, 1);
+#endif
     if (emitter != NULL) {
         memcpy(&emitter->params.anim.flicker, &extra, sizeof(extra));
     }
@@ -98,7 +113,11 @@ void level_setupThroneRoom(void) {
     packet.rot.y = 47.0f;
     packet.pos.z = -339.0f;
     packet.rot.z = -208.0f;
+#if VERSION >= VERSION_US
     emitter = flare_spawnGlow(&params, 0x7C, &packet, 0, 32, 0, 0, -1, 255, 1);
+#else
+    emitter = flare_spawnGlow(&params, 0x5C, &packet, 0, 32, 0, 0, -1, 255, 1);
+#endif
     if (emitter != NULL) {
         memcpy(&emitter->params.anim.flicker, &extra, sizeof(extra));
     }

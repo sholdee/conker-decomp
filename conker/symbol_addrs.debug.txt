@@ -7262,6 +7262,7 @@ gSavedDirLightAmount = 0x800BD7D8;
 gSavedDirLightAmbientAmount = 0x800BD7DC;
 gDustRegions = 0x800BD7E0;
 gDustRegionsArea = 0x800BD7E4;
+gDaylight = 0x800BD7F0;
 gCameraOffsets = 0x800BD800;
 gObjectLists = 0x800BD870;
 gCachedTextureId = 0x800BDBA8;

@@ -7,6 +7,7 @@
 #include "conker/math.h"
 #include "conker/music.h"
 #include "conker/particle.h"
+#include "conker/script.h"
 #include "conker/sound.h"
 #include "conker/sprite.h"
 #include "conker/texture.h"
@@ -358,7 +359,11 @@ s32 trail_tracePissTrail(PissTrail *trail) {
                     dir[1] = delta.y * invLen;
                     dir[2] = delta.z * invLen;
                 }
+#if VERSION >= VERSION_US
                 collision_castRay(owner, prev->pos.x, prev->pos.y, prev->pos.z, dir[0], dir[1], dir[2], &hit, cur->len, 0, 0, 1, -1, 0, 0);
+#else
+                collision_castRay(owner, prev->pos.x, prev->pos.y, prev->pos.z, dir[0], dir[1], dir[2], &hit, cur->len, 0, 0, 1, -1, 0);
+#endif
                 if (hit.hitType != 0) {
                     trail_spawnPissImpact(trail, &hit, dir);
                     if (hit.hitType >= 2) {
@@ -396,7 +401,7 @@ s32 trail_tracePissTrail(PissTrail *trail) {
                             target->scriptCmd = NULL;
                         } else {
                             ownerIndex = owner - movement_obj;
-                            actor_hitScripted(target, 0xE0036, ((u16)(math_atan2(dir[0], dir[2]) * 10430.37793f) - 0x4000) | 1, ownerIndex);
+                            actor_hitScripted(target, 0xE0000 | HIT_36, ((u16)(math_atan2(dir[0], dir[2]) * 10430.37793f) - 0x4000) | 1, ownerIndex);
                         }
                     }
                     /* the hit ends the trail here */

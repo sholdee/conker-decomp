@@ -12,6 +12,7 @@
 #include "conker/math.h"
 #include "conker/model.h"
 #include "conker/particle.h"
+#include "conker/script.h"
 #include "conker/sound.h"
 #include "conker/view.h"
 #include "conker/weapon.h"
@@ -367,7 +368,11 @@ void particle_runAttackAlongDir(Vec3f *pos, Vec3f *dir, Actor *obj, CollisionTri
     } else {
         angle = 0;
     }
+#if VERSION >= VERSION_US
     actor_runAttackAt(pos->x, pos->y, pos->z, attackId, obj - movement_obj, angle, 0, 0);
+#else
+    actor_runAttackAt(pos->x, pos->y, pos->z, HIT_24, obj - movement_obj, angle, 0, 0);
+#endif
 }
 
 /* Unused outputs of model_decomposeBoneMatrix's matrix decomposition. */
@@ -654,7 +659,7 @@ s32 particle_applyShotHit(Actor *victim, Actor *attacker, Vec3f *from, Vec3f *to
             victim->energy = 0;
             actor_applyHeadShot(victim);
             blood_spawnFatalHit(victim, 0xFF, 1);
-            flags = 0x100020;
+            flags = 0x100000 | HIT_20;
         }
     }
 
@@ -879,8 +884,13 @@ void particle_castGunRay(Actor *obj, u8 slot) {
         delta.y = obj->mv->rayHit.pos.y - pos.y;
         delta.z = obj->mv->rayHit.pos.z - pos.z;
         if (math_vec3Normalize(&delta, &delta, &len, NULL) != 0) {
+#if VERSION >= VERSION_US
             collision_castRay(obj, pos.x, pos.y, pos.z, delta.x, delta.y, delta.z,
                           &obj->mv->rayHit, len * 1.00999999f, 0, 0, 0, -1, 0, 0);
+#else
+            collision_castRay(obj, pos.x, pos.y, pos.z, delta.x, delta.y, delta.z,
+                          &obj->mv->rayHit, len * 1.00999999f, 0, 0, 0, -1, 0);
+#endif
         }
     }
     actor_markRayTargetSniped(obj);

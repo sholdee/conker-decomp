@@ -5,6 +5,7 @@
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/model.h"
+#include "version.h"
 
 /* Builds the command list for actor `index`, dispatching on its id, and terminates it with 0x1000. */
 void bone_buildCommands(GameCommand *commands, s32 index) {
@@ -211,7 +212,11 @@ void bone_collapseMaskedBones(Actor *obj) {
     s32 lastBone;
     MtxF *bones;
 
+#if VERSION >= VERSION_US
     if (obj->ob_matrix_ptr != NULL && obj->hiddenBones != 0) {
+#else
+    if (obj->ob_matrix_ptr != NULL) {
+#endif
         lastBone = actor_getBoneMatrixCount(obj->character_type) - 1;
         bones = obj->ob_matrix_ptr;
         bone = 31;

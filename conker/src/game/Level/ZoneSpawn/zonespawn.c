@@ -27,6 +27,7 @@ u8 gFrameEchoPass;
 #include "conker/trail.h"
 #include "conker/view.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /* Spawn handler of each zone type (TriggerZone.kind >> 2, see enum ZoneType); NULL spawns nothing. */
 static s32 (*gZoneSpawnHandlers[26])(TriggerZone *) = {
@@ -145,9 +146,11 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
     spawn.envMode = 6;
     spawn.type = 3;
     emit.visibility[0] = 0;
+#if VERSION >= VERSION_US
     emit.visibility[1] = 0;
     emit.visibility[2] = 0;
     emit.visibility[3] = 0;
+#endif
     emit.scale = 1.0f;
     emit.offset1 = 0.4099999964f;
     emit.offset0 = 0.200000003f;
@@ -170,7 +173,11 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
         pulse.amplitude = 0.3249999881f;
         pulse.phase = 0.0f;
         pulse.speed = 0.05959999934f;
+#if VERSION >= VERSION_US
         particle = flare_spawnGlow(&emit, 0x70, &spawn, 0, 0x29, 0, 0, -1, 0xFF, 1);
+#else
+        particle = flare_spawnGlow(&emit, 0x50, &spawn, 0, 0x29, 0, 0, -1, 0xFF, 1);
+#endif
         if (particle != NULL) {
             memcpy(&particle->params.anim.pulse, &pulse, sizeof(pulse));
         }
@@ -183,7 +190,11 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
         void *unused; // matching: the dead store of the result steers as1's scheduling
 
         emit.type = gPointGlowEmitterTypes[kind - 1];
+#if VERSION >= VERSION_US
         unused = flare_spawnGlow(&emit, 0x60, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#else
+        unused = flare_spawnGlow(&emit, 0x40, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#endif
         return 1;
     }
     case 9:
@@ -193,7 +204,11 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
         void *unused; // matching: as above
 
         emit.type = gPointGlowEmitterTypes[kind - 5];
+#if VERSION >= VERSION_US
         unused = flare_spawnGlow(&emit, 0x60, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#else
+        unused = flare_spawnGlow(&emit, 0x40, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#endif
         return 1;
     }
     case 5:
@@ -202,7 +217,11 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
         const s32 ids[3] = { 12, 13, 14 };
 
         emit.type = ids[kind - 5];
+#if VERSION >= VERSION_US
         flare_spawnGlow(&emit, 0x60, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#else
+        flare_spawnGlow(&emit, 0x40, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#endif
         return 1;
     }
     case 13:
@@ -225,7 +244,11 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
         orbit.pivot[1] = orbit.object->y;
         orbit.pivot[2] = orbit.object->z;
         emit.type = 0;
+#if VERSION >= VERSION_US
         particle = flare_spawnGlow(&emit, 0x78, &spawn, 0x25, 0, 0, 0, -1, 0xFF, 1);
+#else
+        particle = flare_spawnGlow(&emit, 0x58, &spawn, 0x25, 0, 0, 0, -1, 0xFF, 1);
+#endif
         if (particle != NULL) {
             memcpy(&particle->params.anim.orbit, &orbit, sizeof(orbit));
         }
@@ -234,10 +257,18 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
     case 19:
         emit.type = 0x11;
         spawn.flags &= ~2;
+#if VERSION >= VERSION_US
         flare_spawnGlow(&emit, 0x60, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#else
+        flare_spawnGlow(&emit, 0x40, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#endif
         return 1;
     default:
+#if VERSION >= VERSION_US
         flare_spawnGlow(&emit, 0x60, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#else
+        flare_spawnGlow(&emit, 0x40, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#endif
         break;
     }
     return 1;

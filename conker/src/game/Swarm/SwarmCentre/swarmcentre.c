@@ -159,7 +159,11 @@ void swarm_createSwarm(u8 memberCount, f32 *targetPos, u8 tag, s32 x, s32 y, s32
         r = (math_random() & 0xFFFF) * 50.0f * (1.0f / 65536.0f);
         px = x + r * c;
         pz = z + r * s;
+#if VERSION >= VERSION_US
         py = (math_random() & 0xFF) + y - 78;
+#else
+        py = (math_random() & 0xFF) + y - 128;
+#endif
         template.turnRate = (math_random() & 7) + 7;
         template.frame = 0;
         template.frameStep = 0;

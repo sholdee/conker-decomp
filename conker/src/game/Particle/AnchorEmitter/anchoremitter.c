@@ -7,6 +7,7 @@
 #include "conker/particle.h"
 #include "conker/sound.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* matching: no header declares particle_spawnJitterParticle (groundcluster.c): areaemitter.c was compiled with another view */
 void *particle_spawnJitterParticle(Vec3f *pos, ParticleSize *scale, s16 life, u8 alpha, const Vec3f *velocity, f32 gravity, f32 drag,
@@ -154,18 +155,17 @@ void *particle_startAnchorEmitter(Actor *owner, u8 index, s16 duration, s8 updat
 AnchorEmitter *particle_newAnchorEmitter(Actor *owner, const AnchorEmitterTemplate *tmpl, s16 duration, s8 updateFunc, s8 expireFunc,
                        s8 childKind, u8 messageFunc, s32 extraSize, u8 fxOwner, s32 fxList) {
     FollowerGroupDesc desc;
-    u8 pad[4]; // matching: unused stack slot
+    AnchorEmitter *emitter;
     AnchorEmitterParams params;
     AnchorEmitterParams *dest;
-    AnchorEmitter *emitter;
     s8 hasDuration;
 
     params.accum = 0.0f;
     params.tmpl = *tmpl;
     params.updateFunc = updateFunc;
-    desc.owner = owner;
     params.expireFunc = expireFunc;
     params.messageFunc = messageFunc;
+    desc.owner = owner;
     desc.ownerId = owner->unique_id;
     if (duration == -1) {
         desc.duration = 300;
@@ -190,8 +190,10 @@ AnchorEmitter *particle_newAnchorEmitter(Actor *owner, const AnchorEmitterTempla
             dest->child = NULL;
         }
         effect_acquireAnchorSet(dest->tmpl.anchorSet);
+#if VERSION >= VERSION_US
         sound_addDynamicSound(0x4D, owner->xpos, owner->ypos, owner->zpos, 15000, 2000, 800,
                       particle_followEmitterSound, emitter, (s32)owner, 0, 0);
+#endif
     }
     return emitter;
 }
