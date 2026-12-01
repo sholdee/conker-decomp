@@ -1,5 +1,4 @@
 #include <ultra64.h>
-#include <PR/sched.h>
 #include "structs.h"
 #include "version.h"
 
@@ -817,10 +816,14 @@ void cutscene_advanceTime(s32 scene) {
 void cutscene_freeScene(s32 scene) {
     s32 track;
     SeqFileHeader *hdr;
-    u8 **active;
+    SeqFileEntry *file;
 
-    if (gCutsceneFiles[scene] != NULL) {
-        hdr = gCutsceneFiles[scene][0].data;
+    file = gCutsceneFiles[scene];
+#if VERSION >= VERSION_US
+    if (file != NULL)
+#endif
+    {
+        hdr = file[0].data;
         for (track = 0; track < hdr->numTracks; track++) {
             if (gSeqPathKeyCounts[scene][track] != 0) {
                 heap_free(gSeqTrackPaths[scene][track].keyDistance);
@@ -831,10 +834,9 @@ void cutscene_freeScene(s32 scene) {
         gSeqTrackPaths[scene] = NULL;
         heap_free(gSeqTrackStates[scene]);
         gSeqTrackStates[scene] = NULL;
-        active = gSeqActiveEvents[scene];
         for (track = 0; track < hdr->numTracks; track++) {
-            heap_free(active[track]);
-            active[track] = NULL;
+            heap_free(gSeqActiveEvents[scene][track]);
+            gSeqActiveEvents[scene][track] = NULL;
         }
         heap_free(gSeqPathKeyCounts[scene]);
         heap_free(gSeqChannelKeyCounts[scene]);
