@@ -837,7 +837,11 @@ void func_1514DE44(Actor *obj) {
 }
 
 void effect_attachArmyHelmetOutsideMolehole(Actor *obj) {
+#if VERSION >= VERSION_US
     if (gTaskDoneBits[0x11] & 8) { // low byte of gTaskDoneBits[0x10]
+#else
+    if (gTaskDoneBits[0x11] & 1) { /* the debug build's task bit is 3 lower */
+#endif
         effect_attachArmyHelmet(obj);
     }
 }
@@ -1118,7 +1122,11 @@ void effect_releaseAttachedPointLight(void *handle) {
 struct ToggleTarget {
     /* 0x000 */ u8 pad0[0x10];
     /* 0x010 */ s32 flags;
+#if VERSION >= VERSION_US
     /* 0x014 */ u8 pad14[0xFC];
+#else
+    /* 0x014 */ u8 pad14[0xEC]; /* the debug build's particle is 0x10 shorter before the emitter */
+#endif
     /* 0x110 */ GlowShape emitter;    // for objects spawned by particle_spawnBoneGlow
 };
 

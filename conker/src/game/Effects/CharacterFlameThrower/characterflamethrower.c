@@ -1174,7 +1174,11 @@ f32 flamethrower_getSlowJetSpeed(CharacterFlamethrowerActor *actor) {
 
 /* Returns the "power" tunable (math_debugTunableRange) scaled by 0.01. */
 f32 flamethrower_getPowerTunable(CharacterFlamethrowerActor *actor) {
+#if VERSION >= VERSION_US
     return math_debugTunableRange(10, "power", 1, 500, "../Effects/CharacterFlameThrower/characterflamethrower.c", 2252) * 0.01f;
+#else
+    return math_debugTunableRange(10, "power", 1, 500, "../Effects/CharacterFlameThrower/characterflamethrower.c", 2243) * 0.01f;
+#endif
 }
 
 f32 flamethrower_getFastJetSpeed(CharacterFlamethrowerActor *actor) {

@@ -10,6 +10,7 @@
 #include "conker/sound.h"
 #include "conker/sprite.h"
 #include "attachmodel.h"
+#include "version.h"
 
 /* The marker type's render teardown display list (object type table): reloads the identity modelview. */
 Gfx gPlayerMarkerRenderTeardownDl[] = {
@@ -21,7 +22,11 @@ Gfx gPlayerMarkerRenderTeardownDl[] = {
 PlayerMarker *effect_newPlayerMarker(s32 playerId, s32 owner) {
     PlayerMarker *marker;
 
+#if VERSION >= VERSION_US
     marker = effect_newObject(OBJ_TYPE_PLAYER_MARKER, 0, sizeof(PlayerMarker), 1, owner, 1);
+#else
+    marker = effect_newObject(OBJ_TYPE_PLAYER_MARKER, 0, sizeof(PlayerMarker), 1, owner);
+#endif
     if (marker == NULL) {
         return marker;
     }
@@ -29,14 +34,14 @@ PlayerMarker *effect_newPlayerMarker(s32 playerId, s32 owner) {
     marker->heightOffset = 0.0f;
     marker->state = 0;
     marker->light = NULL;
-    attach_loadModelDl(0xA6);
+    attach_loadModelDl(ATTACH_MODEL_0A6);
     return marker;
 }
 
 /* Finds or creates player `playerId`'s marker and shows it for `duration` frames, `heightOffset` higher. */
 void effect_showPlayerMarker(s32 playerId, s32 duration, f32 heightOffset) {
     PlayerMarker *marker;
-
+#if VERSION >= VERSION_US
     marker = effect_findPlayerMarker(playerId);
     if (marker == NULL) {
         marker = effect_newPlayerMarker(playerId, 0xFF);
@@ -51,6 +56,23 @@ void effect_showPlayerMarker(s32 playerId, s32 duration, f32 heightOffset) {
             marker->header.state = duration;
         }
     }
+#else
+    u8 found = FALSE;
+
+    marker = effect_findPlayerMarker(playerId);
+    if (marker != NULL) {
+        marker->state = 3;
+        marker->header.state = duration;
+        marker->heightOffset = heightOffset;
+        found = TRUE;
+    }
+    if (!found) {
+        marker = effect_newPlayerMarker(playerId, 0xFF);
+        marker->state = 3;
+        marker->header.state = duration;
+        marker->heightOffset = heightOffset;
+    }
+#endif
 }
 
 /*
@@ -163,7 +185,7 @@ Gfx *effect_drawPlayerMarker(Gfx *gfx, PlayerMarker *marker, s16 view) {
                       player->zpos);
         gSPMatrix(gfx++, &marker->mtx[gDrawBufferIndex], G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gSPClearGeometryMode(gfx++, G_ZBUFFER);
-        gSPDisplayList(gfx++, gAttachModelHeaders[166]->dlists); /* attachment model 166, loaded by attach_loadModelDl */
+        gSPDisplayList(gfx++, gAttachModelHeaders[ATTACH_MODEL_0A6]->dlists); /* loaded by attach_loadModelDl */
         gSPSetGeometryMode(gfx++, G_ZBUFFER);
     }
     return gfx;
@@ -181,6 +203,7 @@ void effect_freePlayerMarker(PlayerMarker *arg0) {
     attach_releaseModel(ATTACH_MODEL_0A6);
 }
 
+#if VERSION >= VERSION_US
 /* For the current player: re-arms a finished marker (state 2 -> 0) or ends a timed one (state 3 -> 2). */
 void effect_rearmPlayerMarker(void) {
     PlayerMarker *marker = effect_findPlayerMarker(dc_glbl_CharNum);
@@ -193,31 +216,51 @@ void effect_rearmPlayerMarker(void) {
         }
     }
 }
+#endif
 
 /* Turns the current player's timed marker (state 3) into a normal shown one (state 1). */
 void effect_keepPlayerMarkerShown(void) {
     PlayerMarker *marker = effect_findPlayerMarker(dc_glbl_CharNum);
 
+#if VERSION >= VERSION_US
     if ((marker != NULL) && (marker->state == 3)) {
         marker->state = 1;
     }
+#else
+    if ((marker != NULL) && (marker->state == 2)) {
+        marker->state = 0;
+    }
+#endif
 }
 
 /* Returns player `playerId`'s marker object from either object list, or NULL. */
 PlayerMarker *effect_findPlayerMarker(s32 playerId) {
     s32 list;
     PlayerMarker *marker;
+#if VERSION < VERSION_US
+    PlayerMarker *next;
+#endif
 
     for (list = 0; list < 2; list++) {
+#if VERSION >= VERSION_US
         for (marker = (PlayerMarker *)gObjectLists[list][OBJ_TYPE_PLAYER_MARKER]; marker != NULL; marker = (PlayerMarker *)marker->header.next) {
             if (playerId == marker->playerId) {
                 return marker;
             }
         }
+#else
+        for (marker = (PlayerMarker *)gObjectLists[list][OBJ_TYPE_PLAYER_MARKER]; marker != NULL; marker = next) {
+            next = (PlayerMarker *)marker->header.next;
+            if (playerId == marker->playerId) {
+                return marker;
+            }
+        }
+#endif
     }
     return NULL;
 }
 
+#if VERSION >= VERSION_US
 /*
  * Event handler. `actors` is the event payload: event type 0 (actors[0] is gone) destroys the marker of that
  * player; type 0x2D (actors[0] and actors[1] swap) moves the marker to the other player.
@@ -242,3 +285,4 @@ void effect_playerMarkerMessage(PlayerMarker *marker, Actor **actors, u8 eventTy
         }
     }
 }
+#endif

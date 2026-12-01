@@ -59,7 +59,6 @@ game/Effects/DebrisEffect/debriseffect
 game/Effects/ImpactSplash/impactsplash
 game/Effects/LevelHook12/levelhook12
 game/Effects/ObjectReset/objectreset
-game/Effects/PlayerMarker/playermarker
 game/Effects/Trail/TrailEmitter/trailemitter
 game/Effects/Trail/TrailRing/trailring
 game/Effects/Trail/TrailSpray/trailspray
@@ -337,14 +336,12 @@ game/Debug/TaskMenu/taskmenu:debug_drawTaskMenu
 game/Debug/TaskMenu/taskmenu:func_debug_1503F888
 game/Debug/TaskMenu/taskmenu:func_debug_1503F9E8
 game/Debug/TaskMenu/taskmenu:func_debug_1503FA64
-game/Effects/ActorAttachments/actorattachments:effect_attachArmyHelmetOutsideMolehole
 game/Effects/ActorAttachments/actorattachments:effect_attachBone12GlowAndLight
 game/Effects/ActorAttachments/actorattachments:effect_attachBone1RedLightAndGlow
 game/Effects/ActorAttachments/actorattachments:effect_attachBone6GlowAndBone5Trail
 game/Effects/ActorAttachments/actorattachments:effect_attachNarrowBone6GlowAndBone5Trail
 game/Effects/ActorAttachments/actorattachments:effect_attachRedBoneGlowsAndLight
 game/Effects/ActorAttachments/actorattachments:effect_attachWatcherAndRopeRider
-game/Effects/ActorAttachments/actorattachments:effect_handleGlowToggleMessage
 game/Effects/ActorAttachments/actorattachments:effect_newAttachment
 game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
 game/Effects/ActorExplosion/actorexplosion:effect_spawnActorExplosion
@@ -403,7 +400,6 @@ game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_attackProc
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_burnSwarm
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_emitFlame
-game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_getPowerTunable
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_scatterParticles
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_shapeFlame
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_spawnControllerFlame
@@ -422,9 +418,7 @@ game/Effects/ContactEffects/contacteffects:effect_hitReactBloodSpray
 game/Effects/ContactEffects/contacteffects:effect_hitReactCollapseUnlessRaptor
 game/Effects/ContactEffects/contacteffects:effect_hitReactJointImpact
 game/Effects/ContactEffects/contacteffects:effect_hitReactJointImpactAndDrip
-game/Effects/ContactEffects/contacteffects:effect_hitReactKill
 game/Effects/ContactEffects/contacteffects:effect_hitReactKillPlayerAndRoboSpider
-game/Effects/ContactEffects/contacteffects:effect_setOnFire
 game/Effects/ContactEffects/contacteffects:effect_spawnHitSplash
 game/Effects/DebrisSplash/debrissplash:effect_spawnDeathDebrisSplash
 game/Effects/DebrisThrow/debristhrow:effect_throwDebrisBurst
@@ -488,9 +482,9 @@ game/Effects/OwnerEffect/ownereffect:func_debug_150FCC6C
 game/Effects/ParticleBursts/particlebursts:func_150BD070
 game/Effects/ParticleCallbacks/particlecallbacks:effect_setParticleIdentityMtx
 game/Effects/PipeExplode/pipeexplode:pipeexplode_spawnLandParticle
+game/Effects/PlayerMarker/playermarker:effect_updatePlayerMarker
 game/Effects/ProjectilePuffs/projectilepuffs:effect_spawnProjectile
 game/Effects/ProjectilePuffs/projectilepuffs:effect_updateProjectile
-game/Effects/PulseEffect/pulseeffect:effect_pulseEffectMessage
 game/Effects/PulseEffect/pulseeffect:effect_spawnPulseEffect
 game/Effects/PulseEffect/pulseeffect:effect_updatePulseEffect
 game/Effects/QuadEffect/quadeffect:effect_spawnQuadEffect

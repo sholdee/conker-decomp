@@ -177,7 +177,7 @@ void effect_stopHomingEffect(s32 handle) {
         HomingEffect *effect;
 
         gObjectWalkDepth++;
-        effect = (HomingEffect *)gObjectLists[list][0x27];
+        effect = (HomingEffect *)gObjectLists[list][OBJ_TYPE_27];
         while (effect != NULL) {
             gObjectWalkNext[gObjectWalkDepth] = effect->header.next;
             if (handle == -1 || handle == effect->slot) {
