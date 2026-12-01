@@ -1987,6 +1987,7 @@ void camera_endUpdate(Camera *camera) {
     if (camera->Snap != 0) {
         camera->Snap--;
     }
+#if VERSION >= VERSION_US
     if (camera->AvailableModes & 8) {
         if (camera->boxedInTimer <= 0) {
 #if VERSION == VERSION_EU
@@ -1997,6 +1998,7 @@ void camera_endUpdate(Camera *camera) {
             camera_placeAtObject(camera, camera->CharPtr);
         }
     }
+#endif
 }
 /* Modes that replace the normal follow logic. Returns 1 if one of them ran the whole update. */
 s32 camera_runSpecialModes(Camera *camera) {

@@ -27,6 +27,7 @@ f32 gScriptSpeedups[2];
 #include "conker/script.h"
 #include "conker/sound.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /*
  * Object script interpreter commands.
@@ -2354,19 +2355,25 @@ void script_jumpIfTargetStunned(void) {
 
 /* Calls handler arg0 of gAnimCommandProcs, preserving the current object. */
 void script_callHandler(void) {
+#if VERSION >= VERSION_US
     Actor *savedObj;
     s32 savedIndex;
+#endif
     u8 index;
     void (*handler)(s32);
 
     index = gScriptArg0;
     handler = gAnimCommandProcs[index];
     if (handler != NULL) {
+#if VERSION >= VERSION_US
         savedObj = gCurrentActor;
         savedIndex = dc_glbl_CharNum;
         handler(index);
         gCurrentActor = savedObj;
         dc_glbl_CharNum = savedIndex;
+#else
+        handler(index);
+#endif
     }
 }
 

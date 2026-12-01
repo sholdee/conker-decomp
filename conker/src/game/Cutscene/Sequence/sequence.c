@@ -431,11 +431,15 @@ void cutscene_resetScene(s32 scene) {
     gCutsceneEndTransitionTime = 0;
     gCutsceneKeepCamera = 0;
     gCutsceneSkipped = 0;
+#if VERSION >= VERSION_US
     gCutsceneChainBobScale = 100;
     gCutsceneCashOffset = -1;
+#endif
     cutscene_freeSubtitles();
+#if VERSION >= VERSION_US
     D_8008FD84[0] = 0;
     gCutsceneIgnorePlayed = 0;
+#endif
 }
 
 /* Load cutscene `cutscene` of map `map` into gCutsceneFiles[scene]; returns the file (0 if missing). */
@@ -463,9 +467,11 @@ void cutscene_setPlayed(s32 map, s32 cutscene) {
 
 /* Whether cutscene `cutscene` of map `map` has been played; always true while gCutsceneIgnorePlayed is set. */
 s32 cutscene_isPlayed(s32 map, s32 cutscene) {
+#if VERSION >= VERSION_US
     if (gCutsceneIgnorePlayed != 0) {
         return 1;
     }
+#endif
     if ((gPlayedCutscenes[map] & (1ULL << cutscene)) != 0) {
         return 1;
     }

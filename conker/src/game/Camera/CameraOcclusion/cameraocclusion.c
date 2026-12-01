@@ -294,7 +294,11 @@ void camera_checkOcclusion(Camera *camera) {
 void camera_updateOcclusion(Camera *camera) {
     if ((camera->Mode & ~0x100) && (gPaused == 0) && (gSpawnCutsceneActive == 0)) {
         if (camera->Mode != 0x40) {
+#if VERSION >= VERSION_US
             if ((camera->AvailableModes & 8) && !(camera->AvailableModes & 0x200) && (camera->Snap == 0)) {
+#else
+            if ((camera->AvailableModes & 8) && (camera->Snap == 0)) {
+#endif
                 if (!(camera->SpecialFlags & 0x80) && !(camera->SpecialFlags & 0x40)) {
                     camera_checkOcclusion(camera);
                     return;
@@ -305,7 +309,7 @@ void camera_updateOcclusion(Camera *camera) {
         camera->SHitsOffLastFrame = 2;
 #if VERSION == VERSION_EU
         camera->boxedInTimer = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
-#else
+#elif VERSION == VERSION_US
         camera->boxedInTimer = 60;
 #endif
     }
@@ -673,7 +677,11 @@ void camera_swingIfTooClose(Camera *camera) {
         side = -2.0f;
     }
 
+#if VERSION >= VERSION_US
     if ((camera->Mode != 0x80) && (camera->Mode != 0x40)) {
+#else
+    if (camera->Mode & ~0x80) {
+#endif
         dx = camera->eye.x - camera->target.x;
         dz = camera->eye.z - camera->target.z;
         dist = sqrtf((dx * dx) + (dz * dz));

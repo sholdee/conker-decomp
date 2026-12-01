@@ -288,16 +288,13 @@ game/Camera/CameraOcclusion/cameraocclusion:camera_checkOcclusion
 game/Camera/CameraOcclusion/cameraocclusion:camera_collide
 game/Camera/CameraOcclusion/cameraocclusion:camera_getOcclusionOffset
 game/Camera/CameraOcclusion/cameraocclusion:camera_keepOutsideCircle
-game/Camera/CameraOcclusion/cameraocclusion:camera_swingIfTooClose
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
-game/Camera/CameraOcclusion/cameraocclusion:camera_updateOcclusion
 game/Camera/CameraPoses/cameraposes:camera_updatePoseEye
 game/Camera/CameraViews/cameraviews:camera_placeAt
 game/Camera/CameraViews/cameraviews:camera_resetView
 game/Camera/CameraWobble/camerawobble:camera_createWobble
 game/Camera/CameraWobble/camerawobble:camera_updateWobble
 game/Camera/ViewMatrix/viewmatrix:camera_buildViewMatrix
-game/Camera/camera_camera:camera_endUpdate
 game/Camera/camera_camera:camera_filterButtons
 game/Camera/camera_camera:camera_forceZoneRTrigger
 game/Camera/camera_camera:camera_getTargetHeight
@@ -356,12 +353,10 @@ game/Cutscene/Sequence/sequence:cutscene_canSkip
 game/Cutscene/Sequence/sequence:cutscene_finish
 game/Cutscene/Sequence/sequence:cutscene_freeScene
 game/Cutscene/Sequence/sequence:cutscene_isActorBound
-game/Cutscene/Sequence/sequence:cutscene_isPlayed
 game/Cutscene/Sequence/sequence:cutscene_loadFile
 game/Cutscene/Sequence/sequence:cutscene_loadMicrocodes
 game/Cutscene/Sequence/sequence:cutscene_releasePlayer
 game/Cutscene/Sequence/sequence:cutscene_releaseSubtitle
-game/Cutscene/Sequence/sequence:cutscene_resetScene
 game/Cutscene/Sequence/sequence:cutscene_restoreControl
 game/Cutscene/Sequence/sequence:cutscene_sendGfxTask
 game/Cutscene/Sequence/sequence:cutscene_setPlayed
@@ -1015,7 +1010,6 @@ game/Script/MiscCmd/misccmd:script_miscCommand
 game/Script/MiscCmd/misccmd:script_miscQuery
 game/Script/MusicCmd/musiccmd:script_streamCommand
 game/Script/ObjScript/objscript:script_attachToObject
-game/Script/ObjScript/objscript:script_callHandler
 game/Script/ObjScript/objscript:script_targetUniqueId
 game/Script/ObjScript/objscript:script_testProperty
 game/Script/ObjectCmd/objectcmd:script_worldObjectCommand
