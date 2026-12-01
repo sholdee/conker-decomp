@@ -195,7 +195,6 @@ export const SCRIPT_OPCODE_ENUMS: ScriptOpcodeEnum[] = [
       140: 'ACTOR_CMD_SET_WEAPON_STATUS',
       141: 'ACTOR_CMD_REMOVE_OWNED_DRAWTYPE_5',
       142: 'ACTOR_CMD_SET_FLOOR_Y',
-      143: 'ACTOR_CMD_END',
     },
     byVersion: {
       debug: {
@@ -335,7 +334,6 @@ export const SCRIPT_OPCODE_ENUMS: ScriptOpcodeEnum[] = [
         134: 'ACTOR_CMD_SET_ALERT_COOLDOWN',
         135: 'ACTOR_CMD_SET_FOG',
         136: 'ACTOR_CMD_SET_WEAPON_STATUS',
-        137: 'ACTOR_CMD_END',
       },
       ects: {
         1: 'ACTOR_CMD_CHANGE_TASK_ATTRIB',
@@ -474,7 +472,6 @@ export const SCRIPT_OPCODE_ENUMS: ScriptOpcodeEnum[] = [
         134: 'ACTOR_CMD_SET_ALERT_COOLDOWN',
         135: 'ACTOR_CMD_SET_FOG',
         136: 'ACTOR_CMD_SET_WEAPON_STATUS',
-        137: 'ACTOR_CMD_END',
       },
     },
   },
@@ -584,7 +581,6 @@ export const SCRIPT_OPCODE_ENUMS: ScriptOpcodeEnum[] = [
       241: 'ACTOR_QUERY_IS_CULLED_FOR_ALL',
       242: 'ACTOR_QUERY_F2',
       243: 'ACTOR_QUERY_F3',
-      244: 'ACTOR_QUERY_END',
     },
     byVersion: {
       debug: {
@@ -684,7 +680,6 @@ export const SCRIPT_OPCODE_ENUMS: ScriptOpcodeEnum[] = [
         232: 'ACTOR_QUERY_POS_BEHIND',
         233: 'ACTOR_QUERY_TYPE',
         234: 'ACTOR_QUERY_TEAM_RANK',
-        235: 'ACTOR_QUERY_END',
       },
       ects: {
         139: 'ACTOR_QUERY_INTELWALK',
@@ -783,7 +778,6 @@ export const SCRIPT_OPCODE_ENUMS: ScriptOpcodeEnum[] = [
         232: 'ACTOR_QUERY_POS_BEHIND',
         233: 'ACTOR_QUERY_TYPE',
         234: 'ACTOR_QUERY_TEAM_RANK',
-        235: 'ACTOR_QUERY_END',
       },
     },
   },

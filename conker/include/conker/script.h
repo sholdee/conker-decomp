@@ -709,42 +709,6 @@ typedef struct {
     u8 unk1;
 } Struct_80087410;
 
-extern u8 gStartedFromListSelection;
-extern u8 D_800D2E41;
-extern u8 D_800D2E42;
-extern u8 gAutoSavePending;
-extern u8 gAutoSaveDisabled;
-extern u8 D_800D2E45;
-extern s32 gCurrentTaskId;
-extern u8 *gTaskDoneBits; // 0x1B-byte bit array of per-id flags (saved with the game)
-extern s32 D_800D2E50[4];
-extern u8 gSeenTextBits[9]; // bit array of seen text ids (saved with the game); [8] also holds flags
-extern u8 gSeenTextChanged;
-extern u8 gTaskStates[0xCC]; // one state byte per resource id
-extern u8 gLevelTaskCount;
-extern u16 *gLevelTaskIds;
-extern IdRecordList gTaskWorkingSet;
-extern s32 gLevelTasksDirty;
-extern Struct_80087410 D_80087410;
-void script_loadLevelTasks(s32 unused, s32 reload);
-void *script_getTaskBss(s32 id);
-IdRecord *script_getTask(s32 id, s32 reload);
-IdRecord *script_findTask(s16 id);
-void script_freeTask(IdRecord *node);
-void script_insertTask(IdRecord *node);
-IdRecord *script_loadTask(s16 id);
-IdRecord *script_allocTaskBss(IdRecord *node);
-void script_purgeTasks(s32 unloadAll);
-void script_runTasks(s32 mode);
-s32 script_query(s32 count, s32 cmdWord, s32 arg, ...);
-s32 script_command(s32 count, s32 cmdWord, s32 arg, ...);
-void script_reallocTaskDoneBits(void);
-void script_updateDiveLock(void);
-s32 script_canAutoSave(void);
-void script_autoSave(void);
-s32 func_1509C414(s32 index);
-extern s32 gScriptCmdBuffer[16];
-
 /*
  * The id of a task (a resource of gTaskManifest): its index in gTaskManifest and gTaskStates, its done bit in
  * gTaskDoneBits (TASK_IS_DONE) and the low bits of its command word (0x5000 | id: script_taskCommand,
@@ -968,6 +932,42 @@ enum TaskId {
 
 /* The done bit of task `id` (enum TaskId) in gTaskDoneBits. */
 #define TASK_IS_DONE(id) (gTaskDoneBits[(id) >> 3] & (1 << ((id) & 7)))
+
+extern u8 gStartedFromListSelection;
+extern u8 D_800D2E41;
+extern u8 D_800D2E42;
+extern u8 gAutoSavePending;
+extern u8 gAutoSaveDisabled;
+extern u8 D_800D2E45;
+extern s32 gCurrentTaskId;
+extern u8 *gTaskDoneBits; // 0x1B-byte bit array of per-id flags (saved with the game)
+extern s32 D_800D2E50[4];
+extern u8 gSeenTextBits[9]; // bit array of seen text ids (saved with the game); [8] also holds flags
+extern u8 gSeenTextChanged;
+extern u8 gTaskStates[0xCC]; // one state byte per resource id
+extern u8 gLevelTaskCount;
+extern u16 *gLevelTaskIds;
+extern IdRecordList gTaskWorkingSet;
+extern s32 gLevelTasksDirty;
+extern Struct_80087410 D_80087410;
+void script_loadLevelTasks(s32 unused, s32 reload);
+void *script_getTaskBss(s32 id);
+IdRecord *script_getTask(s32 id, s32 reload);
+IdRecord *script_findTask(s16 id);
+void script_freeTask(IdRecord *node);
+void script_insertTask(IdRecord *node);
+IdRecord *script_loadTask(s16 id);
+IdRecord *script_allocTaskBss(IdRecord *node);
+void script_purgeTasks(s32 unloadAll);
+void script_runTasks(s32 mode);
+s32 script_query(s32 count, s32 cmdWord, s32 arg, ...);
+s32 script_command(s32 count, s32 cmdWord, s32 arg, ...);
+void script_reallocTaskDoneBits(void);
+void script_updateDiveLock(void);
+s32 script_canAutoSave(void);
+void script_autoSave(void);
+s32 func_1509C414(s32 index);
+extern s32 gScriptCmdBuffer[16];
 
 /* game/Script/CutsceneCmd/cutscenecmd.c */
 s32 script_cutsceneCommand(s32 cutscene, s32 opcode, ScriptCmd *cmd);
