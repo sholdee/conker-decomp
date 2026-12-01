@@ -180,5 +180,89 @@ class Splits(unittest.TestCase):
         self.assertFails("adds game/A2/a2", objs=objs, debug_list=BASE_LIST + ["game/A2/a2"])
 
 
+VERSION_H = """#define VERSION_ECTS  1
+#define VERSION_DEBUG 2
+#define VERSION_US    3
+#define VERSION_EU    4
+"""
+# a C file of one object: f_listed and f_other are both in it; the debug list names f_listed only
+BODY_C = """\
+#include "version.h"
+
+#if VERSION >= VERSION_US
+int f_listed(int a) {
+#else
+int f_listed(int a, int b) {
+#endif
+    int x = a;
+    {BODY}
+    return x;
+}
+
+int f_other(int a) {
+#if VERSION >= VERSION_US
+    a++;
+#endif
+    return a;
+}
+"""
+
+
+class Bodies(unittest.TestCase):
+    """listcheck.py --bodies: a listed function's C body has no #if that tells its version from US."""
+
+    def bodies(self, body, listed=("game/X/x:f_listed",)):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "include").mkdir()
+            (root / "include" / "version.h").write_text(VERSION_H)
+            (root / "src" / "game" / "X").mkdir(parents=True)
+            (root / "src" / "game" / "X" / "x.c").write_text(BODY_C.replace("{BODY}", body))
+            (root / "unmatched.debug.txt").write_text("# debug\n" + "".join(l + "\n" for l in listed))
+            (root / "unmatched.eu.txt").write_text("# eu\n")
+            return listcheck.listed_bodies(root)
+
+    def test_clean_body_and_head_conditional(self):
+        # the #if around the definition's head is not in the body; f_other is not listed
+        self.assertEqual(self.bodies("x += 1;"), [])
+
+    def test_us_only_statement(self):
+        bad = self.bodies("#if VERSION >= VERSION_US\n    x += 1;\n#endif")
+        self.assertEqual(len(bad), 1)
+        self.assertIn("debug: game/X/x:f_listed: src/game/X/x.c:", bad[0])
+        self.assertIn("#if VERSION >= VERSION_US", bad[0])
+
+    def test_debug_only_branch(self):
+        self.assertEqual(len(self.bodies("#if VERSION == VERSION_DEBUG\n    x = 0;\n#endif")), 1)
+        self.assertEqual(len(self.bodies("#if VERSION <= VERSION_DEBUG\n    x = 0;\n#else\n    x = 1;\n#endif")), 1)
+
+    def test_elif_that_tells_debug_from_us(self):
+        # the #if is EU only, but its #elif gives debug another branch than US
+        body = "#if VERSION == VERSION_EU\n    x = 2;\n#elif VERSION == VERSION_DEBUG\n    x = 1;\n#endif"
+        self.assertEqual(len(self.bodies(body)), 1)
+
+    def test_eu_difference_passes(self):
+        # debug and US both skip it: a US/EU difference that the EU build checks
+        self.assertEqual(self.bodies("#if VERSION == VERSION_EU\n    x = 2;\n#else\n    x = 3;\n#endif"), [])
+
+    def test_nested_and_other_conditionals(self):
+        body = ("#ifdef SOMETHING\n#if VERSION >= VERSION_US\n    x = 1;\n#endif\n#endif\n"
+                "#if 0\n    x = 5;\n#endif")
+        self.assertEqual(len(self.bodies(body)), 1)
+
+    def test_commented_directive_is_not_read(self):
+        self.assertEqual(self.bodies("/*\n#if VERSION >= VERSION_US\n#endif\n*/"), [])
+
+    def test_only_listed_functions_are_read(self):
+        # f_other's #if counts once f_other is listed
+        bad = self.bodies("x += 1;", listed=("game/X/x:f_listed", "game/X/x:f_other"))
+        self.assertEqual(len(bad), 1)
+        self.assertIn("game/X/x:f_other:", bad[0])
+
+    def test_whole_object_line_is_not_read(self):
+        # an OBJECT line takes the whole object from the ROM: the check is about function lines
+        self.assertEqual(self.bodies("#if VERSION >= VERSION_US\n    x += 1;\n#endif", listed=("game/X/x",)), [])
+
+
 if __name__ == "__main__":
     unittest.main()

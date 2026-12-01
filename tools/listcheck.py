@@ -2,6 +2,7 @@
 """listcheck.py — the ratchet of the other versions: shared code never goes back to asm.
 
     listcheck.py BASE_CODE_DIR CODE_DIR
+    listcheck.py --bodies CODE_DIR
 
 BASE_CODE_DIR is conker/ of the base branch (CI: the trusted checkout), CODE_DIR is conker/ of the change.
 For each other version v (a conker/conker.<v>.yaml with a conker/unmatched.<v>.txt), it reads both trees'
@@ -28,6 +29,14 @@ once (YAML keeps the last of two equal keys). A c entry may become hasm (or back
 yaml makes the same change. The yamls are read line by line in the strict forms that they use: any other
 line in a segment list fails (it could mean something else to splat's YAML loader). There is no limit to raise: shared code that has to go
 back to asm needs the maintainer (CONTRIBUTING.md, "Versions").
+
+--bodies checks one tree: a function that conker/unmatched.<v>.txt lists (OBJECT:FUNCTION) is that ROM's asm
+in v's build, so no #if inside its C body may tell v from US. Such a branch is v's code that no build
+compiles or checks; the function's v form goes into C when its line is removed, with the #if that its
+bytes prove. A version conditional inside the body fails when v and US take different branches of it
+(`#if VERSION >= VERSION_US`, `#if VERSION == VERSION_DEBUG`); one that v and US read alike (`#if VERSION
+== VERSION_EU`, a US/EU difference that the EU build checks) passes. A conditional around the whole
+definition is not inside the body. The check reads the C files and include/version.h, without a build.
 
 Plain Python with no third-party module: CI runs it from the base branch, outside the toolchain image.
 """
@@ -360,7 +369,89 @@ def outside(ranges, cover):
     return out
 
 
+DIRECTIVE = re.compile(r"^[ \t]*#[ \t]*(if|ifdef|ifndef|elif|else|endif)\b(.*)$")
+
+
+def body_version_ifs(text, ver, values, where=""):
+    """[(function, line, directive)] for the C text: each version conditional that starts inside a function's
+    body and that VERSION_<ver> and VERSION_US read differently (they take different branches). Every
+    definition that either version compiles is read."""
+    import devicecheck  # noqa: E402  (next to this script, plain Python)
+    plain = unmatched.blank_comments(text)
+    lines = plain.split("\n")
+    defs = {}
+    for v in (values[f"VERSION_{ver.upper()}"], values["VERSION_US"]):
+        for name, st, en, _act, brace in unmatched.functions_in(text, v, values):
+            defs[brace] = (name, en)
+    out = []
+    for brace, (name, en) in sorted(defs.items()):
+        first, last = plain.count("\n", 0, brace), plain.count("\n", 0, en)   # 0-based lines of { and }
+        # per conditional opened in the body: None (not a version test), or [its line, its directive, the
+        # branch that each version takes (-1: none yet), the branch number]
+        stack = []
+        k = first
+        while k <= last:
+            j = k
+            while lines[j].rstrip().endswith("\\") and j < last:
+                j += 1
+            m = DIRECTIVE.match(" ".join(l.rstrip().rstrip("\\") for l in lines[k:j + 1]))
+            k, at = j + 1, k + 1
+            if not m:
+                continue
+            word, rest = m.group(1), m.group(2)
+            versioned = word in ("if", "elif") and devicecheck.VERSION_TEST.match(word + rest)
+            if word in ("if", "ifdef", "ifndef"):
+                if not versioned:
+                    stack.append(None)
+                    continue
+                take = [0 if devicecheck.version_test(word + rest, word, v, values, f"{where}:{at}") else -1
+                        for v in (values[f"VERSION_{ver.upper()}"], values["VERSION_US"])]
+                stack.append([at, f"#{word}{rest}".strip(), take, 0])
+            elif word in ("elif", "else") and stack and stack[-1]:
+                c = stack[-1]
+                c[3] += 1
+                for i, v in enumerate((values[f"VERSION_{ver.upper()}"], values["VERSION_US"])):
+                    if c[2][i] < 0 and (not versioned or
+                                        devicecheck.version_test(word + rest, word, v, values, f"{where}:{at}")):
+                        c[2][i] = c[3]
+            elif word == "endif" and stack:
+                c = stack.pop()
+                if c and c[2][0] != c[2][1] and (name, c[0], c[1]) not in out:
+                    out.append((name, c[0], c[1]))   # once: two definitions (a head under #if) share a body
+    return out
+
+
+def listed_bodies(code_dir):
+    """['<v>: OBJECT:FUNCTION: line N: #if ...'] for every listed function of every version's list whose C body
+    has a version conditional that the version and US read differently (see the module docstring)."""
+    import devicecheck  # noqa: E402
+    values = devicecheck.version_values(code_dir)
+    bad = []
+    for lp in sorted(code_dir.glob("unmatched.*.txt")):
+        ver = lp.name.split(".")[1]
+        if f"VERSION_{ver.upper()}" not in values:
+            bad.append(f"{ver}: include/version.h has no VERSION_{ver.upper()}")
+            continue
+        _, funcs, _ = unmatched.parse(read(lp), lp.name)
+        for obj, fs in sorted(funcs.items()):
+            src = code_dir / "src" / f"{obj}.c"
+            if not fs or not src.is_file():
+                continue
+            hits = body_version_ifs(src.read_text(encoding="latin-1"), ver, values, f"src/{obj}.c")
+            for name, line, directive in hits:
+                if name in fs:
+                    bad.append(f"{ver}: {obj}:{name}: src/{obj}.c:{line}: {directive}")
+    return bad
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--bodies":
+        bad = listed_bodies(Path(sys.argv[2]))
+        if bad:
+            print("\n".join(bad))
+            sys.exit(f"FAIL: {len(bad)} version conditionals in the bodies of listed functions (listcheck.py --bodies)")
+        print("listcheck.py --bodies: no listed function has a version conditional that its version reads unlike US")
+        return
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     base, head = Path(sys.argv[1]), Path(sys.argv[2])
