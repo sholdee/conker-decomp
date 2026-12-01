@@ -6292,6 +6292,7 @@ D_8008FD80 = 0x80068D7C;
 D_8008FD84 = 0x80068D80;
 gPlayerCount = 0x80068D88;
 gHumanCount = 0x80068D8C;
+gHumansRemaining = 0x80068D90;
 gMenuLoadStep = 0x80068DA0;
 gCurrentSaveSlot = 0x80068DA4;
 gMatchFlags = 0x80068DB8;

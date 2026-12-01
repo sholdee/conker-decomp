@@ -415,16 +415,24 @@ void actor_finishDeath(s32 slot) {
         actor->underwaterTime = 0;
 
         if (gIsMultiplayer != 0) {
+#if VERSION >= VERSION_US
             if (gMatchResult == 0) {
                 actor_respawn(actor);
                 return;
             }
             actor->mv->death_State = 10;
+#else
+            actor_respawn(actor);
+#endif
             return;
         }
 
         gRespawnPending = 1;
+#if VERSION >= VERSION_US
         if (!(gTaskDoneBits[0x19] & 4) && gCurrentSaveSlot >= 0) {
+#else
+        if (!(gSeenTextBits[8] & 0x10) && gCurrentSaveSlot >= 0) {
+#endif
             game_requestLevelChange(1, LEVEL_WFRONTEND_HELL, 0, 0, 0);
             return;
         }
@@ -433,8 +441,10 @@ void actor_finishDeath(s32 slot) {
     }
 
     if (gIsMultiplayer == 0) {
+#if VERSION >= VERSION_US
         gAutoSavePending = 1;
         script_autoSave();
+#endif
         gRespawnPending = 1;
         player_setStat(slot, 5, gDefaultHealth);
         player_setStat(slot, 2, gDefaultLives);
