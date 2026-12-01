@@ -1,39 +1,5 @@
 #include <ultra64.h>
 
-/* A volume that steps from current toward intended by rate per frame (music_stepVolume). */
-struct VolumeRamp {
-    u16 current;
-    u16 intended;
-    u16 rate;
-};
-
-/* One music sequence instance, from the pool tuneArray.
- * original: struct tune (rom_debug_struct.c); all field names but eventTypes, eventMasks, channelVolumes
- * and VolumeRamp.rate are Rare's. */
-struct MusicTrack {
-    /* 0x00 */ s32 player;            /* index into gChannelTunes, -1 while not on a channel */
-    /* 0x04 */ s32 seq_number;        /* sequence id; -1 marks a free pool entry (original: "seq number") */
-    /* 0x08 */ s32 *eventTypes;       /* how each of the 16 event bits behaves (music_readMarkers) */
-    /* 0x0C */ u16 *eventMasks;       /* event bits raised by a marker on each marker channel */
-    /* 0x10 */ struct MusicTrack *syncTune;  /* track whose markers the sync masks refer to */
-    /* 0x14 */ u8 syncTogether;
-    /* 0x15 */ u8 internallyPaused;   /* 0 playing, 1 paused while silent, 2 paused on request */
-    /* 0x18 */ s32 startSync;         /* marker bits to wait for before replacing the old track */
-    /* 0x1C */ s32 volumeSlideSync;   /* marker bits to wait for before stepping the ramps */
-    /* 0x20 */ s32 jumpSync;          /* marker bits to wait for before the pending jump */
-    /* 0x24 */ s32 jumpPoint;         /* marker + 1 to jump to, 0 for none */
-    /* 0x28 */ s32 jumpVolume;
-    /* 0x2C */ s32 fullVolume;
-    /* 0x30 */ s32 currentVolume;     /* volume last sent to the channel */
-    /* 0x34 */ s32 tuneStatus;        /* private state word of the sequence's update callback */
-    /* 0x38 */ s32 tuneOffChannels;   /* muted MIDI channels */
-    /* 0x3C */ u8 channelVolumes[16];
-    /* 0x4C */ struct VolumeRamp vol0;       /* fade */
-    /* 0x52 */ struct VolumeRamp vol1;       /* crossfade */
-    /* 0x58 */ struct VolumeRamp vol2;       /* duck */
-    /* 0x60 */ struct MusicTrack *waitingTune; /* queued to take over this track's channel */
-}; /* size 0x64 */
-
 /*
  * This file's .bss. It is defined before the subsystem headers: IDO places a variable that an
  * extern declared earlier (conker/music.h) after the others. The order also rotates with the number of
@@ -48,7 +14,7 @@ static u8 gMarkerBits[3];
 s32 gMusicEventLevels[3][16];                   /* per-channel music event level */
 static u8 gMusicEventToggles[3][16];             /* per-event toggle */
 u8 gLastMarkerChannel;
-static struct MusicTrack tuneArray[12];  /* track pool */
+struct MusicTrack tuneArray[12];  /* track pool */
 OSMesgQueue gMarkerQueues[3];
 OSMesg gMarkerQueueBufs[3][8];                 /* message buffers of the gMarkerQueues queues */
 u8 gMusicPaused;
