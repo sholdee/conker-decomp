@@ -445,7 +445,6 @@ game/Particle/HitImpact/hitimpact:particle_intersectAimPlane
 game/Particle/HitImpact/hitimpact:particle_runAttackAtMidpoint
 game/Particle/HitImpact/hitimpact:particle_runAttackPairAt
 game/Particle/HitImpact/hitimpact:particle_spawnBoneSegmentParticle
-game/Particle/HitImpact/hitimpact:particle_updatePointSmoke
 game/Particle/ModelParticle/modelparticle:particle_buildOwnerMatrix
 game/Particle/ModelParticle/modelparticle:particle_buildUniformMatrix
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
@@ -453,7 +452,6 @@ game/Particle/ModelParticle/modelparticle:particle_freeModelParticleLights
 game/Particle/ModelParticle/modelparticle:particle_loadModel
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
 game/Particle/ModelParticle/modelparticle:particle_updateModelParticle
-game/Particle/MoveHitBurst/movehitburst:particle_spawnMoveHitBurst
 game/Particle/QuadParticle/quadparticle:particle_broadcastToQuadParticles
 game/Particle/QuadParticle/quadparticle:particle_broadcastToQuadSprites
 game/Particle/QuadParticle/quadparticle:particle_freeQuadParticleLights
