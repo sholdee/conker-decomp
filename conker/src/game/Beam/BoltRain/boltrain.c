@@ -128,6 +128,7 @@ void beam_updateBoltRain(BoltRainObj *obj) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Message handler: on 0x38 while the region is idle, restarts the rain for 300 frames (EU 250) with its sound. */
 void beam_boltRainMessage(BoltRainObj *obj, s32 data, u8 msg) {
     BoltRainState *state = &obj->state;
@@ -144,6 +145,7 @@ void beam_boltRainMessage(BoltRainObj *obj, s32 data, u8 msg) {
                       sound_stopWhenSilentCallback, state->region, 0, 8, 0);
     }
 }
+#endif
 
 /* While the timer runs, chains lightning between random points on two different edges of the quad. */
 void beam_updateBoltArc(BoltArcObj *obj) {

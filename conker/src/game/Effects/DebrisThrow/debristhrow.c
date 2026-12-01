@@ -3,6 +3,7 @@
 #include "conker/effect.h"
 #include "conker/particle.h"
 #include "conker/sound.h"
+#include "version.h"
 
 void effect_levelUpdateSoundCooldowns(s32 unused) {
     sound_updateCooldowns();
@@ -33,6 +34,8 @@ void effect_throwDebrisBurst(Vec3f *origin, u8 owner, s32 list) {
     particle_spawnDebrisBurst(&debris, variantIds, variantScales, 1, 0.0f, 1, owner, list);
 }
 
+#if VERSION >= VERSION_US
 s32 effect_nullSoundCallback(SoundRecord *record, s32 *active, u32 *volume, s32 *pan, s32 *cents, s32 *mix, u16 *sound) {
     return 0;
 }
+#endif

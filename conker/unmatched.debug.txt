@@ -71,7 +71,6 @@ game/Game/UpdateStub/updatestub
 game/Hud/CodeFlags/codeflags
 game/Level/GroundParticles/groundparticles
 game/Level/LevelSetupBankEntrance/levelsetupbankentrance
-game/Model/ObjParts/objparts
 game/Particle/FootDust/footdust
 game/Particle/SmallDebris/smalldebris
 game/Particle/StyleParticle/styleparticle
@@ -219,8 +218,6 @@ game/Attach/Attachment/attachment:attach_setOffset
 game/Attach/Attachment/attachment:attach_soundCallback
 game/Attach/Attachment/attachment:attach_undoOwnerEffects
 game/Attach/Attachment/attachment:attach_updateAll
-game/Attach/Attachment/attachment:func_15033F0C
-game/Attach/Attachment/attachment:func_15033F70
 game/Audio/LevelMusic/levelmusic:music_initLevelViewState
 game/Audio/LevelMusic/levelmusic:music_startLevelMusic
 game/Audio/Mp3Decoder/mp3decoder:mp3_initTables
@@ -237,7 +234,6 @@ game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Beam/BoltChain/boltchain:beam_newBolt
 game/Beam/BoltChain/boltchain:beam_spawnBoneBolt
 game/Beam/BoltChain/boltchain:beam_spawnBoundsBolt
-game/Beam/BoltRain/boltrain:beam_boltRainMessage
 game/Beam/BoltRain/boltrain:beam_findBoltArcEffect
 game/Beam/BoltRain/boltrain:beam_updateBoltRain
 game/Beam/BoltRain/boltrain:beam_updateSparkRegion
@@ -351,13 +347,8 @@ game/Effects/ActorAttachments/actorattachments:effect_attachWatcherAndRopeRider
 game/Effects/ActorAttachments/actorattachments:effect_handleGlowToggleMessage
 game/Effects/ActorAttachments/actorattachments:effect_newAttachment
 game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
-game/Effects/ActorExplosion/actorexplosion:effect_buildReaganCommands
-game/Effects/ActorExplosion/actorexplosion:effect_levelUpdateRandomSounds
-game/Effects/ActorExplosion/actorexplosion:effect_pulseReaganBone62
 game/Effects/ActorExplosion/actorexplosion:effect_spawnActorExplosion
-game/Effects/ActorExplosion/actorexplosion:effect_spawnImpactBurstNearBone
 game/Effects/ActorTasks/actortasks:effect_watcherFallIntoDeepWater
-game/Effects/AmbientPulse/ambientpulse:light_levelHookRockSolid
 game/Effects/AreaSpray/areaspray:effect_spawnActorBeam
 game/Effects/AttachedBurst/attachedburst:effect_spawnAttachedBursts
 game/Effects/AttachedBurst/attachedburst:effect_updateAttachedBurst
@@ -399,7 +390,6 @@ game/Effects/BoneFollower/bonefollower:effect_newFollowerGroup
 game/Effects/BoneFollower/bonefollower:effect_spawnBoneFollower
 game/Effects/BoneFollower/bonefollower:effect_updateBoneFollower
 game/Effects/BoneFollower/bonefollower:effect_updateFollowerGroup
-game/Effects/BoneGroundFx/bonegroundfx:effect_levelHookBrontoCavern
 game/Effects/BonePointFx/bonepointfx:effect_fireBonePointProjectile
 game/Effects/BonePointFx/bonepointfx:effect_spawnActorRumble
 game/Effects/BonePointFx/bonepointfx:effect_spawnBonePointBeam
@@ -410,7 +400,6 @@ game/Effects/BounceRecords/bouncerecords:effect_randomizeBounceRecordSpeeds
 game/Effects/BurnDamage/burndamage:effect_updateBurnDamage
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_attackProc1
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_attackProc2
-game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_buildJetLineQuad
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_burnSwarm
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_emitFlame
@@ -435,12 +424,9 @@ game/Effects/ContactEffects/contacteffects:effect_hitReactJointImpact
 game/Effects/ContactEffects/contacteffects:effect_hitReactJointImpactAndDrip
 game/Effects/ContactEffects/contacteffects:effect_hitReactKill
 game/Effects/ContactEffects/contacteffects:effect_hitReactKillPlayerAndRoboSpider
-game/Effects/ContactEffects/contacteffects:effect_hitReactLava
-game/Effects/ContactEffects/contacteffects:effect_hitReactRumble
 game/Effects/ContactEffects/contacteffects:effect_setOnFire
 game/Effects/ContactEffects/contacteffects:effect_spawnHitSplash
 game/Effects/DebrisSplash/debrissplash:effect_spawnDeathDebrisSplash
-game/Effects/DebrisThrow/debristhrow:effect_nullSoundCallback
 game/Effects/DebrisThrow/debristhrow:effect_throwDebrisBurst
 game/Effects/DelayedBurst/delayedburst:effect_spawnDelayedBurst
 game/Effects/DelayedBurst/delayedburst:effect_spawnScreenCash
@@ -473,7 +459,6 @@ game/Effects/HoltenRope/holtenrope:rope_layHalfCircle
 game/Effects/HoltenRope/holtenrope:rope_layHalfEllipse
 game/Effects/HoltenRope/holtenrope:rope_swingHalfEllipse
 game/Effects/HomingEffect/homingeffect:effect_newHomingEffect
-game/Effects/HomingEffect/homingeffect:effect_startFollowingHoming
 game/Effects/HomingEffect/homingeffect:effect_startHomingOnActor
 game/Effects/HomingEffect/homingeffect:effect_startHomingToPoint
 game/Effects/HomingEffect/homingeffect:effect_startHomingWithSound
@@ -499,7 +484,6 @@ game/Effects/MaterialScroll/materialscroll:effect_spawnSlotBoneBeam
 game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
 game/Effects/ModelEffect/modeleffect:effect_newModelEffect
 game/Effects/ObjectList/objectlist:effect_drawObjectGroup
-game/Effects/OwnerEffect/ownereffect:effect_updateOwnerEffect
 game/Effects/OwnerEffect/ownereffect:func_debug_150FCC6C
 game/Effects/ParticleBursts/particlebursts:func_150BD070
 game/Effects/ParticleCallbacks/particlecallbacks:effect_setParticleIdentityMtx
@@ -533,15 +517,11 @@ game/Effects/Sight/effects_sight:sight_spawnSidePanel
 game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/Sight/effects_sight:sight_startPlayerEffects
 game/Effects/SplashBurst/splashburst:effect_spawnScorchExplosion
-game/Effects/StageEffect/stageeffect:effect_spawnCutsceneBoneBeam
-game/Effects/StageEffect/stageeffect:effect_spawnGunMuzzleEffects
 game/Effects/StatCounter/statcounter:effect_showStatCounter
 game/Effects/StatCounter/statcounter:effect_spawnStatPickup
 game/Effects/StatCounter/statcounter:effect_updateStatCounter
 game/Effects/StatCounter/statcounter:func_151BEEE0
-game/Effects/StatCounter/statcounter:hud_counterMessage
 game/Effects/SwayObject/swayobject:effect_levelHookW3HauntedHouse
-game/Effects/SwayObject/swayobject:effect_setZonesDisabledForTransport
 game/Effects/SwingingLamp/swinginglamp:light_drawLampLitModel
 game/Effects/TimedEffect/timedeffect:effect_newTimedEffect
 game/Effects/TintedObject/tintedobject:effect_updateRideableActor
@@ -704,7 +684,6 @@ game/Math/MathUtil/mathutil:math_gfxLoadTextureFrame
 game/Math/MathUtil/mathutil:math_projectToScreen
 game/Math/MathUtil/mathutil:math_transformOffset
 game/Model/ModelLoad/modelload:model_freeTextures
-game/Model/ModelLoad/modelload:model_getAnimGroupLeader
 game/Model/ModelLoad/modelload:model_load
 game/Model/ModelLoad/modelload:model_loadAnimTable
 game/Model/ModelLoad/modelload:model_loadDef
@@ -956,7 +935,6 @@ game/Shadow/BlobShadow/blobshadow:shadow_updateBlob
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_drawRealTime
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_initLevelSettings
-game/Shadow/RealTimeShadow/realtimeshadow:shadow_renderSilhouette
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/ScreenSprite/screensprite:sprite_newScreenSprite
 game/Sprite/ScreenSprite/screensprite:sprite_overlapsScreenSprite

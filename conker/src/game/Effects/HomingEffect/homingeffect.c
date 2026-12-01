@@ -107,6 +107,7 @@ s32 effect_startHomingOnActor(s32 x, s32 y, s32 z, Actor *targetObj, s32 arg4, f
     return 0;
 }
 
+#if VERSION >= VERSION_US
 /* Starts an effect at `to` that follows the f32[3] at `follow` for `lifetime` frames. */
 void effect_startFollowingHoming(f32 *origin, s32 *to, f32 *follow, s16 lifetime) {
     s32 x;
@@ -118,6 +119,7 @@ void effect_startFollowingHoming(f32 *origin, s32 *to, f32 *follow, s16 lifetime
     z = to[2];
     effect_newHomingEffect(x, y, z, x, y, z, 0x1A, 10.0f, NULL, origin[0], origin[1], origin[2], follow, lifetime);
 }
+#endif
 
 /* Sound callback of the effect started by effect_startHomingWithSound. */
 s32 effect_homingSoundCallback(s32 arg0, s32 arg1, void **arg2, s32 arg3) {
