@@ -32,17 +32,28 @@ const u8 gCharacterTypeGroupConker[] = {
 const u8 gCharacterTypeGroupTediz[] = {
     MODEL_TEDIZ, MODEL_TEDIZ_AMMUNITION_BELT, MODEL_TEDIZ_VARIANT_1, MODEL_TEDIZ_VARIANT_3, MODEL_TEDIZ_DOCTOR,
 };
+#if VERSION < VERSION_US
+const u8 D_debug_80076A00[] = { MODEL_BUGA_THE_KNUT, 0x68 };
+#endif
 const u8 gCharacterTypeGroupFireImp[] = { MODEL_FIRE_IMP, MODEL_EXTINGUISHED_FIRE_IMP };
 const u8 gCharacterTypeGroupBat[] = { MODEL_BAT_BROWN, MODEL_CONKER_BAT, MODEL_ENEMY_BAT };
 const u8 gCharacterTypeGroupRockman[] = { MODEL_ROCKMAN, MODEL_ROCKMAN_BOW_TIE };
 const u8 gCharacterTypeGroupRaptor[] = { MODEL_RAPTOR, MODEL_RAPTOR_RED };
 const u8 gCharacterTypeGroupWasp[] = { MODEL_WASP, MODEL_WASP_WAYNE, MODEL_LARGE_WASP, MODEL_THIN_WASP };
-/* Row lengths (12 bytes in the ROM: the unit's literals start at the next 16-byte line). */
+/* Row lengths (12 bytes in the US ROM: the unit's literals start at the next 16-byte line). */
+#if VERSION >= VERSION_US
 const u8 gCharacterTypeGroupLengths[12] = { 21, 5, 2, 3, 2, 2, 4 };
+#else
+const u8 gCharacterTypeGroupLengths[8] = { 21, 5, 2, 2, 3, 2, 2, 4 };
+#endif
 
 /* This file's .data: the rows above, one pointer each. */
-static const u8 *gCharacterTypeGroups[7] = {
-    gCharacterTypeGroupConker, gCharacterTypeGroupTediz, gCharacterTypeGroupFireImp, gCharacterTypeGroupBat, gCharacterTypeGroupRockman, gCharacterTypeGroupRaptor, gCharacterTypeGroupWasp,
+static const u8 *gCharacterTypeGroups[] = {
+    gCharacterTypeGroupConker, gCharacterTypeGroupTediz,
+#if VERSION < VERSION_US
+    D_debug_80076A00,
+#endif
+    gCharacterTypeGroupFireImp, gCharacterTypeGroupBat, gCharacterTypeGroupRockman, gCharacterTypeGroupRaptor, gCharacterTypeGroupWasp,
 };
 
 /* Looks obj->id up in the 7 rows (8 in debug) of gCharacterTypeGroups (row lengths in gCharacterTypeGroupLengths) and returns

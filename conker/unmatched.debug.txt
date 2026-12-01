@@ -359,7 +359,6 @@ game/Particle/SprayObjects/sprayobjects:.data
 game/Particle/SpriteParticle/spriteparticle:.data
 game/Particle/TwoSidedEmitter/twosidedemitter:.data
 game/Player/FlyControl/flycontrol:.data
-game/Player/SpawnPoint/spawnpoint:.data
 game/Prop/PropUpdates/propupdates:.data
 game/Prop/Scenery/scenery:.data
 game/Prop/WaveChain/wavechain:.data

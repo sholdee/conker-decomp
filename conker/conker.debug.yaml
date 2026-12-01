@@ -1249,7 +1249,8 @@ segments:
       - [0x232E00, .rodata, game/Collision/HitSphere/hitsphere]
       - [0x233CB0, .rodata, game/Collision/RayCast/raycast]
       - [0x233D00, .rodata, game/Collision/Spawn/spawn]
-      - [0x233EA0, .rodata, game/Collision/PartSets/partsets]  # also holds: game/Player/SpawnPoint/spawnpoint
+      - [0x233EA0, .rodata, game/Collision/PartSets/partsets]
+      - [0x2349E0, .rodata, game/Player/SpawnPoint/spawnpoint]
       - [0x234A30, .rodata, game/Player/PlayerStats/playerstats]
       - [0x234A80, .rodata, game/Path/PathGraph/pathgraph]
       - [0x234AA0, .rodata, game/Mp/Race/race]
