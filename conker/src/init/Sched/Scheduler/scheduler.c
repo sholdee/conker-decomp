@@ -41,7 +41,6 @@ static s8 gSchedAudioTimerSet = 0;
 #define SCHED_MESG_AUDIO_TIMER 3 /* delay before starting the pending audio task */
 #define SCHED_MESG_CONT_READ   6 /* timer set in game/Cont/PadRead/padread.c: start a controller read */
 
-#if VERSION >= VERSION_US /* debug has no scheduler thread (sched_init is US-only too) */
 /* Scheduler thread: dispatches VI retrace, RSP/RDP completion and timer messages. */
 void sched_threadMain(void *arg) {
     OSMesg msg;
@@ -159,7 +158,6 @@ void sched_threadMain(void *arg) {
         }
     }
 }
-#endif
 
 /* Advances the graphics task state machine (gSchedGfxState) on a retrace while no audio task runs. */
 void sched_updateGfxTask(void) {

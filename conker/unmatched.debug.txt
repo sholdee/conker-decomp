@@ -10,13 +10,11 @@ debug_15008BA0
 debug_15008D90
 debug_15015F40
 debug_15016E40
-debug_150171A0
 debug_1501C2D0
 debug_1503FD20
 debug_1503FD50
 debug_15041140
 debug_1508DC90
-debug_1508E220
 debug_150A6CD0
 debug_150BA7E0
 debug_150BDF40
@@ -34,7 +32,6 @@ game/Actor/MountControl/mountcontrol
 game/Attach/FlashingLight/flashinglight
 game/Audio/Mp3Player/mp3player
 game/Audio/Mp3Voice/mp3voice
-game/Boot/GameMain/gamemain
 game/Camera/AimCamera/aimcamera
 game/Camera/CameraCommands/cameracommands
 game/Camera/CameraMessages/cameramessages
@@ -1238,10 +1235,11 @@ init/Audio/Tune/tune:music_updateSeq88
 init/Boot/BootMain/bootmain:boot_entry
 init/Boot/BootMain/bootmain:boot_idleThread
 init/Boot/HardwareCheck/hardwarecheck:func_1000390C
-init/Boot/HardwareCheck/hardwarecheck:func_debug_1000381C
+init/Sched/SchedInit/schedinit:sched_init
 init/Sched/Scheduler/scheduler:sched_finishGfxTask
 init/Sched/Scheduler/scheduler:sched_startGfxTask
 init/Sched/Scheduler/scheduler:sched_swapOrWait
+init/Sched/Scheduler/scheduler:sched_threadMain
 libultra/audio/n_drvrNew:alN_PVoiceNew
 libultra/audio/n_env:_pullSubFrame
 libultra/audio/n_event:n_alEvtqFlushType
@@ -1286,6 +1284,7 @@ game/Beam/Tracer/tracer:.data
 game/Beam/WavyBeam/wavybeam:.data
 game/Bone/BoneChain/bonechain:.data
 game/Bone/BoneCommands/bonecommands:.data
+game/Boot/GameMain/gamemain:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Camera/CameraPoses/cameraposes:.data
 game/Camera/CameraWobble/camerawobble:.data

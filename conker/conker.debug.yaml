@@ -309,8 +309,7 @@ segments:
       - [0x23F40, c, game/Player/StatsInit/statsinit]
       - [0x240F0, asm, debug_15016E40]  # only DEBUG has this code
       - [0x24330, c, game/Player/LinkGroups/linkgroups]
-      - [0x24450, asm, debug_150171A0]  # only DEBUG has this code
-      - [0x24590, c, init/Sched/SchedInit/schedinit]
+      - [0x24450, c, init/Sched/SchedInit/schedinit]
       - [0x245E0, c, game/Player/HudBlockInit/hudblockinit]
       - [0x24750, c, game/Zone/ZoneBounds/zonebounds]
       - [0x25380, hasm, game/Zone/CodeTree/codetree_debug]
@@ -401,8 +400,7 @@ segments:
       - [0x9AF40, asm, debug_1508DC90]  # only DEBUG has this code
       - [0x9B130, c, game/Mp/LinkGroupOps/linkgroupops]
       - [0x9B3F0, c, game/Math/RotateAroundY/rotatearoundy]
-      - [0x9B4D0, asm, debug_1508E220]  # only DEBUG has this code
-      - [0x9BC80, c, init/Sched/Scheduler/scheduler]
+      - [0x9B4D0, c, init/Sched/Scheduler/scheduler]
       - [0x9BFC0, c, game/Hud/PlayerOverlay/playeroverlay]
       - [0xA15F0, c, game/Sprite/PointGroup/pointgroup]
       - [0xA1BD0, c, game/Sprite/SpriteDraw/spritedraw]
