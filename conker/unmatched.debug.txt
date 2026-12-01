@@ -610,17 +610,11 @@ game/Model/ModelLoad/modelload:model_loadDef
 game/Model/ModelLoad/modelload:model_saveTexCoords
 game/Model/Reflection/reflection:model_drawAttachmentReflections
 game/Model/Reflection/reflection:model_queueReflection
-game/Mp/MpGame/mpgame:mp_aimBot
 game/Mp/MpGame/mpgame:mp_checkLineOfSight
-game/Mp/MpGame/mpgame:mp_getItemAttachSet
-game/Mp/MpGame/mpgame:mp_loadGame
 game/Mp/MpGame/mpgame:mp_pickOpponentByPath
-game/Mp/MpGame/mpgame:mp_sendPlayerCommand61
 game/Mp/MpGame/mpgame:mp_takeOverPlayer
 game/Mp/MpGame/mpgame:mp_update
-game/Mp/MpGame/mpgame:mp_updateBotAttack
 game/Mp/MpGame/mpgame:mp_updatePickups
-game/Mp/MpGame/mpgame:mp_updateTargetList
 game/Mp/Race/race:mp_advanceRacer
 game/Mp/Race/race:mp_crossFinishLine
 game/Mp/Race/race:mp_endRace
@@ -795,7 +789,6 @@ game/Swarm/SwarmActor/swarmactor:swarm_updatePercher
 game/Swarm/SwarmCentre/swarmcentre:swarm_createSwarm
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateMember
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
-game/Text/AmountText/amounttext:text_spawnAmount
 game/Text/ContextText/contexttext:text_openContextText
 game/Text/FontDraw/fontdraw:text_drawString
 game/Text/TextQueue/textqueue:text_drawQueue

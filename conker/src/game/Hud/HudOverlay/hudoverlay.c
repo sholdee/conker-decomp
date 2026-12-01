@@ -854,7 +854,7 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
     s32 start;
     static s8 gPauseHudDelay = 0;
 
-    show = (gTaskDoneBits[0x19] & 4) || (gCurrentSaveSlot < 0);
+    show = TASK_IS_DONE(TASK_CA) || (gCurrentSaveSlot < 0);
     if (gIsMultiplayer && !gPaused && !gPauseRequested) {
         if (!save_isFreeForAll() || gMenuState->selection == 1) {
             gfx = hud_drawTeamScores(gfx, 0, 0xFF);

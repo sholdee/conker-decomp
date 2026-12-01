@@ -62,25 +62,25 @@ s32 mp_loadGame(void) {
     }
     // matching: identical separate case bodies, as in the original jump table
     switch (id) {
-    case 0xB9:
+    case TASK_B9:
         gMpGame = resource;
         break;
-    case 0xB8:
+    case TASK_B8:
         gMpGame = resource;
         break;
-    case 0xBB:
+    case TASK_BB:
         gMpGame = resource;
         break;
-    case 0xBA:
+    case TASK_BA:
         gMpGame = resource;
         break;
-    case 0xB7:
+    case TASK_B7:
         gMpGame = resource;
         break;
-    case 0xBD:
+    case TASK_BD:
         gMpGame = resource;
         break;
-    case 0xBE:
+    case TASK_BE:
         gMpGame = resource;
         break;
     default:
@@ -237,7 +237,11 @@ s32 mp_updateTargetList(void) {
             if (layers[cur] != layers[i]) {
                 dist += 500;
             }
+#if VERSION >= VERSION_US
             if ((0x10000 << i) & myMask) {
+#else
+            if ((1 << i) & myMask) {
+#endif
                 if (dist > 3000 && other->attach_char != 0) {
                     dist = -1;
                 }
@@ -245,11 +249,11 @@ s32 mp_updateTargetList(void) {
                 if (i >= gHumanCount) {
                     dist *= 2;
                 }
-                if (gMpGame->gameType != 0xB8 && (kinds[i] == 2 || kinds[i] == 3)) {
+                if (gMpGame->gameType != TASK_B8 && (kinds[i] == 2 || kinds[i] == 3)) {
                     dist = -1;
                 }
             }
-            if (gMpGame->gameType == 0xB7) {
+            if (gMpGame->gameType == TASK_B7) {
                 if (dist == -1) {
                     dist = rawDist;
                 }
@@ -359,7 +363,7 @@ s32 mp_update(void) {
         if ((activeMask & bit) || isNew) {
             obj = &movement_obj[i];
             team = teams[i];
-            if (team != 0 && gMpGame->gameType == 0xB9) {
+            if (team != 0 && gMpGame->gameType == TASK_B9) {
                 obj->family = 1;
             }
             old = attackTimers[i];
@@ -408,7 +412,7 @@ s32 mp_update(void) {
                             teamScores[other]++;
                         }
                     }
-                    if (gMpGame->gameType != 0xB9) {
+                    if (gMpGame->gameType != TASK_B9) {
                         gMpGame->itemOverride[i] = 0;
                         mp_releaseSlot(i, 1);
                     }
@@ -418,7 +422,7 @@ s32 mp_update(void) {
                 deathHandled[i] = 0;
             }
             flag = 1;
-            if (arr31C[i] != 0 && gMpGame->gameType != 0xB8) {
+            if (arr31C[i] != 0 && gMpGame->gameType != TASK_B8) {
                 reset = 0;
                 if (arr19C[i] != 1 && aimTimes[i] < 30) {
                     type = obj->intelwalk;
@@ -476,7 +480,7 @@ s32 mp_update(void) {
                     }
                 }
             }
-            if (flag && gMpGame->gameType != 0xB8) {
+            if (flag && gMpGame->gameType != TASK_B8) {
                 attackTimers[i] = -gBotAttackDelays[gBotDifficulty];
             }
             flags = obj->unk22C & 0x200;
@@ -503,7 +507,7 @@ s32 mp_update(void) {
     if (gMpGame->zoneExitNode != NULL) {
         mp_assignZoneNodes();
     }
-    if (gMpGame->gameType == 0xB9) {
+    if (gMpGame->gameType == TASK_B9) {
         half = (s32)(VIEWS[0].right - VIEWS[0].left) >> 1;
         text_setColor(0xFF, 0xFF, 0xFF, 0xFF);
         for (j = 0; j <= gScreenLayout; j++) {
@@ -1216,7 +1220,7 @@ s32 mp_aimBot(s32 player, s32 target, s32 fire, s32 aimAtPoint, s32 sideOffset, 
         }
         dx = 0.0f;
         dz = 0.0f;
-        if (gMpGame->gameType == 0xB9 || gBotDifficulty >= 3) {
+        if (gMpGame->gameType == TASK_B9 || gBotDifficulty >= 3) {
             switch (obj->mv->rt_context_b) {
                 case 0x18:
                 case 0x41:
@@ -1226,10 +1230,15 @@ s32 mp_aimBot(s32 player, s32 target, s32 fire, s32 aimAtPoint, s32 sideOffset, 
                 case 0x3F:
                     V = 0.02476780117f;
                     break;
+#if VERSION >= VERSION_US
                 case 0x1B:
                     V = 0.01600000076f;
                     break;
                 case 0x16:
+#else
+                case 0x1B:
+                case 0x16:
+#endif
                     V = 0.03200000152f;
                     break;
                 default:
@@ -1435,7 +1444,7 @@ s32 mp_aimBot(s32 player, s32 target, s32 fire, s32 aimAtPoint, s32 sideOffset, 
 
 /*
  * Copies player's target to its state (mv->targetIndex). Once its attackTimer passes the limit for
- * this level and distance it is reset, with mp_sendPlayerCommand(player, 0x61, 0x2000) if the target
+ * this level and distance it is reset, with mp_sendPlayerCommand(player, ACTOR_CMD_PRESS_BUTTONS, 0x2000) if the target
  * is in sight; while the timer is 0, aimMiss is set at random
  * (1 when the bot misses this round, with a chance of about 99 - gBotAimAccuracy[gBotDifficulty] percent).
  */
@@ -1474,8 +1483,12 @@ s32 mp_updateBotAttack(s32 player) {
     limit = ((s16 *)gBotAttackTimeLimits)[gBotDifficulty * 3 + range]; // matching: the [level][range] form computes the address differently
     if (limit < *(s32 *)(timers + off)) {
         *(s32 *)(timers + off) = 0;
+#if VERSION >= VERSION_US
         if (*(s32 *)((s8 *)gMpGame->sightBits + off) & (0x10000 << *target)) {
-            mp_sendPlayerCommand(player, 0x61, 0x2000);
+#else
+        if (*(s32 *)((s8 *)gMpGame->sightBits + off) & (1 << *target)) {
+#endif
+            mp_sendPlayerCommand(player, ACTOR_CMD_PRESS_BUTTONS, 0x2000);
         }
     }
     if (*(s32 *)(timers + off) == 0) {
@@ -1615,7 +1628,7 @@ s32 mp_updatePickups(void) {
     count = base->numPlayers;
     for (; i < count; i++) {
         kind = base->gameType;
-        if (kind == 0xB9 && movement_obj[i].team != 0) {
+        if (kind == TASK_B9 && movement_obj[i].team != 0) {
             continue;
         }
         prev = movement_obj[i].mv->context_b & 0x7F;
@@ -1634,7 +1647,7 @@ s32 mp_updatePickups(void) {
         } else if (cur == 0x457) {
             cur = 0;
         }
-        if (kind == 0xB8) {
+        if (kind == TASK_B8) {
             prev = movement_obj[i].mv->tankFlags & ~0x20;
         }
         if (cur != prev) {
@@ -1653,7 +1666,7 @@ s32 mp_updatePickups(void) {
                 mp_sendPlayerCommand(i, 0x4B, setId);
             }
 
-            if (gMpGame->gameType == 0xB8) {
+            if (gMpGame->gameType == TASK_B8) {
                 if (prev == 0x80) {
                     actor_fadeFogPulse(&movement_obj[i]);
                     movement_obj[i].imune = 0;
@@ -1689,7 +1702,7 @@ s32 mp_updatePickups(void) {
             }
         }
         base = gMpGame;
-        if (gPickupCheckPlayer == i && base->gameType != 0xB8) {
+        if (gPickupCheckPlayer == i && base->gameType != TASK_B8) {
             setId = mp_getItemAttachSet(cur);
             found = 0;
             numAttached = attach_getAll(&movement_obj[i], attached);
@@ -1834,11 +1847,11 @@ s32 mp_updatePickups(void) {
                     gMpGame->unk5C[j] = 1;
                 }
                 kind = gMpGame->gameType;
-                if (kind == 0xB9) {
+                if (kind == TASK_B9) {
                     movement_obj[j].mv->itemRemaining = 600;
                 }
                 kind = gMpGame->gameType;
-                if (kind == 0xB8) {
+                if (kind == TASK_B8) {
                     if (items[i] == (pp = movement_obj[j].mv->tankFlags)) { // matching: the u16 temporary
                         if (items[i] == 1) {
 #if VERSION == VERSION_EU
@@ -1906,7 +1919,7 @@ s32 mp_getItemRange(s32 type) {
 
 /* Returns the attachment set id for item `type`, or -1; bit 0x1000 is a flag on it. */
 s32 mp_getItemAttachSet(s32 type) {
-    if (gMpGame->gameType != 0xB8) {
+    if (gMpGame->gameType != TASK_B8) {
         switch (type) {
         case 0x14:
             return PART_SET_KNIFE;
@@ -2059,6 +2072,13 @@ void mp_sendPlayerCommand14(s32 player, s32 param) {
 
 /* mp_sendPlayerCommand(player, 0x61, param). */
 void mp_sendPlayerCommand61(s32 player, s32 param) {
+#if VERSION >= VERSION_US
     s32 temp = movement_obj[player].listpos;
     script_command(1, temp | 0x2000, ACTOR_CMD_PRESS_BUTTONS, param);
+#else
+    s32 cmd[4];
+
+    cmd[2] = param;
+    script_actorCommand(player, ACTOR_CMD_PRESS_BUTTONS, (ScriptCmd *)cmd);
+#endif
 }
