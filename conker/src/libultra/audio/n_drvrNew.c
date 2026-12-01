@@ -1,4 +1,5 @@
 #include "n_synthInternals.h"
+#include "version.h"
 
 /* The coefficients of a second-order low-pass (arg3: the three feed-forward ones, arg4[1..2]: the feedback
  * ones) for output rate arg0 and cutoff arg1; the damping term is 1.414 / arg2. */
@@ -260,4 +261,7 @@ void alN_PVoiceNew(N_PVoice *mv, ALDMANew dmaNew, ALHeap *hp) {
     mv->unkA0 = 0;
     mv->unkCC = alHeapDBAlloc(0, 0, hp, 1, 8);
     mv->unkC8 = 0;
+#if VERSION == VERSION_DEBUG
+    mv->unk94 = 0;
+#endif
 }

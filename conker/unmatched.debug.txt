@@ -1230,7 +1230,6 @@ init/Sched/Scheduler/scheduler:sched_finishGfxTask
 init/Sched/Scheduler/scheduler:sched_startGfxTask
 init/Sched/Scheduler/scheduler:sched_swapOrWait
 init/Sched/Scheduler/scheduler:sched_threadMain
-libultra/audio/n_drvrNew:alN_PVoiceNew
 libultra/audio/n_env:_pullSubFrame
 libultra/audio/n_event:n_alEvtqFlushType
 libultra/audio/n_seqplayer:audio_loadChannelProgram
@@ -1238,7 +1237,6 @@ libultra/audio/n_seqplayer:audio_loadInstrument
 libultra/audio/n_sndplayer:_n_handleEvent
 libultra/audio/n_sndplayer:_removeEvents
 libultra/audio/n_sndplayer:audio_setSoundGroupVolume
-libultra/audio/n_synallocvoice:n_alSynAllocVoice
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 debugger/Debugger/CrashScreen/crashscreen:.data

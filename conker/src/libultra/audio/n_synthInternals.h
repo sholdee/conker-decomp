@@ -101,7 +101,8 @@ typedef struct N_PVoice_s {
     s32            em_motion;
     s32            offset;
     /* RARE CUSTOM */
-    /* 0x94 */ u8             pad94[0x5];
+    /* 0x94 */ s32            unk94; /* cleared by debug's alN_PVoiceNew */
+    /* 0x98 */ u8             pad98[0x1];
     /* 0x99 */ s8             unk99;
     /* 0x9A */ u8             pad9A[0x6];
     /* 0xA0 */ s16            unkA0;

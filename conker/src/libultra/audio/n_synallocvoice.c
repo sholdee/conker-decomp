@@ -1,4 +1,5 @@
 #include <os_internal.h>
+#include "version.h"
 #include <ultraerror.h>
 #include "n_synthInternals.h"
 
@@ -67,7 +68,9 @@ s32 n_alSynAllocVoice(N_ALVoice *voice, ALVoiceConfig *vc) {
             if (to->next) to->next->prev = ln;
             to->next = ln;
 
+#if VERSION >= VERSION_US
             pvoice->dc_table = 0;
+#endif
         }
     }
     return (pvoice != 0);
