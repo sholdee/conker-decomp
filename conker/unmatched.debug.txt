@@ -681,7 +681,6 @@ game/Effects/StatCounter/statcounter:func_151BEEE0
 game/Effects/StatCounter/statcounter:hud_counterMessage
 game/Effects/SwayObject/swayobject:effect_levelHookW3HauntedHouse
 game/Effects/SwayObject/swayobject:effect_setZonesDisabledForTransport
-game/Effects/SwayObject/swayobject:effect_updateSway
 game/Effects/SwingingLamp/swinginglamp:light_drawLampLitModel
 game/Effects/SwingingLamp/swinginglamp:light_spawnSwingingLamps
 game/Effects/TimedEffect/timedeffect:effect_newTimedEffect
