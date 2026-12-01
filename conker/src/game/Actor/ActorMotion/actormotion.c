@@ -2992,6 +2992,7 @@ void actor_pushOut(Actor *actor, Actor *other, f32 nx, f32 ny, f32 nz, f32 distS
         otherWeight |= 2;
     }
     if (otherWeight >= actorWeight) {
+        // Keep these in the block: declared at the top of the function, they change the code.
         f32 dist;
         f32 invDist;
 

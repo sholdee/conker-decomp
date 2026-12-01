@@ -365,7 +365,9 @@ void beam_aimedMessage(AimedBeam *beam, BeamMsg *msg, u8 type) {
                 link->target = msg->swap.actorA;
                 link->targetId = msg->swap.idA;
             }
-        // matching: the label ends a block, so IDO emits the else path's own branch to the epilogue. Tried: a local declared in the swap branch, and the other branch's locals moved into it; each changes the code. Also tried: else if, a return in the inner if, a return after the chain.
+        // matching: the label ends a block, so IDO emits the else path's own branch to the epilogue.
+        // Tried: an actor local in the swap branch; it changes the code. Also tried: else if, a
+        // return in the inner if, a return after the chain.
         swapped:;
         }
     } else if (type == 0x43) {
@@ -949,7 +951,8 @@ void beam_followParticleMessage(AttachedSpriteParticle *particle, ActorMsg *msg,
                 link->actor = msg->swap.actorA;
                 link->actorId = msg->swap.idA;
             }
-        // matching: the label ends a block, so IDO emits the else path's own branch to the epilogue. Tried: a local declared in the swap branch, and the other branch's locals moved into it; each changes the code.
+        // matching: the label ends a block, so IDO emits the else path's own branch to the epilogue.
+        // Tried: msgActor moved into its branch; it changes the code.
         swapped:;
         }
     } else if (type == 0 || type == 0x43) {

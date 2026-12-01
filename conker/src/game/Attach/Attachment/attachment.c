@@ -2256,7 +2256,8 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
     }
     if (ownerAnim != NULL) {
         anim = att->anim;
-        // matching: an if-block here makes IDO keep animId in s0; only the gotos match
+        // matching: an if-block here makes IDO keep animId in s0, so the gotos stay. (An empty
+        // `if (animId != curAnimId || ...) {} else {...}` matches too, but it is a device as well.)
         if (animId != curAnimId) {
             goto copy_frame;
         }

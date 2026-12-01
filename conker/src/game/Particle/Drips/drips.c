@@ -437,7 +437,6 @@ void particle_retryDripEmitter(DripRetryTask *task) {
 }
 
 /* Message handler of the emitter: 0xD starts its timer, 0xC / 0xE / 0x50 / 0x4E destroy it. */
-/* Message handler of the emitter: 0xD starts its timer, 0xC / 0xE / 0x50 / 0x4E destroy it. */
 void particle_onDripEmitterMsg(DripEmitter *emitter, ActorRef *ref, u8 msg) {
     if (msg == 0xD) {
         // matching: each test is its own if so IDO reloads ref for the second one (|| loads it once)
