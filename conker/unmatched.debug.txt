@@ -71,9 +71,6 @@ game/Game/UpdateStub/updatestub
 game/Hud/CodeFlags/codeflags
 game/Level/GroundParticles/groundparticles
 game/Level/LevelSetupBankEntrance/levelsetupbankentrance
-game/Level/LevelSetupHorrorIntro/levelsetuphorrorintro
-game/Level/LevelSetupLab/levelsetuplab
-game/Level/LevelSetupW3HauntedHouse/levelsetupw3hauntedhouse
 game/Model/ObjParts/objparts
 game/Particle/FootDust/footdust
 game/Particle/SmallDebris/smalldebris
@@ -711,7 +708,6 @@ game/Level/LevelSetupBarnInside/levelsetupbarninside:func_debug_1500EA10
 game/Level/LevelSetupDinoArena/levelsetupdinoarena:level_initBounceRecords
 game/Level/LevelSetupFrontEnd/levelsetupfrontend:level_setupFrontEnd
 game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
-game/Level/LevelSetupReset/levelsetupreset:level_setup01
 game/Level/LevelSetupThroneRoom/levelsetupthroneroom:level_setupThroneRoom
 game/Level/SpawnTable/spawntable:level_loadSpawnTable
 game/Level/ZoneSpawn/zonespawn:level_spawnAreaParticlesZone
@@ -905,7 +901,6 @@ game/Prop/Scenery/scenery:prop_moveToHeightAndBob
 game/Prop/Scenery/scenery:prop_onPieceFloorHit
 game/Prop/Scenery/scenery:prop_scatterPieces
 game/Prop/Scenery/scenery:prop_updateSinkingPlatform
-game/Prop/TextureAnim/textureanim:prop_animateTexture
 game/Prop/WaveChain/wavechain:prop_updateWaveChains
 game/Rope/SwingRope/swingrope:func_debug_151AFDCC
 game/Rope/SwingRope/swingrope:func_debug_151B1388

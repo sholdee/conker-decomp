@@ -157,7 +157,11 @@ void level_setup01(void) {
         descriptor.extent.z = 900.0f - descriptor.origin.z;
         trail_createSprayEmitter(&descriptor, 1);
     }
+#if VERSION >= VERSION_US
     sound_addDynamicSound(1567, (level == LEVEL_THE_WINDMILL) ? 52 : 7, 0, 0, 12000, 1000, 400, sound_stopWhenSilentCallback, 0, 0, 72, 0);
+#else
+    sound_addDynamicSound(1567, (level == LEVEL_THE_WINDMILL) ? 52 : 7, 0, 0, 12000, 1000, 400, sound_stopWhenSilentCallback, 0, 0, 64, 0);
+#endif
 }
 
 void level_setupBeeCavern(void) {
