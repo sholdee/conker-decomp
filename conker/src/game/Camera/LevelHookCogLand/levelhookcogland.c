@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include "conker/camera.h"
 #include "conker/script.h"
+#include "version.h"
 
 
 
