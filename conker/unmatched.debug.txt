@@ -226,7 +226,6 @@ game/Camera/camera_camera:camera_updateDeepWater
 game/Camera/camera_camera:camera_updateFirstPersonAim
 game/Camera/camera_camera:camera_updateFocus
 game/Camera/camera_camera:camera_updateFollow
-game/Camera/camera_camera:camera_updatePitch
 game/Camera/camera_camera:camera_updateStatus
 game/Camera/camera_camera:func_debug_1512DC14
 game/Collision/ActorWalls/actorwalls:collision_resolveActorWalls
