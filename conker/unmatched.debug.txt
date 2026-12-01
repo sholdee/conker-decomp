@@ -55,11 +55,6 @@ debugger/Debugger/CrashScreen/crashscreen:debugger_drawMainMenu
 debugger/Debugger/CrashScreen/crashscreen:debugger_drawRegisters
 debugger/Debugger/CrashScreen/crashscreen:func_debug_16000DB0
 debugger/Debugger/CrashScreen/crashscreen:func_debug_16002554
-debugger/Debugger/DebuggerCont/debuggercont:func_debug_16004D68
-debugger/Debugger/DebuggerCont/debuggercont:func_debug_160050FC
-debugger/Debugger/DebuggerCont/debuggercont:func_debug_160052B0
-debugger/Debugger/DebuggerCont/debuggercont:func_debug_16005538
-debugger/Debugger/DebuggerCont/debuggercont:func_debug_160058B4
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16007B0C
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16007E04
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16008210
