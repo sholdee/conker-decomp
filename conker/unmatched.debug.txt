@@ -61,7 +61,6 @@ debugger/Debugger/CrashScreen/crashscreen:debugger_drawMainMenu
 debugger/Debugger/CrashScreen/crashscreen:debugger_drawRegisters
 debugger/Debugger/CrashScreen/crashscreen:debugger_inputMainMenu
 debugger/Debugger/CrashScreen/crashscreen:debugger_inputRegisters
-debugger/Debugger/CrashScreen/crashscreen:debugger_inputStack
 debugger/Debugger/CrashScreen/crashscreen:debugger_run
 debugger/Debugger/CrashScreen/crashscreen:func_debug_16000DB0
 debugger/Debugger/CrashScreen/crashscreen:func_debug_160010D0

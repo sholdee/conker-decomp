@@ -492,9 +492,11 @@ s32 debugger_inputStack(void) {
         }
     } else if ((gDebuggerPads[0].stick_y < -40) || (gDebuggerButtonsPressed & D_CBUTTONS)) {
         gDebuggerStackOffset++;
+#if VERSION >= VERSION_US
         if (gDebuggerStackOffset >= 201) {
             gDebuggerStackOffset = 200;
         }
+#endif
         result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
     }
     if (gDebuggerButtonsPressed & B_BUTTON) {
