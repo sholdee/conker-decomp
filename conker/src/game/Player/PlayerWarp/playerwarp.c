@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c); conker/player.h describes it. */
 s8 gPendingWarpLevels[16];
@@ -39,7 +40,11 @@ void player_cancelWarp(s32 player) {
 void player_respawnAt(Actor *actor, s32 spawnIndex) {
     player_moveToSpawn(actor, spawnIndex, 1);
     actor->unk2F8 &= ~0x10;
-    if (gLevelLoadState == 0 && actor->mv != NULL) {
+    if (gLevelLoadState == 0
+#if VERSION >= VERSION_US
+        && actor->mv != NULL
+#endif
+        ) {
         actor->mv->unk56 = 3;
     }
 }
@@ -72,7 +77,11 @@ void player_updateWarp(s32 player) {
 void player_startWarp(Actor *actor, s32 levelId, s32 spawnIndex) {
     s32 player = actor->playernumber;
 
-    if (actor->energy != 0 && (actor->mv == NULL || actor->mv->door_walkf_time <= 0)) {
+    if (
+#if VERSION >= VERSION_US
+        actor->energy != 0 &&
+#endif
+        (actor->mv == NULL || actor->mv->door_walkf_time <= 0)) {
         if (actor->CameraPtr != NULL) {
             if (gPendingWarpLevels[player] == -1) {
                 screen_startViewFade(0, 0, 0, 10, 1, player);

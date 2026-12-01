@@ -889,8 +889,6 @@ game/Particle/TwoSidedEmitter/twosidedemitter:particle_updateTwoSidedEmitter
 game/Particle/WakePuff/wakepuff:particle_spawnWakePuff
 game/Path/PathGraph/pathgraph:path_getNextNode
 game/Player/FlyControl/flycontrol:player_updateFlying
-game/Player/PlayerWarp/playerwarp:player_respawnAt
-game/Player/PlayerWarp/playerwarp:player_startWarp
 game/Player/PlayerWarp/playerwarp:player_updateWarp
 game/Player/SpawnPoint/spawnpoint:player_moveToSpawn
 game/Player/StatsInit/statsinit:player_initMatch
@@ -1034,7 +1032,6 @@ game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGun
 game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGunProjectile
 game/Weapon/AttachedGun/attachedgun:weapon_getAttachmentPos
 game/Weapon/Bullet/bullet:weapon_castPiercingRay
-game/Weapon/Bullet/bullet:weapon_destroyBullet
 game/Weapon/Bullet/bullet:weapon_fireBullet
 game/Weapon/Bullet/bullet:weapon_freeBullet
 game/Weapon/Bullet/bullet:weapon_runImpactAttack
@@ -1055,7 +1052,6 @@ game/Weapon/Launcher/launcher:weapon_runLauncherMuzzle
 game/Weapon/Launcher/launcher:weapon_spawnLauncherFlash
 game/Weapon/Projectile/projectile:particle_updateWobbleStream
 game/Weapon/Projectile/projectile:weapon_countdownProjectileRange
-game/Weapon/Projectile/projectile:weapon_queueShotSound
 game/Weapon/Projectile/projectile:weapon_setupProjectileRay
 game/Weapon/Projectile/projectile:weapon_spawnHitEffects
 game/Weapon/Projectile/projectile:weapon_spawnProjectile
@@ -1063,9 +1059,7 @@ game/Weapon/Projectile/projectile:weapon_traceProjectile
 game/Weapon/SegmentShot/segmentshot:weapon_fireSegmentShot
 game/Weapon/SegmentShot/segmentshot:weapon_spawnHitBurst
 game/Weapon/SegmentShot/segmentshot:weapon_spawnSegmentBeam
-game/Weapon/Tank/tank:weapon_hideTankInSniperView
 game/Weapon/Tank/tank:weapon_releaseTankCamera
-game/Weapon/Tank/tank:weapon_scrollTreads
 game/Weapon/TwinMuzzle/twinmuzzle:weapon_fireTwinMuzzleShot
 game/Zone/ZoneState/zonestate:zone_applyWarps
 game/Zone/ZoneState/zonestate:zone_updateActor

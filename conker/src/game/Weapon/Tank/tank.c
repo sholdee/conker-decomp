@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/actor.h"
 #include "conker/camera.h"
@@ -120,13 +121,19 @@ f32 weapon_getShellAimError(Actor *obj, f32 pitch, f32 targetX, f32 targetY, f32
 
 /* Hides `obj` in the controlling player's camera view (its bit in forcedCullMask) while that player holds R with SniperState set. */
 void weapon_hideTankInSniperView(Actor *obj) {
+#if VERSION >= VERSION_US
     ActorCtl *state;
+#endif
     s32 player;
     Actor *owner;
     Camera *camera;
 
+#if VERSION >= VERSION_US
     state = obj->mv;
     if ((state != NULL) && (state->bot == 0)) {
+#else
+    if (obj->mv->bot == 0) {
+#endif
         player = gIsMultiplayer ? obj->playernumber : obj->owner;
         if (gPadTable[player]->button & R_TRIG) {
             owner = &movement_obj[player];
@@ -151,10 +158,14 @@ void weapon_scrollTreads(Actor *obj, s32 left, s32 right) {
     if (obj->character_type == MODEL_TANK) {
         size = 124;
     } else {
+#if VERSION >= VERSION_US
         temp = left;
         left = right;
         size = 28;
         right = temp;
+#else
+        size = 28;
+#endif
     }
 
     actor_scrollVertexTexCoords(obj, 0, 0, 0x800, 0x800, size, -right * 7, 0);
