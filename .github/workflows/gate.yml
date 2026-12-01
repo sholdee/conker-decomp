@@ -20,10 +20,11 @@
 #   It sees the checkout's .git read-only, and every host-side git command that needs to write .git (the
 #   fetch of the base commit) runs before the build, so no build output can change what host git reads or
 #   runs (a forged HEAD, or a git config that runs a command).
-# - The list of the committed blobs of conker/src (git ls-tree) is written on the host before the build and
-#   mounted read-only: tools/accounting.py fails if the build links a src/ file that is not one of them with
-#   the same contents. splat writes the ROM's asm for a hasm entry whose .s is missing, and that file passes
-#   every other check.
+# - The list of the committed blobs of conker/src and conker/include (git ls-tree) is written on the host
+#   before the build and mounted read-only: tools/accounting.py fails if the build links a src/ file (or
+#   assembles with an include/macro.inc) that is not one of them with the same contents. splat writes the
+#   ROM's asm for a hasm entry whose .s is missing, and that file passes every other check. The checker also
+#   rejects a linked .s that takes bytes from another file (.incbin, an .include other than "macro.inc").
 # - The container image is built from the trusted checkout's Containerfile, never from the code
 #   under test, and only pushes save it to the cache.
 # - The expected sha1s, the sha1 check, tools/accounting.py, tools/linkcheck.py, tools/warncheck.py,
@@ -211,7 +212,7 @@ jobs:
       - name: List the committed sources
         run: |
           mkdir -p "$RUNNER_TEMP/committed"
-          git -C test ls-tree -r -z --full-tree HEAD -- conker/src > "$RUNNER_TEMP/committed/src.tree"
+          git -C test ls-tree -r -z --full-tree HEAD -- conker/src conker/include > "$RUNNER_TEMP/committed/src.tree"
 
       - name: Build offline
         run: |
