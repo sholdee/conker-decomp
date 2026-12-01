@@ -1007,8 +1007,15 @@ void effect_freeEffectObjLights(EffectObj *obj);
 void effect_destroyEffectObj(EffectObj *obj);
 void effect_freeEffectObj(EffectObj *obj);
 /* Returns the new object; each caller keeps it in its own view (TrackerTrail, MotionTrail, ...). */
+#if VERSION >= VERSION_US
 void *effect_newEffectObj(EffectTemplate *header, s32 dataSize, s32 itemSize, s32 updateKind, s32 updateKind2,
                     s32 drawKind, s32 maxLights, s32 lightMask, CollisionHit *hit, u8 owner, s32 list);
+#else
+/* debug: dataSize comes after hit; debug ignores its second argument, unk4 (callers pass a size made from
+ * the item count, e.g. itemCount * 2 + 4) */
+void *effect_newEffectObj(EffectTemplate *header, s32 unk4, s32 itemSize, s32 updateKind, s32 updateKind2,
+                    s32 drawKind, s32 maxLights, s32 lightMask, CollisionHit *hit, s32 dataSize, u8 owner, s32 list);
+#endif
 void *effect_drawEffectObj(void *gfx, EffectObj *obj, s16 view);
 void effect_handleEffectObjMessage(EffectObj *obj, s32 event, u8 eventType);
 void effect_sendEventToEffectObjs(s32 event, u8 eventType);
