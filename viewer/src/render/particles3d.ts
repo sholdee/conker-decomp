@@ -476,8 +476,8 @@ export class ParticleLayer {
    * size in pixels from the view's centre (y down), the texture across the whole rectangle (flag 2 flips s, 4 flips t),
    * the colours of math_pickPrimColour and math_pickEnvColour (color2, color1, colorLevel), gCombineModes[combiner] and
    * gEffectRenderModes[renderMode] in one cycle with bilerp. The quarter-pixel rounding of the rectangle, the scissor
-   * at the screen's edge and flags 0x10, 0x40 (no draw in a cutscene: none of the ported sprites has it), 0x80, 0x100
-   * and the iris bits are not ported.
+   * at the screen's edge and flags 0x10, 0x40 (no draw in a cutscene: none of the ported sprites has it), 0x80, 0x100,
+   * 0x200 (wrap, cm 0), 0x400 (the load's asset argument 0x3E) and the iris bits are not ported.
    */
   private updateScreen(w: ParticleWorld): void {
     const pos: number[] = [];

@@ -1075,7 +1075,9 @@ trails (`trail_drawMotionTrail`).
   `gEffectRenderModes[renderMode]`, one cycle, bilerp. A pixel offset p from the view's centre is p / 151 across and
   p / 113 up in clip space (the viewport's scale is (width + 10) / 2 and (height + 10) / 2 pixels). Not ported: the
   rectangle's quarter-pixel rounding, the scissor at the screen's edge (the stage shows the 5 pixels beyond it), and
-  flags 0x10, 0x40, 0x80, 0x100 and the iris bits (no ported sprite sets them).
+  flags 0x10 (one viewport), 0x40 (no draw in a cutscene), 0x80 (scaled), 0x100 (texture offset), 0x200 (the texture
+  wraps: cm 0 instead of 2), 0x400 (the texture load's asset argument 0x3E instead of 3) and the iris bits (no ported
+  sprite sets them).
 - A tracer (`beam_drawTracer`) is a quad from its head (position + length times direction) back to its position.
   At each end the side vector is (end - eye) x direction, scaled to the half width; corners 0 and 1 are the head plus
   and minus it, 2 and 3 the position. The texture is frame 0 of `gEffectAnimTextures[texture]`: s from 0 at the
