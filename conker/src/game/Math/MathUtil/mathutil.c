@@ -1279,8 +1279,13 @@ s32 math_projectToScreen(pos, screen, outA, outDepth, outInvDepth, viewport)
     if (outInvDepth == NULL) {
         outInvDepth = &invDepth;
     }
+#if VERSION >= VERSION_US
     math_transformPointW(gViewProjMatrices[viewport], pos[0], pos[1], pos[2], screen, screen + 1,
                   outA, outDepth);
+#else
+    math_transformPointW(gSpriteViewMtx[viewport], pos[0], pos[1], pos[2], screen, screen + 1,
+                  outA, outDepth);
+#endif
     if ((6000.0f <= *outDepth) || (*outDepth <= gDefaultNear)) {
         return 0;
     }
