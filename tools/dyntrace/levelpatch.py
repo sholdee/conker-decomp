@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """levelpatch.py: the two edits that let a test build start in a level. Use it on a COPY of the tree only.
 
-  levelpatch.py TREE
+  levelpatch.py TREE [--version us|eu]
 
   - the warp: entry 3 of gFrontEndStateHandlers (the menu pages) becomes dyn_menuPagesHook (warp.c,
     appended to the last C file of the game segment). When the emulator front end wrote a level into the
@@ -13,7 +13,9 @@
     for rows 0, 1, 2, 8, 9 and 10 (introCue >= 0): that intro also sets D_8008FD80, which the results screen reads;
   - the seven anti-tamper checks are switched off. They add up a range of code (or read the ROM) and
     damage the game when the sum is wrong. Moved code changes the sums (jal targets), so every level of a
-    build with moved code crashes. The checks are found by their expected sums (TAMPER_SUMS).
+    build with moved code crashes. The checks are found by their expected sums (TAMPER_SUMS). Six of the
+    sums differ in EU (the code there calls and reads other addresses): the C has both under `#if VERSION`,
+    and --version picks the version whose comparisons are switched off.
 
 instrument.py (tools/dyntrace) applies these two edits with its trace code. tools/shifttest/shift_test.sh
 applies only these two (no entry hooks, probes or trace runtime). The edits move code, so build the copy
@@ -25,8 +27,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # the expected sums of the anti-tamper checks (save_checkCodeTamper and six more in effect and particle code)
-TAMPER_SUMS = ["0xBFC924E3", "0xB4E42D60", "0xA3C35D52", "0x79844C6B", "0x3843095E", "0x80D2D760", "0x0330C820"]
-TAMPER = re.compile(r"(\bif \()([\w.]+ != (?:%s))(?=\))" % "|".join(TAMPER_SUMS))
+# (save_checkCodeTamper, attachedburst, contacteffects, impactring, movehitburst, soundpulse, sprayobjects),
+# per version; the last one reads the ROM, which is the same in both
+TAMPER_SUMS = {
+    "us": ["0xBFC924E3", "0xB4E42D60", "0xA3C35D52", "0x79844C6B", "0x3843095E", "0x80D2D760", "0x0330C820"],
+    "eu": ["0xBB9FE01C", "0x1B61AF60", "0xA3C3636E", "0x79844967", "0x38424614", "0x648AD760", "0x0330C820"],
+}
+
+
+def tamper_re(sums):
+    return re.compile(r"(\bif \()([\w.]+ != (%s))(?=\))" % "|".join(sums))
 # appended to the file that defines save_setupMatch: the static mode and team tables are visible there
 MP_SETUP = """
 /* ---- tools/dyntrace multiplayer warp (levelpatch.py; test builds only) ----
@@ -116,12 +126,22 @@ def die(msg):
     sys.exit("levelpatch: " + msg)
 
 
-def last_files(tree):
-    """The last C file and the last asm file of the game segment (paths under conker/src)."""
-    yaml = (tree / "conker/conker.us.yaml").read_text()
+def unmatched(tree, version):
+    """The objects that VERSION builds from its ROM's asm (conker/unmatched.VERSION.txt; none for US)."""
+    path = tree / ("conker/unmatched.%s.txt" % version)
+    if version == "us" or not path.exists():
+        return set()
+    return {l.split("#", 1)[0].strip() for l in path.read_text().splitlines()} - {""}
+
+
+def last_files(tree, version="us"):
+    """The last C file and the last asm file of the game segment that VERSION builds from conker/src
+    (paths under conker/src)."""
+    yaml = (tree / ("conker/conker.%s.yaml" % version)).read_text()
     seg = yaml[yaml.index("  - name:  game\n"):yaml.index("  - name:  game_data")]
-    c = re.findall(r"- \[0x[0-9A-Fa-f]+, c, ([\w/]+)\]", seg)
-    s = re.findall(r"- \[0x[0-9A-Fa-f]+, hasm, ([\w/]+)\]", seg)
+    skip = unmatched(tree, version)
+    c = [n for n in re.findall(r"- \[0x[0-9A-Fa-f]+, c, ([\w/]+)\]", seg) if n not in skip]
+    s = [n for n in re.findall(r"- \[0x[0-9A-Fa-f]+, hasm, ([\w/]+)\]", seg) if n not in skip]
     return c[-1] + ".c", s[-1] + ".s"
 
 
@@ -159,18 +179,24 @@ def warp_source(menu_pages):
     return "\n#define DYN_MENU_PAGES %s\n%s" % (menu_pages, (HERE / "warp.c").read_text())
 
 
-def disable_tamper(srcdir):
-    """Switch off the anti-tamper checks: `if (sum != X)` becomes `if (0 && sum != X)`."""
-    n = 0
+def disable_tamper(srcdir, version="us"):
+    """Switch off VERSION's anti-tamper checks: `if (sum != X)` becomes `if (0 && sum != X)`. Each sum must be
+    found once."""
+    sums = TAMPER_SUMS[version]
+    found = {s: 0 for s in sums}
+
+    def off(m):
+        found[m.group(3)] += 1
+        return m.group(1) + "(0 && " + m.group(2) + ")"
     for path in sorted(srcdir.rglob("*.c")):
         text = path.read_text(errors="replace")
-        new, k = TAMPER.subn(r"\1(0 && \2)", text)
+        new, k = tamper_re(sums).subn(off, text)
         if k:
             path.write_text(new)
-            n += k
-    if n != len(TAMPER_SUMS):
-        die("the anti-tamper checks: %d of %d found" % (n, len(TAMPER_SUMS)))
-    return n
+    bad = ["%s found %d times" % (s, k) for s, k in found.items() if k != 1]
+    if bad:
+        die("the %s anti-tamper checks: %s" % (version.upper(), ", ".join(bad)))
+    return len(sums)
 
 
 def check_copy(tree):
@@ -179,18 +205,23 @@ def check_copy(tree):
 
 
 def main():
-    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
+    args = sys.argv[1:]
+    version = "us"
+    if len(args) == 3 and args[1] == "--version" and args[2] in TAMPER_SUMS:
+        version = args[2]
+        args = args[:1]
+    if len(args) != 1 or args[0].startswith("-"):
         sys.exit(__doc__.strip().split("\n\n")[0])
-    tree = Path(sys.argv[1])
+    tree = Path(args[0])
     check_copy(tree)
     srcdir = tree / "conker/src"
     fe, menu_pages = apply_warp(srcdir)
-    disable_tamper(srcdir)
-    cfile, _ = last_files(tree)
+    disable_tamper(srcdir, version)
+    cfile, _ = last_files(tree, version)
     with open(srcdir / cfile, "a") as f:
         f.write(warp_source(menu_pages))
-    print("levelpatch: anti-tamper off, warp in gFrontEndStateHandlers[3] (%s), dyn_menuPagesHook in %s"
-          % (fe.relative_to(srcdir), cfile))
+    print("levelpatch: %s anti-tamper off, warp in gFrontEndStateHandlers[3] (%s), dyn_menuPagesHook in %s"
+          % (version.upper(), fe.relative_to(srcdir), cfile))
 
 
 if __name__ == "__main__":

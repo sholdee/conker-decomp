@@ -22,6 +22,9 @@
 # (no rendered frame for 30 s, for example after a crash).
 #
 # Usage: tools/shifttest/shift_test.sh [options] [VARIANT...]     (default variants: base init game)
+#   --version us|eu          the ROM to test (default us; eu needs baserom.eu.z64). EU builds the objects of
+#                            conker/unmatched.eu.txt from its ROM's asm: the padded files and the files that
+#                            levelpatch.py edits are shared C, and the level ROMs switch off EU's own sums
 #   --modes "0 2"            emulator modes
 #   --frames 600,1200,2400   frame numbers of the screenshots
 #   --levels ["L4 L28"]      also run these level scenarios (default L4 L28): L<n> is level n (enum LevelId in
@@ -37,13 +40,13 @@
 # and two run at a time). --levels adds about 1.5 minutes: 3 more builds of a few seconds, and 12 level
 # runs of 10 to 20 s, because m64run.py runs the emulator without its speed limit.
 #
-# Everything goes to build/shifttest/, which is gitignored: the ROMs, the screenshots, the logs,
-# summary.txt, montage.png and montage-levels.png. Never commit them: they contain game data.
+# Everything goes to build/shifttest/ (EU: build/shifttest-eu/), which is gitignored: the ROMs, the
+# screenshots, the logs, summary.txt, montage.png and montage-levels.png. Never commit them: they contain
+# game data.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
-OUT="$REPO/build/shifttest"
-TREE="$OUT/tree"
+VER=us
 MODES="0 2"
 FRAMES="600,1200,2400"
 EMU_TIMEOUT=420
@@ -58,6 +61,7 @@ die() { echo "shift_test: $*" >&2; exit 2; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    --version) VER="$2"; shift 2 ;;
     --modes) MODES="$2"; shift 2 ;;
     --frames) FRAMES="$2"; shift 2 ;;
     --levels) if [[ "${2:-}" =~ ^L[0-9] ]]; then LEVELS="$2"; shift 2; else LEVELS="$DEFAULT_LEVELS"; shift; fi ;;
@@ -71,6 +75,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ ${#VARIANTS[@]} -gt 0 ] || VARIANTS=(base init game)
+[[ "$VER" =~ ^(us|eu)$ ]] || die "--version is us or eu"
+if [ "$VER" = us ]; then OUT="$REPO/build/shifttest"; ELF=conker/build/conker.us.elf
+else OUT="$REPO/build/shifttest-$VER"; ELF=conker/build/$VER/conker.$VER.elf; fi
+TREE="$OUT/tree"
 [[ "$FRAMES" =~ ^[0-9]+(,[0-9]+)*$ ]] || die "--frames must be numbers separated by commas"
 [[ "$LEVEL_FRAMES" =~ ^[0-9]+(,[0-9]+)*$ ]] || die "--level-frames must be numbers separated by commas"
 for l in $LEVELS; do [[ "$l" =~ ^L[0-9]+(s[0-9]+)?$ ]] || die "bad level scenario: $l (L<n> or L<n>s<m>)"; done
@@ -99,8 +107,8 @@ TOOLCHAIN_IMAGE="${TOOLCHAIN_IMAGE:-conker}"
 EMU_IMAGE="${EMU_IMAGE:-conker-emu-shifttest}"
 LEVEL_EMU_IMAGE="${LEVEL_EMU_IMAGE:-conker-emu-dyntrace}"
 
-ROM="$REPO/baserom.us.z64"
-[ -f "$ROM" ] || die "$ROM is missing: copy your US ROM there (README.md, Building)"
+ROM="$REPO/baserom.$VER.z64"
+[ -f "$ROM" ] || die "$ROM is missing: copy your ${VER^^} ROM there (README.md, Building)"
 [ -f "$REPO/tools/n64splat/split.py" ] || die "the submodules are missing: git submodule update --init"
 command -v git >/dev/null && command -v tar >/dev/null || die "git and tar are necessary"
 
@@ -125,18 +133,23 @@ image "$EMU_IMAGE" "$REPO/tools/shifttest/Containerfile" "$REPO/tools/shifttest"
 echo "== copying the tracked files of the working tree to $TREE"
 (cd "$REPO" && git ls-files -z --recurse-submodules | tar --null -T - --ignore-failed-read -cf - 2>/dev/null) \
   | tar -C "$TREE" -xf -
-cp "$ROM" "$TREE/baserom.us.z64"
+cp "$ROM" "$TREE/baserom.$VER.z64"
 
-echo "== extracting the ROM (log: $OUT/logs/extract.log)"
-tc 'python3 tools/toolchain/patch_splat.py && make extract && make -C conker extract' \
+echo "== extracting the ${VER^^} ROM (log: $OUT/logs/extract.log)"
+tc "python3 tools/toolchain/patch_splat.py && make VERSION=$VER extract && make -C conker VERSION=$VER extract" \
   >"$OUT/logs/extract.log" 2>&1 || die "extraction failed, see the log"
 
-# first_c SEGMENT: the first C file of a code segment in conker/conker.us.yaml (path below conker/src).
+# first_c SEGMENT: the first C file of a code segment in conker/conker.$VER.yaml that the build takes from
+# conker/src, not from the ROM's asm (conker/unmatched.$VER.txt) (path below conker/src).
 first_c() {
+  local list="$TREE/conker/unmatched.$VER.txt"
+  [ -f "$list" ] || list=/dev/null
   awk -v seg="$1" '
+    FILENAME == ARGV[1] { sub(/#.*/, ""); if (NF) skip[$1] = 1; next }
     $1 == "-" && $2 == "name:" { on = ($3 == seg); next }
-    on && /\[0x[0-9A-Fa-f]+, *c, *[^]]+\]/ { sub(/.*, *c, */, ""); sub(/\].*/, ""); print; exit }
-  ' "$TREE/conker/conker.us.yaml"
+    on && /\[0x[0-9A-Fa-f]+, *c, *[^]]+\]/ { f = $0; sub(/.*, *c, */, "", f); sub(/\].*/, "", f)
+                                            if (!(f in skip)) { print f; exit } }
+  ' "$list" "$TREE/conker/conker.$VER.yaml"
 }
 
 PAD='
@@ -164,16 +177,16 @@ build() {  # build VARIANT NAME: build the ROM of VARIANT from the tree as it is
   else
     echo "== building $name"
   fi
-  tc 'set -e
-      make -C conker -j"$(nproc)" NON_MATCHING=1
-      make -C conker replace NON_MATCHING=1
-      rm -f build/conker.us.z64
-      make -j"$(nproc)" NON_MATCHING=1
-      python3 tools/n64crc.py build/conker.us.z64 --check
-      mips-linux-gnu-nm conker/build/conker.us.elf' >"$OUT/logs/build-$name.log" 2>&1 \
+  tc "set -e
+      make -C conker VERSION=$VER -j\"\$(nproc)\" NON_MATCHING=1
+      make -C conker VERSION=$VER replace NON_MATCHING=1
+      rm -f build/conker.$VER.z64
+      make VERSION=$VER -j\"\$(nproc)\" NON_MATCHING=1
+      python3 tools/n64crc.py build/conker.$VER.z64 --check
+      mips-linux-gnu-nm $ELF" >"$OUT/logs/build-$name.log" 2>&1 \
     || die "the $name build failed, see $OUT/logs/build-$name.log"
   grep -E '^[0-9a-f]{8} [TtWw] ' "$OUT/logs/build-$name.log" | sort -k3 >"$OUT/syms/$name.txt"
-  cp "$TREE/build/conker.us.z64" "$OUT/roms/$name.z64"
+  cp "$TREE/build/conker.$VER.z64" "$OUT/roms/$name.z64"
 }
 for v in "${VARIANTS[@]}"; do build "$v" "$v"; done
 for w in "${!PADFILE[@]}"; do cp "$OUT/pristine.$w.c" "$TREE/conker/${PADFILE[$w]}"; done
@@ -182,7 +195,7 @@ if [ -n "$LEVELS" ]; then
   # The level ROMs come from the same copy with two more edits (the working tree never changes): the warp
   # and the anti-tamper checks off. The edits move code, so even level-base differs from the original.
   echo "== patching the copy for the level runs: warp and anti-tamper checks off (log: $OUT/logs/levelpatch.log)"
-  tc 'python3 tools/dyntrace/levelpatch.py /conker' >"$OUT/logs/levelpatch.log" 2>&1 \
+  tc "python3 tools/dyntrace/levelpatch.py /conker --version $VER" >"$OUT/logs/levelpatch.log" 2>&1 \
     || die "tools/dyntrace/levelpatch.py failed, see $OUT/logs/levelpatch.log"
   for w in "${!PADFILE[@]}"; do cp "$TREE/conker/${PADFILE[$w]}" "$OUT/pristine.$w.c"; done
   for v in "${LVARIANTS[@]}"; do build "$v" "level-$v"; done
@@ -240,9 +253,10 @@ wait
 
 word() { [ -s "$1" ] && printf '%d' "0x$(od -An -v -tx1 "$1" | tr -d ' \n')" || echo -; }  # a big-endian u32 dump
 
-base_sha=$(cut -c1-40 "$REPO/conker.us.sha1")
+base_sha=$(cut -c1-40 "$REPO/conker.$VER.sha1")
 fail=0
 {
+  echo "Version: ${VER^^}"
   printf '%-9s %-12s %-8s %-22s %s\n' VARIANT ROM_SHA1 MOVED PAD_ADDRESS SCREENSHOTS
   for v in "${VARIANTS[@]}"; do
     sha=$(sha1sum "$OUT/roms/$v.z64" | cut -c1-40)
