@@ -31,6 +31,7 @@
 #include "conker/weapon.h"
 #include "effects.h"
 #include "structs.h"
+#include "version.h"
 
 #define STATIC_ASSERT(cond, name) struct name { unsigned int check : (cond) ? 1 : -1; }
 
@@ -46,7 +47,11 @@ STATIC_ASSERT(sizeof(EffectHeader) == 0x10, EffectHeader_size);
 STATIC_ASSERT(sizeof(TimedEffect) == 0x28, TimedEffect_size);
 STATIC_ASSERT(sizeof(LevelMusic) == 0xE, LevelMusic_size);
 STATIC_ASSERT(sizeof(LevelHeader) == 0x4C, LevelHeader_size);
+#if VERSION >= VERSION_US
 STATIC_ASSERT(sizeof(ObjType) == 0x34, ObjType_size);
+#else
+STATIC_ASSERT(sizeof(ObjType) == 0x30, ObjType_size);
+#endif
 STATIC_ASSERT(sizeof(SoundRecord) == 0x30, SoundRecord_size);
 STATIC_ASSERT(sizeof(IdleState) == 0x10, IdleState_size);
 STATIC_ASSERT(sizeof(CollisionTri) == 0x12, CollisionTri_size);

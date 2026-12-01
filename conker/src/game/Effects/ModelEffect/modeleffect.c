@@ -12,6 +12,7 @@
 #include "conker/text.h"
 #include "conker/view.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* Each view's orthographic projection (view_buildOrthoMatrices of game/View/ViewOrtho/viewortho builds them). */
 Mtx gViewOrthoMtxs[4];
@@ -307,9 +308,33 @@ s32 effect_moveModelEffect(ModelEffect *fx) {
     return TRUE;
 }
 
-/* Event handler: lets effect_handleOwnerActorEvent track or retarget this effect's owner. */
+/*
+ * Event handler: lets effect_handleOwnerActorEvent track or retarget this effect's owner. In the debug build it
+ * follows an owner swap itself and, when the owner goes away, clears the owner instead of destroying the effect.
+ */
 void effect_modelEffectMessage(ModelEffect *fx, s32 event, u8 eventType) {
+#if VERSION >= VERSION_US
     effect_handleOwnerActorEvent(event, eventType, &fx->params.owner, &fx->params.ownerId, fx);
+#else
+    if (eventType == MSG_2D) {
+        Actor *actorA = ((ActorSwapMsg *)event)->actorA;
+
+        if (actorA == fx->params.owner) {
+            fx->params.owner = ((ActorSwapMsg *)event)->actorB;
+            fx->params.ownerId = ((ActorSwapMsg *)event)->idB;
+        } else if (fx->params.owner == ((ActorSwapMsg *)event)->actorB) {
+            fx->params.owner = actorA;
+            fx->params.ownerId = ((ActorSwapMsg *)event)->idA;
+        }
+    } else if (eventType == MSG_00) {
+        Actor *actor = ((ActorRef *)event)->actor;
+
+        if (actor == fx->params.owner || ((ActorRef *)event)->uniqueId == fx->params.ownerId) {
+            fx->params.owner = NULL;
+            fx->params.ownerId = 0;
+        }
+    }
+#endif
 }
 
 /* Update callback (gModelEffectUpdate2FuncsTail[3]): root matrix from the extension, see effect_setModelEffectRootXform. */

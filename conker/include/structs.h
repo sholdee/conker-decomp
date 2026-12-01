@@ -465,7 +465,9 @@ typedef struct ObjType {
     /* 0x00 */ void (*update)();
     /* 0x04 */ void (*preUpdate)();
     /* 0x08 */ Gfx *(*draw)(Gfx *gfx, EffectHeader *obj, s16 view);
-    /* 0x0C */ void (*preDraw)();
+#if VERSION >= VERSION_US
+    /* 0x0C */ void (*preDraw)(); /* added after the debug build: the offsets below are 4 less there */
+#endif
     /* 0x10 */ Gfx *drawBeginDL;
     /* 0x14 */ Gfx *(*drawBegin)(Gfx *gfx, s32 type, s32 list, s16 view);
     /* 0x18 */ void (*unk18)(void);
@@ -476,7 +478,7 @@ typedef struct ObjType {
     /* 0x2C */ void (*free)();
     /* 0x30 */ s8 drawMode;
     /* 0x31 */ u8 pad31[3];
-} ObjType; // size 0x34
+} ObjType; // size 0x34 (debug 0x30)
 
 /* A positional sound slot of init/Audio/DynamicSound/dynamicsound.c (gVoiceSlots); a handle's low 4 bits are its slot. */
 typedef struct {

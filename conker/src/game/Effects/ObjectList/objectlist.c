@@ -108,8 +108,11 @@ static Gfx gModelFxRenderTeardownDl[] = {
  * The object types: per type its update, draw, event and destroy handlers and the display lists drawn
  * around its objects (see ObjType). Entries: { update, preUpdate, draw, preDraw, drawBeginDL, drawBegin, unk18,
  * handleEvent, drawEnd, drawEndDL, destroy, free, drawMode }.
+ * The debug build's ObjType has no preDraw, so each of its rows differs, and it has its own table: its player
+ * marker is type 39 (with no message handler), it has no second rope type (US 78), and type 11 has draw mode 0.
  */
 static ObjType gObjectTypes[OBJ_TYPE_COUNT] = {
+#if VERSION >= VERSION_US
     /*   0 */ { effect_defaultFree, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
     /*   1 */ { effect_updatePendingFree, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
     /*   2 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
@@ -149,10 +152,6 @@ static ObjType gObjectTypes[OBJ_TYPE_COUNT] = {
     /*  36 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
     /*  37 */ { particle_updatePoolEmitter, NULL, NULL, NULL, NULL, NULL, NULL, particle_onPoolEmitterEvent, NULL, NULL, particle_destroyPoolEmitter, particle_freePoolEmitter, -1 },
     /*  38 */ { cutscene_updateTimer, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
-#if VERSION < VERSION_US
-    /* debug 39: the player marker, with no message handler; US moved it to type 80 */
-    { effect_updatePlayerMarker, NULL, effect_drawPlayerMarker, NULL, NULL, NULL, NULL, NULL, NULL, gPlayerMarkerRenderTeardownDl, effect_freePlayerMarker, effect_freePlayerMarker, 0 },
-#endif
     /*  39 */ { effect_updateHomingEffect, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
     /*  40 */ { blood_updateDrip, NULL, blood_clearDripStatic, NULL, NULL, NULL, NULL, blood_handleDripMessage, NULL, NULL, blood_destroyDrip, blood_freeDrip, 0 },
     /*  41 */ { blood_updateStrip, NULL, NULL, NULL, NULL, NULL, NULL, blood_handleStripMessage, NULL, NULL, blood_destroyStrip, blood_freeStrip, -1 },
@@ -192,13 +191,9 @@ static ObjType gObjectTypes[OBJ_TYPE_COUNT] = {
     /*  75 */ { shadow_updateBlob, NULL, shadow_drawBlob, NULL, gBlobShadowSetupDl, NULL, NULL, NULL, shadow_loadIdentityMtx, NULL, NULL, NULL, 1 },
     /*  76 */ { effect_updateModelEffect, NULL, effect_drawModelEffect, NULL, gModelEffectRenderSetupDl, NULL, NULL, effect_modelEffectMessage, NULL, gModelEffectRenderTeardownDl, effect_destroyModelEffect, effect_freeModelEffect, 1 },
     /*  77 */ { effect_updateEffectObj, NULL, effect_drawEffectObj, NULL, gEffectObjRenderSetupDl, NULL, NULL, effect_handleEffectObjMessage, NULL, gEffectObjRenderResetDl, effect_destroyEffectObj, effect_freeEffectObj, 1 },
-#if VERSION >= VERSION_US
     /*  78 */ { NULL, rope_update, rope_draw, NULL, NULL, NULL, NULL, rope_message, NULL, NULL, NULL, NULL, 1 },
-#endif
     /*  79 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
-#if VERSION >= VERSION_US
     /*  80 */ { effect_updatePlayerMarker, NULL, effect_drawPlayerMarker, NULL, NULL, NULL, NULL, effect_playerMarkerMessage, NULL, gPlayerMarkerRenderTeardownDl, effect_freePlayerMarker, effect_freePlayerMarker, 0 },
-#endif
     /*  81 */ { text_updateBox, NULL, text_drawBox, NULL, gSpriteRenderDl, NULL, NULL, NULL, NULL, gSpriteEndDl, NULL, NULL, -1 },
     /*  82 */ { particle_updateSpriteParticle, NULL, particle_drawSpriteParticle, NULL, gSpriteParticleSetupDl, NULL, NULL, particle_onSpriteEvent, NULL, gSpriteParticleResetDl, particle_destroySpriteParticle, particle_freeSpriteParticle, 1 },
     /*  83 */ { particle_updateStreakParticle, NULL, particle_drawStreakParticle, NULL, gStreakParticleSetupDl, NULL, NULL, NULL, NULL, NULL, particle_destroyStreakParticle, particle_freeStreakParticle, 1 },
@@ -222,6 +217,111 @@ static ObjType gObjectTypes[OBJ_TYPE_COUNT] = {
     /* 101 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
     /* 102 */ { particle_updateSpriteEmitter, NULL, NULL, NULL, NULL, NULL, particle_tickStyleEmitterTimers, NULL, NULL, NULL, NULL, NULL, 0 },
     /* 103 */ { particle_updateStyleParticle, NULL, particle_drawStyleParticle, NULL, gStyleParticleSetupDl, NULL, NULL, NULL, NULL, gStyleParticleEndDl, NULL, NULL, 1 },
+#else
+    /*   0 */ { effect_defaultFree, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*   1 */ { effect_updatePendingFree, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*   2 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*   3 */ { effect_updateSpriteFx, NULL, effect_drawSpriteFx, gSpriteRenderDl, NULL, NULL, NULL, NULL, gSpriteEndDl, NULL, NULL, 1 },
+    /*   4 */ { effect_updateQuadEffect, NULL, effect_drawQuadEffect, gQuadEffectRenderSetupDl, effect_beginQuadEffectDraw, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*   5 */ { effect_updateBillboard, NULL, effect_drawBillboard, gSpriteRenderDl, effect_beginBillboardDraw, NULL, NULL, NULL, gSpriteEndDl, NULL, NULL, 1 },
+    /*   6 */ { effect_updateFadeBurst, NULL, effect_drawFadeBurst, gFadeBurstRenderSetupDl, NULL, NULL, NULL, NULL, gFadeBurstRenderTeardownDl, NULL, NULL, 1 },
+    /*   7 */ { particle_updateFallingEmitter, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0 },
+    /*   8 */ { particle_updateSpinDebris, NULL, particle_drawSpinDebris, gSpinDebrisZbSetupDl, particle_beginSpinDebrisDraw, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*   9 */ { particle_updateGroundChunk, NULL, particle_drawSpinDebris, gSpinDebrisZbSetupDl, particle_beginSpinDebrisDraw, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*  10 */ { swarm_updateFlight, NULL, swarm_drawFlying, NULL, swarm_callModelSecondDl, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*  11 */ { beam_updateTracer, NULL, beam_drawTracer, gTracerRenderSetupDl, NULL, NULL, beam_tracerSwapMessage, beam_endTracerDraw, NULL, NULL, NULL, 0 },
+    /*  12 */ { particle_updateSpinDebris, NULL, particle_drawSpinDebris, gSpinDebrisNoZSetupDl, particle_beginSpinDebrisDraw, NULL, NULL, particle_endSpinDebrisDraw, gSpriteEndDl, NULL, NULL, 1 },
+    /*  13 */ { particle_updatePuffQuad, NULL, particle_drawPuffQuad, gPuffQuadSetupDl, particle_beginPuffQuadDraw, NULL, NULL, particle_endPuffQuadDraw, NULL, NULL, NULL, 1 },
+    /*  14 */ { effect_updateQuadFx, NULL, effect_drawQuadFx, gQuadFxRenderSetupDl, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*  15 */ { particle_updateFloorSprite, NULL, particle_drawFloorSprite, gFloorSpriteSetupDl, NULL, NULL, NULL, NULL, gFloorSpriteEndDl, NULL, NULL, 0 },
+    /*  16 */ { effect_updateModelFx, NULL, effect_drawModelFx, NULL, NULL, NULL, NULL, NULL, gModelFxRenderTeardownDl, NULL, NULL, 0 },
+    /*  17 */ { particle_updateSpriteEmitter, NULL, NULL, NULL, NULL, particle_tickStyleEmitterTimers, NULL, NULL, NULL, NULL, NULL, 0 },
+    /*  18 */ { particle_updateStyleParticle, NULL, particle_drawStyleParticle, gStyleParticleSetupDl, NULL, NULL, NULL, NULL, gStyleParticleEndDl, NULL, NULL, 1 },
+    /*  19 */ { swarm_updatePercher, NULL, swarm_drawActor, NULL, swarm_callModelSecondDl, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*  20 */ { swarm_updateFlight, NULL, swarm_drawFlying, NULL, swarm_callModelSecondDl, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*  21 */ { swarm_updateHoverer, NULL, swarm_drawFlying, NULL, swarm_callModelSecondDl, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*  22 */ { swarm_updateHoverer, NULL, swarm_drawFlying, NULL, swarm_callModelSecondDl, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*  23 */ { swarm_updateHoverer, NULL, swarm_drawFlying, NULL, swarm_callModelSecondDl, NULL, NULL, NULL, NULL, NULL, NULL, 0 },
+    /*  24 */ { swarm_updateHoverer, NULL, swarm_drawFlying, NULL, swarm_callModelSecondDl, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*  25 */ { particle_updateModelParticle, NULL, particle_drawModelParticle, NULL, NULL, NULL, particle_onModelParticleEvent, NULL, NULL, particle_destroyModelParticle, particle_freeModelParticle, 1 },
+    /*  26 */ { trail_updateSprayEmitter, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*  27 */ { particle_updateQuadSprite, NULL, particle_drawQuadSprite, gQuadParticleSetupDl, NULL, NULL, particle_onQuadSpriteEvent, NULL, gQuadParticleEndDl, particle_destroyQuadSprite, particle_freeQuadSprite, 1 },
+    /*  28 */ { particle_updateQuadParticle, NULL, particle_drawQuadParticle, gQuadParticleSetupDl, particle_sortDrawList, NULL, particle_onQuadParticleEvent, NULL, gQuadParticleEndDl, particle_destroyQuadParticle, particle_freeQuadParticle, 1 },
+    /*  29 */ { effect_updateQueue, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*  30 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*  31 */ { trail_updateEmitter, NULL, NULL, NULL, NULL, NULL, trail_onEmitterMessage, NULL, NULL, NULL, NULL, -1 },
+    /*  32 */ { particle_updateDripEmitter, NULL, NULL, NULL, NULL, NULL, particle_onDripEmitterMsg, NULL, NULL, particle_destroyDripEmitter, particle_freeDripEmitter, -1 },
+    /*  33 */ { particle_updateActorEmitter, NULL, NULL, NULL, NULL, NULL, particle_onActorEmitterMsg, NULL, NULL, particle_destroyActorEmitter, particle_freeActorEmitter, 0 },
+    /*  34 */ { effect_updateEffectObj, NULL, effect_drawEffectObj, gEffectObjRenderSetupDl, NULL, NULL, effect_handleEffectObjMessage, NULL, gEffectObjRenderResetDl, effect_destroyEffectObj, effect_freeEffectObj, 1 },
+    /*  35 */ { effect_updateTimedEffect, NULL, effect_drawTimedEffect, gTimedEffectRenderSetupDl, NULL, NULL, effect_handleTimedEffectMessage, NULL, gTimedEffectRenderResetDl, effect_destroyTimedEffect, effect_freeTimedEffect, 1 },
+    /*  36 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*  37 */ { particle_updatePoolEmitter, NULL, NULL, NULL, NULL, NULL, particle_onPoolEmitterEvent, NULL, NULL, particle_destroyPoolEmitter, particle_freePoolEmitter, -1 },
+    /*  38 */ { cutscene_updateTimer, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*  39 */ { effect_updatePlayerMarker, NULL, effect_drawPlayerMarker, NULL, NULL, NULL, NULL, NULL, gPlayerMarkerRenderTeardownDl, effect_freePlayerMarker, effect_freePlayerMarker, 0 },
+    /*  40 */ { effect_updateHomingEffect, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*  41 */ { blood_updateDrip, NULL, blood_clearDripStatic, NULL, NULL, NULL, blood_handleDripMessage, NULL, NULL, blood_destroyDrip, blood_freeDrip, 0 },
+    /*  42 */ { blood_updateStrip, NULL, NULL, NULL, NULL, NULL, blood_handleStripMessage, NULL, NULL, blood_destroyStrip, blood_freeStrip, -1 },
+    /*  43 */ { blood_updateTrail, NULL, NULL, NULL, NULL, NULL, blood_handleTrailMessage, NULL, NULL, NULL, NULL, -1 },
+    /*  44 */ { particle_updateSpriteParticle, NULL, particle_drawSpriteParticle, gSpriteParticleSetupDl, NULL, NULL, particle_onSpriteEvent, NULL, gSpriteParticleResetDl, particle_destroySpriteParticle, particle_freeSpriteParticle, 1 },
+    /*  45 */ { particle_updateStreakParticle, NULL, particle_drawStreakParticle, gStreakParticleSetupDl, NULL, NULL, NULL, NULL, NULL, particle_destroyStreakParticle, particle_freeStreakParticle, 1 },
+    /*  46 */ { beam_updateLightning, NULL, beam_drawLightning, gLightningRenderSetupDl, NULL, NULL, beam_lightningMessage, NULL, gLightningRenderTeardownDl, beam_destroyLightning, beam_freeLightning, 1 },
+    /*  47 */ { effect_updateCharacterWatcher, NULL, NULL, NULL, NULL, NULL, effect_characterWatcherMessage, NULL, NULL, effect_destroyCharacterWatcher, effect_freeCharacterWatcher, -1 },
+    /*  48 */ { NULL, rope_update, rope_draw, NULL, NULL, NULL, rope_message, NULL, NULL, NULL, NULL, 1 },
+    /*  49 */ { NULL, rope_updateRider, NULL, NULL, NULL, NULL, rope_riderMessage, NULL, NULL, NULL, NULL, -1 },
+    /*  50 */ { effect_updateRingEffect, NULL, effect_drawRingEffect, gRingRenderSetupDl, NULL, NULL, NULL, NULL, gRingRenderResetDl, NULL, NULL, 1 },
+    /*  51 */ { sprite_updateActorTracker, NULL, NULL, NULL, NULL, NULL, sprite_actorTrackerMessage, NULL, NULL, sprite_destroyActorTracker, sprite_freeActorTracker, -1 },
+    /*  52 */ { rope_updateEffect, NULL, rope_drawEffect, gRopeRenderSetupDl, NULL, NULL, rope_effectMessage, NULL, gRopeRenderResetDl, rope_destroyEffect, rope_freeEffect, 1 },
+    /*  53 */ { colourfb_updateScreenEffect, NULL, NULL, NULL, NULL, NULL, colourfb_dispatchMessage, NULL, NULL, NULL, NULL, -1 },
+    /*  54 */ { light_updateEffect, NULL, NULL, NULL, NULL, NULL, light_handleEffectEvent, NULL, NULL, light_destroyEffect, light_freeEffect, -1 },
+    /*  55 */ { effect_updateModelEffect, NULL, effect_drawModelEffect, gModelEffectRenderSetupDl, NULL, NULL, effect_modelEffectMessage, NULL, gModelEffectRenderTeardownDl, effect_destroyModelEffect, effect_freeModelEffect, 1 },
+    /*  56 */ { effect_updateEffectActor, NULL, effect_drawEffectActor, gEffectActorRenderSetupDl, NULL, NULL, effect_effectActorMessage, NULL, gEffectActorRenderTeardownDl, effect_destroyEffectActor, effect_freeEffectActor, 1 },
+    /*  57 */ { effect_updateDynModel, NULL, effect_drawDynModel, gDynModelRenderSetupDl, NULL, NULL, effect_dynModelMessage, NULL, gDynModelRenderResetDl, effect_destroyDynModel, effect_freeDynModel, 1 },
+    /*  58 */ { camera_updateWobble, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*  59 */ { swarm_updateSwarm, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, swarm_freeSwarm, swarm_freeSwarm, 0 },
+    /*  60 */ { effect_updateBillboard, NULL, swarm_drawMember, gSpriteRenderDl, effect_beginBillboardDraw, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*  61 */ { screen_updateOverlay, NULL, screen_drawOverlay, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0 },
+    /*  62 */ { effect_updateBoneFollower, NULL, NULL, NULL, NULL, NULL, effect_boneFollowerMessage, NULL, NULL, effect_destroyBoneFollower, effect_freeBoneFollower, -1 },
+    /*  63 */ { effect_updateFollowerGroup, NULL, NULL, NULL, NULL, NULL, effect_followerGroupMessage, NULL, NULL, effect_destroyFollowerGroup, effect_freeFollowerGroup, -1 },
+    /*  64 */ { cont_updateRumbleObj, NULL, NULL, NULL, NULL, NULL, cont_handleRumbleMessage, NULL, NULL, cont_destroyRumbleObj, cont_freeRumbleObj, -1 },
+    /*  65 */ { beam_updateBolt, NULL, beam_drawBolt, gBoltRenderSetupDl, NULL, NULL, beam_boltMessage, NULL, gBoltRenderTeardownDl, beam_destroyBolt, beam_freeBolt, 1 },
+    /*  66 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*  67 */ { effect_updateBillboard, NULL, effect_drawBillboard, gSpriteRenderDl, effect_beginBillboardDraw, NULL, NULL, NULL, gSpriteEndDl, NULL, NULL, 1 },
+    /*  68 */ { particle_updateFloorSprite, NULL, particle_drawFloorSprite, gFloorSpriteSetupDl, NULL, NULL, NULL, NULL, gFloorSpriteEndDl, NULL, NULL, 0 },
+    /*  69 */ { swarm_updateFlight, NULL, swarm_drawFlying, NULL, swarm_callModelSecondDl, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*  70 */ { swarm_updateFlight, NULL, swarm_drawFlying, NULL, swarm_callModelSecondDl, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*  71 */ { beam_updateStrip, NULL, beam_drawStrip, gStripRenderSetupDl, NULL, NULL, beam_stripMessage, NULL, gStripRenderResetDl, beam_destroyStrip, beam_freeStrip, 1 },
+    /*  72 */ { particle_updateSpriteParticle, NULL, particle_drawSpriteParticle, gSpriteParticleSetupDl, NULL, NULL, particle_onSpriteEvent, NULL, gSpriteParticleResetDl, particle_destroySpriteParticle, particle_freeSpriteParticle, 1 },
+    /*  73 */ { particle_updateModelParticle, NULL, particle_drawModelParticle, NULL, NULL, NULL, particle_onModelParticleEvent, NULL, NULL, particle_destroyModelParticle, particle_freeModelParticle, 1 },
+    /*  74 */ { particle_updateQuadParticle, NULL, particle_drawQuadParticle, gQuadParticleSetupDl, NULL, NULL, particle_onQuadParticleEvent, NULL, gQuadParticleEndDl, particle_destroyQuadParticle, particle_freeQuadParticle, 1 },
+    /*  75 */ { particle_updateQuadSprite, NULL, particle_drawQuadSprite, gQuadParticleSetupDl, NULL, NULL, particle_onQuadSpriteEvent, NULL, gQuadParticleEndDl, particle_destroyQuadSprite, particle_freeQuadSprite, 1 },
+    /*  76 */ { shadow_updateBlob, NULL, shadow_drawBlob, gBlobShadowSetupDl, NULL, NULL, NULL, shadow_loadIdentityMtx, NULL, NULL, NULL, 1 },
+    /*  77 */ { effect_updateModelEffect, NULL, effect_drawModelEffect, gModelEffectRenderSetupDl, NULL, NULL, effect_modelEffectMessage, NULL, gModelEffectRenderTeardownDl, effect_destroyModelEffect, effect_freeModelEffect, 1 },
+    /*  78 */ { effect_updateEffectObj, NULL, effect_drawEffectObj, gEffectObjRenderSetupDl, NULL, NULL, effect_handleEffectObjMessage, NULL, gEffectObjRenderResetDl, effect_destroyEffectObj, effect_freeEffectObj, 1 },
+    /*  79 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*  80 */ { text_updateBox, NULL, text_drawBox, gSpriteRenderDl, NULL, NULL, NULL, NULL, gSpriteEndDl, NULL, NULL, -1 },
+    /*  81 */ { particle_updateSpriteParticle, NULL, particle_drawSpriteParticle, gSpriteParticleSetupDl, NULL, NULL, particle_onSpriteEvent, NULL, gSpriteParticleResetDl, particle_destroySpriteParticle, particle_freeSpriteParticle, 1 },
+    /*  82 */ { particle_updateStreakParticle, NULL, particle_drawStreakParticle, gStreakParticleSetupDl, NULL, NULL, NULL, NULL, NULL, particle_destroyStreakParticle, particle_freeStreakParticle, 1 },
+    /*  83 */ { effect_updateDynModel, NULL, effect_drawDynModel, gDynModelRenderSetupDl, NULL, NULL, effect_dynModelMessage, NULL, gDynModelRenderResetDl, effect_destroyDynModel, effect_freeDynModel, 1 },
+    /*  84 */ { effect_updateEffectActor, NULL, effect_drawEffectActor, gEffectActorRenderSetupDl, NULL, NULL, effect_effectActorMessage, NULL, gEffectActorRenderTeardownDl, effect_destroyEffectActor, effect_freeEffectActor, 1 },
+    /*  85 */ { particle_updateQuadParticle, NULL, particle_drawQuadParticle, gQuadParticleSetupDl, particle_sortDrawList, NULL, particle_onQuadParticleEvent, NULL, gQuadParticleEndDl, particle_destroyQuadParticle, particle_freeQuadParticle, 1 },
+    /*  86 */ { sprite_updateScreenSprite, NULL, sprite_drawScreenSprite, gScreenSpriteSetupDl, NULL, NULL, sprite_screenSpriteMessage, NULL, gScreenSpriteTeardownDl, NULL, NULL, 1 },
+    /*  87 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*  88 */ { particle_updateSpinDebris, NULL, particle_drawSpinDebris, gSpinDebrisNoZSetupDl, particle_beginSpinDebrisDraw, NULL, NULL, particle_endSpinDebrisDraw, NULL, NULL, NULL, 1 },
+    /*  89 */ { screen_updateTintEffect, NULL, screen_drawTintByType, gSpriteRenderDl, NULL, NULL, screen_tintMessage, NULL, gSpriteEndDl, NULL, NULL, 1 },
+    /*  90 */ { effect_updateModelEffect, NULL, effect_drawModelEffect, gModelEffectRenderSetupDl, NULL, NULL, effect_modelEffectMessage, NULL, gModelEffectRenderTeardownDl, effect_destroyModelEffect, effect_freeModelEffect, 1 },
+    /*  91 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*  92 */ { sprite_updateScreenSprite, NULL, sprite_drawScreenSprite, gScreenSpriteSetupDl, NULL, NULL, sprite_screenSpriteMessage, NULL, gScreenSpriteTeardownDl, NULL, NULL, 1 },
+    /*  93 */ { sprite_updateSprite2D, NULL, sprite_drawSprite2D, gSpriteRenderDl, effect_beginBillboardDraw, NULL, NULL, NULL, gSpriteEndDl, NULL, NULL, 1 },
+    /*  94 */ { effect_updateTimedEffect, NULL, effect_drawTimedEffect, gTimedEffectRenderSetupDl, NULL, NULL, effect_handleTimedEffectMessage, NULL, gTimedEffectRenderResetDl, effect_destroyTimedEffect, effect_freeTimedEffect, 1 },
+    /*  95 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*  96 */ { sprite_updateTexQuad, NULL, sprite_drawTexQuad, gTexQuadSetupDl, NULL, NULL, NULL, NULL, gTexQuadResetDl, NULL, NULL, 1 },
+    /*  97 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /*  98 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /*  99 */ { NULL, screen_updateFade, screen_drawFade, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1 },
+    /* 100 */ { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1 },
+    /* 101 */ { particle_updateSpriteEmitter, NULL, NULL, NULL, NULL, particle_tickStyleEmitterTimers, NULL, NULL, NULL, NULL, NULL, 0 },
+    /* 102 */ { particle_updateStyleParticle, NULL, particle_drawStyleParticle, gStyleParticleSetupDl, NULL, NULL, NULL, NULL, gStyleParticleEndDl, NULL, NULL, 1 },
+#endif
 };
 
 /* Particle callbacks (BillboardTemplate.callback, QuadFx), declared without a prototype: each takes its
@@ -351,6 +451,7 @@ void effect_preUpdateObjects(void) {
 }
 
 
+#if VERSION >= VERSION_US
 /* Caches sin/cos of each player's unk3A0 angle, then runs every type's preDraw callback on its objects. */
 void effect_preDrawObjects(void) {
     s32 player;
@@ -385,6 +486,7 @@ void effect_preDrawObjects(void) {
         }
     }
 }
+#endif
 
 
 /*
@@ -1363,6 +1465,7 @@ void effect_handleOwnerEvent(EffectHeader *obj, u8 *event, u8 eventType) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Repairs saved iteration cursors that point at `obj` (it is about to leave its list). */
 void effect_fixWalkCursors(EffectHeader *obj) {
     s8 depth;
@@ -1373,13 +1476,16 @@ void effect_fixWalkCursors(EffectHeader *obj) {
         }
     }
 }
+#endif
 
 /* Destroys an object of type 2 or above: its type's destroy hook, or by default effect_defaultDestroy. */
 void effect_destroyObject(void *obj) {
     EffectHeader *head;
     void (*destroy)(EffectHeader *obj);
 
+#if VERSION >= VERSION_US
     effect_fixWalkCursors(obj);
+#endif
 
     head = obj;
     if (head->type >= 2) {
@@ -1397,7 +1503,9 @@ void effect_freeObject(void *obj) {
     EffectHeader *head;
     void (*free)(EffectHeader *obj);
 
+#if VERSION >= VERSION_US
     effect_fixWalkCursors(obj);
+#endif
     head = obj;
     free = gObjectTypes[head->type].free;
     if (free != NULL) {

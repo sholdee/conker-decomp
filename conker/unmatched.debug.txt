@@ -500,18 +500,11 @@ game/Effects/ModelEffect/modeleffect:effect_destroyModelEffect
 game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
 game/Effects/ModelEffect/modeleffect:effect_freeModelEffect
 game/Effects/ModelEffect/modeleffect:effect_freeModelEffectLights
-game/Effects/ModelEffect/modeleffect:effect_modelEffectMessage
 game/Effects/ModelEffect/modeleffect:effect_newModelEffect
 game/Effects/ModelEffect/modeleffect:effect_sendEventToModelEffects
-game/Effects/ModelEffect/modeleffect:func_debug_1515C0C0
-game/Effects/ObjectList/objectlist:effect_destroyObject
 game/Effects/ObjectList/objectlist:effect_drawModelFx
 game/Effects/ObjectList/objectlist:effect_drawObjectGroup
-game/Effects/ObjectList/objectlist:effect_fixWalkCursors
-game/Effects/ObjectList/objectlist:effect_freeObject
-game/Effects/ObjectList/objectlist:effect_linkObject
 game/Effects/ObjectList/objectlist:effect_newObject
-game/Effects/ObjectList/objectlist:effect_preDrawObjects
 game/Effects/ObjectList/objectlist:effect_preUpdateObjects
 game/Effects/ObjectList/objectlist:effect_rebaseDisplayList
 game/Effects/ObjectList/objectlist:effect_runTypeGlobalHooks
@@ -522,7 +515,6 @@ game/Effects/ObjectList/objectlist:effect_spawnBillboard
 game/Effects/ObjectList/objectlist:effect_spawnModelFx
 game/Effects/ObjectList/objectlist:effect_spawnQuadFx
 game/Effects/ObjectList/objectlist:effect_spawnSpriteFx
-game/Effects/ObjectList/objectlist:effect_unlinkObject
 game/Effects/ObjectList/objectlist:effect_updateObjects
 game/Effects/OwnerEffect/ownereffect:effect_updateOwnerEffect
 game/Effects/OwnerEffect/ownereffect:func_debug_150FCC6C
