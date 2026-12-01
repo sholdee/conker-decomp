@@ -1256,7 +1256,11 @@ void particle_buildModelParticleMatrix(ModelParticle *particle);
 Gfx *particle_drawModelParticle(Gfx *gfx, ModelParticle *obj, s16 view);
 s32 particle_movePhysics(ModelParticle *particle);
 s32 particle_updateSquash(ModelParticle *particle);
+#if VERSION >= VERSION_US
 s32 particle_buildScaledMatrix(Mtx *mtx, ModelParticle *particle);
+#else
+s32 particle_buildScaledMatrix(Mtx *mtx, ModelParticle *particle, s32 arg2);
+#endif
 void particle_onModelParticleEvent(ModelParticle *particle, void *data, u8 event);
 s32 particle_loadModel(s32 model, ParticleNode *node, ModelParticle *particle);
 s32 particle_buildUniformMatrix(Mtx *mtx, ModelParticle *particle);

@@ -644,7 +644,11 @@ s32 particle_updateSquash(ModelParticle *particle) {
 }
 
 /* Matrix handler: rotation, per-axis scale times size, and translation. */
+#if VERSION >= VERSION_US
 s32 particle_buildScaledMatrix(Mtx *mtx, ModelParticle *particle) {
+#else
+s32 particle_buildScaledMatrix(Mtx *mtx, ModelParticle *particle, s32 arg2) {
+#endif
     math_mtxRotScaleAxes(mtx, particle->sizeXZ, particle->sizeY, particle->rot.x, particle->rot.y, particle->rot.z,
                   particle->scale.x, particle->scale.y, particle->scale.z, particle->pos.x, particle->pos.y,
                   particle->pos.z);

@@ -668,7 +668,6 @@ game/Particle/AnchorEmitter/anchoremitter:particle_destroyAnchorEmitter
 game/Particle/AnchorEmitter/anchoremitter:particle_emitAtRandomAnchor
 game/Particle/AnchorEmitter/anchoremitter:particle_newAnchorEmitter
 game/Particle/AnchorEmitter/anchoremitter:particle_onActorEmitterMsg
-game/Particle/AreaFlash/areaflash:particle_updateAreaEmitter
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2A0
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2B0
 game/Particle/BoneBurst/boneburst:particle_levelUpdateScrollingHazardProps
@@ -700,7 +699,6 @@ game/Particle/HitImpact/hitimpact:particle_spawnBoneSegmentParticle
 game/Particle/HitImpact/hitimpact:particle_updatePointSmoke
 game/Particle/ImpactBurst/impactburst:particle_spawnImpactBurst
 game/Particle/ModelParticle/modelparticle:particle_buildOwnerMatrix
-game/Particle/ModelParticle/modelparticle:particle_buildScaledMatrix
 game/Particle/ModelParticle/modelparticle:particle_buildUniformMatrix
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_freeModelParticleLights
