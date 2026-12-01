@@ -421,7 +421,7 @@ export function pickLights(setup: LevelLightSetup, st: LightsState, x: number, y
 
 /** The world pick of view_buildWorldDisplayList: mask 1, flags 0x25, gViewGfxLightMax 11, from the camera eye. */
 export function worldPick(setup: LevelLightSetup, st: LightsState, camera: PickCamera): number[] {
-  // src: src/game/View/Projection/projection.c:view_buildWorldDisplayList, src/game/Audio/LevelMusic/levelmusic.c (gViewGfxLightMax = 0xB)
+  // src: src/game/View/Projection/projection.c:view_buildWorldDisplayList, src/game/Audio/LevelViewState/levelviewstate.c (gViewGfxLightMax = 0xB)
   return pickLights(setup, st, camera.eye[0], camera.eye[1], camera.eye[2], { mask: 1, flags: 0x25, maxLights: 11, camera });
 }
 

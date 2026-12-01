@@ -210,7 +210,7 @@ function symbolLinks(ex: Explorer, space: Space, name: string, vram: number): { 
       for (let i = 0; i < 69; i++) add(ex.retailId([0x00, i]) ?? '', `gParticleTexInfos[${i}] describes this texture (path [0, ${i}])`);
       break;
     case 'gUcodeRomTable':
-      // src: src/game/Cutscene/Sequence/sequence.c:cutscene_loadMicrocodes
+      // src: src/game/Cutscene/GfxTask/gfxtask.c:cutscene_loadMicrocodes
       for (const p of ex.ucode?.parts ?? []) if (p.entry !== undefined) add(`fixed/ucode/${p.id}`, `gUcodeRomTable[${p.entry}] ${p.kind}`);
       break;
     case 'gRomFiles':

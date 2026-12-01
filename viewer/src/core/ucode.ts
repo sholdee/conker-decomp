@@ -1,6 +1,6 @@
 // The RSP microcode block (ucode_ROM_START, right after init_data) and the C that loads it.
 //
-// src: src/game/Cutscene/Sequence/sequence.c:cutscene_loadMicrocodes
+// src: src/game/Cutscene/GfxTask/gfxtask.c:cutscene_loadMicrocodes
 //   static UcodeRomEntry gUcodeRomTable[8] = { {textStart, textEnd, dataStart, dataEnd}, ... };
 //   rom_read(gUcodeRomTable[ucode].textStart + ucode_ROM_START, gUcodeText, textEnd - textStart, 1);
 //   gUcodeData = gUcodeText + (textEnd - textStart);  rom_read(dataStart + ucode_ROM_START, gUcodeData, ...);

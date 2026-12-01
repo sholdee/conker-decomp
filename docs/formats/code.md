@@ -99,7 +99,7 @@ registers as numbers.
 
 ## RSP microcode
 ### The microcode block (`fixed/ucode`)
-`cutscene_loadMicrocodes` (`src/game/Cutscene/Sequence/sequence.c`) DMAs two microcodes for the
+`cutscene_loadMicrocodes` (`src/game/Cutscene/GfxTask/gfxtask.c`) DMAs two microcodes for the
 current graphics mode from `ucode_ROM_START + gUcodeRomTable[i]`:
 ```c
 typedef struct { s32 textStart, textEnd, dataStart, dataEnd; } UcodeRomEntry;  // relative to ucode_ROM_START

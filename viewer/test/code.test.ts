@@ -103,7 +103,7 @@ for (const v of ALL) {
       }
       expect(tlb, `${tlb} vs ${kseg0}`).toBeGreaterThan(Math.max(10, 5 * kseg0));
       if (v !== 'ects') {
-        // src: sequence.c cutscene_loadMicrocodes reads gUcodeRomTable through a %hi/%lo pair.
+        // src: gfxtask.c cutscene_loadMicrocodes reads gUcodeRomTable through a %hi/%lo pair.
         const g = ex.game;
         expect(g.dataVram).toBeDefined();
         expect(pairTargets(g.code, 0, g.code.length, GAME_CODE_VRAM).get(g.dataVram! + ex.ucode!.tableAt)).toBeGreaterThan(0);

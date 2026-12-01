@@ -5,7 +5,7 @@
 // The machine is an 8 MB RDRAM with the boot microcode, the eight graphics microcodes of
 // gUcodeRomTable and a heap for the caller's display lists and data. A task is built the way
 // cutscene_sendGfxTask builds it, and rspboot starts it as on the console.
-// src: src/game/Cutscene/Sequence/sequence.c:cutscene_sendGfxTask, cutscene_loadMicrocodes
+// src: src/game/Cutscene/GfxTask/gfxtask.c:cutscene_sendGfxTask, cutscene_loadMicrocodes
 //
 // Pure: no DOM. It runs in Node (tests, scripts) and in a worker.
 
