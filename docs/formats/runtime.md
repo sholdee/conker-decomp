@@ -670,7 +670,47 @@ depends on all that ran before, so no viewer can give the same numbers. The play
 the initial `gRandomState` of `.data` (`CutsceneStage.randomSeed`). The rates, sizes and lifetimes have the game's distributions, but each
 particle is not the one that the game makes.
 
-The viewer does not draw the particles yet.
+### Drawing
+
+`viewer/src/render/particles3d.ts` draws the sprite particles of the playback's world in the cutscene stage
+(`particle_drawSpriteParticle`).
+
+- The game draws a sprite particle as a texture rectangle on the screen. Its centre is the projected position.
+  Its half size is `size * (1 / w) * projScaleX * 16.949` pixels. The whole rectangle has the depth of the centre
+  (`gDPSetPrimDepth`, `G_ZS_PRIM`). In world units this is a quad that faces the camera, at the centre's depth.
+  Its half width is `width * 16.949 * tan(30.3 deg) / 165` and its half height is `height * 16.949 * tan(25 deg) /
+  125`, for every FOV of the shot. A quad parallel to the near plane has one depth, so the depth test is the
+  game's. A particle at a depth of 6000 or more, or nearer than the near plane, is not drawn
+  (`math_projectToScreen`).
+- The combiner is `gCombineModes[renderMode >> 8]` (packed as `particle_setCombineMode` packs it). The blender and
+  the z modes come from `gEffectRenderModes[renderMode & 0xFF]`. The texture is frame `frame >> 16` of
+  `gEffectTextures[texture]`. `PARTICLE_FLIP_S` and `PARTICLE_FLIP_T` start s and t at the far edge.
+- The prim and env colours come from the colour modes. With `PARTICLE_LIT` the env colour is
+  `light_getLitColourAt`: the ambient light where the particle is, and each point light times
+  `radius * 2048 / distance squared` (at most 1). The point lights are `gPickedLights`: whatever the last
+  `light_pickLights` call left (the pick for the camera eye or for the last actor drawn). The game does not pick
+  lights at the particle. The stage takes the lights that the level picks for an actor at the particle: this is
+  an approximation.
+- The draw order is the game's: group 1, then group 0, then group 2 (`game_drawMainPass` without camera flag 1).
+  In a group, list 0 comes before list 1, the types are in ascending order and each list starts at its head
+  (`effect_drawObjectGroup`). The type numbers and the group ranges are the US ones. The debug build numbers
+  the types differently.
+- In the game, groups 0 and 1 draw before the second actor pass (the translucent actors) and group 2 after it.
+  The viewer draws the whole layer after all the actors. The dust particles are type 0x52, in group 2, so they
+  are not affected.
+- The MIN_SIZE and MAX_SIZE clamps, the draw functions and the view masks are not ported. No ported spawn uses
+  them.
+
+The playback panel lists the effect spawns of the scene by C function and says which ones it draws.
+
+**Hidden feet in W1 Bull Paddock / 4.** On the grate (from about tick 1500) the cow's feet go below the grate
+in the viewer. In the game's frames (a `tools/dyntrace` run of PR #132), large brown and blue shapes around the
+cow's legs hide them. They are not the falling poop sprites, which are gold (texture 29) and small. The cow's
+dust emitter runs from tick 1516 to 1695 and in three more spans up to 2588. Its particles land on the grate.
+Each landing spawns a mark on the floor triangle (`particle_spawnKindEmitter`) or a squash, and a splash
+(`particle_spawnSplash`, a motion trail). The playback does not port these yet. The shapes can be these landing
+effects or an object that the viewer does not draw: this is not settled. The cow's height is the game's
+(PR #132 checked `ypos` against the game), so the cause is not the actor's position.
 
 ## Not ported
 

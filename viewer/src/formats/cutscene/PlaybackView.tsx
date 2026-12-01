@@ -16,6 +16,7 @@ import { CutsceneAudio, type AudioOptions } from './audio.ts';
 import type { CutsceneValue } from './index.ts';
 import { clockOf, frameCount, frameOf, letterboxBars, sampleFrame, secondsAt, shotAt, subtitlesAt, tickAt, tickOfFrame, type StageFrame } from './playback.ts';
 import { CutsceneStage3D, type CameraMode, type StageLoadProgress } from './stage3d.ts';
+import { PORTED_SPAWNS } from './particles.ts';
 import { activePartSets } from './stage.ts';
 
 const SPEEDS = [0.25, 0.5, 1, 2];
@@ -386,6 +387,26 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
                   <b>id {o.id}</b> <span class="fine">track {o.track} · {o.model ? `${o.model}${o.part !== undefined ? ` part ${o.part}` : ''}` : o.notes.join('; ')}</span>
                 </li>
               ))}
+            </ul>
+          </>
+        )}
+        {st.effects.length > 0 && (
+          <>
+            <h3>Effects ({st.effects.length})</h3>
+            <ul class="csp-list">
+              {(() => {
+                // The effect spawns of the scene (effects.ts) by C function; the particle playback draws the ported ones.
+                const by = new Map<string, number[]>();
+                for (const e of st.effects) by.set(e.spawn, [...(by.get(e.spawn) ?? []), e.time]);
+                return [...by].map(([fn, times]) => (
+                  <li key={fn}>
+                    <b>{fn}</b>{' '}
+                    <span class="fine">
+                      {times.length} event{times.length === 1 ? '' : 's'}, from tick {times[0]} · {PORTED_SPAWNS.has(fn) ? 'drawn' : 'not ported'}
+                    </span>
+                  </li>
+                ));
+              })()}
             </ul>
           </>
         )}
