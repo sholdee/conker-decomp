@@ -2452,7 +2452,7 @@ typedef struct {
 } StageState; /* size 0x4C */
 
 /*
- * A dynamic point light (0x34 bytes). Every allocated light sits in the singly
+ * A dynamic point light (0x34 bytes; 0x20 in debug). Every allocated light sits in the singly
  * linked list gPointLights. A LightEffect (below) drives one through LightEffect.light.
  */
 typedef struct PointLight {
@@ -2468,7 +2468,11 @@ typedef struct PointLight {
     /* 0x0E */ s16 x;                // x == -0x8000: (y << 16 | z) is a pointer to an f32[3] position
     /* 0x10 */ s16 y;
     /* 0x12 */ s16 z;
+#if VERSION >= VERSION_US
     /* 0x14 */ s16 viewPos[4][3];    // position transformed by player i's view matrix
+#else
+    /* 0x14 */ s16 viewPos[1][3];    // debug: one view's (the fields after it are 18 bytes lower)
+#endif
     /* 0x2C */ u8 unk2C;
     /* 0x2D */ u8 unk2D;
     /* 0x2E */ u8 unk2E;

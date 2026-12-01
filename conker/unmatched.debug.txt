@@ -81,7 +81,6 @@ game/Effects/ImpactSplash/impactsplash
 game/Effects/LampParticle/lampparticle
 game/Effects/LevelHook12/levelhook12
 game/Effects/ObjectReset/objectreset
-game/Effects/ParticleCallbacks/particlecallbacks
 game/Effects/PlayerMarker/playermarker
 game/Effects/Trail/CharacterTrail/charactertrail
 game/Effects/Trail/MotionTrail/motiontrail
@@ -635,8 +634,6 @@ game/Effects/LandingBurst/landingburst:effect_moveReleasedParticle
 game/Effects/LandingBurst/landingburst:effect_spawnJointImpact
 game/Effects/LandingBurst/landingburst:effect_startJointEmitterTask
 game/Effects/LandingBurst/landingburst:effect_updateJointEmitterTask
-game/Effects/Light/light:light_applyJitter
-game/Effects/Light/light:light_applyPulse
 game/Effects/Light/light:light_createEffect
 game/Effects/Light/light:light_createWithEffect
 game/Effects/Light/light:light_cycleClearObjectFlag
@@ -654,14 +651,7 @@ game/Effects/Light/light:light_handleSwitchEvent
 game/Effects/Light/light:light_sendEvent
 game/Effects/Light/light:light_setDaylight
 game/Effects/Light/light:light_updateBeam
-game/Effects/Light/light:light_updateColourAnimFollow
-game/Effects/Light/light:light_updateCycle
 game/Effects/Light/light:light_updateDebugScale
-game/Effects/Light/light:light_updateFlash
-game/Effects/Light/light:light_updateFlicker
-game/Effects/Light/light:light_updateLightning
-game/Effects/Light/light:light_updateOneShotPulse
-game/Effects/Light/light:light_updateSeqTrack
 game/Effects/MaterialImpact/materialimpact:effect_launchDebrisChunk
 game/Effects/MaterialScroll/materialscroll:effect_spawnSlotBoneBeam
 game/Effects/ModelBurst/modelburst:effect_spawnLevelModelBurst
@@ -678,7 +668,6 @@ game/Effects/ModelEffect/modeleffect:effect_setModelEffectRootFromExtra
 game/Effects/ModelEffect/modeleffect:effect_setModelEffectRootRotScale
 game/Effects/ModelEffect/modeleffect:func_debug_1515C0C0
 game/Effects/ObjBurst/objburst:effect_boltRingMessage
-game/Effects/ObjBurst/objburst:effect_setLightBySwapTexture
 game/Effects/ObjBurst/objburst:effect_updateBoltRing
 game/Effects/ObjectList/objectlist:effect_broadcastEvent
 game/Effects/ObjectList/objectlist:effect_destroyObject
@@ -714,6 +703,7 @@ game/Effects/ParticleBursts/particlebursts:effect_spawnCheeseFallBreakUp
 game/Effects/ParticleBursts/particlebursts:effect_spawnCheeseParticle
 game/Effects/ParticleBursts/particlebursts:effect_throwCheeseParticle
 game/Effects/ParticleBursts/particlebursts:func_150BD070
+game/Effects/ParticleCallbacks/particlecallbacks:effect_setParticleIdentityMtx
 game/Effects/PipeExplode/pipeexplode:pipeexplode_explode
 game/Effects/PipeExplode/pipeexplode:pipeexplode_fadeByLife
 game/Effects/PipeExplode/pipeexplode:pipeexplode_spawnChunk
@@ -732,7 +722,6 @@ game/Effects/Rain/rain:effect_spawnRainDrop
 game/Effects/Rain/rain:effect_updateRain
 game/Effects/Rain/rain:effect_updateRainDrop
 game/Effects/RaySpinner/rayspinner:effect_raySpinnerMessage
-game/Effects/RaySpinner/rayspinner:effect_updateRaySpinner
 game/Effects/RingEffect/ringeffect:effect_drawRingEffect
 game/Effects/RingEffect/ringeffect:effect_newRingEffect
 game/Effects/RingEffect/ringeffect:effect_ringEmitBurst
@@ -1004,9 +993,7 @@ game/Lighting/AmbientZone/ambientzone:func_1515FC34
 game/Lighting/AmbientZone/ambientzone:light_killActorInZone
 game/Lighting/PointLight/pointlight:light_allocPointLight
 game/Lighting/PointLight/pointlight:light_clearPlayerMasks
-game/Lighting/PointLight/pointlight:light_createPointLight
 game/Lighting/PointLight/pointlight:light_fillGfxLight
-game/Lighting/PointLight/pointlight:light_getLitColourAt
 game/Lighting/PointLight/pointlight:light_pickLights
 game/Math/MathUtil/mathutil:func_15145A50
 game/Math/MathUtil/mathutil:math_broadcastActorSwap
@@ -1160,7 +1147,6 @@ game/Particle/QuadParticle/quadparticle:particle_newQuadSprite
 game/Particle/QuadParticle/quadparticle:particle_onQuadParticleOwnerMsg
 game/Particle/QuadParticle/quadparticle:particle_sortDrawList
 game/Particle/RayBeam/raybeam:particle_destroyBeamLine
-game/Particle/RayBeam/raybeam:particle_flickerRayBeam
 game/Particle/RayBeam/raybeam:particle_freeBeamLine
 game/Particle/RayBeam/raybeam:particle_isBeamLineVisible
 game/Particle/RayBeam/raybeam:particle_spawnRayBeam
@@ -1670,6 +1656,7 @@ game/Effects/ObjectList/objectlist:.data
 game/Effects/OwnerEffect/ownereffect:.data
 game/Effects/OwnerSpark/ownerspark:.data
 game/Effects/ParticleBursts/particlebursts:.data
+game/Effects/ParticleCallbacks/particlecallbacks:.data
 game/Effects/PerimeterEmitter/perimeteremitter:.data
 game/Effects/PipeExplode/pipeexplode:.data
 game/Effects/ProjectilePuffs/projectilepuffs:.data
