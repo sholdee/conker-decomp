@@ -10,6 +10,7 @@
 #include "conker/sound.h"
 #include "conker/sprite.h"
 #include "conker/texture.h"
+#include "version.h"
 
 /*
  * Swinging ropes. A rope is a chain of up to 20 nodes hanging from a fixed top node; an
@@ -27,7 +28,11 @@ RopeRider *rope_createRider(Actor *obj, f32 radius, s32 extraSize) {
     if (obj == NULL) {
         return NULL;
     }
-    rider = effect_newObject(0x30, 0, extraSize + 0x30, 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+    rider = effect_newObject(OBJ_TYPE_30, 0, extraSize + 0x30, 1, 0xFF, 1);
+#else
+    rider = effect_newObject(OBJ_TYPE_30, 0, extraSize + 0x30, 1, 0xFF);
+#endif
     if (rider == NULL) {
         return NULL;
     }
@@ -67,9 +72,30 @@ s32 rope_updateRider(RopeRider *rider) {
     }
 }
 
+#if VERSION >= VERSION_US
 void rope_riderMessage(RopeRider *rider, s32 arg1, u8 arg2) {
     effect_handleOwnerActorEvent(arg1, arg2, &rider->owner, &rider->ownerId, rider);
 }
+#else
+void rope_riderMessage(RopeRider *rider, s32 event, u8 eventType) {
+    if (eventType == MSG_00) {
+        if (((ActorRef *)event)->actor == rider->owner || ((ActorRef *)event)->uniqueId == rider->ownerId) {
+            effect_destroyObject(rider);
+        }
+    } else if (eventType == MSG_2D) {
+        Actor *actorA = ((ActorSwapMsg *)event)->actorA;
+        Actor *owner = rider->owner;
+
+        if (actorA == owner) {
+            rider->owner = ((ActorSwapMsg *)event)->actorB;
+            rider->ownerId = ((ActorSwapMsg *)event)->idB;
+        } else if (rider->owner == ((ActorSwapMsg *)event)->actorB) {
+            rider->owner = actorA;
+            rider->ownerId = ((ActorSwapMsg *)event)->idA;
+        }
+    }
+}
+#endif
 
 /** Creates a rope from 0x24 bytes of spawn data: 20 nodes hanging from topY down to bottomY. */
 Rope *rope_create(void *spawn, s32 extraSize) {
@@ -446,6 +472,7 @@ void rope_touchZone(Actor *obj, TriggerZone *zone) {
     }
 }
 
+#if VERSION >= VERSION_US
 /** Grabs rope ropeId if it is free and obj is alive, not stunned and close to its grab node. */
 void rope_grab(Actor *obj, u8 ropeId) {
     Rope *rope;
@@ -479,6 +506,26 @@ void rope_grab(Actor *obj, u8 ropeId) {
     obj->mv->ropePtr = rope;
     rope->rider = obj;
 }
+#else
+/** Grabs rope ropeId if it is free and obj is alive. */
+void rope_grab(Actor *obj, u8 ropeId) {
+    Rope *rope;
+
+    rope = rope_findById(ropeId);
+    if (rope == NULL) {
+        while (TRUE) {
+        }
+    }
+    if (rope->regrabTimer != 0 || obj->energy == 0) {
+        return;
+    }
+    obj->mv->rope = ropeId;
+    obj->nojump = 10;
+    obj->mv->ropePtr = rope;
+    rope_getHeightProgress(&obj->mv->ropeProgress, rope, obj->xpos, obj->ypos, obj->zpos);
+    rope->rider = obj;
+}
+#endif
 
 /** Lets go of the current rope, giving it a swing impulse from obj's horizontal speed. */
 void rope_release(Actor *obj) {
@@ -587,6 +634,7 @@ s32 rope_placeRider(RopeRider *rider) {
     obj->zpos = (nz - oz) + oz;
 }
 
+#if VERSION >= VERSION_US
 /** Finds the rope with the given id in either rope object list; NULL if there is none. */
 Rope *rope_findById(u8 id) {
     u8 i;
@@ -608,6 +656,29 @@ Rope *rope_findById(u8 id) {
     }
     return NULL;
 }
+#else
+/** Finds the rope with the given id in the rope object list of either list set; NULL if there is none. */
+Rope *rope_findById(u8 id) {
+    u8 j;
+    Rope *found = NULL;
+    Rope *rope;
+
+    j = 0;
+    while (j < 2 && found == NULL) {
+        rope = (Rope *)gObjectLists[j][OBJ_TYPE_2F];
+        while (rope != NULL && found == NULL) {
+            Rope *next = (Rope *)rope->header.next;
+
+            if (rope->id == id) {
+                found = rope;
+            }
+            rope = next;
+        }
+        j++;
+    }
+    return found;
+}
+#endif
 
 /** Rope message handler: forgets a removed rider (0), or follows a rider swap (0x2D: {old, new}). */
 void rope_message(Rope *rope, Actor **objs, u8 msg) {
