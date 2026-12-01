@@ -8,7 +8,7 @@
 
 import { DUST_PRESETS } from '../../gen/particles.ts';
 import { CHARACTER_TYPE } from '../../gen/names.ts';
-import { pickKindTexture } from './kinds.ts';
+import { pickKindSplatTexture, pickKindTexture } from './kinds.ts';
 import type { DustEmitterData, SpriteParticle, TimedEffect, Vec3 } from './objects.ts';
 import { PARTICLE, emptyDesc } from './sprite.ts';
 import { SPRITE_UPDATE, TICK, type ParticleWorld } from './world.ts';
@@ -187,20 +187,35 @@ export function pulseDust(w: ParticleWorld, p: SpriteParticle): boolean {
 }
 
 /**
- * particle_landDust: once the particle is below its floor it dies there, with a splat (particle_spawnKindEmitter) and a
- * splash (particle_spawnSplash) of its kind 2 units above the floor. Neither is ported yet: the draws they take from
- * the generator are made here, and the calls are counted.
+ * The random numbers particle_spawnKindEmitter (steam.c) draws: the mark's texture (gKindSplatTexturePickers), then its
+ * angle (math_random() & 0xFF) and its flip ((math_random() & 1) + (math_random() & 1) * 2) for
+ * particle_spawnSurfaceQuadSprite. Neither that function nor particle_newQuadSprite draws more. The mark itself is not
+ * ported yet: the call is counted.
+ */
+export function spawnKindEmitter(w: ParticleWorld, kind: number): void {
+  pickKindSplatTexture(kind, () => w.random());
+  w.random(); // the angle
+  w.random(); // the flip, first bit
+  w.random(); // the flip, second bit
+  w.notPorted('particle_spawnKindEmitter');
+}
+
+/**
+ * particle_landDust: once the particle is below its floor it dies there, with a mark (particle_spawnKindEmitter) and a
+ * splash (particle_spawnSplash) of its kind 2 units above the floor. Neither is ported yet: their random draws are
+ * made here in the C's order, and the calls are counted.
  */
 export function landDust(w: ParticleWorld, p: SpriteParticle): boolean {
   const d = p.data!;
   if (!(p.desc.pos[1] < d.floorY)) return true;
-  w.notPorted('particle_spawnKindEmitter');
-  w.randomFloat(); // the angle of the splash
+  spawnKindEmitter(w, d.kind);
+  w.randomFloat(); // the splash's angle
   w.randomFloat(); // its pitch
   w.randomFloat(); // its speed
   w.randomFloat(); // its size
   w.random(); // its lifetime
   w.random(); // its item count
+  // trail_createMotionTrail and effect_newEffectObj draw no random number.
   w.notPorted('particle_spawnSplash');
   return false;
 }

@@ -297,6 +297,10 @@ export interface CutsceneStage {
   objects: StageObject[];
   /** The events that spawn effects (effects.ts), in time order. */
   effects: StageEffect[];
+  /** The initial gRandomState (hex, so that the value stays JSON) and gCosTable of this ROM (runtime/tables.ts), for the
+   *  particle playback. */
+  randomSeed?: string;
+  cosTable?: number[];
   /** Command 0x3B: gLetterbox points at the track's unk28 (percent) from `start` to `end`. */
   letterbox: { track: number; start: number; end: number }[];
   /** Asset ids the stage links (models, tables). */
@@ -1001,6 +1005,8 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
     actors,
     objects,
     effects: stageEffects(file, timeline, (id) => byId.get(id)?.type),
+    randomSeed: gameTables(ex).seed?.toString(16),
+    cosTable: gameTables(ex).cosTable,
     letterbox: letterbox.sort((a, b) => a.start - b.start),
     links: [...links].map(([id, rel]) => ({ id, rel })),
     notes,

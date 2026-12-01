@@ -40,3 +40,40 @@ export function pickKindTexture(kind: number, random: RandomU32): number | undef
       return undefined;
   }
 }
+
+/**
+ * gKindSplatTexturePickers[kind](): the gEffectTextures index of the mark a landing of effect kind `kind` leaves (kind 8
+ * uses kind 7's picker). Undefined outside 0..12.
+ * src: src/game/Particle/Steam/steam.c (gKindSplatTexturePickers, particle_pickKind<n>SplatTexture)
+ */
+export function pickKindSplatTexture(kind: number, random: RandomU32): number | undefined {
+  switch (kind) {
+    case 0:
+      return [0, 1, 2, 58, 59, 60, 61][random() % 7];
+    case 1:
+      return [143, 144, 145][random() % 3];
+    case 2:
+      return [29, 30][random() & 1];
+    case 3:
+      return [15, 16, 17][random() % 3];
+    case 4:
+      return [8, 9][random() & 1];
+    case 5:
+      return [49, 50, 51, 13, 14][random() % 5];
+    case 6:
+      return [150, 151, 152][random() % 3];
+    case 7:
+    case 8:
+      return [27, 28][random() & 1];
+    case 9:
+      return [160, 161, 162][random() % 3];
+    case 10:
+      return 179;
+    case 11:
+      return [185, 186, 187][random() % 3];
+    case 12:
+      return [96, 97, 98, 99][random() & 3];
+    default:
+      return undefined;
+  }
+}

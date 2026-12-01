@@ -9,7 +9,7 @@ import { ParticleWorld } from '../src/runtime/particles/world.ts';
 import type { ParticleHost, SpriteParticle, TimedEffect, Vec3 } from '../src/runtime/particles/objects.ts';
 import { PARTICLE, emptyDesc, spritePrimColor, spriteEnvColor, stepSpriteDesc } from '../src/runtime/particles/sprite.ts';
 import { dustPreset, spawnDustParticle, startObjDustEmitter } from '../src/runtime/particles/dust.ts';
-import { pickKindTexture } from '../src/runtime/particles/kinds.ts';
+import { pickKindSplatTexture, pickKindTexture } from '../src/runtime/particles/kinds.ts';
 import { CHARACTER_TYPE } from '../src/gen/names.ts';
 import type { CutsceneValue } from '../src/formats/cutscene/index.ts';
 import { CutsceneParticles } from '../src/formats/cutscene/particles.ts';
@@ -48,6 +48,8 @@ describe('math_randomFloat', () => {
       expect(x).toBeGreaterThanOrEqual(0);
       expect(x).toBeLessThanOrEqual(1);
     }
+    // gRandomFloatScale is the f32 0x37800080 (rand64.s .rodata).
+    expect(RANDOM_FLOAT_SCALE).toBe(new Float32Array(new Uint32Array([0x37800080]).buffer)[0]);
     expect(Math.fround(0xffff * RANDOM_FLOAT_SCALE)).toBeCloseTo(1, 6);
   });
 });
@@ -215,10 +217,15 @@ describe('the dust emitter (dustemitter.c)', () => {
     expect(timed(w).length).toBe(0);
   });
 
-  it('lands below its floor and counts the splat and splash it would spawn', () => {
+  it('lands below its floor and counts the splat and splash it would spawn, drawing their random numbers', () => {
     const w = new ParticleWorld(host({ floor: 50 }), { seed: 2n });
     const p = spawnDustParticle(w, [0, 60, 0], [0, -20, 0], 0, 100, 200, 255, 120, 50, 2, 0xff, 1)!;
+    const before = w.rng.clone();
     w.step(2);
+    // particle_spawnKindEmitter: the kind 2 mark texture (1 draw), the angle and the two flip bits; then
+    // particle_landDust's 4 floats and 2 integers for the splash: 10 steps of the generator.
+    for (let i = 0; i < 10; i++) before.next();
+    expect(w.rng.state).toBe(before.state);
     expect(p.dead).toBe(true);
     expect(w.unportedSpawns()).toEqual([
       { fn: 'particle_spawnKindEmitter', count: 1 },
@@ -252,6 +259,10 @@ describe('gKindParticleTexturePickers', () => {
     expect([0, 1, 2].map((k) => pickKindTexture(0, () => k))).toEqual([88, 64, 62]);
     expect(pickKindTexture(8, seq)).toBe(149);
     expect(pickKindTexture(13, seq)).toBeUndefined();
+    // gKindSplatTexturePickers: the landing marks
+    expect([pickKindSplatTexture(2, () => 0), pickKindSplatTexture(2, () => 1)]).toEqual([29, 30]);
+    expect(pickKindSplatTexture(10, seq)).toBe(179);
+    expect([0, 1, 2, 3, 4, 5, 6].map((k) => pickKindSplatTexture(0, () => k))).toEqual([0, 1, 2, 58, 59, 60, 61]);
   });
 });
 
@@ -264,6 +275,8 @@ describe.skipIf(!hasRom('us'))('the cutscene particle playback (formats/cutscene
     expect(cow.typeName).toBe('MODEL_COW');
     const tables = gameTables(ex);
     const opts = { seed: tables.seed, cosTable: tables.cosTable };
+    // By default the playback starts from the ROM's gRandomState (CutsceneStage.randomSeed).
+    expect(new CutsceneParticles(v, () => host()).at(v.timeline.startTime).rng.state).toBe(new ParticleWorld(host(), opts).rng.state);
     const play = new CutsceneParticles(v, () => host({ floor: -1000, id: cow.id }), opts);
     const count = (w: ParticleWorld) => [timed(w).length, sprites(w).length];
     const first = dust[0];

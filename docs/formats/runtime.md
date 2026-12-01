@@ -646,22 +646,28 @@ not list those.
 - `dust.ts`: the dust emitter (`particle_startObjDustEmitter`, `particle_spawnDustEmitter`,
   `particle_updateDustEmitter`) and its particles (`particle_spawnDustParticle`, `particle_pulseDust`,
   `particle_landDust`). The emitter reads the bone matrices of its owner. Without matrices it only drains its
-  rate. When the owner is gone it ends. A particle that falls below the floor dies. The splat and the splash
-  that `particle_landDust` spawns there are not ported yet: the playback counts them.
-- `kinds.ts`: the texture of each effect kind (`gKindParticleTexturePickers`).
+  rate. When the owner is gone it ends. A particle that falls below the floor dies. The mark and the splash
+  that `particle_landDust` spawns there are not ported yet: the playback counts them. It draws their random
+  numbers in the C's order (the mark's texture, angle and flip, then the splash's six), so the generator stays
+  in step.
+- `kinds.ts`: the textures of each effect kind (`gKindParticleTexturePickers`, `gKindSplatTexturePickers`).
 - Numbers: the f32 steps use `Math.fround`, the u8 and s16 fields wrap as in the C, and the random numbers
   come from the port of `math_random` and `math_randomFloat` (`viewer/src/runtime/random.ts`). The arguments
   of a call are taken left to right.
 
 The cutscene playback (`viewer/src/formats/cutscene/particles.ts`) runs one game frame for each 2 ticks
 from the scene's start. In each frame it first spawns the effects of the events up to the frame's tick. Frame 0
-also takes the events at or before the start. Then it runs `effect_updateObjects`, as `game_updateFrame` does. The scene gives the actors' bone matrices and the floor of that frame. A seek back starts from a copy
+also takes the events at or before the start. Then it runs `effect_updateObjects`, as `game_updateFrame` does. "Jaw bones" gives the frame order: the voice
+cues, `face_update`, the events, `actor_updateObjects` (each actor's jaw, then its morph), the anim timed events.
+The effect events are part of `cutscene_dispatchEvents`. `effect_updateObjects` comes last, after
+`actor_updateObjects` and the `anim_advanceObjects` at its end. So an emitter reads the bone matrices of its own
+frame, jaw included (`playback.ts:actorPose`), and the floor of that frame. A seek back starts from a copy
 that the playback keeps every 30 frames. Ported spawns: the dust emitter (command 0x47 for 0x32 ticks in list
 0, command 0x65 sub-command 20 for its span in list 1).
 
 **Random state.** The game has one random generator for everything. Its state at the start of a cutscene
 depends on all that ran before, so no viewer can give the same numbers. The playback starts each scene from
-the initial `gRandomState` of `.data`. The rates, sizes and lifetimes have the game's distributions, but each
+the initial `gRandomState` of `.data` (`CutsceneStage.randomSeed`). The rates, sizes and lifetimes have the game's distributions, but each
 particle is not the one that the game makes.
 
 The viewer does not draw the particles yet.

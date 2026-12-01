@@ -38,7 +38,9 @@ export class CutsceneParticles {
   constructor(v: CutsceneValue, hostAt: HostAt, opts: WorldOptions = {}, ticksPerFrame = 2) {
     this.v = v;
     this.hostAt = hostAt;
-    this.opts = opts;
+    // The ROM's initial gRandomState and gCosTable (CutsceneStage.randomSeed, cosTable) unless the caller gives others.
+    const st = v.stage;
+    this.opts = { seed: st.randomSeed ? BigInt(`0x${st.randomSeed}`) : undefined, cosTable: st.cosTable, ...opts };
     this.start = v.timeline.startTime;
     this.ticksPerFrame = ticksPerFrame;
     for (const a of v.stage.actors) if (a.type !== undefined) this.types.set(a.id, a.type);
