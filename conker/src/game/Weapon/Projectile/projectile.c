@@ -96,11 +96,14 @@ WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f 
     WeaponProjectile *result;
     ParticleDef spawn;
     WeaponProjectileState ext;
+#if VERSION >= VERSION_US
     Vec3f sourceDir;
     u8 useSource;
     Vec3f targetDir;
     u8 useTarget;
+#endif
     s32 unused; // matching: unused stack slot in the original frame
+#if VERSION >= VERSION_US
     Vec3f *from;
     Vec3f *dir;
 
@@ -145,6 +148,20 @@ WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f 
                       ext.handle, 0) == 0) {
         return NULL;
     }
+#else
+    ext.flags = (hitCallback ? TRAIL_HIT_CALLBACK : 0) | (expireHandler ? TRAIL_EXPIRE_HANDLER : 0) |
+                (collide ? TRAIL_COLLIDE : 0) | (hitModels ? TRAIL_FLAG_8 : 0);
+    ext.filter = filter;
+    ext.expireHandler = handlerIndex;
+    ext.hitFlags = hitFlags;
+    ext.soundEnabled = (math_random() & 0xFFU) < soundChance ? TRUE : FALSE;
+    ext.sound = 0;
+    ext.listener = 0;
+    if (weapon_setupProjectileRay(knownHit, &ext.path, origin, direction, &ext.remaining, distScale, castRay, altOrigin,
+                      altDirection, &ext.flags, 3, defaultRemaining, owner) == 0) {
+        return NULL;
+    }
+#endif
     ext.velocity.x = ext.path.dir.x * speed;
     ext.velocity.y = ext.path.dir.y * speed;
     ext.velocity.z = ext.path.dir.z * speed;
@@ -156,8 +173,8 @@ WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f 
     ext.drift.z = ext.path.dir.z * driftSpeed;
     ext.owner = owner;
     ext.ownerId = (owner != NULL) ? owner->unique_id : 99;
-    spawn.texture = 0x41;
     ext.scale = speed;
+    spawn.texture = 0x41;
     spawn.type = 4;
     spawn.renderModes = 0x4503;
     spawn.lifetime = 300;
@@ -178,11 +195,16 @@ WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f 
     spawn.scale.x = 0.0f;
     spawn.scale.y = 0.0f;
     spawn.scale.z = 0.0f;
+#if VERSION >= VERSION_US
     spawn.flags = 0xC04C0008;
+#else
+    spawn.flags = 0x40CC0008;
+#endif
     spawn.primMode = 0;
     spawn.envMode = 0;
     spawn.viewportMask = viewportMask;
-    result = particle_newQuadParticle(&spawn, &gWhiteVtxColors, 0x16, 0, 0, 0x14, 0, 0, 0, extraSize + sizeof(ext), fxOwner, fxList);
+    /* 0xB0 bytes for the state in every version (debug's WeaponProjectileState is 0xAC) */
+    result = particle_newQuadParticle(&spawn, &gWhiteVtxColors, 0x16, 0, 0, 0x14, 0, 0, 0, extraSize + 0xB0, fxOwner, fxList);
     if (result != NULL) {
         u8 failed;
 
@@ -1089,10 +1111,16 @@ void weapon_projectileMessage(WeaponProjectile *obj, ActorSwapMsg *swap, u8 even
  * Stores the travel distance times `distScale` in *remaining; on a miss it clears `clearMask` from *flags
  * and stores `defaultRemaining` instead. Returns 0 if the ray could not be set up.
  */
+#if VERSION >= VERSION_US
 s32 weapon_setupProjectileRay(RayHit *knownHit, RayHit *hit, Vec3f *origin, Vec3f *dir, f32 *remaining,
                   f32 distScale, u8 castRay, Vec3f *altOrigin, Vec3f *altDir, u8 *flags, u8 clearMask,
                   f32 defaultRemaining, void *owner, s8 filter, u8 collide, u8 hitModels, s32 ignoreMask, u8 recast) {
     RayHit recastHit;
+#else
+s32 weapon_setupProjectileRay(RayHit *knownHit, RayHit *hit, Vec3f *origin, Vec3f *dir, f32 *remaining,
+                  f32 distScale, u8 castRay, Vec3f *altOrigin, Vec3f *altDir, u8 *flags, u8 clearMask,
+                  f32 defaultRemaining, void *owner) {
+#endif
 
     if (knownHit != NULL) {
         *hit = *knownHit;
@@ -1105,6 +1133,7 @@ s32 weapon_setupProjectileRay(RayHit *knownHit, RayHit *hit, Vec3f *origin, Vec3
                 return 0;
             }
         }
+#if VERSION >= VERSION_US
         if (recast && (hit->hitType == 2 || hit->hitType == 3)) {
             collision_castRay(owner, hit->origin.x, hit->origin.y, hit->origin.z, hit->dir.x, hit->dir.y, hit->dir.z,
                           &recastHit, 0.0f, 0, 1, 1, -1, 0, ignoreMask);
@@ -1112,12 +1141,15 @@ s32 weapon_setupProjectileRay(RayHit *knownHit, RayHit *hit, Vec3f *origin, Vec3
                 *hit = recastHit;
             }
         }
+#endif
         *remaining = hit->dist * distScale;
     } else if (castRay) {
         u8 found;
         s32 index;
 
+#if VERSION >= VERSION_US
         index = -1; // matching: IDO emits this store although every path below overwrites it
+#endif
         if (altOrigin != NULL && altDir != NULL) {
             hit->origin = *altOrigin;
             hit->dir = *altDir;
@@ -1125,6 +1157,7 @@ s32 weapon_setupProjectileRay(RayHit *knownHit, RayHit *hit, Vec3f *origin, Vec3
             hit->origin = *origin;
             hit->dir = *dir;
         }
+#if VERSION >= VERSION_US
         collision_castRay(owner, hit->origin.x, hit->origin.y, hit->origin.z, hit->dir.x, hit->dir.y, hit->dir.z, hit,
                       0.0f, 0, collide ? 0 : 1, (hitModels && collide) ? 0 : 1, filter, 0, ignoreMask);
         if (hit->surface == NULL) {
@@ -1161,6 +1194,27 @@ s32 weapon_setupProjectileRay(RayHit *knownHit, RayHit *hit, Vec3f *origin, Vec3
                                   &hit->tri, &hit->pos.x, &hit->pos.y, &hit->pos.z, &hit->dist, &index,
                                   &hit->material, 0.0f);
         }
+#else
+        if (math_vec3Normalize(&hit->dir, &hit->dir, &hit->dist, NULL) == 0) {
+            return 0;
+        }
+        collision_castRay(owner, hit->origin.x, hit->origin.y, hit->origin.z, hit->dir.x, hit->dir.y, hit->dir.z, hit,
+                      0.0f, 0, 0, 1, -1, 0);
+        if (hit->hitType == 0) {
+            found = FALSE;
+        } else {
+            hit->origin = *origin;
+            hit->dir.x = hit->pos.x - origin->x;
+            hit->dir.y = hit->pos.y - origin->y;
+            hit->dir.z = hit->pos.z - origin->z;
+            if (math_vec3Normalize(&hit->dir, &hit->dir, &hit->dist, NULL) == 0) {
+                return 0;
+            }
+            found = collision_castRayWorld(origin->x, origin->y, origin->z, hit->dir.x, hit->dir.y, hit->dir.z, NULL,
+                                  &hit->tri, &hit->pos.x, &hit->pos.y, &hit->pos.z, &hit->dist, &index,
+                                  &hit->material, 0.0f);
+        }
+#endif
         if (found) {
             *remaining = hit->dist * distScale;
             if (origin->x != hit->origin.x || origin->y != hit->origin.y || origin->z != hit->origin.z) {
@@ -1196,6 +1250,11 @@ s32 weapon_setupProjectileRay(RayHit *knownHit, RayHit *hit, Vec3f *origin, Vec3
         } else {
             return 0;
         }
+#if VERSION == VERSION_DEBUG
+        if (math_vec3Normalize(&hit->dir, &hit->dir, &hit->dist, NULL) == 0) {
+            return 0;
+        }
+#endif
     }
     return 1;
 }

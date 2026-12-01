@@ -688,9 +688,7 @@ game/Weapon/AttachedGun/attachedgun:weapon_findShotStart
 game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGun
 game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGunProjectile
 game/Weapon/AttachedGun/attachedgun:weapon_getAttachmentPos
-game/Weapon/Projectile/projectile:weapon_setupProjectileRay
 game/Weapon/Projectile/projectile:weapon_spawnHitEffects
-game/Weapon/Projectile/projectile:weapon_spawnProjectile
 game/Weapon/Tank/tank:weapon_releaseTankCamera
 game/Zone/ZoneState/zonestate:zone_applyWarps
 game/Zone/ZoneState/zonestate:zone_updateActor
