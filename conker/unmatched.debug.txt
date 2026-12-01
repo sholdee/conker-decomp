@@ -41,7 +41,6 @@ game/Camera/SegmentProgress/segmentprogress
 game/Camera/SpeedDistance/speeddistance
 game/Camera/TiltPresets/tiltpresets
 game/Camera/YawBehind/yawbehind
-game/Effects/BloodSpray/bloodspray
 game/Effects/ImpactSplash/impactsplash
 game/Effects/LevelHook12/levelhook12
 game/Effects/TriggerSwap/triggerswap
@@ -284,7 +283,6 @@ game/Effects/FollowEffects/followeffects:effect_spawnBloodTrailRibbonAndLight
 game/Effects/FollowEffects/followeffects:effect_spawnBoneBurst
 game/Effects/FollowEffects/followeffects:effect_spawnTankExplosion
 game/Effects/FollowEffects/followeffects:effect_updateTankSound
-game/Effects/HoltenRope/holtenrope:rope_layHalfCircle
 game/Effects/HoltenRope/holtenrope:rope_layHalfEllipse
 game/Effects/HoltenRope/holtenrope:rope_swingHalfEllipse
 game/Effects/HomingEffect/homingeffect:effect_newHomingEffect
@@ -338,8 +336,6 @@ game/Effects/TintedObject/tintedobject:effect_updateRideableActor
 game/Effects/Trail/AnchoredTrail/anchoredtrail:trail_detachAnchoredTrail
 game/Effects/Trail/BoneTrail/bonetrail:trail_detachBoneTrail
 game/Effects/Trail/BoneTrail/bonetrail:trail_followBoneTrail
-game/Effects/Trail/BoneTrail/bonetrail:trail_getBoneAttachPoint
-game/Effects/Trail/BoneTrail/bonetrail:trail_updateBoneEmitter
 game/Effects/Trail/CharacterTrail/charactertrail:trail_characterTrailSoundCallback
 game/Effects/Trail/CharacterTrail/charactertrail:trail_drawCharacterTrail
 game/Effects/Trail/CharacterTrail/charactertrail:trail_spawnCharacterTrail
@@ -350,7 +346,6 @@ game/Effects/Trail/LevelStream/levelstream:trail_drawStream
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Effects/Trail/LevelStream/levelstream:trail_dropTrackerTrail
 game/Effects/Trail/LevelStream/levelstream:trail_findStream
-game/Effects/Trail/LevelStream/levelstream:trail_followWaveTrail
 game/Effects/Trail/LevelStream/levelstream:trail_spawnStripEffect
 game/Effects/Trail/LevelStream/levelstream:trail_stopStreamEmitter
 game/Effects/Trail/MatrixTrail/matrixtrail:trail_followMatrixTrail
@@ -442,21 +437,14 @@ game/Mp/Race/race:mp_findNeighbour
 game/Mp/Race/race:mp_initRacers
 game/Mp/Race/race:mp_updateRacer
 game/Particle/ActorEmitter/actoremitter:particle_startActorEmitter
-game/Particle/ActorEmitter/actoremitter:particle_updateActorEmitter
-game/Particle/AnchorEmitter/anchoremitter:particle_destroyAnchorEmitter
-game/Particle/AnchorEmitter/anchoremitter:particle_emitAtRandomAnchor
 game/Particle/AnchorEmitter/anchoremitter:particle_onActorEmitterMsg
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2A0
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2B0
 game/Particle/BoneBurst/boneburst:particle_levelUpdateScrollingHazardProps
 game/Particle/BurstConfigs/burstconfigs:particle_spawnDebrisScatter
-game/Particle/BurstConfigs/burstconfigs:particle_spawnGrowFade
-game/Particle/ColorEmitter/coloremitter:particle_startColorEmitter
-game/Particle/ColorEmitter/coloremitter:particle_updateColorEmitter
 game/Particle/Drips/drips:particle_onDripRetryMsg
 game/Particle/EmissionSource/emissionsource:particle_updateFallingDustSpawner
 game/Particle/FloorSprite/floorsprite:particle_layQuadOnFloor
-game/Particle/FollowEffect/followeffect:particle_spawnBreakup
 game/Particle/HitImpact/hitimpact:particle_attachPointEmitter
 game/Particle/HitImpact/hitimpact:particle_getGunAxes
 game/Particle/HitImpact/hitimpact:particle_intersectAimPlane
@@ -464,7 +452,6 @@ game/Particle/HitImpact/hitimpact:particle_runAttackAtMidpoint
 game/Particle/HitImpact/hitimpact:particle_runAttackPairAt
 game/Particle/HitImpact/hitimpact:particle_spawnBoneSegmentParticle
 game/Particle/HitImpact/hitimpact:particle_updatePointSmoke
-game/Particle/ImpactBurst/impactburst:particle_spawnImpactBurst
 game/Particle/ModelParticle/modelparticle:particle_buildOwnerMatrix
 game/Particle/ModelParticle/modelparticle:particle_buildUniformMatrix
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
@@ -558,9 +545,6 @@ game/Shadow/RealTimeShadow/realtimeshadow:shadow_initLevelSettings
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_drawWorld
 game/Sprite/SpriteDraw/spritedraw:sprite_project
-game/Swarm/ModelSlots/modelslots:swarm_loadModel
-game/Swarm/ModelSlots/modelslots:swarm_loadModelWithAltVerts
-game/Swarm/ModelSlots/modelslots:swarm_loadModelWithExtra
 game/Swarm/ModelSlots/modelslots:swarm_updateModelSlots
 game/Swarm/SwarmActor/swarmactor:swarm_drawFlying
 game/Swarm/SwarmActor/swarmactor:swarm_updateFlight

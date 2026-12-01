@@ -2,6 +2,7 @@
 #include "conker/blood.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
+#include "version.h"
 
 /* One entry per spray type: a bone and two points in its local space. */
 typedef struct {
@@ -53,7 +54,11 @@ void blood_sprayFromBone(obj, type, sceneTag, list)
     MtxF *boneMtx;
     const BloodBonePoint *entry;
 
+#if VERSION >= VERSION_US
     if (obj != NULL && obj->ob_matrix_ptr != NULL && (obj->cullMask & 0xF) != 0xF) {
+#else
+    if (obj != NULL && obj->ob_matrix_ptr != NULL) {
+#endif
         entry = &gBloodBonePoints[type];
         boneMtx = &obj->ob_matrix_ptr[entry->bone];
         math_transformOffset(&entry->from, &from, boneMtx);

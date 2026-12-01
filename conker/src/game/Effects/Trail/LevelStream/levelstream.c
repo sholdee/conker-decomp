@@ -766,7 +766,11 @@ s32 trail_followWaveTrail(WaveTrail *trail) {
         delta.y = trail->head.tmpl.pos.y - prev.y;
         delta.z = trail->head.tmpl.pos.z - prev.z;
         dist = math_vec3Length(&delta);
+#if VERSION >= VERSION_US
         if (dist > 0.0001f) {
+#else
+        if (dist > 0.0f) {
+#endif
             WaveTrailPoint *newest;
 
             newest = &entries[trail->head.end];
@@ -831,7 +835,11 @@ s32 trail_followWaveTrail(WaveTrail *trail) {
                 n.x = -(d1z - d2z);
                 n.z = d1x - d2x;
                 lenSq = n.x * n.x + n.z * n.z;
+#if VERSION >= VERSION_US
                 if (lenSq > 0.0001f) {
+#else
+                if (lenSq != 0.0f) {
+#endif
                     f32 normInv;
 
                     scale = 51.0f;

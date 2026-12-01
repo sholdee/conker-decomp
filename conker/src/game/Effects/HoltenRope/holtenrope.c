@@ -341,7 +341,11 @@ s32 rope_layHalfCircle(HoltenRopeEffect *effect) {
     delta.x = effect->end.x - effect->start.x;
     delta.y = effect->end.y - effect->start.y;
     delta.z = effect->end.z - effect->start.z;
+#if VERSION >= VERSION_US
     if ((0.0001f < fabsf(delta.x)) || (0.0001f < fabsf(delta.z))) {
+#else
+    if (delta.x != 0.0f || delta.z != 0.0f) {
+#endif
         mid.x = effect->start.x + (delta.x * 0.5f);
         mid.y = effect->start.y + (delta.y * 0.5f);
         mid.z = effect->start.z + (delta.z * 0.5f);

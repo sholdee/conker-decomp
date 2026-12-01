@@ -5,6 +5,7 @@
 #include "conker/game.h"
 #include "conker/light.h"
 #include "conker/particle.h"
+#include "version.h"
 
 
 /* Spawns a burst at pos scaled by scale: one particle_newOwnedSpriteParticle particle moving along vel,
@@ -31,7 +32,11 @@ void particle_spawnImpactBurst(Vec3f *pos, Vec3f *vel, f32 scale, u8 owner, s32 
     spawn.frameRate = 0;
     spawn.a = 0xFF;
     spawn.brightness = 0xFF;
+#if VERSION >= VERSION_US
     spawn.flags = 0x800E05;
+#else
+    spawn.flags = 0xE05;
+#endif
     spawn.primColorMode = 3;
     spawn.envColorMode = 3;
     spawn.updateFunc = -1;
@@ -57,7 +62,11 @@ void particle_spawnImpactBurst(Vec3f *pos, Vec3f *vel, f32 scale, u8 owner, s32 
     particle_newOwnedSpriteParticle(&spawn, 0, 0, owner, list);
 
     count = (math_random() & 7) + 5;
+#if VERSION >= VERSION_US
     piece.flags = 0x21E8;
+#else
+    piece.flags = 0x23E8;
+#endif
     piece.model = 27;
     piece.radius = 0.0f;
     piece.rot.x = 0.0f;

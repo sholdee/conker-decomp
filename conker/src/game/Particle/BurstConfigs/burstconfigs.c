@@ -1316,7 +1316,11 @@ void *particle_spawnGrowFade(const Vec3f *position, f32 duration, f32 growth, f3
         spawn.rotVel.z = (math_randomFloat() * 8.512000084f) + -4.256000042f;
     }
     spawn.gravity = 0.0f;
+#if VERSION >= VERSION_US
     spawn.flags = 0x100140;
+#else
+    spawn.flags = 0x340;
+#endif
     spawn.model = 84;
     spawn.variant = 0;
     spawn.zone = 0;

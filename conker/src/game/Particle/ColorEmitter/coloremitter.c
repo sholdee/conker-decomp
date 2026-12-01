@@ -4,6 +4,7 @@
 #include "conker/game.h"
 #include "conker/particle.h"
 #include "conker/screen.h"
+#include "version.h"
 
 /* Spawns a flash particle, a burst of 12-18 drops, the particle_spawnShortLightFlash effect and a white screen
  * flash at `pos`. */
@@ -43,6 +44,7 @@ void particle_spawnFlashBurst(Vec3f *pos, u8 owner, s32 list) {
 
 /* Spawns an emitter effect at `pos` that lasts `duration` frames and is updated by particle_updateColorEmitter
  * (gTimedEffectTickFuncs[0x5B]), preceded by a particle_spawnFlashBurst burst when `burst` is set. */
+#if VERSION >= VERSION_US
 void particle_startColorEmitter(pos, duration, burst, randomColors, owner, list)
     Vec3f *pos;
     s32 duration;
@@ -50,17 +52,30 @@ void particle_startColorEmitter(pos, duration, burst, randomColors, owner, list)
     u8 randomColors;
     u8 owner;
     s32 list;
+#else
+void particle_startColorEmitter(pos, duration, owner, list)
+    Vec3f *pos;
+    s16 duration;
+    u8 owner;
+    s32 list;
+#endif
 {
     ColorEmitterData data;
     ColorEmitter *emitter;
 
+#if VERSION >= VERSION_US
     if (burst) {
         particle_spawnFlashBurst(pos, owner, list);
     }
+#else
+    particle_spawnFlashBurst(pos, owner, list);
+#endif
 
     data.pos = *pos;
     data.accum = 0.0f;
+#if VERSION >= VERSION_US
     data.randomColors = randomColors;
+#endif
 
     emitter = effect_newTimedEffect(duration, -1, 0x5B, -1, 1, 0, sizeof(data), owner, list);
     if (emitter != NULL) {
@@ -109,6 +124,7 @@ void particle_updateColorEmitter(ColorEmitter *emitter) {
         desc.vel.x = 0.0f;
         desc.vel.y = 0.0f;
         desc.vel.z = 0.0f;
+#if VERSION >= VERSION_US
         if (data->randomColors == 0) {
             desc.r = 0xEF;
             desc.g = 0xE0;
@@ -118,6 +134,7 @@ void particle_updateColorEmitter(ColorEmitter *emitter) {
             desc.g2 = 0x30;
             desc.b2 = 0x30;
         }
+#endif
         do {
             extra.phaseStep[0] = math_random() % 5U + 4;
             extra.phaseStep[1] = math_random() % 5U + 4;
@@ -129,7 +146,11 @@ void particle_updateColorEmitter(ColorEmitter *emitter) {
             desc.alpha = math_random() % 56U + 200;
             desc.timer = math_random() % 36U + 110;
             desc.size.width = desc.size.height = math_randomFloat() * 370.0f + 403.0f;
+#if VERSION >= VERSION_US
             if (data->randomColors != 0) {
+#else
+            {
+#endif
                 const u8 colors[3][3] = { { 0xEF, 0xE0, 0xCD }, { 0x9E, 0x9C, 0xA0 }, { 0x9E, 0x9C, 0xA0 } };
                 const u8 colors2[3][3] = { { 0x30, 0x30, 0x30 }, { 0x9A, 0x69, 0xD2 }, { 0xD5, 0x83, 0x91 } };
                 colorIndex = math_random() % 3U;
