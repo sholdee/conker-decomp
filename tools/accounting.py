@@ -10,7 +10,9 @@ For every function in the init, game and debugger code segments it determines th
   c     compiled from a C file in conker/src
   hasm  committed hand-written assembly (conker/src/*.s), with the proof rule(s) that apply
 It exits non-zero if anything is left over: a GLOBAL_ASM stub, an inline GLOBAL_ASM block, an
-asm segment outside src/, or a hasm function with no proof.
+asm segment outside src/, or a hasm function with no proof. With --committed (CI), it also fails if the
+build links a src/ file that is not the committed blob (such as the .s that splat writes from the ROM for
+a hasm entry whose file is not committed).
 
 Proof rules (see AGENTS.md "Hand-written asm"). The rules marked * are computed from the instructions here;
 every computed rule was checked to occur 0 times in the 5,761 functions compiled by IDO 5.3.
@@ -26,7 +28,7 @@ every computed rule was checked to occur 0 times in the 5,761 functions compiled
   k* same-object           meets a proven function at a non-16-aligned address (IDO pads C .text to 16)
   s  search                no rule applies; no compiler reproduces it from C (tools/hasm_proofs.tsv)
 """
-import argparse, re, subprocess, sys, collections
+import argparse, collections, hashlib, re, subprocess, sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -216,6 +218,42 @@ def strip_c(text):
     return "".join(out)
 
 
+def uncommitted_sources(listing):
+    """Problems: a C or asm source in src/ of an object that the build links, and that is not a committed file
+    of the tree with the committed contents. A missing .s of a `hasm` yaml entry is not an error for splat: it
+    writes the function's ROM asm there during the build, and that file would pass every other check.
+    `listing` is the output of `git ls-tree -r -z --full-tree HEAD -- conker/src` for the tree, written
+    before the build (CI: on the host, before the build container runs; the container mounts it read-only)."""
+    blobs = {}
+    for entry in Path(listing).read_bytes().split(b"\0"):
+        if entry:
+            meta, path = entry.split(b"\t", 1)
+            mode, _, oid = meta.decode().split()
+            blobs[path.decode(errors="surrogateescape")] = (mode, oid)
+    if not blobs:
+        return [f"{listing} lists no committed file of conker/src"]
+    linked, in_map = set(), False   # the map lists the discarded input sections first: only the memory map is linked
+    for line in open(M / build_dir() / f"conker.{VERSION}.map"):
+        in_map = in_map or line.startswith("Linker script and memory map")
+        m = re.search(r"\s0x[0-9a-f]+\s+0x[0-9a-f]+\s+(\S+\.[cs]\.o)$", line.rstrip())
+        if in_map and m and m.group(1).startswith(build_dir() + "/src/"):
+            linked.add(m.group(1))
+    problems = [] if linked else [f"conker.{VERSION}.map links no object of {build_dir()}/src/"]
+    for o in sorted(linked):
+        rel = o[len(build_dir()) + 1:-len(".o")]   # build/<v>/src/<path>.s.o -> src/<path>.s
+        p = M / rel
+        mode, oid = blobs.get(f"conker/{rel}", (None, ""))
+        if mode not in ("100644", "100755"):
+            problems.append(f"conker/{rel} is not a committed file, but the build links {o} (splat writes the ROM's asm "
+                            "for a hasm entry whose .s is missing: commit the file)")
+            continue
+        data = p.read_bytes() if p.is_file() and not p.is_symlink() else None
+        algo = "sha1" if len(oid) == 40 else "sha256"
+        if data is None or hashlib.new(algo, b"blob %d\0" % len(data) + data).hexdigest() != oid:
+            problems.append(f"conker/{rel} in the tree is not the committed blob (the build links {o})")
+    return problems
+
+
 ASM_TOKENS = re.compile(r"\b(GLOBAL_ASM|INCLUDE_ASM|INCLUDE_RODATA|asmproc|__asm__|__asm|asm)\b")
 
 
@@ -251,6 +289,9 @@ def main():
     ap.add_argument("--version", default="us", help="the build to check (default us)")
     ap.add_argument("--base", help="conker/ of the base branch (CI: the trusted checkout): another version's asm is "
                                    "checked against the names that its symbol_addrs file had there (default: the tree's)")
+    ap.add_argument("--committed", metavar="LISTING",
+                    help="`git ls-tree -r -z --full-tree HEAD -- conker/src` of the tree, written before the build (CI): "
+                         "every src/ file that the build links must be a committed file with the committed contents")
     a = ap.parse_args()
     global REPO, M, VERSION
     VERSION = a.version
@@ -267,6 +308,8 @@ def main():
             listed.setdefault(f, []).append((rule, ev))
 
     problems, pads = source_asm(M)
+    if a.committed:
+        problems += uncommitted_sources(a.committed)
     unmatched, us_funcs, base_names, fparts, us_proofs, base_funcs = set(), {}, {}, {}, {}, []
     listed_asm = []   # (object, function, asm file, instructions, D_<v>_ label addresses) of the C copies
     if VERSION != "us":

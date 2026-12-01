@@ -20,6 +20,10 @@
 #   It sees the checkout's .git read-only, and every host-side git command that needs to write .git (the
 #   fetch of the base commit) runs before the build, so no build output can change what host git reads or
 #   runs (a forged HEAD, or a git config that runs a command).
+# - The list of the committed blobs of conker/src (git ls-tree) is written on the host before the build and
+#   mounted read-only: tools/accounting.py fails if the build links a src/ file that is not one of them with
+#   the same contents. splat writes the ROM's asm for a hasm entry whose .s is missing, and that file passes
+#   every other check.
 # - The container image is built from the trusted checkout's Containerfile, never from the code
 #   under test, and only pushes save it to the cache.
 # - The expected sha1s, the sha1 check, tools/accounting.py, tools/linkcheck.py, tools/warncheck.py,
@@ -202,6 +206,13 @@ jobs:
             git -C test show "HEAD:tools/assetids.py" > "$RUNNER_TEMP/assetids-own/assetids.py"
           fi
 
+      # Runs before the build, so that nothing the build writes can change what host-side git reads here.
+      # The accounting compares every src/ file that the build links with these blobs (see the security model).
+      - name: List the committed sources
+        run: |
+          mkdir -p "$RUNNER_TEMP/committed"
+          git -C test ls-tree -r -z --full-tree HEAD -- conker/src > "$RUNNER_TEMP/committed/src.tree"
+
       - name: Build offline
         run: |
           cp "$RUNNER_TEMP"/baserom.*.z64 test/
@@ -213,6 +224,7 @@ jobs:
             --volume "$GITHUB_WORKSPACE/test/.git:/conker/.git:ro" \
             --volume "$GITHUB_WORKSPACE/trusted/tools:/trusted-tools:ro" \
             --volume "$GITHUB_WORKSPACE/trusted/conker:/trusted-conker:ro" \
+            --volume "$RUNNER_TEMP/committed:/committed:ro" \
             --volume "$RUNNER_TEMP/scratch:/scratch" "$IMAGE" \
             bash -euo pipefail -c '
               python3 tools/toolchain/patch_splat.py
@@ -223,7 +235,8 @@ jobs:
                 make -C conker -j"$(nproc)" 2>&1 | tee build-inner.log
                 make -C conker replace
                 make -j"$(nproc)"
-                python3 -I /trusted-tools/accounting.py --repo /conker --tsv /scratch/accounting.trusted.tsv
+                python3 -I /trusted-tools/accounting.py --repo /conker --tsv /scratch/accounting.trusted.tsv \
+                  --committed /committed/src.tree
                 python3 -I /trusted-tools/linkcheck.py /conker/conker;;
               eu|debug)
                 make VERSION="$VERSION" extract
@@ -231,7 +244,8 @@ jobs:
                 make -C conker VERSION="$VERSION" -j"$(nproc)" 2>&1 | tee build-inner.log
                 make -C conker VERSION="$VERSION" replace
                 make VERSION="$VERSION" -j"$(nproc)"
-                python3 -I /trusted-tools/accounting.py --repo /conker --version "$VERSION" --base /trusted-conker
+                python3 -I /trusted-tools/accounting.py --repo /conker --version "$VERSION" --base /trusted-conker \
+                  --committed /committed/src.tree
                 # the US build of the same tree: the warning check counts only the warnings that US does not have
                 make extract
                 make -C conker extract

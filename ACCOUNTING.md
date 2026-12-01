@@ -41,6 +41,23 @@ splat's auto-symbol files from shadowing them) and every C function. Functions a
 jump-table label inside a function stays part of it. Bytes before an object's first symbol count as a
 piece of their own.
 
+### Committed sources
+
+Every C and asm source of an object that the build links must be committed. A `hasm` yaml entry whose
+`.s` file is missing is not an error for splat: it writes the ROM's asm into `src/` during the build, and
+that file passes every other check. So the gate gives the checker `--committed LISTING`, the output of
+`git ls-tree -r -z --full-tree HEAD -- conker/src`, written on the host before the build and mounted
+read-only (`.github/workflows/gate.yml`). The checker then fails if a `src/` file of a linked object (its
+`.c`, a shared `.s`, or a version's own `_<v>.s`) is not in that listing, or if its contents are not the
+committed blob. The landing tools (`mw.py land`, `cw.py land`) run the checker before they commit, so they do
+not pass the option. The gate runs the base branch's workflow and checker, so a change to this check
+applies to pull requests from the run after it merges. To run the check by hand after a commit:
+
+```
+git ls-tree -r -z --full-tree HEAD -- conker/src > /tmp/src.tree
+python3 tools/accounting.py --committed /tmp/src.tree          # or --version eu|debug --base <master's conker/>
+```
+
 ## Hand-written asm: proof rules
 
 Hand-written functions are committed as `conker/src/*.s` (yaml `hasm` segments). A function is listed as
