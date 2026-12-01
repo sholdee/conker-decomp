@@ -250,6 +250,9 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
     s32 len;
     s32 dmemL = 0x4E0;
     s32 dmemR = 0x650;
+#if VERSION == VERSION_DEBUG
+    s16 *tone = D_debug_800C17F0;
+#endif
 
     /* the pan slews towards gStreamVoice.targetPan two units at a time */
     if (gStreamVoice.pan != gStreamVoice.targetPan) {
@@ -263,16 +266,24 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
         }
     }
 
+#if VERSION == VERSION_DEBUG
+    if (gStreamVoice.playState == 4) {
+#else
     if (gStreamVoice.playState == 5) {
+#endif
         mp3_prefetchStream();
         if (gStreamVoice.waitFrames == 0) {
             gStreamVoice.decoder = mp3_open(0, gStreamVoice.read, gStreamVoice.streamSize);
             if (gStreamVoice.decoder == 0) {
+#if VERSION == VERSION_DEBUG
+                gStreamVoice.playState = 0;
+#else
                 gStreamVoice.streamPos = 0;
                 gStreamVoice.rampLength = 0;
                 gStreamVoice.waitFrames = 5;
                 mp3_prefetchStream();
                 gStreamVoice.playState = 5;
+#endif
                 return 0;
             } else {
                 gStreamVoice.playState = 1;
@@ -291,7 +302,11 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
         }
     }
 
+#if VERSION == VERSION_DEBUG
+    if (gStreamVoice.playState == 5) {
+#else
     if (gStreamVoice.playState == 7) {
+#endif
         mp3_prefetchStream();
         if (gStreamVoice.waitFrames == 0) {
             gStreamVoice.playState = 1;
@@ -343,6 +358,16 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
         }
         /* leftovers from the previous block, if any */
         if (buf != NULL) {
+#if VERSION == VERSION_DEBUG
+            /* debug can play the tone buffer in place of the stream */
+            if (gStreamVoice.unk9A != 0) {
+                {
+                    Acmd *_a = (*cmdList)++;
+                    _a->words.w0 = 0x04000000 | (((len + len) & 0xFFF) << 12) | (dmemL & 0xFFF);
+                    _a->words.w1 = osVirtualToPhysical(tone);
+                }
+            } else {
+#endif
             {
                 Acmd *_a = (*cmdList)++;
                 _a->words.w0 = 0x04000000 | (((len + len) & 0xFFF) << 12) | (dmemL & 0xFFF);
@@ -356,12 +381,27 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                     _a->words.w1 = osVirtualToPhysical(buf);
                 }
             }
+#if VERSION == VERSION_DEBUG
+            }
+#endif
             dmemL += len + len;
             dmemR += len + len;
+#if VERSION == VERSION_DEBUG
+            tone += len;
+#endif
             nSamples = nSamples - len;
         }
         if ((nSamples > 0) && (gStreamVoice.pcm != 0)) {
             buf = gStreamVoice.pcmPos * 2 + gStreamVoice.pcm;
+#if VERSION == VERSION_DEBUG
+            if (gStreamVoice.unk9A != 0) {
+                {
+                    Acmd *_a = (*cmdList)++;
+                    _a->words.w0 = 0x04000000 | (((nSamples + nSamples) & 0xFFF) << 12) | (dmemL & 0xFFF);
+                    _a->words.w1 = osVirtualToPhysical(tone);
+                }
+            } else {
+#endif
             {
                 Acmd *_a = (*cmdList)++;
                 _a->words.w0 = 0x04000000 | (((nSamples + nSamples) & 0xFFF) << 12) | (dmemL & 0xFFF);
@@ -375,6 +415,9 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
                     _a->words.w1 = osVirtualToPhysical(buf);
                 }
             }
+#if VERSION == VERSION_DEBUG
+            }
+#endif
             gStreamVoice.pcmPos = gStreamVoice.pcmPos + nSamples;
         }
         mp3_updateVolumeRamp(&gStreamVoice);
@@ -458,6 +501,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
             }
 #endif
         }
+#if VERSION >= VERSION_US /* debug frees the tables in func_debug_151F5C9C */
     } else if ((gStreamVoice.playState == 3) && (level != 0x35)) {
         if (gMp3TablesLoaded != 0) {
             heap_free(gMp3HuffTreeRoots);
@@ -471,6 +515,7 @@ s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList) {
         }
         gStreamVoice.playState = 0;
         return 0;
+#endif
     } else {
         return 0;
     }
