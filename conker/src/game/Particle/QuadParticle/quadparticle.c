@@ -676,8 +676,11 @@ void particle_updateQuadParticle(DefParticleHead *particle) {
 void *particle_newQuadParticle(void *def, const void *colors, u8 updateFn1, u8 updateFn2, u8 expireFn, u8 vertexFn, u8 flip, s32 maxLights,
                     s32 lightMask, s32 motionSize, u8 owner, s32 list) {
     DefParticleHead *particle;
+#if VERSION >= VERSION_US
     s32 flags;
+#endif
     s32 kind;
+#if VERSION >= VERSION_US
     s32 i;
 
     flags = ((ParticleDef *)def)->flags;
@@ -690,6 +693,17 @@ void *particle_newQuadParticle(void *def, const void *colors, u8 updateFn1, u8 u
     }
     particle = effect_newObject(kind, list, motionSize + sizeof(DefParticleHead), 1, owner,
                              (flags & 0x80000000U) ? 2 : 1);
+#else
+
+    if (((ParticleDef *)def)->flags & 0x800000) {
+        kind = OBJ_TYPE_56;
+    } else if (((ParticleDef *)def)->flags & 0x2000000) {
+        kind = OBJ_TYPE_49;
+    } else {
+        kind = OBJ_TYPE_1C;
+    }
+    particle = effect_newObject(kind, list, motionSize + sizeof(DefParticleHead), 1, owner);
+#endif
     if (particle == NULL) {
         return NULL;
     }
@@ -712,6 +726,7 @@ void *particle_newQuadParticle(void *def, const void *colors, u8 updateFn1, u8 u
     particle->link.maxLights = maxLights;
     particle->link.lightMask = lightMask;
     particle->link.lightCount = 0;
+#if VERSION >= VERSION_US
     for (i = 0; i < 4; i++) {
         particle->link.handles[i] = NULL;
     }
@@ -723,6 +738,15 @@ void *particle_newQuadParticle(void *def, const void *colors, u8 updateFn1, u8 u
         }
         particle->link.sharedHandle = light_allocAmbients();
     }
+#else
+    if (maxLights) {
+        particle->link.handles[0] = light_allocGfxLights(maxLights);
+        particle->link.sharedHandle = light_allocAmbients();
+    } else {
+        particle->link.handles[0] = NULL;
+        particle->link.sharedHandle = NULL;
+    }
+#endif
     return particle;
 }
 

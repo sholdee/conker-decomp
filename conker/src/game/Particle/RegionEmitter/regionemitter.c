@@ -488,12 +488,24 @@ ZoneEffect *effect_findZoneEffect(TriggerZone *zone) {
 
     for (i = 0; i < 2; i++) {
         for (list = 0; list < 2; list++) {
+#if VERSION >= VERSION_US
             for (obj = (ZoneEffect *)gObjectLists[list][gTimedEffectTypes[i]]; obj != NULL;
                  obj = (ZoneEffect *)obj->base.header.next) {
                 if (obj->base.callbackSet == 0x2C && zone == obj->data.zone) {
                     return obj;
                 }
             }
+#else
+            obj = (ZoneEffect *)gObjectLists[list][gTimedEffectTypes[i]];
+            while (obj != NULL) {
+                ZoneEffect *next = (ZoneEffect *)obj->base.header.next;
+
+                if (obj->base.callbackSet == 0x2C && zone == obj->data.zone) {
+                    return obj;
+                }
+                obj = next;
+            }
+#endif
         // matching: the label starts a new basic block, which keeps IDO from hoisting list++
         next_list:;
         }

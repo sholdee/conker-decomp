@@ -62,7 +62,6 @@ debugger/Debugger/DebuggerCont/debuggercont:func_debug_1600898C
 game/Actor/ActorActions/actoractions:actor_runInstContextAndBMove
 game/Actor/ActorActions/actoractions:actor_updateContextB
 game/Actor/ActorBody/actorbody:actor_rotateModelTexCoords
-game/Actor/ActorBody/actorbody:actor_swapSlots
 game/Actor/ActorMotion/actormotion:actor_applyHit
 game/Actor/ActorMotion/actormotion:actor_checkGrab
 game/Actor/ActorMotion/actormotion:actor_pushOut
@@ -80,7 +79,6 @@ game/Actor/Movement/movement:actor_updateWeaponProp
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Actor/ObjectUpdate/objectupdate:actor_computeBones
 game/Actor/ObjectUpdate/objectupdate:actor_updateObjects
-game/Aim/AimUpdate/aimupdate:aim_findTarget
 game/Anim/IdleAnim/idleanim:anim_isIdleWatched
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
 game/Attach/Attachment/attachment:attach_add
@@ -205,13 +203,11 @@ game/Effects/Trail/CharacterTrail/charactertrail:trail_spawnCharacterTrail
 game/Effects/Trail/CharacterTrail/charactertrail:trail_updateTrailGlow
 game/Effects/Trail/LevelStream/levelstream:trail_drawStream
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
-game/Effects/Trail/LevelStream/levelstream:trail_findStream
 game/Effects/Trail/MatrixTrail/matrixtrail:trail_followMatrixTrail
 game/Effects/Trail/SurfaceTrail/surfacetrail:trail_ageSurfaceTrail
 game/Effects/Trail/SurfaceTrail/surfacetrail:trail_drawSurfaceTrail
 game/Effects/Trail/SurfaceTrail/surfacetrail:trail_followSurfaceTrail
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
-game/Effects/Trail/TrailEmitter/trailemitter:trail_destroyAllEmitters
 game/Effects/Trail/TrailEmitter/trailemitter:trail_getActorEmitter
 game/Effects/Trail/TrailRing/trailring:trail_spawnKind2Trail
 game/Env/Sky/sky:env_drawSky
@@ -275,8 +271,6 @@ game/Particle/HitImpact/hitimpact:particle_runAttackPairAt
 game/Particle/HitImpact/hitimpact:particle_spawnBoneSegmentParticle
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
-game/Particle/QuadParticle/quadparticle:particle_newQuadParticle
-game/Particle/RegionEmitter/regionemitter:effect_findZoneEffect
 game/Particle/RegionEmitter/regionemitter:particle_buildYawedVerticalQuad
 game/Particle/RegionEmitter/regionemitter:particle_fireRegionEmitter
 game/Particle/SoundPulse/soundpulse:particle_spawnSoundPulse

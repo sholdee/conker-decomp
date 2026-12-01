@@ -72,6 +72,7 @@ void trail_destroyAllEmitters(Actor *actor) {
         for (i = 0; i < 2; i++) {
             TrailEmitter *emitter;
 
+#if VERSION >= VERSION_US
             gObjectWalkDepth++;
             for (emitter = (TrailEmitter *)gObjectLists[i][OBJ_TYPE_TRAIL_EMITTER]; emitter != NULL;
                  emitter = gObjectWalkNext[gObjectWalkDepth]) {
@@ -83,6 +84,20 @@ void trail_destroyAllEmitters(Actor *actor) {
                 }
             }
             gObjectWalkDepth--;
+#else
+            emitter = (TrailEmitter *)gObjectLists[i][OBJ_TYPE_TRAIL_EMITTER];
+            while (emitter != NULL) {
+                TrailEmitter *next = (TrailEmitter *)emitter->link.next;
+
+                emitter->params.owner = actor;
+                // the owner test always passes; debug destroys only the first emitter
+                if (actor != NULL || emitter->params.ownerId == actor->unique_id) {
+                    effect_destroyObject(&emitter->link);
+                    return;
+                }
+                emitter = next;
+            }
+#endif
         }
     }
 }

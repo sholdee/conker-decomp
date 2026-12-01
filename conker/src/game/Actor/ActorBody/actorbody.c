@@ -19,6 +19,62 @@
 #define OBJ_INDEX(obj) ((u32)((obj) - movement_obj))
 
 /* Swaps two actor slots (b becomes the player with a camera), fixing up indices and carry links. */
+#if VERSION == VERSION_DEBUG
+void actor_swapSlots(Actor *a, Actor *b) {
+    u32 idxA;
+    s32 idxB;
+    Actor swap;
+    SpawnRecord *spawn;
+    s32 i;
+    s32 attach;
+
+    idxA = OBJ_INDEX(a);
+    idxB = OBJ_INDEX(b);
+    math_broadcastActorSwap(a, b);
+    bcopy(b, &swap, sizeof(Actor));
+    bcopy(a, b, sizeof(Actor));
+    bcopy(&swap, a, sizeof(Actor));
+    b->playernumber = idxB;
+    b->unique_id = idxB + 1;
+    b->listpos = idxB;
+    b->CameraPtr = &camera_global_Cameras[idxB];
+    a->playernumber = idxA;
+    a->unique_id = idxA + 1;
+    a->listpos = idxA;
+    a->CameraPtr = NULL;
+    spawn = a->listpos_ptr;
+    a->listpos_ptr = b->listpos_ptr;
+    b->listpos_ptr = spawn;
+    camera_global_Cameras[idxB].mv = b->mv;
+    attach_swapOwners(b->unique_id, a->unique_id);
+    if (b->blobShadow != NULL) {
+        effect_destroyObject(b->blobShadow);
+        b->blobShadow = NULL;
+    }
+    if (a->blobShadow != NULL) {
+        effect_destroyObject(a->blobShadow);
+        a->blobShadow = NULL;
+    }
+    actor_resetFade(b);
+    for (i = 0; i < 25; i++) {
+        if (i == idxB || i == idxA) {
+            continue;
+        }
+        if (movement_obj[i].type == ACTOR_TYPE_NONE) {
+            continue;
+        }
+        attach = movement_obj[i].attach_char;
+        if (attach != 0) {
+            attach--;
+            if (attach == idxB) {
+                movement_obj[i].attach_char = idxA + 1;
+            } else if (attach == idxA) {
+                movement_obj[i].attach_char = idxB + 1;
+            }
+        }
+    }
+}
+#else
 void actor_swapSlots(Actor *a, Actor *b) {
     s32 idx0; // matching: idx0, cam and pad are dead, but keep the frame layout
     Camera *cam;
@@ -46,7 +102,9 @@ void actor_swapSlots(Actor *a, Actor *b) {
     a->listpos_ptr = b->listpos_ptr;
     b->listpos_ptr = (SpawnRecord *)u;
     camera_global_Cameras[OBJ_INDEX(b)].mv = b->mv;
+#if VERSION >= VERSION_US
     b->mv->SniperState = 0;
+#endif
     attach_swapOwners(b->unique_id, a->unique_id);
     if (b->blobShadow != NULL) {
         effect_destroyObject(b->blobShadow);
@@ -74,12 +132,15 @@ void actor_swapSlots(Actor *a, Actor *b) {
             }
         }
     }
+#if VERSION >= VERSION_US
     if (b->lifting >= 100) {
         u8 x = b->lifting - 100;
         movement_obj[x].carried = OBJ_INDEX(b) + 100;
     }
     actor_onAnimChanged(b);
+#endif
 }
+#endif
 
 /* Recomputes the body cylinder ratios: bodyRadiusOverHeight = radius / height, bodyHeightOverRadius = height / radius (radius bodyRadius, height bodyHeight). */
 void actor_updateBodyRatios(Actor *actor) {
