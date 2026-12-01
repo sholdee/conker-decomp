@@ -313,9 +313,11 @@ void audio_threadMain(void *arg) {
     sched_addClient(&client, &gAudioMsgQueue);
     while (!done) {
         osRecvMesg(&gAudioMsgQueue, (OSMesg *)&msg, OS_MESG_BLOCK);
+#if VERSION >= VERSION_US
         if (gResetPending != 0) {
             msg->gen.type = OS_SC_PRE_NMI_MSG;
         }
+#endif
         switch (msg->gen.type) {
             case OS_SC_RETRACE_MSG:
                 if (fieldCount >= 2) {
@@ -340,7 +342,7 @@ void audio_threadMain(void *arg) {
         }
     }
     n_alClose(&gAudioGlobals);
-    for (;;) {
+    while (TRUE) {
         osRecvMesg(&gAudioMsgQueue, (OSMesg *)&msg, OS_MESG_BLOCK);
     }
 }
@@ -412,18 +414,20 @@ s32 audio_handleFrame(AudioInfo *info, AudioInfo *lastInfo) {
 s32 audio_dmaSample(s32 addr, s32 len, void *state) {
     u8 *foundBuffer;
     s32 delta;
+    s32 addrEnd;
     DMABuffer *dmaPtr;
     DMABuffer *lastDmaPtr;
     s32 buffEnd;
 
     dmaPtr = gAudioDmaState.firstUsed;
     lastDmaPtr = NULL;
+    addrEnd = addr + len;
     while (dmaPtr != NULL) {
         buffEnd = dmaPtr->startAddr + DMA_BUFFER_LENGTH;
         if (dmaPtr->startAddr > addr) {
             break; /* the list is sorted, so no later buffer holds it */
         }
-        if (buffEnd >= addr + len) {
+        if (addrEnd <= buffEnd) {
             dmaPtr->lastFrame = gAudioFrameCount;
             return osVirtualToPhysical(dmaPtr->ptr + addr - dmaPtr->startAddr);
         }
@@ -432,9 +436,16 @@ s32 audio_dmaSample(s32 addr, s32 len, void *state) {
     }
 
     dmaPtr = gAudioDmaState.firstFree;
+#if VERSION >= VERSION_US
     if (dmaPtr == NULL || gSampleDmaCount >= MAX_SAMPLE_DMAS) {
         return 0;
     }
+#else
+    if (dmaPtr == NULL) {
+        /* as the SDK's audio manager: a bogus pointer is better than nothing */
+        return osVirtualToPhysical(gAudioDmaState.firstUsed);
+    }
+#endif
     gAudioDmaState.firstFree = dmaPtr->next;
     LIST_UNLINK(DMABuffer, dmaPtr);
     if (lastDmaPtr != NULL) {
@@ -621,7 +632,11 @@ void *audio_fetchBank(u32 *slot, s32 mode) {
             /* no free record: evict an unreferenced, claimed raw bank */
             record = BANK_STATE.loadedList;
             while (record != NULL) {
+#if VERSION >= VERSION_US
                 if (record->refCount == 0 && record->mode == 0 && record->state == 2) {
+#else
+                if (record->refCount == 0) {
+#endif
                     reuse = record;
                 }
                 record = record->next;
@@ -649,8 +664,10 @@ void *audio_fetchBank(u32 *slot, s32 mode) {
                 LIST_LINK(BankRecord, record, BANK_STATE.pendingList);
             } else {
                 BANK_STATE.pendingList = record;
+#if VERSION >= VERSION_US
                 record->next = NULL;
                 record->prev = NULL;
+#endif
             }
             record->romRef = value;
             record->refCount = 0;
@@ -666,7 +683,9 @@ void *audio_fetchBank(u32 *slot, s32 mode) {
             }
             if (record->buffer != NULL) {
                 osWritebackDCache(record->buffer, alignedSize);
+#if VERSION >= VERSION_US
                 osInvalDCache(record->buffer, alignedSize);
+#endif
                 osPiStartDma(&gBankDmaMsgs[gBankDmaCount++], OS_MESG_PRI_HIGH, OS_READ, (value >> 5) & ~7,
                              record->buffer, alignedSize, &gBankDmaQueue);
                 *slot = (u32)record;
@@ -824,11 +843,16 @@ void audio_releaseRawBanks(void) {
             if (record->refCount == 0 && record->mode == 0) {
                 ownerSlot = record->ownerSlot;
                 *ownerSlot = record->romRef;
+#if VERSION == VERSION_DEBUG
+                heap_setTag(record->buffer, 4);
+                record->buffer = NULL;
+#endif
                 record->ownerSlot = NULL;
                 if (record == BANK_STATE.loadedList) {
                     BANK_STATE.loadedList = next;
                 }
                 LIST_UNLINK(BankRecord, record);
+#if VERSION >= VERSION_US
                 if (BANK_STATE.releaseList != NULL) {
                     LIST_LINK(BankRecord, record, BANK_STATE.releaseList);
                 } else {
@@ -836,6 +860,16 @@ void audio_releaseRawBanks(void) {
                     record->next = NULL;
                     record->prev = NULL;
                 }
+#else
+                /* debug frees the buffer at once and returns the record to the free list */
+                if (BANK_STATE.freeList != NULL) {
+                    LIST_LINK(BankRecord, record, BANK_STATE.freeList);
+                } else {
+                    BANK_STATE.freeList = record;
+                    record->next = NULL;
+                    record->prev = NULL;
+                }
+#endif
             }
             record = next;
         } while (next != NULL);

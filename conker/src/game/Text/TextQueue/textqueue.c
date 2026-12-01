@@ -39,7 +39,9 @@ static f32 gQueuedTextScale;    // scale
 /* One queued line of HUD text (or, when `icon` is nonzero, one icon), freed after drawing. */
 typedef struct TextQueueNode {
     Actor *anchor; /* if set, the text is drawn over this actor */
+#if VERSION >= VERSION_US
     f32 scale;
+#endif
     s16 x;
     s16 y; /* height above the anchor while one is attached */
     u8 flags; /* TEXT_FLAG_* */
@@ -329,15 +331,19 @@ void text_parseFormat(u8 *format, s32 *argumentWords) {
             node->y = gQueuedTextAnchorHeight;
             node->flags |= TEXT_FLAG_CENTERED;
             node->flags = node->flags; // matching: IDO re-stores the flags byte after the OR
+#if VERSION >= VERSION_US
             if (gHumanCount >= 2) {
                 node->scale = gQueuedTextScale + gQueuedTextScale;
             } else {
                 node->scale = gQueuedTextScale;
             }
+#endif
         } else {
             node->x = gQueuedTextX;
             node->y = gQueuedTextY;
+#if VERSION >= VERSION_US
             node->scale = gQueuedTextScale;
+#endif
         }
         node->red = gQueuedTextRed;
         node->green = gQueuedTextGreen;

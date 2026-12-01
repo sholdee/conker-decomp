@@ -76,6 +76,7 @@ u16 sound_pickEffectVariant(s32 effect, s16 *volume, s32 variant);
 extern s8 gSoundFxMixBoost;
 extern u8 D_80041FD9;
 extern s32 gSoundTargetVolume;
+extern SoundRecord dynamicSounds[32];
 
 /* game/Audio/ObjectSound/objectsound.c */
 void sound_clearCooldowns(void);
