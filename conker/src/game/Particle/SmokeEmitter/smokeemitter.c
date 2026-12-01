@@ -289,6 +289,7 @@ void particle_spawnBoneSpriteEmitter(s32 object, s32 bone, s32 timer, s32 radius
  * node's successor is saved on the gObjectWalkNext iteration stack first, so releasing it is safe. */
 void particle_freeCharSpriteEmitters(void) {
     SpriteEmitter *node;
+#if VERSION >= VERSION_US
 
     gObjectWalkDepth++;
     for (node = (SpriteEmitter *)gObjectLists[0][17]; node != NULL; node = gObjectWalkNext[gObjectWalkDepth]) {
@@ -298,6 +299,16 @@ void particle_freeCharSpriteEmitters(void) {
         }
     }
     gObjectWalkDepth--;
+#else
+    void *next;
+
+    for (node = (SpriteEmitter *)gObjectLists[0][17]; node != NULL; node = next) {
+        next = node->next;
+        if (node->object == dc_glbl_CharNum) {
+            effect_destroyObject(node);
+        }
+    }
+#endif
 }
 
 /* Fires a tracer along the -z axis of bone 3 (bone 2 if `altBone`) of gCurrentActor, from 20 to
@@ -340,12 +351,17 @@ void particle_fireActorBoneTracer(s32 altBone) {
 /* gLevelUpdateHooks[23]: runs particle_hitPlayerOnObjectContact on objects 0xE2/0xE1 (after effect_updateRain(0)) on
  * LEVEL_THE_WINDMILL, else on 0xDF/0xDE. */
 void particle_levelUpdateContactHitsAndWindmillRain(s32 unused) {
+#if VERSION >= VERSION_US
     if (level == LEVEL_THE_WINDMILL) {
         effect_updateRain(0);
         particle_hitPlayerOnObjectContact(0xE2, 0xE1);
         return;
     }
     particle_hitPlayerOnObjectContact(0xDF, 0xDE);
+#else
+    /* debug: only the rain */
+    effect_updateRain(0);
+#endif
 }
 
 /* Arguments the projectile's ribbon trail keeps (trail_spawnRibbon selector 1). */
