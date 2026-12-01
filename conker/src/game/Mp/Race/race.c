@@ -211,10 +211,11 @@ void mp_initRacers(s32 startId, s32 numRacers, s32 numSpare) {
     } while (start != path[0]);
     gNumSpareRacers = numSpare;
     gNumRacers = numRacers;
-    numRacers += numSpare;
     gSpareRacerMask = 0;
+    numRacers += numSpare;
     gRacers = allocate_memory(numRacers * sizeof(Racer), 1, 0, 0);
-    for (i = 0; i < numRacers; i++) {
+    i = 0;
+    while (i < numRacers) {
         racer = &gRacers[i];
         mp_resetRacer(racer);
         racer->nodes[0] = back;
@@ -226,6 +227,7 @@ void mp_initRacers(s32 startId, s32 numRacers, s32 numSpare) {
         }
         racer->state = i >= gHumanCount;
         racer->lapLength = lapLength;
+        i++;
     }
 
     gNextFinishOrder = 1;
