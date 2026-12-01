@@ -148,7 +148,7 @@ static s32 gDebuggerButtonsPressed = 0; /* buttons newly pressed */
 static s32 gDebuggerButtonsHeld = 0; /* buttons held now (with the STICK_* bits) */
 static s32 gDebuggerButtonsPrev = 0; /* buttons held on the previous poll */
 static OSThread *gDebuggerThread = NULL; /* faulted thread */
-static s32 gDebuggerFirstRow = 0; /* first text row that may be drawn */
+s32 gDebuggerFirstRow = 0; /* first text row that may be drawn */
 static u8 gDebuggerIsLockup = 0; /* the fault is a deliberate lockup */
 static s32 gDebuggerFbWidth = 292; /* framebuffer width in pixels */
 

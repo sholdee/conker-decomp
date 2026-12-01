@@ -78,6 +78,7 @@ s32 debugger_run(OSThread *thread);
 void debugger_printFloat(s32 position, f32 value);
 void debugger_printValue(s32 position, s32 mode, u32 value);
 void debugger_printText(s32 position, const char *text);
+extern s32 gDebuggerFirstRow; /* first text row that may be drawn */
 void debugger_setTextColor(u8 red, u8 green, u8 blue);
 void debugger_fillRect(s16 left, s16 top, s16 right, s16 bottom);
 u8 *debugger_drawGlyph(u8 *destination, u8 character);

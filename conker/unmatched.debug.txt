@@ -83,8 +83,6 @@ debugger/Debugger/CrashScreen/crashscreen:func_debug_16002554
 debugger/Debugger/CrashScreen/crashscreen:func_debug_160025C0
 debugger/Debugger/CrashScreen/crashscreen:func_debug_160025F0
 debugger/Debugger/CrashScreen/crashscreen:func_debug_16002734
-debugger/Debugger/DebuggerCont/debuggercont:debugger_isBadFloat
-debugger/Debugger/DebuggerCont/debuggercont:func_debug_16003620
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16003704
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16004324
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16004D68
