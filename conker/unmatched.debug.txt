@@ -54,7 +54,6 @@ game/Actor/ObjectUpdate/objectupdate:actor_computeBones
 game/Actor/ObjectUpdate/objectupdate:actor_updateObjects
 game/Anim/IdleAnim/idleanim:anim_isIdleWatched
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
-game/Audio/LevelViewState/levelviewstate:music_initLevelViewState
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Beam/BoltRain/boltrain:beam_findBoltArcEffect
 game/Bone/BoneChain/bonechain:bone_updateChain
