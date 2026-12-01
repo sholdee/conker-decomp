@@ -72,7 +72,6 @@ game/Beam/BoltRain/boltrain:beam_findBoltArcEffect
 game/Bone/BoneChain/bonechain:bone_updateChain
 game/Bone/BoneChain/bonechain:bone_updateChainPoseFlags
 game/Camera/AimCamera/aimcamera:camera_enterAim
-game/Camera/AimCamera/aimcamera:camera_setAimDistance
 game/Camera/AimCamera/aimcamera:camera_updateAim
 game/Camera/CameraOcclusion/cameraocclusion:camera_checkOcclusion
 game/Camera/CameraOcclusion/cameraocclusion:camera_collide
