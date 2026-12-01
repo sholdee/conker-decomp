@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include <math.h>
+#include "attachmodel.h"
 #include "conker/actor.h"
 #include "conker/anim.h"
 #include "conker/attach.h"
@@ -36,7 +37,11 @@ s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *no
     if (gAttachModelRefCounts[model] == 0) {
         header = rom_loadPathTable(0, 0, 0, 2, 9, model);
         if (header == NULL) {
+#if VERSION >= VERSION_US
             return 1;
+#else
+            return 0;
+#endif
         }
         *dlists = header->dlists;
         *numDLists = header->dlistsSize >> 2;
@@ -62,13 +67,18 @@ s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *no
             *numParts = header->bonesSize >> 4;
         }
     }
+#if VERSION >= VERSION_US
     return 0;
+#else
+    return 1;
+#endif
 }
 
 
 
 
 
+#if VERSION >= VERSION_US
 /* Loads the attachment's model, making private per-frame vertex copies when the owner needs them. */
 s32 attach_initModel(ModelAttachment *att, Actor *owner) {
     u8 *data;
@@ -112,14 +122,51 @@ s32 attach_initModel(ModelAttachment *att, Actor *owner) {
     }
     return 0;
 }
+#else
+/* Debug loads the model without checking the loads or the allocations, and returns nothing (no error). */
+void attach_initModel(ModelAttachment *att, Actor *owner) {
+    u8 *data;
+    s32 mode;
+    s32 size;
 
-/* Unlinks and frees an attachment; `immediate` frees its buffers now instead of deferring it. */
+    if (att->dlists == NULL) {
+        if (att->animBank == -1) {
+            attach_loadModel(att->model, &att->dlists, &att->numDLists, &data, &att->normals, NULL, NULL);
+        } else {
+            anim_createInstance(att->model, att->animBank, &att->dlists, &att->numDLists, &data, &att->normals, &att->anim);
+        }
+
+        mode = owner->drawFlags & 0xC;
+        size = (u8 *)att->dlists - data;
+        if (!(att->flags & 0x10) && (mode == 8) && (att->normals != 0)) {
+            att->vtx[0] = allocate_memory(size, 1, 2, 0);
+            att->vtx[1] = allocate_memory(size, 1, 2, 0);
+            bcopy(data, att->vtx[0], size);
+            bcopy(data, att->vtx[1], size);
+            att->ownsVtx = 1;
+        } else {
+            att->vtx[0] = data;
+            att->vtx[1] = data;
+        }
+        att->loaded = 1;
+    }
+}
+#endif
+
+/* Unlinks and frees an attachment; `immediate` frees its buffers now instead of deferring it (heap_setTag 4).
+ * Debug has no `immediate` and always defers. */
+#if VERSION >= VERSION_US
 void attach_free(ModelAttachment *att, s32 immediate) {
     if (!immediate) {
         attach_undoOwnerEffects(att);
     }
+#else
+void attach_free(ModelAttachment *att) {
+    attach_undoOwnerEffects(att);
+#endif
     if (att->loaded) {
         if (att->ownsVtx) {
+#if VERSION >= VERSION_US
             if (immediate) {
                 heap_free(att->vtx[0]);
                 heap_free(att->vtx[1]);
@@ -127,6 +174,10 @@ void attach_free(ModelAttachment *att, s32 immediate) {
                 heap_setTag(att->vtx[0], 4);
                 heap_setTag(att->vtx[1], 4);
             }
+#else
+            heap_setTag(att->vtx[0], 4);
+            heap_setTag(att->vtx[1], 4);
+#endif
         }
         if (att->anim != NULL) {
             anim_freeInstance(att->anim);
@@ -134,11 +185,15 @@ void attach_free(ModelAttachment *att, s32 immediate) {
         attach_releaseModel(att->model);
     }
     if (att->mtx != NULL) {
+#if VERSION >= VERSION_US
         if (immediate) {
             heap_free(att->mtx);
         } else {
             heap_setTag(att->mtx, 4);
         }
+#else
+        heap_setTag(att->mtx, 4);
+#endif
     }
     if (att->offset != NULL) {
         AttachmentOffset *offset = att->offset; // matching: IDO loads it into v0 only via a local
@@ -146,18 +201,26 @@ void attach_free(ModelAttachment *att, s32 immediate) {
         heap_free(offset);
     }
     if (att->reflMtx[0] != NULL) {
+#if VERSION >= VERSION_US
         if (immediate) {
             heap_free(att->reflMtx[0]);
         } else {
             heap_setTag(att->reflMtx[0], 4);
         }
+#else
+        heap_setTag(att->reflMtx[0], 4);
+#endif
     }
     if (att->reflMtx[1] != NULL) {
+#if VERSION >= VERSION_US
         if (immediate) {
             heap_free(att->reflMtx[1]);
         } else {
             heap_setTag(att->reflMtx[1], 4);
         }
+#else
+        heap_setTag(att->reflMtx[1], 4);
+#endif
     }
 
     if (att == gAttachments) {
@@ -198,7 +261,11 @@ s32 attach_removeFromSet(Actor *owner, s32 setId, s32 index) {
                 continue;
             } else {
                 removed = 1;
+#if VERSION >= VERSION_US
                 attach_free(att, 0);
+#else
+                attach_free(att);
+#endif
                 if (index == 0) {
                     break;
                 }
@@ -225,7 +292,11 @@ s32 attach_removeAll(Actor *owner) {
         next = att->next;
         if (att->ownerId == owner->unique_id) {
             removed = 1;
+#if VERSION >= VERSION_US
             attach_free(att, 0);
+#else
+            attach_free(att);
+#endif
         }
         att = next;
     }
@@ -312,7 +383,11 @@ void attach_updateAll(void) {
             owner = collision_findObjectById(att->ownerId);
             att->updated = TRUE;
             if (owner == NULL) {
+#if VERSION >= VERSION_US
                 attach_free(att, 0);
+#else
+                attach_free(att);
+#endif
                 att = next;
                 continue;
             }
@@ -320,7 +395,11 @@ void attach_updateAll(void) {
                 ret = gAttachHooks[att->handler](att, owner);
             }
             if (ret != 0) {
+#if VERSION >= VERSION_US
                 attach_free(att, 0);
+#else
+                attach_free(att);
+#endif
                 att = next;
                 continue;
             }
@@ -330,12 +409,20 @@ void attach_updateAll(void) {
                     if (att->parentSet != 0) {
                         ret = (s32)attach_find(owner, i, 0); // matching: the parent pointer reuses ret
                         if (ret == 0) {
+#if VERSION >= VERSION_US
                             attach_free(att, 0);
+#else
+                            attach_free(att);
+#endif
                             att = next;
                             continue;
                         }
                         if (attach_getMatrices((ModelAttachment *)ret, owner, &parentMtx, &parentBoneMtx) == 0) {
+#if VERSION >= VERSION_US
                             attach_free(att, 0);
+#else
+                            attach_free(att);
+#endif
                             att = next;
                             continue;
                         }
@@ -436,7 +523,11 @@ void attach_updateAll(void) {
                     }
                 }
                 if (remove) {
+#if VERSION >= VERSION_US
                     attach_free(att, 0);
+#else
+                    attach_free(att);
+#endif
                     att = next;
                     continue;
                 }
@@ -449,7 +540,11 @@ void attach_updateAll(void) {
                         att->timer = 0;
                     }
                 } else {
+#if VERSION >= VERSION_US
                     attach_free(att, 0);
+#else
+                    attach_free(att);
+#endif
                 }
             }
             att = next;
@@ -936,10 +1031,10 @@ void attach_undoOwnerEffects(ModelAttachment *att) {
                 unk->extraHeight -= 0xAA;
             }
             break;
-        case 0x90:
+        case ATTACH_MODEL_090:
             owner->hiddenBones &= ~0x70;
             break;
-        case 0x8F:
+        case ATTACH_MODEL_08F:
             owner->hiddenBones &= ~0xE00;
             break;
         case 0x37:
@@ -972,11 +1067,13 @@ void attach_undoOwnerEffects(ModelAttachment *att) {
             particle_detachObjEmitters(owner);
             break;
         case 0x1D:
-        case 0x82:
+#if VERSION >= VERSION_US
+        case ATTACH_MODEL_082:
+#endif
             trail_broadcastActorGone(owner);
             break;
         case 0x5E:
-        case 0x85:
+        case ATTACH_MODEL_085:
             owner->hiddenBones &= ~0x6000;
             break;
         }
@@ -1081,7 +1178,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
     syncAll = TRUE;
     switch (owner->character_type) {
     case MODEL_SHC_SOLDIER:
-        if (att->model == 0x9B) {
+        if (att->model == ATTACH_MODEL_09B) {
             att->bone = 0x12;
         }
         switch (state) {
@@ -1099,7 +1196,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             break;
         default:
             animId = 0;
-            if (att->model == 0x9B) {
+            if (att->model == ATTACH_MODEL_09B) {
                 animId = 3;
             }
             break;
@@ -1178,7 +1275,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
         break;
     default:
         switch (att->model) {
-        case 0x9E:
+        case ATTACH_MODEL_09E:
             att->bone = 9;
             att->parentSet = 0x41;
             att->parentMtx = 1;
@@ -1207,7 +1304,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 att->parentSet = 0;
             }
             break;
-        case 0x9B:
+        case ATTACH_MODEL_09B:
             animId = 0;
             if (owner->drawtype == 5) {
                 att->bone = 0;
@@ -1236,7 +1333,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 }
             }
             break;
-        case 0x9F:
+        case ATTACH_MODEL_09F:
             animId = 0;
             if (owner->drawtype == 5) {
                 att->bone = 0;
@@ -1260,10 +1357,10 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 att->bone = 9;
             }
             break;
-        case 0x9C:
+        case ATTACH_MODEL_09C:
             animId = 8;
             break;
-        case 0x9D:
+        case ATTACH_MODEL_09D:
             animId = 0;
             if (owner->drawtype == 5) {
                 att->bone = 0;
@@ -1290,7 +1387,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 }
             }
             break;
-        case 0x9A:
+        case ATTACH_MODEL_09A:
             switch (owner->character_type) {
             case MODEL_SHC_SERGEANT:
                 att->bone = 0x12;
@@ -1361,7 +1458,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 break;
             }
             break;
-        case 0x8D:
+        case ATTACH_MODEL_08D:
             switch (state) {
             case 0x323:
                 animId = 1;
@@ -1374,7 +1471,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 break;
             }
             break;
-        case 0x8E:
+        case ATTACH_MODEL_08E:
             switch (state) {
             case 0xB4:
                 animId = 0;
@@ -1395,8 +1492,8 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 return 1;
             }
             break;
-        case 0x8F:
-        case 0x90:
+        case ATTACH_MODEL_08F:
+        case ATTACH_MODEL_090:
             switch (state) {
             case 0xB9:
                 animId = 1;
@@ -2111,7 +2208,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 break;
             }
             break;
-        case 0x83:
+        case ATTACH_MODEL_083:
             switch (state) {
             case 0x5E:
                 animId = 0;
@@ -2130,7 +2227,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 return 1;
             }
             break;
-        case 0x85:
+        case ATTACH_MODEL_085:
             if (state == 0x13E) {
                 animId = 5;
             } else if (state == 0x13F) {
@@ -2143,7 +2240,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 animId = 0;
             }
             break;
-        case 0x88:
+        case ATTACH_MODEL_088:
             switch (state) {
             default:
                 animId = 2;
@@ -2156,7 +2253,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 break;
             }
             break;
-        case 0x98:
+        case ATTACH_MODEL_098:
             if (owner->character_type == MODEL_SCARECROW) {
                 att->bone = 6;
                 animId = 5;
@@ -2173,7 +2270,9 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 animId = 4;
                 break;
             case 0x12E:
+#if VERSION >= VERSION_US
             case 0x358:
+#endif
                 animId = 2;
                 break;
             case 0x2AA:
@@ -2183,7 +2282,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 return 1;
             }
             break;
-        case 0x87:
+        case ATTACH_MODEL_087:
             switch (state) {
             case 0x172:
                 animId = 0;
@@ -2202,7 +2301,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 return 1;
             }
             break;
-        case 0x89:
+        case ATTACH_MODEL_089:
             if (owner->drawtype == 5) {
                 animId = 3;
                 att->bone = 0;
@@ -2225,7 +2324,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 return 1;
             }
             break;
-        case 0x91:
+        case ATTACH_MODEL_091:
             if (owner->drawtype == 5) {
                 att->bone = 0;
                 if (owner->ygrav == 0.0f) {
@@ -2555,7 +2654,11 @@ s32 attach_hookStateEffect(ModelAttachment *att, Actor *owner) {
         case 0x221:
         case 0x223:
         case 0x31B:
+#if VERSION >= VERSION_US
             if (owner->mv->AimState == 2) {
+#else
+            if (owner->mv->AimState != 0) {
+#endif
                 triggered = 1;
             }
             break;

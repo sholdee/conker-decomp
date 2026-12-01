@@ -10,6 +10,7 @@
 #include "conker/text.h"
 #include "conker/weapon.h"
 #include "conker/zone.h"
+#include "attachmodel.h"
 #include "version.h"
 
 static const Vec3f gDelayedBurstLightOffset = { 0.0f, -8.0f, -85.0f };
@@ -464,8 +465,13 @@ void effect_updateLineEmitter(LineEmitter *effect) {
         duration = math_randomFloat() * 25.0f + 30.0f;
         // matching: the "* 1" is kept; a plain random + 1.0f schedules differently
         particle_spawnSpiral(&from, &to, variants->ids[i], duration, 1.0f / duration,
-                      variants->scales[i] * (math_randomFloat() * 1 + 1), 1, math_random() % 3 + 750,
-                      effect->base.header.owner, effect->base.header.kind);
+                      variants->scales[i] * (math_randomFloat() * 1 + 1),
+#if VERSION >= VERSION_US
+                      1,
+#else
+                      0,
+#endif
+                      math_random() % 3 + 750, effect->base.header.owner, effect->base.header.kind);
         data->pending -= 1.0f;
     }
 }
@@ -504,8 +510,13 @@ void effect_showHideGlowMessage(DefParticleHead *obj, s32 unused, u8 event) {
 
 /* Objects created by effect_newModelEffect / sprite_newScreenSprite; this caller stores a tag in each. */
 typedef struct {
+#if VERSION >= VERSION_US
     /* 0x000 */ u8 pad0[0x120];
     /* 0x120 */ s16 tag;
+#else
+    /* 0x000 */ u8 pad0[0x110]; /* debug's model effect is 0x10 bytes shorter */
+    /* 0x110 */ s16 tag;
+#endif
 } TaggedModel;
 
 typedef struct {
@@ -533,7 +544,7 @@ void effect_spawnScreenCash(s16 duration, u8 owner, s32 kind) {
         model.preDrawFunc = 2;
         model.postDrawFunc = 0;
         model.lifetime = duration;
-        model.model = 0xA5;
+        model.model = ATTACH_MODEL_0A5;
         model.bank = 0x17;
         model.render.otherModeH = 0;
         model.render.setGeometryMode = 0x200405;

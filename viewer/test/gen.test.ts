@@ -121,35 +121,37 @@ describe('scripts/gen.ts', () => {
     const fn = (ts: string, name: string) => new RegExp(`^function ${name}\\([\\s\\S]*?\\n\\}\\n`, 'm').exec(ts)?.[0];
     const uses = (ts: string) => Object.fromEntries([...ts.matchAll(/^ {2}(us|eu|debug|ects): (\w+),$/gm)].map((m) => [m[1], m[2]]));
 
+    /** attach_hookHeldProp with its US-only case 0x358 shared by every version (no conditional in the switch). */
+    const shared = (s: string) => s.replace(/^#if VERSION >= VERSION_US\n( +case 0x358:\n)#endif\n/m, '$1');
+    const sharedTs = held(shared);
+
     it('writes one function for every version when the switch is the same', () => {
-      expect(uses(base['heldprop.ts'])).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceUs', debug: 'heldPropChoiceUs', ects: 'heldPropChoiceUs' });
+      expect(uses(sharedTs)).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceUs', debug: 'heldPropChoiceUs', ects: 'heldPropChoiceUs' });
       // an #if outside the switch, or one that keeps it the same
-      expect(held(wrapLine(/^ +if \(animId != -1\) \{$/m, (l) => l))).toBe(base['heldprop.ts']);
-      expect(held(wrapLine(/^ +animId = 3;$/m, (l) => l))).toBe(base['heldprop.ts']);
+      expect(held((s) => wrapLine(/^ +if \(animId != -1\) \{$/m, (l) => l)(shared(s)))).toBe(sharedTs);
+      expect(held((s) => wrapLine(/^ +animId = 3;$/m, (l) => l)(shared(s)))).toBe(sharedTs);
     });
 
     it('writes a function per version for an #if in the switch that changes a case', () => {
-      const ts = held(wrapLine(/^ +animId = 3;$/m, (l) => l.replace('3', '5')));
+      const ts = held((s) => wrapLine(/^ +animId = 3;$/m, (l) => l.replace('3', '5'))(shared(s)));
       expect(uses(ts)).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceEu', debug: 'heldPropChoiceUs', ects: 'heldPropChoiceUs' });
       expect(fn(ts, 'heldPropChoiceEu')).toBe(fn(ts, 'heldPropChoiceUs')!.replace('heldPropChoiceUs', 'heldPropChoiceEu').replace(/animId = 3;/, 'animId = 5;'));
       expect(ts).toMatch(/\/\*\* The switch of attach_hookHeldProp in US, debug and ECTS\. \*\//);
-      // a case that only US and EU have (debug: `#if VERSION >= VERSION_US`)
-      const usOnly = held((s) => s.replace(/^( +)(case 0x358:)$/m, '#if VERSION >= VERSION_US\n$1$2\n#endif'));
+      // the tree's case that only US and EU have (debug: `#if VERSION >= VERSION_US`)
+      const usOnly = base['heldprop.ts'];
       expect(uses(usOnly)).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceUs', debug: 'heldPropChoiceDebug', ects: 'heldPropChoiceDebug' });
       expect(fn(usOnly, 'heldPropChoiceUs')).toContain('case 0x358:');
       expect(fn(usOnly, 'heldPropChoiceDebug')).not.toContain('case 0x358:');
       // a conditional that it cannot evaluate in the switch stops it
-      expect(() => held((s) => wrapLine(/^ +animId = 3;$/m, (l) => l)(s).replace('#if VERSION == VERSION_EU', '#ifdef EU'))).toThrow(/#ifdef is not a version conditional/);
+      expect(() => held((s) => wrapLine(/^ +animId = 3;$/m, (l) => l)(shared(s)).replace('#if VERSION == VERSION_EU', '#ifdef EU'))).toThrow(/#ifdef is not a version conditional/);
     });
 
     it('writes ATTACH_MODEL_ names as US bank 09 ids in every version (the viewer gives the hook US ids)', () => {
-      const name = (s: string) => s.replace(/(switch \(owner->character_type\) \{\n +case MODEL_SHC_SOLDIER:\n +if \(att->model == )0x9B\)/, '$1ATTACH_MODEL_09B)');
-      const ts = held(name);
-      expect(uses(ts)).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceUs', debug: 'heldPropChoiceUs', ects: 'heldPropChoiceUs' });
-      expect(fn(ts, 'heldPropChoiceUs')).toContain('if (att.model == 0x9B /* ATTACH_MODEL_09B */) {');
-      // with a case that only US and EU have: debug and ECTS differ by that case only
-      const both = held((s) => name(s).replace(/^( +)(case 0x358:)$/m, '#if VERSION >= VERSION_US\n$1$2\n#endif'));
+      expect(fn(sharedTs, 'heldPropChoiceUs')).toContain('if (att.model == 0x9B /* ATTACH_MODEL_09B */) {');
+      // the tree, with its case that only US and EU have: debug and ECTS differ by that case only
+      const both = base['heldprop.ts'];
       expect(uses(both)).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceUs', debug: 'heldPropChoiceDebug', ects: 'heldPropChoiceDebug' });
+      expect(fn(both, 'heldPropChoiceUs')).toContain('if (att.model == 0x9B /* ATTACH_MODEL_09B */) {');
       expect(fn(both, 'heldPropChoiceDebug')).toContain('if (att.model == 0x9B /* ATTACH_MODEL_09B */) {');
       const lines = (t: string) => t.split('\n').slice(1);
       const us = lines(fn(both, 'heldPropChoiceUs')!);

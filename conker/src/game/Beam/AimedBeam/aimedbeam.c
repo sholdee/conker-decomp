@@ -9,6 +9,7 @@
 #include "conker/game.h"
 #include "conker/light.h"
 #include "conker/particle.h"
+#include "conker/script.h"
 #include "conker/trail.h"
 #include "conker/weapon.h"
 
@@ -255,13 +256,19 @@ s32 beam_updateAimed(AimedBeam *beam) {
             position[1] = beam->head.def.pos.y;
             position[2] = beam->head.def.pos.z;
         }
+#if VERSION >= VERSION_US
         collision_castRay(actor, beam->head.def.pos.x, beam->head.def.pos.y, beam->head.def.pos.z,
                       link->direction.x, link->direction.y, link->direction.z,
                       &hit, link->distance, 1, 0, 1, 4, 0, 0);
+#else
+        collision_castRay(actor, beam->head.def.pos.x, beam->head.def.pos.y, beam->head.def.pos.z,
+                      link->direction.x, link->direction.y, link->direction.z,
+                      &hit, link->distance, 1, 0, 1, 4, 0);
+#endif
         if (hit.hitType >= 2) {
             object = hit.obj;
             actor_flashFog(object, 0xFF, 0, 0, 0x90, 0, 1);
-            actor_hitScripted(object, 0xA0038, 0, actor - movement_obj);
+            actor_hitScripted(object, 0xA0000 | HIT_38, 0, actor - movement_obj);
         }
     } else if (link->flash != NULL) {
         link->flash->light->disabled = TRUE;
@@ -715,9 +722,15 @@ WeaponProjectile *beam_fireSlotProjectile(actor, slot, fxOwner, fxList)
         rand0 = math_randomFloat();
         rand1 = math_randomFloat();
         math_random();
+#if VERSION >= VERSION_US
         ret = weapon_spawnProjectile(&muzzle, &dir, 0, 0, 0, 0, 150.0f, 0.006666666828f, rand0 * 19.0f + 38.0f,
-                            rand1 * 363.0f + 149.0f, 50.0f, 0xFF, actor, 1, 1, 0, 8, 0, 1, 0, 0xA0038, 0.0f,
+                            rand1 * 363.0f + 149.0f, 50.0f, 0xFF, actor, 1, 1, 0, 8, 0, 1, 0, 0xA0000 | HIT_38, 0.0f,
                             0xFF, -1, 0, fxOwner, fxList);
+#else
+        ret = weapon_spawnProjectile(&muzzle, &dir, 0, 0, 0, 150.0f, 0.006666666828f, rand0 * 19.0f + 38.0f,
+                            rand1 * 363.0f + 149.0f, 50.0f, 0xFF, actor, 1, 1, 0, 8, 0, 1, 0, 0xA0000 | HIT_38, 0.0f,
+                            0xFF, -1, 0, fxOwner, fxList);
+#endif
     }
     hdr.flags = 3;
     hdr.update = -1;

@@ -592,9 +592,11 @@ void effect_attachRedBoneGlowsAndLight(Actor *obj) {
     attach.p1.y = 0.0f;
     attach.bone = 0x2B;
     emitter.visibility[0] = 0;
+#if VERSION >= VERSION_US
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#endif
     attach.handler = 1;
 
     attach.p0.z = 25.0f;
@@ -637,9 +639,11 @@ void effect_attachRedBoneGlowsAndLight(Actor *obj) {
     attach.target = obj;
     attach.bone = 5;
     emitter.visibility[0] = 0;
+#if VERSION >= VERSION_US
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#endif
     attach.handler = 0;
     attach.p0.y = 10.0f;
     attach.p0.x = 0.0f;
@@ -912,9 +916,11 @@ void effect_attachBone6GlowAndBone5Trail(Actor *obj) {
     attach.target = obj;
     attach.bone = 6;
     emitter.visibility[0] = 0;
+#if VERSION >= VERSION_US
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#endif
     attach.handler = -1;
 
     attach.p0.z = 59.0f;
@@ -966,9 +972,11 @@ void effect_attachNarrowBone6GlowAndBone5Trail(Actor *obj) {
     attach.target = obj;
     attach.bone = 6;
     emitter.visibility[0] = 0;
+#if VERSION >= VERSION_US
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#endif
     attach.handler = -1;
 
     attach.p0.z = 59.0f;
@@ -1020,9 +1028,11 @@ void effect_attachBone12GlowAndLight(Actor *obj) {
     attach.target = obj;
     attach.bone = 0xC;
     emitter.visibility[0] = 0;
+#if VERSION >= VERSION_US
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#endif
     attach.handler = 2;
 
     attach.p0.z = 100.0f;
@@ -1464,9 +1474,11 @@ void effect_attachBone1RedLightAndGlow(Actor *obj) {
         attach.p1 = gBone1GlowP1;
         attach.bone = 1;
         emitter.visibility[0] = 0;
+#if VERSION >= VERSION_US
         emitter.visibility[1] = 0;
         emitter.visibility[2] = 0;
         emitter.visibility[3] = 0;
+#endif
         emitter.scale = 1.0f;
         attach.handler = 3;
 

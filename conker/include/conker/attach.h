@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * Subsystem "attach": prototypes of the non-static functions and declarations of the globals
@@ -21,8 +22,16 @@ struct SoundRecord;
 /* game/Attach/Attachment/attachment.c */
 extern ModelAttachment *gAttachments; // head of the model attachment list
 s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *normals, void **bones, s32 *numParts);
+#if VERSION >= VERSION_US
 s32 attach_initModel(ModelAttachment *att, Actor *owner);
+#else
+void attach_initModel(ModelAttachment *att, Actor *owner);
+#endif
+#if VERSION >= VERSION_US
 void attach_free(ModelAttachment *att, s32 immediate);
+#else
+void attach_free(ModelAttachment *att);
+#endif
 void attach_removeSet(Actor *owner, s32 setId);
 s32 attach_removeFromSet(Actor *owner, s32 setId, s32 index);
 s32 attach_removeAll(Actor *owner);

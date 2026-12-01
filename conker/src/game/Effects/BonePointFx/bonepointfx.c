@@ -4,6 +4,7 @@
 #include "conker/cont.h"
 #include "conker/effect.h"
 #include "conker/particle.h"
+#include "conker/script.h"
 #include "conker/weapon.h"
 
 /* This file's .rodata: the ends of a bone beam that event_spawnBonePointSegmentParticle
@@ -24,7 +25,9 @@ WeaponProjectile *effect_fireBonePointProjectile(Actor *obj, u8 arg1, s32 arg2) 
     s32 pad; // matching: unused stack slot
     Vec3f axis0;
     Vec3f position;
+#if VERSION >= VERSION_US
     Vec3f origin;
+#endif
     Vec3f direction;
     u8 randomInt;
     f32 random1;
@@ -35,17 +38,29 @@ WeaponProjectile *effect_fireBonePointProjectile(Actor *obj, u8 arg1, s32 arg2) 
     }
 
     math_getActorAim(obj, &direction, &axis0, NULL, 0.0f);
+#if VERSION >= VERSION_US
     effect_spawnBonePointShotFx(obj, arg1, arg2, &position, &origin);
+#else
+    effect_spawnBonePointShotFx(obj, arg1, arg2, &position);
+#endif
 
     random0 = math_randomFloat();
     random1 = math_randomFloat();
     randomInt = math_randomU8();
 
+#if VERSION >= VERSION_US
     return weapon_spawnProjectile(&origin, &direction, 0, 0, 0, 0, 300.0f, 0.003333333414f,
                          random0 * 10.0f + 25.0f,
                          random1 * 200.0f + 600.0f, 50.0f,
                          (randomInt % 56U) + 200, obj, 1, 1, 0, 0xFF, 1, 1,
-                         0, 0x23, 0.0f, 0xFF, -1, 0, arg1, arg2);
+                         0, HIT_23, 0.0f, 0xFF, -1, 0, arg1, arg2);
+#else
+    return weapon_spawnProjectile(&position, &direction, 0, 0, 0, 300.0f, 0.003333333414f,
+                         random0 * 10.0f + 25.0f,
+                         random1 * 200.0f + 600.0f, 50.0f,
+                         (randomInt % 56U) + 200, obj, 1, 1, 0, 0xFF, 1, 1,
+                         0, HIT_23, 0.0f, 0xFF, -1, 0, arg1, arg2);
+#endif
 }
 
 /*
