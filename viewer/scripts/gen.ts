@@ -515,7 +515,7 @@ const SYMBOLS = [
   'gAttachCycleTexIds', 'D_800902D0', 'D_800902D4', 'gAttachToggleTexIds', 'D_80090324',
   'gCosTable', 'gTintPresets', 'gTintPresetSteps', 'gTintPresetAmps', 'gTintPresetTargets', 'gRandomState',
   // the particle textures (runtime/particles/textures.ts)
-  'gEffectTextures',
+  'gEffectTextures', 'gTrailTexIds', 'gTrailTexture',
   // level data (formats/leveldata)
   'gSkyTextureSets', 'gLevelAssetLists', 'gGroupedObjectDefaults',
   // part sets (runtime/partsets.ts)

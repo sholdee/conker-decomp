@@ -380,7 +380,7 @@ export class CutsceneStage3D {
         run: async () => {
           try {
             const t = (await client.decode(EFFECT_TEXTURES_ASSET)).value as EffectTexturesValue;
-            this.particleLayer = new ParticleLayer(t.entries);
+            this.particleLayer = new ParticleLayer(t);
             this.scene.add(this.particleLayer.mesh);
             // The seed and gCosTable default to the stage's (the ROM's .data values).
             this.particles = new CutsceneParticles(this.v, (tick) => this.particleHost(tick), { frameCounts: t.entries.map((e) => e.frameCount) });
@@ -457,22 +457,30 @@ export class CutsceneStage3D {
     };
     return {
       actorBones: (id: number) => bones(id),
-      floorBelow: (pos: Vec3, bottom: number) => this.backdrop?.floorBelow?.(pos, bottom) ?? null,
+      floorUnder: (pos: Vec3) => this.backdrop?.floorUnder?.(pos) ?? null,
     };
   }
 
-  /** light_getLitColourAt for a particle: the ambient and the point lights the level picks there (0-255 each). */
-  private litColour = (pos: Vec3): [number, number, number] => {
-    const l = this.backdrop?.actorLights?.(pos, 8);
-    if (!l) return [255, 255, 255];
-    const sum = l.ambient.map((x) => x * 255);
-    for (const p of l.points ?? []) {
-      // src: src/game/Lighting/PointLight/pointlight.c:light_getLitColourAt (radius * 2048 / distSq, at most 1)
-      const d2 = (p.pos[0] - pos[0]) ** 2 + (p.pos[1] - pos[1]) ** 2 + (p.pos[2] - pos[2]) ** 2;
-      const k = Math.min(1, (p.radius * 2048) / d2);
-      for (let c = 0; c < 3; c++) sum[c] += k * p.color[c] * 255;
-    }
-    return sum.map((x) => Math.min(255, Math.trunc(x))) as [number, number, number];
+  /**
+   * The light of a lit particle draw (render/particles3d.ts LitColour): the ambient and at most `maxLights` point lights
+   * that the level picks for an actor at `pick`, each point light counted at the point it lights. The game picks the
+   * lights of a sprite particle nowhere (light_getLitColourAt reads gPickedLights, the last pick) and those of a quad
+   * sprite or a trail at its position (math_emitPointLights, light_pickLights): the level's actor pick is an
+   * approximation of both.
+   */
+  private litColour = (pick: Vec3, maxLights: number) => {
+    const l = this.backdrop?.actorLights?.(pick, maxLights);
+    return (pos: Vec3): [number, number, number] => {
+      if (!l) return [255, 255, 255];
+      const sum = l.ambient.map((x) => x * 255);
+      for (const p of l.points ?? []) {
+        // src: src/game/Lighting/PointLight/pointlight.c:light_getLitColourAt (radius * 2048 / distSq, at most 1)
+        const d2 = (p.pos[0] - pos[0]) ** 2 + (p.pos[1] - pos[1]) ** 2 + (p.pos[2] - pos[2]) ** 2;
+        const k = Math.min(1, (p.radius * 2048) / d2);
+        for (let c = 0; c < 3; c++) sum[c] += k * p.color[c] * 255;
+      }
+      return sum.map((x) => Math.min(255, Math.trunc(x))) as [number, number, number];
+    };
   };
 
   /** Poses everything for one frame and moves the game camera to its shot. */

@@ -6,11 +6,16 @@
 //      effect_updateObjects, effect_destroyObject)
 // src: src/game/Effects/TimedEffect/timedeffect.c (effect_newTimedEffect, effect_updateTimedEffect)
 // src: src/game/Particle/SpriteParticle/spriteparticle.c (particle_newSpriteParticleWithFloor, particle_updateSpriteParticle)
+// src: src/game/Particle/QuadParticle/quadparticle.c:particle_updateQuadSprite (types 0x1B, 0x4A)
+// src: src/game/Effects/EffectObj/effectobj.c:effect_updateEffectObj (types 0x22, 0x4D)
+// src: src/game/Effects/Trail/MotionTrail/motiontrail.c (gMotionTrailHitFns, gMotionTrailHitKind3Fns)
 
 import { GameRandom, randomFloat } from '../random.ts';
-import type { DustData, DustEmitterData, EffectObject, ParticleHost, SpriteParticle, TimedEffect, UnportedSpawn, Vec3 } from './objects.ts';
+import type { DustData, DustEmitterData, EffectObject, MotionTrail, ParticleHost, SpriteParticle, TimedEffect, UnportedSpawn, Vec3 } from './objects.ts';
 import { spriteParticleType, stepSpriteDesc, type ParticleDesc } from './sprite.ts';
 import { landDust, pulseDust, updateDustEmitter } from './dust.ts';
+import { updateQuadSprite } from './quad.ts';
+import { updateEffectObj } from './trail.ts';
 
 /** OBJ_TYPE_COUNT in US and EU: effect_updateObjects walks types 0 to 100. */
 export const OBJECT_TYPES = 101;
@@ -152,8 +157,30 @@ export class ParticleWorld {
   }
 
   private update(o: EffectObject): void {
-    if (o.kind === 'timed') this.updateTimedEffect(o);
-    else this.updateSpriteParticle(o);
+    switch (o.kind) {
+      case 'timed':
+        return this.updateTimedEffect(o);
+      case 'sprite':
+        return this.updateSpriteParticle(o);
+      case 'quadSprite':
+        if (updateQuadSprite(this, o)) this.destroy(o);
+        return;
+      case 'trail':
+        if (updateEffectObj(this, o)) this.destroy(o);
+        return;
+    }
+  }
+
+  /**
+   * A ground hit handler of a motion trail (gMotionTrailHitFns[fn], or gMotionTrailHitKind3Fns[fn] for a hit of
+   * collision set 3) with the oldest point's position before the move and the floor height. False ends the trail.
+   */
+  trailHit(t: MotionTrail, kind3: boolean, fn: number, old: Vec3, floorY: number): boolean {
+    void t;
+    void old;
+    void floorY;
+    this.notPorted(kind3 ? `gMotionTrailHitKind3Fns[${fn}]` : `gMotionTrailHitFns[${fn}]`);
+    return true;
   }
 
   /** effect_updateTimedEffect. */

@@ -39,15 +39,16 @@ export function floorMaterialAt(map: FloorMap, pos: readonly number[], reach = 5
 }
 
 /**
- * The height of the highest collision map 0 triangle under (x, z) between `bottom` and the point's y, or null: the
- * floor that collision_probeFloorWithSet3 finds for a point that falls (the particle playback's floor). The game's probe
- * also tests the objects of map 2 and collision set 3; this takes map 0.
- * src: src/game/Collision/Probe/probe.c:collision_probeFloorWithSet3, collision_retestCachedFloor (bottom <= height <= y)
+ * The highest collision map 0 triangle under (x, z) at or below the point's y, with its height there, or null: the pick of
+ * collision_probeFloorSet0 (the highest candidate whose height is at most pos.y), on which the particle playback builds
+ * the game's floor probes (runtime/particles/collision.ts:probeFloor). The game's probes also test the object surfaces
+ * (map 2) and collision set 3; this takes map 0.
+ * src: src/game/Collision/Probe/probe.c:collision_probeFloorSet0
  */
-export function floorBelow(map: FloorMap, pos: readonly number[], bottom: number): number | null {
+export function floorUnder(map: FloorMap, pos: readonly number[]): { height: number; tri: number[] } | null {
   const t = map.triangles;
   const [x, y, z] = pos;
-  let best: number | null = null;
+  let best: { height: number; at: number } | null = null;
   for (let i = 0; i + 9 <= t.length; i += 9) {
     const ax = t[i], az = t[i + 2], bx = t[i + 3], bz = t[i + 5], cx = t[i + 6], cz = t[i + 8];
     const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
@@ -56,9 +57,9 @@ export function floorBelow(map: FloorMap, pos: readonly number[], bottom: number
     const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
     if (u < 0 || v < 0 || u + v > 1) continue;
     const fy = u * t[i + 1] + v * t[i + 4] + (1 - u - v) * t[i + 7];
-    if (fy >= bottom && fy <= y && (best === null || fy > best)) best = fy;
+    if (fy <= y && (best === null || fy > best.height)) best = { height: fy, at: i };
   }
-  return best;
+  return best && { height: best.height, tri: Array.from(t.subarray(best.at, best.at + 9)) };
 }
 
 /** enum ActorType values whose gActorUpdateHandlers entry reaches the floor probe (traced in the C). */

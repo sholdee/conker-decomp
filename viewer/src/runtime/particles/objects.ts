@@ -5,6 +5,7 @@
 // src: src/game/Effects/TimedEffect/timedeffect.c (TimedEffect)
 
 import type { ParticleDesc } from './sprite.ts';
+import type { CollisionTri, FloorHit } from './collision.ts';
 
 export type Vec3 = [number, number, number];
 
@@ -43,6 +44,8 @@ export interface DustEmitterData {
   /** DustEmitterData.unk60: the chance that a particle lands; above 0 the emitter probes the floor. */
   landChance: number;
   kind: number;
+  /** DustEmitterData.floor: the emitter's floor probe, kept between frames (collision_probeFloorWithSet3Cached). */
+  floor: FloorHit;
 }
 
 /** A timed effect (type 35, or 95 with flag 2): a timer and a tick callback (gTimedEffectTickFuncs). */
@@ -66,6 +69,8 @@ export interface DustData {
   phaseStep: [number, number];
   amplitude: [number, number];
   floorY: number;
+  /** DustData.floor: the emitter's floor triangle when the particle was spawned (the mark is laid on it). */
+  floor: CollisionTri | null;
   kind: number;
 }
 
@@ -76,7 +81,123 @@ export interface SpriteParticle extends ObjectHeader {
   data: DustData | null;
 }
 
-export type EffectObject = TimedEffect | SpriteParticle;
+/** SpriteDef (include/effects.h): the template of a quad sprite, copied into it. */
+export interface SpriteDef {
+  flags: number;
+  /** s16. */
+  lifetime: number;
+  /** gEffectTextures index, 0xFF untextured. */
+  texture: number;
+  handlerSet: number;
+  /** 16.16 animation frame and speed. */
+  frame: number;
+  frameSpeed: number;
+  /** u8: faded with the lifetime (flag 0x8000). */
+  alpha: number;
+  colorLevel: number;
+  rgba: [number, number, number, number];
+  primMode: number;
+  envMode: number;
+  /** Low byte: gEffectRenderModes index; high half: the combiner. */
+  renderModes: number;
+  material: number;
+  viewportMask: number;
+  fadeStart: number;
+  fadeRate: number;
+}
+
+/**
+ * A quad sprite (types 0x1B, 0x4A: particle_newQuadSprite): four vertices fixed in the world, laid flat or on a floor
+ * triangle, with the SpriteDef's lifetime, fade and animation.
+ */
+export interface QuadSprite extends ObjectHeader {
+  kind: 'quadSprite';
+  def: SpriteDef;
+  /** The four Vtx positions (s16), x y z each. */
+  vtx: number[];
+  /** particle_setQuadTexCoords' flip: bit 0 s, bit 1 t. */
+  flip: number;
+  /** gQuadSpriteUpdateFuncs and gQuadSpriteExpireFuncs indices (0 none). */
+  updateFn: number;
+  expireFn: number;
+  /** ModelLink: the point lights picked for it (maxLights 0: none). */
+  maxLights: number;
+  lightMask: number;
+  /** Where its lights are picked (QuadSprite.pos), null when not given. */
+  pos: Vec3 | null;
+}
+
+/** MotionTrailPoint: a point of a motion trail. */
+export interface TrailPoint {
+  pos: Vec3;
+  velocityY: number;
+  /** u16: the texture t of the point, 0 to 0x1000 along the trail. */
+  phase: number;
+}
+
+/** TrailMotion (include/effects.h). */
+export interface TrailMotion {
+  halfWidth: number;
+  velocity: Vec3;
+  gravity: number;
+  flags: number;
+  /** gTrailTexIds index. */
+  texture: number;
+  shade: number;
+  /** u8: faded with the life (flag 0x40). */
+  alpha: number;
+  fadeStart: number;
+  fadeRate: number;
+}
+
+/** TrailRender: how the trail is drawn. */
+export interface TrailRender {
+  setGeometryMode: number;
+  clearGeometryMode: number;
+  renderMode: number;
+  combiner: number;
+  primMode: number;
+  envMode: number;
+}
+
+/** SplashBurst: what a splash spawns where it lands (particle_splashBurst, particle_splashSpray). */
+export interface SplashBurst {
+  kind: number;
+  burstScale: number;
+  altBurstScale: number;
+}
+
+/**
+ * A motion trail (types 0x22, 0x4D: effect_newEffectObj with trail_createMotionTrail): a ribbon of points that leave
+ * the spawn point one a frame and fly with the trail's velocity and gravity. particle_spawnSplash makes the splashes.
+ */
+export interface MotionTrail extends ObjectHeader {
+  kind: 'trail';
+  /** EffectTemplate: the spawn point, the item count, the life (s16, counted down with flag 1) and the flags. */
+  tmpl: { pos: Vec3; itemCount: number; life: number; flags: number; material: number };
+  /** The ring of points: count of them from start, end is the next free slot. */
+  items: TrailPoint[];
+  count: number;
+  start: number;
+  end: number;
+  motion: TrailMotion;
+  /** TrailParams.state (gMotionTrailStateProcs) and the handler indices. */
+  state: number;
+  updateFn: number;
+  hitFn: number;
+  hitKind3Fn: number;
+  render: TrailRender;
+  /** EffectObj.collision: the floor probe of trail_movePointsGroundTest. */
+  collision: FloorHit;
+  maxLights: number;
+  lightMask: number;
+  /** EffectObj.modelPos: the oldest point, where the lights are picked. */
+  modelPos: Vec3;
+  /** SplashState.burst (particle_spawnSplash), null for other trails. */
+  burst: SplashBurst | null;
+}
+
+export type EffectObject = TimedEffect | SpriteParticle | QuadSprite | MotionTrail;
 
 /** What the simulation needs of the scene. The cutscene playback answers from its actors and the level collision. */
 export interface ParticleHost {
@@ -87,10 +208,10 @@ export interface ParticleHost {
    */
   actorBones(id: number): Float32Array | null | undefined;
   /**
-   * collision_probeFloorWithSet3Cached: the height of the highest floor under `pos` between `bottom` and pos.y, or
-   * null when there is none.
+   * collision_probeFloorSet0's pick: the highest level mesh triangle under (x, z) at or below pos.y, with its height
+   * there, or null when there is none. collision.ts:probeFloor builds the game's cached probes on it.
    */
-  floorBelow(pos: Vec3, bottom: number): number | null;
+  floorUnder(pos: Vec3): { height: number; tri: CollisionTri } | null;
 }
 
 /** A spawn call of a function the playback does not port yet: counted so that the view can say so. */

@@ -68,3 +68,38 @@ export function readEffectTextures(tables: GameTables, dataVram: number | undefi
   }
   return out;
 }
+
+/** Entries of gTrailTexIds. */
+export const TRAIL_TEXTURE_COUNT = 16;
+
+/** gTrailTexture (a Texture: addr, width, height, fmt, siz, frames) with the texture ids of gTrailTexIds. */
+export interface TrailTextures {
+  width: number;
+  height: number;
+  fmt: number;
+  siz: number;
+  /** The pool texture id of each gTrailTexIds entry; undefined where none. */
+  ids: (number | undefined)[];
+}
+
+/**
+ * gTrailTexIds and gTrailTexture (texturetables.c): trail_drawMotionTrail points gTrailTexture.addr at
+ * gTrailTexIds[TrailMotion.texture] and loads it with sprite_loadTexture. Undefined where the version has no
+ * texturetables.c words (ECTS).
+ * src: src/game/Effects/Trail/MotionTrail/motiontrail.c:trail_drawMotionTrail
+ */
+export function readTrailTextures(tables: GameTables): TrailTextures | undefined {
+  const words = tables.textureWords;
+  if (!words) return undefined;
+  const tex = (US_SYMBOLS.gTrailTexture - TEXTURE_TABLES_US) / 4;
+  // struct Texture { u32 addr; u16 width; u16 height; u8 fmt; u8 siz; u8 frames; } (include/structs.h)
+  const w1 = words[tex + 1];
+  const w2 = words[tex + 2];
+  return {
+    width: w1 >>> 16,
+    height: w1 & 0xffff,
+    fmt: w2 >>> 24,
+    siz: (w2 >>> 16) & 0xff,
+    ids: Array.from({ length: TRAIL_TEXTURE_COUNT }, (_, i) => textureWord(tables, US_SYMBOLS.gTrailTexIds + i * 4)),
+  };
+}
