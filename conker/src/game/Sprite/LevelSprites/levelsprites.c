@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /* A billboard queued by sprite_queueBillboard and drawn by sprite_drawQueuedBillboards. */
 struct QueuedBillboard {
@@ -17,7 +18,9 @@ struct QueuedBillboard {
  * lays out .bss in first-declaration order, and an extern there would count. The struct tags of
  * SpriteTexSize and LevelSprite are completed by conker/sprite.h.
  */
+#if VERSION >= VERSION_US
 struct { s16 x; s16 y; s16 z; } gSpriteDisturbPoint; /* set by sprite_setDisturbPoint; x == 0 means unset */
+#endif
 s32 gSpriteTypeFrames[15 * 26]; // matching: an int that holds an address; a pointer type changes IDO's registers
 ParticleTexFile gSpriteTypeTexFiles[15];
 struct SpriteTexSize gSpriteTypeTexSizes[15];
@@ -42,6 +45,9 @@ s32 gLevelSpriteCount;
 s32 gBillboardTexture; /* texture strip of the billboards */
 struct QueuedBillboard gBillboardQueue[3];
 s32 gSpriteVtxCount; /* sprites in this frame's vertex buffer */
+#if VERSION == VERSION_DEBUG
+struct { s16 x; s16 y; s16 z; } gSpriteDisturbPoint; /* debug defines it last */
+#endif
 
 #include <math.h>
 #include "conker/actor.h"

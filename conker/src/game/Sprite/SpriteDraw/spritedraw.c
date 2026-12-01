@@ -222,9 +222,13 @@ Gfx *sprite_drawWorld(Gfx *gfx, SpriteParams *sprite) {
         return gfx;
     }
     gDPPipeSync(gfx++);
+#if VERSION >= VERSION_US
     gDPSetPrimDepth(gfx++,
         (s32)(((clipZ / clipW) * VIEWS[gCurrentView].viewports[gDrawBufferIndex].vp.vscale[2]
             + VIEWS[gCurrentView].viewports[gDrawBufferIndex].vp.vtrans[2]) * 32.0f), 0);
+#else
+    gDPSetPrimDepth(gfx++, clipZ / clipW * 16352.0f + 16352.0f, 0);
+#endif
     return sprite_drawScreenAt(gfx, sprite, screenX, screenY, clipW, TRUE, 0, 0, 0);
 }
 

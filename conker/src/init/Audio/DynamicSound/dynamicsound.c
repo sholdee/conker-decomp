@@ -149,6 +149,7 @@ s32 sound_delayedPlayCallback(SoundRecord *record, s32 *active, u32 *volume, s32
 
     remaining -= gFrameTicks;
 
+#if VERSION >= VERSION_US
     if (remaining <= 0) {
         if (*volume != 0) {
             sound_play(record->callback_param2.val, *volume, *pan, *cents, *mix);
@@ -156,6 +157,22 @@ s32 sound_delayedPlayCallback(SoundRecord *record, s32 *active, u32 *volume, s32
         return 1;
     }
     record->callback_param1.delay = remaining;
+#else
+    /* debug: the record itself starts the sound once the countdown runs out */
+    if (remaining <= 0) {
+        if (*volume == 0) {
+            return 1;
+        }
+        *sound = record->callback_param2.val;
+        record->sample = record->callback_param2.val;
+        record->flags &= ~0x10;
+        if ((record->callback_param1.delay & 0xFF0000) >> 16) {
+            *pan = 10;
+        }
+        record->callback_ptr = NULL;
+    }
+    record->callback_param1.delay = (record->callback_param1.delay & 0xFF0000) | remaining;
+#endif
     return 0;
 }
 
@@ -219,12 +236,18 @@ s32 sound_actorUntrackedDelayCallback(SoundRecord *record, s32 *active, u32 *vol
 s32 sound_followOwnerCallback(SoundRecord *record, s32 *active, u32 *volume, s32 *pan, s32 *cents,
                   s32 *mix, u16 *sound) {
     Actor *obj;
+#if VERSION >= VERSION_US
     u8 uid;
+#endif
 
     if ((obj = record->callback_param1.owner) != NULL) {
         if (*volume != 0) {
+#if VERSION >= VERSION_US
             uid = record->callback_param2.val & 0xFF;
             if ((obj->type != ACTOR_TYPE_NONE) && (uid == obj->unique_id)) {
+#else
+            if ((obj->type != ACTOR_TYPE_NONE) && (record->callback_param2.val == obj->unique_id)) {
+#endif
                 *mix = (((u32)obj->floorMaterial >> 3) & 0x30) * 2;
                 record->x = obj->xpos;
                 record->y = obj->ypos;
@@ -707,7 +730,11 @@ s32 sound_playActorSound2(u16 sound, Actor *obj, u32 volume, s16 nearDistance, u
     s32 handle = 0;
     s32 flags = 0;
 
+#if VERSION >= VERSION_US
     if ((obj->type == ACTOR_TYPE_NONE) || (obj->type == ACTOR_TYPE_INERT)) {
+#else
+    if (obj->type == ACTOR_TYPE_NONE) {
+#endif
         return 0;
     }
     if (obj->CameraPtr != NULL) {
@@ -726,6 +753,7 @@ s32 sound_playActorSound2(u16 sound, Actor *obj, u32 volume, s16 nearDistance, u
         } else if ((obj->lifting != 0) && ((obj->character_type == MODEL_MACHINE_GUN_TURRET) || (obj->character_type == MODEL_BEEHIVE_TURRET))) {
             flags = 0x100;
         }
+#if VERSION >= VERSION_US
         sound_stopByCallback((SoundRecordCallback)sound_followOwnerCallback, obj, obj->unique_id | 0x10000);
         if (obj->type != ACTOR_TYPE_NONE) {
             handle = sound_addDynamicSound(sound, obj->xpos, obj->ypos, obj->zpos,
@@ -733,6 +761,17 @@ s32 sound_playActorSound2(u16 sound, Actor *obj, u32 volume, s16 nearDistance, u
                                    (SoundRecordCallback)sound_followOwnerCallback, obj,
                                    obj->unique_id | 0x10000, flags, 0);
         }
+#else
+        if (obj->soundHandle2 != 0) {
+            sound_stopByHandle(obj->soundHandle2);
+        }
+        if (obj->type != ACTOR_TYPE_NONE) {
+            handle = sound_addDynamicSound(sound, obj->xpos, obj->ypos, obj->zpos,
+                                   volume, farDistance, nearDistance,
+                                   (SoundRecordCallback)sound_followOwnerCallback, obj,
+                                   obj->unique_id, flags, 0);
+        }
+#endif
     }
     obj->soundHandle2 = handle;
     // no return statement here: the original falls off the end
@@ -742,7 +781,11 @@ s32 sound_playActorSound1(u16 sound, void *owner, u32 volume, s16 nearDistance, 
     Actor *obj = owner;
     s32 flags = 0;
 
+#if VERSION >= VERSION_US
     if ((obj->type == ACTOR_TYPE_NONE) || (obj->type == ACTOR_TYPE_INERT)) {
+#else
+    if (obj->type == ACTOR_TYPE_NONE) {
+#endif
         return 0;
     }
     if ((s32)volume < 0) {
@@ -771,10 +814,19 @@ s32 sound_playActorSound1(u16 sound, void *owner, u32 volume, s16 nearDistance, 
         } else if ((obj->character_type == MODEL_TEDIFUNKIN_U47_ICBM) || (obj->character_type == MODEL_BAZOOKA_ROCKET)) {
             flags |= 4;
         }
+#if VERSION >= VERSION_US
         sound_stopByCallback((SoundRecordCallback)sound_followOwnerCallback, obj, obj->unique_id | 0x20000);
         flags = sound_addDynamicSound(sound, obj->xpos, obj->ypos, obj->zpos, volume,
                               farDistance, nearDistance, (SoundRecordCallback)sound_followOwnerCallback,
                               obj, obj->unique_id | 0x20000, flags, 0);
+#else
+        if (obj->soundHandle1 != 0) {
+            sound_stopByHandle(obj->soundHandle1);
+        }
+        flags = sound_addDynamicSound(sound, obj->xpos, obj->ypos, obj->zpos, volume,
+                              farDistance, nearDistance, (SoundRecordCallback)sound_followOwnerCallback,
+                              obj, obj->unique_id, flags, 0);
+#endif
     }
     obj->soundHandle1 = flags;
     return flags;
