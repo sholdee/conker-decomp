@@ -182,8 +182,6 @@ game/Particle/HitImpact/hitimpact:particle_runAttackPairAt
 game/Particle/HitImpact/hitimpact:particle_spawnBoneSegmentParticle
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
-game/Particle/RegionEmitter/regionemitter:particle_buildYawedVerticalQuad
-game/Particle/RegionEmitter/regionemitter:particle_fireRegionEmitter
 game/Particle/SoundPulse/soundpulse:particle_spawnSoundPulse
 game/Particle/Spiral/spiral:particle_updateSpiralFadeSound
 game/Particle/SprayObjects/sprayobjects:particle_spawnLavaBallBurst
@@ -372,7 +370,6 @@ game/Particle/ModelParticle/modelparticle:.data
 game/Particle/OwnerSideEmitter/ownersideemitter:.data
 game/Particle/PuffSprays/puffsprays:.data
 game/Particle/QuadParticle/quadparticle:.data
-game/Particle/RegionEmitter/regionemitter:.data
 game/Particle/SideEmitter/sideemitter:.data
 game/Particle/SoundPulse/soundpulse:.data
 game/Particle/SparkEmitter/sparkemitter:.data
