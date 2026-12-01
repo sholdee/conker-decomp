@@ -96,6 +96,21 @@ def skipped_versions(root=None):
     return [v for v in OTHER_VERSIONS if v not in gated_versions(root)]
 
 
+def clean_build(root, v):
+    """Delete the build of version v in tree root (build/<v>/; for us, build/ without the other versions'
+    directories), so that the next extract and build start from nothing."""
+    b = root / "build"
+    if v != "us":
+        doomed = [b / v]
+    else:
+        doomed = [q for q in b.iterdir() if q.name not in OTHER_VERSIONS + ("ects",)] if b.is_dir() else []
+    for p in doomed:
+        if p.is_dir() and not p.is_symlink():
+            shutil.rmtree(p)
+        else:
+            p.unlink(missing_ok=True)
+
+
 def gate_versions(root, splat=(), jobs=16):
     """Rebuild every gated other version in tree root from scratch (splat first for the versions in
     `splat`). Returns [(version, matches, output tail)]."""
@@ -109,6 +124,9 @@ def gate_versions(root, splat=(), jobs=16):
                 # a workspace shares main's asm/ through a symlink: splat must never write through it
                 (root / "asm").unlink()
                 subprocess.run(["cp", "-a", "--reflink=auto", str(MAIN / "asm"), str(root / "asm")], check=True)
+            # the yaml or the list changed: build this version from nothing, so that no object, C copy or
+            # stamp of the old split can be in the verdict (the Makefile's dependencies are exact too)
+            clean_build(root, v)
             run(f"make VERSION={v} extract 2>&1", root, timeout=1800)
         (root / version_bin(v)).unlink(missing_ok=True)
         r = run(f"make VERSION={v} -B -j{jobs} 2>&1", root, timeout=3600)

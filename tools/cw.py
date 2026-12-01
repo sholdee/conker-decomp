@@ -435,6 +435,8 @@ def cmd_land(a):
         vsplat = splat_versions(splat_changes(ws))
         if ychanged:
             run(SPLAT, MAIN, timeout=1800)
+        if set(splat_changes(ws)) & set(US_SPLAT_INPUTS):
+            mw.clean_build(MAIN, "us")  # the US yaml or names changed: a clean US build (gate_versions does the others)
         (MAIN / BIN).unlink(missing_ok=True)
         r = run("make -B -j16 2>&1", MAIN)  # full rebuild: no header deps in the Makefile
         other = []

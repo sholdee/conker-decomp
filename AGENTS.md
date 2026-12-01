@@ -127,6 +127,13 @@ podman exec -w "$PWD" conker-tc bash -c 'make VERSION=ects extract && make VERSI
   To match an object for EU, make its source build EU's bytes too (`#if VERSION ...`), remove its line,
   run the EU extract again, and check both versions. The EU link refuses to run while the yaml, the list
   or `symbol_addrs.eu.txt` differ from what the last extract read (`build/eu/split.stamp`).
+- After the extract, an incremental build equals a clean build: before it builds, the Makefile runs
+  `tools/unmatched.py stamps <v>` (every version, us too) when the split yaml, the list's outputs or
+  `symbol_addrs.<v>.txt` changed. Each C object has a stamp of what it reads from the split
+  (`build/<v>/stamps/`: a C file or a C copy, its own yaml entries) and depends on it; an object whose stamp
+  changed, or whose `.facts` (what `rodata_extern.py` read outside its entries) no longer hold, is deleted,
+  and so is an object that the linker script no longer names. When a land changes a version's yaml, list or
+  names, the land tools build that version from nothing (`mw.clean_build`).
 - `conker/symbol_addrs.eu.txt` gives each shared symbol its US name at its EU address. EU's own symbols
   are `func_eu_<addr>` and `D_eu_<addr>` until named (tools/RENAMING.md).
 - `tools/accounting.py --version eu` checks the EU build and prints how much of it is shared C or hasm.

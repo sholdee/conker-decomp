@@ -99,14 +99,33 @@ def obj_name(obj):
     return re.sub(r"^.*?build/(?:\w+/)?src/|\.c\.o$", "", obj)   # build/src/X.c.o or build/<version>/src/X.c.o
 
 
+def rodata_ranges(flat):
+    """[(rom_start, rom_end, delta)] of the yaml's rodata entries: where Rom looks for literals and tables."""
+    return [(start, end, delta) for (start, typ, _, delta), (end, _, _, _) in zip(flat, flat[1:])
+            if typ and "rodata" in typ and end > start]
+
+
+def digest(value):
+    import hashlib
+    return hashlib.sha1(repr(value).encode()).hexdigest()
+
+
+# What this object's result read from outside its own yaml entries: {(kind, key): value}. main() writes it to
+# OBJ.facts; tools/unmatched.py stamps deletes the object when one of them no longer holds, so that the
+# build makes it again (the object's own entries are in its stamp file).
+FACTS = {}
+
+
 class Rom:
     def __init__(self, path, yaml_path):
         self.data = Path(path).read_bytes()
         self.flat = flat_segments(yaml_path)
-        self.rodata = []  # (rom_start, rom_end, delta)
-        for (start, typ, _, delta), (end, _, _, _) in zip(self.flat, self.flat[1:]):
-            if typ and "rodata" in typ and end > start:
-                self.rodata.append((start, end, delta))
+        self._rodata = rodata_ranges(self.flat)  # (rom_start, rom_end, delta)
+
+    @property
+    def rodata(self):
+        FACTS[("rodata", "-")] = digest(self._rodata)
+        return self._rodata
 
     def text_vram(self, name):
         for start, typ, nm, delta in self.flat:
@@ -199,6 +218,7 @@ def main():
     VERSION = m.group(1) if m else "us"
     weak_text = "--weak-text" in sys.argv[4:]
     Path(obj + ".notes").unlink(missing_ok=True)
+    Path(obj + ".facts").unlink(missing_ok=True)
     set_o32_abi(obj)
     trim_text_padding(obj, yaml_path)
     if owns_rodata(yaml_path, obj):
@@ -232,6 +252,13 @@ def main():
         elf.write(obj)
     if notes:
         Path(obj + ".notes").write_text("\n".join(notes) + "\n")
+    if FACTS:
+        Path(obj + ".facts").write_text(format_facts(FACTS))
+
+
+def format_facts(facts):
+    """One line per fact: `KIND KEY VALUE` (VALUE `-` for none)."""
+    return "".join(f"{k} {key} {'-' if v is None else v}\n" for (k, key), v in sorted(facts.items(), key=str))
 
 
 def trim_text_padding(obj, yaml_path, typ_wanted="c", section=b".text"):
@@ -270,14 +297,7 @@ def trim_bss_padding(obj, yaml_path):
     """Like trim_text_padding for an owned .bss: bss has no ROM bytes, so the slice length comes from
     the vram of the next bss entry in the yaml (dict form: {start, type: .bss|bss, vram, name})."""
     name = obj_name(obj)
-    ents = []
-    for d in re.findall(r"\{[^{}]*\}", Path(yaml_path).read_text()):
-        t = re.search(r"\btype:\s*(\.?bss)\b", d)
-        v = re.search(r"\bvram:\s*(0x[0-9A-Fa-f]+)", d)
-        n = re.search(r"\bname:\s*([\w/]+)", d)
-        if t and v:
-            ents.append((int(v.group(1), 16), t.group(1), n.group(1) if n else None))
-    ents.sort()
+    ents = bss_entries(Path(yaml_path).read_text())
     seglen = None
     for (v, t, n), (v2, _, _) in zip(ents, ents[1:]):
         if t == ".bss" and n == name:
@@ -300,6 +320,19 @@ def trim_bss_padding(obj, yaml_path):
                 f.seek(sh(i) + 20)
                 f.write(struct.pack(">I", seglen))
             return
+
+
+def bss_entries(yaml_text):
+    """[(vram, type, name)] of the yaml's bss entries (dict form), sorted."""
+    ents = []
+    for d in re.findall(r"\{[^{}]*\}", yaml_text):
+        t = re.search(r"\btype:\s*(\.?bss)\b", d)
+        v = re.search(r"\bvram:\s*(0x[0-9A-Fa-f]+)", d)
+        n = re.search(r"\bname:\s*([\w/]+)", d)
+        if t and v:
+            ents.append((int(v.group(1), 16), t.group(1), n.group(1) if n else None))
+    ents.sort()
+    return ents
 
 
 def set_o32_abi(obj):
@@ -395,16 +428,27 @@ def static_addr(name, yaml_path):
     if not name:
         return None
     if not _SYMADDR:
-        f = Path(__file__).resolve().parent.parent / "conker" / f"symbol_addrs.{VERSION}.txt"
-        if VERSION == "us":
-            f = Path(yaml_path).resolve().parent / "symbol_addrs.us.txt"
-        for line in f.read_text().splitlines() if f.exists() else []:
-            mm = re.match(r"\s*([A-Za-z_]\w*)\s*=\s*0x([0-9A-Fa-f]+)", line)
-            if mm:
-                _SYMADDR[mm.group(1)] = int(mm.group(2), 16)
-        _SYMADDR.setdefault("", 0)
+        _SYMADDR.update(symaddr_table(symaddr_file(yaml_path, VERSION)))
     base = re.sub(r"\.\w+$", "", name)
+    FACTS[("symaddr", base)] = _SYMADDR.get(base)
     return _SYMADDR.get(base)
+
+
+def symaddr_file(yaml_path, version):
+    """The tree's symbol_addrs file of the version: next to conker.us.yaml, or two levels above the split
+    of another version (conker/build/<version>/split.yaml). Not resolved: build/ may be a symlink."""
+    y = Path(yaml_path).absolute()
+    return (y.parent if version == "us" else y.parents[2]) / f"symbol_addrs.{version}.txt"
+
+
+def symaddr_table(path):
+    tab = {}
+    for line in path.read_text().splitlines() if path.exists() else []:
+        mm = re.match(r"\s*([A-Za-z_]\w*)\s*=\s*0x([0-9A-Fa-f]+)", line)
+        if mm:
+            tab[mm.group(1)] = int(mm.group(2), 16)
+    tab.setdefault("", 0)
+    return tab
 
 
 def retarget_data(elf, text, get_rom, yaml_path, obj, notes):
