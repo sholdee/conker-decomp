@@ -156,10 +156,57 @@ The game takes each one 4 to 7 ticks later: the voice stream starts a frame or t
 game's frames are 2 or 3 ticks. The viewer starts the voice audio at the event, so the mouth keeps the same
 place in the sound.
 
-Other characters do not morph. Many of them move a jaw bone while they speak instead: cutscene commands 0x17 and
-0x16 set `Actor.levelMode` / `level2Mode`, and `bone_addLevelCommands` (`bonechannels.c`) turns a random walk of
-`Actor.level` into bone commands on the channels `model_getLevelChannel` names (US: 156 scenes). The stage does not
-run that yet (see "Not ported").
+Other characters do not morph. Many of them move a jaw bone while they speak instead: see "Jaw bones" below.
+
+## Jaw bones: the mouths of the other speakers
+
+Most speaking characters other than Conker (his mouth is a vertex morph) open and close the mouth with a bone. A
+character model names up to two animation channels in its last header section (`ModelHeader.levelChannels`,
+`model_getLevelChannel(id, 0)` and `(id, 1)`, 0xFF for none; 104 US models have one). Every frame that an actor's
+bones are built (`actor_buildRootMatrix` → `actor_computeBones` → `bone_buildCommands`; not while it is culled),
+`bone_addLevelCommands` (`src/game/Bone/BoneChannels/bonechannels.c`) appends bone commands for them, from the actor's
+current levels, and then moves the levels:
+
+- First channel: rotation `level × scale / 255` at byte `channel × 6` (the Poppet: `+ 4`), with `scale` 8191.875
+  (45 degrees) for `levelRange` 0, else `levelRange × 182.04` (degrees to angle units); and a jitter rotation
+  `(levelJitter × level) / 255 × 65535 / 255` at `+ 2` (the Poppet: `+ 0`). The scythe of Gregg writes neither, but
+  `bone_updateObject` lowers its matrices 10 and 11 by `value × 0.000763 × scale_xz` (`bone_lowerBones`).
+- Then `levelMode` 0 closes by 60 a frame, 2 opens by 60 (and clears the jitter), 1 and 3 walk at random: at 0, at
+  255 or with no step, a new step of `math_random() % 20 + 40` (the flamethrower imp `% 40 + 80`) away from that
+  end, and at 0 a new jitter of -10 to 9 (none for the Jugga, the Poppet and the SHC Sergeant). Mode 3 counts
+  `levelTimer` down by `gFrameTicks` and then closes (mode 0).
+- Second channel: `level2` from -255 to 255 in the direction of the sign of `level2Range` (s8), rotation
+  `-(level2 × |scale| / 255)` at `channel2 × 6`; the same three modes, a random step of 40 to 59, turned at the ends.
+
+The bone evaluator applies the commands as rotation offsets of the channel (`anim/eval.ts:applyCommands`, func_150A8EBC).
+Writers of the modes: cutscene command 0x17 (`levelMode = !unk4`, plus `unk5` when set; with `unk4` 0 also
+`levelRange = unk6`) and 0x16 (the same for `level2Mode`, `level2Range`), and the anim timed event
+`event_moveMouthForTicks` (mode 3 for its parameter in ticks; no US cutscene runs it).
+
+The viewer: `viewer/src/runtime/jaw.ts` ports `bone_addLevelCommands`, `bone_lowerBones` and the writers.
+`stage.ts:jawSchedule` runs them frame by frame on the 2-tick grid for every actor whose tracks have these commands:
+each frame, in the order of `game_updateFrame`, the commands of that frame (`cutscene_dispatchEvents`, by track and
+index), then `bone_addLevelCommands` (`actor_updateObjects`, in `movement_obj` slot order: the player, then the
+actors in the order their tracks spawn them, the attached ones after their parents), then the anim timed events of
+that frame (`anim_advanceObjects` at the end of `actor_updateObjects`: `event_moveMouthForTicks` shows from the next
+frame).
+
+Together with the vertex morphs, one game frame of a cutscene runs: the voice cues (`cutscene_advanceTime`), then
+`face_update` (`game_updateActors`), then the events: types 0xC and 4, commands 0x16 and 0x17
+(`cutscene_dispatchEvents`), then `actor_updateObjects` (each actor's jaw bones as it builds its bones, then its
+morph), then `anim_advanceObjects` (the anim timed events). The two schedules share no state, so the stage runs them
+apart, each in that order.
+`StageActor.jaw` keeps the command values of each frame. `playback.ts:jawAt` gives a frame's commands, and `actorPose`
+(the view, the tests) and the cutscene .glb pass them to the bone evaluator. The random walk is a labelled
+stand-in: the game's `math_random` stream is shared with everything that runs, so the stage runs one stream for the
+scene's speakers, seeded with the initial `gRandomState`. The stage also does not know which actors the game culls
+(a culled actor's level does not move).
+
+US: 204 actors in 156 cutscenes. Before, their mouths never moved. Ground truth: a `tools/dyntrace` run that starts
+W1 Barn Inside / 2 (`cutscene_start(1, 2, ...)`, then / 3 through command 0x1E) and logs the inputs of
+`bone_addLevelCommands` shows the modes of the haystack, Reg and Franky change in the frame of their 0x17 events
+(ticks 1666, 1725, 1798, ... and 557, 640, 672, 819, 919, 934), the level open and close by 60 in modes 2 and 0, and
+the random walk turn at 0 and 255 with steps of 40 to 59 and jitters of -10 to 9.
 
 ## Attachments (bank 09): segments 6, 7
 
@@ -509,8 +556,9 @@ game's frame by a mean of 3.1 of 255; before the renderer lit the level meshes t
   flashes: event 0x33) and local light zones, the camera-distance fog, texture UV wobbles (`texture_updateUvWobbles`), the haunted house
   scroll speeds, the object scrolls of the prop behaviours (`scenery.c`, `scrollbob.c`, `propupdates.c`).
 - Bank 09 effect and HUD model textures, and bank 03 object textures that depend on the spawn data.
-- The jaw bones of the characters other than Conker (cutscene commands 0x16 and 0x17, `bone_addLevelCommands`:
-  a random walk on `math_random`, applied as bone commands), and the s16 rounding of the morphed vertices.
+- The s16 rounding of the morphed vertices.
+- The other bone commands of `bone_buildCommands` (the player's lean and aim pitch, the tanks, the bull, the turret,
+  the boiler, Reagan, the Tediz and weasel aim): gameplay state.
 
 ## Open questions
 

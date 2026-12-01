@@ -220,7 +220,8 @@ export async function cutsceneGlb(v: CutsceneValue, a: Asset, ex: Explorer): Pro
         tr.t.set(b.pos, i * 3);
       });
       if (!c0) return;
-      const res = buildBoneMatrices(c0, x.bones, { sine, previous: prev, blendTimer: prev ? an!.blendTimer : 0 });
+      // The jaw bones' commands turn the bones in the local matrices too (bone_addLevelCommands).
+      const res = buildBoneMatrices(c0, x.bones, { sine, previous: prev, blendTimer: prev ? an!.blendTimer : 0, commands: af.jaw?.commands });
       x.bones.forEach((b, bi) => {
         const o = b.matrix * 16;
         const L = res.locals;
