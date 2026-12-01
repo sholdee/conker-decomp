@@ -40,7 +40,13 @@
 # - The build itself (Makefiles, splat and its extensions, the compression tools, the submodules) runs
 #   from the pull request. The summary lists every such file the pull request changes, for review by
 #   hand; `tools/**` covers all of the build scripts and the submodule pointers.
-# - Nothing is uploaded: build outputs contain game data.
+# - Build outputs contain game data, so they are never uploaded. The one upload is the objdiff progress
+#   report of US and EU (`<version>_report`, report.json alone; decomp.fun and bytematch.dev read it), only
+#   for a push to master, as the job's last step. objdiff-cli (a pinned release, sha256-checked on the host)
+#   writes it inside the toolchain container with `--network none`, after the sha1 checks, from the project
+#   that the trusted tools/objdiff_config.py writes. The trusted tools/objdiff_report_check.py then reads it
+#   against an allowlist (names, paths, sizes, addresses, counts, percentages; no bytes) and writes the copy
+#   that is uploaded. Pull requests generate and check the report too, but upload nothing.
 name: Matching gate
 
 on:
@@ -262,6 +268,35 @@ jobs:
           echo "${INNER_SHA1}  test/${INNER_BIN}" | sha1sum --check
           echo "${OUTER_SHA1}  test/build/conker.${VERSION}.z64" | sha1sum --check
 
+      - name: Generate and check the objdiff progress report
+        if: matrix.version == 'us' || matrix.version == 'eu'
+        # After the sha1 checks: the build matches the ROM, so its objects are objdiff's targets
+        # (tools/objdiff_config.py). The report holds no code bytes; the trusted check below makes sure.
+        env:
+          OBJDIFF_URL: https://github.com/encounter/objdiff/releases/download/v3.8.3/objdiff-cli-linux-x86_64
+          OBJDIFF_SHA256: e823ae932a56c68dcd86b68d12f2268c953e0c027402162c8a6dfa6a00d65008
+        run: |
+          if [ ! -f trusted/tools/objdiff_config.py ] || [ ! -f trusted/tools/objdiff_report_check.py ]; then
+            echo "::notice::The base branch has no objdiff report tools yet; the report starts after they merge."
+            exit 0
+          fi
+          # fresh directories: objdiff-cli writes its report into one that no earlier container could write to
+          rm -rf "$RUNNER_TEMP/objdiff" "$RUNNER_TEMP/objdiff-out" "$RUNNER_TEMP/report"
+          mkdir -p "$RUNNER_TEMP/objdiff" "$RUNNER_TEMP/objdiff-out" "$RUNNER_TEMP/report"
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/objdiff/objdiff-cli" "$OBJDIFF_URL"
+          echo "${OBJDIFF_SHA256}  ${RUNNER_TEMP}/objdiff/objdiff-cli" | sha256sum --check --quiet
+          chmod +x "$RUNNER_TEMP/objdiff/objdiff-cli"
+          docker run --rm --network none --user "$(id -u):$(id -g)" --env VERSION \
+            --volume "$GITHUB_WORKSPACE/test:/conker" --workdir /conker \
+            --volume "$GITHUB_WORKSPACE/test/.git:/conker/.git:ro" \
+            --volume "$GITHUB_WORKSPACE/trusted/tools:/trusted-tools:ro" \
+            --volume "$RUNNER_TEMP/objdiff:/objdiff:ro" \
+            --volume "$RUNNER_TEMP/objdiff-out:/out" "$IMAGE" \
+            bash -euo pipefail -c '
+              python3 -I /trusted-tools/objdiff_config.py --repo /conker --version "$VERSION" --copy
+              /objdiff/objdiff-cli report generate --project "conker/objdiff/$VERSION" --output /out/report.json'
+          python3 -I trusted/tools/objdiff_report_check.py "$RUNNER_TEMP/objdiff-out/report.json" "$RUNNER_TEMP/report/report.json"
+
       - name: Check the committed accounting manifest
         if: matrix.version == 'us'
         # The coverage (which ranges are C, hand-written asm or padding) must agree with the trusted checker's.
@@ -362,6 +397,16 @@ jobs:
           else
             echo "::notice::The base branch has no list check yet; this check starts after it merges."
           fi
+
+      # The last step, so that only a run whose every check passed uploads. Pushes to master only.
+      - name: Upload the progress report
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && (matrix.version == 'us' || matrix.version == 'eu') && hashFiles('trusted/tools/objdiff_config.py') != '' && hashFiles('trusted/tools/objdiff_report_check.py') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.version }}_report
+          path: ${{ runner.temp }}/report/report.json
+          if-no-files-found: error
+          retention-days: 90
 
   # The one check that branch rules require: it passes only when every version's job above succeeded.
   # `always()` makes it run (and fail) when the matrix fails, is cancelled, or is skipped (a fork pull
