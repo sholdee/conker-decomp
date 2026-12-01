@@ -6973,6 +6973,7 @@ D_800CC26E = 0x800A63CE;
 gWaistTiltTarget = 0x800A63DC;
 gWaistTiltDamping = 0x800A63E4;
 gFloorMaterialClass = 0x800A63E8;
+debug_conker = 0x800A63F4;
 gCurrentPad = 0x800A63F8;
 gActorPressedButtons = 0x800A63FC;
 gHitPointX = 0x800A6400;
