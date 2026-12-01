@@ -1523,8 +1523,13 @@ void particle_spawnSurfacePuffSpray(SurfacePuffSpray *config, u8 owner, s32 list
 void particle_spawnPuffSpray(PuffSpray *config, u8 owner, s32 list);
 void particle_spawnSurfaceDebrisBurst(SurfaceDebrisBurst *config, const s32 *variantIds, const f32 *variantScales, u32 variantCount, u8 owner,
                    s32 list);
+#if VERSION >= VERSION_US
 void particle_spawnDebrisBurst(DebrisBurst *config, const s32 *variantIds, const f32 *variantScales, u32 variantCount, f32 radius, u8 arg5,
                    u8 owner, s32 list);
+#else
+void particle_spawnDebrisBurst(DebrisBurst *config, const s32 *variantIds, const f32 *variantScales, u32 variantCount, f32 radius,
+                   u8 owner, s32 list);
+#endif
 void particle_spawnModelBurst(ModelBurst *config, u8 owner, s32 list);
 void particle_spawnDriftBurst(DriftBurst *config, u8 owner, s32 list);
 void particle_getRandomPaletteColor(Color8 *out);

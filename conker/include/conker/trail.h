@@ -792,7 +792,11 @@ void trail_spawnPissImpact(PissTrail *trail, RayHit *hit, f32 *dir);
 
 /* game/Effects/Trail/MotionTrail/motiontrail.c */
 /* Returns the new MotionTrail; callers whose params extend TrailParams (extraSize) keep it in their own view. */
+#if VERSION >= VERSION_US
 void *trail_createMotionTrail(EffectTemplate *spawn, TrailMotion *motion, s32 extraSize, s32 state, s32 updateFn, s32 finishFn, s32 hitFn, s32 hitKind3Fn, s32 arg8, s32 maxLights, s32 lightMask, TrailRender *render, CollisionHit *hit, u8 owner, s32 list);
+#else
+void *trail_createMotionTrail(EffectTemplate *spawn, TrailMotion *motion, s32 state, s32 updateFn, s32 finishFn, s32 hitFn, s32 hitKind3Fn, s32 arg8, s32 maxLights, s32 lightMask, TrailRender *render, CollisionHit *hit, s32 extraSize, u8 owner, s32 list);
+#endif
 s8 trail_updateMotionTrail(MotionTrail *trail);
 Gfx *trail_drawMotionTrail(MotionTrail *trail, Gfx *gfx, s16 view);
 s32 trail_moveAndAppendPoint(MotionTrail *trail);

@@ -730,7 +730,11 @@ void particle_spawnSurfaceDebrisBurst(SurfaceDebrisBurst *config, const s32 *var
 
 /* Spawns a random number of pieces in random directions around config->origin, each using a random
  * entry of the variant tables. */
+#if VERSION >= VERSION_US
 void particle_spawnDebrisBurst(DebrisBurst *config, const s32 *variantIds, const f32 *variantScales, u32 variantCount, f32 radius, u8 arg5, u8 owner, s32 list) {
+#else
+void particle_spawnDebrisBurst(DebrisBurst *config, const s32 *variantIds, const f32 *variantScales, u32 variantCount, f32 radius, u8 owner, s32 list) {
+#endif
     s32 count;
     s32 variant;
     ParticleSpawn78 spawn;
