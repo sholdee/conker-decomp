@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 /*
  * Collision state, linked at 0x800B0DC0..0x800B0DF0 in this order. It is defined before the subsystem
@@ -208,16 +209,19 @@ void collision_initTriArena(void) {
 
 /**
  * Allocates the quadtree buffer for the current map (gQuadBuffer) and resets the node counters.
- * The buffer is doubled when the cartridge word at ROM offset 0xD24 is not the expected one.
+ * From US on, the buffer is doubled when the cartridge word at ROM offset 0xD24 is not the expected one.
  */
 void collision_allocQuadTree(void) {
     s32 size;
+#if VERSION >= VERSION_US
     u32 stat;
     s32 romWord;
+#endif
     s32 i;
 
     size = gQuadBufferSizes[level];
 
+#if VERSION >= VERSION_US
     __osPiGetAccess();
     stat = IO_READ(PI_STATUS_REG);
     while (stat & (PI_STATUS_IO_BUSY | PI_STATUS_DMA_BUSY)) {
@@ -231,6 +235,7 @@ void collision_allocQuadTree(void) {
     if (romWord != 0x98CCE31A) {
         size <<= 1;
     }
+#endif
 
     gQuadBuffer = allocate_memory(size, 1, 0, 0);
     gQuadCursor = gQuadBuffer;
@@ -248,8 +253,18 @@ void collision_allocQuadTreeChecksumEnd(void) {
 /** Appends a new quadtree node (with no child or sibling) to the 4-byte-aligned end of the buffer. */
 QuadNode *collision_newQuadNode(void) {
     QuadNode *node;
+#if VERSION == VERSION_DEBUG
+    s32 size;
+#endif
 
     gQuadCursor = (u8 *)ALIGN4(gQuadCursor);
+#if VERSION == VERSION_DEBUG
+    size = gQuadBufferSizes[level];
+    if (gQuadCursor + sizeof(QuadNode) >= gQuadBuffer + size) {
+        gDebugStatusCode = 0xC00004B;
+        debug_fatalTrap();
+    }
+#endif
     gQuadNodeCount++;
 
     node = (QuadNode *)gQuadCursor;
@@ -267,6 +282,15 @@ void collision_quadPutByte(u8 value) {
 
 /** Appends a big-endian halfword to the quadtree buffer. */
 void collision_quadPutHalf(u16 value) {
+#if VERSION == VERSION_DEBUG
+    s32 size;
+
+    size = gQuadBufferSizes[level];
+    if (gQuadCursor + 2 >= gQuadBuffer + size) {
+        gDebugStatusCode = 0xC00004B;
+        debug_fatalTrap();
+    }
+#endif
     gQuadCursor[0] = value >> 8;
     gQuadCursor[1] = value & 0xFF;
     gQuadCursor += 2;
@@ -296,7 +320,12 @@ void collision_buildQuadTree(s32 map, s16 *nodeCount, s16 *leafCount) {
     collision_threadQuadTree(root, NULL);
     heap_free(triList);
 
-    if (1) { } // matching: IDO's register allocation for the out-params needs this empty block
+#if VERSION == VERSION_DEBUG
+    if (gQuadBufferSizes[level] < gQuadCursor - gQuadBuffer) {
+        gDebugStatusCode = 0xC00004B;
+        debug_fatalTrap();
+    }
+#endif
 
     if (nodeCount != NULL) {
         *nodeCount = gQuadNodeCount;
@@ -833,6 +862,7 @@ s32 collision_buildVertexRuns(s32 map) {
 #undef W0
 #undef CMD
 
+#if VERSION >= VERSION_US
 /** Sets gFloorQueryReach for map `map`: 150 on maps 50 and 51, otherwise 85 when gIsMultiplayer is set, else 50. */
 void collision_setFloorReach(s32 map) {
     if (map == 50 || map == 51) {
@@ -848,6 +878,7 @@ void collision_setFloorReach(s32 map) {
 s32 collision_xorScramble(s32 value) {
     return value ^ 0xF0F0F0F0;
 }
+#endif
 
 /**
  * Loads map `map`'s settings resource into gLevelHeader (fatal error if it is missing) and

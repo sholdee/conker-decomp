@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/actor.h"
 #include "conker/collision.h"
@@ -557,7 +558,11 @@ void weapon_releaseBullet(Bullet *bullet) {
 
 void weapon_destroyBullet(Bullet *bullet) {
     weapon_releaseBullet(bullet);
+#if VERSION >= VERSION_US
     particle_destroyModelParticleDefault(&bullet->head);
+#else
+    particle_releaseModel(&bullet->head);
+#endif
 }
 
 void weapon_freeBullet(Bullet *bullet) {

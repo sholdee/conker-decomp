@@ -305,10 +305,9 @@ s32 actor_resolveAttachId(s32 id, s32 *index) {
 }
 
 void actor_updateAttachedObject(Actor *obj, s32 force, s32 release) {
-    s32 pad; // matching: unused slot that places index at its original stack offset
+    s32 id;
     s32 index;
     s32 type;
-    s32 id;
 
     if (obj->attachedObject && (force || !(obj->attachedObject >> 15))) {
         id = obj->attachedObject & 0x7FFF;
@@ -319,7 +318,13 @@ void actor_updateAttachedObject(Actor *obj, s32 force, s32 release) {
             }
         }
         index = obj->attachedObject & 0xFFF;
-        if (type == 3) {
+        switch (type) {
+#if VERSION == VERSION_DEBUG
+        case 1:
+            func_debug_1508DDEC(index, obj->xpos, obj->ypos + obj->unk90 + 30.0f, obj->zpos);
+            break;
+#endif
+        case 3:
             if (release) {
                 db_Object_array[index].attach = 0;
                 obj->attachedObject = 0;
@@ -335,6 +340,7 @@ void actor_updateAttachedObject(Actor *obj, s32 force, s32 release) {
             db_Object_array[index].x = obj->xpos;
             db_Object_array[index].y = obj->ypos + obj->unk90;
             db_Object_array[index].z = obj->zpos;
+            break;
         }
     }
 }
@@ -562,6 +568,7 @@ void func_1504BA38(Actor *obj) {
     }
 }
 
+#if VERSION >= VERSION_US
 void actor_dropLiftedObject(Actor *obj) {
     s16 index;
     Actor *other;
@@ -576,6 +583,7 @@ void actor_dropLiftedObject(Actor *obj) {
     }
     event_dropHeldObject();
 }
+#endif
 
 void actor_applyTaskAttrib(Actor *obj) {
     if (obj->task_attrib & 0x10) {
@@ -2791,16 +2799,24 @@ void func_15052260(Actor *actor) {
     }
 }
 
-/* Clears inwater, underwaterTime and mv->ladder, sets gravity 4, speed 15; a living actor also gets norun 6. */
+/* Clears inwater, underwaterTime and mv->ladder, sets gravity 4, speed 15; a living actor (in debug, any actor) also
+ * gets norun 6. */
 void actor_leaveWater(Actor *actor) {
     actor->underwaterTime = 0;
     actor->mv->ladder = 0;
+#if VERSION >= VERSION_US
     if (actor->energy != 0) {
         actor->count3 = 0;
         actor->count5 = 0;
         actor->norun = 6;
     }
     actor->inwater = 0;
+#else
+    actor->count3 = 0;
+    actor->count5 = 0;
+    actor->inwater = 0;
+    actor->norun = 6;
+#endif
     actor->ygrav = 4.0f;
     actor->vtilt = 0.0f;
     actor->speed = 15.0f;
@@ -3729,11 +3745,13 @@ void actor_removeAtAnimEnd(Actor *obj) {
     }
 }
 
+#if VERSION >= VERSION_US
 void actor_removeWeaponProp(Actor *obj, Actor *other) {
     other->mv->weapon_status = WEAPON_STATUS_NONE;
     particle_stopObjEffect(other);
     actor_remove(obj, 0);
 }
+#endif
 
 void actor_updateWeaponProp(Actor *obj) {
     AnimInstance *anim;
@@ -4126,7 +4144,11 @@ void actor_updateSinkAway(Actor *obj) {
 }
 
 void actor_startOverEdge(Actor *obj) {
+#if VERSION >= VERSION_US
     s32 sfx = 0x2007E4;
+#else
+    s32 sfx = 0x7E4;
+#endif
 
     if (!(obj->hiddenBones & 0x1000) && event_resolveSoundCommand(obj, &sfx, 1)) {
         actor_playSound(sfx, obj);

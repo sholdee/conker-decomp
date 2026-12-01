@@ -85,7 +85,11 @@ void actor_updateFollower(Actor *self) {
 #endif
                 ) {
                 self->owner = i;
+#if VERSION >= VERSION_US
                 actor_startRiderJump(self, 44.0f, 3.2f, runState, baseMtx);
+#else
+                actor_startRiderJump(self, 60.0f, 3.2f, runState, baseMtx);
+#endif
 #if VERSION == VERSION_EU
                 other->mv->gun_before_reload = 500; /* 5/6 of US, presumably for PAL's 50 Hz */
 #else

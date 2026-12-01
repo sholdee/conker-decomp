@@ -1853,7 +1853,9 @@ void actor_landPlayer(Actor *actor, f32 floorY) {
     f32 dist;
     f32 deathFall;
     u8 bounce;
+#if VERSION >= VERSION_US
     u8 keepLandFlags;
+#endif
     s32 health;
     s32 floorType;
     u8 landState;
@@ -1866,7 +1868,9 @@ void actor_landPlayer(Actor *actor, f32 floorY) {
     u8 turnGap;
 
     bounce = 0;
+#if VERSION >= VERSION_US
     keepLandFlags = 1;
+#endif
     dist = actor->ypos - floorY;
     if (actor->mv->transport_surface != 0) {
         if (dist < 0.0f) {
@@ -1935,7 +1939,10 @@ void actor_landPlayer(Actor *actor, f32 floorY) {
             } else {
                 deathFall = hurtFall * 3.0f;
             }
-            if ((actor->fallStartY - actor->ypos) > hurtFall && actor->mv->death_State == 0 &&
+            if ((actor->fallStartY - actor->ypos) > hurtFall &&
+#if VERSION >= VERSION_US
+                actor->mv->death_State == 0 &&
+#endif
                 actor->mv->rt_context_b != 1) {
                 speed = 1.299999952f;
                 do { actor->mv->ladder = 0; } while (0); // matching: the wrappers steer FP register choice
@@ -1951,6 +1958,7 @@ void actor_landPlayer(Actor *actor, f32 floorY) {
                         func_15060B70(0x1B8, actor);
                         speed = 1.0f;
                     } else {
+#if VERSION >= VERSION_US
                         health = actor->energy;
                         if (health != 0) {
                             if (actor->mv->rt_context_b == CONTEXT_B_SWORD) {
@@ -1960,6 +1968,14 @@ void actor_landPlayer(Actor *actor, f32 floorY) {
                                 flags |= 2;
                             }
                         }
+#else
+                        if (actor->mv->rt_context_b == CONTEXT_B_SWORD) {
+                            flags = 1;
+                        }
+                        if (actor->character_type == MODEL_TEDIZ_VARIANT_2) {
+                            flags |= 2;
+                        }
+#endif
                         if ((actor->fallStartY < 90000.0f) && (deathFall < (actor->fallStartY - actor->ypos))) {
                             if (!(flags & 2)) {
                                 actor->energy = 0;
@@ -1969,6 +1985,9 @@ void actor_landPlayer(Actor *actor, f32 floorY) {
                                 }
                             } else {
                                 hurt = 1;
+#if VERSION == VERSION_DEBUG
+                                health = actor->energy;
+#endif
                                 if (health != 0) {
                                     actor->energy = health - 1;
                                 }
@@ -2065,8 +2084,12 @@ void actor_landPlayer(Actor *actor, f32 floorY) {
                     s32 landAnim;
                     landAnim = 0;
                     if ((s32)actor->shad > 0) {
+#if VERSION >= VERSION_US
                         ActorCtl *movement = actor->mv;
                         if ((movement->weapon_status != WEAPON_STATUS_DRAWING) && (movement->weapon_status != WEAPON_STATUS_PUTTING_AWAY) && (movement->transport == 0)) {
+#else
+                        if (actor->mv->transport == 0) {
+#endif
                             if ((actor->unk100 & 0x10) || (!(actor->unk100 & 8) && (((actor->stickspeed == 0.0f) && (actor->unkA8 == 0)) || (actor->unk100 & 4)))) {
                                 if (actor->unk100 & 0x10) {
                                     actor->count5 = 8;
@@ -2095,8 +2118,12 @@ void actor_landPlayer(Actor *actor, f32 floorY) {
                     if ((actor->animseq.uh == 0x3B) || (actor->animseq.uh == 0x3C)) {
                         u32 surface;
                         surface = actor->floorMaterial & 0x1F;
+#if VERSION >= VERSION_US
                         landState = 0xFE;
                         keepLandFlags = 0;
+#else
+                        landState = 0xFF;
+#endif
                         actor->count5 = 0xFF;
                         if ((surface == 0xA) || (surface == 0xB) || (surface == 0xC) || (surface == 0xF) || (surface == 0x13)) {
                             landAnim = 0xC8;
@@ -2115,9 +2142,11 @@ void actor_landPlayer(Actor *actor, f32 floorY) {
                     if (!(actor->unk100 & 0x80)) {
                         actor->unk100 = 1;
                     }
+#if VERSION >= VERSION_US
                     if (keepLandFlags == 0) {
                         actor->unk100 = 0x90;
                     }
+#endif
                 }
                 if ((actor->shad > 0.0f) && !(actor->unk100 & 8)) {
                     if (gFloorMaterialClass != 0) {
@@ -2573,7 +2602,9 @@ s32 actor_resolveHit(Actor *attacker, Actor *victim, const HitReaction *table, s
                     hitMask |= 1 << (victimSlot + 0x1F);
                     attacker->lastVictim = victimSlot + 0x7F;
                     attacker->ivehitit = 0x3C;
+#if VERSION >= VERSION_US
                     victim->events = NULL;
+#endif
                     victim->intelwalk = rules[i].unk3;
                     victim->scriptCmd = NULL;
                     victim->norun = 1;
@@ -2798,7 +2829,11 @@ s32 actor_testAttack(Actor *attacker, s32 selfSlot) {
             }
         }
         if (dist < maxDist) {
-            if ((hit->flags & 0x2000) && i != attacker->carried) {
+            if ((hit->flags & 0x2000)
+#if VERSION >= VERSION_US
+                && i != attacker->carried
+#endif
+                ) {
                 if (attacker->attachments != NULL) {
                     pos = *(Vec3f *)attacker->attachments; // the first attachment's first 12 bytes
                 } else {
@@ -2911,7 +2946,9 @@ s32 actor_runAttackAt(f32 x, f32 y, f32 z, s32 attackId, s32 sourceSlot, u16 ang
     dummy->ypos = y;
     dummy->zpos = z;
     dummy->owner = sourceSlot + 1;
+#if VERSION >= VERSION_US
     dummy->carried = losSkipSlot;
+#endif
     dummy->angle = angle;
     dc_glbl_CharNum = 25;
     dummy->attachments = (Attachment *)losOrigin;
@@ -3485,9 +3522,11 @@ u32 actor_findReaction(s32 kind, Actor *actor) {
         return 0;
     }
     animTable = gModelAnimTables[id];
+#if VERSION >= VERSION_US
     if (animTable == NULL) {
         return 0;
     }
+#endif
     count = ANIM_HEADER(animTable)->reactionsSize;
     if (count == 0) {
         return 0;
@@ -4945,6 +4984,7 @@ void actor_updateTypeAnims(void) {
             scale = D_800CC298.fadeLevel * 0.003921568859f;
             model_rampVertexGroupColours(&movement_obj[i], &scale, 0);
         } else if (id == MODEL_MACHINE_GUN_TURRET) {
+#if VERSION >= VERSION_US
             s32 delta;
 
             if (level != LEVEL_WMP_BEACH_WAR) {
@@ -4961,6 +5001,14 @@ void actor_updateTypeAnims(void) {
                 }
                 actor_scrollVertexTexCoords(&movement_obj[i], 0, 0, 0x1000, 0x1000, 0xC, 0, delta);
             }
+#else
+            /* The turret's display list has two more commands before these tiles in debug. */
+            if (movement_obj[i].animseq.uh == 1) {
+                actor_scrollTypeTexture(id, 0x255, 0, 0x10, 0, 0);
+                actor_scrollTypeTexture(id, 0x257, 0, 8, 0, 0);
+                actor_scrollTypeTexture(id, 0x259, 0, 4, 0, 0);
+            }
+#endif
         } else if (id == MODEL_FLAMETHROWER_IMP) {
             if ((movement_obj[i].animseq.uh == 2) || (movement_obj[i].animseq.uh == 1)) {
                 if (movement_obj[i].swapTexture[0] == 0xD) {

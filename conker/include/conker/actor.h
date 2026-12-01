@@ -399,4 +399,9 @@ void actor_updateFollower(Actor *self);
 /* game/Actor/SpinDown/spindown.c */
 void actor_updateSpinDown(Actor *arg0);
 
+#if VERSION == VERSION_DEBUG
+/* debug_1508DC90 (only debug has this object) */
+void func_debug_1508DDEC(s32 index, s16 x, s16 y, s16 z);
+#endif
+
 #endif

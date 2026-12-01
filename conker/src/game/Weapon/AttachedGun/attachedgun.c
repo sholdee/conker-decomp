@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/attach.h"
 #include "conker/collision.h"
@@ -270,6 +271,7 @@ s32 weapon_filterNotBlackHelmetWeasel(Actor *obj, s32 self, s32 filterArg) {
     return TRUE;
 }
 
+#if VERSION >= VERSION_US
 /*
  * Transforms the gun's muzzle points by its bone into world space. `normal` ends up relative to `hit`.
  * Returns FALSE if the transform fails.
@@ -303,3 +305,4 @@ u8 weapon_getGunMuzzlePoints(Vec3f *points, Vec3f *position, Vec3f *hit, Vec3f *
     }
     return TRUE;
 }
+#endif

@@ -6,7 +6,7 @@
 
 void actor_clearAll(void) {
 
-    bzero(&movement_obj, 20300);
+    bzero(&movement_obj, 25 * sizeof(Actor));
     D_80086000 = 0;
 
     if (gMatchState.mode == 2) {

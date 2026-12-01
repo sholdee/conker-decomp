@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/beam.h"
 #include "conker/camera.h"
@@ -41,8 +42,11 @@ void weapon_queueShotSound(Actor *obj, Vec3f *pos, Vec3f *dir, s32 soundId, f32 
     if (obj != NULL) {
         if (gIsMultiplayer || (camera = obj->CameraPtr) == NULL) {
             if (gLevelHeader->music.song == 0x24 || gLevelHeader->music.song == 0x13 ||
-                gLevelHeader->music.song == 0x4D || gLevelHeader->music.song == 0x85 ||
-                gLevelHeader->music.song == 0x93) {
+                gLevelHeader->music.song == 0x4D || gLevelHeader->music.song == 0x85
+#if VERSION >= VERSION_US
+                || gLevelHeader->music.song == 0x93
+#endif
+                ) {
                 sound_getPanVolumeAt(pos->x, pos->y, pos->z, 0x7FFF, 1000, 100, &pan, &volume, NULL);
                 if ((u32)volume > 0x1000) {
                     volume = (u32)volume >> 7;

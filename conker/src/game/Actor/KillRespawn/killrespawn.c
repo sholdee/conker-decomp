@@ -710,7 +710,9 @@ void actor_startSpawnCutscene(s32 resource, s32 arg1) {
         level = LEVEL_GENERIC_CUTSCENES;
         gSpawnCutsceneActive = 1;
         cutscene_start(LEVEL_GENERIC_CUTSCENES, kind, 0, 0, 0);
+#if VERSION >= VERSION_US
         gCutsceneIgnorePlayed = 1;
+#endif
         level = savedLevel;
     }
 }
@@ -738,6 +740,7 @@ s32 actor_resumeAtCheckpoint(s32 *arg0) {
     return type + 1;
 }
 
+#if VERSION >= VERSION_US
 /* Gets actor's tracking point: 30 * scale_y up through bone 0 (12 or 3 in some states), or its position. */
 void actor_getTrackPoint(Actor *actor, f32 *x, f32 *y, f32 *z) {
     if (actor->ob_matrix_ptr != NULL) {
@@ -764,3 +767,4 @@ void actor_getTrackPoint(Actor *actor, f32 *x, f32 *y, f32 *z) {
         *z = actor->zpos;
     }
 }
+#endif

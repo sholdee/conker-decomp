@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "structs.h"
 
 /* This unit's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
@@ -101,6 +102,7 @@ void collision_findFloor(void **outTri, Vec3s *outVerts, f32 *outFloorY, f32 *ou
                   -10000.0f, 20000.0f, 0);
 }
 
+#if VERSION >= VERSION_US
 /* Floor query (see collision_findFloorCore) with the default height window and a noFallback choice. */
 void collision_findFloorEx(void **outTri, Vec3s *outVerts, f32 *outFloorY, f32 *outPropFloorY, u32 *outFlags,
                    s16 *outType, f32 x, f32 y, f32 z, f32 refY, u16 group, Actor *obj, f32 unused12,
@@ -108,6 +110,7 @@ void collision_findFloorEx(void **outTri, Vec3s *outVerts, f32 *outFloorY, f32 *
     collision_findFloorCore(outTri, outVerts, NULL, outFloorY, outPropFloorY, outFlags, outType, x, y, z, refY, group, obj,
                   -10000.0f, 20000.0f, noFallback);
 }
+#endif
 
 
 // gMeshTriMaterials points at the world mesh's per-triangle materials, or is NULL.
