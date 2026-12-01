@@ -273,10 +273,10 @@ when this section was written. `tools/accounting.py --version eu` prints the cod
 | | US | EU |
 |---|---:|---:|
 | Code bytes | 2,250,992 | 2,253,840 |
-| Shared C or hand-written asm | 2,250,852 (all but 140 bytes of nop padding) | 2,221,204 (98.55%) |
-| EU asm: the 3 objects of `conker/unmatched.eu.txt` | - | 32,496 |
-| Data in source | 518,136 (99.78%) | 514,080 (98.95%) |
-| Data of the objects of `unmatched.eu.txt` (EU asm) | - | 4,312 |
+| Shared C or hand-written asm | 2,250,852 (all but 140 bytes of nop padding) | 2,253,700 (all but 140 bytes of nop padding) |
+| EU asm: the objects of `conker/unmatched.eu.txt` (none left) | - | 0 |
+| Data in source | 518,136 (99.78%) | 518,392 (99.78%) |
+| Data of the objects of `unmatched.eu.txt` (EU asm) | - | 0 |
 | Data that no object owns | 1,168 | 1,168 |
 | Assets and padding (not counted) | 17,968 | 17,968 |
 | Shift test (`--levels`: attract mode and levels 4 and 28, init and game code moved) | PASS | PASS |
@@ -297,8 +297,8 @@ reads (0x80 such bytes also follow `gIdleThread`, `gAudioThread` and `gPreNmiThr
 or the US `gSchedThread`; the debug build has them after its scheduler thread too), and leaves 0x140 bytes for the pre-NMI stack below `gPreNmiQueue`. The 8 bytes
 after it, at 0x8003BFC8, are padding, as in US.
 
-The rest of the gap to US is the data of the listed objects (follower, seqevents and scheduler). It goes
-into source when they are matched.
+`conker/unmatched.eu.txt` is empty: follower, seqevents and scheduler were the last objects, and their data is
+in source with them. EU's data is 256 bytes longer than the US data, and all of it is in source.
 
 How to run each check for EU (after the EU build of AGENTS.md, "Versions"):
 
