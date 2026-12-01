@@ -407,7 +407,11 @@ Gfx *particle_setProgressTextureScroll(Gfx *gdl, Actor *obj);
 void particle_updateBomb(Actor *obj);
 void particle_updateRolling(Actor *obj);
 void func_150C3994(Actor *obj);
+#if VERSION >= VERSION_US
 s32 particle_decodeTamperAddress(s32 value);
+#else
+s32 particle_decodeTamperAddress(void);
+#endif
 void particle_spawnLavaBallBurst(Actor *obj);
 
 /* game/Particle/WatcherEmitter/watcheremitter.c */
@@ -1263,7 +1267,11 @@ s32 particle_buildScaledMatrix(Mtx *mtx, ModelParticle *particle, s32 arg2);
 #endif
 void particle_onModelParticleEvent(ModelParticle *particle, void *data, u8 event);
 s32 particle_loadModel(s32 model, ParticleNode *node, ModelParticle *particle);
+#if VERSION >= VERSION_US
 s32 particle_buildUniformMatrix(Mtx *mtx, ModelParticle *particle);
+#else
+s32 particle_buildUniformMatrix(Mtx *mtx, ModelParticle *particle, s32 arg2);
+#endif
 s32 particle_moveBallistic(ModelParticle *particle);
 s32 particle_moveBallisticFloor(ModelParticle *particle);
 s32 particle_floorBounce(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight);

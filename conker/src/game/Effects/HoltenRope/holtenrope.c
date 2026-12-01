@@ -541,7 +541,11 @@ s32 rope_swingHalfEllipse(HoltenRopeEffect *effect) {
     dx = -effect->start.x + effect->end.x;
     dy = -effect->start.y + effect->end.y;
     dz = effect->end.z - effect->start.z;
+#if VERSION >= VERSION_US
     if ((fabsf(dx) > 0.0001f) || (fabsf(dz) > 0.0001f)) {
+#else
+    if (dx != 0.0f || dz != 0.0f) {
+#endif
         f32 halfChordSq;
 
         mid.x = effect->start.x + (dx * 0.5f);
