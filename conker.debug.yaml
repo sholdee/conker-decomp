@@ -121,5 +121,6 @@ segments:
     type:  rzip
     start: 0x3fb3cd8
   - [0x3fb7338, bin] # junk?
-  - [0x3fb73d0, bin, "trailer"] # 0xff to end
-  - [0x4000000]
+  # The end of the linked data. The rest of the ROM, up to 64 MB, is 0xFF fill that objcopy --pad-to adds
+  # (see Makefile), so a ROM with more code keeps its size.
+  - [0x3fb73d0]

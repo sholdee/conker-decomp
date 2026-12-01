@@ -503,9 +503,9 @@ def treemap(files, fig, syms):
 # ---------------------------------------------------------------- versions table
 # The rows of the versions table: (key in progress.json's "versions", label). US has the top-level figures.
 VERSION_ROWS = (("us", "US"), ("eu", "EU"), ("debug", "Debug (Oct 2000)"), ("ects", "ECTS (Aug 2000)"))
-# The versions whose emulator shift test passes (tools/shifttest/shift_test.sh --version us|eu; ACCOUNTING.md,
-# "EU"). The test is run by hand, not in CI: this is the recorded result.
-SHIFT_TEST_PASSES = ("us", "eu")
+# The versions whose emulator shift test passes (tools/shifttest/shift_test.sh --version us|eu|debug --levels;
+# ACCOUNTING.md, "EU"). The test is run by hand, not in CI: this is the recorded result.
+SHIFT_TEST_PASSES = ("us", "eu", "debug")
 # Colour rule. A version that is still being decompiled (its code or data is still partly its ROM's asm, as
 # conker/unmatched.<v>.txt lists it: the debug prototype now, ECTS once it has a split) is in progress: its
 # code-matched badge and its bars in the table are violet whatever the percentage, because a low figure there
@@ -561,10 +561,15 @@ def version_rows(fig):
                                           ("data", data, "data_in_source_pct", 1 if ver == "us" else 2)):
             if round(100 * n / d, places) != v[key]:
                 raise SystemExit(f"progress.py: {ver} {name}: {n}/{d} does not give {key} = {v[key]}")
-        if not fig["linked"] or busy:
+        # A version in progress builds part of its code and data from its ROM's asm: it is linked once that asm
+        # names symbols where the ROM holds addresses, which the recorded shift test shows (its linkcheck gates
+        # every change after that).
+        if not fig["linked"]:
             linked = (False, "Not linked yet")
         elif ver in SHIFT_TEST_PASSES:
             linked = (True, "Linked, shift test passes")
+        elif busy:
+            linked = (False, "Not linked yet")
         else:
             linked = (True, "Linked")
         rows.append((ver, label, code, data, linked, busy))

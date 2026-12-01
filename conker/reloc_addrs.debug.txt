@@ -1,0 +1,143 @@
+// Relocations that splat (spimdisasm) cannot find alone in the DEBUG ROM, so that the asm and data of what
+// unmatched.debug.txt lists name a symbol where the ROM holds an address, as US names it (conker.debug.yaml:
+// reloc_addrs_path). tools/linkcheck.py --version debug finds what is left. rom: the ROM offset of the word.
+//
+// Pointers in data that spimdisasm wrote as numbers, because the symbol around them has another access type
+// (.byte, .short or .float) or a label of a folded address split it: texture tables of the front end, the area
+// emitter's particle tables, the music sequence handlers of the object tables, a jump table of timedevent (cut by
+// the label D_debug_800732C0) and of dlcheck. The target is the label at the address (a case label .Ldebug_<addr>
+// of a C function is defined by its object, tools/rodata_extern.py), or, for a case label of a listed function
+// (whose labels are local to its asm), the function and the label's offset in it.
+rom:0x21DA00 reloc:MIPS_32 symbol:D_debug_80069384  // game/Math/RotateAroundY/rotatearoundy.data.s.o
+rom:0x21F50C reloc:MIPS_32 symbol:music_updateSeq1  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x21F5FC reloc:MIPS_32 symbol:music_updateSeq16  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x21F62C reloc:MIPS_32 symbol:music_updateSeq19  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x21F63C reloc:MIPS_32 symbol:music_updateSeq20  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x21F68C reloc:MIPS_32 symbol:music_updateSeq25  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x21F70C reloc:MIPS_32 symbol:music_updateSeq33  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x21F71C reloc:MIPS_32 symbol:music_updateSeq34  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x21F72C reloc:MIPS_32 symbol:music_updateSeq35  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x21F73C reloc:MIPS_32 symbol:music_updateSeq36  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x21F8DC reloc:MIPS_32 symbol:music_updateSeq62  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x21F9BC reloc:MIPS_32 symbol:music_updateSeq76  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x21F9CC reloc:MIPS_32 symbol:music_updateSeq77  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x21FA3C reloc:MIPS_32 symbol:music_updateSeq84  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x21FA7C reloc:MIPS_32 symbol:music_updateSeq88  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x21FD4C reloc:MIPS_32 symbol:music_updateSeq36  // game/Level/ObjectTables/objecttables.data.s.o
+rom:0x2269CC reloc:MIPS_32 symbol:D_debug_80081FB0  // game/Beam/AreaEmitter/areaemitter.data.s.o
+rom:0x2269E0 reloc:MIPS_32 symbol:D_debug_80081FDC  // game/Beam/AreaEmitter/areaemitter.data.s.o
+rom:0x2269F4 reloc:MIPS_32 symbol:D_debug_80081FDC  // game/Beam/AreaEmitter/areaemitter.data.s.o
+rom:0x226A08 reloc:MIPS_32 symbol:D_debug_80082008  // game/Beam/AreaEmitter/areaemitter.data.s.o
+rom:0x226A1C reloc:MIPS_32 symbol:D_debug_80082034  // game/Beam/AreaEmitter/areaemitter.data.s.o
+rom:0x226A30 reloc:MIPS_32 symbol:D_debug_80082060  // game/Beam/AreaEmitter/areaemitter.data.s.o
+rom:0x226A44 reloc:MIPS_32 symbol:D_debug_8008208C  // game/Beam/AreaEmitter/areaemitter.data.s.o
+rom:0x226A58 reloc:MIPS_32 symbol:D_debug_800820B8  // game/Beam/AreaEmitter/areaemitter.data.s.o
+rom:0x226A6C reloc:MIPS_32 symbol:D_debug_800820E4  // game/Beam/AreaEmitter/areaemitter.data.s.o
+rom:0x22754C reloc:MIPS_32 symbol:D_debug_80069548  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x22756C reloc:MIPS_32 symbol:D_debug_80069568  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227B50 reloc:MIPS_32 symbol:D_debug_80069734  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227B5C reloc:MIPS_32 symbol:D_debug_80069738  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227B68 reloc:MIPS_32 symbol:D_debug_8006973C  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227B74 reloc:MIPS_32 symbol:D_debug_8006A7D4  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227B80 reloc:MIPS_32 symbol:D_debug_8006972C  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227B8C reloc:MIPS_32 symbol:D_debug_80069730  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227B98 reloc:MIPS_32 symbol:D_debug_8006A5C0  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227BA4 reloc:MIPS_32 symbol:D_debug_8006A5C4  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227BB0 reloc:MIPS_32 symbol:D_debug_80069794  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227BBC reloc:MIPS_32 symbol:D_debug_80069798  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227BC8 reloc:MIPS_32 symbol:D_debug_80069818  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227BD4 reloc:MIPS_32 symbol:D_debug_8006981C  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227BE0 reloc:MIPS_32 symbol:D_debug_80069820  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227BEC reloc:MIPS_32 symbol:D_debug_80069810  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227BF8 reloc:MIPS_32 symbol:D_debug_80069814  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227C04 reloc:MIPS_32 symbol:D_debug_8006A520  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227C10 reloc:MIPS_32 symbol:D_debug_8006A524  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227C1C reloc:MIPS_32 symbol:D_debug_8006A528  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227C28 reloc:MIPS_32 symbol:D_debug_80069848  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227C34 reloc:MIPS_32 symbol:D_debug_8006A52C  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227C40 reloc:MIPS_32 symbol:D_debug_8006A540  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227C4C reloc:MIPS_32 symbol:D_debug_8006A7D8  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227C58 reloc:MIPS_32 symbol:D_debug_80069808  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227C64 reloc:MIPS_32 symbol:D_debug_8006A5AC  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227C70 reloc:MIPS_32 symbol:D_debug_80069824  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227C7C reloc:MIPS_32 symbol:D_debug_80069828  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227C88 reloc:MIPS_32 symbol:D_debug_8006982C  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227C94 reloc:MIPS_32 symbol:D_debug_8006A510  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227CA0 reloc:MIPS_32 symbol:D_debug_8006A514  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227CAC reloc:MIPS_32 symbol:D_debug_8006A518  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x227CB8 reloc:MIPS_32 symbol:D_debug_8006A51C  // game/Save/FrontEnd/frontend.data.s.o
+rom:0x22FBE0 reloc:MIPS_32 symbol:debug_dumpDlRange addend:0x130  // game/Debug/DlCheck/dlcheck.rodata.s.o
+rom:0x22FBE4 reloc:MIPS_32 symbol:debug_dumpDlRange addend:0x11C  // game/Debug/DlCheck/dlcheck.rodata.s.o
+rom:0x2312C0 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312C4 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312C8 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312CC reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312D0 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312D4 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312D8 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312DC reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312E0 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312E4 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312E8 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312EC reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312F0 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312F4 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312F8 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x2312FC reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x231300 reloc:MIPS_32 symbol:event_playFollowUpAnim addend:0x1C8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x231304 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x231308 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x23130C reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x231310 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x231314 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x231318 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x23131C reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x231320 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x231324 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x231328 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x23132C reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x231330 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x231334 reloc:MIPS_32 symbol:.Ldebug_15072AC8  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x231338 reloc:MIPS_32 symbol:event_playFollowUpAnim addend:0x120  // game/Event/TimedEvent/timedevent.rodata.s.o
+rom:0x23133C reloc:MIPS_32 symbol:event_playFollowUpAnim addend:0x128  // game/Event/TimedEvent/timedevent.rodata.s.o
+//
+// %hi/%lo pairs that spimdisasm paired wrongly or not at all.
+// math_cosBinAngle: gCosTable[128 - angle] etc. (it named the folded address D_debug_800732C0, inside timedevent's
+// jump table)
+rom:0x56848 reloc:MIPS_HI16 symbol:gCosTable addend:-0x200
+rom:0x56850 reloc:MIPS_LO16 symbol:gCosTable addend:-0x200
+// debugger_run: the lw of gDebugStatusCode is after a branch (US: the same read in C)
+rom:0x24AD58 reloc:MIPS_HI16 symbol:gDebugStatusCode
+rom:0x24AD74 reloc:MIPS_LO16 symbol:gDebugStatusCode
+// actor_getDirectionAngle, script_setFacing: two constants (0x80000000, the float-to-int sign bit, and 0x4000),
+// which spimdisasm paired as the address D_debug_80004000
+rom:0x680A0 reloc:CUSTOM_CONSTANT_HI symbol:0x80000000
+rom:0x680C8 reloc:CUSTOM_CONSTANT_LO symbol:0x4000
+rom:0x87900 reloc:CUSTOM_CONSTANT_HI symbol:0x80000000
+rom:0x87938 reloc:CUSTOM_CONSTANT_LO symbol:0x4000
+// prop_rotateAboutPivots: gPivotVertexPairs.pairs (gPivotVertexPairs + 1), across a branch
+rom:0x12F060 reloc:MIPS_HI16 symbol:gPivotVertexPairs addend:0x1
+rom:0x12F06C reloc:MIPS_LO16 symbol:gPivotVertexPairs addend:0x1
+// boot_entry: the jump to boot_mapCodeSegment through its KSEG0 view (as US entrypoint.s writes it)
+rom:0x1020 reloc:MIPS_HI16 symbol:boot_mapCodeSegment addend:0x70000000
+rom:0x1028 reloc:MIPS_LO16 symbol:boot_mapCodeSegment addend:0x70000000
+// crashscreen (debug-only functions): a byte of the 16 zero bytes after debugger_readTlb (tlbsnapshot_debug.s),
+// at the label func_debug_1600A860
+rom:0x2495F0 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
+rom:0x24960C reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
+rom:0x2497E4 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
+rom:0x2497E8 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
+rom:0x249B34 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
+rom:0x249B38 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
+rom:0x249D44 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
+rom:0x249D48 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
+rom:0x249F50 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
+rom:0x249F54 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
+rom:0x24A164 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
+rom:0x24A168 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
+rom:0x24A370 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
+rom:0x24A374 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
+rom:0x24A588 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
+rom:0x24A58C reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
+rom:0x24A96C reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
+rom:0x24A970 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
