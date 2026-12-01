@@ -841,7 +841,6 @@ game/Weapon/Launcher/launcher:weapon_runLauncherMuzzle
 game/Weapon/Projectile/projectile:weapon_setupProjectileRay
 game/Weapon/Projectile/projectile:weapon_spawnHitEffects
 game/Weapon/Projectile/projectile:weapon_spawnProjectile
-game/Weapon/SegmentShot/segmentshot:weapon_fireSegmentShot
 game/Weapon/SegmentShot/segmentshot:weapon_spawnHitBurst
 game/Weapon/Tank/tank:weapon_releaseTankCamera
 game/Zone/ZoneState/zonestate:zone_applyWarps
