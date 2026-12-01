@@ -20,7 +20,11 @@
 
 /* Output frames are a whole number of 184-sample blocks. */
 #define FRAME_SAMPLE_ALIGN 184
+#if VERSION >= VERSION_US
 #define EXTRA_SAMPLES      84
+#else
+#define EXTRA_SAMPLES      80
+#endif
 
 /* libaudio's alLink() and alUnlink(), inlined for any node type with next/prev links. */
 #define LIST_LINK(type, element, after) { type *ln = (element); type *to = (after); ln->next = to->next; ln->prev = to; if (to->next != NULL) { to->next->prev = ln; } to->next = ln; }
@@ -167,7 +171,9 @@ typedef union {
 /* One audio frame: its output buffer, its RSP task and the task's completion message. */
 struct AudioInfo_s {
     u8 *data;
+#if VERSION >= VERSION_US
     u8 *alignedData; /* data, or data + 0x10 when the frame would end on an 8KB boundary */
+#endif
     s16 frameSamples;
     OSScTask task;
     AudioMsg msg;
@@ -175,7 +181,9 @@ struct AudioInfo_s {
 
 
 /* This file's .data. */
+#if VERSION >= VERSION_US
 static u8 gAudioThreadStarted = FALSE; /* the audio thread was started */
+#endif
 static u32 gAudioFrameCount = 0;    /* audio frame count */
 static u32 gSampleDmaCount = 0;    /* sample DMAs issued this frame */
 static s32 gAcmdListIndex = 0;    /* the command list being built */
@@ -273,7 +281,9 @@ void audio_createAudioMgr(SynDriverConfig *config, OSPri priority, AudioMgrConfi
     osCreateMesgQueue(&gSampleDmaQueue, gSampleDmaMesgBuf, MAX_SAMPLE_DMAS);
     osCreateMesgQueue(&gBankDmaQueue, gBankDmaMesgBuf, MAX_BANK_DMAS);
     osCreateThread(&gAudioThread, 4, audio_threadMain, NULL, gAudioThreadStack + AUDIO_STACK_SIZE / sizeof(u64), priority);
+#if VERSION >= VERSION_US
     gAudioThreadStarted = TRUE;
+#endif
     osStartThread(&gAudioThread);
 }
 
@@ -457,7 +467,11 @@ ALDMAproc audio_dmaNew(void *state) {
         gAudioDmaState.firstFree = gAudioDmaBuffers;
         gAudioDmaState.initialized = TRUE;
     }
+#if VERSION >= VERSION_US
     *(void **)state = NULL;
+#else
+    *(void **)state = &gAudioDmaState; /* as the SDK's __amDmaNew */
+#endif
     return audio_dmaSample;
 }
 

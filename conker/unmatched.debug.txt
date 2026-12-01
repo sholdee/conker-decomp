@@ -27,7 +27,6 @@ debug_1520BDD0
 debug_16008BC0
 game/Actor/MountControl/mountcontrol
 game/Attach/FlashingLight/flashinglight
-game/Audio/Mp3Player/mp3player
 game/Audio/Mp3Voice/mp3voice
 game/Camera/CameraMessages/cameramessages
 game/Camera/DistanceReset/distancereset
@@ -60,34 +59,10 @@ libultra/audio/n_resample
 # function that only DEBUG has (func_debug_<address>) is added there.
 debugger/Debugger/CrashScreen/crashscreen:debugger_drawMainMenu
 debugger/Debugger/CrashScreen/crashscreen:debugger_drawRegisters
-debugger/Debugger/CrashScreen/crashscreen:debugger_inputMainMenu
-debugger/Debugger/CrashScreen/crashscreen:debugger_inputRegisters
-debugger/Debugger/CrashScreen/crashscreen:debugger_inputStack
-debugger/Debugger/CrashScreen/crashscreen:debugger_run
 debugger/Debugger/CrashScreen/crashscreen:func_debug_16000DB0
-debugger/Debugger/CrashScreen/crashscreen:func_debug_160010D0
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16001208
-debugger/Debugger/CrashScreen/crashscreen:func_debug_1600129C
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16001510
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16001624
 debugger/Debugger/CrashScreen/crashscreen:func_debug_16001728
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16001834
 debugger/Debugger/CrashScreen/crashscreen:func_debug_1600193C
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16001A40
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16001B48
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16001C54
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16001D5C
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16001E60
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16001F68
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16002078
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16002504
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16002524
 debugger/Debugger/CrashScreen/crashscreen:func_debug_16002554
-debugger/Debugger/CrashScreen/crashscreen:func_debug_160025C0
-debugger/Debugger/CrashScreen/crashscreen:func_debug_160025F0
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16002734
-debugger/Debugger/DebuggerCont/debuggercont:debugger_isBadFloat
-debugger/Debugger/DebuggerCont/debuggercont:func_debug_16003620
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16003704
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16004324
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16004D68
@@ -175,8 +150,6 @@ game/Attach/Attachment/attachment:attach_soundCallback
 game/Attach/Attachment/attachment:attach_undoOwnerEffects
 game/Attach/Attachment/attachment:attach_updateAll
 game/Audio/LevelViewState/levelviewstate:music_initLevelViewState
-game/Audio/Mp3Decoder/mp3decoder:mp3_initTables
-game/Audio/Mp3Frame/mp3frame:mp3_syncFrame
 game/Beam/AimedBeam/aimedbeam:beam_fireSlotProjectile
 game/Beam/AimedBeam/aimedbeam:beam_spawnGlow
 game/Beam/AimedBeam/aimedbeam:beam_spawnMuzzleBurst
@@ -265,8 +238,6 @@ game/Cutscene/Sequence/sequence:cutscene_skip
 game/Cutscene/Sequence/sequence:cutscene_spawnTrackActor
 game/Cutscene/Sequence/sequence:func_debug_150236E4
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
-game/Debug/DlCheck/dlcheck:debug_walkCheckDl
-game/Debug/TaskMenu/taskmenu:debug_drawTaskMenu
 game/Debug/TaskMenu/taskmenu:func_debug_1503F888
 game/Debug/TaskMenu/taskmenu:func_debug_1503F9E8
 game/Debug/TaskMenu/taskmenu:func_debug_1503FA64
@@ -480,10 +451,8 @@ game/Game/MainLoop/mainloop:game_processMessage
 game/Game/MainLoop/mainloop:game_updateFrame
 game/Hud/HudOverlay/hudoverlay:hud_drawResultsTable
 game/Hud/HudOverlay/hudoverlay:hud_drawScorePips
-game/Hud/HudOverlay/hudoverlay:hud_drawSinglePlayerHud
 game/Hud/HudOverlay/hudoverlay:hud_drawStartupScene
 game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
-game/Hud/HudOverlay/hudoverlay:hud_updateCodeEntry
 game/Hud/PlayerOverlay/playeroverlay:hud_drawClock
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Hud/PlayerOverlay/playeroverlay:hud_loadIconSheet
@@ -617,16 +586,12 @@ game/Save/FrontEnd/frontend:save_checkMatchOver
 game/Save/FrontEnd/frontend:save_drawOptionMenu
 game/Save/FrontEnd/frontend:save_initMenu
 game/Save/FrontEnd/frontend:save_recordHit
-game/Save/FrontEnd/frontend:save_updateJoinPage
 game/Save/FrontEnd/frontend:save_updateListPage
-game/Save/FrontEnd/frontend:save_updateMenuCamera
 game/Save/FrontEnd/frontend:save_updateMenuPages
-game/Save/FrontEnd/frontend:save_updateModeSelectPage
 game/Save/FrontEnd/frontend:save_updatePauseMenu
 game/Save/FrontEnd/frontend:save_updateResultsScreen
 game/Save/FrontEnd/frontend:save_updateSaveSlotPage
 game/Save/FrontEnd/frontend:save_updateStartupScene
-game/Save/FrontEnd/frontend:save_updateTeamPage
 game/Save/SaveData/savedata:save_beginScan
 game/Save/SaveData/savedata:save_eraseSlot
 game/Save/SaveData/savedata:save_readFile
@@ -656,9 +621,7 @@ game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_initLevelSettings
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_drawWorld
-game/Sprite/SpriteDraw/spritedraw:sprite_loadTexture
 game/Sprite/SpriteDraw/spritedraw:sprite_project
-game/Sprite/TexQuad/texquad:sprite_resetActorTrackers
 game/Swarm/ModelSlots/modelslots:swarm_loadModel
 game/Swarm/ModelSlots/modelslots:swarm_loadModelWithAltVerts
 game/Swarm/ModelSlots/modelslots:swarm_loadModelWithExtra
@@ -688,8 +651,6 @@ game/Weapon/Tank/tank:weapon_releaseTankCamera
 game/Zone/ZoneState/zonestate:zone_applyWarps
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/AudioMgr/audiomgr:audio_clearDma
-init/Audio/AudioMgr/audiomgr:audio_createAudioMgr
-init/Audio/AudioMgr/audiomgr:audio_dmaNew
 init/Audio/AudioMgr/audiomgr:audio_dmaSample
 init/Audio/AudioMgr/audiomgr:audio_fetchBank
 init/Audio/AudioMgr/audiomgr:audio_handleFrame
@@ -717,7 +678,6 @@ libultra/audio/n_event:n_alEvtqFlushType
 libultra/audio/n_seqplayer:audio_loadChannelProgram
 libultra/audio/n_seqplayer:audio_loadInstrument
 libultra/audio/n_sndplayer:_n_handleEvent
-libultra/audio/n_sndplayer:_removeEvents
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 debugger/Debugger/CrashScreen/crashscreen:.data
@@ -740,6 +700,7 @@ game/Attach/Attachment/attachment:.data
 game/Audio/LevelMusic/levelmusic:.data
 game/Audio/Mp3Decoder/mp3decoder:.data
 game/Audio/Mp3Frame/mp3frame:.data
+game/Audio/Mp3Player/mp3player:.data
 game/Beam/AimedBeam/aimedbeam:.data
 game/Beam/AreaEmitter/areaemitter:.data
 game/Beam/BeamQuad/beamquad:.data

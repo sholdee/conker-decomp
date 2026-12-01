@@ -19,7 +19,6 @@
 
 #if VERSION == VERSION_DEBUG
 extern u8 D_debug_80098AF9;
-void func_debug_150081B0(void);
 #endif
 
 /*

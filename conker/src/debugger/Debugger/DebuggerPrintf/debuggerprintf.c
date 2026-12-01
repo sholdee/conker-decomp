@@ -51,12 +51,12 @@ s32 debugger_strlen(u8 *str) {
 }
 
 /* sprintf: formats into buf and NUL-terminates it; returns the length written. */
-s32 debugger_sprintf(u8 *buf, const u8 *fmt, ...) {
+s32 debugger_sprintf(char *buf, const char *fmt, ...) {
     va_list args;
     s32 len;
 
     va_start(args, fmt);
-    len = debugger_xprintf(debugger_sprintfOut, buf, fmt, args);
+    len = debugger_xprintf(debugger_sprintfOut, (u8 *)buf, (const u8 *)fmt, args);
     if (len >= 0) {
         buf[len] = 0;
     }

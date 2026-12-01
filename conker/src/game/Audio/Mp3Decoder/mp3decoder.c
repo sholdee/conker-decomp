@@ -798,9 +798,18 @@ s32 mp3_initTables(void) {
     for (i = 18; i < 36; i++) {
         gMp3ImdctWindows[3][i] = sinf((i + 0.5f) * 0.08726646006f);
     }
+#if VERSION == VERSION_DEBUG
+    /* debug has one table file: its roots are offsets from its own start, 0 where a table is unused */
+    for (i = 0; i < 34; i++) {
+        if (gMp3HuffTreeRoots[i] != 0) {
+            gMp3HuffTreeRoots[i] += (s32)gMp3HuffTreeRoots;
+        }
+    }
+#else
     for (i = 1; i < 34; i++) {
         gMp3HuffTreeRoots[i] += (s32)gMp3HuffTrees;
     }
+#endif
     gMp3Pow43 = gMp3Pow43Buffer;
     if (gMp3Pow43 == NULL) {
         return 0;

@@ -1598,7 +1598,13 @@ void save_updateModeSelectPage(void) {
         D_800E0B8C = 0;
         if (gMenuState->input & (MENU_LEFT | MENU_RIGHT)) {
             gPauseCursor = 1 - gPauseCursor;
+            /* US changed this page's cursor sound to 0x62D. Debug plays 0x4FF, as the list, team and
+               CPU-player pages do in every version. */
+#if VERSION >= VERSION_US
             sound_play(0x62D, 0x4650, 0x40, 0, 0);
+#else
+            sound_play(0x4FF, 0x4650, 0x40, 0, 0);
+#endif
         }
         text_setColor(0xFF, 0xFF, 0xFF, titleAlpha);
         text_printAt(0x94, 0x7E, 1, "#", 0x1A);
@@ -1610,11 +1616,19 @@ void save_updateModeSelectPage(void) {
                 if (flags & MENU_UP) {
                     D_8008FDE8 = 1.0f;
                     gMenuState->cursor--;
+#if VERSION >= VERSION_US
                     sound_play(0x62D, 0x4650, 0x40, 0, 0);
+#else
+                    sound_play(0x4FF, 0x4650, 0x40, 0, 0);
+#endif
                 } else if (flags & MENU_DOWN) {
                     D_8008FDE8 = -1.0f;
                     gMenuState->cursor++;
+#if VERSION >= VERSION_US
                     sound_play(0x62D, 0x4650, 0x40, 0, 0);
+#else
+                    sound_play(0x4FF, 0x4650, 0x40, 0, 0);
+#endif
                 }
             }
         }
@@ -1742,11 +1756,17 @@ void save_updateJoinPage(void) {
     s8 *remap;
     u32 allowed;
     s8 maxPlayers;
+#if VERSION >= VERSION_US
     s8 reload;
+#else
+    s32 pad[3]; // matching: unused stack slots; debug's frame is 12 bytes larger than its code needs
+#endif
 
     remap = NULL;
     allowed = -1;
+#if VERSION >= VERSION_US
     reload = 0;
+#endif
     if (gMenuPendingPage != -1) {
         gMenuState->input &= ~MENU_BACK;
         alpha = gMenuPageFade - (gFrameTicks << 5);
@@ -1840,9 +1860,11 @@ void save_updateJoinPage(void) {
                     gPlayerCharacters[j] = i;
                 }
                 gRosterSize++;
+#if VERSION >= VERSION_US
                 if (gMenuCharacters[i] != NULL) {
                     reload = 1;
                 }
+#endif
             }
         }
     }
@@ -1874,7 +1896,11 @@ void save_updateJoinPage(void) {
                     gPlayerCharacters[i] = 0;
                 }
             }
+#if VERSION >= VERSION_US
             if ((k != gPlayerCharacters[i]) || reload) {
+#else
+            if (k != gPlayerCharacters[i]) {
+#endif
                 save_spawnMenuCharacter(j, gPlayerCharacters[i]);
             }
         }
@@ -2080,9 +2106,11 @@ void save_updateTeamPage(void) {
     for (i = 0; i < gRosterSize; i++) {
         if (gRoster[i] >= 0) {
             old = gRosterTeams[i];
+#if VERSION >= VERSION_US
             if (gMenuState->padInput[gRoster[i]] & (MENU_UP | MENU_DOWN | MENU_LEFT | MENU_RIGHT)) {
                 sfx = 0x4FF;
             }
+#endif
             if (gMenuState->padInput[gRoster[i]] & MENU_RIGHT) {
                 gRosterTeams[i]++;
             }
@@ -2095,6 +2123,11 @@ void save_updateTeamPage(void) {
             if (gMenuState->padInput[gRoster[i]] & MENU_UP) {
                 gExtraPlayerSlots--;
             }
+#if VERSION < VERSION_US
+            if (gMenuState->padInput[gRoster[i]] & (MENU_UP | MENU_DOWN | MENU_LEFT | MENU_RIGHT)) {
+                sfx = 0x4FF;
+            }
+#endif
             if (gExtraPlayerSlots < 0) {
                 gExtraPlayerSlots = 0;
                 sfx = 0;
@@ -2102,6 +2135,9 @@ void save_updateTeamPage(void) {
             gRosterTeams[i] &= gTeamCount - 1;
             if (teamPlayers[gRosterTeams[i]] >= teamCap[gRosterTeams[i]]) {
                 gRosterTeams[i] = old;
+#if VERSION < VERSION_US
+                sfx = 0;
+#endif
             }
             teamPlayers[gRosterTeams[i]]++;
             teamPlayers[old]--;
@@ -2141,9 +2177,11 @@ void save_updateTeamPage(void) {
         } else if (gMenuState->input & MENU_CRIGHT) {
             D_8008FDC4--;
         }
+#if VERSION >= VERSION_US
         if (gRosterSize >= 3) {
             D_8008FDC4 = 0;
         }
+#endif
         bound = gTeamSize;
         if (D_8008FDC4 < -bound) {
             D_8008FDC4 = -bound;
@@ -4261,6 +4299,9 @@ void save_updateMenuCamera(s32 index) {
             gMenuState->pathSpeed = -speeds[gMenuState->currentStop];
             music_playTune(sounds[gMenuState->currentStop].backTune, gMenuTune, 0);
             gMenuTune = sounds[gMenuState->currentStop].backTune;
+#if VERSION == VERSION_DEBUG
+            func_debug_151074E8();
+#endif
         }
         if (gMenuState->lookBack != 0 && gMenuState->menu == 1 && gMenuState->currentStop == 0) {
             if (gMenuState->input & 0x20) {
@@ -4273,6 +4314,9 @@ void save_updateMenuCamera(s32 index) {
         if (gMenuState->pathProgress >= 1.0f) {
             gMenuState->pathProgress = 1.0f;
             gMenuState->pathSpeed = 0.0f;
+#if VERSION == VERSION_DEBUG
+            func_debug_151074B0();
+#endif
         } else if (gMenuState->pathProgress < 0.0f) {
             gMenuState->pathProgress = 0.0f;
             gMenuState->pathSpeed = 0.0f;
@@ -4286,6 +4330,9 @@ void save_updateMenuCamera(s32 index) {
             gMenuState->pathSpeed = speeds[gMenuState->currentStop];
             music_playTune(sounds[gMenuState->currentStop].forwardTune, gMenuTune, 0);
             gMenuTune = sounds[gMenuState->currentStop].forwardTune;
+#if VERSION == VERSION_DEBUG
+            func_debug_151074E8();
+#endif
         } else {
             if (gMenuState->input & 4) {
                 gMenuState->currentStop--;

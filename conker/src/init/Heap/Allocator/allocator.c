@@ -33,7 +33,7 @@ static s32 gHeapLastAllocMode;
  *   gHeapLastAllocSize..gHeapLastAllocMode  arguments of the last heap_alloc call
  */
 
-static s32 gHeapLargestFreeSize = 0x10000000; // size of the largest free block
+s32 gHeapLargestFreeSize = 0x10000000; // size of the largest free block
 
 void heap_init(void) {
     AllocatorFreeBlock *heap;

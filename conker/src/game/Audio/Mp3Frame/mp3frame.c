@@ -57,9 +57,11 @@ s32 mp3_syncFrame(Mp3Decoder *dec, s32 seekPos) {
         }
         pos = -1;
         dec->streamPos++;
+#if VERSION >= VERSION_US
         if (dec->headerBuf[syncLen] != 0xFF && dec->headerBuf[syncLen] != 0xF3) {
             return 0;
         }
+#endif
         if ((dec->headerBuf[syncLen] & mask) != mask) {
             mask = 0xFF;
             syncLen = 0;

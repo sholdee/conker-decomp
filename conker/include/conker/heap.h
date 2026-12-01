@@ -33,6 +33,7 @@ void heap_freeTaggedBlocks(void);
 void heap_setTag(void *ptr, u32 tag);
 void heap_findLargestFree(void);
 extern AllocatorFreeBlock *gHeapLargestFree; // largest free heap block
+extern s32 gHeapLargestFreeSize; // its size
 extern AllocatorBlock *gHeapFirstBlock;     // first heap block (all blocks, address order)
 extern AllocatorFreeBlock *gHeapFreeHead; // free list head (address order)
 extern AllocatorFreeBlock *gHeapFreeTail; // free list tail

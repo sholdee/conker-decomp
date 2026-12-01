@@ -11,7 +11,7 @@
  * that these files define, grouped by file in address order:
  *   game/Game/ClearBss/clearbss.c
  *   game/Game/LevelStart/levelstart.c
- *   debug_150081B0.c (debug only; gamemain.c declares func_debug_150081B0)
+ *   debug_150081B0.c (debug only)
  *   game/Game/PendingCutscene/pendingcutscene.c
  *   game/Game/LevelInit/levelinit.c
  *   game/Game/MainLoop/mainloop.c
@@ -27,6 +27,11 @@ void game_clearBss(void);
 void game_startMatch(s16 arg0, s16 arg1, s16 arg2);
 void game_loadLevel(void);
 void game_clearLevelPointers(void);
+
+/* debug_150081B0.c */
+#if VERSION == VERSION_DEBUG
+void func_debug_150081B0(void);
+#endif
 
 /* game/Game/PendingCutscene/pendingcutscene.c */
 void game_clearPendingCutscene(void);
