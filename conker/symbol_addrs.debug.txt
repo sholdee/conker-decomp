@@ -6337,6 +6337,7 @@ D_800907FC = 0x800697EC;
 gEffectTextures = 0x80069B50;
 D_80091514 = 0x8006A504;
 gTrailTexIds = 0x8006A554;
+gTrailTexture = 0x8006A594;
 gFlameJetTexture = 0x8006A5A0;
 D_8009177C = 0x8006A76C;
 gUvWobbleTexId = 0x8006A7A8;
