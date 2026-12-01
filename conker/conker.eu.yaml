@@ -301,7 +301,7 @@ segments:
       - {start: 0x2D810, type: .bss, vram: 0x80038440, name: init/Rom/RomDma/romdma}
       - {start: 0x2D810, type: .bss, vram: 0x8003A8E0, name: init/Sched/Scheduler/scheduler}
       - {start: 0x2D810, type: .bss, vram: 0x8003B548, name: init/Sched/SchedInit/schedinit}
-      - {start: 0x2D810, type: bss, vram: 0x8003BF88, name: bss_8003BF88}
+      - {start: 0x2D810, type: bss, vram: 0x8003BFC8, name: bss_8003BFC8}
       - {start: 0x2D810, type: .bss, vram: 0x8003BFD0, name: init/Cont/Motor/motor}
       - {start: 0x2D810, type: .bss, vram: 0x8003C1D0, name: init/Cont/MotorInit/motorinit}
       - {start: 0x2D810, type: .bss, vram: 0x8003C210, name: init/Boot/Paging/pagesetup}
