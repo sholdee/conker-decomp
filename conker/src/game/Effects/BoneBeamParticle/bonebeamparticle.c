@@ -172,9 +172,6 @@ s32 effect_updateBoneBeamParticle(BoneBeamParticle *particle) {
     BoneBeamData *beam;
     const Vec3f *src[2];
     Vec3f *dst[2];
-#if VERSION <= VERSION_DEBUG
-    ModelAttachment *node;
-#endif
 
     beam = &particle->beam;
     beam->flags &= ~1;
@@ -182,18 +179,13 @@ s32 effect_updateBoneBeamParticle(BoneBeamParticle *particle) {
     if (target->unique_id != beam->targetId || target->type == ACTOR_TYPE_NONE) {
         return 0;
     }
-#if VERSION >= VERSION_US
     if (target->ob_matrix_ptr == NULL || (target->cullMask & 0xF) == 0xF) {
-#else
-    if (target->ob_matrix_ptr == NULL) {
-#endif
         return 1;
     }
     src[0] = &particle->head.def.pos;
     src[1] = &particle->head.def.rot;
     dst[0] = &beam->start;
     dst[1] = &beam->end;
-#if VERSION >= VERSION_US
     if (beam->node != -1) {
         ModelAttachment *node;
 
@@ -205,13 +197,6 @@ s32 effect_updateBoneBeamParticle(BoneBeamParticle *particle) {
             return 0;
         }
     } else {
-#else
-    node = beam->node;
-    if (node != NULL) {
-        if (math_transformAttachmentOffsets(target, node, beam->bone, src, dst, 2) == 0) {            return 0;
-        }
-    } else {
-#endif
         math_transformOffsets(src, dst, (u8 *)target->ob_matrix_ptr + beam->boneOffset, 2);
     }
     beam->flags |= 1;

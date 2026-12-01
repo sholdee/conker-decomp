@@ -65,11 +65,7 @@ void *effect_spawnStatPickup(Vec3f *pos, f32 angle, u8 count, u8 altObjectType, 
     if (variant >= 3) {
         return NULL;
     }
-#if VERSION >= VERSION_US
     if ((gTaskDoneBits[0x19] & 4) || (variant == 2)) {
-#else
-    if (gSeenTextBits[8] & 0x10) { /* debug tests a flag of gSeenTextBits[8], and not variant 2 */
-#endif
         const u8 variantIds[3] = { 3, 1, 2 };
         Vec3f offset;
         s32 flag;
@@ -93,15 +89,11 @@ void *effect_spawnStatPickup(Vec3f *pos, f32 angle, u8 count, u8 altObjectType, 
         flag = altObjectType ? 0x10 : 0;
         params.flags = (u8)flag | 0xE;
         params.updateFunc = 1;
-#if VERSION >= VERSION_US
         if (level == LEVEL_W1_DOG_FISH) {
             params.updateFunc2 = 6;
         } else {
             params.updateFunc2 = 2;
         }
-#else
-        params.updateFunc2 = 2;
-#endif
         params.preDrawFunc = 0;
         params.postDrawFunc = -1;
         params.lifetime = 300;

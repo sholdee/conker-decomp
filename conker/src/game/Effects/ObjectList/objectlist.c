@@ -521,9 +521,6 @@ Gfx *effect_drawObjectGroup(Gfx *gfx, s32 group, s16 view, s32 list) {
     EffectHeader **head;
     EffectHeader *node;
     s32 overflowed;
-#if VERSION <= VERSION_DEBUG
-    EffectHeader *next;
-#endif
     Gfx *mode0Start;
     Gfx *prev;
     Gfx *mode1Start;
@@ -531,22 +528,6 @@ Gfx *effect_drawObjectGroup(Gfx *gfx, s32 group, s16 view, s32 list) {
 
     gSPMatrix(gfx++, &gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
     effect_getDrawGroupTypes(group, &first, &last);
-#if VERSION <= VERSION_DEBUG
-    {
-        /* US caches these in effect_preDrawObjects. */
-        s32 player;
-        f32 angle;
-
-        for (player = 0; player < gScreenLayout + 1; player++) {
-            angle = camera_global_Cameras[player].TrueCameraAngleRad;
-            gCameraAngleSines[player] = sinf(angle);
-            gCameraAngleCosines[player] = cosf(angle);
-        }
-        angle = camera_global_Cameras->TrueCameraAngleRad;
-        gMainCameraAngleSinCos[0] = sinf(angle);
-        gMainCameraAngleSinCos[1] = cosf(angle);
-    }
-#endif
     for (type = first; type < last; type++) {
         if (gObjectTypes[type].draw != NULL) {
             head = &gObjectLists[list][type];
@@ -589,7 +570,6 @@ Gfx *effect_drawObjectGroup(Gfx *gfx, s32 group, s16 view, s32 list) {
                 }
                 gSPClearGeometryMode(gfx++, G_LIGHTING);
                 node = *head;
-#if VERSION >= VERSION_US
                 if (gObjectTypes[type].drawMode == 1) {
                     gObjectWalkDepth++;
                     while (node != NULL) {
@@ -613,27 +593,6 @@ Gfx *effect_drawObjectGroup(Gfx *gfx, s32 group, s16 view, s32 list) {
                     }
                     gObjectWalkDepth--;
                 }
-#else
-                if (gObjectTypes[type].drawMode == 1) {
-                    while (node != NULL) {
-                        next = node->next;
-                        prev = gfx;
-                        gfx = gObjectTypes[type].draw(gfx, node, view);
-                        full = ((gfx - gDisplayListBuffers[gDrawBufferIndex]) > gDisplayListLimit) ? TRUE : FALSE;
-                        if (full) {
-                            overflowed = TRUE;
-                            gfx = prev;
-                        }
-                        node = next;
-                    }
-                } else {
-                    while (node != NULL) {
-                        next = node->next;
-                        gfx = gObjectTypes[type].draw(gfx, node, view);
-                        node = next;
-                    }
-                }
-#endif
                 if (gObjectTypes[type].drawEndDL != NULL) {
                     gSPDisplayList(gfx++, gObjectTypes[type].drawEndDL);
                 }
