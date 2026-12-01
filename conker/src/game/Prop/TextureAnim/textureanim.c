@@ -4,6 +4,7 @@
 #include "conker/gfx.h"
 #include "conker/prop.h"
 #include "conker/texture.h"
+#include "version.h"
 
 /**
  * Scans a display list up to its G_ENDDL for the first two G_SETTIMG commands.
@@ -145,7 +146,11 @@ void prop_animateTexture(WorldObject *obj, s32 *texIndices, s32 *animState) {
         }
         value = anim->frames[tick / anim->ticksPerFrame];
         paletteAddr = 0;
+#if VERSION >= VERSION_US
         if (level == LEVEL_THE_WINDMILL || level == LEVEL_W1_WINDMILL_EXPLODED) {
+#else
+        if (level == LEVEL_THE_WINDMILL) {
+#endif
             flags = 3;
         } else {
             flags = 0x3E;
