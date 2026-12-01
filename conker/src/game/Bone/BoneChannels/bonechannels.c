@@ -32,7 +32,7 @@ GameCommand *bone_addLevelCommands(GameCommand *cmd, Actor *actor, s32 channel, 
     } else {
         skipChannel = FALSE;
     }
-    if (actor->character_type == 0x7C) {
+    if (actor->character_type == MODEL_POPPET) {
         levelOp = 4;
         maxStep = 0;
     } else {
@@ -41,7 +41,7 @@ GameCommand *bone_addLevelCommands(GameCommand *cmd, Actor *actor, s32 channel, 
     }
     switch (actor->character_type) {
     case MODEL_JUGGA:
-    case 0x7C:
+    case MODEL_POPPET:
     case MODEL_SHC_SERGEANT:
         jitter = 0;
         break;

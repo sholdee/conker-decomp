@@ -371,8 +371,6 @@ void cutscene_computeEndTime(s32 scene) {
 }
 
 /* Total event count of all tracks of the scene. */
-/* Total event count of all tracks of the scene. */
-/* Total event count of all tracks of the scene. */
 s32 cutscene_countEvents(s32 scene) {
     s32 sum;
     s32 i;

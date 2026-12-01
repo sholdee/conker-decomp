@@ -389,7 +389,7 @@ s32 particle_getEmitterKindForObj(Actor *obj, u8 *kind, u8 variant) {
             return 0;
         }
         return 1;
-    case 0x49:
+    case MODEL_HIGGINS_BOAT:
         *kind = 1;
         if (variant > 0) {
             return 0;
@@ -514,7 +514,7 @@ const u8 *particle_getObjEmitterData(Actor *obj, s32 *found) {
         data = D_800A7AC8;
         *found = 1;
         break;
-    case 0x49:
+    case MODEL_HIGGINS_BOAT:
         data = D_800A7ACC;
         *found = 1;
         break;

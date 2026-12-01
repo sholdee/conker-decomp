@@ -100,7 +100,7 @@ def files():
     out = []
     for g in TEXT_GLOBS:
         out += [p for p in M.glob(g) if p.is_file() and p != SYMS]
-    # the hand-written asm proofs are keyed by function name: tools/accounting.py fails if they go stale
+    # tools/ files that name symbols (asm proofs, dyntrace inputs and code): see TOOL_FILES
     out += [REPO / f for f in TOOL_FILES]
     for g in VIEWER_GLOBS:
         out += [p for p in REPO.glob(g) if p.is_file()]

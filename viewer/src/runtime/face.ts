@@ -11,7 +11,7 @@ import type { GameRandom } from './random.ts';
 /** src: include/conker/face.h:ExpressionRecord */
 export interface FaceExpression {
   eyeCode: [number, number];
-  unk2: number;
+  morphTarget: number;
   morphDuration: number;
   action: number;
   /** ExpressionRecord.swapTexture[2]: the swap textures, 0 = the model's default. */

@@ -15,8 +15,8 @@
 # each variant, and of base too, from a patched copy (tools/dyntrace/levelpatch.py, the same edits as
 # dyntrace): a level warp, and the seven anti-tamper checks switched off. Six of them add up a range of
 # code and damage the game when the sum is wrong. Moved code changes what that code calls, so with the
-# checks on, every level of a variant with moved code crashes. The patched ROMs never match the original, and the
-# base ROM above is still the matching build. Each level run (tools/dyntrace/m64run.py) writes the level
+# checks on, every level of a variant with moved code crashes. The patched ROMs never match the original,
+# and the base ROM above is still the matching build. Each level run (tools/dyntrace/m64run.py) writes the level
 # into the warp mailbox, takes screenshots at --level-frames (the level starts at about frame 1000) and
 # passes when it has all its screenshots, the game is in that level at the end, and the run did not stall
 # (no rendered frame for 30 s, for example after a crash).

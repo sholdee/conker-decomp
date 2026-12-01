@@ -13,12 +13,12 @@ const C_ROOT = resolve(import.meta.dirname, '../../conker/src');
 
 describe('model sheet: the C scan', () => {
   it('finds the character-type tests of an unnamed id', () => {
-    const refs = scanC(C_ROOT, [0x1b, 0x3d]).get(0x1b)!;
-    // src: src/game/Actor/ActorMotion/actormotion.c tests (character_type == 0x1B) || (character_type == 0x7E)
+    const refs = scanC(C_ROOT, [0x1b, 0x68]).get(0x1b)!;
+    // src: src/game/Actor/ActorMotion/actormotion.c tests (character_type == 0x1B) || (character_type == MODEL_FLASHLIGHT)
     expect(refs.some((r) => r.kind === 'test' && r.file.endsWith('actormotion.c'))).toBe(true);
-    // 0x3D is a row entry of gModelAnimGroups (modelload.c) and of gCharacterTypeGroups (spawnpoint.c).
-    const rows = scanC(C_ROOT, [0x3d]).get(0x3d)!.filter((r) => r.kind === 'table').map((r) => r.file.split('/').pop());
-    expect(rows).toEqual(expect.arrayContaining(['modelload.c', 'spawnpoint.c']));
+    // src: partsets.c: 0x68 is a row entry of D_8009CDE8 = { MODEL_BUGA_THE_KNUT, 0x68 }.
+    const rows = scanC(C_ROOT, [0x68]).get(0x68)!.filter((r) => r.kind === 'table').map((r) => r.file.split('/').pop());
+    expect(rows).toContain('partsets.c');
   });
 
   it('follows a local copy of the type and switches with MODEL_ case labels', () => {

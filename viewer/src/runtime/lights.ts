@@ -128,7 +128,7 @@ const ATTACH_CALLBACKS = new Set([7, 17, 18, 19, 51, 52, 53, 54, 73, 74, 75, 80,
  * light_applyZones does at level start: the last LIGHT_CONTROL zone sets the ambient, the last
  * LIGHT_DIRECTIONAL zone the directional light. Ambient actions (data3) are not run. Then the lights of
  * the level setup routine, light_setDaylight at level start and the disco ball zones (level_spawnZones),
- * in the order game_startLevel runs them. `ctx` gives the world objects and the collision map the lights that
+ * in the order game_loadLevel runs them. `ctx` gives the world objects and the collision map the lights that
  * follow something need; without it they stay at their zone (labelled).
  * src: include/structs.h:TriggerZone (kind >> 2 is the zone type; data1 at 0x18, data2 at 0x1C)
  * src: src/game/Game/LevelStart/levelstart.c (light_applyZones, game_initLevelSubsystems, level_spawnZones)

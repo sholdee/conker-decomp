@@ -159,7 +159,7 @@ void level_spawnObjects(s32 levelId, s32 arg1);
 void func_15004574(void);
 void func_150045BC(void);
 void level_prepareObjects(s32 levelId);
-void level_relocateDl(DlCommand *dl, s32 offset, s32 matrixOffset);
+void level_relocateDl(DlCommand *dl, s32 offset, s32 normalsOffset);
 void level_clearObjectBlocks(void);
 void level_setObjectCullRadius(WorldObject *obj, ObjectSpawn *spawn);
 s32 level_findFreeObjectId(s32 fromTop);

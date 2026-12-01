@@ -231,7 +231,8 @@ EXPORT("ae_instrumentCount") s32 ae_instrumentCount(void) {
 
 /* ---- output ------------------------------------------------------------------------------------------ */
 
-/* src: init/Audio/OutputMode/outputmode.c:audio_setOutputMode. 1 mono, 2 stereo, 3 headphones, 4 surround. */
+/* src: init/Audio/OutputMode/outputmode.c:audio_setOutputMode. 1 mono, 2 stereo, 3 narrow pan (half the
+ * pan range; the game never sets it), 4 surround. */
 EXPORT("ae_setOutputMode") void ae_setOutputMode(s32 mode) {
     audio_setOutputMode(mode);
 }

@@ -501,7 +501,7 @@ void anim_playIdle(Actor *actor) {
         case MODEL_MONEY_BAG:
             anim = 0x115;
             break;
-        case 0x8C:
+        case MODEL_KEY:
             anim = 0x1A5;
             break;
         case MODEL_FLAG_GREEN:

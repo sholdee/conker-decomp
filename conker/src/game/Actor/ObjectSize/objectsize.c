@@ -102,7 +102,7 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
                 height = 500.0f;
             }
             break;
-        case MODEL_POO_BALL: case 46:
+        case MODEL_POO_BALL: case MODEL_ROLLED_UP_ROCKMAN:
             height = 70.0f;
             width = 90.0; depth = 90.0f; // matching: double literal un-CSEs the constant
             break;
@@ -115,7 +115,7 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
             width = depth = 45.0f;
             applyScale = 0;
             break;
-        case 172:
+        case MODEL_BRASS_BALL:
             width = depth = 30.0f;
             height = 90.0f;
             applyScale = 0;

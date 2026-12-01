@@ -472,6 +472,7 @@ s32 model_hasPartVariant(s32 kind, s32 variant, s32 objIndex) {
     // matching: byte arithmetic gives `addu row, offset` (&row[variant] swaps the operands)
     masks = (PartMasks *)((u8 *)row + variant * sizeof(PartMasks));
     // matching: `(base + i)->field` keeps the `and` operand order of the target
+    // (A single `return cond;` in place of the if and two returns does not match.)
     if ((masks->lo == 0 || (masks->lo & (gObjPartsStates + objIndex)->partMaskLo)) &&
         (masks->hi == 0 || (masks->hi & (gObjPartsStates + objIndex)->partMaskHi))) {
         return TRUE;

@@ -132,15 +132,14 @@ quietly breaks something, and the game crashes or misbehaves later. The matching
 check has a comment that starts with "Anti-tamper check:" and gives the range, the constant and the
 effect (`grep -rn "Anti-tamper check" conker/src`).
 
-A sum changes when anything that its code range calls or reads moves. So in a build with moved code,
-the six code checks fail, and a level crashes in its first frames. The attract mode does not run the
-checks. A modified build in which code moves must switch off the six code checks.
-`tools/dyntrace/levelpatch.py` does this in a copy of the tree, for dyntrace and for the shift test's
-level runs (`--levels`). It finds each comparison by its constant (`TAMPER_SUMS`, per version: six EU sums
-differ and are under `#if VERSION`, so `--version eu` selects EU's) and changes
-`if (sum != C)` to `if (0 && sum != C)`. It also switches off the ROM check in `particle_spawnLavaBallBurst`,
-although the boot code that it reads does not move.
-Do not change these comparisons or constants, or `levelpatch.py` cannot find them.
+A sum changes when anything that its code range calls or reads moves. So in a build with moved code, the
+six code checks fail, and a level crashes in its first frames. The attract mode does not run the checks.
+A modified build in which code moves must switch off the six code checks. `tools/dyntrace/levelpatch.py`
+does this in a copy of the tree, for dyntrace and for the shift test's level runs (`--levels`). It finds
+each comparison by its constant (`TAMPER_SUMS`, per version: six EU sums differ and are under
+`#if VERSION`, so `--version eu` selects EU's) and changes `if (sum != C)` to `if (0 && sum != C)`. It
+also switches off the ROM check in `particle_spawnLavaBallBurst`, although the boot code that it reads
+does not move. Do not change these comparisons or constants, or `levelpatch.py` cannot find them.
 
 Three more checks read a word of the ROM's boot code: in `collision_allocQuadTree`,
 `collision_loadMapSettings` and `zone_updateActor`. The boot code does not move, so they pass in any

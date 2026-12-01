@@ -4538,7 +4538,7 @@ void func_151E7DC0(void) {
     }
 }
 
-/* Calls audio_setOutputMode with 1, 2 or 4 depending on D_800E0BE9. */
+/* Calls audio_setOutputMode with 1, 2 or 4 depending on the sound setting gSettings[9]. */
 void save_applySoundMode(void) {
     if (gSettings[9] == 2) {
         audio_setOutputMode(1);

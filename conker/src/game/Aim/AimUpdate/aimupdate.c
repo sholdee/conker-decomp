@@ -292,7 +292,7 @@ void aim_updateByType(void) {
         refBone = 32;
         break;
     case MODEL_SHC_SERGEANT:
-    case 181:
+    case MODEL_BARTENDER:
         bone = 4;
         refBone = 3;
         break;
@@ -379,7 +379,7 @@ void aim_updateByType(void) {
             axisMode = 1;
         }
         goto setAnyRange; // matching: sharing case 75's tail; a separate `anyRange = 1; break;` mismatches
-    case 124:
+    case MODEL_POPPET:
         bone = 1;
         refBone = 0;
         skipUnk127 = 1;
@@ -435,7 +435,7 @@ void aim_updateByType(void) {
         refBone = 28;
         skipUnk127 = 1;
         break;
-    case 41:
+    case MODEL_CLANG_GOBLIN:
         bone = 2;
         refBone = 1;
         break;
@@ -472,7 +472,7 @@ void aim_updateByType(void) {
         axes = 1;
         noCone = 1;
         break;
-    case 68:
+    case MODEL_DUNG_BEETLE:
         bone = 3;
         refBone = 3;
         break;
@@ -503,7 +503,7 @@ void aim_updateByType(void) {
         skipUnk127 = 1;
         break;
     case MODEL_FIRE_IMP:
-    case 61:
+    case MODEL_EXTINGUISHED_FIRE_IMP:
         bone = 5;
         refBone = 4;
         limitIdx = 5;
@@ -531,20 +531,20 @@ void aim_updateByType(void) {
         bone = 4;
         refBone = 3;
         break;
-    case 125:
+    case MODEL_FRANKY_PITCHFORK_SEVERED_HEAD:
         bone = 4;
         refBone = 3;
         break;
     case MODEL_CHEESE:
-    case 140:
+    case MODEL_KEY:
     case MODEL_SWEET_CORN:
         bone = 2;
         refBone = 1;
         break;
     case MODEL_WASP:
-    case 173:
-    case 174:
-    case 175:
+    case MODEL_WASP_WAYNE:
+    case MODEL_LARGE_WASP:
+    case MODEL_THIN_WASP:
         refBone = 0;
         bone = 16;
         if (gAimPass == 0) {

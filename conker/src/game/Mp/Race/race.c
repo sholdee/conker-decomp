@@ -746,7 +746,8 @@ s32 mp_findRacer(Actor *obj) {
     i = 1;
     limit = gNumRacers + gNumSpareRacers;
     racer = &racers[1];
-    // matching: the goto keeps IDO from unrolling this loop
+    // matching: the goto keeps IDO from unrolling this loop (`if (limit >= 2) { do ... }` does not
+    // match; an empty `if (limit < 2) {} else { do ... }` does, but it is a device too)
     if (limit < 2) {
         goto fail;
     }

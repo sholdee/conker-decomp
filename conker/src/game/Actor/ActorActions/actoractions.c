@@ -409,7 +409,13 @@ u16 actor_pickRandomAnim(Actor *obj, u16 animA, u16 animB, u16 animC) {
 
 /* Handles the one-shot action requested in inst_context (then clears it), then the default B-button move; plays
  * the chosen animation unless `noPlay` is set. */
-/* Fact: it starts anims 337/334 (inst_context 3/4, the gas mask on/off) and the B move 70: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "mpfight@1300,combat@3800" --frames 6000 M9b7 (frames 3322, 3631); the moves chain on L0 (tools/dyntrace/dyntrace.sh --actions --shot-on-tag 235 --frames 9300 with the moves inputs, L0; frame 4701). */
+/* Fact: it starts anims 337/334 (inst_context 3/4, the gas mask on/off) and the B move 70.
+ *   337/334: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions
+ *     --input "mpfight@1300,combat@3800" --frames 6000 M9b7 (frames 3322, 3631)
+ *   70: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --hits --actions --input "stand@1300,jump@1900,
+ *     hover@2300,runjump@2800,crouch@3450,crouchwalk@4050,attack@4700,runattack@5150,jumpattack@5700,
+ *     crouchattack@6300,look@6950,camera@7450,run@7850" --shot-on-tag 235 --frames 9300 L0 (frame 4701;
+ *     the --input string is one word, without the line breaks) */
 void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noPlay, s32 lockB) {
     s32 anim;
     f32 speed;
@@ -692,7 +698,7 @@ s32 actor_updateMoveAnim(Actor *actor, f32 vel, f32 arg2, s32 overrideAnim, f32 
             anim = actor_updateIdleAnim();
         } else {
             switch (movement_obj[gCurrentActor->lifting - 100].character_type) {
-            case 0x8C:
+            case MODEL_KEY:
                 actor->speedPercent = 0x5A;
                 anim = 0x1A6;
                 speed = vel / 6.0f + 0.4f;
@@ -2747,26 +2753,26 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
         break;
     case CONTEXT_B_GRENADE:
         {
-            s32 animThrow;
-            s32 animDrop;
+            s32 animReady; /* played when the throw starts: the grenade is held, its timer runs */
+            s32 animThrow; /* played after the button is released */
             s32 item;
-            s32 sfx;
+            s32 spawnId; /* a spawn record id (event_spawnThrownItem), not a sound */
 
-            animThrow = 0x176;
-            if ((actor->character_type == MODEL_TEDIZ_VARIANT_2) || (animDrop = 0x16C, (actor->character_type == MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT))) {  // matching: IDO schedules the default store between the two tests
-                animDrop = 0x16B;
+            animReady = 0x176;
+            if ((actor->character_type == MODEL_TEDIZ_VARIANT_2) || (animThrow = 0x16C, (actor->character_type == MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT))) {  // matching: IDO schedules the default store between the two tests
+                animThrow = 0x16B;
                 item = PART_SET_STICK_GRENADE;
-                sfx = 0x11;
+                spawnId = 0x11;
             } else {
-                animThrow = 0x175;
+                animReady = 0x175;
                 item = PART_SET_GRENADE;
-                sfx = 0x12;
+                spawnId = 0x12;
             }
             if (isStunned != 0) {
                 if ((act == actor->mv->rt_context_b) || (actor->mv->GrenadeThrowState == 4)) {
                     if ((attach_find(actor, item, 0) != NULL) || (actor->mv->GrenadeThrowState == 4)) {
                         collision_removePartSet(actor, item);
-                        gEventParam = (u16)sfx | 0x10000;
+                        gEventParam = (u16)spawnId | 0x10000;
                         event_spawnThrownItem();
                         if (actor->mv->numGrenades != 0) {
                             actor->mv->numGrenades--;
@@ -2785,7 +2791,7 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         actor->nojump = 0x1E;
                         actor->count5 = 0x1E;
                         actor->mv->GrenadeThrowState = 2;
-                        anim = animThrow;
+                        anim = animReady;
 #if VERSION == VERSION_EU
                         actor->mv->GrenadeTimer = 0xC8;
 #else
@@ -2809,11 +2815,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         actor_throwGrenade(actor);
 #endif
                     }
-                } else if ((actor->mv->GrenadeThrowState == 3) && (height <= 0.0f) && (animThrow != actor->animseq.uh)) {
+                } else if ((actor->mv->GrenadeThrowState == 3) && (height <= 0.0f) && (animReady != actor->animseq.uh)) {
                     actor->norun = 0xFF;
                     actor->count5 = 0xFF;
                     actor->mv->GrenadeThrowState = 4;
-                    anim = animDrop;
+                    anim = animThrow;
                     actor->mv->rt_context_b = CONTEXT_B_NONE;
                     actor->mv->weapon_status = WEAPON_STATUS_PUTTING_AWAY;
                     if (actor->mv->numGrenades != 0) {
