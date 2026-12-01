@@ -27,7 +27,6 @@ debug_1520BDD0
 debug_16008BC0
 game/Actor/MountControl/mountcontrol
 game/Attach/FlashingLight/flashinglight
-game/Audio/Mp3Player/mp3player
 game/Audio/Mp3Voice/mp3voice
 game/Camera/CameraMessages/cameramessages
 game/Camera/DistanceReset/distancereset
@@ -177,6 +176,9 @@ game/Attach/Attachment/attachment:attach_updateAll
 game/Audio/LevelViewState/levelviewstate:music_initLevelViewState
 game/Audio/Mp3Decoder/mp3decoder:mp3_initTables
 game/Audio/Mp3Frame/mp3frame:mp3_syncFrame
+game/Audio/Mp3Player/mp3player:func_debug_151F5C9C
+game/Audio/Mp3Player/mp3player:mp3_playStream
+game/Audio/Mp3Player/mp3player:mp3_pullFrame
 game/Beam/AimedBeam/aimedbeam:beam_fireSlotProjectile
 game/Beam/AimedBeam/aimedbeam:beam_spawnGlow
 game/Beam/AimedBeam/aimedbeam:beam_spawnMuzzleBurst
@@ -730,6 +732,7 @@ game/Attach/Attachment/attachment:.data
 game/Audio/LevelMusic/levelmusic:.data
 game/Audio/Mp3Decoder/mp3decoder:.data
 game/Audio/Mp3Frame/mp3frame:.data
+game/Audio/Mp3Player/mp3player:.data
 game/Beam/AimedBeam/aimedbeam:.data
 game/Beam/AreaEmitter/areaemitter:.data
 game/Beam/BeamQuad/beamquad:.data
