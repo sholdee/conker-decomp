@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/beam.h"
 #include "conker/camera.h"
@@ -42,7 +43,11 @@ BoltObj *beam_newBolt(BoltDesc *desc, s32 extraSize, u8 fxOwner, s32 fxList) {
 
     segments = desc->segments;
     points = desc->segments + 2;
-    bolt = effect_newObject(0x40, fxList, segments * sizeof(BoltSample) + points * sizeof(Vec3f) + extraSize + sizeof(BoltObj), 1, fxOwner, 1);
+#if VERSION >= VERSION_US
+    bolt = effect_newObject(OBJ_TYPE_40, fxList, segments * sizeof(BoltSample) + points * sizeof(Vec3f) + extraSize + sizeof(BoltObj), 1, fxOwner, 1);
+#else
+    bolt = effect_newObject(OBJ_TYPE_40, fxList, segments * sizeof(BoltSample) + points * sizeof(Vec3f) + extraSize + sizeof(BoltObj), 1, fxOwner);
+#endif
     if (bolt == NULL) {
         return NULL;
     }

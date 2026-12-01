@@ -48,7 +48,11 @@ void effect_spawnJointStepEffects(Actor *obj, u8 side, u8 owner) {
     math_getBoneTranslation((s32)obj->ob_matrix_ptr, joint, &pos);
     pos.y = obj->floorY;
     math_shakeIfPlayerInZone(5, 0x4022);
+#if VERSION >= VERSION_US
     effect_spawnQuadEffect(-1, pos.x, pos.y + 6.0f, pos.z, 25, 18, 0, owner, 1);
+#else
+    effect_spawnQuadEffect(-1, pos.x, pos.y + 6.0f, pos.z, 25, 18, 0, owner, 0);
+#endif
     particle_emitOnRandomCircle(pos.x, pos.y, pos.z, math_randomFloat() * 50.0f + 40.0f, yaw + 60, yaw - 60,
                   math_random() % 11U + 30, 5, 0, 0.0f, 0, owner);
     collision_initHitFromObject(&ground, obj);

@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/effect.h"
 #include "conker/game.h"
@@ -40,7 +41,11 @@ void effect_spawnQuadEffect(s32 direction, s32 x, s32 y, s32 z, s32 growthRate, 
     QuadEffect *effect;
     f32 angle;
 
-    effect = effect_newObject(4, list, sizeof(QuadEffect), 1, owner, 1);
+#if VERSION >= VERSION_US
+    effect = effect_newObject(OBJ_TYPE_04, list, sizeof(QuadEffect), 1, owner, 1);
+#else
+    effect = effect_newObject(OBJ_TYPE_04, list, sizeof(QuadEffect), 1, owner);
+#endif
     if (effect != NULL) {
         if (direction == -1) {
             for (i = 0; i < 2; i++) {
@@ -90,7 +95,11 @@ void effect_spawnRotatedQuadEffect(s32 angleA, s32 angleB, s32 x, s32 y, s32 z, 
     s32 i;
     QuadEffect *effect;
 
-    effect = effect_newObject(4, list, sizeof(QuadEffect), 1, owner, 1);
+#if VERSION >= VERSION_US
+    effect = effect_newObject(OBJ_TYPE_04, list, sizeof(QuadEffect), 1, owner, 1);
+#else
+    effect = effect_newObject(OBJ_TYPE_04, list, sizeof(QuadEffect), 1, owner);
+#endif
     if (effect != NULL) {
         effect->mode = 2;
         for (i = 0; i < 2; i++) {

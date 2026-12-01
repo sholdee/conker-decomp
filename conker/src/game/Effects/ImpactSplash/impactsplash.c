@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
@@ -51,7 +52,11 @@ void effect_spawnImpactBlast(Actor *owner, Actor *obj, Vec3f *pos, u8 variant, s
             effectA = 0x2B;
             effectB = 0x2A;
         }
+#if VERSION >= VERSION_US
         particle_runAttackPairAt(pos, 0, owner, obj, 0, effectA, effectB, arg4);
+#else
+        particle_runAttackPairAt(pos, 0, owner, obj, 0, effectA, effectB);
+#endif
     }
 
     actor_playImpactSound(0, pos->x, pos->y, pos->z, 1);

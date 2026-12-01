@@ -505,6 +505,10 @@ s32 pipeexplode_spawnLandParticle(PipeExplodeActor *actor, f32 x, f32 y, f32 z, 
     motion.velocity.x = state->velocityX;
     motion.velocity.y = math_randomFloat() * 15.0f + 15.0f;
     motion.velocity.z = state->velocityZ;
+#if VERSION >= VERSION_US
     trail_createMotionTrail(&pos, &motion, 0, 1, 7, 0, 0, 0, 0, 0, 0, &style, 0, actor->head.header.owner, actor->head.header.kind);
+#else
+    trail_createMotionTrail(&pos, &motion, 1, 7, 0, 0, 0, 0, 0, 0, &style, 0, 0, actor->head.header.owner, actor->head.header.kind);
+#endif
     return 1;
 }

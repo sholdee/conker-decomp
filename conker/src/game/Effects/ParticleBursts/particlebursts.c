@@ -648,7 +648,11 @@ void func_150BD070(u8 owner, s32 list) {
         s32 rnd;
 
         count = math_random() % 9U + 13;
+#if VERSION >= VERSION_US
         particle.flags = 0x12DE8;
+#else
+        particle.flags = 0x12FE8;
+#endif
         particle.model = 1;
         particle.variant = 0;
         particle.zone = 0;
@@ -665,6 +669,9 @@ void func_150BD070(u8 owner, s32 list) {
         particle.lightMode = 2;
         particle.owner = NULL;
         particle.ownerId = 0;
+#if VERSION == VERSION_DEBUG
+        particle.unk71 = 0;
+#endif
         particle.fadeStart = 0xC;
         particle.fadeRate = 0x15;
         particle.sound = 0;

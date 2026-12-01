@@ -60,7 +60,11 @@ ModelEffect *effect_newModelEffect(EffectParams *params, s32 anim, f32 speed, s3
     } else if (params->flags & 0x10) {
         type = 0x4C;
     }
+#if VERSION >= VERSION_US
     fx = effect_newObject(type, list, extraSize + 0x120, 1, owner, 1);
+#else
+    fx = effect_newObject(type, list, extraSize + 0x120, 1, owner);
+#endif
     if (fx == NULL) {
         return NULL;
     }

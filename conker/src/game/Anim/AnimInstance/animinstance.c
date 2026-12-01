@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/anim.h"
 #include "conker/attach.h"
@@ -17,7 +18,11 @@ void anim_updateInstance(AnimInstance *anim) {
 
     frameBuf = NULL;
     if (anim->matrices[gDrawBufferIndex] != NULL) {
+#if VERSION >= VERSION_US
         frameBuf = allocate_memory(0x320, 1, 2, 2);
+#else
+        frameBuf = allocate_memory(0x320, 1, 2, 0);
+#endif
         actor_loadAnimFrames(anim, NULL, frameBuf);
         unk8 = 0x1000;
         transform = anim->matrices[gDrawBufferIndex];
@@ -42,6 +47,7 @@ void anim_play(AnimInstance *model, s32 restart, s32 anim, f32 speed, f32 blendF
  * Returns 1 on failure.
  */
 s32 anim_createInstance(s32 model, s32 bank, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *normals, AnimInstance **out) {
+#if VERSION >= VERSION_US
     s32 numParts;
     Mtx *mtx;
     s32 pad; // matching: unused stack slot
@@ -81,6 +87,23 @@ s32 anim_createInstance(s32 model, s32 bank, Gfx ***dlists, u8 *numDLists, u8 **
     }
     anim_play((AnimInstance *) model, 1, 0, 1.0f, 0.0f, 0);
     return 0;
+#else
+    /* Debug has no allocation checks and returns 1. */
+    s32 numParts;
+
+    *out = allocate_memory(sizeof(AnimInstance), 1, 2, 0);
+    bzero(*out, 0x40);
+    (*out)->header[1][5] = 1;
+    (*out)->header[0][5] = 1;
+    attach_loadModel(model, dlists, numDLists, data, normals, &(*out)->bones, &numParts);
+    (*out)->numParts = numParts;
+    (*out)->bank = bank;
+    (*out)->partMtxReady = FALSE;
+    (*out)->partMtx[0] = allocate_memory(numParts * sizeof(Mtx), 1, 2, 0);
+    (*out)->partMtx[1] = allocate_memory(numParts * sizeof(Mtx), 1, 2, 0);
+    anim_play(*out, 1, 0, 1.0f, 0.0f, 0);
+    return 1;
+#endif
 }
 
 /* Releases an AnimInstance and its part matrices. */

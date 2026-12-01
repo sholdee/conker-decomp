@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/actor.h"
 #include "conker/beam.h"
@@ -31,7 +32,11 @@ void beam_spawnTracer(s32 unused, f32 x0, f32 y0, f32 z0, f32 x1, f32 y1, f32 z1
     s32 sMax;
     s32 tMax;
 
-    effect = effect_newObject(0xB, 0, 0x100, 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+    effect = effect_newObject(OBJ_TYPE_0B, 0, 0x100, 1, 0xFF, 1);
+#else
+    effect = effect_newObject(OBJ_TYPE_0B, 0, 0x100, 1, 0xFF);
+#endif
     if (effect != NULL) {
         effect->lifetime = lifetime;
         effect->x = x0;

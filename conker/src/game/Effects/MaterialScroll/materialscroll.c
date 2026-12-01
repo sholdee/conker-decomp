@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/beam.h"
 #include "conker/blood.h"
@@ -443,6 +444,10 @@ void effect_spawnSlotBoneBeam(Actor *actor, u8 slot, u8 arg2, s32 arg3) {
     randA = math_random();
     randB = math_random();
     rand0 = math_randomFloat() * 300.0f + 400.0f;
+#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(actor, gSlotBoneBeamBone, &gSlotBoneBeamStarts[slot], &gSlotBoneBeamEnds[slot], &params, randA % 3U + 4,
                   randB % 156U + 100, rand0, &start, 255, 0, -1, arg2, arg3);
+#else
+    effect_spawnBoneBeamParticle(actor, gSlotBoneBeamBone, &gSlotBoneBeamStarts[slot], &gSlotBoneBeamEnds[slot], NULL, &params, randA % 3U + 4, randB % 156U + 100, rand0, &start, 255, 0, arg2, arg3);
+#endif
 }

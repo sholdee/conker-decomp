@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include <math.h>
+#include "attachmodel.h"
 #include "conker/actor.h"
 #include "conker/collision.h"
 #include "conker/cutscene.h"
@@ -96,7 +97,7 @@ void *effect_spawnStatPickup(Vec3f *pos, f32 angle, u8 count, u8 altObjectType, 
         params.preDrawFunc = 0;
         params.postDrawFunc = -1;
         params.lifetime = 300;
-        params.model = 0xA2;
+        params.model = ATTACH_MODEL_0A2;
         params.bank = 8;
         params.render.otherModeH = 0;
         params.render.setGeometryMode = 0x620405;
