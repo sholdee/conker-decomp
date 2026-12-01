@@ -1119,7 +1119,7 @@ void effect_releaseAttachedPointLight(void *handle) {
 
 /* Attachment message handlers (gAttachMessageFuncs entries). Each returns 1 if it handled `msg`. */
 
-struct ToggleTarget {
+struct ToggleTarget { /* the offsets are US's: the emitter is at 0x100 in debug */
     /* 0x000 */ u8 pad0[0x10];
     /* 0x010 */ s32 flags;
 #if VERSION >= VERSION_US

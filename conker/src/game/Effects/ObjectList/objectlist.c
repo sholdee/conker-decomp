@@ -656,9 +656,9 @@ void effect_spawnSpriteFx(SpriteFxTemplate *src, u8 owner, s32 list) {
     SpriteFx *fx;
 
 #if VERSION >= VERSION_US
-    fx = effect_newObject(3, list, sizeof(SpriteFx), 0, owner, 1);
+    fx = effect_newObject(OBJ_TYPE_03, list, sizeof(SpriteFx), 0, owner, 1);
 #else
-    fx = effect_newObject(3, list, sizeof(SpriteFx), 0, owner);
+    fx = effect_newObject(OBJ_TYPE_03, list, sizeof(SpriteFx), 0, owner);
 #endif
     if (fx != NULL) {
         bcopy(src, &fx->anim, 0x18);
@@ -1050,9 +1050,9 @@ QuadFx *effect_spawnQuadFx(src, owner, list)
     QuadFx *fx;
 
 #if VERSION >= VERSION_US
-    fx = effect_newObject(0xE, list, sizeof(QuadFx), 1, owner, 1);
+    fx = effect_newObject(OBJ_TYPE_0E, list, sizeof(QuadFx), 1, owner, 1);
 #else
-    fx = effect_newObject(0xE, list, sizeof(QuadFx), 1, owner);
+    fx = effect_newObject(OBJ_TYPE_0E, list, sizeof(QuadFx), 1, owner);
 #endif
     if (fx == NULL) {
         return NULL;
@@ -1234,9 +1234,9 @@ void effect_spawnModelFx(src, owner, list)
 
     if (src->displayList != NULL) {
 #if VERSION >= VERSION_US
-        fx = effect_newObject(0x10, list, sizeof(ModelFx), 1, owner, 1);
+        fx = effect_newObject(OBJ_TYPE_10, list, sizeof(ModelFx), 1, owner, 1);
 #else
-        fx = effect_newObject(0x10, list, sizeof(ModelFx), 1, owner);
+        fx = effect_newObject(OBJ_TYPE_10, list, sizeof(ModelFx), 1, owner);
 #endif
         if (fx != NULL) {
             bcopy(src, &fx->data, sizeof(ModelFxData));

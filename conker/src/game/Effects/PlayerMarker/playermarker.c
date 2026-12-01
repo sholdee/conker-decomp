@@ -41,6 +41,7 @@ PlayerMarker *effect_newPlayerMarker(s32 playerId, s32 owner) {
 /* Finds or creates player `playerId`'s marker and shows it for `duration` frames, `heightOffset` higher. */
 void effect_showPlayerMarker(s32 playerId, s32 duration, f32 heightOffset) {
     PlayerMarker *marker;
+
 #if VERSION >= VERSION_US
     marker = effect_findPlayerMarker(playerId);
     if (marker == NULL) {
@@ -218,7 +219,7 @@ void effect_rearmPlayerMarker(void) {
 }
 #endif
 
-/* Turns the current player's timed marker (state 3) into a normal shown one (state 1). */
+/* Turns the current player's timed marker (state 3) into a normal shown one (state 1); in debug, state 2 into state 0. */
 void effect_keepPlayerMarkerShown(void) {
     PlayerMarker *marker = effect_findPlayerMarker(dc_glbl_CharNum);
 
