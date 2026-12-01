@@ -14,7 +14,14 @@ yaml and list, without a build:
 
 A file that tools/mvfile.py renamed keeps its place only as a real move: the US yaml (conker.us.yaml) has
 the new name at the old name's start, the old name is gone from the US yaml and from conker/src, and the
-new source file exists. Any other disappearance counts as a loss. A version whose list is new in the
+new source file exists. A file split or merge (ACCOUNTING.md, "File boundaries") moves code between
+objects: an object may shrink or go only when every byte of its base code range is in the change's shared
+objects, and by address every byte of the base's c (hasm) code stays c (hasm) code whatever the objects'
+sizes (the only way between the two is the US yaml's own change of an object's type); a function line may move to an object whose range takes some of the
+listing object's code (only for a function that the base lists), and an OBJECT:.data line may be added
+only for an object that takes some of the code that the base took from the ROM's asm (a listed function or
+a whole object) out of an object whose data the base took from the ROM. tools/test_listcheck.py has the cases. Any other
+disappearance counts as a loss. A version whose list is new in the
 change is not compared (it starts its ratchet); a list or yaml that the base has may not be deleted, and
 each code segment (init, game, debugger) keeps its code bytes: one `type: code` segment each, every key
 once (YAML keeps the last of two equal keys). A c entry may become hasm (or back) only where the US
@@ -322,6 +329,21 @@ def asm_ranges(tree, ver, funcs_addrs, whole, funcs, rename=None):
     return merged
 
 
+def merged(ranges):
+    out = []
+    for lo, hi in sorted(ranges):
+        if out and lo <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], hi))
+        else:
+            out.append((lo, hi))
+    return out
+
+
+def overlaps(a, b):
+    """Two (start, code bytes) ranges share an address."""
+    return a[0] < b[0] + b[1] and b[0] < a[0] + a[1]
+
+
 def outside(ranges, cover):
     """The parts of ranges that cover (both merged and sorted) does not hold."""
     out = []
@@ -380,26 +402,74 @@ def main():
         for n in hw:
             if n not in was_whole:
                 bad.append(f"{ver}: unmatched.{ver}.txt adds {n}")
+        # a split or merge: the base objects (other than o) whose code range the head object o takes some of
+        took = lambda o: {n for n, (a, size, _) in b_code.items() if mv(n) != o and o in h_code
+                          and overlaps((a, size), h_code[o][:2])}
         base_funcs = {(mv(o), renamed.get(f, f)) for o, fs in bf.items() for f in fs}
         for o, fs in hf.items():
             for f in fs:
-                if (o, f) not in base_funcs and o not in was_whole:
+                if (o, f) not in base_funcs and o not in was_whole and not any(
+                        (mv(n), f) in base_funcs for n in took(o)):
                     bad.append(f"{ver}: unmatched.{ver}.txt adds {o}:{f}")
         base_data = {mv(o) for o in bd}
+        # a moved .data line needs a split that hands its object some of the code that the base took from the
+        # ROM's asm (a listed function or a whole object) of an object whose data the base took from the ROM
+        b_asm = asm_ranges(base, ver, func_addrs(base, ver), set(bw), bf)
+        b_vram = {}
+        for _, _, hi_seg, ents in code_layout(base, ver):
+            for i, (v, _, n) in enumerate(ents):
+                if n:
+                    b_vram[n] = (v, ents[i + 1][0] if i + 1 < len(ents) else hi_seg)
+        h_vram = {}
+        for _, _, hi_seg, ents in code_layout(head, ver):
+            for i, (v, _, n) in enumerate(ents):
+                if n:
+                    h_vram[n] = (v, ents[i + 1][0] if i + 1 < len(ents) else hi_seg)
+
+        def takes_asm(o):
+            if o not in h_vram:
+                return False
+            lo, hi = h_vram[o]
+            for n in took(o):
+                if mv(n) not in base_data | was_whole or n not in b_vram:
+                    continue
+                a, b = max(lo, b_vram[n][0]), min(hi, b_vram[n][1])
+                if a < b and outside([(a, b)], b_asm) != [(a, b)]:
+                    return True
+            return False
+
         for o in hd:
-            if o not in base_data and o not in was_whole:
+            if o not in base_data and o not in was_whole and not takes_asm(o):
                 bad.append(f"{ver}: unmatched.{ver}.txt adds {o}:.data")
         b_sh = shared(b_code, set(bw))
         h_sh = shared(h_code, set(hw))
+        # the code ranges of the change's shared objects of each type: a split or merge keeps every byte of an
+        # object in objects of its own type (c code never becomes hand-written asm this way: only as the US yaml
+        # does, below)
+        h_cover = {t: merged((h_code[n][0], h_code[n][0] + h_code[n][1]) for n in h_sh if h_sh[n][1] == t)
+                   for t in ("c", "hasm")}
         for n, (size, typ) in sorted(b_sh.items()):
             m = moved.get(n, n)
+            kept = not outside([(b_code[n][0], b_code[n][0] + size)], h_cover[typ])
             if m not in h_sh:
-                bad.append(f"{ver}: {n} is no longer built from the shared source")
+                if not kept:
+                    bad.append(f"{ver}: {n} is no longer built from the shared source")
                 continue
-            if h_sh[m][0] < size:
+            if h_sh[m][0] < size and not kept:
                 bad.append(f"{ver}: {n} shares {h_sh[m][0]} code bytes, the base {size}")
             if h_sh[m][1] != typ and not (bu.get(n, (0, 0, None))[2] == typ and hu.get(m, (0, 0, None))[2] == h_sh[m][1]):
                 bad.append(f"{ver}: {n} changes from {typ} to {h_sh[m][1]}, but the US yaml does not")
+        # By address, whatever the objects' sizes: every byte of the base's shared c (and hasm) code stays c (hasm)
+        # code in the change. The one way between them is an object whose type the US yaml changes too (above).
+        for n, (size, typ) in sorted(b_sh.items()):
+            m = moved.get(n, n)
+            lo = b_code[n][0]
+            lost = outside([(lo, lo + size)], h_cover[typ])
+            if m in h_sh and h_sh[m][1] != typ and bu.get(n, (0, 0, None))[2] == typ \
+                    and hu.get(m, (0, 0, None))[2] == h_sh[m][1]:
+                lost = outside(lost, [(h_code[m][0], h_code[m][0] + h_code[m][1])])
+            for a, b in lost[:3]:
+                bad.append(f"{ver}: ROM 0x{a:X}-0x{b:X} of {n} is {typ} code in the base, not in the change")
         # the listed functions of shared objects are not shared code: their sizes, from each tree's names
         b_addrs = func_addrs(base, ver)
         back = {n: o for o, n in renamed.items()}

@@ -197,7 +197,62 @@ export interface MotionTrail extends ObjectHeader {
   burst: SplashBurst | null;
 }
 
-export type EffectObject = TimedEffect | SpriteParticle | QuadSprite | MotionTrail;
+/** ParticleDef (include/effects.h): the template of a quad particle, copied into it (the zone is left out: no ported spawn sets one). */
+export interface ParticleDef {
+  /** gEffectTextures index, 0xFF untextured. */
+  texture: number;
+  /** u16: low byte the gEffectRenderModes index, high byte the combiner. */
+  renderModes: number;
+  /** s16. */
+  lifetime: number;
+  frame: number;
+  frameSpeed: number;
+  rgba: [number, number, number, number];
+  width: number;
+  height: number;
+  pos: Vec3;
+  scale: Vec3;
+  flags: number;
+  /** u8: faded with the lifetime (flag 0x8000000). */
+  alpha: number;
+  colorLevel: number;
+  primMode: number;
+  envMode: number;
+  viewportMask: number;
+  material: number;
+  fadeStart: number;
+  fadeRate: number;
+}
+
+/** SquashData (include/conker/particle.h): u8 phase, s8 step, the two amplitudes. */
+export interface SquashData {
+  phase: number;
+  step: number;
+  amplitudeX: number;
+  amplitudeY: number;
+}
+
+/**
+ * A quad particle (types 0x1C, 0x49, 0x56: particle_newQuadParticle): a ParticleDef whose vertex function builds its
+ * quad each draw, with up to two update functions. The playback makes the squashes of particle_spawnSquash.
+ */
+export interface QuadParticle extends ObjectHeader {
+  kind: 'quadParticle';
+  def: ParticleDef;
+  /** gQuadParticleUpdate1Funcs, gQuadParticleUpdate2Funcs, gQuadParticleExpireFuncs and gQuadParticleVertexFuncs indices. */
+  updateFn1: number;
+  updateFn2: number;
+  expireFn: number;
+  vertexFn: number;
+  /** particle_setQuadTexCoords' flip of the vertex template. */
+  flip: number;
+  maxLights: number;
+  lightMask: number;
+  /** The data after the particle: the squash's (particle_spawnSquash). */
+  squash: SquashData | null;
+}
+
+export type EffectObject = TimedEffect | SpriteParticle | QuadSprite | MotionTrail | QuadParticle;
 
 /** What the simulation needs of the scene. The cutscene playback answers from its actors and the level collision. */
 export interface ParticleHost {

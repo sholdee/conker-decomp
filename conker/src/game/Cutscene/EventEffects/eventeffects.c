@@ -72,7 +72,11 @@ void cutscene_spawnDebrisBurst(Vec3f *pos, u16 id, f32 scale, u8 owner, s32 list
     def.spin = 26.18200111f;
     idArg = id;
     scaleArg = scale;
+#if VERSION >= VERSION_US
     particle_spawnDebrisBurst(&def, &idArg, &scaleArg, 1, 0.0f, 0, owner, list);
+#else
+    particle_spawnDebrisBurst(&def, &idArg, &scaleArg, 1, 0.0f, owner, list);
+#endif
 }
 
 /* Spawns a particle_newModelParticleWithFloor effect that follows a cutscene track (updated by cutscene_updateTrackEffect). */
@@ -100,7 +104,11 @@ void cutscene_spawnTrackEffect(SeqTrackState *track, u16 id, s16 duration, u8 ow
     packet.spawn.vel = gZeroVec3f;
     packet.spawn.rotVel = gZeroVec3f;
     packet.spawn.gravity = 0.0f;
+#if VERSION >= VERSION_US
     packet.spawn.flags = 0x980;
+#else
+    packet.spawn.flags = 0xB80;
+#endif
     packet.spawn.lifetime = duration;
     packet.spawn.model = id;
     packet.spawn.variant = 0;
@@ -117,6 +125,9 @@ void cutscene_spawnTrackEffect(SeqTrackState *track, u16 id, s16 duration, u8 ow
     packet.spawn.lightMode = 0;
     packet.spawn.owner = NULL;
     packet.spawn.ownerId = 0;
+#if VERSION == VERSION_DEBUG
+    packet.spawn.unk71 = 0;
+#endif
     packet.spawn.fadeStart = 1;
     packet.spawn.fadeRate = 0xFF;
     packet.spawn.sound = 0;

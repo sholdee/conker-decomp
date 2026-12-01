@@ -333,7 +333,7 @@ describe.skipIf(!hasRom('us'))('the cutscene particle playback (formats/cutscene
     // Without the cow (removed, or no such actor) nothing starts.
     const gone = new CutsceneParticles(v, () => host({ floor: -1000, id: -1 }), opts);
     expect(count(gone.at(first.end! - 2))).toEqual([0, 0]);
-    // The other spawns are counted as not ported.
-    expect(play.at(first.end!).unportedSpawns().map((u) => u.fn)).toContain('particle_throwSplashes');
+    // Both spawn functions of the scene are ported (the 0x24 splashes in test/particlethrow.test.ts).
+    expect(play.at(first.end!).unportedSpawns()).toEqual([]);
   });
 });

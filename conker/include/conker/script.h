@@ -1029,6 +1029,9 @@ u16 script_getTaskLevel(s32 index);
 s32 script_getTaskSpawnPoint(s32 index);
 s32 script_getTaskPackedId(s32 index);
 s32 script_findTaskIndex(s32 id);
+#if VERSION == VERSION_DEBUG
+s32 func_debug_1509C2DC(s32 id); /* debug only: the same search as script_findTaskIndex (debug_drawTaskMenu calls it) */
+#endif
 s32 script_countTasks(void);
 s32 script_areTaskDepsDone(s32 index);
 void func_1509CC94(s32 index);

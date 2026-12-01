@@ -5,6 +5,7 @@
 #include "conker/collision.h"
 #include "conker/math.h"
 #include "conker/path.h"
+#include "version.h"
 
 
 // Runs one frame of the camera's current command; cmd.type selects the behaviour.
@@ -12,9 +13,11 @@ void camera_runCommand(Camera *camera) {
     CamCmd *cmd;
     CamCmdState *cam;
 
+#if VERSION >= VERSION_US
     if (camera->Mode & 0x100) {
         return;
     }
+#endif
     if (camera->DoingAim != 0) {
         return;
     }
@@ -33,7 +36,11 @@ void camera_runCommand(Camera *camera) {
         camera_popMode(camera, CAMERA_MODE_ZONES);
         camera_popMode(camera, CAMERA_MODE_ZONE_FLAGS);
     }
+#if VERSION >= VERSION_US
     if ((cmd->type != 4) && (camera->mv->death_State != 0) && (camera->DoingRail == 0)) {
+#else
+    if ((cmd->type != 4) && (camera->mv->death_State != 0)) {
+#endif
         cam->cancelled = 1;
     }
     if (cam->cancelled != 0) {
@@ -45,7 +52,9 @@ void camera_runCommand(Camera *camera) {
             camera_startCommandMode(camera, cmd->data3);
         }
         if (cmd->type == 4) {
+#if VERSION >= VERSION_US
             camera->FCameraIndex = -1;
+#endif
             camera->cmdRunning = 1;
             camera->savedDistIndex[7] = camera->DistIndex;
             camera->savedDistMask[7] = camera->DistMask;
@@ -197,8 +206,10 @@ void camera_runCommand(Camera *camera) {
                     camera->fixedEye.y = camera->posePos.y;
                     camera->eye.z = camera->posePos.z;
                     camera->fixedEye.z = camera->posePos.z;
+#if VERSION >= VERSION_US
                     camera_placeAtObject(camera, camera->CharPtr);
                     camera->Snap = 1;
+#endif
                 }
             } else {
                 camera->FCameraIndex = cmd->data1;
@@ -338,7 +349,11 @@ void camera_runCommand(Camera *camera) {
                 }
             }
             camera->IdealTripodMagnitude = cmd->data1;
+#if VERSION >= VERSION_US
             camera->idealHeight = camera->height = cmd->data2;
+#else
+            camera->idealHeight = cmd->data2;
+#endif
             cmd->height = cmd->data2;
             if ((dist < camera->IdealTripodMagnitude) && (cmd->type == 1)) {
                 shortfall = camera->IdealTripodMagnitude - dist;
@@ -510,6 +525,7 @@ void camera_startCommandMode(Camera *camera, s32 action) {
         camera_pushMode(camera, camera->Mode, 0, camera->Tightness, CAMERA_MODE_ZONE_FLAGS);
         camera->AvailableModes |= 0x80000000;
         break;
+#if VERSION >= VERSION_US
     case 26:
         camera_pushMode(camera, camera->Mode, 0, camera->Tightness, CAMERA_MODE_ZONE_FLAGS);
         camera->AvailableModes |= 0x10;
@@ -531,5 +547,6 @@ void camera_startCommandMode(Camera *camera, s32 action) {
     case 30:
         camera_placeAtObject(camera, camera->CharPtr);
         break;
+#endif
     }
 }
