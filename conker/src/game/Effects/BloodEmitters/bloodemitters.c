@@ -19,13 +19,16 @@ SteamParticle *particle_spawnSteamParticle(Vec3f *pos, const Vec3f *vel, u8 kind
 BloodDrip *blood_attachBleedDrip(Actor *actor, u8 owner, s32 list) {
     BloodDrip *emitter;
     BloodDripDesc desc;
+#if VERSION >= VERSION_US
     u8 payload[1];
     s32 profile;
+#endif
 
     if (actor == NULL) {
         return NULL;
     }
 
+#if VERSION >= VERSION_US
     profile = blood_getProfile(actor);
     if (profile == BLOOD_PROFILE_NONE) {
         return NULL;
@@ -34,8 +37,9 @@ BloodDrip *blood_attachBleedDrip(Actor *actor, u8 owner, s32 list) {
     if (gBloodProfiles[profile].bloodKind == 2) {
         return NULL;
     }
+#endif
 
-    effect_sendActorEventToType(40, actor, MSG_16);
+    effect_sendActorEventToType(OBJ_TYPE_28, actor, MSG_16);
 
     desc.target[0] = 0;
     desc.target[1] = 0;
@@ -53,6 +57,7 @@ BloodDrip *blood_attachBleedDrip(Actor *actor, u8 owner, s32 list) {
     desc.callback = -1;
     desc.handlerSet = 7;
 
+#if VERSION >= VERSION_US
     if (gBloodProfiles[profile].bloodKind == 1) {
         payload[0] = 1;
     } else {
@@ -64,6 +69,10 @@ BloodDrip *blood_attachBleedDrip(Actor *actor, u8 owner, s32 list) {
         memcpy(emitter->payload, payload, 1);
     }
     return emitter;
+#else
+    emitter = blood_spawnDrip(&desc, 0, owner, list); /* debug: no payload */
+    return emitter;
+#endif
 }
 
 /* Emitter 8 callback (gBloodDripEmitters): spawns one particle at (x, y, z). */

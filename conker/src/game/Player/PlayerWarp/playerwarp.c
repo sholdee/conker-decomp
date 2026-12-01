@@ -55,10 +55,12 @@ void player_updateWarp(s32 player) {
     if (gPendingWarpLevels[player] == -1) {
         return;
     }
+#if VERSION >= VERSION_US
     if (movement_obj[player].energy == 0) {
         gPendingWarpLevels[player] = -1;
         screen_startViewFade(0, 0, 0, 50, 0, player);
     }
+#endif
     if (screen_isViewFadeDone(player)) {
         if (level != gPendingWarpLevels[player]) {
             game_requestLevelChange(1, gPendingWarpLevels[player], 0, 0, 0);

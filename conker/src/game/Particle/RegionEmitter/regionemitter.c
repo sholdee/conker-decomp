@@ -436,10 +436,14 @@ s32 particle_updateZoneEmitter(ZoneEmitter *obj) {
 
 /* Shuts the emitter down: marks its region off, calls sound_stopByCallback with sound_stopWhenSilentCallback on it, and frees its light. */
 void particle_shutZoneEmitter(ZoneEmitter *obj) {
-    obj->state.region->inactive = 1;
-    sound_stopByCallback(sound_stopWhenSilentCallback, obj->state.region, 0);
-    if (obj->state.light != NULL) {
-        effect_destroyObject(obj->state.light);
+    ZoneEmitterState *state = &obj->state;
+
+    state->region->inactive = 1;
+#if VERSION >= VERSION_US
+    sound_stopByCallback(sound_stopWhenSilentCallback, state->region, 0);
+#endif
+    if (state->light != NULL) {
+        effect_destroyObject(state->light);
     }
 }
 

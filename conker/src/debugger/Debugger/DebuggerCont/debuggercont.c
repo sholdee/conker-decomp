@@ -1,9 +1,13 @@
 #include <ultra64.h>
+#include <n_libaudio.h>
 
 #include "conker/debugger.h"
 #include "controller.h"
 #include "conker/actor.h"
+#include "conker/audio.h"
 #include "conker/game.h"
+#include "conker/music.h"
+#include "conker/zone.h"
 #include "version.h"
 
 s32 debugger_contStartReadData(void)
@@ -153,6 +157,8 @@ void func_16001A64(void) {
 #if VERSION == VERSION_DEBUG
 extern void (*D_debug_1600AE00[])(void *addr, s32 y); /* debug: the struct dumpers, by type */
 extern char *D_debug_1600AE4C[];                      /* debug: the struct type names */
+extern char *D_debug_1600AE74[];                      /* debug: the zone type names (enum ZoneType) */
+extern char *D_debug_1600AEE0[];                      /* debug: the task_flag states (enum TaskFlag) */
 
 /* Debug: dumps the struct at addr with the dumper of its type from text row y, under its type name if showName. */
 void func_debug_16003620(void *addr, s32 type, s32 y, s32 showName) {
@@ -655,6 +661,340 @@ void func_debug_16004324(ActorCtl *mv, s32 y) {
     debugger_setTextColor(255, 0, 0);
     debugger_printText(y, "If you want more then add to");
     debugger_printText(y + 32, "rom_debug_struct.c");
+}
+
+/* Debug: the struct tune dumper (struct type 2): the audio-frame counters, then the fields of a music track from text
+ * position y. */
+void func_debug_16004D68(MusicTrack *tune, s32 y) {
+    debugger_printText(y, "messageNotServicedCount");
+    debugger_printValue(y + 25, PRINT_DEC, messageNotServicedCount);
+    y += 32;
+    debugger_printText(y, "starvationCount");
+    debugger_printValue(y + 25, PRINT_DEC, starvationCount);
+    y += 32;
+    debugger_printText(y, "interfaceBusyCount");
+    debugger_printValue(y + 25, PRINT_DEC, interfaceBusyCount);
+    y += 96;
+    debugger_printText(y, "player");
+    debugger_printValue(y + 17, PRINT_DEC, tune->player);
+    y += 32;
+    debugger_printText(y, "seq number");
+    debugger_printValue(y + 17, PRINT_DEC, tune->seq_number);
+    y += 64;
+    debugger_printText(y, "fullVolume");
+    debugger_printValue(y + 17, PRINT_DEC, tune->fullVolume);
+    y += 32;
+    debugger_printText(y, "currentVolume");
+    debugger_printValue(y + 17, PRINT_DEC, tune->currentVolume);
+    y += 32;
+    debugger_printText(y, "tuneStatus");
+    debugger_printValue(y + 17, PRINT_HEX, tune->tuneStatus);
+    y += 32;
+    debugger_printText(y, "tuneOffChannels");
+    debugger_printValue(y + 17, PRINT_HEX, tune->tuneOffChannels);
+    y += 64;
+    debugger_printText(y, "waitingTune");
+    debugger_printValue(y + 17, PRINT_HEX, (u32)tune->waitingTune);
+    y += 64;
+    debugger_printText(y, "syncTune");
+    debugger_printValue(y + 17, PRINT_HEX, (u32)tune->syncTune);
+    y += 32;
+    debugger_printText(y, "syncTogether");
+    debugger_printValue(y + 17, PRINT_DEC, tune->syncTogether);
+    y += 32;
+    debugger_printText(y, "startSync");
+    debugger_printValue(y + 17, PRINT_DEC, tune->startSync);
+    y += 32;
+    debugger_printText(y, "volumeSlideSync");
+    debugger_printValue(y + 17, PRINT_DEC, tune->volumeSlideSync);
+    y += 64;
+    debugger_printText(y, "jumpPoint");
+    debugger_printValue(y + 17, PRINT_DEC, tune->jumpPoint);
+    y += 32;
+    debugger_printText(y, "jumpVolume");
+    debugger_printValue(y + 17, PRINT_DEC, tune->jumpVolume);
+    y += 32;
+    debugger_printText(y, "jumpSync");
+    debugger_printValue(y + 17, PRINT_DEC, tune->jumpSync);
+    y += 64;
+    debugger_printText(y, "internallyPaused");
+    debugger_printValue(y + 17, PRINT_DEC, tune->internallyPaused);
+    y += 64;
+    debugger_printText(y, "vol0.current");
+    debugger_printValue(y + 17, PRINT_DEC, tune->vol0.current);
+    y += 32;
+    debugger_printText(y, "vol0.intended");
+    debugger_printValue(y + 17, PRINT_DEC, tune->vol0.intended);
+    y += 32;
+    debugger_printText(y, "vol1.current");
+    debugger_printValue(y + 17, PRINT_DEC, tune->vol1.current);
+    y += 32;
+    debugger_printText(y, "vol1.intended");
+    debugger_printValue(y + 17, PRINT_DEC, tune->vol1.intended);
+    y += 32;
+    debugger_printText(y, "vol2.current");
+    debugger_printValue(y + 17, PRINT_DEC, tune->vol2.current);
+    y += 32;
+    debugger_printText(y, "vol2.intended");
+    debugger_printValue(y + 17, PRINT_DEC, tune->vol2.intended);
+}
+
+/* Debug: the N_ALCSPlayer dumper (struct type 10): the fields of a compact sequence player from text position y. */
+void func_debug_160050FC(N_ALCSPlayer *p, s32 y) {
+    debugger_printText(y, "state");
+    debugger_printValue(y + 20, PRINT_DEC, p->state);
+    y += 32;
+    debugger_printText(y, "ALPlayer.callTime");
+    debugger_printValue(y + 20, PRINT_DEC, p->node.callTime);
+    y += 32;
+    debugger_printText(y, "ALPlayer.samplesLeft");
+    debugger_printValue(y + 20, PRINT_DEC, p->node.samplesLeft);
+    y += 32;
+    debugger_printText(y, "uspt");
+    debugger_printValue(y + 20, PRINT_DEC, p->uspt);
+    y += 32;
+    debugger_printText(y, "nextDelta");
+    debugger_printValue(y + 20, PRINT_DEC, p->nextDelta);
+    y += 32;
+    debugger_printText(y, "frameTime");
+    debugger_printValue(y + 20, PRINT_DEC, p->frameTime);
+    y += 64;
+    debugger_printText(y, "chanMask");
+    debugger_printValue(y + 20, PRINT_HEX, p->chanMask);
+    y += 32;
+    debugger_printText(y, "vol");
+    debugger_printValue(y + 20, PRINT_DEC, p->vol);
+    y += 32;
+    debugger_printText(y, "mpegBank");
+    debugger_printValue(y + 20, PRINT_DEC, p->mpegBank);
+    y += 32;
+    debugger_printText(y, "voiceLimit");
+    debugger_printValue(y + 20, PRINT_DEC, p->voiceLimit);
+    y += 32;
+    debugger_printText(y, "voiceCount");
+    debugger_printValue(y + 20, PRINT_DEC, p->voiceCount);
+}
+
+/* Debug: the struct AlSSound dumper (struct type 3): the fields of a dynamic sound record from text position y. */
+void func_debug_160052B0(SoundRecord *s, s32 y) {
+    debugger_printText(y, "sample");
+    debugger_printValue(y + 17, PRINT_DEC, s->sample);
+    y += 64;
+    debugger_printText(y, "current volume");
+    debugger_printValue(y + 17, PRINT_DEC, s->current_volume);
+    y += 32;
+    debugger_printText(y, "        pan");
+    debugger_printValue(y + 17, PRINT_DEC, s->pan);
+    y += 32;
+    debugger_printText(y, "        pitch");
+    debugger_printFloat(y + 17, s->pitch);
+    y += 64;
+    debugger_printText(y, "x");
+    debugger_printValue(y + 17, PRINT_DEC, s->x);
+    y += 32;
+    debugger_printText(y, "y");
+    debugger_printValue(y + 17, PRINT_DEC, s->y);
+    y += 32;
+    debugger_printText(y, "z");
+    debugger_printValue(y + 17, PRINT_DEC, s->z);
+    y += 32;
+    debugger_printText(y, "distance max");
+    debugger_printValue(y + 17, PRINT_DEC, s->distance_max);
+    y += 32;
+    debugger_printText(y, "         loudest");
+    debugger_printValue(y + 17, PRINT_DEC, s->distance_loudest);
+    y += 32;
+    debugger_printText(y, "         current");
+    debugger_printValue(y + 17, PRINT_DEC, s->distance_current);
+    y += 32;
+    debugger_printText(y, "max volume");
+    debugger_printValue(y + 17, PRINT_DEC, s->max_volume);
+    y += 32;
+    debugger_printText(y, "pitch shift (cent)");
+    debugger_printValue(y + 18, PRINT_DEC, s->pitch_shift_cent);
+    y += 64;
+    debugger_printText(y, "sound id");
+    debugger_printValue(y + 17, PRINT_HEX, s->sound_id);
+    y += 32;
+    debugger_printText(y, "flags");
+    debugger_printValue(y + 17, PRINT_HEX, s->flags);
+    y += 32;
+    debugger_printText(y, "callback ptr");
+    debugger_printValue(y + 17, PRINT_HEX, (u32)s->callback_ptr);
+    y += 32;
+    debugger_printText(y, "callback param1");
+    debugger_printValue(y + 17, PRINT_DEC, (u32)s->callback_param1.ptr);
+    y += 32;
+    debugger_printText(y, "callback param2");
+    debugger_printValue(y + 17, PRINT_DEC, s->callback_param2.val);
+}
+
+/* Debug: the struct zone dumper (struct type 4): a trigger zone's type, the characters inside it and its fields from
+ * text position y. */
+void func_debug_16005538(TriggerZone *zone, s32 y) {
+    u32 i;      /* the zone type, then the character */
+    u32 inside; /* a bit per character inside the zone */
+    s32 word;   /* the zone's word in each gActorZoneBits row */
+    s32 index;  /* the zone's index in zones, -1 if out of range */
+
+    index = zone - zones;
+    if ((index > 192) || (index < 0)) {
+        index = -1;
+    }
+    i = ZONE_TYPE(zone);
+    if (i >= 26) {
+        debugger_printText(y, "type (invalid)");
+        debugger_printValue(y + 17, PRINT_DEC, i);
+    } else {
+        debugger_printText(y, "zone type");
+        debugger_printText(y + 17, D_debug_1600AE74[i]);
+    }
+    y += 32;
+    debugger_printText(y, "inactive");
+    debugger_printValue(y + 17, PRINT_DEC, zone->inactive);
+    y += 32;
+    if (index != -1) {
+        inside = 0;
+        word = index >> 6;
+        for (i = 0; i < 16; i++) {
+            if (gActorZoneBits[i][word] & (1LL << (index & 63))) {
+                inside |= 1 << i;
+            }
+        }
+        debugger_printText(y, "Chars inside");
+        debugger_printValue(y + 17, PRINT_HEX, inside);
+        y += 32;
+    }
+    y += 32;
+    debugger_printText(y, "x");
+    debugger_printValue(y + 17, PRINT_DEC, zone->x);
+    y += 32;
+    debugger_printText(y, "y");
+    debugger_printValue(y + 17, PRINT_DEC, zone->y);
+    y += 32;
+    debugger_printText(y, "z");
+    debugger_printValue(y + 17, PRINT_DEC, zone->z);
+    y += 64;
+    debugger_printText(y, "zone area type");
+    debugger_printValue(y + 17, PRINT_DEC, ZONE_AREA_TYPE(zone));
+    y += 32;
+    debugger_printText(y, "xSize");
+    debugger_printValue(y + 17, PRINT_DEC, zone->xSize);
+    y += 32;
+    debugger_printText(y, "ySize");
+    debugger_printValue(y + 17, PRINT_DEC, zone->ySize);
+    y += 32;
+    debugger_printText(y, "zSize");
+    debugger_printValue(y + 17, PRINT_DEC, zone->zSize);
+    y += 64;
+    debugger_printText(y, "flags");
+    debugger_printValue(y + 17, PRINT_HEX, zone->flags);
+    y += 32;
+    debugger_printText(y, "subTypeData");
+    debugger_printValue(y + 17, PRINT_HEX, zone->subTypeData);
+    y += 32;
+    /* as in the ROM, the data2 and data3 rows print data1 again */
+    debugger_printText(y, "data1");
+    debugger_printValue(y + 17, PRINT_HEX, zone->data1);
+    y += 32;
+    debugger_printText(y, "data2");
+    debugger_printValue(y + 17, PRINT_HEX, zone->data1);
+    y += 32;
+    debugger_printText(y, "data3");
+    debugger_printValue(y + 17, PRINT_HEX, zone->data1);
+}
+
+/* Debug: the db_Object_struct dumper (struct type 5): the fields of a world object from text position y. */
+void func_debug_160058B4(WorldObject *obj, s32 y) {
+    s32 state;    /* enum TaskFlag: off, going off, going on, on */
+    s32 taskFlag;
+
+    debugger_printText(y, "unique_id");
+    debugger_printValue(y + 17, PRINT_DEC, obj->unique_id);
+    y += 32;
+    debugger_printText(y, "object_num");
+    debugger_printValue(y + 17, PRINT_DEC, obj->object_num);
+    y += 32;
+    debugger_printText(y, "inactive");
+    debugger_printValue(y + 17, PRINT_DEC, obj->inactive);
+    y += 64;
+    debugger_printText(y, "x");
+    debugger_printValue(y + 17, PRINT_DEC, obj->x);
+    y += 32;
+    debugger_printText(y, "y");
+    debugger_printValue(y + 17, PRINT_DEC, obj->y);
+    y += 32;
+    debugger_printText(y, "z");
+    debugger_printValue(y + 17, PRINT_DEC, obj->z);
+    y += 64;
+    debugger_printText(y, "t");
+    debugger_printFloat(y + 17, obj->t);
+    y += 32;
+    debugger_printText(y, "u");
+    debugger_printFloat(y + 17, obj->u);
+    y += 32;
+    debugger_printText(y, "v");
+    debugger_printFloat(y + 17, obj->v);
+    y += 32;
+    debugger_printText(y, "xScale");
+    debugger_printFloat(y + 17, obj->xScale);
+    y += 32;
+    debugger_printText(y, "yScale");
+    debugger_printFloat(y + 17, obj->yScale);
+    y += 32;
+    debugger_printText(y, "zScale");
+    debugger_printFloat(y + 17, obj->zScale);
+    y += 64;
+    debugger_printText(y, "task_flag");
+    debugger_printValue(y + 17, PRINT_HEX, obj->task_flag);
+    y += 32;
+    taskFlag = obj->task_flag;
+    if ((taskFlag & TASK_FLAG_LOCKED) == TASK_FLAG_LOCKED) {
+        debugger_printText(y + 8, "locked");
+    } else {
+        debugger_printText(y + 8, "unlocked");
+    }
+    state = taskFlag & TASK_FLAG_STATE;
+    debugger_printText(y + 17, D_debug_1600AEE0[state]);
+    y += 32;
+    debugger_printText(y, "moveProc");
+    debugger_printValue(y + 17, PRINT_HEX, (u32)obj->moveProc);
+    y += 32;
+    debugger_printText(y, "moveData");
+    debugger_printValue(y + 17, PRINT_HEX, (u32)obj->moveData.data);
+    y += 32;
+    debugger_printText(y, "touch.i.a");
+    debugger_printValue(y + 17, PRINT_HEX, obj->touch.i.a);
+    y += 32;
+    debugger_printText(y, "touch.i.b");
+    debugger_printValue(y + 17, PRINT_HEX, obj->touch.i.b);
+    y += 32;
+    debugger_printText(y, "touch.i.c");
+    debugger_printValue(y + 17, PRINT_HEX, obj->touch.i.c);
+    y += 64;
+    debugger_printText(y, "object_status");
+    debugger_printValue(y + 17, PRINT_HEX, obj->object_status);
+    y += 32;
+    debugger_printText(y, "floorHitAttrib");
+    debugger_printValue(y + 17, PRINT_HEX, obj->floorHitAttrib);
+    y += 32;
+    debugger_printText(y, "sound_id");
+    debugger_printValue(y + 17, PRINT_HEX, obj->sound_id);
+    y += 64;
+    debugger_printText(y, "alpha");
+    debugger_printValue(y + 17, PRINT_DEC, obj->alpha);
+    y += 32;
+    debugger_printText(y, "dst_fade_alpha[1");
+    debugger_printValue(y + 17, PRINT_DEC, obj->dst_fade_alpha[0]);
+    y += 32;
+    debugger_printText(y, "dst_fade_alpha[2");
+    debugger_printValue(y + 17, PRINT_DEC, obj->dst_fade_alpha[1]);
+    y += 32;
+    debugger_printText(y, "dst_fade_alpha[3");
+    debugger_printValue(y + 17, PRINT_DEC, obj->dst_fade_alpha[2]);
+    y += 32;
+    debugger_printText(y, "dst_fade_alpha[4");
+    debugger_printValue(y + 17, PRINT_DEC, obj->dst_fade_alpha[3]);
 }
 
 /* Debug: the Camera struct dumper (struct type 7): the fields of a player camera from text position y. */

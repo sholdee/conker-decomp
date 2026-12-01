@@ -981,10 +981,17 @@ RayBeam *particle_startObjRayBeam(Actor *obj, s16 lifetime, u8 kind, u8 aimed, u
 /* Sends message 0x1A for `actor` (stops the effect started by particle_startObjRayBeam). */
 void particle_stopObjEffect(Actor *actor) {
     ActorRef msg;
+#if VERSION < VERSION_US
+    s32 types[2] = { OBJ_TYPE_1C, OBJ_TYPE_56 };
+#endif
 
     msg.actor = actor;
     msg.uniqueId = actor->unique_id;
+#if VERSION >= VERSION_US
     particle_broadcastToQuadParticles((s32)&msg, MSG_1A);
+#else
+    effect_sendEventToTypes(types, 2, (s32)&msg, MSG_1A);
+#endif
 }
 
 

@@ -26,8 +26,10 @@
 typedef struct ThrowPacket {
     Actor *thrower;
     Vec3f position;
+#if VERSION >= VERSION_US
     s32 throwerId;          /* object index + 1 */
     volatile s32 setId;     // matching: volatile keeps the part set id in its stack slot across the call. Tried: plain s32 (IDO keeps the id in a1 and stores it once, after attach_find)
+#endif
 } ThrowPacket;
 
 /* Returns the angle from this object to the object it is linked to (targetIndex). */
@@ -48,7 +50,9 @@ void actor_equipContext9Weapon(Actor *actor) {
     actor->norun = 0;
     actor->count5 = 0;
     self->mv->gun_before_reload = 60;
+#if VERSION >= VERSION_US
     self->mv->weapon_status = WEAPON_STATUS_READY;
+#endif
     actor_playAnim(actor, 0x7F, 1.0f, 0.0f, 0.0f, 0.0f, 0);
 }
 
@@ -247,6 +251,7 @@ s32 actor_turnWaist(Actor *actor, s32 buttons, s32 mask) {
 /* Throws one of the object's grenades (part set PART_SET_STICK_GRENADE for MODEL_TEDIZ_VARIANT_2 and
  * MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT, PART_SET_GRENADE otherwise). */
 /* EU: force throws the grenade even when the actor holds none (attach_find fails). */
+#if VERSION >= VERSION_US
 #if VERSION == VERSION_EU
 void actor_throwGrenade(Actor *actor, s32 force) {
 #else
@@ -284,6 +289,32 @@ void actor_throwGrenade(Actor *actor) {
         actor->mv->weapon_status = WEAPON_STATUS_NONE;
     }
 }
+#else
+void actor_throwGrenade(Actor *actor) {
+    s32 setId;
+    ThrowPacket packet;
+
+    if ((actor->character_type == MODEL_TEDIZ_VARIANT_2) || (actor->character_type == MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT)) {
+        setId = PART_SET_STICK_GRENADE;
+    } else {
+        setId = PART_SET_GRENADE;
+    }
+
+    if (attach_find(actor, setId, 0) != NULL) {
+        collision_removePartSet(actor, setId);
+        if (actor->ob_matrix_ptr != NULL) {
+            math_transformOffset(NULL, &packet.position, &actor->ob_matrix_ptr[4]);
+        } else {
+            packet.position.x = actor->xpos;
+            packet.position.y = actor->ypos;
+            packet.position.z = actor->zpos;
+        }
+        /* the slot of the part set id, not of the thrower */
+        packet.thrower = &movement_obj[setId];
+        actor_runHitHandler(actor, 0xC, &packet); /* func_1506AB7C, slot 0xB in US */
+    }
+}
+#endif
 
 /* Returns the active object with id `id` that is linked (unk65) to actor, or NULL.
  * (asm-differ shows relocation-addend diffs here: the .s names interior symbols of
@@ -303,6 +334,7 @@ Actor *actor_findLinked(Actor *actor, s32 id) {
 /* Starts `anim` as a new action when the object stands on the ground with nothing else going
  * on and B is pressed. Returns `anim`, or 999 when the action can't start. */
 s32 actor_tryStartBAction(Actor *actor, u16 anim, u16 flags, s32 action, s32 buttons) {
+#if VERSION >= VERSION_US
     s32 state;
 
     if ((buttons & B_BUTTON) && (actor->shad == 0.0f) && (actor->yspd <= 0.0f) &&
@@ -312,6 +344,10 @@ s32 actor_tryStartBAction(Actor *actor, u16 anim, u16 flags, s32 action, s32 but
             if (action != 0 && actor->nojump != 0) {
                 return 999;
             }
+#else
+    if ((buttons & B_BUTTON) && (actor->shad == 0.0f) && (actor->animseq.uh != anim)) {
+        if (actor->mv->weapon_status == WEAPON_STATUS_NONE || actor->mv->weapon_status == WEAPON_STATUS_READY) {
+#endif
             if (flags & 1) {
                 actor->nojump = 20;
             }

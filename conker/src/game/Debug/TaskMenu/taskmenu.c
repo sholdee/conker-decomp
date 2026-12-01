@@ -263,3 +263,31 @@ s32 debug_drawTaskMenu(Gfx **gfxp, u16 backButtons, u16 selectButtons) {
     } while (i < rowCount);
     return -2;
 }
+
+#if VERSION == VERSION_DEBUG
+/* Debug: adds a heap block's size (with its header) to *total, and for a free block (tag 0) to *freeTotal and to
+ * *largestFree if it is the largest so far; returns the next block. */
+AllocatorBlock *func_debug_1503F9E8(AllocatorBlock *block, s32 *freeTotal, s32 *total, s32 *largestFree) {
+    s32 size;
+    u32 tag;
+    AllocatorBlock *next;
+
+    next = block->next;
+    tag = block->taggedSize >> 24;
+    size = (block->taggedSize & 0xFFFFFF) + sizeof(AllocatorBlock);
+
+    if (tag == 0xFE) {
+        tag = 5;
+    } else if (tag == 0xFF) {
+        tag = 6;
+    }
+    if (tag == 0) {
+        *freeTotal += size;
+        if (*largestFree < size) {
+            *largestFree = size;
+        }
+    }
+    *total += size;
+    return next;
+}
+#endif

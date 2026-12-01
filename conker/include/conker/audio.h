@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * Subsystem "audio": prototypes of the non-static functions and declarations of the globals
@@ -103,6 +104,12 @@ BankFetchProc audio_bankFetchNew(void);
 void audio_updateBanks(void);
 void audio_releaseRawBanks(void);
 extern s32 gReleaseRawBanksPending;
+#if VERSION == VERSION_DEBUG
+/* Debug's audio-frame counters; the struct tune viewer of the debugger prints them under these names. */
+extern s32 messageNotServicedCount;
+extern s32 starvationCount;
+extern s32 interfaceBusyCount;
+#endif
 
 /* The .rodata slice at 0x2C960 of conker.us.yaml (no C file); audiomgr.c points the audio tasks at it. */
 extern u8 gAudioUcodeData[]; /* data of the audio microcode */

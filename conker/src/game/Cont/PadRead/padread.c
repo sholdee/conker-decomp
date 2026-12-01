@@ -48,7 +48,11 @@ static u8 gEepromProbeResult = 3;          // the EEPROM probe result (2: a 16K 
    25 * osClockRate / 1000000 ticks that posts message 6 to gSchedInterruptQueue. */
 void cont_startReadTimer(void) {
     if (gContReadDone) {
+#if VERSION == VERSION_DEBUG /* debug starts the next read at once */
+        osContStartReadData(&gSiMesgQueue);
+#else
         osSetTimer(&gContReadTimer, 25ULL * osClockRate / 1000000ULL, 0, &gSchedInterruptQueue, (OSMesg)6);
+#endif
         gContReadDone = 0;
     }
 }
