@@ -7051,6 +7051,7 @@ gRacersUpdated = 0x800AC48D;
 gLinkGroups = 0x800AC4C0;
 gGfxYieldBuffer = 0x800AC528;
 gSchedTaskQueue = 0x800AD128;
+gSchedAudioTaskQueue = 0x800AD140;
 gSchedRetraceQueue = 0x800AD170;
 gSchedClients = 0x800AD174;
 gSchedRetraceCount = 0x800AD178;
