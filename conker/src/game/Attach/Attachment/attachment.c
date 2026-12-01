@@ -559,7 +559,9 @@ ModelAttachment *attach_add(Actor *owner, s32 model, s32 bone, s32 flags, s32 un
                           s32 setId, s32 handler, const u16 *ownerStates, s32 animBank, s32 parentSet, s32 parentMtx) {
     ModelAttachment *att;
     ModelAttachment *next;
+#if VERSION >= VERSION_US
     s32 err;
+#endif
 
     if (owner->unique_id == 0) {
         return NULL;
@@ -576,11 +578,17 @@ ModelAttachment *attach_add(Actor *owner, s32 model, s32 bone, s32 flags, s32 un
             } while (next != NULL);
         }
     }
+#if VERSION >= VERSION_US
     att = allocate_memory(sizeof(ModelAttachment), 1, 0, 2);
+#else
+    att = allocate_memory(sizeof(ModelAttachment), 1, 0, 0);
+#endif
     if (att == NULL) {
         return NULL;
     }
+#if VERSION >= VERSION_US
     err = 0;
+#endif
     if (gAttachments != NULL) {
         gAttachments->prev = att;
     }
@@ -621,10 +629,14 @@ ModelAttachment *attach_add(Actor *owner, s32 model, s32 bone, s32 flags, s32 un
     att->updated = 0;
     att->rotZ = 0;
     if ((unk16 == 4) || (flags & 4)) {
+#if VERSION >= VERSION_US
         att->mtx = allocate_memory(2 * sizeof(Mtx), 1, 2, 2);
         if (att->mtx == NULL) {
             err = 1;
         }
+#else
+        att->mtx = allocate_memory(2 * sizeof(Mtx), 1, 2, 0);
+#endif
     } else {
         att->mtx = NULL;
     }
@@ -633,6 +645,7 @@ ModelAttachment *attach_add(Actor *owner, s32 model, s32 bone, s32 flags, s32 un
     } else {
         att->timer = lifetime;
     }
+#if VERSION >= VERSION_US
     if (!err) {
         err |= attach_initModel(att, owner);
     }
@@ -640,6 +653,9 @@ ModelAttachment *attach_add(Actor *owner, s32 model, s32 bone, s32 flags, s32 un
         attach_free(att, 1);
         return NULL;
     }
+#else
+    attach_initModel(att, owner);
+#endif
     attach_applyOwnerEffects(att, owner);
     return att;
 }
@@ -984,48 +1000,54 @@ void attach_applyOwnerEffects(ModelAttachment *att, Actor *owner) {
     ActorCtl *unk;
 
     switch (model) {
-    case 0x37:
+    case ATTACH_MODEL_037:
         effect_spawnOwnerEffect(owner);
         break;
-    case 0x5A:
+    case ATTACH_MODEL_05A:
         unk = owner->mv;
         if (unk != NULL) {
             unk->extraHeight += 0xAA;
         }
         break;
-    case 0x90:
+    case ATTACH_MODEL_090:
         owner->hiddenBones |= 0x70;
         break;
-    case 0x8F:
+    case ATTACH_MODEL_08F:
         owner->hiddenBones |= 0xE00;
         break;
-    case 0x49:
+    case ATTACH_MODEL_049:
         light_createActorPulse(owner, 0xFF, 1);
         break;
-    case 0x5D:
+    case ATTACH_MODEL_05D:
         trail_spawnCharacterTrail(owner, 0xFF, 1);
         particle_attachFollowEffect(owner, 0xFF, 1);
         break;
-    case 0x3D:
+    case ATTACH_MODEL_03D:
         effect_spawnBoneBurst(owner, 0xFF, 1);
         break;
-    case 0x1D:
+    case ATTACH_MODEL_01D:
+#if VERSION >= VERSION_US
         trail_attachToBone(owner, 0, 2, 0xFF, 1);
+#else
+        trail_attachToBone(owner, 0, -1, 0xFF, 1);
+#endif
         break;
-    case 0x5E:
-    case 0x85:
+    case ATTACH_MODEL_05E:
+    case ATTACH_MODEL_085:
         owner->hiddenBones |= 0x6000;
         break;
-    case 0x8D:
+    case ATTACH_MODEL_08D:
         if (player_getStat(0, 6) < 100) {
             att->seg6Id = gAttachCashLowTexId;
         } else {
             att->seg6Id = gAttachCashHighTexId;
         }
         break;
-    case 0x82:
+#if VERSION >= VERSION_US
+    case ATTACH_MODEL_082:
         trail_attachToBone(owner, 6, -1, 0xFF, 1);
         break;
+#endif
     }
 }
 
@@ -2714,6 +2736,7 @@ s32 attach_hookStateEffect(ModelAttachment *att, Actor *owner) {
 s32 attach_hookScrollTileSound(ModelAttachment *att, Actor *owner) {
     attach_scrollTile(att, owner);
     if (gCutsceneStates[0] != 1) {
+#if VERSION >= VERSION_US
         if (gFrameRateDivider != 0) {
             if (att->hookState2 != 0) {
                 sound_stopByCallback(attach_soundCallback, att, (s32)owner);
@@ -2724,6 +2747,12 @@ s32 attach_hookScrollTileSound(ModelAttachment *att, Actor *owner) {
                                        500, attach_soundCallback, att, (s32)owner, 0, 0) |
                          0x80000000;
         }
+#else
+        if (att->hookState2 == 0) {
+            att->hookState2 = sound_addDynamicSound(0x448, owner->xpos, owner->ypos, owner->zpos, 32000, 1000,
+                                       500, attach_soundCallback, att, (s32)owner, 0, 0);
+        }
+#endif
     }
     return 0;
 }
@@ -2759,6 +2788,7 @@ s32 attach_soundCallback(SoundRecord *record, s32 *active, u32 *volume, s32 *pan
 
     att = record->callback_param1.ptr;
     owner = record->callback_param2.obj;
+#if VERSION >= VERSION_US
     if ((att != NULL) && (owner != NULL) && (owner->type != ACTOR_TYPE_NONE)) {
         record->x = owner->xpos;
         record->y = owner->ypos;
@@ -2809,6 +2839,45 @@ s32 attach_soundCallback(SoundRecord *record, s32 *active, u32 *volume, s32 *pan
         }
     }
     return 1;
+#else
+    if (att != NULL) {
+        if ((owner != NULL) && (*volume != 0) && (owner->type != ACTOR_TYPE_NONE)) {
+            if (att->model == ATTACH_MODEL_037) {
+                s32 lastState = att->hookState;
+                s32 sfxId = -1;
+
+                if (owner->animseq.uh != (lastState & 0xFFFF)) {
+                    if (owner->animseq.uh == 0x15F) {
+                        sfxId = (math_random() & 3) + 0x444;
+                    }
+                }
+                if (sfxId != -1) {
+                    sound_playOnActor(0, sfxId, 24000, 0, 0, owner);
+                }
+                att->hookState = owner->animseq.uh;
+            } else {
+                unk = owner->mv;
+                if (unk != NULL) {
+                    if (unk->GrenadeTimer < 120) {
+                        if (att->hookState == 0x513) {
+                            att->hookState = 0x3A1;
+                            att->hookState2 = sound_addDynamicSound(0x3A1, owner->xpos, owner->ypos,
+                                                       owner->zpos, 32000, 1000, 500, attach_soundCallback, att,
+                                                       (s32)owner, 0, 0);
+                            return 1;
+                        }
+                    }
+                }
+            }
+            record->x = owner->xpos;
+            record->y = owner->ypos;
+            record->z = owner->zpos;
+            return 0;
+        }
+        return 1;
+    }
+    return 1;
+#endif
 }
 
 /* Hook: removes the attachment once its owner's drawtype becomes 3 (hidden). */

@@ -426,7 +426,11 @@ s32 light_updateBeam(LightEffect *effect) {
     if (actor->unique_id != beam->actorId) {
         return 0;
     }
+#if VERSION >= VERSION_US
     if (actor->ob_matrix_ptr != NULL && (beam->flags & 1) && (actor->cullMask & 0xF) != 0xF) {
+#else
+    if (actor->ob_matrix_ptr != NULL && (beam->flags & 1)) {
+#endif
         Vec3f start;
         Vec3f dir;
         RayHit ray;
@@ -457,7 +461,11 @@ s32 light_updateBeam(LightEffect *effect) {
                 }
             }
         }
+#if VERSION >= VERSION_US
         collision_castRay(actor, start.x, start.y, start.z, dir.x, dir.y, dir.z, &ray, 0.0f, 0, 0, 1, -1, 0, 0);
+#else
+        collision_castRay(actor, start.x, start.y, start.z, dir.x, dir.y, dir.z, &ray, 0.0f, 0, 0, 1, -1, 0);
+#endif
         hitType = ray.hitType;
         if (hitType == 0) {
             effect->light->x = actor->xpos;

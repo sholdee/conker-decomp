@@ -241,16 +241,25 @@ static const u8 gModelAnimGroup0[] = {
     MODEL_WEASEL_PATTERNED_SHIRT, MODEL_CONKER_MECH_SUIT, MODEL_UGA_BUGA_RED_TUNIC, MODEL_UGA_BUGA_SUNGLASSES, MODEL_CONKER_MATRIX_OUTFIT,
     MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM, MODEL_VILLAGER_BROWN_HAT, MODEL_VILLAGER_STRIPED_BONNET,
     MODEL_ZOMBIE_DARK_SUIT, MODEL_ZOMBIE_PURPLE_DRESS, MODEL_SHC_SERGEANT_VARIANT,
-    MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT, MODEL_GREGG_THE_GRIM_REAPER_HOODED, MODEL_TEDIZ_VARIANT_2,
-    MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE,
+    MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT, MODEL_GREGG_THE_GRIM_REAPER_HOODED,
+#if VERSION >= VERSION_US
+    MODEL_TEDIZ_VARIANT_2, MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE,
+#endif
 };
 static const u8 gModelAnimGroup1[] = { MODEL_WOODEN_CRATE, MODEL_METAL_BOX, MODEL_GIANT_FEMALE_BOX };
 static const u8 gModelAnimGroup2[] = { MODEL_FIRE_IMP, MODEL_EXTINGUISHED_FIRE_IMP };
 static const u8 gModelAnimGroup3[] = {
-    MODEL_TEDIZ, MODEL_TEDIZ_VARIANT_1, MODEL_TEDIZ_VARIANT_1, MODEL_TEDIZ_AMMUNITION_BELT, MODEL_TEDIZ_DOCTOR,
+    MODEL_TEDIZ, MODEL_TEDIZ_VARIANT_1, MODEL_TEDIZ_VARIANT_1, MODEL_TEDIZ_AMMUNITION_BELT,
+#if VERSION >= VERSION_US
+    MODEL_TEDIZ_DOCTOR,
+#endif
 };
 static const u8 gModelAnimGroup4[] = { MODEL_WASP, MODEL_WASP_WAYNE, MODEL_LARGE_WASP, MODEL_THIN_WASP };
+#if VERSION >= VERSION_US
 static const u8 gModelAnimGroupSizes[] = { 20, 3, 2, 5, 4 };
+#else
+static const u8 gModelAnimGroupSizes[] = { 18, 3, 2, 4, 4 };
+#endif
 static const u8 *gModelAnimGroups[] = { gModelAnimGroup0, gModelAnimGroup1, gModelAnimGroup2, gModelAnimGroup3, gModelAnimGroup4 };
 
 /* Copies model id's animation table and count to the other models of its group. */
@@ -305,6 +314,7 @@ s32 model_loadAnimTable(s32 id, s32 arg1) {
     if (HEADER != NULL) {
         return 0;
     }
+#if VERSION >= VERSION_US
     data = rom_loadPath(&size, 2, 15, model_getAnimGroupLeader(id));
     if (data == NULL) {
         HEADER = NULL;
@@ -327,6 +337,32 @@ s32 model_loadAnimTable(s32 id, s32 arg1) {
     model_relocateAnimTable((ActorAnim *)HEADER, id);
     model_shareAnimTable(id);
     return 0;
+#else
+    data = rom_loadPath(&size, 2, 15, id);
+    if (size != 0 && data == NULL) {
+        return 4;
+    }
+    if (size != 0) {
+        HEADER = data;
+        if (HEADER->scripts != 0) {
+            HEADER->scripts += (s32)HEADER;
+            model_relocateOffsetList((OffsetEntry *)HEADER->scripts, (s32)(HEADER + 1));
+        }
+        if (HEADER->hits != 0) {
+            HEADER->hits += (s32)HEADER;
+        }
+        if (HEADER->reactions != 0) {
+            HEADER->reactions += (s32)HEADER;
+        }
+        HEADER++; // now the animation table proper
+        model_relocateAnimTable((ActorAnim *)HEADER, id);
+        model_shareAnimTable(id);
+    } else {
+        HEADER = NULL;
+        gModelAnimCounts[id] = 0;
+        model_shareAnimTable(id);
+    }
+#endif
 }
 
 #undef HEADER
@@ -340,6 +376,7 @@ s32 model_loadDef(s32 id, s32 arg1) {
         return 0;
     }
     table = rom_loadPathTable(&size, 2, NULL, 2, 17, id);
+#if VERSION >= VERSION_US
     // matching: if/else (an early return without the else schedules the stores differently)
     if (table == NULL) {
         gModelDefs[id] = NULL;
@@ -350,6 +387,18 @@ s32 model_loadDef(s32 id, s32 arg1) {
         gModelDefs[id] = *table;
     }
     return 0;
+#else
+    if (table == NULL) {
+        return 2;
+    }
+    if (size != 0) {
+        gModelDefs[id] = (ModelDef *)table;
+        gModelDefs[id] = *table;
+    } else {
+        gModelDefs[id] = NULL;
+        return 2;
+    }
+#endif
 }
 
 /*
@@ -374,9 +423,11 @@ s32 model_saveTexCoords(s32 id) {
     if (count == 0) {
         return 0;
     }
+#if VERSION >= VERSION_US
     if (gModelSavedTexCoords[id] != NULL) {
         return 0;
     }
+#endif
 
     src = (Vtx *)gModelData[id];
     if (first != -1) {

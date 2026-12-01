@@ -38,7 +38,11 @@ typedef struct {
 
 /* Set once the one-time setup of effect_setupWarpModelOnce has run (cleared by game/Level/LevelSetupReset/levelsetupreset.c and game/Level/LevelSetupHarbour/levelsetupharbour.c). */
 u8 gWarpModelSetupDone = 0;
+#if VERSION >= VERSION_US
 static MaterialZoneIds gMaterialZoneIds = { { 0x3B, 0x3C, 0x3D } };
+#else
+static MaterialZoneIds gMaterialZoneIds = { { 0x3C, 0x3D, 0x3E } };
+#endif
 
 /* Per zone (gMaterialZoneIds): the glow level of its scrolling material, 0..0x60 (cleared by game/Level/LevelSetupReset/levelsetupreset.c and game/Level/LevelSetupHarbour/levelsetupharbour.c). */
 u8 gMaterialGlowLevels[3];

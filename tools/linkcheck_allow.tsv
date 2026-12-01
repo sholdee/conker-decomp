@@ -157,22 +157,17 @@ build/debug/asm/debug/data/game/Anim/IdleAnim/idleanim.rodata.s.o	.rodata	0x25C	
 build/debug/asm/debug/data/game/Audio/Mp3Decoder/mp3decoder.rodata.s.o	.rodata	0x2E60	0x151B2531	byte table or packed constant
 build/debug/asm/debug/data/game/Audio/Mp3Decoder/mp3decoder.rodata.s.o	.rodata	0x3038	0x1500060C	byte table or packed constant
 build/debug/asm/debug/data/game/Beam/BoltChain/boltchain.data.s.o	.data	0x14	0x80008000	render flag constant
-build/debug/asm/debug/data/game/Beam/Lightning/lightning.data.s.o	.data	0x14	0x80008000	render flag constant
-build/debug/asm/debug/data/game/Beam/Strip/strip.data.s.o	.data	0x1C	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Collision/PartSets/partsets.rodata.s.o	.rodata	0xF0	0x15090001	byte table or packed constant
 build/debug/asm/debug/data/game/Collision/PartSets/partsets.rodata.s.o	.rodata	0xB78	0x15050202	byte table or packed constant
 build/debug/src/game/Effects/BloodSpray/bloodspray.c.o	.rodata	0x1C0	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
 build/debug/asm/debug/data/game/Effects/CharacterFlameThrower/characterflamethrower.data.s.o	.data	0x30	0x15161700	byte table or packed constant
-build/debug/asm/debug/data/game/Effects/EffectActor/effectactor.data.s.o	.data	0x14	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Effects/EffectObj/effectobj.data.s.o	.data	0x14	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Effects/HoltenRope/holtenrope.data.s.o	.data	0x3C	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Effects/ModelEffect/modeleffect.data.s.o	.data	0x14	0x80008000	render flag constant
-build/debug/asm/debug/data/game/Effects/TimedEffect/timedeffect.data.s.o	.data	0x14	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x8	0x10003004	byte table or packed constant
 build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x58	0x1000150B	byte table or packed constant
 build/debug/asm/debug/data/game_22B560.rodata.s.o	.rodata	0x4	0x80014000	byte table or packed constant
 build/debug/asm/debug/data/game_22B560.rodata.s.o	.rodata	0xC	0x8000C001	byte table or packed constant
-build/debug/asm/debug/data/game/Model/ModelLoad/modelload.rodata.s.o	.rodata	0x14	0x15181E00	byte table or packed constant
 build/debug/asm/debug/data/game/Particle/QuadParticle/quadparticle.data.s.o	.data	0x25C	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x198	0x80009883	byte table or packed constant
 build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x210	0x15161718	byte table or packed constant

@@ -1474,7 +1474,9 @@ segments:
       - [0x23D6B0, .rodata, game/Effects/Trail/FallingTrail/fallingtrail]
       - [0x23D730, .rodata, game/Lighting/PointLight/pointlight]
       - [0x23D740, .rodata, game/Lighting/AmbientZone/ambientzone]
-      - [0x23D750, .rodata, game/Effects/ColourFrameBuffer/colourframebuffer]  # also holds: game/Effects/Light/light, game/Camera/CameraWobble/camerawobble
+      - [0x23D750, .rodata, game/Effects/ColourFrameBuffer/colourframebuffer]
+      - [0x23D8A0, .rodata, game/Effects/Light/light]
+      - [0x23DD20, .rodata, game/Camera/CameraWobble/camerawobble]
       - [0x23DE60, .rodata, game/Effects/VertexSwing/vertexswing]
       - [0x23DE70, .rodata, game/Effects/QuadEffect/quadeffect]
       - [0x23DE90, .rodata, game/Effects/ObjectList/objectlist]

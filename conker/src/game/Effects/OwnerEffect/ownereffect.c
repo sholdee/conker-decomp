@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "effects.h"
+#include "conker/cont.h"
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "version.h"
@@ -43,12 +44,14 @@ void effect_ownerEffectMessage(OwnerEffect *effect, ActorRef *msg, u8 msgId) {
     }
 }
 
-#if VERSION >= VERSION_US
 /* Per-frame update: frees the effect once its owner is gone, otherwise counts its timer down
- * while the owner has a camera. */
+ * while the owner has a camera (debug: and rumbles that player's controller each time it runs out). */
 void effect_updateOwnerEffect(OwnerEffect *effect) {
     OwnerEffectData *data = &effect->data;
     Actor *owner = data->owner;
+#if VERSION < VERSION_US
+    RumbleParams params;
+#endif
 
     if (owner->type == ACTOR_TYPE_NONE || owner->character_type == 0xFF || owner->unique_id != data->ownerId) {
         effect->base.header.state = -1;
@@ -56,6 +59,16 @@ void effect_updateOwnerEffect(OwnerEffect *effect) {
     }
     if (owner->CameraPtr != NULL) {
         data->timer -= gFrameTicks;
+#if VERSION < VERSION_US
+        if (data->timer < 0) {
+            params.flags = 1;
+            params.duration = (math_random() % 21U) + 50;
+            params.playerMask = 1 << owner->CameraPtr->CNumber;
+            params.strength = (math_random() % 7U) + 2;
+            params.updateKind = -1;
+            cont_spawnRumble(&params, 0, effect->base.header.owner, effect->base.header.kind);
+            data->timer = (math_random() % 21U) + 100;
+        }
+#endif
     }
 }
-#endif

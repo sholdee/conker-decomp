@@ -31,9 +31,11 @@ struct HomingEffect {
     /* 0x4C */ f32 particleAccum;
     /* 0x50 */ f32 sparkAccum;
     /* 0x54 */ CollisionHit ground;   /* the floor below the last step */
+#if VERSION >= VERSION_US
     /* 0x78 */ f32 *follow;
     /* 0x7C */ s16 lifetime; /* frames left, or -99 for unlimited */
-};
+#endif
+}; /* size 0x80 (debug 0x78) */
 
 /* The live homing effects by handle - 1. */
 HomingEffect *gHomingEffects[8];
@@ -50,9 +52,9 @@ HomingEffect *effect_newHomingEffect(s32 x, s32 y, s32 z, s32 targetX, s32 targe
     s32 i;
 
 #if VERSION >= VERSION_US
-    effect = effect_newObject(OBJ_TYPE_27, 0, 0x80, 1, 0xFF, 1);
+    effect = effect_newObject(OBJ_TYPE_27, 0, sizeof(HomingEffect), 1, 0xFF, 1);
 #else
-    effect = effect_newObject(OBJ_TYPE_27, 0, 0x80, 1, 0xFF);
+    effect = effect_newObject(OBJ_TYPE_27, 0, sizeof(HomingEffect), 1, 0xFF);
 #endif
     if (effect == NULL) {
         return NULL;
@@ -64,8 +66,10 @@ HomingEffect *effect_newHomingEffect(s32 x, s32 y, s32 z, s32 targetX, s32 targe
     effect->ground.flags = 0;
     effect->ground.source = 0;
     effect->ground.surface = NULL;
+#if VERSION >= VERSION_US
     effect->lifetime = lifetime;
     effect->follow = follow;
+#endif
     effect->pos.x = x;
     effect->pos.y = y;
     effect->pos.z = z;
@@ -96,9 +100,15 @@ HomingEffect *effect_newHomingEffect(s32 x, s32 y, s32 z, s32 targetX, s32 targe
 s32 effect_startHomingToPoint(s32 x, s32 y, s32 z, s32 targetX, s32 targetY, s32 targetZ, s32 arg6, s32 frames) {
     HomingEffect *effect;
 
+#if VERSION >= VERSION_US
     effect = effect_newHomingEffect(x, y, z, targetX, targetY, targetZ, arg6,
                            (f32)math_distance3D(x - targetX, y - targetY, z - targetZ) / (f32)frames,
                            NULL, 0.0f, 0.0f, 0.0f, NULL, -99);
+#else
+    effect = effect_newHomingEffect(x, y, z, targetX, targetY, targetZ, arg6,
+                           (f32)math_distance3D(x - targetX, y - targetY, z - targetZ) / (f32)frames,
+                           NULL, 0.0f, 0.0f, 0.0f);
+#endif
     if (effect != NULL) {
         return effect->slot + 1;
     }
@@ -148,7 +158,11 @@ s32 effect_startHomingWithSound(s32 originX, s32 originY, s32 originZ, s32 x, s3
                   f32 speed) {
     HomingEffect *effect;
 
+#if VERSION >= VERSION_US
     effect = effect_newHomingEffect(x, y, z, 0, 0, 0, arg7, speed, targetObj, originX, originY, originZ, NULL, -99);
+#else
+    effect = effect_newHomingEffect(x, y, z, 0, 0, 0, arg7, speed, targetObj, originX, originY, originZ);
+#endif
     if (effect != NULL) {
         effect->sound = sound_addDynamicSound(0x2D0, originX, originY, originZ, 0x5DC0, 0x1770, 0x3E8, (SoundRecordCallback)effect_homingSoundCallback,
                                       0, 0, 0, 0);
@@ -188,7 +202,11 @@ void effect_stopHomingEffect(s32 handle) {
     handle--;
     for (list = 0; list != 2; list++) {
         HomingEffect *effect;
+#if VERSION < VERSION_US
+        HomingEffect *next;
+#endif
 
+#if VERSION >= VERSION_US
         gObjectWalkDepth++;
         effect = (HomingEffect *)gObjectLists[list][OBJ_TYPE_27];
         while (effect != NULL) {
@@ -199,6 +217,14 @@ void effect_stopHomingEffect(s32 handle) {
             effect = gObjectWalkNext[gObjectWalkDepth];
         }
         gObjectWalkDepth--;
+#else
+        for (effect = (HomingEffect *)gObjectLists[list][OBJ_TYPE_27]; effect != NULL; effect = next) {
+            next = (HomingEffect *)effect->header.next;
+            if (handle == -1 || handle == effect->slot) {
+                effect_destroyHomingEffect(effect);
+            }
+        }
+#endif
     }
 }
 
@@ -247,12 +273,14 @@ void effect_updateHomingEffect(HomingEffect *arg0) {
 
     effect = arg0;
     spawned = 0;
+#if VERSION >= VERSION_US
     if (effect->lifetime != -99) {
         effect->lifetime -= gFrameTicks;
         if (effect->lifetime < 0) {
             effect_destroyHomingEffect(effect);
         }
     }
+#endif
     prevPos = effect->pos;
     if (effect->targetObj != NULL) {
         if (effect->targetObj->type == ACTOR_TYPE_NONE) {
@@ -262,17 +290,23 @@ void effect_updateHomingEffect(HomingEffect *arg0) {
         effect->target.x = effect->targetObj->xpos;
         effect->target.y = effect->targetObj->ypos;
         effect->target.z = effect->targetObj->zpos;
-    } else if (effect->follow != NULL) {
+    }
+#if VERSION >= VERSION_US
+    else if (effect->follow != NULL) {
         effect->target.x = effect->follow[0];
         effect->target.y = effect->follow[1];
         effect->target.z = effect->follow[2];
     }
+#endif
     delta.x = effect->target.x - effect->pos.x;
     delta.y = effect->target.y - effect->pos.y;
     delta.z = effect->target.z - effect->pos.z;
     dist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
     move = effect->speed * gFrameTicks;
-    if (effect->follow == NULL) {
+#if VERSION >= VERSION_US
+    if (effect->follow == NULL)
+#endif
+    {
         if (effect->lingerTimer == 0) {
             if (dist <= move) {
                 if (effect->targetObj != NULL) {
@@ -366,19 +400,32 @@ void effect_updateHomingEffect(HomingEffect *arg0) {
         randWidth = math_randomFloat();
         scale = math_randomFloat(); // matching: scale is reused so it keeps its register
         randByte = math_random();
+#if VERSION >= VERSION_US
         if (spawned != 0 || effect->follow != NULL) {
+#else
+        if (spawned != 0) {
+#endif
             randAngle = 2;
         } else {
             randAngle = 1;
         }
+#if VERSION >= VERSION_US
         if (weapon_spawnProjectile(&from, NULL, 0, 0, 0, &particle, 190.0f, 0.00526315812f /* 1 / 190 */, randWidth * 50.0f + 10.0f,
                           scale * 191.0f + 160.0f, 80.0f, (randByte % 176U) + 80, 0, 0, 0, 0, 0, 0, 1, randAngle,
                           effect->unk40, 0.0f, 0xFF, -1, 0, effect->header.owner, effect->header.kind) != 0) {
+#else
+        if (weapon_spawnProjectile(&from, NULL, 0, 0, &particle, 190.0f, 0.00526315812f /* 1 / 190 */, randWidth * 50.0f + 10.0f,
+                          scale * 191.0f + 160.0f, 80.0f, (randByte % 176U) + 80, 0, 0, 0, 0, 0, 0, 1, randAngle,
+                          effect->unk40, 0.0f, 0xFF, -1, 0, effect->header.owner, effect->header.kind) != 0) {
+#endif
             spawned = 1;
         }
         effect->particleAccum -= 1.0f;
     }
-    if (effect->follow == NULL) {
+#if VERSION >= VERSION_US
+    if (effect->follow == NULL)
+#endif
+    {
         effect->sparkAccum += (56.0f + math_randomFloat() * 235.0f) * 0.001f * gFrameDelta;
         while (effect->sparkAccum > 1.0f) {
             randByte = math_random();

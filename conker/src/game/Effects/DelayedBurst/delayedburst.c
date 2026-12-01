@@ -10,6 +10,7 @@
 #include "conker/text.h"
 #include "conker/weapon.h"
 #include "conker/zone.h"
+#include "libc/stddef.h"
 #include "attachmodel.h"
 #include "version.h"
 
@@ -109,12 +110,14 @@ void effect_spawnDelayedBurst(Actor *actor, u8 owner, s32 kind) {
             shape.fadeRate = 1e-06f;
             shape.screenX[0] = -1;
             shape.screenY[0] = -1;
+#if VERSION >= VERSION_US
             shape.screenX[1] = -1;
             shape.screenY[1] = -1;
             shape.screenX[2] = -1;
             shape.screenY[2] = -1;
             shape.screenX[3] = -1;
             shape.screenY[3] = -1;
+#endif
             shape.width1 = 50.3f;
             shape.height1 = 50.3f;
             shape.width0 = 30.9f;
@@ -125,13 +128,17 @@ void effect_spawnDelayedBurst(Actor *actor, u8 owner, s32 kind) {
             shape.attach = 0;
             shape.scale = 1.0f;
             shape.zbufSample[0] = 0;
+#if VERSION >= VERSION_US
             shape.zbufSample[1] = 0;
             shape.zbufSample[2] = 0;
             shape.zbufSample[3] = 0;
+#endif
             shape.visibility[0] = 0;
+#if VERSION >= VERSION_US
             shape.visibility[1] = 0;
             shape.visibility[2] = 0;
             shape.visibility[3] = 0;
+#endif
             shape.type = 15;
             shape.handler = -1;
             spawn.texture = 0x60;
@@ -159,7 +166,7 @@ void effect_spawnDelayedBurst(Actor *actor, u8 owner, s32 kind) {
             spawn.zone = 0;
             spawn.viewportMask = 0xFF;
             for (glow.index = 0; glow.index < 2; glow.index++) {
-                burst->glows[glow.index] = flare_spawnGlow(&shape, 0x78, &spawn, 0, 0x2A, 0, 0, -1, owner, kind);
+                burst->glows[glow.index] = flare_spawnGlow(&shape, offsetof(GlowParams, anim) + sizeof(BurstGlowData), &spawn, 0, 0x2A, 0, 0, -1, owner, kind);
                 if (burst->glows[glow.index] != NULL) {
                     memcpy(&burst->glows[glow.index]->data, &glow, sizeof(glow));
                 }
