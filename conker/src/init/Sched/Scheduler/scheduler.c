@@ -24,6 +24,9 @@ u64 gGfxYieldBuffer[OS_YIELD_DATA_SIZE / sizeof(u64)]; // the graphics task's yi
 
 #if VERSION == VERSION_DEBUG
 extern s32 D_debug_800AC4D4;
+extern u8 D_debug_800AD1A0;
+extern s32 D_debug_800AD1B4;
+extern s32 D_debug_800AD1B8;
 extern s32 D_debug_800AD1A8;
 #endif
 
@@ -190,7 +193,12 @@ void sched_updateGfxTask(void) {
 }
 /* Starts the current graphics task gSchedGfxTask on the RSP unless a reset is pending. */
 void sched_startGfxTask(void) {
-    if (gResetPending == 0) {
+#if VERSION == VERSION_DEBUG
+    D_debug_800AD1B8 = D_debug_800AD1B4 = osGetCount();
+#else
+    if (gResetPending == 0)
+#endif
+    {
         osSpTaskLoad(&gSchedGfxTask->list);
         osSpTaskStartGo(&gSchedGfxTask->list);
         gSchedGfxResumed = 0;
@@ -198,11 +206,20 @@ void sched_startGfxTask(void) {
         gSchedGfxRspBusy = 1;
         gSchedGfxRdpDone = 0;
         if ((gSchedRetraceCount == 255) ||
+#if VERSION >= VERSION_US
             ((gSchedRetraceCount >= 11) && ((gSchedRetraceCount >= 21) || (gCutsceneStates[0] != 1)))) {
+#else
+            (gSchedRetraceCount >= 11)) {
+#endif
             gSchedRetraceCount = 2;
         }
         gFrameTicks = gSchedRetraceCount;
         gSchedRetraceCount = 0;
+#if VERSION == VERSION_DEBUG
+        if ((D_debug_800AD1A0 != 0) || (D_800E9D00 & 0x200000)) {
+            D_debug_800AC4D4 = osGetCount();
+        }
+#endif
         gSchedGfxState = 1;
         osSendMesg(gSchedRetraceQueue, &gSchedRetraceMsg, OS_MESG_NOBLOCK);
     }

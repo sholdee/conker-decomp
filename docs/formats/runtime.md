@@ -867,6 +867,52 @@ not list those.
   adds a point at the spawn point until `itemCount - 1` are out), fades the alpha to `life * 36` below 7 ticks, and
   shrinks the width (flag 8, not set for the sparks).
 - `kinds.ts`: the textures of each effect kind (`gKindParticleTexturePickers`, `gKindSplatTexturePickers`).
+- `droplets.ts`: the droplets (`droplets.c`). `particle_spawnModelDroplets(pos, radius, size, count, model)` takes
+  `count` random points within `radius` of pos (a binary angle and a distance, and a height from pos.y + radius down by up
+  to 2 * radius). Where the floor probe (`collision_probeFloorSurfABSet0Cached` down to -10000, one CollisionHit for the
+  whole call) finds a floor it makes a model particle of size `size` that splashes there (update2 2) and 1 to 4 small
+  ones (size 0.1 to 0.4) up to 16 * size around and 16 * size to 16 * size + 25 above it, which end at the floor
+  (update2 3). All are list 0, 300 ticks, lit (flags 0x9E8: gravity -1.3, move, spin, lifetime; no floor probe of their
+  own), spinning by up to 25 degrees a tick about x and y, matrix function 0, each with the floor height after it
+  (`FloorParticle.floorY`). `particle_splashOnFloor` (update2 2): below its floor the droplet ends and throws 4 to 7
+  droplets of its model from the floor (size up to half its radius plus 0.05, 5 to 15 at a binary pitch of -32 to -63,
+  50 ticks; above size 0.25 they splash again, the others fade in by height and lifetime: `particle_fadeInAboveFloor`,
+  update2 4), then a growing billboard (`particle_spawnGrowingBillboard`, mode 1: type 5, list 1, owner 0xFF,
+  `gEffectAnimTextures[0]` at a frame a tick, 600 ticks, fading by 10 a frame, rising by 300 to 500 / 256 a tick, size
+  radius * 200 growing by (20 to 30) * radius a frame through callback 9, `particle_updateGrowingBillboard`, and the
+  colours of `math_pickPaletteColour` (`gColourPalettes`, palette 1 for model 4, else 0). The C leaves the template's
+  `drawFn` unset (a stack byte): the playback takes -1 (none).
+- `tracer.ts`: the tracers (`beam_spawnTracer`, `beam_updateTracer`: type 0x0B, list 0, owner 0xFF, `tracer.c`). The
+  playback ports mode 0 (no owner; the modes that fire again and again from an owner's bone are not ported). A tracer
+  starts at its first point with the yaw `math_atan2(-dx, -dz)` and the pitch `math_atan2(dy, horizontal distance)`
+  towards its second point, and timer 1. Each frame its lifetime counts down by `gFrameTicks` (below 0 it goes), its
+  direction is (0, 0, -1) turned by the pitch and then the yaw (`math_sin`, `math_cos`), and it moves `speed *
+  gFrameTicks` along it. Before its first draw (`beam_drawTracer` sets `drawn`) the direction is halved, so the first
+  step is half long. With `stopDist` it stops at its target; the cutscene's tracers have `stopDist` 0 and fly on past
+  it for their whole life. The impact effect (`effect_spawnMaterialImpact`) and the ray test against the objects are
+  not ported (no ported spawn uses them). `math_atan2` (`atan2.c`) is ported with the arc cosine tables of
+  `acostable.c` (`gen.ts`: `ACOS_TABLES`); for an s16 from 32760 the C reads one entry past `gAcosTableFine`, which is
+  the 0 of the file's .data padding.
+- `afterimage.ts`: the afterimages of the actors (`afterimage.c`, type-0 bone trails in `gBoneTrailLists[0]`; they are
+  not effect objects). `trail_startActorAfterimage` adds a trail at the end of the list with 3 history frames, alpha 20
+  and the timer `duration`; for an actor that has a trail already it only raises the timer (never lowers it) and takes
+  the new `maxDist`. `trail_updateBoneTrails(0)` runs after the cutscene events and before `actor_updateObjects`: the
+  timer counts down by `gFrameTicks`, the history shifts (`trail_shiftActorHistory`), and the alpha goes up by 16 a tick
+  to 255 while the timer runs, then down by 8 a tick; at 0 the trail goes. The history is double-buffered on
+  `gDrawBufferIndex`: frame i of this frame's half takes frame i + 1 of the other half, and the newest frame takes
+  `ob_matrix_ptr`, which still holds the matrices of the frame before. So the three frames are the poses of the three
+  frames before. Those matrices were collapsed at the end of their frame (`bone_collapseAllMaskedBones`: the 3x3 part
+  of each bone in `Actor.hiddenBones` zeroed), so each history frame keeps the hidden bones of the frame it was
+  captured in (the stage's host gives each actor's `hiddenBones` from its parts). `numFilled` counts up from 0, but the
+  draw takes frames 0 to `numFilled - 1` of the history: for the first two frames of a trail it draws frames that the C
+  cleared (`bzero`), which draw nothing. An owner without matrices sets `numFilled` to 0. After the display list is
+  built, `game_mainLoop` collapses the hidden bones, flushes the matrices to fixed point and runs
+  `trail_limitHistorySpacing(0)`, all before `cutscene_sendGfxTask`. The afterimage draws point segment 3 at the history
+  itself, so the frame draws the limited history. The limit pulls each history frame whose root bone is more than
+  `maxDist` from the next newer one (for frame `numFilled - 1` the owner's matrices of this frame) towards it: every
+  bone's translation by the ratio of the root bones, written as an integer (the fraction cleared). `maxDist` 0 turns
+  this off. `actor_remove` removes the actor's trails. The playback keeps the history as f32 matrices: the s15.16
+  rounding of `math_mtxFToLInPlace` is not modelled (only the limit's integer write is).
 - Numbers: the f32 steps use `Math.fround`, the u8 and s16 fields wrap as in the C, and the random numbers
   come from the port of `math_random` and `math_randomFloat` (`viewer/src/runtime/random.ts`). The arguments
   of a call are taken left to right.
@@ -885,7 +931,15 @@ splashes, 10 for 0, of kind `unk5`, 0 from 13 on; command 0x3A: kind 6; list 0),
 particle model `unk5`, 0 from 0xE9 on, and the scale `unk6 * 0.01`, 1 for 0. `unk5` is an s8: a negative value is 0xE9
 or more as a u16), `particle_spawnBlast` (command 0x5F case 8, list 1), `blood_spawnDebris` (commands 0x4D and
 0x4E, list 1), `particle_spawnEmitterFollowingPos` (command 0x1B case 0, list 0: texture `unk5` for the span) and
-`particle_newFallingEmitter` (commands 0x0A and 0x0B, list 0, for the span). The
+`particle_newFallingEmitter` (commands 0x0A and 0x0B, list 0, for the span), the tracers (command 0x1A with `unk4`
+not 1: from the track's first path key, `gSeqPathKeys[scene][track]`, towards its state (x, y + yOffset, z) as
+`cutscene_evalTracks` left it, at speed 40, half width 8, length 60, for 600 ticks, texture 0x23), the droplets
+(command 0x02: `particle_spawnModelDroplets` of model 0x1E; command 0x27: `particle_spawnDroplets`, model 4; `unk4`
+droplets, 1 for 0, of size `unk5 * 0.1`, 1 for 0, within `unk6`, 30 below 0, of the dispatcher's pos), and the afterimages
+(command 0x2D on an object track: `trail_startActorAfterimage(obj, span, unk5)`; its end event removes the trail only
+while the scene is skipped, so the trail ends by its timer). The playback runs the trail update after the events, with
+the actor's matrices of the frame before (collapsed by that frame's hidden bones), and the spacing limit at the end of
+the frame with its own matrices, so that the world after a frame holds the history as that frame draws it. The
 stage lists the bank 09 asset of each particle model that its effects spawn
 (`CutsceneStage.particleModels`, also in its links), and the playback loads them. The blood spray reads the actor's
 bone matrices when the event runs, before `actor_updateObjects`: `ob_matrix_ptr` still points at the matrices of the
@@ -1002,6 +1056,26 @@ trails (`trail_drawMotionTrail`).
   angle and pitch) is not ported: such a billboard is not drawn. The billboards are type 5, in group 0. The falling
   emitters draw nothing.
 - The light effects and the blood trails draw nothing.
+- A tracer (`beam_drawTracer`) is a quad from its head (position + length times direction) back to its position.
+  At each end the side vector is (end - eye) x direction, scaled to the half width; corners 0 and 1 are the head plus
+  and minus it, 2 and 3 the position. The texture is frame 0 of `gEffectAnimTextures[texture]`: s from 0 at the
+  position to width - 1 at the head, t across, clamped, with the tile at (256, 256) so that the coordinates' 0x2000
+  offset lands on texel 0. The texture scale is taken as 1: the tracer's setup (`gTracerRenderSetupDl`) does not set
+  `gSPTexture`, so the game keeps what the draw before it set. `G_CC_DECALRGBA`, `G_RM_ZB_XLU_SURF` in one cycle with
+  bilerp. On the first frame of a tracer the half direction makes it half as long. When a side vector has length 0
+  the C draws nothing (and does not set `drawn`); the playback takes every tracer as drawn.
+- An afterimage (`trail_drawActorAfterimage`, `actor_drawModel` mode 4) draws its actor's model again for each history
+  frame below `numFilled`, oldest first, at the history's bone matrices (`gBoneTrailMtxs`) and the alpha
+  `((i + 3) * 32 * alpha) >> 8` (`gAfterimageAlpha`), times the actor's own alpha `>> 8`; at 0 (or with the actor at
+  alpha 0) nothing draws. The alpha is below 255, so `actor_emitModel` binds `gModelXluRenderModes` to segment 8 and
+  the env alpha is that alpha. The owner's `hiddenParts` is the trail's while it draws: 0, so every part but the shadow
+  parts shows. The matrices are the history's, collapsed by the hidden bones of the frame each was captured in. The rest
+  is the actor's state of this frame: its morphed vertices (the morph writes the model's own vertices), its colours,
+  textures and lights. The cutscene stage builds up to three copies of the
+  actor's model for this (`stage3d.ts:ActorModel.showGhosts`) and draws them after the effects of groups 0 and 1, as
+  `game_drawMainPass` draws `trail_drawBoneTrails` before the second actor pass. The game draws the model of the
+  actor's level of detail (`collision_getLodModelId`); the stage has one model for each actor. A vertex without a matrix
+  slot takes the actor's root matrix of this frame.
 
 The playback panel lists the effect spawns of the scene by C function and says which ones it draws.
 
