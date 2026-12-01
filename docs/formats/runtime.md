@@ -548,6 +548,93 @@ the level mesh of `LEVEL_W2_OUTSIDE_MOLEHOLE` (10 point lights, ambient 69, 46, 
 game's frame by a mean of 3.1 of 255; before the renderer lit the level meshes the difference was
 52 (`tools/fidelity/README.md`, "Before and after").
 
+## Particles
+
+The game draws its particles, trails, beams and effect models as effect objects. This section describes the
+parts of that system that the viewer reads or ports for the cutscene playback.
+
+### The effect objects
+
+- `src/game/Effects/ObjectList/objectlist.c`: `gObjectLists[2][OBJ_TYPE_COUNT]` holds one list for each list
+  number (0 or 1) and object type. `effect_linkObject` puts a new object at the head of its list.
+- `effect_updateObjects` updates list 0 and then list 1. In each list it walks the types from 0 to 100, and
+  each type from the head. It saves the next object before each call. A timed effect (type 35) can spawn an object of a
+  higher type, for example a sprite particle (type 0x2B). The walk then updates that object in the same frame.
+- `game_updateFrame` (`src/game/Game/MainLoop/mainloop.c`) runs the cutscene events and tracks first, then the
+  actor matrices, then `effect_updateObjects`. `game_drawMainPass` draws the world and the opaque actors
+  first. Then it draws the object groups 0 and 1 (types 1 to 0x40 and 0x42 to 0x4E), and then the second
+  actor pass.
+- A timed effect (`src/game/Effects/TimedEffect/timedeffect.c`) is type 35, or 95 with flag 2. With flag 1 set,
+  its timer counts down by `gFrameTicks`. Its tick callback runs every frame. Below 0 the effect is removed.
+
+### The effect texture table
+
+`gEffectTextures[207]` (`texturetables.c`) is the table that the `texture` index of each particle descriptor
+names. Each entry is a `TextureDesc`: `addr`, `frameCount`, `pad5`, `width`, `height`, `fmt` and `siz`. When
+`addr` is below 0x10000000 it is the texture id itself (entry 55). Otherwise it points to a list of
+`frameCount` texture ids, one for each frame. `sprite_setSharedTexture` (`src/game/Sprite/SpriteDraw/spritedraw.c`)
+loads a frame of the entry's size and format. Entry 94 has `addr` 0 and names nothing.
+
+The viewer shows the table as the asset `game/data/effecttextures`
+(`viewer/src/formats/effecttextures/`, `viewer/src/runtime/particles/textures.ts`). It reads the entries
+from the ROM's own copy of `texturetables.c`. A frame list address is taken relative to that unit, which has
+the US layout in US, EU and debug. The ECTS prototype has no TextureDesc where the US unit has them, so ECTS
+has no such asset. The game reads every byte of an entry except `pad5`, which is 0 in every entry (padding).
+
+`scripts/gen.ts` copies the other tables of the particle code into `viewer/src/gen/particles.ts`:
+`gCombineModes` and `gEffectRenderModes` (`quadparticle.c`), the tables for each effect kind (`steam.c`) and
+the dust emitter presets (`dustemitter.c`).
+
+### Cutscene effect spawns
+
+The type-5 commands of a cutscene call the effect code. The dispatcher is `cutscene_dispatchEvent`
+(`src/game/Cutscene/SeqEvents/seqevents.c`). For an object track (type 2) it gives the handlers `obj`, the actor.
+For a world object track (type 3) it gives `actor`, the WorldObject. Then it offers the event to `cutscene_handleEvent1`,
+`cutscene_handleEvent2` and `cutscene_handleEvent3`. The playback stage lists each event that spawns an effect,
+with the C function that it calls, as `CutsceneStage.effects` (`viewer/src/formats/cutscene/effects.ts`).
+`effectSpawn` follows the conditions of each branch:
+
+- A span command spawns only with `unk4` 0. An event with `unk4` 1 ends the span. The span commands are 0x05,
+  0x0A, 0x0B, 0x0F, 0x11, 0x21, 0x22, 0x23, 0x2D, 0x2F, 0x32, 0x36, 0x39, 0x48, 0x4C, 0x50, 0x51, 0x53, 0x5B,
+  0x5D and 0x65. With `unk5` 1 or `unk4` 0, command 0x5E spawns.
+- With `unk4` 1, command 0x1A fires a projectile (`particle_fireTrailProjectile`). With any other value it
+  spawns a tracer beam (`beam_spawnTracer`).
+- Command 0x5F spawns by `unk4`. Case 2 is a shot of the actor's character: a segment beam for the Tediz, bone beams
+  for Don Weaso, the submarine and the Berri in the matrix outfit, muzzle effects for the weasel guard. Other
+  characters make nothing.
+- On a world object track, 0x28 and 0x29 spawn rectangle particles and a level model burst. On an object track
+  they call `func_15171BF4` and `effect_removeActorWithLavaBallBurst`. Command 0x2D starts an afterimage of either.
+- Command 0x4C starts an anchor emitter for the Higgins boat and the SHC soldier, and an actor emitter for the
+  others.
+- Command 0x65 spawns by `unk5` (with `unk4` 0), 0x6C by `unk4` (stat pickup, emitter preset, stream, scatter
+  trail, line emitter, blood strip) and 0x1B by `unk6` (with `unk4` 0). The text boxes, screen effects, lights,
+  messages and rumbles are not effects in the world, so the list leaves them out.
+- The stage takes the object of a track as present. The game drops an event whose object it does not find.
+
+The census on US (`viewer/test/cutsceneeffects.test.ts`): 170 of the 483 cutscenes spawn effects, through 84
+functions. The most frequent:
+
+| function | events | scenes | what it makes |
+|---|---|---|---|
+| `particle_throwSplashes` (commands 0x24, 0x3A) | 426 | 60 | splashes of an effect kind (`unk5`: 0 water, 2 poop, 10 prune juice and others) |
+| `beam_spawnTracer` (0x1A, `unk4` not 1) | 315 | 8 | a tracer beam |
+| `cutscene_spawnDebrisBurst` (0x5F 14) | 188 | 20 | debris |
+| `blood_sprayFromBone` (0x10) | 177 | 17 | blood spray from a bone |
+| `particle_spawnBlast` (0x5F 8) | 104 | 21 | a blast |
+| `particle_attachOwnerEmitter` (0x1F) | 100 | 3 | an emitter on the actor |
+| `weapon_spawnImpactBurst` (0x5F 10) | 87 | 3 | an impact burst on a bone |
+| `particle_spawnDroplets` (0x27) | 75 | 3 | droplets |
+| `particle_spawnModelDroplets` (0x02) | 66 | 8 | droplet models |
+| `particle_newFallingEmitter` (0x0A, 0x0B) | 34 | 15 | falling particles |
+| `particle_startObjDustEmitter` (0x47, 0x65 20) | 19 | 4 | the dust emitter of an actor (the cow's poop in W1 Bull Paddock) |
+
+The anim timed events of the actors spawn effects too (`StageActor.timedEvents`), for example
+`event_spawnThrottledEmitterIfCameraAboveLimit` (id 51) in 23 scenes. The level update hooks (`effect_updateLevel`,
+`gLevelUpdateHooks`) and the actors' own updates also make effects while a cutscene plays. The viewer does
+not list those.
+
+The viewer does not yet simulate or draw any particle.
+
 ## Not ported
 
 - Gameplay-driven states: actor explosions and multiplayer team colours on `swapTexture`, cutscene

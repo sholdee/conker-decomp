@@ -90,4 +90,18 @@ export const DATA_ASSETS: DataAssetDef[] = [
       }
     },
   },
+  {
+    id: 'effecttextures',
+    label: 'Effect textures (gEffectTextures)',
+    category: 'textures',
+    src: ['src/game/Texture/TextureTables/texturetables.c:gEffectTextures', 'src/game/Sprite/SpriteDraw/spritedraw.c:sprite_setSharedTexture'],
+    note: 'the 207 TextureDesc entries (12 bytes each) that the particle descriptors name by index; ECTS lays texturetables.c out differently and has no entry here',
+    locate(g, v) {
+      const vram = v.symbols.gEffectTextures;
+      if (!g.data || vram === undefined) return undefined;
+      const at = vram - v.dataVram;
+      const end = at + 207 * 12;
+      return at >= 0 && end <= g.data.length ? { start: at, end } : undefined;
+    },
+  },
 ];

@@ -41,6 +41,7 @@ export const VIEWS: Record<string, ViewLoader> = {
   mp3tables: () => import('../formats/voice/TablesView.tsx'),
   font: () => import('../formats/font/View.tsx'),
   fixedfont: () => import('../formats/fixedfont/View.tsx'),
+  effecttextures: () => import('../formats/effecttextures/View.tsx'),
   contexttext: () => import('../formats/text/View.tsx'),
   menutext: () => import('../formats/text/View.tsx'),
   taskscript: () => import('../formats/script/View.tsx'),
