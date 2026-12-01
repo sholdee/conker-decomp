@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/beam.h"
 #include "conker/camera.h"
 #include "conker/collision.h"
@@ -28,8 +29,13 @@ void camera_levelHookBank(Camera *camera) {
     f32 projection;
     f32 clamped;
 
+#if VERSION >= VERSION_US
     if (script_query(1, 0x4003, ZONE_QUERY_CONTAINS, 0x2000) && camera->CharPtr->energy) {
         camera->AvailableModes |= 0xC0001000;
+#else
+    if (script_query(1, 0x4003, ZONE_QUERY_CONTAINS, 0x2000)) {
+        camera->AvailableModes |= 0xC0000000;
+#endif
         math_vec3Diff(&gSegmentProgressStart, &camera->focus, &offset);
         math_vec3Diff(&gSegmentProgressStart, &gSegmentProgressEnd, &direction);
         inverseLength = 1.0f / math_length3(&direction.x);
@@ -42,6 +48,7 @@ void camera_levelHookBank(Camera *camera) {
             clamped = (projection > 1.0f) ? 1.0f : projection;
             blend = clamped;
         }
+#if VERSION >= VERSION_US
         if (script_query(4, 0x2000, ACTOR_QUERY_FIND_ZONE, 0x4040, 0x4041, 0x4042, 0x4043)) {
             lateral = LERP(-900.0f, -900.0f, blend);
             camera->IdealTripodMagnitude = 220.0f;
@@ -52,11 +59,18 @@ void camera_levelHookBank(Camera *camera) {
             camera->IdealTripodMagnitude = 294.0f;
             lateral = LERP(0.0f, 0.0f, blend);
         }
+#else
+        lateral = LERP(0.0f, 0.0f, blend);
+#endif
         vertical = -20.0f;
         script_command(3, 0x4003, ZONE_CMD_SET_POSITION, (s32)lateral, (s32)vertical, (s32)LERP(-5530.0f, 1198.0f, blend)); // z of the segment ends
         math_springAngleTo(&camera->CameraAngle, math_vec3Heading(&gLastBeamDir) - 180.0f, &camera->AutoBehindAngleVel, 8.0f, 10.0f, camera->SpringTime);
         camera->CameraAngleRad = camera->CameraAngle * 0.01745329238f; // degrees to radians
     } else {
+#if VERSION >= VERSION_US
         camera->AvailableModes &= 0x3FFFEFFF;
+#else
+        camera->AvailableModes &= 0x9FFFFFFF;
+#endif
     }
 }

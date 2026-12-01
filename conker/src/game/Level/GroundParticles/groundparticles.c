@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/camera.h"
 #include "conker/collision.h"
 #include "conker/level.h"
@@ -6,7 +7,11 @@
 
 static const Vec3f D_80096550 = { -21.0f, 1631.0f, -1535.0f };
 
+#if VERSION >= VERSION_US
 void level_spawnLightAlphaModel(LightEffect *effect) {
+#else
+ModelParticle *level_spawnLightAlphaModel(LightEffect *effect) {
+#endif
     ModelParticle *ret;
     s32 i;
     struct {
@@ -34,7 +39,11 @@ void level_spawnLightAlphaModel(LightEffect *effect) {
     stack.payload.rotVel.y = 0.0f;
     stack.payload.rotVel.z = 0.0f;
     stack.payload.gravity = 0.0f;
+#if VERSION >= VERSION_US
     stack.payload.flags = 0xC0500;
+#else
+    stack.payload.flags = 0x700;
+#endif
     stack.payload.lifetime = 0x12C;
     stack.payload.model = 0x21;
     stack.saved = effect;
@@ -60,8 +69,13 @@ void level_spawnLightAlphaModel(LightEffect *effect) {
     ret = particle_newModelParticle(&stack.payload, 0, 0, 4, 0xFF, 1);
     if (ret != NULL) {
         memcpy(ret + 1, &stack.saved, sizeof(stack.saved));
+#if VERSION >= VERSION_US
         for (i = 0; i < 2; i = (i + 1) & 0xFF) {
             memcpy(&ret->mtx[i], &gIdentityMtx, sizeof(Mtx));
         }
+#endif
     }
+#if VERSION == VERSION_DEBUG
+    return ret;
+#endif
 }

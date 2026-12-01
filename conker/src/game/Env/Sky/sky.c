@@ -109,7 +109,11 @@ Gfx *env_drawSky(Gfx *gfx, s32 levelId) {
     if (D_800BE635 != 0) {
         gfx = env_fillRect(gfx, 0, 0, gScreenWidth, gScreenHeight, 0, 0, 0);
     }
+#if VERSION >= VERSION_US
     if (gCutsceneStates[0] == 1 && gCutsceneHideSky != 0) {
+#else
+    if (gCutsceneHideSky != 0) {
+#endif
         return gfx;
     }
     pitch = 360.0f - (camera_global_Cameras[gCurrentView].CameraPitch + gCameraOffsets[gCurrentView].rot.x);
@@ -136,10 +140,12 @@ Gfx *env_drawSky(Gfx *gfx, s32 levelId) {
     x = camera_global_Cameras[gCurrentView].eye.x;
     y = camera_global_Cameras[gCurrentView].eye.y;
     z = camera_global_Cameras[gCurrentView].eye.z;
+#if VERSION >= VERSION_US
     if (gCutsceneSolidSky != 0) {
         view = &RENDER_VIEWS[gCurrentView];
         return env_fillRect(gfx, view->left, view->top, view->right - 1.0f, view->bottom, 0x16, 0x1C, 0x1B);
     }
+#endif
     visible = env_getSkyExtent(x, y, z, pitch, yaw);
     if (visible != 0) {
         gfx = gSkyDrawFuncs[gLevelHeader->skyMode](gfx, x, y, z, pitch, yaw, roll, visible);
@@ -201,16 +207,30 @@ Gfx *env_fillRect(Gfx *gfx, s32 ulx, s32 uly, s32 lrx, s32 lry, u8 r, u8 g, u8 b
     return view_fillRect(gfx, ulx, uly, lrx, lry);
 }
 
-#if VERSION >= VERSION_US
 /* On maps 0x1B and 0x1E (and 0x31 while camera 0's unk3D4 has state 3) fills the whole drawable area with the
- * background colour gBackgroundColour. */
+ * background colour gBackgroundColour. Debug's clears the depth buffer instead (env_clearDepth). */
 Gfx *env_drawMapBackgroundFill(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw, f32 roll, s32 extent) {
+#if VERSION >= VERSION_US
     // unk78 is the high byte of Actor's u16 unk78
     if (level == LEVEL_W2_LIFTTUNNEL || level == LEVEL_W2_FLAMETUNNEL ||
         (level == LEVEL_W1_ROCK_SOLID && camera_global_Cameras->mv->rt_context_b == CONTEXT_B_PISS)) {
         gfx = env_fillRect(gfx, 2, 0, gScreenWidth - 2, gScreenHeight,
                             gBackgroundColour[0], gBackgroundColour[1], gBackgroundColour[2]);
     }
+    return gfx;
+#else
+    return env_clearDepth(gfx);
+#endif
+}
+
+#if VERSION == VERSION_DEBUG
+/* Debug only: fills the depth buffer with the maximum depth (game_drawWorldPass). */
+Gfx *func_debug_15116E54(Gfx *gfx) {
+    gDPPipeSync(gfx++);
+    gDPSetColorImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_16b, gScreenWidth, gZBuffer);
+    gDPSetOtherMode(gfx++, 0x302C0F, 4);
+    gDPSetFillColor(gfx++, (GPACK_ZDZ(G_MAXFBZ, 0) << 16) | GPACK_ZDZ(G_MAXFBZ, 0));
+    gDPFillRectangle(gfx++, 2, 0, gScreenWidth - 2, gScreenHeight);
     return gfx;
 }
 #endif

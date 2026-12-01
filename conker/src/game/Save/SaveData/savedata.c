@@ -4,10 +4,16 @@
 /* This file's .bss, defined before the headers declare the globals: IDO lays out .bss in the order
  * it first sees each name. */
 static u8 gModeSettingsRecord[0x68]; /* the EEPROM record of blocks 0x44-0x51: a u16 checksum, then gModeSettings */
+#if VERSION >= VERSION_US
 static u8 gEepromBuffer[0x80]; /* EEPROM transfer buffer; [0..1] is a u16 checksum */
+#else
+static u8 gEepromBuffer[0x78]; /* debug: a save file is 15 EEPROM blocks (save_eraseSlot's i * 15 + 4) */
+#endif
 static s8 gEepromFileSlots[4]; /* save slot loaded from each EEPROM save file, -1 if none */
 s16 gScanBestFlagCount;
+#if VERSION >= VERSION_US
 u8 D_800BE3DE;
+#endif
 s8 gCheckpointLevel;
 u8 gCheckpointSpawn;
 u32 gSavedScore; // the player's score as saved (stat 6; 2 bytes in the save file)
@@ -55,7 +61,9 @@ static s32 D_80082BB0 = 0xFF000000; // not referenced
 s8 gEepromRequest = EEPROM_REQ_NONE; // the pending EEPROM request, run by cont_runEepromRequest
 static s32 D_80082BB8 = 0; // not referenced
 ModeSettings *gModeSettings = (ModeSettings *)&gModeSettingsRecord[2]; // saved settings, one record per multiplayer mode
+#if VERSION >= VERSION_US
 u8 gSaveScanning = FALSE; // scanning the EEPROM save files (save_readFile records each in its save slot)
+#endif
 
 /* EEPROM access (game/Save/EepromTimedWrite/eepromtimedwrite.c, game/Os/EepromLongRead/eepromlongread.c) */
 /* matching: compiled with a void return, where eepromlongread.c's definition returns s32 (save_readFile's registers change) */
@@ -302,15 +310,22 @@ void save_eraseSlot(s32 saveSlot) {
     u8 *buffer = gEepromBuffer;
 
     for (i = 0; i < 8; i++) { buffer[i] = 0xFF; }
+#if VERSION >= VERSION_US
     osWritebackDCacheAll();
+#endif
     if (gResetPending == 0) {
         for (i = 0; i < 4; i++) {
             if (saveSlot == gEepromFileSlots[i]) {
+#if VERSION >= VERSION_US
                 block = i * 16 + 4;
                 ret = osEepromWrite(&gSiMesgQueue, block, buffer);
                 // matching: "+ ret - ret" and "if (ret) {}" keep the unused first result in a saved register
                 ret = osEepromWrite(&gSiMesgQueue, block + 1, buffer) + ret - ret;
                 if (ret) {}
+#else
+                block = i * 15 + 4;
+                ret = osEepromWrite(&gSiMesgQueue, block, buffer);
+#endif
             }
         }
     }
@@ -500,9 +515,11 @@ void save_beginScan(void) {
     gSaveSlots[1].eepromSlot = -1;
     gSaveSlots[2].eepromSlot = -1;
     gScanBestFlagCount = -1;
+#if VERSION >= VERSION_US
     D_800BE3DE = 0;
     gSaveScanning = 1;
     for (i = 0; i < 27; i++) { gTaskDoneBits[i] = 0; }
     for (i = 0; i < 9; i++) { gSeenTextBits[i] = 0; }
+#endif
     for (i = 0; i < 4; i++) { gEepromFileSlots[i] = -1; }
 }

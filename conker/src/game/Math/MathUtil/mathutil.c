@@ -1,13 +1,17 @@
 #include <ultra64.h>
 #include <math.h>
 
-/* This file's .bss: the debug breadcrumbs of math_transformOffset. It comes before the
- * other headers: IDO's .bss order depends on the number of declarations before it. */
+#include "version.h"
+
+/* This file's .bss: the debug breadcrumbs of math_transformOffset (the debug build has none). It comes before
+ * the other headers: IDO's .bss order depends on the number of declarations before it. */
+#if VERSION >= VERSION_US
 static s32 gTransformOffsetStep;   /* the step reached */
 static void *gTransformOffsetMtx; /* the matrix */
 static f32 gTransformOffsetX;   /* the offset */
 static f32 gTransformOffsetY;
 static f32 gTransformOffsetZ;
+#endif
 
 #include "conker/actor.h"
 #include "conker/anim.h"
@@ -24,7 +28,6 @@ static f32 gTransformOffsetZ;
 #include "conker/texture.h"
 #include "conker/view.h"
 #include "conker/zone.h"
-#include "version.h"
 
 /* This file's .data: nine palettes of four RGB colours (math_pickPaletteColour). */
 static u8 gColourPalettes[9 * 12] = {
@@ -439,6 +442,7 @@ s32 math_getTextureFrameId(TextureDesc *desc, s32 texture, s32 frame, u8 mode) {
  * Transforms `offset` by mtx into out (just mtx's translation when offset is NULL or zero).
  * gTransformOffsetStep records the progress through the function (a debug breadcrumb).
  */
+#if VERSION >= VERSION_US
 void math_transformOffset(const Vec3f *offset, Vec3f *out, void *mtx) {
     gTransformOffsetStep = 1;
     if ((offset != NULL) && ((offset->x != 0.0f) || (offset->y != 0.0f) || (offset->z != 0.0f))) {
@@ -467,6 +471,22 @@ void math_transformOffset(const Vec3f *offset, Vec3f *out, void *mtx) {
     }
     gTransformOffsetStep = 0;
 }
+#else
+void math_transformOffset(const Vec3f *offset, Vec3f *out, void *mtx) {
+    if ((offset != NULL) && ((offset->x != 0.0f) || (offset->y != 0.0f) || (offset->z != 0.0f))) {
+        if (gBoneMatricesFlushed) {
+            MtxF mf;
+
+            guMtxL2F(mf, mtx);
+            math_transformPoint(mf, offset->x, offset->y, offset->z, &out->x, &out->y, &out->z);
+        } else {
+            math_transformPoint(mtx, offset->x, offset->y, offset->z, &out->x, &out->y, &out->z);
+        }
+    } else {
+        math_getBoneTranslation(mtx, 0, out);
+    }
+}
+#endif
 
 /* Picks a random (x, z) in the region's footprint, with the region's top and bottom heights. */
 void math_randomZoneFootprintPoint(TriggerZone *region, f32 *x, f32 *z, f32 *top, f32 *bottom) {
