@@ -102,6 +102,3 @@ D_A4800018 = 0xA4800018;
    offset (an element or a field: IDO folds the offset into %hi/%lo, so splat names the address). Each one is
    written from its symbol, as the US C writes it, so that it moves with the symbol (tools/shifttest/shift_test.sh
    --version eu). Delete an object's lines when it leaves the list. */
-/* game/Cutscene/SeqEvents/seqevents */
-D_eu_8008CDF0 = gEffectAnimTextures + 1 * 4;         /* gEffectAnimTextures[1] */
-D_eu_800E1024 = gSettings + 20;                      /* gSettings[20] */

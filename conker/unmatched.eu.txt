@@ -2,4 +2,3 @@
 # tools/unmatched.py turns their entries in conker.eu.yaml into asm, data, rodata and bss.
 # Remove a line when the shared source builds that object byte-identically for this version too.
 # The list only shrinks: CONTRIBUTING.md, "Versions".
-game/Cutscene/SeqEvents/seqevents
