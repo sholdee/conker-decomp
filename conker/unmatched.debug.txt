@@ -231,7 +231,6 @@ libultra/audio/n_sndplayer:_n_handleEvent
 debugger/Debugger/CrashScreen/crashscreen:.data
 debugger/Debugger/DebuggerCont/debuggercont:.data
 game/Actor/ActorActions/actoractions:.data
-game/Actor/ActorBody/actorbody:.data
 game/Actor/ActorMotion/actormotion:.data
 game/Actor/Movement/movement:.data
 game/Actor/ObjectSize/objectsize:.data
