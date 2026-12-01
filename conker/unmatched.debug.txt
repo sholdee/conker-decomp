@@ -525,7 +525,6 @@ game/Effects/ZonePairEmitter/zonepairemitter:.data
 game/Env/Sky/sky:.data
 game/Env/VtxColourSetup/vtxcoloursetup:.data
 game/Event/TimedEvent/timedevent:.data
-game/Face/Expression/expression:.data
 game/Flare/Glow/glow:.data
 game/Flare/LensFlare/lensflare:.data
 game/Game/LevelChange/levelchange:.data
@@ -533,7 +532,6 @@ game/Game/LevelInit/levelinit:.data
 game/Game/MainLoop/mainloop:.data
 game/Gfx/CullDl/culldl:.data
 game/Gfx/CullLevelDl/cullleveldl:.data
-game/Gfx/WorldObject/worldobject:.data
 game/Hud/HudOverlay/hudoverlay:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
 game/Level/LevelHookUBend/levelhookubend:.data
@@ -617,7 +615,6 @@ game/Rope/RopeTie/ropetie:.data
 game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
 game/Save/SaveData/savedata:.data
-game/Screen/Tint/tint:.data
 game/Screen/ViewEffects/vieweffects:.data
 game/Script/ActorCmd/actorcmd:.data
 game/Script/CameraCmd/cameracmd:.data
@@ -634,7 +631,6 @@ game/Script/ZoneCmd/zonecmd:.data
 game/Shadow/BlobShadow/blobshadow:.data
 game/Shadow/RealTimeShadow/realtimeshadow:.data
 game/Sprite/LevelSprites/levelsprites:.data
-game/Sprite/ScreenSprite/screensprite:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/ModelSlots/modelslots:.data
