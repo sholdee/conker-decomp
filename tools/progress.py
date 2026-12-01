@@ -50,8 +50,7 @@ ASSET_DATA = {
         0x243AC0: "resource manifest lists and names",
     },
 }
-# Gaps that are padding, not data (reviewed): ROM start for .data/.rodata, address for .bss. EU's .bss gap
-# after the schedinit unit (0x8003BF88, 0x48 bytes) is not padding: schedinit's EU code uses two words of it.
+# Gaps that are padding, not data (reviewed): ROM start for .data/.rodata, address for .bss.
 PADDING_DATA = {
     "us": {
         0x24CAC8: "unit padding at the end of the actoremitter unit's .rodata",
@@ -61,6 +60,7 @@ PADDING_DATA = {
     "eu": {
         0x24D668: "unit padding at the end of the actoremitter unit's .rodata",
         0x25ADB0: "ROM fill between the debugger code and the 8-aligned spawn tables",
+        0x8003BFC8: "unit padding in the .bss of the scheduler unit",
     },
 }
 COLOURS = {"c": "#3fb950", "hasm": "#388bfd"}
