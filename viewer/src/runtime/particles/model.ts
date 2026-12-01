@@ -8,10 +8,11 @@
 //      gModelParticleMatrixFuncs)
 // src: src/game/Math/MathUtil/mathutil.c (math_mtxRotScaleXZ, math_mtxRotScaleAxes)
 // src: src/game/Particle/BurstConfigs/burstconfigs.c (particle_spawnDebrisBurst, particle_spawnGrowFade, particle_updateGrowFade)
-// src: src/game/Cutscene/EventEffects/eventeffects.c:cutscene_spawnDebrisBurst
+// src: src/game/Cutscene/EventEffects/eventeffects.c (cutscene_spawnDebrisBurst, cutscene_spawnTrackEffect,
+//      cutscene_updateTrackEffect)
 // src: src/game/Particle/Droplets/droplets.c (gModelParticleUpdate2Funcs 2, 3, 4: droplets.ts)
 
-import type { ModelParticle, Vec3 } from './objects.ts';
+import type { ModelParticle, TrackStateView, Vec3 } from './objects.ts';
 import { newFloorHit, probeFloor } from './collision.ts';
 import { destroyDebris, dropDebrisTrail, onDebrisFloorHit } from './blooddebris.ts';
 import { dropletUpdate2 } from './droplets.ts';
@@ -50,7 +51,7 @@ export const MODEL = {
 
 /** gModelParticleUpdateFuncs, gModelParticleUpdate2Funcs, gModelParticleFloorFuncs, gModelParticleDestroyFuncs and
  *  gModelParticleMatrixFuncs indices that the playback ports. */
-export const MODEL_UPDATE = { PHYSICS: 1, BALLISTIC: 8, GROW_FADE: 15 } as const;
+export const MODEL_UPDATE = { PHYSICS: 1, BALLISTIC: 8, GROW_FADE: 15, TRACK: 0x15 } as const;
 export const MODEL_UPDATE2 = { SPLASH: 2, DIE_BELOW_FLOOR: 3, FADE_IN: 4, DROP_DEBRIS_TRAIL: 5 } as const;
 export const MODEL_FLOOR = { DEBRIS: 4 } as const;
 export const MODEL_DESTROY = { DEBRIS: 1 } as const;
@@ -160,6 +161,7 @@ export function updateModelParticle(w: ParticleWorld, p: ModelParticle): boolean
     if (p.updateFn === MODEL_UPDATE.PHYSICS) dead = !movePhysics(w, p);
     else if (p.updateFn === MODEL_UPDATE.BALLISTIC) dead = !moveBallistic(w, p);
     else if (p.updateFn === MODEL_UPDATE.GROW_FADE) dead = !updateGrowFade(w, p);
+    else if (p.updateFn === MODEL_UPDATE.TRACK) dead = !updateTrackEffect(w, p);
     else w.notPorted(`gModelParticleUpdateFuncs[${p.updateFn}]`);
   }
   if (p.update2Fn !== 0 && !dead) dead = !modelUpdate2(w, p);
@@ -376,5 +378,33 @@ export function updateGrowFade(w: ParticleWorld, p: ModelParticle): boolean {
   g.elapsed = f(g.elapsed + w.delta);
   if (g.duration < g.elapsed) return false;
   for (let i = 0; i < 3; i++) p.rot[i] = f(p.rot[i] + f(p.rotVel[i] * w.delta));
+  return true;
+}
+
+/** The track-copied fields of a track effect: sizes unk18 * 0.1 and unk1C * 0.1, the angles, the position. */
+function trackFields(s: TrackStateView): Pick<ModelParticle, 'sizeXZ' | 'sizeY' | 'rot' | 'pos'> {
+  return { sizeXZ: f(s.unk18 * f(0.1)), sizeY: f(s.unk1C * f(0.1)), rot: [f(s.pitch), f(s.yaw), f(s.roll)], pos: [f(s.x), f(s.y), f(s.z)] };
+}
+
+/**
+ * cutscene_spawnTrackEffect (command 0x65 sub-command 13): particle model `id` (unk6, 0 from 0xE9 on) placed by cutscene
+ * track `track` (`state`: gSeqTrackStates now), lit (flags 0x980) with three point lights, for `duration` ticks; its
+ * update (0x15, cutscene_updateTrackEffect) copies the track's state every frame. Uniform matrix (2).
+ */
+export function cutsceneTrackEffect(w: ParticleWorld, track: number, state: TrackStateView, id: number, duration: number, owner: number, list: number): ModelParticle | null {
+  const spawn: ModelSpawn = {
+    radius: 1, elasticity: 1, ...trackFields(state), scale: [1, 1, 1], vel: [0, 0, 0], rotVel: [0, 0, 0], gravity: 0, flags: 0x980,
+    lifetime: s16(duration), model: id, variant: 0, alpha: 0xff, updateFn: MODEL_UPDATE.TRACK, update2Fn: 0, floorHitFn: 0, destroyFn: 0,
+    matrixFn: MODEL_MATRIX.UNIFORM, drawFn: -1, lightMode: 0, fadeStart: 1, fadeRate: 0xff,
+  };
+  const p = newModelParticle(w, spawn, 3, 0xff, owner, list);
+  if (p) p.track = track;
+  return p;
+}
+
+/** cutscene_updateTrackEffect (update function 0x15): the sizes, angles and position of the track's state now. */
+export function updateTrackEffect(w: ParticleWorld, p: ModelParticle): boolean {
+  const s = p.track !== undefined ? w.host.trackState?.(p.track) : undefined;
+  if (s) Object.assign(p, trackFields(s));
   return true;
 }

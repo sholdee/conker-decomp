@@ -332,6 +332,8 @@ export interface ModelParticle extends ObjectHeader {
   debris?: DebrisData;
   /** FloorParticle.floorY after the particle (the droplets of particle_spawnModelDroplets). */
   floorY?: number;
+  /** TrackPhysicsParticle.track (cutscene_spawnTrackEffect): the cutscene track whose state it copies. */
+  track?: number;
 }
 
 /** DebrisData (include/conker/blood.h): a blood_spawnDebris piece's landing and its blood trail. */
@@ -715,6 +717,20 @@ export interface ParticleHost {
   hiddenBones?(id: number): number;
   /** The current value of a followed point (PointRef); undefined when it is gone or the host does not know it. */
   point?(ref: PointRef): Vec3 | undefined;
+  /** gSeqTrackStates[scene][track] now (cutscene_evalTracks); undefined when the host has no cutscene. */
+  trackState?(track: number): TrackStateView | undefined;
+}
+
+/** The SeqTrackState fields the effects read: the position, the angles (degrees) and the two scales unk18 and unk1C. */
+export interface TrackStateView {
+  x: number;
+  y: number;
+  z: number;
+  pitch: number;
+  yaw: number;
+  roll: number;
+  unk18: number;
+  unk1C: number;
 }
 
 /** A spawn call of a function the playback does not port yet: counted so that the view can say so. */
