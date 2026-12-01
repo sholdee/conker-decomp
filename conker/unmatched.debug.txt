@@ -87,7 +87,6 @@ game/Particle/SmallDebris/smalldebris
 game/Particle/StyleParticle/styleparticle
 game/Player/HudBlockInit/hudblockinit
 game/Prop/Pickup/pickup
-game/Script/TaskCmd/taskcmd
 game/Swarm/SwarmReset/swarmreset
 game/Text/TextInit/textinit
 game/Texture/TextureUse/textureuse
@@ -302,7 +301,6 @@ game/Camera/camera_camera:camera_emptyUpdateHook
 game/Camera/camera_camera:camera_endUpdate
 game/Camera/camera_camera:camera_filterButtons
 game/Camera/camera_camera:camera_forceZoneRTrigger
-game/Camera/camera_camera:camera_getAimEye
 game/Camera/camera_camera:camera_getTargetHeight
 game/Camera/camera_camera:camera_leaveFirstPersonAim
 game/Camera/camera_camera:camera_loadDistancePreset
@@ -313,7 +311,6 @@ game/Camera/camera_camera:camera_update
 game/Camera/camera_camera:camera_updateAimTrigger
 game/Camera/camera_camera:camera_updateDeepWater
 game/Camera/camera_camera:camera_updateFirstPersonAim
-game/Camera/camera_camera:camera_updateFixed
 game/Camera/camera_camera:camera_updateFocus
 game/Camera/camera_camera:camera_updateFollow
 game/Camera/camera_camera:camera_updatePitch
@@ -374,7 +371,6 @@ game/Cutscene/Sequence/sequence:cutscene_setPlayed
 game/Cutscene/Sequence/sequence:cutscene_skip
 game/Cutscene/Sequence/sequence:cutscene_spawnTrackActor
 game/Cutscene/Sequence/sequence:cutscene_start
-game/Cutscene/Sequence/sequence:cutscene_updateSkip
 game/Cutscene/Sequence/sequence:func_debug_150236E4
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Debug/DlCheck/dlcheck:debug_walkCheckDl
@@ -946,7 +942,6 @@ game/Player/SpawnPoint/spawnpoint:player_getBaseCharacterType
 game/Player/SpawnPoint/spawnpoint:player_moveToSpawn
 game/Player/StatsInit/statsinit:player_initMatch
 game/Prop/DoorsLifts/doorslifts:prop_grabAndSwingCharacter
-game/Prop/DoorsLifts/doorslifts:prop_lowerAndRaise
 game/Prop/LinkedSpinners/linkedspinners:func_150C7870
 game/Prop/LinkedSpinners/linkedspinners:func_150C7D7C
 game/Prop/MoverSwing/moverswing:prop_segmentHitsCylinders
@@ -956,7 +951,6 @@ game/Prop/MoverSwing/moverswing:prop_springTiltByPlayerDistance
 game/Prop/Pendulum/pendulum:func_150C5280
 game/Prop/Pendulum/pendulum:func_150C52CC
 game/Prop/Pendulum/pendulum:func_150C5310
-game/Prop/PropMover/propmover:prop_stepToTargetWithSounds
 game/Prop/PropUpdates/propupdates:prop_pulseUntilTouched
 game/Prop/PropUpdates/propupdates:prop_raiseWhileTriggered
 game/Prop/PropUpdates/propupdates:prop_replaceNextWhenTriggered
@@ -1038,6 +1032,7 @@ game/Script/ObjScript/objscript:script_setFacing
 game/Script/ObjScript/objscript:script_targetUniqueId
 game/Script/ObjScript/objscript:script_testProperty
 game/Script/ObjectCmd/objectcmd:script_worldObjectCommand
+game/Script/TaskCmd/taskcmd:script_taskCommand
 game/Script/TaskSet/taskset:func_1509C414
 game/Script/TaskSet/taskset:script_autoSave
 game/Script/TaskSet/taskset:script_canAutoSave
@@ -1045,7 +1040,6 @@ game/Script/TaskSet/taskset:script_reallocTaskDoneBits
 game/Script/TaskSet/taskset:script_runTasks
 game/Script/TaskSet/taskset:script_updateDiveLock
 game/Script/TaskTable/tasktable:func_debug_1509C2DC
-game/Script/TaskTable/tasktable:script_areResourceDepsLoaded
 game/Script/TaskTable/tasktable:script_countTasks
 game/Script/TaskTable/tasktable:script_findTaskIndex
 game/Script/TaskTable/tasktable:script_markRelatedTasksDone
@@ -1143,7 +1137,6 @@ game/Zone/ZoneBounds/zonebounds:zone_resetTaskProgress
 game/Zone/ZoneBounds/zonebounds:zone_resetTaskWorkingSet
 game/Zone/ZoneState/zonestate:zone_addCheckOffset
 game/Zone/ZoneState/zonestate:zone_applyWarps
-game/Zone/ZoneState/zonestate:zone_isInNeutralZone
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/AudioMgr/audiomgr:audio_bankFetchNew
 init/Audio/AudioMgr/audiomgr:audio_bankRelease
@@ -1497,6 +1490,7 @@ game/Script/MiscCmd/misccmd:.data
 game/Script/MusicCmd/musiccmd:.data
 game/Script/ObjScript/objscript:.data
 game/Script/ObjectCmd/objectcmd:.data
+game/Script/TaskCmd/taskcmd:.data
 game/Script/TaskSet/taskset:.data
 game/Script/TaskTable/tasktable:.data
 game/Script/ZoneCmd/zonecmd:.data

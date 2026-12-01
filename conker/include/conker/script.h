@@ -930,28 +930,33 @@ enum TaskCmd {
     TASK_CMD_SET_AUTOSAVE_DISABLED = 23 // gAutoSaveDisabled = a[0] != 0
 };
 
-/* The opcodes of the script queries of class 5 (script_taskQuery). Query 37 (an unnamed bit of gMatchFlags) stays a
- * number. Character value 10 (query 29) is a partner: save_addPartnerPlayers is its only writer. */
+/* The opcodes of the script queries of class 5 (script_taskQuery); the numbers in the comments are US's (debug's are 1
+ * lower). Query 37 (an unnamed bit of gMatchFlags) is named by its US number. Character value 10 (query 29) is a partner: save_addPartnerPlayers is its only writer. */
 enum TaskQuery {
+#if VERSION >= VERSION_US
     TASK_QUERY_IS_DONE = 26,               // the done bit of task id
-    TASK_QUERY_LOAD_SECTION = 27,          // LoadSection of the loaded task (not checked)
-    TASK_QUERY_LEVEL = 28,                 // level
-    TASK_QUERY_REMAINING_PLAYER_MASK = 29, // a bit per player j < gPlayerCount whose gDefaultCharacters[j] is not 10 (a partner), less gEliminatedPlayers
-    TASK_QUERY_PLAYER_TEAM = 30,           // save_getTeam(a[0])
-    TASK_QUERY_PREV_LEVEL = 31,            // gPrevLevel
-    TASK_QUERY_CHECKPOINT_LEVEL = 32,      // gCheckpointLevel
-    TASK_QUERY_CHECKPOINT_SPAWN = 33,      // gCheckpointSpawn
-    TASK_QUERY_WEIGHTED_RANDOM = 34,       // a random index below a[0], weighted by a[1..a[0]]
-    TASK_QUERY_HUMAN_COUNT = 35,           // gHumanCount
-    TASK_QUERY_TEAM_SIZE = 36,             // gTeamSize
-    TASK_QUERY_PLAYER_COUNT = 38,          // gPlayerCount
-    TASK_QUERY_BUTTONS_PRESSED = 39,       // gMenuButtonsPressed[a[0]]
-    TASK_QUERY_BUTTONS_HELD = 40,          // gMenuPads[a[0]].button
-    TASK_QUERY_IS_DEMO_PLAYBACK = 41,      // gFrontEndState == 2 (the demo plays: os_playDemoInput)
-    TASK_QUERY_CODE_FLAGS = 42,            // a[0] & D_800E9D00 (command 14)
-    TASK_QUERY_RUNS_IN_ALL_SECTIONS = 43,  // the loaded task lacks SUSPEND_BETWEEN_SECTIONS; 0 when not loaded
-    TASK_QUERY_IS_FADED_OUT = 44,          // screen_isViewFadedOut(view a[0] with 3 words, else 0)
-    TASK_QUERY_STARTED_FROM_LIST = 45      // gStartedFromListSelection
+#else
+    TASK_QUERY_IS_DONE = 25,               // debug: every query is 1 lower
+#endif
+    TASK_QUERY_LOAD_SECTION,               // 27: LoadSection of the loaded task (not checked)
+    TASK_QUERY_LEVEL,                      // 28: level
+    TASK_QUERY_REMAINING_PLAYER_MASK,      // 29: a bit per player j < gPlayerCount whose gDefaultCharacters[j] is not 10 (a partner), less gEliminatedPlayers
+    TASK_QUERY_PLAYER_TEAM,                // 30: save_getTeam(a[0])
+    TASK_QUERY_PREV_LEVEL,                 // 31: gPrevLevel
+    TASK_QUERY_CHECKPOINT_LEVEL,           // 32: gCheckpointLevel
+    TASK_QUERY_CHECKPOINT_SPAWN,           // 33: gCheckpointSpawn
+    TASK_QUERY_WEIGHTED_RANDOM,            // 34: a random index below a[0], weighted by a[1..a[0]]
+    TASK_QUERY_HUMAN_COUNT,                // 35: gHumanCount
+    TASK_QUERY_TEAM_SIZE,                  // 36: gTeamSize
+    TASK_QUERY_37,                         // 37: a bit of gMatchFlags
+    TASK_QUERY_PLAYER_COUNT,               // 38: gPlayerCount
+    TASK_QUERY_BUTTONS_PRESSED,            // 39: gMenuButtonsPressed[a[0]]
+    TASK_QUERY_BUTTONS_HELD,               // 40: gMenuPads[a[0]].button
+    TASK_QUERY_IS_DEMO_PLAYBACK,           // 41: gFrontEndState == 2 (the demo plays: os_playDemoInput)
+    TASK_QUERY_CODE_FLAGS,                 // 42: a[0] & D_800E9D00 (command 14)
+    TASK_QUERY_RUNS_IN_ALL_SECTIONS,       // 43: the loaded task lacks SUSPEND_BETWEEN_SECTIONS; 0 when not loaded
+    TASK_QUERY_IS_FADED_OUT,               // 44: screen_isViewFadedOut(view a[0] with 3 words, else 0)
+    TASK_QUERY_STARTED_FROM_LIST           // 45: gStartedFromListSelection
 };
 
 /* game/Script/TimerCmd/timercmd.c */

@@ -955,8 +955,13 @@ void camera_updateModeIndex(Camera *camera) {
 /* Mode 0x40000 (fixed camera): keeps eye and target, refreshes the angles. Returns 1 in that mode. */
 s32 camera_updateFixed(Camera *camera) {
     if (camera->Mode & 0x40000) {
+#if VERSION >= VERSION_US
         camera->AvailableModes &= ~0x4F;
         camera->AvailableModes |= 0x2680;
+#else
+        camera->AvailableModes &= ~0x5F;
+        camera->AvailableModes |= 0x26A0;
+#endif
         camera->APitchAngle = 0.0f;
         camera->YawAngle = 0.0f;
         camera->AddOnPitch = 0.0f;
@@ -1340,10 +1345,18 @@ void camera_getAimEye(Actor *obj, ActorCtl *ext, s32 zone, f32 *outX, f32 *outY,
             localPos.z = 0.0f;
         } else if (zone == 0x1B) {
             bone = 4;
+#if VERSION >= VERSION_US
             offsetY = 116.0f;
+#else
+            offsetY = 280.0f;
+#endif
             localPos.y = offsetY;
             localPos.x = 0.0f;
+#if VERSION >= VERSION_US
             localPos.z = 130.0f;
+#else
+            localPos.z = 250.0f;
+#endif
         } else {
             useObjectPos = 1;
         }

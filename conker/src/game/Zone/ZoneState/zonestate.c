@@ -929,9 +929,8 @@ s32 zone_isCameraBehindGate(s32 camIndex, s32 id) {
 
 /* Returns 1 if the point is inside an enabled ZONE_TYPE_NEUTRAL zone of the given subTypeData. */
 s32 zone_isInNeutralZone(s32 subtype, s16 x, s16 y, s16 z) {
-    u8 pad[4]; // matching: unused local of the original (frame layout)
-    Actor probe;
     s32 i;
+    Actor probe;
 
     probe.xpos = x;
     probe.old_xpos = x;

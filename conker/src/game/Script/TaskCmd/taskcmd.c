@@ -242,7 +242,7 @@ s32 script_taskQuery(s32 id, s32 opcode, ScriptCmd *cmd) {
         return gHumanCount;
     case TASK_QUERY_TEAM_SIZE:
         return gTeamSize;
-    case 37:
+    case TASK_QUERY_37:
         return gMatchFlags & 0x10;
     case TASK_QUERY_PLAYER_COUNT:
         return gPlayerCount;
