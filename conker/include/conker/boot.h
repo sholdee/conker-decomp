@@ -79,7 +79,7 @@ void func_debug_1501C534(s32 red, s32 green, s32 blue);
 void boot_initPaging(s32 pageCount);
 #if VERSION == VERSION_DEBUG
 void boot_allocPagePool(void); // debug: init/Boot/Paging/pagesetup_debug.s
-extern u8 D_debug_80098AF8; // debug: in this file's .bss; debugger_run widens its framebuffer to 456 pixels unless it is 1
+extern u8 D_debug_80098AF8; // debug: in init/Boot/Paging/pagesetup's .bss; debugger_run widens its framebuffer to 456 pixels unless it is 1
 /* debug_10009360 (debug only): writes back the data cache, as osWritebackDCacheAll does */
 void func_debug_10009360(void);
 #endif

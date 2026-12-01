@@ -160,7 +160,7 @@ void debug_walkCheckDl(void *dl, u32 end, Gfx *parent) {
                 isBad = debug_isBadTri1Cmd(gfx);
                 gDlCheckDrawn = 1;
                 break;
-#if VERSION < VERSION_US
+#if VERSION <= VERSION_DEBUG
             case G_TRI2:
                 break;
             case (s8)G_FILLRECT:
@@ -179,7 +179,7 @@ void debug_walkCheckDl(void *dl, u32 end, Gfx *parent) {
                 needsPipeSync = 1;
                 break;
             case (s8)G_SETOTHERMODE_L: case (s8)G_SETOTHERMODE_H:
-#if VERSION < VERSION_US
+#if VERSION <= VERSION_DEBUG
             case (s8)G_SETKEYR: case (s8)G_SETKEYGB:
 #endif
             case (s8)G_SETCONVERT:

@@ -208,7 +208,7 @@ void debugger_drawPrompt(void) {
 
 static char *gDebuggerMenuEntries[2] = { "REGISTERS", "STACK" };
 static s8 gDebuggerRegPage = 0; /* register page */
-#if VERSION < VERSION_US
+#if VERSION <= VERSION_DEBUG
 static s8 D_debug_1600AC70 = 0; /* the first TLB entry that debug's TLB page shows */
 #endif
 static s32 D_16003B2C = 0; /* not referenced */
@@ -404,7 +404,7 @@ s32 debugger_inputRegisters(void) {
         }
         return DEBUGGER_REDRAW | DEBUGGER_CLEAR;
     }
-#if VERSION < VERSION_US
+#if VERSION <= VERSION_DEBUG
     /* up and down scroll debug's TLB page */
     if (gDebuggerRegPage == 4) {
         if (gDebuggerButtonsPressed & U_JPAD) {
@@ -1219,14 +1219,14 @@ s32 debugger_run(OSThread *thread) {
         gFramebuffers[1] = (u16 *)0x80350000;
         return 0;
     }
-#if VERSION < VERSION_US
+#if VERSION <= VERSION_DEBUG
     if ((((u32)gDebugStatusCode >> 24) & 0xFF) == 0xC) {
         thread = &gMainThread;
     }
 #endif
     debugger_readTlb();
     tlb = gFaultTlbEntry;
-#if VERSION < VERSION_US
+#if VERSION <= VERSION_DEBUG
     gTlbEntryLo0[15] = tlb[0];
     gTlbEntryLo1[15] = tlb[1];
     gTlbEntryHi[15] = tlb[2];
@@ -1265,7 +1265,7 @@ s32 debugger_run(OSThread *thread) {
         gDebuggerFbIndex = 1;
 #endif
     }
-#if VERSION < VERSION_US
+#if VERSION <= VERSION_DEBUG
     if (D_debug_80098AF8 != 1) {
         gDebuggerFbWidth = 456;
     }
@@ -1287,7 +1287,7 @@ s32 debugger_run(OSThread *thread) {
         if (draw != NULL) {
             draw();
         }
-#if VERSION < VERSION_US
+#if VERSION <= VERSION_DEBUG
         func_debug_10009360();
 #else
         osWritebackDCacheAll();
@@ -1320,7 +1320,7 @@ s32 debugger_run(OSThread *thread) {
             if (input != NULL) {
                 result = input();
             }
-#if VERSION < VERSION_US
+#if VERSION <= VERSION_DEBUG
             /* L switches between the two framebuffer widths */
             if ((gDebuggerButtonsPressed & L_TRIG) && !first) {
                 if (gDebuggerFbWidth == 292) {
