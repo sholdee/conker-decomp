@@ -159,7 +159,7 @@ void screen_tintMessage(struct ScreenTint *effect, void *arg1, u8 arg2) {
 
 /* Forwards a message to the effect objects of kind 90 (effect_sendEventToTypes). */
 void screen_sendTintMessage(s32 arg0, u8 arg1) {
-    const s32 ids[1] = { 90 };
+    const s32 ids[1] = { OBJ_TYPE_5A };
 
     effect_sendEventToTypes(ids, 1, arg0, arg1);
 }

@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/camera.h"
 #include "conker/game.h"
 #include "conker/math.h"
@@ -22,6 +23,7 @@ void camera_easeYawBehind(Camera *camera, f32 yawOffset) {
         active = (camera->PadPtr->button & 0x10) != 0;
     }
     if (!active && (gIsMultiplayer || camera->CharContext == 9 || camera->CharContext == 59) && camera->mv->unk1B3) {
+#if VERSION >= VERSION_US
         if (gIsMultiplayer) {
             camera->targetSpeed = 5.0f;
             camera->targetLimit = 8.0f;
@@ -31,6 +33,9 @@ void camera_easeYawBehind(Camera *camera, f32 yawOffset) {
         } else {
             math_springAngleTo(&camera->CameraAngle, camera->CharPtr->theta - 180.0f, &camera->AutoBehindAngleVel, 5.0f, 8.0f, camera->SpringTime);
         }
+#else
+        math_springAngleTo(&camera->CameraAngle, camera->CharPtr->theta - 180.0f, &camera->AutoBehindAngleVel, 9.0f, 10.0f, camera->SpringTime);
+#endif
         camera->CameraAngleRad = camera->CameraAngle * (3.1415927f / 180.0f);
     } else if (!camera->unk698) {
         angle = ((camera->CharPtr->theta + camera->CharPtr->mod_angle * (360.0f / 65536)) - 180.0f) - yawOffset;
@@ -54,7 +59,11 @@ void camera_easeYawBehind(Camera *camera, f32 yawOffset) {
             }
             camera->AutoBehindAngleVel = 0.0f;
         } else {
+#if VERSION >= VERSION_US
             if (active || camera->blocked) {
+#else
+            if (active) {
+#endif
                 speed = 4.0f;
                 limit = 6.0f;
             } else {

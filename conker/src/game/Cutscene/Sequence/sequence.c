@@ -134,6 +134,7 @@ struct SeqQueueEntry *gSeqEventQueue; // dispatch queue, gSeqEventQueueSize entr
 #include <math.h>
 #include "conker/actor.h"
 #include "conker/anim.h"
+#include "conker/boot.h"
 #include "conker/camera.h"
 #include "conker/collision.h"
 #include "conker/cont.h"
@@ -344,9 +345,13 @@ SeqFileEntry *cutscene_loadFile(s32 map, s32 cutscene, s32 scene) {
 
 /* Flag cutscene `cutscene` of map `map` as played (unless gCutsceneIgnorePlayed is set). */
 void cutscene_setPlayed(s32 map, s32 cutscene) {
+#if VERSION >= VERSION_US
     if (!gCutsceneIgnorePlayed) {
         gPlayedCutscenes[map] |= (1LL << cutscene);
     }
+#else
+    gPlayedCutscenes[map] |= (1LL << cutscene);
+#endif
 }
 
 /* Whether cutscene `cutscene` of map `map` has been played; always true while gCutsceneIgnorePlayed is set. */
@@ -607,6 +612,7 @@ void cutscene_skip(s32 scene) {
     }
     chained = gCutsceneChained;
     cutscene_jumpToEnd(scene);
+#if VERSION >= VERSION_US
     if (chained != 0) {
         if (gPendingCutscene == 0) {
             do {
@@ -616,6 +622,14 @@ void cutscene_skip(s32 scene) {
             } while ((chained != 0) && (gPendingCutscene == 0));
         }
     }
+#else
+    if (chained != 0) {
+        do {
+            chained = gCutsceneChained;
+            cutscene_jumpToEnd(scene);
+        } while (chained != 0);
+    }
+#endif
     if (gCutsceneChangesLevel == 0 && gCutsceneFadeToColor != 1 && gCutsceneNoSkipFadeIn == 0) {
 #if VERSION == VERSION_EU
         screen_startViewFade(0, 0, 0, 25, 0, 0); /* 5/6 of US, presumably for PAL's 50 Hz */
@@ -629,7 +643,9 @@ void cutscene_skip(s32 scene) {
         }
     }
     gCutsceneAnchorSet = 0;
+#if VERSION >= VERSION_US
     func_1000E17C();
+#endif
     gCameraSnapTimers[0] = 4;
     gCutsceneSkipped = 1;
 }
@@ -640,11 +656,20 @@ s32 cutscene_canSkip(s32 scene) {
     s32 map;
     s32 skipRequest;
 
+#if VERSION == VERSION_DEBUG
+    /* debug: with code flag 0x40000 the skip button skips any cutscene that allows skipping */
+    if ((D_800E9D00 & 0x40000) && (gButtonsPressed[0] & 0x20) && gCutsceneNoSkip == 0) {
+        return 1;
+    }
+#endif
     map = level;
+#if VERSION >= VERSION_US
     // matching: holding the address as an integer keeps IDO from folding it into the loads
     skipRequest = (s32)D_8008FD84;
+#endif
 
     if (map == LEVEL_FRONTEND) {
+#if VERSION >= VERSION_US
         // matching: the goto orders the gCutsceneIds[0] address load after the branch
         if (*(s8 *)skipRequest == 0) {
             goto noRequest;
@@ -655,6 +680,12 @@ s32 cutscene_canSkip(s32 scene) {
         if (gCutsceneIds[0] != 5) {
             return 0;
         }
+#else
+        if (D_8008FD84[0] != 0) {
+            return 1;
+        }
+        return 0;
+#endif
     }
 
     if (map == LEVEL_WFRONTEND_TABLE) {
@@ -2203,9 +2234,11 @@ s32 cutscene_isActorBound(Actor *obj) {
     if (obj->type == ACTOR_TYPE_NONE) {
         return 0;
     }
+#if VERSION >= VERSION_US
     if (gSeqPathKeyCounts[scene] == NULL) {
         return 0;
     }
+#endif
     if (obj->drawtype == 4) {
         scene = 1;
     }
@@ -2435,6 +2468,7 @@ void cutscene_releaseSubtitle(SeqSubtitle *sub, s32 force) {
     SeqSubtitle *entry;
 
     entry = sub;
+#if VERSION >= VERSION_US
     if (force != 0) {
         text_removeBox(entry->handle);
         entry->handle = 0;
@@ -2443,6 +2477,13 @@ void cutscene_releaseSubtitle(SeqSubtitle *sub, s32 force) {
     } else {
         entry->handle = 0;
     }
+#else
+    if (force != 0) {
+        text_removeBox(entry->handle);
+    } else {
+        text_closeBoxSkipPages(entry->handle);
+    }
+#endif
     entry->active = 0;
 }
 

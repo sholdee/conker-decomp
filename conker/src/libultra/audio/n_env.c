@@ -2,6 +2,7 @@
 #include <ultra64.h>
 #include "structs.h"
 #include "conker/audio.h"
+#include "version.h"
 
 /* Round a sample count up to a whole number of FIXED_SAMPLE frames. */
 #define ROUND_UP_FRAME(n) ((((n) + FIXED_SAMPLE - 1) / FIXED_SAMPLE) * FIXED_SAMPLE)
@@ -264,9 +265,11 @@ static Acmd *_pullSubFrame(N_PVoice *filter, s16 *outp, s16 *inp, s32 sampleOffs
     Acmd *ptr = p;
     N_PVoice *e = filter;
 
+#if VERSION >= VERSION_US
     if (e->dc_table != NULL) {
         ((WaveTable *)e->dc_table)->inUse = 1;
     }
+#endif
 
     if ((e->em_motion != AL_PLAYING) || (sampleOffset == 0)) {
         return ptr;

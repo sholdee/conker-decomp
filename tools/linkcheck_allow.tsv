@@ -170,16 +170,14 @@ build/debug/asm/debug/data/game/Effects/ModelEffect/modeleffect.data.s.o	.data	0
 build/debug/asm/debug/data/game/Effects/TimedEffect/timedeffect.data.s.o	.data	0x14	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x8	0x10003004	byte table or packed constant
 build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x58	0x1000150B	byte table or packed constant
-build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x7D4	0x80014000	byte table or packed constant
-build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x7DC	0x8000C001	byte table or packed constant
+build/debug/asm/debug/data/game_22B560.rodata.s.o	.rodata	0x4	0x80014000	byte table or packed constant
+build/debug/asm/debug/data/game_22B560.rodata.s.o	.rodata	0xC	0x8000C001	byte table or packed constant
 build/debug/asm/debug/data/game/Model/ModelLoad/modelload.rodata.s.o	.rodata	0x14	0x15181E00	byte table or packed constant
 build/debug/asm/debug/data/game/Particle/QuadParticle/quadparticle.data.s.o	.data	0x25C	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x198	0x80009883	byte table or packed constant
 build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x210	0x15161718	byte table or packed constant
 build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x39C	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x124C	0x16000020	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/asm/debug/data/game/Sprite/ScreenSprite/screensprite.data.s.o	.data	0x1C	0x80008000	render flag constant
-build/debug/asm/debug/data/game/Sprite/TexQuad/texquad.data.s.o	.data	0xC	0x80008000	render flag constant
 build/debug/asm/debug/data/init/Boot/Inflate/inflateblock.rodata.s.o	.rodata	0x90	0x10011801	byte table or packed constant
 build/debug/asm/debug/header.s.o	.data	0x8	0x80001000	ROM header: the boot entry point (init is always at ROM 0x1000)
 build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x20C	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
@@ -210,3 +208,5 @@ build/debug/src/game/Particle/DripData/dripdata.c.o	.rodata	0x58C	0x16000000	byt
 build/debug/src/game/Camera/LevelHookDogFishNurseryPart1/levelhookdogfishnurserypart1.c.o	.text	0x14	0x80004000	flag constant built with lui/ori, not a pointer
 build/debug/src/debugger/Debugger/CrashScreen/crashscreen.c.o	.text	0xE40	0x80001000	the debugger stack dump: base of the address range it shows (KSEG0 0x80001000), not a pointer
 build/debug/src/debugger/Debugger/CrashScreen/crashscreen.c.o	.text	0xEB8	0x16010001	the debugger stack dump: bound of the range 0x16000000-0x16010000 it accepts, not a pointer
+build/debug/src/game/Sprite/ScreenSprite/screensprite.c.o	.data	0x1C	0x80008000	render flag constant
+build/debug/src/game/Sprite/TexQuad/texquad.c.o	.data	0xC	0x80008000	render flag constant

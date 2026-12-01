@@ -1,5 +1,7 @@
 #include <ultra64.h>
+#include "version.h"
 
+#include "conker/camera.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/level.h"
@@ -23,5 +25,9 @@ void level_setupFrontEnd(void) {
     level_queueObjectDropFrontEnd(1901, 338, -2753, -367);
     light_setGroupDisabled(1, 0);
     light_setGroupDisabled(2, 1);
+#if VERSION >= VERSION_US
     sound_addDynamicSound(77, 765, 55, -89, 12000, 600, 300, sound_stopWhenSilentCallback, 0, 0, 8, 0);
+#else
+    D_debug_800612C0 = NULL;
+#endif
 }

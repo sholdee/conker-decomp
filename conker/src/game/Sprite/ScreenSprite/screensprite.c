@@ -50,10 +50,10 @@ void (*gScreenSpriteMsgHandlers[11])(ScreenSprite *, s32, u8) = {
 };
 
 /* The two sprite lists sprite_overlapsScreenSprite searches. */
-static const SpriteListIds gScreenSpriteLists = { 93, 87 };
+static const SpriteListIds gScreenSpriteLists = { OBJ_TYPE_5D, OBJ_TYPE_57 };
 
 /* The same two lists, for sprite_sendEventToScreenSprites. */
-static const IdList2 gScreenSpriteEventTypes = { 93, 87 };
+static const IdList2 gScreenSpriteEventTypes = { OBJ_TYPE_5D, OBJ_TYPE_57 };
 
 /* Per-frame update of a sprite: runs its timer, its update callback and its fade-out; frees it when done. */
 void sprite_updateScreenSprite(ScreenSprite *sprite) {

@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "structs.h"
 
 /* This file's .bss, in address order, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
@@ -337,10 +338,18 @@ void view_projectPoint(s16 view, f32 x, f32 y, f32 z, f32 *screenX, f32 *screenY
     f32 projZ;
     f32 invW;
 
+#if VERSION >= VERSION_US
     math_transformPointW(gViewProjMatrices[view], x, y, z, &projX, &projY, &projZ, &invW);
     invW = 1.0f / invW;
     *screenX = RENDER_VIEWS[view].centerX + (RENDER_VIEWS[view].halfWidth + 5.0f) * projX * invW;
     *screenY = RENDER_VIEWS[view].centerY - (RENDER_VIEWS[view].halfHeight + 5.0f) * projY * invW;
+#else
+    math_transformPoint(gViewProjMatrices[view], x, y, z, &projX, &projY, &projZ);
+    invW = 1.0f / (x * gViewProjMatrices[view][0][3] + y * gViewProjMatrices[view][1][3] +
+                   z * gViewProjMatrices[view][2][3] + gViewProjMatrices[view][3][3]);
+    *screenX = RENDER_VIEWS[view].centerX + RENDER_VIEWS[view].halfWidth * projX * invW;
+    *screenY = RENDER_VIEWS[view].centerY - RENDER_VIEWS[view].halfHeight * projY * invW;
+#endif
     *depth = (projZ * invW * RENDER_VIEWS[view].viewports[gDrawBufferIndex].vp.vscale[2] +
               RENDER_VIEWS[view].viewports[gDrawBufferIndex].vp.vtrans[2]) * 32.0f;
 }

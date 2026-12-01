@@ -22,11 +22,13 @@ Vtx *D_800DBF90; // its source vertices
 s32 *gWorldObjectContacts; // per object: bit N set when actor movement_obj[N] touches it
 s32 gGroupedObjectCount; // grouped objects, kept at the end of db_Object_array
 
-/* The arguments of the last gfx_checkMapTriTables call. */
+#if VERSION >= VERSION_US
+/* The arguments of the last gfx_checkMapTriTables call (US only, as the function). */
 static s32 D_800DBF9C;
 static s32 D_800DBFA0;
 static s32 D_800DBFA4;
-static u8 D_800DBFA8[0x18]; /* not referenced */
+#endif
+static u8 D_800DBFA8[0x10]; /* not referenced; at most 0x10 bytes: debug's .bss (no D_800DBF9C..A4) ends 0x18 after gGroupedObjectCount */
 
 #include "conker/actor.h"
 #include "conker/boot.h"

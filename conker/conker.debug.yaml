@@ -224,7 +224,7 @@ segments:
       - [0x12FB0, c, game/Camera/LevelCamSetupPooCabin/levelcamsetuppoocabin]
       - [0x12FF0, c, game/Camera/LevelCamSetupWarboss/levelcamsetupwarboss]
       - [0x13000, c, game/Camera/LevelCamSetupArena/levelcamsetuparena]
-      - [0x13080, asm, debug_15005DD0]  # only DEBUG has this code
+      - [0x13080, c, game/Camera/LevelCamSetupVolcanoRace/levelcamsetupvolcanorace]
       - [0x130A0, c, game/Camera/LevelCamSetupTraining/levelcamsetuptraining]
       - [0x13110, c, game/Camera/LevelCamSetup19/levelcamsetup19]
       - [0x13150, c, game/Camera/LevelCamSetup20/levelcamsetup20]
@@ -494,7 +494,7 @@ segments:
       - [0xC6860, c, game/Particle/OwnerEmitter/owneremitter]
       - [0xC6CD0, c, game/Particle/ObjGroundEffects/objgroundeffects]
       - [0xC6F80, c, game/Effects/JointDecal/jointdecal]
-      - [0xC7A90, asm, debug_150BA7E0]  # only DEBUG has this code
+      - [0xC7A90, c, game/Camera/LevelHookBarnOutside/levelhookbarnoutside]
       - [0xC7AA0, c, game/Effects/ParticleBursts/particlebursts]
       - [0xC9A90, c, game/Effects/SegmentTrail/segmenttrail]
       - [0xC9EC0, c, game/Actor/Follower/follower]
@@ -502,7 +502,6 @@ segments:
       - [0xCA560, c, game/Effects/DebrisSplash/debrissplash]
       - [0xCAB90, c, game/Camera/LevelHookBullPaddock/levelhookbullpaddock]
       - [0xCACF0, c, game/Effects/BoneGroundFx/bonegroundfx]
-      - [0xCB1F0, asm, debug_150BDF40]  # only DEBUG has this code
       - [0xCB200, c, game/Prop/Scenery/scenery]
       - [0xCCBD0, c, game/Particle/PoolEmitter/poolemitter]
       - [0xCD470, c, game/Particle/FootDust/footdust]
@@ -624,7 +623,7 @@ segments:
       - [0x10A050, c, game/Effects/FlagLights/flaglights]
       - [0x10A310, c, game/Particle/RayBeam/raybeam]
       - [0x10C600, c, game/Effects/BoneBeamParticle/bonebeamparticle]
-      - [0x10D0E0, asm, debug_150FFE30]  # only DEBUG has this code
+      - [0x10D0E0, c, game/Camera/LevelHook15/levelhook15]
       - [0x10D120, c, game/Effects/DebrisThrow/debristhrow]
       - [0x10D270, c, game/Audio/ObjectSound/objectsound]
       - [0x10D8B0, c, game/Effects/ImpactSplash/impactsplash]
@@ -1239,7 +1238,9 @@ segments:
       - [0x230370, .rodata, game/Math/Logf/logf]
       - [0x230380, .rodata, game/Actor/Movement/movement]  # also holds: game/Actor/ActorMotion/actormotion, game/Actor/ActorActions/actoractions
       - [0x230CC0, .rodata, game/Actor/MovementHit/movementhit]
-      - [0x230CE0, .rodata, game/Event/TimedEvent/timedevent]  # also holds: game/Script/ObjScript/objscript, game_22B560
+      - [0x230CE0, .rodata, game/Event/TimedEvent/timedevent]
+      - [0x2313C0, .rodata, game/Script/ObjScript/objscript]
+      - [0x2314B0, .rodata, game_22B560]
       - [0x23256C, .rodata, game/Actor/ObjectSize/objectsize]
       - [0x23275C, .rodata, game/Actor/KillRespawn/killrespawn]
       - [0x23296C, rodata]  # 0x4 bytes that no US object has
@@ -1258,8 +1259,10 @@ segments:
       - [0x234D50, rodata]  # 0x30 bytes that no US object has
       - [0x234D80, .rodata, game/Hud/PlayerOverlay/playeroverlay]
       - [0x234F90, .rodata, game/Sprite/PointGroup/pointgroup]
-      - [0x234FA0, .rodata, game/Sprite/SpriteDraw/spritedraw]  # also holds: game/Script/CameraCmd/cameracmd, game/Script/ActorCmd/actorcmd
-      - [0x23550C, .rodata, game/Script/CutsceneCmd/cutscenecmd]
+      - [0x234FA0, .rodata, game/Sprite/SpriteDraw/spritedraw]
+      - [0x234FC0, .rodata, game/Script/CameraCmd/cameracmd]
+      - [0x235040, .rodata, game/Script/ActorCmd/actorcmd]
+      - [0x235510, .rodata, game/Script/CutsceneCmd/cutscenecmd]
       - [0x23553C, rodata]
       - [0x236180, .rodata, game/Script/EffectCmd/effectcmd]
       - [0x2363B0, .rodata, game/Script/MiscCmd/misccmd]
@@ -1321,7 +1324,8 @@ segments:
       - [0x2374E0, .rodata, game/Effects/WatcherEffects/watchereffects]
       - [0x237520, .rodata, game/Effects/BloodStrips/bloodstrips]
       - [0x237540, .rodata, game/Attach/FlashingLight/flashinglight]
-      - [0x237550, .rodata, game/Effects/ParticleCallbacks/particlecallbacks]
+      - [0x237550, .rodata, game/Level/GroundParticles/groundparticles]
+      - [0x23755C, .rodata, game/Effects/ParticleCallbacks/particlecallbacks]
       - [0x237560, .rodata, game/Prop/LinkedSpinners/linkedspinners]
       - [0x237570, .rodata, game/Camera/LevelHookDinoArena/levelhookdinoarena]
       - [0x237580, .rodata, game/Attach/AttachProjectile/attachprojectile]
@@ -1404,7 +1408,8 @@ segments:
       - [0x239480, .rodata, game/Effects/SwingingLamp/swinginglamp]
       - [0x2394C0, .rodata, game/Particle/SegmentEmitter/segmentemitter]
       - [0x2396B0, .rodata, game/Sprite/FadeSprite/fadesprite]
-      - [0x2396C0, .rodata, game/Prop/Clock/clock]  # also holds: game/Level/ObjectTables/objecttables
+      - [0x2396C0, .rodata, game/Prop/Clock/clock]
+      - [0x2396CC, .rodata, game/Level/ObjectTables/objecttables]
       - [0x2396E0, .rodata, init/Audio/SoundPan/soundpan]
       - [0x239700, .rodata, init/Audio/Tune/tune]
       - [0x239720, .rodata, init/Audio/DynamicSound/dynamicsound]
@@ -1600,11 +1605,13 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x80098608, name: game/Cont/PadRead/padread}
       - {start: 0x248510, type: .bss, vram: 0x800988B0, name: init/Cont/Motor/motor}
       - {start: 0x248510, type: .bss, vram: 0x800988C8, name: game/Game/LevelChange/levelchange}
-      - {start: 0x248510, type: .bss, vram: 0x800989F8, name: game/Cutscene/Sequence/sequence}
+      - {start: 0x248510, type: bss, vram: 0x800989F8, name: bss_800989F8}
       - {start: 0x248510, type: .bss, vram: 0x80098AB0, name: init/Cont/MotorInit/motorinit}
       # init/Boot/ScreenInit/screeninit: no bss in this version (0x10 bytes in US)
       - {start: 0x248510, type: .bss, vram: 0x80098AF0, name: init/Boot/Paging/pagesetup}
       - {start: 0x248510, type: bss, vram: 0x80098B00, name: bss_80098B00}
+      - {start: 0x248510, type: .bss, vram: 0x80098C40, name: game/Cutscene/GfxTask/gfxtask}
+      - {start: 0x248510, type: .bss, vram: 0x8009D680, name: game/Cutscene/Sequence/sequence}
       - {start: 0x248510, type: .bss, vram: 0x8009DEC0, name: game/Rom/RomTable/romtable}
       - {start: 0x248510, type: .bss, vram: 0x8009DFD0, name: game/Actor/ObjectUpdate/objectupdate}
       - {start: 0x248510, type: .bss, vram: 0x8009E000, name: game/Attach/Attachment/attachment}
@@ -1661,7 +1668,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800AE470, name: game/Script/ScriptInterp/scriptinterp}
       - {start: 0x248510, type: .bss, vram: 0x800B4490, name: game_data_800D9860}
       - {start: 0x248510, type: .bss, vram: 0x800B44C0, name: game/Sprite/SpriteRoutines/spriteroutines}
-      - {start: 0x248510, type: .bss, vram: 0x800B44F0, name: game/Prop/Pendulum/pendulum}
+      - {start: 0x248510, type: .bss, vram: 0x800B4500, name: game/Prop/Pendulum/pendulum}
       - {start: 0x248510, type: .bss, vram: 0x800B4520, name: game/Particle/SideDust/sidedust}
       - {start: 0x248510, type: .bss, vram: 0x800B4530, name: game/Effects/ZoneSounds/zonesounds}
       - {start: 0x248510, type: .bss, vram: 0x800B4540, name: game/Screen/Strobe/strobe}
