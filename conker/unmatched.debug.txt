@@ -140,7 +140,6 @@ game/Debug/TaskMenu/taskmenu:func_debug_1503FA64
 game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
 game/Effects/ActorExplosion/actorexplosion:effect_spawnActorExplosion
 game/Effects/ActorTasks/actortasks:effect_watcherFallIntoDeepWater
-game/Effects/AttachedBurst/attachedburst:effect_spawnAttachedBursts
 game/Effects/Blood/blood:blood_spawnDefaultGore
 game/Effects/Blood/blood:blood_spawnFatalHit
 game/Effects/Blood/blood:blood_spawnGreggGore
@@ -148,7 +147,6 @@ game/Effects/Blood/blood:blood_spawnZombieGore
 game/Effects/Blood/blood:blood_startBleeding
 game/Effects/BloodDrip/blooddrip:blood_spawnGroundBurst
 game/Effects/BoneFollower/bonefollower:effect_updateFollowerGroup
-game/Effects/BonePointFx/bonepointfx:effect_spawnBonePointShotFx
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
 game/Effects/ColourFrameBuffer/colourframebuffer:colourfb_drawScreenEffects
 game/Effects/ColourFrameBuffer/colourframebuffer:func_debug_15164458
@@ -160,11 +158,9 @@ game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
 game/Effects/FollowEffects/followeffects:effect_spawnBoneBurst
 game/Effects/FollowEffects/followeffects:effect_updateTankSound
 game/Effects/LampParticle/lampparticle:light_spawnLampParticle
-game/Effects/LandingBurst/landingburst:effect_spawnJointImpact
 game/Effects/LandingBurst/landingburst:effect_startJointEmitterTask
 game/Effects/Light/light:light_updateBeam
 game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
-game/Effects/ModelEffect/modeleffect:effect_newModelEffect
 game/Effects/ObjectList/objectlist:effect_drawObjectGroup
 game/Effects/PulseEffect/pulseeffect:effect_spawnPulseEffect
 game/Effects/PulseEffect/pulseeffect:effect_updatePulseEffect
@@ -408,7 +404,6 @@ game/Effects/ActorTasks/actortasks:.data
 game/Effects/Blood/blood:.data
 game/Effects/BloodDrip/blooddrip:.data
 game/Effects/BoneFollower/bonefollower:.data
-game/Effects/BonePointFx/bonepointfx:.data
 game/Effects/CharacterFlameThrower/characterflamethrower:.data
 game/Effects/ColourFrameBuffer/colourframebuffer:.data
 game/Effects/ContactEffects/contacteffects:.data
@@ -419,7 +414,6 @@ game/Effects/FollowEffects/followeffects:.data
 game/Effects/HoltenRope/holtenrope:.data
 game/Effects/HopSprite/hopsprite:.data
 game/Effects/LampParticle/lampparticle:.data
-game/Effects/LandingBurst/landingburst:.data
 game/Effects/Light/light:.data
 game/Effects/ModelEffect/modeleffect:.data
 game/Effects/ObjBurst/objburst:.data

@@ -11,6 +11,7 @@
 #include "conker/prop.h"
 #include "conker/text.h"
 #include "conker/view.h"
+#include "libc/stddef.h"
 #include "libc/string.h"
 #include "version.h"
 
@@ -52,18 +53,20 @@ ModelEffect *effect_newModelEffect(EffectParams *params, s32 anim, f32 speed, s3
                       u8 owner, s32 list) {
     ModelEffect *fx;
     s32 type;
+#if VERSION >= VERSION_US
     s32 i;
+#endif
 
-    type = 0x36;
+    type = OBJ_TYPE_36;
     if (params->flags & 0x80) {
-        type = 0x5B;
+        type = OBJ_TYPE_5B;
     } else if (params->flags & 0x10) {
-        type = 0x4C;
+        type = OBJ_TYPE_4C;
     }
 #if VERSION >= VERSION_US
-    fx = effect_newObject(type, list, extraSize + 0x120, 1, owner, 1);
+    fx = effect_newObject(type, list, extraSize + offsetof(ModelEffect, extra), 1, owner, 1);
 #else
-    fx = effect_newObject(type, list, extraSize + 0x120, 1, owner);
+    fx = effect_newObject(type, list, extraSize + offsetof(ModelEffect, extra), 1, owner);
 #endif
     if (fx == NULL) {
         return NULL;
@@ -79,6 +82,7 @@ ModelEffect *effect_newModelEffect(EffectParams *params, s32 anim, f32 speed, s3
     fx->attach.maxLights = attachArg;
     fx->attach.lightMask = arg4;
     fx->attach.lightCount = 0;
+#if VERSION >= VERSION_US
     for (i = 0; i < 4; i++) {
         fx->attach.handles[i] = NULL;
     }
@@ -89,6 +93,15 @@ ModelEffect *effect_newModelEffect(EffectParams *params, s32 anim, f32 speed, s3
         }
         fx->attach.sharedHandle = light_allocAmbients();
     }
+#else
+    if (attachArg) {
+        fx->attach.handles[0] = light_allocGfxLights(attachArg);
+        fx->attach.sharedHandle = light_allocAmbients();
+    } else {
+        fx->attach.handles[0] = NULL;
+        fx->attach.sharedHandle = NULL;
+    }
+#endif
     return fx;
 }
 
