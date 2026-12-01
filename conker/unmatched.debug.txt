@@ -164,7 +164,6 @@ game/Mp/MpGame/mpgame:mp_checkLineOfSight
 game/Mp/MpGame/mpgame:mp_takeOverPlayer
 game/Mp/MpGame/mpgame:mp_update
 game/Mp/MpGame/mpgame:mp_updatePickups
-game/Mp/Race/race:mp_updateRacer
 game/Particle/ActorEmitter/actoremitter:particle_startActorEmitter
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2A0
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2B0
