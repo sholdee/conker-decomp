@@ -1,10 +1,12 @@
 # Conker's Bad Fur Day decompilation
 
 ![code matched (US)](../../raw/progress/badge-matched.svg)
-![code matched (EU)](../../raw/progress/badge-matched-eu.svg)
-![code matched (debug)](../../raw/progress/badge-matched-debug.svg)
 ![fully linked](../../raw/progress/badge-linked.svg)
 [![Share of the whole US ROM that Conker Explorer identifies: assets, code, boot and padding](../../raw/progress/badge-explorer.svg)](https://sholdee.github.io/conker-decomp/)
+
+![functions named (US)](../../raw/progress/badge-named.svg)
+![struct fields named (US)](../../raw/progress/badge-fields.svg)
+![data symbols named (US)](../../raw/progress/badge-datasyms.svg)
 
 A decompilation of the CPU code of *Conker's Bad Fur Day* (Nintendo 64). The build reproduces the US and
 EU ROMs byte for byte from one shared source tree, and it is fully linked: code and data can move. The
@@ -35,16 +37,20 @@ Matched: C that compiles to the original bytes, or hand-written assembly with a 
 Violet marks a version that is still being decompiled (debug); ECTS shows "not split yet". The shift test
 is run by hand (`tools/shifttest/shift_test.sh`), not in CI.
 
-**Names:**
-![functions named](../../raw/progress/badge-named.svg)
-![struct fields named](../../raw/progress/badge-fields.svg)
-![data symbols named](../../raw/progress/badge-datasyms.svg)
+[ACCOUNTING.md](ACCOUNTING.md) defines the figures, and [progress.json](../../blob/progress/progress.json) has them.
+
+### US code map
+
+<details>
+<summary>Show the map of the US code by source file</summary>
 
 ![The US code by source file](../../raw/progress/treemap.svg)
 
 The map shows the US code: every source file, sized by its code. Green is C and blue is hand-written
 assembly. CI redraws the table, the map and the badges after each merge to `master` (`tools/progress.py`).
 [progress.json](../../blob/progress/progress.json) has the figures behind them.
+
+</details>
 
 - All the game's CPU code is matched, in US and in EU. Each function in the init, game and debugger
   segments is C that compiles to the original bytes, or hand-written assembly. EU builds from the same
@@ -153,6 +159,10 @@ gitignored and must never be committed.
 | `conker/conker.<v>.yaml`, `conker/unmatched.<v>.txt` | The same for EU and debug, and the list of what each still takes from its ROM's assembly (EU: nothing) |
 | `docs/file-boundaries.tsv`, `docs/file-boundary-candidates.tsv` | The evidence for each file boundary, and the split and merge candidates (see [ACCOUNTING.md](ACCOUNTING.md), "File boundaries") |
 | `tools/` | Build tools, checks (`accounting.py`, `linkcheck.py`, `warncheck.py`) and contributor tooling |
+
+The ROM itself is laid out as a header, boot code, init code and data, RSP microcode, font glyphs, the
+game code (rzip-compressed, except in ECTS), the debugger and the assets:
+[docs/formats/containers.md](docs/formats/containers.md#rom-layout) gives the offsets for all four versions.
 
 ## How it was made
 
