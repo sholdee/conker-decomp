@@ -120,7 +120,10 @@ export interface ResolvedPart {
 export interface ResolveOptions {
   /** This ROM's bank 09 id -> the US id (formats/anim/instance.ts:usBank09Id). Identity when absent. */
   usModel?: (model: number) => number | undefined;
-  /** The ROM's version, for the hooks whose C differs by version (attach_hookHeldProp). US when absent. */
+  /**
+   * The ROM's version, for the hooks whose C differs by version (attach_hookHeldProp, in US bank 09 ids: `usModel`). US
+   * when absent. ECTS gets the branches that its VERSION selects (unproven: no ECTS code is matched).
+   */
   version?: VersionId;
 }
 
@@ -230,8 +233,7 @@ function attachPart(set: number, index: number, d: PartDef, owner: PartOwner, us
   const usModel = us ?? -1;
   // attach_add: a private matrix for unk16 == 4 or flags & 4.
   const own = d.unk5 === 4 || (d.flags & 4) !== 0;
-  // `model` is this ROM's bank 09 id: attach_hookHeldProp of the ROM's version tests att->model in its own ids.
-  const att: HeldPropAtt = { model: d.model, bone: d.bone, parentSet: d.parentSet, parentMtx: d.parentMtx };
+  const att: HeldPropAtt = { model: usModel, bone: d.bone, parentSet: d.parentSet, parentMtx: d.parentMtx };
   let shown = true;
   let rotZ = 0;
   let hiddenDLists = 0;

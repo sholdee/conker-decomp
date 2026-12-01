@@ -86,8 +86,8 @@ directly.
   for each version (`scripts/versioncond.ts`) and stops on a conditional that it cannot evaluate. An enum
   that differs between versions gets a table per version (`<NAME>_BY_VERSION`, or `byVersion` in
   `scriptops.ts`): pick it with `ex.version.id`, never the US table for every ROM. `heldprop.ts` has a
-  function per version of attach_hookHeldProp's switch (`heldPropChoice(version, ...)`, in that version's
-  bank 09 ids).
+  function per version of attach_hookHeldProp's switch (`heldPropChoice(version, ...)`, in US bank 09 ids;
+  ECTS gets the branches that its VERSION selects, unproven).
   It finds each C file by the definition of a symbol (`locateDef`), not by its path, and reads only the parts
   that it needs (a table, a function) in the text of every version, so that a table defined twice under
   `#if VERSION` / `#else` is never read as one. It compares what it extracts from a part in every version

@@ -1024,12 +1024,12 @@ function genLevelScene(): string {
  * heldprop.ts: the choices of attach_hookHeldProp (src/game/Attach/Attachment/attachment.c, gAttachHooks[5]), the
  * hook that picks a held prop's animation (and for some models its bone and parent set) from its owner's model and
  * anim id. The C switch is copied as it stands and only re-spelled for TypeScript: `->` becomes `.`, float literals
- * lose their `f`, MODEL_ names become their enum CharacterType values and ATTACH_MODEL_ names their enum AttachModelId
- * values (include/attachmodel.h), `return 1` (the hook removes the attachment) returns `remove: true`, and the texture
- * words D_800902D0 / D_800902D4 become their names (the caller reads them). The switch is copied for every version, with
- * that version's enum values: a version whose switch differs (its #if VERSION blocks, or bank 09 ids that moved) gets a
- * function of its own, and heldPropChoice picks it by version. What follows the switch in the C (anim_play, the frame copy
- * from the owner) is in runtime/attachments.ts.
+ * lose their `f`, MODEL_ names become their enum CharacterType values and ATTACH_MODEL_ names their US enum
+ * AttachModelId values (include/attachmodel.h: the viewer gives the hook US bank 09 ids in every version, through
+ * formats/anim/instance.ts usBank09Id), `return 1` (the hook removes the attachment) returns `remove: true`, and the texture
+ * words D_800902D0 / D_800902D4 become their names (the caller reads them). The switch is copied for every version: a
+ * version whose #if VERSION blocks change it gets a function of its own, and heldPropChoice picks it by version. What
+ * follows the switch in the C (anim_play, the frame copy from the owner) is in runtime/attachments.ts.
  */
 /** The switch of attach_hookHeldProp in version v, translated (genHeldProp). */
 function heldPropSwitch(file: string, v: VersionId, types: Map<string, number>, attachModels: Map<string, number>): string {
@@ -1072,8 +1072,10 @@ function genHeldProp(): string {
   const byName = (items: [number, string][]) => new Map(items.map(([v, n]) => [n, v]));
   const types = parseEnum('include/structs.h', 'CharacterType');
   const attachModels = parseEnum('include/attachmodel.h', 'AttachModelId');
-  // The switch of each version, with that version's model ids; one function for each different switch.
-  const sw = Object.fromEntries(VERSION_IDS.map((v) => [v, heldPropSwitch(file, v, byName(types[v]), byName(attachModels[v]))])) as Record<VersionId, string>;
+  // The switch of each version, in US bank 09 ids (attach models) and that version's character types; one function for
+  // each different switch.
+  const usAttachModels = byName(attachModels.us);
+  const sw = Object.fromEntries(VERSION_IDS.map((v) => [v, heldPropSwitch(file, v, byName(types[v]), usAttachModels)])) as Record<VersionId, string>;
   const fnOf = {} as Record<VersionId, string>;
   const fns: { name: string; versions: VersionId[]; sw: string }[] = [];
   for (const v of VERSION_IDS) {
@@ -1088,7 +1090,7 @@ function genHeldProp(): string {
   s += "import type { VersionId } from '../core/versions.ts';\n\n";
   s += '/** What attach_hookHeldProp reads of the owner (Actor). `state` is Actor.animseq.uh, the anim id it plays. */\n';
   s += 'export interface HeldPropOwner {\n  character_type: number;\n  drawtype: number;\n  speed: number;\n  ygrav: number;\n  taskint1: number;\n}\n\n';
-  s += "/** The ModelAttachment fields the hook reads and writes (`model` is a bank 09 id of the hook's version: ATTACH_MODEL_ ids from US 0x83 up are one lower in debug). */\n";
+  s += '/** The ModelAttachment fields the hook reads and writes (`model` is a US bank 09 id in every version: formats/anim/instance.ts usBank09Id). */\n';
   s += 'export interface HeldPropAtt {\n  model: number;\n  bone: number;\n  parentSet: number;\n  parentMtx: number;\n  seg6Id?: \'D_800902D0\' | \'D_800902D4\';\n}\n\n';
   for (const f of fns) {
     const names = f.versions.map((v) => NAMES[v]);
@@ -1101,7 +1103,7 @@ function genHeldProp(): string {
   s += 'const BY_VERSION: Record<VersionId, (owner: HeldPropOwner, att: HeldPropAtt, state: number) => ' + ret + '> = {\n';
   for (const v of VERSION_IDS) s += `  ${v}: ${fnOf[v]},\n`;
   s += '};\n\n';
-  s += "/** The switch of attach_hookHeldProp of `version` (its #if VERSION blocks; `att.model` in that version's ids): the anim the prop plays (-1: keep the one it plays), whether the blend is copied too, and `remove` when the hook removes the attachment. */\n";
+  s += "/**\n * The switch of attach_hookHeldProp of `version` (its #if VERSION blocks): the anim the prop plays (-1: keep the one it plays),\n * whether the blend is copied too, and `remove` when the hook removes the attachment. ECTS has no C of its own: it gets\n * the branches that its VERSION selects, which no match of its code has proven.\n */\n";
   s += `export function heldPropChoice(version: VersionId, owner: HeldPropOwner, att: HeldPropAtt, state: number): ${ret} {\n`;
   s += '  return BY_VERSION[version](owner, att, state);\n}\n';
   return s;

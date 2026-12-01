@@ -11,7 +11,7 @@ export interface HeldPropOwner {
   taskint1: number;
 }
 
-/** The ModelAttachment fields the hook reads and writes (`model` is a bank 09 id of the hook's version: ATTACH_MODEL_ ids from US 0x83 up are one lower in debug). */
+/** The ModelAttachment fields the hook reads and writes (`model` is a US bank 09 id in every version: formats/anim/instance.ts usBank09Id). */
 export interface HeldPropAtt {
   model: number;
   bone: number;
@@ -1206,7 +1206,11 @@ const BY_VERSION: Record<VersionId, (owner: HeldPropOwner, att: HeldPropAtt, sta
   ects: heldPropChoiceUs,
 };
 
-/** The switch of attach_hookHeldProp of `version` (its #if VERSION blocks; `att.model` in that version's ids): the anim the prop plays (-1: keep the one it plays), whether the blend is copied too, and `remove` when the hook removes the attachment. */
+/**
+ * The switch of attach_hookHeldProp of `version` (its #if VERSION blocks): the anim the prop plays (-1: keep the one it plays),
+ * whether the blend is copied too, and `remove` when the hook removes the attachment. ECTS has no C of its own: it gets
+ * the branches that its VERSION selects, which no match of its code has proven.
+ */
 export function heldPropChoice(version: VersionId, owner: HeldPropOwner, att: HeldPropAtt, state: number): { animId: number; syncAll: boolean; remove: boolean } {
   return BY_VERSION[version](owner, att, state);
 }

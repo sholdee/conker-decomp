@@ -142,11 +142,19 @@ describe('scripts/gen.ts', () => {
       expect(() => held((s) => wrapLine(/^ +animId = 3;$/m, (l) => l)(s).replace('#if VERSION == VERSION_EU', '#ifdef EU'))).toThrow(/#ifdef is not a version conditional/);
     });
 
-    it("writes ATTACH_MODEL_ names as each version's bank 09 ids (debug: one lower from US 0x83 up)", () => {
-      const ts = held((s) => s.replace(/(switch \(owner->character_type\) \{\n +case MODEL_SHC_SOLDIER:\n +if \(att->model == )0x9B\)/, '$1ATTACH_MODEL_09B)'));
-      expect(uses(ts)).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceUs', debug: 'heldPropChoiceDebug', ects: 'heldPropChoiceDebug' });
+    it('writes ATTACH_MODEL_ names as US bank 09 ids in every version (the viewer gives the hook US ids)', () => {
+      const name = (s: string) => s.replace(/(switch \(owner->character_type\) \{\n +case MODEL_SHC_SOLDIER:\n +if \(att->model == )0x9B\)/, '$1ATTACH_MODEL_09B)');
+      const ts = held(name);
+      expect(uses(ts)).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceUs', debug: 'heldPropChoiceUs', ects: 'heldPropChoiceUs' });
       expect(fn(ts, 'heldPropChoiceUs')).toContain('if (att.model == 0x9B /* ATTACH_MODEL_09B */) {');
-      expect(fn(ts, 'heldPropChoiceDebug')).toContain('if (att.model == 0x9A /* ATTACH_MODEL_09B */) {');
+      // with a case that only US and EU have: debug and ECTS differ by that case only
+      const both = held((s) => name(s).replace(/^( +)(case 0x358:)$/m, '#if VERSION >= VERSION_US\n$1$2\n#endif'));
+      expect(uses(both)).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceUs', debug: 'heldPropChoiceDebug', ects: 'heldPropChoiceDebug' });
+      expect(fn(both, 'heldPropChoiceDebug')).toContain('if (att.model == 0x9B /* ATTACH_MODEL_09B */) {');
+      const lines = (t: string) => t.split('\n').slice(1);
+      const us = lines(fn(both, 'heldPropChoiceUs')!);
+      expect(us.filter((l) => !lines(fn(both, 'heldPropChoiceDebug')!).includes(l) || l.includes('case 0x358:'))).toEqual(us.filter((l) => l.includes('case 0x358:')));
+      expect(us.length - lines(fn(both, 'heldPropChoiceDebug')!).length).toBe(1);
     });
   });
 
