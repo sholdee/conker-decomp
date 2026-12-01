@@ -356,7 +356,11 @@ void beam_updateSparkRegion(SparkObj *obj) {
                 angle = math_random();
                 math_dirFromBinAngles(angle & 0xFF, math_random() % 22U - 54, math_randomFloat() * 20.0f + 30.0f, &part.vel);
                 part.gravity = math_randomFloat() * 1.486000061f + -3.048f;
+#if VERSION >= VERSION_US
                 trail_spawnFallingTrail(&spawn, 0, &part, 0, obj->base.header.owner, obj->base.header.kind);
+#else
+                trail_spawnFallingTrail(&spawn, &part, 0, 0, obj->base.header.owner, obj->base.header.kind);
+#endif
                 count -= 1.0f;
             } while (count > 1.0f);
         }

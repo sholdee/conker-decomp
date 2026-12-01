@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "effects.h"
 #include <math.h>
 #include "conker/beam.h"
@@ -39,7 +40,11 @@ void beam_spawnBoneQuad(Actor *owner, s32 type, u8 fxOwner, s32 fxList) {
         vel.y = gBoneQuadSpeeds[type] * (to.y - from.y);
         vel.z = gBoneQuadSpeeds[type] * (to.z - from.z);
         distSq = (vel.x * vel.x) + (vel.z * vel.z);
+#if VERSION >= VERSION_US
         if (!(fabsf(distSq) < 9.999999747e-05f)) {
+#else
+        if (distSq != 0.0f) {
+#endif
             spawn.texture = 0x17;
             spawn.frameSpeed = 0x243A;
             spawn.frame = 0;

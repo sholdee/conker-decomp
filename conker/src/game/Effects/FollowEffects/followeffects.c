@@ -1570,7 +1570,11 @@ void effect_updateBoneBurst(BurstEffect *effect) {
         effect->base.header.state = -1;
         return;
     }
+#if VERSION >= VERSION_US
     if (owner->ob_matrix_ptr != NULL && (owner->cullMask & 0xF) != 0xF) {
+#else
+    if (owner->ob_matrix_ptr != NULL) {
+#endif
         BurstSpark *spark;
         BurstGlow *glow;
         s32 pad1; // matching: stack slots of the original frame

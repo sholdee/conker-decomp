@@ -637,7 +637,11 @@ BoltObj *beam_spawnBoundsBolt(Actor *actor, s16 yaw, s16 pitch, s16 life, s32 se
         void beam_getBoundsPoint(Actor *actor, s32 yaw, s32 pitch, Vec3f *out, Vec3f *centerOut);
 
         beam_getBoundsPoint(actor, yaw, pitch, &desc.ctrl[0], &center);
+#if VERSION >= VERSION_US
         collision_castRay(actor, desc.ctrl[0].x, desc.ctrl[0].y, desc.ctrl[0].z, desc.ctrl[0].x - center.x, desc.ctrl[0].y - center.y, desc.ctrl[0].z - center.z, &hit, 0.0f, 0, 1, 1, -1, 0, 0);
+#else
+        collision_castRay(actor, desc.ctrl[0].x, desc.ctrl[0].y, desc.ctrl[0].z, desc.ctrl[0].x - center.x, desc.ctrl[0].y - center.y, desc.ctrl[0].z - center.z, &hit, 0.0f, 0, 1, 1, -1, 0);
+#endif
     }
     if (hit.hitType == 0) {
         return NULL;
@@ -772,7 +776,11 @@ BoltObj *beam_spawnBoneBolt(Actor *actor, u8 bone, const Vec3f *localPos, s16 ya
 
     beam_transformBoneLocal(actor, bone, localPos, &desc.ctrl[0]);
     math_dirFromBinAngles(yaw, pitch, 1.0f, &dir);
+#if VERSION >= VERSION_US
     collision_castRay(actor, desc.ctrl[0].x, desc.ctrl[0].y, desc.ctrl[0].z, dir.x, dir.y, dir.z, &hit, 300.0f, 0, 1, 1, -1, 0, 0);
+#else
+    collision_castRay(actor, desc.ctrl[0].x, desc.ctrl[0].y, desc.ctrl[0].z, dir.x, dir.y, dir.z, &hit, 300.0f, 0, 1, 1, -1, 0);
+#endif
 
     if (hit.hitType == 0) {
         desc.ctrl[3].x = desc.ctrl[0].x + dir.x * 300.0f;

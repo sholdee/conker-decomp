@@ -177,13 +177,9 @@ game/Audio/Mp3Frame/mp3frame:mp3_syncFrame
 game/Beam/AimedBeam/aimedbeam:beam_spawnGlow
 game/Beam/AimedBeam/aimedbeam:beam_spawnMuzzleBurst
 game/Beam/AreaEmitter/areaemitter:beam_launchJitterParticle
-game/Beam/BeamQuad/beamquad:beam_spawnBoneQuad
 game/Beam/BoltChain/boltchain:beam_drawBolt
-game/Beam/BoltChain/boltchain:beam_spawnBoneBolt
-game/Beam/BoltChain/boltchain:beam_spawnBoundsBolt
 game/Beam/BoltRain/boltrain:beam_findBoltArcEffect
 game/Beam/BoltRain/boltrain:beam_updateBoltRain
-game/Beam/BoltRain/boltrain:beam_updateSparkRegion
 game/Beam/BoltRain/boltrain:func_debug_151016E8
 game/Beam/CastBeam/castbeam:beam_updateCastBeam
 game/Beam/Lightning/lightning:beam_drawLightning
@@ -273,11 +269,6 @@ game/Debug/TaskMenu/taskmenu:debug_drawTaskMenu
 game/Debug/TaskMenu/taskmenu:func_debug_1503F888
 game/Debug/TaskMenu/taskmenu:func_debug_1503F9E8
 game/Debug/TaskMenu/taskmenu:func_debug_1503FA64
-game/Effects/ActorAttachments/actorattachments:effect_attachBone12GlowAndLight
-game/Effects/ActorAttachments/actorattachments:effect_attachBone1RedLightAndGlow
-game/Effects/ActorAttachments/actorattachments:effect_attachBone6GlowAndBone5Trail
-game/Effects/ActorAttachments/actorattachments:effect_attachNarrowBone6GlowAndBone5Trail
-game/Effects/ActorAttachments/actorattachments:effect_attachRedBoneGlowsAndLight
 game/Effects/ActorAttachments/actorattachments:effect_attachWatcherAndRopeRider
 game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
 game/Effects/ActorExplosion/actorexplosion:effect_spawnActorExplosion
@@ -300,7 +291,6 @@ game/Effects/BloodEmitters/bloodemitters:blood_attachBleedDrip
 game/Effects/BoneBeamParticle/bonebeamparticle:effect_updateBoneBeamParticle
 game/Effects/BoneFollower/bonefollower:effect_updateBoneFollower
 game/Effects/BoneFollower/bonefollower:effect_updateFollowerGroup
-game/Effects/BonePointFx/bonepointfx:effect_fireBonePointProjectile
 game/Effects/BonePointFx/bonepointfx:effect_spawnActorRumble
 game/Effects/BonePointFx/bonepointfx:effect_spawnBonePointShotFx
 game/Effects/BounceRecords/bouncerecords:effect_bindBounceRecordFrames
@@ -327,8 +317,6 @@ game/Effects/ContactEffects/contacteffects:effect_hitReactJointImpactAndDrip
 game/Effects/ContactEffects/contacteffects:effect_hitReactKillPlayerAndRoboSpider
 game/Effects/ContactEffects/contacteffects:effect_spawnHitSplash
 game/Effects/DelayedBurst/delayedburst:effect_spawnDelayedBurst
-game/Effects/DelayedBurst/delayedburst:effect_spawnScreenCash
-game/Effects/DelayedBurst/delayedburst:effect_updateLineEmitter
 game/Effects/EffectActor/effectactor:effect_freeEffectActorLights
 game/Effects/EffectActor/effectactor:effect_newEffectActor
 game/Effects/EffectObj/effectobj:effect_drawEffectObj
@@ -344,7 +332,6 @@ game/Effects/FollowEffects/followeffects:effect_spawnBloodTrailRibbonAndLight
 game/Effects/FollowEffects/followeffects:effect_spawnBoneBurst
 game/Effects/FollowEffects/followeffects:effect_spawnTankExplosion
 game/Effects/FollowEffects/followeffects:effect_startTankSound
-game/Effects/FollowEffects/followeffects:effect_updateBoneBurst
 game/Effects/FollowEffects/followeffects:effect_updateTankSound
 game/Effects/HoltenRope/holtenrope:rope_layHalfCircle
 game/Effects/HoltenRope/holtenrope:rope_layHalfEllipse
@@ -375,9 +362,7 @@ game/Effects/ProjectilePuffs/projectilepuffs:effect_spawnProjectile
 game/Effects/ProjectilePuffs/projectilepuffs:effect_updateProjectile
 game/Effects/PulseEffect/pulseeffect:effect_spawnPulseEffect
 game/Effects/PulseEffect/pulseeffect:effect_updatePulseEffect
-game/Effects/Rain/rain:effect_spawnRainDrop
 game/Effects/Rain/rain:effect_updateRain
-game/Effects/Rain/rain:effect_updateRainDrop
 game/Effects/Sight/SightBeam/sightbeam:func_debug_151CC2A0
 game/Effects/Sight/SightBeam/sightbeam:sight_spawnBeam
 game/Effects/Sight/SightBeam/sightbeam:sight_spawnEmitter
@@ -759,7 +744,6 @@ game/Audio/Mp3Decoder/mp3decoder:.data
 game/Audio/Mp3Frame/mp3frame:.data
 game/Beam/AimedBeam/aimedbeam:.data
 game/Beam/AreaEmitter/areaemitter:.data
-game/Beam/BeamQuad/beamquad:.data
 game/Beam/BoltChain/boltchain:.data
 game/Beam/BoltRain/boltrain:.data
 game/Beam/CastBeam/castbeam:.data
