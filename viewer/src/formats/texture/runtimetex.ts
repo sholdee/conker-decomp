@@ -21,6 +21,7 @@ import type { Explorer } from '../../core/explorer.ts';
 import type { DlImage, DlResult, DlTile, TextureRef } from '../../n64/dl.ts';
 import type { ModelRuntime, RuntimeSlotInfo } from '../../runtime/model.ts';
 import { findTexAnim } from '../../runtime/objects.ts';
+import { isAnyEyeCodeChoice } from '../../runtime/face.ts';
 import { TEXTURE_TABLES_US, textureWord, type GameTables } from '../../runtime/tables.ts';
 import type { VersionId } from '../../core/versions.ts';
 import { codeTextureId } from './codetex.ts';
@@ -57,7 +58,9 @@ function slotTextures(s: RuntimeSlotInfo): { id: number; from: string }[] {
   // attachment's seg6Id / seg7Id. That holds for the slot's own pick too: an attachment with no hook id shows
   // the first cutscene choice as its stand-in (formats/model/runtime.ts:attachmentRuntime).
   const push = (id: number | undefined, from: string) => {
-    if (id === undefined || isCutsceneChoice(from) || out.some((o) => o.id === id)) return;
+    // An eye entry that only a cutscene's eye event reaches is the cutscene's pick, as gCutsceneAttachTexIds is: it
+    // stays a weak texture-table use here (below), and texture/evidence/named.ts cites the cutscene event.
+    if (id === undefined || isCutsceneChoice(from) || isAnyEyeCodeChoice(from) || out.some((o) => o.id === id)) return;
     out.push({ id, from });
   };
   push(s.texture, s.choices.find((c) => c.texture === s.texture)?.from ?? 'default');

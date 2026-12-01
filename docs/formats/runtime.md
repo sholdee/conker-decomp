@@ -65,7 +65,13 @@ Several reads run past their declared arrays, and the viewer reads the words the
 - segment 6 and 7: the eyes. `texIndex[i]` is `Actor.eyeCode[i] - 10` when the eye code is 10 or more
   (an expression set it), else `ModelDef.texture[i][eyeCode[i]]` (0 open, 1 half, 2 closed). With a
   non-default expression and an eye code below 10, the expression's eye texture replaces the open eye,
-  and always when it equals the model's closed texture.
+  and always when it equals the model's closed texture. An expression is not the only writer of a code of 10
+  or more: a cutscene's eye event (type 9, `eyeCode[unk4] = value + 10`) names any entry of the texture
+  table. So both eye slots offer every entry of the table as a variant (`faceCandidates`), the eye states and
+  the expressions' codes first. The entries that only such an event reaches stay weak texture-table uses in the
+  texture evidence (`texture/runtimetex.ts`), as `gCutsceneAttachTexIds` does: the cutscene, not the model,
+  picks them, and `texture/evidence/named.ts` cites the event. Before this, 126 eye events of 33 US cutscenes named an entry without a
+  variant and the eye drew black (`test/cutsceneeyes.test.ts`).
 - segment 10 and 11: `Actor.swapTexture[0..1]`: `ModelDef.swapTextureDefault` at spawn
   (`src/game/Collision/Spawn/spawn.c`), then whatever `face_applyExpression` sets: the record's
   `swapTexture[0..1]`, or `swapTextureDefault` for 0. Other code sets them too (actor explosions, multiplayer team
