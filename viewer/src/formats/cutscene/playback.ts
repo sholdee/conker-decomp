@@ -181,6 +181,10 @@ export interface ActorFrame {
   face: { expression: number; defaultExpression: number; expressionTime: number; eyeCode: [number | undefined, number | undefined]; eyeTime: [number, number] };
   /** cutscene_getHeadAngles: unk40 yaw, unk3C pitch (0 where unset). */
   head: { yaw: number; pitch: number };
+  /** Command 0x14 removed it (StageActor.removedAt): not drawn. */
+  removed?: boolean;
+  /** Command 0x3D: drawn on bone matrix `bone` of the actor with unique_id `parent` (attachedRoot). */
+  attach?: { parent: number; bone: number };
 }
 
 export interface ObjectFrame {
@@ -206,6 +210,27 @@ export function actorRoot(a: Pick<ActorFrame, 'pos' | 'pitch' | 'theta' | 'lean'
   m[12] = a.pos[0];
   m[13] = f(a.pos[1] + f(a.scaleY * (a.rootOffsetY ?? 0)));
   m[14] = a.pos[2];
+  m[15] = 1;
+  return m;
+}
+
+/**
+ * The root of an actor that command 0x3D attached (attach_char, basemtx, unk101 bit 4): the parent's bone matrix
+ * `bone` with each of its three rows normalised and scaled by the actor's scale_xz (rows 0 and 2) or scale_y (row 1),
+ * at the bone's translation. Null when the parent has no such matrix (actor_buildRootMatrix then draws nothing).
+ * src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_buildRootMatrix (attach_char && !(unk101 & 0x10), unk101 & 4)
+ */
+export function attachedRoot(parent: Float32Array, bone: number, scaleXZ: number, scaleY: number): Float32Array | null {
+  const o = bone * 16;
+  if (bone < 0 || o + 16 > parent.length) return null;
+  const m = new Float32Array(16);
+  for (let i = 0; i < 3; i++) {
+    const len = Math.sqrt(parent[o + i * 4] ** 2 + parent[o + i * 4 + 1] ** 2 + parent[o + i * 4 + 2] ** 2);
+    const sc = f((i === 1 ? scaleY : scaleXZ) / len);
+    for (let j = 0; j < 3; j++) m[i * 4 + j] = parent[o + i * 4 + j] * sc;
+    m[i * 4 + 3] = 0;
+    m[12 + i] = parent[o + 12 + i];
+  }
   m[15] = 1;
   return m;
 }
@@ -475,6 +500,14 @@ export function sampleFrame(v: CutsceneValue, t: number): StageFrame {
       fr.alpha = clamp(s.unk34, 0, 255);
       fr.head = { yaw: s.unk40 === UNSET ? 0 : s.unk40, pitch: s.unk3C === UNSET ? 0 : s.unk3C };
     }
+    // src: seqevents.c:cutscene_handleEvent1 (0x14: actor_remove; 0x3D: attach_char, basemtx)
+    if (a.removedAt !== undefined && t >= a.removedAt) {
+      fr.removed = true;
+      fr.alpha = 0;
+    }
+    let at: ActorFrame['attach'];
+    for (const x of a.attach ?? []) if (x.time <= t) at = x.parent ? { parent: x.parent, bone: x.bone } : undefined;
+    if (at) fr.attach = at;
     return fr;
   });
   const objects: ObjectFrame[] = v.stage.objects.map((o) => {
@@ -540,8 +573,7 @@ export interface ClipData {
  * anim_buildBoneMatrices, under the actor's root transform. Without an animation it is the bind pose
  * under the root transform. Matrices are row-major MtxF by Bone.matrix.
  */
-export function actorPose(a: ActorFrame, bones: Bone[], clip: (id: string) => ClipData | undefined, sine?: ArrayLike<number>): Float32Array | null {
-  const root = actorRoot(a);
+export function actorPose(a: ActorFrame, bones: Bone[], clip: (id: string) => ClipData | undefined, sine?: ArrayLike<number>, root: Float32Array = actorRoot(a)): Float32Array | null {
   const an = a.anim;
   const ch = (seg: StageAnim, frame: number): AnimChannel | undefined => {
     const c = clip(seg.clip!);

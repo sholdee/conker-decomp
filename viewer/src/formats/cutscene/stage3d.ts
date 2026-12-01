@@ -18,7 +18,7 @@ import { applyRuntime as applyModelRuntime } from '../level/scene3d.ts';
 import '../level/backdrop.ts';
 import { levelBackdropProvider, type LevelBackdrop } from './backdrop.ts';
 import type { CutsceneValue } from './index.ts';
-import { actorPose, actorRoot, clockOf, objectMatrix, projection, shotAt, type ActorFrame, type CameraShot, type ClipData, type ShotSource, type StageFrame, type Vec3 } from './playback.ts';
+import { actorPose, actorRoot, attachedRoot, clockOf, objectMatrix, projection, shotAt, type ActorFrame, type CameraShot, type ClipData, type ShotSource, type StageFrame, type Vec3 } from './playback.ts';
 import { bindPose, bindTranslations, skin, type SkinSource } from './skin.ts';
 import { activePartSets, type StageActor } from './stage.ts';
 import { collapseHiddenBones, resolveParts, type ResolvedParts } from '../../runtime/attachments.ts';
@@ -95,9 +95,8 @@ class ActorModel {
   }
 
   /** Poses the mesh for one frame. Returns the matrices used (for the skeleton export and the tests). */
-  update(a: ActorFrame, clip: (id: string) => ClipData | undefined, sine: ArrayLike<number> | undefined, gameFrame: number) {
-    const root = actorRoot(a);
-    const pose = actorPose(a, this.bones, clip, sine) ?? bindPose(this.src.bind, root);
+  update(a: ActorFrame, clip: (id: string) => ClipData | undefined, sine: ArrayLike<number> | undefined, gameFrame: number, root: Float32Array = actorRoot(a)) {
+    const pose = actorPose(a, this.bones, clip, sine, root) ?? bindPose(this.src.bind, root);
     if (this.pos) {
       skin(this.src, collapseHiddenBones(pose, this.hiddenBones), root, this.pos.array as Float32Array, this.nrm.array as Float32Array);
       this.pos.needsUpdate = true;
@@ -374,12 +373,29 @@ export class CutsceneStage3D {
     const st = this.v.stage;
     this.actorPos = fr.actors.map((a) => a.pos);
     fr.actors.forEach((a, i) => this.actorAt.set(st.actors[i].id, a.pos));
-    fr.actors.forEach((a, i) => {
-      const m = this.actors.get(st.actors[i].id);
-      const pose = m?.update(a, this.clip, this.sine, gameFrame);
-      const pr = this.parts.get(st.actors[i].id);
+    // Command 0x3D: an attached actor stands on a bone of its parent this frame, so the parents are posed first.
+    const poses = new Map<number, Float32Array>();
+    const done = new Set<number>();
+    const one = (i: number, depth = 0) => {
+      const a = fr.actors[i];
+      const id = st.actors[i].id;
+      if (done.has(id)) return;
+      done.add(id);
+      let root: Float32Array | undefined;
+      if (a.attach) {
+        const pi = st.actors.findIndex((x) => x.id === a.attach!.parent);
+        if (pi >= 0 && pi !== i && depth < 8) one(pi, depth + 1);
+        const pp = poses.get(a.attach.parent);
+        root = (pp && attachedRoot(pp, a.attach.bone, a.scaleXZ, a.scaleY)) || undefined;
+      }
+      const m = this.actors.get(id);
+      const pose = m?.update(a, this.clip, this.sine, gameFrame, root);
+      if (pose) poses.set(id, pose);
+      if (root) this.actorAt.set(id, [root[12], root[13], root[14]]);
+      const pr = this.parts.get(id);
       if (m && pr && pose) this.poseParts(st.actors[i], m, pr, a, pose, fr.tick);
-    });
+    };
+    fr.actors.forEach((_, i) => one(i));
     for (const o of fr.objects) this.objects.get(o.track)?.update(objectMatrix(o), o.alpha);
     this.backdrop?.setFrame?.(gameFrame, fr.world);
     // cutscene_applyTracks skips a camera track it cannot apply: the camera keeps the last shot of the game

@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`cutscene actors on US > every scene: removals, attachments and anim part sets (counts and a hash of the schedules) 1`] = `"b3e90aefaaad3d56a50194929fc76d23dfd37d1a"`;
