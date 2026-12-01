@@ -9,7 +9,7 @@
 import { DUST_PRESETS } from '../../gen/particles.ts';
 import { CHARACTER_TYPE } from '../../gen/names.ts';
 import { pickKindTexture } from './kinds.ts';
-import type { DustEmitterData, SpriteParticle, TimedEffect, Vec3 } from './objects.ts';
+import type { DustData, DustEmitterData, SpriteParticle, TimedEffect, Vec3 } from './objects.ts';
 import { newFloorHit, probeFloor, type CollisionTri } from './collision.ts';
 import { spawnKindEmitter, spawnSplash } from './steam.ts';
 import { PARTICLE, emptyDesc } from './sprite.ts';
@@ -79,7 +79,7 @@ export function spawnDustEmitter(
 }
 
 /** math_transformOffset: the offset through a row-major bone matrix (row vectors), or the bone's translation for a zero offset. */
-function transformOffset(offset: Vec3, m: Float32Array, at: number): Vec3 {
+export function transformOffset(offset: Vec3, m: Float32Array, at: number): Vec3 {
   const [x, y, z] = offset;
   if (x === 0 && y === 0 && z === 0) return [m[at + 12], m[at + 13], m[at + 14]];
   return [
@@ -183,7 +183,7 @@ export function spawnDustParticle(
 
 /** particle_pulseDust: particle_wobblePair on the width and height around the base size. */
 export function pulseDust(w: ParticleWorld, p: SpriteParticle): boolean {
-  const d = p.data!;
+  const d = p.data as DustData;
   d.phase[0] = (d.phase[0] + d.phaseStep[0] * w.ticks) & 0xff;
   d.phase[1] = (d.phase[1] + d.phaseStep[1] * w.ticks) & 0xff;
   p.desc.width = f(f(d.amplitude[0] * w.cosBin(d.phase[0] - 0x40)) + d.baseSize);
@@ -199,7 +199,7 @@ export function pulseDust(w: ParticleWorld, p: SpriteParticle): boolean {
  * baseSize * 0.02495, lit, no ground test.
  */
 export function landDust(w: ParticleWorld, p: SpriteParticle): boolean {
-  const d = p.data!;
+  const d = p.data as DustData;
   if (!(p.desc.pos[1] < d.floorY)) return true;
   const position: Vec3 = [p.desc.pos[0], f(d.floorY + 2), p.desc.pos[2]];
   spawnKindEmitter(w, d.kind, f(d.baseSize * 0.08308), p.desc.alpha, d.floor, position, 100, 0, 1, p.owner, p.list);

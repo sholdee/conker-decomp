@@ -51,6 +51,7 @@
  *   game/Effects/Explosion/explosion.c
  *   game/Effects/MaterialScroll/materialscroll.c
  *   game/Effects/SplashBurst/splashburst.c
+ *   game/Effects/PushableActor/pushableactor.c
  *   game/Effects/LevelHook12/levelhook12.c
  *   game/Effects/PropEmitter/propemitter.c
  *   game/Effects/HomingEffect/homingeffect.c
@@ -571,6 +572,8 @@ void effect_spawnSlotBoneBeam(Actor *actor, u8 slot, u8 arg2, s32 arg3);
 
 /* game/Effects/SplashBurst/splashburst.c */
 void effect_spawnScorchExplosion(Actor *obj, u8 owner, s32 list);
+
+/* game/Effects/PushableActor/pushableactor.c */
 void effect_updatePushableActor(Actor *obj);
 
 /* game/Effects/LevelHook12/levelhook12.c */

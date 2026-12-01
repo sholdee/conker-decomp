@@ -703,6 +703,29 @@ not list those.
   `1.3 - b * wave`). Its random numbers: the texture, the step, the two amplitudes, the flip. The draw of view 0
   sorts the lists of types 0x1C and 0x56 by texture and frame (`particle_sortDrawList`, a stable insertion sort).
   That order is also the next frame's update order, so the playback sorts them at the end of each frame.
+- `steam.ts` also has the steam particles (`particle_spawnSteamParticle`): sprite particles of type 0x52 with a texture
+  of their effect kind (`gKindParticleTexturePickers`), `lifetime` + 18 ticks with a fade over the last 18 (-99: 300
+  ticks, not counted down), render mode 3 with combiner 0x22 (0x44 lit), prim colour mode 6 and env colour mode 8.
+  Their size wobbles around the base size (`particle_wobbleSteamSize`, update function 0x22: two u8 phases that step
+  by 5 to 10 a tick, amplitudes of 0.2 to 0.45 of the size). Textures 0x40 and 0x67 take 0.7 of the size. With
+  `hitsFloor` (update function 0x21, `particle_updateSteamParticle`) a particle that moves down probes the floor between
+  its old and new height on its own CollisionHit (`particle_steamFloorHit`). On a hit it dies and leaves, by a random
+  bit, a mark (half size `(width + height) / 2 * 0.09 * burstScale`) or a squash (`(width + height) / 2 * 0.025 *
+  burstScale`) 2 units above the floor; with the bounce flag it bounces at 0.399 of its speed and stops below 0.326.
+  The random numbers: the texture, the two flip bits, the two phases, the two steps, the two amplitudes. The flip bits
+  come in an or-chain, `(random & 1 ? 0x40 : 0) | (random & 1 ? 0x80 : 0)`: in the compiled function the right one comes
+  first, so the first number gives `FLIP_T`. Flag 0x800000 (`KIND_FLAG_A`) only
+  changes how `math_gfxLoadTextureFrame` loads the texture.
+- `blood.ts`: `blood_sprayFromBone` (`bloodspray.c`): the two points of `gBloodBonePoints[type]` (27 entries, copied
+  by `scripts/gen.ts`) through the entry's bone matrix, and `blood_spray` (`blood.c`) between them with a radius of 0.71
+  to 2.41. The spray is 3 to 7 splashes (`particle_spawnSplash`, kind 0: 20 to 40 ticks, alpha 100 to 200, half width
+  1.9 to 6.1, 3 to 5 point slots, gravity 0 to 1.013, no ground test), each at 0.201 to 0.819 of the way to the second
+  point plus a random direction of the radius' length. Then 10 to 20 steam particles of kind 0 (31 to 82 ticks, alpha
+  155 to 255, size 50 to 100, gravity -0.302 to -0.155, no floor test), each at up to 0.2 of the way plus a random
+  direction. The C draws the random numbers in statement order. Where the floor under the first point is collision
+  set 3 (water), `blood_spray` throws kind sprites instead (`particle_spawnKindSprite`). The playback has no set 3, so
+  it always takes the first branch. The C skips an actor that is culled in every view (`cullMask & 0xF`): the playback
+  takes the actor as drawn.
 - `kinds.ts`: the textures of each effect kind (`gKindParticleTexturePickers`, `gKindSplatTexturePickers`).
 - Numbers: the f32 steps use `Math.fround`, the u8 and s16 fields wrap as in the C, and the random numbers
   come from the port of `math_random` and `math_randomFloat` (`viewer/src/runtime/random.ts`). The arguments
@@ -716,8 +739,12 @@ The effect events are part of `cutscene_dispatchEvents`. `effect_updateObjects` 
 `actor_updateObjects` and the `anim_advanceObjects` at its end. So an emitter reads the bone matrices of its own
 frame, jaw included (`playback.ts:actorPose`), and the floor of that frame. A seek back starts from a copy
 that the playback keeps every 30 frames. Ported spawns: the dust emitter (command 0x47 for 0x32 ticks in list
-0, command 0x65 sub-command 20 for its span in list 1) and `particle_throwSplashes` (command 0x24: `unk4`
-splashes, 10 for 0, of kind `unk5`, 0 from 13 on; command 0x3A: kind 6; list 0). Its position is the `pos` of
+0, command 0x65 sub-command 20 for its span in list 1), `particle_throwSplashes` (command 0x24: `unk4`
+splashes, 10 for 0, of kind `unk5`, 0 from 13 on; command 0x3A: kind 6; list 0) and `blood_sprayFromBone`
+(command 0x10: type `unk4`, 0 from 0x1B on; list 0). The blood spray reads the actor's bone matrices when the event
+runs, before `actor_updateObjects`: `ob_matrix_ptr` still points at the matrices of the frame before, in the bone pool
+of the other draw buffer (`gBonePools[gDrawBufferIndex]`, `objectupdate.c`). The playback takes the matrices of the
+frame before. (The dust emitter reads them in `effect_updateObjects`, after they are rebuilt.) Its position is the `pos` of
 `cutscene_dispatchEvent`. For an object track that is the actor's position, which `cutscene_applyTracks` sets
 after the events: the playback takes the actor's position of the frame before. For another track it is the
 track's state, which `cutscene_evalTracks` works out before the events (`cutscene_dispatchEvents(0, 0)`).

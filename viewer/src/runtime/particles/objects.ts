@@ -74,11 +74,30 @@ export interface DustData {
   kind: number;
 }
 
+/** SteamWobble (include/conker/particle.h): a particle_spawnSteamParticle particle's size wobble and landing. */
+export interface SteamData {
+  /** The base size the wobble is around. */
+  size: number;
+  /** u8 phases and s8 steps. */
+  phase: [number, number];
+  step: [number, number];
+  amplitude: [number, number];
+  /** The size factors of the mark and (on collision set 3) the splash it leaves where it lands. */
+  burstScale: number;
+  altBurstScale: number;
+  kind: number;
+  /** 1: no size wobble; 2: bounce on the floor instead of bursting. */
+  flags: number;
+}
+
 /** A sprite particle (types 0x2B, 0x52, 0x47): its ParticleDesc and the data of its update function. */
 export interface SpriteParticle extends ObjectHeader {
   kind: 'sprite';
   desc: ParticleDesc;
-  data: DustData | null;
+  data: DustData | SteamData | null;
+  /** DescParticleHead.floor: the CollisionHit of particle_newSpriteParticleWithFloor (a copy of `ground`, else flags 0).
+   *  Only the update functions that probe the floor keep it. */
+  floor?: FloorHit;
 }
 
 /** SpriteDef (include/effects.h): the template of a quad sprite, copied into it. */

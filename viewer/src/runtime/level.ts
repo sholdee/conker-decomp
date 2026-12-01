@@ -48,7 +48,7 @@ export function readLevelHeader(b: Uint8Array): LevelHeaderInfo | undefined {
 /**
  * The two graphics microcodes of a level, as gUcodeRomTable indices: `main` (gUcodeText) draws the
  * actors, objects and effects, `alt` (gAltUcodeText) the level meshes.
- * src: src/game/Cutscene/Sequence/sequence.c:cutscene_loadMicrocodes
+ * src: src/game/Cutscene/GfxTask/gfxtask.c:cutscene_loadMicrocodes
  *   ucode = gLevelHeader->ucode; if (ucode >= 2) { ucode -= 2; altOffset = 0; } else altOffset = 4;
  *   gUcodeText is entry `ucode`, gAltUcodeText entry `ucode + altOffset`.
  * (gUcodeNearClip == 1 would add 2, the same microcodes with near clipping; no code sets it.)

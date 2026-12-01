@@ -54,7 +54,7 @@ for (const v of ALL) {
       // The table is the same in every version.
       expect(ex.ucode!.entries[0]).toEqual({ textStart: 0x4560, textEnd: 0x5a70, dataStart: 0x10460, dataEnd: 0x10b20 });
       if (v === 'us') {
-        // src: sequence.c gUcodeRomTable (static: its address comes from symbol_addrs.us.txt via map.us.ts)
+        // src: sequence.c gUcodeRomTable (its address comes from map.us.ts)
         expect(ex.game.dataVram! + ex.ucode!.tableAt).toBe(mapSymbol('gUcodeRomTable'));
         expect(findUcodeTable(ex.game.data!)!.at).toBe(ex.ucode!.tableAt);
       }
@@ -103,7 +103,7 @@ for (const v of ALL) {
       }
       expect(tlb, `${tlb} vs ${kseg0}`).toBeGreaterThan(Math.max(10, 5 * kseg0));
       if (v !== 'ects') {
-        // src: sequence.c cutscene_loadMicrocodes reads gUcodeRomTable through a %hi/%lo pair.
+        // src: gfxtask.c cutscene_loadMicrocodes reads gUcodeRomTable through a %hi/%lo pair.
         const g = ex.game;
         expect(g.dataVram).toBeDefined();
         expect(pairTargets(g.code, 0, g.code.length, GAME_CODE_VRAM).get(g.dataVram! + ex.ucode!.tableAt)).toBeGreaterThan(0);

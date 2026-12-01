@@ -9,7 +9,7 @@
 //   index 1, 3  F3DEXBS[.NoN]    the same for levels with LevelHeader.ucode 1 or 3
 //   index 4, 6  F3DEXBG[.NoN]    level meshes (gAltUcodeText)
 //   index 5, 7  F3DEXBGBS[.NoN]  level meshes for LevelHeader.ucode 1
-// src: src/game/Cutscene/Sequence/sequence.c:cutscene_loadMicrocodes
+// src: src/game/Cutscene/GfxTask/gfxtask.c:cutscene_loadMicrocodes
 
 import { GM } from './gbi.ts';
 

@@ -1,4 +1,6 @@
 #include <ultra64.h>
+
+#include "version.h"
 #include "structs.h"
 
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
@@ -125,9 +127,13 @@ Gfx *sprite_loadTexture(Gfx *gfx, Texture *tex, s32 tmem, s32 tile, s32 frame, s
     if ((u32)gSpriteLastTexFrame < 0x10000000) {
         gSpriteLastTexFrame = (u8 *)texture_getAddress((s32)gSpriteLastTexFrame, 0, assetArg, 0);
     }
+#if VERSION >= VERSION_US
     if (gSpriteLastTexFrame != (u8 *)0x80000000) { // the loader's "no asset" value
         gSpriteLastTexFrame += (size + size) * frame;
     }
+#else
+    gSpriteLastTexFrame += (size + size) * frame;
+#endif
     if (tex->siz == G_IM_SIZ_4b) {
         width = tex->width >> 1;
     } else {

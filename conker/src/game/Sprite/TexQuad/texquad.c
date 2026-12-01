@@ -204,10 +204,21 @@ void sprite_resetActorTrackers(void) {
     ActorTracker *tracker;
 
     for (list = 0; list < 2; list++) {
+#if VERSION >= VERSION_US
         for (tracker = (ActorTracker *)gObjectLists[list][OBJ_TYPE_32]; tracker != NULL; tracker = (ActorTracker *)tracker->header.next) {
             tracker->unk44 = 0;
             tracker->unk48 = -1;
         }
+#else
+        tracker = (ActorTracker *)gObjectLists[list][OBJ_TYPE_32];
+        while (tracker != NULL) {
+            ActorTracker *next = (ActorTracker *)tracker->header.next;
+
+            tracker->unk44 = 0;
+            tracker->unk48 = -1;
+            tracker = next;
+        }
+#endif
     }
 }
 

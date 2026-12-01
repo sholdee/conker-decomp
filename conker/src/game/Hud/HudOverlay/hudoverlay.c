@@ -16,6 +16,7 @@ static u8 gHudSlotAlphas[4]; /* alpha of each player slot */
 
 #include <math.h>
 #include "assetids.h"
+#include "attachmodel.h"
 #include "conker/actor.h"
 #include "conker/anim.h"
 #include "conker/boot.h"
@@ -851,19 +852,33 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
     s32 value;
     s32 x;
     s32 hasValue;
+#if VERSION >= VERSION_US
     s32 i;
     s32 start;
+#endif
     static s8 gPauseHudDelay = 0;
 
+#if VERSION >= VERSION_US
     show = TASK_IS_DONE(TASK_CA) || (gCurrentSaveSlot < 0);
+#else
+    show = (gSeenTextBits[8] & 0x10) || (gCurrentSaveSlot < 0);
+#endif
     if (gIsMultiplayer && !gPaused && !gPauseRequested) {
+#if VERSION >= VERSION_US
         if (!save_isFreeForAll() || gMenuState->selection == 1) {
+#else
+        if (!save_isFreeForAll()) {
+#endif
             gfx = hud_drawTeamScores(gfx, 0, 0xFF);
         }
     } else {
         D_800E0C78 = 0;
     }
+#if VERSION >= VERSION_US
     if (!gPaused || gUnpauseDelay) {
+#else
+    if (!gPaused) {
+#endif
         if (gHudCashModel != NULL) {
             hud_freeModel(gHudCashModel);
             hud_freeModel(D_8009005C);
@@ -874,6 +889,7 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
         return gfx;
     }
     if (gLevelHeader->skyMode == 4 && gPauseHudDelay == 0) {
+#if VERSION >= VERSION_US
         if (level == LEVEL_W2_HARBOUR) {
             s32 id;
             id = gSkyTextureSets[gLevelHeader->skyTextureSet][2];
@@ -890,6 +906,13 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
         for (i = start; i < 0x168; i++) {
             texture_releaseId(gSkyTextureSets[gLevelHeader->skyTextureSet][2] + i);
         }
+#else
+        s32 i;
+
+        for (i = 0; i < 0x168; i++) {
+            texture_releaseId(gSkyTextureSets[gLevelHeader->skyTextureSet][0] + i);
+        }
+#endif
     }
     if (gPauseHudDelay < 5) {
         gPauseHudDelay++;
@@ -903,6 +926,7 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
     gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, gMenuFadeInAlpha);
     gHudSprite.texId = AssetSym_0891;
     {
+#if VERSION >= VERSION_US
         s32 remaining;
         s32 pad; // matching: stack slot
         texture_getAddress((s32)AssetSym_07D3, &remaining, 3, 0);
@@ -917,24 +941,40 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
             texture_getAddress((s32)AssetSym_080E, &remaining, 3, 0);
             texture_getAddress((s32)(AssetSym_080E + 1), &remaining, 3, 0);
         }
+#endif
         if (!gIsMultiplayer) {
+#if VERSION >= VERSION_US
             f32 halfWidth;
+#else
+            s32 i;
+#endif
             value = player_getStat(0, 6);
             if (value == 0x7D00) {
                 value = 1000000;
             }
-            if (script_query(0, 0x5082, TASK_QUERY_IS_DONE) && !script_query(0, 0x5083, TASK_QUERY_IS_DONE)) {
-                Struct1509B570 *entry = script_getTaskBss(0x83);
+            if (script_query(0, 0x5000 | TASK_82, TASK_QUERY_IS_DONE) && !script_query(0, 0x5000 | TASK_83, TASK_QUERY_IS_DONE)) {
+                Struct1509B570 *entry = script_getTaskBss(TASK_83);
                 if (entry != NULL) {
+#if VERSION >= VERSION_US
                     if (entry->unk64 == 0) {
                         value = 0;
                     } else if (entry->unk64 < 3) {
                         value = (s32)(value * (u32)entry->unk64) / 3;
                     }
+#else
+                    s32 scale = entry->unk64;
+
+                    if (scale == 0) {
+                        value = 0;
+                    } else if (scale < 3) {
+                        value = (s32)(value * (u32)scale) / 3;
+                    }
+#endif
                 } else {
                     value = 0;
                 }
             }
+#if VERSION >= VERSION_US
             if (gCutsceneStates[0] == 1 && gCutsceneCashOffset != -1) {
                 if (gCutsceneCashOffset == 0) {
                     value = 0;
@@ -942,6 +982,11 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
                     value = (gCutsceneCashOffset == 0x7D00) ? 1000000 : value - gCutsceneCashOffset;
                 }
             }
+#else
+            if (level == LEVEL_W1_U_BEND && script_query(0, 0x1001, CUTSCENE_QUERY_IS_CHAIN_PLAYING)) {
+                value = 0;
+            }
+#endif
             if (value > 0) {
                 hasValue = 1;
             } else {
@@ -949,14 +994,18 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
             }
             gfx = hud_drawSprite(gfx, &gHudSprite, 0x94, 0x3C, 3, 1, 1.0f, 0);
             if (gHudCashModel == NULL) {
-                gHudCashModel = hud_loadModel(0xA4, 0x17, 0, 1.0f);
-                D_8009005C = hud_loadModel(0xA2, 8, 0, 1.0f);
+                gHudCashModel = hud_loadModel(ATTACH_MODEL_0A4, 0x17, 0, 1.0f);
+                D_8009005C = hud_loadModel(ATTACH_MODEL_0A2, 8, 0, 1.0f);
             }
             gSPSetGeometryMode(gfx++, 0x220404);
             gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, 0xFF);
             gfx = hud_drawBlocks(gfx, 1);
+#if VERSION >= VERSION_US
             halfWidth = gViews[0].width * 0.5f;
             func_151EF954(&gHudOrthoMtx, -halfWidth, halfWidth, -(gViews[0].height * 0.5f), gViews[0].height * 0.5f, 1.0f, 20000.0f, 1.0f);
+#else
+            func_151EF954(&gHudOrthoMtx, -(gViews[0].width * 0.5f), gViews[0].width * 0.5f, -(gViews[0].height * 0.5f), gViews[0].height * 0.5f, 1.0f, 20000.0f, 1.0f);
+#endif
             gSinglePlayerHudAlpha = gMenuFadeInAlpha;
             if (gHudCashModel != NULL) {
                 i = 10;
@@ -977,9 +1026,11 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
             if (show) {
                 s32 count;
                 count = player_getStat(0, 3);
+#if VERSION >= VERSION_US
                 if (count != 0) {
                     count--;
                 }
+#endif
                 if (count >= 100) {
                     count = 99;
                 }
@@ -1941,6 +1992,18 @@ void hud_initCodeEntry(void) {
     }
 }
 
+/* The code entry's strings in the front-end text bank: the cheat codes, then the words it answers (12 lower
+ * in debug). */
+#if VERSION >= VERSION_US
+#define CODE_TEXT_FIRST 0x90
+#define WORD_TEXT_FIRST 0xA3
+#define WORD_TEXT_END   0xC8
+#else
+#define CODE_TEXT_FIRST 0x84
+#define WORD_TEXT_FIRST 0x97
+#define WORD_TEXT_END   0xBC
+#endif
+
 /*
  * Text entry on a 3D letter grid (cursor gCodeEntryRow row, gCodeEntryColumn column, text in gCodeEntryText):
  * moves the cursor, types letters, and on enter matches the text against the code strings
@@ -2044,10 +2107,14 @@ Gfx *hud_updateCodeEntry(Gfx *gfx) {
             } else if (gCodeEntryColumn == 1) {
                 i = '.';
             } else if (gCodeEntryColumn == 4) {
+#if VERSION >= VERSION_US
                 matchMask = 0xFFC3FFFE;
-                for (i = 0x90; i < 0xA3; i++) {
+#else
+                matchMask = 0xFFFFFFFF;
+#endif
+                for (i = CODE_TEXT_FIRST; i < WORD_TEXT_FIRST; i++) {
                     str = gTextStrings[i];
-                    temp = i - 0x90;
+                    temp = i - CODE_TEXT_FIRST;
                     if (temp < gCodeEntryLength) {
                         typed = gCodeEntryText[temp];
                     } else {
@@ -2069,17 +2136,25 @@ Gfx *hud_updateCodeEntry(Gfx *gfx) {
                 if (j >= 0) {
                     temp = 1 << j;
                     D_800E9D00 |= temp;
+#if VERSION >= VERSION_US
                     if (temp == 0x400) {
                         D_800E9D00 &= ~0x800;
                     } else if (temp == 0x800) {
                         D_800E9D00 &= ~0x400;
                     }
+#else
+                    if (temp == 0x100000) {
+                        D_800E9D00 |= 0x381FC;
+                    }
+#endif
                     cheatType = 0x10;
                     sfx = (math_random() & 1) + 0xC3;
-                lbl1:; // matching: the label keeps the sfx add (+0xC3) ahead of the loads after the if; without it, as1 sinks the add below the lw a1
+#if VERSION >= VERSION_US
+                lbl1:; // matching: the label keeps the sfx add (+0xC3) ahead of the loads after the if; without it, as1 sinks the add below the lw a1 (debug's code has it there)
+#endif
                 } else {
                     cheatType = 0x11;
-                    for (i = 0xA3; i < 0xC8 && sfx == 0; i++) {
+                    for (i = WORD_TEXT_FIRST; i < WORD_TEXT_END && sfx == 0; i++) {
                         str = gCodeEntryText;
                         while (str != NULL && (word = gTextStrings[i]) != NULL) {
                             j = 0;

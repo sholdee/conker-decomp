@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { GameRandom, RANDOM_FLOAT_SCALE, randomFloat } from '../src/runtime/random.ts';
 import { cosBinAngle } from '../src/runtime/tables.ts';
 import { ParticleWorld } from '../src/runtime/particles/world.ts';
-import type { MotionTrail, ParticleHost, QuadSprite, SpriteParticle, TimedEffect, Vec3 } from '../src/runtime/particles/objects.ts';
+import type { DustData, MotionTrail, ParticleHost, QuadSprite, SpriteParticle, TimedEffect, Vec3 } from '../src/runtime/particles/objects.ts';
 import { PARTICLE, emptyDesc, spritePrimColor, spriteEnvColor, stepSpriteDesc } from '../src/runtime/particles/sprite.ts';
 import { dustPreset, spawnDustParticle, startObjDustEmitter } from '../src/runtime/particles/dust.ts';
 import { pickKindSplatTexture, pickKindTexture } from '../src/runtime/particles/kinds.ts';
@@ -269,7 +269,7 @@ describe('the dust emitter (dustemitter.c)', () => {
     expect(e.data.floor.flags & 7).toBe(7);
     const dust = sprites(w);
     expect(dust.length).toBeGreaterThan(0);
-    for (const p of dust) expect(p.data!.floor).toEqual(flatTri(0));
+    for (const p of dust) expect((p.data as DustData).floor).toEqual(flatTri(0));
   });
 
   it('pulses the size around the base by up to 0.45 of it', () => {

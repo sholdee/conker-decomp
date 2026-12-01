@@ -180,7 +180,7 @@ as the needle; "shape" is the decoder's own search, which the test runs with no 
 | `gSkyTextureSets` | 0x800891BC | 0x8008955C | 0x800623BC | 0x8006FD54 | shape (seven pointers to the five-id arrays before them; ECTS has nine) |
 | `gLevelAssetLists` | 0x80082B20 | 0x80082EB0 | 0x8005B0F0 | none | shape, at the start of `.data`; the ECTS `LevelHeader` has no assetList |
 | `gGroupedObjectDefaults` (12-byte records) | 0x800A26C0 | 0x800A2A90 | 0x8007B930 | 0x800892F0 | exact; debug 112, ECTS 102 of 114 records. Debug has 113 records, ECTS 104 (`datatables.ts`) |
-| `gUcodeRomTable` (static, not in the map) | `.data`+0x1558 | +0x1558 | +0x1618 | +0x12B8 | its first row |
+| `gUcodeRomTable` (sequence.c) | `.data`+0x1558 | +0x1558 | +0x1618 | +0x12B8 | its first row |
 | `gFontRomRanges` (static, not in the map) | `.data`+0x460 | +0x460 | +0x460 | +0x400 | `{font start, game code start}` |
 
 A shape search alone can be wrong by a record: on debug it puts `gGroupedObjectDefaults` at 0x8007B924, where the
