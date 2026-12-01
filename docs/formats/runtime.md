@@ -687,11 +687,17 @@ particle is not the one that the game makes.
   `gEffectTextures[texture]`. `PARTICLE_FLIP_S` and `PARTICLE_FLIP_T` start s and t at the far edge.
 - The prim and env colours come from the colour modes. With `PARTICLE_LIT` the env colour is
   `light_getLitColourAt`: the ambient light where the particle is, and each point light times
-  `radius * 2048 / distance squared` (at most 1). The stage takes the lights that the level picks for an actor at
-  that point.
+  `radius * 2048 / distance squared` (at most 1). The point lights are `gPickedLights`: whatever the last
+  `light_pickLights` call left (the pick for the camera eye or for the last actor drawn). The game does not pick
+  lights at the particle. The stage takes the lights that the level picks for an actor at the particle: this is
+  an approximation.
 - The draw order is the game's: group 1, then group 0, then group 2 (`game_drawMainPass` without camera flag 1).
   In a group, list 0 comes before list 1, the types are in ascending order and each list starts at its head
-  (`effect_drawObjectGroup`). The layer draws after the actors.
+  (`effect_drawObjectGroup`). The type numbers and the group ranges are the US ones. The debug build numbers
+  the types differently.
+- In the game, groups 0 and 1 draw before the second actor pass (the translucent actors) and group 2 after it.
+  The viewer draws the whole layer after all the actors. The dust particles are type 0x52, in group 2, so they
+  are not affected.
 - The MIN_SIZE and MAX_SIZE clamps, the draw functions and the view masks are not ported. No ported spawn uses
   them.
 

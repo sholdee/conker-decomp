@@ -30,7 +30,7 @@ export const SPRITE_WORLD_Y = (16.94900131 * Math.tan((25 * Math.PI) / 180)) / 1
 /** math_projectToScreen draws nothing at a depth of 6000 or more. */
 const FAR_LIMIT = 6000;
 
-/** effect_getDrawGroupTypes: the type ranges of draw groups 0, 1 and 2 (US). */
+/** effect_getDrawGroupTypes: the type ranges of draw groups 0, 1 and 2 (US numbering; the debug build numbers the types differently). */
 const GROUPS: Record<number, [number, number]> = { 0: [0x01, 0x41], 1: [0x42, 0x4f], 2: [0x50, 0x58] };
 /** game_drawMainPass without Camera.SpecialFlags bit 0: group 1, then group 0, then (after the second actor pass) group 2. */
 const GROUP_ORDER = [1, 0, 2];
@@ -128,7 +128,8 @@ export class ParticleLayer {
     this.entries = entries;
     this.mesh = new THREE.Mesh(this.geometry, this.list);
     this.mesh.frustumCulled = false;
-    // Drawn after the actors (group 2 follows the second actor pass; groups 0 and 1 the first).
+    // Drawn after all the actors. The game draws groups 0 and 1 before the second (translucent) actor pass and group 2
+    // after it (game_drawMainPass); the dust particles (type 0x52) are in group 2.
     this.mesh.renderOrder = 1e6;
   }
 
