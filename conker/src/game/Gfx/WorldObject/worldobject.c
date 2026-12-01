@@ -47,6 +47,7 @@ static u8 D_800DBFA8[0x18]; /* not referenced */
 #include "conker/texture.h"
 #include "conker/view.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /* .data: per view, the draw list; per frame buffer, the model matrices. */
 DrawEntry **gViewDrawListPtrs[4] = { &gViewDrawLists[0], &gViewDrawLists[1], &gViewDrawLists[2], &gViewDrawLists[3] };
@@ -709,6 +710,7 @@ void gfx_startObjectSound(WorldObject *obj, s32 arg1, s32 arg2) {
     sound_setVolumeByCallback((SoundRecordCallback)gfx_objectSoundCallback, obj, 0, arg1, arg2);
 }
 
+#if VERSION >= VERSION_US
 /*
  * On LEVEL_W1_INSIDE_SAFE, LEVEL_W2_HARBOUR and LEVEL_W5_BANK only: checks both gMapTriTables lists (stops
  * with error 0xC00005A on a bad entry), then stores the three arguments in D_800DBF9C..D_800DBFA4.
@@ -736,3 +738,4 @@ void gfx_checkMapTriTables(s32 arg0, s32 arg1, s32 arg2) {
         D_800DBFA4 = arg2;
     }
 }
+#endif

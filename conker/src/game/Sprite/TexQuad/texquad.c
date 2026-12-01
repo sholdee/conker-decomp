@@ -5,6 +5,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* not referenced: four s16 channel masks per row (all on, each channel off in turn, all off) */
 const s16 D_800A6470[6][4] = {
@@ -106,7 +107,11 @@ ActorTracker *sprite_newActorTracker(ActorTrackerDesc *desc, s32 extraSize, u8 o
     if (desc->actor == NULL) {
         return NULL;
     }
-    tracker = effect_newObject(0x32, list, extraSize + 0x50, 1, owner, 1);
+#if VERSION >= VERSION_US
+    tracker = effect_newObject(OBJ_TYPE_32, list, extraSize + 0x50, 1, owner, 1);
+#else
+    tracker = effect_newObject(OBJ_TYPE_32, list, extraSize + 0x50, 1, owner);
+#endif
     if (tracker == NULL) {
         return NULL;
     }
@@ -199,7 +204,7 @@ void sprite_resetActorTrackers(void) {
     ActorTracker *tracker;
 
     for (list = 0; list < 2; list++) {
-        for (tracker = (ActorTracker *)gObjectLists[list][0x32]; tracker != NULL; tracker = (ActorTracker *)tracker->header.next) {
+        for (tracker = (ActorTracker *)gObjectLists[list][OBJ_TYPE_32]; tracker != NULL; tracker = (ActorTracker *)tracker->header.next) {
             tracker->unk44 = 0;
             tracker->unk48 = -1;
         }

@@ -302,8 +302,7 @@ segments:
       - [0x22FA0, c, game/Actor/ClearActors/clearactors]
       - [0x23060, c, game/Actor/DefaultSize/defaultsize]
       - [0x230C0, c, game/Collision/CylinderSets/cylindersets]
-      - [0x231F0, asm, debug_15015F40]  # only DEBUG has this code
-      - [0x23210, c, game/Text/TextInit/textinit]
+      - [0x231F0, c, game/Text/TextInit/textinit]
       - [0x232F0, c, game/Player/SpawnLoad/spawnload]
       - [0x234D0, c, game/Level/SpawnTable/spawntable]
       - [0x23F40, c, game/Player/StatsInit/statsinit]

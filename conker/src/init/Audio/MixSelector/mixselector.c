@@ -17,6 +17,7 @@ static f32 gMixWobblePhase;      /* phase of the frequency wobble */
 #include "conker/game.h"
 #include "conker/level.h"
 #include "conker/sound.h"
+#include "version.h"
 
 /* Requests an audio-mix selector for the next update (cleared after each audio_updateMix). */
 void audio_requestMixSelector(s32 selector) {
@@ -33,14 +34,20 @@ void audio_setMixOverride(s32 selector) {
     gMixOverride = selector;
 }
 
+#if VERSION >= VERSION_US
 /* Sets the fallback selector, used when no overriding selector is set. */
 void audio_setMixFallback(s32 selector) {
     gMixFallback = selector;
 }
+#endif
 
 /* Clears all selectors and the mix state. */
 void audio_clearMixSelectors(void) {
+#if VERSION >= VERSION_US
     gMixRequest = gMixOverride = gMixFallback = gMixState = 0;
+#else
+    gMixRequest = gMixOverride = gMixState = 0;
+#endif
 }
 
 typedef struct {

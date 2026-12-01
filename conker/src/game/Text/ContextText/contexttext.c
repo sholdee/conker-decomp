@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
 u8 gContextTextId;
@@ -15,7 +16,11 @@ f32 gContextTextAngle;
 u8 gContextSoundNext;
 u8 gContextSoundCount;
 u16 *gContextSounds;          // MP3 track ids played one per page (0 = none)
+#if VERSION >= VERSION_US
 static TriggerZone *gContextTextZone; /* zone to disable once the text box closes */
+#else
+TriggerZone *gContextTextZone; /* zone to disable once the text box closes (debug's text_resetContextText clears it) */
+#endif
 
 #include "conker/actor.h"
 #include "conker/game.h"
@@ -228,7 +233,11 @@ void text_updateContextText(void) {
     if (gContextTextOpen && gContextTextBox->state == 0) {
         text_closeContextText();
         if (level != LEVEL_W1_TRAINING && level != LEVEL_W1_TRAINING_CAVE) {
+#if VERSION >= VERSION_US
             gSeenTextBits[8] |= 0x10;
+#else
+            gSeenTextBits[8] |= 0x20;
+#endif
         }
         if (gContextTextZone != NULL) {
             gContextTextZone->inactive = TRUE;

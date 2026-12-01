@@ -12,6 +12,7 @@ u8 D_800DD260[0x40];      /* not referenced */
 #include "conker/actor.h"
 #include "conker/effect.h"
 #include "conker/text.h"
+#include "version.h"
 
 /* TextBoxConfig.flags (subset used here) */
 #define TEXTBOX_BUBBLES         0x2     /* body drawn with extra thought bubbles: larger margin */
@@ -52,7 +53,11 @@ TextBox *text_createBox(u32 msgIndex, s32 objIndex, s32 arg2,
     s32 height;
     s32 advance;
 
+#if VERSION >= VERSION_US
     box = effect_newObject(OBJ_TYPE_TEXTBOX, 0, sizeof(TextBox), 0, owner, 2);
+#else
+    box = effect_newObject(OBJ_TYPE_TEXTBOX, 0, sizeof(TextBox), 0, owner);
+#endif
     if (box != NULL) {
         if (suppliedConfig == NULL) {
         // matching: unused label adds a block so IDO doesn't hoist &width/&height/&advance into s-regs
