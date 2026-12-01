@@ -25,23 +25,29 @@ static f32 (*gWobbleScaleCallbacks[])() = { effect_getSprayAreaWobbleScale, came
  */
 CamWobble *camera_createWobble(CamWobbleDef *def, s32 extraSize, u8 owner, s32 list) {
     CamWobble *wobble;
+#if VERSION >= VERSION_US
     Camera *player;
 
     player = &camera_global_Cameras[def->playerIndex];
     if (player->CharPtr != NULL && player->CharPtr->mv != NULL && player->CharPtr->mv->AimState != 0) {
         return NULL;
     }
-    wobble = effect_newObject(0x39, list, extraSize + sizeof(CamWobble), 1, owner, 1);
+    wobble = effect_newObject(OBJ_TYPE_39, list, extraSize + sizeof(CamWobble), 1, owner, 1);
+#else
+    wobble = effect_newObject(OBJ_TYPE_39, list, extraSize + sizeof(CamWobble), 1, owner);
+#endif
     if (wobble == NULL) {
         return NULL;
     }
     memcpy(&wobble->def, def, sizeof(CamWobbleDef));
+#if VERSION >= VERSION_US
     wobble->posHalf.v[0] = 1;
     wobble->posHalf.v[1] = 1;
     wobble->posHalf.v[2] = 1;
     wobble->rotHalf.v[0] = 1;
     wobble->rotHalf.v[1] = 1;
     wobble->rotHalf.v[2] = 1;
+#endif
     wobble->phase[0] = 0.0f;
     wobble->phase[1] = 0.0f;
     wobble->phase[2] = 0.0f;
@@ -69,8 +75,9 @@ void camera_stopWobble(CamWobble *wobble) {
     }
 
 /* Per-frame update of a wobble effect; frees it once every wave has stopped. */
+#if VERSION >= VERSION_US
 void camera_updateWobble(CamWobble *wobble) {
-    s32 pad; // matching: unused stack slot in the original frame
+    s32 ret;
     u8 finished;
     u8 stop;
     f32 scale;
@@ -86,7 +93,8 @@ void camera_updateWobble(CamWobble *wobble) {
         }
     }
     if (!stop && wobble->def.updateFn != -1) {
-        if (!gWobbleUpdateCallbacks[wobble->def.updateFn](wobble)) {
+        ret = gWobbleUpdateCallbacks[wobble->def.updateFn](wobble);
+        if (!ret) {
             stop = 1;
         }
     }
@@ -115,6 +123,69 @@ void camera_updateWobble(CamWobble *wobble) {
         effect_destroyObject(&wobble->header);
     }
 }
+#else
+void camera_updateWobble(CamWobble *wobble) {
+    s32 ret;
+    u8 finished;
+    u8 stop;
+    f32 scale;
+
+    finished = 0;
+    if (wobble->def.flags & CAM_WOBBLE_STOPPING) {
+        wobble->def.amplitude[0] *= 0.3f;
+        wobble->def.amplitude[1] *= 0.3f;
+        wobble->def.amplitude[2] *= 0.3f;
+        wobble->def.amplitude[3] *= 0.3f;
+        wobble->def.amplitude[4] *= 0.3f;
+        wobble->def.amplitude[5] *= 0.3f;
+        if (fabsf(wobble->def.amplitude[0]) <= 0.009f && fabsf(wobble->def.amplitude[1]) <= 0.009f &&
+            fabsf(wobble->def.amplitude[2]) <= 0.009f && fabsf(wobble->def.amplitude[3]) <= 0.009f &&
+            fabsf(wobble->def.amplitude[4]) <= 0.009f && fabsf(wobble->def.amplitude[5]) <= 0.009f) {
+            finished = 1;
+        }
+    } else {
+        stop = 0;
+        if (wobble->def.flags & CAM_WOBBLE_TIMED) {
+            wobble->def.timer -= gFrameTicks;
+            if (wobble->def.timer < 0) {
+                stop = 1;
+            }
+        }
+        if (!stop && wobble->def.updateFn != -1) {
+            ret = gWobbleUpdateCallbacks[wobble->def.updateFn](wobble);
+            if (!ret) {
+                stop = 1;
+            }
+        }
+        if (stop) {
+            camera_stopWobble(wobble);
+        }
+    }
+    if (!finished) {
+        scale = 1.0f;
+        if (wobble->def.flags & CAM_WOBBLE_SCALED) {
+            if (wobble->def.scaleFn != -1) {
+                scale = gWobbleScaleCallbacks[wobble->def.scaleFn](wobble);
+            }
+        }
+        wobble->phase[0] = math_wrapRadians(wobble->def.speed[0] * gFrameDelta + wobble->phase[0]);
+        wobble->phase[1] = math_wrapRadians(wobble->def.speed[1] * gFrameDelta + wobble->phase[1]);
+        wobble->phase[2] = math_wrapRadians(wobble->def.speed[2] * gFrameDelta + wobble->phase[2]);
+        wobble->phase[3] = math_wrapRadians(wobble->def.speed[3] * gFrameDelta + wobble->phase[3]);
+        wobble->phase[4] = math_wrapRadians(wobble->def.speed[4] * gFrameDelta + wobble->phase[4]);
+        wobble->phase[5] = math_wrapRadians(wobble->def.speed[5] * gFrameDelta + wobble->phase[5]);
+        gCameraOffsets[wobble->def.playerIndex].pos.x += sinf(wobble->phase[0]) * wobble->def.amplitude[0] * scale;
+        gCameraOffsets[wobble->def.playerIndex].pos.y += sinf(wobble->phase[1]) * wobble->def.amplitude[1] * scale;
+        gCameraOffsets[wobble->def.playerIndex].pos.z += sinf(wobble->phase[2]) * wobble->def.amplitude[2] * scale;
+        gCameraOffsets[wobble->def.playerIndex].rot.x += sinf(wobble->phase[3]) * wobble->def.amplitude[3] * scale;
+        gCameraOffsets[wobble->def.playerIndex].rot.y += sinf(wobble->phase[4]) * wobble->def.amplitude[4] * scale;
+        gCameraOffsets[wobble->def.playerIndex].rot.z += sinf(wobble->phase[5]) * wobble->def.amplitude[5] * scale;
+    }
+    if (finished) {
+        effect_destroyObject(&wobble->header);
+    }
+}
+#endif
 
 /* Clears every player's camera offset. */
 void camera_clearOffsets(void) {
