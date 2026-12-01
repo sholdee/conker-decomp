@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /* This file's .bss, before the headers: after them, its order would change with the number of declarations in them. */
 CamPose *gCameraPoses; // the level's camera pose table (gNumCameraPoses entries)
