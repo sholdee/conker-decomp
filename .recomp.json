@@ -1,0 +1,45 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Conker's Bad Fur Day",
+  "wikidata": "Q841712",
+  "system": "N64",
+  "type": "decomp",
+  "status": "complete",
+  "approach": "Byte-matching, fully linked C decompilation compiled with IDO 5.3 via asm-processor, split with splat",
+  "original": [
+    {
+      "region": "USA",
+      "revision": "1.0",
+      "serial": "NUS-NFUE-USA",
+      "sha1": "4cbadd3c4e0729dec46af64ad018050eada4f47a"
+    },
+    {
+      "region": "Europe",
+      "revision": "1.0",
+      "serial": "NUS-NFUP-EUR",
+      "sha1": "ee7bc6656fd1e1d9ffb3d19add759f28b88df710"
+    }
+  ],
+  "launchers": [],
+  "maintainers": [
+    {
+      "name": "sholdee",
+      "link": "https://github.com/sholdee"
+    }
+  ],
+  "help": [
+    "Naming functions, struct fields and data symbols",
+    "Matching the remaining hand-written assembly in C"
+  ],
+  "links": [
+    {
+      "label": "Source code",
+      "url": "https://github.com/sholdee/conker-decomp"
+    },
+    {
+      "label": "Conker Explorer (asset viewer)",
+      "url": "https://sholdee.github.io/conker-decomp/"
+    }
+  ],
+  "notes": "The US (NTSC) ROM is the primary target, and it is fully matched and linked. The EU ROM is also fully matched from the same source. The October 2000 debug prototype and the August 2000 ECTS demo also build byte-identically; the debug decompilation is in progress, and ECTS is not split yet. Conker Explorer views and exports the assets from your own ROM in the browser."
+}
