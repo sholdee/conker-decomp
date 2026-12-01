@@ -186,9 +186,14 @@ void model_queueReflection(s32 mode, s32 objIndex, f32 planeX, f32 planeY, f32 p
     void *mtx;
     s32 color[3];
     MtxF *srcMtx;
+#if VERSION >= VERSION_US
     Mtx *boneMtx[4]; // matching: only [0] is written (the bone matrix, unused here); the array keeps the stack layout
+#endif
     ModelAttachment *att;
     ModelAttachment *next;
+#if VERSION < VERSION_US
+    Mtx *boneMtx[2]; // matching: debug's frame keeps this array here, two slots long
+#endif
     s32 range;
     s32 numBones;
     s32 fade;
@@ -208,9 +213,11 @@ void model_queueReflection(s32 mode, s32 objIndex, f32 planeX, f32 planeY, f32 p
     if (movement_obj[objIndex].ob_matrix_ptr == NULL) {
         return;
     }
+#if VERSION >= VERSION_US
     if ((movement_obj[objIndex].cullMask & 0xF) == 15) {
         return;
     }
+#endif
 // matching: an unused label here swaps IDO's s0/s1 choice for range and alpha
 visible:;
     alpha = movement_obj[objIndex].alpha;
@@ -221,18 +228,29 @@ visible:;
     if (gBonePoolSize * sizeof(Mtx) < gBonePoolCursor + numBones * sizeof(Mtx) - gBonePoolStart) {
         return;
     }
+#if VERSION >= VERSION_US
     if (gCutsceneStates[0] == 1) {
         range = 10000;
     }
+#endif
     dist = math_distance3D(camera_global_Cameras->eye.x - movement_obj[objIndex].xpos,
                          camera_global_Cameras->eye.y - movement_obj[objIndex].ypos,
                          camera_global_Cameras->eye.z - movement_obj[objIndex].zpos);
+#if VERSION >= VERSION_US
     if (range < dist) {
         return;
     }
     if (range - 200 < dist) {
         fade = (range - dist) * 256.0f / (range - 200);
     } else {
+#else
+    if (1400 < dist) {
+        return;
+    }
+    if (1200 < dist) {
+        fade = (1400 - dist) * 256.0f / 1200;
+    } else {
+#endif
         fade = 256;
     }
     if (alpha != 255) {

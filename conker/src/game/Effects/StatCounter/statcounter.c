@@ -65,10 +65,12 @@ void *effect_spawnStatPickup(Vec3f *pos, f32 angle, u8 count, u8 altObjectType, 
     if (variant >= 3) {
         return NULL;
     }
+#if VERSION >= VERSION_US
     if ((gTaskDoneBits[0x19] & 4) || (variant == 2)) {
+#else
+    if (gSeenTextBits[8] & 0x10) {
+#endif
         const u8 variantIds[3] = { 3, 1, 2 };
-        Vec3f offset;
-        s32 flag;
 
         extra.angle = angle;
         params.owner = NULL;
@@ -77,7 +79,7 @@ void *effect_spawnStatPickup(Vec3f *pos, f32 angle, u8 count, u8 altObjectType, 
         params.pos = *pos;
         extra.count = count;
         {
-            s32 pad; // matching: stack slot
+            Vec3f offset;
 
             math_dirFromAngles(angle * 0.01745329238f, 0.0f, 39.0f, &offset);
             extra.pos.x = pos->x + offset.x;
@@ -85,15 +87,17 @@ void *effect_spawnStatPickup(Vec3f *pos, f32 angle, u8 count, u8 altObjectType, 
             extra.pos.z = pos->z + offset.z;
         }
         params.unk38 = variantIds[variant];
-        // matching: the (u8) narrowing of a separate local steers IDO's temp-register order
-        flag = altObjectType ? 0x10 : 0;
-        params.flags = (u8)flag | 0xE;
+        params.flags = (u8)(altObjectType ? 0x10 : 0) | 0xE;
         params.updateFunc = 1;
+#if VERSION >= VERSION_US
         if (level == LEVEL_W1_DOG_FISH) {
             params.updateFunc2 = 6;
         } else {
             params.updateFunc2 = 2;
         }
+#else
+        params.updateFunc2 = 2;
+#endif
         params.preDrawFunc = 0;
         params.postDrawFunc = -1;
         params.lifetime = 300;

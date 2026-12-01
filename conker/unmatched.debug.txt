@@ -288,7 +288,6 @@ game/Effects/Blood/blood:blood_updateDrip
 game/Effects/Blood/blood:func_debug_1513F4FC
 game/Effects/BloodDrip/blooddrip:blood_spawnGroundBurst
 game/Effects/BloodEmitters/bloodemitters:blood_attachBleedDrip
-game/Effects/BoneBeamParticle/bonebeamparticle:effect_updateBoneBeamParticle
 game/Effects/BoneFollower/bonefollower:effect_updateBoneFollower
 game/Effects/BoneFollower/bonefollower:effect_updateFollowerGroup
 game/Effects/BonePointFx/bonepointfx:effect_spawnActorRumble
@@ -380,7 +379,6 @@ game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/Sight/effects_sight:sight_startPlayerEffects
 game/Effects/SplashBurst/splashburst:effect_spawnScorchExplosion
 game/Effects/StatCounter/statcounter:effect_showStatCounter
-game/Effects/StatCounter/statcounter:effect_spawnStatPickup
 game/Effects/StatCounter/statcounter:effect_updateStatCounter
 game/Effects/StatCounter/statcounter:func_151BEEE0
 game/Effects/SwayObject/swayobject:effect_levelHookW3HauntedHouse
@@ -506,7 +504,6 @@ game/Model/ModelLoad/modelload:model_loadAnimTable
 game/Model/ModelLoad/modelload:model_loadDef
 game/Model/ModelLoad/modelload:model_saveTexCoords
 game/Model/Reflection/reflection:model_drawAttachmentReflections
-game/Model/Reflection/reflection:model_queueReflection
 game/Mp/MpGame/mpgame:mp_checkLineOfSight
 game/Mp/MpGame/mpgame:mp_pickOpponentByPath
 game/Mp/MpGame/mpgame:mp_takeOverPlayer
@@ -791,7 +788,6 @@ game/Effects/AttachedBurst/attachedburst:.data
 game/Effects/Blood/blood:.data
 game/Effects/BloodDrip/blooddrip:.data
 game/Effects/BloodEmitters/bloodemitters:.data
-game/Effects/BoneBeamParticle/bonebeamparticle:.data
 game/Effects/BoneFollower/bonefollower:.data
 game/Effects/BoneGroundFx/bonegroundfx:.data
 game/Effects/BonePointFx/bonepointfx:.data
