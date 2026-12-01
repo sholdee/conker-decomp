@@ -896,7 +896,6 @@ init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
 libultra/audio/n_drvrNew:.data
 libultra/audio/n_env:.data
-libultra/audio/n_event:.data
 libultra/audio/n_seqplayer:.data
 libultra/audio/n_sndplayer:.data
 libultra/audio/n_synallocvoice:.data
