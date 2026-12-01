@@ -7,6 +7,7 @@
 #include "conker/camera.h"
 #include "conker/collision.h"
 #include "conker/sprite.h"
+#include "version.h"
 
 /*
  * Subsystem "particle": prototypes of the non-static functions and declarations of the globals
@@ -443,7 +444,11 @@ typedef struct {
     /* 0x034 */ u8 pad34[0x24];
     /* 0x058 */ s32 flags;
     /* 0x05C */ u8 alpha;
+#if VERSION >= VERSION_US
     /* 0x05D */ u8 pad5D[0xCB];
+#else
+    /* 0x05D */ u8 pad5D[0xBB]; /* debug: the head's ModelLink is smaller */
+#endif
     /* 0x128 */ DustGrowth growth;
 } DustPuff;
 
@@ -542,7 +547,11 @@ typedef struct {
     /* 0x034 */ Vec3f pos;
     /* 0x040 */ Vec3f dir;   /* rotation angles for math_mtxRotateRPYF */
     /* 0x04C */ Vec3f sway;  /* offset added to pos while falling */
+#if VERSION >= VERSION_US
     /* 0x058 */ u8 pad58[0x68];
+#else
+    /* 0x058 */ u8 pad58[0x58]; /* debug: the head's ModelLink is smaller */
+#endif
     /* 0x0C0 */ Vtx_t template[4];
     /* 0x100 */ Vtx_t *buffers[4]; /* each holds two copies of the 4-vertex quad */
     /* 0x110 */ QuadDriftMotion drift;
@@ -995,7 +1004,11 @@ typedef struct {
     /* 0x071 */ u8 updateFn;
     /* 0x072 */ u8 pad72[0x16];
     /* 0x088 */ u32 sound; /* sound id in the low half, playing handle in the high half */
+#if VERSION >= VERSION_US
     /* 0x08C */ u8 pad8C[0xE4];
+#else
+    /* 0x08C */ u8 pad8C[0xD4]; /* debug: the head's ModelLink is smaller */
+#endif
     /* 0x170 */ SpiralState spiral;
 } SpiralParticle;
 
@@ -2701,7 +2714,11 @@ typedef struct {
 typedef struct {
     /* 0x000 */ u8 pad0[0x54];
     /* 0x054 */ Vec3f pos;      // params.pos
+#if VERSION >= VERSION_US
     /* 0x060 */ u8 pad60[0x120 - 0x60];
+#else
+    /* 0x060 */ u8 pad60[0x110 - 0x60]; /* debug: the head's ModelLink is smaller */
+#endif
     /* 0x120 */ EffectBob bob;   // extra
 } BobEffect;
 
@@ -2812,7 +2829,11 @@ typedef struct {
     /* 0x020 */ Vec3f rot;
     /* 0x02C */ u8 pad2C[0x50 - 0x2C];
     /* 0x050 */ Vec3f restRot;
+#if VERSION >= VERSION_US
     /* 0x05C */ u8 pad5C[0x170 - 0x5C];
+#else
+    /* 0x05C */ u8 pad5C[0x160 - 0x5C]; /* debug: the head's ModelLink is smaller */
+#endif
     /* 0x170 */ BobMotion wobble;
 } WobbleParticle;
 
