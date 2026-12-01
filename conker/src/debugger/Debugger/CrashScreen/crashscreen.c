@@ -36,11 +36,6 @@
 #define DEBUGGER_CLEAR  2 /* clear the framebuffer before drawing */
 #define DEBUGGER_EXIT   4 /* leave the debugger */
 
-/* debugger_printValue modes */
-#define PRINT_HEX   0
-#define PRINT_DEC   1
-#define PRINT_FLOAT 2
-
 /* Screens (gDebuggerScreen) indexing the draw (gDebuggerDrawFuncs) and input (gDebuggerInputFuncs) tables. */
 #define SCREEN_PRESS_BUTTON 0
 #define SCREEN_MAIN_MENU    1
@@ -746,7 +741,7 @@ s32 func_debug_16001624(void) {
     return result;
 }
 
-/* tuneArray viewer (its draw function stays the ROM's asm: tuneArray is static in init/Audio/Tune/tune.c) */
+/* tuneArray viewer (tuneArray: a global of init/Audio/Tune/tune.c) */
 static s8 D_debug_1600ACB4 = 0;
 static s8 D_debug_1600ACB8 = 0;
 
@@ -784,7 +779,7 @@ s32 func_debug_16001834(void) {
     return result;
 }
 
-/* dynamicSounds viewer (as tuneArray's: static in init/Audio/DynamicSound/dynamicsound.c) */
+/* dynamicSounds viewer (dynamicSounds: a global of init/Audio/DynamicSound/dynamicsound.c) */
 static s8 D_debug_1600ACBC = 0;
 static s8 D_debug_1600ACC0 = 0;
 

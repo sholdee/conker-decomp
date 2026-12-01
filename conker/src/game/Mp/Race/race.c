@@ -1098,9 +1098,11 @@ u8 mp_findNeighbour(u8 node, u8 type, u8 exclude, u8 param) {
     PathNode *t;
 
     result = 0xFF;
+#if VERSION >= VERSION_US
     if (node >= gPathNodeCount) {
         return 0xFF;
     }
+#endif
     n = &gPathNodes[node];
     for (i = 0; i < 5; i++) {
         if (n->links[i] != 0xFF && n->links[i] != exclude) {
