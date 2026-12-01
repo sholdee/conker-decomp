@@ -239,7 +239,6 @@ game/Event/TimedEvent/timedevent:event_fireTankGun
 game/Event/TimedEvent/timedevent:event_resolveSoundCommand
 game/Event/TimedEvent/timedevent:event_spawnProjectile
 game/Event/TimedEvent/timedevent:event_spawnThrownItem
-game/Face/ScriptedExpression/scriptedexpression:face_processMessages
 game/Flare/Glow/glow:flare_buildGlowQuad
 game/Flare/Glow/glow:flare_sampleGlowDepths
 game/Flare/LensFlare/lensflare:flare_drawAll
@@ -263,7 +262,6 @@ game/Lighting/AmbientZone/ambientzone:func_1515FC34
 game/Lighting/AmbientZone/ambientzone:light_killActorInZone
 game/Lighting/PointLight/pointlight:light_fillGfxLight
 game/Lighting/PointLight/pointlight:light_pickLights
-game/Math/MathUtil/mathutil:math_transformOffset
 game/Model/ModelLoad/modelload:model_freeTextures
 game/Model/ModelLoad/modelload:model_loadAnimTable
 game/Model/ModelLoad/modelload:model_loadDef
