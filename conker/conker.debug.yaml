@@ -493,7 +493,7 @@ segments:
       - [0xC6860, c, game/Particle/OwnerEmitter/owneremitter]
       - [0xC6CD0, c, game/Particle/ObjGroundEffects/objgroundeffects]
       - [0xC6F80, c, game/Effects/JointDecal/jointdecal]
-      - [0xC7A90, asm, debug_150BA7E0]  # only DEBUG has this code
+      - [0xC7A90, c, game/Camera/LevelHookBarnOutside/levelhookbarnoutside]
       - [0xC7AA0, c, game/Effects/ParticleBursts/particlebursts]
       - [0xC9A90, c, game/Effects/SegmentTrail/segmenttrail]
       - [0xC9EC0, c, game/Actor/Follower/follower]
@@ -501,7 +501,6 @@ segments:
       - [0xCA560, c, game/Effects/DebrisSplash/debrissplash]
       - [0xCAB90, c, game/Camera/LevelHookBullPaddock/levelhookbullpaddock]
       - [0xCACF0, c, game/Effects/BoneGroundFx/bonegroundfx]
-      - [0xCB1F0, asm, debug_150BDF40]  # only DEBUG has this code
       - [0xCB200, c, game/Prop/Scenery/scenery]
       - [0xCCBD0, c, game/Particle/PoolEmitter/poolemitter]
       - [0xCD470, c, game/Particle/FootDust/footdust]
@@ -623,7 +622,7 @@ segments:
       - [0x10A050, c, game/Effects/FlagLights/flaglights]
       - [0x10A310, c, game/Particle/RayBeam/raybeam]
       - [0x10C600, c, game/Effects/BoneBeamParticle/bonebeamparticle]
-      - [0x10D0E0, asm, debug_150FFE30]  # only DEBUG has this code
+      - [0x10D0E0, c, game/Camera/LevelHook15/levelhook15]
       - [0x10D120, c, game/Effects/DebrisThrow/debristhrow]
       - [0x10D270, c, game/Audio/ObjectSound/objectsound]
       - [0x10D8B0, c, game/Effects/ImpactSplash/impactsplash]

@@ -13,9 +13,6 @@ debug_1503FD50
 debug_15041140
 debug_1508DC90
 debug_150A6CD0
-debug_150BA7E0
-debug_150BDF40
-debug_150FFE30
 debug_151074B0
 debug_151116F0
 debug_151F1750
@@ -599,7 +596,6 @@ game/Gfx/WorldObject/worldobject:.data
 game/Hud/HudOverlay/hudoverlay:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
 game/Level/LevelHookUBend/levelhookubend:.data
-game/Level/LevelHooks/levelhooks:.data
 game/Level/LevelModels/levelmodels:.data
 game/Level/LevelSetupBarnInside/levelsetupbarninside:.data
 game/Level/LevelSetupFrontEnd/levelsetupfrontend:.data
@@ -663,7 +659,6 @@ game/Player/SpawnPoint/spawnpoint:.data
 game/Player/StatsInit/statsinit:.data
 game/Prop/Clock/clock:.data
 game/Prop/Pendulum/pendulum:.data
-game/Prop/PropMover/propmover:.data
 game/Prop/PropUpdates/propupdates:.data
 game/Prop/Scenery/scenery:.data
 game/Prop/WaveChain/wavechain:.data
