@@ -330,6 +330,8 @@ export interface ModelParticle extends ObjectHeader {
   grow?: GrowFadeData;
   /** DebrisData after the particle (blood_spawnDebris). */
   debris?: DebrisData;
+  /** FloorParticle.floorY after the particle (the droplets of particle_spawnModelDroplets). */
+  floorY?: number;
 }
 
 /** DebrisData (include/conker/blood.h): a blood_spawnDebris piece's landing and its blood trail. */
