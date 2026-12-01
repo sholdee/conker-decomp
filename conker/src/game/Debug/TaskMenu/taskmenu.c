@@ -16,6 +16,7 @@ static f32 gTaskMenuScrollOffset; // the scroll animation offset of debug_drawTa
 #include "conker/view.h"
 #include "conker/zone.h"
 #include "libc/string.h"
+#include "version.h"
 
 s16 D_80084480 = 0; // the first word of this file's .data; read by game/Camera/camera_camera.c and game/Game/MainLoop/mainloop.c
 
@@ -138,9 +139,15 @@ s32 debug_drawTaskMenu(Gfx **gfxp, u16 backButtons, u16 selectButtons) {
         }
     }
     if (buttons & selectButtons) {
+#if VERSION == VERSION_DEBUG
+        if (!TASK_BIT_SET(func_debug_1509C2DC(gTaskMenuSelection + 1))) {
+            return func_debug_1509C2DC(gTaskMenuSelection + 1);
+        }
+#else
         if (!TASK_BIT_SET(script_findTaskIndex(gTaskMenuSelection + 1))) {
             return script_findTaskIndex(gTaskMenuSelection + 1);
         }
+#endif
     }
     if ((buttons & backButtons) || (buttons & B_BUTTON)) {
         return -1;
@@ -193,7 +200,11 @@ s32 debug_drawTaskMenu(Gfx **gfxp, u16 backButtons, u16 selectButtons) {
         f32 dotX;
         f32 dotY;
 
+#if VERSION == VERSION_DEBUG
+        taskIndex = func_debug_1509C2DC(entry + 1);
+#else
         taskIndex = script_findTaskIndex(entry + 1);
+#endif
         if (gTaskMenuResetTimer != 0) {
             text = gTaskMenuResetAllLabel;
             text_measureString((u8 *)text, &width, &height, &depth);
