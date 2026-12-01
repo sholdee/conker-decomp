@@ -10,6 +10,9 @@
     unmatched.py stamp VERSION     record the split inputs that splat just read (make extract does it)
     unmatched.py fresh VERSION     fail if the split inputs changed since the last extract (the link
                                    runs it: a link with an old split would build the wrong objects)
+    unmatched.py stamps VERSION    make the build's dependencies on the split exact (conker/Makefile runs it
+                                   before it builds, whenever the split, the names or the C copies changed;
+                                   also for us): see stamps() below
 
 conker/conker.VERSION.yaml is the version's final split: every object that it shares with the shared
 source tree has its C or hasm entry, and its .data/.rodata/.bss entries, as in conker.us.yaml.
@@ -461,11 +464,125 @@ def gen(ver, objs=None, root=M):
         mkp.write_text(text)
 
 
+# ---- exact dependencies on the split (every version) ----
+
+STAMP_FORMAT = "stamp 1"
+OBJ_RE = re.compile(r"build/[^ ()]*\.o")
+YAML_ENTRY = re.compile(r"\[[^\[\]]*\]|\{[^{}]*\}")
+
+
+def build_dir(ver, root=M):
+    return root / "build" if ver == "us" else root / "build" / ver
+
+
+def linked_objects(ver, root=M):
+    """The objects that the version's linker script names (as the Makefile's O_FILES reads them)."""
+    ld = root / ("conker.ld" if ver == "us" else f"conker.{ver}.ld")
+    return set(OBJ_RE.findall(ld.read_text())) if ld.exists() else set()
+
+
+def drop_object(o):
+    """Delete a built object with its dependency file and the notes and facts of rodata_extern.py."""
+    for p in (o, Path(f"{o}.d"), Path(f"{o}.notes"), Path(f"{o}.facts")):
+        p.unlink(missing_ok=True)
+
+
+def stamps(ver, root=M):
+    """Make an incremental build after a change to the split equal a clean build.
+
+    A C object of the version is compiled from its C file (or from its C copy, build/<v>/gen/src/, when
+    the list has function lines for it) and then rewritten by tools/rodata_extern.py from the split yaml.
+    Its file dependencies are the sources; what it takes from the split is written here, one stamp file
+    per C object (build/<v>/stamps/<object>.stamp): whether it is built from a C copy, its own yaml
+    entries (the ones that name it) and the starts of the entries after them (the padding trims). A stamp
+    is written only when that text changes, and then the object is deleted with its dependency file (a
+    C copy's .d names the copy, which may be gone). build/<v>/stamps.mk makes each object depend on its
+    stamp. What rodata_extern.py read from outside the object's entries (a symbol_addrs address, the
+    yaml's rodata ranges) it wrote to <object>.facts: an object whose facts no longer hold is deleted too.
+    Other versions: an object that the linker script no longer names is deleted (an old asm, data or C
+    object). The asm objects are splat's output: splat writes their .s files again on every extract."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import rodata_extern
+    b = build_dir(ver, root)
+    yaml_path = root / "conker.us.yaml" if ver == "us" else b / "split.yaml"
+    rel_b = "build" if ver == "us" else f"build/{ver}"
+    yaml_text = yaml_path.read_text()
+    flat = rodata_extern.flat_segments(yaml_path)
+    bss = rodata_extern.bss_entries(yaml_text)
+    linked = linked_objects(ver, root)
+    if ver == "us":
+        objs = sorted(f"build/{p.relative_to(root).with_suffix('')}.c.o" for p in (root / "src").rglob("*.c"))
+        gen_objs = set()
+    else:
+        objs = sorted(o for o in linked if o.startswith(f"build/{ver}/src/") and o.endswith(".c.o"))
+        gm = b / "gen.mk"
+        m = re.search(r"^GEN_O_FILES :=(.*)$", gm.read_text(), re.M) if gm.exists() else None
+        gen_objs = set(m.group(1).split()) if m else set()
+    entries = {}
+    for m in YAML_ENTRY.finditer(yaml_text):
+        for tok in set(re.findall(r"[\w/]+", m.group(0))):
+            entries.setdefault(tok, []).append(" ".join(m.group(0).split()))
+    for (start, typ, nm, delta), (nxt, _, _, _) in zip(flat, flat[1:] + [(-1, 0, 0, 0)]):
+        entries.setdefault(nm, []).append(f"flat {start:#x} {typ} {delta:#x} next {nxt:#x}")
+    for (v, t, n), (v2, _, _) in zip(bss, bss[1:] + [(-1, 0, 0)]):
+        entries.setdefault(n, []).append(f"bss {v:#x} {t} next {v2:#x}")
+    sd = b / "stamps"
+    want = {}
+    for o in objs:
+        name = o[len(rel_b) + len("/src/"):-len(".c.o")]
+        lines = [STAMP_FORMAT, f"{o}: {'C copy' if o in gen_objs else 'C file'}"] + entries.get(name, [])
+        want[sd / f"{name}.stamp"] = (o, "\n".join(lines) + "\n")
+    for p, (o, text) in want.items():
+        if not p.exists() or p.read_text() != text:
+            drop_object(root / o)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text)
+    for p in sd.rglob("*.stamp") if sd.exists() else []:
+        if p not in want:
+            p.unlink()
+    # the facts of rodata_extern.py
+    tab, rod = None, None
+    for o in objs:
+        fp = root / f"{o}.facts"
+        if not fp.exists():
+            continue
+        cur = {}
+        for line in fp.read_text().splitlines():
+            kind, key, _ = line.split(" ", 2)
+            if kind == "symaddr":
+                tab = tab if tab is not None else rodata_extern.symaddr_table(
+                    rodata_extern.symaddr_file(yaml_path, ver))
+                cur[(kind, key)] = tab.get(key)
+            elif kind == "rodata":
+                rod = rod or rodata_extern.digest(rodata_extern.rodata_ranges(flat))
+                cur[(kind, key)] = rod
+            else:
+                cur = None
+                break
+        if cur is None or rodata_extern.format_facts(cur) != fp.read_text():
+            drop_object(root / o)
+    # what the link no longer names (another version: the linker script names every object of its link)
+    if ver != "us" and linked:
+        for p in b.rglob("*.o"):
+            if str(p.relative_to(root)) not in linked:
+                drop_object(p)
+    mk = [f"# generated by tools/unmatched.py stamps {ver}: each C object depends on what it reads from the split"]
+    mk += [f"{o}: {p.relative_to(root)}" for p, (o, _) in want.items()]
+    mkp = b / "stamps.mk"
+    text = "\n".join(mk) + "\n"
+    if not mkp.exists() or mkp.read_text() != text:
+        mkp.write_text(text)
+    mkp.touch()   # newer than its inputs: make reads it again only after they change
+
+
 def main():
-    if len(sys.argv) < 3 or sys.argv[1] not in ("split", "gen", "check", "stamp", "fresh") or \
+    if len(sys.argv) < 3 or sys.argv[1] not in ("split", "gen", "check", "stamp", "fresh", "stamps") or \
             len(sys.argv) > 3 and sys.argv[1] != "gen":
         sys.exit(__doc__)
     cmd, ver = sys.argv[1:3]
+    if cmd == "stamps":
+        stamps(ver)
+        return
     if ver == "us":
         sys.exit("the US build has no unmatched list")
     try:
