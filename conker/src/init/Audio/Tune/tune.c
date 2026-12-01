@@ -1,43 +1,11 @@
 #include <ultra64.h>
 
-/* A volume that steps from current toward intended by rate per frame (music_stepVolume). */
-struct VolumeRamp {
-    u16 current;
-    u16 intended;
-    u16 rate;
-};
-
-/* One music sequence instance, from the pool tuneArray.
- * original: struct tune (rom_debug_struct.c); all field names but eventTypes, eventMasks, channelVolumes
- * and VolumeRamp.rate are Rare's. */
-struct MusicTrack {
-    /* 0x00 */ s32 player;            /* index into gChannelTunes, -1 while not on a channel */
-    /* 0x04 */ s32 seq_number;        /* sequence id; -1 marks a free pool entry (original: "seq number") */
-    /* 0x08 */ s32 *eventTypes;       /* how each of the 16 event bits behaves (music_readMarkers) */
-    /* 0x0C */ u16 *eventMasks;       /* event bits raised by a marker on each marker channel */
-    /* 0x10 */ struct MusicTrack *syncTune;  /* track whose markers the sync masks refer to */
-    /* 0x14 */ u8 syncTogether;
-    /* 0x15 */ u8 internallyPaused;   /* 0 playing, 1 paused while silent, 2 paused on request */
-    /* 0x18 */ s32 startSync;         /* marker bits to wait for before replacing the old track */
-    /* 0x1C */ s32 volumeSlideSync;   /* marker bits to wait for before stepping the ramps */
-    /* 0x20 */ s32 jumpSync;          /* marker bits to wait for before the pending jump */
-    /* 0x24 */ s32 jumpPoint;         /* marker + 1 to jump to, 0 for none */
-    /* 0x28 */ s32 jumpVolume;
-    /* 0x2C */ s32 fullVolume;
-    /* 0x30 */ s32 currentVolume;     /* volume last sent to the channel */
-    /* 0x34 */ s32 tuneStatus;        /* private state word of the sequence's update callback */
-    /* 0x38 */ s32 tuneOffChannels;   /* muted MIDI channels */
-    /* 0x3C */ u8 channelVolumes[16];
-    /* 0x4C */ struct VolumeRamp vol0;       /* fade */
-    /* 0x52 */ struct VolumeRamp vol1;       /* crossfade */
-    /* 0x58 */ struct VolumeRamp vol2;       /* duck */
-    /* 0x60 */ struct MusicTrack *waitingTune; /* queued to take over this track's channel */
-}; /* size 0x64 */
-
 /*
  * This file's .bss. It is defined before the subsystem headers: IDO places a variable that an
  * extern declared earlier (conker/music.h) after the others. The order also rotates with the number of
  * types and externs declared before it; a typedef for struct VolumeRamp here would move D_80041F0C first.
+ * tuneArray is defined before music.h completes struct MusicTrack, which IDO accepts (standard C does not):
+ * with music.h included first, IDO makes the file's globals common symbols and the .bss changes.
  */
 static struct MusicTrack *gChannelTunes[3]; /* track playing on each music channel */
 static s32 gMusicEventDecay[3][16];            /* per-event decay rate */
@@ -48,7 +16,7 @@ static u8 gMarkerBits[3];
 s32 gMusicEventLevels[3][16];                   /* per-channel music event level */
 static u8 gMusicEventToggles[3][16];             /* per-event toggle */
 u8 gLastMarkerChannel;
-static struct MusicTrack tuneArray[12];  /* track pool */
+struct MusicTrack tuneArray[12];  /* track pool */
 OSMesgQueue gMarkerQueues[3];
 OSMesg gMarkerQueueBufs[3][8];                 /* message buffers of the gMarkerQueues queues */
 u8 gMusicPaused;
@@ -605,14 +573,18 @@ u32 music_updateSeq34(u32 state, u8 channel, f32 x, f32 y, f32 z) {
     s32 oldMode;
     s32 countdown;
     u32 oldMix;
+#if VERSION >= VERSION_US
     s32 started;
+#endif
     u32 volume;
     u32 pan;
     s32 mode;
     s32 volumeChanged;
     s32 panChanged;
 
+#if VERSION >= VERSION_US
     started = 0;
+#endif
     oldMode = state & 3;
     oldMix = state >> 8;
     if (!(state & 0x80)) {
@@ -621,11 +593,17 @@ u32 music_updateSeq34(u32 state, u8 channel, f32 x, f32 y, f32 z) {
             music_setFade(34, 20, 1);
         }
         state = 0x80;
+#if VERSION >= VERSION_US
         started = 1;
+#endif
     }
 
     if (level != LEVEL_FRONTEND) {
+#if VERSION >= VERSION_US
         audio_stopSeq(channel);
+#else
+        music_stopTune(34, 0);
+#endif
         return state;
     }
 
@@ -702,7 +680,11 @@ u32 music_updateSeq34(u32 state, u8 channel, f32 x, f32 y, f32 z) {
             state = 0xF8;
             audio_requestMixSelector(4);
             func_1000E704(34, 1, 0xFFFF);
+#if VERSION >= VERSION_US
             music_fadeChannelVolume(34, 0, 0xFE0, started);
+#else
+            music_fadeChannelVolume(34, 0, 0xFE0, 0);
+#endif
             break;
         }
     }

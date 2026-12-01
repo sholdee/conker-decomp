@@ -240,7 +240,11 @@ ALMicroTime     n_alEvtqNextEvent(ALEventQueue *evtq, N_ALEvent *evt);
 void            n_alEvtqPostEvent(ALEventQueue *evtq, N_ALEvent *evt, ALMicroTime delta, s32 foo);
 /* Conker: defined in libultra/audio/n_event.c. Conker's SDK revision returns the time until the first
  * flushed event, which the sequence player keeps as its paused delta; the 2.0L header declares it void. */
+#if VERSION >= VERSION_US
 s32             n_alEvtqFlushType(ALEventQueue *evtq, s16 type);
+#else
+void            n_alEvtqFlushType(ALEventQueue *evtq, s16 type);
+#endif
 
 
 typedef struct N_ALVoiceState_s {
