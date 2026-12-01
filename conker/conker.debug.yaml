@@ -1237,7 +1237,9 @@ segments:
       - [0x230370, .rodata, game/Math/Logf/logf]
       - [0x230380, .rodata, game/Actor/Movement/movement]  # also holds: game/Actor/ActorMotion/actormotion, game/Actor/ActorActions/actoractions
       - [0x230CC0, .rodata, game/Actor/MovementHit/movementhit]
-      - [0x230CE0, .rodata, game/Event/TimedEvent/timedevent]  # also holds: game/Script/ObjScript/objscript, game_22B560
+      - [0x230CE0, .rodata, game/Event/TimedEvent/timedevent]
+      - [0x2313C0, .rodata, game/Script/ObjScript/objscript]
+      - [0x2314B0, .rodata, game_22B560]
       - [0x23256C, .rodata, game/Actor/ObjectSize/objectsize]
       - [0x23275C, .rodata, game/Actor/KillRespawn/killrespawn]
       - [0x23296C, rodata]  # 0x4 bytes that no US object has
@@ -1594,11 +1596,13 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x80098608, name: game/Cont/PadRead/padread}
       - {start: 0x248510, type: .bss, vram: 0x800988B0, name: init/Cont/Motor/motor}
       - {start: 0x248510, type: .bss, vram: 0x800988C8, name: game/Game/LevelChange/levelchange}
-      - {start: 0x248510, type: .bss, vram: 0x800989F8, name: game/Cutscene/Sequence/sequence}
+      - {start: 0x248510, type: bss, vram: 0x800989F8, name: bss_800989F8}
       - {start: 0x248510, type: .bss, vram: 0x80098AB0, name: init/Cont/MotorInit/motorinit}
       # init/Boot/ScreenInit/screeninit: no bss in this version (0x10 bytes in US)
       - {start: 0x248510, type: .bss, vram: 0x80098AF0, name: init/Boot/Paging/pagesetup}
       - {start: 0x248510, type: .bss, vram: 0x80098B00, name: init/Heap/Allocator/allocator}
+      - {start: 0x248510, type: .bss, vram: 0x80098C40, name: game/Cutscene/GfxTask/gfxtask}
+      - {start: 0x248510, type: .bss, vram: 0x8009D680, name: game/Cutscene/Sequence/sequence}
       - {start: 0x248510, type: .bss, vram: 0x8009DEC0, name: game/Rom/RomTable/romtable}
       - {start: 0x248510, type: .bss, vram: 0x8009DFD0, name: game/Actor/ObjectUpdate/objectupdate}
       - {start: 0x248510, type: .bss, vram: 0x8009E000, name: game/Attach/Attachment/attachment}

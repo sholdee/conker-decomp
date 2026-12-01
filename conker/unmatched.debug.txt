@@ -24,14 +24,7 @@ game/Actor/MountControl/mountcontrol
 game/Attach/FlashingLight/flashinglight
 game/Audio/Mp3Voice/mp3voice
 game/Camera/CameraMessages/cameramessages
-game/Camera/HeightEasing/heighteasing
 game/Camera/LevelCamSetupBarnOutside/levelcamsetupbarnoutside
-game/Camera/LevelHookBarnInside/levelhookbarninside
-game/Camera/LevelHookHorrorIntro/levelhookhorrorintro
-game/Camera/LevelHookTankFactory/levelhooktankfactory
-game/Camera/SegmentProgress/segmentprogress
-game/Camera/SpeedDistance/speeddistance
-game/Camera/YawBehind/yawbehind
 game/Effects/ImpactSplash/impactsplash
 game/Effects/LevelHook12/levelhook12
 game/Effects/TriggerSwap/triggerswap
@@ -250,10 +243,7 @@ game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
 game/Effects/Trail/TrailEmitter/trailemitter:trail_destroyAllEmitters
 game/Effects/Trail/TrailEmitter/trailemitter:trail_getActorEmitter
 game/Effects/Trail/TrailRing/trailring:trail_spawnKind2Trail
-game/Env/Sky/sky:env_drawSky
 game/Env/Sky/sky:env_drawSkybox
-game/Env/Sky/sky:func_debug_15116E28
-game/Env/Sky/sky:func_debug_15116E54
 game/Event/TimedEvent/timedevent:event_dealDamage
 game/Event/TimedEvent/timedevent:event_finishClimbUp
 game/Event/TimedEvent/timedevent:event_finishHardLanding
@@ -377,8 +367,6 @@ game/Screen/Mosaic/mosaic:screen_updateMosaic
 game/Script/ActorCmd/actorcmd:script_actorCommand
 game/Script/ActorCmd/actorcmd:script_actorQuery
 game/Script/MiscCmd/misccmd:script_miscCommand
-game/Script/MiscCmd/misccmd:script_miscQuery
-game/Script/ObjScript/objscript:script_testProperty
 game/Script/TaskCmd/taskcmd:script_taskCommand
 game/Script/ZoneCmd/zonecmd:script_zoneQuery
 game/Shadow/BlobShadow/blobshadow:shadow_drawBlob
@@ -483,7 +471,6 @@ game/Collision/WallCollide/wallcollide:.data
 game/Cont/PadInit/padinit:.data
 game/Cont/PadRead/padread:.data
 game/Cont/Rumble/rumble:.data
-game/Cutscene/GfxTask/gfxtask:.data
 game/Cutscene/SeqEvents/seqevents:.data
 game/Cutscene/Sequence/sequence:.data
 game/Debug/DlCheck/dlcheck:.data
@@ -659,7 +646,6 @@ game/Script/ActorCmd/actorcmd:.data
 game/Script/CameraCmd/cameracmd:.data
 game/Script/CutsceneCmd/cutscenecmd:.data
 game/Script/MiscCmd/misccmd:.data
-game/Script/ObjScript/objscript:.data
 game/Script/TaskCmd/taskcmd:.data
 game/Script/TaskSet/taskset:.data
 game/Script/ZoneCmd/zonecmd:.data
