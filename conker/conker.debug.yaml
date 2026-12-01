@@ -1387,7 +1387,10 @@ segments:
       - [0x238D00, .rodata, game/Effects/DelayedBurst/delayedburst]
       - [0x238E10, .rodata, game/Particle/TwoSidedEmitter/twosidedemitter]
       - [0x238F20, .rodata, game/Effects/AreaSpray/areaspray]
-      - [0x238FB0, .rodata, game/Weapon/Launcher/launcher]  # also holds: game/Effects/BonePointFx/bonepointfx, game/Weapon/ForwardShot/forwardshot, game/Weapon/AttachedGun/attachedgun
+      - [0x238FB0, .rodata, game/Weapon/Launcher/launcher]
+      - [0x238FE0, .rodata, game/Effects/BonePointFx/bonepointfx]
+      - [0x239020, .rodata, game/Weapon/ForwardShot/forwardshot]
+      - [0x239070, .rodata, game/Weapon/AttachedGun/attachedgun]
       - [0x239140, .rodata, game/Weapon/GunShot/gunshot]
       - [0x2391B0, .rodata, game/Particle/RayBeam/raybeam]
       - [0x239350, .rodata, game/Effects/BoneBeamParticle/bonebeamparticle]
@@ -1542,7 +1545,8 @@ segments:
       - [0x241A90, .rodata, game/Effects/StatCounter/statcounter]
       - [0x241B10, .rodata, game/Weapon/Bullet/bullet]
       - [0x241BB0, .rodata, game/Weapon/Projectile/projectile]
-      - [0x241C70, .rodata, game/Weapon/SegmentShot/segmentshot]  # also holds: game/Weapon/JointShot/jointshot
+      - [0x241C70, .rodata, game/Weapon/SegmentShot/segmentshot]
+      - [0x241CD0, .rodata, game/Weapon/JointShot/jointshot]
       - [0x241DF0, .rodata, game/Effects/Sight/SightBeam/sightbeam]
       - [0x241E40, .rodata, game/Effects/Sight/effects_sight]
       - [0x2420A0, .rodata, game/Effects/Trail/LevelStream/levelstream]

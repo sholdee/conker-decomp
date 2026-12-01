@@ -18,7 +18,9 @@ SteamParticle *particle_spawnSteamParticle(Vec3f *pos, const Vec3f *vel, u8 kind
  * world space; weapon_spawnSegmentBeam passes gSegmentShotStart and gSegmentShotBeamEnd to effect_spawnBoneBeamParticle. */
 const Vec3f gSegmentShotStart = { -113.8288f, -14.082394f, 14.5422f };
 const Vec3f gSegmentShotBeamEnd = { -124.648605f, -14.082394f, 14.5422f };
+#if VERSION >= VERSION_US
 const Vec3f gSegmentShotEnd = { 7.3199987f, -14.082394f, 4.5422006f };
+#endif
 
 /* Spawns a weapon_spawnProjectile effect along a segment at `obj`: offset along math_getActorAim's `dir` from its
  * position, or, when it has ob_matrix_ptr, between two points of model part 0x46, plus weapon_spawnLightAt and
