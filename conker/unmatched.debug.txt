@@ -1010,7 +1010,6 @@ game/Script/MiscCmd/misccmd:script_miscQuery
 game/Script/MusicCmd/musiccmd:script_streamCommand
 game/Script/ObjScript/objscript:script_attachToObject
 game/Script/ObjScript/objscript:script_testProperty
-game/Script/ObjectCmd/objectcmd:script_worldObjectCommand
 game/Script/TaskCmd/taskcmd:script_taskCommand
 game/Script/TaskSet/taskset:script_runTasks
 game/Script/TaskSet/taskset:script_updateDiveLock

@@ -1058,9 +1058,9 @@ segments:
       - {start: 0x21F210, type: .data, name: game/Beam/BoltChain/boltchain, linker_section_order: .rodata}
       - {start: 0x21F280, type: .data, name: game/Effects/SwingingLamp/swinginglamp, linker_section_order: .rodata}
       - {start: 0x21F290, type: .data, name: game/Particle/SegmentEmitter/segmentemitter, linker_section_order: .rodata}
-      - {start: 0x21F2C0, type: .data, name: game/Level/ObjectTables/objecttables, linker_section_order: .rodata}
+      - [0x21F2C0, rodata]  # 0xBD0 bytes that no US object has here (init/Audio/AudioMgr's code reads them)
       - {start: 0x21FE90, type: .data, name: init/Audio/MixSelector/mixselector, linker_section_order: .rodata}
-      - [0x21FEA0, rodata]  # 0x420 bytes that no US object has
+      - {start: 0x21FEA0, type: .data, name: game/Level/ObjectTables/objecttables, linker_section_order: .rodata}
       - {start: 0x2202C0, type: .data, name: game/Shadow/BlobShadow/blobshadow, linker_section_order: .rodata}
       - {start: 0x220320, type: .data, name: game/Collision/Floor/floor, linker_section_order: .rodata}
       - {start: 0x220330, type: .data, name: game/Env/Sky/sky, linker_section_order: .rodata}
