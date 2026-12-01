@@ -24,6 +24,7 @@ static f32 gTransformOffsetZ;
 #include "conker/texture.h"
 #include "conker/view.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /* This file's .data: nine palettes of four RGB colours (math_pickPaletteColour). */
 static u8 gColourPalettes[9 * 12] = {
@@ -1586,8 +1587,11 @@ f32 math_circleHalfChord(f32 arg0, f32 scale, f32 arg2) {
 void func_15145A50(Actor *actor) {
     actor->drawtype = 3;
     if (level != LEVEL_WMP_VOLCANO_RACE) {
-        if ((gIsMultiplayer != 0) || (actor->type == ACTOR_TYPE_INERT) || (actor->type == ACTOR_TYPE_PLAYER) ||
-            (actor->type == ACTOR_TYPE_FLYING_PLAYER)) {
+        if ((gIsMultiplayer != 0) ||
+#if VERSION >= VERSION_US
+            (actor->type == ACTOR_TYPE_INERT) ||
+#endif
+            (actor->type == ACTOR_TYPE_PLAYER) || (actor->type == ACTOR_TYPE_FLYING_PLAYER)) {
             actor->type = ACTOR_TYPE_INERT;
             if (actor->mv != NULL) {
                 actor->mv->rt_context_b = CONTEXT_B_NONE;

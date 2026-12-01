@@ -55,7 +55,11 @@ void colourfb_drawScreenEffects(void *framebuffer) {
 ScreenEffect *colourfb_createScreenEffect(EffectDesc *desc, s32 dataSize, u8 owner, s32 list) {
     ScreenEffect *effect;
 
+#if VERSION >= VERSION_US
     effect = effect_newObject(OBJ_TYPE_SCREEN_EFFECT, list, dataSize + sizeof(ScreenEffect), 1, owner, 1);
+#else
+    effect = effect_newObject(OBJ_TYPE_SCREEN_EFFECT, list, dataSize + sizeof(ScreenEffect), 1, owner);
+#endif
     if (effect == NULL) {
         return NULL;
     }

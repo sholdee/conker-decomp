@@ -483,10 +483,14 @@ typedef struct ObjType {
 /* A positional sound slot of init/Audio/DynamicSound/dynamicsound.c (gVoiceSlots); a handle's low 4 bits are its slot. */
 typedef struct {
     /* 0x0 */ u16 handle;
+#if VERSION >= VERSION_US
     /* 0x2 */ u16 nextHandle;  /* handed out next, then advanced by 16 */
-    /* 0x4 */ u16 sound;       /* bit 15: reserved */
+#endif
+    /* 0x4 */ u16 sound;       /* bit 15: reserved (debug: 0x2) */
+#if VERSION >= VERSION_US
     /* 0x6 */ u16 unk6;
-    /* 0x8 */ SndState *voice;
+#endif
+    /* 0x8 */ SndState *voice; /* debug: 0x4 */
 } SoundSlot;
 
 /* Positional sound records (init/Audio/DynamicSound/dynamicsound.c). A record callback runs each update with the values about to be

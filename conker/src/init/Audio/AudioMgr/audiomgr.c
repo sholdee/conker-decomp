@@ -654,7 +654,9 @@ BankFetchProc audio_bankFetchNew(void) {
         BANK_STATE.loadedList = NULL;
         BANK_STATE.freeList = gBankRecords;
         BANK_STATE.pendingList = NULL;
+#if VERSION >= VERSION_US
         BANK_STATE.releaseList = NULL;
+#endif
         BANK_STATE.initialized = TRUE;
     }
     return audio_fetchBank;

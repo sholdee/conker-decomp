@@ -291,6 +291,9 @@ void game_prepareView(s16 player) {
         screen_advanceViewFade(player);
     }
     light_updatePlayerLight(player);
+#if VERSION < VERSION_US
+    sprite_setViewMtx(player);
+#endif
     D_800D3674 = (camera->CameraPitch < 0.0f) ? -1000 : 5000;
     player_updateWarp(player);
     gDebugStatusCode = 0;

@@ -43,7 +43,11 @@ void audio_setMixFallback(s32 selector) {
 
 /* Clears all selectors and the mix state. */
 void audio_clearMixSelectors(void) {
+#if VERSION >= VERSION_US
     gMixRequest = gMixOverride = gMixFallback = gMixState = 0;
+#else
+    gMixRequest = gMixOverride = gMixState = 0;
+#endif
 }
 
 typedef struct {

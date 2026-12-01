@@ -1922,7 +1922,11 @@ void save_updateCpuPlayersPage(void) {
         if (gRoster[i] >= 0) {
             if (gMenuState->padInput[gRoster[i]] & (MENU_UP | MENU_RIGHT)) {
                 gExtraPlayerSlots++;
+#if VERSION >= VERSION_US
                 if (limit >= gRosterSize + gExtraPlayerSlots) {
+#else
+                if (limit > gRosterSize + gExtraPlayerSlots) {
+#endif
                     sound_play(0x4FF, 0x4650, 0x40, 0, 0);
                 }
             }
@@ -2627,7 +2631,11 @@ void save_startListSelection(void) {
 
     zone_resetTaskProgress();
     func_1509CC94(resource);
+#if VERSION >= VERSION_US
     script_propagateTasksDone(resource);
+#else
+    script_markRelatedTasksDone(resource);
+#endif
     gNextLevel = script_getTaskLevel(resource);
     player_setStat(0, 9, startScore);
     gSavedScore = startScore;
@@ -2650,7 +2658,11 @@ void save_startListSelection(void) {
     D_800BE618 = 1;
     gDefaultLives = 3;
     if (D_800E9D00 & 0x200) {
+#if VERSION >= VERSION_US
         gDefaultLives = 0x33;
+#else
+        gDefaultLives = 0x32;
+#endif
     }
 
     gDefaultCharacters[0] = 0;
@@ -2665,7 +2677,11 @@ void save_startListSelection(void) {
 void save_startSavedGame(void) {
     gDefaultLives = 3;
     if (D_800E9D00 & 0x200) {
+#if VERSION >= VERSION_US
         gDefaultLives = 0x33;
+#else
+        gDefaultLives = 0x32;
+#endif
     }
 
     gDefaultCharacters[0] = 0;
@@ -4694,6 +4710,9 @@ void save_startCredits(void) {
  */
 void save_updateCredits(void) {
     save_updateFadeIn();
+#if VERSION == VERSION_DEBUG
+    text_print("HELLO\n");
+#endif
     if (gCreditsLine == -1) {
         if (gFrontEndTimer > 120) {
             gFrontEndState = 9;

@@ -297,9 +297,11 @@ void sound_resetVoices(void) {
     gSoundFxMixBoost = 0;
     bzero(gVoiceSlots, sizeof(gVoiceSlots));
 
+#if VERSION >= VERSION_US
     for (i = 0; i < 16; i++) {
         gVoiceSlots[i].nextHandle = i + 16;
     }
+#endif
 
     gSoundStopQueueCount = 0;
     audio_stopLoopingSounds();
@@ -323,17 +325,25 @@ void sound_initLevel(s32 mode) {
     } else if (mode == 0x3C) {
         D_80041FD9 = 0;
         gSoundFxMixBoost = 60;
+#if VERSION >= VERSION_US
     } else if (mode == 0x27) {
         D_80041FD9 = 0;
         gSoundFxMixBoost = 40;
+#endif
     } else if ((mode == 0x3A) || (mode == 0x40)) {
         D_80041FD9 = 0;
         gSoundFxMixBoost = 60;
     }
 
+#if VERSION >= VERSION_US
     gSoundVariantHistory = allocate_memory(1762, 1, 0, 0);
 
     bzero(gSoundVariantHistory, 1762);
+#else
+    gSoundVariantHistory = allocate_memory(1758, 1, 0, 0);
+
+    bzero(gSoundVariantHistory, 1758);
+#endif
 
     if (mode == 0x31) {
         gSoundTargetVolume = 14000;
@@ -406,7 +416,11 @@ s32 sound_pickVariant(s32 base, s32 count) {
 
     roll = math_random() % (u32)count;
     pick = roll;
+#if VERSION >= VERSION_US
     if (base >= 1762) {
+#else
+    if (base >= 1758) {
+#endif
         return 1;
     }
     if (count < 2) {
@@ -638,7 +652,11 @@ s32 sound_findByHandle(u16 handle, void *owner, s32 key) {
     }
     for (i = 0; i < gDynamicSoundCount; i++) {
         if ((handle == dynamicSounds[i].sound_id) && (owner == dynamicSounds[i].callback_param1.ptr) &&
+#if VERSION >= VERSION_US
             (key == dynamicSounds[i].callback_param2.val) && !(dynamicSounds[i].flags & 0x80)) {
+#else
+            (key == dynamicSounds[i].callback_param2.val)) {
+#endif
             return i;
         }
     }
@@ -813,8 +831,12 @@ s32 sound_isActorSound2Playing(Actor *obj) {
                 }
             }
         } else {
+#if VERSION >= VERSION_US
             if (sound_findByCallback((SoundRecordCallback)sound_followOwnerCallback, obj,
                               obj->unique_id | 0x10000) != -1) {
+#else
+            if (sound_findByHandle(obj->soundHandle2, obj, obj->unique_id) != -1) {
+#endif
                 return 1;
             }
         }
@@ -831,8 +853,12 @@ s32 sound_isActorSound1Playing(Actor *obj) {
             }
         }
     } else {
+#if VERSION >= VERSION_US
         if (sound_findByCallback((SoundRecordCallback)sound_followOwnerCallback, obj,
                           obj->unique_id | 0x20000) != -1) {
+#else
+        if (sound_findByHandle(obj->soundHandle1, obj, obj->unique_id) != -1) {
+#endif
             return 1;
         }
     }
@@ -849,8 +875,12 @@ void sound_setActorSound2Volume(Actor *obj, u32 volume) {
                 sound_setVoiceParam(obj->soundHandle2, 8, *(s32 *)&volume); // matching: the pun makes IDO reload volume from its stack home
             }
         } else {
+#if VERSION >= VERSION_US
             index = sound_findByCallback((SoundRecordCallback)sound_followOwnerCallback, obj,
                                   obj->unique_id | 0x10000);
+#else
+            index = sound_findByHandle(obj->soundHandle2, obj, obj->unique_id);
+#endif
             if (index != -1) {
                 dynamicSounds[index].max_volume = volume;
             } else {
@@ -863,6 +893,7 @@ void sound_setActorSound2Volume(Actor *obj, u32 volume) {
 // Declared int but returns no value, in the pre-ANSI way: game/Actor/ActorActions/actoractions.c's calls only match with an
 // int-returning view (the other callers match either way).
 s32 sound_stopActorSound2(Actor *obj) {
+#if VERSION >= VERSION_US
     if (obj->CameraPtr != NULL) {
         if (obj->soundHandle2 != 0) {
             sound_stop(obj->soundHandle2);
@@ -870,10 +901,16 @@ s32 sound_stopActorSound2(Actor *obj) {
     } else {
         sound_stopByCallback((SoundRecordCallback)sound_followOwnerCallback, obj, obj->unique_id | 0x10000);
     }
+#else
+    if (obj->soundHandle2 != 0) {
+        sound_stop(obj->soundHandle2);
+    }
+#endif
     obj->soundHandle2 = 0;
 }
 
 void sound_stopActorSound1(Actor *obj) {
+#if VERSION >= VERSION_US
     if (obj->CameraPtr != NULL) {
         if (obj->soundHandle1 != 0) {
             sound_stop(obj->soundHandle1);
@@ -881,6 +918,11 @@ void sound_stopActorSound1(Actor *obj) {
     } else {
         sound_stopByCallback((SoundRecordCallback)sound_followOwnerCallback, obj, obj->unique_id | 0x20000);
     }
+#else
+    if (obj->soundHandle1 != 0) {
+        sound_stop(obj->soundHandle1);
+    }
+#endif
     obj->soundHandle1 = 0;
 }
 
@@ -930,7 +972,9 @@ u16 sound_startVoice(u16 handle, s32 sound, u16 volume, u8 pan, s16 cents, u8 mi
     if ((handle == gVoiceSlots[slot].handle) && (handle != 0)) {
         if ((gVoiceSlots[slot].voice != NULL) && (audio_getSoundPlayState(&gVoiceSlots[slot].voice) != 0)) {
             audio_stopSound(gVoiceSlots[slot].voice);
+#if VERSION >= VERSION_US
             gVoiceSlots[slot].voice = NULL;
+#endif
         }
     } else if (((gVoiceSlots[slot].voice != NULL) && (audio_getSoundPlayState(&gVoiceSlots[slot].voice) != 0)) ||
                (gVoiceSlots[slot].sound & 0x8000)) {
@@ -950,6 +994,7 @@ u16 sound_startVoice(u16 handle, s32 sound, u16 volume, u8 pan, s16 cents, u8 mi
         if (sound == 0) {
             return 0;
         }
+#if VERSION >= VERSION_US
         if ((sound & 0x7FFF) >= 1763) {
             return 0;
         }
@@ -960,6 +1005,16 @@ u16 sound_startVoice(u16 handle, s32 sound, u16 volume, u8 pan, s16 cents, u8 mi
             next += 16;
         }
         gVoiceSlots[slot].nextHandle = next;
+#else
+        if ((sound & 0x7FFF) >= 1759) {
+            return 0;
+        }
+        newHandle = ((gVoiceSlots[slot].handle + 16) & 0xFFF0) | slot;
+        if (newHandle < 16) { // wrapped around: never hand out a bare slot number
+            newHandle = slot | 0x10;
+        }
+        gVoiceSlots[slot].handle = newHandle;
+#endif
         gVoiceSlots[slot].sound = sound;
         if (gVoiceSlots[slot].voice != NULL) {
             gVoiceSlots[slot].voice->state = 5;
@@ -1049,7 +1104,9 @@ void sound_stopNextUpdate(u16 handle) {
     if ((slot->voice != NULL) && (slot->handle == handle)) {
         if (sound_queueStop(handle, 1) == 0) {
             audio_stopSound(slot->voice);
+#if VERSION >= VERSION_US
             slot->voice = NULL;
+#endif
         }
     }
 }
