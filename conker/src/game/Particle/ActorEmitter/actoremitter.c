@@ -8,6 +8,7 @@
 #include "conker/particle.h"
 #include "conker/view.h"
 #include "libc/string.h"
+#include "version.h"
 
 /*
  * The front-end .rodata of the unit that begins with this file (0x24BF20). The ROM shows that this file
@@ -552,6 +553,7 @@ void particle_updateActorEmitter(ActorEmitterProcess *emitter) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Sound record callback: moves the sound to its object (callback_param2); stops it when the object is gone. */
 s32 particle_followEmitterSound(SoundRecord *record, s32 *active, u32 *volume, s32 *pan, s32 *cents, s32 *mix, u16 *sound) {
     Actor *target;
@@ -566,6 +568,7 @@ s32 particle_followEmitterSound(SoundRecord *record, s32 *active, u32 *volume, s
 
     return 1;
 }
+#endif
 
 /* Frees every particle the emitter holds and clears its slots. */
 void particle_freeActorEmitterParticles(ActorEmitterProcess *emitter) {

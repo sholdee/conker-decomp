@@ -5,6 +5,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/trail.h"
+#include "version.h"
 
 /*
  * Bone trails: an emitter object (a TimedEffect made by trail_createAnchoredEmitter) follows a point on an actor's
@@ -205,6 +206,7 @@ s32 trail_checkDonWeasoAnchor(AnchoredTrailEmitter *emitter) {
     return 1;
 }
 
+#if VERSION >= VERSION_US
 /* Condition 2: the anchor is invalid while the actor is in water. */
 s32 trail_checkAnchorInWater(AnchoredTrailEmitter *emitter) {
     TrailAnchor *anchor = &emitter->anchor;
@@ -215,6 +217,7 @@ s32 trail_checkAnchorInWater(AnchoredTrailEmitter *emitter) {
     }
     return 1;
 }
+#endif
 
 /* Detaches the emitter's trail, which then fades out. */
 void trail_detachAnchoredTrail(AnchoredTrailEmitter *emitter) {

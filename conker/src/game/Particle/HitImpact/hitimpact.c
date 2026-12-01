@@ -900,6 +900,7 @@ void particle_getGunAxes(Actor *obj, Vec3f *out, Vec3f *forward, Vec3f *axis1, V
 }
 
 
+#if VERSION >= VERSION_US
 /* Runs math_raySphere(p0, p1, center, 2 * radius) for every active object except `self` (and, when filter
    is not -1, only for those gObjectFilters[filter] accepts). Returns a mask with bit i cleared for each
    object i it reports. */
@@ -937,6 +938,7 @@ s32 particle_raySphereObjectMask(Vec3f *p0, Vec3f *p1, Actor *self, s8 filter, v
     }
     return mask;
 }
+#endif
 
 /* Returns in *out the half of the double buffer slots[index] selected by gDrawBufferIndex, allocating the buffer
    (2 * size bytes) on first use; *allocated (optional) is set when it was allocated now. The buffers hold

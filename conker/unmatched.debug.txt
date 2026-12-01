@@ -500,7 +500,6 @@ game/Effects/SwayObject/swayobject:effect_levelHookW3HauntedHouse
 game/Effects/SwingingLamp/swinginglamp:light_drawLampLitModel
 game/Effects/TimedEffect/timedeffect:effect_newTimedEffect
 game/Effects/TintedObject/tintedobject:effect_updateRideableActor
-game/Effects/Trail/AnchoredTrail/anchoredtrail:trail_checkAnchorInWater
 game/Effects/Trail/AnchoredTrail/anchoredtrail:trail_detachAnchoredTrail
 game/Effects/Trail/AnchoredTrail/anchoredtrail:trail_drawAnchoredTrail
 game/Effects/Trail/AnchoredTrail/anchoredtrail:trail_spawnAnchoredTrail
@@ -527,7 +526,6 @@ game/Effects/Trail/LevelStream/levelstream:trail_spawnStripEffect
 game/Effects/Trail/LevelStream/levelstream:trail_spawnTrackerTrail
 game/Effects/Trail/LevelStream/levelstream:trail_spawnWaveTrail
 game/Effects/Trail/LevelStream/levelstream:trail_stopStreamEmitter
-game/Effects/Trail/LevelStream/levelstream:trail_updateStripEffect
 game/Effects/Trail/MatrixTrail/matrixtrail:trail_followMatrixTrail
 game/Effects/Trail/MatrixTrail/matrixtrail:trail_startMatrixTrail
 game/Effects/Trail/MatrixTrail/matrixtrail:trail_stopMatrixTrail
@@ -678,7 +676,6 @@ game/Mp/Race/race:mp_initRacers
 game/Mp/Race/race:mp_resetRacer
 game/Mp/Race/race:mp_updateRacer
 game/Os/ContInit/continit:osContInit2
-game/Particle/ActorEmitter/actoremitter:particle_followEmitterSound
 game/Particle/ActorEmitter/actoremitter:particle_newActorEmitter
 game/Particle/ActorEmitter/actoremitter:particle_startActorEmitter
 game/Particle/ActorEmitter/actoremitter:particle_updateActorEmitter
@@ -690,7 +687,6 @@ game/Particle/AreaFlash/areaflash:particle_updateAreaEmitter
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2A0
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2B0
 game/Particle/BoneBurst/boneburst:particle_levelUpdateScrollingHazardProps
-game/Particle/BoneBurst/boneburst:particle_updateHauntedHouseHiddenZone
 game/Particle/BoneGlow/boneglow:particle_spawnBoneGlow
 game/Particle/BoneGroundBurst/bonegroundburst:particle_fadeInGrow
 game/Particle/BoneGroundBurst/bonegroundburst:particle_spawnBoneGroundBurst
@@ -721,7 +717,6 @@ game/Particle/HitImpact/hitimpact:particle_getGunAxes
 game/Particle/HitImpact/hitimpact:particle_getViewBuffer
 game/Particle/HitImpact/hitimpact:particle_intersectAimPlane
 game/Particle/HitImpact/hitimpact:particle_onPointEmitterMsg
-game/Particle/HitImpact/hitimpact:particle_raySphereObjectMask
 game/Particle/HitImpact/hitimpact:particle_runAttackAlongDir
 game/Particle/HitImpact/hitimpact:particle_runAttackAtMidpoint
 game/Particle/HitImpact/hitimpact:particle_runAttackPairAt
@@ -744,7 +739,6 @@ game/Particle/ModelParticle/modelparticle:particle_updateModelParticle
 game/Particle/MoveHitBurst/movehitburst:particle_spawnMoveHitBurst
 game/Particle/ObjGroundEffects/objgroundeffects:particle_spawnObjEffects
 game/Particle/PointEmitter/pointemitter:particle_levelHookBarnArena
-game/Particle/PointEmitter/pointemitter:particle_levelHookWindmillExploded
 game/Particle/PoolEmitter/poolemitter:particle_newPoolEmitter
 game/Particle/PuffQuad/puffquad:particle_spawnPuffQuad
 game/Particle/QuadParticle/quadparticle:particle_broadcastToQuadParticles
@@ -792,7 +786,6 @@ game/Particle/SprayObjects/sprayobjects:particle_spawnLavaBallBurst
 game/Particle/SprayObjects/sprayobjects:particle_updateBomb
 game/Particle/SpriteParticle/spriteparticle:particle_drawSpriteParticle
 game/Particle/SpriteParticle/spriteparticle:particle_newSpriteParticleWithFloor
-game/Particle/Steam/steam:particle_spawnKindPlainSprite
 game/Particle/Steam/steam:particle_spawnSplash
 game/Particle/StreakParticle/streakparticle:particle_newOwnedStreakParticle
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
@@ -881,8 +874,6 @@ game/Sprite/SpriteDraw/spritedraw:sprite_drawWorld
 game/Sprite/SpriteDraw/spritedraw:sprite_loadTexture
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Sprite/TexQuad/texquad:sprite_resetActorTrackers
-game/Swarm/ModelSlots/modelslots:func_debug_15187660
-game/Swarm/ModelSlots/modelslots:swarm_freeModel
 game/Swarm/ModelSlots/modelslots:swarm_loadModel
 game/Swarm/ModelSlots/modelslots:swarm_loadModelWithAltVerts
 game/Swarm/ModelSlots/modelslots:swarm_loadModelWithExtra

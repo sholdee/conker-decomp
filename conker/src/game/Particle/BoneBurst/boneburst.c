@@ -12,6 +12,7 @@
 #include "conker/level.h"
 #include "conker/particle.h"
 #include "conker/sound.h"
+#include "version.h"
 
 static const Vec3f gBoneBurstStartOffset = { 0.0f, 24.0f, 11.0f };
 static const Vec3f gBoneBurstDirOffset = { 0.0f, 71.0f, 9.0f };
@@ -227,6 +228,7 @@ void particle_cullObjectByCameraZ(WorldObject *obj) {
     obj->object_status = (obj->object_status & ~1) | 1; // matching: a bitfield-style insert; a plain |= 1 allocates other temps
 }
 
+#if VERSION >= VERSION_US
 /* While camera_global_Cameras[player].eye.z is below -2100, sets bit `player` of gHauntedHouseHiddenZone->hiddenViews when eye.y > 840 and clears it otherwise. */
 void particle_updateHauntedHouseHiddenZone(s32 player) {
     if (camera_global_Cameras[player].eye.z < -2100.0f) {
@@ -237,3 +239,4 @@ void particle_updateHauntedHouseHiddenZone(s32 player) {
         gHauntedHouseHiddenZone->hiddenViews &= ~(1 << player);
     }
 }
+#endif
