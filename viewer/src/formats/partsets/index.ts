@@ -9,6 +9,7 @@
 // src: src/game/Cutscene/SeqEvents/seqevents.c (event type 0xD: create, remove, seg6Id, seg7Id)
 // src: src/game/Event/TimedEvent/timedevent.c:event_createPartSet, event_removePartSet (anim events)
 
+import type { VersionId } from '../../core/versions.ts';
 import type { Explorer } from '../../core/explorer.ts';
 import type { FormatModule } from '../../core/format.ts';
 import { US_SYMBOLS } from '../../gen/symbols.us.ts';
@@ -54,6 +55,8 @@ export interface PartSetsValue {
   /** Bank 09 model -> asset id, and -> its US id (for the hooks and runtime/attach.ts). */
   attachAssets: Record<number, string>;
   usIds: Record<number, number>;
+  /** The ROM's version, for the hooks whose C differs by version (runtime/attachments.ts ResolveOptions). */
+  version: VersionId;
   /** Bank 01 CharacterType of a child object -> its model asset. */
   childAssets: Record<number, string>;
   /** Bank 0A animation set -> its clips by anim id ([0x0A][set][id * 2] and [id * 2 + 1]). */
@@ -172,7 +175,7 @@ export function decodePartSets(ex: Explorer): PartSetsValue {
   for (let i = 0; i < 7; i++) words[`gCutsceneAttachTexIds[${i}]`] = textureWord(t, US_SYMBOLS.gCutsceneAttachTexIds + i * 4);
   const names: Record<number, string> = {};
   for (const [k, v] of Object.entries(PART_SET_ID)) names[Number(k)] = v;
-  return { table, names, uses: partSetUses(ex), attachAssets, usIds, childAssets, animSets, childClips, drawTypes: drawTypes(ex), words };
+  return { table, names, uses: partSetUses(ex), attachAssets, usIds, version: ex.version.id, childAssets, animSets, childClips, drawTypes: drawTypes(ex), words };
 }
 
 export const partsets: FormatModule<PartSetsValue> = {

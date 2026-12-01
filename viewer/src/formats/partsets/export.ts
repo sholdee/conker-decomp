@@ -53,7 +53,7 @@ export async function partAttachments(ex: Explorer, v: DecodedModel, type: numbe
   for (const s of want) {
     // A set whose parts follow another set needs that set on the owner too (attach_updateAll frees them otherwise).
     const parents = [...new Set(data.table.sets[s - 1].parts.map((p) => p.parentSet).filter((x) => x && x !== s))];
-    const r = resolveParts(data.table, [...parents, s], { type, drawtype, anim: 0 }, { usModel: (m) => data.usIds[m] });
+    const r = resolveParts(data.table, [...parents, s], { type, drawtype, anim: 0 }, { usModel: (m) => data.usIds[m], version: data.version });
     const assetOf = (p: ResolvedPart) => (p.kind === 'child' ? data.childAssets[p.model] : data.attachAssets[p.model]);
     const loaded = new Map<ResolvedPart, DecodedModel | null>();
     for (const p of r.parts) {
