@@ -121,6 +121,11 @@ python3 tools/idiom/idiom.py object WORKSPACE OBJECT                  # whole ob
 ```
 
 How to read a run:
+- The run first prints the closest precedents of the residue (`tools/idiom/index.py`): recorded cases whose asm
+  diff has the same shape, and how each ended. "matched with natural C" names the rules that found the form, and
+  the run tries those first. "only a device matched" and "NOT a match" tell you what others already found. Read
+  the folder that the line names before you spend checks. After your own gate result, record the case with
+  `index.py add`.
 - The last line gives the start score, the best score and the rule chain. `zero-NN.diff` and `best.diff` show the
   form as a diff of the function. `summary.json` has the numbers for each rule.
 - The score is the permuter's score with relocation symbols masked. The ROM asm names a folded address by itself
