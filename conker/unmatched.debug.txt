@@ -58,7 +58,6 @@ game/Effects/BloodSpray/bloodspray
 game/Effects/DebrisEffect/debriseffect
 game/Effects/ImpactSplash/impactsplash
 game/Effects/LevelHook12/levelhook12
-game/Effects/ObjectReset/objectreset
 game/Effects/Trail/TrailEmitter/trailemitter
 game/Effects/Trail/TrailRing/trailring
 game/Effects/Trail/TrailSpray/trailspray
@@ -239,8 +238,6 @@ game/Beam/BoltRain/boltrain:beam_updateSparkRegion
 game/Beam/BoltRain/boltrain:func_debug_151016E8
 game/Beam/CastBeam/castbeam:beam_updateCastBeam
 game/Beam/Lightning/lightning:beam_drawLightning
-game/Beam/Lightning/lightning:beam_newLightning
-game/Beam/Strip/strip:beam_newStrip
 game/Beam/Tracer/tracer:beam_spawnTracer
 game/Bone/BoneChain/bonechain:bone_updateChain
 game/Bone/BoneChain/bonechain:bone_updateChainPoseFlags
@@ -342,7 +339,6 @@ game/Effects/ActorAttachments/actorattachments:effect_attachBone6GlowAndBone5Tra
 game/Effects/ActorAttachments/actorattachments:effect_attachNarrowBone6GlowAndBone5Trail
 game/Effects/ActorAttachments/actorattachments:effect_attachRedBoneGlowsAndLight
 game/Effects/ActorAttachments/actorattachments:effect_attachWatcherAndRopeRider
-game/Effects/ActorAttachments/actorattachments:effect_newAttachment
 game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
 game/Effects/ActorExplosion/actorexplosion:effect_spawnActorExplosion
 game/Effects/ActorTasks/actortasks:effect_watcherFallIntoDeepWater
@@ -383,8 +379,6 @@ game/Effects/BloodEmitters/bloodemitters:blood_emitBleedDrop
 game/Effects/BloodEmitters/bloodemitters:blood_spawnBleedDrop
 game/Effects/BoneBeamParticle/bonebeamparticle:effect_spawnBoneBeamParticle
 game/Effects/BoneBeamParticle/bonebeamparticle:effect_updateBoneBeamParticle
-game/Effects/BoneFollower/bonefollower:effect_newFollowerGroup
-game/Effects/BoneFollower/bonefollower:effect_spawnBoneFollower
 game/Effects/BoneFollower/bonefollower:effect_updateBoneFollower
 game/Effects/BoneFollower/bonefollower:effect_updateFollowerGroup
 game/Effects/BonePointFx/bonepointfx:effect_fireBonePointProjectile
@@ -432,8 +426,6 @@ game/Effects/EffectObj/effectobj:effect_drawEffectObj
 game/Effects/EffectObj/effectobj:effect_freeEffectObjLights
 game/Effects/EffectObj/effectobj:effect_newEffectObj
 game/Effects/EffectObj/effectobj:effect_updateEffectObj
-game/Effects/EffectQueue/effectqueue:effect_newQueue
-game/Effects/EffectQueue/effectqueue:effect_newQueueNode
 game/Effects/Explosion/explosion:effect_spawnExplosion
 game/Effects/FadeBurst/fadeburst:effect_spawnFadeBurst
 game/Effects/FallingStream/fallingstream:effect_createFallingStream
@@ -478,6 +470,7 @@ game/Effects/MaterialScroll/materialscroll:effect_spawnSlotBoneBeam
 game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
 game/Effects/ModelEffect/modeleffect:effect_newModelEffect
 game/Effects/ObjectList/objectlist:effect_drawObjectGroup
+game/Effects/ObjectReset/objectreset:effect_runResetCallbacks
 game/Effects/OwnerEffect/ownereffect:func_debug_150FCC6C
 game/Effects/ParticleBursts/particlebursts:func_150BD070
 game/Effects/ParticleCallbacks/particlecallbacks:effect_setParticleIdentityMtx
@@ -1193,6 +1186,7 @@ game/Effects/ModelBurst/modelburst:.data
 game/Effects/ModelEffect/modeleffect:.data
 game/Effects/ObjBurst/objburst:.data
 game/Effects/ObjectList/objectlist:.data
+game/Effects/ObjectReset/objectreset:.data
 game/Effects/OwnerEffect/ownereffect:.data
 game/Effects/OwnerSpark/ownerspark:.data
 game/Effects/ParticleBursts/particlebursts:.data

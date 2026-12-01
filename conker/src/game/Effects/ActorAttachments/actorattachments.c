@@ -1264,7 +1264,11 @@ s32 effect_acceptAnyMessage(s32 handle, s32 msg, s32 arg) {
 Attachment *effect_newAttachment(void *handle, s16 type, s32 extraSize) {
     Attachment *node;
 
-    node = effect_newObject(0x24, 1, extraSize + 0x20, 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+    node = effect_newObject(OBJ_TYPE_24, 1, extraSize + 0x20, 1, 0xFF, 1);
+#else
+    node = effect_newObject(OBJ_TYPE_24, 1, extraSize + 0x20, 1, 0xFF);
+#endif
     if (node == NULL) {
         return NULL;
     }
