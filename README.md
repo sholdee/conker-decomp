@@ -39,19 +39,6 @@ is run by hand (`tools/shifttest/shift_test.sh`), not in CI.
 
 [ACCOUNTING.md](ACCOUNTING.md) defines the figures, and [progress.json](../../blob/progress/progress.json) has them.
 
-### US code map
-
-<details>
-<summary>Show the map of the US code by source file</summary>
-
-![The US code by source file](../../raw/progress/treemap.svg)
-
-The map shows the US code: every source file, sized by its code. Green is C and blue is hand-written
-assembly. CI redraws the table, the map and the badges after each merge to `master` (`tools/progress.py`).
-[progress.json](../../blob/progress/progress.json) has the figures behind them.
-
-</details>
-
 - All the game's CPU code is matched, in US and in EU. Each function in the init, game and debugger
   segments is C that compiles to the original bytes, or hand-written assembly. EU builds from the same
   source: where its code differs, the C tests the version (`#if VERSION`).
@@ -59,9 +46,11 @@ assembly. CI redraws the table, the map and the badges after each merge to `mast
   handler, the memory paging and some matrix maths. Most pieces have a recorded proof that the compiler
   did not produce them. For a few pieces, the evidence is compiler searches that found no match from
   natural C. [ACCOUNTING.md](ACCOUNTING.md) gives the counts, the proofs and the evidence.
-- The code and data can move, in US and in EU. Each reference uses a symbol, not a fixed address, and CI
-  checks this for US on every change. A separate test, `tools/shifttest/shift_test.sh`, adds code and
-  boots the game in an emulator, for US and for EU (`--version eu`). A few fixed sizes remain.
+- The code and data can move, in US, in EU and in the debug prototype. Each reference uses a symbol, not a
+  fixed address, and CI checks this for all three on every change
+  (`tools/linkcheck.py --version us|eu|debug`). A separate test, `tools/shifttest/shift_test.sh`, adds
+  code and boots the game in an emulator, for US, for EU (`--version eu`) and for debug
+  (`--version debug`). A few fixed sizes remain.
   [CONTRIBUTING.md](CONTRIBUTING.md) lists them, and the build stops with a message if a change goes past
   one.
 - The data is in the source. Each file defines its own data, with real types. A few small pieces stay
@@ -74,16 +63,30 @@ assembly. CI redraws the table, the map and the badges after each merge to `mast
 - The files follow the pattern of Rare's own source paths, for example
   `src/game/Effects/PipeExplode/pipeexplode.c`. A few files have Rare's exact path, from path strings in
   the ROM and in prerelease builds. The other names are descriptive.
-- Naming is the main open work. The badges and the line above the map show how many functions, struct
-  fields and data symbols have a name. The others keep names made from their address or offset
+- Naming is the main open work. The badges and the top line of the code map show how many functions,
+  struct fields and data symbols have a name. The others keep names made from their address or offset
   (`func_XXXXXXXX`, `D_XXXXXXXX`, `unk1C`), because no evidence shows yet what they do.
   [tools/RENAMING.md](tools/RENAMING.md) gives the rules. For a model name, a Conker Explorer view link
   to the model is accepted as evidence. Other open work is the five data-only C files that
   still have address names (`conker/src/*.c`), code that exists only to match (see the `matching:` rule in CONTRIBUTING.md), and the assembly pieces that rest only on
   search evidence. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
 - The debug prototype and the ECTS demo build byte-identical too. Much of the debug code and most of its
-  data are still the ROM's assembly (`conker/unmatched.debug.txt`), and those parts keep fixed
-  addresses. ECTS has no split yet: the build extracts its ROM and links it again.
+  data are still the ROM's assembly (`conker/unmatched.debug.txt`). That assembly uses symbols, not
+  fixed addresses, so the debug build is linked too. ECTS has no split yet: the build extracts its ROM
+  and links it again.
+
+### US code map
+
+<details>
+<summary>Show the map of the US code by source file</summary>
+
+![The US code by source file](../../raw/progress/treemap.svg)
+
+The map shows the US code: every source file, sized by its code. Green is C and blue is hand-written
+assembly. CI redraws the table, the map and the badges after each merge to `master` (`tools/progress.py`).
+[progress.json](../../blob/progress/progress.json) has the figures behind them.
+
+</details>
 
 ## Building
 
