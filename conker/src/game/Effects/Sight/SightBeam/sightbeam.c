@@ -858,6 +858,17 @@ void sight_freeBeam(SightBeamObject *obj) {
     particle_freeQuadParticleDefault(&obj->head);
 }
 
+#if VERSION == VERSION_DEBUG
+/* Matrix callback (debug's gModelParticleMatrixFuncs slot 5): no matrix; the particle is drawn only while
+ * flag 0x200 is set. */
+s32 func_debug_151CC2A0(Mtx *dest, ModelParticle *particle, s16 view) {
+    if (!(particle->flags & 0x200)) {
+        return 0;
+    }
+    return 1;
+}
+#endif
+
 /* Returns whether the beam that owns this extension effect is switched on. */
 s32 sight_isExtensionOn(SightExtension *effect, s32 view) {
     SightBeamState *state;

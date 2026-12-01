@@ -122,7 +122,9 @@ void weapon_fireAttachedGun(Actor *obj, u8 fxOwner, s32 fxList) {
     }
 }
 
-/* Writes the world position of attachment set `setId` of `obj` to `out` (`obj`'s own position for -1). */
+/* Writes the world position of attachment set `setId` of `obj` to `out` (`obj`'s own position for -1). Debug is passed
+ * the attachment itself. */
+#if VERSION >= VERSION_US
 void weapon_getAttachmentPos(Actor *obj, s16 setId, Vec3f *out) {
     const Vec3f *src;
     Vec3f *dst;
@@ -145,11 +147,23 @@ void weapon_getAttachmentPos(Actor *obj, s16 setId, Vec3f *out) {
         }
     }
 }
+#else
+void weapon_getAttachmentPos(Actor *obj, ModelAttachment *attachment, Vec3f *out) {
+    const Vec3f *src;
+    Vec3f *dst;
+
+    src = &gAttachedGunMuzzle;
+    dst = out;
+    math_transformAttachmentOffsets(obj, attachment, 0, &src, &dst, 1);
+}
+#endif
 
 /* Like weapon_fireAttachedGun, but spawns its shot through effect_spawnProjectile. */
 void weapon_fireAttachedGunProjectile(Actor *obj, u8 fxOwner, s32 fxList) {
     Vec3f position;
+#if VERSION >= VERSION_US
     Vec3f endpoint;
+#endif
     Vec3f direction;
     Vec3f axis0;
     Vec3f axis1;
@@ -162,8 +176,10 @@ void weapon_fireAttachedGunProjectile(Actor *obj, u8 fxOwner, s32 fxList) {
     Vec3f *value1;
     ModelAttachment *gun;
     u8 valid;
+#if VERSION >= VERSION_US
     s32 randomWord;
     s32 hasValue1;
+#endif
 
     gun = weapon_getGunAttachment(obj);
     if (gun != NULL) {
@@ -176,9 +192,15 @@ void weapon_fireAttachedGunProjectile(Actor *obj, u8 fxOwner, s32 fxList) {
             valid = FALSE;
         }
 
+#if VERSION >= VERSION_US
         weapon_findShotStart(&valid, points, &position, &hit, &normal, &direction, &axis0, &axis1, &output0, &output1,
                       &value0, &value1, &endpoint, obj, gun);
+#else
+        weapon_findShotStart(&valid, points, &position, &hit, &normal, &direction, &axis0, &axis1, &output0, &output1,
+                      &value0, &value1, obj, gun);
+#endif
 
+#if VERSION >= VERSION_US
         if (value1 == NULL) {
             hasValue1 = FALSE;
         } else {
@@ -188,6 +210,10 @@ void weapon_fireAttachedGunProjectile(Actor *obj, u8 fxOwner, s32 fxList) {
         randomWord = math_random();
         effect_spawnProjectile(&position, &direction, value0, value1, hasValue1, NULL, 54.00000381f, 0.01851851679f, 300.0f,
                       obj, 1, 1, 1, 0, 0x1A, 1, (randomWord % 5U) + 807, 0, fxOwner, fxList);
+#else
+        effect_spawnProjectile(&position, &direction, value0, value1, NULL, 54.00000381f, 0.01851851679f, 300.0f,
+                      obj, 1, 1, 1, 0, 0x1A, 1, fxOwner, fxList);
+#endif
 
         if (valid) {
             particle_spawnShortLightFlash(&position, fxOwner, fxList);

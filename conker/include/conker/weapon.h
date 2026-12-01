@@ -101,7 +101,11 @@ void weapon_spawnBoneBeam(Actor *actor, u8 bone, const Vec3f *start, const Vec3f
 
 /* game/Weapon/AttachedGun/attachedgun.c */
 void weapon_fireAttachedGun(Actor *obj, u8 fxOwner, s32 fxList);
+#if VERSION >= VERSION_US
 void weapon_getAttachmentPos(Actor *obj, s16 setId, Vec3f *out);
+#else
+void weapon_getAttachmentPos(Actor *obj, ModelAttachment *attachment, Vec3f *out);
+#endif
 void weapon_fireAttachedGunProjectile(Actor *obj, u8 fxOwner, s32 fxList);
 ModelAttachment *weapon_getGunAttachment(Actor *obj);
 void weapon_getShotAxes(Actor *obj, Vec3f *direction, Vec3f *axis0, Vec3f *axis1);

@@ -534,8 +534,8 @@ struct SoundRecord {
     /* 0x22 */ u8 pan;     /* last pan sent to the voice; bit 7 is the fx-mix bit */
     /* 0x23 */ u8 mix;
     /* 0x24 */ u16 sound_id; /* voice handle */
-    /* 0x26 */ s16 current_volume;
-    /* 0x28 */ s16 distance_current;
+    /* 0x26 */ u16 current_volume; /* u16: the Oct 2000 struct viewer loads it with lhu */
+    /* 0x28 */ u16 distance_current; /* the same */
     /* 0x2A */ u8 pad2A[2];
     /* 0x2C */ f32 pitch;
 }; /* size 0x30 */

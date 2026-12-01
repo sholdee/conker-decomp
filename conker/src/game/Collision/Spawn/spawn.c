@@ -608,9 +608,11 @@ void collision_applyModelDefaults(Actor *obj, s32 modelId, SpawnRecord *spawn) {
                     obj->cullDistance = override;
                 }
             }
+#if VERSION >= VERSION_US
             if (level == LEVEL_FRONTEND) {
                 obj->cullDistance = 1000;
             }
+#endif
         } else {
             obj->cullDistance = 0;
         }
