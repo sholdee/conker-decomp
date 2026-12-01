@@ -660,13 +660,11 @@ game/Model/ModelLoad/modelload:model_loadDef
 game/Model/ModelLoad/modelload:model_saveTexCoords
 game/Model/Reflection/reflection:model_drawAttachmentReflections
 game/Model/Reflection/reflection:model_queueReflection
-game/Mp/MpGame/mpgame:func_debug_1508DC0C
 game/Mp/MpGame/mpgame:mp_aimBot
 game/Mp/MpGame/mpgame:mp_checkLineOfSight
 game/Mp/MpGame/mpgame:mp_getItemAttachSet
 game/Mp/MpGame/mpgame:mp_loadGame
 game/Mp/MpGame/mpgame:mp_pickOpponentByPath
-game/Mp/MpGame/mpgame:mp_sendPlayerCommand14
 game/Mp/MpGame/mpgame:mp_sendPlayerCommand61
 game/Mp/MpGame/mpgame:mp_takeOverPlayer
 game/Mp/MpGame/mpgame:mp_update
