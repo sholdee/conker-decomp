@@ -473,12 +473,12 @@ void beam_boneLightningMessage(Bolt *bolt, s32 arg, u8 msgType) {
     ActorMsg *msg = (ActorMsg *)arg;
     Actor *actor;
 
-    if (msgType == 0) {
+    if (msgType == MSG_00) {
         actor = msg->ref.actor;
         if ((actor == link->owner) || (link->ownerId == msg->ref.uniqueId)) {
             effect_destroyObject(&bolt->header);
         }
-    } else if (msgType == 0x2D) {
+    } else if (msgType == MSG_2D) {
         if (link->owner == msg->swap.actorA) {
             link->owner = msg->swap.actorB;
             link->ownerId = msg->swap.idB;

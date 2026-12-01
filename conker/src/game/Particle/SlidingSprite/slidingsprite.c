@@ -173,8 +173,6 @@ void particle_updateUnderwaterRiseEmitter(EmitterObject *obj) {
     }
 }
 
-#define MSG_REMOVE_PLAYER_SPRITES 0xB
-
 /* Broadcasts message 0xB to the screen sprites; particle_handleSlidingSpriteMessage removes the player's sliding sprites. */
 void particle_removePlayerSlidingSprites(s16 player) {
     s16 payload[2]; // matching: only payload[0] is sent; the array keeps the stack slot

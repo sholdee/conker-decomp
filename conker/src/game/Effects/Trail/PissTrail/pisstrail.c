@@ -88,7 +88,7 @@ void trail_spawnPissTrail(Actor *actor) {
 
         trail = effect_newEffectObj(&spawn, sizeof(PissTrailData), sizeof(PissTrailPoint), 0xE, 1, 0x11, 3, 0xFF, 0, 0xFF, 1);
         if (trail != NULL) {
-            memcpy(trail->data, &data, sizeof(PissTrailData));
+            memcpy(trail->head.userData, &data, sizeof(PissTrailData));
         }
     }
 }
@@ -117,8 +117,8 @@ s32 trail_movePissPoints(PissTrail *trail) {
     PissTrailData *data;
     PissTrailPoint *points;
 
-    data = trail->data;
-    points = trail->points;
+    data = trail->head.userData;
+    points = trail->head.items;
     if ((trail->head.count < 2) && (trail->head.tmpl.flags & 8)) {
         return 0;
     } else {
@@ -171,8 +171,8 @@ s32 trail_emitPissPoints(PissTrail *trail) {
     Vec3f dpos;
     Vec3f dvel;
 
-    data = trail->data;
-    points = trail->points;
+    data = trail->head.userData;
+    points = trail->head.items;
     actor = data->owner;
     if ((actor->mv->rt_context_b != CONTEXT_B_PISS) || (actor->energy <= 0)) {
         trail_endPissTrail(trail);
@@ -296,8 +296,8 @@ s32 trail_tracePissTrail(PissTrail *trail) {
     f32 fadeLen;
 
     count = trail->head.count;
-    data = trail->data;
-    points = trail->points;
+    data = trail->head.userData;
+    points = trail->head.items;
     owner = data->owner;
     if (count >= 2) {
         totalLen = 0.0f;
@@ -492,9 +492,9 @@ Gfx *trail_drawPissTrail(PissTrail *trail, Gfx *gfx, s16 view) {
     if (trail->head.count < 2) {
         return gfx;
     }
-    data = trail->data;
-    points = trail->points;
-    particle_getViewBuffer(trail->vtxBuf, view, (trail->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx_t), &vtx, NULL);
+    data = trail->head.userData;
+    points = trail->head.items;
+    particle_getViewBuffer(trail->head.buffers, view, (trail->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx_t), &vtx, NULL);
     if (vtx == NULL) {
         return gfx;
     }
@@ -640,7 +640,7 @@ Gfx *trail_drawPissTrail(PissTrail *trail, Gfx *gfx, s16 view) {
 
 /* Stops the trail's sound. */
 void trail_stopPissSound(PissTrail *trail) {
-    PissTrailData *data = trail->data;
+    PissTrailData *data = trail->head.userData;
 
     if (data->sound != 0) {
         sound_stop(data->sound);
@@ -659,22 +659,22 @@ void trail_freePissTrail(PissTrail *trail) {
 
 /* Trail message handler: 0x44 sets the speed scale, 0 removes the trail, 0x2D swaps owners. */
 void trail_onPissTrailMessage(PissTrail *trail, TrailMessage *msg, u8 type) {
-    PissTrailData *data = trail->data;
+    PissTrailData *data = trail->head.userData;
     Actor *owner;
 
-    if (type == 0x44) {
+    if (type == MSG_44) {
         if ((msg->owner == data->owner) || (msg->x4.ownerId == data->ownerId)) {
             data->speedScale = msg->x8.speedScale;
         }
     // matching: the label keeps a branch-to-epilogue after the store
     done:
         ;
-    } else if (type == 0) {
+    } else if (type == MSG_00) {
         owner = msg->owner;
         if ((owner == data->owner) || (data->ownerId == msg->x4.ownerId)) {
             effect_destroyObject(&trail->head.header);
         }
-    } else if (type == 0x2D) {
+    } else if (type == MSG_2D) {
         if (data->owner == msg->owner) {
             data->owner = msg->x4.other;
             data->ownerId = msg->x8.ids.otherId;
@@ -692,7 +692,7 @@ void trail_setPissSpeedScale(Actor *actor, f32 speedScale) {
     msg.owner = actor;
     msg.x4.ownerId = actor->unique_id;
     msg.x8.speedScale = speedScale;
-    effect_sendEventToEffectObjs((s32)&msg, 0x44);
+    effect_sendEventToEffectObjs((s32)&msg, MSG_44);
 }
 
 s32 trail_updatePissSpark(SpriteParticle *particle, Vec3f *prevPos) {
@@ -709,7 +709,7 @@ void trail_spawnPissImpact(PissTrail *trail, RayHit *hit, f32 *dir) {
     PissTrailData *data;
     Actor *target;
 
-    data = trail->data;
+    data = trail->head.userData;
     target = hit->obj;
     if (hit->hitType != 0) {
         if (hit->hitType >= 2 && (target->character_type == MODEL_LAVA_BALL || target->character_type == MODEL_FIRE_IMP)) {

@@ -375,7 +375,7 @@ void effect_showStatCounter(u8 owner, s32 kind) {
     s32 digits[2];
     CounterDisplay *display;
 
-    effect_sendEventToTimedEffects(0, 0x57);
+    effect_sendEventToTimedEffects(0, MSG_57);
     count = player_getStat(0, 3);
     if (count != 0) {
         count--;
@@ -593,7 +593,7 @@ void hud_freeCounter(CounterEffect *effect) {
 
 /* Message handler: frees the object on message 0x57. */
 void hud_counterMessage(EffectHeader *obj, s32 unused, u8 msg) {
-    if (msg == 0x57) {
+    if (msg == MSG_57) {
         effect_destroyObject(obj);
     }
 }

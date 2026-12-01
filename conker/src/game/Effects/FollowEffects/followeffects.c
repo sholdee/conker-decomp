@@ -167,11 +167,11 @@ void effect_ownerModelMessage(DynModel *effect, ActorMsg *msg, u8 msgType) {
     ActorRef *ref = DYNMODEL_USERDATA(effect);
     Actor *owner = ref->actor;
 
-    if (msgType == 0) {
+    if (msgType == MSG_00) {
         if ((owner == msg->ref.actor) || (msg->ref.uniqueId == owner->unique_id)) {
             effect_destroyObject(&effect->header);
         }
-    } else if (msgType == 0x2D) {
+    } else if (msgType == MSG_2D) {
         if (ref->actor == msg->swap.actorA) {
             ref->actor = msg->swap.actorB;
             ref->uniqueId = msg->swap.idB;
@@ -809,7 +809,7 @@ void effect_spawnBloodTrailRibbonAndLight(Actor *obj, u8 fxOwner, s32 fxList) {
         data.texU = -16384.0f;
         fx2 = effect_newEffectObj(&desc, 40, 20, 10, 10, 10, 0, 0, 0, fxOwner, fxList);
         if (fx2 != NULL) {
-            memcpy(fx2->data, &data, sizeof(data));
+            memcpy(fx2->head.userData, &data, sizeof(data));
         }
     }
     {
@@ -882,11 +882,11 @@ void effect_bloodTrailOwnerMessage(OwnedEffect40 *effect, ActorMsg *msg, u8 msgI
     ActorRef *owner = &effect->owner;
     Actor *actor = owner->actor;
 
-    if (msgId == 0) {
+    if (msgId == MSG_00) {
         if (actor == msg->ref.actor || owner->uniqueId == msg->ref.uniqueId) {
             effect_destroyObject(&effect->trail.header);
         }
-    } else if (msgId == 0x2D) {
+    } else if (msgId == MSG_2D) {
         if (owner->actor == msg->swap.actorA) {
             owner->actor = msg->swap.actorB;
             owner->uniqueId = msg->swap.idB;
@@ -905,7 +905,7 @@ s32 effect_ageRibbonTrail(RibbonTrail *trail) {
     s16 lifetime;
     s32 alpha;
 
-    points = trail->points;
+    points = trail->head.items;
     if (trail->head.count < 2 && (trail->head.tmpl.flags & 8)) {
         return 0;
     }
@@ -955,8 +955,8 @@ s32 effect_followRibbonTrail(RibbonTrail *trail) {
     f32 inv;
     f32 startU;
 
-    data = trail->data;
-    points = trail->points;
+    data = trail->head.userData;
+    points = trail->head.items;
     owner = data->owner.actor;
     if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->owner.uniqueId) {
         trail->head.tmpl.flags |= 8;
@@ -1054,9 +1054,9 @@ Gfx *effect_drawRibbonTrail(RibbonTrail *trail, Gfx *gfx, s16 viewport) {
     f32 scale;
 
     if (trail->head.count >= 2) {
-        particle_getViewBuffer(trail->buffers, viewport, (trail->head.tmpl.itemCount + 5) * 2 * sizeof(Vtx), &vtx, NULL);
+        particle_getViewBuffer(trail->head.buffers, viewport, (trail->head.tmpl.itemCount + 5) * 2 * sizeof(Vtx), &vtx, NULL);
         if (vtx != NULL) {
-            points = trail->points;
+            points = trail->head.items;
             camPos = math_getCameraPos(viewport);
             dirty = 1;
             gfx = math_gfxLoadTextureFrame(gfx, &gEffectTextures[31], 0, 0, 0, 0, 0x1F, 0, 0, &dirty, 3);
@@ -1193,20 +1193,22 @@ Gfx *effect_drawRibbonTrail(RibbonTrail *trail, Gfx *gfx, s16 viewport) {
 
 /* Message handler: message 0 for its owner finishes the trail; 0x2D makes it follow the owner through a swap. */
 void effect_ribbonTrailMessage(RibbonTrail *trail, ActorMsg *msg, u8 msgId) {
+    RibbonTrailData *data;
     ActorRef *owner;
     Actor *actor;
     Actor *actorA;
 
-    owner = &trail->data->owner;
+    data = trail->head.userData;
+    owner = &data->owner;
     actor = owner->actor;
-    if (msgId == 0) {
+    if (msgId == MSG_00) {
         if (actor == msg->ref.actor || msg->ref.uniqueId == owner->uniqueId) {
             u16 *flags = &trail->head.tmpl.flags; // matching: keeps the flags store out of the jr delay slot
 
             trail->head.updateKind2 = 0;
             *flags |= 8;
         }
-    } else if (msgId == 0x2D) {
+    } else if (msgId == MSG_2D) {
         actorA = msg->swap.actorA;
         if (actorA == owner->actor) {
             owner->actor = msg->swap.actorB;
@@ -1386,7 +1388,7 @@ void effect_sendBurstOwnerGone(Actor *actor) {
 
     ref.actor = actor;
     ref.uniqueId = actor->unique_id;
-    effect_sendEventToTimedEffects((s32)&ref, 0x3B);
+    effect_sendEventToTimedEffects((s32)&ref, MSG_3B);
 }
 
 /* Spawns the burst effect on actor: two sparks and two glows that the effect keeps on the actor. */
@@ -1636,7 +1638,7 @@ void effect_boneBurstMessage(void *effect, s32 msg, u8 msgId) {
     BurstData *data = &((BurstEffect *)effect)->data;
     ActorRef **ref = (ActorRef **)&msg; // matching: reading the id through &msg makes IDO load msg again
 
-    if (msgId == 0x3B) {
+    if (msgId == MSG_3B) {
         if (((ActorRef *)msg)->actor == data->owner || data->ownerId == (*ref)->uniqueId) {
             effect_destroyObject(effect);
         }
@@ -1739,7 +1741,7 @@ struct OwnedParticle {
 void effect_ownedParticleMessage(OwnedParticle *particle, ActorMsg *msg, u8 msgId) {
     ActorRef *owner = &particle->owner;
 
-    if (msgId == 0x2D) {
+    if (msgId == MSG_2D) {
         Actor *actorA;
 
         if (owner->actor == (actorA = msg->swap.actorA)) {
@@ -1749,7 +1751,7 @@ void effect_ownedParticleMessage(OwnedParticle *particle, ActorMsg *msg, u8 msgI
             owner->actor = actorA;
             owner->uniqueId = msg->swap.idA;
         }
-    } else if (msgId == 0) {
+    } else if (msgId == MSG_00) {
         Actor *actor = msg->ref.actor;
 
         if (actor == owner->actor || msg->ref.uniqueId == owner->uniqueId) {

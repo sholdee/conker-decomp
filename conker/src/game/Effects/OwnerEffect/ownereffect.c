@@ -9,7 +9,7 @@ void effect_sendOwnerGone(Actor *owner) {
 
     msg.actor = owner;
     msg.uniqueId = owner->unique_id;
-    effect_sendEventToTimedEffects((s32)&msg, 0x48);
+    effect_sendEventToTimedEffects((s32)&msg, MSG_48);
 }
 
 /* Spawns the owner effect (effect_newTimedEffect) on `owner`. */
@@ -32,7 +32,7 @@ void effect_spawnOwnerEffect(Actor *owner) {
 void effect_ownerEffectMessage(OwnerEffect *effect, ActorRef *msg, u8 msgId) {
     OwnerEffectData *data = &effect->data;
 
-    if (msgId == 0x48) {
+    if (msgId == MSG_48) {
         // matching: the punned read of msg makes IDO load it a second time for the id compare
         if (msg->actor == data->owner || data->ownerId == ((ActorRef *)*(s32 *)&msg)->uniqueId) {
             effect_destroyObject(&effect->base.header);

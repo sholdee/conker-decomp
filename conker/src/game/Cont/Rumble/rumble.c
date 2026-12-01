@@ -168,9 +168,9 @@ void cont_applyRumbleFalloff(RumbleObj *obj, RumbleFalloff *falloff) {
 
 /* Message handler: messages 0x58 and 0x47 release the object. */
 void cont_handleRumbleMessage(RumbleObj *obj, s32 data, u8 message) {
-    if (message == 0x58) {
+    if (message == MSG_58) {
         effect_destroyObject(obj);
-    } else if (message == 0x47) {
+    } else if (message == MSG_47) {
         effect_destroyObject(obj);
     }
 }
@@ -186,5 +186,5 @@ void cont_sendRumbleMessage(s32 data, u8 message) {
 /* Sets gRumbleSuppressed and releases every rumble object (message 0x58). */
 void cont_killAllRumble(void) {
     gRumbleSuppressed = 1;
-    cont_sendRumbleMessage(0, 0x58);
+    cont_sendRumbleMessage(0, MSG_58);
 }

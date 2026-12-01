@@ -953,13 +953,13 @@ void attach_undoOwnerEffects(ModelAttachment *att) {
         case 0x49:
             ref49.actor = owner;
             ref49.uniqueId = owner->unique_id;
-            light_sendEvent(0x10, 0x29, &ref49);
+            light_sendEvent(0x10, MSG_29, &ref49);
             break;
         case 0x5D:
             ref5D.actor = owner;
             ref5D.uniqueId = owner->unique_id;
-            effect_sendEventToEffectObjs((s32)(ref = &ref5D), 0x2E);
-            effect_sendEventToTimedEffects((s32)ref, 0x2F);
+            effect_sendEventToEffectObjs((s32)(ref = &ref5D), MSG_2E);
+            effect_sendEventToTimedEffects((s32)ref, MSG_2F);
             break;
         case 0x3D:
             effect_sendBurstOwnerGone(owner);

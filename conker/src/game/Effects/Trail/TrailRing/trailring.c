@@ -70,7 +70,7 @@ s32 trail_spawnKind2Trail(s32 shape, s16 index, f32 x, f32 y, f32 z, f32 originX
 
 /* MotionTrail fade handler: motion.alpha follows 8 * lifetime, capped at 0xFF. */
 s32 trail_fadeKind2Trail(MotionTrail *trail) {
-    TrailParams *params = trail->params;
+    TrailParams *params = trail->head.userData;
     s32 alpha = trail->head.tmpl.life << 3;
 
     if (alpha >= 0x100) {

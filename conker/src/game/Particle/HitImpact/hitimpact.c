@@ -417,7 +417,7 @@ void particle_detachObjEmitters(Actor *obj) {
 
     handle.actor = obj;
     handle.uniqueId = obj->unique_id;
-    effect_sendEventToTimedEffects((s32)&handle, 0x3C);
+    effect_sendEventToTimedEffects((s32)&handle, MSG_3C);
 }
 
 /* Creates an effect that follows the point gEmitterPointFuncs[posFunc] computes on obj. */
@@ -556,11 +556,11 @@ void particle_onPointEmitterMsg(ObjEmitterEffect *effect, ActorRef *handle, u8 m
     ObjEmitter *emitter;
 
     emitter = &effect->emitter;
-    if (msg == 0x3C) {
+    if (msg == MSG_3C) {
         if ((handle->actor == emitter->obj) || (handle->uniqueId == emitter->uniqueId)) {
             effect_destroyObject(&effect->base.header);
         }
-    } else if (msg == 4) {
+    } else if (msg == MSG_04) {
         if ((handle->actor == emitter->obj) || (handle->uniqueId == emitter->uniqueId)) {
             emitter->flags &= ~1;
         }

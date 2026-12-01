@@ -158,7 +158,7 @@ void effect_boneFollowerMessage(BoneFollower *follower, ActorMsg *msg, u8 type) 
     s32 actorUid;
     s32 msgUid;
 
-    if (type == 0) {
+    if (type == MSG_00) {
         actor = follower->actor;
         otherActor = msg->ref.actor;
         actorUid = follower->actorUid;
@@ -166,7 +166,7 @@ void effect_boneFollowerMessage(BoneFollower *follower, ActorMsg *msg, u8 type) 
         if (actor == otherActor || msgUid == actorUid) {
             effect_destroyObject(&follower->header);
         }
-    } else if (type == 0x2D) {
+    } else if (type == MSG_2D) {
         actor = msg->swap.actorA;
         if (actor == follower->actor) {
             follower->actor = msg->swap.actorB;
@@ -275,11 +275,11 @@ void effect_followerGroupMessage(ActorFollowerGroup *group, ActorMsg *msg, u8 ty
 
     Actor *otherActor;
 
-    if (type == 0) {
+    if (type == MSG_00) {
         effect_handleFollowerGroupActorGone(group, msg);
     done: // matching: the label splits the block so the reload of type stays out of the delay slot
         ;
-    } else if (type == 0x2D) {
+    } else if (type == MSG_2D) {
         otherActor = msg->swap.actorA;
         if (group->actor == otherActor) {
             group->actor = msg->swap.actorB;

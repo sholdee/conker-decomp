@@ -190,7 +190,7 @@ typedef struct EffectHeader {
     /* 0x02 */ u8 pad2[2];
     /* 0x04 */ struct EffectHeader *prev;
     /* 0x08 */ struct EffectHeader *next;
-    /* 0x0C */ u8 owner;    /* events 0xF / 0x10 naming this id destroy the object (effect_handleOwnerEvent) */
+    /* 0x0C */ u8 owner;    /* events MSG_0F / MSG_10 naming this id destroy the object (effect_handleOwnerEvent) */
     /* 0x0D */ u8 flags;    /* TimedEffect: bit 0 = state counts down, bit 1 = allocated as type 95 (else 35) */
     /* 0x0E */ s16 state;   /* -1 frees the object; a TimedEffect's timer (it expires below 0) */
 } EffectHeader; /* size 0x10 */

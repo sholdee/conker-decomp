@@ -314,6 +314,10 @@ builds byte-identically from the first day:
   a constant does not give), use its symbol form `AssetSym_<n>` (`(s32)AssetSym_0A48`): its value comes
   from the generated linker script `conker/assetsyms.<v>.txt`, so it needs no `#if` either. Both are
   generated (`tools/assetids.py`; AGENTS.md, "Asset ids"; names: tools/RENAMING.md, "Asset ids").
+- **Message ids.** Write an object message id (the `eventType` that the senders pass and the message
+  handlers compare) with its name from `enum MessageId` in `include/effects.h`, never as a number. Debug has
+  no `MSG_0E` and has `MSG_50` before `MSG_4E`, so most ids differ between US and debug; the enum's order
+  gives each version's value (names: tools/RENAMING.md, "Message ids").
 
 ## Hand-written assembly
 

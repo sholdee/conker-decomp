@@ -263,7 +263,7 @@ void light_setLampTrack(s32 track, s32 duration, u8 sceneTag) {
     msg.track = track;
     msg.duration = duration;
     msg.sceneTag = sceneTag;
-    effect_sendEventToTypes(target.ids, 2, (s32)&msg, 0x1D);
+    effect_sendEventToTypes(target.ids, 2, (s32)&msg, MSG_1D);
 }
 
 /* Message handler: 0x1D sets the track to follow, 0x1E toggles the light. */
@@ -271,14 +271,14 @@ void light_handleLampMessage(DynModel *model, LampTrackMsg *msg, u8 event) {
     LampData *lamp = LAMP_DATA(model);
 
     switch (event) {
-        case 0x1D:
+        case MSG_1D:
             lamp->track = msg->track;
             lamp->sceneTag = msg->sceneTag;
             lamp->duration = msg->duration;
             // matching: this label ends the basic block, keeping the last store out of the jr delay slot
         end_track:
             break;
-        case 0x1E:
+        case MSG_1E:
             if (lamp->lightOn) {
                 lamp->lightOn = FALSE;
             } else {
@@ -293,7 +293,7 @@ void light_toggleLamp(void) {
     IdList2 target;
 
     target = gLampToggleTargets;
-    effect_sendEventToTypes(target.ids, 2, 0, 0x1E);
+    effect_sendEventToTypes(target.ids, 2, 0, MSG_1E);
 }
 
 /*

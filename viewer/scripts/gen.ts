@@ -677,8 +677,13 @@ function genLightTables(): string {
       m[2] ? { field: m[1], scale: 2 * num(m[2]), offset: 0 } : { field: m[1], scale: num(m[3]), offset: num(m[4]) },
     );
     if (sway.length !== 6) throw new Error(`lighttables: ${file}: ${sway.length} sway parameters, expected 6`);
+    // Only this function of the file is read, in every version (the file's SwayObject layout differs in debug).
     const swayFile = locateDef('effect_placeSwayLight');
-    const place = body(read(swayFile), 'effect_placeSwayLight');
+    const swayTexts = versionTexts(swayFile);
+    const places = Object.fromEntries(VERSION_IDS.map((v) => [v, body(strip(swayTexts[v]), 'effect_placeSwayLight')])) as Record<VersionId, string | undefined>;
+    const placeDiffer = VERSION_IDS.filter((v) => places[v] !== places.us);
+    if (placeDiffer.length) throw differIn(`${swayFile} (effect_placeSwayLight)`, placeDiffer);
+    const place = places.us;
     const hang = place && /math_mtxRotateRPYF\(mtx, \(\*link\)->rotX \* ([\d.]+)f, 0\.0f, \(\*link\)->rotZ \* ([\d.]+)f\);[\s\S]*math_transformPoint\(mtx, 0\.0f, (-?[\d.]+)f, 0\.0f/.exec(place);
     if (!hang) throw new Error(`lighttables: effect_placeSwayLight in ${swayFile}`);
     s += `/** level_setupLab (${file}) and effect_placeSwayLight (${swayFile}): the models, which of them carry a light, the light, the sway draws and where the light hangs. */\n`;

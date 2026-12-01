@@ -261,7 +261,7 @@ s32 effect_createFallingStream(u8 kind) {
     state.sound = 440;
     actor = effect_newEffectObj(&spawn, 0x120, sizeof(StreamPoint), 4, 4, 4, 0, 0, 0, 0xFF, 1);
     if (actor != NULL) {
-        memcpy(actor->state, &state, sizeof(StreamState));
+        memcpy(actor->head.userData, &state, sizeof(StreamState));
     }
     return (s32)actor;
 }
@@ -281,8 +281,8 @@ s32 effect_updateFallingStream(StreamActor *actor) {
     StreamPoint *rec;
     s32 timer;
 
-    state = actor->state;
-    records = actor->records;
+    state = actor->head.userData;
+    records = actor->head.items;
     index = actor->head.end;
     while (index != actor->head.start) {
         index--;
@@ -498,8 +498,8 @@ s32 effect_updateFallingStreamTrail(StreamActor *actor) {
     f32 dz;
     f32 speed;
 
-    state = actor->state;
-    records = actor->records;
+    state = actor->head.userData;
+    records = actor->head.items;
     state->angleX += (math_random() % (state->angleXRange + 1)) * gFrameTicks;
     state->angleZ += (math_random() % (state->angleZRange + 1)) * gFrameTicks;
     state->count += state->rate * gFrameDelta;
@@ -665,10 +665,10 @@ Gfx *effect_drawFallingStream(StreamActor *actor, Gfx *gfx, s16 view) {
     StreamPoint *records;
 
     if (actor->head.count >= 2) {
-        particle_getViewBuffer(actor->vtxBuf, view, (actor->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
+        particle_getViewBuffer(actor->head.buffers, view, (actor->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
         if (vtx != NULL) {
-            state = actor->state;
-            records = actor->records;
+            state = actor->head.userData;
+            records = actor->head.items;
             update = 1;
             mode = state->renderModes & 0xF;
             sinYaw = gCameraAngleSines[view];
@@ -797,11 +797,7 @@ typedef struct {
 } EffectSpawnPoint;
 
 struct EffectSpawnSource {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 unk84[0x10];
-    /* 0x94 */ EffectSpawnPoint *points;
-    /* 0x98 */ EffectSpawnState *state;
+    /* 0x00 */ EffectObjHead head; /* items: EffectSpawnPoint, userData: EffectSpawnState */
 };
 
 /* Timed effect spawned by a trap trigger (effect_onTrapTriggered). */
@@ -850,8 +846,8 @@ s32 effect_spawnTrailSpriteLarge(EffectSpawnSource *source, f32 x, f32 y, f32 z,
     s32 rand1;
     s32 rand0;
 
-    state = source->state;
-    points = source->points;
+    state = source->head.userData;
+    points = source->head.items;
     size = math_randomFloat() * 70.0f + 10.0f;
     state->state = 4;
 
@@ -895,8 +891,8 @@ s32 effect_spawnTrailSpriteSmall(EffectSpawnSource *source, f32 x, f32 y, f32 z,
     s32 rand1;
     s32 rand0;
 
-    state = source->state;
-    points = source->points;
+    state = source->head.userData;
+    points = source->head.items;
     size = math_randomFloat() * 10.0f + 10.0f;
     state->state = 4;
 

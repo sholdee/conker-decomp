@@ -174,9 +174,9 @@ void pipeexplode_explode(u8 pipe, u8 owner) {
             const PipeIds idsB = { { 1, 3, 5 } };
 
             idBuf[0] = idsA.id[pipe];
-            effect_sendEventToTimedEffects((s32)idBuf, 0x17);
+            effect_sendEventToTimedEffects((s32)idBuf, STREAM_EVENT_START);
             idBuf[0] = idsB.id[pipe];
-            effect_sendEventToTimedEffects((s32)idBuf, 0x17);
+            effect_sendEventToTimedEffects((s32)idBuf, STREAM_EVENT_START);
         }
         trail_spawnScatterTrail(&argsD, &origin, 20);
         sound_playAt(0xE7, 0x7FFF, 0, 2, 0, gPipeSpots[pipe].pos.x, gPipeSpots[pipe].pos.y, gPipeSpots[pipe].pos.z, 1000, 3000);
@@ -390,7 +390,7 @@ s32 pipeexplode_fadeByLife(PipeExplodeActor *actor) {
     PipeExplodeState *state;
     s32 alpha;
 
-    state = actor->state;
+    state = actor->head.userData;
     alpha = actor->head.tmpl.life << 4;
     if (alpha >= 0x100) {
         alpha = 0xFF;
@@ -440,8 +440,8 @@ s32 pipeexplode_spawnLandParticle(PipeExplodeActor *actor, f32 x, f32 y, f32 z, 
         s32 rand2;
         s32 rand1;
         s32 rand0;
-        state = actor->state;
-        particle.points = actor->points; // matching: kept in the request, a separate local mismatches
+        state = actor->head.userData;
+        particle.points = actor->head.items; // matching: kept in the request, a separate local mismatches
         kinds = gPipeLandParticleKinds;
         state->state = 4;
         size = math_randomFloat() * 50.0f + 50.0f;

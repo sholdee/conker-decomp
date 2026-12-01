@@ -108,6 +108,17 @@ written with the names of `conker/include/assetids.h`. `tools/assetids.py` gener
   own text or name tables. Add a `name` line to `config/assetids.txt`, run `tools/assetids.py`, and rename
   the uses in the same change.
 
+## Message ids
+Object message ids (the `eventType` of `effect_sendEventToTimedEffects`, `effect_broadcastEvent` and the other
+senders, which the message handlers compare) are written with the names of `enum MessageId` in
+`conker/include/effects.h`. The enum lists the ids in order, and an id that only some versions have, or that
+a version keeps at another place, is under `#if` there, so a name gives each version's value by itself.
+- **Neutral names first.** `MSG_<n>`, where `<n>` is the US id in 2 upper-case hex digits: `MSG_2D` is US
+  message 0x2D (0x2C in debug). As for asset ids, the number is not the value in other versions.
+- **Descriptive names** replace the neutral name and need the same evidence as any other name (section
+  "Evidence order"). The names that the code had before the enum (`STREAM_EVENT_START`, `MSG_SET_TINT` and
+  the others) stay.
+
 ## File names and layout (the owner's decision)
 - Files follow Rare's layout, as the proven paths show: `src/game/<Area>/<Name>/<name>.c`. The
   file name is lowercase. `<Area>` and `<Name>` are CamelCase words, for example

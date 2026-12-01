@@ -245,7 +245,7 @@ s32 effect_fadeEffectActor(EffectActor *actor) {
 
 /* Message handler: follows owner swaps (0x2D) and drops the owner when it goes away (0). */
 void effect_effectActorMessage(EffectActor *actor, ActorMsg *msg, u8 msgId) {
-    if (msgId == 0x2D) {
+    if (msgId == MSG_2D) {
         Actor *first = msg->swap.actorA;
 
         if (actor->tmpl.owner == first) {
@@ -255,7 +255,7 @@ void effect_effectActorMessage(EffectActor *actor, ActorMsg *msg, u8 msgId) {
             actor->tmpl.owner = first;
             actor->tmpl.ownerId = msg->swap.idA;
         }
-    } else if (msgId == 0) {
+    } else if (msgId == MSG_00) {
         Actor *gone = msg->ref.actor;
 
         if (actor->tmpl.owner != gone) {

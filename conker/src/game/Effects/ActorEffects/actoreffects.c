@@ -42,12 +42,12 @@ void effect_timedHandlerMessage(TimedHandlerEffect *obj, ActorMsg *msg, u8 msgTy
     EffectInfo *link = &obj->info;
     Actor *first;
 
-    if (msgType == 0) {
+    if (msgType == MSG_00) {
         first = msg->ref.actor;
         if ((first == link->owner) || (msg->ref.uniqueId == link->ownerId)) {
             effect_destroyObject(&obj->base.header);
         }
-    } else if (msgType == 0x2D) {
+    } else if (msgType == MSG_2D) {
         if (link->owner == msg->swap.actorA) {
             link->owner = msg->swap.actorB;
             link->ownerId = msg->swap.idB;

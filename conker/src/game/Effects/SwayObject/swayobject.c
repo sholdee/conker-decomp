@@ -6,6 +6,7 @@
 #include "conker/game.h"
 #include "conker/script.h"
 #include "conker/weapon.h"
+#include "version.h"
 
 
 static const Vec3f gLegBonePointOffset = { 0.0f, -45.0f, 0.0f };
@@ -63,7 +64,11 @@ struct SwayObject {
     f32 x;
     f32 y;
     f32 z;
+#if VERSION >= VERSION_US
     u8 pad44[0x12C];
+#else
+    u8 pad44[0x11C]; /* debug: the sway at 0x160 (effect_updateSway), as ModelParticle is 0x10 shorter */
+#endif
     Sway sway;
 };
 

@@ -119,7 +119,7 @@ void effect_stageZoneHandler(Actor *obj, TriggerZone *zone) {
     StageMsg msg;
 
     msg.zone = zone;
-    effect_sendEventToTimedEffects((s32)&msg, 0x3F);
+    effect_sendEventToTimedEffects((s32)&msg, MSG_3F);
 }
 
 struct StageObj {
@@ -132,7 +132,7 @@ struct StageObj {
 void effect_stageMessage(StageObj *obj, StageMsg *msg, u8 type) {
     StageState *state = &obj->stage;
 
-    if (type == 0x42) {
+    if (type == MSG_42) {
         if (state->set == msg->set) {
             u8 i;
 
@@ -142,7 +142,7 @@ void effect_stageMessage(StageObj *obj, StageMsg *msg, u8 type) {
             state->parts[7]->inactive = 0;
             state->stage = 7;
         }
-    } else if (type == 0x3F) {
+    } else if (type == MSG_3F) {
         if (obj->stage.zone == msg->zone) {
             effect_advanceStage(obj);
         }
@@ -373,9 +373,9 @@ void effect_jumpStagesToEnd(u8 index) {
 
     msg.zone = NULL;
     msg.set = gStagePairSets[index][0];
-    effect_sendEventToTimedEffects((s32)&msg, 0x42);
+    effect_sendEventToTimedEffects((s32)&msg, MSG_42);
     msg.set = gStagePairSets[index][1];
-    effect_sendEventToTimedEffects((s32)&msg, 0x42);
+    effect_sendEventToTimedEffects((s32)&msg, MSG_42);
 }
 
 void effect_releaseStage(TimedEffect *object) {

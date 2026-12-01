@@ -302,7 +302,7 @@ void game_beginFrame(void) {
     gPadTable = cont_readPads();
     game_updateFrameTiming();
     if ((gPauseRequested != 0) && (gPaused == 0)) {
-        effect_broadcastEvent(0, 0x47);
+        effect_broadcastEvent(0, MSG_47);
     }
     cont_updateRumble();
     cont_startReadTimer();

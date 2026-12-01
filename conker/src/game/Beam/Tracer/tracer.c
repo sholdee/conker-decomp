@@ -402,7 +402,7 @@ s32 beam_endTracerDraw(s32 gfx, s32 type, s16 view) {
 
 /* Message 0x2D: if the effect's owner is one object of the pair, retarget it to the other. */
 void beam_tracerSwapMessage(Tracer *effect, ActorSwapMsg *swap, u8 msg) {
-    if (msg == 0x2D) {
+    if (msg == MSG_2D) {
         if (effect->owner == swap->actorA) {
             effect->owner = swap->actorB;
             effect->ownerId = swap->idB;

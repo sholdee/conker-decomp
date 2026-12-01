@@ -212,7 +212,7 @@ void particle_handleZoneEffectMessage(ZoneEffect *listener, void *data, u8 type)
     s32 found;
     ZoneEffectData *target;
 
-    if (type != 0x35) {
+    if (type != MSG_35) {
         return;
     }
     target = &listener->data;

@@ -747,7 +747,7 @@ void particle_fireShake() {
     s32 ids[2] = { 0x19, 0x48 };
     RumbleParams event;
 
-    effect_sendEventToTypes(ids, 2, 0, 0x1B);
+    effect_sendEventToTypes(ids, 2, 0, MSG_1B);
     camera_startWobblePreset(0, gLastPlayerIndex, NULL, 0xFF, 1);
     event.flags = 1;
     event.duration = (math_random() % 21) + 20;

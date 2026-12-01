@@ -98,12 +98,12 @@ void effect_ownerSparkMessage(OwnerSparkEffect *effect, ActorMsg *event, u8 even
     OwnerSparkData *data = &effect->data;
     Actor *obj;
 
-    if (eventId == 0) {
+    if (eventId == MSG_00) {
         obj = event->ref.actor; // matching: loading the pointer first puts it in v1 ahead of data->owner
         if ((obj == data->owner) || (event->ref.uniqueId == data->ownerId)) {
             effect_destroyObject(&effect->base.header);
         }
-    } else if (eventId == 0x2D) {
+    } else if (eventId == MSG_2D) {
         if (data->owner == event->swap.actorA) {
             data->owner = event->swap.actorB;
             data->ownerId = event->swap.idB;
