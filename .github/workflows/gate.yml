@@ -139,6 +139,10 @@ jobs:
             --volume "$GITHUB_WORKSPACE/trusted:/trusted:ro" --workdir /trusted "$IMAGE" \
             bash -euo pipefail -c 'for t in tools/test_*.py; do echo "== $t"; python3 -I -B "$t"; done'
 
+      # The storage refuses reads when too many jobs read the same object at once (503 ServiceUnavailable,
+      # "Reduce your rate of simultaneous reads"). The CLI retries such an error with exponential backoff
+      # and jitter (standard mode), but by default makes only 3 attempts, within a second or so; 10 attempts
+      # spread over up to about two minutes. The sha1 check below vouches for whatever arrives.
       - name: Fetch the base ROM from private storage
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.GATE_STORAGE_KEY_ID }}
@@ -148,6 +152,8 @@ jobs:
           AWS_DEFAULT_REGION: auto
           AWS_REQUEST_CHECKSUM_CALCULATION: when_required
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          AWS_RETRY_MODE: standard
+          AWS_MAX_ATTEMPTS: 10
         run: |
           : "${STORAGE_OBJECT:?the GATE_STORAGE_OBJECT secret is not set}"
           # the derived URIs are not registered secrets: mask them before anything can print them
