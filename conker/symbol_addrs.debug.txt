@@ -6080,6 +6080,7 @@ gScreenLayout = 0x8005B570;
 gCurrentView = 0x8005B574;
 gModelXluRenderModes = 0x8005B600;
 gModelOpaRenderModes = 0x8005B780;
+gModelShadowRenderModes = 0x8005B900;
 gModelXluNoZRenderModes = 0x8005BA80;
 gModelOpaNoZRenderModes = 0x8005BC00;
 gEffectXluRenderModes = 0x8005BD80;

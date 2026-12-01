@@ -92,14 +92,22 @@ s32 collision_isHitFacingUp(s32 index) {
 void collision_findFloorInRange(void **outTri, Vec3s *outVerts, f32 *outFloorY, f32 *outPropFloorY, u32 *outFlags,
                    s16 *outType, f32 x, f32 y, f32 z, f32 refY, u16 group, Actor *obj, f32 minY, f32 maxY) {
     collision_findFloorCore(outTri, outVerts, NULL, outFloorY, outPropFloorY, outFlags, outType, x, y, z, refY, group, obj,
+#if VERSION >= VERSION_US
                   minY, maxY, 0);
+#else
+                  minY, maxY);
+#endif
 }
 
 /* Floor query (see collision_findFloorCore) with the default height window. */
 void collision_findFloor(void **outTri, Vec3s *outVerts, f32 *outFloorY, f32 *outPropFloorY, u32 *outFlags,
                    s16 *outType, f32 x, f32 y, f32 z, f32 refY, u16 group, Actor *obj) {
     collision_findFloorCore(outTri, outVerts, NULL, outFloorY, outPropFloorY, outFlags, outType, x, y, z, refY, group, obj,
+#if VERSION >= VERSION_US
                   -10000.0f, 20000.0f, 0);
+#else
+                  -10000.0f, 20000.0f);
+#endif
 }
 
 #if VERSION >= VERSION_US
@@ -132,7 +140,11 @@ void collision_findFloorEx(void **outTri, Vec3s *outVerts, f32 *outFloorY, f32 *
  */
 void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)[3], f32 *outFloorY, f32 *outPropFloorY,
                    u32 *outFlags, s16 *outType, f32 x, f32 y, f32 z, f32 refY, u16 group, Actor *object,
+#if VERSION >= VERSION_US
                    f32 minY, f32 maxY, s32 noFallback) {
+#else
+                   f32 minY, f32 maxY) {
+#endif
     s32 i;
     s32 bestHit;
     s32 inReach;

@@ -583,8 +583,15 @@ Gfx *actor_emitModel(Gfx *gdl, s32 index, s32 player, void *model, s32 alpha, s3
     } else {
         gDPPipeSync(gdl++);
     }
+#if VERSION >= VERSION_US
     gdl = actor_bindSwapTextures(gdl, index);
     gdl = actor_setTextureScroll(gdl, index);
+#else
+    if (mode != 3) {
+        gdl = actor_bindSwapTextures(gdl, index);
+        gdl = actor_setTextureScroll(gdl, index);
+    }
+#endif
     gSPSegment(gdl++, 3, model);
     gSPSegment(gdl++, 1, actor->modelData[lod][fb] - 0x38);
     actor_getDrawColours(actor, player, alpha, colour, &primR, &primG, &primB, &envR, &envG, &envB, &fogR, &fogG, &fogB,
@@ -659,8 +666,10 @@ Gfx *actor_emitModel(Gfx *gdl, s32 index, s32 player, void *model, s32 alpha, s3
                     continue;
                 }
             } else {
+#if VERSION >= VERSION_US
                 func_151EFE88(&gObjectIdentityMtx);
                 gSPMatrix(gdl++, OS_K0_TO_PHYSICAL(&gObjectIdentityMtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+#endif
                 gSPDisplayList(gdl++, gModelDlParts[id][i]);
             }
         }

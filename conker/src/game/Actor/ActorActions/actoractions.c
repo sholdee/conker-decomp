@@ -65,7 +65,9 @@ void actor_unequipContext9Weapon(Actor *actor) {
 
 void actor_equipContext3BWeapon(Actor *actor) {
     movement_obj[actor - movement_obj].mv->rt_context_b = 0x3B;
+#if VERSION >= VERSION_US
     movement_obj[actor - movement_obj].mv->weapon_status = WEAPON_STATUS_READY;
+#endif
     collision_createPartSet(actor, 0x89, 1.0f, 0);
     actor->nojump = 20;
     actor->norun = 0;
