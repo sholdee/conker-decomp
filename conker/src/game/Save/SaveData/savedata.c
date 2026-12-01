@@ -357,12 +357,9 @@ void save_readModeSettings(void) {
 
 #if VERSION >= VERSION_US
     func_151DD3A0(&gSiMesgQueue, 0x44, gModeSettingsRecord, 0x70);
-#else
-    func_151DD3A0(&gSiMesgQueue, 0x40, gModeSettingsRecord, 0x68);
-#endif
-#if VERSION >= VERSION_US
     sum = 0xCC;
 #else
+    func_151DD3A0(&gSiMesgQueue, 0x40, gModeSettingsRecord, 0x68);
     sum = 0xCA;
 #endif
     for (i = 2; i < 0x68; i++) { sum += gModeSettingsRecord[i] << (i & 3); }

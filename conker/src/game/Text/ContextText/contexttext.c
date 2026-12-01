@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
 u8 gContextTextId;
@@ -15,7 +16,11 @@ f32 gContextTextAngle;
 u8 gContextSoundNext;
 u8 gContextSoundCount;
 u16 *gContextSounds;          // MP3 track ids played one per page (0 = none)
+#if VERSION >= VERSION_US
 static TriggerZone *gContextTextZone; /* zone to disable once the text box closes */
+#else
+TriggerZone *gContextTextZone; /* zone to disable once the text box closes (debug's text_resetContextText clears it) */
+#endif
 
 #include "conker/actor.h"
 #include "conker/game.h"
@@ -27,7 +32,6 @@ static TriggerZone *gContextTextZone; /* zone to disable once the text box close
 #include "conker/zone.h"
 #include "libc/string.h"
 #include "rombank.h"
-#include "version.h"
 
 /* Byte-wide character in a text resource that separates two pages (see text_splitPages). */
 #define TEXT_PAGE_BREAK 0xBD

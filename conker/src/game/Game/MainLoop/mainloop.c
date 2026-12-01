@@ -293,7 +293,7 @@ void game_prepareView(s16 player) {
         screen_advanceViewFade(player);
     }
     light_updatePlayerLight(player);
-#if VERSION < VERSION_US
+#if VERSION <= VERSION_DEBUG
     sprite_setViewMtx(player);
 #endif
     D_800D3674 = (camera->CameraPitch < 0.0f) ? -1000 : 5000;
@@ -308,11 +308,10 @@ void game_beginFrame(void) {
     game_updateFrameTiming();
 #if VERSION >= VERSION_US
     if ((gPauseRequested != 0) && (gPaused == 0)) {
-        effect_broadcastEvent(0, MSG_47);
 #else
     if ((gPauseRequested != 0) || (gPaused != 0)) {
-        effect_broadcastEvent(0, MSG_47);
 #endif
+        effect_broadcastEvent(0, MSG_47);
     }
     cont_updateRumble();
     cont_startReadTimer();

@@ -11,8 +11,9 @@ u8 gAvailableTexts[9]; // bit set over the 0x43 text ids (text_initAvailable cle
 #include "rombank.h"
 #include "version.h"
 
-#if VERSION >= VERSION_US
+/* Resets the context text state. Debug clears only the open flag, the text and the zone. */
 void text_resetContextText(void) {
+#if VERSION >= VERSION_US
     gContextTextId = 0;
     gContextTextOpen = 0;
     gContextText = 0;
@@ -26,8 +27,12 @@ void text_resetContextText(void) {
     gContextSoundNext = 0;
     gContextSoundCount = 0;
     gContextSounds = 0;
-}
+#else
+    gContextTextOpen = 0;
+    gContextText = 0;
+    gContextTextZone = NULL;
 #endif
+}
 
 /* Builds gAvailableTexts: bit i is set when the data block (0x1A, gTextLanguage, i) has a non-zero size. */
 void text_initAvailable(void) {

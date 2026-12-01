@@ -652,11 +652,11 @@ s32 sound_findByHandle(u16 handle, void *owner, s32 key) {
     }
     for (i = 0; i < gDynamicSoundCount; i++) {
         if ((handle == dynamicSounds[i].sound_id) && (owner == dynamicSounds[i].callback_param1.ptr) &&
+            (key == dynamicSounds[i].callback_param2.val)
 #if VERSION >= VERSION_US
-            (key == dynamicSounds[i].callback_param2.val) && !(dynamicSounds[i].flags & 0x80)) {
-#else
-            (key == dynamicSounds[i].callback_param2.val)) {
+            && !(dynamicSounds[i].flags & 0x80)
 #endif
+            ) {
             return i;
         }
     }
