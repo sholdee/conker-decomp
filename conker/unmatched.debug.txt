@@ -86,7 +86,6 @@ game/Anim/VertexMorph/vertexmorph:anim_morphVertices
 game/Audio/LevelViewState/levelviewstate:music_initLevelViewState
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Beam/BoltRain/boltrain:beam_findBoltArcEffect
-game/Beam/CastBeam/castbeam:beam_updateCastBeam
 game/Bone/BoneChain/bonechain:bone_updateChain
 game/Bone/BoneChain/bonechain:bone_updateChainPoseFlags
 game/Camera/AimCamera/aimcamera:camera_enterAim
@@ -144,10 +143,8 @@ game/Effects/ColourFrameBuffer/colourframebuffer:colourfb_drawScreenEffects
 game/Effects/ColourFrameBuffer/colourframebuffer:func_debug_15164458
 game/Effects/ContactEffects/contacteffects:effect_hitReactBloodSpray
 game/Effects/ContactEffects/contacteffects:effect_spawnHitSplash
-game/Effects/DelayedBurst/delayedburst:effect_spawnDelayedBurst
 game/Effects/EffectObj/effectobj:effect_newEffectObj
 game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
-game/Effects/FollowEffects/followeffects:effect_spawnBoneBurst
 game/Effects/FollowEffects/followeffects:effect_updateTankSound
 game/Effects/LampParticle/lampparticle:light_spawnLampParticle
 game/Effects/LandingBurst/landingburst:effect_startJointEmitterTask
@@ -391,7 +388,6 @@ game/Effects/BloodDrip/blooddrip:.data
 game/Effects/CharacterFlameThrower/characterflamethrower:.data
 game/Effects/ColourFrameBuffer/colourframebuffer:.data
 game/Effects/ContactEffects/contacteffects:.data
-game/Effects/DelayedBurst/delayedburst:.data
 game/Effects/EffectObj/effectobj:.data
 game/Effects/FlagLights/flaglights:.data
 game/Effects/FollowEffects/followeffects:.data

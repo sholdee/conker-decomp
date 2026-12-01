@@ -17,6 +17,7 @@
 #include "conker/texture.h"
 #include "conker/view.h"
 #include "conker/weapon.h"
+#include "libc/stddef.h"
 #include "libc/string.h"
 #include "attachmodel.h"
 
@@ -1513,23 +1514,29 @@ void effect_spawnBoneBurst(Actor *actor, u8 owner, s32 list) {
             shape.fadeRate = 0.000001f;
             shape.screenX[0] = -1;
             shape.screenY[0] = -1;
+#if VERSION >= VERSION_US
             shape.screenX[1] = -1;
             shape.screenY[1] = -1;
             shape.screenX[2] = -1;
             shape.screenY[2] = -1;
             shape.screenX[3] = -1;
             shape.screenY[3] = -1;
+#endif
             shape.alpha1 = 1.0f;
             shape.attach = 0;
             shape.scale = 1.0f;
             shape.zbufSample[0] = 0;
+#if VERSION >= VERSION_US
             shape.zbufSample[1] = 0;
             shape.zbufSample[2] = 0;
             shape.zbufSample[3] = 0;
+#endif
             shape.visibility[0] = 0;
+#if VERSION >= VERSION_US
             shape.visibility[1] = 0;
             shape.visibility[2] = 0;
             shape.visibility[3] = 0;
+#endif
             shape.type = 0xF;
             shape.handler = -1;
             glowEffect.texture = 0x60;
@@ -1557,7 +1564,7 @@ void effect_spawnBoneBurst(Actor *actor, u8 owner, s32 list) {
             glowEffect.zone = 0;
             glowEffect.viewportMask = 0xFF;
             for (glow.index = 0; glow.index < 2; glow.index++) {
-                data->glows[glow.index] = flare_spawnGlow(&shape, 0x78, &glowEffect, 0, 0x2A, 0, 0, -1, owner, list);
+                data->glows[glow.index] = flare_spawnGlow(&shape, offsetof(GlowParams, anim) + sizeof(BurstGlowData), &glowEffect, 0, 0x2A, 0, 0, -1, owner, list);
                 if (data->glows[glow.index] != NULL) {
                     memcpy(&data->glows[glow.index]->data, &glow, sizeof(glow));
                 }
