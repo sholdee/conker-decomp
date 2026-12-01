@@ -354,6 +354,8 @@ export interface BloodTrail extends ObjectHeader {
   kind: 'bloodTrail';
   /** The followed point: the same array as the followed object's position (the C's x, y and z pointers). */
   point: Vec3;
+  /** A followed point the host answers instead (a cutscene dispatcher's `pos`: an actor's xpos or a track's state). */
+  follow?: PointRef;
   radius: number;
   rate: number;
   /** s16: counted down with flag 1. */
