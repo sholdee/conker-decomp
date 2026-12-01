@@ -6,6 +6,7 @@
 #include "conker/game.h"
 #include "conker/light.h"
 #include "attachmodel.h"
+#include "version.h"
 
 #define TRACK_NONE 999
 
@@ -252,8 +253,8 @@ s32 light_updateLampLight(LightEffect *effect) {
 }
 
 /* This file's .data: the object kinds the two lamp messages go to. */
-static IdList2 gLampTrackTargets = { { 0x38, 0x54 } };
-static IdList2 gLampToggleTargets = { { 0x38, 0x54 } };
+static IdList2 gLampTrackTargets = { { OBJ_TYPE_38, OBJ_TYPE_54 } };
+static IdList2 gLampToggleTargets = { { OBJ_TYPE_38, OBJ_TYPE_54 } };
 
 /* Sends message 0x1D: makes the lamps follow `track` for `duration`. */
 void light_setLampTrack(s32 track, s32 duration, u8 sceneTag) {
@@ -306,9 +307,14 @@ s32 light_drawLampLitModel(DynModel *model, s16 viewport) {
     LampData *lamp;
     Vec3f *camera;
     f32 dirX;
+#if VERSION < VERSION_US
+    s32 i;
+#endif
     f32 dirZ;
     f32 x;
+#if VERSION >= VERSION_US
     f32 camX;
+#endif
     f32 z;
     f32 s;
     f32 t;
@@ -316,7 +322,9 @@ s32 light_drawLampLitModel(DynModel *model, s16 viewport) {
     f32 outZ;
     f32 outY;
     f32 outX;
+#if VERSION >= VERSION_US
     s32 i;
+#endif
 
     lamp = LAMP_DATA(model);
     math_mtxRotateRPYF(mtx, lamp->swingX, 0.0f, lamp->swingZ);
@@ -332,6 +340,7 @@ s32 light_drawLampLitModel(DynModel *model, s16 viewport) {
     mtx[2][2] *= 0.157f;
     guMtxF2L(mtx, &model->mtx[gDrawBufferIndex]);
     camera = math_getCameraPos(viewport);
+#if VERSION >= VERSION_US
     camX = camera->x;
     if (0.0001f < fabsf(camX) || 0.0001f < fabsf(camera->y)) {
         f32 camZ;
@@ -342,6 +351,18 @@ s32 light_drawLampLitModel(DynModel *model, s16 viewport) {
         dirX = camZ * invLen;
         dirZ = -camX * invLen;
     } else {
+#else
+    /* debug tests the camera's x and z for exactly zero */
+    if (camera->x != 0 || camera->z != 0) {
+        f32 camZ;
+        f32 invLen;
+
+        camZ = camera->z;
+        invLen = 1.0f / sqrtf(camera->x * camera->x + camZ * camZ);
+        dirX = camZ * invLen;
+        dirZ = -camera->x * invLen;
+    } else {
+#endif
         dirX = 1.0f;
         dirZ = 0.0f;
     }

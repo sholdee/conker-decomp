@@ -53,7 +53,6 @@ game/Anim/IdleAnim/idleanim:anim_isIdleWatched
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
 game/Audio/LevelViewState/levelviewstate:music_initLevelViewState
 game/Beam/BoltChain/boltchain:beam_drawBolt
-game/Beam/BoltRain/boltrain:beam_findBoltArcEffect
 game/Bone/BoneChain/bonechain:bone_updateChain
 game/Bone/BoneChain/bonechain:bone_updateChainPoseFlags
 game/Camera/AimCamera/aimcamera:camera_enterAim
@@ -117,7 +116,6 @@ game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/StatCounter/statcounter:effect_showStatCounter
 game/Effects/StatCounter/statcounter:effect_updateStatCounter
 game/Effects/StatCounter/statcounter:func_151BEEE0
-game/Effects/SwingingLamp/swinginglamp:light_drawLampLitModel
 game/Effects/TintedObject/tintedobject:effect_updateRideableActor
 game/Effects/Trail/CharacterTrail/charactertrail:trail_characterTrailSoundCallback
 game/Effects/Trail/CharacterTrail/charactertrail:trail_drawCharacterTrail
@@ -211,7 +209,6 @@ game/Script/TaskCmd/taskcmd:script_taskCommand
 game/Script/ZoneCmd/zonecmd:script_zoneQuery
 game/Shadow/BlobShadow/blobshadow:shadow_drawBlob
 game/Shadow/BlobShadow/blobshadow:shadow_updateBlob
-game/Shadow/RealTimeShadow/realtimeshadow:shadow_drawRealTime
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
@@ -299,7 +296,6 @@ game/Effects/RotatingZone/rotatingzone:.data
 game/Effects/Sight/SightBeam/sightbeam:.data
 game/Effects/Sight/effects_sight:.data
 game/Effects/StatCounter/statcounter:.data
-game/Effects/SwingingLamp/swinginglamp:.data
 game/Effects/TintedObject/tintedobject:.data
 game/Effects/Trail/AnchoredTrail/anchoredtrail:.data
 game/Effects/Trail/CharacterTrail/charactertrail:.data
