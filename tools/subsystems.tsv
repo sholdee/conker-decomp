@@ -370,6 +370,13 @@ src/game/Game/LevelInit/levelinit.c	game	resets game globals and runs per-level 
 src/game/Game/LevelStart/levelstart.c	game	starts a level: sets map, runs subsystem setup
 src/game/Game/PendingCutscene/pendingcutscene.c	game	clears, resets and starts the pending cutscene at a level start (split from levelstart: debug pads the code between them)
 src/debug_150081B0.c	game	only the debug build has it: sets the debug screen mode to 1 and sets the screen up again (a file of its own: debug pads the code on both sides)
+src/debug_15008BA0.c	trail	only the debug build has it: forgets the pending trail pair task (func_debug_15008D90 calls it)
+src/debug_15008D90.c	effect	only the debug build has it: a reset callback of effect_clearObjectLists's mode 1 table (calls func_debug_15008BA0)
+src/debug_150A6CD0.s	game	hand-written asm, only the debug build has it: ORs each 8-byte word of a buffer with its 5-bit shifts (64-bit ld/sd)
+src/debug_1503FD20.c	debug	only the debug build has it: the task menu overlay of game_drawModeOverlayPass (taskmenu's func_debug_1503F888 and func_debug_1503FA64)
+src/debug_151074B0.c	camera	only the debug build has it: starts and destroys the menu camera's wobble (save_updateMenuCamera)
+src/debug_151116F0.c	game	only the debug build has it: returns 0 (nothing calls it)
+src/debug_1501C2D0.c	boot	only the debug build has it: debug's screen modes (screen setup for mode D_debug_80098AF8, framebuffer fill)
 src/game/Game/MainLoop/mainloop.c	game	main loop: frame message handling, display list head, per-frame draw
 src/game/Game/UpdateStub/updatestub.c	game	stub (empty)
 src/game/Gfx/DisplayListAlloc/displaylistalloc.c	gfx	allocates the per-frame display list buffers
