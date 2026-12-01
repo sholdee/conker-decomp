@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/actor.h"
 #include "conker/blood.h"
@@ -571,7 +572,11 @@ s32 prop_burstPieceOnFloor(ModelParticle *particle, f32 x, f32 y, f32 z, f32 flo
 }
 
 /* Scatters 9-13 pieces of variant `id` from origin; each piece carries a 0.65 burst chance. */
+#if VERSION >= VERSION_US
 void prop_scatterPieces(Vec3f *origin, void *floor, s32 id, u8 lit, u8 owner, s32 list) {
+#else
+void prop_scatterPieces(Vec3f *origin, void *floor, u8 owner, s32 list) {
+#endif
     DebrisScatter config;
     AngleRange angles;
     s32 ids[1];

@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/collision.h"
 #include "conker/cont.h"
 #include "conker/effect.h"
@@ -51,7 +52,11 @@ WeaponProjectile *effect_fireBonePointProjectile(Actor *obj, u8 arg1, s32 arg2) 
  * Computes the effect position and origin of `obj` (its bone points D_800A1FC8 / D_800A1FD4, or 70 units
  * above it when it has no bone matrices), runs the effects there and copies both to the non-NULL outputs.
  */
+#if VERSION >= VERSION_US
 void effect_spawnBonePointShotFx(Actor *obj, u8 arg1, s32 arg2, Vec3f *outPosition, Vec3f *outOrigin) {
+#else
+void effect_spawnBonePointShotFx(Actor *obj, u8 arg1, s32 arg2, Vec3f *outPosition) {
+#endif
     Vec3f position;
     Vec3f origin;
     const Vec3f *src[2];

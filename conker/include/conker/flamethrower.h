@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 #include "effects.h"
 
 /*
@@ -175,7 +176,11 @@ void flamethrower_emitSprites(CharacterFlamethrowerActor *actor, Vec3f *end);
 void flamethrower_stopJet(CharacterFlamethrowerActor *actor);
 void flamethrower_activateJetZone(CharacterFlamethrowerActor *actor);
 void flamethrower_deactivateJetZone(CharacterFlamethrowerActor *actor);
+#if VERSION >= VERSION_US
 CharacterFlamethrowerActor *flamethrower_spawnFlame(s32 extraSize, CharacterFlamethrowerSetup *setup, u8 fxOwner, s32 fxList);
+#else
+CharacterFlamethrowerActor *flamethrower_spawnFlame(CharacterFlamethrowerSetup *setup, s32 extraSize, u8 fxOwner, s32 fxList);
+#endif
 void flamethrower_stopFlames(Actor *owner);
 void flamethrower_onFlameMessage(CharacterFlamethrowerActor *actor, ActorMsg *msg, u8 kind);
 void flamethrower_destroyFlame(CharacterFlamethrowerActor *actor);

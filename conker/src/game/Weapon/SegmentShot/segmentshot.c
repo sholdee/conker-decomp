@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/attach.h"
 #include "conker/blood.h"
 #include "conker/collision.h"
@@ -24,7 +25,9 @@ const Vec3f gSegmentShotEnd = { 7.3199987f, -14.082394f, 4.5422006f };
  * (half the time) weapon_spawnSegmentBeam effects at the segment start. */
 void weapon_fireSegmentShot(Actor *obj, u8 fxOwner, s32 fxList) {
     Vec3f start;
+#if VERSION >= VERSION_US
     Vec3f end;
+#endif
     Vec3f dir;
     Vec3f axis0;
     ModelAttachment *part;
@@ -38,26 +41,41 @@ void weapon_fireSegmentShot(Actor *obj, u8 fxOwner, s32 fxList) {
 
     if (obj != NULL) {
         math_getActorAim(obj, &dir, &axis0, NULL, 0.0f);
+#if VERSION >= VERSION_US
         dir.x *= 0.001f;
         dir.y *= 0.001f;
         dir.z *= 0.001f;
+#endif
         if (obj->ob_matrix_ptr != NULL) {
             modelPoints[0] = &gSegmentShotStart;
+#if VERSION >= VERSION_US
             modelPoints[1] = &gSegmentShotEnd;
+#endif
             worldPoints[0] = &start;
+#if VERSION >= VERSION_US
             worldPoints[1] = &end;
+#endif
             part = attach_find(obj, 0x46, 0);
             if (part == NULL) {
                 return;
             }
+#if VERSION >= VERSION_US
             if (math_transformAttachmentOffsets(obj, part, 0, modelPoints, worldPoints, 2) == 0) {
+#else
+            if (math_transformAttachmentOffsets(obj, part, 0, modelPoints, worldPoints, 1) == 0) {
+#endif
                 return;
             }
             weapon_spawnLightAt(&start, fxOwner, fxList);
             if (math_random() & 1) {
+#if VERSION >= VERSION_US
                 weapon_spawnSegmentBeam(obj, &start, 0x46, fxOwner, fxList);
+#else
+                weapon_spawnSegmentBeam(obj, &start, part, fxOwner, fxList);
+#endif
             }
         } else {
+#if VERSION >= VERSION_US
             start.x = obj->xpos;
             start.y = obj->ypos + 106.0f;
             start.z = obj->zpos;
@@ -67,6 +85,11 @@ void weapon_fireSegmentShot(Actor *obj, u8 fxOwner, s32 fxList) {
             start.x -= dir.x * -120.0f;
             start.y -= dir.y * -120.0f;
             start.z -= dir.z * -120.0f;
+#else
+            start.x = obj->xpos;
+            start.y = obj->ypos + 70.0f;
+            start.z = obj->zpos;
+#endif
         }
         randA = math_randomFloat();
         randB = math_randomFloat();
@@ -81,14 +104,24 @@ void weapon_fireSegmentShot(Actor *obj, u8 fxOwner, s32 fxList) {
         } else {
             filter = 2;
         }
+#if VERSION >= VERSION_US
         weapon_spawnProjectile(&start, 0, &end, &dir, 1, 0, 300.0f, 1.0f / 300.0f, (randA * 10.0f) + 25.0f,
                       (randB * 150.0f) + 400.0f, 80.0f, (randInt % 56U) + 200, obj, 1, 1, 0, soundChance, 0, 1, 0,
                       0x1A, 0.0f, 0xFF, filter, 0, fxOwner, fxList);
+#else
+        weapon_spawnProjectile(&start, &dir, NULL, NULL, 0, 300.0f, 1.0f / 300.0f, (randA * 10.0f) + 25.0f,
+                      (randB * 150.0f) + 400.0f, 80.0f, (randInt % 56U) + 200, obj, 1, 1, 0, soundChance, 0, 1, 0,
+                      0x1A, 0.0f, 0xFF, filter, 0, fxOwner, fxList);
+#endif
     }
 }
 
 /* Spawns a effect_spawnBoneBeamParticle effect at `pos` on `obj` with randomized scale and parameters. */
+#if VERSION >= VERSION_US
 void weapon_spawnSegmentBeam(Actor *obj, Vec3f *pos, s16 node, u8 fxOwner, s32 fxList) {
+#else
+void weapon_spawnSegmentBeam(Actor *obj, Vec3f *pos, ModelAttachment *attachment, u8 fxOwner, s32 fxList) {
+#endif
     ParticleSize scale;
     f32 angle;
     s32 rand[2]; /* rand[1] is drawn but never used */
@@ -98,8 +131,13 @@ void weapon_spawnSegmentBeam(Actor *obj, Vec3f *pos, s16 node, u8 fxOwner, s32 f
     rand[0] = math_random();
     rand[1] = math_random();
     angle = math_randomFloat();
+#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(obj, 0, &gSegmentShotStart, &gSegmentShotBeamEnd, &scale, (rand[0] & 3) + 6, 0xFF,
                   angle * 270.0f + 359.0f, pos, 0xFF, 0, node, fxOwner, fxList);
+#else
+    effect_spawnBoneBeamParticle(obj, 0, &gSegmentShotStart, &gSegmentShotBeamEnd, attachment, &scale, (rand[0] & 3) + 6, 0xFF,
+                  angle * 270.0f + 359.0f, pos, 0xFF, 0, fxOwner, fxList);
+#endif
 }
 
 /* Spawns a light_createWithEffect effect at `pos`, converted to integer coordinates. */

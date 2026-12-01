@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 #include "effects.h"
 
 /*
@@ -148,6 +149,16 @@ void weapon_spawnHitGrowFade(Vec3f *pos, u8 fxOwner, s32 fxList);
 void weapon_wobbleNearbyCameras(Vec3f *pos, u8 fxOwner, s32 fxList);
 void weapon_rumbleNearbyPlayers(Vec3f *pos, u8 fxOwner, s32 fxList);
 void weapon_startHitRandomEmitter(Vec3f *pos, u8 fxOwner, s32 fxList);
+/* The impactType of weapon_fireBullet: which attack weapon_runImpactAttack runs where the bullet hits. Debug has no
+ * US 2, so US 3 is debug 2. */
+enum BulletImpact {
+    BULLET_IMPACT_0,
+    BULLET_IMPACT_1,
+#if VERSION >= VERSION_US
+    BULLET_IMPACT_2,
+#endif
+    BULLET_IMPACT_3
+};
 void weapon_fireBullet(Actor *shooter, Actor *aimer, IgnoreList *ignore, u8 impactType, u8 fxOwner, s32 fxList);
 s32 weapon_bulletSoundCallback(SoundRecord *emitter, s32 active, void **volume, s32 pan, s32 cents, s32 mix, s16 *sound);
 s32 weapon_updateBullet(Bullet *bullet);
@@ -159,12 +170,24 @@ void weapon_getBulletMuzzlePos(Actor *obj, Vec3f *pos);
 void weapon_onBulletPairEvent(Bullet *bullet, Actor **pair, u8 event);
 void weapon_spawnShortLight(Vec3f *pos, u8 fxOwner, s32 fxList);
 s32 weapon_filterBulletTarget(Actor *obj, Actor *self, IgnoreList *ignore);
+#if VERSION >= VERSION_US
 s32 weapon_traceBullet(RayHit *ray, Vec3f *start, Vec3f *dir, Vec3f *aimPos, Vec3f *aimDir,
                   Actor *shooter, IgnoreList *ignore, Vec3f *passPos, f32 *passDist,
                   CollisionHit *pass, s32 mode);
+#else
+s32 weapon_traceBullet(RayHit *ray, Vec3f *start, Vec3f *dir, Vec3f *aimPos, Vec3f *aimDir,
+                  Actor *shooter, IgnoreList *ignore, Vec3f *passPos, f32 *passDist,
+                  CollisionHit *pass);
+#endif
+#if VERSION >= VERSION_US
 void weapon_castPiercingRay(Actor *shooter, Vec3f *start, Vec3f *dir, RayHit *ray, f32 maxDist,
                    s32 skipWorld, s32 skipObjs, s32 skipModels, s8 filter, IgnoreList *ignore, Vec3f *passPos,
                    f32 *passDist, CollisionHit *pass, s32 mode);
+#else
+void weapon_castPiercingRay(Actor *shooter, Vec3f *start, Vec3f *dir, RayHit *ray, f32 maxDist,
+                   s32 skipWorld, s32 skipObjs, s32 skipModels, s8 filter, IgnoreList *ignore, Vec3f *passPos,
+                   f32 *passDist, CollisionHit *pass);
+#endif
 void weapon_rumbleShooter(Actor *obj);
 extern s32 (*gBulletHitTest)(Vec3f *start, Vec3f *delta, Vec3f *hit); /* per-level test of a bullet's step; TRUE stops it */
 extern void (*gBulletImpactHook)(s32 x, s32 y, s32 z); /* per-level bullet impact hook (weapon_runImpactAttack) */
@@ -176,11 +199,19 @@ extern const Vec3f gBulletMuzzleOffsets[3];
 typedef void (*TrailHitCallback)(Vec3f *pos, s32 index);
 extern TrailHitCallback gProjectileHitCallback;
 void weapon_queueShotSound(Actor *obj, Vec3f *pos, Vec3f *dir, s32 soundId, f32 distance);
+#if VERSION >= VERSION_US
 WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f *altOrigin, Vec3f *altDirection,
                                u8 altNormalized, RayHit *knownHit, f32 speed, f32 distScale, f32 width,
                                f32 driftSpeed, f32 defaultRemaining, u8 alpha, Actor *owner, u8 castRay, u8 collide, u8 hitModels,
                                u8 soundChance, u8 hitCallback, u8 expireHandler, s8 handlerIndex, s32 hitFlags,
                                f32 dt, u8 viewportMask, s8 filter, s32 extraSize, u8 fxOwner, s32 fxList);
+#else
+WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f *altOrigin, Vec3f *altDirection,
+                               RayHit *knownHit, f32 speed, f32 distScale, f32 width,
+                               f32 driftSpeed, f32 defaultRemaining, u8 alpha, Actor *owner, u8 castRay, u8 collide, u8 hitModels,
+                               u8 soundChance, u8 hitCallback, u8 expireHandler, s8 handlerIndex, s32 hitFlags,
+                               f32 dt, u8 viewportMask, s8 filter, s32 extraSize, u8 fxOwner, s32 fxList);
+#endif
 s8 weapon_updateProjectile(WeaponProjectile *trail);
 Vtx *weapon_buildProjectileTail(WeaponProjectile *trail, s16 index);
 s32 weapon_isOtherLiveObject(Actor *obj, Actor *self);
@@ -204,7 +235,11 @@ s32 weapon_setupProjectileRay(RayHit *knownHit, RayHit *hit, Vec3f *origin, Vec3
 
 /* game/Weapon/SegmentShot/segmentshot.c */
 void weapon_fireSegmentShot(Actor *obj, u8 fxOwner, s32 fxList);
+#if VERSION >= VERSION_US
 void weapon_spawnSegmentBeam(Actor *obj, Vec3f *pos, s16 node, u8 fxOwner, s32 fxList);
+#else
+void weapon_spawnSegmentBeam(Actor *obj, Vec3f *pos, ModelAttachment *attachment, u8 fxOwner, s32 fxList);
+#endif
 void weapon_spawnLightAt(Vec3f *pos, u8 fxOwner, s32 fxList);
 void weapon_spawnHitBurst(Vec3f *from, Vec3f *to, Vec3f *direction, u8 doForward, u8 doRing, u8 doScatter, u8 fxOwner,
                    s32 fxList);
@@ -218,13 +253,21 @@ extern const Vec3f gSegmentShotBeamEnd;
 extern const Vec3f gSegmentShotEnd;
 
 /* game/Weapon/JointShot/jointshot.c */
+#if VERSION >= VERSION_US
 WeaponProjectile *weapon_fireJointShot(Actor *obj, u8 side, u8 jointAim, ModelAttachment *attachment, s16 node, u8 fxOwner,
                                s32 fxList);
+#else
+WeaponProjectile *weapon_fireJointShot(Actor *obj, u8 side, u8 jointAim, ModelAttachment *attachment, u8 fxOwner, s32 fxList);
+#endif
 void weapon_getSide0JointPos(Actor *obj, s16 unused, Vec3f *out);
 void weapon_getSide1JointPos(Actor *obj, s16 unused, Vec3f *out);
 void weapon_getJointPos(Actor *obj, Vec3f *out, u8 side);
 void weapon_fireJointShotProjectile(Actor *obj, u8 side, u8 fxOwner, s32 fxList);
+#if VERSION >= VERSION_US
 void weapon_spawnJointBeam(Actor *obj, u8 side, Vec3f *pos, s16 node, u8 fxOwner, s32 fxList);
+#else
+void weapon_spawnJointBeam(Actor *obj, u8 side, Vec3f *pos, ModelAttachment *attachment, u8 fxOwner, s32 fxList);
+#endif
 void weapon_spawnHoverModel(Actor *owner, u8 fxOwner, s32 fxList);
 s32 weapon_updateHoverModel(ModelParticle *particle);
 

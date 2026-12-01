@@ -203,5 +203,6 @@ build/debug/src/game/Particle/DripData/dripdata.c.o	.rodata	0x24C	0x16000000	byt
 build/debug/src/game/Particle/DripData/dripdata.c.o	.rodata	0x57C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
 build/debug/src/game/Particle/DripData/dripdata.c.o	.rodata	0x58C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
 build/debug/asm/debug/game/Camera/LevelHookDogFishNurseryPart1/levelhookdogfishnurserypart1.s.o	.text	0x14	0x80004000	flag constant built with lui/ori, not a pointer
+build/debug/src/game/Camera/LevelHookDogFishNurseryPart1/levelhookdogfishnurserypart1.c.o	.text	0x14	0x80004000	flag constant built with lui/ori, not a pointer
 build/debug/src/debugger/Debugger/CrashScreen/crashscreen.c.o	.text	0xE40	0x80001000	the debugger stack dump: base of the address range it shows (KSEG0 0x80001000), not a pointer
 build/debug/src/debugger/Debugger/CrashScreen/crashscreen.c.o	.text	0xEB8	0x16010001	the debugger stack dump: bound of the range 0x16000000-0x16010000 it accepts, not a pointer

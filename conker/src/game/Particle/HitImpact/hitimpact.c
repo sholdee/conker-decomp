@@ -269,7 +269,11 @@ void particle_getBonePoint(Actor *obj, Vec3f *out, const Vec3f *localPos, u8 bon
 }
 
 /* Calls actor_runAttackAt at the midpoint of a and b, with obj's movement angle relative to its mv. */
+#if VERSION >= VERSION_US
 void particle_runAttackAtMidpoint(Actor *obj, Vec3f *a, Vec3f *b, s32 attackId) {
+#else
+void particle_runAttackAtMidpoint(Actor *obj, Vec3f *pos, s32 attackId) {
+#endif
     f32 x = (a->x + b->x) * 0.5f;
     f32 y = (a->y + b->y) * 0.5f;
     f32 z = (a->z + b->z) * 0.5f;
@@ -320,8 +324,13 @@ void particle_spawnLightFlash(const Vec3f *pos, u8 owner, s32 list) {
 
 /* Calls actor_runAttackAt twice (with firstAttackId and secondAttackId) at pos; the second point is 90 units back along dir,
    or pos raised by half of target's height when there is no dir. */
+#if VERSION >= VERSION_US
 void particle_runAttackPairAt(Vec3f *pos, Vec3f *dir, Actor *obj, Actor *target, CollisionTri *surface, s32 firstAttackId, s32 secondAttackId,
                    s32 losSkipSlot) {
+#else
+void particle_runAttackPairAt(Vec3f *pos, Vec3f *dir, Actor *obj, Actor *target, CollisionTri *surface, s32 firstAttackId,
+                   s32 secondAttackId) {
+#endif
     u16 angle;
     Vec3f point;
     s16 height;
@@ -344,7 +353,11 @@ void particle_runAttackPairAt(Vec3f *pos, Vec3f *dir, Actor *obj, Actor *target,
     actor_runAttackAt(pos->x, pos->y, pos->z, secondAttackId, obj - movement_obj, angle, losSkipSlot, (s32)&point);
 }
 
+#if VERSION >= VERSION_US
 void particle_runAttackAlongDir(Vec3f *pos, Vec3f *dir, Actor *obj, CollisionTri *surface, s32 attackId) {
+#else
+void particle_runAttackAlongDir(Vec3f *pos, Vec3f *dir, Actor *obj, CollisionTri *surface) {
+#endif
     f32 yaw;
     u16 angle;
 

@@ -6398,6 +6398,7 @@ gPointGlowRenderModes = 0x8006F820;
 gPointGlowEmitterTypes = 0x8006F834;
 gFilteredEventIds = 0x80072CE0;
 gTurnAnimTable = 0x80072CE8;
+gProjectileHitValues = 0x80072D70;
 gCosTable = 0x800734C0;
 D_8009A3A8 = 0x80073648;
 gHitRuleCounts = 0x80073934;
