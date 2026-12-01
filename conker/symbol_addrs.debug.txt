@@ -7160,6 +7160,7 @@ gMapTriCounts = 0x800BC888;
 gQuadNodeBitmapStride = 0x800BC898;
 gMap0QuadNodeCount = 0x800BC89A;
 gMap0QuadLeafCount = 0x800BC89C;
+gViewCameraZones = 0x800BC8A0;
 gMapTriCollected = 0x800BC8A8;
 gCurMapTris = 0x800BC8AC;
 gCurMapTriXZBounds = 0x800BC8B0;

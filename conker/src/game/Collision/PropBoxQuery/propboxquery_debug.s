@@ -149,8 +149,8 @@ glabel collision_findPropsInBox
     /* B2F88 150A5CD8 3C09800C */  lui        $t1, %hi(gCurMapQuadTree)
     /* B2F8C 150A5CDC 8D29C8B8 */  lw         $t1, %lo(gCurMapQuadTree)($t1)
     /* B2F90 150A5CE0 240B0000 */  addiu      $t3, $zero, 0x0
-    /* B2F94 150A5CE4 3C02800C */  lui        $v0, %hi(D_debug_800BC8A0)
-    /* B2F98 150A5CE8 2442C8A0 */  addiu      $v0, $v0, %lo(D_debug_800BC8A0)
+    /* B2F94 150A5CE4 3C02800C */  lui        $v0, %hi(gViewCameraZones)
+    /* B2F98 150A5CE8 2442C8A0 */  addiu      $v0, $v0, %lo(gViewCameraZones)
     /* B2F9C 150A5CEC 00441021 */  addu       $v0, $v0, $a0
     /* B2FA0 150A5CF0 00441021 */  addu       $v0, $v0, $a0
     /* B2FA4 150A5CF4 84420000 */  lh         $v0, 0x0($v0)
