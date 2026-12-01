@@ -4,7 +4,8 @@
 //
 // src: src/game/Game/MainLoop/mainloop.c:game_updateFrame (cutscene_dispatchEvents, then effect_updateObjects)
 // src: src/game/Cutscene/SeqEvents/seqevents.c:cutscene_handleEvent2 (0x47, 0x65 sub-command 20), cutscene_handleEvent1
-//      (0x24, 0x3A: particle_throwSplashes; 0x10: blood_sprayFromBone; 0x5F case 14: cutscene_spawnDebrisBurst),
+//      (0x24, 0x3A: particle_throwSplashes; 0x10: blood_sprayFromBone), cutscene_handleEvent2 (0x5F cases 8 and 14:
+//      particle_spawnBlast, cutscene_spawnDebrisBurst),
 //      cutscene_dispatchEvent (pos)
 // src: src/game/Actor/ObjectUpdate/objectupdate.c (ob_matrix_ptr in gBonePools[gDrawBufferIndex])
 
@@ -16,6 +17,7 @@ import { startObjDustEmitter } from '../../runtime/particles/dust.ts';
 import { throwSplashes } from '../../runtime/particles/splash.ts';
 import { sprayFromBone } from '../../runtime/particles/blood.ts';
 import { cutsceneDebrisBurst } from '../../runtime/particles/model.ts';
+import { spawnBlast } from '../../runtime/particles/blast.ts';
 import type { Vec3 } from '../../runtime/particles/objects.ts';
 import { sampleFrame } from './playback.ts';
 import { evalTrack } from './evaluate.ts';
@@ -24,7 +26,7 @@ import { evalTrack } from './evaluate.ts';
 const SCENE_TAG = 0;
 
 /** The spawn functions the playback runs (the others are counted as not ported). */
-export const PORTED_SPAWNS = new Set(['particle_startObjDustEmitter', 'particle_throwSplashes', 'blood_sprayFromBone', 'cutscene_spawnDebrisBurst']);
+export const PORTED_SPAWNS = new Set(['particle_startObjDustEmitter', 'particle_throwSplashes', 'blood_sprayFromBone', 'cutscene_spawnDebrisBurst', 'particle_spawnBlast']);
 
 /** The scene the particles see at one tick: the actor bones and the floor of that game frame. */
 export type HostAt = (tick: number) => ParticleHost;
@@ -121,6 +123,13 @@ export class CutsceneParticles {
         if (e.actor === undefined) return;
         const type = (e.a4 & 0xff) >= 0x1b ? 0 : e.a4 & 0xff;
         sprayFromBone(w, this.hostAt(tick - this.ticksPerFrame).actorBones(e.actor), type, SCENE_TAG, 0);
+        return;
+      }
+      case 'particle_spawnBlast': {
+        // 0x5F case 8: particle_spawnBlast(&p, sceneTag, 1), p the dispatcher's pos.
+        const pos = this.eventPos(e, tick);
+        if (!pos) return;
+        spawnBlast(w, [Math.fround(pos[0]), Math.fround(pos[1]), Math.fround(pos[2])], SCENE_TAG, 1);
         return;
       }
       case 'cutscene_spawnDebrisBurst': {

@@ -13,9 +13,11 @@
 // src: src/game/Particle/QuadParticle/quadparticle.c (particle_updateQuadParticle, gQuadParticleUpdate2Funcs,
 //      particle_sortDrawList: types 0x1C, 0x49, 0x56)
 // src: src/game/Particle/ModelParticle/modelparticle.c:particle_updateModelParticle (types 0x19, 0x48)
+// src: src/game/Effects/Trail/FallingTrail/fallingtrail.c (types 0x22, 0x4D, update kinds 8)
+// src: src/game/Effects/Light/light.c:light_updateEffect (type 0x35)
 
 import { GameRandom, randomFloat } from '../random.ts';
-import type { DustData, DustEmitterData, EffectObject, MotionTrail, ParticleHost, QuadParticle, SpriteParticle, SteamData, TimedEffect, UnportedSpawn, Vec3 } from './objects.ts';
+import type { DragFadeData, DustData, DustEmitterData, EffectObject, MotionTrail, ParticleHost, QuadParticle, SpriteParticle, SteamData, TimedEffect, UnportedSpawn, Vec3 } from './objects.ts';
 import { TRAIL_HIT, steamFloorHit, wobbleSteamSize } from './steam.ts';
 import { newFloorHit, type FloorHit } from './collision.ts';
 import { spriteParticleType, stepSpriteDesc, type ParticleDesc } from './sprite.ts';
@@ -24,6 +26,8 @@ import { sortQuadParticles, updateQuadParticle, updateQuadSprite } from './quad.
 import { SQUASH, splashBurst, updateSquash } from './splash.ts';
 import { updateEffectObj } from './trail.ts';
 import { updateModelParticle } from './model.ts';
+import { updateFallingTrail } from './fallingtrail.ts';
+import { updateDrag, updateDragFade, updateLightEffect } from './blast.ts';
 
 /** OBJ_TYPE_COUNT in US and EU: effect_updateObjects walks types 0 to 100. */
 export const OBJECT_TYPES = 101;
@@ -31,7 +35,7 @@ export const OBJECT_TYPES = 101;
 /** gTimedEffectTickFuncs indices the playback ports (timedeffect.c). */
 export const TICK = { DUST_EMITTER: 0x1d } as const;
 /** gSpriteUpdateFuncs indices the playback ports (spriteparticle.c). */
-export const SPRITE_UPDATE = { PULSE_DUST: 0xd, LAND_DUST: 0xe, DUST_PARTICLE: 0xf, STEAM_PARTICLE: 0x21, STEAM_WOBBLE: 0x22, STEAM_FLOOR_HIT: 0x23 } as const;
+export const SPRITE_UPDATE = { PULSE_DUST: 0xd, LAND_DUST: 0xe, DUST_PARTICLE: 0xf, DRAG: 0x10, DRAG_FADE: 0x11, STEAM_PARTICLE: 0x21, STEAM_WOBBLE: 0x22, STEAM_FLOOR_HIT: 0x23 } as const;
 
 export interface WorldOptions {
   /** The 64-bit gRandomState to start from (the .data initial value, GameTables.seed). */
@@ -128,7 +132,7 @@ export class ParticleWorld {
 
   /** particle_newSpriteParticleWithFloor: with `floor`, the particle keeps a copy of that CollisionHit (null: flags 0).
    *  Without it (particle_newOwnedSpriteParticle) the particle keeps none. */
-  newSpriteParticle(desc: ParticleDesc, kind: number, data: DustData | SteamData | null, owner: number, list: number, floor?: FloorHit | null): SpriteParticle {
+  newSpriteParticle(desc: ParticleDesc, kind: number, data: DustData | SteamData | DragFadeData | null, owner: number, list: number, floor?: FloorHit | null): SpriteParticle {
     const p: SpriteParticle = { kind: 'sprite', type: spriteParticleType(kind), list, owner, dead: false, serial: 0, desc, data };
     if (floor !== undefined) p.floor = floor ? { ...floor, tri: floor.tri && floor.tri.slice() } : newFloorHit();
     return this.link(p);
@@ -188,6 +192,12 @@ export class ParticleWorld {
       case 'model':
         if (updateModelParticle(this, o)) this.destroy(o);
         return;
+      case 'fallingTrail':
+        if (updateFallingTrail(this, o)) this.destroy(o);
+        return;
+      case 'light':
+        if (updateLightEffect(this, o)) this.destroy(o);
+        return;
     }
   }
 
@@ -245,6 +255,10 @@ export class ParticleWorld {
       case SPRITE_UPDATE.DUST_PARTICLE:
         // particle_updateDustParticle: pulse, then land
         return pulseDust(this, p) && landDust(this, p);
+      case SPRITE_UPDATE.DRAG:
+        return updateDrag(this, p);
+      case SPRITE_UPDATE.DRAG_FADE:
+        return updateDragFade(this, p);
       case SPRITE_UPDATE.STEAM_PARTICLE:
         // particle_updateSteamParticle: wobble, then the floor
         return wobbleSteamSize(this, p) && steamFloorHit(this, p, prev);

@@ -744,6 +744,38 @@ not list those.
   `cutscene_spawnDebrisBurst` (`eventeffects.c`) gives it 10 to 17 pieces of one model, pitched up by 29 to 53 binary
   degrees at a speed of 10 to 18, gravity -1.324 to -0.58, 50 to 70 ticks, size 0.6 to 1.4 times the scale, and a spin
   of up to 26.2 degrees a tick. The pieces do not test the floor: they fall through it until their lifetime ends.
+  `particle_spawnGrowFade` (`burstconfigs.c`) makes model particle 84 (flags 0x100140: not lit, no lifetime count)
+  with `particle_updateGrowFade` (15): the size is `growth * sqrt(elapsed)` (along xz only when a height is given),
+  the alpha `alpha - alpha / duration^2 * elapsed^2`, and the particle ends once `elapsed` passes the duration. With no
+  height it turns at random on all three axes and spins about x and z by up to 4.256 degrees a tick (five random
+  floats). Else it turns about y only (two).
+- `blast.ts`: `particle_spawnBlast` (`hitimpact.c`): the blast spray, the light flash, then a grow-fade fireball of 12 to
+  16 ticks, growth 1.641 and alpha 200 to 255 (a random float, then a random integer, then the fireball's own).
+  `particle_spawnBlastSpray` is `particle_spawnJetSprayBursts` with fixed ranges: 9 to 12 bursts
+  (`particle_burstAtYawPitch`) all round, from 64 binary degrees up to 10 down. Each burst is 7 to 10 drag-fade sprites
+  (`particle_spawnDragFadeBurst`): the k-th of n, at t = k / n, moves along the burst's direction at `speed * (1 - t)`
+  (323 to 537), is `size + slope * t` big (203 to 466, slope 677 to 1572), starts up to 45 units out in a random
+  direction (its offset), and lives 15 to 30 ticks plus 12. Its colour is one of black, (89, 0, 0), white and grey.
+  The random numbers: the count, then for each burst its yaw, pitch, speed, size, slope and sprite count (left to
+  right), then for each sprite the delay, the offset's yaw and pitch and length, the colour, the gravity, the alpha,
+  the spark chance and the sprite's two flip bits. `particle_spawnDragFadeSprite` makes a sprite particle of type 0x52,
+  texture 39, render mode 3 with combiner 0x52, prim colour mode 7, env colour mode 2, with its offset (flag 0x1000).
+  The flip bits come in an or-chain as in the steam particle, but here the compiled function takes the 0x40 bit from
+  the first number. `particle_updateDragFade` (update function 0x11) sets the brightness to `timer * (255 /
+  fadeOutStart)` below `fadeOutStart` (20). At 25 ticks left (a chance of 0.0802 for each sprite) it runs event 0 once,
+  `particle_spawnTrailBurstAtSprite`. Then `particle_updateDrag` (0x10) multiplies the velocity by 0.602 once a tick.
+  `particle_spawnLightFlash` keeps a light effect (type 0x35) with a point light of colour (255, 161, 162) and radius 34
+  to 57 for 20 to 30 ticks (`light_updateEffect`). The playback does not light the scene with it.
+- `fallingtrail.ts`: the sparks. `particle_spawnTrailBurstAtSprite` throws 8 to 14 falling trails
+  (`particle_spawnTrailBurst`, `trail_spawnFallingTrail`: effect objects of type 0x22 with update kinds 8) at the
+  sprite's position plus its offset: all round, from 64 binary degrees up to 22 down, at a speed of 8 to 18, falling by
+  0.268 a tick, 3 or 4 point slots, 17 to 35 ticks, a half width of 0.02 to 0.0553 times the sprite's mean size, and
+  the colour (255, 200 to 255, 200 to 255). The random numbers for each trail: the slots, the life, the width, the
+  gravity, the yaw, the pitch, the speed, the four colour components, the four of colour 2, the colour level.
+  `effect_updateEffectObj` counts the life down, then `trail_moveFallingTrail` moves every point by the trail's x and z
+  velocity and its own falling y velocity. Then `trail_fadeFallingTrail` runs the shape handler (`trail_growFallingTrail`
+  adds a point at the spawn point until `itemCount - 1` are out), fades the alpha to `life * 36` below 7 ticks, and
+  shrinks the width (flag 8, not set for the sparks).
 - `kinds.ts`: the textures of each effect kind (`gKindParticleTexturePickers`, `gKindSplatTexturePickers`).
 - Numbers: the f32 steps use `Math.fround`, the u8 and s16 fields wrap as in the C, and the random numbers
   come from the port of `math_random` and `math_randomFloat` (`viewer/src/runtime/random.ts`). The arguments
@@ -761,12 +793,12 @@ that the playback keeps every 30 frames. Ported spawns: the dust emitter (comman
 splashes, 10 for 0, of kind `unk5`, 0 from 13 on; command 0x3A: kind 6; list 0), `blood_sprayFromBone`
 (command 0x10: type `unk4`, 0 from 0x1B on; list 0) and `cutscene_spawnDebrisBurst` (command 0x5F case 14, list 1:
 particle model `unk5`, 0 from 0xE9 on, and the scale `unk6 * 0.01`, 1 for 0. `unk5` is an s8: a negative value is 0xE9
-or more as a u16). The stage lists the bank 09 asset of each particle model that its effects spawn
+or more as a u16), and `particle_spawnBlast` (command 0x5F case 8, list 1). The stage lists the bank 09 asset of each particle model that its effects spawn
 (`CutsceneStage.particleModels`, also in its links), and the playback loads them. The blood spray reads the actor's
 bone matrices when the event runs, before `actor_updateObjects`: `ob_matrix_ptr` still points at the matrices of the
 frame before, in the bone pool of the other draw buffer (`gBonePools[gDrawBufferIndex]`, `objectupdate.c`). The
 playback takes the matrices of the frame before. (The dust emitter reads them in `effect_updateObjects`, after they
-are rebuilt.) The position of the splashes and the debris is the `pos` of
+are rebuilt.) The position of the splashes, the debris and the blast is the `pos` of
 `cutscene_dispatchEvent`. For an object track that is the actor's position, which `cutscene_applyTracks` sets
 after the events: the playback takes the actor's position of the frame before. For another track it is the
 track's state, which `cutscene_evalTracks` works out before the events (`cutscene_dispatchEvents(0, 0)`).
@@ -847,6 +879,14 @@ trails (`trail_drawMotionTrail`).
   lights that the level picks for an actor at its position (`math_emitPointLights` picks at the particle). The
   drawFn texture binds (`gModelParticleDrawFuncs`) are not ported: no ported spawn uses them. The model particles are
   type 0x19, in group 0. The viewer draws them with the other effects, after the actors.
+
+- A falling trail (`trail_drawFallingTrail`) is a ribbon from the newest point to the oldest, with the side vectors of
+  a motion trail and the trail's width. Its texture is `gEffectTextures[66]` frame 0, loaded from the tile origin
+  (0, 0) at the effect objects' texture scale 0.5: s runs from 0 to 0x800 along the ribbon (texels 0 to 32), t is
+  0x3FF and 0 across. The vertex colour is white with an alpha that rises from 0 at the newest point to
+  `alpha * k * (255 / (count - 1)) >> 8` at the k-th older point. The prim and env colours are `math_pickPrimColour`
+  and `math_pickEnvColour` of colour 2, the colour and the colour level. The draw clears G_LIGHTING.
+- The light effects draw nothing.
 
 The playback panel lists the effect spawns of the scene by C function and says which ones it draws.
 

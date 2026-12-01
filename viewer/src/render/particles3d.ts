@@ -1,13 +1,14 @@
 // The effect objects of a ParticleWorld (runtime/particles/) on the three.js side, with the game's combiner, blender and
 // colours: the sprite particles (each a texture rectangle facing the camera at its centre's depth), the quad sprites
-// (four vertices in the world) and the motion trails (a ribbon that faces the camera). docs/formats/runtime.md,
-// "Particles".
+// (four vertices in the world), the motion trails and the falling trails (ribbons that face the camera).
+// docs/formats/runtime.md, "Particles".
 //
 // src: src/game/Particle/SpriteParticle/spriteparticle.c:particle_drawSpriteParticle (the rectangle, its size,
 //      gDPSetPrimDepth, the flips, PARTICLE_LIT)
 // src: src/game/Particle/QuadParticle/quadparticle.c:particle_setCombineMode, gEffectRenderModes, particle_drawQuadSprite,
 //      particle_setQuadTexCoords
 // src: src/game/Effects/Trail/MotionTrail/motiontrail.c:trail_drawMotionTrail
+// src: src/game/Effects/Trail/FallingTrail/fallingtrail.c:trail_drawFallingTrail
 // src: src/game/Particle/QuadParticle/quadparticle.c:particle_drawQuadParticle; steam.c:particle_buildSquashQuad
 // src: src/game/Math/MathUtil/mathutil.c:math_pickPrimColour, math_pickEnvColour
 // src: src/game/Effects/ObjectList/objectlist.c:effect_drawObjectGroup, effect_getDrawGroupTypes;
@@ -20,7 +21,8 @@ import { decodeCombine, decodeOtherModeH } from '../n64/gbi.ts';
 import type { DlMaterial } from '../n64/dl.ts';
 import type { EffectTextureEntry } from '../formats/effecttextures/index.ts';
 import type { ParticleWorld } from '../runtime/particles/world.ts';
-import type { EffectObject, MotionTrail, QuadParticle, QuadSprite, SpriteParticle, Vec3 } from '../runtime/particles/objects.ts';
+import type { EffectObject, FallingTrail, MotionTrail, QuadParticle, QuadSprite, SpriteParticle, Vec3 } from '../runtime/particles/objects.ts';
+import { TRAIL_BURST } from '../runtime/particles/fallingtrail.ts';
 import { PARTICLE, spriteEnvColor, spritePrimColor } from '../runtime/particles/sprite.ts';
 import { QUAD_PARTICLE, SPRITE, quadTexCoords } from '../runtime/particles/quad.ts';
 import { SQUASH, squashQuad } from '../runtime/particles/splash.ts';
@@ -44,13 +46,16 @@ const GROUPS: Record<number, [number, number]> = { 0: [0x01, 0x41], 1: [0x42, 0x
 /** game_drawMainPass without Camera.SpecialFlags bit 0: group 1, then group 0, then (after the second actor pass) group 2. */
 const GROUP_ORDER = [1, 0, 2];
 
-type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle;
+type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle | FallingTrail;
+
+/** trail_drawFallingTrail's texture: gEffectTextures[66]. */
+const FALLING_TRAIL_TEXTURE = 66;
 
 /** The objects of `w` that this layer draws, in the order the game draws them: by group, then list, then type, each list
- *  from its head. (The model particles have their own layer, render/modelparticles3d.ts.) */
+ *  from its head. (The model particles have their own layer, render/modelparticles3d.ts. The light effects draw nothing.) */
 export function drawOrder(w: ParticleWorld): Drawn[] {
   const out: Drawn[] = [];
-  const drawn = (o: EffectObject): o is Drawn => o.kind !== 'timed' && o.kind !== 'model';
+  const drawn = (o: EffectObject): o is Drawn => o.kind !== 'timed' && o.kind !== 'model' && o.kind !== 'light';
   for (const g of GROUP_ORDER) {
     const [first, last] = GROUPS[g];
     for (let list = 0; list < 2; list++) for (let type = first; type < last; type++) for (const o of w.lists[list][type] ?? []) if (!o.dead && drawn(o)) out.push(o);
@@ -332,6 +337,7 @@ export class ParticleLayer {
         index.push(k[0], k[1], k[2], k[0], k[2], k[3]);
       } else if (o.kind === 'quadSprite') this.quadSprite(o, lit, use, vertex, index);
       else if (o.kind === 'trail') this.trail(o, eye, lit, use, vertex, index);
+      else if (o.kind === 'fallingTrail') this.fallingTrail(o, eye, use, vertex, index);
       else this.quadParticle(o, back, lit, use, vertex, index);
     }
     if (run) this.geometry.addGroup((run as Batch).start, index.length - (run as Batch).start, this.list.length - 1);
@@ -436,6 +442,77 @@ export class ParticleLayer {
       j--;
       if (j < 0) j = n - 1;
       cur = t.items[i].pos;
+      next = t.items[j].pos;
+    } while (i !== t.start);
+  }
+
+  /**
+   * trail_drawFallingTrail: a ribbon from the newest point to the oldest. At each point the side vector is the cross
+   * product of the segment to the next older point and the vector from the camera (at the newest point that point's, at
+   * the others the older point's), scaled to the width. The vertices are s16. Texture gEffectTextures[66] frame 0 from
+   * the tile origin (0, 0) at the effect objects' texture scale 0.5: s runs 0 to 0x800 along the ribbon (texel 0 to 32),
+   * t is 0x3FF and 0 across (texel 16 and 0). The vertex alpha runs from 0 at the newest point up to the colour's alpha
+   * (alpha * k * (255 / (count - 1)) >> 8). Prim and env colours: math_pickPrimColour and math_pickEnvColour of colour 2,
+   * the colour and the colour level. Not lit (the draw clears G_LIGHTING).
+   */
+  private fallingTrail(t: FallingTrail, eye: THREE.Vector3, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[]) {
+    if (t.count < 2) return;
+    const entry = this.tex.entries[FALLING_TRAIL_TEXTURE];
+    const img = entry?.images[0];
+    const d = t.data;
+    const r = EFFECT_RENDER_MODES[d.renderMode] ?? EFFECT_RENDER_MODES[0];
+    const m = this.material(`e${FALLING_TRAIL_TEXTURE}/0`, img, d.combiner, (QUAD_OTHER_MODE_H | (d.flags & TRAIL_BURST.TWO_CYCLE ? 0x100000 : 0)) >>> 0, (r[0] | r[1]) >>> 0);
+    if (!m || !img) return;
+    const pc = pickPrimColour(d.color2, d.color, d.colorLevel, d.primMode);
+    const ec = pickEnvColour(d.color2, d.color, d.colorLevel, d.envMode);
+    const n = t.tmpl.itemCount;
+    let i = t.end - 1;
+    if (i < 0) i = n - 1;
+    let j = i - 1;
+    if (j < 0) j = n - 1;
+    const f = Math.fround;
+    const side = (cur: Vec3, next: Vec3, from: Vec3): Vec3 => {
+      const sx = f(cur[0] - next[0]), sy = f(cur[1] - next[1]), sz = f(cur[2] - next[2]);
+      const tx = f(from[0] - eye.x), ty = f(from[1] - eye.y), tz = f(from[2] - eye.z);
+      let x = f(f(sy * tz) - f(ty * sz));
+      let y = f(f(sz * tx) - f(tz * sx));
+      let z = f(f(sx * ty) - f(tx * sy));
+      const sq = f(f(f(x * x) + f(y * y)) + f(z * z));
+      if (sq === 0) return [0, 0, 0];
+      const k = f(d.width / f(Math.sqrt(sq)));
+      x = f(x * k);
+      y = f(y * k);
+      z = f(z * k);
+      return [x, y, z];
+    };
+    const texStep = Math.trunc(0x800 / (t.count - 1));
+    const alphaStep = Math.trunc(0xff / (t.count - 1));
+    const u = (s: number) => (s / 32) * 0.5 / img.w;
+    const v = (tc: number) => (tc / 32) * 0.5 / img.h;
+    const emit = (p: Vec3, sd: Vec3, s: number, alpha: number): [number, number] => {
+      const a: Vec3 = [s16(p[0] + sd[0]), s16(p[1] + sd[1]), s16(p[2] + sd[2])];
+      const b: Vec3 = [s16(p[0] - sd[0]), s16(p[1] - sd[1]), s16(p[2] - sd[2])];
+      const shade = [1, 1, 1, alpha / 255];
+      return [vertex(a, u(s), v(0x3ff), pc, ec, shade), vertex(b, u(s), v(0), pc, ec, shade)];
+    };
+    use(m);
+    let cur = t.items[i].pos;
+    let next = t.items[j].pos;
+    let prev = emit(cur, side(cur, next, cur), 0, 0);
+    let tex = texStep;
+    let alphaScale = alphaStep;
+    do {
+      i = j;
+      const alpha = (d.color[3] * alphaScale) >> 8;
+      alphaScale += alphaStep;
+      const at = emit(next, side(cur, next, next), tex, alpha);
+      tex += texStep;
+      // gSP1Triangle(0, 1, 2), gSP1Triangle(1, 3, 2)
+      index.push(prev[0], prev[1], at[0], prev[1], at[1], at[0]);
+      prev = at;
+      j--;
+      if (j < 0) j = n - 1;
+      cur = next;
       next = t.items[j].pos;
     } while (i !== t.start);
   }
