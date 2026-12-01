@@ -26,8 +26,6 @@ debug_151F2AC0
 debug_151FB1D0
 debug_1520BDD0
 debug_16008BC0
-game/Actor/ClearActors/clearactors
-game/Actor/Follower/follower
 game/Actor/MountControl/mountcontrol
 game/Attach/FlashingLight/flashinglight
 game/Audio/Mp3Player/mp3player
@@ -80,7 +78,6 @@ game/Model/ObjParts/objparts
 game/Particle/FootDust/footdust
 game/Particle/SmallDebris/smalldebris
 game/Particle/StyleParticle/styleparticle
-game/Player/HudBlockInit/hudblockinit
 game/Prop/Pickup/pickup
 game/Swarm/SwarmReset/swarmreset
 game/Text/TextInit/textinit
@@ -149,7 +146,6 @@ game/Actor/ActorActions/actoractions:actor_castAimRay
 game/Actor/ActorActions/actoractions:actor_equipContext3BWeapon
 game/Actor/ActorActions/actoractions:actor_equipContext9Weapon
 game/Actor/ActorActions/actoractions:actor_runInstContextAndBMove
-game/Actor/ActorActions/actoractions:actor_runPending
 game/Actor/ActorActions/actoractions:actor_throwGrenade
 game/Actor/ActorActions/actoractions:actor_tryStartBAction
 game/Actor/ActorActions/actoractions:actor_updateContextB
@@ -178,7 +174,6 @@ game/Actor/HoverUpdates/hoverupdates:func_150B17DC
 game/Actor/HoverUpdates/hoverupdates:func_150B19E0
 game/Actor/KillRespawn/killrespawn:actor_applyHeadShot
 game/Actor/KillRespawn/killrespawn:actor_finishDeath
-game/Actor/KillRespawn/killrespawn:actor_getTrackPoint
 game/Actor/KillRespawn/killrespawn:actor_kill
 game/Actor/KillRespawn/killrespawn:actor_respawn
 game/Actor/KillRespawn/killrespawn:actor_runDeathEffect
@@ -186,10 +181,8 @@ game/Actor/KillRespawn/killrespawn:actor_startSpawnCutscene
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
 game/Actor/KillRespawn/killrespawn:func_1507D158
 game/Actor/Movement/movement:actor_applyTaskAttrib
-game/Actor/Movement/movement:actor_dropLiftedObject
 game/Actor/Movement/movement:actor_leanIntoTurn
 game/Actor/Movement/movement:actor_leaveWater
-game/Actor/Movement/movement:actor_removeWeaponProp
 game/Actor/Movement/movement:actor_startOverEdge
 game/Actor/Movement/movement:actor_startRiderJump
 game/Actor/Movement/movement:actor_updateAll
@@ -206,7 +199,6 @@ game/Actor/Movement/movement:func_1504CA60
 game/Actor/Movement/movement:func_15052260
 game/Actor/MovementHit/movementhit:actor_hitSpawnRibbon
 game/Actor/MovementHit/movementhit:func_1506AB7C
-game/Actor/MovementHit/movementhit:func_1506ABC4
 game/Actor/MovementHit/movementhit:func_debug_1506A798
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Actor/ObjectUpdate/objectupdate:actor_applyForcedLod
@@ -220,7 +212,6 @@ game/Actor/ObjectUpdate/objectupdate:actor_updateObjects
 game/Aim/AimUpdate/aimupdate:aim_findTarget
 game/Aim/AimUpdate/aimupdate:aim_turnBone
 game/Aim/AimUpdate/aimupdate:aim_turnHead
-game/Aim/AimUpdate/aimupdate:aim_updateByType
 game/Aim/AimUpdate/aimupdate:aim_updateLock
 game/Aim/AimUpdate/aimupdate:aim_updatePoints
 game/Aim/AimUpdate/aimupdate:func_15036CE8
@@ -314,7 +305,6 @@ game/Collision/ActorWalls/actorwalls:collision_resolveActorWalls
 game/Collision/ActorWalls/actorwalls:collision_setProbeHeights
 game/Collision/Floor/floor:collision_findFloor
 game/Collision/Floor/floor:collision_findFloorCore
-game/Collision/Floor/floor:collision_findFloorEx
 game/Collision/Floor/floor:collision_findFloorInRange
 game/Collision/Floor/floor:collision_updateCameraZone
 game/Collision/MapBackground/mapbackground:collision_initMapBackground
@@ -333,7 +323,6 @@ game/Collision/QuadTree/quadtree:collision_buildVertexRuns
 game/Collision/QuadTree/quadtree:collision_loadMapSettings
 game/Collision/RayCast/raycast:collision_applyRayHit
 game/Collision/RayCast/raycast:collision_castRay
-game/Collision/Spawn/spawn:collision_applyCharacterVariant
 game/Collision/Spawn/spawn:collision_applyModelDefaults
 game/Collision/Spawn/spawn:collision_freeObjectModels
 game/Collision/Spawn/spawn:collision_initModelData
@@ -666,14 +655,10 @@ game/Event/TimedEvent/timedevent:event_finishClimbUp
 game/Event/TimedEvent/timedevent:event_finishHardLanding
 game/Event/TimedEvent/timedevent:event_fireBullet
 game/Event/TimedEvent/timedevent:event_fireJointShot
-game/Event/TimedEvent/timedevent:event_fireProjectile
 game/Event/TimedEvent/timedevent:event_fireTankGun
 game/Event/TimedEvent/timedevent:event_hitReactImpactAndKillNonRaptor
-game/Event/TimedEvent/timedevent:event_jumpToFrame
 game/Event/TimedEvent/timedevent:event_markContextTextSeen
-game/Event/TimedEvent/timedevent:event_playFollowUpAnim
 game/Event/TimedEvent/timedevent:event_playSoundCommand
-game/Event/TimedEvent/timedevent:event_removeWeaponProp
 game/Event/TimedEvent/timedevent:event_resolveSoundCommand
 game/Event/TimedEvent/timedevent:event_runLauncherMuzzle
 game/Event/TimedEvent/timedevent:event_setWearingGasMask
@@ -684,7 +669,6 @@ game/Event/TimedEvent/timedevent:event_spawnBone9Flame
 game/Event/TimedEvent/timedevent:event_spawnBoneBeamFlashRumble
 game/Event/TimedEvent/timedevent:event_spawnBonePointShotFx
 game/Event/TimedEvent/timedevent:event_spawnImpactBlast
-game/Event/TimedEvent/timedevent:event_spawnImpactBurstNearBone
 game/Event/TimedEvent/timedevent:event_spawnJointImpact
 game/Event/TimedEvent/timedevent:event_spawnLargeObjBurst
 game/Event/TimedEvent/timedevent:event_spawnLargeQuadEdgeParticles
@@ -692,7 +676,6 @@ game/Event/TimedEvent/timedevent:event_spawnProjectile
 game/Event/TimedEvent/timedevent:event_spawnRandomBoneImpactBurst
 game/Event/TimedEvent/timedevent:event_spawnSmallQuadEdgeParticles
 game/Event/TimedEvent/timedevent:event_spawnThrownItem
-game/Event/TimedEvent/timedevent:event_throwHeldObject
 game/Event/TimedEvent/timedevent:func_15071A64
 game/Event/TimedEvent/timedevent:func_15071B18
 game/Event/TimedEvent/timedevent:func_15073A50
@@ -929,7 +912,6 @@ game/Player/FlyControl/flycontrol:player_updateFlying
 game/Player/PlayerWarp/playerwarp:player_respawnAt
 game/Player/PlayerWarp/playerwarp:player_startWarp
 game/Player/PlayerWarp/playerwarp:player_updateWarp
-game/Player/SpawnPoint/spawnpoint:player_getBaseCharacterType
 game/Player/SpawnPoint/spawnpoint:player_moveToSpawn
 game/Player/StatsInit/statsinit:player_initMatch
 game/Prop/DoorsLifts/doorslifts:prop_grabAndSwingCharacter
@@ -1071,7 +1053,6 @@ game/Weapon/AttachedGun/attachedgun:weapon_findShotStart
 game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGun
 game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGunProjectile
 game/Weapon/AttachedGun/attachedgun:weapon_getAttachmentPos
-game/Weapon/AttachedGun/attachedgun:weapon_getGunMuzzlePoints
 game/Weapon/Bullet/bullet:weapon_castPiercingRay
 game/Weapon/Bullet/bullet:weapon_destroyBullet
 game/Weapon/Bullet/bullet:weapon_fireBullet

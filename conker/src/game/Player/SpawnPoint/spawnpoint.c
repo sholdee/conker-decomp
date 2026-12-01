@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "structs.h"
 
 /* This file's .bss, defined before the headers declare the globals: IDO lays out .bss in the order
@@ -44,7 +45,7 @@ static const u8 *gCharacterTypeGroups[7] = {
     gCharacterTypeGroupConker, gCharacterTypeGroupTediz, gCharacterTypeGroupFireImp, gCharacterTypeGroupBat, gCharacterTypeGroupRockman, gCharacterTypeGroupRaptor, gCharacterTypeGroupWasp,
 };
 
-/* Looks obj->id up in the 7 rows of gCharacterTypeGroups (row lengths in gCharacterTypeGroupLengths) and returns
+/* Looks obj->id up in the 7 rows (8 in debug) of gCharacterTypeGroups (row lengths in gCharacterTypeGroupLengths) and returns
  * the first entry of the row that contains it, or the id itself when no row does.
  * The same loop as model_getAnimGroupLeader (game/Model/ModelLoad/modelload), over another table (gModelAnimGroups). */
 s32 player_getBaseCharacterType(Actor *obj) {
@@ -52,7 +53,11 @@ s32 player_getBaseCharacterType(Actor *obj) {
     s32 i;
     s32 j;
 
+#if VERSION >= VERSION_US
     for (i = 0; i < 7; i++) {
+#else
+    for (i = 0; i < 8; i++) {
+#endif
         for (j = 0; j < gCharacterTypeGroupLengths[i]; j++) {
             if (id == gCharacterTypeGroups[i][j]) {
                 return gCharacterTypeGroups[i][0];

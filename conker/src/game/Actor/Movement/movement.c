@@ -562,6 +562,7 @@ void func_1504BA38(Actor *obj) {
     }
 }
 
+#if VERSION >= VERSION_US
 void actor_dropLiftedObject(Actor *obj) {
     s16 index;
     Actor *other;
@@ -576,6 +577,7 @@ void actor_dropLiftedObject(Actor *obj) {
     }
     event_dropHeldObject();
 }
+#endif
 
 void actor_applyTaskAttrib(Actor *obj) {
     if (obj->task_attrib & 0x10) {
@@ -3729,11 +3731,13 @@ void actor_removeAtAnimEnd(Actor *obj) {
     }
 }
 
+#if VERSION >= VERSION_US
 void actor_removeWeaponProp(Actor *obj, Actor *other) {
     other->mv->weapon_status = WEAPON_STATUS_NONE;
     particle_stopObjEffect(other);
     actor_remove(obj, 0);
 }
+#endif
 
 void actor_updateWeaponProp(Actor *obj) {
     AnimInstance *anim;

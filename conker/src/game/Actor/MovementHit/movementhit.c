@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/blood.h"
 #include "conker/effect.h"
@@ -153,9 +154,11 @@ void func_1506AB7C(Actor *obj, ImpactBlastArgs *arg) {
     effect_spawnImpactBlast(obj, arg->source, &arg->pos, 1, arg->unk10, 0xFF, 1);
 }
 
+#if VERSION >= VERSION_US
 void func_1506ABC4(Actor *obj, ImpactBlastArgs *arg) {
     effect_spawnImpactBlast(obj, arg->source, &arg->pos, 2, arg->unk10, 0xFF, 1);
 }
+#endif
 
 void actor_hitSpawnRibbon(Actor *obj, s32 arg) {
     ActorRef ref;

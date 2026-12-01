@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 #include "conker/game.h"
 #include "conker/hud.h"
@@ -6,6 +7,7 @@
 #include "conker/script.h"
 
 
+#if VERSION >= VERSION_US
 void player_initHudBlockCount(void) {
     if ((gIsMultiplayer == 0) && ((gTaskDoneBits[0x18] & 1) == 0)) {
         gHudBlockTarget = gHudBlockCount = 3;
@@ -13,14 +15,17 @@ void player_initHudBlockCount(void) {
         gHudBlockTarget = gHudBlockCount = 6;
     }
 }
+#endif
 
 void player_resetHudBlocks(void) {
     f32 *p;
     f32 *end;
     s32 i;
 
+#if VERSION >= VERSION_US
     gHudClockShown = 0;
     gHudBlockDl = NULL;
+#endif
 
     gHudBlockStackPos[0] = gHudBlockStackPath[0];
     gHudBlockStackPos[1] = gHudBlockStackPath[1];
@@ -31,6 +36,9 @@ void player_resetHudBlocks(void) {
     gHudBlockStackWobble[2] = 0.0f;
 
     gHudBlockStackTimer = 0;
+#if VERSION == VERSION_DEBUG
+    gHudBlockTarget = gHudBlockCount = 6;
+#endif
     gHudBlockDebris = NULL;
 
     p = gHudBlockScales, end = &gHudBlockScales[6];
@@ -46,4 +54,14 @@ void player_resetHudBlocks(void) {
     gHudBubbleCooldown = 0;
     bzero(&gHudWaterStage, 0xC0);
     guPerspective(&gHudProjection, &gHudPerspNorm, 50.0f, 60.6f, 53.0f, 20000.0f, 1.0f);
+#if VERSION == VERSION_DEBUG
+    gHudClockShown = 0;
+#endif
 }
+
+#if VERSION == VERSION_DEBUG
+void func_debug_15017488(void) {
+    gHudClockShown = 0;
+    gHudBlockDl = NULL;
+}
+#endif

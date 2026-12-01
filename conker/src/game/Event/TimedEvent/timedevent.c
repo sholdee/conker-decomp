@@ -1389,6 +1389,7 @@ void event_setTurnRates(void) {
     gCurrentActor->faceTurnRate = (gEventParam >> 8) & 0xFF;
 }
 
+#if VERSION >= VERSION_US
 void event_removeWeaponProp(void) {
     Actor *obj = event_getOwnedObject(gCurrentActor, 0);
 
@@ -1396,6 +1397,7 @@ void event_removeWeaponProp(void) {
         actor_removeWeaponProp(obj, gCurrentActor);
     }
 }
+#endif
 
 /* Timed event 40. tools/dyntrace probe 13 saw it only for the player in anim 34, every 25-26 frames while swimming with the stick held; deeper than 60 it plays sound 9. */
 void event_playSwimStrokeSound(void) {
@@ -1796,7 +1798,11 @@ void event_throwHeldObject(void) {
         held = &movement_obj[index];
         if (movement_obj[index].carried >= 100) {
             movement_obj[index].carried = 0;
+#if VERSION >= VERSION_US
             movement_obj[index].speed = 18.0f;
+#else
+            movement_obj[index].speed = 28.0f;
+#endif
             movement_obj[index].yspd = 40.0f;
             movement_obj[index].ygrav = 6.0f;
             movement_obj[index].angle = gCurrentActor->langle;
@@ -2910,9 +2916,11 @@ void func_15071B18(s32 cmd) {
     }
 }
 
+#if VERSION >= VERSION_US
 void event_spawnImpactBurstNearBone(s32 cmd) {
     effect_spawnImpactBurstNearBone(gCurrentActor, 0xFF, 1);
 }
+#endif
 
 /* Runs handler gAnimCommandProcs[gEventParam], passing it the command. */
 void event_runAnimCommand(void) {
@@ -4068,6 +4076,7 @@ void event_scaleByPlayerDistance(void) {
     gCurrentActor->scaleStep = 0.02f;
 }
 
+#if VERSION >= VERSION_US
 void event_jumpToFrame(void) {
     gEventLoopRunning = 0;
     gEventResult = gEventParam;
@@ -4078,6 +4087,7 @@ void event_jumpToFrame(void) {
         gCurrentActor->speccnt = 0;
     }
 }
+#endif
 
 void event_emptyHitReaction0(Actor *self, Actor *other, u8 *result) {
 }
