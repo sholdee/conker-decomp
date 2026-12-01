@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * Subsystem "debug": prototypes of the non-static functions and declarations of the globals
@@ -16,6 +17,10 @@
 void debug_getStickRepeat(s16 controller, s16 *dirX, s16 *dirY);
 void debug_resetTaskMenu(void);
 s32 debug_drawTaskMenu(Gfx **gfxp, u16 backButtons, u16 selectButtons);
+#if VERSION == VERSION_DEBUG
+Gfx *func_debug_1503F888(Gfx *gfx);
+void func_debug_1503FA64(void);
+#endif
 extern s16 D_80084480;
 
 /* game/Debug/DlCheck/dlcheck.c */

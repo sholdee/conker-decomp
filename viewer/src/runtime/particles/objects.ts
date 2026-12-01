@@ -631,6 +631,8 @@ export interface ParticleHost {
    * there, or null when there is none. collision.ts:probeFloor builds the game's cached probes on it.
    */
   floorUnder(pos: Vec3): { height: number; tri: CollisionTri } | null;
+  /** Actor.hiddenBones of the actor this frame (the bones bone_collapseMaskedBones collapses); 0 when not given. */
+  hiddenBones?(id: number): number;
   /** The current value of a followed point (PointRef); undefined when it is gone or the host does not know it. */
   point?(ref: PointRef): Vec3 | undefined;
 }

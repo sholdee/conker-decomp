@@ -36,6 +36,7 @@ import { updateDrag, updateDragFade, updateLightEffect } from './blast.ts';
 import { updateBloodTrail } from './blood.ts';
 import { updateSpriteEmitter, updateStyleParticle } from './style.ts';
 import { updateBillboard, updateFallingEmitter } from './billboard.ts';
+import type { BoneTrail } from './afterimage.ts';
 
 /** OBJ_TYPE_COUNT in US and EU: effect_updateObjects walks types 0 to 100. */
 export const OBJECT_TYPES = 101;
@@ -69,6 +70,10 @@ export class ParticleWorld {
   readonly animFrameCounts?: number[];
   /** Spawn calls of functions not ported yet, by function. */
   unported = new Map<string, number>();
+  /** gBoneTrailLists[0]: the actors' afterimages (afterimage.ts), in list order. */
+  boneTrails: BoneTrail[] = [];
+  /** gDrawBufferIndex of the frame being run: the half of the afterimage histories it writes and draws. */
+  drawBuffer = 0;
   private serial = 0;
 
   constructor(host: ParticleHost, o: WorldOptions = {}) {
@@ -87,6 +92,8 @@ export class ParticleWorld {
     w.ticks = this.ticks;
     w.delta = this.delta;
     w.unported = new Map(this.unported);
+    w.boneTrails = structuredClone(this.boneTrails);
+    w.drawBuffer = this.drawBuffer;
     w.serial = this.serial;
     return w;
   }
