@@ -3,12 +3,13 @@
 // playback (runtime/particles/) draws from this table. docs/formats/runtime.md, "Particles".
 //
 // src: src/game/Texture/TextureTables/texturetables.c (gEffectTextures)
+// src: src/game/Effects/ObjectList/objectlist.c:gEffectAnimTextures
 // src: src/game/Sprite/SpriteDraw/spritedraw.c:sprite_setSharedTexture, sprite_loadTexture
 
 import type { Range } from '../../core/bytes.ts';
 import type { FormatModule } from '../../core/format.ts';
 import type { Explorer } from '../../core/explorer.ts';
-import { EFFECT_TEXTURE_COUNT, TEXTURE_DESC_SIZE, readEffectTextures, readTrailTextures, type EffectTextureDesc } from '../../runtime/particles/textures.ts';
+import { EFFECT_TEXTURE_COUNT, TEXTURE_DESC_SIZE, readEffectAnimTextures, readEffectTextures, readTrailTextures, type EffectTextureDesc } from '../../runtime/particles/textures.ts';
 import { decodeTexture, type Image } from '../texture/decode.ts';
 import { tableInfo } from '../texture/texinfo.ts';
 import { texturePngs } from '../texture/index.ts';
@@ -26,6 +27,8 @@ export interface EffectTexturesValue {
   entries: EffectTextureEntry[];
   /** gTrailTexIds decoded as gTrailTexture describes them (the motion trails' textures), or empty without them. */
   trails: (Image | null)[];
+  /** gEffectAnimTextures (the style particles' table), decoded the same way: null for a NULL entry; empty without them. */
+  anims: (EffectTextureEntry | null)[];
 }
 
 /** Frame `id` of an entry as sprite_loadTexture loads it: one frame of the entry's size and format from pool texture `id`. */
@@ -46,6 +49,14 @@ export function effectTextures(ex: Explorer): EffectTextureEntry[] | undefined {
   return ex.memo('effecttextures:entries', (ex) => {
     const descs = readEffectTextures(gameTables(ex), ex.game.dataVram);
     return descs?.map((e) => ({ ...e, images: e.frames.map((id) => frameImage(ex, e, id)) }));
+  });
+}
+
+/** gEffectAnimTextures of this ROM, decoded (cached per Explorer); empty where the version has no texturetables.c words. */
+export function effectAnimTextures(ex: Explorer): (EffectTextureEntry | null)[] {
+  return ex.memo('effecttextures:anims', (ex) => {
+    const descs = readEffectAnimTextures(gameTables(ex), ex.game.dataVram);
+    return descs?.map((e) => (e ? { ...e, images: e.frames.map((id) => frameImage(ex, e, id)) } : null)) ?? [];
   });
 }
 
@@ -88,7 +99,7 @@ export const effecttextures: FormatModule<EffectTexturesValue> = {
     });
     readTrailTextures(gameTables(ex))?.ids.forEach((id, k) => id !== undefined && !links.has(`tex/${id}`) && links.set(`tex/${id}`, `gTrailTexIds[${k}]`));
     return {
-      value: { entries, trails },
+      value: { entries, trails, anims: effectAnimTextures(ex) },
       covered,
       padding,
       warnings: warnings.length ? warnings : undefined,

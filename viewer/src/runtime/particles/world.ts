@@ -16,6 +16,8 @@
 // src: src/game/Effects/Trail/FallingTrail/fallingtrail.c (types 0x22, 0x4D, update kinds 8)
 // src: src/game/Effects/Light/light.c:light_updateEffect (type 0x35)
 // src: src/game/Effects/Blood/blood.c:blood_updateTrail (type 0x2A)
+// src: src/game/Particle/StyleParticle/styleparticle.c (particle_updateSpriteEmitter: types 0x11, 0x66;
+//      particle_updateStyleParticle: types 0x12, 0x67)
 
 import { GameRandom, randomFloat } from '../random.ts';
 import type { DragFadeData, DustData, DustEmitterData, EffectObject, MotionTrail, ParticleHost, QuadParticle, SpriteParticle, SteamData, TimedEffect, UnportedSpawn, Vec3 } from './objects.ts';
@@ -30,6 +32,7 @@ import { updateModelParticle } from './model.ts';
 import { updateFallingTrail } from './fallingtrail.ts';
 import { updateDrag, updateDragFade, updateLightEffect } from './blast.ts';
 import { updateBloodTrail } from './blood.ts';
+import { updateSpriteEmitter, updateStyleParticle } from './style.ts';
 
 /** OBJ_TYPE_COUNT in US and EU: effect_updateObjects walks types 0 to 100. */
 export const OBJECT_TYPES = 101;
@@ -202,6 +205,12 @@ export class ParticleWorld {
         return;
       case 'bloodTrail':
         if (updateBloodTrail(this, o)) this.destroy(o);
+        return;
+      case 'spriteEmitter':
+        if (updateSpriteEmitter(this, o)) this.destroy(o);
+        return;
+      case 'style':
+        if (updateStyleParticle(this, o)) this.destroy(o);
         return;
     }
   }
