@@ -108,7 +108,6 @@ game/Level/LevelSetupW3HauntedHouse/levelsetupw3hauntedhouse
 game/Model/ObjParts/objparts
 game/Particle/AnchorEmitter/anchoremitter
 game/Particle/BillboardBurst/billboardburst
-game/Particle/BoneGlow/boneglow
 game/Particle/FootDust/footdust
 game/Particle/HitImpact/hitimpact
 game/Particle/MoveHitBurst/movehitburst
@@ -297,10 +296,8 @@ game/Beam/AimedBeam/aimedbeam:beam_sparkMessage
 game/Beam/AimedBeam/aimedbeam:beam_spawnGlow
 game/Beam/AimedBeam/aimedbeam:beam_spawnMuzzleBurst
 game/Beam/AimedBeam/aimedbeam:beam_trailEmitterMessage
-game/Beam/AimedBeam/aimedbeam:beam_unlinkGlow
 game/Beam/AimedBeam/aimedbeam:beam_updateAimed
 game/Beam/AimedBeam/aimedbeam:beam_updateEmitter
-game/Beam/AimedBeam/aimedbeam:beam_updateGlow
 game/Beam/AreaEmitter/areaemitter:beam_launchJitterParticle
 game/Beam/AreaEmitter/areaemitter:beam_switchEmitterMessage
 game/Beam/BeamQuad/beamquad:beam_spawnBoneQuad
@@ -565,7 +562,6 @@ game/Effects/DelayedBurst/delayedburst:effect_spawnDelayedBurst
 game/Effects/DelayedBurst/delayedburst:effect_spawnScreenCash
 game/Effects/DelayedBurst/delayedburst:effect_turnLightsOff
 game/Effects/DelayedBurst/delayedburst:effect_turnLightsOn
-game/Effects/DelayedBurst/delayedburst:effect_updateDelayedBurst
 game/Effects/DelayedBurst/delayedburst:effect_updateFadeInEffect
 game/Effects/DelayedBurst/delayedburst:effect_updateLineEmitter
 game/Effects/DynModel/dynmodel:effect_newDynModel
@@ -596,7 +592,6 @@ game/Effects/FlagLights/flaglights:effect_levelUpdateFlagLights
 game/Effects/FollowEffects/followeffects:effect_ageRibbonTrail
 game/Effects/FollowEffects/followeffects:effect_bloodTrailOwnerMessage
 game/Effects/FollowEffects/followeffects:effect_boneBurstMessage
-game/Effects/FollowEffects/followeffects:effect_burstGlowMessage
 game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
 game/Effects/FollowEffects/followeffects:effect_followRibbonTrail
 game/Effects/FollowEffects/followeffects:effect_ownedParticleMessage
@@ -610,9 +605,7 @@ game/Effects/FollowEffects/followeffects:effect_spawnMidpointImpact
 game/Effects/FollowEffects/followeffects:effect_spawnOwnerModel
 game/Effects/FollowEffects/followeffects:effect_spawnTankExplosion
 game/Effects/FollowEffects/followeffects:effect_startTankSound
-game/Effects/FollowEffects/followeffects:effect_unlinkBurstGlow
 game/Effects/FollowEffects/followeffects:effect_updateBoneBurst
-game/Effects/FollowEffects/followeffects:effect_updateBurstGlow
 game/Effects/FollowEffects/followeffects:effect_updateTankSound
 game/Effects/HoltenRope/holtenrope:rope_createEffect
 game/Effects/HoltenRope/holtenrope:rope_layHalfCircle
@@ -748,7 +741,6 @@ game/Effects/SegmentTrail/segmenttrail:effect_spawnSegmentTrail
 game/Effects/Sfx/effects_sfx_w1_bee_cavern:effect_emitterSpawnerMessage
 game/Effects/Sight/SightBeam/sightbeam:func_debug_151CC2A0
 game/Effects/Sight/SightBeam/sightbeam:sight_handleBeamMessage
-game/Effects/Sight/SightBeam/sightbeam:sight_hideBoneGlowWithExpression
 game/Effects/Sight/SightBeam/sightbeam:sight_isExtensionOn
 game/Effects/Sight/SightBeam/sightbeam:sight_notifyActorMoved
 game/Effects/Sight/SightBeam/sightbeam:sight_sendBeamCommand
@@ -954,16 +946,8 @@ game/Event/TimedEvent/timedevent:func_15074C00
 game/Event/TimedEvent/timedevent:func_debug_1506D79C
 game/Face/Expression/expression:face_getExpressionCount
 game/Flare/Glow/glow:flare_buildGlowQuad
-game/Flare/Glow/glow:flare_destroyGlow
-game/Flare/Glow/glow:flare_freeGlow
-game/Flare/Glow/glow:flare_glowEnvelope
-game/Flare/Glow/glow:flare_glowFlicker
 game/Flare/Glow/glow:flare_glowMessage
-game/Flare/Glow/glow:flare_glowOrbit
-game/Flare/Glow/glow:flare_glowPulse
-game/Flare/Glow/glow:flare_moveGlowAttachment
 game/Flare/Glow/glow:flare_sampleGlowDepths
-game/Flare/Glow/glow:flare_spawnGlow
 game/Flare/LensFlare/lensflare:flare_drawAll
 game/Game/MainLoop/mainloop:game_beginFrame
 game/Game/MainLoop/mainloop:game_drawMainPass
@@ -1106,6 +1090,8 @@ game/Particle/Bob/bob:particle_bobEffect
 game/Particle/BoneBurst/boneburst:particle_cullObjectByCameraZ
 game/Particle/BoneBurst/boneburst:particle_levelUpdateScrollingHazardProps
 game/Particle/BoneBurst/boneburst:particle_updateHauntedHouseHiddenZone
+game/Particle/BoneGlow/boneglow:particle_onBoneGlowSwap
+game/Particle/BoneGlow/boneglow:particle_spawnBoneGlow
 game/Particle/BoneGroundBurst/bonegroundburst:particle_fadeInGrow
 game/Particle/BoneGroundBurst/bonegroundburst:particle_spawnBoneGroundBurst
 game/Particle/BoneGroundBurst/bonegroundburst:particle_spawnYawTumbler
@@ -1767,6 +1753,7 @@ game/Particle/AreaFlash/areaflash:.data
 game/Particle/AreaParticles/areaparticles:.data
 game/Particle/Bob/bob:.data
 game/Particle/BoneBurst/boneburst:.data
+game/Particle/BoneGlow/boneglow:.data
 game/Particle/BoneGroundBurst/bonegroundburst:.data
 game/Particle/BounceDebris/bouncedebris:.data
 game/Particle/BurstConfigs/burstconfigs:.data

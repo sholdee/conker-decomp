@@ -683,16 +683,26 @@ typedef struct GlowShape {
     /* 0x18 */ f32 alpha1;
     /* 0x1C */ f32 alpha0;
     /* 0x20 */ f32 fadeRate; /* intensity lost per unit of distance */
+#if VERSION >= VERSION_US
     /* 0x24 */ s32 screenX[4]; /* per view, -1 when off screen */
     /* 0x34 */ s32 screenY[4];
+#else
+    /* 0x24 */ s32 screenX[1]; /* debug: one view's */
+    /* 0x28 */ s32 screenY[1];
+#endif
     /* 0x44 */ LensFlare *attach; /* follows the glow's position and takes its alpha; freed with flare_remove */
     /* 0x48 */ f32 scale;
+#if VERSION >= VERSION_US
     /* 0x4C */ u16 zbufSample[4]; /* z-buffer value at the glow's screen position, per view */
     /* 0x54 */ u8 visibility[4];  /* per view, eases towards 0xFF (visible) or 0 */
+#else
+    /* 0x34 */ u16 zbufSample[1]; /* debug: one view's */
+    /* 0x36 */ u8 visibility[1];
+#endif
     /* 0x58 */ u8 type;           /* index into the gGlowDestroyHandlers/gGlowFreeHandlers/gGlowMsgHandlers handler tables */
     /* 0x59 */ s8 handler;        /* index into gGlowVisibilityTests, or -1 */
     /* 0x5A */ u8 pad5A[2];
-} GlowShape; /* size 0x5C */
+} GlowShape; /* size 0x5C (debug 0x3C) */
 
 /* Glow parameters: flare_spawnGlow (game/Flare/Glow/glow.c) copies paramSize bytes of them into the glow at +0x110. */
 typedef struct GlowParams {
