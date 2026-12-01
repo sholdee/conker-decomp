@@ -33,6 +33,8 @@ import { readSpawnRecord, SPAWN_RECORD_SIZE, type SpawnRecord } from '../spawn/d
 import { parseStream } from '../voice/stream.ts';
 import type { SeqFile } from './seqfile.ts';
 import { findEvent, type CutsceneTimeline, type TimedEvent } from './timeline.ts';
+import type { TimedEvent as AnimTimedEvent } from '../anim/table.ts';
+import { TIMED_EVENT_PROCS } from '../../gen/procs.ts';
 
 /** One stretch of an actor's animation, from an animation event to the next one of its track. */
 export interface StageAnim {
@@ -121,15 +123,51 @@ export interface StageActor {
    * the type 0xD events of its tracks (seqevents.c: action 0 create, 1 remove, 2 seg6Id, 3 seg7Id = gCutsceneAttachTexIds[texture]).
    */
   partSets: { initial: number[]; events: StagePartEvent[] };
+  /**
+   * Command 0x14 with unk4 != 0 on one of its tracks: actor_remove at this tick. The actor is gone for the rest of the
+   * scene (cutscene_spawnTrackActor runs only at the start, and the events of a removed actor find no object).
+   * src: seqevents.c:cutscene_handleEvent1 (event->value == 0x14)
+   */
+  removedAt?: number;
+  /** Command 0x3D on its tracks: the actor drawn on a bone of another actor (attach_char, basemtx), in time order. */
+  attach: StageAttach[];
+  /** The anim timed events that ran (TimedEvent lists of its anim table, while command 0x15 lets them run). */
+  timedEvents: StageTimedEvent[];
   notes: string[];
 }
 
-/** One part set event (SeqEvent type 0xD): `set` is event.value + 1 (the 1-based part set id). */
+/** One part set event: SeqEvent type 0xD (`set` is event.value + 1, the 1-based part set id), or an anim timed event
+ *  (event_createPartSet / event_removePartSet: `set` is the event's parameter; `anim` is set). */
 export interface StagePartEvent {
   time: number;
   set: number;
   action: number;
   texture: number;
+  /** From an anim timed event of this anim id, not from a cutscene event. */
+  anim?: number;
+}
+
+/**
+ * Command 0x3D: with unk4 0, attach_char = the slot of the actor with unique_id unk6 (collision_findObjectSlotById) + 1,
+ * basemtx = unk5 and unk101 |= 4; with unk4 != 0, attach_char = 0. While attached, actor_buildRootMatrix builds the
+ * actor's root on bone matrix `bone` of the parent (its rows normalised, then scaled by the actor's own scale).
+ * src: seqevents.c:cutscene_handleEvent1 (event->value == 0x3D); src/game/Actor/ObjectUpdate/objectupdate.c:actor_buildRootMatrix
+ */
+export interface StageAttach {
+  time: number;
+  /** The parent's unique_id; 0: detached. */
+  parent: number;
+  bone: number;
+}
+
+/** An anim timed event that ran: TimedEvent `id` (gTimedEventProcs index) of anim `anim` at tick `time`. */
+export interface StageTimedEvent {
+  time: number;
+  anim: number;
+  /** TimedEvent.time: the anim frame it runs at. */
+  frame: number;
+  id: number;
+  parameter: number;
 }
 
 export interface StageObject {
@@ -166,6 +204,9 @@ export interface StageWorld {
   near: WorldStep[];
   /** Command 0x58: gFarPlaneOverride = unk6 * 10, or gDefaultFar for 0. */
   far: WorldStep[];
+  /** Command 0x15: gCutsceneRunTimedEvents = !unk4 (0 at the start, cutscene_init): the actors' anim timed events run
+   *  only while it is set (anim_advance, event_runTimedEvents). */
+  runTimedEvents: WorldStep[];
   /** SeqTrackInfo.targetId of every track with path keys: cutscene_isActorIndexBound binds the world objects with
    *  that unique_id (any track type, as the C compares). */
   boundIds: number[];
@@ -312,6 +353,84 @@ export function framePlaying(a: StageAnim, t: number): number {
   return fr;
 }
 
+/**
+ * The anim timed events an actor runs, game frame by game frame (the idealised grid of `ticksPerFrame` ticks), from
+ * `start` to `until`. Each frame anim_advance moves the frame and calls event_runTimedEvents with the new time: the
+ * events of the anim's list from Actor.speccnt whose TimedEvent.time is at or before it run (a time below
+ * lastEventTime, after a wrap, starts the list again). anim_advance makes that call only while
+ * gCutsceneRunTimedEvents is set (command 0x15), so the events wait for the flag; the call it makes after a wrap
+ * is made either way and uses up the events it passes, whose handlers run only with the flag. actor_startAnimState gives a new anim its list
+ * (speccnt 0); the same anim again keeps the list. A wrap runs the events up to the unwrapped time, then from the
+ * start of the list up to the wrapped frame; a held clip runs them up to the unclamped time.
+ * src: src/game/Anim/AnimPlayback/animplayback.c:anim_advance; src/game/Event/TimedEvent/timedevent.c:event_runTimedEvents;
+ *      src/game/Actor/ActorMotion/actormotion.c:actor_startAnimState
+ */
+export function animTimedEvents(
+  anims: StageAnim[],
+  eventsOf: (anim: number) => AnimTimedEvent[] | undefined,
+  gate: WorldStep[],
+  start: number,
+  until: number,
+  ticksPerFrame = 2,
+  /** The gTimedEventProcs index of event_skipNextEventInCutscene, which uses up the next event too (speccnt++). */
+  skipNext = -1,
+): StageTimedEvent[] {
+  const out: StageTimedEvent[] = [];
+  let seg = -1;
+  let list: AnimTimedEvent[] = [];
+  let speccnt = 0;
+  let lastEventTime = 0;
+  let prevU = 0;
+  const gateAt = (t: number) => {
+    let on = 0;
+    for (const g of gate) if (g.time <= t) on = g.value;
+    return !!on;
+  };
+  for (let t = start; t <= until; t += ticksPerFrame) {
+    let k = seg;
+    while (k + 1 < anims.length && anims[k + 1].start <= t) k++;
+    if (k < 0) continue;
+    const a = anims[k];
+    if (k !== seg) {
+      const prev = seg >= 0 ? anims[seg] : undefined;
+      if (!prev || prev.anim !== a.anim) {
+        list = a.stops || !a.clip ? [] : (eventsOf(a.anim) ?? []);
+        speccnt = 0;
+        lastEventTime = 0;
+      }
+      seg = k;
+      prevU = a.startFrame;
+    }
+    if (a.stops || !a.clip || a.numFrames <= 0) continue;
+    const on = gateAt(t);
+    const run = (time: number) => {
+      if (time < lastEventTime) speccnt = 0;
+      while (speccnt < list.length && list[speccnt].time <= time) {
+        const e = list[speccnt];
+        if (e.time < 900 && on && e.id !== 0) {
+          out.push({ time: t, anim: a.anim, frame: e.time, id: e.id, parameter: e.parameter });
+          // src: timedevent.c:event_skipNextEventInCutscene (gCutsceneStates[0] == 1: speccnt++)
+          if (e.id === skipNext) speccnt++;
+        }
+        speccnt++;
+      }
+    };
+    const n = a.numFrames;
+    const u = a.startFrame + Math.max(0, t - a.start) * a.rate;
+    const frame = framePlaying(a, t);
+    if (!a.hold && Math.floor(u / n) > Math.floor(prevU / n)) {
+      // The wrap: up to the unwrapped time, then (the frame is below lastEventTime) from the list's start up to the frame.
+      // anim_advance calls event_runTimedEvents with the time only while the flag is set; the call after a wrap
+      // (jumped) is made either way, and uses up the events it passes (their handlers run only with the flag).
+      if (on) run(u - Math.floor(prevU / n) * n);
+      run(frame);
+    } else if (on) run(a.hold ? u : frame);
+    lastEventTime = frame;
+    prevU = u;
+  }
+  return out;
+}
+
 /** The face schedule of one actor (event types 12 and 9). src: seqevents.c:cutscene_handleEvent1 (types 9, 0xC) */
 export function faceSchedule(events: { track: number; list: TimedEvent[] }[], endTime: number): { faces: StageFace[]; eyes: StageEye[] } {
   const faces: StageFace[] = [];
@@ -397,6 +516,7 @@ export function worldSteps(file: SeqFile, timeline: CutsceneTimeline, near: numb
     hideWorld: steps(0x6d, (e) => +!e.a4),
     near: steps(0x25, (e) => e.a4 || near),
     far: steps(0x58, (e) => (e.a6 ? e.a6 * 10 : far)),
+    runTimedEvents: steps(0x15, (e) => +!e.a4),
     boundIds: [...new Set(file.infos.flatMap((info, track) => (track < file.numTracks && file.paths[track]?.length ? [info.targetId] : [])))],
   };
 }
@@ -425,6 +545,13 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
   } else notes.push('no level header: default near/far planes');
 
   const timed = timeline.tracks.map((t) => t.events as TimedEvent[]);
+  const world = worldSteps(file, timeline, near, far);
+  // gTimedEventProcs is the same table in US and EU (timedevent.c has no version condition there); the prototypes'
+  // anim tables are not checked against it, so their anim timed events are not run.
+  const procs = ex.version.id === 'us' || ex.version.id === 'eu' ? TIMED_EVENT_PROCS : undefined;
+  const timedIds = procs
+    ? { create: procs.indexOf('event_createPartSet'), remove: procs.indexOf('event_removePartSet'), skip: procs.indexOf('event_skipNextEventInCutscene') }
+    : undefined;
   // gSpawnRecords: the base records, then the level's own (level_loadSpawnTable; level/assemble.ts reads the base set).
   const base = baseSpawnRecords(ex, level).records;
   const own = levelSpawnRecords(ex, level);
@@ -436,7 +563,7 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
     if (info.type !== 2 || !file.paths[track]?.length) return;
     let a = byId.get(info.targetId);
     if (!a) {
-      a = { id: info.targetId, tracks: [], rootOffsetY: 0, anims: [], faces: [], eyes: [], partSets: { initial: [], events: [] }, notes: [] };
+      a = { id: info.targetId, tracks: [], rootOffsetY: 0, anims: [], faces: [], eyes: [], partSets: { initial: [], events: [] }, attach: [], timedEvents: [], notes: [] };
       byId.set(info.targetId, a);
     }
     a.tracks.push(track);
@@ -499,9 +626,26 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
     a.faces = fs.faces;
     a.eyes = fs.eyes;
     // src: seqevents.c (event->type == 0xD): u.partSet.action at +4, u.partSet.texture at +5
-    a.partSets.events = evs
-      .flatMap(({ list }) => list.filter((e) => e.type === 0xd).map((e) => ({ time: e.time, set: e.value + 1, action: e.a4, texture: e.a5 })))
-      .sort((x, y) => x.time - y.time);
+    const seqParts: StagePartEvent[] = evs.flatMap(({ list }) => list.filter((e) => e.type === 0xd).map((e) => ({ time: e.time, set: e.value + 1, action: e.a4, texture: e.a5 })));
+    // ---- commands on its tracks: 0x14 removes it, 0x3D attaches it to a bone of another actor ----
+    const cmds = evs.flatMap(({ list }) => list.filter((e) => e.type === 5 && !isMarker(e))).sort((x, y) => x.time - y.time);
+    for (const e of cmds) {
+      if (e.value === 0x14) {
+        // src: seqevents.c (0x14): unk4 0 calls actor_handleDeath (the type's death reaction, gameplay), else actor_remove.
+        if (e.a4 !== 0) a.removedAt ??= e.time;
+        else a.notes.push(`tick ${e.time}: command 0x14 calls actor_handleDeath (its death reaction is not modelled)`);
+      } else if (e.value === 0x3d && (a.removedAt === undefined || e.time < a.removedAt)) {
+        a.attach.push(e.a4 === 0 ? { time: e.time, parent: e.a6, bone: e.a5 } : { time: e.time, parent: 0, bone: 0 });
+      }
+    }
+    // ---- the anim timed events (retail: the gTimedEventProcs indices of US and EU) ----
+    if (table && timedIds) {
+      a.timedEvents = animTimedEvents(a.anims, (anim) => table.entries[anim]?.events, world.runTimedEvents, timeline.startTime, a.removedAt ?? timeline.endTime, 2, timedIds.skip);
+    }
+    const animParts: StagePartEvent[] = a.timedEvents.flatMap((e) =>
+      e.id === timedIds?.create || e.id === timedIds?.remove ? [{ time: e.time, set: e.parameter, action: e.id === timedIds.create ? 0 : 1, texture: 0, anim: e.anim }] : [],
+    );
+    a.partSets.events = [...seqParts, ...animParts].sort((x, y) => x.time - y.time);
   }
 
   // ---- lip sync: the voice streams' 'L' cues go to gExpressionTarget ----
@@ -556,7 +700,7 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
     backdrop: scene,
     near,
     far,
-    world: worldSteps(file, timeline, near, far),
+    world,
     actors,
     objects,
     letterbox: letterbox.sort((a, b) => a.start - b.start),

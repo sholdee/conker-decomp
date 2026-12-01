@@ -51,7 +51,7 @@ describe.skipIf(!hasRom('us'))('cutscene eye codes on US', () => {
         }
       }
     }
-    // Before every entry was a candidate, 126 of these codes (33 files) had no variant and drew black.
+    // Before every entry was a candidate, 120 of these codes (32 files) had no variant and drew black (6 more are on models without that eye segment).
     expect(n).toEqual({ events: 2831, pastTable: 4, noSegment: 6, missing: 0 });
   });
 });

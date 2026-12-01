@@ -70,7 +70,7 @@ Several reads run past their declared arrays, and the viewer reads the words the
   table. So both eye slots offer every entry of the table as a variant (`faceCandidates`), the eye states and
   the expressions' codes first. The entries that only such an event reaches stay weak texture-table uses in the
   texture evidence (`texture/runtimetex.ts`), as `gCutsceneAttachTexIds` does: the cutscene, not the model,
-  picks them, and `texture/evidence/named.ts` cites the event. Before this, 126 eye events of 33 US cutscenes named an entry without a
+  picks them, and `texture/evidence/named.ts` cites the event. Before this, 120 eye events of 32 US cutscenes named an entry without a
   variant and the eye drew black (`test/cutsceneeyes.test.ts`).
 - segment 10 and 11: `Actor.swapTexture[0..1]`: `ModelDef.swapTextureDefault` at spawn
   (`src/game/Collision/Spawn/spawn.c`), then whatever `face_applyExpression` sets: the record's

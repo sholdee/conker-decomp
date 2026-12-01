@@ -360,8 +360,10 @@ export default function PlaybackView({ decoded, client, asset }: ViewProps<Cutsc
                       ? ' · no anim: bind pose'
                       : ' · no anim'}
                   {fa && fa.face.expression ? ` · expression ${fa.face.expression}` : ''}
+                  {fa?.removed ? ` · removed at tick ${a.removedAt} (command 0x14)` : ''}
+                  {fa?.attach ? ` · on bone ${fa.attach.bone} of id ${fa.attach.parent} (command 0x3D)` : ''}
                   {(() => {
-                    // The part sets it has at this tick (collision_createPartSet: spawn record, event type 0xD).
+                    // The part sets it has at this tick (collision_createPartSet: spawn record, event type 0xD, anim timed events).
                     const ps = activePartSets(a.partSets, tick, v.timeline.startTime).sets;
                     return ps.length ? ` · part sets ${ps.map((x) => `0x${x.toString(16).toUpperCase()}`).join(', ')}` : '';
                   })()}

@@ -415,7 +415,38 @@ Characters and objects are not drawn twice. `levelVisibilityAt` (`playback.ts`) 
   hidden (US: 443). With command 9 off (`gCutsceneShowUnboundObjects`), `gfx_buildDrawLists` draws only the
   objects whose `unique_id` some track names (`cutscene_isActorIndexBound`).
 - Command 0x6D (`gCutsceneHideWorld`) hides the level display lists (`view_buildWorldDisplayList`).
+- Command 0x15 (`gCutsceneRunTimedEvents`) lets the actors' anim timed events run (see Anim timed events).
 The commands are steps in time (`StageWorld`); the view lists the active ones under the stage.
+
+### Removal and attachment (commands 0x14 and 0x3D)
+- Command 0x14 on an actor's track: `unk4` ≠ 0 calls `actor_remove`. The actor is gone for the rest of the scene:
+  `cutscene_spawnTrackActor` runs only at the start, and later events of the track find no object. The stage hides
+  it from that tick (`StageActor.removedAt`, `ActorFrame.removed`; the .glb scales it to 0). `unk4` 0 calls
+  `actor_handleDeath`, the type's death reaction (gameplay): only noted. US: 65 actors in 50 scenes are removed.
+- Command 0x3D, `unk4` 0: `attach_char` = the slot of the actor whose `unique_id` is `unk6`
+  (`collision_findObjectSlotById`) + 1, `basemtx` = `unk5`, `unk101 |= 4`; `unk4` ≠ 0 sets `attach_char` to 0. While
+  it is set, `actor_buildRootMatrix` builds the actor's root from the parent's bone matrix `basemtx`
+  (`ob_matrix_ptr + basemtx`): each of its three rows normalised and scaled by the actor's `scale_xz` (rows 0, 2) or
+  `scale_y` (row 1), at the bone's translation (`playback.ts:attachedRoot`). The track still moves the actor's own
+  fields, but they do not place the model. The stage poses the parents first, as the view, the .glb and the tests
+  do. US: 88 attachments in 74 scenes, all to an actor of the same scene. A dyntrace run of W2 Harbour / 1 logs
+  `attach_char` = the plane's slot + 1 and `basemtx` 1 and 2 for the two soldiers, as the events say.
+
+### Anim timed events (command 0x15)
+`anim_advance` runs an actor's anim timed events (the `TimedEvent` list of its anim table entry,
+`event_runTimedEvents`) in a cutscene only while `gCutsceneRunTimedEvents` is set: command 0x15 sets it to
+`!unk4`, and `cutscene_init` clears it. Each game frame the events whose frame is at or before the new anim
+time run (`Actor.speccnt` walks the list; a time below `lastEventTime`, after a wrap, starts it again). While the
+flag is clear `anim_advance` makes no such call, so the events wait: when the flag turns on, the earlier events
+of the current pass run at once. Only the call `anim_advance` makes after a wrap comes regardless of the flag; it
+uses up the events it passes, and their handlers run only with the flag. `actor_startAnimState` gives a new anim its list; the same anim again
+keeps it. `event_skipNextEventInCutscene` uses up the next event too. `stage.ts:animTimedEvents` replays this on
+the idealised frame grid (`StageActor.timedEvents`). The stage applies `event_createPartSet` and
+`event_removePartSet` (the parameter is the 1-based part set id) as part set events; the other handlers
+(sounds, emitters, chasing) are listed but not modelled. The handler table is the same in US and EU; the
+prototypes' events are not run. US: 25 scenes set the flag, and 50 part set events come from anims in 21 of
+them (W1 Windmill / 1: Conker's anim 52 puts the cash, set 15, in his hand at its frame 20 and takes it away at
+frame 60, after command 0x14 removed the cash on the ground).
 
 ### Part sets
 An actor has its spawn record's part set from the start (`collision_spawnObject`), and the type 0xD events of its
@@ -453,6 +484,10 @@ node per bone:
   world-object model decodes, every level part is in the level's model table, and every backdrop decodes.
 - The single-player and multiplayer base spawn sets (5 and 16 records).
 - The .glb of three files per ROM.
+
+`viewer/test/cutsceneactors.test.ts` checks the anim timed event replay, `attachedRoot`, the cash of W1 Windmill / 1,
+the soldiers of W2 Harbour / 1 on the falling plane, and the counts and a hash of every scene's removals,
+attachments and anim part sets.
 
 `viewer/test/cutscenetiming.test.ts` reads the VI mode, the retrace counting and the EU conversions of each version
 from its code (Clock, "The rate per version").
