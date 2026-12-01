@@ -139,7 +139,7 @@ segments:
     vram:  0x8000A4E0
     vram_symbol: (0x80000000 + init_data_ROM_START)
     subalign: 4
-    bss_size: 0xEE60
+    bss_size: 0xEDA0
     subsegments:
       - [0xA4E0, data]
       - [0xBEE0, .data, init/Boot/BootMain/bootmain]
@@ -946,7 +946,8 @@ segments:
     type:  code
     start: 0x002190F0
     vram:  0x8005B0F0
-    vram_symbol: (init_data_BSS_END + 0xFE0 + 0x3E000)
+    # RAM after the init bss: gPageSlots (0x10A0 bytes in debug), the audio heap gAudioHeapMemory (0x3E000 bytes), then the game data
+    vram_symbol: (init_data_BSS_END + 0x10A0 + 0x3E000)
     subalign: 4
     bss_size: 0x40290
     subsegments:
