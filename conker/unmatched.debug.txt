@@ -84,8 +84,6 @@ game/Aim/AimUpdate/aimupdate:aim_findTarget
 game/Anim/IdleAnim/idleanim:anim_isIdleWatched
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
 game/Audio/LevelViewState/levelviewstate:music_initLevelViewState
-game/Beam/AimedBeam/aimedbeam:beam_spawnGlow
-game/Beam/AimedBeam/aimedbeam:beam_spawnMuzzleBurst
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Beam/BoltRain/boltrain:beam_findBoltArcEffect
 game/Beam/CastBeam/castbeam:beam_updateCastBeam
@@ -134,7 +132,6 @@ game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Debug/TaskMenu/taskmenu:func_debug_1503F888
 game/Debug/TaskMenu/taskmenu:func_debug_1503FA64
 game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
-game/Effects/ActorExplosion/actorexplosion:effect_spawnActorExplosion
 game/Effects/ActorTasks/actortasks:effect_watcherFallIntoDeepWater
 game/Effects/Blood/blood:blood_spawnDefaultGore
 game/Effects/Blood/blood:blood_spawnFatalHit
@@ -155,7 +152,6 @@ game/Effects/FollowEffects/followeffects:effect_spawnBoneBurst
 game/Effects/FollowEffects/followeffects:effect_updateTankSound
 game/Effects/LampParticle/lampparticle:light_spawnLampParticle
 game/Effects/LandingBurst/landingburst:effect_startJointEmitterTask
-game/Effects/Light/light:light_updateBeam
 game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
 game/Effects/ObjectList/objectlist:effect_drawObjectGroup
 game/Effects/PulseEffect/pulseeffect:effect_spawnPulseEffect
@@ -358,7 +354,6 @@ game/Audio/LevelMusic/levelmusic:.data
 game/Audio/Mp3Decoder/mp3decoder:.data
 game/Audio/Mp3Frame/mp3frame:.data
 game/Audio/Mp3Player/mp3player:.data
-game/Beam/AimedBeam/aimedbeam:.data
 game/Beam/BoltChain/boltchain:.data
 game/Beam/CastBeam/castbeam:.data
 game/Beam/WavyBeam/wavybeam:.data
@@ -394,7 +389,6 @@ game/Debug/DlCheck/dlcheck:.data
 game/Debug/TaskMenu/taskmenu:.data
 game/Effects/ActorEffects/actoreffects:.data
 game/Effects/ActorEmitterTick/actoremittertick:.data
-game/Effects/ActorExplosion/actorexplosion:.data
 game/Effects/ActorTasks/actortasks:.data
 game/Effects/Blood/blood:.data
 game/Effects/BloodDrip/blooddrip:.data
@@ -409,7 +403,6 @@ game/Effects/FollowEffects/followeffects:.data
 game/Effects/HoltenRope/holtenrope:.data
 game/Effects/HopSprite/hopsprite:.data
 game/Effects/LampParticle/lampparticle:.data
-game/Effects/Light/light:.data
 game/Effects/ModelEffect/modeleffect:.data
 game/Effects/ObjBurst/objburst:.data
 game/Effects/ObjectList/objectlist:.data

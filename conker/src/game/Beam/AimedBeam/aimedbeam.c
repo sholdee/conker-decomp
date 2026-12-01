@@ -12,6 +12,7 @@
 #include "conker/script.h"
 #include "conker/trail.h"
 #include "conker/weapon.h"
+#include "libc/stddef.h"
 
 static const Vec3f gBeamMuzzleOffsets[4] = { { -78.0f, 0.0f, 0.0f }, { 78.0f, 0.0f, 0.0f }, { -150.0f, 0.0f, 0.0f }, { 150.0f, 0.0f, 0.0f } };
 static const Vec3f gBeamSparkUpOffsets[2] = { { -78.0f, 20.0f, 0.0f }, { 78.0f, 20.0f, 0.0f } };
@@ -538,26 +539,32 @@ Glow *beam_spawnGlow(Actor *actor, u8 slot, u8 r, u8 g, u8 b, AimedBeam *beam, u
     sprite.fadeRate = 9.999999975e-07f;
     sprite.screenX[0] = -1;
     sprite.screenY[0] = -1;
+#if VERSION >= VERSION_US
     sprite.screenX[1] = -1;
     sprite.screenY[1] = -1;
     sprite.screenX[2] = -1;
     sprite.screenY[2] = -1;
     sprite.screenX[3] = -1;
     sprite.screenY[3] = -1;
+#endif
     sprite.attach = 0;
     sprite.scale = 1.0f;
     sprite.zbufSample[0] = 0;
+#if VERSION >= VERSION_US
     sprite.zbufSample[1] = 0;
     sprite.zbufSample[2] = 0;
     sprite.zbufSample[3] = 0;
+#endif
     sprite.visibility[0] = 0xFF;
+#if VERSION >= VERSION_US
     sprite.visibility[1] = 0xFF;
     sprite.visibility[2] = 0xFF;
     sprite.visibility[3] = 0xFF;
+#endif
     sprite.type = 10;
     sprite.handler = -1;
 
-    glow = flare_spawnGlow(&sprite, 0x6C, &spawn, 0x1E, 0, 0, 0, -1, fxOwner, fxList);
+    glow = flare_spawnGlow(&sprite, offsetof(GlowParams, anim) + sizeof(GlowLink), &spawn, 0x1E, 0, 0, 0, -1, fxOwner, fxList);
     if (glow != NULL) {
         memcpy(&glow->link, &link, sizeof(link));
     }
@@ -1151,10 +1158,12 @@ void beam_spawnMuzzleBurst(actor, slot, variant, fxOwner, fxList)
     if (actor->character_type == MODEL_BEEHIVE_TURRET) {
         kind = 1;
     } else {
+#if VERSION >= VERSION_US
         const u8 masks[2] = { 4, 2 };
         if (masks[slot] & actor->hiddenParts) {
             return;
         }
+#endif
         kind = 0;
     }
     {

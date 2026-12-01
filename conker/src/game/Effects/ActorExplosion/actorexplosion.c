@@ -114,7 +114,9 @@ void effect_spawnActorExplosion(Actor *actor, u8 arg1, s32 arg2) {
     particle_startPlayerRumbles(&pos, 506.0f, 1013.0f, 0.0009871669f, 15, 20, arg1, arg2);
     particle_startPlayerCameraWobbles(&pos, 506.0f, 1013.0f, 0.0009871669f, 5, arg1, arg2);
     particle_spawnBlastSpray(&pos, arg1, arg2);
+#if VERSION >= VERSION_US
     sound_playAt((math_random() & 8) + 0x2B6, 0x7FFF, 0, 0, 0, pos.x, pos.y, pos.z, 4000, 6000);
+#endif
     particle_spawnLightFlash(&pos, arg1, arg2);
     particle_spawnGrowFade(&pos, math_randomFloat() * 4.0f + 12.0f, 1.6409999f,
                   math_random() % 56U + 200, 0.0f, arg1, arg2);
