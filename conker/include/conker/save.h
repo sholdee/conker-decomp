@@ -224,7 +224,11 @@ extern u8 D_800E0BDC;
 extern s8 gSettings[0x1C];
 extern s8 gRosterTeams[16]; /* team of each gRoster entry */
 extern s16 gBestLapTimes[4];
+#if VERSION >= VERSION_US
 extern s32 gRaceTotalTimes[2];
+#else
+extern s16 gRaceTotalTimes[2];
+#endif
 extern s8 gMatchResult;
 
 #endif

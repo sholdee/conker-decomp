@@ -8,6 +8,7 @@
 #include "conker/music.h"
 #include "conker/script.h"
 #include "conker/view.h"
+#include "version.h"
 
 void music_init(void) {
     OSMesgQueue *msgQueue;
@@ -39,7 +40,9 @@ void music_startLevelMusic(void) {
 
     cnt = 0;
     a2 = 0;
+#if VERSION >= VERSION_US
     gMusicPaused = 0;
+#endif
     if (gLevelHeader) {
         q = gLevelHeader->music;
     } else {
@@ -53,7 +56,7 @@ void music_startLevelMusic(void) {
     gMusicEventFlags = 0;
     D_80041F08 = 0;
     D_80041F0C = 0;
-    if (q.song == 1 && (gTaskDoneBits[0x4] & 0x80)) {
+    if (q.song == 1 && TASK_IS_DONE(TASK_27)) {
         q.song = 0x46;
         q.mutedChannels = 0x10;
     }

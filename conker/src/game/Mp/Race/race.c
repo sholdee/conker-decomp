@@ -845,6 +845,7 @@ void mp_resetRacer(Racer *racer) {
     racer->segmentT = 0.0f;
     racer->lateral = 0.5f;
     racer->lateralTarget = 0.5f;
+    racer->dirZ = 1.0f;
     racer->nodesPassed = 0;
     racer->lapLength = 0;
     racer->lap = 0;
@@ -855,7 +856,6 @@ void mp_resetRacer(Racer *racer) {
     racer->state = 0;
     racer->finishOrder = 0x7F;
     racer->camState = 0;
-    racer->dirZ = 1.0f;
 }
 
 /*

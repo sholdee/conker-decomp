@@ -70,8 +70,13 @@ Gfx gHudSpriteDl[] = {
 HudModel *gHudCashModel = NULL;
 HudModel *D_8009005C = NULL;
 HudSprite gHudSprite = { (void *)ASSET_07BC, 0x100, 32, 32, G_IM_FMT_RGBA, G_IM_SIZ_32b };
-/* texture_getAddress returns this instead of a texture address when it fails. */
+/* texture_getAddress returns this instead of a texture address when it fails. Debug's HUD tests for NULL,
+ * although debug's texture_getAddress also returns 0x80000000, so that test never catches a failure. */
+#if VERSION >= VERSION_US
 #define TEXTURE_NOT_LOADED ((s32)0x80000000)
+#else
+#define TEXTURE_NOT_LOADED 0
+#endif
 
 /* Draws the HUD overlay: shared HUD, the per-mode overlay, and a blinking warning message. */
 Gfx *hud_drawMain(Gfx *gfx) {
@@ -86,8 +91,10 @@ Gfx *hud_drawMain(Gfx *gfx) {
 
 #if VERSION == VERSION_EU
     if (D_80000300 == 0) { /* osTvType: EU shows the message on PAL (0), US on NTSC and MPAL */
-#else
+#elif VERSION >= VERSION_US
     if (D_80000300 != 0) {
+#else
+    { /* debug shows it on every TV type */
 #endif
         if (gIsMultiplayer != 0 && gHumanCount >= 2) {
             if ((gConnectedPads & 0xF) == 0) {
@@ -848,7 +855,7 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
     s32 start;
     static s8 gPauseHudDelay = 0;
 
-    show = (gTaskDoneBits[0x19] & 4) || (gCurrentSaveSlot < 0);
+    show = TASK_IS_DONE(TASK_CA) || (gCurrentSaveSlot < 0);
     if (gIsMultiplayer && !gPaused && !gPauseRequested) {
         if (!save_isFreeForAll() || gMenuState->selection == 1) {
             gfx = hud_drawTeamScores(gfx, 0, 0xFF);
@@ -1697,7 +1704,9 @@ Gfx *hud_drawSprite(Gfx *gfx, HudSprite *sprite, s32 x, s32 y, s32 columns, s32 
         }
         x += width;
     }
+#if VERSION >= VERSION_US
     gDPPipeSync(gfx++);
+#endif
     return gfx;
 }
 
@@ -1721,7 +1730,12 @@ HudModel *hud_loadModel(s32 loadArg0, s32 loadArg1, s32 animArg0, f32 animArg1) 
         return NULL;
     }
     model->blinkTimer = 1;
+    // debug's anim_createInstance returned nonzero on success
+#if VERSION >= VERSION_US
     if (anim_createInstance(loadArg0, loadArg1, &model->srcDisplayLists, &model->displayListCount, &model->segment1Base, &model->unk20, &model->anim) != 0) {
+#else
+    if (anim_createInstance(loadArg0, loadArg1, &model->srcDisplayLists, &model->displayListCount, &model->segment1Base, &model->unk20, &model->anim) == 0) {
+#endif
         heap_free(model);
         return NULL;
     }
@@ -1781,7 +1795,10 @@ HudModel *hud_loadModel(s32 loadArg0, s32 loadArg1, s32 animArg0, f32 animArg1) 
 void hud_freeModel(HudModel *model) {
     s32 i;
 
-    if (model != NULL) {
+#if VERSION >= VERSION_US
+    if (model != NULL)
+#endif
+    {
         anim_freeInstance(model->anim);
         heap_setTag(model, 4);
         for (i = 0; i < model->displayListCount; i++) {
@@ -2177,7 +2194,10 @@ Gfx *hud_drawImagePanel(Gfx *gfx, s32 index) {
     gDPPipeSync(gfx++);
     gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, gMenuBrightness);
     image = texture_getAddress((s32)AssetSym_07FB, 0, 3, 0);
-    if (image != TEXTURE_NOT_LOADED) {
+#if VERSION >= VERSION_US
+    if (image != TEXTURE_NOT_LOADED)
+#endif
+    {
         gDPSetTextureImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, image);
         gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_MIRROR, 5, 0, G_TX_CLAMP, 6, 0);
         gDPLoadSync(gfx++);
@@ -2192,7 +2212,10 @@ Gfx *hud_drawImagePanel(Gfx *gfx, s32 index) {
 
     gDPPipeSync(gfx++);
     image = texture_getAddress((s32)AssetSym_0887, 0, 3, 0);
-    if (image != TEXTURE_NOT_LOADED) {
+#if VERSION >= VERSION_US
+    if (image != TEXTURE_NOT_LOADED)
+#endif
+    {
         gDPSetTextureImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 1, image);
         gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 0, 0, G_TX_LOADTILE, 0, G_TX_CLAMP, 5, 0, G_TX_CLAMP, 5, 0);
         gDPLoadSync(gfx++);
@@ -2201,7 +2224,11 @@ Gfx *hud_drawImagePanel(Gfx *gfx, s32 index) {
         gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 8, 0, G_TX_RENDERTILE, 0, G_TX_CLAMP, 5, 0, G_TX_CLAMP, 5, 0);
         gDPSetTileSize(gfx++, G_TX_RENDERTILE, 0, 0, 0x7C, 0x7C);
         gfx = hud_texRectScaled(gfx, 0x250, 0xBC, 0x290, 0xFC, 0, 0, 0, 0x400, 0x400);
+#if VERSION >= VERSION_US
         gfx = hud_texRectScaled(gfx, 0x180, 0xBC, 0x1D0, 0xFC, 0, 0x200, 0x200, 0x400, 0x400);
+#else
+        gfx = hud_texRectScaled(gfx, 0x190, 0xBC, 0x1D0, 0xFC, 0, 0x200, 0x200, 0x400, 0x400);
+#endif
     }
 
     if (gHudImagePanelImage != index + 1) {

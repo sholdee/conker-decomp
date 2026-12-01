@@ -50,9 +50,15 @@ u8 gRumbleStopRequest;
 #include "conker/cont.h"
 #include "conker/game.h"
 #include "conker/player.h"
+#include "version.h"
 
 
 void game_requestLevelChange(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
+#if VERSION == VERSION_DEBUG
+    if (D_debug_800A09F0[11] != 0) {
+        return;
+    }
+#endif
     cont_stopAllRumble();
     gCarriedUnderwaterTime = 0;
     switch (arg0) {
