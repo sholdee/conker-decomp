@@ -234,7 +234,6 @@ game/Actor/ActorActions/actoractions:.data
 game/Actor/ActorMotion/actormotion:.data
 game/Actor/Movement/movement:.data
 game/Actor/ObjectSize/objectsize:.data
-game/Aim/AimUpdate/aimupdate:.data
 game/Anim/BoneMatrices/bonematrices:.data
 game/Anim/IdleAnim/idleanim:.data
 game/Attach/Attachment/attachment:.data
