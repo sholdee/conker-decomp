@@ -11,6 +11,7 @@
 #include "conker/particle.h"
 #include "conker/sound.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* The data of the beam's startFx, at BeamStartFx.wobble (0xA8 in the sprite). */
 typedef struct {
@@ -471,7 +472,9 @@ s8 particle_updateRayBeam(RayBeam *beam) {
     u8 hit;
     CollisionTri hitInfo;
     Vec3f dir;
+#if VERSION >= VERSION_US
     u8 endIsHit; // matching: always tested as endIsHit != 0; a bare test changes the frame size
+#endif
     f32 (*boneMtx)[4];
     Vec3f target;
     s32 unkOut;
@@ -486,7 +489,9 @@ s8 particle_updateRayBeam(RayBeam *beam) {
     if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->ownerId) {
         result = 0;
     } else {
+#if VERSION >= VERSION_US
         endIsHit = 1;
+#endif
         bones = owner->ob_matrix_ptr;
         if (bones != NULL && (gCutsceneStates[0] != 1 || (owner->cullMask & 0xF) != 0xF)) {
             boneMtx = bones[data->bone];
@@ -502,7 +507,9 @@ s8 particle_updateRayBeam(RayBeam *beam) {
                     dir.y = beam->head.def.rot.y - beam->head.def.pos.y;
                     dir.z = beam->head.def.rot.z - beam->head.def.pos.z;
                 } else {
+#if VERSION >= VERSION_US
                     endIsHit = 0;
+#endif
                     hitType = 2;
                     data->length = 2000.0f;
                     dir.x = owner->mv->rayHit.dir.x * 2000.0f;
@@ -549,15 +556,27 @@ s8 particle_updateRayBeam(RayBeam *beam) {
             if (data->hitFx != NULL) {
                 hitFx = data->hitFx;
                 hitFxData = &hitFx->data;
+#if VERSION >= VERSION_US
                 if (hitType == 1 && endIsHit != 0) {
+#else
+                if (hitType == 1) {
+#endif
+#if VERSION >= VERSION_US
                     if (data->length > 40.0f) {
+#else
+                    if (data->length != 0.0f) {
+#endif
                         f32 invLength = 1.0f / data->length;
 
                         hitFx->head.def.pos.x = beam->head.def.rot.x - dir.x * invLength * 20.0f;
                         hitFx->head.def.pos.y = beam->head.def.rot.y - dir.y * invLength * 20.0f;
                         hitFx->head.def.pos.z = beam->head.def.rot.z - dir.z * invLength * 20.0f;
                     } else {
+#if VERSION >= VERSION_US
                         hitFx->head.def.pos = beam->head.def.rot;
+#else
+                        hitFx->head.def.pos = beam->head.def.pos;
+#endif
                     }
                     hitFxData->hit = hitInfo;
                     hitFxData->flags |= 1;
@@ -568,7 +587,11 @@ s8 particle_updateRayBeam(RayBeam *beam) {
             if (data->endFx != NULL) {
                 endFx = data->endFx;
                 endFxLink = &endFx->link;
+#if VERSION >= VERSION_US
                 if ((hitType == 2 || hitType == 3) && endIsHit != 0) {
+#else
+                if (hitType == 2 || hitType == 3) {
+#endif
                     endFx->head.desc.pos = beam->head.def.rot;
                     endFxLink->flags |= 1;
                 } else {
@@ -577,15 +600,21 @@ s8 particle_updateRayBeam(RayBeam *beam) {
             }
             if (data->endPoint != NULL) {
                 endPoint = data->endPoint;
+#if VERSION >= VERSION_US
                 do {} while (0); // matching: adds the uopt temp that puts the t0 spill at 0x5C
+#endif
                 endPoint->light->x = beam->head.def.rot.x;
                 endPoint->light->y = beam->head.def.rot.y;
                 endPoint->light->z = beam->head.def.rot.z;
+#if VERSION >= VERSION_US
                 if (endIsHit != 0) {
                     endPoint->light->disabled = 0;
                 } else {
                     endPoint->light->disabled = 1;
                 }
+#else
+                endPoint->light->disabled = 0;
+#endif
             }
             if (data->startFx != NULL) {
                 startFx = data->startFx;

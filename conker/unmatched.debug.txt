@@ -607,7 +607,6 @@ game/Particle/QuadParticle/quadparticle:particle_newQuadParticle
 game/Particle/QuadParticle/quadparticle:particle_newQuadSprite
 game/Particle/RayBeam/raybeam:particle_spawnRayBeam
 game/Particle/RayBeam/raybeam:particle_stopObjEffect
-game/Particle/RayBeam/raybeam:particle_updateRayBeam
 game/Particle/RegionEmitter/regionemitter:effect_findZoneEffect
 game/Particle/RegionEmitter/regionemitter:particle_buildYawedVerticalQuad
 game/Particle/RegionEmitter/regionemitter:particle_fireRegionEmitter
