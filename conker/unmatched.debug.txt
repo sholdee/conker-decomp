@@ -116,7 +116,6 @@ game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/StatCounter/statcounter:effect_showStatCounter
 game/Effects/StatCounter/statcounter:effect_updateStatCounter
 game/Effects/StatCounter/statcounter:func_151BEEE0
-game/Effects/TintedObject/tintedobject:effect_updateRideableActor
 game/Effects/Trail/CharacterTrail/charactertrail:trail_characterTrailSoundCallback
 game/Effects/Trail/CharacterTrail/charactertrail:trail_drawCharacterTrail
 game/Effects/Trail/CharacterTrail/charactertrail:trail_spawnCharacterTrail
@@ -296,7 +295,6 @@ game/Effects/RotatingZone/rotatingzone:.data
 game/Effects/Sight/SightBeam/sightbeam:.data
 game/Effects/Sight/effects_sight:.data
 game/Effects/StatCounter/statcounter:.data
-game/Effects/TintedObject/tintedobject:.data
 game/Effects/Trail/AnchoredTrail/anchoredtrail:.data
 game/Effects/Trail/CharacterTrail/charactertrail:.data
 game/Effects/Trail/LevelStream/levelstream:.data
