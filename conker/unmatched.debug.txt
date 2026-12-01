@@ -59,7 +59,6 @@ game/Effects/ImpactSplash/impactsplash
 game/Effects/LevelHook12/levelhook12
 game/Effects/TriggerSwap/triggerswap
 game/Flare/FlareReset/flarereset
-game/Game/LevelChange/levelchange
 game/Game/LevelInit/levelinit
 game/Game/UpdateStub/updatestub
 game/Level/GroundParticles/groundparticles
@@ -1028,6 +1027,7 @@ game/Face/Expression/expression:.data
 game/Face/ScriptedExpression/scriptedexpression:.data
 game/Flare/Glow/glow:.data
 game/Flare/LensFlare/lensflare:.data
+game/Game/LevelChange/levelchange:.data
 game/Game/LevelStart/levelstart:.data
 game/Game/MainLoop/mainloop:.data
 game/Gfx/CullDl/culldl:.data

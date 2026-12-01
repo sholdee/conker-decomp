@@ -187,4 +187,10 @@ void func_1501C860(void);
 /* game/Game/UpdateStub/updatestub.c */
 void func_1501C870(void);
 
+#if VERSION == VERSION_DEBUG
+/* Debug only: a state record of the debug code (debug_15041140 fills it), layout unknown. The game code tests
+ * byte 0 (the front end, script_taskCommand) and byte 11 (game_requestLevelChange) as flags. */
+extern u8 D_debug_800A09F0[];
+#endif
+
 #endif
