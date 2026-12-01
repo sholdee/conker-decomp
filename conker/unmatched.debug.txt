@@ -182,8 +182,6 @@ game/Aim/AimUpdate/aimupdate:aim_turnBone
 game/Aim/AimUpdate/aimupdate:aim_updateLock
 game/Aim/AimUpdate/aimupdate:aim_updatePoints
 game/Aim/AimUpdate/aimupdate:func_15036CE8
-game/Anim/AnimInstance/animinstance:anim_createInstance
-game/Anim/AnimInstance/animinstance:anim_updateInstance
 game/Anim/IdleAnim/idleanim:anim_advanceIdlePhase
 game/Anim/IdleAnim/idleanim:anim_isIdleWatched
 game/Anim/IdleAnim/idleanim:anim_pickIdleSequence
@@ -857,7 +855,6 @@ game/Actor/MovementHit/movementhit:.data
 game/Actor/ObjectSize/objectsize:.data
 game/Actor/ObjectUpdate/objectupdate:.data
 game/Aim/AimUpdate/aimupdate:.data
-game/Anim/AnimInstance/animinstance:.data
 game/Anim/BoneMatrices/bonematrices:.data
 game/Anim/IdleAnim/idleanim:.data
 game/Anim/VertexMorph/vertexmorph:.data
