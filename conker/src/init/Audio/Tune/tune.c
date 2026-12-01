@@ -571,14 +571,18 @@ u32 music_updateSeq34(u32 state, u8 channel, f32 x, f32 y, f32 z) {
     s32 oldMode;
     s32 countdown;
     u32 oldMix;
+#if VERSION >= VERSION_US
     s32 started;
+#endif
     u32 volume;
     u32 pan;
     s32 mode;
     s32 volumeChanged;
     s32 panChanged;
 
+#if VERSION >= VERSION_US
     started = 0;
+#endif
     oldMode = state & 3;
     oldMix = state >> 8;
     if (!(state & 0x80)) {
@@ -587,11 +591,17 @@ u32 music_updateSeq34(u32 state, u8 channel, f32 x, f32 y, f32 z) {
             music_setFade(34, 20, 1);
         }
         state = 0x80;
+#if VERSION >= VERSION_US
         started = 1;
+#endif
     }
 
     if (level != LEVEL_FRONTEND) {
+#if VERSION >= VERSION_US
         audio_stopSeq(channel);
+#else
+        music_stopTune(34, 0);
+#endif
         return state;
     }
 
@@ -668,7 +678,11 @@ u32 music_updateSeq34(u32 state, u8 channel, f32 x, f32 y, f32 z) {
             state = 0xF8;
             audio_requestMixSelector(4);
             func_1000E704(34, 1, 0xFFFF);
+#if VERSION >= VERSION_US
             music_fadeChannelVolume(34, 0, 0xFE0, started);
+#else
+            music_fadeChannelVolume(34, 0, 0xFE0, 0);
+#endif
             break;
         }
     }
