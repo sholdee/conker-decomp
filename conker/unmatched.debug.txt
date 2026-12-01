@@ -380,6 +380,7 @@ game/Cutscene/SeqEvents/seqevents:.data
 game/Cutscene/Sequence/sequence:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Debug/TaskMenu/taskmenu:.data
+game/Effects/ActorAttachments/actorattachments:.data
 game/Effects/ActorEffects/actoreffects:.data
 game/Effects/ActorEmitterTick/actoremittertick:.data
 game/Effects/ActorTasks/actortasks:.data
@@ -450,6 +451,7 @@ game/Math/MathUtil/mathutil:.data
 game/Math/MtxRotScaleF/mtxrotscalef:.data
 game/Math/RotateAroundY/rotatearoundy:.data
 game/Math/SinCos/sincos:.data
+game/Model/Reflection/reflection:.data
 game/Model/VertexColour/vertexcolour:.data
 game/Mp/MpGame/mpgame:.data
 game/Mp/Race/race:.data
