@@ -645,6 +645,21 @@ ModelAttachment *attach_add(Actor *owner, s32 model, s32 bone, s32 flags, s32 un
 }
 
 /* Gives the attachment a fixed offset from its bone, and a matrix buffer to draw it with. */
+#if VERSION < VERSION_US
+/* debug: allocate_memory mode 0, and no test of the allocation */
+void attach_setOffset(ModelAttachment *att, f32 x, f32 y, f32 z, f32 rotX, f32 rotY, f32 rotZ) {
+    att->offset = allocate_memory(sizeof(AttachmentOffset), 1, 0, 0);
+    att->offset->x = x;
+    att->offset->y = y;
+    att->offset->z = z;
+    att->offset->rotX = rotX;
+    att->offset->rotY = rotY;
+    att->offset->rotZ = rotZ;
+    if (att->mtx == NULL) {
+        att->mtx = allocate_memory(2 * sizeof(Mtx), 1, 2, 0);
+    }
+}
+#else
 void attach_setOffset(ModelAttachment *att, f32 x, f32 y, f32 z, f32 rotX, f32 rotY, f32 rotZ) {
     att->offset = allocate_memory(sizeof(AttachmentOffset), 1, 0, 2);
     if (att->offset != NULL) {
@@ -659,6 +674,7 @@ void attach_setOffset(ModelAttachment *att, f32 x, f32 y, f32 z, f32 rotX, f32 r
         }
     }
 }
+#endif
 
 /* Draws the attachments of every object visible in viewport `view`. `pass` 0 draws the opaque
  * ones, 1 the translucent ones, 2 those of objects whose unk5 is 7. */

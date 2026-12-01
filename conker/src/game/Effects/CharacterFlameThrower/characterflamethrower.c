@@ -1854,7 +1854,11 @@ void flamethrower_stopJet(CharacterFlamethrowerActor *actor) {
     CharacterFlamethrowerJet *jet;
 
     jet = actor->head.userData;
+#if VERSION < VERSION_US
+    actor->head.kinds &= ~0xFF00;
+#else
     actor->head.updateKind2 = 0;
+#endif
     actor->head.tmpl.flags &= ~2;
     jet->flags |= 1;
     jet->flags |= 4;
@@ -2589,7 +2593,11 @@ s32 flamethrower_shapeFlame(CharacterFlamethrowerActor *actor) {
             p->texT = math_wrapFloat(flame->texOffset + sum * flame->seed.texScale, 16383.0f, -16384.0f);
         } while (i != actor->head.start);
     }
+#if VERSION < VERSION_US
+    if (actor->head.count >= 3 && maxLen <= flame->length) {
+#else
     if (actor->head.count >= 3 && (!(flame->flags & 0x20) || !(flame->flags & 0x10)) && maxLen <= flame->length) {
+#endif
         flame->lineAccum += (flame->line.rate + math_randomFloat() * flame->line.rateRange) * points[actor->head.start].size * gFrameDelta;
         if (flame->lineAccum > 1.0f) {
             s32 head;

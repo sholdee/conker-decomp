@@ -368,7 +368,11 @@ extern const struct CeilingProbe gWatcherCeilingProbe;
 /* game/Effects/ParticleCallbacks/particlecallbacks.c */
 typedef struct LightAlphaParticle LightAlphaParticle;
 s32 effect_setAlphaFromLightRadius(LightAlphaParticle *particle);
+#if VERSION < VERSION_US
+s32 effect_setParticleIdentityMtx(void *mtx, s32 particle, s16 view);
+#else
 s32 effect_setParticleIdentityMtx(void *mtx, s32 particle);
+#endif
 
 /* game/Effects/BounceRecords/bouncerecords.c */
 void effect_updateBounceRecords(void);
@@ -587,8 +591,14 @@ void effect_updatePropEmitter(PropEmitterEffect *effect);
 /* game/Effects/HomingEffect/homingeffect.c */
 typedef struct Obj4010 Obj4010;
 typedef struct HomingEffect HomingEffect;
+#if VERSION >= VERSION_US
 HomingEffect *effect_newHomingEffect(s32 x, s32 y, s32 z, s32 targetX, s32 targetY, s32 targetZ, s32 arg6, f32 speed,
                             Actor *targetObj, f32 originX, f32 originY, f32 originZ, f32 *follow, s16 lifetime);
+#else
+/* debug: no follow and lifetime */
+HomingEffect *effect_newHomingEffect(s32 x, s32 y, s32 z, s32 targetX, s32 targetY, s32 targetZ, s32 arg6, f32 speed,
+                            Actor *targetObj, f32 originX, f32 originY, f32 originZ);
+#endif
 s32 effect_startHomingToPoint(s32 x, s32 y, s32 z, s32 targetX, s32 targetY, s32 targetZ, s32 arg6, s32 frames);
 s32 effect_startHomingOnActor(s32 x, s32 y, s32 z, Actor *targetObj, s32 arg4, f32 speed);
 void effect_startFollowingHoming(f32 *origin, s32 *to, f32 *follow, s16 lifetime);

@@ -333,9 +333,13 @@ void effect_bleedAndCollapseBones1To15(Actor *obj) {
     s32 kind;
 
     kind = blood_getProfile(obj);
+#if VERSION >= VERSION_US
     if (kind != 0x63) {
         blood_startBleeding(obj, kind, 0);
     }
+#else
+    blood_startBleeding(obj, kind, 0);
+#endif
     blood_spawnHitEffects(obj, 1, 1, 1, 1, 1, 0xFF, 1);
     effect_collapseBones1To15(obj);
 }
@@ -580,8 +584,13 @@ void effect_hitReactActorImpact(Actor *self, Actor *other, u8 *result) {
 }
 
 void effect_hitReactJointImpact(Actor *self, Actor *other, u8 *result) {
+#if VERSION >= VERSION_US
     effect_spawnJointImpact(self, other);
     effect_startJointEmitterTask(self, other, 1000, 0xFF, 0);
+#else
+    effect_spawnJointImpact(self);
+    effect_startJointEmitterTask(self, 1000, 0xFF, 0);
+#endif
 }
 
 /* Hit reaction (gHitReactionProcs[34]): kills the victim `other` when it is a player with no energy left (the gore
