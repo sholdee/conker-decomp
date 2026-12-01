@@ -64,7 +64,7 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
     if (state == NULL) {
         return;
     }
-    state = ((CharacterTrail *)state)->state;
+    state = ((CharacterTrail *)state)->head.userData;
     memcpy(state, &init, sizeof(CharacterTrailState));
     if (gPlayerCount < 5) {
         sound_addDynamicSound(0x5B3, state->owner->xpos, state->owner->ypos, state->owner->zpos, 1000, 1000, 200, (SoundRecordCallback)trail_characterTrailSoundCallback, state, 0x5B3, 12, 0);
@@ -214,8 +214,8 @@ s32 trail_updateCharacterTrail(CharacterTrail *actor) {
     u8 prevMode;
     s32 player;
 
-    state = actor->state;
-    points = actor->points;
+    state = actor->head.userData;
+    points = actor->head.items;
     owner = state->owner;
     attachment = state->attachment;
     if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != state->ownerId) {
@@ -367,8 +367,8 @@ s32 trail_trimCharacterTrail(CharacterTrail *actor) {
     f32 rem;
     s32 j;
 
-    state = actor->state;
-    points = actor->points;
+    state = actor->head.userData;
+    points = actor->head.items;
     if (gCutsceneStates[0] != 1) {
         if (sprite_findActorMotion(state->owner, &vel) != 0) {
             speed = math_vec3Length(vel);
@@ -501,15 +501,15 @@ Gfx *trail_drawCharacterTrail(CharacterTrail *actor, Gfx *gfx, s16 view) {
     if (actor->head.count < 2) {
         return gfx;
     }
-    state = actor->state;
-    points = actor->points;
+    state = actor->head.userData;
+    points = actor->head.items;
     owner = state->owner;
     if (owner->ob_matrix_ptr == NULL || (owner->cullMask & 0xF) == 0xF) {
         return gfx;
     }
-    particle_getViewBuffer(actor->vtxBufs, view, (actor->head.tmpl.itemCount * 3 * sizeof(Vtx)) + (5 * 3 * sizeof(Vtx)), &vtx, &fresh);
+    particle_getViewBuffer(actor->head.buffers, view, (actor->head.tmpl.itemCount * 3 * sizeof(Vtx)) + (5 * 3 * sizeof(Vtx)), &vtx, &fresh);
     if (fresh != 0) {
-        tv = (TrailVtx *)actor->vtxBufs[view];
+        tv = (TrailVtx *)actor->head.buffers[view];
         for (i = 0; i < actor->head.tmpl.itemCount * 2 + 10; i++) {
             tv->v[0].v.tc[0] = 5;
             tv->v[0].v.tc[1] = 0;
@@ -653,7 +653,7 @@ Gfx *trail_drawCharacterTrail(CharacterTrail *actor, Gfx *gfx, s16 view) {
 
 /* Message handler: destroys the trail when its owner goes away and follows the owner through a swap. */
 void trail_onCharacterTrailMessage(CharacterTrail *actor, ActorMsg *msg, u8 id) {
-    CharacterTrailState *state = actor->state;
+    CharacterTrailState *state = actor->head.userData;
     Actor *obj;
 
     if (id == 0 || id == 0x2E || id == 3) {
@@ -723,7 +723,7 @@ void trail_freeCharacterTrail(CharacterTrail *actor) {
 void trail_stopCharacterTrailFx(CharacterTrail *actor) {
     CharacterTrailState *state;
 
-    state = actor->state;
+    state = actor->head.userData;
     if (gPlayerCount < 5) {
         sound_stopByCallback((SoundRecordCallback)trail_characterTrailSoundCallback, state, 0x5B3);
     }

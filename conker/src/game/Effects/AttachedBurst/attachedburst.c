@@ -222,7 +222,7 @@ void effect_growBillboard(BillboardParticle *p) {
 /* Motion trail update (gMotionTrailUpdateProcs[2]): sets the alpha to 8 per unit of the trail's life, capped at 255.
  * Always returns 1. */
 s32 effect_fadeAttachedBurstTrailByLife(MotionTrail *trail) {
-    TrailParams *params = trail->params;
+    TrailParams *params = trail->head.userData;
     s32 value = trail->head.tmpl.life * 8;
 
     if (value > 255) {

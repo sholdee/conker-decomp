@@ -390,7 +390,7 @@ s32 pipeexplode_fadeByLife(PipeExplodeActor *actor) {
     PipeExplodeState *state;
     s32 alpha;
 
-    state = actor->state;
+    state = actor->head.userData;
     alpha = actor->head.tmpl.life << 4;
     if (alpha >= 0x100) {
         alpha = 0xFF;
@@ -440,8 +440,8 @@ s32 pipeexplode_spawnLandParticle(PipeExplodeActor *actor, f32 x, f32 y, f32 z, 
         s32 rand2;
         s32 rand1;
         s32 rand0;
-        state = actor->state;
-        particle.points = actor->points; // matching: kept in the request, a separate local mismatches
+        state = actor->head.userData;
+        particle.points = actor->head.items; // matching: kept in the request, a separate local mismatches
         kinds = gPipeLandParticleKinds;
         state->state = 4;
         size = math_randomFloat() * 50.0f + 50.0f;

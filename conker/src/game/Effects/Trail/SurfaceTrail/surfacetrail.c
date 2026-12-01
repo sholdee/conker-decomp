@@ -73,7 +73,7 @@ s32 trail_getSurfaceAttachPoint(config, side, out)
 
 /* Clears the owner's reference to this trail, then hands it to effect_defaultDestroyEffectObj. */
 void trail_destroySurfaceTrail(SurfaceTrail *trail) {
-    SurfaceTrailConfig *config = trail->config;
+    SurfaceTrailConfig *config = trail->head.userData;
     TrailSide *sides;
 
     if (config->owner != NULL) {
@@ -90,7 +90,7 @@ void trail_destroySurfaceTrail(SurfaceTrail *trail) {
 
 /* Clears the owner's reference to this trail, then hands it to effect_defaultFreeEffectObj. */
 void trail_freeSurfaceTrail(SurfaceTrail *trail) {
-    SurfaceTrailConfig *config = trail->config;
+    SurfaceTrailConfig *config = trail->head.userData;
     TrailSide *sides;
 
     if (config->owner != NULL) {
@@ -157,7 +157,7 @@ SurfaceTrail *trail_createSurfaceTrail(owner, side)
     config.color[2] = gKindColors[colorIndex].b;
     trail = effect_newEffectObj(&header, sizeof(SurfaceTrailConfig), sizeof(SurfaceTrailPoint), 5, 5, 5, 0, 0, &owner->watcher.hit, 0xFF, 1);
     if (trail != NULL) {
-        memcpy(trail->config, &config, sizeof(SurfaceTrailConfig));
+        memcpy(trail->head.userData, &config, sizeof(SurfaceTrailConfig));
     }
     return trail;
 }
@@ -196,7 +196,7 @@ void trail_releaseSurfaceTrails(owner)
 
 /* Detaches the trail from its owner; the points already laid stay and fade out. */
 void trail_detachSurfaceTrail(SurfaceTrail *trail) {
-    SurfaceTrailConfig *config = trail->config;
+    SurfaceTrailConfig *config = trail->head.userData;
     TrailSide *sides;
 
     if (config->owner != NULL) {
@@ -223,8 +223,8 @@ s32 trail_ageSurfaceTrail(SurfaceTrail *trail) {
     SurfaceTrailConfig *config;
     s32 index, expired;
 
-    config = trail->config;
-    points = trail->points;
+    config = trail->head.userData;
+    points = trail->head.items;
     if (trail->head.count < 2 && (config->flags & 1)) {
         return 0;
     }
@@ -257,8 +257,8 @@ s32 trail_ageSurfaceTrail(SurfaceTrail *trail) {
             probe.z = point->z;
             if (20000.0f < fabsf(probe.x) || 20000.0f < fabsf(probe.z)) {
                 expired = 1;
-            } else if (collision_probeFloorSurfBCached(&probe, 0, point->y - 30.0f, &trail->collision) != 0) {
-                point->y = trail->collision.height;
+            } else if (collision_probeFloorSurfBCached(&probe, 0, point->y - 30.0f, &trail->head.collision) != 0) {
+                point->y = trail->head.collision.height;
             } else {
                 expired = 1;
             }
@@ -323,8 +323,8 @@ s32 trail_followSurfaceTrail(SurfaceTrail *trail) {
     f32 stepY;
     f32 stepZ;
 
-    config = trail->config;
-    points = trail->points;
+    config = trail->head.userData;
+    points = trail->head.items;
     actor = config->owner->watcher.character;
     if (actor->type == ACTOR_TYPE_NONE) {
         return 0;
@@ -434,8 +434,8 @@ s32 trail_followSurfaceTrail(SurfaceTrail *trail) {
                 probe.z = point->z;
                 if (fabsf(probe.x) > 20000.0f || fabsf(probe.z) > 20000.0f) {
                     ok = 0;
-                } else if (collision_probeFloorSurfBCached(&probe, 0, probe.y - 200.0f, &trail->collision) != 0) {
-                    point->y = trail->collision.height;
+                } else if (collision_probeFloorSurfBCached(&probe, 0, probe.y - 200.0f, &trail->head.collision) != 0) {
+                    point->y = trail->head.collision.height;
                 } else {
                     ok = 0;
                 }
@@ -503,10 +503,10 @@ Gfx *trail_drawSurfaceTrail(SurfaceTrail *trail, Gfx *gfx, s16 view) {
     s32 k;
 
     if (trail->head.count >= 2) {
-        particle_getViewBuffer(trail->vtxBuf, view, (trail->head.tmpl.itemCount * 3 + 18) * sizeof(Vtx), &vtx, NULL);
+        particle_getViewBuffer(trail->head.buffers, view, (trail->head.tmpl.itemCount * 3 + 18) * sizeof(Vtx), &vtx, NULL);
         if (vtx != NULL) {
-            config = trail->config;
-            points = trail->points;
+            config = trail->head.userData;
+            points = trail->head.items;
             update = 1;
             if (config->flags & 2) {
                 /* fade in from the tail */
@@ -762,7 +762,7 @@ void trail_unlinkSurfaceSpawner(TrailSpawner *spawner) {
 /* Event handler for a trail: event 10 about its owner's actor detaches the trail (EU: event 0 too). */
 void trail_onSurfaceTrailEvent(SurfaceTrail *trail, ActorRef *event, u8 type) {
     SurfaceTrailOwner *owner;
-    SurfaceTrailConfig *config = trail->config;
+    SurfaceTrailConfig *config = trail->head.userData;
     Actor *actor;
 
     if (type == 10) {

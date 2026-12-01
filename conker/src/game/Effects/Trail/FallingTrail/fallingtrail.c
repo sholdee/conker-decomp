@@ -19,7 +19,7 @@ FallingTrail *trail_spawnFallingTrail(EffectTemplate *header, s32 extraSize, Tra
     if (trail == NULL) {
         return NULL;
     }
-    memcpy(trail->data, data, sizeof(TrailBurstParams));
+    memcpy(trail->head.userData, data, sizeof(TrailBurstParams));
     return trail;
 }
 
@@ -37,9 +37,9 @@ s32 trail_moveFallingTrail(FallingTrail *trail) {
     s32 i;
     TrailHandler unused; // matching: unused local; without it IDO allocates registers differently
 
-    data = trail->data;
+    data = trail->head.userData;
     failed = FALSE;
-    points = trail->points;
+    points = trail->head.items;
     if (trail->head.count) {
         oldest = points[trail->head.start].pos;
         i = trail->head.start;
@@ -76,7 +76,7 @@ s32 trail_fadeFallingTrail(FallingTrail *trail) {
     u8 failed;
     u32 frames;
 
-    data = trail->data;
+    data = trail->head.userData;
     failed = FALSE;
     if (data->shapeFn != -1) {
         failed = gFallingTrailShapeProcs[data->shapeFn](trail, data) == 0;
@@ -139,12 +139,12 @@ Gfx *trail_drawFallingTrail(FallingTrail *trail, Gfx *gfx, s16 view) {
     f32 scale;
 
     if (trail->head.count >= 2) {
-        particle_getViewBuffer(trail->vtxBuf, view, (trail->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
+        particle_getViewBuffer(trail->head.buffers, view, (trail->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
         if (vtx != NULL) {
-            data = trail->data;
+            data = trail->head.userData;
             update = 1;
             camPos = &camera_global_Cameras[view].eye.x;
-            points = trail->points;
+            points = trail->head.items;
             math_pickPrimColour(&primR, &primG, &primB, &primA, data->color2.red, data->color2.green, data->color2.blue, data->color2.alpha,
                           data->color.red, data->color.green, data->color.blue, data->color.alpha, data->colorLevel, data->primMode);
             math_pickEnvColour(&envR, &envG, &envB, &envA, data->color2.red, data->color2.green, data->color2.blue, data->color2.alpha,
@@ -281,7 +281,7 @@ s32 trail_growFallingTrail(FallingTrail *trail, TrailBurstParams *data) {
     if (trail->head.count < trail->head.tmpl.itemCount - 1) {
         FallingTrailPoint *points;
 
-        points = trail->points;
+        points = trail->head.items;
         trail->head.count++;
         points[trail->head.end].pos = trail->head.tmpl.pos;
         points[trail->head.end].velY = data->vel.y;

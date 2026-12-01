@@ -23,7 +23,7 @@ void *trail_createMotionTrail(EffectTemplate *spawn, TrailMotion *motion, s32 ex
     if (trail == NULL) {
         return NULL;
     }
-    params = trail->params;
+    params = trail->head.userData;
     memcpy(&params->motion, motion, sizeof(TrailMotion));
     params->state = state;
     params->updateFn = updateFn;
@@ -73,7 +73,7 @@ s8 trail_updateMotionTrail(MotionTrail *trail) {
     s32 fade;
     s32 ret;
 
-    params = trail->params;
+    params = trail->head.userData;
     done = 0;
     /* The two update handlers are called without arguments. */
     if (params->state != 0) {
@@ -101,7 +101,7 @@ s8 trail_updateMotionTrail(MotionTrail *trail) {
             done = gMotionTrailFinishProcs[params->finishFn](trail); // matching: dead store of the result
         }
     }
-    points = trail->points;
+    points = trail->head.items;
     if (trail->head.count > 0) {
         trail->head.modelPos = points[trail->head.start].pos;
     } else {
@@ -143,9 +143,9 @@ Gfx *trail_drawMotionTrail(MotionTrail *trail, Gfx *gfx, s16 view) {
     s16 primA;
     s32 tex;
 
-    params = trail->params;
+    params = trail->head.userData;
     if (trail->head.count >= 2) {
-        particle_getViewBuffer(trail->buffers, view, (trail->head.tmpl.itemCount - 1) * 2 * sizeof(Vtx), &vtx, 0);
+        particle_getViewBuffer(trail->head.buffers, view, (trail->head.tmpl.itemCount - 1) * 2 * sizeof(Vtx), &vtx, 0);
         if (vtx == NULL) {
             return gfx;
         }
@@ -155,7 +155,7 @@ Gfx *trail_drawMotionTrail(MotionTrail *trail, Gfx *gfx, s16 view) {
             }
             update = 1;
             cam = math_getCameraPos(view);
-            points = trail->points;
+            points = trail->head.items;
             tex = math_getTextureFrameId(0, params->motion.texture, 0, 2);
             if (tex != gCachedTextureId) {
                 gTrailTexture.addr = gTrailTexIds[params->motion.texture];
@@ -294,8 +294,8 @@ s32 trail_moveAndAppendPoint(MotionTrail *trail) {
     s32 count;
     s32 phaseIndex;
 
-    points = trail->points;
-    params = trail->params;
+    points = trail->head.items;
+    params = trail->head.userData;
     index = trail->head.start;
     while (index != trail->head.end) {
         points[index].velocityY -= params->motion.gravity * gFrameDelta;
@@ -348,8 +348,8 @@ s32 trail_movePoints(MotionTrail *trail) {
     MotionTrailPoint *points;
     TrailParams *params;
 
-    points = trail->points;
-    params = trail->params;
+    points = trail->head.items;
+    params = trail->head.userData;
     idx = trail->head.end;
     do {
         idx--;
@@ -373,8 +373,8 @@ s32 trail_movePointsGroundTest(MotionTrail *trail) {
     Vec3f position;
     u8 callback;
 
-    params = trail->params;
-    points = trail->points;
+    params = trail->head.userData;
+    points = trail->head.items;
     index = trail->head.end;
     if (params->motion.flags & 7) {
         oldPosition = points[trail->head.start].pos;
@@ -395,21 +395,21 @@ s32 trail_movePointsGroundTest(MotionTrail *trail) {
             position.y = oldPosition.y;
             position.z = points[trail->head.start].pos.z;
             if (collision_probeFloorSurfABSet0Cached(&position, 0, points[trail->head.start].pos.y,
-                              &trail->collision) != 0) {
-                if (trail->collision.source == 3) {
+                              &trail->head.collision) != 0) {
+                if (trail->head.collision.source == 3) {
                     callback = params->hitKind3Fn;
                     if (callback != 0 &&
                         gMotionTrailHitKind3Fns[callback](trail, oldPosition.x, oldPosition.y,
-                                             oldPosition.z, trail->collision.height,
-                                             &trail->collision.tri) == 0) {
+                                             oldPosition.z, trail->head.collision.height,
+                                             &trail->head.collision.tri) == 0) {
                         return 0;
                     }
                 } else {
                     callback = params->hitFn;
                     if (callback != 0 &&
                         gMotionTrailHitFns[callback](trail, oldPosition.x, oldPosition.y,
-                                             oldPosition.z, trail->collision.height,
-                                             &trail->collision.tri) == 0) {
+                                             oldPosition.z, trail->head.collision.height,
+                                             &trail->head.collision.tri) == 0) {
                         return 0;
                     }
                 }
@@ -429,8 +429,8 @@ s32 trail_dropNewestPoint(MotionTrail *trail) {
 
     if (trail->head.count >= 3) {
         trail->head.count--;
-        points = trail->points;
-        params = trail->params;
+        points = trail->head.items;
+        params = trail->head.userData;
         idx = trail->head.start;
         step = 0x1000 / trail->head.count;
         phase = (params->motion.flags & 0x20) ? 0x1000 : 0;
@@ -457,7 +457,7 @@ s32 trail_dropNewestPoint(MotionTrail *trail) {
 
 /* Handler: switches the trail to state 4. */
 s32 trail_dropPointsOnGroundHit(MotionTrail *trail, f32 x, f32 y, f32 z) {
-    TrailParams *params = trail->params;
+    TrailParams *params = trail->head.userData;
 
     params->state = 4;
     return 1;
@@ -519,7 +519,7 @@ void trail_launchMotionTrail(u8 texture, f32 x, f32 y, f32 z, s32 arg4, s32 yaw,
 
 /* Fades the trail in: alpha = 8 per tick of head.tmpl.life, capped at 255. */
 s32 trail_fadeIn(MotionTrail *trail) {
-    TrailParams *params = trail->params;
+    TrailParams *params = trail->head.userData;
     s32 alpha = trail->head.tmpl.life * 8;
 
     if (alpha >= 0x100) {

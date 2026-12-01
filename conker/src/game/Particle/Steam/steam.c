@@ -657,7 +657,7 @@ Splash *particle_spawnSplash(Vec3f *pos, Vec3f *vel, f32 size, s16 lifetime, u8 
         splash = trail_createMotionTrail(&spawn, &motion, 16, 1, 0, 0, hitFn, hitKind3Fn, 0, maxLights, lightMask, &style, ground, owner, list);
     }
     if (splash != NULL) {
-        memcpy(&splash->state->burst, &burst, sizeof(burst));
+        memcpy(&((SplashState *)splash->head.userData)->burst, &burst, sizeof(burst));
     }
     return splash;
 }
@@ -665,8 +665,8 @@ Splash *particle_spawnSplash(Vec3f *pos, Vec3f *vel, f32 size, s16 lifetime, u8 
 
 /* Splash impact handler: bursts into a particle_spawnKindEmitter emitter or a particle_spawnSquash effect at floor height. */
 s32 particle_splashBurst(Splash *splash, f32 x, f32 y, f32 z, f32 floorY, CollisionTri *surface) {
-    SplashState *state = splash->state;
-    MotionTrailPoint *nodes = splash->nodes;
+    SplashState *state = splash->head.userData;
+    MotionTrailPoint *nodes = splash->head.items;
     Vec3f point;
     SplashBurst *burst = &state->burst;
 
@@ -686,8 +686,8 @@ s32 particle_splashBurst(Splash *splash, f32 x, f32 y, f32 z, f32 floorY, Collis
 
 /* Splash impact handler: a particle_spawnKindSplash burst at floor height. */
 s32 particle_splashSpray(Splash *splash, f32 x, f32 y, f32 z, f32 floorY, CollisionTri *surface) {
-    SplashState *state = splash->state;
-    MotionTrailPoint *nodes = splash->nodes;
+    SplashState *state = splash->head.userData;
+    MotionTrailPoint *nodes = splash->head.items;
     Vec3f point;
 
     point.x = nodes[splash->head.start].pos.x;

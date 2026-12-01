@@ -57,7 +57,7 @@ void trail_spawnFollowTrail(Actor *target, u8 owner, s32 list) {
 
     obj = effect_newEffectObj(&spawn, 0x30, sizeof(TargetTrailPoint), 11, 11, 11, 0, 0, 0, owner, list);
     if (obj != NULL) {
-        memcpy(obj->userData, &state, sizeof(state));
+        memcpy(obj->head.userData, &state, sizeof(state));
     }
 }
 
@@ -69,7 +69,7 @@ s32 trail_ageFollowTrail(EffectObj *obj) {
     s32 alpha;
     f32 d;
 
-    points = obj->items;
+    points = obj->head.items;
     if (obj->head.count < 2 && (obj->head.tmpl.flags & 8)) {
         return 0;
     }
@@ -127,8 +127,8 @@ s32 trail_followTarget(EffectObj *obj) {
     s32 pad1; // matching: stack pad
     f32 dist;
 
-    state = obj->userData;
-    points = obj->items;
+    state = obj->head.userData;
+    points = obj->head.items;
     target = state->target;
     if (target->type == ACTOR_TYPE_NONE || target->unique_id != state->targetUnk3B || target->speed < 15.0f) {
         obj->head.updateKind2 = 0;
@@ -235,9 +235,9 @@ Gfx *trail_drawFollowTrail(EffectObj *obj, Gfx *gfx, s16 view) {
     f32 scale;
 
     if (obj->head.count >= 2) {
-        particle_getViewBuffer(obj->buffers, view, (obj->head.tmpl.itemCount + 5) * 2 * sizeof(Vtx), &vtx, NULL);
+        particle_getViewBuffer(obj->head.buffers, view, (obj->head.tmpl.itemCount + 5) * 2 * sizeof(Vtx), &vtx, NULL);
         if (vtx != NULL) {
-            points = obj->items;
+            points = obj->head.items;
             camera = math_getCameraPos(view);
             flag = 1;
             gfx = math_gfxLoadTextureFrame(gfx, &gEffectTextures[31], 0, 0, 0, 0, 0x1F, 0, 0, &flag, 3);
@@ -386,7 +386,7 @@ void trail_onFollowTrailMessage(EffectObj *obj, void *msg, u8 msgType) {
     Actor *current;
     Actor *objA;
 
-    state = obj->userData;
+    state = obj->head.userData;
     current = state->target;
     if (msgType == 0) {
         if (current == ((TrailTargetRef *)msg)->target) {
@@ -500,7 +500,7 @@ EffectObj *trail_spawnRibbon(void *args, u8 selector, s32 argsSize, u8 owner, s3
     spawn.shapeKind = 2;
     obj = effect_newEffectObj(&spawn, argsSize + 0x10, sizeof(RibbonEffectPoint), 0, 14, 14, 0, 0, 0, owner, list);
     if (obj != NULL) {
-        state = obj->userData;
+        state = obj->head.userData;
         memcpy(state, &init, sizeof(init));
         // matching: state->args = (u8 *)state + 0x10, stored and reloaded as an s32 (IDO allocates differently otherwise)
         ((s32 *)state)[1] = (s32)((s32 *)state + 4);
@@ -579,7 +579,7 @@ s32 trail_getRibbonActorPos(EffectObj *obj, Vec3f *pos) {
     TrailTargetRef *ref;
     Actor *target;
 
-    state = obj->userData;
+    state = obj->head.userData;
     ref = state->args;
     target = ref->target;
     if (target->type == ACTOR_TYPE_NONE || target->unique_id != ref->targetUnk3B) {
@@ -599,7 +599,7 @@ s32 trail_getRibbonPointBehind(EffectObj *obj, Vec3f *pos) {
     RotatedTarget *target;
     MtxF mtx;
 
-    state = obj->userData;
+    state = obj->head.userData;
     ref = state->args;
     target = *ref;
     math_mtxRotateRPYF(mtx, target->rot.x, target->rot.y, target->rot.z);
@@ -627,8 +627,8 @@ s32 trail_moveRibbon(EffectObj *obj) {
     Vec3f delta;
     f32 distance;
 
-    state = obj->userData;
-    points = obj->items;
+    state = obj->head.userData;
+    points = obj->head.items;
     if (gFrameTicks > 0) {
         previous = obj->head.tmpl.pos;
         if (gRibbonSourceProcs[state->selector](obj, &obj->head.tmpl.pos) == 0) {
@@ -675,7 +675,7 @@ s32 trail_shapeRibbon(EffectObj *obj) {
     f32 alphaScale;
     s32 j;
 
-    points = obj->items;
+    points = obj->head.items;
     if (obj->head.count >= 2) {
         total = 0.0f;
         i = obj->head.end - 1;
@@ -768,8 +768,8 @@ Gfx *trail_drawRibbon(EffectObj *obj, Gfx *gfx, s16 view) {
     if (obj->head.count < 2) {
         return gfx;
     }
-    points = obj->items;
-    particle_getViewBuffer(obj->buffers, view, (obj->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx_t), &vtx, NULL);
+    points = obj->head.items;
+    particle_getViewBuffer(obj->head.buffers, view, (obj->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx_t), &vtx, NULL);
     if (vtx == NULL) {
         return gfx;
     }
@@ -887,7 +887,7 @@ static void (*gRibbonMessageProcs[])(EffectObj *, void *, u8) = { trail_onActorR
 
 /* Message handler of a ribbon: forwards the message to gRibbonMessageProcs[selector], if there is one. */
 void trail_onRibbonMessage(EffectObj *obj, void *msg, u8 msgType) {
-    RibbonState *state = obj->userData;
+    RibbonState *state = obj->head.userData;
     void (*handler)(EffectObj *, void *, u8) = gRibbonMessageProcs[state->selector];
 
     if (handler != NULL) {
@@ -898,7 +898,7 @@ void trail_onRibbonMessage(EffectObj *obj, void *msg, u8 msgType) {
 /* gRibbonMessageProcs handler of a ribbon that follows an actor: message 0 (msg is a TrailTargetRef) naming the target
  * destroys the ribbon. */
 void trail_onActorRibbonMessage(EffectObj *obj, void *msg, u8 msgType) {
-    RibbonState *state = obj->userData;
+    RibbonState *state = obj->head.userData;
     TrailTargetRef *ref = state->args;
 
     if (msgType == 0) {
@@ -913,7 +913,7 @@ void trail_onActorRibbonMessage(EffectObj *obj, void *msg, u8 msgType) {
 
 /* Destroys the particle a ribbon effect (trail_spawnRibbon) drags along, if any. */
 void effect_destroyRibbonParticle(EffectObj *effect) {
-    RibbonState *state = effect->userData;
+    RibbonState *state = effect->head.userData;
     LinkedParticle *linked = state->linked;
 
     if (linked != NULL) {

@@ -809,7 +809,7 @@ void effect_spawnBloodTrailRibbonAndLight(Actor *obj, u8 fxOwner, s32 fxList) {
         data.texU = -16384.0f;
         fx2 = effect_newEffectObj(&desc, 40, 20, 10, 10, 10, 0, 0, 0, fxOwner, fxList);
         if (fx2 != NULL) {
-            memcpy(fx2->data, &data, sizeof(data));
+            memcpy(fx2->head.userData, &data, sizeof(data));
         }
     }
     {
@@ -905,7 +905,7 @@ s32 effect_ageRibbonTrail(RibbonTrail *trail) {
     s16 lifetime;
     s32 alpha;
 
-    points = trail->points;
+    points = trail->head.items;
     if (trail->head.count < 2 && (trail->head.tmpl.flags & 8)) {
         return 0;
     }
@@ -955,8 +955,8 @@ s32 effect_followRibbonTrail(RibbonTrail *trail) {
     f32 inv;
     f32 startU;
 
-    data = trail->data;
-    points = trail->points;
+    data = trail->head.userData;
+    points = trail->head.items;
     owner = data->owner.actor;
     if (owner->type == ACTOR_TYPE_NONE || owner->unique_id != data->owner.uniqueId) {
         trail->head.tmpl.flags |= 8;
@@ -1054,9 +1054,9 @@ Gfx *effect_drawRibbonTrail(RibbonTrail *trail, Gfx *gfx, s16 viewport) {
     f32 scale;
 
     if (trail->head.count >= 2) {
-        particle_getViewBuffer(trail->buffers, viewport, (trail->head.tmpl.itemCount + 5) * 2 * sizeof(Vtx), &vtx, NULL);
+        particle_getViewBuffer(trail->head.buffers, viewport, (trail->head.tmpl.itemCount + 5) * 2 * sizeof(Vtx), &vtx, NULL);
         if (vtx != NULL) {
-            points = trail->points;
+            points = trail->head.items;
             camPos = math_getCameraPos(viewport);
             dirty = 1;
             gfx = math_gfxLoadTextureFrame(gfx, &gEffectTextures[31], 0, 0, 0, 0, 0x1F, 0, 0, &dirty, 3);
@@ -1197,7 +1197,7 @@ void effect_ribbonTrailMessage(RibbonTrail *trail, ActorMsg *msg, u8 msgId) {
     Actor *actor;
     Actor *actorA;
 
-    owner = &trail->data->owner;
+    owner = &((RibbonTrailData *)trail->head.userData)->owner;
     actor = owner->actor;
     if (msgId == 0) {
         if (actor == msg->ref.actor || msg->ref.uniqueId == owner->uniqueId) {

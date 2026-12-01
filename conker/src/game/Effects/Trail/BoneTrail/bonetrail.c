@@ -81,7 +81,7 @@ BoneTrailEffect *trail_createBoneTrailEffect(BoneTrailParams *params, u8 owner) 
     info.kind = 8;
     effect = effect_newEffectObj(&info, sizeof(BoneTrailState), 24, 6, 6, 6, 0, 0, 0, owner, 0);
     if (effect != NULL) {
-        memcpy(effect->state, &state, sizeof(BoneTrailState));
+        memcpy(effect->head.userData, &state, sizeof(BoneTrailState));
     }
     return effect;
 }
@@ -91,8 +91,8 @@ BoneTrailEffect *trail_createBoneTrailEffect(BoneTrailParams *params, u8 owner) 
  * the tail and publishes the tail position. Returns 0 to kill a detached trail.
  */
 s32 trail_ageBoneTrail(BoneTrailEffect *effect) {
-    BoneTrailState *state = effect->state;
-    BoneTrailPoint *points = effect->points;
+    BoneTrailState *state = effect->head.userData;
+    BoneTrailPoint *points = effect->head.items;
     BoneTrailPoint *point;
     s32 i;
 
@@ -142,8 +142,8 @@ s32 trail_ageBoneTrail(BoneTrailEffect *effect) {
  * detached and a TrailRetryTask is started to re-create it later.
  */
 s32 trail_followBoneTrail(BoneTrailEffect *effect) {
-    BoneTrailState *state = effect->state;
-    BoneTrailPoint *points = effect->points;
+    BoneTrailState *state = effect->head.userData;
+    BoneTrailPoint *points = effect->head.items;
     Actor *owner;
     Vec3f delta;
     s32 started;
@@ -263,11 +263,11 @@ Gfx *trail_drawBoneTrail(BoneTrailEffect *effect, Gfx *gfx, s16 view) {
     BoneTrailState *state;
 
     if (effect->head.count >= 2) {
-        particle_getViewBuffer(effect->vtxBuf, view, (effect->head.tmpl.itemCount + 5) * 2 * sizeof(Vtx), &vtx, NULL);
+        particle_getViewBuffer(effect->head.buffers, view, (effect->head.tmpl.itemCount + 5) * 2 * sizeof(Vtx), &vtx, NULL);
         if (vtx != NULL) {
-            state = effect->state;
+            state = effect->head.userData;
             camPos = &camera_global_Cameras[view].eye.x;
-            points = effect->points;
+            points = effect->head.items;
             stateFlag = 1;
             {
                 s32 idx;
@@ -694,7 +694,7 @@ void trail_updateBoneEmitter(BoneEmitterTask *task) {
 
 /* Message handler of a trail: detach on owner removal, follow an owner swap. */
 void trail_onBoneTrailMessage(BoneTrailEffect *effect, ActorMsg *msg, u8 type) {
-    BoneTrailParams *trail = &effect->state->params;
+    BoneTrailParams *trail = &((BoneTrailState *)effect->head.userData)->params;
 
     if (type == 0) {
         if ((msg->ref.actor == trail->owner) || (msg->ref.uniqueId == trail->ownerId)) {
@@ -751,7 +751,7 @@ s32 trail_getBoneAttachPoint(BoneTrailParams *params, Vec3f *out) {
 
 /* Detaches a trail from its owner: the head stops following and fades out. */
 void trail_detachBoneTrail(BoneTrailEffect *effect) {
-    BoneTrailState *state = effect->state;
+    BoneTrailState *state = effect->head.userData;
 
     effect->head.updateKind2 = 0;
     effect->head.tmpl.flags &= ~TRAIL_EFFECT_ATTACHED;

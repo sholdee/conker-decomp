@@ -221,7 +221,7 @@ void trail_detachAnchoredTrail(AnchoredTrailEmitter *emitter) {
     TrailAnchor *anchor = &emitter->anchor;
 
     if (anchor->trail != NULL) {
-        AnchoredTrailData *data = anchor->trail->data;
+        AnchoredTrailData *data = anchor->trail->head.userData;
 
         anchor->trail->head.updateKind2 = 0;
         anchor->trail->head.tmpl.flags &= ~2;
@@ -257,7 +257,7 @@ void trail_spawnAnchoredTrail(AnchoredTrailEmitter *emitter) {
 
     trail = effect_newEffectObj(&header, 0x20, sizeof(AnchoredTrailData), 0xD, 0x10, 0x10, 0, 0, 0, emitter->base.header.owner, emitter->base.header.kind);
     if (trail != NULL) {
-        memcpy(trail->data, &data, sizeof(AnchoredTrailData));
+        memcpy(trail->head.userData, &data, sizeof(AnchoredTrailData));
         emitter->anchor.trail = trail;
     }
 }
@@ -266,7 +266,7 @@ void trail_spawnAnchoredTrail(AnchoredTrailEmitter *emitter) {
 s32 trail_fallAnchoredTrail(AnchoredTrail *trail) {
     AnchoredTrailPoint *points;
 
-    points = trail->points;
+    points = trail->head.items;
     if ((trail->head.count < 2) && (trail->head.tmpl.flags & 8)) {
         return 0;
     }
@@ -312,8 +312,8 @@ s32 trail_followAnchoredTrail(AnchoredTrail *trail) {
     f32 stepY;
     f32 stepZ;
 
-    data = trail->data;
-    points = trail->points;
+    data = trail->head.userData;
+    points = trail->head.items;
     emitter = data->emitter;
     if (!(emitter->anchor.flags & 1)) {
         return 0;
@@ -393,8 +393,8 @@ s32 trail_shapeAnchoredTrail(AnchoredTrail *trail) {
     f32 fadeLength;
     f32 invFadeLength;
 
-    data = trail->data;
-    points = trail->points;
+    data = trail->head.userData;
+    points = trail->head.items;
     if (trail->head.count >= 2) {
         totalLength = 0;
         i = trail->head.end;
@@ -514,9 +514,9 @@ Gfx *trail_drawAnchoredTrail(AnchoredTrail *trail, Gfx *gfx, s16 view) {
     if (trail->head.count < 2) {
         return gfx;
     }
-    data = trail->data;
-    points = trail->points;
-    particle_getViewBuffer(trail->vtxBuf, view, (trail->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, 0);
+    data = trail->head.userData;
+    points = trail->head.items;
+    particle_getViewBuffer(trail->head.buffers, view, (trail->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, 0);
     if (vtx == NULL) {
         return gfx;
     }
@@ -639,7 +639,7 @@ void trail_fallPoint(Vec3f *pos, f32 *velY, f32 dt) {
 
 /* Detaches the trail from its emitter. */
 void trail_detachFromEmitter(AnchoredTrail *trail) {
-    AnchoredTrailData *data = trail->data;
+    AnchoredTrailData *data = trail->head.userData;
     AnchoredTrailEmitter *emitter = data->emitter;
 
     if (emitter != NULL) {

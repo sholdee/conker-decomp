@@ -2267,35 +2267,47 @@ typedef struct QuadSprite {
     /* 0xA4 */ Vec3f pos;
 } QuadSprite; /* size 0xB0 */
 
-/* Head (first 0x60 bytes) of the object effect_newEffectObj (game/Effects/EffectObj/effectobj.c) makes from an EffectTemplate: trails,
- * ribbons, sprays and splashes. The rest is per handler, so each user declares its own object as
- * {EffectObjHead obj; 0x24-byte block at 0x60; u8 unk84[0x10]; items * at 0x94; user data * at 0x98}: the user
- * data (dataSize bytes) and then the items (tmpl.itemCount of itemSize bytes) follow the object in memory. */
+/* The object effect_newEffectObj (game/Effects/EffectObj/effectobj.c) makes from an EffectTemplate: trails, ribbons,
+ * sprays and splashes. Its user data (dataSize bytes) and then its items (tmpl.itemCount of itemSize bytes) follow
+ * it in memory. Each user declares its own view of the object (TrackerTrail, WaveTrail, MotionTrail, ...), which
+ * holds this head; the kind of the items and of the user data is the view's. Debug keeps items and userData
+ * after end and packs the three kinds into one word (its code reads them with masks); US moved them to the end. */
 typedef struct EffectObjHead {
     /* 0x00 */ EffectHeader header;
     /* 0x10 */ EffectTemplate tmpl;   /* tmpl.itemCount: size of the items ring buffer */
     /* 0x2C */ s8 count;              /* items in use */
     /* 0x2D */ s8 start;              /* oldest item */
     /* 0x2E */ s8 end;                /* one past the newest item */
+#if VERSION < VERSION_US
+    /* 0x30 */ void *items;           /* ring buffer of tmpl.itemCount items */
+    /* 0x34 */ void *userData;
+    /* 0x38 */ u8 pad38;
+    /* 0x39 */ u8 drawKind;
+    /* 0x3A */ u8 updateKind2;
+    /* 0x3B */ u8 updateKind;
+#else
     /* 0x2F */ u8 updateKind;         /* index into gEffectObjUpdateFuncs, 0: none */
     /* 0x30 */ u8 updateKind2;        /* index into gEffectObjUpdate2Funcs, 0: none (trails clear it to stop emitting) */
     /* 0x31 */ u8 drawKind;           /* index into gEffectObjDrawFuncs, 0: none */
     /* 0x32 */ u8 pad32[2];
+#endif
     /* 0x34 */ ModelLink model;       /* drawn through math_emitPointLights */
     /* 0x54 */ Vec3f modelPos;        /* math_emitPointLights's position; trails keep their tail point here */
-} EffectObjHead; /* size 0x60 */
+    /* 0x60 */ CollisionHit collision; /* a copy of effect_newEffectObj's hit (flags 0 without one) */
+    /* 0x84 */ Vtx *buffers[4];       /* per-view vertex buffers (particle_getViewBuffer), released by particle_freeViewBuffers */
+#if VERSION >= VERSION_US
+    /* 0x94 */ void *items;           /* ring buffer of tmpl.itemCount items */
+    /* 0x98 */ void *userData;
+#endif
+} EffectObjHead; /* size 0x9C (debug 0x90) */
 
-/* The object effect_newEffectObj (game/Effects/EffectObj/effectobj.c) makes, in its generic view: EffectObjHead plus the per-handler block.
- * It is followed in memory by its user data (dataSize bytes) and then its items (a ring buffer); users with
- * typed items declare their own view (TrackerTrail, WaveTrail, MotionTrail, ...). */
+/* The object effect_newEffectObj (game/Effects/EffectObj/effectobj.c) makes, in its generic view. */
 typedef struct EffectObj {
     /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ CollisionHit collision; /* a copy of effect_newEffectObj's hit (flags 0 without one) */
-    /* 0x84 */ u8 buffers[0x10];  /* per-view vertex buffers (particle_getViewBuffer), released by particle_freeViewBuffers */
-    /* 0x94 */ void *items;       /* ring buffer of head.tmpl.itemCount items */
-    /* 0x98 */ void *userData;
+#if VERSION >= VERSION_US
     /* 0x9C */ u8 pad9C[4];
-} EffectObj; /* size 0xA0 */
+#endif
+} EffectObj; /* size 0xA0 (debug 0x90) */
 
 /* Data of the tracker effect (game/Effects/Trail/LevelStream/levelstream.c): follows one point of its owner and leaves a TrackerTrail behind it. */
 typedef struct TrackerData {
@@ -2330,11 +2342,7 @@ typedef struct TrackerTrailData {
 
 /* The ribbon trail of a tracker effect (effect_newEffectObj object, kind 19). */
 typedef struct TrackerTrail {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 buffers[0x10];
-    /* 0x94 */ struct TrackerTrailPoint *points; /* game/Effects/Trail/TrackerTrail/trackertrail.c */
-    /* 0x98 */ TrackerTrailData *state;
+    /* 0x00 */ EffectObjHead head; /* items: TrackerTrailPoint, userData: TrackerTrailData */
 } TrackerTrail;
 
 /* A vector in the XZ plane: the sideways normals and drift velocities of trails. */
@@ -2373,11 +2381,7 @@ typedef struct WaveTrailPoint {
 } WaveTrailPoint; /* size 0x28 */
 
 typedef struct WaveTrail {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ u8 pad60[0x24];
-    /* 0x84 */ u8 unk84[0x10];
-    /* 0x94 */ WaveTrailPoint *points;
-    /* 0x98 */ WaveTrailData *data;
+    /* 0x00 */ EffectObjHead head; /* items: WaveTrailPoint, userData: WaveTrailData */
 } WaveTrail;
 
 /* Head of the data of a particle stream (TimedEffect data at 0x28): every tick it emits `rate` particles from
@@ -2910,11 +2914,7 @@ typedef struct MotionTrailPoint {
 /* A trail made by trail_createMotionTrail (game/Effects/Trail/MotionTrail/motiontrail.c): an EffectObjHead object whose points move by TrailMotion
  * and collide with the floor. */
 typedef struct MotionTrail {
-    /* 0x00 */ EffectObjHead head;
-    /* 0x60 */ CollisionHit collision;
-    /* 0x84 */ u8 buffers[0x10];
-    /* 0x94 */ MotionTrailPoint *points;
-    /* 0x98 */ TrailParams *params;
+    /* 0x00 */ EffectObjHead head; /* items: MotionTrailPoint, userData: TrailParams */
 } MotionTrail; /* size 0x9C */
 
 /* Timed-effect payloads, shared by the spawning code and the effect callbacks. */

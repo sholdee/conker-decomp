@@ -168,7 +168,7 @@ void trail_updateEmitter(TrailEmitter *emitter) {
                 trail = trail_createMotionTrail(&spawn, &motion, spawn.itemCount * sizeof(Vec3f) + 8, 5, 1, 0, 2, 1, 0, 0,
                                       0, &render, 0, emitter->link.owner, emitter->link.kind);
                 if (trail != NULL) {
-                    link = &((EmitterTrailParams *)trail->params)->link;
+                    link = &((EmitterTrailParams *)trail->head.userData)->link;
                     link->emitter = emitter;
                     link->point = point;
                 }
@@ -199,8 +199,8 @@ s32 trail_updateEmittedTrail(MotionTrail *trail) {
     f32 cosA;
     f32 sinA;
 
-    points = trail->points;
-    params = (EmitterTrailParams *)trail->params;
+    points = trail->head.items;
+    params = (EmitterTrailParams *)trail->head.userData;
     link = &params->link;
     offsets = params->offsets;
     i = trail->head.start;
@@ -292,7 +292,7 @@ s32 trail_fadeEmittedTrail(MotionTrail *trail) {
     s32 alpha;
     TrailParams *params;
 
-    params = trail->params;
+    params = trail->head.userData;
     alpha = trail->head.tmpl.life << 3;
     if (alpha >= 0x100) {
         alpha = 0xFF;
@@ -310,8 +310,8 @@ s32 trail_spawnHitPuff(MotionTrail *trail, f32 x, f32 y, f32 z, f32 hitY) {
     TrailParams *params;
     MotionTrailPoint *points;
 
-    params = trail->params;
-    points = trail->points;
+    params = trail->head.userData;
+    points = trail->head.items;
     fx.cb.rain.dropFlags = 0;
     fx.frameStep = 0x100;
     fx.x = points[trail->head.start].pos.x;
@@ -336,8 +336,8 @@ s32 trail_spawnHitPuffAndEffect(MotionTrail *trail, f32 x, f32 y, f32 z, f32 hit
     TrailParams *params;
     MotionTrailPoint *points;
 
-    params = trail->params;
-    points = trail->points;
+    params = trail->head.userData;
+    points = trail->head.items;
     fx.cb.rain.dropFlags = 0;
     fx.frameStep = 0x100;
     fx.x = points[trail->head.start].pos.x;

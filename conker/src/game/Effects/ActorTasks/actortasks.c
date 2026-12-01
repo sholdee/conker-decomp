@@ -599,7 +599,7 @@ s32 effect_fadeTrailByLife(MotionTrail *trail) {
     TrailParams *params;
     s32 limit;
 
-    params = trail->params;
+    params = trail->head.userData;
     limit = trail->head.tmpl.life << 4;
     if (limit >= 0x100) {
         limit = 0xFF;

@@ -64,7 +64,7 @@ void trail_stopMatrixTrail(MatrixTrail *trail) {
     MatrixTrailData *data;
 
     trail->head.updateKind2 = 0;
-    data = trail->data;
+    data = trail->head.userData;
     trail->head.tmpl.flags &= ~2;
     data->flags |= 1;
     data->flags |= 4;
@@ -74,7 +74,7 @@ void trail_stopMatrixTrail(MatrixTrail *trail) {
 void trail_destroyMatrixTrail(MatrixTrail *trail) {
     MatrixTrailData *data;
 
-    data = trail->data;
+    data = trail->head.userData;
     effect_detachHandle(trail, data->owner);
     effect_defaultDestroyEffectObj(trail);
 }
@@ -82,7 +82,7 @@ void trail_destroyMatrixTrail(MatrixTrail *trail) {
 void trail_freeMatrixTrail(MatrixTrail *trail) {
     MatrixTrailData *data;
 
-    data = trail->data;
+    data = trail->head.userData;
     effect_detachHandle(trail, data->owner);
     effect_defaultFreeEffectObj(trail);
 }
@@ -142,7 +142,7 @@ MatrixTrail *trail_startMatrixTrail(Actor *owner, s32 specIndex, s16 lifetime, u
     spawn.kind = 4;
     trail = effect_newEffectObj(&spawn, sizeof(MatrixTrailData), sizeof(MatrixTrailPoint), 3, 3, 3, 0, 0, 0, fxOwner, fxList);
     if (trail != NULL) {
-        memcpy(trail->data, &data, sizeof(MatrixTrailData));
+        memcpy(trail->head.userData, &data, sizeof(MatrixTrailData));
     }
     return trail;
 }
@@ -157,8 +157,8 @@ s32 trail_ageMatrixTrail(MatrixTrail *trail) {
     MatrixTrailPoint *point;
     MatrixTrailPoint *same;
 
-    data = trail->data;
-    points = trail->points;
+    data = trail->head.userData;
+    points = trail->head.items;
     if ((trail->head.count < 2) && (data->flags & 1)) {
         return 0;
     }
@@ -240,8 +240,8 @@ s32 trail_followMatrixTrail(MatrixTrail *trail) {
     f32 stepZ;
     f32 stepWidth;
 
-    data = trail->data;
-    points = trail->points;
+    data = trail->head.userData;
+    points = trail->head.items;
     if (data->owner->type == ACTOR_TYPE_NONE) {
         return 0;
     }
@@ -390,10 +390,10 @@ Gfx *trail_drawMatrixTrail(MatrixTrail *trail, Gfx *gfx, s16 view) {
     s32 k;
 
     if (trail->head.count >= 2) {
-        particle_getViewBuffer(trail->vtxBuffers, view, (trail->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
+        particle_getViewBuffer(trail->head.buffers, view, (trail->head.tmpl.itemCount * 2 + 10) * sizeof(Vtx), &vtx, NULL);
         if (vtx != NULL) {
-            data = trail->data;
-            points = trail->points;
+            data = trail->head.userData;
+            points = trail->head.items;
             update = 1;
             if (data->flags & 2) {
                 u8 headFade;
@@ -543,7 +543,7 @@ Gfx *trail_drawMatrixTrail(MatrixTrail *trail, Gfx *gfx, s16 view) {
 
 /* Trail event handler: stops the trail when its owner or kind is named, follows an owner swap. */
 void trail_onMatrixTrailEvent(MatrixTrail *trail, TrailEvent *event, u8 eventId) {
-    MatrixTrailData *data = trail->data;
+    MatrixTrailData *data = trail->head.userData;
 
     if (eventId == 0) {
         if ((event->object.actor == data->owner) || (event->object.uniqueId == data->ownerId)) {
