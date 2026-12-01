@@ -180,7 +180,7 @@ void func_150B17DC(Actor *actor) {
 #if VERSION >= VERSION_US
         actor->yspd = 0.0f;
 #else
-        actor->yspd = 0;
+        actor->yspd = 0.0;
 #endif
         actor->ygrav = -0.35f;
         actor->unk7E = 0;
@@ -191,11 +191,7 @@ void func_150B17DC(Actor *actor) {
         actor_applyGravity(actor);
         other->ypos = actor->ypos - 170.0f;
         other->lifting = dc_glbl_CharNum + 100;
-#if VERSION >= VERSION_US
         actor_splitVelocity(other->langle, other->vtilt * -7.0f, 0.0f, &offsetX, &offsetZ, &unusedOut);
-#else
-        actor_splitVelocity(other->langle, other->vtilt * -7.0f, 0, &offsetX, &offsetZ, &unusedOut);
-#endif
         other->xpos = actor->xpos + offsetX;
         other->zpos = actor->zpos + offsetZ;
         other->langle += gFrameSteps << 8;

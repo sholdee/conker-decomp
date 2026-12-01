@@ -12,6 +12,13 @@
 #include "conker/texture.h"
 #include "conker/view.h"
 
+/* Half the width and height of the sky quad (collision_initMapBackground) */
+#if VERSION >= VERSION_US
+#define SKY_QUAD_HALF_SIZE 1750
+#else
+#define SKY_QUAD_HALF_SIZE 1350
+#endif
+
 void collision_clearUvWobbles(void) {
     gUvWobbleCount = 0;
 }
@@ -242,53 +249,28 @@ void collision_initMapBackground(s32 levelId) {
             vtx = allocate_memory(2 * 4 * sizeof(Vtx), 1, 1, 0);
             gSkyQuadVtx[i][0] = vtx;
             gSkyQuadVtx[i][1] = vtx + 4;
-#if VERSION >= VERSION_US
             for (j = 0; j < 2; j++) {
-                gSkyQuadVtx[i][j][0].v.ob[0] = -1750;
-                gSkyQuadVtx[i][j][0].v.ob[1] = 1750;
+                gSkyQuadVtx[i][j][0].v.ob[0] = -SKY_QUAD_HALF_SIZE;
+                gSkyQuadVtx[i][j][0].v.ob[1] = SKY_QUAD_HALF_SIZE;
                 gSkyQuadVtx[i][j][0].v.ob[2] = -1000;
                 gSkyQuadVtx[i][j][0].v.flag = 0;
                 gSkyQuadVtx[i][j][0].v.tc[0] = 0x2000;
-                gSkyQuadVtx[i][j][1].v.ob[0] = 1750;
-                gSkyQuadVtx[i][j][1].v.ob[1] = 1750;
+                gSkyQuadVtx[i][j][1].v.ob[0] = SKY_QUAD_HALF_SIZE;
+                gSkyQuadVtx[i][j][1].v.ob[1] = SKY_QUAD_HALF_SIZE;
                 gSkyQuadVtx[i][j][1].v.ob[2] = -1000;
                 gSkyQuadVtx[i][j][1].v.flag = 0;
                 gSkyQuadVtx[i][j][1].v.tc[0] = 0x2000;
-                gSkyQuadVtx[i][j][2].v.ob[0] = 1750;
-                gSkyQuadVtx[i][j][2].v.ob[1] = -1750;
+                gSkyQuadVtx[i][j][2].v.ob[0] = SKY_QUAD_HALF_SIZE;
+                gSkyQuadVtx[i][j][2].v.ob[1] = -SKY_QUAD_HALF_SIZE;
                 gSkyQuadVtx[i][j][2].v.ob[2] = -1000;
                 gSkyQuadVtx[i][j][2].v.flag = 0;
                 gSkyQuadVtx[i][j][2].v.tc[0] = 0x2000;
-                gSkyQuadVtx[i][j][3].v.ob[0] = -1750;
-                gSkyQuadVtx[i][j][3].v.ob[1] = -1750;
+                gSkyQuadVtx[i][j][3].v.ob[0] = -SKY_QUAD_HALF_SIZE;
+                gSkyQuadVtx[i][j][3].v.ob[1] = -SKY_QUAD_HALF_SIZE;
                 gSkyQuadVtx[i][j][3].v.ob[2] = -1000;
                 gSkyQuadVtx[i][j][3].v.flag = 0;
                 gSkyQuadVtx[i][j][3].v.tc[0] = 0x2000;
             }
-#else
-            for (j = 0; j < 2; j++) {
-                gSkyQuadVtx[i][j][0].v.ob[0] = -1350;
-                gSkyQuadVtx[i][j][0].v.ob[1] = 1350;
-                gSkyQuadVtx[i][j][0].v.ob[2] = -1000;
-                gSkyQuadVtx[i][j][0].v.flag = 0;
-                gSkyQuadVtx[i][j][0].v.tc[0] = 0x2000;
-                gSkyQuadVtx[i][j][1].v.ob[0] = 1350;
-                gSkyQuadVtx[i][j][1].v.ob[1] = 1350;
-                gSkyQuadVtx[i][j][1].v.ob[2] = -1000;
-                gSkyQuadVtx[i][j][1].v.flag = 0;
-                gSkyQuadVtx[i][j][1].v.tc[0] = 0x2000;
-                gSkyQuadVtx[i][j][2].v.ob[0] = 1350;
-                gSkyQuadVtx[i][j][2].v.ob[1] = -1350;
-                gSkyQuadVtx[i][j][2].v.ob[2] = -1000;
-                gSkyQuadVtx[i][j][2].v.flag = 0;
-                gSkyQuadVtx[i][j][2].v.tc[0] = 0x2000;
-                gSkyQuadVtx[i][j][3].v.ob[0] = -1350;
-                gSkyQuadVtx[i][j][3].v.ob[1] = -1350;
-                gSkyQuadVtx[i][j][3].v.ob[2] = -1000;
-                gSkyQuadVtx[i][j][3].v.flag = 0;
-                gSkyQuadVtx[i][j][3].v.tc[0] = 0x2000;
-            }
-#endif
         }
     } else if (gLevelHeader->skyMode == 1) {
         env_initStars();

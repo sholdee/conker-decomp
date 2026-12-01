@@ -383,7 +383,9 @@ void actor_selectLod(s32 index, s16 player, s32 mode) {
     Actor *actor;
     s32 special;
 #if VERSION == VERSION_DEBUG
-    f32 diff; // debug declares it here: its stack slots from range down are 4 bytes lower
+    // matching: declared here, debug's stack slots from range down are 4 bytes lower; no single order gives both
+    // versions (permuter-results/game/Actor/ObjectUpdate/objectupdate/actor_selectLod, review-182)
+    f32 diff;
 #endif
     s32 lod;
     s32 maxLod;
