@@ -78,13 +78,10 @@ game/Actor/ActorMotion/actormotion:actor_pushOut
 game/Actor/ActorMotion/actormotion:actor_remove
 game/Actor/ActorMotion/actormotion:actor_updateFloorAndWalls
 game/Actor/ActorMotion/actormotion:actor_updatePlayerControls
-game/Actor/HoverUpdates/hoverupdates:func_150B19E0
 game/Actor/KillRespawn/killrespawn:actor_finishDeath
 game/Actor/KillRespawn/killrespawn:actor_kill
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
-game/Actor/Movement/movement:actor_applyTaskAttrib
 game/Actor/Movement/movement:actor_updateAll
-game/Actor/Movement/movement:actor_updateOverEdge
 game/Actor/Movement/movement:actor_updatePlayer
 game/Actor/Movement/movement:actor_updateProjectile
 game/Actor/Movement/movement:actor_updateSlopeTilt
@@ -326,7 +323,6 @@ game/Particle/SpriteParticle/spriteparticle:particle_drawSpriteParticle
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_updateTwoSidedEmitter
 game/Player/FlyControl/flycontrol:player_updateFlying
-game/Player/PlayerWarp/playerwarp:player_updateWarp
 game/Player/SpawnPoint/spawnpoint:player_moveToSpawn
 game/Prop/PropUpdates/propupdates:prop_pulseUntilTouched
 game/Prop/PropUpdates/propupdates:prop_replaceNextWhenTriggered
@@ -388,8 +384,6 @@ game/View/Projection/projection:view_recordFovChange
 game/View/Projection/projection:view_setClipPlanes
 game/View/Views/views:view_projectPoint
 game/Weapon/AttachedGun/attachedgun:weapon_findShotStart
-game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGunProjectile
-game/Weapon/AttachedGun/attachedgun:weapon_getAttachmentPos
 game/Zone/ZoneState/zonestate:zone_applyWarps
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/AudioMgr/audiomgr:audio_clearDma
@@ -420,7 +414,6 @@ debugger/Debugger/DebuggerCont/debuggercont:.data
 game/Actor/ActorActions/actoractions:.data
 game/Actor/ActorBody/actorbody:.data
 game/Actor/ActorMotion/actormotion:.data
-game/Actor/HoverUpdates/hoverupdates:.data
 game/Actor/KillRespawn/killrespawn:.data
 game/Actor/Movement/movement:.data
 game/Actor/ObjectSize/objectsize:.data
@@ -631,7 +624,6 @@ game/Particle/Steam/steam:.data
 game/Particle/TwoSidedEmitter/twosidedemitter:.data
 game/Path/PathGraph/pathgraph:.data
 game/Player/FlyControl/flycontrol:.data
-game/Player/PlayerWarp/playerwarp:.data
 game/Player/SpawnPoint/spawnpoint:.data
 game/Prop/Clock/clock:.data
 game/Prop/DoorsLifts/doorslifts:.data

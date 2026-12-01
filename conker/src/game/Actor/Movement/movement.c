@@ -586,6 +586,11 @@ void actor_dropLiftedObject(Actor *obj) {
 #endif
 
 void actor_applyTaskAttrib(Actor *obj) {
+#if VERSION == VERSION_DEBUG
+    Actor *other;
+    u8 index;
+
+#endif
     if (obj->task_attrib & 0x10) {
         obj->count5 = 0xFF;
         obj->norun = 0xFF;
@@ -597,9 +602,22 @@ void actor_applyTaskAttrib(Actor *obj) {
 
     if (obj->task_attrib & 2) {
         if (obj->lifting != 0) {
+#if VERSION >= VERSION_US
             actor_dropLiftedObject(obj);
+#else
+            index = obj->lifting - 100;
+            other = &movement_obj[index];
+            if (other->carried >= 100 && (other->character_type == MODEL_FLAG_GREEN || other->character_type == MODEL_FLAG_RED)) {
+                gEventParam = 3;
+                event_setHeldObjectState();
+            }
+            event_dropHeldObject();
+            obj->task_attrib &= ~2;
+#endif
         }
+#if VERSION >= VERSION_US
         obj->task_attrib &= ~2;
+#endif
     }
 }
 
@@ -4204,6 +4222,7 @@ void actor_startOverEdge(Actor *obj) {
 void actor_updateOverEdge(Actor *obj) {
     obj->mv->over_edge += gFrameSteps;
     if (obj->mv->over_edge >= 141) {
+#if VERSION >= VERSION_US
         gEliminatedPlayers |= 1 << (obj - movement_obj);
         if (gEliminatedPlayers != 0) {
             obj->imune = 0xFF;
@@ -4220,6 +4239,7 @@ void actor_updateOverEdge(Actor *obj) {
             obj->ygrav = 0.0f;
             return;
         }
+#endif
         event_finishDeathOutsideCutscene();
     }
     obj->energy = 0;
