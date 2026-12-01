@@ -416,8 +416,10 @@ s32 particle_layQuadOnFloor(Vtx *vtx, f32 x, f32 y, f32 z, f32 angle, s32 dist, 
     if (floor.tri == NULL) {
         return 0;
     }
+#if VERSION >= VERSION_US
     if (floor.floorY == -10000.0f) {
         return 0;
     }
+#endif
     return particle_layQuadOnTri(vtx, floor.tri, x, floor.floorY, z, angle, size, width);
 }

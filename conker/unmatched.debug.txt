@@ -188,7 +188,6 @@ game/Effects/Blood/blood:blood_spawnGreggGore
 game/Effects/Blood/blood:blood_spawnZombieGore
 game/Effects/Blood/blood:blood_startBleeding
 game/Effects/BloodDrip/blooddrip:blood_spawnGroundBurst
-game/Effects/BloodEmitters/bloodemitters:blood_attachBleedDrip
 game/Effects/BoneFollower/bonefollower:effect_updateFollowerGroup
 game/Effects/BonePointFx/bonepointfx:effect_spawnBonePointShotFx
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_burnSwarm
@@ -311,13 +310,11 @@ game/Mp/Race/race:mp_endRace
 game/Mp/Race/race:mp_initRacers
 game/Mp/Race/race:mp_updateRacer
 game/Particle/ActorEmitter/actoremitter:particle_startActorEmitter
-game/Particle/AnchorEmitter/anchoremitter:particle_onActorEmitterMsg
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2A0
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2B0
 game/Particle/BoneBurst/boneburst:particle_levelUpdateScrollingHazardProps
 game/Particle/BurstConfigs/burstconfigs:particle_spawnDebrisScatter
 game/Particle/Drips/drips:particle_onDripRetryMsg
-game/Particle/FloorSprite/floorsprite:particle_layQuadOnFloor
 game/Particle/HitImpact/hitimpact:particle_attachPointEmitter
 game/Particle/HitImpact/hitimpact:particle_getGunAxes
 game/Particle/HitImpact/hitimpact:particle_intersectAimPlane
@@ -327,7 +324,6 @@ game/Particle/HitImpact/hitimpact:particle_spawnBoneSegmentParticle
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
 game/Particle/QuadParticle/quadparticle:particle_newQuadParticle
-game/Particle/QuadParticle/quadparticle:particle_newQuadSprite
 game/Particle/RegionEmitter/regionemitter:effect_findZoneEffect
 game/Particle/RegionEmitter/regionemitter:particle_buildYawedVerticalQuad
 game/Particle/RegionEmitter/regionemitter:particle_fireRegionEmitter
@@ -502,7 +498,6 @@ game/Effects/AmbientPulse/ambientpulse:.data
 game/Effects/AttachedBurst/attachedburst:.data
 game/Effects/Blood/blood:.data
 game/Effects/BloodDrip/blooddrip:.data
-game/Effects/BloodEmitters/bloodemitters:.data
 game/Effects/BoneFollower/bonefollower:.data
 game/Effects/BoneGroundFx/bonegroundfx:.data
 game/Effects/BonePointFx/bonepointfx:.data
@@ -556,7 +551,6 @@ game/Effects/TintedObject/tintedobject:.data
 game/Effects/Trail/AnchoredTrail/anchoredtrail:.data
 game/Effects/Trail/CharacterTrail/charactertrail:.data
 game/Effects/Trail/LevelStream/levelstream:.data
-game/Effects/Trail/MatrixTrail/matrixtrail:.data
 game/Effects/Trail/SurfaceTrail/surfacetrail:.data
 game/Effects/Trail/TrackerTrail/trackertrail:.data
 game/Effects/Trail/TrailEmitter/trailemitter:.data
@@ -604,20 +598,16 @@ game/Mp/Race/race:.data
 game/Os/ContInit/continit:.data
 game/Particle/ActorEmitter/actoremitter:.data
 game/Particle/ActorEmitterData/actoremitterdata:.data
-game/Particle/AnchorEmitter/anchoremitter:.data
 game/Particle/BoneBurst/boneburst:.data
 game/Particle/ChannelParticle/channelparticle:.data
-game/Particle/ColorEmitter/coloremitter:.data
 game/Particle/EmissionSource/emissionsource:.data
 game/Particle/FlickerParticle/flickerparticle:.data
-game/Particle/FloorSprite/floorsprite:.data
 game/Particle/GroundCluster/groundcluster:.data
 game/Particle/HitImpact/hitimpact:.data
 game/Particle/ModelParticle/modelparticle:.data
 game/Particle/OwnerSideEmitter/ownersideemitter:.data
 game/Particle/PuffSprays/puffsprays:.data
 game/Particle/QuadParticle/quadparticle:.data
-game/Particle/RayBeam/raybeam:.data
 game/Particle/RegionEmitter/regionemitter:.data
 game/Particle/SideEmitter/sideemitter:.data
 game/Particle/SoundPulse/soundpulse:.data

@@ -222,15 +222,17 @@ QuadSprite *particle_newQuadSprite(void *def, const void *colors, u8 updateFn, u
                          Vec3f *pos, s32 extraSize, u8 owner, s32 list) {
     QuadSprite *sprite;
     u8 kind;
+#if VERSION >= VERSION_US
     s32 i;
+#endif
 
     if (colors == NULL) {
         colors = &gWhiteVtxColors;
     }
     if (((SpriteDef *)def)->flags & 0x40000) {
-        kind = 0x4A;
+        kind = OBJ_TYPE_4A;
     } else {
-        kind = 0x1B;
+        kind = OBJ_TYPE_1B;
     }
 #if VERSION >= VERSION_US
     sprite = effect_newObject(kind, list, extraSize + sizeof(QuadSprite), 1, owner, 1);
@@ -249,6 +251,7 @@ QuadSprite *particle_newQuadSprite(void *def, const void *colors, u8 updateFn, u
     sprite->active = 1;
     sprite->unk14 = 0;
     sprite->link.lightMask = lightMask;
+#if VERSION >= VERSION_US
     for (i = 0; i < 4; i++) {
         sprite->link.handles[i] = NULL;
     }
@@ -260,6 +263,15 @@ QuadSprite *particle_newQuadSprite(void *def, const void *colors, u8 updateFn, u
         }
         sprite->link.sharedHandle = light_allocAmbients();
     }
+#else
+    sprite->link.handles[0] = NULL;
+    if (maxLights) {
+        sprite->link.handles[0] = light_allocGfxLights(maxLights);
+        sprite->link.sharedHandle = light_allocAmbients();
+    } else {
+        sprite->link.sharedHandle = NULL;
+    }
+#endif
     if (pos) {
         sprite->pos = *pos;
     }
@@ -670,11 +682,11 @@ void *particle_newQuadParticle(void *def, const void *colors, u8 updateFn1, u8 u
 
     flags = ((ParticleDef *)def)->flags;
     if (flags & 0x800000) {
-        kind = 0x56;
+        kind = OBJ_TYPE_56;
     } else if (flags & 0x2000000) {
-        kind = 0x49;
+        kind = OBJ_TYPE_49;
     } else {
-        kind = 0x1C;
+        kind = OBJ_TYPE_1C;
     }
     particle = effect_newObject(kind, list, motionSize + sizeof(DefParticleHead), 1, owner,
                              (flags & 0x80000000U) ? 2 : 1);
