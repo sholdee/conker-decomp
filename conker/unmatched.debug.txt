@@ -24,12 +24,10 @@ game/Actor/MountControl/mountcontrol
 game/Attach/FlashingLight/flashinglight
 game/Audio/Mp3Voice/mp3voice
 game/Camera/CameraMessages/cameramessages
-game/Camera/LevelCamSetupBarnOutside/levelcamsetupbarnoutside
 game/Effects/ImpactSplash/impactsplash
 game/Effects/LevelHook12/levelhook12
 game/Effects/TriggerSwap/triggerswap
 game/Game/UpdateStub/updatestub
-game/Level/GroundParticles/groundparticles
 game/Swarm/SwarmReset/swarmreset
 init/Audio/AdpcmLoad/adpcmload
 libultra/audio/n_mainbus
@@ -152,9 +150,7 @@ game/Cont/PadRead/padread:cont_updateRumble
 game/Cont/Rumble/rumble:cont_spawnRumble
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent1
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent2
-game/Cutscene/Sequence/sequence:cutscene_canSkip
 game/Cutscene/Sequence/sequence:cutscene_freeScene
-game/Cutscene/Sequence/sequence:cutscene_skip
 game/Cutscene/Sequence/sequence:func_debug_150236E4
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Debug/TaskMenu/taskmenu:func_debug_1503F888
@@ -389,7 +385,6 @@ game/Text/TextQueue/textqueue:text_drawQueue
 game/Texture/TextureLoad/textureload:texture_resolveDl
 game/Texture/TextureUse/textureuse:texture_emitBindings
 game/View/Projection/projection:view_buildWorldDisplayList
-game/View/Views/views:view_projectPoint
 game/Weapon/AttachedGun/attachedgun:weapon_findShotStart
 game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGunProjectile
 game/Weapon/AttachedGun/attachedgun:weapon_getAttachmentPos
@@ -628,7 +623,6 @@ game/Player/PlayerWarp/playerwarp:.data
 game/Player/SpawnPoint/spawnpoint:.data
 game/Player/StatsInit/statsinit:.data
 game/Prop/Clock/clock:.data
-game/Prop/Pendulum/pendulum:.data
 game/Prop/PropUpdates/propupdates:.data
 game/Prop/Scenery/scenery:.data
 game/Prop/WaveChain/wavechain:.data

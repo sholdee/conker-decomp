@@ -1321,7 +1321,8 @@ segments:
       - [0x2374E0, .rodata, game/Effects/WatcherEffects/watchereffects]
       - [0x237520, .rodata, game/Effects/BloodStrips/bloodstrips]
       - [0x237540, .rodata, game/Attach/FlashingLight/flashinglight]
-      - [0x237550, .rodata, game/Effects/ParticleCallbacks/particlecallbacks]
+      - [0x237550, .rodata, game/Level/GroundParticles/groundparticles]
+      - [0x23755C, .rodata, game/Effects/ParticleCallbacks/particlecallbacks]
       - [0x237560, .rodata, game/Prop/LinkedSpinners/linkedspinners]
       - [0x237570, .rodata, game/Camera/LevelHookDinoArena/levelhookdinoarena]
       - [0x237580, .rodata, game/Attach/AttachProjectile/attachprojectile]
@@ -1659,7 +1660,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800AE470, name: game/Script/ScriptInterp/scriptinterp}
       - {start: 0x248510, type: .bss, vram: 0x800B4490, name: game_data_800D9860}
       - {start: 0x248510, type: .bss, vram: 0x800B44C0, name: game/Sprite/SpriteRoutines/spriteroutines}
-      - {start: 0x248510, type: .bss, vram: 0x800B44F0, name: game/Prop/Pendulum/pendulum}
+      - {start: 0x248510, type: .bss, vram: 0x800B4500, name: game/Prop/Pendulum/pendulum}
       - {start: 0x248510, type: .bss, vram: 0x800B4520, name: game/Particle/SideDust/sidedust}
       - {start: 0x248510, type: .bss, vram: 0x800B4530, name: game/Effects/ZoneSounds/zonesounds}
       - {start: 0x248510, type: .bss, vram: 0x800B4540, name: game/Screen/Strobe/strobe}
