@@ -433,7 +433,6 @@ game/Effects/Blood/blood:.data
 game/Effects/BloodDrip/blooddrip:.data
 game/Effects/BoneFollower/bonefollower:.data
 game/Effects/BonePointFx/bonepointfx:.data
-game/Effects/BurnDamage/burndamage:.data
 game/Effects/CharacterFlameThrower/characterflamethrower:.data
 game/Effects/ColourFrameBuffer/colourframebuffer:.data
 game/Effects/ContactEffects/contacteffects:.data
@@ -447,8 +446,6 @@ game/Effects/HopSprite/hopsprite:.data
 game/Effects/LampParticle/lampparticle:.data
 game/Effects/LandingBurst/landingburst:.data
 game/Effects/Light/light:.data
-game/Effects/MaterialScroll/materialscroll:.data
-game/Effects/ModelBurst/modelburst:.data
 game/Effects/ModelEffect/modeleffect:.data
 game/Effects/ObjBurst/objburst:.data
 game/Effects/ObjectList/objectlist:.data
@@ -461,7 +458,6 @@ game/Effects/RotatingZone/rotatingzone:.data
 game/Effects/Sfx/effects_sfx_w1_bee_cavern:.data
 game/Effects/Sight/SightBeam/sightbeam:.data
 game/Effects/Sight/effects_sight:.data
-game/Effects/StageEffect/stageeffect:.data
 game/Effects/StatCounter/statcounter:.data
 game/Effects/SwingingLamp/swinginglamp:.data
 game/Effects/TextLines/textlines:.data

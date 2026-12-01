@@ -30,12 +30,12 @@ const f32 gModelBurstOffsets[6][3] = {
 
 /* The six pieces effect_throwBurstPieces throws out of the actor (model, start offset, rotation). */
 const ModelBurstPiece gBurstPieces[6] = {
-    { 338, { -6.0f, 84.0f, 89.0f }, { -40.0f, 0.0f, 0.0f } },
-    { 338, { 89.0f, 75.0f, -57.0f }, { -40.0f, 120.0f, 0.0f } },
-    { 338, { -79.0f, 59.0f, -57.0f }, { -40.0f, 240.0f, 0.0f } },
-    { 338, { 92.0f, -60.0f, -59.0f }, { 30.0f, 60.0f, 0.0f } },
-    { 338, { 19.0f, -59.0f, -89.0f }, { 37.0f, 180.0f, 0.0f } },
-    { 338, { -92.0f, -66.0f, 55.0f }, { 36.0f, 300.0f, 0.0f } },
+    { ATTACH_MODEL_152, { -6.0f, 84.0f, 89.0f }, { -40.0f, 0.0f, 0.0f } },
+    { ATTACH_MODEL_152, { 89.0f, 75.0f, -57.0f }, { -40.0f, 120.0f, 0.0f } },
+    { ATTACH_MODEL_152, { -79.0f, 59.0f, -57.0f }, { -40.0f, 240.0f, 0.0f } },
+    { ATTACH_MODEL_152, { 92.0f, -60.0f, -59.0f }, { 30.0f, 60.0f, 0.0f } },
+    { ATTACH_MODEL_152, { 19.0f, -59.0f, -89.0f }, { 37.0f, 180.0f, 0.0f } },
+    { ATTACH_MODEL_152, { -92.0f, -66.0f, 55.0f }, { 36.0f, 300.0f, 0.0f } },
 };
 
 /* Defined in game/Particle/StyleParticle/styleparticle.c with a u8 style. This file was compiled with a view that takes an s32 style (no
