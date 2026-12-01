@@ -330,7 +330,6 @@ game/Effects/FollowEffects/followeffects:effect_ribbonTrailMessage
 game/Effects/FollowEffects/followeffects:effect_spawnBloodTrailRibbonAndLight
 game/Effects/FollowEffects/followeffects:effect_spawnBoneBurst
 game/Effects/FollowEffects/followeffects:effect_spawnTankExplosion
-game/Effects/FollowEffects/followeffects:effect_startTankSound
 game/Effects/FollowEffects/followeffects:effect_updateTankSound
 game/Effects/HoltenRope/holtenrope:rope_layHalfCircle
 game/Effects/HoltenRope/holtenrope:rope_layHalfEllipse
