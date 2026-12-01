@@ -57,9 +57,6 @@ game/Effects/BloodSpray/bloodspray
 game/Effects/DebrisEffect/debriseffect
 game/Effects/ImpactSplash/impactsplash
 game/Effects/LevelHook12/levelhook12
-game/Effects/Trail/TrailEmitter/trailemitter
-game/Effects/Trail/TrailRing/trailring
-game/Effects/Trail/TrailSpray/trailspray
 game/Effects/TriggerSwap/triggerswap
 game/Flare/FlareReset/flarereset
 game/Game/LevelChange/levelchange
@@ -69,7 +66,6 @@ game/Level/GroundParticles/groundparticles
 game/Level/LevelSetupBankEntrance/levelsetupbankentrance
 game/Particle/FootDust/footdust
 game/Particle/SmallDebris/smalldebris
-game/Particle/StyleParticle/styleparticle
 game/Prop/Pickup/pickup
 game/Swarm/SwarmReset/swarmreset
 init/Audio/AdpcmLoad/adpcmload
@@ -237,9 +233,7 @@ game/Beam/Lightning/lightning:beam_drawLightning
 game/Beam/Tracer/tracer:beam_spawnTracer
 game/Bone/BoneChain/bonechain:bone_updateChain
 game/Bone/BoneChain/bonechain:bone_updateChainPoseFlags
-game/Bone/BoneCommands/bonecommands:bone_buildCommands
 game/Bone/BoneCommands/bonecommands:bone_collapseMaskedBones
-game/Bone/BoneCommands/bonecommands:bone_updateChainByType
 game/Camera/AimCamera/aimcamera:camera_enterAim
 game/Camera/AimCamera/aimcamera:camera_leaveAim
 game/Camera/AimCamera/aimcamera:camera_setAimDistance
@@ -525,7 +519,6 @@ game/Effects/Trail/CharacterTrail/charactertrail:trail_updateTrailGlow
 game/Effects/Trail/FallingTrail/fallingtrail:trail_spawnFallingTrail
 game/Effects/Trail/LevelStream/levelstream:trail_createStreamEmitter
 game/Effects/Trail/LevelStream/levelstream:trail_drawStream
-game/Effects/Trail/LevelStream/levelstream:trail_drawStripEffect
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Effects/Trail/LevelStream/levelstream:trail_dropTrackerTrail
 game/Effects/Trail/LevelStream/levelstream:trail_findStream
@@ -559,6 +552,13 @@ game/Effects/Trail/SurfaceTrail/surfacetrail:trail_drawSurfaceTrail
 game/Effects/Trail/SurfaceTrail/surfacetrail:trail_followSurfaceTrail
 game/Effects/Trail/SurfaceTrail/surfacetrail:trail_getSurfaceAttachPoint
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
+game/Effects/Trail/TrailEmitter/trailemitter:trail_destroyAllEmitters
+game/Effects/Trail/TrailEmitter/trailemitter:trail_getActorEmitter
+game/Effects/Trail/TrailEmitter/trailemitter:trail_spawnEmitter
+game/Effects/Trail/TrailEmitter/trailemitter:trail_updateEmitter
+game/Effects/Trail/TrailRing/trailring:trail_spawnKind2Ring
+game/Effects/Trail/TrailRing/trailring:trail_spawnKind2Trail
+game/Effects/Trail/TrailSpray/trailspray:trail_sprayFromRing
 game/Env/Sky/sky:env_drawSky
 game/Env/Sky/sky:env_drawSkybox
 game/Env/Sky/sky:env_getSkyExtent
@@ -684,14 +684,11 @@ game/Particle/ActorEmitter/actoremitter:particle_startActorEmitter
 game/Particle/ActorEmitter/actoremitter:particle_updateActorEmitter
 game/Particle/AnchorEmitter/anchoremitter:particle_destroyAnchorEmitter
 game/Particle/AnchorEmitter/anchoremitter:particle_emitAtRandomAnchor
-game/Particle/AnchorEmitter/anchoremitter:particle_getEmitterKindForObj
-game/Particle/AnchorEmitter/anchoremitter:particle_getObjEmitterData
 game/Particle/AnchorEmitter/anchoremitter:particle_newAnchorEmitter
 game/Particle/AnchorEmitter/anchoremitter:particle_onActorEmitterMsg
 game/Particle/AreaFlash/areaflash:particle_updateAreaEmitter
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2A0
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2B0
-game/Particle/BoneBurst/boneburst:particle_cullObjectByCameraZ
 game/Particle/BoneBurst/boneburst:particle_levelUpdateScrollingHazardProps
 game/Particle/BoneBurst/boneburst:particle_updateHauntedHouseHiddenZone
 game/Particle/BoneGlow/boneglow:particle_spawnBoneGlow
@@ -756,9 +753,7 @@ game/Particle/QuadParticle/quadparticle:particle_freeQuadParticleLights
 game/Particle/QuadParticle/quadparticle:particle_freeQuadSpriteLights
 game/Particle/QuadParticle/quadparticle:particle_newQuadParticle
 game/Particle/QuadParticle/quadparticle:particle_newQuadSprite
-game/Particle/QuadParticle/quadparticle:particle_sortDrawList
 game/Particle/RayBeam/raybeam:particle_spawnRayBeam
-game/Particle/RayBeam/raybeam:particle_startObjRayBeam
 game/Particle/RayBeam/raybeam:particle_stopObjEffect
 game/Particle/RayBeam/raybeam:particle_updateRayBeam
 game/Particle/RegionEmitter/regionemitter:effect_findZoneEffect
@@ -1143,6 +1138,9 @@ game/Effects/Trail/ScatterTrail/scattertrail:.data
 game/Effects/Trail/SprayEmitter/sprayemitter:.data
 game/Effects/Trail/SurfaceTrail/surfacetrail:.data
 game/Effects/Trail/TrackerTrail/trackertrail:.data
+game/Effects/Trail/TrailEmitter/trailemitter:.data
+game/Effects/Trail/TrailRing/trailring:.data
+game/Effects/Trail/TrailSpray/trailspray:.data
 game/Effects/ZonePairEmitter/zonepairemitter:.data
 game/Env/Sky/sky:.data
 game/Env/VtxColourSetup/vtxcoloursetup:.data

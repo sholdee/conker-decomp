@@ -8,6 +8,7 @@
 #include "conker/prop.h"
 #include "conker/sound.h"
 #include "conker/sprite.h"
+#include "version.h"
 
 u8 gStyleEmitterTimers[4];
 
@@ -78,7 +79,11 @@ void particle_newStyleParticle(x, y, z, texture, frame, r, g, b, alpha, envR, en
 {
     StyleParticle *particle;
 
-    particle = effect_newObject(isAlt != 0 ? 0x67 : 0x12, list, sizeof(StyleParticle), 0, owner, 1);
+#if VERSION >= VERSION_US
+    particle = effect_newObject(isAlt != 0 ? OBJ_TYPE_67 : OBJ_TYPE_12, list, sizeof(StyleParticle), 0, owner, 1);
+#else
+    particle = effect_newObject(isAlt != 0 ? OBJ_TYPE_67 : OBJ_TYPE_12, list, sizeof(StyleParticle), 0, owner);
+#endif
     if (particle != NULL) {
         particle->x = x;
         particle->y = y;
@@ -236,7 +241,11 @@ void particle_newSpriteEmitter(x, y, z, texture, frame, r, g, b, alpha, envR, en
 {
     SpriteEmitter *emitter;
 
-    emitter = effect_newObject(isAlt != 0 ? 0x66 : 0x11, list, sizeof(SpriteEmitter), 0, owner, 1);
+#if VERSION >= VERSION_US
+    emitter = effect_newObject(isAlt != 0 ? OBJ_TYPE_66 : OBJ_TYPE_11, list, sizeof(SpriteEmitter), 0, owner, 1);
+#else
+    emitter = effect_newObject(isAlt != 0 ? OBJ_TYPE_66 : OBJ_TYPE_11, list, sizeof(SpriteEmitter), 0, owner);
+#endif
     if (emitter != NULL) {
         emitter->x = x;
         emitter->y = y;
