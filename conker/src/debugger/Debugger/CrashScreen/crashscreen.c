@@ -577,7 +577,7 @@ s32 func_debug_160010D0(void) {
 static s8 D_debug_1600AC9C = 0;
 static s8 D_debug_1600ACA0 = 0;
 static s8 D_debug_1600ACA4 = 0;
-static void *D_debug_1600ACA8 = (void *)0x80000000;
+static u8 *D_debug_1600ACA8 = (u8 *)0x80000000;
 
 void func_debug_16001208(void) {
     s32 y;
@@ -588,6 +588,102 @@ void func_debug_16001208(void) {
     debugger_printValue(33, PRINT_HEX, (u32)D_debug_1600ACA8);
     y = 97 - D_debug_1600ACA0 * 32;
     func_debug_16003620(D_debug_1600ACA8, D_debug_1600AC9C, y, TRUE);
+}
+
+/* The stick scrolls, left and right C pick the hex digit that up and down C change in the address, up and down
+ * on the pad step by the size of the struct, left and right on the pad change its type. */
+s32 func_debug_1600129C(void) {
+    s32 result = 0;
+    u8 *old = D_debug_1600ACA8;
+    s32 step;
+
+    if (D_debug_1600ACA4 == 0) {
+        step = 4;
+    } else {
+        step = 1 << (D_debug_1600ACA4 * 4);
+    }
+    if (gDebuggerPads[0].stick_y >= 41) {
+        D_debug_1600ACA0--;
+        if (D_debug_1600ACA0 < 0) {
+            D_debug_1600ACA0 = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    } else if (gDebuggerPads[0].stick_y < -40) {
+        D_debug_1600ACA0++;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    if (gDebuggerButtonsPressed & R_CBUTTONS) {
+        D_debug_1600ACA4--;
+        result = DEBUGGER_REDRAW;
+        if (D_debug_1600ACA4 < 0) {
+            D_debug_1600ACA4 = 0;
+        }
+    }
+    if (gDebuggerButtonsPressed & L_CBUTTONS) {
+        D_debug_1600ACA4++;
+        result = DEBUGGER_REDRAW;
+        if (D_debug_1600ACA4 >= 6) {
+            D_debug_1600ACA4 = 5;
+        }
+    }
+    if (gDebuggerButtonsPressed & U_CBUTTONS) {
+        result = DEBUGGER_REDRAW;
+        D_debug_1600ACA8 -= step;
+        if (D_debug_1600ACA8 < (u8 *)0x80000000) {
+            D_debug_1600ACA8 = (u8 *)0x80000000;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    }
+    if (gDebuggerButtonsPressed & D_CBUTTONS) {
+        D_debug_1600ACA8 += step;
+        result = DEBUGGER_REDRAW;
+        if (D_debug_1600ACA8 >= (u8 *)0x80800000) {
+            D_debug_1600ACA8 = old;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    }
+    if (gDebuggerButtonsPressed & L_JPAD) {
+        D_debug_1600AC9C--;
+        if (D_debug_1600AC9C < 0) {
+            D_debug_1600AC9C = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    }
+    if (gDebuggerButtonsPressed & R_JPAD) {
+        D_debug_1600AC9C++;
+        if (D_debug_1600AC9C >= 11) {
+            D_debug_1600AC9C = 10;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    }
+    if (gDebuggerButtonsPressed & U_JPAD) {
+        D_debug_1600ACA8 -= D_debug_1600AE2C[D_debug_1600AC9C];
+        result = DEBUGGER_REDRAW;
+        if (D_debug_1600ACA8 < (u8 *)0x80000000) {
+            D_debug_1600ACA8 = (u8 *)0x80000000;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    }
+    if (gDebuggerButtonsPressed & D_JPAD) {
+        D_debug_1600ACA8 += D_debug_1600AE2C[D_debug_1600AC9C];
+        result = DEBUGGER_REDRAW;
+        if (D_debug_1600ACA8 >= (u8 *)0x80800000) {
+            D_debug_1600ACA8 = old;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    }
+    if (gDebuggerButtonsPressed & B_BUTTON) {
+        gDebuggerScreen = SCREEN_MAIN_MENU;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    return result;
 }
 #endif
 

@@ -98,6 +98,7 @@ void debugger_readTlb(void);
 /* debugger/Debugger/DebuggerCont/debuggercont.c (debug only) */
 void func_debug_16003620(void *addr, s32 type, s32 y, s32 showName);
 void func_debug_16008210(void);
+extern s32 D_debug_1600AE2C[]; /* the struct sizes, by type */
 #endif
 
 /* The debugger font: a rodata slice after the .data of debugger/Debugger/DebuggerPrintf/debuggerprintf (an asset) */
