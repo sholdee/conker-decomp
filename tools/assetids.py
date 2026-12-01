@@ -27,11 +27,10 @@ Inputs: config/compressed.<v>.yaml (only the order of the files, and their sizes
 of two lists) and config/assetids.txt (empty slots, version edits, the ids in symbol form, descriptive
 names; its header has the line forms). Nothing here reads the ROM. The versions are those of
 conker/include/version.h, oldest first. A version other than US is described once config/assetids.txt
-has a line for it (`empty`, `insert`, `drop` or `changed`), which is done when its code is split (EU
-today). The pool of a version that is not described is not known here, so the header stops its build
-with an #error (debug and ECTS today: their yaml lists have 7808 and 8427 files, US 7760), and there is
-no conker/assetsyms.<v>.txt for it. Their builds link no C today. In the enum's #if tests, a version
-that is not described counts as one that has every US file and no other.
+has a line for it (`empty`, `insert`, `drop` or `changed`), which is done when its code is split (EU and
+debug; ECTS with its split). The pool of a version that is not described is not known here, so the header
+stops its build with an #error, and there is no conker/assetsyms.<v>.txt for it. In the enum's #if tests, a
+version that is not described counts as one that has every US file and no other.
 
 The text of the header's opening comment that names ids (the empty slots, each version's own files
 and the shift they give, the versions that are not described) is generated from config/assetids.txt.
