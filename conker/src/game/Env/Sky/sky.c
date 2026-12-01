@@ -22,6 +22,7 @@ Mtx *gSkyMatrices;       // sky projection matrices, 2 per view
 #include "conker/texture.h"
 #include "conker/view.h"
 #include "conker/zone.h"
+#include "version.h"
 
 // matching: IDO orders the index addu as the original only when indexing through this (no-op) cast
 #define RENDER_VIEWS ((RenderView *)gViews)
@@ -200,6 +201,7 @@ Gfx *env_fillRect(Gfx *gfx, s32 ulx, s32 uly, s32 lrx, s32 lry, u8 r, u8 g, u8 b
     return view_fillRect(gfx, ulx, uly, lrx, lry);
 }
 
+#if VERSION >= VERSION_US
 /* On maps 0x1B and 0x1E (and 0x31 while camera 0's unk3D4 has state 3) fills the whole drawable area with the
  * background colour gBackgroundColour. */
 Gfx *env_drawMapBackgroundFill(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw, f32 roll, s32 extent) {
@@ -211,6 +213,7 @@ Gfx *env_drawMapBackgroundFill(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw
     }
     return gfx;
 }
+#endif
 
 
 /* On view 0, clears the depth buffer (fills it with the maximum depth) and switches back to the framebuffer;

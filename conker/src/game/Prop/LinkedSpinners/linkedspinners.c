@@ -7,6 +7,7 @@
 #include "conker/particle.h"
 #include "conker/prop.h"
 #include "conker/script.h"
+#include "version.h"
 
 /* Whatever an object's work word points to in prop_scrollTextureByObject3. */
 typedef struct {
@@ -147,6 +148,7 @@ void func_150C7C90(WorldObject *obj) {
     last->words.w0 |= angle;
 }
 
+#if VERSION >= VERSION_US
 /* Places the object at (-30, +50, +30) from the Actor that collision_findObjectById(0xC) returns. */
 void func_150C7D7C(WorldObject *obj) {
     Actor *target;
@@ -156,3 +158,4 @@ void func_150C7D7C(WorldObject *obj) {
     obj->y = target->ypos + 50.0f;
     obj->z = target->zpos + 30.0f;
 }
+#endif

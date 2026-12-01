@@ -252,7 +252,9 @@ typedef struct LevelHeader {
     /* 0x0E */ u8  cameraSetupCallback; // gLevelCameraSetups
     /* 0x0F */ u8  hookCallback;    // gLevelHooks
     /* 0x10 */ u8  sunPosition;     // index into gSunPositions
-    /* 0x11 */ s8  unk11;           // game/Game/LevelStart/levelstart adds it to 0xEB
+#if VERSION >= VERSION_US
+    /* 0x11 */ s8  unk11;           // game/Game/LevelStart/levelstart adds it to 0xEB. US added it: in debug, taskCount..hasCameraLimit are 1 lower (0x11..0x13) and cameraLimitY stays at 0x16
+#endif
     /* 0x12 */ u8  taskCount;
     /* 0x13 */ u8  unk13;           // landing step (game/Actor/ActorMotion/actormotion)
     /* 0x14 */ u8  hasCameraLimit;
