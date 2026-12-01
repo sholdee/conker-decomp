@@ -2,6 +2,7 @@
 #include "effects.h"
 #include "conker/effect.h"
 #include "conker/game.h"
+#include "version.h"
 
 /* Sends message 0x48 (effect_sendEventToTimedEffects) for `owner`; effects it owns destroy themselves on it. */
 void effect_sendOwnerGone(Actor *owner) {
@@ -42,6 +43,7 @@ void effect_ownerEffectMessage(OwnerEffect *effect, ActorRef *msg, u8 msgId) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Per-frame update: frees the effect once its owner is gone, otherwise counts its timer down
  * while the owner has a camera. */
 void effect_updateOwnerEffect(OwnerEffect *effect) {
@@ -56,3 +58,4 @@ void effect_updateOwnerEffect(OwnerEffect *effect) {
         data->timer -= gFrameTicks;
     }
 }
+#endif

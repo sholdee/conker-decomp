@@ -2,6 +2,7 @@
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/particle.h"
+#include "version.h"
 
 /* A fixed-capacity FIFO of values with optional per-value release callbacks. */
 
@@ -60,7 +61,11 @@ void effect_updateQueue(Queue *arg) {
 Queue *effect_newQueue(s32 capacity, s16 lifetime, u8 flags) {
     Queue *queue;
 
-    queue = effect_newObject(0x1D, 0, sizeof(Queue), 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+    queue = effect_newObject(OBJ_TYPE_1D, 0, sizeof(Queue), 1, 0xFF, 1);
+#else
+    queue = effect_newObject(OBJ_TYPE_1D, 0, sizeof(Queue), 1, 0xFF);
+#endif
     if (queue == NULL) {
         return NULL;
     }
@@ -78,7 +83,11 @@ Queue *effect_newQueue(s32 capacity, s16 lifetime, u8 flags) {
 QueueNode *effect_newQueueNode(void *value, u8 releaseFunc) {
     QueueNode *node;
 
-    node = effect_newObject(0x1E, 0, sizeof(QueueNode), 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+    node = effect_newObject(OBJ_TYPE_1E, 0, sizeof(QueueNode), 1, 0xFF, 1);
+#else
+    node = effect_newObject(OBJ_TYPE_1E, 0, sizeof(QueueNode), 1, 0xFF);
+#endif
     if (node == NULL) {
         return NULL;
     }

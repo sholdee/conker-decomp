@@ -287,7 +287,11 @@ s32 audio_playSequence(u8 player, s32 sequence) {
             gSeqPlayerBuffers[player] = NULL;
         }
         romAddress = gSeqFile->seqArray[sequence].offset;
+#if VERSION >= VERSION_US
         gSeqPlayerBuffers[player] = allocate_memory(gSeqLengths[sequence], 0xFF, 2, 2);
+#else
+        gSeqPlayerBuffers[player] = allocate_memory(gSeqLengths[sequence], 0xFF, 2, 0);
+#endif
         if (gSeqPlayerBuffers[player] == NULL) {
             return -1;
         }

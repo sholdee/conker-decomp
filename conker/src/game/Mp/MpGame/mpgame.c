@@ -2028,16 +2028,33 @@ s32 mp_takeOverPlayer(s32 player, s32 source) {
     return 0;
 }
 
-/* Calls script_command(1, actor | 0x2000, id, param) for player's actor (unk13F). */
+/*
+ * Calls script_command(1, actor | 0x2000, id, param) for player's actor (unk13F). Debug passes the command
+ * straight to script_actorCommand with player as the object, in a four-word record whose a[0] is param.
+ */
 void mp_sendPlayerCommand(s32 player, s32 id, s32 param) {
+#if VERSION >= VERSION_US
     s32 temp = movement_obj[player].listpos;
     script_command(1, temp | 0x2000, id, param);
+#else
+    s32 cmd[4];
+
+    cmd[2] = param;
+    script_actorCommand(player, id, (ScriptCmd *)cmd);
+#endif
 }
 
 /* mp_sendPlayerCommand(player, 0x14, param). */
 void mp_sendPlayerCommand14(s32 player, s32 param) {
+#if VERSION >= VERSION_US
     s32 temp = movement_obj[player].listpos;
     script_command(1, temp | 0x2000, ACTOR_CMD_SWITCH_SCRIPT, param);
+#else
+    s32 cmd[4];
+
+    cmd[2] = param;
+    script_actorCommand(player, ACTOR_CMD_SWITCH_SCRIPT, (ScriptCmd *)cmd);
+#endif
 }
 
 /* mp_sendPlayerCommand(player, 0x61, param). */

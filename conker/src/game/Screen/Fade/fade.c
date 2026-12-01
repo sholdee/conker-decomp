@@ -15,7 +15,8 @@
 void screen_spawnFade(s32 mode, Actor *owner, Actor *source) {
     FadeEffect *effect;
 
-    effect = effect_newObject(100, 0, 0x20, 0, 0xFF, 1);
+#if VERSION >= VERSION_US
+    effect = effect_newObject(OBJ_TYPE_64, 0, 0x20, 0, 0xFF, 1);
     if (effect != NULL) {
 #if VERSION == VERSION_EU
         effect->timer = 12; /* 5/6 of US, presumably for PAL's 50 Hz */
@@ -28,6 +29,15 @@ void screen_spawnFade(s32 mode, Actor *owner, Actor *source) {
         effect->source = source;
         effect->mode = mode;
     }
+#else
+    effect = effect_newObject(OBJ_TYPE_64, 0, 0x20, 0, 0xFF);
+    effect->timer = 15;
+    effect->state = 0;
+    effect->alpha = 0;
+    effect->owner = owner;
+    effect->source = source;
+    effect->mode = mode;
+#endif
 }
 
 /* Fade effect update: wait for the trigger, fade in, hold for 180 ticks (EU 150), fade out and free itself. */

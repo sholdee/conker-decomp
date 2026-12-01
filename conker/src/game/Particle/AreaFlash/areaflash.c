@@ -4,6 +4,7 @@
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/particle.h"
+#include "version.h"
 
 #define EMITTER_ENABLED 1
 
@@ -66,7 +67,11 @@ void particle_updateAreaEmitter(AreaEmitter *emitter) {
                 desc.pos.y = data->area->y + data->area->ySize * math_randomFloat();
                 desc.flags = ((math_random() & 1) ? PARTICLE_FLIP_S : 0) | PARTICLE_DRAW_FUNC | PARTICLE_HANDLERS;
                 desc.alpha = (math_random() & 0x7F) + 0x80;
+#if VERSION >= VERSION_US
                 particle = particle_newSpriteParticleWithFloor(&desc, 2, 0, sizeof(extra), emitter->base.header.owner, emitter->base.header.kind);
+#else
+                particle = particle_newSpriteParticleWithFloor(&desc, 0, 0, sizeof(extra), emitter->base.header.owner, emitter->base.header.kind);
+#endif
                 if (particle != NULL) {
                     memcpy(&particle->data, &extra, sizeof(extra));
                 }

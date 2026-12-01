@@ -5,6 +5,7 @@
 #include "structs.h"
 #include "effects.h"
 #include "conker/sprite.h"
+#include "version.h"
 
 /*
  * Subsystem "blood": prototypes of the non-static functions and declarations of the globals
@@ -67,7 +68,11 @@ typedef struct {
     Vec3f spin;
     f32 gravity;
     s32 flags;
+#if VERSION >= VERSION_US
     u8 pad64[0x10C];
+#else
+    u8 pad64[0xFC];         /* debug: the ModelParticle's ModelLink is smaller */
+#endif
     s32 unk170;             /* counted down by message 0x45; first byte set by the spawner */
 } BloodChunk;
 

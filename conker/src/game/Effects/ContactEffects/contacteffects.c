@@ -416,6 +416,7 @@ void effect_hitReactSetOnFireDamaging(Actor *self, Actor *other, u8 *result) {
     effect_setOnFire(self, other, TRUE);
 }
 
+#if VERSION >= VERSION_US
 void effect_hitReactLava(Actor *self, Actor *other, u8 *result) {
     CollisionHit ground;
 
@@ -427,6 +428,7 @@ void effect_hitReactLava(Actor *self, Actor *other, u8 *result) {
     collision_initHitFromObject(&ground, other);
     particle_spawnGroundCluster((Vec3f *)&other->xpos, &ground, 0xFF, 1); // xpos, ypos, zpos as one Vec3f
 }
+#endif
 
 void effect_hitReactImpactDebris(Actor *self, Actor *other, u8 *result) {
     if (other->character_type == MODEL_EARTHWORM || other->character_type == MODEL_BONE_WORM) {
@@ -597,6 +599,7 @@ void effect_hitReactKillPlayerAndRoboSpider(Actor *self, Actor *other, u8 *resul
     }
 }
 
+#if VERSION >= VERSION_US
 void effect_hitReactRumble(Actor *self, Actor *other, u8 *result) {
     RumbleParams params;
 
@@ -607,3 +610,4 @@ void effect_hitReactRumble(Actor *self, Actor *other, u8 *result) {
     params.playerMask = 1;
     cont_spawnRumble(&params, 0, 0xFF, 0);
 }
+#endif

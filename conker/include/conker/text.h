@@ -4,6 +4,7 @@
 #include <ultra64.h>
 #include "structs.h"
 #include "effects.h"
+#include "version.h"
 
 /*
  * Subsystem "text": prototypes of the non-static functions and declarations of the globals
@@ -92,6 +93,9 @@ extern f32 gContextTextAngle;
 extern u8 gContextSoundNext;
 extern u8 gContextSoundCount;
 extern u16 *gContextSounds; // MP3 track ids played one per page (0 = none)
+#if VERSION < VERSION_US
+extern TriggerZone *gContextTextZone; // static in US
+#endif
 
 /* game/Text/TextBoxCreate/textboxcreate.c */
 extern MessageEntry *D_800DD254; /* message table: text box configs and page texts; nothing sets it */

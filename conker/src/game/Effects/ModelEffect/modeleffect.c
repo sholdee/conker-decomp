@@ -12,12 +12,13 @@
 #include "conker/text.h"
 #include "conker/view.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* Each view's orthographic projection (view_buildOrthoMatrices of game/View/ViewOrtho/viewortho builds them). */
 Mtx gViewOrthoMtxs[4];
 
 /* The model effect types, for effect_sendEventToModelEffects's event. */
-const s32 gModelEffectTypes[3] = { 0x36, 0x4C, 0x5B };
+const s32 gModelEffectTypes[3] = { OBJ_TYPE_36, OBJ_TYPE_4C, OBJ_TYPE_5B };
 
 /* The model effect type's render setup and teardown display lists (object type table). */
 Gfx gModelEffectRenderSetupDl[] = {
@@ -87,6 +88,7 @@ ModelEffect *effect_newModelEffect(EffectParams *params, s32 anim, f32 speed, s3
     return fx;
 }
 
+#if VERSION >= VERSION_US
 /* Frees the attachment's light buffers made by effect_newModelEffect. */
 void effect_freeModelEffectLights(ModelEffect *fx) {
     s32 i;
@@ -101,11 +103,14 @@ void effect_freeModelEffectLights(ModelEffect *fx) {
         heap_setTag((void *)(s32)fx->attach.sharedHandle, 4);
     }
 }
+#endif
 
 
 /* Destroy handler: frees the attachments and model instance, then the object (effect_defaultDestroy). */
 void effect_destroyModelEffect(ModelEffect *fx) {
+#if VERSION >= VERSION_US
     effect_freeModelEffectLights(fx);
+#endif
     attach_releaseModel(fx->params.model);
     anim_freeInstance(fx->model);
     effect_defaultDestroy(&fx->header);
@@ -113,7 +118,9 @@ void effect_destroyModelEffect(ModelEffect *fx) {
 
 /* As effect_destroyModelEffect, but releases the object through effect_defaultFree. */
 void effect_freeModelEffect(ModelEffect *fx) {
+#if VERSION >= VERSION_US
     effect_freeModelEffectLights(fx);
+#endif
     attach_releaseModel(fx->params.model);
     anim_freeInstance(fx->model);
     effect_defaultFree(&fx->header);
@@ -307,9 +314,33 @@ s32 effect_moveModelEffect(ModelEffect *fx) {
     return TRUE;
 }
 
-/* Event handler: lets effect_handleOwnerActorEvent track or retarget this effect's owner. */
+/*
+ * Event handler: lets effect_handleOwnerActorEvent track or retarget this effect's owner. In the debug build it
+ * follows an owner swap itself and, when the owner goes away, clears the owner instead of destroying the effect.
+ */
 void effect_modelEffectMessage(ModelEffect *fx, s32 event, u8 eventType) {
+#if VERSION >= VERSION_US
     effect_handleOwnerActorEvent(event, eventType, &fx->params.owner, &fx->params.ownerId, fx);
+#else
+    if (eventType == MSG_2D) {
+        Actor *actorA = ((ActorSwapMsg *)event)->actorA;
+
+        if (actorA == fx->params.owner) {
+            fx->params.owner = ((ActorSwapMsg *)event)->actorB;
+            fx->params.ownerId = ((ActorSwapMsg *)event)->idB;
+        } else if (fx->params.owner == ((ActorSwapMsg *)event)->actorB) {
+            fx->params.owner = actorA;
+            fx->params.ownerId = ((ActorSwapMsg *)event)->idA;
+        }
+    } else if (eventType == MSG_00) {
+        Actor *actor = ((ActorRef *)event)->actor;
+
+        if (actor == fx->params.owner || ((ActorRef *)event)->uniqueId == fx->params.ownerId) {
+            fx->params.owner = NULL;
+            fx->params.ownerId = 0;
+        }
+    }
+#endif
 }
 
 /* Update callback (gModelEffectUpdate2FuncsTail[3]): root matrix from the extension, see effect_setModelEffectRootXform. */
@@ -356,7 +387,9 @@ Gfx *effect_postDrawModelEffectProjection(Gfx *gfx, ModelEffect *fx, s32 view, u
 }
 
 
+#if VERSION >= VERSION_US
 /* Sends an event to every model effect. */
 void effect_sendEventToModelEffects(s32 event, u8 eventType) {
     effect_sendEventToTypes(gModelEffectTypes, 3, event, eventType);
 }
+#endif

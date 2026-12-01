@@ -1181,8 +1181,8 @@ glabel func_150AC738
     /* B8B5C 150AB8AC 00000000 */  nop
     /* B8B60 150AB8B0 00000000 */  nop
     /* B8B64 150AB8B4 00084040 */  sll        $t0, $t0, 1
-    /* B8B68 150AB8B8 3C09800A */  lui        $t1, %hi(D_debug_800A5F20)
-    /* B8B6C 150AB8BC 25295F20 */  addiu      $t1, $t1, %lo(D_debug_800A5F20)
+    /* B8B68 150AB8B8 3C09800A */  lui        $t1, %hi(gActorTouchedObject)
+    /* B8B6C 150AB8BC 25295F20 */  addiu      $t1, $t1, %lo(gActorTouchedObject)
     /* B8B70 150AB8C0 01094021 */  addu       $t0, $t0, $t1
     /* B8B74 150AB8C4 A5000000 */  sh         $zero, 0x0($t0)
     /* B8B78 150AB8C8 3C080E00 */  lui        $t0, (0xE000000 >> 16)
@@ -1538,8 +1538,8 @@ glabel func_150AC738
     /* B9090 150ABDE0 0109001A */  div        $zero, $t0, $t1
     /* B9094 150ABDE4 00004012 */  mflo       $t0
     /* B9098 150ABDE8 00084040 */  sll        $t0, $t0, 1
-    /* B909C 150ABDEC 3C09800A */  lui        $t1, %hi(D_debug_800A5F20)
-    /* B90A0 150ABDF0 25295F20 */  addiu      $t1, $t1, %lo(D_debug_800A5F20)
+    /* B909C 150ABDEC 3C09800A */  lui        $t1, %hi(gActorTouchedObject)
+    /* B90A0 150ABDF0 25295F20 */  addiu      $t1, $t1, %lo(gActorTouchedObject)
     /* B90A4 150ABDF4 01094021 */  addu       $t0, $t0, $t1
     /* B90A8 150ABDF8 240A0001 */  addiu      $t2, $zero, 0x1
     /* B90AC 150ABDFC A50A0000 */  sh         $t2, 0x0($t0)

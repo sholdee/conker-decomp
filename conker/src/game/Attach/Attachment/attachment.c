@@ -2761,6 +2761,7 @@ void attach_swapOwners(s32 a, s32 b) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Hook: removes the attachment (clearing mv->weapon_status) unless mv->rt_context_b is 9 or weapon_status is 3. */
 s32 func_15033F0C(ModelAttachment *att, Actor *owner) {
     ActorCtl *unk;
@@ -2798,3 +2799,4 @@ s32 func_15033F70(ModelAttachment *att, Actor *owner) {
     }
     return 0;
 }
+#endif

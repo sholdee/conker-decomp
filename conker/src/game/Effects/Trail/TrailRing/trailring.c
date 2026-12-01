@@ -3,10 +3,15 @@
 #include "conker/effect.h"
 #include "conker/particle.h"
 #include "conker/trail.h"
+#include "version.h"
 
-/* Spawns a ring of 25 kind-2 particles (trail_spawnKind2Trail) of radius 80 around (x, y, z). */
+/* Spawns a ring of 25 (debug: 40) kind-2 particles (trail_spawnKind2Trail) of radius 80 around (x, y, z). */
 void trail_spawnKind2Ring(f32 x, f32 y, f32 z, u8 owner) {
+#if VERSION >= VERSION_US
     particle_emitOnCircle(x, y, z, 80.0f, 0, 3, 25, 2, 0, 0.0f, 0, owner);
+#else
+    particle_emitOnCircle(x, y, z, 80.0f, 0, 3, 40, 2, 0, 0.0f, 0, owner);
+#endif
 }
 
 /*

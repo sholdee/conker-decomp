@@ -75,7 +75,9 @@ void game_mainLoop(void) {
     while (game_processMessage() != 0) {
     }
 
+#if VERSION >= VERSION_US
     D_8002AC60 = 1;
+#endif
     D_8002AC64 = 3500;
     gPadTable = cont_readPads();
 
@@ -291,6 +293,9 @@ void game_prepareView(s16 player) {
         screen_advanceViewFade(player);
     }
     light_updatePlayerLight(player);
+#if VERSION <= VERSION_DEBUG
+    sprite_setViewMtx(player);
+#endif
     D_800D3674 = (camera->CameraPitch < 0.0f) ? -1000 : 5000;
     player_updateWarp(player);
     gDebugStatusCode = 0;
@@ -301,7 +306,11 @@ void game_beginFrame(void) {
     gDisplayListHead = gDisplayListPrologueEnds[gDrawBufferIndex];
     gPadTable = cont_readPads();
     game_updateFrameTiming();
+#if VERSION >= VERSION_US
     if ((gPauseRequested != 0) && (gPaused == 0)) {
+#else
+    if ((gPauseRequested != 0) || (gPaused != 0)) {
+#endif
         effect_broadcastEvent(0, MSG_47);
     }
     cont_updateRumble();

@@ -8,6 +8,7 @@
 #include "conker/sound.h"
 #include "conker/zone.h"
 #include "libc/string.h"
+#include "version.h"
 
 /*
  * Collision handlers of the pooled physics particles (game/Particle/ModelParticle/modelparticle.c's gModelParticleFloorFuncs / gModelParticleWallFuncs tables).
@@ -478,7 +479,11 @@ s32 particle_updateKickable(ModelParticle *particle) {
 }
 
 /* Matrix callback: scale by size and scale, place at pos, and face the particle's rot point. */
+#if VERSION >= VERSION_US
 s32 particle_buildLookAtMatrix(Mtx *mtx, ModelParticle *particle) {
+#else
+s32 particle_buildLookAtMatrix(Mtx *mtx, ModelParticle *particle, s32 arg2) {
+#endif
     math_mtxLookAtScale(mtx, particle->sizeXZ, particle->sizeY, particle->scale.x,
                   particle->scale.y, particle->scale.z, particle->pos.x, particle->pos.y,
                   particle->pos.z, particle->rot.x, particle->rot.y, particle->rot.z);

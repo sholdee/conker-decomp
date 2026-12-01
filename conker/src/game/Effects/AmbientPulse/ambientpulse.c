@@ -2,6 +2,7 @@
 #include "conker/effect.h"
 #include "conker/light.h"
 #include "conker/script.h"
+#include "version.h"
 
 void light_updateAmbientRedDrift(AmbientPulse *arg0) {
     f32 *p = &arg0->red;
@@ -11,6 +12,7 @@ void light_updateAmbientRedDrift(AmbientPulse *arg0) {
 }
 
 
+#if VERSION >= VERSION_US
 void light_levelHookRockSolid(s32 *arg0) {
     if (script_query(1, 0x402C, ZONE_QUERY_CONTAINS, 0x2000) != 0) {
         arg0[0x21] |= 0x10;
@@ -18,3 +20,4 @@ void light_levelHookRockSolid(s32 *arg0) {
         arg0[0x21] &= ~0x10;
     }
 }
+#endif

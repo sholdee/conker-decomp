@@ -8,6 +8,7 @@
 #include "conker/particle.h"
 #include "conker/sprite.h"
 #include "conker/texture.h"
+#include "version.h"
 
 /* The bolt object type's render setup and teardown display lists (object type table gObjectTypes). */
 Gfx gLightningRenderSetupDl[] = {
@@ -29,7 +30,11 @@ Gfx gLightningRenderTeardownDl[] = {
 Bolt *beam_newLightning(BoltDef *def, s32 extraSize, u8 fxOwner, s32 fxList) {
     Bolt *bolt;
 
-    bolt = effect_newObject(0x2D, fxList, def->numPoints * sizeof(BoltPoint) + extraSize + sizeof(Bolt) - sizeof(BoltPoint), 1, fxOwner, 1);
+#if VERSION >= VERSION_US
+    bolt = effect_newObject(OBJ_TYPE_2D, fxList, def->numPoints * sizeof(BoltPoint) + extraSize + sizeof(Bolt) - sizeof(BoltPoint), 1, fxOwner, 1);
+#else
+    bolt = effect_newObject(OBJ_TYPE_2D, fxList, def->numPoints * sizeof(BoltPoint) + extraSize + sizeof(Bolt) - sizeof(BoltPoint), 1, fxOwner);
+#endif
     if (bolt == NULL) {
         return NULL;
     }

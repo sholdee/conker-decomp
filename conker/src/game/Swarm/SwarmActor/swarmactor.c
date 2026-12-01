@@ -13,6 +13,7 @@
 #include "conker/sound.h"
 #include "conker/swarm.h"
 #include "conker/view.h"
+#include "version.h"
 
 /* Brightness of a grounded swarm actor, by bits 5-6 of its surface flags. */
 static const u8 gSwarmGroundBrightness[4] = { 0x00, 0x2A, 0x54, 0x7F };
@@ -40,7 +41,11 @@ void swarm_spawnAwayFromPlayer(s32 count, s32 group, s32 x, s32 y, s32 z, s32 pl
     diff.z = z - camera_global_Cameras[player].eye.z;
     angle = math_vec3Heading(&diff);
     for (i = 0; i < count; i++) {
-        actor = effect_newObject(10, 0, 0xF8, 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+        actor = effect_newObject(OBJ_TYPE_0A, 0, 0xF8, 1, 0xFF, 1);
+#else
+        actor = effect_newObject(OBJ_TYPE_0A, 0, 0xF8, 1, 0xFF);
+#endif
         if (actor == NULL) return;
         onGround = flags & 1;
         actorX = (math_random() & 0x7F) + x - 63;
@@ -114,7 +119,11 @@ void swarm_spawnScattered(s32 count, s32 group, s32 x, s32 y, s32 z, s32 spread,
     spawnY = y;
     if (airborne == 0) collision_selectMap(0);
     for (i = 0; i < count; i++) {
-        actor = effect_newObject(0x13, 0, 0xF8, 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+        actor = effect_newObject(OBJ_TYPE_13, 0, 0xF8, 1, 0xFF, 1);
+#else
+        actor = effect_newObject(OBJ_TYPE_13, 0, 0xF8, 1, 0xFF);
+#endif
         if (actor == NULL) return;
         radius = spread >> 1;
         height = spawnY;
@@ -205,7 +214,11 @@ void swarm_spawnRing(s32 count, s32 group, s32 x, s32 y, s32 z, s32 maxRadius,
         } else {
             variant = 0;
         }
+#if VERSION >= VERSION_US
         actor = effect_newObject(baseType + variant, 0, 0xF8, 1, 0xFF, 1);
+#else
+        actor = effect_newObject(baseType + variant, 0, 0xF8, 1, 0xFF);
+#endif
         if (actor == NULL) return;
         ringWidth = maxRadius - minRadius;
         onGround = spawnFlags & 1;

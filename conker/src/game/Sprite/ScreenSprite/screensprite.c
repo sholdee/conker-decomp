@@ -10,6 +10,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/view.h"
+#include "version.h"
 
 /* The two sprite lists sprite_overlapsScreenSprite searches. */
 typedef struct {
@@ -210,7 +211,11 @@ void *sprite_newScreenSprite(ScreenSpriteInfo *info, u8 flags, s32 *kinds, s32 k
             return NULL;
         }
     }
-    sprite = effect_newObject((info->flags & 0x20) ? 0x57 : 0x5D, list, extraSize + 0x70, 1, owner, 1);
+#if VERSION >= VERSION_US
+    sprite = effect_newObject((info->flags & 0x20) ? OBJ_TYPE_57 : OBJ_TYPE_5D, list, extraSize + 0x70, 1, owner, 1);
+#else
+    sprite = effect_newObject((info->flags & 0x20) ? OBJ_TYPE_57 : OBJ_TYPE_5D, list, extraSize + 0x70, 1, owner);
+#endif
     if (sprite == NULL) {
         return NULL;
     }

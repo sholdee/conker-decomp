@@ -4,12 +4,17 @@
 #include "conker/game.h"
 #include "conker/screen.h"
 #include "conker/texture.h"
+#include "version.h"
 
 /* Spawns an overlay for the given id. */
 ScreenOverlay *screen_spawnOverlay(s16 id) {
     ScreenOverlay *overlay;
 
-    overlay = effect_newObject(0x3C, 1, sizeof(ScreenOverlay), 0, 0xFF, 1);
+#if VERSION >= VERSION_US
+    overlay = effect_newObject(OBJ_TYPE_3C, 1, sizeof(ScreenOverlay), 0, 0xFF, 1);
+#else
+    overlay = effect_newObject(OBJ_TYPE_3C, 1, sizeof(ScreenOverlay), 0, 0xFF);
+#endif
     overlay->alpha = 0;
     overlay->scroll = 0;
     overlay->header.state = 0;
@@ -22,7 +27,7 @@ ScreenOverlay *screen_spawnOverlay(s16 id) {
 void screen_fadeOutOverlays(s16 id) {
     ScreenOverlay *overlay;
 
-    for (overlay = (ScreenOverlay *)gObjectLists[1][0x3C]; overlay != NULL; overlay = (ScreenOverlay *)overlay->header.next) {
+    for (overlay = (ScreenOverlay *)gObjectLists[1][OBJ_TYPE_3C]; overlay != NULL; overlay = (ScreenOverlay *)overlay->header.next) {
         if (id == overlay->id) {
             overlay->speed = -2;
         }

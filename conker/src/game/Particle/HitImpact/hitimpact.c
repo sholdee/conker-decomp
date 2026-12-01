@@ -663,6 +663,13 @@ void particle_countShot(Actor *obj) {
     obj->mv->shotsfired++;
 }
 
+#if VERSION == VERSION_DEBUG
+/* Debug only: the aim eye of obj's controller, the origin of particle_intersectAimPlane's ray. */
+Vec3f *func_debug_151D7C30(Actor *obj) {
+    return &obj->mv->aimEye;
+}
+#endif
+
 /* If obj's mv is in state 2 (or bot is set): intersects the line through mv->aimEye along
    unk31C->unk130 with the plane through endpoint (or position without it) whose normal math_vec3Cross derives
    from direction, axis0 and axis1. The point and the line direction go to pointBuf/dirBuf and *outPoint/*outDir point at
@@ -900,6 +907,7 @@ void particle_getGunAxes(Actor *obj, Vec3f *out, Vec3f *forward, Vec3f *axis1, V
 }
 
 
+#if VERSION >= VERSION_US
 /* Runs math_raySphere(p0, p1, center, 2 * radius) for every active object except `self` (and, when filter
    is not -1, only for those gObjectFilters[filter] accepts). Returns a mask with bit i cleared for each
    object i it reports. */
@@ -937,6 +945,7 @@ s32 particle_raySphereObjectMask(Vec3f *p0, Vec3f *p1, Actor *self, s8 filter, v
     }
     return mask;
 }
+#endif
 
 /* Returns in *out the half of the double buffer slots[index] selected by gDrawBufferIndex, allocating the buffer
    (2 * size bytes) on first use; *allocated (optional) is set when it was allocated now. The buffers hold
@@ -950,7 +959,11 @@ void particle_getViewBuffer(void *slots, s16 index, s32 size, void *out, u8 *all
     }
     *allocated = 0;
     if (((void **)slots)[index] == NULL) {
+#if VERSION >= VERSION_US
         ((void **)slots)[index] = allocate_memory(size * 2, 1, 2, 1);
+#else
+        ((void **)slots)[index] = allocate_memory(size * 2, 1, 1, 1);
+#endif
         if (((void **)slots)[index] == NULL) {
             *(void **)out = NULL;
             return;

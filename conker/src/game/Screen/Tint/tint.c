@@ -6,12 +6,17 @@
 #include "conker/screen.h"
 #include "conker/sight.h"
 #include "conker/view.h"
+#include "version.h"
 
 
 /* Spawns a tint effect with extraSize bytes of the caller's data after it (SightOwnedEffect); returns NULL if the
  * allocation fails. */
 void *screen_spawnTintEffect(s32 type, s32 timer, s32 red, s32 green, s32 blue, s32 viewport, u8 unk19, s32 extraSize) {
-    struct ScreenTint *effect = effect_newObject(0x5A, 0, extraSize + sizeof(struct ScreenTint), 0, 0xFF, 1);
+#if VERSION >= VERSION_US
+    struct ScreenTint *effect = effect_newObject(OBJ_TYPE_5A, 0, extraSize + sizeof(struct ScreenTint), 0, 0xFF, 1);
+#else
+    struct ScreenTint *effect = effect_newObject(OBJ_TYPE_5A, 0, extraSize + sizeof(struct ScreenTint), 0, 0xFF);
+#endif
 
     if (effect == NULL) {
         return NULL;

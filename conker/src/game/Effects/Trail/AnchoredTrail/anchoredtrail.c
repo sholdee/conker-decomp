@@ -5,6 +5,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/trail.h"
+#include "version.h"
 
 /*
  * Bone trails: an emitter object (a TimedEffect made by trail_createAnchoredEmitter) follows a point on an actor's
@@ -205,6 +206,7 @@ s32 trail_checkDonWeasoAnchor(AnchoredTrailEmitter *emitter) {
     return 1;
 }
 
+#if VERSION >= VERSION_US
 /* Condition 2: the anchor is invalid while the actor is in water. */
 s32 trail_checkAnchorInWater(AnchoredTrailEmitter *emitter) {
     TrailAnchor *anchor = &emitter->anchor;
@@ -215,6 +217,7 @@ s32 trail_checkAnchorInWater(AnchoredTrailEmitter *emitter) {
     }
     return 1;
 }
+#endif
 
 /* Detaches the emitter's trail, which then fades out. */
 void trail_detachAnchoredTrail(AnchoredTrailEmitter *emitter) {
@@ -522,7 +525,11 @@ Gfx *trail_drawAnchoredTrail(AnchoredTrail *trail, Gfx *gfx, s16 view) {
     }
     needSync = 1;
     gfx = math_gfxLoadTextureFrame(gfx, &gEffectTextures[31], 0, 0, 0, 0, 0x1F, 0, 0, &needSync, 0x3E);
+#if VERSION >= VERSION_US
     gfx = math_gfxUpdateGeometryMode(gfx, 0x200005, 0x1F0600);
+#else
+    gfx = math_gfxUpdateGeometryMode(gfx, 0x220005, 0x1D0600); /* debug sets G_LIGHTING (0x20000) instead of clearing it */
+#endif
     gfx = particle_setCombineMode(gfx, 0x4C, &needSync);
     gfx = math_gfxSetOtherMode(gfx, G_PM_NPRIMITIVE | G_CYC_1CYCLE | G_TP_PERSP | G_TD_CLAMP | G_TL_TILE | gSpriteTlutMode | G_TF_BILERP | G_TC_FILT | G_CK_NONE | G_CD_NOISE | G_AD_NOISE, gEffectRenderModes[1].cycle1 | gEffectRenderModes[1].cycle2, &needSync);
     if (trail->head.tmpl.flags & 2) {

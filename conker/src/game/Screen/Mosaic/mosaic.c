@@ -3,6 +3,7 @@
 #include "conker/effect.h"
 #include "conker/screen.h"
 #include "conker/view.h"
+#include "version.h"
 
 
 /* Starts a mosaic effect over owner for lifetime frames. */
@@ -17,7 +18,11 @@ MosaicEffect *screen_spawnMosaic(Actor *owner, s16 lifetime, u8 arg2, s32 arg3) 
     data.halfWidth = 30000.0f;
     desc.flags = 1;
     desc.updateIndex = 1;
+#if VERSION >= VERSION_US
     desc.drawIndex = 0;
+#else
+    desc.drawIndex = 1;
+#endif
     desc.lifetime = lifetime;
     desc.messageIndex = 2;
     data.step = 10000;

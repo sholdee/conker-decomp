@@ -12,6 +12,7 @@
 #include "conker/trail.h"
 #include "conker/view.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* This file's .data: the particle render setup and reset display lists (the particle object types point to
  * them), then the handler tables. The handlers of a table take different particle types, so the tables are
@@ -40,20 +41,24 @@ void *particle_newSpriteParticleWithFloor(ParticleDesc *desc, u8 kind, Collision
 
     switch (kind) {
     case 0:
-        type = 0x2B;
+        type = OBJ_TYPE_2B;
         break;
     case 1:
-        type = 0x52;
+        type = OBJ_TYPE_52;
         break;
     case 2:
-        type = 0x47;
+        type = OBJ_TYPE_47;
         break;
     default:
-        type = 0x2B;
+        type = OBJ_TYPE_2B;
         break;
     }
 
+#if VERSION >= VERSION_US
     particle = effect_newObject(type, list, dataSize + 0xA8, 1, owner, 1);
+#else
+    particle = effect_newObject(type, list, dataSize + 0xA8, 1, owner);
+#endif
     if (particle == NULL) {
         return NULL;
     }

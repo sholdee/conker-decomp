@@ -21,6 +21,7 @@
 #include "conker/view.h"
 #include "conker/weapon.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* Per-behaviour state that follows a particle (a DefParticleHead). */
 typedef union {
@@ -231,7 +232,11 @@ QuadSprite *particle_newQuadSprite(void *def, const void *colors, u8 updateFn, u
     } else {
         kind = 0x1B;
     }
+#if VERSION >= VERSION_US
     sprite = effect_newObject(kind, list, extraSize + sizeof(QuadSprite), 1, owner, 1);
+#else
+    sprite = effect_newObject(kind, list, extraSize + sizeof(QuadSprite), 1, owner);
+#endif
     if (sprite == NULL) {
         return NULL;
     }

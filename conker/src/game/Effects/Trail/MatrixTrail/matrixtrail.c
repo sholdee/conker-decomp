@@ -6,6 +6,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/trail.h"
+#include "version.h"
 
 /*
  * Ribbon trails attached to a point of an object (a game object's matrix plus an offset).
@@ -310,7 +311,11 @@ s32 trail_followMatrixTrail(MatrixTrail *trail) {
             point->width = width;
             point->life = data->life;
             point->delay = data->delay;
+#if VERSION >= VERSION_US
             data->texS += data->texStep + ((u32)math_randomU8() % (data->texStepRange + 1));
+#else
+            data->texS += data->texStep + ((u32)math_random() % (data->texStepRange + 1));
+#endif
             point->alpha = 0xFF;
             point->vel.y += data->gravity * time;
             point->pos.x += point->vel.x * time;

@@ -3,13 +3,18 @@
 #include "conker/game.h"
 #include "conker/particle.h"
 #include "conker/sprite.h"
+#include "version.h"
 
 
 /* Allocates a sprite effect and initialises it from `params`. */
 Sprite2D *sprite_newSprite2D(Sprite2DParams *params, s32 owner) {
     Sprite2D *sprite;
 
-    sprite = effect_newObject(0x5E, 0, sizeof(Sprite2D), 0, owner, 1);
+#if VERSION >= VERSION_US
+    sprite = effect_newObject(OBJ_TYPE_5E, 0, sizeof(Sprite2D), 0, owner, 1);
+#else
+    sprite = effect_newObject(OBJ_TYPE_5E, 0, sizeof(Sprite2D), 0, owner);
+#endif
     if (sprite != NULL) {
         bcopy(params, &sprite->params, sizeof(sprite->params));
     }

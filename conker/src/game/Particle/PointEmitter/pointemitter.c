@@ -5,7 +5,9 @@
 #include "conker/game.h"
 #include "conker/particle.h"
 #include "conker/script.h"
+#include "version.h"
 
+#if VERSION >= VERSION_US
 /* Mirrors game flag 0x4054 into camera->AvailableModes bit 0x10000; when 0x405B is set but 0x405C is not (and
  * camera->Mode != 0x40), sets the camera target's unk17C to its unk180 + 10. */
 void particle_levelHookWindmillExploded(Camera *camera) {
@@ -23,6 +25,7 @@ void particle_levelHookWindmillExploded(Camera *camera) {
         }
     }
 }
+#endif
 
 /* Spawns an emitter effect (particle_updatePointEmitter) at `pos` with a random duration of 69-201. */
 void particle_spawnPointEmitter(EffectHeader *spawner, Vec3f *pos, f32 top, u8 noGround) {

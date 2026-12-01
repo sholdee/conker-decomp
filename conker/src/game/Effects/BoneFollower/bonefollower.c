@@ -12,6 +12,7 @@ struct BoneAnchor *gAnchorSets[20]; /* the loaded anchor set of each resource (t
 #include "conker/heap.h"
 #include "conker/particle.h"
 #include "conker/rom.h"
+#include "version.h"
 
 /* The ROM table ids of the shared anchor resources. */
 static const u16 gAnchorResourceIds[20] = {
@@ -82,7 +83,11 @@ void effect_releaseAnchorSet(s32 index) {
 
 /* Spawns a BoneFollower from `params` (0x24 bytes from +0x10) and links it into its group. */
 BoneFollower *effect_spawnBoneFollower(void *params, Vec3f *position, s32 extraSize, u8 arg3, s32 arg4) {
-    BoneFollower *follower = effect_newObject(0x3D, arg4, extraSize + sizeof(BoneFollower), 1, arg3, 1);
+#if VERSION >= VERSION_US
+    BoneFollower *follower = effect_newObject(OBJ_TYPE_3D, arg4, extraSize + sizeof(BoneFollower), 1, arg3, 1);
+#else
+    BoneFollower *follower = effect_newObject(OBJ_TYPE_3D, arg4, extraSize + sizeof(BoneFollower), 1, arg3);
+#endif
 
     if (follower == NULL) {
         return NULL;
@@ -181,7 +186,11 @@ void effect_boneFollowerMessage(BoneFollower *follower, ActorMsg *msg, u8 type) 
 /* Spawns an ActorFollowerGroup from `params` (0x10 bytes from +0x10) with an empty list, followed by extraSize
  * bytes of the caller's data; the caller keeps the object in its own view (AnchorEmitter). */
 void *effect_newFollowerGroup(void *params, s32 extraSize, u8 arg2, s32 arg3) {
-    ActorFollowerGroup *group = effect_newObject(0x3E, arg3, extraSize + sizeof(ActorFollowerGroup), 1, arg2, 1);
+#if VERSION >= VERSION_US
+    ActorFollowerGroup *group = effect_newObject(OBJ_TYPE_3E, arg3, extraSize + sizeof(ActorFollowerGroup), 1, arg2, 1);
+#else
+    ActorFollowerGroup *group = effect_newObject(OBJ_TYPE_3E, arg3, extraSize + sizeof(ActorFollowerGroup), 1, arg2);
+#endif
 
     if (group == NULL) {
         return NULL;

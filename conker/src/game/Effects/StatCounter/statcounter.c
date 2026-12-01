@@ -591,9 +591,11 @@ void hud_freeCounter(CounterEffect *effect) {
     effect_defaultFreeTimedEffect(&effect->base);
 }
 
+#if VERSION >= VERSION_US
 /* Message handler: frees the object on message 0x57. */
 void hud_counterMessage(EffectHeader *obj, s32 unused, u8 msg) {
     if (msg == MSG_57) {
         effect_destroyObject(obj);
     }
 }
+#endif

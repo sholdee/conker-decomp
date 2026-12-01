@@ -13,6 +13,7 @@ BoundCylinderSet *gCylinderSets; // per-level actor-confining cylinder sets (col
 #include "conker/cutscene.h"
 #include "conker/face.h"
 #include "conker/game.h"
+#include "version.h"
 
 /*
  * Character expressions and eye blinking.
@@ -254,10 +255,16 @@ ExpressionRecord *face_getExpressionRecord(Actor *actor, s32 index) {
 s32 face_getExpressionCount(Actor *actor) {
     ExpressionTableHeader *header;
     s32 model;
+#if VERSION >= VERSION_US
     s32 id;
+#endif
 
+#if VERSION >= VERSION_US
     id = actor->character_type;
     model = (id != MODEL_CONKER_MATRIX_OUTFIT) ? collision_getModelId(actor) : id;
+#else
+    model = collision_getModelId(actor);
+#endif
     if (model == 0xFF) {
         return 0;
     }

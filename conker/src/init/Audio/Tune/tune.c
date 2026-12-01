@@ -68,6 +68,7 @@ s32 D_80041F0C;
 #include "conker/music.h"
 #include "conker/sound.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /* Per-frame update hook of a music sequence: takes and returns its private state word. */
 typedef s32 (*MusicCallback)(s32 state, s32 channel, f32 x, f32 y, f32 z);
@@ -505,6 +506,7 @@ s32 music_updateSeq77(u32 state, u8 channel, f32 x, f32 y, f32 z) {
     return state | volume;
 }
 
+#if VERSION >= VERSION_US
 /* Update callback of sequence 147: as music_updateSeq77, with the volume inverted. */
 s32 music_updateSeq147(u32 state, u8 channel, f32 x, f32 y, f32 z) {
     u32 volume;
@@ -524,6 +526,7 @@ s32 music_updateSeq147(u32 state, u8 channel, f32 x, f32 y, f32 z) {
     volume = (u64)(music_updateSeq36(innerState, channel, x, y, z) & 0xFFFFFF);
     return state | volume;
 }
+#endif
 
 /* Update callback (MusicInfo.update) of sequence 20. */
 s32 music_updateSeq20(s32 state, s32 channel, s32 arg2, s32 arg3) {
@@ -571,7 +574,11 @@ s32 music_updateSeq33(s32 state, u8 channel, f32 x, f32 y, f32 z) {
         if (state != volume) {
             audio_setChannelsFade(channel, 3, volume);
         }
+#if VERSION >= VERSION_US
         if (zone_isActorOutsideId(0, 0x4041) == 0) {
+#else
+        if (zone_isActorOutsideId(0, 0x4042) == 0) {
+#endif
             distance = 1290.0f - y;
             if (1290.0f < y) {
                 volume = 32;
@@ -710,7 +717,9 @@ s32 music_updateSeq35(s32 state, u8 channel, f32 x, f32 y, f32 z) {
         if (gCutsceneStates[0] != 1) {
             audio_setChannelsFade(channel, 30, 1);
             audio_setChannelsFade(channel, 1, 1);
+#if VERSION >= VERSION_US
             music_setVolume(35, 25000);
+#endif
         } else if (gCutsceneIds[0] == 3) {
             music_setVolume(35, 250);
             effect_requestRainState(2);
@@ -723,9 +732,13 @@ s32 music_updateSeq35(s32 state, u8 channel, f32 x, f32 y, f32 z) {
         }
         return state;
     }
+#if VERSION >= VERSION_US
     if (level != LEVEL_FRONTEND) {
         audio_stopSeq(channel);
     } else if (D_80041F08 != (state & 0x7FU)) {
+#else
+    if (D_80041F08 != (state & 0x7FU)) {
+#endif
         switch (D_80041F08) {
         case 1:
             audio_fadeChannelsVolume(channel, 30, 0, 0);
@@ -1663,7 +1676,9 @@ void music_pauseAll(s32 pause) {
             music_updateChannelVolume(i);
         }
     }
+#if VERSION >= VERSION_US
     gMusicPaused = pause;
+#endif
 }
 
 /* Sets the base volume (0..0x7FFF) of sequence `id`. */

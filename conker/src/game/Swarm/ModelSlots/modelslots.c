@@ -17,6 +17,7 @@ Gfx *gEffectModelSecondDls[11];
 #include "conker/rom.h"
 #include "conker/swarm.h"
 #include "conker/texture.h"
+#include "version.h"
 
 /*
  * Effect model slots.
@@ -247,6 +248,7 @@ Gfx *swarm_callModelSecondDl(Gfx *gdl, s32 type, s32 list, s32 view) {
     return gdl;
 }
 
+#if VERSION >= VERSION_US
 /* Frees model `slot`. Slots 8 and 9 are a pair: slot 8's model is kept until slot 9 is unused too, and freeing
  * slot 9 after slot 8 also frees slot 8's model. */
 void swarm_freeModel(s32 slot) {
@@ -271,6 +273,16 @@ void swarm_freeModel(s32 slot) {
         gEffectModelSecondDls[slot] = NULL;
     }
 }
+#else
+/* Frees model `slot`. */
+void swarm_freeModel(s32 slot) {
+    if (gEffectModelSlots[slot].usedTextures != NULL) {
+        texture_releaseList(gEffectModelSlots[slot].usedTextures);
+    }
+    heap_free(gEffectModelSlots[slot].resource);
+    gEffectModelSlots[slot].resource = NULL;
+}
+#endif
 
 /* Per-frame update: ages the slots, animates the used ones and frees the ones no longer used. */
 void swarm_updateModelSlots(void) {

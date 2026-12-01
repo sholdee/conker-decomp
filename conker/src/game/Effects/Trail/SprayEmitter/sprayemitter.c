@@ -6,6 +6,7 @@
 #include "conker/particle.h"
 #include "conker/trail.h"
 #include "conker/view.h"
+#include "version.h"
 
 /* Trail types (see game/Effects/Trail/MotionTrail/motiontrail.c). */
 
@@ -14,7 +15,11 @@ void trail_createSprayEmitter(SprayDesc *desc, u8 floorSplash) {
     SprayEmitter *emitter;
     s32 flag;
 
-    emitter = effect_newObject(0x1A, 1, sizeof(SprayEmitter), 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+    emitter = effect_newObject(OBJ_TYPE_1A, 1, sizeof(SprayEmitter), 1, 0xFF, 1);
+#else
+    emitter = effect_newObject(OBJ_TYPE_1A, 1, sizeof(SprayEmitter), 1, 0xFF);
+#endif
     if (emitter != NULL) {
         memcpy(&emitter->desc, desc, sizeof(SprayDesc));
         collision_selectMap(0);

@@ -338,10 +338,12 @@ void save_validateSettings(void) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Returns the bitwise complement of value. */
 s32 save_invertBits(s32 value) {
     return ~value;
 }
+#endif
 
 /* ---- formerly game_20B050.c ---- */
 
@@ -652,7 +654,11 @@ void func_151DE7D4(void) {
 
 void func_151DE81C(void) {
     gFrontEndFadeStep = 4;
+#if VERSION >= VERSION_US
     gFrontEndFade = 0;
+#else
+    save_updateFadeIn();
+#endif
     if (gSettingsLoaded == 0) {
         save_requestReadSettings();
     }
@@ -1920,7 +1926,11 @@ void save_updateCpuPlayersPage(void) {
         if (gRoster[i] >= 0) {
             if (gMenuState->padInput[gRoster[i]] & (MENU_UP | MENU_RIGHT)) {
                 gExtraPlayerSlots++;
+#if VERSION >= VERSION_US
                 if (limit >= gRosterSize + gExtraPlayerSlots) {
+#else
+                if (limit > gRosterSize + gExtraPlayerSlots) {
+#endif
                     sound_play(0x4FF, 0x4650, 0x40, 0, 0);
                 }
             }
@@ -2625,7 +2635,11 @@ void save_startListSelection(void) {
 
     zone_resetTaskProgress();
     func_1509CC94(resource);
+#if VERSION >= VERSION_US
     script_propagateTasksDone(resource);
+#else
+    script_markRelatedTasksDone(resource);
+#endif
     gNextLevel = script_getTaskLevel(resource);
     player_setStat(0, 9, startScore);
     gSavedScore = startScore;
@@ -2648,7 +2662,11 @@ void save_startListSelection(void) {
     D_800BE618 = 1;
     gDefaultLives = 3;
     if (D_800E9D00 & 0x200) {
+#if VERSION >= VERSION_US
         gDefaultLives = 0x33;
+#else
+        gDefaultLives = 0x32;
+#endif
     }
 
     gDefaultCharacters[0] = 0;
@@ -2663,7 +2681,11 @@ void save_startListSelection(void) {
 void save_startSavedGame(void) {
     gDefaultLives = 3;
     if (D_800E9D00 & 0x200) {
+#if VERSION >= VERSION_US
         gDefaultLives = 0x33;
+#else
+        gDefaultLives = 0x32;
+#endif
     }
 
     gDefaultCharacters[0] = 0;
@@ -3251,7 +3273,11 @@ void save_endRound(void) {
     gFrontEndTimer = 0;
     count = 0;
     resultCue = gModeEntries[gMenuState->selection].resultCue;
+#if VERSION >= VERSION_US
     gMatchHudFlags &= 0xF369;
+#else
+    gMatchHudFlags &= 0xF36D;
+#endif
     if (gModeEntries[gMenuState->selection].teamSetup >= 0) {
         for (i = 0; i < 4; i++) {
             if (gPlayerRanks[i] == 1) {
@@ -3460,6 +3486,11 @@ void save_updateFrontEnd(void) {
     }
     gDebugStatusCode = 0;
 }
+
+#if VERSION == VERSION_DEBUG
+void func_debug_151E7224(void) {
+}
+#endif
 
 /* Fades the screen in, or derives the fade from the state's pathProgress transition. */
 void save_updateFadeIn(void) {
@@ -4551,7 +4582,7 @@ void save_applySoundMode(void) {
 }
 
 /*
- * Applies the sound mode, then runs an anti-tamper check.
+ * Applies the sound mode, then runs an anti-tamper check (US and EU: debug has no check).
  * Anti-tamper check: sums the code from save_updatePauseMenu up to func_151DE7D4 (save_updatePauseMenu,
  * func_151DE6CC and save_updateStartupScene), expects 0xBFC924E3 (EU: 0xBB9FE01C);
  * on a mismatch it writes 0 over the first instruction of osSpTaskLoad (its stack-frame setup), which breaks
@@ -4561,11 +4592,14 @@ void save_applySoundMode(void) {
  * particle_spawnMoveHitBurst checksums this function.
  */
 void save_checkCodeTamper(void) {
+#if VERSION >= VERSION_US
     s32 *word;
     s32 *end;
     s32 sum;
+#endif
 
     save_applySoundMode();
+#if VERSION >= VERSION_US
     sum = 0;
     word = (s32 *)save_updatePauseMenu;
     end = (s32 *)func_151DE7D4;
@@ -4579,6 +4613,7 @@ void save_checkCodeTamper(void) {
 #endif
         *(s32 *)osSpTaskLoad = 0;
     }
+#endif
 }
 
 typedef struct {
@@ -4679,6 +4714,9 @@ void save_startCredits(void) {
  */
 void save_updateCredits(void) {
     save_updateFadeIn();
+#if VERSION == VERSION_DEBUG
+    text_print("HELLO\n");
+#endif
     if (gCreditsLine == -1) {
         if (gFrontEndTimer > 120) {
             gFrontEndState = 9;
@@ -4723,7 +4761,9 @@ void save_updateAfterCredits(void) {
     }
     if (gFrontEndTimer > 100) {
         save_resetMenuState();
+#if VERSION >= VERSION_US
         gMenuLoadStep = 0;
+#endif
         gFrontEndState = 1;
         gFrontEndTimer = 0;
         gStartedFromListSelection = 0;
