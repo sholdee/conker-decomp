@@ -3,9 +3,9 @@
 //
 // src: src/game/Particle/QuadParticle/quadparticle.c (particle_newQuadSprite, particle_spawnSurfaceQuadSprite,
 //      particle_spawnSurfaceQuadSpriteNoModel, particle_layQuadSpriteOnSurface, particle_updateQuadSprite,
-//      particle_setQuadTexCoords)
+//      particle_setQuadTexCoords, particle_newQuadParticle, particle_updateQuadParticle, particle_sortDrawList)
 
-import type { QuadSprite, SpriteDef, Vec3 } from './objects.ts';
+import type { ParticleDef, QuadParticle, QuadSprite, SpriteDef, SquashData, Vec3 } from './objects.ts';
 import { normalize, triEdges, type CollisionTri } from './collision.ts';
 import type { ParticleWorld } from './world.ts';
 
@@ -202,4 +202,123 @@ export function quadTexCoords(width: number, height: number, flip: number): [num
     [s1, t1],
     [s0, t1],
   ];
+}
+
+/** ParticleDef.flags bits (quadparticle.c). */
+export const QUAD_PARTICLE = {
+  LIFETIME: 0x1,
+  VIEWPORT_MASK: 0x8,
+  ANIM_PINGPONG: 0x400,
+  ANIM_END_KILLS: 0x800,
+  ANIM_START_KILLS: 0x1000,
+  PRIM_MODE: 0x40000,
+  ENV_MODE: 0x80000,
+  LIGHTING: 0x100000,
+  /** Type 0x56 (draw group 2). */
+  TYPE_56: 0x800000,
+  /** Type 0x49 (draw group 1), without 0x800000. */
+  TYPE_49: 0x2000000,
+  FADE: 0x8000000,
+  FADE_RGBA: 0x10000000,
+  TWO_CYCLE: 0x20000000,
+} as const;
+
+/**
+ * particle_newQuadParticle: a particle of type 0x56 (flags 0x800000), 0x49 (0x2000000) or 0x1C with a copy of `def`, its
+ * handler indices, the flip of its texture coordinates and its lights. `squash` is the data the caller copies after it.
+ */
+export function newQuadParticle(
+  w: ParticleWorld,
+  def: ParticleDef,
+  updateFn1: number,
+  updateFn2: number,
+  expireFn: number,
+  vertexFn: number,
+  flip: number,
+  maxLights: number,
+  lightMask: number,
+  squash: SquashData | null,
+  owner: number,
+  list: number,
+): QuadParticle {
+  const type = def.flags & QUAD_PARTICLE.TYPE_56 ? 0x56 : def.flags & QUAD_PARTICLE.TYPE_49 ? 0x49 : 0x1c;
+  return w.link<QuadParticle>({
+    kind: 'quadParticle',
+    type,
+    list,
+    owner,
+    dead: false,
+    serial: 0,
+    def: { ...def, rgba: [...def.rgba] as ParticleDef['rgba'], pos: [...def.pos] as Vec3, scale: [...def.scale] as Vec3 },
+    updateFn1,
+    updateFn2,
+    expireFn,
+    vertexFn,
+    flip,
+    maxLights,
+    lightMask,
+    squash: squash && { ...squash },
+  });
+}
+
+/**
+ * particle_updateQuadParticle: the lifetime (flag 1), the two update functions (`update2` runs the ported ones and returns
+ * false when the particle ends), the fade of alpha (0x8000000) or rgba[3] (0x10000000) below fadeStart, the 16.16
+ * animation. Returns true when the particle expires.
+ */
+export function updateQuadParticle(w: ParticleWorld, q: QuadParticle, update2: (q: QuadParticle) => boolean): boolean {
+  const d = q.def;
+  let expired = false;
+  if (d.flags & QUAD_PARTICLE.LIFETIME) {
+    d.lifetime = (d.lifetime - w.ticks) << 16 >> 16;
+    if (d.lifetime < 0) expired = true;
+  }
+  if (q.updateFn1 !== 0) w.notPorted(`gQuadParticleUpdate1Funcs[${q.updateFn1}]`);
+  if (q.updateFn2 !== 0 && !update2(q)) expired = true;
+  if (d.flags & QUAD_PARTICLE.FADE && !expired && d.lifetime < d.fadeStart) {
+    const faded = d.lifetime * d.fadeRate;
+    if (faded < d.alpha) d.alpha = faded & 0xff;
+  }
+  if (d.flags & QUAD_PARTICLE.FADE_RGBA && !expired && d.lifetime < d.fadeStart) {
+    const faded = d.lifetime * d.fadeRate;
+    if (faded < d.alpha) d.rgba[3] = faded & 0xff;
+  }
+  if (!expired && d.frameSpeed !== 0) {
+    const speed = d.frameSpeed;
+    const lastFrame = ((w.frameCounts?.[d.texture] ?? 1) << 16) - 1;
+    d.frame = (d.frame + speed * w.ticks) | 0;
+    if (lastFrame < d.frame) {
+      if (d.flags & QUAD_PARTICLE.ANIM_END_KILLS) expired = true;
+      else if (d.flags & QUAD_PARTICLE.ANIM_PINGPONG) {
+        d.frame = lastFrame - (d.frame % lastFrame);
+        d.frameSpeed = -speed;
+      } else
+        do d.frame -= lastFrame;
+        while (lastFrame < d.frame);
+    } else if (d.frame < 0) {
+      if (d.flags & QUAD_PARTICLE.ANIM_START_KILLS) expired = true;
+      else if (d.flags & QUAD_PARTICLE.ANIM_PINGPONG) {
+        d.frame = -d.frame % lastFrame;
+        d.frameSpeed = -speed;
+      } else
+        do d.frame += lastFrame;
+        while (d.frame < 0);
+    }
+  }
+  // gQuadParticleExpireFuncs: no ported particle has one (one returning nonzero keeps the particle).
+  if (expired && q.expireFn !== 0) w.notPorted(`gQuadParticleExpireFuncs[${q.expireFn}]`);
+  return expired;
+}
+
+/**
+ * particle_sortDrawList (the drawBegin of types 0x1C and 0x56, view 0): a stable insertion sort of the list by
+ * texture << 8 + (frame >> 16), smallest first. It reorders the object list itself, so the next frame's update walks the
+ * sorted order too.
+ */
+export function sortQuadParticles(objs: QuadParticle[]): QuadParticle[] {
+  const key = (q: QuadParticle) => (q.def.texture << 8) + (q.def.frame >> 16);
+  return objs
+    .map((q, i) => ({ q, i }))
+    .sort((a, b) => key(a.q) - key(b.q) || a.i - b.i)
+    .map((x) => x.q);
 }

@@ -679,7 +679,8 @@ not list those.
   their texture t again, from 0 to 0x1000 along the trail. Then state 3 (with a ground test,
   `trail_movePointsGroundTest`) or 2 (`trail_movePoints`). The ground test probes from the oldest point's new x and
   z, at its old height, down to its new height. On a hit it runs the hit handler, which `particle_spawnSplash` sets
-  to `particle_splashBurst` (`particle_splashSpray` for a hit on collision set 3, which the playback has none of).
+  to `particle_splashBurst` (`splash.ts`). For a hit on collision set 3 it is `particle_splashSpray`, which is not
+  ported: the playback has no set 3.
   State 4 (`trail_dropNewestPoint`) drops a point a frame and ends the trail below 3 points. Below `fadeStart`
   ticks of life the alpha fades to `life * fadeRate`.
 - `steam.ts`: `particle_spawnKindEmitter` (the mark: the kind's splat texture, a random angle and flip, lifetime
@@ -688,6 +689,20 @@ not list those.
   (the motion trail of a kind: trail texture `gKindSplashTextures[kind]`, 16 more ticks of life than asked, fading
   over the last 16, render mode 3, combiner 0x46, lit with two point lights. With `hitsFloor` it tests the
   ground). Neither draws a random number of its own beyond the ones listed.
+- `splash.ts`: `particle_throwSplashes` through `particle_spawnSplashSprayAtAngles` (`burstconfigs.c`): `count`
+  splashes all round (yaw 0 to 255) and upwards (pitch -64 to -18 binary degrees, `math_dirFromBinAngles`), at a
+  speed of 10 to 20.2, falling by 0.613 to 1.216 a tick, 30 to 60 ticks (plus 16), alpha 155 to 255, half width
+  5.5 to 8.44, 3 to 5 point slots. Half of them, by a random float, test the ground. The random numbers: one for
+  the count (its range is 0), then for each splash, in argument order: yaw, pitch, speed, gravity, life, alpha, half
+  width, item count, ground test. Where a splash's oldest point lands, `particle_splashBurst` draws a random bit:
+  a mark (`particle_spawnKindEmitter`, half size `halfWidth * 3 * 1.7`, on the hit triangle) or a squash
+  (`particle_spawnSquash`, size `halfWidth * 1.1 * 1.7`), 2 units above the floor with the splash's alpha. Then the
+  splash drops its points. The squash is a quad particle (type 0x56: `particle_newQuadParticle`,
+  `particle_updateQuadParticle`) of the kind's particle texture: 100 ticks, a fade over the last 32, and
+  `particle_updateSquashEffect` (a phase that steps by 6 to 8 a tick: scale x `1 + a * wave`, scale y
+  `1.3 - b * wave`). Its random numbers: the texture, the step, the two amplitudes, the flip. The draw of view 0
+  sorts the lists of types 0x1C and 0x56 by texture and frame (`particle_sortDrawList`, a stable insertion sort).
+  That order is also the next frame's update order, so the playback sorts them at the end of each frame.
 - `kinds.ts`: the textures of each effect kind (`gKindParticleTexturePickers`, `gKindSplatTexturePickers`).
 - Numbers: the f32 steps use `Math.fround`, the u8 and s16 fields wrap as in the C, and the random numbers
   come from the port of `math_random` and `math_randomFloat` (`viewer/src/runtime/random.ts`). The arguments
@@ -701,7 +716,11 @@ The effect events are part of `cutscene_dispatchEvents`. `effect_updateObjects` 
 `actor_updateObjects` and the `anim_advanceObjects` at its end. So an emitter reads the bone matrices of its own
 frame, jaw included (`playback.ts:actorPose`), and the floor of that frame. A seek back starts from a copy
 that the playback keeps every 30 frames. Ported spawns: the dust emitter (command 0x47 for 0x32 ticks in list
-0, command 0x65 sub-command 20 for its span in list 1).
+0, command 0x65 sub-command 20 for its span in list 1) and `particle_throwSplashes` (command 0x24: `unk4`
+splashes, 10 for 0, of kind `unk5`, 0 from 13 on; command 0x3A: kind 6; list 0). Its position is the `pos` of
+`cutscene_dispatchEvent`. For an object track that is the actor's position, which `cutscene_applyTracks` sets
+after the events: the playback takes the actor's position of the frame before. For another track it is the
+track's state, which `cutscene_evalTracks` works out before the events (`cutscene_dispatchEvents(0, 0)`).
 
 **Random state.** The game has one random generator for everything. Its state at the start of a cutscene
 depends on all that ran before, so no viewer can give the same numbers. The playback starts each scene from
@@ -754,6 +773,12 @@ trails (`trail_drawMotionTrail`).
   origin (256, 256) of `sprite_loadTexture`, texels 15 and 0 across and `phase / 64` (0 to 64) along the
   16 by 64 trail texture. The colours come from `math_pickPrimColour` and `math_pickEnvColour` of the trail's alpha
   and shade (env mode 12: the alpha alone).
+- A squash (`particle_drawQuadParticle` with `particle_buildSquashQuad`) is an upright quad that faces the camera's
+  yaw: half width `width * scale.x` to either side along `(cos a, -sin a)`, `height * scale.y` high, where the
+  camera looks along `(-sin a, -cos a)` (`TrueCameraAngleRad`, the heading of `math_vec3Heading`). The texture
+  coordinates are those of a quad sprite, with the particle's flip. The prim colour mode is `primMode` with flag
+  0x40000 (else 4), the env colour mode `envMode` with 0x80000 (else 5). It is lit with flag 0x100000 and drawn in
+  two cycles with 0x20000000. The squash is type 0x56, in group 2. The other vertex functions are not ported.
 - Lit draws (quad sprites with flag 0x400, and the trails, which always set `G_LIGHTING`): the microcode lights each vertex.
   The vertex colours are white and their normal bytes 0xFF (-1, -1, -1), so the directional light adds at most
   1/74 of its colour (left out), and the shade is `255 * min(255, ambient + point lights) / 256`, each point light
