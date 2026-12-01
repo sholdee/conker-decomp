@@ -1014,42 +1014,28 @@ void effect_setObjectType(EffectHeader *obj, s32 type) {
  *     }
  *     if ((u16)(word >> 16) < p->tmpl.primA) { p->tmpl.primA -= (u16)(word >> 16); p->tmpl.life = 30; } else { p->tmpl.life = 0; }
  */
-// matching: permuter output, cleaned only of its dead pieces. No natural form matches (closest: the readable form
-// above with life = 30 first: IDO copies the loaded word for the &= and numbers the t-registers differently). Each
-// remaining no-op (`^ 0`, the `* 0` uses, hi++/hi--, the two empty ifs) is needed; see
-// permuter-results/game/Effects/ObjectList/objectlist/effect_billboardDelayFade.
+// matching: permuter output; no natural form matches (closest: the readable form above with life = 30 first, where
+// IDO copies the loaded word for the &= and numbers the t-registers differently). Each remaining no-op is needed:
+// `^ 0`, `nextDelay * 0`, `savedWord * 0`, hi++/hi--, `if (p) {}`, `if (nextDelay) {}`, `word = 0` and reusing word
+// for primA. See permuter-results/game/Effects/ObjectList/objectlist/effect_billboardDelayFade.
 void effect_billboardDelayFade(void *obj) {
     BillboardParticle *p;
     s32 word;
-    s32 wordCopy;
     u16 delay;
     u16 hi;
     u8 alpha;
     s32 next;
-    s32 z6;
-    s32 z0;
-    s32 z1;
-    s32 z2;
+    s32 savedWord;
     s32 masked;
-    s32 z3;
-    s32 z4;
-    s32 z5;
     s32 nextDelay;
 
     p = obj;
     hi = 30;
     word = p->tmpl.unk4;
-    wordCopy = word;
-    delay = ((u16)wordCopy) ^ 0;
+    delay = ((u16)word) ^ 0;
     next = delay - 1;
     if (delay != 0) {
-        z6 = word;
-        z0 = 0;
-        z1 = 0;
-        z2 = 0;
-        z3 = 0;
-        z4 = 0;
-        z5 = 0;
+        savedWord = word;
         nextDelay = next & 0xFFFF;
         next = nextDelay * 0;
         if (p) {
@@ -1061,11 +1047,8 @@ void effect_billboardDelayFade(void *obj) {
         p->tmpl.unk4 = masked;
         p->tmpl.life = hi;
         if (nextDelay) {
-            ;
         }
-        p->tmpl.unk4 = ((masked | nextDelay) |
-                        (((((((z6 * 0) | (z0 * 0)) | (z1 * 0)) | (z2 * 0)) | (z3 * 0)) | (z4 * 0)) | (z4 = z5 * 0))) &
-                       0xFFFFFFFFu;
+        p->tmpl.unk4 = (masked | nextDelay) | (savedWord * 0);
         return;
     }
     hi = (u16)(word >> 16);
@@ -1075,7 +1058,6 @@ void effect_billboardDelayFade(void *obj) {
         p->tmpl.primA = alpha - hi;
         p->tmpl.life = 30;
     } else {
-        alpha = 0;
         p->tmpl.life = 0;
     }
 }
