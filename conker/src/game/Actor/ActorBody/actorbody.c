@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/attach.h"
 #include "conker/collision.h"
@@ -213,16 +214,14 @@ void actor_rotateModelTexCoords(s32 type, s32 firstVtx, s32 count, s32 firstCoor
  * actor's current vertex buffer, copying from the other buffer and wrapping at (wrapS, wrapT).
  */
 void actor_scrollVertexTexCoords(Actor *actor, s32 group, s32 arg2, s32 wrapS, s32 wrapT, s32 count, s32 ds, s32 dt) {
-    u8 *channelBase;
     Vtx *source;
     Vtx *target;
     s32 offset;
     s32 i;
 
-    /* two vertex buffers per channel at 0x28C (double-buffered by gDrawBufferIndex) */
-    channelBase = (u8 *)actor + (actor->current_lod * 8);
-    target = ((Vtx **)(channelBase + 0x28C))[gDrawBufferIndex];
-    source = ((Vtx **)(channelBase + 0x28C))[!gDrawBufferIndex];
+    /* two vertex buffers per model (double-buffered by gDrawBufferIndex) */
+    target = (Vtx *)actor->modelData[actor->current_lod][gDrawBufferIndex];
+    source = (Vtx *)actor->modelData[actor->current_lod][!gDrawBufferIndex];
     if (target == NULL) {
         return;
     }
@@ -231,6 +230,7 @@ void actor_scrollVertexTexCoords(Actor *actor, s32 group, s32 arg2, s32 wrapS, s
         target = (Vtx *)((u8 *)target + offset);
         source = (Vtx *)((u8 *)source + offset);
     }
+#if VERSION >= VERSION_US
     if (ds != 0) {
         if (wrapS < target->v.tc[0]) {
             ds -= wrapS;
@@ -245,6 +245,18 @@ void actor_scrollVertexTexCoords(Actor *actor, s32 group, s32 arg2, s32 wrapS, s
             dt += wrapT;
         }
     }
+#else
+    if (wrapS < target->v.tc[0]) {
+        ds -= wrapS;
+    } else if (target->v.tc[0] < 0) {
+        ds += wrapS;
+    }
+    if (wrapT < target->v.tc[1]) {
+        dt -= wrapT;
+    } else if (target->v.tc[1] < 0) {
+        dt += wrapT;
+    }
+#endif
     for (i = 0; i < count; i++) {
         target[i].v.tc[0] = source[i].v.tc[0] + ds;
         target[i].v.tc[1] = source[i].v.tc[1] + dt;

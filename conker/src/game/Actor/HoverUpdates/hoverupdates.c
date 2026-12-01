@@ -227,19 +227,26 @@ void func_150B19E0(Actor *actor) {
     actor->noshove &= ~4;
     actor->lifting = 0;
     actor->noshove |= 0x80;
+#if VERSION >= VERSION_US
     if (actor->speed > 1.0f) {
         actor->noshove |= 4;
     }
+#endif
     actor->stunned = 10;
     actor->intelhitroute = 3;
     actor->hitSound = 0xA7;
     actor->count2 = 1;
+#if VERSION >= VERSION_US
     if (actor->task_attrib & 0x40) {
         actor->task_attrib &= ~0x40;
         actor->old_xpos = movement_obj[0].xpos;
         actor->old_zpos = movement_obj[0].zpos;
     }
+#endif
     if (actor->carried != 0) {
+#if VERSION == VERSION_DEBUG
+        actor->noshove |= 4;
+#endif
         actor_moveToHost(actor);
         if ((movement_obj[actor->carried - 100].stunned == 0 || (gActorClock & 4)) && actor->scriptTimer >= 9) {
             target = -20.0f;

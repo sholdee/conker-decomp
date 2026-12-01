@@ -3243,6 +3243,34 @@ s8 actor_findPlayerAhead(Actor *actor, s32 unused, u16 cone, f32 time) {
     }
     return -1;
 }
+
+#if VERSION == VERSION_DEBUG
+/* The nearest stunned actor (noshove & 0x80, not attached) within sqrt(8000) and 80 angle units of the actor's
+   facing; returns its index (0 if none) and its angle in *outAngle. func_debug_1506D79C's grab. */
+u8 func_debug_1505E4D8(Actor *actor, u16 *outAngle) {
+    u8 i;
+    u16 angle;
+    u8 found;
+    f32 dist;
+    f32 best;
+    f32 distXZ;
+    f32 dy;
+
+    best = 8000.0f;
+    found = 0;
+    for (i = 1; i < 25; i++) {
+        if ((movement_obj[i].noshove & 0x80) && movement_obj[i].stunned != 0 && movement_obj[i].attach_char == 0) {
+            dist = actor_getDistSqTo(actor, i, &angle, &distXZ, &dy, 0x21);
+            if (dist < best && (u8)(((angle - actor->langle) >> 8) + 0x50) < 0xA0) {
+                *outAngle = angle;
+                found = i;
+                best = dist;
+            }
+        }
+    }
+    return found;
+}
+#endif
 /* Both callers pass a 6th argument (always 0) that the body never reads. */
 f32 actor_getDistSqTo(Actor *actor, u8 otherIdx, u16 *outAngle, f32 *outDistSqXZ, f32 *outDy, s32 unused) {
     Actor *other;

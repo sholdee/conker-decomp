@@ -615,9 +615,11 @@ void collision_updateCameraZone(s32 index) {
         *cameraZone = zone;
         collision_applyCameraZoneVisibility(index);
     }
+#if VERSION >= VERSION_US
     if (level == LEVEL_W3_HAUNTED_HOUSE) {
         particle_updateHauntedHouseHiddenZone(index);
     }
+#endif
 }
 
 /* Returns the leaf zone whose square contains (x, z), or NULL. */

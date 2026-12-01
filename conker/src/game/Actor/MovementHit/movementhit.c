@@ -100,6 +100,23 @@ void actor_hitSpawnFlash(Actor *obj, s32 arg) {
     }
 }
 
+#if VERSION == VERSION_DEBUG
+/* A short white flash light of random radius at the actor. */
+void func_debug_1506A798(Actor *obj, s32 arg) {
+    LightEffectHeader header;
+    Vec3i pos;
+
+    header.flags = 3;
+    header.update = -1;
+    header.lifetime = math_random() % 11 + 10;
+    header.lightType = 0;
+    pos.x = obj->xpos;
+    pos.y = obj->ypos;
+    pos.z = obj->zpos;
+    light_createWithEffect(&header, &pos, math_random() % 52 + 40, 0xFF, 0xFF, 90, 0xFF, 0, 0, 0xFF, 1);
+}
+#endif
+
 void func_1506A968(Actor *obj, s32 arg) {
     Vec3f pos;
     Vec3f delta;
@@ -169,7 +186,11 @@ void actor_hitSpawnRibbon(Actor *obj, s32 arg) {
 
     ref.actor = obj;
     ref.uniqueId = obj->unique_id;
+#if VERSION >= VERSION_US
     trail_spawnRibbon(&ref, 0, 8, 0xFF, 1);
+#else
+    trail_spawnRibbon(arg, &ref, 8, 0, 0xFF, 1);
+#endif
 }
 
 void actor_hitSpawnWaveTrail(Actor *obj, s32 arg) {
@@ -180,8 +201,15 @@ void actor_hitSpawnWaveTrail(Actor *obj, s32 arg) {
    second argument. */
 static void (*gActorHitHandlers[])() = {
     actor_hitBurstDebris, actor_hitAttachBloodDrip, actor_hitShotImpact, actor_hitMidpointImpact, func_1506A79C,
-    func_1506A83C, actor_hitSpawnFlash, func_1506A968, actor_hitSpawnTrails, actor_hitSpawnFlamethrower,
-    actor_hitBloodImpacts, func_1506AB7C, actor_hitSpawnRibbon, actor_hitSpawnWaveTrail, func_1506ABC4,
+    func_1506A83C, actor_hitSpawnFlash,
+#if VERSION == VERSION_DEBUG
+    func_debug_1506A798,
+#endif
+    func_1506A968, actor_hitSpawnTrails, actor_hitSpawnFlamethrower,
+    actor_hitBloodImpacts, func_1506AB7C, actor_hitSpawnRibbon, actor_hitSpawnWaveTrail,
+#if VERSION >= VERSION_US
+    func_1506ABC4,
+#endif
 };
 
 /* Runs movement-hit handler `type` (0..14) for obj, passing arg on to it. */
