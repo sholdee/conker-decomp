@@ -5,7 +5,7 @@
 // src: src/game/Particle/ModelParticle/modelparticle.c (particle_newModelParticleWithFloor, particle_updateModelParticle,
 //      particle_moveBallistic, particle_buildUniformMatrix, gModelParticleUpdateFuncs, gModelParticleMatrixFuncs)
 // src: src/game/Math/MathUtil/mathutil.c:math_mtxRotScaleXZ
-// src: src/game/Particle/BurstConfigs/burstconfigs.c:particle_spawnDebrisBurst
+// src: src/game/Particle/BurstConfigs/burstconfigs.c (particle_spawnDebrisBurst, particle_spawnGrowFade, particle_updateGrowFade)
 // src: src/game/Cutscene/EventEffects/eventeffects.c:cutscene_spawnDebrisBurst
 
 import type { ModelParticle, Vec3 } from './objects.ts';
@@ -35,7 +35,7 @@ export const MODEL = {
 } as const;
 
 /** gModelParticleUpdateFuncs and gModelParticleMatrixFuncs indices that the playback ports. */
-export const MODEL_UPDATE = { BALLISTIC: 8 } as const;
+export const MODEL_UPDATE = { BALLISTIC: 8, GROW_FADE: 15 } as const;
 export const MODEL_MATRIX = { UNIFORM: 2 } as const;
 
 /** gModelParticleCount's limit: particle_newModelParticleWithFloor makes none while more than 300 are live. */
@@ -96,6 +96,7 @@ export function updateModelParticle(w: ParticleWorld, p: ModelParticle): boolean
   p.flags &= ~0x200000;
   if (p.updateFn !== 0) {
     if (p.updateFn === MODEL_UPDATE.BALLISTIC) dead = !moveBallistic(w, p);
+    else if (p.updateFn === MODEL_UPDATE.GROW_FADE) dead = !updateGrowFade(w, p);
     else w.notPorted(`gModelParticleUpdateFuncs[${p.updateFn}]`);
   }
   if (p.update2Fn !== 0 && !dead) w.notPorted(`gModelParticleUpdate2Funcs[${p.update2Fn}]`);
@@ -258,4 +259,52 @@ export function cutsceneDebrisBurst(w: ParticleWorld, pos: Vec3, id: number, sca
     owner,
     list,
   );
+}
+
+/**
+ * particle_spawnGrowFade: model particle 84 at `pos` (update function 15, particle_updateGrowFade) that grows to
+ * growth * sqrt(elapsed) and fades from `alpha` by alpha / duration^2 * elapsed^2 for `duration` ticks. With sizeY 0 it
+ * turns at random on all three axes and spins about x and z by up to 4.256 degrees a tick; else it turns about y only
+ * and grows along xz. Flags 0x100140: not lit, no lifetime count. Null for a duration of 0 or less. The random numbers
+ * (sizeY 0): the three rotations, then the x and z spins.
+ */
+export function spawnGrowFade(w: ParticleWorld, pos: Vec3, duration: number, growth: number, alpha: number, sizeY: number, owner: number, list: number): ModelParticle | null {
+  if (duration <= 0) return null;
+  const oneAxis = sizeY !== 0;
+  const rx = oneAxis ? 0 : f(w.randomFloat() * 360);
+  const ry = f(w.randomFloat() * 360);
+  const rz = oneAxis ? 0 : f(w.randomFloat() * 360);
+  const spin = () => f(f(w.randomFloat() * f(8.512000084)) + f(-4.256000042));
+  const vx = oneAxis ? 0 : spin();
+  const vy = oneAxis ? spin() : 0;
+  const vz = oneAxis ? 0 : spin();
+  const p = newModelParticle(
+    w,
+    {
+      radius: 1, elasticity: 1, sizeXZ: 0, sizeY, rot: [rx, ry, rz], scale: [1, 1, 1], pos: [pos[0], pos[1], pos[2]], vel: [0, 0, 0],
+      rotVel: [vx, vy, vz], gravity: 0, flags: 0x100140, lifetime: 300, model: 84, variant: 0, alpha: Math.trunc(alpha) & 0xff,
+      updateFn: MODEL_UPDATE.GROW_FADE, update2Fn: 0, floorHitFn: 0, destroyFn: 0, matrixFn: MODEL_MATRIX.UNIFORM, drawFn: -1, lightMode: 0,
+      fadeStart: 1, fadeRate: 0xff,
+    },
+    0,
+    0,
+    owner,
+    list,
+  );
+  if (p) p.grow = { elapsed: 0, duration: f(duration), growth: f(growth), alpha: f(alpha), fade: f(f(alpha) / f(f(duration) * f(duration))), oneAxis };
+  return p;
+}
+
+/** particle_updateGrowFade (update function 15): false once `elapsed` passes the duration. */
+export function updateGrowFade(w: ParticleWorld, p: ModelParticle): boolean {
+  const g = p.grow!;
+  const size = f(g.growth * f(Math.sqrt(g.elapsed)));
+  p.sizeXZ = size;
+  if (!g.oneAxis) p.sizeY = size;
+  // (s8)(u32)(alpha - fade * elapsed^2): the value stays in 0..255 while the particle lives.
+  p.alpha = Math.trunc(f(g.alpha - f(f(g.fade * g.elapsed) * g.elapsed))) & 0xff;
+  g.elapsed = f(g.elapsed + w.delta);
+  if (g.duration < g.elapsed) return false;
+  for (let i = 0; i < 3; i++) p.rot[i] = f(p.rot[i] + f(p.rotVel[i] * w.delta));
+  return true;
 }

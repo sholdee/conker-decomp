@@ -90,11 +90,23 @@ export interface SteamData {
   flags: number;
 }
 
+/** DragFadeSpawnData (sphereemitter.c): a particle_spawnDragFadeSprite particle's drag, darkening and one-shot event. */
+export interface DragFadeData {
+  /** The velocity's factor a tick. */
+  drag: number;
+  /** Below this timer the brightness is timer * fadeOutStep. */
+  fadeOutStart: number;
+  fadeOutStep: number;
+  /** At this timer or below, gDragFadeEventFuncs[eventFunc] runs once (-1: none). */
+  eventTime: number;
+  eventFunc: number;
+}
+
 /** A sprite particle (types 0x2B, 0x52, 0x47): its ParticleDesc and the data of its update function. */
 export interface SpriteParticle extends ObjectHeader {
   kind: 'sprite';
   desc: ParticleDesc;
-  data: DustData | SteamData | null;
+  data: DustData | SteamData | DragFadeData | null;
   /** DescParticleHead.floor: the CollisionHit of particle_newSpriteParticleWithFloor (a copy of `ground`, else flags 0).
    *  Only the update functions that probe the floor keep it. */
   floor?: FloorHit;
@@ -311,9 +323,78 @@ export interface ModelParticle extends ObjectHeader {
   maxLights: number;
   lightMask: number;
   floor: FloorHit;
+  /** GrowFadeData after the particle (particle_spawnGrowFade). */
+  grow?: GrowFadeData;
 }
 
-export type EffectObject = TimedEffect | SpriteParticle | QuadSprite | MotionTrail | QuadParticle | ModelParticle;
+/** GrowFadeData (burstconfigs.c): particle_updateGrowFade's clock and curves. */
+export interface GrowFadeData {
+  elapsed: number;
+  duration: number;
+  growth: number;
+  alpha: number;
+  /** alpha / duration^2. */
+  fade: number;
+  /** Grow along xz only (sizeY given). */
+  oneAxis: boolean;
+}
+
+/** TrailBurstParams (include/effects.h): a falling trail's motion, colours, fade and draw settings. */
+export interface TrailBurstParams {
+  /** TRAIL_BURST_* (fallingtrail.ts). */
+  flags: number;
+  primMode: number;
+  envMode: number;
+  renderMode: number;
+  combiner: number;
+  setGeometryMode: number;
+  clearGeometryMode: number;
+  fadeStart: number;
+  fadeRate: number;
+  /** gFallingTrailMoveProcs and gFallingTrailShapeProcs indices (-1: none). */
+  moveFn: number;
+  shapeFn: number;
+  shrinkStart: number;
+  shrinkPaused: number;
+  shrinkFactor: number;
+  /** The ribbon's half width. */
+  width: number;
+  gravity: number;
+  vel: Vec3;
+  /** u8 [r, g, b, a] each. */
+  color: [number, number, number, number];
+  color2: [number, number, number, number];
+  colorLevel: number;
+}
+
+/** A falling trail (types 0x22, 0x4D: trail_spawnFallingTrail): points that leave the spawn point one a frame and fall. */
+export interface FallingTrail extends ObjectHeader {
+  kind: 'fallingTrail';
+  tmpl: { pos: Vec3; itemCount: number; life: number; flags: number; material: number };
+  items: { pos: Vec3; velY: number }[];
+  count: number;
+  start: number;
+  end: number;
+  data: TrailBurstParams;
+  /** The oldest point (trail_moveFallingTrail). */
+  modelPos: Vec3;
+}
+
+/** A light effect (type 0x35: light_createWithEffect): a point light that lives `lifetime` ticks. The playback keeps it
+ *  but does not light the scene with it. */
+export interface LightEffect extends ObjectHeader {
+  kind: 'light';
+  /** 1: the lifetime counts down. */
+  flags: number;
+  /** s16. */
+  lifetime: number;
+  /** Vec3i. */
+  pos: Vec3;
+  radius: number;
+  color: [number, number, number];
+}
+
+export type EffectObject = TimedEffect | SpriteParticle | QuadSprite | MotionTrail | QuadParticle | ModelParticle | FallingTrail | LightEffect;
 
 /** What the simulation needs of the scene. The cutscene playback answers from its actors and the level collision. */
 export interface ParticleHost {
