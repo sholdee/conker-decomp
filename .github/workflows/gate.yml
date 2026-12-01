@@ -31,7 +31,7 @@
 #   tools/listcheck.py and the warning limits come from the trusted checkout, and so do tools/unmatched.py and
 #   tools/devicecheck.py, which accounting.py and listcheck.py import (the debug list's parser, and the C copies
 #   that accounting.py writes again to compare them with the build's); the scripts run in Python's
-#   isolated mode from a read-only mount, and so do the checkers' unit tests (tools/test_*.py, US job only).
+#   isolated mode from a read-only mount, and so do the checkers' unit tests (tools/test_*.py, US pushes only).
 #   linkcheck fails if an address-named symbol is not at its address (the sha1 cannot see .bss), on pinned
 #   addresses, and on pointers or jumps written as numbers.
 # - tools/assetids.py --check also runs from the trusted checkout. Only if it fails and the change
@@ -129,10 +129,11 @@ jobs:
           key: ${{ steps.image-cache.outputs.cache-primary-key }}
 
       # The unit tests of the trusted checkers (tools/test_*.py, about a second in all), from the trusted
-      # checkout and on its tree: in a pull request they test the base branch, in a push the new master.
-      # Inside the toolchain image (PyYAML) with no network, the checkout mounted read-only.
+      # checkout and on its tree, so pushes only: in a pull request they would test the base branch again,
+      # and a broken test on master would fail every pull request, its fix too. Inside the toolchain image
+      # (PyYAML) with no network, the checkout mounted read-only.
       - name: Test the trusted checkers
-        if: matrix.version == 'us'
+        if: github.event_name == 'push' && matrix.version == 'us'
         run: |
           docker run --rm --network none --user "$(id -u):$(id -g)" \
             --volume "$GITHUB_WORKSPACE/trusted:/trusted:ro" --workdir /trusted "$IMAGE" \
