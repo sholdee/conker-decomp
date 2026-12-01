@@ -271,7 +271,6 @@ game/Cutscene/Sequence/sequence:cutscene_sendGfxTask
 game/Cutscene/Sequence/sequence:cutscene_setPlayed
 game/Cutscene/Sequence/sequence:cutscene_skip
 game/Cutscene/Sequence/sequence:cutscene_spawnTrackActor
-game/Cutscene/Sequence/sequence:cutscene_start
 game/Cutscene/Sequence/sequence:func_debug_150236E4
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Debug/DlCheck/dlcheck:debug_walkCheckDl
@@ -499,12 +498,10 @@ game/Hud/HudOverlay/hudoverlay:hud_updateCodeEntry
 game/Hud/PlayerOverlay/playeroverlay:hud_drawClock
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Hud/PlayerOverlay/playeroverlay:hud_loadIconSheet
-game/Level/LevelObjects/levelobjects:level_spawnObjects
 game/Level/LevelSetupBarnInside/levelsetupbarninside:func_debug_1500EA10
 game/Level/LevelSetupDinoArena/levelsetupdinoarena:level_initBounceRecords
 game/Level/LevelSetupFrontEnd/levelsetupfrontend:level_setupFrontEnd
 game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
-game/Level/SpawnTable/spawntable:level_loadSpawnTable
 game/Level/ZoneSpawn/zonespawn:level_spawnAreaParticlesZone
 game/Level/ZoneSpawn/zonespawn:level_spawnFlackZone
 game/Level/ZoneSpawn/zonespawn:level_spawnZoneBeam
@@ -612,15 +609,12 @@ game/Player/FlyControl/flycontrol:player_updateFlying
 game/Player/PlayerWarp/playerwarp:player_updateWarp
 game/Player/SpawnPoint/spawnpoint:player_moveToSpawn
 game/Player/StatsInit/statsinit:player_initMatch
-game/Prop/DoorsLifts/doorslifts:prop_grabAndSwingCharacter
 game/Prop/MoverSwing/moverswing:prop_segmentHitsCylinders
-game/Prop/MoverSwing/moverswing:prop_spawnFixedExplosion
 game/Prop/PropUpdates/propupdates:prop_pulseUntilTouched
 game/Prop/PropUpdates/propupdates:prop_raiseWhileTriggered
 game/Prop/PropUpdates/propupdates:prop_replaceNextWhenTriggered
 game/Prop/Scenery/scenery:func_150BF760
 game/Prop/Scenery/scenery:prop_burstPieceOnFloor
-game/Prop/Scenery/scenery:prop_moveToHeightAndBob
 game/Prop/Scenery/scenery:prop_onPieceFloorHit
 game/Prop/Scenery/scenery:prop_scatterPieces
 game/Prop/Scenery/scenery:prop_updateSinkingPlatform
@@ -658,7 +652,6 @@ game/Script/EffectCmd/effectcmd:script_effectCommand
 game/Script/EffectCmd/effectcmd:script_effectQuery
 game/Script/MiscCmd/misccmd:script_miscCommand
 game/Script/MiscCmd/misccmd:script_miscQuery
-game/Script/MusicCmd/musiccmd:script_streamCommand
 game/Script/ObjScript/objscript:script_attachToObject
 game/Script/ObjScript/objscript:script_testProperty
 game/Script/TaskCmd/taskcmd:script_taskCommand

@@ -187,7 +187,11 @@ void prop_spawnFixedExplosion(void) {
         spawn.scale.x = 1.0f;
         spawn.scale.y = 1.0f;
         spawn.scale.z = 1.0f;
+#if VERSION >= VERSION_US
         spawn.flags = 0x29E9;
+#else
+        spawn.flags = 0x2BE9;
+#endif
         spawn.variant = 0;
         spawn.zone = 0;
         spawn.alpha = 0xFF;
@@ -202,6 +206,9 @@ void prop_spawnFixedExplosion(void) {
         spawn.lightMode = 2;
         spawn.owner = NULL;
         spawn.ownerId = 0;
+#if VERSION == VERSION_DEBUG
+        spawn.unk71 = 0;
+#endif
         spawn.fadeStart = 25;
         spawn.fadeRate = 10;
         spawn.sound = 0;
