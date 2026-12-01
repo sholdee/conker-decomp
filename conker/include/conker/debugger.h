@@ -4,6 +4,7 @@
 #include <ultra64.h>
 #include "structs.h"
 #include "libc/stdarg.h"
+#include "version.h"
 
 /*
  * Subsystem "debugger": prototypes of the non-static functions and declarations of the globals
@@ -51,7 +52,7 @@ void func_16001AB0(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 /* debugger/Debugger/DebuggerPrintf/debuggerprintf.c */
 void *debugger_memcpy(void *dst, const void *src, u32 count);
 s32 debugger_strlen(u8 *str);
-s32 debugger_sprintf(u8 *buf, const u8 *fmt, ...);
+s32 debugger_sprintf(char *buf, const char *fmt, ...);
 u8 *debugger_sprintfOut(u8 *dst, const u8 *src, u32 count);
 s32 debugger_xprintf(u8 *(*pfn)(u8 *, const u8 *, u32), u8 *arg, const u8 *fmt, va_list args);
 void debugger_putfld(DebuggerPft *px, va_list *pap, u8 code, u8 *ac);
@@ -78,6 +79,7 @@ s32 debugger_run(OSThread *thread);
 void debugger_printFloat(s32 position, f32 value);
 void debugger_printValue(s32 position, s32 mode, u32 value);
 void debugger_printText(s32 position, const char *text);
+extern s32 gDebuggerFirstRow; /* first text row that may be drawn */
 void debugger_setTextColor(u8 red, u8 green, u8 blue);
 void debugger_fillRect(s16 left, s16 top, s16 right, s16 bottom);
 u8 *debugger_drawGlyph(u8 *destination, u8 character);
@@ -91,6 +93,13 @@ extern u32 gTlbPageMask[32];
 
 /* debugger/Debugger/TlbSnapshot/tlbsnapshot.s: takes the TLB snapshot */
 void debugger_readTlb(void);
+
+#if VERSION == VERSION_DEBUG
+/* debugger/Debugger/DebuggerCont/debuggercont.c (debug only) */
+void func_debug_16003620(void *addr, s32 type, s32 y, s32 showName);
+void func_debug_16008210(void);
+extern s32 D_debug_1600AE2C[]; /* the struct sizes, by type */
+#endif
 
 /* The debugger font: a rodata slice after the .data of debugger/Debugger/DebuggerPrintf/debuggerprintf (an asset) */
 extern const u8 D_16003CE0[]; // 8x8 font from ' '
