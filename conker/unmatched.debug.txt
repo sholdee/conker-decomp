@@ -257,7 +257,6 @@ game/Collision/PartSets/partsets:.data
 game/Collision/Probe/probe:.data
 game/Collision/PropBoxQuery/propboxquery:.data
 game/Collision/PropTris/proptris:.data
-game/Collision/QuadTree/quadtree:.data
 game/Collision/Spawn/spawn:.data
 game/Collision/WallCollide/wallcollide:.data
 game/Cont/PadRead/padread:.data
