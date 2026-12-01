@@ -6090,6 +6090,7 @@ gEffectOpaRenderModes = 0x8005BF00;
 gWorldObjectXluRenderModes = 0x8005C380;
 gWorldObjectOpaRenderModes = 0x8005C500;
 gPlayerChannels = 0x8005C6A0;
+gContReadDone = 0x8005C6A4;
 gLoadedUcode = 0x8005C700;
 gLoadedAltUcodeOffset = 0x8005C704;
 gUcodeRomTable = 0x8005C708;

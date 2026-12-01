@@ -154,7 +154,6 @@ game/Collision/Spawn/spawn:collision_applyModelDefaults
 game/Collision/Spawn/spawn:collision_spawnObject
 game/Cont/PadRead/padread:cont_readPads
 game/Cont/PadRead/padread:cont_runEepromRequest
-game/Cont/PadRead/padread:cont_startReadTimer
 game/Cont/PadRead/padread:cont_updateRumble
 game/Cont/Rumble/rumble:cont_spawnRumble
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent1
