@@ -371,7 +371,7 @@ void particle_runAttackAlongDir(Vec3f *pos, Vec3f *dir, Actor *obj, CollisionTri
 #if VERSION >= VERSION_US
     actor_runAttackAt(pos->x, pos->y, pos->z, attackId, obj - movement_obj, angle, 0, 0);
 #else
-    actor_runAttackAt(pos->x, pos->y, pos->z, 35, obj - movement_obj, angle, 0, 0);
+    actor_runAttackAt(pos->x, pos->y, pos->z, HIT_24, obj - movement_obj, angle, 0, 0);
 #endif
 }
 
