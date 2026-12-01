@@ -170,6 +170,7 @@ build/debug/asm/debug/data/game/Effects/ModelEffect/modeleffect.data.s.o	.data	0
 build/debug/asm/debug/data/game/Effects/TimedEffect/timedeffect.data.s.o	.data	0x14	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x8	0x10003004	byte table or packed constant
 build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x58	0x1000150B	byte table or packed constant
+build/debug/asm/debug/data/game_22B560.rodata.s.o	.rodata	0x4	0x80014000	byte table or packed constant
 build/debug/asm/debug/data/game_22B560.rodata.s.o	.rodata	0xC	0x8000C001	byte table or packed constant
 build/debug/asm/debug/data/game/Model/ModelLoad/modelload.rodata.s.o	.rodata	0x14	0x15181E00	byte table or packed constant
 build/debug/asm/debug/data/game/Particle/QuadParticle/quadparticle.data.s.o	.data	0x25C	0x80008000	render flag constant
