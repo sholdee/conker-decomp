@@ -33,6 +33,7 @@ REPO = Path(__file__).resolve().parent.parent
 M = REPO / "conker"
 CODE_SEGS = ("init", "game", "debugger")
 VERSION = "us"          # --version: the build that is checked
+SYMFILE = None          # another version: the symbol_addrs file that names function starts (the base's)
 
 
 def build_dir():
@@ -79,11 +80,22 @@ def disassembly():
             insns[int(m.group(1), 16)] = (m.group(2), m.group(3).strip().replace(" ", ""))
     # a static function that IDO declared before defining it leaves no symbol in the ELF; symbol_addrs
     # still names its start, so the manifest keeps one row for each function
-    for line in (M / f"symbol_addrs.{VERSION}.txt").read_text().splitlines():
+    # (another version: the base branch's file, SYMFILE, so that a change's file cannot name a cut)
+    for line in (SYMFILE or M / f"symbol_addrs.{VERSION}.txt").read_text().splitlines():
         m = re.match(r"\s*(\w+)\s*=\s*0x([0-9A-Fa-f]+);.*type:func", line)
         if m and int(m.group(2), 16) in insns:
             syms.setdefault(int(m.group(2), 16), m.group(1))
     return insns, syms
+
+
+def elf_code_symbols():
+    """{address: [names]} of the symbols that the ELF defines in its code sections (not absolute ones)."""
+    out = collections.defaultdict(list)
+    for line in run(f"mips-linux-gnu-objdump -t {build_dir()}/conker.{VERSION}.elf").splitlines():
+        m = re.match(r"^([0-9a-f]{8}) .{7} (\.init|\.game|\.debugger)\s+[0-9a-f]{8} (\S+)$", line)
+        if m:
+            out[int(m.group(1), 16)].append(m.group(3))
+    return out
 
 
 def functions():
@@ -92,7 +104,10 @@ def functions():
     insns, syms = disassembly()
     out = []
     for start, end, o in objects():
-        cuts = sorted({start} | {a for a, n in syms.items() if start < a < end and not n.startswith(".")})
+        # (another version's asm labels an address that its code reaches as data, inside a function, with a
+        # D_<version>_ name: that is not a function)
+        cuts = sorted({start} | {a for a, n in syms.items() if start < a < end and not n.startswith(".")
+                                 and not (VERSION != "us" and n.startswith(f"D_{VERSION}_"))})
         for i, a in enumerate(cuts):
             b = cuts[i + 1] if i + 1 < len(cuts) else end
             ins = [(x,) + insns[x] for x in range(a, b, 4) if x in insns]
@@ -252,21 +267,41 @@ def main():
             listed.setdefault(f, []).append((rule, ev))
 
     problems, pads = source_asm(M)
-    unmatched, us_funcs, base_names = set(), {}, {}
+    unmatched, us_funcs, base_names, fparts, us_proofs, base_funcs = set(), {}, {}, {}, {}, []
+    listed_asm = []   # (object, function, asm file, instructions, D_<v>_ label addresses) of the C copies
     if VERSION != "us":
         # another version: its ROM asm must be exactly the objects of its list (tools/unmatched.py)
         lp = M / f"unmatched.{VERSION}.txt"
-        unmatched = {l.split("#", 1)[0].strip() for l in lp.read_text().splitlines()} - {""}
-        linked = set()
+        sys.path.insert(0, str(Path(__file__).resolve().parent))   # the trusted copy next to this script
+        import unmatched as um
+        # the list that the build used must be the committed one (CI's other checks read the committed blob)
+        g = subprocess.run(["git", "-c", "safe.directory=*", "-C", str(REPO), "show", f"HEAD:conker/{lp.name}"],
+                           capture_output=True, text=True)
+        if g.returncode or g.stdout != lp.read_text():
+            problems.append(f"{lp.name} in the tree is not the committed one (git show HEAD:conker/{lp.name})")
+        try:
+            whole, fparts, data_objs = um.parse(lp.read_text(), lp.name)
+        except um.ListError as e:
+            problems.append(str(e))
+            whole, fparts, data_objs = [], {}, []
+        unmatched = set(whole)
+        linked, linked_secs = set(), set()
+        in_map = False   # the map lists the discarded input sections first: only the memory map is linked
         for line in open(M / build_dir() / f"conker.{VERSION}.map"):
-            m = re.match(r"^ \.\w+\s+0x[0-9a-f]+\s+0x([0-9a-f]+) (\S+)", line)
-            if m and int(m.group(1), 16):
-                linked.add(m.group(2))
-        # the US functions of each object, from the manifest next to this script (CI: the trusted one)
+            in_map = in_map or line.startswith("Linker script and memory map")
+            m = re.match(r"^ (\.\w+)\s+0x[0-9a-f]+\s+0x([0-9a-f]+) (\S+)", line)
+            if m and int(m.group(2), 16) and in_map:
+                linked.add(m.group(3))
+                linked_secs.add((m.group(3), m.group(1)))
+        # the US functions of each object, from the manifest next to this script (CI: the trusted one), and the
+        # proof of each US hand-written function: a .s file that this version shares is the same source, so
+        # its US proof holds here too (rule k, say, needs its US neighbours, which this version may not share)
         for line in (Path(__file__).resolve().parent / "accounting.tsv").read_text().splitlines():
             f = line.split("\t")
             if len(f) > 6 and not line.startswith("#"):
                 us_funcs.setdefault(re.sub(r"^build/src/|\.[cs]\.o$", "", f[6]), set()).add(f[0])
+                if f[4] == "hasm" and f[5]:
+                    us_proofs[(re.sub(r"^build/src/|\.s\.o$", "", f[6]), f[0])] = set(f[5].split(","))
         # a file that tools/mvfile.py really moved (listcheck.moves) has its base name in that manifest
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import listcheck
@@ -277,6 +312,9 @@ def main():
         # the names of the base branch's symbol_addrs, by address: a rename in the change cannot make a
         # foreign function look like one of the object's own
         bp = Path(a.base) / f"symbol_addrs.{VERSION}.txt" if a.base else M / f"symbol_addrs.{VERSION}.txt"
+        global SYMFILE
+        SYMFILE = bp
+        base_funcs = sorted({a for a, f in listcheck.symbol_lines(bp, VERSION).values() if f}) if bp.exists() else []
         if bp.exists():
             for line in bp.read_text().splitlines():
                 m = re.match(r"\s*(\w+)\s*=\s*0x([0-9A-Fa-f]+);", line)
@@ -286,10 +324,95 @@ def main():
             shared = [o for o in (f"{build_dir()}/src/{n}.c.o", f"{build_dir()}/src/{n}.s.o") if o in linked]
             if shared:
                 problems.append(f"unmatched.{VERSION}.txt lists {n}, but the build links the shared {shared[0]}")
+        # an object with listed functions links the C copy that tools/unmatched.py writes: the trusted generator
+        # must write the same copy from the tree's source and list, and each asm file that the copy includes
+        # must hold the listed function alone
+        for n, fs in sorted(fparts.items()):
+            o = f"{build_dir()}/src/{n}.c.o"
+            if o not in linked:
+                problems.append(f"unmatched.{VERSION}.txt lists functions of {n}, but the build does not link {o}")
+            gen = M / build_dir() / "gen" / "src" / f"{n}.c"
+            try:
+                want = um.gen_copy(VERSION, n, fs, M)
+            except um.ListError as e:
+                problems.append(f"unmatched.{VERSION}.txt: {e}")
+                continue
+            if not gen.is_file() or gen.is_symlink() or gen.read_text() != want:
+                problems.append(f"{gen.relative_to(M)} is not the C copy that tools/unmatched.py writes for {n}")
+            for path in re.findall(r'#pragma GLOBAL_ASM\("([^"]+)"\)', want):
+                fn = Path(path).stem
+                text = (M / path).read_text() if (M / path).is_file() and not (M / path).is_symlink() else ""
+                labels = [x for x in re.findall(r"^\s*(?:glabel|jlabel|dlabel|\.globl)\s+([\w.$]+)", text, re.M)
+                          if not x.startswith(".L") and not x.startswith(f"D_{VERSION}_")]
+                if labels != [fn] or fn not in fs or path != um.asm_path(VERSION, n, fn) or \
+                        re.search(r"^\s*\.(section|data|rodata|bss|incbin|include)\b", text, re.M):
+                    problems.append(f"{path}: the asm of a listed function must hold that function alone (holds "
+                                    f"{', '.join(labels) or 'no function'})")
+                    continue
+                # its size and its data labels are checked against the base's function starts below
+                listed_asm.append((n, fn, path, len(re.findall(r"^\s*/\* [0-9A-F]+ [0-9A-F]{8} [0-9A-F]{8} \*/", text, re.M)),
+                                   [int(x, 16) for x in re.findall(rf"^\s*(?:glabel|dlabel)\s+D_{VERSION}_([0-9A-F]{{8}})\b",
+                                                                  text, re.M)]))
+        # an object whose data is the ROM's links no data of its own
+        for n in sorted(data_objs):
+            for o in (f"{build_dir()}/src/{n}.c.o", f"{build_dir()}/src/{n}.s.o"):
+                own = sorted(sec for obj, sec in linked_secs if obj == o and sec in (".data", ".rodata", ".bss"))
+                if own:
+                    problems.append(f"unmatched.{VERSION}.txt lists {n}:.data, but the build links {o}({own[0]})")
 
     rows, byseg = [], collections.defaultdict(collections.Counter)
     proven = {}
     pieces, insns = functions()
+    if VERSION != "us":
+        # The function starts come from the base branch's symbol_addrs (a change's file, and the splat output
+        # that it shapes, could hide a function inside another): an object with listed functions (its C copy
+        # holds ROM asm) must have an ELF symbol of its own code at each base function start in it and nowhere
+        # else, so each function, C or listed, spans exactly from its base start to the next one. (An object
+        # without listed functions is compiled from its C file alone: no ROM asm can hide in it. The game's
+        # private libultra copies have no symbol of their own there: their definitions are weak.)
+        code_syms = elf_code_symbols()
+        starts = set(base_funcs)
+        objs = objects()
+        for lo, hi, o in objs:
+            if not (o.startswith(build_dir() + "/src/") and o.endswith(".c.o")) or \
+                    o[len(build_dir()) + 5:-4] not in fparts:
+                continue
+            want = {x for x in base_funcs if lo <= x < hi}
+            have = {x for x in range(lo, hi, 4) if any(not n.startswith(".") and not n.startswith(f"D_{VERSION}_")
+                                                       and not n.startswith("$") for n in code_syms.get(x, ()))}
+            if want != have:
+                odd = sorted(want ^ have)[:3]
+                problems.append(f"{o}: its functions start at other addresses than the base symbol_addrs.{VERSION}.txt "
+                                f"says (" + ", ".join(f"0x{x:08X}" for x in odd) + ")")
+        at = {nm: x for x, ns in code_syms.items() for nm in ns}
+        rom_asm = [(lo, hi) for lo, hi, o in objs if o.startswith(f"{build_dir()}/asm/")]
+        ends = {o[len(build_dir()) + 5:-4]: hi for lo, hi, o in objs}
+        for n, fn, path, count, dlabels in listed_asm:
+            fa = at.get(fn)
+            if fa is None:
+                problems.append(f"{path}: {fn} is not in the ELF")
+                continue
+            nxt = min([x for x in base_funcs if x > fa] + [ends.get(n, fa)])
+            if fa not in starts or count * 4 != min(nxt, ends.get(n, nxt)) - fa:
+                problems.append(f"{path}: {count * 4} bytes, but the base symbol_addrs.{VERSION}.txt gives {fn} "
+                                f"{min(nxt, ends.get(n, nxt)) - fa}")
+            rom_asm.append((fa, fa + count * 4))
+            for d in dlabels:   # a label of an address that the code reaches as data, never a function start
+                if d in starts or not fa < d < fa + count * 4:
+                    problems.append(f"{path}: D_{VERSION}_{d:08X} is a function start or outside {fn}")
+        # By address: the code that the build takes from the ROM's asm (asm objects, listed functions' asm) must
+        # be code that the base branch's yaml, list and function starts give to the ROM's asm: every range that
+        # is shared in the base stays shared, whatever the names.
+        bdir = Path(a.base) if a.base else None
+        if bdir and (bdir / f"unmatched.{VERSION}.txt").exists() and (bdir / f"conker.{VERSION}.yaml").exists():
+            try:
+                bw, bf, _ = um.parse(listcheck.read(bdir / f"unmatched.{VERSION}.txt"), "base list")
+                cover = listcheck.asm_ranges(bdir, VERSION, listcheck.func_addrs(bdir, VERSION), set(bw), bf)
+            except um.ListError as e:
+                problems.append(f"base unmatched.{VERSION}.txt: {e}")
+                cover = []
+            for lo, hi in listcheck.outside(sorted(rom_asm), cover)[:5]:
+                problems.append(f"0x{lo:08X}-0x{hi:08X} is the ROM's asm in the build, but shared in the base")
     # rules are computed on runs: a piece that is not an object start and not an entry point belongs to the
     # run of the piece before it (see entry_points)
     # A run starts only at an entry point or where the code changes kind (compiled C, hand-written asm or
@@ -335,6 +458,9 @@ def main():
             kind = "pad"
             if any((op, args) not in (("nop", ""), ("sll", "zero,zero,0x0")) for _, op, args in ins):
                 problems.append(f"padding block contains code: {name}")
+        elif o.endswith(".c.o") and VERSION != "us" and name in fparts.get(o[len(src_prefix):-len(".c.o")], ()):
+            kind = "asm"   # a listed function: the ROM's asm in the C copy of tools/unmatched.py
+            byseg["fn"][seg] = byseg["fn"].get(seg, 0) + 4 * len(ins)
         elif o.endswith(".c.o"):
             kind = "c"
         elif o.endswith(".s.o") and o.startswith(src_prefix):
@@ -355,15 +481,23 @@ def main():
         else:
             continue
         rules = set(run_rules[run_of[start]]) if kind == "hasm" else set()
-        rules |= {r for r, _ in listed.get(name, [])}
+        own = VERSION != "us" and o.endswith(f"_{VERSION}.s.o")   # this version's own hand-written file
+        # a proof row `<version>:<function>` is for that version's own file; a plain row for the shared one
+        rules |= {r for r, _ in listed.get(f"{VERSION}:{name}" if own else name, [])}
+        if kind == "hasm" and VERSION != "us" and not own:
+            rules |= us_proofs.get((o[len(src_prefix):-len(".s.o")], name), set())
         rows.append([name, start, 4 * len(ins), seg, kind, rules, o])
         if kind == "hasm" and rules - {"s"}:
             proven[name] = True
 
     # a proof row must name a hand-written function: a row left behind by a rename silently stops counting
     hasm_names = {r[0] for r in rows if r[4] == "hasm"}
-    for name in sorted(set(listed) - hasm_names if VERSION == "us" else ()):  # another version uses only some
+    for name in sorted({n for n in listed if ":" not in n} - hasm_names if VERSION == "us" else ()):  # another
+        # version uses only some; `<version>:<function>` rows are for that version's own files
         problems.append(f"tools/hasm_proofs.tsv: {name} is not a hand-written function (renamed or moved to C?)")
+    own_names = {r[0] for r in rows if r[4] == "hasm" and r[6].endswith(f"_{VERSION}.s.o")}
+    for name in sorted(n for n in listed if n.startswith(f"{VERSION}:") and n.split(":", 1)[1] not in own_names):
+        problems.append(f"tools/hasm_proofs.tsv: {name} is not a hand-written function of a {VERSION} file")
 
     # k: same object as a proven function across a non-16-aligned boundary (both directions, to a fixpoint)
     rows.sort(key=lambda r: r[1])
@@ -411,7 +545,9 @@ def main():
         if VERSION == "us":
             other = f"other {c['asm'] + c['hasm_NONE']:,d}"
         else:
-            other = f"{VERSION.upper()} asm (not yet matched) {c['asm']:,d} ({c['asm_n']})  other {c['hasm_NONE']:,d}"
+            fn = byseg["fn"].get(seg, 0)
+            other = (f"{VERSION.upper()} asm (not yet matched) {c['asm']:,d} ({c['asm_n']}; listed functions "
+                     f"{fn:,d})  other {c['hasm_NONE']:,d}")
         print(f"{seg:9s} {tot:9,d} B  C {c['c']:9,d} ({c['c_n']} funcs)  hasm proven {c['hasm_proven']:7,d} "
               f"({c['hasm_proven_n']})  hasm search {c['hasm_search']:5,d} ({c['hasm_search_n']})  "
               f"nop pad {c['pad']:3d}  {other}")

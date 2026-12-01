@@ -24,9 +24,13 @@ back to asm needs the maintainer (CONTRIBUTING.md, "Versions").
 
 Plain Python with no third-party module: CI runs it from the base branch, outside the toolchain image.
 """
+import bisect
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # unmatched.py next to this script (CI: the trusted one)
+import unmatched  # noqa: E402  (plain Python, like this script)
 
 HEX = r"0x[0-9A-Fa-f]+"
 # The only line forms that the segment list of a yaml may have (after a trailing comment is cut off). The
@@ -166,7 +170,172 @@ def moves(base, head):
         there = any((head / "src" / f"{new}{x}").exists() for x in (".c", ".s"))
         if gone and there:
             out[old] = new
+    # a version's own hand-written file (src/<path>_<v>.s) that moved with its US file
+    for old, new in list(out.items()):
+        for p in (head / "src").glob(f"{new}_*.s"):
+            v = p.name[len(Path(new).name) + 1:-2]
+            if re.fullmatch(r"[a-z]+", v) and not (head / "src" / f"{old}_{v}.s").exists():
+                out[f"{old}_{v}"] = f"{new}_{v}"
     return out, bu, hu
+
+
+# The only line forms of another version's symbol_addrs.<v>.txt (CONTRIBUTING.md, "Versions"): a name and its
+# address, a function's with `// type:func`. splat's other attributes (size:, ignore:, ...) would change where
+# splat cuts the functions, which the checks read: they are not allowed. A version-tagged data name
+# (D_<v>_<addr>) is never a function.
+SYM_LINE = re.compile(r"^([A-Za-z_]\w*)\s*=\s*0x([0-9A-Fa-f]{1,8});(\s*//\s*type:func)?\s*$")
+
+
+def symbol_lines(path, ver, bad=None):
+    """{name: (address, is a function)} of symbol_addrs.<ver>.txt. With bad (the change's file), every line that
+    is not a comment, a blank or one of the two forms, a name twice, or a D_<tag>_ function is a failure."""
+    out = {}
+    if not path.exists():
+        return out
+    for k, line in enumerate(read(path).splitlines(), 1):
+        s = line.strip()
+        if not s or s.startswith("//"):
+            continue
+        m = SYM_LINE.match(s)
+        if not m:
+            if bad is not None:
+                bad.append(f"{ver}: {path.name}:{k}: not `NAME = 0xADDR;` or `NAME = 0xADDR; // type:func`: {s[:80]}")
+            continue
+        name, addr, func = m.group(1), int(m.group(2), 16), bool(m.group(3))
+        if bad is not None and func and re.match(r"D_[a-z]+_", name):
+            bad.append(f"{ver}: {path.name}:{k}: {name} is a data name, not a function")
+        if bad is not None and name in out:
+            bad.append(f"{ver}: {path.name}:{k}: {name} twice")
+        out[name] = (addr, func)
+    return out
+
+
+def func_addrs(tree, ver):
+    """{name: address} of the functions of symbol_addrs.<ver>.txt in a tree ({} without the file)."""
+    return {n: a for n, (a, f) in symbol_lines(tree / f"symbol_addrs.{ver}.txt", ver).items() if f}
+
+
+def func_renames(base, head, ver):
+    """{old: new} for the functions that were really renamed (tools/rename.py): the base's symbol_addrs has the
+    old name at an address where the change's has the new one, and the change's has the old name nowhere."""
+    b, h = func_addrs(base, ver), func_addrs(head, ver)
+    at = {}
+    for n, a in h.items():
+        at.setdefault(a, []).append(n)
+    out = {}
+    for n, a in b.items():
+        new = [x for x in at.get(a, []) if x not in b]
+        if n not in h and len(new) == 1:
+            out[n] = new[0]
+    return out
+
+
+def listed_bytes(tree, ver, code, funcs, bad, label, addrs, rename=None):
+    """{(object, function): code bytes} of the listed functions of a tree's yaml and list: from the function's
+    address to the next function or the object's end, by `addrs` ({name: address}: the BASE branch's
+    functions, so that a change's symbol file cannot make a listed function seem smaller; rename maps a
+    change's new name to its base name), or by the address in a func_<ver>_ name."""
+    segs, _ = segments(read(tree / f"conker.{ver}.yaml"), f"{label}conker.{ver}.yaml")
+    vram = {}
+    text = read(tree / f"conker.{ver}.yaml")
+    for name, start, _ in segs:   # each code segment's vram - rom
+        m = re.search(rf"^  - name:\s+{name}\n(?:    .*\n)*?    vram:\s+(0x[0-9A-Fa-f]+)", text, re.M)
+        if m and start is not None:
+            vram[name] = int(m.group(1), 16) - start
+    addrs = dict(addrs)
+    rename = rename or {}
+    for fs in funcs.values():
+        for f in fs:
+            m = re.fullmatch(rf"func_{ver}_([0-9A-F]{{8}})", f)
+            if m:
+                addrs.setdefault(f, int(m.group(1), 16))
+    starts = sorted(set(addrs.values()))
+    out = {}
+    for o, fs in funcs.items():
+        if o not in code:
+            bad.append(f"{ver}: {label}unmatched.{ver}.txt lists functions of {o}, which has no code entry")
+            continue
+        a, size, _ = code[o]
+        seg = next((n for n, st, subs in segs if any(x[2] == o and x[1] in ("c", "hasm", "asm") for x in subs)), None)
+        lo, hi = a + vram.get(seg, 0), a + size + vram.get(seg, 0)
+        for f in fs:
+            f0 = rename.get(f, f)
+            if f0 not in addrs:
+                continue   # a US function that this version does not have: no code here
+            if not lo <= addrs[f0] < hi:
+                bad.append(f"{ver}: {label}unmatched.{ver}.txt lists {o}:{f}, which the base symbol_addrs.{ver}.txt "
+                           "does not put in that object")
+                continue
+            i = bisect.bisect_right(starts, addrs[f0])
+            out[(o, f)] = min(starts[i] if i < len(starts) else hi, hi) - addrs[f0]
+    return out
+
+
+def code_layout(tree, ver):
+    """[(segment, code vram start, code vram end, [(vram, type, name)])] of the code segments of a tree's yaml
+    (the entries' vram, from the segment's vram and start)."""
+    text = read(tree / f"conker.{ver}.yaml")
+    segs, _ = segments(text, f"conker.{ver}.yaml")
+    sizes = code_bytes(text, f"conker.{ver}.yaml")
+    out = []
+    for name, start, subs in segs:
+        if name not in CODE_SEGS:
+            continue
+        m = re.search(rf"^  - name:\s+{name}\n(?:    .*\n)*?    vram:\s+(0x[0-9A-Fa-f]+)", text, re.M)
+        if not m:
+            sys.exit(f"conker.{ver}.yaml: no vram for segment {name}")
+        v0 = int(m.group(1), 16)
+        ents = [(v0 + a - start, typ, n) for a, typ, n in subs if typ in ("c", "hasm", "asm")]
+        out.append((name, v0, v0 + sizes[name], ents))
+    return out
+
+
+def asm_ranges(tree, ver, funcs_addrs, whole, funcs, rename=None):
+    """The code address ranges [lo, hi) that are this ROM's asm in a tree: its asm entries (named or not), its
+    whole objects, and each listed function from its address in funcs_addrs (or its func_<ver>_ name) to the
+    next function start there or its object's end. Merged and sorted."""
+    rename = rename or {}
+    addrs = dict(funcs_addrs)
+    starts = sorted(set(addrs.values()) | {int(m.group(1), 16) for fs in funcs.values() for f in fs
+                                           for m in [re.fullmatch(rf"func_{ver}_([0-9A-F]{{8}})", f)] if m})
+    out = []
+    for seg, lo, hi, ents in code_layout(tree, ver):
+        for i, (v, typ, n) in enumerate(ents):
+            end = ents[i + 1][0] if i + 1 < len(ents) else hi
+            if typ == "asm" or n in whole:
+                out.append((v, end))
+            elif n in funcs:
+                for f in funcs[n]:
+                    m = re.fullmatch(rf"func_{ver}_([0-9A-F]{{8}})", f)
+                    a = int(m.group(1), 16) if m else addrs.get(rename.get(f, f))
+                    if a is None or not v <= a < end:
+                        continue
+                    k = bisect.bisect_right(starts, a)
+                    out.append((a, min(starts[k] if k < len(starts) else end, end)))
+    out.sort()
+    merged = []
+    for lo, hi in out:
+        if merged and lo <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], hi))
+        else:
+            merged.append((lo, hi))
+    return merged
+
+
+def outside(ranges, cover):
+    """The parts of ranges that cover (both merged and sorted) does not hold."""
+    out = []
+    for lo, hi in ranges:
+        pos = lo
+        for a, b in cover:
+            if b <= pos or a >= hi:
+                continue
+            if a > pos:
+                out.append((pos, a))
+            pos = max(pos, b)
+        if pos < hi:
+            out.append((pos, hi))
+    return out
 
 
 def main():
@@ -183,6 +352,12 @@ def main():
             bad.append(f"{ver}: the change deletes unmatched.{ver}.txt or conker.{ver}.yaml")
             continue
         h_code = code_entries(read(hy), hy.name)
+        h_syms = symbol_lines(head / f"symbol_addrs.{ver}.txt", ver, bad)   # strict forms
+        # a function start outside the version's code segments is no function (a decoy that keeps a name)
+        code_spans = [(lo, hi) for _, lo, hi, _ in code_layout(head, ver)]
+        for n, (a, f) in sorted(h_syms.items()):
+            if f and not any(lo <= a < hi for lo, hi in code_spans):
+                bad.append(f"{ver}: symbol_addrs.{ver}.txt puts the function {n} at 0x{a:08X}, outside the code")
         if not bl.exists() or not by.exists():
             print(f"{ver}: new in this change, not compared")
             continue
@@ -193,12 +368,29 @@ def main():
             bad.append(f"{ver}: the code segments' bytes change: {h_tot} (base {b_tot})")
         # a move counts in this version only if the new name is new to its yaml too
         moved = {o: n for o, n in us_moved.items() if n not in b_code}
-        old_list, new_list = set(names(read(bl))), names(read(lp))
-        for n in new_list:
-            if n not in old_list and not any(moved.get(o) == n for o in old_list):
+        try:
+            bw, bf, bd = unmatched.parse(read(bl), f"base {bl.name}")
+            hw, hf, hd = unmatched.parse(read(lp), lp.name)
+        except unmatched.ListError as e:
+            bad.append(f"{ver}: {e}")
+            continue
+        mv = lambda o: moved.get(o, o)
+        renamed = func_renames(base, head, ver)
+        was_whole = {mv(o) for o in bw}
+        for n in hw:
+            if n not in was_whole:
                 bad.append(f"{ver}: unmatched.{ver}.txt adds {n}")
-        b_sh = shared(b_code, old_list)
-        h_sh = shared(h_code, set(new_list))
+        base_funcs = {(mv(o), renamed.get(f, f)) for o, fs in bf.items() for f in fs}
+        for o, fs in hf.items():
+            for f in fs:
+                if (o, f) not in base_funcs and o not in was_whole:
+                    bad.append(f"{ver}: unmatched.{ver}.txt adds {o}:{f}")
+        base_data = {mv(o) for o in bd}
+        for o in hd:
+            if o not in base_data and o not in was_whole:
+                bad.append(f"{ver}: unmatched.{ver}.txt adds {o}:.data")
+        b_sh = shared(b_code, set(bw))
+        h_sh = shared(h_code, set(hw))
         for n, (size, typ) in sorted(b_sh.items()):
             m = moved.get(n, n)
             if m not in h_sh:
@@ -208,9 +400,38 @@ def main():
                 bad.append(f"{ver}: {n} shares {h_sh[m][0]} code bytes, the base {size}")
             if h_sh[m][1] != typ and not (bu.get(n, (0, 0, None))[2] == typ and hu.get(m, (0, 0, None))[2] == h_sh[m][1]):
                 bad.append(f"{ver}: {n} changes from {typ} to {h_sh[m][1]}, but the US yaml does not")
-        bt, ht = sum(x[0] for x in b_sh.values()), sum(x[0] for x in h_sh.values())
+        # the listed functions of shared objects are not shared code: their sizes, from each tree's names
+        b_addrs = func_addrs(base, ver)
+        back = {n: o for o, n in renamed.items()}
+        bfs = listed_bytes(base, ver, b_code, bf, bad, "base ", b_addrs)
+        hfs = listed_bytes(head, ver, h_code, hf, bad, "", b_addrs, back)
+        # By address (a name can always move): the code that this ROM's asm covers in the change, by the change's
+        # yaml, list and function starts (splat cuts by them), must be code that it covered in the base, by the
+        # base's. So every range that is shared in the base stays shared.
+        h_addrs = func_addrs(head, ver)
+        more = outside(asm_ranges(head, ver, h_addrs, set(hw), hf), asm_ranges(base, ver, b_addrs, set(bw), bf))
+        for lo, hi in more[:5]:
+            bad.append(f"{ver}: 0x{lo:08X}-0x{hi:08X} is shared in the base and the ROM's asm in the change")
+        # a listed function that has no code in the base (a US function that this version does not have) gets
+        # no address in the change
+        for o, fs in hf.items():
+            for f in fs:
+                if not re.fullmatch(rf"func_{ver}_[0-9A-F]{{8}}", f) and back.get(f, f) not in b_addrs and f in h_syms:
+                    bad.append(f"{ver}: {o}:{f} has no code in the base, but symbol_addrs.{ver}.txt gives it an address")
+        # undefined_syms.<v>.txt: a change adds no line that names a function (an alias moves a function's name)
+        fnames = set(b_addrs) | set(h_addrs)
+        ub, uh = base / f"undefined_syms.{ver}.txt", head / f"undefined_syms.{ver}.txt"
+        if uh.exists():
+            old_lines = set(read(ub).splitlines()) if ub.exists() else set()
+            for line in read(uh).splitlines():
+                ids = set(re.findall(r"[A-Za-z_]\w*", line.split("/*", 1)[0]))
+                if line not in old_lines and (ids & fnames or any(re.fullmatch(r"func_\w+", x) for x in ids)):
+                    bad.append(f"{ver}: undefined_syms.{ver}.txt adds a line that names a function: {line.strip()[:80]}")
+        bt = sum(x[0] for x in b_sh.values()) - sum(v for k, v in bfs.items() if k[0] in b_sh)
+        ht = sum(x[0] for x in h_sh.values()) - sum(v for k, v in hfs.items() if k[0] in h_sh)
+        nb, nh = len(bw) + sum(map(len, bf.values())) + len(bd), len(hw) + sum(map(len, hf.values())) + len(hd)
         print(f"{ver}: shared objects {len(h_sh)} (base {len(b_sh)}), shared code bytes {ht:,d} (base {bt:,d}), "
-              f"listed {len(new_list)} (base {len(old_list)})")
+              f"listed {nh} (base {nb})")
         if ht < bt:
             bad.append(f"{ver}: the shared code bytes go down")
     if bad:

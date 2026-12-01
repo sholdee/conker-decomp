@@ -74,7 +74,7 @@ def warnings(log):
     for line in log.read_text(errors="replace").splitlines():
         if m := WARNING.search(line):
             # asm-processor compiles a copy under build/ or build/<v>/: name the source file
-            path = re.sub(r"^build/(?:(?:us|eu|debug|ects)/)?(?=src/)", "", m.group(2))
+            path = re.sub(r"^build/(?:(?:us|eu|debug|ects)/)?(?:gen/)?(?=src/)", "", m.group(2))   # gen/: a C copy of unmatched.py
             found[path, int(m.group(3)), m.group(1), m.group(4).strip()] += 1
         elif m := ANY_WARNING.search(line):
             # a warning line in another form still counts (never drop one): its key is the whole line

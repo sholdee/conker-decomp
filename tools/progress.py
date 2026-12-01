@@ -14,10 +14,10 @@ ROM and no build are needed. Writes into OUTDIR:
 `--linked` comes from the caller (CI runs it only after the gate, whose linkcheck passed).
 
 progress.json also has a "versions" entry: for each other version with a split (conker/conker.<v>.yaml),
-the code bytes that are shared C or hasm and the bytes that are still that ROM's asm (an object in
-conker/unmatched.<v>.txt, or code that no US object has), and its data figures by the US method, in which
-the data of a listed object counts as asm (data_unmatched_bytes), from the committed yaml and list. The
-badges and the treemap are US only.
+the code bytes that are shared C or hasm and the bytes that are still that ROM's asm (an object or a
+function in conker/unmatched.<v>.txt, or code that no US object has), and its data figures by the US
+method, in which the data of a listed object (OBJECT or OBJECT:.data) counts as asm (data_unmatched_bytes),
+from the committed yaml and list. The badges and the treemap are US only.
 """
 import argparse
 import json
@@ -71,42 +71,39 @@ CODE_SEGS = ("init", "game", "debugger")
 
 
 def version_figures():
-    """{version: figures} of the code split and the data of every other version, from conker.<v>.yaml and
-    unmatched.<v>.txt."""
+    """{version: figures} of the code split and the data of every other version, from conker.<v>.yaml,
+    unmatched.<v>.txt and symbol_addrs.<v>.txt (the sizes of the listed functions), as tools/listcheck.py
+    counts them."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import listcheck
+    import unmatched
     out = {}
-    for yp in sorted((REPO / "conker").glob("conker.*.yaml")):
+    m = REPO / "conker"
+    for yp in sorted(m.glob("conker.*.yaml")):
         ver = yp.name.split(".")[1]
-        lp = REPO / "conker" / f"unmatched.{ver}.txt"
+        lp = m / f"unmatched.{ver}.txt"
         if ver == "us" or not lp.exists():
             continue
-        listed = {l.strip() for l in lp.read_text().splitlines() if l.strip() and not l.startswith("#")}
-        cfg = yaml.safe_load(yp.read_text())
-        segs = [s for s in cfg["segments"] if isinstance(s, dict) and s.get("type") == "code"]
-        starts = sorted(s["start"] for s in segs) + [cfg["segments"][-1][0]]
-        fig = {"code_bytes": 0, "shared_bytes": 0, "asm_bytes": 0, "objects": 0, "objects_shared": 0}
-        for s in segs:
-            if s["name"] not in CODE_SEGS:
-                continue
-            subs = []
-            for e in s.get("subsegments", []):
-                start, typ, name = (e + [None, None])[:3] if isinstance(e, list) else (e["start"], e["type"], e.get("name"))
-                subs.append((start, typ, name))
-            end = next(x for x in starts if x > s["start"])
-            # the code entries end where the first data entry (or the next segment) starts
-            code = [x for x in subs if x[1] in ("c", "hasm", "asm")]
-            data = [x[0] for x in subs if x[1] not in ("c", "hasm", "asm")]
-            stop = min(data + [end])
-            for (start, typ, name), nxt in zip(code, [x[0] for x in code[1:]] + [stop]):
-                size = nxt - start
-                fig["code_bytes"] += size
-                if typ in ("c", "hasm") and name not in listed:
-                    fig["shared_bytes"] += size
-                    fig["objects_shared"] += 1
-                else:
-                    fig["asm_bytes"] += size
-                fig["objects"] += 1
-        fig["shared_pct"] = round(100 * fig["shared_bytes"] / fig["code_bytes"], 2) if fig["code_bytes"] else 0.0
-        data = data_figures(ver, listed)
+        whole, funcs, data = unmatched.parse(lp.read_text(), lp.name)
+        code = listcheck.code_entries(yp.read_text(), yp.name)
+        bad = []
+        fbytes = listcheck.listed_bytes(m, ver, code, funcs, bad, "", listcheck.func_addrs(m, ver))
+        fig = {"code_bytes": 0, "shared_bytes": 0, "asm_bytes": 0, "objects": 0, "objects_shared": 0,
+               "functions_listed": sum(map(len, funcs.values())), "listed_function_bytes": sum(fbytes.values()),
+               "objects_rom_data": len(data)}
+        for name, (start, size, typ) in code.items():
+            fig["code_bytes"] += size
+            fig["objects"] += 1
+            if typ in ("c", "hasm") and name not in whole:
+                fig["objects_shared"] += 1
+                fig["shared_bytes"] += size - sum(v for k, v in fbytes.items() if k[0] == name)
+        # code entries without a name (code that only this version has) are the ROM's asm too
+        tot = sum(listcheck.code_bytes(yp.read_text(), yp.name).values())
+        fig["code_bytes"] = tot
+        fig["asm_bytes"] = tot - fig["shared_bytes"]
+        fig["shared_pct"] = round(100 * fig["shared_bytes"] / tot, 2) if tot else 0.0
+        data = data_figures(ver, set(whole) | set(data))
         fig.update(data)
         denom = data["data_in_source_bytes"] + data["data_asm_bytes"]
         fig["data_in_source_pct"] = round(100 * data["data_in_source_bytes"] / denom, 2) if denom else 100.0
@@ -140,7 +137,7 @@ def data_figures(ver="us", listed=frozenset()):
     y = yaml.safe_load((REPO / "conker" / f"conker.{ver}.yaml").read_text())
     segs = y["segments"]
     starts = [s["start"] if isinstance(s, dict) else s[0] for s in segs]
-    assets, padding = ASSET_DATA[ver], PADDING_DATA[ver]
+    assets, padding = ASSET_DATA.get(ver, {}), PADDING_DATA.get(ver, {})
     out = {"in_source": 0, "asm": 0, "asset": 0, "padding": 0, "unmatched": 0}
 
     def owned(typ, name, size):

@@ -35,8 +35,8 @@ succeeds only when every version's job succeeds; it is the check that a pull req
 | `tools/warncheck.py` | The number of IDO warnings is not above the limit in `tools/warnings_max.txt`. If you remove warnings, lower the limit in the same change. A file that tests `VERSION` includes `version.h` |
 | `tools/devicecheck.py` | No class of matching device has more sites than its limit in `tools/devices_max.txt`, and a count that went down has its new limit in your change (see "Matching devices") |
 | `tools/assetids.py --check` | `conker/include/assetids.h` and `conker/assetsyms.<v>.txt` are what the script writes from `config/`, and every id in symbol form is used in `conker/src` (AGENTS.md, "Asset ids") |
-| `tools/listcheck.py` | No shared object of another version goes back to that ROM's asm, and no `conker/unmatched.<v>.txt` gains a name (see "Versions") |
-| Other versions | One job for each other version: the EU code bin and ROM (shared source plus the ROM asm of `conker/unmatched.eu.txt`), `tools/accounting.py --version eu` (EU asm only for the listed objects), and the IDO warnings that the EU build has and the US build does not, against `tools/warnings_max.eu.txt`; the debug and ECTS ROMs, extracted and linked again |
+| `tools/listcheck.py` | No shared object or function of another version goes back to that ROM's asm, and no `conker/unmatched.<v>.txt` gains a line (see "Versions") |
+| Other versions | One job for each other version: the EU and debug code bins and ROMs (shared source plus the ROM asm of `conker/unmatched.<v>.txt`), `tools/accounting.py --version <v>` (that ROM's asm only for what the list names), and the IDO warnings that the version's build has and the US build does not, against `tools/warnings_max.<v>.txt`; the ECTS ROM, extracted and linked again |
 
 CI uses the check scripts of the base branch, not the copies in your change. If you change a check,
 the new version applies only after it is merged. There is one exception. If your change modifies
@@ -230,16 +230,18 @@ The rules:
 
 ## Versions
 
-The tree builds four ROMs from one shared source tree, `conker/src`. US is the main version. EU is the
-first other version with its own split of the code; debug and ECTS are only extracted and linked again
+The tree builds four ROMs from one shared source tree, `conker/src`. US is the main version. EU and the
+debug prototype (October 2000) have their own split of the code; ECTS is only extracted and linked again
 for now. Build a version with `VERSION=<v>` (AGENTS.md, "Versions", has the commands). Every version
 builds byte-identically from the first day:
 
 - **One macro.** The Makefile passes `-DVERSION=VERSION_<V>`. `conker/include/version.h` orders the
   versions by build date: `VERSION_ECTS < VERSION_DEBUG < VERSION_US < VERSION_EU`. Test it as
-  `#if VERSION >= VERSION_US` (code that US added) or `#if VERSION == VERSION_EU` (code only EU has).
+  `#if VERSION >= VERSION_US` (code that US added), `#if VERSION == VERSION_EU` (code only EU has),
+  `#if VERSION == VERSION_DEBUG` (code only debug has) or `#if VERSION <= VERSION_DEBUG` (debug and ECTS).
   A file that tests `VERSION` includes `"version.h"` (warncheck fails otherwise). There is no other
-  version or feature macro.
+  version or feature macro: debug-only code is a version test too. Its developer identifiers, debug labels
+  and debug messages are code data and may be in the source; player-visible game text never is.
 - **Look for one form first.** Write `#if` only where no single form gives every version's bytes.
 - **Small differences inline.** Put `#if` around the smallest unit that reads well: a statement, a
   block, a field or a constant. Write a whole second body under `#if` only when most of the function
@@ -252,33 +254,53 @@ builds byte-identically from the first day:
   A clear fake (a dummy assignment, a no-op expression, an unused label, `if (0) {}`, `volatile`) needs the
   maintainer's approval. Each wave raises the limits in one pull request that lists its devices. That pull
   request is merged before the changes that use the devices.
-- **The not-yet-matched list.** `conker/unmatched.<v>.txt` lists the objects (yaml names, one per line,
-  sorted) whose shared source does not build that version's bytes yet. The build takes those objects,
-  with their `.data`, `.rodata` and `.bss`, from that version's ROM asm (`tools/unmatched.py`). An object
-  is the unit because IDO lays out a file's `.rodata`, `.data` and `.bss` as a whole. There are no stubs
-  in the C files. To match an object for a version, make its source build both versions' bytes, then
-  remove its line.
+- **The not-yet-matched list.** `conker/unmatched.<v>.txt` lists what the shared source does not build for
+  that version yet, one line each, sorted between comment lines (`tools/unmatched.py`). An `OBJECT` line
+  (a yaml name) takes the whole object, with its `.data`, `.rodata` and `.bss`, from that version's ROM asm;
+  the EU list has only these. The debug list also has `OBJECT:FUNCTION` lines: the build compiles a copy of
+  the object's C file in which that function is the ROM's asm (a US function that debug does not have is
+  left out, a function that only debug has is added), so the other functions of the object are shared C
+  from the first day. Data stays by object: an `OBJECT:.data` line takes the object's `.data`, `.rodata`
+  and `.bss` from the ROM, because IDO lays out a file's data as a whole. There are no stubs in the C
+  files. To match an object or a function for a version, make its source build both versions' bytes,
+  then remove its line. A hand-written file whose code differs in a version has that version's own file,
+  `src/<path>_<v>.s`, with its own proof (see "Hand-written assembly").
 - **Shared code never goes back to asm.** `tools/listcheck.py` (run from the base branch, like
   `devicecheck.py`) compares each version's yaml and list with the base branch's. It fails if an object
   that the base builds from the shared source is not shared in the change, if a shared object's code
-  shrinks, if the version's shared code bytes go down, or if the list gains a name. Removing a line is
-  always fine. A renamed file counts as the same object only when it is a real move, as
+  shrinks, if the version's shared code bytes go down, or if the list gains a line. Removing a line is
+  always fine, and so is replacing an `OBJECT` line by lines of that object's functions and data. A
+  function line keeps its place under a new name only when the function was really renamed, as
+  `tools/rename.py` does it: `symbol_addrs.<v>.txt` has the new name at the old name's address, and the old
+  name is gone. The list is read strictly: a line twice, or an object both whole and in part, fails.
+  Another version's `symbol_addrs.<v>.txt` has two line forms only, `NAME = 0xADDR;` and `NAME = 0xADDR;
+  // type:func` (with comment lines): no other splat attribute (`size:`, `ignore:`), each name once, and no
+  version-tagged data name (`D_<v>_<addr>`) as a function. The checks take the function starts and sizes from
+  the base branch's copy of that file, so a change cannot move a shared function into a listed one's asm.
+  Both checks also work by address, because a name can always move: the code that a change takes from the
+  ROM's asm (asm entries, whole objects, and each listed function from its start in the change's file to the
+  next start) must lie in the code that the base took from it. A function start outside the code, an
+  address for a listed function that has no code in the base, and a new line of `undefined_syms.<v>.txt` that
+  names a function fail too. A renamed file counts as the same object only when it is a real move, as
   `tools/mvfile.py` makes it: the US yaml has the new name at the old name's start, and in `conker/src`
   the old file is gone and the new one exists. A `c` entry may turn `hasm` only where the US yaml does
   too. Each code segment keeps its code bytes, and a version's list and yaml cannot be deleted. The
   check reads the yaml line by line, so the segment lists keep the exact entry and key forms they have
   now, each key once; any other line fails it. If an object really has to go back to that ROM's asm, ask the
   maintainer first: the check has no limit file to raise. `tools/accounting.py --version` also fails
-  when a listed object's asm holds a function of another object (by the base branch's names), or when
-  the linked code of a segment does not span the yaml's.
+  when a listed object's asm holds a function of another object (by the base branch's names), when the
+  linked code of a segment does not span the yaml's, when a C copy is not what the base branch's
+  `tools/unmatched.py` writes from the C file and the list, or when the asm of a listed function holds
+  more than that function.
 - **A change to shared source must keep every version matching.** `cw.py land`, `mw.py land`,
   `rename.py` and `mvfile.py` gate every version that your tree has extracted (`make VERSION=eu
   extract`). Without that ROM they gate US only, and CI gates the rest. If a cleanup changes the bytes of
   another version, find the form that keeps both.
-- **Warnings.** The EU build has its own warning limit, `tools/warnings_max.eu.txt`. It counts only the
-  warnings that the EU build has and the US build of the same tree does not: the warnings of EU-only
-  `#if` code and EU layouts. The EU job of the gate builds US too and runs `tools/warncheck.py
-  build-inner.log tools/warnings_max.eu.txt --us-log build-inner.us.log`. Two warnings are the same when
+- **Warnings.** The EU and debug builds have their own warning limits, `tools/warnings_max.eu.txt` and
+  `tools/warnings_max.debug.txt`. Each counts only the warnings that the version's build has and the US
+  build of the same tree does not: the warnings of that version's `#if` code and layouts (the C copies of
+  the debug list keep their files' line numbers). The EU and debug jobs of the gate build US too and run
+  `tools/warncheck.py build-inner.log tools/warnings_max.<v>.txt --us-log build-inner.us.log`. Two warnings are the same when
   their file, line, warning number and message are the same. If a line warns more times in EU than in
   US, the extra warnings count. `warnings_max.txt` already counts the warnings that EU shares with US,
   so a change that makes an object shared does not raise the EU count. The same ratchet rules apply as
@@ -300,6 +322,12 @@ A function can stay in a `.s` file only with a proof that IDO 5.3 did not produc
 search evidence that [ACCOUNTING.md](ACCOUNTING.md) describes. A function that has not been matched yet
 is not hand-written. ACCOUNTING.md also gives the proof rules. A new hand-written function needs a
 proof row in `tools/hasm_proofs.tsv` or a rule that `tools/accounting.py` checks.
+
+A `.s` file that every version builds is one source with one proof. Where another version's hand-written
+code differs, that version has a file of its own next to the shared one, `src/<path>_<v>.s` (yaml name
+`<path>_<v>`, only in `conker/conker.<v>.yaml`; the US build does not assemble it). Its functions need their
+own proofs: a computed rule, or a row `<v>:<function>` in `tools/hasm_proofs.tsv`, which applies only to
+that version's files.
 
 If you match a function that is now hand-written assembly, that is a welcome change. Move it to C and
 remove its proof.

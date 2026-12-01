@@ -1,13 +1,14 @@
 # The matching gate: every push to master/mw and every pull request must rebuild the US ROM
 # byte-identically from source and pass tools/accounting.py, exactly like `mw.py land`. A matrix job
-# does the same for each other version: EU builds the shared source and conker/unmatched.eu.txt's ROM
-# asm (CONTRIBUTING.md, "Versions"); debug and ECTS are extracted and relinked (no source split yet).
+# does the same for each other version: EU and debug build the shared source and the ROM asm of
+# conker/unmatched.<v>.txt (CONTRIBUTING.md, "Versions"; debug's list also names single functions); ECTS is
+# extracted and relinked (no source split yet).
 #
 # Security model (zizmor reviewed):
 # - The base ROMs are never stored in this repository. The gate fetches each from private storage whose
 #   location and credentials are environment secrets. GATE_STORAGE_OBJECT is the URI of the US ROM; the
-#   other ROMs are next to it, named baserom.<version>.z64 like it. The EU job fetches the US ROM too:
-#   its warning check builds US as well. The sha1 check after each download proves that the job has the
+#   other ROMs are next to it, named baserom.<version>.z64 like it. The EU and debug jobs fetch the US ROM
+#   too: their warning checks build US as well. The sha1 check after each download proves that the job has the
 #   right ROM.
 # - pull_request_target is used so that pull requests from forks can be gated at all: plain
 #   pull_request runs from forks never receive secrets.
@@ -22,7 +23,9 @@
 # - The container image is built from the trusted checkout's Containerfile, never from the code
 #   under test, and only pushes save it to the cache.
 # - The expected sha1s, the sha1 check, tools/accounting.py, tools/linkcheck.py, tools/warncheck.py,
-#   tools/listcheck.py and the warning limits come from the trusted checkout; the scripts run in Python's
+#   tools/listcheck.py and the warning limits come from the trusted checkout, and so do tools/unmatched.py and
+#   tools/devicecheck.py, which accounting.py and listcheck.py import (the debug list's parser, and the C copies
+#   that accounting.py writes again to compare them with the build's); the scripts run in Python's
 #   isolated mode from a read-only mount. linkcheck fails if an address-named symbol is not at its address (the sha1 cannot
 #   see .bss), on pinned addresses, and on pointers or jumps written as numbers.
 # - tools/assetids.py --check also runs from the trusted checkout. Only if it fails and the change
@@ -61,15 +64,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # inner: the code bin that the build checks (debug and ECTS: the extracted one); outer: the ROM
+          # inner: the code bin that the build checks (ECTS: the extracted one); outer: the ROM
           - {version: us, label: US, inner_bin: conker/build/conker.us.bin,
              inner: 842e3d348e3c8ae0039e2ab367ad492f9b5266d8, outer: 4cbadd3c4e0729dec46af64ad018050eada4f47a}
-          # us_outer: the US ROM, for the US build that EU's warning check compares with
+          # us_outer: the US ROM, for the US build that the EU and debug warning checks compare with
           - {version: eu, label: EU, inner_bin: conker/build/eu/conker.eu.bin,
              inner: c3904f30d9248dae6cb1cd946207a13c1dc96a96, outer: ee7bc6656fd1e1d9ffb3d19add759f28b88df710,
              us_outer: 4cbadd3c4e0729dec46af64ad018050eada4f47a}
-          - {version: debug, label: debug, inner_bin: conker/conker.debug.bin,
-             inner: 3902ce173a62b73d855cf6819e67d615d97728f5, outer: 3b99222ee76f6277a963142cd807b3df25d5174f}
+          - {version: debug, label: debug, inner_bin: conker/build/debug/conker.debug.bin,
+             inner: 3902ce173a62b73d855cf6819e67d615d97728f5, outer: 3b99222ee76f6277a963142cd807b3df25d5174f,
+             us_outer: 4cbadd3c4e0729dec46af64ad018050eada4f47a}
           - {version: ects, label: ECTS, inner_bin: conker/conker.ects.bin,
              inner: fbddfe3744540836bfeb5b9692056be27270542f, outer: 06597dc935651f8995bfacc30fde6e621d44c3e1}
     env:
@@ -221,14 +225,14 @@ jobs:
                 make -j"$(nproc)"
                 python3 -I /trusted-tools/accounting.py --repo /conker --tsv /scratch/accounting.trusted.tsv
                 python3 -I /trusted-tools/linkcheck.py /conker/conker;;
-              eu)
-                make VERSION=eu extract
-                make -C conker VERSION=eu extract
-                make -C conker VERSION=eu -j"$(nproc)" 2>&1 | tee build-inner.log
-                make -C conker VERSION=eu replace
-                make VERSION=eu -j"$(nproc)"
-                python3 -I /trusted-tools/accounting.py --repo /conker --version eu --base /trusted-conker
-                # the US build of the same tree: the EU warning check counts only the warnings that US does not have
+              eu|debug)
+                make VERSION="$VERSION" extract
+                make -C conker VERSION="$VERSION" extract
+                make -C conker VERSION="$VERSION" -j"$(nproc)" 2>&1 | tee build-inner.log
+                make -C conker VERSION="$VERSION" replace
+                make VERSION="$VERSION" -j"$(nproc)"
+                python3 -I /trusted-tools/accounting.py --repo /conker --version "$VERSION" --base /trusted-conker
+                # the US build of the same tree: the warning check counts only the warnings that US does not have
                 make extract
                 make -C conker extract
                 make -C conker -j"$(nproc)" 2>&1 | tee build-inner.us.log;;
@@ -257,11 +261,11 @@ jobs:
           fi
 
       - name: Check the IDO warning count (trusted limit) and the includes
-        # US: every source file, and the include rules. EU: the warnings of the objects that EU links that the
-        # US build of the same tree does not have (EU's #if code and layouts), against its own limit
-        # (tools/warnings_max.eu.txt). This workflow and the checker always come from the same trusted
+        # US: every source file, and the include rules. EU and debug: the warnings of the objects that the
+        # version links that the US build of the same tree does not have (its #if code and layouts), against
+        # its own limit (tools/warnings_max.<v>.txt). This workflow and the checker always come from the same trusted
         # commit (pull_request_target runs the base branch's workflow), so they agree on the arguments.
-        if: matrix.version == 'us' || matrix.version == 'eu'
+        if: matrix.version == 'us' || matrix.version == 'eu' || matrix.version == 'debug'
         run: |
           if [ "$VERSION" = us ]; then
             limit=warnings_max.txt; extra=(test/conker)
@@ -326,15 +330,17 @@ jobs:
           fi
 
       - name: Check that no shared code goes back to a version's ROM asm
-        # per version: no object that the base builds from the shared source is EU asm in the change, no
-        # shared code bytes are lost, and unmatched.<v>.txt gains no name (tools/listcheck.py, CONTRIBUTING.md
-        # "Versions"); it reads only the committed yamls, lists and file names, so it runs once
+        # per version: no object or function that the base builds from the shared source is that ROM's asm in
+        # the change, no shared code bytes are lost, and unmatched.<v>.txt gains no line (tools/listcheck.py,
+        # CONTRIBUTING.md "Versions"); it reads only the committed yamls, lists, symbol_addrs files (a
+        # function renamed at its address keeps its line) and file names, so it runs once
         if: matrix.version == 'us'
         run: |
           if [ -f trusted/tools/listcheck.py ]; then
             # the committed blobs, not the tree that the build could write to
             mkdir -p "$RUNNER_TEMP/committed"
-            git -C test archive HEAD -- 'conker/conker.*.yaml' 'conker/unmatched.*.txt' conker/src \
+            git -C test archive HEAD -- 'conker/conker.*.yaml' 'conker/unmatched.*.txt' 'conker/symbol_addrs.*.txt' \
+              'conker/undefined_syms.*.txt' conker/src \
               | tar -x -C "$RUNNER_TEMP/committed"
             python3 -I trusted/tools/listcheck.py trusted/conker "$RUNNER_TEMP/committed/conker"
           else

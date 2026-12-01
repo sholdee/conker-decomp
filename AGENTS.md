@@ -3,12 +3,13 @@
 ## Current phase
 All US code matches: every function is byte-matching C (IDO 5.3, mostly `-O2 -g3`) or hand-written
 asm with a recorded proof (ACCOUNTING.md). No stubs remain. Readability work (names, types, layout)
-goes on. The multi-version phase has started, EU first: the shared source builds the EU ROM too, and
-EU's not-yet-matched objects are built from the EU ROM's asm (section "Versions"). The rules that
-matter most:
+goes on. The multi-version phase has started: the shared source builds the EU ROM and the October 2000
+debug ROM too, and what they do not match yet is built from that ROM's asm: EU by object, debug also by
+single function (section "Versions"). The rules that matter most:
 - **Every change is byte-identical, in every version.** The gate is the ROM sha1 (inner
   `conker/build/conker.us.bin` = `842e3d34…`, outer `build/conker.us.z64` = `4cbadd3c…`; EU inner
-  `conker/build/eu/conker.eu.bin` = `c3904f30…`, outer `build/conker.eu.z64` = `ee7bc665…`) plus
+  `conker/build/eu/conker.eu.bin` = `c3904f30…`, outer `build/conker.eu.z64` = `ee7bc665…`; debug inner
+  `conker/build/debug/conker.debug.bin` = `3902ce17…`, outer `build/conker.debug.z64` = `3b99222e…`) plus
   `tools/accounting.py`. Locally `cw.py land`, `rename.py` and `mvfile.py` enforce it for every version
   that the tree has extracted; on GitHub the `Matching gate` workflow does, one job per version, and its
   `Matching gate result` job (the one required check) passes only if all of them pass.
@@ -95,6 +96,7 @@ cp <rom> baserom.us.z64                                  # sha1 4cbadd3c…
 podman exec -w "$PWD" conker-tc bash -c 'make extract && make -C conker extract && make -C conker -j32 && make -C conker replace && make -j16'
 mkdir -p conker/expected && cp -r conker/build conker/expected/   # golden objects for asm-differ
 cp <eu rom> baserom.eu.z64                               # sha1 ee7bc665…; then the EU commands of "Versions"
+cp <debug rom> baserom.debug.z64                         # sha1 3b99222e…; then the debug commands of "Versions"
 ```
 
 ## Versions
@@ -105,13 +107,15 @@ other versions use their own directories, so all of them can be built side by si
 |---------|------------|------------|---------|
 | us | `baserom.us.z64` (`4cbadd3c…`) | `conker/conker.us.yaml`, all C and hasm | `assets/`, `conker/asm/`, `conker/build/`, `build/conker.us.z64` |
 | eu | `baserom.eu.z64` (`ee7bc665…`) | `conker/conker.eu.yaml` and `conker/unmatched.eu.txt` | `assets/eu/`, `conker/asm/eu/`, `conker/build/eu/`, `build/conker.eu.z64` |
-| debug | `baserom.debug.z64` (`3b99222e…`) | none yet: the segments are extracted and linked again | `assets/debug/`, `build/conker.debug.z64` |
+| debug | `baserom.debug.z64` (`3b99222e…`) | `conker/conker.debug.yaml` and `conker/unmatched.debug.txt` (objects, functions, data) | `assets/debug/`, `conker/asm/debug/`, `conker/build/debug/`, `build/conker.debug.z64` |
 | ects | `baserom.ects.z64` (`06597dc9…`) | none yet, as debug | `assets/ects/`, `build/conker.ects.z64` |
 
 ```
 podman exec -w "$PWD" conker-tc bash -c 'make VERSION=eu extract && make -C conker VERSION=eu extract &&
   make -C conker VERSION=eu -j32 && make -C conker VERSION=eu replace && make VERSION=eu -j16'
-podman exec -w "$PWD" conker-tc bash -c 'make VERSION=debug extract && make VERSION=debug -j16'   # or ects
+podman exec -w "$PWD" conker-tc bash -c 'make VERSION=debug extract && make -C conker VERSION=debug extract &&
+  make -C conker VERSION=debug -j32 && make -C conker VERSION=debug replace && make VERSION=debug -j16'
+podman exec -w "$PWD" conker-tc bash -c 'make VERSION=ects extract && make VERSION=ects -j16'   # no split yet
 ```
 - `conker/conker.eu.yaml` is EU's final split: the US objects at their EU addresses and in EU link order
   (`c`, `hasm`, `.data`, `.rodata`, `.bss`, as in the US yaml), plus what only EU has: `osDpSetStatus`
@@ -129,7 +133,7 @@ podman exec -w "$PWD" conker-tc bash -c 'make VERSION=debug extract && make VERS
   EU asm is allowed only for the objects of `unmatched.eu.txt`, a listed object must not link its
   shared source, and its asm may hold only its own US functions and `func_eu_` code.
   Only US has a committed manifest; `tools/progress.py` adds a per-version summary to `progress.json`.
-- `tools/linkcheck.py` checks US only: an address name is at its US address, not at its EU one. For EU the
+- `tools/linkcheck.py` checks US only: an address name is at its US address, not at its EU or debug one. For EU the
   shift test is the relocation check: `tools/shifttest/shift_test.sh --version eu --levels` (CONTRIBUTING.md,
   "Emulator shift test"). Where the asm of a listed object reaches shared data as an address name
   (`D_eu_800E1024`, an element or a field of a shared array), `conker/undefined_syms.eu.txt` defines that
@@ -137,10 +141,39 @@ podman exec -w "$PWD" conker-tc bash -c 'make VERSION=debug extract && make VERS
   into `symbol_addrs.eu.txt` instead. Delete an object's lines there when it leaves the list.
 - EU's data and its accounting are in ACCOUNTING.md, "EU": the figures, what no object owns, and the command
   for each check.
-- The land tools gate EU whenever `conker/conker.eu.bin` and `conker/conker.eu.ld` exist (after
+- The land tools gate EU (and debug) whenever `conker/conker.eu.bin` and `conker/conker.eu.ld` exist (after
   `make VERSION=eu extract` and `make -C conker VERSION=eu extract`). Without the EU ROM, they gate US
   only and print which version they skipped; CI gates every version.
-- `cw.py check` builds EU in the workspace too and says `MISMATCH` if only EU changed.
+- `cw.py check` builds EU and debug in the workspace too and says `MISMATCH` if only one of them changed.
+
+Debug (the October 2000 prototype) has the same files, with these differences:
+- `conker/conker.debug.yaml` is mapped function by function (`tools/vermap.py debug`): each US function is
+  paired with a routine of the debug code, equal with relocations masked or edited (by its place between
+  equal neighbours, its operations, and the calls of equal code to it), and each US object gets the routines
+  from its first partner to its last. The debug build keeps the US init segment's audio and libultra code
+  (init/Audio, libultra/audio, libultra/io and others) in its game segment, so those objects are in its game
+  segment. The game's private libultra copies (`*2`) are not in it. After the mapping, a few lines of the list
+  and `undefined_syms.debug.txt` were made by hand from the build; edit the files by hand from now on.
+- `conker/unmatched.debug.txt` has three line forms (tools/unmatched.py has the rules): `OBJECT` (the whole
+  object is the ROM's asm), `OBJECT:FUNCTION` (one function of a shared C object is) and `OBJECT:.data` (the
+  object's `.data`, `.rodata` and `.bss` are). For the objects with function lines, `make -C conker
+  VERSION=debug extract` writes a copy of each C file, `conker/build/debug/gen/src/<object>.c`, in which each
+  listed function is `#pragma GLOBAL_ASM` of the asm that splat writes for it
+  (`conker/asm/debug/matchings/<object>/<function>.s`, one file per function of every C object), a US
+  function that debug does not have is left out, and a function that only debug has (`func_debug_<addr>`)
+  is added after the function before it. The copy keeps the C file's line numbers (`#line`). The build
+  compiles the copy, not the C file, into `build/debug/src/<object>.c.o`, with the object's own flags, and
+  writes it again when the C file changes. An object whose data is the ROM's reaches it at its ROM address
+  (`tools/rodata_extern.py`).
+- A hand-written file whose code differs in debug has a debug file of its own next to the US one,
+  `src/<path>_debug.s` (yaml name `<path>_debug`), from the debug ROM's asm. Its proofs are the computed
+  rules or rows `debug:<function>` in `tools/hasm_proofs.tsv`; a plain row is for the shared file only. A
+  shared `.s` file keeps its US proof.
+- `tools/accounting.py --version debug` counts a listed function as debug asm, checks that each C copy is what
+  the (trusted) `tools/unmatched.py` writes from the tree's C file and list, that each asm file of a copy
+  holds the listed function alone, and that an `OBJECT:.data` object links no data of its own.
+- The warning limit is `tools/warnings_max.debug.txt` (`warncheck.py debug.log tools/warnings_max.debug.txt
+  --us-log us.log`).
 
 ## Matching an object for another version
 How to take an object off `conker/unmatched.eu.txt` (CONTRIBUTING.md, "Versions", has the rules for `#if`).
@@ -166,12 +199,35 @@ The tree must have EU extracted (section "Versions"). Commands run from the repo
    `conker/unmatched.eu.txt`. `cw.py check` runs the EU extract again (the list is a splat input), builds
    US and EU, and on an EU mismatch names the EU functions whose bytes differ, those of your object first.
    `cw.py land NAME -m "EU: match <object>"` lands it with the gate of every version.
-4. **Before the pull request**, run the CI checks on a clean build: the US and EU code bins and ROMs,
-   `make VERSION=debug` and `VERSION=ects`, `tools/accounting.py`, `tools/accounting.py --version eu --base
-   <master's conker/>`, `tools/warncheck.py` for both limits, `tools/devicecheck.py` and
-   `tools/listcheck.py <master's conker/> conker`. Log each inner build (`make -C conker` and `make -C conker
-   VERSION=eu`) to its own file. US: `warncheck.py us.log tools/warnings_max.txt conker`. EU: `warncheck.py
-   eu.log tools/warnings_max.eu.txt --us-log us.log`, which counts only the warnings that US does not have.
+4. **Before the pull request**, run the CI checks on a clean build: the US, EU and debug code bins and ROMs,
+   `make VERSION=ects`, `tools/accounting.py`, `tools/accounting.py --version eu --base <master's conker/>`
+   (and `--version debug`), `tools/warncheck.py` for each limit, `tools/devicecheck.py` and
+   `tools/listcheck.py <master's conker/> conker`. Log each inner build (`make -C conker`, `make -C conker
+   VERSION=eu`, `VERSION=debug`) to its own file. US: `warncheck.py us.log tools/warnings_max.txt conker`. EU:
+   `warncheck.py eu.log tools/warnings_max.eu.txt --us-log us.log`, which counts only the warnings that US
+   does not have; debug the same with `tools/warnings_max.debug.txt`.
+
+### Taking a function off the debug list
+Debug lists single functions of shared objects (section "Versions"), so most work is one function at a time.
+The tree must have debug extracted.
+
+1. **Read the difference.** The listed function's debug asm is `conker/asm/debug/matchings/<object>/<function>.s`;
+   the US C of the same function builds the US asm (`conker/build/src/<object>.c.o`, or `mw.py objdump`). The
+   other functions of the object are C already, so the difference is the function's own.
+2. **Change the source and remove the line** in a cw workspace, as in step 3 above:
+   - an edited function: `#if VERSION ...` around the smallest unit that differs (CONTRIBUTING.md, "Versions");
+   - a US function that debug does not have (it has no asm file): put it under `#if VERSION >= VERSION_US`;
+   - a function that only debug has (`func_debug_<addr>`): write it at its place in the C file under
+     `#if VERSION == VERSION_DEBUG`, with its tagged name until it has a real one (tools/RENAMING.md).
+   `cw.py check` runs the debug extract again (the list is a splat input) and builds every version.
+3. **The last function of an object.** When an object has no function line left, the build compiles its C
+   file itself. Its `OBJECT:.data` line stays until the object's `.data`, `.rodata` and `.bss` build debug's
+   bytes too: remove it, and the yaml's `.data`/`.rodata`/`.bss` entries of the object become its own. Fix an
+   entry's place in `conker/conker.debug.yaml` where the mapping was wrong (the next entry's start, or the
+   bss `vram`).
+4. **A whole object** (`OBJECT` line): replace the line by the lines of the functions that do not match yet
+   (`OBJECT:FUNCTION`) and `OBJECT:.data`, when the object's functions are the US ones in the same order; the
+   list check allows lines of an object that the base lists whole.
 
 Reading the differences:
 - **Labels are not differences.** EU asm names an address `D_eu_<addr>` where the US object has `sym + n`
