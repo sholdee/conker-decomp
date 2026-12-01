@@ -54,7 +54,7 @@ OSMesg gSchedInterruptMsgs[8];
 #endif
 OSThread gSchedThread; /* scheduler thread */
 #if VERSION == VERSION_EU
-u64 D_eu_8003BB90[0x10]; /* not referenced: 0x80 such bytes follow each OSThread (D_8003BBA0, D_80031A60, D_8003E550) */
+u64 D_eu_8003BB90[0x10]; /* not referenced: 0x80 such bytes also follow gIdleThread, gAudioThread and gPreNmiThread */
 OSMesg gSchedInterruptMsgs[8]; /* EU: boot_mainThread creates gSchedInterruptQueue */
 #endif
 u64 gPreNmiThreadStack[PRENMI_STACK_SIZE / sizeof(u64)]; /* pre-NMI thread stack */

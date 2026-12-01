@@ -258,8 +258,8 @@ before the spawn tables has other stale bytes), and the six pieces that no objec
 0x800D9E50, 0x40 at 0x800D9E80 and 0x20 at 0x800E0E10). So no EU data belongs to a shared object
 and still sits in an unnamed entry. The schedinit unit's `.bss` is 0x40 bytes longer in EU (0xA80, at
 0x8003B548): its EU layout puts `gSchedInterruptMsgs` after `gSchedThread` and 0x80 bytes that no code
-reads (0x80 such bytes follow every `OSThread` in the game, and the ECTS and debug builds have them after
-their scheduler thread too), and leaves 0x140 bytes for the pre-NMI stack below `gPreNmiQueue`. The 8 bytes
+reads (0x80 such bytes also follow `gIdleThread`, `gAudioThread` and `gPreNmiThread`, but not `gMainThread`
+or the US `gSchedThread`; the debug build has them after its scheduler thread too), and leaves 0x140 bytes for the pre-NMI stack below `gPreNmiQueue`. The 8 bytes
 after it, at 0x8003BFC8, are padding, as in US.
 
 The rest of the gap to US is the data of the listed objects (follower, seqevents and scheduler). It goes
