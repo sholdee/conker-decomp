@@ -1,9 +1,14 @@
 #include <ultra64.h>
 
+#include "conker/actor.h"
 #include "conker/boot.h"
+#include "conker/camera.h"
 #include "conker/collision.h"
 #include "conker/debugger.h"
+#include "conker/gfx.h"
+#include "conker/script.h"
 #include "conker/sched.h"
+#include "conker/zone.h"
 #include "version.h"
 
 /* Extra bits debugger_run ORs into the held-button mask for the analog stick. */
@@ -410,6 +415,322 @@ void debugger_drawCpuRegisters(OSThread *thread) {
     } while (entry[0] != 0);
 }
 
+#if VERSION == VERSION_DEBUG
+/* Debug's struct viewers: each shows one element of a game array with func_debug_16003620. Left and right
+ * C pick the element, up and down C (or the stick) scroll the dump, B goes back to the main menu. */
+static s8 D_debug_1600ACAC = 0; /* movement_obj viewer: the element */
+static s8 D_debug_1600ACB0 = 0; /* and the rows scrolled */
+
+void func_debug_16001510(void) {
+    char buffer[56];
+    s32 y;
+    Actor *element;
+
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    if (((u32)movement_obj & 3) || ((u32)movement_obj < 0x80000000) || ((u32)movement_obj > 0x80800000)) {
+        debugger_printText(0, "ERROR: movement_obj[] is invalid!");
+        debugger_printValue(39, PRINT_HEX, (u32)movement_obj);
+        return;
+    }
+    debugger_setTextColor(0, 0xFF, 0);
+    debugger_sprintf(buffer, "MOVEMENT_OBJ[%d]", D_debug_1600ACAC);
+    debugger_printText(7, buffer);
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    y = 65 - D_debug_1600ACB0 * 32;
+    element = &movement_obj[D_debug_1600ACAC];
+    func_debug_16003620(element, 0, y, FALSE);
+}
+
+s32 func_debug_16001624(void) {
+    s32 result = 0;
+
+    if ((gDebuggerPads[0].stick_y >= 41) || (gDebuggerButtonsPressed & U_CBUTTONS)) {
+        D_debug_1600ACB0--;
+        if (D_debug_1600ACB0 < 0) {
+            D_debug_1600ACB0 = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    } else if ((gDebuggerPads[0].stick_y < -40) || (gDebuggerButtonsPressed & D_CBUTTONS)) {
+        D_debug_1600ACB0++;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    if (gDebuggerButtonsPressed & L_CBUTTONS) {
+        D_debug_1600ACAC--;
+        if (D_debug_1600ACAC < 0) {
+            D_debug_1600ACAC = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    }
+    if (gDebuggerButtonsPressed & R_CBUTTONS) {
+        D_debug_1600ACAC++;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    if (gDebuggerButtonsPressed & B_BUTTON) {
+        gDebuggerScreen = SCREEN_MAIN_MENU;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    return result;
+}
+
+/* tuneArray viewer (its draw function stays the ROM's asm: tuneArray is static in init/Audio/Tune/tune.c) */
+static s8 D_debug_1600ACB4 = 0;
+static s8 D_debug_1600ACB8 = 0;
+
+s32 func_debug_16001834(void) {
+    s32 result = 0;
+
+    if ((gDebuggerPads[0].stick_y >= 41) || (gDebuggerButtonsPressed & U_CBUTTONS)) {
+        D_debug_1600ACB8--;
+        if (D_debug_1600ACB8 < 0) {
+            D_debug_1600ACB8 = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    } else if ((gDebuggerPads[0].stick_y < -40) || (gDebuggerButtonsPressed & D_CBUTTONS)) {
+        D_debug_1600ACB8++;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    if (gDebuggerButtonsPressed & L_CBUTTONS) {
+        D_debug_1600ACB4--;
+        if (D_debug_1600ACB4 < 0) {
+            D_debug_1600ACB4 = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    }
+    if (gDebuggerButtonsPressed & R_CBUTTONS) {
+        D_debug_1600ACB4++;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    if (gDebuggerButtonsPressed & B_BUTTON) {
+        D_debug_1600ACB4 = 0;
+        gDebuggerScreen = SCREEN_MAIN_MENU;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    return result;
+}
+
+/* dynamicSounds viewer (as tuneArray's: static in init/Audio/DynamicSound/dynamicsound.c) */
+static s8 D_debug_1600ACBC = 0;
+static s8 D_debug_1600ACC0 = 0;
+
+s32 func_debug_16001A40(void) {
+    s32 result = 0;
+
+    if ((gDebuggerPads[0].stick_y >= 41) || (gDebuggerButtonsPressed & U_CBUTTONS)) {
+        D_debug_1600ACC0--;
+        if (D_debug_1600ACC0 < 0) {
+            D_debug_1600ACC0 = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    } else if ((gDebuggerPads[0].stick_y < -40) || (gDebuggerButtonsPressed & D_CBUTTONS)) {
+        D_debug_1600ACC0++;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    if (gDebuggerButtonsPressed & L_CBUTTONS) {
+        D_debug_1600ACBC--;
+        if (D_debug_1600ACBC < 0) {
+            D_debug_1600ACBC = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    }
+    if (gDebuggerButtonsPressed & R_CBUTTONS) {
+        D_debug_1600ACBC++;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    if (gDebuggerButtonsPressed & B_BUTTON) {
+        D_debug_1600ACBC = 0;
+        gDebuggerScreen = SCREEN_MAIN_MENU;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    return result;
+}
+
+static s8 D_debug_1600ACC4 = 0; /* zones viewer */
+static s8 D_debug_1600ACC8 = 0;
+
+void func_debug_16001B48(void) {
+    TriggerZone *array;
+    char buffer[50];
+    s32 y;
+    TriggerZone *element;
+
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    array = zones;
+    if (((u32)array & 3) || ((u32)array < 0x80000000) || ((u32)array > 0x80800000)) {
+        debugger_printText(0, "ERROR: zones[] is invalid!");
+        debugger_printValue(39, PRINT_HEX, (u32)array);
+        return;
+    }
+    debugger_setTextColor(0, 0xFF, 0);
+    debugger_sprintf(buffer, "zones[%d]", D_debug_1600ACC4);
+    debugger_printText(7, buffer);
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    y = 65 - D_debug_1600ACC8 * 32;
+    element = &zones[D_debug_1600ACC4];
+    func_debug_16003620(element, 4, y, FALSE);
+}
+
+s32 func_debug_16001C54(void) {
+    s32 result = 0;
+
+    if ((gDebuggerPads[0].stick_y >= 41) || (gDebuggerButtonsPressed & U_CBUTTONS)) {
+        D_debug_1600ACC8--;
+        if (D_debug_1600ACC8 < 0) {
+            D_debug_1600ACC8 = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    } else if ((gDebuggerPads[0].stick_y < -40) || (gDebuggerButtonsPressed & D_CBUTTONS)) {
+        D_debug_1600ACC8++;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    if (gDebuggerButtonsPressed & L_CBUTTONS) {
+        D_debug_1600ACC4--;
+        if (D_debug_1600ACC4 < 0) {
+            D_debug_1600ACC4 = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    }
+    if (gDebuggerButtonsPressed & R_CBUTTONS) {
+        D_debug_1600ACC4++;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    if (gDebuggerButtonsPressed & B_BUTTON) {
+        D_debug_1600ACC4 = 0;
+        gDebuggerScreen = SCREEN_MAIN_MENU;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    return result;
+}
+
+static s8 D_debug_1600ACCC = 0; /* db_Object_array viewer */
+static s8 D_debug_1600ACD0 = 0;
+
+void func_debug_16001D5C(void) {
+    WorldObject *array;
+    char buffer[50];
+    s32 y;
+    WorldObject *element;
+
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    array = db_Object_array;
+    if (((u32)array & 3) || ((u32)array < 0x80000000) || ((u32)array > 0x80800000)) {
+        debugger_printText(0, "ERROR: db_Object_array[] is invalid!");
+        debugger_printValue(39, PRINT_HEX, (u32)array);
+        return;
+    }
+    debugger_setTextColor(0, 0xFF, 0);
+    debugger_sprintf(buffer, "db_Object_array[%d]", D_debug_1600ACCC);
+    debugger_printText(7, buffer);
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    y = 65 - D_debug_1600ACD0 * 32;
+    element = &db_Object_array[D_debug_1600ACCC];
+    func_debug_16003620(element, 5, y, FALSE);
+}
+
+s32 func_debug_16001E60(void) {
+    s32 result = 0;
+
+    if ((gDebuggerPads[0].stick_y >= 41) || (gDebuggerButtonsPressed & U_CBUTTONS)) {
+        D_debug_1600ACD0--;
+        if (D_debug_1600ACD0 < 0) {
+            D_debug_1600ACD0 = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    } else if ((gDebuggerPads[0].stick_y < -40) || (gDebuggerButtonsPressed & D_CBUTTONS)) {
+        D_debug_1600ACD0++;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    if (gDebuggerButtonsPressed & L_CBUTTONS) {
+        D_debug_1600ACCC--;
+        if (D_debug_1600ACCC < 0) {
+            D_debug_1600ACCC = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    }
+    if (gDebuggerButtonsPressed & R_CBUTTONS) {
+        D_debug_1600ACCC++;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    if (gDebuggerButtonsPressed & B_BUTTON) {
+        D_debug_1600ACCC = 0;
+        gDebuggerScreen = SCREEN_MAIN_MENU;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    return result;
+}
+
+static u8 D_debug_1600ACD4 = 0; /* camera_global_Cameras viewer: the player */
+static u8 D_debug_1600ACD8 = 0;
+
+void func_debug_16001F68(void) {
+    Camera *array = camera_global_Cameras;
+    char buffer[50];
+    s32 y;
+    Camera *element;
+
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    if (((u32)array & 3) || ((u32)array < 0x80000000) || ((u32)array > 0x80800000)) {
+        debugger_printText(0, "ERROR: camera_global_Cameras[] is invalid!");
+        debugger_printValue(39, PRINT_HEX, (u32)array);
+        return;
+    }
+    debugger_setTextColor(0, 0xFF, 0);
+    debugger_sprintf(buffer, "camera_global_Cameras[%d]", D_debug_1600ACD4);
+    debugger_printText(7, buffer);
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    y = 65 - D_debug_1600ACD8 * 32;
+    element = &array[D_debug_1600ACD4];
+    func_debug_16003620(element, 7, y, FALSE);
+}
+
+s32 func_debug_16002078(void) {
+    s32 result = 0;
+
+    if ((gDebuggerPads[0].stick_y >= 41) || (gDebuggerButtonsPressed & U_CBUTTONS)) {
+        D_debug_1600ACD8--;
+        if (D_debug_1600ACD8 < 0) {
+            D_debug_1600ACD8 = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    } else if ((gDebuggerPads[0].stick_y < -40) || (gDebuggerButtonsPressed & D_CBUTTONS)) {
+        D_debug_1600ACD8++;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    if (gDebuggerButtonsPressed & L_CBUTTONS) {
+        D_debug_1600ACD4--;
+        if (D_debug_1600ACD4 < 0) {
+            D_debug_1600ACD4 = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    }
+    if (gDebuggerButtonsPressed & R_CBUTTONS) {
+        D_debug_1600ACD4++;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        if (D_debug_1600ACD4 >= 4) {
+            D_debug_1600ACD4 = 3;
+        }
+    }
+    if (gDebuggerButtonsPressed & B_BUTTON) {
+        D_debug_1600ACD4 = 0;
+        gDebuggerScreen = SCREEN_MAIN_MENU;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    return result;
+}
+
+#endif
+
 static s32 gDebuggerStackOffset = 0; /* first stack word shown */
 
 /* True when addr lies in the 0x400 bytes at the start of BSS. */
@@ -505,6 +826,93 @@ s32 debugger_inputStack(void) {
     }
     return result;
 }
+
+#if VERSION == VERSION_DEBUG
+/* Debug's heap screen (func_debug_16008210 in debugger/Debugger/DebuggerCont/debuggercont.c) */
+void func_debug_16002504(void) {
+    func_debug_16008210();
+}
+
+s32 func_debug_16002524(void) {
+    s32 result = 0;
+
+    if (gDebuggerButtonsPressed & B_BUTTON) {
+        gDebuggerScreen = SCREEN_MAIN_MENU;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    return result;
+}
+#endif
+
+#if VERSION == VERSION_DEBUG
+s32 func_debug_160025C0(void) {
+    s32 result = 0;
+
+    if (gDebuggerButtonsPressed & B_BUTTON) {
+        gDebuggerScreen = SCREEN_MAIN_MENU;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    return result;
+}
+
+static s8 D_debug_1600ACE0 = 0; /* the task viewer's task: its place in gTaskWorkingSet */
+
+/* Debug: shows one task of gTaskWorkingSet. (It tests the address of its own task variable, not the task.) */
+void func_debug_160025F0(void) {
+    char buffer[56];
+    u8 i;
+    IdRecord *task;
+    u8 count;
+
+    task = gTaskWorkingSet.head;
+    count = gTaskWorkingSet.count;
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    if (count == 0) {
+        debugger_printText(0, "No Tasks in Working Set");
+        return;
+    }
+    for (i = 0; i < D_debug_1600ACE0; i++) {
+        task = task->NextTaskPtr;
+        if (((u32)&task & 3) || ((u32)&task < 0x80000000) || ((u32)&task > 0x80800000)) {
+            debugger_printText(0, "ERROR: task Working Set [] is invalid!");
+            debugger_printValue(39, PRINT_HEX, (u32)&task);
+            return;
+        }
+    }
+    debugger_setTextColor(0, 0xFF, 0);
+    debugger_sprintf(buffer, "Task Working Set [%d] : %X", D_debug_1600ACE0, task);
+    debugger_printText(2, buffer);
+    debugger_setTextColor(0xFF, 0xFF, 0xFF);
+    func_debug_16003620(task, 8, 65, FALSE);
+}
+
+s32 func_debug_16002734(void) {
+    s32 result = 0;
+    u16 count = gTaskWorkingSet.count;
+
+    if (gDebuggerButtonsPressed & L_CBUTTONS) {
+        D_debug_1600ACE0--;
+        if (D_debug_1600ACE0 < 0) {
+            D_debug_1600ACE0 = 0;
+        } else {
+            result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        }
+    }
+    if (gDebuggerButtonsPressed & R_CBUTTONS) {
+        D_debug_1600ACE0++;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+        if (D_debug_1600ACE0 > count - 1) {
+            D_debug_1600ACE0 = count - 1;
+        }
+    }
+    if (gDebuggerButtonsPressed & B_BUTTON) {
+        D_debug_1600ACE0 = 0;
+        gDebuggerScreen = SCREEN_MAIN_MENU;
+        result = DEBUGGER_REDRAW | DEBUGGER_CLEAR;
+    }
+    return result;
+}
+#endif
 
 /*
  * Debugger entry for a faulted thread (called from boot_runFaultDebugger): run the screens until one
@@ -668,8 +1076,6 @@ s32 debugger_run(OSThread *thread) {
     return 0;
 }
 /* Print a float at a text position ("NaN" for NaN, infinity and denormals). */
-/* (The buffer and the format of debugger_sprintf give warning 709 twice per call: that copy of sprintf in
- * debugger/Debugger/DebuggerPrintf/debuggerprintf.c still takes u8 * where libultra's sprintf takes char *.) */
 void debugger_printFloat(s32 position, f32 value) {
     f32 copy;
     char buffer[44];
