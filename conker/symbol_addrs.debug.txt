@@ -7266,6 +7266,7 @@ gParticleModelsTail = 0x800BCEA4;
 gParticleModelUseCounts = 0x800BCEA8;
 gModelParticleCount = 0x800BD07C;
 gParticleModelTextures = 0x800BD080;
+gGlowCount = 0x800BD430;
 gLayoutDetailShift = 0x800BD440;
 gLayoutDetailScale = 0x800BD444;
 gPlayerCountDetailShift = 0x800BD448;

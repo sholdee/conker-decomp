@@ -4,6 +4,7 @@
 #include <math.h>
 #include "conker/collision.h"
 #include "conker/effect.h"
+#include "conker/flare.h"
 #include "conker/particle.h"
 #include "conker/zone.h"
 #include "libc/string.h"
@@ -54,6 +55,18 @@ void particle_resetModelList(void) {
     gParticleModelsTail = NULL;
     gModelParticleCount = 0;
 }
+
+#if VERSION == VERSION_DEBUG
+/* Debug only: clears the live glow count (flare_spawnGlow and flare_freeGlow keep it). */
+void func_debug_1500C2A0(void) {
+    gGlowCount = 0;
+}
+
+/* Debug only: an object reset handler (gEffectResetFuncs), which runs func_debug_1500C2A0. */
+void func_debug_1500C2B0(void) {
+    func_debug_1500C2A0();
+}
+#endif
 
 /*
  * Spawns math_getZoneVolume(region) * density * 2e-6 particles at random points of the region,
