@@ -282,7 +282,8 @@ builds byte-identically from the first day:
   `tools/rename.py` does it: `symbol_addrs.<v>.txt` has the new name at the old name's address, and the old
   name is gone. A file split or merge (ACCOUNTING.md, "File boundaries") moves code between objects: an
   object may then shrink or go when every byte of its base code range is in the change's shared objects
-  of its own type (C never turns hand-written this way), a listed function (one that the base lists) moves
+  (by address, the base's C code stays C and its hand-written code stays hand-written, whatever the
+  objects' sizes; only the US yaml's own type change turns one into the other), a listed function (one that the base lists) moves
   with its code, and an `OBJECT:.data` line may be added only for an object that takes some of the code
   that the base took from the ROM's asm, out of an object whose data the base took from the ROM
   (`tools/test_listcheck.py`). The list is read strictly: a line twice, or an object both whole and in part, fails.

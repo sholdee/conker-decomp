@@ -16,7 +16,8 @@ A file that tools/mvfile.py renamed keeps its place only as a real move: the US 
 the new name at the old name's start, the old name is gone from the US yaml and from conker/src, and the
 new source file exists. A file split or merge (ACCOUNTING.md, "File boundaries") moves code between
 objects: an object may shrink or go only when every byte of its base code range is in the change's shared
-objects of its own type (c stays c), a function line may move to an object whose range takes some of the
+objects, and by address every byte of the base's c (hasm) code stays c (hasm) code whatever the objects'
+sizes (the only way between the two is the US yaml's own change of an object's type); a function line may move to an object whose range takes some of the
 listing object's code (only for a function that the base lists), and an OBJECT:.data line may be added
 only for an object that takes some of the code that the base took from the ROM's asm (a listed function or
 a whole object) out of an object whose data the base took from the ROM. tools/test_listcheck.py has the cases. Any other
@@ -458,6 +459,17 @@ def main():
                 bad.append(f"{ver}: {n} shares {h_sh[m][0]} code bytes, the base {size}")
             if h_sh[m][1] != typ and not (bu.get(n, (0, 0, None))[2] == typ and hu.get(m, (0, 0, None))[2] == h_sh[m][1]):
                 bad.append(f"{ver}: {n} changes from {typ} to {h_sh[m][1]}, but the US yaml does not")
+        # By address, whatever the objects' sizes: every byte of the base's shared c (and hasm) code stays c (hasm)
+        # code in the change. The one way between them is an object whose type the US yaml changes too (above).
+        for n, (size, typ) in sorted(b_sh.items()):
+            m = moved.get(n, n)
+            lo = b_code[n][0]
+            lost = outside([(lo, lo + size)], h_cover[typ])
+            if m in h_sh and h_sh[m][1] != typ and bu.get(n, (0, 0, None))[2] == typ \
+                    and hu.get(m, (0, 0, None))[2] == h_sh[m][1]:
+                lost = outside(lost, [(h_code[m][0], h_code[m][0] + h_code[m][1])])
+            for a, b in lost[:3]:
+                bad.append(f"{ver}: ROM 0x{a:X}-0x{b:X} of {n} is {typ} code in the base, not in the change")
         # the listed functions of shared objects are not shared code: their sizes, from each tree's names
         b_addrs = func_addrs(base, ver)
         back = {n: o for o, n in renamed.items()}

@@ -24,13 +24,15 @@ BASE = [
     ("game/C/c", 0x400, "c"),     # a shared object whose functions are not listed (the .data-line repro)
     ("game/D/d", 0x500, "hasm"),  # hand-written asm, next to C
     ("game/E/e", 0x600, "c"),
+    ("game/G/g", 0x700, "c"),     # its function g_two is listed: the review's mainloop/views reproductions
 ]
 DATA_AT = 0x800  # game .data entries start here (code ends)
 # Functions of each version's symbol_addrs: name -> game offset
 FUNCS = {"a_one": 0x000, "a_two": 0x100, "b_one": 0x200, "b_two": 0x280, "b_three": 0x300, "c_one": 0x400,
-         "c_two": 0x480, "d_one": 0x500, "e_one": 0x600}
+         "c_two": 0x480, "d_one": 0x500, "e_one": 0x600, "g_one": 0x700, "g_two": 0x780}
 # The debug list of the base: b_one and b_two are the ROM's asm, and the data of A and B
-BASE_LIST = ["game/B/b:b_one", "game/B/b:b_two", "game/A/a:.data", "game/B/b:.data"]
+BASE_LIST = ["game/B/b:b_one", "game/B/b:b_two", "game/G/g:g_two", "game/A/a:.data", "game/B/b:.data",
+             "game/G/g:.data"]
 
 
 def yaml(objs):
@@ -119,14 +121,15 @@ class Splits(unittest.TestCase):
     def test_split_moves_a_listed_function_like_levelmusic(self):
         # B at +0x280: b_two, listed, moves to the new file with its line; b_one stays listed in B
         objs = BASE + [("game/B2/b2", 0x280, "c")]
-        lst = ["game/B/b:b_one", "game/B2/b2:b_two", "game/A/a:.data", "game/B/b:.data"]
+        lst = ["game/B/b:b_one", "game/B2/b2:b_two", "game/G/g:g_two", "game/A/a:.data", "game/B/b:.data", "game/G/g:.data"]
         self.assertPasses(objs=objs, debug_list=lst)
 
     def test_split_moves_function_and_data_lines_like_sequence(self):
         # B's first part becomes a new file F (at B's start) with both listed functions and a .data line;
         # B keeps b_three (C-built) from +0x300 on
         objs = [o for o in BASE if o[0] != "game/B/b"] + [("game/F/f", 0x200, "c"), ("game/B/b", 0x300, "c")]
-        lst = ["game/F/f:b_one", "game/F/f:b_two", "game/A/a:.data", "game/B/b:.data", "game/F/f:.data"]
+        lst = ["game/F/f:b_one", "game/F/f:b_two", "game/G/g:g_two", "game/A/a:.data", "game/B/b:.data", "game/F/f:.data",
+               "game/G/g:.data"]
         self.assertPasses(objs=objs, debug_list=lst)
 
     # the review's ways around the split rules: each must fail
@@ -144,6 +147,18 @@ class Splits(unittest.TestCase):
         # the boundary between D (hasm) and E (c) moves, so D takes E's first bytes in debug
         dbg = [o for o in BASE if o[0] != "game/E/e"] + [("game/E/e", 0x680, "c")]
         self.assertFails("game/E/e shares", debug_objs=dbg)
+
+    def test_hasm_takes_the_first_function_of_a_c_object_that_keeps_its_size(self):
+        # V1: D (hasm) takes E's first bytes; E moves on by as much into G, so E keeps its size and G's lost
+        # bytes are c in the change (master's listcheck fails it: G shrinks)
+        dbg = [o for o in BASE if o[0] not in ("game/E/e", "game/G/g")] + [("game/E/e", 0x680, "c"), ("game/G/g", 0x780, "c")]
+        self.assertFails("of game/E/e is c code in the base", debug_objs=dbg)
+
+    def test_hasm_takes_the_first_function_of_a_c_object_that_grows(self):
+        # V2: as V1, but E absorbs G whole, with G's listed function and without G's .data line
+        dbg = [o for o in BASE if o[0] not in ("game/E/e", "game/G/g")] + [("game/E/e", 0x680, "c")]
+        lst = ["game/B/b:b_one", "game/B/b:b_two", "game/E/e:g_two", "game/A/a:.data", "game/B/b:.data"]
+        self.assertFails("of game/E/e is c code in the base", debug_objs=dbg, debug_list=lst)
 
     def test_data_line_for_an_object_that_takes_only_c_code(self):
         # C's start moves back into B's C-built b_three (not listed), and C lists its own data
