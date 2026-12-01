@@ -748,8 +748,6 @@ init/Boot/HardwareCheck/hardwarecheck:.data
 init/Boot/Inflate/inflateblock:.data
 init/Boot/Paging/pagesetup:.data
 init/Cont/Motor/motor:.data
-init/Heap/Allocator/allocator:.data
-init/Heap/MemoryLayout/memorylayout:.data
 init/Os/DevMgr/devmgr:.data
 init/Rom/RomDma/romdma:.data
 init/Sched/SchedInit/schedinit:.data
