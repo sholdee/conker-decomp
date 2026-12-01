@@ -196,6 +196,8 @@ build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xBE4	0x1500000B	
 build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xBF8	0x16000010	byte table / constant (high byte 0x15/0x16 is data)
 build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xD08	0x16000018	byte table / constant (high byte 0x15/0x16 is data)
 build/debug/src/game/Effects/AttachmentTables/attachmenttables.c.o	.rodata	0x2C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
+build/debug/src/game/Effects/DynModel/dynmodel.c.o	.data	0x3C	0x80008000	render flag constant
+build/debug/src/game/Effects/RingEffect/ringeffect.c.o	.data	0x1C	0x80008000	render flag constant
 build/debug/src/game/Math/AcosTable/acostable.c.o	.data	0x0	0x80007EBA	byte table or packed constant
 build/debug/src/game/Math/AcosTable/acostable.c.o	.data	0xB8	0x150F14BE	byte table or packed constant
 build/debug/src/game/Particle/DripData/dripdata.c.o	.rodata	0x23C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
