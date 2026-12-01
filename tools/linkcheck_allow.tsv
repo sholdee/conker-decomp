@@ -172,6 +172,8 @@ build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0
 build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x58	0x1000150B	byte table or packed constant
 build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x7D4	0x80014000	byte table or packed constant
 build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x7DC	0x8000C001	byte table or packed constant
+build/debug/asm/debug/data/game_22B560.rodata.s.o	.rodata	0x4	0x80014000	byte table or packed constant
+build/debug/asm/debug/data/game_22B560.rodata.s.o	.rodata	0xC	0x8000C001	byte table or packed constant
 build/debug/asm/debug/data/game/Model/ModelLoad/modelload.rodata.s.o	.rodata	0x14	0x15181E00	byte table or packed constant
 build/debug/asm/debug/data/game/Particle/QuadParticle/quadparticle.data.s.o	.data	0x25C	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x198	0x80009883	byte table or packed constant

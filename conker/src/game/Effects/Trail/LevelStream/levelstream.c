@@ -1279,9 +1279,14 @@ void trail_spawnStripEffect(Actor *obj, u8 variant, u8 owner, s32 list) {
     data.scale = (obj->scale_xz + obj->scale_y) * 0.5f;
     data.variant = variant;
     data.alpha = (math_random() % 56U) + 200;
+#if VERSION >= VERSION_US
     data.ownerUnk84 = obj->animseq.uh;
 
     effect = effect_newTimedEffect(300, -1, 0x61, 4, 0, 0x31, sizeof(data), owner, list);
+#else
+    /* no tick callback: trail_updateStripEffect is US-only */
+    effect = effect_newTimedEffect(300, -1, -1, 4, 0, 0x31, sizeof(data), owner, list);
+#endif
     if (effect != NULL) {
         memcpy(&effect->data, &data, sizeof(data));
     }
