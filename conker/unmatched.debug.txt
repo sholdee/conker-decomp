@@ -158,7 +158,6 @@ game/Actor/ActorMotion/actormotion:actor_applyHit
 game/Actor/ActorMotion/actormotion:actor_attachToHost
 game/Actor/ActorMotion/actormotion:actor_checkGrab
 game/Actor/ActorMotion/actormotion:actor_findReaction
-game/Actor/ActorMotion/actormotion:actor_landPlayer
 game/Actor/ActorMotion/actormotion:actor_pushOut
 game/Actor/ActorMotion/actormotion:actor_remove
 game/Actor/ActorMotion/actormotion:actor_resolveCollisions
@@ -168,7 +167,6 @@ game/Actor/ActorMotion/actormotion:actor_testAttack
 game/Actor/ActorMotion/actormotion:actor_updateChaseAi
 game/Actor/ActorMotion/actormotion:actor_updateFloorAndWalls
 game/Actor/ActorMotion/actormotion:actor_updatePlayerControls
-game/Actor/ActorMotion/actormotion:actor_updateTypeAnims
 game/Actor/ActorMotion/actormotion:func_debug_1505E4D8
 game/Actor/HoverUpdates/hoverupdates:func_150B17DC
 game/Actor/HoverUpdates/hoverupdates:func_150B19E0
