@@ -586,6 +586,12 @@ The same unit holds `gTrailTexIds`, the 16 textures of the motion trails, and `g
 `trail_drawMotionTrail` points at one of them before it loads it (16 by 64 texels, RGBA 32-bit). The asset decodes
 them too (`trails` of its value, `viewer/src/runtime/particles/textures.ts:readTrailTextures`).
 
+`gEffectAnimTextures` (`objectlist.c`) is a second texture table: 70 pointers to TextureDescs of the same unit (NULL at
+14 and 28 to 31). The style particles, the billboards and the beams name its entries (`StyleParticle.texture`,
+`animIndex`). `scripts/gen.ts` copies the US VRAM of each entry from the C (`EFFECT_ANIM_TEXTURES` in
+`viewer/src/gen/particles.ts`: each is a `&D_<vram>`), and the asset decodes them like the entries of
+`gEffectTextures` (`anims` of its value, `readEffectAnimTextures`).
+
 `scripts/gen.ts` copies the other tables of the particle code into `viewer/src/gen/particles.ts`:
 `gCombineModes` and `gEffectRenderModes` (`quadparticle.c`), the tables for each effect kind (`steam.c`) and
 the dust emitter presets (`dustemitter.c`).
@@ -634,7 +640,10 @@ functions. The most frequent:
 | `particle_startObjDustEmitter` (0x47, 0x65 20) | 19 | 4 | the dust emitter of an actor (the cow's poop in W1 Bull Paddock) |
 
 The anim timed events of the actors spawn effects too (`StageActor.timedEvents`), for example
-`event_spawnThrottledEmitterIfCameraAboveLimit` (id 51) in 23 scenes. The level update hooks (`effect_updateLevel`,
+`event_spawnThrottledEmitterIfCameraAboveLimit` (id 51, Conker's foot dust) in 23 scenes. That one spawns nothing in a
+cutscene of any version: it calls `particle_spawnThrottledEmitter` only when `level_isCameraAboveLimit` is true, and that
+needs `hasCameraLimit` 1 in the level header. No level header of US, EU, debug or ECTS has it (they have 0 or 2:
+`viewer/test/particlestyle.test.ts`). The level update hooks (`effect_updateLevel`,
 `gLevelUpdateHooks`) and the actors' own updates also make effects while a cutscene plays. The viewer does
 not list those.
 
@@ -781,6 +790,31 @@ not list those.
   size 400 to 900 times the piece's size, 15 to 35 ticks, alpha 100 to 200, gravity -0.6 to -0.009) that goes the
   piece's way at 0.16 to 0.326 of its speed, so it falls behind (five random numbers, then the sprite's two flip bits).
   The other emitters and the owner callback (flag 4) are counted, not run.
+- `style.ts`: the sprite emitters (`particle_newSpriteEmitter`, `particle_updateSpriteEmitter`: type 0x11) and the style
+  particles (`particle_newStyleParticle`, `particle_updateStyleParticle`: type 0x12). An emitter's countdown falls by
+  `gFrameTicks`. While it is below 0 it rises by `interval` and the emitter makes `burst` particles, each with the chance
+  `chance / 256` (0: always). A particle starts at the followed point (flag 0x20: an f32 point, each coordinate cut to an
+  s16, y plus the emitter's z) or at the emitter's (x, y, z). Then it moves to a random point within `radiusXZ` across
+  (`math_sinBinAngle` and `math_cosBinAngle` of a random binary angle, a random length) and `radiusY` up. It takes a
+  random scale and the template's velocities plus their random parts. The random numbers for each particle: the
+  chance, the angle and length of each radius, the scales, `velocityY`, then the four velocity bytes, each only where
+  its range is not 0. The timer falls by `gFrameTicks`, and the emitter ends at 0 (0xFFFF: never). A style particle
+  lives on the integer grid. Its lifetime (u8) falls by `gFrameTicks` to 0, then the update function of its kind
+  (`gStyleUpdateFuncs`) runs, then y (8.8 fixed point) moves by `velocityY` a tick. The ported kind is 4,
+  `particle_updateStyleTint`: the alpha rises by 16 a tick to 255 while the lifetime runs, then falls by
+  `gFrameTicks << fadeShift` and the particle ends at 0. The scale grows by `growX` and `growY` a tick (the particle
+  ends when `scaleX` is 0 or less: the C tests `scaleX` twice and never `scaleY`). The colour goes from `rgb0` to
+  `rgb1` as `blend` rises by a tick to 127. A particle of another kind is counted and ends at once. Not ported (counted):
+  emitters on an object's bone (`gSpriteEmitterSegments`), the random direction (flag 8), the segment velocities (0x80),
+  s16 points (0x10), the trigger volume of `particleLink`, and the alternate types 0x66 and 0x67, which are above
+  `OBJ_TYPE_COUNT` in US. `particle_spawnEmitterFollowingPos` (command 0x1B case 0) is an emitter with flags 0x21:
+  one particle every 4 ticks for the span, within 30 across, of kind 4 from black to (253, 253, 253), scale 0x155 to
+  0x2A9 growing by 8 a tick, 40 ticks and then a fade by 2 a tick, rising by 0x168 to 0x17F (1.41 to 1.5 units) a tick.
+  The point it follows is `cutscene_dispatchEvent`'s `pos`, a pointer: the actor's `xpos` for an object track, else the
+  track's state. The emitter reads it in `effect_updateObjects`, after `cutscene_applyTracks`, so the playback gives it
+  the position of that frame (`ParticleHost.point`). After the actor is removed (command 0x14), the pointer goes on
+  reading its slot, which keeps the position of its last frame: the playback gives that position. It does not model
+  a later actor that takes the slot.
 - `blast.ts`: `particle_spawnBlast` (`hitimpact.c`): the blast spray, the light flash, then a grow-fade fireball of 12 to
   16 ticks, growth 1.641 and alpha 200 to 255 (a random float, then a random integer, then the fireball's own).
   `particle_spawnBlastSpray` is `particle_spawnJetSprayBursts` with fixed ranges: 9 to 12 bursts
@@ -825,8 +859,9 @@ that the playback keeps every 30 frames. Ported spawns: the dust emitter (comman
 splashes, 10 for 0, of kind `unk5`, 0 from 13 on; command 0x3A: kind 6; list 0), `blood_sprayFromBone`
 (command 0x10: type `unk4`, 0 from 0x1B on; list 0) and `cutscene_spawnDebrisBurst` (command 0x5F case 14, list 1:
 particle model `unk5`, 0 from 0xE9 on, and the scale `unk6 * 0.01`, 1 for 0. `unk5` is an s8: a negative value is 0xE9
-or more as a u16), `particle_spawnBlast` (command 0x5F case 8, list 1) and `blood_spawnDebris` (commands 0x4D and
-0x4E, list 1). The stage lists the bank 09 asset of each particle model that its effects spawn
+or more as a u16), `particle_spawnBlast` (command 0x5F case 8, list 1), `blood_spawnDebris` (commands 0x4D and
+0x4E, list 1) and `particle_spawnEmitterFollowingPos` (command 0x1B case 0, list 0: texture `unk5` for the span). The
+stage lists the bank 09 asset of each particle model that its effects spawn
 (`CutsceneStage.particleModels`, also in its links), and the playback loads them. The blood spray reads the actor's
 bone matrices when the event runs, before `actor_updateObjects`: `ob_matrix_ptr` still points at the matrices of the
 frame before, in the bone pool of the other draw buffer (`gBonePools[gDrawBufferIndex]`, `objectupdate.c`). The
@@ -850,8 +885,12 @@ trails (`trail_drawMotionTrail`).
 - The game draws a sprite particle as a texture rectangle on the screen. Its centre is the projected position.
   Its half size is `size * (1 / w) * projScaleX * 16.949` pixels. The whole rectangle has the depth of the centre
   (`gDPSetPrimDepth`, `G_ZS_PRIM`). In world units this is a quad that faces the camera, at the centre's depth.
-  Its half width is `width * 16.949 * tan(30.3 deg) / 165` and its half height is `height * 16.949 * tan(25 deg) /
-  125`, for every FOV of the shot. A quad parallel to the near plane has one depth, so the depth test is the
+  Its half width is `width * 16.949 * tan(30.3 deg) / 151` and its half height is `height * 16.949 * tan(25 deg) /
+  113`, for every FOV of the shot. The screen is 292 by 216 (`boot_initScreen`), and the one-player view takes all of
+  it (`view_initLayouts`, `view_setupView`): `halfWidth` 146 and `halfHeight` 108. The projection puts a length L at
+  depth w at `L * (halfWidth + 5) * cot(fovX / 2) / w` pixels (the viewport's `vscale` is `width + 10`), and
+  `projScaleX` is `tan(60.6 / 2) / tan(fovX / 2)` (`pixelTanX` is `tan(30.3 deg) / halfWidth`), so the FOV cancels.
+  (Before part 6b the viewer took a 320 by 240 view, 165 and 125, and drew every sprite about 9% too small.) A quad parallel to the near plane has one depth, so the depth test is the
   game's. A particle at a depth of 6000 or more, or nearer than the near plane, is not drawn
   (`math_projectToScreen`).
 - The combiner is `gCombineModes[renderMode >> 8]` (packed as `particle_setCombineMode` packs it). The blender and
@@ -920,6 +959,15 @@ trails (`trail_drawMotionTrail`).
   0x3FF and 0 across. The vertex colour is white with an alpha that rises from 0 at the newest point to
   `alpha * k * (255 / (count - 1)) >> 8` at the k-th older point. The prim and env colours are `math_pickPrimColour`
   and `math_pickEnvColour` of colour 2, the colour and the colour level. The draw clears G_LIGHTING.
+- A style particle (`particle_drawStyleParticle`, `sprite_drawWorld`) is frame `frame` of
+  `gEffectAnimTextures[texture]` as a rectangle that faces the camera, centred on its point at that point's depth
+  (`G_ZS_PRIM`). `sprite_place` makes it `tex.width * scaleX * gScreenScaleX * projScaleX / w` pixels wide (gScreenScaleX
+  is 292 / 292), so with the projection of the sprite particles it is `tex.width * scaleX * tan(30.3 deg) / 151` world
+  units wide and `tex.height * scaleY * tan(25 deg) / 113` high. Nothing is drawn at a depth of 4000 or more
+  (`sprite_project`), at or nearer than the near plane, or with a scale of 0. The combiner is `(PRIMITIVE - ENVIRONMENT)
+  * TEXEL0 + ENVIRONMENT`, alpha `PRIMITIVE * TEXEL0`, with the prim colour (r, g, b, alpha) and the env colour (envR,
+  envG, envB); a texture of format 5 takes two cycles and the alpha of TEXEL1. The render mode is `G_RM_AA_ZB_XLU_SURF`
+  with `G_ZS_PRIM` (0x5049DC). The style particles are type 0x12, in group 0. The emitters draw nothing.
 - The light effects and the blood trails draw nothing.
 
 The playback panel lists the effect spawns of the scene by C function and says which ones it draws.

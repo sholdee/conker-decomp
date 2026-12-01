@@ -11,6 +11,8 @@
 // src: src/game/Effects/Trail/FallingTrail/fallingtrail.c:trail_drawFallingTrail
 // src: src/game/Particle/QuadParticle/quadparticle.c:particle_drawQuadParticle; steam.c:particle_buildSquashQuad
 // src: src/game/Math/MathUtil/mathutil.c:math_pickPrimColour, math_pickEnvColour
+// src: src/game/Particle/StyleParticle/styleparticle.c:particle_drawStyleParticle; spritedraw.c (sprite_drawWorld,
+//      sprite_project, sprite_place)
 // src: src/game/Effects/ObjectList/objectlist.c:effect_drawObjectGroup, effect_getDrawGroupTypes;
 //      src/game/Game/MainLoop/mainloop.c:game_drawMainPass (the draw order)
 
@@ -21,7 +23,7 @@ import { decodeCombine, decodeOtherModeH } from '../n64/gbi.ts';
 import type { DlMaterial } from '../n64/dl.ts';
 import type { EffectTextureEntry } from '../formats/effecttextures/index.ts';
 import type { ParticleWorld } from '../runtime/particles/world.ts';
-import type { EffectObject, FallingTrail, MotionTrail, QuadParticle, QuadSprite, SpriteParticle, Vec3 } from '../runtime/particles/objects.ts';
+import type { EffectObject, FallingTrail, MotionTrail, QuadParticle, QuadSprite, SpriteParticle, StyleParticle, Vec3 } from '../runtime/particles/objects.ts';
 import { TRAIL_BURST } from '../runtime/particles/fallingtrail.ts';
 import { PARTICLE, spriteEnvColor, spritePrimColor } from '../runtime/particles/sprite.ts';
 import { QUAD_PARTICLE, SPRITE, quadTexCoords } from '../runtime/particles/quad.ts';
@@ -29,34 +31,74 @@ import { SQUASH, squashQuad } from '../runtime/particles/splash.ts';
 import type { Image } from '../formats/texture/decode.ts';
 
 /**
- * World units per unit of ParticleDesc.size, across and up. particle_drawSpriteParticle makes a rectangle of half size
- * size * (1 / w) * projScaleX * 16.949 pixels; the projection puts a world length L at depth w at
- * L * (halfWidth + 5) * cot(fovX / 2) / w pixels, and projScaleX is tan(60.6 / 2) / tan(fovX / 2) (view_widenFov,
- * scaleX 1 and perspScale 1 in a one-player view). So the half size in world units is size * 16.949 * tan(30.3 deg) /
- * 165, whatever the shot's FOV; up, with fovY 50 and halfHeight 120, size * 16.949 * tan(25 deg) / 125.
+ * The one-player view (boot_initScreen: gScreenWidth 292, gScreenHeight 216; view_initLayouts and view_setupView give
+ * layout 0 the whole screen): halfWidth 146 and halfHeight 108. The projection (sprite_project, math_projectToScreen,
+ * the viewport's vscale of width + 10) puts a world length L at depth w at L * (halfWidth + 5) * cot(fovX / 2) / w pixels
+ * across, and at L * (halfHeight + 5) * cot(fovY / 2) / w up. projScaleX is scaleX * dist * pixelTanX (view_widenFov,
+ * view_setupView: dist = halfWidth * cot(frustumFovX / 2), pixelTanX = tan(60.6 / 2) / halfWidth), that is
+ * tan(30.3 deg) / tan(fovX / 2) with scaleX 1 and perspScale 1; projScaleY is tan(25 deg) / tan(fovY / 2). So a size in
+ * pixels times projScale / w is size * tan(30.3 deg) / (halfWidth + 5) world units across, whatever the shot's FOV.
  */
-export const SPRITE_WORLD_X = (16.94900131 * Math.tan((30.3 * Math.PI) / 180)) / 165;
-export const SPRITE_WORLD_Y = (16.94900131 * Math.tan((25 * Math.PI) / 180)) / 125;
+export const SCREEN_WIDTH = 292;
+export const SCREEN_HEIGHT = 216;
+/** World units per pixel of projScale / w, across and up: tan(fovX / 2) / (halfWidth + 5) of the default view. */
+const WORLD_PER_PIXEL_X = Math.tan(((60.6 / 2) * Math.PI) / 180) / (SCREEN_WIDTH / 2 + 5);
+const WORLD_PER_PIXEL_Y = Math.tan(((50 / 2) * Math.PI) / 180) / (SCREEN_HEIGHT / 2 + 5);
+
+/**
+ * World units per unit of ParticleDesc.size, across and up: particle_drawSpriteParticle makes a rectangle of half size
+ * size * (1 / w) * projScaleX * 16.949 pixels (16.949 * tan(30.3 deg) / 151 across, 16.949 * tan(25 deg) / 113 up).
+ */
+export const SPRITE_WORLD_X = 16.94900131 * WORLD_PER_PIXEL_X;
+export const SPRITE_WORLD_Y = 16.94900131 * WORLD_PER_PIXEL_Y;
 
 /** math_projectToScreen draws nothing at a depth of 6000 or more. */
 const FAR_LIMIT = 6000;
+
+/**
+ * World units per texel of a style particle at scale 1, across and up. sprite_place makes the rectangle
+ * `tex.width * scaleX * gScreenScaleX * projScaleX / w` pixels wide (gScreenScaleX = 292 / 292 = 1), centred on the
+ * projected point (sprite_project): `tex.width * scaleX * tan(30.3 deg) / 151` world units wide and
+ * `tex.height * scaleY * tan(25 deg) / 113` high (gScreenScaleY = 216 / 216).
+ */
+export const STYLE_WORLD_X = WORLD_PER_PIXEL_X;
+export const STYLE_WORLD_Y = WORLD_PER_PIXEL_Y;
+/** sprite_drawWorld draws nothing at a depth of 4000 or more (sprite_project's maxW). */
+const STYLE_FAR_LIMIT = 4000;
+
+/**
+ * particle_drawStyleParticle's combiner: (PRIMITIVE - ENVIRONMENT) * TEXEL0 + ENVIRONMENT, alpha PRIMITIVE * TEXEL0, in
+ * both cycles; for a texture of format 5 two cycles, the alpha from TEXEL1 (the 4-bit tile), then COMBINED.
+ */
+export function styleCombine(twoCycle: boolean): { w0: number; w1: number } {
+  // gCombineModes order: a, b, c, d of cycle 0 colour, cycle 0 alpha, cycle 1 colour, cycle 1 alpha (G_CCMUX / G_ACMUX)
+  const one = [3, 5, 1, 5, 3, 7, 1, 7];
+  return packCombine(twoCycle ? [3, 5, 1, 5, 3, 7, 2, 7, 15, 15, 31, 0, 7, 7, 7, 0] : [...one, ...one]);
+}
+
+/** particle_drawStyleParticle's other modes: H (2-cycle for format 5, bilerp, G_TC_FILT) and L 0x5049DC
+ *  (G_RM_AA_ZB_XLU_SURF in both cycles with G_ZS_PRIM). */
+export function styleOtherModes(twoCycle: boolean): { h: number; l: number } {
+  return { h: ((twoCycle ? 0x100000 : 0) | 0x2000 | 0xc00) >>> 0, l: 0x5049dc };
+}
 
 /** effect_getDrawGroupTypes: the type ranges of draw groups 0, 1 and 2 (US numbering; the debug build numbers the types differently). */
 const GROUPS: Record<number, [number, number]> = { 0: [0x01, 0x41], 1: [0x42, 0x4f], 2: [0x50, 0x58] };
 /** game_drawMainPass without Camera.SpecialFlags bit 0: group 1, then group 0, then (after the second actor pass) group 2. */
 const GROUP_ORDER = [1, 0, 2];
 
-type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle | FallingTrail;
+type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle | FallingTrail | StyleParticle;
 
 /** trail_drawFallingTrail's texture: gEffectTextures[66]. */
 const FALLING_TRAIL_TEXTURE = 66;
 
 /** The objects of `w` that this layer draws, in the order the game draws them: by group, then list, then type, each list
- *  from its head. (The model particles have their own layer, render/modelparticles3d.ts. The light effects and the blood
- *  trails draw nothing.) */
+ *  from its head. (The model particles have their own layer, render/modelparticles3d.ts. The light effects, the blood
+ *  trails and the sprite emitters draw nothing.) */
 export function drawOrder(w: ParticleWorld): Drawn[] {
   const out: Drawn[] = [];
-  const drawn = (o: EffectObject): o is Drawn => o.kind !== 'timed' && o.kind !== 'model' && o.kind !== 'light' && o.kind !== 'bloodTrail';
+  const drawn = (o: EffectObject): o is Drawn =>
+    o.kind !== 'timed' && o.kind !== 'model' && o.kind !== 'light' && o.kind !== 'bloodTrail' && o.kind !== 'spriteEmitter';
   for (const g of GROUP_ORDER) {
     const [first, last] = GROUPS[g];
     for (let list = 0; list < 2; list++) for (let type = first; type < last; type++) for (const o of w.lists[list][type] ?? []) if (!o.dead && drawn(o)) out.push(o);
@@ -111,7 +153,11 @@ export function pickEnvColour(c0: readonly number[], c1: readonly number[], weig
 
 /** The G_SETCOMBINE words of particle_setCombineMode(combiner) (the GCCc0w0 .. GCCc1w1 packing of gCombineModes). */
 export function combineWords(combiner: number): { w0: number; w1: number } {
-  const m = COMBINE_MODES[combiner] ?? COMBINE_MODES[0];
+  return packCombine(COMBINE_MODES[combiner] ?? COMBINE_MODES[0]);
+}
+
+/** gDPSetCombine's words from the 16 inputs in gCombineModes order. */
+function packCombine(m: readonly number[]): { w0: number; w1: number } {
   const w0 = (((m[0] & 0xf) << 20) | ((m[2] & 0x1f) << 15) | ((m[4] & 7) << 12) | ((m[6] & 7) << 9) | ((m[8] & 0xf) << 5) | (m[10] & 0x1f)) >>> 0;
   const w1 =
     (((m[1] & 0xf) << 28) | ((m[9] & 0xf) << 24) | ((m[12] & 7) << 21) | ((m[14] & 7) << 18) | ((m[3] & 7) << 15) | ((m[5] & 7) << 12) | ((m[7] & 7) << 9) | ((m[11] & 7) << 6) | ((m[13] & 7) << 3) | (m[15] & 7)) >>> 0;
@@ -191,6 +237,8 @@ export type LitColour = (pick: Vec3, maxLights: number) => (at: Vec3) => [number
 export interface ParticleTextures {
   entries: EffectTextureEntry[];
   trails: (Image | null)[];
+  /** gEffectAnimTextures (the style particles' table). */
+  anims?: (EffectTextureEntry | null)[];
 }
 
 /** A Vtx coordinate (s16) from a float: truncated, then wrapped. */
@@ -239,14 +287,15 @@ export class ParticleLayer {
     return t;
   }
 
-  /** A material: the texture, the combiner, and the blender and z modes of otherModeH / otherModeL. */
-  private material(texKey: string, img: Image | null | undefined, combiner: number, h: number, l: number): THREE.ShaderMaterial | null {
+  /** A material: the texture, the combiner (a gCombineModes index or the words), and the blender and z modes of
+   *  otherModeH / otherModeL. */
+  private material(texKey: string, img: Image | null | undefined, combiner: number | { w0: number; w1: number }, h: number, l: number): THREE.ShaderMaterial | null {
     const tex = this.texture(texKey, img);
     if (!tex) return null;
-    const key = `${texKey}/${combiner}/${h}/${l}`;
+    const { w0, w1 } = typeof combiner === 'number' ? combineWords(combiner) : combiner;
+    const key = `${texKey}/${w0}/${w1}/${h}/${l}`;
     let m = this.materials.get(key);
     if (m) return m;
-    const { w0, w1 } = combineWords(combiner);
     const twoCycle = decodeOtherModeH(h).cycleType === 1;
     const st = renderState({ otherModeH: h, otherModeL: l, geometryMode: 0 } as DlMaterial);
     m = new THREE.ShaderMaterial({
@@ -339,6 +388,7 @@ export class ParticleLayer {
       } else if (o.kind === 'quadSprite') this.quadSprite(o, lit, use, vertex, index);
       else if (o.kind === 'trail') this.trail(o, eye, lit, use, vertex, index);
       else if (o.kind === 'fallingTrail') this.fallingTrail(o, eye, use, vertex, index);
+      else if (o.kind === 'style') this.style(o, eye, right, up, back, near, use, vertex, index);
       else this.quadParticle(o, back, lit, use, vertex, index);
     }
     if (run) this.geometry.addGroup((run as Batch).start, index.length - (run as Batch).start, this.list.length - 1);
@@ -349,6 +399,40 @@ export class ParticleLayer {
     this.geometry.setAttribute('shade', new THREE.Float32BufferAttribute(shade, 4));
     this.geometry.setIndex(index);
     this.mesh.visible = index.length > 0;
+  }
+
+  /**
+   * particle_drawStyleParticle (sprite_drawWorld): frame `frame` of gEffectAnimTextures[texture] as a rectangle facing the
+   * camera, centred on (x, y, z) at that point's depth, STYLE_WORLD_X and STYLE_WORLD_Y world units a texel times the
+   * scale; nothing at a depth of 4000 or more, at or nearer than the near plane, or with a scale of 0. The prim colour is
+   * (r, g, b, alpha), the env colour (envR, envG, envB). No flip.
+   */
+  private style(o: StyleParticle, eye: THREE.Vector3, right: THREE.Vector3, up: THREE.Vector3, back: THREE.Vector3, near: number, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[]) {
+    if (o.scaleX === 0 || o.scaleY === 0) return;
+    const entry = this.tex.anims?.[o.texture];
+    if (!entry || !entry.frameCount) return;
+    const c = new THREE.Vector3(o.x, o.y, o.z);
+    const depth = -c.clone().sub(eye).dot(back);
+    if (depth >= STYLE_FAR_LIMIT || depth <= near) return;
+    const frame = Math.min(entry.frameCount - 1, o.frame);
+    const twoCycle = entry.fmt === 5;
+    const om = styleOtherModes(twoCycle);
+    const m = this.material(`a${o.texture}/${frame}`, entry.images[frame], styleCombine(twoCycle), om.h, om.l);
+    if (!m) return;
+    const hx = (entry.width * o.scaleX * STYLE_WORLD_X) / 2;
+    const hy = (entry.height * o.scaleY * STYLE_WORLD_Y) / 2;
+    const pc = [o.r, o.g, o.b, o.alpha];
+    const ec = [o.envR, o.envG, o.envB, 0];
+    use(m);
+    const k: number[] = [];
+    for (const [sx, sy] of [
+      [-1, 1],
+      [1, 1],
+      [1, -1],
+      [-1, -1],
+    ])
+      k.push(vertex([c.x + right.x * hx * sx + up.x * hy * sy, c.y + right.y * hx * sx + up.y * hy * sy, c.z + right.z * hx * sx + up.z * hy * sy], sx < 0 ? 0 : 1, sy > 0 ? 0 : 1, pc, ec, [1, 1, 1, 1]));
+    index.push(k[0], k[1], k[2], k[0], k[2], k[3]);
   }
 
   /**
