@@ -7,6 +7,7 @@
 #include "conker/particle.h"
 #include "conker/sound.h"
 #include "conker/weapon.h"
+#include "version.h"
 
 /*
  * Placed among the LEVEL_W2_WARBOSS files: effect_levelUpdateRandomSounds is level update hook 25, which only that
@@ -192,6 +193,7 @@ void effect_levelUpdateRandomSounds(s32 index) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Spawns weapon_spawnImpactBurst's effect at a random point 100 units around bone 19 of `actor`
  * (unless actor->cullMask's low nibble is 0xF). */
 void effect_spawnImpactBurstNearBone(Actor *actor, s32 arg1, s32 arg2) {
@@ -207,3 +209,4 @@ void effect_spawnImpactBurstNearBone(Actor *actor, s32 arg1, s32 arg2) {
         weapon_spawnImpactBurst(&pos, arg1, arg2);
     }
 }
+#endif

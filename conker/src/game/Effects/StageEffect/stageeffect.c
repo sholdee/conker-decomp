@@ -398,6 +398,7 @@ void effect_freeStage(TimedEffect *object) {
 
 static u8 gCutsceneBoneBeamBone = 23; /* the bone of effect_spawnCutsceneBoneBeam's effect */
 
+#if VERSION >= VERSION_US
 /* Effect at the point gCutsceneBoneBeamStart on bone gCutsceneBoneBeamBone of `obj`. */
 void effect_spawnCutsceneBoneBeam(obj, owner, list)
 Actor *obj;
@@ -451,3 +452,4 @@ s32 list;
         }
     }
 }
+#endif

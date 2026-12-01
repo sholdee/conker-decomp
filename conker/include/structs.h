@@ -2,7 +2,6 @@
 #define STRUCTS_H
 
 #include "version.h"
-#include "objtype.h"
 
 typedef struct SndState SndState;
 typedef struct Actor Actor;
@@ -326,6 +325,134 @@ typedef struct ObjPartsState {
 } ObjPartsState;
 
 /*
+ * The object types: the index of gObjectTypes and of the gObjectLists rows (game/Effects/ObjectList/objectlist.c),
+ * the type of effect_newObject and of EffectHeader.type. The values follow from the order. What the debug ROM's
+ * gObjectTypes shows (its rows have the same handlers as the US rows):
+ * - 0x00..0x26 have the same value in both builds.
+ * - Debug has the player marker type (US 0x50) at 0x27, so US 0x27..0x4D are debug 0x28..0x4E.
+ * - US 0x4E (the rope type: rope_update, rope_draw, rope_message) is not in debug.
+ * - US 0x4F is 0x4F in both; US 0x51 on are debug 0x50 on. Debug has 0x67 types, US 0x68.
+ * A name is OBJ_TYPE_<US type> until the type has a descriptive name.
+ * The list belongs to the object lists, but it is here and not in conker/effect.h: objectlist.c defines its .bss
+ * (gObjectLists[2][OBJ_TYPE_COUNT]) before conker/effect.h declares it, because IDO's .bss order depends on the
+ * declarations before the .bss (see init/Sched/SchedInit/schedinit.c).
+ */
+enum ObjTypeId {
+    OBJ_TYPE_00,
+    OBJ_TYPE_01,
+    OBJ_TYPE_02,
+    OBJ_TYPE_03,
+    OBJ_TYPE_04,
+    OBJ_TYPE_05,
+    OBJ_TYPE_06,
+    OBJ_TYPE_07,
+    OBJ_TYPE_08,
+    OBJ_TYPE_09,
+    OBJ_TYPE_0A,
+    OBJ_TYPE_0B,
+    OBJ_TYPE_0C,
+    OBJ_TYPE_0D,
+    OBJ_TYPE_0E,
+    OBJ_TYPE_0F,
+    OBJ_TYPE_10,
+    OBJ_TYPE_11,
+    OBJ_TYPE_12,
+    OBJ_TYPE_13,
+    OBJ_TYPE_14,
+    OBJ_TYPE_15,
+    OBJ_TYPE_16,
+    OBJ_TYPE_17,
+    OBJ_TYPE_18,
+    OBJ_TYPE_19,
+    OBJ_TYPE_1A,
+    OBJ_TYPE_1B,
+    OBJ_TYPE_1C,
+    OBJ_TYPE_1D,
+    OBJ_TYPE_1E,
+    OBJ_TYPE_TRAIL_EMITTER, /* 0x1F */
+    OBJ_TYPE_20,
+    OBJ_TYPE_21,
+    OBJ_TYPE_22,
+    OBJ_TYPE_23,
+    OBJ_TYPE_24,
+    OBJ_TYPE_25,
+    OBJ_TYPE_26,
+#if VERSION < VERSION_US
+    OBJ_TYPE_PLAYER_MARKER, /* debug type 0x27; US moved it to 0x50 */
+#endif
+    OBJ_TYPE_27,
+    OBJ_TYPE_28,
+    OBJ_TYPE_29,
+    OBJ_TYPE_2A,
+    OBJ_TYPE_2B,
+    OBJ_TYPE_2C,
+    OBJ_TYPE_2D,
+    OBJ_TYPE_2E,
+    OBJ_TYPE_2F,
+    OBJ_TYPE_30,
+    OBJ_TYPE_31,
+    OBJ_TYPE_32,
+    OBJ_TYPE_33,
+    OBJ_TYPE_SCREEN_EFFECT, /* 0x34: the screen effects (game/Effects/ColourFrameBuffer/colourframebuffer.c) */
+    OBJ_TYPE_35,
+    OBJ_TYPE_36,
+    OBJ_TYPE_37,
+    OBJ_TYPE_38,
+    OBJ_TYPE_39,
+    OBJ_TYPE_3A,
+    OBJ_TYPE_3B,
+    OBJ_TYPE_3C,
+    OBJ_TYPE_3D,
+    OBJ_TYPE_3E,
+    OBJ_TYPE_3F,
+    OBJ_TYPE_40,
+    OBJ_TYPE_41,
+    OBJ_TYPE_42,
+    OBJ_TYPE_43,
+    OBJ_TYPE_44,
+    OBJ_TYPE_45,
+    OBJ_TYPE_46,
+    OBJ_TYPE_47,
+    OBJ_TYPE_48,
+    OBJ_TYPE_49,
+    OBJ_TYPE_4A,
+    OBJ_TYPE_4B,
+    OBJ_TYPE_4C,
+    OBJ_TYPE_4D,
+#if VERSION >= VERSION_US
+    OBJ_TYPE_4E, /* a second rope row (as 0x2F): not in debug */
+#endif
+    OBJ_TYPE_4F,
+#if VERSION >= VERSION_US
+    OBJ_TYPE_PLAYER_MARKER, /* 0x50 */
+#endif
+    OBJ_TYPE_TEXTBOX, /* 0x51: the text boxes (game/Text/TextBox/textbox.c) */
+    OBJ_TYPE_52,
+    OBJ_TYPE_53,
+    OBJ_TYPE_54,
+    OBJ_TYPE_55,
+    OBJ_TYPE_56,
+    OBJ_TYPE_57,
+    OBJ_TYPE_58,
+    OBJ_TYPE_59,
+    OBJ_TYPE_5A,
+    OBJ_TYPE_5B,
+    OBJ_TYPE_5C,
+    OBJ_TYPE_5D,
+    OBJ_TYPE_5E,
+    OBJ_TYPE_5F,
+    OBJ_TYPE_60,
+    OBJ_TYPE_61,
+    OBJ_TYPE_62,
+    OBJ_TYPE_63,
+    OBJ_TYPE_64,
+    OBJ_TYPE_65,
+    OBJ_TYPE_66,
+    OBJ_TYPE_67,
+    OBJ_TYPE_COUNT /* gObjectTypes entries, lists per gObjectLists row */
+};
+
+/*
  * Object type descriptor, gObjectTypes[type] (game/Effects/ObjectList/objectlist). Each type's handlers take that type's own object
  * struct, so the one-argument handlers (unk0, unk4, unkC, destroy, free: the object) are declared without a
  * prototype. draw, drawBegin, drawEnd and handleEvent keep theirs: their calls pass an s16 view or a u8
@@ -338,7 +465,9 @@ typedef struct ObjType {
     /* 0x00 */ void (*update)();
     /* 0x04 */ void (*preUpdate)();
     /* 0x08 */ Gfx *(*draw)(Gfx *gfx, EffectHeader *obj, s16 view);
-    /* 0x0C */ void (*preDraw)();
+#if VERSION >= VERSION_US
+    /* 0x0C */ void (*preDraw)(); /* added after the debug build: the offsets below are 4 less there */
+#endif
     /* 0x10 */ Gfx *drawBeginDL;
     /* 0x14 */ Gfx *(*drawBegin)(Gfx *gfx, s32 type, s32 list, s16 view);
     /* 0x18 */ void (*unk18)(void);
@@ -349,7 +478,7 @@ typedef struct ObjType {
     /* 0x2C */ void (*free)();
     /* 0x30 */ s8 drawMode;
     /* 0x31 */ u8 pad31[3];
-} ObjType; // size 0x34
+} ObjType; // size 0x34 (debug 0x30)
 
 /* A positional sound slot of init/Audio/DynamicSound/dynamicsound.c (gVoiceSlots); a handle's low 4 bits are its slot. */
 typedef struct {

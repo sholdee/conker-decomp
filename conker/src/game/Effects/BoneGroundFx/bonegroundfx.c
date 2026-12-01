@@ -2,6 +2,7 @@
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/script.h"
+#include "version.h"
 
 
 /* Get the position of one of the actor's bones (picked by `side`, 0x10 by default).  With a `hit`
@@ -120,6 +121,7 @@ void effect_spawnQuadrupedFootprintAlt(s32 actor, s32 side, s32 strength) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Sets or clears flag bits in unk84 from script_query queries. */
 void effect_levelHookBrontoCavern(Camera *arg0) {
     if (script_query(1, 0x4063, ZONE_QUERY_CONTAINS, 0x2000) || script_query(1, 0x4001, ZONE_QUERY_CONTAINS, 0x9000)) {
@@ -133,3 +135,4 @@ void effect_levelHookBrontoCavern(Camera *arg0) {
         arg0->AvailableModes &= ~0x1000000;
     }
 }
+#endif

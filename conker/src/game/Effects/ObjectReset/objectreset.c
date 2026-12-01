@@ -9,7 +9,7 @@ typedef void (*ResetFunc)(void);
 static ResetFunc gEffectResetFuncsMode1[] = { particle_resetStyleEmitterTimers };
 static ResetFunc gEffectResetFuncsMode2[] = { particle_resetStyleEmitterTimers };
 
-/* Empties the object lists of both groups: mode 1 clears types 0-100, mode 2 types 101-103, any other mode all. */
+/* Empties the object lists of both groups: mode 1 clears the types before OBJ_TYPE_65, mode 2 the rest, any other mode all. */
 void effect_clearObjectLists(s32 mode) {
     s32 first = 0;
     s32 last = OBJ_TYPE_COUNT;
@@ -17,9 +17,9 @@ void effect_clearObjectLists(s32 mode) {
     s32 type;
 
     if (mode == 1) {
-        last = 101;
+        last = OBJ_TYPE_65;
     } else if (mode == 2) {
-        first = 101;
+        first = OBJ_TYPE_65;
     }
     for (list = 0; list < 2; list++) {
         for (type = first; type < last; type++) {

@@ -19,9 +19,10 @@ Readers see this as repeated definitions.
 - A subsystem header holds the prototypes of the non-static functions and the `extern` declarations of
   the globals that its files define. Group them by file, in address order, with a one-line comment that
   names the file.
-- An id-space enum that many subsystems share has its own top-level header, as `include/assetids.h` does:
-  `include/objtype.h` (object types), `include/rombank.h` (ROM table banks), `include/attachmodel.h`
-  (the models of ROM bank 9).
+- Tool-generated id lists (asset ids, ROM banks, attach-model ids) keep their own headers (`assetids.h`,
+  `rombank.h`, `attachmodel.h`); hand-maintained id lists live with their owner subsystem. One exception:
+  `enum ObjTypeId` (the object types of `gObjectTypes`) is next to `ObjType` in `structs.h`, because
+  `objectlist.c` defines its `.bss` before `conker/effect.h` (see "The .bss order depends on declarations").
 - A type that only one subsystem uses goes into that subsystem's header. A type that several subsystems
   use goes into `include/structs.h`, or into `include/effects.h` for effect types. A type that
   `structs.h` needs must be in `structs.h`. Each header includes the headers that it needs and compiles

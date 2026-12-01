@@ -8,6 +8,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/view.h"
+#include "version.h"
 
 /* Update handlers of a strip (StripObj.updateIdx); 0 removes the strip. */
 static s32 (*gStripUpdateHandlers[])(StripObj *) = { beam_stripFollowTarget, beam_stripFollowTargetBone };
@@ -39,7 +40,11 @@ static void (*gStripMsgHandlers[])(StripObj *, ActorMsg *, u8) = { NULL, beam_st
 StripObj *beam_newStrip(StripDesc *desc, s32 payloadSize) {
     StripObj *strip;
 
-    strip = effect_newObject(0x46, 0, payloadSize + 0xC8, 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+    strip = effect_newObject(OBJ_TYPE_46, 0, payloadSize + 0xC8, 1, 0xFF, 1);
+#else
+    strip = effect_newObject(OBJ_TYPE_46, 0, payloadSize + 0xC8, 1, 0xFF);
+#endif
     if (strip == NULL) {
         return NULL;
     }

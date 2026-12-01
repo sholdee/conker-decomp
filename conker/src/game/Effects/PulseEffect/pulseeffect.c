@@ -10,6 +10,7 @@
 #include "conker/weapon.h"
 #include "conker/zone.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* matching: no header declares particle_spawnSteamParticle (steam.c): modelbeam.c and blood.c were compiled with other views */
 SteamParticle *particle_spawnSteamParticle(Vec3f *pos, const Vec3f *vel, u8 kind, f32 gravity, s16 lifetime, u8 alpha, f32 size, s32 hitsFloor,
@@ -23,7 +24,11 @@ typedef struct {
     /* 0x08 */ f32 burstAccum;    /* fractional count of weapon_spawnSmallImpactBurst bursts still to spawn */
     /* 0x0C */ SpriteParticle *particle;
     /* 0x10 */ f32 steamAccum;    /* the same for particle_spawnSteamParticle */
+#if VERSION >= VERSION_US
     /* 0x14 */ s16 attachSetId;   /* attach_find's setId, used with flags & 1 */
+#else
+    /* 0x14 */ s32 attachSetId;   /* debug: an s32, so flags and sound are at 0x18 and 0x1C (size 0x20) */
+#endif
     /* 0x16 */ u8 flags;
     /* 0x18 */ s32 sound;         /* sound_playActorSound2 handle; 0 until the sound is started */
 } EffectData; /* size 0x1C */

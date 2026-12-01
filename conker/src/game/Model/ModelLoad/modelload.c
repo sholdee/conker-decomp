@@ -30,6 +30,7 @@ TexCoord *gModelSavedTexCoords[187];            // per model: saved texture coor
 #include "conker/model.h"
 #include "conker/rom.h"
 #include "conker/texture.h"
+#include "version.h"
 
 /*
  * A model file, as loaded by model_load: seven (data, byte size) sections whose offsets
@@ -262,6 +263,7 @@ void model_shareAnimTable(s32 id) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Looks id up in the 5 rows of gModelAnimGroups (row lengths in gModelAnimGroupSizes) and returns the
  * first entry of the row that contains it, or id itself when no row does.
  * The same loop as player_getBaseCharacterType (game/Player/SpawnPoint/spawnpoint), over another table (gCharacterTypeGroups). */
@@ -278,6 +280,7 @@ s32 model_getAnimGroupLeader(s32 id) {
     }
     return id;
 }
+#endif
 
 /* gModelAnimTables[id] while it still points at the header (the original re-reads it on every use). */
 #define HEADER (((AnimHeaderRaw **)gModelAnimTables)[id])

@@ -837,7 +837,11 @@ void func_1514DE44(Actor *obj) {
 }
 
 void effect_attachArmyHelmetOutsideMolehole(Actor *obj) {
+#if VERSION >= VERSION_US
     if (gTaskDoneBits[0x11] & 8) { // low byte of gTaskDoneBits[0x10]
+#else
+    if (gTaskDoneBits[0x11] & 1) { /* the debug build's task bit is 3 lower */
+#endif
         effect_attachArmyHelmet(obj);
     }
 }
@@ -1115,10 +1119,14 @@ void effect_releaseAttachedPointLight(void *handle) {
 
 /* Attachment message handlers (gAttachMessageFuncs entries). Each returns 1 if it handled `msg`. */
 
-struct ToggleTarget {
+struct ToggleTarget { /* the offsets are US's: the emitter is at 0x100 in debug */
     /* 0x000 */ u8 pad0[0x10];
     /* 0x010 */ s32 flags;
+#if VERSION >= VERSION_US
     /* 0x014 */ u8 pad14[0xFC];
+#else
+    /* 0x014 */ u8 pad14[0xEC]; /* the debug build's particle is 0x10 shorter before the emitter */
+#endif
     /* 0x110 */ GlowShape emitter;    // for objects spawned by particle_spawnBoneGlow
 };
 
@@ -1256,7 +1264,11 @@ s32 effect_acceptAnyMessage(s32 handle, s32 msg, s32 arg) {
 Attachment *effect_newAttachment(void *handle, s16 type, s32 extraSize) {
     Attachment *node;
 
-    node = effect_newObject(0x24, 1, extraSize + 0x20, 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+    node = effect_newObject(OBJ_TYPE_24, 1, extraSize + 0x20, 1, 0xFF, 1);
+#else
+    node = effect_newObject(OBJ_TYPE_24, 1, extraSize + 0x20, 1, 0xFF);
+#endif
     if (node == NULL) {
         return NULL;
     }
