@@ -141,7 +141,12 @@ MatrixTrail *trail_startMatrixTrail(Actor *owner, s32 specIndex, s16 lifetime, u
     }
 
     spawn.kind = 4;
+#if VERSION >= VERSION_US
     trail = effect_newEffectObj(&spawn, sizeof(MatrixTrailData), sizeof(MatrixTrailPoint), 3, 3, 3, 0, 0, 0, fxOwner, fxList);
+#else
+    trail = effect_newEffectObj(&spawn, spawn.itemCount * 4 + 4, sizeof(MatrixTrailPoint), 3, 3, 3,
+                                0, 0, 0, sizeof(MatrixTrailData), fxOwner, fxList);
+#endif
     if (trail != NULL) {
         memcpy(trail->head.userData, &data, sizeof(MatrixTrailData));
     }

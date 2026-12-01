@@ -109,7 +109,11 @@ RayBeam *particle_spawnRayBeam(Actor *owner, const Vec3f *vec1, const Vec3f *vec
     def.scale.x = 1.0f;
     def.scale.y = 1.0f;
     def.scale.z = 1.0f;
+#if VERSION >= VERSION_US
     def.flags = (hasLifetime ? 1 : 0) | 0x40000 | 0x80000 | 0x200000 | 0x400000 | 0x80000000;
+#else
+    def.flags = (hasLifetime ? 1 : 0) | 0x40000 | 0x80000 | 0x200000 | 0x400000;
+#endif
     def.alpha = 0xFF;
     def.colorLevel = 0xFF;
     def.primMode = 0;
@@ -258,8 +262,12 @@ RayBeam *particle_spawnRayBeam(Actor *owner, const Vec3f *vec1, const Vec3f *vec
                     glowDef.scale.x = 1.0f;
                     glowDef.scale.y = 1.0f;
                     glowDef.scale.z = 1.0f;
+#if VERSION >= VERSION_US
                     glowDef.flags = (hasLifetime ? 1 : 0) | 0x2 | 0x10 | 0x2000 | 0x20000 | 0x40000 | 0x80000 |
                                     0x400000;
+#else
+                    glowDef.flags = (hasLifetime ? 1 : 0) | 0x2 | 0x2000 | 0x20000 | 0x40000 | 0x80000 | 0x400000;
+#endif
                     glowDef.colorLevel = 0xFF;
                     glowDef.alpha = 0xFF;
                     glowDef.primMode = 0;
@@ -268,9 +276,11 @@ RayBeam *particle_spawnRayBeam(Actor *owner, const Vec3f *vec1, const Vec3f *vec
                     glowParams.width0 = 0.0f;
                     glowParams.alpha0 = 0.0f;
                     glowParams.visibility[0] = 0;
+#if VERSION >= VERSION_US
                     glowParams.visibility[1] = 0;
                     glowParams.visibility[2] = 0;
                     glowParams.visibility[3] = 0;
+#endif
                     glowParams.scale = 1.0f;
                     glowParams.type = 1;
                     glowParams.height1 = 60.00000381f;
@@ -279,7 +289,11 @@ RayBeam *particle_spawnRayBeam(Actor *owner, const Vec3f *vec1, const Vec3f *vec
                     glowParams.offset0 = 0.5f;
                     glowParams.alpha1 = 0.3000000119f;
                     glowParams.fadeRate = 9.999999975e-07f;
+#if VERSION >= VERSION_US
                     if ((state->line = flare_spawnGlow(&glowParams, 0x68, &glowDef, 0, 0, 0, 0, 0, fxOwner, fxList)) != NULL) {
+#else
+                    if ((state->line = flare_spawnGlow(&glowParams, 0x48, &glowDef, 0, 0, 0, 0, 0, fxOwner, fxList)) != NULL) {
+#endif
                         memcpy(&state->line->link, &glowData, sizeof(RayBeamLink));
                     }
                     {

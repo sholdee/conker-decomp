@@ -11,6 +11,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/trail.h"
+#include "version.h"
 
 #define TRAIL_DETACHED  1 /* owner gone: die once the trail has emptied */
 #define TRAIL_FADE_TAIL 2
@@ -79,7 +80,11 @@ BoneTrailEffect *trail_createBoneTrailEffect(BoneTrailParams *params, u8 owner) 
     }
 
     info.kind = 8;
+#if VERSION >= VERSION_US
     effect = effect_newEffectObj(&info, sizeof(BoneTrailState), 24, 6, 6, 6, 0, 0, 0, owner, 0);
+#else
+    effect = effect_newEffectObj(&info, info.itemCount * 4 + 4, 24, 6, 6, 6, 0, 0, 0, sizeof(BoneTrailState), owner, 0);
+#endif
     if (effect != NULL) {
         memcpy(effect->head.userData, &state, sizeof(BoneTrailState));
     }
@@ -629,9 +634,11 @@ void trail_updateBoneEmitter(BoneEmitterTask *task) {
     if (emitter->owner->ob_matrix_ptr == NULL) {
         return;
     }
+#if VERSION >= VERSION_US
     if ((emitter->owner->cullMask & 0xF) == 0xF) {
         return;
     }
+#endif
 
     emitter->pending += emitter->rate * gFrameDelta;
     if (emitter->pending > 1.0f) {
@@ -735,15 +742,21 @@ void trail_onBoneEmitterMessage(BoneEmitterTask *task, ActorMsg *msg, u8 type) {
  * Returns 0 if the owner has no bone matrices or is not being drawn.
  */
 s32 trail_getBoneAttachPoint(BoneTrailParams *params, Vec3f *out) {
+#if VERSION >= VERSION_US
     Actor *owner = params->owner;
     MtxF *bones = owner->ob_matrix_ptr;
+#else
+    MtxF *bones = params->owner->ob_matrix_ptr;
+#endif
 
     if (bones == NULL) {
         return 0;
     }
+#if VERSION >= VERSION_US
     if ((owner->cullMask & 0xF) == 0xF) {
         return 0;
     }
+#endif
     // matching: a byte offset; &bones[params->bone] scales the index differently
     math_transformOffset(&params->offset, out, (u8 *)bones + params->bone * sizeof(Mtx));
     return 1;
@@ -775,7 +788,11 @@ void trail_updateRetryTask(TrailRetryTask *task) {
     if (trail->owner->unique_id != trail->ownerId) {
         done = 1;
     }
+#if VERSION >= VERSION_US
     if (!done && trail->owner->ob_matrix_ptr != NULL && (trail->owner->cullMask & 0xF) != 0xF) {
+#else
+    if (!done && trail->owner->ob_matrix_ptr != NULL) {
+#endif
         trail_createBoneTrailEffect(trail, task->base.header.owner);
         done = 1;
     }

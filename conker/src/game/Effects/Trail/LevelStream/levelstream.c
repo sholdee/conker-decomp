@@ -111,8 +111,13 @@ LevelStream *trail_createStreamEmitter(source, textureIndex, id, owner, list)
     template.kind = STREAM_KIND;
     data.floorY = source->y;
     data.swayAmpX = size * 0.125f;
+#if VERSION < VERSION_US
+    data.swayPhaseX = 0.0f; // matching: statement-order residue: no one order builds both versions (permuter-results/game/Effects/Trail/LevelStream/levelstream/trail_createStreamEmitter)
+#endif
     data.swayRateX = 0.03000000119f; // matching: these three ROM constants sit one ulp above 0.03f, 0.04f and 0.055f
+#if VERSION >= VERSION_US
     data.swayPhaseX = 0.0f;
+#endif
     data.swayPhaseZ = 0.0f;
     data.swayAmpZ = size * 0.125f;
     data.swayRateZ = 0.04000000283f;
@@ -131,7 +136,12 @@ LevelStream *trail_createStreamEmitter(source, textureIndex, id, owner, list)
     data.textureIndex = textureIndex;
     template.material = 0;
     template.shapeKind = 7;
+#if VERSION >= VERSION_US
     emitter = effect_newEffectObj(&template, sizeof(StreamData), sizeof(StreamParticle), 9, 9, 9, 0, 0, 0, owner, list);
+#else
+    emitter = effect_newEffectObj(&template, template.itemCount * 4 + 4, sizeof(StreamParticle), 9, 9, 9,
+                                  0, 0xFF, 0, sizeof(StreamData), owner, list);
+#endif
     if (emitter != NULL) {
         memcpy(emitter->head.userData, &data, sizeof(data));
     }
@@ -674,7 +684,11 @@ WaveTrail *trail_spawnWaveTrail(Actor *owner, DescParticleHead *anchor, u8 smoot
         spawn.pos.z = 0.0f;
     }
 
+#if VERSION >= VERSION_US
     trail = effect_newEffectObj(&spawn, 40, 40, 0, 15, 15, 0, 0, 0, fxOwner, fxList);
+#else
+    trail = effect_newEffectObj(&spawn, spawn.itemCount * 2 + 4, 40, 0, 15, 15, 0, 0, 0, 40, fxOwner, fxList);
+#endif
     if (trail != NULL) {
         memcpy(trail->head.userData, &info, sizeof(info));
     }
@@ -752,7 +766,11 @@ s32 trail_followWaveTrail(WaveTrail *trail) {
         delta.y = trail->head.tmpl.pos.y - prev.y;
         delta.z = trail->head.tmpl.pos.z - prev.z;
         dist = math_vec3Length(&delta);
+#if VERSION >= VERSION_US
         if (dist > 0.0001f) {
+#else
+        if (dist > 0.0f) {
+#endif
             WaveTrailPoint *newest;
 
             newest = &entries[trail->head.end];
@@ -817,7 +835,11 @@ s32 trail_followWaveTrail(WaveTrail *trail) {
                 n.x = -(d1z - d2z);
                 n.z = d1x - d2x;
                 lenSq = n.x * n.x + n.z * n.z;
+#if VERSION >= VERSION_US
                 if (lenSq > 0.0001f) {
+#else
+                if (lenSq != 0.0f) {
+#endif
                     f32 normInv;
 
                     scale = 51.0f;
@@ -1791,7 +1813,12 @@ void trail_spawnTrackerTrail(TrackerEffect *effect) {
     req.spawn.kind = 19;
     req.spawn.shapeKind = 6;
     req.spawn.material = 0;
+#if VERSION >= VERSION_US
     trail = effect_newEffectObj(&req.spawn, sizeof(TrackerTrailData), 0x28, 0, 0x11, 0x12, 0, 0, 0, effect->base.header.owner, effect->base.header.kind);
+#else
+    trail = effect_newEffectObj(&req.spawn, req.spawn.itemCount * 2 + 6, 0x28, 0, 0x11, 0x12,
+                                0, 0, 0, sizeof(TrackerTrailData), effect->base.header.owner, effect->base.header.kind);
+#endif
     if (trail != NULL) {
         memcpy(trail->head.userData, &req.data, sizeof(TrackerTrailData));
         data->trail = trail;

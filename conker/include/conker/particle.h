@@ -3090,9 +3090,11 @@ extern const Color24 gKindColors[13]; // effect colours (RGB per colour index / 
 typedef struct {
     /* 0x00 */ Vec3f pos;
     /* 0x0C */ f32 accum;        /* particles still to emit; particle_updateColorEmitter emits one per whole unit */
+#if VERSION >= VERSION_US
     /* 0x10 */ u8 randomColors;  /* nonzero: each particle takes one of three random colour pairs */
     /* 0x11 */ u8 pad11[3];
-} ColorEmitterData; /* 0x14 */
+#endif
+} ColorEmitterData; /* 0x14 (debug 0x10) */
 
 /* Effect created by effect_newTimedEffect (only the fields used here). */
 typedef struct {
@@ -3101,7 +3103,8 @@ typedef struct {
 } ColorEmitter;
 
 void particle_spawnFlashBurst(Vec3f *pos, u8 owner, s32 list);
-/* (Vec3f *pos, s32 duration, u8 burst, u8 randomColors, u8 owner, s32 list); declared without a prototype:
+/* (Vec3f *pos, s32 duration, u8 burst, u8 randomColors, u8 owner, s32 list), debug (Vec3f *pos, s16 duration,
+ * u8 owner, s32 list); declared without a prototype:
  * game/Cutscene/SeqEvents/seqevents.c passes an s32 owner without narrowing it */
 void particle_startColorEmitter();
 void particle_updateColorEmitter(ColorEmitter *emitter);

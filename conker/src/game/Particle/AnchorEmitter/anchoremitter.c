@@ -244,7 +244,11 @@ void particle_emitAtRandomAnchor(AnchorEmitter *emitter) {
     owner = emitter->group.actor;
     params = &emitter->params;
     if (params->accum > 1.0f) {
+#if VERSION >= VERSION_US
         if ((owner->ob_matrix_ptr != NULL) && ((owner->cullMask & 0xF) != 0xF)) {
+#else
+        if (owner->ob_matrix_ptr != NULL) {
+#endif
             do {
                 if (emitter->group.count < params->tmpl.maxCount) {
                     set = params->tmpl.anchorSet;
@@ -677,7 +681,9 @@ void particle_destroyAnchorEmitter(AnchorEmitter *emitter) {
     if (params->child != NULL) {
         effect_destroyObject(params->child);
     }
+#if VERSION >= VERSION_US
     sound_stopByCallback(particle_followEmitterSound, emitter, (s32)emitter->group.actor);
+#endif
     effect_releaseAnchorSet(params->tmpl.anchorSet);
 }
 

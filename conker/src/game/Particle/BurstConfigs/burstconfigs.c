@@ -308,7 +308,11 @@ void particle_spawnDebrisSpray(DebrisSpray *config, const s32 *variantIds, const
         spawn.scale.z = 1.0f;
         spawn.elasticity = 0.5610000491f;
         spawn.rotVel.y = 0.0f;
+#if VERSION >= VERSION_US
         spawn.flags = 0x8 | 0x20 | 0x40 | (hasLifetime ? 0x80 : 0) | 0x100 | 0x800 | 0x1000 | 0x2000 | 0x10000 | (argB ? 0x4000 : 0) | (argC ? 0x100000 : 0);
+#else
+        spawn.flags = 0x8 | 0x20 | 0x40 | (hasLifetime ? 0x80 : 0) | 0x100 | 0x200 | 0x800 | 0x1000 | 0x2000 | 0x10000 | (argB ? 0x4000 : 0);
+#endif
         count = (math_random() % (config->countRange + 1)) + config->countBase;
         if (variantCount < count) {
             count = variantCount;
@@ -586,10 +590,14 @@ void particle_spawnSurfacePuffSpray(SurfacePuffSpray *config, u8 owner, s32 list
             motion.velocity.x = (axis0.x * first + axis1.x * second + normal.x) * speed;
             motion.velocity.y = (axis0.y * first + axis1.y * second + normal.y) * speed;
             motion.velocity.z = (axis0.z * first + axis1.z * second + normal.z) * speed;
+#if VERSION >= VERSION_US
             trail_createMotionTrail(&spawn, &motion, 0, config->handlers[0], config->handlers[1],
                           config->handlers[2], config->handlers[3], config->handlers[4],
                           config->handlers[5], config->maxLights, config->lightMask,
                           &config->render, 0, ownerCopy, list);
+#else
+            trail_createMotionTrail(&spawn, &motion, config->handlers[0], config->handlers[1], config->handlers[2], config->handlers[3], config->handlers[4], config->handlers[5], config->maxLights, config->lightMask, &config->render, 0, 0, ownerCopy, list);
+#endif
             count--;
         }
     }
@@ -637,8 +645,12 @@ void particle_spawnPuffSpray(PuffSpray *config, u8 owner, s32 list) {
         motion.velocity.x = horizontal * sinYaw;
         motion.velocity.y = -speed * sinPitch;
         motion.velocity.z = horizontal * cosYaw;
+#if VERSION >= VERSION_US
         trail_createMotionTrail(&spawn, &motion, 0, config->handlers[0], config->handlers[1], config->handlers[2], config->handlers[3],
                       config->handlers[4], config->handlers[5], config->maxLights, config->lightMask, &config->render, 0, owner, list);
+#else
+        trail_createMotionTrail(&spawn, &motion, config->handlers[0], config->handlers[1], config->handlers[2], config->handlers[3], config->handlers[4], config->handlers[5], config->maxLights, config->lightMask, &config->render, 0, 0, owner, list);
+#endif
         count--;
     }
 }
@@ -749,7 +761,11 @@ void particle_spawnDebrisBurst(DebrisBurst *config, const s32 *variantIds, const
     spawn.scale.y = 1.0f;
     spawn.scale.z = 1.0f;
     spawn.rotVel.y = 0.0f;
+#if VERSION >= VERSION_US
     spawn.flags = (arg5 ? 0x100000 : 0) | 0x29E8;
+#else
+    spawn.flags = 0x2BE8;
+#endif
     spawn.variant = 0;
     spawn.zone = 0;
     spawn.alpha = 0xFF;
@@ -1003,8 +1019,12 @@ void particle_spawnSimplePuffSpray(SimplePuffSpray *config, u8 owner) {
         motion.velocity.x = (speed * cosPitch) * sinYaw;
         motion.velocity.y = -speed * sinPitch;
         motion.velocity.z = (speed * cosPitch) * cosYaw;
+#if VERSION >= VERSION_US
         trail_createMotionTrail(&spawn, &motion, 0, config->handlers[0], config->handlers[1], config->handlers[2], config->handlers[3],
                       config->handlers[4], config->handlers[5], 0, 0, &params, 0, owner, 1);
+#else
+        trail_createMotionTrail(&spawn, &motion, config->handlers[0], config->handlers[1], config->handlers[2], config->handlers[3], config->handlers[4], config->handlers[5], 0, 0, &params, 0, 0, owner, 1);
+#endif
         count--;
     }
 }
@@ -1296,7 +1316,11 @@ void *particle_spawnGrowFade(const Vec3f *position, f32 duration, f32 growth, f3
         spawn.rotVel.z = (math_randomFloat() * 8.512000084f) + -4.256000042f;
     }
     spawn.gravity = 0.0f;
+#if VERSION >= VERSION_US
     spawn.flags = 0x100140;
+#else
+    spawn.flags = 0x340;
+#endif
     spawn.model = 84;
     spawn.variant = 0;
     spawn.zone = 0;

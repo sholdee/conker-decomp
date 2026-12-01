@@ -189,8 +189,13 @@ void effect_freeEffectObj(EffectObj *obj) {
 
 /* Allocates an effect object with dataSize bytes of user data and header->itemCount items of itemSize bytes.
  * Returns it as void *: each caller keeps it in its own view of the object. */
+#if VERSION >= VERSION_US
 void *effect_newEffectObj(EffectTemplate *header, s32 dataSize, s32 itemSize, s32 updateKind, s32 updateKind2,
                     s32 drawKind, s32 maxLights, s32 lightMask, CollisionHit *hit, u8 owner, s32 list) {
+#else
+void *effect_newEffectObj(EffectTemplate *header, s32 unk4, s32 itemSize, s32 updateKind, s32 updateKind2,
+                    s32 drawKind, s32 maxLights, s32 lightMask, CollisionHit *hit, s32 dataSize, u8 owner, s32 list) {
+#endif
     EffectObj *obj;
     u8 type;
     s32 itemsSize;

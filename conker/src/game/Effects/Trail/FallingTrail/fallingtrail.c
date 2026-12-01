@@ -20,7 +20,12 @@ FallingTrail *trail_spawnFallingTrail(EffectTemplate *header, TrailBurstParams *
     FallingTrail *trail;
 
     header->kind = 10;
+#if VERSION >= VERSION_US
     trail = effect_newEffectObj(header, extraSize + 0x40, sizeof(FallingTrailPoint), 8, 8, 8, 0, 0, hit, owner, list);
+#else
+    trail = effect_newEffectObj(header, header->itemCount * 2, sizeof(FallingTrailPoint), 8, 8, 8,
+                                0, 0, hit, extraSize + 0x40, owner, list);
+#endif
     if (trail == NULL) {
         return NULL;
     }

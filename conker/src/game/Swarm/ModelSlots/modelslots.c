@@ -170,8 +170,15 @@ void swarm_loadModelWithAltVerts(s32 slot) {
         swarm_loadModel(slot);
     }
     if (gEffectModelSlots[slot + 1].resource == NULL) {
+#if VERSION >= VERSION_US
         res = rom_loadPathTable(0, 0, 0, 2, 9, slot + 0xAE);
-        if (res != NULL) {
+#else
+        res = rom_loadPathTable(0, 0, 0, 2, 9, slot + 0xAD);
+#endif
+#if VERSION >= VERSION_US
+        if (res != NULL)
+#endif
+        {
             gEffectModelSlots[slot + 1].resource = res;
             gEffectModelSlots[slot + 1].unk4 = res->unk0;
             gEffectModelSlots[slot + 1].unk8 = res->unk8;
@@ -200,9 +207,17 @@ void swarm_loadModelWithExtra(s32 slot, s32 extraSlot) {
     if (gEffectModelSlots[slot].resource == NULL) {
         swarm_loadModel(slot);
     }
+#if VERSION >= VERSION_US
     if (gEffectModelSlots[slot].resource != NULL && gEffectModelSlots[extraSlot].resource == NULL) {
         res = rom_loadPathTable(0, 0, 0, 2, 9, extraSlot + 0xAD);
-        if (res != NULL) {
+#else
+    if (gEffectModelSlots[extraSlot].resource == NULL) {
+        res = rom_loadPathTable(0, 0, 0, 2, 9, extraSlot + 0xAC);
+#endif
+#if VERSION >= VERSION_US
+        if (res != NULL)
+#endif
+        {
             gEffectModelSlots[extraSlot].resource = res;
             gEffectModelSlots[extraSlot].unk4 = res->unk0;
             gEffectModelSlots[extraSlot].unk8 = res->unk8;
@@ -218,8 +233,16 @@ void swarm_loadModel(s32 slot) {
     ModelResource *res;
 
     if (gEffectModelSlots[slot].resource == NULL) {
+#if VERSION >= VERSION_US
         res = rom_loadPathTable(0, 0, 0, 2, 9, slot + 0xAD);
-        if (res != NULL) {
+#else
+        /* debug's file list 9 has one file fewer before the slot models, and the load is not checked */
+        res = rom_loadPathTable(0, 0, 0, 2, 9, slot + 0xAC);
+#endif
+#if VERSION >= VERSION_US
+        if (res != NULL)
+#endif
+        {
             gEffectModelSlots[slot].resource = res;
             gEffectModelSlots[slot].unk4 = res->unk0;
             gEffectModelSlots[slot].unk8 = res->unk8;

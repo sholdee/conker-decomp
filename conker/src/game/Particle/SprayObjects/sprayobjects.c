@@ -15,6 +15,7 @@
 #include "conker/particle.h"
 #include "conker/sound.h"
 #include "conker/trail.h"
+#include "version.h"
 
 // matching: one struct pins the stack layout of these locals (romWord at sp+0xFC)
 typedef struct {
@@ -253,9 +254,15 @@ void func_150C3994(Actor *obj) {
         sound_playActorSound1(0x1A9, obj, 0x7FFF, 0x3E8, 0x7D0);
         obj->doing_hit = 1;
         obj->doingHitTimer = 500.0f;
+#if VERSION >= VERSION_US
         obj->noshove |= 0x01008000;
+#else
+        obj->noshove |= 0x8000;
+#endif
     }
+#if VERSION >= VERSION_US
     obj->imune = 0xFF;
+#endif
     obj->count5++;
     if (obj->count5 >= 0xB) {
         obj->noshove &= ~0x8000;

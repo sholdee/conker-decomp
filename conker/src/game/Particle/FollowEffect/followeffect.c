@@ -12,6 +12,7 @@
 #include "conker/view.h"
 #include "conker/weapon.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* Attaches a FollowEffect (particle_updateFollowEffect) to obj. */
 void particle_attachFollowEffect(Actor *obj, u8 owner, s32 list) {
@@ -182,9 +183,11 @@ void particle_spawnBreakup(Actor *obj, u8 owner, s32 list) {
     vel.y = obj->ypos - obj->old_ypos;
     vel.z = obj->zpos - obj->old_zpos;
     type = blood_getProfile(obj);
+#if VERSION >= VERSION_US
     if (type == 99) {
         return;
     }
+#endif
     if ((obj->floorMaterial & 0x1F) == 0xE) {
         sound_playActorUntracked(0x434, obj, 32000, 700, 2000);
     } else {
@@ -198,9 +201,11 @@ void particle_spawnBreakup(Actor *obj, u8 owner, s32 list) {
     if (obj->ob_matrix_ptr == NULL) {
         return;
     }
+#if VERSION >= VERSION_US
     if ((obj->cullMask & 0xF) == 0xF) {
         return;
     }
+#endif
     moving = math_vec3Normalize(&vel, &vel, &ignored0, &ignored1) ? 1 : 0; // matching: != 0 and a plain store differ
     if (moving) {
         f32 dist;
@@ -270,7 +275,11 @@ void particle_spawnBreakup(Actor *obj, u8 owner, s32 list) {
         piece.scale.y = 1.0f;
         piece.scale.z = 1.0f;
         piece.pos = pos;
+#if VERSION >= VERSION_US
         piece.flags = 0x21E8;
+#else
+        piece.flags = 0x23E8;
+#endif
         piece.variant = 0;
         piece.zone = 0;
         piece.alpha = 0xFF;

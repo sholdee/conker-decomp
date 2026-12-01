@@ -2622,9 +2622,12 @@ void blood_spawnProfileBurst(Vec3f *position, const s32 *table, const f32 *scale
 #if VERSION == VERSION_EU
     config.lifeBase = 400; /* 5/6 of US, presumably for PAL's 50 Hz */
     config.lifeRange = 200;
-#else
+#elif VERSION >= VERSION_US
     config.lifeBase = 480;
     config.lifeRange = 240;
+#else
+    config.lifeBase = 1500;
+    config.lifeRange = 600;
 #endif
     config.scaleBase = 1 * scale;
     config.scaleRange = 0 * scale;
@@ -2668,7 +2671,11 @@ void blood_spawnProfileBurst(Vec3f *position, const s32 *table, const f32 *scale
         break;
     }
     }
+#if VERSION >= VERSION_US
     particle_spawnDebrisSpray(&config, table, scales, count, &extra, 0xC, 6, 1, flag, hit, 5.0f, 1, gIsMultiplayer ? 1 : 0, owner, list);
+#else
+    particle_spawnDebrisSpray(&config, table, scales, count, &extra, 0xC, 6, 1, flag, hit, 5.0f, 1, owner, list);
+#endif
     particle_broadcastToModelParticles(0, MSG_45);
 }
 
@@ -2695,7 +2702,11 @@ void blood_spawnSmallSplash(Vec3f *position, u8 owner, s32 list) {
     config.gravityBase = -1.0040001f;
     config.gravityRange = 0.254f;
     config.spin = 23.446001f;
+#if VERSION >= VERSION_US
     particle_spawnDebrisBurst(&config, gBloodSmallSplashIds, gBloodSmallSplashScales, 1, 0.0f, 1, owner, list);
+#else
+    particle_spawnDebrisBurst(&config, gBloodSmallSplashIds, gBloodSmallSplashScales, 1, 0.0f, owner, list);
+#endif
 }
 
 /* Gore for profile 4 actors: just a splash. */
@@ -2732,7 +2743,11 @@ void blood_spawnSplash(Vec3f *position, u8 owner, s32 list) {
     config.gravityBase = -0.43f;
     config.gravityRange = 0.272f;
     config.spin = 20.187f;
+#if VERSION >= VERSION_US
     particle_spawnDebrisBurst(&config, gBloodSplashIds, gBloodSplashScales, 2, 0.0f, 1, owner, list);
+#else
+    particle_spawnDebrisBurst(&config, gBloodSplashIds, gBloodSplashScales, 2, 0.0f, owner, list);
+#endif
 }
 
 const u8 gConkerGoreMasks[6] = { 0x04, 0x0C, 0x06, 0x07, 0x0D, 0x00 };

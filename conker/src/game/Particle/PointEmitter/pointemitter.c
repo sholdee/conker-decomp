@@ -117,8 +117,8 @@ void particle_levelHookBarnArena(Camera *camera) {
     flagBC = script_query(0, script_query(0, 0x2007, ACTOR_QUERY_FIND_SPAWN) | 0x2000, ACTOR_QUERY_LIFTING);
     flagBB = script_query(0, 0x2000, ACTOR_QUERY_ATTACHED_TO_SPAWN);
 
-    if (script_query(0, 0x5043, TASK_QUERY_IS_DONE)) {
-        if (script_query(0, 0x5045, TASK_QUERY_IS_DONE)) {
+    if (script_query(0, 0x5000 | TASK_43, TASK_QUERY_IS_DONE)) {
+        if (script_query(0, 0x5000 | TASK_45, TASK_QUERY_IS_DONE)) {
             camera->AvailableModes |= 0x4000;
         }
         camera->AvailableModes |= 0x400000;

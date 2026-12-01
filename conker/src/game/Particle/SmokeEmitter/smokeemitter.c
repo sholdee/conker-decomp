@@ -380,7 +380,11 @@ void particle_fireTrailProjectile(Vec3f *from, Vec3f *to, u8 owner, s32 list) {
         packet.scale.z = packet.scale.y = packet.scale.x = 1.0f;
         packet.rot.z = 0.0f;
         packet.rotVel = gZeroVec3f;
+#if VERSION >= VERSION_US
         packet.flags = 0x19A0;
+#else
+        packet.flags = 0x1BA0;
+#endif
         packet.lifetime = 300;
         packet.model = 210;
         packet.variant = 7;
@@ -397,6 +401,9 @@ void particle_fireTrailProjectile(Vec3f *from, Vec3f *to, u8 owner, s32 list) {
         packet.lightMode = 0;
         packet.owner = 0;
         packet.ownerId = 0;
+#if VERSION == VERSION_DEBUG
+        packet.unk71 = 0;
+#endif
         packet.fadeStart = 1;
         packet.fadeRate = 0xFF;
         packet.sound = 0;
@@ -406,7 +413,11 @@ void particle_fireTrailProjectile(Vec3f *from, Vec3f *to, u8 owner, s32 list) {
             trail = &projectile->trail;
             memcpy(trail, &trailArgs.unk4, sizeof(trailArgs.unk4));
             trailArgs.source = projectile;
+#if VERSION >= VERSION_US
             *trail = trail_spawnRibbon(&trailArgs, 1, sizeof(trailArgs), owner, list);
+#else
+            *trail = trail_spawnRibbon(TRUE, &trailArgs, sizeof(trailArgs.source), 1, owner, list); /* debug copies only the source */
+#endif
         }
     }
 }
@@ -509,7 +520,11 @@ void particle_spawnObjDebrisBurst(Actor *obj, u8 owner, s32 list) {
         debris.scaleBase = 0.302000016f;
         debris.scaleRange = 0.3180000186f;
         debris.spin = 9.687f;
+#if VERSION >= VERSION_US
         particle_spawnDebrisBurst(&debris, gObjDebrisVariants, gObjDebrisScales, 5, 65.0f, 0, owner, list);
+#else
+        particle_spawnDebrisBurst(&debris, gObjDebrisVariants, gObjDebrisScales, 5, 65.0f, owner, list);
+#endif
     }
 }
 

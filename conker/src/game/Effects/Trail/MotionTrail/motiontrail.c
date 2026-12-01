@@ -25,8 +25,13 @@ void *trail_createMotionTrail(EffectTemplate *spawn, TrailMotion *motion, s32 st
     TrailParams *params;
 
     spawn->kind = 1;
+#if VERSION >= VERSION_US
     trail = effect_newEffectObj(spawn, extraSize + sizeof(TrailParams), sizeof(MotionTrailPoint), 1, 0, 1, maxLights, lightMask,
                           hit, owner, list);
+#else
+    trail = effect_newEffectObj(spawn, spawn->itemCount * 2, sizeof(MotionTrailPoint), 1, 0, 1,
+                                maxLights, lightMask, hit, extraSize + sizeof(TrailParams), owner, list);
+#endif
     if (trail == NULL) {
         return NULL;
     }
@@ -521,7 +526,11 @@ void trail_launchMotionTrail(u8 texture, f32 x, f32 y, f32 z, s32 arg4, s32 yaw,
     render.alphaDither = 0x20;
     render.primMode = 0;
     render.envMode = 9;
+#if VERSION >= VERSION_US
     trail_createMotionTrail(&spawn, &motion, 0, 1, 0, 0, 0, 0, 0, 0, 0, &render, 0, owner, 1);
+#else
+    trail_createMotionTrail(&spawn, &motion, 1, 0, 0, 0, 0, 0, 0, 0, &render, 0, 0, owner, 1);
+#endif
 }
 
 /* Fades the trail in: alpha = 8 per tick of head.tmpl.life, capped at 255. */

@@ -87,7 +87,12 @@ void trail_spawnPissTrail(Actor *actor) {
         spawn.shapeKind = 5;
         spawn.material = 0;
 
+#if VERSION >= VERSION_US
         trail = effect_newEffectObj(&spawn, sizeof(PissTrailData), sizeof(PissTrailPoint), 0xE, 1, 0x11, 3, 0xFF, 0, 0xFF, 1);
+#else
+        trail = effect_newEffectObj(&spawn, 99999, sizeof(PissTrailPoint), 0xE, 1, 0x11,
+                                    3, 0xFF, 0, sizeof(PissTrailData), 0xFF, 1);
+#endif
         if (trail != NULL) {
             memcpy(trail->head.userData, &data, sizeof(PissTrailData));
         }

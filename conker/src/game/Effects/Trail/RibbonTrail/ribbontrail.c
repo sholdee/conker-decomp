@@ -7,6 +7,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/trail.h"
+#include "version.h"
 
 /* State block of a trail effect (trail_spawnFollowTrail). */
 typedef struct TargetTrailState {
@@ -55,7 +56,11 @@ void trail_spawnFollowTrail(Actor *target, u8 owner, s32 list) {
     state.distance = 0.0f;
     spawn.kind = 13;
 
+#if VERSION >= VERSION_US
     obj = effect_newEffectObj(&spawn, 0x30, sizeof(TargetTrailPoint), 11, 11, 11, 0, 0, 0, owner, list);
+#else
+    obj = effect_newEffectObj(&spawn, 0x2C, sizeof(TargetTrailPoint), 11, 11, 11, 0, 0, 0, sizeof(state), owner, list);
+#endif
     if (obj != NULL) {
         memcpy(obj->head.userData, &state, sizeof(state));
     }
@@ -481,7 +486,11 @@ static s32 (*gRibbonSourceProcs[])(EffectObj *, Vec3f *) = { trail_getRibbonActo
 
 /* Spawns a ribbon effect that follows the position given by gRibbonSourceProcs[selector], with a copy of args
  * (argsSize bytes) and a linked particle. Returns NULL if nothing was spawned. */
+#if VERSION >= VERSION_US
 EffectObj *trail_spawnRibbon(void *args, u8 selector, s32 argsSize, u8 owner, s32 list) {
+#else
+EffectObj *trail_spawnRibbon(u8 linkParticle, void *args, s32 argsSize, u8 selector, u8 owner, s32 list) {
+#endif
     EffectObj *obj;
     EffectTemplate18 spawn;
     s32 pad; // matching: stack pad
@@ -498,7 +507,12 @@ EffectObj *trail_spawnRibbon(void *args, u8 selector, s32 argsSize, u8 owner, s3
     spawn.flags = 20;
     spawn.kind = 16;
     spawn.shapeKind = 2;
+#if VERSION >= VERSION_US
     obj = effect_newEffectObj(&spawn, argsSize + 0x10, sizeof(RibbonEffectPoint), 0, 14, 14, 0, 0, 0, owner, list);
+#else
+    obj = effect_newEffectObj(&spawn, spawn.itemCount * 2 + 4, sizeof(RibbonEffectPoint), 0, 14, 14,
+                              0, 0, 0, argsSize + 0x10, owner, list);
+#endif
     if (obj != NULL) {
         state = obj->head.userData;
         memcpy(state, &init, sizeof(init));
@@ -509,7 +523,11 @@ EffectObj *trail_spawnRibbon(void *args, u8 selector, s32 argsSize, u8 owner, s3
             effect_destroyObject(&obj->head.header);
             return NULL;
         }
+#if VERSION >= VERSION_US
         {
+#else
+        if (linkParticle) {
+#endif
         const s32 unk1DChoices[4] = { 0x60, 0x61, 0x62, 0x63 };
         s32 flag80;
         s32 flag40;
