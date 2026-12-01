@@ -198,7 +198,6 @@ game/Rope/SwingRope/swingrope:rope_create
 game/Rope/SwingRope/swingrope:rope_placeRider
 game/Rope/SwingRope/swingrope:rope_riderMessage
 game/Rope/SwingRope/swingrope:rope_update
-game/Save/FrontEnd/frontend:save_addPartnerPlayers
 game/Save/FrontEnd/frontend:save_checkMatchOver
 game/Save/FrontEnd/frontend:save_drawOptionMenu
 game/Save/FrontEnd/frontend:save_initMenu
@@ -207,7 +206,6 @@ game/Save/FrontEnd/frontend:save_updateListPage
 game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Save/FrontEnd/frontend:save_updatePauseMenu
 game/Save/FrontEnd/frontend:save_updateResultsScreen
-game/Save/FrontEnd/frontend:save_updateSaveSlotPage
 game/Save/SaveData/savedata:save_writeSlot
 game/Screen/Mosaic/mosaic:screen_updateMosaic
 game/Script/ActorCmd/actorcmd:script_actorCommand
