@@ -106,9 +106,6 @@ game/Effects/LampParticle/lampparticle:light_spawnLampParticle
 game/Effects/LandingBurst/landingburst:effect_startJointEmitterTask
 game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
 game/Effects/ObjectList/objectlist:effect_drawObjectGroup
-game/Effects/Sight/SightBeam/sightbeam:sight_spawnBeam
-game/Effects/Sight/SightBeam/sightbeam:sight_spawnEmitter
-game/Effects/Sight/SightBeam/sightbeam:sight_spawnExtension
 game/Effects/Sight/effects_sight:sight_drawLens
 game/Effects/Sight/effects_sight:sight_spawnBasicSight
 game/Effects/Sight/effects_sight:sight_spawnZoomSight
@@ -133,8 +130,6 @@ game/Effects/Trail/TrailRing/trailring:trail_spawnKind2Trail
 game/Env/Sky/sky:env_drawSkybox
 game/Event/TimedEvent/timedevent:event_fireTankGun
 game/Event/TimedEvent/timedevent:event_resolveSoundCommand
-game/Event/TimedEvent/timedevent:event_spawnProjectile
-game/Event/TimedEvent/timedevent:event_spawnThrownItem
 game/Flare/Glow/glow:flare_buildGlowQuad
 game/Flare/Glow/glow:flare_sampleGlowDepths
 game/Flare/LensFlare/lensflare:flare_drawAll
@@ -308,7 +303,6 @@ game/Effects/ParticleCallbacks/particlecallbacks:.data
 game/Effects/RaySpinner/rayspinner:.data
 game/Effects/RotatingZone/rotatingzone:.data
 game/Effects/Sfx/effects_sfx_w1_bee_cavern:.data
-game/Effects/Sight/SightBeam/sightbeam:.data
 game/Effects/Sight/effects_sight:.data
 game/Effects/StatCounter/statcounter:.data
 game/Effects/SwingingLamp/swinginglamp:.data
