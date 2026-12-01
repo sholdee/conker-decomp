@@ -257,11 +257,8 @@ game/Cont/PadRead/padread:cont_startReadTimer
 game/Cont/PadRead/padread:cont_updateRumble
 game/Cont/Rumble/rumble:cont_handleRumbleMessage
 game/Cont/Rumble/rumble:cont_spawnRumble
-game/Cutscene/EventEffects/eventeffects:cutscene_spawnDebrisBurst
-game/Cutscene/EventEffects/eventeffects:cutscene_spawnTrackEffect
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent1
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent2
-game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent3
 game/Cutscene/Sequence/sequence:cutscene_canSkip
 game/Cutscene/Sequence/sequence:cutscene_finish
 game/Cutscene/Sequence/sequence:cutscene_freeScene

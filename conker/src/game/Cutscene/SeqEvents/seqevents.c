@@ -2400,9 +2400,11 @@ s32 cutscene_handleEvent3(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
         }
         duration = cutscene_findEvent(event, event->type, track, &found, 0, 0, 0, 0, 0, 0, scene) - eventTime;
         if (event->u.anim.endMarker == 0) {
+#if VERSION >= VERSION_US
             if (obj->anim == NULL) {
                 return 1;
             }
+#endif
             rate = 5.0f;
             id = event->value;
             if (event->u.anim.blend > 0) {
@@ -2410,8 +2412,10 @@ s32 cutscene_handleEvent3(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             }
 #if VERSION == VERSION_EU
             if (eventTime <= gCutsceneStartTime) {
-#else
+#elif VERSION >= VERSION_US
             if (eventTime == gCutsceneStartTime) {
+#else
+            if (eventTime == 0) {
 #endif
                 rate = 0.0f;
             }
@@ -2535,6 +2539,7 @@ s32 cutscene_handleEvent3(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     trail_removeActorAfterimages(obj);
                 }
             }
+#if VERSION >= VERSION_US
         } else if (event->value == 0x57) {
             s32 duration; // matching: unused, but its stack slot is needed
             SeqEvent *found;
@@ -2545,6 +2550,7 @@ s32 cutscene_handleEvent3(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                 dc_glbl_CharNum = 0;
                 effect_keepPlayerMarkerShown();
             }
+#endif
         }
     } else {
         return 0;
