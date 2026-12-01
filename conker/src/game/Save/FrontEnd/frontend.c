@@ -3475,6 +3475,11 @@ void save_updateFrontEnd(void) {
         save_loadTextBank(1);
     }
 
+#if VERSION == VERSION_DEBUG
+    if (D_debug_800A09F0[0] != 0) {
+        return;
+    }
+#endif
     gFrontEndStateHandlers[gFrontEndState]();
 
     if (gFrontEndState != 7) {
@@ -4691,6 +4696,12 @@ void save_clearMenuCharacters(void) {
 
 /* Switches to state 8 once gFrontEndTimer passes 160 frames (held at 0 while screen_areViewsCovered() returns 0). */
 void save_startCredits(void) {
+#if VERSION == VERSION_DEBUG
+    if (D_debug_800A09F0[0] != 0) {
+        func_debug_15041A64();
+        return;
+    }
+#endif
     if (gFrontEndState != 8) {
         if (screen_areViewsCovered() == 0) {
             gFrontEndTimer = 0;
@@ -4703,7 +4714,9 @@ void save_startCredits(void) {
             gMenuLoadStep = 0;
             gCreditsLine = -2;
             gFrontEndTimer = 0;
+#if VERSION >= VERSION_US
             gAutoSavePending = 1;
+#endif
         }
     }
 }

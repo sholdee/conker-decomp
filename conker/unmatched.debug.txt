@@ -741,8 +741,6 @@ game/Save/FrontEnd/frontend:save_drawOptionMenu
 game/Save/FrontEnd/frontend:save_initMenu
 game/Save/FrontEnd/frontend:save_recordHit
 game/Save/FrontEnd/frontend:save_setupMatch
-game/Save/FrontEnd/frontend:save_startCredits
-game/Save/FrontEnd/frontend:save_updateFrontEnd
 game/Save/FrontEnd/frontend:save_updateJoinPage
 game/Save/FrontEnd/frontend:save_updateListPage
 game/Save/FrontEnd/frontend:save_updateMenuCamera

@@ -191,6 +191,7 @@ void func_1501C870(void);
 /* Debug only: a state record of the debug code (debug_15041140 fills it), layout unknown. The game code tests
  * byte 0 (the front end, script_taskCommand) and byte 11 (game_requestLevelChange) as flags. */
 extern u8 D_debug_800A09F0[];
+void func_debug_15041A64(void);
 #endif
 
 #endif
