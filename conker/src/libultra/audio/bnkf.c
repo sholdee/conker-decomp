@@ -2,6 +2,11 @@
 #include <n_libaudio.h>
 #include <os_internal.h>
 #include <ultraerror.h>
+#include "version.h"
+
+#if VERSION == VERSION_DEBUG
+extern u8 D_debug_800AB9C0; /* in the .bss of game/Face/ScriptedExpression/scriptedexpression.c */
+#endif
 
 void alSeqFileNew(ALSeqFile *arg0, u8 *base) {
     s32 offset = (s32)base;
@@ -109,7 +114,15 @@ void _bnkfPatchWaveTable(WaveTable *wave, s32 offset, s32 table) {
         if (wave->loop != NULL) {
             wave->loop = (u8 *)wave->loop + offset;
         }
+#if VERSION == VERSION_DEBUG
+        if ((wave->unk14 != 0) && (D_debug_800AB9C0 == 0)) {
+            wave->unk14 += offset;
+        } else {
+            wave->unk14 = 0;
+        }
+#else
         wave->unk14 = 0;
+#endif
     } else if ((wave->type == AL_RAW16_WAVE) && (wave->loop != NULL)) {
         wave->loop = (u8 *)wave->loop + offset;
     }

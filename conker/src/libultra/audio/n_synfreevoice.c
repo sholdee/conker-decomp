@@ -21,6 +21,7 @@
 
 #include <os.h>
 #include "n_synthInternals.h"
+#include "version.h"
 
 
 void n_alSynFreeVoice( N_ALVoice *voice)
@@ -49,7 +50,11 @@ void n_alSynFreeVoice( N_ALVoice *voice)
         }
         voice->pvoice = 0;
     }
+#if VERSION >= VERSION_US
     if (voice->unk14 != 0) {
         n_syn->bankDecRef(voice->unk14);
     }
+#else
+    n_syn->bankDecRef(voice->unk14);
+#endif
 }

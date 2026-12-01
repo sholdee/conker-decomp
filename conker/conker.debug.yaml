@@ -1745,11 +1745,12 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800C1720, name: libultra/io/siacs}
       # init/Audio/OutputMode/outputmode: no bss in this version (0x10 bytes in US)
       - {start: 0x248510, type: .bss, vram: 0x800C1740, name: libultra/io/leointerrupt}
-      - {start: 0x248510, type: .bss, vram: 0x800C1750, name: libultra/audio/n_synthesizer}
+      - {start: 0x248510, type: bss, vram: 0x800C1750, name: bss_800C1750}
       - {start: 0x248510, type: .bss, vram: 0x800C1800, name: game/Audio/Mp3Decoder/mp3decoder}
       - {start: 0x248510, type: .bss, vram: 0x800C1870, name: libultra/audio/osc}
       - {start: 0x248510, type: .bss, vram: 0x800C1880, name: libultra/audio/n_csplayer}
-      - {start: 0x248510, type: .bss, vram: 0x800C18C0, name: libultra/audio/n_sndplayer}
+      - {start: 0x248510, type: .bss, vram: 0x800C18C0, name: libultra/audio/n_synthesizer}
+      - {start: 0x248510, type: .bss, vram: 0x800C18D0, name: libultra/audio/n_sndplayer}
       - {start: 0x248510, type: .bss, vram: 0x800C2250, name: game/Audio/Mp3Frame/mp3frame}
   - name:  debugger
     type:  code

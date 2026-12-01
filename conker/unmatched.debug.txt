@@ -59,12 +59,9 @@ game/Particle/FootDust/footdust
 game/Particle/SmallDebris/smalldebris
 game/Swarm/SwarmReset/swarmreset
 init/Audio/AdpcmLoad/adpcmload
-libultra/audio/bnkf
 libultra/audio/n_csplayer
 libultra/audio/n_mainbus
 libultra/audio/n_resample
-libultra/audio/n_synfreevoice
-libultra/audio/n_synthesizer
 libultra/io/contramread
 libultra/io/contreaddata
 

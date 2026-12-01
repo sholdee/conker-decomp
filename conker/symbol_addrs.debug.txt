@@ -5744,7 +5744,6 @@ audio_patchPercussionSound = 0x151F8394; // type:func
 audio_patchInstSounds = 0x151F83E0; // type:func
 _bnkfPatchSound = 0x151F846C; // type:func
 _bnkfPatchWaveTable = 0x151F850C; // type:func
-func_debug_151F85B8 = 0x151F85B8; // type:func
 _depth2Cents = 0x151F85C0; // type:func
 initOsc = 0x151F8644; // type:func
 updateOsc = 0x151F87D4; // type:func
