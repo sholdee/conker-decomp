@@ -11,6 +11,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/trail.h"
+#include "version.h"
 
 #define TRAIL_DETACHED  1 /* owner gone: die once the trail has emptied */
 #define TRAIL_FADE_TAIL 2
@@ -79,7 +80,11 @@ BoneTrailEffect *trail_createBoneTrailEffect(BoneTrailParams *params, u8 owner) 
     }
 
     info.kind = 8;
+#if VERSION >= VERSION_US
     effect = effect_newEffectObj(&info, sizeof(BoneTrailState), 24, 6, 6, 6, 0, 0, 0, owner, 0);
+#else
+    effect = effect_newEffectObj(&info, info.itemCount * 4 + 4, 24, 6, 6, 6, 0, 0, 0, sizeof(BoneTrailState), owner, 0);
+#endif
     if (effect != NULL) {
         memcpy(effect->head.userData, &state, sizeof(BoneTrailState));
     }
@@ -775,7 +780,11 @@ void trail_updateRetryTask(TrailRetryTask *task) {
     if (trail->owner->unique_id != trail->ownerId) {
         done = 1;
     }
+#if VERSION >= VERSION_US
     if (!done && trail->owner->ob_matrix_ptr != NULL && (trail->owner->cullMask & 0xF) != 0xF) {
+#else
+    if (!done && trail->owner->ob_matrix_ptr != NULL) {
+#endif
         trail_createBoneTrailEffect(trail, task->base.header.owner);
         done = 1;
     }

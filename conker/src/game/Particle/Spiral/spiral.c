@@ -83,7 +83,11 @@ void particle_spawnSpiral(Vec3f *from, Vec3f *to, u8 id, f32 speed, f32 invSpeed
         spawn.rotVel.y = 0.0f;
         spawn.rotVel.z = math_randomFloat() * 21.90300179f + -10.95150089f;
         spawn.gravity = 0.0f;
+#if VERSION >= VERSION_US
         spawn.flags = 0x14900;
+#else
+        spawn.flags = 0x14B00;
+#endif
         spawn.lifetime = 300;
         spawn.model = id;
         spawn.variant = 8;
@@ -101,6 +105,9 @@ void particle_spawnSpiral(Vec3f *from, Vec3f *to, u8 id, f32 speed, f32 invSpeed
         spawn.lightMode = 2;
         spawn.owner = 0;
         spawn.ownerId = 0;
+#if VERSION == VERSION_DEBUG
+        spawn.unk71 = 0;
+#endif
         spawn.fadeStart = 1;
         spawn.fadeRate = 255;
         spawn.sound = sound;

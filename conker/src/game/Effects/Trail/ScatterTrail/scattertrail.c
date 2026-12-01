@@ -9,6 +9,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/trail.h"
+#include "version.h"
 
 /* Particle trails: a ring buffer of points emitted from a moving source and drawn as a ribbon. */
 
@@ -65,7 +66,12 @@ ScatterTrail *trail_spawnScatterTrail(TrailStateParams *params, Vec3f *pos, s16 
     spawn.pos = *pos;
     spawn.kind = 9;
 
+#if VERSION >= VERSION_US
     trail = effect_newEffectObj(&spawn, sizeof(ScatterTrailState), sizeof(ScatterTrailPoint), 7, 7, 7, 0, 0, 0, 0xFF, 1);
+#else
+    trail = effect_newEffectObj(&spawn, spawn.itemCount * 4 + 4, sizeof(ScatterTrailPoint), 7, 7, 7,
+                                0, 0, 0, sizeof(ScatterTrailState), 0xFF, 1);
+#endif
     if (trail != NULL) {
         sound_addDynamicSound(0x221, pos->x, pos->y, pos->z, 25000, 4000, 600, sound_stopWhenSilentCallback, 0, 0, 8,
                       math_random() & 0x40);
@@ -480,7 +486,11 @@ void trail_burstScatterTrail(ScatterTrail *trail) {
         particle.velocity.x = speed * x;
         particle.velocity.y = speed * y;
         particle.velocity.z = speed * z;
+#if VERSION >= VERSION_US
         trail_createMotionTrail(&spawn, &particle, 0, 1, 7, 0, 0, 0, 0, 0, 0, &style, 0, trail->head.header.owner, trail->head.header.kind);
+#else
+        trail_createMotionTrail(&spawn, &particle, 1, 7, 0, 0, 0, 0, 0, 0, &style, 0, 0, trail->head.header.owner, trail->head.header.kind);
+#endif
         state->burstAccum -= 1.0f;
     } while (state->burstAccum > 1.0f);
 }

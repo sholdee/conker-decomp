@@ -655,7 +655,11 @@ Splash *particle_spawnSplash(Vec3f *pos, Vec3f *vel, f32 size, s16 lifetime, u8 
             maxLights = 0;
             lightMask = 0;
         }
+#if VERSION >= VERSION_US
         splash = trail_createMotionTrail(&spawn, &motion, 16, 1, 0, 0, hitFn, hitKind3Fn, 0, maxLights, lightMask, &style, ground, owner, list);
+#else
+        splash = trail_createMotionTrail(&spawn, &motion, 1, 0, 0, hitFn, hitKind3Fn, 0, maxLights, lightMask, &style, ground, sizeof(SplashBurst), owner, list);
+#endif
     }
     if (splash != NULL) {
         memcpy(&((SplashState *)splash->head.userData)->burst, &burst, sizeof(burst)); /* the user data is a SplashState */

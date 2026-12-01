@@ -168,8 +168,12 @@ void trail_updateEmitter(TrailEmitter *emitter) {
                 motion.flags = emitter->params.flags | 8;
                 motion.shade = 0xFF - ((u8)(emitter->params.owner->floorMaterial >> 5) << 6);
                 motion.alpha = 0xFF;
+#if VERSION >= VERSION_US
                 trail = trail_createMotionTrail(&spawn, &motion, spawn.itemCount * sizeof(Vec3f) + 8, 5, 1, 0, 2, 1, 0, 0,
                                       0, &render, 0, emitter->link.owner, emitter->link.kind);
+#else
+                trail = trail_createMotionTrail(&spawn, &motion, 5, 1, 0, 2, 1, 0, 0, 0, &render, 0, spawn.itemCount * sizeof(Vec3f), emitter->link.owner, emitter->link.kind);
+#endif
                 if (trail != NULL) {
                     link = &((EmitterTrailParams *)trail->head.userData)->link; /* the user data is an EmitterTrailParams */
                     link->emitter = emitter;

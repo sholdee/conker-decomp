@@ -941,7 +941,12 @@ s32 trail_followTarget(EffectObj *obj);
 Gfx *trail_drawFollowTrail(EffectObj *obj, Gfx *gfx, s16 view);
 void trail_onFollowTrailMessage(EffectObj *obj, void *msg, u8 msgType);
 void trail_spawnParticleAtTarget(Actor *target, u8 owner, s32 list);
+#if VERSION >= VERSION_US
 EffectObj *trail_spawnRibbon(void *args, u8 selector, s32 argsSize, u8 owner, s32 list);
+#else
+/* debug: the linked sprite particle is made only when linkParticle is set */
+EffectObj *trail_spawnRibbon(u8 linkParticle, void *args, s32 argsSize, u8 selector, u8 owner, s32 list);
+#endif
 s32 trail_getRibbonActorPos(EffectObj *obj, Vec3f *pos);
 s32 trail_getRibbonPointBehind(EffectObj *obj, Vec3f *pos);
 s32 trail_moveRibbon(EffectObj *obj);

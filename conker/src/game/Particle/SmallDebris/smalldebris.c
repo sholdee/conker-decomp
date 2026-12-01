@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include "effects.h"
 #include "conker/particle.h"
+#include "version.h"
 
 /* The debris variant: model id and scale. */
 static const s32 gSmallDebrisVariants[1] = { 0x10 };
@@ -26,5 +27,9 @@ void particle_spawnSmallDebrisBurst(Vec3f *pos, u8 owner, s32 list) {
     config.gravityBase = -0.693f;
     config.gravityRange = 0.30400002f;
     config.spin = 25.714f;
+#if VERSION >= VERSION_US
     particle_spawnDebrisBurst(&config, gSmallDebrisVariants, gSmallDebrisScales, 1, 26.0f, 0, owner, list);
+#else
+    particle_spawnDebrisBurst(&config, gSmallDebrisVariants, gSmallDebrisScales, 1, 26.0f, owner, list);
+#endif
 }

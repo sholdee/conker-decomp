@@ -258,7 +258,12 @@ void trail_spawnAnchoredTrail(AnchoredTrailEmitter *emitter) {
     header.shapeKind = 4;
     header.material = 0;
 
+#if VERSION >= VERSION_US
     trail = effect_newEffectObj(&header, 0x20, sizeof(AnchoredTrailData), 0xD, 0x10, 0x10, 0, 0, 0, emitter->base.header.owner, emitter->base.header.kind);
+#else
+    trail = effect_newEffectObj(&header, header.itemCount * 2 + 6, sizeof(AnchoredTrailData), 0xD, 0x10, 0x10,
+                                0, 0, 0, sizeof(AnchoredTrailData), emitter->base.header.owner, emitter->base.header.kind);
+#endif
     if (trail != NULL) {
         memcpy(trail->head.userData, &data, sizeof(AnchoredTrailData));
         emitter->anchor.trail = trail;

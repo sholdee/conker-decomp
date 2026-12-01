@@ -2,6 +2,7 @@
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/trail.h"
+#include "version.h"
 
 /* Sprays up to 30 trails from a ring around obj; stops early when a trail can't be created. */
 void trail_sprayFromRing(Actor *obj, u8 owner) {
@@ -54,7 +55,11 @@ void trail_sprayFromRing(Actor *obj, u8 owner) {
             motion.velocity.x = speed * sinPitch * cosYaw;
             motion.velocity.y = -speed * cosPitch;
             motion.velocity.z = speed * sinPitch * sinYaw;
+#if VERSION >= VERSION_US
             if (trail_createMotionTrail(&spawn, &motion, 0, 1, 3, 0, 0, 0, 0, 0, 0, &render, 0, owner, 0) == NULL) {
+#else
+            if (trail_createMotionTrail(&spawn, &motion, 1, 3, 0, 0, 0, 0, 0, 0, &render, 0, 0, owner, 0) == NULL) {
+#endif
                 ok = FALSE;
             }
         } while (ok && --remaining != 0);

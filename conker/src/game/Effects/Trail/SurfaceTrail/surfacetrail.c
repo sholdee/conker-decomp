@@ -155,7 +155,12 @@ SurfaceTrail *trail_createSurfaceTrail(owner, side)
     config.color[0] = gKindColors[colorIndex].r;
     config.color[1] = gKindColors[colorIndex].g;
     config.color[2] = gKindColors[colorIndex].b;
+#if VERSION >= VERSION_US
     trail = effect_newEffectObj(&header, sizeof(SurfaceTrailConfig), sizeof(SurfaceTrailPoint), 5, 5, 5, 0, 0, &owner->watcher.hit, 0xFF, 1);
+#else
+    trail = effect_newEffectObj(&header, header.itemCount * 6 + 6, sizeof(SurfaceTrailPoint), 5, 5, 5,
+                                0, 0, &owner->watcher.hit, sizeof(SurfaceTrailConfig), 0xFF, 1);
+#endif
     if (trail != NULL) {
         memcpy(trail->head.userData, &config, sizeof(SurfaceTrailConfig));
     }

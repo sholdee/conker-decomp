@@ -133,8 +133,12 @@ void trail_updateSprayEmitter(SprayEmitter *emitter) {
             motion.gravity = (math_randomFloat() * emitter->desc.gravityRange) + emitter->desc.gravity;
             motion.alpha = (math_random() % (emitter->desc.alphaRange + 1)) + emitter->desc.alpha;
             spawn.life = (math_random() % (emitter->desc.lifeRange + 1)) + emitter->desc.life;
+#if VERSION >= VERSION_US
             trail = trail_createMotionTrail(&spawn, &motion, 8, 1, (emitter->flags & 1) ? 10 : 0, 0, 0, 0, 0, 0, 0, &render, 0,
                                   emitter->link.owner, emitter->link.kind);
+#else
+            trail = trail_createMotionTrail(&spawn, &motion, 1, (emitter->flags & 1) ? 10 : 0, 0, 0, 0, 0, 0, 0, &render, 0, sizeof(floorY), emitter->link.owner, emitter->link.kind);
+#endif
             if (trail != NULL) {
                 params = trail->head.userData;
                 memcpy(&params->floorY, &floorY, sizeof(floorY));
