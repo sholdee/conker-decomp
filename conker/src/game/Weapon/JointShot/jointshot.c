@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/collision.h"
 #include "conker/cont.h"
@@ -259,7 +260,11 @@ void weapon_fireJointShotProjectile(Actor *obj, u8 side, u8 fxOwner, s32 fxList)
 
 /* Spawns a effect_spawnBoneBeamParticle effect at `pos` between this side's gJointShotMuzzles/gJointShotBeamEnds points, with random
  * size, count and angle. */
+#if VERSION >= VERSION_US
 void weapon_spawnJointBeam(Actor *obj, u8 side, Vec3f *pos, s16 node, u8 fxOwner, s32 fxList) {
+#else
+void weapon_spawnJointBeam(Actor *obj, u8 side, Vec3f *pos, ModelAttachment *attachment, u8 fxOwner, s32 fxList) {
+#endif
     ParticleSize values;
     f32 angle;
     u32 random1;
@@ -270,9 +275,15 @@ void weapon_spawnJointBeam(Actor *obj, u8 side, Vec3f *pos, s16 node, u8 fxOwner
     random0 = math_random();
     random1 = math_random();
     angle = math_randomFloat();
+#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(obj, (u32)gJointShotMatrixOffsets[side] >> 6, &gJointShotMuzzles[side], &gJointShotBeamEnds[side], &values,
                   (random0 % 4U) + 6, (random1 % 1U) + 255, (angle * 270.0f) + 359.0f, pos, 255, 0, node, fxOwner,
                   fxList);
+#else
+    effect_spawnBoneBeamParticle(obj, (u32)gJointShotMatrixOffsets[side] >> 6, &gJointShotMuzzles[side], &gJointShotBeamEnds[side],
+                  attachment, &values, (random0 % 4U) + 6, (random1 % 1U) + 255, (angle * 270.0f) + 359.0f, pos, 255, 0,
+                  fxOwner, fxList);
+#endif
 }
 
 /* Spawns model particle 15 on `owner` when it starts the hover (anim 0xE9, actor_updatePlayerControls); its update

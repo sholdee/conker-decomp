@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/collision.h"
 #include "conker/effect.h"
@@ -100,6 +101,11 @@ void weapon_spawnBoneBeam(Actor *actor, u8 bone, const Vec3f *start, const Vec3f
     motion.width = math_randomFloat() * 5.9f + 14.1f;
     random[0] = math_random();
     random[1] = math_random();
+#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(actor, bone, start, end, &motion, (random[0] & 3) + 6, 0xFF, math_randomFloat() * 270.0f + 359.0f,
                   position, 0xFF, 0, -1, fxOwner, fxList);
+#else
+    effect_spawnBoneBeamParticle(actor, bone, start, end, NULL, &motion, (random[0] & 3) + 6, 0xFF, math_randomFloat() * 270.0f + 359.0f,
+                  position, 0xFF, 0, fxOwner, fxList);
+#endif
 }

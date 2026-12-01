@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/attach.h"
 #include "conker/blood.h"
 #include "conker/collision.h"
@@ -88,7 +89,11 @@ void weapon_fireSegmentShot(Actor *obj, u8 fxOwner, s32 fxList) {
 }
 
 /* Spawns a effect_spawnBoneBeamParticle effect at `pos` on `obj` with randomized scale and parameters. */
+#if VERSION >= VERSION_US
 void weapon_spawnSegmentBeam(Actor *obj, Vec3f *pos, s16 node, u8 fxOwner, s32 fxList) {
+#else
+void weapon_spawnSegmentBeam(Actor *obj, Vec3f *pos, ModelAttachment *attachment, u8 fxOwner, s32 fxList) {
+#endif
     ParticleSize scale;
     f32 angle;
     s32 rand[2]; /* rand[1] is drawn but never used */
@@ -98,8 +103,13 @@ void weapon_spawnSegmentBeam(Actor *obj, Vec3f *pos, s16 node, u8 fxOwner, s32 f
     rand[0] = math_random();
     rand[1] = math_random();
     angle = math_randomFloat();
+#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(obj, 0, &gSegmentShotStart, &gSegmentShotBeamEnd, &scale, (rand[0] & 3) + 6, 0xFF,
                   angle * 270.0f + 359.0f, pos, 0xFF, 0, node, fxOwner, fxList);
+#else
+    effect_spawnBoneBeamParticle(obj, 0, &gSegmentShotStart, &gSegmentShotBeamEnd, attachment, &scale, (rand[0] & 3) + 6, 0xFF,
+                  angle * 270.0f + 359.0f, pos, 0xFF, 0, fxOwner, fxList);
+#endif
 }
 
 /* Spawns a light_createWithEffect effect at `pos`, converted to integer coordinates. */

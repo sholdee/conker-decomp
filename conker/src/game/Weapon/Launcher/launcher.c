@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/collision.h"
 #include "conker/cont.h"
 #include "conker/effect.h"
@@ -98,7 +99,11 @@ void weapon_spawnLauncherFlash(obj, muzzle, fxOwner, fxList)
     s32 random1;
     s32 random0;
 
+#if VERSION >= VERSION_US
     if (obj->ob_matrix_ptr != NULL && (obj->cullMask & 0xF) != 0xF) {
+#else
+    if (obj->ob_matrix_ptr != NULL) {
+#endif
         params.height = math_randomFloat() * 1.5f + 2.0f;
         params.width = math_randomFloat() * 10.10000038f + 2.059999943f;
 
@@ -110,8 +115,13 @@ void weapon_spawnLauncherFlash(obj, muzzle, fxOwner, fxList)
 
         random0 = math_random();
         random1 = math_random();
+#if VERSION >= VERSION_US
         effect_spawnBoneBeamParticle(obj, gLauncherBone, &gLauncherMuzzle, &gLauncherFlashEnd, &params, (random0 % 5U) + 6, (random1 % 101U) + 155,
                       math_randomFloat() * 199.0f + 501.0f, muzzle, cameraMask, 0, -1, fxOwner, fxList);
+#else
+        effect_spawnBoneBeamParticle(obj, gLauncherBone, &gLauncherMuzzle, &gLauncherFlashEnd, NULL, &params, (random0 % 5U) + 6,
+                      (random1 % 101U) + 155, math_randomFloat() * 199.0f + 501.0f, muzzle, cameraMask, 0, fxOwner, fxList);
+#endif
     }
 }
 

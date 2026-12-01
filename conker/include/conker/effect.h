@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 #include "conker/blood.h"
 #include "conker/particle.h"
 #include "conker/trail.h"
@@ -803,9 +804,16 @@ Gfx *effect_bindFlagLightTextures(Gfx *gdl);
 typedef struct BoneBeamParticle BoneBeamParticle;
 QuadSprite *effect_spawnSurfaceSprite(f32 size, u8 arg1, CollisionTri *surface, Vec3f *position, s16 duration, u8 arg5, u8 arg6,
                           s32 surfaceFlags, u8 arg8, s32 arg9);
+#if VERSION >= VERSION_US
 BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec3f *start, const Vec3f *end, ParticleSize *size,
                                 s16 lifetime, u8 alpha, f32 flashSize, Vec3f *flashPos, u8 viewMask, s32 extraSize, s16 node,
                                 u8 arg12, s32 arg13);
+#else
+/* debug: the beam follows an attachment point given by pointer (NULL: the bone itself), not a node id */
+BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec3f *start, const Vec3f *end,
+                                ModelAttachment *attachment, ParticleSize *size, s16 lifetime, u8 alpha, f32 flashSize,
+                                Vec3f *flashPos, u8 viewMask, s32 extraSize, u8 arg12, s32 arg13);
+#endif
 void effect_boneBeamMessage(BoneBeamParticle *particle, s32 arg1, u8 arg2);
 s32 effect_updateBoneBeamParticle(BoneBeamParticle *particle);
 Vtx *effect_buildBoneBeamQuad(BoneBeamParticle *particle, s16 viewport);

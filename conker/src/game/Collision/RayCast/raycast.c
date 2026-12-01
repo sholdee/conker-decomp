@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 #include "conker/actor.h"
 #include "conker/attach.h"
@@ -15,7 +16,11 @@
 
 /* Casts a ray from origin along dir against the world and every active object (except self and those in
    ignoreMask or rejected by filter), recording the nearest hit closer than maxDist in out. */
+#if VERSION >= VERSION_US
 void collision_castRay(Actor *self, f32 originX, f32 originY, f32 originZ, f32 dirX, f32 dirY, f32 dirZ, RayHit *out, f32 maxDist, s32 skipWorld, s32 skipObjs, s32 skipModels, s8 filter, void *filterArg, s32 ignoreMask) {
+#else
+void collision_castRay(Actor *self, f32 originX, f32 originY, f32 originZ, f32 dirX, f32 dirY, f32 dirZ, RayHit *out, f32 maxDist, s32 skipWorld, s32 skipObjs, s32 skipModels, s8 filter, void *filterArg) {
+#endif
     s32 surf;
     f32 hitX;
     f32 hitY;
@@ -88,9 +93,11 @@ void collision_castRay(Actor *self, f32 originX, f32 originY, f32 originZ, f32 d
     }
     if (skipObjs == 0) {
         for (i = 0; i < 25; i++) {
+#if VERSION >= VERSION_US
             if ((1 << i) & ignoreMask) {
                 continue;
             }
+#endif
             if (skip == i) {
                 continue;
             }

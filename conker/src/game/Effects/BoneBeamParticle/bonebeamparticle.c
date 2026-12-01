@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "effects.h"
 #include <math.h>
 #include "conker/attach.h"
@@ -90,9 +91,15 @@ QuadSprite *effect_spawnSurfaceSprite(f32 size, u8 arg1, CollisionTri *surface, 
 
 /* Spawns a beam particle from `start` to `end`, attached to bone `bone` of `target` (or to its model node `node`),
  * plus a flash at `flashPos`. */
+#if VERSION >= VERSION_US
 BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec3f *start, const Vec3f *end, ParticleSize *size, s16 lifetime,
                   u8 alpha, f32 flashSize, Vec3f *flashPos, u8 viewMask, s32 extraSize, s16 node, u8 arg12,
                   s32 arg13) {
+#else
+BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec3f *start, const Vec3f *end,
+                  ModelAttachment *attachment, ParticleSize *size, s16 lifetime, u8 alpha, f32 flashSize, Vec3f *flashPos,
+                  u8 viewMask, s32 extraSize, u8 arg12, s32 arg13) {
+#endif
     BoneBeamParticle *particle;
     ParticleDef def;
     BoneBeamData beam;

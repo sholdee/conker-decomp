@@ -286,7 +286,6 @@ game/Collision/QuadTree/quadtree:collision_allocMapTriTables
 game/Collision/QuadTree/quadtree:collision_buildVertexRuns
 game/Collision/QuadTree/quadtree:collision_loadMapSettings
 game/Collision/RayCast/raycast:collision_applyRayHit
-game/Collision/RayCast/raycast:collision_castRay
 game/Collision/Spawn/spawn:collision_applyModelDefaults
 game/Collision/Spawn/spawn:collision_initModelData
 game/Collision/Spawn/spawn:collision_spawnObject
@@ -847,14 +846,9 @@ game/Weapon/AttachedGun/attachedgun:weapon_findShotStart
 game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGun
 game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGunProjectile
 game/Weapon/AttachedGun/attachedgun:weapon_getAttachmentPos
-game/Weapon/Bullet/bullet:weapon_castPiercingRay
 game/Weapon/Bullet/bullet:weapon_fireBullet
 game/Weapon/Bullet/bullet:weapon_freeBullet
 game/Weapon/Bullet/bullet:weapon_runImpactAttack
-game/Weapon/Bullet/bullet:weapon_traceBullet
-game/Weapon/Bullet/bullet:weapon_updateBullet
-game/Weapon/BulletParticle/bulletparticle:weapon_spawnBulletSprite
-game/Weapon/ForwardShot/forwardshot:weapon_spawnBoneBeam
 game/Weapon/ForwardShot/forwardshot:weapon_spawnForwardProjectile
 game/Weapon/GunShot/gunshot:weapon_getShotFrame
 game/Weapon/GunShot/gunshot:weapon_spawnAttackAt
@@ -862,10 +856,8 @@ game/Weapon/GunShot/gunshot:weapon_spawnShotEffects
 game/Weapon/JointShot/jointshot:weapon_fireJointShot
 game/Weapon/JointShot/jointshot:weapon_fireJointShotProjectile
 game/Weapon/JointShot/jointshot:weapon_spawnHoverModel
-game/Weapon/JointShot/jointshot:weapon_spawnJointBeam
 game/Weapon/Launcher/launcher:weapon_fireLauncherProjectile
 game/Weapon/Launcher/launcher:weapon_runLauncherMuzzle
-game/Weapon/Launcher/launcher:weapon_spawnLauncherFlash
 game/Weapon/Projectile/projectile:particle_updateWobbleStream
 game/Weapon/Projectile/projectile:weapon_countdownProjectileRange
 game/Weapon/Projectile/projectile:weapon_setupProjectileRay
@@ -874,7 +866,6 @@ game/Weapon/Projectile/projectile:weapon_spawnProjectile
 game/Weapon/Projectile/projectile:weapon_traceProjectile
 game/Weapon/SegmentShot/segmentshot:weapon_fireSegmentShot
 game/Weapon/SegmentShot/segmentshot:weapon_spawnHitBurst
-game/Weapon/SegmentShot/segmentshot:weapon_spawnSegmentBeam
 game/Weapon/Tank/tank:weapon_releaseTankCamera
 game/Weapon/TwinMuzzle/twinmuzzle:weapon_fireTwinMuzzleShot
 game/Zone/ZoneState/zonestate:zone_applyWarps
