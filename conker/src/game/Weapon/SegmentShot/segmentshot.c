@@ -75,20 +75,20 @@ void weapon_fireSegmentShot(Actor *obj, u8 fxOwner, s32 fxList) {
 #endif
             }
         } else {
-#if VERSION >= VERSION_US
             start.x = obj->xpos;
+#if VERSION >= VERSION_US
             start.y = obj->ypos + 106.0f;
+#else
+            start.y = obj->ypos + 70.0f;
+#endif
             start.z = obj->zpos;
+#if VERSION >= VERSION_US
             end.x = start.x + (dir.x * -82.0f);
             end.y = start.y + (dir.y * -82.0f);
             end.z = start.z + (dir.z * -82.0f);
             start.x -= dir.x * -120.0f;
             start.y -= dir.y * -120.0f;
             start.z -= dir.z * -120.0f;
-#else
-            start.x = obj->xpos;
-            start.y = obj->ypos + 70.0f;
-            start.z = obj->zpos;
 #endif
         }
         randA = math_randomFloat();
@@ -187,7 +187,12 @@ void weapon_spawnHitBurst(Vec3f *from, Vec3f *to, Vec3f *direction, u8 doForward
     if (blood_buildImpactFrame(&start, &origin, (Vec3f *)dir, (Vec3f *)basisA, (Vec3f *)basisB, from, to, direction) != 0) {
         f2 = math_randomFloat();
         randA = math_random();
+#if VERSION >= VERSION_US
         particle_spawnKindPlainSprite(&start, f2 * 24.0f + 168.0f, randA % 101U + 155, (math_random() & 7) + 15, 1, fxOwner, fxList);
+#else
+        func_debug_1513F4FC(&start, gKindPlainTextures[1], f2 * 24.0f + 168.0f, randA % 101U + 155, (math_random() & 7) + 15,
+                            fxOwner, fxList);
+#endif
         if (doRing) {
             ringCount = math_random() % 3U + 5;
             while (ringCount != 0) {

@@ -251,7 +251,9 @@ void weapon_fireBullet(Actor *shooter, Actor *aimer, IgnoreList *ignore, u8 impa
     Vec3f dir;
     Vec3f aimPos;
     Vec3f aimDir;
+#if VERSION >= VERSION_US
     s32 mode;
+#endif
 
     passDist = 0.0f;
     if (gIsMultiplayer != 0) {
@@ -266,8 +268,12 @@ void weapon_fireBullet(Actor *shooter, Actor *aimer, IgnoreList *ignore, u8 impa
         Vec3f *src;
         Camera *camera;
 
-        src = &shooter->mv->aimEye;
         camera = shooter->CameraPtr;
+#if VERSION >= VERSION_US
+        src = &shooter->mv->aimEye;
+#else
+        src = func_debug_151D7C30(shooter);
+#endif
         if (camera != NULL) {
             if (shooter->attach_char != 0) {
                 pos.x = src->x;
@@ -276,7 +282,11 @@ void weapon_fireBullet(Actor *shooter, Actor *aimer, IgnoreList *ignore, u8 impa
             } else if (shooter->mv->SniperState != 0) {
                 f32 angle;
 
+#if VERSION >= VERSION_US
                 angle = math_getCameraYaw(camera->CNumber, camera) * 0.01745329238f;
+#else
+                angle = math_getCameraYaw(camera->CNumber) * 0.01745329238f;
+#endif
                 pos.x = cosf(angle) * 25.0f + src->x;
                 pos.y = src->y;
                 pos.z = src->z - sinf(angle) * 25.0f;
@@ -302,9 +312,13 @@ void weapon_fireBullet(Actor *shooter, Actor *aimer, IgnoreList *ignore, u8 impa
 
         who = (aimer != NULL) ? aimer : shooter;
 
-        useAim = TRUE;
+#if VERSION >= VERSION_US
         src = &who->mv->aimEye;
+#else
+        src = func_debug_151D7C30(who);
+#endif
         aimPos = *src;
+        useAim = TRUE;
         aimDir.x = who->mv->aimDir.x;
         aimDir.y = who->mv->aimDir.y;
         aimDir.z = who->mv->aimDir.z;
@@ -318,6 +332,7 @@ void weapon_fireBullet(Actor *shooter, Actor *aimer, IgnoreList *ignore, u8 impa
         dir.z *= 0.001000000047f;
     }
 
+#if VERSION >= VERSION_US
     if (level == LEVEL_WMP_TANK) {
         mode = 0;
     } else {
@@ -327,11 +342,17 @@ void weapon_fireBullet(Actor *shooter, Actor *aimer, IgnoreList *ignore, u8 impa
     if (weapon_traceBullet(&ray, &pos, useAim ? NULL : &dir, useAim ? &aimPos : NULL,
                       useAim ? &aimDir : NULL, shooter, ignore, &passPos, &passDist, &pass,
                       mode) != 0) {
+#else
+    if (weapon_traceBullet(&ray, &pos, useAim ? NULL : &dir, useAim ? &aimPos : NULL,
+                      useAim ? &aimDir : NULL, shooter, ignore, &passPos, &passDist, &pass) != 0) {
+#endif
         BulletState state;
         ParticleSpawn desc;
         void *obj;
 
+#if VERSION >= VERSION_US
         state.mode = mode;
+#endif
         state.trail = NULL;
         state.ray = ray;
         state.follow = NULL;
@@ -347,17 +368,29 @@ void weapon_fireBullet(Actor *shooter, Actor *aimer, IgnoreList *ignore, u8 impa
         desc.scale.z = 1.0f;
         desc.pos = pos;
         desc.gravity = 0.0f;
+#if VERSION >= VERSION_US
         desc.flags = 0x500920;
+#else
+        desc.flags = 0xB20;
+#endif
         desc.lifetime = 300;
         desc.model = 47;
         desc.variant = 1;
         state.owner = shooter;
         state.ignore = *ignore;
+#if VERSION >= VERSION_US
         state.passTimer = passDist * 0.004999999888f;
+#else
+        state.passTimer = passDist * 0.006657789927f;
+#endif
         state.passPos = passPos;
         state.flags = (s8)((passDist != 0) ? 1 : 0);
         state.pass = pass;
+#if VERSION >= VERSION_US
         state.speed = 200.0f;
+#else
+        state.speed = 150.2f;
+#endif
         desc.vel.x = state.ray.dir.x * state.speed;
         desc.vel.y = state.ray.dir.y * state.speed;
         desc.vel.z = state.ray.dir.z * state.speed;
@@ -366,7 +399,11 @@ void weapon_fireBullet(Actor *shooter, Actor *aimer, IgnoreList *ignore, u8 impa
         desc.rotVel.x = 0.0f;
         desc.rotVel.y = 0.0f;
         desc.rotVel.z = 0.0f;
+#if VERSION >= VERSION_US
         state.lifetime = state.ray.dist * 0.004999999888f;
+#else
+        state.lifetime = state.ray.dist * 0.006657789927f;
+#endif
         state.impactType = impactType;
         desc.zone = 0;
         desc.alpha = 255;
@@ -416,7 +453,11 @@ void weapon_fireBullet(Actor *shooter, Actor *aimer, IgnoreList *ignore, u8 impa
                 effect_destroyObject(&state.follow->head.header);
             }
         }
+#if VERSION >= VERSION_US
         if (shooter->ob_matrix_ptr != NULL && (shooter->cullMask & 0xF) != 0xF) {
+#else
+        if (shooter->ob_matrix_ptr != NULL) {
+#endif
             if (shooter->character_type != MODEL_TANK_LARGE && shooter->character_type != MODEL_TANK) {
                 const Vec3f a = { 3.0f, 125.0f, 35.0f };
                 const Vec3f b = { 6.0f, -50.0f, 35.0f };
@@ -434,9 +475,15 @@ void weapon_fireBullet(Actor *shooter, Actor *aimer, IgnoreList *ignore, u8 impa
                 out[0] = &outA;
                 out[1] = &outB;
                 math_transformOffsets(in, out, &shooter->ob_matrix_ptr[9], 2);
+#if VERSION >= VERSION_US
                 effect_spawnBoneBeamParticle(shooter, 9, &a, &c, &scale, math_random() % 3 + 8,
                               math_random() % 56 + 200, math_randomFloat() * 204.0f + 601.0f,
                               &outA, 0xFF, 0, -1, fxOwner, fxList);
+#else
+                effect_spawnBoneBeamParticle(shooter, 9, &a, &c, NULL, &scale, math_random() % 3 + 8,
+                              math_random() % 56 + 200, math_randomFloat() * 204.0f + 601.0f,
+                              &outA, 0xFF, 0, fxOwner, fxList);
+#endif
                 effect_spawnFlashParticle(math_random() % 3 + 8, math_random() % 56 + 200,
                               math_randomFloat() * 204.0f + 601.0f, &outB, 0xFF, fxOwner, fxList);
                 weapon_spawnShortLight(&outB, fxOwner, fxList);
@@ -620,7 +667,13 @@ void weapon_runImpactAttack(Vec3f *pos, Vec3f *dir, Actor *owner, u8 impactType,
 const u8 gBulletMuzzleBones[3] = { 9, 4, 4 };
 /* Muzzle offset in bone space. */
 const Vec3f gBulletMuzzleOffsets[3] = {
-    { 5.0f, 29.0f, 37.0f },
+    { 5.0f,
+#if VERSION >= VERSION_US
+      29.0f,
+#else
+      -48.0f,
+#endif
+      37.0f },
     { 0.0f, 0.0f, 70.0f },
     { 0.0f, 0.0f, 70.0f },
 };

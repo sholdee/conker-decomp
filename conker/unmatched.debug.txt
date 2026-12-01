@@ -101,7 +101,6 @@ debugger/Debugger/DebuggerCont/debuggercont:func_debug_16007E04
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16008210
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_160086C4
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_1600898C
-game/Actor/ActorActions/actoractions:actor_equipContext3BWeapon
 game/Actor/ActorActions/actoractions:actor_equipContext9Weapon
 game/Actor/ActorActions/actoractions:actor_runInstContextAndBMove
 game/Actor/ActorActions/actoractions:actor_throwGrenade
@@ -145,11 +144,9 @@ game/Actor/Movement/movement:actor_updateWalkAnim
 game/Actor/Movement/movement:actor_updateWeaponProp
 game/Actor/Movement/movement:func_15052260
 game/Actor/MovementHit/movementhit:actor_hitSpawnRibbon
-game/Actor/MovementHit/movementhit:func_1506AB7C
 game/Actor/MovementHit/movementhit:func_debug_1506A798
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Actor/ObjectUpdate/objectupdate:actor_computeBones
-game/Actor/ObjectUpdate/objectupdate:actor_emitModel
 game/Actor/ObjectUpdate/objectupdate:actor_selectLod
 game/Actor/ObjectUpdate/objectupdate:actor_updateCulling
 game/Actor/ObjectUpdate/objectupdate:actor_updateObjects
@@ -230,9 +227,7 @@ game/Camera/camera_camera:camera_updateStatus
 game/Camera/camera_camera:func_debug_1512DC14
 game/Collision/ActorWalls/actorwalls:collision_resolveActorWalls
 game/Collision/ActorWalls/actorwalls:collision_setProbeHeights
-game/Collision/Floor/floor:collision_findFloor
 game/Collision/Floor/floor:collision_findFloorCore
-game/Collision/Floor/floor:collision_findFloorInRange
 game/Collision/Floor/floor:collision_updateCameraZone
 game/Collision/MapBackground/mapbackground:collision_initMapBackground
 game/Collision/Probe/probe:collision_probeCeilingInSurfA
@@ -693,12 +688,7 @@ game/Weapon/AttachedGun/attachedgun:weapon_findShotStart
 game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGun
 game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGunProjectile
 game/Weapon/AttachedGun/attachedgun:weapon_getAttachmentPos
-game/Weapon/Bullet/bullet:weapon_fireBullet
-game/Weapon/Bullet/bullet:weapon_freeBullet
-game/Weapon/Projectile/projectile:weapon_setupProjectileRay
 game/Weapon/Projectile/projectile:weapon_spawnHitEffects
-game/Weapon/Projectile/projectile:weapon_spawnProjectile
-game/Weapon/SegmentShot/segmentshot:weapon_spawnHitBurst
 game/Weapon/Tank/tank:weapon_releaseTankCamera
 game/Zone/ZoneState/zonestate:zone_applyWarps
 game/Zone/ZoneState/zonestate:zone_updateActor
@@ -1015,7 +1005,6 @@ game/View/Projection/projection:.data
 game/View/ViewLayout/viewlayout:.data
 game/View/Views/views:.data
 game/Weapon/AttachedGun/attachedgun:.data
-game/Weapon/Bullet/bullet:.data
 game/Weapon/BulletParticle/bulletparticle:.data
 game/Weapon/ForwardShot/forwardshot:.data
 game/Weapon/GunShot/gunshot:.data
