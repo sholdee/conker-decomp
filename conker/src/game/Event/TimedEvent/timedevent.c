@@ -2464,11 +2464,9 @@ void event_fireTankGun(s32 cmd) {
     if (gCurrentActor->ob_matrix_ptr == NULL) {
         return;
     }
-#if VERSION >= VERSION_US
     if ((gCurrentActor->cullMask & 0xF) == 0xF) {
         return;
     }
-#endif
     localPos = gTankMuzzleStart;
     endPos = gTankMuzzleEnd;
     randoms.width = (math_randomFloat() * 30.0f) + 40.0f;
@@ -2476,17 +2474,10 @@ void event_fireTankGun(s32 cmd) {
     srcs[0] = &localPos;
     dsts[0] = &worldPos;
     math_transformOffsets(srcs, dsts, &gCurrentActor->ob_matrix_ptr[4], 1);
-#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(gCurrentActor, 4, &localPos, &endPos, &randoms,
                   (math_random() % 5U) + 5, (math_random() % 56U) + 200,
                   (math_randomFloat() * 510.0f) + 1296.0f,
                   &worldPos, 0xFF, 0, -1, 0xFF, 1);
-#else
-    effect_spawnBoneBeamParticle(gCurrentActor, 4, &localPos, &endPos, NULL, &randoms,
-                  (math_random() % 5U) + 5, (math_random() % 56U) + 200,
-                  (math_randomFloat() * 510.0f) + 1296.0f,
-                  &worldPos, 0xFF, 0, 0xFF, 1);
-#endif
     weapon_spawnShortLight(&worldPos, 0xFF, 1);
 }
 

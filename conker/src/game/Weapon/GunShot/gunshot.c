@@ -1,5 +1,4 @@
 #include <ultra64.h>
-#include "version.h"
 #include "conker/actor.h"
 #include "conker/collision.h"
 #include "conker/cont.h"
@@ -39,27 +38,16 @@ void weapon_spawnShotEffects(Actor *obj, u8 spawnAttacks, u8 castRay, u8 fxOwner
 
     weapon_getShotFrame(obj, &position, &direction, &axis0, &axis1);
     particle_countShot(obj);
-#if VERSION >= VERSION_US
     if ((obj->ob_matrix_ptr != NULL) && ((obj->cullMask & 0xF) != 0xF)) {
-#else
-    if (obj->ob_matrix_ptr != NULL) {
-#endif
         particle_spawnShortLightFlash(&position, fxOwner, fxList);
         motion.height = ((math_randomFloat() * 3400.0f) + 4800.0f) * 0.001000000047f;
         motion.width = ((math_randomFloat() * 220.0f) + 320.0f) * 0.1000000015f;
         random0 = math_random();
         random1 = math_random();
-#if VERSION >= VERSION_US
         effect_spawnBoneBeamParticle(obj, gGunMuzzleBone, &gGunMuzzleStart, &gGunMuzzleEnd, &motion,
                       (random0 % 3U) + 4, (random1 & 0x7F) + 0x80,
                       (math_randomFloat() * 450.0f) + 780.0f, &position, 0xFF,
                       0, -1, fxOwner, fxList);
-#else
-        effect_spawnBoneBeamParticle(obj, gGunMuzzleBone, &gGunMuzzleStart, &gGunMuzzleEnd, NULL, &motion,
-                      (random0 % 3U) + 4, (random1 & 0x7F) + 0x80,
-                      (math_randomFloat() * 450.0f) + 780.0f, &position, 0xFF,
-                      0, fxOwner, fxList);
-#endif
         weapon_spawnFannedParticles(&position, &direction, fxOwner, fxList);
     }
     if (spawnAttacks) {
@@ -86,11 +74,7 @@ void weapon_spawnShotEffects(Actor *obj, u8 spawnAttacks, u8 castRay, u8 fxOwner
         }
         collision_castRay(obj, position.x, position.y, position.z,
                       direction.x * 0.001000000047f, direction.y * 0.001000000047f,
-#if VERSION >= VERSION_US
                       direction.z * 0.001000000047f, buffer, 2000.0f, 0, 0, 0, -1, 0, 0);
-#else
-                      direction.z * 0.001000000047f, buffer, 2000.0f, 0, 0, 0, -1, 0);
-#endif
         collision_applyRayHit(obj, buffer, 0x10);
     }
     weapon_rumbleGun(obj);
