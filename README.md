@@ -8,8 +8,8 @@
 
 A decompilation of the CPU code of *Conker's Bad Fur Day* (Nintendo 64). The build reproduces the US and
 EU ROMs byte for byte from one shared source tree, and it is fully linked: code and data can move. The
-October 2000 debug prototype and the ECTS demo also build byte-identical; their decompilation is in
-progress. The assets are copied from your ROM, not decompiled; [Conker Explorer](https://sholdee.github.io/conker-decomp/)
+October 2000 debug prototype and the ECTS demo also build byte-identical; the debug decompilation is in
+progress, and ECTS is not split yet. The assets are copied from your ROM, not decompiled; [Conker Explorer](https://sholdee.github.io/conker-decomp/)
 views them and exports them as PNG, glTF, WAV, MIDI, SF2 and JSON.
 
 You need your own copy of the game to build it. This repository contains no ROM, no game assets and no
@@ -31,9 +31,9 @@ drop in your own ROM (US, EU, or the debug and ECTS prototypes), and it never le
   <img alt="Progress by version: code matched, data in source, and whether the build is linked (figures in progress.json)" src="../../raw/progress/versions-light.svg">
 </picture>
 
-Matched: C that compiles to the original bytes, or hand-written assembly with a recorded proof ([ACCOUNTING.md](ACCOUNTING.md)).
-Blue marks a version that is still being decompiled. The shift test is run by hand
-(`tools/shifttest/shift_test.sh`), not in CI.
+Matched: C that compiles to the original bytes, or hand-written assembly with a recorded proof or compiler-search evidence ([ACCOUNTING.md](ACCOUNTING.md)).
+Violet marks a version that is still being decompiled (debug); ECTS shows "not split yet". The shift test
+is run by hand (`tools/shifttest/shift_test.sh`), not in CI.
 
 **Names:**
 ![functions named](../../raw/progress/badge-named.svg)

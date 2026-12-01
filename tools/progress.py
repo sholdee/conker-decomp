@@ -497,17 +497,17 @@ VERSION_ROWS = (("us", "US"), ("eu", "EU"), ("debug", "Debug (Oct 2000)"), ("ect
 SHIFT_TEST_PASSES = ("us", "eu")
 # Colour rule. A version that is still being decompiled (its code or data is still partly its ROM's asm, as
 # conker/unmatched.<v>.txt lists it: the debug prototype now, ECTS once it has a split) is in progress: its
-# code-matched badge and its bars in the table are blue whatever the percentage, because a low figure there
+# code-matched badge and its bars in the table are violet whatever the percentage, because a low figure there
 # is expected, not a failure. The other versions (US, EU) use pct_colour for the badge and green bars.
-IN_PROGRESS = "#0969da"
+IN_PROGRESS = "#8250df"   # violet: not the treemap's C green or hand-written-asm blue
 # Ink, muted ink, rules, bar track, bar fill and in-progress bar fill, for GitHub's light (#ffffff) and dark
-# (#0d1117) themes. The dark fills are the treemap's C green and a blue; the light ones are darker steps of
+# (#0d1117) themes. The dark fills are the treemap's C green and a violet; the light ones are darker steps of
 # them, for contrast on white.
 THEMES = {
     "light": {"ink": "#1f2328", "muted": "#59636e", "rule": "#d1d9e0", "track": "#e6eaef", "bar": "#1f883d",
               "busy": IN_PROGRESS},
     "dark": {"ink": "#e6edf3", "muted": "#9198a1", "rule": "#30363d", "track": "#262c36", "bar": COLOURS["c"],
-             "busy": "#4493f8"},
+             "busy": "#a371f7"},
 }
 
 
@@ -543,7 +543,7 @@ def version_rows(fig):
             busy = bool(v["asm_bytes"] or v["data_unmatched_bytes"] or v["functions_listed"]
                         or v["objects_rom_data"])
         else:
-            rows.append((ver, label, None, None, (False, "Relink only"), True))
+            rows.append((ver, label, None, None, (False, "Extracted and relinked only"), True))
             continue
         data = (v["data_in_source_bytes"], v["data_in_source_bytes"] + v["data_asm_bytes"])
         for name, (n, d), key, places in (("code", code, f"{code_key}_pct", 2),
@@ -551,7 +551,7 @@ def version_rows(fig):
             if round(100 * n / d, places) != v[key]:
                 raise SystemExit(f"progress.py: {ver} {name}: {n}/{d} does not give {key} = {v[key]}")
         if not fig["linked"] or busy:
-            linked = (False, "Not yet")
+            linked = (False, "Shift test not run yet")
         elif ver in SHIFT_TEST_PASSES:
             linked = (True, "Linked, shift test passes")
         else:
