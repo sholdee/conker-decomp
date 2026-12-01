@@ -91,7 +91,11 @@ void camera_update(Camera *camera) {
     }
     target = &camera->target;
     eye = &camera->eye;
+#if VERSION >= VERSION_US
     if ((camera->mv != NULL) && (camera->DoingAim != 3) && ((camera->Mode != 0x100) || (camera->DoingAim != 0))) {
+#else
+    if (camera->mv != NULL) {
+#endif
         camera->CharContext = camera->mv->rt_context_b;
     }
     if (gCameraSnapTimers[camera->CNumber] != 4) {
@@ -339,7 +343,11 @@ void camera_updateStatus(Camera *camera) {
             camera->SpecialFlags &= ~0x80;
         }
     }
+#if VERSION >= VERSION_US
     if ((camera->eye.y <= camera->waterY) && (camera->Mode != 0x100)) {
+#else
+    if (camera->eye.y <= camera->waterY) {
+#endif
         camera->SpecialFlags |= 1;
     } else {
         camera->SpecialFlags &= ~1;
@@ -766,8 +774,10 @@ void camera_loadDistancePreset(Camera *camera) {
         camera->height = 40.0f;
         camera->idealHeight = 40.0f;
         camera->IdealTripodMagnitude = 150.0f;
+#if VERSION >= VERSION_US
     } else if (mode80) {
         camera->height = camera->eye.y - camera->baseY;
+#endif
     } else if (mode80 && (camera->CharPtr->unk102 == 0) && (level != LEVEL_W1_DOG_FISH_NURSERY_PART1)) {
         camera->height = 40.0f;
         camera->idealHeight = 40.0f;
@@ -1130,7 +1140,9 @@ void camera_updateDeepWater(Camera *camera) {
                     if (camera_pushMode(camera, 0x80, 1, 1, CAMERA_MODE_SFLY) != 0) {
                         if (camera->cmdRunning == 0) {
                             camera_loadDistancePreset(camera);
+#if VERSION >= VERSION_US
                             camera->SpecialFlags |= 0x1000;
+#endif
                         }
                     }
                     return;
@@ -1138,12 +1150,17 @@ void camera_updateDeepWater(Camera *camera) {
             }
             if (camera->Mode & 0x80) {
                 camera_popMode(camera, CAMERA_MODE_SFLY);
+#if VERSION == VERSION_DEBUG
+                camera_loadDistancePreset(camera);
+#endif
                 camera->YOffsetTget = 0.0f;
             }
+#if VERSION >= VERSION_US
             if (camera->SpecialFlags & 0x1000) {
                 camera->SpecialFlags &= ~0x1000;
                 camera->height = camera->eyeHeight = camera->eye.y - camera->baseY;
             }
+#endif
         }
     }
 }
@@ -1197,9 +1214,14 @@ void camera_forceZoneRTrigger(Camera *camera) {
 
     zone = camera->CharContext;
     level42 = (gContextTextId == 0x42) && (zone == 0x1A);
+#if VERSION >= VERSION_US
     active = (zone == 3) || (zone == 0x1A) || level42;
     camera->DelayOneFrame--;
     if (active) {
+#else
+    camera->DelayOneFrame--;
+    if ((zone == 3) || (zone == 0x1A) || level42) {
+#endif
         if (camera->DelayOneFrame == 0) {
             if (level42) {
                 script_command(3, 0x9000, CAMERA_CMD_SET_AIM_OVERRIDE, (s32)camera->CharPtr->theta, 0, 250);
@@ -1208,11 +1230,19 @@ void camera_forceZoneRTrigger(Camera *camera) {
             }
             camera->SpecialFlags |= 2;
             camera->PadPtr->button |= R_TRIG;
+#if VERSION >= VERSION_US
             camera->CameraButtons |= R_TRIG;
+#else
+            camera->CameraButtons = R_TRIG;
+#endif
             camera->DelayOneFrame = 1;
         }
     } else {
+#if VERSION >= VERSION_US
         if ((camera->SpecialFlags & 2) && !active) {
+#else
+        if ((camera->SpecialFlags & 2) && (zone == 0)) {
+#endif
             script_command(1, 0x9000, CAMERA_CMD_SET_Y_OFFSET, 0);
             script_command(1, 0x9000, CAMERA_CMD_SET_XZ_OFFSET, 0);
             camera->SpecialFlags &= ~2;
@@ -1657,7 +1687,9 @@ s32 camera_onZoomSound(SoundRecord *sound, s32 *active, u32 *volume, s32 *pan, s
             }
             sound->sound_id = 0;
             *soundId = gAimZoomSounds[index][1];
+#if VERSION >= VERSION_US
             sound_play(gAimZoomSounds[index][1], 20000, 0x40, 0, 0);
+#endif
             sound->flags &= ~0x80;
         } else if (sound->flags & 0x80) {
             sight_flashSprites(camera);
@@ -1667,7 +1699,13 @@ s32 camera_onZoomSound(SoundRecord *sound, s32 *active, u32 *volume, s32 *pan, s
         return 1;
     }
 
+#if VERSION >= VERSION_US
     sound->flags &= ~0x80;
+#else
+    if ((sound->sound_id == 0) && (*soundId == 0)) {
+        sound->flags &= ~0x80;
+    }
+#endif
     return 0;
 }
 /* Sound callback while aiming (look): plays sound 0x61C while the aim angles keep changing, 0x61D
@@ -2057,10 +2095,17 @@ s32 camera_runSpecialModes(Camera *camera) {
     return 0;
 }
 
-#if VERSION >= VERSION_US
+/* Empty in US. Debug pops the ladder mode of a camera whose mode is 0x1000000 and reloads its distance preset. */
 void camera_emptyUpdateHook(Camera *camera) {
-}
+#if VERSION == VERSION_DEBUG
+    if ((camera->mv != NULL) && (camera->Mode == 0x1000000)) {
+        camera_popMode(camera, CAMERA_MODE_ON_LADDER);
+        camera_loadDistancePreset(camera);
+        camera->XZOffsetTget = 0.0f;
+        camera->YOffsetTget = 0.0f;
+    }
 #endif
+}
 
 /* Resets the camera to its defaults and attaches it to player playerIndex. */
 void camera_reset(Camera *camera) {
