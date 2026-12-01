@@ -776,13 +776,17 @@ size of 10 to 25 units and the splashes a half width of 3 to 7. Ablations in dyn
 - every world object that draws there (objects 0, 1, 2, 5, 8, 10, 12) marked removed (`state |= 8`): the grate
   bars go, the shapes stay;
 - the level mesh not drawn (`gCutsceneHideWorld`): the sky takes the rest of the screen, the shapes stay;
+- the real-time shadow not drawn (`shadow_drawRealTime` given view 1, so it returns before it draws; it ran for
+  view 0 before);
+- the blob shadows (type 0x4B, `actor_updateBlobShadows`, `gfx_updateObjectShadows`) destroyed, and with the
+  other effect lists emptied as above;
 - no reflection (the cow has no water plane: `waterHeight` -10000) and no afterimage (`gBoneTrailLists` empty).
+  The frame echo is off (`gFrameEchoPass` and `gScreenCopyAlpha` are 0, so `screen_drawFrameEcho` does not run).
 
-`actor_emitModel` runs for the cow only. So nothing that the game draws there makes the shapes. dyntrace runs the
-game in mupen64plus with the Rice video plugin, a high-level emulation of the graphics microcode. The shapes are
-most likely an error of that plugin with Rare's microcode, not something the game draws: the viewer draws nothing
-in their place. A frame of the low-level emulator of `tools/fidelity` would settle it. A first try did not start
-the cutscene in that harness.
+`actor_emitModel` runs for the cow only. None of the ablated draws makes the shapes. dyntrace runs the game in
+mupen64plus with the Rice video plugin, a high-level emulation of the graphics microcode. The shapes are most
+likely an error of that plugin with Rare's microcode: the viewer draws nothing in their place. A frame of the
+low-level emulator of `tools/fidelity` can settle it. A first try did not start the cutscene in that harness.
 
 ## Not ported
 
