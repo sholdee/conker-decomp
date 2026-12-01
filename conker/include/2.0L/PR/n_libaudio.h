@@ -402,6 +402,10 @@ void    n_alCSPSetChlPriority(N_ALCSPlayer *seqp, u8 chan, u8 priority);
 void    n_alCSPSetChlProgram(N_ALCSPlayer *seqp, u8 chan, u8 prog);
 void    n_alCSPSetSeq(N_ALCSPlayer *seqp, ALCSeq *seq);
 void    n_alCSPSetTempo(N_ALCSPlayer *seqp, s32 tempo);
+#if VERSION == VERSION_DEBUG
+/* Only the debug build has it (debug_151FB1D0): the code of the SDK's n_alCSPSetTempo. */
+void    func_debug_151FB1D0(N_ALCSPlayer *seqp, s32 tempo);
+#endif
 void    n_alCSPSetVol(N_ALCSPlayer *seqp, s16 vol);
 void    n_alCSPStop(N_ALCSPlayer *seqp);
 
