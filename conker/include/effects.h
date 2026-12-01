@@ -32,10 +32,11 @@ typedef union ActorMsg {
 } ActorMsg;
 
 /* The id of an object message: the eventType of effect_sendEventToTimedEffects, effect_broadcastEvent and the
- * other senders, which each object's message handler compares. The values follow from the order: US added
- * MSG_0E and moved MSG_50 after MSG_4F, so the ids from MSG_0F to MSG_4D and from MSG_51 on are one higher
- * in US than in debug. A name is MSG_<US id> until the id has a descriptive name (tools/RENAMING.md,
- * "Message ids"). */
+ * other senders, which each object's message handler compares. The values follow from the order. What the
+ * debug ROM's code shows: 0x00..0x0D are equal; debug has no MSG_0E; US 0x0F..0x4D are debug 0x0E..0x4C;
+ * US 0x50 is debug 0x4D (both builds' drip handlers test it together with MSG_0C); US 0x4E and 0x4F are equal
+ * (debug cutscene_handleEvent1 broadcasts them, effect_lineEmitterMessage compares them); US 0x51 on are
+ * debug 0x50 on. A name is MSG_<US id> until the id has a descriptive name (tools/RENAMING.md, "Message ids"). */
 enum MessageId {
     MSG_00, /* the actor went away (ActorRef) */
     MSG_01,
@@ -52,7 +53,7 @@ enum MessageId {
     MSG_0C,
     MSG_0D,
 #if VERSION >= VERSION_US
-    MSG_0E, /* not in debug (particle_newDripEmitter sends it to the drip emitters of the actor) */
+    MSG_0E, /* not in debug: US particle_newDripEmitter sends it to the drip emitters of the actor */
 #endif
     MSG_0F,
     MSG_10,
@@ -118,7 +119,7 @@ enum MessageId {
     MSG_4C,
     MSG_4D,
 #if VERSION < VERSION_US
-    MSG_50, /* debug has it before MSG_4E (both builds send it to the drip emitters with MSG_0C) */
+    MSG_50, /* debug 0x4D */
 #endif
     MSG_4E,
     MSG_4F,
