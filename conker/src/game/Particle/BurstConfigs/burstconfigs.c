@@ -940,7 +940,11 @@ void particle_spawnTrailBurst(config, owner, list)
         spawn.color2.blue = (math_random() % (config->color2Range.blue + 1)) + config->color2Base.blue;
         spawn.color2.alpha = (math_random() % (config->color2Range.alpha + 1)) + config->color2Base.alpha;
         spawn.colorLevel = (math_random() % (config->colorLevelRange + 1)) + config->colorLevelBase;
+#if VERSION >= VERSION_US
         trail_spawnFallingTrail(&param, 0, &spawn, 0, owner, list);
+#else
+        trail_spawnFallingTrail(&param, &spawn, 0, 0, owner, list);
+#endif
         count--;
     }
 }

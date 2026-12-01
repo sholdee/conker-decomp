@@ -7,6 +7,7 @@
 #include "conker/light.h"
 #include "conker/particle.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* Random burst points around each pipe: level_initPipeBurstPoints (game/Level/PipeBurstSetup/pipeburstsetup) fills them, particle_updateRandomBurstEffect uses them. */
 BurstPoint gPipeBurstPoints[3][10];
@@ -27,17 +28,21 @@ StreakParticle *particle_newOwnedStreakParticle(StreakParticleDesc *desc, u8 kin
 
     switch (kind) {
         case 0:
-            id = 0x2C;
+            id = OBJ_TYPE_2C;
             break;
         case 1:
-            id = 0x53;
+            id = OBJ_TYPE_53;
             break;
         default:
-            id = 0x2C;
+            id = OBJ_TYPE_2C;
             break;
     }
 
+#if VERSION >= VERSION_US
     newParticle = effect_newObject(id, list, extraSize + sizeof(StreakParticle), 1, owner, 1);
+#else
+    newParticle = effect_newObject(id, list, extraSize + sizeof(StreakParticle), 1, owner);
+#endif
     if (newParticle == NULL) {
         return NULL;
     }

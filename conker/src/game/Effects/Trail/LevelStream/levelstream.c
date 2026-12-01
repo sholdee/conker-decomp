@@ -1261,6 +1261,7 @@ void trail_spawnStripEffect(Actor *obj, u8 variant, u8 owner, s32 list) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Ends the strip effect once its owner's unk84 has changed. */
 void trail_updateStripEffect(StripEffect *effect) {
     Actor *owner = effect->data.owner;
@@ -1269,6 +1270,7 @@ void trail_updateStripEffect(StripEffect *effect) {
         effect->base.header.state = -1;
     }
 }
+#endif
 
 /* Per strip variant: the start point (in joint 2's space) and the joint of the end point gStripEndPoint. */
 // matching: defined after trail_drawStripEffect (see gStreamTextures)

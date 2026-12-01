@@ -9,9 +9,14 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/trail.h"
+#include "version.h"
 
 /* Spawns a trail with extraSize + 0x40 bytes of data and copies *data into it. */
+#if VERSION >= VERSION_US
 FallingTrail *trail_spawnFallingTrail(EffectTemplate *header, s32 extraSize, TrailBurstParams *data, CollisionHit *hit, u8 owner, s32 list) {
+#else
+FallingTrail *trail_spawnFallingTrail(EffectTemplate *header, TrailBurstParams *data, CollisionHit *hit, s32 extraSize, u8 owner, s32 list) {
+#endif
     FallingTrail *trail;
 
     header->kind = 10;

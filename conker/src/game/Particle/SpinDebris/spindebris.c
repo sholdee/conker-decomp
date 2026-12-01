@@ -10,6 +10,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/view.h"
+#include "version.h"
 
 s16 gDebrisPrimAlpha; /* primitive alpha last set in the display list; -1 = unknown */
 
@@ -67,7 +68,11 @@ void particle_spawnSpinDebris(u8 texture, s16 x, s16 y, s16 z, s8 velY, u16 time
     SpinDebrisParticle *particle;
     s32 rnd;
 
+#if VERSION >= VERSION_US
     particle = effect_newObject(type, 0, sizeof(SpinDebrisParticle), 1, 0xFF, 1);
+#else
+    particle = effect_newObject(type, 0, sizeof(SpinDebrisParticle), 1, 0xFF);
+#endif
     if (particle != NULL) {
         particle->x = x;
         particle->y = y;
@@ -194,7 +199,11 @@ void particle_spawnGroundChunk(f32 size, u8 texture, s16 x, s16 y, s16 z) {
 
     range = size;
     if (range != 0) {
-        particle = effect_newObject(9, 0, sizeof(SpinDebrisParticle), 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+        particle = effect_newObject(OBJ_TYPE_09, 0, sizeof(SpinDebrisParticle), 1, 0xFF, 1);
+#else
+        particle = effect_newObject(OBJ_TYPE_09, 0, sizeof(SpinDebrisParticle), 1, 0xFF);
+#endif
         if (particle != NULL) {
             collision_findFloor(0, 0, &groundY, 0, 0, 0, x, y, z, y, 0, 0);
             particle->y = particle->groundY = groundY + 3.0f;

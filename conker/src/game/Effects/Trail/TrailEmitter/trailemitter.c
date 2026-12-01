@@ -5,6 +5,7 @@
 #include "conker/game.h"
 #include "conker/particle.h"
 #include "conker/trail.h"
+#include "version.h"
 
 /* While a list is walked, the next node is saved in gObjectWalkNext[depth] (depth gObjectWalkDepth). */
 
@@ -90,7 +91,11 @@ void trail_destroyAllEmitters(Actor *actor) {
 TrailEmitter *trail_spawnEmitter(TrailEmitterParams *params, u8 owner, s32 list) {
     TrailEmitter *emitter;
 
+#if VERSION >= VERSION_US
     emitter = effect_newObject(OBJ_TYPE_TRAIL_EMITTER, list, sizeof(TrailEmitter), 1, owner, 1);
+#else
+    emitter = effect_newObject(OBJ_TYPE_TRAIL_EMITTER, list, sizeof(TrailEmitter), 1, owner);
+#endif
     if (emitter == NULL) {
         return NULL;
     }

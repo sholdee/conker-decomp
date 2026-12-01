@@ -7,6 +7,7 @@
 #include "conker/particle.h"
 #include "conker/shadow.h"
 #include "conker/sprite.h"
+#include "version.h"
 
 /* Render setup and teardown of the sprite particles (object types 15 and 67 of gObjectTypes). */
 Gfx gFloorSpriteSetupDl[] = {
@@ -25,7 +26,11 @@ Gfx gFloorSpriteEndDl[] = {
 /* Allocates a particle and initialises its animation state. */
 FloorSprite *particle_newFloorSprite(s16 lifetime, u16 color, u8 animIndex, s32 flags, s32 animSpeed, s32 arg5, u8 owner,
                               s32 list) {
-    FloorSprite *particle = effect_newObject(arg5 == 0 ? 0xF : 0x43, list, sizeof(FloorSprite), 1, owner, 1);
+#if VERSION >= VERSION_US
+    FloorSprite *particle = effect_newObject(arg5 == 0 ? OBJ_TYPE_0F : OBJ_TYPE_43, list, sizeof(FloorSprite), 1, owner, 1);
+#else
+    FloorSprite *particle = effect_newObject(arg5 == 0 ? OBJ_TYPE_0F : OBJ_TYPE_43, list, sizeof(FloorSprite), 1, owner);
+#endif
 
     if (particle == NULL) {
         return NULL;

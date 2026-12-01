@@ -234,7 +234,11 @@ typedef struct {
 /* A particle spawned by particle_spawnAxisQuadParticle: the 0x110-byte particle, its 0x18-byte quad axes, then the
  * caller's motion block. */
 typedef struct {
+#if VERSION >= VERSION_US
     /* 0x000 */ u8 pad0[0x128];
+#else
+    /* 0x000 */ u8 pad0[0x118]; /* debug: the head's ModelLink is smaller */
+#endif
     /* 0x128 */ f32 motion[2];
 } AxisParticle;
 
@@ -269,7 +273,11 @@ s32 particle_fallAndGrow(FallGrowParticle *particle);
 s32 particle_fadeFallGrowParticle(FallGrowParticle *particle);
 s32 particle_fadeQuadSpriteByLife(QuadSprite *sprite);
 s32 particle_updateKickable(ModelParticle *particle);
+#if VERSION >= VERSION_US
 s32 particle_buildLookAtMatrix(Mtx *mtx, ModelParticle *particle);
+#else
+s32 particle_buildLookAtMatrix(Mtx *mtx, ModelParticle *particle, s32 arg2);
+#endif
 void particle_spawnFlatMark(Obj150B9D8C *obj);
 extern Actor *gKickableLookAtActor;
 extern Vec3f gKickableLookAtPos;
@@ -491,7 +499,11 @@ typedef struct {
     /* 0x034 */ u8 pad34[0x58 - 0x34];
     /* 0x058 */ s32 flags;
     /* 0x05C */ u8 alpha;
+#if VERSION >= VERSION_US
     /* 0x05D */ u8 pad5D[0x128 - 0x5D];
+#else
+    /* 0x05D */ u8 pad5D[0x118 - 0x5D]; /* debug: the head's ModelLink is smaller */
+#endif
     /* 0x128 */ GrowParticleExtra extra;
 } GrowParticle;
 
@@ -1244,7 +1256,11 @@ void particle_buildModelParticleMatrix(ModelParticle *particle);
 Gfx *particle_drawModelParticle(Gfx *gfx, ModelParticle *obj, s16 view);
 s32 particle_movePhysics(ModelParticle *particle);
 s32 particle_updateSquash(ModelParticle *particle);
+#if VERSION >= VERSION_US
 s32 particle_buildScaledMatrix(Mtx *mtx, ModelParticle *particle);
+#else
+s32 particle_buildScaledMatrix(Mtx *mtx, ModelParticle *particle, s32 arg2);
+#endif
 void particle_onModelParticleEvent(ModelParticle *particle, void *data, u8 event);
 s32 particle_loadModel(s32 model, ParticleNode *node, ModelParticle *particle);
 s32 particle_buildUniformMatrix(Mtx *mtx, ModelParticle *particle);
@@ -2841,7 +2857,12 @@ typedef struct {
 typedef struct {
     /* 0x00 */ Actor *obj;
     /* 0x04 */ u8 uniqueId;
+#if VERSION >= VERSION_US
     /* 0x06 */ s16 posFuncArg;
+#else
+    /* 0x08 */ s32 posFuncArg; /* debug: a word, attach_find(obj, 0x82, 0) for posFunc 6 */
+#endif
+    /* US offsets from here on; debug's are 4 higher (posFunc at 0x0C) */
     /* 0x08 */ u8 posFunc;
     /* 0x0C */ f32 spawnTimer;
     /* 0x10 */ u8 flags; /* bit 0: pos is valid */
@@ -2875,6 +2896,9 @@ void particle_attachTwinEmitters(Actor *obj);
 s32 particle_applyShotHit(Actor *victim, Actor *attacker, Vec3f *from, Vec3f *to, RayHit *hit, s32 flags, Vec3f *dir, u8 owner,
                   s32 list);
 void particle_countShot(Actor *obj);
+#if VERSION == VERSION_DEBUG
+Vec3f *func_debug_151D7C30(Actor *obj);
+#endif
 void particle_intersectAimPlane(Actor *obj, Vec3f *position, Vec3f *direction, Vec3f *axis0, Vec3f *axis1, Vec3f *pointBuf, Vec3f *dirBuf,
                    Vec3f **outPoint, Vec3f **outDir, Vec3f *endpoint);
 void particle_startPlayerCameraWobbles(Vec3f *pos, f32 radius, f32 fadeRange, f32 invFadeRange, u8 presetIndex, u8 owner, s32 list);

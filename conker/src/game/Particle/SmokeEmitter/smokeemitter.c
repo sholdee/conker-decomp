@@ -11,7 +11,9 @@
 #include "conker/sprite.h"
 #include "conker/trail.h"
 #include "libc/string.h"
+#include "version.h"
 
+#if VERSION >= VERSION_US
 /* If object idA (else idB) has bit 0 of its gWorldObjectContacts flag word set, calls actor_hitScripted on
  * movement_obj[0] with 0x6E00 (else 0xEE00). Does nothing while movement_obj[0].stunned is set. */
 void particle_hitPlayerOnObjectContact(s32 idA, s32 idB) {
@@ -35,6 +37,7 @@ void particle_hitPlayerOnObjectContact(s32 idA, s32 idB) {
         actor_hitScripted(&movement_obj[0], 0x3F, 0xEE00, -1);
     }
 }
+#endif
 
 /* TriggerZone handler: trail_spawnNearCamera for obj, probing from the zone's top (y + ySize) down to its base (y). */
 void particle_spawnZoneGroundFxNearCamera(void *obj, TriggerZone *range) {
@@ -124,15 +127,32 @@ void particle_startGreyscaleScreen(s16 lifetime, u8 owner, s32 list) {
 
     desc.flags = 1;
     desc.updateIndex = -1;
+#if VERSION >= VERSION_US
     desc.drawIndex = 2;
+#else
+    desc.drawIndex = 3;
+#endif
     desc.lifetime = lifetime;
     desc.messageIndex = 0;
     colourfb_createScreenEffect(&desc, 0, owner, list);
 }
 
+#if VERSION >= VERSION_US
 void particle_drawGreyscaleScreen(void *effect, u8 *framebuffer) {
     colourfb_toGreyscale(framebuffer, framebuffer + 0x1ECC0);
 }
+#else
+void particle_drawGreyscaleScreen(void *effect, u8 *framebuffer) {
+    u64 *end = (u64 *)(framebuffer + 0x1ECC0);
+    u64 *pixels = (u64 *)framebuffer;
+
+    do {
+        *pixels &= 0x07C007C007C007C0;
+        *pixels |= (*pixels << 5) | (*pixels >> 5);
+        pixels++;
+    } while (pixels < end);
+}
+#endif
 
 
 /* Counts down the source's two timers and, when each expires, spawns a moving puff sprite or a

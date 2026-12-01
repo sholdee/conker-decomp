@@ -10,6 +10,7 @@ u8 gLevelEffectKind; /* the effect kind of the current context (particle_getCont
 #include "conker/particle.h"
 #include "conker/trail.h"
 #include "conker/zone.h"
+#include "version.h"
 
 // particle_spawnKindSprite (game/Particle/Steam/steam.c) is declared in each file that calls it: game/Effects/Blood/blood.c was compiled with a
 // different view of it.
@@ -1163,6 +1164,7 @@ void particle_startKindEffect(u8 kind, f32 size, f32 scaleX, s16 lifetime, Vec3f
                   math_random() & 0xFF, size, size, NULL, tri, 0, 0, owner, list);
 }
 
+#if VERSION >= VERSION_US
 /* Spawns a plain sprite particle of effect kind `kind` (id from gKindPlainTextures) at `pos`. */
 void particle_spawnKindPlainSprite(Vec3f *pos, f32 size, u8 alpha, s16 lifetime, u8 kind, u8 owner, s32 list) {
     ParticleDesc desc;
@@ -1213,6 +1215,7 @@ void particle_spawnKindPlainSprite(Vec3f *pos, f32 size, u8 alpha, s16 lifetime,
     desc.maxSize = 1000.0f;
     particle_newSpriteParticleWithFloor(&desc, 1, 0, 0, owner, list);
 }
+#endif
 
 /* Throws a splash burst plus a burst of wobbling drops of effect kind `kind` from `pos`. */
 void particle_spawnSplashAndDrops(pos, ground, kind, owner, list)

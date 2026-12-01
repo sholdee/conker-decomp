@@ -6,6 +6,7 @@
 #include "conker/game.h"
 #include "conker/particle.h"
 #include "conker/sound.h"
+#include "version.h"
 
 /* Spawn-variant tables, reached through gSpiralVariantLists (VariantList: count, ids, scales). */
 const s16 gSpiralVariant0Ids[3] = { 9, 10, 11 };
@@ -182,7 +183,11 @@ void particle_onSpiralEvent(SpiralParticle *obj, s32 event, u8 eventType) {
     spiral = &obj->spiral;
     if (eventType == MSG_4E) {
         obj->updateFn = 0;
+#if VERSION >= VERSION_US
         spiral->flags |= SPIRAL_FADE_NEAR | SPIRAL_MUTED;
+#else
+        spiral->flags |= SPIRAL_FADE_NEAR;
+#endif
     } else if (eventType == MSG_4F) {
         effect_destroyObject(&obj->header);
     }

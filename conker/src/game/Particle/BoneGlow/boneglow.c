@@ -3,6 +3,7 @@
 #include "conker/flare.h"
 #include "conker/particle.h"
 #include "conker/sight.h"
+#include "version.h"
 
 /* Emitter handlers run by particle_followBoneGlow before it follows the bone. Returning 0 ends the emitter's
  * update (particle_followBoneGlow returns 0); setting *follow to FALSE skips this frame's bone follow. */
@@ -15,7 +16,11 @@ BoneGlow *particle_spawnBoneGlow(ParticleDef *spawn, GlowShape *params, EmitterA
     BoneGlow *emitter;
 
     params->type = 0xB;
+#if VERSION >= VERSION_US
     emitter = flare_spawnGlow(params, 0x80, spawn, updateFn1, updateFn2, expireFn, flip, -1, 0xFF, 1);
+#else
+    emitter = flare_spawnGlow(params, 0x60, spawn, updateFn1, updateFn2, expireFn, flip, -1, 0xFF, 1);
+#endif
     if (emitter != NULL) {
         EmitterAttach *dst = &emitter->attach;
 

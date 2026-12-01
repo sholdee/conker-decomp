@@ -27,6 +27,7 @@ s16 *gParticleModelTextures[233];     // per model: the textures its display lis
 #include "conker/view.h"
 #include "conker/weapon.h"
 #include "libc/string.h"
+#include "version.h"
 
 #define ARRAY_COUNT(arr) (s32)(sizeof(arr) / sizeof(arr[0]))
 
@@ -159,6 +160,7 @@ void particle_freeModelParticle(ModelParticle *particle) {
     gModelParticleFreeVariants[variant](particle);
 }
 
+#if VERSION >= VERSION_US
 /* Release a particle's model reference: drop the per-model count, and once no particle uses the model
  * (and it is not marked to stay resident) unlink its node and free the model. */
 void particle_releaseModel(ModelParticle *particle) {
@@ -204,6 +206,70 @@ void particle_freeModelParticleDefault(ModelParticle *particle) {
     particle_releaseModel(particle);
     effect_defaultFree(&particle->header);
 }
+#else
+/* Debug has no particle_releaseModel: both defaults release the model themselves (without the keepLoaded test). */
+void particle_destroyModelParticleDefault(ModelParticle *particle) {
+    ParticleNode *node;
+
+    gModelParticleCount--;
+    gParticleModelUseCounts[particle->model]--;
+    if (gParticleModelUseCounts[particle->model] == 0) {
+        texture_releaseList(gParticleModelTextures[particle->model]);
+        node = particle->node;
+        if (node->prev == NULL) {
+            gParticleModelsHead = node->next;
+            if (gParticleModelsHead != NULL) {
+                gParticleModelsHead->prev = NULL;
+            } else {
+                gParticleModelsTail = NULL;
+            }
+        } else {
+            node->prev->next = node->next;
+            node = particle->node;
+            if (node->next != NULL) {
+                node->next->prev = node->prev;
+            } else {
+                gParticleModelsTail = node->prev;
+            }
+        }
+        heap_setTag(particle->node->resource, 4);
+        heap_setTag((s32 *)particle->node, 4);
+    }
+    particle_freeModelParticleLights(particle);
+    effect_defaultDestroy(&particle->header);
+}
+
+void particle_freeModelParticleDefault(ModelParticle *particle) {
+    ParticleNode *node;
+
+    gModelParticleCount--;
+    gParticleModelUseCounts[particle->model]--;
+    if (gParticleModelUseCounts[particle->model] == 0) {
+        texture_releaseList(gParticleModelTextures[particle->model]);
+        node = particle->node;
+        if (node->prev == NULL) {
+            gParticleModelsHead = node->next;
+            if (gParticleModelsHead != NULL) {
+                gParticleModelsHead->prev = NULL;
+            } else {
+                gParticleModelsTail = NULL;
+            }
+        } else {
+            node->prev->next = node->next;
+            node = particle->node;
+            if (node->next != NULL) {
+                node->next->prev = node->prev;
+            } else {
+                gParticleModelsTail = node->prev;
+            }
+        }
+        heap_setTag(particle->node->resource, 4);
+        heap_setTag((s32 *)particle->node, 4);
+    }
+    particle_freeModelParticleLights(particle);
+    effect_defaultFree(&particle->header);
+}
+#endif
 
 /* Free the light buffers particle_newModelParticleWithFloor allocated into link.handles[0..gScreenLayout] and link.sharedHandle. */
 void particle_freeModelParticleLights(ModelParticle *particle) {
@@ -330,6 +396,7 @@ void *particle_newModelParticle(ParticleSpawn *spawn, s32 maxLights, s32 lightMa
     return particle_newModelParticleWithFloor(spawn, maxLights, lightMask, NULL, extraSize, owner, list);
 }
 
+#if VERSION >= VERSION_US
 /* Rebuild this frame's matrix through the matrixFn handler; flag 0x40000 says the particle is drawable.
  * A handler result of -1 destroys the particle. */
 void particle_buildModelParticleMatrix(ModelParticle *particle) {
@@ -365,6 +432,7 @@ void particle_buildModelParticleMatrix(ModelParticle *particle) {
         particle->flags |= 0x240000;
     }
 }
+#endif
 
 /* Draw a particle whose matrix particle_buildModelParticleMatrix built this frame: segment 8, render and geometry mode (lit when
  * flag 0x800), optional extra commands from drawFn, then the matrix and the model's display list. */
@@ -576,7 +644,11 @@ s32 particle_updateSquash(ModelParticle *particle) {
 }
 
 /* Matrix handler: rotation, per-axis scale times size, and translation. */
+#if VERSION >= VERSION_US
 s32 particle_buildScaledMatrix(Mtx *mtx, ModelParticle *particle) {
+#else
+s32 particle_buildScaledMatrix(Mtx *mtx, ModelParticle *particle, s32 arg2) {
+#endif
     math_mtxRotScaleAxes(mtx, particle->sizeXZ, particle->sizeY, particle->rot.x, particle->rot.y, particle->rot.z,
                   particle->scale.x, particle->scale.y, particle->scale.z, particle->pos.x, particle->pos.y,
                   particle->pos.z);

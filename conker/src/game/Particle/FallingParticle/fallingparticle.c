@@ -7,6 +7,7 @@
 #include "conker/math.h"
 #include "conker/particle.h"
 #include "conker/sound.h"
+#include "version.h"
 
 
 /* A random offset in [-range / 2, range / 2). */
@@ -160,7 +161,11 @@ void particle_newFallingEmitter(s32 animIndex, s32 kind, s16 x, s16 y, s16 z, s1
                    s32 list) {
     FallingEmitter *emitter;
 
-    emitter = effect_newObject(7, list, sizeof(FallingEmitter), 0, owner, 1);
+#if VERSION >= VERSION_US
+    emitter = effect_newObject(OBJ_TYPE_07, list, sizeof(FallingEmitter), 0, owner, 1);
+#else
+    emitter = effect_newObject(OBJ_TYPE_07, list, sizeof(FallingEmitter), 0, owner);
+#endif
     if (emitter != NULL) {
         emitter->animIndex = animIndex;
         emitter->kind = kind;
