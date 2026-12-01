@@ -69,6 +69,7 @@ u64 D_8003BBA0[0x10]; /* not referenced */
 extern s8 D_eu_8002AE24;
 #endif
 
+#if VERSION >= VERSION_US /* debug has no scheduler thread and no pre-NMI thread */
 void sched_init(OSMesgQueue *queue) {
     gSchedThreadStack[0] = 0x00000000FEFEFEFE;
     gSchedClients = 0;
@@ -90,6 +91,7 @@ void sched_init(OSMesgQueue *queue) {
     osCreateThread(&gSchedThread, 0x14, sched_threadMain, NULL, &gSchedThreadStack[0x80], 13);
     osStartThread(&gSchedThread);
 }
+#endif
 
 void sched_addClient(SchedulerClient *client, OSMesgQueue *msgQ) {
     client->msgQ = msgQ;
@@ -101,6 +103,7 @@ void sched_sendRetraceMsg(void) {
     osSendMesg(gSchedRetraceQueue, &gSchedRetraceMsg, 0);
 }
 
+#if VERSION >= VERSION_US
 void sched_startPreNmiThread(void) {
     osCreateMesgQueue(&gPreNmiQueue, gPreNmiMsgs, 2);
     osSetEventMesg(OS_EVENT_PRENMI, &gPreNmiQueue, (OSMesg)5);
@@ -181,3 +184,4 @@ void sched_preNmiThread(void *arg) {
     while (1) {
     }
 }
+#endif
