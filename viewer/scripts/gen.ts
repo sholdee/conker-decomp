@@ -1003,25 +1003,32 @@ function genLevelScene(): string {
   const types = new Map(enumSameInEveryVersion('include/structs.h', 'CharacterType').map(([v, n]) => [n, v]));
   const ids = (init: string) => strip(init).split(',').map((x) => x.trim()).filter(Boolean).map((x) => (/^(0x[0-9A-Fa-f]+|\d+)$/.test(x) ? Number(x) : types.get(x)));
   {
-    // Only the tables are read (player_getBaseCharacterType differs in debug): the pointer table, the lengths and each row.
+    // Only the tables are read (player_getBaseCharacterType differs in debug): the pointer table, the lengths and each
+    // row, in each version. Debug (and so ECTS's text) has an 8th row, so the tables are written by version; the
+    // retail table (US and EU, which must agree) is also written alone.
     const file = locateDef('gCharacterTypeGroups');
-    // Each is compared version by version: the pointer table, the lengths and each row.
-    const ptrs = same(`${file} (gCharacterTypeGroups)`, (v) => {
-      const m = part(file, v, /gCharacterTypeGroups\[(\d+)\] = \{([^}]*)\}/, 'gCharacterTypeGroups');
+    const byVersion = Object.fromEntries(VERSION_IDS.map((v) => {
+      const m = part(file, v, /gCharacterTypeGroups\[(\d*)\] = \{([^}]*)\}/, 'gCharacterTypeGroups');
       const names = m[2].split(',').map((x) => x.trim()).filter(Boolean);
-      if (names.length !== Number(m[1])) throw new Error(`gCharacterTypeGroups: ${names.length} rows, expected ${m[1]} (${v})`);
-      return names;
-    });
-    const lengths = same(`${file} (gCharacterTypeGroupLengths)`, (v) =>
-      part(file, v, /gCharacterTypeGroupLengths\[\d+\] = \{([^}]*)\}/, 'gCharacterTypeGroupLengths')[1].split(',').map((x) => Number(x.trim())),
-    );
-    const rows = ptrs.map((name, i) => {
-      const row = same(`${file} (${name})`, (v) => ids(part(file, v, new RegExp(`const u8 ${name}\\[\\] = \\{([^}]*)\\}`), name)[1]));
-      if (row.some((x) => x === undefined) || row.length !== lengths[i]) throw new Error(`${name}: cannot resolve its ${lengths[i]} ids`);
-      return row as number[];
-    });
+      if (m[1] !== '' && names.length !== Number(m[1])) throw new Error(`gCharacterTypeGroups: ${names.length} rows, expected ${m[1]} (${v})`);
+      const lengths = part(file, v, /gCharacterTypeGroupLengths\[\d*\] = \{([^}]*)\}/, 'gCharacterTypeGroupLengths')[1]
+        .split(',').map((x) => Number(x.trim()));
+      const rows = names.map((name, i) => {
+        const row = ids(part(file, v, new RegExp(`const u8 ${name}\\[\\] = \\{([^}]*)\\}`), name)[1]);
+        if (row.some((x) => x === undefined) || row.length !== lengths[i]) throw new Error(`${name}: cannot resolve its ${lengths[i]} ids (${v})`);
+        return row as number[];
+      });
+      return [v, rows];
+    })) as Record<VersionId, number[][]>;
+    if (JSON.stringify(byVersion.eu) !== JSON.stringify(byVersion.us)) throw differIn(`${file} (gCharacterTypeGroups)`, ['eu']);
+    const retail = byVersion.us;
+    const table = (rows: number[][], ind: string) => rows.map((r) => `${ind}[${r.map((x) => `0x${x.toString(16).toUpperCase()}`).join(', ')}],`).join('\n');
     s += `/** gCharacterTypeGroups (${file}): player_getBaseCharacterType maps a model to the first id of its row (the bank 02 clip owner). */\n`;
-    s += `export const CHARACTER_TYPE_GROUPS: readonly (readonly number[])[] = [\n${rows.map((r) => `  [${r.map((x) => `0x${x.toString(16).toUpperCase()}`).join(', ')}],`).join('\n')}\n];\n`;
+    s += `export const CHARACTER_TYPE_GROUPS: readonly (readonly number[])[] = [\n${table(retail, '  ')}\n];\n`;
+    s += `/** The same rows in each version (debug has an 8th row, {MODEL_BUGA_THE_KNUT, 0x68}, after the Tediz row). */\n`;
+    s += `export const CHARACTER_TYPE_GROUPS_BY_VERSION: Readonly<Record<'us' | 'eu' | 'debug' | 'ects', readonly (readonly number[])[]>> = {\n`;
+    for (const v of VERSION_IDS) s += `  ${v}: [\n${table(byVersion[v], '    ')}\n  ],\n`;
+    s += '};\n';
   }
   {
     // gSubModelLists: per ModelDef.subModelList, the model's ids (subModelCount LODs, then extraModelCount models).
