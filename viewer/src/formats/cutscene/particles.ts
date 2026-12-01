@@ -8,7 +8,7 @@
 //      particle_spawnBlast, cutscene_spawnDebrisBurst; 0x4D, 0x4E: blood_spawnDebris; 0x1B case 0:
 //      particle_spawnEmitterFollowingPos; 0x0A, 0x0B: particle_newFallingEmitter),
 //      cutscene_dispatchEvent (pos), cutscene_handleEvent3 (0x2D: trail_startActorAfterimage), cutscene_handleEvent1
-//      (0x1A: beam_spawnTracer)
+//      (0x1A: beam_spawnTracer), cutscene_handleEvent2 (0x02, 0x27: particle_spawnModelDroplets, particle_spawnDroplets)
 // src: src/game/Game/MainLoop/mainloop.c (trail_updateBoneTrails(0) after the events; bone_collapseAllMaskedBones,
 //      actor_flushBoneMatrices and trail_limitHistorySpacing(0) after the display list, before cutscene_sendGfxTask)
 // src: src/game/Actor/ObjectUpdate/objectupdate.c (ob_matrix_ptr in gBonePools[gDrawBufferIndex])
@@ -26,6 +26,7 @@ import { cutsceneBloodDebris } from '../../runtime/particles/blooddebris.ts';
 import { spawnEmitterFollowingPos } from '../../runtime/particles/style.ts';
 import { cutsceneFallingEmitter } from '../../runtime/particles/billboard.ts';
 import { cutsceneTracer } from '../../runtime/particles/tracer.ts';
+import { cutsceneDroplets } from '../../runtime/particles/droplets.ts';
 import { limitHistorySpacing, removeActorAfterimages, startActorAfterimage, updateBoneTrails } from '../../runtime/particles/afterimage.ts';
 import type { Vec3 } from '../../runtime/particles/objects.ts';
 import { sampleFrame } from './playback.ts';
@@ -46,6 +47,8 @@ export const PORTED_SPAWNS = new Set([
   'particle_newFallingEmitter',
   'trail_startActorAfterimage',
   'beam_spawnTracer',
+  'particle_spawnModelDroplets',
+  'particle_spawnDroplets',
 ]);
 
 /** The scene the particles see at one tick: the actor bones and the floor of that game frame. */
@@ -234,6 +237,14 @@ export class CutsceneParticles {
         if (!key) return;
         const s = evalTrack(this.v.file, this.v.paths, e.track, tick);
         cutsceneTracer(w, [key.x, key.y, key.z], [s.x, Math.fround(s.y + s.yOffset), s.z]);
+        return;
+      }
+      case 'particle_spawnModelDroplets':
+      case 'particle_spawnDroplets': {
+        // 0x02, 0x27: at the dispatcher's pos, owner sceneTag (the droplets are in list 0).
+        const pos = this.eventPos(e, tick);
+        if (!pos) return;
+        cutsceneDroplets(w, e.command, [Math.fround(pos[0]), Math.fround(pos[1]), Math.fround(pos[2])], e.a4, e.a5, e.a6, SCENE_TAG);
         return;
       }
       case 'trail_startActorAfterimage': {

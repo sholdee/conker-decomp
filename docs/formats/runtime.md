@@ -867,6 +867,21 @@ not list those.
   adds a point at the spawn point until `itemCount - 1` are out), fades the alpha to `life * 36` below 7 ticks, and
   shrinks the width (flag 8, not set for the sparks).
 - `kinds.ts`: the textures of each effect kind (`gKindParticleTexturePickers`, `gKindSplatTexturePickers`).
+- `droplets.ts`: the droplets (`droplets.c`). `particle_spawnModelDroplets(pos, radius, size, count, model)` takes
+  `count` random points within `radius` of pos (a binary angle and a distance, and a height from pos.y + radius down by up
+  to 2 * radius). Where the floor probe (`collision_probeFloorSurfABSet0Cached` down to -10000, one CollisionHit for the
+  whole call) finds a floor it makes a model particle of size `size` that splashes there (update2 2) and 1 to 4 small
+  ones (size 0.1 to 0.4) up to 16 * size around and 16 * size to 16 * size + 25 above it, which end at the floor
+  (update2 3). All are list 0, 300 ticks, lit (flags 0x9E8: gravity -1.3, move, spin, lifetime; no floor probe of their
+  own), spinning by up to 25 degrees a tick about x and y, matrix function 0, each with the floor height after it
+  (`FloorParticle.floorY`). `particle_splashOnFloor` (update2 2): below its floor the droplet ends and throws 4 to 7
+  droplets of its model from the floor (size up to half its radius plus 0.05, 5 to 15 at a binary pitch of -32 to -63,
+  50 ticks; above size 0.25 they splash again, the others fade in by height and lifetime: `particle_fadeInAboveFloor`,
+  update2 4), then a growing billboard (`particle_spawnGrowingBillboard`, mode 1: type 5, list 1, owner 0xFF,
+  `gEffectAnimTextures[0]` at a frame a tick, 600 ticks, fading by 10 a frame, rising by 300 to 500 / 256 a tick, size
+  radius * 200 growing by (20 to 30) * radius a frame through callback 9, `particle_updateGrowingBillboard`, and the
+  colours of `math_pickPaletteColour` (`gColourPalettes`, palette 1 for model 4, else 0). The C leaves the template's
+  `drawFn` unset (a stack byte): the playback takes -1 (none).
 - `tracer.ts`: the tracers (`beam_spawnTracer`, `beam_updateTracer`: type 0x0B, list 0, owner 0xFF, `tracer.c`). The
   playback ports mode 0 (no owner; the modes that fire again and again from an owner's bone are not ported). A tracer
   starts at its first point with the yaw `math_atan2(-dx, -dz)` and the pitch `math_atan2(dy, horizontal distance)`
@@ -918,7 +933,9 @@ or more as a u16), `particle_spawnBlast` (command 0x5F case 8, list 1), `blood_s
 0x4E, list 1), `particle_spawnEmitterFollowingPos` (command 0x1B case 0, list 0: texture `unk5` for the span) and
 `particle_newFallingEmitter` (commands 0x0A and 0x0B, list 0, for the span), the tracers (command 0x1A with `unk4`
 not 1: from the track's first path key, `gSeqPathKeys[scene][track]`, towards its state (x, y + yOffset, z) as
-`cutscene_evalTracks` left it, at speed 40, half width 8, length 60, for 600 ticks, texture 0x23), and the afterimages
+`cutscene_evalTracks` left it, at speed 40, half width 8, length 60, for 600 ticks, texture 0x23), the droplets
+(command 0x02: `particle_spawnModelDroplets` of model 0x1E; command 0x27: `particle_spawnDroplets`, model 4; `unk4`
+droplets, 1 for 0, of size `unk5 * 0.1`, 1 for 0, within `unk6`, 30 below 0, of the dispatcher's pos), and the afterimages
 (command 0x2D on an object track: `trail_startActorAfterimage(obj, span, unk5)`; its end event removes the trail only
 while the scene is skipped, so the trail ends by its timer). The playback runs the trail update after the events, with
 the actor's matrices of the frame before (collapsed by that frame's hidden bones), and the spacing limit at the end of
