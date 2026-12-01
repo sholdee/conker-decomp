@@ -561,7 +561,6 @@ game/Effects/DelayedBurst/delayedburst:effect_spawnDelayedBurst
 game/Effects/DelayedBurst/delayedburst:effect_spawnScreenCash
 game/Effects/DelayedBurst/delayedburst:effect_turnLightsOff
 game/Effects/DelayedBurst/delayedburst:effect_turnLightsOn
-game/Effects/DelayedBurst/delayedburst:effect_updateFadeInEffect
 game/Effects/DelayedBurst/delayedburst:effect_updateLineEmitter
 game/Effects/DynModel/dynmodel:effect_newDynModel
 game/Effects/DynModel/dynmodel:effect_spawnWarpModel
@@ -612,7 +611,6 @@ game/Effects/HoltenRope/holtenrope:rope_layHalfEllipse
 game/Effects/HoltenRope/holtenrope:rope_swingHalfEllipse
 game/Effects/HomingEffect/homingeffect:effect_getHomingEffectPos
 game/Effects/HomingEffect/homingeffect:effect_newHomingEffect
-game/Effects/HomingEffect/homingeffect:effect_runAttackOnExpire
 game/Effects/HomingEffect/homingeffect:effect_startFollowingHoming
 game/Effects/HomingEffect/homingeffect:effect_startHomingOnActor
 game/Effects/HomingEffect/homingeffect:effect_startHomingToPoint
@@ -660,12 +658,8 @@ game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
 game/Effects/ModelEffect/modeleffect:effect_freeModelEffect
 game/Effects/ModelEffect/modeleffect:effect_freeModelEffectLights
 game/Effects/ModelEffect/modeleffect:effect_modelEffectMessage
-game/Effects/ModelEffect/modeleffect:effect_moveModelEffect
 game/Effects/ModelEffect/modeleffect:effect_newModelEffect
-game/Effects/ModelEffect/modeleffect:effect_newMovingModelEffect
 game/Effects/ModelEffect/modeleffect:effect_sendEventToModelEffects
-game/Effects/ModelEffect/modeleffect:effect_setModelEffectRootFromExtra
-game/Effects/ModelEffect/modeleffect:effect_setModelEffectRootRotScale
 game/Effects/ModelEffect/modeleffect:func_debug_1515C0C0
 game/Effects/ObjBurst/objburst:effect_boltRingMessage
 game/Effects/ObjBurst/objburst:effect_updateBoltRing
@@ -712,7 +706,6 @@ game/Effects/PipeExplode/pipeexplode:pipeexplode_spawnTunableChunk
 game/Effects/ProjectilePuffs/projectilepuffs:effect_spawnProjectile
 game/Effects/ProjectilePuffs/projectilepuffs:effect_spawnPuffFollower
 game/Effects/ProjectilePuffs/projectilepuffs:effect_updateProjectile
-game/Effects/ProjectilePuffs/projectilepuffs:effect_updatePuffFollower
 game/Effects/PulseEffect/pulseeffect:effect_pulseEffectMessage
 game/Effects/PulseEffect/pulseeffect:effect_spawnPulseEffect
 game/Effects/PulseEffect/pulseeffect:effect_updatePulseEffect
@@ -761,11 +754,9 @@ game/Effects/StageEffect/stageeffect:effect_spawnCutsceneBoneBeam
 game/Effects/StageEffect/stageeffect:effect_spawnGunMuzzleEffects
 game/Effects/StageEffect/stageeffect:effect_stageMessage
 game/Effects/StageEffect/stageeffect:effect_stageZoneHandler
-game/Effects/StatCounter/statcounter:effect_buildStatPickupMatrix
 game/Effects/StatCounter/statcounter:effect_showStatCounter
 game/Effects/StatCounter/statcounter:effect_spawnStatPickup
 game/Effects/StatCounter/statcounter:effect_updateStatCounter
-game/Effects/StatCounter/statcounter:effect_updateStatPickup
 game/Effects/StatCounter/statcounter:func_151BEEE0
 game/Effects/StatCounter/statcounter:hud_counterMessage
 game/Effects/SwayObject/swayobject:effect_levelHookW3HauntedHouse
@@ -1073,7 +1064,6 @@ game/Particle/AreaParticles/areaparticles:func_1500D8C8
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2A0
 game/Particle/AreaParticles/areaparticles:func_debug_1500C2B0
 game/Particle/AreaParticles/areaparticles:particle_spawnAreaParticles
-game/Particle/Bob/bob:particle_bobEffect
 game/Particle/BoneBurst/boneburst:particle_cullObjectByCameraZ
 game/Particle/BoneBurst/boneburst:particle_levelUpdateScrollingHazardProps
 game/Particle/BoneBurst/boneburst:particle_updateHauntedHouseHiddenZone
@@ -1095,9 +1085,6 @@ game/Particle/BurstConfigs/burstconfigs:particle_spawnSwell
 game/Particle/BurstConfigs/burstconfigs:particle_spawnTrailBurst
 game/Particle/ColorEmitter/coloremitter:particle_startColorEmitter
 game/Particle/ColorEmitter/coloremitter:particle_updateColorEmitter
-game/Particle/DriftQuad/driftquad:particle_buildDriftQuad
-game/Particle/DriftQuad/driftquad:particle_spawnDriftQuad
-game/Particle/DriftQuad/driftquad:particle_updateDriftQuad
 game/Particle/Drips/drips:particle_newDripEmitter
 game/Particle/Drips/drips:particle_onDripEmitterMsg
 game/Particle/Drips/drips:particle_onDripRetryMsg
@@ -1146,9 +1133,6 @@ game/Particle/QuadParticle/quadparticle:particle_newQuadParticle
 game/Particle/QuadParticle/quadparticle:particle_newQuadSprite
 game/Particle/QuadParticle/quadparticle:particle_onQuadParticleOwnerMsg
 game/Particle/QuadParticle/quadparticle:particle_sortDrawList
-game/Particle/RayBeam/raybeam:particle_destroyBeamLine
-game/Particle/RayBeam/raybeam:particle_freeBeamLine
-game/Particle/RayBeam/raybeam:particle_isBeamLineVisible
 game/Particle/RayBeam/raybeam:particle_spawnRayBeam
 game/Particle/RayBeam/raybeam:particle_startObjRayBeam
 game/Particle/RayBeam/raybeam:particle_stopObjEffect
@@ -1170,9 +1154,7 @@ game/Particle/ShatterPieces/shatterpieces:particle_floorShatter
 game/Particle/ShatterPieces/shatterpieces:particle_updateKickable
 game/Particle/ShatterPieces/shatterpieces:particle_wallShatter
 game/Particle/SideDust/sidedust:particle_getDustSidePos
-game/Particle/SideDust/sidedust:particle_spawnSideDust
 game/Particle/SideDust/sidedust:particle_spawnYawModelParticle
-game/Particle/SideDust/sidedust:particle_updateDustPuff
 game/Particle/SideEmitter/sideemitter:particle_onBoneSideEmitterMsg
 game/Particle/SideEmitter/sideemitter:particle_onSideEmitterMsg
 game/Particle/SideSpray/sidespray:particle_getSpraySidePos
@@ -1194,7 +1176,6 @@ game/Particle/SpinDebris/spindebris:particle_beginSpinDebrisDraw
 game/Particle/SpinDebris/spindebris:particle_drawSpinDebris
 game/Particle/SpinDebris/spindebris:particle_spawnGroundChunk
 game/Particle/SpinDebris/spindebris:particle_spawnSpinDebris
-game/Particle/Spiral/spiral:particle_moveSpiral
 game/Particle/Spiral/spiral:particle_onSpiralEvent
 game/Particle/Spiral/spiral:particle_spawnSpiral
 game/Particle/Spiral/spiral:particle_updateSpiralFadeSound

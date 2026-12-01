@@ -4,6 +4,7 @@
 #include <ultra64.h>
 #include "structs.h"
 #include "effects.h"
+#include "version.h"
 
 /*
  * Subsystem "beam": prototypes of the non-static functions and declarations of the globals
@@ -407,7 +408,11 @@ typedef struct {
 /* beam->data.line: spans the beam from head.def.pos to head.def.rot (its end point). */
 typedef struct {
     /* 0x000 */ DefParticleHead head;
+#if VERSION >= VERSION_US
     /* 0x110 */ u8 pad110[0x60];
+#else
+    /* 0x100 */ u8 pad110[0x40]; /* debug: GlowShape is smaller */
+#endif
     /* 0x170 */ RayBeamLink link;
 } BeamLine;
 

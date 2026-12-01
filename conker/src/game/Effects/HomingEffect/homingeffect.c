@@ -389,7 +389,11 @@ typedef struct {
 } Obj4010State;
 
 struct Obj4010 {
+#if VERSION >= VERSION_US
     /* 0x000 */ u8 pad0[0x110];
+#else
+    /* 0x000 */ u8 pad0[0x100]; /* debug: the head's ModelLink is smaller */
+#endif
     /* 0x110 */ Obj4010State state;
 };
 

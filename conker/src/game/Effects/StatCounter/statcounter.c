@@ -12,6 +12,7 @@
 #include "conker/script.h"
 #include "conker/sound.h"
 #include "conker/sprite.h"
+#include "version.h"
 
 /* Extension block of the model effect effect_spawnStatPickup spawns, at 0x120 (StatPickupEffect.params). */
 typedef struct {
@@ -34,9 +35,15 @@ struct StatPickupEffect {
     /* 0x064 */ u8 pad64[0x18];
     /* 0x07C */ MtxF mtx[2];     /* double-buffered, indexed by gDrawBufferIndex */
     /* 0x0FC */ s32 unkFC;
+#if VERSION >= VERSION_US
     /* 0x100 */ u8 pad100[0x1B];
+#else
+    /* 0x100 */ u8 pad100[0xF]; /* debug: the head's ModelLink is smaller */
+#endif
     /* 0x11B */ u8 unk11B;
+#if VERSION >= VERSION_US
     /* 0x11C */ u8 pad11C[4];
+#endif
     /* 0x120 */ StatPickupData params;
 };
 

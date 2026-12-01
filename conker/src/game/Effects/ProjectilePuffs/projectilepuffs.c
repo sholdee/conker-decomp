@@ -6,6 +6,7 @@
 #include "conker/particle.h"
 #include "conker/sound.h"
 #include "conker/weapon.h"
+#include "version.h"
 
 
 /* Per-object state of the projectile spawned by effect_spawnProjectile (updated by effect_updateProjectile). */
@@ -46,7 +47,11 @@ struct ProjectileParticle {
     /* 0x07C */ Actor *owner;
     /* 0x080 */ u8 pad80[8];
     /* 0x088 */ s32 sound;
+#if VERSION >= VERSION_US
     /* 0x08C */ u8 pad8C[0xE4];
+#else
+    /* 0x08C */ u8 pad8C[0xD4]; /* debug: the head's ModelLink is smaller */
+#endif
     /* 0x170 */ union {
         ProjectileState projectile;
         FollowState follow;

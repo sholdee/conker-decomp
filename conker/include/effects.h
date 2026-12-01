@@ -2,6 +2,7 @@
 #define EFFECTS_H
 
 #include "structs.h"
+#include "version.h"
 
 /* Particle / effect spawn descriptors shared by the spawn functions and their callers. */
 
@@ -1443,7 +1444,9 @@ typedef struct ModelEffect {
     /* 0x078 */ s32 unk78;
     /* 0x07C */ MtxF mtx[2]; /* per frame */
     /* 0x0FC */ ModelLink attach;
+#if VERSION >= VERSION_US
     /* 0x11C */ u8 pad11C[4];
+#endif
     /* 0x120 */ EffectExtra extra; /* optional extension (effect_newMovingModelEffect) */
 } ModelEffect; /* size 0x120 + the optional extension */
 
