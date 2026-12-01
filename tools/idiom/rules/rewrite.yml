@@ -1,0 +1,523 @@
+# IDO idiom rewrite rules, declarative part: ast-grep rules with a `fix` (ast-grep 0.51.3, language c).
+# One YAML document per rule. The rule id is `<family>.<variant>`. tools/idiom/rules.py reads the comment
+# lines above each `id:` (ast-grep ignores them):
+#   # symptoms: the asm-diff classes the rule is run for
+#   # source:   where the idiom comes from
+#   # default: off   (optional) the rule runs only with `idiom.py run --all-rules` or `--rules <id>`
+# Symptoms (what the diff of the built function against the target shows):
+#   regalloc  same instructions, other registers        stack   only N(sp) offsets differ
+#   frame     other frame size                          reorder same instructions, other order
+#   insdel    extra or missing instructions (move, reload, spill, mask)
+#   branch    branch sense, branch-likely, delay-slot fill
+# Every fix is a form a programmer writes; none adds a cast, a dead temp, a pad or an empty statement.
+# Off by default: the operand-order and spelling rules. In the pilot (51 debug residue functions) they changed
+# IDO's output at 71 of 1,122 sites and never led to a match (tools/idiom/README.md, "What the pilot measured").
+
+# symptoms:` and `# source:` comment lines above each `id:` (ast-grep ignores them).
+# Symptom tags (what the asm diff against the target shows):
+#   regalloc  same instructions, other registers        stack   only N(sp) offsets differ
+#   frame     other frame size                          reorder same instructions, other order
+#   insdel    extra/missing instructions (move, reload, spill, mask)
+#   branch    branch sense, branch-likely, delay-slot fill
+# Every fix is a form a programmer writes; none adds a cast, a dead temp, a pad or an empty statement.
+
+# symptoms: regalloc branch
+# source: cookbook "The OPERAND ORDER of an equality test steers bnel/beql register order"
+# default: off
+id: eq-swap.eq
+language: c
+rule: {pattern: $A == $B}
+constraints:
+  A: {not: {any: [{kind: number_literal}, {kind: char_literal}, {regex: '^[A-Z][A-Z0-9_]*$'}]}}
+  B: {not: {any: [{kind: number_literal}, {kind: char_literal}, {regex: '^[A-Z][A-Z0-9_]*$'}]}}
+fix: $B == $A
+---
+# symptoms: regalloc branch
+# source: cookbook "The OPERAND ORDER of an equality test steers bnel/beql register order"
+# default: off
+id: eq-swap.ne
+language: c
+rule: {pattern: $A != $B}
+constraints:
+  A: {not: {any: [{kind: number_literal}, {kind: char_literal}, {regex: '^[A-Z][A-Z0-9_]*$'}]}}
+  B: {not: {any: [{kind: number_literal}, {kind: char_literal}, {regex: '^[A-Z][A-Z0-9_]*$'}]}}
+fix: $B != $A
+---
+# symptoms: regalloc reorder
+# source: cookbook "Multiply/commutative operand order matters: a*b vs b*a changes the FPU dest register and the load order"
+id: commute.mul
+language: c
+rule: {pattern: $A * $B}
+fix: $B * $A
+---
+# symptoms: regalloc reorder
+# source: cookbook "Multiply/commutative operand order"; notes effect_newEffectObj (t6/t7/t8 order of an or-chain)
+id: commute.add
+language: c
+rule: {pattern: $A + $B}
+constraints:
+  A: {not: {kind: number_literal}}
+  B: {not: {kind: number_literal}}
+fix: $B + $A
+---
+# symptoms: regalloc reorder
+# source: notes effect_newEffectObj (kinds = a | b << 8 | c << 16)
+id: commute.or
+language: c
+rule: {pattern: $A | $B}
+constraints:
+  A: {not: {kind: number_literal}}
+  B: {not: {kind: number_literal}}
+fix: $B | $A
+---
+# symptoms: regalloc reorder
+# source: cookbook "Multiply/commutative operand order"
+id: commute.and
+language: c
+rule: {pattern: $A & $B}
+constraints:
+  A: {not: {kind: number_literal}}
+  B: {not: {any: [{kind: number_literal}, {regex: '^[A-Z][A-Z0-9_]*$'}]}}
+fix: $B & $A
+---
+# symptoms: regalloc reorder branch
+# source: cookbook "Branch-sense from slt+beqz"; notes mp_initRacers (gHumanCount <= i)
+# default: off
+id: rel-mirror.lt
+language: c
+rule: {pattern: $A < $B}
+constraints:
+  B: {not: {any: [{kind: number_literal}, {regex: '^[A-Z][A-Z0-9_]*$'}]}}
+fix: $B > $A
+---
+# symptoms: regalloc reorder branch
+# source: cookbook "Branch-sense from slt+beqz"
+# default: off
+id: rel-mirror.gt
+language: c
+rule: {pattern: $A > $B}
+constraints:
+  B: {not: {any: [{kind: number_literal}, {regex: '^[A-Z][A-Z0-9_]*$'}]}}
+fix: $B < $A
+---
+# symptoms: regalloc reorder branch
+# source: cookbook "Branch-sense from slt+beqz"
+# default: off
+id: rel-mirror.le
+language: c
+rule: {pattern: $A <= $B}
+constraints:
+  B: {not: {any: [{kind: number_literal}, {regex: '^[A-Z][A-Z0-9_]*$'}]}}
+fix: $B >= $A
+---
+# symptoms: regalloc reorder branch
+# source: cookbook "Branch-sense from slt+beqz"
+# default: off
+id: rel-mirror.ge
+language: c
+rule: {pattern: $A >= $B}
+constraints:
+  B: {not: {any: [{kind: number_literal}, {regex: '^[A-Z][A-Z0-9_]*$'}]}}
+fix: $B <= $A
+---
+# symptoms: regalloc insdel branch
+# source: cookbook "Plain truthiness reuses a value already live in a register; != 0 can inject a move v1,v0"; notes trail_sampleTrackerTrail (if (lengthSq))
+# default: off
+id: truthy.drop-ne0
+language: c
+rule:
+  pattern: $X != 0
+  any:
+    - inside: {kind: parenthesized_expression, inside: {any: [{kind: if_statement}, {kind: while_statement}, {kind: do_statement}]}}
+    - inside: {pattern: $L && $R}
+    - inside: {pattern: $L || $R}
+    - inside: {kind: for_statement}
+fix: $X
+---
+# symptoms: regalloc insdel branch
+# source: cookbook "Plain truthiness"; notes trail_sampleTrackerTrail (the 0.0 constant in its own register)
+id: truthy.drop-ne0f
+language: c
+rule:
+  pattern: $X != 0.0f
+  any:
+    - inside: {kind: parenthesized_expression, inside: {any: [{kind: if_statement}, {kind: while_statement}, {kind: do_statement}]}}
+    - inside: {pattern: $L && $R}
+    - inside: {pattern: $L || $R}
+fix: $X
+---
+# symptoms: regalloc insdel branch
+# source: cookbook "Plain truthiness"
+# default: off
+id: truthy.drop-eq0
+language: c
+rule:
+  pattern: $X == 0
+  any:
+    - inside: {kind: parenthesized_expression, inside: {any: [{kind: if_statement}, {kind: while_statement}, {kind: do_statement}]}}
+    - inside: {pattern: $L && $R}
+    - inside: {pattern: $L || $R}
+constraints:
+  X: {any: [{kind: identifier}, {kind: field_expression}, {kind: subscript_expression}, {kind: call_expression}, {kind: parenthesized_expression}]}
+fix: '!$X'
+---
+# symptoms: regalloc insdel branch
+# source: cookbook "Plain truthiness" (inverse)
+# default: off
+id: truthy.add-eq0
+language: c
+rule:
+  pattern: '!$X'
+  inside: {kind: parenthesized_expression, inside: {any: [{kind: if_statement}, {kind: while_statement}]}}
+constraints:
+  X: {any: [{kind: identifier}, {kind: field_expression}, {kind: subscript_expression}]}
+fix: $X == 0
+---
+# symptoms: regalloc reorder insdel
+# source: cookbook "A compound RMW (x += A*K) emits accumulator-first order and loads the lvalue early"
+# default: off
+id: compound.make-add
+language: c
+rule: {pattern: $X = $X + $E}
+fix: $X += $E
+---
+# symptoms: regalloc reorder insdel
+# source: cookbook "A compound RMW"
+# default: off
+id: compound.make-add-commuted
+language: c
+rule: {pattern: $X = $E + $X}
+fix: $X += $E
+---
+# symptoms: regalloc reorder insdel
+# source: cookbook "A compound RMW"
+# default: off
+id: compound.make-sub
+language: c
+rule: {pattern: $X = $X - $E}
+fix: $X -= $E
+---
+# symptoms: regalloc reorder insdel
+# source: cookbook "A compound RMW"
+# default: off
+id: compound.make-mul
+language: c
+rule: {pattern: $X = $X * $E}
+fix: $X *= $E
+---
+# symptoms: regalloc reorder insdel
+# source: cookbook "A compound RMW (x &= ~m)"; notes func_debug_16000DB0 (physical |= ...)
+# default: off
+id: compound.make-or
+language: c
+rule: {pattern: $X = $X | $E}
+fix: $X |= $E
+---
+# symptoms: regalloc reorder insdel
+# source: cookbook "A compound RMW (x &= ~m)"
+# default: off
+id: compound.make-and
+language: c
+rule: {pattern: $X = $X & $E}
+fix: $X &= $E
+---
+# symptoms: regalloc reorder insdel
+# source: notes blood_spawnGreggGore (bit <<= 1 against bit = bit << 1)
+# default: off
+id: compound.make-shl
+language: c
+rule: {pattern: $X = $X << $E}
+fix: $X <<= $E
+---
+# symptoms: regalloc reorder insdel
+# source: cookbook "a plain x = x + A*K reverses it"
+# default: off
+id: compound.expand-add
+language: c
+rule: {pattern: $X += $E}
+constraints:
+  E: {not: {any: [{kind: conditional_expression}, {kind: assignment_expression}, {kind: comma_expression}]}}
+fix: $X = $X + $E
+---
+# symptoms: regalloc reorder insdel
+# source: cookbook "a plain x = x + A*K reverses it"
+# default: off
+id: compound.expand-add-commuted
+language: c
+rule: {pattern: $X += $E}
+constraints:
+  E: {any: [{kind: identifier}, {kind: field_expression}, {kind: subscript_expression}, {kind: call_expression}, {kind: parenthesized_expression}, {kind: number_literal}]}
+fix: $X = $E + $X
+---
+# symptoms: regalloc reorder insdel
+# source: cookbook "a plain x = x + A*K reverses it"
+# default: off
+id: compound.expand-sub
+language: c
+rule: {pattern: $X -= $E}
+constraints:
+  E: {any: [{kind: identifier}, {kind: field_expression}, {kind: subscript_expression}, {kind: call_expression}, {kind: parenthesized_expression}, {kind: number_literal}]}
+fix: $X = $X - $E
+---
+# symptoms: regalloc reorder insdel
+# source: cookbook "a plain x = x + A*K reverses it"
+# default: off
+id: compound.expand-mul
+language: c
+rule: {pattern: $X *= $E}
+constraints:
+  E: {any: [{kind: identifier}, {kind: field_expression}, {kind: subscript_expression}, {kind: call_expression}, {kind: parenthesized_expression}, {kind: number_literal}]}
+fix: $X = $X * $E
+---
+# symptoms: regalloc reorder insdel
+# source: cookbook "x &= ~m"
+# default: off
+id: compound.expand-or
+language: c
+rule: {pattern: $X |= $E}
+constraints:
+  E: {any: [{kind: identifier}, {kind: field_expression}, {kind: subscript_expression}, {kind: call_expression}, {kind: parenthesized_expression}, {kind: number_literal}]}
+fix: $X = $X | $E
+---
+# symptoms: regalloc reorder insdel
+# source: cookbook "x &= ~m"
+# default: off
+id: compound.expand-and
+language: c
+rule: {pattern: $X &= $E}
+constraints:
+  E: {any: [{kind: identifier}, {kind: field_expression}, {kind: subscript_expression}, {kind: call_expression}, {kind: parenthesized_expression}, {kind: number_literal}, {kind: unary_expression}]}
+fix: $X = $X & $E
+---
+# symptoms: regalloc reorder insdel
+# source: notes blood_spawnGreggGore
+# default: off
+id: compound.expand-shl
+language: c
+rule: {pattern: $X <<= $E}
+fix: $X = $X << $E
+---
+# symptoms: regalloc insdel
+# source: cookbook "Modify a param in place (arg0 += 1)"; MATCHING.md same-line `if (++k == n) k = 0;`
+# default: off
+id: incdec.plus1-to-inc
+language: c
+rule:
+  any: [{pattern: $X += 1}, {pattern: $X = $X + 1}]
+  inside: {kind: expression_statement}
+fix: $X++
+---
+# symptoms: regalloc insdel
+# source: cookbook "Modify a param in place"
+# default: off
+id: incdec.minus1-to-dec
+language: c
+rule:
+  any: [{pattern: $X -= 1}, {pattern: $X = $X - 1}]
+  inside: {kind: expression_statement}
+fix: $X--
+---
+# symptoms: regalloc insdel
+# source: cookbook "A compound RMW"
+# default: off
+id: incdec.inc-to-plus1
+language: c
+rule:
+  any: [{pattern: $X++}, {pattern: ++$X}]
+  inside: {kind: expression_statement}
+fix: $X += 1
+---
+# symptoms: regalloc insdel
+# source: cookbook "A compound RMW"
+# default: off
+id: incdec.dec-to-minus1
+language: c
+rule:
+  any: [{pattern: $X--}, {pattern: --$X}]
+  inside: {kind: expression_statement}
+fix: $X -= 1
+---
+# symptoms: insdel regalloc stack branch
+# source: cookbook "A conditionally-assigned value spills; a ternary keeps it in a register with a move default"
+id: ternary.to-if
+language: c
+rule:
+  pattern: '$X = $C ? $A : $B;'
+  kind: expression_statement
+fix: |-
+  if ($C) {
+      $X = $A;
+  } else {
+      $X = $B;
+  }
+---
+# symptoms: insdel regalloc stack branch
+# source: cookbook "a ternary x = cond ? A : B keeps it in a register"
+id: ternary.from-if
+language: c
+rule:
+  pattern: if ($C) { $X = $A; } else { $X = $B; }
+fix: '$X = ($C) ? $A : $B;'
+---
+# symptoms: insdel regalloc branch
+# source: cookbook "Choose the 0/1-return shape: eager-prime (prime a constant, then branch) vs fallthrough"
+id: ternary.if-else-to-default
+language: c
+rule:
+  pattern: if ($C) { $X = $A; } else { $X = $B; }
+fix: |-
+  $X = $B;
+  if ($C) {
+      $X = $A;
+  }
+---
+# symptoms: branch insdel
+# source: notes particle_onDripRetryMsg (|| and nested tests give other delay-slot fills); cookbook "bnel/beql"
+# default: off
+id: cond-nest.merge
+language: c
+rule:
+  pattern: if ($A) { if ($B) $BODY }
+  not: {has: {kind: else_clause}}
+constraints:
+  A: {not: {any: [{pattern: $P || $Q}, {kind: assignment_expression}]}}
+  B: {not: {any: [{pattern: $P || $Q}, {kind: assignment_expression}]}}
+  BODY: {kind: compound_statement}
+fix: if ($A && $B) $BODY
+---
+# symptoms: branch insdel
+# source: notes particle_onDripRetryMsg; cookbook "bnel/beql"
+# default: off
+id: cond-nest.split
+language: c
+rule:
+  pattern: if ($A && $B) $BODY
+  not: {has: {kind: else_clause}}
+constraints:
+  BODY: {kind: compound_statement}
+fix: |-
+  if ($A) {
+      if ($B) $BODY
+  }
+---
+# symptoms: branch insdel regalloc
+# source: cookbook "Backward branch at bottom of body => do { } while (cond)"
+id: loop-form.while-to-do
+language: c
+rule:
+  pattern: while ($C) $BODY
+  kind: while_statement
+constraints:
+  BODY: {kind: compound_statement}
+  C: {not: {kind: number_literal}}
+fix: do $BODY while ($C);
+---
+# symptoms: branch insdel regalloc
+# source: notes camera_stepDistancePreset (if/for(;;), while (TRUE))
+id: loop-form.for-ever-to-while
+language: c
+rule: {pattern: for (;;) $BODY}
+fix: while (1) $BODY
+---
+# symptoms: branch insdel regalloc
+# source: notes camera_stepDistancePreset
+id: loop-form.while-ever-to-for
+language: c
+rule: {pattern: while (1) $BODY}
+fix: for (;;) $BODY
+---
+# symptoms: regalloc insdel reorder
+# source: cookbook "Index-add operand order: base[idx] emits addu index,base"; MATCHING.md "a variable array index a[i] can reserve a temp word where *(a + i) does not"
+id: index-form.addr-to-add
+language: c
+rule: {pattern: '&$A[$I]'}
+constraints:
+  A: {any: [{kind: identifier}, {kind: field_expression}]}
+  I: {not: {kind: number_literal}}
+fix: $A + $I
+---
+# symptoms: regalloc insdel reorder
+# source: cookbook "Index-add operand order"
+id: index-form.arrow-to-index
+language: c
+rule: {pattern: ($A + $I)->$F}
+fix: $A[$I].$F
+---
+# symptoms: regalloc insdel reorder
+# source: cookbook "Index-add operand order"
+id: index-form.index-to-arrow
+language: c
+rule: {pattern: '$A[$I].$F'}
+constraints:
+  A: {kind: identifier}
+  I: {not: {kind: number_literal}}
+fix: ($A + $I)->$F
+---
+# symptoms: regalloc insdel reorder
+# source: cookbook "To pin a deref vs an address"
+id: index-form.zero-to-deref
+language: c
+rule: {pattern: '$P[0]'}
+constraints:
+  P: {kind: identifier}
+fix: '*$P'
+---
+# symptoms: reorder insdel regalloc
+# source: notes trail_drawWaveRibbon ((vtx++)->v.flag forms, vtx[1] then vtx += 2)
+id: postinc.split-deref
+language: c
+rule:
+  pattern: '*$P++ = $V;'
+  kind: expression_statement
+fix: |-
+  *$P = $V;
+  $P++;
+---
+# symptoms: reorder insdel regalloc
+# source: notes trail_drawWaveRibbon
+id: postinc.split-index
+language: c
+rule:
+  pattern: '$A[$I++] = $V;'
+  kind: expression_statement
+fix: |-
+  $A[$I] = $V;
+  $I++;
+---
+# symptoms: reorder regalloc insdel
+# source: notes collision_allocMapTriTables (a = b = ALIGN4(...) in US, two statements in debug); cookbook "Defeat DCE of all-but-last stores"
+id: chain-assign.split
+language: c
+rule:
+  pattern: $A = $B = $V;
+  kind: expression_statement
+constraints:
+  V: {not: {kind: assignment_expression}}
+fix: |-
+  $B = $V;
+  $A = $B;
+---
+# symptoms: reorder regalloc insdel
+# source: notes collision_allocMapTriTables
+id: chain-assign.split-value
+language: c
+rule:
+  pattern: $A = $B = $V;
+  kind: expression_statement
+constraints:
+  V: {any: [{kind: number_literal}, {kind: identifier}]}
+fix: |-
+  $A = $V;
+  $B = $V;
+---
+# symptoms: insdel regalloc
+# source: CASTS.md "Remove an unnecessary cast"; notes model_freeTextures (a (u32) cast that only steers a1/a2: the fix is the prototype)
+# default: off
+id: cast.drop
+language: c
+rule:
+  pattern: ($T)$E
+  kind: cast_expression
+constraints:
+  T: {regex: '^(s32|u32|s16|u16|s8|u8|f32|int|unsigned int|long|short|char)$'}
+fix: $E

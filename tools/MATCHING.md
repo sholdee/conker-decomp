@@ -105,6 +105,41 @@ function is right but something ELSE in the bin changed — e.g. a new literal i
 7. After one failed sweep of a hypothesis family (e.g. statement orders), switch families
    instead of repeating it; record the sweep in the ledger.
 
+## Idiom stage (residue: before the permuter)
+
+When the structure of the function matches and only registers, stack slots, statement order or a delay slot
+differ, run the idiom stage before decomp-permuter. `tools/idiom/idiom.py` applies the cookbook's idioms as
+source rewrites, one at a time and in pairs. It scores each form with the permuter's scorer (stack diffs on).
+The rules write natural C only: no pad, no empty statement, no label, no cast, no copy of a local. A run takes
+about 20 seconds. `tools/idiom/README.md` has the install steps (ast-grep, pinned) and the reference.
+
+```
+python3 tools/idiom/idiom.py target OBJECT FUNC path/to/your/file.c   # the form to start from; default --version debug
+python3 tools/idiom/idiom.py run FUNC                                 # $CONKER_WS/idiom/runs/FUNC/
+python3 tools/idiom/idiom.py asmdiff FUNC                             # the target rows that still differ
+python3 tools/idiom/idiom.py object WORKSPACE OBJECT                  # whole object against the main tree's build
+```
+
+How to read a run:
+- The last line gives the start score, the best score and the rule chain. `zero-NN.diff` and `best.diff` show the
+  form as a diff of the function. `summary.json` has the numbers for each rule.
+- The score is the permuter's score with relocation symbols masked. The ROM asm names a folded address by itself
+  where C has symbol + offset, and the permuter's own score (`raw`) counts that as a register difference.
+- A form that is better but not zero is a starting point for more work by hand, or for the permuter.
+
+A zero is a candidate, not a match. Do these steps for each one:
+1. Write the form into your workspace and run `idiom.py object`. The stage scores the function alone, and a
+   form can change a later function of the same file (a used local in one function changed the vertex reloads
+   of the next one).
+2. Run `cw.py check`, with the function's line off the list.
+3. Judge the form. It must be code that Rare plausibly wrote: CONTRIBUTING.md, "Code that exists only to
+   match", and tools/CASTS.md. A new local must hold a value that the code reads. An `#if` must be a difference
+   that the ROMs show. If only the score explains the form, do not land it. Leave the function listed and save
+   the form in `$CONKER_WS/permuter-results/<object>/<function>/`.
+
+When the stage finds nothing, run the permuter from the stage's `best.c` (AGENTS.md, "Permuter results"). When
+a person finds a form that the stage missed, add it as a rule (tools/idiom/README.md, "The rules").
+
 ## Diagnosis checklist (check these before reshaping statements)
 - **Callee contracts first.** Extra argument homes, odd int<->float moves, or a value kept
   live across a call often mean a callee's PROTOTYPE is wrong (pointer vs int, float vs int,
