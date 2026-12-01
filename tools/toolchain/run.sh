@@ -18,7 +18,8 @@ if [ -n "${CONKER_RAM:-}" ]; then   # workspace build/ dirs live there (mw.py en
 fi
 podman build -t "$IMAGE" -f "$REPO/tools/toolchain/Containerfile" "$REPO"
 podman rm -f "$NAME" >/dev/null 2>&1 || true
-podman run -d --name "$NAME" --userns=keep-id --security-opt label=disable \
+# --init reaps exited exec children (`sleep infinity` as PID 1 never does; the zombies end all forking).
+podman run -d --init --name "$NAME" --userns=keep-id --security-opt label=disable \
   "${MOUNTS[@]}" \
   --tmpfs /tmp:rw,size=8g,mode=1777 -e HOME="$HOME" "$IMAGE" sleep infinity
 # Command daemon: mw.py talks to it over a socket instead of paying podman's exec lock per call.
