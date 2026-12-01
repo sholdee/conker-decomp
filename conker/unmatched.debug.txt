@@ -45,10 +45,6 @@ game/Actor/KillRespawn/killrespawn:actor_kill
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
 game/Actor/Movement/movement:actor_updateAll
 game/Actor/Movement/movement:actor_updatePlayer
-game/Actor/Movement/movement:actor_updateProjectile
-game/Actor/Movement/movement:actor_updateSlopeTilt
-game/Actor/Movement/movement:actor_updateSwim
-game/Actor/Movement/movement:actor_updateWeaponProp
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Anim/IdleAnim/idleanim:anim_isIdleWatched
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
