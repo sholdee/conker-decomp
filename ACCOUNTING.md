@@ -20,7 +20,7 @@ The other versions are checked the same way with `--version` (EU: `python3 tools
 --version eu` after the EU build). There, an object of `conker/unmatched.eu.txt` is EU asm that is not
 matched yet, not a problem, and the checker prints how many code bytes are shared C or hasm. A
 hand-written piece that EU shares is the same `.s` file with the same proof. Only US has a committed
-manifest (CONTRIBUTING.md, "Versions").
+manifest (CONTRIBUTING.md, "Versions"). Section "EU" has EU's figures, its data and the command for each check.
 
 ```
 python3 tools/accounting.py
@@ -227,6 +227,57 @@ python3 tools/boundaries.py --ects <ECTS ROM> --ects-pairs <ects_pairs.json> \
 
 If a build is missing, the tool says which evidence it cannot check, and the header of each table names
 the missing build. The same inputs always give the same tables.
+
+## EU
+
+EU is done when it meets the US standard: its code is shared C or proven hand-written asm, its data is in
+source to the US level, these checks pass, and the shift test passes. The figures below are those of the tree
+when this section was written. `tools/accounting.py --version eu` prints the code figures, and
+`tools/progress.py OUT` writes both into `OUT/progress.json` (`versions.eu`).
+
+| | US | EU |
+|---|---:|---:|
+| Code bytes | 2,250,992 | 2,253,840 |
+| Shared C or hand-written asm | 2,250,852 (all but 140 bytes of nop padding) | 2,219,956 (98.50%) |
+| EU asm: the 4 objects of `conker/unmatched.eu.txt` | - | 33,744 |
+| Data in source | 518,136 (99.78%) | 511,392 (98.43%) |
+| Data of the objects of `unmatched.eu.txt` (EU asm) | - | 6,936 |
+| Data that no object owns | 1,168 | 1,240 |
+| Assets and padding (not counted) | 17,968 | 17,960 |
+| Shift test (`--levels`: attract mode and levels 4 and 28, init and game code moved) | PASS | PASS |
+
+Data is counted as `tools/progress.py` counts it for US: the `.data`, `.rodata` and `.bss` slices of the
+`init_data`, `game_data` and `debugger` segments of the yaml. A slice of a shared object is in source; a
+slice of a listed object, or an unnamed entry, is asm. The percentage leaves out the assets and the padding
+(`ASSET_DATA` and `PADDING_DATA` in `tools/progress.py`, with EU's positions).
+
+EU's yaml has the same data entries as the US yaml, in the same order. Every unnamed EU entry is the
+twin of an unnamed US entry with the same bytes: the six assets, the two padding pieces (the ROM fill
+before the spawn tables has other stale bytes), and the six pieces that no object owns in US either
+(`.bss` 0x400 at 0x80035870, `.rodata` 0x10 at 0x22DB50 and 0x10 at 0x22E190, `.bss` 0x10 at
+0x800D9E50, 0x40 at 0x800D9E80 and 0x20 at 0x800E0E10). So no EU data belongs to a shared object
+and still sits in an unnamed entry. One entry differs in size:
+
+- `bss_8003BF88`, 0x48 bytes after the `.bss` of the schedinit unit (US: 8 bytes of padding at
+  0x8003BC28). schedinit's EU code reads and writes `D_eu_8003BFC0` and `D_eu_8003BFC4` in it. No code
+  refers to its first 0x38 bytes. It goes to schedinit when that object is matched; until then it counts
+  as data that no object owns.
+
+The rest of the gap to US is the data of the listed objects (follower, seqevents, schedinit and scheduler;
+schedinit's and scheduler's `.bss` are 5,800 bytes of it). It goes into source when they are matched; with
+`bss_8003BF88` in schedinit, EU would have 1,168 bytes that no object owns, as US.
+
+How to run each check for EU (after the EU build of AGENTS.md, "Versions"):
+
+| Check | EU command |
+|---|---|
+| ROM sha1s | `sha1sum conker/build/eu/conker.eu.bin build/conker.eu.z64` (`c3904f30…`, `ee7bc665…`) |
+| Code accounting | `python3 tools/accounting.py --version eu --base <master's conker/>` |
+| Data and code figures | `python3 tools/progress.py OUT`, then `versions.eu` in `OUT/progress.json` |
+| IDO warnings | `python3 tools/warncheck.py eu.log tools/warnings_max.eu.txt --us-log us.log` (inner build logs) |
+| Shared objects stay shared | `python3 tools/listcheck.py <master's conker/> conker` |
+| Matching devices, asset ids | `tools/devicecheck.py` and `tools/assetids.py --check` cover all versions at once |
+| Relocation | `tools/shifttest/shift_test.sh --version eu --levels` (`tools/linkcheck.py` is US only) |
 
 ## Other ROM contents (not CPU code)
 

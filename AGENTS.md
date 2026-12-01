@@ -129,7 +129,14 @@ podman exec -w "$PWD" conker-tc bash -c 'make VERSION=debug extract && make VERS
   EU asm is allowed only for the objects of `unmatched.eu.txt`, a listed object must not link its
   shared source, and its asm may hold only its own US functions and `func_eu_` code.
   Only US has a committed manifest; `tools/progress.py` adds a per-version summary to `progress.json`.
-- `tools/linkcheck.py` checks US only: an address name is at its US address, not at its EU one.
+- `tools/linkcheck.py` checks US only: an address name is at its US address, not at its EU one. For EU the
+  shift test is the relocation check: `tools/shifttest/shift_test.sh --version eu --levels` (CONTRIBUTING.md,
+  "Emulator shift test"). Where the asm of a listed object reaches shared data as an address name
+  (`D_eu_800E1024`, an element or a field of a shared array), `conker/undefined_syms.eu.txt` defines that
+  name from the symbol, as the US C writes it, so that it moves; a name that is exactly a shared symbol goes
+  into `symbol_addrs.eu.txt` instead. Delete an object's lines there when it leaves the list.
+- EU's data and its accounting are in ACCOUNTING.md, "EU": the figures, what no object owns, and the command
+  for each check.
 - The land tools gate EU whenever `conker/conker.eu.bin` and `conker/conker.eu.ld` exist (after
   `make VERSION=eu extract` and `make -C conker VERSION=eu extract`). Without the EU ROM, they gate US
   only and print which version they skipped; CI gates every version.
