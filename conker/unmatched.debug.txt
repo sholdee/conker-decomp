@@ -52,7 +52,6 @@ game/Flare/FlareReset/flarereset
 game/Game/LevelInit/levelinit
 game/Game/UpdateStub/updatestub
 game/Level/GroundParticles/groundparticles
-game/Particle/FootDust/footdust
 game/Particle/SmallDebris/smalldebris
 game/Swarm/SwarmReset/swarmreset
 init/Audio/AdpcmLoad/adpcmload
@@ -298,7 +297,6 @@ game/Effects/ActorExplosion/actorexplosion:effect_spawnActorExplosion
 game/Effects/ActorTasks/actortasks:effect_watcherFallIntoDeepWater
 game/Effects/AttachedBurst/attachedburst:effect_spawnAttachedBursts
 game/Effects/Blood/blood:blood_getBloodPoint
-game/Effects/Blood/blood:blood_spawnActorImpact
 game/Effects/Blood/blood:blood_spawnBoneHit
 game/Effects/Blood/blood:blood_spawnDeathEffects
 game/Effects/Blood/blood:blood_spawnDefaultGore
@@ -603,7 +601,6 @@ game/Particle/ModelParticle/modelparticle:particle_loadModel
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
 game/Particle/ModelParticle/modelparticle:particle_updateModelParticle
 game/Particle/MoveHitBurst/movehitburst:particle_spawnMoveHitBurst
-game/Particle/ObjGroundEffects/objgroundeffects:particle_spawnObjEffects
 game/Particle/PointEmitter/pointemitter:particle_levelHookBarnArena
 game/Particle/QuadParticle/quadparticle:particle_broadcastToQuadParticles
 game/Particle/QuadParticle/quadparticle:particle_broadcastToQuadSprites
@@ -626,9 +623,7 @@ game/Particle/SmokeEmitter/smokeemitter:particle_fireTrailProjectile
 game/Particle/SmokeEmitter/smokeemitter:particle_freeCharSpriteEmitters
 game/Particle/SmokeEmitter/smokeemitter:particle_levelUpdateContactHitsAndWindmillRain
 game/Particle/SmokeEmitter/smokeemitter:particle_spawnObjDebrisBurst
-game/Particle/SmokeEmitter/smokeemitter:particle_updateSmokeSource
 game/Particle/SoundPulse/soundpulse:particle_spawnSoundPulse
-game/Particle/SphereEmitter/sphereemitter:particle_spawnDragFadeSprite
 game/Particle/Spiral/spiral:particle_spawnSpiral
 game/Particle/Spiral/spiral:particle_updateSpiralFadeSound
 game/Particle/SprayObjects/sprayobjects:func_150C3994
@@ -639,7 +634,6 @@ game/Particle/SpriteParticle/spriteparticle:particle_drawSpriteParticle
 game/Particle/Steam/steam:particle_spawnSplash
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_updateTwoSidedEmitter
-game/Particle/WakePuff/wakepuff:particle_spawnWakePuff
 game/Path/PathGraph/pathgraph:path_getNextNode
 game/Player/FlyControl/flycontrol:player_updateFlying
 game/Player/PlayerWarp/playerwarp:player_updateWarp
@@ -713,13 +707,11 @@ game/Sprite/TexQuad/texquad:sprite_resetActorTrackers
 game/Swarm/ModelSlots/modelslots:swarm_loadModel
 game/Swarm/ModelSlots/modelslots:swarm_loadModelWithAltVerts
 game/Swarm/ModelSlots/modelslots:swarm_loadModelWithExtra
-game/Swarm/ModelSlots/modelslots:swarm_spawnEffect
 game/Swarm/ModelSlots/modelslots:swarm_updateModelSlots
 game/Swarm/SwarmActor/swarmactor:swarm_drawFlying
 game/Swarm/SwarmActor/swarmactor:swarm_updateFlight
 game/Swarm/SwarmActor/swarmactor:swarm_updateHoverer
 game/Swarm/SwarmActor/swarmactor:swarm_updatePercher
-game/Swarm/SwarmCentre/swarmcentre:swarm_createSwarm
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateMember
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
 game/Text/ContextText/contexttext:text_openContextText
@@ -978,7 +970,6 @@ game/Particle/HitImpact/hitimpact:.data
 game/Particle/ImpactBurst/impactburst:.data
 game/Particle/ModelParticle/modelparticle:.data
 game/Particle/MoveHitBurst/movehitburst:.data
-game/Particle/ObjGroundEffects/objgroundeffects:.data
 game/Particle/OwnerSideEmitter/ownersideemitter:.data
 game/Particle/PointEmitter/pointemitter:.data
 game/Particle/PuffSprays/puffsprays:.data
@@ -991,13 +982,11 @@ game/Particle/SideSpray/sidespray:.data
 game/Particle/SmokeEmitter/smokeemitter:.data
 game/Particle/SoundPulse/soundpulse:.data
 game/Particle/SparkEmitter/sparkemitter:.data
-game/Particle/SphereEmitter/sphereemitter:.data
 game/Particle/Spiral/spiral:.data
 game/Particle/SprayObjects/sprayobjects:.data
 game/Particle/SpriteParticle/spriteparticle:.data
 game/Particle/Steam/steam:.data
 game/Particle/TwoSidedEmitter/twosidedemitter:.data
-game/Particle/WakePuff/wakepuff:.data
 game/Path/PathGraph/pathgraph:.data
 game/Player/FlyControl/flycontrol:.data
 game/Player/PlayerWarp/playerwarp:.data

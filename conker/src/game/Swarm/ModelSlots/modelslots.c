@@ -105,7 +105,7 @@ s32 swarm_spawnEffect(s32 x, s32 y, s32 z, s32 count, s32 type, s32 radius, s32 
             break;
         case 2:
             swarm_loadModelWithAltVerts(0);
-            swarm_spawnRing(count, group, x, y, z, 63, player, 30, 0, 0x30003, 10, 0, 0, 1, 2, 0.8000000119f, 0.5f,
+            swarm_spawnRing(count, group, x, y, z, 63, player, 30, 0, 0x30003, OBJ_TYPE_0A, 0, 0, 1, 2, 0.8000000119f, 0.5f,
                           spawnFlags);
             break;
         case 3:
@@ -129,25 +129,27 @@ s32 swarm_spawnEffect(s32 x, s32 y, s32 z, s32 count, s32 type, s32 radius, s32 
             swarm_loadModel(3);
             swarm_loadModel(4);
             swarm_loadModel(5);
-            swarm_spawnRing(count, group, x, y, z, maxRadius, player, heightRange, minRadius, 0x4D, 21, 3, 2, -1, 0,
+            swarm_spawnRing(count, group, x, y, z, maxRadius, player, heightRange, minRadius, 0x4D, OBJ_TYPE_15, 3, 2, -1, 0,
                           0.8000000119f, 0.5f, spawnFlags);
             break;
         case 5:
             swarm_loadModel(2);
             swarm_loadModel(3);
             swarm_loadModel(4);
+#if VERSION >= VERSION_US
             swarm_loadModel(5);
-            swarm_spawnRing(count, group, x, y, z, maxRadius, player, heightRange, minRadius, 0x4D, 21, 3, 2, -1, 2,
+#endif
+            swarm_spawnRing(count, group, x, y, z, maxRadius, player, heightRange, minRadius, 0x4D, OBJ_TYPE_15, 3, 2, -1, 2,
                           0.8000000119f, 0.5f, spawnFlags);
             break;
         case 6:
             swarm_loadModelPair(8);
-            swarm_spawnRing(count, group, x, y, z, maxRadius, player, heightRange, minRadius, 0x7D, 68, 2, 8, -1, 2,
+            swarm_spawnRing(count, group, x, y, z, maxRadius, player, heightRange, minRadius, 0x7D, OBJ_TYPE_44, 2, 8, -1, 2,
                           0.8000000119f, 0.5f, spawnFlags);
             break;
         case 7:
             swarm_loadModel(6);
-            swarm_spawnRing(count, group, x, y, z, maxRadius, player, heightRange, minRadius, 0x4D, 20, 0, 6, 0, 2,
+            swarm_spawnRing(count, group, x, y, z, maxRadius, player, heightRange, minRadius, 0x4D, OBJ_TYPE_14, 0, 6, 0, 2,
                           0.03999999911f, 0.02500000037f, spawnFlags);
             break;
         case 9:

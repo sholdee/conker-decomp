@@ -1443,10 +1443,16 @@ void blood_spawnActorImpact(Actor *actor, Vec3f *from, Vec3f *to,
     s32 mode;
 
     if (actor != 0) {
+#if VERSION >= VERSION_US
         if (actor->ob_matrix_ptr == 0 || (actor->cullMask & 0xF) == 0xF ||
             actor->energy <= 0) {
             return;
         }
+#else
+        if (actor->ob_matrix_ptr == 0 || actor->energy <= 0) {
+            return;
+        }
+#endif
         mode = actor->character_type;
         switch (mode) {
             case MODEL_WASP:

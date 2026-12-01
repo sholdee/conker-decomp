@@ -181,7 +181,11 @@ void particle_updateSmokeSource(SmokeSource *source) {
         if (source->base.header.state < puff.timer) {
             puff.timer = source->base.header.state;
         }
+#if VERSION >= VERSION_US
         puff.flags = 0x21;
+#else
+        puff.flags = 1;
+#endif
         puff.fadeStart = 1;
         puff.fadeRate = 0xFF;
         puff.kind = 0;
@@ -197,7 +201,11 @@ void particle_updateSmokeSource(SmokeSource *source) {
         puff.render.otherModeH = 0;
         puff.render.setGeometryMode = 0x200004;
         puff.render.clearGeometryMode = 0x1F0601;
+#if VERSION >= VERSION_US
         puff.render.renderMode = 0x19;
+#else
+        puff.render.renderMode = 3;
+#endif
         puff.render.combiner = 0x54;
         puff.render.colorDither = 0x80;
         puff.render.alphaDither = 0x20;
@@ -220,7 +228,11 @@ void particle_updateSmokeSource(SmokeSource *source) {
         if (source->base.header.state < spark.timer) {
             spark.timer = source->base.header.state;
         }
+#if VERSION >= VERSION_US
         spark.flags = 1 | (math_random() ? 2 : 0) | (math_random() ? 4 : 0) | 0x20;
+#else
+        spark.flags = 1 | (math_random() ? 2 : 0) | (math_random() ? 4 : 0);
+#endif
         spark.fadeStart = 1;
         spark.fadeRate = 0xFF;
         spark.kind = 0;
@@ -236,7 +248,11 @@ void particle_updateSmokeSource(SmokeSource *source) {
         spark.render.otherModeH = 0;
         spark.render.setGeometryMode = 0x200004;
         spark.render.clearGeometryMode = 0x1F0601;
+#if VERSION >= VERSION_US
         spark.render.renderMode = 0x19;
+#else
+        spark.render.renderMode = 3;
+#endif
         spark.render.combiner = 0x55;
         spark.render.colorDither = 0x80;
         spark.render.alphaDither = 0x20;

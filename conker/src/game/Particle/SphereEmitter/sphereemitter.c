@@ -5,6 +5,7 @@
 #include "conker/game.h"
 #include "conker/particle.h"
 #include "conker/texture.h"
+#include "version.h"
 
 void func_151A0E40(f32 x, f32 y, f32 z, u8 owner, s32 list) {
     func_151A11CC(x, y, z, 163.0f, 2.019000053f, 160, 75, 1055, 1270,
@@ -651,8 +652,13 @@ s32 particle_spawnDragFadeSprite(Vec3f *pos, Vec3f *offset, Vec3f *vel, f32 drag
     desc.gravity = gravity;
     desc.scaleRate = 1.0f;
     // matching: this grouping of the constant flags sets IDO's or-chain order
+#if VERSION >= VERSION_US
     desc.flags = (math_random() & 1 ? 0x40 : 0) | (1 | 2 | 4 | (math_random() & 1 ? 0x80 : 0)) | 0x200 |
                  0x1000 | 0x4000 | 0x8000 | 0x800000;
+#else
+    desc.flags = (math_random() & 1 ? 0x40 : 0) | (1 | 2 | 4 | (math_random() & 1 ? 0x80 : 0)) | 0x200 |
+                 0x1000 | 0x4000 | 0x8000;
+#endif
     desc.primColorMode = 7;
     desc.envColorMode = 2;
     desc.updateFunc = 0x11;
