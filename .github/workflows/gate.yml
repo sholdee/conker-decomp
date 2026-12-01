@@ -31,8 +31,9 @@
 #   tools/listcheck.py and the warning limits come from the trusted checkout, and so do tools/unmatched.py and
 #   tools/devicecheck.py, which accounting.py and listcheck.py import (the debug list's parser, and the C copies
 #   that accounting.py writes again to compare them with the build's); the scripts run in Python's
-#   isolated mode from a read-only mount. linkcheck fails if an address-named symbol is not at its address (the sha1 cannot
-#   see .bss), on pinned addresses, and on pointers or jumps written as numbers.
+#   isolated mode from a read-only mount, and so do the checkers' unit tests (tools/test_*.py, US pushes only).
+#   linkcheck fails if an address-named symbol is not at its address (the sha1 cannot see .bss), on pinned
+#   addresses, and on pointers or jumps written as numbers.
 # - tools/assetids.py --check also runs from the trusted checkout. Only if it fails and the change
 #   modifies the script (since its merge base, found before the build) does the change's own copy check
 #   the committed outputs, inside the toolchain container with `--network none` and read-only mounts,
@@ -126,6 +127,17 @@ jobs:
         with:
           path: ${{ runner.temp }}/toolchain.tar
           key: ${{ steps.image-cache.outputs.cache-primary-key }}
+
+      # The unit tests of the trusted checkers (tools/test_*.py, about a second in all), from the trusted
+      # checkout and on its tree, so pushes only: in a pull request they would test the base branch again,
+      # and a broken test on master would fail every pull request, its fix too. Inside the toolchain image
+      # (PyYAML) with no network, the checkout mounted read-only.
+      - name: Test the trusted checkers
+        if: github.event_name == 'push' && matrix.version == 'us'
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            --volume "$GITHUB_WORKSPACE/trusted:/trusted:ro" --workdir /trusted "$IMAGE" \
+            bash -euo pipefail -c 'for t in tools/test_*.py; do echo "== $t"; python3 -I -B "$t"; done'
 
       - name: Fetch the base ROM from private storage
         env:
@@ -283,7 +295,10 @@ jobs:
           # fresh directories: objdiff-cli writes its report into one that no earlier container could write to
           rm -rf "$RUNNER_TEMP/objdiff" "$RUNNER_TEMP/objdiff-out" "$RUNNER_TEMP/report"
           mkdir -p "$RUNNER_TEMP/objdiff" "$RUNNER_TEMP/objdiff-out" "$RUNNER_TEMP/report"
-          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/objdiff/objdiff-cli" "$OBJDIFF_URL"
+          # GitHub's release download fails now and then with an odd status (curl 22, HTTP 618) that plain
+          # --retry does not count as transient; the sha256 check below vouches for whatever arrives
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 10 \
+            --output "$RUNNER_TEMP/objdiff/objdiff-cli" "$OBJDIFF_URL"
           echo "${OBJDIFF_SHA256}  ${RUNNER_TEMP}/objdiff/objdiff-cli" | sha256sum --check --quiet
           chmod +x "$RUNNER_TEMP/objdiff/objdiff-cli"
           docker run --rm --network none --user "$(id -u):$(id -g)" --env VERSION \
