@@ -77,7 +77,6 @@ game/Game/LevelInit/levelinit
 game/Game/UpdateStub/updatestub
 game/Hud/CodeFlags/codeflags
 game/Level/GroundParticles/groundparticles
-game/Level/HeightCheck/heightcheck
 game/Level/LevelSetupBankEntrance/levelsetupbankentrance
 game/Level/LevelSetupHorrorIntro/levelsetuphorrorintro
 game/Level/LevelSetupLab/levelsetuplab
@@ -170,7 +169,6 @@ game/Actor/ActorMotion/actormotion:actor_applyHit
 game/Actor/ActorMotion/actormotion:actor_attachToHost
 game/Actor/ActorMotion/actormotion:actor_checkGrab
 game/Actor/ActorMotion/actormotion:actor_findReaction
-game/Actor/ActorMotion/actormotion:actor_landNonPlayer
 game/Actor/ActorMotion/actormotion:actor_landPlayer
 game/Actor/ActorMotion/actormotion:actor_pushOut
 game/Actor/ActorMotion/actormotion:actor_remove
@@ -298,11 +296,8 @@ game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateOcclusion
 game/Camera/CameraPoses/cameraposes:camera_updatePoseEye
 game/Camera/CameraWobble/camerawobble:camera_createWobble
-game/Camera/CameraWobble/camerawobble:camera_getWobbleFalloff
-game/Camera/CameraWobble/camerawobble:camera_startEnvelopeWobble
 game/Camera/CameraWobble/camerawobble:camera_startWobblePreset
 game/Camera/CameraWobble/camerawobble:camera_updateWobble
-game/Camera/CameraWobble/camerawobble:camera_updateWobbleEnvelope
 game/Camera/LevelHookBankEntrance/levelhookbankentrance:camera_levelHookBankEntrance
 game/Camera/ViewMatrix/viewmatrix:camera_buildViewMatrix
 game/Camera/camera_camera:camera_emptyUpdateHook
