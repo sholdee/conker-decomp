@@ -3080,6 +3080,7 @@ void particle_spawnSplashAndDrops();
    passes the kind unnarrowed */
 void particle_spawnSmallSplashAndDrops();
 extern const u8 gKindSpriteTextures[13]; // texture id per effect kind
+extern const u8 gKindPlainTextures[13]; // plain sprite texture id per effect kind
 extern const u8 gKindSplashTextures[13]; // particle texture id per effect kind
 extern const u8 D_800AB404[13]; // flag per effect kind
 extern const Color24 gKindColors[13]; // effect colours (RGB per colour index / effect kind)

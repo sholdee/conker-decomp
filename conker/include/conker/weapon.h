@@ -52,8 +52,10 @@ typedef struct WeaponProjectileState {
     /* 0xA4 */ s32 hitFlags; /* particle_applyShotHit's flags */
     /* 0xA8 */ s8 filter; /* collision_castRay's filter */
     /* 0xA9 */ u8 padA9[3];
+#if VERSION >= VERSION_US
     /* 0xAC */ s32 handle;
-} WeaponProjectileState; /* 0xB0 */
+#endif
+} WeaponProjectileState; /* 0xB0 (debug 0xAC: no handle) */
 
 /* The projectile object (allocated by particle_newQuadParticle). */
 typedef struct WeaponProjectile {
@@ -229,9 +231,15 @@ void weapon_moveProjectile(WeaponProjectile *trail, WeaponProjectileState *ext, 
 s32 weapon_countdownProjectileRange(WeaponProjectile *trail, WeaponProjectileState *ext, f32 dt);
 void weapon_updateStreamEmitter(StreamEmitterEffect *owner);
 void weapon_projectileMessage(WeaponProjectile *obj, ActorSwapMsg *swap, u8 event);
+#if VERSION >= VERSION_US
 s32 weapon_setupProjectileRay(RayHit *knownHit, RayHit *hit, Vec3f *origin, Vec3f *dir, f32 *remaining,
                   f32 distScale, u8 castRay, Vec3f *altOrigin, Vec3f *altDir, u8 *flags, u8 clearMask,
                   f32 defaultRemaining, void *owner, s8 filter, u8 collide, u8 hitModels, s32 ignoreMask, u8 recast);
+#else
+s32 weapon_setupProjectileRay(RayHit *knownHit, RayHit *hit, Vec3f *origin, Vec3f *dir, f32 *remaining,
+                  f32 distScale, u8 castRay, Vec3f *altOrigin, Vec3f *altDir, u8 *flags, u8 clearMask,
+                  f32 defaultRemaining, void *owner);
+#endif
 
 /* game/Weapon/SegmentShot/segmentshot.c */
 void weapon_fireSegmentShot(Actor *obj, u8 fxOwner, s32 fxList);
