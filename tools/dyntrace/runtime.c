@@ -307,9 +307,9 @@ s32 dyn_scriptOp(Actor *obj) {
     return 0;
 }
 
-/* Once per frame (actions.tsv): a distinct event (tag 234) when a player's ActorCtl state (rt_context_b, weapon_status),
- * Actor.type or character_type changes: a = the old state, b = the new one (dyn_ctx | (type & 0xFF) << 16 |
- * character_type << 24), c = the anim then, d = the slot. */
+/* Once per frame (actions.tsv): a distinct event (tag 234) when a player's ActorCtl state (rt_context_b,
+ * weapon_status), Actor.type or character_type changes: a = the old state, b = the new one (dyn_ctx |
+ * (type & 0xFF) << 16 | character_type << 24), c = the anim then, d = the slot. */
 static u32 dyn_playerState[16];
 
 s32 dyn_actionsFrame(void) {
@@ -578,8 +578,9 @@ static void dyn_focusStep(void) {
 }
 #endif /* DYN_MODE_FOCUS */
 
-/* Once per frame, in actor_updateAll after collision_trySpawnRecords and the parity flip (census.tsv): the census of the live actors, a
- * transition event (tag 252) when a slot's type or character_type changes, and the focus sequence. */
+/* Once per frame, in actor_updateAll after collision_trySpawnRecords and the parity flip (census.tsv): the
+ * census of the live actors, a transition event (tag 252) when a slot's type or character_type changes, and
+ * the focus sequence. */
 s32 dyn_frame(void) {
     Actor *obj;
     u32 key;

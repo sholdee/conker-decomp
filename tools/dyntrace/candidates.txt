@@ -68,7 +68,7 @@ func_151BEEE0  # game/Effects/StatCounter/statcounter.c
 effect_updateRideableActor  # game/Effects/TintedObject/tintedobject.c
 trail_checkCarlAndQuentinAnchor  # game/Effects/Trail/AnchoredTrail/anchoredtrail.c
 trail_checkDonWeasoAnchor  # game/Effects/Trail/AnchoredTrail/anchoredtrail.c
-particle_hitActorWithFireInZone  # game/Effects/ZoneEffect/zoneeffect.c
+particle_hitActorWithFireInZone  # game/Particle/RegionEmitter/regionemitter.c
 func_150DE320  # game/Effects/ZonePairEmitter/zonepairemitter.c
 particle_spawnRandomScreenBulletHit  # game/Particle/EmissionSource/emissionsource.c
 func_150C1F60  # game/Particle/PuffSprays/puffsprays.c

@@ -88,12 +88,12 @@ actor the hit comes from), `actor_resolveHit`, its rule-0xD handler call, `actor
 victim, the source) and `actor_runHitHandler` (the `gActorHitHandlers` index). `--actions` probes
 (`actions.tsv`) the anims that the players start (with the `gAnimStateProcs` entry and the previous anim), the
 changes of a player's `rt_context_b`, `weapon_status`, `Actor.type` and `character_type`, the timed events
-(`gTimedEventProcs`), the anim commands, the script ops (`gObjScriptHandlers`), `effect_spawnFootprint` and the
-13 texture pickers of `gKindSplatTexturePickers`. Most tables also give the caller of the probed function (`dyn_caller()`), so
-a reader sees every call path: `hits_apply`, `hits_resolve`, `hits_scripted`, `hits_handler`, `anims`,
-`animcmds`, `footprints` and `pickers`. `hits_source`, `hits_rule`, `states`, `events` (the timed events) and
-`scriptops` have no caller column: their probe runs inside one dispatcher (or once per frame), so the caller
-says nothing.
+(`gTimedEventProcs`), the anim commands, the script ops (`gObjScriptHandlers`), `effect_spawnFootprint` and
+the 13 texture pickers of `gKindSplatTexturePickers`. Most tables also give the caller of the probed function
+(`dyn_caller()`), so a reader sees every call path: `hits_apply`, `hits_resolve`, `hits_scripted`,
+`hits_handler`, `anims`, `animcmds`, `footprints` and `pickers`. `hits_source`, `hits_rule`, `states`,
+`events` (the timed events) and `scriptops` have no caller column: their probe runs inside one dispatcher (or
+once per frame), so the caller says nothing.
 
 These probes count distinct events: `dyn_logu` keeps one entry per distinct (level, tag, values) with the
 number of calls and the first and last frame, and logs only the first call in the event ring. A probe that
@@ -160,16 +160,16 @@ tools/dyntrace/dyntrace.sh --focus 0x5A,0x58 --frames 3000 L4
 
 `--census`, `--focus`, `--gallery`, `--hits`, `--actions` and `--probes` hook no candidate functions unless
 `--funcs` is given: with all 174 entry hooks as well, the game code is larger than the 0x1FC000 bytes that the
-page-fault handler pages in, and the link fails. `--census` adds one hook to `actor_updateAll` (`census.tsv`). It runs after
-`collision_trySpawnRecords` and the parity flip, before the actor loop. Once per frame, `dyn_frame`
-(`runtime.c`) looks at the 26 actor slots. It keeps a table of each distinct (level, `Actor.type`,
+page-fault handler pages in, and the link fails. `--census` adds one hook to `actor_updateAll` (`census.tsv`).
+It runs after `collision_trySpawnRecords` and the parity flip, before the actor loop. Once per frame,
+`dyn_frame` (`runtime.c`) looks at the 26 actor slots. It keeps a table of each distinct (level, `Actor.type`,
 `character_type`) that it sees, and it logs a tag 252 event when the type or the character_type of a slot
 changes. After the runs, `census.py` writes `OUT/census/`:
 
 - `seen.tsv`: per run, the table, with the number of frames, the first and last frame, and the unique_id,
   slot, drawtype and position of the first sighting. A frame counts once, however many slots hold the same
-  (level, type, character_type). Census outputs made before this change (the first version of the census
-  in PR #65) count actor-frames in the `frames` column instead: a frame with three such actors counts 3,
+  (level, type, character_type). Census outputs made before commit 761516e9b count actor-frames in the
+  `frames` column instead: a frame with three such actors counts 3,
 - `transitions.tsv`: the slot changes. The probe tag 252 keeps at most 3000 events per run; when it reaches
   the cap, the file and `census.py` say so,
 - `live.tsv`: the live actors at the end of the run,
@@ -249,8 +249,8 @@ emulator has 8 MB. `runtime.c` describes the layout.
   action probes call one helper each. Hooking all 174 candidates together with a mode or with `--probes` does
   not fit; a probe file gets the distinct-event code only if it uses a `uNNN` tag or one of its helpers.
 - **No tables in the trace code.** The trace code is appended to `mp3frame.c`, whose `.rodata`
-  `tools/rodata_extern.py` points at equal bytes in the ROM. A float literal works only if the ROM's rodata has
-  the same bytes; if not, the reference points at address 0 and the build writes `mp3frame.c.o.notes`. A
+  `tools/rodata_extern.py` points at equal bytes in the ROM. A float literal works only if the ROM's rodata
+  has the same bytes; if not, the reference points at address 0 and the build writes `mp3frame.c.o.notes`. A
   `switch` jump table or a constant array reads the wrong bytes (a `switch` hung the game). Initialized statics
   are not allowed either. Write `if` chains and arithmetic, and use only floats that are in the ROM. The trace
   code's zero-initialized statics move `game_data_BSS_END`; that is harmless.
@@ -258,11 +258,11 @@ emulator has 8 MB. `runtime.c` describes the layout.
   the player stands) change between builds of different sizes, for example with other probes. Compare such rows
   only between runs of one build.
 - **Anti-tamper checks.** Seven places in the game add up a range of code (or read the ROM). When the
-  sum is wrong, they damage the game. Two examples are `save_checkCodeTamper` and the check in `effect_spawnAttachedBursts`. When code moves,
-  the `jal` targets in that range change, so the sums are wrong. Then the game crashes on the first frame
-  of a level. The attract mode does not run these checks. The shift test's level runs (`--levels`)
-  switch them off, the same as dyntrace.
-  `levelpatch.py` switches them off in the copy. The level scenarios of the shift test use the same edit.
+  sum is wrong, they damage the game. Two examples are `save_checkCodeTamper` and the check in
+  `effect_spawnAttachedBursts`. When code moves, the `jal` targets in that range change, so the sums are
+  wrong. Then the game crashes on the first frame of a level. The attract mode does not run these checks.
+  `levelpatch.py` switches them off in the copy; the level runs of the shift test (`--levels`) use the
+  same edit.
 - The warp waits for the front end, so a level starts at about frame 1000. Before frame 1300 the
   player cannot move.
 - A first argument that is a float is not recorded (0).
@@ -290,7 +290,7 @@ emulator has 8 MB. `runtime.c` describes the layout.
 | `tally.py` | writes `OUT/tally/` from the distinct events and the gallery screenshots |
 | `census.py` | writes `OUT/census/` from the census and focus runs |
 | `animtables.py` | the models and anim entries of each anim-state proc, from the ROM's anim tables |
-| `candidates.txt` | the default `--funcs` set: the 174 functions that static review left unnamed on 2026-11-28 (some are named since) |
+| `candidates.txt` | the default `--funcs` set: 174 functions left unnamed on 2026-11-28 (many named since) |
 | `probes.tsv` | the probes of the pilot |
 | `names-rt/` | the probe, funcs and `--append` files of the runtime-evidence commands of PR #84, each with its `# run:` command |
 | `names-rt2/` | the same for the second runtime round (PR #85) |
