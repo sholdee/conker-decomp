@@ -703,7 +703,6 @@ libultra/audio/n_event:n_alEvtqFlushType
 libultra/audio/n_seqplayer:audio_loadChannelProgram
 libultra/audio/n_seqplayer:audio_loadInstrument
 libultra/audio/n_sndplayer:_n_handleEvent
-libultra/audio/n_sndplayer:_removeEvents
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 debugger/Debugger/CrashScreen/crashscreen:.data

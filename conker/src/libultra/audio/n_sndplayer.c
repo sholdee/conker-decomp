@@ -514,9 +514,11 @@ void _removeEvents(ALEventQueue *evtq, SndState *state, u16 typeMask) {
     N_ALEventListItem *thisItem;
     N_ALEventListItem *nextItem;
     SndEvent          *evt;
+#if VERSION >= VERSION_US /* debug does not mask interrupts here */
     s32                mask;
 
     mask = osSetIntMask(1);
+#endif
 
     thisNode = evtq->allocList.next;
     while (thisNode) {
@@ -550,7 +552,9 @@ void _removeEvents(ALEventQueue *evtq, SndState *state, u16 typeMask) {
         }
         thisNode = nextNode;
     }
+#if VERSION >= VERSION_US
     osSetIntMask(mask);
+#endif
 }
 
 
