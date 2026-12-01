@@ -9,11 +9,13 @@
 #include "conker/light.h"
 #include "conker/os.h"
 #include "conker/particle.h"
+#include "conker/screen.h"
 #include "conker/script.h"
 #include "conker/shadow.h"
 #include "conker/sprite.h"
 #include "conker/view.h"
 #include "conker/weapon.h"
+#include "version.h"
 
 /* Per-level setup routines, indexed by LevelHeader.setupCallback (0: none). */
 static void (*gLevelSetupFuncs[])(void) = {
@@ -35,8 +37,10 @@ static void (*gLevelSetupFuncs[])(void) = {
 
 /* Resets game globals, then runs the subsystem init routines for the given level. */
 void game_initLevelSubsystems(s32 levelId) {
+#if VERSION >= VERSION_US
     gObjectWalkDepth = -1;
     bzero(gObjectWalkNext, 24);
+#endif
     D_800DD404 = 0xFF;
     gLevelTexFrame = 0;
     gLevelTexFrameTime = 0;
@@ -45,7 +49,9 @@ void game_initLevelSubsystems(s32 levelId) {
     gProjectileHitCallback = 0;
     D_8008CD00 = 0;
     gLineEmitterStarted = 0;
+#if VERSION >= VERSION_US
     gBounceRecords = NULL;
+#endif
     {
         // matching: IDO schedules the store differently without the block-scoped temp
         u8 result = level_getEffectKind();
@@ -62,7 +68,11 @@ void game_initLevelSubsystems(s32 levelId) {
     flamethrower_clearTexScrolls();
     func_15008BE0();
     effect_initQueue();
+#if VERSION >= VERSION_US
     level_resetSetupState();
+#else
+    func_debug_1500E598();
+#endif
 
     if (gLevelHeader->setupCallback) {
         gLevelSetupFuncs[gLevelHeader->setupCallback]();
@@ -72,7 +82,30 @@ void game_initLevelSubsystems(s32 levelId) {
     sprite_loadParticleTextures();
     shadow_initLevelSettings(levelId);
     effect_resetRain();
+#if VERSION == VERSION_DEBUG
+    if (gIsMultiplayer == 0) {
+        effect_newPlayerMarker(0, 0xFF);
+    }
+#endif
     level_resetScreenCopy();
 
+#if VERSION >= VERSION_US
     light_setDaylight(!(gTaskDoneBits[0x4] & 0x80));
+#else
+    light_setDaylight(!(gTaskDoneBits[0x4] & 0x40)); /* the debug build's task bit is 1 lower */
+#endif
 }
+
+#if VERSION == VERSION_DEBUG
+/* Debug's reset of the level setup state (US: level_resetSetupState, which resets more). */
+void func_debug_1500E598(void) {
+    s32 i;
+
+    view_initGroundDecalQueue();
+    screen_resetKickableTargets();
+    func_15012770();
+    for (i = 0; i < 20; i++) {
+        gAnchorRefCounts[i] = 0;
+    }
+}
+#endif

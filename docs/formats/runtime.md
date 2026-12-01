@@ -186,8 +186,9 @@ Writers of the modes: cutscene command 0x17 (`levelMode = !unk4`, plus `unk5` wh
 The viewer: `viewer/src/runtime/jaw.ts` ports `bone_addLevelCommands`, `bone_lowerBones` and the writers.
 `stage.ts:jawSchedule` runs them frame by frame on the 2-tick grid for every actor whose tracks have these commands:
 each frame, in the order of `game_updateFrame`, the commands of that frame (`cutscene_dispatchEvents`, by track and
-index), then `bone_addLevelCommands` (`actor_updateObjects`, in `movement_obj` slot order: the player, then the
-actors in the order their tracks spawn them, the attached ones after their parents), then the anim timed events of
+index), then `bone_addLevelCommands` (`actor_updateObjects`, in `movement_obj` slot order; the stage approximates
+it as the player, then the actors in the order their tracks spawn them, the attached ones after their parents: an
+actor that already exists keeps its slot through `actor_findOnPath`), then the anim timed events of
 that frame (`anim_advanceObjects` at the end of `actor_updateObjects`: `event_moveMouthForTicks` shows from the next
 frame).
 
