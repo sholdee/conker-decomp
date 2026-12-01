@@ -298,7 +298,8 @@ pose. The actor list says which.
 
 **Faces.** Type 12 calls `face_requestExpression(obj, value, 3, duration, unk4)`. If `unk5` is set, the
 duration is 0xFFFF. If not, it runs to the next type-12 event. With `unk6`, type 12 calls
-`face_setDefaultExpression` instead. Type 9 sets `eyeCode[unk4] = value + 10`. The stage applies the
+`face_setDefaultExpression` instead. Type 9 sets `eyeCode[unk4] = value + 10`: texture table entry `value` on
+the eye segment, any entry of the table (see [runtime.md](runtime.md), segments 6 and 7). The stage applies the
 expression through the run-time face code (`src/runtime/face.ts`: eye and swap textures). Then it applies
 the eye codes that events set after the expression. The lady cogs show their eye state as parts 1-6: the stage hides
 the parts whose bit `face_showEyeParts` sets (`RuntimeFrame.eyeParts`), as the model view does, and

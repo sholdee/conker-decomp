@@ -7,7 +7,7 @@ import type { Explorer } from '../../core/explorer.ts';
 import type { DlResult } from '../../n64/dl.ts';
 import { romTextureProvider, type DecodedImage } from '../../n64/texprovider.ts';
 import { attachSeg6, cutsceneAttachTextures, HELD_PROP_MODELS, tedizHeldPropTextures } from '../../runtime/attach.ts';
-import { expressionName, faceCandidates, type FaceDef } from '../../runtime/face.ts';
+import { anyEyeCodeChoice, expressionName, faceCandidates, type FaceDef } from '../../runtime/face.ts';
 import { initialLevelState, levelBindings, levelCandidates, levelProgram, levelScrollCalls, readLevelHeader, scrollTexture, setupRoutine, type LevelHeaderInfo } from '../../runtime/level.ts';
 import { levelLightSetup, defaultLightSetup } from '../../runtime/lights.ts';
 import { levelLightContext } from './lightcontext.ts';
@@ -154,13 +154,15 @@ export function characterRuntime(ex: Explorer, mesh: DlResult, images: (DecodedI
   let face: ModelRuntime['face'];
   if (inp.def) {
     const d = inp.def;
-    const cand = faceCandidates(d);
+    const cand = faceCandidates(d, inp.textures.length);
+    // The entries no eye state or expression picks: only a cutscene's eye event reaches them.
+    const picked = faceCandidates(d).eye;
     const choice = (i: number, from: string): SlotChoice => ({ texture: tex(i), from });
     const eye = (k: 0 | 1, seg: number) =>
       slots.push({
         segment: seg, name: `eye texture ${k}`, source: 'game', texture: tex(d.eyeTextures[k][0]),
-        note: `${bind}: ModelDef.texture[${k}][eye state] (open, half, closed: entries ${d.eyeTextures[k].join(', ')}), or the expression's eye code`,
-        choices: [...cand.eye[k]].map((i) => choice(i, `texture table ${i}`)),
+        note: `${bind}: ModelDef.texture[${k}][eye state] (open, half, closed: entries ${d.eyeTextures[k].join(', ')}), or the texture table entry of an eye code (an expression's, or a cutscene's eye event)`,
+        choices: [...cand.eye[k]].map((i) => choice(i, picked[k].has(i) ? `texture table ${i}` : anyEyeCodeChoice(i))),
       });
     const swap = (k: 0 | 1, seg: number) =>
       slots.push({

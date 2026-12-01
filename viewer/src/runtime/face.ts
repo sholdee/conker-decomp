@@ -241,8 +241,19 @@ export function eyePartsHidden(def: Pick<FaceDef, 'model'>, s: FaceState): numbe
   return hidden;
 }
 
-/** The texture table indices the face code can bind on a slot, over every state and expression. */
-export function faceCandidates(def: FaceDef): { eye: [Set<number>, Set<number>]; swap: [Set<number>, Set<number>] } {
+/** The `from` of an eye slot choice that only an eye code of 10 or more reaches (no eye state or expression picks
+ *  it): a cutscene's eye event names it. The texture evidence (texture/runtimetex.ts) keeps such entries weak. */
+export const anyEyeCodeChoice = (k: number): string => `texture table ${k} (any eye code: a cutscene eye event)`;
+export const isAnyEyeCodeChoice = (from: string): boolean => from.endsWith('(any eye code: a cutscene eye event)');
+
+/**
+ * The texture table indices the face code can bind on a slot, over every state and expression. An eye code of 10 or
+ * more binds texture table entry eyeCode - 10 (actor_bindSwapTextures), and a cutscene's eye event (type 9) sets any
+ * code (eyeCode[unk4] = value + 10), so every entry of the model's texture table (`tableSize` entries) is an eye
+ * candidate: the eye states and the expressions' codes come first.
+ * src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_bindSwapTextures; src/game/Cutscene/SeqEvents/seqevents.c (type 9)
+ */
+export function faceCandidates(def: FaceDef, tableSize = 0): { eye: [Set<number>, Set<number>]; swap: [Set<number>, Set<number>] } {
   const eye: [Set<number>, Set<number>] = [new Set(def.eyeTextures[0]), new Set(def.eyeTextures[1])];
   const swap: [Set<number>, Set<number>] = [new Set([def.swapTextureDefault[0]]), new Set([def.swapTextureDefault[1]])];
   for (const r of def.expressions) {
@@ -251,5 +262,6 @@ export function faceCandidates(def: FaceDef): { eye: [Set<number>, Set<number>];
       swap[i].add(r.swapTexture[i] || def.swapTextureDefault[i]);
     }
   }
+  for (let k = 0; k < tableSize; k++) for (const i of [0, 1]) eye[i].add(k);
   return { eye, swap };
 }
