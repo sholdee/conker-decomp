@@ -71,6 +71,11 @@ a table and writes `build/shifttest/summary.txt` and `build/shifttest/montage.pn
 fails, it exits with 1. `--help` gives the options. For example, `shift_test.sh base debugger`
 tests the debugger segment.
 
+To test EU, add `--version eu`. It needs `baserom.eu.z64`, and its output goes to `build/shifttest-eu/`.
+The padded files are the first C files that EU builds from `conker/src` (not an object of
+`conker/unmatched.eu.txt`), and the level ROMs switch off EU's own sums (below). The base ROM must match
+the EU ROM.
+
 If the images do not exist, the script builds them: the toolchain image (`conker`, as in README.md)
 and the emulator image (`tools/shifttest/Containerfile`). The output contains game data, so never
 commit it.
@@ -131,7 +136,8 @@ A sum changes when anything that its code range calls or reads moves. So in a bu
 the six code checks fail, and a level crashes in its first frames. The attract mode does not run the
 checks. A modified build in which code moves must switch off the six code checks.
 `tools/dyntrace/levelpatch.py` does this in a copy of the tree, for dyntrace and for the shift test's
-level runs (`--levels`). It finds each comparison by its constant (`TAMPER_SUMS`) and changes
+level runs (`--levels`). It finds each comparison by its constant (`TAMPER_SUMS`, per version: six EU sums
+differ and are under `#if VERSION`, so `--version eu` selects EU's) and changes
 `if (sum != C)` to `if (0 && sum != C)`. It also switches off the ROM check in `particle_spawnLavaBallBurst`,
 although the boot code that it reads does not move.
 Do not change these comparisons or constants, or `levelpatch.py` cannot find them.

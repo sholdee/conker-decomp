@@ -6469,6 +6469,7 @@ gLevelAssetList1 = 0x8009051C;
 gLevelAssetList2 = 0x80090534;
 gLevelAssetList3 = 0x80090574;
 gTumblingPropTexIds = 0x800905B4;
+gCutsceneAttachTexIds = 0x800905C4;
 gTexFrameTable0 = 0x800905E0;
 gTexFrameTable1 = 0x800905F4;
 gBeamFrameTexIds = 0x80090624;
