@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * This file's .bss. It is defined before the subsystem headers: IDO places a variable that an
@@ -102,7 +103,11 @@ s32 mp3_startTrackAt(u16 id, Actor *obj, s32 volume, s16 nearDistance, u16 farDi
 s32 mp3_isPlaying(void) {
     s32 state = mp3_getPlayState();
 
+#if VERSION >= VERSION_US
     if (state == 1 || state == 2 || state == 5) {
+#else
+    if (state == 1 || state == 2 || state == 4) {
+#endif
         return 1;
     }
     return 0;

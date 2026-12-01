@@ -1,5 +1,6 @@
 #include <ultra64.h>
 
+#include "version.h"
 #include "conker/boot.h"
 #include "conker/collision.h"
 #include "conker/debug.h"
@@ -16,8 +17,13 @@ static u8 gDlCheckDepth;      // current G_DL nesting depth
 
 /* Per-opcode handlers used when dumping commands (debug_dumpDlRange, debug_dumpDlAround), indexed by the command byte. */
 static void (*gDlCmdHandlers[256])() = {
+#if VERSION >= VERSION_US
     /* 0x00 */ debug_cmdNoop, debug_cmdVtx, debug_cmdModifyVtx, debug_cmdCullDl, debug_cmdBranchZ, debug_cmdTri1, debug_cmdTri2, debug_cmdQuad,
     /* 0x08 */ debug_cmdLine3D, DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE,
+#else
+    /* 0x00 */ debug_cmdNoop, debug_cmdVtx, DL_NONE, DL_NONE, DL_NONE, debug_cmdTri1, debug_cmdTri2, debug_cmdQuad,
+    /* 0x08 */ DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE,
+#endif
     /* 0x10 */ DL_RSP1X, DL_RSP1X, DL_RSP1X, DL_RSP1X, DL_RSP1X, DL_RSP1X, DL_RSP1X, DL_RSP1X,
     /* 0x18 */ DL_RSP1X, DL_RSP1X, DL_RSP1X, DL_RSP1X, DL_RSP1X, DL_RSP1X, DL_RSP1X, DL_RSP1X,
     /* 0x20 */ DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE,
@@ -44,9 +50,15 @@ static void (*gDlCmdHandlers[256])() = {
     /* 0xC8 */ DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE, DL_NONE,
     /* 0xD0 */ DL_NONE, DL_NONE, DL_NONE, debug_cmdSpecial3, debug_cmdSpecial2, debug_cmdSpecial1, debug_cmdDmaIo, debug_cmdTexture,
     /* 0xD8 */ debug_cmdPopMtx, debug_cmdGeometryMode, debug_cmdMtx, debug_cmdMoveWord, debug_cmdMoveMem, debug_cmdLoadUcode, debug_cmdDl, debug_cmdEndDl,
+#if VERSION >= VERSION_US
     /* 0xE0 */ debug_cmdSpNoop, debug_cmdRdpHalf1, debug_cmdSetOtherModeL, debug_cmdSetOtherModeH, debug_cmdTexRect, debug_cmdTexRectFlip, debug_cmdRdpLoadSync, debug_cmdRdpPipeSync,
     /* 0xE8 */ debug_cmdRdpTileSync, debug_cmdRdpFullSync, debug_cmdSetKeyGB, debug_cmdSetKeyR, debug_cmdSetConvert, debug_cmdSetScissor, debug_cmdSetPrimDepth, debug_cmdRdpSetOtherMode,
     /* 0xF0 */ debug_cmdLoadTlut, debug_cmdRdpHalf2, debug_cmdSetTileSize, debug_cmdLoadBlock, debug_cmdLoadTile, debug_cmdSetTile, debug_cmdFillRect, debug_cmdSetFillColor,
+#else
+    /* 0xE0 */ debug_cmdSpNoop, DL_NONE, debug_cmdSetOtherModeL, debug_cmdSetOtherModeH, debug_cmdTexRect, debug_cmdTexRectFlip, debug_cmdRdpLoadSync, debug_cmdRdpPipeSync,
+    /* 0xE8 */ debug_cmdRdpTileSync, debug_cmdRdpFullSync, DL_NONE, DL_NONE, debug_cmdSetConvert, debug_cmdSetScissor, debug_cmdSetPrimDepth, debug_cmdRdpSetOtherMode,
+    /* 0xF0 */ debug_cmdLoadTlut, DL_NONE, debug_cmdSetTileSize, debug_cmdLoadBlock, debug_cmdLoadTile, debug_cmdSetTile, debug_cmdFillRect, debug_cmdSetFillColor,
+#endif
     /* 0xF8 */ debug_cmdSetFogColor, debug_cmdSetBlendColor, debug_cmdSetPrimColor, debug_cmdSetEnvColor, debug_cmdSetCombine, debug_cmdSetTImg, debug_cmdSetZImg, debug_cmdSetCImg
 };
 static s32 gDlCheckLastTImg = 0; // last G_SETTIMG address
@@ -225,6 +237,7 @@ s32 debug_isBadVtxCmd(Gfx *gfx) {
 void debug_cmdVtx(void) {
 }
 
+#if VERSION >= VERSION_US /* debug has no handlers for these opcodes (its table has debug_cmdDefault there) */
 /** G_MODIFYVTX command handler (empty). */
 void debug_cmdModifyVtx(Gfx *gfx) {
 }
@@ -256,6 +269,7 @@ void debug_cmdSetKeyGB(Gfx *gfx) {
 /** G_SETKEYR command handler (empty). */
 void debug_cmdSetKeyR(Gfx *gfx) {
 }
+#endif
 
 /** G_QUAD command handler (empty). */
 void debug_cmdQuad(Gfx *gfx) {

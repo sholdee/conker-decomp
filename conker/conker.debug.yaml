@@ -59,7 +59,7 @@ segments:
       - [0x3700, c, libultra/os/createthread]
       - [0x37D0, c, init/Boot/ArgStub/argstub]
       - [0x37F0, c, init/Boot/HardwareCheck/hardwarecheck]
-      - [0x38F0, asm, debug_100038F0]  # only DEBUG has this code
+      - [0x38F0, c, init/Heap/ExpansionPak/expansionpak]
       - [0x3940, c, init/Heap/MemoryLayout/memorylayout]
       - [0x39C0, c, init/Heap/Allocator/allocator]
       - [0x4250, c, init/Rom/RomDma/romdma]
@@ -178,7 +178,7 @@ segments:
       - {start: 0xD2B0, type: .bss, vram: 0x80016A00, name: libultra/io/vimgr}
       - {start: 0xD2B0, type: .bss, vram: 0x80017CA0, name: init/Boot/Exception/exceptasm}
       - {start: 0xD2B0, type: .bss, vram: 0x80017ED0, name: init/Boot/HardwareCheck/hardwarecheck}
-      - {start: 0xD2B0, type: bss, vram: 0x80017EE0, name: bss_80017EE0}
+      - {start: 0xD2B0, type: .bss, vram: 0x80017EE0, name: init/Heap/ExpansionPak/expansionpak}
       - {start: 0xD2B0, type: .bss, vram: 0x80017EF0, name: init/Heap/MemoryLayout/memorylayout}
       - {start: 0xD2B0, type: .bss, vram: 0x80017F20, name: init/Rom/RomDma/romdma}
       - {start: 0xD2B0, type: .bss, vram: 0x8001A470, name: init/Boot/Inflate/inflatefixed}
@@ -309,8 +309,7 @@ segments:
       - [0x23F40, c, game/Player/StatsInit/statsinit]
       - [0x240F0, asm, debug_15016E40]  # only DEBUG has this code
       - [0x24330, c, game/Player/LinkGroups/linkgroups]
-      - [0x24450, asm, debug_150171A0]  # only DEBUG has this code
-      - [0x24590, c, init/Sched/SchedInit/schedinit]
+      - [0x24450, c, init/Sched/SchedInit/schedinit]
       - [0x245E0, c, game/Player/HudBlockInit/hudblockinit]
       - [0x24750, c, game/Zone/ZoneBounds/zonebounds]
       - [0x25380, hasm, game/Zone/CodeTree/codetree_debug]
@@ -401,8 +400,7 @@ segments:
       - [0x9AF40, asm, debug_1508DC90]  # only DEBUG has this code
       - [0x9B130, c, game/Mp/LinkGroupOps/linkgroupops]
       - [0x9B3F0, c, game/Math/RotateAroundY/rotatearoundy]
-      - [0x9B4D0, asm, debug_1508E220]  # only DEBUG has this code
-      - [0x9BC80, c, init/Sched/Scheduler/scheduler]
+      - [0x9B4D0, c, init/Sched/Scheduler/scheduler]
       - [0x9BFC0, c, game/Hud/PlayerOverlay/playeroverlay]
       - [0xA15F0, c, game/Sprite/PointGroup/pointgroup]
       - [0xA1BD0, c, game/Sprite/SpriteDraw/spritedraw]

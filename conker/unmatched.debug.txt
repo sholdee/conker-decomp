@@ -3,7 +3,6 @@
 # byte-identically for this version too.
 #
 # Whole objects (yaml names): their code and data are the ROM's asm.
-debug_100038F0
 debug_10009360
 debug_1000A3F0
 debug_15005DD0
@@ -11,13 +10,11 @@ debug_15008BA0
 debug_15008D90
 debug_15015F40
 debug_15016E40
-debug_150171A0
 debug_1501C2D0
 debug_1503FD20
 debug_1503FD50
 debug_15041140
 debug_1508DC90
-debug_1508E220
 debug_150A6CD0
 debug_150BA7E0
 debug_150BDF40
@@ -35,7 +32,6 @@ game/Actor/MountControl/mountcontrol
 game/Attach/FlashingLight/flashinglight
 game/Audio/Mp3Player/mp3player
 game/Audio/Mp3Voice/mp3voice
-game/Boot/GameMain/gamemain
 game/Camera/AimCamera/aimcamera
 game/Camera/CameraCommands/cameracommands
 game/Camera/CameraMessages/cameramessages
@@ -102,16 +98,10 @@ libultra/audio/bnkf
 libultra/audio/n_csplayer
 libultra/audio/n_mainbus
 libultra/audio/n_resample
-libultra/audio/n_synaddplayer
 libultra/audio/n_synfreevoice
 libultra/audio/n_synthesizer
-libultra/io/contpfs
 libultra/io/contramread
 libultra/io/contreaddata
-libultra/io/crc
-libultra/io/pfschecker
-libultra/io/pfsisplug
-libultra/io/sirawdma
 libultra/io/sirawdma2
 
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
@@ -149,9 +139,6 @@ debugger/Debugger/CrashScreen/crashscreen:func_debug_160025C0
 debugger/Debugger/CrashScreen/crashscreen:func_debug_160025F0
 debugger/Debugger/CrashScreen/crashscreen:func_debug_16002734
 debugger/Debugger/DebuggerCont/debuggercont:debugger_isBadFloat
-debugger/Debugger/DebuggerCont/debuggercont:debugger_packReadData
-debugger/Debugger/DebuggerCont/debuggercont:debugger_siDeviceBusy
-debugger/Debugger/DebuggerCont/debuggercont:debugger_siRawStartDma
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16003620
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16003704
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16004324
@@ -272,7 +259,6 @@ game/Attach/Attachment/attachment:func_15033F0C
 game/Attach/Attachment/attachment:func_15033F70
 game/Audio/LevelMusic/levelmusic:music_initLevelViewState
 game/Audio/LevelMusic/levelmusic:music_startLevelMusic
-game/Audio/Mp3Decoder/mp3decoder:mp3_decodeLayer3
 game/Audio/Mp3Decoder/mp3decoder:mp3_initTables
 game/Audio/Mp3Frame/mp3frame:mp3_open
 game/Audio/Mp3Frame/mp3frame:mp3_syncFrame
@@ -367,17 +353,11 @@ game/Collision/Spawn/spawn:collision_freeObjectModels
 game/Collision/Spawn/spawn:collision_initModelData
 game/Collision/Spawn/spawn:collision_spawnObject
 game/Collision/Spawn/spawn:func_150829D8
-game/Cont/PadInit/padinit:cont_init
 game/Cont/PadRead/padread:cont_readPads
 game/Cont/PadRead/padread:cont_runEepromRequest
 game/Cont/PadRead/padread:cont_startReadTimer
-game/Cont/PadRead/padread:cont_startRumbleCycle
-game/Cont/PadRead/padread:cont_stopRumble
 game/Cont/PadRead/padread:cont_updateRumble
 game/Cont/Rumble/rumble:cont_handleRumbleMessage
-game/Cont/Rumble/rumble:cont_hasRumblePak
-game/Cont/Rumble/rumble:cont_killAllRumble
-game/Cont/Rumble/rumble:cont_sendRumbleMessage
 game/Cont/Rumble/rumble:cont_spawnRumble
 game/Cutscene/EventEffects/eventeffects:cutscene_spawnDebrisBurst
 game/Cutscene/EventEffects/eventeffects:cutscene_spawnTrackEffect
@@ -407,14 +387,6 @@ game/Cutscene/Sequence/sequence:cutscene_spawnTrackActor
 game/Cutscene/Sequence/sequence:cutscene_start
 game/Cutscene/Sequence/sequence:cutscene_updateSkip
 game/Cutscene/Sequence/sequence:func_debug_150236E4
-game/Debug/DlCheck/dlcheck:debug_cmdLine3D
-game/Debug/DlCheck/dlcheck:debug_cmdQuad
-game/Debug/DlCheck/dlcheck:debug_cmdRdpHalf1
-game/Debug/DlCheck/dlcheck:debug_cmdRdpHalf2
-game/Debug/DlCheck/dlcheck:debug_cmdSetKeyGB
-game/Debug/DlCheck/dlcheck:debug_cmdSetKeyR
-game/Debug/DlCheck/dlcheck:debug_cmdTri2
-game/Debug/DlCheck/dlcheck:debug_cmdTri4
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Debug/DlCheck/dlcheck:debug_walkCheckDl
 game/Debug/TaskMenu/taskmenu:debug_drawTaskMenu
@@ -1010,8 +982,6 @@ game/Prop/Scenery/scenery:prop_scatterPieces
 game/Prop/Scenery/scenery:prop_updateSinkingPlatform
 game/Prop/TextureAnim/textureanim:prop_animateTexture
 game/Prop/WaveChain/wavechain:prop_updateWaveChains
-game/Rom/RomTable/romtable:rom_loadAlloc
-game/Rom/RomTable/romtable:rom_loadInto
 game/Rope/SwingRope/swingrope:func_debug_151AFDCC
 game/Rope/SwingRope/swingrope:func_debug_151B1388
 game/Rope/SwingRope/swingrope:rope_create
@@ -1237,7 +1207,6 @@ init/Audio/MixSelector/mixselector:audio_clearMixSelectors
 init/Audio/MixSelector/mixselector:audio_setMixFallback
 init/Audio/MixSelector/mixselector:audio_updateMix
 init/Audio/Mp3Stream/mp3stream:func_debug_15111680
-init/Audio/Mp3Stream/mp3stream:mp3_isPlaying
 init/Audio/Mp3Stream/mp3stream:mp3_stopForLevel
 init/Audio/SeqPlayer/seqplayer:audio_playSequence
 init/Audio/SeqPlayer/seqplayer:func_debug_15107F3C
@@ -1251,25 +1220,13 @@ init/Audio/Tune/tune:music_updateSeq33
 init/Audio/Tune/tune:music_updateSeq34
 init/Audio/Tune/tune:music_updateSeq35
 init/Audio/Tune/tune:music_updateSeq88
-init/Boot/BootMain/bootmain:boot_clearPageSlots
 init/Boot/BootMain/bootmain:boot_entry
 init/Boot/BootMain/bootmain:boot_idleThread
-init/Boot/BootMain/bootmain:boot_mainThread
-init/Boot/BootMain/bootmain:boot_reinitPaging
 init/Boot/HardwareCheck/hardwarecheck:func_1000390C
-init/Boot/HardwareCheck/hardwarecheck:func_debug_1000381C
-init/Heap/Allocator/allocator:allocate_memory
-init/Heap/Allocator/allocator:heap_alloc
-init/Heap/Allocator/allocator:heap_free
-init/Sched/SchedInit/schedinit:func_10005298
 init/Sched/SchedInit/schedinit:sched_init
-init/Sched/SchedInit/schedinit:sched_preNmiThread
-init/Sched/SchedInit/schedinit:sched_startPreNmiThread
 init/Sched/Scheduler/scheduler:sched_finishGfxTask
 init/Sched/Scheduler/scheduler:sched_startGfxTask
-init/Sched/Scheduler/scheduler:sched_swapOrWait
 init/Sched/Scheduler/scheduler:sched_threadMain
-libultra/audio/n_drvrNew:alN_PVoiceNew
 libultra/audio/n_env:_pullSubFrame
 libultra/audio/n_event:n_alEvtqFlushType
 libultra/audio/n_seqplayer:audio_loadChannelProgram
@@ -1277,9 +1234,6 @@ libultra/audio/n_seqplayer:audio_loadInstrument
 libultra/audio/n_sndplayer:_n_handleEvent
 libultra/audio/n_sndplayer:_removeEvents
 libultra/audio/n_sndplayer:audio_setSoundGroupVolume
-libultra/audio/n_synallocvoice:n_alSynAllocVoice
-libultra/io/pfsinit:osPfsInit
-libultra/io/siacs:__osSiCreateAccessQueue
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 debugger/Debugger/CrashScreen/crashscreen:.data
@@ -1315,6 +1269,7 @@ game/Beam/Tracer/tracer:.data
 game/Beam/WavyBeam/wavybeam:.data
 game/Bone/BoneChain/bonechain:.data
 game/Bone/BoneCommands/bonecommands:.data
+game/Boot/GameMain/gamemain:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Camera/CameraPoses/cameraposes:.data
 game/Camera/CameraWobble/camerawobble:.data
@@ -1626,7 +1581,7 @@ libultra/audio/n_seqplayer:.data
 libultra/audio/n_sndplayer:.data
 libultra/audio/n_synallocvoice:.data
 libultra/io/leointerrupt:.data
-libultra/io/pfsinit:.data
+libultra/io/pfsisplug:.data
 libultra/io/siacs:.data
 libultra/os/initialize:.data
 libultra/os/timerintr:.data

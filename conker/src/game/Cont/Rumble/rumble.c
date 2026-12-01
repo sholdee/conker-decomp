@@ -1,5 +1,7 @@
 #include <ultra64.h>
 
+#include "version.h"
+
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c); conker/cont.h describes it. */
 u8 gRumbleSuppressed; /* set by cont_killAllRumble; game/Cont/PadRead/padread keeps the motors off while it is set */
 
@@ -25,9 +27,11 @@ s32 cont_hasRumblePak(u8 playerMask) {
     for (player = 0; player < 4; player++) {
         if (playerMask & (1 << player)) {
             port = gPlayerChannels[player];
+#if VERSION >= VERSION_US
             if (port >= 4) {
                 return FALSE;
             }
+#endif
             if (gRumblePakPresent[port] != 0) {
                 return TRUE;
             }
@@ -175,6 +179,7 @@ void cont_handleRumbleMessage(RumbleObj *obj, s32 data, u8 message) {
     }
 }
 
+#if VERSION >= VERSION_US /* debug has neither function: game_loadLevel calls cont_stopAllRumble */
 static const s32 gRumbleObjKinds[1] = { 0x3F }; /* object kinds to message: rumble objects */
 
 /* Sends `message` with `data` to every rumble object. */
@@ -188,3 +193,4 @@ void cont_killAllRumble(void) {
     gRumbleSuppressed = 1;
     cont_sendRumbleMessage(0, MSG_58);
 }
+#endif

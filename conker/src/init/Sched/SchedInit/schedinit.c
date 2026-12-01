@@ -101,6 +101,7 @@ void sched_sendRetraceMsg(void) {
     osSendMesg(gSchedRetraceQueue, &gSchedRetraceMsg, 0);
 }
 
+#if VERSION >= VERSION_US /* debug has no pre-NMI thread: sched_init routes OS_EVENT_PRENMI to the scheduler */
 void sched_startPreNmiThread(void) {
     osCreateMesgQueue(&gPreNmiQueue, gPreNmiMsgs, 2);
     osSetEventMesg(OS_EVENT_PRENMI, &gPreNmiQueue, (OSMesg)5);
@@ -181,3 +182,4 @@ void sched_preNmiThread(void *arg) {
     while (1) {
     }
 }
+#endif

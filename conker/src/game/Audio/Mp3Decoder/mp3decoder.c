@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 /* This file's own header comes first and the other subsystem headers after the .bss: IDO orders the .bss by the
  * declarations before it, so the other headers would move it (see init/Sched/SchedInit/schedinit.c). */
 #include "conker/mp3.h"
@@ -1437,7 +1438,11 @@ s32 mp3_decodeLayer3(Mp3Decoder *dec) {
     gr = 0;
     out = (s16 *)dec->outBuf[dec->outIndex];
     mainDataStart = mp3_appendReservoir(dec);
+#if VERSION >= VERSION_US
     if (mainDataStart == 0) {
+#else
+    if (mainDataStart == -1) {
+#endif
         return 0;
     }
     dec->mainDataBit = (mainDataStart - dec->mainDataBegin) * 8;

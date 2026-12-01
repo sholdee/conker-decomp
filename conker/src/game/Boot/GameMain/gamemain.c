@@ -1,5 +1,6 @@
 #include <ultra64.h>
 
+#include "version.h"
 #include "conker/audio.h"
 #include "conker/boot.h"
 #include "conker/collision.h"
@@ -16,6 +17,10 @@
 #include "conker/sprite.h"
 #include "conker/text.h"
 
+#if VERSION == VERSION_DEBUG
+extern u8 D_debug_80098AF9;
+void func_debug_150081B0(void);
+#endif
 
 /*
  * Game init/Boot/EntryPoint/entrypoint: initialises the subsystems, then runs the main loop forever,
@@ -42,6 +47,10 @@ void boot_runGame(void) {
     text_loadFont(0);
     screen_resetEffects();
     text_clearQueue();
+#if VERSION == VERSION_DEBUG
+    D_debug_80098AF9 = 1;
+    func_debug_150081B0();
+#endif
     gLevelChangeRequest = 5;
     gNextMatchMode = 0;
     gNextMatchPlayerMask = 1;
@@ -63,6 +72,12 @@ void boot_runGame(void) {
                 game_startMatch(gNextMatchMode, gNextMatchPlayerMask, gNextLevel);
                 /* fallthrough */
             case 3:
+#if VERSION == VERSION_DEBUG
+                if (func_1000390C()) { // the cartridge-port check (init/Boot/HardwareCheck/hardwarecheck.c) failed: stop
+                    while (1) {
+                    }
+                }
+#endif
                 game_loadLevel();
                 gLevelChangeRequest = 0;
                 break;
@@ -71,6 +86,9 @@ void boot_runGame(void) {
         }
         sched_sendRetraceMsg();
         gLastPlayerIndex = 0;
+#if VERSION == VERSION_DEBUG
+        osViBlack(FALSE);
+#endif
         game_mainLoop();
     }
 }

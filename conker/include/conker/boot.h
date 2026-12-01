@@ -72,6 +72,9 @@ void func_eu_10003C10(s32 x, s32 y, f32 scaleX, f32 scaleY);
 
 /* init/Boot/Paging/pagesetup.s: TLB paging of the game code (virtual 0x15000000) */
 void boot_initPaging(s32 pageCount);
+#if VERSION == VERSION_DEBUG
+void boot_allocPagePool(void); // debug: init/Boot/Paging/pagesetup_debug.s
+#endif
 extern s32 gPageFreeBitmap;
 extern s32 gPagePool;
 

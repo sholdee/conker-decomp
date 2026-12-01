@@ -1,8 +1,11 @@
 #include <ultra64.h>
 
+#include "version.h"
+
 #include "conker/boot.h"
 #include "conker/cont.h"
 #include "conker/game.h"
+#include "conker/os.h"
 #include "conker/save.h"
 
 static OSContStatus gContStatus[MAXCONTROLLERS];
@@ -24,8 +27,13 @@ void cont_init(void) {
     s32 ret;
     u8 pattern;
 
+#if VERSION == VERSION_DEBUG
+    while (osContInit2(&gSiMesgQueue, &pattern, gContStatus)) { // debug: the game segment's copy
+    }
+#else
     while (osContInit(&gSiMesgQueue, &pattern, gContStatus)) {
     }
+#endif
 
     gNumControllers = 0;
 
@@ -59,5 +67,7 @@ void cont_init(void) {
         }
     }
 
-    gPadInitDone = 1;
+#if VERSION >= VERSION_US
+    gPadInitDone = 1; // read by sched_preNmiThread (US only)
+#endif
 }
