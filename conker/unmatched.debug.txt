@@ -167,7 +167,6 @@ game/Mp/MpGame/mpgame:mp_updatePickups
 game/Mp/Race/race:mp_updateRacer
 game/Particle/ActorEmitter/actoremitter:particle_startActorEmitter
 game/Particle/BurstConfigs/burstconfigs:particle_spawnDebrisScatter
-game/Particle/Drips/drips:particle_onDripRetryMsg
 game/Particle/HitImpact/hitimpact:particle_getGunAxes
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
