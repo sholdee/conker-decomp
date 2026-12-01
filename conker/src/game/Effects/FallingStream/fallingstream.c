@@ -8,6 +8,7 @@
 #include "conker/texture.h"
 #include "conker/trail.h"
 #include "libc/string.h"
+#include "version.h"
 
 /*
  * A falling stream: a ring buffer of points that fall under gravity and, where they reach the
@@ -259,7 +260,12 @@ s32 effect_createFallingStream(u8 kind) {
     }
     spawn.kind = 5;
     state.sound = 440;
+#if VERSION >= VERSION_US
     actor = effect_newEffectObj(&spawn, 0x120, sizeof(StreamPoint), 4, 4, 4, 0, 0, 0, 0xFF, 1);
+#else
+    actor = effect_newEffectObj(&spawn, spawn.itemCount * 4 + 4, sizeof(StreamPoint), 4, 4, 4, 0, 0, 0, sizeof(StreamState),
+                                0xFF, 1);
+#endif
     if (actor != NULL) {
         memcpy(actor->head.userData, &state, sizeof(StreamState));
     }
@@ -627,7 +633,11 @@ s32 effect_updateFallingStreamTrail(StreamActor *actor) {
             index = actor->head.tmpl.itemCount - 1;
         }
         records[index].alpha = 0xBE;
+#if VERSION < VERSION_US
+        actor->head.kinds &= ~0xFF00;
+#else
         actor->head.updateKind2 = 0;
+#endif
         actor->head.tmpl.flags &= ~2;
     }
     return 1;

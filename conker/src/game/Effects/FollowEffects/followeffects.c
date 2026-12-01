@@ -255,7 +255,11 @@ void effect_spawnTankExplosion(Actor *obj, u8 owner, s32 list) {
         burst.spray.eventFunc = 0;
     }
     particle_spawnJetSprayBursts(&burst, owner, list);
+#if VERSION >= VERSION_US
     if ((obj->ob_matrix_ptr != NULL) && ((obj->cullMask & 0xF) != 0xF)) {
+#else
+    if (obj->ob_matrix_ptr != NULL) {
+#endif
         collision_initHitFromObject(&floor, obj);
         mtx = &obj->ob_matrix_ptr[1];
         {
@@ -273,7 +277,11 @@ void effect_spawnTankExplosion(Actor *obj, u8 owner, s32 list) {
             part.scale.z = 1.0f;
             part.elasticity = 0.7f;
             part.rotVel.y = 0.0f;
+#if VERSION >= VERSION_US
             part.flags = 0x39E9;
+#else
+            part.flags = 0x3BE9;
+#endif
             part.variant = 0;
             part.zone = 0;
             part.alpha = 0xFF;
