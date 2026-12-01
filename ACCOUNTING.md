@@ -251,7 +251,7 @@ Data is counted as `tools/progress.py` counts it for US: the `.data`, `.rodata` 
 slice of a listed object, or an unnamed entry, is asm. The percentage leaves out the assets and the padding
 (`ASSET_DATA` and `PADDING_DATA` in `tools/progress.py`, with EU's positions).
 
-EU's yaml has the same data entries as the US yaml, in the same order. Every unnamed EU entry is the
+EU's yaml has the US yaml's data entries in the same order, except that EU adds `.rodata` for screeninit and animplayback and has no n_synthesizer `.bss` (all three are named shared entries). Every unnamed EU entry is the
 twin of an unnamed US entry with the same bytes: the six assets, the two padding pieces (the ROM fill
 before the spawn tables has other stale bytes), and the six pieces that no object owns in US either
 (`.bss` 0x400 at 0x80035870, `.rodata` 0x10 at 0x22DB50 and 0x10 at 0x22E190, `.bss` 0x10 at
