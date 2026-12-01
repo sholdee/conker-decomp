@@ -436,7 +436,7 @@ segments:
       - [0xB2D78, hasm, game/Collision/PropBoxQuery/propboxquery_debug]
       - [0xB3070, hasm, game/Effects/ObjectList/quadfxdraw_debug]
       - [0xB37B0, hasm, game/Prop/WaveVertices/wavevertices_debug]
-      - [0xB3F80, asm, debug_150A6CD0]  # only DEBUG has this code
+      - [0xB3F80, hasm, debug_150A6CD0]  # only DEBUG has this code
       - [0xB3FE0, hasm, game/Libc/FillBytes/fillbytes]
       - [0xB4000, hasm, libultra/gu/guMtxF2L]
       - [0xB41D0, hasm, game/Math/TransformPoint/transformpoint]
