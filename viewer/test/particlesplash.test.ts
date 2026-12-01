@@ -147,14 +147,15 @@ describe('the splashes (particle_spawnSplash, motion trails)', () => {
     for (let i = 0; i < 4; i++) w.step(2);
     expect(t.state).toBe(3);
     let before = 0;
-    while (!t.dead && w.unportedSpawns().length === 0) {
+    while (!t.dead && t.state === 3) {
       before = t.items[t.start].pos[1];
       w.step(2);
     }
-    // The frame that took the oldest point from above the floor to below it.
+    // The frame that took the oldest point from above the floor to below it ran particle_splashBurst (state 4).
+    expect(t.state).toBe(4);
     expect(before).toBeGreaterThanOrEqual(0);
     expect(t.items[t.start].pos[1]).toBeLessThan(0);
-    expect(w.unportedSpawns()).toEqual([{ fn: 'gMotionTrailHitFns[7]', count: 1 }]);
+    expect(w.unportedSpawns()).toEqual([]);
     expect(t.collision.height).toBe(0);
   });
 });

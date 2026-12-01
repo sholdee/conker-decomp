@@ -120,7 +120,7 @@ export function spawnSplash(
     lit ? 0xff : 0,
     { setGeometryMode: 0x220005, clearGeometryMode: 0x50600, renderMode: 3, combiner: 0x46, primMode: 0, envMode: 0xc },
     ground,
-    { kind, burstScale, altBurstScale },
+    { kind, burstScale: Math.fround(burstScale), altBurstScale: Math.fround(altBurstScale) },
     owner,
     list,
   );

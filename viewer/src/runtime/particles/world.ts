@@ -9,12 +9,16 @@
 // src: src/game/Particle/QuadParticle/quadparticle.c:particle_updateQuadSprite (types 0x1B, 0x4A)
 // src: src/game/Effects/EffectObj/effectobj.c:effect_updateEffectObj (types 0x22, 0x4D)
 // src: src/game/Effects/Trail/MotionTrail/motiontrail.c (gMotionTrailHitFns, gMotionTrailHitKind3Fns)
+// src: src/game/Particle/QuadParticle/quadparticle.c (particle_updateQuadParticle, gQuadParticleUpdate2Funcs,
+//      particle_sortDrawList: types 0x1C, 0x49, 0x56)
 
 import { GameRandom, randomFloat } from '../random.ts';
-import type { DustData, DustEmitterData, EffectObject, MotionTrail, ParticleHost, SpriteParticle, TimedEffect, UnportedSpawn, Vec3 } from './objects.ts';
+import type { DustData, DustEmitterData, EffectObject, MotionTrail, ParticleHost, QuadParticle, SpriteParticle, TimedEffect, UnportedSpawn, Vec3 } from './objects.ts';
+import { TRAIL_HIT } from './steam.ts';
 import { spriteParticleType, stepSpriteDesc, type ParticleDesc } from './sprite.ts';
 import { landDust, pulseDust, updateDustEmitter } from './dust.ts';
-import { updateQuadSprite } from './quad.ts';
+import { sortQuadParticles, updateQuadParticle, updateQuadSprite } from './quad.ts';
+import { SQUASH, splashBurst, updateSquash } from './splash.ts';
 import { updateEffectObj } from './trail.ts';
 
 /** OBJ_TYPE_COUNT in US and EU: effect_updateObjects walks types 0 to 100. */
@@ -154,6 +158,9 @@ export class ParticleWorld {
         for (const o of walk.slice()) if (!o.dead) this.update(o);
         this.lists[list][type] = this.lists[list][type].filter((o) => !o.dead);
       }
+    // The draw of view 0 sorts the quad particles of types 0x1C and 0x56 in their lists (particle_sortDrawList).
+    for (let list = 0; list < 2; list++)
+      for (const type of [0x1c, 0x56]) if (this.lists[list][type].length > 1) this.lists[list][type] = sortQuadParticles(this.lists[list][type] as QuadParticle[]);
   }
 
   private update(o: EffectObject): void {
@@ -168,7 +175,17 @@ export class ParticleWorld {
       case 'trail':
         if (updateEffectObj(this, o)) this.destroy(o);
         return;
+      case 'quadParticle':
+        if (updateQuadParticle(this, o, (q) => this.quadParticleUpdate2(q))) this.destroy(o);
+        return;
     }
+  }
+
+  /** gQuadParticleUpdate2Funcs[updateFn2]: false when the particle ends. */
+  private quadParticleUpdate2(q: QuadParticle): boolean {
+    if (q.updateFn2 === SQUASH.UPDATE2) return updateSquash(this, q);
+    this.notPorted(`gQuadParticleUpdate2Funcs[${q.updateFn2}]`);
+    return true;
   }
 
   /**
@@ -176,9 +193,9 @@ export class ParticleWorld {
    * collision set 3) with the oldest point's position before the move and the floor height. False ends the trail.
    */
   trailHit(t: MotionTrail, kind3: boolean, fn: number, old: Vec3, floorY: number): boolean {
-    void t;
     void old;
-    void floorY;
+    // particle_splashBurst; the other handlers (particle_splashSpray on collision set 3 among them) are not ported.
+    if (!kind3 && fn === TRAIL_HIT.SPLASH_BURST && t.burst) return splashBurst(this, t, floorY, t.collision.tri);
     this.notPorted(kind3 ? `gMotionTrailHitKind3Fns[${fn}]` : `gMotionTrailHitFns[${fn}]`);
     return true;
   }
