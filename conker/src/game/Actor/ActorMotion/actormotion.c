@@ -260,7 +260,7 @@ void actor_moveToHost(Actor *actor) {
             variant = 2;
         }
         actor_copyAnimPosition(hostIdx, dc_glbl_CharNum);
-    } else if (actor->character_type == 0x8C) {
+    } else if (actor->character_type == MODEL_KEY) {
         actor->basemtx = 4;
         if (actor->scriptTimer < 10) {
             return;
@@ -570,7 +570,7 @@ void actor_updateChaseAi(Actor *actor) {
             }
             if (((state == MOVE_MODE_CHASE) || (state == 6) || (state == MOVE_MODE_WAYPOINT_WATCH_TARGET)) && (actor->nearScript != 0) && (dist < range)) {
                 ok = 1;
-                if ((actor->character_type == 8) && (range < fabsf(actor->ypos - target->ypos))) {
+                if ((actor->character_type == MODEL_BULLFISH_BRUTE) && (range < fabsf(actor->ypos - target->ypos))) {
                     ok = 0;
                 }
                 if (actor->unk22A != 0) {
@@ -664,7 +664,7 @@ void actor_updateChaseAi(Actor *actor) {
                     spotted = 0;
                     px = movement_obj[0].xpos - actor->aim.x;
                     pz = actor->aim.z - movement_obj[0].zpos;
-                    if ((actor->character_type == 0x9E) && (actor->taskint[0] == 0)) {
+                    if ((actor->character_type == MODEL_MECHANICAL_FISH_BOMB) && (actor->taskint[0] == 0)) {
                         rangeSq = 129600.0f;
                     }
                     dsq = (px * px) + (pz * pz);
@@ -677,7 +677,7 @@ void actor_updateChaseAi(Actor *actor) {
                             }
                             if ((dc_glbl_CharNum != 0) &&
                                 (!actor->spotHeight || (fabsf(actor->ypos - movement_obj[0].ypos) < dsq))) {
-                                if (actor->character_type == 0x9E) {
+                                if (actor->character_type == MODEL_MECHANICAL_FISH_BOMB) {
                                     MtxF mtx;
                                     f32 lookX;
                                     f32 lookZ;
@@ -1105,11 +1105,11 @@ void actor_updateFloorAndWalls(Actor *actor, f32 prevY) {
 
         x = actor->xpos;
         z = actor->zpos;
-        if ((actor->character_type == 0x1B) || (actor->character_type == 0x7E)) {
+        if ((actor->character_type == 0x1B) || (actor->character_type == MODEL_FLASHLIGHT)) {
             D_800CBDD3 = 1;
         }
         collision_resolveActorWalls(actor->old_xpos, actor->old_ypos, actor->old_zpos, actor, 1, 0);
-        if ((actor->character_type == 0x1B) || (actor->character_type == 0x7E)) {
+        if ((actor->character_type == 0x1B) || (actor->character_type == MODEL_FLASHLIGHT)) {
             D_800CBDD3 = 0;
         }
         if ((x != actor->xpos) || (z != actor->zpos)) {
@@ -1266,7 +1266,7 @@ void actor_updatePhysics(Actor *actor) {
     }
     actor_resolveCollisions(actor, dc_glbl_CharNum);
     actor_clampToZoneSet(actor, actor->family);
-    if (actor->character_type == 8) {
+    if (actor->character_type == MODEL_BULLFISH_BRUTE) {
         actor_clampToPathRange(actor);
     }
     if (actor->carried < 100) {
@@ -2285,7 +2285,7 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
             victim->angle = actor_getDirectionAngle(victim->xpos - attacker->xpos,
                                           attacker->zpos - victim->zpos, 0);
         }
-        if (attacker->character_type == 0x44) {
+        if (attacker->character_type == MODEL_DUNG_BEETLE) {
             victim->angle = 0;
         }
     }

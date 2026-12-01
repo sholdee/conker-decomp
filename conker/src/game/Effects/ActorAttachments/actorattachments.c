@@ -62,7 +62,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         found = 4;
         break;
     case MODEL_ROCKMAN:
-    case 46:
+    case MODEL_ROLLED_UP_ROCKMAN:
         *idSlot = 23;
         found = 4;
         break;
@@ -79,7 +79,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 20;
         found = 4;
         break;
-    case 173:
+    case MODEL_WASP_WAYNE:
         *idSlot = 17;
         found = 4;
         break;
@@ -99,7 +99,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 16;
         found = 4;
         break;
-    case 148:
+    case MODEL_DANGLING_ELECTRICAL_CABLE:
         *idSlot = 14;
         found = 4;
         break;
@@ -133,7 +133,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 0;
         found = 4;
         break;
-    case 8:
+    case MODEL_BULLFISH_BRUTE:
         *idSlot = 2;
         found = 4;
         break;
@@ -141,7 +141,7 @@ s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s3
         *idSlot = 3;
         found = 4;
         break;
-    case 41:
+    case MODEL_CLANG_GOBLIN:
     case 42:
         *idSlot = 4;
         found = 4;

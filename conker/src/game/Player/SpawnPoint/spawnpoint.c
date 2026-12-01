@@ -31,11 +31,11 @@ const u8 gCharacterTypeGroupConker[] = {
 const u8 gCharacterTypeGroupTediz[] = {
     MODEL_TEDIZ, MODEL_TEDIZ_AMMUNITION_BELT, MODEL_TEDIZ_VARIANT_1, MODEL_TEDIZ_VARIANT_3, MODEL_TEDIZ_DOCTOR,
 };
-const u8 gCharacterTypeGroupFireImp[] = { MODEL_FIRE_IMP, 0x3D };
+const u8 gCharacterTypeGroupFireImp[] = { MODEL_FIRE_IMP, MODEL_EXTINGUISHED_FIRE_IMP };
 const u8 gCharacterTypeGroupBat[] = { MODEL_BAT_BROWN, MODEL_CONKER_BAT, MODEL_ENEMY_BAT };
 const u8 gCharacterTypeGroupRockman[] = { MODEL_ROCKMAN, MODEL_ROCKMAN_BOW_TIE };
 const u8 gCharacterTypeGroupRaptor[] = { MODEL_RAPTOR, MODEL_RAPTOR_RED };
-const u8 gCharacterTypeGroupWasp[] = { MODEL_WASP, 0xAD, 0xAE, 0xAF };
+const u8 gCharacterTypeGroupWasp[] = { MODEL_WASP, MODEL_WASP_WAYNE, MODEL_LARGE_WASP, MODEL_THIN_WASP };
 /* Row lengths (12 bytes in the ROM: the unit's literals start at the next 16-byte line). */
 const u8 gCharacterTypeGroupLengths[12] = { 21, 5, 2, 3, 2, 2, 4 };
 

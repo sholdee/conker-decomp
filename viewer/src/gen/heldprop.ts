@@ -183,7 +183,7 @@ export function heldPropChoice(owner: HeldPropOwner, att: HeldPropAtt, state: nu
           animId = 0;
           if (owner.drawtype == 5) {
               att.bone = 0;
-          } else if (owner.character_type == 0xB5) {
+          } else if (owner.character_type == 0xB5 /* MODEL_BARTENDER */) {
               att.bone = 0x12;
               switch (state) {
               case 0x34:

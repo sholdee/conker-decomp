@@ -27,7 +27,7 @@ void effect_spawnActorImpactDebris(Actor *actor, Actor *other, u8 arg2, s32 arg3
     pos.z = actor->zpos;
     angle = math_getActorRelFacingBin(other) + 0x40;
     collision_initHitFromObject(&floor, actor);
-    if (actor->character_type == 0xA6) {
+    if (actor->character_type == MODEL_BONE_WORM) {
         Vec3f raisedPos;
         DebrisBurst burst;
 

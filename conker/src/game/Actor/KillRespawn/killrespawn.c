@@ -457,7 +457,7 @@ s32 actor_runDeathEffect(Actor *actor) {
         prop_spawnDeathBurst(actor);
         break;
     case MODEL_FIRE_IMP:
-    case 0x3D:
+    case MODEL_EXTINGUISHED_FIRE_IMP:
         attach_spawnFootImpact(actor);
         break;
     case MODEL_SUBMARINE:
@@ -475,9 +475,9 @@ s32 actor_runDeathEffect(Actor *actor) {
         effect_spawnDeathDebrisSplash(actor, 0xFF, 1);
         break;
     case MODEL_WASP:
-    case 0xAD:
-    case 0xAE:
-    case 0xAF:
+    case MODEL_WASP_WAYNE:
+    case MODEL_LARGE_WASP:
+    case MODEL_THIN_WASP:
         actor->radarColor = 0;
         actor_breakIntoParts(actor, 0);
         effect_spawnAttachedBursts(actor);
@@ -539,13 +539,13 @@ s32 actor_runDeathEffect(Actor *actor) {
         }
         break;
     case MODEL_TEDIFUNKIN_U47_ICBM:
-    case 0x83:
+    case MODEL_BAZOOKA_ROCKET:
         effect_spawnMissileExplosion(actor, 0xFF, 1);
         break;
     case MODEL_TNT_IMP:
         effect_spawnScorchExplosion(actor, 0xFF, 1);
         break;
-    case 0x44:
+    case MODEL_DUNG_BEETLE:
         effect_spawnDeathDebrisBurst(actor, 0xFF, 1);
         break;
     }

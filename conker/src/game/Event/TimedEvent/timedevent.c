@@ -1945,7 +1945,7 @@ void event_stopHeadEffect(void) {
 
 /* gAnimCommandProcs[0]; its callee acts only for 0x20, MODEL_CHEESE (census: tools/dyntrace/dyntrace.sh --focus 0x05,0x15,0x18,0x1E,0x20,0x22,0x26,0x27,0x41,0x6C --frames 3900 L12). */
 void event_spawnCheeseParticle(s32 cmd) {
-    if (gCurrentActor->character_type != 0x8C) {
+    if (gCurrentActor->character_type != MODEL_KEY) {
         effect_spawnCheeseParticle(gCurrentActor);
     }
 }

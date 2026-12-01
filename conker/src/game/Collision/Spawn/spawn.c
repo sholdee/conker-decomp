@@ -1113,7 +1113,7 @@ void func_15084C30(Actor *obj) {
     AnimInstance *anim;
     f32 phase;
 
-    if (obj->character_type == 0x94) {
+    if (obj->character_type == MODEL_DANGLING_ELECTRICAL_CABLE) {
         anim = obj->anim;
         phase = math_random() % (s32)anim->numFrames[0];
         anim->frame[0] = phase;

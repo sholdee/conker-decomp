@@ -698,7 +698,7 @@ s32 actor_updateMoveAnim(Actor *actor, f32 vel, f32 arg2, s32 overrideAnim, f32 
             anim = actor_updateIdleAnim();
         } else {
             switch (movement_obj[gCurrentActor->lifting - 100].character_type) {
-            case 0x8C:
+            case MODEL_KEY:
                 actor->speedPercent = 0x5A;
                 anim = 0x1A6;
                 speed = vel / 6.0f + 0.4f;

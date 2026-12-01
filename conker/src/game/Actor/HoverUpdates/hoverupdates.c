@@ -122,7 +122,7 @@ void actor_updateFlyer(Actor *actor) {
             if (heightCode != 0) {
                 if (heightCode == 10000) {
                     targetY = gSpawnPaths[actor->listpos][actor->waypoint + 1].y;
-                } else if ((actor->character_type == MODEL_BAT_BROWN) || (actor->character_type == MODEL_WASP) || (actor->character_type == 0xAD) || (actor->character_type == 0xAE) || (actor->character_type == 0xAF)) {
+                } else if ((actor->character_type == MODEL_BAT_BROWN) || (actor->character_type == MODEL_WASP) || (actor->character_type == MODEL_WASP_WAYNE) || (actor->character_type == MODEL_LARGE_WASP) || (actor->character_type == MODEL_THIN_WASP)) {
                     targetY = heightCode * 8;
                 } else {
                     targetY = heightCode * 8 + actor->floorY;
@@ -132,7 +132,7 @@ void actor_updateFlyer(Actor *actor) {
                 f32 gravity;
                 f32 maxSpeed;
 
-                if (actor->character_type == 0x44) {
+                if (actor->character_type == MODEL_DUNG_BEETLE) {
                     targetY = gSpawnPaths[actor->listpos][actor->waypoint + 1].y;
                     gravity = 3.0f;
                     maxSpeed = 12.0f;
@@ -149,7 +149,7 @@ void actor_updateFlyer(Actor *actor) {
     }
     actor->theta = (s16)(actor->langle + 0x4000) * 0.0054931640625f;
     actor_updatePhysics(actor);
-    if ((actor->character_type == MODEL_WASP) || (actor->character_type == 0xAD) || (actor->character_type == 0xAE) || (actor->character_type == 0xAF) || (actor->character_type == 0x44)) {
+    if ((actor->character_type == MODEL_WASP) || (actor->character_type == MODEL_WASP_WAYNE) || (actor->character_type == MODEL_LARGE_WASP) || (actor->character_type == MODEL_THIN_WASP) || (actor->character_type == MODEL_DUNG_BEETLE)) {
         actor_leanIntoTurn(actor, prevAngle);
     }
     if (actor_checkDeath(actor) == 0) {
