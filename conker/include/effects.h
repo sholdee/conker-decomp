@@ -33,10 +33,16 @@ typedef union ActorMsg {
 
 /* The id of an object message: the eventType of effect_sendEventToTimedEffects, effect_broadcastEvent and the
  * other senders, which each object's message handler compares. The values follow from the order. What the
- * debug ROM's code shows: 0x00..0x0D are equal; debug has no MSG_0E; US 0x0F..0x4D are debug 0x0E..0x4C;
- * US 0x50 is debug 0x4D (both builds' drip handlers test it together with MSG_0C); US 0x4E and 0x4F are equal
- * (debug cutscene_handleEvent1 broadcasts them, effect_lineEmitterMessage compares them); US 0x51 on are
- * debug 0x50 on. A name is MSG_<US id> until the id has a descriptive name (tools/RENAMING.md, "Message ids"). */
+ * debug ROM's code shows:
+ * - 0x00..0x0D have the same value in both builds; debug never uses US 0x0E (MSG_0E).
+ * - US 0x0F..0x4D are debug 0x0E..0x4C.
+ * - The drip handlers (particle_onDripEmitterMsg, particle_onDripRetryMsg) test 0xC || 0x4D in debug and
+ *   0xC || 0x50 || 0xE in US. MSG_4E and MSG_4F have the same value in both builds (debug
+ *   cutscene_handleEvent1 broadcasts 0x4E/0x4F, effect_lineEmitterMessage compares them). The enum gives
+ *   MSG_50 the value 0x4D in debug; "debug 0x4D became US 0x50" and "debug 0x4D was dropped, US 0x50 was
+ *   added" give the same bytes.
+ * - US 0x51 on are debug 0x50 on.
+ * A name is MSG_<US id> until the id has a descriptive name (tools/RENAMING.md, "Message ids"). */
 enum MessageId {
     MSG_00, /* the actor went away (ActorRef) */
     MSG_01,
@@ -119,7 +125,7 @@ enum MessageId {
     MSG_4C,
     MSG_4D,
 #if VERSION < VERSION_US
-    MSG_50, /* debug 0x4D */
+    MSG_50, /* 0x4D: the debug drip handlers test it with 0xC, as US tests 0x50 */
 #endif
     MSG_4E,
     MSG_4F,
@@ -2373,10 +2379,12 @@ typedef struct QuadSprite {
 } QuadSprite; /* size 0xB0 */
 
 /* The object effect_newEffectObj (game/Effects/EffectObj/effectobj.c) makes from an EffectTemplate: trails, ribbons,
- * sprays and splashes. Its user data (dataSize bytes) and then its items (tmpl.itemCount of itemSize bytes) follow
- * it in memory. Each user declares its own view of the object (TrackerTrail, WaveTrail, MotionTrail, ...), which
- * holds this head; the kind of the items and of the user data is the view's. Debug keeps items and userData
- * after end and packs the three kinds into one word (its code reads them with masks); US moved them to the end. */
+ * sprays and splashes. Its user data (dataSize bytes) and its items (tmpl.itemCount of itemSize bytes) follow it
+ * in memory: in US the user data first (at sizeof(EffectObj)) and then the items; in debug the items first (at
+ * obj + 0x90) and then the user data. Each user declares its own view of the object (TrackerTrail, WaveTrail,
+ * MotionTrail, ...), which holds this head; the kind of the items and of the user data is the view's. Debug has
+ * the items and userData pointers after end (0x30, 0x34) and the three kinds in one word at 0x38 (its code reads
+ * them with masks); US has the pointers last (0x94, 0x98). */
 typedef struct EffectObjHead {
     /* 0x00 */ EffectHeader header;
     /* 0x10 */ EffectTemplate tmpl;   /* tmpl.itemCount: size of the items ring buffer */
