@@ -43,6 +43,7 @@ static u8 gHudSlotAlphas[4]; /* alpha of each player slot */
 #include "conker/view.h"
 #include "version.h"
 #include "rombank.h"
+#include "attachmodel.h"
 
 /* Per-mode (gFrontEndState) overlay drawers, called by hud_drawModeOverlay. */
 Gfx *(*gHudModeOverlayDrawers[13])(Gfx *) = {
@@ -1881,7 +1882,7 @@ void hud_initCodeEntry(void) {
     gCodeEntryText = allocate_memory(0x1A8, 1, 0, 0);
     if (gCodeEntryText != NULL) {
         gCodeEntryKeys = (CodeEntryKey *)(gCodeEntryText + 0x40);
-        for (i = 0x1C5, j = 0; i < 0x1E3; i++, j++) {
+        for (i = ATTACH_MODEL_1C5, j = 0; i < ATTACH_MODEL_COUNT; i++, j++) {
             data = rom_loadPathTable(0, 1, 0, 2, 9, i);
             gCodeEntryKeys[j].data = data;
             gCodeEntryKeys[j].dl = (Gfx *)*data;

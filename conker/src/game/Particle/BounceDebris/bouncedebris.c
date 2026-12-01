@@ -6,6 +6,7 @@
 #include "conker/game.h"
 #include "conker/math.h"
 #include "conker/particle.h"
+#include "attachmodel.h"
 
 
 /* Per-frame update of a bouncing debris particle: integrate motion, land/bounce on the floor, fade out. */
@@ -59,7 +60,7 @@ void particle_updateBounceDebris(Debris *debris) {
             return;
         }
         if (debris->kind == 3) {
-            effect_scatterModels(2, 0xCB, debris->x, debris->y, debris->z, 6.0f, 0.5f, 1.0f, 60.0f, 5, 60,
+            effect_scatterModels(2, ATTACH_MODEL_0CB, debris->x, debris->y, debris->z, 6.0f, 0.5f, 1.0f, 60.0f, 5, 60,
                           -0.6999999881f, debris->header.owner, debris->header.kind);
             particle_spawnStyleBurst(debris->x, debris->y + 10.0f, debris->z, 4, debris->velY * 200.0f,
                           debris->header.owner, debris->header.kind);

@@ -9,6 +9,7 @@
 #include "conker/script.h"
 #include "conker/sound.h"
 #include "conker/sprite.h"
+#include "attachmodel.h"
 
 #define OBJ_TYPE_PLAYER_MARKER 0x50
 
@@ -179,7 +180,7 @@ void effect_freePlayerMarker(PlayerMarker *arg0) {
         light_freePointLight(marker->light);
     }
     effect_defaultDestroy(&marker->header);
-    attach_releaseModel(0xA6);
+    attach_releaseModel(ATTACH_MODEL_0A6);
 }
 
 /* For the current player: re-arms a finished marker (state 2 -> 0) or ends a timed one (state 3 -> 2). */

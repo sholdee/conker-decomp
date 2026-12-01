@@ -11,6 +11,7 @@ AttachModelHeader *gAttachModelHeaders[0x1E4];  /* per model: loaded attachment 
 #include "conker/heap.h"
 #include "conker/rom.h"
 #include "conker/texture.h"
+#include "attachmodel.h"
 
 // NEAR-MISS 16 -> MATCH (wave 61). The parked candidate carried a `u8 c` local that the
 // original never had. Frame-layout law measured here (game/Attach/AttachModel/attachmodel, -O2 -g3):
@@ -47,7 +48,7 @@ Gfx *attach_loadModelDl(s32 model) {
 }
 
 void attach_releaseModel(s32 model) {
-    if (model != 0x1E4) {
+    if (model != ATTACH_MODEL_COUNT + 1) {
         if (gAttachModelRefCounts[model] != 0) {
             if (--gAttachModelRefCounts[model] == 0) {
                 texture_releaseList(gAttachModelTexIds[model]);

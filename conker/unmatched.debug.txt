@@ -84,7 +84,6 @@ game/Level/GroundParticles/groundparticles
 game/Level/HeightCheck/heightcheck
 game/Level/LevelSetupBankEntrance/levelsetupbankentrance
 game/Level/LevelSetupHorrorIntro/levelsetuphorrorintro
-game/Level/LevelSetupLab/levelsetuplab
 game/Level/LevelSetupW3HauntedHouse/levelsetupw3hauntedhouse
 game/Model/ObjParts/objparts
 game/Particle/FootDust/footdust
@@ -253,7 +252,6 @@ game/Anim/IdleAnim/idleanim:anim_isIdleWatched
 game/Anim/IdleAnim/idleanim:anim_pickIdleSequence
 game/Anim/IdleAnim/idleanim:anim_updateIdle
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
-game/Attach/AttachModel/attachmodel:attach_releaseModel
 game/Attach/Attachment/attachment:attach_add
 game/Attach/Attachment/attachment:attach_applyOwnerEffects
 game/Attach/Attachment/attachment:attach_free
@@ -527,7 +525,6 @@ game/Effects/DelayedBurst/delayedburst:effect_spawnDelayedBurst
 game/Effects/DelayedBurst/delayedburst:effect_spawnScreenCash
 game/Effects/DelayedBurst/delayedburst:effect_updateLineEmitter
 game/Effects/DynModel/dynmodel:effect_newDynModel
-game/Effects/DynModel/dynmodel:effect_spawnWarpModel
 game/Effects/EffectActor/effectactor:effect_freeEffectActorLights
 game/Effects/EffectActor/effectactor:effect_newEffectActor
 game/Effects/EffectObj/effectobj:effect_drawEffectObj
@@ -546,7 +543,6 @@ game/Effects/FollowEffects/followeffects:effect_ribbonTrailMessage
 game/Effects/FollowEffects/followeffects:effect_spawnBloodTrailRibbonAndLight
 game/Effects/FollowEffects/followeffects:effect_spawnBoneBurst
 game/Effects/FollowEffects/followeffects:effect_spawnMidpointImpact
-game/Effects/FollowEffects/followeffects:effect_spawnOwnerModel
 game/Effects/FollowEffects/followeffects:effect_spawnTankExplosion
 game/Effects/FollowEffects/followeffects:effect_startTankSound
 game/Effects/FollowEffects/followeffects:effect_updateBoneBurst
@@ -579,7 +575,6 @@ game/Effects/Light/light:light_setDaylight
 game/Effects/Light/light:light_updateBeam
 game/Effects/Light/light:light_updateDebugScale
 game/Effects/MaterialScroll/materialscroll:effect_spawnSlotBoneBeam
-game/Effects/ModelBurst/modelburst:effect_spawnLevelModelBurst
 game/Effects/ModelEffect/modeleffect:effect_destroyModelEffect
 game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
 game/Effects/ModelEffect/modeleffect:effect_freeModelEffect
@@ -652,7 +647,6 @@ game/Effects/StatCounter/statcounter:hud_counterMessage
 game/Effects/SwayObject/swayobject:effect_levelHookW3HauntedHouse
 game/Effects/SwayObject/swayobject:effect_setZonesDisabledForTransport
 game/Effects/SwingingLamp/swinginglamp:light_drawLampLitModel
-game/Effects/SwingingLamp/swinginglamp:light_spawnSwingingLamps
 game/Effects/TimedEffect/timedeffect:effect_newTimedEffect
 game/Effects/TintedObject/tintedobject:effect_updateRideableActor
 game/Effects/Trail/AnchoredTrail/anchoredtrail:trail_checkAnchorInWater
@@ -788,19 +782,15 @@ game/Hud/HudOverlay/hudoverlay:hud_drawStartupScene
 game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
 game/Hud/HudOverlay/hudoverlay:hud_drawTeamTotals
 game/Hud/HudOverlay/hudoverlay:hud_freeModel
-game/Hud/HudOverlay/hudoverlay:hud_initCodeEntry
 game/Hud/HudOverlay/hudoverlay:hud_loadModel
 game/Hud/HudOverlay/hudoverlay:hud_updateCodeEntry
-game/Hud/PlayerOverlay/playeroverlay:hud_drawBlocks
 game/Hud/PlayerOverlay/playeroverlay:hud_drawClock
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Hud/PlayerOverlay/playeroverlay:hud_drawOverlay
 game/Hud/PlayerOverlay/playeroverlay:hud_drawRadar
-game/Hud/PlayerOverlay/playeroverlay:hud_loadClock
 game/Hud/PlayerOverlay/playeroverlay:hud_loadIconSheet
 game/Hud/PlayerOverlay/playeroverlay:hud_printRaceTime
 game/Hud/PlayerOverlay/playeroverlay:hud_resetBubbles
-game/Hud/PlayerOverlay/playeroverlay:hud_updateWaterSurface
 game/Level/LevelHookUBend/levelhookubend:level_hookUBend
 game/Level/LevelObjects/levelobjects:level_spawnObjects
 game/Level/LevelSetup18/levelsetup18:level_setupCanyon
@@ -879,7 +869,6 @@ game/Particle/BoneBurst/boneburst:particle_updateHauntedHouseHiddenZone
 game/Particle/BoneGlow/boneglow:particle_spawnBoneGlow
 game/Particle/BoneGroundBurst/bonegroundburst:particle_fadeInGrow
 game/Particle/BoneGroundBurst/bonegroundburst:particle_spawnBoneGroundBurst
-game/Particle/BounceDebris/bouncedebris:particle_updateBounceDebris
 game/Particle/BurstConfigs/burstconfigs:particle_spawnDebrisBurst
 game/Particle/BurstConfigs/burstconfigs:particle_spawnDebrisScatter
 game/Particle/BurstConfigs/burstconfigs:particle_spawnDebrisSpray
@@ -950,8 +939,6 @@ game/Particle/RegionEmitter/regionemitter:particle_fireRegionEmitter
 game/Particle/RegionEmitter/regionemitter:particle_hitActorWithFireInZone
 game/Particle/RegionEmitter/regionemitter:particle_shutZoneEmitter
 game/Particle/RegionEmitter/regionemitter:particle_updateZoneEmitter
-game/Particle/SegmentBurst/segmentburst:particle_emitOnSegment
-game/Particle/SegmentBurst/segmentburst:particle_spawnBoneModelBurst
 game/Particle/ShatterPieces/shatterpieces:particle_buildLookAtMatrix
 game/Particle/ShatterPieces/shatterpieces:particle_floorShatter
 game/Particle/ShatterPieces/shatterpieces:particle_updateKickable

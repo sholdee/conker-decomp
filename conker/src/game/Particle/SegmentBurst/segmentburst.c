@@ -5,6 +5,7 @@
 #include "conker/particle.h"
 #include "conker/sprite.h"
 #include "libc/math.h"
+#include "attachmodel.h"
 
 /* Spawns a particle burst at bone 10 of `actor`. */
 void particle_spawnBoneModelBurst(Actor *actor, u8 owner, s32 list) {
@@ -30,7 +31,7 @@ void particle_spawnBoneModelBurst(Actor *actor, u8 owner, s32 list) {
         burst.gravityRange = 0.2610000074f;
         burst.lifetimeBase = 40;
         burst.lifetimeRange = 35;
-        burst.model = 0xA0;
+        burst.model = ATTACH_MODEL_0A0;
         burst.bank = 0x13;
         burst.anim = 0;
         burst.animSpeedBase = 0.0f;
@@ -125,7 +126,7 @@ void particle_emitOnSegment(Vec3f *from, Vec3f *to, Vec3f *velocityA, Vec3f *vel
     params.preDrawFunc = -1;
     params.postDrawFunc = -1;
     params.lifetime = (math_random() % 41U) + 90;
-    params.model = 0xA0;
+    params.model = ATTACH_MODEL_0A0;
     params.bank = 0x13;
     params.render.setGeometryMode = 0x220405;
     params.render.clearGeometryMode = 0x40200;
