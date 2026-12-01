@@ -109,48 +109,96 @@ class CommittedSources(unittest.TestCase):
         t = Tree(self, {"src/f_debug.s": GOOD_S, "macro.inc": MACRO_INC})
         self.assertIn("conker/macro.inc exists", " ".join(t.problems()))
 
-    def test_data_in_text(self):
-        # the follow-up of the review of #120: hand-written code committed as the ROM's words
+    def test_bypasses_of_the_review_of_123(self):
+        for text in ('.ident "\\"#"; .word 0x3C013F80, 0x44816000, 0\n',   # an escaped quote hid the rest of the line
+                     '.ident "\\"#"; .incbin "baserom.us.z64"\n',
+                     'nop; .ident "x\\\\"#"\n.incbin "x"\n',
+                     '.text; .pushsection .data; .popsection; .previous; .word 0x44816000; .text\n',   # section stack
+                     '.set w, 0x44816000\nnop\n.reloc .-4, R_MIPS_32, w\n',   # a relocation over a nop
+                     '.asciz "x\n.word 1\n"\n'):   # the assembler ends an unterminated string at the end of its line
+            with self.subTest(text=text):
+                self.assertTrue(Tree(self, {"src/f_debug.s": GOOD_S + text}).problems(), text)
+
+    def test_grammar_rejects(self):
+        # the follow-up of the review of #120: hand-written code committed as the ROM's words, and what else the
+        # grammar leaves out
         for line in ("    /* D7CC4 150AA814 3C013F80 */ .word 0x3C013F80 /* invalid instruction */", ".WORD 1",
-                     ".byte 1", ".half 1", ".short 1", ".hword 1", ".2byte 1", ".4byte 1", ".int 1", ".long 1",
-                     ".dword 1",
-                     ".quad 1", ".fill 4, 1, 0", ".space 4, 0xFF", ".skip 4,1", '.ascii "x"', '.asciz "x"',
-                     '.asciiz "x"', '.string "x"', ".float 1.0", ".single 1.0", ".double 1.0", ".dc.l 1",
-                     ".gpword x", ".balign 8, 0x27", "nop; .word 0", "x: .word 0", ".L1: .word 0",
-                     '.section .data\n.previous\n.word 0', '.data\n.text\n.word 0', '.section .text.x\n.word 0',
-                     '.section .data, "ax"\n.word 0', '.pushsection .rodata\n.popsection\n.word 0',
-                     '.if 0\n.data\n.endif\n.word 0'):
+                     ".byte 1", ".half 1", ".short 1", ".hword 1", ".4byte 1", ".int 1", ".long 1", ".dword 1",
+                     ".fill 4, 1, 0", ".space 4", ".space 4, 0xFF", '.ascii "x"', '.asciz "x"', '.string "x"',
+                     ".float 1.0", ".double 1.0", ".dc.l 1", ".gpword x", ".balign 8", ".balign 8, 0x27",
+                     "nop; .word 0", "x: .word 0", ".L1: .word 0", "x = 1", "x = .", ".set x, 1", ".equ x, 1",
+                     ".type f, @function", ".globl f", ".global f", ".ident \"x\"", ".insn", ".reloc 0, R_MIPS_32, x",
+                     ".section .text.x", '.section .data, "ax"', ".data", ".text", ".previous", ".popsection",
+                     ".pushsection .text", ".if 0", ".set reorder", ".set at", ".org 0x10", ".align 2",
+                     "li $at, 0x3F800000", "lui $at, %hi(x)+4", "lui $at, x+4", "lw $t0, 4($t0)+1", "NOP",
+                     "addiu $sp, $sp, (-0x18 + 1)", "jal .", "j .+8", "x$: nop", "lui $q0, 1",
+                     ".section .rodata\n.word x + 4", ".section .rodata\n.word 0x10, 1 << 2",
+                     ".section .rodata\n.asciz \"x\"",
+                     ".section .bss\n.space 4, 1", 'glabel "x: .include"', "glabel", "glabel a b"):
             with self.subTest(line=line):
                 self.assertTrue(Tree(self, {"src/f_debug.s": GOOD_S + line + "\n"}).problems(), line)
 
-    def test_data_outside_text(self):
-        for line in (".section .rodata\n.word 1\n.float 1.0", ".section .data\n.asciz \"x\"", ".rdata\n.half 1",
-                     ".pushsection .rodata\n.word 1\n.popsection", ".section .bss\n.space 16",
-                     ".space 4", ".skip 4", ".balign 16", ".align 2", ".balign 16,,4", "# .word 0", "/* .word 1 */"):
+    def test_grammar_accepts(self):
+        text = GOOD_S + """
+glabel func_debug_16008BD0
+    lui        $at, %hi(gSym + 0x10)
+    lw         $t0, %lo(gSym + 0x10)($at)
+    addiu      $sp, $sp, -0x18
+    lui        $at, (0x3F800000 >> 16)
+    ori        $at, $at, (0x3F800000 & 0xFFFF)
+    mtc0       $t0, $0
+    c.ule.s    $f3, $f7
+    bnez       $t0, .L16008BF0
+  .L16008BF0:
+    jr         $ra
+     nop
+.globl .L16008BF0
+.section .rodata
+glabel D_debug_tbl
+    .word 0x3BA3D70A, func_debug_16008BD0, .L16008BF0
+    .float 1.5, -0.25
+    .half 0x1, 2
+    .balign 16
+.section .data
+    .byte 1, 0xFF
+.section .bss
+    .space 0x10
+"""
+        self.assertEqual(Tree(self, {"src/f_debug.s": text}).problems(), [])
+
+    def test_comments_and_strings(self):
+        for line in ("# .word 0", "/* .word 1 */", "nop # .incbin \"x\"", "nop /* \" */"):
             with self.subTest(line=line):
                 self.assertEqual(Tree(self, {"src/f_debug.s": GOOD_S + line + "\n"}).problems(), [], line)
 
     def test_data_in_text_allowed(self):
-        """A tools/textdata_allow.tsv line allows its directives from its label to the next label."""
+        """A tools/textdata_allow.tsv line allows its directives from its start label to its end label."""
         saved = accounting.textdata_allow
         self.addCleanup(setattr, accounting, "textdata_allow", saved)
-        accounting.textdata_allow = lambda: {("src/f_debug.s", "tbl"): ({".float"}, "a table"),
-                                             ("src/f_debug.s", ".Lstr"): ({".asciz"}, "a string")}
-        ok = GOOD_S + 'glabel tbl\n    .float 0.5, 1.0\n  .Lstr:\n    .asciz "%d\\n"\n    .space 3\n'
+        accounting.textdata_allow = lambda: {("src/f_debug.s", "tbl"): (".Lstr", {".float"}, "a table"),
+                                             ("src/f_debug.s", ".Lstr"): (".Lend", {".asciz", ".space"}, "a string")}
+        ok = GOOD_S + 'glabel tbl\n    .float 0.5, 1.0\n  .Lstr:\n    .asciz "%d\\n"\n    .space 3\n  .Lend:\n'
         self.assertEqual(Tree(self, {"src/f_debug.s": ok}).problems(), [])
-        for text in (GOOD_S + "glabel tbl\n    .word 1\n.Lstr: .asciz \"x\"\n",   # .word is not listed
-                     GOOD_S + 'glabel tbl\n    .float 1.0\n.L1:\n    .float 1.0\n.Lstr: .asciz "x"\n',   # region ended
-                     GOOD_S.replace("glabel func", "glabel tbl\n.float 1.0\nglabel func") +   # after the next glabel
-                     '.float 1.0\n.Lstr: .asciz "x"\n',
-                     ok.replace(".float 0.5, 1.0", "nop"),   # an entry that allows nothing is stale
-                     ok.replace("glabel tbl", "glabel tbl\n.section .rodata\n.text")):   # a section switch ends it
-            with self.subTest(text=text):
-                self.assertTrue(Tree(self, {"src/f_debug.s": text}).problems(), text)
+        for bad in (ok.replace(".float 0.5", ".word 1"),                          # .word is not listed
+                    ok.replace("  .Lend:\n", ""),                                  # the region does not end
+                    ok.replace("1.0\n", "1.0\n.L1:\n.float 1.0\n"),                # another label inside
+                    ok.replace("1.0\n", "1.0\nglabel fn\n.float 1.0\n"),
+                    ok.replace("1.0\n", "1.0\n.globl fn; .type fn,@function; fn = .\n.float 1.0\n"),   # review of #123
+                    ok.replace("1.0\n", "1.0\nnop\n"),                             # an instruction inside
+                    ok.replace("1.0\n", "1.0\n.globl tbl\n"),                     # any other statement
+                    ok.replace("1.0\n", "1.0\n.section .rodata\n.section .text, \"ax\"\n"),   # a section switch
+                    ok.replace('"%d\\n"', '"\\x41"'),                              # an escape other than \n
+                    ok.replace("glabel tbl", "glabel tbl2"),                       # an entry that is not used
+                    ok.replace("glabel tbl\n", "glabel tbl\n.section .rodata\n")):   # the start is not in .text
+            with self.subTest(text=bad):
+                self.assertTrue(Tree(self, {"src/f_debug.s": bad}).problems(), bad)
         self.assertTrue(Tree(self, {"src/g_debug.s": ok}).problems(), "an entry is for its own file only")
 
-    def test_data_in_macro_inc(self):
-        macro = ".macro w x\n    .word \\x\n.endm\n"   # a macro's body is in the section of its use
-        self.assertTrue(Tree(self, {"src/f_debug.s": GOOD_S}, MACRO_INC + macro).problems())
+    def test_macro_inc_is_fixed(self):
+        for extra in (".macro w x\n    .word \\x\n.endm\n", ".set K3BASE, 0xE0000000\n", "nop\n"):
+            with self.subTest(extra=extra):
+                self.assertTrue(Tree(self, {"src/f_debug.s": GOOD_S}, MACRO_INC + extra).problems(), extra)
+        self.assertTrue(Tree(self, {"src/f_debug.s": GOOD_S}, MACRO_INC.replace("glabel", "glabel2")).problems())
 
     def test_repository_sources(self):
         """Every committed .s and macro.inc of the repository passes the scan, and every line of

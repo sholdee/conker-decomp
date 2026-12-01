@@ -52,36 +52,40 @@ the code. Three holes are closed here:
   written on the host before the build and mounted read-only (`.github/workflows/gate.yml`). The checker
   fails if a `src/` file of a linked object (its `.c`, a shared `.s`, or a version's own `_<v>.s`), or
   `include/macro.inc`, is not in that listing, or if its contents are not the committed blob.
-- A committed `.s` can still take its bytes from another file: `.incbin "conker.debug.bin", 0x2510D0, 0xA0`
-  matches the ROM, and so does an `.include` of splat's output. So every linked `src/*.s` may include
-  only `"macro.inc"`, and neither it nor `include/macro.inc` may use `.incbin`, another `.include`, or
-  macros that could build a directive name: no `.macro`, `.irp`, `.irpc` or `.altmacro` in a `.s` file, no
-  backslash outside its comments, and in `macro.inc` no backslash in a directive's place. A `'` outside
-  comments is rejected too, because a character constant such as `'#` hides the rest of its line from the
-  scan but not from the assembler. Directive names are matched without regard to case, as the assembler
-  matches them. `as` looks for `macro.inc` in the current directory (`conker/`) before `include/`, so a
-  `conker/macro.inc` is an error. This scan runs without `--committed` as well.
-- A committed `.s` can also be a dump of the ROM's words: `.word 0x27BDFFE8` assembles to the same bytes as
-  `addiu $sp, $sp, -0x18`, and a function written that way is not hand-written code. So in a code section
-  (`.text`, or any section that the scan does not know as data) of a linked `src/*.s` or of `macro.inc`, a
-  data directive is an error: `.word`, `.byte`, `.half`/`.short`/`.hword`, `.dword`/`.quad`, `.int`/`.long`,
-  the `.2byte`-style and `.dc` forms, `.gpword`, `.fill`, `.ascii`/`.asciz`/`.string`, `.float`/`.single`/
-  `.double`, the LEB128 forms, and `.space`/`.skip` or an alignment directive with a fill value (`.space 4`
-  and `.balign 16` give zeros or nops and are allowed). The scan uses the same comment-aware statements as the
-  rule above and follows `.text`, `.data`, `.rdata`, `.bss`, `.section`, `.pushsection`, `.popsection` and
-  `.previous`; it rejects conditional assembly (`.if`), whose section switches it cannot follow. Data in
-  `.data`, `.rodata` and `.bss` (jump tables, constants) is not affected. Real data that the ROM has in `.text`
-  needs a line in `tools/textdata_allow.tsv`: the file, a label, the directives and the reason. It allows those
-  directives from that label to the next label or section change, in that file only, and a line that allows
-  nothing is an error. The lines today are the quarter-sine table `gQuarterSineTable` (`.float`) and three
-  printf format strings in `triboxface.s`, and one format string at the end of `triboxpointintri.s`
-  (`.asciz`). Their code, once `.word` lines that spimdisasm wrote for odd single-precision registers, is
-  instructions. CI reads the allow list next to the trusted checker, so a pull request cannot widen it for its
-  own run.
+- A committed `.s` can still take its bytes from somewhere else than its text: `.incbin "conker.debug.bin",
+  0x2510D0, 0xA0` or an `.include` of splat's output matches the ROM, `.word 0x27BDFFE8` assembles to the same
+  bytes as `addiu $sp, $sp, -0x18`, and `nop` with `.reloc .-4, R_MIPS_32, w` links any word. So every statement
+  of a linked `src/*.s` (shared or `_<v>.s`) must be one of the forms of a small grammar (`grammar_problems`
+  in `tools/accounting.py`), and anything else is an error:
+  - a label (`name:`, `.Lname:`) or `glabel`/`dlabel`/`jlabel name`;
+  - an instruction from a fixed list of mnemonics (the ones the committed files use), in `.text`, with plain
+    operands: registers, numbers, symbols and labels, `%hi(sym)`/`%lo(sym)` (optionally `sym + n`), `n($reg)`,
+    `%lo(sym)($reg)`, and `(n >> n)`/`(n & n)`;
+  - exactly `.include "macro.inc"`, `.set noat`, `.set noreorder`, `.set gp=64`, `.section .text, "ax"`,
+    `.section .rodata`, `.section .data` or `.section .bss`, and `.globl name` of a label that the file defines;
+  - in `.rodata`, `.data` and `.bss`: `.word` (numbers or symbols, as in jump tables), `.half`, `.short`, `.byte`,
+    `.float` (decimals), `.space n` and `.balign n`, with no fill values and no expressions.
+
+  So there is no `.incbin`, `.reloc`, `.pushsection`/`.popsection`/`.previous`, symbol assignment (`x = ...`,
+  `.set x, ...`), `.type`, `.ident`, macro, conditional, or data in `.text`. The scan reads comments and strings
+  as the assembler does: `/* */` and `#` comments are removed, a backslash in a string escapes the next
+  character, a string that does not end on its line is an error, and a `'` or a backslash outside a string is
+  an error (a character constant such as `'#` hides the rest of its line from a scan but not from the
+  assembler). `include/macro.inc` must have exactly the statements of `MACRO_INC_STATEMENTS` (its address
+  constants and the label macros). `as` looks for `macro.inc` in the current directory (`conker/`) before
+  `include/`, so a `conker/macro.inc` is an error. This scan runs without `--committed` as well.
+- Real data that the ROM has in `.text` needs a line in `tools/textdata_allow.tsv`: the file, a start label, an
+  end label, the directives and the reason. Between the two labels there may be only those directives
+  (`.asciz` strings may use only the `\n` escape), with no other label, instruction or section change, and the
+  end label must follow. A line that the file does not use is an error. The lines today are the quarter-sine
+  table `gQuarterSineTable` (`.float`) and three printf format strings in `triboxface.s`, and one format string
+  at the end of `triboxpointintri.s` (`.asciz`, `.space`). Their code, once `.word` lines that spimdisasm wrote
+  for odd single-precision registers, is instructions. CI reads the allow list next to the trusted checker, so a
+  pull request cannot widen it for its own run.
 
 The landing tools (`mw.py land`, `cw.py land`) run the checker before they commit, so they do not pass
 `--committed`. The gate runs the base branch's workflow and checker, so a change to these checks applies to
-pull requests from the run after it merges (the data-in-`.text` rule and its allow list: from the first gate run
+pull requests from the run after it merges (the asm grammar and its allow list: from the first gate run
 after the pull request that added them). `tools/test_accounting.py` tests these checks (no build needed).
 To run the committed-source check by hand after a commit:
 

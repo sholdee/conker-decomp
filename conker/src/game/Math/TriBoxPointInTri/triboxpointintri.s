@@ -115,6 +115,7 @@ glabel math_triBoxPointInTri
   .L150AA98C:
     .asciz "%s%sv %f %f %f\n"
     .space 4
+  .L150AA9A0:
 
 .section .rodata
 
