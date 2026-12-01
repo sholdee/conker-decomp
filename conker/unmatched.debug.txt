@@ -273,9 +273,6 @@ game/Mp/MpGame/mpgame:mp_checkLineOfSight
 game/Mp/MpGame/mpgame:mp_takeOverPlayer
 game/Mp/MpGame/mpgame:mp_update
 game/Mp/MpGame/mpgame:mp_updatePickups
-game/Mp/Race/race:mp_advanceRacer
-game/Mp/Race/race:mp_crossFinishLine
-game/Mp/Race/race:mp_endRace
 game/Mp/Race/race:mp_initRacers
 game/Mp/Race/race:mp_updateRacer
 game/Particle/ActorEmitter/actoremitter:particle_startActorEmitter
@@ -387,10 +384,6 @@ game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/AudioMgr/audiomgr:audio_clearDma
 init/Audio/AudioMgr/audiomgr:audio_handleFrame
 init/Audio/AudioMgr/audiomgr:audio_updateBanks
-init/Audio/DynamicSound/dynamicsound:sound_delayedPlayCallback
-init/Audio/DynamicSound/dynamicsound:sound_followOwnerCallback
-init/Audio/DynamicSound/dynamicsound:sound_playActorSound1
-init/Audio/DynamicSound/dynamicsound:sound_playActorSound2
 init/Audio/DynamicSound/dynamicsound:sound_updateRecords
 init/Audio/SeqPlayer/seqplayer:func_debug_15107F3C
 init/Audio/Tune/tune:func_1000E17C
@@ -402,8 +395,6 @@ init/Boot/HardwareCheck/hardwarecheck:func_1000390C
 init/Sched/Scheduler/scheduler:sched_startGfxTask
 init/Sched/Scheduler/scheduler:sched_threadMain
 libultra/audio/n_env:_pullSubFrame
-libultra/audio/n_seqplayer:audio_loadChannelProgram
-libultra/audio/n_seqplayer:audio_loadInstrument
 libultra/audio/n_sndplayer:_n_handleEvent
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.

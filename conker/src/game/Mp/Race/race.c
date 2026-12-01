@@ -341,7 +341,11 @@ void mp_updateRacer(s32 index, s32 started, f32 lookahead) {
         racer->speed = (adist * 4.0f) / racer->prevTicks;
         if (racer->state != 0) {
             bcopy(racer, &copy, sizeof(Racer));
+#if VERSION >= VERSION_US
             mp_advanceRacer(&copy, lookahead + lookahead);
+#else
+            mp_advanceRacer(&copy, lookahead);
+#endif
             mp_getSplinePoints(&copy, xs, ys, zs);
             gRaceTargetX = math_catmullRom(xs, 0, copy.segmentT);
             gRaceTargetY = math_catmullRom(ys, 0, copy.segmentT);
@@ -388,7 +392,11 @@ void mp_updateRacer(s32 index, s32 started, f32 lookahead) {
         }
         racer->started = started;
         gRacersUpdated = 1;
+#if VERSION >= VERSION_US
         if (racer->state == 0 && racer->started > 0 && !(gEliminatedPlayers & (1 << racer->actorIndex))) {
+#else
+        if (racer->started > 0) {
+#endif
             racer->raceTime += gFrameTicks;
         }
         if (racer->state >= 2 && obj->mv->bot == 0) {
@@ -397,12 +405,17 @@ void mp_updateRacer(s32 index, s32 started, f32 lookahead) {
         if (index == 0) {
             for (i = 0; i < gNumRacers; i++) {
                 order[i] = i;
+#if VERSION >= VERSION_US
                 // matching: (gRacers + i)-> rather than gRacers[i] keeps IDO's FP register order
                 vals[i] = (gRacers + i)->segmentT + (gRacers + i)->nodesPassed;
                 if ((gRacers + i)->finishOrder != 0x7F) {
                     vals[i] += 30000.0f - (gRacers + i)->finishOrder * 1000.0f;
                 }
                 j = (gRacers + i)->actorIndex;
+#else
+                vals[i] = gRacers[i].segmentT + gRacers[i].nodesPassed;
+                j = gRacers[i].actorIndex;
+#endif
                 if (gEliminatedPlayers & (1 << j)) {
                     vals[i] -= 10000.0f;
                 }
@@ -538,7 +551,12 @@ void mp_setRacerLateral(s32 index, s32 lateral) {
 }
 
 /* Ends the race for `racer` (actor obj), entering state 12 with `mode` (unk232); returns 1 if it can't finish now. */
+#if VERSION >= VERSION_US
 s32 mp_endRace(Racer *racer, Actor *obj, s32 mode) {
+#else
+void mp_endRace(Racer *racer, Actor *obj, s32 mode) {
+#endif
+#if VERSION >= VERSION_US
     ActorCtl *state;
 
     state = obj->mv;
@@ -551,6 +569,9 @@ s32 mp_endRace(Racer *racer, Actor *obj, s32 mode) {
     }
 
     state->bot = 1;
+#else
+    obj->mv->bot = 1;
+#endif
     obj->type = ACTOR_TYPE_PATH_FOLLOWER;
     obj->intelwalk = mode;
     gCurrentActor = obj;
@@ -559,10 +580,13 @@ s32 mp_endRace(Racer *racer, Actor *obj, s32 mode) {
     obj->scriptTimer = 0;
     obj->imune = 0xFF;
     racer->state = 2;
+#if VERSION >= VERSION_US
     return 0;
+#endif
 }
 
 /* Racer `index` crosses the finish line: record its finish order. */
+#if VERSION >= VERSION_US
 s32 mp_crossFinishLine(s32 index, s32 mode) {
     Racer *racer;
     Actor *obj;
@@ -572,11 +596,24 @@ s32 mp_crossFinishLine(s32 index, s32 mode) {
     if (gRacers == NULL) {
         return 0;
     }
+#else
+void mp_crossFinishLine(s32 index, s32 mode) {
+    Racer *racer;
+    Actor *obj;
+
+    if (gRacers == NULL) {
+        return;
+    }
+#endif
 
     racer = &gRacers[index];
     obj = &movement_obj[racer->actorIndex];
     if (racer->state == 0) {
+#if VERSION >= VERSION_US
         ret = mp_endRace(racer, obj, mode);
+#else
+        mp_endRace(racer, obj, mode);
+#endif
     } else if (racer->state == 1) {
         racer->state = 2;
         obj->imune = 0xFF;
@@ -584,7 +621,9 @@ s32 mp_crossFinishLine(s32 index, s32 mode) {
 
     racer->finishOrder = gNextFinishOrder;
     gNextFinishOrder++;
+#if VERSION >= VERSION_US
     return ret;
+#endif
 }
 
 /* Racer `index`'s lateral position in 1/256ths of the track width. */
@@ -951,11 +990,17 @@ s32 mp_advanceRacer(Racer *racer, f32 step) {
         idx = racer->actorIndex;
         racer->nodesPassed += dir;
         racer->lap = racer->nodesPassed / racer->lapLength;
+#if VERSION >= VERSION_US
         if (gIsMultiplayer != 0) {
             if (lim < racer->lap) {
                 racer->lap = lim + 1;
             }
         }
+#else
+        if (lim < racer->lap) {
+            racer->lap = lim + 1;
+        }
+#endif
         if (racer->maxLap < racer->lap) {
             racer->maxLap = racer->lap;
             if (idx < gHumanCount && racer->state == 0 && racer->raceTime > 0) {
@@ -973,16 +1018,26 @@ s32 mp_advanceRacer(Racer *racer, f32 step) {
                 }
                 if (lim == racer->maxLap) {
                     v = racer->raceTime;
+#if VERSION >= VERSION_US
                     if (v > 360000) {
                         v = 360000;
                     }
+#else
+                    if (v > 32000) {
+                        v = 32000;
+                    }
+#endif
                     gRaceTotalTimes[idx] = v;
                 }
             }
             if (lim == racer->maxLap) {
                 racer->lapStartTime = -racer->raceTime;
             } else if (racer->maxLap < lim) {
+#if VERSION >= VERSION_US
                 racer->lapStartTime = racer->raceTime;
+#else
+                racer->lapStartTime = racer->raceTime - racer->lapStartTime;
+#endif
             }
         }
     }
