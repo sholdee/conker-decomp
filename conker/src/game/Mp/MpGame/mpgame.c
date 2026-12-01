@@ -707,7 +707,9 @@ s32 mp_pickOpponentByPath(void) {
     active = gMpGame->health;
     neighbors = gMpGame->targets[0];
     costs = gMpGame->targetDists[0];
+#if VERSION >= VERSION_US
     targets = gMpGame->target;
+#endif
     if (count >= 9) {
         mode = 4;
     }
@@ -732,9 +734,11 @@ s32 mp_pickOpponentByPath(void) {
                 }
                 if (cost != -1) {
                     value = weights[index] * (1.0f / 255.0f);
+#if VERSION >= VERSION_US
                     if (index == targets[current]) {
                         value *= 0.8f;
                     }
+#endif
                     cost = cost * value;
                     if (cost < minimum) {
                         minimum = cost;

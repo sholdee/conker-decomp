@@ -40,6 +40,9 @@ void game_startPendingCutscene(void);
 
 /* game/Game/LevelInit/levelinit.c */
 void game_initLevelSubsystems(s32 levelId);
+#if VERSION == VERSION_DEBUG
+void func_debug_1500E598(void);
+#endif
 
 /* game/Game/MainLoop/mainloop.c */
 void game_mainLoop(void);
