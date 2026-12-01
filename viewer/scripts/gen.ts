@@ -798,8 +798,8 @@ function genLevelScene(): string {
   }
   {
     const file = locateDef('gCharacterTypeGroups');
-    // The tables are the same in every version, but player_getBaseCharacterType's row count is not (debug's own
-    // tables are the ROM's data), so the tables are compared version by version, not the whole file.
+    // The tables and their rows are the same in every version, but player_getBaseCharacterType's row count is not
+    // (debug's own tables are the ROM's data), so each table and row is compared version by version, not the whole file.
     matchSame(file, /gCharacterTypeGroups\[(\d+)\] = \{([^}]*)\}/, 'gCharacterTypeGroups');
     matchSame(file, /gCharacterTypeGroupLengths\[\d+\] = \{([^}]*)\}/, 'gCharacterTypeGroupLengths');
     const src = versionTexts(file).us;
@@ -809,8 +809,7 @@ function genLevelScene(): string {
     if (!ptrs || !lens) throw new Error(`gCharacterTypeGroups not found in ${file}`);
     const lengths = lens[1].split(',').map((x) => Number(x.trim()));
     const rows = ptrs[2].split(',').map((x) => x.trim()).filter(Boolean).map((name, i) => {
-      const r = new RegExp(`const u8 ${name}\\[\\] = \\{([^}]*)\\}`).exec(src);
-      if (!r) throw new Error(`${name} not found in ${file}`);
+      const r = matchSame(file, new RegExp(`const u8 ${name}\\[\\] = \\{([^}]*)\\}`), name);
       const ids = strip(r[1]).split(',').map((x) => x.trim()).filter(Boolean).map((x) => (/^(0x[0-9A-Fa-f]+|\d+)$/.test(x) ? Number(x) : types.get(x)));
       if (ids.some((x) => x === undefined) || ids.length !== lengths[i]) throw new Error(`${name}: cannot resolve its ${lengths[i]} ids`);
       return ids as number[];
