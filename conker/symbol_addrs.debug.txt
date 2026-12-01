@@ -7497,6 +7497,7 @@ gMenuBrightness = 0x800C14C8;
 gMenuPageFade = 0x800C14C9;
 gMenuPendingPage = 0x800C14CA;
 gTeamScores = 0x800C14D0;
+gPlayerDeaths = 0x800C1500;
 gPlayerCharacters = 0x800C15C0;
 D_800E0B99 = 0x800C15C3;
 gFrontEndButtons = 0x800C15C4;

@@ -1088,9 +1088,14 @@ void actor_updateFloorAndWalls(Actor *actor, f32 prevY) {
         } else {
             floorOut = NULL;
         }
+#if VERSION >= VERSION_US
         collision_findFloorEx(&actor->floorTriVerts, actor->floorTri.v, &groundY, floorOut, &actor->floorMaterial, &actor->floorType,
                       actor->xpos, actor->ypos, actor->zpos, prevY, 0, actor, -10000.0f,
                       actor->ypos, actor->noshove & 0x04000000);
+#else
+        collision_findFloorInRange(&actor->floorTriVerts, actor->floorTri.v, &groundY, floorOut, &actor->floorMaterial,
+                      &actor->floorType, actor->xpos, actor->ypos, actor->zpos, prevY, 0, actor, -10000.0f, actor->ypos);
+#endif
     } else if (actor->noshove & 8) {
         actor->waterHeight = collision_getPropSurfaceHeight(actor->xpos, actor->ypos, actor->zpos);
     }
@@ -1099,7 +1104,11 @@ void actor_updateFloorAndWalls(Actor *actor, f32 prevY) {
         flags = movement_obj[actor->lifting - 100].noshove;
     }
     if ((flags & 4) && (actor->carried == 0) &&
+#if VERSION >= VERSION_US
         ((actor->playernumber != 0xFF) || (actor->xpos != actor->old_xpos) ||
+#else
+        ((actor->xpos != actor->old_xpos) ||
+#endif
          (groundY != actor->old_ypos) || (0.0f != actor->shad) ||
          (actor->zpos != actor->old_zpos))) {
         f32 x;
@@ -1107,13 +1116,17 @@ void actor_updateFloorAndWalls(Actor *actor, f32 prevY) {
 
         x = actor->xpos;
         z = actor->zpos;
+#if VERSION >= VERSION_US
         if ((actor->character_type == 0x1B) || (actor->character_type == MODEL_FLASHLIGHT)) {
             D_800CBDD3 = 1;
         }
+#endif
         collision_resolveActorWalls(actor->old_xpos, actor->old_ypos, actor->old_zpos, actor, 1, 0);
+#if VERSION >= VERSION_US
         if ((actor->character_type == 0x1B) || (actor->character_type == MODEL_FLASHLIGHT)) {
             D_800CBDD3 = 0;
         }
+#endif
         if ((x != actor->xpos) || (z != actor->zpos)) {
             actor->mvmt_control |= 0x10000;
             if (actor->wallHitScript != 0) {
@@ -1159,12 +1172,19 @@ void actor_updateFloorAndWalls(Actor *actor, f32 prevY) {
             collision_findFloorEx(&actor->floorTriVerts, actor->floorTri.v, &groundY, &actor->waterHeight, &actor->floorMaterial,
                           &actor->floorType, actor->xpos, actor->ypos, actor->zpos, prevY, 0,
                           actor, -10000.0f, actor->ypos, actor->noshove & 0x04000000);
-#else
+#elif VERSION == VERSION_US
             if (!(actor->noshove & 2) ||
                 !collision_getTriHeightAt(actor->xpos, actor->zpos, actor->floorTriVerts, actor->floorTri.v, &groundY)) {
                 collision_findFloorEx(&actor->floorTriVerts, actor->floorTri.v, &groundY, &actor->waterHeight, &actor->floorMaterial,
                               &actor->floorType, actor->xpos, actor->ypos, actor->zpos, prevY, 0,
                               actor, -10000.0f, actor->ypos, actor->noshove & 0x04000000);
+            }
+#else
+            if (!(actor->noshove & 2) ||
+                !collision_getTriHeightAt(actor->xpos, actor->zpos, actor->floorTriVerts, actor->floorTri.v, &groundY)) {
+                collision_findFloorInRange(&actor->floorTriVerts, actor->floorTri.v, &groundY, &actor->waterHeight,
+                              &actor->floorMaterial, &actor->floorType, actor->xpos, actor->ypos, actor->zpos, prevY, 0,
+                              actor, -10000.0f, actor->ypos);
             }
 #endif
         }
@@ -1387,9 +1407,16 @@ void actor_applyWaterCurrent(Actor *actor) {
 }
 
 /* Per carry variant (see actor_attachToHost): the host's animation, its speed and the carried actor's reaction. */
+/* Variant 5 (bomb) is US-only. */
+#if VERSION >= VERSION_US
 static s16 gCarryHostAnims[] = { 0x00D5, 0x0114, 0x0017, 0x0288, 0x0034, 0x01FA };
 static f32 gCarryHostAnimSpeeds[] = { 3.0f, 1.0f, 1.0f, 1.0f, 1.5f, 1.0f };
 static u16 gCarryReactionKinds[] = { 0x000D, 0x000D, 0x0039, 0x000D, 0x000D, 0x000D };
+#else
+static s16 gCarryHostAnims[] = { 0x00D5, 0x0114, 0x0017, 0x0288, 0x0034 };
+static f32 gCarryHostAnimSpeeds[] = { 3.0f, 1.0f, 1.0f, 1.0f, 1.5f };
+static u16 gCarryReactionKinds[] = { 0x000D, 0x000D, 0x0039, 0x000D, 0x000D };
+#endif
 
 /* Attaches the actor to movement_obj[hostIdx] (grabbed/carried) and starts both actors' animations. */
 void actor_attachToHost(Actor *actor, s32 hostIdx) {
@@ -1451,13 +1478,15 @@ void actor_attachToHost(Actor *actor, s32 hostIdx) {
 void actor_checkGrab(Actor *actor) {
     s32 i;
     s32 mask;
-    ActorCtl *movement;
     Actor *player;
 
     mask = gCollidedActors;
     for (i = 0; i < gPlayerCount; i++) {
         player = &movement_obj[i];
-        if (((1 << i) & mask) && (player->lifting == 0) && (player->norun == 0) &&
+        if (((1 << i) & mask) && (player->lifting == 0) &&
+#if VERSION >= VERSION_US
+            (player->norun == 0) &&
+#endif
             (player->type == ACTOR_TYPE_PLAYER) && (player->stunned == 0) && (player->playernumber != 0xFF)) {
             break;
         }
@@ -1465,16 +1494,22 @@ void actor_checkGrab(Actor *actor) {
     if (i != gPlayerCount) {
         player = &movement_obj[i];
         if (player->lifting == 0) {
-            movement = player->mv;
-            if ((movement->jump_on_char == 0) && (player->energy != 0) && (actor->carried == 0) &&
+            ActorCtl *movement;
+
+            movement = player->mv; /* read only by the US jump test */
+            if (
+#if VERSION >= VERSION_US
+                (movement->jump_on_char == 0) &&
+#endif
+                (player->energy != 0) && (actor->carried == 0) &&
                 ((actor->stunned != 0) || (actor->task_attrib & 0x1000) || (actor->character_type == MODEL_MONEY_BAG)) &&
                 (actor->shad == 0.0f) && (player->shad == 0.0f) && (actor->task_attrib & 8) &&
-                (movement->GrenadeThrowState == 0) &&
+                (player->mv->GrenadeThrowState == 0) &&
                 ((actor->character_type != MODEL_FLAG_RED) || (player->team == 0)) &&
                 ((actor->character_type != MODEL_FLAG_GREEN) || (player->team != 0))) {
                 player->lifting = dc_glbl_CharNum + 100;
                 player->speed = 0.0f;
-                movement->unk18 = 0;
+                player->mv->unk18 = 0;
                 actor_attachToHost(actor, i);
             }
         }
@@ -3007,11 +3042,16 @@ void actor_pushOut(Actor *actor, Actor *other, f32 nx, f32 ny, f32 nz, f32 distS
     actorWeight = 0;
     otherWeight = 0;
     if (distSq < 1.0f) {
+#if VERSION < VERSION_US
+        nx = 1.0f;
+#endif
         distSq = 1.200000048f;
     }
+#if VERSION >= VERSION_US
     if ((nx == 0.0f) && (nz == 0.0f)) {
         nx = 1.0f;
     }
+#endif
     gCollidedActors |= 1 << otherSlot;
     if (other->noshove & 0x10) {
         gPushedActorIndex = otherSlot;
@@ -3965,13 +4005,11 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
 #if VERSION < VERSION_US
                 rate = 0.0f;
                 if (actor->nojump != 0) {
-
                     actor->speed = 0.0f;
                     actor->yspd = 30.0f;
                 }
 #endif
                 actor->count3 = 2;
-
                 actor->count5 = 0;
                 anim = 0x32;
             }
@@ -4021,7 +4059,6 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
 #else
             actor_runPlayerAction(actor, buttons, gActorPressedButtons, height, 1);
 #endif
-
         }
         if (anim != 0) {
             actor_playAnim(actor, anim, speed, rate, 0.0f, 0.0f, 0);
@@ -4061,7 +4098,6 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
 #endif
     idx = actor->attach_char;
     jumpType = 0;
-
     flag = 0;
     anim = 0;
     if (idx != 0) {
@@ -4221,7 +4257,6 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
                         }
                     }
 #endif
-
                 } else if (jumpType == 0x24) {
                     actor_setIntelWalk(actor->attach_char - 1, 0xE);
                     actor->speed = 27.0f;
@@ -4254,7 +4289,6 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
 #else
             actor->unk100 &= 0xD3;
 #endif
-
         }
         anim = 0;
     }
@@ -4321,7 +4355,6 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
 #else
     if ((gIsMultiplayer == 0) && (prevJumpState != 0) && (actor->character_type != MODEL_CONKER_MATRIX_OUTFIT)) {
 #endif
-
         jumpState = actor->mv->prop;
         if ((jumpState != 0) && (actor->mv->transport == 0)) {
             if (actor->mv->prop < 3) {

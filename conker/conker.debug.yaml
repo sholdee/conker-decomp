@@ -1235,14 +1235,15 @@ segments:
       - [0x230350, .rodata, game/Math/Quaternion/quaternion]
       - [0x230360, .rodata, game/Math/Expf/expf]
       - [0x230370, .rodata, game/Math/Logf/logf]
-      - [0x230380, .rodata, game/Actor/Movement/movement]  # also holds: game/Actor/ActorMotion/actormotion, game/Actor/ActorActions/actoractions
+      - [0x230380, .rodata, game/Actor/Movement/movement]
+      - [0x2306F0, .rodata, game/Actor/ActorMotion/actormotion]
+      - [0x230960, .rodata, game/Actor/ActorActions/actoractions]
       - [0x230CC0, .rodata, game/Actor/MovementHit/movementhit]
       - [0x230CE0, .rodata, game/Event/TimedEvent/timedevent]
       - [0x2313C0, .rodata, game/Script/ObjScript/objscript]
       - [0x2314B0, .rodata, game_22B560]
       - [0x23256C, .rodata, game/Actor/ObjectSize/objectsize]
-      - [0x23275C, .rodata, game/Actor/KillRespawn/killrespawn]
-      - [0x23296C, rodata]  # 0x4 bytes that no US object has
+      - [0x232760, .rodata, game/Actor/KillRespawn/killrespawn]
       - [0x232970, .rodata, game/Face/Expression/expression]
       - [0x232980, .rodata, game/Anim/IdleAnim/idleanim]
       - [0x232DE0, .rodata, game/Face/ScriptedExpression/scriptedexpression]
