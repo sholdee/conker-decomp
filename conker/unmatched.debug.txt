@@ -260,7 +260,6 @@ game/Audio/Mp3Frame/mp3frame:.data
 game/Audio/Mp3Player/mp3player:.data
 game/Beam/BoltChain/boltchain:.data
 game/Beam/CastBeam/castbeam:.data
-game/Beam/WavyBeam/wavybeam:.data
 game/Bone/BoneChain/bonechain:.data
 game/Camera/AimCamera/aimcamera:.data
 game/Camera/CameraCommands/cameracommands:.data
@@ -286,8 +285,6 @@ game/Cutscene/Sequence/sequence:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Debug/TaskMenu/taskmenu:.data
 game/Effects/ActorAttachments/actorattachments:.data
-game/Effects/ActorEffects/actoreffects:.data
-game/Effects/ActorEmitterTick/actoremittertick:.data
 game/Effects/ActorTasks/actortasks:.data
 game/Effects/Blood/blood:.data
 game/Effects/BloodDrip/blooddrip:.data
@@ -295,24 +292,17 @@ game/Effects/CharacterFlameThrower/characterflamethrower:.data
 game/Effects/ColourFrameBuffer/colourframebuffer:.data
 game/Effects/ContactEffects/contacteffects:.data
 game/Effects/EffectObj/effectobj:.data
-game/Effects/FlagLights/flaglights:.data
 game/Effects/FollowEffects/followeffects:.data
 game/Effects/HoltenRope/holtenrope:.data
-game/Effects/HopSprite/hopsprite:.data
 game/Effects/LampParticle/lampparticle:.data
 game/Effects/ModelEffect/modeleffect:.data
-game/Effects/ObjBurst/objburst:.data
 game/Effects/ObjectList/objectlist:.data
-game/Effects/OwnerSpark/ownerspark:.data
 game/Effects/ParticleCallbacks/particlecallbacks:.data
-game/Effects/RaySpinner/rayspinner:.data
 game/Effects/RotatingZone/rotatingzone:.data
-game/Effects/Sfx/effects_sfx_w1_bee_cavern:.data
 game/Effects/Sight/SightBeam/sightbeam:.data
 game/Effects/Sight/effects_sight:.data
 game/Effects/StatCounter/statcounter:.data
 game/Effects/SwingingLamp/swinginglamp:.data
-game/Effects/TextLines/textlines:.data
 game/Effects/TintedObject/tintedobject:.data
 game/Effects/Trail/AnchoredTrail/anchoredtrail:.data
 game/Effects/Trail/CharacterTrail/charactertrail:.data
@@ -322,7 +312,6 @@ game/Effects/Trail/SurfaceTrail/surfacetrail:.data
 game/Effects/Trail/TrackerTrail/trackertrail:.data
 game/Effects/Trail/TrailEmitter/trailemitter:.data
 game/Effects/Trail/TrailRing/trailring:.data
-game/Effects/ZonePairEmitter/zonepairemitter:.data
 game/Env/Sky/sky:.data
 game/Event/TimedEvent/timedevent:.data
 game/Flare/Glow/glow:.data
@@ -340,7 +329,6 @@ game/Level/LevelSetupBarnInside/levelsetupbarninside:.data
 game/Level/LevelSetupReset/levelsetupreset:.data
 game/Level/ObjectTables/objecttables:.data
 game/Level/SpawnTable/spawntable:.data
-game/Lighting/AmbientZone/ambientzone:.data
 game/Lighting/PlayerLight/playerlight:.data
 game/Math/MathUtil/mathutil:.data
 game/Math/MtxRotScaleF/mtxrotscalef:.data

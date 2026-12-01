@@ -1,8 +1,11 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /* This unit's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
+#if VERSION >= VERSION_US
 f32 gDustRegionsArea;
+#endif
 f32 gAmbientEaseRed;
 f32 gAmbientEaseGreen;
 f32 gAmbientEaseBlue;
@@ -16,6 +19,9 @@ f32 gSavedDirLightAmbientTintBlue;
 f32 gSavedDirLightAmount;
 f32 gSavedDirLightAmbientAmount;
 RegionNode *gDustRegions;
+#if VERSION < VERSION_US
+f32 gDustRegionsArea; /* debug has it after gDustRegions */
+#endif
 
 #include "effects.h"
 #include <math.h>
