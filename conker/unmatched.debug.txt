@@ -250,17 +250,16 @@ game/Cont/PadRead/padread:cont_startReadTimer
 game/Cont/PadRead/padread:cont_updateRumble
 game/Cont/Rumble/rumble:cont_handleRumbleMessage
 game/Cont/Rumble/rumble:cont_spawnRumble
+game/Cutscene/GfxTask/gfxtask:cutscene_sendGfxTask
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent1
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent2
 game/Cutscene/Sequence/sequence:cutscene_canSkip
 game/Cutscene/Sequence/sequence:cutscene_finish
 game/Cutscene/Sequence/sequence:cutscene_freeScene
 game/Cutscene/Sequence/sequence:cutscene_isActorBound
-game/Cutscene/Sequence/sequence:cutscene_loadMicrocodes
 game/Cutscene/Sequence/sequence:cutscene_releasePlayer
 game/Cutscene/Sequence/sequence:cutscene_releaseSubtitle
 game/Cutscene/Sequence/sequence:cutscene_restoreControl
-game/Cutscene/Sequence/sequence:cutscene_sendGfxTask
 game/Cutscene/Sequence/sequence:cutscene_setPlayed
 game/Cutscene/Sequence/sequence:cutscene_skip
 game/Cutscene/Sequence/sequence:cutscene_spawnTrackActor
@@ -779,6 +778,7 @@ game/Cont/PadInit/padinit:.data
 game/Cont/PadRead/padread:.data
 game/Cont/Rumble/rumble:.data
 game/Cutscene/EventEffects/eventeffects:.data
+game/Cutscene/GfxTask/gfxtask:.data
 game/Cutscene/SeqEvents/seqevents:.data
 game/Cutscene/Sequence/sequence:.data
 game/Debug/DlCheck/dlcheck:.data

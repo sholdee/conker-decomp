@@ -233,6 +233,7 @@ src/game/Cont/PadRead/padread.c	cont	controller reading, pad mapping and read ti
 src/game/Cont/Rumble/rumble.c	cont	rumble effects
 src/game/Cutscene/EventEffects/eventeffects.c	cutscene	cutscene event effects and timers
 src/game/Cutscene/SeqEvents/seqevents.c	cutscene	cutscene script runner and cutscene sounds
+src/game/Cutscene/GfxTask/gfxtask.c	cutscene	sends the frame's RSP graphics task and loads its two microcodes (split from sequence: debug pads the code between them)
 src/game/Cutscene/Sequence/sequence.c	cutscene	cutscene sequences: tracks, paths, channel keyframes, subtitles
 src/game/Cutscene/StartCallback/startcallback.c	cutscene	cutscene event: track target id
 src/game/Debug/DlCheck/dlcheck.c	debug	display list checker: segments, malformed commands
