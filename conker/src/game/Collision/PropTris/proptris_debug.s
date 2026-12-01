@@ -35,8 +35,8 @@ glabel collision_transformPropTris
     /* B0D68 150A3AB8 00A08025 */  or         $s0, $a1, $zero
     /* B0D6C 150A3ABC 00042040 */  sll        $a0, $a0, 1
     /* B0D70 150A3AC0 02048821 */  addu       $s1, $s0, $a0
-    /* B0D74 150A3AC4 3C1C800A */  lui        $gp, (0x800A0000 >> 16)
-    /* B0D78 150A3AC8 939C8B20 */  lbu        $gp, -0x74E0($gp)
+    /* B0D74 150A3AC4 3C1C800A */  lui        $gp, %hi(gDrawBufferIndex)
+    /* B0D78 150A3AC8 939C8B20 */  lbu        $gp, %lo(gDrawBufferIndex)($gp)
     /* B0D7C 150A3ACC 2631FFFE */  addiu      $s1, $s1, -0x2
     /* B0D80 150A3AD0 001CE080 */  sll        $gp, $gp, 2
     /* B0D84 150A3AD4 3C14800C */  lui        $s4, %hi(gCurMapTriXZBounds)

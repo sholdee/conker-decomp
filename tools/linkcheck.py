@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """linkcheck.py — check that the linked ELF is fully linked (run after a build).
 
-    linkcheck.py [CONKER_DIR] [--list]
+    linkcheck.py [CONKER_DIR] [--version us|eu|debug] [--list]
 
 1. Address names: every symbol named for an address (D_XXXXXXXX, func_XXXXXXXX, jtbl_XXXXXXXX) must
    be at that address. The ROM sha1 cannot see .bss, so this catches a misplaced bss label.
@@ -18,7 +18,23 @@ Exit status 1 if a name is at the wrong address or any address is pinned.
 import collections, re, struct, subprocess, sys
 from pathlib import Path
 
-ADDR_NAME = re.compile(r"^(?:D|func|jtbl)_([0-9A-F]{8})$")
+VERSION = "us"
+
+
+def addr_name(version):
+    """An address name of VERSION: US names are untagged (D_XXXXXXXX); another version's own symbols carry its
+    tag (D_debug_XXXXXXXX). There an untagged name is a shared symbol's US name, at another address."""
+    tag = "" if version == "us" else version + "_"
+    return re.compile(r"^(?:D|func|jtbl)_%s([0-9A-F]{8})$" % tag)
+
+
+def build_dir(conker):
+    return conker / "build" if VERSION == "us" else conker / "build" / VERSION
+
+
+def ld_script(conker):
+    """The linker script that the build used (its object paths are relative to CONKER_DIR)."""
+    return (conker / "conker.ld") if VERSION == "us" else (build_dir(conker) / f"conker.{VERSION}.ld")
 
 
 def read_symbols(elf):
@@ -53,7 +69,7 @@ def referenced(conker):
     """Every symbol that a relocation in a LINKED object refers to. Objects come from the linker
     script, so stale objects left in build/ are ignored. Relocations, not `nm -u`, because IDO -g3
     writes every declared extern into each object's symbol table even when nothing uses it."""
-    ld = (conker / "conker.ld").read_text()
+    ld = ld_script(conker).read_text()
     objs = sorted(set(re.findall(r"(build/\S+?\.o)\(", ld)))
     objs = [o for o in objs if (conker / o).exists()]
     cmd = "mips-linux-gnu-objdump -r " + " ".join(objs)
@@ -77,7 +93,7 @@ def unrelocated_jumps(conker):
     """5. Absolute jumps (`jal`/`j`) in linked code without an R_MIPS_26 relocation. Such a jump is a
     raw instruction word (for example `.word 0x0D42A9DE` in hand-written asm): it matches the ROM, but
     it keeps its old target when the code moves, so the build is no longer shiftable."""
-    ld = (conker / "conker.ld").read_text()
+    ld = ld_script(conker).read_text()
     objs = sorted(set(re.findall(r"(build/\S+?\.o)\(\.text\)", ld)))
     objs = [o for o in objs if (conker / o).exists()]
     cmd = "mips-linux-gnu-objdump -dr --no-show-raw-insn -j .text " + " ".join(objs)
@@ -142,10 +158,10 @@ def raw_data_pointers(conker, starts, inside):
     (object, section, offset, value, reason), which CI reads from the trusted checkout. It would not move with its target. In C, write the symbol; in asm, write it by name (for
     splat's files, register the target in symbol_addrs.us.txt)."""
     allowed = load_allowed()
-    ld = (conker / "conker.ld").read_text()
+    ld = ld_script(conker).read_text()
     # build/assets/ are ROM blobs (IPL3, microcode), not code data
     objs = sorted({o for o, sec in re.findall(r"(build/\S+?\.o)\((\.\w+)\)", ld)
-                   if sec in (".data", ".rodata") and not o.startswith("build/assets/") and (conker / o).exists()})
+                   if sec in (".data", ".rodata") and not re.match(r"build/(\w+/)?assets/", o) and (conker / o).exists()})
     relocs = collections.defaultdict(set)   # (object, section) -> offsets with a relocation
     cur = sec = None
     for line in objdump(conker, "-r -j .data -j .rodata", objs).splitlines():
@@ -189,9 +205,9 @@ def raw_code_addresses(conker, inside, allowed):
     """5. Addresses built from numbers in code: a lui with no relocation, combined by a following
     addiu/ori/load/store on the same register (also with no relocation) into a value inside a linked
     section. In hand-written asm, write %hi/%lo(symbol); reviewed exceptions are in linkcheck_allow.tsv."""
-    ld = (conker / "conker.ld").read_text()
+    ld = ld_script(conker).read_text()
     objs = sorted({o for o, sec in re.findall(r"(build/\S+?\.o)\((\.\w+)\)", ld)
-                   if sec == ".text" and not o.startswith("build/assets/") and (conker / o).exists()})
+                   if sec == ".text" and not re.match(r"build/(\w+/)?assets/", o) and (conker / o).exists()})
     out, found = objdump(conker, "-dr --no-show-raw-insn -j .text", objs), []
     cur, ins = None, []
 
@@ -238,9 +254,17 @@ def raw_code_addresses(conker, inside, allowed):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    global VERSION
+    argv = sys.argv[1:]
+    if "--version" in argv:
+        i = argv.index("--version")
+        VERSION = argv[i + 1] if i + 1 < len(argv) else ""
+        del argv[i:i + 2]
+        if VERSION not in ("us", "eu", "debug"):
+            sys.exit("linkcheck: --version is us, eu or debug")
+    args = [a for a in argv if not a.startswith("--")]
     conker = Path(args[0]) if args else Path(__file__).resolve().parent.parent / "conker"
-    elf = conker / "build" / "conker.us.elf"
+    elf = build_dir(conker) / f"conker.{VERSION}.elf"
     if not elf.exists():
         sys.exit(f"{elf}: not built")
     secs, syms = read_symbols(elf)
@@ -263,17 +287,23 @@ def main():
 
     # A hand-written definition such as `rspbootTextStart = D_800290D0 - 0x70000000;` is derived from a linked
     # symbol, so it moves with it. ld marks it ABS (it is assigned outside a section), but it is not pinned.
-    # A derived definition inside a linked section must be a plain alias of a symbol (`a = b;`): an offset
-    # from another symbol (`f = init_TEXT_START + 0x2BD0;`) pins the address relative to it.
+    # A derived definition inside a linked section must be a plain alias of a symbol (`a = b;`) or an offset from
+    # a variable or function that a linked section defines (`D_eu_X = gSettings + 20;`: an element or a field,
+    # which moves with it). An offset from a section boundary or another linker-made or absolute symbol
+    # (`f = init_TEXT_START + 0x2BD0;`) pins the address relative to it.
+    in_section = {n for n, v, ndx in syms if ndx not in ("ABS", "UND")}
     derived, offset_defs = set(), set()
-    for hand in ("undefined_syms.us.txt", "undefined_funcs.us.txt"):
+    for hand in (f"undefined_syms.{VERSION}.txt", f"undefined_funcs.{VERSION}.txt"):
         if (conker / hand).exists():
             text = re.sub(r"/\*.*?\*/", "", (conker / hand).read_text(), flags=re.S)
             for m in re.finditer(r"^\s*(\w+)\s*=\s*([^;]+);", text, re.M):
                 if re.search(r"[A-Za-z_]\w*", re.sub(r"\b0x[0-9A-Fa-f]+\b", "", m.group(2))):
                     derived.add(m.group(1))
                     if not re.fullmatch(r"\s*[A-Za-z_]\w*\s*", m.group(2)):
-                        offset_defs.add(m.group(1))
+                        base = re.match(r"\s*\(?\s*([A-Za-z_]\w*)", m.group(2))
+                        member = re.fullmatch(r"\s*[A-Za-z_]\w*\s*[-+]\s*(0x[0-9A-Fa-f]+|\d+)\s*", m.group(2))
+                        if not (member and base and base.group(1) in in_section and not LINKER_MADE.search(base.group(1))):
+                            offset_defs.add(m.group(1))
     real_secs = list(secs)
     wrong, pinned, fixed = [], {}, 0
     seen = set()
@@ -281,7 +311,7 @@ def main():
         if (name, value) in seen:
             continue
         seen.add((name, value))
-        m = ADDR_NAME.match(name)
+        m = addr_name(VERSION).match(name)
         if m and int(m.group(1), 16) != value:
             wrong.append(f"{name} is at 0x{value:08X}")
         if name in offset_defs and any(lo <= value < hi for lo, hi, _ in real_secs):
@@ -300,31 +330,38 @@ def main():
         if ndx not in ("ABS", "UND") and not name.startswith("$") and inside(value):
             starts.setdefault(value, name)
     raw = raw_data_pointers(conker, starts, inside)
-    for r in raw[:20]:
+    for r in raw if "--list" in sys.argv else raw[:20]:
         print("RAW POINTER:", r)
     print(f"raw pointers in linked data: {len(raw)}")
     wrong += raw
     code = raw_code_addresses(conker, inside, load_allowed())
-    for c in code[:20]:
+    for c in code if "--list" in sys.argv else code[:20]:
         print("RAW ADDRESS IN CODE:", c)
     print(f"addresses built from numbers in code: {len(code)}")
     wrong += code
     jumps = unrelocated_jumps(conker)
-    for j in jumps[:20]:
+    for j in jumps if "--list" in sys.argv else jumps[:20]:
         print("RAW JUMP:", j)
     print(f"absolute jumps without a relocation: {len(jumps)}")
     wrong += jumps
     # 3. ROM layout: the code's fixed ROM offsets must equal where the outer link put the segments
     #    (the game segment has a reserved size, so this holds unless a reservation overflows)
-    layout = {"game_us_rzip_ROM_START": "game_us_rzip_ROM_START", "debugger_us_ROM_START": "debugger_us_ROM_START",
-              "compressed_ROM_START": "compressed_ROM_START", "ucode_ROM_START": "_2D4B0_ROM_START",
+    #    (the code names keep "us" in every version; the outer link names them per version). The microcode
+    #    block is the outer link's first segment after init (US _2D4B0, EU _2D810, debug D2B0, whose font is
+    #    inside it, not a segment of its own)
+    outer_map = conker.parent / "build" / f"conker.{VERSION}.map"
+    outer_text = outer_map.read_text() if outer_map.exists() else ""
+    after_init = re.search(rf"init_{VERSION}_ROM_START = __romPos.*?\s(\w+)_ROM_START = __romPos", outer_text, re.S)
+    layout = {"game_us_rzip_ROM_START": f"game_{VERSION}_rzip_ROM_START",
+              "debugger_us_ROM_START": f"debugger_{VERSION}_ROM_START",
+              "compressed_ROM_START": "compressed_ROM_START",
+              "ucode_ROM_START": (after_init.group(1) + "_ROM_START") if after_init else "_2D4B0_ROM_START",
               "assets_offsets_table_ROM_START": "assets_offsets_table_ROM_START",
               "font_ROM_START": "font_ROM_START"}
-    outer_map = conker.parent / "build" / "conker.us.map"
     layout_wrong = []  # reported on their own: in a shifted build the address names above are all "wrong" and hide them
     if outer_map.exists():
         outer = {m.group(2): int(m.group(1), 16) for m in
-                 re.finditer(r"^\s+0x([0-9a-f]+)\s+(\w+_ROM_START) = __romPos", outer_map.read_text(), re.M)}
+                 re.finditer(r"^\s+0x([0-9a-f]+)\s+(\w+_ROM_START) = __romPos", outer_text, re.M)}
         inner = {n: v for n, v, _ in syms}
         for code_name, link_name in layout.items():
             if code_name in inner and link_name in outer and inner[code_name] != outer[link_name]:

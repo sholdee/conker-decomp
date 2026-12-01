@@ -82,9 +82,9 @@ and re-gates every merge.
 ## Build features that make C matchable
 - `tools/rodata_extern.py` (post-compile, in the Makefile): removes IDO's alignment padding at file
   boundaries where one original file is split into several project files, sets the o32 ABI flag, and
-  makes the definitions of the game's private libultra copies weak. It can also retarget a C object's
-  `.rodata` references to data that is still asm; today every C object owns its `.rodata`, so this is
-  unused. Write literals naturally — `extern f32 D_...` is NOT codegen-equivalent.
+  makes the definitions of the game's private libultra copies weak. It also retargets a C object's
+  `.data`/`.rodata`/`.bss` references to data that is still asm; in US and EU every C object owns its data, so
+  only debug uses it (section "Versions"). Write literals naturally — `extern f32 D_...` is NOT codegen-equivalent.
 
 ## Fresh host
 ```
@@ -140,13 +140,14 @@ podman exec -w "$PWD" conker-tc bash -c 'make VERSION=ects extract && make VERSI
   EU asm is allowed only for the objects of `unmatched.eu.txt`, a listed object must not link its
   shared source, and its asm may hold only its own US functions and `func_eu_` code.
   Only US has a committed manifest; `tools/progress.py` adds a per-version summary to `progress.json`.
-- `tools/linkcheck.py` checks US only: an address name is at its US address, not at its EU or debug one. For EU the
-  shift test is the relocation check: `tools/shifttest/shift_test.sh --version eu --levels` (CONTRIBUTING.md,
+- `tools/linkcheck.py conker --version <v>` checks that the build of version v is fully linked (default us); an
+  address name of another version is its tagged name (`D_eu_`, `D_debug_`), at that version's address. The shift
+  test moves the code and boots it: `tools/shifttest/shift_test.sh --version eu --levels` (CONTRIBUTING.md,
   "Emulator shift test"). Where the asm of a listed object reaches shared data as an address name (an
   element or a field of a shared array: IDO folds the offset into %hi/%lo, so splat names the address),
-  `conker/undefined_syms.eu.txt` defines that name from the symbol, as the US C writes it, so that it moves:
+  `conker/undefined_syms.<v>.txt` defines that name from the symbol, as the US C writes it, so that it moves:
   `D_eu_<address> = gSettings + 20;` for `gSettings[20]`. A name that is exactly a shared symbol goes into
-  `symbol_addrs.eu.txt` instead. Delete an object's lines there when it leaves the list. The EU list is
+  `symbol_addrs.<v>.txt` instead. Delete an object's lines there when it leaves the list. The EU list is
   empty, so the file has no such lines now.
 - EU's data and its accounting are in ACCOUNTING.md, "EU": the figures, what no object owns, and the command
   for each check.
@@ -172,8 +173,17 @@ Debug (the October 2000 prototype) has the same files, with these differences:
   function that debug does not have is left out, and a function that only debug has (`func_debug_<addr>`)
   is added after the function before it. The copy keeps the C file's line numbers (`#line`). The build
   compiles the copy, not the C file, into `build/debug/src/<object>.c.o`, with the object's own flags, and
-  writes it again when the C file changes. An object whose data is the ROM's reaches it at its ROM address
-  (`tools/rodata_extern.py`).
+  writes it again when the C file changes. An object whose data is the ROM's reaches it through the symbol
+  that splat wrote for the same instruction of the ROM's function (`tools/rodata_extern.py`), and defines the
+  case labels of its jump tables (`.Ldebug_<addr>`), which the ROM's tables name, so both move.
+- The debug build is fully linked: `tools/linkcheck.py conker --version debug` passes, and so does
+  `tools/shifttest/shift_test.sh --version debug --levels`. What splat cannot find alone is in three files.
+  `conker/reloc_addrs.debug.txt` (splat's `reloc_addrs_path`) gives the symbol of a word or a %hi/%lo pair at
+  a ROM offset: pointers in data that splat wrote as numbers (a table of `.byte` or `.float`, or one that a
+  folded label cut), and pairs that it paired wrongly. `undefined_syms.debug.txt` defines the folded address
+  names (above) and the link-time values that the ROM's asm names by number (`D_debug_1520BE40 =
+  game_TEXT_END;`). `tools/linkcheck_allow.tsv` lists the reviewed words that are not pointers. After a change
+  to the list, run linkcheck for debug: a new listed function can bring a new raw address.
 - A hand-written file whose code differs in debug has a debug file of its own next to the US one,
   `src/<path>_debug.s` (yaml name `<path>_debug`), from the debug ROM's asm. Its proofs are the computed
   rules or rows `debug:<function>` in `tools/hasm_proofs.tsv`; a plain row is for the shared file only. A
