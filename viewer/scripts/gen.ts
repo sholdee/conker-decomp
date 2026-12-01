@@ -390,7 +390,10 @@ function genScriptOps(): string {
     const cls = handlers[kind].indexOf(e.handler) + 1;
     const file = locateDef(e.handler);
     matchSame(file, new RegExp(`^s32 ${e.handler}\\(`, 'm'), e.handler);
-    const items = parseEnum(header, e.name);
+    // the enum's end entry (ACTOR_CMD_END: one past its switch range) is no opcode
+    const items = Object.fromEntries(
+      VERSION_IDS.map((v) => [v, parseEnum(header, e.name)[v].filter(([, n]) => !/^[A-Z]+_(CMD|QUERY)_END$/.test(n))]),
+    ) as Record<VersionId, [number, string][]>;
     s += `  {\n    cls: ${cls},\n    kind: '${kind}',\n    enumName: '${e.name}',\n    handler: '${e.handler}',\n    file: '${file}',\n    names: ${tsRecord(items.us, '    ')},\n`;
     const differ = differFromUs(items);
     if (differ.length) {
