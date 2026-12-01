@@ -379,7 +379,7 @@ s32 audio_handleFrame(AudioInfo *info, AudioInfo *lastInfo) {
     }
 #else
     if (lastInfo != NULL) {
-        if (func_debug_151F2AC0() == 0) {
+        if (osAiGetLength() == 0) {
             starvationCount++;
         }
         ret = osAiSetNextBuffer(lastInfo->data, lastInfo->frameSamples << 2);

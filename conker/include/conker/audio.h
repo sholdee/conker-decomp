@@ -109,7 +109,6 @@ extern s32 gReleaseRawBanksPending;
 extern s32 messageNotServicedCount;
 extern s32 starvationCount;
 extern s32 interfaceBusyCount;
-u32 func_debug_151F2AC0(void); /* the code of the SDK's osAiGetLength (debug_151F2AC0) */
 #endif
 
 /* The .rodata slice at 0x2C960 of conker.us.yaml (no C file); audiomgr.c points the audio tasks at it. */
