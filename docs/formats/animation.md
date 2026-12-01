@@ -20,9 +20,10 @@ and `viewer/src/formats/model/AnimPlayer.tsx` (the player).
 The two tables differ. A model can take its anim table from one index and its clips from another: for example
 `MODEL_ROCKMAN_BOW_TIE` (0x38) has its own table (0F [0x38], 51 entries) and plays the clips of `MODEL_ROCKMAN`
 (02 [0x10]); `MODEL_SHC_SOLDIER_VARIANT` (0x80) has an 857-entry table and Conker's clips (02 [0]); the bats
-`MODEL_CONKER_BAT` (0x9A) and `MODEL_ENEMY_BAT` (0x9B) use 02 [0x50] and `MODEL_RAPTOR_RED` (0xA5) 02 [0x53]. The boxes of the crate anim group (0x18, 0x1E)
-share the crate's table (0F [0x15]) but play their own clip banks. `CharacterAnims` keeps both: `leader` (the bank 0F
-index) and `clipBank` (the bank 02 index); the root `extras` of the export hold them as `animGroupLeader` and `clipBank`.
+`MODEL_CONKER_BAT` (0x9A) and `MODEL_ENEMY_BAT` (0x9B) use 02 [0x50] and `MODEL_RAPTOR_RED` (0xA5) 02 [0x53]. The
+boxes of the crate anim group (0x18, 0x1E) share the crate's table (0F [0x15]) but play their own clip banks.
+`CharacterAnims` keeps both: `leader` (the bank 0F index) and `clipBank` (the bank 02 index); the root `extras` of
+the export hold them as `animGroupLeader` and `clipBank`.
 
 The list (`CharacterAnims`, in the decoded model as `anims`) has one entry per anim id, and one more per bank 02 clip
 that no anim id plays. Two anim ids can play the same clip; each is listed. A clip is left out, with the reason in

@@ -590,7 +590,7 @@ typedef struct {
     /* 0x08E */ s8  buttonsTimer;    // frames until a bot's scripted `buttons` are released
     /* 0x08F */ s8  pressedButtonsTimer; // frames until pressedButtons is cleared
     /* 0x090 */ f32 unk90;
-    /* 0x094 */ u8  unk94;
+    /* 0x094 */ u8  wearingGasMask;  // 1 while the gas mask is on (event_setWearingGasMask)
     /* 0x095 */ u8  ladder;
     /* 0x096 */ u8  unk96;
     /* 0x097 */ u8  ladderFromTop;   // the ladder was grabbed from its top (game/Zone/ZoneState/zonestate.c)

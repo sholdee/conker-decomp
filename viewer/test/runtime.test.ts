@@ -99,9 +99,9 @@ const CONKER: FaceDef = {
   eyeTextures: [[25, 26, 27], [25, 26, 27]],
   swapTextureDefault: [14, 14],
   expressions: [
-    { eyeCode: [25, 25], unk2: 0, morphDuration: 0, action: 0, swapTexture: [0, 0] },
-    { eyeCode: [31, 30], unk2: 0, morphDuration: 0, action: 0, swapTexture: [38, 0] },
-    { eyeCode: [27, 25], unk2: 0, morphDuration: 0, action: 0, swapTexture: [0, 0] },
+    { eyeCode: [25, 25], morphTarget: 0, morphDuration: 0, action: 0, swapTexture: [0, 0] },
+    { eyeCode: [31, 30], morphTarget: 0, morphDuration: 0, action: 0, swapTexture: [38, 0] },
+    { eyeCode: [27, 25], morphTarget: 0, morphDuration: 0, action: 0, swapTexture: [0, 0] },
   ],
 };
 

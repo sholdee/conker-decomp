@@ -309,10 +309,11 @@ left:
   them.
 - **(d)** What the follow lights and the floor dimming take from gameplay: the ray test leaves out collision map 2
   (the objects; `collision_castRayWorld` tests them after map 0) and takes the nearest hit of all of map 0 where the
-  routine stops at the first quadtree cell with a hit; the floor under a placement is map 0's (`collision_findFloorEx`
-  also tests the objects, with `gFloorQueryReach`, and an actor moves off its placement); which actors probe the floor
-  follows every update handler of `gActorUpdateHandlers` (`viewer/src/formats/level/floor.ts`); a `prop_sway` object (light callback 7) moves only while a view
-  draws it, which the viewer does not track. About half a day for map 2.
+  routine stops at the first quadtree cell with a hit; the floor under a placement is map 0's
+  (`collision_findFloorEx` also tests the objects, with `gFloorQueryReach`, and an actor moves off its placement);
+  which actors probe the floor follows every update handler of `gActorUpdateHandlers`
+  (`viewer/src/formats/level/floor.ts`); a `prop_sway` object (light callback 7) moves only while a view draws it,
+  which the viewer does not track. About half a day for map 2.
 - **(d)** `light_setDaylight`'s sky: `env_setSky` (4 by day, 6 or the stars at night) and the header's background
   colour in the windmill, cog land, the dog fish, the barn outside, the bank entrance and the training level. The
   assembled level builds the sky once from the header. About 2 hours.
@@ -439,8 +440,8 @@ of motion fixes the heading convention; the eye-target vector fixes the pose's.
 - **(d)** `LevelHeader.unk4`, `pad20`, `pad22` and `CamPose.pad6` hold data that no US code reads. The debug and ECTS
   builds may read them; that needs their disassembly.
 - **(d)** Base record 4 of the single-player table (type 0x35, interaction state 2, removed 1, at the origin): which
-  task spawns it (the model is `MODEL_SKELETAL_HAND`, named by the maintainer from the explorer view). Search the scripts for spawns of
-  type 0x35. About an hour.
+  task spawns it (the model is `MODEL_SKELETAL_HAND`, named by the maintainer from the explorer view). Search the
+  scripts for spawns of type 0x35. About an hour.
 - **Answered:** `zone_isPointHiddenFromView` is ported (`viewer/src/formats/level/visibility.ts`, with the zone-tree
   leaf of the camera and the view bits of `gfx_copyLevelDlCulled`'s walk). The level view's "Zone culling" option hides
   the zone-culled objects and characters as the game does ([levels.md](levels.md), "Visibility").

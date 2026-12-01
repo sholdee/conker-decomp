@@ -790,7 +790,7 @@ void effect_attachArmyHelmet(Actor *obj) {
  * Fact: set 23 is a gas mask: TOOLCHAIN_IMAGE=conker-tc tools/dyntrace/dyntrace.sh --gallery 1-25 --frames 2600 L4 (frame 2436). */
 void effect_attachGasMask(Actor *obj) {
     if (obj->mv != NULL) {
-        obj->mv->unk94 = 1;
+        obj->mv->wearingGasMask = 1;
     }
     collision_createPartSet(obj, PART_SET_GAS_MASK, 1.0f, 0);
 }

@@ -732,7 +732,7 @@ s32 sound_playActorSound1(u16 sound, void *owner, u32 volume, s16 nearDistance, 
 
         bus = D_80041FD9;
         mix = (((u32)obj->floorMaterial >> 3) & 0x30) * 2;
-        if ((obj->mv != NULL) && (obj->mv->unk94 == 1)) {
+        if ((obj->mv != NULL) && (obj->mv->wearingGasMask == 1)) {
             bus = 1;
             volume = 0x7FFF;
         }

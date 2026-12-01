@@ -60,7 +60,7 @@ function readFaceDef(ex: Explorer, index: number): { def?: CharacterRuntimeInput
       model: index,
       eyeTextures: [d.eyeTextures[0].slice(), d.eyeTextures[1].slice()],
       swapTextureDefault: [d.swapDefaults[0], d.swapDefaults[1]],
-      expressions: d.expressions.map((e) => ({ eyeCode: [e.eyeCode[0], e.eyeCode[1]], unk2: e.unk2, morphDuration: e.morphDuration, action: e.action, swapTexture: [e.swapTexture[0], e.swapTexture[1]] })),
+      expressions: d.expressions.map((e) => ({ eyeCode: [e.eyeCode[0], e.eyeCode[1]], morphTarget: e.morphTarget, morphDuration: e.morphDuration, action: e.action, swapTexture: [e.swapTexture[0], e.swapTexture[1]] })),
     };
     // src: include/structs.h:ModelDef (headYaw at 0x2C, headPitch at 0x2E, s8 each)
     return { def: { ...face, headYaw: [s8(b, o + 0x2c), s8(b, o + 0x2d)], headPitch: [s8(b, o + 0x2e), s8(b, o + 0x2f)] }, id };

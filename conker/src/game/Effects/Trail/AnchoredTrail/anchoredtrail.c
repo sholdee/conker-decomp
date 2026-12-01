@@ -183,7 +183,7 @@ s32 trail_updateBoneAnchor(AnchoredTrailEmitter *emitter) {
     return 1;
 }
 
-/* Condition 0: the anchor is invalid while hiddenParts bit 1 is set or unk84 is 4, 10 or 12. */
+/* Condition 0: the anchor is invalid while hiddenParts bit 1 is set or the actor's anim (animseq) is 4, 10 or 12. */
 s32 trail_checkCarlAndQuentinAnchor(AnchoredTrailEmitter *emitter) {
     Actor *actor = emitter->link.actor;
     TrailAnchor *anchor = &emitter->anchor;
@@ -194,7 +194,7 @@ s32 trail_checkCarlAndQuentinAnchor(AnchoredTrailEmitter *emitter) {
     return 1;
 }
 
-/* Condition 1: the anchor is invalid while the actor's unk84 is 0. */
+/* Condition 1: the anchor is invalid while the actor's anim (animseq) is 0. */
 s32 trail_checkDonWeasoAnchor(AnchoredTrailEmitter *emitter) {
     TrailAnchor *anchor = &emitter->anchor;
     Actor *actor = emitter->link.actor;

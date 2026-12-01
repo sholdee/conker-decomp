@@ -45,7 +45,7 @@ export default function ModelDefView(props: ViewProps<ModelDefValue>) {
               <tr>
                 <th>#</th>
                 <th>Eye textures</th>
-                <th>unk2</th>
+                <th>morphTarget</th>
                 <th>Morph duration</th>
                 <th>Action</th>
                 <th>Action param</th>
@@ -57,7 +57,7 @@ export default function ModelDefView(props: ViewProps<ModelDefValue>) {
                 <tr key={i}>
                   <td>{i}</td>
                   <td>{e.eyeCode.join(', ')}</td>
-                  <td>{e.unk2}</td>
+                  <td>{e.morphTarget}</td>
                   <td>{e.morphDuration}</td>
                   <td>{e.action || '–'}</td>
                   <td>{e.actionParam}</td>
