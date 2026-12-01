@@ -331,6 +331,15 @@ reads (0x80 such bytes also follow `gIdleThread`, `gAudioThread` and `gPreNmiThr
 or the US `gSchedThread`; the debug build has them after its scheduler thread too), and leaves 0x140 bytes for the pre-NMI stack below `gPreNmiQueue`. The 8 bytes
 after it, at 0x8003BFC8, are padding, as in US.
 
+Six pieces have no known owner, so they stay extracted. In US they are: `.bss` 0x400 at 0x80035510,
+`.rodata` 0x10 at 0x22CFF0 (`"%d\n"`), `.rodata` 0x10 at 0x22D630 (zeros), and `.bss` 0x10 at 0x800D9A30, 0x40
+at 0x800D9A60 and 0x20 at 0x800E09E0. No code refers to them in US, EU or the debug build, by symbol or by
+address. The debug build has the same gaps between the same neighbours. Only the 0x800D9A60 gap is different
+there: it is 0x30 bytes. Each gap lies between the sections of two objects. In link order, several objects
+between those two have no section of that kind. Any of them, or an object with data only, can own the piece,
+and the bytes match in each case. The 0x400 bytes do not belong to xprintf: IDO puts an array declared after
+`D_80035500` at 0x80035508, not at 0x80035510.
+
 `conker/unmatched.eu.txt` is empty: follower, seqevents and scheduler were the last objects, and their data is
 in source with them. EU's data is 256 bytes longer than the US data, and all of it is in source.
 
